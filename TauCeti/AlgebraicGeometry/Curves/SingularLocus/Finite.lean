@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Field
-import TauCeti.FieldTheory.Separable.FixedField
-import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
+import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
 
 /-!
 # Finite nonsmooth loci of separably generated curves
@@ -19,7 +18,9 @@ point has a finite orbit. Perfectness of the field is unnecessary: for a regular
 imperfect constants the exceptional set can be nonempty.
 
 For a function field with exact constants and infinitely many automorphisms, Rosenlicht's
-separability criterion supplies the generic smoothness hypothesis automatically. Applied to its
+separability criterion
+(`TauCeti.IsFunctionField.isSeparablyGenerated_of_infinite_algEquiv`) supplies the generic
+smoothness hypothesis automatically. Applied to its
 regular proper model, the finite exceptional set is the source of a finite orbit in the study of
 automorphisms when the genus drops after extending the constants.
 
@@ -52,20 +53,21 @@ theorem finite_compl_smoothLocus_of_isSeparablyGenerated [TopologicalSpace.Noeth
   exact TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem
     hdim
     (X ↘ Spec (.of k)).smoothLocus.isOpen.isClosed_compl
-    (not_not.mpr genericPoint_mem_smoothLocus_of_isSeparablyGenerated)
+    (not_not.mpr (genericPoint_mem_smoothLocus_of_isSeparablyGenerated X))
 
 /-- Every nonsmooth point of a curve with separably generated function field is closed. -/
-theorem isClosed_singleton_of_notMem_smoothLocus
+theorem isClosed_singleton_of_notMem_smoothLocus_of_isSeparablyGenerated
     (hdim : topologicalKrullDim X ≤ 1) {x : X}
     (hx : x ∉ (X ↘ Spec (.of k)).smoothLocus) : IsClosed ({x} : Set X) := by
   exact TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint
     hdim
-    (fun h ↦ hx (h ▸ genericPoint_mem_smoothLocus_of_isSeparablyGenerated))
+    (fun h ↦ hx (h ▸ genericPoint_mem_smoothLocus_of_isSeparablyGenerated X))
 
 /-- The orbit of a nonsmooth point under the automorphisms of a separably generated curve
 is finite. The automorphisms are expressed as scheme isomorphisms commuting with the structure
 morphism, so no action or choice of model is required. -/
-theorem finite_setOf_exists_iso_of_notMem_smoothLocus [TopologicalSpace.NoetherianSpace X]
+theorem finite_setOf_exists_iso_of_notMem_smoothLocus_of_isSeparablyGenerated
+    [TopologicalSpace.NoetherianSpace X]
     (hdim : topologicalKrullDim X ≤ 1) {x : X}
     (hx : x ∉ (X ↘ Spec (.of k)).smoothLocus) :
     {y : X | ∃ e : X ≅ X,
@@ -84,12 +86,8 @@ theorem IsCurveOver.finite_compl_smoothLocus_of_infinite_algEquiv [X.IsCurveOver
     (hex : IsIntegrallyClosedIn k X.functionField)
     [Infinite (X.functionField ≃ₐ[k] X.functionField)] :
     (((X ↘ Spec (.of k)).smoothLocus : Set X)ᶜ).Finite := by
-  have hF : TauCeti.IsFunctionField k X.functionField := IsCurveOver.isFunctionField
-  have := hF.essFiniteType
-  obtain ⟨s, hs, hsep⟩ :=
-    TauCeti.exists_isTranscendenceBasis_and_isSeparable_of_fixedField_eq_bot
-      (hF.fixedField_top_eq_bot hex)
-  have : Algebra.IsSeparablyGenerated k X.functionField := ⟨s, hs, hsep⟩
+  have : Algebra.IsSeparablyGenerated k X.functionField :=
+    (IsCurveOver.isFunctionField (k := k) (X := X)).isSeparablyGenerated_of_infinite_algEquiv hex
   have := IsCurveOver.isNoetherian k X
   exact finite_compl_smoothLocus_of_isSeparablyGenerated (k := k) X
     (IsCurveOver.topologicalKrullDim_eq_one k).le

@@ -10,13 +10,18 @@ public import Mathlib.RingTheory.Smooth.Field
 public import Mathlib.FieldTheory.TranscendentalSeparable
 
 /-!
-# Smooth points over a field
+# Smoothness at the generic point over a field
 
-For a scheme over a field, smoothness at a point is formal smoothness of its local ring as an
-algebra over the field. In particular an integral scheme whose function field is separably
-generated is smooth at its generic point. This criterion applies over imperfect fields too;
-it does not assert smoothness at the closed points. The generic-point criterion uses Mathlib’s
-`Algebra.FormallySmooth.of_algebraicIndependent_of_isSeparable`.
+An integral scheme locally of finite type over a field whose function field is separably
+generated is smooth at its generic point. No perfectness assumption on the field is needed, and
+nothing is asserted about the closed points. The proof applies the stalk criterion
+`AlgebraicGeometry.Scheme.mem_smoothLocus_iff_formallySmooth_stalk` of
+`TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic` at the generic point.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.genericPoint_mem_smoothLocus_of_isSeparablyGenerated`: the generic
+  point is smooth when the function field is separably generated.
 -/
 
 public section
@@ -27,7 +32,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
 
 /-- A separably generated function field makes the generic point smooth, with no perfectness
 assumption on the base field. -/
@@ -40,12 +45,6 @@ theorem genericPoint_mem_smoothLocus_of_isSeparablyGenerated [IsIntegral X]
     exact (Subtype.range_coe (s := s)).symm ▸ hsep
   have := Algebra.FormallySmooth.of_algebraicIndependent_of_isSeparable hs.1
   rw [mem_smoothLocus_iff_formallySmooth_stalk]
-  -- The function field is the generic stalk, with its base algebra defined through generic germs.
-  convert this using 1
-  apply Algebra.algebra_ext
-  intro c
-  rw [Scheme.algebraMap_stalk_eq_baseRingToStalk,
-    Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
-    Scheme.baseRingToStalk_apply, Scheme.baseRingToFunctionField_apply]
+  exact X.functionFieldBaseAlgebra_eq_stalkBaseAlgebra k ▸ this
 
 end AlgebraicGeometry.Scheme

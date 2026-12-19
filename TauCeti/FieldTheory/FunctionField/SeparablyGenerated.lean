@@ -45,6 +45,8 @@ element (`TauCeti.not_exists_transcendental_and_isSeparable_adjoin_of_pow_eq_add
   a geometrically reduced function field has a separating element.
 * `TauCeti.IsFunctionField.exists_transcendental_and_isSeparable_adjoin_of_infinite_algEquiv`: a
   function field with exact constants and infinitely many automorphisms has a separating element.
+* `TauCeti.IsFunctionField.isSeparablyGenerated_of_infinite_algEquiv`: such a function field is
+  separably generated in the sense of `Algebra.IsSeparablyGenerated`.
 * `TauCeti.IsFunctionField.isGeometricallyReduced_iff_exists_transcendental_and_isSeparable_adjoin`:
   a function field is geometrically reduced if and only if it has a separating element.
 * `TauCeti.IsFunctionField.isDomain_tensorProduct_iff_of_isAlgClosed`,
@@ -114,6 +116,19 @@ theorem exists_transcendental_and_isSeparable_adjoin_of_infinite_algEquiv
   let : Algebra.EssFiniteType k F := hF.essFiniteType
   exact TauCeti.exists_transcendental_and_isSeparable_adjoin_of_fixedField_eq_bot hF.trdeg_eq_one
     (hF.fixedField_top_eq_bot hex)
+
+/-- **A function field with infinitely many automorphisms is separably generated**, in the
+sense of `Algebra.IsSeparablyGenerated` (Rosenlicht): if `F / k` has exact constants and
+infinitely many `k`-automorphisms, then `F` has a transcendence basis over `k` over which it is
+separable, whether or not `k` is perfect. -/
+theorem isSeparablyGenerated_of_infinite_algEquiv
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) [Infinite (F ≃ₐ[k] F)] :
+    Algebra.IsSeparablyGenerated k F := by
+  let : Algebra.EssFiniteType k F := hF.essFiniteType
+  obtain ⟨s, hs, hsep⟩ :=
+    TauCeti.exists_isTranscendenceBasis_and_isSeparable_of_fixedField_eq_bot
+      (hF.fixedField_top_eq_bot hex)
+  exact ⟨s, hs, hsep⟩
 
 /-- **Separating-element characterization of geometrically reduced function fields**: a one-variable
 function field `F / k` is geometrically reduced if and only if it admits a separating element `x`

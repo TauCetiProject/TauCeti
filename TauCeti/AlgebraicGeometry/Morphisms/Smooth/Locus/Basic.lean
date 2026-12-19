@@ -163,7 +163,7 @@ universe u
 /-- A point of a scheme locally of finite presentation over an affine base is smooth exactly
 when its local ring is formally smooth over the base ring. -/
 theorem mem_smoothLocus_iff_formallySmooth_stalk {R : Type u} [CommRing R]
-    {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    (X : Scheme.{u}) [X.Over (Spec (.of R))]
     [LocallyOfFinitePresentation (X ↘ Spec (.of R))] (x : X) :
     x ∈ (X ↘ Spec (.of R)).smoothLocus ↔ Algebra.FormallySmooth R (X.presheaf.stalk x) := by
   let p := (X ↘ Spec (.of R)) x
@@ -172,16 +172,8 @@ theorem mem_smoothLocus_iff_formallySmooth_stalk {R : Type u} [CommRing R]
   let _ : Algebra A (X.presheaf.stalk x) := ((X ↘ Spec (.of R)).stalkMap x).hom.toAlgebra
   have : p.asIdeal.IsPrime := p.isPrime
   have : IsLocalization.AtPrime A p.asIdeal := StructureSheaf.IsLocalization.to_stalk R p
-  have hmap : ((X ↘ Spec (.of R)).stalkMap x).hom.comp
-      (StructureSheaf.toStalk R p).hom = algebraMap R (X.presheaf.stalk x) := by
-    have hw := Scheme.fromSpecStalk_comp_over R X x
-    rw [← Scheme.SpecMap_stalkMap_fromSpecStalk, Spec.fromSpecStalk_eq'] at hw
-    -- The point of Spec and the underlying prime spectrum, and their stalks, agree
-    -- definitionally; `erw` unfolds these identifications to match the composite.
-    erw [← Spec.map_comp] at hw
-    exact congrArg CommRingCat.Hom.hom (Spec.map_injective hw)
   have : IsScalarTower R A (X.presheaf.stalk x) :=
-    IsScalarTower.of_algebraMap_eq' hmap.symm
+    IsScalarTower.of_algebraMap_eq' (X.stalkMap_comp_toStalk_eq_algebraMap R x).symm
   rw [Scheme.Hom.mem_smoothLocus_iff_formallySmooth_stalkMap_toAlgebra]
   constructor
   · intro h

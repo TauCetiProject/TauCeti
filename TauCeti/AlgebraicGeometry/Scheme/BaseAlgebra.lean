@@ -36,6 +36,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   functions form a field they embed in each residue field, and are separable over the
   ground field if any residue field is separable over it.
 * `Scheme.fromSpecStalk_comp_over`: the spectrum of a stalk maps to `X` over the affine base.
+* `Scheme.stalkMap_comp_toStalk_eq_algebraMap`: the stalk map of the structure morphism, after
+  the localization map of the base ring, is the algebra map from the base ring to the stalk.
 * `Scheme.fromSpecResidueField_comp_over`: the spectrum of a residue field maps to `X` over the
   affine base.
 * `Scheme.specMap_comp_fromSpecStalk_genericPoint_comp_over_iff`: a map of function fields is a
@@ -53,6 +55,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   algebra structures.
 * `Scheme.baseStalkFunctionFieldIsScalarTower`: compatibility of the base, stalk, and
   function-field algebra structures.
+* `Scheme.functionFieldBaseAlgebra_eq_stalkBaseAlgebra`: the base-ring algebra structure on the
+  function field is the one on the stalk at the generic point.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
   is the one used by Mathlib's `Scheme.Hom.residueDegree_eq_finrank`.
 * `Scheme.residueDegree_over_eq_finrank`: the residue degree over a field is the dimension
@@ -252,6 +256,16 @@ instance baseStalkFunctionFieldIsScalarTower [IsIntegral X]
   simp only [Scheme.baseRingToFunctionField, Scheme.baseRingToStalk, RingHom.comp_apply]
   exact (X.algebraMap_germ_eq_germToFunctionField (U := ⊤) (x := x) trivial _).symm
 
+/-- The base-ring algebra structure on the function field of an integral scheme is the base-ring
+algebra structure on its stalk at the generic point. -/
+theorem functionFieldBaseAlgebra_eq_stalkBaseAlgebra [IsIntegral X] :
+    Scheme.functionFieldBaseAlgebra k X = Scheme.stalkBaseAlgebra k X (genericPoint X) := by
+  apply Algebra.algebra_ext
+  intro c
+  rw [Scheme.algebraMap_stalk_eq_baseRingToStalk,
+    Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+    Scheme.baseRingToStalk_apply, Scheme.baseRingToFunctionField_apply]
+
 /-- The algebra structure induced by the canonical map to the spectrum of global functions
 is the algebra structure given by taking the generic germ of a global function. -/
 theorem functionFieldBaseAlgebra_toSpecΓ (X : Scheme.{u}) [IsIntegral X] :
@@ -278,6 +292,17 @@ theorem fromSpecStalk_comp_over (x : X) :
     Scheme.fromSpecStalk_toSpecΓ, ← Spec.map_comp, Spec.map_inj,
     Scheme.algebraMap_stalk_eq_baseRingToStalk, Scheme.baseRingToStalk,
     CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
+
+/-- The stalk map of the structure morphism to `Spec k` at `x`, composed with the localization map
+from `k` to the stalk of `Spec k` at the image of `x`, is the algebra map from `k` to the stalk
+of `X` at `x`. -/
+theorem stalkMap_comp_toStalk_eq_algebraMap (x : X) :
+    ((X ↘ Spec (.of k)).stalkMap x).hom.comp
+      (StructureSheaf.toStalk k ((X ↘ Spec (.of k)) x)).hom =
+      algebraMap k (X.presheaf.stalk x) := by
+  have hw := X.fromSpecStalk_comp_over k x
+  rw [← Scheme.SpecMap_stalkMap_fromSpecStalk, Spec.fromSpecStalk_eq'] at hw
+  exact congrArg CommRingCat.Hom.hom (Spec.map_injective ((Spec.map_comp _ _).trans hw))
 
 /-- The canonical morphism from the spectrum of a residue field to a scheme over `Spec k` is a
 morphism over `Spec k`; on rings, its composite with the structure morphism is the algebra map
