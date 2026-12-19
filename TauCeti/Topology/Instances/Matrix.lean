@@ -126,6 +126,12 @@ instance {m n α : Type*} [Countable m] [Countable n] [TopologicalSpace α]
   -- The topology of `Matrix m n α` is by definition the product topology on `m → n → α`.
   inferInstanceAs (TopologicalSpace.PseudoMetrizableSpace (m → n → α))
 
+/-- Matrices with countably many rows and columns over a first-countable space are
+first countable. -/
+instance {m n α : Type*} [Countable m] [Countable n] [TopologicalSpace α]
+    [FirstCountableTopology α] : FirstCountableTopology (Matrix m n α) :=
+  inferInstanceAs (FirstCountableTopology (m → n → α))
+
 /-- Matrices with countably many rows and columns over a second-countable space are
 second countable. -/
 instance {m n α : Type*} [Countable m] [Countable n] [TopologicalSpace α]
