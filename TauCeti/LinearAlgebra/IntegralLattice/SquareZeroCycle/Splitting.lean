@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.Algebra.Module.Submodule.Saturation
-public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic
+public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Splitting
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
