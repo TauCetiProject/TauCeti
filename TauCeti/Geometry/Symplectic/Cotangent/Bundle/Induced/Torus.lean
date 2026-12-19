@@ -64,12 +64,12 @@ an open subset of `Y`, with `Φ p = [1, 0, 0]`, such that a point `x` with `Φ x
 The general normal form is stated for a splitting `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`, where `𝔮` carries the
 Kirillov form of `ν` and the linear normal form must be compatible with `ν ⁅j m, ζ⁆ = 0`; for a
 commutative group the coadjoint orbit of `ν` is a point, so `𝔮 = 0` and the bracket condition holds
-automatically. The linear normal form `e` is meant to be supplied by the equivariant linear normal
-form at `p` (`exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice`,
-in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). That theorem gives a linear normal form
-on `(𝔪 × 𝔪*) × (𝔮 × V₀)`, with `V₀` the symplectic slice only as an algebraic representation of
-`K`; deriving `e` from it needs the slice as a normed smooth `K`-representation and the removal of
-the zero summand `𝔮`, which are not yet available, so `e` is a hypothesis here.
+automatically. The linear normal form `e` is a hypothesis. It comes from the equivariant linear
+normal form at `p`
+(`exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice`, in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), which gives a linear normal form on
+`(𝔪 × 𝔪*) × (𝔮 × V₀)` with `V₀` the symplectic slice as an algebraic representation of `K`, once
+`V₀` is given as a normed smooth `K`-representation and the zero summand `𝔮` is removed.
 A compact torus acts properly on every Hausdorff manifold (`TauCeti.properSMul_of_compactSpace`), so
 this includes the local model of a compact torus action, the local model for the convexity and
 classification of torus actions.
@@ -194,10 +194,10 @@ trivially on `𝔪*`, and let `e : (𝔪 × 𝔪*) × V ≃ T_p M` carry the can
 the slice form `ω_V` to `σ_p`, send `(m, 0, 0)` to the orbit direction `(j m)_M(p)` and intertwine
 the action of `K` on `V` with its tangent representation at `p`.
 
-Then a `G`-equivariant symplectomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto an
-open subset of the local model `G ×_K (𝔪* × V)` sends `p` to `[1, 0, 0]`, and a point `x` with
-`Φ x = [g, a, v]` has moment value `μ(x) = ν + a ∘ P + μ_V(v) ∘ R` and stabilizer `G_x = K_v`, the
-stabilizer of `v` in the slice representation. -/
+Then there is a `G`-equivariant symplectomorphism `Φ` from a `G`-invariant open neighbourhood of
+`p` onto an open subset of the local model `G ×_K (𝔪* × V)` with `Φ p = [1, 0, 0]`, such that a
+point `x` with `Φ x = [g, a, v]` has moment value `μ(x) = ν + a ∘ P + μ_V(v) ∘ R` and stabilizer
+`G_x = K_v`, the stabilizer of `v` in the slice representation. -/
 theorem exists_partialDiffeomorph_localModelMap_eq_of_isMulCommutative
     {σ : SmoothTwoForm IM M} {μ : M → Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
     (hμM : σ.HamiltonianTorusData μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
