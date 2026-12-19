@@ -23,6 +23,9 @@ that usually comes after Cauchy--Schwarz in bilinear-sum arguments.
   Cauchy--Schwarz inequality for nonnegative weights and functions.
 * `Finset.sum_sqrt_le_sqrt_card_mul_sqrt_sum`: the unweighted special case
   `∑ √g ≤ √#s √(∑ g)`.
+* `Finset.sum_abs_le_sqrt_card_mul_sqrt_sum_sq` and
+  `Finset.sum_sum_abs_le_sqrt_card_mul_sqrt_sum_sum_sq`: the absolute-sum bounds for a finite set
+  and for a product of two finite sets.
 * `Finset.sum_sum_abs_le_sqrt` and `Finset.sum_abs_le_sqrt`: uniform product and single-set
   Cauchy--Schwarz bounds from a mean-square bound.
 * `Finset.sum_sum_mul_mul_le_of_symm`: a quadratic form with a nonnegative symmetric kernel is
@@ -66,6 +69,21 @@ theorem sum_sqrt_le_sqrt_card_mul_sqrt_sum {ι : Type*} (s : Finset ι) {g : ι 
   simpa using s.sum_mul_sqrt_mul_sqrt_le (w := 1) (f := 1) (fun _ _ ↦ zero_le_one)
     (fun _ _ ↦ zero_le_one) hg
 
+/-- The sum of absolute values is at most the Euclidean length times the square root of
+the cardinality. -/
+theorem sum_abs_le_sqrt_card_mul_sqrt_sum_sq {ι : Type*} (s : Finset ι) (v : ι → ℝ) :
+    ∑ i ∈ s, |v i| ≤ √(#s) * √(∑ i ∈ s, v i ^ 2) := by
+  simpa only [Real.sqrt_sq_eq_abs] using
+    s.sum_sqrt_le_sqrt_card_mul_sqrt_sum (g := fun i ↦ v i ^ 2) (fun _ _ ↦ sq_nonneg _)
+
+/-- The sum of absolute values over a product of finite sets is at most the Euclidean length
+of the array times the square root of the product of their cardinalities. -/
+theorem sum_sum_abs_le_sqrt_card_mul_sqrt_sum_sum_sq {ι κ : Type*} (s : Finset ι)
+    (t : Finset κ) (U : ι → κ → ℝ) :
+    ∑ i ∈ s, ∑ j ∈ t, |U i j| ≤ √(#s * #t) * √(∑ i ∈ s, ∑ j ∈ t, U i j ^ 2) := by
+  simpa only [card_product, Nat.cast_mul, sum_product] using
+    (s ×ˢ t).sum_abs_le_sqrt_card_mul_sqrt_sum_sq (fun ij ↦ U ij.1 ij.2)
+
 /-- **Uniform product Cauchy--Schwarz.** If the average over `s` of `∑ a ∈ t, f i a ^ 2` is at most
 `ε`, then `∑ i ∈ s, ∑ a ∈ t, |f i a| ≤ √(#t * ε) * #s`. -/
 theorem sum_sum_abs_le_sqrt {ι α : Type*} (s : Finset ι) (t : Finset α) (f : ι → α → ℝ)
@@ -73,28 +91,12 @@ theorem sum_sum_abs_le_sqrt {ι α : Type*} (s : Finset ι) (t : Finset α) (f :
     ∑ i ∈ s, ∑ a ∈ t, |f i a| ≤ √(#t * ε) * #s := by
   obtain rfl | hs := s.eq_empty_or_nonempty
   · simp
-  obtain rfl | ht := t.eq_empty_or_nonempty
-  · simp
   have hS : (0 : ℝ) < #s := Nat.cast_pos.2 hs.card_pos
-  have hT : (0 : ℝ) < #t := Nat.cast_pos.2 ht.card_pos
-  have hST : (0 : ℝ) < #s * #t := mul_pos hS hT
-  have hε₀ : 0 ≤ ε :=
-    (div_nonneg (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _) hS.le).trans hε
-  have hw1 : ∑ _p ∈ s ×ˢ t, ((#s : ℝ) * #t)⁻¹ ≤ 1 := by
-    rw [sum_const, card_product, nsmul_eq_mul, Nat.cast_mul, mul_inv_cancel₀ hST.ne']
-  have hsq : ∑ p ∈ s ×ˢ t, ((#s : ℝ) * #t)⁻¹ * f p.1 p.2 ^ 2 ≤ ε / #t := by
-    rw [← mul_sum, sum_product, inv_mul_eq_div, ← div_div]
-    exact div_le_div_of_nonneg_right hε hT.le
-  have hcs := weighted_sum_abs_le_sqrt (s ×ˢ t) (fun _ ↦ ((#s : ℝ) * #t)⁻¹)
-    (fun p ↦ f p.1 p.2) (fun _ _ ↦ inv_nonneg.2 hST.le) hw1 hsq
-  rw [← mul_sum, sum_product, inv_mul_le_iff₀ hST] at hcs
-  refine hcs.trans_eq ?_
-  calc ((#s : ℝ) * #t) * √(ε / #t)
-      = (√(ε / #t) * √((#t : ℝ) ^ 2)) * #s := by
-          rw [Real.sqrt_sq hT.le]; ring
-    _ = √(#t * ε) * #s := by
-          rw [← Real.sqrt_mul (div_nonneg hε₀ hT.le), sq, ← mul_assoc,
-            div_mul_cancel₀ _ hT.ne', mul_comm ε]
+  refine (s.sum_sum_abs_le_sqrt_card_mul_sqrt_sum_sum_sq t f).trans ?_
+  refine (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ((div_le_iff₀ hS).mp hε))
+    (Real.sqrt_nonneg _)).trans_eq ?_
+  rw [mul_comm ε, Real.sqrt_mul hS.le, Real.sqrt_mul hS.le,
+    mul_mul_mul_comm, Real.mul_self_sqrt hS.le, ← Real.sqrt_mul (Nat.cast_nonneg #t), mul_comm]
 
 /-- **Uniform Cauchy--Schwarz.** If the average over `s` of `f i ^ 2` is at most `ε`, then
 `∑ i ∈ s, |f i| ≤ √ε * #s`. -/

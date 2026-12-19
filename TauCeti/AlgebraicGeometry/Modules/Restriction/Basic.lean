@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Unit
-import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
 /-!
@@ -50,7 +50,7 @@ image, a submodule containing one that is everything over an open is everything 
 restriction to the slice site over an open preserves epimorphisms.
 
 The adjunction is Mathlib's `SheafOfModules.PullbackConstruction.adjunction`; the underlying
-presheaf right adjoint is `PresheafOfModules.instIsRightAdjointPushforward`.
+presheaf right adjoint is supplied by `TauCeti.SheafOfModules.isRightAdjoint_pushforward_hom`.
 Restriction is the pushforward along the isomorphism of structure sheaves
 `AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom`, given on sections by the inverses of
 `Scheme.Hom.appIso`.
@@ -125,12 +125,8 @@ limits. Its left adjoint is the sheafified presheaf pullback along the open-imag
 noncomputable instance _root_.AlgebraicGeometry.Scheme.Modules.restrictFunctorIsRightAdjoint
     {X Y : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ Y)
     [AlgebraicGeometry.IsOpenImmersion f] :
-    (AlgebraicGeometry.Scheme.Modules.restrictFunctor f).IsRightAdjoint := by
-  -- The sheaf-pushforward projection hides its site functor from instance search.
-  -- Instantiate the existing presheaf right adjoint with that functor explicitly.
-  have := PresheafOfModules.instIsRightAdjointPushforward (F := f.opensFunctor)
-    (AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom f).hom
-  exact inferInstanceAs
+    (AlgebraicGeometry.Scheme.Modules.restrictFunctor f).IsRightAdjoint :=
+  inferInstanceAs
     (SheafOfModules.pushforward
       (AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom f)).IsRightAdjoint
 

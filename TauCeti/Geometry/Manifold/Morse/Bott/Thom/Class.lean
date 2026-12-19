@@ -58,7 +58,9 @@ metric `g`, the negative normal spaces always have local frames of size `r`
 with no frames assumed. For this bundle the file names its orientations
 (`NegativeNormalBundleOrientation`) and the existence of a Thom class over `K`
 (`HasNegativeNormalThomClass`), which holds over every commutative ring when `ν⁻` is oriented and
-in characteristic two, for instance over `𝔽₂`, in any case.
+in characteristic two, for instance over `𝔽₂`, in any case. Likewise the positive normal spaces form
+a vector bundle `ν⁺` whose rank is the index of `-f`, and the file names its orientations
+(`PositiveNormalBundleOrientation`).
 
 A level generally carries several critical submanifolds `i j : S j → M`, whose negative normal
 bundles `ν⁻ j` have ranks `r j`, and the relative homology across it is the coproduct of the
@@ -98,7 +100,8 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
 * `NegativeNormalBundleOrientation` and `HasNegativeNormalThomClass`: the orientations of the
   negative normal bundle of a Morse–Bott submanifold, and the existence of a Thom class of it over
-  a commutative ring `K`.
+  a commutative ring `K`; `PositiveNormalBundleOrientation`: the orientations of the positive
+  normal bundle.
 * `hasNegativeNormalThomClass_of_orientation` and `hasNegativeNormalThomClass_of_two_eq_zero`:
   such a Thom class exists over every commutative ring when the negative normal bundle is oriented,
   and in characteristic two in any case.
@@ -281,6 +284,20 @@ abbrev NegativeNormalBundleOrientation :=
   haveI := (h.hasLocalSubbundleFrames_negativeNormalSpace hn hfs hdim g hr).vectorBundle
   VectorBundleOrientation (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
     (Fin r)
+
+/-- **The orientations of the positive normal bundle.** Let `i` be a nondegenerate critical
+submanifold of a smooth function `f`, along which `-f` has Morse index `r'` at every point, and let
+`g` be a smooth fibre metric on its normal bundle. The positive normal spaces relative to `g` form
+a vector bundle `ν⁺` of rank `r'` (`hasLocalSubbundleFrames_positiveNormalSpace`), and this is the
+type of orientations of `ν⁺`. -/
+abbrev PositiveNormalBundleOrientation {r' : ℕ} (hr' : ∀ s, manifoldMorseIndex I (-f) (i s) = r') :=
+  letI := i.normalSpaceFiberBundle hn hdim
+  letI := i.normalSpaceVectorBundle hn hdim
+  letI := subbundleTopology P (F' := Fin r' → ℝ) (h.positiveNormalSpace hn g.toRiemannianMetric)
+  letI := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').fiberBundle
+  haveI := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').vectorBundle
+  VectorBundleOrientation (Fin r' → ℝ) (fun s ↦ h.positiveNormalSpace hn g.toRiemannianMetric s)
+    (Fin r')
 
 /-- **The negative normal bundle of a simply connected critical submanifold is orientable.** A
 real vector bundle over a simply connected manifold is orientable
