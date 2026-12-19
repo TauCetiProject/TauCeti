@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Hamming.Junta
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Fintype.Pi
-import Mathlib.Algebra.Module.Pi
+import Mathlib.Algebra.Module.Submodule.EqLocus
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Cylinder counts and sums of juntas
@@ -23,46 +22,33 @@ public section
 
 open Finset
 
-namespace TauCeti
-
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 
 /-- A fixed pattern on `S` leaves exactly the coordinates outside `S` free. -/
-theorem card_hamming_cylinder (S : Finset ι) (u : ι → α) :
+theorem Finset.card_hamming_cylinder (S : Finset ι) (u : ι → α) :
     #{x : ι → α | ∀ i ∈ S, x i = u i} = Fintype.card α ^ (Fintype.card ι - #S) := by
-  let e : {x : ι → α // ∀ i ∈ S, x i = u i} ≃ ({i : ι // i ∉ S} → α) :=
-    { toFun := fun x i ↦ x.val i
-      invFun := fun f ↦ ⟨fun i ↦ if h : i ∈ S then u i else f ⟨i, h⟩,
-        fun _ hi ↦ dite_eq_left hi⟩
-      left_inv := by
-        intro x
-        ext i
-        by_cases hi : i ∈ S
-        · simpa [hi] using (x.property i hi).symm
-        · simp [hi]
-      right_inv := by
-        intro f
-        funext i
-        simp [i.property] }
-  rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fun,
-    Fintype.card_subtype_compl, Fintype.card_coe]
+  simpa only [Fintype.piFinset_univ, Finset.card_univ, prod_const, Finset.card_univ_sdiff] using
+    Fintype.card_filter_piFinset_forall_eq_of_forall_mem
+      (fun _ : ι ↦ (univ : Finset α)) S (a := fun i _ ↦ u i) (fun _ _ ↦ mem_univ _)
+
+namespace TauCeti
 
 /-- Matching the full-space sum up to a common factor for all functions in the `t`-junta
 space is equivalent to matching the cylinder counts for all patterns on exactly `t` coordinates.
 In the orthogonal array application the factor is the fraction of words in `Y`. -/
-theorem sum_eq_mul_sum_of_mem_juntaSpan_iff {t : ℕ} (ht : t ≤ Fintype.card ι)
-    (Y : Finset (ι → α)) (c : ℝ) :
-    (∀ f ∈ juntaSpan ℝ (ι := ι) (α := α) t, ∑ x ∈ Y, f x = c * ∑ x, f x) ↔
+theorem sum_eq_mul_sum_of_mem_juntaSpan_iff {R : Type*} [CommSemiring R]
+    {t : ℕ} (ht : t ≤ Fintype.card ι) (Y : Finset (ι → α)) (c : R) :
+    (∀ f ∈ juntaSpan R (ι := ι) (α := α) t, ∑ x ∈ Y, f x = c * ∑ x, f x) ↔
       ∀ (S : Finset ι), #S = t → ∀ u : ι → α,
-        (#{x ∈ Y | ∀ i ∈ S, x i = u i} : ℝ) =
-          c * (Fintype.card α : ℝ) ^ (Fintype.card ι - t) := by
+        (#{x ∈ Y | ∀ i ∈ S, x i = u i} : R) =
+          c * (Fintype.card α : R) ^ (Fintype.card ι - t) := by
   classical
-  let L : ((ι → α) → ℝ) →ₗ[ℝ] ℝ :=
-    (∑ x ∈ Y, LinearMap.proj x) - c • (∑ x, LinearMap.proj x)
-  have hL (f : (ι → α) → ℝ) : f ∈ LinearMap.ker L ↔ ∑ x ∈ Y, f x = c * ∑ x, f x := by
-    simp [L, Finset.sum_apply, sub_eq_zero]
+  let L (s : Finset (ι → α)) : ((ι → α) → R) →ₗ[R] R := ∑ x ∈ s, LinearMap.proj x
+  have hL (f : (ι → α) → R) :
+      f ∈ LinearMap.eqLocus (L Y) (c • L univ) ↔ ∑ x ∈ Y, f x = c * ∑ x, f x := by
+    simp [L, Finset.sum_apply]
   calc
-    _ ↔ juntaSpan ℝ (ι := ι) (α := α) t ≤ LinearMap.ker L := by
+    _ ↔ juntaSpan R (ι := ι) (α := α) t ≤ LinearMap.eqLocus (L Y) (c • L univ) := by
       simp only [IsMemLE.le_iff_mem_imp_mem, hL]
     _ ↔ _ := by
       rw [juntaSpan_eq_span_indicator_of_le_card (by simpa using ht), Submodule.span_le]
