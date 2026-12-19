@@ -332,6 +332,20 @@ theorem integrable_laplacian_mul_planarNewtonianKernel_sub {f : ℂ → ℝ} (hf
 
 section LogNorm
 
+/-- **The distributional Laplacian of `log ‖z - c‖` is `2π δ_c`.** For every `C²` function `f`
+with compact support on `ℂ`, `∫ Δf(z) log ‖z - c‖ dz = 2π f(c)`. This rescales
+`TauCeti.integral_laplacian_mul_planarNewtonianKernel_sub`, since `log ‖z‖ = -2π G(z)`; it is
+the Dirac case of `MeasureTheory.Measure.integral_laplacian_mul_logarithmicPotential`, which is
+proved downstream of this file. -/
+theorem integral_laplacian_mul_log_norm_sub {f : ℂ → ℝ} (hf : ContDiff ℝ 2 f)
+    (hc : HasCompactSupport f) (c : ℂ) :
+    ∫ z, Δ f z * Real.log ‖z - c‖ = 2 * Real.pi * f c := by
+  have h := integral_laplacian_mul_planarNewtonianKernel_sub hf hc c
+  simp_rw [planarNewtonianKernel_def, mul_left_comm _ (-(2 * Real.pi)⁻¹),
+    integral_const_mul] at h
+  field_simp at h
+  linarith
+
 open scoped Distributions Gradient
 
 /-- **The weak gradient of `log ‖z‖`.** On every open subset of the plane, `log ‖z‖` has weak

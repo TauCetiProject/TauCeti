@@ -96,7 +96,8 @@ nonlinear gluing theorem. The main results are:
   transversality and local uniqueness of the glued cylinders at the negative end of data `D`, for
   the translated data `D(s - R, t)` and under hypotheses on `u`, `v` and `D` alone, as for their
   existence. The bounds asked of the cylindrical data of `u` are those of `D` at a large
-  negative `s`.
+  negative `s`. Their counterparts at the positive end, for the translated data `D(s + R, t)`, are
+  in `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.PositiveEnd`.
 
 The data `(J_t, 0, H_t)` at every point satisfy these hypotheses, so the gluing theorems for the
 cylindrical datum in `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` are derived from these.
@@ -531,7 +532,7 @@ omit [FiniteDimensional ℝ V] in
 /-- The cylindrical data `(J_t, 0, H_t)` are the data of `u` for `s` eventually along a nontrivial
 filter, such as `s` large or `-s` large, so they are as smooth as those, of period one in `t` when
 those are, and the `J_t` square to `-1` when those of `u` do. -/
-private theorem cylindrical_data_of_eventually_eq {l : Filter ℝ} [l.NeBot]
+theorem cylindrical_data_of_eventually_eq {l : Filter ℝ} [l.NeBot]
     (hdu : ∀ᶠ s in l, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t) :
     (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ju) → ContDiff ℝ n (uncurry J)) ∧
       (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ktu) → ContDiff ℝ n (uncurry H)) ∧
@@ -806,7 +807,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
 eventually along a nontrivial filter, such as `s` large or `-s` large, bounds on `J_v` and on the
 derivatives in the target point of `J_v` and of the zeroth-order term of `D` are bounds of the same
 kind for the cylindrical data, read off at one such `s`. -/
-private theorem cylindrical_bounds_of_eventually_eq (ω : SymplecticForm V) {l : Filter ℝ}
+theorem cylindrical_bounds_of_eventually_eq (ω : SymplecticForm V) {l : Filter ℝ}
     [l.NeBot] (hdv : ∀ᶠ s in l, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
     {C₀ : ℝ} {K M L N : ℝ≥0} {J'v : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G'v : ℝ × ℝ → V → V →L[ℝ] V} (hJvC : ∀ z y, ‖Jv z y‖ ≤ C₀)

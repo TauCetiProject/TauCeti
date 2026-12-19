@@ -679,6 +679,19 @@ theorem automorphySheafOfModulesSectionsEquiv_smul_apply (k : ℤ) {U : Opens Γ
       φ ⟨_, hτ⟩ * (automorphySheafOfModulesSectionsEquiv hΓ k U F : ℍ → ℂ) τ :=
   congrArg (· * _) (pullback_of_mem φ hτ)
 
+/-- Automorphy sheaf sections are determined by their values above the open set. -/
+theorem automorphySheafOfModulesSectionsEquiv_ext {k : ℤ} {U : Opens Γ.CompactifiedQuotient}
+    {F G : (automorphySheafOfModules hΓ k).val.obj (op U)}
+    (h : ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U →
+      (automorphySheafOfModulesSectionsEquiv hΓ k U F : ℍ → ℂ) τ =
+        (automorphySheafOfModulesSectionsEquiv hΓ k U G : ℍ → ℂ) τ) : F = G := by
+  apply (automorphySheafOfModulesSectionsEquiv hΓ k U).injective
+  refine Subtype.ext (funext fun τ ↦ ?_)
+  by_cases ht : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U
+  · exact h τ ht
+  exact ((isAutomorphySection_coe _).eq_zero_of_notMem τ ht).trans
+    ((isAutomorphySection_coe _).eq_zero_of_notMem τ ht).symm
+
 end Sheaf
 
 end Subgroup.CompactifiedQuotient
