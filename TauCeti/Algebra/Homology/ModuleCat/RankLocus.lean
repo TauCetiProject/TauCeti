@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.EulerCharacteristic.Fiber
 public import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
 import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Algebra.Homology.Split
 
 /-!
 # Single-degree homology rank loci
@@ -19,6 +20,10 @@ prescribed rank in the chosen degree and vanishes in the other degrees. The cano
 comparison in the chosen degree is bijective under arbitrary scalar extension, including
 over nonreduced rings.
 
+Conversely, the rank locus is the whole spectrum for a bounded above cochain complex of
+projectives with finite projective homology of the prescribed rank in one degree and zero
+homology elsewhere.
+
 ## Main results
 
 * `HomologicalComplex.singleDegreeHomologyRankLocus`: the locus defined by the fibre ranks.
@@ -29,6 +34,8 @@ over nonreduced rings.
 * `CochainComplex.finite_projective_homology_of_forall_mem_singleDegreeHomologyRankLocus`:
   finite projectivity, vanishing in other degrees, and base change when all maximal ideals
   lie in the locus.
+* `CochainComplex.singleDegreeHomologyRankLocus_eq_univ_of_finite_projective_homology`:
+  the rank locus is the whole spectrum under these projective homology and boundedness hypotheses.
 
 ## References
 
@@ -285,5 +292,43 @@ theorem finite_projective_homology_extendScalars_of_forall_comap_mem_singleDegre
   intro I _
   rw [HomologicalComplex.singleDegreeHomologyRankLocus_extendScalars, Set.mem_preimage]
   exact h I
+
+/-- A bounded above complex of projectives whose homology is finite projective of rank `r`
+in degree `j` and vanishes elsewhere has this rank and vanishing in every fibre. -/
+theorem singleDegreeHomologyRankLocus_eq_univ_of_finite_projective_homology
+    (b : ℤ) [K.IsStrictlyLE b] (hproj : ∀ i, Module.Projective R (K.X i)) (j : ℤ) (r : ℕ)
+    [Module.Finite R (K.homology j)] [Module.Projective R (K.homology j)]
+    (hz : ∀ i, i ≠ j → Subsingleton (K.homology i))
+    (hr : ∀ p : PrimeSpectrum R, rankAtStalk (K.homology j) p = r) :
+    K.singleDegreeHomologyRankLocus j r = Set.univ := by
+  have (i : ℤ) : CategoryTheory.Projective (K.X i) :=
+    have := hproj i
+    inferInstance
+  have (i : ℤ) : CategoryTheory.Projective (K.homology i) := by
+    by_cases hi : i = j
+    · subst i
+      infer_instance
+    · have := hz i hi
+      exact (ModuleCat.isZero_of_subsingleton _).projective
+  obtain ⟨e⟩ := K.nonempty_homotopyEquiv_homologyComplex_of_projective b
+  refine Set.eq_univ_of_forall fun p ↦ (K.mem_singleDegreeHomologyRankLocus_iff j r p).2 fun i ↦ ?_
+  let F := ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)
+  let L := (F.mapHomologicalComplex (.up ℤ)).obj K.homologyComplex
+  have hL (i j : ℤ) : L.d i j = 0 := F.map_zero _ _
+  let homologyIso := (F.mapHomotopyEquiv e).toHomologyIso i ≪≫
+    (L.XIsoHomologyOfDEqZero i (hL _ _) (hL _ _)).symm
+  rw [K.fiberHomologyRank_def, homologyIso.toLinearEquiv.rank_eq]
+  by_cases hi : i = j
+  · subst i
+    -- The degree-`j` term of the zero-differential complex is the scalar extension of `Hʲ(K)`.
+    change Module.rank p.asIdeal.ResidueField (F.obj (K.homology j)) = _
+    rw [ite_eq_left rfl, (ModuleCat.extendScalarsAlgebraMapIso
+      (S := p.asIdeal.ResidueField) (K.homology j)).toLinearEquiv.rank_eq,
+      ← Module.finrank_eq_rank, ← Module.rankAtStalk_eq, hr p]
+  · have := hz i hi
+    have hzero : CategoryTheory.Limits.IsZero (L.X i) :=
+      F.map_isZero (ModuleCat.isZero_of_subsingleton _)
+    have := ModuleCat.subsingleton_of_isZero hzero
+    rw [ite_eq_right hi, rank_zero_iff.mpr inferInstance]
 
 end CochainComplex

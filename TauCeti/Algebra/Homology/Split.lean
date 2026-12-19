@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Homotopy
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Homology.Boundaries
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
@@ -49,6 +50,10 @@ projective homology.  The induction up to degree `n` only uses projectivity of t
 `n` (`ChainComplex.isSplitMono_iCycles_of_projective_homology_lt`), so it applies for instance to a
 complex which is exact below `n`.
 
+For a bounded above cochain complex indexed by `ℤ` whose terms and homology objects are
+projective, the analogous induction runs downwards from a degree where the terms vanish.
+Its cycles are projective, and the complex is homotopy equivalent to its homology complex.
+
 When only the cycles split off, the projection `r ≫ π` onto the complex `K.homologyComplex` of
 homology objects (`HomologicalComplex.toHomologyComplex`) is still a chain map inducing
 isomorphisms on homology (`HomologicalComplex.isIso_homologyMap_toHomologyComplex`), although it
@@ -88,6 +93,10 @@ inverts the differential on the complement of the cycles.  Precomposing it with 
   are projective and split off; `ChainComplex.projective_cycles_of_projective_homology` and
   `ChainComplex.isSplitMono_iCycles_of_projective_homology` are the case of projective homology in
   every degree.
+* `CochainComplex.projective_cycles_of_projective_homology` and
+  `CochainComplex.nonempty_homotopyEquiv_homologyComplex_of_projective`: a bounded above
+  integer-indexed cochain complex of projectives with projective homology has projective
+  cycles and is homotopy equivalent to its homology complex.
 * `HomotopyEquiv.ofQuasiIso`: a quasi-isomorphism between two such complexes is a homotopy
   equivalence.
 * `HomologicalComplex.quasiIso_iff_homotopyEquivalences`: between two such complexes, the
@@ -409,6 +418,47 @@ theorem nonempty_homotopy_id_zero_of_projective_cycles (hZ : ∀ i, Projective (
 end Acyclic
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ)
+  [∀ i, Projective (K.X i)] [∀ i, Projective (K.homology i)]
+
+private theorem projective_cycles_of_projective_homology_aux (b : ℤ) [K.IsStrictlyLE b]
+    (n : ℕ) : Projective (K.cycles (b + 1 - n)) := by
+  induction n with
+  | zero =>
+    simpa using ((K.isZero_of_isStrictlyLE b (b + 1) (by omega)).of_mono
+      (K.iCycles (b + 1))).projective
+  | succ n ih =>
+    have hnext : b + 1 - (n + 1 : ℕ) + 1 = b + 1 - (n : ℤ) := by omega
+    have : Projective (K.cycles (b + 1 - (n + 1 : ℕ) + 1)) := hnext ▸ ih
+    have := K.projective_kernel_homologyπ (b + 1 - (n + 1 : ℕ) + 1)
+    have := K.isSplitMono_iCycles_of_projective_kernel_homologyπ
+      (i := b + 1 - (n + 1 : ℕ)) (j := b + 1 - (n + 1 : ℕ) + 1) rfl
+    exact K.projective_cycles_of_isSplitMono _
+
+/-- The cycles of a bounded above cochain complex with projective terms and homology are
+projective. -/
+theorem projective_cycles_of_projective_homology (b : ℤ) [K.IsStrictlyLE b] (i : ℤ) :
+    Projective (K.cycles i) := by
+  by_cases hi : b < i
+  · exact ((K.isZero_of_isStrictlyLE b i hi).of_mono (K.iCycles i)).projective
+  · have heq : b + 1 - ((b + 1 - i).toNat : ℤ) = i := by omega
+    rw [← heq]
+    exact K.projective_cycles_of_projective_homology_aux b _
+
+/-- A bounded above cochain complex with projective terms and homology is homotopy equivalent to
+the complex of its homology objects with zero differentials. -/
+theorem nonempty_homotopyEquiv_homologyComplex_of_projective (b : ℤ) [K.IsStrictlyLE b] :
+    Nonempty (HomotopyEquiv K K.homologyComplex) := by
+  have (i : ℤ) : Projective (K.cycles i) := K.projective_cycles_of_projective_homology b i
+  have (i : ℤ) : IsSplitMono (K.iCycles i) := by
+    have := K.projective_kernel_homologyπ (i + 1)
+    exact K.isSplitMono_iCycles_of_projective_kernel_homologyπ (j := i + 1) rfl
+  exact ⟨HomologicalComplex.Split.homotopyEquiv K⟩
+
+end CochainComplex
 
 namespace ChainComplex
 
