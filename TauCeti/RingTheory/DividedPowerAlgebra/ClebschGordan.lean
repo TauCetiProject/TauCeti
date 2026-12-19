@@ -175,7 +175,7 @@ open TensorProduct.AlgebraTensorModule in
 commutative `R`-algebra `S`: `⋀²` and `Γ^j` are identified with their scalar extensions by
 Mathlib's `exteriorPower.baseChangeEquiv` and by `baseChangeHomogeneousEquiv`. -/
 theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_antisymmetrizeTwo_comp_baseChange
-    (S : Type u) [CommRing S] [Algebra R S] (j : ℕ) :
+    (S : Type*) [CommRing S] [Algebra R S] (j : ℕ) :
     homogeneousToTensorProduct S (S ⊗[R] M) (S ⊗[R] M) j ∘ₗ
         mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j ∘ₗ
           mapHomogeneousSubmodule (exteriorPower.baseChangeEquiv R M S 2).toLinearMap j ∘ₗ
@@ -199,7 +199,7 @@ open TensorProduct.AlgebraTensorModule in
 the homogeneous divided powers of `M` and of `⋀²M` are identified with their scalar extensions
 by `baseChangeHomogeneousEquiv` and Mathlib's `exteriorPower.baseChangeEquiv`, and scalar
 extension is distributed over the tensor factors of the source and of the target. -/
-theorem clebschGordan_comp_baseChange (S : Type u) [CommRing S] [Algebra R S] (a b j : ℕ) :
+theorem clebschGordan_comp_baseChange (S : Type*) [CommRing S] [Algebra R S] (a b j : ℕ) :
     clebschGordan S (S ⊗[R] M) a b j ∘ₗ
         TensorProduct.map (baseChangeHomogeneousEquiv R M S (a + b)).toLinearMap
           (mapHomogeneousSubmodule (exteriorPower.baseChangeEquiv R M S 2).toLinearMap j ∘ₗ
@@ -297,24 +297,13 @@ theorem symmetricTensorsClebschGordan_comp_map {N : Type*} [AddCommGroup N] [Mod
     symmetricTensorsClebschGordan_symmetricTensorMap_tmul, h, TensorProduct.map_map,
     symmetricTensorMap_comp_mapHomogeneousSubmodule]
 
-/-- Pointwise form of `symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap` on
-`1 ⊗ x`. -/
-private theorem symmetricTensorsBaseChangeEquiv_one_tmul_symmetricTensorMap {P : Type*}
-    [AddCommMonoid P] [Module R P] [Module.Projective R P] (S : Type*) [CommSemiring S]
-    [Algebra R S] (n : ℕ) (x : homogeneousSubmodule (R := R) (M := P) n) :
-    symmetricTensorsBaseChangeEquiv R P S n (1 ⊗ₜ symmetricTensorMap R P n x) =
-      symmetricTensorMap S (S ⊗[R] P) n (baseChangeHomogeneousEquiv R P S n (1 ⊗ₜ x)) := by
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul]
-    using LinearMap.congr_fun
-      (symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap R P S n) (1 ⊗ₜ x)
-
 open TensorProduct.AlgebraTensorModule in
 /-- The Clebsch–Gordan map on invariant tensors of a projective module commutes with extension of
 scalars to a commutative `R`-algebra `S`: the invariant tensors of `M` and of `⋀²M` are
 identified with their scalar extensions by `symmetricTensorsBaseChangeEquiv` and Mathlib's
 `exteriorPower.baseChangeEquiv`, and scalar extension is distributed over the tensor factors of
 the source and of the target. -/
-theorem symmetricTensorsClebschGordan_comp_baseChange (S : Type u) [CommRing S] [Algebra R S]
+theorem symmetricTensorsClebschGordan_comp_baseChange (S : Type*) [CommRing S] [Algebra R S]
     (a b j : ℕ) :
     symmetricTensorsClebschGordan S (S ⊗[R] M) a b j ∘ₗ
         TensorProduct.map (symmetricTensorsBaseChangeEquiv R M S (a + b)).toLinearMap

@@ -321,7 +321,7 @@ theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule (d : ℕ) (f : M
 
 section BaseChange
 
-variable (S : Type u) [CommSemiring S] [Algebra R S]
+variable (S : Type*) [CommSemiring S] [Algebra R S]
 
 variable (M N) in
 /-- The `R`-algebra map `Γ_R(M) ⊗[R] Γ_R(N) → Γ_S(S ⊗[R] M) ⊗[S] Γ_S(S ⊗[R] N)` extending scalars
