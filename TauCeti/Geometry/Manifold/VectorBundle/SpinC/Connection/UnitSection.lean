@@ -6,26 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.UnitSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 
 /-!
 # The `Spinᶜ` connection adapted to a unit spinor
 
-Let `P` be a smooth principal `Spinᶜ(n)`-bundle over `B`, and let `F` be a complex representation of
+Let `P` be a smooth principal `Spinᶜ(n)`-bundle over `B`, let `F` be a complex representation of
 `Spinᶜ(n)` on which the central circle acts with weight one, `[1, z] • w = z • w`, as it does on the
-half-spinors. The associated bundle `W = P ×_{Spinᶜ(n)} F` is then a bundle of spinors: the spinor
+half-spinors, and let `W = P ×_{Spinᶜ(n)} F` be the associated bundle. For example, the spinor
 bundles `Orientation.spinorBundle` of a principal `Spinᶜ(4)`-bundle and the half-spinor bundles
 `TauCeti.SpinCStructure.halfSpinorBundle` of a `Spinᶜ` structure are of this form, built on the
 models `Orientation.SpinCHalfSpinor` and `Orientation.HalfSpinModel`. Let `A` be a connection form
 on `P`. Translating `A` by the central lift `ã` of a real one-form `a`
 (`CliffordAlgebra.spinCGroup.realDetLiftForm`) changes the connection on the determinant line by
 `i a` and the connection on `W` by `i a / 2`
-(`CliffordAlgebra.spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`,
-`TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`). In the
-language of twists by scalar one-forms (`CovariantDerivative.smulRightOneForm`), with `J` the
-multiplication by `i`, this reads
+(`CliffordAlgebra.spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`, and
+`TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply` for central
+weight `k = 1`). In the language of twists by scalar one-forms
+(`CovariantDerivative.smulRightOneForm`), with `J` the multiplication by `i`, this reads
 
 `∇^(A + π^* ã) = ∇^A + (a / 2) ⊗ J` on `W`,  `∇^(A + π^* ã) = ∇^A + a ⊗ J` on `L`
 
@@ -65,8 +66,9 @@ isometrically on `F`. Then:
   (`TauCeti.contMDiff_smulIEquiv_bundle`);
 * among the central translates of a connection form `A`, `A₀` is the only one for which `∇u` is
   Hermitian orthogonal to `u` everywhere, `⟪∇_v u, u⟫ = 0`: the real part of `⟪∇_v u, u⟫` vanishes
-  because induced connections are metric, and its imaginary part is the phase form
-  (`TauCeti.AssociatedBundle.inner_covariantDerivative_apply_self_eq_zero`,
+  because induced connections are metric
+  (`TauCeti.AssociatedBundle.isMetricCompatible_covariantDerivative`), and its imaginary part is the
+  phase form (`CovariantDerivative.IsMetricCompatible.inner_complex_apply_self_eq_zero`,
   `TauCeti.AssociatedBundle.`
   `inner_covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_zero_iff`).
 
@@ -80,11 +82,13 @@ pointwise identity `D_(A₀) u₀ = 0` of its Dirac operator where the symplecti
 `TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`, stated for the connection
 adapted to `u₀`.
 
-The real inner product of `F` is a separate instance, compatible with the complex structure
-(`IsScalarTower ℝ ℂ F`), so it is the real part `Re ⟪·, ·⟫` of the Hermitian inner product. For a
-particular model it is `InnerProductSpace.complexToReal`, which is not a global instance; a file
-using the statements below makes it a local instance on the model, so that the fibres carry it
-through `TauCeti.AssociatedBundle.instInnerProductSpace` with their own real module structure.
+The real inner product of `F` is a separate instance with the same norm as the Hermitian one, so it
+is the real part `Re ⟪·, ·⟫` of the Hermitian inner product (`TauCeti.inner_real_eq_re_inner`);
+the compatibility `IsScalarTower ℝ ℂ F` of the real and complex scalar actions is a separate
+assumption, used by the translation laws. For a particular model the real inner product is
+`InnerProductSpace.complexToReal`, which is not a global instance; a file using the statements below
+makes it a local instance on the model, so that the fibres carry it through
+`TauCeti.AssociatedBundle.instInnerProductSpace` with their own real module structure.
 
 ## Main results
 
@@ -156,9 +160,10 @@ theorem phaseForm_covariantDerivative_add_mpullback_proj_realDetLiftForm_apply
         (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
         (spinCGroup.realDetLiftForm n hQ a))).phaseForm J u x v =
       (covariantDerivative A).phaseForm J u x v + ‖u x‖ ^ 2 * a.val x ![v] / 2 := by
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm hk A a
-    hJ, phaseForm_addOneForm_smulRightOneForm, hJ, norm_smul, Complex.norm_I, one_mul]
-  simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
+  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm 1
+    (fun z w ↦ by rw [hk, zpow_one]) A a hJ, phaseForm_addOneForm_smulRightOneForm, hJ, norm_smul,
+    Complex.norm_I, one_mul]
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul, Int.cast_one]
   ring
 
 include hk hJ in
@@ -192,8 +197,9 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_unitSectionCon
         (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
         (spinCGroup.realDetLiftForm n hQ ((-2 : ℝ) • θ))) =
       (covariantDerivative A).unitSectionConnection J u := by
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm hk A _
-    hJ, unitSectionConnection_eq_addOneForm_smulRightOneForm _ J u θ hθ, smul_smul]
+  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm 1
+    (fun z w ↦ by rw [hk, zpow_one]) A _ hJ,
+    unitSectionConnection_eq_addOneForm_smulRightOneForm _ J u θ hθ, smul_smul]
   norm_num
 
 include hk hJ in
@@ -296,8 +302,11 @@ theorem inner_covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_zero_iff
     simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
     linarith
   · rintro rfl x v
-    refine inner_covariantDerivative_apply_self_eq_zero (hA.add_mpullback_proj_realDetLiftForm _)
-      hJ (hu x) (.of_forall hu₁) ?_ v
+    have : ContMDiffVectorBundle 1 F
+        (AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P F) IB :=
+      contMDiffVectorBundle (𝕜 := ℝ) (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+    refine (isMetricCompatible_covariantDerivative (hA.add_mpullback_proj_realDetLiftForm _)
+      ).inner_complex_apply_self_eq_zero J u hJ (hu x) (.of_forall hu₁) ?_ v
     ext w
     rw [hphase]
     simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul, zero_apply]

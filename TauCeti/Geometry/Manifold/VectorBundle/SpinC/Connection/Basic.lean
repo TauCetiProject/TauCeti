@@ -34,9 +34,11 @@ form (`TauCeti.PrincipalBundle.IsConnectionForm.add_mpullback_proj_realDetLiftFo
 * the connection induced on `L` changes by the imaginary one-form `i a`,
   `∇^(A + π^* ã) λ = ∇^A λ + i a λ`
   (`CliffordAlgebra.spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`);
-* the connection induced on spinors, or on any representation on which the central circle acts
-  with weight one, changes by half of it, `∇^(A + π^* ã) ψ = ∇^A ψ + (i a / 2) ψ`
-  (`TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`).
+* the connection induced on spinors changes by half of it, `∇^(A + π^* ã) ψ = ∇^A ψ + (i a / 2) ψ`;
+  more generally, on a representation on which the central circle acts with weight `k` it changes
+  by `k i a / 2`
+  (`TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`), and
+  both laws are the cases `k = 2` and `k = 1` of this one.
 
 In the convention in which the connections on `L` are written `A` with imaginary connection
 one-forms, this is `∇_(A + i a) = ∇_A + (i a / 2) Id`: the factor `1/2` is the ratio of the weights
@@ -70,14 +72,15 @@ values act by scalars is `TauCeti.AssociatedBundle.covariantDerivative_add_mpull
 * `CliffordAlgebra.spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`: the
   connection on `L` changes by `i a`.
 * `TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`: the
-  connection on a representation of central weight one, such as the spinors, changes by `i a / 2`.
+  connection on a representation of central weight `k` changes by `k i a / 2`, so by `i a / 2` on
+  the spinors.
 * `CliffordAlgebra.spinCGroup.`
   `covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm`,
   `TauCeti.AssociatedBundle.`
   `covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm`:
   the same laws as twists by scalar one-forms (`CovariantDerivative.smulRightOneForm`), with `J`
-  the multiplication by `i`: `∇^(A + π^* ã) = ∇^A + a ⊗ J` on `L` and `∇^A + (a / 2) ⊗ J` on
-  spinors.
+  the multiplication by `i`: `∇^(A + π^* ã) = ∇^A + a ⊗ J` on `L` and `∇^A + (k a / 2) ⊗ J` in
+  central weight `k`.
 
 ## References
 
@@ -271,6 +274,76 @@ theorem mpullback_add_mpullback_proj_realDetLiftForm
 
 end CliffordAlgebra.spinCGroup
 
+/-! ### Representations of central weight `k` -/
+
+namespace TauCeti.AssociatedBundle
+
+variable {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
+  [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+  [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
+  [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
+    (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F]
+  [FiniteDimensional ℝ F] [DistribMulAction (spinCGroup (realCliffordForm n 0) hQ) F]
+  [SMulCommClass (spinCGroup (realCliffordForm n 0) hQ) ℝ F]
+  [SMulCommClass (spinCGroup (realCliffordForm n 0) hQ) ℂ F]
+  [ContinuousSMul (spinCGroup (realCliffordForm n 0) hQ) F]
+  [ContMDiffSMul (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) 𝓘(ℝ, F) 1
+    (spinCGroup (realCliffordForm n 0) hQ) F]
+
+/-- **A `Spinᶜ` connection on a representation of central weight `k` changes by `k i a / 2`.** Let
+the central circle act on a complex representation `F` of `Spinᶜ(n)` with weight `k`,
+`[1, z] • w = z ^ k • w`: weight one on half-spinors, two on the determinant line. Translating a
+connection form `A` on a principal `Spinᶜ(n)`-bundle by the central lift of a real one-form `a`,
+which changes the connection on the determinant line by `i a`, translates the covariant derivative
+induced on `P ×_{Spinᶜ(n)} F` by `k / 2` times it:
+`∇^(A + π^* ã)_v ψ = ∇^A_v ψ + (k i a(v) / 2) ψ(x)`. -/
+theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_apply (k : ℤ)
+    (hk : ∀ (z : Circle) (w : F), spinCGroup.ofCircle _ hQ z • w = (z : ℂ) ^ k • w)
+    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
+    (a : SmoothForm IB B ℝ 1)
+    (ψ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P F y) {x : B}
+    (v : TangentSpace IB x) :
+    covariantDerivative (A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (spinCGroup.realDetLiftForm n hQ a)) ψ x v =
+      covariantDerivative A ψ x v + ((k : ℂ) * a.val x ![v] / 2 * Complex.I) • ψ x :=
+  covariantDerivative_add_mpullback_proj_apply A _ ψ v
+    (spinCGroup.fundamentalLinearMap_realDetLiftForm_apply n hQ k hk a x ![v])
+
+open CovariantDerivative in
+/-- **A `Spinᶜ` connection on a representation of central weight `k` is twisted by
+`(k a / 2) ⊗ J`.** Translating a connection form `A` on a principal `Spinᶜ(n)`-bundle by the central
+lift of a real one-form `a` twists the connection induced on `P ×_{Spinᶜ(n)} F`, for `F` of central
+weight `k`, by the scalar one-form `k a / 2`, acting through the multiplication `J` by `i`:
+`∇^(A + π^* ã) = ∇^A + (k a / 2) ⊗ J`. -/
+theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm
+    (k : ℤ) (hk : ∀ (z : Circle) (w : F), spinCGroup.ofCircle _ hQ z • w = (z : ℂ) ^ k • w)
+    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
+    (a : SmoothForm IB B ℝ 1)
+    {J : Π x, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P F x →L[ℝ]
+      AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P F x}
+    (hJ : ∀ x ψ, J x ψ = Complex.I • ψ) :
+    covariantDerivative (A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (spinCGroup.realDetLiftForm n hQ a)) =
+      (covariantDerivative A).addOneForm (smulRightOneForm (((k : ℝ) / 2) • a) J) := by
+  ext σ x v
+  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_apply k hk,
+    addOneForm_smulRightOneForm_apply]
+  simp [hJ, RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, div_eq_inv_mul, mul_assoc]
+
+end TauCeti.AssociatedBundle
+
 /-! ### The connections on the determinant line and on spinors -/
 
 namespace CliffordAlgebra.spinCGroup
@@ -299,9 +372,10 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_apply
     AssociatedBundle.covariantDerivative (A + SmoothForm.mpullback
         (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
         (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (realDetLiftForm n hQ a)) σ x v =
-      AssociatedBundle.covariantDerivative A σ x v + ((a.val x ![v] : ℂ) * Complex.I) • σ x :=
-  AssociatedBundle.covariantDerivative_add_mpullback_proj_apply A _ σ v
-    (fundamentalLinearMap_realDetLiftForm_apply_detFiber n hQ a x ![v])
+      AssociatedBundle.covariantDerivative A σ x v + ((a.val x ![v] : ℂ) * Complex.I) • σ x := by
+  rw [AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply 2
+    (fun z w ↦ by rw [DetFiber.ofCircle_smul, zpow_ofNat]) A a σ v, Int.cast_ofNat,
+    mul_div_cancel_left₀ _ two_ne_zero]
 
 open CovariantDerivative in
 /-- **The connection on the determinant line is twisted by `a ⊗ J`.** Translating a connection
@@ -351,73 +425,3 @@ theorem SpinCHalfSpinor.fundamentalLinearMap_realDetLiftForm_apply (a : SmoothFo
     (fun z ψ ↦ by rw [SpinCHalfSpinor.ofCircle_smul, zpow_one]) a x v ψ, Int.cast_one, one_mul]
 
 end Orientation
-
-/-! ### Representations of central weight one -/
-
-namespace TauCeti.AssociatedBundle
-
-variable {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
-  {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
-  [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
-  [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
-  [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P]
-  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
-    (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F]
-  [FiniteDimensional ℝ F] [DistribMulAction (spinCGroup (realCliffordForm n 0) hQ) F]
-  [SMulCommClass (spinCGroup (realCliffordForm n 0) hQ) ℝ F]
-  [SMulCommClass (spinCGroup (realCliffordForm n 0) hQ) ℂ F]
-  [ContinuousSMul (spinCGroup (realCliffordForm n 0) hQ) F]
-  [ContMDiffSMul (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) 𝓘(ℝ, F) 1
-    (spinCGroup (realCliffordForm n 0) hQ) F]
-
-/-- **A `Spinᶜ` connection on a representation of central weight one changes by `i a / 2`.** Let
-the central circle act on a complex representation `F` of `Spinᶜ(n)` with weight one,
-`[1, z] • w = z • w`, as on half-spinors. Translating a connection form `A` on a principal
-`Spinᶜ(n)`-bundle by the central lift of a real one-form `a`, which changes the connection on the
-determinant line by `i a`, translates the covariant derivative induced on `P ×_{Spinᶜ(n)} F` by half
-of it: `∇^(A + π^* ã)_v ψ = ∇^A_v ψ + (i a(v) / 2) ψ(x)`. -/
-theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_apply
-    (hk : ∀ (z : Circle) (w : F), spinCGroup.ofCircle _ hQ z • w = (z : ℂ) • w)
-    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
-      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
-      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
-    (a : SmoothForm IB B ℝ 1)
-    (ψ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P F y) {x : B}
-    (v : TangentSpace IB x) :
-    covariantDerivative (A + SmoothForm.mpullback
-        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
-        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (spinCGroup.realDetLiftForm n hQ a)) ψ x v =
-      covariantDerivative A ψ x v + ((a.val x ![v] : ℂ) / 2 * Complex.I) • ψ x :=
-  covariantDerivative_add_mpullback_proj_apply A _ ψ v fun w ↦ by
-    rw [spinCGroup.fundamentalLinearMap_realDetLiftForm_apply n hQ 1
-      (fun z w ↦ by rw [hk, zpow_one]) a x ![v] w, Int.cast_one, one_mul]
-
-open CovariantDerivative in
-/-- **A `Spinᶜ` connection on a representation of central weight one is twisted by
-`(a / 2) ⊗ J`.** Translating a connection form `A` on a principal `Spinᶜ(n)`-bundle by the central
-lift of a real one-form `a` twists the connection induced on `P ×_{Spinᶜ(n)} F`, for `F` of central
-weight one, by the scalar one-form `a / 2`, acting through the multiplication `J` by `i`:
-`∇^(A + π^* ã) = ∇^A + (a / 2) ⊗ J`. -/
-theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm
-    (hk : ∀ (z : Circle) (w : F), spinCGroup.ofCircle _ hQ z • w = (z : ℂ) • w)
-    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
-      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
-      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
-    (a : SmoothForm IB B ℝ 1)
-    {J : Π x, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P F x →L[ℝ]
-      AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) P F x}
-    (hJ : ∀ x ψ, J x ψ = Complex.I • ψ) :
-    covariantDerivative (A + SmoothForm.mpullback
-        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
-        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (spinCGroup.realDetLiftForm n hQ a)) =
-      (covariantDerivative A).addOneForm (smulRightOneForm ((2⁻¹ : ℝ) • a) J) := by
-  ext σ x v
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_apply hk,
-    addOneForm_smulRightOneForm_apply]
-  simp [hJ, RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, div_eq_inv_mul, mul_assoc]
-
-end TauCeti.AssociatedBundle
