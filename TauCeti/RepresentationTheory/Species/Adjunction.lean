@@ -73,6 +73,7 @@ private theorem transposeEquiv_naturality_left {Z Z' : FGModuleCat.{u} M.left}
     {X : FGModuleCat.{u} M.right} (b : Z' ⟶ Z) (f : Z ⟶ (F).obj X) :
     M.transposeEquiv h hr Z' X (b ≫ f) = (G).map b ≫ M.transposeEquiv h hr Z X f := by
   refine FGModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_)
+  -- Composition in FGModuleCat evaluates as function composition on underlying maps.
   exact rightDualTranspose_comm ℤ M.left M.right M.carrier
     (f := (b ≫ f).hom.hom) (g := f.hom.hom)
     LinearMap.id b.hom.hom (fun z ↦ by rw [lTensor_id]; rfl) t
@@ -82,7 +83,8 @@ private theorem transposeEquiv_naturality_right {Z : FGModuleCat.{u} M.left}
     M.transposeEquiv h hr Z X' (f ≫ (F).map a) = M.transposeEquiv h hr Z X f ≫ a := by
   refine FGModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_)
   have ht := rightDualTranspose_comm ℤ M.left M.right M.carrier (f := f.hom.hom)
-    (g := (f ≫ (F).map a).hom.hom) a.hom.hom LinearMap.id (fun _ ↦ rfl) t
+    (g := (f ≫ (F).map a).hom.hom) a.hom.hom LinearMap.id (fun z ↦ by
+      exact (M.tensorFunctor_map_hom_apply h a (f.hom.hom z)).symm) t
   rw [lTensor_id] at ht
   exact ht.symm
 
@@ -103,6 +105,8 @@ theorem tensorAdjunction_homEquiv_symm (f : Z ⟶ (F).obj X) :
     (((M.tensorAdjunction h hr).homEquiv Z X).symm f).hom.hom =
       rightDualTranspose ℤ M.left M.right M.carrier f.hom.hom := by
   rw [tensorAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  -- Taking the inverse twice selects the forward map of transposeEquiv.
+  -- Forgetting ConcreteCategory.ofHom then recovers the defining linear map.
   rfl
 
 /-- On a pure tensor the reversed arrow contracts the image of the source vector. -/
@@ -151,7 +155,7 @@ variable (f : (M.tensorFunctor h).obj X ⟶ Y)
 
 /-- Transposing the categorical kernel inclusion gives the explicit reversed
 arrow after identifying the two kernels. -/
-theorem tensorAdjunction_kernel_ι (t : BalancedTensorProduct ℤ M.left
+theorem tensorAdjunction_homEquiv_symm_kernel_ι_apply (t : BalancedTensorProduct ℤ M.left
     M.rightDual.carrier ↑(kernel f)) :
     (((M.tensorAdjunction h hr).homEquiv (kernel f) X).symm (kernel.ι f)).hom.hom t =
       M.sinkKernelArrow f.hom.hom
@@ -168,20 +172,20 @@ variable (g : (M.tensorFunctor h).obj X' ⟶ Y') (a : X ⟶ X') (b : Y ⟶ Y')
 include w in
 /-- Tensoring the source map of a morphism of representations sends the
 first linear kernel into the second. -/
-theorem mapsTo_ker_of_tensorFunctor_map (t : (M.tensorFunctor h).obj X)
+theorem map_lTensor_eq_zero_of_eq_zero (t : (M.tensorFunctor h).obj X)
     (ht : f.hom.hom t = 0) : g.hom.hom (lTensor ℤ M.carrier a.hom.hom t) = 0 := by
-  have he : b.hom.hom (f.hom.hom t) = g.hom.hom (lTensor ℤ M.carrier a.hom.hom t) :=
+  have he : b.hom.hom (f.hom.hom t) = g.hom.hom (((M.tensorFunctor h).map a).hom.hom t) :=
     congrArg (fun k ↦ k.hom.hom t) w
-  rw [← he, ht, map_zero]
+  rw [M.tensorFunctor_map_hom_apply, ht, map_zero] at he
+  exact he.symm
 
 /-- On morphisms the categorical kernel map is the restriction of the tensor
 of the source map, as in the explicit construction. -/
 theorem kernelLinearEquiv_map_tensorFunctor (x : ↑(kernel f)) :
     kernelLinearEquiv g ((kernel.map f g ((M.tensorFunctor h).map a) b w).hom.hom x) =
       M.sinkKernelMap f.hom.hom g.hom.hom a.hom.hom
-        (M.mapsTo_ker_of_tensorFunctor_map f g a b w) (kernelLinearEquiv f x) := by
+        (M.map_lTensor_eq_zero_of_eq_zero f g a b w) (kernelLinearEquiv f x) := by
   apply Subtype.ext
-  rw [kernelLinearEquiv_map, M.coe_sinkKernelMap_apply]
-  rfl
+  rw [kernelLinearEquiv_map, M.coe_sinkKernelMap_apply, M.tensorFunctor_map_hom_apply]
 
 end TauCeti.Species.Arrow
