@@ -62,6 +62,8 @@ is `det T` times the generator of `LinearMap.detLineEquivOfBijective`
   `LinearMap.detLineEndEquiv_detLineEndGenerator`.
 * `LinearMap.detLineEndGenerator_eq_det_smul`: for bijective `T`, it is `det T` times the
   generator of `LinearMap.detLineEquivOfBijective`.
+* `LinearMap.detLineEquivOfBijective_detLineEndGenerator`: for bijective `T`, that trivialization
+  reads the normalized generator as `det T`.
 * `LinearMap.detLineCongrKerCoker_symm_detLineEndGenerator_eq_det_smul`,
   `LinearMap.sign_detLineEquivOfBijective_eq_sign_det_of_sameRay`: for a bijective `f` with kernel
   and cokernel identified with those of `T`, the transported normalized generator is `det T` times
@@ -235,6 +237,14 @@ theorem detLineEndGenerator_eq_det_smul (hT : Function.Bijective T) :
     rw [finrank_ker_eq_zero_of_injective hT.1, zero_mul]
   rw [detLineEndEquiv_detLineEndGenerator, hk, pow_zero, detLineEndEquiv_eq_inv_det_mul T hT,
     map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one, inv_mul_cancel₀ hdet]
+
+/-- At a bijective endomorphism, the bijective trivialization
+`LinearMap.detLineEquivOfBijective` reads the normalized generator as `det T`. -/
+@[simp]
+theorem detLineEquivOfBijective_detLineEndGenerator (hT : Function.Bijective T) :
+    T.detLineEquivOfBijective hT T.detLineEndGenerator = LinearMap.det T := by
+  rw [detLineEndGenerator_eq_det_smul T hT, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul,
+    mul_one]
 
 /-! ### Transport to operators with the same kernel and cokernel -/
 

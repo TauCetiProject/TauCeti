@@ -39,7 +39,9 @@ therefore applies to `Δ_t`, in every degree and for every `t`:
 * `u` is `H^(s + 2)` wherever `Δ_t u` is `H^s`
   (`TauCeti.L2Form.isLocallySobolevAt_testPairing_of_wittenLaplacian`), so the domain of `Δ_t` lies
   in `H²_loc` (`TauCeti.L2Form.isLocallySobolevAt_two_testPairing_wittenLaplacian`); the general
-  lemmas also give the exact shift of `H^s` singular supports and hypoellipticity;
+  lemmas also give the exact shift of `H^s` singular supports and hypoellipticity, so `u` is smooth
+  exactly when `Δ_t u` is (`TauCeti.L2Form.exists_smoothForm_ae_eq_iff_wittenLaplacian`, and
+  `TauCeti.L2Form.mem_range_toL2Form_iff_wittenLaplacian` on a compact manifold);
 * an eigenform, `Δ_t u = μ u`, is `H^s` near every point for every `s`, by bootstrapping two orders
   at a time, so it agrees almost everywhere with a smooth form
   (`TauCeti.L2Form.exists_smoothForm_ae_eq_of_wittenLaplacian_eq_smul`); on a compact manifold it is
@@ -62,6 +64,9 @@ Witten-harmonic `k`-forms, is finite-dimensional
   `L²` forms gains two Sobolev orders.
 * `TauCeti.L2Form.isLocallySobolevAt_two_testPairing_wittenLaplacian`: the domain of `Δ_t` lies in
   `H²_loc`.
+* `TauCeti.L2Form.exists_smoothForm_ae_eq_iff_wittenLaplacian`,
+  `TauCeti.L2Form.mem_range_toL2Form_iff_wittenLaplacian`: `u` in the domain of `Δ_t` is smooth
+  exactly when `Δ_t u` is.
 * `TauCeti.L2Form.exists_smoothForm_ae_eq_of_wittenLaplacian_eq_smul`,
   `TauCeti.L2Form.mem_range_toL2Form_of_wittenLaplacian_eq_smul`,
   `TauCeti.L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul`: its eigenforms are smooth.
@@ -150,6 +155,34 @@ theorem isLocallySobolevAt_two_testPairing_wittenLaplacian (hkl : k + l = m)
   isLocallySobolevAt_two_testPairing_of_isSectionElliptic
     (isSectionLaplaceType_wittenLaplacianSection o f t hkl).isSectionElliptic
     (localOperatorDualCLM_wittenLaplacianSection_testPairing o f t hkl) u x
+
+/-- **An element of the domain of the Witten Laplacian is smooth exactly when its Witten Laplacian
+is.** For `u` in the domain of the Witten Laplacian on `L²` forms, `u` agrees almost everywhere with
+a smooth form exactly when `Δ_t u` does. -/
+theorem exists_smoothForm_ae_eq_iff_wittenLaplacian (hkl : k + l = m)
+    (u : (wittenLaplacian o f t hkl).domain) :
+    (∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) x =
+            WithFiberMetric.toWithFiberMetric _ x (α.val x)) ↔
+      ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          wittenLaplacian o f t hkl u x = WithFiberMetric.toWithFiberMetric _ x (α.val x) :=
+  exists_smoothForm_ae_eq_iff_of_isSectionElliptic
+    (isSectionLaplaceType_wittenLaplacianSection o f t hkl).isSectionElliptic
+    (localOperatorDualCLM_wittenLaplacianSection_testPairing o f t hkl) u
+
+/-- **On a closed manifold, an element of the domain of the Witten Laplacian is a smooth form
+exactly when its Witten Laplacian is.** On a compact manifold, for `u` in the domain of the Witten
+Laplacian on `L²` forms, `u` is the class of a smooth form exactly when `Δ_t u` is. -/
+theorem mem_range_toL2Form_iff_wittenLaplacian [CompactSpace M] (hkl : k + l = m)
+    (u : (wittenLaplacian o f t hkl).domain) :
+    (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) ∈
+        LinearMap.range (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k) ↔
+      wittenLaplacian o f t hkl u ∈
+        LinearMap.range (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k) := by
+  rw [← exists_smoothForm_ae_eq_iff_mem_range_toL2Form,
+    ← exists_smoothForm_ae_eq_iff_mem_range_toL2Form, exists_smoothForm_ae_eq_iff_wittenLaplacian]
 
 /-! ### Eigenforms -/
 
