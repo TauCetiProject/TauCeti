@@ -67,7 +67,9 @@ the autonomous Hamiltonian vector field.
   `x(0)` a nondegenerate fixed point of the time-one map is isolated among the one-periodic orbits,
   and the return map `Ψ(1)` of its linearized equation fixes no nonzero vector. The `_reverse`
   variants state the same for the reversed Hamiltonian `-H_{-t}`, whose one-periodic orbits are
-  those of `H_t` traversed backwards.
+  those of `H_t` traversed backwards, and
+  `TauCeti.SymplecticForm.eq_zero_of_dysonSeriesLeft_comp_add_right_apply_eq_self` states it for
+  the Hamiltonian `t ↦ H (t + a)` along the rotated orbit `t ↦ x (t + a)`.
 * `TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_reverse` and
   `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`: the
   reversed Hamiltonian `-H_{-t}` has a Lipschitz suspension when `H` does, and its one-periodic
@@ -569,6 +571,33 @@ theorem eq_zero_of_dysonSeriesLeft_reverse_apply_eq_self (omega : SymplecticForm
     (by simpa only [neg_zero] using hnd) ?_
   rw [← hζ0, ← eq_dysonSeriesLeft_apply hSc hζ, ← zero_add (1 : ℝ), hζp 0]
 
+/-- **The return map along a rotated nondegenerate orbit fixes no nonzero vector.** Let `x` be a
+one-periodic orbit of a one-periodic, jointly `C²` Hamiltonian `H` whose suspended vector field is
+globally Lipschitz, with `x(0)` a nondegenerate fixed point of the time-one map. Then for every
+`a`, the return map of the linearized equation of `t ↦ H (t + a)` along the rotated orbit
+`t ↦ x (t + a)` fixes no nonzero vector. That return map is `Ψ(a) Ψ(1) Ψ(a)⁻¹`, for the propagator
+`Ψ` of the linearized equation along `x`
+(`TauCeti.dysonSeriesLeft_comp_const_add_apply_eq_self_iff_of_periodic`). -/
+theorem eq_zero_of_dysonSeriesLeft_comp_add_right_apply_eq_self (omega : SymplecticForm V)
+    {H : ℝ → V → ℝ} {K : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t)
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0))
+    {a : ℝ} {v : V} (hv : dysonSeriesLeft
+      (fun t ↦ fderiv ℝ (omega.hamiltonianVectorField (H (t + a))) (x (t + a))) 1 v = v) :
+    v = 0 := by
+  set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (omega.hamiltonianVectorField (H t)) (x t) with hS
+  have hSc : Continuous S := omega.continuous_fderiv_hamiltonianVectorField_comp hH
+    (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
+  have hper : Periodic S 1 := fun t ↦ by simp only [hS, hHp t, hxp t]
+  simp only [add_comm _ a] at hv
+  -- `v` is fixed by the return map of `r ↦ S (a + r)`, so `Ψ(1)` fixes `Ψ(a)⁻¹ v`, which
+  -- vanishes since `x` is nondegenerate.
+  have h0 := omega.eq_zero_of_dysonSeriesLeft_apply_eq_self hX hH hx hnd
+    ((dysonSeriesLeft_comp_const_add_apply_eq_self_iff_of_periodic hSc hper a v).1 hv)
+  -- Then `v = Ψ(a) Ψ(a)⁻¹ v = 0`.
+  rw [← dysonSeriesLeft_apply_dysonSeries_neg_apply hSc a v, h0, map_zero]
+
 /-- **Orbits of the reversed Hamiltonian are nondegenerate.** Let `x` be a one-periodic orbit of
 the reversed Hamiltonian `-H_{-t}` of a one-periodic, jointly `C²` Hamiltonian `H` whose
 suspended vector field is globally Lipschitz, such that `x(0)` is a nondegenerate fixed point of
@@ -615,13 +644,9 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right
   have hH' : ContDiff ℝ 2 (uncurry fun t ↦ H (t + a)) := hH.uncurry_comp_add_right a
   have hy (t : ℝ) : HasDerivAt (fun t ↦ x (t + a))
       (omega.hamiltonianVectorField (H (t + a)) (x (t + a))) t := (hx (t + a)).comp_add_const t a
-  set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (omega.hamiltonianVectorField (H t)) (x t) with hS
-  have hSc : Continuous S := omega.continuous_fderiv_hamiltonianVectorField_comp hH
-    (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
-  have hper : Periodic S 1 := fun t ↦ by simp only [hS, hHp t, hxp t]
   have hd := omega.differentiable_timeDependentHamiltonianFlow hX' hH' 0 1 (x a)
-  -- Along the rotated orbit the derivative of the time-one map is the return map of the
-  -- translated path `r ↦ S (a + r)`.
+  -- Along the rotated orbit the derivative of the time-one map is the return map of its
+  -- linearized equation.
   have hfd := omega.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hX' hH' hy 0 1
   simp only [zero_add, sub_zero] at hfd
   refine isNondegenerateFixedPt_iff.2 ⟨?_, hd.mdifferentiableAt, fun v hv ↦ ?_⟩
@@ -630,15 +655,7 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right
     simp only [zero_add] at h
     rw [IsFixedPt, ← h, add_comm, hxp a]
   · rw [hd.hasFDerivAt.hasMFDerivAt.mfderiv, hfd] at hv
-    -- Read in `V`, the vector `v` is fixed by the return map of `r ↦ S (a + r)`.
-    change dysonSeriesLeft (fun r ↦ S (r + a)) 1 v = v at hv
-    simp only [add_comm _ a] at hv
-    -- So `Ψ(1)` fixes `Ψ(a)⁻¹ v`, which vanishes since `x` is nondegenerate.
-    have h0 := omega.eq_zero_of_dysonSeriesLeft_apply_eq_self hX hH hx hnd
-      ((dysonSeriesLeft_comp_const_add_apply_eq_self_iff_of_periodic hSc hper a v).1 hv)
-    -- Then `v = Ψ(a) Ψ(a)⁻¹ v = 0`; the zeros of `V` and of its tangent space agree by `rfl`.
-    rw [← dysonSeriesLeft_apply_dysonSeries_neg_apply hSc a v, h0, map_zero]
-    rfl
+    exact omega.eq_zero_of_dysonSeriesLeft_comp_add_right_apply_eq_self hX hH hHp hxp hx hnd hv
 
 end Nondegenerate
 
