@@ -24,7 +24,7 @@ canonical extensions pointwise using `TauCeti.UpperHalfPlane.analyticAt_comp_ofC
 from the upper-half-plane manifold module, then apply these identity theorems.
 -/
 public section
-namespace TauCeti.UpperHalfPlane
+namespace TauCeti.UpperHalfPlaneFunction
 open Filter Topology
 
 /-- Agreement on a set accumulating at some upper-half-plane point τ, frequently in
@@ -83,4 +83,4 @@ theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedS
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
   exact eq_of_forall_im_gt_eq f g R hf hg (fun τ hτ ↦ hR τ hτ.le)
 
-end TauCeti.UpperHalfPlane
+end TauCeti.UpperHalfPlaneFunction
