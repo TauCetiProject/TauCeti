@@ -50,9 +50,7 @@ theorem IsAdapted.supportedOn_of_maximal (h : IsAdapted D) (f : D.P i ⟶ M)
   refine (D.supportedOn _).prop_of_iso (ModuleCat.imageIsoRange f) ?_
   refine (D.supportedOn_iff _ _).2 fun j hji g ↦ ?_
   by_contra hg
-  have : Finite I := D.finite
-  obtain ⟨l, hjl, hl⟩ := Finite.exists_le_maximal (p := fun k ↦ ∃ g : D.P k ⟶ image f, g ≠ 0)
-    (a := j) ⟨g, hg⟩
+  obtain ⟨l, hjl, hl, -⟩ := D.exists_maximal_ne_zero_to_image (j := j) f ⟨g, hg⟩
   have himax (k : I) (hk : ∃ g : D.P k ⟶ image f, g ≠ 0) : ¬ i < k := by
     obtain ⟨g, hg⟩ := hk
     exact hmax k ⟨g ≫ image.ι f, fun e ↦ hg (zero_of_comp_mono _ e)⟩
