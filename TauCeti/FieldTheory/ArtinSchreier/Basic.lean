@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.FieldTheory.Minpoly.DegreeBound
+import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
 # Artin–Schreier extensions
@@ -20,8 +21,10 @@ A root of `X ^ p - X - u` in characteristic `p` generates a Galois extension who
 automorphisms translate the root by elements of the prime field. If `u` is not of the
 form `w ^ p - w` in the base field, the extension has degree `p` and its Galois group
 is the additive group of `ZMod p`. Moreover `X ^ p - X - u` is irreducible exactly when `u` is
-not of this form. This supplies the field-theoretic input for the ramification theory of
-Artin–Schreier covers.
+not of this form. Since `X ^ p - X - u` is separable, a root in a normal extension that is fixed
+by every automorphism lies in the base field
+(`TauCeti.ArtinSchreier.mem_range_algebraMap_of_fixed`).
+This supplies the field-theoretic input for the ramification theory of Artin–Schreier covers.
 
 ## References
 
@@ -148,6 +151,17 @@ theorem translationHom_eq_of_same_u {z : L} (hz : z ^ p - z = algebraMap K L u) 
   apply (ZMod.castHom dvd_rfl L).injective
   simp only [ZMod.castHom_apply]
   linear_combination h
+
+omit [Fact p.Prime] in
+/-- In a normal extension `L / K`, a root of the Artin–Schreier polynomial `X ^ p - X - u` that is
+fixed by every automorphism of `L` over `K` lies in `K`: the polynomial is separable. -/
+theorem mem_range_algebraMap_of_fixed [Normal K L] (hfix : ∀ σ : Gal(L/K), σ y = y) :
+    y ∈ Set.range (algebraMap K L) := by
+  refine mem_range_algebraMap_of_isSeparable_of_fixed ?_ hfix
+  refine (separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1) (-u) dvd_rfl
+    (by simp)).of_dvd (minpoly.dvd K _ ?_)
+  simp only [map_one, one_mul, map_neg, aeval_add, aeval_C, aeval_X_pow, aeval_X, neg_mul]
+  linear_combination hy
 
 variable (hgen : K⟮y⟯ = ⊤)
 include hgen

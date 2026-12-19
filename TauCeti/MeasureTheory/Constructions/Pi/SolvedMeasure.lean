@@ -36,6 +36,12 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
 * `TauCeti.IsSolvedIn.exists_inner_chart`: given inner coordinates `inner : ι → κ` off the block,
   the coordinates outside the block split into the inner ones and the rest, and `ρ` is the product
   measure `volume` in both times the kernel in the block.
+* `TauCeti.card_eq_of_inner_chart`: such a chart has `|κ| - |ι| - |B|` outer coordinates.
+* `TauCeti.preimage_pi_of_inner_chart`: in such a chart the box of `R` is the product of the boxes
+  of `R` in the outer, inner and block coordinates.
+* `TauCeti.setLIntegral_pi_le_of_inner_chart`: in such a chart, for `ℝ≥0∞`-valued functions `T` and
+  `H`, `H` measurable, with `T ≤ H(y, w)` at outer coordinates `y` and inner coordinates `w`, the
+  integral of `T` over the box of `R` is at most `M` times that of `H` over the boxes of `R`.
 * `TauCeti.IsSolvedIn.setLIntegral_le`: for a nonnegative measurable function `G` on `A^ι`, with
   values in `ℝ≥0∞`, the integral of `x ↦ G(x ∘ inner)` over the box of `R` is at most
   `vol(R) ^ (|κ| - |ι| - |B|) · M` times the integral of `G` over the box of `R` in `A^ι`.
@@ -51,8 +57,9 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
   from the same commit, file `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean`
   (`New.Floors.Place.IsSolvedIn.exists_blockChart`, `New.Floors.Place.IsSolvedIn.setLIntegral_le`),
   for any measure space `A` with σ-finite `dx`; the chart is written out instead of a named
-  `blockChart`, and the change of base of the kernel is
-  `MeasureTheory.Measure.map_prodMap_compProd_comap`.
+  `blockChart`, the change of base of the kernel is
+  `MeasureTheory.Measure.map_prodMap_compProd_comap`, and the estimate in the chart is
+  `TauCeti.setLIntegral_pi_le_of_inner_chart`.
 -/
 
 public section
@@ -170,11 +177,59 @@ theorem IsSolvedIn.exists_inner_chart [SigmaFinite (volume : Measure A)] {ι : T
   rw [h_eq]
   exact h_chart.comp h_base
 
-/-- Let `ρ` be solved in the block `blk` with bound `M` on the box of a measurable `R`, and let
-`inner : ι → κ` be such that `inner` and `blk` together are injective. For a nonnegative
-measurable function `G : (ι → A) → ℝ≥0∞` of the inner coordinates, the integral of
-`x ↦ G(x ∘ inner)` over the box of `R` is at most `vol(R) ^ (|κ| - |ι| - |B|) · M` times the
-integral of `G` over the box of `R` in `A^ι`. -/
+/-- The number of outer coordinates of a chart `e : (η ⊕ ι) ⊕ B ≃ κ`, as in
+`TauCeti.IsSolvedIn.exists_inner_chart`, is `|κ| - |ι| - |B|`. -/
+theorem card_eq_of_inner_chart [Fintype κ] [Fintype B] {η ι : Type*} [Fintype η] [Fintype ι]
+    (e : (η ⊕ ι) ⊕ B ≃ κ) :
+    Fintype.card η = Fintype.card κ - Fintype.card ι - Fintype.card B := by
+  rw [← Fintype.card_congr e, Fintype.card_sum, Fintype.card_sum]
+  omega
+
+/-- In a chart `e : (η ⊕ ι) ⊕ B ≃ κ`, as in `TauCeti.IsSolvedIn.exists_inner_chart`, the box of `R`
+is the product of the boxes of `R` in the outer, the inner and the block coordinates. -/
+theorem preimage_pi_of_inner_chart {A η ι : Type*} (e : (η ⊕ ι) ⊕ B ≃ κ) (R : Set A) :
+    (fun p : ((η → A) × (ι → A)) × (B → A) ↦ Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘ e.symm) ⁻¹'
+        univ.pi (fun _ ↦ R) =
+      ((univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R)) ×ˢ univ.pi fun _ ↦ R := by
+  ext p
+  simp [e.surjective.forall, Sum.forall]
+
+/-- Let the measure of `A` be σ-finite and `κ` finite. Let `ρ` be the image of `(dy × dw) ⊗ ζ` under
+joining the coordinates along `e : (η ⊕ ι) ⊕ B ≃ κ`, as in `TauCeti.IsSolvedIn.exists_inner_chart`,
+where `ζ` is an s-finite kernel and `ζ_q` has mass at most `M` on the box of a measurable `R` for
+almost every `q`. Let `T` and `H` be functions with values in `ℝ≥0∞`, on `A^κ` and on `A^η × A^ι`,
+with `H` measurable. If `T` is at most `H(y, w)` at the vector joined from `y`, `w` and any block
+coordinates, then the integral of `T` over the box of `R` is at most `M` times the integral of `H`
+over the product of the boxes of `R` in `A^η` and `A^ι`. -/
+theorem setLIntegral_pi_le_of_inner_chart [Finite κ] [SigmaFinite (volume : Measure A)]
+    {η ι : Type*} [Fintype η] [Fintype ι] (e : (η ⊕ ι) ⊕ B ≃ κ)
+    {ζ : Kernel ((η → A) × (ι → A)) (B → A)} [IsSFiniteKernel ζ]
+    (h_chart : MeasurePreserving
+      (fun p : ((η → A) × (ι → A)) × (B → A) ↦ Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘ e.symm)
+      (((volume : Measure (η → A)).prod (volume : Measure (ι → A))) ⊗ₘ ζ) ρ)
+    (hR : MeasurableSet R) (h_mass : ∀ᵐ q ∂volume.prod volume, ζ q (univ.pi fun _ ↦ R) ≤ M)
+    {T : (κ → A) → ℝ≥0∞} {H : (η → A) × (ι → A) → ℝ≥0∞} (hH : Measurable H)
+    (hTH : ∀ p : ((η → A) × (ι → A)) × (B → A),
+      T (Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘ e.symm) ≤ H p.1) :
+    ∫⁻ x in univ.pi fun _ ↦ R, T x ∂ρ ≤
+      M * ∫⁻ q in (univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R), H q ∂(volume.prod volume) := by
+  have : Finite B := .of_injective _ (e.injective.comp Sum.inr_injective)
+  -- `T` may be replaced by a measurable function below it with the same integral.
+  obtain ⟨g, hg, hgT, h_eq⟩ :=
+    exists_measurable_le_lintegral_eq (ρ.restrict (univ.pi fun _ ↦ R)) T
+  rw [h_eq, ← h_chart.setLIntegral_comp_preimage (.univ_pi fun _ ↦ hR) hg,
+    preimage_pi_of_inner_chart]
+  refine (lintegral_mono fun p ↦ (hgT _).trans (hTH p)).trans ?_
+  exact Measure.setLIntegral_compProd_comp_fst_le
+    ((MeasurableSet.univ_pi fun _ ↦ hR).prod (.univ_pi fun _ ↦ hR)) (.univ_pi fun _ ↦ hR)
+    (h_mass.mono fun _ h _ ↦ h) hH
+
+/-- Let the measure of `A` be σ-finite, let `ρ` be solved in the block `blk` with bound `M` on the
+box of a measurable `R`, and let `inner : ι → κ` be such that `inner` and `blk` together are
+injective, with `κ`, `ι` and `B` finite. For a nonnegative measurable function
+`G : (ι → A) → ℝ≥0∞` of the inner coordinates, the integral of `x ↦ G(x ∘ inner)` over the box of
+`R` is at most `vol(R) ^ (|κ| - |ι| - |B|) · M` times the integral of `G` over the box of `R` in
+`A^ι`. -/
 theorem IsSolvedIn.setLIntegral_le [Fintype κ] [Fintype B] [SigmaFinite (volume : Measure A)]
     {ι : Type*} [Fintype ι] {inner : ι → κ} (h : IsSolvedIn blk ρ R M) (hR : MeasurableSet R)
     (h_inj : Function.Injective (Sum.elim inner blk)) {G : (ι → A) → ℝ≥0∞} (hG : Measurable G) :
@@ -182,30 +237,15 @@ theorem IsSolvedIn.setLIntegral_le [Fintype κ] [Fintype B] [SigmaFinite (volume
       volume R ^ (Fintype.card κ - Fintype.card ι - Fintype.card B) * M *
         ∫⁻ w in univ.pi fun _ ↦ R, G w := by
   obtain ⟨η, _, e, ζ, rfl, rfl, _, h_chart, h_mass⟩ := h.exists_inner_chart h_inj
-  have h_card : Fintype.card η = Fintype.card κ - Fintype.card ι - Fintype.card B := by
-    rw [← Fintype.card_congr e, Fintype.card_sum, Fintype.card_sum]
-    omega
-  have h_pre : (fun p : ((η → A) × (ι → A)) × (B → A) ↦ Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘
-      e.symm) ⁻¹' univ.pi (fun _ ↦ R) =
-      ((univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R)) ×ˢ univ.pi fun _ ↦ R := by
-    ext p
-    simp [e.surjective.forall, Sum.forall]
   have h_inner (p : ((η → A) × (ι → A)) × (B → A)) :
       (Sum.elim (Sum.elim p.1.1 p.1.2) p.2 ∘ e.symm) ∘ e ∘ Sum.inl ∘ Sum.inr = p.1.2 := by
     ext i
     simp
-  rw [← h_chart.setLIntegral_comp_preimage (.univ_pi fun _ ↦ hR)
-    (f := fun x ↦ G (x ∘ e ∘ Sum.inl ∘ Sum.inr)) (hG.comp (by fun_prop)), h_pre]
-  simp only [h_inner]
-  calc ∫⁻ p in ((univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R)) ×ˢ univ.pi fun _ ↦ R, G p.1.2
-          ∂((volume : Measure (η → A)).prod (volume : Measure (ι → A))) ⊗ₘ ζ
-      ≤ M * ∫⁻ q in (univ.pi fun _ ↦ R) ×ˢ (univ.pi fun _ ↦ R), G q.2 ∂(volume.prod volume) :=
-        Measure.setLIntegral_compProd_comp_fst_le (F := fun q : (η → A) × (ι → A) ↦ G q.2)
-          ((MeasurableSet.univ_pi fun _ ↦ hR).prod (.univ_pi fun _ ↦ hR)) (.univ_pi fun _ ↦ hR)
-          (.of_forall fun q _ ↦ h_mass q) (by fun_prop)
-    _ = _ := by
-        rw [setLIntegral_prod (fun q : (η → A) × (ι → A) ↦ G q.2) (by fun_prop)]
-        simp only [setLIntegral_const, volume_pi_pi, Finset.prod_const, Finset.card_univ, h_card]
-        ring
+  refine (setLIntegral_pi_le_of_inner_chart e h_chart hR (.of_forall h_mass)
+    (H := fun q ↦ G q.2) (by fun_prop) fun p ↦ by rw [h_inner]).trans_eq ?_
+  rw [setLIntegral_prod (fun q : (η → A) × (ι → A) ↦ G q.2) (by fun_prop)]
+  simp only [setLIntegral_const, volume_pi_pi, Finset.prod_const, Finset.card_univ,
+    card_eq_of_inner_chart e]
+  ring
 
 end TauCeti

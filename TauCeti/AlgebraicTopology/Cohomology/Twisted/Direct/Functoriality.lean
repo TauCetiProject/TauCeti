@@ -120,6 +120,14 @@ lemma directCochainComplexMap_comp_directCochainComplexι :
       Q.directCochainComplexι L ≫ cochainComplexPullback (Hom.fst f) L :=
   (KernelFork.IsLimit.lift' (P.isLimitKernelForkDirectCochainComplexι _) _ _).property
 
+/-- In each degree, inclusion into ambient cochains commutes with pullback along a map of pairs. -/
+@[reassoc, elementwise (attr := simp)]
+lemma directCochainComplexMap_f_comp_directCochainComplexι_f (n : ℕ) :
+    (directCochainComplexMap f L).f n ≫
+        (P.directCochainComplexι ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L)).f n =
+      (Q.directCochainComplexι L).f n ≫ (cochainComplexPullback (Hom.fst f) L).f n :=
+  HomologicalComplex.congr_hom (directCochainComplexMap_comp_directCochainComplexι f L) n
+
 /-- The morphism between the cochain sequences of two pairs induced by a map of pairs. -/
 def directCochainComplexShortComplexMap :
     Q.directCochainComplexShortComplex L ⟶
