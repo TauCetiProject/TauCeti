@@ -22,9 +22,10 @@ In particular the form vanishes at that cusp. In even weight the same convention
 gives integral order, including for the zero form. The period in these statements
 is twice the projective width, independently of the weight.
 
-For a positive projective width, a nonzero form has nonzero doubled-width expansion
-(`TauCeti.ModularForm.qExpansion_two_mul_widthInfty_ne_zero`). A negative translation by
-the width suffices for the leading degree to have the parity of the weight
+Twice the projective width is a strict period. When the width is positive,
+`TauCeti.ModularForm.qExpansion_ne_zero` gives a nonzero doubled-width expansion
+for each nonzero form. A negative translation by the width forces the leading
+degree to have the parity of the weight
 (`TauCeti.ModularForm.even_qExpansion_order_toNat_iff_even_weight_of_neg_upperRightHom_mem`).
 When the width is zero, this translation is `-1` and forces the weight of a nonzero form
 to be even.
@@ -124,19 +125,6 @@ theorem isZeroAtImInfty_of_odd_of_not_isRegularAtInfty [Γ.IsArithmetic]
     ModularFormClass.tendsto_atImInfty f
     (mul_pos (by norm_num) Γ.widthInfty_pos) Γ.two_mul_widthInfty_mem_strictPeriods
 
-include k in
-/-- For positive projective width the expansion of a nonzero form at twice that width
-is nonzero. -/
-theorem qExpansion_two_mul_widthInfty_ne_zero (f : F) (hf : (f : ℍ → ℂ) ≠ 0)
-    (hw : 0 < Γ.widthInfty) :
-    qExpansion (2 * Γ.widthInfty) f ≠ 0 := by
-  have hw₂ := mul_pos (by norm_num : (0 : ℝ) < 2) hw
-  have hp := Γ.two_mul_widthInfty_mem_strictPeriods
-  have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods hw₂ hp⟩
-  exact (UpperHalfPlane.qExpansion_eq_zero_iff hw₂
-    (SlashInvariantFormClass.periodic_comp_ofComplex f hp)
-    (ModularFormClass.holo f) (ModularFormClass.bdd_at_infty f)).not.mpr hf
-
 /-- Under a negative translation by the projective width, the doubled-width leading degree
 of a nonzero form has the parity of its weight. At width zero the negative translation is
 `-1`, so the weight is even and the order convention gives zero. -/
@@ -156,7 +144,8 @@ theorem even_qExpansion_order_toNat_iff_even_weight_of_neg_upperRightHom_mem
     rw [Pi.zero_apply]
     linear_combination h / 2
   exact even_qExpansion_index_iff_even_weight f hw hneg
-    (PowerSeries.coeff_order (qExpansion_two_mul_widthInfty_ne_zero f hf hw))
+    (PowerSeries.coeff_order
+      (qExpansion_ne_zero (mul_pos two_pos hw) Γ.two_mul_widthInfty_mem_strictPeriods hf))
 
 /-- A negative translation by the projective width forces the doubled-width leading
 degree of a nonzero form of odd weight to be odd. -/
