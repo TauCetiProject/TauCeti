@@ -233,11 +233,10 @@ theorem gammaTwo_S_smul (τ : ℍ) : gammaTwo (ModularGroup.S • τ) = gammaTwo
 /-- `γ₂` is multiplied by `e^{-2π i / 3}` under `T : τ ↦ τ + 1`. -/
 theorem gammaTwo_T_smul (τ : ℍ) :
     gammaTwo (ModularGroup.T • τ) = cexp (-(2 * π * I / 3)) * gammaTwo τ := by
-  have h₁₂ : cexp (π * I / 6) ^ 12 = 1 := (pow_mul _ 4 3).trans <| by
-    rw [exp_pi_mul_I_div_six_pow_four, exp_two_pi_mul_I_div_three_pow_three]
   rw [gammaTwo_eq_siegelFunction_zero_half, gammaTwo_eq_siegelFunction_zero_half,
     ModularGroup.coe_T_smul, siegelFunction_zero_half_apply_add_one, mul_pow, mul_pow,
-    exp_pi_mul_I_div_six_pow_four, h₁₂, one_mul, Complex.exp_neg]
+    exp_pi_mul_I_div_six_pow_four, exp_pi_mul_I_div_six_pow_twelve, one_mul,
+    Complex.exp_neg]
   have := (siegelFunction_pow_four_ne_zero τ).1
   field_simp
 
