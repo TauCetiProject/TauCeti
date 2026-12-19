@@ -13,8 +13,9 @@ import TauCeti.Algebra.BigOperators.Finset.SumComm
 
 Let `N : ι → Finset ι` be a symmetric family of neighbourhoods (`j ∈ N i ↔ i ∈ N j`) with at most
 `D` elements each. Summing a nonnegative `a i + a j` over the pairs `(i, j)` with `j ∈ N i` counts
-each `a i` at most `2 D` times: `Finset.sum_sum_add_le_of_symm`. This bounds, for instance, the
-number of correlated pairs in a sum indexed by the edges of a dependency graph.
+each `a i` at most `2 D` times: `Finset.sum_sum_add_le_of_symm`. This bounds, for instance, a sum
+over the edges of a dependency graph of per-vertex quantities such as `E Xᵢ⁴ + E Xⱼ⁴` by `2 D`
+times their total.
 -/
 
 public section
