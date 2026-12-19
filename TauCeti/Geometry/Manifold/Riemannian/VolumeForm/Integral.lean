@@ -59,6 +59,9 @@ if and only if `η = vol`.
 * `TauCeti.abs_integralTopForm_inner_smul_riemannianVolumeForm_le`: on a compact manifold, the
   `L²` pairing of continuous forms satisfies `|∫_M ⟨α, β⟩ vol| ≤ K ∫_M |β| vol` when `|α| ≤ K`
   pointwise.
+* `TauCeti.abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm`: on a compact
+  manifold of positive dimension, a continuous top form `η` with comass `‖η‖ ≤ ρ` pointwise, for a
+  continuous function `ρ`, satisfies `|∫_M η| ≤ ∫_M ρ vol`.
 
 ## References
 
@@ -365,6 +368,54 @@ theorem abs_integralTopForm_inner_smul_riemannianVolumeForm_le {k : ℕ}
     integralTopForm_smul_riemannianVolumeForm o hg (.of_compactSpace _), ← Real.norm_eq_abs]
   exact norm_integral_le_of_norm_le (hg.integrable_of_hasCompactSupport (.of_compactSpace _))
     (ae_of_all _ hpt)
+
+/-- **The integral of a top form bounded by a function.** On a compact oriented Riemannian
+manifold, if a continuous top form `η` has comass `‖η x‖ ≤ ρ x` at every point, for a continuous
+function `ρ`, then `|∫_M η| ≤ ∫_M ρ vol`. -/
+theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm [NeZero m]
+    {η : RoughForm I M ℝ m} (hη : IsSmoothForm I 0 η) {ρ : M → ℝ} (hρ : Continuous ρ)
+    (hηρ : ∀ x, ‖η x‖ ≤ ρ x) :
+    |integralTopForm o η| ≤ integralTopForm o (fun x ↦ ρ x • riemannianVolumeForm o x) := by
+  set ν : RoughForm I M ℝ m := fun x ↦ ρ x • riemannianVolumeForm o x
+  -- Pointwise, `±η ≤ ρ vol` on positive bases: `(ρ + ε)⁻¹ η` has comass less than one.
+  have hpt (s : ℝ) (hs : |s| = 1) (x : M) (c : Module.Basis (Fin m) ℝ (TangentSpace I x))
+      (hc : c.orientation = o.orientationAt x) : s * η x c ≤ ν x c := by
+    have hρ₀ : 0 ≤ ρ x := le_trans (by positivity) (hηρ x)
+    have hvol := riemannianVolumeForm_apply_pos o x c hc
+    refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+    set ε := δ / riemannianVolumeForm o x c
+    have hε : 0 < ε := div_pos hδ hvol
+    have h := apply_le_riemannianVolumeForm o x ((ρ x + ε)⁻¹ • (s • η x)) (fun v hv ↦ by
+      have hv₁ : ∏ i, ‖v i‖ = 1 := Finset.prod_eq_one fun i _ ↦ hv.1 i
+      have hηv := ((η x).le_opNorm v).trans_eq (by rw [hv₁, mul_one])
+      rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, abs_mul, abs_mul, hs, one_mul,
+        abs_inv, abs_of_pos (by positivity), inv_mul_le_one₀ (by positivity)]
+      rw [← Real.norm_eq_abs]
+      linarith [hηρ x]) c hc
+    rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, inv_mul_le_iff₀ (by positivity)] at h
+    have hν : ν x c = ρ x * riemannianVolumeForm o x c := by simp [ν]
+    rw [hν]
+    calc s * η x c ≤ (ρ x + ε) * riemannianVolumeForm o x c := h
+      _ = ρ x * riemannianVolumeForm o x c + δ := by
+          rw [add_mul, div_mul_cancel₀ _ hvol.ne']
+  have hcη : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) η) :=
+    (isClosed_tsupport _).isCompact
+  have hcν : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) ν) :=
+    (isClosed_tsupport _).isCompact
+  let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
+  have hiη := hη.integrableTopForm hcη b
+  have hiν := (isSmoothForm_smul_riemannianVolumeForm o hρ).integrableTopForm hcν b
+  have h₁ := integralTopForm_nonneg o (φ := ν - η) fun x c hc ↦ by
+    have := hpt 1 (by simp) x c hc
+    simp only [Pi.sub_apply, sub_apply] at this ⊢
+    linarith
+  have h₂ := integralTopForm_nonneg o (φ := ν - (-1 : ℝ) • η) fun x c hc ↦ by
+    have := hpt (-1) (by simp) x c hc
+    simp only [Pi.sub_apply, Pi.smul_apply, sub_apply, smul_apply, smul_eq_mul] at this ⊢
+    linarith
+  rw [integralTopForm_sub_of_integrable o hiν hiη] at h₁
+  rw [integralTopForm_sub_of_integrable o hiν (hiη.smul (-1)), integralTopForm_smul] at h₂
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 end Continuous
 
