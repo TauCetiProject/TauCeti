@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
@@ -194,6 +195,16 @@ theorem mem_iSup_of_directed {ι K L : Type*} [Field K] [Field L] [Algebra K L] 
     x ∈ ⨆ i, E i ↔ ∃ i, x ∈ E i := by
   rw [← SetLike.mem_coe, coe_iSup_of_directed dir, Set.mem_iUnion]
   simp
+
+/-- A finite-dimensional intermediate field below the compositum of a nonempty directed family of
+intermediate fields lies below one member of the family. -/
+theorem exists_le_of_le_iSup_of_directed {ι K L : Type*} [Field K] [Field L] [Algebra K L]
+    [Nonempty ι] {E : ι → IntermediateField K L} (dir : Directed (· ≤ ·) E)
+    {F : IntermediateField K L} [FiniteDimensional K F] (hF : F ≤ ⨆ i, E i) : ∃ i, F ≤ E i := by
+  obtain ⟨t, rfl⟩ := essFiniteType_iff.1 (inferInstance : Algebra.EssFiniteType K F)
+  obtain ⟨s, hs⟩ := (adjoin_finset_isCompactElement t).exists_finset_of_le_iSup E hF
+  obtain ⟨j, hj⟩ := dir.finset_le s
+  exact ⟨j, hs.trans (iSup₂_le hj)⟩
 
 end IntermediateField
 
