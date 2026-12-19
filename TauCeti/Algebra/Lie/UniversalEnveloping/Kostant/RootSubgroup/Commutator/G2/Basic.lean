@@ -133,44 +133,29 @@ theorem kostantRootSubgroupPoints_mul_of_lie_eq_three_nsmul
   let w := d • ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e l))
   let v := a • ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e m))
   let z' := b • ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e o))
-  -- Turn the four scaled Lie-bracket identities into the commutator identities expected by the
-  -- integral straightening theorem; its natural coefficients `2 •` and `3 •` are split from the
-  -- integer factors in the hypotheses by the shared helper.
+  -- Keep the coefficients 2 and 3 outside the scaled vectors for integral straightening.
   have hxy : x * y = y * x + z :=
     mul_eq_mul_add_zsmul_of_lie_eq ρ hij
-  have hxz : x * z = z * x + 2 • w := by
-    simpa only [x, z, w, one_zsmul] using
-      (zsmul_mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ
-        (p := 1) (q := c) (r := d) (n := 2) (by simpa using hik))
-  have hxw : x * w = w * x + 3 • v := by
-    simpa only [x, w, v, one_zsmul] using
-      (zsmul_mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ
-        (p := 1) (q := d) (r := a) (n := 3) (by simpa using hil))
-  have hwz : w * z = z * w + 3 • z' := by
-    simpa only [w, z, z'] using
-      (zsmul_mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ
-        (p := d) (q := c) (r := b) (n := 3) (by simpa using hlk))
+  have hxz : x * z = z * x + 2 • w :=
+    mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ (n := 2) hik
+  have hxw : x * w = w * x + 3 • v :=
+    mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ (n := 3) hil
+  have hwz : w * z = z * w + 3 • z' :=
+    zsmul_mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ (p := d) (q := c) (n := 3) hlk
   have hxv : Commute x v := (commute_of_lie_eq_zero ρ him).smul_right a
   have hyz : Commute y z := (commute_of_lie_eq_zero ρ hjk).smul_right c
-  -- Supply lattice stability for the divided powers of every scaled output root vector.
-  have hMz := dividedPower_zsmul_apply_mem e h ρ M hM c k
-  have hMw := dividedPower_zsmul_apply_mem e h ρ M hM d l
-  have hMv := dividedPower_zsmul_apply_mem e h ρ M hM a m
-  have hMz' := dividedPower_zsmul_apply_mem e h ρ M hM b o
   -- Transport the integral exponential identity to the four caller-supplied additive-group points.
   refine Units.ext ?_
   simp only [Units.val_mul, kostantRootSubgroupPoints_val]
+  have hpow (r : ι) (n : ℕ) (v : V) (hv : v ∈ M) :=
+    dividedPower_apply_mem_of_kostantForm_apply_mem e h ρ hM r n hv
   rw [hp, hq, hr, hs,
-    ← baseChangeExp_zsmul c M
-      (fun n _ hv => dividedPower_apply_mem_of_kostantForm_apply_mem e h ρ hM k n hv) hMz hk,
-    ← baseChangeExp_zsmul d M
-      (fun n _ hv => dividedPower_apply_mem_of_kostantForm_apply_mem e h ρ hM l n hv) hMw hl,
-    ← baseChangeExp_zsmul a M
-      (fun n _ hv => dividedPower_apply_mem_of_kostantForm_apply_mem e h ρ hM m n hv) hMv hm,
-    ← baseChangeExp_zsmul b M
-      (fun n _ hv => dividedPower_apply_mem_of_kostantForm_apply_mem e h ρ hM o n hv) hMz' ho]
+    ← baseChangeExp_zsmul c M (hpow k) (fun _ => hk),
+    ← baseChangeExp_zsmul d M (hpow l) (fun _ => hl),
+    ← baseChangeExp_zsmul a M (hpow m) (fun _ => hm),
+    ← baseChangeExp_zsmul b M (hpow o) (fun _ => ho)]
   exact baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul M hxy hxz hxw hwz hxv
-    hyz _ _ hMz hMw hMv hMz' _ _
+    hyz _ _ _ _ _ _ _ _
 
 /-- The type-`G₂` Chevalley commutator relation with the four additional root-subgroup points
 written explicitly at parameters `c t u`, `d t² u`, `a t³ u`, and `b t³ u²`. -/
