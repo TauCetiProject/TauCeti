@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth
@@ -88,18 +88,15 @@ private theorem exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod
               D.stalkIdeal x = Ideal.span {∏ i, (f i : X.presheaf.stalk x)}) :
     ∃ V : X.affineOpens, x ∈ V.val ∧ Nonempty (TauCeti.SmoothPair.AlgebraicChart k
       ((X.baseRingToStructurePresheaf k).app (op V.val)).hom (D.ideal V)) := by
-  obtain ⟨U₀, hU₀, hxU₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
-  let U : X.affineOpens := ⟨U₀, hU₀⟩; let L := X.presheaf.stalk x
+  obtain ⟨U, hxU₀, hsm, htower, hloc, hstalk⟩ :=
+    exists_smooth_affine_localization (k := k) x
+  let L := X.presheaf.stalk x
   let : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom.toAlgebra
   let : Algebra Γ(X, U) L := X.presheaf.algebra_section_stalk ⟨x, hxU₀⟩
-  have := isScalarTower_base_section_stalk k X ⟨x, hxU₀⟩
   let q := (U.property.primeIdealOf ⟨x, hxU₀⟩).asIdeal
-  have : IsLocalization.AtPrime L q := U.property.isLocalization_stalk ⟨x, hxU₀⟩
-  have : Algebra.Smooth k Γ(X, U) := RingHom.smooth_algebraMap.mp
-    (TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property)
-  have : Algebra.FormallySmooth k L := formallySmooth_stalk_of_smooth x
   obtain ⟨r, f, hli, hDx⟩ := hgen
   have hI : (D.ideal U).map (algebraMap Γ(X, U) L) = Ideal.span {∏ i, (f i : L)} := by
+    -- The algebra map from sections to the stalk is the germ map by definition.
     rw [← hDx, D.stalkIdeal_eq_map U x hxU₀]; rfl
   obtain ⟨h, hh, hchart⟩ :=
     TauCeti.SmoothPair.exists_algebraicChart_of_linearIndependent_tmul_D (K := k) q _ f hli hI
@@ -217,17 +214,7 @@ theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
   have : Surjective v := MorphismProperty.of_isPullback hpb inferInstance
   have (y : D.subscheme) : _root_.IsReduced (D.subscheme.presheaf.stalk y) := by
     obtain ⟨y', rfl⟩ := v.surjective y
-    let : Algebra (D.subscheme.presheaf.stalk (v y')) ((D.comap u).subscheme.presheaf.stalk y') :=
-      (v.stalkMap y').hom.toAlgebra
-    have : Module.Flat (D.subscheme.presheaf.stalk (v y'))
-        ((D.comap u).subscheme.presheaf.stalk y') := Flat.stalkMap v y'
-    have : IsLocalHom (algebraMap (D.subscheme.presheaf.stalk (v y'))
-        ((D.comap u).subscheme.presheaf.stalk y')) :=
-      inferInstanceAs (IsLocalHom (v.stalkMap y').hom)
-    have : Module.FaithfullyFlat (D.subscheme.presheaf.stalk (v y'))
-        ((D.comap u).subscheme.presheaf.stalk y') := .of_flat_of_isLocalHom
-    exact isReduced_of_injective _ (FaithfulSMul.algebraMap_injective
-      (D.subscheme.presheaf.stalk (v y')) ((D.comap u).subscheme.presheaf.stalk y'))
+    exact v.isReduced_stalk_of_flat y'
   exact isReduced_of_isReduced_stalk D.subscheme
 
 omit [Smooth (X ↘ Spec (.of k))] in
@@ -259,9 +246,10 @@ theorem IsRelativeNormalCrossings.exists_etale_algebraicChart {D : X.IdealSheafD
     inferInstance, ⟨U.property.isoSpec.hom ⟨x', hx'U⟩, ?_⟩, ?_, ?_, ⟨c⟩⟩
   · have hid := congrArg (fun f : U.val.toScheme ⟶ U.val.toScheme ↦ f ⟨x', hx'U⟩)
       U.property.isoSpec.hom_inv_id
-    change p ((U.property.isoSpec.inv ≫ U.val.ι) (U.property.isoSpec.hom ⟨x', hx'U⟩)) = p x'
-    rw [Scheme.Hom.comp_apply, show U.property.isoSpec.inv (U.property.isoSpec.hom ⟨x', hx'U⟩) =
-      ⟨x', hx'U⟩ from hid]; rfl
+    rw [← U.property.isoSpec_inv_ι, Scheme.Hom.comp_apply,
+      Scheme.Hom.comp_apply, show U.property.isoSpec.inv (U.property.isoSpec.hom ⟨x', hx'U⟩) =
+      ⟨x', hx'U⟩ from hid]
+    rfl
   · rw [specMap_baseRingToStructurePresheaf_eq_fromSpec_comp U, Category.assoc]; rfl
   · rw [comap_comp, comap_fromSpec_eq_ofIdealTop _ U.property]
 

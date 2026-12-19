@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
 # Standard smooth charts over an affine target
@@ -271,3 +272,37 @@ lemma smooth_baseRingToStructurePresheaf_app [Smooth (X ↘ Spec (.of R))] {U : 
       ((X ↘ Spec (.of R)).smooth_appLE (isAffineOpen_top _) hU le_top)
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- A point on a smooth scheme admits a smooth affine neighbourhood whose local ring
+at the corresponding prime is the stalk. This also witnesses formal smoothness of the stalk. -/
+theorem exists_smooth_affine_localization [Smooth (X ↘ Spec (.of k))] (x : X) :
+    ∃ (U : X.affineOpens) (hx : x ∈ U.val),
+      letI : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom.toAlgebra
+      letI : Algebra Γ(X, U) (X.presheaf.stalk x) := X.presheaf.algebra_section_stalk ⟨x, hx⟩
+      Algebra.Smooth k Γ(X, U) ∧ IsScalarTower k Γ(X, U) (X.presheaf.stalk x) ∧
+        IsLocalization.AtPrime (X.presheaf.stalk x) (U.property.primeIdealOf ⟨x, hx⟩).asIdeal ∧
+        Algebra.FormallySmooth k (X.presheaf.stalk x) := by
+  obtain ⟨U₀, hU₀, hxU₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
+  let U : X.affineOpens := ⟨U₀, hU₀⟩; let L := X.presheaf.stalk x
+  let : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom.toAlgebra
+  let : Algebra Γ(X, U) L := X.presheaf.algebra_section_stalk ⟨x, hxU₀⟩
+  have := isScalarTower_base_section_stalk k X ⟨x, hxU₀⟩
+  let q := (U.property.primeIdealOf ⟨x, hxU₀⟩).asIdeal
+  have : IsLocalization.AtPrime L q := U.property.isLocalization_stalk ⟨x, hxU₀⟩
+  have : Algebra.Smooth k Γ(X, U) := RingHom.smooth_algebraMap.mp
+    (TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property)
+  refine ⟨U, hxU₀, inferInstance, inferInstance, inferInstance, ?_⟩
+  have : Algebra.FormallyEtale Γ(X, U) L := .of_isLocalization q.primeCompl
+  exact Algebra.FormallySmooth.comp k Γ(X, U) L
+
+/-- Stalks of a smooth scheme over a field are formally smooth over the field. -/
+theorem formallySmooth_stalk_of_smooth [Smooth (X ↘ Spec (.of k))] (x : X) :
+    Algebra.FormallySmooth k (X.presheaf.stalk x) := by
+  obtain ⟨_, _, _, _, _, h⟩ := exists_smooth_affine_localization (k := k) x
+  exact h
+
+end AlgebraicGeometry.Scheme

@@ -610,7 +610,8 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
       ← Set.compl_union_self (D.support : Set X)]
     exact Set.union_subset_union_right (D.support : Set X)ᶜ hcov
   · rintro (_ | i)
-    · change (D.comap W.ι).IsRelativeNormalCrossings (W.ι ≫ f)
+    · -- At none the family g reduces to the inclusion of W.
+      change (D.comap W.ι).IsRelativeNormalCrossings (W.ι ≫ f)
       rw [(D.comap_eq_top_iff W.ι).mpr W.ι_preimage_self]; exact isRelativeNormalCrossings_top _
     · exact hD i
 
