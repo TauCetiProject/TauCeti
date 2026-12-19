@@ -12,7 +12,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 /-!
 # Multiplication of the pieces of a graded algebra
 
-Let `A` be a commutative algebra over `R`, graded by a group `G`, with graded pieces `𝒜 g`.
+Let `A` be an algebra over `R`, graded by a group `G`, with graded pieces `𝒜 g`.
 Multiplication gives a linear map `𝒜 g ⊗[R] 𝒜 h → 𝒜 (g + h)`. Suppose that `𝒜 0` is contained in the
 image of `R`, and that `1 = ∑ j, e j * f j` for finitely many `e j ∈ 𝒜 g` and `f j ∈ 𝒜 (-g)`. Then
 the multiplication map is an isomorphism for every `h`, with inverse `z ↦ ∑ j, e j ⊗ₜ (f j * z)`.
@@ -38,7 +38,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {R A G : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddGroup G]
+variable {R A G : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddGroup G]
   (𝒜 : G → Submodule R A) [SetLike.GradedMul 𝒜]
 
 /-- The multiplication map `𝒜 g ⊗[R] 𝒜 h → 𝒜 (g + h)` of a graded algebra. -/
@@ -63,6 +63,7 @@ noncomputable def gradedMulInv (h : G) : 𝒜 (g + h) →ₗ[R] 𝒜 g ⊗[R] �
         SetLike.mul_mem_graded (f j).property hz
 
 /-- The value of `TauCeti.gradedMulInv`. -/
+@[simp]
 theorem gradedMulInv_apply {h : G} (z : 𝒜 (g + h)) :
     gradedMulInv 𝒜 e f h z =
       ∑ j, e j ⊗ₜ[R] (⟨f j * z, by
@@ -89,14 +90,11 @@ theorem gradedMulInv_comp_gradedMulMap (h₀ : 𝒜 0 ≤ 1) (hef : ∑ j, (e j 
   have hfx (j : κ) : (f j : A) * x ∈ 𝒜 0 := by
     simpa only [neg_add_cancel] using SetLike.mul_mem_graded (f j).property x.property
   choose r hr using fun j ↦ Submodule.mem_one.1 (h₀ (hfx j))
-  have hsum : ∑ j, (f j : A) * x * e j = x := by
-    have h : ∑ j, (f j : A) * x * e j = (∑ j, (e j : A) * f j) * x := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm, mul_assoc]
-    rw [h, hef, one_mul]
   have hx : ∑ j, r j • e j = x := Subtype.ext <| by
-    simpa only [AddSubmonoidClass.coe_finsetSum, Submodule.coe_smul, Algebra.smul_def, hr]
-      using hsum
+    -- The scalars `r j` are central, which moves `f j * x` to the right of `e j`.
+    simp only [AddSubmonoidClass.coe_finsetSum, Submodule.coe_smul, Algebra.smul_def,
+      Algebra.commutes]
+    simp only [hr, ← mul_assoc, ← Finset.sum_mul, hef, one_mul]
   rw [LinearMap.comp_apply, gradedMulInv_apply, LinearMap.id_apply]
   conv_rhs => rw [← hx, TensorProduct.sum_tmul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
