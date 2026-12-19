@@ -231,7 +231,7 @@ theorem germAtInfty_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction (compl
   simp [-map_inv, germAtInfty_eq]
 
 /-- In the reciprocal chart inverse dilation becomes forward dilation on germs. -/
-theorem germAtZero_complZeroEquivPlane_rescale_inv (q : ℂˣ)
+theorem germAtZero_complZeroEquivPlane_rescaleComplZero_inv (q : ℂˣ)
     (f : MeromorphicFunction (complZero ℂ)) :
     germAtZero (complZeroEquivPlane (rescaleComplZero q⁻¹ f)) =
       meromorphicGerms.rescale q (germAtInfty f) := by

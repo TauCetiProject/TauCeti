@@ -146,4 +146,14 @@ theorem map_map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
     (H.map σ).map φ = (H.map φ).map τ :=
   Matrix.ext fun i j ↦ hc (H i j)
 
+/-- Twisted intertwiners for a common coefficient map compose by matrix multiplication. -/
+theorem map_mul_intertwiner {R G ι κ μ : Type*} [Semiring R]
+    [FunLike G R R] [RingHomClass G R R]
+    [Fintype ι] [Fintype κ] [Fintype μ] (σ : G)
+    {A : Matrix ι ι R} {B : Matrix κ κ R} {C : Matrix μ μ R}
+    {X : Matrix κ ι R} {Y : Matrix μ κ R}
+    (h₁ : X.map σ * A = B * X) (h₂ : Y.map σ * B = C * Y) :
+    (Y * X).map σ * A = C * (Y * X) := by
+  rw [Matrix.map_mul, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc, h₂, Matrix.mul_assoc]
+
 end Matrix

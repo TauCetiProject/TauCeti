@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.EndpointCharts
 public import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Analysis.Meromorphic.Basic
-import TauCeti.Data.Matrix.Basic
+public import TauCeti.Data.Matrix.Basic
 import TauCeti.Topology.Algebra.Module.DilationExtension
 
 /-!
@@ -276,7 +276,7 @@ theorem extendHorizontalFromZero_mul [Fintype μ] [DecidableEq κ] [DecidableEq 
     (h₁ : H₁.map (meromorphicGerms.rescale q) * A.map germAtZero = B.map germAtZero * H₁)
     (h₂ : H₂.map (meromorphicGerms.rescale q) * B.map germAtZero = C.map germAtZero * H₂) :
     extendHorizontalFromZero hq A C hC (H₂ * H₁)
-        (Matrix.map_mul_intertwiner (meromorphicGerms.rescale q).toRingEquiv.toRingHom h₁ h₂) =
+        (Matrix.map_mul_intertwiner (meromorphicGerms.rescale q) h₁ h₂) =
       extendHorizontalFromZero hq B C hC H₂ h₂ * extendHorizontalFromZero hq A B hB H₁ h₁ :=
   (eq_extendHorizontalFromZero_of_map_germAtZero hq hC _
     (by rw [Matrix.map_mul, map_germAtZero_extendHorizontalFromZero,
@@ -352,10 +352,10 @@ theorem existsUnique_horizontalOnComplZero_of_germ_infty :
         HInfty := by ext i j; simp [← AlgEquiv.trans_apply]
     have hL : (B.map germAtInfty).map (meromorphicGerms.rescale q) = Ltilde.map germAtZero := by
       refine Matrix.ext fun i j ↦ ?_
-      exact (germAtZero_complZeroEquivPlane_rescale_inv q (B i j)).symm
+      exact (germAtZero_complZeroEquivPlane_rescaleComplZero_inv q (B i j)).symm
     have hR : (A⁻¹.map germAtInfty).map (meromorphicGerms.rescale q) = Rtilde.map germAtZero := by
       refine Matrix.ext fun i j ↦ ?_
-      exact (germAtZero_complZeroEquivPlane_rescale_inv q (A⁻¹ i j)).symm
+      exact (germAtZero_complZeroEquivPlane_rescaleComplZero_inv q (A⁻¹ i j)).symm
     have h2 := congrArg (Matrix.map · (meromorphicGerms.rescale q)) h1
     rwa [hLHS, Matrix.map_mul, Matrix.map_mul, hL, hR] at h2
   obtain ⟨Htilde, ⟨h1, _⟩, _⟩ :=
@@ -427,7 +427,7 @@ theorem extendHorizontalFromInfty_mul [Fintype μ] [DecidableEq ι] [DecidableEq
     (h₁ : H₁.map (meromorphicGerms.rescale q⁻¹) * A.map germAtInfty = B.map germAtInfty * H₁)
     (h₂ : H₂.map (meromorphicGerms.rescale q⁻¹) * B.map germAtInfty = C.map germAtInfty * H₂) :
     extendHorizontalFromInfty hq A hA C (H₂ * H₁)
-        (Matrix.map_mul_intertwiner (meromorphicGerms.rescale q⁻¹).toRingEquiv.toRingHom h₁ h₂) =
+        (Matrix.map_mul_intertwiner (meromorphicGerms.rescale q⁻¹) h₁ h₂) =
       extendHorizontalFromInfty hq B hB C H₂ h₂ * extendHorizontalFromInfty hq A hA B H₁ h₁ :=
   (eq_extendHorizontalFromInfty_of_map_germAtInfty hq hA _
     (by rw [Matrix.map_mul, map_germAtInfty_extendHorizontalFromInfty,
