@@ -35,6 +35,9 @@ Surveys and Monographs 209, 2015, Chapter 4, p. 72).
   at distance at least the reach.
 * `TauCeti.reach_empty`, `TauCeti.reach_singleton`: the reach of the empty set of a nonempty space
   is `0`, and the reach of a singleton is `⊤`.
+* `TauCeti.isClosed_of_reach_pos`: in a metric space a set of positive reach is closed.
+* `TauCeti.continuousOn_of_mem_nearestPoints`: in a proper metric space the nearest-point map is
+  continuous on the points at distance less than the reach.
 
 The definition of the reach is adapted from B. Braams, `lean-CKSD`
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Geometry/Reach.lean`.
@@ -45,7 +48,7 @@ public section
 noncomputable section
 
 open Metric Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -167,5 +170,56 @@ theorem reach_singleton (a : E) : reach ({a} : Set E) = ⊤ :=
   ENNReal.eq_top_of_forall_nnreal_le fun _ ↦ le_reach fun x _ ↦
     ⟨a, by rw [nearestPoints_singleton]; exact mem_singleton a,
       fun y hy ↦ by rwa [nearestPoints_singleton] at hy⟩
+
+section MetricSpace
+
+variable {E : Type*} [MetricSpace E] {K : Set E}
+
+/-- In a metric space a set of positive reach is closed: a point `z` of its closure is at distance
+`0`, below the reach, so it has a nearest point, at distance `0` from `z`. -/
+theorem isClosed_of_reach_pos (h : 0 < reach K) : IsClosed K := by
+  refine isClosed_of_closure_subset fun z hz ↦ ?_
+  have h0 : infDist z K = 0 := (mem_closure_iff_infDist_zero (closure_nonempty_iff.1 ⟨z, hz⟩)).1 hz
+  obtain ⟨y, hy, -⟩ := existsUnique_mem_nearestPoints_of_lt_reach (x := z)
+    (by rwa [h0, ENNReal.ofReal_zero])
+  obtain ⟨hyK, hzy⟩ := mem_nearestPoints_iff.1 hy
+  rw [h0, dist_eq_zero] at hzy
+  exact hzy ▸ hyK
+
+/-- **Continuity of the nearest-point map below the reach.** In a proper metric space, a map `f`
+sending every point `x` at distance less than the reach of `K` to a nearest point of `K` (which is
+then unique) is continuous on the set of these points. -/
+theorem continuousOn_of_mem_nearestPoints [ProperSpace E] {f : E → E}
+    (hf : ∀ x, ENNReal.ofReal (infDist x K) < reach K → f x ∈ nearestPoints K x) :
+    ContinuousOn f {x | ENNReal.ofReal (infDist x K) < reach K} := by
+  intro x₀ hx₀
+  have hK : IsClosed K := isClosed_of_reach_pos (bot_le.trans_lt hx₀)
+  obtain ⟨_, -, huniq⟩ := existsUnique_mem_nearestPoints_of_lt_reach hx₀
+  set c := infDist x₀ K
+  -- near `x₀`, the values of `f` stay in the compact set `K ∩ closedBall x₀ (c + 2)`
+  refine ((isCompact_closedBall x₀ (c + 2)).inter_left hK).tendsto_nhds_of_unique_mapClusterPt
+    ?_ fun y ⟨hyK, _⟩ hy ↦ ?_
+  · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds x₀ one_pos)]
+      with x hx hx1
+    obtain ⟨hyK, hdist⟩ := mem_nearestPoints_iff.1 (hf x hx)
+    refine ⟨hyK, mem_closedBall.2 ?_⟩
+    have := infDist_le_infDist_add_dist (x := x) (y := x₀) (s := K)
+    rw [mem_ball] at hx1
+    linarith [dist_triangle (f x) x x₀, dist_comm (f x) x]
+  -- a cluster point `y` of `f` at `x₀` is a nearest point of `K` to `x₀`, hence `f x₀`
+  refine (huniq y (mem_nearestPoints_iff.2
+    ⟨hyK, le_antisymm ?_ (infDist_le_dist_of_mem hyK)⟩)).trans (huniq _ (hf x₀ hx₀)).symm
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  have hnear : ∀ᶠ x in 𝓝[{x | ENNReal.ofReal (infDist x K) < reach K}] x₀,
+      ENNReal.ofReal (infDist x K) < reach K ∧ dist x x₀ < ε / 3 :=
+    (eventually_mem_nhdsWithin (a := x₀)).and
+      (nhdsWithin_le_nhds (ball_mem_nhds x₀ (by positivity : 0 < ε / 3)))
+  obtain ⟨x, hxy, hx, hxd⟩ :=
+    ((hy.frequently (ball_mem_nhds y (by positivity : 0 < ε / 3))).and_eventually hnear).exists
+  obtain ⟨-, hdist⟩ := mem_nearestPoints_iff.1 (hf x hx)
+  have := infDist_le_infDist_add_dist (x := x) (y := x₀) (s := K)
+  linarith [dist_triangle x₀ x y, dist_triangle x (f x) y, dist_comm x x₀]
+
+end MetricSpace
 
 end TauCeti
