@@ -52,13 +52,11 @@ private def segStab (k : ℤ) (d : ℕ) : Subgroup (G ≃g G) where
   carrier := {φ | ∀ i : Fin (d + 1), φ (D.x (k + i)) = D.x (k + i)}
   mul_mem' {φ ψ} hφ hψ i := by change φ (ψ (D.x (k + i))) = D.x (k + i); rw [hψ i, hφ i]
   one_mem' _ := rfl
-  inv_mem' {φ} hφ i := by
-    change φ⁻¹ (D.x (k + i)) = D.x (k + i)
-    exact (φ.eq_symm_apply.2 (hφ i)).symm
+  inv_mem' {φ} hφ i := (φ.eq_symm_apply.2 (hφ i)).symm
 
 private theorem segStab_eq_sArcStabilizer (k : ℤ) (d : ℕ) (hd : d ≤ s) :
     D.segStab k d = G.sArcStabilizer (D.arc k d hd) := by
-  exact Subgroup.ext fun φ => by simp [segStab, arc, mem_sArcStabilizer]
+  exact Subgroup.ext fun φ => by rfl
 
 private theorem mem_segStab_iff {k : ℤ} {d : ℕ} {φ : G ≃g G} :
     φ ∈ D.segStab k d ↔ ∀ j : ℤ, k ≤ j → j ≤ k + d → φ (D.x j) = D.x j := by
@@ -78,11 +76,11 @@ private theorem segStab_mono {k₁ k₂ : ℤ} {d₁ d₂ : ℕ}
   exact hφ j (by omega) (by omega)
 
 private theorem zpow_h_apply (n k : ℤ) : (D.h ^ n) (D.x k) = D.x (k + n) := by
-  induction n using Int.induction_on with
+  induction n using Int.induction_on generalizing k with
   | zero => simp
   | succ n ih =>
     rw [zpow_add, zpow_one]
-    show (D.h ^ (n : ℤ)) (D.h (D.x k)) = D.x (k + (n + 1))
+    change (D.h ^ (n : ℤ)) (D.h (D.x k)) = D.x (k + (n + 1))
     rw [D.hx_shift, ih]; congr 1; ring
   | pred n ih =>
     have hinv : D.h⁻¹ (D.x k) = D.x (k - 1) := by
@@ -90,7 +88,7 @@ private theorem zpow_h_apply (n k : ℤ) : (D.h ^ n) (D.x k) = D.x (k + n) := by
       rw [show k - 1 + 1 = k by ring] at this
       exact (D.h.eq_symm_apply.2 this).symm
     rw [zpow_sub, zpow_one]
-    show (D.h ^ (-(n : ℤ))) (D.h⁻¹ (D.x k)) = D.x (k + (-n - 1))
+    change (D.h ^ (-(n : ℤ))) (D.h⁻¹ (D.x k)) = D.x (k + (-n - 1))
     rw [hinv, ih]; congr 1; ring
 
 private theorem conj_mem_segStab {m k : ℤ} {d : ℕ} {φ : G ≃g G} :
@@ -100,12 +98,14 @@ private theorem conj_mem_segStab {m k : ℤ} {d : ℕ} {φ : G ≃g G} :
   · intro hφ j hj1 hj2
     have h := hφ (j + m) (by omega) (by omega)
     have h1 : (D.h ^ m * φ * (D.h ^ m)⁻¹) (D.x (j + m)) = (D.h ^ m) (φ (D.x j)) := by
-      show (D.h ^ m) (φ ((D.h ^ (-m)) (D.x (j + m)))) = _
+      rw [← zpow_neg]
+      change (D.h ^ m) (φ ((D.h ^ (-m)) (D.x (j + m)))) = _
       rw [D.zpow_h_apply, show j + m + -m = j by ring]
     rw [h1, ← D.zpow_h_apply m j] at h
     exact (D.h ^ m).injective h
   · intro hφ j hj1 hj2
-    show (D.h ^ m) (φ ((D.h ^ (-m)) (D.x j))) = D.x j
+    rw [← zpow_neg]
+    change (D.h ^ m) (φ ((D.h ^ (-m)) (D.x j))) = D.x j
     rw [D.zpow_h_apply, hφ (j + -m) (by omega) (by omega), D.zpow_h_apply,
       show j + -m + m = j by ring]
 
@@ -129,21 +129,18 @@ private theorem exists_shunt [G.LocallyFinite] (hG : G.Connected) (h3 : G.IsRegu
       have hn' : n < s := by omega
       have hstep : h (α ⟨n, by omega⟩) = α ⟨n + 1, hn⟩ := by
         have := congrFun hh ⟨n, by omega⟩
-        simpa [β, Fin.snoc_castSucc] using this
+        have hidx : (⟨n, by omega⟩ : Fin (s + 1)).succ = (⟨n + 1, hn⟩ : Fin (s + 1)).castSucc := rfl
+        simpa [β, hidx, Fin.snoc_castSucc] using this
       rw [Nat.cast_add, Nat.cast_one, zpow_add, zpow_one]
-      show (h ^ (n : ℤ)) (h (α 0)) = α ⟨n + 1, hn⟩
-      -- commute h^n and h
-      have hcomm : (h ^ (n : ℤ) * h) (α 0) = h ((h ^ (n : ℤ)) (α 0)) := by
-        rw [← zpow_one h, ← zpow_add, add_comm, zpow_add, zpow_one]; rfl
-      rw [show (h ^ (n : ℤ)) (h (α 0)) = (h ^ (n : ℤ) * h) (α 0) from rfl, hcomm,
-        ih (by omega), hstep]
+      have hcomm : h ^ (n : ℤ) * h = h * h ^ (n : ℤ) := by
+        rw [← zpow_add_one, ← zpow_one_add, add_comm]
+      rw [hcomm]
+      change h ((h ^ (n : ℤ)) (α 0)) = α ⟨n + 1, hn⟩
+      rw [ih (by omega), hstep]
   refine ⟨⟨h, fun k => (h ^ k) (α 0), fun k => ?_, fun k d hd => ?_⟩⟩
-  · change h ((h ^ k) (α 0)) = (h ^ (k + 1)) (α 0)
-    rw [zpow_add, zpow_one, add_comm, ← zpow_add_one, add_comm, zpow_add, zpow_one]
-    have hcomm : h * h ^ k = h ^ k * h := by
-      rw [← zpow_one h, ← zpow_add, add_comm, zpow_add, zpow_one]
-    show (h * h ^ k) (α 0) = (h ^ k * h) (α 0)
-    rw [hcomm]
+  · have hcomm : h * h ^ k = h ^ (k + 1) := by
+      rw [← zpow_one_add, add_comm]
+    exact congrArg (fun g => g (α 0)) hcomm
   · have h_s : G.IsSArc s (fun i : Fin (s + 1) => (h ^ (k + i)) (α 0)) := by
       have hcomp : (fun i : Fin (s + 1) => (h ^ (k + i)) (α 0)) = ⇑(h ^ k) ∘ α := by
         funext i
@@ -164,7 +161,8 @@ private theorem card_segStab [Finite V] [G.LocallyFinite] (hG : G.Connected)
   have hd_tr : G.IsSArcTransitive d := hs.of_le hdeg2 hds
   have hbot := sArcStabilizer_eq_bot hG h3 hs1 hs hns (D.arc k s le_rfl)
   have haut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer hs (D.arc k s le_rfl)
-  rw [hbot, card_sArcs h3 hs1, Nat.card_unique, mul_one] at haut
+  have hbot1 : Nat.card (⊥ : Subgroup (G ≃g G)) = 1 := Nat.card_unique
+  rw [hbot, card_sArcs h3 hs1, hbot1, mul_one] at haut
   have hd_aut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer hd_tr (D.arc k d hds)
   rw [← D.segStab_eq_sArcStabilizer k d hds, card_sArcs h3 hd1, haut] at hd_aut
   have hpos : 0 < Nat.card V * (3 * 2 ^ (d - 1)) := by
@@ -184,7 +182,8 @@ private theorem card_segStab_zero [Finite V] [G.LocallyFinite] (hG : G.Connected
   have h0_tr : G.IsSArcTransitive 0 := hs.of_le hdeg2 (Nat.zero_le s)
   have hbot := sArcStabilizer_eq_bot hG h3 hs1 hs hns (D.arc k s le_rfl)
   have haut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer hs (D.arc k s le_rfl)
-  rw [hbot, card_sArcs h3 hs1, Nat.card_unique, mul_one] at haut
+  have hbot1 : Nat.card (⊥ : Subgroup (G ≃g G)) = 1 := Nat.card_unique
+  rw [hbot, card_sArcs h3 hs1, hbot1, mul_one] at haut
   have h0_aut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer h0_tr (D.arc k 0 (Nat.zero_le s))
   rw [← D.segStab_eq_sArcStabilizer k 0 (Nat.zero_le s), card_sArcs_zero, haut] at h0_aut
   have hpos : 0 < Nat.card V := Nat.card_pos
@@ -208,8 +207,8 @@ private theorem segStab_sup_eq_vertex [Finite V] [G.LocallyFinite] (hG : G.Conne
     have hsub : D.segStab (k - 1) 1 ≤ D.segStab k 1 := le_sup_left.trans heq.symm.le
     have hsub2 : D.segStab (k - 1) 1 ≤ D.segStab (k - 1) 2 := by
       intro φ hφ
+      have hφ' := D.mem_segStab_iff.1 (hsub hφ)
       rw [D.mem_segStab_iff] at hφ ⊢
-      have hφ' := (D.mem_segStab_iff.1 (hsub hφ))
       intro j hj1 hj2
       by_cases hj : j ≤ k
       · exact hφ j hj1 (by omega)
@@ -238,44 +237,51 @@ private theorem reach_zero_or_one [G.LocallyFinite] (hG : G.Connected)
   intro u w q
   induction q with
   | nil => exact id
-  | cons hadj _ ih =>
+  | @cons u' v' _ hadj _ ih =>
     rintro ⟨g, hg, hgu | hgu⟩
     · apply ih
-      have hadj' : G.Adj (D.x 0) (g _) := by rw [← hgu]; exact g.map_rel_iff.2 hadj
+      have hadj' : G.Adj (D.x 0) (g v') := by rw [← hgu]; exact g.map_rel_iff.2 hadj
       have hadj01 : G.Adj (D.x 0) (D.x 1) := by simpa using (D.hx_arc 0 1 hs1).adj 0
-      obtain ⟨k, hk⟩ := isSArcTransitive_iff.1 h1 ![D.x 0, g _] ![D.x 0, D.x 1]
+      obtain ⟨k, hk⟩ := isSArcTransitive_iff.1 h1 ![D.x 0, g v'] ![D.x 0, D.x 1]
         ((isSArc_one_iff _).2 hadj') ((isSArc_one_iff _).2 hadj01)
       have hk0 : k ∈ D.segStab 0 0 := by
         rw [D.mem_segStab_iff]; intro j hj1 hj2
         have : j = 0 := by omega
         subst this; simpa using congrFun hk 0
-      have hk1 : (k * g) _ = D.x 1 := by simpa using congrFun hk 1
+      have hk1 : (k * g) v' = D.x 1 := by simpa using congrFun hk 1
       exact ⟨k * g, Subgroup.mul_mem _ (Subgroup.mem_sup_left hk0) hg, Or.inr hk1⟩
     · apply ih
-      have hadj' : G.Adj (D.x 1) (g _) := by rw [← hgu]; exact g.map_rel_iff.2 hadj
+      have hadj' : G.Adj (D.x 1) (g v') := by rw [← hgu]; exact g.map_rel_iff.2 hadj
       have hadj10 : G.Adj (D.x 1) (D.x 0) :=
         (by simpa using (D.hx_arc 0 1 hs1).adj 0 : G.Adj (D.x 0) (D.x 1)).symm
-      obtain ⟨k, hk⟩ := isSArcTransitive_iff.1 h1 ![D.x 1, g _] ![D.x 1, D.x 0]
+      obtain ⟨k, hk⟩ := isSArcTransitive_iff.1 h1 ![D.x 1, g v'] ![D.x 1, D.x 0]
         ((isSArc_one_iff _).2 hadj') ((isSArc_one_iff _).2 hadj10)
       have hk1 : k ∈ D.segStab 1 0 := by
         rw [D.mem_segStab_iff]; intro j hj1 hj2
         have : j = 1 := by omega
         subst this; simpa using congrFun hk 0
-      have hk0 : (k * g) _ = D.x 0 := by simpa using congrFun hk 1
+      have hk0 : (k * g) v' = D.x 0 := by simpa using congrFun hk 1
       exact ⟨k * g, Subgroup.mul_mem _ (Subgroup.mem_sup_right hk1) hg, Or.inl hk0⟩
+
+private theorem mem_sup_comm {Γ : Type*} [Group Γ] {H K : Subgroup Γ} {z : Γ}
+    (hH : ∀ g ∈ H, z * g = g * z) (hK : ∀ g ∈ K, z * g = g * z)
+    {g : Γ} (hg : g ∈ H ⊔ K) : z * g = g * z := by
+  rw [Subgroup.sup_eq_closure] at hg
+  refine Subgroup.closure_induction (p := fun g _ => z * g = g * z)
+    (fun x hx => hx.elim (hH x) (hK x)) (by simp)
+    (fun u v _ _ hu hv => by rw [← mul_assoc, hu, mul_assoc, hv, ← mul_assoc])
+    (fun u _ hu => by
+      calc z * u⁻¹ = u⁻¹ * (u * z) * u⁻¹ := by group
+        _ = u⁻¹ * (z * u) * u⁻¹ := by rw [hu]
+        _ = u⁻¹ * z := by group) hg
 
 private theorem eq_one_of_comm_vertex_stabs [G.LocallyFinite] (hG : G.Connected)
     (h3 : G.IsRegularOfDegree 3) (hs1 : 1 ≤ s) (hs : G.IsSArcTransitive s)
     {z : G ≃g G} (hz : z ∈ D.segStab 0 1)
     (h0 : ∀ g ∈ D.segStab 0 0, z * g = g * z) (h1 : ∀ g ∈ D.segStab 1 0, z * g = g * z) :
     z = 1 := by
-  have hsup : ∀ g ∈ D.segStab 0 0 ⊔ D.segStab 1 0, z * g = g * z := by
-    intro g hg
-    refine Subgroup.sup_induction (p := fun g _ => z * g = g * z) h0 h1 (by simp)
-      (fun u v _ _ hu hv => by
-        calc z * (u * v) = (z * u) * v := by group
-          _ = u * (z * v) := by rw [hu]; group
-          _ = u * v * z := by rw [hv]; group) hg
+  have hsup : ∀ g ∈ D.segStab 0 0 ⊔ D.segStab 1 0, z * g = g * z := fun _ hg =>
+    mem_sup_comm h0 h1 hg
   ext v
   obtain ⟨g, hg, hgv | hgv⟩ := D.reach_zero_or_one hG h3 hs1 hs v
   · have hzv : g (z v) = g v := by
@@ -321,8 +327,7 @@ private theorem segStab_two_normal_in_vertex [G.LocallyFinite] (h3 : G.IsRegular
     have hnb3 : (G.neighborSet (D.x k)).ncard = 3 := by
       rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]
     have heq : ({D.x (k - 1), D.x (k + 1), w} : Set V) = G.neighborSet (D.x k) :=
-      Set.eq_of_subset_of_ncard_le hsub (by rw [hcard3, hnb3])
-        (G.neighborFinset (D.x k)).finite_toSet
+      Set.eq_of_subset_of_ncard_le hsub (by rw [hcard3, hnb3]) (Set.toFinite _)
     have hφw_mem : φ w ∈ ({D.x (k - 1), D.x (k + 1), w} : Set V) := by
       rw [heq]; change G.Adj (D.x k) (φ w); rw [← hφk]; exact φ.map_rel_iff.2 hw
     rcases hφw_mem with h | h | h
@@ -334,14 +339,15 @@ private theorem segStab_two_normal_in_vertex [G.LocallyFinite] (h3 : G.IsRegular
   rw [D.mem_segStab_iff]
   intro j hj1 hj2
   have hcases : j = k - 1 ∨ j = k ∨ j = k + 1 := by omega
-  rcases hcases with rfl | rfl | rfl
+  rcases hcases with rfl | hjk | rfl
   · have hadj : G.Adj (D.x k) (D.x (k - 1)) := by
       simpa using ((D.hx_arc (k - 1) 2 hs2).adj 0).symm
     have hadj' : G.Adj (D.x k) (g⁻¹ (D.x (k - 1))) := by
       rw [← hginv_k]; exact g⁻¹.map_rel_iff.2 hadj
     change g (φ (g⁻¹ (D.x (k - 1)))) = D.x (k - 1)
     rw [hfix_all _ hadj']; simp
-  · change g (φ (g⁻¹ (D.x k))) = D.x k
+  · rw [hjk]
+    change g (φ (g⁻¹ (D.x k))) = D.x k
     rw [hginv_k, D.mem_segStab_iff.1 hφ k (by omega) (by omega), hgk]
   · have hadj : G.Adj (D.x k) (D.x (k + 1)) := by
       simpa [show k - 1 + 1 = k by ring, show k - 1 + 2 = k + 1 by ring] using
@@ -375,22 +381,23 @@ private theorem exists_involution_family [Finite V] [G.LocallyFinite] (hG : G.Co
   obtain ⟨⟨a0, ha0_mem⟩, ha0_ne⟩ := exists_ne (1 : D.segStab 0 (s - 1))
   have ha0_ne1 : a0 ≠ 1 := fun h => ha0_ne (Subtype.ext h)
   have ha0_sq : a0 * a0 = 1 := by
-    have hpow : (⟨a0, ha0_mem⟩ : D.segStab 0 (s - 1)) ^ Nat.card (D.segStab 0 (s - 1)) = 1 :=
+    haveI : Fintype (D.segStab 0 (s - 1)) := Fintype.ofFinite _
+    have hpow : (⟨a0, ha0_mem⟩ : D.segStab 0 (s - 1)) ^ Fintype.card (D.segStab 0 (s - 1)) = 1 :=
       pow_card_eq_one
-    rw [hc_top, sq] at hpow
+    rw [← Nat.card_eq_fintype_card, hc_top, sq] at hpow
     exact congrArg Subtype.val hpow
   let a : ℤ → (G ≃g G) := fun k => D.h ^ k * a0 * (D.h ^ k)⁻¹
   have ha_shift : ∀ k, D.h * a k * D.h⁻¹ = a (k + 1) := fun k => by
     simp only [a]
     have hcomm : D.h * D.h ^ k = D.h ^ (k + 1) := by
-      rw [← zpow_one D.h, ← zpow_add, add_comm]
+      rw [← zpow_one_add, add_comm]
     calc D.h * (D.h ^ k * a0 * (D.h ^ k)⁻¹) * D.h⁻¹
         = (D.h * D.h ^ k) * a0 * (D.h * D.h ^ k)⁻¹ := by rw [mul_inv_rev]; group
       _ = D.h ^ (k + 1) * a0 * (D.h ^ (k + 1))⁻¹ := by rw [hcomm]
   have ha_inv : ∀ k, a k ≠ 1 ∧ a k * a k = 1 := fun k => by
     refine ⟨fun h => ha0_ne1 ?_, ?_⟩
-    · have := congrArg (fun g => (D.h ^ k)⁻¹ * g * D.h ^ k) h
-      simpa [a] using this
+    · calc a0 = (D.h ^ k)⁻¹ * a k * D.h ^ k := by simp only [a]; group
+        _ = 1 := by rw [h]; group
     · calc a k * a k = D.h ^ k * (a0 * a0) * (D.h ^ k)⁻¹ := by simp only [a]; group
         _ = 1 := by rw [ha0_sq, mul_one, mul_inv_cancel]
   have ha_mem : ∀ k, a k ∈ D.segStab k (s - 1) := fun k => by
@@ -428,8 +435,8 @@ private theorem exists_involution_family [Finite V] [G.LocallyFinite] (hG : G.Co
           D.segStab k (s - 1) := by
         rw [Subgroup.closure_le]
         rintro _ ⟨i, hi, rfl⟩
-        have : i = k := by have := hi.1; have := hi.2; omega
-        subst this; exact ha_mem k
+        have hik : i = k := by have := hi.1; have := hi.2; omega
+        rw [hik]; exact ha_mem k
       have hlt : (⊥ : Subgroup (G ≃g G)) <
           Subgroup.closure (a '' Set.Icc (k + (s - 1 : ℕ) + 1 - s) k) := by
         refine lt_of_le_of_ne bot_le fun h => (ha_inv k).1 ?_
@@ -439,7 +446,7 @@ private theorem exists_involution_family [Finite V] [G.LocallyFinite] (hG : G.Co
       have hc := D.card_segStab hG h3 (by omega) hs hns k (d := s - 1) (by omega) (by omega)
       rw [Nat.sub_sub_self (by omega)] at hc
       exact (eq_of_lt_of_card_eq_prime_mul Nat.prime_two hlt hle
-        (by rw [hc, Nat.card_unique, mul_one])).symm
+        (by rw [hc, Nat.card_unique, mul_one, pow_one])).symm
     | succ r ih =>
       have ih' := ih (by omega) (by omega)
       have hle_next : D.segStab k (s - 1 - r) ≤
@@ -508,7 +515,8 @@ private theorem exists_involution_family [Finite V] [G.LocallyFinite] (hG : G.Co
     rcases eq_or_lt_of_le hj1 with rfl | hj2'
     · have hbot := D.segStab_s_eq_bot hG h3 (by omega) hs hns (k + 1 - 1)
       have heq : s - 1 + 1 = s := by omega
-      rw [show (1 : ℕ) = (1 : ℤ) from rfl, heq, hbot] at hmem_both
+      simp only [Nat.cast_one] at hmem_both
+      rw [heq, hbot] at hmem_both
       rw [Subgroup.mem_bot.1 hmem_both]; exact Subgroup.one_mem _
     · rw [ha_gen (k + j - 1) (s - j + 1) (by omega) (by omega)] at hmem_both
       convert hmem_both using 3; ext i; simp only [Set.mem_Icc]; omega
@@ -554,7 +562,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
     intro z hz
     rw [hZ_eq] at hz
     refine Subgroup.closure_induction (p := fun z _ => z * z = 1)
-      (fun _ ⟨i, _, rfl⟩ => hsq i) (by simp) ?_ ?_ hz
+      (fun _ hx => by rcases hx with ⟨i, -, rfl⟩; exact hsq i) (by simp) ?_ ?_ hz
     · intro u v hu hv hsu hsv
       have huv : u * v = v * u := hZ_comm u (hZ_eq ▸ hu) v (hZ_le_K1 (hZ_eq ▸ hv))
       calc u * v * (u * v) = u * (v * u) * v := by group
@@ -566,6 +574,51 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
       ∃ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 ∧
         g = (if α then a (-4) else 1) * (if β then a 0 else 1) * z := by
     intro g hg; rw [hK1_eq] at hg
+    have hza4 : ∀ w ∈ D.segStab (-1) 4, w * a (-4) = a (-4) * w := fun w hw =>
+      hZ_comm w hw (a (-4)) (D.segStab_mono (by omega) (by omega) (ha_mem (-4)))
+    have hza0 : ∀ w ∈ D.segStab (-1) 4, w * a 0 = a 0 * w := fun w hw =>
+      hZ_comm w hw (a 0) (D.segStab_mono le_rfl (by omega) (ha_mem 0))
+    have ha2_Z : a (-2) ∈ D.segStab (-1) 4 :=
+      D.segStab_mono (by omega) (by omega) (ha_mem (-2))
+    have hswap : a 0 * a (-4) = a (-4) * a 0 * a (-2) := by
+      calc a 0 * a (-4) = (a (-4) * a (-4)) * (a 0 * a (-4)) * (a 0 * a 0) := by
+            rw [hsq (-4), hsq 0, one_mul, mul_one]
+        _ = a (-4) * (a (-4) * a 0 * a (-4) * a 0) * a 0 := by group
+        _ = a (-4) * a (-2) * a 0 := by rw [hcomm_4]
+        _ = a (-4) * a 0 * a (-2) := by
+            rw [mul_assoc, hza0 (a (-2)) ha2_Z, ← mul_assoc]
+    have hmul_a0 : ∀ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 →
+        ∃ (α' β' : Bool) (z' : G ≃g G), z' ∈ D.segStab (-1) 4 ∧
+          ((if α then a (-4) else 1) * (if β then a 0 else 1) * z) * a 0 =
+            (if α' then a (-4) else 1) * (if β' then a 0 else 1) * z' := by
+      intro α β z hz
+      refine ⟨α, !β, z, hz, ?_⟩
+      cases β <;> simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte, mul_one]
+      · rw [mul_assoc, hza0 z hz, ← mul_assoc]
+      · rw [mul_assoc, hza0 z hz, ← mul_assoc, mul_assoc (if α then a (-4) else 1), hsq 0, mul_one]
+    have hmul_a4 : ∀ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 →
+        ∃ (α' β' : Bool) (z' : G ≃g G), z' ∈ D.segStab (-1) 4 ∧
+          ((if α then a (-4) else 1) * (if β then a 0 else 1) * z) * a (-4) =
+            (if α' then a (-4) else 1) * (if β' then a 0 else 1) * z' := by
+      intro α β z hz
+      cases α <;> cases β <;> simp only [Bool.false_eq_true, ↓reduceIte, one_mul, mul_one]
+      · exact ⟨true, false, z, hz, by simp [hza4 z hz]⟩
+      · exact ⟨true, true, a (-2) * z, Subgroup.mul_mem _ ha2_Z hz, by
+          simp only [↓reduceIte]
+          calc a 0 * z * a (-4) = a 0 * (z * a (-4)) := by group
+            _ = (a 0 * a (-4)) * z := by rw [hza4 z hz]; group
+            _ = a (-4) * a 0 * (a (-2) * z) := by rw [hswap]; group⟩
+      · exact ⟨false, false, z, hz, by
+          simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
+          calc a (-4) * z * a (-4) = a (-4) * (z * a (-4)) := by group
+            _ = (a (-4) * a (-4)) * z := by rw [hza4 z hz]; group
+            _ = z := by rw [hsq (-4), one_mul]⟩
+      · exact ⟨false, true, a (-2) * z, Subgroup.mul_mem _ ha2_Z hz, by
+          simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
+          calc a (-4) * a 0 * z * a (-4) = a (-4) * a 0 * (z * a (-4)) := by group
+            _ = a (-4) * (a 0 * a (-4)) * z := by rw [hza4 z hz]; group
+            _ = (a (-4) * a (-4)) * a 0 * (a (-2) * z) := by rw [hswap]; group
+            _ = a 0 * (a (-2) * z) := by rw [hsq (-4), one_mul]⟩
     have hZ_mul : ∀ (α₁ β₁ α₂ β₂ : Bool) (z₁ z₂ : G ≃g G),
         z₁ ∈ D.segStab (-1) 4 → z₂ ∈ D.segStab (-1) 4 →
         ∃ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 ∧
@@ -573,94 +626,24 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
           ((if α₂ then a (-4) else 1) * (if β₂ then a 0 else 1) * z₂) =
             (if α then a (-4) else 1) * (if β then a 0 else 1) * z := by
       intro α₁ β₁ α₂ β₂ z₁ z₂ hz₁ hz₂
-      have hza4 : ∀ w ∈ D.segStab (-1) 4, w * a (-4) = a (-4) * w := fun w hw =>
-        hZ_comm w hw (a (-4)) (D.segStab_mono (by omega) (by omega) (ha_mem (-4)))
-      have hza0 : ∀ w ∈ D.segStab (-1) 4, w * a 0 = a 0 * w := fun w hw =>
-        hZ_comm w hw (a 0) (D.segStab_mono le_rfl (by omega) (ha_mem 0))
-      have ha2_Z : a (-2) ∈ D.segStab (-1) 4 :=
-        D.segStab_mono (by omega) (by omega) (ha_mem (-2))
-      have hswap : a 0 * a (-4) = a (-4) * a 0 * a (-2) := by
-        have h1 := congrArg (fun x => a (-4) * a 0 * x) hcomm_4
-        simp only [← mul_assoc] at h1
-        rw [mul_assoc (a (-4)) (a 0) (a (-4)), mul_assoc (a (-4) * a 0 * a (-4)) (a 0)] at h1
-        calc a 0 * a (-4) = (a (-4) * a (-4)) * (a 0 * a (-4)) * (a 0 * a 0) := by
-              rw [hsq (-4), hsq 0, one_mul, mul_one]
-          _ = a (-4) * (a (-4) * a 0 * a (-4) * a 0) * a 0 := by group
-          _ = a (-4) * a (-2) * a 0 := by rw [hcomm_4]
-          _ = a (-4) * a 0 * a (-2) := by
-              rw [mul_assoc, hza0 (a (-2)) ha2_Z, ← mul_assoc]
-      cases α₁ <;> cases β₁ <;> cases α₂ <;> cases β₂ <;>
-        simp only [Bool.false_eq_true, ↓reduceIte, one_mul, mul_one]
-      all_goals first
-        | exact ⟨false, false, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by group⟩
-        | exact ⟨false, true, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
-            rw [mul_assoc, ← hza0 z₁ hz₁]; group⟩
-        | exact ⟨true, false, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, mul_one]
-            rw [mul_assoc, ← hza4 z₁ hz₁]; group⟩
-        | exact ⟨true, true, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [↓reduceIte]
-            calc z₁ * (a (-4) * a 0 * z₂) = (z₁ * a (-4)) * a 0 * z₂ := by group
-              _ = a (-4) * (z₁ * a 0) * z₂ := by rw [hza4 z₁ hz₁]; group
-              _ = a (-4) * a 0 * (z₁ * z₂) := by rw [hza0 z₁ hz₁]; group⟩
-        | exact ⟨false, false, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
-            calc a 0 * z₁ * (a 0 * z₂) = a 0 * (z₁ * a 0) * z₂ := by group
-              _ = (a 0 * a 0) * (z₁ * z₂) := by rw [hza0 z₁ hz₁]; group
-              _ = z₁ * z₂ := by rw [hsq 0, one_mul]⟩
-        | exact ⟨true, true, a (-2) * z₁ * z₂,
-            Subgroup.mul_mem _ (Subgroup.mul_mem _ ha2_Z hz₁) hz₂, by
-            simp only [↓reduceIte]
-            calc a 0 * z₁ * (a (-4) * z₂) = a 0 * (z₁ * a (-4)) * z₂ := by group
-              _ = (a 0 * a (-4)) * (z₁ * z₂) := by rw [hza4 z₁ hz₁]; group
-              _ = a (-4) * a 0 * (a (-2) * z₁ * z₂) := by rw [hswap]; group⟩
-        | exact ⟨true, false, a (-2) * z₁ * z₂,
-            Subgroup.mul_mem _ (Subgroup.mul_mem _ ha2_Z hz₁) hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, mul_one]
-            calc a 0 * z₁ * (a (-4) * a 0 * z₂) = a 0 * (z₁ * a (-4)) * a 0 * z₂ := by group
-              _ = (a 0 * a (-4)) * (z₁ * a 0) * z₂ := by rw [hza4 z₁ hz₁]; group
-              _ = a (-4) * a 0 * a (-2) * (a 0 * z₁) * z₂ := by rw [hswap, hza0 z₁ hz₁]
-              _ = a (-4) * a 0 * (a (-2) * a 0) * (z₁ * z₂) := by group
-              _ = a (-4) * (a 0 * a 0) * (a (-2) * z₁ * z₂) := by rw [hza0 _ ha2_Z]; group
-              _ = a (-4) * (a (-2) * z₁ * z₂) := by rw [hsq 0, mul_one]⟩
-        | exact ⟨true, true, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [↓reduceIte]
-            calc a (-4) * z₁ * (a 0 * z₂) = a (-4) * (z₁ * a 0) * z₂ := by group
-              _ = a (-4) * a 0 * (z₁ * z₂) := by rw [hza0 z₁ hz₁]; group⟩
-        | exact ⟨false, false, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
-            calc a (-4) * z₁ * (a (-4) * z₂) = a (-4) * (z₁ * a (-4)) * z₂ := by group
-              _ = (a (-4) * a (-4)) * (z₁ * z₂) := by rw [hza4 z₁ hz₁]; group
-              _ = z₁ * z₂ := by rw [hsq (-4), one_mul]⟩
-        | exact ⟨false, true, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
-            calc a (-4) * z₁ * (a (-4) * a 0 * z₂) = a (-4) * (z₁ * a (-4)) * a 0 * z₂ := by group
-              _ = (a (-4) * a (-4)) * (z₁ * a 0) * z₂ := by rw [hza4 z₁ hz₁]; group
-              _ = a 0 * (z₁ * z₂) := by rw [hsq (-4), one_mul, hza0 z₁ hz₁]; group⟩
-        | exact ⟨true, false, z₁ * z₂, Subgroup.mul_mem _ hz₁ hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, mul_one]
-            calc a (-4) * a 0 * z₁ * (a 0 * z₂) = a (-4) * a 0 * (z₁ * a 0) * z₂ := by group
-              _ = a (-4) * (a 0 * a 0) * (z₁ * z₂) := by rw [hza0 z₁ hz₁]; group
-              _ = a (-4) * (z₁ * z₂) := by rw [hsq 0, mul_one]⟩
-        | exact ⟨false, true, a (-2) * z₁ * z₂,
-            Subgroup.mul_mem _ (Subgroup.mul_mem _ ha2_Z hz₁) hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
-            calc a (-4) * a 0 * z₁ * (a (-4) * z₂) = a (-4) * a 0 * (z₁ * a (-4)) * z₂ := by group
-              _ = a (-4) * (a 0 * a (-4)) * (z₁ * z₂) := by rw [hza4 z₁ hz₁]; group
-              _ = (a (-4) * a (-4)) * a 0 * (a (-2) * z₁ * z₂) := by rw [hswap]; group
-              _ = a 0 * (a (-2) * z₁ * z₂) := by rw [hsq (-4), one_mul]⟩
-        | exact ⟨false, false, a (-2) * z₁ * z₂,
-            Subgroup.mul_mem _ (Subgroup.mul_mem _ ha2_Z hz₁) hz₂, by
-            simp only [Bool.false_eq_true, ↓reduceIte, one_mul]
-            calc a (-4) * a 0 * z₁ * (a (-4) * a 0 * z₂)
-                = a (-4) * a 0 * (z₁ * a (-4)) * a 0 * z₂ := by group
-              _ = a (-4) * (a 0 * a (-4)) * (z₁ * a 0) * z₂ := by rw [hza4 z₁ hz₁]; group
-              _ = (a (-4) * a (-4)) * a 0 * (a (-2) * a 0) * (z₁ * z₂) := by
-                  rw [hswap, hza0 z₁ hz₁]; group
-              _ = (a 0 * a 0) * (a (-2) * z₁ * z₂) := by
-                  rw [hsq (-4), one_mul, hza0 _ ha2_Z]; group
-              _ = a (-2) * z₁ * z₂ := by rw [hsq 0, one_mul]⟩
+      have h1 : ∃ (α' β' : Bool) (z' : G ≃g G), z' ∈ D.segStab (-1) 4 ∧
+          ((if α₁ then a (-4) else 1) * (if β₁ then a 0 else 1) * z₁) *
+            (if α₂ then a (-4) else 1) =
+              (if α' then a (-4) else 1) * (if β' then a 0 else 1) * z' := by
+        cases α₂
+        · exact ⟨α₁, β₁, z₁, hz₁, by simp⟩
+        · simpa using hmul_a4 α₁ β₁ z₁ hz₁
+      obtain ⟨α', β', z', hz', h1⟩ := h1
+      have h2 : ∃ (α'' β'' : Bool) (z'' : G ≃g G), z'' ∈ D.segStab (-1) 4 ∧
+          ((if α' then a (-4) else 1) * (if β' then a 0 else 1) * z') *
+            (if β₂ then a 0 else 1) =
+              (if α'' then a (-4) else 1) * (if β'' then a 0 else 1) * z'' := by
+        cases β₂
+        · exact ⟨α', β', z', hz', by simp⟩
+        · simpa using hmul_a0 α' β' z' hz'
+      obtain ⟨α'', β'', z'', hz'', h2⟩ := h2
+      refine ⟨α'', β'', z'' * z₂, Subgroup.mul_mem _ hz'' hz₂, ?_⟩
+      rw [← mul_assoc _ _ z₂, ← mul_assoc _ (if α₂ then a (-4) else 1), h1, h2, mul_assoc]
     refine Subgroup.closure_induction
       (p := fun g _ => ∃ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 ∧
         g = (if α then a (-4) else 1) * (if β then a 0 else 1) * z) ?_ ?_ ?_ ?_ hg
@@ -680,8 +663,6 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
             ((if α then a (-4) else 1) * (if β then a 0 else 1) * z)⁻¹ =
               (if α then a (-4) else 1) * (if β then a 0 else 1) * z' := by
         intro α β z hz
-        obtain ⟨α', β', z', hz', heq⟩ := hZ_mul α β α β z z hz hz
-        -- Actually just use inv_eq_of_mul_eq_one_right after checking α, β!
         have ha2_Z : a (-2) ∈ D.segStab (-1) 4 :=
           D.segStab_mono (by omega) (by omega) (ha_mem (-2))
         cases α <;> cases β <;> simp only [Bool.false_eq_true, ↓reduceIte, one_mul, mul_one]
@@ -699,12 +680,12 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
         · refine ⟨a (-2) * z, Subgroup.mul_mem _ ha2_Z hz, inv_eq_of_mul_eq_one_right ?_⟩
           have hz4 := hZ_comm z hz (a (-4)) (D.segStab_mono (by omega) (by omega) (ha_mem (-4)))
           have hz0 := hZ_comm z hz (a 0) (D.segStab_mono le_rfl (by omega) (ha_mem 0))
+          have h2z := hZ_comm (a (-2)) ha2_Z z (hZ_le_K1 hz)
           calc a (-4) * a 0 * z * (a (-4) * a 0 * (a (-2) * z))
-              = (a (-4) * a 0 * a (-4) * a 0) * a (-2) * (z * z) := by
-                rw [mul_assoc (a (-4) * a 0) z, ← mul_assoc z (a (-4)), hz4,
-                    mul_assoc (a (-4)) z (a 0), hz0]
-                have h2z := hZ_comm (a (-2)) ha2_Z z (hZ_le_K1 hz)
-                group; rw [← h2z]; group
+              = a (-4) * a 0 * (z * a (-4)) * a 0 * (a (-2) * z) := by group
+            _ = a (-4) * a 0 * a (-4) * (z * a 0) * (a (-2) * z) := by rw [hz4]; group
+            _ = a (-4) * a 0 * a (-4) * a 0 * (z * a (-2)) * z := by rw [hz0]; group
+            _ = (a (-4) * a 0 * a (-4) * a 0) * a (-2) * (z * z) := by rw [← h2z]; group
             _ = 1 := by rw [hcomm_4, hsq (-2), hZ_sq z hz, mul_one]
       obtain ⟨z', hz', hinv⟩ := hsq' α β z hz
       exact ⟨α, β, z', hz', hinv⟩
@@ -722,12 +703,13 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
     intro hmem
     have hc01 : Nat.card (D.segStab 0 1) = 2 ^ 6 := by
       simpa using D.card_segStab hG h3 (by omega) hs hns 0 (d := 1) le_rfl (by omega)
+    haveI : Fintype (D.segStab 0 1) := Fintype.ofFinite _
     have hpow : (⟨r₁, hmem⟩ : D.segStab 0 1) ^ (2 ^ 6) = 1 := by
-      rw [← hc01]; exact pow_card_eq_one
+      rw [← hc01, Nat.card_eq_fintype_card]; exact pow_card_eq_one
     have h1 : r₁ ^ (2 ^ 6) = 1 := congrArg Subtype.val hpow
     have hord_dvd : orderOf r₁ ∣ 2 ^ 6 := orderOf_dvd_of_pow_eq_one h1
-    have hord3 : orderOf r₁ = 3 := by
-      rw [← Subgroup.orderOf_coe ⟨r₁, hr₁_mem⟩]; exact hr₁_ord
+    have hord3 : orderOf r₁ = 3 :=
+      (Subgroup.orderOf_coe (⟨r₁, hr₁_mem⟩ : D.segStab 1 0)).symm.trans hr₁_ord
     rw [hord3] at hord_dvd
     omega
   -- Choose r ∈ {r₁, r₁⁻¹} with r (D.x 0) = D.x 2
@@ -754,8 +736,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
       have hnb3 : (G.neighborSet (D.x 1)).ncard = 3 := by
         rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]
       have heq : ({D.x 0, D.x 2, r₁ (D.x 0)} : Set V) = G.neighborSet (D.x 1) :=
-        Set.eq_of_subset_of_ncard_le hsub (by rw [hcard3, hnb3])
-          (G.neighborFinset (D.x 1)).finite_toSet
+        Set.eq_of_subset_of_ncard_le hsub (by rw [hcard3, hnb3]) (Set.toFinite _)
       have hr2_mem : r₁ (D.x 2) ∈ ({D.x 0, D.x 2, r₁ (D.x 0)} : Set V) := by
         rw [heq]; change G.Adj (D.x 1) (r₁ (D.x 2)); rw [← hr₁_1]; exact r₁.map_rel_iff.2 hadj2
       rcases hr2_mem with h | h | h
@@ -769,8 +750,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
         · have : r₁ (D.x 0) = D.x 0 := by
             calc r₁ (D.x 0) = (r₁ ^ 3) (r₁ (D.x 0)) := by rw [hr₁_pow3]; rfl
               _ = r₁ (r₁ (r₁ (r₁ (D.x 0)))) := by rw [pow_succ, pow_succ, pow_one]; rfl
-              _ = r₁ (r₁ (D.x 0)) := by rw [h']
-              _ = D.x 0 := h'
+              _ = D.x 0 := by rw [h', h']
           exact hr₁_ne0 this
         · exact h02 (r₁.injective (h'.trans hfix2.symm))
         · exact hr₁_ne0 (r₁.injective h')
@@ -813,7 +793,10 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
               _ = a 0 * a (-4) * (a 0 * w) := by group
           exact mul_right_cancel this
       apply ha_ne (-2)
-      rw [← hcomm_4, hbad]; group; rw [hsq (-4), one_mul, hsq 0]
+      calc a (-2) = a (-4) * a 0 * a (-4) * a 0 := hcomm_4.symm
+        _ = (a (-4) * a 0) * (a 0 * a (-4)) := by rw [hbad]; group
+        _ = a (-4) * (a 0 * a 0) * a (-4) := by group
+        _ = 1 := by rw [hsq 0, mul_one, hsq (-4)]
     have hβ : β = false := by
       by_contra hβt
       have hβ1 : β = true := by cases β <;> simp_all
@@ -829,7 +812,10 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
             _ = a (-4) * a 0 * w := by group
         exact mul_right_cancel this
       apply ha_ne (-2)
-      rw [← hcomm_4, ← hbad]; group; rw [hsq 0, one_mul, hsq (-4)]
+      calc a (-2) = a (-4) * a 0 * a (-4) * a 0 := hcomm_4.symm
+        _ = (a (-4) * a 0) * (a 0 * a (-4)) := by rw [← hbad]; group
+        _ = a (-4) * (a 0 * a 0) * a (-4) := by group
+        _ = 1 := by rw [hsq 0, mul_one, hsq (-4)]
     subst hα hβ; simpa [heq] using hw
   -- Now r * a 0 * r⁻¹ must lie in a 0 * Z (since r has order 3 and fixes Z and a (-4) * a 0 * Z)
   have hr_a0_mem : r * a 0 * r⁻¹ ∈ D.segStab 0 2 :=
@@ -922,7 +908,10 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
       have hsq_z := hZ_sq (a 0 * a (-4)) h2
       have : (a 0 * a (-4)) * (a 0 * a (-4)) = a (-2) := by
         have hinv := congrArg (·⁻¹) hcomm_4
-        simp only [mul_inv_rev, inv_eq_of_mul_eq_one_right (hsq _), mul_assoc] at hinv
+        have hia0 : (a 0)⁻¹ = a 0 := inv_eq_of_mul_eq_one_right (hsq 0)
+        have hia4 : (a (-4))⁻¹ = a (-4) := inv_eq_of_mul_eq_one_right (hsq (-4))
+        have hia2 : (a (-2))⁻¹ = a (-2) := inv_eq_of_mul_eq_one_right (hsq (-2))
+        simp only [mul_inv_rev, hia0, hia4, hia2, mul_assoc] at hinv
         simpa [mul_assoc] using hinv
       exact ha_ne (-2) (this.symm.trans hsq_z)
     -- Therefore α' = false, β' = true: r swaps a 0 * Z and a (-4) * Z, contradicting r^3 = 1!
@@ -1060,8 +1049,9 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
           have hconj := congrArg (fun g => D.h ^ i * g * (D.h ^ i)⁻¹) hc0
           have h1 := ha_zpow i 0; rw [zero_add] at h1
           have h2 := ha_zpow i d; rw [hd, show j - i + i = j by ring] at h2
-          calc a i * a j = D.h ^ i * (a 0 * a d) * (D.h ^ i)⁻¹ := by rw [← h1, ← h2]; group
-            _ = D.h ^ i * (a d * a 0) * (D.h ^ i)⁻¹ := hconj
+          set g := D.h ^ i
+          calc a i * a j = g * (a 0 * a d) * g⁻¹ := by rw [← h1, ← h2]; group
+            _ = g * (a d * a 0) * g⁻¹ := hconj
             _ = a j * a i := by rw [← h1, ← h2]; group
       · by_cases heq : j = i
         · subst heq; rfl
@@ -1072,8 +1062,9 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
           have hconj := congrArg (fun g => D.h ^ j * g * (D.h ^ j)⁻¹) hc0
           have h1 := ha_zpow j 0; rw [zero_add] at h1
           have h2 := ha_zpow j d; rw [hd, show i - j + j = i by ring] at h2
-          calc a i * a j = D.h ^ j * (a d * a 0) * (D.h ^ j)⁻¹ := by rw [← h1, ← h2]; group
-            _ = D.h ^ j * (a 0 * a d) * (D.h ^ j)⁻¹ := hconj.symm
+          set g := D.h ^ j
+          calc a i * a j = g * (a d * a 0) * g⁻¹ := by rw [← h1, ← h2]; group
+            _ = g * (a 0 * a d) * g⁻¹ := hconj.symm
             _ = a j * a i := by rw [← h1, ← h2]; group
     have hcomm_seg : ∀ (k : ℤ), a (-1) ∈ D.segStab 0 1 ∧
         (∀ g ∈ D.segStab k 1, (-1 : ℤ) ≤ k → k ≤ 1 → a (-1) * g = g * a (-1)) := by
@@ -1089,18 +1080,14 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
       exact hcomm_all (-1) i (by rw [abs_le]; have := hi.1; have := hi.2; omega)
     have h0 : ∀ g ∈ D.segStab 0 0, a (-1) * g = g * a (-1) := by
       rw [← D.segStab_sup_eq_vertex hG h3 (by omega) ht hnt 0]; simp only [zero_sub]
-      intro g hg
-      exact Subgroup.sup_induction (p := fun g _ => a (-1) * g = g * a (-1))
+      exact fun _ hg => ShuntData.mem_sup_comm
         (fun x hx => (hcomm_seg (-1)).2 x hx le_rfl (by omega))
-        (fun x hx => (hcomm_seg 0).2 x hx (by omega) (by omega)) (by simp)
-        (fun u v _ _ hu hv => by rw [← mul_assoc, hu, mul_assoc, hv, ← mul_assoc]) hg
+        (fun x hx => (hcomm_seg 0).2 x hx (by omega) (by omega)) hg
     have h1 : ∀ g ∈ D.segStab 1 0, a (-1) * g = g * a (-1) := by
       rw [← D.segStab_sup_eq_vertex hG h3 (by omega) ht hnt 1]; simp only [sub_self]
-      intro g hg
-      exact Subgroup.sup_induction (p := fun g _ => a (-1) * g = g * a (-1))
+      exact fun _ hg => ShuntData.mem_sup_comm
         (fun x hx => (hcomm_seg 0).2 x hx (by omega) (by omega))
-        (fun x hx => (hcomm_seg 1).2 x hx (by omega) le_rfl) (by simp)
-        (fun u v _ _ hu hv => by rw [← mul_assoc, hu, mul_assoc, hv, ← mul_assoc]) hg
+        (fun x hx => (hcomm_seg 1).2 x hx (by omega) le_rfl) hg
     exact (ha_inv (-1)).1 (D.eq_one_of_comm_vertex_stabs hG h3 (by omega) ht (hcomm_seg 0).1 h0 h1)
   classical
   let m := Nat.find hex_nc
@@ -1112,10 +1099,10 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
     by_contra hlt
     have hm_eq1 : m = 1 := by omega
     have h1 := ha_comm 0 1 le_rfl (by omega)
-    have hempty : Set.Icc (0 + 1 : ℤ) (0 + (1 : ℕ) - 1) = ∅ := by ext x; simp; omega
+    have hempty : Set.Icc (0 + 1 : ℤ) (0 + (1 : ℕ) - 1) = ∅ := by ext x; simp
     rw [hempty, Set.image_empty, Subgroup.closure_empty, Subgroup.mem_bot] at h1
     apply hm_ne
-    rw [hm_eq1]
+    simp only [hm_eq1, Nat.cast_one]
     have hmul := congrArg (fun g => g * a 1 * a 0) h1
     simp only [Nat.cast_one, zero_add, one_mul, mul_assoc] at hmul
     rw [← mul_assoc (a 1) (a 1), (ha_inv 1).2, one_mul, (ha_inv 0).2, mul_one] at hmul
@@ -1132,8 +1119,9 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
         have hconj := congrArg (fun g => D.h ^ i * g * (D.h ^ i)⁻¹) hc0
         have h1 := ha_zpow i 0; rw [zero_add] at h1
         have h2 := ha_zpow i d; rw [hd, show j - i + i = j by ring] at h2
-        calc a i * a j = D.h ^ i * (a 0 * a d) * (D.h ^ i)⁻¹ := by rw [← h1, ← h2]; group
-          _ = D.h ^ i * (a d * a 0) * (D.h ^ i)⁻¹ := hconj
+        set g := D.h ^ i
+        calc a i * a j = g * (a 0 * a d) * g⁻¹ := by rw [← h1, ← h2]; group
+          _ = g * (a d * a 0) * g⁻¹ := hconj
           _ = a j * a i := by rw [← h1, ← h2]; group
     · by_cases heq : j = i
       · subst heq; rfl
@@ -1144,8 +1132,9 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
         have hconj := congrArg (fun g => D.h ^ j * g * (D.h ^ j)⁻¹) hc0
         have h1 := ha_zpow j 0; rw [zero_add] at h1
         have h2 := ha_zpow j d; rw [hd, show i - j + j = i by ring] at h2
-        calc a i * a j = D.h ^ j * (a d * a 0) * (D.h ^ j)⁻¹ := by rw [← h1, ← h2]; group
-          _ = D.h ^ j * (a 0 * a d) * (D.h ^ j)⁻¹ := hconj.symm
+        set g := D.h ^ j
+        calc a i * a j = g * (a d * a 0) * g⁻¹ := by rw [← h1, ← h2]; group
+          _ = g * (a 0 * a d) * g⁻¹ := hconj.symm
           _ = a j * a i := by rw [← h1, ← h2]; group
   -- Prove 2 * m ≤ t + 1 using a (2 - m)
   have h2m : 2 * m ≤ t + 1 := by
@@ -1166,16 +1155,12 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
       exact hcomm_lt j i (by rw [abs_lt]; have := hi.1; have := hi.2; omega)
     have h0 : ∀ g ∈ D.segStab 0 0, a j * g = g * a j := by
       rw [← D.segStab_sup_eq_vertex hG h3 (by omega) ht hnt 0]; simp only [zero_sub]
-      intro g hg
-      exact Subgroup.sup_induction (p := fun g _ => a j * g = g * a j)
-        (hcomm_seg (-1) le_rfl (by omega)) (hcomm_seg 0 (by omega) (by omega)) (by simp)
-        (fun u v _ _ hu hv => by rw [← mul_assoc, hu, mul_assoc, hv, ← mul_assoc]) hg
+      exact fun _ hg => ShuntData.mem_sup_comm
+        (hcomm_seg (-1) le_rfl (by omega)) (hcomm_seg 0 (by omega) (by omega)) hg
     have h1 : ∀ g ∈ D.segStab 1 0, a j * g = g * a j := by
       rw [← D.segStab_sup_eq_vertex hG h3 (by omega) ht hnt 1]; simp only [sub_self]
-      intro g hg
-      exact Subgroup.sup_induction (p := fun g _ => a j * g = g * a j)
-        (hcomm_seg 0 (by omega) (by omega)) (hcomm_seg 1 (by omega) le_rfl) (by simp)
-        (fun u v _ _ hu hv => by rw [← mul_assoc, hu, mul_assoc, hv, ← mul_assoc]) hg
+      exact fun _ hg => ShuntData.mem_sup_comm
+        (hcomm_seg 0 (by omega) (by omega)) (hcomm_seg 1 (by omega) le_rfl) hg
     exact (ha_inv j).1 (D.eq_one_of_comm_vertex_stabs hG h3 (by omega) ht hj_mem h0 h1)
   -- Build TutteInvFamily and deduce m = 4 ∧ t = 7
   let F : TutteInvFamily (G ≃g G) t m :=
@@ -1189,8 +1174,10 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
       rw [heq] at hfix; exact (ha_moves j).2 hfix
     · have hfix := D.mem_segStab_iff.1 (ha_mem j) (i - 1) (by omega) (by rw [abs_le] at hle; omega)
       rw [← heq] at hfix; exact (ha_moves i).2 hfix
-  obtain ⟨rfl, rfl⟩ := F.eq_four_and_seven hinj
-  have hc0 : a 0 * a 4 * a 0 * a 4 = a 2 := F.comm_zero_m_eq.2
+  obtain ⟨hm4, rfl⟩ := F.eq_four_and_seven hinj
+  have hc0 : a 0 * a 4 * a 0 * a 4 = a 2 := by
+    have := F.comm_zero_m_eq.2
+    simpa [TutteInvFamily.c, F, hm4] using this
   have hcomm_neg4 : a (-4) * a 0 * a (-4) * a 0 = a (-2) := by
     have := congrArg (fun g => D.h ^ (-4 : ℤ) * g * (D.h ^ (-4 : ℤ))⁻¹) hc0
     have h0 := ha_zpow (-4) 0; have h4 := ha_zpow (-4) 4; have h2 := ha_zpow (-4) 2
@@ -1203,5 +1190,7 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
       _ = a (-2) := h2
   exact D.seven_case_contradiction hG h3 ht hnt a (fun k => (ha_inv k).2) (fun k => (ha_inv k).1)
     ha_mem ha_moves ha_gen hcomm_lt hcomm_neg4
+
+end
 
 end SimpleGraph
