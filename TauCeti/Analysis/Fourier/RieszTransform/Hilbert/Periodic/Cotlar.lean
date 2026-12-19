@@ -24,7 +24,8 @@ This gives **Cotlar's identity**
 
 `B (H f) (H g) = B f g + H (B (H f) g + B f (H g))`
 
-for every continuous bilinear pairing `B`, with the product on the frequency sums `s + t`
+for every continuous bilinear pairing `B` with values in a complete space `Z`, with the product
+on the frequency sums `s + t`
 (`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSum`). On frequencies it
 is the symbol identity `σ m σ n = 1 + σ (m + n) (σ m + σ n)` for `n ≠ 0`
 (`Int.periodicHilbertSymbol_mul_periodicHilbertSymbol`), so only `g` needs mean zero. A
@@ -32,8 +33,8 @@ sesquilinear pairing `B` is conjugate-linear in its first argument, which revers
 frequencies of that argument:
 `conj e_m = e_{-m}`, and `conj (σ m) = σ (-m)` since the symbol is odd and purely imaginary.
 The symbol identity at `-m` then gives the same identity for every continuous sesquilinear
-pairing `B`, with the product on the frequency differences `t - s`
-(`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ`).
+pairing `B` with values in a complete space `Z`, with the product on the frequency differences
+`t - s` (`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ`).
 
 Suppose a sesquilinear `B` satisfies `‖B x y‖ ≤ ‖x‖ ‖y‖` and `‖x‖² ≤ ‖B x x‖`. Taking
 `g = f`, Hölder's inequality turns the identity into
@@ -167,8 +168,8 @@ private theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo [Fa
   congr 1
   exact Finset.sum_congr rfl fun k hk ↦ by rw [Set.indicator_of_mem (Finset.mem_coe.2 hk)]
 
-/-- **Cotlar's identity** for a bilinear pairing `B` of a trigonometric polynomial
-`f = ∑ a m e_m` and a mean-zero trigonometric polynomial `g = ∑ b n e_n`:
+/-- **Cotlar's identity** for a bilinear pairing `B`, with values in a complete space `Z`, of a
+trigonometric polynomial `f = ∑ a m e_m` and a mean-zero trigonometric polynomial `g = ∑ b n e_n`:
 `B (H f) (H g) = B f g + H (B (H f) g + B f (H g))`, where `H` is the periodic Hilbert
 transform. The product polynomial on the right is synthesized from its Fourier coefficients on
 the frequency sums `s + t`. -/
@@ -183,8 +184,9 @@ theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum [Fact (0 < T)] [Compl
   apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo (φ := id) (fun _ _ ↦ rfl)
     (fun _ ↦ rfl) B (fun _ hm _ hn ↦ Finset.add_mem_add hm hn) hb x
 
-/-- **Cotlar's identity** for a sesquilinear pairing `B` of a trigonometric polynomial
-`f = ∑ a m e_m` and a mean-zero trigonometric polynomial `g = ∑ b n e_n`:
+/-- **Cotlar's identity** for a sesquilinear pairing `B`, with values in a complete space `Z`,
+of a trigonometric polynomial `f = ∑ a m e_m` and a mean-zero trigonometric polynomial
+`g = ∑ b n e_n`:
 `B (H f) (H g) = B f g + H (B (H f) g + B f (H g))`, where `H` is the periodic Hilbert
 transform. The product polynomial on the right is synthesized from its Fourier coefficients on
 the frequency differences `t - s`. -/
