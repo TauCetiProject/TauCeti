@@ -300,6 +300,25 @@ theorem newtonFace_nonempty_of_exists_ne_top {P : SkewMonoidAlgebra K (Multiplic
   refine ⟨by simpa using (Finset.mem_filter.mp ha).2, fun n hn ↦ ?_⟩
   simpa using hmax (ofAdd n) (hmem hn)
 
+/-- The Newton face is nonempty exactly when a coefficient has finite valuation. -/
+@[simp] theorem newtonFace_nonempty_iff {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {σ : ℝ} :
+    (P.newtonFace v σ).Nonempty ↔ ∃ i, v (P.coeff i) ≠ ⊤ := by
+  refine ⟨?_, fun h ↦ newtonFace_nonempty_of_exists_ne_top h σ⟩
+  rintro ⟨i, hi⟩
+  obtain ⟨c, _, hci⟩ := mem_newtonFace.mp hi
+  exact ⟨ofAdd i, hci.symm ▸ WithTop.coe_ne_top⟩
+
+/-- Finite-height coefficients give both endpoints of the contact set. -/
+theorem isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
+    (hP : ∃ i, v (P.coeff i) ≠ ⊤) (σ : ℝ) :
+    IsLeast (P.newtonFace v σ) (sInf (P.newtonFace v σ)) ∧
+      IsGreatest (P.newtonFace v σ) (sSup (P.newtonFace v σ)) := by
+  have hn := newtonFace_nonempty_of_exists_ne_top hP σ
+  have hf := P.newtonFace_finite v σ
+  exact ⟨hn.isLeast_csInf hf, hn.isGreatest_csSup hf⟩
+
 variable {L : Type*} [DivisionRing L]
 
 /-- A nonzero operator has a coefficient point on its lower supporting line at every
@@ -313,9 +332,8 @@ theorem isLeast_csInf_and_isGreatest_csSup_newtonFace {P : SkewMonoidAlgebra L (
     (hP : P ≠ 0) (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
     IsLeast (P.newtonFace v σ) (sInf (P.newtonFace v σ)) ∧
       IsGreatest (P.newtonFace v σ) (sSup (P.newtonFace v σ)) := by
-  have hn := newtonFace_nonempty hP v σ
-  have hf := P.newtonFace_finite v σ
-  exact ⟨hn.isLeast_csInf hf, hn.isGreatest_csSup hf⟩
+  exact isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top
+    (exists_valuation_coeff_ne_top hP v) σ
 
 /-- The multiplicity of a geometric slope is the horizontal length of its lower Newton face.
 A singleton or empty contact set contributes zero. The module slope convention for
@@ -666,12 +684,8 @@ theorem newtonSlopeMultiplicity_mul_of_exists_ne_top
     (hP : ∃ i, v (P.coeff i) ≠ ⊤) (hQ : ∃ i, v (Q.coeff i) ≠ ⊤) :
     (P * Q).newtonSlopeMultiplicity v σ =
       P.newtonSlopeMultiplicity v σ + Q.newtonSlopeMultiplicity v σ := by
-  have hnP := newtonFace_nonempty_of_exists_ne_top hP σ
-  have hnQ := newtonFace_nonempty_of_exists_ne_top hQ σ
-  have hlP := hnP.isLeast_csInf (P.newtonFace_finite v σ)
-  have huP := hnP.isGreatest_csSup (P.newtonFace_finite v σ)
-  have hlQ := hnQ.isLeast_csInf (Q.newtonFace_finite v σ)
-  have huQ := hnQ.isGreatest_csSup (Q.newtonFace_finite v σ)
+  obtain ⟨hlP, huP⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top hP σ
+  obtain ⟨hlQ, huQ⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top hQ σ
   obtain ⟨hl, hu⟩ := isLeast_add_and_isGreatest_add_newtonFace_mul hv hlP huP hlQ huQ
   rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu,
     newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hlP huP,
@@ -680,6 +694,21 @@ theorem newtonSlopeMultiplicity_mul_of_exists_ne_top
   have := hlQ.2 huQ.1
   omega
 
+omit hc hd in
+/-- Supporting intercepts add when both factors have a coefficient of finite valuation
+and the action preserves the valuation. -/
+theorem intSupportingValue_coeff_mul_of_exists_ne_top
+    (hP : ∃ i, v (P.coeff i) ≠ ⊤) (hQ : ∃ i, v (Q.coeff i) ≠ ⊤) :
+    intSupportingValue (fun n ↦ v ((P * Q).coeff (ofAdd n))) σ =
+      intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ +
+        intSupportingValue (fun n ↦ v (Q.coeff (ofAdd n))) σ := by
+  obtain ⟨hlP, huP⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top hP σ
+  obtain ⟨hlQ, huQ⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top hQ σ
+  obtain ⟨c, hc, _⟩ := mem_newtonFace.mp hlP.1
+  obtain ⟨d, hd, _⟩ := mem_newtonFace.mp hlQ.1
+  rw [hc, hd, ← EReal.coe_add]
+  exact (newtonFace_mul_aux hv hc hd hlP huP hlQ huQ).1
+
 end Mul
 
 /-- An operator whose coefficients all have infinite valuation has zero multiplicity at every
@@ -687,10 +716,9 @@ geometric slope. -/
 theorem newtonSlopeMultiplicity_eq_zero_of_forall_eq_top
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)} {σ : ℝ}
     (h : ∀ i, v (P.coeff i) = ⊤) : P.newtonSlopeMultiplicity v σ = 0 := by
-  have hface : P.newtonFace v σ = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun i hi ↦ by
-    obtain ⟨c, _, hci⟩ := mem_newtonFace.mp hi
-    rw [h] at hci
-    exact WithTop.top_ne_coe hci
+  have hface : P.newtonFace v σ = ∅ := by
+    rw [← Set.not_nonempty_iff_eq_empty, newtonFace_nonempty_iff]
+    simp [h]
   simp [newtonSlopeMultiplicity, hface, Int.csInf_empty, Int.csSup_empty]
 
 section UnitMul
@@ -764,12 +792,8 @@ theorem intSupportingValue_coeff_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
     intSupportingValue (fun n ↦ v ((P * Q).coeff (ofAdd n))) σ =
       intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ +
         intSupportingValue (fun n ↦ v (Q.coeff (ofAdd n))) σ := by
-  obtain ⟨hlP, huP⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hP v σ
-  obtain ⟨hlQ, huQ⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hQ v σ
-  obtain ⟨c, hc, _⟩ := mem_newtonFace.mp hlP.1
-  obtain ⟨d, hd, _⟩ := mem_newtonFace.mp hlQ.1
-  rw [hc, hd, ← EReal.coe_add]
-  exact (newtonFace_mul_aux hv hc hd hlP huP hlQ huQ).1
+  exact intSupportingValue_coeff_mul_of_exists_ne_top hv
+    (exists_valuation_coeff_ne_top hP v) (exists_valuation_coeff_ne_top hQ v)
 
 include hv in
 /-- The multiplicities of any geometric slope add under multiplication of nonzero skew

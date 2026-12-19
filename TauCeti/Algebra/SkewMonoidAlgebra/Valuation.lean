@@ -14,6 +14,9 @@ public import Mathlib.RingTheory.Valuation.Basic
 An additive valuation on the coefficient ring gives a height to each coefficient. If every
 coefficient of the left factor has infinite height, so does every coefficient of a product.
 The same holds for the right factor if the action preserves the valuation.
+A nonzero operator over a division ring, or a unit over a ring with a nontrivial value monoid,
+has a coefficient of finite valuation. This gives additivity and invariance under multiplication
+by units for Newton slope multiplicities of skew Laurent operators.
 -/
 
 public section
@@ -58,8 +61,7 @@ theorem exists_valuation_coeff_ne_top_of_isUnit [Monoid G] [MulSemiringAction G 
     {P : SkewMonoidAlgebra R G} (hP : IsUnit P) : ∃ i, v (P.coeff i) ≠ ⊤ := by
   obtain ⟨u, rfl⟩ := hP
   by_contra! hall
-  have h1 := forall_valuation_coeff_eq_top_mul_right (Q := (u⁻¹ : _ˣ).val) hall 1
-  rw [← Units.val_mul, mul_inv_cancel, Units.val_one, coeff_one, Finsupp.single_eq_same,
+  simp only [← Units.val_mul, mul_inv_cancel, Units.val_one, coeff_one_one, v.map_one] at h1
     v.map_one] at h1
   obtain ⟨x, hx⟩ := exists_ne (⊤ : Γ)
   exact hx (by rw [← zero_add x, h1, top_add])
