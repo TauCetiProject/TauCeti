@@ -28,6 +28,8 @@ a complex torus `E ⧸ Λ` is attached to a compact connected commutative comple
 * `TauCeti.mulInvariantExpAddMonoidHom`: `mulInvariantExp` as a homomorphism `E →+ Additive G`.
 * `TauCeti.mulInvariantExp_sum_zsmul_eq_one`: `mulInvariantExp` kills integer combinations of
   vectors in its kernel.
+* `TauCeti.compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one`: a commutative Lie group whose
+  elements are exponentials, with a spanning family of periods, is compact.
 * `TauCeti.discreteTopology_ker_mulInvariantExpAddMonoidHom`: its kernel is discrete.
 * `TauCeti.isZLattice_ker_mulInvariantExpAddMonoidHom`: for compact `G` its kernel is a full
   lattice.
@@ -104,6 +106,34 @@ theorem continuous_mulInvariantExpAddMonoidHom :
     Continuous (mulInvariantExpAddMonoidHom I G) :=
   continuous_lieExpAddMonoidHom.comp
     (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)).symm.continuous
+
+/-- **A commutative Lie group swept out by the exponentials of a spanning family of periods is
+compact.** If every element of `G` is an exponential and vectors `v i` spanning `E` satisfy
+`exp (v i) = 1`, then `G` is the image of the box `[0, 1]ⁿ` under `θ ↦ exp (∑ᵢ θᵢ vᵢ)`. -/
+theorem compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one {ι : Type*} [Finite ι] {v : ι → E}
+    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) (ξ : GroupLieAlgebra I G) = g)
+    (hspan : Submodule.span ℝ (Set.range v) = ⊤)
+    (hv : ∀ i, mulInvariantExp (I := I) (G := G) (v i : GroupLieAlgebra I G) = 1) :
+    CompactSpace G := by
+  have := Fintype.ofFinite ι
+  have hc : Continuous fun θ : ι → ℝ ↦ (mulInvariantExpAddMonoidHom I G (∑ i, θ i • v i)).toMul :=
+    continuous_toMul.comp (continuous_mulInvariantExpAddMonoidHom.comp (by fun_prop))
+  refine ⟨((isCompact_univ_pi fun _ ↦ isCompact_Icc (a := (0 : ℝ)) (b := 1)).image
+    hc).of_isClosed_subset isClosed_univ fun g _ ↦ ?_⟩
+  obtain ⟨ξ, rfl⟩ := hexp g
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
+    (hspan.symm ▸ Submodule.mem_top : ξ ∈ Submodule.span ℝ (Set.range v))
+  -- Reduce the coefficients of `ξ` modulo `1`; the integer parts are periods.
+  have hξ : ξ = ∑ i, Int.fract (a i) • v i + ∑ i, ⌊a i⌋ • v i := by
+    rw [← ha, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← Int.cast_smul_eq_zsmul ℝ, ← add_smul, Int.fract_add_floor]
+  have hk : ∑ i, ⌊a i⌋ • v i ∈ (mulInvariantExpAddMonoidHom I G).ker :=
+    AddSubgroup.sum_mem _ fun i _ ↦
+      AddSubgroup.zsmul_mem _ (mem_ker_mulInvariantExpAddMonoidHom.2 (hv i)) _
+  refine ⟨fun i ↦ Int.fract (a i), fun i _ ↦ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, ?_⟩
+  rw [← toMul_ofMul (mulInvariantExp (I := I) (G := G) (ξ : GroupLieAlgebra I G)),
+    ← mulInvariantExpAddMonoidHom_apply, hξ, map_add, AddMonoidHom.mem_ker.1 hk, add_zero]
 
 /-- The kernel of `mulInvariantExp` is the pullback of the kernel of `lieExpAddMonoidHom` along
 the identification of `E` with left-invariant derivations. -/
