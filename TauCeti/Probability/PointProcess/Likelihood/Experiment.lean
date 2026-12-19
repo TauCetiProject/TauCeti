@@ -32,7 +32,7 @@ asymptotics of the maximum-likelihood estimator are phrased. The log-linear fami
 
 For a parameter in a real Hilbert space, Kutoyants' function
 `Ψ(v, ϑ, x) = 2 √(ρ(v, x) / ρ(ϑ, x))` has gradient `Ψ'(v, ϑ, x) = psiDot ρ v ϑ x` in `v`. For an
-intensity differentiable in the parameter at `ϑ`, its value at `v = ϑ` is the score
+intensity continuous in the parameter at `ϑ`, its value at `v = ϑ` is the score
 `∇ log ρ(ϑ, x)`. The Fisher information of the experiment at a parameter `ϑ` in
 `EuclideanSpace ℝ ι` is the matrix
 `poissonFisherInformation μ W ρ ϑ = ∫_W Ψ' Ψ'ᵀ ρ(ϑ, ·) dμ = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
@@ -58,7 +58,7 @@ for the Fisher information, hold with no differentiability or positivity hypothe
   against the Poisson law of `μ` on `W`.
 * `TauCeti.psiDot_eq`, `TauCeti.psiDot_self`, `TauCeti.psiDot_self_eq_gradient_log`:
   `Ψ'(v, ϑ, x) = ∇ρ(v, x) / √(ρ(v, x) ρ(ϑ, x))`, so `Ψ'(ϑ, ϑ, x)` is the score for an intensity
-  differentiable in the parameter at `ϑ`.
+  continuous in the parameter at `ϑ`.
 * `TauCeti.poissonFisherInformation_apply_eq_integral_gradient`: `I(ϑ) = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
 * `TauCeti.posSemidef_poissonFisherInformation`: the Fisher information is positive
   semidefinite when its entries are integrable.
@@ -228,7 +228,7 @@ section PsiDot
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
 
 /-- Kutoyants' `Ψ'(v, ϑ, x)`: the gradient in `v` of `Ψ(v, ϑ, x) = 2 √(ρ(v, x) / ρ(ϑ, x))`.
-For an intensity differentiable in the parameter at `ϑ`, its value at `v = ϑ` is the score
+For an intensity continuous in the parameter at `ϑ`, its value at `v = ϑ` is the score
 `∇ log ρ(ϑ, x)` (`TauCeti.psiDot_self_eq_gradient_log`). -/
 def psiDot (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) : V :=
   ∇ (fun w ↦ 2 * √((ρ w x : ℝ) / ρ ϑ x)) v
@@ -258,12 +258,12 @@ theorem psiDot_self (ρ : V → S → ℝ≥0) (ϑ : V) (x : S) :
     psiDot ρ ϑ ϑ x = (ρ ϑ x : ℝ)⁻¹ • ∇ (fun w ↦ (ρ w x : ℝ)) ϑ := by
   rw [psiDot_eq, Real.sqrt_mul_self (NNReal.coe_nonneg _)]
 
-/-- **`Ψ'(ϑ, ϑ, x)` is the score.** For an intensity differentiable in the parameter at `ϑ`,
+/-- **`Ψ'(ϑ, ϑ, x)` is the score.** For an intensity continuous in the parameter at `ϑ`,
 `Ψ'(ϑ, ϑ, x) = ∇ log ρ(ϑ, x)`. -/
 theorem psiDot_self_eq_gradient_log {ρ : V → S → ℝ≥0} {ϑ : V} {x : S}
-    (hd : DifferentiableAt ℝ (fun w ↦ (ρ w x : ℝ)) ϑ) :
+    (hc : ContinuousAt (fun w ↦ (ρ w x : ℝ)) ϑ) :
     psiDot ρ ϑ ϑ x = ∇ (fun w ↦ Real.log (ρ w x)) ϑ := by
-  rw [psiDot_self, gradient_log hd]
+  rw [psiDot_self, gradient_log hc]
 
 end PsiDot
 
