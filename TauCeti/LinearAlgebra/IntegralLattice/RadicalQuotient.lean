@@ -400,12 +400,6 @@ theorem restrictRadicalQuotientMap_apply (x : S) :
       (L.restrict S).radicalQuotientMap (L.restrictCarrierEquiv S x) := by
   rw [restrictRadicalQuotientMap_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
-/-- The kernel of `restrictRadicalQuotientMap` consists of the vectors of `S` orthogonal to all
-of `S`. -/
-theorem restrictRadicalQuotientMap_eq_zero_iff_forall (x : S) :
-    L.restrictRadicalQuotientMap S x = 0 ↔ ∀ y : S, L.integralForm x y = 0 := by
-  rw [restrictRadicalQuotientMap_eq_zero_iff, one_tmul_mem_radical_restrict_iff]
-
 variable {L S} {P : Submodule ℤ L} (hle : P ≤ S)
   (hP : IsCompl (P.comap S.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap S)))
 

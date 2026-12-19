@@ -233,7 +233,8 @@ private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
       LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp x.property
     simp [L.coe_projectionOnto_orthogonal_span_pair hv hvw, hxv]
   apply sub_eq_zero.mp
-  rw [← map_sub, hdiff, restrictRadicalQuotientMap_eq_zero_iff_forall]
+  rw [← map_sub, hdiff, restrictRadicalQuotientMap_eq_zero_iff,
+    one_tmul_mem_radical_restrict_iff]
   intro y
   simp [LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp y.property]
 
