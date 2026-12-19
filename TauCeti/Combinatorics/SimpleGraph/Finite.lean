@@ -45,6 +45,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   exactly one of `v` and `w`, with twice the common neighbours, number `deg v + deg w`.
 * `SimpleGraph.finite_setOf_exists_mem_and_mem` — in a locally finite graph only finitely many
   edges share a vertex with an edge of a finite set of edges.
+* `SimpleGraph.edgeSet_fromEdgeSet_of_forall_not_isDiag` — a set of pairs with no diagonal pair
+  is the edge set of the graph it generates.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
   graph it generates.
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
@@ -187,12 +189,17 @@ theorem finite_setOf_exists_mem_and_mem (G : SimpleGraph V) [G.LocallyFinite]
   simp only [Set.mem_iUnion]
   exact ⟨f, hf, v, by simpa using hvf, hve⟩
 
+/-- A set of pairs containing no diagonal pair is the edge set of the graph it generates. -/
+theorem edgeSet_fromEdgeSet_of_forall_not_isDiag {s : Set (Sym2 V)}
+    (hs : ∀ e ∈ s, ¬e.IsDiag) : (fromEdgeSet s).edgeSet = s := by
+  rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
+  exact hs
+
 /-- A set of pairs contained in the edges of a graph `G` carries no diagonal pair, so it is the
 edge set of the graph it generates. -/
 theorem edgeSet_fromEdgeSet_of_subset {G : SimpleGraph V} {s : Set (Sym2 V)}
-    (hs : s ⊆ G.edgeSet) : (fromEdgeSet s).edgeSet = s := by
-  rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
-  exact fun e he ↦ not_isDiag_of_mem_edgeSet G (hs he)
+    (hs : s ⊆ G.edgeSet) : (fromEdgeSet s).edgeSet = s :=
+  edgeSet_fromEdgeSet_of_forall_not_isDiag fun _ he ↦ not_isDiag_of_mem_edgeSet G (hs he)
 
 /-- The edge finset of `G₁ ∆ G₂` is the symmetric difference of their edge finsets. -/
 @[simp]
