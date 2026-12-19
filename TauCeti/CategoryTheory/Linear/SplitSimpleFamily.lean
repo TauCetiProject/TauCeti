@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
@@ -65,6 +67,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
+* `TauCeti.IsSplitSimpleFamily.ofMap`: a fully faithful linear functor reflects the three
+  split-family conditions from its image, deriving additivity without assuming EssSurj;
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
   sum of composites through members;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
@@ -229,6 +233,44 @@ structure IsSplitSimpleFamily (R : Type w) [CommSemiring R] {C : Type u} [Catego
     ∃ (κ : Type) (_ : Fintype κ) (f : κ → ι), Nonempty (X ≅ ⨁ fun k ↦ S (f k))
 
 namespace IsSplitSimpleFamily
+
+section Reflection
+
+variable {R : Type*} [CommSemiring R] {ι : Type*}
+  {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  [Linear R C] [Linear R D] [HasFiniteBiproducts C] [HasFiniteBiproducts D]
+  {S : ι → C}
+
+/-- A fully faithful linear functor reflects a split simple family from its image.
+Additivity is derived through the actual essential-image equivalence; essential surjectivity
+of the functor into the whole target is not assumed. -/
+theorem ofMap (H : C ⥤ D) [H.Linear R] [H.Full] [H.Faithful]
+    (hT : IsSplitSimpleFamily R (fun i ↦ H.obj (S i))) : IsSplitSimpleFamily R S := by
+  let : H.toEssImage.IsEquivalence := {}
+  let : H.toEssImage.Additive := Functor.additive_of_preserves_binary_products H.toEssImage
+  let : H.Additive := Functor.additive_of_iso H.toEssImageCompι
+  refine { bijective_algebraMap := ?_, homOrthogonal := ?_, exists_iso_biproduct := ?_ }
+  · intro i
+    let l := (End.linearEquiv (R := R) (X := S i)).trans
+      ((H.homLinearEquiv R (S i) (S i)).trans
+        (End.linearEquiv (R := R) (X := H.obj (S i))).symm)
+    have hl (r : R) : l (algebraMap R (End (S i)) r) =
+        algebraMap R (End (H.obj (S i))) r := by
+      apply End.ext
+      simp [l, End.algebraMap_asHom]
+    have hi (r : R) : l.symm (algebraMap R (End (H.obj (S i))) r) =
+        algebraMap R (End (S i)) r := by
+      apply l.injective
+      rw [l.apply_symm_apply, hl]
+    simpa only [Function.comp_def, hi] using l.symm.bijective.comp (hT.bijective_algebraMap i)
+  · intro i j hij
+    exact ⟨fun f g ↦ H.map_injective ((hT.homOrthogonal hij).elim _ _)⟩
+  · intro X
+    obtain ⟨κ, _, f, ⟨e⟩⟩ := hT.exists_iso_biproduct (H.obj X)
+    exact ⟨κ, inferInstance, f, ⟨H.preimageIso
+      (e ≪≫ (H.mapBiproduct (fun k ↦ S (f k))).symm)⟩⟩
+
+end Reflection
 
 variable {R : Type w} [CommSemiring R]
 variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
