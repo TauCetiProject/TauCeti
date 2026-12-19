@@ -153,6 +153,18 @@ theorem eq_of_specializes_of_notMem {U : X.Opens} (hU : (U : Set X).Nonempty) {x
   obtain ⟨u, hu⟩ := hU
   exact hy (eq_genericPoint_of_isMax hmax ▸ (genericPoint_specializes u).mem_open U.isOpen hu)
 
+/-- If a nonempty open of an irreducible scheme contains all codimension-one points, then
+every point outside it has codimension at least two. -/
+theorem two_le_coheight_of_notMem {U : X.Opens} (hU : (U : Set X).Nonempty)
+    (h₁ : ∀ x : X, Order.coheight x = 1 → x ∈ U) {x : X} (hx : x ∉ U) :
+    2 ≤ Order.coheight x := by
+  obtain ⟨u, hu⟩ := hU
+  have h₀ : Order.coheight x ≠ 0 := fun h ↦
+    hx (eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp h) ▸
+      (genericPoint_specializes u).mem_open U.isOpen hu)
+  by_contra! h
+  exact hx (h₁ x (le_antisymm (Order.le_of_lt_add_one h) (Order.one_le_iff_ne_zero.mpr h₀)))
+
 /-- On an irreducible scheme of dimension at most one, the points of codimension one are exactly
 the points other than the generic point. -/
 theorem coheight_eq_one_iff_ne_genericPoint
