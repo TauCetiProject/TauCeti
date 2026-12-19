@@ -328,7 +328,7 @@ private theorem exists_periodic_velocity_arc (hn : 1 ≤ n) (hγ : ContDiff ℝ 
     (hYc.of_le (by exact_mod_cast hn))
     ((isCompact_Icc (a := (-1 : ℝ)) (b := 2)).prod
       ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod (isCompact_Icc (a := ε) (b := 1 - ε))))
-    fun q ↦ exists_int_add_mem_of_mem_tsupport isClosed_Icc isClosed_Icc fun q hq ↦
+    fun q ↦ exists_add_zsmul_mem_of_mem_tsupport isClosed_Icc isClosed_Icc fun q hq ↦
       ⟨Ioo_subset_Icc_self (hYne _ _ hq).1, mem_univ _, Ioo_subset_Icc_self (hYne _ _ hq).2⟩
   refine ⟨Y, K, ε, hε, hK, hYc, hYper, hYzero, fun t r ↦ ?_⟩
   by_cases hr : r ∈ Icc (0 : ℝ) 1

@@ -278,7 +278,7 @@ private theorem exists_lipschitzWith_bump_smul {W : ℝ × (ℝ × ℝ) → ℝ 
       (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))) fun q ↦ ?_
   -- On the support both bumps are nonzero; translate `q` by an integer in `x` into `[0, 1]`.
   rw [← χ.tsupport_eq]
-  refine exists_int_add_mem_of_mem_tsupport (isClosed_tsupport χ) (isClosed_tsupport χ)
+  refine exists_add_zsmul_mem_of_mem_tsupport (isClosed_tsupport χ) (isClosed_tsupport χ)
     fun q hq ↦ ?_
   have h := left_ne_zero_of_smul hq
   exact ⟨subset_tsupport χ (left_ne_zero_of_mul h), mem_univ _,

@@ -33,7 +33,7 @@ closed support. Such a function vanishes eventually at `∞` and on a right neig
 * `TauCeti.exists_lt_tsupport_subset_Ioo`: the support shrinks to `(0, R')` with `R' < R`.
 * `TauCeti.eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc`: a function on `ℝ × X`
   vanishing for `s ∉ (a, b)` vanishes near every point whose first coordinate is outside `[a, b]`.
-* `TauCeti.exists_int_add_mem_of_mem_tsupport`: a point of the topological support of a function
+* `TauCeti.exists_add_zsmul_mem_of_mem_tsupport`: a point of the topological support of a function
   on `T × (ℝ × Y)` supported in `A × ℝ × B`, for closed `A` and `B`, is moved by an integer
   translation of the middle coordinate into `A × [0, 1] × B`.
 * `HasCompactSupport.exists_forall_notMem_Ioo_comp_eq_zero`: a function with compact support in
@@ -83,7 +83,7 @@ and `B`. Then every point of its topological support is moved by an integer tran
 middle coordinate into `A × [0, 1] × B`, one period of the support. For a function periodic in the
 middle coordinate this is the support hypothesis of
 `Function.Periodic.exists_lipschitzWith_of_isCompact`. -/
-theorem exists_int_add_mem_of_mem_tsupport {T Y : Type*} [TopologicalSpace T] [AddGroup T]
+theorem exists_add_zsmul_mem_of_mem_tsupport {T Y : Type*} [TopologicalSpace T] [AddGroup T]
     [TopologicalSpace Y] [AddGroup Y] {f : T × (ℝ × Y) → F} {A : Set T} {B : Set Y}
     (hA : IsClosed A) (hB : IsClosed B) (hf : Function.support f ⊆ A ×ˢ (univ ×ˢ B))
     {q : T × (ℝ × Y)} (hq : q ∈ tsupport f) :
