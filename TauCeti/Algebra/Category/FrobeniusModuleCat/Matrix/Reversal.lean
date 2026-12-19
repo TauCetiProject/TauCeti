@@ -228,7 +228,9 @@ theorem reverseMatrix_gauge {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL
   -- The inverse of the induced equivalence is induced by the inverse automorphism.
   rw [GeneralLinearGroup.unitsMap_mapMatrix_eq_mapEquiv σ.symm,
     Units.mapEquiv_symm, ← RingEquiv.mapMatrix_symm]
-  erw [RingEquiv.coe_toMulEquiv_symm]
+  have h : (σ.mapMatrix (m := ι)).symm.toMulEquiv = (σ.mapMatrix (m := ι)).toMulEquiv.symm :=
+    RingEquiv.coe_toMulEquiv_symm _
+  rw [h]
 
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/
