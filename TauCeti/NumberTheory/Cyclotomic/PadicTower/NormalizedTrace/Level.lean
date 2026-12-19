@@ -329,7 +329,7 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
     simp only [AddSubgroupClass.coe_norm]
     rw [coe_restrictSucc_apply p m hfix z]
     exact (AlgEquiv.norm_apply τ (z : Ω)).le
-  have h := ρ.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero
+  have h := ρ.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero (x := y)
     (orderOf_restrictSucc p m hfix hmove) hnorm
     ((normalizedTrace_eq_normalizedTrace_succ p m hx).symm.trans h0)
   rw [finrank_succ] at h
