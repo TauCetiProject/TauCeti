@@ -485,9 +485,9 @@ boundary pairs as `S`. -/
 theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
     [DecidableRel H.Adj] (e : G ≃g H) (S : Finset V) :
     #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
-  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S := by
-    rw [← Finset.map_eq_image (f := e.toEquiv.toEmbedding)]
-    exact Finset.mem_map_equiv
+  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S :=
+    ⟨fun hx ↦ by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx; simpa using hy,
+      fun hx ↦ Finset.mem_image.2 ⟨e.symm x, hx, by simp⟩⟩
   refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
     rintro ⟨a, b⟩ h <;>
     simp_all [mem_edgeBoundary, ← e.symm.map_adj_iff]
