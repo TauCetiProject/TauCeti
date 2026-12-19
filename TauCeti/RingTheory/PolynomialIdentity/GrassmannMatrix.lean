@@ -181,15 +181,9 @@ theorem grassmannMatrix_pow_self_eq_zero_iff (x : Fin m → Matrix n n C) :
   have huniv : (Finset.univ : Finset (Fin m)).card = m := by simp
   have hε : ExteriorAlgebra.ιMulti C m (fun j => (Pi.single j 1 : Fin m → C)) =
       (Pi.basisFun C (Fin m)).ExteriorAlgebra Finset.univ := by
-    -- The increasing enumeration of `univ` is the identity.
-    have hid (j : Fin m) :
-        Set.powersetCard.ofFinEmbEquiv.symm (Set.powersetCard.ofCard huniv) j = j :=
-      (congrFun (Finset.orderEmbOfFin_unique huniv (fun _ => Finset.mem_univ _) strictMono_id)
-        j).symm
-    rw [ExteriorAlgebra.basis_apply_ofCard _ huniv, ExteriorAlgebra.ιMulti_family]
-    congr 1
-    ext j : 1
-    simp [hid]
+    rw [ExteriorAlgebra.basis_apply_ofCard _ huniv, ← exteriorPower.ιMulti_family_apply_coe,
+      exteriorPower.ιMulti_family_eq_ιMulti, exteriorPower.ιMulti_apply_coe]
+    exact congrArg _ (funext fun j => (Pi.basisFun_apply C (Fin m) j).symm)
   rw [grassmannMatrix_pow_self]
   constructor
   · intro h

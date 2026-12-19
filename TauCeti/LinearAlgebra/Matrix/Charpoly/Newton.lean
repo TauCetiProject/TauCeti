@@ -81,6 +81,8 @@ than the matrix size it vanishes, without characteristic assumptions.
   is a non-zero-divisor, for instance a unit, and the traces of `A ^ j` for `0 < j ≤ d` all vanish,
   the characteristic polynomial of `A` is `X ^ d` and `A ^ d = 0`, by
   `Matrix.pow_eq_zero_of_charpoly_eq_X_pow`.
+* `LinearMap.pow_finrank_eq_zero_of_trace_pow_eq_zero_of_isRegular`: the same nilpotence for an
+  endomorphism of a free module of rank `d`.
 * `Matrix.pow_card_eq_zero_of_trace_pow_eq_zero` and
   `LinearMap.pow_finrank_eq_zero_of_trace_pow_eq_zero`: the same nilpotence without additive
   torsion.
@@ -471,9 +473,11 @@ theorem charpoly_eq_of_trace_pow_eq {N : Type*} [AddCommGroup N] [Module R N] [M
   charpoly_eq_of_trace_pow_eq_of_isRegular hMN
     (TauCeti.isRegular_natCast_of_ne_zero (Nat.factorial_ne_zero _)) h
 
-/-- Without additive torsion in the scalars, an endomorphism `f` of a free module of rank `d`
-whose powers `f ^ j` for `0 < j ≤ d` all have trace zero satisfies `f ^ d = 0`. -/
-theorem pow_finrank_eq_zero_of_trace_pow_eq_zero [IsAddTorsionFree R] {f : Module.End R M}
+/-- When `d!` is a non-zero-divisor of the scalars, for instance a unit, an endomorphism `f` of a
+free module of rank `d` whose powers `f ^ j` for `0 < j ≤ d` all have trace zero satisfies
+`f ^ d = 0`. -/
+theorem pow_finrank_eq_zero_of_trace_pow_eq_zero_of_isRegular {f : Module.End R M}
+    (hd : IsRegular ((Module.finrank R M).factorial : R))
     (h : ∀ j, 0 < j → j ≤ Module.finrank R M → trace R M (f ^ j) = 0) :
     f ^ Module.finrank R M = 0 := by
   rcases subsingleton_or_nontrivial R with hR | hR
@@ -481,9 +485,17 @@ theorem pow_finrank_eq_zero_of_trace_pow_eq_zero [IsAddTorsionFree R] {f : Modul
     exact Subsingleton.elim _ _
   let b := Module.Free.chooseBasis R M
   simp only [trace_eq_matrix_trace R b, ← LinearMap.toMatrix_pow,
-    Module.finrank_eq_card_chooseBasisIndex] at h ⊢
+    Module.finrank_eq_card_chooseBasisIndex] at h hd ⊢
   rw [← (toMatrix b b).map_eq_zero_iff, ← LinearMap.toMatrix_pow]
-  exact Matrix.pow_card_eq_zero_of_trace_pow_eq_zero h
+  exact Matrix.pow_card_eq_zero_of_trace_pow_eq_zero_of_isRegular hd h
+
+/-- Without additive torsion in the scalars, an endomorphism `f` of a free module of rank `d`
+whose powers `f ^ j` for `0 < j ≤ d` all have trace zero satisfies `f ^ d = 0`. -/
+theorem pow_finrank_eq_zero_of_trace_pow_eq_zero [IsAddTorsionFree R] {f : Module.End R M}
+    (h : ∀ j, 0 < j → j ≤ Module.finrank R M → trace R M (f ^ j) = 0) :
+    f ^ Module.finrank R M = 0 :=
+  pow_finrank_eq_zero_of_trace_pow_eq_zero_of_isRegular
+    (TauCeti.isRegular_natCast_of_ne_zero (Nat.factorial_ne_zero _)) h
 
 /-- Without additive torsion in the scalars, endomorphisms of free modules of the same finite rank
 have the same characteristic polynomial if and only if they have the same traces of all positive
