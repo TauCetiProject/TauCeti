@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -138,14 +139,6 @@ theorem maximalHilbertTransform_def (f : ℝ → E) (x : ℝ) :
     maximalHilbertTransform f x = ⨆ ε > (0 : ℝ), ‖hilbertTruncated f ε x‖ₑ :=
   (rfl)
 
-/-- The truncation region about the origin is measurable. -/
-private theorem measurableSet_lt_abs (ε : ℝ) : MeasurableSet {t : ℝ | ε < |t|} :=
-  measurableSet_lt measurable_const (by fun_prop)
-
-/-- The truncation region is measurable. -/
-private theorem measurableSet_lt_abs_sub (ε x : ℝ) : MeasurableSet {y : ℝ | ε < |x - y|} :=
-  measurableSet_lt measurable_const (by fun_prop)
-
 /-- Each truncation is bounded by the maximal Hilbert transform. For `ε ≤ 0` the truncation is
 the integral over the whole line, which is the limit of the truncations with `ε > 0` when it
 converges absolutely, and `0` otherwise. -/
@@ -173,7 +166,7 @@ theorem eNorm_hilbertTruncated_le_maximalHilbertTransform (f : ℝ → E) (ε x 
     refine ae_eq_set.2 ⟨by rw [sdiff_eq_empty.2 hsub, measure_empty],
       measure_mono_null (fun y hy ↦ ?_) (measure_singleton x)⟩
     exact (sub_eq_zero.1 (abs_nonpos_iff.1 (not_lt.1 hy.2))).symm
-  have hlim := tendsto_setIntegral_of_monotone (fun n ↦ measurableSet_lt_abs_sub _ x) hmono
+  have hlim := tendsto_setIntegral_of_monotone (fun n ↦ Real.measurableSet_lt_abs_sub _ x) hmono
     (by rw [hU]; exact hg.congr_set_ae hae)
   rw [hU, setIntegral_congr_set hae] at hlim
   rw [hilbertTruncated_def]
@@ -223,7 +216,7 @@ theorem maximalHilbertTransform_congr_ae (h : f =ᵐ[volume] g) :
   simp only [maximalHilbertTransform_def, hilbertTruncated_congr_ae h]
 
 /-- Truncation commutes with scalars that commute with real scalars. -/
-theorem hilbertTruncated_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+@[simp] theorem hilbertTruncated_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
     [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (ε x : ℝ) :
     hilbertTruncated (fun y ↦ c • f y) ε x = c • hilbertTruncated f ε x := by
   simp only [hilbertTruncated_def, smul_comm _ c, integral_smul]
@@ -243,7 +236,7 @@ theorem hasHilbertTransformAt_const_smul_iff {𝕜 : Type*} [NormedDivisionRing 
   simpa only [inv_smul_smul₀ hc] using h.const_smul c⁻¹
 
 /-- Truncation commutes with negation. -/
-theorem hilbertTruncated_neg (f : ℝ → E) (ε x : ℝ) :
+@[simp] theorem hilbertTruncated_neg (f : ℝ → E) (ε x : ℝ) :
     hilbertTruncated (fun y ↦ -f y) ε x = -hilbertTruncated f ε x := by
   simp only [hilbertTruncated_def, smul_neg, integral_neg]
 
@@ -253,7 +246,7 @@ theorem HasHilbertTransformAt.neg (h : HasHilbertTransformAt f L x) :
   (Tendsto.neg h).congr fun ε ↦ (hilbertTruncated_neg f ε x).symm
 
 /-- `-f` has the principal value `-L` at `x` exactly when `f` has the principal value `L`. -/
-theorem hasHilbertTransformAt_neg_iff :
+@[simp] theorem hasHilbertTransformAt_neg_iff :
     HasHilbertTransformAt (fun y ↦ -f y) (-L) x ↔ HasHilbertTransformAt f L x :=
   ⟨fun h ↦ by simpa only [neg_neg] using h.neg, fun h ↦ h.neg⟩
 
@@ -301,9 +294,9 @@ theorem hilbertTruncated_eq_setIntegral_comp_sub (f : ℝ → E) (ε x : ℝ) :
   have h (t : ℝ) : {y : ℝ | ε < |x - y|}.indicator (fun y ↦ (x - y)⁻¹ • f y) (x - t) =
       {t : ℝ | ε < |t|}.indicator (fun t ↦ t⁻¹ • f (x - t)) t := by
     simp only [indicator, mem_ofPred_eq, sub_sub_cancel]
-  rw [hilbertTruncated_def, ← integral_indicator (measurableSet_lt_abs_sub ε x),
+  rw [hilbertTruncated_def, ← integral_indicator (Real.measurableSet_lt_abs_sub ε x),
     ← integral_sub_left_eq_self _ volume x, integral_congr_ae (.of_forall h),
-    integral_indicator (measurableSet_lt_abs ε)]
+    integral_indicator (Real.measurableSet_lt_abs ε)]
 
 /-- Absolute convergence of the truncation at `x`, in terms of the distance from `x`. -/
 theorem integrableOn_inv_sub_smul_iff :
@@ -326,7 +319,7 @@ kernel sees only the odd part of the function about the point. -/
 theorem hilbertTruncated_eq_setIntegral_Ioi (hε : 0 ≤ ε)
     (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
     hilbertTruncated f ε x = π⁻¹ • ∫ t in Ioi ε, t⁻¹ • (f (x - t) - f (x + t)) := by
-  have hS := measurableSet_lt_abs ε
+  have hS := Real.measurableSet_lt_abs ε
   have hcut (g : ℝ → E) :
       ∫ t in Ioi ε, g t = ∫ t in Ioi (0 : ℝ), (Ioi ε).indicator g t := by
     rw [setIntegral_indicator measurableSet_Ioi, inter_eq_right.2 (Ioi_subset_Ioi hε)]
@@ -366,7 +359,7 @@ theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c
   (hasHilbertTransformAt_const c x).hilbertTransform_eq
 
 /-- The Hilbert transform commutes with scalars that commute with the real ones. -/
-theorem hilbertTransform_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+@[simp] theorem hilbertTransform_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
     [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (x : ℝ) :
     hilbertTransform (fun y ↦ c • f y) x = c • hilbertTransform f x := by
   rcases eq_or_ne c 0 with rfl | hc
@@ -380,7 +373,7 @@ theorem hilbertTransform_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Mo
     rwa [smul_inv_smul₀ hc]
 
 /-- The Hilbert transform commutes with negation. -/
-theorem hilbertTransform_neg (f : ℝ → E) (x : ℝ) :
+@[simp] theorem hilbertTransform_neg (f : ℝ → E) (x : ℝ) :
     hilbertTransform (fun y ↦ -f y) x = -hilbertTransform f x := by
   simpa only [neg_one_smul] using hilbertTransform_const_smul (-1 : ℝ) f x
 
@@ -408,12 +401,12 @@ theorem hilbertTruncated_comp_mul_add (f : ℝ → E) (a b ε x : ℝ) :
     · rw [Real.sign_of_pos h, abs_inv, abs_of_pos h, mul_inv_cancel₀ ha]
   have hind : hilbertTruncated (fun t ↦ f (a * t + b)) ε x =
       π⁻¹ • ∫ y, a • G (a * y + b) := by
-    rw [hilbertTruncated_def, ← integral_indicator (measurableSet_lt_abs_sub ε x),
+    rw [hilbertTruncated_def, ← integral_indicator (Real.measurableSet_lt_abs_sub ε x),
       integral_congr_ae (.of_forall h)]
   have hsub : ∫ y, G (a * y + b) = |a⁻¹| • ∫ z, G z := by
     rw [Measure.integral_comp_mul_left (fun y ↦ G (y + b)) a, integral_add_right_eq_self]
   rw [hind, integral_smul, hsub, smul_smul a, hsign, smul_comm]
-  rw [hG, integral_indicator (measurableSet_lt_abs_sub _ _), hilbertTruncated_def]
+  rw [hG, integral_indicator (Real.measurableSet_lt_abs_sub _ _), hilbertTruncated_def]
 
 /-- **Affine changes of variable.** For `a ≠ 0`, the function `f (a · + b)` has the principal value
 `sign a • L` at `x` exactly when `f` has the principal value `L` at `a x + b`. -/

@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -227,7 +228,7 @@ bounds the product by `|t| ^ (-q) / q + ‖f t‖ ^ p / p`, `q` the conjugate ex
 theorem MemLp.integrableOn_inv_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ℝ → E} {p : ℝ≥0∞} {ε : ℝ} (hf : MemLp f p) (hp : 1 ≤ p) (hp' : p ≠ ∞) (hε : 0 < ε) :
     IntegrableOn (fun t ↦ t⁻¹ • f t) {t : ℝ | ε < |t|} := by
-  have hS : MeasurableSet {t : ℝ | ε < |t|} := measurableSet_lt measurable_const (by fun_prop)
+  have hS := Real.measurableSet_lt_abs ε
   have hmeas : AEStronglyMeasurable (fun t ↦ t⁻¹ • f t) (volume.restrict {t : ℝ | ε < |t|}) :=
     (measurable_inv.aestronglyMeasurable.smul hf.aestronglyMeasurable).restrict
   rcases hp.eq_or_lt with rfl | hp1
