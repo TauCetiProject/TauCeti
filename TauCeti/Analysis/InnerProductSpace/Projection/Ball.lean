@@ -25,7 +25,8 @@ variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpac
 
 /-- A cylinder of horizontal radius `R` with normal cross-section contained in the closed
 radius-`B` ball is contained in the ambient radius-`R + B` ball. -/
-theorem normal_cylinder_subset_ball (S : Submodule 𝕜 V) [S.HasOrthogonalProjection]
+theorem preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball
+    (S : Submodule 𝕜 V) [S.HasOrthogonalProjection]
     {D : Set Sᗮ} {R B : ℝ} (hD : D ⊆ closedBall 0 B) :
     S.orthogonalProjectionOnto ⁻¹' ball (0 : S) R ∩ Sᗮ.orthogonalProjectionOnto ⁻¹' D ⊆
       ball (0 : V) (R + B) := by
