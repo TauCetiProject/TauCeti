@@ -104,10 +104,10 @@ theorem exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary
     have hKe : K.edgeSet ⊆ F := fun e he ↦ by
       rw [edgeSet_inf, edgeSet_fromEdgeSet] at he
       exact he.2.1
+    rw [hPeq, K.sum_degrees_eq_twice_card_edges]
     have hKcard : #K.edgeFinset ≤ F.ncard := by
       rw [← Set.ncard_coe_finset, coe_edgeFinset]
       exact Set.ncard_le_ncard hKe (Set.toFinite F)
-    rw [hPeq, K.sum_degrees_eq_twice_card_edges]
     omega
   refine tutte.2 (not_isTutteViolator_of_maxDegree_le_card_edgeBoundary hb heven P hPcard ?_)
   intro x y hxy hn
