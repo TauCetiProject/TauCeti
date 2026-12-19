@@ -84,8 +84,7 @@ private theorem snd_twistedDifferential_cone_eq_sum_pathMap (δ : Matrix X X A)
     (by simpa only [UngradedAInfinityRightModule.matrix_act] using hK)]
   simp only [LinearMap.sum_apply, Finset.sum_apply, Prod.snd_sum,
     UngradedAInfinityRightModule.matrix_act]
-  -- Each summand is `pathMap δ f n φ z` unfolded.
-  rfl
+  exact sum_congr rfl fun n _ => by rw [pathMap_apply, snd_matrixAct_cone_apply_inl]
 
 /-- **The paths of a composite.** `P^{g ∘ f}_n = ∑_{k ≤ n} P^g_{n-k} ∘ P^f_k`: a path of length
 `n` is a path of length `k` followed by one of length `n - k`. -/

@@ -261,20 +261,22 @@ theorem typeABoxHom_id [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     rw [typeABoxHom_map, typeABoxMapOfHom_id P hM]
 
 /-- **Sums induce sums**: the components of `(f + g) ⊠ P` are the sums of those of `f ⊠ P` and
-`g ⊠ P`, when the operations of `M` and `M'` and the components of `f` and `g` vanish from arity
-`K` on. -/
-theorem typeABoxMapOfHom_add (f g : UngradedAInfinityRightModuleHom Mm Mm') {K : ℕ}
-    (hM : ∀ k, K ≤ k → Mm.act k = 0) (hM' : ∀ k, K ≤ k → Mm'.act k = 0)
-    (hf : ∀ k, K ≤ k → f.map k = 0) (hg : ∀ k, K ≤ k → g.map k = 0) (n : ℕ) :
+`g ⊠ P`, when the operations of `M` and `M'` and the components of `f` and `g` vanish from some
+arity on. -/
+theorem typeABoxMapOfHom_add (f g : UngradedAInfinityRightModuleHom Mm Mm')
+    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hM' : ∃ K, ∀ k, K ≤ k → Mm'.act k = 0)
+    (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0) (n : ℕ) :
     P.typeABoxMapOfHom (f + g) n = P.typeABoxMapOfHom f n + P.typeABoxMapOfHom g n := by
-  have hC (h : UngradedAInfinityRightModuleHom Mm Mm') (hh : ∀ k, K ≤ k → h.map k = 0)
-      (k : ℕ) (hk : K ≤ k) : h.cone.act k = 0 :=
-    h.cone_act_eq_zero (hM k hk) (hM' k hk) (hh k hk)
-  have hfg (k : ℕ) (hk : K ≤ k) : (f + g).map k = 0 := add_map_eq_zero (hf k hk) (hg k hk)
+  obtain ⟨K₁, hK₁⟩ :=
+    exists_forall_ge_cone_act_eq_zero hM hM' (exists_forall_ge_add_map_eq_zero hf hg)
+  obtain ⟨K₂, hK₂⟩ := exists_forall_ge_cone_act_eq_zero hM hM' hf
+  obtain ⟨K₃, hK₃⟩ := exists_forall_ge_cone_act_eq_zero hM hM' hg
   refine MultilinearMap.ext fun a => LinearMap.ext fun ψ => funext fun y => ?_
-  rw [_root_.add_apply, LinearMap.add_apply, Pi.add_apply, P.typeABoxMapOfHom_apply_eq_sum _
-    (hC _ hfg), P.typeABoxMapOfHom_apply_eq_sum f (hC f hf),
-    P.typeABoxMapOfHom_apply_eq_sum g (hC g hg), ← sum_add_distrib]
+  rw [_root_.add_apply, LinearMap.add_apply, Pi.add_apply,
+    P.typeABoxMapOfHom_apply_eq_sum _ (K := K₁ + K₂ + K₃) fun k hk => hK₁ k (by omega),
+    P.typeABoxMapOfHom_apply_eq_sum f (K := K₁ + K₂ + K₃) fun k hk => hK₂ k (by omega),
+    P.typeABoxMapOfHom_apply_eq_sum g (K := K₁ + K₂ + K₃) fun k hk => hK₃ k (by omega),
+    ← sum_add_distrib]
   refine sum_congr rfl fun k _ => ?_
   rw [← sum_add_distrib]
   refine sum_congr rfl fun x _ => ?_
@@ -289,15 +291,10 @@ theorem typeABoxHom_add [CharP R 2] (f g : UngradedAInfinityRightModuleHom Mm Mm
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hM' : ∃ K, ∀ k, K ≤ k → Mm'.act k = 0)
     (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0)
     (hfg : ∃ K, ∀ k, K ≤ k → (f + g).map k = 0) :
-    P.typeABoxHom (f + g) hM hM' hfg = P.typeABoxHom f hM hM' hf + P.typeABoxHom g hM hM' hg := by
-  obtain ⟨K₁, hK₁⟩ := hM
-  obtain ⟨K₂, hK₂⟩ := hM'
-  obtain ⟨K₃, hK₃⟩ := hf
-  obtain ⟨K₄, hK₄⟩ := hg
-  refine UngradedAInfinityRightModuleHom.ext <| funext fun n => ?_
-  rw [add_map, typeABoxHom_map, typeABoxHom_map, typeABoxHom_map]
-  exact P.typeABoxMapOfHom_add f g (K := K₁ + K₂ + K₃ + K₄) (fun k hk => hK₁ k (by omega))
-    (fun k hk => hK₂ k (by omega)) (fun k hk => hK₃ k (by omega)) (fun k hk => hK₄ k (by omega)) n
+    P.typeABoxHom (f + g) hM hM' hfg = P.typeABoxHom f hM hM' hf + P.typeABoxHom g hM hM' hg :=
+  UngradedAInfinityRightModuleHom.ext <| funext fun n => by
+    rw [add_map, typeABoxHom_map, typeABoxHom_map, typeABoxHom_map,
+      P.typeABoxMapOfHom_add f g hM hM' hf hg n]
 
 omit [Fintype Y] [DecidableEq Y] in
 /-- A row vector supported at `0` with values in `M × {0}` has the corresponding row vector with
@@ -357,25 +354,36 @@ section Homotopy
 
 variable [CharP R 2] {f g : UngradedAInfinityRightModuleHom Mm Mm'}
 
-/-- The first components of the map induced by the morphism `(id, H)` into the mapping cone of
-`f + g` are those of the map induced by the identity. -/
-private theorem fst_typeABoxMapOfHom_toConeHom (H : Homotopy f g) {K : ℕ}
+/-- If the operations of `M` and `M'` and the components of `f`, `g` and `H` vanish from arity `K`
+on, the operations of the mapping cone of the morphism `(id, H)` into the mapping cone of `f + g`
+vanish from arity `K + 1` on. -/
+private theorem toConeHom_cone_act_eq_zero (H : Homotopy f g) {K : ℕ}
     (hM : ∀ k, K ≤ k → Mm.act k = 0) (hM' : ∀ k, K ≤ k → Mm'.act k = 0)
     (hf : ∀ k, K ≤ k → f.map k = 0) (hg : ∀ k, K ≤ k → g.map k = 0)
-    (hH : ∀ k, K ≤ k → H.map k = 0) (n : ℕ) (a : Fin n → A) (ψ : Y → M) (y : Y) :
+    (hH : ∀ k, K ≤ k → H.map k = 0) (k : ℕ) (hk : K + 1 ≤ k) : H.toConeHom.cone.act k = 0 :=
+  cone_act_eq_zero _ (hM k (by omega))
+    (cone_act_eq_zero _ (hM k (by omega)) (hM' k (by omega))
+      (add_map_eq_zero (hf k (by omega)) (hg k (by omega))))
+    (H.toConeHom_map_eq_zero (by omega) (hH k (by omega)))
+
+/-- The first components of the map induced by the morphism `(id, H)` into the mapping cone of
+`f + g` are those of the map induced by the identity. -/
+private theorem fst_typeABoxMapOfHom_toConeHom (H : Homotopy f g)
+    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hM' : ∃ K, ∀ k, K ≤ k → Mm'.act k = 0)
+    (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0)
+    (hH : ∃ K, ∀ k, K ≤ k → H.map k = 0) (n : ℕ) (a : Fin n → A) (ψ : Y → M) (y : Y) :
     (P.typeABoxMapOfHom H.toConeHom n a ψ y).1 =
       P.typeABoxMapOfHom (UngradedAInfinityRightModuleHom.id Mm) n a ψ y := by
-  have hC (k : ℕ) (hk : K + 1 ≤ k) : (f + g).cone.act k = 0 :=
-    cone_act_eq_zero _ (hM k (by omega)) (hM' k (by omega))
-      (add_map_eq_zero (hf k (by omega)) (hg k (by omega)))
-  have hid (k : ℕ) (hk : K + 1 ≤ k) : (UngradedAInfinityRightModuleHom.id Mm).map k = 0 :=
-    id_map_eq_zero (by omega)
-  have hΦ (k : ℕ) (hk : K + 1 ≤ k) : H.toConeHom.map k = 0 :=
-    H.toConeHom_map_eq_zero (by omega) (hH k (by omega))
-  rw [P.typeABoxMapOfHom_apply_eq_sum _ (K := K + 1) fun k hk =>
-      cone_act_eq_zero _ (hM k (by omega)) (hC k hk) (hΦ k hk),
-    P.typeABoxMapOfHom_apply_eq_sum _ (K := K + 1) fun k hk =>
-      cone_act_eq_zero _ (hM k (by omega)) (hM k (by omega)) (hid k hk)]
+  obtain ⟨K₁, hK₁⟩ := hM
+  obtain ⟨K₂, hK₂⟩ := hM'
+  obtain ⟨K₃, hK₃⟩ := hf
+  obtain ⟨K₄, hK₄⟩ := hg
+  obtain ⟨K₅, hK₅⟩ := hH
+  rw [P.typeABoxMapOfHom_apply_eq_sum _ (toConeHom_cone_act_eq_zero H
+      (K := K₁ + K₂ + K₃ + K₄ + K₅) (fun k hk => hK₁ k (by omega)) (fun k hk => hK₂ k (by omega))
+      (fun k hk => hK₃ k (by omega)) (fun k hk => hK₄ k (by omega)) (fun k hk => hK₅ k (by omega))),
+    P.typeABoxMapOfHom_apply_eq_sum _ (K := K₁ + K₂ + K₃ + K₄ + K₅ + 1) fun k hk =>
+      cone_act_eq_zero _ (hK₁ k (by omega)) (hK₁ k (by omega)) (id_map_eq_zero (by omega))]
   simp only [Prod.fst_sum, apply_ite Prod.fst, Prod.fst_zero, Homotopy.toConeHom_map_apply]
 
 omit [CharP R 2] in
@@ -388,15 +396,8 @@ private theorem typeABoxAct_cone_add_eq (hM : ∃ K, ∀ k, K ≤ k → Mm.act k
       (P.typeABoxAct Mm n a (fun y => (ψ y).1) y,
         P.typeABoxAct Mm' n a (fun y => (ψ y).2) y +
           (P.typeABoxMapOfHom f n a + P.typeABoxMapOfHom g n a) (fun y => (ψ y).1) y) := by
-  obtain ⟨K₁, hK₁⟩ := hM
-  obtain ⟨K₂, hK₂⟩ := hM'
-  obtain ⟨K₃, hK₃⟩ := hf
-  obtain ⟨K₄, hK₄⟩ := hg
-  rw [P.typeABoxAct_cone_eq (f + g) ⟨K₁, hK₁⟩ ⟨K₂, hK₂⟩
-    (exists_forall_ge_add_map_eq_zero ⟨K₃, hK₃⟩ ⟨K₄, hK₄⟩),
-    P.typeABoxMapOfHom_add f g (K := K₁ + K₂ + K₃ + K₄) (fun k hk => hK₁ k (by omega))
-      (fun k hk => hK₂ k (by omega)) (fun k hk => hK₃ k (by omega))
-      (fun k hk => hK₄ k (by omega)) n, _root_.add_apply]
+  rw [P.typeABoxAct_cone_eq (f + g) hM hM' (exists_forall_ge_add_map_eq_zero hf hg),
+    P.typeABoxMapOfHom_add f g hM hM' hf hg n, _root_.add_apply]
 
 /-- **Homotopies induce homotopies.** Over a ring of characteristic two, a homotopy `H` between
 morphisms `f` and `g` of `A∞` modules from `M` to `M'`, all of whose components vanish from some
@@ -420,18 +421,8 @@ noncomputable def typeABoxHomotopy (H : Homotopy f g) (hM : ∃ K, ∀ k, K ≤ 
       -- The two sides are the same pair of row vectors, up to eta.
       rfl)
     (P.typeABoxHom H.toConeHom hM _ hΦ) fun n a ψ => by
-      obtain ⟨K₁, hK₁⟩ := hM
-      obtain ⟨K₂, hK₂⟩ := hM'
-      obtain ⟨K₃, hK₃⟩ := hf
-      obtain ⟨K₄, hK₄⟩ := hg
-      obtain ⟨K₅, hK₅⟩ := hH
-      rw [typeABoxHom_map, ← typeABoxMapOfHom_id P ⟨K₁, hK₁⟩,
-        LinearEquiv.arrowProdEquivProdArrow_apply]
-      refine funext fun y => ?_
-      exact P.fst_typeABoxMapOfHom_toConeHom H (K := K₁ + K₂ + K₃ + K₄ + K₅)
-        (fun k hk => hK₁ k (by omega)) (fun k hk => hK₂ k (by omega))
-        (fun k hk => hK₃ k (by omega)) (fun k hk => hK₄ k (by omega))
-        (fun k hk => hK₅ k (by omega)) n a ψ y
+      rw [typeABoxHom_map, ← typeABoxMapOfHom_id P hM, LinearEquiv.arrowProdEquivProdArrow_apply]
+      exact funext (P.fst_typeABoxMapOfHom_toConeHom H hM hM' hf hg hH n a ψ)
 
 /-- The components of `H ⊠ P` are the second components of the map induced by the morphism
 `(id, H)` into the mapping cone of `f + g`. -/
@@ -461,13 +452,8 @@ theorem typeABoxHomotopy_map_apply_eq_sum (H : Homotopy f g) {K : ℕ}
               (ψ (w 0))
           else 0
         else 0 := by
-  have hC (k : ℕ) (hk : K + 1 ≤ k) : (f + g).cone.act k = 0 :=
-    cone_act_eq_zero _ (hM k (by omega)) (hM' k (by omega))
-      (add_map_eq_zero (hf k (by omega)) (hg k (by omega)))
-  have hΦ (k : ℕ) (hk : K + 1 ≤ k) : H.toConeHom.map k = 0 :=
-    H.toConeHom_map_eq_zero (by omega) (hH k (by omega))
-  rw [typeABoxHomotopy_map_apply, P.typeABoxMapOfHom_apply_eq_sum _ (K := K + 1) fun k hk =>
-    cone_act_eq_zero _ (hM k (by omega)) (hC k hk) (hΦ k hk)]
+  rw [typeABoxHomotopy_map_apply,
+    P.typeABoxMapOfHom_apply_eq_sum _ (toConeHom_cone_act_eq_zero H hM hM' hf hg hH)]
   simp only [Prod.snd_sum, apply_ite Prod.snd, Prod.snd_zero, Homotopy.toConeHom_map_apply]
 
 end Homotopy
