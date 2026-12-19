@@ -150,8 +150,8 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical
           ω.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v y) + ∑ z ∈ Z, m z ≤ E ∧
         ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
-          ∃ η > 0, IsBubbleTree ω (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) J₀ e η (u ∘ φ) (fun _ ↦ 0)
+          ∃ η > 0, IsBubbleTree ω (fun _ z x ↦ K (equivRealProdCLM.symm z) x 1)
+            (fun _ z x ↦ K (equivRealProdCLM.symm z) x Complex.I) J₀ e η (u ∘ φ) (fun _ ↦ 0)
             (fun _ ↦ 1) z (m z) := by
   set S := thricePuncturedSphereReal
   have hS : IsOpen S := isOpen_thricePuncturedSphereReal
