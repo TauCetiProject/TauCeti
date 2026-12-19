@@ -349,7 +349,8 @@ theorem loAnchor_lt_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (h : k ∉ an
     loAnchor n T k < k :=
   lt_of_le_of_ne (loAnchor_le n T k) fun he => h (he ▸ loAnchor_mem n T k)
 
-/-- If `k + 1` is not an anchor then `k` and `k + 1` have the same lower anchor, when `k ∉ T` and `k < n`. -/
+/-- If `k + 1` is not an anchor then `k` and `k + 1` have the same lower anchor, when `k ∉ T` and
+`k < n`. -/
 theorem loAnchor_eq_loAnchor_succ_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ}
     (h : k + 1 ∉ anchors n T) : loAnchor n T k = loAnchor n T (k + 1) := by
   have hlt := loAnchor_lt_of_notMem h
