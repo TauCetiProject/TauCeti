@@ -116,7 +116,8 @@ private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
 def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
   | 0 => v₀
   | j + 1 => fun q => q * deriv (shiftedSerreCuspGerm k n r v₀ j) q +
-      (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q) *
+      (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
+        _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) *
         shiftedSerreCuspGerm k n r v₀ j q
 
 @[simp] theorem shiftedSerreCuspGerm_zero (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) :
@@ -126,7 +127,8 @@ def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → �
     (j : ℕ) (q : ℂ) :
     shiftedSerreCuspGerm k n r v₀ (j + 1) q =
       q * deriv (shiftedSerreCuspGerm k n r v₀ j) q +
-        (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q) *
+        (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
+        _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) *
           shiftedSerreCuspGerm k n r v₀ j q := by rfl
 
 /-- Analyticity of the initial germ propagates to every germ forced by the Serre recurrence. -/
@@ -140,27 +142,35 @@ theorem analyticAt_shiftedSerreCuspGerm_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ �
       rw [funext (shiftedSerreCuspGerm_succ k n r v₀ j)]
       exact (analyticAt_id.mul ih.deriv).add
         ((analyticAt_const.sub
-          (analyticAt_const.mul analyticAt_e2CuspGerm_zero)).mul ih)
+          (analyticAt_const.mul (_root_.UpperHalfPlane.analyticAt_cuspFunction_zero zero_lt_one
+            _root_.EisensteinSeries.E2_periodic _root_.E2_mdifferentiable
+            _root_.EisensteinSeries.isBoundedAtImInfty_E2))).mul ih)
 
 theorem shiftedSerreCuspGerm_succ_apply_zero
     (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
     shiftedSerreCuspGerm k n r v₀ (j + 1) 0 =
       (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12) *
         shiftedSerreCuspGerm k n r v₀ j 0 := by
-  simp only [shiftedSerreCuspGerm_succ, zero_mul, zero_add, e2CuspGerm_zero, mul_one]
+  simp only [shiftedSerreCuspGerm_succ, zero_mul, zero_add, cuspFunction_E2_zero, mul_one]
 
 /-- Initial analytic cusp data for an actual Serre jet. All later germs are constructed rather
 than supplied by the caller. -/
 def HasShiftedInitialSerreCuspGerm (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
     (v₀ : ℂ → ℂ) : Prop :=
-  MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧ AnalyticAt ℂ v₀ 0 ∧
-    ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r (J 0) (v₀) q
+  MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧
+    HasShiftedCuspGerm n r (J 0) v₀
 
 theorem hasShiftedInitialSerreCuspGerm_iff
     (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ) :
     HasShiftedInitialSerreCuspGerm k n r J v₀ ↔
-      MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧ AnalyticAt ℂ v₀ 0 ∧
-        ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r (J 0) (v₀) q := by rfl
+      MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧
+        HasShiftedCuspGerm n r (J 0) v₀ := by rfl
+
+/-- The initial Serre datum directly supplies the existing shifted cusp-germ interface. -/
+theorem HasShiftedInitialSerreCuspGerm.initial_germ
+    {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) :
+    HasShiftedCuspGerm n r (J 0) v₀ := hJ.2.2
 
 /-- Every cusp germ forced by the actual initial datum is analytic at the cusp. -/
 theorem HasShiftedInitialSerreCuspGerm.germs_analyticAt_zero
@@ -179,7 +189,8 @@ private theorem shifted_serre_next_on_slit
     _root_.UpperHalfPlane.cuspFunction 1 (J (j + 1)) q =
       cuspPrefactor n r q *
         (q * deriv v q +
-          (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q) * v q) := by
+          (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
+        _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) * v q) := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hmd := hserre.mdifferentiable hJ₀ j
   have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
@@ -199,7 +210,7 @@ private theorem shifted_serre_next_on_slit
   rw [_root_.Derivative.serreDerivative_apply, ← hval (J j), ← hval _root_.EisensteinSeries.E2,
     Filter.Eventually.self_of_nhds hnear] at hstep
   rw [hval, hstep]
-  rw [← e2CuspGerm_def, ← hraw]
+  rw [← hraw]
   field_simp [hq₀]
   ring
 
