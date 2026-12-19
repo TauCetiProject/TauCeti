@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
 # The smooth locus of a morphism
@@ -22,10 +23,12 @@ smooth locus to the whole scheme, following Andrew Yang's proof underlying Mathl
 `AlgebraicGeometry.smooth_of_grpObj`.
 
 Over an affine base `Spec R`, the smooth locus can also be tested directly on the
-localizations of affine source charts as `R`-algebras.
+local rings and the localizations of affine source charts as `R`-algebras.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.mem_smoothLocus_iff_formallySmooth_stalk`: over `Spec R`, a point
+  is smooth exactly when its local ring is formally smooth over `R`.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_iff_formallySmooth_stalkMap_toAlgebra`: a
   morphism is smooth at a point exactly when its stalk map there is formally smooth.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_iff_isSmoothAt`: the affine-base chart criterion.
@@ -152,6 +155,44 @@ theorem mem_smoothLocus_iff_isSmoothAt {R : Type u} [CommRing R] {X : Scheme.{u}
   exact h.symm
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+/-- A point of a scheme locally of finite presentation over an affine base is smooth exactly
+when its local ring is formally smooth over the base ring. -/
+theorem mem_smoothLocus_iff_formallySmooth_stalk {R : Type u} [CommRing R]
+    {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    [LocallyOfFinitePresentation (X ↘ Spec (.of R))] (x : X) :
+    x ∈ (X ↘ Spec (.of R)).smoothLocus ↔ Algebra.FormallySmooth R (X.presheaf.stalk x) := by
+  let p := (X ↘ Spec (.of R)) x
+  let A : Type u := (Spec.structureSheaf R).presheaf.stalk p
+  let _ := StructureSheaf.stalkAlgebra R p
+  let _ : Algebra A (X.presheaf.stalk x) := ((X ↘ Spec (.of R)).stalkMap x).hom.toAlgebra
+  have : p.asIdeal.IsPrime := p.isPrime
+  have : IsLocalization.AtPrime A p.asIdeal := StructureSheaf.IsLocalization.to_stalk R p
+  have hmap : ((X ↘ Spec (.of R)).stalkMap x).hom.comp
+      (StructureSheaf.toStalk R p).hom = algebraMap R (X.presheaf.stalk x) := by
+    have hw := Scheme.fromSpecStalk_comp_over R X x
+    rw [← Scheme.SpecMap_stalkMap_fromSpecStalk, Spec.fromSpecStalk_eq'] at hw
+    -- The point of Spec and the underlying prime spectrum, and their stalks, agree
+    -- definitionally; `erw` unfolds these identifications to match the composite.
+    erw [← Spec.map_comp] at hw
+    exact congrArg CommRingCat.Hom.hom (Spec.map_injective hw)
+  have : IsScalarTower R A (X.presheaf.stalk x) :=
+    IsScalarTower.of_algebraMap_eq' hmap.symm
+  rw [Scheme.Hom.mem_smoothLocus_iff_formallySmooth_stalkMap_toAlgebra]
+  constructor
+  · intro h
+    have : Algebra.FormallySmooth A (X.presheaf.stalk x) := h
+    have : Algebra.FormallySmooth R A :=
+      Algebra.FormallySmooth.of_isLocalization p.asIdeal.primeCompl
+    exact Algebra.FormallySmooth.comp R A (X.presheaf.stalk x)
+  · intro h
+    exact Algebra.FormallySmooth.localization_base (Rₘ := A) p.asIdeal.primeCompl
+
+end AlgebraicGeometry.Scheme
 
 open AlgebraicGeometry
 
