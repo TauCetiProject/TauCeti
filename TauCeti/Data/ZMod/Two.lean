@@ -44,6 +44,7 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
   has even value.
 * `ZMod.even_val_add_one_iff`: for even `n`, taking a successor reverses the parity of `val`.
+* `ZMod.two_mul_eq_zero_iff`: in `ℤ/2n` the solutions of `2c = 0` are `0` and `n`.
 * `Multiplicative.eq_one_or_eq_ofAdd_one`: every element of `C₂` is `1` or `σ`.
 * `AddMonoidHom.exists_eq_one_of_ne_zero`: a nonzero sign character `G →+ ZMod 2` takes the
   value `1` somewhere.
@@ -139,6 +140,22 @@ theorem even_val_add_one_iff (k : ZMod n) (hn : Even n) :
     have : Fact (1 < n) := ⟨by obtain ⟨m, rfl⟩ := hn; omega⟩
     rw [val_add, val_one, Nat.even_iff, Nat.mod_mod_of_dvd _ (even_iff_two_dvd.mp hn)] at h₁
     exact Nat.not_even_iff_odd.mpr h₀.add_one (Nat.even_iff.mpr h₁)
+
+/-- For `m = 2n` the residues `c` modulo `m` with `2c = 0` are `0` and `n`. -/
+theorem two_mul_eq_zero_iff {m n : ℕ} (hn : m = 2 * n) {c : ZMod m} :
+    2 * c = 0 ↔ c = 0 ∨ c = n := by
+  constructor
+  · intro h
+    rcases (ZMod.neg_eq_self_iff c).1 (neg_eq_iff_add_eq_zero.2 (by rwa [← two_mul])) with h | h
+    · exact .inl h
+    · rcases eq_or_ne m 0 with hm | hm
+      · exact .inl ((ZMod.val_eq_zero c).1 (by omega))
+      · have : NeZero m := ⟨hm⟩
+        exact .inr (by rw [← ZMod.natCast_zmod_val c, show c.val = n by omega])
+  · rintro (rfl | rfl)
+    · exact mul_zero 2
+    · have h : ((2 * n : ℕ) : ZMod m) = 0 := by rw [← hn, ZMod.natCast_self]
+      simpa only [Nat.cast_mul, Nat.cast_ofNat] using h
 
 end ZMod
 
