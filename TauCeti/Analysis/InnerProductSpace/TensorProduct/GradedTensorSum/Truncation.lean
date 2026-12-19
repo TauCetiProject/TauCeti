@@ -197,16 +197,20 @@ theorem mul_norm_apply_sub_apply_projection_le_mul_norm_gradedTensorSum_apply {X
     [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] (T' : Completion (E ⊗[𝕜] F) →L[𝕜] X) {R : ℝ}
     (hR : 0 ≤ R) (u : (b.gradedTensorSum c lam mu Γ).domain) :
     R * ‖T' u - T' ((b.tensorProduct c).projection {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ R ^ 2} u)‖ ≤
-      ‖T'‖ * ‖b.gradedTensorSum c lam mu Γ u‖ := by
-  have hsub : T' u - T' ((b.tensorProduct c).projection {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ R ^ 2} u) =
-      T' ((b.tensorProduct c).projection {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ R ^ 2}ᶜ u) := by
-    simp [projection_compl]
-  -- The coordinates of `u - Π_{R²} u` live where `R² < λ i ² + μ j ²`.
-  have h := (b.tensorProduct c).mul_norm_apply_projection_sq_le
-    {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ R ^ 2}ᶜ T' (sq_nonneg R) (fun p hp ↦ (not_le.1 hp).le)
-    (fun _ _ ↦ by positivity) (hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb u)
-  rw [hsub, ← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow, mul_pow]
-  exact h
+      ‖T'‖ * ‖b.gradedTensorSum c lam mu Γ u‖ :=
+  (b.tensorProduct c).mul_norm_apply_sub_apply_projection_le_of_hasSum (fun _ ↦ by positivity) T'
+    hR (norm_nonneg _) (hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb u) le_rfl
+
+/-- On the graph space of `D`, the weighted sum `‖D u‖²` of the squared coordinates of `u = J z`
+is at most `‖z‖²`. -/
+private theorem exists_hasSum_graphFst_le (z : (b.gradedTensorSum c lam mu Γ).graphSpace) :
+    ∃ q ≤ ‖z‖ ^ 2, HasSum (fun p : ι × κ ↦ (lam p.1 ^ 2 + mu p.2 ^ 2) *
+      ‖⟪b.tensorProduct c p, (b.gradedTensorSum c lam mu Γ).graphFst z⟫_𝕜‖ ^ 2) q :=
+  ⟨_, by
+    rw [← graphSnd_apply_eq_apply_graphFst]
+    exact pow_le_pow_left₀ (norm_nonneg _) (norm_graphSnd_apply_le _ z) 2,
+    hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb
+      ⟨_, (graphFst_apply _ z).symm ▸ fst_mem_domain_of_mem_graphSpace _ z.property⟩⟩
 
 /-- **The truncation estimate on the graph space of the graded tensor sum.** For a grading `Γ` that
 only connects `b i` to basis vectors `b k` with `λ k = -λ i`, let `Π_{R²}` be the projection onto
@@ -218,13 +222,9 @@ theorem norm_comp_graphFst_sub_comp_projection_comp_graphFst_le {X : Type*}
     (hR : 0 < R) :
     ‖T' ∘L (b.gradedTensorSum c lam mu Γ).graphFst -
         T' ∘L (b.tensorProduct c).projection {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ R ^ 2} ∘L
-          (b.gradedTensorSum c lam mu Γ).graphFst‖ ≤ ‖T'‖ / R := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun z ↦ ?_
-  rw [div_mul_eq_mul_div, le_div_iff₀ hR, mul_comm _ R]
-  have h := mul_norm_apply_sub_apply_projection_le_mul_norm_gradedTensorSum_apply hΓ hΓ2 hΓb T'
-    hR.le ⟨_, (graphFst_apply _ z).symm ▸ fst_mem_domain_of_mem_graphSpace _ z.property⟩
-  rw [← graphSnd_apply_eq_apply_graphFst] at h
-  exact h.trans (mul_le_mul_of_nonneg_left (norm_graphSnd_apply_le _ z) (norm_nonneg T'))
+          (b.gradedTensorSum c lam mu Γ).graphFst‖ ≤ ‖T'‖ / R :=
+  (b.tensorProduct c).norm_comp_sub_comp_projection_comp_le (fun _ ↦ by positivity)
+    (exists_hasSum_graphFst_le hΓ hΓ2 hΓb) T' hR
 
 /-- **Norm convergence of the spectral truncations on the graph space.** For a grading `Γ` that only
 connects `b i` to basis vectors `b k` with `λ k = -λ i`, and every bounded operator `T'` on
@@ -235,9 +235,7 @@ theorem tendsto_norm_comp_graphFst_sub_comp_projection_comp_graphFst {X : Type*}
     Filter.Tendsto (fun R : ℝ ↦ ‖T' ∘L (b.gradedTensorSum c lam mu Γ).graphFst -
         T' ∘L (b.tensorProduct c).projection {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ R ^ 2} ∘L
           (b.gradedTensorSum c lam mu Γ).graphFst‖) Filter.atTop (nhds 0) :=
-  squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ ContinuousLinearMap.opNorm_nonneg _)
-    ((Filter.eventually_gt_atTop 0).mono fun _ hR ↦
-      norm_comp_graphFst_sub_comp_projection_comp_graphFst_le hΓ hΓ2 hΓb T' hR)
-    (tendsto_const_nhds.div_atTop Filter.tendsto_id)
+  (b.tensorProduct c).tendsto_norm_comp_sub_comp_projection_comp (fun _ ↦ by positivity)
+    (exists_hasSum_graphFst_le hΓ hΓ2 hΓb) T'
 
 end HilbertBasis

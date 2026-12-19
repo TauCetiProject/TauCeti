@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SquareResolvent
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
-import TauCeti.Order.Northcott.Comparison
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -76,8 +75,6 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
   dimension.
 * `HilbertBasis.hasCompactResolvent_gradedTensorSum`: `D` has compact resolvent when `S` and `T`
   have.
-* `HilbertBasis.northcott_sq_of_hasCompactResolvent_diagonalPMap`: the squared coefficients of a
-  diagonal operator with compact resolvent have only finitely many members below every bound.
 
 ## References
 
@@ -231,19 +228,6 @@ private theorem norm_ofReal_mul_add_ofReal_mul_sq_le (a b : ℝ) (x y : 𝕜) :
 private theorem norm_ofReal_add_ofReal_mul_sq (a b : ℝ) (z : 𝕜) :
     ‖((a : 𝕜) + (b : 𝕜)) * z‖ ^ 2 = (a + b) ^ 2 * ‖z‖ ^ 2 := by
   rw [← RCLike.ofReal_add, norm_mul, RCLike.norm_ofReal, mul_pow, sq_abs]
-
-variable {b lam} in
-/-- **The squared eigenvalues of an operator with compact resolvent.** If the diagonal operator
-`b.diagonalPMap λ` with real coefficients has compact resolvent, then only finitely many of the
-squares `λ i ²` lie below every bound. -/
-theorem northcott_sq_of_hasCompactResolvent_diagonalPMap
-    (h : (b.diagonalPMap fun i ↦ (lam i : 𝕜)).HasCompactResolvent) :
-    Northcott fun i ↦ lam i ^ 2 :=
-  have := (b.hasCompactResolvent_diagonalPMap_iff _).1 h
-  -- `x ^ 2` is Northcott when `|x|` is, since `|x| ≤ x ^ 2 + 1`.
-  Northcott.of_le_add (h := fun i ↦ ‖(lam i : 𝕜)‖) 1 fun i ↦ by
-    rw [RCLike.norm_ofReal]
-    nlinarith [abs_nonneg (lam i), sq_abs (lam i)]
 
 /-! ### Gradings anticommuting with `S` -/
 
