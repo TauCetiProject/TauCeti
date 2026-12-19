@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import TauCeti.Analysis.SpecialFunctions.Complex.RootsOfUnity
+public import TauCeti.Analysis.Complex.RootsOfUnity.Norming
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -15,8 +15,10 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 # Complex ℓ¹ embeddings by phase grids
 
 For `J ≥ 3`, the `J`-th roots of unity give an embedding of complex ℓ¹ in dimension
-`n + 1` into a supremum space with exactly `J ^ n` coordinates. Each coordinate
-keeps the first coefficient fixed and rotates the others by roots of unity.
+`n + 1` into a supremum space with exactly `J ^ n` coordinates. The coordinate
+indexed by `k : Fin n → Fin J` is `x 0 + ∑ i, ω ^ (k i : ℕ) * x i.succ`, where
+`ω = (Circle.exp (2 * π / J) : ℂ)`: the first phase is `1`, and the others range
+over the `J`-th roots of unity.
 The map is contractive and bounded below by `cos (π / J)`, hence has distortion
 at most `sec (π / J)`. These embeddings transfer finite supremum blocks to
 finite ℓ¹ blocks with arbitrarily small additional distortion.
@@ -34,8 +36,10 @@ open Finset
 
 namespace TauCeti
 
-/-- The phase-grid embedding keeps the first coordinate fixed and uses all `J`-th
-root-of-unity rotations of the remaining coordinates. -/
+/-- The phase-grid embedding has coordinate
+`x 0 + ∑ i, ω ^ (k i : ℕ) * x i.succ` at `k : Fin n → Fin J`, where
+`ω = (Circle.exp (2 * π / J) : ℂ)`. The first coefficient has phase `1`, and
+the remaining coefficients are multiplied by the chosen `J`-th roots of unity. -/
 def l1PhaseEmbedding (J n : ℕ) :
     PiLp 1 (fun _ : Fin (n + 1) ↦ ℂ) →L[ℂ] ((Fin n → Fin J) → ℂ) :=
   ContinuousLinearMap.pi fun k ↦ PiLp.proj 1 _ 0 +
