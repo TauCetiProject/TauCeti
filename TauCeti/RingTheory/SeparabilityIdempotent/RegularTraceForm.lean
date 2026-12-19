@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Discriminant.Regular
 public import TauCeti.RingTheory.SeparabilityIdempotent
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Separability idempotents from the regular trace form
@@ -19,11 +20,12 @@ basis `b`, and let `G` be the Gram matrix `Gᵢⱼ = tr(L_{bᵢ bⱼ})` of the r
 
 `e = ∑ᵢⱼ (G⁻¹)ᵢⱼ bᵢ ⊗ bⱼ ∈ S ⊗[R] S`
 
-is a separability idempotent of `S` over `R` (`TauCeti.IsSeparabilityIdempotent`). It is
-`∑ᵢ bᵢ ⊗ dᵢ` for the family `dᵢ = ∑ⱼ (G⁻¹)ᵢⱼ bⱼ` dual to `b` under the trace form,
-`tr(L_{dᵢ bⱼ}) = δᵢⱼ`, that is, the Casimir element of the regular trace form. The unit
-hypothesis cannot be dropped: for `ℤ[i]` over `ℤ` with basis `1, i` the regular discriminant is
-`-4`, and `ℤ[i]` is ramified at `2`.
+is a separability idempotent of `S` over `R` (`TauCeti.IsSeparabilityIdempotent`). The unit
+discriminant makes the trace form a perfect pairing (`Module.Basis.isPerfPair_of_isUnit_det`), and
+`e` is `∑ᵢ bᵢ ⊗ dᵢ` for the left dual basis `dᵢ = ∑ⱼ (G⁻¹)ᵢⱼ bⱼ` of `b` under the trace form
+(`LinearMap.leftDualBasis`), `tr(L_{dᵢ bⱼ}) = δᵢⱼ`, that is, the Casimir element of the regular
+trace form. The unit hypothesis cannot be dropped: for `ℤ[i]` over `ℤ` with basis `1, i` the
+regular discriminant is `-4`, and `ℤ[i]` is ramified at `2`.
 
 Consequences:
 
@@ -69,69 +71,7 @@ open Algebra LinearMap Matrix TensorProduct
 namespace Module.Basis
 
 variable {R S : Type*} [CommRing R] [Ring S] [Algebra R S] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] (b : Basis ι R S)
-
-/-- The family `dᵢ = ∑ⱼ (G⁻¹)ᵢⱼ bⱼ` dual to `b` under the regular trace form, where `G` is the
-Gram matrix of the regular trace form in `b`. -/
-private noncomputable def regularTraceDual (i : ι) : S :=
-  b.equivFun.symm ((BilinForm.toMatrix b (regularTraceForm R S))⁻¹ i)
-
-/-- The regular trace form pairs `x` with a vector of coordinates `v` as `v ᵥ* G`. -/
-private theorem regularTraceForm_apply_basis (x : S) (i : ι) :
-    regularTraceForm R S x (b i) =
-      (b.equivFun x ᵥ* BilinForm.toMatrix b (regularTraceForm R S)) i := by
-  rw [BilinForm.apply_eq_dotProduct_toMatrix_mulVec b, repr_self, dotProduct_mulVec,
-    equivFun_apply]
-  simp [dotProduct, Finsupp.single_apply]
-
-variable {b}
-
-/-- **The coordinates of `x` are its pairings with the dual family:** `bᵢ*(x) = tr(L_{dᵢ x})`. -/
-private theorem regularTraceForm_regularTraceDual (h : IsUnit (regularDiscr R b)) (i : ι)
-    (x : S) :
-    regularTraceForm R S (b.regularTraceDual i) x = b.repr x i := by
-  rw [regularDiscr_eq_det_toMatrix_regularTraceForm] at h
-  rw [BilinForm.apply_eq_dotProduct_toMatrix_mulVec b, regularTraceDual, ← equivFun_apply,
-    LinearEquiv.apply_symm_apply, dotProduct_mulVec, ← Matrix.mul_apply_eq_vecMul,
-    nonsing_inv_mul _ h]
-  simp [Matrix.one_apply, dotProduct]
-
-/-- **Expansion in the dual family:** `x = ∑ᵢ tr(L_{x bᵢ}) dᵢ`. -/
-private theorem sum_regularTraceForm_smul_regularTraceDual (h : IsUnit (regularDiscr R b))
-    (x : S) :
-    ∑ i, regularTraceForm R S x (b i) • b.regularTraceDual i = x := by
-  rw [regularDiscr_eq_det_toMatrix_regularTraceForm] at h
-  apply b.equivFun.injective
-  simp only [map_sum, map_smul, regularTraceDual, LinearEquiv.apply_symm_apply,
-    regularTraceForm_apply_basis]
-  have hv : (b.equivFun x ᵥ* BilinForm.toMatrix b (regularTraceForm R S)) ᵥ*
-      (BilinForm.toMatrix b (regularTraceForm R S))⁻¹ = b.equivFun x := by
-    rw [Matrix.vecMul_vecMul, mul_nonsing_inv _ h, Matrix.vecMul_one]
-  ext k
-  simpa [Matrix.vecMul, dotProduct] using congrFun hv k
-
-/-- The separability element in terms of the dual family. -/
-private theorem sum_inv_regularTraceForm_tmul_eq :
-    ∑ i, ∑ j, (BilinForm.toMatrix b (regularTraceForm R S))⁻¹ i j • (b i ⊗ₜ[R] b j) =
-      ∑ i, b i ⊗ₜ[R] b.regularTraceDual i := by
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp [regularTraceDual, equivFun_symm_apply, tmul_sum, tmul_smul]
-
-/-- The product `∑ᵢ bᵢ dᵢ` of the separability element is `1`: both have the same pairing
-`tr(L_y)` with every `y`. -/
-private theorem sum_mul_regularTraceDual (h : IsUnit (regularDiscr R b)) :
-    ∑ i, b i * b.regularTraceDual i = 1 := by
-  refine b.ext_elem fun k ↦ ?_
-  rw [← regularTraceForm_regularTraceDual h, ← regularTraceForm_regularTraceDual h, map_sum]
-  -- `tr(L_y)`, computed in the basis `b`, is `∑ᵢ tr(L_{dᵢ y bᵢ}) = ∑ᵢ tr(L_{y bᵢ dᵢ})`.
-  have htrace (y : S) :
-      regularTraceForm R S y 1 = ∑ i, regularTraceForm R S y (b i * b.regularTraceDual i) := by
-    rw [regularTraceForm_apply, mul_one, trace_eq_matrix_trace R b, Matrix.trace]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Matrix.diag_apply, LinearMap.toMatrix_apply, coe_lmul_eq_mul, LinearMap.mul_apply',
-      ← regularTraceForm_regularTraceDual h,
-      (regularTraceForm_isSymm R S).eq, regularTraceForm_apply, regularTraceForm_apply, mul_assoc]
-  exact (htrace _).symm
+  [DecidableEq ι] {b : Basis ι R S}
 
 /-- **The trace-form separability idempotent.** Let `b` be a finite basis of an `R`-algebra `S`
 and `G` the Gram matrix of the regular trace form in `b`. If the regular discriminant `det G` is
@@ -139,22 +79,42 @@ a unit, then `∑ᵢⱼ (G⁻¹)ᵢⱼ bᵢ ⊗ bⱼ` is a separability idempote
 theorem isSeparabilityIdempotent_sum_inv_regularTraceForm_tmul (h : IsUnit (regularDiscr R b)) :
     TauCeti.IsSeparabilityIdempotent R S
       (∑ i, ∑ j, (BilinForm.toMatrix b (regularTraceForm R S))⁻¹ i j • (b i ⊗ₜ[R] b j)) := by
-  rw [sum_inv_regularTraceForm_tmul_eq]
-  refine ⟨by simpa using sum_mul_regularTraceDual h, fun a ↦ ?_⟩
+  set p := regularTraceForm R S
+  have : p.IsPerfPair := by
+    rw [regularDiscr_eq_det_toMatrix_regularTraceForm] at h
+    exact b.isPerfPair_of_isUnit_det b p h
+  set d := p.leftDualBasis b
+  -- the element is `∑ᵢ bᵢ ⊗ dᵢ` for the left dual basis `dᵢ = ∑ⱼ (G⁻¹)ᵢⱼ bⱼ` of `b`
+  have he : ∑ i, ∑ j, (BilinForm.toMatrix b p)⁻¹ i j • (b i ⊗ₜ[R] b j) = ∑ i, b i ⊗ₜ[R] d i := by
+    simp only [d, p.leftDualBasis_apply_eq_sum_inv_toMatrix₂_smul b b, tmul_sum, tmul_smul]
+    rfl
+  -- `∑ᵢ bᵢ dᵢ = 1`: both have the same pairing `tr(L_y)` with every `y`
+  have hsum : ∑ i, b i * d i = 1 := by
+    refine b.ext_elem fun k ↦ ?_
+    rw [← p.apply_leftDualBasis_eq_repr b, ← p.apply_leftDualBasis_eq_repr b, map_sum]
+    -- `tr(L_y)`, computed in the basis `b`, is `∑ᵢ tr(L_{dᵢ y bᵢ}) = ∑ᵢ tr(L_{y bᵢ dᵢ})`.
+    have htrace (y : S) : p y 1 = ∑ i, p y (b i * d i) := by
+      rw [regularTraceForm_apply, mul_one, trace_eq_matrix_trace R b, Matrix.trace]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [Matrix.diag_apply, LinearMap.toMatrix_apply, coe_lmul_eq_mul, LinearMap.mul_apply',
+        ← p.apply_leftDualBasis_eq_repr b, (regularTraceForm_isSymm R S).eq,
+        regularTraceForm_apply, regularTraceForm_apply, mul_assoc]
+    exact (htrace _).symm
+  rw [he]
+  refine ⟨by simpa using hsum, fun a ↦ ?_⟩
   simp only [Finset.mul_sum, Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
     one_mul]
-  -- expand `a bᵢ` in the basis `b` and `dₖ a` in the dual family; the coefficients agree
+  -- expand `a bᵢ` in the basis `b` and `dₖ a` in the dual basis; the coefficients agree
   conv_lhs =>
     enter [2, i]
     rw [← b.sum_repr (a * b i)]
   conv_rhs =>
     enter [2, k]
-    rw [← sum_regularTraceForm_smul_regularTraceDual h (b.regularTraceDual k * a)]
+    rw [← p.sum_apply_smul_leftDualBasis b (d k * a)]
   simp only [sum_tmul, tmul_sum, smul_tmul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← regularTraceForm_regularTraceDual h, regularTraceForm_apply, regularTraceForm_apply,
-    mul_assoc]
+  rw [← p.apply_leftDualBasis_eq_repr b, regularTraceForm_apply, regularTraceForm_apply, mul_assoc]
 
 /-- **Separability after base change.** If the image in a commutative `R`-algebra `A` of the
 regular discriminant of a finite basis of `S` is a unit, then `A ⊗[R] S` has a separability
@@ -196,10 +156,10 @@ theorem exists_isSeparabilityIdempotent [CharZero K] [IsSemisimpleRing A] :
 
 end Field
 
-/-- **Orders in semisimple algebras are separable away from finitely many primes.** Let `S` be a
-finite free algebra over a domain `R` whose fraction field `K` has characteristic zero, embedded
-by an injective algebra map `f` in a semisimple `K`-algebra `E` so that its image spans `E`. Then
-there is a nonzero `d : R` such that `A ⊗[R] S` has a separability idempotent over every
+/-- **Orders in semisimple algebras become separable after inverting one nonzero element.** Let
+`S` be a finite free algebra over a domain `R` whose fraction field `K` has characteristic zero,
+embedded by an injective algebra map `f` in a semisimple `K`-algebra `E` so that its image spans
+`E`. Then there is a nonzero `d : R` such that `A ⊗[R] S` has a separability idempotent over every
 commutative `R`-algebra `A` in which `d` becomes a unit. -/
 theorem exists_ne_zero_forall_isSeparabilityIdempotent_baseChange {R K S E : Type*}
     [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [CharZero K] [Ring S]
