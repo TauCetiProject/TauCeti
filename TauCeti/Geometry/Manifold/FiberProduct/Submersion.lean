@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberProduct.Manifold
 public import TauCeti.Geometry.Manifold.Submersion.Split
 
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Submersions and immersions under transverse base change
@@ -36,7 +37,8 @@ submersion (`Manifold.IsSubmersion.isSubmersion_snd_fiberPairs`).
 
 The tangent-image formulas also apply when neither map is a submersion. In them the
 explicit `tangentSpaceCast` identifies the two target tangent spaces at a pair with
-`f x = g y`.
+`f x = g y`. Transversality to `g` at a point depends only on the germ of the map there
+(`Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff`).
 
 ## References
 
@@ -96,6 +98,19 @@ theorem transverse_of_isSubmersion_left {f : X → N} {g : Y → N}
         (mfderiv IY IN g p.2)).range = ⊤ := by
   rw [LinearMap.range_eq_top.2 (hf.surjective_mfderiv (ne_of_gt (zero_lt_one.trans_le hn)) p.1),
     top_sup_eq]
+
+/-- Transversality of a map to `g` at a point depends only on the germ of the map there. -/
+theorem _root_.Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff {h f : X → N}
+    {x : X} (hx : h =ᶠ[nhds x] f) {g : Y → N} {y : Y} :
+    (mfderiv IX IN h x).range ⊔
+        (((tangentSpaceCast IN (g y) (h x)).toContinuousLinearMap).comp
+          (mfderiv IY IN g y)).range = ⊤ ↔
+      (mfderiv IX IN f x).range ⊔
+        (((tangentSpaceCast IN (g y) (f x)).toContinuousLinearMap).comp
+          (mfderiv IY IN g y)).range = ⊤ := by
+  rw [hx.mfderiv_eq, hx.eq_of_nhds,
+    show (tangentSpaceCast IN (f x) (f x)).toContinuousLinearMap.comp (mfderiv IX IN f x) =
+      mfderiv IX IN f x from ContinuousLinearMap.ext fun v ↦ TauCeti.tangentSpaceCast_self _]
 
 end Transversality
 

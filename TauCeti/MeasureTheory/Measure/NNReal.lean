@@ -17,7 +17,9 @@ finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same l
 This explicit reference measure is useful for intensities of temporal random measures,
 without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
 `ℝ` restricted to a nonnegative half-open interval `(a, b]` back to `ℝ≥0` commutes with
-restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`).
+restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`). The product of `nnvolume`
+with an s-finite measure `Q` gives a rectangle `(s, t] × A` the mass `(t - s) Q(A)`
+(`MeasureTheory.Measure.nnvolume_prod_Ioc`).
 -/
 
 public section
@@ -114,3 +116,14 @@ theorem nnvolume_Ico (s t : ℝ≥0) : nnvolume (Ico s t) = ((t - s : ℝ≥0) :
   simp [ENNReal.ofReal_sub]
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- The product of half-line Lebesgue measure with an s-finite measure `Q` gives the rectangle
+`(s, t] × A` the mass `(t - s) Q(A)`. -/
+theorem nnvolume_prod_Ioc {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFinite Q]
+    (s t : ℝ≥0) (A : Set E) :
+    (TauCeti.nnvolume.prod Q) (Ioc s t ×ˢ A) = ((t - s : ℝ≥0) : ℝ≥0∞) * Q A := by
+  rw [Measure.prod_prod, TauCeti.nnvolume_Ioc]
+
+end MeasureTheory.Measure
