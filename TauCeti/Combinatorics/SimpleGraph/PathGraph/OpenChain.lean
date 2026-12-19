@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
-# The finite open adjacency-spectrum chain `P_N`: observables and fundamental mode
+# The path graph `P_N` on `ℓ²(Fin N)`: observables and fundamental mode
 
-This file defines the finite open adjacency-spectrum chain `P_N` on `ℓ²(Fin N)` under
+This file defines operators on `ℓ²(Fin N)` built from the path graph `P_N`, under
 `TauCeti.OpenChain`:
 - `openChainAdj N` : the real adjacency matrix `A(P_N)` of the `N`-vertex path graph.
-- `openHamiltonian t N` : the adjacency-spectrum Hamiltonian `H = -t · A(P_N)`.
+- `openHamiltonian t N` : the scaled adjacency matrix `H = -t · A(P_N)`.
 - `positionOp a N` : the diagonal position observable `(X ψ)_i = a (i + 1) ψ_i`.
 - `modeOneState d` : the fundamental transport mode `pathSinVec d 1`, of unit norm when `1 ≤ d`
   and equal to `0` when `d = 0`.
@@ -46,7 +46,7 @@ noncomputable def openChainAdj (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
 theorem openChainAdj_def (N : ℕ) : openChainAdj N = (SimpleGraph.pathGraph N).adjMatrix ℝ :=
   (rfl)
 
-/-- The open adjacency-spectrum Hamiltonian `H = -t · A(P_N)` with scale `t`. -/
+/-- The scaled adjacency matrix `H = -t · A(P_N)` of the path, with scale `t`. -/
 noncomputable def openHamiltonian (t : ℝ) (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
   (-t) • openChainAdj N
 
@@ -94,7 +94,7 @@ theorem modeOneState_def (d : ℕ) :
 theorem isHermitian_openChainAdj (N : ℕ) : (openChainAdj N).IsHermitian :=
   (SimpleGraph.pathGraph N).isHermitian_adjMatrix ℝ
 
-/-- The open adjacency-spectrum Hamiltonian `openHamiltonian t N` is symmetric (`IsHermitian`). -/
+/-- The scaled adjacency matrix `openHamiltonian t N` is symmetric (`IsHermitian`). -/
 theorem isHermitian_openHamiltonian (t : ℝ) (N : ℕ) : (openHamiltonian t N).IsHermitian := by
   unfold openHamiltonian
   exact (isHermitian_openChainAdj N).smul (IsSelfAdjoint.all (-t))

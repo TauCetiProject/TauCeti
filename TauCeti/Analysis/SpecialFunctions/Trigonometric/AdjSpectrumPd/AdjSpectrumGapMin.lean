@@ -5,18 +5,18 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.AdjSpectrumUncertainty
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrumGap
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.DimRatio
 
 /-!
-# Dimension-ratio excess, adjacency-spectrum gap, and Mandelstam–Tamm ratio
+# Dimension-ratio excess, its minimum with the path's spectral gap, and the Mandelstam–Tamm ratio
 
 The dimension-ratio excess is `dimRatioExcess d = dimRatioSq d - 1`, where `dimRatioSq d`
 is a closed form in the size `d` only; for `2 ≤ d` and nonzero scale `t` it is the squared
-energy–position uncertainty ratio of the maximal-current state on the `d`-site open chain. The
-adjacency-spectrum gap `adjSpectrumInequalityMin N d` is `min (adjSpectrumInequality N)
-(dimRatioExcess d)`, coupling the gap `adjSpectrumInequality` of `H = -t · A(P_N)` with
-`dimRatioExcess`.
+energy–position uncertainty ratio of the maximal-current state on the path with `d` vertices.
+The minimum `adjSpectrumGapMin N d = min (adjSpectrumGap N) (dimRatioExcess d)` is the smaller of
+the spectral gap `adjSpectrumGap N` of `A(P_N)` and the dimension-ratio excess; it is not itself
+a spectral gap.
 
 Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
 (`DimRatio`).
@@ -28,8 +28,8 @@ Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
   `(94 - 42 √5) / 5`.
 * `dimRatioExcess_pos`, `dimRatioExcess_eq_zero_iff`: positive for every `d ≥ 4`, and
   zero exactly at `d = 2, 3`.
-* `adjSpectrumInequalityMin_def`: unfolding equation of `adjSpectrumInequalityMin N d`.
-* `adjSpectrumInequalityMin_pos`, `adjSpectrumInequalityMin_four_four`.
+* `adjSpectrumGapMin_def`: unfolding equation of `adjSpectrumGapMin N d`.
+* `adjSpectrumGapMin_pos`, `adjSpectrumGapMin_four_four`.
 * `mandelstamTammRatio_def`: unfolding equation of `mandelstamTammRatio d`.
 * `mandelstamTammRatio_two`, `mandelstamTammRatio_three`, `mandelstamTammRatio_lt_one`,
   `one_sub_mandelstamTammRatio`: the closed form `1 / dimRatioSq d` equals `1` at `d = 2, 3`, is
@@ -51,9 +51,9 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
   behind `dimRatioSq` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
   statements concern the maximal-current state; here only the size-only closed form and its
   values are proved, from `DimRatio`.
-* `dimRatioExcess` and `adjSpectrumInequalityMin` have no counterpart in physlib: they are new
-  here, built from `dimRatioSq` and from `adjSpectrumInequality` (Brouwer–Haemers, see
-  `AdjSpectrumUncertainty`).
+* `dimRatioExcess` and `adjSpectrumGapMin` have no counterpart in physlib: they are new
+  here, built from `dimRatioSq` and from `adjSpectrumGap` (Brouwer–Haemers, see
+  `PathGraph/AdjSpectrumGap`).
 -/
 
 public section
@@ -69,14 +69,14 @@ noncomputable def dimRatioExcess (d : ℕ) : ℝ := dimRatioSq d - 1
 theorem dimRatioExcess_def (d : ℕ) : dimRatioExcess d = dimRatioSq d - 1 := by
   rfl
 
-/-- The smaller of the open-chain adjacency-spectrum gap `adjSpectrumInequality N` and the
-dimension-ratio excess `dimRatioExcess d`. -/
-noncomputable def adjSpectrumInequalityMin (N d : ℕ) : ℝ :=
-  min (adjSpectrumInequality N) (dimRatioExcess d)
+/-- The smaller of the spectral gap `adjSpectrumGap N` of the path and the dimension-ratio
+excess `dimRatioExcess d`. -/
+noncomputable def adjSpectrumGapMin (N d : ℕ) : ℝ :=
+  min (adjSpectrumGap N) (dimRatioExcess d)
 
-/-- Evaluation of `adjSpectrumInequalityMin N d`. -/
-theorem adjSpectrumInequalityMin_def (N d : ℕ) :
-    adjSpectrumInequalityMin N d = min (adjSpectrumInequality N) (dimRatioExcess d) := by
+/-- Evaluation of `adjSpectrumGapMin N d`. -/
+theorem adjSpectrumGapMin_def (N d : ℕ) :
+    adjSpectrumGapMin N d = min (adjSpectrumGap N) (dimRatioExcess d) := by
   rfl
 
 /-- The dimension-ratio excess vanishes at `d = 2`. -/
@@ -123,17 +123,18 @@ theorem dimRatioExcess_eq_zero_iff {d : ℕ} :
   · rintro (rfl | rfl)
     exacts [dimRatioExcess_two, dimRatioExcess_three]
 
-/-- The adjacency-spectrum gap is positive for `1 ≤ N` and `4 ≤ d`. -/
-theorem adjSpectrumInequalityMin_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
-    0 < adjSpectrumInequalityMin N d :=
-  lt_min (adjSpectrumInequality_pos hN) (dimRatioExcess_pos hd)
+/-- The minimum of the spectral gap and the dimension-ratio excess is positive for `1 ≤ N` and
+`4 ≤ d`. -/
+theorem adjSpectrumGapMin_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
+    0 < adjSpectrumGapMin N d :=
+  lt_min (adjSpectrumGap_pos hN) (dimRatioExcess_pos hd)
 
-/-- At `N = d = 4` the dimension-ratio excess is the smaller gap; positivity is
-`adjSpectrumInequalityMin_pos`. -/
+/-- At `N = d = 4` the dimension-ratio excess is the smaller of the two; positivity is
+`adjSpectrumGapMin_pos`. -/
 @[simp]
-theorem adjSpectrumInequalityMin_four_four : adjSpectrumInequalityMin 4 4 = dimRatioExcess 4 := by
+theorem adjSpectrumGapMin_four_four : adjSpectrumGapMin 4 4 = dimRatioExcess 4 := by
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  rw [adjSpectrumInequalityMin, adjSpectrumInequality_four]
+  rw [adjSpectrumGapMin, adjSpectrumGap_four]
   refine min_eq_right ?_
   rw [dimRatioExcess_four]
   linarith
