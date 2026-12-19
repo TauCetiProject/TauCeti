@@ -9,10 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Algebra.Algebra.CyclicQuotient
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.BoundedOperator
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.CyclicQuotient
+import TauCeti.Topology.Algebra.Module.End.FiniteDimension
 
 /-!
 # Commutators and algebraic traces on bounded operators
@@ -73,13 +73,6 @@ theorem LinearMap.eq_zero_of_map_mul_comm_continuousLinearMap
   have h := (commutatorSubmodule_le_ker_iff τ).mpr hτ
   rw [commutatorSubmodule_continuousLinearMap_eq_top hH, top_le_iff, LinearMap.ker_eq_top] at h
   exact h
-
--- The inverse algebra equivalence forgets the continuity certificate.
-private theorem Module.End.toContinuousLinearMap_symm_apply
-    {K E : Type*} [NontriviallyNormedField K] [CompleteSpace K]
-    [NormedAddCommGroup E] [NormedSpace K E] [FiniteDimensional K E] (x : E →L[K] E) :
-    (Module.End.toContinuousLinearMap (𝕜 := K) E).symm x = x.toLinearMap :=
-  rfl
 
 /-- A bounded operator is in the algebraic span of commutators precisely when its
 linear trace vanishes. In infinite dimension this trace is identically zero. -/
