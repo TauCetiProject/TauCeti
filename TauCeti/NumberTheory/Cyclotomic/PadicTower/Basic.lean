@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Adjoin.PowerBasis
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Padic
 public import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 public import TauCeti.NumberTheory.Cyclotomic.Tower
-import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
@@ -178,9 +177,13 @@ theorem apply_eq_self_of_mem {n : ℕ} {τ : Ω ≃ₐ[ℚ_[p]] Ω}
 /-- The level `ℚ_p(ρ n)` is invariant under every `ℚ_p`-automorphism of `Ω`, because it is
 normal over `ℚ_p`. -/
 theorem map_eq (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) :
-    (padicCyclotomicField p Ω n).map σ.toAlgHom = padicCyclotomicField p Ω n :=
-  IntermediateField.normal_iff_forall_map_eq'.mp
-    (IsCyclotomicExtension.isGalois {p ^ (n + 1)} ℚ_[p] (padicCyclotomicField p Ω n)).to_normal σ
+    (padicCyclotomicField p Ω n).map σ.toAlgHom = padicCyclotomicField p Ω n := by
+  have := IsCyclotomicExtension.isGalois {p ^ (n + 1)} ℚ_[p] (padicCyclotomicField p Ω n)
+  calc
+    (padicCyclotomicField p Ω n).map σ.toAlgHom =
+        (σ.toAlgHom.comp (padicCyclotomicField p Ω n).val).fieldRange := by
+      rw [← AlgHom.map_fieldRange, IntermediateField.fieldRange_val]
+    _ = _ := AlgHom.fieldRange_of_normal _
 
 /-- Every `ℚ_p`-automorphism of `Ω` maps the level `ℚ_p(ρ n)` into itself. -/
 theorem apply_mem (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) {x : Ω} (hx : x ∈ padicCyclotomicField p Ω n) :
