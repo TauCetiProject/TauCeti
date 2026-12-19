@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.Homology.ModuleCat.OrdinaryProjection
 public import TauCeti.LinearAlgebra.End.LocallyFiniteOrdinaryProjection
-import TauCeti.CategoryTheory.Preadditive.Indecomposable
+import TauCeti.Algebra.Homology.ModuleCat.ArtinRees
 
 /-!
 # Ordinary parts of complexes over adically complete rings
@@ -25,14 +24,24 @@ and it splits `C` as the biproduct of its ordinary and non-ordinary summands
 (`HomologicalComplex.Hom.IsLocallyFinite.isoBiprodOrdinaryPart`). When the terms are finite as
 sets it is the projector `HomologicalComplex.ordinaryProjection` of complexes of finite modules.
 
-Over a noetherian ring, if the degree-`i` term is a finite module, then the projector computes the
-ordinary part of homology: it induces on `H_i(C)` the ordinary projector of the endomorphism
-`H_i(T)` (`HomologicalComplex.Hom.IsLocallyFinite.homologyMap_ordinaryProjection`). Hence
-`H_i(C_ord)` is the ordinary part and `H_i(C_nord)` the non-ordinary part of `H_i(C)`. Unlike the
+Over a noetherian ring, if the degree-`i` term is a finite module, `H_i(C)` is `I`-adically
+complete and `H_i(T)` is locally finite for `I` (the last two are needed to form the ordinary
+projector of `H_i(T)`), then the projector computes the ordinary part of homology: it induces on
+`H_i(C)` the ordinary projector of the endomorphism `H_i(T)`
+(`HomologicalComplex.Hom.IsLocallyFinite.homologyMap_ordinaryProjection`). Hence, under the same
+hypotheses, `H_i(C_ord)` is the ordinary part and `H_i(C_nord)` the non-ordinary part of `H_i(C)`.
+When `R` itself is `I`-adically complete and noetherian, the two extra hypotheses hold for finite
+`C_i`, by `IsAdicComplete.of_finite` and `Module.End.isLocallyFinite_of_finite`; this file does
+not derive them when only the terms are complete. Unlike the
 case of terms that are finite as sets, no power of `T` need agree with `e_T`, even in a single
 degree. Instead, `T ^ m ! - e_T` maps the cycles of degree `i` into arbitrarily high powers of `I`
 times `C_i`. The Artin–Rees lemma turns this into high powers of `I` times the cycles, and hence
 times `H_i(C)` (`HomologicalComplex.exists_homologyπ_mem_pow_smul_top`).
+
+The summands, their retracts, the decomposition and the homology equivalences are the general
+constructions for an idempotent chain map (`TauCeti.kernelIdSubRetract`, `TauCeti.kernelRetract`,
+`TauCeti.isoBiprodKernelOfIdempotent`, `CategoryTheory.Retract.homologyEquivRange`,
+`CategoryTheory.Retract.homologyEquivKer`) applied to `e_T`.
 
 This is the adic form of Khare and Thorne's degreewise ordinary parts of complexes, for complexes
 of finite modules over a complete noetherian local ring with finite residue field. It also gives
@@ -61,9 +70,9 @@ not be finitely generated, used by Pilloni for complete flat complexes.
   naturality of `e_T` for chain maps intertwining the endomorphisms.
 * `HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection_eq_ordinaryProjection`: for terms
   that are finite as sets, `e_T` is the projector of complexes of finite modules.
-* `HomologicalComplex.exists_homologyπ_mem_pow_smul_top`: Artin–Rees for homology classes.
 * `HomologicalComplex.Hom.IsLocallyFinite.homologyMap_ordinaryProjection`: `H_i(e_T)` is the
-  ordinary projector of `H_i(T)`.
+  ordinary projector of `H_i(T)`, for finite `C_i` over a noetherian ring with `H_i(C)` complete
+  and `H_i(T)` locally finite.
 * `HomologicalComplex.Hom.IsLocallyFinite.range_homologyMap_eq_range_ordinaryProjection` and
   `HomologicalComplex.Hom.IsLocallyFinite.range_homologyMap_eq_ker_ordinaryProjection`: for any
   splitting of `e_T` or `𝟙 - e_T`, the summand has the ordinary or non-ordinary part of `H_i(C)`
@@ -86,29 +95,6 @@ namespace HomologicalComplex
 
 variable {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   {C D : HomologicalComplex (ModuleCat R) c} {I : Ideal R}
-
-/-! ### Artin–Rees for homology -/
-
-/-- **Artin–Rees for homology classes.** Over a noetherian ring, if the degree-`i` term of a
-complex of modules is finite, there is a shift `k` such that a cycle lying in `I ^ (n + k) • C_i`
-has its homology class in `I ^ n • H_i(C)`, for every `n`. -/
-theorem exists_homologyπ_mem_pow_smul_top [IsNoetherianRing R] (I : Ideal R)
-    (C : HomologicalComplex (ModuleCat R) c) (i : ι) [Module.Finite R (C.X i)] :
-    ∃ k : ℕ, ∀ (n : ℕ) (z : C.cycles i), C.iCycles i z ∈ I ^ (n + k) • (⊤ : Submodule R (C.X i)) →
-      C.homologyπ i z ∈ I ^ n • (⊤ : Submodule R (C.homology i)) := by
-  obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul (LinearMap.range (C.iCycles i).hom)
-  refine ⟨k, fun n z hz ↦ ?_⟩
-  -- the cycle lies in `I ^ n • Z_i`, by Artin–Rees for `Z_i ⊆ C_i`
-  have hmem : C.iCycles i z ∈ (I ^ n • ⊤ : Submodule R (C.cycles i)).map (C.iCycles i).hom := by
-    rw [Submodule.map_smul'', Submodule.map_top]
-    have h : C.iCycles i z ∈ I ^ (n + k) • ⊤ ⊓ LinearMap.range (C.iCycles i).hom :=
-      ⟨hz, LinearMap.mem_range_self _ z⟩
-    rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel] at h
-    exact (smul_mono_right (I ^ n) inf_le_right :
-      I ^ n • (I ^ k • ⊤ ⊓ LinearMap.range (C.iCycles i).hom) ≤ _) h
-  obtain ⟨w, hw, hwz⟩ := hmem
-  rw [← C.moduleCat_iCycles_injective i hwz]
-  exact Submodule.smul_top_le_comap_smul_top _ (C.homologyπ i).hom hw
 
 namespace Hom
 
@@ -209,8 +195,10 @@ theorem ordinaryProjection_eq_ordinaryProjection [∀ i, Finite (C.X i)] :
 
 /-! ### The ordinary part of homology -/
 
-/-- Over a noetherian ring, if the degree-`i` term is a finite module, the map induced on `H_i` by
-the ordinary projector of `T` is the ordinary projector of the map induced by `T`. -/
+/-- Over a noetherian ring, if the degree-`i` term is a finite module, `H_i(C)` is `I`-adically
+complete and `H_i(T)` is locally finite for `I` (needed to form the ordinary projector of
+`H_i(T)`), the map induced on `H_i` by the ordinary projector of `T` is the ordinary projector of
+the map induced by `T`. -/
 @[simp]
 theorem homologyMap_ordinaryProjection [IsNoetherianRing R] (i : ι) [Module.Finite R (C.X i)]
     [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
@@ -237,65 +225,27 @@ variable {hT}
 
 /-- If `D` is a retract of `C` cut out by the ordinary projector of `T`, so that `D` is the
 ordinary summand `C_ord`, then the inclusion maps `H_i(D)` onto the ordinary part of `H_i(C)` for
-the endomorphism `H_i(T)`. -/
+the endomorphism `H_i(T)`, provided `C_i` is finite over a noetherian ring, `H_i(C)` is
+`I`-adically complete and `H_i(T)` is locally finite for `I`. The corresponding linear
+equivalence is `CategoryTheory.Retract.homologyEquivRange` applied to
+`homologyMap_ordinaryProjection`. -/
 theorem range_homologyMap_eq_range_ordinaryProjection [IsNoetherianRing R] (h : Retract D C)
     (he : h.r ≫ h.i = hT.ordinaryProjection) (i : ι) [Module.Finite R (C.X i)]
     [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
-    LinearMap.range (homologyMap h.i i).hom = LinearMap.range hH.ordinaryProjection := by
-  rw [h.range_homologyMap_i_eq_range_homologyMap_comp, he, homologyMap_ordinaryProjection]
+    LinearMap.range (homologyMap h.i i).hom = LinearMap.range hH.ordinaryProjection :=
+  h.range_homologyMap_i_eq_range i he (homologyMap_ordinaryProjection hT i hH)
 
 /-- If `D` is a retract of `C` cut out by `𝟙 - e_T`, so that `D` is the non-ordinary summand
 `C_nord`, then the inclusion maps `H_i(D)` onto the non-ordinary part of `H_i(C)` for the
-endomorphism `H_i(T)`. -/
+endomorphism `H_i(T)`, provided `C_i` is finite over a noetherian ring, `H_i(C)` is `I`-adically
+complete and `H_i(T)` is locally finite for `I`. The corresponding linear equivalence is
+`CategoryTheory.Retract.homologyEquivKer` applied to `homologyMap_ordinaryProjection`. -/
 theorem range_homologyMap_eq_ker_ordinaryProjection [IsNoetherianRing R] (h : Retract D C)
     (he : h.r ≫ h.i = 𝟙 C - hT.ordinaryProjection) (i : ι) [Module.Finite R (C.X i)]
     [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
-    LinearMap.range (homologyMap h.i i).hom = LinearMap.ker hH.ordinaryProjection := by
-  rw [h.range_homologyMap_i_eq_range_homologyMap_comp, he]
-  simp only [homologyMap_sub, homologyMap_id, ModuleCat.hom_sub, ModuleCat.hom_id,
-    homologyMap_ordinaryProjection _ i hH, ← Module.End.one_eq_id]
-  exact (LinearMap.IsIdempotentElem.ker_eq_range_one_sub
-    hH.isIdempotentElem_ordinaryProjection).symm
-
-/-- The homology of the ordinary summand `D = C_ord`, a retract of `C` cut out by the ordinary
-projector of `T`, is the ordinary part of the homology of `C` for the endomorphism `H_i(T)`,
-through the map induced by the inclusion. -/
-noncomputable def homologyOrdinaryEquiv [IsNoetherianRing R] (h : Retract D C)
-    (he : h.r ≫ h.i = hT.ordinaryProjection) (i : ι) [Module.Finite R (C.X i)]
-    [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
-    D.homology i ≃ₗ[R] LinearMap.range hH.ordinaryProjection :=
-  (LinearEquiv.ofInjective _ (h.homologyMap_i_injective i)).trans
-    (LinearEquiv.ofEq _ _ (range_homologyMap_eq_range_ordinaryProjection h he i hH))
-
-/-- The identification `homologyOrdinaryEquiv` is the map induced on homology by the inclusion of
-the ordinary summand. -/
-@[simp]
-theorem coe_homologyOrdinaryEquiv_apply [IsNoetherianRing R] (h : Retract D C)
-    (he : h.r ≫ h.i = hT.ordinaryProjection) (i : ι) [Module.Finite R (C.X i)]
-    [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I)
-    (x : D.homology i) :
-    (homologyOrdinaryEquiv h he i hH x : C.homology i) = homologyMap h.i i x :=
-  (rfl)
-
-/-- The homology of the non-ordinary summand `D = C_nord`, a retract of `C` cut out by `𝟙 - e_T`,
-is the non-ordinary part of the homology of `C` for the endomorphism `H_i(T)`, through the map
-induced by the inclusion. -/
-noncomputable def homologyNonOrdinaryEquiv [IsNoetherianRing R] (h : Retract D C)
-    (he : h.r ≫ h.i = 𝟙 C - hT.ordinaryProjection) (i : ι) [Module.Finite R (C.X i)]
-    [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
-    D.homology i ≃ₗ[R] LinearMap.ker hH.ordinaryProjection :=
-  (LinearEquiv.ofInjective _ (h.homologyMap_i_injective i)).trans
-    (LinearEquiv.ofEq _ _ (range_homologyMap_eq_ker_ordinaryProjection h he i hH))
-
-/-- The identification `homologyNonOrdinaryEquiv` is the map induced on homology by the inclusion
-of the non-ordinary summand. -/
-@[simp]
-theorem coe_homologyNonOrdinaryEquiv_apply [IsNoetherianRing R] (h : Retract D C)
-    (he : h.r ≫ h.i = 𝟙 C - hT.ordinaryProjection) (i : ι) [Module.Finite R (C.X i)]
-    [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I)
-    (x : D.homology i) :
-    (homologyNonOrdinaryEquiv h he i hH x : C.homology i) = homologyMap h.i i x :=
-  (rfl)
+    LinearMap.range (homologyMap h.i i).hom = LinearMap.ker hH.ordinaryProjection :=
+  h.range_homologyMap_i_eq_ker i he (homologyMap_ordinaryProjection hT i hH)
+    hH.isIdempotentElem_ordinaryProjection
 
 /-! ### The ordinary and non-ordinary summands -/
 
@@ -312,125 +262,41 @@ chain endomorphism `T`: the kernel of the ordinary projector `e_T`. -/
 noncomputable abbrev nonOrdinaryPart : HomologicalComplex (ModuleCat R) c :=
   kernel hT.ordinaryProjection
 
-/-- The ordinary summand is a retract of `C`: the inclusion is the kernel inclusion and the
-retraction is the corestriction of the ordinary projector. -/
-noncomputable def ordinaryRetract : Retract hT.ordinaryPart C where
-  i := kernel.ι _
-  r := kernel.lift _ hT.ordinaryProjection (by simp [Preadditive.comp_sub])
-  retract := by
-    rw [← cancel_mono (kernel.ι (𝟙 C - hT.ordinaryProjection)), Category.assoc, kernel.lift_ι,
-      Category.id_comp]
-    -- The kernel inclusion of `𝟙 - e_T` is fixed by `e_T`.
-    have h := kernel.condition (𝟙 C - hT.ordinaryProjection)
-    rwa [Preadditive.comp_sub, Category.comp_id, sub_eq_zero, eq_comm] at h
+/-- The ordinary summand is a retract of `C` cut out by `e_T`: the inclusion is the kernel
+inclusion and the retraction is the corestriction of the ordinary projector. -/
+noncomputable abbrev ordinaryRetract : Retract hT.ordinaryPart C :=
+  TauCeti.kernelIdSubRetract hT.ordinaryProjection_comp_ordinaryProjection
 
-/-- The non-ordinary summand is a retract of `C`: the inclusion is the kernel inclusion and the
-retraction is the corestriction of `𝟙 - e_T`. -/
-noncomputable def nonOrdinaryRetract : Retract hT.nonOrdinaryPart C where
-  i := kernel.ι _
-  r := kernel.lift _ (𝟙 C - hT.ordinaryProjection) (by simp [Preadditive.sub_comp])
-  retract := by
-    rw [← cancel_mono (kernel.ι hT.ordinaryProjection), Category.assoc, kernel.lift_ι,
-      Category.id_comp]
-    -- The kernel inclusion of `e_T` is killed by `e_T`.
-    simp [Preadditive.comp_sub, kernel.condition]
-
-/-- The inclusion of the ordinary summand is the kernel inclusion of `𝟙 - e_T`. -/
-@[simp]
-theorem ordinaryRetract_i : hT.ordinaryRetract.i = kernel.ι (𝟙 C - hT.ordinaryProjection) :=
-  (rfl)
-
-/-- The inclusion of the non-ordinary summand is the kernel inclusion of `e_T`. -/
-@[simp]
-theorem nonOrdinaryRetract_i : hT.nonOrdinaryRetract.i = kernel.ι hT.ordinaryProjection :=
-  (rfl)
-
-/-- The retraction onto the ordinary summand, followed by the kernel inclusion, is the ordinary
-projector. -/
-@[reassoc (attr := simp)]
-theorem ordinaryRetract_r_ι :
-    hT.ordinaryRetract.r ≫ kernel.ι (𝟙 C - hT.ordinaryProjection) = hT.ordinaryProjection :=
-  kernel.lift_ι _ _ _
-
-/-- The retraction onto the non-ordinary summand, followed by the kernel inclusion, is
-`𝟙 - e_T`. -/
-@[reassoc (attr := simp)]
-theorem nonOrdinaryRetract_r_ι :
-    hT.nonOrdinaryRetract.r ≫ kernel.ι hT.ordinaryProjection = 𝟙 C - hT.ordinaryProjection :=
-  kernel.lift_ι _ _ _
+/-- The non-ordinary summand is a retract of `C` cut out by `𝟙 - e_T`: the inclusion is the kernel
+inclusion and the retraction is the corestriction of `𝟙 - e_T`. -/
+noncomputable abbrev nonOrdinaryRetract : Retract hT.nonOrdinaryPart C :=
+  TauCeti.kernelRetract hT.ordinaryProjection_comp_ordinaryProjection
 
 /-- A complex of complete modules is the biproduct of its ordinary and non-ordinary summands for a
 locally finite chain endomorphism, because `e_T + (𝟙 - e_T) = 𝟙`. -/
-noncomputable def isoBiprodOrdinaryPart : C ≅ hT.ordinaryPart ⊞ hT.nonOrdinaryPart :=
-  TauCeti.isoBiprodOfRetracts hT.ordinaryRetract.i hT.ordinaryRetract.r hT.nonOrdinaryRetract.i
-    hT.nonOrdinaryRetract.r hT.ordinaryRetract.retract hT.nonOrdinaryRetract.retract (by
-      rw [ordinaryRetract_i, ordinaryRetract_r_ι, nonOrdinaryRetract_i, nonOrdinaryRetract_r_ι,
-        add_sub_cancel])
+noncomputable abbrev isoBiprodOrdinaryPart : C ≅ hT.ordinaryPart ⊞ hT.nonOrdinaryPart :=
+  TauCeti.isoBiprodKernelOfIdempotent hT.ordinaryProjection_comp_ordinaryProjection
 
-/-- The first component of `isoBiprodOrdinaryPart` is the retraction onto the ordinary
-summand. -/
-@[reassoc (attr := simp)]
-theorem isoBiprodOrdinaryPart_hom_fst :
-    hT.isoBiprodOrdinaryPart.hom ≫ biprod.fst = hT.ordinaryRetract.r := by
-  simp [isoBiprodOrdinaryPart]
-
-/-- The second component of `isoBiprodOrdinaryPart` is the retraction onto the non-ordinary
-summand. -/
-@[reassoc (attr := simp)]
-theorem isoBiprodOrdinaryPart_hom_snd :
-    hT.isoBiprodOrdinaryPart.hom ≫ biprod.snd = hT.nonOrdinaryRetract.r := by
-  simp [isoBiprodOrdinaryPart]
-
-/-- Under `isoBiprodOrdinaryPart`, the first biproduct inclusion is the inclusion of the ordinary
-summand. -/
-@[reassoc (attr := simp)]
-theorem isoBiprodOrdinaryPart_inl_inv :
-    biprod.inl ≫ hT.isoBiprodOrdinaryPart.inv = kernel.ι (𝟙 C - hT.ordinaryProjection) := by
-  simp [isoBiprodOrdinaryPart]
-
-/-- Under `isoBiprodOrdinaryPart`, the second biproduct inclusion is the inclusion of the
-non-ordinary summand. -/
-@[reassoc (attr := simp)]
-theorem isoBiprodOrdinaryPart_inr_inv :
-    biprod.inr ≫ hT.isoBiprodOrdinaryPart.inv = kernel.ι hT.ordinaryProjection := by
-  simp [isoBiprodOrdinaryPart]
-
-/-- Over a noetherian ring, if the degree-`i` term is a finite module, the homology of the
-ordinary summand `C_ord` is the ordinary part of the homology of `C` for the endomorphism
-`H_i(T)`, through the map induced by the inclusion. -/
-noncomputable def homologyOrdinaryPartEquiv [IsNoetherianRing R] (i : ι) [Module.Finite R (C.X i)]
-    [IsAdicComplete I (C.homology i)] (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
-    hT.ordinaryPart.homology i ≃ₗ[R] LinearMap.range hH.ordinaryProjection :=
-  homologyOrdinaryEquiv hT.ordinaryRetract hT.ordinaryRetract_r_ι i hH
-
-/-- The identification `homologyOrdinaryPartEquiv` is the map induced on homology by the
-inclusion of the ordinary summand. -/
-@[simp]
-theorem coe_homologyOrdinaryPartEquiv_apply [IsNoetherianRing R] (i : ι)
+/-- Over a noetherian ring, if the degree-`i` term is a finite module, `H_i(C)` is `I`-adically
+complete and `H_i(T)` is locally finite for `I`, the homology of the ordinary summand `C_ord` is
+the ordinary part of the homology of `C` for the endomorphism `H_i(T)`, through the map induced by
+the inclusion. -/
+noncomputable abbrev homologyOrdinaryPartEquiv [IsNoetherianRing R] (i : ι)
     [Module.Finite R (C.X i)] [IsAdicComplete I (C.homology i)]
-    (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) (x : hT.ordinaryPart.homology i) :
-    (hT.homologyOrdinaryPartEquiv i hH x : C.homology i) =
-      homologyMap hT.ordinaryRetract.i i x :=
-  (rfl)
+    (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
+    hT.ordinaryPart.homology i ≃ₗ[R] LinearMap.range hH.ordinaryProjection :=
+  hT.ordinaryRetract.homologyEquivRange i (by simp) (homologyMap_ordinaryProjection hT i hH)
 
-/-- Over a noetherian ring, if the degree-`i` term is a finite module, the homology of the
-non-ordinary summand `C_nord` is the non-ordinary part of the homology of `C` for the
-endomorphism `H_i(T)`, through the map induced by the inclusion. -/
-noncomputable def homologyNonOrdinaryPartEquiv [IsNoetherianRing R] (i : ι)
+/-- Over a noetherian ring, if the degree-`i` term is a finite module, `H_i(C)` is `I`-adically
+complete and `H_i(T)` is locally finite for `I`, the homology of the non-ordinary summand `C_nord`
+is the non-ordinary part of the homology of `C` for the endomorphism `H_i(T)`, through the map
+induced by the inclusion. -/
+noncomputable abbrev homologyNonOrdinaryPartEquiv [IsNoetherianRing R] (i : ι)
     [Module.Finite R (C.X i)] [IsAdicComplete I (C.homology i)]
     (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) :
     hT.nonOrdinaryPart.homology i ≃ₗ[R] LinearMap.ker hH.ordinaryProjection :=
-  homologyNonOrdinaryEquiv hT.nonOrdinaryRetract hT.nonOrdinaryRetract_r_ι i hH
-
-/-- The identification `homologyNonOrdinaryPartEquiv` is the map induced on homology by the
-inclusion of the non-ordinary summand. -/
-@[simp]
-theorem coe_homologyNonOrdinaryPartEquiv_apply [IsNoetherianRing R] (i : ι)
-    [Module.Finite R (C.X i)] [IsAdicComplete I (C.homology i)]
-    (hH : Module.End.IsLocallyFinite (homologyMap T i).hom I) (x : hT.nonOrdinaryPart.homology i) :
-    (hT.homologyNonOrdinaryPartEquiv i hH x : C.homology i) =
-      homologyMap hT.nonOrdinaryRetract.i i x :=
-  (rfl)
+  hT.nonOrdinaryRetract.homologyEquivKer i (by simp) (homologyMap_ordinaryProjection hT i hH)
+    hH.isIdempotentElem_ordinaryProjection
 
 end IsLocallyFinite
 
