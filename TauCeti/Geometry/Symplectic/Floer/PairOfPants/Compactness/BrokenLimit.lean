@@ -205,6 +205,38 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
   exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hχ.tendsto_atTop, hfloer, hint, hlE, hbot, hbot',
     htop, htop'⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The end orbit of a limit on `S`, read in the positive end chart.** Let maps `uₙ` converge
+pointwise to `v` on `S` off a finite set `Z`, and let the loops of `v` in the end chart `φ_q`
+converge to a one-periodic orbit `y` of `H_q`, pointwise in `M` and uniformly after applying a
+continuous `e`. Then `x(t) = y(±t)` is a one-periodic orbit of the end Hamiltonian `H'_q` of the
+positive end chart `φ'_q`, the loops `t ↦ v(φ'_q(s, t))` converge to `x` as `s → ∞`, pointwise in
+`M` and uniformly after applying `e`, and far out along the end the `uₙ` converge to `v` at the
+points `φ'_q(s, 0)`, after applying `e`. -/
+theorem exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart
+    (he : Continuous e) (q : Puncture) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    {Z : Finset (ℝ × ℝ)}
+    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    {y : ℝ → M} (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1)
+    (hyu : TendstoUniformly (fun s t ↦ e (v (endChart q (q.endSign * s, t)))) (e ∘ y) atTop)
+    (hyp : ∀ t, Tendsto (fun s ↦ v (endChart q (q.endSign * s, t))) atTop (𝓝 (y t))) :
+    ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (positiveEndChart q (s, 0)))) atTop
+        (𝓝 (e (v (positiveEndChart q (s, 0)))))) ∧
+      TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ x) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (x t)) := by
+  -- In the positive end chart, the loops of `v` converge to the orbit `t ↦ y(±t)` of `H'_q`.
+  have hx : (fun t ↦ y (q.endSign * t)) ∈
+      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
+    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by simpa only [endSign_mul_endSign_mul])
+  -- Far out along the end, the points `φ'_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
+  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
+  refine ⟨_, hx, ?_, tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu,
+    fun t ↦ by simpa only [positiveEndChart_mk] using hyp (q.endSign * t)⟩
+  filter_upwards [eventually_gt_atTop a] with s hs
+  exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
+
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
 /-! ### The broken limit of families of Floer pairs of pants
@@ -283,21 +315,10 @@ private theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
       Tendsto (fun s ↦ e (g (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
     TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ₀) atTop ∧
       ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ₀ t)) := by
-  -- In the positive end chart, the loops of `v` converge to the orbit `t ↦ y(±t)` of `H'_q`.
-  have hx : (fun t ↦ y (q.endSign * t)) ∈
-      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
-    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by simpa only [endSign_mul_endSign_mul])
-  have hvp (t : ℝ) : Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop
-      (𝓝 (y (q.endSign * t))) := by
-    simpa only [positiveEndChart_mk] using hyp (q.endSign * t)
-  -- Far out along the end, the points `φ'_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
-  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
-  have hγ₀ : γ₀ = fun t ↦ y (q.endSign * t) := by
-    refine hbase (g := v) ?_ hx ((he.tendsto _).comp (hvp 0))
-    filter_upwards [eventually_gt_atTop a] with s hs
-    exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
-  subst hγ₀
-  exact ⟨tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu, hvp⟩
+  obtain ⟨x, hx, hg, hvu, hvp⟩ :=
+    exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he q hpt hy hyu hyp
+  obtain rfl := hbase hg hx ((he.tendsto _).comp (hvp 0))
+  exact ⟨hvu, hvp⟩
 
 /-- **Floer pairs of pants converge to a broken configuration.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for `⊤ : ℕ∞ω`), and
