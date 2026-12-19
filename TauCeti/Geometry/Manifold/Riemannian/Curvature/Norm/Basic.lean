@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
@@ -20,7 +21,8 @@ rescalings whose full curvature norm is below a prescribed positive threshold. O
 manifold this gives a global curvature normalization.
 
 A constant-curvature metric in dimension at least two has full curvature norm bounded below
-by the absolute value of its sectional curvature.
+by the absolute value of its sectional curvature. The exact squared norm at a point with
+space-form curvature `κ` is `2 d (d - 1) κ²` in dimension `d`.
 
 The norm and rescaling arguments are adapted from the formalizations in
 [frenzymath/lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions) and
@@ -201,5 +203,28 @@ theorem abs_le_riemannCurvatureNorm_of_isConstantCurvatureTensor {k : ℝ}
   rw [riemannCurvatureNorm_def]
   have hsec := (g.isConstantCurvatureTensor_iff_hasConstantSectionalCurvature k).1 hk
   exact (hsec.hasSectionalCurvatureAt x).abs_le_riemannCurvatureNorm hd
+
+end Bundle.ContMDiffRiemannianMetric
+
+open Bundle CovariantDerivative Manifold Module
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M] {κ : ℝ}
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+
+/-- In dimension `d`, a metric of constant curvature `κ` has squared full curvature
+norm `2 d (d - 1) κ²`. The dimension subtraction is in the natural numbers. -/
+theorem IsConstantCurvatureTensor.riemannCurvatureNorm_sq
+    (h : g.IsConstantCurvatureTensor κ) (x : M) :
+    g.riemannCurvatureNorm x ^ 2 =
+      (finrank ℝ E : ℝ) * ((finrank ℝ E - 1 : ℕ) : ℝ) * (2 * κ ^ 2) := by
+  rw [g.riemannCurvatureNorm_def]
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact (leviCivitaConnection I M).riemannCurvatureNorm_sq_of_curvatureTensor_eq x
+    (h.curvatureTensor_eq g κ x)
 
 end Bundle.ContMDiffRiemannianMetric
