@@ -20,7 +20,8 @@ sets and injections (`Fin m ↪ Fin n`) to types. In the geometric example, the 
 index connected components of the space of ordered `n`-tuples of pairwise distinct branches
 through a common point. An injection induces
 restriction by forgetting branches. In particular, `Equiv.Perm (Fin n)` acts on rank-`n`
-cells, with stabilizer `MulAction.stabilizer (Equiv.Perm (Fin n)) c`.
+cells via `BranchComplex.permAction`, with stabilizer `B.stabilizer c`. The action depends on
+the restriction maps of `B`, so it is supplied explicitly even when two complexes share a cell type.
 
 A branch complex is an **augmented symmetric Δ-complex** in the sense of Chan, Galatius, and Payne
 (§3.2). Their indexing category includes `[-1] = ∅`. Their `p`-simplices are `B.cell (p + 1)`
@@ -85,7 +86,8 @@ theorem restrict_equiv_restrict_equiv_symm {m n : ℕ} (e : Fin m ≃ Fin n) (c 
   restrict_equiv_symm_restrict_equiv e.symm c
 
 /-- Permutations act on cells by restriction along the inverse permutation. -/
-instance (B : BranchComplex.{u}) (n : ℕ) : MulAction (Equiv.Perm (Fin n)) (B.cell n) where
+def permAction (B : BranchComplex.{u}) (n : ℕ) :
+    MulAction (Equiv.Perm (Fin n)) (B.cell n) where
   smul σ c := B.restrict (σ⁻¹).toEmbedding c
   one_smul c := B.restrict_id c
   mul_smul σ τ c := by
@@ -95,14 +97,19 @@ instance (B : BranchComplex.{u}) (n : ℕ) : MulAction (Equiv.Perm (Fin n)) (B.c
     rw [mul_inv_rev, Equiv.Perm.mul_def, Equiv.trans_toEmbedding, B.restrict_comp]
 
 /-- A permutation acts on a cell by restriction along its inverse. -/
-@[simp]
-theorem smul_def {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n) :
-    σ • c = B.restrict (σ⁻¹).toEmbedding c := rfl
+@[simp] theorem permAction_smul {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n) :
+    (B.permAction n).smul σ c = B.restrict (σ⁻¹).toEmbedding c := (rfl)
+
+/-- The subgroup fixing a cell under the permutation action of this complex. -/
+def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) : Subgroup (Equiv.Perm (Fin n)) :=
+  letI := B.permAction n
+  MulAction.stabilizer (Equiv.Perm (Fin n)) c
 
 /-- Membership in the stabilizer of a cell means fixing that cell under restriction. -/
 theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
-    σ ∈ MulAction.stabilizer (Equiv.Perm (Fin n)) c ↔ B.restrict σ.toEmbedding c = c := by
-  rw [← inv_mem_iff, MulAction.mem_stabilizer_iff, smul_def, inv_inv]
+    σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
+  letI := B.permAction n
+  rw [← inv_mem_iff, stabilizer, MulAction.mem_stabilizer_iff, permAction_smul, inv_inv]
 
 /-- A natural transformation commutes with restriction along injections. -/
 -- Apply the restriction rule before NatTrans.naturality_apply expands it to functor maps.
