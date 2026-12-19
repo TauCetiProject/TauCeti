@@ -89,7 +89,7 @@ theorem exists_cnf_encard_derivable_eq (s : Finset V) :
 
 /-- An unsatisfiable formula of width at most two has a resolution refutation without
 repeated clauses, still of width at most two and of length at most `2 * n ^ 2 + n + 1`. -/
-theorem exists_isDerivation_length_le_of_card_le_two {F : CNF V}
+theorem exists_isDerivation_length_le_of_card_le_two_of_not_satisfiable {F : CNF V}
     (hF : ∀ C ∈ F, C.card ≤ 2) (h : ¬ Satisfiable (F : Set (Clause V))) :
     ∃ L, IsDerivation (F : Set (Clause V)) L ∧ ∅ ∈ L ∧ L.Nodup ∧
       (∀ C ∈ L, C.card ≤ 2) ∧ L.length ≤ 2 * F.vars.card ^ 2 + F.vars.card + 1 := by
