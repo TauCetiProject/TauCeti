@@ -388,6 +388,16 @@ lemma toEquiv_braiding_inv_natAdd (n m : FiniteBijection) (i : Fin n.len) :
     (β_ n m).inv.toEquiv (Fin.natAdd m.len i) = Fin.castAdd m.len i := by
   rw [toEquiv_braiding_inv, finAddFlip_apply_natAdd]
 
+/-- Appending the empty block preserves each coordinate. -/
+@[simp]
+lemma rightUnitor_hom (n : FiniteBijection) : (ρ_ n).hom = 𝟙 n :=
+  hom_ext fun _ ↦ rfl
+
+/-- The inverse right unitor preserves each coordinate. -/
+@[simp]
+lemma rightUnitor_inv (n : FiniteBijection) : (ρ_ n).inv = 𝟙 n :=
+  hom_ext fun _ ↦ rfl
+
 end FiniteBijection
 
 end TauCeti
