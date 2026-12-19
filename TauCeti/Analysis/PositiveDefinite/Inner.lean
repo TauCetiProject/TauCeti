@@ -55,6 +55,12 @@ theorem IsInnerStationary.isPositiveDefiniteSub {G : Type*} [AddCommGroup G]
     [InnerProductSpace ℂ H] {X : G → H}
     (h : IsInnerStationary ℂ X) : IsPositiveDefiniteSub (fun t ↦ ⟪X 0, X t⟫_ℂ) := by
   -- The subtraction convention for positive definiteness reverses the two Gram indices.
-  exact isPositiveDefiniteSub_iff_posSemidef.mpr (h.posSemidef id).transpose
+  have heq : (Matrix.of fun i j : G ↦ ⟪X 0, X (id j - id i)⟫_ℂ).transpose =
+      fun a b : G ↦ ⟪X 0, X (a - b)⟫_ℂ := by
+    ext a b
+    simp only [Matrix.transpose_apply, Matrix.of_apply, id_eq]
+  apply isPositiveDefiniteSub_iff_posSemidef.mpr
+  rw [← heq]
+  exact (h.posSemidef id).transpose
 
 end TauCeti
