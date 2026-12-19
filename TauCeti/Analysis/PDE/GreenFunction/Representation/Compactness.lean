@@ -90,22 +90,25 @@ theorem exists_subseq_tendsto_integral_ballGreenKernelL1
   have hfin (k : ℕ) : IsFiniteMeasure ((ν k).restrict (ball 0 1)) :=
     isFiniteMeasure_restrict.2 ((hν k).trans_lt ENNReal.coe_lt_top).ne
   let ρ : ℕ → FiniteMeasure (EuclideanSpace ℝ (Fin n)) := fun k => ⟨_, hfin k⟩
+  have hρν (k : ℕ) : (ρ k : Measure (EuclideanSpace ℝ (Fin n))) = (ν k).restrict (ball 0 1) :=
+    FiniteMeasure.toMeasure_mk _ _
   have hρ (k : ℕ) : ρ k ∈ {μ : FiniteMeasure (EuclideanSpace ℝ (Fin n)) |
       μ.mass ≤ C ∧ μ (closedBall 0 1)ᶜ = 0} := by
     refine ⟨?_, (FiniteMeasure.null_iff_toMeasure_null _ _).2 ?_⟩
-    · rw [← ENNReal.coe_le_coe, FiniteMeasure.ennreal_mass, FiniteMeasure.toMeasure_mk,
-        Measure.restrict_apply_univ]
+    · rw [← ENNReal.coe_le_coe, FiniteMeasure.ennreal_mass, hρν, Measure.restrict_apply_univ]
       exact hν k
-    · rw [FiniteMeasure.toMeasure_mk, Measure.restrict_apply' measurableSet_ball,
+    · rw [hρν, Measure.restrict_apply' measurableSet_ball,
         (disjoint_compl_left_iff_subset.2 ball_subset_closedBall).inter_eq, measure_empty]
   -- Prokhorov's theorem on the compact closed ball gives a weakly convergent subsequence.
   obtain ⟨μ, ⟨hμC, hμK⟩, φ, hφ, hlim⟩ :=
     (isCompact_setOfPred_finiteMeasure_le_of_isCompact C (isCompact_closedBall 0 1)).tendsto_subseq
       hρ
-  refine ⟨μ, φ, hφ, hμC, (FiniteMeasure.null_iff_toMeasure_null _ _).1 hμK,
-    fun g => FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hlim g, ?_⟩
+  refine ⟨μ, φ, hφ, hμC, (FiniteMeasure.null_iff_toMeasure_null _ _).1 hμK, fun g => ?_, ?_⟩
+  · simpa only [Function.comp_apply, hρν] using
+      FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hlim g
   -- The Green kernel vanishes off the ball, so it sees only the restrictions.
   refine (((continuous_integral_ballGreenKernelL1 n).tendsto μ).comp hlim).congr fun k => ?_
+  rw [Function.comp_apply, Function.comp_apply, hρν]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy =>
     ballGreenKernelL1_of_notMem_ball hy
 
