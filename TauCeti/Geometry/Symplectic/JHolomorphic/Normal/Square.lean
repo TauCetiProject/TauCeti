@@ -32,8 +32,8 @@ related by `N ν' = ν ∘ φ` near `x`
 The case of interest is a covering square. Neither `v ∘ g` nor `f ∘ φ` needs to be injective, so the
 statement applies when `φ` and `v` are coverings, such as the universal covering `ℂ → ℂ ⧸ Λ` of a
 torus and the covering `(ℝ × ℝ) × M → (ℝ / ℤ) × Y` of a symplectic suspension, with `Y` the mapping
-torus of a surface map: the normal operator of an embedded curve `f` may be computed on a lift `g` of
-its parametrization to covers of its domain and of the ambient manifold. When `φ` or `v` is the
+torus of a surface map: the normal operator of an embedded curve `f` may be computed on a lift `g`
+of its parametrization to covers of its domain and of the ambient manifold. When `φ` or `v` is the
 identity, `v ∘ g` or `f ∘ φ` is itself an embedding, and these cases are treated, the first one
 without invertibility of `dv`, in
 `TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_normalMap` and
