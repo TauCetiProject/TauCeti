@@ -447,11 +447,9 @@ private theorem mixedSwapLinearMap_apply (j : Fin n) (ε : R) (v : V) :
 /-- For an idempotent `ε`, the map `v ↦ (1 - ε) v + ε sⱼ(v)` is an involution. -/
 private theorem involutive_mixedSwapLinearMap (j : Fin n) {ε : R} (hε : IsIdempotentElem ε) :
     Function.Involutive (mixedSwapLinearMap j ε) := fun v ↦ by
-  have h₁ : (1 - ε) * (1 - ε) = 1 - ε := by linear_combination hε.eq
-  have h₂ : (1 - ε) * ε = 0 := by linear_combination -hε.eq
-  have h₃ : ε * (1 - ε) = 0 := by linear_combination -hε.eq
   simp only [mixedSwapLinearMap_apply, map_add, map_smul, splitEvenSwap_apply_apply, smul_add,
-    smul_smul, h₁, h₂, h₃, hε.eq, zero_smul, add_zero, zero_add]
+    smul_smul, hε.one_sub.eq, hε.one_sub_mul_self, hε.mul_one_sub_self, hε.eq, zero_smul,
+    add_zero, zero_add]
   rw [← add_smul, sub_add_cancel, one_smul]
 
 /-- For an idempotent `ε`, the map `v ↦ (1 - ε) v + ε sⱼ(v)` preserves the split form. -/
@@ -481,6 +479,18 @@ theorem splitEvenMixedSwap_apply (j : Fin n) {ε : R} (hε : IsIdempotentElem ε
     (splitEvenMixedSwap j hε : V ≃ₗ[R] V) v =
       (1 - ε) • v + ε • (splitEvenSwap R j : V ≃ₗ[R] V) v := by
   rw [splitEvenMixedSwap, Subgroup.coe_mk, LinearEquiv.coe_ofInvolutive, mixedSwapLinearMap_apply]
+
+/-- The mixture of the identity and the swap `sⱼ` along the idempotent `0` is the identity. -/
+@[simp]
+theorem splitEvenMixedSwap_zero (j : Fin n) (hε : IsIdempotentElem (0 : R)) :
+    splitEvenMixedSwap j hε = 1 :=
+  Subtype.ext <| LinearEquiv.ext fun v ↦ by simp [splitEvenMixedSwap_apply]
+
+/-- The mixture of the identity and the swap `sⱼ` along the idempotent `1` is `sⱼ`. -/
+@[simp]
+theorem splitEvenMixedSwap_one (j : Fin n) (hε : IsIdempotentElem (1 : R)) :
+    splitEvenMixedSwap j hε = splitEvenSwap R j :=
+  Subtype.ext <| LinearEquiv.ext fun v ↦ by simp [splitEvenMixedSwap_apply]
 
 end Swap
 

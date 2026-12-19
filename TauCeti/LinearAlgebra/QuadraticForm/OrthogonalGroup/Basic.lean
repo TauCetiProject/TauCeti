@@ -446,6 +446,7 @@ open TauCeti.QuadraticMap (orthogonalGroup orthogonalGroupEquivIsometryEquiv
 
 /-- The self-isometry of a product of orthogonal automorphisms is the composite of their
 self-isometries. -/
+@[simp]
 theorem orthogonalGroupEquivIsometryEquiv_mul (f g : orthogonalGroup Q) :
     orthogonalGroupEquivIsometryEquiv Q (f * g) =
       (orthogonalGroupEquivIsometryEquiv Q g).trans (orthogonalGroupEquivIsometryEquiv Q f) :=

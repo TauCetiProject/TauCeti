@@ -186,9 +186,9 @@ theorem splitEvenDickson_mul (g h : QuadraticMap.orthogonalGroup (splitEvenForm 
   apply splitEvenDickson_eq_of_evenEquivOfIsometry
     (b := 1 - (splitEvenDickson g + splitEvenDickson h -
       2 * splitEvenDickson g * splitEvenDickson h))
-  rw [QuadraticMap.orthogonalGroupEquivIsometryEquiv_mul, ← evenEquivOfIsometry_trans,
-    AlgEquiv.trans_apply]
-  simp only [evenEquivOfIsometry_splitEvenCentralIdempotent, map_add, map_smul, map_sub, map_one]
+  simp only [QuadraticMap.orthogonalGroupEquivIsometryEquiv_mul, ← evenEquivOfIsometry_trans,
+    AlgEquiv.trans_apply, evenEquivOfIsometry_splitEvenCentralIdempotent, map_add, map_smul,
+    map_sub, map_one]
   module
 
 /-- The identity has Dickson invariant `0`. -/
@@ -253,7 +253,6 @@ theorem splitEvenDickson_splitEvenSwap (j : Fin n) :
 @[simp]
 theorem splitEvenDickson_splitEvenMixedSwap (j : Fin n) {ε : R} (hε : IsIdempotentElem ε) :
     splitEvenDickson (splitEvenMixedSwap j hε) = ε := by
-  have hε' : ε * (1 - ε) = 0 := hε.mul_one_sub_self
   -- The automorphism of the mixture is the same mixture of the identity and the automorphism of
   -- the swap.
   have hmix (x : CliffordAlgebra q) :
@@ -268,9 +267,8 @@ theorem splitEvenDickson_splitEvenMixedSwap (j : Fin n) {ε : R} (hε : IsIdempo
         splitEvenMixedSwap_apply, map_add, map_smul]
     | mul x y hx hy =>
       rw [map_mul, map_mul, hx, hy]
-      simp only [add_mul, mul_add, smul_mul_smul_comm]
-      rw [show (1 - ε) * ε = 0 by rw [mul_comm, hε'], hε', hε.one_sub.eq, hε.eq, zero_smul,
-        zero_smul, add_zero, zero_add]
+      simp only [add_mul, mul_add, smul_mul_smul_comm, hε.one_sub.eq, hε.one_sub_mul_self,
+        hε.mul_one_sub_self, hε.eq, zero_smul, add_zero, zero_add]
     | add x y hx hy => rw [map_add, map_add, hx, hy]; module
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1 - ε)
   apply Subtype.ext

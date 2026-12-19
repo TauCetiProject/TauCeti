@@ -146,16 +146,15 @@ private theorem str_prod_eq_zero_of_odd {l : List V} (hl : Odd l.length) :
   simp only [hne, ↓reduceIte] at h
   have h' : (1 - z) * (l.map (ι q)).prod = (l.map (ι q)).prod * z := by
     rw [sub_mul, one_mul, h, mul_sub, mul_one, sub_sub_cancel]
-  have hz : z * z = z := isIdempotentElem_coe_splitEvenCentralIdempotent.eq
-  have hz' : (1 - z) * (1 - z) = 1 - z := isIdempotentElem_coe_splitEvenCentralIdempotent.one_sub.eq
+  have hz : IsIdempotentElem z := isIdempotentElem_coe_splitEvenCentralIdempotent
   have hγ : (grading : CliffordAlgebra q) = (1 - z) - z := by
     rw [grading]
     module
   rw [str_apply, hγ, sub_mul, map_sub, map_sub,
-    trace_spinAction_mul_eq_zero hz'
-      (by rw [h', mul_assoc, mul_sub, mul_one, hz, sub_self, mul_zero]),
-    trace_spinAction_mul_eq_zero hz
-      (by rw [h, mul_assoc, sub_mul, one_mul, hz, sub_self, mul_zero]), sub_zero]
+    trace_spinAction_mul_eq_zero hz.one_sub.eq
+      (by rw [h', mul_assoc, hz.mul_one_sub_self, mul_zero]),
+    trace_spinAction_mul_eq_zero hz.eq (by rw [h, mul_assoc, hz.one_sub_mul_self, mul_zero]),
+    sub_zero]
 
 /-- The supertrace vanishes on an element commuting with `ι e`, for a vector `e` paired with some
 `f` by the polar form. -/
@@ -168,13 +167,6 @@ private theorem str_eq_zero_of_commute {e f : V} (hef : polar q e f = 1) {x : Cl
     _ = str (x * ι q e * ι q f) + str (x * ι q f * ι q e) := by
         rw [mul_add, map_add, ← mul_assoc, ← mul_assoc]
     _ = 0 := by rw [h2, add_neg_cancel]
-
-/-- A word of length less than `2n` in `Fin n ⊕ Fin n` misses some letter. -/
-private theorem exists_notMem_of_length_lt {w : List (Fin n ⊕ Fin n)} (hw : w.length < 2 * n) :
-    ∃ x, x ∉ w := by
-  obtain ⟨x, -, hx⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := w.toFinset)
-    (t := Finset.univ) (w.toFinset_card_le.trans_lt (by simpa [two_mul] using hw))
-  exact ⟨x, by simpa using hx⟩
 
 /-- **The supertrace vanishes below the top degree**: it kills products of fewer than `2n`
 vectors. -/
@@ -189,7 +181,9 @@ private theorem str_eq_zero_of_mem_filtration {k : ℕ} (hk : k < 2 * n) {x : Cl
       (w.map (splitEvenDualBasis R n)).map (ι q) from (List.map_map ..).symm]
     rcases Nat.even_or_odd w.length with he | ho
     · -- A letter `x₀` missing from the word: its partner commutes with the whole product.
-      obtain ⟨x₀, hx₀⟩ := exists_notMem_of_length_lt (hw.trans_lt hk)
+      obtain ⟨x₀, hx₀⟩ := Cardinal.exists_notMem_of_length_lt w <| by
+        rw [Cardinal.mk_fintype, Fintype.card_sum, Fintype.card_fin, ← two_mul]
+        exact_mod_cast hw.trans_lt hk
       refine str_eq_zero_of_commute (e := splitEvenDualBasis R n x₀.swap)
         (f := splitEvenDualBasis R n x₀) (by simp)
         (commute_ι_prod_map_ι_of_forall_isOrtho (fun v hv ↦ ?_) (by rwa [List.length_map]))
