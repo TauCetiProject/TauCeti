@@ -10,13 +10,15 @@ public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 public import TauCeti.Dynamics.Flow.Stable
 -- Private: used only to recognize a differentiable curve with zero derivative as constant.
 import Mathlib.Analysis.Calculus.MeanValue
--- Private: monotonicity from the derivative, the derivative of the norm and the gradient of `-f`
--- in the energy-barrier argument.
+-- Private: monotonicity from the derivative and the gradient of `-f` in the energy-barrier
+-- argument.
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 -- Private: time reversal of the integral curves of a vector field.
 import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.Calculus.Gradient
+-- Private: the cost of crossing an annulus, in the energy-barrier argument.
+import TauCeti.Analysis.ODE.Barrier
 import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
@@ -222,43 +224,6 @@ theorem IsNegativeGradient.reverse (hφ : IsNegativeGradient φ f) :
     simpa only [_root_.Flow.reverse_apply] using (hφ.isIntegralCurve z).comp_neg_neg_gradient
 
 omit [CompleteSpace E] in
-/-- Along an integral curve of `V`, `f + c * dist (·) x` is antitone on a time interval in whose
-interior the curve avoids `x` and `f` decreases at rate at least `c` times the speed `‖V‖`: there
-the value of `f` drops at least `c` times as fast as the curve can move away from `x`. -/
-private theorem antitoneOn_add_mul_dist {V : E → E} {γ : ℝ → E}
-    (hγ : IsIntegralCurve γ (fun _ w ↦ V w)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
-    {c a b : ℝ} (hc : 0 ≤ c)
-    (hann : ∀ τ ∈ Ioo a b, γ τ ≠ x ∧ c * ‖V (γ τ)‖ ≤ -fderiv ℝ f (γ τ) (V (γ τ))) :
-    AntitoneOn (fun τ ↦ f (γ τ) + c * dist (γ τ) x) (Icc a b) := by
-  simp only [dist_eq_norm]
-  apply antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc a b)
-    (f' := fun τ ↦ fderiv ℝ f (γ τ) (V (γ τ)) + c * fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ)))
-  · exact ((continuous_iff_continuousAt.2 fun τ ↦
-      (hf τ).continuousAt.comp hγ.continuous.continuousAt).add
-        (continuous_const.mul ((hγ.continuous.sub continuous_const).norm))).continuousOn
-  · intro τ hτ
-    rw [interior_Icc] at hτ
-    have hnorm : HasDerivAt (fun σ ↦ ‖γ σ - x‖)
-        (fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ))) τ :=
-      ((contDiffAt_norm ℝ (sub_ne_zero.2 (hann τ hτ).1)).differentiableAt
-        one_ne_zero).hasFDerivAt.comp_hasDerivAt τ ((hγ τ).sub_const x)
-    exact (((hf τ).hasFDerivAt.comp_hasDerivAt τ (hγ τ)).add
-      (hnorm.const_mul c)).hasDerivWithinAt
-  · intro τ hτ
-    rw [interior_Icc] at hτ
-    -- The derivative of the norm has operator norm at most one.
-    have hL : fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ)) ≤ ‖V (γ τ)‖ :=
-      calc fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ))
-          ≤ ‖fderiv ℝ (‖·‖) (γ τ - x)‖ * ‖V (γ τ)‖ :=
-            (Real.le_norm_self _).trans (ContinuousLinearMap.le_opNorm _ _)
-        _ ≤ 1 * ‖V (γ τ)‖ := by
-            gcongr
-            simpa using norm_fderiv_le_of_lipschitz ℝ (f := fun v : E ↦ ‖v‖)
-              (x₀ := γ τ - x) lipschitzWith_one_norm
-        _ = ‖V (γ τ)‖ := one_mul _
-    nlinarith [(hann τ hτ).2]
-
-omit [CompleteSpace E] in
 /-- **An energy barrier confines the trajectories of a gradient-like field.** Let `γ` solve
 `γ' = V(γ)`, and let `f` be nonincreasing along it, bounded below there by `m`, and decreasing at
 the rate `c ‖V w‖ ≤ -df_w(V w)` on the open annulus `s < dist w x < r`. If `γ` is within distance
@@ -286,25 +251,11 @@ theorem _root_.IsIntegralCurve.dist_le_of_lt_add_mul {V : E → E} {γ : ℝ →
   have hbefore : ∀ τ, a ≤ τ → τ < b → dist (γ τ) x < r := fun τ h0 hτ ↦ by
     by_contra! hh
     exact (not_le.2 hτ) (csInf_le hAbdd ⟨⟨h0, hτ.le.trans hbA.1.2⟩, hh⟩)
-  -- `a'` is the last time before `b` at which the trajectory is within distance `s`.
-  set B : Set ℝ := {τ ∈ Icc a b | dist (γ τ) x ≤ s}
-  have hBbdd : BddAbove B := ⟨b, fun τ hτ ↦ hτ.1.2⟩
-  have haB : sSup B ∈ B :=
-    (isClosed_Icc.inter (isClosed_le hcontD continuous_const)).csSup_mem
-      ⟨a, ⟨le_rfl, hbA.1.1⟩, has⟩ hBbdd
-  set a' := sSup B
-  have hafter : ∀ τ, a' < τ → τ ≤ b → s < dist (γ τ) x := fun τ hτ hτb ↦ by
-    by_contra! hh
-    exact (not_le.2 hτ) (le_csSup hBbdd ⟨⟨haB.1.1.trans hτ.le, hτb⟩, hh⟩)
-  -- Between `a'` and `b` the trajectory crosses the annulus, losing `c * (r - s)` of `f`.
-  have hs0 : 0 ≤ s := dist_nonneg.trans has
-  have hF := antitoneOn_add_mul_dist hγ hf hc (x := x) (fun τ hτ ↦
-    ⟨fun hEq ↦ by linarith [hafter τ hτ.1 hτ.2.le, dist_eq_zero.2 hEq],
-      hbar _ (hafter τ hτ.1 hτ.2.le) (hbefore τ (haB.1.1.trans hτ.1.le) hτ.2)⟩)
-    ⟨le_rfl, haB.1.2⟩ ⟨haB.1.2, le_rfl⟩ haB.1.2
-  have hfa' : f (γ a') ≤ f (γ a) := hanti haB.1.1
-  have hcb : c * r ≤ c * dist (γ b) x := mul_le_mul_of_nonneg_left hbA.2 hc
-  have hca : c * dist (γ a') x ≤ c * s := mul_le_mul_of_nonneg_left haB.2 hc
+  -- Between `a` and `b` the trajectory crosses the annulus, losing `c * (r - s)` of `f`.
+  have hcross := TauCeti.mul_sub_le_sub_of_dist_le_of_le_dist hbA.1.1 hγ.continuous.continuousOn
+    (continuous_iff_continuousAt.2 fun τ ↦
+      (hf τ).continuousAt.comp hγ.continuous.continuousAt).continuousOn (hanti.antitoneOn _)
+    (fun τ _ ↦ hγ τ) (fun τ _ ↦ hf τ) hc hbar has (fun τ hτ ↦ hbefore τ hτ.1 hτ.2) hbA.2
   linarith [hm b]
 
 omit [CompleteSpace E] in
