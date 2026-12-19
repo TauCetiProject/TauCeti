@@ -45,9 +45,10 @@ vanishes on `W` and has a primitive, `α = df`. When does `α` have a primitive 
 Since `df = 0` on `W`, the function `f` is locally constant on `W`: it is constant on each
 connected component of `W`. The primitives of `α` are the functions `f - c` with `c` locally
 constant on `M`, so `α` has a primitive vanishing on `W` exactly when the function `f|_W` extends
-to a locally constant function `c` on `M`, and then `f - c` is such a primitive. That is, one
-constant is subtracted on each connected component of `M`, and it must equal the value of `f` on
-every component of `W` inside that component of `M`; on a component of `M` not meeting `W` the
+to a locally constant function `c` on `M`, and then `f - c` is such a primitive
+(`TauCeti.exists_mextDerivₗ_eq_and_forall_eq_zero_iff`, for any subset in place of `W`). That is,
+one constant is subtracted on each connected component of `M`, and it must equal the value of `f`
+on every component of `W` inside that component of `M`; on a component of `M` not meeting `W` the
 constant is arbitrary. In cohomological terms, the obstruction is the class of `f|_W` in
 `H⁰(W) / r(H⁰(M))`, which the connecting map embeds in `H¹(M, W)`, where it is the class
 `δ [f|_W] = [(α, 0)]` of the relative cocycle `(α, 0)`
@@ -68,11 +69,8 @@ The results need no finite dimensionality, separation or countability of `M`.
 * `TauCeti.relativeDeRhamCohomology.π_zero_injective`: exactness at `H⁰(M, W)`.
 * `TauCeti.isLocallyConstant_restrict_of_mpullback_mextDerivₗ_eq_zero`: a function whose
   differential vanishes on `W` is locally constant on `W`.
-* `TauCeti.exists_mextDerivₗ_eq_and_forall_eq_zero_iff`: a function `f` on `M` differs from a
-  function vanishing on a set `s` (not necessarily open) by a locally constant function exactly
-  when `f|_s` extends to a locally constant function on `M`.
-* `TauCeti.exists_mextDerivₗ_eq_and_mpullback_eq_zero_iff`: when `df` vanishes on `W`, this
-  happens exactly when the class of `f|_W` in `H⁰_dR(W)` is a restriction.
+* `TauCeti.exists_mextDerivₗ_eq_and_mpullback_eq_zero_iff`: when `df` vanishes on `W`, it has a
+  primitive vanishing on `W` exactly when the class of `f|_W` in `H⁰_dR(W)` is a restriction.
 * `TauCeti.relativeDeRhamCohomology.mk_mextDerivₗ_prod_zero_eq_zero_iff`: and exactly when the
   relative class `[(df, 0)] ∈ H¹(M, W)` vanishes.
 
@@ -272,28 +270,6 @@ theorem isLocallyConstant_restrict_of_mpullback_mextDerivₗ_eq_zero (f : Smooth
   convert (mem_closedForms_zero_iff I _).mp h using 2 with x
   rw [SmoothForm.mpullback_apply]
   exact congrArg (f.val x) (Subsingleton.elim _ _)
-
-/-- **Primitives vanishing on a subset.** A smooth function `f` on `M` differs by a locally
-constant function from a smooth function vanishing on a set `s ⊆ M`, that is, `df` has a primitive
-vanishing on `s`, exactly when `f|_s` is the restriction of a locally constant function `c` on `M`;
-then `f - c` is such a primitive. The set `s` need not be open. -/
-theorem exists_mextDerivₗ_eq_and_forall_eq_zero_iff (s : Set M) (f : SmoothForm I M ℝ 0) :
-    (∃ g : SmoothForm I M ℝ 0, mextDerivₗ I (F := ℝ) 0 g = mextDerivₗ I (F := ℝ) 0 f ∧
-        ∀ x ∈ s, g.val x 0 = 0) ↔
-      ∃ c : LocallyConstant M ℝ, ∀ x ∈ s, c x = f.val x 0 := by
-  constructor
-  · rintro ⟨g, hdg, hg⟩
-    have hfg : f - g ∈ closedForms I M 0 := by
-      rw [mem_closedForms_iff_mextDerivₗ_eq_zero, map_sub, hdg, sub_self]
-    refine ⟨closedFormsZeroEquiv I M ⟨f - g, hfg⟩, fun x hx ↦ ?_⟩
-    have hgx : g.val x ![] = 0 := (congrArg (g.val x) (Subsingleton.elim _ _)).trans (hg x hx)
-    simp [hgx]
-  · rintro ⟨c, hc⟩
-    set c' := ((closedFormsZeroEquiv I M).symm c).val
-    have hdc : mextDerivₗ I (F := ℝ) 0 c' = 0 :=
-      (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp ((closedFormsZeroEquiv I M).symm c).property
-    refine ⟨f - c', by rw [map_sub, hdc, sub_zero], fun x hx ↦ ?_⟩
-    simp [c', hc x hx]
 
 /-- **The obstruction to a primitive vanishing on an open subset.** Let `f` be a smooth function on
 `M` whose restriction `f|_W` is a closed `0`-form on `W`, that is, `df` vanishes on `W`. Then `df`
