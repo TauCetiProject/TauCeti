@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
+import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Derivation
 
 /-!
 # Witten's frame formula for the Hessian term in every degree
@@ -28,8 +29,18 @@ formula** for every metric and in every positive degree: in an orthonormal basis
 (`TauCeti.wittenHessianEnd_apply`), with `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`.
 In degree `0` and in the top degree `K_f(x)` is multiplication by `(Δf)(x)` and by `-(Δf)(x)`
 (`TauCeti.wittenHessianEnd_zero`, `TauCeti.wittenHessianEnd_top`); in the top degree the frame
-formula reduces to the latter, since there `eⁱ ∧ a = 0` and `eⁱ ∧ ι_{eⱼ} a = δᵢⱼ a`. On Euclidean
-space the formula is `TauCeti.wittenHessianEnd_model_apply`.
+formula reduces to the latter, since there `eⁱ ∧ a = 0` and `eⁱ ∧ ι_{eⱼ} a = δᵢⱼ a`.
+
+Equivalently, writing `∇_v grad f` for the Levi-Civita derivative of the gradient, the Hessian
+endomorphism with `Hess f(v, w) = ⟪∇_v grad f, w⟫`, on forms of degree `k + 1`
+
+`(K_f α)(v₀, …, vₖ) = 2 ∑ₚ α(v₀, …, ∇_{vₚ} grad f, …, vₖ) - (div grad f) α(v₀, …, vₖ)`
+
+(`TauCeti.wittenHessianTerm_apply`): `K_f` is twice the derivation of forms induced by the Hessian
+endomorphism, which applies it to one argument at a time and sums
+(`LinearMap.alternatingDerivation`), minus the Laplace–Beltrami operator `div grad f`. This follows
+from the frame formula and the identity `∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}] = 2 D_H - tr H` for a
+symmetric endomorphism `H` (`TauCeti.sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply`).
 
 Below the top degree, write `G = grad f`, `∇` for the Levi-Civita connection and the connection
 it induces on forms, `ε_u = ⟪u, ·⟫ ∧ ·` (`TauCeti.wedgeCovector`) and `ι_u` for the contraction
@@ -61,6 +72,8 @@ The covariant derivatives of `α` cancel in their sum, and expanding
   the operator `d^*(df ∧ ·) + df ∧ d^*` in an orthonormal frame.
 * `TauCeti.wittenHessianEnd_apply`: **Witten's frame formula** for the Hessian term in every
   positive degree.
+* `TauCeti.wittenHessianTerm_apply`: on forms of positive degree,
+  `(K_f α)(v) = 2 ∑ₚ α(v₀, …, ∇_{vₚ} grad f, …, vₖ) - (div grad f) α(v)`.
 
 ## References
 
@@ -158,8 +171,7 @@ the Witten Laplacian acts on alternating forms at `x` by
 
 `K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}] a`,
 
-where `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`. On Euclidean space this is
-`TauCeti.wittenHessianEnd_model_apply`. -/
+where `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`. -/
 theorem wittenHessianEnd_apply [T2Space M] (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (hkl : k + 1 + l = m) (x : M) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (a : TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
@@ -203,5 +215,28 @@ theorem wittenHessianEnd_apply [T2Space M] (o : Manifold.Orientation I M (Fin m)
   · rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient,
       ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
       Manifold.hessian_symm x (f.contMDiff.contMDiffAt.of_le (by simp))]
+
+/-- **The Hessian term on forms of positive degree**: for a smooth `(k + 1)`-form `α` on an
+oriented Riemannian manifold,
+
+`(K_f α)(v₀, …, vₖ) = 2 ∑ₚ α(v₀, …, ∇_{vₚ} grad f, …, vₖ) - (div grad f) α(v₀, …, vₖ)`,
+
+where `∇_{vₚ} grad f` is the Levi-Civita derivative of the gradient, so that
+`⟪∇_v grad f, w⟫ = Hess f(v, w)`. Thus `K_f` is twice the derivation of forms induced by the
+Hessian endomorphism, plus multiplication by `Δf = -div grad f`. -/
+theorem wittenHessianTerm_apply [T2Space M] (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (hkl : k + 1 + l = m) (α : SmoothForm I M ℝ (k + 1)) (x : M)
+    (v : Fin (k + 1) → TangentSpace I x) :
+    (wittenHessianTerm o f hkl α).val x v =
+      2 * ∑ p, α.val x
+          (Function.update v p (leviCivitaConnection I M (Manifold.mgradient I f) x (v p))) -
+        Manifold.laplaceBeltrami I f x * α.val x v := by
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hH := Manifold.inner_leviCivitaConnection_mgradient_comm x
+    (f.contMDiff.contMDiffAt.of_le (by simp))
+  rw [wittenHessianTerm_apply_eq_wittenHessianEnd, wittenHessianEnd_apply o f hkl x b]
+  simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient]
+  rw [sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply b _ hH, Manifold.laplaceBeltrami_def,
+    Manifold.divergence_eq_sum_inner I _ x b]
 
 end TauCeti
