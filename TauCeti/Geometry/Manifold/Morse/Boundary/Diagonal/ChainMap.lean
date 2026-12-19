@@ -72,6 +72,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`:
   `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + 1 ⊗ ∂₂) ∘ Δ`.
 * `morseCupProduct_comp_morseBoundary`: the Leibniz rule `δ(a ∪ b) = δa ∪ b + a ∪ δb` of the
   mod-two Morse cup product.
+* `exists_isSliceChart_stableSet_inter_stableSet` and
+  `exists_isSliceChart_unstableSet_inter_stableSet`: at a rigid Y-flow line, the intersection of
+  the two leaf stable manifolds, or of the root unstable manifold with one leaf stable manifold, is
+  flattened by a chart and transverse to the remaining manifold. These are the transverse sets into
+  which broken flow lines and trees are glued.
 
 ## References
 
@@ -108,7 +113,7 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 `q` and `r` of a Morse–Smale triple, with `ind a = ind q + ind r`, the intersection
 `W^s_{X₁}(q) ∩ W^s_{X₂}(r)` is flattened near `y` by a chart of the maximal atlas onto a subspace of
 dimension `n - ind a`, and is transverse to `W^u_{X₀}(a)` at `y`. -/
-private theorem exists_isSliceChart_stableSet_inter_stableSet (h : IsMorseSmaleTriple hX₀ hX₁ hX₂)
+theorem exists_isSliceChart_stableSet_inter_stableSet (h : IsMorseSmaleTriple hX₀ hX₁ hX₂)
     {a q r y : M} (hy : y ∈ hX₀.morseYSlice hX₁ hX₂ a q r)
     (haqr : manifoldMorseIndex 𝓘(ℝ, E) f₀ a =
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
@@ -146,7 +151,7 @@ private theorem exists_isSliceChart_stableSet_inter_stableSet (h : IsMorseSmaleT
 Y-slice from `p` to `b` and `r` of a Morse–Smale triple, with `ind p = ind b + ind r`, the
 intersection `W^u_{X₀}(p) ∩ W^s_{X₂}(r)` is flattened near `y` by a chart of the maximal atlas onto
 a subspace of dimension `ind b`, and is transverse to `W^s_{X₁}(b)` at `y`. -/
-private theorem exists_isSliceChart_unstableSet_inter_stableSet
+theorem exists_isSliceChart_unstableSet_inter_stableSet
     (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {p b r y : M}
     (hy : y ∈ hX₀.morseYSlice hX₁ hX₂ p b r)
     (hpbr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
