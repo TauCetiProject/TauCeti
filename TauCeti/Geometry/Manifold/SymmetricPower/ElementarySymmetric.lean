@@ -36,10 +36,10 @@ as a complex manifold, is affine `n`-space.
 * `Sym.coeffHomeomorph_mem_maximalAtlas`: the elementary symmetric chart belongs to the maximal
   analytic atlas of `Sym ℂ n`.
 * `Sym.coeffDiffeomorph`: the elementary symmetric chart as a biholomorphism `Sym ℂ n ≃ ℂⁿ`.
-* `Sym.continuous_eval_toMonic`: the monic polynomial of a tuple, evaluated at a point, is jointly
-  continuous in the point and the tuple.
 * `Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv`: a map into `Sym ℂ n` is holomorphic
   exactly when its elementary symmetric coordinates are.
+* `Sym.differentiableOn_eval_toMonic`: along a holomorphic map into `Sym ℂ n`, the monic
+  polynomial of the tuple, evaluated at a fixed point, is holomorphic.
 
 ## References
 
@@ -130,16 +130,6 @@ theorem coeffDiffeomorph_toHomeomorph :
 
 variable {n}
 
-/-- The monic polynomial `∏_{a ∈ s} (X - a)` of an unordered tuple `s`, evaluated at `q`, depends
-jointly continuously on `q` and `s`: read in the elementary symmetric chart, it is
-`q ^ n + ∑ i, c i * q ^ i`. -/
-theorem continuous_eval_toMonic :
-    Continuous fun p : ℂ × Sym ℂ n ↦ (toMonic p.2 : Polynomial ℂ).eval p.1 := by
-  simp only [toMonic_eq_monicOfCoeff_coeffEquiv, TauCeti.Polynomial.eval_monicOfCoeff]
-  refine (continuous_fst.pow n).add (continuous_finsetSum _ fun i _ ↦ ?_)
-  exact (((continuous_apply i).comp ((coeffHomeomorph ℂ n).continuous.comp continuous_snd)).congr
-    fun p ↦ by simp [coeffHomeomorph_apply]).mul (continuous_fst.pow _)
-
 /-- **A map into `Sym ℂ n` is holomorphic exactly when its elementary symmetric coordinates are.**
 A map `f` from a complex normed space to `Sym ℂ n`, with its elementary-symmetric charted structure
 `TauCeti.symChartedSpace`, is complex differentiable on a set `s` exactly when the lower
@@ -157,5 +147,19 @@ theorem mdifferentiableOn_iff_differentiableOn_coeffEquiv {E : Type*} [NormedAdd
       ((coeffDiffeomorph n).contMDiff.mdifferentiable (by simp)).comp_mdifferentiableOn hf
   · simpa [Function.comp_def] using
       ((coeffDiffeomorph n).symm.contMDiff.mdifferentiable (by simp)).comp_mdifferentiableOn hf
+
+/-- Along a map `f` into `Sym ℂ n`, holomorphic on `s` for the elementary-symmetric charted
+structure `TauCeti.symChartedSpace`, the monic polynomial `∏_{a ∈ f z} (X - a)` evaluated at a
+fixed point `q` is holomorphic on `s`: its coefficients are the coordinates
+`Sym.coeffEquiv ℂ n (f z)`. -/
+theorem differentiableOn_eval_toMonic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : E → Sym ℂ n} {s : Set E}
+    (hf : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+      MDifferentiableOn 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) f s) (q : ℂ) :
+    DifferentiableOn ℂ (fun z ↦ (toMonic (f z) : Polynomial ℂ).eval q) s := by
+  have hc := mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hf
+  simp only [toMonic_eq_monicOfCoeff_coeffEquiv, TauCeti.Polynomial.eval_monicOfCoeff]
+  exact (differentiableOn_const _).add (DifferentiableOn.fun_sum fun i _ =>
+    (differentiableOn_pi.1 hc i).mul_const _)
 
 end Sym
