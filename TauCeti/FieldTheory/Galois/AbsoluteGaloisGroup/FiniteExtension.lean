@@ -344,6 +344,12 @@ theorem index_range_absoluteGaloisGroupExtend :
   rw [h, Subgroup.index_comap_of_surjective _ (absoluteGaloisGroupRestrictEquiv K).surjective,
     galoisSubgroup_index]
 
+/-- The image of `G_L` in `G_K` has finite index, namely `[L : K]`
+(`TauCeti.index_range_absoluteGaloisGroupExtend`). -/
+instance finiteIndex_range_absoluteGaloisGroupExtend :
+    (absoluteGaloisGroupExtend K L σ).range.FiniteIndex :=
+  ⟨by rw [index_range_absoluteGaloisGroupExtend]; exact Module.finrank_pos.ne'⟩
+
 /-- **`G_L` as a subgroup of `G_K`.** The embedding `absoluteGaloisGroupExtend K L σ` is an
 isomorphism of topological groups onto any subgroup `U` of `G_K` that is its image: it is a
 continuous injection from a compact group to a Hausdorff one. -/
