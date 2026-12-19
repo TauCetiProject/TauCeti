@@ -102,6 +102,7 @@ theorem semilinearConj_id (g : G) : (LinearMap.id : M →ₗ[R] M).semilinearCon
   ext x; simp
 
 /-- Semilinear conjugation respects the composition of linear maps. -/
+@[simp]
 theorem semilinearConj_comp {P : Type*} [AddCommMonoid P] [Module R P] [DistribMulAction G P]
     [SMulDistribClass G R P] (f : N →ₗ[R] P) (h : M →ₗ[R] N) (g : G) :
     (f ∘ₗ h).semilinearConj g = f.semilinearConj g ∘ₗ h.semilinearConj g := by
