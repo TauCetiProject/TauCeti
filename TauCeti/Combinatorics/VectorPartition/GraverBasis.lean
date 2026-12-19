@@ -305,8 +305,8 @@ theorem mul_eq_mul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
   set w := c j • h - h j • c with hw
   have hw_apply : ∀ i, w i = c j * h i - h j * c i := fun i => by simp [hw]
   have hwA : A *ᵥ w = 0 := by
-    rw [hw, mulVec_sub, mulVec_smul, mulVec_smul, hA, mulVec_eq_zero_of_mem_circuits hc,
-      smul_zero, smul_zero, sub_zero]
+    simp only [hw, mulVec_sub, mulVec_smul, hA, mulVec_eq_zero_of_mem_circuits hc, smul_zero,
+      sub_zero]
   have hwsupp : Function.support w ⊆ Function.support c := fun i hi => by
     by_contra hci
     have hhi : h i = 0 := by rwa [← Function.notMem_support, hsupp]
