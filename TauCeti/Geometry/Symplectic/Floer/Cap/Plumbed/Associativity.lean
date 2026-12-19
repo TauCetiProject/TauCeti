@@ -69,7 +69,8 @@ their seamed four-holed sphere `TauCeti.Floer.plumbedSphereHomRight` is not prov
 * `TauCeti.Floer.SphericalCapClass.associativityGlue_vadd_left`,
   `TauCeti.Floer.SphericalCapClass.associativityGlue_vadd_middle`,
   `TauCeti.Floer.SphericalCapClass.associativityGlue_vadd_right`: the glued cap is equivariant in
-  each input cap class, so the class `q₀ -ᵥ associativityGlue …` changes by the same period.
+  each input cap class, so shifting an input cap class by a period `g` changes the class
+  `q₀ -ᵥ associativityGlue …` by `-g`.
 * `TauCeti.Floer.SphericalCapClass.associativityGlue_of_nonpos`: for the plumbed members `τ ≤ 0`
   the glued cap is that of the seamed four-holed sphere.
 * `TauCeti.Floer.SphericalCapClass.associativityGlue_eq_of_continuous`: the glued cap is constant
