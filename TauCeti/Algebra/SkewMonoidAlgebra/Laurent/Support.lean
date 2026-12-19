@@ -9,7 +9,6 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
 public import TauCeti.RingTheory.GradedAlgebra.Degree.Width
 public import Mathlib.Algebra.Group.Int.TypeTags
-public import Mathlib.Order.Int.ConditionallyCompleteOrder
 
 /-!
 # Support bounds and width of skew Laurent operators
@@ -371,6 +370,18 @@ end Semiring
 section NoZeroDivisors
 
 variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R]
+
+/-- The least exponent is additive on products of nonzero skew Laurent operators. -/
+theorem laurentInfDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).laurentInfDegree = P.laurentInfDegree + Q.laurentInfDegree :=
+  TauCeti.GradedAlgebra.minDeg_mul (laurentGrade R) hP hQ
+
+/-- The greatest exponent is additive on products of nonzero skew Laurent operators. -/
+theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree :=
+  TauCeti.GradedAlgebra.maxDeg_mul (laurentGrade R) hP hQ
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem degWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :
