@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 The integer-indexed developing matrices extend the products of step matrices to negative
 indices. The rays `devRayInt` satisfy the wall relation `devRayInt_add_devRayInt`.
 The combinatorial lift `LiftedConePoint` records rays and interiors without reducing indices
-modulo the length of the cycle. For cycles of length at least two, the
+modulo the length of the cycle. For `n ≠ 1`, the
 developing map on each lifted open star is a chart followed by a linear map
 (`developingMap_eq_devMatrixInt_mulVec_chart`). Translation by a full period acts by
 the monodromy matrix (`developingMap_deck`).
@@ -99,19 +99,14 @@ theorem devMatrixInt_sub_one {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
 theorem devMatrixInt_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℤ) :
     devMatrixInt d (a + b) =
       devMatrixInt d a * devMatrixInt (fun i ↦ d (i + (a : ZMod n))) b := by
-  have hw (z : ℤ) : affineWeight (fun i ↦ d (i + (a : ZMod n))) (z : ZMod n) =
-      affineWeight d ((a + z : ℤ) : ZMod n) := by
-    by_cases h : n = 1
-    · subst n
-      simp [Subsingleton.elim (a : ZMod 1) 0]
-    · simp [affineWeight_of_ne_one h, add_comm]
   induction b using Int.induction_on with
   | zero => simp
   | succ z ih =>
-    rw [← add_assoc, devMatrixInt_add_one, ih, devMatrixInt_add_one, hw, mul_assoc]
+    rw [← add_assoc, devMatrixInt_add_one, ih, devMatrixInt_add_one, affineWeight_shift,
+      Int.cast_add, mul_assoc]
   | pred z ih =>
-    rw [← add_sub_assoc, devMatrixInt_sub_one, ih, devMatrixInt_sub_one, hw, add_sub_assoc,
-      mul_assoc]
+    rw [← add_sub_assoc, devMatrixInt_sub_one, ih, devMatrixInt_sub_one, affineWeight_shift,
+      ← Int.cast_add, add_sub_assoc, mul_assoc]
 
 /-- A whole number of turns gives the corresponding power of monodromy. -/
 theorem devMatrixInt_mul_length {n : ℕ} (d : ZMod n → ℤ) (k : ℤ) :
@@ -336,8 +331,8 @@ theorem proj_mem_openStar (n : ℕ) {z : ℤ} {p : LiftedConePoint R} (hp : p �
     p.proj n ∈ CycleConePoint.openStar (z : ZMod n) := by
   rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩ <;> simp
 
-/-- The two adjacent cones of a lifted star stay distinct when the cycle has length other
-than one. -/
+/-- For `n ≠ 1`, projection is a bijection from the lifted open star at `z` onto the open star
+at `z mod n`. -/
 theorem bijOn_proj_openStar {n : ℕ} (hn : n ≠ 1) (z : ℤ) :
     Set.BijOn (proj (R := R) n) (openStar z) (CycleConePoint.openStar (z : ZMod n)) := by
   have := ZMod.nontrivial_iff.mpr hn

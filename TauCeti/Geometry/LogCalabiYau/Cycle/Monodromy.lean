@@ -120,11 +120,9 @@ def monodromy {n : ℕ} (d : ZMod n → ℤ) : SL(2, ℤ) := devMatrix d n
 theorem monodromy_def {n : ℕ} (d : ZMod n → ℤ) : monodromy d = devMatrix d n := (rfl)
 
 /-- Reindexing the cycle by `i ↦ i + a` shifts the effective weights. -/
-theorem affineWeight_shift {n : ℕ} (d : ZMod n → ℤ) (a m : ℕ) :
-    affineWeight (fun i => d (i + (a : ZMod n))) m = affineWeight d ((a + m : ℕ) : ZMod n) := by
-  by_cases hn1 : n = 1
-  · subst hn1; simp [Subsingleton.elim ((m : ZMod 1) + a) (a + m : ℕ)]
-  · simp [affineWeight_of_ne_one hn1, add_comm]
+theorem affineWeight_shift {n : ℕ} (d : ZMod n → ℤ) (a m : ZMod n) :
+    affineWeight (fun i ↦ d (i + a)) m = affineWeight d (a + m) := by
+  simp only [affineWeight, add_comm m a]
 
 /-- Multiplicativity of `devMatrix` under addition of step counts. -/
 theorem devMatrix_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) :
@@ -132,7 +130,8 @@ theorem devMatrix_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℕ) :
   induction b with
   | zero => simp
   | succ b ih =>
-    rw [← Nat.add_assoc, devMatrix_succ, ih, devMatrix_succ, affineWeight_shift, mul_assoc]
+    rw [← Nat.add_assoc, devMatrix_succ, ih, devMatrix_succ, affineWeight_shift, Nat.cast_add,
+      mul_assoc]
 
 /-- Congruence of `devMatrix` on initial segments where `affineWeight` agrees. -/
 theorem devMatrix_congr {n₁ n₂ : ℕ} {d₁ : ZMod n₁ → ℤ} {d₂ : ZMod n₂ → ℤ} (r : ℕ)
@@ -186,7 +185,7 @@ theorem monodromy_update_sub_one {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
   have hright : devMatrix (fun i => d' (i + ((k.val + 1 : ℕ) : ZMod n))) (n - (k.val + 1)) =
       devMatrix (fun i => d (i + ((k.val + 1 : ℕ) : ZMod n))) (n - (k.val + 1)) :=
     devMatrix_congr _ fun m hm => by
-      rw [affineWeight_shift, affineWeight_shift]; exact hwt (by omega) (by omega)
+      rw [affineWeight_shift, affineWeight_shift, ← Nat.cast_add]; exact hwt (by omega) (by omega)
   have hwk : affineWeight d' k.val = affineWeight d k.val - 1 := by
     by_cases hn1 : n = 1
     · subst hn1; simp [d']; ring
