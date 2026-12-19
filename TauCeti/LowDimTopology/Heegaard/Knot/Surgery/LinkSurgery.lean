@@ -172,9 +172,9 @@ theorem coeff_knotSurgeryEquivLinkSurgery_apply (c : H.knotInfinitySurgerySubmod
   rw [linkSurgeryVerticalMap_apply, linkSurgeryShift_unit, Finsupp.mapRange_apply] at h
   have h' := congr((MvPolynomial.uniqueAlgEquiv (ZMod 2) Unit $h).coeff ((A x - s).toNat + k))
   rw [AlgEquiv.apply_symm_apply, coeff_knotSurgeryVerticalMap_apply, map_mul, map_pow,
-    MvPolynomial.uniqueAlgEquiv_X, add_comm, coeff_mul_X_pow,
-    MvPolynomial.coeff_uniqueAlgEquiv] at h'
-  rw [h', add_comm]
+    MvPolynomial.uniqueAlgEquiv_X, coeff_mul_X_pow', ite_eq_left (Nat.le_add_right _ _),
+    Nat.add_sub_cancel_left, MvPolynomial.coeff_uniqueAlgEquiv] at h'
+  exact h'
 
 /-- **The identification intertwines the horizontal maps.** The horizontal map `x ↦ U^{b(x)} x` of
 `A⁻(H, s)`, with `b(x) = max(s - A(x), 0)` (the vertical map for the grading `-A` and `-s`), after
