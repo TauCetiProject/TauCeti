@@ -40,21 +40,6 @@ public section
 
 namespace MonoidHom
 
-/-- The twisted products `T k` of the entries of `b` from the index `k` on. -/
-private theorem exists_tail {M : Type*} [Monoid M] (σ : M →* M) {n : ℕ} (b : Fin (n + 1) → M) :
-    ∃ T : ℕ → M, T ((0 : Fin (n + 1)) : ℕ) =
-        (List.ofFn fun k : Fin (n + 1) => (⇑σ)^[(k : ℕ)] (b k)).prod ∧
-      (∀ j : Fin (n + 1), T j = b j * σ (T ((j : ℕ) + 1))) ∧ T (n + 1) = 1 := by
-  refine ⟨fun k => ((List.ofFn b).drop k).foldr (fun x acc => x * σ acc) 1, ?_, ?_, ?_⟩
-  · simp only [Fin.val_zero, List.drop_zero]
-    exact List.foldr_ofFn_mul_map σ b
-  · intro j
-    have hj : (j : ℕ) < (List.ofFn b).length := by rw [List.length_ofFn]; exact j.isLt
-    simp only [List.drop_eq_getElem_cons hj, List.foldr_cons, List.getElem_ofFn, Fin.eta]
-  · have h : (List.ofFn b).drop (n + 1) = [] :=
-      List.drop_eq_nil_of_le (Nat.le_of_eq List.length_ofFn)
-    simp only [h, List.foldr_nil]
-
 variable {H : Type*} [Group H]
 
 /-- Two gauges of `b` with the same first entry and the same gauged tuple are equal. -/
@@ -82,7 +67,7 @@ product `b 0 * σ (b 1) * ⋯ * σ^n (b n)` for `i = 0` and is `1` for every oth
 theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → H) :
     ∃! g : Fin (n + 1) → H, g 0 = 1 ∧ ∀ i, g i * b i * (σ (g (i + 1)))⁻¹ =
       if i = 0 then (List.ofFn fun k : Fin (n + 1) => (⇑σ)^[(k : ℕ)] (b k)).prod else 1 := by
-  obtain ⟨T, hT0, hTs, hTn⟩ := exists_tail σ b
+  obtain ⟨T, hT0, hTs, hTn⟩ := List.exists_ofFn_tail_mul_map σ b
   -- The gauge is `1` at `0` and the inverse of `T` elsewhere.
   obtain ⟨g, hg⟩ : ∃ g : Fin (n + 1) → H, ∀ i, g i = if i = 0 then 1 else (T (i : ℕ))⁻¹ :=
     ⟨fun i => if i = 0 then 1 else (T (i : ℕ))⁻¹, fun _ => rfl⟩
@@ -104,7 +89,8 @@ theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → 
     rw [hgs i, map_inv, inv_inv]
     by_cases hi : i = 0
     · subst hi
-      rw [ite_eq_left rfl, hg0, one_mul, ← hT0, hTs 0]
+      have h0 : T 0 = b 0 * σ (T (((0 : Fin (n + 1)) : ℕ) + 1)) := hTs 0
+      rw [ite_eq_left rfl, hg0, one_mul, ← hT0, h0]
     · rw [ite_eq_right hi, hgne i hi, hTs i, mul_inv_rev, inv_mul_cancel_right, inv_mul_cancel]
   refine ⟨g, ⟨hg0, hgauge⟩, ?_⟩
   rintro g' ⟨hg0', hgauge'⟩
