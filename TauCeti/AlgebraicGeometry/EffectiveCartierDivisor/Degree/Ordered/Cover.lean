@@ -9,7 +9,10 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Addition
 public import TauCeti.AlgebraicGeometry.Limits.FiberPower
 public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.TensorPow
+public import Mathlib.CategoryTheory.EffectiveEpi.Basic
+import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.EffectiveEpi.Over
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -19,6 +22,9 @@ For a family of representing schemes for finite degree divisors of a proper smoo
 relative curve, the successive addition maps give a finite flat cover from each
 ordered power. The cover of degree `d` has rank `d!`. It descends universal
 closedness from the ordered power to the representing scheme.
+The cover is invariant under coordinate permutations, whose graphs give sections of a
+projection from its kernel pair. It is an effective epimorphism over the base, so maps out
+of the divisor scheme agree if they agree after precomposition with the cover.
 
 ## References
 
@@ -88,6 +94,42 @@ theorem homEquiv_lift_comp_orderedDivisorCover_val (n : ℕ) {T : Over S}
   | succ n ih =>
     rw [homEquiv_lift_comp_orderedDivisorCover_succ_val, ih, Fin.prod_univ_castSucc]
 
+variable {n : ℕ} in
+/-- Permuting a tuple leaves the product of its graph ideals unchanged. -/
+@[reassoc (attr := simp)]
+theorem tensorPow_perm_comp_orderedDivisorCover (σ : Equiv.Perm (Fin n)) :
+    tensorPow.perm (Over.mk f) σ ≫ orderedDivisorCover f e n = orderedDivisorCover f e n := by
+  apply (e n).homEquiv.injective
+  apply Subtype.ext
+  conv_lhs => rw [← Category.id_comp (tensorPow.perm (Over.mk f) σ), ← tensorPow.lift_π,
+    tensorPow.lift_comp_perm, homEquiv_lift_comp_orderedDivisorCover_val]
+  conv_rhs => rw [← Category.id_comp (orderedDivisorCover f e n), ← tensorPow.lift_π,
+    homEquiv_lift_comp_orderedDivisorCover_val]
+  exact Fintype.prod_equiv σ _ _ fun _ ↦ rfl
+
+variable {n : ℕ} in
+/-- The graph of a coordinate permutation in the kernel pair of the cover. -/
+def orderedDivisorPermutationGraph (σ : Equiv.Perm (Fin n)) :
+    (tensorPow (Over.mk f) n).left ⟶
+      pullback (orderedDivisorCover f e n).left (orderedDivisorCover f e n).left :=
+  pullback.lift (𝟙 _) (tensorPow.perm (Over.mk f) σ).left (by
+    rw [Category.id_comp, ← Over.comp_left, tensorPow_perm_comp_orderedDivisorCover])
+
+variable {n : ℕ} in
+/-- The first projection of a permutation graph is the identity. -/
+@[reassoc (attr := simp)]
+theorem orderedDivisorPermutationGraph_fst (σ : Equiv.Perm (Fin n)) :
+    orderedDivisorPermutationGraph f e σ ≫ pullback.fst _ _ = 𝟙 _ :=
+  pullback.lift_fst _ _ _
+
+variable {n : ℕ} in
+/-- The second projection of a permutation graph is the coordinate permutation. -/
+@[reassoc (attr := simp)]
+theorem orderedDivisorPermutationGraph_snd (σ : Equiv.Perm (Fin n)) :
+    orderedDivisorPermutationGraph f e σ ≫ pullback.snd _ _ =
+      (tensorPow.perm (Over.mk f) σ).left :=
+  pullback.lift_snd _ _ _
+
 /-- The ordered cover in degree zero is an isomorphism onto the space of empty divisors. -/
 instance isIso_orderedDivisorCover_zero : IsIso (orderedDivisorCover f e 0) := by
   have : IsIso ((e 0).homEquiv.symm default : Over.mk (𝟙 S) ⟶ H 0) :=
@@ -144,12 +186,21 @@ instance (n : ℕ) :
     rw [finrank_orderedDivisorCover_left]
     exact Nat.factorial_pos n
 
+/-- The finite flat surjective ordered divisor cover is an effective epimorphism over the base. -/
+instance effectiveEpi_orderedDivisorCover (n : ℕ) :
+    EffectiveEpi (orderedDivisorCover f e n) :=
+  Over.effectiveEpi_of_effectiveEpi_left _
+
+/-- The ordered divisor cover detects equality of morphisms out of the divisor scheme. -/
+theorem orderedDivisorCover_hom_ext {n : ℕ} {Y : Over S} {a b : H n ⟶ Y}
+    (h : orderedDivisorCover f e n ≫ a = orderedDivisorCover f e n ≫ b) : a = b :=
+  (cancel_epi _).mp h
+
 include e in
 private theorem universallyClosed_orderedDivisorCover_comp (n : ℕ) :
     UniversallyClosed ((orderedDivisorCover f e n).left ≫ (H n).hom) := by
   rw [Over.w]
-  have : IsProper (tensorPow (Over.mk f) n).hom :=
-    @isProper_tensorPow_hom S (Over.mk f) ‹IsProper f› n
+  have : IsProper (tensorPow (Over.mk f) n).hom := isProper_tensorPow_mk_hom f n
   infer_instance
 
 include e in
