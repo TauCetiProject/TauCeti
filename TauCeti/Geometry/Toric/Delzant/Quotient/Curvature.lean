@@ -76,6 +76,8 @@ where the coordinate `z_2` vanishes at the single fixed point over the vertex `a
 
 ## Main definitions
 
+* `TauCeti.Toric.facetAngleVelocity`: the `j`-th angle velocity `ξ ↦ t_j` on the Lie algebra of
+  the kernel torus.
 * `TauCeti.Toric.IsDelzant.IsFacetConnectionForm`: a connection form of a facet, on the level.
 
 ## Main results
@@ -115,6 +117,32 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N} {c : ι → ℝ}
+
+/-! ### The angle velocities of the kernel torus -/
+
+variable (u) in
+/-- **The `j`-th angle velocity** `ξ ↦ t_j` on the Lie algebra of the kernel torus `N_Δ`: the
+`j`-th coordinate of the derivative at the identity of the inclusion of `N_Δ` into the torus
+`(ℝ / 2πℤ)^ι`, read in the angle coordinates `ℝ^ι`. -/
+def facetAngleVelocity (hi : IsIntegralLattice i) (j : ι) :
+    letI := (kernelTorusData i u hi).chartedSpace
+    Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :=
+  letI := (kernelTorusData i u hi).chartedSpace
+  (LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+    (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+    (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap
+
+omit [FiniteDimensional ℝ V] in
+/-- The `j`-th angle velocity of `ξ` is the `j`-th coordinate of the image of `ξ` in `ℝ^ι`. -/
+theorem facetAngleVelocity_apply (hi : IsIntegralLattice i) (j : ι)
+    (ξ : letI := (kernelTorusData i u hi).chartedSpace
+      GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :
+    letI := (kernelTorusData i u hi).chartedSpace
+    facetAngleVelocity u hi j ξ = mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1 ξ j := by
+  rw [facetAngleVelocity]
+  rfl
 
 namespace IsDelzant
 
@@ -192,8 +220,7 @@ structure IsFacetConnectionForm (j : ι)
     haveI := hΔ.contMDiffSMul_kernelTorus hi
     ∀ z ξ, a.val z ![fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
       (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u) ξ z] =
-      -mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-        (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1 ξ j
+      -facetAngleVelocity u hi j ξ
 
 /-- **Facet connection forms exist.** Every facet has a connection form, for instance the pairing
 of the covector `ξ ↦ t_j` with a connection form of the principal `N_Δ`-bundle `Z → M_Δ`, read
@@ -213,16 +240,12 @@ theorem exists_isFacetConnectionForm (j : ι) :
   -- The level is compact, hence σ-compact, so the bundle of orbits has a connection form.
   have : CompactSpace (delzantLevel i u c) :=
     isCompact_iff_compactSpace.1 (isCompact_delzantLevel hΔ.isBounded)
-  -- The covector `ξ ↦ t_j` of the `j`-th angle velocity.
-  let ν : Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :=
-    (LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
-      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap
   obtain ⟨a, hinv, ha⟩ :=
     ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg
     (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u)
-    (I' := 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (M := delzantLevel i u c) ν
-  -- The kernel torus is commutative, so its coadjoint action fixes `ν`.
+    (I' := 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (M := delzantLevel i u c)
+    (facetAngleVelocity u hi j)
+  -- The kernel torus is commutative, so its coadjoint action fixes the angle velocity.
   exact ⟨a, fun g ↦ hinv g (Representation.mem_stabilizer.2 (by
     simp [coadjointRepresentation_eq_one])), fun z ξ ↦ ha z ξ⟩
 
@@ -252,9 +275,7 @@ theorem IsFacetConnectionForm.existsUnique_mpullback_delzantQuotientMk_eq_mextDe
   exact (hΔ.isSubmersion_delzantQuotientMk hi).existsUnique_mpullback_eq_mextDerivₗ
     DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
-    (c := -(LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
-      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap)
+    (c := -facetAngleVelocity u hi j)
     ha.mpullback_smul fun z ξ ↦ ha.apply_fundamentalVectorField z ξ
 
 /-! ### The Liouville form of the level -/
@@ -301,7 +322,8 @@ private theorem mpullback_smul_mpullback_coe_radialPrimitive (g : kernelTorus i 
 /-- The Liouville form of the level pairs the fundamental vector field `ξ_Z` of the kernel torus
 with `Σ_j c_j t_j`, where `t` are the angle velocities of `ξ`. -/
 private theorem mpullback_coe_radialPrimitive_apply_fundamentalVectorField
-    (z : delzantLevel i u c) (ξ : kernelTorusLieAlgebra i u) :
+    (z : delzantLevel i u c) (ξ : letI := (kernelTorusData i u hi).chartedSpace
+      GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :
     letI := hΔ.delzantLevelChartedSpace hi
     letI := (kernelTorusData i u hi).chartedSpace
     haveI := (kernelTorusData i u hi).lieGroup
@@ -311,8 +333,7 @@ private theorem mpullback_coe_radialPrimitive_apply_fundamentalVectorField
         (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.radialPrimitive).val z
         ![fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
           (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u) ξ z] =
-      ∑ j, c j * mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-        (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1 ξ j := by
+      ∑ j, c j * facetAngleVelocity u hi j ξ := by
   let _ := hΔ.delzantLevelChartedSpace hi
   let _ := (kernelTorusData i u hi).chartedSpace
   have := (kernelTorusData i u hi).lieGroup
@@ -361,24 +382,24 @@ theorem exists_delzantQuotientSymplecticForm_eq_neg_sum_add_mextDerivₗ
   set θ := SmoothForm.mpullback
     ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.radialPrimitive with hθ
-  -- `λ + Σ_j c_j a_j` is invariant and kills the orbit directions, so it descends to `γ`.
-  obtain ⟨γ, hγ, -⟩ := hπ.existsUnique_mpullback_eq_of_apply_fundamentalVectorField
+  -- `-Σ_j c_j a_j` and the Liouville form `λ` of the level are invariant and both pair `ξ_Z` with
+  -- `Σ_j c_j t_j`; their exterior derivatives are the pullbacks of `-Σ_j c_j F_j` and of `ω_Δ`.
+  obtain ⟨γ, -, hγ⟩ := hπ.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
     DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
-    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := θ + ∑ j, c j • a j)
-    (fun g ↦ by
-      simp only [map_add, map_sum, map_smul, (ha _).mpullback_smul g,
-        hΔ.mpullback_smul_mpullback_coe_radialPrimitive hi g, θ])
-    fun z ξ ↦ by
-      have hθξ := hΔ.mpullback_coe_radialPrimitive_apply_fundamentalVectorField hi z ξ
-      rw [← hθ] at hθξ
-      simp [hθξ, (ha _).apply_fundamentalVectorField]
-  refine ⟨γ, hπ.mpullback_injective DelzantQuotient.mk_surjective ?_⟩
-  -- Both sides pull back to `dλ`, the restriction of `ω` to the level.
-  rw [hΔ.mpullback_delzantQuotientMk_delzantQuotientSymplecticForm hi, map_add, map_neg, map_sum,
-    ← SmoothForm.mextDerivₗ_mpullback, hγ, map_add, map_sum]
-  simp only [map_smul, hF]
-  rw [neg_add_cancel_comm_assoc, hθ, SmoothForm.mextDerivₗ_mpullback,
-    SymplecticForm.mextDerivₗ_radialPrimitive]
+    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := -∑ j, c j • a j) (α' := θ)
+    (c := ∑ j, c j • facetAngleVelocity u hi j)
+    (fun g ↦ by simp only [map_neg, map_sum, map_smul, (ha _).mpullback_smul g])
+    (hΔ.mpullback_smul_mpullback_coe_radialPrimitive hi)
+    (fun z ξ ↦ by simp [(ha _).apply_fundamentalVectorField])
+    (fun z ξ ↦ by
+      rw [hθ, hΔ.mpullback_coe_radialPrimitive_apply_fundamentalVectorField hi z ξ]
+      simp)
+    (β := -∑ j, c j • F j) (β' := hΔ.delzantQuotientSymplecticForm hi)
+    (by simp only [map_neg, map_sum, map_smul, hF])
+    -- `ω_Δ` pulls back to `dλ`, the restriction of `ω` to the level.
+    (by rw [hΔ.mpullback_delzantQuotientMk_delzantQuotientSymplecticForm hi, hθ,
+      SmoothForm.mextDerivₗ_mpullback, SymplecticForm.mextDerivₗ_radialPrimitive])
+  exact ⟨γ, hγ⟩
 
 /-! ### The symplectic class by facet curvature classes -/
 
@@ -496,9 +517,7 @@ theorem IsFacetConnectionForm.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ {j
   exact (hΔ.isSubmersion_delzantQuotientMk hi).exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
     DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
-    (c := -(LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
-      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap)
+    (c := -facetAngleVelocity u hi j)
     ha.mpullback_smul ha'.mpullback_smul (fun z ξ ↦ ha.apply_fundamentalVectorField z ξ)
     (fun z ξ ↦ ha'.apply_fundamentalVectorField z ξ) hF hF'
 
@@ -545,17 +564,19 @@ theorem exists_sum_smul_eq_mextDerivₗ (ℓ : Module.Dual ℝ V)
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffSMul_kernelTorus hi
   have hπ := hΔ.isSubmersion_delzantQuotientMk hi
-  -- `Σ_j ℓ(i(u_j)) a_j` is invariant and kills the orbit directions, so it descends to `b`.
-  obtain ⟨b, hb, -⟩ := hπ.existsUnique_mpullback_eq_of_apply_fundamentalVectorField
+  -- `Σ_j ℓ(i(u_j)) a_j` is invariant and kills the orbit directions, like the zero form, so it is
+  -- the pullback of a one-form `b` with `Σ_j ℓ(i(u_j)) F_j = 0 + db`.
+  obtain ⟨b, -, hb⟩ := hπ.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
     DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
-    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := ∑ j, ℓ (i (u j)) • a j)
-    (fun g ↦ by simp only [map_sum, map_smul, (ha _).mpullback_smul g])
-    fun z ξ ↦ by
-      simpa [(ha _).apply_fundamentalVectorField] using
-        sum_mul_eq_zero_of_mem_ker ℓ (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
-  refine ⟨b, hπ.mpullback_injective DelzantQuotient.mk_surjective ?_⟩
-  rw [map_sum, ← SmoothForm.mextDerivₗ_mpullback, hb, map_sum]
-  simp only [map_smul, hF]
+    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := 0)
+    (α' := ∑ j, ℓ (i (u j)) • a j) (c := 0) (fun g ↦ map_zero _)
+    (fun g ↦ by simp only [map_sum, map_smul, (ha _).mpullback_smul g]) (fun z ξ ↦ by simp)
+    (fun z ξ ↦ by
+      simpa [(ha _).apply_fundamentalVectorField, facetAngleVelocity_apply] using
+        sum_mul_eq_zero_of_mem_ker ℓ (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ))
+    (β := 0) (β' := ∑ j, ℓ (i (u j)) • F j) (by rw [map_zero, map_zero])
+    (by simp only [map_sum, map_smul, hF])
+  exact ⟨b, by rw [hb, zero_add]⟩
 
 /-- **Linear relations between the facet curvature classes.** For every linear functional `ℓ` on
 `V`, `Σ_j ℓ(i(u_j)) [F_j] = 0` in de Rham cohomology. -/
