@@ -72,6 +72,22 @@ theorem add_laurentConv (f : M →+ N →+ P) (F G : ℤ →₀ M) (H : ℤ →�
     laurentConv f (F + G) H = laurentConv f F H + laurentConv f G H :=
   sum_add_index' (by simp) (by simp [single_add, sum_add])
 
+/-- A right unit of the pairing gives a right unit supported in degree zero. -/
+theorem laurentConv_single_zero_right (f : M →+ N →+ M) (e : N) (h : ∀ a, f a e = a)
+    (F : ℤ →₀ M) : laurentConv f F (single 0 e) = F := by
+  induction F using induction_linear with
+  | zero => simp
+  | add F G hF hG => rw [add_laurentConv, hF, hG]
+  | single i a => simp [h]
+
+/-- A left unit of the pairing gives a left unit supported in degree zero. -/
+theorem single_zero_laurentConv (f : N →+ M →+ M) (e : N) (h : ∀ a, f e a = a)
+    (F : ℤ →₀ M) : laurentConv f (single 0 e) F = F := by
+  induction F using induction_linear with
+  | zero => simp
+  | add F G hF hG => rw [laurentConv_add, hF, hG]
+  | single i a => simp [h]
+
 /-- Laurent convolution is associative whenever the pairings are. -/
 theorem laurentConv_assoc {M' N' : Type*} [AddCommMonoid M'] [AddCommMonoid N']
     {Q : Type*} [AddCommMonoid Q] (f : P →+ Q →+ M') (g : M →+ N →+ P) (f' : M →+ N' →+ M')

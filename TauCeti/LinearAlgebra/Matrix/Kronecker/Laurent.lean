@@ -22,18 +22,22 @@ namespace Finsupp
 
 variable {R m n : Type*}
 
+private def laurentKroneckerPairing {m' n' : Type*} [NonUnitalNonAssocSemiring R] :
+    Matrix m n R →+ Matrix m' n' R →+ Matrix (m × m') (n × n') R :=
+  LinearMap.toAddMonoidHom'.comp
+        (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom
+
+@[simp] private theorem laurentKroneckerPairing_apply {m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    (A : Matrix m n R) (B : Matrix m' n' R) : laurentKroneckerPairing A B = A ⊗ₖ B := (rfl)
+
 /-- Kronecker product of finitely supported Laurent families of matrices: the coefficient family
 of the Kronecker product of the corresponding Laurent polynomial matrices. -/
 def laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) : ℤ →₀ Matrix (m × m') (n × n') R :=
-  letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
-  laurentConv
-    (LinearMap.toAddMonoidHom'.comp
-        (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom) F G
+  laurentConv laurentKroneckerPairing F G
 
 theorem laurentKronecker_def {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
-    letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
     F.laurentKronecker G = laurentConv
       (LinearMap.toAddMonoidHom'.comp
         (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom) F G := (rfl)
@@ -41,14 +45,14 @@ theorem laurentKronecker_def {m' n' : Type*} [NonUnitalNonAssocSemiring R]
 /-- Formula for the degree-`k` matrix coefficient of the Laurent Kronecker product. -/
 theorem laurentKronecker_apply {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) (k : ℤ) :
-    F.laurentKronecker G k = ∑ i ∈ F.support, F i ⊗ₖ G (k - i) :=
-  laurentConv_apply _ F G k
+    F.laurentKronecker G k = ∑ i ∈ F.support, F i ⊗ₖ G (k - i) := by
+  simpa only [laurentKroneckerPairing_apply] using laurentConv_apply laurentKroneckerPairing F G k
 
 /-- The Laurent Kronecker product of two Laurent monomials is a Laurent monomial. -/
 @[simp] theorem laurentKronecker_single_single {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (i j : ℤ) (A : Matrix m n R) (B : Matrix m' n' R) :
-    (single i A).laurentKronecker (single j B) = single (i + j) (A ⊗ₖ B) :=
-  laurentConv_single_single _ i j A B
+    (single i A).laurentKronecker (single j B) = single (i + j) (A ⊗ₖ B) := by
+  simpa only [laurentKroneckerPairing_apply] using laurentConv_single_single laurentKroneckerPairing i j A B
 
 /-- Laurent Kronecker product with `0` on the left vanishes. -/
 @[simp] theorem zero_laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]

@@ -20,31 +20,35 @@ namespace Finsupp
 
 variable {R m n l : Type*}
 
+private def laurentMulPairing [NonUnitalNonAssocSemiring R] [Fintype n] :
+    Matrix m n R →+ Matrix n l R →+ Matrix m l R :=
+  LinearMap.toAddMonoidHom'.comp (mulLinearMap ℕ (A := R)).toAddMonoidHom
+
+@[simp] private theorem laurentMulPairing_apply [NonUnitalNonAssocSemiring R] [Fintype n]
+    (A : Matrix m n R) (B : Matrix n l R) : laurentMulPairing A B = A * B := (rfl)
+
 /-- Convolution of finitely supported Laurent families of matrices: the coefficient family of the
 product of the corresponding Laurent polynomial matrices. -/
 def laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) : ℤ →₀ Matrix m l R :=
-  letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
-  laurentConv
-    (LinearMap.toAddMonoidHom'.comp (mulLinearMap ℕ (A := R)).toAddMonoidHom) F G
+  laurentConv laurentMulPairing F G
 
 theorem laurentMatrixMul_def [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
-    letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
     F.laurentMatrixMul G = laurentConv
       (LinearMap.toAddMonoidHom'.comp (mulLinearMap ℕ (A := R)).toAddMonoidHom) F G := (rfl)
 
 /-- Formula for the degree-`k` coefficient of the convolution `F.laurentMatrixMul G`. -/
 theorem laurentMatrixMul_apply [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) (k : ℤ) :
-    F.laurentMatrixMul G k = ∑ i ∈ F.support, F i * G (k - i) :=
-  laurentConv_apply _ F G k
+    F.laurentMatrixMul G k = ∑ i ∈ F.support, F i * G (k - i) := by
+  simpa only [laurentMulPairing_apply] using laurentConv_apply laurentMulPairing F G k
 
 /-- The Laurent convolution of two Laurent monomials is a Laurent monomial. -/
 @[simp] theorem laurentMatrixMul_single_single [NonUnitalNonAssocSemiring R] [Fintype n]
     (i j : ℤ) (A : Matrix m n R) (B : Matrix n l R) :
-    (single i A).laurentMatrixMul (single j B) = single (i + j) (A * B) :=
-  laurentConv_single_single _ i j A B
+    (single i A).laurentMatrixMul (single j B) = single (i + j) (A * B) := by
+  simpa only [laurentMulPairing_apply] using laurentConv_single_single laurentMulPairing i j A B
 
 /-- Laurent convolution with `0` on the left vanishes. -/
 @[simp] theorem zero_laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
@@ -74,22 +78,17 @@ theorem add_laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
 theorem laurentMatrixMul_assoc {p : Type*} [NonUnitalSemiring R] [Fintype n] [Fintype l]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) (H : ℤ →₀ Matrix l p R) :
     (F.laurentMatrixMul G).laurentMatrixMul H = F.laurentMatrixMul (G.laurentMatrixMul H) :=
-  laurentConv_assoc _ _ _ _ Matrix.mul_assoc F G H
+  laurentConv_assoc laurentMulPairing laurentMulPairing laurentMulPairing laurentMulPairing
+    (by intros; simp only [laurentMulPairing_apply, Matrix.mul_assoc]) F G H
 
 /-- The family `single 0 1` is a right unit for Laurent convolution. -/
 @[simp] theorem laurentMatrixMul_single_zero_one [NonAssocSemiring R] [Fintype n] [DecidableEq n]
-    (F : ℤ →₀ Matrix m n R) : F.laurentMatrixMul (single 0 1) = F := by
-  induction F using induction_linear with
-  | zero => exact zero_laurentMatrixMul _
-  | add F₁ F₂ h₁ h₂ => rw [add_laurentMatrixMul, h₁, h₂]
-  | single i A => rw [laurentMatrixMul_single_single, add_zero, Matrix.mul_one]
+    (F : ℤ →₀ Matrix m n R) : F.laurentMatrixMul (single 0 1) = F :=
+  laurentConv_single_zero_right laurentMulPairing 1 (by intro A; simp) F
 
 /-- The family `single 0 1` is a left unit for Laurent convolution. -/
 @[simp] theorem single_zero_one_laurentMatrixMul [NonAssocSemiring R] [Fintype m] [DecidableEq m]
-    (F : ℤ →₀ Matrix m n R) : (single 0 1).laurentMatrixMul F = F := by
-  induction F using induction_linear with
-  | zero => exact laurentMatrixMul_zero _
-  | add F₁ F₂ h₁ h₂ => rw [laurentMatrixMul_add, h₁, h₂]
-  | single i A => rw [laurentMatrixMul_single_single, zero_add, Matrix.one_mul]
+    (F : ℤ →₀ Matrix m n R) : (single 0 1).laurentMatrixMul F = F :=
+  single_zero_laurentConv laurentMulPairing 1 (by intro A; simp) F
 
 end Finsupp
