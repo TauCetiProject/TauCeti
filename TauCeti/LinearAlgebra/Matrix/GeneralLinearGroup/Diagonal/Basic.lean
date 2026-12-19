@@ -493,6 +493,12 @@ theorem det_diagGL (t : ι → kˣ) :
   apply Units.ext
   simp [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_diagonal]
 
+/-- The determinant of the diagonal matrix with `t` in position `i` and `1` elsewhere is `t`.
+Simp proves it from `det_diagGL`, so it carries no `@[simp]`. -/
+theorem det_diagGL_mulSingle (i : ι) (t : kˣ) :
+    Matrix.GeneralLinearGroup.det (GeneralLinearGroup.diagonal (Pi.mulSingle i t)) = t := by
+  rw [det_diagGL, Fintype.prod_pi_mulSingle']
+
 /-- The determinant of `diag(1, d)` is `d`. -/
 theorem det_diagGL_one_left (d : kˣ) : Matrix.GeneralLinearGroup.det
     (GeneralLinearGroup.diagonal ![1, d]) = d := by
@@ -514,7 +520,7 @@ theorem exists_det_mul_diagGL_eq_one (P : GL ι k) :
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
   · exact ⟨1, Units.ext <| by simp [Matrix.GeneralLinearGroup.val_det_apply]⟩
   refine ⟨Pi.mulSingle i (Matrix.GeneralLinearGroup.det P)⁻¹, ?_⟩
-  rw [map_mul, det_diagGL, Fintype.prod_pi_mulSingle' i, mul_inv_cancel]
+  rw [map_mul, det_diagGL_mulSingle, mul_inv_cancel]
 
 /-- Rescale the first column of an invertible matrix by the inverse of its determinant. The
 result has determinant one (`TauCeti.det_detOneRescale`), and the operation is the identity on
