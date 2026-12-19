@@ -141,6 +141,15 @@ theorem continuous_comap (f : α ↪ β) :
   simpa only [Function.comp_def, comap_val, Finsupp.comapDomain_apply] using
     (continuous_apply (f a)).comp hc
 
+/-- Pulling coordinates back along an injective vertex map carries a segment in a closed simplex
+to the segment between the pulled back endpoints. -/
+@[simp]
+theorem comap_lineMap {f : α ↪ β} (b x : StandardSimplex (σ.image f)) (t : unitInterval) :
+    comap (f := f) (lineMap b x t) = lineMap (comap (f := f) b) (comap (f := f) x) t := by
+  apply Subtype.ext
+  ext a
+  simp [AffineMap.lineMap_apply_module]
+
 end AbstractSimplicialComplex.StandardSimplex
 
 namespace PreAbstractSimplicialComplex.SimplicialMap
@@ -322,6 +331,28 @@ theorem image_realizationMap_ofPred_support {α β : Type*} [DecidableEq β]
     f.realizationMap '' {x | P x.val.support} = {y | Q y.val.support} := by
   simpa only [Set.preimage_ofPred_eq, support_realizationMap, ← hPQ] using
     Set.image_preimage_eq {y : Realization L | Q y.val.support} hf
+
+/-- A point of the realization of `L` lies in the image of the relabelling of `K` along an
+injective vertex map `f` exactly when its support is the image of a face of `K`. -/
+theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α ↪ β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {y : Realization L} :
+    y ∈ Set.range (_root_.PreAbstractSimplicialComplex.SimplicialMap.ofMapLE f h).realizationMap ↔
+      y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    rw [support_realizationMap, _root_.PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
+    exact ⟨_, support_mem K x, rfl⟩
+  · intro hy
+    obtain ⟨ρ, hρ, heq⟩ := _root_.PreAbstractSimplicialComplex.mem_map_iff.mp hy
+    let z : StandardSimplex (ρ.image f) := ⟨y.val, by
+      rw [heq]
+      simpa only [carrier_val] using mem_convexHull_carrier L y⟩
+    refine ⟨faceInclusion K ⟨ρ, hρ⟩ (StandardSimplex.comap (f := f) z), Subtype.ext ?_⟩
+    rw [_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val, faceInclusion_val,
+      _root_.PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE, ← StandardSimplex.map_val]
+    exact congrArg Subtype.val (StandardSimplex.map_comap (f := f) z)
 
 end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 
