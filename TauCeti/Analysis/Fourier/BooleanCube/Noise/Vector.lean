@@ -167,14 +167,18 @@ theorem norm_cubeNoise_le_norm {ρ : ℝ} (hρ : |ρ| ≤ 1) (f : (ι → ZMod 2
           (noiseKernel_nonneg hρ x y)
     _ = ‖f‖ := by rw [← sum_mul, sum_noiseKernel, one_mul]
 
+/-- Absolute-value form of `norm_cubeNoise_le`, as used by `cubeNorm_mono`. -/
+theorem abs_norm_cubeNoise_le_abs_noise {ρ : ℝ} (hρ : |ρ| ≤ 1) (f : (ι → ZMod 2) → E)
+    (x : ι → ZMod 2) :
+    |‖cubeNoise ρ f x‖| ≤ |noise ρ (fun y ↦ ‖f y‖) x| :=
+  (abs_of_nonneg (norm_nonneg _)).le.trans ((norm_cubeNoise_le hρ f x).trans (le_abs_self _))
+
 /-- Vector noise contracts every finite uniform `Lᵖ` norm for `1 ≤ p`. -/
 theorem cubeNorm_norm_cubeNoise_le {ρ p : ℝ} (hρ : |ρ| ≤ 1) (hp : 1 ≤ p)
     (f : (ι → ZMod 2) → E) :
-    cubeNorm p (fun x ↦ ‖cubeNoise ρ f x‖) ≤ cubeNorm p (fun x ↦ ‖f x‖) := by
-  refine (cubeNorm_mono (zero_le_one.trans hp) fun x ↦ ?_).trans
+    cubeNorm p (fun x ↦ ‖cubeNoise ρ f x‖) ≤ cubeNorm p (fun x ↦ ‖f x‖) :=
+  (cubeNorm_mono (zero_le_one.trans hp) (abs_norm_cubeNoise_le_abs_noise hρ f)).trans
     (cubeNorm_noise_le_of_abs_le_one hρ hp (fun x ↦ ‖f x‖))
-  exact (abs_of_nonneg (norm_nonneg _)).le.trans
-    ((norm_cubeNoise_le hρ f x).trans (le_abs_self _))
 
 /-- **Hypercontractivity of vector-valued Boolean noise.** For `p ≤ q` with `1 < q` and
 `ρ ^ 2 * (q - 1) ≤ p - 1`, vector noise does not increase norms from `Lᵖ` to `L^q` for
@@ -186,10 +190,8 @@ theorem cubeNorm_norm_cubeNoise_le_of_sq_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (
   have hρ₁ : |ρ| ≤ 1 := by
     rw [← sq_le_one_iff_abs_le_one]
     nlinarith
-  refine (cubeNorm_mono (by linarith) fun x ↦ ?_).trans
+  exact (cubeNorm_mono (by linarith) (abs_norm_cubeNoise_le_abs_noise hρ₁ f)).trans
     (cubeNorm_noise_le hpq hq hρ fun x ↦ ‖f x‖)
-  exact (abs_of_nonneg (norm_nonneg _)).le.trans
-    ((norm_cubeNoise_le hρ₁ f x).trans (le_abs_self _))
 
 end Norm
 
