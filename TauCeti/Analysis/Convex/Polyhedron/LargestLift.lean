@@ -15,7 +15,7 @@ import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
 import TauCeti.Analysis.Convex.SubmoduleCover
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.Module.Baire
-import TauCeti.Topology.Separation.FiniteCoincidence
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Largest lifts
@@ -63,7 +63,9 @@ depends piecewise linearly on `r` when `φ` is generic.
   integer largest lifts (`Matrix.exists_largestLift_eq_intCast_mulVec`). Each chamber is convex
   (`Matrix.convex_liftChamber`), and a convex set covered by finitely many submodules lies in one
   of them, so the linear piece of each chamber is a single one of these matrices on the span of the
-  chamber (`Matrix.exists_eqOn_basicLift_comp`, `Matrix.exists_eqOn_basicLift_comp_intCast`).
+  chamber (`Matrix.exists_eqOn_basicLift_comp`,
+  `Matrix.exists_eqOn_basicLift_comp_of_subset_closure`,
+  `Matrix.exists_eqOn_basicLift_comp_intCast`).
 
 The polyhedron `{(b, x) | 0 ≤ x ≤ b, x ≤ 1}` with the objective `x` has the largest lift
 `x = min b 1` over `b ≥ 0` (`Matrix.largestLift_eq_min_one`), with two linear pieces `b` and `1`
@@ -579,7 +581,24 @@ theorem exists_largestLift_eq_intCast_mulVec (hM : ∀ u, M *ᵥ u ≤ 0 → u =
   obtain ⟨j, hj⟩ := exists_largestLift_eq_of_subset_closure hM hφ hT
     (fun j ↦ continuous_const.matrix_mulVec continuous_id) hS hSK hKS hb
   refine ⟨j, hj.trans (funext fun k ↦ ?_)⟩
-  exact ((Int.castRingHom ℝ).map_mulVec (A j) b k).symm
+  simpa using ((Int.castRingHom ℝ).map_mulVec (A j) b k).symm
+
+/-- **Pieces of the largest lift given by finitely many linear maps.** Let the fibres of a real
+matrix `M` be bounded and `φ` be generic for `M`, and parametrise the right-hand sides linearly by
+`T` on a finite-dimensional space. Let `S` be a set of parameters with nonempty fibre, dense among
+all of them, at each of which the largest lift is given by one of finitely many linear maps `N j`.
+Then for every dual feasible basis `e`, the linear piece `basicLift e ∘ T` agrees with a single
+`N j` on the span of the parameters in the chamber of `e`. -/
+theorem exists_eqOn_basicLift_comp_of_subset_closure (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0)
+    (hφ : M.IsGenericObjective φ) [DecidableEq κ] {e : κ → ι} (he : M.IsDualFeasibleBasis φ e)
+    {E J : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] [Finite J] {T : E →ₗ[ℝ] ι → ℝ}
+    {N : J → E →ₗ[ℝ] κ → ℝ} {S : Set E} (hS : ∀ b ∈ S, ∃ j, M.largestLift φ (T b) = N j b)
+    (hSK : S ⊆ {b | ∃ x, M *ᵥ x ≤ T b}) (hKS : {b | ∃ x, M *ᵥ x ≤ T b} ⊆ closure S) :
+    ∃ j, EqOn (M.basicLift e ∘ₗ T) (N j) (Submodule.span ℝ (T ⁻¹' M.liftChamber e)) :=
+  exists_eqOn_basicLift_comp (fun v hv ↦ hM v hv.le) hφ he fun _ hb ↦
+    exists_largestLift_eq_of_subset_closure hM hφ (LinearMap.continuous_of_finiteDimensional T)
+      (fun j ↦ (N j).continuous_of_finiteDimensional) hS hSK hKS ⟨_, mem_liftChamber.1 hb⟩
 
 /-- **Integer pieces of the largest lift.** Let the fibres of a real matrix `M` be bounded and `φ`
 be generic for `M`, and parametrise the right-hand sides linearly by `T`. Let `S` be a set of
@@ -594,10 +613,8 @@ theorem exists_eqOn_basicLift_comp_intCast (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0
     (hSK : S ⊆ {b | ∃ x, M *ᵥ x ≤ T b}) (hKS : {b | ∃ x, M *ᵥ x ≤ T b} ⊆ closure S) :
     ∃ j, EqOn (M.basicLift e ∘ₗ T) ((A j).map (↑)).mulVecLin
       (Submodule.span ℝ (T ⁻¹' M.liftChamber e)) :=
-  exists_eqOn_basicLift_comp (fun v hv ↦ hM v hv.le) hφ he fun _ hb ↦
-    exists_largestLift_eq_of_subset_closure hM hφ (LinearMap.continuous_of_finiteDimensional T)
-      (fun j ↦ ((A j).map (↑)).mulVecLin.continuous_of_finiteDimensional) hS hSK hKS
-      ⟨_, hb⟩
+  exists_eqOn_basicLift_comp_of_subset_closure (N := fun j ↦ ((A j).map (↑)).mulVecLin) hM hφ he
+    hS hSK hKS
 
 /-! ### An example -/
 
