@@ -15,7 +15,7 @@ and `σ` a `K`-automorphism of `L` fixing `E` pointwise. If `F` is a union of fi
 invariant subfields, injectivity of `σ - 1` on the kernel of the normalized trace to `E` implies
 surjectivity on that kernel. Indeed the restriction to each finite-dimensional kernel is an
 injective endomorphism, hence surjective, by
-`TauCeti.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover`.
+`IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover`.
 
 For normed fields, a uniform inverse bound and nonexpansion of `σ` give a continuous linear
 equivalence of the algebraic trace kernel. When `E ≤ F`, `E` is complete and the normalized
@@ -83,7 +83,7 @@ theorem exists_continuousLinearEquiv_normalizedTraceKer_sub {ι : Sort*}
     intro x
     have hx := (E.mem_normalizedTraceKer F).mp x.property
     obtain ⟨y, hy, hy0, he⟩ :=
-      TauCeti.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover E F σ hfix
+      E.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover F σ hfix
         A hAF hcover hA hinj' hx.1 hx.2
     exact ⟨⟨y, (E.mem_normalizedTraceKer F).mpr ⟨hy, hy0⟩⟩,
       Subtype.ext (by rw [hD]; exact he)⟩
@@ -131,13 +131,10 @@ theorem exists_continuousLinearEquiv_normalizedTraceCompletion_ker (hEF : E ≤ 
     rw [← hj x, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
       ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.completion_apply_coe, hj]
   · intro y
-    have h := e.norm_completion_symm_apply_le hinv (j.symm y)
-    rw [LinearIsometryEquiv.norm_map] at h
-    have hsymm : J.symm y = j.symm y :=
-      congrFun (LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv j) y
-    rw [← hsymm] at h
-    simpa only [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm, J,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using h
+    -- The inverse conjugate acts by the isometric identification j and its inverse.
+    -- Unfold the function coercions of J and of the composed equivalences definitionally.
+    change ‖j (e.completion.symm (j.symm y))‖ ≤ C * ‖y‖
+    simpa only [LinearIsometryEquiv.norm_map] using e.norm_completion_symm_apply_le hinv (j.symm y)
 
 end Completion
 
