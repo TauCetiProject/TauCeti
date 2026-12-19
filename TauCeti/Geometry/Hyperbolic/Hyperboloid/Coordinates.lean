@@ -251,7 +251,8 @@ point `x` of `ℍⁿ`. -/
 theorem mem_hyperboloid_iff_lorentz_pos {n : ℕ} {x y : Fin (n + 1) → ℝ}
     (hx : x ∈ hyperboloid n) : y ∈ hyperboloid n ↔ lorentz y y = 1 ∧ 0 < lorentz x y := by
   rw [mem_hyperboloid_iff_coordEquiv_mem, mem_hyperboloid_iff_neg_minkowskiForm_pos
-    (mem_hyperboloid_iff_coordEquiv_mem.mp hx), lorentz_self_eq_minkowskiNormSq, lorentz]
+    (hyperboloid_subset_futureCone (mem_hyperboloid_iff_coordEquiv_mem.mp hx)),
+    lorentz_self_eq_minkowskiNormSq, lorentz]
 
 /-- The ambient formula `d(x, y) = arcosh [x, y]`, interpreted as hyperbolic distance when
 `x, y ∈ ℍⁿ`. -/

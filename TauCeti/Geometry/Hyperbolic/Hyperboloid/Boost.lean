@@ -26,7 +26,8 @@ Functions*, Vol. 2, §9.1.5, pp. 12–13). The boosts form a one-parameter subgr
 * `TauCeti.RealHyperbolic.boostMatrix n t`: the matrix of `a_t`, with its action
   `boostMatrix_mulVec` and `det_boostMatrix : det a_t = 1`.
 * `TauCeti.RealHyperbolic.boost n t`: the boost as an element of `lorentzGroup (n + 1)`.
-* `TauCeti.RealHyperbolic.boost_add`, `boost_zero`, `boost_neg`: the one-parameter subgroup.
+* `TauCeti.RealHyperbolic.boostMatrix_add`, `boost_add`, `boost_zero`, `boost_neg`: the
+  one-parameter subgroup.
 * `TauCeti.RealHyperbolic.orbitMap_boost`: `a_t o = (cosh t, sinh t, 0, …, 0)`.
 * `TauCeti.RealHyperbolic.hyperbolicDist_basePoint_orbitMap_boost`: `d(o, a_t o) = |t|`.
 
@@ -183,11 +184,11 @@ theorem boostMatrix_zero (n : ℕ) : boostMatrix n 0 = 1 := by
 theorem boost_zero (n : ℕ) : boost n 0 = 1 :=
   Subtype.ext (Subtype.ext (by simp))
 
-/-- The boosts form a one-parameter subgroup: `a_{s + t} = a_s a_t`. -/
-theorem boost_add (n : ℕ) (s t : ℝ) : boost n (s + t) = boost n s * boost n t := by
-  refine Subtype.ext (Subtype.ext (ext_iff_mulVec.mpr fun x ↦ ?_))
-  rw [coe_boost, Subgroup.coe_mul, SpecialLinearGroup.coe_mul, coe_boost, coe_boost,
-    ← mulVec_mulVec, boostMatrix_mulVec, boostMatrix_mulVec, boostMatrix_mulVec]
+/-- The boost matrices form a one-parameter group: `a_{s + t} = a_s a_t`. -/
+theorem boostMatrix_add (n : ℕ) (s t : ℝ) :
+    boostMatrix n (s + t) = boostMatrix n s * boostMatrix n t := by
+  refine ext_iff_mulVec.mpr fun x ↦ ?_
+  rw [← mulVec_mulVec, boostMatrix_mulVec, boostMatrix_mulVec, boostMatrix_mulVec]
   ext i
   induction i using Fin.cases with
   | zero =>
@@ -199,6 +200,10 @@ theorem boost_add (n : ℕ) (s t : ℝ) : boost n (s + t) = boost n s * boost n 
       simp only [Fin.succ_zero_eq_one, Fin.cons_zero, Fin.cons_one, Real.cosh_add, Real.sinh_add]
       ring
     | succ i => simp
+
+/-- The boosts form a one-parameter subgroup: `a_{s + t} = a_s a_t`. -/
+theorem boost_add (n : ℕ) (s t : ℝ) : boost n (s + t) = boost n s * boost n t :=
+  Subtype.ext (Subtype.ext (by simp [boostMatrix_add]))
 
 /-- The boost by `-t` is the inverse of the boost by `t`. -/
 theorem boost_neg (n : ℕ) (t : ℝ) : boost n (-t) = (boost n t)⁻¹ :=

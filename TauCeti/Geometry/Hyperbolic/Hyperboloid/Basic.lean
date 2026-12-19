@@ -47,9 +47,10 @@ straightening descend to singular chains of a closed hyperbolic manifold, the qu
 hyperboloid by a discrete group of isometries; neither that descent nor the identification of
 the hyperboloid with other models of hyperbolic space is carried out here.
 
-For inner product spaces, `Hyperboloid.neg_minkowskiForm_pos` gives positivity of the negative
-Minkowski pairing on the upper sheet, and `TauCeti.mem_hyperboloid_iff_neg_minkowskiForm_pos`
-singles out the upper sheet among the vectors of Minkowski square norm `1`.
+For inner product spaces, `TauCeti.neg_minkowskiForm_pos_of_mem_futureCone` gives positivity of
+the negative Minkowski pairing on the open future cone, and
+`TauCeti.mem_hyperboloid_iff_neg_minkowskiForm_pos` singles out the upper sheet among the vectors
+of Minkowski square norm `1`.
 `Hyperboloid.one_le_neg_minkowskiForm` and `Hyperboloid.neg_minkowskiForm_eq_one_iff` give the
 reverse Cauchy–Schwarz inequality and its equality criterion.
 
@@ -177,21 +178,22 @@ section InnerProduct
 
 variable [InnerProductSpace ℝ E] {v w : ℝ × E}
 
-/-- The negative Minkowski pairing of points of the upper hyperboloid is positive. -/
-theorem Hyperboloid.neg_minkowskiForm_pos (hv : v ∈ hyperboloid E)
-    (hw : w ∈ hyperboloid E) : 0 < -minkowskiForm E v w := by
-  have hvc := mem_futureCone.mp (hyperboloid_subset_futureCone hv)
-  have hwc := mem_futureCone.mp (hyperboloid_subset_futureCone hw)
+/-- The negative Minkowski pairing of two vectors of the open future cone is positive. -/
+theorem neg_minkowskiForm_pos_of_mem_futureCone (hv : v ∈ futureCone E)
+    (hw : w ∈ futureCone E) : 0 < -minkowskiForm E v w := by
+  have hvc := mem_futureCone.mp hv
+  have hwc := mem_futureCone.mp hw
   rw [minkowskiForm_apply]
   linarith [real_inner_le_norm v.2 w.2,
     mul_lt_mul'' hvc hwc (norm_nonneg _) (norm_nonneg _)]
 
 /-- A vector is on the upper hyperboloid exactly when it has Minkowski square norm `1` and
-strictly negative Minkowski pairing with a given point of the upper hyperboloid, equivalently
+strictly negative Minkowski pairing with a given vector of the open future cone, equivalently
 `0 < -minkowskiForm E v w`. -/
-theorem mem_hyperboloid_iff_neg_minkowskiForm_pos (hv : v ∈ hyperboloid E) :
+theorem mem_hyperboloid_iff_neg_minkowskiForm_pos (hv : v ∈ futureCone E) :
     w ∈ hyperboloid E ↔ minkowskiNormSq w = 1 ∧ 0 < -minkowskiForm E v w := by
-  refine ⟨fun hw ↦ ⟨(mem_hyperboloid.mp hw).2, Hyperboloid.neg_minkowskiForm_pos hv hw⟩,
+  refine ⟨fun hw ↦ ⟨(mem_hyperboloid.mp hw).2,
+    neg_minkowskiForm_pos_of_mem_futureCone hv (hyperboloid_subset_futureCone hw)⟩,
     fun ⟨hw, hvw⟩ ↦ mem_hyperboloid.mpr ⟨?_, hw⟩⟩
   -- Otherwise `-w` lies on the upper sheet and pairs with `v` with the opposite sign.
   by_contra! h
@@ -201,7 +203,7 @@ theorem mem_hyperboloid_iff_neg_minkowskiForm_pos (hv : v ∈ hyperboloid E) :
   have hneg : -w ∈ hyperboloid E := by
     refine mem_hyperboloid.mpr ⟨by simpa using lt_of_le_of_ne h hw0, ?_⟩
     simpa [minkowskiNormSq_def] using hw
-  have := Hyperboloid.neg_minkowskiForm_pos hv hneg
+  have := neg_minkowskiForm_pos_of_mem_futureCone hv (hyperboloid_subset_futureCone hneg)
   simp only [map_neg] at this
   linarith
 
