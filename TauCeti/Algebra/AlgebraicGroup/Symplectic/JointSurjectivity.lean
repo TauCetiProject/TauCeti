@@ -13,10 +13,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Subdirect
 /-!
 # Lifting a finite tuple of symplectic points
 
-For a finite family of homomorphisms from an affine group of finite type to
-symplectic groups, it suffices to check single coordinates on geometric points
-and pairs on tangent spaces. This applies to the pairwise Lie algebra step
-of Lawrence and Venkatesh, Lemma 2.12. The ranks may vary.
+Over a field of characteristic zero, for a finite family of homomorphisms from an affine group
+of finite type to symplectic groups, it suffices to check single coordinates on geometric points
+and pairs on tangent spaces. This applies to the pairwise Lie algebra step of Lawrence and
+Venkatesh, Lemma 2.12. The ranks may vary.
 
 ## References
 
@@ -32,9 +32,9 @@ namespace TauCeti.Symplectic
 
 universe u
 
-/-- A tuple of geometric points lifts simultaneously if each component lifts
-separately and every pair of differentials is jointly surjective. A separate
-hypothesis on single coordinates includes the case of one factor. -/
+/-- Over a field of characteristic zero, a tuple of geometric points lifts simultaneously if
+each component lifts separately and every pair of differentials is jointly surjective. A
+separate hypothesis on single coordinates includes the case of one factor. -/
 theorem surjective_pi_mapDomain_of_pairwise_differential
     {k H : Type u} [Field k] [CharZero k] [CommRing H] [_root_.HopfAlgebra k H]
     [Algebra.FiniteType k H] {ι : Type*} [Finite ι] {m : ι → ℕ}
