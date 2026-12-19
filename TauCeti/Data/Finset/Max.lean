@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Prod.Lex
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.UnorderedInterval
 
@@ -112,6 +113,16 @@ theorem iSup_le_max'_eq {ι α : Type*} [LinearOrder ι] [CompleteLattice α] (s
     ⨆ (j : s) (_ : j ≤ ⟨s.max' hs, s.max'_mem hs⟩), f j = ⨆ i ∈ s, f i :=
   (iSup_congr fun j ↦ iSup_pos (s.le_max' _ j.property)).trans
     (iSup_subtype' (p := (· ∈ s)) (f := fun i _ ↦ f i)).symm
+
+/-- In a nonempty finite family, some member minimises `f` and, among the minimisers of `f`,
+minimises `g`. -/
+theorem exists_lexMin {α : Type*} (s : Finset α) (hs : s.Nonempty) (f g : α → ℕ) :
+    ∃ a ∈ s, ∀ b ∈ s, f a ≤ f b ∧ (f b ≤ f a → g a ≤ g b) := by
+  obtain ⟨a, ha, h⟩ := s.exists_min_image (fun x ↦ toLex (f x, g x)) hs
+  refine ⟨a, ha, fun b hb ↦ ?_⟩
+  have := h b hb
+  rw [Prod.Lex.toLex_le_toLex] at this
+  omega
 
 end Finset
 

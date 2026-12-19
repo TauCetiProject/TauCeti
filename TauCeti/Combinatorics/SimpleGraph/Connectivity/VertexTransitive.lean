@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Graph.Connectivity.Menger.CutValue
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeBoundary
+import TauCeti.Data.Finset.Max
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
@@ -13,9 +14,10 @@ public import TauCeti.Combinatorics.SimpleGraph.Transitive
 /-!
 # Connectivity of vertex-transitive graphs
 
-A finite connected `k`-regular graph has edge connectivity and vertex connectivity at most `k`.
-For vertex-transitive graphs the edge connectivity is exactly `k` (Mader), and the vertex
-connectivity is at least `2 (k + 1) / 3` (Watkins, Mader). Both proofs use *atoms*: the
+A finite connected `k`-regular graph on at least two vertices has edge connectivity at most `k`
+(and vertex connectivity at most `k` on at least three vertices). For connected vertex-transitive
+graphs on at least two vertices the edge connectivity is exactly `k` (Mader), and on at least
+three vertices the vertex connectivity is at least `2 (k + 1) / 3` (Watkins, Mader). Both proofs use *atoms*: the
 automorphism group permutes the extremal sets of least size, and two of them are equal or
 disjoint.
 
@@ -25,8 +27,8 @@ disjoint.
   (`SimpleGraph.isSymmSubmodular_unitCutCapacity`) shows that two edge atoms that meet are equal,
   so every vertex of an edge atom has a neighbour outside it, and a count of the pairs inside and
   leaving the atom bounds its boundary below by `k`.
-* **Vertex atoms.** A fragment is a nonempty vertex set `F` some vertex of which is neither in
-  `F` nor adjacent to `F`, with the least number of outside neighbours `κ₀`; a vertex atom is a
+* **Vertex atoms.** A fragment is a nonempty vertex set `F` whose exterior (vertices neither in
+  `F` nor adjacent to `F`) is nonempty, achieving the least number of outside neighbours `κ₀`; a vertex atom is a
   fragment of least size `a`. The crossing argument on the three-by-three partitions of two
   fragments shows that an atom meeting a fragment lies in it, so atoms are blocks of
   imprimitivity, the neighbourhood of an atom is a union of atoms, and `2 a ≤ κ₀`. Counting the
@@ -35,12 +37,6 @@ disjoint.
 
 ## Main results
 
-* `SimpleGraph.le_edgeConnectivity_iff_forall_le_card_edgeBoundary`: on a finite vertex type,
-  `k` is at most the edge connectivity exactly when every nonempty proper vertex set has at least
-  `k` pairs in its edge boundary.
-* `SimpleGraph.Iso.card_edgeBoundary_image`: graph isomorphisms preserve edge boundary sizes.
-* `SimpleGraph.IsRegularOfDegree.le_card_edgeBoundary`: in a `k`-regular graph, a nonempty set
-  each of whose vertices has a neighbour outside it has at least `k` boundary pairs.
 * `SimpleGraph.edgeConnectivity_eq_of_isVertexTransitive`: **Mader's theorem**, a connected
   vertex-transitive `k`-regular graph on at least two vertices has edge connectivity `k`.
 * `SimpleGraph.two_mul_succ_le_three_mul_vertexConnectivity`: **the Watkins–Mader bound**, a
@@ -63,86 +59,9 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- In a nonempty finite family, some member minimises `f` and, among the minimisers of `f`,
-minimises `g`. -/
-private theorem exists_lexMin {α : Type*} (s : Finset α) (hs : s.Nonempty) (f g : α → ℕ) :
-    ∃ a ∈ s, ∀ b ∈ s, f a ≤ f b ∧ (f b ≤ f a → g a ≤ g b) := by
-  obtain ⟨a, ha, h⟩ := s.exists_min_image (fun x ↦ toLex (f x, g x)) hs
-  refine ⟨a, ha, fun b hb ↦ ?_⟩
-  have := h b hb
-  rw [Prod.Lex.toLex_le_toLex] at this
-  omega
-
-/-! ### Edge connectivity and edge boundaries -/
-
 section EdgeBoundary
 
 variable [DecidableEq V]
-
-/-- On a finite vertex type, `k` is at most the edge connectivity exactly when every nonempty
-proper vertex set has at least `k` pairs in its edge boundary. -/
-theorem le_edgeConnectivity_iff_forall_le_card_edgeBoundary {k : ℕ} :
-    (k : ℕ∞) ≤ G.edgeConnectivity ↔
-      ∀ S : Finset V, S.Nonempty → S ≠ univ → k ≤ #(G.edgeBoundary S) := by
-  constructor
-  · rintro h S ⟨u, hu⟩ hS
-    obtain ⟨v, -, hv⟩ := exists_of_ssubset (ssubset_univ_iff.2 hS)
-    have huv : u ≠ v := fun h ↦ hv (h ▸ hu)
-    have := h.trans (G.edgeConnectivity_le_edgeReachability u v)
-    rw [G.edgeReachability_eq_pairMinimumValue_unitCutCapacity huv, Nat.cast_le] at this
-    rw [card_edgeBoundary_eq_unitCutCapacity]
-    exact this.trans (TauCeti.TerminalCut.pairMinimumValue_le _ hu hv)
-  · intro h
-    rw [edgeConnectivity_eq_iInf_edgeReachability]
-    refine le_iInf₂ fun u v ↦ ?_
-    rcases eq_or_ne u v with rfl | huv
-    · simp
-    rw [G.edgeReachability_eq_pairMinimumValue_unitCutCapacity huv, Nat.cast_le]
-    obtain ⟨S, hS⟩ := TauCeti.TerminalCut.exists_minimum G.unitCutCapacity
-      (disjoint_singleton.mpr huv)
-    obtain ⟨hu, hv⟩ := TauCeti.TerminalCut.isAdmissible_singleton.1 hS.admissible
-    rw [hS.pairMinimumValue_eq, ← card_edgeBoundary_eq_unitCutCapacity]
-    exact h S ⟨u, hu⟩ fun hS ↦ hv (hS ▸ mem_univ v)
-
-omit [Fintype V] [DecidableRel G.Adj] [DecidableEq V] in
-private theorem Iso.mem_image_iff {W : Type*} [DecidableEq W] {H : SimpleGraph W}
-    (e : G ≃g H) {S : Finset V} {x : W} : x ∈ S.image e ↔ e.symm x ∈ S := by
-  classical
-  rw [← e.symm.injective.mem_finset_image, image_image]
-  simp
-
-/-- An isomorphism of graphs carries the edge boundary of a vertex set onto the edge boundary of
-its image. -/
-@[simp]
-theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
-    [DecidableRel H.Adj] (e : G ≃g H) (S : Finset V) :
-    #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
-  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S := e.mem_image_iff
-  refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
-    rintro ⟨a, b⟩ h <;>
-    simp_all [mem_edgeBoundary, ← e.symm.map_adj_iff]
-
-/-- In a `k`-regular finite graph, a nonempty vertex set each of whose vertices has a neighbour
-outside it has at least `k` pairs in its edge boundary. -/
-theorem IsRegularOfDegree.le_card_edgeBoundary {k : ℕ} (hk : G.IsRegularOfDegree k)
-    {A : Finset V} (hA : A.Nonempty) (h : ∀ x ∈ A, ∃ y ∉ A, G.Adj x y) :
-    k ≤ #(G.edgeBoundary A) := by
-  have h1 := hk.mul_card_eq_card_interedges_add_card_edgeBoundary A
-  have h2 : #(G.interedges A A) + #A ≤ #A * #A := by
-    have hsub : G.interedges A A ⊆ A.offDiag := fun p hp ↦ by
-      rw [mem_interedges_iff] at hp
-      exact mem_offDiag.2 ⟨hp.1, hp.2.1, hp.2.2.ne⟩
-    have := card_le_card hsub
-    rw [offDiag_card] at this
-    have := Nat.le_mul_self #A
-    omega
-  have h3 : #A ≤ #(G.edgeBoundary A) := by
-    refine card_le_card_of_surjOn Prod.fst fun x hx ↦ ?_
-    obtain ⟨y, hy, hxy⟩ := h x hx
-    exact ⟨(x, y), mk_mem_edgeBoundary.2 ⟨hx, hy, hxy⟩, rfl⟩
-  have h4 : 1 ≤ #A := hA.card_pos
-  by_contra! hlt
-  nlinarith
 
 /-- Let `A` be an edge atom: a nonempty proper vertex set with the fewest boundary pairs, and of
 least size among such sets. Then a vertex set `B` with as few boundary pairs and as many vertices
@@ -285,16 +204,13 @@ private theorem nbhd_far_inter_subset {B F : Finset V} :
   simp only [mem_union, mem_inter, mem_far_iff] at hy ⊢
   tauto
 
-private theorem card_eq_sum_ite (P : Finset V) : #P = ∑ v, if v ∈ P then 1 else 0 := by
-  simp
-
 /-- Counting the cells of the partitions `B, N(B), far B` and `F, N(F), far F`: the two corners
 around `B ∩ F` and around `far B ∩ far F` have together at most `|N(B)| + |N(F)|` vertices. -/
 private theorem card_corner_add_card_corner_le {B F : Finset V} :
     #(B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F) +
       #(G.far B ∩ G.nbhd F ∪ G.nbhd B ∩ G.far F ∪ G.nbhd B ∩ G.nbhd F) ≤
       #(G.nbhd B) + #(G.nbhd F) := by
-  simp only [card_eq_sum_ite, ← sum_add_distrib]
+  simp only [Finset.card_eq_sum_ite (Finset.subset_univ _), ← sum_add_distrib]
   refine sum_le_sum fun v _ ↦ ?_
   have h1 : v ∈ G.nbhd B → v ∉ B := notMem_nbhd_self
   have h2 : v ∈ G.nbhd F → v ∉ F := notMem_nbhd_self
@@ -308,7 +224,7 @@ private theorem card_corner_add_card_corner_le {B F : Finset V} :
 private theorem card_corner_add_card_far_add_card_inter {B F : Finset V} :
     #(B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F) + #(G.far F) + #(B ∩ F) ≤
       #(G.nbhd B) + #B + #(G.far B ∩ G.far F) := by
-  simp only [card_eq_sum_ite, ← sum_add_distrib]
+  simp only [Finset.card_eq_sum_ite (Finset.subset_univ _), ← sum_add_distrib]
   refine sum_le_sum fun v _ ↦ ?_
   have h1 : v ∈ G.nbhd B → v ∉ B := notMem_nbhd_self
   have h2 : v ∈ G.nbhd F → v ∉ F := notMem_nbhd_self
@@ -356,7 +272,7 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
 private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
     G.nbhd (A.image φ) = (G.nbhd A).image φ := by
   ext y
-  simp only [φ.mem_image_iff, mem_nbhd]
+  simp only [← Finset.map_eq_image (e := φ.toEquiv.toEmbedding), Finset.mem_map_equiv, mem_nbhd]
   constructor
   · rintro ⟨h, x, hx, hxy⟩
     exact ⟨h, φ.symm x, hx, φ.symm.map_adj_iff.2 hxy⟩
@@ -366,7 +282,8 @@ private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
 private theorem far_image (φ : G ≃g G) (A : Finset V) :
     G.far (A.image φ) = (G.far A).image φ := by
   ext y
-  simp only [mem_far_iff, nbhd_image, φ.mem_image_iff]
+  simp only [mem_far_iff, nbhd_image, ← Finset.map_eq_image (e := φ.toEquiv.toEmbedding),
+    Finset.mem_map_equiv]
 
 /-- If every nonempty vertex set `F` with a nonempty far side has at least `κ` neighbours outside
 it, and there are more than `κ` vertices, then `G` is `κ`-vertex-connected. -/
