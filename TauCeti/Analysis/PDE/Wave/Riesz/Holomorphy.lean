@@ -40,8 +40,8 @@ namespace TauCeti.Minkowski
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- At each fixed spacetime point the Riesz function is entire in its parameter, including
-on the boundary where the pointwise family is identically zero. -/
+/-- At each fixed spacetime point `(t, x)` the Riesz function is entire in its parameter.
+When `t ≤ ‖x‖`, the pointwise family is identically zero. -/
 theorem differentiable_rieszFunction (p : ℝ × E) :
     Differentiable ℂ (fun α ↦ rieszFunction α p) := by
   rcases lt_or_ge ‖p.2‖ p.1 with h | h
@@ -219,6 +219,6 @@ theorem exists_entire_rieszPairing_two_eq_zero (hodd : Odd (finrank ℝ E))
     rw [he]
     push_cast
     ring
-  simp [rieszFunction_def, hzero]
+  exact rieszPairing_eq_zero_of_disjoint (ν := ν) hφ hc hcone hd (fun _ _ ↦ rfl) hzero
 
 end TauCeti.Minkowski
