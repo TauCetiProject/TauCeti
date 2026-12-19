@@ -81,7 +81,7 @@ one-parameter automorphism groups of C⋆-algebras.
   that is skew for a continuous bilinear map `B` preserves `B`.
 * `TauCeti.apply_dysonSeries_neg_apply`: the inverse of such a propagator is its adjoint for
   `B`.
-* `TauCeti.contDiff_dysonSeriesLeft`: the left series of a `Cⁿ` path is `Cⁿ⁺¹`.
+* `TauCeti.contDiff_dysonSeriesLeft`: the left series of a `Cⁿ` path is `Cⁿ⁺¹`, for `n : ℕ∞`.
 * `TauCeti.dysonSeriesLeft_const`: the left series of a constant path `a` is `t ↦ exp (t • a)`.
 * `TauCeti.dysonSeriesLeft_add`: `Γ (a + t) = Γₐ t * Γ a` for the left series `Γₐ` of the
   translated path `s ↦ p (a + s)`.
@@ -599,23 +599,31 @@ theorem commute_dysonSeriesLeft (hp : Continuous p) {a : B} (ha : ∀ s, Commute
   rw [← op_dysonSeriesLeft] at h
   exact h.unop
 
-/-- The left Dyson series of a `Cⁿ` path is `Cⁿ⁺¹`. -/
-theorem contDiff_dysonSeriesLeft {n : ℕ} (hp : ContDiff ℝ n p) :
+/-- The left Dyson series of a `Cⁿ` path is `Cⁿ⁺¹`, for `n` finite or infinite. -/
+theorem contDiff_dysonSeriesLeft {n : ℕ∞} (hp : ContDiff ℝ n p) :
     ContDiff ℝ (n + 1) (dysonSeriesLeft p) := by
   have hderiv : deriv (dysonSeriesLeft p) = fun t => p t * dysonSeriesLeft p t :=
     funext fun t => (hasDerivAt_dysonSeriesLeft hp.continuous t).deriv
+  -- The finite orders, by induction.
+  have hfin (k : ℕ) (hk : ContDiff ℝ k p) : ContDiff ℝ (k + 1) (dysonSeriesLeft p) := by
+    induction k with
+    | zero =>
+      refine contDiff_succ_iff_deriv.2
+        ⟨fun t => (hasDerivAt_dysonSeriesLeft hp.continuous t).differentiableAt, by simp, ?_⟩
+      rw [hderiv]
+      exact contDiff_zero.2 (hp.continuous.mul (continuous_dysonSeriesLeft hp.continuous))
+    | succ k ih =>
+      have hU := ih (hk.of_le (by exact_mod_cast Nat.le_succ k))
+      refine contDiff_succ_iff_deriv.2
+        ⟨fun t => (hasDerivAt_dysonSeriesLeft hp.continuous t).differentiableAt, by simp, ?_⟩
+      rw [hderiv]
+      exact_mod_cast hk.mul hU
   induction n with
-  | zero =>
-    refine contDiff_succ_iff_deriv.2
-      ⟨fun t => (hasDerivAt_dysonSeriesLeft hp.continuous t).differentiableAt, by simp, ?_⟩
-    rw [hderiv]
-    exact contDiff_zero.2 (hp.continuous.mul (continuous_dysonSeriesLeft hp.continuous))
-  | succ n ih =>
-    have hU := ih (hp.of_le (by exact_mod_cast Nat.le_succ n))
-    refine contDiff_succ_iff_deriv.2
-      ⟨fun t => (hasDerivAt_dysonSeriesLeft hp.continuous t).differentiableAt, by simp, ?_⟩
-    rw [hderiv]
-    exact_mod_cast hp.mul hU
+  | top =>
+    have h : ContDiff ℝ (⊤ : ℕ∞) (dysonSeriesLeft p) := contDiff_infty.2 fun k =>
+      (hfin k (hp.of_le (by exact_mod_cast le_top))).of_le (by exact_mod_cast Nat.le_succ k)
+    simpa using h
+  | coe k => exact_mod_cast hfin k (by exact_mod_cast hp)
 
 /-- **Rotating the left equation by a path of complex structures.** Let `J` be a differentiable
 path with `J t * J t = -1` and derivative `D`, and let `p` be continuous. Then the left Dyson
