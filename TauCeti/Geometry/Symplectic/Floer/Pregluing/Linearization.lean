@@ -45,7 +45,7 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   so the coefficient field on jets converges uniformly to that of the stationary cylinder operator
   (`TauCeti.SymplecticForm.tendstoUniformly_floerJetCoeff_stationaryJetCoeff`). For maps of period
   one in `t`, exponential bounds on `t ∈ [0, 1]` give this convergence
-  (`TauCeti.SymplecticForm.tendstoUniformly_and_cylinder_of_exp_bounds`). Coefficient fields
+  (`TauCeti.SymplecticForm.tendstoUniformly_atTop_and_atBot_of_exp_bounds`). Coefficient fields
   followed by a rotation of `J_t` by a unit vector are compared through the unrotated ones
   (`TauCeti.SymplecticForm.norm_sub_le_of_rotation_comp_floerJetCoeff`).
 * **The uniform estimate.** These are the closeness hypotheses of the splicing estimate
@@ -386,7 +386,7 @@ theorem norm_rotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
 in `t` converge in `C¹` to an orbit `x` of a Hamiltonian `H` of period one, at the exponential rate
 `κ > 0` on `t ∈ [0, 1]`, as `s → ∞` and `s → -∞` respectively, then they and their derivatives
 converge uniformly in `t ∈ ℝ`. Typically `U` is a map read in an end chart, such as `u ∘ φ'_q`. -/
-theorem tendstoUniformly_and_cylinder_of_exp_bounds (ω : SymplecticForm V)
+theorem tendstoUniformly_atTop_and_atBot_of_exp_bounds (ω : SymplecticForm V)
     {H : ℝ → V → ℝ} (hH : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1) {U v : ℝ × ℝ → V}
     (hUp : ∀ s, Periodic (fun t ↦ U (s, t)) 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     {C κ : ℝ} (hκ : 0 < κ)

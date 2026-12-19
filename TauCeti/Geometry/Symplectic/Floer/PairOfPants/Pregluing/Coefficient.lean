@@ -8,14 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
-import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
-import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The coefficient field of the linearized operator along the pre-glued pair of pants
@@ -945,7 +943,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have huq (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) : ContDiffAt ℝ 1 u (positiveEndChart q ζ) :=
     contDiffAt_positiveEndChart_of_contDiffOn hu (by linarith)
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ :=
-    tendstoUniformly_and_cylinder_of_exp_bounds ω (periodic_positiveEndHamiltonian (hH q)) hxp
+    tendstoUniformly_atTop_and_atBot_of_exp_bounds ω (periodic_positiveEndHamiltonian (hH q)) hxp
       (U := u ∘ positiveEndChart q) (fun s t ↦ congrArg u (positiveEndChart_add_one q s t)) hvp hκ
       hux' hdux' hvx' hdvx'
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJq hJeq hK hx

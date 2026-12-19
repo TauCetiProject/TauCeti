@@ -9,11 +9,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The coefficient field of the linearized operator along the pre-glued PSS plane
@@ -401,10 +399,8 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
   have hBF0 : 0 ≤ BF := by positivity
   set ε₁ := min 1 (ε / (2 * (2 * BF + 2)))
   obtain ⟨hε₁, hε₁1⟩ : 0 < ε₁ ∧ ε₁ ≤ 1 := ⟨lt_min one_pos (by positivity), min_le_left _ _⟩
-  have hε₁e : (2 * BF + 2) * ε₁ ≤ ε / 2 := by
-    calc (2 * BF + 2) * ε₁ ≤ (2 * BF + 2) * (ε / (2 * (2 * BF + 2))) :=
-          mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
-      _ = ε / 2 := by field_simp
+  have hε₁e : (2 * BF + 2) * ε₁ ≤ ε / 2 :=
+    (mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)).trans_eq (by field_simp)
   filter_upwards [eventually_forall_norm_floerJetCoeff_preglueEnd_comp_sub_le ω hH hHs hJe hJep hx
     hxp hu hv hvp hUx hdUx hvx hdvx hε₁, eventually_forall_mul_norm_floerOperator_preglueEnd_le ω
     hHs hJe hx hxp (fun ζ _ ↦ hUd ζ) hUF hv hvp hvF hUx hvx hκ hux' hdux' hvx' hdvx' (half_pos hε),
@@ -438,8 +434,7 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     have h := ω.norm_sub_le_of_rotation_comp_floerJetCoeff
       (w := preglueEnd x u v R ∘ realChart positive.cylindricalEndLift) (w' := v) (ζ := (s, t))
       (ζ' := (s - 2 * R, t)) (B := BF) rfl (Real.cos_sq_add_sin_sq _) hEw
-      (by rw [sub_self, norm_zero]) hcl hε₁1
-      ((hvB (s - 2 * R, t) (by dsimp only; linarith)).trans
+      (by rw [sub_self, norm_zero]) hcl hε₁1 ((hvB (s - 2 * R, t) (by dsimp only; linarith)).trans
         (by linarith [le_abs_self Bv, abs_nonneg BU]))
     linarith
 
@@ -858,7 +853,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   -- The end structures have period one, as the end lift has.
   have hJep : Periodic Je 1 :=
     periodic_of_forall_comp_eq (realChart_positive_add_one T₀) fun t ↦ hJeq (T₀, t) le_rfl
-  obtain ⟨hUx, hdUx, hvx, hdvx⟩ := tendstoUniformly_and_cylinder_of_exp_bounds ω hH hxp
+  obtain ⟨hUx, hdUx, hvx, hdvx⟩ := tendstoUniformly_atTop_and_atBot_of_exp_bounds ω hH hxp
     (positive.periodic_comp_realChart_cylindricalEndLift u) hvp hκ hux' hdux' hvx' hdvx'
   -- Far out on the end, `D_u` read in the end lift is the rotated operator of the end datum.
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJe hJep hT₀

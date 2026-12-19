@@ -576,14 +576,14 @@ theorem memLp_floerConformalJetCoeff_of_eq_base (ω : SymplecticForm V) {ρ : �
   rw [ω.floerLinearizationCoeff_eq_zero_of_eq_base u (hJ₀ z hz.le) (hKs₀ z hz.le)
     (hKt₀ z hz.le), norm_zero, mul_zero, add_zero, hJ₀ z hz.le]
 
-/-- **The glued coefficient field on a domain, from pointwise closeness.** Let `ρ` be a weight on a
-set `U` of the plane, let `(J, K_s, K_t)` be `C²` data on `U`, let the map `w` be `C¹` on `U`, let
-`M` be essentially bounded by `B_M` on `U`, let `S` be a function on `U`, and let `ε ≤ 1`. Suppose
-that at almost every point `z` of `U` the coefficient field for `ρ` of `(J, K_s, K_t)` along `w` is
-within `ε` of `M z` if `S z < R`, and has norm at most `B` if `S z ≥ R`. Then the coefficient field
-along `w` is essentially bounded on `U`, by `max (B_M + 1) B`, and within `ε` of `M` where `S < R`.
-Each end at which a map is pre-glued supplies the pointwise estimates, with `S` the coordinate of
-the end along it. -/
+/-- **Essential boundedness of the coefficient field from pointwise closeness.** Let `ρ` be a
+weight on a set `U` of the plane, let `J` be of class `C¹` and `K_s`, `K_t` of class `C²` on `U`,
+let the map `w` be `C¹` on `U`, let `M` be essentially bounded by `B_M` on `U`, let `S` be a
+function on `U`, and let `ε ≤ 1`. Suppose that at almost every point `z` of `U` the coefficient
+field for `ρ` of `(J, K_s, K_t)` along `w` is within `ε` of `M z` if `S z < R`, and has norm at
+most `B` if `S z ≥ R`. Then the coefficient field along `w` is essentially bounded on `U`, by
+`max (B_M + 1) B`, and within `ε` of `M` where `S < R`. Each end at which a map is pre-glued
+supplies the pointwise estimates, with `S` the coordinate of the end along it. -/
 theorem memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le (ω : SymplecticForm V)
     {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ)
     {J : ℝ × ℝ → V → AlmostComplexStructure V}

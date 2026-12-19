@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Affine
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.UnitTangent
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transfer
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Coefficient
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -46,8 +45,10 @@ those of `D_u` and of `D_v`
   scale, is the unit tangent `|a i|⁻¹ a i τ₀` of the end, read as a complex number
   (`TauCeti.Floer.movingEndsInputUnitTangent`,
   `TauCeti.Floer.inv_scale_smul_fderiv_movingEndBandChart_chart`), for the unit tangent `τ₀` of
-  `φ'_0` (`TauCeti.Floer.endUnitTangent`). So the cylinder operator glued in is `D_v` followed by
-  the rotation of `J_i(t)` by this unit tangent, which depends only on the angular coordinate.
+  `φ'_0` (`TauCeti.Floer.endUnitTangent`), as computed in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.UnitTangent`. So the cylinder operator
+  glued in is `D_v` followed by the rotation of `J_i(t)` by this unit tangent, which depends only
+  on the angular coordinate.
 * **The operator read in the chart.** The chart `ψ_i` is holomorphic and pulls the datum back to
   `H(t) dt` beyond the height where the datum reads so, and the zeroth-order part of the linearized
   operator of the end datum along `f ∘ ψ_i` is `a C - b J C - b (dJ(·)) F(f)`
@@ -85,77 +86,6 @@ open scoped ENNReal NNReal
 open TauCeti.Complex (realChart)
 
 namespace TauCeti
-
-namespace Floer
-
-/-- **The unit tangent of an input end of a sphere with moving input ends.** The input end of
-scale `a` is the end `0` of the pair of pants moved by `w ↦ c + a w`, so the derivative of its
-chart along `∂s` is `a` times that of the positive end chart `φ'_0`, read as complex numbers. Its
-unit tangent at `ζ` is the unit tangent of `φ'_0` (`TauCeti.Floer.endUnitTangent`) rotated by the
-argument of `a`: `|a|⁻¹ a τ₀(ζ)`. -/
-noncomputable def movingEndsInputUnitTangent (a : ℂ) (ζ : ℝ × ℝ) : ℝ × ℝ :=
-  ‖a‖⁻¹ • Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm (endUnitTangent zero ζ))
-
-theorem movingEndsInputUnitTangent_def (a : ℂ) (ζ : ℝ × ℝ) :
-    movingEndsInputUnitTangent a ζ =
-      ‖a‖⁻¹ •
-        Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm (endUnitTangent zero ζ)) :=
-  (rfl)
-
-/-- The unit tangent of an input end depends only on the angular coordinate. -/
-theorem movingEndsInputUnitTangent_eq_of_snd_eq (a : ℂ) {ζ ζ' : ℝ × ℝ} (h : ζ.2 = ζ'.2) :
-    movingEndsInputUnitTangent a ζ = movingEndsInputUnitTangent a ζ' := by
-  rw [movingEndsInputUnitTangent_def, movingEndsInputUnitTangent_def,
-    endUnitTangent_eq_of_snd_eq zero h]
-
-/-- The unit tangent of an input end is continuous. -/
-theorem continuous_movingEndsInputUnitTangent (a : ℂ) :
-    Continuous (movingEndsInputUnitTangent a) := by
-  have := continuous_endUnitTangent zero
-  unfold movingEndsInputUnitTangent
-  fun_prop
-
-/-- **The unit tangent of an input end is a unit vector**, for a nonzero scale. -/
-theorem fst_movingEndsInputUnitTangent_sq_add_snd_sq {a : ℂ} (ha : a ≠ 0) (ζ : ℝ × ℝ) :
-    (movingEndsInputUnitTangent a ζ).1 ^ 2 + (movingEndsInputUnitTangent a ζ).2 ^ 2 = 1 := by
-  have hna : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
-  have hsq (z : ℂ) : (Complex.equivRealProdCLM z).1 ^ 2 + (Complex.equivRealProdCLM z).2 ^ 2 =
-      ‖z‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp only [Complex.equivRealProdCLM_apply]
-    ring
-  have he : ‖Complex.equivRealProdCLM.symm (endUnitTangent zero ζ)‖ ^ 2 = 1 := by
-    rw [← hsq, ContinuousLinearEquiv.apply_symm_apply, fst_endUnitTangent_sq_add_snd_sq]
-  simp only [movingEndsInputUnitTangent_def, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_pow,
-    ← mul_add, hsq, norm_mul, he, inv_pow]
-  field_simp
-
-/-- **The rotation part of the chart of an input end.** For a nonzero scale `a i`, the derivative
-of the chart `ψ_i` of the input end `i` along `∂s`, divided by the conformal scale of its band
-chart, is the unit tangent of the input end. -/
-theorem inv_scale_smul_fderiv_movingEndBandChart_chart {ι : Type*} [Finite ι] {c a : ι → ℂ}
-    {i : ι} (ha : ∀ j, some i = some j → a j ≠ 0) (ζ : ℝ × ℝ) :
-    ((movingEndBandChart c a (some i) ha).scale ζ)⁻¹ •
-        fderiv ℝ (movingEndBandChart c a (some i) ha).chart ζ (1, 0) =
-      movingEndsInputUnitTangent (a i) ζ := by
-  have := Fintype.ofFinite ι
-  have hai : a i ≠ 0 := ha i rfl
-  -- The conformal scale is `|a i|` times that of `φ'_0`.
-  have hs :
-      (movingEndBandChart c a (some i) ha).scale ζ = ‖a i‖ * positiveEndChartScale zero ζ := by
-    rw [movingEndBandChart_scale, movingEndCenter_some, ← movingEndsInputBandChart_scale_eq hai,
-      movingEndsInputBandChart_scale]
-  -- The chart is `φ'_0` moved by `w ↦ c i + a i w`, whose derivative is multiplication by `a i`.
-  have hd : fderiv ℝ (movingEndBandChart c a (some i) ha).chart ζ (1, 0) =
-      Complex.equivRealProdCLM
-        (a i * Complex.equivRealProdCLM.symm (fderiv ℝ (positiveEndChart zero) ζ (1, 0))) := by
-    rw [movingEndBandChart_chart, movingEndChart_some,
-      ← realChart_add_mul_comp_positiveEndChart_zero]
-    exact fderiv_realChart_add_mul_comp_positiveEndChart_one_zero zero (c i) (a i) ζ
-  rw [hs, hd, movingEndsInputUnitTangent_def, endUnitTangent_def]
-  simp only [smul_apply, map_smul, mul_smul_comm, smul_smul, mul_inv]
-
-end Floer
 
 namespace SymplecticForm
 
@@ -325,6 +255,73 @@ theorem floerConformalJetCoeff_movingEndChart_some_comp_transferCoeff_eq [Finite
     mul_zero] at h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
+omit [Fintype ι] in
+/-- **The pre-gluing error at an input end, read in the chart.** Under the hypotheses of
+`exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds`, the
+Floer operator of the end datum `(J_i(t), 0, H(t))` along the pre-glued cylinder of `u ∘ ψ_i` and
+`v`, translated by `R`, is bounded by `C' exp (-κ R)` beyond the height `T₀` with `t ∈ [0, 1]`, for
+some `C'` and every large `R`. -/
+private theorem exists_eventually_forall_norm_floerOperator_preglue_movingEndChart_some_le
+    (ω : SymplecticForm V) {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) (i : ι)
+    {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
+    (hKH : ∀ w y, T₀ ≤ zero.endSign * (zero.endCoord w).re →
+      (K (c i + a i * w) y).comp (ContinuousLinearMap.mul ℝ ℂ (a i)) =
+        H (zero.endCoord w).im y • zero.endAngularForm w)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) {Ji : ℝ → V → AlmostComplexStructure V}
+    (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (movingEndChart c a (some i) ζ) = Ji ζ.2)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ContDiffAt ℝ 1 u (movingEndChart c a (some i) ζ))
+    (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (movingEndChart c a (some i) ζ) (u (movingEndChart c a (some i) ζ)))
+      (ω.perturbedFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        (movingEndChart c a (some i) ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (movingEndChart c a (some i) (s, t)) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ movingEndChart c a (some i)) (s, t) -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s)) :
+    ∃ C' : ℝ, ∀ᶠ R in atTop, ∀ z ∈ Ioi T₀ ×ˢ Icc (0 : ℝ) 1,
+      ‖ω.floerOperator (fun p ↦ (fun t y ↦ (Ji t y).toLinearMap.toContinuousLinearMap) p.2)
+          (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (fun y ↦ preglue x (u ∘ movingEndChart c a (some i)) v R (y - (R, 0))) z‖ ≤
+        C' * Real.exp (-(κ * R)) := by
+  have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ H) zero = H :=
+    positiveEndHamiltonian_of_endSign_eq_one _ endSign_zero
+  -- The pre-gluing error read in the end chart `φ'_0` moved by `w ↦ c i + a i w`.
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer
+    (q := zero) (ha i) (H := fun _ ↦ H) (J := J) (Jq := Ji) hKH hH hHs
+    (fun ζ hζ ↦ by
+      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
+      exact hJeq ζ hζ) hJi.continuous
+    (fun ζ hζ ↦ by
+      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
+      exact (hu ζ hζ.le).differentiableAt one_ne_zero)
+    (fun ζ hζ ↦ by
+      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
+      exact hF ζ hζ.le)
+    (by rw [hHe]; exact hx) hxp hκ
+    (by simpa only [movingEndChart_some, realChart_add_mul_positiveEndChart_zero] using hux)
+    (by rw [hHe, realChart_add_mul_comp_positiveEndChart_zero, ← movingEndChart_some]; exact hdux)
+    (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero _) hvx (by rw [hHe]; exact hdvx) hvp
+    (fun z _ ↦ by rw [hHe]; exact hvF z)
+  rw [hHe, realChart_add_mul_comp_positiveEndChart_zero, ← movingEndChart_some] at hC'
+  refine ⟨C', ?_⟩
+  filter_upwards [hC', eventually_ge_atTop 1] with R hR hR1 z hz
+  rw [← preglueAffineEnd_comp_movingEndChart_some ha i hxp hvp hR1]
+  exact hR z hz
+
 /-- **The linearized operator along the pre-glued map on the neck of an input end, read in the
 chart.** Under the hypotheses of
 `exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds`, for
@@ -379,41 +376,15 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueAffineEnd_c
           (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x (u ∘ movingEndChart c a (some i)) v R)
             (s - R, t))‖ ≤ ε := by
-  have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ H) zero = H :=
-    positiveEndHamiltonian_of_endSign_eq_one _ endSign_zero
   have hx1 : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le one_le_two) hx
-  have hud (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) : DifferentiableAt ℝ u (movingEndChart c a (some i) ζ) :=
-    (hu ζ hζ).differentiableAt one_ne_zero
   obtain ⟨hUx, -, hvxu, -⟩ :=
-    tendstoUniformly_and_cylinder_of_exp_bounds ω hH hxp (U := u ∘ movingEndChart c a (some i))
+    tendstoUniformly_atTop_and_atBot_of_exp_bounds ω hH hxp (U := u ∘ movingEndChart c a (some i))
       (fun s t ↦ congrArg u (movingEndChart_add_one c a _ s t)) hvp hκ hux hdux hvx hdvx
   -- The pre-gluing error read in the moved end chart is exponentially small beyond `T₀`.
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer
-    (q := zero) (ha i) (H := fun _ ↦ H) (J := J) (Jq := Ji) hKH hH hHs
-    (fun ζ hζ ↦ by
-      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
-      exact hJeq ζ hζ) hJi.continuous
-    (fun ζ hζ ↦ by
-      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
-      exact hud ζ hζ.le)
-    (fun ζ hζ ↦ by
-      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
-      exact hF ζ hζ.le)
-    (by rw [hHe]; exact hx) hxp hκ
-    (by simpa only [movingEndChart_some, realChart_add_mul_positiveEndChart_zero] using hux)
-    (by rw [hHe, realChart_add_mul_comp_positiveEndChart_zero, ← movingEndChart_some]; exact hdux)
-    (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero _) hvx (by rw [hHe]; exact hdvx) hvp
-    (fun z _ ↦ by rw [hHe]; exact hvF z)
-  rw [hHe, realChart_add_mul_comp_positiveEndChart_zero, ← movingEndChart_some] at hC'
-  have hC'' : ∀ᶠ R in atTop, ∀ z ∈ Ioi T₀ ×ˢ Icc (0 : ℝ) 1,
-      ‖ω.floerOperator (fun p ↦ (fun t y ↦ (Ji t y).toLinearMap.toContinuousLinearMap) p.2)
-          (fun _ _ ↦ 0) (fun p ↦ H p.2)
-          (fun y ↦ preglue x (u ∘ movingEndChart c a (some i)) v R (y - (R, 0))) z‖ ≤
-        C' * Real.exp (-(κ * R)) := by
-    filter_upwards [hC', eventually_ge_atTop 1] with R hR hR1 z hz
-    rw [← preglueAffineEnd_comp_movingEndChart_some ha i hxp hvp hR1]
-    exact hR z hz
+  obtain ⟨C', hC''⟩ :=
+    exists_eventually_forall_norm_floerOperator_preglue_movingEndChart_some_le ω ha i hKH hH hHs
+      hJi hJeq hx hxp hu hF hv hvp hvF hκ hux hdux hvx hdvx
   filter_upwards [ω.eventually_forall_mul_norm_floerOperator_preglue_comp_sub_le
     (J := fun t y ↦ (Ji t y).toLinearMap.toContinuousLinearMap) (H := H)
     (u := u ∘ movingEndChart c a (some i)) hJi hx1.continuous hvF hUx hvxu hκ hC'' hε,
@@ -508,7 +479,7 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueAffineEnd_c
             (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
               (fun _ _ ↦ 0) (fun p ↦ H p.2) v (ζ.1 - 2 * R, ζ.2))‖ ≤ ε) := by
   obtain ⟨hUx, hdUx, hvxu, hdvxu⟩ :=
-    tendstoUniformly_and_cylinder_of_exp_bounds ω hH hxp (U := u ∘ movingEndChart c a (some i))
+    tendstoUniformly_atTop_and_atBot_of_exp_bounds ω hH hxp (U := u ∘ movingEndChart c a (some i))
       (fun s t ↦ congrArg u (movingEndChart_add_one c a _ s t)) hvp hκ hux hdux hvx hdvx
   set ψ := movingEndChart c a (some i)
   -- Far out the coefficient field along `U = u ∘ ψ_i` is bounded by `BU`, that along `v` by `B_v`.
@@ -853,7 +824,7 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_movingEndChart_some_an
     (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le one_le_two) hx).continuous
   have hτ := fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)
   obtain ⟨hUx, hdUx, hvxu, hdvxu⟩ :=
-    tendstoUniformly_and_cylinder_of_exp_bounds ω hH hxp (U := u ∘ movingEndChart c a (some i))
+    tendstoUniformly_atTop_and_atBot_of_exp_bounds ω hH hxp (U := u ∘ movingEndChart c a (some i))
       (fun s t ↦ congrArg u (movingEndChart_add_one c a _ s t)) hvp hκ hux hdux hvx hdvx
   refine ⟨(ω.tendstoUniformlyOn_rotation_comp_floerJetCoeff hH hHs hJi hJip hxc hxp
     (c := fun t ↦ movingEndsInputUnitTangent (a i) (0, t)) (fun t ↦ hτ _) hUx hdUx).congr ?_,
