@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
 /-!
 # Real hyperbolic space in coordinates and the group `SO₀(n, 1)`
@@ -206,6 +207,11 @@ theorem basePoint_zero (n : ℕ) : basePoint n 0 = 1 := by
 @[simp]
 theorem basePoint_succ (n : ℕ) (i : Fin n) : basePoint n i.succ = 0 := by
   simp [basePoint_def, Fin.succ_ne_zero]
+
+/-- The first spatial coordinate of the base point vanishes. -/
+@[simp]
+theorem basePoint_one (n : ℕ) : basePoint (n + 1) 1 = 0 := by
+  rw [← Fin.succ_zero_eq_one, basePoint_succ]
 
 /-- Pairing with the base point gives the time coordinate: `[o, x] = x₀`. -/
 @[simp]
@@ -472,11 +478,13 @@ theorem exists_orbitMap_eq (n : ℕ) {x : Fin (n + 1) → ℝ} (hx : x ∈ hyper
     ⟨⟨LinearMap.toMatrix' f, by rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det, hdet,
       Units.val_one]⟩, fun v ↦ LinearMap.toMatrix'_mulVec _ v⟩
   -- `f` preserves the polar form `2 [·, ·]`, hence the Lorentz form
+  have hfI : f ∈ (lorentzBilin n).isometryGroup :=
+    TauCeti.QuadraticMap.orthogonalGroup_toQuadraticMap_eq_isometryGroup
+      ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) (B := lorentzBilin n)
+      ⟨fun x y ↦ lorentz_comm x y⟩ ▸ hfQ
   have hAl (v w : Fin (n + 1) → ℝ) : lorentz (A.val *ᵥ v) (A.val *ᵥ w) = lorentz v w := by
-    have h := TauCeti.QuadraticMap.polar_apply_of_mem_orthogonalGroup hfQ v w
-    simp only [Q, LinearMap.BilinMap.polar_toQuadraticMap, lorentzBilin_apply] at h
     rw [hA, hA]
-    linarith [lorentz_comm v w, lorentz_comm (f v) (f w)]
+    exact LinearMap.mem_isometryGroup_iff.mp hfI v w
   have hx0 : 0 < (A.val *ᵥ o) 0 := by rw [hA, hfo]; exact (mem_hyperboloid.mp hx).2
   exact ⟨⟨A, mem_lorentzGroup_of_lorentz_mulVec hAl hx0⟩, (hA o).trans hfo⟩
 

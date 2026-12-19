@@ -74,25 +74,33 @@ theorem boostMatrix_mulVec (n : ℕ) (t : ℝ) (x : Fin (n + 1 + 1) → ℝ) :
       simp [boostMatrix_def, add_mulVec, single_mulVec_eq,
         Fin.succ_succ_ne_one]
 
-/-- The entries of `boostMatrix` in its first two rows. -/
-private theorem boostMatrix_apply_zero_zero (n : ℕ) (t : ℝ) :
+/-- The `(0, 0)` entry of `boostMatrix n t` is `cosh t`. -/
+@[simp]
+theorem boostMatrix_apply_zero_zero (n : ℕ) (t : ℝ) :
     boostMatrix n t 0 0 = Real.cosh t := by
   simp [boostMatrix_def]
 
-private theorem boostMatrix_apply_one_one (n : ℕ) (t : ℝ) :
+/-- The `(1, 1)` entry of `boostMatrix n t` is `cosh t`. -/
+@[simp]
+theorem boostMatrix_apply_one_one (n : ℕ) (t : ℝ) :
     boostMatrix n t 1 1 = Real.cosh t := by
   simp [boostMatrix_def]
 
-private theorem boostMatrix_apply_zero_one (n : ℕ) (t : ℝ) :
+/-- The `(0, 1)` entry of `boostMatrix n t` is `sinh t`. -/
+@[simp]
+theorem boostMatrix_apply_zero_one (n : ℕ) (t : ℝ) :
     boostMatrix n t 0 1 = Real.sinh t := by
   simp [boostMatrix_def]
 
-private theorem boostMatrix_apply_one_zero (n : ℕ) (t : ℝ) :
+/-- The `(1, 0)` entry of `boostMatrix n t` is `sinh t`. -/
+@[simp]
+theorem boostMatrix_apply_one_zero (n : ℕ) (t : ℝ) :
     boostMatrix n t 1 0 = Real.sinh t := by
   simp [boostMatrix_def]
 
 /-- The rows of `boostMatrix` past the first two are those of the identity matrix. -/
-private theorem boostMatrix_apply_succ_succ (n : ℕ) (t : ℝ) (i : Fin n) (j : Fin (n + 1 + 1)) :
+@[simp]
+theorem boostMatrix_apply_succ_succ (n : ℕ) (t : ℝ) (i : Fin n) (j : Fin (n + 1 + 1)) :
     boostMatrix n t i.succ.succ j = (1 : Matrix (Fin (n + 1 + 1)) (Fin (n + 1 + 1)) ℝ)
       i.succ.succ j := by
   have h₀ : (0 : Fin (n + 1 + 1)) ≠ i.succ.succ := (Fin.succ_ne_zero _).symm
@@ -120,7 +128,7 @@ theorem det_boostMatrix (n : ℕ) (t : ℝ) : (boostMatrix n t).det = 1 := by
     | succ i =>
       induction i using Fin.cases with
       | zero =>
-        obtain rfl : j = 0 := Fin.ext (by have := Fin.lt_def.mp hji; simp at this; omega)
+        obtain rfl : j = 0 := Fin.le_zero_iff.mp (Fin.le_castSucc_iff.mpr hji)
         rw [Fin.succ_zero_eq_one, hrow, boostMatrix_apply_one_zero, boostMatrix_apply_zero_zero,
           Real.tanh_eq_sinh_div_cosh, div_mul_cancel₀ _ hc.ne', sub_self]
       | succ i =>
@@ -136,10 +144,8 @@ theorem det_boostMatrix (n : ℕ) (t : ℝ) : (boostMatrix n t).det = 1 := by
   have hk (k : Fin n) : (T * boostMatrix n t) k.succ.succ k.succ.succ = 1 := by
     rw [hother _ _ (Fin.succ_succ_ne_one k), boostMatrix_apply_succ_succ, one_apply_eq]
   have hdet := det_mul T (boostMatrix n t)
-  rw [hT, one_mul, det_of_isUpperTriangular hup, Fin.prod_univ_succ, Fin.prod_univ_succ,
-    Fin.succ_zero_eq_one, h₀, h₁, Finset.prod_eq_one fun k _ ↦ hk k, mul_one,
-    mul_inv_cancel₀ hc.ne'] at hdet
-  exact hdet.symm
+  rw [hT, one_mul, det_of_isUpperTriangular hup] at hdet
+  simp [← hdet, Fin.prod_univ_succ, h₀, h₁, hk, hc.ne']
 
 /-- The boost preserves the Lorentz form. -/
 theorem lorentz_boostMatrix_mulVec (n : ℕ) (t : ℝ) (x y : Fin (n + 1 + 1) → ℝ) :
@@ -152,8 +158,7 @@ theorem lorentz_boostMatrix_mulVec (n : ℕ) (t : ℝ) (x y : Fin (n + 1 + 1) �
 noncomputable def boost (n : ℕ) (t : ℝ) : lorentzGroup (n + 1) :=
   ⟨⟨boostMatrix n t, det_boostMatrix n t⟩,
     mem_lorentzGroup_of_lorentz_mulVec (lorentz_boostMatrix_mulVec n t) (by
-      rw [boostMatrix_mulVec, Fin.cons_zero, basePoint_zero, ← Fin.succ_zero_eq_one, basePoint_succ]
-      simpa using Real.cosh_pos t)⟩
+      simpa [boostMatrix_mulVec] using Real.cosh_pos t)⟩
 
 /-- The matrix of `boost n t` is `boostMatrix n t`. -/
 @[simp]
@@ -168,15 +173,15 @@ theorem boost_smul (n : ℕ) (t : ℝ) (x : Fin (n + 1 + 1) → ℝ) :
       (Fin.cons (Real.sinh t * x 0 + Real.cosh t * x 1) fun i ↦ x i.succ.succ) := by
   rw [lorentzGroup_smul_eq_mulVec, coe_boost, boostMatrix_mulVec]
 
+/-- The boost matrix by `0` is the identity matrix. -/
+@[simp]
+theorem boostMatrix_zero (n : ℕ) : boostMatrix n 0 = 1 := by
+  simp [boostMatrix_def]
+
 /-- The boost by `0` is the identity. -/
 @[simp]
-theorem boost_zero (n : ℕ) : boost n 0 = 1 := by
-  refine Subtype.ext (Subtype.ext (ext_iff_mulVec.mpr fun x ↦ ?_))
-  rw [coe_boost, boostMatrix_mulVec, OneMemClass.coe_one, SpecialLinearGroup.coe_one, one_mulVec]
-  ext i
-  induction i using Fin.cases with
-  | zero => simp
-  | succ i => induction i using Fin.cases <;> simp
+theorem boost_zero (n : ℕ) : boost n 0 = 1 :=
+  Subtype.ext (Subtype.ext (by simp))
 
 /-- The boosts form a one-parameter subgroup: `a_{s + t} = a_s a_t`. -/
 theorem boost_add (n : ℕ) (s t : ℝ) : boost n (s + t) = boost n s * boost n t := by
@@ -202,12 +207,11 @@ theorem boost_neg (n : ℕ) (t : ℝ) : boost n (-t) = (boost n t)⁻¹ :=
 /-- The boost moves the base point along a geodesic: `a_t o = (cosh t, sinh t, 0, …, 0)`. -/
 theorem orbitMap_boost (n : ℕ) (t : ℝ) :
     orbitMap (n + 1) (boost n t) = Fin.cons (Real.cosh t) (Fin.cons (Real.sinh t) 0) := by
-  have h₁ : basePoint (n + 1) 1 = 0 := by rw [← Fin.succ_zero_eq_one, basePoint_succ]
   rw [orbitMap_eq_smul, boost_smul]
   ext i
   induction i using Fin.cases with
-  | zero => simp [h₁]
-  | succ i => induction i using Fin.cases <;> simp [h₁]
+  | zero => simp
+  | succ i => induction i using Fin.cases <;> simp
 
 /-- The boost `a_t` moves the base point by the hyperbolic distance `|t|`. -/
 theorem hyperbolicDist_basePoint_orbitMap_boost (n : ℕ) (t : ℝ) :
