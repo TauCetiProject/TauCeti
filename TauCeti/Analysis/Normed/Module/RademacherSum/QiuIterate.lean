@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate
+public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.PiLp
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
