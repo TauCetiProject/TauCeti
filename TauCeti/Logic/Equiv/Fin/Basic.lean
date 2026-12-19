@@ -218,7 +218,8 @@ theorem prodAssoc_symm_finProdFinEquiv_symm {m n l : ℕ} (i : Fin (m * (n * l))
         (finProdFinEquiv.symm ((finCongr (Nat.mul_assoc m n l)).symm i)) := by
   obtain ⟨⟨a, bc⟩, rfl⟩ := finProdFinEquiv.surjective i
   obtain ⟨⟨b, c⟩, rfl⟩ := finProdFinEquiv.surjective bc
-  simp [finCongr_mul_assoc_symm_apply]
+  rw [finCongr_mul_assoc_symm_apply]
+  simp
 
 end Fin
 
