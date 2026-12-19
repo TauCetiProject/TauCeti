@@ -229,8 +229,9 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff (hε : ε' = -ε)
       (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' θ ψ w,
       Riemannian.Tensor.inner_rieszDual, SmoothForm.degreeOneEquiv_apply_apply,
       RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul]
+    -- The scalar identity `θ ![w] / 2 * i = θ (fun _ ↦ w) * (i / 2)`.
     congr 2
-    simp [Matrix.vec_single_eq_const]
+    simp only [Matrix.vec_single_eq_const, Complex.coe_algebraMap]
     ring
   rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
     CovariantDerivative.diracOperator_eq_add_of_forall_apply_eq _ _ _ key,
