@@ -48,7 +48,7 @@ the namespace `TauCeti.SymplecticForm`). This file proves, in the same namespace
   (`TauCeti.SymplecticForm.exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one`),
   and the kernel of `D_{w_R}` is the line spanned by the glued translation of `v`, its pregluing
   projected to the kernel, for every large `R`, by
-  `exists_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq_span_singleton_of_movingEnds`.
+  `exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_movingEnds`.
 
 All three come from the linear gluing theorems at an end of a sphere with moving input ends
 (`TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_movingEndGluing_eq` and
@@ -328,8 +328,7 @@ Then the class `ξ` of the jet of `∂s v` is a nonzero element of `W^{1,2}`, an
 the kernel of `D_{w_R}` along `w_R = preglueEnd ∞ x u v R` is the line spanned by the glued
 translation `p - Q (D_{w_R} p)`, `p = transfer (β_R ξ(· - 2R, ·))` the pregluing of `(0, ξ)`
 along `TauCeti.Floer.movingEndFarTransfer`. -/
-theorem
-    exists_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq_span_singleton_of_movingEnds
+theorem exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_movingEnds
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
