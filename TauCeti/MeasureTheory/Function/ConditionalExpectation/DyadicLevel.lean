@@ -87,13 +87,17 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 /-- **Conditional expectations onto dyadic levels as prefix averages.** If the levels `ℱ 0, …, ℱ n`
 of a filtration are dyadic levels of `μ`, there are measurable bits whose prefix cells of length
 `j ≤ k n` have mass `2⁻¹ ^ j`, with `k` monotone, such that the conditional expectation onto `ℱ j`
-of an integrable function is almost everywhere its average over the prefix cells of length `k j`. -/
+of an integrable function is almost everywhere its average over the prefix cells of length `k j`.
+If `k i = k j` for `i ≤ j ≤ n`, then every set of `ℱ j` agrees almost everywhere with a set of
+`ℱ i`. -/
 theorem exists_bit_condExp_ae_eq_setAverage {F : Filtration ℕ m} {n : ℕ}
     (hdy : ∀ j ≤ n, DyadicLevel μ (F j)) :
     ∃ (k : ℕ → ℕ) (bit : ℕ → Ω → Bool), Monotone k ∧ (∀ t, Measurable (bit t)) ∧
       (∀ j ≤ k n, ∀ e : Fin j → Bool, μ {ω | ∀ t : Fin j, bit t ω = e t} = 2⁻¹ ^ j) ∧
-      ∀ j ≤ n, ∀ u : Ω → E, Integrable u μ → μ[u | F j] =ᵐ[μ]
-        fun ω => ⨍ x in {x | ∀ t : Fin (k j), bit t x = bit t ω}, u x ∂μ := by
+      (∀ j ≤ n, ∀ u : Ω → E, Integrable u μ → μ[u | F j] =ᵐ[μ]
+        fun ω => ⨍ x in {x | ∀ t : Fin (k j), bit t x = bit t ω}, u x ∂μ) ∧
+      ∀ i j, i ≤ j → j ≤ n → k i = k j → ∀ A, MeasurableSet[F j] A →
+        ∃ B, MeasurableSet[F i] B ∧ A =ᵐ[μ] B := by
   classical
   have := (hdy 0 n.zero_le).isProbabilityMeasure (F.le 0)
   -- The cells of the levels, frozen after time `n`, and their binary codes.
@@ -106,7 +110,15 @@ theorem exists_bit_condExp_ae_eq_setAverage {F : Filtration ℕ m} {n : ℕ}
   obtain ⟨idx, hpre⟩ := (hdisj n).exists_preimage_singleton_eq (hcover n)
   obtain ⟨bit, hbitm, hcell, hmass⟩ := exists_bit_of_equiv
     (measurable_to_countable' fun a => hpre a ▸ hDm n a) (fun a => hpre a ▸ (hD n a).2) c
-  refine ⟨k, bit, hk, hbitm, hmass, fun j hj u hu => ?_⟩
+  refine ⟨k, bit, hk, hbitm, hmass, fun j hj u hu => ?_, fun i j hij hjn hkij A hA => ?_⟩
+  swap
+  · -- With equal exponents, each cell of `ℱ j` is almost everywhere its ancestor in `ℱ i`.
+    obtain ⟨I, hI⟩ := hae j A (by rwa [min_eq_left hjn])
+    refine ⟨⋃ a ∈ I, D i (anc i j a), .biUnion I.to_countable fun a _ =>
+      F.mono (min_le_left i n) _ (hD i _).1, hI.trans (EventuallyEqSet.countable_bUnion
+        I.to_countable fun a _ => ae_eq_of_ae_subset_of_measure_ge (hanc i j hij a) ?_
+          (hDm j a).nullMeasurableSet (measure_ne_top _ _))⟩
+    rw [(hD i _).2, (hD j a).2, hkij]
   -- Both sides are a.e. the average of `u` over the cell of `ℱ j` containing the point.
   refine (condExp_ae_eq_sum_indicator_setAverage (F.le j)
     (fun i => F.mono (min_le_left j n) _ (hD j i).1) (hdisj j)

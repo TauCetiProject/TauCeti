@@ -250,7 +250,7 @@ theorem BinaryRMFBound.eLpNorm_le_of_dyadicLevel (h : BinaryRMFBound 𝕜 X p C)
     {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m} {f : ℕ → Ω → X}
     (hf : Martingale f F μ) {n : ℕ} (hdy : ∀ j ≤ n, DyadicLevel μ (F j)) :
     eLpNorm (rademacherMaximalFunction 𝕜 f n) (.ofReal p) μ ≤ C * eLpNorm (f n) (.ofReal p) μ := by
-  obtain ⟨N, g, t, hg, ht, htN, hfg, -⟩ := hf.exists_binaryModel_ae_eq hdy
+  obtain ⟨N, g, t, hg, ht, htN, hfg, -, -⟩ := hf.exists_binaryModel_ae_eq hdy
   have := (hdy 0 n.zero_le).isProbabilityMeasure (F.le 0)
   -- `f` is sampled by a binary model `g` at monotone generations `t` ending at `N`. They may
   -- repeat, so the path of `f` up to time `n` lists members of the path of `g` up to time `N`,

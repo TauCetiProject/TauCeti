@@ -57,7 +57,7 @@ theorem exists_binaryModel_scalarTransform {F : Filtration ℕ m} {f : ℕ → �
         (∀ v : ℕ → Ω → 𝕜, ∀ j : Fin (n + 1),
           scalarTransform v f j =ᵐ[μ] scalarTransform (fun i => v (σ i)) g (t j)) ∧
         ((∃ x : E, f 0 =ᵐ[μ] fun _ => x) → t 0 = 0) := by
-  obtain ⟨N, g, t, hg, ht, htN, hfg, ht0⟩ := hf.exists_binaryModel_ae_eq hdy
+  obtain ⟨N, g, t, hg, ht, htN, hfg, ht0, -⟩ := hf.exists_binaryModel_ae_eq hdy
   obtain ⟨σ, hσ⟩ := exists_scalarTransform_ae_eq_of_monotone (𝕜 := 𝕜) ht hfg
   exact ⟨N, g, t, σ, hg, ht, htN, hfg, hσ, ht0⟩
 

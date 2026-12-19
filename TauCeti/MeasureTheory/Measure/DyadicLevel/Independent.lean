@@ -23,6 +23,8 @@ of their cells. On an atomless probability space, a dyadic algebra admits indepe
 uniform labels of any prescribed binary length. Joining their algebra to any earlier
 dyadic level inserts additional fair splits without revealing information about the
 original terminal algebra. This permits idle generations in a binary martingale.
+Repeating the construction gives a sequence of such labels, each independent of the
+original algebra together with the earlier labels.
 The independent information is supplied by
 `ProbabilityTheory.exists_indep_comap_forall_noAtoms_trim`; Sierpiński's partition
 theorem then gives any prescribed finite number of equal-mass labels.
@@ -137,5 +139,28 @@ theorem DyadicLevel.exists_strict_indep_refinement [NoAtoms μ] (ha : DyadicLeve
   have h01 := measure_eq_zero_or_one_of_indep_self hself
     (t := ξ ⁻¹' {0}) ⟨{0}, trivial, rfl⟩
   rcases h01 with h | h <;> simp [hξμ] at h
+
+/-- On an atomless space, a dyadic algebra `b` admits a sequence of uniform labels of any
+prescribed binary length, each independent of `b` together with all the earlier labels.
+
+Adjoining the first `i` labels to every level of a finite filtration below `b` inserts `i`
+fresh splits without changing the conditional means of the observables of `b`. -/
+theorem DyadicLevel.exists_seq_indep_uniform [NoAtoms μ] (hb : DyadicLevel μ b)
+    (hbm : b ≤ m) (r : ℕ) :
+    ∃ ξ : ℕ → Ω → Fin (2 ^ r), (∀ i, Measurable (ξ i)) ∧
+      (∀ i c, μ (ξ i ⁻¹' {c}) = 2⁻¹ ^ r) ∧
+      ∀ i, Indep (b ⊔ ⨆ l < i, MeasurableSpace.comap (ξ l) ⊤)
+        (MeasurableSpace.comap (ξ i) ⊤) μ := by
+  -- Choose a label for every dyadic algebra, then join the labels one at a time.
+  choose ξ hξm hξμ hind hdy using fun a : {a : MeasurableSpace Ω // DyadicLevel μ a ∧ a ≤ m} ↦
+    a.property.1.exists_indep_uniform a.property.2 r
+  let A : ℕ → {a : MeasurableSpace Ω // DyadicLevel μ a ∧ a ≤ m} := fun i ↦
+    Nat.rec ⟨b, hb, hbm⟩ (fun _ a ↦ ⟨a.val ⊔ MeasurableSpace.comap (ξ a) ⊤, hdy a,
+      sup_le a.property.2 (hξm a).comap_le⟩) i
+  have hA (i : ℕ) : (A i).val = b ⊔ ⨆ l < i, MeasurableSpace.comap (ξ (A l)) ⊤ := by
+    induction i with
+    | zero => simp [A]
+    | succ i ih => rw [Nat.iSup_lt_succ, ← sup_assoc, ← ih]
+  exact ⟨fun i ↦ ξ (A i), fun i ↦ hξm _, fun i ↦ hξμ _, fun i ↦ hA i ▸ hind (A i)⟩
 
 end TauCeti
