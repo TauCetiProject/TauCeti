@@ -52,8 +52,13 @@ classical operators on the product, each of whose entries is a lift `P ⊗ 1` or
 
 For `ℝᴺ = ℝ^{n + n'}` the product charts `TauCeti.prodEuclideanChartedSpace` use
 `EuclideanSpace.finAddEquivProd`, which is `WithLp.ofLp` after the linear isometry
-`(LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ finSumFinEquiv.symm).trans
-(PiLp.sumPiLpEquivProdLpPiLp 2 _)`, a choice of `e`.
+`EuclideanSpace.finAddLinearIsometryEquivProd`
+(`EuclideanSpace.ofLp_finAddLinearIsometryEquivProd`), a choice of `e`.
+
+On a product of bundles, `P ⊗ 1` acts on `V ⊗ G`-valued functions by the symbol `a ⊗ 1`. Its
+quantization on `v ⊗ w` is `Op(a) v ⊗ w`: quantization commutes with constant maps of the fibres
+that intertwine the two symbols
+(`TauCeti.Symbol.quantizeSchwartzValue_postcompCLM_of_comp_eq`).
 
 ## References
 
@@ -68,6 +73,48 @@ noncomputable section
 
 open MeasureTheory WithLp FourierTransform
 open scoped SchwartzMap ContDiff
+
+namespace EuclideanSpace
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n n' : ℕ}
+
+/-- The identification `𝕜ⁿ⁺ⁿ' ≃ 𝕜ⁿ × 𝕜ⁿ'` of `EuclideanSpace.finAddEquivProd`, as a linear
+isometry onto the `L²` product `WithLp 2 (𝕜ⁿ × 𝕜ⁿ')`. These are the coordinates in which the
+product charts `TauCeti.prodEuclideanChartedSpace` read the two factors. -/
+def finAddLinearIsometryEquivProd :
+    EuclideanSpace 𝕜 (Fin (n + n')) ≃ₗᵢ[𝕜]
+      WithLp 2 (EuclideanSpace 𝕜 (Fin n) × EuclideanSpace 𝕜 (Fin n')) :=
+  (LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜 finSumFinEquiv.symm).trans
+    (PiLp.sumPiLpEquivProdLpPiLp 2 _)
+
+/-- `EuclideanSpace.finAddLinearIsometryEquivProd` is `EuclideanSpace.finAddEquivProd` followed by
+the identification of `WithLp 2 (𝕜ⁿ × 𝕜ⁿ')` with `𝕜ⁿ × 𝕜ⁿ'`. -/
+@[simp]
+theorem ofLp_finAddLinearIsometryEquivProd (z : EuclideanSpace 𝕜 (Fin (n + n'))) :
+    ofLp (finAddLinearIsometryEquivProd z) = finAddEquivProd z :=
+  (rfl)
+
+/-- The first coordinate of `EuclideanSpace.finAddLinearIsometryEquivProd`. -/
+@[simp]
+theorem fst_finAddLinearIsometryEquivProd (z : EuclideanSpace 𝕜 (Fin (n + n'))) :
+    (finAddLinearIsometryEquivProd z).fst = (finAddEquivProd z).1 :=
+  (rfl)
+
+/-- The second coordinate of `EuclideanSpace.finAddLinearIsometryEquivProd`. -/
+@[simp]
+theorem snd_finAddLinearIsometryEquivProd (z : EuclideanSpace 𝕜 (Fin (n + n'))) :
+    (finAddLinearIsometryEquivProd z).snd = (finAddEquivProd z).2 :=
+  (rfl)
+
+/-- `EuclideanSpace.finAddEquivProd` inverts `EuclideanSpace.finAddLinearIsometryEquivProd` on
+pairs: the point of `𝕜ⁿ⁺ⁿ'` with coordinates `(x, y)` in `WithLp 2 (𝕜ⁿ × 𝕜ⁿ')` has coordinates
+`(x, y)` in `𝕜ⁿ × 𝕜ⁿ'`. -/
+theorem finAddEquivProd_finAddLinearIsometryEquivProd_symm_toLp
+    (q : EuclideanSpace 𝕜 (Fin n) × EuclideanSpace 𝕜 (Fin n')) :
+    finAddEquivProd (finAddLinearIsometryEquivProd.symm (toLp 2 q)) = q := by
+  rw [← ofLp_finAddLinearIsometryEquivProd, LinearIsometryEquiv.apply_symm_apply, ofLp_toLp]
+
+end EuclideanSpace
 
 namespace TauCeti
 
@@ -291,6 +338,34 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
     · rw [mul_right_comm, hθθ' h, Pi.one_apply, mul_one]
   simp_rw [hT, ← smul_sub]
   exact hest χ f hε hR₁ hR u
+
+/-! ### Constant maps of the fibres -/
+
+section Intertwine
+
+variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W] {m : ℝ}
+
+/-- **Quantization intertwines constant maps of the fibres.** Let `K : V →L[ℂ] V'` and
+`L : W →L[ℂ] W'` intertwine a symbol `a` with a coefficient `b`, `b(x, ξ) ∘ K = L ∘ a(x, ξ)`.
+Then `Op(b) (K ∘ u) = L ∘ Op(a) u`. -/
+theorem quantizeSchwartzValue_postcompCLM_of_comp_eq [CompleteSpace V] [CompleteSpace W]
+    {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [CompleteSpace V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W'] (a : Symbol n V W m)
+    {b : CoordinateSpace n × CoordinateSpace n → V' →L[ℂ] W'} (K : V →L[ℂ] V') (L : W →L[ℂ] W')
+    (h : ∀ p, b p ∘L K = L ∘L a.coefficient p) (u : 𝓢(CoordinateSpace n, V))
+    (x : CoordinateSpace n) :
+    quantizeSchwartzValue b (u.postcompCLM K) x = L (quantizeSchwartzValue a.coefficient u x) := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice x
+  rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def, ← L.integral_comp_comm
+    (integrable_quantizeSchwartzValue_integrand
+      (a.continuous_coefficient_slice x).aestronglyMeasurable hC (𝓕 u))]
+  congr 1
+  funext ζ
+  rw [SchwartzMap.fourier_postcompCLM_apply, ← ContinuousLinearMap.comp_apply (b _) K, h]
+  simp only [ContinuousLinearMap.comp_apply, Circle.smul_def, map_smul]
+
+end Intertwine
 
 end Symbol
 
