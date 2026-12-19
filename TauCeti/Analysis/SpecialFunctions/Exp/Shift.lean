@@ -22,7 +22,8 @@ an initial compact time interval into the constant. Squaring the profile doubles
 turns decay bounds on two factors into a decay bound on a quadratic expression in them.
 
 For a positive rate `c` the profile `exp (-c ‖x‖)` tends to zero at infinity, and a faster profile
-is `O` of a slower one, so a decay estimate at one rate gives one at every slower rate.
+is `O` of a slower one, so a decay estimate at one rate gives one at every slower rate, and with
+a larger constant.
 
 ## Main declarations
 
@@ -34,6 +35,8 @@ is `O` of a slower one, so a decay estimate at one rate gives one at every slowe
   `K exp (-c ‖x‖)` outside a ball tends to zero at infinity.
 * `TauCeti.nonpos_of_forall_le_mul_exp`: a value at most `M exp (-b ρ)` for every `ρ`, with
   `b > 0`, is nonpositive.
+* `TauCeti.mul_exp_neg_mul_le_mul_exp_neg_mul`: `C exp (-κ D) ≤ C' exp (-κ' D)` for a larger
+  nonnegative constant `C'`, a slower rate `κ'` and `D ≥ 0`.
 * `TauCeti.isBigO_exp_neg_mul_norm_of_le`: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` for `c ≤ c'`, so a
   decay estimate at a rate `c'` gives one at every slower rate `c`.
 * `TauCeti.exists_forall_le_mul_exp_of_eventually_le`: an exponential bound outside a compact set
@@ -89,6 +92,14 @@ theorem nonpos_of_forall_le_mul_exp {y M b : ℝ} (hb : 0 < b)
   refine ge_of_tendsto (x := Filter.atTop) ?_ (Filter.Eventually.of_forall h)
   simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
     (Filter.tendsto_id.const_mul_atTop hb)).const_mul M
+
+/-- A larger nonnegative constant and a slower rate weaken an exponential bound at a nonnegative
+distance: `C exp (-κ D) ≤ C' exp (-κ' D)` for `C ≤ C'`, `0 ≤ C'`, `κ' ≤ κ` and `0 ≤ D`. This is
+how finitely many exponential bounds are brought to one constant and one rate. -/
+theorem mul_exp_neg_mul_le_mul_exp_neg_mul {C C' κ κ' D : ℝ} (hC : C ≤ C') (hC' : 0 ≤ C')
+    (hκ : κ' ≤ κ) (hD : 0 ≤ D) : C * Real.exp (-(κ * D)) ≤ C' * Real.exp (-(κ' * D)) :=
+  mul_le_mul hC (Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hD)))
+    (Real.exp_pos _).le hC'
 
 open Asymptotics in
 /-- A faster exponential decay is a stronger bound: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` along any
