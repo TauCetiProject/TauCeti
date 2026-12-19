@@ -192,7 +192,7 @@ theorem matrixOfLaurentCoeffs_laurentKronecker {m' n' : Type*}
       exact smul_comm _ _ _
 
 /-- Evaluating a Laurent family reindexed coefficientwise is the reindexed evaluation. -/
-@[simp]
+@[simp↓]
 theorem matrixOfLaurentCoeffs_mapRange_reindex {m' n' : Type*} (e₁ : m ≃ m') (e₂ : n ≃ n')
     (F : ℤ →₀ Matrix m n K) :
     matrixOfLaurentCoeffs (F.mapRange (Matrix.reindexLinearEquiv K K e₁ e₂) (map_zero _)) =
