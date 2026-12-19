@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
-import Mathlib.CategoryTheory.Inserter.Limits
+import TauCeti.CategoryTheory.Inserter.Limits
 import Mathlib.CategoryTheory.Limits.FullSubcategory
 import TauCeti.AlgebraicGeometry.VectorBundle.CartierComplement
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
@@ -183,34 +183,12 @@ instance : HasZeroObject (RelativeDifferenceConnection σ I) := by
     mk Z₀ (IsZero.iso (Functor.map_isZero _ hZ₀) (Functor.map_isZero _ (Functor.map_isZero _ hZ₀)))
   exact ⟨Z, (forget σ I).isZero_of_isZero_obj (X := Z) hZ₀⟩
 
-private theorem isIso_closedUnderLimits {C D J : Type*} [Category C] [Category D] [Category J]
-    (F G : C ⥤ D) [HasLimitsOfShape J C] [PreservesLimitsOfShape J F]
-    [PreservesLimitsOfShape J G] :
-    ObjectProperty.IsClosedUnderLimitsOfShape (fun E : Inserter F G ↦ IsIso E.hom) J where
-  limitsOfShape_le E h := by
-    obtain ⟨p⟩ := h
-    have (j : J) : IsIso (p.diag.obj j).hom := p.prop_diag_obj j
-    let K := p.diag ⋙ Inserter.proj F G
-    let e : K ⋙ F ≅ K ⋙ G :=
-      NatIso.ofComponents (fun j ↦ asIso (p.diag.obj j).hom) (fun f ↦ Inserter.comm (p.diag.map f))
-    let hc := isLimitOfPreserves (Inserter.proj F G) p.isLimit
-    let hF := isLimitOfPreserves F hc
-    let hG := isLimitOfPreserves G hc
-    have he : E.hom = (hF.conePointsIsoOfNatIso hG e).hom := by
-      apply hG.hom_ext
-      intro j
-      rw [IsLimit.conePointsIsoOfNatIso_hom_comp]
-      exact (Inserter.comm (p.π.app j)).symm
-    change IsIso E.hom
-    rw [he]
-    infer_instance
-
 instance : HasBinaryBiproducts (RelativeDifferenceConnection σ I) := by
   let Uj := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
   let σp := FiniteLocallyFreeSheaf.pullback σ
   have := preservesBinaryProducts_of_preservesBinaryBiproducts Uj
   have := preservesBinaryProducts_of_preservesBinaryBiproducts (σp ⋙ Uj)
-  have := isIso_closedUnderLimits (J := Discrete WalkingPair) Uj (σp ⋙ Uj)
+  have := Inserter.isClosedUnderLimitsOfShape_isIso_hom (J := Discrete WalkingPair) Uj (σp ⋙ Uj)
   exact HasBinaryBiproducts.of_hasBinaryProducts
 
 end Category
@@ -313,91 +291,14 @@ def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I' ≤ I) (hI' : I'.IsEf
     (enlarge_faithful σ h)
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `I`. -/
-def enlargeMulLeft (I J : X.IdealSheafData) :
+abbrev enlargeMulLeft (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ (I * J) :=
   enlarge σ (mul_le_of_le_one_right bot_le le_top)
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `J`. -/
-def enlargeMulRight (I J : X.IdealSheafData) :
+abbrev enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
   enlarge σ (mul_le_of_le_one_left bot_le le_top)
-
-/-- The left comparison into the common pole divisor is enlargement along `I * J ≤ I`. -/
-lemma enlargeMulLeft_def (I J : X.IdealSheafData) :
-    enlargeMulLeft σ I J = enlarge σ (mul_le_of_le_one_right bot_le le_top) := (rfl)
-
-/-- The right comparison into the common pole divisor is enlargement along `I * J ≤ J`. -/
-lemma enlargeMulRight_def (I J : X.IdealSheafData) :
-    enlargeMulRight σ I J = enlarge σ (mul_le_of_le_one_left bot_le le_top) := (rfl)
-
-@[simp] lemma enlargeMulLeft_obj_sheaf (I J : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ I) : ((enlargeMulLeft σ I J).obj E).sheaf = E.sheaf := (rfl)
-
-/-- Enlargement restricts the connection isomorphism along the inclusion of pole complements,
-using the pullback composition comparison on the source and target sheaves. -/
-@[simp] lemma enlargeMulLeft_obj_iso (I J : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ I) :
-    let h : I * J ≤ I := mul_le_of_le_one_right bot_le le_top
-    let j := X.homOfLE (compl_support_mono h)
-    let R := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I * J).support.compl)
-    let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-      (X.homOfLE_ι (compl_support_mono h)))).symm ≪≫
-      (pullbackComp j (Scheme.Opens.ι I.support.compl)).symm
-    ((enlargeMulLeft σ I J).obj E).iso =
-      eqToIso (congrArg R.obj (enlargeMulLeft_obj_sheaf σ I J E)) ≪≫
-      (c.app E.sheaf ≪≫ (FiniteLocallyFreeSheaf.pullback j).mapIso E.iso ≪≫
-        c.symm.app ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) ≪≫
-      eqToIso (congrArg (fun L ↦ R.obj ((FiniteLocallyFreeSheaf.pullback σ).obj L))
-        (enlargeMulLeft_obj_sheaf σ I J E)).symm :=
-  enlarge_obj_iso σ _ E
-
-@[simp] lemma enlargeMulLeft_map_hom (I J : X.IdealSheafData)
-    {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
-    ((enlargeMulLeft σ I J).map f).hom.hom =
-      eqToHom (enlargeMulLeft_obj_sheaf σ I J E) ≫ f.hom.hom ≫
-        eqToHom (enlargeMulLeft_obj_sheaf σ I J F).symm :=
-  enlarge_map_hom σ _ f
-
-@[simp] lemma enlargeMulRight_obj_sheaf (I J : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ J) :
-    ((enlargeMulRight σ I J).obj E).sheaf = E.sheaf := (rfl)
-
-/-- Enlargement restricts the connection isomorphism along the inclusion of pole complements,
-using the pullback composition comparison on the source and target sheaves. -/
-@[simp] lemma enlargeMulRight_obj_iso (I J : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ J) :
-    let h : I * J ≤ J := mul_le_of_le_one_left bot_le le_top
-    let j := X.homOfLE (compl_support_mono h)
-    let R := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I * J).support.compl)
-    let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-      (X.homOfLE_ι (compl_support_mono h)))).symm ≪≫
-      (pullbackComp j (Scheme.Opens.ι J.support.compl)).symm
-    ((enlargeMulRight σ I J).obj E).iso =
-      eqToIso (congrArg R.obj (enlargeMulRight_obj_sheaf σ I J E)) ≪≫
-      (c.app E.sheaf ≪≫ (FiniteLocallyFreeSheaf.pullback j).mapIso E.iso ≪≫
-        c.symm.app ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) ≪≫
-      eqToIso (congrArg (fun L ↦ R.obj ((FiniteLocallyFreeSheaf.pullback σ).obj L))
-        (enlargeMulRight_obj_sheaf σ I J E)).symm :=
-  enlarge_obj_iso σ _ E
-
-@[simp] lemma enlargeMulRight_map_hom (I J : X.IdealSheafData)
-    {E F : RelativeDifferenceConnection σ J} (f : E ⟶ F) :
-    ((enlargeMulRight σ I J).map f).hom.hom =
-      eqToHom (enlargeMulRight_obj_sheaf σ I J E) ≫ f.hom.hom ≫
-        eqToHom (enlargeMulRight_obj_sheaf σ I J F).symm :=
-  enlarge_map_hom σ _ f
-
-instance enlargeMulLeft_faithful (I J : X.IdealSheafData) : (enlargeMulLeft σ I J).Faithful :=
-  enlarge_faithful σ _
-
-instance enlargeMulLeft_additive (I J : X.IdealSheafData) : (enlargeMulLeft σ I J).Additive :=
-  enlarge_additive σ _
-
-instance enlargeMulRight_faithful (I J : X.IdealSheafData) : (enlargeMulRight σ I J).Faithful :=
-  enlarge_faithful σ _
-
-instance enlargeMulRight_additive (I J : X.IdealSheafData) : (enlargeMulRight σ I J).Additive :=
-  enlarge_additive σ _
 
 end Enlargement
 
