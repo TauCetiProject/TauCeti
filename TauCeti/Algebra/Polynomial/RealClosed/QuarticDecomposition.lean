@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Polynomial.Eval.OneSided
 import TauCeti.Algebra.Polynomial.RealClosed.SumTwoSquares
 
 /-!

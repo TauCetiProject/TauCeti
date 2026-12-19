@@ -40,8 +40,6 @@ closed under multiplication, so the decomposition follows by induction on the de
 * `Polynomial.forall_nonneg_iff_exists_eq_sq_add_sq`: a polynomial is nonnegative exactly when it
   is a sum of two squares.
 * `Polynomial.exists_eq_sq_add_sq_of_nonneg`: the two squares with the degree bounds.
-* `Polynomial.forall_eval_sq_mul_nonneg_iff`: a nonzero square factor does not change
-  nonnegativity.
 
 ## References
 
@@ -187,22 +185,5 @@ theorem exists_eq_sq_add_sq_of_nonneg {p : R[X]} (hp : ∀ x : R, 0 ≤ p.eval x
   rw [natDegree_sq_add_sq]
   exact ⟨a, b, rfl, Nat.mul_le_mul_left 2 (le_max_left _ _),
     Nat.mul_le_mul_left 2 (le_max_right _ _)⟩
-
-/-- Multiplying by the square of a nonzero polynomial does not change nonnegativity on an ordered
-real closed field. -/
-theorem forall_eval_sq_mul_nonneg_iff {g f : R[X]} (hg : g ≠ 0) :
-    (∀ a : R, 0 ≤ (g ^ 2 * f).eval a) ↔ ∀ a : R, 0 ≤ f.eval a := by
-  refine ⟨fun h ↦ ?_, fun h a ↦ by rw [eval_mul, eval_pow]; exact mul_nonneg (sq_nonneg _) (h a)⟩
-  rw [forall_nonneg_iff_even_rootMultiplicity] at h ⊢
-  rcases eq_or_ne f 0 with hf | hf
-  · exact .inl hf
-  have hg2 : g * g ≠ 0 := mul_ne_zero hg hg
-  obtain ⟨hlc, hev⟩ := h.resolve_left (mul_ne_zero (pow_ne_zero 2 hg) hf)
-  refine .inr ⟨pos_of_mul_pos_right (b := f.leadingCoeff) ?_ (sq_nonneg g.leadingCoeff),
-    fun a ↦ ?_⟩
-  · rwa [leadingCoeff_mul, leadingCoeff_pow] at hlc
-  · have := hev a
-    rw [sq, rootMultiplicity_mul (mul_ne_zero hg2 hf), rootMultiplicity_mul hg2] at this
-    exact (Nat.even_add.1 this).1 ⟨_, rfl⟩
 
 end Polynomial
