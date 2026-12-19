@@ -63,22 +63,17 @@ which has finite complement and a weight of bounded geometry, to the maps `w_R`.
 and their defects for `K_τ` are `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)` (in the namespace
 `TauCeti.SymplecticForm`,
 `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of_associativity`
-and its counterpart for `preglueAffineEnd` at the input ends). They are the counterparts for the
-associativity family of the statements at a fixed end of the pair of pants in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.GluedSolution` and at the recentred output
-end of the input-exchange family in
+and its counterpart for `preglueAffineEnd` at the input ends). With the continuity of `w_R`, these
+inputs are bundled, as for the Newton step, by
+`TauCeti.SymplecticForm.eventually_continuousOn_and_exists_le_preglueEnd_of_associativity` and
+`TauCeti.SymplecticForm.eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity`.
+The four theorems are the counterparts for the associativity family of the statements at a fixed
+end of the pair of pants in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.GluedSolution`
+and at the recentred output end of the input-exchange family in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.GluedSolution`.
 
 The target is a symplectic vector space, and the uniformly bounded right inverses on
 `W^{1,p}_0(U)`, `p > 2`, are a hypothesis, as in the Newton step.
-
-## Main definitions
-
-* `TauCeti.Floer.associativityDomain` and `TauCeti.Floer.associativityWeight`: the domain of a
-  member of the associativity family, the plane minus the centers of its input ends, and its
-  cylindrical weight. They abbreviate the domain and weight in the statements of the gluing
-  theorems for the associativity family and are reducible to them
-  (`TauCeti.Floer.mem_associativityDomain`, `TauCeti.Floer.associativityWeight_def`).
 
 ## Main results
 
@@ -111,40 +106,6 @@ open Complex (equivRealProdCLM)
 
 namespace TauCeti
 
-namespace Floer
-
-open Real
-
-/-- The domain `U = {z | ∀ i, z ≠ c_i}` of the member `τ` of the associativity family
-`TauCeti.Floer.associativityPerturbation H Hout G G' L τ`: the plane minus the centers
-`c_i = associativityCenter f τ i` of its three input ends, for the plumbing factor
-`f = e^{-2πL} / 4`. -/
-abbrev associativityDomain (L τ : ℝ) : Set (ℝ × ℝ) :=
-  {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
-
-/-- The cylindrical weight `ρ = TauCeti.Floer.movingEndsWeight c` of the member `τ` of the
-associativity family on its domain `TauCeti.Floer.associativityDomain L τ`, for the centers
-`c_i = associativityCenter f τ i` and the plumbing factor `f = e^{-2πL} / 4`. -/
-noncomputable abbrev associativityWeight (L τ : ℝ) : ℝ × ℝ → ℝ :=
-  movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
-
-/-- A point lies in the domain of the member `τ` of the associativity family exactly when it is
-none of the centers of its input ends. -/
-@[simp]
-theorem mem_associativityDomain {L τ : ℝ} {z : ℝ × ℝ} :
-    z ∈ associativityDomain L τ ↔
-      ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i :=
-  Iff.rfl
-
-/-- The weight of the member `τ` of the associativity family is the cylindrical weight of the
-sphere with moving input ends at its centers. -/
-theorem associativityWeight_def (L τ : ℝ) :
-    associativityWeight L τ =
-      movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) :=
-  rfl
-
-end Floer
-
 namespace SymplecticForm
 
 open Floer Real
@@ -155,67 +116,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {R₁ : ℝ}
 
 /-! ### The output end -/
-
-/-- The uniform inputs of the Newton iteration along the maps `w_R = preglueEnd ∞ x u v R` pre-glued
-at the output end of the associativity family: for every large `R` the map `w_R` is continuous on
-the plane `U` minus the centers, its `t`-derivative in the cylindrical metric is bounded by a
-constant `B'` independent of `R`, and its defect for the member `τ` is `O(e^{-κ R})` in
-`Lᵖ(U, ρ ds dt)`. -/
-private theorem eventually_continuousOn_and_exists_le_preglueEnd_of_associativity
-    (ω : SymplecticForm V) (hL : 2 < L) (τ : ℝ) (hHout : Periodic Hout 1)
-    (hHouts : ContDiff ℝ 2 (uncurry Hout))
-    (hJout : Continuous (uncurry fun t y ↦ (Jout t y).toLinearMap.toContinuousLinearMap))
-    (hJoutq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u (associativityDomain L τ))
-    (huF : ∀ z ∈ associativityDomain L τ, ω.floerOperator (fun z y ↦
-      (J z y).toLinearMap.toContinuousLinearMap) (fun z y ↦
-      associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1) (fun z y ↦
-      associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I) u z = 0)
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jout p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p y ↦ -Hout (-p.2) y) v z = 0)
-    {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart inf)
-      (s, t) - x t‖ ≤ C * exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ (u ∘ positiveEndChart inf) (s, t) -
-      (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (fun y ↦ -Hout
-      (-t) y) (x t))‖ ≤ C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-      (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t))‖ ≤ C * exp (κ * s))
-    {B : ℝ}
-    (huB : ∀ z ∈ associativityDomain L τ, ‖(√(associativityWeight L τ z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) (p : ℝ≥0∞) :
-    (∀ᶠ R in atTop, ContinuousOn (preglueEnd inf x u v R) (associativityDomain L τ)) ∧
-      (∃ B', ∀ᶠ R in atTop, ∀ z ∈ associativityDomain L τ, ‖(√(associativityWeight L τ z))⁻¹ •
-          fderiv ℝ (preglueEnd inf x u v R) z (0, 1)‖ ≤ B') ∧
-      ∃ CF, ∀ᶠ R in atTop,
-        MemLp (fun z ↦ (√(associativityWeight L τ z))⁻¹ •
-            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)
-            (fun z y ↦ associativityPerturbation H Hout G G' L τ
-            (equivRealProdCLM.symm z) y Complex.I) (preglueEnd inf x u v R) z) p (areaMeasure
-            (associativityDomain L τ) (associativityWeight L τ)) ∧
-          (eLpNorm (fun z ↦ (√(associativityWeight L τ z))⁻¹ •
-              ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ
-              (equivRealProdCLM.symm z) y Complex.I) (preglueEnd inf x u v R) z) p (areaMeasure
-              (associativityDomain L τ) (associativityWeight L τ))).toReal ≤ CF * exp
-              (-(κ * R)) := by
-  have hc (i : Fin 3) : ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i‖ ≤ 3 / 2 :=
-    norm_associativityCenter_le_of_nonneg (by linarith) τ i
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨?_,
-    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_of_movingEnds hc hx hxp
-      (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
-      hvx,
-    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of_associativity
-      ω hL τ hHout hHouts hJout hJoutq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p⟩
-  filter_upwards [eventually_ge_atTop 1] with R hR1
-  exact (contDiffOn_preglueEnd_inf (n := 0) (contDiff_zero.2 hxc) hxp (hv.of_le (by norm_num))
-    hvp hR1 (isWeight_movingEndsWeight _).isOpen (hu.of_le (by norm_num))).continuousOn
 
 /-- **The glued members of the associativity family are transversal at its output end.** Under the
 hypotheses of
@@ -482,83 +382,6 @@ theorem exists_pos_eventually_exists_rightInverse_ae_preglueEnd_add_sub_apply_eq
     (fun _ ↦ hKt) hQ
 
 /-! ### The input ends -/
-
-/-- The uniform inputs of the Newton iteration along the maps
-`w_R = preglueAffineEnd c_i a_i 0 x u v R` pre-glued at the input end `i` of the associativity
-family: for every large `R` the map `w_R` is continuous on the plane `U` minus the centers, its
-`t`-derivative in the cylindrical metric is bounded by a constant `B'` independent of `R`, and its
-defect for the member `τ` is `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)`. -/
-private theorem eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity
-    (ω : SymplecticForm V) (hL : 2 < L) (τ : ℝ) (i : Fin 3) (hH : Periodic (H i) 1)
-    (hHs : ContDiff ℝ 2 (uncurry (H i)))
-    (hJi : Continuous (uncurry fun t y ↦ (Ji t y).toLinearMap.toContinuousLinearMap))
-    (hJiq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (movingEndChart (associativityCenter
-      (Real.exp (-(2 * π * L)) / 4) τ) (associativityScale (Real.exp
-      (-(2 * π * L)) / 4) τ) (some i) ζ) = Ji ζ.2)
-    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H i t) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u (associativityDomain L τ))
-    (huF : ∀ z ∈ associativityDomain L τ, ω.floerOperator (fun z y ↦
-      (J z y).toLinearMap.toContinuousLinearMap) (fun z y ↦
-      associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1) (fun z y ↦
-      associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y Complex.I) u z = 0)
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H i p.2) v z = 0)
-    {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (movingEndChart
-      (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) (associativityScale
-      (Real.exp (-(2 * π * L)) / 4) τ) (some i) (s, t)) - x t‖ ≤ C * exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ (u ∘ movingEndChart
-      (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) (associativityScale
-      (Real.exp (-(2 * π * L)) / 4) τ) (some i)) (s, t) - (snd ℝ ℝ ℝ).smulRight
-      (ω.hamiltonianVectorField (H i t) (x t))‖ ≤ C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-      (ω.hamiltonianVectorField (H i t) (x t))‖ ≤ C * exp (κ * s))
-    {B : ℝ}
-    (huB : ∀ z ∈ associativityDomain L τ, ‖(√(associativityWeight L τ z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) (p : ℝ≥0∞) :
-    (∀ᶠ R in atTop, ContinuousOn (preglueAffineEnd (associativityCenter
-        (Real.exp (-(2 * π * L)) / 4) τ i) (associativityScale (Real.exp
-        (-(2 * π * L)) / 4) τ i) zero x u v R) (associativityDomain L τ)) ∧
-      (∃ B', ∀ᶠ R in atTop, ∀ z ∈ associativityDomain L τ, ‖(√(associativityWeight L τ z))⁻¹ •
-          fderiv ℝ (preglueAffineEnd (associativityCenter (Real.exp
-          (-(2 * π * L)) / 4) τ i) (associativityScale (Real.exp
-          (-(2 * π * L)) / 4) τ i) zero x u v R) z (0, 1)‖ ≤ B') ∧
-      ∃ CF, ∀ᶠ R in atTop,
-        MemLp (fun z ↦ (√(associativityWeight L τ z))⁻¹ •
-            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)
-            (fun z y ↦ associativityPerturbation H Hout G G' L τ
-            (equivRealProdCLM.symm z) y Complex.I) (preglueAffineEnd
-            (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (associativityScale
-            (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z) p (areaMeasure
-            (associativityDomain L τ) (associativityWeight L τ)) ∧
-          (eLpNorm (fun z ↦ (√(associativityWeight L τ z))⁻¹ •
-              ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) y 1)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ
-              (equivRealProdCLM.symm z) y Complex.I) (preglueAffineEnd
-              (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (associativityScale
-              (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z) p (areaMeasure
-              (associativityDomain L τ) (associativityWeight L τ))).toReal ≤ CF * exp
-              (-(κ * R)) := by
-  obtain ⟨ha, hsep, -⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨?_,
-    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds ha
-      hsep i hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le
-      huB hvB hux hdux hvx, (
-exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
-      ω hL τ i hH hHs hJi hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p)⟩
-  filter_upwards [eventually_ge_atTop 1] with R hR1
-  refine (contDiffOn_preglueAffineEnd (n := 0) (ha i) (contDiff_zero.2 hxc) hxp
-    (hv.of_le (by norm_num)) hvp hR1 (isWeight_movingEndsWeight _).isOpen (fun z hz ↦ ?_)
-    (hu.of_le (by norm_num))).continuousOn
-  rw [endCenter_zero, mul_zero, add_zero]
-  exact hz i
 
 /-- **The glued members of the associativity family are transversal at its input ends.** Under the
 hypotheses of
