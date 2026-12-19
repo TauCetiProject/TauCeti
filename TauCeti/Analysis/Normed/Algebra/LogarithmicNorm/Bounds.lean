@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.LogarithmicNorm
+public import TauCeti.Analysis.Normed.Algebra.LogarithmicNorm.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -24,6 +24,8 @@ used in the stability theory of the method of lines:
   every `t ≥ 0`;
 * `TauCeti.logNorm_le_iff_norm_resolvent_le`: `μ(a) ≤ w` exactly when for every `τ > 0` with
   `τ w < 1` the element `1 - τ a` is a unit with `‖(1 - τ a)⁻¹‖ ≤ 1 / (1 - τ w)`.
+
+The resolvent results only require `[HasSummableGeomSeries A]` in place of completeness.
 
 The exponential bound follows from `exp (t a) = exp ((t / n) a) ^ n` and the fact that the
 difference quotients `(‖exp (τ a)‖ - 1) / τ` have the same limit `μ(a)` as `τ ↓ 0` as those of
@@ -48,7 +50,10 @@ open Filter Set Topology NormedSpace
 namespace TauCeti
 
 variable {𝕜 A : Type*} [RCLike 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A] [NormOneClass A]
-  [CompleteSpace A]
+
+section Exponential
+
+variable [CompleteSpace A]
 
 /-- The difference quotient `(‖exp (τ a)‖ - 1) / τ` tends to the logarithmic norm as `τ ↓ 0`, as
 does the quotient `(‖1 + τ a‖ - 1) / τ` defining it. -/
@@ -117,6 +122,10 @@ theorem logNorm_le_iff_norm_exp_le (a : A) (w : ℝ) :
   refine le_of_tendsto_of_tendsto (tendsto_norm_exp_smul_sub_one_div_logNorm a) hw ?_
   filter_upwards [self_mem_nhdsWithin] with τ (hτ : 0 < τ)
   exact div_le_div_of_nonneg_right (by linarith [h τ hτ.le]) hτ.le
+
+end Exponential
+
+variable [HasSummableGeomSeries A]
 
 /-- **Resolvent bound from one difference quotient.** If `τ > 0`, `σ > 0` and
 `τ q < 1` for the difference quotient `q = (‖1 + σ a‖ - 1) / σ`, then `1 - τ a` is a unit and
@@ -194,7 +203,7 @@ theorem isUnit_one_sub_smul_and_norm_inverse_le_of_logNorm_le (a : A) {w τ : �
     exact (isUnit_one_sub_smul_and_norm_inverse_le a hτ h2 h1).2
   · exact one_div_le_one_div_of_le (by linarith) (by nlinarith)
 
-/-- **Resolvent bound.** In a complete normed algebra with `‖1‖ = 1`, `μ(a) ≤ w` exactly when for
+/-- **Resolvent bound.** In a normed algebra with `‖1‖ = 1`, `μ(a) ≤ w` exactly when for
 every `τ > 0` with `τ w < 1` the element `1 - τ a` is a unit with
 `‖(1 - τ a)⁻¹‖ ≤ 1 / (1 - τ w)`. -/
 theorem logNorm_le_iff_norm_resolvent_le (a : A) (w : ℝ) :
