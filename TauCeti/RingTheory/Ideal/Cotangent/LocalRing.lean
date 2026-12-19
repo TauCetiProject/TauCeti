@@ -28,6 +28,8 @@ case).
   multiplication by `IsLocalRing.residue`.
 * `IsLocalRing.cotangentSpaceMap`: a local ring homomorphism induces a semilinear map between
   cotangent spaces over `IsLocalRing.ResidueField.map`, respecting identity and composition.
+* `IsLocalRing.cotangentSpaceMap_surjective`: a surjective local ring homomorphism induces a
+  surjective map of cotangent spaces.
 * `IsLocalRing.cotangentSpaceEquiv`: a ring isomorphism between local rings induces a semilinear
   equivalence between their cotangent spaces over `IsLocalRing.ResidueField.mapEquiv`, respecting
   identity, composition, and inversion.
@@ -84,6 +86,17 @@ theorem cotangentSpaceMap_apply {R S : Type*} [CommRing R] [CommRing S]
   obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ v
   exact (cotangentSpaceMap_toCotangent f x).trans
     (Ideal.mapCotangent_toCotangent (maximalIdeal R) (maximalIdeal S) f.toIntAlgHom _ x).symm
+
+/-- A surjective local ring homomorphism induces a surjective map of cotangent spaces: every
+element of the maximal ideal of `S` is the image of an element of the maximal ideal of `R`. -/
+theorem cotangentSpaceMap_surjective {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] {f : R →+* S} [IsLocalHom f] (hf : Function.Surjective f) :
+    Function.Surjective (cotangentSpaceMap f) := by
+  intro v
+  obtain ⟨⟨y, hy⟩, rfl⟩ := Ideal.toCotangent_surjective _ v
+  obtain ⟨x, rfl⟩ := hf y
+  have hx : x ∈ maximalIdeal R := fun hu ↦ hy (hu.map f)
+  exact ⟨Ideal.toCotangent _ ⟨x, hx⟩, cotangentSpaceMap_toCotangent f ⟨x, hx⟩⟩
 
 /-- The cotangent map induced by the identity ring homomorphism is `LinearMap.id'`. -/
 theorem cotangentSpaceMap_id {R : Type*} [CommRing R] [IsLocalRing R] :

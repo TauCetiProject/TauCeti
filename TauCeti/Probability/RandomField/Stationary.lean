@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Analysis.PositiveDefinite.RealValued
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField.Basic
@@ -29,12 +30,19 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 
 ## Main results
 
+* `TauCeti.isStrictlyStationary_iff_map_add`: under a finite measure, a field with an almost
+  everywhere measurable path map is strictly stationary exactly when its path law is invariant
+  under translation.
 * `TauCeti.IsStrictlyStationary.isSecondOrderStationary`: a strictly stationary second-order
   field is second-order stationary.
 * `TauCeti.isStrictlyStationary_iff_of_isGaussianProcess`: for a Gaussian field the two notions
   coincide.
 * `TauCeti.IsIntrinsicallyStationary.variance_sub`: the increments of an intrinsically stationary
-  field have variance `Var(Z (s + h) - Z s) = 2 γ(h)`.
+  field have variance `Var(Z (s + h) - Z s) = 2 γ(h)`; equivalently, `Var(Z s - Z t) = 2 γ(s - t)`
+  (`TauCeti.IsIntrinsicallyStationary.variance_sub'`).
+* `TauCeti.semivariogram_nonneg`: `γ(h) ≥ 0`.
+* `TauCeti.IsIntrinsicallyStationary.integral_sub_mul_sub`: the product of two increments with a
+  common end point has mean `E (Z s - Z t) (Z s - Z u) = γ(s - t) + γ(s - u) - γ(u - t)`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
@@ -150,6 +158,53 @@ theorem variance_sub (hZ : IsIntrinsicallyStationary Z P) (s h : G) :
   rw [hZ.variance_sub_eq s 0 h, zero_add, semivariogram_def]
   ring
 
+/-- Every increment `Z s - Z t` of an intrinsically stationary field is square integrable. -/
+theorem memLp_sub' (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
+    MemLp (fun ω ↦ Z s ω - Z t ω) 2 P := by
+  simpa only [add_sub_cancel] using hZ.memLp_sub t (s - t)
+
+/-- Every increment `Z s - Z t` of an intrinsically stationary field is centred. -/
+theorem integral_sub_eq_zero' (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
+    ∫ ω, (Z s ω - Z t ω) ∂P = 0 := by
+  simpa only [add_sub_cancel] using hZ.integral_sub_eq_zero t (s - t)
+
+/-- The increments of an intrinsically stationary field have variance
+`Var(Z s - Z t) = 2 γ(s - t)`. -/
+theorem variance_sub' (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
+    Var[fun ω ↦ Z s ω - Z t ω; P] = 2 * semivariogram Z P (s - t) := by
+  simpa only [add_sub_cancel] using hZ.variance_sub t (s - t)
+
+/-- The product of two increments with a common end point of an intrinsically stationary field is
+integrable. -/
+theorem integrable_sub_mul_sub (hZ : IsIntrinsicallyStationary Z P) (s t u : G) :
+    Integrable (fun ω ↦ (Z s ω - Z t ω) * (Z s ω - Z u ω)) P :=
+  (hZ.memLp_sub' s t).integrable_mul (hZ.memLp_sub' s u)
+
+/-- The second moment of an increment of an intrinsically stationary field is twice the
+semivariogram: `E (Z s - Z t)² = 2 γ(s - t)`. -/
+theorem integral_sq_sub (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
+    ∫ ω, (Z s ω - Z t ω) ^ 2 ∂P = 2 * semivariogram Z P (s - t) := by
+  rw [← hZ.variance_sub', variance_of_integral_eq_zero
+    (hZ.memLp_sub' s t).aestronglyMeasurable.aemeasurable (hZ.integral_sub_eq_zero' s t)]
+
+/-- **Polarization**: for an intrinsically stationary field with semivariogram `γ`, the product of
+the increments `Z s - Z t` and `Z s - Z u` has mean `γ(s - t) + γ(s - u) - γ(u - t)`. -/
+theorem integral_sub_mul_sub (hZ : IsIntrinsicallyStationary Z P) (s t u : G) :
+    ∫ ω, (Z s ω - Z t ω) * (Z s ω - Z u ω) ∂P =
+      semivariogram Z P (s - t) + semivariogram Z P (s - u) - semivariogram Z P (u - t) := by
+  have hsq (a b : G) : Integrable (fun ω ↦ (Z a ω - Z b ω) ^ 2) P := by
+    simpa only [← sq] using hZ.integrable_sub_mul_sub a b b
+  have hadd : Integrable (fun ω ↦ (Z s ω - Z t ω) ^ 2 + (Z s ω - Z u ω) ^ 2) P :=
+    (hsq s t).add (hsq s u)
+  -- The product is a combination of three squared increments.
+  have hpol (ω : Ω) : (Z s ω - Z t ω) * (Z s ω - Z u ω) =
+      ((Z s ω - Z t ω) ^ 2 + (Z s ω - Z u ω) ^ 2 - (Z u ω - Z t ω) ^ 2) / 2 := by
+    ring
+  simp only [hpol]
+  rw [integral_div, integral_sub hadd (hsq u t), integral_add (hsq s t) (hsq s u),
+    hZ.integral_sq_sub, hZ.integral_sq_sub, hZ.integral_sq_sub]
+  ring
+
 end IsIntrinsicallyStationary
 
 /-- The semivariogram vanishes at the origin. -/
@@ -157,12 +212,30 @@ end IsIntrinsicallyStationary
 theorem semivariogram_zero : semivariogram Z P 0 = 0 := by
   simp [semivariogram_def, ← Pi.zero_def, variance_zero]
 
+/-- The semivariogram is nonnegative. -/
+theorem semivariogram_nonneg (h : G) : 0 ≤ semivariogram Z P h := by
+  rw [semivariogram_def]
+  exact div_nonneg (variance_nonneg _ _) zero_le_two
+
 /-- The stationary covariance at the origin, `cov(Z 0, Z 0)`, is nonnegative. -/
 theorem stationaryCov_zero_nonneg : 0 ≤ stationaryCov Z P 0 := by
   rw [stationaryCov_def, covariance]
   exact integral_nonneg fun _ ↦ mul_self_nonneg _
 
 /-! ### Strict stationarity -/
+
+/-- Under a finite measure, a field with an almost everywhere measurable path map is strictly
+stationary if and only if every translation preserves its law on the product σ-algebra. -/
+theorem isStrictlyStationary_iff_map_add [IsFiniteMeasure P]
+    (hZ : AEMeasurable (fun ω t ↦ Z t ω) P) :
+    IsStrictlyStationary Z P ↔
+      ∀ h, P.map (fun ω t ↦ Z (t + h) ω) = P.map (fun ω t ↦ Z t ω) := by
+  rw [isStrictlyStationary_iff, forall_comm]
+  refine forall_congr' fun h ↦ ?_
+  have hs : Measurable (fun f : G → ℝ ↦ fun t ↦ f (t + h)) :=
+    Measurable.of_eval fun t ↦ measurable_pi_apply (t + h)
+  simpa only [Finset.restrict_def] using
+    (map_eq_iff_forall_finset_map_restrict_eq (hs.comp_aemeasurable' hZ) hZ).symm
 
 /-- **Strict implies second-order stationarity**: a strictly stationary second-order field is
 second-order stationary. Gaetan–Guyon, p. 5. -/

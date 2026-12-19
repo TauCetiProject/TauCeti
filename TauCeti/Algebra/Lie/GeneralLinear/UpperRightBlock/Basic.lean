@@ -36,7 +36,8 @@ contains the holomorphic differential operators acting on holomorphic discrete s
 * `TauCeti.upperRightBlockSubalgebra R m n`: the matrices `[[0, X], [0, 0]]`, as a Lie subalgebra
   of `gl (m ⊕ n) R`.
 * `TauCeti.upperRightBlockEquiv R m n`: its identification with `Matrix m n R`.
-* `TauCeti.upperRightBlockBasis R m n`: its basis of matrix units, indexed by `m × n`.
+* `TauCeti.upperRightBlockBasis R m n`: its basis of matrix units, indexed by `m × n`; so it is a
+  free `R`-module.
 
 ## Main results
 
@@ -153,6 +154,9 @@ variable (R m n)
 indexed by `m × n`. -/
 noncomputable def upperRightBlockBasis : Module.Basis (m × n) R (upperRightBlockSubalgebra R m n) :=
   (stdBasis R m n).map (upperRightBlockEquiv R m n)
+
+instance : Module.Free R (upperRightBlockSubalgebra R m n) :=
+  .of_basis (upperRightBlockBasis R m n)
 
 variable {R m n}
 

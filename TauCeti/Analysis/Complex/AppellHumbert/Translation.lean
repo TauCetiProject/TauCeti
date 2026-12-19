@@ -224,6 +224,14 @@ theorem ofAddChar_mul (ψ φ : AddChar L Circle) :
   · ext l
     rfl
 
+/-- Raising a unitary character to a natural power scales its Appell–Humbert datum. -/
+@[simp]
+theorem ofAddChar_pow (ψ : AddChar L Circle) (n : ℕ) :
+    ofAddChar (ψ ^ n) = n • ofAddChar ψ := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, ofAddChar_mul, ih, succ_nsmul]
+
 /-- The unitary character `l ↦ exp (2πi E (a, l))` of `L`, for `a ∈ V` and the Riemann form `E` of
 `D`. -/
 noncomputable def riemannChar (a : V) : AddChar L Circle :=

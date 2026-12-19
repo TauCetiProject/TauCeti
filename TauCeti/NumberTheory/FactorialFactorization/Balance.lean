@@ -45,7 +45,7 @@ theorem factorialFactorizationBalance_eq_sub (n : ℕ) (A : Multiset ℕ) (p : �
 @[simp] theorem factorialFactorizationBalance_zero (n p : ℕ) :
     factorialFactorizationBalance n 0 p = -((n !).factorization p : ℤ) := by
   simp only [factorialFactorizationBalance_eq_sub, Multiset.prod_zero, factorization_one,
-    Finsupp.zero_apply, Int.natCast_zero, zero_sub]
+    zero_apply, Int.natCast_zero, zero_sub]
 
 /-- The balance of `{a}` is the exponent of `p` in `a` minus its exponent in `n!`. -/
 @[simp] theorem factorialFactorizationBalance_singleton (n a p : ℕ) :
@@ -65,7 +65,7 @@ theorem factorialFactorizationBalance_add (n p : ℕ) {A B : Multiset ℕ}
     factorialFactorizationBalance n (A + B) p =
       factorialFactorizationBalance n A p + (B.prod.factorization p : ℤ) := by
   simp only [factorialFactorizationBalance_eq_sub, Multiset.prod_add, factorization_mul hA hB,
-    Finsupp.add_apply, Int.natCast_add]
+    add_apply, Int.natCast_add]
   omega
 
 /-- Adjoining a nonzero factor increases the balance by its exponent at `p`, provided the

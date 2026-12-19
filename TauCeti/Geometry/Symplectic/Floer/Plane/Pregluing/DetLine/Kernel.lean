@@ -1,0 +1,417 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.DetLine
+import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
+import TauCeti.LinearAlgebra.Determinant.Surjective
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
+
+/-!
+# The glued orientation along the pre-glued PSS plane, read through the kernels
+
+Let `u` be a map of the positive PSS plane `ℂ` whose end converges exponentially to a one-periodic
+orbit `x`, `v` a cylinder breaking off that end at `x`, a solution of the Floer equation of a
+Hamiltonian `H_{(s, t)}` such as a Floer cylinder or a continuation cylinder, and `w_R` a glued
+plane, such as the pre-glued plane `preglueEnd x u v R`. For regular pieces, `D_u` and `D_v` onto,
+the gluing isomorphism `det D_u ⊗ det D_v ≃ det D_{w_R}`
+(`TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv`) gives the orientation of the glued planes near the
+broken plane `(u, v)`. Since the three operators are onto,
+their determinant lines are those of their kernels (`LinearMap.detLineEquivOfSurjective`). This file
+reads the gluing isomorphism through the kernels, in the namespace `TauCeti.Floer.PSSPlane`.
+
+* **The kernels** (`TauCeti.ConformalBandChart.endPreglueKerEquiv`). When the pregluing of the
+  kernels followed by the projection `p ↦ p - Q (D_{w_R} p)` along a right inverse `Q` of
+  `D_{w_R}` is a bijection, as for long necks, it is a linear isomorphism
+  `ker D_u × ker D_v ≃ ker D_{w_R}`.
+* **No sign** (`TauCeti.Floer.PSSPlane.detLineEquivOfSurjective_preglueEndDetLineEquiv`). Read
+  through the kernels, the gluing isomorphism sends `a ⊗ b` to the exterior product of `a` and `b`
+  transported along this isomorphism of kernels. So it sends `a₁ ∧ ⋯ ∧ aₙ` tensored with
+  `b₁ ∧ ⋯ ∧ bₘ`, for kernel bases of `D_u` and `D_v`, to the exterior product of the glued basis
+  (`coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul`).
+* **A rigid plane**
+  (`TauCeti.Floer.PSSPlane.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι`,
+  `coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_of_finrank_eq_zero`). For `D_u` bijective
+  and `ker D_v` a line, the isomorphism sends the canonical orientation of `det D_u` tensored with
+  `ξ ∈ ker D_v` to the glued vector of `ξ`. For a regular cylinder of index one, `ξ = ∂s v` and its
+  glued vector spans `ker D_{w_R}`
+  (`exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq_span_singleton`), so
+  the glued orientation is that of the glued translation.
+
+The comparison of the glued translation with the derivative of the glued planes in the neck length,
+the boundary orientation of the moduli space, is not treated here.
+
+These statements adapt those that `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.DetLine`
+proves at an end of the pair of pants (the readings of
+`TauCeti.SymplecticForm.preglueEndDetLineEquiv` through the kernels) to the end of the plane. Both
+use the same isomorphism of kernels, `TauCeti.ConformalBandChart.endPreglueKerEquiv`.
+
+## References
+
+* S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum
+  cohomology*, in *Contact and symplectic geometry*, Publ. Newton Inst. 8 (1996), 171–200.
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Section A.2
+  (determinant line bundles).
+-/
+
+public section
+
+open Set Function Filter Topology MeasureTheory
+open scoped ENNReal NNReal TensorProduct
+
+namespace TauCeti.Floer.PSSPlane
+
+open SymplecticForm ContinuousLinearMap
+open StripSobolev (stripMeasure)
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The glued orientation of regular pieces, read through the kernels.** Under the hypotheses of
+`TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv`, read the determinant lines of the surjective
+operators `D_u`, `D_v` and `D_{w_R}` as the determinant lines of their kernels
+(`LinearMap.detLineEquivOfSurjective`). Then the gluing isomorphism
+`det D_u ⊗ det D_v ≃ det D_{w_R}` sends `a ⊗ b` to the exterior product of `a` and `b`
+(`TauCeti.detLineProdEquiv`) transported along the gluing isomorphism of the kernels
+`ker D_u × ker D_v ≃ ker D_{w_R}` (`TauCeti.ConformalBandChart.endPreglueKerEquiv`), with no sign.
+So the glued orientation of `ker D_{w_R}` is that of the glued images of an oriented basis of
+`ker D_u` followed by an oriented basis of `ker D_v`. -/
+theorem detLineEquivOfSurjective_preglueEndDetLineEquiv (ω : SymplecticForm V)
+    {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+    {u v w : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker]
+    (hDu : Function.Surjective (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    (hDv : Function.Surjective (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v))
+    (R : ℝ) {Q : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+      ConformalSobolev.H1 V univ cylindricalWeight}
+    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w))
+    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator univ
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
+        (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv v).ker ↦
+      (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+          (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    (a : TauCeti.detLine ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker)
+    (b : TauCeti.detLine ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker) :
+    LinearMap.detLineEquivOfSurjective hQ.surjective
+        (preglueEndDetLineEquiv ω hHv hJe hv hvB hDu hDv R hQ h
+          ((LinearMap.detLineEquivOfSurjective hDu).symm a ⊗ₜ
+            (LinearMap.detLineEquivOfSurjective hDv).symm b)) =
+      (ConformalBandChart.endPreglueKerEquiv farEndTransfer R hQ h).detLineCongr
+        (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)) := by
+  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
+  have :=
+    finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
+  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
+    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+  have hQ' := rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ
+  have hA₂ :=
+    surjective_jetOperator_endRotation_comp_floerJetCoeff_coprod_zero ω hHv hJe hv hvB hDv
+  -- The operators of the coefficient fields of `D_u`, `D_{w_R}`, `D_v` and the rotated `D_v`.
+  have hDu' := hDu
+  have hQw := hQ
+  have hDv' := hDv
+  have hDv'' := hA₂
+  rw [floerConformalSobolevOperator_def] at hDu' hQw
+  rw [floerSobolevOperator_def] at hDv'
+  rw [coprod_zero_right, coe_comp] at hDv''
+  -- Read the gluing isomorphism on the kernels of the coefficient fields.
+  rw [preglueEndDetLineEquiv_apply ω hHv hJe hv hvB hDu hDv R hQ h hQ'
+      (surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu) hA₂
+      (bijective_endGluingKerMap_preglueEnd ω hHv hJe hv hvB R hQ h),
+    floerCylinderEndGluingDetLineEquiv_apply,
+    LinearMap.detLineEquivOfSurjective_detLineCongrOfEq hQw.surjective hQ.surjective,
+    TensorProduct.congr_tmul, TensorProduct.congr_tmul, LinearEquiv.refl_apply,
+    LinearEquiv.refl_apply, LinearMap.detLineCongrOfEq_detLineEquivOfSurjective_symm hDu hDu',
+    LinearEquiv.trans_apply, LinearMap.detLineCongrOfEq_detLineEquivOfSurjective_symm hDv hDv',
+    detLineJetOperatorCompEquiv_def,
+    LinearMap.detLineCongr_detLineEquivOfSurjective_symm hDv' hDv''.of_comp,
+    -- The gluing isomorphism of the kernels, read on the kernels of the coefficient fields.
+    ConformalBandChart.detLineEquivOfSurjective_endGluingDetLineEquiv _ hQw hQ' hDu' hDv''.of_comp
+      _ _ _
+      (((LinearEquiv.ofEq _ _ (by rw [floerConformalSobolevOperator_def])).prodCongr
+        (LinearEquiv.ofEq _ _ hker.symm)).symm ≪≫ₗ
+          (ConformalBandChart.endPreglueKerEquiv farEndTransfer R hQ h ≪≫ₗ
+          LinearEquiv.ofEq _ _ (by rw [floerConformalSobolevOperator_def])))
+      (fun k ↦ by
+        simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_symm,
+          LinearEquiv.prodCongr_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofEq_symm,
+          ConformalBandChart.endPreglueKerEquiv_apply, coe_projKerOfRightInverse_apply,
+          floerConformalSobolevOperator_def])]
+  -- Collect the transports of the factors into a transport of `det (ker D_u × ker D_v)`.
+  rw [← LinearEquiv.trans_apply b, ← LinearEquiv.detLineCongr_trans, ← TensorProduct.congr_tmul,
+    ← TauCeti.detLineCongr_prodCongr_detLineProdEquiv]
+  -- Merge the three successive transports into one, along the composite of the isomorphisms.
+  rw [← LinearEquiv.trans_apply (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)),
+    ← LinearEquiv.detLineCongr_trans,
+    ← LinearEquiv.trans_apply (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)),
+    ← LinearEquiv.detLineCongr_trans]
+  -- All the identifications of kernels are the identity on the underlying sections.
+  refine congrArg (LinearEquiv.detLineCongr · _) (LinearEquiv.ext fun k ↦ Subtype.ext ?_)
+  simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, LinearEquiv.prodCongr_symm,
+    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofEq_symm, LinearEquiv.ofSubmodules_apply,
+    LinearEquiv.refl_apply, ConformalBandChart.endPreglueKerEquiv_apply,
+    coe_projKerOfRightInverse_apply]
+
+/-- **Gluing a rigid PSS plane to a cylinder.** Under the hypotheses of
+`TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv`, suppose that `D_u` has zero kernel, as for a rigid
+regular PSS plane, so that `det D_u` has the canonical generator `1`. Then for every family
+`ξ₁, …, ξₙ` in the kernel of `D_v`, `n = dim ker D_v`, the gluing isomorphism sends
+`1 ⊗ (ξ₁ ∧ ⋯ ∧ ξₙ)`, read through the kernels, to the exterior product of the glued vectors
+`endPreglueKerEquiv farEndTransfer R hQ h (0, ξᵢ)`, the projections `p - Q (D_{w_R} p)` of the
+pregluings `p` of `(0, ξᵢ)`, as elements of the exterior algebra of `ker D_{w_R}`. For a Floer
+cylinder `v` of index one, `n = 1` and `ker D_v` is the line spanned by its translation `ξ = ∂s v`
+(`exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one`), and `ker D_{w_R}` is
+spanned by the glued translation
+(`exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq_span_singleton`): the
+glued orientation of `ker D_{w_R}` is the one given by the glued translation of `v`. -/
+theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_of_finrank_eq_zero
+    (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+    {u v w : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker]
+    (hDu : Function.Surjective (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    (hDv : Function.Surjective (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v))
+    (R : ℝ) {Q : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+      ConformalSobolev.H1 V univ cylindricalWeight}
+    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w))
+    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator univ
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
+        (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv v).ker ↦
+      (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+          (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    (hu0 : Module.finrank ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker = 0)
+    (ξ : Fin (Module.finrank ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker) →
+      (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) Hv v).ker) :
+    (LinearMap.detLineEquivOfSurjective hQ.surjective
+        (preglueEndDetLineEquiv ω hHv hJe hv hvB hDu hDv R hQ h
+          ((LinearMap.detLineEquivOfSurjective hDu).symm
+              ((TauCeti.detLineEquivOfFinrankEqZero hu0).symm 1) ⊗ₜ
+            (LinearMap.detLineEquivOfSurjective hDv).symm (exteriorPower.ιMulti ℝ _ ξ))) :
+          ExteriorAlgebra ℝ (ω.floerConformalSobolevOperator univ
+            cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
+              w).ker) =
+      ExteriorAlgebra.ιMulti ℝ _ fun i ↦
+        ConformalBandChart.endPreglueKerEquiv farEndTransfer R hQ h (0, ξ i) := by
+  have : Subsingleton (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker :=
+    Module.finrank_zero_iff.1 hu0
+  -- With a zero first factor, the kernel of `D_v` is the product of the kernels.
+  let e := LinearEquiv.ofBijective (LinearMap.inr ℝ
+    (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker
+    (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).ker)
+    ⟨LinearMap.inr_injective, fun k ↦ ⟨k.2, Prod.ext (Subsingleton.elim _ _) rfl⟩⟩
+  -- `e` is `LinearMap.inr`, so its second component is the identity.
+  have he (k) : (e k).2 = k := rfl
+  rw [detLineEquivOfSurjective_preglueEndDetLineEquiv,
+    TauCeti.detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul hu0 e he,
+    ← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans,
+    LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ (exteriorPower.ιMulti_apply_coe _ _ ξ)]
+  refine congrArg (ExteriorAlgebra.ιMulti ℝ _) (funext fun i ↦ ?_)
+  rw [Function.comp_apply, LinearEquiv.trans_apply]
+  exact congrArg _ (Prod.ext (Subsingleton.elim _ _) (he _))
+
+/-- **The glued orientation of regular pieces is the orientation of the glued kernel basis.**
+Under the hypotheses of `TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv`, the operators `D_u`, `D_v`
+and `D_{w_R}` are onto, so their determinant lines are those of their kernels
+(`LinearMap.detLineEquivOfSurjective`), oriented by ordered bases. Let `a` and `b` be families of
+`dim ker D_u` and `dim ker D_v` kernel elements, and let `c` be their gluing: `c i` is the pregluing
+of `(a i, 0)`, for the first `dim ker D_u` indices, and of `(0, b i)` for the others, projected to
+`ker D_{w_R}` along the range of `Q`. Then the gluing isomorphism sends `a₁ ∧ ⋯ ∧ aₙ` tensored with
+`b₁ ∧ ⋯ ∧ bₘ` to `c₁ ∧ ⋯ ∧ cₙ₊ₘ`, with no sign. -/
+theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul
+    (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+    {u v w : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker]
+    (hDu : Function.Surjective (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    (hDv : Function.Surjective (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v))
+    (R : ℝ) {Q : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+      ConformalSobolev.H1 V univ cylindricalWeight}
+    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w))
+    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator univ
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
+        (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv v).ker ↦
+      (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+          (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    (a : Fin (Module.finrank ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker) →
+        (ω.floerConformalSobolevOperator univ cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker)
+    (b : Fin (Module.finrank ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker) →
+        (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv v).ker)
+    (c : Fin (Module.finrank ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker +
+        Module.finrank ℝ (ω.floerSobolevOperator 2
+          (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            Hv v).ker) →
+        (ω.floerConformalSobolevOperator univ cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).ker)
+    (hc : ∀ i, c i = (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+          ((((Fin.append (fun k ↦ (a k, 0)) (fun k ↦ (0, b k)) i).1 : _), ()),
+            (((Fin.append (fun k ↦ (a k, 0)) (fun k ↦ (0, b k)) i).2 : _), ()))).1) :
+    (LinearMap.detLineEquivOfSurjective hQ.surjective
+        (preglueEndDetLineEquiv ω hHv hJe hv hvB hDu hDv R hQ h
+          ((LinearMap.detLineEquivOfSurjective hDu).symm (exteriorPower.ιMulti ℝ _ a) ⊗ₜ
+            (LinearMap.detLineEquivOfSurjective hDv).symm (exteriorPower.ιMulti ℝ _ b))) :
+        ExteriorAlgebra ℝ (ω.floerConformalSobolevOperator univ
+          cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).ker) =
+      ExteriorAlgebra.ιMulti ℝ _ c := by
+  -- Read through the kernels, the gluing isomorphism is the exterior product transported along
+  -- the gluing isomorphism of the kernels, which sends the glued family to `c`.
+  rw [detLineEquivOfSurjective_preglueEndDetLineEquiv ω hHv hJe hv hvB hDu hDv R hQ h,
+    LinearEquiv.coe_detLineCongr, TauCeti.coe_detLineProdEquiv_tmul_eq_mul,
+    exteriorPower.ιMulti_apply_coe, exteriorPower.ιMulti_apply_coe,
+    ExteriorAlgebra.map_apply_ιMulti, ExteriorAlgebra.map_apply_ιMulti,
+    ExteriorAlgebra.ιMulti_mul_ιMulti, ExteriorAlgebra.map_apply_ιMulti]
+  refine congrArg (ExteriorAlgebra.ιMulti ℝ _) (funext fun i ↦ ?_)
+  rw [Function.comp_apply, LinearEquiv.coe_toLinearMap, hc i,
+    ConformalBandChart.endPreglueKerEquiv_apply]
+  induction i using Fin.addCases <;>
+    simp only [Fin.append_left, Fin.append_right, Function.comp_apply, LinearMap.inl_apply,
+      LinearMap.inr_apply]
+
+/-- **The gluing isomorphism along a rigid PSS plane and a cylinder with a line of kernel.**
+Let `u` be a PSS plane with `D_u` bijective and `v` a cylinder at its end with `D_v` onto
+and `ker D_v` one-dimensional, and let `ξ ∈ ker D_v` be arbitrary. Then the gluing isomorphism sends
+the canonical orientation of `det D_u` (`LinearMap.detLineEquivOfBijective`) tensored with `ξ`, read
+in `det D_v` through `LinearMap.detLineEquivOfSurjective`, to the glued vector
+`p - Q (D_{w_R} p)` in the line `ker D_{w_R}`, where `p` is the pregluing of `(0, ξ)`. When
+`ξ ≠ 0` both sides are orientations. This is
+`coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul`
+for the empty family in `ker D_u` and the family `ξ` in `ker D_v`.
+
+The intended application, not proved here, is the boundary of a one-dimensional moduli space of
+PSS planes: for `u` rigid, `v` of index one and `ξ` the translation vector `∂s v`, it compares
+the glued orientation with the glued infinitesimal translation. -/
+theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι
+    (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
+    {u v w : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker]
+    (hDu : Function.Bijective (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    (hDv : Function.Surjective (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v))
+    (R : ℝ) {Q : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+      ConformalSobolev.H1 V univ cylindricalWeight}
+    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator univ
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w))
+    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator univ
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
+        (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv v).ker ↦
+      (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+          (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    (hv₁ : Module.finrank ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v).ker = 1)
+    (ξ : (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).ker) :
+    (LinearMap.detLineEquivOfSurjective hQ.surjective
+        (preglueEndDetLineEquiv ω hHv hJe hv hvB hDu.2 hDv R hQ h
+          ((LinearMap.detLineEquivOfBijective hDu).symm 1 ⊗ₜ
+            (LinearMap.detLineEquivOfSurjective hDv).symm (exteriorPower.ιMulti ℝ _ fun _ ↦ ξ))) :
+        ExteriorAlgebra ℝ (ω.floerConformalSobolevOperator univ
+          cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).ker) =
+      ExteriorAlgebra.ι ℝ ((ω.floerConformalSobolevOperator univ
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
+          w).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+          ((0, ()), ((ξ : _), ()))).1) := by
+  have h₀ := LinearMap.finrank_ker_eq_zero_of_injective hDu.1
+  -- The canonical orientation of `det D_u` is the empty exterior product of `ker D_u = 0`.
+  have hu₀ : (LinearMap.detLineEquivOfBijective hDu).symm 1 =
+      (LinearMap.detLineEquivOfSurjective hDu.2).symm (exteriorPower.ιMulti ℝ _ 0) := by
+    exact (LinearMap.detLineEquivOfBijective_symm_one_eq_ιMulti_tmul hDu).trans
+      (LinearMap.detLineEquivOfSurjective_symm_apply hDu.2 _ _ 0
+        (TauCeti.detLineEquivOfFinrankEqZero_ιMulti _ 0)).symm
+  rw [hu₀,
+    coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul ω hHv
+      hJe hv hvB hDu.2 hDv R hQ h _ _
+      (fun _ ↦ (ω.floerConformalSobolevOperator univ
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt'
+          w).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+          ((0, ()), ((ξ : _), ()))).1) ?_]
+  · -- The glued family is one vector, indexed by `Fin (0 + 1)`.
+    exact .trans (TauCeti.ExteriorAlgebra.ιMulti_comp_cast
+      ((congrArg₂ (· + ·) h₀ hv₁).trans (zero_add 1)) fun _ ↦ _) (by simp)
+  · intro i
+    induction i using Fin.addCases with
+    | left k => exact (Fin.cast h₀ k).elim0
+    | right k => simp
+
+end TauCeti.Floer.PSSPlane

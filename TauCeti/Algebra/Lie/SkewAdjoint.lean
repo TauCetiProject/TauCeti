@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.Algebra.Lie.Dual
 
 /-!
 # Skew-adjoint Lie algebras
@@ -94,7 +95,7 @@ composite is not built here.
 ## Implementation notes
 
 `adjointSO` assumes neither that `B` is symmetric nor that the scalars form a field: invariance of
-`B` already forces invariance of `B.flip` (`TauCeti.LieAlgebra.lieInvariant_flip`), hence of the
+`B` already forces invariance of `B.flip` (`LinearMap.BilinForm.lieInvariant_flip`), hence of the
 polar form `B + B.flip`, and the argument is a rearrangement of the invariance equation valid over
 any commutative ring. Symmetry is used only where it genuinely bites, in
 `polarBilin_killingQuadraticForm`, which is stated for the Killing form rather than hypothesised.
@@ -244,15 +245,6 @@ section Invariant
 variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule L M] {B C : BilinForm R M}
 
 omit [LieAlgebra R L] in
-/-- The flip of an invariant bilinear form is invariant: invariance is the equation
-`B ⁅x, y⁆ z = -B y ⁅x, z⁆`, and reading it with the roles of `y` and `z` exchanged is the same
-equation for the flip. -/
-theorem lieInvariant_flip (hB : B.lieInvariant L) :
-    LinearMap.BilinForm.lieInvariant L (LinearMap.flip B) := fun x y z => by
-  simp only [LinearMap.flip_apply]
-  rw [hB x z y, neg_neg]
-
-omit [LieAlgebra R L] in
 /-- Invariance is preserved by sums, the two invariance equations adding termwise. -/
 theorem lieInvariant_add (hB : B.lieInvariant L) (hC : C.lieInvariant L) :
     (B + C).lieInvariant L := fun x y z => by
@@ -265,7 +257,7 @@ theorem lieInvariant_polarBilin (hB : B.lieInvariant L) :
     LinearMap.BilinForm.lieInvariant L
       (QuadraticMap.polarBilin (LinearMap.BilinMap.toQuadraticMap B)) := by
   rw [LinearMap.BilinMap.polarBilin_toQuadraticMap]
-  exact lieInvariant_add hB (lieInvariant_flip hB)
+  exact lieInvariant_add hB (LinearMap.BilinForm.lieInvariant_flip hB)
 
 end Invariant
 

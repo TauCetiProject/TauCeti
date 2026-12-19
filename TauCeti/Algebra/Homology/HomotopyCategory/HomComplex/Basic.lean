@@ -42,6 +42,8 @@ These are general facts about Mathlib's Hom complex, independent of any particul
   cochain with an `XIsoOfEq` identification of its source.
 * `CochainComplex.HomComplex.Cochain.v_eq_zero_of_isZero`: a cochain vanishes on a zero term of
   its source.
+* `CochainComplex.HomComplex.Cochain.ofHomotopy_compLeft` and `ofHomotopy_compRight`: the cochain
+  of a homotopy composed with a morphism is the composite of the cochains.
 -/
 
 public section
@@ -130,5 +132,21 @@ lemma XIsoOfEq_hom_comp_v {n : ℤ} (z : Cochain F G n) {p₁ p₂ q : ℤ} (h :
 theorem v_eq_zero_of_isZero {n i j : ℤ} (hij : i + n = j) (hF : Limits.IsZero (F.X i))
     (z : Cochain F G n) : z.v i j hij = 0 :=
   hF.eq_of_src _ _
+
+/-- The cochain of a homotopy precomposed with a morphism is the composite of the two cochains. -/
+@[simp]
+lemma ofHomotopy_compLeft {K : CochainComplex C ℤ} {φ₁ φ₂ : F ⟶ G} (h : Homotopy φ₁ φ₂)
+    (g : K ⟶ F) :
+    ofHomotopy (h.compLeft g) = (ofHom g).comp (ofHomotopy h) (zero_add (-1)) := by
+  ext p q hpq
+  simp [ofHomotopy]
+
+/-- The cochain of a homotopy postcomposed with a morphism is the composite of the two cochains. -/
+@[simp]
+lemma ofHomotopy_compRight {K : CochainComplex C ℤ} {φ₁ φ₂ : F ⟶ G} (h : Homotopy φ₁ φ₂)
+    (g : G ⟶ K) :
+    ofHomotopy (h.compRight g) = (ofHomotopy h).comp (ofHom g) (add_zero (-1)) := by
+  ext p q hpq
+  simp [ofHomotopy]
 
 end CochainComplex.HomComplex.Cochain

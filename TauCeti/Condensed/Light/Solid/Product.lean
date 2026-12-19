@@ -180,7 +180,7 @@ private lemma tailCount_sub_eq_single (v : ℕ → ℕ) (k m : ℕ) :
   by_cases hk : k = (Nat.unpair m).1
   · subst hk
     simp
-  · simp [hk, Ne.symm hk]
+  · simp [Ne.symm hk]
 
 private lemma tailCount_zero (k v : ℕ) : tailCount R k 0 v = v := by
   simp [tailCount]
@@ -206,7 +206,8 @@ lemma nullSeqToPi_comp_π (k : ℕ) :
   Pi.lift_comp_π _ _
 
 /-- A product of discrete light condensed modules is light solid. -/
-lemma isLightSolid_pi_locallyConstant {ι : Type u} (M : ι → ModuleCat.{u} R) :
+lemma isLightSolid_pi_locallyConstant {ι : Type*} (M : ι → ModuleCat.{u} R)
+    [HasProduct fun i ↦ (LightCondMod.LocallyConstant.functor R).obj (M i)] :
     IsLightSolid (∏ᶜ fun i ↦ (LightCondMod.LocallyConstant.functor R).obj (M i)) :=
   IsLightSolid.prop_of_isLimit (limit.isLimit _) fun i ↦
     ModuleCat.isLightSolid_locallyConstant (M i.as)

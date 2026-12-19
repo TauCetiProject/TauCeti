@@ -48,13 +48,13 @@ inverse of the first positive eigenvalue of `A`
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
-* `LinearPMap.greenOperator_nonneg`, `LinearPMap.greenOperator_injective` and
-  `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
-  `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
-  bounded operator that commutes with `A`.
-* `LinearPMap.Intertwines.comp_greenOperator`: a bounded operator `X : H → K` intertwining two
-  injective operators, `X A ⊆ B X`, intertwines their Green operators, `X A⁻¹ = B⁻¹ X`; the
-  commutation lemma is its case `B = A`.
+* `LinearPMap.greenOperator_nonneg_iff`: the Green operator is nonnegative exactly when the
+  quadratic form of `A` is nonnegative, even when `A` has a nontrivial kernel.
+* `LinearPMap.greenOperator_nonneg`, `LinearPMap.greenOperator_injective`: for a strictly
+  positive `A`, the Green operator is a positive injective inverse of `A`.
+* `LinearPMap.Intertwines.comp_greenOperator`: if a bounded operator `X : H → K` intertwines
+  self-adjoint operators with compact resolvent, `X A ⊆ B X`, then `X G_A = G_B X`, even with
+  nontrivial kernels. The case `B = A` gives `LinearPMap.commute_greenOperator`.
 * `LinearPMap.inv_smul_greenOperator_le_greenOperator`: if `D(A) ⊆ D(B)` and
   `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B`, then `c⁻¹ G_A ≤ G_B`. The
   proof applies the variational inequality of `B`
@@ -321,7 +321,7 @@ theorem norm_greenOperator_le {c : ℝ} (hc : 0 < c)
     (norm_greenLinearMap_le hA h hc hbound)
 
 
-/-! ### Strictly positive operators -/
+/-! ### Nonnegativity and invertibility -/
 
 /-- The Green operator of a self-adjoint operator with compact resolvent and nonnegative quadratic
 form is a positive operator. -/
@@ -341,6 +341,18 @@ theorem greenOperator_nonneg (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (
   rw [ContinuousLinearMap.reApplyInnerSelf_apply, ← inner_re_symm, hGf, hf, inner_add_left, horth,
     add_zero]
   exact hpos u
+
+/-- A self-adjoint operator with compact resolvent has a nonnegative Green operator exactly
+when its quadratic form is nonnegative. The kernel may be nontrivial. -/
+theorem greenOperator_nonneg_iff :
+    0 ≤ A.greenOperator hA h ↔ ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ := by
+  refine ⟨fun hG u ↦ ?_, greenOperator_nonneg hA h⟩
+  -- Test positivity at `A u`. The kernel component of `u` is orthogonal to `A u`.
+  have := h.hasOrthogonalProjection_ker
+  have hu := (ContinuousLinearMap.nonneg_iff_isPositive.mp hG).re_inner_nonneg_right (A u)
+  rwa [greenOperator_apply_apply, inner_sub_right,
+    Submodule.inner_left_of_mem_orthogonal (A.ker.starProjection_apply_mem _)
+      (hA.isFormalAdjoint.apply_mem_orthogonal_ker u), sub_zero] at hu
 
 /-- If `ker A = 0`, the Green operator is a right inverse of `A`: `A (G f) = f`. -/
 theorem apply_greenOperator_of_ker_eq_bot (hker : A.ker = ⊥) (f : H) :
@@ -387,21 +399,6 @@ theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (
     zero_smul])
   rwa [hker, Submodule.mem_bot] at hmem
 
-variable {hA h} in
-/-- **Intertwiners of the Green operators.** If a bounded operator `X : H → K` intertwines two
-injective self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
-intertwines their Green operators: `X A⁻¹ = B⁻¹ X`. -/
-theorem Intertwines.comp_greenOperator {K : Type*} [NormedAddCommGroup K]
-    [InnerProductSpace ℂ K] [CompleteSpace K] {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B}
-    {h' : B.HasCompactResolvent} {X : H →L[ℂ] K} (hX : A.Intertwines B X) (hkerA : A.ker = ⊥)
-    (hkerB : B.ker = ⊥) : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := by
-  ext f
-  -- `X (A (G_A f)) = B (X (G_A f))` and `A (G_A f) = f`, so `G_B (X f) = X (G_A f)`.
-  have happ := hX.apply_eq ⟨_, A.greenOperator_mem_domain hA h f⟩
-  rw [A.apply_greenOperator_of_ker_eq_bot hA h hkerA] at happ
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, happ,
-    B.greenOperator_apply_apply_of_ker_eq_bot hB h' hkerB]
-
 /-- **Green operators along an intertwining map.** Let `T` be a self-adjoint operator on a Hilbert
 space `E` over `𝕜`, and `J : E → H` a continuous additive map sending the domain of `T` into that of
 `A`, with `A (J v) = J (T v)`. If `w ∈ D(T)` is orthogonal to `ker T` and solves `T w = f` up to an
@@ -422,13 +419,30 @@ theorem greenOperator_map_of_intertwines {𝕜 E 𝓕 : Type*} [RCLike 𝕜] [No
     (by rw [sub_sub_cancel]; exact hT.isFormalAdjoint.apply_mem_orthogonal_ker w), hAw,
     _root_.map_sub, sub_sub_cancel]
 
-/-- A bounded operator commuting with a strictly positive operator `A` commutes with its Green
-operator. -/
+variable {hA h} in
+/-- **Intertwiners of Green operators.** A bounded operator `X : H → K` intertwining two
+self-adjoint operators `A` and `B` with compact resolvent also intertwines their Green operators,
+`X G_A = G_B X`. Neither operator needs to be injective. -/
+theorem Intertwines.comp_greenOperator {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℂ K] [CompleteSpace K] {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B}
+    {h' : B.HasCompactResolvent} {X : H →L[ℂ] K} (hX : A.Intertwines B X) :
+    X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := by
+  have := h.hasOrthogonalProjection_ker
+  ext f
+  -- The error in solving `A w = f` with `w = G_A f` is the projection onto the kernel.
+  refine (B.greenOperator_map_of_intertwines hB h' hA (J := X)
+    (fun v ↦ ⟨hX.mem_domain v, (hX.apply_eq v).symm⟩)
+    (f := f) ⟨_, A.greenOperator_mem_domain hA h f⟩
+    (A.greenOperator_mem_orthogonal_ker hA h f) ?_).symm
+  rw [apply_greenOperator, sub_sub_cancel]
+  exact A.ker.starProjection_apply_mem f
+
+/-- A bounded operator preserving the domain of a self-adjoint operator `A` with compact
+resolvent and commuting with `A` there commutes with its Green operator. -/
 theorem commute_greenOperator {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
-    (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u)) (hker : A.ker = ⊥) :
+    (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u)) :
     Commute (A.greenOperator hA h) U :=
-  (Intertwines.comp_greenOperator ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩
-    hker hker).symm
+  (Intertwines.comp_greenOperator ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩).symm
 
 /-- **Comparison of Green operators.** Let `A` and `B` be self-adjoint operators with compact
 resolvent, `B` with nonnegative quadratic form and trivial kernel, such that `D(A) ⊆ D(B)` and
