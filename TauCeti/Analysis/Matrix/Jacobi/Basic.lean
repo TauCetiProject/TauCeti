@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Lagrange
+public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Vandermonde
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
@@ -453,34 +453,33 @@ theorem apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul {K : Type*} [CommRing K]
 /-- The decreasingly ordered eigenvalues of `symmJacobi a b`, indexed directly by `Fin (n + 1)`.
 -/
 def jacobiEigenvalues (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) : Fin (n + 1) → ℝ :=
-  fun k => (isHermitian_symmJacobi a b).eigenvalues₀ (k.cast (Fintype.card_fin (n + 1)).symm)
+  selfAdjoint.orderedEigenvalues ⟨symmJacobi a b, isHermitian_symmJacobi a b⟩
 
 /-- The Jacobi eigenvalues are the ordered Hermitian eigenvalues reindexed by `Fin (n + 1)`. -/
 theorem jacobiEigenvalues_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin (n + 1)) :
     jacobiEigenvalues a b k =
       (isHermitian_symmJacobi a b).eigenvalues₀ (k.cast (Fintype.card_fin (n + 1)).symm) := by
-  simp only [jacobiEigenvalues]
+  simp only [jacobiEigenvalues, selfAdjoint.orderedEigenvalues, Function.comp_apply]
 
 /-- The characteristic polynomial factors over the ordered Jacobi eigenvalues. -/
 theorem charpoly_symmJacobi (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     (symmJacobi a b).charpoly =
       ∏ k, (Polynomial.X - Polynomial.C (jacobiEigenvalues a b k)) := by
   rw [(isHermitian_symmJacobi a b).charpoly_eq_prod_eigenvalues₀]
-  simpa only [jacobiEigenvalues, finCongr_apply, RCLike.ofReal_real_eq_id, id_eq] using
+  simpa only [jacobiEigenvalues_apply, finCongr_apply, RCLike.ofReal_real_eq_id, id_eq] using
     ((finCongr (Fintype.card_fin (n + 1)).symm).prod_comp
       (fun k => Polynomial.X - Polynomial.C ((isHermitian_symmJacobi a b).eigenvalues₀ k))).symm
 
 /-- The ordered eigenvalues of `symmJacobi a b` are antitone. -/
 theorem antitone_jacobiEigenvalues (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
-    Antitone (jacobiEigenvalues a b) := fun _ _ hij =>
-  (isHermitian_symmJacobi a b).eigenvalues₀_antitone (Fin.le_def.mpr hij)
+    Antitone (jacobiEigenvalues a b) :=
+  selfAdjoint.orderedEigenvalues_antitone ⟨symmJacobi a b, isHermitian_symmJacobi a b⟩
 
 /-- The ordered eigenvalues of `symmJacobi a b` depend continuously on `(a, b)`. -/
 @[fun_prop]
 theorem continuous_jacobiEigenvalues :
-    Continuous fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) => jacobiEigenvalues p.1 p.2 := by
-  refine continuous_pi fun k => (continuous_apply _).comp ?_
-  exact Matrix.continuous_eigenvalues₀.comp
+    Continuous fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) => jacobiEigenvalues p.1 p.2 :=
+  selfAdjoint.continuous_orderedEigenvalues.comp
     (continuous_symmJacobi.subtype_mk fun p => isHermitian_symmJacobi p.1 p.2)
 
 /-- The ordered eigenvalues of `symmJacobi a b` depend measurably on `(a, b)`. -/
@@ -503,7 +502,7 @@ private theorem mulVec_jacobiEigenvectorBasis (a : Fin (n + 1) → ℝ) (b : Fin
   have h := (isHermitian_symmJacobi a b).mulVec_eigenvectorBasis_reindex_eq_eigenvalues₀_smul
       (k.cast (Fintype.card_fin (n + 1)).symm)
   simpa only [jacobiEigenvectorBasis, OrthonormalBasis.reindex_apply, finCongr_symm,
-    finCongr_apply, jacobiEigenvalues, RCLike.ofReal_real_eq_id, id_eq] using h
+    finCongr_apply, jacobiEigenvalues_apply, RCLike.ofReal_real_eq_id, id_eq] using h
 
 /-- Each ordered Jacobi eigenvalue has a unit eigenvector. -/
 theorem exists_mulVec_eq_smul_jacobiEigenvalues (a : Fin (n + 1) → ℝ)

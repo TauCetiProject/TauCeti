@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
@@ -59,8 +58,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
-* `Matrix.abs_det_eq_abs_det_succ_last_minor`: a real matrix whose first row is supported at
-  the last column has the same absolute determinant as its complementary minor.
+* `Matrix.det_eq_neg_one_pow_mul_det_succ_last_minor`: the cofactor expansion for a first row
+  supported at the last column.
 * `Matrix.det_eq_det_of_sum_row_eq_one`: a square matrix whose rows sum to `1` has the determinant
   of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
@@ -102,23 +101,22 @@ public section
 
 namespace Matrix
 
-/-- A first row supported at the last column reduces the absolute determinant to its minor. -/
-theorem abs_det_eq_abs_det_succ_last_minor {N : ℕ}
-    (A : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ) (M : Matrix (Fin N) (Fin N) ℝ)
+/-- A first row supported at the last column reduces the determinant to a signed minor. -/
+theorem det_eq_neg_one_pow_mul_det_succ_last_minor {R : Type*} [CommRing R] {N : ℕ}
+    (A : Matrix (Fin (N + 1)) (Fin (N + 1)) R) (M : Matrix (Fin N) (Fin N) R)
     (hMsub : A.submatrix Fin.succ (Fin.last N).succAbove = M)
     (hzero : ∀ c : Fin (N + 1), c ≠ Fin.last N → A 0 c = 0)
-    (hlast : A 0 (Fin.last N) = 1) : |A.det| = |M.det| := by
+    (hlast : A 0 (Fin.last N) = 1) : A.det = (-1) ^ N * M.det := by
   rw [Matrix.det_succ_row_zero]
   have hrow0 : ∀ c : Fin (N + 1),
-      (-1 : ℝ) ^ c.val * A 0 c * (A.submatrix Fin.succ c.succAbove).det =
-        if c = Fin.last N then (-1 : ℝ) ^ N * 1 * M.det else 0 := by
+      (-1 : R) ^ c.val * A 0 c * (A.submatrix Fin.succ c.succAbove).det =
+        if c = Fin.last N then (-1 : R) ^ N * 1 * M.det else 0 := by
     intro c
     by_cases hc : c = Fin.last N
     · subst c
       rw [ite_eq_left rfl, hMsub, hlast, Fin.val_last]
     · rw [ite_eq_right hc, hzero _ hc, mul_zero, zero_mul]
-  simp only [hrow0, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_one, abs_mul,
-    abs_pow, abs_neg, abs_one, one_pow, one_mul]
+  simp only [hrow0, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_one]
 
 /-- **Leibniz expansion.** A square matrix with nonzero determinant has a permutation diagonal of
 nonzero entries: some permutation `σ` has `A (σ i) i ≠ 0` for every `i`. -/

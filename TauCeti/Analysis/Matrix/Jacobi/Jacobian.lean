@@ -430,7 +430,9 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
         Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt) fun h => hc (Fin.ext h)
       rw [dite_eq_right h1, dite_eq_left h2]
       simp
-  have hAdet := Matrix.abs_det_eq_abs_det_succ_last_minor A M hMsub hAzero hAlast
+  have hAdet : |A.det| = |M.det| := by
+    rw [Matrix.det_eq_neg_one_pow_mul_det_succ_last_minor A M hMsub hAzero hAlast,
+      abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
   -- Add the last column to the difference columns without changing the determinant.
   let B := augmentedSpectralJacobianMatrix n lam q
   let colRange : Finset (Fin (2 * n + 2)) :=
@@ -449,7 +451,10 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
   -- The resulting matrix is a permuted confluent Vandermonde times a diagonal weight matrix.
   have hBfac := augmentedSpectralJacobianMatrix_eq_confluentVandermonde n lam q
   have hprodw := prod_spectralJacobianColumnWeight n q
-  have hcv := Matrix.abs_det_confluentVandermonde_two n lam
+  have hcv : |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
+      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+    rw [Matrix.det_confluentVandermonde_two, abs_of_nonneg]
+    exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']
   -- The determinant statement is now expressed for the matrix of the derivative.
   change |M.det| = _

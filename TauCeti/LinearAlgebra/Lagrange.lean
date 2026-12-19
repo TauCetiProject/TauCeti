@@ -41,7 +41,7 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 
 ## Main results
 
-* `Lagrange.basisDivisor_smul` and `Lagrange.basis_smul`: scaling the nodes composes the
+* `Lagrange.basisDivisor_mul_mul` and `Lagrange.basis_smul`: scaling the nodes composes the
   divisor or basis polynomial with inverse scaling.
 * `Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal`: for `x` injective on `s`, `deg F < #s`,
   and `c ∉ x '' s`,
@@ -145,7 +145,7 @@ open Finset Polynomial
 namespace Lagrange
 
 /-- Scaling both nodes of a Lagrange divisor composes it with the inverse scaling. -/
-theorem basisDivisor_smul {K : Type*} [Field K] {s x y : K} (hs : s ≠ 0) :
+theorem basisDivisor_mul_mul {K : Type*} [Field K] {s x y : K} (hs : s ≠ 0) :
     basisDivisor (s * x) (s * y) =
       (basisDivisor x y).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
   rw [basisDivisor, basisDivisor, Polynomial.mul_comp,
@@ -175,13 +175,13 @@ theorem basisDivisor_smul {K : Type*} [Field K] {s x y : K} (hs : s ≠ 0) :
             rw [hinside, ← mul_assoc, Polynomial.C_mul]
 
 /-- Scaling Lagrange nodes composes the basis polynomial with the inverse scaling. -/
-theorem basis_smul {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
-    {s : K} (hs : s ≠ 0) (lam : ι → K) (k : ι) :
-    Lagrange.basis Finset.univ (s • lam) k =
-      (Lagrange.basis Finset.univ lam k).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
+theorem basis_smul {K ι : Type*} [Field K] [DecidableEq ι]
+    {s : Finset ι} {c : K} (hc : c ≠ 0) (lam : ι → K) (k : ι) :
+    Lagrange.basis s (c • lam) k =
+      (Lagrange.basis s lam k).comp (Polynomial.C c⁻¹ * Polynomial.X) := by
   simp only [Lagrange.basis, Pi.smul_apply, smul_eq_mul]
   rw [Polynomial.prod_comp]
-  exact Finset.prod_congr rfl fun j _ => basisDivisor_smul hs
+  exact Finset.prod_congr rfl fun j _ => basisDivisor_mul_mul hc
 
 section Ring
 
