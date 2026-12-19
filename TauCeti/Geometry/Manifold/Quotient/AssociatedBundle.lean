@@ -264,10 +264,10 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) y := by
-  letI : (hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ)
-      (AutomorphyFactor.continuous_ofMonoidHom ρ)).IsContMDiff IB m :=
-    hp.isContMDiff_associatedCore ρ
+  have hcore := hp.isContMDiff_associatedCore (IB := IB) (n := m) ρ
+  rw [hp.associatedCore_eq_automorphyCore ρ] at hcore
   rw [hp.associatedSectionEquiv_coe ρ σ]
+  simp only [hp.associatedCore_eq_automorphyCore ρ]
   exact hp.contMDiffAt_section_automorphyCore_iff (AutomorphyFactor.ofMonoidHom ρ)
     (AutomorphyFactor.continuous_ofMonoidHom ρ) hpd hm (σ := σ)
 
@@ -278,10 +278,10 @@ theorem contMDiff_section_associatedCore_iff (hpd : IsLocalDiffeomorph I IB n p)
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiff IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) ↔
       ContMDiff I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) := by
-  letI : (hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ)
-      (AutomorphyFactor.continuous_ofMonoidHom ρ)).IsContMDiff IB m :=
-    hp.isContMDiff_associatedCore ρ
+  have hcore := hp.isContMDiff_associatedCore (IB := IB) (n := m) ρ
+  rw [hp.associatedCore_eq_automorphyCore ρ] at hcore
   rw [hp.associatedSectionEquiv_coe ρ σ]
+  simp only [hp.associatedCore_eq_automorphyCore ρ]
   exact hp.contMDiff_section_automorphyCore_iff (AutomorphyFactor.ofMonoidHom ρ)
     (AutomorphyFactor.continuous_ofMonoidHom ρ) hpd hm (σ := σ)
 
