@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.PrincipalSymbol
-public import TauCeti.Topology.VectorBundle.IsometricAction
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Averaging keeps positivity relative to an invariant family
@@ -38,8 +36,6 @@ operator whose principal symbol is close to an invariant elliptic symbol ellipti
 
 * `TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`: averaging
   keeps positivity relative to an invariant family.
-* `TauCeti.norm_apply_eq_of_forall_apply_eq`: fibre maps acting on sections as an isometric bundle
-  action preserve the Hermitian norms.
 
 ## References
 
@@ -76,22 +72,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {κF : ∀ (g : G) (x : M), F ((α g).symm x) →L[ℂ] F x}
   {κE : ∀ (g : G) (y : M), E y →L[ℂ] E ((α g).symm y)}
   {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-omit [FiniteDimensional ℂ W] [CompactSpace M] [NeZero n] [TopologicalSpace G] [T2Space G]
-  [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] in
-/-- If the fibre maps `κF g x` act on smooth sections as the isometries `Ψ g x` of an
-isometric bundle action, the diffeomorphisms `α g` acting as `g`, then they preserve the Hermitian
-norms. This is the hypothesis `hκFn` of
-`TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`. -/
-theorem norm_apply_eq_of_forall_apply_eq [MulAction G M]
-    (hαG : ∀ g x, (α g).symm x = g⁻¹ • x) (Ψ : IsometricBundleAction ℂ W F G)
-    (hκFΨ : ∀ g (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) x,
-      κF g x (s ((α g).symm x)) = Ψ g x (s (g⁻¹ • x)))
-    (g : G) (x : M) (f : F ((α g).symm x)) : ‖κF g x f‖ = ‖f‖ := by
-  obtain ⟨s, hs, hsf⟩ := FiberBundle.exists_contMDiff_section_eq 𝓘(ℝ, CoordinateSpace n) W ∞ f
-  have h := hκFΨ g ⟨s, hs⟩ x
-  simp only [ContMDiffSection.coeFn_mk] at h
-  rw [← hsf, h, LinearIsometry.norm_map, hαG]
 
 /-- **Averaging keeps positivity relative to an invariant family.** Let `Q` be the average of a
 classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` over a compact group `G`
