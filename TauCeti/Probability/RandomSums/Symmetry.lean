@@ -21,7 +21,9 @@ may depend on one another, so this includes a single common random phase.
 `ProbabilityTheory.iIndepFun.randomize_joint` gives equality in distribution, and
 `ProbabilityTheory.iIndepFun.randomize_joint_with_multipliers` also retains the multipliers
 in the joint law. Both statements allow almost everywhere measurable representatives and
-measurable vector spaces with measurable scalar multiplication.
+measurable vector spaces with measurable scalar multiplication. For sign symmetry,
+`ProbabilityTheory.iIndepFun.identDistrib_neg_finsetSum` shows that finite subsums of an
+independent family stay symmetric.
 
 The product-law argument generalizes the sign-randomization construction in
 `ProbabilityTheory.IndepFun.map_fun_mul_sub_eq_of_identDistrib` and its fixed-sign
@@ -93,6 +95,27 @@ theorem identDistrib_smul_of_symmetricLaw [Countable ι] [MeasurableConstSMul �
     IdentDistrib (fun ω i ↦ a i • X i ω) (fun ω i ↦ X i ω) P P := by
   exact IdentDistrib.pi (fun i ↦ hsym i (a i) (ha i))
     (hind.comp _ fun i ↦ measurable_const_smul (a i)) hind
+
+/-- A finite subsum of a countable independent family of sign-symmetric random vectors is again
+sign-symmetric. -/
+theorem identDistrib_neg_finsetSum [Countable ι] [MeasurableAdd₂ E] [MeasurableNeg E]
+    (hind : iIndepFun X P) (hs : ∀ i, IdentDistrib (fun ω ↦ -X i ω) (X i) P P) (s : Finset ι) :
+    IdentDistrib (fun ω ↦ -∑ i ∈ s, X i ω) (fun ω ↦ ∑ i ∈ s, X i ω) P P := by
+  classical
+  -- Reflecting the members indexed by `s` preserves the joint law.
+  let Y (i : ι) (ω : Ω) : E := if i ∈ s then -X i ω else X i ω
+  have hYi (i : ι) : IdentDistrib (Y i) (X i) P P := by
+    by_cases h : i ∈ s
+    · simpa only [Y, h, ↓reduceIte] using hs i
+    · simpa only [Y, h, ↓reduceIte] using IdentDistrib.refl (hs i).aemeasurable_snd
+  have hY : iIndepFun Y P := hind.comp (fun i x ↦ if i ∈ s then -x else x) fun i ↦ by
+    split_ifs <;> fun_prop
+  have heq : (fun ω ↦ -∑ i ∈ s, X i ω) = fun ω ↦ ∑ i ∈ s, Y i ω := funext fun ω ↦ by
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i hi ↦ by simp only [Y, hi, ↓reduceIte]
+  rw [heq]
+  exact (IdentDistrib.pi hYi hY hind).comp
+    (by fun_prop : Measurable fun z : ι → E ↦ ∑ i ∈ s, z i)
 
 /-- Random unit multipliers independent of a countable independent family of field-symmetric
 vectors preserve its joint law even when the multipliers themselves are retained.
