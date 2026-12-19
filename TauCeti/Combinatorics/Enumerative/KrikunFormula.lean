@@ -151,7 +151,6 @@ theorem krikunNumber_eq_Gamma (p : ℕ) {n : ℕ} (hn : 2 ≤ n) :
     push_cast
     ring
   rw [e2, e1] at h
-  have hΓ : 0 < Gamma (1 / 2 * n + (p + 1 / 2)) := Gamma_pos_of_pos (by positivity)
   have hd : (0 : ℝ) < (2 * p + n - 1)‼ := by exact_mod_cast Nat.doubleFactorial_pos _
   have h8 : (8 : ℝ) ^ n = 4 ^ n * 2 ^ (n - 2) * 4 := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
@@ -173,13 +172,15 @@ private theorem krikun_stirling_eq {p n : ℕ} (hp : 0 < p) (hn : 0 < n) :
   -- both sides are positive: compare their logarithms, which are linear in `log 2`, `log 3`,
   -- `log π`, `log n`, `log p`, `log (2p)!` and `log p!`
   refine Real.log_injOn_pos (Set.mem_Ioi.2 (by positivity)) (Set.mem_Ioi.2 (by positivity)) ?_
+  -- the numerals `4`, `8`, `9`, `12` and `16` are products of powers of `2` and `3`
+  have h4 : Real.log 4 = 2 * Real.log 2 := by rw [← Real.log_rpow two_pos]; norm_num
+  have h8 : Real.log 8 = 3 * Real.log 2 := by rw [← Real.log_rpow two_pos]; norm_num
+  have h9 : Real.log 9 = 2 * Real.log 3 := by rw [← Real.log_rpow three_pos]; norm_num
+  have h12 : Real.log 12 = 2 * Real.log 2 + Real.log 3 := by
+    rw [← h4, ← Real.log_mul (by norm_num) (by norm_num)]; norm_num
+  have h16 : Real.log 16 = 4 * Real.log 2 := by rw [← Real.log_rpow two_pos]; norm_num
   simp (disch := positivity) only [Real.log_mul, Real.log_div, Real.log_rpow, Real.log_pow,
-    Real.log_exp, Real.log_sqrt, Real.log_one]
-  have hlog (b c : ℝ) (k : ℕ) (hc : c = b ^ k) : Real.log c = k * Real.log b := by
-    rw [hc, Real.log_pow]
-  rw [hlog 2 8 3 (by norm_num), hlog 2 4 2 (by norm_num), hlog 2 16 4 (by norm_num),
-    hlog 3 9 2 (by norm_num), show (12 : ℝ) = 4 * 3 by norm_num,
-    Real.log_mul (by norm_num) (by norm_num), hlog 2 4 2 (by norm_num)]
+    Real.log_exp, Real.log_sqrt, Real.log_one, h4, h8, h9, h12, h16]
   push_cast
   ring
 
