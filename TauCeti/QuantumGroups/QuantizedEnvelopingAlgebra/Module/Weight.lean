@@ -195,6 +195,15 @@ theorem injective_zpow_pairing (hq : IsGenericQuantumParameter q) :
   refine (LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext fun y => ?_)
   exact hq.zpow_injective (congrFun hab y)
 
+/-- The type-1 weight space `M_λ` is the joint eigenspace of the operators `K_y` with eigenvalues
+`q^⟨λ, y⟩`. -/
+theorem weightSpace_eq_iInf_eigenspace (lam : X) :
+    weightSpace D q M lam =
+      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (q ^ D.pairing lam y) := by
+  ext m
+  simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply,
+    mem_weightSpace]
+
 /-- For a generic parameter `q`, the type-1 weight spaces are independent: the sum
 `⨆ λ, M_λ` is direct. -/
 theorem iSupIndep_weightSpace (hq : IsGenericQuantumParameter q) :
@@ -204,19 +213,9 @@ theorem iSupIndep_weightSpace (hq : IsGenericQuantumParameter q) :
     simp [g, ← mul_smul, add_comm]
   have hind := Module.End.independent_iInf_maxGenEigenspace_of_forall_mapsTo g
     fun y z φ => Module.End.mapsTo_maxGenEigenspace_of_comm (hcomm z y) φ
-  refine (hind.comp (injective_zpow_pairing (D := D) hq)).mono fun lam m hm => ?_
-  simp only [Function.comp_apply, Submodule.mem_iInf]
-  exact fun y => Module.End.eigenspace_le_maxGenEigenspace
-    (Module.End.mem_eigenspace_iff.mpr (hm y))
-
-/-- The type-1 weight space `M_λ` is the joint eigenspace of the operators `K_y` with eigenvalues
-`q^⟨λ, y⟩`. -/
-theorem weightSpace_eq_iInf_eigenspace (lam : X) :
-    weightSpace D q M lam =
-      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (q ^ D.pairing lam y) := by
-  ext m
-  simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
-  exact Iff.rfl
+  refine (hind.comp (injective_zpow_pairing (D := D) hq)).mono fun lam => ?_
+  rw [weightSpace_eq_iInf_eigenspace, Function.comp_apply]
+  exact iInf_mono fun y => Module.End.eigenspace_le_maxGenEigenspace
 
 /-- A `U`-submodule `S` meets the sum of the type-1 weight spaces in the sum of its intersections
 with them, for every `q`. -/
