@@ -9,6 +9,9 @@ public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import Mathlib.CategoryTheory.Inserter.Limits
+import Mathlib.CategoryTheory.Limits.FullSubcategory
 import TauCeti.AlgebraicGeometry.VectorBundle.CartierComplement
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.NatTrans
@@ -19,9 +22,7 @@ import TauCeti.CategoryTheory.NatTrans
 Let `X` be a scheme with an endomorphism `σ : X ⟶ X` and an ideal sheaf `I : X.IdealSheafData`
 defining a closed subscheme `D = V(I)`. A *relative difference connection* on `(X, σ, D)` consists
 of a finite locally free `𝒪_X`-module `E` together with an isomorphism `A : E|_U ≅ (σ^* E)|_U` on
-the open complement `U = X ∖ D` (`RelativeDifferenceConnection σ I`). When `D` is an effective
-Cartier divisor (in particular, a relative effective Cartier divisor over a base `B`), localizing
-at `D` agrees with restricting to `X ∖ D`.
+the open complement `U = X ∖ D` (`RelativeDifferenceConnection σ I`).
 
 This file constructs:
 * the category `RelativeDifferenceConnection σ I` of regular horizontal morphisms, its faithful
@@ -31,8 +32,12 @@ This file constructs:
   effective Cartier) and common-divisor comparisons `enlargeMulLeft`, `enlargeMulRight`;
 * equivariant pullback `pullback` along `h : X' ⟶ X` with `h ≫ σ = σ' ≫ h` and base change
   `baseChange` along `S' ⟶ S`;
-* invariant pullback connections `ofPullbackInvariant` for `σ ≫ π = π` with section recovery
-  `sectionPullbackIso`.
+* invariant pullback connections `ofPullbackInvariant` for `σ ≫ π = π`.
+
+## References
+
+* A. Knizel, *Moduli spaces of q-connections and gap probabilities*, IMRN **2016**, 6921–6954,
+  Definition 1.5 (arXiv:1506.06718v2).
 -/
 
 public section
@@ -177,48 +182,35 @@ instance : HasZeroObject (RelativeDifferenceConnection σ I) := by
     mk Z₀ (IsZero.iso (Functor.map_isZero _ hZ₀) (Functor.map_isZero _ (Functor.map_isZero _ hZ₀)))
   exact ⟨Z, (forget σ I).isZero_of_isZero_obj (X := Z) hZ₀⟩
 
-private theorem hasBinaryBiproduct (E F : RelativeDifferenceConnection σ I) :
-    HasBinaryBiproduct E F := by
+private theorem isIso_closedUnderLimits {C D J : Type*} [Category C] [Category D] [Category J]
+    (F G : C ⥤ D) [HasLimitsOfShape J C] [PreservesLimitsOfShape J F]
+    [PreservesLimitsOfShape J G] :
+    ObjectProperty.IsClosedUnderLimitsOfShape (fun E : Inserter F G ↦ IsIso E.hom) J where
+  limitsOfShape_le E h := by
+    obtain ⟨p⟩ := h
+    have (j : J) : IsIso (p.diag.obj j).hom := p.prop_diag_obj j
+    let K := p.diag ⋙ Inserter.proj F G
+    let e : K ⋙ F ≅ K ⋙ G :=
+      NatIso.ofComponents (fun j ↦ asIso (p.diag.obj j).hom) (fun f ↦ Inserter.comm (p.diag.map f))
+    let hc := isLimitOfPreserves (Inserter.proj F G) p.isLimit
+    let hF := isLimitOfPreserves F hc
+    let hG := isLimitOfPreserves G hc
+    have he : E.hom = (hF.conePointsIsoOfNatIso hG e).hom := by
+      apply hG.hom_ext
+      intro j
+      rw [IsLimit.conePointsIsoOfNatIso_hom_comp]
+      exact (Inserter.comm (p.π.app j)).symm
+    change IsIso E.hom
+    rw [he]
+    infer_instance
+
+instance : HasBinaryBiproducts (RelativeDifferenceConnection σ I) := by
   let Uj := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
   let σp := FiniteLocallyFreeSheaf.pullback σ
-  have := preservesBinaryBiproducts_of_preservesBiproducts Uj
-  have := preservesBinaryBiproducts_of_preservesBiproducts σp
-  have := preservesBinaryBiproducts_of_preservesBiproducts (σp ⋙ Uj)
-  let P : RelativeDifferenceConnection σ I :=
-    mk (E.sheaf ⊞ F.sheaf) (Uj.mapBiprod E.sheaf F.sheaf ≪≫ biprod.mapIso E.iso F.iso ≪≫
-      ((σp ⋙ Uj).mapBiprod E.sheaf F.sheaf).symm)
-  have hfst : P.iso.hom ≫ (σp ⋙ Uj).map biprod.fst = Uj.map biprod.fst ≫ E.iso.hom := by
-    simp only [P, mk_iso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
-    rw [(σp ⋙ Uj).mapBiprod_inv_map_fst]
-    erw [biprod.mapIso_hom, biprod.map_fst, Functor.mapBiprod_hom, biprod.lift_fst_assoc]
-  have hsnd : P.iso.hom ≫ (σp ⋙ Uj).map biprod.snd = Uj.map biprod.snd ≫ F.iso.hom := by
-    simp only [P, mk_iso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
-    rw [(σp ⋙ Uj).mapBiprod_inv_map_snd]
-    erw [biprod.mapIso_hom, biprod.map_snd, Functor.mapBiprod_hom, biprod.lift_snd_assoc]
-  simp only [Functor.comp_map] at hfst hsnd
-  have hinj {G : RelativeDifferenceConnection σ I} (ιG : G.sheaf ⟶ E.sheaf ⊞ F.sheaf)
-      (h1 : G.iso.hom ≫ Uj.map (σp.map (ιG ≫ biprod.fst)) =
-        Uj.map (ιG ≫ biprod.fst) ≫ E.iso.hom)
-      (h2 : G.iso.hom ≫ Uj.map (σp.map (ιG ≫ biprod.snd)) =
-        Uj.map (ιG ≫ biprod.snd) ≫ F.iso.hom) :
-      G.iso.hom ≫ Uj.map (σp.map ιG) = Uj.map ιG ≫ P.iso.hom := by
-    refine Functor.map_biprod_hom_ext (F := σp ⋙ Uj) ?_ ?_
-    · simpa only [Functor.comp_map, CategoryTheory.Functor.map_comp, Category.assoc, hfst]
-        using h1
-    · simpa only [Functor.comp_map, CategoryTheory.Functor.map_comp, Category.assoc, hsnd]
-        using h2
-  exact hasBinaryBiproduct_of_total
-    { pt := P, fst := homMk biprod.fst hfst, snd := homMk biprod.snd hsnd,
-      inl := homMk biprod.inl
-        (hinj biprod.inl (by dsimp [Uj, σp]; simp) (by dsimp [Uj, σp]; simp)),
-      inr := homMk biprod.inr
-        (hinj biprod.inr (by dsimp [Uj, σp]; simp) (by dsimp [Uj, σp]; simp)),
-      inl_fst := hom_ext biprod.inl_fst, inl_snd := hom_ext biprod.inl_snd,
-      inr_fst := hom_ext biprod.inr_fst, inr_snd := hom_ext biprod.inr_snd }
-    (hom_ext biprod.total)
-
-instance : HasBinaryBiproducts (RelativeDifferenceConnection σ I) :=
-  HasBinaryBiproducts.mk hasBinaryBiproduct
+  have := preservesBinaryProducts_of_preservesBinaryBiproducts Uj
+  have := preservesBinaryProducts_of_preservesBinaryBiproducts (σp ⋙ Uj)
+  have := isIso_closedUnderLimits (J := Discrete WalkingPair) Uj (σp ⋙ Uj)
+  exact HasBinaryBiproducts.of_hasBinaryProducts
 
 end Category
 
@@ -287,8 +279,8 @@ instance enlarge_faithful {I' I : X.IdealSheafData} (h : I' ≤ I) : (enlarge σ
 instance enlarge_additive {I' I : X.IdealSheafData} (h : I' ≤ I) : (enlarge σ h).Additive where
   map_add := hom_ext rfl
 
-/-- Enlarging an effective Cartier divisor `D` to `D' ≥ D` (`I' ≤ I` with `I'` effective Cartier)
-induces a **fully faithful** functor on regular horizontal morphisms. -/
+/-- Enlargement is full when `I'` is effective Cartier. See `enlargeFullyFaithful` for the
+fully faithful functor. -/
 theorem enlarge_full {I' I : X.IdealSheafData} (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
     (enlarge σ h).Full where
   map_surjective {E F} g := by
@@ -433,15 +425,15 @@ def baseChange {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S
         (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I ⥤
       RelativeDifferenceConnection
         (Limits.pullback.map f (g ≫ s) f (g ≫ s) σ (𝟙 S') (𝟙 B) (by simp [hσ]) (by simp))
-        (I.comap (Limits.pullback.map f (g ≫ s) f s (𝟙 X) g (𝟙 B) (by simp) (by simp))) :=
-  pullback (Limits.pullback.map f (g ≫ s) f s (𝟙 X) g (𝟙 B) (by simp) (by simp))
+        (I.comap (Limits.pullback.mapSnd f s (g ≫ s) g rfl)) :=
+  pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)
     (by ext <;> simp) I
 
 /-- Base change is equivariant pullback along the canonical map of fiber products. -/
 @[simp] lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData) :
     baseChange f s g σ hσ I =
-      pullback (Limits.pullback.map f (g ≫ s) f s (𝟙 X) g (𝟙 B) (by simp) (by simp))
+      pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)
         (by ext <;> simp) I := (rfl)
 
 instance baseChange_additive {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
@@ -478,23 +470,6 @@ and the equality `σ ≫ π = π`. -/
   -- Both object comparisons reduce to reflexivity on the pullback sheaf.
   change _ = Iso.refl _ ≪≫ _ ≪≫ Iso.refl _
   simp [ofPullbackInvariant]
-
-/-- Along any section `s : B ⟶ Y` of `π` (`s ≫ π = 𝟙 B`), restricting the underlying sheaf of
-`ofPullbackInvariant π hπ I L` recovers `L`. -/
-def sectionPullbackIso {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y} (hπ : σ ≫ π = π)
-    (I : Y.IdealSheafData) (L : FiniteLocallyFreeSheaf B) (s : B ⟶ Y) (hs : s ≫ π = 𝟙 B) :
-    (FiniteLocallyFreeSheaf.pullback s).obj (ofPullbackInvariant π hπ I L).sheaf ≅ L :=
-  (FiniteLocallyFreeSheaf.pullbackCompIsoId hs).app L
-
-/-- Section recovery uses the pullback comparison for a composite equal to the identity. -/
-@[simp] lemma sectionPullbackIso_def {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y} (hπ : σ ≫ π = π)
-    (I : Y.IdealSheafData) (L : FiniteLocallyFreeSheaf B) (s : B ⟶ Y) (hs : s ≫ π = 𝟙 B) :
-    sectionPullbackIso π hπ I L s hs =
-      eqToIso (congrArg (FiniteLocallyFreeSheaf.pullback s).obj
-        (ofPullbackInvariant_sheaf π hπ I L)) ≪≫ (pullbackCompIsoId hs).app L := by
-  -- The transport identifies the underlying sheaf with its defining pullback.
-  change _ = Iso.refl _ ≪≫ _
-  exact (Iso.refl_trans _).symm
 
 end Pullback
 

@@ -15,8 +15,8 @@ original sheaf. Pullback along a composite is naturally isomorphic to successive
 pullback of the structure sheaf is the structure sheaf. These comparisons are the restrictions of
 the corresponding comparisons for all modules on a scheme. The same restriction gives the
 comparison of composite pullbacks around a commutative square and the identity comparison for
-pullback along a projection followed by a section. These comparisons give base-change naturality
-of the vector-bundle equivalence.
+pullback along a projection followed by a section. These comparisons are the data needed for
+base-change naturality of the vector-bundle equivalence.
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.VectorBundle.Pullback
 
 /-!
@@ -36,17 +35,8 @@ theorem pullback_homOfLE_faithful_of_isEffectiveCartier {X : Scheme.{u}}
     {I' I : X.IdealSheafData}
     (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
     (pullback (X.homOfLE (compl_support_mono h))).Faithful := by
-  let hle := compl_support_mono h
-  have : IsAffineHom (Scheme.Opens.ι I'.support.compl) :=
-    I'.isAffineHom_support_compl_ι_of_locallyPrincipal hI'.locallyPrincipal
-  have : IsSchemeTheoreticallyDominant (Scheme.Opens.ι I'.support.compl) :=
-    hI'.isSchemeTheoreticallyDominant_support_compl_ι
-  have : QuasiCompact (X.homOfLE hle ≫ Scheme.Opens.ι I.support.compl) := by
-    rw [X.homOfLE_ι]
-    infer_instance
-  have : QuasiCompact (X.homOfLE hle) := QuasiCompact.of_comp _ (Scheme.Opens.ι I.support.compl)
-  have : IsSchemeTheoreticallyDominant (X.homOfLE hle) :=
-    IsOpenImmersion.isSchemeTheoreticallyDominant_lift _ _ _
+  have := hI'.quasiCompact_homOfLE_compl_support h
+  have := hI'.isSchemeTheoreticallyDominant_homOfLE_compl_support h
   exact pullback_faithful_of_isSchemeTheoreticallyDominant _
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

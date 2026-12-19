@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
-public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # The complement of an effective Cartier divisor is scheme-theoretically dense
@@ -108,5 +109,25 @@ theorem IsEffectiveCartier.isOpen_support_iff (hI : I.IsEffectiveCartier) :
     exact hy' hy
   · rw [h, support_top, Closeds.coe_bot]
     exact isOpen_empty
+
+/-- The Cartier complement is quasi-compact over any larger ideal's complement. -/
+theorem IsEffectiveCartier.quasiCompact_homOfLE_compl_support (hI : I.IsEffectiveCartier)
+    {J : X.IdealSheafData} (h : I ≤ J) :
+    QuasiCompact (X.homOfLE (compl_support_mono h)) := by
+  have : IsAffineHom (Scheme.Opens.ι I.support.compl) :=
+    I.isAffineHom_support_compl_ι_of_locallyPrincipal hI.locallyPrincipal
+  have : QuasiCompact (X.homOfLE (compl_support_mono h) ≫ Scheme.Opens.ι J.support.compl) := by
+    rw [X.homOfLE_ι]
+    infer_instance
+  exact QuasiCompact.of_comp _ (Scheme.Opens.ι J.support.compl)
+
+/-- The Cartier complement is schematically dense in any larger ideal's complement. -/
+theorem IsEffectiveCartier.isSchemeTheoreticallyDominant_homOfLE_compl_support
+    (hI : I.IsEffectiveCartier) {J : X.IdealSheafData} (h : I ≤ J) :
+    IsSchemeTheoreticallyDominant (X.homOfLE (compl_support_mono h)) := by
+  have : IsAffineHom (Scheme.Opens.ι I.support.compl) :=
+    I.isAffineHom_support_compl_ι_of_locallyPrincipal hI.locallyPrincipal
+  have := hI.isSchemeTheoreticallyDominant_support_compl_ι
+  exact IsOpenImmersion.isSchemeTheoreticallyDominant_lift _ _ _
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -32,7 +32,7 @@ noncomputable section
 
 /-- Morphisms into a finite free `𝒪_X`-module are uniquely determined by their restriction to a
 quasi-compact, scheme-theoretically dominant open immersion. -/
-private theorem hom_eq_of_restrictFunctor_map_eq_free {U X : Scheme.{u}} (j : U ⟶ X)
+private theorem free_hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
     {I : Type u} [Finite I] {M : X.Modules}
     {φ₁ φ₂ : M ⟶ (FiniteLocallyFreeSheaf.free X I).obj}
@@ -45,12 +45,12 @@ private theorem hom_eq_of_restrictFunctor_map_eq_free {U X : Scheme.{u}} (j : U 
   apply (cancel_mono e.hom).mp
   apply biproduct.hom_ext
   intro i
-  apply hom_eq_of_restrictFunctor_map_eq_unit j
+  apply unit_hom_ext_of_restrictFunctor_map_eq j
   simp only [Functor.map_comp, h]
 
 /-- Morphisms into a finite locally free `𝒪_X`-module are uniquely determined by their restriction
 along a quasi-compact, scheme-theoretically dominant open immersion. -/
-theorem hom_eq_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
+theorem hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
     {M N : X.Modules} (hN : isFiniteLocallyFree X N) {φ₁ φ₂ : M ⟶ N}
     (h : (restrictFunctor j).map φ₁ = (restrictFunctor j).map φ₂) : φ₁ = φ₂ := by
@@ -75,7 +75,7 @@ theorem hom_eq_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     exact (NatIso.naturality_2 hcomp φ₁).symm.trans <| (congrArg (fun ψ ↦
       hcomp.hom.app M ≫ (restrictFunctor (j ⁻¹ᵁ W).ι).map ψ ≫ hcomp.inv.app N) h).trans
         (NatIso.naturality_2 hcomp φ₂)
-  exact (cancel_mono isoN.hom).mp (hom_eq_of_restrictFunctor_map_eq_free jW hres)
+  exact (cancel_mono isoN.hom).mp (free_hom_ext_of_restrictFunctor_map_eq jW hres)
 
 end
 
@@ -94,7 +94,7 @@ theorem pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (j
     (pullback j).Faithful where
   map_injective {E F} φ₁ φ₂ h := by
     apply ObjectProperty.hom_ext
-    refine Scheme.Modules.hom_eq_of_restrictFunctor_map_eq j F.property ?_
+    refine Scheme.Modules.hom_ext_of_restrictFunctor_map_eq j F.property ?_
     have h' : (Scheme.Modules.pullback j).map φ₁.hom = (Scheme.Modules.pullback j).map φ₂.hom := by
       have hh := congrArg (fun x : (pullback j).obj E ⟶ (pullback j).obj F ↦ x.hom) h
       simpa only [pullback_map_hom, cancel_epi, cancel_mono] using hh

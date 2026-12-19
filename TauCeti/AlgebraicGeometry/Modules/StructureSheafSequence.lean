@@ -20,6 +20,9 @@ import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 /-!
 # The structure-sheaf sequence of a dominant morphism
 
+Morphisms into the structure sheaf are determined by restriction to a quasi-compact,
+scheme-theoretically dense open. This gives dense-open faithfulness in `VectorBundle/Pullback.lean`.
+
 For a quasi-compact, scheme-theoretically dominant morphism `f : X ⟶ Y`, the map
 `𝒪_Y → f_* 𝒪_X` is injective. Together with its cokernel it forms a short exact sequence
 of sheaves of modules. If `f` is affine, the cokernel is quasicoherent, and its sections over every
@@ -163,7 +166,7 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 /-- Morphisms from an `𝒪_X`-module into the structure sheaf are uniquely determined by their
 restriction to a quasi-compact, scheme-theoretically dominant open immersion. -/
-theorem hom_eq_of_restrictFunctor_map_eq_unit {U X : Scheme.{u}} (j : U ⟶ X)
+theorem unit_hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
     {M : X.Modules} {ψ₁ ψ₂ : M ⟶ unit X}
     (h : (restrictFunctor j).map ψ₁ = (restrictFunctor j).map ψ₂) : ψ₁ = ψ₂ := by
