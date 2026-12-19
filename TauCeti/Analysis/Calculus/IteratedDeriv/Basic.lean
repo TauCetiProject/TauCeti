@@ -30,6 +30,8 @@ This file collects general results about `iteratedDeriv`:
   and the initial function is `C^m` or smooth.
 * `ContDiffOn.hasDerivAt_and_hasDerivAt_deriv`: a function that is `C²` on an open set has
   derivative `deriv f` there, and `deriv f` has derivative `iteratedDeriv 2 f` there.
+* `ContDiffOn.iteratedDeriv_of_isOpen`: on an open set, the `n`-th derivative of a `C^(m + n)`
+  function is `C^m`.
 * `TauCeti.iteratedDeriv_const_pi`: the `k`-th iterated derivative of a constant-across-coordinates
   family `ζ ↦ fun _ : α ↦ g ζ` is the constant family of `k`-th iterated derivatives.
 * `TauCeti.iteratedDerivInr`: the `k`-th iterated derivative of `f : (σ ⊕ τ → 𝕜) → F` in the
@@ -135,6 +137,15 @@ theorem _root_.ContDiffOn.hasDerivAt_and_hasDerivAt_deriv {f : 𝕜 → E} {s : 
   rw [iteratedDeriv_succ, iteratedDeriv_one]
   exact (((hf.deriv_of_isOpen hs (m := 1) (by norm_num)).contDiffAt hxs).differentiableAt
     (by norm_num)).hasDerivAt
+
+/-- On an open set, the `n`-th derivative of a `C^(m + n)` function is `C^m`. -/
+theorem _root_.ContDiffOn.iteratedDeriv_of_isOpen {f : 𝕜 → E} {s : Set 𝕜} {m : ℕ∞ω} {n : ℕ}
+    (hf : ContDiffOn 𝕜 (m + n) f s) (hs : IsOpen s) : ContDiffOn 𝕜 m (iteratedDeriv n f) s := by
+  induction n generalizing f with
+  | zero => simpa using hf
+  | succ n ih =>
+    rw [iteratedDeriv_succ']
+    exact ih (hf.deriv_of_isOpen hs (by rw [Nat.cast_succ, add_assoc]))
 
 variable {σ τ F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
