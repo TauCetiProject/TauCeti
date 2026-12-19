@@ -21,6 +21,8 @@ import Mathlib.Basic.ENNReal.BigOperators
 * `ENNReal.natCast_mul_ofReal_le_ofReal_iff`: for `b ≥ 0`, the multiple `n * ofReal a` in `ℝ≥0∞`
   is at most `ofReal b` exactly when `n * a ≤ b` in `ℝ`. This reads a bound `#Z * δ ≤ E` on a
   number of points carrying a quantum `δ` of energy back in `ℝ`.
+* `ENNReal.natCast_mul_inv_pow_le_one`: if `a ≤ d ^ n`, then `a * d⁻¹ ^ n ≤ 1` in `ℝ≥0∞`.
+  This bounds the total weight of the labels at one depth.
 * `ENNReal.pow_sub_mul_inv_pow`: for `a ≠ 0, ∞` and `j ≤ K`, `a ^ (K - j) * a⁻¹ ^ K = a⁻¹ ^ j`.
 * `ENNReal.le_and_eq_two_pow_sub_of_natCast_mul_inv_two_pow_eq`: if `N * 2⁻¹ ^ b = 2⁻¹ ^ a` for a
   natural number `N`, then `a ≤ b` and `N = 2 ^ (b - a)`. This counts the cells of a dyadic
