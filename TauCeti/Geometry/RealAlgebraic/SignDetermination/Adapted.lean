@@ -16,7 +16,9 @@ one query per candidate sign condition. Its inverse recovers the counts from the
 polynomial sign sums, provided the candidate columns cover the sample points.
 
 In particular, the realized sign conditions admit such an adapted matrix without any
-coverage or invertibility assumption. Empty sample sets and empty query tuples are included.
+coverage or invertibility assumption, for any finite sample of monoid homomorphisms into an
+ordered ring (`exists_inv_fullMatrix_submatrix_mulVec_sign`) and so for polynomial sign sums.
+Empty sample sets and empty query tuples are included.
 The root specialization counts distinct roots, including repeated roots; for the zero
 polynomial it uses the empty root multiset, rather than its infinite zero set.
 
@@ -34,6 +36,7 @@ public section
 
 open scoped Matrix
 open Module
+open Function (occCount)
 
 namespace TauCeti.SignDetermination
 
@@ -92,6 +95,31 @@ theorem exists_isUnit_fullMatrix_submatrix [DecidableEq C] (columns : C → J �
   refine ⟨⟨Subtype.val ∘ e, Subtype.val_injective.comp e.injective⟩, ?_⟩
   exact Matrix.linearIndependent_row_iff_isUnit.mp (hliN.comp e e.injective)
 
+section Sample
+
+variable {S B R : Type*} [Fintype S] [CommMonoid B] [CommRing R] [LinearOrder R]
+  [IsStrictOrderedRing R]
+
+open scoped Classical in
+/-- The realized sign words admit an invertible square restriction of `fullMatrix`, with one
+row per realized word, whose inverse recovers their counts from the sums of signs. -/
+theorem exists_inv_fullMatrix_submatrix_mulVec_sign (ev : S → B →* R) (q : J → B) :
+    ∃ rows : {σ : J → SignType // 0 < occCount (fun a j => SignType.sign (ev a (q j))) σ} ↪
+        (J → Fin 3),
+      IsUnit ((fullMatrix J).submatrix rows (Subtype.val :
+          {σ : J → SignType // 0 < occCount (fun a j => SignType.sign (ev a (q j))) σ} →
+            J → SignType)) ∧
+        ((fullMatrix J).submatrix rows Subtype.val)⁻¹ *ᵥ
+            (fun σ => ∑ a, (SignType.sign (ev a (∏ j, q j ^ (rows σ j).val)) : ℚ)) =
+          fun σ => (occCount (fun a j => SignType.sign (ev a (q j))) σ.val : ℚ) := by
+  obtain ⟨rows, hunit⟩ := exists_isUnit_fullMatrix_submatrix
+    (Subtype.val : {σ : J → SignType // 0 < occCount (fun a j => SignType.sign (ev a (q j))) σ} →
+      J → SignType) Subtype.val_injective
+  refine ⟨rows, hunit, inv_fullMatrix_submatrix_mulVec_sign ev q Subtype.val rows
+    (fun a => ⟨⟨_, (Function.occCount_pos _ _).mpr ⟨a, rfl⟩⟩, rfl⟩) hunit⟩
+
+end Sample
+
 end TauCeti.SignDetermination
 
 namespace Finset
@@ -102,23 +130,17 @@ variable {R J C : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
     [Fintype J] [Fintype C] [DecidableEq C]
 
 /-- Inverting an adapted square sign matrix recovers all candidate counts from its
-selected sign sums. Distinct candidate columns must cover every sample point. -/
+selected sign sums. The candidate columns must cover every sample point. -/
 theorem inv_fullMatrix_submatrix_mulVec_signSum (Z : Finset R) (Q : J → R[X])
     (columns : C → J → SignType) (rows : C → J → Fin 3)
-    (hinj : Function.Injective columns)
     (cover : ∀ x ∈ Z, ∃ c, columns c = fun j => SignType.sign ((Q j).eval x))
     (hunit : IsUnit ((fullMatrix J).submatrix rows columns)) :
     ((fullMatrix J).submatrix rows columns)⁻¹ *ᵥ
         (fun i => (signSum Z (∏ j, Q j ^ (rows i j).val) : ℚ)) =
       fun c => (signCount Z Q (columns c) : ℚ) := by
-  have hm := mulVec_signCount (K := ℚ) Z Q columns (fun i j => (rows i j).val) hinj cover
-  have hM : (Matrix.of fun i c => ∏ j, (columns c j : ℚ) ^ (rows i j).val) =
-      (fullMatrix J).submatrix rows columns := by
-    ext i c
-    simp
-  rw [hM] at hm
-  rw [← hm, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _
-    ((Matrix.isUnit_iff_isUnit_det _).mp hunit), Matrix.one_mulVec]
+  simp only [cast_signSum, signCount_eq_occCount]
+  exact inv_fullMatrix_submatrix_mulVec_sign (fun x : Z => (evalRingHom x.val).toMonoidHom) Q
+    columns rows (fun x => cover x.val x.property) hunit
 
 open scoped Classical in
 /-- The realized sign conditions admit an invertible square query matrix whose inverse
@@ -131,15 +153,12 @@ theorem exists_inv_fullMatrix_submatrix_mulVec_signSum (Z : Finset R) (Q : J →
         (fun σ : {σ : J → SignType // 0 < signCount Z Q σ} => σ.val))⁻¹ *ᵥ
           (fun i => (signSum Z (∏ j, Q j ^ (rows i j).val) : ℚ)) =
         fun σ => (signCount Z Q σ.val : ℚ) := by
-  classical
-  obtain ⟨rows, hunit⟩ := exists_isUnit_fullMatrix_submatrix
-    (Subtype.val : {σ : J → SignType // 0 < signCount Z Q σ} → J → SignType)
-    Subtype.val_injective
-  refine ⟨rows, hunit, inv_fullMatrix_submatrix_mulVec_signSum Z Q Subtype.val rows
-    Subtype.val_injective ?_ hunit⟩
-  intro x hx
-  exact ⟨⟨fun j => SignType.sign ((Q j).eval x), (signCount_pos Z Q _).mpr ⟨x, hx, fun _ => rfl⟩⟩,
-    rfl⟩
+  -- Sign counts on `Z` are the occurrence counts of the sample of evaluations at its points.
+  have hcount : signCount Z Q = occCount fun x : Z => fun j => SignType.sign ((Q j).eval x.val) :=
+    funext (signCount_eq_occCount Z Q)
+  rw [hcount]
+  simp only [cast_signSum]
+  exact exists_inv_fullMatrix_submatrix_mulVec_sign (fun x : Z => (evalRingHom x.val).toMonoidHom) Q
 
 end Finset
 

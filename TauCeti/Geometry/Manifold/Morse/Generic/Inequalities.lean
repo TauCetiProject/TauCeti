@@ -234,12 +234,10 @@ theorem finite_singularHomology_sublevelPair_of_criticalValue {k : Type u} [Ring
     (hp : IsProperMap f) {a b c : ℝ} (hac : a < c) (hcb : c < b)
     (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) (n : ℕ) :
     Module.Finite k ((sublevelPair f (hac.trans hcb).le).singularHomology V n : ModuleCat k) := by
-  have hreg {t : ℝ} (ht : t ∈ ({a, b} : Set ℝ)) : IsRegularValue I 𝓘(ℝ) f t :=
-    isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨x, hx, hxt⟩ ↦ by
-      have := hcrit x hx (by rcases ht with rfl | rfl <;> simp [hxt, (hac.trans hcb).le])
-      rcases ht with rfl | rfl <;> linarith
-  exact finite_singularHomology_sublevelPair_of_contMDiff V hf hp (hac.trans hcb).le
-    (hreg (by simp)) (hreg (by simp)) n
+  have hband : IsCriticalBand I f a b :=
+    ⟨hp.isCompact_preimage isCompact_Icc, c, ⟨hac, hcb⟩, hcrit⟩
+  exact finite_singularHomology_sublevelPair_of_contMDiff V hf hp hband.lt.le
+    hband.isRegularValue_left hband.isRegularValue_right n
 
 /-- **Vanishing of the homology of regular sublevels above the dimension.** Let `f` be a smooth
 proper function on a boundaryless manifold and `a ≤ b` regular values of `f`. Then the relative

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -32,6 +33,10 @@ covers comparing a function with its derivative.
   the same identity at a real exponent `q`, read through `ENNReal.ofReal q`.
 * `TauCeti.eLpNorm_two_sq_eq_lintegral`: the square of the `L²` seminorm is the integral of the
   squared extended norm.
+* `TauCeti.memLp_two_and_eLpNorm_le_of_lintegral_sq_le`: a squared-norm integral bound gives
+  membership in `L²` and a seminorm bound.
+* `TauCeti.tendsto_lintegral_norm_sub_sq_of_tendsto_Lp_two`: convergence in `L²` gives convergence
+  of squared error integrals for almost-everywhere representatives.
 * `TauCeti.lintegral_enorm_indicator_rpow_two`: the integral of `‖1_S F‖ₑ ^ 2` is the square of the
   `L²(S)` seminorm of `F`; `TauCeti.lintegral_enorm_indicator_rpow_two_ne_top` records that it is
   finite for `F ∈ L²(S)`.
@@ -97,6 +102,38 @@ theorem eLpNorm_two_sq_eq_lintegral {α ε : Type*} [MeasurableSpace α] [Topolo
     eLpNorm f 2 μ ^ 2 = ∫⁻ a, ‖f a‖ₑ ^ 2 ∂μ := by
   simpa only [NNReal.coe_ofNat, ENNReal.rpow_two, ENNReal.coe_ofNat] using
     eLpNorm_nnreal_pow_eq_lintegral (p := (2 : ℝ≥0)) two_ne_zero hf
+
+/-- A bound on the integral of the squared norm gives membership in `L²` and the
+corresponding bound on its seminorm. -/
+theorem memLp_two_and_eLpNorm_le_of_lintegral_sq_le
+    {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X}
+    {f : X → F} (hf : AEStronglyMeasurable f μ) {C : ℝ} (hC : 0 ≤ C)
+    (h : (∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2) ∂μ) ≤ ENNReal.ofReal (C ^ 2)) :
+    MemLp f 2 μ ∧ eLpNorm f 2 μ ≤ ENNReal.ofReal C := by
+  have he : eLpNorm f 2 μ ≤ ENNReal.ofReal C := by
+    apply eLpNorm_le_of_lintegral_rpow_le (by norm_num) (by norm_num) hf
+    simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two,
+      ← ENNReal.ofReal_pow hC, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)] using h
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (he.trans_lt ENNReal.ofReal_lt_top), he⟩
+
+/-- Almost-everywhere representatives of a family converging in `L²` have squared error
+integrals tending to zero along any filter, with values in any normed additive commutative group. -/
+theorem tendsto_lintegral_norm_sub_sq_of_tendsto_Lp_two
+    {X F ι : Type*} [MeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X}
+    {l : Filter ι} {v : ι → Lp F 2 μ} {f : ι → X → F} {w : Lp F 2 μ}
+    (hv : ∀ i, v i =ᵐ[μ] f i) (hlim : Tendsto v l (𝓝 w)) :
+    Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (‖f i x - w x‖ ^ 2) ∂μ) l (𝓝 0) := by
+  have he (i : ι) : eLpNorm (fun x ↦ f i x - w x) 2 μ =
+      eLpNorm ((v i : X → F) - (w : X → F)) 2 μ :=
+    eLpNorm_congr_ae ((hv i).symm.sub Filter.EventuallyEq.rfl)
+  have ht := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' v w).mp hlim
+  have hnorm : Tendsto (fun i ↦ eLpNorm (fun x ↦ f i x - w x) 2 μ) l (𝓝 0) := by
+    simpa only [he] using ht
+  have hm (i : ι) : AEStronglyMeasurable (fun x ↦ f i x - w x) μ :=
+    ((Lp.aestronglyMeasurable (v i)).congr (hv i)).sub (Lp.aestronglyMeasurable w)
+  simpa only [eLpNorm_two_sq_eq_lintegral (hm _), ← ofReal_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _), zero_pow two_ne_zero] using
+    ENNReal.Tendsto.pow (n := 2) hnorm
 
 /-- For a function `F` that is a.e. strongly measurable on a null-measurable set `S`, the integral
 of `‖1_S F‖ₑ ^ 2` is the square of the `L²(S)` seminorm of `F`. -/
