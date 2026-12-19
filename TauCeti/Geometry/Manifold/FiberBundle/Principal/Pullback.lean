@@ -326,7 +326,6 @@ variable {n : ℕ∞ω} {𝕜 B B' G ι κ : Type*} [NontriviallyNormedField �
   {P : B → Type*}
   [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
   [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [ContMDiffFiberBundle n G P IB IG]
-  [∀ b, Nonempty (P b)]
 
 /-- **The transition class of a pulled-back principal bundle is the pulled-back class.** Let `e i`
 be trivializations of the atlas of a `C^n` principal bundle `P` over the members `U i` of a cover
@@ -334,18 +333,22 @@ of `B`, and `f : B' → B` a `C^n` map. Let `e' k` be trivializations of the atl
 `f *ᵖ P` over the members `V k` of a cover of `B'` refining the inverse-image cover `f⁻¹(U i)`
 along `V k ⊆ f⁻¹(U (τ k))`. Then the class of the transition cocycle of `e'` in the nonabelian
 Čech `H¹` of `V` is obtained from the class of the transition cocycle of `e` by pulling back along
-`f` and refining along `τ`. The fibres of `P` are nonempty for any principal bundle
-(`TauCeti.nonempty_fiber_of_nonempty`); Mathlib's pullback bundle structure takes this as an
-instance. -/
+`f` and refining along `τ`. The fibre bundle structure of `f *ᵖ P`, which the atlas refers to,
+uses the nonemptiness of the fibres of `P`, derived from the structure group
+(`TauCeti.nonempty_fiber_of_nonempty`). -/
 theorem mk_coordChange_pullback (f : C^n⟮IB', B'; IB, B⟯) {U : ι → Set B}
     (e : ι → Trivialization G (π G P)) [∀ i, MemTrivializationAtlas (e i)]
     (he : ∀ i, U i ⊆ (e i).baseSet) {V : κ → Set B'}
-    (e' : κ → Trivialization G (π G ((f : B' → B) *ᵖ P))) [∀ k, MemTrivializationAtlas (e' k)]
+    (e' : κ → Trivialization G (π G ((f : B' → B) *ᵖ P)))
     (he' : ∀ k, V k ⊆ (e' k).baseSet) (τ : κ → ι) (hτ : ∀ k, V k ⊆ f ⁻¹' U (τ k)) :
+    letI (b : B) := nonempty_fiber_of_nonempty G P b
+    ∀ [∀ k, MemTrivializationAtlas (e' k)],
     mk (fun k l x ↦ (e' k).coordChange (e' l) x 1)
         (isContMDiffGroupCocycle_coordChange IB' IG n e' he') =
       refine τ hτ (comap f.contMDiff (mk (fun i j b ↦ (e i).coordChange (e j) b 1)
         (isContMDiffGroupCocycle_coordChange IB IG n e he))) := by
+  let (b : B) := nonempty_fiber_of_nonempty G P b
+  intro _
   have (k : κ) : MemTrivializationAtlas ((e (τ k)).pullback f) := ⟨⟨e (τ k), inferInstance, rfl⟩⟩
   rw [comap_mk, refine_mk]
   -- Compare with the pullbacks of the trivializations `e (τ k)`, whose transition functions are

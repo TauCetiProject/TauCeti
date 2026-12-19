@@ -560,7 +560,7 @@ theorem transitionClass_mk_coordChange_tensor
         (fun a b x ↦ (trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u a)).coordChange
           (trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u b)) x 1)
         (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ fun a ↦ (Set.subset_inter (hP a)
-          (hQ a)).trans (PrincipalBundle.Tensor.baseSet_trivializationAt (u a)).ge)) =
+          (hQ a)).trans (PrincipalBundle.Tensor.baseSet_trivializationAt Circle (u a)).ge)) =
       C.transitionClass (NonabelianCechH1.mk
           (fun a b x ↦ (trivializationAt Circle P (u a)).coordChange
             (trivializationAt Circle P (u b)) x 1)
@@ -581,23 +581,23 @@ theorem transitionClass_mk_coordChange_inverse
         (fun a b x ↦ (trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u a)).coordChange
           (trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u b)) x 1)
         (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ fun a ↦ (hP a).trans
-          (PrincipalBundle.Extend.baseSet_trivializationAt (P := P) _ _ (u a)).ge)) =
+          (PrincipalBundle.Inverse.baseSet_trivializationAt Circle (u a)).ge)) =
       -C.transitionClass (NonabelianCechH1.mk
           (fun a b x ↦ (trivializationAt Circle P (u a)).coordChange
             (trivializationAt Circle P (u b)) x 1)
           (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ hP)) := by
   rw [NonabelianCechH1.mk_coordChange_inverse u hP, transitionClass_inv]
 
-variable {C} [∀ x, Nonempty (P x)]
+variable {C}
 
 /-- **The transition class of a pulled-back bundle is the pulled-back transition class.** Let `P`
 be a smooth principal `Circle`-bundle over `M`, `f : N → M` a smooth map, `C` and `C'` smooth good
 covers of `M` and `N`, and `φ` a refinement of the inverse-image cover `f⁻¹(C)` by `C'`. For
 trivializations `e a` of the atlas of `P` over the members of `C` and `e' k` of the atlas of the
 pullback `f *ᵖ P` over the members of `C'`, the pullback map `H²(C; ℤ_M) ⟶ H²(C'; ℤ_N)` of Čech
-complexes sends the transition class of `P` to that of `f *ᵖ P`. The fibres of `P` are nonempty
-for any principal bundle (`TauCeti.nonempty_fiber_of_nonempty`); Mathlib's pullback bundle
-structure takes this as an instance. -/
+complexes sends the transition class of `P` to that of `f *ᵖ P`. The fibre bundle structure of
+`f *ᵖ P`, which the atlas refers to, uses the nonemptiness of the fibres of `P`, derived from the
+structure group (`TauCeti.nonempty_fiber_of_nonempty`). -/
 theorem transitionClass_mk_coordChange_pullback {C' : SmoothGoodCover IN (M := N)}
     (f : C^∞⟮IN, N; IM, M⟯)
     (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _
@@ -605,7 +605,9 @@ theorem transitionClass_mk_coordChange_pullback {C' : SmoothGoodCover IN (M := N
     (e : C.Index → Trivialization Circle (π Circle P)) [∀ a, MemTrivializationAtlas (e a)]
     (he : ∀ a, (C.openSet a : Set M) ⊆ (e a).baseSet)
     (e' : C'.Index → Trivialization Circle (π Circle ((f : N → M) *ᵖ P)))
-    [∀ k, MemTrivializationAtlas (e' k)] (he' : ∀ k, (C'.openSet k : Set N) ⊆ (e' k).baseSet) :
+    (he' : ∀ k, (C'.openSet k : Set N) ⊆ (e' k).baseSet) :
+    letI (x : M) := nonempty_fiber_of_nonempty Circle P x
+    ∀ [∀ k, MemTrivializationAtlas (e' k)],
     C'.transitionClass (NonabelianCechH1.mk (fun k l x ↦ (e' k).coordChange (e' l) x 1)
         (isContMDiffGroupCocycle_coordChange IN (𝓡 1) ∞ e' he')) =
       HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
@@ -615,6 +617,8 @@ theorem transitionClass_mk_coordChange_pullback {C' : SmoothGoodCover IN (M := N
           φ) 2
         (C.transitionClass (NonabelianCechH1.mk (fun a b x ↦ (e a).coordChange (e b) x 1)
           (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ e he))) := by
+  let (x : M) := nonempty_fiber_of_nonempty Circle P x
+  intro _
   rw [NonabelianCechH1.mk_coordChange_pullback f e he e' he' φ.f fun k ↦ leOfHom (φ.φ k)]
   exact transitionClass_refine_comap f.contMDiff φ _
 

@@ -26,7 +26,8 @@ transition cocycle of `P ⊗ Q` is the product of those of `P` and `Q`
 (`TauCeti.NonabelianCechH1.mk_coordChange_tensor`). Both follow from the description of the class
 of an extension as a pushforward (`TauCeti.NonabelianCechH1.mk_coordChange_extend`): the
 transition functions of the fibre product `P ×_B Q` are the pairs of those of `P` and `Q`
-(`Trivialization.coordChange_prod`), and multiplication sends them to their product.
+(`TauCeti.PrincipalBundle.FiberProd.coordChange_trivializationAt`), and multiplication sends them
+to their product.
 
 For `A = U(1)` these are the cocycle forms of `c₁(L*) = −c₁(L)` and `c₁(L ⊗ L') = c₁(L) + c₁(L')`
 for the associated complex lines.
@@ -70,13 +71,6 @@ instance Inverse.contMDiffFiberBundle : ContMDiffFiberBundle n A (Inverse A P) I
 instance Tensor.contMDiffFiberBundle : ContMDiffFiberBundle n A (Tensor A P Q) IB IA :=
   Extend.contMDiffFiberBundle (IA.prod IA) (contMDiff_mul IA n)
 
-/-- The base set of the preferred trivialization of `P ⊗ Q` at `b` is the intersection of the
-base sets of the preferred trivializations of `P` and `Q` at `b`. -/
-theorem Tensor.baseSet_trivializationAt (b : B) :
-    (trivializationAt A (Tensor A P Q) b).baseSet =
-      (trivializationAt A P b).baseSet ∩ (trivializationAt A Q b).baseSet :=
-  Extend.baseSet_trivializationAt _ _ b
-
 end PrincipalBundle
 
 namespace NonabelianCechH1
@@ -91,7 +85,7 @@ theorem mk_coordChange_inverse (hP : ∀ i, U i ⊆ (trivializationAt A P (u i))
     mk (fun i j x ↦ (trivializationAt A (Inverse A P) (u i)).coordChange
           (trivializationAt A (Inverse A P) (u j)) x 1)
         (isContMDiffGroupCocycle_coordChange IB IA n _
-          fun i ↦ (hP i).trans (Extend.baseSet_trivializationAt (P := P) _ _ (u i)).ge) =
+          fun i ↦ (hP i).trans (Inverse.baseSet_trivializationAt A (u i)).ge) =
       (mk (fun i j x ↦ (trivializationAt A P (u i)).coordChange (trivializationAt A P (u j)) x 1)
         (isContMDiffGroupCocycle_coordChange IB IA n _ hP))⁻¹ := by
   rw [mk_coordChange_extend u hP _ _ (contMDiff_inv IA n)]
@@ -107,7 +101,7 @@ theorem mk_coordChange_tensor (hP : ∀ i, U i ⊆ (trivializationAt A P (u i)).
     mk (fun i j x ↦ (trivializationAt A (Tensor A P Q) (u i)).coordChange
           (trivializationAt A (Tensor A P Q) (u j)) x 1)
         (isContMDiffGroupCocycle_coordChange IB IA n _ fun i ↦
-          (subset_inter (hP i) (hQ i)).trans (Tensor.baseSet_trivializationAt (u i)).ge) =
+          (subset_inter (hP i) (hQ i)).trans (Tensor.baseSet_trivializationAt A (u i)).ge) =
       mk (fun i j x ↦ (trivializationAt A P (u i)).coordChange (trivializationAt A P (u j)) x 1)
           (isContMDiffGroupCocycle_coordChange IB IA n _ hP) *
         mk (fun i j x ↦ (trivializationAt A Q (u i)).coordChange (trivializationAt A Q (u j)) x 1)
@@ -116,16 +110,11 @@ theorem mk_coordChange_tensor (hP : ∀ i, U i ⊆ (trivializationAt A P (u i)).
     (contMDiff_mul IA n), mk_mul]
   -- `rw [map_mk]` misses: the pushforward is along the coercion of `ContinuousMonoidHom.mul A`.
   refine (map_mk _ _ _ _).trans (mk_eq_mk_iff.2 (.of_eqOn fun i j x hx ↦ ?_))
-  -- The transition function of the fibre product is the pair of transition functions. Its
-  -- preferred trivializations are the products of those of `P` and `Q` by definition
-  -- (`FiberBundle.prod_trivializationAt'`), with the off-domain values of
-  -- `FiberProd.zeroFromOne`, and `ContinuousMonoidHom.mul A` multiplies the two components.
-  let : ∀ b, Zero (P b) := FiberProd.zeroFromOne (G := A)
-  let : ∀ b, Zero (Q b) := FiberProd.zeroFromOne (G := A)
-  have h := Trivialization.coordChange_prod (P := P) (Q := Q)
-    (trivializationAt A P (u i)) (trivializationAt A P (u j)) (trivializationAt A Q (u i))
-    (trivializationAt A Q (u j)) (hP i hx.1) (hQ i hx.1) 1
-  exact (congrArg (ContinuousMonoidHom.mul A) h).trans rfl
+  -- The transition function of the fibre product is the pair of transition functions, and
+  -- `ContinuousMonoidHom.mul A` multiplies the two components.
+  rw [FiberProd.coordChange_trivializationAt (hP i hx.1) (hQ i hx.1), MonoidHom.coe_ofClass,
+    ContinuousMonoidHom.mul_toFun, Prod.fst_one, Prod.snd_one, Pi.mul_apply, Pi.mul_apply,
+    Pi.mul_apply]
 
 end NonabelianCechH1
 
