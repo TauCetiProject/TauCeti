@@ -36,11 +36,16 @@ closure of `τ(F)`, so `F_rflx` does as well. When such an `F` is Galois over `�
 `K`: the CM type of `F` induced from the CM type `{τ|_K}` of `K` has reflex field
 `τ(K) ⊆ τ(F)`.
 
+The maximal real subfield `F⁺_rflx` of `F_rflx` contains `τ(F⁺)`, which makes it an algebra over
+`F⁺`; this is the extension in which very special inert places split completely.
+
 ## Main definitions
 
 * `TauCeti.NumberField.reflexIntersection E`: the intersection of the reflex fields of all CM
   types on `E`.
 * `TauCeti.NumberField.reflexiveClosure F τ`: the reflexive closure `F_rflx = τ(F) ⋅ ⋂_Φ F_Φ`.
+* `TauCeti.NumberField.algebraMaximalRealSubfieldReflexiveClosure`: `τ` makes the maximal real
+  subfield `F⁺_rflx` of `F_rflx` an algebra over the maximal real subfield `F⁺` of `F`.
 
 ## Main results
 
@@ -56,6 +61,8 @@ closure of `τ(F)`, so `F_rflx` does as well. When such an `F` is Galois over `�
 * `TauCeti.NumberField.isCMField_reflexiveClosure`: the reflexive closure of a CM field is a CM
   field, whose complex conjugation is that of `ℂ`
   (`TauCeti.NumberField.coe_complexConj_reflexiveClosure_apply`).
+* `TauCeti.NumberField.surjective_algebraMap_maximalRealSubfield_reflexiveClosure`: when
+  `F_rflx = τ(F)`, the map `F⁺ → F⁺_rflx` is surjective.
 
 ## References
 
@@ -301,6 +308,42 @@ theorem coe_complexConj_reflexiveClosure_apply (x : reflexiveClosure F τ) :
   IsCMField.complexEmbedding_complexConj _ ((reflexiveClosure F τ).val : _ →+* ℂ) x
 
 end IsCMField
+
+/-! ### The maximal real subfield of the reflexive closure -/
+
+/-- The embedding `τ` maps the maximal real subfield `F⁺` of `F` into the maximal real subfield
+`F⁺_rflx` of the reflexive closure: an element real under every complex embedding of `F` stays
+real under every complex embedding of `F_rflx`. -/
+noncomputable instance algebraMaximalRealSubfieldReflexiveClosure :
+    Algebra (maximalRealSubfield F) (maximalRealSubfield (reflexiveClosure F τ)) :=
+  ((τ.codRestrict (reflexiveClosure F τ) (apply_mem_reflexiveClosure τ)).restrict _ _
+    fun _ hx ↦ (mem_maximalRealSubfield_iff _).mpr fun φ ↦
+      (mem_maximalRealSubfield_iff _).mp hx (φ.comp _)).toAlgebra
+
+/-- The map `F⁺ → F⁺_rflx` is `τ`. -/
+@[simp]
+theorem coe_algebraMap_maximalRealSubfield_reflexiveClosure (x : maximalRealSubfield F) :
+    ((algebraMap (maximalRealSubfield F) (maximalRealSubfield (reflexiveClosure F τ)) x :
+      reflexiveClosure F τ) : ℂ) = τ x :=
+  (rfl)
+
+variable {τ} in
+/-- If `F_rflx = τ(F)`, the map `F⁺ → F⁺_rflx` is surjective: `τ` is then an isomorphism of `F`
+onto `F_rflx`, and it carries `F⁺` onto `F⁺_rflx`. -/
+theorem surjective_algebraMap_maximalRealSubfield_reflexiveClosure
+    (h : reflexiveClosure F τ = τ.toRatAlgHom.fieldRange) :
+    Function.Surjective
+      (algebraMap (maximalRealSubfield F) (maximalRealSubfield (reflexiveClosure F τ))) := by
+  let τ' := τ.codRestrict (reflexiveClosure F τ) (apply_mem_reflexiveClosure τ)
+  have hτ' : Function.Surjective τ' := by
+    rintro ⟨y, hy⟩
+    obtain ⟨x, rfl⟩ : y ∈ τ.toRatAlgHom.fieldRange := h ▸ hy
+    exact ⟨x, rfl⟩
+  let e := RingEquiv.ofBijective τ' ⟨τ'.injective, hτ'⟩
+  rintro ⟨y, hy⟩
+  refine ⟨⟨e.symm y, (mem_maximalRealSubfield_iff _).mpr fun φ ↦ ?_⟩, ?_⟩
+  · simpa using (mem_maximalRealSubfield_iff _).mp hy (φ.comp e.symm.toRingHom)
+  · exact Subtype.ext (e.apply_symm_apply y)
 
 end Closure
 
