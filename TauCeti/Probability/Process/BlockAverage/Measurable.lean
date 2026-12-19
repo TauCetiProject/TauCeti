@@ -48,6 +48,14 @@ theorem measurable_prefixAverage (n : ℕ) (hX : ∀ i : Fin n, Measurable (X i)
   rw [prefixAverage_def]
   exact measurable_blockAverage _ hX
 
+/-- A prefix average is almost everywhere measurable if each sampled coordinate is. -/
+@[fun_prop]
+theorem prefixAverage_aemeasurable {P : Measure Ω} (n : ℕ)
+    (hX : ∀ i : Fin n, AEMeasurable (X i) P) : AEMeasurable (prefixAverage X n) P := by
+  rw [prefixAverage_def, blockAverage_eq_smul_sum ℚ≥0]
+  simpa only [← Finset.sum_apply] using
+    (Finset.aemeasurable_sum Finset.univ fun i _ ↦ hX i).const_smul (n : ℚ≥0)⁻¹
+
 /-- A following-block average is measurable if its sampled coordinates are measurable. -/
 @[fun_prop]
 theorem measurable_followingAverage (n : ℕ) (hX : ∀ i : Fin n, Measurable (X (n + i))) :
