@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 public import TauCeti.NumberTheory.ModularForms.Newforms.Decomposition
 import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
 import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
@@ -18,34 +17,23 @@ Fourier coefficients. In the full cusp space of its nebentypus, the common kerne
 the Hecke operators annihilating `f` cuts out exactly `R ∙ f` among forms with coefficients
 in `R`. It suffices for the operator algebra to contain the good prime operators.
 
-This computes the integral line on the modular forms side of the top de Rham filtration
-in Diamond, Flach and Guo, *Adjoint motives of modular forms and the Tamagawa number
-conjecture*, §§5.3–5.4 (arXiv:2512.02348v2). The ring can be the ring of integers of
-the coefficient field or any of its localizations inside the complex numbers.
+This common-kernel computation is the q-expansion step in the description of the top
+de Rham filtration in Diamond, Flach and Guo, *Adjoint motives of modular forms and the
+Tamagawa number conjecture*, §§5.3–5.4 (arXiv:2512.02348v2). The identification of
+`Fil^{k-1}` with cusp forms having q-expansions in `O_S[[q]]` remains to be proved.
 -/
 
 public section
 
 open Matrix.SpecialLinearGroup UpperHalfPlane CongruenceSubgroup TauCeti
-open scoped MatrixGroups NumberField
+open scoped MatrixGroups
 
 namespace HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ} (f : Newform N k) {R : Subring ℂ}
 
-/-- Every coefficient belongs to the image of the ring of integers of the coefficient field. -/
-theorem qExpansion_coeff_mem_range_ringOfIntegers (n : ℕ) :
-    (qExpansion 1 f.toCuspForm).coeff n ∈
-      (algebraMap (𝓞 (CoefficientField f)) ℂ).range := by
-  cases n with
-  | zero => simp [f.qExpansion_coeff_zero]
-  | succ n =>
-    let a : CoefficientField f := ⟨_, coeff_mem_CoefficientField f ⟨n + 1, by omega⟩⟩
-    have ha : IsIntegral ℤ a :=
-      (isIntegral_algebraMap_iff (B := ℂ)).mp (f.isIntegral_qExpansion_coeff (n + 1))
-    exact ⟨⟨a, ha⟩, rfl⟩
-
-/-- The scalar of an integral multiple of a normalized newform is itself integral. -/
+/-- If the Fourier coefficients of `f` lie in `R`, then those of `c • f` lie in `R` if and only
+if `c ∈ R`. -/
 theorem forall_qExpansion_coeff_smul_mem_iff
     (hf : ∀ n, (qExpansion 1 f.toCuspForm).coeff n ∈ R) (c : ℂ) :
     (∀ n, (qExpansion 1 (c • f.toCuspForm)).coeff n ∈ R) ↔ c ∈ R := by

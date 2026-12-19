@@ -63,7 +63,7 @@ noncomputable section
 
 open Matrix.SpecialLinearGroup UpperHalfPlane CongruenceSubgroup HeckeRing.GL2
 
-open scoped MatrixGroups
+open scoped MatrixGroups NumberField
 
 namespace TauCeti
 
@@ -220,5 +220,18 @@ instance numberField_CoefficientField (f : Newform N k) : NumberField (Coefficie
   have := FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
     (IntermediateField.inclusion_injective hle)
   exact { }
+
+/-- Every coefficient belongs to the image of the ring of integers of the coefficient field. -/
+theorem _root_.HeckeRing.GL2.Newform.qExpansion_coeff_mem_range_ringOfIntegers
+    (f : Newform N k) (n : ℕ) :
+    (qExpansion 1 f.toCuspForm).coeff n ∈
+      (algebraMap (𝓞 (CoefficientField f)) ℂ).range := by
+  cases n with
+  | zero => simp [f.qExpansion_coeff_zero]
+  | succ n =>
+    let a : CoefficientField f := ⟨_, coeff_mem_CoefficientField f ⟨n + 1, by omega⟩⟩
+    have ha : IsIntegral ℤ a :=
+      (isIntegral_algebraMap_iff (B := ℂ)).mp (f.isIntegral_qExpansion_coeff (n + 1))
+    exact ⟨⟨a, ha⟩, rfl⟩
 
 end TauCeti
