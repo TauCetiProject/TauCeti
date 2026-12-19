@@ -149,10 +149,67 @@ theorem RadBound.randomized_integral_intervalProjection_le
     hp a b ha hb A hA B hB hAB g hg (by simpa only [ENNReal.coe_mul, mul_assoc] using hslice)
   exact hbound.trans_eq (by ac_rfl)
 
-/-- Rademacher bounds on the endpoint values and on each derivative family control
-independently affine copies of operator-valued localized symbols. Either the input or
-output Hilbert bound suffices. The slopes may have either sign and the bands may overlap. -/
+/-- The endpoint Rademacher bound plus the integral of a common derivative Rademacher
+bound controls independently affine copies of operator-valued localized symbols.
+The derivative bound is required only almost everywhere. Either the input or output
+Hilbert bound suffices. The slopes may have either sign and the bands may overlap. -/
 theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
+    (hH : FourierMultiplierBound p
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
+      FourierMultiplierBound p
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {a b : ℝ}
+    (m : ι → ℝ → X →L[ℂ] Y)
+    (hm : ∀ i, ContinuousOn (m i) (Icc a b))
+    (hd : ∀ i t, t ∈ Ioo a b → DifferentiableAt ℝ (m i) t)
+    {M : ℝ≥0} (hM : RadBound p.toReal (range (fun i ↦ m i b)) M)
+    (B : ℝ → ℝ≥0) (hB : IntegrableOn (fun t ↦ (B t : ℝ)) (Icc a b))
+    (hK : ∀ᵐ t ∂volume.restrict (Icc a b),
+      RadBound p.toReal (range (fun i ↦ deriv (m i) t)) (B t))
+    (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
+    (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
+    (hgp : ∀ i, MemLp (𝓕⁻ (g i)) p volume) :
+    eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
+      𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator (m i) (c i * ξ + d i)) (g i ξ)) z.1) p
+      (volume.prod (Measure.pi fun _ ↦ ν)) ≤
+      (M + ∫⁻ t in Icc a b, (B t : ℝ≥0∞)) * C *
+        eLpNorm (fun z : ℝ × (ι → Circle) ↦
+          ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
+          (volume.prod (Measure.pi fun _ ↦ ν)) := by
+  let l (i : ι) (t : ℝ) := if 0 < c i then (a - d i) / c i else (t - d i) / c i
+  let u (i : ι) (t : ℝ) := if 0 < c i then (t - d i) / c i else (a - d i) / c i
+  have htransport (i : ι) (t ξ : ℝ) :
+      intervalProjectionSymbol X a t (c i * ξ + d i) =
+        intervalProjectionSymbol X (l i t) (u i t) ξ :=
+    intervalProjectionSymbol_comp_affine a t (c i) (d i) ξ (hc i)
+  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
+  have hi (i : ι) : IntegrableOn (deriv (m i)) (Icc a b) :=
+    hB.mono' (aestronglyMeasurable_deriv (m i) _)
+      (hK.mono fun t ht ↦ ht.norm_le hpos (mem_range_self i))
+  have hlocal (i : ι) : ∃ D, FourierMultiplierBound p ((Ioo a b).indicator (m i)) D := by
+    rcases hH with hX | hY
+    · exact ⟨_, FourierMultiplierBound.localized_operator
+        (fun t _ ↦ hX.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
+    · exact ⟨_, FourierMultiplierBound.localized_operator_of_codomain
+        (fun t _ ↦ hY.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
+  have havg := RadBound.randomized_integral_intervalProjection_le (ν := ν)
+    (μ := volume.restrict (Icc a b)) hH hp hp_top l u
+    (fun i ↦ by dsimp [l]; fun_prop) (fun i ↦ by dsimp [u]; fun_prop)
+    (fun i ↦ deriv (m i)) (fun i ↦ stronglyMeasurable_deriv (m i))
+    B hB hK g hg hgp
+  have hproj := randomized_operator_interval_le (ν := ν) hH hp hp_top
+    (fun i ↦ m i b) hM (fun i ↦ l i b) (fun i ↦ u i b) g hg hgp
+  have hbound := eLpNorm_sum_fourierInv_affine_cutoff_le_of_bounds hp m
+    (fun i ↦ deriv (m i)) hm (fun i t ht ↦ (hd i t ht).hasDerivAt) hi hlocal c d hc g hg
+    (by simpa only [htransport] using hproj)
+    (by simpa only [htransport] using havg)
+  refine hbound.trans_eq ?_
+  push_cast
+  ring
+
+/-- A uniform derivative Rademacher bound gives the reference interval length times
+that bound in the randomized operator-valued localization estimate. Empty bands are allowed. -/
+theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_rad_le
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
       FourierMultiplierBound p
@@ -173,42 +230,14 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
         eLpNorm (fun z : ℝ × (ι → Circle) ↦
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
           (volume.prod (Measure.pi fun _ ↦ ν)) := by
-  let l (i : ι) (t : ℝ) := if 0 < c i then (a - d i) / c i else (t - d i) / c i
-  let u (i : ι) (t : ℝ) := if 0 < c i then (t - d i) / c i else (a - d i) / c i
-  have htransport (i : ι) (t ξ : ℝ) :
-      intervalProjectionSymbol X a t (c i * ξ + d i) =
-        intervalProjectionSymbol X (l i t) (u i t) ξ :=
-    intervalProjectionSymbol_comp_affine a t (c i) (d i) ξ (hc i)
-  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
-  have hi (i : ι) : IntegrableOn (deriv (m i)) (Icc a b) :=
-    Integrable.of_bound (aestronglyMeasurable_deriv (m i) _) K
-      ((ae_restrict_mem measurableSet_Icc).mono fun t ht ↦
-        (hK t ht).norm_le hpos (mem_range_self i))
-  have hlocal (i : ι) : ∃ D, FourierMultiplierBound p ((Ioo a b).indicator (m i)) D := by
-    rcases hH with hX | hY
-    · exact ⟨_, FourierMultiplierBound.localized_operator
-        (fun t _ ↦ hX.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
-    · exact ⟨_, FourierMultiplierBound.localized_operator_of_codomain
-        (fun t _ ↦ hY.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
-  have havg := RadBound.randomized_integral_intervalProjection_le (ν := ν)
-    (μ := volume.restrict (Icc a b)) hH hp hp_top l u
-    (fun i ↦ by dsimp [l]; fun_prop) (fun i ↦ by dsimp [u]; fun_prop)
-    (fun i ↦ deriv (m i)) (fun i ↦ stronglyMeasurable_deriv (m i))
-    (fun _ ↦ K) (integrable_const _) ((ae_restrict_mem measurableSet_Icc).mono hK) g hg hgp
-  have hproj := randomized_operator_interval_le (ν := ν) hH hp hp_top
-    (fun i ↦ m i b) hM (fun i ↦ l i b) (fun i ↦ u i b) g hg hgp
   have hlength : (∫⁻ _t in Icc a b, (K : ℝ≥0∞)) =
       (Real.toNNReal (b - a) * K : ℝ≥0) := by
     simp only [lintegral_const, Measure.restrict_apply_univ, Real.volume_Icc]
     rw [ENNReal.coe_mul]
     exact mul_comm _ _
-  rw [hlength] at havg
-  have hbound := eLpNorm_sum_fourierInv_affine_cutoff_le_of_bounds hp m
-    (fun i ↦ deriv (m i)) hm (fun i t ht ↦ (hd i t ht).hasDerivAt) hi hlocal c d hc g hg
-    (by simpa only [htransport] using hproj)
-    (by simpa only [htransport] using havg)
-  refine hbound.trans_eq ?_
-  push_cast
-  ring
+  simpa only [hlength, ENNReal.coe_add, ENNReal.coe_mul] using
+    eLpNorm_sum_fourierInv_affine_operator_cutoff_le hH hp hp_top m hm hd hM
+      (fun _ ↦ K) (integrable_const _) ((ae_restrict_mem measurableSet_Icc).mono hK)
+      c d hc g hg hgp
 
 end TauCeti
