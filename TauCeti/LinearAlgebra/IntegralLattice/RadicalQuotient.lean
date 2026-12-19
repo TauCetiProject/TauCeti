@@ -387,19 +387,6 @@ theorem integralForm_restrictRadicalQuotientMap (L : IntegralLattice V) (S : Sub
       L.integralForm x y := by
   simp [restrictRadicalQuotientMap]
 
-/-- `restrictRadicalQuotientMap` is `radicalQuotientMap` composed with the carrier equivalence of
-the restriction. -/
-theorem restrictRadicalQuotientMap_def :
-    L.restrictRadicalQuotientMap S =
-      (L.restrict S).radicalQuotientMap.comp (L.restrictCarrierEquiv S).toLinearMap :=
-  (rfl)
-
-/-- Evaluation of `restrictRadicalQuotientMap` through `radicalQuotientMap`. -/
-theorem restrictRadicalQuotientMap_apply (x : S) :
-    L.restrictRadicalQuotientMap S x =
-      (L.restrict S).radicalQuotientMap (L.restrictCarrierEquiv S x) := by
-  rw [restrictRadicalQuotientMap_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-
 variable {L S} {P : Submodule ℤ L} (hle : P ≤ S)
   (hP : IsCompl (P.comap S.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap S)))
 
