@@ -35,6 +35,9 @@ to `F.map g.op ⊣ F.map f.op`.
   `g.op ⊣ f.op` in `Bᵒᵖ`.
 * `CategoryTheory.Bicategory.Adjunction.op_id`, `CategoryTheory.Bicategory.Adjunction.unop_id`:
   the transport keeps the identity adjunctions.
+* `CategoryTheory.Bicategory.Adjunction.op_comp`,
+  `CategoryTheory.Bicategory.Adjunction.unop_comp`: the transport keeps the composition of
+  adjunctions.
 
 ## References
 
@@ -77,6 +80,7 @@ theorem unop2_leftAdjointSquare_vcomp {a b c d e f : Bᵒᵖ}
     bicategory_associator_hom_unop2, bicategory_associator_inv_unop2]
 
 /-- Two 2-morphisms of the 1-cell opposite are equal if their unwrappings are equal. -/
+@[ext]
 theorem _root_.Bicategory.Opposite.hom2_ext {a b : Bᵒᵖ} {f g : a ⟶ b} {x y : f ⟶ g}
     (h : x.unop2 = y.unop2) : x = y :=
   (op2_unop2 x).symm.trans ((congrArg op2 h).trans (op2_unop2 y))
@@ -148,13 +152,13 @@ theorem unop_counit {a b : Bᵒᵖ} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) 
 /-- Transporting an adjunction to the 1-cell opposite and back gives the original one. -/
 @[simp]
 theorem unop_op {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) : adj.op.unop = adj := by
-  ext <;> rfl
+  ext <;> simp
 
 /-- Transporting an adjunction from the 1-cell opposite and back gives the original one. -/
 @[simp]
 theorem op_unop {a b : Bᵒᵖ} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     adj.unop.op = adj := by
-  ext <;> rfl
+  ext <;> simp
 
 /-- Specified adjunctions `f ⊣ g` in `B` correspond to specified adjunctions `g.op ⊣ f.op`
 in the 1-cell opposite. -/
@@ -174,13 +178,26 @@ theorem opEquiv_symm_apply {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : g.op ⊣
 
 /-- The identity adjunction of `Bᵒᵖ` goes to the identity adjunction of `B`. -/
 @[simp]
-theorem unop_id (a : Bᵒᵖ) : (Adjunction.id a).unop = Adjunction.id a.unop :=
-  Adjunction.ext unitors_inv_equal unitors_equal
+theorem unop_id (a : Bᵒᵖ) : (Adjunction.id a).unop = Adjunction.id a.unop := by
+  ext <;> simp [Adjunction.id, unitors_inv_equal, unitors_equal]
 
 /-- The identity adjunction of `B` goes to the identity adjunction of `Bᵒᵖ`. -/
 @[simp]
 theorem op_id (a : B) : (Adjunction.id a).op = Adjunction.id (Opposite.op a) := by
   rw [← op_unop (Adjunction.id (Opposite.op a)), unop_id]
+
+/-- Transport to the 1-cell opposite is compatible with the composition of adjunctions. The order
+of the two adjunctions does not change, because both adjoints change their places. -/
+@[simp]
+theorem op_comp {a b c : B} {f₁ : a ⟶ b} {g₁ : b ⟶ a} {f₂ : b ⟶ c} {g₂ : c ⟶ b}
+    (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) : (adj₁.comp adj₂).op = adj₁.op.comp adj₂.op := by
+  ext <;> simp [bicategoricalComp]
+
+/-- Transport from the 1-cell opposite is compatible with the composition of adjunctions. -/
+@[simp]
+theorem unop_comp {a b c : Bᵒᵖ} {f₁ : a ⟶ b} {g₁ : b ⟶ a} {f₂ : b ⟶ c} {g₂ : c ⟶ b}
+    (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) : (adj₁.comp adj₂).unop = adj₁.unop.comp adj₂.unop := by
+  ext <;> simp [bicategoricalComp]
 
 end Adjunction
 
