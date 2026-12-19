@@ -108,7 +108,7 @@ private lemma smoothOfRelativeDimension_affineBlowupι_comp {d : ℕ}
     simpa only [Nat.card_fin] using
       Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial Γ(S, W) (Fin d)
   have := IsAffineOpen.isOpenImmersion_fromSpec W.property
-  refine Nat.zero_add d ▸ ?_
+  refine (congrArg (fun n ↦ SmoothOfRelativeDimension n _) (Nat.zero_add d)).mp ?_
   exact smoothOfRelativeDimension_comp 0 d _ _
     (hg := smoothOfRelativeDimension_comp d 0 _ _)
 
