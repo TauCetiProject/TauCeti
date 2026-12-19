@@ -111,7 +111,7 @@ theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * Real.exp 
   calc C * Real.exp (-(κ' * (d - T))) ≤ max C 0 * Real.exp (-(κ' * (d - T))) :=
         mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
     _ = max C 0 * Real.exp (κ' * T) * Real.exp (-(κ' * d)) := by
-        rw [mul_assoc, ← Real.exp_add, show κ' * T + -(κ' * d) = -(κ' * (d - T)) by ring]
+        rw [exp_neg_mul_sub, mul_assoc]
     _ ≤ C' * Real.exp (-(κ * d)) := mul_exp_neg_mul_le_mul_exp_neg_mul hC
         ((mul_nonneg (le_max_right _ _) (Real.exp_pos _).le).trans hC) hκ hd
 
