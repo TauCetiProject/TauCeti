@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
 # The cotangent of a half angle
@@ -15,14 +16,15 @@ The half-angle formula for the real cotangent, `cot (x / 2) = sin x / (1 - cos x
 `0` of a division by zero. It is the cotangent counterpart of Mathlib's
 `Real.sin_eq_two_mul_tan_half_div_one_add_tan_half_sq`.
 
-On `(0, π)` the cosecant is `√(cot² x + 1)`, so halving the angle adds the cosecant to the
-cotangent (`Real.cot_half_eq_cot_add_sqrt`). Iterated from `cot (π / 4) = 1`, this recursion
-produces the constants `cot (π / 2ⁿ)`, as in Cotlar's dyadic estimates for the Hilbert transform.
+Where `sin x > 0`, for instance on `(0, π)`, the cosecant is `√(cot² x + 1)`, so halving the
+angle adds the cosecant to the cotangent (`Real.cot_half_eq_cot_add_sqrt`). Iterated from
+`cot (π / 4) = 1`, this recursion produces the constants `cot (π / 2ⁿ)`, as in Cotlar's dyadic
+estimates for the Hilbert transform.
 
 ## Main statements
 
 * `Real.cot_half`: `cot (x / 2) = sin x / (1 - cos x)`.
-* `Real.cot_half_eq_cot_add_sqrt`: `cot (x / 2) = cot x + √(cot x ^ 2 + 1)` for `0 < x < π`.
+* `Real.cot_half_eq_cot_add_sqrt`: `cot (x / 2) = cot x + √(cot x ^ 2 + 1)` for `sin x > 0`.
 -/
 
 public section
@@ -42,18 +44,16 @@ theorem cot_half (x : ℝ) : cot (x / 2) = sin x / (1 - cos x) := by
   · simp [h]
   · rw [mul_div_mul_left _ _ two_ne_zero, sq, mul_div_mul_left _ _ h]
 
-/-- On `(0, π)`, halving the angle adds the cosecant `√(cot x ^ 2 + 1)` to the cotangent:
+/-- Where `sin x > 0`, halving the angle adds the cosecant `√(cot x ^ 2 + 1)` to the cotangent:
 `cot (x / 2) = cot x + √(cot x ^ 2 + 1)`. -/
-theorem cot_half_eq_cot_add_sqrt {x : ℝ} (h₀ : 0 < x) (hπ : x < π) :
+theorem cot_half_eq_cot_add_sqrt {x : ℝ} (hs : 0 < sin x) :
     cot (x / 2) = cot x + √(cot x ^ 2 + 1) := by
-  have hs : 0 < sin x := sin_pos_of_pos_of_lt_pi h₀ hπ
-  have hc : 0 < 1 - cos x := by nlinarith [sin_sq_add_cos_sq x, cos_le_one x]
-  have hsqrt : √(cot x ^ 2 + 1) = 1 / sin x := by
-    rw [sqrt_eq_iff_mul_self_eq_of_pos (by positivity), cot_eq_cos_div_sin]
-    field_simp
-    linarith [sin_sq_add_cos_sq x]
-  rw [cot_half, hsqrt, cot_eq_cos_div_sin]
-  field_simp
-  nlinarith [sin_sq_add_cos_sq x]
+  -- The cosecant is the difference `cot (x / 2) - cot x`, and its square is `1 + cot x ^ 2`.
+  have hcsc : 1 / sin x = cot (x / 2) - cot x := by
+    have h := Complex.one_div_sin_two_mul (x / 2 : ℝ)
+    rw [← Complex.ofReal_ofNat, ← Complex.ofReal_mul, mul_div_cancel₀ x two_ne_zero] at h
+    exact_mod_cast h
+  rw [add_comm (cot x ^ 2), ← inv_sin_sq_eq_one_add_cot_sq hs.ne', sqrt_inv, sqrt_sq hs.le,
+    ← one_div, hcsc, add_sub_cancel]
 
 end Real

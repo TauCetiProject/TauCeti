@@ -29,16 +29,15 @@ open Finset
 /-- **Regrouping a double sum by the values of a binary map.** If `f` maps `s × t` into `u`, then
 `∑ m ∈ s, ∑ n ∈ t, c (f m n) • w m n` is the sum over `k ∈ u` of `c k` times the sum of the
 `w m n` with `f m n = k`. -/
-theorem sum_sum_smul_eq_sum_smul_sum_sum_ite {α β γ R M : Type*} [DecidableEq γ] [Monoid R]
-    [AddCommMonoid M] [DistribMulAction R M] {s : Finset α} {t : Finset β} {u : Finset γ}
+theorem sum_sum_smul_eq_sum_smul_sum_sum_ite {α β γ R M : Type*} [DecidableEq γ]
+    [AddCommMonoid M] [DistribSMul R M] {s : Finset α} {t : Finset β} {u : Finset γ}
     {f : α → β → γ} (h : ∀ m ∈ s, ∀ n ∈ t, f m n ∈ u) (c : γ → R) (w : α → β → M) :
     ∑ m ∈ s, ∑ n ∈ t, c (f m n) • w m n =
       ∑ k ∈ u, c k • ∑ m ∈ s, ∑ n ∈ t, if f m n = k then w m n else 0 := by
-  symm
-  simp_rw [smul_sum, smul_ite, smul_zero]
-  rw [sum_comm]
-  refine sum_congr rfl fun m hm ↦ ?_
-  rw [sum_comm]
-  exact sum_congr rfl fun n hn ↦ by rw [sum_ite_eq, ite_eq_left (h m hm n hn)]
+  rw [← sum_product', ← sum_fiberwise_of_maps_to (g := fun p ↦ f p.1 p.2)
+    fun p hp ↦ h _ (mem_product.1 hp).1 _ (mem_product.1 hp).2]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [← sum_product' (f := fun m n ↦ if f m n = k then w m n else 0), ← sum_filter, smul_sum]
+  exact sum_congr rfl fun p hp ↦ by rw [(mem_filter.1 hp).2]
 
 end TauCeti

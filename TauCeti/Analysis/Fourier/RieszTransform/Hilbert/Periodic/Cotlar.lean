@@ -6,30 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
-public import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.DoubleSum
 import TauCeti.Analysis.Fourier.AddCircle.Pairing
 import TauCeti.Analysis.Real.Inequalities
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.HalfAngle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Cotlar's identity and the doubling of exponents for the periodic Hilbert transform
 
 For a mean-zero trigonometric polynomial `f`, the polynomial `f + i H f` has only positive
-frequencies, and products of such polynomials again have only positive frequencies. For
-mean-zero `f` and `g` this gives **Cotlar's identity**
+frequencies, and bilinear products of such polynomials again have only positive frequencies.
+For mean-zero `f` and `g` this gives **Cotlar's identity**
 
 `B (H f) (H g) = B f g + H (B (H f) g + B f (H g))`
 
 for every continuous bilinear pairing `B`, with the product on the frequency sums `s + t`
-(`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSum`), and for every
-continuous sesquilinear pairing `B`, with the product on the frequency differences `t - s`
-(`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ`). On frequencies it
+(`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSum`). On frequencies it
 is the symbol identity `σ m σ n = 1 + σ (m + n) (σ m + σ n)` for `m, n ≠ 0`
-(`Int.periodicHilbertSymbol_mul_periodicHilbertSymbol`); for a sesquilinear pairing it is used
-at `-m`, since the symbol is odd and purely imaginary.
+(`Int.periodicHilbertSymbol_mul_periodicHilbertSymbol`). A sesquilinear pairing `B` is
+conjugate-linear in its first argument, which reverses the frequencies of that argument:
+`conj e_m = e_{-m}`, and `conj (σ m) = σ (-m)` since the symbol is odd and purely imaginary.
+The symbol identity at `-m` then gives the same identity for every continuous sesquilinear
+pairing `B`, with the product on the frequency differences `t - s`
+(`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ`).
 
 Suppose a sesquilinear `B` satisfies `‖B x y‖ ≤ ‖x‖ ‖y‖` and `‖x‖² ≤ ‖B x x‖`. Taking
 `g = f`, Hölder's inequality turns the identity into
@@ -43,10 +46,10 @@ from `S²ᵖ` to `Sᵖ`.
 
 With the inner product the recursion starts at `L²`, where the transform is an isometry on
 mean-zero polynomials (`TauCeti.eLpNorm_periodicHilbertSum_two_eq`). Since
-`cot (x / 2) = cot x + √(cot² x + 1)`, it yields the bound `cot (π / 2ⁿ⁺¹)` on mean-zero
-polynomials with values in a complex inner product space, in `L^{2ⁿ}`
-(`TauCeti.eLpNorm_periodicHilbertSum_two_pow_le_cot`). Pichorides showed that `cot (π / 2p)`
-is the optimal constant on scalar `Lᵖ` for `p ≥ 2`.
+`cot (x / 2) = cot x + √(cot² x + 1)` whenever `sin x > 0`, it yields the bound
+`cot (π / 2ⁿ⁺¹)` on mean-zero polynomials with values in a complex inner product space, in
+`L^{2ⁿ}` (`TauCeti.eLpNorm_periodicHilbertSum_two_pow_le_cot_mul`). Pichorides showed that
+`cot (π / 2p)` is the optimal constant on scalar `Lᵖ` for `p ≥ 2`.
 
 ## References
 
@@ -65,22 +68,6 @@ open AddCircle (haarAddCircle)
 open Int (periodicHilbertSymbol)
 open Finset (periodicHilbertSum periodicHilbertSum_def)
 open scoped ENNReal NNReal Pointwise
-
-namespace Int
-
-/-- The symbol form of **Cotlar's identity**: for nonzero frequencies,
-`σ m σ n = 1 + σ (m + n) (σ m + σ n)` for the periodic Hilbert symbol `σ`. -/
-theorem periodicHilbertSymbol_mul_periodicHilbertSymbol {m n : ℤ} (hm : m ≠ 0) (hn : n ≠ 0) :
-    periodicHilbertSymbol m * periodicHilbertSymbol n =
-      1 + periodicHilbertSymbol (m + n) * (periodicHilbertSymbol m + periodicHilbertSymbol n) := by
-  rcases hm.lt_or_gt with hm | hm <;> rcases hn.lt_or_gt with hn | hn <;>
-    rcases lt_trichotomy (m + n) 0 with hmn | hmn | hmn <;>
-    first
-    | omega
-    | simp [periodicHilbertSymbol_of_neg, periodicHilbertSymbol_of_pos, hm, hn, hmn,
-        Complex.ext_iff]
-
-end Int
 
 namespace ContinuousLinearMap
 
@@ -120,6 +107,21 @@ private theorem cotlarCoeff_zero (B : X →SL[σ] Y →L[ℂ] Z) (φ : ℤ → �
   split_ifs with h
   · rw [eq_neg_of_add_eq_zero_right h, Int.periodicHilbertSymbol_neg, add_neg_cancel, zero_smul]
   · rfl
+
+/-- Complex conjugation reverses the frequency of a Fourier monomial. -/
+private theorem conj_fourier (m : ℤ) (x : AddCircle T) :
+    starRingEnd ℂ (AddCircle.fourier m x) = AddCircle.fourier (-m) x :=
+  AddCircle.fourier_neg.symm
+
+/-- Complex conjugation reverses the frequency of the periodic Hilbert symbol. -/
+private theorem conj_periodicHilbertSymbol_eq_neg (m : ℤ) :
+    starRingEnd ℂ (periodicHilbertSymbol m) = periodicHilbertSymbol (-m) := by
+  simp
+
+/-- With the first frequency reversed, the frequencies of a sesquilinear product lie in the
+differences `t - s`. -/
+private theorem neg_add_mem_sub {s t : Finset ℤ} : ∀ m ∈ s, ∀ n ∈ t, -m + n ∈ t - s :=
+  fun _ hm _ hn ↦ by simpa only [neg_add_eq_sub] using Finset.sub_mem_sub hn hm
 
 /-- Cotlar's identity with the product polynomial given by its coefficients `cotlarCoeff`. -/
 private theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff
@@ -207,9 +209,8 @@ theorem apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ [Fact (0 < T)] 
         periodicHilbertSum (t - s) (AddCircle.fourierCoeff fun y : AddCircle T ↦
           B (periodicHilbertSum s a y) (∑ n ∈ t, AddCircle.fourier n y • b n) +
             B (∑ m ∈ s, AddCircle.fourier m y • a m) (periodicHilbertSum t b y)) x :=
-  apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo (φ := Neg.neg)
-    (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) (fun _ ↦ neg_ne_zero.2) B
-    (fun _ hm _ hn ↦ by simpa only [neg_add_eq_sub] using Finset.sub_mem_sub hn hm) ha hb x
+  apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo conj_fourier
+    conj_periodicHilbertSymbol_eq_neg (fun _ ↦ neg_ne_zero.2) B neg_add_mem_sub ha hb x
 
 section Doubling
 
@@ -233,25 +234,20 @@ private theorem sq_eLpNorm_periodicHilbertSum_le_add (B : X →L⋆[ℂ] X →L[
   set F : AddCircle T → X := fun x ↦ ∑ n ∈ s, AddCircle.fourier n x • c n
   set G := periodicHilbertSum (T := T) s c
   have hG : Continuous G := Finset.continuous_periodicHilbertSum s c
-  -- For the sesquilinear `B`, the frequency `m` of the first argument becomes `-m`.
-  have hu : ∀ m ∈ s, ∀ n ∈ s, -m + n ∈ s - s := fun _ hm _ hn ↦ by
-    simpa only [neg_add_eq_sub] using Finset.sub_mem_sub hn hm
-  have hφ (m : ℤ) (x : AddCircle T) :
-      starRingEnd ℂ (AddCircle.fourier m x) = AddCircle.fourier (-m) x :=
-    AddCircle.fourier_neg.symm
-  have hσ (m : ℤ) : starRingEnd ℂ (periodicHilbertSymbol m) = periodicHilbertSymbol (-m) := by
-    simp
   -- The product `B G F + B F G` is a mean-zero polynomial with coefficients `cotlarCoeff`.
   have hHg := hZ (s - s) (cotlarCoeff B Neg.neg s s c c) (cotlarCoeff_zero B Neg.neg s s c c)
-  rw [show (fun y : AddCircle T ↦
+  -- `hZ` bounds the synthesized polynomial as a function inside `eLpNorm`, so the pointwise
+  -- product identity is lifted to an equality of functions before rewriting.
+  have hprod : (fun y : AddCircle T ↦
       ∑ k ∈ s - s, AddCircle.fourier k y • cotlarCoeff B Neg.neg s s c c k) =
-      fun y ↦ B (G y) (F y) + B (F y) (G y) from
-    funext fun y ↦ (apply_periodicHilbertSum_add_apply_periodicHilbertSum hφ hσ B hu c c y).symm]
-    at hHg
+      fun y ↦ B (G y) (F y) + B (F y) (G y) :=
+    funext fun y ↦ (apply_periodicHilbertSum_add_apply_periodicHilbertSum conj_fourier
+      conj_periodicHilbertSymbol_eq_neg B neg_add_mem_sub c c y).symm
+  rw [hprod] at hHg
   have hcot (y : AddCircle T) : B (G y) (G y) = B (F y) (F y) +
       periodicHilbertSum (s - s) (cotlarCoeff B Neg.neg s s c c) y :=
-    apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff hφ hσ
-      (fun _ ↦ neg_ne_zero.2) B hu hc hc y
+    apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff conj_fourier
+      conj_periodicHilbertSymbol_eq_neg (fun _ ↦ neg_ne_zero.2) B neg_add_mem_sub hc hc y
   calc eLpNorm G (2 * p) haarAddCircle ^ 2
       = eLpNorm (fun y ↦ ‖G y‖ ^ 2) p haarAddCircle := by
         have := eLpNorm_norm_rpow (p := p) (μ := haarAddCircle) G hG.aestronglyMeasurable two_pos
@@ -288,8 +284,11 @@ private theorem sq_eLpNorm_periodicHilbertSum_le (B : X →L⋆[ℂ] X →L[ℂ]
   have hF : Continuous F := TauCeti.continuous_sum_fourier_smul s c
   have hG : Continuous G := Finset.continuous_periodicHilbertSum s c
   -- Hölder's inequality for the contractive pairing `B`, from `L²ᵖ × L²ᵖ` to `Lᵖ`.
-  have : ENNReal.HolderTriple (2 * p) (2 * p) p := ⟨by
-    rw [ENNReal.mul_inv (by simp) (by simp), ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]⟩
+  have hexp : ((2 * p)⁻¹ + (2 * p)⁻¹)⁻¹ = p := by
+    rw [← two_mul, mul_comm 2 p, ENNReal.inv_mul_inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
+  have : ENNReal.HolderTriple (2 * p) (2 * p) p := by
+    have h := ENNReal.HolderTriple.of (2 * p) (2 * p)
+    rwa [hexp] at h
   have hHolder {u v : AddCircle T → X} (hu : Continuous u) (hv : Continuous v) :
       eLpNorm (fun y ↦ B (u y) (v y)) p haarAddCircle ≤
         eLpNorm u (2 * p) haarAddCircle * eLpNorm v (2 * p) haarAddCircle := by
@@ -297,9 +296,7 @@ private theorem sq_eLpNorm_periodicHilbertSum_le (B : X →L⋆[ℂ] X →L[ℂ]
       ((B.continuous.comp hu).clm_apply hv).aestronglyMeasurable
     simpa only [one_mul] using
       hm.eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le (c := 1) (ae_of_all _ fun y ↦ by
-        rw [one_mul, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-          ← ENNReal.ofReal_mul (norm_nonneg _)]
-        exact ENNReal.ofReal_le_ofReal (hB _ _))
+        simpa [← ofReal_norm, ← ENNReal.ofReal_mul] using ENNReal.ofReal_le_ofReal (hB _ _))
   calc eLpNorm G (2 * p) haarAddCircle ^ 2
       ≤ eLpNorm (fun y ↦ B (F y) (F y)) p haarAddCircle +
           h * eLpNorm (fun y ↦ B (G y) (F y) + B (F y) (G y)) p haarAddCircle :=
@@ -382,9 +379,8 @@ theorem eLpNorm_periodicHilbertSum_two_eq {s : Finset ℤ} {c : ℤ → E} (hc :
       add_zero]
   have hmem {u : AddCircle T → E} (hu : Continuous u) : MemLp u 2 haarAddCircle :=
     hu.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  rw [(hmem hG).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-    (hmem hF).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, hsq]
+  rw [(hmem hG).eLpNorm_two_eq_ofReal_sqrt_integral, (hmem hF).eLpNorm_two_eq_ofReal_sqrt_integral,
+    hsq]
 
 /-- One step of Cotlar's recursion for inner product spaces: the scalar bound
 `cot (π / 2ᵐ⁺¹)` in `L^{2ᵐ}` gives the bound `cot (π / 2ᵐ⁺²)` in `L^{2ᵐ⁺¹}`. -/
@@ -404,21 +400,24 @@ private theorem eLpNorm_periodicHilbertSum_two_pow_succ_le {m : ℕ} (hm : 1 ≤
     gcongr
     calc (2 : ℝ) = 2 ^ 1 := (pow_one 2).symm
       _ < 2 ^ (m + 1) := pow_lt_pow_right₀ one_lt_two (by omega)
+  have hθπ : Real.pi / 2 ^ (m + 1) < Real.pi := hθ.trans (half_lt_self Real.pi_pos)
   have hcot : 0 ≤ Real.cot (Real.pi / 2 ^ (m + 1)) :=
-    ((Real.cot_pos_iff_of_mem_Ioo ⟨hθ₀, hθ.trans (half_lt_self Real.pi_pos)⟩).2 hθ).le
+    ((Real.cot_pos_iff_of_mem_Ioo ⟨hθ₀, hθπ⟩).2 hθ).le
   have hstep := (innerSL ℂ (E := E)).eLpNorm_periodicHilbertSum_two_mul_le
     (fun x y ↦ by simpa using norm_inner_le_norm x y)
     (fun x ↦ by simp [inner_self_eq_norm_sq_to_K]) (p := 2 ^ m) (one_le_pow₀ one_le_two)
     (h := (Real.cot (Real.pi / 2 ^ (m + 1))).toNNReal)
     (by simpa only [ENNReal.coe_nnreal_eq, Real.coe_toNNReal _ hcot] using hZ) (s := s) hc
-  rw [← pow_succ'] at hstep
-  refine hstep.trans_eq ?_
-  rw [show Real.pi / 2 ^ (m + 2) = Real.pi / 2 ^ (m + 1) / 2 by ring,
-    Real.cot_half_eq_cot_add_sqrt hθ₀ (hθ.trans (half_lt_self Real.pi_pos)),
-    ENNReal.coe_nnreal_eq]
-  congr 2
-  rw [NNReal.coe_add, Real.coe_sqrt, NNReal.coe_add, NNReal.coe_pow, NNReal.coe_one,
-    Real.coe_toNNReal _ hcot]
+  -- The new constant is the cotangent at half the angle.
+  have hhalf : Real.pi / 2 ^ (m + 2) = Real.pi / 2 ^ (m + 1) / 2 := by ring
+  have hconst : (((Real.cot (Real.pi / 2 ^ (m + 1))).toNNReal +
+      NNReal.sqrt ((Real.cot (Real.pi / 2 ^ (m + 1))).toNNReal ^ 2 + 1) : ℝ≥0) : ℝ≥0∞) =
+      ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (m + 2))) := by
+    rw [hhalf, Real.cot_half_eq_cot_add_sqrt (Real.sin_pos_of_pos_of_lt_pi hθ₀ hθπ),
+      ENNReal.coe_nnreal_eq]
+    simp [Real.coe_toNNReal _ hcot]
+  rw [← pow_succ', hconst] at hstep
+  exact hstep
 
 /-- The start of Cotlar's recursion: `cot (π / 4) = 1` bounds the transform in `L²`. -/
 private theorem eLpNorm_periodicHilbertSum_two_pow_one_le {s : Finset ℤ} {c : ℤ → E}
@@ -427,15 +426,15 @@ private theorem eLpNorm_periodicHilbertSum_two_pow_one_le {s : Finset ℤ} {c : 
       ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (1 + 1))) *
         eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) (2 ^ 1)
           haarAddCircle := by
-  have h4 : Real.cot (Real.pi / 2 ^ (1 + 1)) = 1 := by
-    rw [Real.cot_eq_cos_div_sin, show Real.pi / 2 ^ (1 + 1) = Real.pi / 4 by norm_num,
-      Real.cos_pi_div_four, Real.sin_pi_div_four, div_self (by positivity)]
-  simp [h4, eLpNorm_periodicHilbertSum_two_eq hc]
+  have hangle : Real.pi / 2 ^ (1 + 1) = Real.pi / 4 := by norm_num
+  have h4 : Real.cot (Real.pi / 4) = 1 := by
+    rw [← Real.tan_inv_eq_cot, Real.tan_pi_div_four, inv_one]
+  simp [hangle, h4, eLpNorm_periodicHilbertSum_two_eq hc]
 
 /-- Cotlar's dyadic bound for the scalar periodic Hilbert transform. Each step of the recursion
 for a general inner product space uses this scalar bound, at a different universe level, so the
 scalar chain is proved first. -/
-private theorem eLpNorm_periodicHilbertSum_two_pow_le_cot_complex {n : ℕ} (hn : 1 ≤ n)
+private theorem eLpNorm_periodicHilbertSum_two_pow_le_cot_mul_complex {n : ℕ} (hn : 1 ≤ n)
     (s : Finset ℤ) (c : ℤ → ℂ) (hc : c 0 = 0) :
     eLpNorm (periodicHilbertSum (T := T) s c) (2 ^ n) haarAddCircle ≤
       ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (n + 1))) *
@@ -448,7 +447,7 @@ private theorem eLpNorm_periodicHilbertSum_two_pow_le_cot_complex {n : ℕ} (hn 
 /-- **Cotlar's dyadic bound.** For `n ≥ 1`, the periodic Hilbert transform of a mean-zero
 trigonometric polynomial with values in a complex inner product space satisfies
 `‖H f‖_{2ⁿ} ≤ cot (π / 2ⁿ⁺¹) ‖f‖_{2ⁿ}`. -/
-theorem eLpNorm_periodicHilbertSum_two_pow_le_cot {n : ℕ} (hn : 1 ≤ n) {s : Finset ℤ}
+theorem eLpNorm_periodicHilbertSum_two_pow_le_cot_mul {n : ℕ} (hn : 1 ≤ n) {s : Finset ℤ}
     {c : ℤ → E} (hc : c 0 = 0) :
     eLpNorm (periodicHilbertSum (T := T) s c) (2 ^ n) haarAddCircle ≤
       ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (n + 1))) *
@@ -458,7 +457,7 @@ theorem eLpNorm_periodicHilbertSum_two_pow_le_cot {n : ℕ} (hn : 1 ≤ n) {s : 
   rcases eq_or_ne m 0 with rfl | hm
   · exact eLpNorm_periodicHilbertSum_two_pow_one_le hc
   exact eLpNorm_periodicHilbertSum_two_pow_succ_le (Nat.one_le_iff_ne_zero.2 hm)
-    (fun s c hc ↦ eLpNorm_periodicHilbertSum_two_pow_le_cot_complex
+    (fun s c hc ↦ eLpNorm_periodicHilbertSum_two_pow_le_cot_mul_complex
       (Nat.one_le_iff_ne_zero.2 hm) s c hc) hc
 
 end TauCeti
