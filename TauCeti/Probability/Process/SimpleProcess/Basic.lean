@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Simple processes and the elementary integral
@@ -30,15 +31,18 @@ and homogeneous.
 The *elementary integral* of `V` against a process `X : ι → Ω → F`, paired by a continuous
 bilinear map `B : E →L[ℝ] F →L[ℝ] G`, is
 `(V ●[B] X) t ω = ∑_{(s, t')} B (value (s, t') ω) (X (min t' t) ω - X (min s t) ω)`,
-with the notation `V ● X` for real `V` and `X` and `B` the multiplication. The value at `⊥` plays
-no role. These are the integrands and the integral which the stochastic integrals against
-martingales and semimartingales extend.
+with the notation `V ● X` for real `V` and `X` and `B` the multiplication, and `V ●L X` for
+operator-valued `V` and `B` the evaluation. The value at `⊥` plays no role. These are the
+integrands and the integral which the stochastic integrals against martingales and
+semimartingales extend.
 
 ## Main definitions
 
 * `TauCeti.SimpleProcess E 𝓕`: simple processes with values in `E`.
 * `TauCeti.SimpleProcess.toFun`: the process of a simple process (a coercion).
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
+* `TauCeti.SimpleProcess.integralEval V X`: the elementary integral `V ●L X` of an
+  operator-valued simple process, paired with `X` by evaluation.
 * `TauCeti.SimpleProcess.ofNat`: on `ℕ`, the simple process of a sequence of heights on the
   intervals `(k, k + 1]`.
 
@@ -333,6 +337,22 @@ scoped notation:25 V " ●[" B "] " X => integral B V X
 /-- The elementary integral of a real simple process against a real process. -/
 scoped notation:25 V " ● " X => integral (ContinuousLinearMap.mul ℝ ℝ) V X
 
+/-- The elementary integral of an operator-valued simple process `V` against a process `X`,
+paired by evaluation: `(V ●L X) t ω = ∑_{(s, t')} value (s, t') ω (X (min t' t) ω - X (min s t) ω)`.
+-/
+abbrev integralEval (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → Ω → E) : ι → Ω → F :=
+  V ●[ContinuousLinearMap.id ℝ (E →L[ℝ] F)] X
+
+@[inherit_doc]
+scoped notation:25 V " ●L " X => integralEval V X
+
+/-- The elementary integral of an operator-valued simple process is the finite sum, over the
+intervals `(s, t']` of `V`, of the heights applied to the increments of `X` over `(s ∧ t, t' ∧ t]`.
+-/
+theorem integralEval_apply (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    (V ●L X) t ω = ∑ p ∈ V.value.support, V.value p ω (X (min p.2 t) ω - X (min p.1 t) ω) :=
+  (rfl)
+
 variable {B : E →L[ℝ] F →L[ℝ] G}
 
 /-- The elementary integral is the finite sum, over the intervals `(s, t']` of `V`, of the
@@ -494,15 +514,13 @@ theorem stronglyAdapted_integral (V : SimpleProcess E 𝓕) {X : ι → Ω → F
 theorem isRightContinuous_integral [TopologicalSpace ι] [OrderClosedTopology ι]
     (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {ω : Ω} (hX : IsRightContinuous (X · ω)) :
     IsRightContinuous ((V ●[B] X) · ω) := by
-  have hmin (s : ι) : IsRightContinuous fun t ↦ X (min s t) ω := fun t ↦
-    (continuousWithinAt_Ioi_iff_Ici.1 (hX (min s t))).comp
-      (continuous_const.min continuous_id).continuousWithinAt
-      fun _ hu ↦ min_le_min_left s (le_of_lt hu)
+  have hmin (s : ι) : IsRightContinuous fun t ↦ X (min s t) ω :=
+    hX.comp_monotone (fun _ _ h ↦ min_le_min_left s h)
+      (continuous_const.min continuous_id).isRightContinuous
   intro t
   simp only [integral_apply]
   exact tendsto_finsetSum _ fun p _ ↦
-    (B (V.value p ω)).continuous.continuousAt.comp_continuousWithinAt
-      ((hmin p.2 t).sub (hmin p.1 t))
+    ((hmin p.2).sub (hmin p.1)).continuous_comp (B (V.value p ω)).continuous t
 
 /-! #### Predictability -/
 
@@ -527,6 +545,19 @@ section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
 
+omit [NormedSpace ℝ E] in
+/-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
+elsewhere. -/
+private theorem sum_range_single_apply (W : ℕ → Ω → E) (n : ℕ) (p : ℕ × ℕ) :
+    (∑ k ∈ Finset.range n, Finsupp.single (k, k + 1) (W (k + 1))) p =
+      if p.1 < n ∧ p.2 = p.1 + 1 then W p.2 else 0 := by
+  rw [FunLike.coe_sum, Finset.sum_apply]
+  split_ifs with h
+  · rw [Finset.sum_eq_single_of_mem p.1 (Finset.mem_range.2 h.1) fun k _ hk ↦
+      Finsupp.single_eq_of_ne fun e ↦ hk (by rw [e]), ← h.2, Finsupp.single_eq_same]
+  · exact Finset.sum_eq_zero fun k hk ↦ Finsupp.single_eq_of_ne fun e ↦
+      h (by subst e; exact ⟨Finset.mem_range.1 hk, rfl⟩)
+
 /-- On `ℕ`, the simple process with value `W 0` at `0` and height `W (k + 1)` on `(k, k + 1]`
 for `k < n`, for heights `W (k + 1)` known at time `k` and bounded uniformly. -/
 def ofNat (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
@@ -541,21 +572,16 @@ def ofNat (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 
     exact k.le_succ
   stronglyMeasurable_valueBot := hW0
   stronglyMeasurable_value' p _ := by
-    rw [FunLike.coe_sum, Finset.sum_apply]
-    refine Finset.stronglyMeasurable_sum _ fun k hk ↦ ?_
-    rw [Finsupp.single_apply]
+    rw [sum_range_single_apply]
     split_ifs with h
-    · subst h
-      exact hW k (Finset.mem_range.1 hk)
+    · rw [h.2]
+      exact hW p.1 h.1
     · exact stronglyMeasurable_zero
   bounded_valueBot := ⟨C, hC 0 n.zero_le⟩
-  bounded_value := ⟨n • max 0 C, fun p _ ω ↦ by
-    rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_apply]
-    refine (norm_sum_le _ _).trans <| (Finset.sum_le_card_nsmul _ _ _ fun k hk ↦ ?_).trans_eq
-      (by rw [Finset.card_range])
-    rw [Finsupp.single_apply]
-    split_ifs
-    · exact (hC (k + 1) (Finset.mem_range.1 hk)) ω |>.trans (le_max_right _ _)
+  bounded_value := ⟨max 0 C, fun p _ ω ↦ by
+    rw [sum_range_single_apply]
+    split_ifs with h
+    · exact (hC p.2 (by omega) ω).trans (le_max_right _ _)
     · simp⟩
 
 variable (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
@@ -568,18 +594,24 @@ variable (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0
     (ofNat W n hW0 hW hC).value = ∑ k ∈ Finset.range n, Finsupp.single (k, k + 1) (W (k + 1)) :=
   (rfl)
 
+/-- A sum over the intervals of `ofNat W n`, of a function additive in the height, is the sum over
+the intervals `(k, k + 1]` for `k < n`. -/
+theorem sum_value_ofNat {M : Type*} [AddCommMonoid M] {g : ℕ × ℕ → (Ω → E) → M}
+    (h_zero : ∀ p, g p 0 = 0) (h_add : ∀ p v w, g p (v + w) = g p v + g p w) :
+    (ofNat W n hW0 hW hC).value.sum g = ∑ k ∈ Finset.range n, g (k, k + 1) (W (k + 1)) := by
+  rw [value_ofNat, ← Finsupp.sum_finsetSum_index h_zero h_add]
+  exact Finset.sum_congr rfl fun k _ ↦ Finsupp.sum_single_index (h_zero _)
+
 /-- The process of `ofNat W n` is `W` up to time `n`, and `0` after `n`. -/
 theorem ofNat_apply (t : ℕ) (ω : Ω) :
     ofNat W n hW0 hW hC t ω = if t ≤ n then W t ω else 0 := by
   rcases t with _ | j
   · simpa using apply_bot (ofNat W n hW0 hW hC) ω
-  rw [toFun, Set.indicator_of_notMem (by simp), zero_add, value_ofNat,
-    ← Finsupp.sum_finsetSum_index (fun _ ↦ by simp) fun _ _ _ ↦ by
+  rw [toFun, Set.indicator_of_notMem (by simp), zero_add,
+    sum_value_ofNat _ _ _ _ _ (fun _ ↦ by simp) fun _ _ _ ↦ by
       simp only [Pi.add_apply]; exact congrFun (Set.indicator_add _ _ _) _]
-  have hsingle (k : ℕ) : (Finsupp.single (k, k + 1) (W (k + 1))).sum
-      (fun p v ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ v ω) (j + 1)) =
-        if j = k then W (j + 1) ω else 0 := by
-    rw [Finsupp.sum_single_index (by simp)]
+  have hsingle (k : ℕ) : (Set.Ioc k (k + 1)).indicator (fun _ ↦ W (k + 1) ω) (j + 1) =
+      if j = k then W (j + 1) ω else 0 := by
     by_cases h : j = k
     · subst h
       simp
@@ -593,9 +625,8 @@ theorem ofNat_apply (t : ℕ) (ω : Ω) :
 theorem integral_ofNat_apply (X : ℕ → Ω → F) (t : ℕ) (ω : Ω) :
     (ofNat W n hW0 hW hC ●[B] X) t ω =
       ∑ k ∈ Finset.range (min n t), B (W (k + 1) ω) (X (k + 1) ω - X k ω) := by
-  rw [integral, value_ofNat, ← Finsupp.sum_finsetSum_index (fun _ ↦ by simp) fun _ _ _ ↦ by simp]
-  rw [Finset.sum_congr rfl fun k _ ↦ Finsupp.sum_single_index (by simp)]
-  rw [← Finset.sum_range_add_sum_Ico _ (min_le_left n t),
+  rw [integral, sum_value_ofNat _ _ _ _ _ (fun _ ↦ by simp) fun _ _ _ ↦ by simp,
+    ← Finset.sum_range_add_sum_Ico _ (min_le_left n t),
     Finset.sum_eq_zero (s := Finset.Ico (min n t) n), add_zero]
   · refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hk : k < t := (Finset.mem_range.1 hk).trans_le (min_le_right n t)
