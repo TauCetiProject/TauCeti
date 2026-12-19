@@ -146,6 +146,9 @@ noncomputable instance (n : ℕ) : (𝒰.levelCover n).LocallyDirected where
   property_trans h := 𝒰.isOpenImmersion_trans_app h.le n
 
 /-- The diagram of the `n`-th levels of the members of a locally directed open cover. -/
+-- This is definitionally `(𝒰.levelCover n).functorOfLocallyDirected`, but stated on `𝒰.I₀` with
+-- objects `(𝒰.X i).X n`: Mathlib's diagram has objects `(𝒰.levelCover n).X i`, which instance
+-- search and `simp` do not reduce, so the gluing of modules over it does not elaborate.
 @[simps]
 noncomputable abbrev levelFunctor (n : ℕ) : 𝒰.I₀ ⥤ Scheme.{u} where
   obj i := (𝒰.X i).X n
@@ -161,22 +164,12 @@ instance (n : ℕ) {i j : 𝒰.I₀} (h : i ⟶ j) : IsOpenImmersion ((𝒰.leve
 instance (n : ℕ) : (𝒰.levelFunctor n ⋙ Scheme.forget).IsLocallyDirected :=
   inferInstanceAs ((𝒰.levelCover n).functorOfLocallyDirected ⋙ Scheme.forget).IsLocallyDirected
 
-/-- The cocone of the `n`-th levels of the members of a locally directed open cover, with point the
-`n`-th level of `𝔛`. -/
-@[expose, simps]
-noncomputable def levelCocone (n : ℕ) : Cocone (𝒰.levelFunctor n) where
-  pt := 𝔛.X n
-  ι := { app i := (𝒰.f i).app n }
-
 /-- The `n`-th level of `𝔛` is the colimit of the `n`-th levels of the members of a locally
-directed open cover. -/
-noncomputable def isColimitLevelCocone (n : ℕ) : IsColimit (𝒰.levelCocone n) :=
-  (𝒰.levelCover n).isColimitCoconeOfLocallyDirected
-
-/-- The `n`-th level of `𝔛` is the colimit of the `n`-th levels of the members of a locally
-directed open cover. -/
+directed open cover: `levelFunctor n` is Mathlib's `functorOfLocallyDirected` of the level cover,
+whose cocone `coconeOfLocallyDirected` is colimiting. -/
 noncomputable def levelIso (n : ℕ) : colimit (𝒰.levelFunctor n) ≅ 𝔛.X n :=
-  (colimit.isColimit (𝒰.levelFunctor n)).coconePointUniqueUpToIso (𝒰.isColimitLevelCocone n)
+  (colimit.isColimit (𝒰.levelFunctor n)).coconePointUniqueUpToIso
+    (𝒰.levelCover n).isColimitCoconeOfLocallyDirected
 
 /-- The identification of the colimit with the `n`-th level of `𝔛` restricts on the `n`-th level
 of `X i` to `(f i).app n`. -/
@@ -184,7 +177,7 @@ of `X i` to `(f i).app n`. -/
 theorem ι_levelIso_hom (n : ℕ) (i : 𝒰.I₀) :
     colimit.ι (𝒰.levelFunctor n) i ≫ (𝒰.levelIso n).hom = (𝒰.f i).app n :=
   (colimit.isColimit (𝒰.levelFunctor n)).comp_coconePointUniqueUpToIso_hom
-    (𝒰.isColimitLevelCocone n) i
+    (𝒰.levelCover n).isColimitCoconeOfLocallyDirected i
 
 /-- The preimage in the colimit of an open contained in the image of the `n`-th level of `X i` is
 contained in the image of the `n`-th level of `X i`. -/

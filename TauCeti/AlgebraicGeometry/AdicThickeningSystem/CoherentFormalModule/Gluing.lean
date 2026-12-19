@@ -267,10 +267,8 @@ private lemma levelTransition_comp_levelπ (n : ℕ) (i : 𝒰.I₀) :
 /-- The images of the `n`-th levels of the members of the cover cover the `n`-th level of `𝔛`. -/
 private lemma isOpenCover_levelι (n : ℕ) :
     TopologicalSpace.IsOpenCover fun i : 𝒰.I₀ ↦ (levelι n i).opensRange := by
-  refine .mk (eq_top_iff.mpr fun x _ ↦ ?_)
-  obtain ⟨i, y, hy⟩ := 𝒰.exists_mem_range n x
-  refine TopologicalSpace.Opens.mem_iSup.mpr ⟨i, y, ?_⟩
-  rw [← hy, levelι, DirectedOpenCover.ι_levelIso_hom]
+  simp only [levelι, DirectedOpenCover.ι_levelIso_hom]
+  exact (𝒰.levelCover n).isOpenCover_opensRange
 
 /-- The transposed transition morphism of the glued module restricts to the transposed
 components. -/
