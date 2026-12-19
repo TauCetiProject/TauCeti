@@ -34,8 +34,6 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
 
 ## Main results
 
-* `TauCeti.dividedDifference_induction_on` follows the two branches of the recurrence on
-  nodes of any type.
 * `TauCeti.dividedDifference_of_last_eq`: when the first and the last node agree, the divided
   difference is `f⁽ⁿ⁾(x₀) / n!`.
 * `TauCeti.dividedDifference_eq_iteratedDeriv_of_forall_eq`: on a single repeated node `c`, the
@@ -125,22 +123,6 @@ theorem dividedDifference_of_last_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} (h : x
   cases n with
   | zero => simp
   | succ n => exact dividedDifference_succ_of_eq f h.symm
-
-/-- Induction on the order `m` in the recurrence for `dividedDifference`, with `x` a tuple
-of `m + 1` nodes of any type. The case of equal outer nodes includes singletons. When the
-outer nodes differ, the induction hypotheses apply to `Fin.tail x` and `Fin.init x`. -/
-@[elab_as_elim] theorem dividedDifference_induction_on {α : Type*}
-    {motive : (m : ℕ) → (Fin (m + 1) → α) → Prop} (m : ℕ) (x : Fin (m + 1) → α)
-    (same : ∀ m (x : Fin (m + 1) → α), x (Fin.last m) = x 0 → motive m x)
-    (step : ∀ m (x : Fin (m + 2) → α), x 0 ≠ x (Fin.last (m + 1)) →
-      motive m (Fin.tail x) → motive m (Fin.init x) → motive (m + 1) x) :
-    motive m x := by
-  induction m with
-  | zero => exact same 0 x rfl
-  | succ m ih =>
-    by_cases h : x 0 = x (Fin.last (m + 1))
-    · exact same _ x h.symm
-    · exact step m x h (ih _) (ih _)
 
 /-- On a single repeated node `c` the divided difference is the normalized derivative
 `f⁽ⁿ⁾(c) / n!`. -/
