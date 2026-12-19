@@ -445,7 +445,7 @@ theorem baseChangeHom_injective_of_flat_mvPolynomial_pushout {A A' B B' : Type (
       (CommRingCat.ofHom (algebraMap A' (MvPolynomial σ A')) ≫
         CommRingCat.ofHom ψ.toRingHom) := by
     rw [← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp,
-      φ.comp_algebraMap, ψ.comp_algebraMap]
+      AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, φ.comp_algebraMap, ψ.comp_algebraMap]
     exact (CommRingCat.isPushout_iff_isPushout.mpr hAB).flip
   have : Algebra.IsPushout (MvPolynomial σ A) (MvPolynomial σ A') B B' :=
     CommRingCat.isPushout_iff_isPushout.mp (CategoryTheory.IsPushout.of_left houter
