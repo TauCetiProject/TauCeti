@@ -32,6 +32,9 @@ for functions valued in a finite-dimensional real normed space.
 
 * `TauCeti.hardy_deriv_le`: Hardy's inequality for a function vanishing at `0⁺` and its derivative.
 * `TauCeti.hardy_deriv_tail_le`: the companion inequality for a function vanishing at `∞`.
+* `TauCeti.hardy_deriv_Ioi_le`, `TauCeti.eLpNorm_inv_smul_sub_le`: Hardy's inequality on a
+  half-line `(b, ∞)` with `b ≥ 0` for the increment `F(x) - F(b)`, in `ℝ≥0∞` and in `Lᵖ` form.
+* `TauCeti.eLpNorm_inv_smul_le`: the `Lᵖ` form for `F` itself, with the boundary value `F(b)`.
 
 ## Method
 
@@ -94,6 +97,93 @@ theorem hardy_deriv_tail_le {p : ℝ} (hp : 1 ≤ p) {G : ℝ → E}
     refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
     rw [eNorm_smul, Real.eNorm_of_nonneg hx.le, ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
       ENNReal.ofReal_rpow_of_nonneg hx.le hp0.le, mul_comm]
+
+/-- **Hardy's inequality on a half-line** (Hardy–Littlewood–Pólya, Theorem 327): for `p > 1`,
+`b ≥ 0` and `F` absolutely continuous on every interval `[b, x]`,
+`∫_b^∞ (‖F(x) - F(b)‖ / x)^p dx ≤ (p / (p - 1))^p ∫_b^∞ ‖F'(x)‖^p dx`. -/
+theorem hardy_deriv_Ioi_le {p : ℝ} (hp : 1 < p) {b : ℝ} (hb : 0 ≤ b) {F : ℝ → E}
+    (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
+    ∫⁻ x in Ioi b, (‖F x - F b‖ₑ / ENNReal.ofReal x) ^ p ≤
+      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi b, ‖deriv F x‖ₑ ^ p := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  -- Hardy's inequality on `(0, ∞)` for `‖F'‖` cut off outside `(b, ∞)`.
+  set g : ℝ → ℝ≥0∞ := (Ioi b).indicator fun t ↦ ‖deriv F t‖ₑ with hg
+  have h := hardy_le hp (f := g)
+    ((aestronglyMeasurable_deriv F _).eNorm.indicator measurableSet_Ioi)
+  have hgp : (fun x ↦ g x ^ p) = (Ioi b).indicator fun x ↦ ‖deriv F x‖ₑ ^ p := by
+    ext x
+    by_cases hx : x ∈ Ioi b <;> simp [hg, hx, ENNReal.zero_rpow_of_pos hp0]
+  rw [hgp, setLIntegral_indicator measurableSet_Ioi,
+    inter_eq_left.2 (Ioi_subset_Ioi hb)] at h
+  refine le_trans ?_ ((lintegral_mono_set (Ioi_subset_Ioi hb)).trans h)
+  refine setLIntegral_mono' measurableSet_Ioi fun x (hx : b < x) ↦ ?_
+  -- On `(b, ∞)`, `‖F x - F b‖ ≤ ∫_b^x ‖F'‖`, and `∫_b^x ‖F'‖ = ∫_b^x g ≤ ∫_0^x g`.
+  have hFx : ‖F x - F b‖ₑ ≤ ∫⁻ t in Ioc 0 x, g t := by
+    have h' := (hF x hx.le).eNorm_sub_le_lintegral_deriv
+    rw [uIcc_of_le hx.le, ← restrict_Ioc_eq_restrict_Icc] at h'
+    refine h'.trans (le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_)
+      (lintegral_mono_set (Ioc_subset_Ioc_left hb)))
+    rw [hg, indicator_of_mem (show t ∈ Ioi b from ht.1)]
+  gcongr
+
+/-- **Hardy's inequality on a half-line, in `Lᵖ` form**: for `1 < p < ∞`, `b ≥ 0` and `F`
+absolutely continuous on every interval `[b, x]`,
+`‖x ↦ x⁻¹ • (F(x) - F(b))‖_{Lᵖ(b, ∞)} ≤ p / (p - 1) ‖F'‖_{Lᵖ(b, ∞)}`. -/
+theorem eLpNorm_inv_smul_sub_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {b : ℝ} (hb : 0 ≤ b)
+    {F : ℝ → E} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
+    eLpNorm (fun x ↦ x⁻¹ • (F x - F b)) p (volume.restrict (Ioi b)) ≤
+      ENNReal.ofReal (p.toReal / (p.toReal - 1)) *
+        eLpNorm (deriv F) p (volume.restrict (Ioi b)) := by
+  have hp₁ : 1 < p.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp
+  have hp₀ : 0 < p.toReal := zero_lt_one.trans hp₁
+  have hpne : p ≠ 0 := (zero_lt_one.trans hp).ne'
+  -- `F` is continuous on `(b, ∞)`, being continuous on each `[b, x + 1]`.
+  have hFc : ContinuousOn F (Ioi b) := fun x (hx : b < x) ↦
+    ((uIcc_of_le (hx.le.trans (lt_add_one x).le) ▸
+      (hF (x + 1) (hx.le.trans (lt_add_one x).le)).continuousOn).continuousAt
+        (Icc_mem_nhds hx (lt_add_one x))).continuousWithinAt
+  have hm : AEStronglyMeasurable (fun x ↦ x⁻¹ • (F x - F b)) (volume.restrict (Ioi b)) :=
+    ((continuousOn_inv₀.mono (show Ioi b ⊆ {0}ᶜ from fun x (hx : b < x) ↦
+      mem_compl_singleton_iff.2 (hb.trans_lt hx).ne')).smul
+      (hFc.sub continuousOn_const)).aestronglyMeasurable measurableSet_Ioi
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hpne hp' hm,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hpne hp' (aestronglyMeasurable_deriv F _)]
+  have hL : ∫⁻ x in Ioi b, ‖x⁻¹ • (F x - F b)‖ₑ ^ p.toReal =
+      ∫⁻ x in Ioi b, (‖F x - F b‖ₑ / ENNReal.ofReal x) ^ p.toReal := by
+    refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : b < x) ↦ ?_
+    have hx₀ : 0 < x := hb.trans_lt hx
+    rw [eNorm_smul, Real.eNorm_eq_ofReal (inv_nonneg.2 hx₀.le), ENNReal.ofReal_inv_of_pos hx₀,
+      mul_comm, div_eq_mul_inv]
+  rw [hL]
+  calc (∫⁻ x in Ioi b, (‖F x - F b‖ₑ / ENNReal.ofReal x) ^ p.toReal) ^ (1 / p.toReal)
+      ≤ (ENNReal.ofReal ((p.toReal / (p.toReal - 1)) ^ p.toReal) *
+          ∫⁻ x in Ioi b, ‖deriv F x‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
+        ENNReal.rpow_le_rpow (hardy_deriv_Ioi_le hp₁ hb hF) (by positivity)
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
+          ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
+          ← ENNReal.rpow_mul, mul_one_div_cancel hp₀.ne', ENNReal.rpow_one]
+
+/-- **Hardy's inequality on a half-line with a boundary value**: for `1 < p < ∞`, `b ≥ 0` and `F`
+absolutely continuous on every interval `[b, x]`,
+`‖x ↦ x⁻¹ • F(x)‖_{Lᵖ(b, ∞)} ≤ ‖F(b)‖ ‖x ↦ x⁻¹‖_{Lᵖ(b, ∞)} + p / (p - 1) ‖F'‖_{Lᵖ(b, ∞)}`. For
+`b > 0` the factor `‖x ↦ x⁻¹‖_{Lᵖ(b, ∞)}` is finite. -/
+theorem eLpNorm_inv_smul_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {b : ℝ} (hb : 0 ≤ b)
+    {F : ℝ → E} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
+    eLpNorm (fun x ↦ x⁻¹ • F x) p (volume.restrict (Ioi b)) ≤
+      ‖F b‖ₑ * eLpNorm (fun x : ℝ ↦ x⁻¹) p (volume.restrict (Ioi b)) +
+        ENNReal.ofReal (p.toReal / (p.toReal - 1)) *
+          eLpNorm (deriv F) p (volume.restrict (Ioi b)) := by
+  have hsplit : (fun x ↦ x⁻¹ • F x) = (fun x ↦ x⁻¹ • F b) + fun x ↦ x⁻¹ • (F x - F b) := by
+    ext x
+    simp [← smul_add]
+  rw [hsplit]
+  refine (eLpNorm_add_le hp.le).trans (add_le_add ?_ (eLpNorm_inv_smul_sub_le hp hp' hb hF))
+  rw [← ofReal_norm]
+  exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (f := fun x : ℝ ↦ x⁻¹ • F b)
+    (measurable_inv.aestronglyMeasurable.smul aestronglyMeasurable_const)
+    (Eventually.of_forall fun x ↦ by rw [norm_smul, mul_comm]) p
 
 end Deriv
 
