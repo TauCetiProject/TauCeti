@@ -11,7 +11,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.FreeAlgebra.Grading
-import TauCeti.Algebra.Group.FreeCommMonoidCharacter
+import TauCeti.Algebra.Group.AddChar.Nat
 import TauCeti.Algebra.Star.Free
 import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
@@ -334,14 +334,9 @@ theorem lift_add_eq_zero_of_mem_halfRadical (χ : I → I → K) (hχ : ∀ i j,
     (hb : ∀ x ∈ halfRadical χ, FreeAlgebra.lift K b x = 0)
     {x : FreeAlgebra K I} (hx : x ∈ halfRadical χ) :
     FreeAlgebra.lift K (a + b) x = 0 := by
-  let row (i : I) : AddChar (I →₀ ℕ) K :=
-    AddChar.toMonoidHomEquiv.symm (freeCommMonoidCharEquiv.symm (χ i))
-  let ψ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K) :=
-    AddChar.toMonoidHomEquiv.symm (freeCommMonoidCharEquiv.symm row)
+  let ψ := AddChar.finsuppBichar χ
   let d (i : I) := Finsupp.single i (1 : ℕ)
-  have hψ (i j : I) : ψ (d i) (d j) = χ i j := by
-    simp only [ψ, row, d, AddChar.toMonoidHomEquiv_symm_apply,
-      ← freeCommMonoidCharEquiv_apply, MulEquiv.apply_symm_apply]
+  have hψ (i j : I) : ψ (d i) (d j) = χ i j := AddChar.finsuppBichar_single_single χ i j
   have h : (fun i j => ψ (d i) (d j)) = χ := funext fun i => funext (hψ i)
   have hsymm (i j : I) : ψ (d i) (d j) = ψ (d j) (d i) := by simpa only [hψ] using hχ i j
   have projective (c : I → I → K) (hc : ∀ i j, c i j = c j i) (hc_eq : c = χ) :
