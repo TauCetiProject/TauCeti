@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+public import TauCeti.CategoryTheory.Monoidal.Mod.Map
 public import Mathlib.CategoryTheory.Limits.Creates
+import Mathlib.CategoryTheory.Adjunction.Limits
+import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 
 /-!
 # Limits of internal module objects
@@ -20,6 +22,10 @@ modules over a sphere monoid in symmetric sequences.
 The construction follows `Monad.ForgetCreatesLimits` in Mathlib's
 `CategoryTheory/Monad/Limits`: lift the action through the limiting cone, and verify
 its laws and the equivariance of cone lifts after composing with each projection.
+
+Transport of modules preserves each shape of limits preserved by the underlying functor.
+The source forgetful functor preserves limits by `TauCeti.freeModAdjunction` and the target
+forgetful functor reflects them.
 -/
 
 public section
@@ -144,3 +150,30 @@ noncomputable instance hasLimitsOfSize [HasLimitsOfSize.{v₃, u₃} D] :
   hasLimits_of_hasLimits_createsLimits (forget A)
 
 end CategoryTheory.Mod
+
+namespace CategoryTheory.Functor
+
+open Limits
+open scoped CategoryTheory.Obj
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] (F : C ⥤ D)
+  [F.LaxMonoidal] (M : C) [MonObj M]
+
+/-- Module transport preserves any shape of limits preserved by the underlying functor. -/
+instance mapMod_preservesLimitsOfShape {J : Type u₃} [Category.{v₃} J]
+    [PreservesLimitsOfShape J F] : PreservesLimitsOfShape J (F.mapMod M) := by
+  have : PreservesLimitsOfSize.{v₃, u₃} (Mod.forget (D := C) M) :=
+    (TauCeti.freeModAdjunction M).rightAdjoint_preservesLimits
+  have : PreservesLimitsOfShape J (F.mapMod M ⋙ Mod.forget (F.obj M)) := by
+    rw [mapMod_comp_forget]
+    infer_instance
+  exact preservesLimitsOfShape_of_reflects_of_preserves (F.mapMod M) (Mod.forget (F.obj M))
+
+/-- Module transport along a lax monoidal functor preserves limits of size
+`(v₃, u₃)` whenever the underlying functor does. -/
+instance mapMod_preservesLimitsOfSize [PreservesLimitsOfSize.{v₃, u₃} F] :
+    PreservesLimitsOfSize.{v₃, u₃} (F.mapMod M) where
+  preservesLimitsOfShape := mapMod_preservesLimitsOfShape F M
+
+end CategoryTheory.Functor
