@@ -69,7 +69,7 @@ theorem exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl {F : Set X}
     -- With no points at all the empty family already meets every requirement.
     have hF0 : F = ∅ := by ext x; exact isEmptyElim x
     refine ⟨fun _ ↦ ∅, fun i ↦ ?_, fun i ↦ ?_, fun i j _ ↦ ?_, ?_, fun i x ↦ isEmptyElim x⟩
-    · simpa using isOpen_univ.isGδ
+    · simp
     · simp
     · simp
     · simp [hF0]
