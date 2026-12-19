@@ -199,11 +199,10 @@ Let `Ψ` be a homotopy of maps `φ_τ` of the plane whose iterates `τ ↦ φ_τ
 resonance on `U`, under the hypotheses of `TauCeti.orbitTorusTwistSign_eq_of_isTranscritical`. Let
 `c₀`, `c₁` be the tori of the fixed points `p₀` and `p₁`, weighted by the labels that `P₀` and `P₁`
 prescribe, and `d₀`, `d₁` those of the orbits of `q₀` and `q₁`, weighted by the labels that `Q₀`
-and `Q₁` prescribe, all outside `s`. Suppose that `c₁` has the class of `c₀` and `d₁` that of
-`d₀`, that the tori of the fixed points and of the orbits lie in different classes, that `c₁` and
-`d₁` have the compatibility with the candidates of `s` of `c₀` and `d₀`, and that `c₁` and `d₁`
-are compatible exactly when `c₀` and `d₀` are. Then replacing `c₀` and `d₀` by `c₁` and `d₁` does
-not change the count in any class. -/
+and `Q₁` prescribe, all outside `s`. Suppose that `c₀ ≠ d₀`, `c₁ ≠ d₀` and `c₁ ≠ d₁`, that `c₁`
+has the class of `c₀` and `d₁` that of `d₀`, that `c₁` and `d₁` have the compatibility with the
+candidates of `s` of `c₀` and `d₀`, and that `c₁` and `d₁` are compatible exactly when `c₀` and
+`d₀` are. Then replacing `c₀` and `d₀` by `c₁` and `d₁` does not change the count in any class. -/
 theorem configurationCount_insert_insert_eq_insert_insert_of_isTranscritical
     {φ₀ φ₁ : C(Fin 2 → ℝ, Fin 2 → ℝ)} {Ψ : φ₀.Homotopy φ₁} {m : ℕ} {U : Opens (Fin 2 → ℝ)}
     {p₀ p₁ q₀ q₁ : Fin 2 → ℝ} (hΨ : (Ψ.iterate m).IsTranscritical U p₀ p₁ q₀ q₁)
@@ -217,8 +216,9 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isTranscritical
     (hQ₁ : HasFDerivAt φ₁^[m] Q₁ q₁) (hP₀' : (1 - (P₀ ^ m) ∘L (P₀ ^ m)).det ≠ 0)
     (hP₁' : (1 - (P₁ ^ m) ∘L (P₁ ^ m)).det ≠ 0) (hQ₀' : (1 - Q₀ ∘L Q₀).det ≠ 0)
     (hQ₁' : (1 - Q₁ ∘L Q₁).det ≠ 0) {c₀ c₁ d₀ d₁ : ι} (hc₀ : c₀ ∉ s) (hc₁ : c₁ ∉ s)
-    (hd₀ : d₀ ∉ s) (hd₁ : d₁ ∉ s) (hclsc : cls c₁ = cls c₀) (hclsd : cls d₁ = cls d₀)
-    (hcls : cls d₀ ≠ cls c₀) (hcompc : ∀ e ∈ s, r c₁ e ∧ r e c₁ ↔ r c₀ e ∧ r e c₀)
+    (hd₀ : d₀ ∉ s) (hd₁ : d₁ ∉ s) (hc₀d₀ : c₀ ≠ d₀) (hc₁d₀ : c₁ ≠ d₀) (hc₁d₁ : c₁ ≠ d₁)
+    (hclsc : cls c₁ = cls c₀) (hclsd : cls d₁ = cls d₀)
+    (hcompc : ∀ e ∈ s, r c₁ e ∧ r e c₁ ↔ r c₀ e ∧ r e c₀)
     (hcompd : ∀ e ∈ s, r d₁ e ∧ r e d₁ ↔ r d₀ e ∧ r e d₀)
     (hr : r c₁ d₁ ∧ r d₁ c₁ ↔ r c₀ d₀ ∧ r d₀ c₀)
     (hwc₀ : w c₀ = torusWeight
@@ -250,11 +250,7 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isTranscritical
   have hwd : w d₁ = w d₀ := by
     rw [hwd₀, hwd₁, orbitTorusTwistSign_eq_of_isTranscritical hΨ hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁
       hP₀' hP₁' hQ₀' hQ₁']
-  -- The tori of the fixed points and of the orbits lie in different classes, so are distinct.
-  have hne {c d : ι} (hc : cls c = cls c₀) (hd : cls d = cls d₀) : c ≠ d := by
-    rintro rfl
-    exact hcls (hd.symm.trans hc)
-  exact (configurationCount_insert_insert_eq_insert_insert hc₀ hc₁ hd₀ hd₁ (hne rfl rfl)
-    (hne hclsc rfl) (hne hclsc hclsd) hclsc hclsd hwc hwd hcompc hcompd hr).symm
+  exact (configurationCount_insert_insert_eq_insert_insert hc₀ hc₁ hd₀ hd₁ hc₀d₀ hc₁d₀ hc₁d₁
+    hclsc hclsd hwc hwd hcompc hcompd hr).symm
 
 end TauCeti

@@ -489,8 +489,8 @@ derivatives `P₀` and `P₁` with `1 - P₀ P₀` and `1 - P₁ P₁` invertibl
 once that of `det (1 - P)` is known. -/
 theorem Homotopy.sign_det_one_sub_comp_self_eq_of_isCompact {φ₀ φ₁ : C(E, E)}
     (H : φ₀.Homotopy φ₁) {K : Set (unitInterval × U)} (hK : IsCompact K)
-    (hHK : ∀ p : unitInterval × U, H (p.1, H (p.1, p.2)) = p.2 → p ∈ K) {p₀ p₁ : E}
-    (hp₀ : φ₀ p₀ = p₀) (hp₁ : φ₁ p₁ = p₁) (h₀ : {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀})
+    (hHK : ∀ p : unitInterval × U, Function.IsPeriodicPt (fun z ↦ H (p.1, z)) 2 p.2 → p ∈ K)
+    {p₀ p₁ : E} (hp₀ : φ₀ p₀ = p₀) (hp₁ : φ₁ p₁ = p₁) (h₀ : {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀})
     (h₁ : {z | z ∈ U ∧ φ₁^[2] z = z} = {p₁}) {P₀ P₁ : E →L[ℝ] E} (hP₀ : HasFDerivAt φ₀ P₀ p₀)
     (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0)
     (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) :

@@ -448,9 +448,7 @@ theorem sign_det_one_add_eq_of_iterate_of_three_le
     (Ψ.sign_det_one_sub_comp_self_eq_of_isCompact hK
       (fun x hx ↦ by
         simp only [Set.mem_ofPred_eq, iterate_apply, ← iterate_add_apply, ← two_mul]
-        have h2 : IsPeriodicPt (fun z ↦ Ψ (x.1, z)) 2 x.2 := by
-          rwa [IsPeriodicPt, IsFixedPt, iterate_succ_apply' _ 1, iterate_one]
-        exact (h2.mul_const m).eq)
+        exact (hx.mul_const m).eq)
       hH.apply_left hH.apply_right (hH.setOf_iterate_two_left hm h₀)
       (hH.setOf_iterate_two_right hm h₁) hP₀ hP₁ hP₀' hP₁')
 

@@ -496,8 +496,7 @@ theorem sign_det_one_add_eq_of_three_le (hH : H.IsResonantBifurcation U n p₀ p
     · exact .inr ((minimalPeriod_apply_iterate hq' i).trans hH.minimalPeriod_eq')
   -- The index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`.
   have h₂ := H.sign_det_one_sub_comp_self_eq_of_isCompact hK
-    (fun p hp ↦ (IsPeriodicPt.mul_const (f := fun z ↦ H (p.1, z))
-      (by rwa [IsPeriodicPt, IsFixedPt, iterate_succ_apply' _ 1, iterate_one]) n).eq)
+    (fun p hp ↦ (hp.mul_const n).eq)
     hH.apply_left hH.apply_right hset₀ hset₁ hP₀ hP₁ hP₀' hP₁'
   -- The fixed point keeps the sign of `det (1 - P)`, by the index of `φ_τ`.
   have h₁' := hH.sign_det_one_sub_eq hP₀ hP₁
