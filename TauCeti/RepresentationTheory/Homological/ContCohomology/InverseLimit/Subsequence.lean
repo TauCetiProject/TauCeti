@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Subsequence
-import all TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
+import all TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Naturality
 
 /-!
 # Cofinal reindexing of Tate's inverse-limit sequence
@@ -66,14 +66,21 @@ theorem cochainLimitIso_hom_subsequence :
   apply (cochainTower (P ⋙ X)).isLimitLimComplexCone.hom_ext
   rintro ⟨i⟩
   rw [ComplexTower.limComplexCone_π_app]
-  -- Reassociation of functors identifies the projection on reindexed cochains
-  -- with the projection on the subsequence of the original cochain tower.
-  have hπ : ((cochainTower X).limComplexSubsequenceIso φ hφ).hom ≫
-      (cochainTower (P ⋙ X)).limComplexπ i = (cochainTower X).limComplexπ (φ i) :=
+  -- Spell both comparisons with the same composite functor objects so that
+  -- reassociation does not have to unfold homogeneous cochains or reindexing.
+  let e (Y : ℕᵒᵖ ⥤ TopRep.{v} R G) : (C).obj (limit Y) ≅ (cochainTower Y).limComplex :=
+    cochainLimitIso Y
+  have proj (Y : ℕᵒᵖ ⥤ TopRep.{v} R G) (j : ℕ) :
+      (e Y).hom ≫ (cochainTower Y).limComplexπ j = (C).map (limit.π Y (op j)) :=
+    cochainLimitIso_hom_comp_π Y j
+  let s : (cochainTower X).limComplex ≅ (cochainTower (P ⋙ X)).limComplex :=
+    (cochainTower X).limComplexSubsequenceIso φ hφ
+  have hπ : s.hom ≫ (cochainTower (P ⋙ X)).limComplexπ i = (cochainTower X).limComplexπ (φ i) :=
     (cochainTower X).limComplexSubsequenceIso_hom_comp_π φ hφ i
-  -- Reassociation needs the composite functor object to unfold to homogeneous cochains.
-  erw [Category.assoc, Category.assoc, cochainLimitIso_hom_comp_π, hπ,
-    cochainLimitIso_hom_comp_π, ← Functor.map_comp, limit.pre_π, Functor.comp_map]
+  -- Category.assoc cannot match the original mismatched intermediate objects.
+  change ((C).map (limit.pre X P) ≫ (e (P ⋙ X)).hom) ≫ _ = ((e X).hom ≫ s.hom) ≫ _
+  simp only [Category.assoc, proj, hπ, ← Functor.map_comp, limit.pre_π,
+    Functor.op_obj, unop_op, Monotone.functor_obj]
 
 /-- The limit-cohomology comparison commutes with cofinal restriction. -/
 theorem limitCohomologyEquiv_subsequence (n : ℕ) (x : continuousCohomology n (limit X)) :
@@ -82,12 +89,8 @@ theorem limitCohomologyEquiv_subsequence (n : ℕ) (x : continuousCohomology n (
         (limitCohomologyEquiv X n x) := by
   let H := HomologicalComplex.homologyFunctor (ModuleCat R) (.up ℕ) n
   have h := H.map_commSq ⟨cochainLimitIso_hom_subsequence X φ hφ⟩
-  have e := forget₂_map_coeffMap (limit.pre X P) n
-  -- The forgetful homology comparison uses the underlying cochain complex, whereas
-  -- H sees the composite functor. Unfold these objects to reassociate the square.
-  erw [← Category.assoc, ← Iso.comp_inv_eq] at e
-  -- The vertical composites are the homs of the isos defining limitCohomologyEquiv.
-  exact congrArg (fun g ↦ g.hom x) ((CommSq.mk e).vert_comp h).w
+  have sq := (coeffMap_commSq (limit.pre X P) n).vert_comp h
+  exact congrArg (fun g ↦ g.hom x) sq.w
 
 variable (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
 
@@ -97,13 +100,16 @@ include hπ in
 theorem subsequence_transition_surjective (i : ℕ) :
     Function.Surjective ((P ⋙ X).map (homOfLE (Nat.le_succ i)).op).hom := by
   let T : ModuleTower R := X ⋙ toActionTopModFunc ⋙ Action.forget _ G ⋙ U
+  -- Forgetting the action and topology preserves the underlying function.
+  have hmap {a b : ℕᵒᵖ} (f : a ⟶ b) :
+      Function.Surjective (T.map f).hom ↔ Function.Surjective (X.map f).hom := Iff.rfl
   have h : ∀ n, Function.Surjective (T.transition n) := by
     intro n
-    rw [ModuleTower.transition_def]
+    rw [ModuleTower.transition_def, hmap]
     exact hπ n
-  have e := T.transitionOfLE_surjective (fun n _ ↦ h n) (φ.monotone (Nat.le_succ i))
-  rw [ModuleTower.transitionOfLE_def] at e
-  exact e
+  rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, Monotone.functor_map_homOfLE,
+    ← hmap, ← ModuleTower.transitionOfLE_def]
+  exact T.transitionOfLE_surjective (fun n _ ↦ h n) _
 
 variable [∀ i, DiscreteTopology (X.obj i).V]
   (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
