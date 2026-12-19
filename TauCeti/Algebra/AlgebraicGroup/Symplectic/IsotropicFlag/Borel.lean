@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Lagrangian
 import TauCeti.Algebra.Coalgebra.Comodule.Flag.Extension
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
 
 /-!
@@ -177,9 +178,8 @@ private theorem exists_basis_castAdd_eq [IsAlgClosed k] [Algebra.FiniteType k Q]
   refine ⟨N, e, b.reindex finSumFinEquiv, he, fun j ↦ ?_, ?_⟩
   · rw [Basis.reindex_apply, finSumFinEquiv_symm_apply_castAdd, hbe]
     rfl
-  · ext i j
-    rw [LinearMap.BilinForm.toMatrix_apply, Basis.reindex_apply, Basis.reindex_apply,
-      ← LinearMap.BilinForm.toMatrix_apply, hbJ, TauCeti.JFin_eq_submatrix, Matrix.submatrix_apply]
+  · rw [LinearMap.BilinForm.toMatrix_reindex, hbJ, Matrix.reindex_apply,
+      TauCeti.JFin_eq_submatrix]
 
 /-- **Lie--Kolchin for `Sp₂ₘ`-valued points.**
 

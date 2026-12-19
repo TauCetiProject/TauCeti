@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Prod
-public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import TauCeti.Algebra.Lie.Symplectic.IsSimple
 public import TauCeti.Algebra.Lie.Symplectic.Automorphism.Unipotent
 import TauCeti.LinearAlgebra.FixedSubmodule
@@ -46,26 +45,26 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 /-- **The unbalanced unipotent pair criterion.** Over a field of characteristic different from
 two, a Lie subalgebra of the square of a symplectic Lie algebra surjecting onto both factors
 is the full product if it is stable
-under conjugation by a pair of unipotent isometries with fixed spaces of different
+under conjugation by a pair of unipotent linear automorphisms with fixed spaces of different
 finranks. This inequality already forces the underlying space to be finite-dimensional. -/
 theorem IsAlt.eq_top_of_unbalanced_unipotent_pair [NeZero (2 : K)]
     (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (S : LieSubalgebra K (skewAdjointLieSubalgebra B × skewAdjointLieSubalgebra B))
     (p₁ : Function.Surjective fun p : S ↦ p.val.1)
     (p₂ : Function.Surjective fun p : S ↦ p.val.2)
-    {a b : B.IsometryEquiv B}
-    (ha : (GeneralLinearGroup.ofLinearEquiv a.toLinearEquiv).IsUnipotent)
-    (hb : (GeneralLinearGroup.ofLinearEquiv b.toLinearEquiv).IsUnipotent)
-    (hne : finrank K a.toLinearEquiv.toLinearMap.fixedSubmodule ≠
-      finrank K b.toLinearEquiv.toLinearMap.fixedSubmodule)
+    {a b : V ≃ₗ[K] V}
+    (ha : (GeneralLinearGroup.ofLinearEquiv a).IsUnipotent)
+    (hb : (GeneralLinearGroup.ofLinearEquiv b).IsUnipotent)
+    (hne : finrank K a.toLinearMap.fixedSubmodule ≠
+      finrank K b.toLinearMap.fixedSubmodule)
     (hstable : ∀ p : S, ∃ q : S,
-      q.val.1.val = a.toLinearEquiv.lieConj p.val.1.val ∧
-      q.val.2.val = b.toLinearEquiv.lieConj p.val.2.val) :
+      q.val.1.val = a.lieConj p.val.1.val ∧
+      q.val.2.val = b.lieConj p.val.2.val) :
     S = ⊤ := by
   rcases subsingleton_or_nontrivial V with h | h
   · exact (hne (by simp [finrank_zero_of_subsingleton])).elim
   have : Module.Finite K V := by
-    by_cases hz : finrank K a.toLinearEquiv.toLinearMap.fixedSubmodule = 0
+    by_cases hz : finrank K a.toLinearMap.fixedSubmodule = 0
     · exact hb.finite_of_finite_fixedSubmodule
         (Module.finite_of_finrank_pos (Nat.pos_of_ne_zero (fun h₀ ↦ hne (hz.trans h₀.symm))))
     · exact ha.finite_of_finite_fixedSubmodule
@@ -87,8 +86,8 @@ theorem IsAlt.eq_top_of_unbalanced_unipotent_pair [NeZero (2 : K)]
   obtain ⟨q, hq₁, hq₂⟩ := hstable ⟨(X, f X), hp⟩
   have hq : q.val.2 = f q.val.1 := (LieHom.mem_graph_iff f.toLieHom _).mp (hf ▸ q.property)
   -- The projections of the subalgebra point (X, f X) are X and f X.
-  change q.val.1.val = a.toLinearEquiv.lieConj X.val at hq₁
-  change q.val.2.val = b.toLinearEquiv.lieConj (f X).val at hq₂
+  change q.val.1.val = a.lieConj X.val at hq₁
+  change q.val.2.val = b.lieConj (f X).val at hq₂
   rw [← hq₁, ← hA, ← hq, hq₂, hA]
 
 /-- Over a field of characteristic different from two, two surjective Lie maps into the same
@@ -100,14 +99,14 @@ theorem IsAlt.prod_surjective_of_unbalanced_unipotent_pair [NeZero (2 : K)]
     (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (e : U ≃ₗ⁅K⁆ skewAdjointLieSubalgebra B) (f g : T →ₗ⁅K⁆ U)
     (hf : Function.Surjective f) (hg : Function.Surjective g)
-    {a b : B.IsometryEquiv B}
-    (ha : (GeneralLinearGroup.ofLinearEquiv a.toLinearEquiv).IsUnipotent)
-    (hb : (GeneralLinearGroup.ofLinearEquiv b.toLinearEquiv).IsUnipotent)
-    (hne : finrank K a.toLinearEquiv.toLinearMap.fixedSubmodule ≠
-      finrank K b.toLinearEquiv.toLinearMap.fixedSubmodule)
+    {a b : V ≃ₗ[K] V}
+    (ha : (GeneralLinearGroup.ofLinearEquiv a).IsUnipotent)
+    (hb : (GeneralLinearGroup.ofLinearEquiv b).IsUnipotent)
+    (hne : finrank K a.toLinearMap.fixedSubmodule ≠
+      finrank K b.toLinearMap.fixedSubmodule)
     (hstable : ∀ t : T, ∃ s : T,
-      (e (f s)).val = a.toLinearEquiv.lieConj (e (f t)).val ∧
-      (e (g s)).val = b.toLinearEquiv.lieConj (e (g t)).val) :
+      (e (f s)).val = a.lieConj (e (f t)).val ∧
+      (e (g s)).val = b.lieConj (e (g t)).val) :
     Function.Surjective (f.prod g) := by
   let F := (e.toLieHom.comp f).prod (e.toLieHom.comp g)
   have hp₁ : Function.Surjective fun p : F.range ↦ p.val.1 := by

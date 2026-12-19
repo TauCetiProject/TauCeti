@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
 # A dimension bound for nilpotence
@@ -20,7 +19,7 @@ Nilpotence also pulls back along an injective map intertwining two endomorphisms
 (`Module.End.isNilpotent_of_comp_eq_comp`), and a nilpotent endomorphism whose kernels stop
 growing at the `ℓ`-th power is already killed by that power
 (`Module.End.pow_eq_zero_of_ker_pow_succ_le`). A nilpotent endomorphism with
-finite-dimensional kernel acts on a finite-dimensional space
+finitely generated kernel acts on a finitely generated module over a Noetherian ring
 (`Module.End.finite_of_pow_eq_zero_of_finite_ker`).
 -/
 
@@ -78,9 +77,10 @@ end Module.End
 
 namespace Module.End
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+variable {K V : Type*} [Ring K] [IsNoetherianRing K] [AddCommGroup V] [Module K V]
 
-/-- A nilpotent endomorphism with finite-dimensional kernel lives on a finite-dimensional space. -/
+/-- Over a Noetherian ring, a nilpotent endomorphism with finitely generated kernel acts on a
+finitely generated module. -/
 theorem finite_of_pow_eq_zero_of_finite_ker {f : Module.End K V} {n : ℕ} (hn : f ^ n = 0)
     (hfin : Module.Finite K (LinearMap.ker f)) : Module.Finite K V := by
   have hfg : ∀ k : ℕ, (LinearMap.ker (f ^ k)).FG := by

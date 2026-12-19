@@ -102,7 +102,7 @@ variable {m} {H : Type*} [CommRing H] [_root_.HopfAlgebra R H]
 
 /-- The differential of a map into the symplectic group intertwines the adjoint action
 of a point with conjugation by its standard symplectic matrix. -/
-theorem tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation {A : Type*}
+theorem _root_.BialgHom.tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation {A : Type*}
     [CommRing A] [Algebra R A]
     (f : coordinateHopfAlgebra R m →ₐc[R] H) (x : H →ₐ[R] A)
     (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
@@ -120,9 +120,9 @@ theorem tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation {A : Type*}
   have hPoint : Bialgebra.CounitAlgebra.pointsMulEquiv R (coordinateHopfAlgebra R m) A g' =
       toConv (x.comp f.toAlgHom) := by
     dsimp only [g', g]
-    rw [← Derivation.pointInCounitAlgebra_comp,
-      Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm]
-    exact MulEquiv.apply_symm_apply _ _
+    rw [Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain,
+      Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, MulEquiv.apply_symm_apply,
+      BialgHom.mapDomain_apply]
   calc
     _ = (tangentLieEquivSkewAdjoint m (Derivation.adDerivation A g' d')).val := by
       rw [hDifferential]

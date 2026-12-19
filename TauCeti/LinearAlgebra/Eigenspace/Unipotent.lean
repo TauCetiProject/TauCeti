@@ -24,7 +24,8 @@ no eigenvalues other than one.
 * `LinearMap.GeneralLinearGroup.IsUnipotent.eigenvalue_eq_one`: every eigenvalue of a unipotent
   automorphism is one.
 * `LinearMap.GeneralLinearGroup.IsUnipotent.finite_of_finite_fixedSubmodule`:
-  finiteness of the fixed space forces finiteness of the entire space.
+  over a Noetherian ring, finite generation of the fixed submodule implies finite generation of
+  the entire module.
 * `LinearMap.GeneralLinearGroup.IsUnipotent.hasEigenvalue_one`: one is an eigenvalue
   on any nontrivial module.
 
@@ -97,10 +98,10 @@ theorem IsUnipotent.eigenvalue_eq_one {g : GeneralLinearGroup K V}
 
 end IsDomain
 
-/-- A unipotent linear equivalence with a finite fixed submodule acts on a
-finite-dimensional space. -/
+/-- A unipotent linear equivalence over a Noetherian ring with a finitely generated fixed
+submodule acts on a finitely generated module. -/
 theorem IsUnipotent.finite_of_finite_fixedSubmodule {K V : Type*}
-    [Field K] [AddCommGroup V] [Module K V] {g : V ≃ₗ[K] V}
+    [Ring K] [IsNoetherianRing K] [AddCommGroup V] [Module K V] {g : V ≃ₗ[K] V}
     (hg : (GeneralLinearGroup.ofLinearEquiv g).IsUnipotent)
     (h : Module.Finite K g.toLinearMap.fixedSubmodule) : Module.Finite K V := by
   rw [GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff] at hg

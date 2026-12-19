@@ -47,7 +47,7 @@ variable [Field K]
 /-- For two maps to the standard symplectic group with surjective differentials over a coefficient
 field of characteristic different from two, if a point has unipotent images whose fixed
 spaces have unequal dimensions, their joint differential is surjective. -/
-theorem derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair
+theorem _root_.BialgHom.derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair
     [NeZero (2 : K)] [Algebra R K]
     (f g : coordinateHopfAlgebra R m →ₐc[R] H)
     (hf : Surjective (derivationCompLieHom (B := K) f))
@@ -59,23 +59,21 @@ theorem derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair
     (hne : finrank K (toLin a.val).toLinearEquiv.toLinearMap.fixedSubmodule ≠
       finrank K (toLin b.val).toLinearEquiv.toLinearMap.fixedSubmodule) :
     Surjective ((derivationCompLieHom (B := K) f).prod (derivationCompLieHom (B := K) g)) := by
-  have hB : (Matrix.toBilin' (JFin m K)).IsAlt := by
-    intro v
-    rw [Matrix.toBilin'_apply', dotProduct_JFin_mulVec_self]
+  have hB := isAlt_toBilin'_JFin m K
+  have hRoundTrip (c : GLSymplecticFin m K) :
+      LinearMap.GeneralLinearGroup.ofLinearEquiv (toLin c.val).toLinearEquiv = toLin c.val :=
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv K _).symm_apply_apply _
   refine hB.prod_surjective_of_unbalanced_unipotent_pair nondegenerate_JFin.toBilin'
-    (tangentLieEquivSkewAdjoint m) _ _ hf hg (a := GLSymplecticFin.toIsometryEquiv a)
-    (b := GLSymplecticFin.toIsometryEquiv b) ?_ ?_ ?_ ?_
-  · rw [GLSymplecticFin.toIsometryEquiv_toLinearEquiv]
-    exact ha
-  · rw [GLSymplecticFin.toIsometryEquiv_toLinearEquiv]
-    exact hb
-  · rw [GLSymplecticFin.toIsometryEquiv_toLinearEquiv,
-      GLSymplecticFin.toIsometryEquiv_toLinearEquiv]
-    exact hne
+    (tangentLieEquivSkewAdjoint m) _ _ hf hg (a := (toLin a.val).toLinearEquiv)
+    (b := (toLin b.val).toLinearEquiv) ?_ ?_ hne ?_
+  · rwa [hRoundTrip]
+  · rwa [hRoundTrip]
   · intro d
     exact ⟨Derivation.adDerivation K (Derivation.pointInCounitAlgebra K (toConv x)) d,
-      by simpa only [hxa] using tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation f x d,
-      by simpa only [hxb] using tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation g x d⟩
+      by simpa only [hxa, GLSymplecticFin.toIsometryEquiv_toLinearEquiv] using
+        f.tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation x d,
+      by simpa only [hxb, GLSymplecticFin.toIsometryEquiv_toLinearEquiv] using
+        g.tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation x d⟩
 
 /-- **An unbalanced unipotent pair forces the full product.** Over a field of characteristic
 zero, let a closed subgroup of
@@ -114,8 +112,8 @@ theorem lieSubalgebra_eq_top_and_hopfIdeal_eq_bot_of_unbalanced_unipotent_pair [
   have hLie : I.lieSubalgebra (B := K) = ⊤ := by
     apply I.lieSubalgebra_eq_top_of_surjective_prod
     let A := (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) ⧸ I.toIdeal
-    have hp := derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair
-      (R := K) (K := K) (m := m) (H := A) f g
+    have hp := f.derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair
+      (R := K) (K := K) (m := m) (H := A) g
     have d {T : Type u} [CommRing T] [_root_.HopfAlgebra K T]
         (p : coordinateHopfAlgebra K m →ₐc[K] T)
         (hs : Surjective (BialgHom.mapDomain (A := L) p)) :

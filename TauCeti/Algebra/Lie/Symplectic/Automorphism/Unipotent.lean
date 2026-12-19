@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Symplectic.Automorphism.Uniqueness
 public import TauCeti.LinearAlgebra.Eigenspace.Unipotent
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Conjugation actions of unipotent automorphisms
@@ -46,9 +47,7 @@ theorem IsAlt.comp_eq_comp_of_lieConj_comp_eq_on_skewAdjoint_of_isUnipotent (hB 
     IsAlt.exists_eq_smul_of_lieConj_eq_on_skewAdjoint hB (a.trans A) (A.trans b) hConj
   by_cases! hn : Nontrivial W
   · have he : Module.End.HasEigenvalue b.toLinearMap 1 := by
-      have hMap : (↑(GeneralLinearGroup.ofLinearEquiv b) : End K W) = b.toLinearMap :=
-        LinearMap.ext fun x ↦ congrFun (GeneralLinearGroup.coe_ofLinearEquiv b) x
-      simpa only [hMap] using hb.hasEigenvalue_one
+      simpa only [GeneralLinearGroup.val_ofLinearEquiv] using hb.hasEigenvalue_one
     obtain ⟨y, hy, hy0⟩ := he.exists_hasEigenvector
     have hby : b y = y := by simpa using Module.End.mem_eigenspace_iff.mp hy
     have hv : A.symm y ≠ 0 := (map_ne_zero_iff A.symm A.symm.injective).mpr hy0
@@ -56,7 +55,9 @@ theorem IsAlt.comp_eq_comp_of_lieConj_comp_eq_on_skewAdjoint_of_isUnipotent (hB 
       apply A.injective
       have hr : A (a (A.symm y)) = c • b (A (A.symm y)) := h _
       rw [hr, map_smul, A.apply_symm_apply, hby]
-    have hc1 := ha.eigenvalue_eq_one hv hx
+    have hc1 := ha.eigenvalue_eq_one (μ := c) hv (by
+      rw [GeneralLinearGroup.val_ofLinearEquiv]
+      exact hx)
     ext x
     simpa [hc1] using h x
   · exact Subsingleton.elim _ _
