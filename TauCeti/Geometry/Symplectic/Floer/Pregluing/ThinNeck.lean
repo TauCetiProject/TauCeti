@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
+import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Thin necks of Floer cylinders converging to a broken trajectory
@@ -71,7 +73,12 @@ a level `v` reached at the offsets `c_k → ∞` is thin
 `eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`), and so is every
 window `[c_k + T, b]` beyond the last level reached at offsets `c_k ≥ 0`
 (`TauCeti.SymplecticForm.`
-`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`).
+`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`). The loop
+convergence these ask for follows from `C¹` convergence, locally uniformly: on the surface, read
+through the chart of the end
+(`TauCeti.SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`),
+and for the translates by the offsets `c_k`
+(`TauCeti.SymplecticForm.tendsto_add_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformly`).
 
 ## References
 
@@ -317,6 +324,79 @@ theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity
     ⟨by linarith, by linarith [le_max_right b (c k + T)]⟩
     ((dist_triangle _ (g (T, 0)) _).trans_lt (by linarith)) (by linarith)
     (by linarith [le_max_left b (c k + T)])
+
+/-- **The loops of readings in a chart converge.** Let maps `w_k`, `C¹` on an open set `U`,
+converge to a map `u`, `C¹` on `U`, in `C¹`, locally uniformly on `U`, and let `φ` be a `C¹` map
+sending the half-plane `(a₀, ∞) × ℝ` into `U`, such as the chart of a cylindrical end of a punctured
+surface. Then at every height `s > a₀` the loops `t ↦ w_k(φ(s, t))` converge to `t ↦ u(φ(s, t))`,
+at `t = 0` and in action. These are the hypotheses on the first level `u` of
+`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck` and, with `c_k = 0`, of
+`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`, for the readings
+`w_k ∘ φ`. -/
+theorem tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn {ι : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] (hH : Continuous (uncurry H)) {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) {w : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u U)
+    (hw : ∀ k, ContDiffOn ℝ 1 (w k) U) (hwu : TendstoLocallyUniformlyOn w u l U)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l U)
+    {φ : ℝ × ℝ → ℝ × ℝ} (hφ : ContDiff ℝ 1 φ) {a₀ : ℝ} (hφU : MapsTo φ (Ioi a₀ ×ˢ univ) U)
+    {s : ℝ} (hs : a₀ < s) :
+    Tendsto (fun k ↦ (w k ∘ φ) (s, 0)) l (𝓝 ((u ∘ φ) (s, 0))) ∧
+      Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ (w k ∘ φ) (s, t))) l
+        (𝓝 (ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t)))) := by
+  have hφ' {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f U) :
+      ContDiffOn ℝ 1 (f ∘ φ) (Ioi a₀ ×ˢ univ) :=
+    hf.comp hφ.contDiffOn hφU
+  -- On the segment `{s} × [0, 1]` the readings converge uniformly in `C¹`.
+  have h {ε : ℝ} (hε : 0 < ε) := eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le hU hw
+    hu hφ hwu hdwu (K := Icc s s ×ˢ Icc (0 : ℝ) 1) (isCompact_Icc.prod isCompact_Icc)
+    (fun z hz ↦ hφU ⟨hs.trans_le hz.1.1, mem_univ _⟩) (half_pos hε)
+  obtain ⟨h₀, h₁⟩ : TendstoUniformlyOn (fun k t ↦ (w k ∘ φ) (s, t)) (fun t ↦ (u ∘ φ) (s, t)) l
+        (Icc 0 1) ∧
+      TendstoUniformlyOn (fun k t ↦ fderiv ℝ (w k ∘ φ) (s, t)) (fun t ↦ fderiv ℝ (u ∘ φ) (s, t))
+        l (Icc 0 1) := by
+    constructor <;> refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_ <;>
+      filter_upwards [h hε] with k hk t ht <;>
+      have hkt := hk (s, t) ⟨⟨le_rfl, le_rfl⟩, ht⟩ <;>
+      rw [dist_comm, dist_eq_norm] <;>
+      linarith [norm_nonneg ((w k ∘ φ) (s, t) - (u ∘ φ) (s, t)),
+        norm_nonneg (fderiv ℝ (w k ∘ φ) (s, t) - fderiv ℝ (u ∘ φ) (s, t))]
+  exact ⟨h₀.tendsto_at ⟨le_rfl, zero_le_one⟩,
+    ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH (isOpen_Ioi.prod isOpen_univ)
+      (fun t _ ↦ ⟨hs, mem_univ t⟩) (.of_forall fun k ↦ hφ' (hw k)) (hφ' hu) h₀ h₁⟩
+
+/-- **The loops of translated half-cylinders converge.** If maps `w_k`, `C¹` on the half-plane
+`(a₀, ∞) × ℝ`, have translates `w_k(s + c_k, t)`, for offsets `c_k → ∞`, converging to a map `v`
+in `C¹`, locally uniformly, then at every height `s` the loops `t ↦ w_k(s + c_k, t)` converge to
+`t ↦ v(s, t)`, at `t = 0` and in action. These are the hypotheses on the level `v` broken off at
+the offsets `c_k` of `eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`
+and `eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`. -/
+theorem tendsto_add_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformly {ι : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] (hH : Continuous (uncurry H)) {w : ι → ℝ × ℝ → V}
+    {v : ℝ × ℝ → V} {c : ι → ℝ} {a₀ : ℝ} (hc : Tendsto c l atTop)
+    (hw : ∀ k, ContDiffOn ℝ 1 (w k) (Ioi a₀ ×ˢ univ)) (hv : ContDiff ℝ 1 v)
+    (hwv : TendstoLocallyUniformly (fun k z ↦ w k (z + (c k, 0))) v l)
+    (hdwv : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z + (c k, 0))) (fderiv ℝ v) l)
+    (s : ℝ) :
+    Tendsto (fun k ↦ w k (s + c k, 0)) l (𝓝 (v (s, 0))) ∧
+      Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ w k (s + c k, t))) l
+        (𝓝 (ω.hamiltonianAction H (fun t ↦ v (s, t)))) := by
+  have hd : (fun k ↦ fderiv ℝ (fun z ↦ w k (z + (c k, 0)))) =
+      fun k z ↦ fderiv ℝ (w k) (z + (c k, 0)) :=
+    funext fun k ↦ funext fun z ↦ fderiv_comp_add_right _
+  have h₀ := (hwv.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right (a := s)
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1)) fun _ _ ↦ mem_univ _
+  have h₁ := ((hd ▸ hdwv).tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right
+    (a := s) (isCompact_Icc (a := (0 : ℝ)) (b := 1)) fun _ _ ↦ mem_univ _
+  -- Once `c_k ≥ a₀ - s + 1`, the translates are `C¹` near the segment `{s} × [0, 1]`.
+  have hC : ∀ᶠ k in l, ContDiffOn ℝ 1 (fun z ↦ w k (z + (c k, 0))) (Ioi (s - 1) ×ˢ univ) := by
+    filter_upwards [hc.eventually_ge_atTop (a₀ - s + 1)] with k hk
+    -- The first coordinate of the translate of `z` is `z.1 + c_k`, by definition of the sum.
+    exact (hw k).comp (contDiff_id.add contDiff_const).contDiffOn
+      fun z hz ↦ ⟨show a₀ < z.1 + c k by linarith [mem_Ioi.1 hz.1], mem_univ _⟩
+  have hA := ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH
+    (isOpen_Ioi.prod isOpen_univ) (fun t _ ↦ ⟨sub_one_lt s, mem_univ t⟩) hC hv.contDiffOn h₀ h₁
+  exact ⟨by simpa only [Prod.mk_add_mk, add_zero] using h₀.tendsto_at ⟨le_rfl, zero_le_one⟩,
+    by simpa only [Prod.mk_add_mk, add_zero] using hA⟩
 
 /-! ### Cylinders
 
