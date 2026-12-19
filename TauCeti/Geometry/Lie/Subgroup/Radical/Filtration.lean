@@ -61,6 +61,8 @@ theorem mem_ucsLinearLieSubalgebraBracketRadical_succ :
         x *ᵥ v ∈ ucsLinearLieSubalgebraBracketRadical H k := by
   simp only [ucsLinearLieSubalgebraBracketRadical, LieSubmodule.ucs_succ,
     LieSubmodule.mem_toSubmodule, LieSubmodule.mem_normalizer]
+  -- The ideal acts through its Lie subalgebra. The bracket on vectors is
+  -- definitionally multiplication by the underlying matrix in both directions.
   constructor
   · intro h x hx
     obtain ⟨z, hz, rfl⟩ := mem_linearLieSubalgebraBracketRadical_iff.mp hx
