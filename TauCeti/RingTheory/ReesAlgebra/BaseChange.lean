@@ -309,7 +309,8 @@ theorem baseChangeHom_injective_of_retraction
 
 private noncomputable def rawReesSum (A σ : Type*) [CommRing A] :
     (MvPolynomial σ A)[X] →ₗ[A] (MvPolynomial σ A)[X] :=
-  Polynomial.lsum fun m ↦ (Polynomial.monomial m).restrictScalars A ∘ₗ MvPolynomial.projectIdealOfVarsPow A σ m
+  Polynomial.lsum fun m ↦
+    (Polynomial.monomial m).restrictScalars A ∘ₗ MvPolynomial.projectIdealOfVarsPow A σ m
 
 private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ A)[X]) (n : ℕ) :
     (rawReesSum A σ f).coeff n = MvPolynomial.projectIdealOfVarsPow A σ n (f.coeff n) := by
