@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Groupoid.Bibundle
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.PrincipalBundle
+public import TauCeti.Geometry.Manifold.GroupAction.ActionGroupoid.Lie.Action
 public import TauCeti.Geometry.Manifold.GroupAction.ActionGroupoid.Lie.Basic
 public import TauCeti.Geometry.Manifold.Groupoid.Bibundle
 import TauCeti.Geometry.Manifold.Submersion.Split
@@ -27,7 +28,9 @@ the Morita bibundle comparing the slice presentation of `M ⧸ G` with the actio
 * **The action groupoid acts on `P` along `π`.** The arrow of `G ⋉ M` from `z` to `g • z` sends a
   point `(x, t)` over `z` to `(x, t g⁻¹)`, which lies over `g • z`
   (`TauCeti.GroupoidAction.instActionCategorySliceBundleMap`). This is the right action
-  `(x, t) · k = (x, t k)` of `G` on `P`, written as a left action of `G ⋉ M`.
+  `(x, t) · k = (x, t k)` of `G` on `P`, written as a left action (`TauCeti.sliceBundleMulAction`),
+  for which `π` is equivariant (`TauCeti.sliceBundleMapHom`); so it is the action of `G ⋉ M` on an
+  equivariant map, `TauCeti.GroupoidAction.instActionCategory`.
 * **The two actions commute** (`TauCeti.GroupoidAction.isBibundle_sliceBundleProj_sliceBundleMap`):
   `Γ_σ` multiplies the group coordinate on the left and `G ⋉ M` on the right, each preserving the
   other's anchor.
@@ -62,6 +65,8 @@ The slice presentation of a locally free level of a moment map is an instance.
 
 ## Main definitions
 
+* `TauCeti.sliceBundleMulAction`: the right action of `G` on `X × G`, written as a left action.
+* `TauCeti.sliceBundleMapHom`: the map `π`, equivariant for this action.
 * `TauCeti.GroupoidAction.instActionCategorySliceBundleMap`: the action of `G ⋉ M` on `P` along
   `π`.
 
@@ -95,6 +100,46 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
+section MulAction
+
+variable {G M X : Type*} [Group G] [MulAction G M] {σ : X → M}
+
+variable (G X) in
+/-- The right action `(x, t) · k = (x, t k)` of `G` on the principal bundle `X × G`, written as the
+left action `k • (x, t) = (x, t k⁻¹)`. It is not an instance: `X × G` carries other actions of
+`G`, such as left multiplication on the second factor. -/
+abbrev sliceBundleMulAction : MulAction G (X × G) where
+  smul k q := (q.1, q.2 * k⁻¹)
+  one_smul q := Prod.ext rfl ((congrArg (q.2 * ·) inv_one).trans (mul_one q.2))
+  mul_smul k k' q := Prod.ext rfl
+    ((congrArg (q.2 * ·) (mul_inv_rev k k')).trans (mul_assoc q.2 k'⁻¹ k⁻¹).symm)
+
+/-- The element `k` acts on `(x, t)` by `(x, t k⁻¹)`. -/
+@[simp]
+theorem sliceBundleMulAction_smul (k : G) (q : X × G) :
+    letI := sliceBundleMulAction G X
+    k • q = (q.1, q.2 * k⁻¹) :=
+  (rfl)
+
+variable (G σ) in
+/-- The map `(x, t) ↦ t⁻¹ • σ x` is equivariant for the right action of `G` on `X × G`
+(`TauCeti.sliceBundleMulAction`): `(t k⁻¹)⁻¹ • σ x = k • t⁻¹ • σ x`. -/
+@[expose]
+def sliceBundleMapHom :
+    letI := sliceBundleMulAction G X
+    X × G →[G] M :=
+  letI := sliceBundleMulAction G X
+  { toFun := sliceBundleMap σ
+    map_smul' k q := by rw [sliceBundleMulAction_smul, sliceBundleMap_mk_mul, inv_inv]; rfl }
+
+@[simp]
+theorem coe_sliceBundleMapHom :
+    letI := sliceBundleMulAction G X
+    ⇑(sliceBundleMapHom G σ) = sliceBundleMap σ :=
+  (rfl)
+
+end MulAction
+
 namespace GroupoidAction
 
 variable {G M X : Type*} [Group G] [MulAction G M] {σ : X → M}
@@ -112,14 +157,9 @@ theorem isPrincipal_inducedActionCategoryProd :
     refine ⟨a, ⟨ha, rfl⟩, fun b ⟨hb, hbq⟩ ↦ ?_⟩
     -- An arrow out of `x` carrying `(x, t)` to `(y, s)` ends at `y` and is labelled `s t⁻¹`, and
     -- an arrow of the slice presentation is determined by its endpoints and its label.
-    simp only [act_inducedActionCategoryProd, Prod.ext_iff] at hbq
-    obtain ⟨x, y, f⟩ := a
-    obtain ⟨x', y', f'⟩ := b
-    obtain rfl : x' = x := hb.trans ha.symm
-    obtain rfl : y' = y := hbq.1
-    obtain rfl : f' = f :=
-      InducedCategory.hom_ext (Functor.Elements.hom_ext (mul_right_cancel hbq.2))
-    rfl
+    have hr : b.right = a.right := congrArg Prod.fst hbq
+    have hh : b.hom.hom.hom * q.2 = a.hom.hom.hom * q.2 := congrArg Prod.snd hbq
+    exact ActionCategory.inducedCategory_total_ext (hb.trans ha.symm) hr (mul_right_cancel hh)
 
 /-- The arrow of the slice presentation carrying `(x, t)` to `(y, s)` is labelled `s t⁻¹`. -/
 @[simp]
@@ -136,23 +176,14 @@ variable (σ) in
 /-- **The action groupoid acts on the principal bundle of a slice presentation.** The arrow of
 `G ⋉ M` labelled `g`, from `z` to `g • z`, sends a point `(x, t)` of `X × G` lying over `z`,
 `t⁻¹ • σ x = z`, to `(x, t g⁻¹)`, which lies over `g • z`. This is the right action
-`(x, t) · k = (x, t k)` of `G`, written as a left action of `G ⋉ M` along `π`. -/
+`(x, t) · k = (x, t k)` of `G`, written as a left action of `G ⋉ M` along `π`: the action of
+`G ⋉ M` on the equivariant map `TauCeti.sliceBundleMapHom`
+(`TauCeti.GroupoidAction.instActionCategory`). -/
 instance instActionCategorySliceBundleMap :
     GroupoidAction (ActionCategory G M)
-      fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q) where
-  act a q _ := (q.1, q.2 * (a.hom.hom : G)⁻¹)
-  p_act a q h := by
-    -- The target of `a` is the translate of its source `π q` by its label.
-    obtain ⟨a₁, a₂, g⟩ := a
-    have h₁ : a₁.back = sliceBundleMap σ q :=
-      (congrArg ActionCategory.back h).trans (ActionCategory.coe_back _)
-    have hg : (g.hom : G) • a₁.back = a₂.back := g.map_val
-    rw [sliceBundleMap_mk, mul_inv_rev, inv_inv, mul_smul, ← sliceBundleMap_apply (σ := σ) q, ← h₁,
-      hg]
-    exact ActionCategory.back_coe a₂
-  act_unit q := Prod.ext rfl (by simp only [ActionCategory.id_hom, inv_one, mul_one])
-  act_comp a b q _ hab := by
-    simp only [ActionCategory.comp_hom_hom, mul_inv_rev, mul_assoc]
+      fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q) :=
+  letI := sliceBundleMulAction G X
+  instActionCategory (sliceBundleMapHom G σ)
 
 /-- The arrow of `G ⋉ M` labelled `g` sends `(x, t)` to `(x, t g⁻¹)`. -/
 @[simp]
@@ -160,7 +191,8 @@ theorem act_actionCategory_sliceBundleMap (a : Quiver.Total (ActionCategory G M)
     (h : a.left = ActionCategory.objEquiv G M (sliceBundleMap σ q)) :
     act (p := fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q)) a q h =
       (q.1, q.2 * (a.hom.hom : G)⁻¹) :=
-  (rfl)
+  letI := sliceBundleMulAction G X
+  (act_actionCategory (sliceBundleMapHom G σ) a q h).trans (sliceBundleMulAction_smul _ q)
 
 /-- **The arrows of `G ⋉ M` act principally over the projection to `X`.** Two points `(x, t)` and
 `(x, s)` over the same object are related by exactly one arrow of `G ⋉ M`, the arrow labelled
@@ -241,10 +273,7 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd
   set hs := InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul (σ := σ)
     hΦ.isLocalHomeomorph
   let := hs.chartedSpaceComap (H := K)
-  have hπ := isLocalDiffeomorph_sliceBundleMap hΦ
-  have hsub : Manifold.IsSubmersion (J.prod I) I' ∞ (sliceBundleMap σ : X × G → M) :=
-    (hπ.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv (by simp)
-      fun q ↦ ((hπ q).mfderivToContinuousLinearEquiv (by simp)).surjective).isSubmersion
+  have hsub := (isLocalDiffeomorph_sliceBundleMap hΦ).isSubmersion (by simp)
   refine ⟨GroupoidAction.isPrincipal_inducedActionCategoryProd,
     surjective_sliceBundleMap_iff.2 hsurj, hsub, ?_⟩
   let := hsub.fiberPairsChartedSpace (by simp)
@@ -275,23 +304,33 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd
     refine (contMDiff_fst.comp hemb.fst).congr fun z ↦ ?_
     exact GroupoidAction.isPrincipal_inducedActionCategoryProd.div_left z.property
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [J.Boundaryless]
+  [IsManifold J ∞ X] in
+/-- The right action `k • (x, t) = (x, t k⁻¹)` of a Lie group `G` on `X × G`
+(`TauCeti.sliceBundleMulAction`) is smooth. -/
+theorem contMDiffSMul_sliceBundleMulAction :
+    letI := sliceBundleMulAction G X
+    ContMDiffSMul I (J.prod I) ∞ G (X × G) := by
+  let := sliceBundleMulAction G X
+  refine ⟨?_⟩
+  simp only [sliceBundleMulAction_smul]
+  exact (contMDiff_fst.comp contMDiff_snd).prodMk
+    ((contMDiff_snd.comp contMDiff_snd).mul contMDiff_fst.inv)
+
 open scoped ActionGroupoid in
 /-- **The action groupoid acts smoothly on the principal bundle.** For a smooth action of a Lie
 group `G` on `M` and a smooth `σ`, the action of the Lie groupoid `G ⋉ M`, with the product atlas
 of labels and sources on its arrows, on `X × G` along `π (x, t) = t⁻¹ • σ x`, the arrow labelled
-`g` sending `(x, t)` to `(x, t g⁻¹)`, is smooth. -/
+`g` sending `(x, t)` to `(x, t g⁻¹)`, is smooth. This is
+`TauCeti.ActionGroupoid.isLieGroupoidAction` for the smooth equivariant map
+`TauCeti.sliceBundleMapHom`. -/
 theorem isLieGroupoidAction_actionCategory_sliceBundleMap [ContMDiffSMul I I' ∞ G M] [T2Space M]
     [SecondCountableTopology G] [SecondCountableTopology M] (hσ : ContMDiff J I' ∞ σ) :
     IsLieGroupoidAction I' (I.prod I') (J.prod I)
       fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q) :=
-  isLieGroupoidAction_of_eq I' (I.prod I')
-    (ActionGroupoid.contMDiff_objEquiv (contMDiff_sliceBundleMap hσ))
-    (Φ := fun r : Quiver.Total (ActionCategory G M) × (X × G) ↦
-      (r.2.1, r.2.2 * (r.1.hom.hom : G)⁻¹))
-    ((contMDiff_fst.comp contMDiff_snd).prodMk ((contMDiff_snd.comp contMDiff_snd).mul
-      ((contMDiff_inv I ∞).comp
-        ((ActionGroupoid.contMDiff_productLabel I I' ∞ G M).comp contMDiff_fst))))
-    fun _ ↦ rfl
+  letI := sliceBundleMulAction G X
+  haveI := contMDiffSMul_sliceBundleMulAction (I := I) (J := J) (G := G) (X := X)
+  ActionGroupoid.isLieGroupoidAction I I' (sliceBundleMapHom G σ) (contMDiff_sliceBundleMap hσ)
 
 omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] in
 open scoped ActionGroupoid in
@@ -305,7 +344,7 @@ theorem isPrincipalLieGroupoidAction_actionCategory_sliceBundleMap [ContMDiffSMu
       (fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q)) (sliceBundleProj G σ) where
   isPrincipal := GroupoidAction.isPrincipal_actionCategory_sliceBundleMap
   surjective x := ⟨(x, 1), rfl⟩
-  isSubmersion := Manifold.isSubmersion_fst
+  isSubmersion := isSubmersion_sliceBundleProj σ
   contMDiff_div := by
     have hfst := Manifold.isSubmersion_fst (I := J) (J := I) (n := ∞) (M := X) (N := G)
     let := hfst.fiberPairsChartedSpace (by simp)
