@@ -34,9 +34,12 @@ dominated by a fixed function of finite `Lᵖ` seminorm that converge almost eve
 converging `Lᵖ` seminorms. -/
 theorem tendsto_eLpNorm_of_ae_tendsto {l : Filter κ}
     [l.IsCountablyGenerated] (hp : p ≠ ∞) {e : κ → Ω → ℝ≥0∞} {g G : Ω → ℝ≥0∞}
-    (he : ∀ t, AEMeasurable (e t) μ) (hg : AEMeasurable g μ) (hG : eLpNorm G p μ < ∞)
+    (he : ∀ t, AEMeasurable (e t) μ) (hG : eLpNorm G p μ < ∞)
     (hle : ∀ t, ∀ᵐ ω ∂μ, e t ω ≤ G ω) (hlim : ∀ᵐ ω ∂μ, Tendsto (fun t ↦ e t ω) l (𝓝 (g ω))) :
     Tendsto (fun t ↦ eLpNorm (e t) p μ) l (𝓝 (eLpNorm g p μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hg : AEMeasurable g μ := aemeasurable_of_tendsto_metrizable_ae l he hlim
   rcases eq_or_ne p 0 with rfl | hp0
   · rw [eLpNorm_exponent_zero hg.aestronglyMeasurable]
     exact tendsto_const_nhds.congr fun t ↦

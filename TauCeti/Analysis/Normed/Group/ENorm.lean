@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
@@ -24,8 +23,8 @@ limit is at most the supremum of the extended norms of the terms
 
 For a family `g` indexed by an order, the suprema of extended norms over tails control
 convergence at the two ends. If `g j → y` as `j → -∞`, then `⨆ j ≤ a, ‖g j - y‖ₑ → 0` as
-`a → -∞` (`TauCeti.tendsto_iSup_eNorm_sub_atBot`). If `g` converges as `j → ∞`, its oscillation
-`⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to zero as `b → ∞`
+`a → -∞` (`TauCeti.tendsto_iSup_eNorm_sub_const_atBot`). If `g` converges as `j → ∞`, its
+oscillation `⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to zero as `b → ∞`
 (`TauCeti.tendsto_iSup_eNorm_sub_atTop`).
 -/
 
@@ -70,7 +69,7 @@ theorem eNorm_le_iSup_eNorm_of_tendsto {l : Filter ι} [l.NeBot] {g : ι → E} 
 
 /-- If `g j → y` as `j → -∞`, the distance of `g` from `y` up to time `a` tends to zero as
 `a → -∞`. -/
-theorem tendsto_iSup_eNorm_sub_atBot [SemilatticeInf ι] [Nonempty ι] {g : ι → E} {y : E}
+theorem tendsto_iSup_eNorm_sub_const_atBot [SemilatticeInf ι] [Nonempty ι] {g : ι → E} {y : E}
     (hg : Tendsto g atBot (𝓝 y)) :
     Tendsto (fun a ↦ ⨆ (j) (_ : j ≤ a), ‖g j - y‖ₑ) atBot (𝓝 0) := by
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_

@@ -16,7 +16,7 @@ import Mathlib.Order.Filter.AtTopBot.Basic
 
 Along the product filter `atBot ×ˢ atTop` on pairs `(a, b)`, which sends the left endpoint of a
 window `[a, b]` to `-∞` and the right endpoint to `∞`, the window is eventually nonempty:
-`a ≤ b` (`Filter.eventually_fst_le_snd_atBot_prod_atTop`).
+`a ≤ b` (`TauCeti.eventually_fst_le_snd_atBot_prod_atTop`).
 
 A property of the points of a linear order that holds near `-∞` and near `∞` holds outside
 `(a, b)` for every `a` far enough to the left and every `b` far enough to the right
@@ -27,7 +27,9 @@ the intervals outside which the path stays in the set.
 
 public section
 
-namespace Filter
+open Filter
+
+namespace TauCeti
 
 /-- Along `atBot ×ˢ atTop`, the first coordinate is eventually at most the second. -/
 theorem eventually_fst_le_snd_atBot_prod_atTop {α : Type*} [Preorder α] :
@@ -37,12 +39,6 @@ theorem eventually_fst_le_snd_atBot_prod_atTop {α : Type*} [Preorder α] :
   obtain ⟨c⟩ := hα
   filter_upwards [prod_mem_prod (Iic_mem_atBot c) (Ici_mem_atTop c)] with t ht
   exact le_trans ht.1 ht.2
-
-end Filter
-
-open Filter
-
-namespace TauCeti
 
 /-- A property holding near `-∞` and near `∞` holds outside `(a, b)` for every `a` far enough to
 the left and every `b` far enough to the right, and then `a ≤ b`. -/
