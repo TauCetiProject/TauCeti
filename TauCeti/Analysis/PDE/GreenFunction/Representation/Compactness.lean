@@ -69,8 +69,8 @@ theorem continuous_integral_ballGreenKernelL1 (n : ℕ) :
   obtain ⟨C, hC⟩ := (continuous_ballGreenKernelL1 n).bounded_above_of_compact_support
     (.intro (isCompact_closedBall 0 1) fun x hx =>
       ballGreenKernelL1_of_notMem_ball fun h => hx (ball_subset_closedBall h))
-  exact FiniteMeasure.continuous_integral
-    (BoundedContinuousFunction.ofNormedAddCommGroup _ (continuous_ballGreenKernelL1 n) C hC)
+  exact FiniteMeasure.continuous_integral_of_continuous_of_norm_le C
+    (continuous_ballGreenKernelL1 n) hC
 
 /-- **Weak compactness of Green potentials.** Let `ν k` be measures on `ℝⁿ` whose masses on the unit
 ball `B` are bounded by a common constant `C`. Then along a subsequence `ν (φ k)`, the Green
