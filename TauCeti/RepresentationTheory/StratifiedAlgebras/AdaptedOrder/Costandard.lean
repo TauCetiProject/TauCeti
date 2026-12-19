@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.CommonFactor
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
 import Mathlib.Order.Preorder.Finite
-import TauCeti.CategoryTheory.Abelian.Projective.Envelope
+import TauCeti.CategoryTheory.Abelian.Projective.CoverEnvelope
 
 /-!
 # Costandards and maximal labels
@@ -38,20 +38,10 @@ variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
 
 variable {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
 
-include hι in
-/-- The projective support of a costandard is contained in the lower set of its label. -/
-theorem supportedOn_costandard [LE I] [∀ i, Injective (E i)] (i : I) :
-    D.supportedOn {j | j ≤ i} (costandard E i) := by
-  refine (D.supportedOn_iff _ _).mpr fun j hj f ↦ ?_
-  by_contra hf
-  obtain ⟨g, hg⟩ :=
-    ((D.cover j).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono (hι j)).mp ⟨f, hf⟩
-  exact hg (costandard_hom_eq_zero E i j hj g)
-
 variable [Preorder I]
 
 /-- At a maximal label every map into the envelope lands in the costandard. -/
-theorem IsAdapted.exists_costandardLift_of_maximal (h : IsAdapted D)
+theorem IsAdapted.exists_comp_costandardι_eq_of_maximal (h : IsAdapted D)
     {u : D.L i ⟶ E i} (hu : IsEssentialMono u)
     (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k)
     (g : M ⟶ E i) (hE : ∀ j, ¬ j ≤ i → ∃ t : D.L j ⟶ E j, IsEssentialMono t) :
@@ -100,7 +90,7 @@ theorem IsAdapted.exists_support_pair [∀ i, Injective (E i)] (h : IsAdapted D)
     rw [← Category.assoc, e, zero_comp]
   · obtain ⟨u, hu⟩ :=
       ((D.cover k).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono (hι k)).mp hk.prop
-    obtain ⟨v, hv⟩ := h.exists_costandardLift_of_maximal (hι k) hmax u
+    obtain ⟨v, hv⟩ := h.exists_comp_costandardι_eq_of_maximal (hι k) hmax u
       (fun l _ ↦ ⟨ι l, hι l⟩)
     exact ⟨factorThruImage f ≫ v, fun e ↦ hu (by
       rw [← hv, zero_of_epi_comp _ e, zero_comp])⟩

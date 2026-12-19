@@ -45,6 +45,12 @@ theorem supportedOn_iff (s : Set I) (M : ModuleCat.{v} R) :
   rw [supportedOn, rightOrthogonal_ofObj_iff]
   exact ⟨fun h j hj ↦ h ⟨j, hj⟩, fun h j ↦ h j j.property⟩
 
+/-- A nonzero map from a covering projective detects a label in any support bound. -/
+theorem mem_of_supportedOn_of_ne_zero {s : Set I} {M : ModuleCat.{v} R} {k : I}
+    (hM : D.supportedOn s M) (f : D.P k ⟶ M) (hf : f ≠ 0) : k ∈ s := by
+  by_contra hk
+  exact hf ((D.supportedOn_iff s M).mp hM k hk f)
+
 /-- Every module is supported on the full set of labels. -/
 @[simp]
 theorem supportedOn_univ : D.supportedOn Set.univ = ⊤ := by
