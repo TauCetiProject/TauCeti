@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
 public import TauCeti.Geometry.Sphere.Circle
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 import Mathlib.Topology.Semicontinuity.Basic
 
 /-!

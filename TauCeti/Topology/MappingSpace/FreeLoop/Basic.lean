@@ -64,6 +64,9 @@ is homotopy equivalent to `S¹`.
 
 * `TauCeti.ClosedUnitPath`, `TauCeti.circleMapHomeomorphClosedUnitPath`:
   `C(Circle, Q) ≃ₜ {p : C(I, Q) // p 0 = p 1}`.
+* `TauCeti.circleMapHomeomorphClosedUnitPath_symm_unitToCircle` and
+  `TauCeti.circleMapHomeomorphClosedUnitPath_symm_one`: reading the inverse free loop at
+  `unitToCircle t` and at `1`.
 * `TauCeti.unitAddCircleMapHomeomorphClosedUnitPath`: the same for maps from `UnitAddCircle`.
 * `GenLoop.exists_unitAddCircle_apply_eq`: a generalized loop of dimension one is traced by a map
   from `UnitAddCircle`.
@@ -359,12 +362,6 @@ theorem circleMapHomeomorphClosedUnitPath_const (q : Q) :
     circleMapHomeomorphClosedUnitPath (ContinuousMap.const Circle q) =
       ⟨ContinuousMap.const I q, rfl⟩ :=
   Subtype.ext (ContinuousMap.ext fun _ ↦ circleMapHomeomorphClosedUnitPath_apply _ _)
-
-@[simp]
-theorem circleMapHomeomorphClosedUnitPath_symm_const (q : Q) :
-    circleMapHomeomorphClosedUnitPath.symm ⟨ContinuousMap.const I q, rfl⟩ =
-      ContinuousMap.const Circle q :=
-  circleMapHomeomorphClosedUnitPath.injective (by simp)
 
 /-- **Maps from `UnitAddCircle` are closed unit-interval paths**:
 `circleMapHomeomorphClosedUnitPath` after identifying `UnitAddCircle` with `Circle` by
