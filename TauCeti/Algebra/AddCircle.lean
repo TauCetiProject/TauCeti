@@ -48,7 +48,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   a class in `AddCircle p`.
 * `AddCircle.coe_eq_coe_iff_exists_zsmul`: two elements have the same class in `AddCircle p`
   exactly when they differ by an integer multiple of `p`, and
-  `AddCircle.eq_of_coe_eq_of_abs_sub_lt`: two such elements closer than `p` are equal.
+  `AddCircle.eq_of_coe_eq_of_abs_sub_lt`: two such elements closer than `p` are equal, so that
+  `AddCircle.coe_ne_coe_of_lt_of_lt_add`: `a < b < a + p` have distinct classes.
 * `AddCircle.exists_pi_coe_eq`: every point of a torus `(𝕜 / pℤ)^ι` lifts to `𝕜^ι`, and
   `AddCircle.pi_coe_eq_zero_iff`: a lift of `0` is a family of integer multiples of `p`.
 * `AddCircle.intCast_floor_equivIco_add`: the floor of the sum of two representatives in
@@ -177,6 +178,14 @@ theorem eq_of_coe_eq_of_abs_sub_lt {𝕜 : Type*} [AddCommGroup 𝕜] [LinearOrd
     exact hd
   exact injOn_coe_Ico p (min a b) ⟨min_le_left a b, (le_max_left a b).trans_lt hd'⟩
     ⟨min_le_right a b, (le_max_right a b).trans_lt hd'⟩ hab
+
+/-- Two elements `a < b < a + p` have distinct classes in `AddCircle p`. -/
+theorem coe_ne_coe_of_lt_of_lt_add {𝕜 : Type*} [AddCommGroup 𝕜] [LinearOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] {p a b : 𝕜} (hab : a < b) (hb : b < a + p) :
+    (a : AddCircle p) ≠ b := fun h ↦
+  hab.ne (eq_of_coe_eq_of_abs_sub_lt h (by
+    rw [abs_sub_comm, abs_of_pos (sub_pos.2 hab)]
+    exact sub_lt_iff_lt_add'.2 hb))
 
 /-- Every point of a torus `(𝕜 / pℤ)^ι` is the class of a family of representatives in `𝕜^ι`.
 This is `Function.Surjective.comp_left` for the quotient map, stated with the coordinatewise
