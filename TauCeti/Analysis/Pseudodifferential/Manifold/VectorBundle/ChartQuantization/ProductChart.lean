@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Quantization.ProductChart
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift
@@ -58,7 +59,7 @@ tensor products, on pure tensors. Summing them over the charts of `P` and a part
 Along the way the chart term of `P` is read in its own chart
 (`OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization`), and the
 uncut lift of `a ⊗ 1` acts on the slices of a reading
-(`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_finAddLinearIsometryEquivProd`), where
+(`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv`), where
 `(a ⊗ 1) (v ⊗ w) = a v ⊗ w` (`TauCeti.ProjectiveTensor.mapL_id_comp_tmulL_flip`).
 
 ## References
@@ -205,7 +206,7 @@ private theorem quantizeSchwartzValue_rTensor_comp_sectionCutoffPushforwardSchwa
             (EuclideanSpace.finAddEquivProd z).1 ⊗ₜ
           τ.continuousLinearMapAt ℂ (e'.symm (EuclideanSpace.finAddEquivProd z).2)
             (u (e'.symm (EuclideanSpace.finAddEquivProd z).2))) := by
-  rw [Symbol.quantizeSchwartzValue_comp_prodMap_fstL_finAddLinearIsometryEquivProd,
+  rw [Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd,
     EuclideanSpace.fst_finAddLinearIsometryEquivProd,
     withLpSliceLeftCLM_sectionCutoffPushforwardSchwartz_tmul he he' t₀ τ hψ hθ' hσ,
@@ -585,7 +586,7 @@ private theorem quantizeSchwartzValue_lTensor_comp_sectionCutoffPushforwardSchwa
           quantizeSchwartzValue b.toSymbol.coefficient
             (e'.sectionCutoffPushforwardSchwartz he' τ₀ ψ hψ u)
             (EuclideanSpace.finAddEquivProd z).2) := by
-  rw [Symbol.quantizeSchwartzValue_comp_prodMap_sndL_finAddLinearIsometryEquivProd,
+  rw [Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd,
     EuclideanSpace.fst_finAddLinearIsometryEquivProd,
     withLpSliceRightCLM_sectionCutoffPushforwardSchwartz_tmul he he' t τ₀ hψ hθ' hσ,
