@@ -219,7 +219,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
     Chow.classIntersectionNumber k Y (T.picardHom a).toMul (T.picardHom b).toMul =
       Chow.classIntersectionNumber k X a.1.toMul b.1.toMul -
         ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ) := by
-  induction n, Y, T, hY, hOver, hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+  induction Y, n, T, hY, hOver, hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
   | nil => simp
   | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
     have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
@@ -281,7 +281,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     LineBundleClass.mk (Y.canonicalBundle k 2) =
       LineBundleClass.pullback T.toBase (LineBundleClass.mk (X.canonicalBundle k 2)) *
         ∏ i, T.exceptionalClass i := by
-  induction n, Y, T, hY, hOver, hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+  induction Y, n, T, hY, hOver, hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
   | nil =>
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]
