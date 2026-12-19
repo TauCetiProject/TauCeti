@@ -583,8 +583,9 @@ section Coproduct
 
 open Limits
 
+/-- The disjoint union of component families on a finite family of schemes. -/
 -- A reducible definition, so that `(sigmaSNCData X C).ι` is definitionally `Σ i, (C i).ι`.
-private noncomputable abbrev sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+noncomputable abbrev sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) : (∐ X).SNCData where
   ι := Σ i, (C i).ι
   comp p := ((C p.1).comp p.2).map (Sigma.ι X p.1)
@@ -602,7 +603,8 @@ private theorem comap_comp_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι
       TopologicalSpace.Opens.coe_disjoint.mpr (disjoint_opensRange_sigmaι X j i hij)
   exact hdisj.mono_left hsub
 
-private theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+/-- Restricting the divisor of `sigmaSNCData` to a summand recovers that summand's divisor. -/
+theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (i : ι) :
     (sigmaSNCData X C).divisor.comap (Sigma.ι X i) = (C i).divisor := by
   rw [SNCData.divisor_def, SNCData.divisor_def, comap_prod]
@@ -618,7 +620,8 @@ private theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι �
     rw [one_eq_top]
     exact comap_comp_sigmaSNCData_of_ne X C hij q
 
-private theorem comap_stratum_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+/-- A stratum of `sigmaSNCData` involving a component from another summand restricts to `⊤`. -/
+theorem comap_stratum_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι} {i : ι}
     (hi : ∃ p ∈ J, p.1 ≠ i) :
     ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) = ⊤ := by
@@ -628,7 +631,9 @@ private theorem comap_stratum_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X :
     comap_comp_sigmaSNCData_of_ne X C hji q
   exact top_unique (hcomp ▸ comap_mono (Sigma.ι X i) (Finset.le_sup hp))
 
-private theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
+/-- A stratum of `sigmaSNCData` whose components all lie in one summand restricts to the
+corresponding stratum of that summand. -/
+theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
     (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (Σ j, (C j).ι)}
     (i : ι) (hi : ∀ p ∈ J, p.1 = i) :
     ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) =
@@ -644,7 +649,8 @@ private theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
   conv_lhs => rw [← himage, Finset.sup_image]
   exact Finset.sup_congr rfl fun q _ ↦ comap_map_of_isClosedImmersion_comp _ _
 
-private theorem support_stratum_sigmaSNCData_subset_range {ι : Type u} [Fintype ι]
+/-- The support of a stratum of `sigmaSNCData` containing `p` lies in the summand of `p`. -/
+theorem support_stratum_sigmaSNCData_subset_range {ι : Type u} [Fintype ι]
     (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι}
     {p : (sigmaSNCData X C).ι} (hp : p ∈ J) :
     (((sigmaSNCData X C).stratum J).support : Set ↥(∐ X)) ⊆ Set.range (Sigma.ι X p.1) := by
