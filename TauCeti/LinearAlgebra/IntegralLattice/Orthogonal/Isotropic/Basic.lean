@@ -33,6 +33,8 @@ nondegeneracy beyond unimodularity nor any definiteness is assumed.
 
 * `TauCeti.IntegralLattice.exists_isPrimitive_integralNorm_eq_zero`: an isotropic rational form
   has a primitive isotropic lattice vector.
+* `TauCeti.IntegralLattice.bijective_restrict_span_pair`: perfectness on the plane spanned
+  by an isotropic vector and a partner pairing to `1`.
 * `TauCeti.IntegralLattice.hyperbolicPlaneSplittingIsometry`: a hyperbolic pair `v, w` splits
   off a copy of `U`, with its orthogonal complement as the second summand.
 * `TauCeti.IntegralLattice.IsUnimodular.exists_isometry_hyperbolicPlane_orthogonalSum`: an
@@ -108,7 +110,7 @@ private theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
 
 /-- The integral form restricted to the plane spanned by an isotropic vector and a partner is
 bijective onto the dual, since its Gram matrix is invertible over `ℤ`. -/
-private theorem bijective_restrict_span_pair :
+theorem bijective_restrict_span_pair :
     Function.Bijective (L.integralForm.restrict (span ℤ (Set.range ![v, w]))) :=
   (LinearMap.BilinForm.isModular_one_iff.mp (LinearMap.BilinForm.isModular_restrict_span_range
     (one_mem _) (L.integralForm_pair hv hvw) L.isUnit_det_pair)).bijective_left

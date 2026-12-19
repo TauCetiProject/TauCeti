@@ -18,6 +18,7 @@ import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -139,6 +140,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   orthogonal complements of an arbitrary bilinear form.
 * `LinearMap.BilinForm.two_mul_finrank_le_finrank_of_le_orthogonal`: a totally isotropic subspace
   of a nondegenerate bilinear space has at most half the ambient dimension.
+* `LinearMap.BilinForm.isTorsionFree_quotient_orthogonal`: the quotient by an orthogonal
+  complement is torsion-free over a commutative ring.
 * `LinearMap.two_mul_finrank_le_finrank_of_apply_eq_zero_of_injective`: the same bound for a
   subspace on which an injective bilinear map with values in a line vanishes.
 * `LinearMap.mem_of_apply_eq_zero_of_two_mul_finrank_eq`: such a subspace of exactly half the
@@ -154,6 +157,21 @@ public section
 namespace LinearMap.BilinForm
 
 variable {K V : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V]
+
+/-- An isotropic vector belongs to the orthogonal complement of its span. -/
+theorem self_mem_orthogonal_span_singleton (B : LinearMap.BilinForm K V) {δ : V}
+    (h0 : B δ δ = 0) : δ ∈ B.orthogonal (K ∙ δ) := by
+  apply mem_orthogonal_iff.mpr
+  intro z hz
+  obtain ⟨k, rfl⟩ := Submodule.mem_span_singleton.mp hz
+  simp [h0]
+
+/-- A vector orthogonal to the span of a family is orthogonal to each generator. -/
+theorem orthogonal_span_range_le_orthogonal_span_singleton (B : LinearMap.BilinForm K V)
+    {ι : Type*} (f : ι → V) (i : ι) :
+    B.orthogonal (Submodule.span K (Set.range f)) ≤ B.orthogonal (K ∙ f i) :=
+  B.orthogonal_le ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    (Submodule.subset_span ⟨i, rfl⟩))
 
 /-- The restriction of a bilinear form to a submodule is right-separating exactly when the
 submodule meets its orthogonal complement only in zero. No reflexivity is needed. -/
@@ -212,6 +230,12 @@ theorem apply_eq_zero_of_mem_span {B : LinearMap.BilinForm K V} {s t : Set V}
 theorem mem_orthogonal_span_pair_iff {B : LinearMap.BilinForm K V} {x y u : V} :
     u ∈ B.orthogonal (Submodule.span K {x, y}) ↔ B x u = 0 ∧ B y u = 0 := by
   simp [orthogonal, Submodule.mem_orthogonalBilin_span]
+
+/-- Orthogonality to the span of a family can be tested on its generators. -/
+theorem mem_orthogonal_span_range_iff {ι : Type*} {B : LinearMap.BilinForm K V}
+    {f : ι → V} {u : V} :
+    u ∈ B.orthogonal (Submodule.span K (Set.range f)) ↔ ∀ i, B (f i) u = 0 := by
+  rw [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
 
 /-- In a family of pairwise orthogonal submodules, the sums of the members indexed by two disjoint
 sets are orthogonal. -/
@@ -610,6 +634,15 @@ namespace LinearMap.BilinForm
 open Module
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The quotient by the orthogonal complement of a submodule is torsion-free. -/
+instance isTorsionFree_quotient_orthogonal (B : LinearMap.BilinForm R M) (S : Submodule R M) :
+    Module.IsTorsionFree R (M ⧸ B.orthogonal S) := by
+  refine Submodule.isTorsionFree_quotient_iff.mpr fun r x hr hx ↦
+    mem_orthogonal_iff.mpr fun y hy ↦ ?_
+  have h := mem_orthogonal_iff.mp hx y hy
+  rw [map_smul, smul_eq_mul] at h
+  exact hr.left (h.trans (mul_zero r).symm)
 
 /-- For an anisotropic form, a vector `c` of a submodule `W` that is orthogonal to the kernel of a
 linear map `f` on `W` is determined by `f c`: the difference of two such vectors lies in `ker f`
