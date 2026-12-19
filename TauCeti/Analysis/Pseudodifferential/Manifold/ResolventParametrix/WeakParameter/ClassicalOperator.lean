@@ -324,7 +324,8 @@ theorem exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub_of_expansi
   have hJ := congrArg (fun L ↦ (Real.sin (Real.pi * σ) / Real.pi) • L)
     (comp_integral_chartSobolevExpansionResolventParametrix he hp b hμ hφ (ψ₁ := ψ₁) (θ := θ) hd
       K hRneg σ (integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix he hμ hφ hd
-        hPe hφψ hψψ₁ hψ₁θ ha hRneg hp b hK0 hK0 hpa' hA h hpos hker hσ0 hσ1'))
+        (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφψ hψψ₁ hψ₁θ ha
+        hRneg hp b hK0 hK0 hpa' hA h hpos hker hσ0 hσ1'))
   rw [hBal] at hJ
   have hgs : (s : ℝ) * d ≤ 0 - (-K - d * σ) := by nlinarith [σ.coe_nonneg]
   exact ⟨chartSobolevInclusion he φ hgs ∘L chartSobolevQuantization he φ θ φ g hg 0 ∘L

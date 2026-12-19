@@ -732,7 +732,7 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
   exact ⟨T, hT, S, hS⟩
 
 /-- **Integrability of Balakrishnan's integrand for the parametrix of an expansion.** Let `P` be
-an elliptic classical pseudodifferential operator of order `d ≥ 0` on a compact manifold, `μ` a
+a classical pseudodifferential operator of order `d ≥ 0` on a compact manifold, `μ` a
 finite measure with a smooth positive density, and suppose that the realization `A` of `P` in
 `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has compact resolvent. Let
 the charts, cutoffs and expansions `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ` of the chart symbols of `P` be
@@ -744,7 +744,7 @@ Then, with `G_z` the resolvent parametrices of the expansions on the Sobolev sca
 (`TauCeti.chartSobolevExpansionResolventParametrix`) read in `L²(M, μ)`, Balakrishnan's integrand
 `t ↦ t ^ (-σ) G_{-t}` is integrable on `(0, ∞)` in operator norm. -/
 theorem integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix
-    (hPe : IsClassicalElliptic d P)
+    (hP : P ∈ classicalPseudodifferentialOperators d)
     (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
     (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
     (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1) {a : ι → Symbol n ℂ ℂ d}
@@ -769,11 +769,9 @@ theorem integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix
         ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) (Ioi 0) := by
   obtain ⟨V, C, hV⟩ :=
     exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
-      ψ₁ θ (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφ hφψ hψψ₁
-      hψ₁θ ha hp b hN hK hpa hd
+      ψ₁ θ hP hφ hφψ hψψ₁ hψ₁θ ha hp b hN hK hpa hd
   -- Every spectral parameter `-t`, `t > 0`, has its reciprocal `-t⁻¹` in every `Rᵢ`.
-  exact integrableOn_rpow_neg_smul_of_sub_smul_eq_add hA h hpos hker
-    (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hσ hσ1 le_rfl
+  exact integrableOn_rpow_neg_smul_of_sub_smul_eq_add hA h hpos hker hP hσ hσ1 le_rfl
     (by linarith : d - 1 ≤ d)
     (Nat.cast_pos.2 (by omega))
     (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
