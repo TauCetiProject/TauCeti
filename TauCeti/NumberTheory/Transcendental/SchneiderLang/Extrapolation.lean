@@ -21,7 +21,7 @@ argument.
 
 Let `y₁, …, yₙ` be a basis of `ℂⁿ`, quantified by a constant `B` with `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖`.
 If an entire function `F ≠ 0` has `D^σ F(s y) = 0` at the grid points `s y = ∑ⱼ sⱼ yⱼ` with all
-`sⱼ < S₁`, for every `σ` with all `σ_v < S₀`, then some `D^σ F(s y)` on the grid with
+`sⱼ < S₁`, for every `σ` of total degree `‖σ‖ < S₀`, then some `D^σ F(s y)` on the grid with
 `‖σ‖ ≥ S₀` does not vanish, while every derivative on the grid of smaller total degree does.
 Schwarz's lemma for Cartesian products, applied to `z ↦ F (∑ⱼ zⱼ yⱼ)` on the grid
 `{0, …, S₁ - 1}ⁿ` with the radii `r = S₁ + B` and `R = 18ⁿ E r`, and Cauchy's inequality on the
@@ -195,15 +195,15 @@ private theorem norm_mDeriv_le_of_forall_lt {n : ℕ} {F : (Fin n → ℂ) → �
 /-- **The upper bound for the first nonvanishing derivative on the grid** (Waldschmidt, §4.6,
 step 5). Let `F : ℂⁿ → ℂ` be entire and not identically zero, and let `y₁, …, yₙ ∈ ℂⁿ` satisfy
 `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖` for all `z`, so that they form a basis of `ℂⁿ`. Suppose that `S₁ ≥ 1` and that
-`D^σ F(s y) = 0` at every grid point `s y = ∑ⱼ sⱼ yⱼ` with all `sⱼ < S₁`, for every `σ` with all
-`σ_v < S₀`. Then there are `σ` of total degree `‖σ‖ ≥ S₀` and a grid point `s y` with
+`D^σ F(s y) = 0` at every grid point `s y = ∑ⱼ sⱼ yⱼ` with all `sⱼ < S₁`, for every `σ` of total
+degree `‖σ‖ < S₀`. Then there are `σ` of total degree `‖σ‖ ≥ S₀` and a grid point `s y` with
 `D^σ F(s y) ≠ 0`, such that every derivative on the grid of smaller total degree vanishes and,
 for every `E ≥ 1` and every bound `M` for `|F|` on the closed polydisc of radius
 `18ⁿ E (S₁ + B) ∑ⱼ ‖yⱼ‖`, `|D^σ F(s y)| ≤ σ! E ^ (-⌊‖σ‖ / n⌋ S₁) M`. -/
 theorem exists_mDeriv_ne_zero_norm_le {n : ℕ} {F : (Fin n → ℂ) → ℂ} (hF : Differentiable ℂ F)
     (hF0 : F ≠ 0) {y : Fin n → Fin n → ℂ} {B : ℝ}
     (hB : ∀ z : Fin n → ℂ, ‖z‖ ≤ B * ‖∑ j, z j • y j‖) {S₀ S₁ : ℕ} (hS₁ : 0 < S₁)
-    (hvan : ∀ σ s : Fin n → ℕ, (∀ v, σ v < S₀) → (∀ j, s j < S₁) →
+    (hvan : ∀ σ s : Fin n → ℕ, ∑ v, σ v < S₀ → (∀ j, s j < S₁) →
       mDeriv σ F (∑ j, (s j : ℂ) • y j) = 0) :
     ∃ σ s : Fin n → ℕ, S₀ ≤ ∑ v, σ v ∧ (∀ j, s j < S₁) ∧
       mDeriv σ F (∑ j, (s j : ℂ) • y j) ≠ 0 ∧
@@ -214,16 +214,18 @@ theorem exists_mDeriv_ne_zero_norm_le {n : ℕ} {F : (Fin n → ℂ) → ℂ} (h
         ‖mDeriv σ F (∑ j, (s j : ℂ) • y j)‖ ≤
           (∏ v, ((σ v).factorial : ℝ)) * (E⁻¹ ^ ((∑ v, σ v) / n * S₁) * M) := by
   obtain ⟨σ, s, hs, hne, hmin⟩ := exists_mDeriv_ne_zero_forall_lt hF hF0 y hS₁
-  -- On `ℂ⁰` every derivative on the grid vanishes.
-  rcases n.eq_zero_or_pos with rfl | hn
-  · exact absurd (hvan σ s (fun v ↦ v.elim0) hs) hne
   -- The first nonvanishing total degree is at least `S₀`.
   have hS₀ : S₀ ≤ ∑ v, σ v := by
     by_contra! h
-    exact hne (hvan σ s
-      (fun v ↦ (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ v)).trans_lt h) hs)
-  exact ⟨σ, s, hS₀, hs, hne, hmin, fun E M hE hM ↦ norm_mDeriv_le_of_forall_lt hF hB
-    (nonneg_of_forall_norm_le_mul_norm_sum hn hB) hS₁ hs hmin hE hM⟩
+    exact hne (hvan σ s h hs)
+  refine ⟨σ, s, hS₀, hs, hne, hmin, fun E M hE hM ↦ ?_⟩
+  rcases n.eq_zero_or_pos with rfl | hn
+  -- On `ℂ⁰` the derivative is `F 0`, and the polydisc is `{0}`.
+  · obtain rfl : σ = 0 := Subsingleton.elim _ _
+    rw [mDeriv_zero]
+    simpa using hM 0 (by simp)
+  exact norm_mDeriv_le_of_forall_lt hF hB (nonneg_of_forall_norm_le_mul_norm_sum hn hB) hS₁ hs
+    hmin hE hM
 
 /-- **The conclusion of the argument** (Waldschmidt, §4.6, step 6). Take the family of exponential
 monomials `z ^ {τ_λ} exp ((t_λ x) · z)` and the parameters of
@@ -278,7 +280,8 @@ theorem false_of_le_log_norm_mDeriv {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ
   have hF : Differentiable ℂ F := by fun_prop
   -- Step 5: the first nonvanishing derivative on the grid and its upper bound.
   obtain ⟨σ, s, hS₀σ, hs, hne, -, hup⟩ := exists_mDeriv_ne_zero_norm_le hF hF0 hB (by omega)
-    hvan
+    fun σ s hσ hs ↦ hvan σ s
+      (fun v ↦ (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ v)).trans_lt hσ) hs
   rcases n.eq_zero_or_pos with rfl | hn
   · exact hne (hvan σ s (fun v ↦ v.elim0) hs)
   have hB0 := nonneg_of_forall_norm_le_mul_norm_sum hn hB
