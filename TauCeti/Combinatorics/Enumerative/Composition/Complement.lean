@@ -24,6 +24,9 @@ they form a group in which each is the product of the other two (`Composition.co
 reverse refinement (`Composition.boundaries_complement_subset_boundaries_complement_iff`), and for
 `n > 0` a composition and its complement, or its conjugate, have `n + 1` parts together
 (`Composition.length_add_length_complement`).
+The complement exchanges concatenation and near-concatenation of nonempty compositions:
+`(α · β)ᶜ = αᶜ ⊙ βᶜ` and `(α ⊙ β)ᶜ = αᶜ · βᶜ` (`Composition.complement_append`,
+`Composition.complement_nearAppend`).
 
 On descent compositions, the complement replaces the descent set by its complement in the
 positions `{0, …, n - 2}` (`Composition.complement_ofDescentSet`), and reading a word backwards,
@@ -143,6 +146,38 @@ theorem length_add_length_complement (c : Composition n) (hn : n ≠ 0) :
   rw [hunion, hinter, Finset.card_univ, Fintype.card_fin, Finset.card_pair h0,
     card_boundaries_eq_succ_length, card_boundaries_eq_succ_length] at h
   omega
+
+/-- **The complement of a concatenation** of nonempty compositions is the near-concatenation of
+the complements: `(α · β)ᶜ = αᶜ ⊙ βᶜ`. -/
+theorem complement_append {m : ℕ} (α : Composition m) (β : Composition n) (hm : m ≠ 0)
+    (hn : n ≠ 0) : (α.append β).complement = α.complement.nearAppend β.complement := by
+  -- The boundaries of a concatenation, read off the value `v` of a point.
+  have hmem {p q : ℕ} (γ : Composition p) (δ : Composition q) {j : Fin (p + q + 1)} :
+      j ∈ (γ.append δ).boundaries ↔
+        (∃ h : (j : ℕ) ≤ p, ⟨j, Nat.lt_succ_of_le h⟩ ∈ γ.boundaries) ∨
+          ∃ h : p ≤ (j : ℕ), ⟨j - p, by omega⟩ ∈ δ.boundaries := by
+    rw [mem_boundaries_append_iff]
+    exact or_congr ⟨fun ⟨i, hi, h⟩ => ⟨by omega, by simpa [← h] using hi⟩,
+      fun ⟨_, h'⟩ => ⟨_, h', rfl⟩⟩ ⟨fun ⟨i, hi, h⟩ => ⟨by omega, by simpa [← h] using hi⟩,
+      fun ⟨_, h'⟩ => ⟨_, h', by simp only; omega⟩⟩
+  -- Compare the boundaries below `m`, at `m` (a boundary of `α · β` only) and above `m`.
+  refine boundaries_injective (Finset.ext fun j => ?_)
+  rw [mem_boundaries_complement, mem_boundaries_nearAppend_iff _ _ hm hn, hmem, hmem]
+  simp only [mem_boundaries_complement, Fin.ext_iff, Fin.val_zero, Fin.val_last]
+  obtain ⟨v, hv⟩ := j
+  rcases lt_trichotomy v m with h | rfl | h
+  · simp [h.le, show ¬m ≤ v by omega, h.ne, show v ≠ m + n by omega]
+  · simp [hm, hn, α.last_mem_boundaries,
+      show (⟨v, by omega⟩ : Fin (v + 1)) = Fin.last v from Fin.ext (Fin.val_last v).symm]
+  · simp [show ¬v ≤ m by omega, h.le, show v ≠ 0 by omega, show v - m ≠ 0 by omega,
+      show v - m = n ↔ v = m + n by omega, h.ne']
+
+/-- **The complement of a near-concatenation** of nonempty compositions is the concatenation of
+the complements: `(α ⊙ β)ᶜ = αᶜ · βᶜ`. -/
+theorem complement_nearAppend {m : ℕ} (α : Composition m) (β : Composition n) (hm : m ≠ 0)
+    (hn : n ≠ 0) : (α.nearAppend β).complement = α.complement.append β.complement := by
+  rw [← complement_complement (α.complement.append β.complement), complement_append _ _ hm hn,
+    complement_complement, complement_complement]
 
 /-! ### The conjugate -/
 
