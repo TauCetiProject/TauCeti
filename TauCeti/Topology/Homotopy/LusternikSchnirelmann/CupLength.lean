@@ -46,8 +46,8 @@ exact sequence of the pair lifts it to `H*(X, Uᵢ)`. The relative cup product o
   degree `p ≠ N`, the cup length is at most `1`.
 * `TauCeti.lsCupLength_le_of_subsingleton`: if `Hᵖ(X; R)` is a subsingleton in every degree
   `p > N`, the cup length is at most `N`.
-* `TauCeti.lsCupLength_le_of_subsingleton_of_odd`: if `Hᵖ(X; R)` is a subsingleton in every odd
-  degree and in every degree `p > 2 N`, the cup length is at most `N`.
+* `TauCeti.lsCupLength_le_of_subsingleton_of_subsingleton_one`: if `Hᵖ(X; R)` is a subsingleton
+  in every degree `p > 2 N` and in degree `1`, the cup length is at most `N`.
 * `TauCeti.IsPositiveDegreeCupProduct.exists_singularCohomologyπ_eq`: a product of `n` classes of
   positive degree comes from the cohomology of `X` relative to the union of any `n` open sets with
   nullhomotopic inclusions.
@@ -167,22 +167,22 @@ theorem map {Y : Type u} [TopologicalSpace Y] (f : C(X, Y)) {n d : ℕ}
     rw [← TopCat.singularCup_naturality]
     exact cup hp h _ ih
 
-/-- **Products in even cohomology**: if the cohomology of `X` vanishes in every odd degree, a
+/-- **Products without degree-one classes**: if the cohomology of `X` vanishes in degree `1`, a
 nonzero product of `n` classes of positive degree has degree at least `2 n`, since each factor is a
-nonzero class of positive even degree. -/
+nonzero class of degree at least `2`. -/
 theorem two_mul_le_degree {n d : ℕ}
     {x : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) d}
     (hx : IsPositiveDegreeCupProduct X R n x) (hx0 : x ≠ 0)
-    (hodd : ∀ p, Odd p → Subsingleton
-      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p)) :
+    (h1 : Subsingleton
+      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) 1)) :
     2 * n ≤ d := by
   -- A nonzero class of positive degree has degree at least `2`.
   have hdeg {p : ℕ}
       (a : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p)
       (hp : p ≠ 0) (ha : a ≠ 0) : 2 ≤ p := by
-    rcases Nat.even_or_odd p with ⟨r, rfl⟩ | hp'
-    · omega
-    · exact absurd (@Subsingleton.elim _ (hodd p hp') a 0) ha
+    by_contra hp2
+    obtain rfl : p = 1 := by omega
+    exact ha (Subsingleton.elim a 0)
   induction hx with
   | single hp a => exact hdeg a hp hx0
   | @cup n p q d hp h a y _ ih =>
@@ -277,20 +277,20 @@ theorem lsCupLength_le_of_subsingleton {N : ℕ}
   by_contra hn
   exact hx0 (@Subsingleton.elim _ (h d (by have := hx.le_degree; norm_cast at hn; omega)) x 0)
 
-/-- **Even cohomology vanishing above degree `2 N` gives cup length at most `N`.** If `Hᵖ(X; R)`
-is a subsingleton in every odd degree `p` and in every degree `p > 2 N`, then
+/-- **Cohomology vanishing in degree `1` and above degree `2 N` gives cup length at most `N`.** If
+`Hᵖ(X; R)` is a subsingleton in every degree `p > 2 N` and in degree `1`, then
 `lsCupLength X R ≤ N`, since a nonzero product of `n` positive-degree classes then has degree at
 least `2 n`. -/
-theorem lsCupLength_le_of_subsingleton_of_odd {N : ℕ}
-    (hodd : ∀ p, Odd p → Subsingleton
-      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p))
+theorem lsCupLength_le_of_subsingleton_of_subsingleton_one {N : ℕ}
     (h : ∀ p, 2 * N < p → Subsingleton
-      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p)) :
+      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) p))
+    (h1 : Subsingleton
+      ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} R)) R (𝟙_ (ModuleCat.{u} R)) 1)) :
     lsCupLength X R ≤ N := by
   refine lsCupLength_le_iff.mpr fun n d x hx hx0 ↦ ?_
   by_contra hn
   exact hx0 (@Subsingleton.elim _
-    (h d (by have := hx.two_mul_le_degree hx0 hodd; norm_cast at hn; omega)) x 0)
+    (h d (by have := hx.two_mul_le_degree hx0 h1; norm_cast at hn; omega)) x 0)
 
 /-- **Cohomology in a single positive degree has cup length at most `1`.** If `Hᵖ(X; R)` is a
 subsingleton in every positive degree `p ≠ N`, so that the cohomology of `X` is nonzero in at most

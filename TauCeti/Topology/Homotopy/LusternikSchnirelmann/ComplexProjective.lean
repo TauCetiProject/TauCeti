@@ -15,13 +15,13 @@ import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Ring
 Over every nontrivial commutative ring `K`, the cohomology ring of `CPⁿ` is the truncated
 polynomial ring `K[c] / (cⁿ⁺¹)` with `c` of degree `2` (Hatcher, Theorem 3.12;
 `TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`). So the power `cⁿ` is a nonzero
-product of `n` classes of positive degree. Conversely, the cohomology of `CPⁿ` vanishes in odd
-degrees and above degree `2 n`, so a nonzero product of positive-degree classes has at most `n`
-factors (`TauCeti.lsCupLength_le_of_subsingleton_of_odd`). Hence the cup length of `CPⁿ` over `K`
-is exactly `n`, and the cup-length lower bound gives that `CPⁿ` needs at least `n + 1` categorical
-open sets. A moment function with `n + 1` critical points shows that the bound is attained
-(`TauCeti.lsCategoryCount_univ_projectivization_complex`). Unlike for real projective space, the
-coefficients do not matter here.
+product of `n` classes of positive degree. Conversely, the cohomology of `CPⁿ` vanishes in degree
+`1` and above degree `2 n`, so a nonzero product of positive-degree classes has at most `n` factors
+(`TauCeti.lsCupLength_le_of_subsingleton_of_subsingleton_one`). Hence the cup length of `CPⁿ` over
+`K` is exactly `n`, and the cup-length lower bound gives that `CPⁿ` needs at least `n + 1`
+categorical open sets. A moment function with `n + 1` critical points shows that the bound is
+attained (`TauCeti.lsCategoryCount_univ_projectivization_complex`). Unlike for real projective
+space, the coefficients do not matter here.
 
 ## Main results
 
@@ -54,13 +54,14 @@ variable {n : ℕ} {K : Type} [CommRing K] [Nontrivial K]
 
 /-- **The cup length of complex projective space is its complex dimension**: over a nontrivial
 commutative ring `K`, the cup length of `CPⁿ` is `n`. The `n`-th power of a generator of
-`H²(CPⁿ; K)` is nonzero, and the cohomology of `CPⁿ` vanishes in odd degrees and above degree
+`H²(CPⁿ; K)` is nonzero, and the cohomology of `CPⁿ` vanishes in degree `1` and above degree
 `2 n`. -/
+@[simp]
 theorem lsCupLength_complexProjectiveSpace :
     lsCupLength (ComplexProjectiveSpace n) K = n := by
-  refine le_antisymm (lsCupLength_le_of_subsingleton_of_odd
-    (fun _ hp ↦ ModuleCat.isZero_iff_subsingleton.1 (isZero_singularCohomology_of_odd _ _ hp))
-    (fun _ hp ↦ ModuleCat.isZero_iff_subsingleton.1 (isZero_singularCohomology_of_lt _ _ hp))) ?_
+  refine le_antisymm (lsCupLength_le_of_subsingleton_of_subsingleton_one
+    (fun _ hp ↦ ModuleCat.isZero_iff_subsingleton.1 (isZero_singularCohomology_of_lt _ _ hp))
+    (ModuleCat.isZero_iff_subsingleton.1 (isZero_singularCohomology_of_odd _ _ odd_one))) ?_
   obtain ⟨c, hc⟩ := exists_span_singleton_eq_top (K := K) (n := n) 1
   -- `cⁿ` is a basis of `H²ⁿ(CPⁿ; K) ≅ K`, so it is nonzero.
   refine natCast_le_lsCupLength_of_singularCohomologyPow_ne_zero two_ne_zero c (mul_comm n 2)
@@ -69,6 +70,7 @@ theorem lsCupLength_complexProjectiveSpace :
 
 /-- **The cup length of the projectivization of `ℂⁿ⁺¹`**: over a nontrivial commutative ring, the
 cup length of `ℙ ℂ (Fin (n + 1) → ℂ)` is `n`. -/
+@[simp]
 theorem lsCupLength_projectivization_complex :
     lsCupLength (ℙ ℂ (Fin (n + 1) → ℂ)) K = n := by
   rw [← (homeomorphProjectivization n).toHomotopyEquiv.lsCupLength_eq,

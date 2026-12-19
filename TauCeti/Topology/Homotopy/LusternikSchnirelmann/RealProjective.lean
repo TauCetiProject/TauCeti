@@ -104,7 +104,9 @@ theorem lsCupLength_realProjectiveSpace_le (h2 : (2 : k) = 0 ∨ IsUnit (2 : k))
   lsCupLength_le_of_subsingleton fun _ hp ↦ subsingleton_singularCohomology_of_lt h2 _ hp
 
 /-- **The mod-two cup length of real projective space is its dimension**: the cup length of `RPᴺ`
-over `ZMod 2` is `N`, since the `N`-th power of the nonzero class of `H¹(RPᴺ; 𝔽₂)` is nonzero. -/
+over `ZMod 2` is `N`. For `N = 0` this is immediate, and for `N > 0` the `N`-th power of the
+nonzero class of `H¹(RPᴺ; 𝔽₂)` is nonzero. -/
+@[simp]
 theorem lsCupLength_realProjectiveSpace_zmod_two :
     lsCupLength (RealProjectiveSpace N) (ZMod 2) = N := by
   refine le_antisymm (lsCupLength_realProjectiveSpace_le (.inl (by decide))) ?_
@@ -117,6 +119,7 @@ theorem lsCupLength_realProjectiveSpace_zmod_two :
     (singularCohomologyPow_ne_zero ((span_singleton_eq_top_iff hN).2 ha) le_rfl)
 
 /-- **The mod-two cup length of the projectivization of `ℝᴺ⁺¹`** is `N`. -/
+@[simp]
 theorem lsCupLength_projectivization_real_zmod_two :
     lsCupLength (ℙ ℝ (Fin (N + 1) → ℝ)) (ZMod 2) = N := by
   rw [← (homeomorphProjectivization N).toHomotopyEquiv.lsCupLength_eq,

@@ -378,6 +378,7 @@ theorem minCriticalCount_projectivization_le {𝕜 : Type*} [RCLike 𝕜] :
 `ℙ ℝ (Fin (n + 1) → ℝ)` whose inclusions are nullhomotopic cover it, and `n` do not. The lower
 bound is the cup length `n` over `ZMod 2` plus one, and the upper bound is the number of critical
 points of a moment function with distinct weights. -/
+@[simp]
 theorem lsCategoryCount_univ_projectivization_real :
     lsCategoryCount (ℙ ℝ (Fin (n + 1) → ℝ)) univ = n + 1 :=
   le_antisymm ((lsCategoryCount_univ_le_minCriticalCount (I := 𝓘(ℝ, Fin n → ℝ))).trans
@@ -388,6 +389,7 @@ theorem lsCategoryCount_univ_projectivization_real :
 /-- **The minimal number of critical points of `ℝPⁿ` is `n + 1`.** Every smooth function on real
 projective space `ℝPⁿ` has at least `n + 1` critical points, degenerate or not, and a moment
 function with distinct weights has exactly `n + 1`. -/
+@[simp]
 theorem minCriticalCount_projectivization_real :
     minCriticalCount 𝓘(ℝ, Fin n → ℝ) (ℙ ℝ (Fin (n + 1) → ℝ)) = n + 1 :=
   le_antisymm minCriticalCount_projectivization_le
@@ -405,6 +407,7 @@ theorem add_one_le_totalCriticalCount_projectivization_real {f : ℙ ℝ (Fin (n
 `ℙ ℂ (Fin (n + 1) → ℂ)` whose inclusions are nullhomotopic cover it, and `n` do not. The lower
 bound is the cup length `n` plus one, and the upper bound is the number of critical points of a
 moment function with distinct weights. -/
+@[simp]
 theorem lsCategoryCount_univ_projectivization_complex :
     lsCategoryCount (ℙ ℂ (Fin (n + 1) → ℂ)) univ = n + 1 :=
   le_antisymm ((lsCategoryCount_univ_le_minCriticalCount (I := 𝓘(ℝ, Fin n → ℂ))).trans
@@ -415,6 +418,7 @@ theorem lsCategoryCount_univ_projectivization_complex :
 /-- **The minimal number of critical points of `ℂPⁿ` is `n + 1`.** Every smooth function on
 complex projective space `ℂPⁿ` has at least `n + 1` critical points, degenerate or not, and a
 moment function with distinct weights has exactly `n + 1`. -/
+@[simp]
 theorem minCriticalCount_projectivization_complex :
     minCriticalCount 𝓘(ℝ, Fin n → ℂ) (ℙ ℂ (Fin (n + 1) → ℂ)) = n + 1 :=
   le_antisymm minCriticalCount_projectivization_le
