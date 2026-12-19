@@ -547,21 +547,21 @@ theorem specialOrthogonalThreeForm_specialOrthogonalThreeEquiv (m : Fin 3 → �
   rw [specialOrthogonalThreeForm_apply, LinearEquiv.symm_apply_apply,
     specialOrthogonalThreeDualEquiv_apply, specialOrthogonalThreeEquiv_symm_apply]
 
-/-- **The dot product on the Lie algebra of `SO(3)` is invariant under the adjoint action**, since
-the adjoint action rotates `ℝ³`, `Ad_g û = (g u)^`, and rotations preserve the dot product. -/
+/-- **The dot product on the Lie algebra of `SO(3)` is invariant under the adjoint action**: the
+isomorphism `TauCeti.specialOrthogonalLieAlgebraEquiv` with `so(3)` carries the adjoint action to
+conjugation (`TauCeti.specialOrthogonalLieAlgebraEquiv_adjointRepresentation`), which preserves the
+dot product of `so(3)`
+(`TauCeti.isInvariantForm_specialOrthogonalAdjointRepresentation_soThreeForm`). -/
 theorem isInvariantForm_specialOrthogonalThreeForm :
     Representation.IsInvariantForm
       (Lie.adjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
         (Matrix.specialOrthogonalGroup (Fin 3) ℝ)) specialOrthogonalThreeForm :=
   Representation.isInvariantForm_iff.2 fun g ξ η ↦ by
-    obtain ⟨u, rfl⟩ := specialOrthogonalThreeEquiv.surjective ξ
-    obtain ⟨v, rfl⟩ := specialOrthogonalThreeEquiv.surjective η
-    rw [adjointRepresentation_specialOrthogonalThreeEquiv,
-      adjointRepresentation_specialOrthogonalThreeEquiv, specialOrthogonalThreeForm_apply,
-      specialOrthogonalThreeForm_apply, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply,
-      LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
-    exact Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec.1
-      (Matrix.mem_specialOrthogonalGroup_iff.1 g.property).1 u v
+    rw [specialOrthogonalThreeForm, LinearMap.BilinForm.congr_apply,
+      LinearMap.BilinForm.congr_apply, LinearEquiv.symm_symm, LieEquiv.coe_toLinearEquiv,
+      specialOrthogonalLieAlgebraEquiv_adjointRepresentation,
+      specialOrthogonalLieAlgebraEquiv_adjointRepresentation]
+    exact isInvariantForm_specialOrthogonalAdjointRepresentation_soThreeForm.apply g _ _
 
 /-- The dot product on the Lie algebra of `SO(3)` is nondegenerate. -/
 theorem nondegenerate_specialOrthogonalThreeForm : specialOrthogonalThreeForm.Nondegenerate :=
