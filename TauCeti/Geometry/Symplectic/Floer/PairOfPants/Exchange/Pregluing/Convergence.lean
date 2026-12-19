@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Convergence
 import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
 
 /-!
 # Orthonormal jets near a broken member of the input-exchange family
@@ -46,9 +45,8 @@ The proof splits `S` into the truncation `S₂` and the parts of the three ends 
   norms over `S₂` tend to zero by uniform convergence
   (`TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq`).
 * **The input ends.** Beyond the height `2` of an input end the pre-glued map is `u`, and the end
-  is read in its end chart (`TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le`), where `w_k` and
-  `u` are both exponentially close to the end loop of `u`
-  (`TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub`).
+  is read in its end chart, where `w_k` and `u` are both exponentially close to the end loop of `u`
+  (`TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_positiveEndChart`).
 * **The output end.** Beyond the height `2` of the output end a point lies beyond the height `1` of
   the recentred output end. There the conformal factor `r √ρ` of the cylindrical metric read in the
   translated band chart of `ψ` lies between `π` and `13π`, so the `Lᵖ(S)` norm of an orthonormal
@@ -147,73 +145,6 @@ theorem eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add {c : ℝ} (
   rwa [hΦ] at h
 
 /-! ### The orthonormal jets near a broken member -/
-
-/-- **On an input end, the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(S)`**, beyond
-the height `2`, where the map pre-glued at the recentred output end is `u`, under the hypotheses of
-`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd` on that
-end. -/
-private theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_preglueAffineEnd_of_ne_inf {ι : Type*}
-    {l : Filter ι} {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {r : Puncture} (hr : r ≠ inf) {x y : ℝ → V}
-    {u v : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ T₁ : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ∞) (hκ : 0 < κ) (hR : Tendsto R l atTop)
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hw : ∀ k, ContDiffOn ℝ 1 (w k) thricePuncturedSphereReal)
-    (hwu : TendstoLocallyUniformlyOn w u l thricePuncturedSphereReal)
-    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l
-      thricePuncturedSphereReal)
-    (hfc : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k - preglueAffineEnd c 1 inf x u v (R k))
-      thricePuncturedSphereReal)
-    (huy : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart r) (s, t) - y t‖ +
-      ‖fderiv ℝ (u ∘ positiveEndChart r) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤
-        C * exp (-(κ * s)))
-    (hwy : ∀ᶠ k in l, ∀ s, T₁ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(w k ∘ positiveEndChart r) (s, t) - y t‖ +
-        ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤
-          C * exp (-(κ * s))) :
-    Tendsto (fun k ↦ eLpNorm ({z | 2 < (positiveEndCoord r z).1}.indicator
-      (orthonormalJet cylindricalWeight (w k - preglueAffineEnd c 1 inf x u v (R k)))) p
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hdS {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : 2 < ζ.1) : DifferentiableAt ℝ f (positiveEndChart r ζ) :=
-    (contDiffAt_positiveEndChart_of_contDiffOn hf (two_pos.trans hζ)).differentiableAt one_ne_zero
-  have hdφ {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : 2 < ζ.1) : DifferentiableAt ℝ (f ∘ positiveEndChart r) ζ :=
-    (hdS hf ζ hζ).comp ζ ((contDiff_positiveEndChart r 1).differentiable one_ne_zero ζ)
-  -- Beyond the height `2` of the input end the pre-glued map is `u`.
-  have he : ∀ᶠ k in l, {ζ : ℝ × ℝ | 2 < ζ.1}.indicator
-        (jet ((w k - preglueAffineEnd c 1 inf x u v (R k)) ∘ positiveEndChart r)) =
-      {ζ : ℝ × ℝ | 2 < ζ.1}.indicator
-        (jet ((w k ∘ positiveEndChart r) - u ∘ positiveEndChart r)) := by
-    filter_upwards [hR.eventually (eventually_gt_atTop 2)] with k hk
-    refine indicator_congr fun ζ hζ ↦ ?_
-    have h : (w k - preglueAffineEnd c 1 inf x u v (R k)) ∘ positiveEndChart r =ᶠ[𝓝 ζ]
-        (w k ∘ positiveEndChart r) - u ∘ positiveEndChart r :=
-      (EventuallyEq.refl (𝓝 ζ) (w k ∘ positiveEndChart r)).sub
-        ((preglueAffineEnd_eventuallyEq_of_ne_inf hc₀ hc₁ hr
-          (by rw [fst_positiveEndCoord_positiveEndChart]; exact two_pos.trans hζ) hk).comp_tendsto
-          (contDiff_positiveEndChart r 0).continuous.continuousAt)
-    rw [jet_apply, jet_apply, h.eq_of_nhds, h.fderiv_eq]
-  have hfφ : ∀ᶠ k in l, AEStronglyMeasurable ({ζ : ℝ × ℝ | 2 < ζ.1}.indicator
-      (jet ((w k - preglueAffineEnd c 1 inf x u v (R k)) ∘ positiveEndChart r))) stripMeasure :=
-    hfc.mono fun k hk ↦ aestronglyMeasurable_indicator_jet
-      (isOpen_lt continuous_const continuous_fst)
-      (hk.comp (contDiff_positiveEndChart r 1).contDiffOn
-        fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (two_pos.trans hζ))
-  have hlim := tendsto_eLpNorm_indicator_jet_sub p hp₀ hκ zero_le_two (fun ζ hζ ↦ hdφ hu ζ hζ)
-    (fun k ζ hζ ↦ hdφ (hw k) ζ hζ) (hfφ.congr (he.mono fun k hk ↦ by rw [hk]))
-    (fun T ε hε ↦ eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le r hu hw hwu
-      hdwu two_pos T hε) huy hwy
-  have hlim' : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | 2 < ζ.1}.indicator
-      (jet ((w k - preglueAffineEnd c 1 inf x u v (R k)) ∘ positiveEndChart r))) p stripMeasure)
-      l (𝓝 0) := hlim.congr' (he.mono fun k hk ↦ congrArg (eLpNorm · p stripMeasure) hk.symm)
-  have hM := ENNReal.Tendsto.const_mul hlim'
-    (Or.inr (ENNReal.ofReal_ne_top (r := 5 * π * (5 * π + 2))))
-  rw [mul_zero] at hM
-  refine tendsto_nhds_bot_mono hM ?_
-  filter_upwards [hfc] with k hk
-  exact eLpNorm_indicator_orthonormalJet_le r hp zero_le_two
-    (ConformalSobolev.aestronglyMeasurable_orthonormalJet isWeight_cylindricalWeight hk) (hdS hk)
 
 /-- **On the recentred output end, the orthonormal jets of `w_k - w_{R_k}` tend to zero in
 `Lᵖ(S)`**, beyond the height `1` of the chart `ψ(ζ) = φ'_∞(ζ) + (c, 0)`, under the hypotheses of
@@ -397,8 +328,10 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
         (.of_forall fun _ ↦ bot_le) (hFm.mono fun k hkm ↦ eLpNorm_mono (hkm.indicator
           (measurableSet_lt measurable_const (measurable_positiveEndCoord inf).fst))
           (norm_indicator_le_of_subset (fun z hz ↦ one_lt_fst_positiveEndCoord_inf_sub hc hz) _))
-    · exact tendsto_eLpNorm_indicator_orthonormalJet_sub_preglueAffineEnd_of_ne_inf hc₀ hc₁ hr hp
-        hκ hR hu hw hwu hdwu hfc (huy r hr) (hwy r hr)
+    · exact tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_positiveEndChart r hp hκ
+        two_pos hu hw hfc ((hR.eventually (eventually_gt_atTop 2)).mono fun k hk z _ hz ↦
+          preglueAffineEnd_eventuallyEq_of_ne_inf hc₀ hc₁ hr (two_pos.trans hz) hk) hwu hdwu
+        (huy r hr) (hwy r hr)
   -- The core and the ends cover `S`.
   have hsum : Tendsto (fun k ↦ eLpNorm
       ((Complex.equivRealProdCLM.symm ⁻¹' truncation 2).indicator (F k)) p μ +
