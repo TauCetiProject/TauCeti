@@ -8,10 +8,6 @@ module
 public import TauCeti.Topology.MetricSpace.CantorScheme
 public import TauCeti.Topology.MetricSpace.FsigmaPartition
 public import Mathlib.Topology.MetricSpace.Polish
-public import Mathlib.Topology.Separation.GDelta
-public import Mathlib.Topology.GDelta.MetrizableSpace
-public import Mathlib.Order.Disjointed
-public import Mathlib.Data.Nat.Pairing
 
 /-!
 # Polish spaces as continuous bijective images of closed Baire subsets
