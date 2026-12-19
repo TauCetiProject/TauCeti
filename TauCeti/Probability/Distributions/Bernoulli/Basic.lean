@@ -157,6 +157,7 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
 
 /-- Under independent Boolean Bernoulli trials with success probabilities `q`, the outcome `x`
 has probability `∏ a, (q a or 1 - q a)`, according as `x a` is true or false. -/
+@[simp]
 theorem measureReal_pi_bernoulliMeasure_singleton {α : Type*} [Fintype α]
     (q : α → unitInterval) (x : α → Bool) :
     (Measure.pi fun a ↦ bernoulliMeasure true false (q a)).real {x} =
