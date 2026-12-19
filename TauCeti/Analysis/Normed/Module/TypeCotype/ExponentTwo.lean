@@ -11,9 +11,9 @@ public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 /-!
 # Type and cotype at exponent two: Hilbert spaces and repetition
 
-Let `ν` be a centered coefficient law with finite second moment `‖ξ‖₂ = eLpNorm id 2 ν`.
-Independent coefficients of law `ν` are orthogonal, so random sums have second moment
-`‖ξ‖₂` times the Euclidean norm of their coefficients in inner product spaces
+Let `ν` be a centered coefficient law with finite second moment, with `L²` norm
+`‖ξ‖₂ = eLpNorm id 2 ν`. Independent coefficients of law `ν` are orthogonal, so random sums have
+`L²` norm `‖ξ‖₂` times the Euclidean norm of their coefficients in inner product spaces
 (`MeasureTheory.Measure.lawNorm_two_eq`), and for repeated vectors in every normed space
 (`MeasureTheory.Measure.lawNorm_two_const`). This file draws the two consequences for the
 optimal constants of `TauCeti.TypeCotype.typeAt` and `TauCeti.TypeCotype.cotypeAt`.
@@ -38,18 +38,29 @@ optimal constants of `TauCeti.TypeCotype.typeAt` and `TauCeti.TypeCotype.cotypeA
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure Filter
-open scoped ENNReal Topology
+open scoped ENNReal
 
 namespace TauCeti.TypeCotype
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
   {p q s : ℝ≥0∞} {n : ℕ}
 
+/-- A quantity bounded below by `a n ^ c` at every positive length `n`, for some `a ≠ 0` and
+`c > 0`, is infinite. -/
+private theorem eq_top_of_mul_rpow_le {c : ℝ} (hc : 0 < c) {a T : ℝ≥0∞} (ha : a ≠ 0)
+    (h : ∀ n : ℕ, n ≠ 0 → a * (n : ℝ≥0∞) ^ c ≤ T) : T = ∞ := by
+  have hlim := ENNReal.Tendsto.const_mul
+    ((ENNReal.tendsto_rpow_at_top hc).comp ENNReal.tendsto_nat_nhds_top)
+    (Or.inl ENNReal.top_ne_zero) (a := a)
+  rw [ENNReal.mul_top ha] at hlim
+  exact top_le_iff.1 (le_of_tendsto hlim
+    (eventually_atTop.2 ⟨1, fun n hn ↦ h n (Nat.one_le_iff_ne_zero.1 hn)⟩))
+
 section Repeated
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- The random second moment of a repeated vector, written through its `ℓᵖ` norm. -/
+/-- The random norm at moment two of a repeated vector, written through its `ℓᵖ` norm. -/
 private theorem lawNorm_two_const_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hp : 1 ≤ p)
     (hn : n ≠ 0) (v : E) :
     lawNorm ν 2 (fun _ : Fin n ↦ v) = eLpNorm id 2 ν * (n : ℝ≥0∞) ^ ((2 : ℝ)⁻¹ - p.toReal⁻¹) *
@@ -112,16 +123,8 @@ theorem tau_eq_top_of_two_lt [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z
     · have h2 : (2 : ℝ) < p.toReal := by
         simpa using (ENNReal.toReal_lt_toReal ENNReal.ofNat_ne_top hp').2 hp
       exact sub_pos.2 (inv_strictAnti₀ two_pos h2)
-  have hpow : Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) ^ ((2 : ℝ)⁻¹ - p.toReal⁻¹)) atTop (𝓝 ∞) := by
-    simpa [Function.comp_def, ENNReal.top_rpow_of_pos hc] using
-      ((ENNReal.continuous_rpow_const (y := (2 : ℝ)⁻¹ - p.toReal⁻¹)).tendsto ∞).comp
-        ENNReal.tendsto_nat_nhds_top
-  have hlim := ENNReal.Tendsto.const_mul hpow
-    (Or.inl ENNReal.top_ne_zero) (a := eLpNorm id 2 ν)
-  rw [ENNReal.mul_top hν₀] at hlim
-  refine top_le_iff.1 (le_of_tendsto hlim (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩))
-  exact (eLpNorm_mul_rpow_le_typeAt hν h0 (one_le_two.trans hp.le) hs
-    (Nat.one_le_iff_ne_zero.1 hn)).trans (typeAt_le_tau n)
+  exact eq_top_of_mul_rpow_le hc hν₀ fun n hn ↦
+    (eLpNorm_mul_rpow_le_typeAt hν h0 (one_le_two.trans hp.le) hs hn).trans (typeAt_le_tau n)
 
 /-- **Repetition rules out cotype below two.** On a nonzero normed space, for a centered law
 with finite second moment, the optimal cotype constant is infinite for every sequence exponent
@@ -134,16 +137,9 @@ theorem cot_eq_top_of_lt_two [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z
     have h2 : q.toReal < 2 := by
       simpa using (ENNReal.toReal_lt_toReal (hq₂.trans_le le_top).ne ENNReal.ofNat_ne_top).2 hq₂
     exact sub_pos.2 (inv_strictAnti₀ (zero_lt_one.trans_le h1) h2)
-  have hpow : Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) ^ (q.toReal⁻¹ - (2 : ℝ)⁻¹)) atTop (𝓝 ∞) := by
-    simpa [Function.comp_def, ENNReal.top_rpow_of_pos hc] using
-      ((ENNReal.continuous_rpow_const (y := q.toReal⁻¹ - (2 : ℝ)⁻¹)).tendsto ∞).comp
-        ENNReal.tendsto_nat_nhds_top
-  have hlim := ENNReal.Tendsto.mul_const hpow
-    (Or.inl ENNReal.top_ne_zero) (b := (eLpNorm id 2 ν)⁻¹)
-  rw [ENNReal.top_mul (ENNReal.inv_ne_zero.2 hν.eLpNorm_ne_top)] at hlim
-  refine top_le_iff.1 (le_of_tendsto hlim (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩))
-  exact (rpow_mul_inv_eLpNorm_le_cotypeAt hν h0 hq hs
-    (Nat.one_le_iff_ne_zero.1 hn)).trans (cotypeAt_le_cot n)
+  exact eq_top_of_mul_rpow_le hc (ENNReal.inv_ne_zero.2 hν.eLpNorm_ne_top) fun n hn ↦
+    ((mul_comm _ _).trans_le (rpow_mul_inv_eLpNorm_le_cotypeAt hν h0 hq hs hn)).trans
+      (cotypeAt_le_cot n)
 
 end Repeated
 
@@ -152,13 +148,13 @@ section Hilbert
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 /-- At exponent and moment two, an inner product space has fixed-length type constant at most
-the scalar second moment of a centered law. -/
+the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem typeAt_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     typeAt H ν 2 2 n ≤ eLpNorm id 2 ν :=
   typeAt_le_iff.2 fun x ↦ (lawNorm_two_eq hν h0 x).le
 
 /-- At exponent and moment two, an inner product space has fixed-length cotype constant at most
-the reciprocal scalar second moment of a centered law. -/
+the reciprocal of the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem cotypeAt_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     cotypeAt H ν 2 2 n ≤ (eLpNorm id 2 ν)⁻¹ := by
   rw [cotypeAt_def]
@@ -169,21 +165,22 @@ theorem cotypeAt_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
   · simpa using (ENNReal.mul_div_mul_right 1 _ hx ENNReal.ofReal_ne_top).le
 
 /-- On a nonzero inner product space, the fixed-length type constant at exponent and moment two
-is the scalar second moment of a centered law, at every positive length. -/
+is the `L²` norm `eLpNorm id 2 ν` of a centered law, at every positive length. -/
 theorem typeAt_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hn : n ≠ 0) :
     typeAt H ν 2 2 n = eLpNorm id 2 ν := by
   refine (typeAt_two_two_le hν h0).antisymm ?_
   simpa using eLpNorm_mul_rpow_le_typeAt (E := H) hν h0 one_le_two le_rfl hn
 
 /-- On a nonzero inner product space, the fixed-length cotype constant at exponent and moment two
-is the reciprocal scalar second moment of a centered law, at every positive length. -/
+is the reciprocal of the `L²` norm `eLpNorm id 2 ν` of a centered law, at every positive length.
+-/
 theorem cotypeAt_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hn : n ≠ 0) :
     cotypeAt H ν 2 2 n = (eLpNorm id 2 ν)⁻¹ := by
   refine (cotypeAt_two_two_le hν h0).antisymm ?_
   simpa using rpow_mul_inv_eLpNorm_le_cotypeAt (E := H) hν h0 one_le_two le_rfl hn
 
 /-- **Hilbert type constant.** On a nonzero inner product space, the optimal type constant at
-exponent and moment two is the scalar second moment of a centered law. -/
+exponent and moment two is the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem tau_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     tau H ν 2 2 = eLpNorm id 2 ν := by
   refine le_antisymm ?_ (eLpNorm_le_tau two_ne_zero)
@@ -191,7 +188,7 @@ theorem tau_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 
   exact iSup_le fun _ ↦ typeAt_two_two_le hν h0
 
 /-- **Hilbert cotype constant.** On a nonzero inner product space, the optimal cotype constant at
-exponent and moment two is the reciprocal scalar second moment of a centered law. -/
+exponent and moment two is the reciprocal of the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem cot_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     cot H ν 2 2 = (eLpNorm id 2 ν)⁻¹ := by
   refine le_antisymm ?_ (inv_eLpNorm_le_cot two_ne_zero)
