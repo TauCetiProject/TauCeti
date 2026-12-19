@@ -21,10 +21,6 @@ the same realization under two valuations that agree on its free variables
 is not free does not change the realization
 (`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`).
 
-`FirstOrder.Language.BoundedFormula.realize_mapTermRel_relabel` says that relabelling the free
-variables of a bounded formula via `mapTermRel` realizes at `v` exactly when the original formula
-realizes at `v ∘ π`.
-
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
 
@@ -33,6 +29,10 @@ formula after its free variables are relabelled, some of them to free variables 
 bound variables of a context, as happens when a formula is substituted into a schema. It
 generalizes Mathlib's `Formula.realize_relabel_sumInr`, which sends all free variables to bound
 ones.
+
+`FirstOrder.Language.BoundedFormula.realize_mapTermRel_relabel` says that relabelling the free
+variables of a bounded formula via `mapTermRel` realizes at `v` exactly when the original formula
+realizes at `v ∘ π`.
 
 `FirstOrder.Language.Sentence.realize_relabel` says that a sentence read as a formula with free
 variables holds under every assignment exactly when the sentence holds.
