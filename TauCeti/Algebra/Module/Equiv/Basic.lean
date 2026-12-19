@@ -399,6 +399,7 @@ end LinearEquiv
 namespace DistribMulAction
 
 /-- The linear map underlying the equivalence from a group action is the linear action map. -/
+@[simp]
 theorem toLinearEquiv_toLinearMap {R M G : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M] (a : G) :
     (toLinearEquiv R M a).toLinearMap = DistribSMul.toLinearMap R M a := rfl

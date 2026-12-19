@@ -59,7 +59,8 @@ theorem _root_.LinearMap.GeneralLinearGroup.mem_semilinearCentralizer_units_iff
   rw [← LinearMap.GeneralLinearGroup.coe_toLinearEquiv] at h
   exact Function.Semiconj.inverse_left h g.toLinearEquiv.left_inv g.toLinearEquiv.right_inv
 
-private theorem commute_smul (a : semilinearCentralizer F σ hσ φ) :
+/-- The action of an element of the semilinear centralizer commutes with the semilinear map. -/
+theorem commute_smul (a : semilinearCentralizer F σ hσ φ) :
     Function.Commute (a • ·) φ := by
   intro x
   simp only [Subalgebra.smul_def, Module.End.smul_def]
@@ -96,18 +97,23 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     refine ⟨DistribMulAction.toModuleAut E V u, ?_, fun i ↦ ?_⟩
     · exact (LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff
         (hσ := hσ) _).mp ⟨u, rfl⟩
-    · simp only [Pi.smul_apply, DistribMulAction.toModuleAut_apply,
-        DistribMulAction.toLinearEquiv_toLinearMap]
-      exact Submodule.pointwise_smul_def.symm
+    · -- The orbit witness and linear map use definitionally equal unit actions.
+      -- Expose the family action before rewriting it at each index.
+      change (P i).map (DistribMulAction.toModuleAut E V u).toLinearMap = (u • P) i
+      rw [Pi.smul_apply]
+      calc
+        (P i).map (DistribMulAction.toModuleAut E V u).toLinearMap =
+            (P i).map (DistribSMul.toLinearMap E V u) := by
+          simp [DistribMulAction.toModuleAut_apply]
+        _ = u • P i := Submodule.pointwise_smul_def.symm
   · rintro ⟨e, he, h⟩
     obtain ⟨u, rfl⟩ := (e.mem_range_toModuleAut_semilinearCentralizer_iff
       (hσ := hσ)).mpr he
     refine ⟨u, funext fun i ↦ ?_⟩
     simp only [Pi.smul_apply]
-    have hi := h i
-    rw [DistribMulAction.toModuleAut_apply, DistribMulAction.toLinearEquiv_toLinearMap,
-      ← Submodule.pointwise_smul_def] at hi
-    exact hi
+    have hi : (P i).map (DistribSMul.toLinearMap E V u) = Q i := by
+      simpa [DistribMulAction.toModuleAut_apply] using h i
+    exact Submodule.pointwise_smul_def.trans hi
 
 /-- Two submodules lie in one orbit of the unit group precisely when a linear
 automorphism commuting with `φ` maps one onto the other. -/
@@ -169,11 +175,18 @@ theorem _root_.Units.semiconj_equivSMul_restrict (hW : ∀ x ∈ W, φ x ∈ W) 
         (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun x ↦ hW x) hx)) := by
   intro x
   apply Subtype.ext
-  have he (y : W) : (Submodule.equivSMul u W y : V) = u • (y : V) :=
-    Submodule.equivSMul_apply_coe u W y
-  have hcomm : u • φ x = φ (u • (x : V)) := commute_smul u.val x
-  -- The unit and linear group actions on the translated submodule agree definitionally.
-  exact (he _).trans (hcomm.trans (congrArg φ (he x).symm))
+  have hW' : ∀ y ∈ (u • W : Submodule E V), φ y ∈ (u • W : Submodule E V) :=
+    fun _ hy ↦ (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun y ↦ hW y) hy
+  calc
+    (Submodule.equivSMul u W (φ.restrict hW x) : V) = u • (φ.restrict hW x : V) :=
+      Submodule.equivSMul_apply_coe u W _
+    _ = u • φ x := congrArg (u • ·) (LinearMap.coe_restrict_apply hW x)
+    _ = φ (u • (x : V)) := by
+      simpa only [Units.smul_def] using commute_smul u.val (x : V)
+    _ = φ (Submodule.equivSMul u W x : V) :=
+      congrArg φ (Submodule.equivSMul_apply_coe u W x).symm
+    _ = (φ.restrict hW' (Submodule.equivSMul u W x) : V) :=
+      (LinearMap.coe_restrict_apply hW' _).symm
 
 end Restrict
 
@@ -193,13 +206,12 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
     u.semiconj_equivSMul_restrict W hW, ?_,
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
   intro i x
-  have hmem : (Submodule.equivSMul u W x : V) ∈ (u • P i : Submodule E V) ↔
-      (x : V) ∈ P i := by
-    rw [Submodule.equivSMul_apply_coe]
-    exact (Submodule.mem_pointwise_smul_iff_inv_smul_mem (N := P i) (g := u)
-      (x := u • (x : V))).trans (by rw [inv_smul_smul])
-  -- The unit and linear group actions on the translated submodule agree definitionally.
-  exact hmem
+  -- The orbit witness and restricted equivalence use definitionally equal unit actions.
+  -- State the family membership using the latter action before applying `Pi.smul_apply`.
+  change (Submodule.equivSMul u W x : V) ∈ (u • P) i ↔ (x : V) ∈ P i
+  rw [Pi.smul_apply, Submodule.equivSMul_apply_coe]
+  exact (Submodule.mem_pointwise_smul_iff_inv_smul_mem (N := P i) (g := u)
+    (x := u • (x : V))).trans (by rw [inv_smul_smul])
 
 variable (F σ hσ φ)
 

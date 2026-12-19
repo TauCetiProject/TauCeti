@@ -133,7 +133,7 @@ variable {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 to its pointwise translate. -/
 def equivSMul (a : G) (W : Submodule R M) : W ≃ₗ[R] ↥(a • W) :=
   (DistribMulAction.toLinearEquiv R M a).ofSubmodules W _ (by
-    rw [DistribMulAction.toLinearEquiv_toLinearMap, ← pointwise_smul_def])
+    simp [pointwise_smul_def])
 
 /-- The restricted equivalence acts by the given group element. -/
 @[simp]
@@ -156,8 +156,7 @@ def smulOrderIso (a : G) : Submodule R M ≃o Submodule R M :=
 /-- The order automorphism associated to a group element sends a submodule to its translate. -/
 @[simp]
 theorem smulOrderIso_apply (a : G) (W : Submodule R M) : smulOrderIso a W = a • W := by
-  rw [smulOrderIso, orderIsoMapComap_apply, DistribMulAction.toLinearEquiv_toLinearMap,
-    ← pointwise_smul_def]
+  simp [smulOrderIso, orderIsoMapComap_apply, pointwise_smul_def]
 
 /-- The inverse order automorphism translates by the inverse group element. -/
 @[simp]
