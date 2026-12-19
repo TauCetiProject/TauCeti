@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal
-public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Functor
-public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.WordTransport
+public import TauCeti.Algebra.Group.AutomorphyFactor.Functor
+public import TauCeti.Algebra.Group.AutomorphyFactor.WordTransport
 public import TauCeti.Topology.OpenPartialHomeomorph.Path.Transport
 import TauCeti.LinearAlgebra.Matrix.MapIntertwining
 
