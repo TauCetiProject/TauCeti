@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
+import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Normed.Group.Pointwise
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 
@@ -105,10 +106,7 @@ private theorem gradient_shifted_smoothField (phi : ContDiffBump (0 : E)) (h : E
     gradient (fun y => smoothField phi (value 1 u) (y + h)) x =
       smoothField phi (iteratedGradient 0 u) (x + h) := by
   rcases hx with hx | hx
-  · have hcomp : gradient (fun y => smoothField phi (value 1 u) (y + h)) x =
-        gradient (smoothField phi (value 1 u)) (x + h) := by
-      simp only [gradient, fderiv_comp_add_right]
-    rw [hcomp]
+  · rw [gradient_comp_add_right (smoothField phi (value 1 u)) h x]
     exact gradient_smoothField u phi (x + h) hx
   · rw [(shifted_smoothField_eventuallyEq_zero phi h hK (value 1 u) hu hx).gradient_eq,
       gradient_fun_const,

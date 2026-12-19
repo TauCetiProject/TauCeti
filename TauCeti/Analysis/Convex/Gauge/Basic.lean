@@ -22,7 +22,8 @@ which is closed, this turns bounds on the gauge into membership in a dilate of t
 (`ConvexBody.gauge_le_iff_mem_smul`), which is how successive minima are stated. For such a
 body, the gauge is also positive away from `0` (`ConvexBody.gauge_pos_iff`). The gauge of the
 preimage of a set under a linear map is the gauge of the set at the image point
-(`LinearMap.gauge_preimage`).
+(`LinearMap.gauge_preimage`). The gauge of an absorbent convex set is a convex function on the
+whole space (`Convex.convexOn_gauge`).
 
 ## References
 
@@ -92,6 +93,14 @@ end TopologicalVectorSpace
 theorem LinearMap.gauge_preimage {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F]
     [Module ℝ F] (f : E →ₗ[ℝ] F) (s : Set F) (x : E) : gauge (f ⁻¹' s) x = gauge s (f x) := by
   simp only [gauge_def', Set.mem_preimage, map_smul]
+
+/-- The gauge of an absorbent convex set is a convex function on the whole space. -/
+theorem Convex.convexOn_gauge {E : Type*} [AddCommGroup E] [Module ℝ E] {s : Set E}
+    (hc : Convex ℝ s) (hs : Absorbent ℝ s) : ConvexOn ℝ Set.univ (gauge s) := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
+  calc gauge s (a • x + b • y) ≤ gauge s (a • x) + gauge s (b • y) := gauge_add_le hc hs _ _
+    _ = a • gauge s x + b • gauge s y := by
+      rw [gauge_smul_of_nonneg ha, gauge_smul_of_nonneg hb]
 
 /-- For a convex body `K` with `0` in its interior and `0 < t`, the gauge of `x` is at most `t`
 exactly when `x` lies in the dilate `t • K`. -/
