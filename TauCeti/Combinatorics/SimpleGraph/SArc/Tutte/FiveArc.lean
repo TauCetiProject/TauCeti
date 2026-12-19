@@ -131,7 +131,7 @@ private theorem exists_shunt [G.LocallyFinite] (hG : G.Connected) (h3 : G.IsRegu
       have hstep : h (α ⟨n, by omega⟩) = α ⟨n + 1, hn⟩ := by
         have h1 := congrFun hh ⟨n, by omega⟩
         have h2 : β ⟨n, by omega⟩ = α ⟨n + 1, hn⟩ :=
-          Fin.snoc_castSucc (α := fun _ => V) α w ⟨n + 1, hn⟩
+          Fin.snoc_castSucc (α := fun _ => V) w α ⟨n + 1, hn⟩
         exact h1.trans h2
       rw [Nat.cast_add, Nat.cast_one, zpow_add, zpow_one]
       have hcomm : h ^ (n : ℤ) * h = h * h ^ (n : ℤ) := by
@@ -525,17 +525,17 @@ private theorem exists_involution_family [Finite V] [G.LocallyFinite] (hG : G.Co
       convert hmem_both using 3; ext i; simp only [Set.mem_Icc]; omega
   exact ⟨a, ha_shift, ha_inv, ha_mem, ha_moves, ha_gen, ha_comm⟩
 
-private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Connected)
-    (h3 : G.IsRegularOfDegree 3) (hs : G.IsSArcTransitive 7)
-    (hns : ¬ G.IsSArcTransitive 8) (D : ShuntData G 7)
-    (a : ℤ → (G ≃g G)) (hsq : ∀ k, a k * a k = 1) (ha_ne : ∀ k, a k ≠ 1)
+private theorem seven_k1_decomp (D : ShuntData G 7)
+    (a : ℤ → (G ≃g G)) (hsq : ∀ k, a k * a k = 1)
     (ha_mem : ∀ k, a k ∈ D.segStab k 6)
-    (ha_moves : ∀ k, a k (D.x (k + 7)) ≠ D.x (k + 7) ∧ a k (D.x (k - 1)) ≠ D.x (k - 1))
     (ha_gen : ∀ (k : ℤ) (d : ℕ), 1 ≤ d → d ≤ 6 →
       D.segStab k d = Subgroup.closure (a '' Set.Icc (k + d + 1 - 7) k))
     (hcomm_lt : ∀ i j : ℤ, |i - j| < 4 → a i * a j = a j * a i)
-    (hcomm_4 : a (-4) * a 0 * a (-4) * a 0 = a (-2)) : False := by
-  have : Finite (G ≃g G) := Finite.of_injective RelIso.toEquiv RelIso.toEquiv_injective
+    (hcomm_4 : a (-4) * a 0 * a (-4) * a 0 = a (-2)) :
+    (∀ z ∈ D.segStab (-1) 4, ∀ g ∈ D.segStab 0 2, z * g = g * z) ∧
+    (∀ z ∈ D.segStab (-1) 4, z * z = 1) ∧
+    (∀ g ∈ D.segStab 0 2, ∃ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 ∧
+      g = (if α then a (-4) else 1) * (if β then a 0 else 1) * z) := by
   -- K₁ = segStab 0 2 = closure {a (-4)..a 0}, Z = segStab (-1) 4 = closure {a (-3)..a (-1)}
   have hK1_eq : D.segStab 0 2 = Subgroup.closure (a '' Set.Icc (-4) 0) := by
     simpa using ha_gen 0 2 (by omega) (by omega)
@@ -692,6 +692,13 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
             _ = 1 := by rw [hcomm_4, hsq (-2), hZ_sq z hz, mul_one]
       obtain ⟨z', hz', hinv⟩ := hsq' α β z hz
       exact ⟨α, β, z', hz', hinv⟩
+  exact ⟨hZ_comm, hZ_sq, hK1_decomp⟩
+
+private theorem seven_exists_order3_rot [Finite V] [G.LocallyFinite] (hG : G.Connected)
+    (h3 : G.IsRegularOfDegree 3) (hs : G.IsSArcTransitive 7)
+    (hns : ¬ G.IsSArcTransitive 8) (D : ShuntData G 7) :
+    ∃ r ∈ D.segStab 1 0, r ^ 3 = 1 ∧ r (D.x 0) = D.x 2 := by
+  have : Finite (G ≃g G) := Finite.of_injective RelIso.toEquiv RelIso.toEquiv_injective
   -- Pick r₁ ∈ segStab 1 0 of order 3
   have hc1 : Nat.card (D.segStab 1 0) = 3 * 2 ^ 6 := by
     simpa using D.card_segStab_zero hG h3 (by omega) hs hns 1
@@ -758,7 +765,19 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
         · exact h02 (r₁.injective (h'.trans hfix2.symm))
         · exact hr₁_ne0 (r₁.injective h')
       · exact absurd (r₁.injective h) hne02.symm
-  obtain ⟨r, hr_mem, hr_pow3, hr02⟩ := hex_r
+  exact hex_r
+
+private theorem seven_conj_Z_mem [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) (D : ShuntData G 7)
+    (a : ℤ → (G ≃g G)) (hsq : ∀ k, a k * a k = 1) (ha_ne : ∀ k, a k ≠ 1)
+    (ha_mem : ∀ k, a k ∈ D.segStab k 6)
+    (hcomm_4 : a (-4) * a 0 * a (-4) * a 0 = a (-2))
+    (hZ_comm : ∀ z ∈ D.segStab (-1) 4, ∀ g ∈ D.segStab 0 2, z * g = g * z)
+    (hK1_decomp : ∀ g ∈ D.segStab 0 2, ∃ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 ∧
+      g = (if α then a (-4) else 1) * (if β then a 0 else 1) * z)
+    {r : G ≃g G} (hr_mem : r ∈ D.segStab 1 0) :
+    (∀ g ∈ D.segStab 0 2, r * g * r⁻¹ ∈ D.segStab 0 2) ∧
+    (∀ z ∈ D.segStab (-1) 4, r * z * r⁻¹ ∈ D.segStab (-1) 4) := by
+  have hZ_le_K1 : D.segStab (-1) 4 ≤ D.segStab 0 2 := D.segStab_mono (by omega) (by omega)
   -- Conjugation by r preserves K₁ = segStab 0 2, and r * a 0 * r⁻¹ ∈ a 0 * Z
   have hconj_K1 : ∀ g ∈ D.segStab 0 2, r * g * r⁻¹ ∈ D.segStab 0 2 := fun g hg => by
     simpa using D.segStab_two_normal_in_vertex h3 (by omega) 1 hr_mem (by simpa using hg)
@@ -820,6 +839,21 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
         _ = a (-4) * (a 0 * a 0) * a (-4) := by group
         _ = 1 := by rw [hsq 0, mul_one, hsq (-4)]
     subst hα hβ; simpa [heq] using hw
+  exact ⟨hconj_K1, hconj_Z⟩
+
+private theorem seven_conj_a0_mem (D : ShuntData G 7)
+    (a : ℤ → (G ≃g G)) (hsq : ∀ k, a k * a k = 1) (ha_ne : ∀ k, a k ≠ 1)
+    (ha_mem : ∀ k, a k ∈ D.segStab k 6)
+    (ha_moves : ∀ k, a k (D.x (k + 7)) ≠ D.x (k + 7) ∧ a k (D.x (k - 1)) ≠ D.x (k - 1))
+    (hcomm_4 : a (-4) * a 0 * a (-4) * a 0 = a (-2))
+    (hZ_comm : ∀ z ∈ D.segStab (-1) 4, ∀ g ∈ D.segStab 0 2, z * g = g * z)
+    (hZ_sq : ∀ z ∈ D.segStab (-1) 4, z * z = 1)
+    (hK1_decomp : ∀ g ∈ D.segStab 0 2, ∃ (α β : Bool) (z : G ≃g G), z ∈ D.segStab (-1) 4 ∧
+      g = (if α then a (-4) else 1) * (if β then a 0 else 1) * z)
+    {r : G ≃g G} (hr_pow3 : r ^ 3 = 1)
+    (hconj_K1 : ∀ g ∈ D.segStab 0 2, r * g * r⁻¹ ∈ D.segStab 0 2)
+    (hconj_Z : ∀ z ∈ D.segStab (-1) 4, r * z * r⁻¹ ∈ D.segStab (-1) 4) :
+    ∃ z ∈ D.segStab (-1) 4, r * a 0 * r⁻¹ = a 0 * z := by
   -- Now r * a 0 * r⁻¹ must lie in a 0 * Z (since r has order 3 and fixes Z and a (-4) * a 0 * Z)
   have hr_a0_mem : r * a 0 * r⁻¹ ∈ D.segStab 0 2 :=
     hconj_K1 (a 0) (D.segStab_mono le_rfl (by omega) (ha_mem 0))
@@ -959,6 +993,26 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
     · exact absurd ⟨rfl, rfl⟩ hnot_both
   obtain ⟨rfl, rfl⟩ := hαβ
   simp only [Bool.false_eq_true, ↓reduceIte, one_mul] at hra0
+  exact ⟨z, hz, hra0⟩
+
+private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Connected)
+    (h3 : G.IsRegularOfDegree 3) (hs : G.IsSArcTransitive 7)
+    (hns : ¬ G.IsSArcTransitive 8) (D : ShuntData G 7)
+    (a : ℤ → (G ≃g G)) (hsq : ∀ k, a k * a k = 1) (ha_ne : ∀ k, a k ≠ 1)
+    (ha_mem : ∀ k, a k ∈ D.segStab k 6)
+    (ha_moves : ∀ k, a k (D.x (k + 7)) ≠ D.x (k + 7) ∧ a k (D.x (k - 1)) ≠ D.x (k - 1))
+    (ha_gen : ∀ (k : ℤ) (d : ℕ), 1 ≤ d → d ≤ 6 →
+      D.segStab k d = Subgroup.closure (a '' Set.Icc (k + d + 1 - 7) k))
+    (hcomm_lt : ∀ i j : ℤ, |i - j| < 4 → a i * a j = a j * a i)
+    (hcomm_4 : a (-4) * a 0 * a (-4) * a 0 = a (-2)) : False := by
+  obtain ⟨hZ_comm, hZ_sq, hK1_decomp⟩ :=
+    D.seven_k1_decomp a hsq ha_mem ha_gen hcomm_lt hcomm_4
+  obtain ⟨r, hr_mem, hr_pow3, hr02⟩ := D.seven_exists_order3_rot hG h3 hs hns
+  obtain ⟨hconj_K1, hconj_Z⟩ :=
+    D.seven_conj_Z_mem h3 a hsq ha_ne ha_mem hcomm_4 hZ_comm hK1_decomp hr_mem
+  obtain ⟨z, hz, hra0⟩ :=
+    D.seven_conj_a0_mem a hsq ha_ne ha_mem ha_moves hcomm_4 hZ_comm hZ_sq hK1_decomp
+      hr_pow3 hconj_K1 hconj_Z
   -- Thus r * a 0 * r⁻¹ fixes D.x 3, so a 0 fixes r⁻¹ (D.x 3)
   have hfix3 : (r * a 0 * r⁻¹) (D.x 3) = D.x 3 := by
     rw [hra0]; change a 0 (z (D.x 3)) = D.x 3
