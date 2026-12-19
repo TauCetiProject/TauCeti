@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Quotient.Section
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Pullback.Descent
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -26,8 +27,16 @@ are holomorphic bundle-map descent and the corresponding bundle-equivalence crit
 These results concern bundles already defined on the quotient and their pullbacks. They do not
 construct the quotient of an arbitrary equivariant vector bundle.
 
+For finite-rank cores `A` and `D` over the orbit space, a bundle map between their pullbacks along
+the orbit projection whose fibre maps are invariant descends to a bundle map `A ⟶ D` through
+`TauCeti.FiniteRankBundleCore.descendMap`, which is `C^m` exactly when the map upstairs is
+(`TauCeti.contMDiff_totalSpaceMap_descendMap_quotientMk_iff`). On these cores, descent commutes
+with pullback, duals, tensor products and exterior powers, hence, for cores of equal rank, with
+the induced maps on determinant lines (`TauCeti.Topology.VectorBundle.FiniteRank.Descent`).
+
 The proofs combine the section descent in `TauCeti.Geometry.Manifold.Quotient.Section` with
-`TauCeti.contMDiff_hom_bundle_iff` and `TauCeti.exists_bundleDiffeomorph_iff`.
+`TauCeti.contMDiff_hom_bundle_iff` and `TauCeti.exists_bundleDiffeomorph_iff`, and, for cores,
+`IsLocalDiffeomorph.contMDiff_totalSpaceMap_descendMap_iff`.
 
 ## References
 
@@ -118,5 +127,27 @@ theorem exists_bundleDiffeomorph_orbitRelQuotientRec_iff (hm : m ≤ n) :
   apply and_congr_right
   intro _
   exact Quotient.mk_surjective.forall.trans (by simp only [MulAction.orbitRelQuotientRec_mk])
+
+section FiniteRankBundleCore
+
+omit [CompleteSpace 𝕜] in
+/-- **Descent of invariant bundle maps between finite-rank cores.** For finite-rank cores `A`,
+`D` over the orbit space and `m ≤ n`, a bundle map between their pullbacks along the orbit
+projection whose fibre maps are invariant under the action descends to a bundle map `A ⟶ D`,
+and the descended map is `C^m` on total spaces exactly when the map upstairs is. -/
+theorem contMDiff_totalSpaceMap_descendMap_quotientMk_iff (hm : m ≤ n)
+    {A D : FiniteRankBundleCore 𝕜 (MulAction.orbitRel.Quotient G M)}
+    (a : A.pullback ⟨Quotient.mk _, continuous_quotient_mk'⟩ ⟶
+      D.pullback ⟨Quotient.mk _, continuous_quotient_mk'⟩)
+    (ha : ∀ (g : G) (x : M), a.fiberMap (g • x) = a.fiberMap x) :
+    ContMDiff (I.prod 𝓘(𝕜, Fin A.rank → 𝕜)) (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) m
+        (FiniteRankBundleCore.descendMap MulAction.isOpenQuotientMap_quotientMk.isQuotientMap a
+          (MulAction.factorsThrough_quotientMk_iff.2 ha)).totalSpaceMap ↔
+      ContMDiff (I.prod 𝓘(𝕜, Fin (A.pullback ⟨Quotient.mk _, continuous_quotient_mk'⟩).rank → 𝕜))
+        (I.prod 𝓘(𝕜, Fin (D.pullback ⟨Quotient.mk _, continuous_quotient_mk'⟩).rank → 𝕜)) m
+        a.totalSpaceMap :=
+  isLocalDiffeomorph_quotientMk.contMDiff_totalSpaceMap_descendMap_iff _ hm a _
+
+end FiniteRankBundleCore
 
 end TauCeti
