@@ -9,15 +9,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.MultiplicationStrand
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.TensorPresentation
+public import TauCeti.RingTheory.GradedAlgebra.MultiplicationStrand
+public import TauCeti.RingTheory.GradedAlgebra.TensorPresentation
 
 /-!
 # The canonical quadratic cover
 
 The kernel of multiplication on the balanced square of the degree-one bimodule gives the
 relations of the canonical quadratic cover. Its evaluation map to the original algebra
-is surjective for a right Koszul grading, and its injectivity is proved in `Koszul/Quadraticity`.
+defines the canonical equivalence `quadraticCoverEquiv` whenever it is bijective.
+For right Koszul gradings, `Koszul/Quadraticity` supplies this bijectivity.
 
 ## References
 
@@ -45,20 +46,24 @@ variable (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
 local notation "W" => G.firstLetterStrand 1
+
 private abbrev baseInclusion : S₀ →ₐ[k] A := (SetLike.GradeZero.subalgebra G.piece).val
 
 local notation "j₀" => baseInclusion G
 local notation "v₁" => Submodule.subtype (G.piece 1)
 
-private theorem eval₂_eq_firstLetterMul :
-    eval₂ (S := S₀) j₀ v₁ (fun _ _ => rfl) (fun _ _ => rfl) =
+/-- Evaluating a balanced quadratic word multiplies its two letters. -/
+theorem eval₂_eq_firstLetterMul :
+    eval₂ (S := S₀) (SetLike.GradeZero.subalgebra G.piece).val v₁
+      (fun _ _ => rfl) (fun _ _ => rfl) =
       (G.piece (1 + 1)).subtype.comp (G.firstLetterMul 1) := by
   apply BalancedTensorProduct.hom_ext
   intro x y
   exact (eval₂_tmul (S := S₀) j₀ v₁ _ _ x y).trans (G.firstLetterMul_tmul x y).symm
 
 private theorem eval₂_eq_zero_iff (z : W) :
-    eval₂ (S := S₀) j₀ v₁ (fun _ _ => rfl) (fun _ _ => rfl) z = 0 ↔
+    eval₂ (S := S₀) (SetLike.GradeZero.subalgebra G.piece).val v₁
+      (fun _ _ => rfl) (fun _ _ => rfl) z = 0 ↔
       G.firstLetterMul 1 z = 0 := by
   rw [G.eval₂_eq_firstLetterMul, LinearMap.comp_apply, Submodule.subtype_apply,
     Submodule.coe_eq_zero]
@@ -104,6 +109,11 @@ def quadraticCoverEval : G.quadraticCover →ₐ[k] A :=
   rw [G.degreeOneTensorEval_eq_lift]
   exact lift_mk G.degreeTwoRelations j₀ v₁ _ _ _ t
 
+/-- Evaluating after projection recovers the tensor-algebra evaluation. -/
+@[simp] theorem quadraticCoverEval_comp_quadraticCoverMk :
+    G.quadraticCoverEval.comp G.quadraticCoverMk = G.degreeOneTensorEval :=
+  AlgHom.ext G.quadraticCoverEval_mk
+
 /-- Evaluation on the base agrees with the inclusion of degree zero. -/
 @[simp] theorem quadraticCoverEval_base (s : S₀) :
     G.quadraticCoverEval (G.quadraticCoverBase s) = s.val :=
@@ -114,13 +124,48 @@ def quadraticCoverEval : G.quadraticCover →ₐ[k] A :=
     G.quadraticCoverEval (G.quadraticCoverGenerator x) = x.val :=
   lift_ι G.degreeTwoRelations j₀ v₁ _ _ _ x
 
-end Cover
+/-- Bijective evaluation identifies the quadratic cover with the original algebra. -/
+def quadraticCoverEquiv (h : Function.Bijective G.quadraticCoverEval) :
+    G.quadraticCover ≃ₐ[k] A :=
+  AlgEquiv.ofBijective G.quadraticCoverEval h
 
-/-- The canonical quadratic cover surjects onto a right Koszul algebra. -/
-theorem IsRightKoszul.quadraticCoverEval_surjective {G : InternalGrading k A ℤ}
-    [GradedAlgebra G.piece] (h : G.IsRightKoszul) : Function.Surjective G.quadraticCoverEval := by
-  intro a
-  obtain ⟨t, rfl⟩ := h.degreeOneTensorEval_surjective a
-  exact ⟨G.quadraticCoverMk t, G.quadraticCoverEval_mk t⟩
+variable (h : Function.Bijective G.quadraticCoverEval)
+
+/-- The canonical equivalence applies the original evaluation map. -/
+@[simp] theorem quadraticCoverEquiv_apply (x : G.quadraticCover) :
+    G.quadraticCoverEquiv h x = G.quadraticCoverEval x :=
+  AlgEquiv.ofBijective_apply ..
+
+/-- The underlying algebra homomorphism of the canonical equivalence is evaluation. -/
+@[simp] theorem quadraticCoverEquiv_toAlgHom :
+    (G.quadraticCoverEquiv h : G.quadraticCover →ₐ[k] A) = G.quadraticCoverEval :=
+  AlgEquiv.toAlgHom_ofBijective G.quadraticCoverEval h
+
+/-- The underlying linear map of the canonical equivalence is evaluation. -/
+@[simp] theorem quadraticCoverEquiv_toLinearMap :
+    (G.quadraticCoverEquiv h).toLinearMap = G.quadraticCoverEval.toLinearMap :=
+  AlgEquiv.toLinearMap_ofBijective G.quadraticCoverEval h
+
+/-- Evaluation cancels the inverse of the canonical quadratic-cover equivalence. -/
+@[simp] theorem quadraticCoverEval_quadraticCoverEquiv_symm (a : A) :
+    G.quadraticCoverEval ((G.quadraticCoverEquiv h).symm a) = a := by
+  rw [← G.quadraticCoverEquiv_apply h, AlgEquiv.apply_symm_apply]
+
+/-- The inverse canonical equivalence cancels evaluation on the quadratic cover. -/
+@[simp] theorem quadraticCoverEquiv_symm_quadraticCoverEval (x : G.quadraticCover) :
+    (G.quadraticCoverEquiv h).symm (G.quadraticCoverEval x) = x := by
+  rw [← G.quadraticCoverEquiv_apply h, AlgEquiv.symm_apply_apply]
+
+/-- The inverse sends a degree-zero element to the base of the cover. -/
+@[simp] theorem quadraticCoverEquiv_symm_apply_base (s : S₀) :
+    (G.quadraticCoverEquiv h).symm s.val = G.quadraticCoverBase s := by
+  rw [← G.quadraticCoverEval_base s, G.quadraticCoverEquiv_symm_quadraticCoverEval]
+
+/-- The inverse sends a degree-one element to the corresponding generator. -/
+@[simp] theorem quadraticCoverEquiv_symm_apply_generator (v : V₁) :
+    (G.quadraticCoverEquiv h).symm v.val = G.quadraticCoverGenerator v := by
+  rw [← G.quadraticCoverEval_generator v, G.quadraticCoverEquiv_symm_quadraticCoverEval]
+
+end Cover
 
 end TauCeti.InternalGrading
