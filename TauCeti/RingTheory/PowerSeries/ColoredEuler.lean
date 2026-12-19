@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+public import TauCeti.RingTheory.PowerSeries.Trunc
+public import Mathlib.RingTheory.PowerSeries.Inverse
 
 public import TauCeti.RingTheory.PowerSeries.NaturalCoefficients
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
