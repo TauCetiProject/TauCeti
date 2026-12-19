@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Existence
 public import TauCeti.Probability.LevyProcesses.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
 import Mathlib.Order.SuccPred.Fin
