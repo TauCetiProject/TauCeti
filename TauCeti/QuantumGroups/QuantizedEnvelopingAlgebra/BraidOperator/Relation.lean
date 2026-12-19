@@ -46,7 +46,7 @@ proved here.
 
 public section
 
-open CoxeterSystem (alternatingWord alternatingWord_succ' braidWord)
+open CoxeterSystem (alternatingWord braidWord)
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
@@ -57,35 +57,42 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 include hT
 
+private theorem apply_k (i : ι) (y : Y) :
+    T i (k D q y) = k D q (D.coreflection i y) := by
+  simpa only [generator_k, braidImage_k] using hT i (.k y)
+
+private theorem apply_e_of_cartan_eq_zero {i l : ι} (h : D.cartan i l = 0) :
+    T i (e D q l) = e D q l := by
+  simpa only [generator_e, braidImage_e_of_cartan_eq_zero h] using hT i (.e l)
+
+private theorem apply_f_of_cartan_eq_zero {i l : ι} (h : D.cartan i l = 0) :
+    T i (f D q l) = f D q l := by
+  simpa only [generator_f, braidImage_f_of_cartan_eq_zero h] using hT i (.f l)
+
+omit hT in
+private theorem list_prod_map_eq_self {w : List ι} {x : QuantizedEnvelopingAlgebra D q}
+    (hw : ∀ i ∈ w, T i x = x) : (w.map T).prod x = x :=
+  List.prod_induction (l := w.map T) (· x = x)
+    (fun _ _ ha hb => by rw [AlgEquiv.mul_apply, hb, ha]) (AlgEquiv.one_apply x)
+    (by simpa using hw)
+
 /-- A word in the braid operators acts on the torus through the same word in the simple
 reflections of `Y`: `(T_(w₁) ⋯ T_(wₙ))(K_y) = K_(s_(w₁) ⋯ s_(wₙ) y)`. -/
 theorem list_prod_map_k (w : List ι) (y : Y) :
     (w.map T).prod (k D q y) = k D q ((w.map D.coreflection).prod y) := by
   induction w generalizing y with
   | nil => simp
-  | cons i w ih =>
-    rw [List.map_cons, List.prod_cons, AlgEquiv.mul_apply, ih, List.map_cons, List.prod_cons,
-      mul_apply_eq_comp, ← generator_k, hT, braidImage_k]
+  | cons i w ih => simp [AlgEquiv.mul_apply, mul_apply_eq_comp, ih, apply_k hT]
 
 /-- A word in braid operators `Tᵢ` with `aᵢₗ = 0` fixes `Eₗ`. -/
 theorem list_prod_map_e_of_cartan_eq_zero {w : List ι} {l : ι} (hw : ∀ i ∈ w, D.cartan i l = 0) :
-    (w.map T).prod (e D q l) = e D q l := by
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    rw [List.map_cons, List.prod_cons, AlgEquiv.mul_apply,
-      ih fun x hx => hw x (List.mem_cons_of_mem i hx), ← generator_e, hT,
-      braidImage_e_of_cartan_eq_zero (hw i List.mem_cons_self), generator_e]
+    (w.map T).prod (e D q l) = e D q l :=
+  list_prod_map_eq_self fun i hi => apply_e_of_cartan_eq_zero hT (hw i hi)
 
 /-- A word in braid operators `Tᵢ` with `aᵢₗ = 0` fixes `Fₗ`. -/
 theorem list_prod_map_f_of_cartan_eq_zero {w : List ι} {l : ι} (hw : ∀ i ∈ w, D.cartan i l = 0) :
-    (w.map T).prod (f D q l) = f D q l := by
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    rw [List.map_cons, List.prod_cons, AlgEquiv.mul_apply,
-      ih fun x hx => hw x (List.mem_cons_of_mem i hx), ← generator_f, hT,
-      braidImage_f_of_cartan_eq_zero (hw i List.mem_cons_self), generator_f]
+    (w.map T).prod (f D q l) = f D q l :=
+  list_prod_map_eq_self fun i hi => apply_f_of_cartan_eq_zero hT (hw i hi)
 
 /-- If `aᵢₗ = aⱼₗ = 0`, every alternating word in `Tᵢ` and `Tⱼ` fixes `Eₗ` and `Fₗ`, so the braid
 relation for `i, j` holds on `Eₗ` and `Fₗ`. -/
@@ -93,14 +100,8 @@ theorem prod_map_alternatingWord_of_cartan_eq_zero {i j l : ι} (hi : D.cartan i
     (hj : D.cartan j l = 0) (n : ℕ) :
     ((alternatingWord i j n).map T).prod (e D q l) = e D q l ∧
       ((alternatingWord i j n).map T).prod (f D q l) = f D q l := by
-  have hw : ∀ x ∈ alternatingWord i j n, D.cartan x l = 0 := by
-    induction n with
-    | zero => simp [alternatingWord]
-    | succ n ih =>
-      rw [alternatingWord_succ']
-      rintro x (_ | ⟨_, hx⟩)
-      · split_ifs <;> assumption
-      · exact ih x hx
+  have hw : ∀ x ∈ alternatingWord i j n, D.cartan x l = 0 := fun x hx =>
+    (mem_alternatingWord hx).elim (· ▸ hi) (· ▸ hj)
   exact ⟨list_prod_map_e_of_cartan_eq_zero hT hw, list_prod_map_f_of_cartan_eq_zero hT hw⟩
 
 /-- **The braid relations reduce to `E` and `F`.** The two alternating words of length `mᵢⱼ` in
