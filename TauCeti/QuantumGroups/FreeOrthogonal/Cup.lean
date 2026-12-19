@@ -182,8 +182,8 @@ theorem cup_whiskerRight_dagger_cup_apply (F : Matrix n n 𝕜)
   change (innerSL 𝕜 F.cupVector) ((f.rTensor (EuclideanSpace 𝕜 n))
       ((ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector) 1)) = _
   simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul,
-    ContinuousLinearMap.rTensor_apply, LinearMap.rTensor]
-  rfl
+    ContinuousLinearMap.rTensor_apply]
+  rw [LinearMap.rTensor_def, innerSL_apply_apply]
 
 /-- The right closure of a matrix cup is its inner product with the action on the
 second tensor factor. -/
@@ -199,8 +199,8 @@ theorem cup_whiskerLeft_dagger_cup_apply (F : Matrix n n 𝕜)
   change (innerSL 𝕜 F.cupVector) ((f.lTensor (EuclideanSpace 𝕜 n))
       ((ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector) 1)) = _
   simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul,
-    ContinuousLinearMap.lTensor_apply, LinearMap.lTensor]
-  rfl
+    ContinuousLinearMap.lTensor_apply]
+  rw [LinearMap.lTensor_def, innerSL_apply_apply]
 
 /-- The norm of the cup of `F` is the norm of `Matrix.cupVector F`. -/
 @[simp] theorem norm_cup (F : Matrix n n 𝕜) : ‖F.cup‖ = ‖F.cupVector‖ := by

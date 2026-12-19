@@ -225,7 +225,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq 
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The coordinates of a rectangular matrix operator on a scalar coordinate vector. -/
-theorem toEuclideanLin_single_apply (A : Matrix κ ι 𝕜) (i : ι) (k : κ) (a : 𝕜) :
+@[simp] theorem toEuclideanLin_single_apply (A : Matrix κ ι 𝕜) (i : ι) (k : κ) (a : 𝕜) :
     toEuclideanLin A (EuclideanSpace.single i a) k = A k i * a := by
   simp [toEuclideanLin, toLpLin_apply]
   ring
@@ -515,7 +515,7 @@ theorem toEuclideanLin_single_basisFun (i : κ) (j k : ι) (c : 𝕜) :
   · subst hk
     simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single,
       single_apply, Pi.single_apply, eq_comm]
-  · simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single, Ne.symm hk]
+  · simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, Ne.symm hk]
 
 /-- The continuous linear map of a square matrix unit `Matrix.single i j c` sends the standard
 orthonormal basis vector `e_k` to `c • e_i` when `k = j` and `0` otherwise. -/
