@@ -186,15 +186,13 @@ theorem mpullback_mem_invariantForms (Φ : C ⥤q D) (hΦ : ContMDiff I I' ∞ �
     (hφ : φ ∈ TauCeti.Quiver.invariantForms I' J' hs' ht' V k) :
     SmoothForm.mpullback Φ.obj hΦ φ ∈ TauCeti.Quiver.invariantForms I J hs ht V k := by
   rw [TauCeti.Quiver.mem_invariantForms_iff] at hφ ⊢
-  -- The two composites are equal because a prefunctor preserves the endpoints of each arrow.
-  calc
-    _ = SmoothForm.mpullback _ hΦ₁ (SmoothForm.mpullback _ hs' φ) := by
-      rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-      rfl
-    _ = SmoothForm.mpullback _ hΦ₁ (SmoothForm.mpullback _ ht' φ) := by rw [hφ]
-    _ = _ := by
-      rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-      rfl
+  replace hφ := congrArg Subtype.val hφ
+  apply Subtype.ext
+  simp only [SmoothForm.coe_mpullback] at hφ ⊢
+  exact Φ.mpullback_left_mpullback_obj_eq_mpullback_right
+    (hs.mdifferentiable (by simp)) (ht.mdifferentiable (by simp))
+    (hs'.mdifferentiable (by simp)) (ht'.mdifferentiable (by simp))
+    (hΦ.mdifferentiable (by simp)) (hΦ₁.mdifferentiable (by simp)) hφ
 
 /-- Pullback on invariant forms induced by a prefunctor smooth on objects and total arrows. -/
 def invariantFormsPullback (Φ : C ⥤q D) (hΦ : ContMDiff I I' ∞ Φ.obj)
