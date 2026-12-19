@@ -191,12 +191,7 @@ of relative functors does. -/
 lemma range_le_iff_range_comp_ι_le (φ : Z ⟶ fixedRestriction i a) :
     Subcomplex.range φ ≤ coCartesianFunctors i a ↔
       Subcomplex.range (φ ≫ (fixedRestriction i a).ι) ≤ SSet.coCartesianFunctors p q := by
-  rw [coCartesianFunctors_eq_preimage]
-  constructor
-  · rintro h n _ ⟨z, rfl⟩
-    exact h _ ⟨z, rfl⟩
-  · rintro h n _ ⟨z, rfl⟩
-    exact h _ ⟨z, rfl⟩
+  rw [coCartesianFunctors_eq_preimage, Subcomplex.range_comp, Subcomplex.image_le_iff]
 
 /-- Vertices are the coCartesian functors from `p` to `q` whose restriction along `i` is `a`. -/
 noncomputable def obj₀EquivCoCartesianFunctor :
