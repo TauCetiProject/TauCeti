@@ -103,7 +103,7 @@ protected theorem _root_.Matrix.IsSkewSymmetrizer.matrixMutationWord {B : Matrix
   | cons k _w ih => exact ih (h.matrixMutation k)
 
 /-- A word of mutations preserves skew-symmetrizability. -/
-theorem _root_.Matrix.IsSkewSymmetrizable.of_matrixMutationWord
+protected theorem _root_.Matrix.IsSkewSymmetrizable.matrixMutationWord
     {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizable) (w : List K) :
     (matrixMutationWord (Function.Embedding.refl K) B w).IsSkewSymmetrizable :=
   (h.exists_symmetrizer.choose_spec.matrixMutationWord w).isSkewSymmetrizable

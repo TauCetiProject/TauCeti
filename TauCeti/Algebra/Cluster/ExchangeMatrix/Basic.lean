@@ -726,7 +726,7 @@ protected theorem Matrix.IsSkewSymmetrizable.fromBlocks {K₁ K₂ : Type*}
     (h₂ : B₂.IsSkewSymmetrizable) : (Matrix.fromBlocks B₁ 0 0 B₂).IsSkewSymmetrizable :=
   (h₁.choose_spec.fromBlocks h₂.choose_spec).isSkewSymmetrizable
 
-theorem Matrix.IsSkewSymmetrizable.of_submatrix {K K' : Type*} {B : Matrix K K R}
+protected theorem Matrix.IsSkewSymmetrizable.submatrix {K K' : Type*} {B : Matrix K K R}
     (h : B.IsSkewSymmetrizable) (e : K' → K) : (B.submatrix e e).IsSkewSymmetrizable :=
   (h.choose_spec.submatrix e).isSkewSymmetrizable
 

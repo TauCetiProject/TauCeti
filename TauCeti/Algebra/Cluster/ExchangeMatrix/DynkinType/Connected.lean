@@ -160,7 +160,7 @@ theorem dynkinTypeOfConnected_matrixMutationWord (h : B.IsSkewSymmetrizable)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
     (u : List K) :
-    (h.of_matrixMutationWord u).dynkinTypeOfConnected
+    (h.matrixMutationWord u).dynkinTypeOfConnected
         ((h.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff u).mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B u).mpr
           hft) =
@@ -171,7 +171,7 @@ theorem dynkinTypeOfConnected_matrixMutationWord (h : B.IsSkewSymmetrizable)
         (matrixMutationWord (Function.Embedding.refl K) B u)) := by
     rw [range_matrixMutationWord_matrixMutationWord]
     exact ⟨w, rfl⟩
-  refine (h.of_matrixMutationWord u).dynkinTypeOfConnected_eq_of_valid _ _
+  refine (h.matrixMutationWord u).dynkinTypeOfConnected_eq_of_valid _ _
     (h.valid_dynkinTypeOfConnected hconn hft) v e fun i j ↦ ?_
   rw [hv, he]
 
@@ -181,12 +181,12 @@ theorem dynkinTypeOfConnected_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymm
     (hconn : (diagramGraph B₂.cartanCompanion).Connected)
     (hft : ∃ w : List K₂, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).cartanCompanion) :
-    (h.of_submatrix e).dynkinTypeOfConnected
+    (h.submatrix e).dynkinTypeOfConnected
         ((connected_diagramGraph_cartanCompanion_submatrix_iff e).mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff e B₂).mpr hft) =
       h.dynkinTypeOfConnected hconn hft := by
   obtain ⟨w, e₂, he₂⟩ := h.exists_matrixMutationWord_dynkinTypeOfConnected hconn hft
-  refine (h.of_submatrix e).dynkinTypeOfConnected_eq_of_valid _ _
+  refine (h.submatrix e).dynkinTypeOfConnected_eq_of_valid _ _
     (h.valid_dynkinTypeOfConnected hconn hft) (w.map e.symm) (e.trans e₂) fun i j ↦ ?_
   rw [matrixMutationWord_refl_submatrix_equiv_map_symm e B₂ w,
     cartanCompanion_submatrix _ e.injective, Matrix.submatrix_apply]
@@ -235,7 +235,7 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
       h₁.dynkinTypeOfConnected hc₁ hft₁ = h₂.dynkinTypeOfConnected hc₂ hft₂ := by
   constructor
   · rintro ⟨e, w, rfl⟩
-    exact ((h₂.of_matrixMutationWord w).dynkinTypeOfConnected_submatrix e
+    exact ((h₂.matrixMutationWord w).dynkinTypeOfConnected_submatrix e
       ((h₂.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w).mpr hc₂)
       ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B₂ w).mpr
         hft₂)).trans (h₂.dynkinTypeOfConnected_matrixMutationWord hc₂ hft₂ w)
