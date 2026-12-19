@@ -22,6 +22,12 @@ In particular the form vanishes at that cusp. In even weight the same convention
 gives integral order, including for the zero form. The period in these statements
 is twice the projective width, independently of the weight.
 
+For any subgroup, `TauCeti.ModularForm.fract_orderAtCusp` computes the fractional part
+of a nonzero form's order. Two such half-integral orders give an extra unit in the
+integral part of the order of the product (`TauCeti.ModularForm.floor_orderAtCusp_mul`).
+For example, doubled-width exponents `1` and `3` give orders `1/2` and `3/2`, so the
+integral part of the product order is `2`.
+
 The statements are at infinity; applying them to an integral slash of a form
 gives the corresponding statements at the represented cusp.
 
@@ -162,5 +168,62 @@ theorem exists_orderAtCusp_eq_natCast_of_even [Γ.IsArithmetic]
   simpa only [TauCeti.qExpansionOrderAtCusp_def, Int.cast_natCast] using
     TauCeti.orderAtCusp_eq_qExpansionOrderAtCusp Γ.widthInfty_pos hper
       (ModularFormClass.bdd_at_infty f) (ModularFormClass.holo f)
+
+open Classical in
+/-- The fractional part of the geometric cusp order of a nonzero form is a half exactly
+when the projective width is not a strict period and the weight is odd. For discrete
+periods the first condition means that the cusp is irregular. -/
+theorem fract_orderAtCusp (f : F) (hf : (f : ℍ → ℂ) ≠ 0) :
+    Int.fract (orderAtCusp Γ.widthInfty f) =
+      if Γ.widthInfty ∉ Γ.strictPeriods ∧ Odd k then 1 / 2 else 0 := by
+  rcases Γ.widthInfty_nonneg.eq_or_lt with hw | hw
+  · simp [← hw, orderAtCusp_def, qExpansionOrderAtCusp_zero_width]
+  by_cases hp : Γ.widthInfty ∈ Γ.strictPeriods
+  · have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods hw hp⟩
+    rw [orderAtCusp_eq_qExpansionOrderAtCusp hw
+      (SlashInvariantFormClass.periodic_comp_ofComplex f hp)
+      (ModularFormClass.bdd_at_infty f) (ModularFormClass.holo f), Int.fract_intCast,
+      ite_eq_right (fun h ↦ h.1 hp)]
+  -- Only the negative translation can account for this projective period.
+  have hmem : upperRightHom Γ.widthInfty ∈ Γ.adjoinNegOne :=
+    Subgroup.mem_strictPeriods_iff.mp Γ.widthInfty_mem_periods
+  have hneg := (Subgroup.mem_adjoinNegOne_iff.mp hmem).resolve_left
+    (mt Subgroup.mem_strictPeriods_iff.mpr hp)
+  have hw₂ := mul_pos (by norm_num : (0 : ℝ) < 2) hw
+  have hp₂ := Γ.two_mul_widthInfty_mem_strictPeriods
+  have hq : qExpansion (2 * Γ.widthInfty) f ≠ 0 := by
+    rw [Ne, ← PowerSeries.order_eq_top, qExpansion_order_eq_analyticOrderAt_cuspFunction
+      (ModularFormClass.analyticAt_cuspFunction_zero f hw₂ hp₂)]
+    exact analyticOrderAt_cuspFunction_ne_top hw₂ hp₂ hf
+  have hpar := even_qExpansion_index_iff_even_weight f hw hneg (PowerSeries.coeff_order hq)
+  rw [orderAtCusp_def, qExpansionOrderAtCusp_def, Int.cast_natCast, ← Nat.cast_ofNat (R := ℚ),
+    Int.fract_div_natCast_eq_div_natCast_mod]
+  by_cases hk : Odd k
+  · have hn := Nat.not_even_iff_odd.mp (hpar.not.mpr (Int.not_even_iff_odd.mpr hk))
+    simp [hp, hk, Nat.odd_iff.mp hn]
+  · have hn := hpar.mpr (Int.not_odd_iff_even.mp hk)
+    simp [hk, Nat.even_iff.mp hn]
+
+open Classical in
+/-- The integral part of the geometric order of a product of two nonzero forms is the
+sum of the integral parts, plus one when both weights are odd and the projective width
+is not a strict period. -/
+theorem floor_orderAtCusp_mul {l : ℤ} {G : Type*} [FunLike G ℍ ℂ] [ModularFormClass G Γ l]
+    (f : F) (g : G) (hf : (f : ℍ → ℂ) ≠ 0) (hg : (g : ℍ → ℂ) ≠ 0) :
+    ⌊orderAtCusp Γ.widthInfty (⇑f * ⇑g)⌋ =
+      ⌊orderAtCusp Γ.widthInfty f⌋ + ⌊orderAtCusp Γ.widthInfty g⌋ +
+        if Γ.widthInfty ∉ Γ.strictPeriods ∧ Odd k ∧ Odd l then 1 else 0 := by
+  rcases Γ.widthInfty_nonneg.eq_or_lt with hw | hw
+  · simp [← hw, orderAtCusp_def, qExpansionOrderAtCusp_zero_width]
+  have hw₂ := mul_pos (by norm_num : (0 : ℝ) < 2) hw
+  have hp := Γ.two_mul_widthInfty_mem_strictPeriods
+  rw [orderAtCusp_mul (ModularFormClass.analyticAt_cuspFunction_zero f hw₂ hp)
+    (ModularFormClass.analyticAt_cuspFunction_zero g hw₂ hp)
+    (analyticOrderAt_cuspFunction_ne_top hw₂ hp hf)
+    (analyticOrderAt_cuspFunction_ne_top hw₂ hp hg), Int.floor_add_eq,
+    fract_orderAtCusp f hf, fract_orderAtCusp g hg]
+  by_cases hΓ : Γ.widthInfty ∈ Γ.strictPeriods
+  · simp [hΓ]
+  by_cases hk : Odd k <;> by_cases hl : Odd l <;> norm_num [hΓ, hk, hl]
 
 end TauCeti.ModularForm
