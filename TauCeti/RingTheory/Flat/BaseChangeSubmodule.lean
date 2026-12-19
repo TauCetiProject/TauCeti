@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Support.BaseChange
 
 /-!
 # Submodules are determined by a jointly faithful family of flat scalar extensions
@@ -17,7 +18,8 @@ Let `R` be a commutative ring and `M` an `R`-module. Mathlib shows that a single
 single algebra is replaced by a family `A i` of flat `R`-algebras that is jointly faithful: every
 proper ideal `I` of `R` has a proper extension `I A i` for some `i`. No member needs to be
 faithfully flat over `R`. The result is used to compare two submodules, or two subalgebras, by
-comparing their scalar extensions locally.
+comparing their scalar extensions locally. For the completions of a Dedekind domain this gives
+`TauCeti.le_iff_forall_baseChange_adicCompletionIntegers_le`.
 
 ## Main results
 
@@ -48,34 +50,13 @@ of `R` has a proper extension to some `A i`. -/
 theorem mem_of_forall_one_tmul_mem_baseChange
     (hA : ∀ I : Ideal R, I ≠ ⊤ → ∃ i, I.map (algebraMap R (A i)) ≠ ⊤)
     {p : Submodule R M} {x : M} (h : ∀ i, (1 : A i) ⊗ₜ[R] x ∈ p.baseChange (A i)) : x ∈ p := by
-  -- The ideal of scalars `r` with `r • x ∈ p`.
-  obtain ⟨I, hIdef⟩ : ∃ I : Ideal R, I = p.comap (LinearMap.toSpanSingleton R M x) := ⟨_, rfl⟩
+  -- The scalars `r` with `r • x ∈ p` form the colon ideal of the cyclic submodule `R ∙ x`.
   by_contra hx
-  have hI : I ≠ ⊤ := fun hI ↦ hx (by
-    have h1 := (Ideal.eq_top_iff_one I).1 hI
-    simpa [hIdef, LinearMap.toSpanSingleton_apply_one] using h1)
-  obtain ⟨i, hi⟩ := hA I hI
-  refine hi ((Ideal.eq_top_iff_one _).2 ?_)
-  have hf : LinearMap.ker (p.mkQ ∘ₗ LinearMap.toSpanSingleton R M x) = I := by
-    rw [hIdef, LinearMap.ker_comp, Submodule.ker_mkQ]
-  have h0 : (1 : A i) ⊗ₜ[R] (1 : R) ∈
-      LinearMap.ker ((p.mkQ ∘ₗ LinearMap.toSpanSingleton R M x).baseChange (A i)) := by
-    have h1 : (p.mkQ.baseChange (A i)) ((1 : A i) ⊗ₜ[R] x) = 0 := by
-      rw [← LinearMap.mem_ker, LinearMap.ker_baseChange, Submodule.ker_mkQ]
-      exact h i
-    rw [LinearMap.baseChange_tmul] at h1
-    rw [LinearMap.mem_ker, LinearMap.baseChange_tmul, LinearMap.comp_apply,
-      LinearMap.toSpanSingleton_apply_one]
-    exact h1
-  rw [LinearMap.ker_baseChange, hf] at h0
-  -- Identify `1 ⊗ 1 ∈ I.baseChange` with `1 ∈ I A i` through `A i ⊗ R ≃ A i`.
-  have hle : I.baseChange (A i) ≤
-      Submodule.comap (TensorProduct.AlgebraTensorModule.rid R (A i) (A i)).toLinearMap
-        (I.map (algebraMap R (A i))) := by
-    rw [Submodule.baseChange_le_iff_le_comap]
-    intro r hr
-    simpa [Algebra.algebraMap_eq_smul_one] using Ideal.mem_map_of_mem (algebraMap R (A i)) hr
-  simpa using hle h0
+  obtain ⟨i, hi⟩ := hA (p.colon (Submodule.span R {x} : Set M)) fun htop ↦ hx <| by
+    simpa using mem_colon.1 ((Ideal.eq_top_iff_one _).1 htop) x (mem_span_singleton_self x)
+  refine hi ((baseChange_le_iff_map_colon_eq_top (fg_span_singleton x)).1 ?_)
+  rw [baseChange_span, span_le, Set.image_singleton, Set.singleton_subset_iff]
+  exact h i
 
 /-- Containment of submodules is detected by a jointly faithful family of flat scalar extensions. -/
 theorem le_of_forall_baseChange_le
