@@ -75,6 +75,14 @@ components.
   vertex leaves each other connected component intact.
 * `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
   exactly when every vertex reaches every vertex, itself included, by a nonempty chain of edges.
+* `SimpleGraph.natCard_connectedComponent_lt_of_adj`: on a finite vertex type, a graph with an
+  edge has fewer components than vertices.
+* `SimpleGraph.infinite_connectedComponent_of_infinite_compl_support`: a graph whose support has
+  an infinite complement has infinitely many components.
+* `SimpleGraph.numComponents_lt_natCard`: on a finite vertex type, a set of edges with a
+  non-diagonal element gives fewer components than vertices.
+* `SimpleGraph.numComponents_eq_zero`: on an infinite vertex type, a finite set of edges gives
+  `numComponents A = 0`, because `Nat.card` of an infinite type is `0`.
 -/
 
 public section
@@ -389,6 +397,27 @@ theorem natCard_connectedComponent_bot {V : Type*} :
     ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
       fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
 
+/-- On a finite vertex type, a graph with an edge has fewer connected components than vertices. -/
+theorem natCard_connectedComponent_lt_of_adj {V : Type*} [Finite V] {G : SimpleGraph V}
+    {v w : V} (h : G.Adj v w) : Nat.card G.ConnectedComponent < Nat.card V := by
+  cases nonempty_fintype V
+  have := Fintype.ofFinite G.ConnectedComponent
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+  exact Fintype.card_lt_of_surjective_not_injective G.connectedComponentMk
+    (fun c ↦ let ⟨v, hv⟩ := c.nonempty_supp; ⟨v, (c.mem_supp_iff v).mp hv⟩)
+    fun hinj ↦ h.ne (hinj (ConnectedComponent.connectedComponentMk_eq_of_adj h))
+
+/-- A graph whose support has an infinite complement has infinitely many connected components,
+because distinct vertices outside the support are not reachable from each other. -/
+theorem infinite_connectedComponent_of_infinite_compl_support {V : Type*} (G : SimpleGraph V)
+    (h : G.supportᶜ.Infinite) : Infinite G.ConnectedComponent := by
+  have := h.to_subtype
+  refine Infinite.of_injective (fun v : (G.supportᶜ : Set V) ↦ G.connectedComponentMk v)
+    fun v w hvw ↦ Subtype.ext ?_
+  by_contra hne
+  exact absurd (mem_support_of_reachable hne (ConnectedComponent.exact hvw))
+    ((Set.mem_compl_iff G.support (v : V)).mp v.property)
+
 section NumComponents
 
 variable {V : Type*}
@@ -408,6 +437,28 @@ theorem numComponents_def (A : Set (Sym2 V)) :
 @[simp]
 theorem numComponents_empty : numComponents (∅ : Set (Sym2 V)) = Nat.card V := by
   rw [numComponents, fromEdgeSet_empty, natCard_connectedComponent_bot]
+
+/-- On a finite vertex type, a set of edges with a non-diagonal element has fewer components
+than there are vertices. -/
+theorem numComponents_lt_natCard [Finite V] {A : Set (Sym2 V)} {e : Sym2 V} (he : e ∈ A)
+    (hd : ¬e.IsDiag) : numComponents A < Nat.card V := by
+  have hmem : e ∈ (fromEdgeSet A).edgeSet := by
+    rw [edgeSet_fromEdgeSet, Set.mem_sdiff, Sym2.mem_diagSet]
+    exact ⟨he, hd⟩
+  obtain ⟨v, w, h⟩ := ne_bot_iff_exists_adj.mp (edgeSet_nonempty.mp ⟨e, hmem⟩)
+  rw [numComponents_def]
+  exact natCard_connectedComponent_lt_of_adj h
+
+/-- On an infinite vertex type, a finite set of edges leaves infinitely many components, so
+`numComponents A`, a `Nat.card`, is `0`. -/
+@[simp]
+theorem numComponents_eq_zero [Infinite V] {A : Set (Sym2 V)} (hA : A.Finite) :
+    numComponents A = 0 := by
+  have hS : (fromEdgeSet A).support.Finite := by
+    rw [← finite_edgeSet_iff_finite_support, edgeSet_fromEdgeSet]
+    exact hA.sdiff
+  have := (fromEdgeSet A).infinite_connectedComponent_of_infinite_compl_support hS.infinite_compl
+  rw [numComponents_def, Nat.card_eq_zero_of_infinite]
 
 /-- The number of components is invariant under a relabelling of the vertices. -/
 theorem numComponents_image_map {W : Type*} (e : V ≃ W) (A : Set (Sym2 V)) :
