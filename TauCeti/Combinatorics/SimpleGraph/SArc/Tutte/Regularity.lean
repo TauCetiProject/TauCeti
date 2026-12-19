@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.SArc
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.GroupTheory.Subgroup.Simple
-import Mathlib.GroupTheory.Index
+import Mathlib.GroupTheory.IndexNormal
 
 /-!
 # `s`-arc counting and `s`-arc-regularity of cubic graphs
@@ -318,18 +317,16 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
     have hz_adj : G.Adj (b 0) z := by simpa [Fin.rev_last] using (isSArc_snoc_iff.1 hz).2.1
     have hφz : φ z = z := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hrev hφrev
       (by simpa [Fin.rev_last] using hz_adj)
-    let c : Fin (s + 1) → V := fun i =>
-      Fin.snoc (α := fun _ => V) (fun j => b j.rev) z i.succ.rev
-    refine ⟨c, ?_, ?_, ?_⟩
-    · convert hz.rev.init using 1
-      funext i; simp [c, Fin.init, Fin.rev]; congr 1; ext; simp [Fin.rev]; omega
-    · simp only [c]
-      have hidx : (Fin.last s).succ.rev = (⟨1, by omega⟩ : Fin (s + 1)).castSucc := by
+    refine ⟨Fin.init (fun k => Fin.snoc (α := fun _ => V) (fun j => b j.rev) z k.rev),
+      hz.rev.init, ?_, ?_⟩
+    · simp only [Fin.init]
+      have hidx : (Fin.last s).castSucc.rev = (⟨1, by omega⟩ : Fin (s + 1)).castSucc := by
         ext; simp [Fin.rev]
       rw [hidx, Fin.snoc_castSucc, hv]
       congr 1; ext; simp [Fin.rev]
-    · intro i; simp only [c]
-      refine Fin.lastCases ?_ (fun j => ?_) i.succ.rev
+    · intro i; simp only [Fin.init]
+      generalize i.castSucc.rev = k
+      refine Fin.lastCases ?_ (fun j => ?_) k
       · simp [hφz]
       · simp [hφb]
   · have hv_ext : G.IsSArc (s + 1) (Fin.snoc b v) := by
@@ -340,7 +337,8 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
     have hφv : φ v = v := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hb hφb (hbu.symm ▸ huv)
     refine ⟨fun i => Fin.snoc (α := fun _ => V) b v i.succ, hv_ext.tail,
       by simp [Fin.succ_last, Fin.snoc_last], fun i => ?_⟩
-    refine Fin.lastCases ?_ (fun j => ?_) i.succ
+    generalize i.succ = k
+    refine Fin.lastCases ?_ (fun j => ?_) k
     · simp [hφv]
     · simp [hφb]
 
@@ -394,7 +392,7 @@ theorem eq_of_lt_of_card_eq_prime_mul {Γ : Type*} [Group Γ] {H M K : Subgroup 
     have hlt := Set.ncard_lt_ncard (Set.ssubset_iff_subset_ne.2 ⟨hHM.le, hne⟩) (Set.toFinite _)
     simp only [← Nat.card_coe_set_eq] at hlt
     change Nat.card H < Nat.card M at hlt
-    omega
+    exact (ne_of_lt hlt) hEq
   · have he1 : e = 1 := Nat.eq_of_mul_eq_mul_left hp.pos (by simpa using hde)
     have hEq : Nat.card M = Nat.card K := by rw [he, he1, mul_one]
     refine SetLike.coe_injective <| Set.eq_of_subset_of_ncard_le hMK ?_ (Set.toFinite _)
@@ -413,29 +411,7 @@ theorem conj_mem_of_card_eq_two_mul {Γ : Type*} [Group Γ] {H K : Subgroup Γ}
     rw [hH', hcard] at hmul
     have hpos : 0 < Nat.card H := Nat.card_pos
     exact Nat.eq_of_mul_eq_mul_left hpos (by rw [hmul, mul_comm])
-  have hnorm : H'.Normal := by
-    refine ⟨fun x hx y => ?_⟩
-    by_cases hy : y ∈ H'
-    · exact H'.mul_mem (H'.mul_mem hy hx) (H'.inv_mem hy)
-    · by_contra hconj
-      have hdisj : Disjoint (H' : Set K) ((fun z => y * z) '' (H' : Set K)) := by
-        rw [Set.disjoint_left]
-        rintro _ hu ⟨v, hv, rfl⟩
-        exact hy (by simpa using H'.mul_mem hu (H'.inv_mem hv))
-      have hunion : (H' : Set K) ∪ (fun z => y * z) '' (H' : Set K) = Set.univ := by
-        refine Set.eq_univ_of_ncard _ ?_
-        rw [Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _),
-          Set.ncard_image_of_injective _ (mul_right_injective y), ← Nat.card_coe_set_eq, hH',
-          ← two_mul, ← hcard]
-      have hmem : y * x * y⁻¹ ∈ (H' : Set K) ∪ (fun z => y * z) '' (H' : Set K) := by
-        rw [hunion]; trivial
-      rcases hmem with h1 | ⟨v, hv, hv_eq⟩
-      · exact hconj h1
-      · have h2 : x * y⁻¹ = v := mul_left_cancel (by simpa [mul_assoc] using hv_eq.symm)
-        have hyinv : y⁻¹ ∈ H' := by
-          have := H'.mul_mem (H'.inv_mem hx) (h2 ▸ hv)
-          simpa [mul_assoc] using this
-        exact hy (by simpa using H'.inv_mem hyinv)
+  have hnorm : H'.Normal := Subgroup.normal_of_index_eq_two hidx
   exact hnorm.conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 
 end SimpleGraph

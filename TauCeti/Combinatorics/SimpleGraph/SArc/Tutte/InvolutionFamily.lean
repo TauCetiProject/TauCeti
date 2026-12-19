@@ -32,7 +32,7 @@ namespace SimpleGraph
 
 /-- A `ℤ`-indexed family of involutions shifted by `h` with commutator containment and minimal
 non-commuting gap `m`. -/
-structure TutteTutteInvFamily (Γ : Type*) [Group Γ] (s m : ℕ) where
+structure TutteInvFamily (Γ : Type*) [Group Γ] (s m : ℕ) where
   a : ℤ → Γ
   h : Γ
   h_conj : ∀ k : ℤ, h * a k * h⁻¹ = a (k + 1)
@@ -46,7 +46,7 @@ structure TutteTutteInvFamily (Γ : Type*) [Group Γ] (s m : ℕ) where
     a k * a (k + j) * a k * a (k + j) ∈
       Subgroup.closure (a '' Set.Icc (k + 1) (k + j - 1))
 
-namespace TutteTutteInvFamily
+namespace TutteInvFamily
 
 variable {Γ : Type*} [Group Γ] {s m : ℕ} (F : TutteInvFamily Γ s m)
 
@@ -563,6 +563,6 @@ theorem eq_four_and_seven (hinj : ∀ i j : ℤ, 0 < |i - j| → |i - j| ≤ s �
     rw [abs_pos, abs_le]; omega
   exact hinj (-2) (-(m - 2 : ℤ)) hdiff.1 hdiff.2 h1
 
-end TutteTutteInvFamily
+end TutteInvFamily
 
 end SimpleGraph
