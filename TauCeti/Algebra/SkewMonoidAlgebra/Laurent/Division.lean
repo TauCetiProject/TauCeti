@@ -145,7 +145,9 @@ public theorem eq_of_mul_add_eq_mul_add_of_isRightRegular {P : D} {n : ℕ} {b :
   exfalso
   set l := Q.laurentInfDegree
   set u := Q.laurentSupDegree
-  have hlu : l ≤ u := TauCeti.GradedAlgebra.minDeg_le_maxDeg (laurentGrade _) Q
+  have hlu : l ≤ u :=
+    (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+      (coeff_laurentInfDegree_ne_zero hQ)).2
   obtain ⟨hbot, htop⟩ := coeff_mul_extremes_of_window (Q := Q) hP
   rw [add_zero] at hbot
   have htop_ne : (Q * P).coeff (ofAdd (u + (n : ℤ))) ≠ 0 :=
@@ -175,7 +177,9 @@ public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_laurentSupDegr
       p.coeff 0 ≠ 0 := by
   set l := P.laurentInfDegree
   set u₀ := P.laurentSupDegree
-  have hlu : l ≤ u₀ := TauCeti.GradedAlgebra.minDeg_le_maxDeg (laurentGrade _) P
+  have hlu : l ≤ u₀ :=
+    (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+      (coeff_laurentInfDegree_ne_zero hP)).2
   have hlead' : IsUnit (ofAdd (-l) • P.coeff (ofAdd u₀)) :=
     hlead.map (MulSemiringAction.toRingHom _ S (ofAdd (-l)))
   set c : S := ↑hlead'.unit⁻¹
@@ -188,7 +192,7 @@ public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_laurentSupDegr
       smul_zero, mul_zero]
   have hcoeff_p (j : ℕ) : p.coeff j = c * ofAdd (-l) • P.coeff (ofAdd (l + j)) := by
     rw [← SkewPolynomial.coeff_toLaurent_natCast, hp, hcoeff]
-  have hw : P.degWidth = (u₀ - l).toNat := rfl
+  have hw : P.degWidth = (u₀ - l).toNat := P.degWidth_eq_toNat_sub
   refine ⟨u, p, hp.symm, ?_, fun j hj ↦ ?_, ?_⟩
   · rw [hcoeff_p, hw, Int.toNat_of_nonneg (sub_nonneg.mpr hlu), add_sub_cancel]
     exact hlead'.val_inv_mul
