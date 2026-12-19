@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -97,22 +98,17 @@ theorem invariantsBaseChangeMap_bijective_of_isUnit (hG : IsUnit (Nat.card G : R
   rw [Nat.card_eq_fintype_card] at hG
   let _ : Invertible (Fintype.card G : R) := hG.invertible
   let _ : Invertible (Fintype.card G : A) := (hG.natCast_of_algebra (L := A)).invertible
-  -- The averaging projection onto `V^G` retracts the inclusion, so its scalar extension is a
-  -- retraction of the comparison map.
-  let π := ρ.isProj_averageMap.codRestrict
-  have hπ : π ∘ₗ ρ.invariants.subtype = LinearMap.id :=
-    LinearMap.ext ρ.isProj_averageMap.codRestrict_apply_cod
-  have hret (x : A ⊗[R] ρ.invariants) :
-      π.lTensor A (ρ.invariantsBaseChangeMap x : A ⊗[R] V) = x := by
-    rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply, hπ, LinearMap.lTensor_id,
-      LinearMap.id_apply]
-  refine ⟨fun x y h ↦ by rw [← hret x, ← hret y, h], fun y ↦
-    ⟨π.lTensor A (y : A ⊗[R] V), Subtype.ext ?_⟩⟩
-  -- An invariant vector is its own average, and averaging factors through `A ⊗_R V^G`.
-  rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply,
-    ρ.isProj_averageMap.subtype_comp_codRestrict, ← LinearMap.baseChange_eq_lTensor,
-    ← averageMap_baseChange]
-  exact (baseChange A ρ).averageMap_id _ y.property
+  -- The scalar extension of the averaging projection onto `V^G` is the averaging projection onto
+  -- `(A ⊗_R V)^G`.
+  have hA : LinearMap.IsProj (baseChange A ρ).invariants (ρ.averageMap.baseChange A) := by
+    rw [← averageMap_baseChange]
+    exact (baseChange A ρ).isProj_averageMap
+  have hmap : ⇑(ρ.invariantsBaseChangeMap (A := A)) = ρ.isProj_averageMap.baseChangeEquiv hA :=
+    funext fun x ↦ Subtype.ext <| by
+      rw [coe_invariantsBaseChangeMap, LinearMap.IsProj.coe_baseChangeEquiv_apply,
+        LinearMap.baseChange_eq_lTensor]
+  rw [hmap]
+  exact LinearEquiv.bijective _
 
 /-- When `|G|` is invertible in `R`, scalar extension to any commutative `R`-algebra commutes with
 taking invariants: `A ⊗_R V^G ≃ (A ⊗_R V)^G`, by the canonical comparison map. -/

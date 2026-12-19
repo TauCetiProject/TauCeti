@@ -1,0 +1,379 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Reflexive.Stalk
+public import Mathlib.CategoryTheory.Adjunction.Restrict
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteType
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+
+/-!
+# Hartogs extension for coherent reflexive sheaves
+
+On a locally Noetherian scheme `X`, coherent reflexive `𝒪_X`-modules extend across an open
+immersion `j : Y ⟶ X` when the local ring at every point outside its image has depth at least two
+(Stacks, Proposition 31.13.12 (0EBJ)).
+
+## Main declarations
+
+* `IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_depth` and
+  `IsReflexive.presheaf_map_leTop_bijective_of_two_le_depth` give the Hartogs isomorphism of sheaves
+  and bijectivity on sections. The coheight variants apply on normal schemes.
+* `isReflexive_reflexiveHull_of_two_le_depth` proves reflexivity of the double dual when the
+  restriction of the original coherent module is reflexive.
+* `reflexiveHullIsoPushforwardRestrict` identifies the hull with the pushforward of the restriction.
+* `isFiniteType_pushforward_of_isReflexive_of_two_le_depth` and
+  `isReflexive_pushforward_of_isReflexive_of_two_le_depth` give coherence and reflexivity of
+  pushforwards, using quasi-coherence of pushforward along quasi-compact open immersions.
+* `reflexiveExtensionEquivOfTwoLeDepth` and `reflexiveExtensionEquivOfIsNormalScheme` give the
+  resulting equivalences between coherent reflexive modules on `X` and on `Y`.
+
+## References
+
+* [Stacks Project, Proposition 31.13.12](https://stacks.math.columbia.edu/tag/0EBJ)
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite TopologicalSpace
+open TauCeti TauCeti.AlgebraicGeometry
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+noncomputable section
+
+variable {X : Scheme.{u}}
+
+/-! ### Hartogs extension for coherent reflexive sheaves -/
+
+section Hartogs
+
+variable [IsLocallyNoetherian X] (F : X.Modules) [F.IsQuasicoherent] [F.IsFiniteType]
+  [F.IsReflexive]
+
+/-- For coherent reflexive `F`, the unit `F ⟶ j_* (F|_Y)` is an isomorphism when `depth 𝒪_{X,x} ≥ 2`
+for every `x` outside the image of `j`. -/
+theorem IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_depth {Y : Scheme.{u}}
+    (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
+    IsIso ((restrictAdjunction j).unit.app F) :=
+  F.isIso_restrictAdjunction_unit_app_of_two_le_depth j fun x hx ↦
+    IsReflexive.two_le_stalkDepth F x (h x hx)
+
+/-- For coherent reflexive `F`, restriction `Γ(F, ⊤) → Γ(F, U)` is bijective when
+`depth 𝒪_{X,x} ≥ 2` for every `x ∉ U`. -/
+theorem IsReflexive.presheaf_map_leTop_bijective_of_two_le_depth (U : X.Opens) (h : ∀ x ∉ U,
+    2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
+    Function.Bijective (F.presheaf.map U.leTop.op) :=
+  F.presheaf_map_leTop_bijective_of_two_le_depth U fun x hx ↦
+    IsReflexive.two_le_stalkDepth F x (h x hx)
+
+/-- Normal-scheme variant of `IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_depth`. -/
+theorem IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_coheight
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] {Y : Scheme.{u}} (j : Y ⟶ X)
+    [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange, 2 ≤ Order.coheight x) :
+    IsIso ((restrictAdjunction j).unit.app F) :=
+  IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_depth F j fun x hx ↦
+    IsNormalScheme.two_le_depth_stalk x (h x hx)
+
+/-- Normal-scheme specialization of `IsReflexive.presheaf_map_leTop_bijective_of_two_le_depth`. -/
+theorem IsReflexive.presheaf_map_leTop_bijective_of_two_le_coheight
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] (U : X.Opens)
+    (h : ∀ x ∉ U, 2 ≤ Order.coheight x) : Function.Bijective (F.presheaf.map U.leTop.op) :=
+  IsReflexive.presheaf_map_leTop_bijective_of_two_le_depth F U fun x hx ↦
+    IsNormalScheme.two_le_depth_stalk x (h x hx)
+
+end Hartogs
+
+/-! ### Reflexivity of reflexive hulls across depth two -/
+
+/-- If `M` is coherent on locally Noetherian `X`, `M|_Y` is reflexive on open `j : Y ⟶ X`, and
+points outside `j` have depth ≥ 2, then `reflexiveHull M` is reflexive. -/
+theorem isReflexive_reflexiveHull_of_two_le_depth [IsLocallyNoetherian X] {Y : Scheme.{u}}
+    (j : Y ⟶ X) [IsOpenImmersion j] (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
+    [(M.restrict j).IsReflexive] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
+    (reflexiveHull M).IsReflexive := by
+  have := (isIso_restrictFunctor_map_doubleDualMap_iff j M).mpr inferInstance
+  let H := reflexiveHull M
+  have : (H.restrict j).IsReflexive :=
+    IsReflexive.of_iso (asIso ((restrictFunctor j).map (doubleDualMap M)))
+  have := (isIso_restrictFunctor_map_doubleDualMap_iff j H).mpr inferInstance
+  have := H.isIso_restrictAdjunction_unit_app_of_two_le_depth j fun x hx ↦
+    le_stalkDepth_dual ((ihom M).obj (𝟙_ X.Modules)) x le_rfl (h x hx)
+  have := (reflexiveHull H).isIso_restrictAdjunction_unit_app_of_two_le_depth j fun x hx ↦
+    le_stalkDepth_dual ((ihom H).obj (𝟙_ X.Modules)) x le_rfl (h x hx)
+  have hnat := (restrictAdjunction j).unit.naturality (doubleDualMap H)
+  rw [Functor.id_map, Functor.comp_map] at hnat
+  exact ⟨IsIso.of_isIso_fac_right hnat⟩
+
+/-- If a coherent module `M` on a locally Noetherian scheme restricts to a reflexive module
+along an open immersion `j` whose complement has depth at least two, its reflexive hull is
+canonically isomorphic to `j_* (M|_Y)`. -/
+def reflexiveHullIsoPushforwardRestrict [IsLocallyNoetherian X] (M : X.Modules)
+    [M.IsQuasicoherent] [M.IsFiniteType] {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+    [(M.restrict j).IsReflexive] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
+    reflexiveHull M ≅ (pushforward j).obj (M.restrict j) :=
+  letI := (isIso_restrictFunctor_map_doubleDualMap_iff j M).mpr inferInstance
+  (reflexiveHull M).restrictAdjunctionUnitIsoOfTwoLeDepth j
+    (fun x hx ↦ le_stalkDepth_dual ((ihom M).obj (𝟙_ X.Modules)) x le_rfl (h x hx)) ≪≫
+      (pushforward j).mapIso (asIso ((restrictFunctor j).map (doubleDualMap M))).symm
+
+/-- Following the hull comparison by the pushforward of the restricted evaluation map recovers
+the restriction adjunction unit of the hull. -/
+@[reassoc (attr := simp)]
+theorem reflexiveHullIsoPushforwardRestrict_hom_comp [IsLocallyNoetherian X] (M : X.Modules)
+    [M.IsQuasicoherent] [M.IsFiniteType] {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+    [(M.restrict j).IsReflexive] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
+    (M.reflexiveHullIsoPushforwardRestrict j h).hom ≫
+        (pushforward j).map ((restrictFunctor j).map (doubleDualMap M)) =
+      (restrictAdjunction j).unit.app (reflexiveHull M) := by
+  simp [reflexiveHullIsoPushforwardRestrict, Category.assoc]
+
+/-! ### Pushforward of coherent reflexive sheaves -/
+
+private theorem exists_coherent_reflexive_restrict_pushforward_iso [IsLocallyNoetherian X]
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (F : Y.Modules)
+    [F.IsQuasicoherent] [F.IsFiniteType] [F.IsReflexive] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+    (V : X.affineOpens) :
+    ∃ (H : V.val.toScheme.Modules) (_ : H.IsFiniteType) (_ : H.IsReflexive),
+      Nonempty (((pushforward j).obj F).restrict V.val.ι ≅ H) := by
+  let k := j ∣_ V.val
+  let K := F.restrict (j ⁻¹ᵁ V.val).ι
+  obtain ⟨G, _, _, ⟨eG⟩⟩ := exists_isFiniteType_restrict_iso k K
+  let H := reflexiveHull G
+  have hdepth : ∀ v ∉ k.opensRange, 2 ≤ IsLocalRing.depth (ModuleCat.of
+      (V.val.toScheme.presheaf.stalk v) (V.val.toScheme.presheaf.stalk v)) := fun v hv ↦ by
+    rw [(asIso (V.val.ι.stalkMap v)).commRingCatIsoToRingEquiv.symm.depth_self_eq]
+    rw [← Scheme.preimage_opensRange_of_isPullback (isPullback_morphismRestrict j V.val).flip]
+      at hv
+    exact h (V.val.ι v) hv
+  have := IsReflexive.of_iso eG.symm
+  have := isReflexive_reflexiveHull_of_two_le_depth k G hdepth
+  exact ⟨H, inferInstance, inferInstance, ⟨(restrictPushforwardIso j V.val).app F ≪≫
+    (G.reflexiveHullIsoPushforwardRestrict k hdepth ≪≫ (pushforward k).mapIso eG).symm⟩⟩
+
+section Pushforward
+
+variable [IsLocallyNoetherian X] {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+  (F : Y.Modules) [F.IsQuasicoherent] [F.IsFiniteType] [F.IsReflexive]
+  (h : ∀ x ∉ j.opensRange,
+    2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+
+include h in
+/-- Pushforward of a coherent reflexive module across depth ≥ 2 is finite type (Stacks 0EBJ). -/
+@[stacks 0EBJ]
+theorem isFiniteType_pushforward_of_isReflexive_of_two_le_depth :
+    ((pushforward j).obj F).IsFiniteType :=
+  TauCeti.AlgebraicGeometry.isFiniteType_of_isFiniteType_restrict_affineOpens _ fun V ↦ by
+    obtain ⟨H, _, _, ⟨e⟩⟩ := exists_coherent_reflexive_restrict_pushforward_iso j F h V
+    exact SheafOfModules.IsFiniteType.of_iso (R := V.val.toScheme.ringCatSheaf) e.symm
+
+include h in
+/-- Pushforward of a coherent reflexive module across depth ≥ 2 is reflexive (Stacks 0EBJ). -/
+@[stacks 0EBJ]
+theorem isReflexive_pushforward_of_isReflexive_of_two_le_depth :
+    ((pushforward j).obj F).IsReflexive :=
+  (isReflexive_iff_forall_affineOpens _).mpr fun V ↦ by
+    obtain ⟨H, _, _, ⟨e⟩⟩ := exists_coherent_reflexive_restrict_pushforward_iso j F h V
+    exact IsReflexive.of_iso e.symm
+
+end Pushforward
+
+/-! ### Equivalence of categories -/
+
+/-- The object property of finitely presented reflexive `𝒪_X`-modules. On a locally
+Noetherian scheme these are exactly the coherent reflexive modules. -/
+def isFinitePresentationReflexive (X : Scheme.{u}) : ObjectProperty X.Modules :=
+  fun M ↦ M.IsFinitePresentation ∧ M.IsReflexive
+
+/-- Characterization of membership in `isFinitePresentationReflexive`. -/
+@[simp]
+theorem mem_isFinitePresentationReflexive_iff (M : X.Modules) :
+    isFinitePresentationReflexive X M ↔ M.IsFinitePresentation ∧ M.IsReflexive :=
+  Iff.rfl
+
+section
+
+variable {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+  (hL : ∀ M : (isFinitePresentationReflexive X).FullSubcategory,
+    isFinitePresentationReflexive Y (M.obj.restrict j))
+  (hR : ∀ K : (isFinitePresentationReflexive Y).FullSubcategory,
+    isFinitePresentationReflexive X ((pushforward j).obj K.obj))
+
+private theorem map_reflexiveRestrictAdjunction_unit_app
+    (M : (isFinitePresentationReflexive X).FullSubcategory) :
+    let P := isFinitePresentationReflexive X
+    let Q := isFinitePresentationReflexive Y
+    P.ι.map (((restrictAdjunction j).restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι
+      (L := Q.lift (P.ι ⋙ restrictFunctor j) hL)
+      (R := P.lift (Q.ι ⋙ pushforward j) hR) (Iso.refl _) (Iso.refl _)).unit.app M) =
+        (restrictAdjunction j).unit.app M.obj := by
+  intro P Q
+  rw [Adjunction.map_restrictFullyFaithful_unit_app]
+  -- The lift and inclusion hide the objects in the identity components. Expose the
+  -- definitionally equal ambient objects so `map_id` and `comp_id` can match.
+  change (restrictAdjunction j).unit.app M.obj ≫
+    (pushforward j).map (𝟙 (M.obj.restrict j)) ≫ 𝟙 _ = _
+  rw [(pushforward j).map_id, Category.comp_id]
+  exact Category.comp_id ((restrictAdjunction j).unit.app M.obj)
+
+private theorem map_reflexiveRestrictAdjunction_counit_app
+    (K : (isFinitePresentationReflexive Y).FullSubcategory) :
+    let P := isFinitePresentationReflexive X
+    let Q := isFinitePresentationReflexive Y
+    Q.ι.map (((restrictAdjunction j).restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι
+      (L := Q.lift (P.ι ⋙ restrictFunctor j) hL)
+      (R := P.lift (Q.ι ⋙ pushforward j) hR) (Iso.refl _) (Iso.refl _)).counit.app K) =
+        (restrictAdjunction j).counit.app K.obj := by
+  intro P Q
+  rw [Adjunction.map_restrictFullyFaithful_counit_app]
+  -- Reduce the lifted objects to their ambient forms so `map_id` and `id_comp` can match.
+  change 𝟙 _ ≫ (restrictFunctor j).map (𝟙 ((pushforward j).obj K.obj)) ≫
+    (restrictAdjunction j).counit.app K.obj = _
+  rw [(restrictFunctor j).map_id, Category.id_comp, Category.id_comp]
+
+end
+
+-- The morphism and adjunction simp lemmas use the definitional object formulas in their types.
+/-- Equivalence between coherent reflexive `𝒪_X`-modules and coherent reflexive `𝒪_Y`-modules
+when every point outside `j : Y ⟶ X` has depth ≥ 2 (Stacks, Proposition 31.13.12 (0EBJ)). -/
+@[expose, stacks 0EBJ]
+def reflexiveExtensionEquivOfTwoLeDepth [IsLocallyNoetherian X] {Y : Scheme.{u}}
+    (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
+    (isFinitePresentationReflexive X).FullSubcategory ≌
+      (isFinitePresentationReflexive Y).FullSubcategory :=
+  let P := isFinitePresentationReflexive X
+  let Q := isFinitePresentationReflexive Y
+  let hL : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ restrictFunctor j).obj M) := fun M ↦ by
+    obtain ⟨_, _⟩ := (mem_isFinitePresentationReflexive_iff M.obj).mp M.property
+    exact ⟨inferInstanceAs (M.obj.restrict j).IsFinitePresentation,
+      inferInstanceAs (M.obj.restrict j).IsReflexive⟩
+  let hR : ∀ K : Q.FullSubcategory, P ((Q.ι ⋙ pushforward j).obj K) := fun K ↦ by
+    obtain ⟨_, _⟩ := (mem_isFinitePresentationReflexive_iff K.obj).mp K.property
+    have := isQuasicoherent_pushforward K.obj j
+    have := isFiniteType_pushforward_of_isReflexive_of_two_le_depth j K.obj h
+    have hfp := (isPseudoCoherent_of_isLocallyNoetherian ((pushforward j).obj K.obj))
+      |>.isFinitePresentation
+    exact ⟨hfp, isReflexive_pushforward_of_isReflexive_of_two_le_depth j K.obj h⟩
+  -- Composing either lift with the inclusion recovers the original functor definitionally.
+  let adj := (restrictAdjunction j).restrictFullyFaithful P.fullyFaithfulι Q.fullyFaithfulι
+    (L := Q.lift _ hL) (R := P.lift _ hR) (Iso.refl _) (Iso.refl _)
+  have hunit (M : P.FullSubcategory) : IsIso (adj.unit.app M) := by
+    obtain ⟨_, _⟩ := (mem_isFinitePresentationReflexive_iff M.obj).mp M.property
+    have : IsIso (P.ι.map (adj.unit.app M)) := by
+      rw [map_reflexiveRestrictAdjunction_unit_app j]
+      exact IsReflexive.isIso_restrictAdjunction_unit_app_of_two_le_depth M.obj j h
+    exact isIso_of_reflects_iso _ P.ι
+  have hcounit (K : Q.FullSubcategory) : IsIso (adj.counit.app K) := by
+    have : IsIso (Q.ι.map (adj.counit.app K)) := by
+      rw [map_reflexiveRestrictAdjunction_counit_app j]
+      infer_instance
+    exact isIso_of_reflects_iso _ Q.ι
+  adj.toEquivalence
+
+/-- On objects, the forward functor of `reflexiveExtensionEquivOfTwoLeDepth` is restriction along
+`j`. -/
+@[simp]
+theorem reflexiveExtensionEquivOfTwoLeDepth_functor_obj_obj [IsLocallyNoetherian X]
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+    (M : (isFinitePresentationReflexive X).FullSubcategory) :
+    ((reflexiveExtensionEquivOfTwoLeDepth j h).functor.obj M).obj = M.obj.restrict j :=
+  (rfl)
+
+/-- On morphisms, the forward functor of `reflexiveExtensionEquivOfTwoLeDepth` acts by
+`restrictFunctor j`. -/
+@[simp]
+theorem reflexiveExtensionEquivOfTwoLeDepth_functor_map_hom [IsLocallyNoetherian X]
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+    {M N : (isFinitePresentationReflexive X).FullSubcategory} (f : M ⟶ N) :
+    ((reflexiveExtensionEquivOfTwoLeDepth j h).functor.map f).hom =
+      (restrictFunctor j).map f.hom :=
+  (rfl)
+
+/-- On objects, the inverse functor of `reflexiveExtensionEquivOfTwoLeDepth` is pushforward along
+`j`. -/
+@[simp]
+theorem reflexiveExtensionEquivOfTwoLeDepth_inverse_obj_obj [IsLocallyNoetherian X]
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+    (K : (isFinitePresentationReflexive Y).FullSubcategory) :
+    ((reflexiveExtensionEquivOfTwoLeDepth j h).inverse.obj K).obj = (pushforward j).obj K.obj :=
+  (rfl)
+
+/-- On morphisms, the inverse functor of `reflexiveExtensionEquivOfTwoLeDepth` acts by
+`pushforward j`. -/
+@[simp]
+theorem reflexiveExtensionEquivOfTwoLeDepth_inverse_map_hom [IsLocallyNoetherian X]
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+    {K L : (isFinitePresentationReflexive Y).FullSubcategory} (g : K ⟶ L) :
+    ((reflexiveExtensionEquivOfTwoLeDepth j h).inverse.map g).hom =
+      (pushforward j).map g.hom :=
+  (rfl)
+
+/-- The unit of `reflexiveExtensionEquivOfTwoLeDepth` has underlying morphism the unit of
+`restrictAdjunction j`. -/
+@[simp]
+theorem reflexiveExtensionEquivOfTwoLeDepth_unitIso_hom_app_hom [IsLocallyNoetherian X]
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+    (M : (isFinitePresentationReflexive X).FullSubcategory) :
+    ((reflexiveExtensionEquivOfTwoLeDepth j h).unitIso.hom.app M).hom =
+      (restrictAdjunction j).unit.app M.obj := by
+  simp only [reflexiveExtensionEquivOfTwoLeDepth, Adjunction.toEquivalence_unitIso_hom_app]
+  exact map_reflexiveRestrictAdjunction_unit_app j _ _ M
+
+/-- The counit of `reflexiveExtensionEquivOfTwoLeDepth` has underlying morphism the counit of
+`restrictAdjunction j`. -/
+@[simp]
+theorem reflexiveExtensionEquivOfTwoLeDepth_counitIso_hom_app_hom [IsLocallyNoetherian X]
+    {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange,
+      2 ≤ IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)))
+    (K : (isFinitePresentationReflexive Y).FullSubcategory) :
+    ((reflexiveExtensionEquivOfTwoLeDepth j h).counitIso.hom.app K).hom =
+      (restrictAdjunction j).counit.app K.obj := by
+  simp only [reflexiveExtensionEquivOfTwoLeDepth, Adjunction.toEquivalence_counitIso_hom_app]
+  exact map_reflexiveRestrictAdjunction_counit_app j _ _ K
+
+/-- Normal-scheme specialization of `reflexiveExtensionEquivOfTwoLeDepth` across codimension ≥ 2
+(Stacks 0EBJ). -/
+@[stacks 0EBJ]
+def reflexiveExtensionEquivOfIsNormalScheme [IsLocallyNoetherian X]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] {Y : Scheme.{u}} (j : Y ⟶ X)
+    [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange, 2 ≤ Order.coheight x) :
+    (isFinitePresentationReflexive X).FullSubcategory ≌
+      (isFinitePresentationReflexive Y).FullSubcategory :=
+  reflexiveExtensionEquivOfTwoLeDepth j fun x hx ↦ IsNormalScheme.two_le_depth_stalk x (h x hx)
+
+/-- `reflexiveExtensionEquivOfIsNormalScheme` is definitionally
+`reflexiveExtensionEquivOfTwoLeDepth` with the depth bound supplied by
+`IsNormalScheme.two_le_depth_stalk`. -/
+@[simp]
+theorem reflexiveExtensionEquivOfIsNormalScheme_eq [IsLocallyNoetherian X]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] {Y : Scheme.{u}} (j : Y ⟶ X)
+    [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange, 2 ≤ Order.coheight x) :
+    reflexiveExtensionEquivOfIsNormalScheme j h =
+      reflexiveExtensionEquivOfTwoLeDepth j fun x hx ↦
+        IsNormalScheme.two_le_depth_stalk x (h x hx) :=
+  (rfl)
+
+end
+
+end AlgebraicGeometry.Scheme.Modules

@@ -70,6 +70,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   path-connected space extends to a functor from its fundamental groupoid.
 * `TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup`: a path-connected space whose
   fundamental group at one basepoint is trivial is simply connected.
+* `ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap`: simple connectedness
+  descends along a continuous surjection that is surjective on fundamental groups.
 -/
 
 public section
@@ -405,6 +407,16 @@ theorem simplyConnectedSpace_of_subsingleton_fundamentalGroup [PathConnectedSpac
     (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath
       (PathConnectedSpace.somePath x y)).symm.injective.subsingleton
   exact subsingleton_fundamentalGroup_iff.1 this γ
+
+/-- The target of a continuous surjection from a simply connected space is simply connected
+if the induced map on fundamental groups at one basepoint is surjective. -/
+theorem _root_.ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap
+    {Y : Type*} [TopologicalSpace Y] [SimplyConnectedSpace X]
+    (f : C(X, Y)) (hf : Function.Surjective f) (x : X)
+    (hπ : Function.Surjective (_root_.FundamentalGroup.map f x)) : SimplyConnectedSpace Y := by
+  have : PathConnectedSpace Y := hf.pathConnectedSpace f.continuous
+  have : Subsingleton (_root_.FundamentalGroup Y (f x)) := hπ.subsingleton
+  exact simplyConnectedSpace_of_subsingleton_fundamentalGroup (f x)
 
 variable {K : Type*} [Monoid K]
 

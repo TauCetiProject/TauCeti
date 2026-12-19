@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Dual
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.GlobalSections
+public import TauCeti.CategoryTheory.Monoidal.Rigid.DoubleDual
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 /-!
 # Duality for sheaves of modules on a scheme
@@ -20,6 +22,8 @@ by `TauCeti.exactPairingOfIsIsoDualTensorIhom`.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.ihomObjEquiv_doubleDualMap_apply`: the double-dual map
+  sends a section to evaluation at that section;
 * `AlgebraicGeometry.Scheme.Modules.exactPairingFree`: a finite free `𝒪_X`-module is
   self-dual;
 * `AlgebraicGeometry.Scheme.Modules.isIso_dualTensorIhom_of_isLocallyFree`: the dual-tensor
@@ -31,7 +35,7 @@ by `TauCeti.exactPairingOfIsIsoDualTensorIhom`.
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory Opposite
 
 namespace TauCeti
 
@@ -66,6 +70,46 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isIso_dualTensorIhom_of_isLocal
     {X : Scheme.{u}} (M : X.Modules) [M.IsLocallyFree] [M.IsFiniteType] :
     IsIso (dualTensorIhom M) :=
   _root_.SheafOfModules.isIso_dualTensorIhom_of_isLocallyFree (R := X.sheaf) M
+
+open MonoidalClosed in
+/-- On sections over an open `W`, the double-dual map sends `m` to evaluation at `m`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.ihomObjEquiv_doubleDualMap_apply
+    {X : Scheme.{u}} (M : X.Modules) (W : X.Opens)
+    (m₁ : Γ(M, W)) (φ₁ : Γ((ihom M).obj (𝟙_ X.Modules), W)) :
+    ((((ihom M).obj (𝟙_ X.Modules)).ihomObjEquiv (𝟙_ X.Modules) W
+      ((doubleDualMap M).app W m₁)).val.app (op (Over.mk (𝟙 W)))) φ₁ =
+      ((M.ihomObjEquiv (𝟙_ X.Modules) W φ₁).val.app (op (Over.mk (𝟙 W)))) m₁ := by
+  let D := (ihom M).obj (𝟙_ X.Modules)
+  let ev := (ihom.ev M).app (𝟙_ X.Modules)
+  let evD := (ihom.ev D).app (𝟙_ X.Modules)
+  have h₁ := (SheafOfModules.ihom_ev_app_tmul (R := X.sheaf) D (𝟙_ _) W φ₁
+    ((doubleDualMap M).app W m₁)).symm
+  have h₂ := SheafOfModules.ihom_ev_app_tmul (R := X.sheaf) M (𝟙_ _) W m₁ φ₁
+  have hbraid : (β_ D M).hom.app W (Scheme.Modules.tmulRight D m₁ φ₁) =
+      Scheme.Modules.tmulRight M φ₁ m₁ := by
+    rw [Scheme.Modules.tmulRight_apply, Scheme.Modules.tmulRight_apply]
+    let S := Scheme.Modules.sectionsFunctor W
+    have h := congrArg (fun k : S.obj D ⊗ S.obj M ⟶ S.obj (M ⊗ D) ↦ k (φ₁ ⊗ₜ m₁))
+      (Functor.LaxBraided.braided (F := S) D M)
+    have hswap : (β_ (S.obj D) (S.obj M)).hom (φ₁ ⊗ₜ m₁) = m₁ ⊗ₜ φ₁ :=
+      ModuleCat.MonoidalCategory.braiding_hom_apply (M := S.obj D) (N := S.obj M) φ₁ m₁
+    simp only [ConcreteCategory.comp_apply, hswap] at h
+    exact h
+  calc
+    _ = evD.app W (Scheme.Modules.tmulRight D ((doubleDualMap M).app W m₁) φ₁) := by
+      rw [Scheme.Modules.tmulRight_apply]
+      exact h₁
+    _ = evD.app W ((D ◁ doubleDualMap M).app W (Scheme.Modules.tmulRight D m₁ φ₁)) :=
+      congrArg (evD.app W) (Scheme.Modules.whiskerLeft_app_tmulRight D (doubleDualMap M) m₁ φ₁).symm
+    _ = ev.app W ((β_ D M).hom.app W (Scheme.Modules.tmulRight D m₁ φ₁)) := by
+      simpa only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] using
+        congrArg (fun k : D ⊗ M ⟶ 𝟙_ X.Modules ↦
+          k.app W (Scheme.Modules.tmulRight D m₁ φ₁)) (whiskerLeft_doubleDualMap_comp_ev M)
+    _ = ev.app W (Scheme.Modules.tmulRight M φ₁ m₁) := congrArg (ev.app W) hbraid
+    _ = _ := by
+      rw [Scheme.Modules.tmulRight_apply]
+      exact h₂
 
 section DualHomUnitEquiv
 
