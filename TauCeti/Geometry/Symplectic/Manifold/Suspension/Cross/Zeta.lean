@@ -59,6 +59,10 @@ these orbit tori is the image under `χ` of the integral Euler product of the cl
 and over a `ℚ`-algebra `K` the image under `χ` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)`
 (`SmoothMappingTorus.mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_orbitZeta`).
+For finitely many orbit tori no nondegeneracy is needed to push forward the product: the series
+of their counts is the image under `χ` of the product of their local series substituted at
+`t = e^[γ_(x i)]` (`TauCeti.SmoothMappingTorus.`
+`configurationCountSeries_range_orbitTorus_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries`).
 When the `x i` are one point on each periodic orbit and `M` is compact, this is the image under
 `χ` of `exp (∑_{n > 0} ∑_{φ^[n] y = y} sgn det (1 - d(φ^[n])_y) / n · e^[γ_(y, n)])`, a sum over
 the fixed points of the iterates of `φ`
@@ -104,6 +108,10 @@ here.
   closed orbit of least period to the class of its embedded orbit torus.
 * `TauCeti.SmoothMappingTorus.configurationCountSeries_range_orbitTorus_eq_mapRingHom_eulerProduct`:
   the count of the orbit tori is the image of the integral Euler product of the closed orbits.
+* `TauCeti.SmoothMappingTorus.`
+  `configurationCountSeries_range_orbitTorus_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries`:
+  with no nondegeneracy, the count of finitely many orbit tori is the image of the product of
+  their local series at the classes of the closed orbits.
 * `SmoothMappingTorus.mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_orbitZeta`,
   `SmoothMappingTorus.mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_exp`: it is
   the image of the orbit zeta function of `φ`, and of the exponential of the signed fixed points of
@@ -350,6 +358,47 @@ theorem configurationCountSeries_range_orbitTorus_eq_mapRingHom_eulerProduct [I.
   -- The two Euler products differ only in how the classes of the orbit tori are written.
   congr 1
   funext i
+  exact (circleCrossHom_closedOrbitHomologyClass (hxd i) (hd i) (hmin i) (hJ i)).symm
+
+include hd hmin horb hJ in
+/-- **The count of finitely many orbit tori is the image of the product of their local series.**
+Let `x i`, for `i` in a finite type, be points of least periods `d i > 0` on distinct periodic
+orbits of `φ`, let `J` send `∂_s` to the suspension vector field along their orbit tori, and let
+the orbit torus of each `x i` carry the four-twist weights of the label read off from its
+linearized return map `D i = d(φ^[d i])_(x i)`. Then the generating series `∑_A Gr(A) e^A` of the
+weighted counts of the configurations of these orbit tori, in `Nov(ℤ, H₂(X_φ; ℤ), area)`, is the
+image under the cross map `χ` of the product over `i` of their local series, substituted at
+`t = e^[γ_(x i)]` for the classes of the closed orbits in `Nov(ℤ, H₁(Y_φ; ℤ), N)`. No
+nondegeneracy of `φ` is needed. -/
+theorem
+configurationCountSeries_range_orbitTorus_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries
+    [I.Boundaryless] [Finite ι]
+    (hw : ∀ i, w (range (orbitTorus φ (hxd i))) =
+      torusWeight
+        (decide (0 < LinearMap.det
+          (LinearMap.id - fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩)))
+        (if LinearMap.det
+            (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
+          then 1 else 0)) :
+    configurationCountSeries Disjoint (embeddedCurveClass J) w hpos hfin =
+      mapRingHom (RingHom.id ℤ) (circleCrossHom φ) (exists_period_rescale_circleCrossHom hσ hσc)
+        (∏' i, ofPowerSeries (closedOrbitHomologyClass (hxd i))
+          (timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
+          (torusWeightSeries
+            (decide (0 < LinearMap.det
+              (LinearMap.id - fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩)))
+            (if LinearMap.det
+                (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
+              then 1 else 0))) := by
+  have := Fintype.ofFinite ι
+  rw [← (hasProd_ofPowerSeries_torusWeightSeries_configurationCountSeries hxd hd horb hpos hfin
+    hw).tprod_eq, tprod_fintype, tprod_fintype, map_prod]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [mapRingHom_ofPowerSeries (hφγ := period_pos_of_rescale
+    (exists_period_rescale_circleCrossHom hσ hσc)
+    (timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))), PowerSeries.map_id, id]
+  -- The two substitutions differ only in how the class of the orbit torus is written.
+  congr 2
   exact (circleCrossHom_closedOrbitHomologyClass (hxd i) (hd i) (hmin i) (hJ i)).symm
 
 include hφ hd hmin horb hJ in
