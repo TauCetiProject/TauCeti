@@ -44,7 +44,7 @@ interval (`TauCeti.SymplecticForm.IsIsotropic.exists_mem_Ioo_disjoint_map_rotati
   `∂t e^{-θ t J} = -θ J e^{-θ t J}`, it carries `∂s + J ∂t` at the transverse boundary conditions
   `L₀` and `R_θ L₁` to `∂s + J ∂t - θ` at `L₀` and `L₁`, followed by the frame. So
   `∂s + J ∂t - θ` is an isomorphism on `W^{1,2}_L(ℝ × [0, 1], V)`
-  (`TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL`).
+  (`TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id_comp_subtypeL`).
 * **The trajectory realization.** The coefficient `S₀ = -θ J` is `J`-symmetric, and the boundary
   value problem `w' + θ J w = f`, `w 0 ∈ L₀`, `w 1 ∈ L₁` is uniquely solvable, since its solutions
   of `w' = -θ J w` are `w t = e^{-θ t J} w 0` and `e^{-θ J} L₀` is transverse to `L₁`. So the
@@ -80,8 +80,9 @@ the cylinder and of the Fredholm theory of cylinder operators through paths of l
 
 ## Main results
 
-* `TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL`: if `R_θ L₁` is
-  transverse to `L₀`, then `∂s + J ∂t - θ` is an isomorphism on `W^{1,2}_L(ℝ × [0, 1], V)`.
+* `TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id_comp_subtypeL`:
+  if `R_θ L₁` is transverse to `L₀`, then `∂s + J ∂t - θ` is an isomorphism on
+  `W^{1,2}_L(ℝ × [0, 1], V)`.
 * `TauCeti.StripSobolev.surjective_sliceH1L`: at Lagrangian boundary conditions, every path in
   `L²(ℝ, H1 L₀ L₁) ∩ W^{1,2}(ℝ, L²((0, 1], V))` is the path of slices of a section of
   `W^{1,2}_L(ℝ × [0, 1], V)`.
@@ -184,7 +185,7 @@ operator `∂s + J ∂t - θ` is an isomorphism from `W^{1,2}_L(ℝ × [0, 1], V
 Cauchy–Riemann operator `∂s + J ∂t` at the transverse boundary conditions `L₀` and `R_θ L₁`,
 followed by the frame. Such angles exist in every interval
 (`TauCeti.SymplecticForm.IsIsotropic.exists_mem_Ioo_disjoint_map_rotation`). -/
-theorem isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL
+theorem isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id_comp_subtypeL
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) {θ : ℝ}
     (hθ : Disjoint L₀ (L₁.map (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V))) :
     ((jetOperator 2 stripMeasure fun _ ↦ firstOrderJetCoeff
@@ -274,15 +275,16 @@ private theorem isInvertible_domainTrajectoryOperator_neg_smul (hg : ∀ v w, ω
     ext v
     simp [S₀]
   rw [hS₀, (-J).dysonSeriesLeft_smul_eq_rotation, mul_one]
-  -- Rotating back by `R_{-θ}` carries `L₀ ∩ R_θ L₁ = 0` to `R_{-θ} L₀ ∩ L₁ = 0`.
-  have hinv : ((-J).rotation (cos θ, sin θ) : V →ₗ[ℝ] V).comp
-      (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V) = LinearMap.id :=
-    LinearMap.ext (J.rotation_neg_rotation_apply (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ))
-  have hinj : Function.Injective ((-J).rotation (cos θ, sin θ) : V →ₗ[ℝ] V) :=
-    Function.LeftInverse.injective (g := J.rotation (cos θ, sin θ))
-      (J.rotation_rotation_neg_apply (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ))
-  have h := Submodule.disjoint_map hinj hθ
-  rwa [← Submodule.map_comp, hinv, Submodule.map_id] at h
+  -- Rotating back by `R_{-θ} = R_θ⁻¹` carries `L₀ ∩ R_θ L₁ = 0` to `R_{-θ} L₀ ∩ L₁ = 0`.
+  set e := (J.rotationEquiv (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ)).toLinearEquiv
+  have he : (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V) = e :=
+    LinearMap.ext fun v ↦ (J.rotationEquiv_apply _ v).symm
+  have he' : ((-J).rotation (cos θ, sin θ) : V →ₗ[ℝ] V) = e.symm :=
+    LinearMap.ext fun v ↦ (J.rotationEquiv_symm_apply _ v).symm
+  rw [he] at hθ
+  rw [he']
+  have h := Submodule.disjoint_map e.symm.injective hθ
+  rwa [(Submodule.map_symm_eq_iff e).2 rfl] at h
 
 /-- **Slicing is onto** at Lagrangian boundary conditions: for `J` compatible with `ω` in the inner
 product and Lagrangian subspaces `L₀` and `L₁`, every path
@@ -305,7 +307,8 @@ theorem surjective_sliceH1L (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.
   have hT : Function.Injective T := ((ContinuousLinearMap.isInvertible_iff_bijective (f := T)).1
     (isInvertible_domainTrajectoryOperator_neg_smul hg hL₀ hL₁ hθ)).1
   have hD := ((ContinuousLinearMap.isInvertible_iff_bijective).1
-    (isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL hg hL₀ hL₁ hθ)).2
+    (isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id_comp_subtypeL hg hL₀ hL₁
+      hθ)).2
   obtain ⟨x, hx⟩ := hD ((sliceLpEquiv (E := V) (p := 2) ENNReal.ofNat_ne_top).symm (T u))
   refine ⟨x, hT ?_⟩
   -- The trajectory operator of the path of slices of `x` is the path of slices of
@@ -324,8 +327,8 @@ theorem surjective_sliceH1L (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.
   simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.coe_toLinearIsometry, Submodule.subtypeL_apply] at h
   rw [WeakDerivStep.familyDomainTrajectoryOperator_toLp_const] at h
-  rw [← h]
-  simpa using congrArg (sliceLpEquiv (E := V) (p := 2) ENNReal.ofNat_ne_top) hx
+  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hx
+  rw [← h, hx, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The coefficient field of `∂s + J (∂t - S(s, t))`, with `J` read as a bounded operator. -/
 private theorem ae_ae_apply_eq_toContinuousLinearMap {S : ℝ → Lp (V →L[ℝ] V) ∞ μ₁}

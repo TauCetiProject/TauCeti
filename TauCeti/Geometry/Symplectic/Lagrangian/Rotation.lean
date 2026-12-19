@@ -61,8 +61,7 @@ theorem apply_rotation_rotation (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (a b : �
     rw [← ω.neg_eq, hg, real_inner_comm]
   have h₃ : ω (J v) (J w) = ω v w := by
     rw [hg, real_inner_comm, ← hg, J.apply_apply, ω.apply_neg, ω.neg_eq]
-  have h : ∀ x y : V, ω x y = ω.toBilinForm x y := fun _ _ ↦ rfl
-  simp only [AlmostComplexStructure.rotation_apply, h, map_add, map_smul, LinearMap.add_apply,
+  simp only [AlmostComplexStructure.rotation_apply, map_add, map_smul, LinearMap.add_apply,
     LinearMap.smul_apply, smul_eq_mul] at h₁ h₂ h₃ ⊢
   rw [h₁, h₂, h₃, cos_sub, sin_sub]
   ring
