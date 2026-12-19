@@ -6,19 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Order
+public import Mathlib.Data.Finsupp.SMul
 public import TauCeti.NumericalAnalysis.ConservationLaws.TVDScheme
-import TauCeti.NumericalAnalysis.ConservationLaws.OrderBarrier
 
 /-!
-# Linear schemes and Godunov's theorem
+# Linear schemes and monotonicity
 
 A linear scheme on grid functions `v : ℤ → R` is the operator `v ↦ (j ↦ ∑ₖ c k * v (j + k))` with
-finitely supported coefficients `c`. For real coefficients, the scheme preserves the monotonicity
-of grid functions exactly when all coefficients are nonnegative, that is, when it is monotone.
-Together with the order barrier for nonnegative stencils, this gives **Godunov's theorem**: a
-linear monotonicity preserving scheme whose moments of order `0`, `1` and `2` are those of the
-translation by `ν` cells, as second-order accuracy for linear advection requires, is that
-translation, and `ν` is an integer.
+finitely supported coefficients `c`. For real coefficients and an admissible set with at least two
+points, the scheme preserves monotonicity for admissible data of finite total variation exactly
+when all coefficients are nonnegative. The module `OrderBarrier` combines this characterization
+with `TauCeti.exists_int_eq_of_positive_stencil_secondMoment`, adapted from B. Braams's
+[lean-NASC](https://github.com/bjbraams/lean-NASC), to prove Godunov's theorem.
 
 ## Main definitions
 
@@ -27,12 +26,10 @@ translation, and `ν` is an integer.
 ## Main results
 
 * `TauCeti.monotone_linearScheme`: a linear scheme with nonnegative coefficients is monotone.
-* `TauCeti.nonneg_of_isMonotonicityPreservingOn_linearScheme`: the coefficients of a monotonicity
-  preserving linear scheme are nonnegative.
-* `TauCeti.isMonotonicityPreservingOn_linearScheme_iff`: a linear scheme preserves monotonicity on
-  the data with values in a set with at least two points exactly when its coefficients are
-  nonnegative.
-* `TauCeti.exists_int_linearScheme_apply_eq_of_isMonotonicityPreservingOn`: Godunov's theorem.
+* `TauCeti.nonneg_of_isMonotonicityPreservingOn_linearScheme`: preservation of monotonicity for
+  data of finite total variation taking values in a set with at least two points forces every
+  coefficient to be nonnegative.
+* `TauCeti.isMonotonicityPreservingOn_linearScheme_iff`: the equivalence under these hypotheses.
 
 ## References
 
@@ -48,41 +45,96 @@ namespace TauCeti
 
 section Basic
 
-variable {R : Type*} [NonUnitalNonAssocSemiring R]
+variable {R : Type*}
 
 /-- The linear scheme `v ↦ (j ↦ ∑ₖ c k * v (j + k))` with finitely supported coefficients `c`. -/
-def linearScheme (c : ℤ →₀ R) (v : ℤ → R) (j : ℤ) : R := c.sum fun k a ↦ a * v (j + k)
+def linearScheme [AddCommMonoid R] [Mul R] (c : ℤ →₀ R) (v : ℤ → R) (j : ℤ) : R :=
+  c.sum fun k a ↦ a * v (j + k)
 
 /-- The defining formula of `linearScheme`. -/
-theorem linearScheme_def (c : ℤ →₀ R) (v : ℤ → R) (j : ℤ) :
+theorem linearScheme_def [AddCommMonoid R] [Mul R] (c : ℤ →₀ R) (v : ℤ → R) (j : ℤ) :
     linearScheme c v j = c.sum fun k a ↦ a * v (j + k) :=
   (rfl)
 
-/-- The linear scheme with a single coefficient `a` at offset `k` is the translation by `k` cells
-times `a`. -/
+/-- The zero stencil produces the zero grid function. -/
 @[simp]
-theorem linearScheme_single (k : ℤ) (a : R) (v : ℤ → R) (j : ℤ) :
+theorem linearScheme_zero_left [AddCommMonoid R] [Mul R] (v : ℤ → R) :
+    linearScheme 0 v = 0 := by
+  funext j
+  simp [linearScheme_def]
+
+/-- Every stencil sends zero data to zero. -/
+@[simp]
+theorem linearScheme_zero_right [NonUnitalNonAssocSemiring R] (c : ℤ →₀ R) :
+    linearScheme c 0 = 0 := by
+  funext j
+  simp [linearScheme_def]
+
+/-- Adding stencils adds their outputs. -/
+@[simp]
+theorem linearScheme_add_left [NonUnitalNonAssocSemiring R] (c d : ℤ →₀ R) (v : ℤ → R) :
+    linearScheme (c + d) v = linearScheme c v + linearScheme d v := by
+  funext j
+  simp only [linearScheme_def, Pi.add_apply]
+  exact Finsupp.sum_add_index' (fun _ ↦ zero_mul _) fun _ _ _ ↦ add_mul _ _ _
+
+/-- A linear scheme distributes over addition of grid functions. -/
+@[simp]
+theorem linearScheme_add_right [NonUnitalNonAssocSemiring R] (c : ℤ →₀ R) (v w : ℤ → R) :
+    linearScheme c (v + w) = linearScheme c v + linearScheme c w := by
+  funext j
+  simp only [linearScheme_def, Pi.add_apply, mul_add, Finsupp.sum_add]
+
+/-- Scaling the stencil scales the output on the left. -/
+@[simp]
+theorem linearScheme_smul_left [NonUnitalSemiring R] (a : R) (c : ℤ →₀ R) (v : ℤ → R) :
+    linearScheme (a • c) v = a • linearScheme c v := by
+  funext j
+  rw [linearScheme_def, Finsupp.sum_smul_index (fun _ ↦ zero_mul _)]
+  simp only [linearScheme_def, Pi.smul_apply, smul_eq_mul, Finsupp.mul_sum, mul_assoc]
+
+/-- Over a commutative semiring, scaling the input scales the output. -/
+@[simp]
+theorem linearScheme_smul_right [NonUnitalCommSemiring R] (a : R) (c : ℤ →₀ R) (v : ℤ → R) :
+    linearScheme c (a • v) = a • linearScheme c v := by
+  funext j
+  simp only [linearScheme_def, Pi.smul_apply, smul_eq_mul, Finsupp.mul_sum, mul_left_comm]
+
+/-- The unit impulse at `k` recovers the coefficient at offset `k` in cell zero. -/
+@[simp]
+theorem linearScheme_unitImpulse_zero [NonAssocSemiring R] (c : ℤ →₀ R) (k : ℤ) :
+    linearScheme c (fun i ↦ if k = i then 1 else 0) 0 = c k := by
+  rw [linearScheme_def, Finsupp.sum_eq_single k]
+  · simp
+  · intro i _ hi
+    simp [Ne.symm hi]
+  · simp
+
+/-- A single coefficient `a` at offset `k` multiplies the translated grid value on the left. -/
+@[simp]
+theorem linearScheme_single [NonUnitalNonAssocSemiring R] (k : ℤ) (a : R)
+    (v : ℤ → R) (j : ℤ) :
     linearScheme (Finsupp.single k a) v j = a * v (j + k) := by
   rw [linearScheme_def, Finsupp.sum_single_index (zero_mul _)]
 
-/-- A linear scheme multiplies constant grid functions by the sum of its coefficients. -/
+/-- For constant data, the sum of coefficients multiplies the constant value on the left. -/
 @[simp]
-theorem linearScheme_const (c : ℤ →₀ R) (u : R) (j : ℤ) :
+theorem linearScheme_const [NonUnitalNonAssocSemiring R] (c : ℤ →₀ R) (u : R) (j : ℤ) :
     linearScheme c (fun _ ↦ u) j = (c.sum fun _ a ↦ a) * u := by
   rw [linearScheme_def, Finsupp.sum_mul]
 
 /-- A linear scheme commutes with translation of the grid. -/
-theorem linearScheme_shift (c : ℤ →₀ R) (v : ℤ → R) (j : ℤ) :
-    linearScheme c (fun i ↦ v (i + 1)) j = linearScheme c v (j + 1) := by
+theorem linearScheme_shift [AddCommMonoid R] [Mul R] (c : ℤ →₀ R) (v : ℤ → R) (j m : ℤ) :
+    linearScheme c (fun i ↦ v (i + m)) j = linearScheme c v (j + m) := by
   simp only [linearScheme_def, add_right_comm]
 
 /-- A linear scheme with nonnegative coefficients is monotone. -/
-theorem monotone_linearScheme {R : Type*} [NonUnitalNonAssocSemiring R] [Preorder R]
+theorem monotone_linearScheme [AddCommMonoid R] [Mul R] [Preorder R]
     [IsOrderedAddMonoid R] [PosMulMono R] {c : ℤ →₀ R} (hc : 0 ≤ c) :
     Monotone (linearScheme c) := by
   intro v w hvw j
-  simp only [linearScheme_def, Finsupp.sum]
-  exact Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hvw _) (hc k)
+  rw [linearScheme_def, linearScheme_def]
+  exact Finsupp.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hvw _) (hc k)
 
 end Basic
 
@@ -92,12 +144,12 @@ theorem isMonotonicityPreservingOn_linearScheme {c : ℤ →₀ ℝ} (hc : 0 ≤
   -- `S v (j + 1)` is the value at `j` of `S` applied to the translate of `v`, and `S` is monotone.
   refine isMonotonicityPreservingOn_iff.2 fun v _ _ ↦
     ⟨fun hv ↦ monotone_int_of_le_succ fun j ↦ ?_, fun hv ↦ antitone_int_of_succ_le fun j ↦ ?_⟩ <;>
-  rw [← linearScheme_shift] <;>
+  rw [← linearScheme_shift c v j 1] <;>
   exact monotone_linearScheme hc (fun i ↦ hv (Int.le_add_one le_rfl)) j
 
 /-- **A monotonicity preserving linear scheme is monotone**: if a linear scheme preserves the
-monotonicity of the data with values in a set `I` with at least two points, its coefficients are
-nonnegative. -/
+monotonicity of data of finite total variation with values in a set `I` with at least two points,
+its coefficients are nonnegative. -/
 theorem nonneg_of_isMonotonicityPreservingOn_linearScheme (c : ℤ →₀ ℝ) {I : Set ℝ}
     (hI : I.Nontrivial) (h : IsMonotonicityPreservingOn (linearScheme c) I) (k : ℤ) :
     0 ≤ c k := by
@@ -113,10 +165,11 @@ theorem nonneg_of_isMonotonicityPreservingOn_linearScheme (c : ℤ →₀ ℝ) {
   have htop : Tendsto v atTop (𝓝 b) := tendsto_const_nhds.congr' <| by
     filter_upwards [eventually_ge_atTop k] with j hj
     simp only [hvdef, hj, ite_true]
-  have hS := ((isMonotonicityPreservingOn_iff.1 h v
-    (fun j ↦ by simp only [hvdef]; split_ifs <;> assumption)
-    (by rw [gridTV_eq_of_monotone hmono hbot htop]; exact ENNReal.ofReal_ne_top)).1 hmono)
-    (show (-1 : ℤ) ≤ 0 by norm_num)
+  have hS : linearScheme c v (-1) ≤ linearScheme c v 0 :=
+    (isMonotonicityPreservingOn_iff.1 h v
+      (fun j ↦ by simp only [hvdef]; split_ifs <;> assumption)
+      (by rw [gridTV_eq_of_monotone hmono hbot htop]; exact ENNReal.ofReal_ne_top)).1 hmono
+      (by norm_num)
   -- The increment of the image from the cell `-1` to the cell `0` is `c k * (b - a)`.
   have hinc : linearScheme c v 0 - linearScheme c v (-1) = c k * (b - a) := by
     rw [linearScheme_def, linearScheme_def, ← Finsupp.sum_sub]
@@ -125,32 +178,17 @@ theorem nonneg_of_isMonotonicityPreservingOn_linearScheme (c : ℤ →₀ ℝ) {
       simp only [hvdef]
       split_ifs <;> first | omega | ring
     simp only [hterm]
-    rw [Finsupp.sum_ite_eq]
-    split_ifs with hk
-    · rfl
-    · rw [Finsupp.notMem_support_iff.1 hk, zero_mul]
+    rw [Finsupp.sum_eq_single k]
+    · simp
+    · exact fun i _ hi ↦ ite_eq_right hi.symm
+    · simp
   exact nonneg_of_mul_nonneg_left (hinc ▸ sub_nonneg.2 hS) (sub_pos.2 hab)
 
-/-- A linear scheme preserves the monotonicity of the data with values in a set with at least two
-points exactly when its coefficients are nonnegative. -/
+/-- A linear scheme preserves the monotonicity of data of finite total variation with values in
+a set with at least two points exactly when its coefficients are nonnegative. -/
 theorem isMonotonicityPreservingOn_linearScheme_iff {c : ℤ →₀ ℝ} {I : Set ℝ}
     (hI : I.Nontrivial) : IsMonotonicityPreservingOn (linearScheme c) I ↔ 0 ≤ c :=
   ⟨fun h k ↦ nonneg_of_isMonotonicityPreservingOn_linearScheme c hI h k,
     fun hc ↦ isMonotonicityPreservingOn_linearScheme hc I⟩
-
-/-- **Godunov's theorem.** Let a linear scheme preserve the monotonicity of the data with values in
-a set with at least two points, and let its coefficients have the moments `1`, `ν` and `ν ^ 2` of
-order `0`, `1` and `2`, which are those of the translation `v ↦ v (· + ν)`. Then `ν` is an integer
-and the scheme is the translation by `ν` cells. -/
-theorem exists_int_linearScheme_apply_eq_of_isMonotonicityPreservingOn {c : ℤ →₀ ℝ} {I : Set ℝ}
-    (hI : I.Nontrivial) (h : IsMonotonicityPreservingOn (linearScheme c) I) {ν : ℝ}
-    (h0 : (c.sum fun _ a ↦ a) = 1) (h1 : (c.sum fun k a ↦ (k : ℝ) * a) = ν)
-    (h2 : (c.sum fun k a ↦ (k : ℝ) ^ 2 * a) = ν ^ 2) :
-    ∃ k : ℤ, (k : ℝ) = ν ∧ ∀ v j, linearScheme c v j = v (j + k) := by
-  obtain ⟨k, hk, hkν, hck, hne⟩ := exists_int_eq_of_positive_stencil_secondMoment c.support c ν
-    (fun k _ ↦ nonneg_of_isMonotonicityPreservingOn_linearScheme c hI h k) h0 h1 h2
-  refine ⟨k, hkν, fun v j ↦ ?_⟩
-  rw [linearScheme_def, Finsupp.sum, Finset.sum_eq_single_of_mem k hk fun i hi hik ↦ by
-    rw [hne i hi hik, zero_mul], hck, one_mul]
 
 end TauCeti
