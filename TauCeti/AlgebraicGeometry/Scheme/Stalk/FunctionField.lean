@@ -78,15 +78,28 @@ theorem mem_stalkSubringOver_iff [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant 
     [IsIso p.functionFieldMap] {y : Y} {a : X.functionField} :
     a ∈ p.stalkSubringOver y ↔ ∃ b, p.stalkToBaseFunctionField y b = a := by
   rw [stalkSubringOver, RingHom.mem_range]
+
+@[simp]
+theorem inv_functionFieldMap_apply [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
+    [IsIso p.functionFieldMap] (x : X.functionField) :
+    (inv p.functionFieldMap).hom (p.functionFieldMap.hom x) = x := by
+  rw [← RingHom.comp_apply, ← CommRingCat.hom_comp, IsIso.hom_inv_id]
+  rfl
+
+@[simp]
+theorem stalkToBaseFunctionField_genericPoint [IrreducibleSpace Y] (p : Y ⟶ X)
+    [IsDominant p] [IsIso p.functionFieldMap] (x : X.functionField) :
+    p.stalkToBaseFunctionField (genericPoint Y) (p.functionFieldMap.hom x) = x := by
+  rw [stalkToBaseFunctionField_apply, RingHom.algebraMap_toAlgebra,
+    TopCat.Presheaf.stalkSpecializes_refl]
+  exact p.inv_functionFieldMap_apply x
+
 @[simp]
 theorem stalkSubringOver_genericPoint [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] : p.stalkSubringOver (genericPoint Y) = ⊤ := by
   rw [eq_top_iff]
   refine fun x _ ↦ p.mem_stalkSubringOver_iff.mpr ⟨p.functionFieldMap.hom x, ?_⟩
-  rw [stalkToBaseFunctionField_apply, RingHom.algebraMap_toAlgebra,
-    TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, RingHom.id_apply,
-    ← RingHom.comp_apply, ← CommRingCat.hom_comp, IsIso.hom_inv_id, CommRingCat.hom_id,
-    RingHom.id_apply]
+  exact p.stalkToBaseFunctionField_genericPoint x
 
 /-- The image of each stalk element lies in the stalk subring. -/
 theorem stalkToBaseFunctionField_mem_stalkSubringOver [IrreducibleSpace Y] (p : Y ⟶ X)
@@ -107,8 +120,8 @@ theorem stalkSubringOver_le_comp [IrreducibleSpace Y] [IrreducibleSpace Z] (p : 
       (algebraMap (Z.presheaf.stalk z) Z.functionField (q.stalkMap z (e a))) =
       algebraMap (Y.presheaf.stalk y) Y.functionField a := by
     rw [← q.functionFieldMap_algebraMap_stalk z (e a),
-      ← Scheme.algebraMap_stalkSpecializes (specializes_of_eq hqz) a, ← RingHom.comp_apply,
-      ← CommRingCat.hom_comp, IsIso.hom_inv_id, CommRingCat.hom_id, RingHom.id_apply]
+      ← Scheme.algebraMap_stalkSpecializes (specializes_of_eq hqz) a]
+    exact q.inv_functionFieldMap_apply _
   simp only [stalkToBaseFunctionField_apply, Scheme.Hom.functionFieldMap_comp, IsIso.inv_comp,
     CommRingCat.hom_comp, RingHom.comp_apply, hinv_q]
 
@@ -182,6 +195,7 @@ theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [Irre
   have hcomp : m ≫ CommRingCat.ofHom (algebraMap (Y'.presheaf.stalk (c w)) Y'.functionField) ≫
       inv p'.functionFieldMap =
       CommRingCat.ofHom ψ ≫ CommRingCat.ofHom (algebraMap V X.functionField) := by
+    -- The stalk at c w is the stalk at the image of the closed point under Spec.map ψ ≫ c.
     erw [← p'.stalkClosedPointTo_comp_of_specMap_eq _ _ hl', ← Category.assoc, hm]
   refine ⟨m z, (stalkToBaseFunctionField_apply _ _ _).trans ?_⟩
   have hval := ConcreteCategory.congr_hom hcomp z

@@ -266,7 +266,7 @@ private theorem exists_div_mem_stalkSubringOver_aux {n : ℕ} (S : ZariskiStage 
         (S.tower.toBase.stalkToBaseFunctionField_mem_stalkSubringOver S.center g)⟩ : V) *
       φ s = φ x) ▸ hxu)
   have hqz : q (l' (closedPoint (CommRingCat.of V))) = S.center := by
-    erw [S.center_eq, ← Scheme.Hom.comp_apply, hl'_base]
+    rw [S.center_eq, ← hl'_base, Scheme.Hom.comp_apply]
   have hs_inv := stalkSubringOver_le_comp S.tower.toBase q hqz
     (S.inv_mem_stalkSubringOver_of_isUnit
       (S.tower.toBase.mem_stalkSubringOver_iff.mpr ⟨_, (hcoe s).symm⟩) hs_unit)
@@ -408,6 +408,7 @@ theorem next_lift_comp (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 @[simp]
 theorem next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     S.centerIdeal.blowupToBase (S.next hV).center = S.center := by
+  -- The next stage lift has codomain the blowup after reducing the tower projection.
   erw [center_eq, ← Scheme.Hom.comp_apply, S.next_lift_comp, center_eq]
 
 theorem stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n)
@@ -417,8 +418,8 @@ theorem stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n)
   let q := S.centerIdeal.blowupToBase ≫ S.tower.toBase
   have : IsDominant q := by unfold q; infer_instance
   have : IsIso q.functionFieldMap := by unfold q; infer_instance
-  exact @stalkSubringOver_congr _ _ _ _ _ _ _ (inferInstanceAs (IsDominant q)) _
-    (inferInstanceAs (IsIso q.functionFieldMap)) (S.next_toBase hV) _
+  exact stalkSubringOver_congr (S.next_toBase hV) _ (hq := inferInstanceAs (IsDominant q))
+    (iq := inferInstanceAs (IsIso q.functionFieldMap))
 
 /-- Monotonicity of `stalkSubringOver` from stage `S` to `S.next`. -/
 theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :

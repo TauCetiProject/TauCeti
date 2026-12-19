@@ -62,6 +62,7 @@ theorem IsDiscreteValuationRing.coe_equivValuationSubring (a : R) :
     (IsDiscreteValuationRing.equivValuationSubring (K := K) a : K) = algebraMap R K a := by
   rw [IsDiscreteValuationRing.equivValuationSubring, RingEquiv.trans_apply,
     RingEquiv.coe_subringCongr_apply]
+  -- The range equivalence sends a to the subtype element with value algebraMap R K a.
   rfl
 
 namespace TauCeti.IsDiscreteValuationRing
