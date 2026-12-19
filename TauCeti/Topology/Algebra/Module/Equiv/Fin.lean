@@ -26,7 +26,9 @@ as needed for product charts.
 For a family of operators over `Fin (n + 1)`, splitting off the first coordinate with
 `Fin.consEquivL` turns the product operator `ContinuousLinearMap.piMap T` into the binary product
 of its first factor with the product of the remaining ones
-(`ContinuousLinearMap.consEquivL_symm_comp_piMap`).
+(`ContinuousLinearMap.consEquivL_symm_comp_piMap`), and the value of a coordinatewise linear map
+`LinearMap.piMap g` into the value of the binary product of its first factor with the
+coordinatewise map of the remaining ones (`LinearMap.consLinearEquiv_symm_piMap_apply`).
 
 The constructions combine Mathlib's `ContinuousLinearEquiv.piCongrLeft`,
 `sumPiEquivProdPi`, and `prodProdProdComm` with finite-index equivalences.
@@ -246,6 +248,25 @@ theorem consEquivL_symm_comp_piMap (T : ∀ i, E i →L[R] F i) :
   ext x <;> simp [Fin.tail]
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+variable {R S : Type*} [Semiring R] [Semiring S] {n : ℕ} {E W : Fin (n + 1) → Type*}
+variable [∀ i, AddCommMonoid (E i)] [∀ i, TopologicalSpace (E i)] [∀ i, Module R (E i)]
+variable [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)] [∀ i, Module S (W i)]
+
+/-- Splitting off the first coordinate turns the value of a coordinatewise linear map
+`LinearMap.piMap g` into the value of the binary product of its first factor with the
+coordinatewise map of the remaining ones. The target may be split over any scalars `S`, for
+instance over `ℂ` for real-linear maps into complex spaces. -/
+theorem consLinearEquiv_symm_piMap_apply (g : ∀ i, E i →ₗ[R] W i) (x : ∀ i, E i) :
+    (Fin.consLinearEquiv S W).symm (piMap g x) =
+      ((g 0).prodMap (piMap fun i : Fin n ↦ g i.succ)) ((Fin.consEquivL R E).symm x) := by
+  ext i
+  · simp
+  · simp [Fin.tail]
+
+end LinearMap
 
 namespace ContinuousLinearEquiv
 
