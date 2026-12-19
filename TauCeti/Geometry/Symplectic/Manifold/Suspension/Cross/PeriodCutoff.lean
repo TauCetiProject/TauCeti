@@ -43,11 +43,14 @@ in the class `χ c` is the coefficient at `c` of the orbit zeta function
 (`TauCeti.SmoothMappingTorus.`
 `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_`
 `circleCrossHom_eq_coeff_orbitZeta_of_le`).
-The count series of finitely many orbit tori is, with no nondegeneracy, the image under `χ` of
+It combines the reduction above with the same identity for the count of the orbit tori of the
+`x i` alone
+(`TauCeti.SmoothMappingTorus.intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le`
+in `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Zeta`), which rests on the fact that
+the count series of finitely many orbit tori is, with no nondegeneracy, the image under `χ` of
 the product of their local series at the classes of the closed orbits
 (`TauCeti.SmoothMappingTorus.`
-`configurationCountSeries_range_orbitTorus_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries`
-in `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Zeta`).
+`configurationCountSeries_range_orbitTorus_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries`).
 The algebraic input is the agreement below the cutoff of the orbit-torus series labelled by the
 return maps with the orbit zeta function,
 `orbitZeta_closedOrbitHomologyClass_sub_mapRingHom_tprod_fixedPointDerivative_mem_periodFiltration`
@@ -160,9 +163,6 @@ theorem configurationCount_range_orbitTorus_circleCrossHom_eq_of_timePeriodHom_l
 /-! ### The count below the cutoff -/
 
 variable [Finite ι] (horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k)
-  (hJ : ∀ i, ∀ y ∈ range (orbitTorus φ (hxd i)),
-    J y ((Manifold.tangentSpaceProdEquiv y).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2))
   {w : Set (UnitAddCircle × SmoothMappingTorus φ) → ℕ → ℤ}
   (hw : ∀ i, w (range (orbitTorus φ (hxd i))) =
     torusWeight
@@ -173,49 +173,6 @@ variable [Finite ι] (horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = 
         then 1 else 0))
 
 variable [CompactSpace M] (hφT : IsNondegenerateUpToPeriod I φ T)
-
-variable (hσ) in
-include hσ hd hmin horb hJ hφT hw in
-/-- **Below a period cutoff, the counts of finitely many orbit tori are coefficients of the zeta
-function.** Let `φ` be a diffeomorphism of a compact surface preserving a closed nondegenerate
-two-form `σ`, nondegenerate up to period `T`. Let `x i`, for `i` in a finite type, be points of
-least periods `d i > 0` on distinct periodic orbits, let `J` send `∂_s` to the suspension vector
-field along their orbit tori, and let the orbit torus of each `x i` carry the four-twist weights of
-the label read off from its linearized return map `D i = d(φ^[d i])_(x i)`. Then over any
-`ℚ`-algebra `K` and for every class `c ∈ H₁(Y_φ; ℤ)` of time period at most `T`, torsion classes
-included, the weighted count of the configurations of these orbit tori in the class
-`χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the orbit zeta function
-`exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)` of the `x i` in
-`Nov(K, H₁(Y_φ; ℤ), N)`. Periodic points of period above `T` may be degenerate. -/
-theorem intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le
-    (hE : Module.finrank ℝ E = 2) (hσc : σ.IsClosed) (hσn : σ.IsNondegenerate)
-    (K : Type*) [CommRing K] [Algebra ℚ K]
-    {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
-    (hc : timePeriodHom φ c ≤ T) :
-    ((configurationCount Disjoint (embeddedCurveClass J) w
-        (range fun i ↦ range (orbitTorus φ (hxd i))) (circleCrossHom φ c) : ℤ) : K) =
-      (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
-          (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-            fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff c := by
-  have hpos := areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus_pos (hσ := hσ)
-    (hσc := hσc) hxd hd hmin hJ
-  -- Finitely many orbit tori: every set of them is finite.
-  have hfin (C : ℝ) : {S ∈ range fun i ↦ range (orbitTorus φ (hxd i)) |
-      areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S) ≤ C}.Finite :=
-    (finite_range _).subset (sep_subset _ _)
-  -- Below the period `T + 1` the zeta function agrees with the product of the local series.
-  -- (The lemma name is longer than the indented line allows, so it starts in parentheses.)
-  have key := mem_periodFiltration.1 (
-  orbitZeta_closedOrbitHomologyClass_sub_mapRingHom_tprod_fixedPointDerivative_mem_periodFiltration
-    hxd hd hφT hE hσn hσ K) c (by linarith)
-  rw [coeff_sub, sub_eq_zero] at key
-  rw [key, mapRingHom_apply, coeff_map_id_right, ← coeff_configurationCountSeries (hpos := hpos)
-    (hfin := hfin),
-    configurationCountSeries_range_orbitTorus_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries
-      hxd hd hmin horb hJ hpos hfin hw, mapRingHom_apply,
-    coeff_map_of_injective _ _ _ (circleCrossHom_injective φ)]
-  -- What remains is `(n : K) = Int.castRingHom K (RingHom.id ℤ n)`, up to coercions.
-  simp
 
 include hJs hJV hJtame hd hmin hcov horb hφT hw in
 /-- **Below a period cutoff, Taubes's count in the class `χ c` is a coefficient of the zeta
@@ -245,7 +202,7 @@ intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_co
   rw [← configurationCount_range_orbitTorus_circleCrossHom_eq_of_timePeriodHom_le hJs hJV hJtame
     hxd hd hcov hσc hc]
   exact intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le hσ hxd hd hmin horb
-    (fun _ y _ ↦ hJs y) hw hφT hE hσc hσn K hc
+    (fun _ y _ ↦ hJs y) hφT hE hσc hσn hw K hc
 
 /-! ### Pulled-back classes -/
 
