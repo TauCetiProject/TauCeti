@@ -195,9 +195,8 @@ theorem groupSchemeDegree_eq_of_isShortExact_of_etale
     (ModuleCat.isZero_iff_subsingleton).1 ((etale_iff_isZero_cotangentSpaceFunctor_obj H'').1 hH'')
   -- With `ω_{H''} = 0`, exactness of `ω_{H''} → ω_H → ω_{H'}` makes the second map injective.
   have hinj : Function.Injective ((cotangentSpaceFunctor R).map i.op).hom :=
-    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      obtain ⟨y, rfl⟩ := (exact_cotangentSpaceFunctor_map h x).1 hx
-      rw [Subsingleton.elim y 0, _root_.map_zero]
+    (LinearMap.injective_iff_eq_zero_of_exact (exact_cotangentSpaceFunctor_map h)).2
+      (Subsingleton.elim _ _)
   exact v.fittingDegree_congr (LinearEquiv.ofBijective _
     ⟨hinj, cotangentSpaceFunctor_map_surjective h.surjective⟩)
 
