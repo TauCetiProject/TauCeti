@@ -87,7 +87,8 @@ namespace AdjointGrading
 
 /-! ### Simple constituents in a finite semisimple category
 
-The lemmas below restate the general facts of `TauCeti/CategoryTheory/Semisimple/Monoidal/Basic.lean`
+The lemmas below restate the general facts of
+`TauCeti/CategoryTheory/Semisimple/Monoidal/Basic.lean`
 and `TauCeti/CategoryTheory/Semisimple/Rigid.lean` for the predicate `Occurs` and for simple
 classes. -/
 
