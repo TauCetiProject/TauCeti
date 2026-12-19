@@ -81,6 +81,8 @@ expresses `(∇*∇F)(v, J v)` through the Hessian of `f`, the derivative `∇J`
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
   `codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero`: `d*a = 0` when
   `dω = 0` and `d(J₁ a) = 0`.
+* `TauCeti.SmoothAlmostComplexStructure.covectorComplexStructure_mextDerivₗ_ofFunction_apply_vec`:
+  `(J₁ df)(w) = ⟪J grad f, w⟫` when `J` is fibrewise orthogonal.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.hodgeStar_kahlerTwoForm`:
   `⋆ω = ω`.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.codifferential_kahlerTwoForm`:
@@ -110,14 +112,30 @@ open Bundle Module ContinuousAlternatingMap CovariantDerivative
 open ModelWithCorners (hessian_eq_inner_leviCivitaConnection_mgradient)
 open scoped Manifold ContDiff RealInnerProductSpace
 
-namespace TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation
+namespace TauCeti.SmoothAlmostComplexStructure
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {J : SmoothAlmostComplexStructure I M}
+
+/-- **The rotated differential is dual to the rotated gradient**: when `J` is fibrewise
+orthogonal, `(J₁ df)(w) = ⟪J grad f, w⟫` for every smooth function `f`, where
+`(J₁ a)(v) = -a(J v)`. -/
+theorem covectorComplexStructure_mextDerivₗ_ofFunction_apply_vec
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (f : C^∞⟮I, M; ℝ⟯)
+    (x : M) (w : TangentSpace I x) :
+    (J.covectorComplexStructure (mextDerivₗ I 0 (SmoothForm.ofFunction f))).val x ![w] =
+      ⟪J x (Manifold.mgradient I f x), w⟫ := by
+  -- The Riesz dual of `J₁ df` is `J` applied to the Riesz dual `grad f` of `df`.
+  rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, ← Riemannian.Tensor.inner_rieszDual,
+    rieszDual_covectorComplexStructure hJ, SmoothForm.degreeOneEquiv_mextDerivₗ,
+    SmoothForm.ofFunction_apply_zero, Manifold.mgradient_def]
+
+namespace IsCompatibleOrientation
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {o : Manifold.Orientation I M (Fin (2 + 2))}
 
 /-- **The Hodge star of a one-form through the Kähler form**: on an oriented Riemannian
 four-manifold with a compatible almost complex structure `J`, `⋆a = ω ∧ J₁ a` for every smooth
@@ -238,15 +256,9 @@ theorem codifferential_funSMulₗ_kahlerTwoForm (hJo : J.IsCompatibleOrientation
   refine Subtype.ext (funext fun x ↦ ?_)
   ext v
   have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
-  -- `ι_(grad f) ω (v) = ⟪J grad f, v⟫` and `(J₁ df)(v) = -df(J v)`.
-  rw [hv, covectorComplexStructure_apply_vec, SmoothForm.coe_gradInteriorₗ,
-    RoughForm.interior_apply, kahlerTwoForm_apply_two]
-  -- `J` is skew-adjoint: `⟪J grad f, v⟫ = -⟪grad f, J v⟫`.
-  rw [← almostComplexStructureAt_apply, AlmostComplexStructure.inner_apply_left
-    (hJo.inner_almostComplexStructureAt_almostComplexStructureAt x), almostComplexStructureAt_apply]
-  -- `⟪grad f, J v⟫ = df(J v)`.
-  rw [Manifold.inner_mgradient, mextDerivₗ_apply, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
-    ofSubsingleton_apply_apply, Matrix.cons_val_zero]
+  -- Both sides are `⟪J grad f, v⟫`.
+  rw [hv, SmoothForm.coe_gradInteriorₗ, RoughForm.interior_apply, kahlerTwoForm_apply_two,
+    covectorComplexStructure_mextDerivₗ_ofFunction_apply_vec hJo.inner_apply_apply]
 
 /-- **The almost-Kähler identity for `d d*(f ω)` along `J`**: on an oriented Riemannian
 four-manifold with a compatible almost complex structure `J` whose Kähler form `ω` is closed, for
@@ -275,13 +287,8 @@ theorem mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self
       fun y ↦ J.toEndomorphism y (Manifold.mgradient I f y) := by
     funext y
     refine ext_inner_right ℝ fun w ↦ ?_
-    rw [RoughForm.inner_metricDual, hσ, covectorComplexStructure_apply_vec, mextDerivₗ_apply,
-      SmoothForm.coe_ofFunction, mextDeriv_ofFunction, ofSubsingleton_apply_apply,
-      ← Manifold.inner_mgradient]
-    have h := AlmostComplexStructure.inner_apply_left
-      (hJo.inner_almostComplexStructureAt_almostComplexStructureAt y) (Manifold.mgradient I f y) w
-    rw [almostComplexStructureAt_apply, almostComplexStructureAt_apply] at h
-    rw [h, Matrix.cons_val_zero]
+    rw [RoughForm.inner_metricDual, hσ,
+      covectorComplexStructure_mextDerivₗ_ofFunction_apply_vec hJo.inner_apply_apply]
   -- `∇_u (J grad f) = (∇_u J) grad f + J ∇_u grad f`.
   have hD (u : TangentSpace I x) :
       leviCivitaConnection I M (RoughForm.metricDual σ.val) x u =
@@ -322,4 +329,6 @@ theorem codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add
   rw [SmoothForm.codifferential_eq_of_add_hodgeStar_eq o (show 1 + 1 + (1 + 1) = 2 + 2 from rfl)
     hF hFη, _root_.map_add, hJo.codifferential_funSMulₗ_kahlerTwoForm hω]
 
-end TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation
+end IsCompatibleOrientation
+
+end TauCeti.SmoothAlmostComplexStructure
