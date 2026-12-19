@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import Mathlib.Algebra.Star.Orthogonal
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-import TauCeti.Algebra.Star.Projection.Family
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.CStarAlgebra.Projection.Orthogonal
 import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 
@@ -84,9 +84,13 @@ theorem schattenGauge_sum_sum_mul_smul_comp_comp_le {c : ι → ℂ} {d : κ →
   have hW : ‖∑ j ∈ t, d j • Q j‖ ≤ 1 :=
     norm_sum_smul_le_of_isStarProjection hQ hQo zero_le_one hd
   have hl (i : ι) (hi : i ∈ s) : (∑ k ∈ s, c k • P k) ∘L P i = c i • P i :=
-    sum_smul_mul_eq_smul_of_isStarProjection hP hPo c hi
+    sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero
+      (fun k hk l hl hkl ↦ (hPo hk hl hkl).mul_eq_zero' (hP l hl).isSelfAdjoint)
+      (hP i hi).isIdempotentElem c hi
   have hr (j : κ) (hj : j ∈ t) : Q j ∘L (∑ l ∈ t, d l • Q l) = d j • Q j :=
-    mul_sum_smul_eq_smul_of_isStarProjection hQ hQo d hj
+    mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero
+      (fun k hk l hl hkl ↦ (hQo hk hl hkl).mul_eq_zero' (hQ l hl).isSelfAdjoint)
+      (hQ j hj).isIdempotentElem d hj
   generalize (∑ k ∈ s, c k • P k) = U at hU hl
   generalize (∑ l ∈ t, d l • Q l) = W at hW hr
   -- The outer factors multiply the block `Pᵢ A Qⱼ` by `cᵢ dⱼ`.
