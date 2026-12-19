@@ -155,6 +155,11 @@ theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p 
     riemannianExp I M p 0 = p := by
   rw [riemannianExp_def, maximalGeodesic_zero_velocity]
 
+/-- The radial curve through a tangent vector starts at the base point. -/
+theorem riemannianExp_zero_smul (p : M) (v : TangentSpace I p) :
+    riemannianExp I M p ((0 : ℝ) • v) = p := by
+  rw [zero_smul, riemannianExp_zero]
+
 section Boundaryless
 
 variable [I.Boundaryless]
@@ -578,7 +583,7 @@ theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t
 /-- Every curve of the radial variation starts at `p`. -/
 theorem radialVariation_apply_zero
     (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) (u : ℝ) : F u 0 = p := by
-  rw [hF, zero_smul, riemannianExp_zero]
+  rw [hF, riemannianExp_zero_smul]
 
 end
 

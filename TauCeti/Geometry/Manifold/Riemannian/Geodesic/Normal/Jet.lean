@@ -252,12 +252,6 @@ private theorem alongCurveWithin_smul_radialField_zero (h : IsNormalDomain I M p
     h.alongCurveWithin_id_smul v _ (h.contMDiffOn_radialField v w) (t := 0)
       (by simpa using h.zero_mem)
 
-omit [I.Boundaryless] [T2Space M] in
-/-- A radial geodesic starts at `p` at parameter `0`. -/
-private theorem riemannianExp_zero_smul (p : M) (v : TangentSpace I p) :
-    riemannianExp I M p ((0 : ℝ) • v) = p :=
-  (congrArg (riemannianExp I M p) (zero_smul ℝ v)).trans (riemannianExp_zero p)
-
 /-- At `t = 0`, a radial normal coordinate field evaluates to its defining vector `u` in the
 common model fibre `E`. -/
 private theorem normalCoordinateField_zero_smul (h : IsNormalDomain I M p U)

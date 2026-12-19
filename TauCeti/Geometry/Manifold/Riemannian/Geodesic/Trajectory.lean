@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Maximal
 import TauCeti.Geometry.Manifold.IntegralCurve.Flow
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Topology.Connected.Basic
 
 /-!
 # The maximal geodesic with prescribed initial data
@@ -106,26 +104,9 @@ theorem maximalGeodesic_congr {q p : M} (h : q = p) {w : TangentSpace I q}
 /-- The maximal geodesic with zero initial velocity is the constant curve. -/
 @[simp] theorem maximalGeodesic_zero_velocity (p : M) :
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
-  have hconst := isMIntegralCurve_const (geodesicSpray_zero (I := I) (M := M) p)
   funext t
-  rw [maximalGeodesic_def]
-  -- Work with the integral curve chosen at this time. The choices need not be coherent
-  -- on a non-Hausdorff manifold.
-  obtain ⟨γ, a, b, hγ, hγ₀, h₀, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq
-    (show t ∈ maximalIntegralCurveInterval (geodesicSpray I M) (TotalSpace.mk' E p 0) from
-      hconst.maximalIntegralCurveInterval_eq_univ rfl ▸ mem_univ t)
-  -- Local uniqueness makes the times of agreement with the stationary point open.
-  -- Singletons in the tangent bundle are closed, so agreement persists on the interval.
-  have : T1Space (TangentBundle I M) := I.tangent.t1Space _
-  have hstay : γ t = γ 0 := by
-    refine isPreconnected_Ioo.eqOn_const_of_eventually_eq h₀
-      (fun u hu ↦ (hγ.continuousWithinAt hu).continuousAt (isOpen_Ioo.mem_nhds hu)) ?_ ht
-    intro u hu he
-    rw [hγ₀]
-    have hlocal := hγ.eventuallyEq_of_isPreconnected (hconst.isMIntegralCurveOn _)
-      isPreconnected_Ioo hu contMDiff_one_geodesicSpray.contMDiffAt (he.trans hγ₀)
-    rwa [nhdsWithin_eq_nhds.2 (isOpen_Ioo.mem_nhds hu)] at hlocal
-  rw [heq, hstay, hγ₀]
+  rw [maximalGeodesic_def, maximalIntegralCurve_eq_const_of_eq_zero
+    contMDiff_one_geodesicSpray.contMDiffAt (geodesicSpray_zero p)]
 
 variable [I.Boundaryless]
 

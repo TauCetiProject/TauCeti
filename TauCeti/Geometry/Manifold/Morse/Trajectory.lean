@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
@@ -228,7 +229,7 @@ section Equilibrium
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 2 M]
+  [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {γ : ℝ → M} {p : M}
@@ -257,7 +258,7 @@ theorem IsMIntegralCurveOn.strictAntiOn_comp_neg_mgradient
   rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_lt_zero]
   positivity
 
-omit [T2Space M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- **Energy monotonicity along a trajectory.** A differentiable function `f` does not increase
 along a negative gradient trajectory of `f`. -/
 theorem IsMIntegralCurve.antitone_comp_neg_mgradient (hγ : IsMIntegralCurve γ (-mgradient I f))
@@ -301,6 +302,8 @@ theorem IsMIntegralCurveOn.pathELength_eq_zero_of_mem_criticalPoints_neg_mgradie
   rw [Manifold.pathELength_congr (γ' := fun _ ↦ γ 0) fun u hu ↦
     hγ.apply_eq_of_mem_criticalPoints_neg_mgradient hf le_rfl h0 (ht.trans hu.1)]
   simp [Manifold.pathELength_eq_lintegral_mfderiv_Icc, mfderiv_const]
+
+variable [T2Space M]
 
 /-- **Equilibrium or positive energy.** Let a prescribed forward negative-gradient curve converge
 to `p`. Either it is the equilibrium at `p`, constant on `[0, ∞)`, or at every time `t ≥ 0` both
