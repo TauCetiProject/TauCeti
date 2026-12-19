@@ -220,6 +220,15 @@ theorem isManifold_regularFiber (hm : 1 ≤ m) (hf : ContMDiff I J m f)
     (extChartPartialDiffeomorph J m c)
     ((mem_extChartPartialDiffeomorph_source J m c).2 hc) hreg).1
 
+omit [IsManifold I m M] in
+/-- A regular fibre over an interior value of a `C^m` map (`1 ≤ m`) is locally connected in the
+subspace topology. -/
+theorem locallyConnectedSpace_regularFiber (hm : 1 ≤ m) (hf : ContMDiff I J m f)
+    (hc : J.IsInteriorPoint c) (hreg : IsRegularValue I J f c) :
+    LocallyConnectedSpace {x : M // f x = c} := by
+  let := regularFiberChartedSpace hm hf hc hreg
+  exact ChartedSpace.locallyConnectedSpace (Fin (finrank ℝ E - finrank ℝ F) → ℝ) _
+
 /-- The inclusion of the regular fibre over an interior value with its preferred atlas is a
 `C^m` smooth embedding. -/
 theorem isSmoothEmbedding_coe_regularFiber (hm : 1 ≤ m) (hf : ContMDiff I J m f)

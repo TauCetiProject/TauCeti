@@ -11,9 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
-public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.Bounds
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
 # Second-order modular equations in a cusp coordinate
@@ -240,23 +238,6 @@ theorem sq_mul_modularOrdinaryZeroCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁
 
 open _root_.EisensteinSeries
 
-/-- A series summable on a punctured disc tends to its constant coefficient. -/
-private theorem tendsto_tsum_mul_pow_nhdsNE {r : ℝ} (hr : 0 < r) (c : ℕ → ℂ)
-    (hc : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r → Summable (fun n ↦ c n * q ^ n)) :
-    Tendsto (fun q : ℂ ↦ ∑' n, c n * q ^ n) (𝓝[≠] 0) (𝓝 (c 0)) := by
-  have hseries := TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow
-    (c := c) (G := fun q : ℂ ↦ ∑' n, c n * q ^ n) (ENNReal.ofReal_pos.mpr hr)
-    (fun q hq ↦ by
-      apply Summable.hasSum
-      by_cases hq0 : q = 0
-      · subst q
-        exact (hasSum_single (f := fun n : ℕ ↦ c n * (0 : ℂ) ^ n) 0
-          (fun n hn ↦ by simp [hn])).summable
-      · exact hc q (norm_pos_iff.mpr hq0) (by
-          simpa only [Metric.mem_eball, edist_lt_ofReal, dist_zero_right] using hq))
-  simpa [zero_pow_eq] using
-    hseries.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-
 /-- If `q * modularOrdinaryFirstCoeff k B₁ q` has the power series `∑ fs n qⁿ` on the punctured
 disc of radius `r`, then `fs 0 = 1 + cuspFunction 1 B₁ 0 - (k+1)/6`, and `cuspFunction 1 B₁`
 tends to its value at zero along the punctured cusp. -/
@@ -265,7 +246,7 @@ theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B�
       HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q)) :
     fs 0 = 1 + cuspFunction 1 B₁ 0 - (k + 1) / 6 ∧
       Tendsto (cuspFunction 1 B₁) (𝓝[≠] 0) (𝓝 (cuspFunction 1 B₁ 0)) := by
-  have hS := tendsto_tsum_mul_pow_nhdsNE hr fs
+  have hS := TauCeti.tendsto_tsum_mul_pow_nhdsNE_zero hr fs
     (fun q hq hqr ↦ (hf q hq hqr).summable)
   have hE := TauCeti.EisensteinSeries.tendsto_cuspFunction_E2_nhdsNE
   have hball : Metric.ball (0 : ℂ) r ∈ 𝓝[≠] (0 : ℂ) :=
@@ -299,7 +280,7 @@ theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁
       HasSum (fun n ↦ gs n * q ^ n) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q)) :
     gs 0 = cuspFunction 1 B₀ 0 - k / 12 * cuspFunction 1 B₁ 0 +
       k * (k + 2) / 144 := by
-  have hS := tendsto_tsum_mul_pow_nhdsNE hr gs
+  have hS := TauCeti.tendsto_tsum_mul_pow_nhdsNE_zero hr gs
     (fun q hq hqr ↦ (hg q hq hqr).summable)
   have hA := analyticAt_cuspFunction_zero one_pos E2_periodic E2_mdifferentiable
     isBoundedAtImInfty_E2
@@ -361,8 +342,8 @@ private theorem serreOperator_eq_zero_of_ordinary_cusp_germ (k : ℂ) {B₁ B₀
   have hF := (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mp hcusp
   have hy' := hcusp.deriv.differentiableAt
   have he : DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q :=
-    TauCeti.UpperHalfPlane.differentiableAt_cuspFunction_of_mem_slitPlane
-      (fun _ ↦ E2_mdifferentiable.mdifferentiableAt) hq hq1
+    UpperHalfPlane.differentiableAt_cuspFunction one_pos E2_periodic E2_mdifferentiable
+      isBoundedAtImInfty_E2 hq1
   have hy := hcusp.differentiableAt
   rw [← secondOrderSerreEuler_cuspFunction k hF hq hq1,
     secondOrderSerreEuler_eq_sq_mul_ordinary k (slitPlane_ne_zero hq) he hy hy']

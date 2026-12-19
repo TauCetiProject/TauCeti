@@ -79,7 +79,9 @@ every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul
 Over a densely normed field, a scalar power series that converges on an open disc about the
 origin converges absolutely at every point of that disc
 (`TauCeti.summable_norm_mul_pow_of_summable`), and its sum has the scalar series as power series on
-that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`).
+that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`). A scalar series summable on a
+punctured disc tends to its constant coefficient at zero
+(`TauCeti.tendsto_tsum_mul_pow_nhdsNE_zero`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
@@ -482,6 +484,27 @@ theorem hasFPowerSeriesOnBall_of_hasSum_mul_pow {𝕜 : Type*} [DenselyNormedFie
   refine ⟨le_radius_ofScalars_of_summable c (fun z _ hz ↦
     (hG z (mem_eball_zero_iff.mpr hz)).summable), hρ, fun {z} hz ↦ ?_⟩
   simpa only [ofScalars_apply_eq, smul_eq_mul, zero_add] using hG z hz
+
+open scoped Topology in
+open Filter in
+/-- Over a densely normed field, a scalar series summable on a punctured disc tends to its
+constant coefficient at zero. -/
+theorem tendsto_tsum_mul_pow_nhdsNE_zero {𝕜 : Type*} [DenselyNormedField 𝕜]
+    {r : ℝ} (hr : 0 < r) (c : ℕ → 𝕜)
+    (hc : ∀ q : 𝕜, 0 < ‖q‖ → ‖q‖ < r → Summable (fun n ↦ c n * q ^ n)) :
+    Tendsto (fun q : 𝕜 ↦ ∑' n, c n * q ^ n) (𝓝[≠] 0) (𝓝 (c 0)) := by
+  have hseries := hasFPowerSeriesOnBall_of_hasSum_mul_pow
+    (c := c) (G := fun q : 𝕜 ↦ ∑' n, c n * q ^ n) (ENNReal.ofReal_pos.mpr hr)
+    (fun q hq ↦ by
+      apply Summable.hasSum
+      by_cases hq0 : q = 0
+      · subst q
+        exact (hasSum_single (f := fun n : ℕ ↦ c n * (0 : 𝕜) ^ n) 0
+          (fun n hn ↦ by simp [hn])).summable
+      · exact hc q (norm_pos_iff.mpr hq0) (by
+          simpa only [Metric.mem_eball, edist_lt_ofReal, dist_zero_right] using hq))
+  simpa [zero_pow_eq] using
+    hseries.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
 
 section RealCoefficients
 

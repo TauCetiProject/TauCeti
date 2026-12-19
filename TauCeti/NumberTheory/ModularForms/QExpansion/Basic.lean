@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
-public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
@@ -59,9 +58,8 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff` and
   `analyticAt_cuspFunction_iff_eventually_mdifferentiableAt`: local cusp analyticity.
-* `TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_of_mem_slitPlane` and
-  `differentiableAt_cuspFunction_of_mem_slitPlane`: the derivative of a raw cusp function
-  off the logarithm's branch cut.
+* `TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_of_mem_slitPlane`: the derivative of a raw
+  cusp function off the logarithm's branch cut.
 
 * `TauCeti.ModularForm.qExpansionLinearMap`.
 * `ModularForm.qExpansion_zsmul` (at root, so dot notation on `ModularForm` elaborates): the
@@ -661,14 +659,7 @@ theorem hasDerivAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q 
       simp only [Complex.ofReal_zero, zero_div, zero_mul, mul_zero]
       exact (hasDerivAt_const q _).congr_of_eventuallyEq hcusp
 
-/-- A holomorphic upper-half-plane function has a differentiable cusp pullback on the slit
-punctured unit disc. -/
-theorem differentiableAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
-    (hF : 0 < h → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
-      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
-    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    DifferentiableAt ℂ (_root_.UpperHalfPlane.cuspFunction h F) q :=
-  (hasDerivAt_cuspFunction_of_mem_slitPlane hF hq hq1).differentiableAt
+
 
 
 
