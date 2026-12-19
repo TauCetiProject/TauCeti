@@ -109,7 +109,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
   · intro hx
     have hker : LinearMap.ker (L.form (v : V)) ≤ LinearMap.ker (L.form ((x : L) : V)) := by
       intro u hu
-      rw [← L.range_restrictMap_orthogonal_span_singleton v, LinearMap.mem_range] at hu
+      rw [← L.range_restrictMap_orthogonal_span_singleton_eq_ker v, LinearMap.mem_range] at hu
       obtain ⟨z, rfl⟩ := hu
       exact L.form_restrictMap_eq_zero_of_mem_radical hx z
     obtain ⟨q, hq⟩ :=
