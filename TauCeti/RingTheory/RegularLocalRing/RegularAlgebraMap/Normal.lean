@@ -13,6 +13,7 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Depth.Flat
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Localization.Normal
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
@@ -54,11 +55,10 @@ universe u
 
 namespace TauCeti.Excellence.RegularAlgebraMap
 
-variable {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
-
 /-- A regular ring map with Noetherian target preserves Serre's condition `(R_n)`: regularity
 at primes of height at most `n`. -/
-theorem satisfiesSerreR (h : RegularAlgebraMap R B) [IsNoetherianRing B] {n : ℕ}
+theorem satisfiesSerreR {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
+    (h : RegularAlgebraMap R B) [IsNoetherianRing B] {n : ℕ}
     (hR : Ring.SatisfiesSerreR n R) : Ring.SatisfiesSerreR n B := by
   have := h.flat
   refine Ring.satisfiesSerreR_iff.mpr fun q _ hq ↦ ?_
@@ -70,6 +70,8 @@ theorem satisfiesSerreR (h : RegularAlgebraMap R B) [IsNoetherianRing B] {n : �
   have : IsRegularRing (Localization.AtPrime q) :=
     RegularAlgebraMap.isRegularRing (R := Localization.AtPrime (q.under R))
   exact _root_.IsRegularLocalRing.of_isRegularRing_of_isLocalRing _
+
+variable {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
 
 /-- A regular local homomorphism with Noetherian target preserves normal local domains. The
 source is automatically Noetherian, since a flat local homomorphism is faithfully flat. -/
@@ -109,8 +111,7 @@ theorem isDomain_and_isIntegrallyClosed (h : RegularAlgebraMap R B) [IsLocalRing
     |>.mpr ⟨h.satisfiesSerreR hR₁, hS₂⟩
   obtain ⟨_, _⟩ := hB (maximalIdeal B)
   -- A local ring is its own localization at the maximal ideal.
-  let e := (IsLocalization.atUnits B (maximalIdeal B).primeCompl
-    (S := Localization.AtPrime (maximalIdeal B)) fun _ hx ↦ notMem_maximalIdeal.mp hx).toRingEquiv
+  let e := (IsLocalRing.algEquivLocalizationAtMaximalIdeal B B).toRingEquiv
   exact ⟨e.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e.symm⟩
 
 /-- A regular ring map with Noetherian target preserves normality, expressed as the condition
@@ -138,9 +139,7 @@ theorem isDomain_and_isIntegrallyClosed_adicCompletion (R : Type u) [CommRing R]
     IsDomain (AdicCompletion (maximalIdeal R) R) ∧
       IsIntegrallyClosed (AdicCompletion (maximalIdeal R) R) := by
   -- The G-ring condition is stated for `R_𝔪`; identify it with the local ring `R`.
-  let e := (IsLocalization.atUnits R (maximalIdeal R).primeCompl
-    (S := Localization.AtPrime (maximalIdeal R))
-    fun _ hx ↦ notMem_maximalIdeal.mp hx).toRingEquiv.symm
+  let e := (IsLocalRing.algEquivLocalizationAtMaximalIdeal R R).toRingEquiv.symm
   have : RegularAlgebraMap R (AdicCompletion (maximalIdeal R) R) :=
     e.regularAlgebraMap_adicCompletion (map_ringEquiv_maximalIdeal e)
   exact RegularAlgebraMap.isDomain_and_isIntegrallyClosed (R := R) inferInstance
