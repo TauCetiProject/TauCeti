@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The generic fiber of a finite locally free sheaf on an integral scheme
@@ -33,7 +34,8 @@ open `U` of `X`, the sections `Γ(E, U)` are projective over `Γ(X, U)` and ther
 
 public section
 
-open CategoryTheory
+open CategoryTheory Opposite TopologicalSpace
+open scoped ChangeOfRings TensorProduct
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
@@ -428,12 +430,114 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
 
 /-- Over a nonempty affine open `U`, the canonical map from `Γ(E, U)` into the generic fiber `E_η`
 is injective. -/
-theorem sectionsToGenericFiber_injective (E : FiniteLocallyFreeSheaf X) (U : X.Opens)
+theorem sectionsToGenericFiber_injective_of_isAffineOpen (E : FiniteLocallyFreeSheaf X)
+    (U : X.Opens)
     [Nonempty U] (hU : IsAffineOpen U) :
     Function.Injective (sectionsToGenericFiber E U) := by
   intro s t hst
   apply pullbackSectionsLE_genericPoint_injective E hU (Scheme.genericPoint_mem U)
   rw [← sectionsToGenericFiber_apply E U s, ← sectionsToGenericFiber_apply E U t, hst]
+
+/-- Sections of a finite locally free sheaf over any nonempty open inject into the generic fiber. -/
+theorem sectionsToGenericFiber_injective (E : FiniteLocallyFreeSheaf X)
+    (U : X.Opens) [Nonempty U] : Function.Injective (sectionsToGenericFiber E U) := by
+  intro s t hst
+  refine TopCat.Presheaf.IsSheaf.section_ext E.obj.isSheaf fun x hx ↦ ?_
+  obtain ⟨V, hV, hxV, hVU⟩ := exists_isAffineOpen_mem_and_subset hx
+  have : Nonempty V := ⟨⟨x, hxV⟩⟩
+  refine ⟨V, hVU, hxV, sectionsToGenericFiber_injective_of_isAffineOpen E V hV ?_⟩
+  rw [sectionsToGenericFiber_restrict E (homOfLE hVU),
+    sectionsToGenericFiber_restrict E (homOfLE hVU), hst]
+
+/-- The images of sections over a nonempty affine open span the generic fiber. -/
+theorem span_range_sectionsToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X)
+    (U : X.Opens) [Nonempty U] (hU : IsAffineOpen U) :
+    Submodule.span X.functionField (Set.range (sectionsToGenericFiber E U)) = ⊤ := by
+  let := Module.compHom ((genericFiber X).obj E).obj (X.germToFunctionField U).hom
+  have : IsScalarTower Γ(X, U) X.functionField ((genericFiber X).obj E).obj :=
+    IsScalarTower.of_compHom _ _ _
+  exact (isBaseChange_sectionsToGenericFiber E U hU).span_range_eq_top
+
+/-- The `g^*`-semilinear map `E_η → (g^* E)_η` induced by a dominant morphism `g : Y ⟶ X`. -/
+def pullbackGenericSemilinear {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X) [IsDominant g]
+    (E : FiniteLocallyFreeSheaf X) :
+    ((genericFiber X).obj E).obj →ₛₗ[g.functionFieldMap.hom]
+      ((genericFiber Y).obj ((pullback g).obj E)).obj where
+  toFun v := (genericFiberPullbackIso g E).hom
+    ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v)
+  map_add' u v := by
+    refine (congrArg (genericFiberPullbackIso g E).hom ?_).trans (map_add _ _ _)
+    exact TensorProduct.tmul_add (R := X.functionField) _ u v
+  map_smul' a v := by
+    refine (congrArg (genericFiberPullbackIso g E).hom ?_).trans
+      (map_smul (genericFiberPullbackIso g E).hom.hom (g.functionFieldMap.hom a) _)
+    refine (TensorProduct.smul_tmul (R := X.functionField)
+      (M := (ModuleCat.restrictScalars g.functionFieldMap.hom).obj
+        (ModuleCat.of Y.functionField Y.functionField)) a (1 : Y.functionField) v).symm.trans ?_
+    exact (ModuleCat.ExtendScalars.smul_tmul g.functionFieldMap.hom
+      (g.functionFieldMap.hom a) (1 : Y.functionField) v).symm
+
+/-- `pullbackGenericSemilinear g E` acts via `genericFiberPullbackIso g E` on `1 ⊗ v`. -/
+@[simp]
+theorem pullbackGenericSemilinear_apply {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)
+    [IsDominant g] (E : FiniteLocallyFreeSheaf X) (v : ((genericFiber X).obj E).obj) :
+    pullbackGenericSemilinear g E v = (genericFiberPullbackIso g E).hom
+      ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v) :=
+  (rfl)
+
+/-- Pulling back a section over `U` to `V ≤ g ⁻¹ᵁ U` commutes with `pullbackGenericSemilinear`. -/
+theorem sectionsToGenericFiber_pullbackSectionsLE {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)
+    [IsDominant g] (E : FiniteLocallyFreeSheaf X) {U : X.Opens} [Nonempty U] {V : Y.Opens}
+    [Nonempty V] (hVU : V ≤ g ⁻¹ᵁ U) (s : Γ(E.obj, U)) :
+    sectionsToGenericFiber ((pullback g).obj E) V
+        ((eqToHom (pullback_obj_obj g E).symm).app V (g.pullbackSectionsLE E.obj U V hVU s)) =
+      pullbackGenericSemilinear g E (sectionsToGenericFiber E U s) := by
+  let jX := X.fromSpecStalk (genericPoint X); let jY := Y.fromSpecStalk (genericPoint Y)
+  let φ := Spec.map g.functionFieldMap; let N := (Scheme.Modules.pullback jX).obj E.obj
+  let M : (Spec Y.functionField).Modules :=
+    (Scheme.Modules.pullback jY).obj ((pullback g).obj E).obj
+  let sq := Scheme.Modules.pullbackCompIsoOfCommSq
+    (⟨g.SpecMap_functionFieldMap_fromSpecStalk⟩ : CommSq φ jY jX g)
+  have hpreU : ⊤ ≤ jX ⁻¹ᵁ U := (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge
+  apply M.moduleSpecΓAddEquiv.injective.comp
+    (ConcreteCategory.bijective_of_isIso (eqToHom (genericFiber_obj_obj _))).1
+  dsimp only [Function.comp_apply]
+  rw [sectionsToGenericFiber_apply, pullbackGenericSemilinear_apply, genericFiberPullbackIso_hom]
+  have h1 : (eqToHom (genericFiber_obj_obj E)).hom (sectionsToGenericFiber E U s) =
+      N.moduleSpecΓAddEquiv.symm (jX.pullbackSectionsLE E.obj U ⊤ hpreU s) :=
+    N.moduleSpecΓAddEquiv.injective
+      ((sectionsToGenericFiber_apply E U s).trans (AddEquiv.apply_symm_apply _ _).symm)
+  have hcomp_eq : moduleSpecΓFunctor.obj ((Scheme.Modules.pullback jY).obj
+      ((Scheme.Modules.pullback g).obj E.obj)) = moduleSpecΓFunctor.obj M :=
+    congrArg (moduleSpecΓFunctor.obj <| (Scheme.Modules.pullback jY).obj ·)
+      (pullback_obj_obj g E).symm
+  -- Transport the pullback object equality through the comparison on global sections.
+  have hpb (x) : M.moduleSpecΓAddEquiv ((eqToHom hcomp_eq).hom x) =
+      (((Scheme.Modules.pullback jY).map (eqToHom (pullback_obj_obj g E).symm)).app ⊤)
+        (((Scheme.Modules.pullback jY).obj
+          ((Scheme.Modules.pullback g).obj E.obj)).moduleSpecΓAddEquiv x) := by
+    rw [← Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality, eqToHom_map, eqToHom_map]
+  -- Combine the two transports at the target into the equality used above.
+  have hassoc :
+      ((ModuleCat.extendScalars g.functionFieldMap.hom).map (eqToHom (genericFiber_obj_obj E)) ≫
+        g.functionFieldMap.moduleSpecΓPullback.app N ≫ moduleSpecΓFunctor.map (sq.hom.app E.obj) ≫
+        eqToHom (by simp only [Functor.comp_obj, genericFiber_obj_obj, pullback_obj_obj]; rfl)) ≫
+      eqToHom (genericFiber_obj_obj ((pullback g).obj E)) =
+      (ModuleCat.extendScalars g.functionFieldMap.hom).map (eqToHom (genericFiber_obj_obj E)) ≫
+        g.functionFieldMap.moduleSpecΓPullback.app N ≫ moduleSpecΓFunctor.map (sq.hom.app E.obj) ≫
+        eqToHom hcomp_eq := by simp only [Category.assoc, eqToHom_trans]
+  have hstep1 := (ModuleCat.ExtendScalars.map_tmul g.functionFieldMap.hom
+    (eqToHom (genericFiber_obj_obj E)) (1 : Y.functionField) _).trans (congrArg _ h1)
+  have hrhs := (congrArg M.moduleSpecΓAddEquiv (ConcreteCategory.congr_hom hassoc _)).trans <|
+    (hpb _).trans <| congrArg _ <| ((sq.hom.app E.obj).moduleSpecΓAddEquiv_naturality _).trans <|
+      congrArg _ <| (congrArg _ (congrArg _ hstep1)).trans
+        (g.functionFieldMap.moduleSpecΓPullback_one_tmul_eq N _)
+  refine Eq.trans ?_ hrhs.symm
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  rw [Scheme.Hom.pullbackSectionsLE_comp_hom jX E.obj U φ ⊤ hpreU (by simp),
+    Scheme.Hom.pullbackSectionsLE_congr, Scheme.Hom.pullbackSectionsLE_comp,
+    ← Scheme.Hom.pullbackSectionsLE_naturality]
 
 /-- Taking the generic fiber is faithful on finite locally free sheaves over an integral
 scheme. -/

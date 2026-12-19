@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Topology.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -234,6 +234,34 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_t
   exact ⟨b, (((g.pullbackSectionsEquiv M hU hV).map_smul b _).trans
     (congrArg (b • ·) (g.pullbackSectionsEquiv_one_tmul M hU hV m₀))).symm⟩
 end AlgebraicGeometry.Scheme.Modules
+
+/-- On affine schemes the tensor of one with a section pulls back to that section. -/
+theorem CommRingCat.Hom.moduleSpecΓPullback_one_tmul_eq {R S : CommRingCat.{u}} (f : R ⟶ S)
+    (N : (Spec R).Modules) (x : Γ(N, ⊤)) :
+    ((Scheme.Modules.pullback (Spec.map f)).obj N).moduleSpecΓAddEquiv
+      ((f.moduleSpecΓPullback.app N).hom ((1 : S) ⊗ₜ[R, f.hom] N.moduleSpecΓAddEquiv.symm x)) =
+      (Spec.map f).pullbackSectionsLE N ⊤ ⊤ (by simp) x := by
+  have hnat := ((Scheme.Modules.pullbackPushforwardAdjunction
+    (Spec.map f)).unit.app N).moduleSpecΓAddEquiv_naturality (N.moduleSpecΓAddEquiv.symm x)
+  dsimp only [Functor.id_obj] at hnat; rw [AddEquiv.apply_symm_apply] at hnat
+  exact (Scheme.Modules.moduleSpecΓAddEquiv_eq_id _ _).trans <|
+    (f.moduleSpecΓPullback_app_one_tmul N (N.moduleSpecΓAddEquiv.symm x)).trans <|
+    (Scheme.Modules.moduleSpecΓAddEquiv_eq_id _ _).symm.trans <| hnat.trans
+    ((Scheme.Hom.pullbackSectionsLE_self (Spec.map f) N ⊤ x).trans
+      (Scheme.Hom.pullbackSections_apply (Spec.map f) N ⊤ x)).symm
+
+/-- An isomorphism induces a surjection on sections over corresponding affine opens. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_pullbackSections_eq {X Y : Scheme.{u}} (e : Y ≅ X)
+    (M : X.Modules) [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
+    (t : Γ((Scheme.Modules.pullback e.hom).obj M, e.hom ⁻¹ᵁ U)) :
+    ∃ s : Γ(M, U), e.hom.pullbackSections M U s = t := by
+  have hV := hU.preimage_of_isIso e.hom
+  let := (e.hom.app U).hom.toAlgebra
+  obtain ⟨s, hs⟩ := (e.hom.pullbackSectionsEquiv M hU hV).surjective.comp
+    (TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Y, e.hom ⁻¹ᵁ U)
+      (ConcreteCategory.bijective_of_isIso (e.hom.app U)).2) t
+  exact ⟨s, (e.hom.pullbackSectionsEquiv_one_tmul M hU hV s).symm.trans hs⟩
+
 namespace AlgebraicGeometry.Scheme.Hom
 
 /-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if

@@ -100,4 +100,19 @@ theorem isBaseChange_germₗ [M.IsQuasicoherent] (hU : IsAffineOpen U) :
   have := M.isLocalizedModule_germₗ x hU
   IsLocalizedModule.isBaseChange (hU.primeIdealOf x).asIdeal.primeCompl _ _
 
+/-- Over an affine open `U ∋ x`, every stalk element `m` satisfies `u • m = germ s` for a
+section `s : Γ(M, U)` and a section `r : Γ(X, U)` whose germ at `x` is a unit. -/
+theorem exists_germ_unit_smul_eq [M.IsQuasicoherent]
+    (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) (m : M.presheaf.stalk x) :
+    ∃ (s : Γ(M, U)) (r : Γ(X, U)),
+      IsUnit (X.presheaf.germ U x hx r) ∧
+        X.presheaf.germ U x hx r • m = M.presheaf.germ U x hx s := by
+  let y : U := ⟨x, hx⟩
+  let := X.presheaf.algebra_section_stalk y; let := M.moduleSectionStalk y
+  obtain ⟨⟨s, r⟩, hsr⟩ := (M.isLocalizedModule_germₗ y hU).surj m
+  exact ⟨s, r.val, @IsLocalization.map_units Γ(X, U) _ (hU.primeIdealOf y).asIdeal.primeCompl
+    (X.presheaf.stalk x) _ (X.presheaf.algebra_section_stalk y) (hU.isLocalization_stalk y) r,
+    by rw [← M.section_smul_stalk_def y r m, ← Submonoid.smul_def, hsr,
+      Scheme.Modules.germₗ_apply]⟩
+
 end AlgebraicGeometry.Scheme.Modules
