@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Compact order intervals for the Loewner order
@@ -66,18 +66,14 @@ theorem conjTranspose_mul_mul_le_conjTranspose_mul_mul {m n 𝕜 : Type*} [RCLik
 theorem conjTranspose_mul_self_le_one_iff {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m]
     [DecidableEq m] [Fintype n] [DecidableEq n] {T : Matrix m n 𝕜} :
     Tᴴ * T ≤ 1 ↔ T * Tᴴ ≤ 1 := by
-  -- The two products have the same nonzero eigenvalues, read off from the identity
-  -- `X ^ card m * χ(Tᴴ * T) = X ^ card n * χ(T * Tᴴ)` of characteristic polynomials.
+  -- The two products have the same nonzero eigenvalues.
   have hspec {x : ℝ} (hx : x ≠ 0) : x ∈ spectrum ℝ (Tᴴ * T) ↔ x ∈ spectrum ℝ (T * Tᴴ) := by
-    have hx' : algebraMap ℝ 𝕜 x ≠ 0 := by simpa using hx
-    have h := congrArg (Polynomial.eval (algebraMap ℝ 𝕜 x)) (charpoly_mul_comm' Tᴴ T)
-    simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X] at h
-    rw [← spectrum.algebraMap_mem_iff 𝕜 (a := Tᴴ * T),
-      ← spectrum.algebraMap_mem_iff 𝕜 (a := T * Tᴴ), mem_spectrum_iff_isRoot_charpoly,
-      mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def, Polynomial.IsRoot.def]
-    constructor <;> intro h0
-    · simpa [h0, hx'] using h
-    · simpa [h0, hx'] using h.symm
+    have h := congrArg (x ∈ ·) (filter_map_eigenvalues_conjTranspose_mul_self T)
+    simp only [Multiset.mem_filter, Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and,
+      ne_eq, hx, not_false_eq_true, and_true, eq_iff_iff] at h
+    rw [(isHermitian_conjTranspose_mul_self T).spectrum_real_eq_range_eigenvalues,
+      (isHermitian_mul_conjTranspose_self T).spectrum_real_eq_range_eigenvalues]
+    exact h
   rw [← map_one (algebraMap ℝ (Matrix n n 𝕜)), ← map_one (algebraMap ℝ (Matrix m m 𝕜)),
     le_algebraMap_iff_spectrum_le (isHermitian_conjTranspose_mul_self T).isSelfAdjoint,
     le_algebraMap_iff_spectrum_le (isHermitian_mul_conjTranspose_self T).isSelfAdjoint]
