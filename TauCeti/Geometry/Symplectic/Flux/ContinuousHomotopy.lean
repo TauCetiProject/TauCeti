@@ -160,6 +160,15 @@ private theorem contMDiff_sweptTorus {Φ : Diffeotopy J ∞ M}
   (contMDiff_circleMotion hΦ).comp (contMDiff_fst.prodMk ((contMDiff_circleLoop hγ h01).comp
     contMDiff_snd))
 
+/-- If the motion `(x, t) ↦ φ_t x` of a diffeotopy is homotopic to a map `g` relative to both time
+ends, then its final diffeomorphism is `g` at time `1`. -/
+private theorem final_apply_eq_of_homotopicRel {Φ : Diffeotopy J ∞ M} {g : C(M × I, M)}
+    (h : (⟨Φ.cylinderMap, Φ.contMDiff_cylinderMap.continuous⟩ : C(M × I, M)).HomotopicRel g
+      {p | p.2 = 0 ∨ p.2 = 1}) (x : M) :
+    Φ.final x = g (x, 1) := by
+  have hx := h.fst_eq_snd (x := (x, 1)) (Or.inr rfl)
+  rwa [ContinuousMap.coe_mk, cylinderMap_apply, ← final_apply] at hx
+
 /-- If the motion of a loop of diffeomorphisms is homotopic to the projection relative to both
 time ends, then its circle motion is homotopic to the projection. -/
 private theorem homotopic_circleMotion {Φ : Diffeotopy J ∞ M}
@@ -170,9 +179,9 @@ private theorem homotopic_circleMotion {Φ : Diffeotopy J ∞ M}
       C(UnitAddCircle × M, M)).Homotopic ContinuousMap.snd := by
   obtain ⟨G⟩ := h
   have hG (r : I) (x : M) : G (r, (x, 0)) = G (r, (x, 1)) := by
-    rw [G.eq_fst r (Or.inl rfl), G.eq_fst r (Or.inr rfl)]
-    rw [ContinuousMap.coe_mk, cylinderMap_apply, cylinderMap_apply, apply_zero, ← final_apply, hΦ,
-      _root_.Diffeomorph.coe_refl, id]
+    rw [G.eq_fst r (Or.inl rfl), G.eq_fst r (Or.inr rfl), ContinuousMap.coe_mk, cylinderMap_apply,
+      cylinderMap_apply, apply_zero, ← final_apply, final_apply_eq_of_homotopicRel ⟨G⟩,
+      ContinuousMap.fst_apply]
   have hq : IsOpenQuotientMap (Prod.map (id : I → I)
       (Prod.map ((↑) : ℝ → UnitAddCircle) (id : M → M))) :=
     IsOpenQuotientMap.id.prodMap
@@ -260,6 +269,19 @@ private theorem sweep_eventuallyEq_sweptTorus_comp {Φ : Diffeotopy J ∞ M} {γ
     circleLoop, AddCircle.coe_equivIco_one_apply_coe, h1, h2, collarReal, collarTime_apply,
     projIcc_of_mem _ ⟨hz.1.1.le, hz.1.2.le⟩]
 
+/-- Pulling a two-form on the torus back along the quotient map `ℝ × ℝ → ℝ / ℤ × ℝ / ℤ` leaves its
+value on the standard frame unchanged, since the quotient map has derivative the identity. -/
+private theorem mpullback_prodMap_coe_apply
+    (β : RoughForm (𝓘(ℝ).prod 𝓘(ℝ)) (UnitAddCircle × UnitAddCircle) ℝ 2) (z : ℝ × ℝ) :
+    mpullback 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
+        (Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle)) β z ![(1, 0), (0, 1)] =
+      β ((z.1 : UnitAddCircle), (z.2 : UnitAddCircle)) ![((1 : ℝ), (0 : ℝ)), (0, 1)] := by
+  obtain ⟨a, b⟩ := z
+  rw [mpullback_apply, AddCircle.mfderiv_prodMap_coe, Prod.map_apply]
+  -- The identity derivative fixes each vector of the frame; the tangent spaces of `ℝ × ℝ` and of
+  -- the torus are type synonyms of `ℝ × ℝ`, so the module structure is named explicitly.
+  exact congrArg (β _) (funext fun i ↦ ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := ℝ × ℝ) _)
+
 variable [IsManifold J ∞ M]
 
 /-- The pullback of a form along the swept torus, read on `ℝ × ℝ`, is its pullback along the swept
@@ -275,13 +297,7 @@ private theorem mpullback_sweptTorus_apply_coe {Φ : Diffeotopy J ∞ M}
   have hT := contMDiff_sweptTorus hΦ hγ h01
   have hpm := (AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞).contMDiff
   rw [SmoothForm.coe_mpullback, mpullback_comp_at ((hpm z).mdifferentiableAt (by simp))
-    ((hT _).mdifferentiableAt (by simp))]
-  -- The vectors live in tangent-space type synonyms of `ℝ × ℝ`, so `rw` cannot see the pattern.
-  erw [mpullback_apply, mpullback_apply, mpullback_apply]
-  simp only [AddCircle.mfderiv_prodMap_coe]
-  -- The sides differ by `Prod.map_apply` at the base point and by the identity derivative of the
-  -- quotient map, applied to tangent-space synonyms of `ℝ × ℝ` which `simp` cannot see through.
-  rfl
+    ((hT _).mdifferentiableAt (by simp)), mpullback_prodMap_coe_apply]
 
 /-- **The swept square is the swept torus.** For a loop `φ` of diffeomorphisms and a smooth loop
 `γ`, the integral of a two-form over the square swept out by `γ ∘ c` under the collared loop
@@ -296,43 +312,29 @@ private theorem rectangleIntegral_sweep_eq_integralTopForm {Φ : Diffeotopy J �
   have hT := contMDiff_sweptTorus hΦ hγ h01
   set pm : ℝ × ℝ → UnitAddCircle × UnitAddCircle := Prod.map (↑) (↑)
   have hpm := (AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞).contMDiff
-  let e : Fin 2 → ℝ × ℝ := ![(1, 0), (0, 1)]
-  let f : ℝ × ℝ → ℝ := fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) J (T ∘ pm) β.val z e
-  have hfc : Continuous f :=
-    (β.isSmoothForm.of_le (by simp)).continuous_mpullback_apply ((hT.comp hpm).of_le (by simp)) e
-  have htorus (z : ℝ × ℝ) : (SmoothForm.mpullback T hT β).val (pm z) e = f z :=
-    mpullback_sweptTorus_apply_coe hΦ hγ h01 β z
-  have hsq (t s : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) (hs : s ∈ Ioo (0 : ℝ) 1) :
-      mpullback 𝓘(ℝ, ℝ × ℝ) J ((Φ.reparam collarTime).sweep (γ ∘ collarReal)) β.val (t, s) e =
-        f (t, s) := by
+  -- On the open unit square, the swept square is the swept torus read on `ℝ × ℝ`.
+  have hsq : rectangleIntegral β.val ((Φ.reparam collarTime).sweep (γ ∘ collarReal)) (0, 0) (1, 1) =
+      rectangleIntegral β.val (T ∘ pm) (0, 0) (1, 1) := by
+    rw [rectangleIntegral_def, rectangleIntegral_def]
+    refine intervalIntegral.integral_congr_uIoo fun t ht ↦
+      intervalIntegral.integral_congr_uIoo fun s hs ↦ ?_
+    rw [uIoo_of_le zero_le_one] at ht hs
     rw [(sweep_eventuallyEq_sweptTorus_comp ht hs).mpullback_eq]
-  -- Both integrals are the iterated integral of `f` over the unit square.
-  have hint : IntegrableOn f (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
-    hfc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
-  rw [AddCircle.integralTopForm_prod_eq_setIntegral 1 1
-    ((SmoothForm.mpullback T hT β).isSmoothForm.integrableTopForm
-      (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _))
-      (Module.Basis.finTwoProd ℝ)) 0 0, zero_add]
-  calc _ = ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1, f (t, s) := by
-        rw [rectangleIntegral_def]
-        refine intervalIntegral.integral_congr_ae ?_
-        filter_upwards [Measure.ae_ne volume 1] with t ht1 ht
-        rw [uIoc_of_le zero_le_one] at ht
-        refine intervalIntegral.integral_congr_ae ?_
-        filter_upwards [Measure.ae_ne volume 1] with s hs1 hs
-        rw [uIoc_of_le zero_le_one] at hs
-        exact hsq t s ⟨ht.1, lt_of_le_of_ne ht.2 ht1⟩ ⟨hs.1, lt_of_le_of_ne hs.2 hs1⟩
-    _ = ∫ z in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, f z := by
-        rw [Measure.volume_eq_prod, setIntegral_prod f (by rwa [← Measure.volume_eq_prod]),
-          intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
-        refine setIntegral_congr_fun measurableSet_Ioc fun t _ ↦ ?_
-        rw [intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
-    _ = ∫ z in Ico (0 : ℝ) 1 ×ˢ Ico (0 : ℝ) 1, f z := by
+  -- Both integrals are the integral of the pullback along `T ∘ pm` over the unit square.
+  rw [hsq, ← (β.isSmoothForm.of_le (by simp)).setIntegral_eq_rectangleIntegral
+      ((hT.comp hpm).of_le (by simp)) (by simp),
+    AddCircle.integralTopForm_prod_eq_setIntegral 1 1
+      ((SmoothForm.mpullback T hT β).isSmoothForm.integrableTopForm
+        (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _))
+        (Module.Basis.finTwoProd ℝ)) 0 0, zero_add, ← Icc_prod_Icc]
+  calc _ = ∫ z in Ico (0 : ℝ) 1 ×ˢ Ico (0 : ℝ) 1, β.val ((T ∘ pm) z)
+          ![mfderiv 𝓘(ℝ, ℝ × ℝ) J (T ∘ pm) z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) J (T ∘ pm) z (0, 1)] := by
         refine setIntegral_congr_set ?_
         rw [Measure.volume_eq_prod]
         exact (Measure.set_prod_ae_eq Ico_ae_eq_Icc Ico_ae_eq_Icc).symm
-    _ = _ := setIntegral_congr_fun ((measurableSet_Ico).prod measurableSet_Ico)
-        fun z _ ↦ (htorus z).symm
+    _ = _ := setIntegral_congr_fun (measurableSet_Ico.prod measurableSet_Ico) fun z _ ↦ by
+        rw [mpullback_sweptTorus_apply_coe hΦ hγ h01]
+        exact (mpullback_apply_pair _ _ _ _ _).symm
 
 end Diffeotopy
 
@@ -359,8 +361,7 @@ theorem flux_eq_zero_of_homotopicRel {Φ : Diffeotopy J ∞ M} (β : closedForms
   -- The homotopy fixes the time end `t = 1`, where the motion therefore is the projection.
   have hΦ : Φ.final = _root_.Diffeomorph.refl J M ∞ := by
     ext x
-    have hx := h.fst_eq_snd (x := (x, 1)) (Or.inr rfl)
-    rwa [ContinuousMap.coe_mk, cylinderMap_apply, ContinuousMap.fst_apply, ← final_apply] at hx
+    rw [final_apply_eq_of_homotopicRel h, ContinuousMap.fst_apply, _root_.Diffeomorph.coe_refl, id]
   have hβ' : (Φ.reparam collarTime).final ∈ SmoothForm.diffeomorphStabilizer β.val := by
     rwa [(Φ.reparam_homotopic collarTime_zero collarTime_one).final_eq]
   rw [← flux_reparam Φ β collarTime_zero collarTime_one hβ hβ', flux_def,
@@ -399,9 +400,7 @@ theorem flux_eq_of_homotopicRel {Φ Ψ : Diffeotopy J ∞ M} (β : closedForms J
   -- The homotopy fixes the time end `t = 1`, so `φ₁ = ψ₁`.
   have hfin : Φ.final = Ψ.final := by
     ext x
-    have hx := h.fst_eq_snd (x := (x, 1)) (Or.inr rfl)
-    rwa [ContinuousMap.coe_mk, ContinuousMap.coe_mk, cylinderMap_apply, cylinderMap_apply,
-      ← final_apply, ← final_apply] at hx
+    rw [final_apply_eq_of_homotopicRel h, ContinuousMap.coe_mk, cylinderMap_apply, final_apply]
   -- The loop `φ_t ∘ ψ_t⁻¹` has flux `Flux(φ) - Flux(ψ)`, and its motion is null-homotopic.
   have hLβ : (Ψ.symm.trans Φ).final ∈ SmoothForm.diffeomorphStabilizer β.val := by
     rw [final_symm_trans, hfin, mul_inv_cancel]
