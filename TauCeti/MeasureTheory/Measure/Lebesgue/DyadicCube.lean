@@ -42,10 +42,16 @@ Mathlib's differentiation theorem along closed balls with moving centres.
 * `TauCeti.isPiSystem_dyadicCube`: the dyadic cubes form a π-system. They generate the Borel
   σ-algebra (`TauCeti.generateFrom_shiftedDyadicCube` with the zero shift).
 * `TauCeti.closure_dyadicCube`: the closure of a dyadic cube is a closed sup-norm ball.
+* `TauCeti.interior_dyadicCube`, `TauCeti.apply_ne_zero_of_mem_interior_dyadicCube`: the interior
+  of a dyadic cube is the open box with the same corners, so it misses the coordinate hyperplanes
+  through the origin.
 * `TauCeti.ball_subset_dyadicCube`: a dyadic cube contains the open sup-norm ball of half its side
   length around its centre.
 * `TauCeti.dist_lt_of_mem_dyadicCube`: two points of a cube of level `k` are at sup distance less
   than `2ᵏ`.
+* `Bornology.IsBounded.finite_image_dyadicIndex`,
+  `TauCeti.exists_card_le_ball_subset_biUnion_dyadicCube`: a bounded set meets finitely many cubes
+  of each level, and a sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` of them.
 * `TauCeti.dyadicCube_subset_ball_two_mul`: a ball centred outside the concentric cube of three
   times the side of `Q` that meets `Q` contains `Q` once its radius is doubled.
 * `TauCeti.volume_dyadicCube`, `TauCeti.volume_dyadicCube_add_one`: a cube of level `k` has
@@ -225,6 +231,27 @@ theorem exists_subset_pairwiseDisjoint_forall_dyadicCube_subset {T : Set (ℤ ×
       ⟨N, fun j ⟨p', hp', hpj, _⟩ => hpj ▸ hT p' hp'⟩ ⟨p.1, p, hp, rfl, subset_rfl⟩
     exact ⟨p₀, ⟨hp₀T, fun p' hp' hsub => hmax _ ⟨p', hp', rfl, hp₀.trans hsub⟩⟩, hp₀⟩
 
+/-- The interior of a dyadic cube is the open box with the same corners. -/
+theorem interior_dyadicCube [Finite ι] (k : ℤ) (m : ι → ℤ) :
+    interior (dyadicCube k m) = univ.pi fun i => Ioo ((m i : ℝ) * 2 ^ k) ((m i + 1) * 2 ^ k) := by
+  rw [dyadicCube_eq_pi, interior_pi_set finite_univ]
+  simp only [interior_Ico]
+
+/-- No coordinate of an interior point of a dyadic cube vanishes: the coordinate hyperplanes
+through the origin lie on the boundaries of the dyadic cubes. -/
+theorem apply_ne_zero_of_mem_interior_dyadicCube [Finite ι] (hx : x ∈ interior (dyadicCube k m))
+    (i : ι) : x i ≠ 0 := by
+  rw [interior_dyadicCube] at hx
+  obtain ⟨hl, hr⟩ := hx i (mem_univ i)
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  intro h0
+  rw [h0] at hl hr
+  have hl' : (m i : ℝ) < 0 := by nlinarith
+  have hr' : (0 : ℝ) < m i + 1 := by nlinarith
+  have : m i < 0 := by exact_mod_cast hl'
+  have : 0 < m i + 1 := by exact_mod_cast hr'
+  omega
+
 section Fintype
 
 variable [Fintype ι]
@@ -280,6 +307,48 @@ theorem dist_lt_of_mem_dyadicCube (hx : x ∈ dyadicCube k m) (hy : y ∈ dyadic
   have hyi := hy i (mem_univ i)
   rw [Real.dist_eq, abs_sub_lt_iff]
   constructor <;> nlinarith [hxi.1, hxi.2, hyi.1, hyi.2]
+
+omit [Fintype ι] in
+/-- A bounded set meets only finitely many dyadic cubes of each level. -/
+theorem _root_.Bornology.IsBounded.finite_image_dyadicIndex [Finite ι] {s : Set (ι → ℝ)}
+    (hs : Bornology.IsBounded s) (k : ℤ) : (dyadicIndex k '' s).Finite := by
+  have := Fintype.ofFinite ι
+  obtain ⟨R, hR⟩ := hs.subset_closedBall 0
+  refine (Set.Finite.pi (t := fun _ : ι => Icc ⌊-R / 2 ^ k⌋ ⌊R / 2 ^ k⌋)
+    fun _ => finite_Icc _ _).subset ?_
+  rintro _ ⟨x, hx, rfl⟩ i -
+  have hxi : |x i| ≤ R := by
+    simpa using (norm_le_pi_norm x i).trans (mem_closedBall_zero_iff.1 (hR hx))
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  rw [dyadicIndex_apply]
+  exact ⟨Int.floor_le_floor (div_le_div_of_nonneg_right (neg_le_of_abs_le hxi) h2.le),
+    Int.floor_le_floor (div_le_div_of_nonneg_right (le_of_abs_le hxi) h2.le)⟩
+
+/-- A sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` dyadic cubes of level `k`. -/
+theorem exists_card_le_ball_subset_biUnion_dyadicCube (x : ι → ℝ) {ρ : ℝ} {k : ℤ}
+    (h : 2 * ρ ≤ 2 ^ k) :
+    ∃ Y : Finset (ι → ℤ), Y.card ≤ 2 ^ Fintype.card ι ∧ ball x ρ ⊆ ⋃ y ∈ Y, dyadicCube k y := by
+  classical
+  set a : ι → ℤ := fun i => ⌊(x i - ρ) / 2 ^ k⌋
+  refine ⟨Finset.univ.image fun b : ι → Fin 2 => fun i => a i + b i,
+    Finset.card_image_le.trans (by simp), fun z hz => ?_⟩
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  -- in each coordinate the dyadic index of `z` is `a i` or `a i + 1`, since an open interval of
+  -- length at most `2ᵏ` meets at most two dyadic intervals of length `2ᵏ`
+  have hbd (i : ι) : a i ≤ dyadicIndex k z i ∧ dyadicIndex k z i ≤ a i + 1 := by
+    have hzi := (dist_le_pi_dist z x i).trans_lt (mem_ball.1 hz)
+    rw [Real.dist_eq, abs_sub_lt_iff] at hzi
+    rw [dyadicIndex_apply]
+    refine ⟨Int.floor_le_floor (div_le_div_of_nonneg_right (by linarith) h2.le), ?_⟩
+    rw [← Int.floor_add_one]
+    refine Int.floor_le_floor ?_
+    rw [div_add_one h2.ne', div_le_div_iff_of_pos_right h2]
+    linarith
+  refine mem_iUnion₂.2 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ
+    fun i => if dyadicIndex k z i = a i then 0 else 1), mem_dyadicCube.2 (funext fun i => ?_)⟩
+  obtain ⟨h1, h2⟩ := hbd i
+  split_ifs with hi <;> simp only [Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
+    add_zero] <;> omega
 
 /-- If `x` lies outside the open sup-norm ball of radius `3 · 2ᵏ / 2` about the centre of a
 dyadic cube `Q` of level `k`, the concentric cube of three times its side, and the ball `B(x, ρ)`

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Energy.Sphere
+public import TauCeti.Geometry.Symplectic.Manifold.AreaHom
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Area
-import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 
 /-!
 # The classes of genus-zero pseudoholomorphic maps have positive area
@@ -43,14 +43,21 @@ is not constant is a curve class (`TauCeti.isCurveClass_neg_mapFundamentalClass`
 period of `σ` is positive
 (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass.closedFormHomologyPeriod_pos`), and a component
 on which `u` is constant has class zero (`TauCeti.mapFundamentalClass_comp_sigmaMk_eq_zero`). So
-the period of `σ` on `-A` vanishes exactly when `u` is constant on every component.
+the area `TauCeti.areaHom σ A`, which is minus the period of `σ` on `A`, is the sum of the
+nonnegative areas of the components
+(`TauCeti.areaHom_mapFundamentalClass_comp_sigmaMk_nonneg`), and it is positive exactly when `u` is
+not constant on some component.
 
+* **Area.** The area of `A` is nonnegative (`TauCeti.areaHom_normalizationClass_nonneg`), positive
+  exactly when `u` is nonconstant on some component
+  (`TauCeti.areaHom_normalizationClass_pos_iff`), and positive when `A ≠ 0`
+  (`TauCeti.areaHom_normalizationClass_pos`).
 * **Class zero.** `A = 0` exactly when `u` is constant on every component
   (`TauCeti.normalizationClass_eq_zero_iff_forall_forall_eq`).
 * **Torsion.** A torsion class has period zero, so it is the class of such a map only if it
   vanishes (`TauCeti.normalizationClass_eq_zero_of_zsmul_eq_zero`).
 
-This file does not compare the de Rham period of `σ` with an area homomorphism `P`.
+This file does not compare the de Rham area `TauCeti.areaHom σ` with an area homomorphism `P`.
 
 The area homomorphism is pinned by the fundamental classes `w_*[S²]` of spheres, the classes with
 which stable maps are counted; read with integer coefficients these are the Hurewicz classes of the
@@ -66,6 +73,10 @@ area of the class would be computed by integrating `σ` over the fundamental cla
 * `TauCeti.map_normalizationClass_eq_zero_iff`: it vanishes exactly when the map is constant on
   every component.
 * `TauCeti.map_normalizationClass_pos_iff`: the area is positive exactly when the class is nonzero.
+* `TauCeti.areaHom_normalizationClass_nonneg`: in any genus, the de Rham area of the class of a
+  pseudoholomorphic map is nonnegative.
+* `TauCeti.areaHom_normalizationClass_pos_iff`: in any genus, it is positive exactly when the map
+  is nonconstant on some component.
 * `TauCeti.normalizationClass_eq_zero_iff_forall_forall_eq`: in any genus, the class of a
   pseudoholomorphic map vanishes exactly when the map is constant on every component.
 * `TauCeti.normalizationClass_eq_zero_of_zsmul_eq_zero`: in any genus, a torsion class of a
@@ -153,6 +164,71 @@ theorem map_normalizationClass_pos_iff :
 
 end GenusZero
 
+section AnyGenusArea
+
+/-! ### Areas in any genus -/
+
+variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [SigmaCompactSpace M] {σ : closedForms I M 2} {J : SmoothAlmostComplexStructure I M}
+  {ι : Type} {C : ι → Type} [∀ i, TopologicalSpace (C i)] [∀ i, T2Space (C i)]
+  [∀ i, ChartedSpace ℂ (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) ∞ (C i)] [∀ i, CompactSpace (C i)]
+  [∀ i, ConnectedSpace (C i)]
+  {u : C((Σ i, C i), M)} (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I ∞ fun z : C i ↦ u ⟨i, z⟩)
+  (hhol : ∀ i, IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (C i)) J
+    fun z : C i ↦ u ⟨i, z⟩)
+  (htame : SmoothTwoForm.Tames σ.val J)
+include hu hhol htame
+
+/-- **Every component of a pseudoholomorphic map has nonnegative area.** Under the hypotheses of
+`TauCeti.areaHom_normalizationClass_nonneg`, the class of the restriction of `u` to the component
+`C i` has nonnegative area: positive if `u` is not constant on `C i`, and zero otherwise. -/
+theorem areaHom_mapFundamentalClass_comp_sigmaMk_nonneg (i : ι) :
+    0 ≤ areaHom σ ((complexHomologicalOrientation (C i)).mapFundamentalClass
+      Complex.finrank_real_complex (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩)) := by
+  by_cases hnc : ∃ z z', u ⟨i, z⟩ ≠ u ⟨i, z'⟩
+  · exact (areaHom_mapFundamentalClass_pos htame (hu i) (hhol i) hnc).le
+  push Not at hnc
+  rw [mapFundamentalClass_comp_sigmaMk_eq_zero _ fun z ↦ hnc z (Classical.arbitrary _), map_zero]
+
+/-- **Pseudoholomorphic maps have nonnegative area.** Let `u` be a map from the normalization of a
+nodal curve with finitely many components, compact connected Riemann surfaces of any genus, smooth
+and pseudoholomorphic on every component for an almost complex structure `J` tamed by the closed
+two-form `σ`, such as a prestable map (`TauCeti.IsPrestableMap`). Then the class of `u` has
+nonnegative area. -/
+theorem areaHom_normalizationClass_nonneg [Finite ι] : 0 ≤ areaHom σ (normalizationClass u) := by
+  cases nonempty_fintype ι
+  rw [normalizationClass_eq_sum, map_sum]
+  exact Finset.sum_nonneg fun i _ ↦ areaHom_mapFundamentalClass_comp_sigmaMk_nonneg hu hhol htame i
+
+/-- **A pseudoholomorphic map has positive area exactly when it is nonconstant on some
+component.** Under the hypotheses of `TauCeti.areaHom_normalizationClass_nonneg`, the class of `u`
+has positive area exactly when `u` is nonconstant on some component. -/
+theorem areaHom_normalizationClass_pos_iff [Finite ι] :
+    0 < areaHom σ (normalizationClass u) ↔ ∃ i, ∃ z z' : C i, u ⟨i, z⟩ ≠ u ⟨i, z'⟩ := by
+  cases nonempty_fintype ι
+  rw [normalizationClass_eq_sum, map_sum]
+  refine ⟨fun hpos ↦ ?_, fun ⟨i, hnc⟩ ↦ Finset.sum_pos'
+    (fun j _ ↦ areaHom_mapFundamentalClass_comp_sigmaMk_nonneg hu hhol htame j)
+      ⟨i, Finset.mem_univ i, areaHom_mapFundamentalClass_pos htame (hu i) (hhol i) hnc⟩⟩
+  by_contra! hconst
+  refine hpos.ne' (Finset.sum_eq_zero fun i _ ↦ ?_)
+  rw [mapFundamentalClass_comp_sigmaMk_eq_zero _ fun z ↦ hconst i z (Classical.arbitrary _),
+    map_zero]
+
+/-- **A pseudoholomorphic map of nonzero class has positive area.** Under the hypotheses of
+`TauCeti.areaHom_normalizationClass_nonneg`, if the class of `u` is not `0`, then its area is
+positive. -/
+theorem areaHom_normalizationClass_pos [Finite ι] (h : normalizationClass u ≠ 0) :
+    0 < areaHom σ (normalizationClass u) := by
+  refine (areaHom_normalizationClass_pos_iff hu hhol htame).2 ?_
+  by_contra! hconst
+  exact h (normalizationClass_eq_zero_of_forall_exists_eq _ fun i ↦
+    ⟨u ⟨i, Classical.arbitrary _⟩, fun z ↦ hconst i z _⟩)
+
+end AnyGenusArea
+
 section AnyGenus
 
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -168,38 +244,19 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   (htame : σ.Tames J) (hσ : σ.IsClosed)
 include hu hhol htame hσ
 
-/-- If a nonzero multiple of the class of `u` vanishes, then `u` is constant on every component.
-The period of `σ` on minus the class of `u` is the sum of the periods on minus the classes of the
-components, which are positive on the components where `u` is not constant and zero on the others;
-it vanishes, because it is `n⁻¹` times the period on minus `n` times the class. -/
+/-- If a nonzero multiple of the class of `u` vanishes, then `u` is constant on every component:
+the area of the class of `u` is `n⁻¹` times the area of `n` times the class, so it is zero, and a
+map nonconstant on some component has positive area
+(`TauCeti.areaHom_normalizationClass_pos_iff`). -/
 private theorem forall_forall_eq_of_zsmul_normalizationClass_eq_zero {n : ℤ} (hn : n ≠ 0)
     (h : n • normalizationClass u = 0) : ∀ i (z z' : C i), u ⟨i, z⟩ = u ⟨i, z'⟩ := by
-  cases nonempty_fintype ι
   let σ' : closedForms I M 2 := ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.2 hσ⟩
-  -- Read with integer coefficients in the type of the curve classes.
-  let f : secondHomology M →+ ((singularChains ℤ).obj (TopCat.of M)).homology 2 :=
-    (uliftIntHomologyIso (TopCat.of M) 2).hom.hom.toAddMonoidHom
-  -- The period on minus the class of a component, as a function of the component.
-  let a : ι → ℝ := fun i ↦ closedFormHomologyPeriod σ' (-f
-    ((complexHomologicalOrientation (C i)).mapFundamentalClass Complex.finrank_real_complex
-      (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩)))
-  have hpos (i : ι) (hnc : ∃ z z', u ⟨i, z⟩ ≠ u ⟨i, z'⟩) : 0 < a i :=
-    (isCurveClass_neg_mapFundamentalClass (hu i) (hhol i) hnc).closedFormHomologyPeriod_pos htame
-  have hnonneg (i : ι) : 0 ≤ a i := by
-    by_cases hnc : ∃ z z', u ⟨i, z⟩ ≠ u ⟨i, z'⟩
-    · exact (hpos i hnc).le
-    · push Not at hnc
-      simp only [a, map_zero, neg_zero, le_refl,
-        mapFundamentalClass_comp_sigmaMk_eq_zero u fun z ↦ hnc z (Classical.arbitrary _)]
-  have hsum : closedFormHomologyPeriod σ' (-f (normalizationClass u)) = ∑ i, a i := by
-    rw [normalizationClass_eq_sum, map_sum, ← Finset.sum_neg_distrib, map_sum]
-  have hP := congrArg (fun x ↦ closedFormHomologyPeriod σ' (-f x)) h
-  rw [map_zsmul, map_zero, neg_zero, map_zero, ← zsmul_neg, map_zsmul, smul_eq_zero, hsum,
-    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnonneg i] at hP
-  intro i
-  by_contra hnc
+  have hA := congrArg (areaHom σ') h
+  rw [map_zsmul, map_zero, smul_eq_zero] at hA
+  have hnc := mt (areaHom_normalizationClass_pos_iff (σ := σ') hu hhol htame).2
+    (hA.resolve_left hn).not_gt
   push Not at hnc
-  exact (hpos i hnc).ne' (hP.resolve_left hn i (Finset.mem_univ i))
+  exact hnc
 
 /-- **A pseudoholomorphic map has class zero exactly when it is constant on every component.** Let
 `u` be a map from the normalization of a nodal curve whose components are compact connected

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.ConnectedComponents
@@ -37,6 +38,11 @@ and `MonoidHom.range_eq_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
 ## Main results
+
+* `Subgroup.ambientConnectedComponentOfOne_eq_map` identifies the ambient identity
+  component of a subgroup with the image of its identity component under inclusion.
+* `Subgroup.sigmaCompactSpace_ambientConnectedComponentOfOne` gives σ-compactness
+  of this image for a σ-compact subgroup.
 
 * `Subgroup.connectedSpace_of_quotient`: a group with continuous left translations is
   connected when a subgroup and the corresponding coset quotient are preconnected.
@@ -195,11 +201,17 @@ theorem _root_.Subgroup.totallyDisconnectedSpace_of_isOpen {H : Subgroup G}
 
 /-- The identity component of a subgroup `H`, as a subgroup of the ambient group: the image of
 the identity component of `H` under the inclusion. -/
+@[to_additive /-- The connected component of zero in an additive subgroup,
+viewed as a subgroup of the ambient group. -/]
 def _root_.Subgroup.ambientConnectedComponentOfOne (H : Subgroup G) : Subgroup G :=
   (Subgroup.connectedComponentOfOne H).map H.subtype
 
+/-- Unfold the ambient identity component as the image under the inclusion. -/
+theorem _root_.Subgroup.ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
+    H.ambientConnectedComponentOfOne = (Subgroup.connectedComponentOfOne H).map H.subtype := (rfl)
+
 /-- Membership in the identity component of a subgroup `H`, viewed in the ambient group. -/
-@[simp]
+@[to_additive (attr := simp)]
 theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne {H : Subgroup G} {g : G} :
     g ∈ H.ambientConnectedComponentOfOne ↔
       ∃ x ∈ Subgroup.connectedComponentOfOne H, (x : G) = g :=
@@ -207,24 +219,59 @@ theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne {H : Subgroup G} {g :
 
 /-- The carrier of `Subgroup.ambientConnectedComponentOfOne H` is the connected component of `1`
 in `H`. -/
-@[simp]
+@[to_additive (attr := simp)]
 theorem _root_.Subgroup.coe_ambientConnectedComponentOfOne (H : Subgroup G) :
     (H.ambientConnectedComponentOfOne : Set G) = connectedComponentIn (H : Set G) 1 := by
   rw [connectedComponentIn_eq_image H.one_mem]
   exact Subgroup.coe_map _ _
 
 /-- The identity component of a subgroup is contained in it. -/
+@[to_additive]
 theorem _root_.Subgroup.ambientConnectedComponentOfOne_le (H : Subgroup G) :
     H.ambientConnectedComponentOfOne ≤ H :=
   Subgroup.map_subtype_le _
 
 /-- The identity component of a subgroup is preconnected. -/
+@[to_additive]
 theorem _root_.Subgroup.isPreconnected_ambientConnectedComponentOfOne (H : Subgroup G) :
     IsPreconnected (H.ambientConnectedComponentOfOne : Set G) := by
   rw [Subgroup.coe_ambientConnectedComponentOfOne]
   exact isPreconnected_connectedComponentIn
 
+@[to_additive]
+instance _root_.Subgroup.connectedSpace_ambientConnectedComponentOfOne (H : Subgroup G) :
+    ConnectedSpace H.ambientConnectedComponentOfOne :=
+  isConnected_iff_connectedSpace.mp
+    ⟨⟨1, H.ambientConnectedComponentOfOne.one_mem⟩,
+      H.isPreconnected_ambientConnectedComponentOfOne⟩
+
+/-- The ambient identity component of a σ-compact subgroup is σ-compact. -/
+instance _root_.Subgroup.sigmaCompactSpace_ambientConnectedComponentOfOne (H : Subgroup G)
+    [SigmaCompactSpace H] : SigmaCompactSpace H.ambientConnectedComponentOfOne := by
+  apply isSigmaCompact_iff_sigmaCompactSpace.mp
+  rw [Subgroup.ambientConnectedComponentOfOne_eq_map, Subgroup.coe_map]
+  exact IsSigmaCompact.image (continuous_subtypeVal : Continuous (Subtype.val : H → G))
+    (isSigmaCompact_iff_sigmaCompactSpace.mpr
+      (Subgroup.isClosed_connectedComponentOfOne (G := H)).sigmaCompactSpace)
+
+@[to_additive]
+instance _root_.Subgroup.connectedSpace_topologicalClosure (U : Subgroup G) [ConnectedSpace U] :
+    ConnectedSpace U.topologicalClosure := by
+  have hU : IsConnected (U : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
+  apply isConnected_iff_connectedSpace.mp
+  rw [Subgroup.topologicalClosure_coe]
+  exact hU.closure
+
+/-- Every connected subgroup of `H` lies in its identity component. -/
+@[to_additive]
+theorem _root_.Subgroup.le_ambientConnectedComponentOfOne {U H : Subgroup G}
+    [ConnectedSpace U] (h : U ≤ H) : U ≤ H.ambientConnectedComponentOfOne := by
+  rw [← SetLike.coe_subset_coe, Subgroup.coe_ambientConnectedComponentOfOne]
+  have hU : IsPreconnected (U : Set G) := isPreconnected_iff_preconnectedSpace.mpr inferInstance
+  exact hU.subset_connectedComponentIn U.one_mem (SetLike.coe_subset_coe.mpr h)
+
 /-- The identity component of a closed subgroup is closed. -/
+@[to_additive]
 theorem _root_.Subgroup.isClosed_ambientConnectedComponentOfOne {H : Subgroup G}
     (hH : IsClosed (H : Set G)) : IsClosed (H.ambientConnectedComponentOfOne : Set G) := by
   rw [Subgroup.coe_ambientConnectedComponentOfOne]

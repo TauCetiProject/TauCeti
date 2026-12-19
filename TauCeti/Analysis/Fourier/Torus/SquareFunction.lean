@@ -138,7 +138,7 @@ private theorem map_proj_restrict_cube (N : ℕ) :
     ((PiLp.volume_preserving_ofLp d).restrict_preimage
       (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc)).map_eq
   have h2 : ⇑(proj (d := d)) = (fun (y : d → ℝ) i ↦ (y i : UnitAddCircle)) ∘ WithLp.ofLp :=
-    funext fun y ↦ funext (proj_apply y)
+    funext proj_eq_coe
   have h3 : Ioc (-(N : ℝ)) N = Ioc (-(N : ℝ)) (-(N : ℝ) + ((2 * N : ℕ) : ℝ)) := by
     push_cast
     ring_nf

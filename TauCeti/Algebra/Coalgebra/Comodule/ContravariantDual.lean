@@ -69,6 +69,9 @@ between them are Hopf algebra morphisms; the statements themselves are algebraic
 * `TauCeti.Comodule.contravariantDualEval`: when `θ ∘ S` is an involution, evaluation is a
   bijective comodule morphism from `M` to its double contravariant dual, and
   `TauCeti.Comodule.contravariantDualEval_naturality` is its naturality.
+* `TauCeti.Comodule.Hom.contravariantDualFlip`: when `θ ∘ S` is an involution, a morphism from
+  `M` to the contravariant dual of `N`, that is, a pairing of `M` with `N`, has a transpose from
+  `N` to the contravariant dual of `M`.
 * `TauCeti.Comodule.dualEval`: over a commutative Hopf algebra, evaluation is a comodule morphism
   from `M` to its double dual, for the dual comodule structures.
 * `TauCeti.Comodule.baseChangeEvaluation_contravariantDual_endOfPoint`: for a bialgebra
@@ -115,6 +118,13 @@ global instance, as `Module.Dual R M` carries several coactions. -/
 def contravariantDual (θ : H →ₗc[R] H) : Comodule R H (Module.Dual R M) :=
   letI : Comodule R H (Module.Dual R M) := dual R H M
   Corestrict θ
+
+/-- The contravariant dual with respect to `θ` is the dual comodule corestricted along `θ`. -/
+theorem contravariantDual_def (θ : H →ₗc[R] H) :
+    contravariantDual M θ =
+      letI : Comodule R H (Module.Dual R M) := dual R H M
+      Corestrict θ :=
+  (rfl)
 
 /-- The coaction of the contravariant dual is the dual coaction followed by `θ` on the
 coefficient leg. -/
@@ -349,6 +359,58 @@ theorem contravariantDualEval_naturality {N : Type x} [AddCommMonoid N] [Module 
     contravariantDualEval_apply, LinearMap.comp_apply, Hom.coe_toLinearMap]
 
 end Eval
+
+/-! ### Transposing a pairing -/
+
+section Flip
+
+variable {N : Type x} [AddCommMonoid N] [Module R N] [Comodule R H N]
+variable [Module.Finite R N] [Module.Projective R N]
+variable {θ : H →ₗc[R] H}
+
+/-- **The transpose of a contravariant pairing.** A morphism `φ` from `M` to the contravariant
+dual of `N` is a pairing `(m, n) ↦ φ m n` with `(g m, n) = (m, τ(g) n)` in the group setting. If
+`θ ∘ S` is an involution, the transposed pairing `(n, m) ↦ φ m n` is a morphism from `N` to the
+contravariant dual of `M`: it is the transpose of `φ` composed with the biduality morphism of
+`N`. -/
+def Hom.contravariantDualFlip
+    (φ : letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+      Hom R H M (Module.Dual R N))
+    (hθ : ∀ a, θ (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a) :
+    letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
+    Hom R H N (Module.Dual R M) :=
+  letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
+  letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+  letI : Comodule R H (Module.Dual R (Module.Dual R N)) :=
+    contravariantDual (Module.Dual R N) θ
+  (φ.contravariantDualMap θ).comp (contravariantDualEval θ hθ)
+
+variable (hθ : ∀ a, θ (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a)
+
+/-- The transposed pairing exchanges the two arguments. -/
+@[simp]
+theorem Hom.contravariantDualFlip_apply
+    (φ : letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+      Hom R H M (Module.Dual R N)) (n : N) (m : M) :
+    φ.contravariantDualFlip hθ n m = φ m n := by
+  let _ : Comodule R H (Module.Dual R M) := contravariantDual M θ
+  let _ : Comodule R H (Module.Dual R N) := contravariantDual N θ
+  let _ : Comodule R H (Module.Dual R (Module.Dual R N)) :=
+    contravariantDual (Module.Dual R N) θ
+  rw [Hom.contravariantDualFlip, Hom.comp_apply, Hom.contravariantDualMap_apply,
+    LinearMap.comp_apply, Hom.coe_toLinearMap, contravariantDualEval_apply]
+
+/-- Transposing a contravariant pairing twice gives back the pairing. -/
+@[simp]
+theorem Hom.contravariantDualFlip_contravariantDualFlip
+    (φ : letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+      Hom R H M (Module.Dual R N)) :
+    (φ.contravariantDualFlip hθ).contravariantDualFlip hθ = φ := by
+  let _ : Comodule R H (Module.Dual R N) := contravariantDual N θ
+  exact Hom.ext fun m ↦ LinearMap.ext fun n ↦ by
+    rw [Hom.contravariantDualFlip_apply, Hom.contravariantDualFlip_apply]
+
+end Flip
 
 /-! ### Biduality for the dual comodule -/
 

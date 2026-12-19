@@ -487,6 +487,12 @@ theorem finrank_cyclicComplex_X [Nontrivial R] (a : A) :
       Fintype.card {i // orbitDegree d i = a} :=
   Module.finrank_eq_card_basis (cyclicComplexBasis R d hd δ hδ hδδ a)
 
+/-- The cyclic complex of a Laurent differential whose cyclic matrix vanishes has zero
+differentials. -/
+theorem cyclicComplex_d_eq_zero (h : cyclicMatrix δ = 0) (a b : A) :
+    (cyclicComplex R d hd δ hδ hδδ).d a b = 0 :=
+  gradedMatrixComplex_d_eq_zero h a b
+
 end CyclicComplex
 
 section Parity

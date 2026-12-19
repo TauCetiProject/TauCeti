@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.TensorPower
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Sym.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Projective
 import TauCeti.Logic.Function.Basic
 
 /-!
@@ -38,6 +39,10 @@ goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
   (`DividedPowerAlgebra.symmetricTensorMap_comp_mapHomogeneousSubmodule`).
 * `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a projective module it is bijective, and
   `DividedPowerAlgebra.symmetricTensorEquiv R M d` is the resulting linear equivalence.
+* `TensorPower.exists_leftInverse_symmetricTensors_subtype`: for a projective module, the
+  inclusion of symmetric tensors into the tensor power splits.
+* `TensorPower.projective_symmetricTensors`: symmetric tensors of a projective module are
+  projective.
 
 ## Implementation notes
 
@@ -310,7 +315,43 @@ private theorem symmetricTensorMap_bijective_of_basis :
     obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (ofFn_canonWord w).symm
     rw [← hσ, (TensorPower.mem_symmetricTensors_iff_repr b).mp ht]
 
+omit [DecidableEq κ] in
+/-- The inclusion of symmetric tensors of a free module splits over the base ring. -/
+private theorem exists_leftInverse_symmetricTensors_subtype_of_free (d : ℕ)
+    [Module.Free R M] :
+    ∃ r : (⨂[R]^d M) →ₗ[R] TensorPower.symmetricTensors R M d,
+      r ∘ₗ (TensorPower.symmetricTensors R M d).subtype = LinearMap.id := by
+  classical
+  refine ⟨symmetricTensorMap R M d ∘ₗ fromTensorPower (Module.Free.chooseBasis R M), ?_⟩
+  ext x
+  obtain ⟨y, rfl⟩ := (symmetricTensorMap_bijective_of_basis (Module.Free.chooseBasis R M)).2 x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_symmetricTensorMap_apply,
+    ← LinearMap.comp_apply (fromTensorPower (Module.Free.chooseBasis R M)),
+    fromTensorPower_comp_toTensorPower, LinearMap.id_apply]
+
 end Free
+
+open TensorPower in
+/-- The inclusion of symmetric tensors of a projective module splits over the base ring. -/
+theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
+    [Module.Projective R M] :
+    ∃ r : (⨂[R]^d M) →ₗ[R] symmetricTensors R M d,
+      r ∘ₗ (symmetricTensors R M d).subtype = LinearMap.id := by
+  obtain ⟨i, hi⟩ := Module.projective_def'.mp ‹Module.Projective R M›
+  let p := Finsupp.linearCombination R (id : M → M)
+  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype_of_free (R := R) (M := M →₀ R) d
+  refine ⟨mapSymmetricTensors p d ∘ₗ r ∘ₗ PiTensorProduct.map (fun _ ↦ i), ?_⟩
+  rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← subtype_comp_mapSymmetricTensors,
+    ← LinearMap.comp_assoc _ _ r, hr, LinearMap.id_comp, mapSymmetricTensors_comp, hi,
+    mapSymmetricTensors_id]
+
+open TensorPower in
+/-- Symmetric tensors of a projective module are projective as a direct summand of the
+tensor power. -/
+instance _root_.TensorPower.projective_symmetricTensors [Module.Projective R M] (d : ℕ) :
+    Module.Projective R (symmetricTensors R M d) := by
+  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) d
+  exact Module.Projective.of_split _ r hr
 
 /-- For a projective module, Roby's comparison with symmetric tensors is bijective. -/
 theorem symmetricTensorMap_bijective [Module.Projective R M] (d : ℕ) :

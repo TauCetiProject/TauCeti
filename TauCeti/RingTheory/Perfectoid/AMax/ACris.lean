@@ -194,7 +194,7 @@ theorem frobeniusToACrisPre_toAMaxPre (x : D) :
   have h : (frobeniusToACrisPre p ε).comp (toAMaxPre p ε).toRingHom =
       periodPDEnvelope.wittFrobenius p S (xi p ε) := by
     apply periodPDEnvelope.ringHom_ext p W (xi p ε)
-      (periodPDEnvelope.isSMulRegular_factorial p W (xi p ε))
+      (Subalgebra.isSMulRegular_factorial_localizationAway p _)
     intro a
     apply toAMaxPre_injective p ε
     simp [WittVector.frobeniusEquiv_apply]

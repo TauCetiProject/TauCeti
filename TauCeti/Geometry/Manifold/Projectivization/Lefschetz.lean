@@ -10,13 +10,7 @@ public import TauCeti.Geometry.Manifold.RegularValue.Polynomial
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
 public import TauCeti.Topology.Algebra.Projectivization
 
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Geometry.Manifold.Complex.ReciprocalExhaustion
-import TauCeti.Geometry.Manifold.Complex.SquaredDistance
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.Morse.SquaredDistance
 import TauCeti.Topology.Algebra.Projectivization.AffineDistance
 import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 
@@ -36,7 +30,13 @@ function on `Z` whose critical points all have real Morse index at least `d`
 (`TauCeti.IsManifoldStrictlyPlurisubharmonicAt.le_manifoldMorseIndex_inv_one_add`). Read on `X`,
 this reciprocal transform extends by `0` across `X ∩ H` to the continuous function
 `F = Projectivization.affineChartInvOneAddDistSq i c`, which takes values in `[0, 1]` and is
-strictly positive outside `X ∩ H`.
+strictly positive outside `X ∩ H`. The construction uses only that the affine coordinates give a
+holomorphic immersion, so it applies to any compact space `X` with a continuous map
+`P : X → ℂℙⁿ` and a map `j : M → X` from a complex manifold into `P⁻¹(U_i)` whose affine
+coordinates `z ↦ affineChart i (P (j z))` form a holomorphic immersion, with
+`F = affineChartInvOneAddDistSq i c ∘ P`
+(`TauCeti.exists_isMorse_affineChartInvOneAddDistSq_comp`). Taking for `P` a Veronese map turns
+a hypersurface section into a hyperplane section.
 
 Consequently, whenever `X ∩ H` admits a neighbourhood `W` in `X` whose inclusion `(X ∩ H) ↪ W` is
 a weak homotopy equivalence (for example when `W` deformation retracts onto `X ∩ H`), compactness
@@ -67,6 +67,10 @@ affine complete-intersection dimension `n - |ι|`.
 
 ## Main results
 
+* `TauCeti.exists_isMorse_affineChartInvOneAddDistSq_comp`: for a compact space `X` with a map
+  `P : X → ℂℙⁿ` and a map `j : M → X` from a complex manifold whose affine coordinates under `P`
+  are a holomorphic immersion, a Morse function on `M` with critical points of high index,
+  nonpositive where `P` meets `H_i`.
 * `TauCeti.exists_openEmbedding_isMorse_affineChartInvOneAddDistSq`: a Morse function on `X \ H_i`
   with critical points of high index, nonpositive on `X ∩ H_i`.
 * `TauCeti.subsingleton_relHomotopyGroup_notMem_affineOpen`,
@@ -108,6 +112,44 @@ section General
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {n : ℕ}
 
+/-- **A high-index Morse function off the preimage of a hyperplane.** Let `X` be a compact space
+with a continuous map `P : X → ℂℙⁿ`, and let `j : M → X` be a map from a complex manifold of finite
+dimension into the part of `X` sent into the standard affine chart `U_i`, such that
+`z ↦ affineChart i (P (j z))` is a holomorphic immersion `M → ℂⁿ`. Then there is a continuous
+function `F : X → ℝ`, bounded above, nonpositive where `P` meets the hyperplane `H_i`, positive
+elsewhere, with compact bands `F ⁻¹' [a, b]` for `0 < a ≤ b`, such that `F ∘ j` is a Morse function
+all of whose critical points have Morse index at least `dim_ℂ E`. The proof takes `F` to be
+`affineChartInvOneAddDistSq i c ∘ P` for a generic centre `c ∈ ℂⁿ`. -/
+theorem exists_isMorse_affineChartInvOneAddDistSq_comp {X : Type*}
+    [TopologicalSpace X] [CompactSpace X] {P : X → ℙ ℂ (Fin (n + 1) → ℂ)} (hP : Continuous P)
+    (i : Fin (n + 1)) {M : Type*} [TopologicalSpace M] [SecondCountableTopology M]
+    [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] {j : M → X}
+    (hj : ∀ z, P (j z) ∈ Projectivization.affineOpen i)
+    (hψ : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) ∞ (Projectivization.affineChart i ∘ P ∘ j))
+    (hinj : ∀ z, Injective
+      (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) (Projectivization.affineChart i ∘ P ∘ j) z)) :
+    have : IsManifold 𝓘(ℝ, E) ∞ M := (inferInstance : IsManifold 𝓘(ℂ, E) ∞ M).restrictScalars ℝ
+    ∃ F : X → ℝ, Continuous F ∧ IsMorse 𝓘(ℝ, E) (F ∘ j) ∧ BddAbove (range F) ∧
+      (∀ x, P x ∉ Projectivization.affineOpen i → F x ≤ 0) ∧
+      (∀ x, P x ∈ Projectivization.affineOpen i → 0 < F x) ∧
+      (∀ a b, 0 < a → a ≤ b → IsCompact (F ⁻¹' Icc a b)) ∧
+      ∀ p ∈ criticalPoints 𝓘(ℝ, E) (F ∘ j),
+        Module.finrank ℂ E ≤ manifoldMorseIndex 𝓘(ℝ, E) (F ∘ j) p := by
+  have : IsManifold 𝓘(ℝ, E) ∞ M := (inferInstance : IsManifold 𝓘(ℂ, E) ∞ M).restrictScalars ℝ
+  -- Read on `X`, the reciprocal squared distance from a generic centre `c` in the affine chart is
+  -- `affineChartInvOneAddDistSq i c ∘ P`.
+  obtain ⟨c, hf, hindex⟩ := exists_isMorse_inv_one_add_dist_sq hψ hinj
+  let F : X → ℝ := fun x ↦ Projectivization.affineChartInvOneAddDistSq i c (P x)
+  have hF : Continuous F := (Projectivization.continuous_affineChartInvOneAddDistSq i c).comp hP
+  have hFj : F ∘ j = fun z ↦
+      (1 + dist (WithLp.toLp 2 ((Projectivization.affineChart i ∘ P ∘ j) z)) c ^ 2)⁻¹ :=
+    funext fun z ↦ Projectivization.affineChartInvOneAddDistSq_of_mem (hj z)
+  exact ⟨F, hF, hFj ▸ hf,
+    ⟨1, forall_mem_range.2 fun x ↦ Projectivization.affineChartInvOneAddDistSq_le_one i c (P x)⟩,
+    fun x hx ↦ (Projectivization.affineChartInvOneAddDistSq_of_notMem hx).le,
+    fun x hx ↦ (Projectivization.affineChartInvOneAddDistSq_pos_iff i c).2 hx,
+    fun _ _ _ _ ↦ (isClosed_Icc.preimage hF).isCompact, hFj ▸ hindex⟩
+
 /-- **A high-index Morse function off a hyperplane section.** Let `X ⊆ ℂℙⁿ` be closed, with affine
 part `Z ⊆ ℂⁿ` in chart `i` a holomorphically immersed finite-dimensional complex manifold. Then
 there are an open embedding `j : Z → X` onto `X \ H_i` and a continuous function `F : X → ℝ`,
@@ -115,7 +157,7 @@ bounded above, nonpositive off the range of `j` and on `X ∩ H_i`, positive off
 compact bands `F ⁻¹' [a, b]` for `0 < a ≤ b`, such that `F ∘ j` is a Morse function all of whose
 critical points have Morse index at least `dim_ℂ E`. The proof constructs `F` as
 `affineChartInvOneAddDistSq i c` for a generic centre `c ∈ ℂⁿ`. -/
-theorem exists_openEmbedding_isMorse_affineChartInvOneAddDistSq [FiniteDimensional ℂ E]
+theorem exists_openEmbedding_isMorse_affineChartInvOneAddDistSq
     {X : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hX : IsClosed X) (i : Fin (n + 1)) {Z : Set (Fin n → ℂ)}
     (hZ : Projectivization.affineChart i '' (X ∩ Projectivization.affineOpen i) = Z)
     [ChartedSpace E Z] [IsManifold 𝓘(ℂ, E) ∞ Z]
@@ -130,87 +172,30 @@ theorem exists_openEmbedding_isMorse_affineChartInvOneAddDistSq [FiniteDimension
       (∀ a b, 0 < a → a ≤ b → IsCompact (F ⁻¹' Icc a b)) ∧
       (∀ p ∈ criticalPoints 𝓘(ℝ, E) (F ∘ j),
         Module.finrank ℂ E ≤ manifoldMorseIndex 𝓘(ℝ, E) (F ∘ j) p) := by
-  -- Step 1: restrict `(affineChart i).symm` to an open embedding `j : Z → X` onto `X \ H_i`.
+  -- Restrict `(affineChart i).symm` to an open embedding `j : Z → X` onto `X \ H_i`, along which
+  -- the affine chart reads `Z → ℂⁿ` as the inclusion.
   have hpre : (Projectivization.affineChart i).symm ⁻¹' X = Z := by
     simpa [Projectivization.affineChart_source, Projectivization.affineChart_target, inter_comm,
       hZ] using ((Projectivization.affineChart i).image_source_inter_eq' X).symm
   subst hpre
   have : CompactSpace X := isCompact_iff_compactSpace.1 hX.isCompact
-  have : IsManifold 𝓘(ℝ, E) ∞ ((Projectivization.affineChart i).symm ⁻¹' X) :=
-    (inferInstance : IsManifold 𝓘(ℂ, E) ∞ _).restrictScalars ℝ
-  have : IsManifold 𝓘(ℝ, E) 2 ((Projectivization.affineChart i).symm ⁻¹' X) :=
-    IsManifold.of_le (n := ∞) (by simp)
-  have : IsManifold 𝓘(ℂ, E) 2 ((Projectivization.affineChart i).symm ⁻¹' X) :=
-    IsManifold.of_le (n := ∞) (by simp)
   let j := X.restrictPreimage (Projectivization.affineChart i).symm
   have hj : IsOpenEmbedding j :=
     X.restrictPreimage_isOpenEmbedding (Projectivization.isOpenEmbedding_affineChart_symm i)
-  -- Step 2: compose `Z → Fin n → ℂ` with the linear equivalence onto `EuclideanSpace ℂ (Fin n)`
-  -- and restrict scalars from `ℂ` to `ℝ`, preserving derivative injectivity.
-  let eL := (PiLp.continuousLinearEquiv 2 ℂ fun _ : Fin n ↦ ℂ).symm
-  let ι : (Projectivization.affineChart i).symm ⁻¹' X → EuclideanSpace ℂ (Fin n) :=
-    eL ∘ Subtype.val
-  have hιC : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, EuclideanSpace ℂ (Fin n)) ∞ ι :=
-    eL.contDiff.contMDiff.comp hZval
-  have hιR : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℂ (Fin n)) ∞ ι := by
-    simpa using hιC.restrictScalars ℝ
-  have hinj_mvC (z : (Projectivization.affineChart i).symm ⁻¹' X) :
-      Injective (mvfderiv 𝓘(ℂ, E) ι z) := by
-    intro v w hvw
-    have hmd : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) Subtype.val z :=
-      (hZval z).mdifferentiableAt (by simp)
-    simp only [ι, mvfderiv_comp_apply_of_differentiableAt eL.differentiableAt hmd,
-      eL.fderiv, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply] at hvw
-    exact hinj z (eL.injective hvw)
-  have hinj_mfC (z : (Projectivization.affineChart i).symm ⁻¹' X) :
-      Injective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, EuclideanSpace ℂ (Fin n)) ι z) :=
-    injective_mvfderiv_iff.1 (hinj_mvC z)
-  have hinj_mfR (z : (Projectivization.affineChart i).symm ⁻¹' X) :
-      Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℂ (Fin n)) ι z) := by
-    have h := injective_mfderiv_restrictScalars ℝ (hinj_mfC z)
-    rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
-  -- Step 3: choose a generic centre `c` so `ρ(z) = ‖ι z - c‖²` is Morse on `Z`, and identify the
-  -- pullback `F ∘ j` of `affineChartInvOneAddDistSq i c` with `(1 + ρ)⁻¹`.
-  let _ : InnerProductSpace ℝ (EuclideanSpace ℂ (Fin n)) := InnerProductSpace.rclikeToReal ℂ _
-  obtain ⟨c, hc_morse⟩ :=
-    (ae_isMorse_norm_sq_sub_comp
-      (MeasureTheory.volume : MeasureTheory.Measure (EuclideanSpace ℂ (Fin n)))
-      hιR hinj_mfR).exists
-  let ρ : (Projectivization.affineChart i).symm ⁻¹' X → ℝ := fun z ↦ ‖ι z - c‖ ^ 2
-  let F : X → ℝ := fun x ↦ Projectivization.affineChartInvOneAddDistSq i c x.val
-  have hF_cont : Continuous F :=
-    (Projectivization.continuous_affineChartInvOneAddDistSq i c).comp continuous_subtypeVal
-  have hFj : F ∘ j = fun z ↦ (1 + ρ z)⁻¹ := by
-    ext z
-    simp [F, j, ι, ρ, eL]
-  have hρ_denom (z : (Projectivization.affineChart i).symm ⁻¹' X) : 1 + ρ z ≠ 0 := by
-    dsimp only [ρ]; positivity
-  have hf_morse : IsMorse 𝓘(ℝ, E) (F ∘ j) := hFj ▸ hc_morse.inv_one_add hρ_denom
-  -- Step 4: verify the sign, compactness, and plurisubharmonic Morse-index lower bound of `F`.
-  refine ⟨j, F, hj, hF_cont, hf_morse,
-    ⟨1, forall_mem_range.2 fun x ↦ Projectivization.affineChartInvOneAddDistSq_le_one i c x.val⟩,
-    fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_,
-    fun _ _ _ _ ↦ (isClosed_Icc.preimage hF_cont).isCompact, fun p hp ↦ ?_⟩
-  · rw [Set.range_restrictPreimage, ← image_univ, ← Projectivization.affineChart_target i,
-      (Projectivization.affineChart i).symm_image_target_eq_source,
-      Projectivization.affineChart_source] at hx
-    exact (Projectivization.affineChartInvOneAddDistSq_of_notMem hx).le
-  · exact (Projectivization.affineChartInvOneAddDistSq_of_notMem hx).le
-  · simp only [mem_ofPred_eq, not_not] at hx
-    exact (Projectivization.affineChartInvOneAddDistSq_pos_iff i c).2 hx
-  · have hφ' : deriv (fun t : ℝ ↦ (1 + t)⁻¹) (ρ p) ≠ 0 := by
-      rw [deriv_fun_inv'' (differentiableAt_id.const_add 1) (hρ_denom p)]
-      simp [hρ_denom p]
-    have hp_ρ : p ∈ criticalPoints 𝓘(ℝ, E) ρ := by
-      rw [hFj] at hp
-      exact (mem_criticalPoints_scalar_comp_iff (f := ρ) (φ := fun t ↦ (1 + t)⁻¹)
-        ((hc_morse.contMDiff p).mdifferentiableAt (by simp)) hφ').1 hp
-    have hpsh : IsManifoldStrictlyPlurisubharmonicAt E ρ p :=
-      (isManifoldStrictlyPlurisubharmonicAt_norm_sq_sub_comp_iff ((hιC p).of_le (by simp))).2
-        (hinj_mvC p)
-    simpa only [hFj] using hpsh.le_manifoldMorseIndex_inv_one_add
-      (hc_morse.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hp_ρ) (hρ_denom p)
+  have hψ : Projectivization.affineChart i ∘ ((↑) : X → ℙ ℂ (Fin (n + 1) → ℂ)) ∘ j =
+      Subtype.val :=
+    funext fun z ↦ (Projectivization.affineChart i).right_inv (by simp)
+  obtain ⟨F, hF, hf, hbdd, hAF, hpos, hcpt, hindex⟩ :=
+    exists_isMorse_affineChartInvOneAddDistSq_comp continuous_subtypeVal i (j := j)
+      (fun z ↦ by simp [j]) (hψ ▸ hZval) (hψ ▸ hinj)
+  refine ⟨j, F, hj, hF, hf, hbdd, fun x hx ↦ hAF x fun hx' ↦ hx ?_, hAF,
+    fun x hx ↦ hpos x (not_not.1 hx), hcpt, hindex⟩
+  -- A point of `X` in the affine open is in the range of `j`.
+  have hl : (Projectivization.affineChart i).symm
+      (Projectivization.affineChart i (x : ℙ ℂ (Fin (n + 1) → ℂ))) = x :=
+    (Projectivization.affineChart i).left_inv (by rwa [Projectivization.affineChart_source])
+  exact ⟨⟨Projectivization.affineChart i (x : ℙ ℂ (Fin (n + 1) → ℂ)), by
+    rw [mem_preimage, hl]; exact x.property⟩, Subtype.ext hl⟩
 
 /-- **Path-component surjectivity of a hyperplane section.** If `X ⊆ ℂℙⁿ` is closed, `X \ H_i` is a
 holomorphically immersed complex manifold of positive finite complex dimension, and `X ∩ H_i` admits

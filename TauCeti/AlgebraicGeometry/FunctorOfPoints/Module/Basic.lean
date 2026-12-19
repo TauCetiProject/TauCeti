@@ -258,6 +258,29 @@ lemma baseChangeSemilinearMap_apply (M : Module F) {A B : CommAlgCat.{u} R} (φ 
       (M.baseChange φ x).hom ((1 : B) ⊗ₜ[A, (φ.hom : A →+* B)] m) :=
   ModuleCat.extendScalarsHomEquivSemilinearMap_apply _ _ m
 
+open TensorProduct in
+/-- The base change isomorphism `A' ⊗_A M_x ≅ M_{F(φ) x}` as a linear equivalence, for the
+algebra structure given by `φ`. -/
+noncomputable def objMapLinearEquiv (M : Module F) {A A' : CommAlgCat.{u} R} (φ : A ⟶ A')
+    (x : F.obj (op (op A))) :
+    letI := φ.hom.toRingHom.toAlgebra
+    A' ⊗[A] M.obj x ≃ₗ[A'] M.obj (F.map φ.op.op x) :=
+  letI := φ.hom.toRingHom.toAlgebra
+  ((ModuleCat.extendScalarsAlgebraMapIso (M.obj x)).symm ≪≫ M.baseChange φ x).toLinearEquiv
+
+open TensorProduct in
+/-- `objMapLinearEquiv` sends `a' ⊗ m` to `a'` times the base change of `m`. -/
+@[simp]
+theorem objMapLinearEquiv_tmul (M : Module F) {A A' : CommAlgCat.{u} R} (φ : A ⟶ A')
+    (x : F.obj (op (op A))) (a' : A') (m : M.obj x) :
+    letI := φ.hom.toRingHom.toAlgebra
+    M.objMapLinearEquiv φ x (a' ⊗ₜ m) = a' • M.baseChangeSemilinearMap φ x m := by
+  let := φ.hom.toRingHom.toAlgebra
+  simp only [objMapLinearEquiv, baseChangeSemilinearMap_apply]
+  refine (congrArg (M.baseChange φ x).hom.hom ?_).trans (map_smul _ _ _)
+  exact (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul (M.obj x) a' m).trans
+    (congrArg (· ⊗ₜ m) (mul_one a').symm)
+
 /-- The global sections `Γ(F, M)` of a module `M` over `F`: the families `(s_x ∈ M_x)_x` indexed
 by all points `x` of `F` that are compatible with base change, `1 ⊗ s_x ↦ s_{F(φ) x}`. They form
 an additive subgroup of the product of all the modules `M_x`, in `Type (u + 1)`. -/

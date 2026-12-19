@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.RealClosure.IVT
 public import TauCeti.Algebra.Polynomial.Rolle
-import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Ring

@@ -33,7 +33,8 @@ category is `R`-linear, with morphisms scaled componentwise, and `δ_g` has scal
 `algebraMap R (End δ_g)` is bijective (`VecTwisted.bijective_algebraMap_delta`). Every element
 `x` of the component of `X` in degree `g` is the image of `1` under the morphism
 `VecTwisted.deltaHom X g x : δ_g ⟶ X`. The tensor product of morphisms acts on the summands of
-the components of a tensor product as described by `VecTwisted.ι_tensorHom_hom`.
+the components of a tensor product as described by `VecTwisted.ι_tensorHom_hom`. The defining
+conditions are invariant under isomorphism (`VecTwisted.objects_isClosedUnderIsomorphisms`).
 
 When `G` is a group, `VecTwisted R G c` is rigid (`VecTwisted.rigidCategory`): projectivity of
 the components is exactly what makes them dualizable in `ModuleCat R`. The right dual
@@ -93,6 +94,18 @@ theorem objects_iff (X : TwistedGradedObject c (ModuleCat.{u} R)) :
     objects R G c X ↔ CategoryTheory.GradedObject.HasFiniteSupport X ∧
       ∀ g, Module.Finite R (X g) ∧ Module.Projective R (X g) :=
   Iff.rfl
+
+/-- The objects of `Vec^ω_G` are closed under isomorphism: finite support, finiteness and
+projectivity of the components are invariant under isomorphism of graded modules. -/
+instance objects_isClosedUnderIsomorphisms : (objects R G c).IsClosedUnderIsomorphisms where
+  of_iso {X Y} i hX := by
+    rw [objects_iff] at hX ⊢
+    refine ⟨(CategoryTheory.GradedObject.hasFiniteSupport_iff_of_iso (C := ModuleCat R) i).1 hX.1,
+      fun g ↦ ?_⟩
+    have := (hX.2 g).1
+    have := (hX.2 g).2
+    let l : X g ≃ₗ[R] Y g := ((CategoryTheory.GradedObject.eval g).mapIso i).toLinearEquiv
+    exact ⟨Module.Finite.equiv l, Module.Projective.of_equiv l⟩
 
 section Monoidal
 

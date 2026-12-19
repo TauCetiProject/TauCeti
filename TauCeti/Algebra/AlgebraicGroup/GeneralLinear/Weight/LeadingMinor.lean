@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.LeadingMinor
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Character
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Scheme
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
 
 /-!
 # The weights of the leading minors on `GLₙ`
@@ -41,6 +45,8 @@ for these `d`.
 * `TauCeti.GeneralLinear.leadingMinorFunction_mem_rightWeightSubcomodule_weightGroupLike` and
   `TauCeti.GeneralLinear.leadingMinorFunction_mem_rightWeightSubcomodule_one`: `F` has weight
   `d` for `B⁺`, and it is fixed by `U⁺`.
+* `TauCeti.GeneralLinear.leadingMinorFunction_mem_weightSpace_diagonalTorus`: `F` has weight `d`
+  for the diagonal torus.
 * `TauCeti.DominantWeight.natCast_leadingMinorWeight_detShiftShape_add_detShift`: every dominant
   weight of `GLₙ` is the weight of a product of leading principal minors, shifted by a constant.
 * `TauCeti.GeneralLinear.leftWeightSubcomodule_weightParabolicWeightGroupLike_ne_bot`: over a
@@ -135,6 +141,19 @@ theorem leadingMinorFunction_mem_rightWeightSubcomodule_one (m : Fin n → ℕ) 
   have h' := (GroupLike.mul_val_mem_rightWeightSubcomodule_iff (determinantGroupLike R n ^ e)).mpr h
   rwa [map_zpow, UpperUnitriangular.mapGroupLike_coordinateMap_determinantGroupLike, one_zpow,
     mul_one, ← leadingMinorFunction_def] at h'
+
+/-- **Products of leading minors are weight vectors of the diagonal torus.** In the regular
+representation of `GLₙ`, the function `F = Δ_c · det ^ e` has weight `d = c + e` for the diagonal
+torus: `F(g t) = F(g) ∏ᵢ tᵢ ^ dᵢ` for a diagonal matrix `t`. -/
+theorem leadingMinorFunction_mem_weightSpace_diagonalTorus (m : Fin n → ℕ) (e : ℤ) :
+    leadingMinorFunction R m e ∈ DiagonalizableGroup.weightSpace (coordinateHopfAlgebra R n)
+      (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom
+      (SplitTorus.weightCharacter
+        fun i : ULift.{u} (Fin n) ↦ (leadingMinorWeight m i.down : ℤ) + e) := by
+  refine UpperTriangular.mem_weightSpace_of_mem_weightSpace_weightGroupLike
+    (UpperTriangular.mem_weightSpace_self_iff.mpr ?_)
+  simp only [SplitTorus.toAdd_weightCharacter]
+  exact leadingMinorFunction_mem_rightWeightSubcomodule_weightGroupLike R m e
 
 /-- **Induction from a dominant character is nonzero.** Over a nonzero ring, let `B⁻` be the
 Borel subgroup of lower triangular matrices of `GLₙ`, the weight parabolic of a strictly

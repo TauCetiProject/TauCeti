@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
@@ -16,13 +18,19 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 For a basis `b` of `M`, the product basis `Basis.piTensorProduct fun _ ↦ b` of a finite indexed
 tensor product `⨂[R] _ : ι, M` is indexed by words `w : ι → κ`. Reindexing the factors along an
 equivalence `e : ι ≃ ι₂` reindexes these coordinates: the coordinate of `reindex e t` at `w` is the
-coordinate of `t` at `w ∘ e`. Counting the product basis of a tensor product of finite free modules
+coordinate of `t` at `w ∘ e`. For a binary tensor product of product bases, reindexing one
+block acts on its word coordinate, and regrouping splits a word of pairs into two words.
+Counting the product basis of a tensor product of finite free modules
 shows that its dimension is the product of their dimensions.
 
 ## Main declarations
 
 * `Basis.piTensorProduct_repr_reindex`: reindexing the factors of a tensor reindexes its
   coordinates in a product basis.
+* `Basis.tensorProduct_repr_lTensor_reindex`: reindexing the right block reindexes its word
+  coordinate in the tensor product basis.
+* `Basis.tensorProduct_repr_tensorDistribEquiv`: regrouping a tensor of pairs splits its
+  word coordinate into the two block coordinates.
 * `TauCeti.piTensorProduct_unitsSMul`: rescaling individual basis vectors scales a tensor basis
   vector by the product of its factors’ units.
 * `Basis.piTensorProduct_unitsSMul_const_repr`: coordinates of any tensor in a uniformly
@@ -59,6 +67,44 @@ theorem Basis.piTensorProduct_repr_reindex {ι ι₂ κ : Type*} [Finite ι] [Fi
       Basis.repr_self, Finsupp.single_apply]
     exact Fintype.prod_equiv e.symm _ _ fun i ↦ by simp
   exact LinearMap.congr_fun h t
+
+/-- Reindexing the right tensor factor precomposes its coordinate word with the
+index equivalence and leaves the left coordinate unchanged. -/
+@[simp]
+theorem Module.Basis.tensorProduct_repr_lTensor_reindex {ι ι₂ κ η A : Type*}
+    [Finite ι] [Finite ι₂] [AddCommMonoid A] [Module R A]
+    (a : Basis η R A) (b : Basis κ R M) (e : ι ≃ ι₂)
+    (z : A ⊗[R] (⨂[R] _ : ι, M)) (s : η) (t : ι₂ → κ) :
+    (a.tensorProduct (Basis.piTensorProduct fun _ : ι₂ ↦ b)).repr
+        ((PiTensorProduct.reindex R (fun _ ↦ M) e).toLinearMap.lTensor A z) (s, t) =
+      (a.tensorProduct (Basis.piTensorProduct fun _ : ι ↦ b)).repr z (s, t ∘ e) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x y => simp [Basis.tensorProduct_repr_tmul_apply]
+  | add x y hx hy => simp [hx, hy]
+
+/-- Regrouping pairs of tensor factors separates a word of pairs into two words
+without changing its product-basis coordinate. -/
+@[simp]
+theorem Module.Basis.tensorProduct_repr_tensorDistribEquiv {ι : Type*} [Finite ι]
+    {A B κ η : ι → Type*} [∀ i, AddCommMonoid (A i)] [∀ i, Module R (A i)]
+    [∀ i, AddCommMonoid (B i)] [∀ i, Module R (B i)]
+    (a : ∀ i, Basis (κ i) R (A i)) (b : ∀ i, Basis (η i) R (B i))
+    (z : ⨂[R] i, A i ⊗[R] B i) (s : ∀ i, κ i) (t : ∀ i, η i) :
+    ((Basis.piTensorProduct a).tensorProduct (Basis.piTensorProduct b)).repr
+        (tensorDistribEquiv R A B z) (s, t) =
+      (Basis.piTensorProduct fun i ↦ (a i).tensorProduct (b i)).repr z
+        (fun i ↦ (s i, t i)) := by
+  classical
+  let := Fintype.ofFinite ι
+  have h : ((Basis.piTensorProduct a).tensorProduct (Basis.piTensorProduct b)).coord (s, t) ∘ₗ
+      (tensorDistribEquiv R A B).toLinearMap =
+      (Basis.piTensorProduct fun i ↦ (a i).tensorProduct (b i)).coord (fun i ↦ (s i, t i)) := by
+    apply ext_tprod_tmul
+    intro x y
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorDistribEquiv_tprod,
+      Basis.coord_apply, Basis.tensorProduct_repr_tmul_apply,
+      Basis.piTensorProduct_repr_tprod_apply, smul_eq_mul, Finset.prod_mul_distrib]
+  exact LinearMap.congr_fun h z
 
 /-- The dimension of a finite tensor product of finite free modules is the product of their
 dimensions. -/

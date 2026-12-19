@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Support
 public import Mathlib.Algebra.Order.Archimedean.Class
 public import Mathlib.Algebra.Order.Hom.MonoidWithZero
 public import Mathlib.GroupTheory.QuotientGroup.Basic
@@ -36,6 +37,8 @@ This file develops the basic theory following Wedhorn, *Adic Spaces* (arXiv:1910
 * `TauCeti.ConvexSubgroup.maxAvoid hγ` : The largest convex subgroup avoiding `γ ≠ 1`.
 * `TauCeti.ConvexSubgroup.comap` : The preimage of a convex subgroup under a monotone
   monoid homomorphism.
+* `TauCeti.ConvexSubgroup.ofSubmonoid S hS` : The elements of an order-connected submonoid `S`
+  whose inverses are also in `S`.
 
 ## Main results
 
@@ -48,6 +51,8 @@ This file develops the basic theory following Wedhorn, *Adic Spaces* (arXiv:1910
 * `TauCeti.ConvexSubgroup.mem_closure_of_nonempty_of_mul_mem_of_one_le` : For a nonempty set of
   elements `≥ 1` closed under multiplication, membership in the convex closure is boundedness
   by a single member.
+* `TauCeti.ConvexSubgroup.mem_of_zpow_mem` : Convex subgroups are saturated: a convex subgroup
+  containing a nonzero power of `g` contains `g`.
 * `TauCeti.ConvexSubgroup.lt_closure_singleton` : An element outside a convex subgroup
   generates a strictly larger one.
 * `TauCeti.ConvexSubgroup.mulArchimedean_iff_forall_eq_bot_or_eq_top` : A linearly ordered
@@ -163,6 +168,8 @@ instance : OrderBot (ConvexSubgroup Γ) where
 
 instance : OrderTop (ConvexSubgroup Γ) where
   le_top _ _ _ := mem_top
+
+instance : BoundedOrder (ConvexSubgroup Γ) where
 
 /-! ### The underlying subgroup
 
@@ -305,6 +312,27 @@ theorem mem_comapUnitsWithZero {K : ConvexSubgroup Γ} {u : (WithZero Γ)ˣ} :
     u ∈ comapUnitsWithZero K ↔ OrderMonoidIso.unitsWithZero u ∈ K :=
   mem_comap
 
+section OrderedGroup
+
+variable {Γ : Type*} [Group Γ] [PartialOrder Γ] [MulLeftMono Γ] [MulRightMono Γ]
+
+/-! ### The convex subgroup of the invertible elements of an order-connected submonoid -/
+
+/-- The convex subgroup `{x | x ∈ S ∧ x⁻¹ ∈ S}` of the elements of an order-connected submonoid
+`S` whose inverses are also in `S`. -/
+def ofSubmonoid (S : Submonoid Γ) (hS : (S : Set Γ).OrdConnected) : ConvexSubgroup Γ where
+  toSubgroup := S.mulSupport
+  ordConnected' := ⟨fun _ ha _ hb _ hx ↦
+    ⟨hS.out ha.1 hb.1 hx, hS.out hb.2 ha.2 ⟨inv_le_inv_iff.2 hx.2, inv_le_inv_iff.2 hx.1⟩⟩⟩
+
+/-- An element is in `ofSubmonoid S hS` if and only if it and its inverse are in `S`. -/
+@[simp]
+theorem mem_ofSubmonoid {S : Submonoid Γ} {hS : (S : Set Γ).OrdConnected} {x : Γ} :
+    x ∈ ofSubmonoid S hS ↔ x ∈ S ∧ x⁻¹ ∈ S :=
+  Submonoid.mem_mulSupport
+
+end OrderedGroup
+
 section OrderedCommGroupPartialOrder
 
 variable {Γ : Type*} [CommGroup Γ] [PartialOrder Γ] [IsOrderedMonoid Γ]
@@ -417,6 +445,19 @@ theorem mem_of_mabs_le_mabs {H : ConvexSubgroup Γ} {x h : Γ} (hh : h ∈ H)
   · exact H.convex (one_mem H) habs h1 ((le_mabs_self x).trans hx)
   · simpa using inv_mem (H.convex (one_mem H) habs (Left.one_le_inv_iff.2 h1)
       ((inv_le_mabs x).trans hx))
+
+/-- **Convex subgroups are saturated.** A convex subgroup containing a nonzero integer power of
+`g` contains `g`. -/
+theorem mem_of_zpow_mem {H : ConvexSubgroup Γ} {g : Γ} {n : ℤ} (hg : g ^ n ∈ H) (hn : n ≠ 0) :
+    g ∈ H := by
+  have key : ∀ {m : ℕ}, m ≠ 0 → g ^ m ∈ H → g ∈ H := fun {m} hm hgm ↦ by
+    rcases le_total 1 g with h1 | h1
+    · exact mem_of_one_le_le hgm h1 (le_self_pow h1 hm)
+    · refine inv_mem_iff.mp (mem_of_one_le_le (inv_mem hgm) (Left.one_le_inv_iff.2 h1) ?_)
+      rw [← inv_pow]
+      exact le_self_pow (Left.one_le_inv_iff.2 h1) hm
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n <;>
+    exact key (by simpa using hn) (by simpa using hg)
 
 end TotalOrder
 

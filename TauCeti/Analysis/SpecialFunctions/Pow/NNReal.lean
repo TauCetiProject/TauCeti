@@ -104,6 +104,9 @@ for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur k
 For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
 `x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
+For `t > 0` and `r ≥ 0`, the power `ofReal t ^ r` times the Chebyshev factor
+`ofReal ((t / 2) ^ (-r)) * x ^ r` at half height is `(2 * x) ^ r`; this turns a weak-type bound
+used at height `t / 2` into one at height `t`.
 
 For a finite `x`, or a negative exponent `q`, the extended product `x * x ^ q` is the image under
 `ENNReal.ofReal` of the real product `x.toReal * x.toReal ^ q`; both sides vanish at `x = 0` and,
@@ -197,6 +200,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
+* `ENNReal.rpow_le_rpow_neg_mul_of_le_mul`: `a ≤ c * b` gives `b ^ s ≤ c ^ (-s) * a ^ s` for
+  `c ≠ 0, ∞` and `s ≤ 0`.
 * `ENNReal.rpow_le_self_of_one_le`: `x ^ z ≤ x` for `1 ≤ x` and `z ≤ 1`.
 * `ENNReal.rpow_inv_sub_inv_ne_top`: `a ^ (1/q - 1/p)` is finite for finite `a` and `0 < q ≤ p`.
 * `ENNReal.rpow_le_rpow_sub_mul_rpow`: `a ^ (p - q) ≤ b ^ (p - q)` gives
@@ -656,6 +661,19 @@ theorem ofReal_rpow_le {x p : ℝ} (hx : 0 ≤ x) :
   · rcases eq_or_ne p 0 with rfl | hp <;> simp [Real.zero_rpow, *]
   · rw [ofReal_rpow_of_pos hx_pos]
 
+/-- For `t > 0` and any real `r`, `ofReal t ^ r * (ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r`:
+the power `t ^ r` of a height cancels the factor `(t / 2) ^ (-r)` of Chebyshev's inequality at half
+that height, up to `2 ^ r`. -/
+theorem ofReal_rpow_mul_ofReal_half_rpow_neg_mul {t : ℝ} (ht : 0 < t) (r : ℝ) (x : ℝ≥0∞) :
+    ENNReal.ofReal t ^ r * (ENNReal.ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r := by
+  have h2 : t ^ r * (t / 2) ^ (-r) = 2 ^ r := by
+    rw [Real.rpow_neg (half_pos ht).le, Real.div_rpow ht.le zero_le_two]
+    field_simp
+  -- The factor `2` is neither `0` nor `∞`, so `(2 * x) ^ r = 2 ^ r * x ^ r` for every `r`.
+  rw [← mul_assoc, ofReal_rpow_of_pos ht, ← ofReal_mul (by positivity), h2,
+    ← ofReal_rpow_of_pos two_pos, ofReal_ofNat]
+  simp [mul_rpow_eq_ite]
+
 /-- For `p ∈ [0, 1]`, the weighted geometric mean `x ^ (1 - p) * y ^ p` dominates `min x y`. -/
 theorem min_le_rpow_one_sub_mul_rpow (x y : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :
     min x y ≤ x ^ (1 - p) * y ^ p :=
@@ -670,6 +688,16 @@ theorem rpow_le_rpow_of_nonpos {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz 
   obtain ⟨w, hw, rfl⟩ : ∃ w, 0 ≤ w ∧ z = -w := ⟨-z, neg_nonneg.mpr hz, (neg_neg z).symm⟩
   rw [rpow_neg, rpow_neg]
   exact ENNReal.inv_le_inv.mpr (rpow_le_rpow hxy hw)
+
+/-- If `a ≤ c * b` with `c ≠ 0, ∞` and `s ≤ 0`, then `b ^ s ≤ c ^ (-s) * a ^ s`: a nonpositive power
+is antitone, and the factor `c` comes out as `c ^ s`. -/
+theorem rpow_le_rpow_neg_mul_of_le_mul {a b c : ℝ≥0∞} {s : ℝ} (hc₀ : c ≠ 0) (hc : c ≠ ∞)
+    (hab : a ≤ c * b) (hs : s ≤ 0) : b ^ s ≤ c ^ (-s) * a ^ s := by
+  calc
+    b ^ s = c ^ (-s) * (b ^ s * c ^ s) := by
+      rw [mul_comm (b ^ s), ← mul_assoc, ← rpow_add _ _ hc₀ hc, neg_add_cancel, rpow_zero, one_mul]
+    _ = c ^ (-s) * (c * b) ^ s := by rw [mul_comm c b, mul_rpow_of_ne_zero_of_ne_top b hc₀ hc]
+    _ ≤ c ^ (-s) * a ^ s := _root_.mul_le_mul_right (rpow_le_rpow_of_nonpos hab hs) _
 
 /-- A real power at most `1` of an extended real `x ≥ 1` is at most `x`: the `ℝ≥0∞` counterpart of
 `Real.rpow_le_self_of_one_le`. No sign condition on the exponent is needed. -/

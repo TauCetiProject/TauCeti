@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.Projection
@@ -23,6 +24,10 @@ are central, so `p_𝔷 ⁅x, y⁆ = 0` and `⁅x, p_𝔷 y⁆ = 0`. Every Lie a
 preserves both the centre and the derived algebra, and hence commutes with the projection,
 `p_𝔷 (e x) = e (p_𝔷 x)` (`LieAlgebra.centerProjection_map`).
 
+Against a central element `z`, an invariant bilinear form `Φ`, `Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆`, only
+sees the central part, `Φ (p_𝔷 x) z = Φ x z`
+(`LieAlgebra.apply_centerProjection_left_of_mem_center`).
+
 ## Main definitions
 
 * `LieAlgebra.centerProjection`: the projection `p_𝔷` of `L` onto its centre along `[L, L]`.
@@ -37,6 +42,8 @@ preserves both the centre and the derived algebra, and hence commutes with the p
 * `LieAlgebra.centerProjection_map`: `p_𝔷` commutes with every Lie algebra automorphism.
 * `LieAlgebra.apply_centerProjection_of_forall_apply_lie_eq_zero`: a linear map killing brackets
   takes the same value on `x` and on `p_𝔷 x`.
+* `LieAlgebra.apply_centerProjection_left_of_mem_center`: `Φ (p_𝔷 x) z = Φ x z` for an invariant
+  bilinear form `Φ` and a central `z`.
 
 ## References
 
@@ -101,15 +108,11 @@ by brackets. -/
 theorem apply_centerProjection_of_forall_apply_lie_eq_zero {M : Type*} [AddCommGroup M]
     [Module R M] {f : L →ₗ[R] M} (hf : ∀ x y : L, f ⁅x, y⁆ = 0) (x : L) :
     f (centerProjection h x) = f x := by
-  have hle : (derivedSeries R L 1 : Submodule R L) ≤ LinearMap.ker f := by
-    rw [coe_derivedSeries_one_eq, Submodule.span_le]
-    rintro _ ⟨y, z, rfl⟩
-    exact hf y z
   have hx : x - centerProjection h x ∈ derivedSeries R L 1 :=
     (centerProjection_apply_eq_zero_iff h).1 <| by
       rw [map_sub, centerProjection_centerProjection, sub_self]
   rw [eq_comm, ← sub_eq_zero, ← map_sub]
-  exact hle hx
+  exact derivedSeries_one_le_ker f hf hx
 
 /-- **The projection onto the centre commutes with Lie algebra automorphisms**,
 `p_𝔷 (e x) = e (p_𝔷 x)`: an automorphism preserves both the centre and the derived algebra. -/
@@ -123,5 +126,16 @@ theorem centerProjection_map (e : L ≃ₗ⁅R⁆ L) (x : L) :
   · -- `e` maps the derived algebra onto the derived algebra.
     rw [LieSubmodule.mem_toSubmodule, ← LieIdeal.derivedSeries_map_eq 1 e.surjective]
     exact LieIdeal.mem_map hy
+
+/-- **An invariant form only sees the central part against central elements**: if
+`Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆` for all `x`, `y`, `z`, then `Φ (p_𝔷 x) z = Φ x z` for every central
+`z`. -/
+theorem apply_centerProjection_left_of_mem_center {Φ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) (x : L) {z : L} (hz : z ∈ center R L) :
+    Φ (centerProjection h x) z = Φ x z :=
+  -- `Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆ = 0`, as `z` is central.
+  apply_centerProjection_of_forall_apply_lie_eq_zero h (f := Φ.flip z) (fun x y ↦ by
+    rw [LinearMap.BilinForm.flip_apply, hΦ, (LieModule.mem_maxTrivSubmodule R _ _ _).1 hz x,
+      map_zero, neg_zero]) x
 
 end LieAlgebra

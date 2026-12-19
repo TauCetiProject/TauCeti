@@ -17,8 +17,10 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.PrefixCount
+import TauCeti.Logic.Equiv.Fin.Rotate
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Sums and products over `Fin n`
@@ -28,6 +30,8 @@ A finite power sum splits into its constant term and its tail multiplied by the 
 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
+Sums over consecutive natural intervals along nondecreasing boundaries concatenate into
+the sum over the interval between the first and last boundaries (`Fin.sum_univ_sum_Ico`).
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
@@ -49,6 +53,10 @@ The equivalence omitting the last index also reindexes sums by the preceding ind
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
+A product over the indices `l` with `p l` and `l < j + 1` splits off its factor at `j` when `p j`
+holds (`Fin.prod_filter_and_val_lt_add_one`, additively `Fin.sum_filter_and_val_lt_add_one`).
+A partial product `∏_{l < j} f l` over `Fin n` gains the factor `f j` at the next step
+(`Fin.prod_filter_val_lt_succ`, additively `Fin.sum_filter_val_lt_succ`).
 A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
 (`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
 
@@ -203,6 +211,18 @@ theorem sum_mul_prod_erase_succ {R : Type*} [CommSemiring R] {n : ℕ} (A D : Fi
         rw [add_comm, ← Finset.mul_sum]
         refine congrArg (· + _) (congrArg (A 0 * ·) (Finset.sum_congr rfl fun m _ ↦ ?_))
         exact (hupd (fun m' ↦ A m'.succ) (fun m ↦ D m.succ) m).symm
+
+/-- Sums over consecutive intervals along nondecreasing natural boundaries concatenate. -/
+theorem sum_univ_sum_Ico {M : Type*} [AddCommMonoid M] {τ : ℕ → ℕ}
+    (hτ : Monotone τ) (g : ℕ → M) (N : ℕ) :
+    (∑ i : Fin N, ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)), g j) =
+      ∑ j ∈ Finset.Ico (τ 0) (τ N), g j := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [sum_univ_castSucc]
+    simp only [val_castSucc, val_last, ih]
+    exact Finset.sum_Ico_consecutive g (hτ (Nat.zero_le N)) (hτ N.le_succ)
 
 /-- Successive differences telescope to the endpoint difference. -/
 theorem sum_univ_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}
@@ -414,6 +434,40 @@ index. -/]
 theorem prod_Iio_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (k : Fin n) :
     ∏ i ∈ Finset.Iio k.succ, f i = f 0 * ∏ i ∈ Finset.Iio k, f i.succ := by
   simp [← Finset.filter_gt_eq_Iio, prod_filter_univ_succ]
+
+/-- A product over the indices `l : Fin n` with `p l` and `l < j + 1` splits off the factor at `j`
+when `p j` holds. -/
+@[to_additive sum_filter_and_val_lt_add_one /-- A sum over the indices `l : Fin n` with `p l`
+and `l < j + 1` splits off the summand at `j` when `p j` holds. -/]
+theorem prod_filter_and_val_lt_add_one {M : Type*} [CommMonoid M] {n : ℕ} {p : Fin n → Prop}
+    [DecidablePred p] (f : Fin n → M) {j : Fin n} (hj : p j) :
+    ∏ l ∈ Finset.univ.filter (fun l : Fin n ↦ p l ∧ (l : ℕ) < j + 1), f l =
+      (∏ l ∈ Finset.univ.filter (fun l : Fin n ↦ p l ∧ (l : ℕ) < j), f l) * f j := by
+  have : Finset.univ.filter (fun l : Fin n ↦ p l ∧ (l : ℕ) < j + 1) =
+      insert j (Finset.univ.filter fun l : Fin n ↦ p l ∧ (l : ℕ) < j) := by
+    ext l
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+    by_cases hl : l = j
+    · subst hl
+      simp [hj]
+    · have : (l : ℕ) ≠ j := Fin.val_ne_of_ne hl
+      simp only [hl, false_or]
+      constructor <;> rintro ⟨h, h'⟩ <;> exact ⟨h, by omega⟩
+  rw [this, Finset.prod_insert (by simp), mul_comm]
+
+/-- A partial product `f 0 * ⋯ * f (j - 1)` over `Fin n` gains the factor `f j` at the next
+step. -/
+@[to_additive /-- A partial sum `f 0 + ⋯ + f (j - 1)` over `Fin n` gains the term `f j` at the
+next step. -/]
+theorem prod_filter_val_lt_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) {j : ℕ}
+    (hj : j < n) :
+    ∏ l : Fin n with l.val < j + 1, f l = (∏ l : Fin n with l.val < j, f l) * f ⟨j, hj⟩ := by
+  have hfilter : (Finset.univ.filter fun l : Fin n => l.val < j + 1) =
+      insert ⟨j, hj⟩ (Finset.univ.filter fun l : Fin n => l.val < j) := by
+    ext l
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+    omega
+  rw [hfilter, Finset.prod_insert (by simp), mul_comm]
 
 /-- If two filtered products over `Fin (n + 1)` agree, and their first factors are nonzero and
 equal whenever the first index is selected, then the filtered products over the remaining indices

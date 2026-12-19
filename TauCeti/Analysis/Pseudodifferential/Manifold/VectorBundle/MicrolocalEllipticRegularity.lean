@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart

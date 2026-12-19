@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ExponentialDecay
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.SmulCommutator
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.Normed.Module.Basic
@@ -47,7 +49,12 @@ the scalar equation of the plane vortex: if `ℓ` is smooth near infinity and de
 `TauCeti.isBigO_iteratedFDeriv_exp_sub_one_of_laplacian_eq_exp_sub_one`). The `n`-th derivative
 `Dⁿℓ` solves `Δ Dⁿℓ = κ exp ℓ • Dⁿℓ + κ Cₙ`, where the commutator `Cₙ = Dⁿ (exp ℓ) - exp ℓ • Dⁿℓ`
 involves only derivatives of order below `n`, so each step of the induction is an instance of the
-derivative estimate above. The rate is not lost along the induction.
+derivative estimate above. Since `D (exp ℓ) = exp ℓ • D ℓ`, this commutator is a case of the
+commutator `Dᵏ (V • g) - V • Dᵏ g` of a derivative with multiplication by a scalar function
+(`TauCeti.iteratedFDerivSmulCommutator`), whose derivatives are `O(ρ)` along any filter once those
+of `g` are `O(ρ)` and those of `V` bounded
+(`TauCeti.isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator`). The rate is not lost along the
+induction.
 
 Two solutions `ℓ₁`, `ℓ₂` of `Δ ℓ = κ (exp ℓ - 1)` outside a ball, tending to `0` at infinity,
 approach each other at the rate `c` wherever `κ exp ℓᵢ ≥ c²`: their difference solves
@@ -84,6 +91,8 @@ single solution of `Δ ℓ = κ (exp ℓ - 1)` are the case of the constant fami
   other on its boundary, are within `M exp (-c (‖x‖ - R))` of each other outside it.
 * `TauCeti.exists_forall_norm_fderiv_le_mul_exp_of_laplacian_eq_smul_add`: uniform exponential
   decay of the joint derivative of a family of solutions of `Δ_z g = V • g + Φ`.
+* `TauCeti.isBigO_fderiv_of_laplacian_eq_smul_add_prod`: the same along the filters
+  `𝓟 (closedBall 0 s) ×ˢ cocompact E`; the inductive step for all derivatives of families.
 * `TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_exp_sub_one`: uniform
   exponential decay of all joint derivatives of a family of solutions of `Δ_z ℓ = κ (exp ℓ - 1)`.
 
@@ -112,12 +121,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 The estimates of this file are proved for families `g : P × E → G` of functions of `z ∈ E`
 indexed by a parameter `p` in a finite-dimensional real normed space `P`, with constants uniform
 over a ball of parameters. A single function is the constant family. -/
-
-/-- A step `0 < δ ≤ 1` with `s + δ < r`, for `s < r`. -/
-private theorem exists_pos_le_one_add_lt {s r : ℝ} (hs : s < r) :
-    ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
-  ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
-    by linarith [min_le_right 1 ((r - s) / 2)]⟩
 
 section Family
 
@@ -324,6 +327,58 @@ theorem exists_forall_norm_fderiv_le_mul_exp_of_laplacian_eq_smul_add {g Φ : P 
   exact ⟨K, hK₀, fun w hw₁ hw₂ ↦
     norm_fderiv_le_of_forall_norm_sub_le hδ (by positivity) (hK w hw₁ hw₂)⟩
 
+/-- **Exponential decay of the derivatives of a family of forced screened solutions, as an
+asymptotic bound.** The form of
+`TauCeti.exists_forall_norm_fderiv_le_mul_exp_of_laplacian_eq_smul_add` along the filters
+`𝓟 (closedBall 0 s) ×ˢ cocompact E`: if eventually along `𝓟 (closedBall 0 (s + δ)) ×ˢ cocompact E`
+the family `g` is `C²`, solves `Δ_z g = V • g + Φ` with `V ≥ a²`, and `V`, `Φ` are
+differentiable, and there `g` and `D Φ` are `O(exp (-c ‖z‖))` and `D V` is bounded, with
+`0 < c < a` and `0 < δ ≤ 1`, then `D g` is `O(exp (-c ‖z‖))` along
+`𝓟 (closedBall 0 s) ×ˢ cocompact E`. -/
+theorem isBigO_fderiv_of_laplacian_eq_smul_add_prod {g Φ : P × E → G} {V : P × E → ℝ}
+    {a c s δ : ℝ} (hc : 0 < c) (hca : c < a) (hδ : 0 < δ) (hδ₁ : δ ≤ 1)
+    (hg : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E, ContDiffAt ℝ 2 g w)
+    (hV : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E, DifferentiableAt ℝ V w)
+    (hΦ : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E, DifferentiableAt ℝ Φ w)
+    (heq : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E,
+      Δ (fun y ↦ g (w.1, y)) w.2 = V w • g w + Φ w)
+    (hVa : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E, a ^ 2 ≤ V w)
+    (hVd : fderiv ℝ V =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E] fun _ ↦ (1 : ℝ))
+    (hΦd : fderiv ℝ Φ =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)))
+    (hgd : g =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖))) :
+    fderiv ℝ g =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun w ↦ Real.exp (-(c * ‖w.2‖)) := by
+  -- Explicit bounds on the region `‖p‖ ≤ s + δ`, `‖z‖ ≥ R`.
+  obtain ⟨Kg, hKg⟩ := hgd.bound
+  obtain ⟨L, hL⟩ := hVd.bound
+  obtain ⟨KΦ, hKΦ⟩ := hΦd.bound
+  obtain ⟨R₂, hR₂⟩ := eventually_principal_closedBall_prod_cocompact_iff.1
+    ((hg.and (hV.and (hΦ.and (heq.and hVa)))).and (hKg.and (hL.and hKΦ)))
+  set R := max R₂ 1
+  -- Split the hypotheses, which hold on the region `‖p‖ ≤ s + δ`, `‖z‖ ≥ R`, into named
+  -- statements.
+  have hfar := fun (w : P × E) (hw₁ : ‖w.1‖ ≤ s + δ) (hw₂ : R ≤ ‖w.2‖) ↦
+    hR₂ w hw₁ ((le_max_left R₂ 1).trans hw₂)
+  simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), abs_one, mul_one, forall_and]
+    at hfar
+  obtain ⟨⟨hgR, hVR, hΦR, heqR, hVaR⟩, hKgR, hLR, hKΦR⟩ := hfar
+  have hρ (w : P × E) : ‖Real.exp (-(c * ‖w.2‖))‖ = Real.exp (-(c * ‖w.2‖)) :=
+    Real.norm_of_nonneg (Real.exp_pos _).le
+  obtain ⟨K, -, hK⟩ := exists_forall_norm_fderiv_le_mul_exp_of_laplacian_eq_smul_add
+    (r := s) (L := max L 0) (Kg := max Kg 0) (KΦ := max KΦ 0) hc hca hδ hδ₁ (le_max_right R₂ 1)
+    (le_max_right _ _) (le_max_right _ _) (le_max_right _ _) hgR hVR hVaR
+    (fun w hw₁ hw₂ ↦ (hLR w hw₁ hw₂).trans (le_max_left _ _)) hΦR
+    (fun w hw₁ hw₂ ↦ (hKΦR w hw₁ hw₂).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))
+    heqR
+    (fun w hw₁ hw₂ ↦ (hKgR w hw₁ hw₂).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))
+  rw [isBigO_iff]
+  refine ⟨K, eventually_principal_closedBall_prod_cocompact_iff.2 ⟨R + 1, fun w hw₁ hw₂ ↦ ?_⟩⟩
+  rw [hρ]
+  exact hK w hw₁ hw₂
+
 end Family
 
 /-- **Exponential decay of the derivative of a forced screened solution.** Let `g : E → G` solve
@@ -400,36 +455,17 @@ private theorem contDiff_expCommutator {ℓ : W → ℝ} (hℓ : ContDiff ℝ �
   ((Real.contDiff_exp.comp hℓ).iteratedFDeriv_right (by simp)).sub
     ((Real.contDiff_exp.comp hℓ).smul (hℓ.iteratedFDeriv_right (by simp)))
 
-private theorem expCommutator_one {ℓ : W → ℝ} (hℓ : ContDiff ℝ ∞ ℓ) : expCommutator ℓ 1 = 0 := by
-  funext x
-  ext m
-  simp [expCommutator, iteratedFDeriv_one_apply, fderiv_exp (hℓ.differentiable (by simp) x)]
-
-/-- The recursion `Cₖ₊₁ = D Cₖ + D (exp ℓ) ⊗ Dᵏ ℓ`, up to the currying isometry. -/
+/-- Since `D (exp ℓ) = exp ℓ • D ℓ`, the commutator `Cₖ₊₁` is the commutator of order `k` of
+`exp ℓ` and `D ℓ`, up to the currying isometry. -/
 private theorem expCommutator_succ {ℓ : W → ℝ} (hℓ : ContDiff ℝ ∞ ℓ) (k : ℕ) :
-    expCommutator ℓ (k + 1) = (continuousMultilinearCurryLeftEquiv ℝ
-      (fun _ : Fin (k + 1) ↦ W) ℝ).symm ∘ fun y ↦ fderiv ℝ (expCommutator ℓ k) y +
-        (fderiv ℝ (fun y ↦ Real.exp (ℓ y)) y).smulRight (iteratedFDeriv ℝ k ℓ y) := by
-  funext y
-  have he : ContDiff ℝ ∞ (fun y ↦ Real.exp (ℓ y)) := Real.contDiff_exp.comp hℓ
-  have hdC : DifferentiableAt ℝ (expCommutator ℓ k) y :=
-    (contDiff_expCommutator hℓ k).differentiable (by simp) y
-  have hdℓ : DifferentiableAt ℝ (iteratedFDeriv ℝ k ℓ) y :=
-    (hℓ.iteratedFDeriv_right (m := 1) (by simp)).differentiable (by simp) y
-  have hde : DifferentiableAt ℝ (fun y ↦ Real.exp (ℓ y)) y := he.differentiable (by simp) y
-  -- Differentiate `Dᵏ (exp ℓ) = Cₖ + exp ℓ • Dᵏ ℓ`.
-  have hDe : fderiv ℝ (iteratedFDeriv ℝ k fun y ↦ Real.exp (ℓ y)) y =
-      fderiv ℝ (expCommutator ℓ k) y + (Real.exp (ℓ y) • fderiv ℝ (iteratedFDeriv ℝ k ℓ) y +
-        (fderiv ℝ (fun y ↦ Real.exp (ℓ y)) y).smulRight (iteratedFDeriv ℝ k ℓ y)) := by
-    have hsplit : (iteratedFDeriv ℝ k fun y ↦ Real.exp (ℓ y)) =
-        fun x ↦ expCommutator ℓ k x + Real.exp (ℓ x) • iteratedFDeriv ℝ k ℓ x := by
-      funext x
-      simp [expCommutator]
-    rw [hsplit]
-    exact (hdC.hasFDerivAt.add (hde.hasFDerivAt.smul hdℓ.hasFDerivAt)).fderiv
-  simp only [expCommutator, iteratedFDeriv_succ_eq_comp_left, Function.comp_apply, hDe, map_add,
-    map_smul]
-  abel
+    expCommutator ℓ (k + 1) = (continuousMultilinearCurryRightEquiv' ℝ k W ℝ).symm ∘
+      iteratedFDerivSmulCommutator (fun y ↦ Real.exp (ℓ y)) (fderiv ℝ ℓ) k := by
+  have hD : fderiv ℝ (fun y ↦ Real.exp (ℓ y)) = fun y ↦ Real.exp (ℓ y) • fderiv ℝ ℓ y :=
+    funext fun y ↦ fderiv_exp (hℓ.differentiable (by simp) y)
+  funext x
+  simp only [expCommutator, iteratedFDerivSmulCommutator_apply, iteratedFDeriv_succ_eq_comp_right,
+    Function.comp_apply, hD]
+  rw [LinearIsometryEquiv.map_sub, LinearIsometryEquiv.map_smul]
 
 /-- Along any filter, the commutators `Cₖ` are `O(ρ)` with their derivatives, as long as the
 derivatives of `ℓ` of order at most `n` are `O(ρ)` and those of `exp ℓ` are bounded, where
@@ -440,65 +476,24 @@ private theorem isBigO_iteratedFDeriv_expCommutator {ℓ : W → ℝ} {l : Filte
       fun _ ↦ (1 : ℝ))
     {k : ℕ} (hk : 1 ≤ k) {j : ℕ} (hjk : j + k ≤ n + 1) :
     iteratedFDeriv ℝ j (expCommutator ℓ k) =O[l] ρ := by
-  have he : ContDiff ℝ ∞ (fun y ↦ Real.exp (ℓ y)) := Real.contDiff_exp.comp hℓ
-  induction k, hk using Nat.le_induction generalizing j with
-  | base =>
-    rw [expCommutator_one hℓ, iteratedFDeriv_zero]
-    exact isBigO_zero _ _
-  | succ k hk ih =>
-    -- The term `D (exp ℓ) ⊗ Dᵏ ℓ`.
-    have hT := (he.fderiv_right (m := ∞) le_rfl).isBigO_iteratedFDeriv_smulRight
-      (hℓ.iteratedFDeriv_right (m := ∞) (i := k) le_rfl) (n := j) (mod_cast le_top)
-      (fun i hi ↦ (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans
-        (hen (i + 1) (by omega)))
-      (fun i hi ↦ (isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv ℓ i k y).le).trans
-        (hℓn (i + k) (by omega)))
-    simp only [one_mul] at hT
-    have hF : iteratedFDeriv ℝ j (fderiv ℝ (expCommutator ℓ k)) =O[l] ρ :=
-      (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans (ih (j := j + 1) (by omega))
-    have hsum : iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ (expCommutator ℓ k) y +
-        (fderiv ℝ (fun y ↦ Real.exp (ℓ y)) y).smulRight (iteratedFDeriv ℝ k ℓ y))
-          =O[l] ρ := by
-      refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans (hF.add hT)
-      rw [fun_iteratedFDeriv_add_apply
-        (((contDiff_expCommutator hℓ k).fderiv_right (m := ∞) le_rfl).contDiffAt.of_le
-          (by simp))
-        (((he.fderiv_right (m := ∞) le_rfl).smulRight
-          (hℓ.iteratedFDeriv_right (m := ∞) (i := k) le_rfl)).contDiffAt.of_le
-            (by simp))]
-    -- The spaces are given explicitly: unifying them against the instances carried by the
-    -- currying isometry otherwise fails.
-    have hiso : ∀ (f : W → W →L[ℝ] W [×k]→L[ℝ] ℝ) (y : W),
-        ‖iteratedFDeriv ℝ j ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ W)
-          ℝ).symm ∘ f) y‖ = ‖iteratedFDeriv ℝ j f y‖ := fun f y ↦
-      LinearIsometryEquiv.norm_iteratedFDeriv_comp_left (𝕜 := ℝ) (E := W)
-        (F := W →L[ℝ] W [×k]→L[ℝ] ℝ) (G := W [×k + 1]→L[ℝ] ℝ) _ f y j
+  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+  -- The spaces are given explicitly, as in
+  -- `isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator`.
+  have hiso (y : W) : ‖iteratedFDeriv ℝ j (expCommutator ℓ (k + 1)) y‖ =
+      ‖iteratedFDeriv ℝ j
+        (iteratedFDerivSmulCommutator (fun y ↦ Real.exp (ℓ y)) (fderiv ℝ ℓ) k) y‖ := by
     rw [expCommutator_succ hℓ k]
-    exact (isBigO_of_le _ fun y ↦ (hiso _ y).le).trans hsum
-
-/-- A bound `‖D (exp ℓ)‖ ≤ L` bounds the derivative of the potential `κ exp ℓ` by
-`|κ| max L 0`. -/
-private theorem norm_fderiv_const_mul_exp_le {ℓ : W → ℝ} (hℓ : ContDiff ℝ ∞ ℓ) {κ L : ℝ} {y : W}
-    (hL : ‖iteratedFDeriv ℝ 1 (fun y ↦ Real.exp (ℓ y)) y‖ ≤ L * ‖(1 : ℝ)‖) :
-    ‖fderiv ℝ (fun y ↦ κ * Real.exp (ℓ y)) y‖ ≤ |κ| * max L 0 := by
-  have he : ContDiff ℝ ∞ (fun y ↦ Real.exp (ℓ y)) := Real.contDiff_exp.comp hℓ
-  rw [fderiv_const_mul (he.differentiable (by simp) y)]
-  refine (ContinuousLinearMap.opNorm_smul_le _ _).trans ?_
-  rw [Real.norm_eq_abs, ← norm_iteratedFDeriv_one]
-  rw [norm_one, mul_one] at hL
-  exact mul_le_mul_of_nonneg_left (hL.trans (le_max_left _ _)) (abs_nonneg κ)
-
-/-- A bound `‖D Cₙ‖ ≤ K ρ` bounds the derivative of the forcing `κ Cₙ` by `|κ| max K 0 ρ`. -/
-private theorem norm_fderiv_const_smul_expCommutator_le {ℓ : W → ℝ} (hℓ : ContDiff ℝ ∞ ℓ)
-    {κ K ρ : ℝ} (hρ : 0 ≤ ρ) {n : ℕ} {y : W}
-    (hK : ‖iteratedFDeriv ℝ 1 (expCommutator ℓ n) y‖ ≤ K * ‖ρ‖) :
-    ‖fderiv ℝ (κ • expCommutator ℓ n) y‖ ≤ |κ| * max K 0 * ρ := by
-  rw [fderiv_const_smul ((contDiff_expCommutator hℓ n).differentiable (by simp) y)]
-  refine (ContinuousLinearMap.opNorm_smul_le _ _).trans ?_
-  rw [Real.norm_eq_abs, ← norm_iteratedFDeriv_one, mul_assoc]
-  rw [Real.norm_of_nonneg hρ] at hK
-  exact mul_le_mul_of_nonneg_left (hK.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hρ))
-    (abs_nonneg κ)
+    exact LinearIsometryEquiv.norm_iteratedFDeriv_comp_left (𝕜 := ℝ) (E := W)
+      (F := W [×k]→L[ℝ] W →L[ℝ] ℝ) (G := W [×k + 1]→L[ℝ] ℝ) _ _ y j
+  refine (isBigO_of_le _ fun y ↦ (hiso y).le).trans ?_
+  rcases k with _ | k
+  · rw [iteratedFDerivSmulCommutator_zero, iteratedFDeriv_zero]
+    exact isBigO_zero _ _
+  obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+  exact isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator (Real.contDiff_exp.comp hℓ)
+    (hℓ.fderiv_right (m := ∞) le_rfl)
+    (fun i hi ↦ (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans
+      (hℓn (i + 1) (by omega))) hen (by omega)
 
 end Commutator
 
@@ -709,42 +704,33 @@ private theorem isBigO_iteratedFDeriv_succ_of_laplacian_eq_exp_sub_one_prod {ℓ
   set e : P × E → ℝ := fun w ↦ Real.exp (ℓ w)
   have he : ContDiff ℝ ∞ e := Real.contDiff_exp.comp hℓ
   obtain ⟨a, hca, hκa⟩ := exists_lt_and_sq_lt hc hcκ
-  -- Explicit bounds on the region `‖p‖ ≤ s + δ`, `‖z‖ ≥ R`.
-  obtain ⟨Kg, hKg⟩ := (hℓn n le_rfl).bound
-  obtain ⟨L, hL⟩ := (hen 1 hn).bound
-  obtain ⟨KΦ, hKΦ⟩ := (isBigO_iteratedFDeriv_expCommutator hℓ hℓn hen hn (j := 1)
-    (Nat.add_comm 1 n).le).bound
+  have hreg : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E, ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
+    eventually_principal_closedBall_prod_cocompact_iff.2
+      ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ⟨by linarith, by linarith⟩⟩
+  -- `Dⁿℓ` solves `Δ_z Dⁿℓ = κ exp ℓ • Dⁿℓ + κ Cₙ`, and `κ exp ℓ` tends to `κ > a²`.
   have hVlim := tendsto_const_mul_exp_of_isBigO (κ := κ) hc
     ((isBigO_of_le _ fun w ↦ norm_iteratedFDeriv_zero.ge).trans (hℓn 0 (Nat.zero_le n)))
-  obtain ⟨R₂, hR₂⟩ := eventually_principal_closedBall_prod_cocompact_iff.1
-    (hKg.and (hL.and (hKΦ.and (hVlim.eventually (le_mem_nhds hκa)))))
-  set R := max (max R₂ 1) (R₁ + 1)
-  have hR : ∀ w : P × E, ‖w.1‖ ≤ s + δ → R ≤ ‖w.2‖ → _ := fun w hw₁ hw₂ ↦
-    hR₂ w hw₁ ((le_max_left _ _).trans ((le_max_left _ _).trans hw₂))
-  have hρ (w : P × E) : ‖Real.exp (-(c * ‖w.2‖))‖ = Real.exp (-(c * ‖w.2‖)) :=
-    Real.norm_of_nonneg (Real.exp_pos _).le
-  obtain ⟨K, -, hK⟩ := exists_forall_norm_fderiv_le_mul_exp_of_laplacian_eq_smul_add
-    (g := iteratedFDeriv ℝ n ℓ) (V := fun w ↦ κ * e w) (Φ := κ • expCommutator ℓ n) (r := s)
-    (L := |κ| * max L 0) (Kg := max Kg 0) (KΦ := |κ| * max KΦ 0) hc hca hδ hδ₁
-    ((le_max_right _ _).trans (le_max_left _ _))
-    (by positivity) (le_max_right _ _) (by positivity)
-    (fun w _ _ ↦ (hℓ.iteratedFDeriv_right (m := 2) (by simp)).contDiffAt)
-    (fun w _ _ ↦ (he.differentiable (by simp) w).const_mul κ)
-    (fun w hw₁ hw₂ ↦ (hR w hw₁ hw₂).2.2.2)
-    (fun w hw₁ hw₂ ↦ norm_fderiv_const_mul_exp_le hℓ (hR w hw₁ hw₂).2.1)
-    (fun w _ _ ↦ ((contDiff_expCommutator hℓ n).differentiable (by simp) w).const_smul κ)
-    (fun w hw₁ hw₂ ↦ norm_fderiv_const_smul_expCommutator_le hℓ (Real.exp_pos _).le
-      (hR w hw₁ hw₂).2.2.1)
-    (fun w hw₁ hw₂ ↦ laplacian_iteratedFDeriv_eq_of_laplacian_eq_exp_sub_one_prod hℓ heq hn
-      (by linarith) (by linarith [le_max_right (max R₂ 1) (R₁ + 1)]))
-    (fun w hw₁ hw₂ ↦ by
-      have := (hR w hw₁ hw₂).1
-      rw [hρ] at this
-      exact this.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))
-  rw [isBigO_iff]
-  refine ⟨K, eventually_principal_closedBall_prod_cocompact_iff.2 ⟨R + 1, fun w hw₁ hw₂ ↦ ?_⟩⟩
-  rw [← norm_fderiv_iteratedFDeriv, hρ]
-  exact hK w hw₁ hw₂
+  -- The potential `κ exp ℓ` has a bounded derivative, and the forcing `κ Cₙ` a decaying one.
+  have hVd : fderiv ℝ (fun w ↦ κ * e w) =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
+      fun _ ↦ (1 : ℝ) :=
+    (((isBigO_of_le _ fun w ↦ (norm_iteratedFDeriv_one e).ge).trans
+      (hen 1 hn)).const_smul_left κ).congr_left fun w ↦
+        (fderiv_const_mul (he.differentiable (by simp) w) κ).symm
+  have hΦd : fderiv ℝ (κ • expCommutator ℓ n) =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
+    (((isBigO_of_le _ fun w ↦ (norm_iteratedFDeriv_one (expCommutator ℓ n)).ge).trans
+      (isBigO_iteratedFDeriv_expCommutator hℓ hℓn hen hn (j := 1)
+        (Nat.add_comm 1 n).le)).const_smul_left κ).congr_left fun w ↦
+        (fderiv_const_smul ((contDiff_expCommutator hℓ n).differentiable (by simp) w) κ).symm
+  obtain ⟨K, hK⟩ := (isBigO_fderiv_of_laplacian_eq_smul_add_prod hc hca hδ hδ₁
+    (.of_forall fun w ↦ (hℓ.iteratedFDeriv_right (m := 2) (by simp)).contDiffAt)
+    (.of_forall fun w ↦ (he.differentiable (by simp) w).const_mul κ)
+    (.of_forall fun w ↦ ((contDiff_expCommutator hℓ n).differentiable (by simp) w).const_smul κ)
+    (hreg.mono fun w hw ↦
+      laplacian_iteratedFDeriv_eq_of_laplacian_eq_exp_sub_one_prod hℓ heq hn hw.1 hw.2)
+    (hVlim.eventually (le_mem_nhds hκa)) hVd hΦd (hℓn n le_rfl)).bound
+  -- `‖D Dⁿℓ‖ = ‖Dⁿ⁺¹ℓ‖`; the two operator norms do not unify for `IsBigO.trans`.
+  exact .of_bound K (hK.mono fun w hw ↦ by rwa [← norm_fderiv_iteratedFDeriv])
 
 /-- **All derivatives of a smooth family.** For a smooth family solving `Δ_z ℓ = κ (exp ℓ - 1)`
 on the region `‖p‖ < r₂`, `‖z‖ > R₁` and decaying like `exp (-c ‖z‖)` uniformly for `‖p‖ ≤ s`,
@@ -831,33 +817,17 @@ theorem exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_exp_sub_one
   -- `ℓ'` solves the equation and decays on the region.
   have heq' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ →
       Δ (fun y ↦ ℓ' (w.1, y)) w.2 = κ * (Real.exp (ℓ' w) - 1) := fun w hw₁ hw₂ ↦ by
-    have ht : Tendsto (fun y : E ↦ (w.1, y)) (𝓝 w.2) (𝓝 w) := by
-      simpa using (continuous_const.prodMk continuous_id).tendsto w.2
-    have hnear : (fun y ↦ ℓ' (w.1, y)) =ᶠ[𝓝 w.2] fun y ↦ ℓ (w.1, y) :=
-      ht.eventually (hagree w hw₁ hw₂)
-    rw [(laplacian_congr_nhds hnear).eq_of_nhds, (hagree w hw₁ hw₂).eq_of_nhds]
+    rw [laplacian_comp_prodMk_congr (hagree w hw₁ hw₂), (hagree w hw₁ hw₂).eq_of_nhds]
     exact heq w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
   have hdec' : ∀ s < r₂, ℓ' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
-      fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦ by
-    refine IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
-      ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
-    have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ := ⟨by linarith, by linarith⟩
-    rw [(hagree w hw.1 hw.2).eq_of_nhds, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact hdec w (hR₀ w hw.1 hw.2).1 (hR₀ w hw.1 hw.2).2
-  have hO := (isBigO_iteratedFDeriv_of_laplacian_eq_exp_sub_one_prod hc hcκ hℓ' heq' hdec' n r
-    hr₂).1
-  -- One constant for the finitely many orders `j ≤ n`.
-  obtain ⟨C, hC⟩ := (isBigO_pi (f := fun w (j : Fin (n + 1)) ↦ ‖iteratedFDeriv ℝ j ℓ' w‖).2
-    fun j ↦ (hO j (Nat.lt_succ_iff.1 j.isLt)).norm_left).bound
-  obtain ⟨R, hR⟩ := eventually_principal_closedBall_prod_cocompact_iff.1 hC
-  refine ⟨C, max R (R₁ + 1), fun w hw₁ hw₂ j hj ↦ ?_⟩
-  have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
-    ⟨by linarith, by linarith [le_max_right R (R₁ + 1)]⟩
-  have h := (norm_le_pi_norm (fun j : Fin (n + 1) ↦ ‖iteratedFDeriv ℝ j ℓ' w‖)
-    ⟨j, Nat.lt_succ_of_le hj⟩).trans (hR w hw₁ ((le_max_left _ _).trans hw₂))
-  rw [((hagree w hw.1 hw.2).iteratedFDeriv ℝ j).eq_of_nhds, norm_norm,
-    Real.norm_of_nonneg (Real.exp_pos _).le] at h
-  exact h
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦
+    isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le
+      (fun _ ↦ (Real.exp_pos _).le) (K := K) hs
+      (fun w h₁ h₂ ↦ (hagree w h₁ h₂).eq_of_nhds) fun w h₁ h₂ ↦ by
+        rw [Real.norm_eq_abs]
+        exact hdec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+  exact exists_forall_norm_iteratedFDeriv_le_mul_exp_of_isBigO hr₂ hagree
+    (isBigO_iteratedFDeriv_of_laplacian_eq_exp_sub_one_prod hc hcκ hℓ' heq' hdec' n r hr₂).1
 
 end FamilyExp
 

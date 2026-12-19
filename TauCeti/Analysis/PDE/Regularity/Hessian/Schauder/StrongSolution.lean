@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.MeanOscillation
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.Sobolev.W1p.GradientMeanOscillation
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.SpecificLimits.CampanatoIteration
@@ -17,6 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Hölder continuity of the Hessian of strong solutions with Hölder coefficients
@@ -42,6 +44,12 @@ where `C` depends only on `n`, `α`, `β`, `λ`, `Λ` and a bound `M ≥ R^α K_
 not be symmetric. Since the precise representative agrees with `D²u` almost everywhere on `Ω`
 (`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`), the weak Hessian has a
 representative which is `β`-Hölder on `S`; for `α < 1` the exponent `β = α` is allowed.
+
+Dividing `a` and `f` by `λ` leaves the strong solutions unchanged and normalizes the ellipticity
+constants to `1` and `Λ / λ`. So the estimate also holds with a constant depending only on `n`,
+`α`, `β`, a bound for the ratio `Λ / λ` and a bound `M ≥ R^α K_a / λ`, with `K_f / λ` in place of
+`K_f`
+(`PDE.exists_holderOnWith_preciseRepresentative_iteratedGradient_of_sum_mul_inner_eq_of_le_mul`).
 
 The interior Schauder estimate
 `TauCeti.PDE.exists_holderOnWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_holderOnWith`
@@ -864,6 +872,65 @@ theorem exists_holderOnWith_preciseRepresentative_iteratedGradient_of_sum_mul_in
       (hfK.mono (ball_subset_thickening hz R))
       (ae_restrict_of_ae_restrict_of_subset (ball_subset_thickening hz R) heq) (hball z hz) hR hM
       hdata (hV z hz) t ht htθ).trans_eq (by ring)
+
+/-! ### Normalizing the ellipticity constant
+
+Dividing `a` and `f` by `λ > 0` does not change the strong solutions of `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` and
+turns the ellipticity constants `λ`, `Λ` into `1`, `Λ / λ`. The interior estimate therefore holds
+with a constant depending on `λ` and `Λ` only through the ratio `Λ / λ`, once the Hölder constants
+of `a` and `f` are measured relative to `λ`. -/
+
+/-- **Interior Schauder estimate for strong solutions, normalized by the ellipticity constant.**
+Let `0 < β < 1` with `β ≤ α`. For every bound `ratio` of the ellipticity ratio `Λ / λ` and every
+bound `M` there is a constant `C`, depending only on `n`, `α`, `β`, `ratio` and `M`, such that the
+following holds. Let `Ω ⊆ ℝ^{n+1}` be open, let `S` be a set whose open `R`-thickening `S_R` lies in
+`Ω`, and let `u ∈ W^{2,2}(Ω)` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `S_R`. Let `a` be
+uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ` at the points of `S`, and let `a` and `f` be
+`α`-Hölder on `S_R` with constants `K_a` and `K_f`, the oscillation of `a` measured in the operator
+norm of the attached bilinear forms, where `K_a R^α ≤ M λ`. Then the precise representative of
+`D²u` is `β`-Hölder on `S`, with constant
+
+`C ((K_f / λ) R^{α-β} + R^{-(n+1)/2-β} ‖D²u‖_{L²(Ω)})`.
+
+Replacing `(a, f)` by `(a / λ, f / λ)` leaves the strong solutions unchanged, so the estimate is
+invariant under this normalization: `λ` and `Λ` enter only through `Λ / λ`, while the Hölder
+constants of `a` and `f` are measured relative to `λ`. Compare
+`exists_holderOnWith_preciseRepresentative_iteratedGradient_of_sum_mul_inner_eq`, whose constant
+depends on `λ`, `Λ` and `M` separately. -/
+theorem exists_holderOnWith_preciseRepresentative_iteratedGradient_of_sum_mul_inner_eq_of_le_mul
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) (ratio M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+      {u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega 2 2}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Ka Kf : ℝ≥0}
+      {S : Set (EuclideanSpace ℝ (Fin (n + 1)))} {R lam Lam : ℝ},
+      UniformlyEllipticOn S a lam Lam → Lam ≤ ratio * lam →
+      HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (thickening R S) →
+      HolderOnWith Kf α f (thickening R S) → (Ka : ℝ) * R ^ (α : ℝ) ≤ M * lam →
+      (∀ᵐ x ∂(volume.restrict (thickening R S)), ∑ i, ∑ j, a x i j *
+        ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+          f x) →
+      0 < R → thickening R S ⊆ Omega →
+        HolderOnWith (C * (Kf / lam * R ^ ((α : ℝ) - β) +
+            R ^ (-(((n : ℝ) + 1) / 2 + β)) * ‖Wkp.iteratedGradient 1 u‖)).toNNReal β
+          (preciseRepresentative volume (Wkp.iteratedGradient 1 u :
+            EuclideanSpace ℝ (Fin (n + 1)) →
+              EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))) S := by
+  obtain ⟨C, hC, hmain⟩ :=
+    exists_holderOnWith_preciseRepresentative_iteratedGradient_of_sum_mul_inner_eq (n := n) hβ hβ1
+      hβα (lam := 1) (Lam := ratio) (M := M)
+  refine ⟨C, hC, fun {Omega u a f Ka Kf S R lam Lam} h hratio haK hfK hM heq hR hRS => ?_⟩
+  have hlam := h.pos
+  have heq' : ∀ᵐ x ∂(volume.restrict (thickening R S)), ∑ i, ∑ j, (lam⁻¹ • a) x i j *
+      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+        (lam⁻¹ • f) x := by
+    filter_upwards [heq] with x hx
+    simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, hx]
+  have hH := hmain (h.inv_smul_of_le_mul hratio) (haK.matrixBilinearForm_const_smul lam⁻¹)
+    (hfK.smul lam⁻¹)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hM) heq' hR hRS
+  simpa only [NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le),
+    div_eq_mul_inv] using hH
 
 end PDE
 

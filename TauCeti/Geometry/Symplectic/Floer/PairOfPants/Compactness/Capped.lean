@@ -133,7 +133,10 @@ disc of radius `T` every solution is `J₀`-holomorphic with area at most `A + 2
 (`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`, in the same
 namespace), which is what both statements at the pole use. That theorem applies, over a compact
 window, the statement for any measurable set on which the data are standard
-(`isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq`, in the same namespace). When the
+(`isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq`, in the same namespace), whose
+holomorphy at a single point where the data are standard is
+`isComplexLinearMap_perturbedMFDeriv_zero_of_cappedComparison_eq`, in the namespace
+`TauCeti.SmoothTwoForm.Compatible`. When the
 neck length at `R` is at most `L`, the data are standard outside the disc of radius
 `2 exp (2π (L + 3))` (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
 `cappedComparison_eq_of_lt_norm`); with `L = R` for `R ≥ 0`, this is what the pole at the long-neck
@@ -451,6 +454,30 @@ theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J
   exact ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦
     h₀.cappedComparison_eq_of_lt_norm J hJ ((le_abs_self _).trans (by simpa using hL₀ R hR)) hw⟩
 
+/-- **Solutions of the capped comparison family are `J₀`-holomorphic where its data are
+standard.** At a point `z` of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere where the datum
+`K_R` vanishes and the structure `J_R` is the base structure `J₀`, a solution `u` of the Floer
+equation `(du - X_{K_R})^{0,1} = 0` for the structures `J_R(z, u)` of the comparison family solves
+the Cauchy–Riemann equation `∂ₜu = J₀(u) ∂ₛu` at `z`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_zero_of_cappedComparison_eq (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    {R : ℝ} {u : ℝ × ℝ → M} {z : ℝ × ℝ}
+    (hstd : (∀ x, cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0) ∧
+      h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z) = J₀)
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.cappedComparisonAlmostComplex J hJ R
+        (equivRealProdCLM.symm z)).almostComplexStructureAt (u z))
+      (σ.perturbedMFDeriv
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (u z))
+      (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap := by
+  have hzero (v : ℂ) : (fun x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x v) =
+      fun _ ↦ 0 := funext fun x ↦ by simp [hstd.1 x]
+  rwa [hstd.2, σ.perturbedMFDeriv_congr_perturbation u (Ks' := fun _ _ ↦ 0) (Kt' := fun _ _ ↦ 0)
+    (hzero 1) (hzero Complex.I)] at hfl
+
 end TauCeti.SmoothTwoForm.Compatible
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
@@ -633,10 +660,8 @@ theorem isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq
           u z := by
     rw [ω.floerEnergyDensity_congr_perturbation u (Ks' := fun _ _ ↦ 0)
       (Kt' := fun _ _ ↦ 0) (hzero hz 1) (hzero hz Complex.I), floerEnergyDensity_zero]
-  refine ⟨fun z hz ↦ ?_, ?_⟩
-  · have h := hfl z
-    rwa [(hstd z hz).2, ω.perturbedMFDeriv_congr_perturbation u (Ks' := fun _ _ ↦ 0)
-      (Kt' := fun _ _ ↦ 0) (hzero hz 1) (hzero hz Complex.I)] at h
+  refine ⟨fun z hz ↦
+    h₀.isComplexLinearMap_perturbedMFDeriv_zero_of_cappedComparison_eq J hJ (hstd z hz) (hfl z), ?_⟩
   · -- The area over `S` is at most the energy, which exceeds the total area by at most
     -- `2 (B₀ + B₁ + B_∞)`.
     exact (setIntegral_congr_fun hS fun z hz ↦ hdens z hz).trans_le

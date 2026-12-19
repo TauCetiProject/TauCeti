@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Localization.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+public import TauCeti.RingTheory.TensorProduct.Quotient
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.Module.LinearMap.CompHom
 
@@ -46,6 +48,10 @@ in particular, extension preserves injectivity of `f` without requiring its imag
 
 The image of a base change map spans its target over the extended scalars, and for any `R'`-module
 `P` the tensors `p ⊗ f m` generate `P ⊗[R'] M'` additively.
+
+Power annihilation of a universal multiplication kernel descends to membership in extended
+ideals after changing the intermediate base, using `Algebra.TensorProduct.baseChangeTensorEquiv`
+from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 
 ## Main results
 
@@ -476,3 +482,114 @@ theorem eq_liftₛₗ_iff (f : M →ₛₗ[γ] N) (g : M' →ₛₗ[γ'] N) :
 end LiftSemilinear
 
 end IsBaseChange
+
+open TensorProduct
+
+namespace Algebra.TensorProduct
+
+attribute [local instance] rightAlgebra
+
+variable {R₀ R₁ S₀ : Type*} [CommRing R₀] [CommRing R₁] [CommRing S₀] [Algebra R₀ R₁]
+  [Algebra R₀ S₀]
+variable {A : Type*} [CommRing A] [Algebra R₀ A]
+
+variable (M : Type*) [AddCommGroup M] [Module R₀ M]
+    [Module R₁ M] [Module A M] [IsScalarTower R₀ R₁ M] [IsScalarTower R₀ A M]
+
+/-- The comparison `baseChangeTensorEquiv` with the module over `S₀` taken to be `S₀` itself,
+composed with the unit isomorphisms `(T ⊗[S₀] S₀) ≅ T`. -/
+private def baseChangeTensorSelfEquiv :
+    (R₁ ⊗[R₀] S₀) ⊗[R₁] M ≃ₗ[R₀] (A ⊗[R₀] S₀) ⊗[A] M :=
+  (AlgebraTensorModule.congr (AlgebraTensorModule.rid S₀ (R₁ ⊗[R₀] S₀) _).symm
+      (LinearEquiv.refl R₁ M)).restrictScalars R₀ ≪≫ₗ
+    ((baseChangeTensorEquiv (A := R₁) (B := A) (M := S₀) (N := M)).symm.restrictScalars R₀) ≪≫ₗ
+    (AlgebraTensorModule.congr (AlgebraTensorModule.rid S₀ (A ⊗[R₀] S₀) _)
+      (LinearEquiv.refl A M)).restrictScalars R₀
+
+private theorem baseChangeTensorSelfEquiv_smul [Algebra R₁ A] [IsScalarTower R₀ R₁ A]
+    [IsScalarTower R₁ A M] (s : R₁ ⊗[R₀] S₀) (y : (R₁ ⊗[R₀] S₀) ⊗[R₁] M) :
+    baseChangeTensorSelfEquiv M (s • y) =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A) (AlgHom.id R₀ S₀) s •
+        baseChangeTensorSelfEquiv (A := A) M y := by
+  simp only [baseChangeTensorSelfEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.restrictScalars_apply, map_smul, baseChangeTensorEquiv_symm_smul]
+
+end Algebra.TensorProduct
+
+namespace Algebra.TensorProduct
+
+attribute [local instance] rightAlgebra
+
+/-- If powers of `g` kill the kernel of multiplication by `f` after tensoring with every
+module over `R₁`, the same implication holds for their images modulo each extended ideal
+after changing the intermediate base from `R₁` to `A`. -/
+theorem exists_pow_map_mul_mem_map_of_universal_kernel
+    {R₀ R₁ S₀ : Type*} {A : Type u} [CommRing R₀] [CommRing R₁]
+    [CommRing A] [CommRing S₀] [Algebra R₀ R₁] [Algebra R₀ A]
+    [Algebra R₁ A] [IsScalarTower R₀ R₁ A] [Algebra R₀ S₀]
+    (f g : R₁ ⊗[R₀] S₀)
+    (h : ∀ (N : Type u) [AddCommGroup N] [Module R₁ N]
+      (x : (R₁ ⊗[R₀] S₀) ⊗[R₁] N), f • x = 0 → ∃ n : ℕ, g ^ n • x = 0)
+    (I : Ideal A) (x : A ⊗[R₀] S₀) :
+    let ι := Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A) (AlgHom.id R₀ S₀)
+    ι f * x ∈ I.map (algebraMap A _) → ∃ n : ℕ, (ι g) ^ n * x ∈ I.map (algebraMap A _) := by
+  dsimp only
+  let e := baseChangeTensorSelfEquiv (R₀ := R₀) (A := A) (S₀ := S₀) (R₁ := R₁) (A ⧸ I)
+  set y := e.symm (x ⊗ₜ[A] (1 : A ⧸ I))
+  intro hx
+  have hy : f • y = 0 := by
+    apply e.injective
+    rw [baseChangeTensorSelfEquiv_smul, LinearEquiv.apply_symm_apply, LinearEquiv.map_zero,
+      smul_tmul', smul_eq_mul, Ideal.tmul_one_eq_zero_iff_mem_map]
+    exact hx
+  obtain ⟨n, hn⟩ := h (A ⧸ I) y hy
+  refine ⟨n, (I.tmul_one_eq_zero_iff_mem_map _).mp ?_⟩
+  have hpow := congr(e $hn)
+  rw [baseChangeTensorSelfEquiv_smul, LinearEquiv.apply_symm_apply, LinearEquiv.map_zero, map_pow,
+    smul_tmul', smul_eq_mul] at hpow
+  exact hpow
+
+/-- A containment of scalar kernels is preserved when changing the intermediate base ring. -/
+lemma smul_eq_zero_imp_of_baseChange {R₀ R₁ A S₀ : Type*}
+    [CommRing R₀] [CommRing R₁] [CommRing A] [CommRing S₀]
+    [Algebra R₀ R₁] [Algebra R₀ A] [Algebra R₁ A] [Algebra R₀ S₀] [IsScalarTower R₀ R₁ A]
+    (M : Type*) [AddCommGroup M] [Module R₀ M] [Module R₁ M] [Module A M]
+    [IsScalarTower R₀ R₁ M] [IsScalarTower R₀ A M] [IsScalarTower R₁ A M]
+    (f t : R₁ ⊗[R₀] S₀)
+    (h : ∀ x : (A ⊗[R₀] S₀) ⊗[A] M,
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A)
+        (AlgHom.id R₀ S₀) f • x = 0 →
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A)
+        (AlgHom.id R₀ S₀) t • x = 0) :
+    ∀ x : (R₁ ⊗[R₀] S₀) ⊗[R₁] M,
+      f • x = 0 → t • x = 0 := by
+  intro x hv
+  apply (Algebra.TensorProduct.baseChangeTensorSelfEquiv (A := A) M).injective
+  rw [Algebra.TensorProduct.baseChangeTensorSelfEquiv_smul, LinearEquiv.map_zero]
+  apply h
+  rw [← Algebra.TensorProduct.baseChangeTensorSelfEquiv_smul, hv, LinearEquiv.map_zero]
+
+end Algebra.TensorProduct
+
+/-- A scalar-kernel description over an algebra restricts to each intermediate subalgebra
+through the corresponding map of tensor products. -/
+lemma Subalgebra.ker_algebraMap_eq_comap_comap_tensorProductMap_val
+    {R₀ A S₀ K : Type*} [CommRing R₀] [CommRing A]
+    [CommRing S₀] [CommRing K] [Algebra R₀ A] [Algebra R₀ S₀]
+    [Algebra A K] (R₁ : Subalgebra R₀ A)
+    (prime : Ideal (A ⊗[R₀] S₀))
+    (hK : RingHom.ker (algebraMap A K) =
+      prime.comap (algebraMap A (A ⊗[R₀] S₀))) :
+    RingHom.ker (algebraMap R₁ K) =
+      (prime.comap (Algebra.TensorProduct.map R₁.val (AlgHom.id R₀ S₀)).toRingHom).comap
+        (algebraMap R₁ (R₁ ⊗[R₀] S₀)) := by
+  let ι := (Algebra.TensorProduct.map R₁.val (AlgHom.id R₀ S₀)).toRingHom
+  -- Express the scalar maps as inclusions so tensor-map naturality can rewrite them.
+  change RingHom.ker ((algebraMap A K).comp R₁.val.toRingHom) =
+    (prime.comap ι).comap Algebra.TensorProduct.includeLeftRingHom
+  have h := congrArg (Ideal.comap R₁.val.toRingHom) hK
+  -- Use the same explicit inclusion to normalize the contracted kernel equality.
+  change (RingHom.ker (algebraMap A K)).comap R₁.val.toRingHom =
+    (prime.comap Algebra.TensorProduct.includeLeftRingHom).comap R₁.val.toRingHom at h
+  simpa only [RingHom.comap_ker, Ideal.comap_comap, ι, AlgHom.toRingHom_eq_coe,
+    Algebra.TensorProduct.map_comp_includeLeftRingHom] using h

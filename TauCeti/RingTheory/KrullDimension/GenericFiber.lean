@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.MvPolynomial.Localization
+import TauCeti.RingTheory.Jacobson.DimensionLEOne
 import TauCeti.RingTheory.Jacobson.FiniteType
 import TauCeti.RingTheory.KrullDimension.Localization
 
@@ -31,6 +32,8 @@ of `Y_ℚ` in `𝔸ⁿ_ℚ`, where elimination over a field applies.
 ## Main results
 
 * `TauCeti.ringKrullDim_quotient_map_map_algebraMap_add_one_le`: `dim Y_K + 1 ≤ dim Y`.
+* `TauCeti.ringKrullDim_quotient_map_map_intCastRingHom_le`: for `R = ℤ`, if `Y` has dimension at
+  most `d + 1`, then `Y_ℚ` has dimension at most `d`.
 -/
 
 public section
@@ -56,5 +59,20 @@ theorem ringKrullDim_quotient_map_map_algebraMap_add_one_le [IsDomain R] [IsJaco
   obtain ⟨r, hr, hrP⟩ := exists_C_mem_of_isMaximal hR P
   exact Set.not_disjoint_iff.mpr
     ⟨C r, Submonoid.mem_map_of_mem _ (mem_nonZeroDivisors_of_ne_zero hr), hrP⟩
+
+/-- If `Y = Spec (ℤ[σ] ⧸ I)` has Krull dimension at most `d + 1`, its generic fibre
+`ℚ[σ] ⧸ I ℚ[σ]` has Krull dimension at most `d`. -/
+theorem ringKrullDim_quotient_map_map_intCastRingHom_le [Finite σ] (I : Ideal (MvPolynomial σ ℤ))
+    {d : ℕ} (hd : ringKrullDim (MvPolynomial σ ℤ ⧸ I) ≤ d + 1) :
+    ringKrullDim (MvPolynomial σ ℚ ⧸ I.map (map (Int.castRingHom ℚ))) ≤ d := by
+  have h := (ringKrullDim_quotient_map_map_algebraMap_add_one_le (K := ℚ) Int.not_isField I).trans
+    hd
+  rw [algebraMap_int_eq] at h
+  generalize ringKrullDim (MvPolynomial σ ℚ ⧸ I.map (map (Int.castRingHom ℚ))) = D at h ⊢
+  induction D using WithBot.recBotCoe with
+  | bot => exact bot_le
+  | coe D =>
+    norm_cast at h ⊢
+    exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h
 
 end TauCeti

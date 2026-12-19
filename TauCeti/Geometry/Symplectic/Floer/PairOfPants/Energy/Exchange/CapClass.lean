@@ -85,7 +85,7 @@ open Floer
 
 variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
@@ -255,9 +255,7 @@ theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_su
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu₁ hw
   -- The area density of `u ∘ Φ_c` is integrable, by the change of variables along `Φ_c`.
-  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu₁ hs subset_rfl).1
-    (by simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA)
-  simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu₁ hA
   have hRv := integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hv.continuousOn
   have key := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action
     (K := pairOfPantsPerturbation H) (T₀ := 2)

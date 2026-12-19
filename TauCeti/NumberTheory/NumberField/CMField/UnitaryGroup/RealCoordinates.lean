@@ -434,13 +434,8 @@ private theorem infiniteAdeleTrace_realCoord [DecidableEq n] (s : n → ℤˣ)
   have hR (v : InfinitePlace E × n → ℂ) (i : n) :
       φ (W.realCoord v i) = W.realScale w * v (w, i) := by
     rw [← hφ, completionEmbedding_realCoord_apply]
-  have hdiag (t : E) : φ (algebraMap E (InfiniteAdeleRing E) t) = Φ.embedding w t := by
-    rw [← hφ]
-    -- the component at `w` of the diagonal image of `t` is, by definition, the image of `t` in
-    -- the completion `E_w`
-    exact Φ.completionEmbedding_algebraMap w t
   have ht : φ (algebraMap E (InfiniteAdeleRing E) (W.j / 2)) = Complex.I * (w W.j : ℂ) / 2 := by
-    rw [hdiag, map_div₀, hj, map_ofNat]
+    rw [Φ.infiniteAdeleToComplex_algebraMap, map_div₀, hj, map_ofNat]
   rw [hφ]
   simp only [mulVec_diagonal, dotProduct, Pi.star_apply, map_mul, _root_.map_sum, map_intCast,
     hstar, hR, ht, Complex.conj_ofReal]

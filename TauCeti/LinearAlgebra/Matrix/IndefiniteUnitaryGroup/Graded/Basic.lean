@@ -748,6 +748,14 @@ theorem gradedSplitEquiv_gradedBesselFrameIndex {ϱ : ℕ} (i : Fin (ϱ + 1)) :
   | cast a =>
     simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, a.isLt]
 
+omit [Zero R] [One R] [Neg R] [DecidableEq X] in
+/-- Along `gradedSplitEquiv X ϱ`, a string index `a : Fin (2 * ϱ + 1)` with `a.val ≤ ϱ` maps to
+the split Bessel frame index `besselFrame ⟨a.val, by omega⟩`. -/
+theorem gradedSplitEquiv_inr_eq_besselFrame {ϱ : ℕ} {a : Fin (2 * ϱ + 1)} (ha : a.val ≤ ϱ) :
+    gradedSplitEquiv X ϱ (.inr a) = besselFrame ⟨a.val, by omega⟩ := by
+  simpa [gradedBesselFrameIndex_apply] using
+    gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨a.val, by omega⟩
+
 end Split
 
 section SplitUnitary

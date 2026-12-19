@@ -16,8 +16,9 @@ In a reduced commutative monoid with zero, powers can be cancelled from annihila
 if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
 `0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
 a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
-`n`. In a `MulZeroClass`, two products with an `if _ then _ else 0` factor agree when the
-conditions are equivalent and the products of the branches agree under the condition.
+`n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. In a `MulZeroClass`, two products with an
+`if _ then _ else 0` factor agree when the conditions are equivalent and the products of the
+branches agree under the condition.
 
 ## Main results
 
@@ -33,6 +34,8 @@ conditions are equivalent and the products of the branches agree under the condi
   `t ^ a * t ^ (b - a).toNat = t ^ b`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
+* `TauCeti.pow_mul_inv_pow_sub_one`: in a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for
+  `n ≠ 0`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
@@ -102,6 +105,14 @@ theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRigh
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · exact mul_right_cancel₀ hz (by rw [pow_sub_one_mul hm, h, one_mul])
+
+/-- In a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for `n ≠ 0`. There is no hypothesis on `a`:
+both sides vanish when `a = 0`. -/
+theorem pow_mul_inv_pow_sub_one {G₀ : Type*} [GroupWithZero G₀] (a : G₀) {n : ℕ} (hn : n ≠ 0) :
+    a ^ n * a⁻¹ ^ (n - 1) = a := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [hn]
+  rw [← mul_pow_sub_one hn a, mul_assoc, inv_pow, mul_inv_cancel₀ (pow_ne_zero _ ha), mul_one]
 
 /-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
 powers are equal. For example, two ring maps to a field agree on an element once they agree on two

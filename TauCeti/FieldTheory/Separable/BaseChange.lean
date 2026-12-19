@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.FieldTheory.Separable.Adjoin
+import TauCeti.FieldTheory.Separable.AlgHom
 
 /-!
 # Separability of quotients of base-changed separable algebras
@@ -46,10 +47,7 @@ theorem isSeparable_of_surjective_of_isSeparable {K₀ L K E : Type*}
   -- Every generator `jL l` is annihilated by `minpoly K₀ l`, hence separable over `K₀` and `K`.
   have hsep_s : ∀ x ∈ s, IsSeparable K x := by
     rintro _ ⟨l, rfl⟩
-    have hl : IsSeparable K₀ l := Algebra.IsSeparable.isSeparable K₀ l
-    have haeval : Polynomial.aeval (jL l) (minpoly K₀ l) = 0 := by
-      rw [Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]
-    exact IsSeparable.tower_top K (hl.of_dvd (minpoly.dvd K₀ (jL l) haeval))
+    exact IsSeparable.tower_top K ((Algebra.IsSeparable.isSeparable K₀ l).algHom jL)
   have hsep_adj : Algebra.IsSeparable K (Algebra.adjoin K s) :=
     (Set.Pairwise.isSeparable_adjoin_iff fun _ _ _ _ _ ↦ Commute.all _ _).mpr hsep_s
   -- Because `φ` is surjective and `k ⊗ l = k • (1 ⊗ l)`, `s` generates `E` as a `K`-algebra.

@@ -14,15 +14,24 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.Pullback
+public import TauCeti.CategoryTheory.Comma.Over.KanExtension
+public import TauCeti.CategoryTheory.Comma.Over.Preorder
 import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 
 /-!
 # Extension by zero on a lower interval
 
-For a preordered set `P` and `U : P`, a presheaf on `Over U` with values in a category with a
-zero object extends to `P` by assigning zero outside the lower interval of `U`. This extension
-preserves finite limits and colimits and is left adjoint to restriction. For the open subsets of
-a space, sheafifying this construction gives extension by zero along an open inclusion.
+Let `U` be a subterminal object, so the forgetful functor `Over.forget U` is full.
+Restriction of presheaves to `Over U` has a left adjoint when the coefficient category has
+an initial object (see `TauCeti.CategoryTheory.hasPointwiseLeftKanExtension_overForget_op`).
+With sheafification on the ambient site, restriction of sheaves also has a left adjoint.
+This applies in particular to sheaves of sets.
+
+Every object of a preordered set `P` is subterminal. For coefficients with a zero object and
+zero morphisms we also give an explicit presheaf model, assigning zero outside the lower
+interval of `U`. It preserves colimits and, when the coefficients have finite limits, preserves
+finite limits as well. For the open subsets of a space, sheafifying this construction gives
+extension by zero along an open inclusion.
 
 The sheaf exactness instance supports the comparison of cohomology on an open with cohomology
 of the restricted sheaf in `TauCeti.CategoryTheory.Sites.SheafCohomology.Over`.
@@ -35,8 +44,7 @@ of the restricted sheaf in `TauCeti.CategoryTheory.Sites.SheafCohomology.Over`.
   left adjoint to restriction is the sheafification of the presheaf extension by zero.
 * `TauCeti.CategoryTheory.SheafExtensionByZero.preservesFiniteLimits_sheafPullback`: left
   exactness of Mathlib's canonical extension functor for sheaves with values in a category with
-  a zero object and finite limits, the case `Over.forget U` of
-  `CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful`.
+  a zero object and finite limits, assuming left exact sheafification.
 
 ## References
 
@@ -52,6 +60,15 @@ namespace TauCeti.CategoryTheory
 universe u v w
 
 noncomputable section
+
+/-- Extension by zero from the slice over a subterminal object preserves finite limits.
+In particular, this applies to extension from a lower interval on a preorder site. -/
+instance SheafExtensionByZero.preservesFiniteLimits_sheafPullback {C : Type*} [Category* C]
+    (X : C) [(Over.forget X).Full] {D : Type v} [Category.{w} D] [HasZeroObject D]
+    (J : GrothendieckTopology C) [HasSheafify J D] [HasFiniteLimits D] :
+    PreservesFiniteLimits ((Over.forget X).sheafPullback D (J.over X) J) :=
+  _root_.CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful
+    (.ofFullyFaithful (Over.forget X)) (overForget_essImage_of_hom X) (J.over X) J
 
 variable {P : Type u} [Preorder P] (U : P)
 
@@ -255,41 +272,18 @@ end PresheafExtensionByZero
 namespace SheafExtensionByZero
 
 variable {D : Type v} [Category.{w} D] [HasZeroObject D] [HasZeroMorphisms D]
-  (J : GrothendieckTopology P) [HasSheafify J D]
+  (J : GrothendieckTopology P) [HasWeakSheafify J D]
 
-private def extension : Sheaf (J.over U) D ⥤ Sheaf J D :=
-  sheafToPresheaf (J.over U) _ ⋙ PresheafExtensionByZero.functor U ⋙ presheafToSheaf J _
-
-private def extensionAdjunction : extension U J ⊣ J.overPullback D U :=
-  ((PresheafExtensionByZero.adjunction U).comp (sheafificationAdjunction J D)).restrictFullyFaithful
-    (fullyFaithfulSheafToPresheaf (J.over U) _) (Functor.FullyFaithful.id _)
-    (Iso.refl _) (Iso.refl _)
-
-/-- On a preorder site, restriction to a lower interval has a left adjoint. -/
-instance isRightAdjoint_sheafPushforwardContinuous_forget :
-    ((Over.forget U).sheafPushforwardContinuous D (J.over U) J).IsRightAdjoint :=
-  (extensionAdjunction U J).isRightAdjoint
-
-/-- On a preorder site, Mathlib's canonical left adjoint to restriction to a lower interval is the
-sheafification of the presheaf extension by zero. -/
+/-- On a preorder site, the canonical left adjoint to restriction to a lower interval is the
+sheafification of the explicit presheaf extension by zero. -/
 def sheafPullbackIsoSheafify :
     (Over.forget U).sheafPullback D (J.over U) J ≅
       sheafToPresheaf (J.over U) D ⋙ PresheafExtensionByZero.functor U ⋙ presheafToSheaf J D :=
   ((Over.forget U).sheafAdjunctionContinuous D (J.over U) J).leftAdjointUniq
-    (extensionAdjunction U J)
-
-variable [HasFiniteLimits D]
-
-/-- On a preorder site, the left adjoint to restriction to a lower interval is exact.
-In particular, this applies to extension by zero along an open inclusion. This is the case
-`Over.forget U` of `CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful`:
-the lower interval of `U` is closed downward. -/
-instance preservesFiniteLimits_sheafPullback :
-    PreservesFiniteLimits ((Over.forget U).sheafPullback D (J.over U) J) :=
-  _root_.CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful
-    { preimage f := Over.homMk f (Subsingleton.elim _ _) }
-    (fun _ c f ↦ ⟨Over.mk (homOfLE ((leOfHom f).trans (leOfHom c.hom))), ⟨Iso.refl _⟩⟩)
-    (J.over U) J
+    (((PresheafExtensionByZero.adjunction U).comp
+      (sheafificationAdjunction J D)).restrictFullyFaithful
+      (fullyFaithfulSheafToPresheaf (J.over U) _) (Functor.FullyFaithful.id _)
+      (Iso.refl _) (Iso.refl _))
 
 end SheafExtensionByZero
 

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 public import TauCeti.MeasureTheory.Integral.MeanDistance
 
 import Mathlib.Analysis.InnerProductSpace.Completion
-import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow
+import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Basic
 
 /-!
 # The distance-induced kernel and the energy distance

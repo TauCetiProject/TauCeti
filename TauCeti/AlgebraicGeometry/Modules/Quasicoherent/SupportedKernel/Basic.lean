@@ -55,6 +55,10 @@ generation gives one power of the ideal.
 * `AlgebraicGeometry.Scheme.Modules.supportedQuotientπ_app_eq_zero_iff`: over any open `W`, a
   section of `N` maps to zero in the supported quotient exactly when it comes from the supported
   kernel.
+* `AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_supportedQuotientπ` and
+  `AlgebraicGeometry.Scheme.Modules.isIso_pullback_map_supportedQuotientπ`: the projection of `N`
+  onto its supported quotient is an isomorphism over `V`, and becomes one after pullback along any
+  morphism that lands in `V`.
 * `AlgebraicGeometry.Scheme.Modules.map_eq_zero_iff_mem_primaryComponent`: for quasi-coherent
   `N`, a section over a quasi-compact open `W` vanishes on the union of the basic opens of a
   finite set `G` of functions on `W` exactly when it is power torsion for the ideal of `G`.
@@ -63,6 +67,9 @@ generation gives one power of the ideal.
   the basic opens of finitely many sections, the supported kernel is the power torsion of the
   ideal they generate; `mem_range_supportedKernelι_app_iff_mem_primaryComponent_of_inf_eq` is the
   same statement with `W ⊓ j.opensRange` in place of `j ''ᵁ (j ⁻¹ᵁ W)`.
+* `AlgebraicGeometry.Scheme.Modules.supportedQuotientπ_app_eq_zero_iff_exists_pow_smul_eq_zero`:
+  for quasi-coherent `N`, over a quasi-compact open `W` with `W ∩ V = D(a)`, a section of `N` maps
+  to zero in the supported quotient exactly when a power of `a` kills it.
 * `AlgebraicGeometry.Scheme.Modules.isZero_supportedQuotient_of_isZero_restrict`: if `N|_V` is
   zero, so is the supported quotient.
 * `AlgebraicGeometry.Scheme.Modules.mem_range_supportedKernelι_app_iff_mem_ker_ideal`: for
@@ -184,6 +191,30 @@ theorem supportedQuotientπ_comp_factorThruCoimage :
       ((restrictAdjunction j).unit.app N : N ⟶ (pushforward j).obj (N.restrict j)) =
       (restrictAdjunction j).unit.app N :=
   Abelian.coimage.fac _
+
+/-- **The supported quotient of `N` along `j : V ⟶ Y` agrees with `N` over `V`**: the projection
+onto it restricts to an isomorphism. -/
+instance isIso_restrictFunctor_map_supportedQuotientπ :
+    IsIso ((restrictFunctor j).map (N.supportedQuotientπ j)) := by
+  -- The restriction of the unit `N ⟶ j_* (N|_V)` is a split monomorphism.
+  have h : (restrictFunctor j).map (N.supportedQuotientπ j) ≫
+      (restrictFunctor j).map (Abelian.factorThruCoimage
+        ((restrictAdjunction j).unit.app N : N ⟶ (pushforward j).obj (N.restrict j))) ≫
+      (restrictAdjunction j).counit.app ((restrictFunctor j).obj N) = 𝟙 _ := by
+    rw [← Functor.map_comp_assoc, supportedQuotientπ_comp_factorThruCoimage]
+    exact (restrictAdjunction j).left_triangle_components N
+  have : IsSplitMono ((restrictFunctor j).map (N.supportedQuotientπ j)) := ⟨⟨⟨_, h⟩⟩⟩
+  exact isIso_of_epi_of_isSplitMono _
+
+/-- The projection of `N` onto its supported quotient along `j : V ⟶ Y` becomes an isomorphism
+after pullback along any morphism into `Y` whose image lies in that of `V`. -/
+theorem isIso_pullback_map_supportedQuotientπ {T : Scheme.{u}} (g : T ⟶ Y)
+    (hg : Set.range g ⊆ Set.range j) : IsIso ((pullback g).map (N.supportedQuotientπ j)) := by
+  have : IsIso ((pullback j).map (N.supportedQuotientπ j)) :=
+    (NatIso.isIso_map_iff (restrictFunctorIsoPullback j) _).1 inferInstance
+  rw [← IsOpenImmersion.lift_fac j g hg, ← NatIso.isIso_map_iff (pullbackComp _ j),
+    Functor.comp_map]
+  infer_instance
 
 /-- **The supported kernel is quasi-coherent** for a quasi-compact open immersion and a
 quasi-coherent module. -/
@@ -307,6 +338,18 @@ theorem mem_range_supportedKernelι_app_iff_mem_primaryComponent_of_inf_eq
       s ∈ (Ideal.span (G : Set Γ(Y, W))).primaryComponent Γ(N, W) := by
   refine N.mem_range_supportedKernelι_app_iff_mem_primaryComponent _ hW G ?_ s
   rw [← hG, Scheme.Hom.image_preimage_eq_opensRange_inf, inf_comm]
+
+/-- Let `W` be a quasi-compact open of `Y` whose intersection with the image of `j` is the basic
+open of a section `a` of `𝒪_Y` over `W`. For quasi-coherent `N`, a section of `N` over `W` maps to
+zero in the supported quotient exactly when it is killed by a power of `a`. -/
+theorem supportedQuotientπ_app_eq_zero_iff_exists_pow_smul_eq_zero [N.IsQuasicoherent]
+    {W : Y.Opens} (hW : IsCompact (W : Set Y)) {a : Γ(Y, W)}
+    (ha : W ⊓ j.opensRange = Y.basicOpen a) (s : Γ(N, W)) :
+    (N.supportedQuotientπ j).app W s = 0 ↔ ∃ n : ℕ, a ^ n • s = 0 := by
+  rw [supportedQuotientπ_app_eq_zero_iff,
+    N.mem_range_supportedKernelι_app_iff_mem_primaryComponent_of_inf_eq j hW {a}
+      (by simpa using ha)]
+  simp
 
 /-- **A module vanishing on `V` has zero supported quotient**: if `N|_V` is zero, every section of
 `N` vanishes on `V`, so the supported kernel is all of `N`. -/

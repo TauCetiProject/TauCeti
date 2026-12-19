@@ -56,7 +56,11 @@ So the pulled-back form descends along `π`
 orbit directions because its pullback to `X × G` does not depend on the group coordinate. Two such
 forms with the same restriction along `σ` have the same pullback along `π`, which only sees the
 restriction (`ContMDiff.mpullback_sliceBundleMap_eq_mpullback_comp_fst`), so they are equal
-(`IsLocalDiffeomorph.smoothForm_eq_of_mpullback_eq_of_isLocalDiffeomorph_smul`).
+(`IsLocalDiffeomorph.smoothForm_eq_of_mpullback_eq_of_isLocalDiffeomorph_smul`). On the side of
+`X`, pullback along the first projection is injective, the unit section being a right inverse,
+so `σ^* α` is the only form on `X` whose pullback along the first projection is the pullback of
+`α` along `π` (`ContMDiff.mpullback_fst_eq_mpullback_sliceBundleMap_iff`); this uses neither that
+`π` is a local diffeomorphism nor that the slices meet every orbit.
 
 ## Main results
 
@@ -65,6 +69,8 @@ restriction (`ContMDiff.mpullback_sliceBundleMap_eq_mpullback_comp_fst`), so the
   form of the slice presentation.
 * `ContMDiff.mpullback_sliceBundleMap_eq_mpullback_comp_fst`: the pullback of such a form to the
   principal bundle `X × G` does not see the group coordinate.
+* `ContMDiff.mpullback_fst_eq_mpullback_sliceBundleMap_iff`: the slice form `σ^* α` is the only
+  form on the objects whose pullback to `X × G` is the pullback of such a form.
 * `IsLocalDiffeomorph.smoothForm_eq_of_mpullback_eq_of_isLocalDiffeomorph_smul`: for slices
   meeting every orbit, such a form is determined by its pullback along the slices.
 * `exists_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul` and
@@ -220,6 +226,26 @@ theorem _root_.ContMDiff.mpullback_sliceBundleMap_eq_mpullback_comp_fst (hσ : C
   (SmoothForm.mpullback_congr _ _ (funext sliceBundleMap_apply) α).trans
     (SmoothForm.mpullback_smul_eq_mpullback ((contMDiff_inv I ∞).comp contMDiff_snd)
       (hσ.comp contMDiff_fst) hinv hvert)
+
+/-- **A form on the objects is determined by its pullback to the principal bundle.** Let `α` be a
+form on `M` invariant under every element of `G` and vanishing as soon as one of its arguments is
+an orbit direction. A form `β` on `X` pulls back along the first projection `X × G → X` to the
+pullback of `α` along `(x, t) ↦ t⁻¹ • σ x` exactly when `β = σ^* α`. -/
+theorem _root_.ContMDiff.mpullback_fst_eq_mpullback_sliceBundleMap_iff (hσ : ContMDiff J I' ∞ σ)
+    (hπ : ContMDiff (J.prod I) I' ∞ (sliceBundleMap σ : X × G → M)) {α : SmoothForm I' M V k}
+    (hinv : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hvert : ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → α.val y v = 0)
+    {β : SmoothForm J X V k} :
+    SmoothForm.mpullback (_root_.Prod.fst : X × G → X) contMDiff_fst β =
+        SmoothForm.mpullback _ hπ α ↔
+      β = SmoothForm.mpullback σ hσ α := by
+  rw [hσ.mpullback_sliceBundleMap_eq_mpullback_comp_fst hπ hinv hvert,
+    ← SmoothForm.mpullback_mpullback _root_.Prod.fst σ contMDiff_fst hσ]
+  -- The unit section `x ↦ (x, 1)` is a smooth right inverse of the first projection.
+  exact (SmoothForm.mpullback_injective_of_rightInverse contMDiff_fst
+    (contMDiff_id.prodMk (contMDiff_const (c := (1 : G)))) fun _ ↦ rfl).eq_iff
 
 omit [CompleteSpace E] [CompleteSpace E'] [ContMDiffSMul I I' ∞ G M] in
 /-- A form on `M` whose pullback along `(x, t) ↦ t⁻¹ • σ x` is the pullback of `φ` along the first

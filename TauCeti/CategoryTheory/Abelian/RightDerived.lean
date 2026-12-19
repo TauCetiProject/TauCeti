@@ -53,7 +53,9 @@ such as Leray's acyclicity theorem.
 
 The composition comparison is computed on arbitrary chosen resolutions by
 `Functor.rightDerivedCompIso_app_injectiveResolution`. Its special case with the identity as the
-outer functor, `RⁿF ≅ H' ⋙ RⁿF''` for `F ≅ H' ⋙ F''`, is `Functor.rightDerivedPrecompIso`.
+outer functor, `RⁿF ≅ H' ⋙ RⁿF''` for `F ≅ H' ⋙ F''`, is `Functor.rightDerivedPrecompIso`; in
+degree zero it is compatible with the canonical maps `F ⟶ R⁰F` and `F'' ⟶ R⁰F''`
+(`Functor.toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app`).
 -/
 
 public section
@@ -563,5 +565,42 @@ theorem rightDerivedPrecompIso_app_hom (F'' : C' ⥤ D) [F''.Additive]
   congr 2
   ext j
   simp
+
+/-- In degree zero `rightDerivedPrecompIso` is compatible with the canonical maps to the zeroth
+right derived functors: `F(X) ⟶ R⁰F(X) ≅ R⁰F''(H'(X))` is `F(X) ≅ F''(H'(X)) ⟶ R⁰F''(H'(X))`. -/
+@[reassoc]
+theorem toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app (F'' : C' ⥤ D)
+    [F''.Additive] (e' : F ≅ H' ⋙ F'') (X : C) :
+    F.toRightDerivedZero.app X ≫ (rightDerivedPrecompIso F H' F'' e' 0).hom.app X =
+      e'.hom.app X ≫ F''.toRightDerivedZero.app (H'.obj X) := by
+  let I := injectiveResolution X
+  let J := H'.mapInjectiveResolution I
+  -- the comparison cochain map of `rightDerivedPrecompIso_app_hom`
+  let c : (F.mapHomologicalComplex _).obj I.cocomplex ⟶
+      (F''.mapHomologicalComplex _).obj J.cocomplex :=
+    (NatTrans.mapHomologicalComplex e'.hom _).app I.cocomplex ≫
+      (mapHomologicalComplexCompIso (Iso.refl (H' ⋙ F'')) _).inv.app I.cocomplex
+  have hiso : (rightDerivedPrecompIso F H' F'' e' 0).hom.app X =
+      (I.isoRightDerivedObj F 0).hom ≫ HomologicalComplex.homologyMap c 0 ≫
+        (J.isoRightDerivedObj F'' 0).inv := by
+    rw [← Category.assoc, Iso.eq_comp_inv]
+    exact rightDerivedPrecompIso_app_hom F H' F'' e' I 0
+  have hc : c.f 0 = e'.hom.app (I.cocomplex.X 0) := by
+    -- The target of `c` is typed through `mapInjectiveResolution`, so only `dsimp` unfolds its
+    -- components; the composition comparison contributes an identity.
+    dsimp only [c, HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
+      mapHomologicalComplexCompIso_inv_app_f, Iso.refl_inv, NatTrans.id_app]
+    exact Category.comp_id _
+  -- on degree-zero cycles, `c` carries the augmentation of `I` to that of `J`
+  have hcycles : I.toRightDerivedZero' F ≫ HomologicalComplex.cyclesMap c 0 =
+      e'.hom.app X ≫ J.toRightDerivedZero' F'' := by
+    rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
+    simp only [Category.assoc, InjectiveResolution.toRightDerivedZero'_comp_iCycles,
+      HomologicalComplex.cyclesMap_i, hc, J, mapInjectiveResolution_ι_f_zero]
+    exact (I.toRightDerivedZero'_comp_iCycles_assoc F _).trans (e'.hom.naturality (I.ι.f 0))
+  rw [I.toRightDerivedZero_eq F, J.toRightDerivedZero_eq F'', hiso]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, HomologicalComplex.isoHomologyπ_hom]
+  rw [HomologicalComplex.homologyπ_naturality_assoc, reassoc_of% hcycles]
+
 end Component
 end CategoryTheory.Functor

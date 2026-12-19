@@ -95,6 +95,7 @@ sets are *literally equal* for equivalent valuations, which is
 * `Valuation.IsContinuous.isEquiv_of_dense` : two continuous valuations with the same zeros that
   agree in their comparisons on a dense subset are equivalent.
 * `Valuation.IsContinuous.isClosed_supp` : the support of a continuous valuation is closed.
+* `Valuation.isContinuous_of_isOpen_supp` : a valuation with open support is continuous.
 
 ## References
 
@@ -297,6 +298,17 @@ theorem IsContinuous.isClosed_supp {v : Valuation R Γ₀} (hv : v.IsContinuous)
   rw [mem_compl_iff, SetLike.mem_coe, mem_supp_iff] at hx
   filter_upwards [hv.eventually_eq hx] with y hy
   simpa [hy] using hx
+
+/-- **A valuation with open support is continuous.** For `v b ≠ 0` the set `{a | v a < v b}` is an
+additive subgroup containing the support, so it is open as soon as the support is. -/
+theorem isContinuous_of_isOpen_supp {v : Valuation R Γ₀} (hv : IsOpen (v.supp : Set R)) :
+    v.IsContinuous := by
+  rw [isContinuous_iff_forall_ne_zero]
+  intro b hb
+  rw [← coe_ltAddSubgroupOfNeZero hb]
+  refine AddSubgroup.isOpen_mono (H₁ := v.supp.toAddSubgroup) (fun a ha ↦ ?_) hv
+  rw [mem_ltAddSubgroupOfNeZero, (mem_supp_iff v a).mp ha]
+  exact pos_iff_ne_zero.mpr hb
 
 end CommRing
 

@@ -178,6 +178,14 @@ theorem extChartAt_apply (z₀ z : CotangentBundle I M) :
         z.snd ∘L (trivializationAt E (TangentSpace I) z₀.proj).symmL 𝕜 z.proj) := by
   simp [ContinuousLinearMap.inCoordinates]
 
+/-- A covector lies in the source of the preferred chart of the cotangent bundle at `z₀` as soon
+as its base point lies in the source of the extended chart of `M` at the base point of `z₀`. -/
+theorem mk'_mem_extChartAt_source (z₀ : CotangentBundle I M) {x : M}
+    (hx : x ∈ (extChartAt I z₀.proj).source) (ξ : TangentSpace I x →L[𝕜] 𝕜) :
+    TotalSpace.mk' (E →L[𝕜] 𝕜) x ξ ∈ (extChartAt (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) z₀).source := by
+  simp only [extChartAt_source] at hx
+  simpa [FiberBundle.chartedSpace_chartAt, hom_trivializationAt_apply] using hx
+
 /-- The inverse of the preferred chart of the cotangent bundle at `z₀` sends a point `q` of the
 base chart and a model covector `p` to the covector `p` composed with the tangent chart, at the
 point of `M` with coordinates `q`. -/
@@ -191,12 +199,7 @@ theorem extChartAt_symm_apply (z₀ : CotangentBundle I M) {q : E} (p : E →L[�
   have hb : (extChartAt I z₀.proj).symm q ∈
       (trivializationAt E (TangentSpace I) z₀.proj).baseSet := by
     simpa [extChartAt_source] using hx
-  have hw : TotalSpace.mk' (E →L[𝕜] 𝕜) ((extChartAt I z₀.proj).symm q)
-      (p ∘L (trivializationAt E (TangentSpace I) z₀.proj).continuousLinearMapAt 𝕜
-        ((extChartAt I z₀.proj).symm q)) ∈ (extChartAt (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) z₀).source := by
-    simp only [extChartAt_source] at hx
-    simpa [FiberBundle.chartedSpace_chartAt, hom_trivializationAt_apply] using hx
-  rw [← (extChartAt _ z₀).left_inv hw, extChartAt_apply]
+  rw [← (extChartAt _ z₀).left_inv (mk'_mem_extChartAt_source z₀ hx _), extChartAt_apply]
   congr
   · exact ((extChartAt I z₀.proj).right_inv hq).symm
   · ext v

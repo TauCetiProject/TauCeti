@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Eval.Sign
-public import TauCeti.Algebra.Polynomial.LinearFactor
+public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 public import TauCeti.Algebra.Polynomial.Thom.Basic
 public import TauCeti.Data.Nat.Factorial.NatCast
 public import Mathlib.Algebra.Polynomial.FieldDivision

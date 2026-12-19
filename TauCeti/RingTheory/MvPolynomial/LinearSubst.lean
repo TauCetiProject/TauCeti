@@ -534,6 +534,14 @@ theorem polynomialAction_mul_apply (g h : Matrix σ σ R) (p : MvPolynomial σ R
     polynomialAction (g * h) p = polynomialAction g (polynomialAction h p) := by
   rw [polynomialAction_mul, AlgHom.comp_apply]
 
+/-- Changing the coefficients commutes with the substitution of standard vectors, after mapping
+the matrix entries; the analogue of `MvPolynomial.map_linearSubst`. -/
+theorem map_polynomialAction {S : Type*} [CommSemiring S] (f : R →+* S) (g : Matrix σ σ R)
+    (p : MvPolynomial σ R) :
+    map f (polynomialAction g p) = polynomialAction (g.map f) (map f p) := by
+  rw [polynomialAction_eq_linearSubst_transpose, polynomialAction_eq_linearSubst_transpose,
+    map_linearSubst, transpose_map]
+
 /-- On linear forms the substitution of standard vectors is matrix-vector multiplication of the
 coefficient vector: the linear form with coefficients `v` goes to the one with coefficients
 `g *ᵥ v`. -/

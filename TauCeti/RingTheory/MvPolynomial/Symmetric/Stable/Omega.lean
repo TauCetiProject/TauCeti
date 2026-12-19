@@ -62,7 +62,9 @@ this holds over every commutative ring.
 * `TauCeti.SymmetricFunction.esymmAlgEquiv_trans_omega`,
   `TauCeti.SymmetricFunction.hsymmAlgEquiv_trans_omega`: `ω` carries the free generation by the
   `e_r` to the free generation by the `h_r`, and back.
-* `TauCeti.SymmetricFunction.algHom_ext_of_stableHsymm`: algebra homomorphisms out of `Λ_R` agree
+* `TauCeti.SymmetricFunction.ringHom_ext_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.algHom_ext_of_stableHsymm`: ring homomorphisms out of `Λ_R` agree once
+  they agree on the scalars and the `h_r`, and algebra homomorphisms out of `Λ_R` agree
   once they agree on the `h_r`.
 * `TauCeti.SymmetricFunction.map_hsymmAlgHom`, `TauCeti.SymmetricFunction.hsymmAlgEquiv_symm_map`,
   `TauCeti.SymmetricFunction.map_omega`: the change of coefficients
@@ -259,17 +261,28 @@ theorem hsymmAlgEquiv_trans_omega : (hsymmAlgEquiv R).trans (omega R) = esymmAlg
     rw [AlgEquiv.trans_apply, esymmAlgEquiv_apply, hsymmAlgEquiv_apply, omega_hsymmAlgHom]
 
 variable {R} in
+/-- **Ring homomorphisms out of the symmetric functions are determined on the scalars and the
+complete homogeneous symmetric functions** `h_(n + 1)`. -/
+theorem ringHom_ext_of_stableHsymm {A : Type*} [Semiring A] {f g : SymmetricFunction R →+* A}
+    (hC : ∀ r, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (h : ∀ n, f (DirectSum.of _ (n + 1) (stableHsymm R (n + 1))) =
+      g (DirectSum.of _ (n + 1) (stableHsymm R (n + 1)))) : f = g := by
+  have hfg : f.comp (hsymmAlgHom R).toRingHom = g.comp (hsymmAlgHom R).toRingHom :=
+    MvPolynomial.ringHom_ext (fun r => by simpa [← algebraMap_eq] using hC r)
+      fun n => by simpa using h n
+  refine RingHom.ext fun x => ?_
+  obtain ⟨p, rfl⟩ := (hsymmAlgEquiv R).surjective x
+  exact DFunLike.congr_fun hfg p
+
+variable {R} in
 /-- **Algebra homomorphisms out of the symmetric functions are determined by their values on the
 complete homogeneous symmetric functions** `h₁, h₂, …`. -/
 theorem algHom_ext_of_stableHsymm {A : Type*} [Semiring A] [Algebra R A]
     {f g : SymmetricFunction R →ₐ[R] A}
     (h : ∀ n, f (DirectSum.of _ (n + 1) (stableHsymm R (n + 1))) =
       g (DirectSum.of _ (n + 1) (stableHsymm R (n + 1)))) : f = g := by
-  have hfg : f.comp (hsymmAlgEquiv R).toAlgHom = g.comp (hsymmAlgEquiv R).toAlgHom :=
-    MvPolynomial.algHom_ext fun r => by simpa using h r
-  refine AlgHom.ext fun x => ?_
-  obtain ⟨p, rfl⟩ := (hsymmAlgEquiv R).surjective x
-  exact DFunLike.congr_fun hfg p
+  have hfg : f.toRingHom = g.toRingHom := ringHom_ext_of_stableHsymm (fun r => by simp) h
+  exact AlgHom.ext fun x => DFunLike.congr_fun hfg x
 
 /-! ### `ω` on the power sums -/
 

@@ -21,8 +21,7 @@ standard consequences.
   as they do on any single formula equivalent over `T` to a quantifier-free one
   (`FirstOrder.Language.Theory.IsQFEquivalent.realize_comp_iff_realize_comp`).
   In particular every embedding between models of `T` is elementary
-  (`FirstOrder.Language.Theory.HasQuantifierElimination.realize_embedding`, bundled as
-  `FirstOrder.Language.Theory.HasQuantifierElimination.toElementaryEmbedding`), and models of `T`
+  (`FirstOrder.Language.Theory.HasQuantifierElimination.realize_embedding`), and models of `T`
   with a common substructure are elementarily equivalent.
 * Completeness test (Tent–Ziegler, *A Course in Model Theory*, Lemma 3.2.2): a satisfiable theory
   with quantifier elimination is complete as soon as any two of its models contain isomorphic
@@ -37,7 +36,10 @@ standard consequences.
   Parameters from a set `A ⊆ M` are the case of the constants `L[[A]]` naming themselves.
 
 That embeddings between models are elementary is the statement that a theory with quantifier
-elimination is model complete (Marker, *Model Theory: An Introduction*, Proposition 3.1.14).
+elimination is model complete (Marker, *Model Theory: An Introduction*, Proposition 3.1.14),
+proved as `FirstOrder.Language.Theory.HasQuantifierElimination.isModelComplete` in
+`TauCeti.ModelTheory.ModelCompleteness`. The embedding is bundled as an elementary embedding by
+`FirstOrder.Language.Theory.IsModelComplete.toElementaryEmbedding` applied to that proof.
 -/
 
 public section
@@ -80,21 +82,6 @@ every formula. -/
 theorem realize_embedding (h : HasQuantifierElimination.{w} T) (f : M ↪[L] N) {α : Type*}
     (φ : L.Formula α) (v : α → M) : φ.Realize (f ∘ v) ↔ φ.Realize v :=
   (h.realize_comp_iff_realize_comp (Embedding.refl L M) f φ v).symm
-
-/-- An embedding between models of a theory with quantifier elimination, as an elementary
-embedding. -/
-def toElementaryEmbedding (h : HasQuantifierElimination.{w} T) (f : M ↪[L] N) : M ↪ₑ[L] N :=
-  ⟨f, fun _ φ x => h.realize_embedding f φ x⟩
-
-@[simp]
-theorem coe_toElementaryEmbedding (h : HasQuantifierElimination.{w} T) (f : M ↪[L] N) :
-    ⇑(h.toElementaryEmbedding f) = f :=
-  (rfl)
-
-@[simp]
-theorem toElementaryEmbedding_toEmbedding (h : HasQuantifierElimination.{w} T) (f : M ↪[L] N) :
-    (h.toElementaryEmbedding f).toEmbedding = f :=
-  (rfl)
 
 /-- Models of a theory with quantifier elimination that contain a common substructure, given as
 a structure `A` embedding into both, are elementarily equivalent. -/

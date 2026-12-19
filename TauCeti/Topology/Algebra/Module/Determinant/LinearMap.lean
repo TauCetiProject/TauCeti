@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 
 import TauCeti.LinearAlgebra.Determinant.IdSub
 import TauCeti.LinearAlgebra.Determinant.OneAddCompSelf
+import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Determinants of continuous linear maps read from linear maps
@@ -19,9 +25,16 @@ determinant identities for linear maps hold for continuous linear maps as well. 
 the factorization `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`, from
 `1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`), the nonnegativity of
 `det (1 + f ∘L f)` over the reals (`LinearMap.det_one_add_comp_self_nonneg`), the divisibility of
-`det (1 - f ^ n)` by `det (1 - f)` (`LinearMap.det_one_sub_dvd_det_one_sub_pow`), and reads the
+`det (1 - f ^ n)` by `det (1 - f)` (`LinearMap.det_one_sub_dvd_det_one_sub_pow`) and its analogue
+for `f ∘L f`, and reads the
 determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the matrices
-`1 ∓ LinearMap.toMatrix' f`.
+`1 ∓ LinearMap.toMatrix' f`. It also records the determinant of `(u, w) ↦ (A u - w, B w - u)` on
+`M × M`, which is `det (1 - B ∘L A)` times that of the exchange of factors
+(`LinearMap.det_prodMap_sub_prodComm`).
+
+For an endomorphism `M` of the real plane of determinant one, reading `det (1 ∓ M)` from the matrix
+of `M` gives `det (1 + M) ≥ 0` when some nonzero power of `M` has the eigenvalue `1`; by continuity
+of the determinant, `det (1 + ·)` is then positive near `M`, unless `M` has the eigenvalue `-1`.
 
 ## Main results
 
@@ -29,11 +42,20 @@ determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the m
 * `ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self`,
   `ContinuousLinearMap.det_one_add_ne_zero_of_comp_self`: if `det (1 - f ∘L f) ≠ 0`, then
   `det (1 - f) ≠ 0` and `det (1 + f) ≠ 0`.
+* `ContinuousLinearMap.sign_det_one_add_eq_of_comp_self`: over the reals, maps with the same signs
+  of `det (1 - f ∘L f)` and `det (1 - f)`, the first nonzero, have the same sign of `det (1 + f)`.
 * `ContinuousLinearMap.det_one_add_comp_self_nonneg`: `0 ≤ det (1 + f ∘L f)` over the reals.
 * `ContinuousLinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
+* `ContinuousLinearMap.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow`: `det (1 - f ∘L f)`
+  divides `det (1 - fⁿ ∘L fⁿ)`.
+* `ContinuousLinearMap.det_prodMap_sub_prodComm`: the determinant of `(u, w) ↦ (A u - w, B w - u)`
+  is `det (1 - B ∘L A)` times that of the exchange of factors.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
+* `ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`: `det (1 + ·) > 0`
+  near an endomorphism of the plane of determinant one, without the eigenvalue `-1`, some nonzero
+  power of which has the eigenvalue `1`.
 -/
 
 public section
@@ -66,6 +88,18 @@ theorem det_one_add_ne_zero_of_comp_self {M : Type*} [TopologicalSpace M] [AddCo
     (1 + f).det ≠ 0 :=
   right_ne_zero_of_mul (det_one_sub_comp_self f ▸ h)
 
+/-- **Sign of `det (1 + f)` from those of `det (1 - f ∘L f)` and `det (1 - f)`**: over the reals,
+if `det (1 - f ∘L f) ≠ 0` and `f` and `g` have the same signs of `det (1 - f ∘L f)` and of
+`det (1 - f)`, then they have the same sign of `det (1 + f)`, by
+`ContinuousLinearMap.det_one_sub_comp_self`. -/
+theorem sign_det_one_add_eq_of_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module ℝ M] {f g : M →L[ℝ] M} (hf : (1 - f ∘L f).det ≠ 0)
+    (h₂ : SignType.sign (1 - f ∘L f).det = SignType.sign (1 - g ∘L g).det)
+    (h₁ : SignType.sign (1 - f).det = SignType.sign (1 - g).det) :
+    SignType.sign (1 + f).det = SignType.sign (1 + g).det := by
+  rw [det_one_sub_comp_self, det_one_sub_comp_self, sign_mul, sign_mul, ← h₁] at h₂
+  exact mul_left_cancel₀ (sign_ne_zero.2 (det_one_sub_ne_zero_of_comp_self hf)) h₂
+
 /-- The determinant of `1 + f ∘L f` is nonnegative for a continuous linear endomorphism `f` of a
 real vector space. This is `LinearMap.det_one_add_comp_self_nonneg` for the underlying linear
 map. -/
@@ -82,6 +116,23 @@ theorem det_one_sub_dvd_det_one_sub_pow {M : Type*} [TopologicalSpace M] [AddCom
     (1 - f).det ∣ (1 - f ^ n).det := by
   rw [det, det, toLinearMap_sub, toLinearMap_sub, toLinearMap_pow, toLinearMap_one]
   exact LinearMap.det_one_sub_dvd_det_one_sub_pow (f : M →ₗ[R] M) n
+
+/-- The determinant of `1 - f ∘L f` divides that of `1 - fⁿ ∘L fⁿ`, where `fⁿ ∘L fⁿ` is the
+`n`-th power of `f ∘L f`; in particular `1 - f ∘L f` is nondegenerate when `1 - fⁿ ∘L fⁿ` is. -/
+theorem det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow {M : Type*} [TopologicalSpace M]
+    [AddCommGroup M] [IsTopologicalAddGroup M] [Module R M] (f : M →L[R] M) (n : ℕ) :
+    (1 - f ∘L f).det ∣ (1 - (f ^ n) ∘L (f ^ n)).det := by
+  simpa only [← mul_def, (Commute.refl f).mul_pow] using det_one_sub_dvd_det_one_sub_pow (f * f) n
+
+/-- The determinant of `(u, w) ↦ (A u - w, B w - u)` on `M × M` is `det (1 - B ∘L A)` times the
+determinant of the exchange of the two factors. This is `LinearMap.det_prodMap_sub_prodComm` for
+the underlying linear maps. -/
+theorem det_prodMap_sub_prodComm {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    (A B : M →L[R] M) :
+    (A.prodMap B - (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M)).det =
+      (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M).det * (1 - B ∘L A).det :=
+  LinearMap.det_prodMap_sub_prodComm (A : M →ₗ[R] M) B
 
 section toMatrix'
 
@@ -102,5 +153,36 @@ theorem det_one_add_eq_det_one_add_toMatrix' (f : (n → R) →L[R] n → R) :
     LinearMap.toMatrix'_one]
 
 end toMatrix'
+
+section FinTwo
+
+open Topology
+
+/-- **`det (1 + N) > 0` near a map with a power of eigenvalue `1`.** Let `P` be a linear map of the
+plane of determinant one with `det (1 - Pⁿ) = 0` for some `n ≠ 0`, such as the return map of a
+fixed point of an area-preserving map whose rotation is a multiple of `2π / n`. Then
+`|trace P| ≤ 2` (`Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`), so
+`det (1 + P) = 2 + trace P ≥ 0`, and if `-1` is not an eigenvalue of `P`, then `det (1 + N) > 0`
+for every `N` close to `P`. This is `Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`
+read through the matrix of `P`, which depends continuously on `P`. -/
+theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero {P : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (hdet : P.det = 1) {n : ℕ} (hn : n ≠ 0) (hPn : (1 - P ^ n).det = 0)
+    (hP : (1 + P).det ≠ 0) : ∀ᶠ N in 𝓝 P, 0 < (1 + N).det := by
+  -- Reading a map as its matrix is the continuous linear map `toMatrixCLM`, which carries the
+  -- matrix statement back to `P`.
+  have hM (N : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ) : toMatrixCLM (Pi.basisFun ℝ (Fin 2)) N =
+      LinearMap.toMatrix' (N : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) := by
+    rw [toMatrixCLM_apply, LinearMap.toMatrix_eq_toMatrix']
+  have hB : (toMatrixCLM (Pi.basisFun ℝ (Fin 2)) P).det = 1 := by rwa [det_toMatrixCLM]
+  -- The matrix of `Pⁿ` is the `n`-th power of the matrix of `P`.
+  have hBn : (1 - toMatrixCLM (Pi.basisFun ℝ (Fin 2)) P ^ n).det = 0 := by
+    rwa [toMatrixCLM_apply, LinearMap.toMatrix_pow, LinearMap.toMatrix_eq_toMatrix',
+      ← toLinearMap_pow, ← det_one_sub_eq_det_one_sub_toMatrix']
+  rw [det_one_add_eq_det_one_add_toMatrix', ← hM] at hP
+  exact ((toMatrixCLM _).continuous.continuousAt.eventually
+    (Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hB hn hBn hP)).mono
+    fun N hN ↦ by rwa [det_one_add_eq_det_one_add_toMatrix', ← hM]
+
+end FinTwo
 
 end ContinuousLinearMap

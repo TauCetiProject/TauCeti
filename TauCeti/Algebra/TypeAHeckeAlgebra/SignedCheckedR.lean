@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import TauCeti.KnotTheory.Jimbo.Basic
 public import TauCeti.LinearAlgebra.Finsupp.ProductDensity
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -372,12 +373,8 @@ type-A Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`, equivalently
 theorem inv_smul_signedCheckedR_mul_self (j k : Fin n) :
     (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) *
         (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) =
-      ((s : R) - ((s⁻¹ : Rˣ) : R)) • (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) + 1 := by
-  have hs : ((s⁻¹ : Rˣ) : R) * (s : R) = 1 := Units.inv_mul s
-  rw [smul_mul_smul_comm, signedCheckedR_mul_self pos _ j k]
-  match_scalars
-  · linear_combination (((s⁻¹ : Rˣ) : R) * (s : R)) * hs
-  · linear_combination (((s⁻¹ : Rˣ) : R) * (s : R) + 1) * hs
+      ((s : R) - ((s⁻¹ : Rˣ) : R)) • (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) + 1 :=
+  inv_smul_mul_self_of_mul_self s (signedCheckedR_mul_self pos _ j k)
 
 /-- The signed checked R-matrix on the two strands crossed by the elementary braid `σ i`, as a
 unit, with inverse `s⁻¹ ^ 2 • (X + (1 - Q) • 1)`. -/

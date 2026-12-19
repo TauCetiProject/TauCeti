@@ -399,14 +399,17 @@ theorem basis_mem_effectiveCone (i : Irr) : basis i ∈ effectiveCone :=
   AddSubmonoid.subset_closure (Set.mem_range_self i)
 
 /-- The trivial character is effective. -/
+@[simp]
 theorem one_mem_effectiveCone : (1 : RealWeilRepRing) ∈ effectiveCone :=
   basis_one ▸ basis_mem_effectiveCone .one
 
 /-- The sign character is effective. -/
+@[simp]
 theorem sign_mem_effectiveCone : sign ∈ effectiveCone :=
   basis_sign ▸ basis_mem_effectiveCone .sign
 
 /-- Every `I_w` is effective, also `I₀ = 1 + e`. -/
+@[simp]
 theorem ind_mem_effectiveCone (w : ℤ) : ind w ∈ effectiveCone := by
   rcases eq_or_ne w 0 with rfl | hw
   · exact ind_zero ▸ add_mem one_mem_effectiveCone sign_mem_effectiveCone

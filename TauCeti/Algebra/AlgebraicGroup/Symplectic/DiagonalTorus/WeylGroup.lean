@@ -34,6 +34,8 @@ without a separating unit.
 
 ## Main definitions
 
+* `TauCeti.Symplectic.signedCharacter`: the signed basis character `± eₐ` labelled by
+  `(a, s) : Fin m × Bool`.
 * `TauCeti.Symplectic.diagonalWreathProductMulEquivWeylGroup`: the multiplicative equivalence from
   `Sym(Bool) ≀ Sym(m)` to the Weyl group of `diagonalRootDatum`.
 * `TauCeti.Symplectic.diagonalNormalizerQuotientMulEquivWeylGroup`: the multiplicative equivalence
@@ -45,7 +47,9 @@ without a separating unit.
 * `TauCeti.Symplectic.diagonalWreathProductMulEquivWeylGroup_smul_single`: a signed permutation
   sends the character `n • eₐ` to `± n • e_{π a}`, the sign being its sign change at `π a`;
   `TauCeti.Symplectic.diagonalWreathProductMulEquivWeylGroup_smul_apply` is the same action in
-  coordinates.
+  coordinates, and `TauCeti.Symplectic.diagonalWreathProductMulEquivWeylGroup_smul_signedCharacter`
+  the action on the signed basis characters.
+* `TauCeti.Symplectic.card_weylGroup_diagonalRootDatum`: the Weyl group has `2^m m!` elements.
 * `TauCeti.Symplectic.diagonalWreathProductMulEquivWeylGroup_inl_mulSingle_swap`: the sign change
   of the `i`-th coordinate is the reflection in the long root `2eᵢ`.
 * `TauCeti.Symplectic.diagonalWreathProductMulEquivWeylGroup_inr_swap`: the transposition of the
@@ -81,16 +85,18 @@ noncomputable section
 variable {m : ℕ}
 
 /-- The signed basis character `± eₐ`: the sign is negative exactly when the `Bool` is `true`. -/
-private def signedCharacter (z : Fin m × Bool) : ULift.{u} (Fin m) →₀ ℤ :=
+def signedCharacter (z : Fin m × Bool) : ULift.{u} (Fin m) →₀ ℤ :=
   Finsupp.single (ULift.up z.1) (if z.2 then -1 else 1)
 
-private theorem signedCharacter_apply (z : Fin m × Bool) (a : Fin m) :
+/-- The coordinates of the signed basis character `± eₐ`. -/
+theorem signedCharacter_apply (z : Fin m × Bool) (a : Fin m) :
     signedCharacter.{u} z (ULift.up a) = if a = z.1 then (if z.2 then -1 else 1) else 0 := by
   classical
   rw [signedCharacter, Finsupp.single_apply]
   simp only [ULift.up_inj, eq_comm]
 
-private theorem signedCharacter_injective :
+/-- Distinct labels give distinct signed basis characters. -/
+theorem signedCharacter_injective :
     Function.Injective (signedCharacter.{u} (m := m)) := by
   rintro ⟨a, s⟩ ⟨b, t⟩ h
   have hb := congrArg (fun x ↦ x (ULift.up b)) h
@@ -102,7 +108,8 @@ private theorem signedCharacter_injective :
   subst hab
   cases s <;> cases t <;> simp_all
 
-private theorem signedCharacter_not (z : Fin m × Bool) :
+/-- Flipping the sign label negates the signed basis character. -/
+theorem signedCharacter_not (z : Fin m × Bool) :
     signedCharacter.{u} (z.1, !z.2) = -signedCharacter.{u} z := by
   rcases z with ⟨a, s⟩
   cases s <;> simp [signedCharacter]
@@ -277,6 +284,14 @@ private theorem signedPerm_diagonalWreathProductMulEquivWeylGroup
     MonoidHom.apply_ofInjective_symm]
   simp [MonoidHom.ofInjective_apply]
 
+/-- A signed permutation `w` sends the signed basis character labelled `z` to the one labelled by
+the image of `z` under the imprimitive action of `w` on `Fin m × Bool`. -/
+theorem diagonalWreathProductMulEquivWeylGroup_smul_signedCharacter
+    (w : WreathProduct (Equiv.Perm Bool) (Fin m)) (z : Fin m × Bool) :
+    diagonalWreathProductMulEquivWeylGroup.{u} m w • signedCharacter z =
+      signedCharacter (WreathProduct.imprimitiveToPerm (Equiv.Perm Bool) (Fin m) Bool w z) := by
+  rw [← signedPerm_diagonalWreathProductMulEquivWeylGroup.{u}, signedCharacter_signedPerm]
+
 /-- A signed permutation `w` sends the character `n • eₐ` to `± n • e_{π a}`, where `π` is the
 permutation `w.right` of the coordinates and the sign is negative exactly when `w` changes the
 sign of the coordinate `π a`. -/
@@ -349,6 +364,15 @@ theorem diagonalWreathProductMulEquivWeylGroup_symm_ofIdx_difference {i j : Fin 
         (RootPairing.weylGroup.ofIdx (diagonalRootDatum.{u} m) (.difference i j hij)) =
       SemidirectProduct.inr (Equiv.swap i j) := by
   rw [MulEquiv.symm_apply_eq, diagonalWreathProductMulEquivWeylGroup_inr_swap hij]
+
+variable (m) in
+/-- **The Weyl group of `Sp₂ₘ` has `2^m m!` elements**, as many as the signed permutations of
+`m` coordinates. -/
+theorem card_weylGroup_diagonalRootDatum :
+    Nat.card (diagonalRootDatum.{u} m).weylGroup = 2 ^ m * m.factorial := by
+  rw [← Nat.card_congr (diagonalWreathProductMulEquivWeylGroup.{u} m).toEquiv,
+    WreathProduct.card]
+  simp [Fintype.card_perm]
 
 /-! ### The normalizer quotient of the diagonal torus -/
 

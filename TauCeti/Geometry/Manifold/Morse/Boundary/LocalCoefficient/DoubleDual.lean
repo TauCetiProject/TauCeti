@@ -23,12 +23,12 @@ they agree.
 * **The cochain map.** The evaluation morphism `L ⟶ L^∨∨`, `a ↦ (φ ↦ φ a)`
   (`TauCeti.LocalCoefficientSystem.dualDualEval`), induces a map of cochain complexes from the
   cochains with values in `L` to the cochains with values in `L^∨∨`
-  (`IsMorseSmale.twistedMorseCochainComplexMap`).
+  (`twistedMorseCochainComplexMap`).
 * **When it is an isomorphism.** This map is an isomorphism exactly when the fibre of `L` at every
   critical point of `f` is reflexive
   (`IsMorseSmale.isIso_twistedMorseCochainComplexMap_dualDualEval_iff`): a cochain map induced by a
   morphism of local systems is an isomorphism exactly when the morphism is bijective at the
-  critical points (`IsMorseSmale.isIso_twistedMorseCochainComplexMap_iff`). Reflexivity is needed
+  critical points (`isIso_twistedMorseCochainComplexMap_iff`). Reflexivity is needed
   only at the critical points, not at every point of `M`, and no flatness or projectivity is
   assumed. Finitely generated projective fibres, for instance free fibres of finite rank, are
   reflexive.
@@ -91,7 +91,7 @@ points are reflexive.** Under the Morse–Smale condition, the cochain map induc
 in `L^∨∨` is an isomorphism exactly when the evaluation `L(q) → L(q)^∨∨` is bijective at every
 critical point `q`, that is, when these fibres are reflexive. -/
 theorem isIso_twistedMorseCochainComplexMap_dualDualEval_iff :
-    IsIso (h.twistedMorseCochainComplexMap hf 𝔬 hδ
+    IsIso (twistedMorseCochainComplexMap hf 𝔬 hδ
         (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_dual 𝔬 hf) L.dualDualEval) ↔
       ∀ q : criticalPoints 𝓘(ℝ, E) f, IsReflexive R (L.obj (FundamentalGroupoid.mk (q : M))) := by
   rw [isIso_twistedMorseCochainComplexMap_iff]
@@ -120,7 +120,7 @@ noncomputable def twistedMorseCochainComplexIsoLinearDual
     hX.twistedMorseCochainComplex 𝔬 L hf hδ ≅
       CochainComplex.linearDual R (h.twistedMorseComplex hf 𝔬 L.dual) :=
   haveI := (h.isIso_twistedMorseCochainComplexMap_dualDualEval_iff hf 𝔬 hδ).2 hL
-  asIso (h.twistedMorseCochainComplexMap hf 𝔬 hδ
+  asIso (twistedMorseCochainComplexMap hf 𝔬 hδ
       (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_dual 𝔬 hf) L.dualDualEval) ≪≫
     (h.twistedMorseComplexLinearDualIso hf 𝔬 L.dual).symm
 
@@ -141,7 +141,7 @@ theorem twistedMorseDualToCochain_twistedMorseCochainComplexIsoLinearDual_hom_f
   rw [twistedMorseCochainComplexIsoLinearDual, Iso.trans_hom, HomologicalComplex.comp_f,
     ModuleCat.hom_comp, LinearMap.comp_apply, Iso.symm_hom,
     twistedMorseDualToCochain_twistedMorseComplexLinearDualIso_inv_f]
-  exact funext fun q ↦ h.twistedMorseCochainComplexXEquiv_twistedMorseCochainComplexMap_f hf 𝔬 hδ
+  exact funext fun q ↦ twistedMorseCochainComplexXEquiv_twistedMorseCochainComplexMap_f hf 𝔬 hδ
     (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_dual 𝔬 hf) L.dualDualEval i a q
 
 end LinearDual

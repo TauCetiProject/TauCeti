@@ -207,7 +207,8 @@ include hc hK in
 private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := by
   refine ⟨fun x y h ↦ cochainComplex_ext L fun σ ↦ ?_, fun z ↦ ?_⟩
   · -- Two cochains with the same restrictions agree on every simplex, since it comes from a stage.
-    obtain ⟨n, τ, rfl⟩ := exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing) hK σ
+    obtain ⟨n, τ, rfl⟩ := exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing)
+      (fun K hK' _ ↦ hK K hK') σ
     have h' := congrArg (fun y ↦ cochainComplexEval _ k τ
       (((cochainComplexTower c L).term k).limπ n y)) h
     simp only [limπ_toLim_apply, cochainComplexPullback_eval] at h'
@@ -240,7 +241,8 @@ private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := 
     rwa [cochainComplexPullback_eval, cochainComplexPullback_eval] at h'
   -- Glue: on a simplex `σ`, use the lift at a stage through which `σ` factors.
   choose N τ hτ using fun σ : (TopCat.toSSet.obj c.pt) _⦋k⦌ ↦
-    exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing) hK σ
+    exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing)
+      (fun K hK' _ ↦ hK K hK') σ
   let b : (cochainComplex L).X k :=
     (cochainComplexXIso L k).inv fun σ ↦ cochainComplexEval L k σ (a (N σ))
   refine ⟨b, ModuleTower.lim_ext _ fun n ↦ ?_⟩

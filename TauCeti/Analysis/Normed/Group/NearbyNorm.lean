@@ -28,8 +28,19 @@ which stay bounded at the origin, by at most the factors `16` and `8`
 `TauCeti.inv_one_add_norm_sq_le_eight_mul_inv_one_add_norm_sq_of_norm_sub_le`,
 `TauCeti.inv_eight_mul_inv_one_add_norm_sq_le_inv_one_add_norm_sq_of_norm_sub_le`).
 
+Outside the ball of radius `R > 0`, `‖w'‖ ≤ (R + ‖w' - w‖) / R * ‖w‖`
+(`TauCeti.norm_le_add_norm_sub_div_mul_norm`), so a fixed translation changes norms far out by at
+most a bounded factor.
+
 * `TauCeti.norm_sub_mem_Icc_of_mem_closedBall`: on the closed disc of radius `c ‖a - z‖` about
   `z`, `c ≤ 1 / 2`, the distance to `a` is between `‖a - z‖ / 2` and `2 ‖a - z‖`.
+
+A norm bound that survives perturbation also passes from a dense range to the whole group
+(`DenseRange.norm_le_of_bound`). Let `B x c` be a bound condition on `x` that tolerates moving `x`
+by a vector of norm `δ` at the cost of replacing `c` by `c + δ`, such as `‖φ i x‖ ≤ c` for every map
+`φ i` in a family of contractive additive maps. If `B (g f) c` forces `‖g f‖ ≤ c` on the range of a
+map `g` with dense range, then `B x c` forces `‖x‖ ≤ c` for every `x`. This is how the norm of a
+completion in a universal seminorm is characterised by the representations defining it.
 -/
 
 public section
@@ -47,6 +58,14 @@ theorem half_norm_le_norm_of_norm_sub_le_half (h : ‖w' - w‖ ≤ ‖w‖ / 2)
 /-- A point within `‖w‖ / 2` of `w` has norm at most `2 ‖w‖`. -/
 theorem norm_le_two_mul_norm_of_norm_sub_le_half (h : ‖w' - w‖ ≤ ‖w‖ / 2) : ‖w'‖ ≤ 2 * ‖w‖ := by
   linarith [norm_le_norm_add_norm_sub' w' w, norm_nonneg w]
+
+/-- Outside the ball of radius `R > 0`, moving a point changes its norm by at most a bounded
+factor: if `R ≤ ‖w‖`, then `‖w'‖ ≤ (R + ‖w' - w‖) / R * ‖w‖`. -/
+theorem norm_le_add_norm_sub_div_mul_norm {R : ℝ} (hR : 0 < R) (hw : R ≤ ‖w‖) :
+    ‖w'‖ ≤ (R + ‖w' - w‖) / R * ‖w‖ := by
+  have h : ‖w' - w‖ * R ≤ ‖w' - w‖ * ‖w‖ := mul_le_mul_of_nonneg_left hw (norm_nonneg _)
+  rw [div_mul_eq_mul_div, le_div_iff₀ hR]
+  nlinarith [norm_le_norm_add_norm_sub' w' w]
 
 /-- On the closed disc of radius `c ‖a - z‖` about `z`, with `c ≤ 1 / 2`, the distance to `a` lies
 between `‖a - z‖ / 2` and `2 ‖a - z‖`. -/
@@ -130,3 +149,16 @@ theorem inv_eight_mul_inv_one_add_norm_sq_le_inv_one_add_norm_sq_of_norm_sub_le
   nlinarith [sq_nonneg (‖w‖ - 1)]
 
 end TauCeti
+
+/-- **A perturbation-stable norm bound passes from a dense range to the whole group.** Let
+`B x c` be a bound condition such that `B x c` implies `B y (c + ‖y - x‖)`. If `B (g f) c` implies
+`‖g f‖ ≤ c` on the dense range of `g`, then `B x c` implies `‖x‖ ≤ c` for every `x`. -/
+theorem DenseRange.norm_le_of_bound {E F : Type*} [SeminormedAddCommGroup E] {g : F → E}
+    (hg : DenseRange g) {B : E → ℝ → Prop} (hB : ∀ x y c, B x c → B y (c + ‖y - x‖))
+    (hBg : ∀ f c, B (g f) c → ‖g f‖ ≤ c) {x : E} {c : ℝ} (hx : B x c) : ‖x‖ ≤ c := by
+  refine le_of_forall_pos_lt_add fun ε hε => ?_
+  obtain ⟨f, hf⟩ := hg.exists_dist_lt x (half_pos hε)
+  rw [dist_eq_norm] at hf
+  have hfc := hBg f _ (hB x (g f) c hx)
+  rw [norm_sub_rev] at hfc
+  linarith [norm_le_insert' x (g f)]

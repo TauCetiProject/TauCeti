@@ -31,6 +31,8 @@ formula `Σ_(u ≤ a ≤ v) (-1) ^ (ℓ(a) - ℓ(u)) R(u, a) R(a, v) = δ(u, v)`
 At `q = 0` every R-polynomial on a Bruhat interval has constant coefficient
 `(-1) ^ (ℓ(v) - ℓ(u))`, so the inversion formula becomes the Eulerian identity
 `Σ_(u ≤ a ≤ v) (-1) ^ ℓ(a) = 0` for `u ≠ v` (`CoxeterSystem.sum_neg_one_pow_length_eq_zero`).
+For `ℓ(v) = ℓ(u) + 2` it says that exactly two elements lie strictly between `u` and `v`
+(`CoxeterSystem.BruhatLE.ncard_middle_eq_two`).
 The recursion defining the Möbius function of a locally finite order then shows that the Möbius
 function of Bruhat order is `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` for `u ≤ v`
 (`CoxeterSystem.mu_eq_neg_one_pow`).
@@ -42,13 +44,17 @@ function of Bruhat order is `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` for `u ≤ v`
 * `CoxeterSystem.basisTw_repr_bar`: the coordinates of the bar image of an arbitrary element.
 * `CoxeterSystem.sum_rPolynomial_mul_rPolynomial`: the inversion formula for R-polynomials.
 * `CoxeterSystem.sum_neg_one_pow_length_eq_zero`: nontrivial Bruhat intervals are Eulerian.
+* `CoxeterSystem.BruhatLE.ncard_middle_eq_two` and
+  `CoxeterSystem.BruhatLE.eq_or_eq_of_length_eq_add_one`: Bruhat intervals of length two are
+  diamonds, that is, they have two middle elements and no third one.
 * `CoxeterSystem.mu_eq_neg_one_pow`: the Möbius function of Bruhat order.
 
 ## References
 
 * A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer GTM 231 (2005), §5.1
-  for the R-polynomials and their inversion formula, and Corollaries 2.7.10 (with `J = ∅`) and
-  2.7.11 for the Eulerian property and the Möbius function of Bruhat order.
+  for the R-polynomials and their inversion formula, Lemma 2.7.3 for the intervals of length two,
+  and Corollaries 2.7.10 (with `J = ∅`) and 2.7.11 for the Eulerian property and the Möbius function
+  of Bruhat order.
 * D. Kazhdan and G. Lusztig, *Representations of Coxeter groups and Hecke algebras*,
   Invent. Math. 53 (1979), 165–184, §2, for the derivation from the bar involution.
 -/
@@ -206,6 +212,53 @@ theorem sum_neg_one_pow_length_sub_erase_eq_neg_one {u v : W}
   rw [Finset.sum_erase_eq_sub (cs.left_mem_interval_toFinset huv),
     cs.sum_neg_one_pow_length_sub_eq_zero hne, Nat.sub_self, pow_zero, zero_sub]
 
+/-- **Bruhat intervals of length two are diamonds.** If `u ≤ w` and `ℓ(w) = ℓ(u) + 2`, then exactly
+two elements `v` with `u ≤ v ≤ w` have length `ℓ(u) + 1`. -/
+theorem BruhatLE.ncard_middle_eq_two {u w : W} (h : cs.BruhatLE u w)
+    (hlen : cs.length w = cs.length u + 2) :
+    {v | cs.BruhatLE u v ∧ cs.BruhatLE v w ∧ cs.length v = cs.length u + 1}.ncard = 2 := by
+  classical
+  have hne : u ≠ w := by rintro rfl; omega
+  have hset : {v | cs.BruhatLE u v ∧ cs.BruhatLE v w ∧ cs.length v = cs.length u + 1} =
+      (((cs.interval_finite u w).toFinset.erase u).erase w : Finset W) := by
+    ext v
+    simp only [Set.mem_ofPred_eq, Finset.coe_erase, Set.Finite.coe_toFinset, Set.mem_sdiff,
+      Set.mem_singleton_iff]
+    constructor
+    · rintro ⟨huv, hvw, hv⟩
+      exact ⟨⟨⟨huv, hvw⟩, by rintro rfl; omega⟩, by rintro rfl; omega⟩
+    · rintro ⟨⟨⟨huv, hvw⟩, hvu⟩, hv⟩
+      have := huv.length_lt_of_ne (Ne.symm hvu)
+      have := hvw.length_lt_of_ne hv
+      exact ⟨huv, hvw, by omega⟩
+  -- The top contributes `1` to the Eulerian identity and every middle element contributes `-1`.
+  have hmid : ∀ v ∈ ((cs.interval_finite u w).toFinset.erase u).erase w,
+      (-1 : ℤ) ^ (cs.length v - cs.length u) = -1 := fun v hv ↦ by
+    have hv' : v ∈ {v | cs.BruhatLE u v ∧ cs.BruhatLE v w ∧ cs.length v = cs.length u + 1} :=
+      hset ▸ Finset.mem_coe.mpr hv
+    rw [hv'.2.2, Nat.add_sub_cancel_left, pow_one]
+  have hw : w ∈ (cs.interval_finite u w).toFinset.erase u := by
+    simp [hne.symm, h, cs.bruhatLE_refl w]
+  have hsum := cs.sum_neg_one_pow_length_sub_erase_eq_neg_one h hne
+  rw [← Finset.add_sum_erase _ _ hw, Finset.sum_congr rfl hmid, hlen, Nat.add_sub_cancel_left,
+    Finset.sum_const, neg_one_sq, nsmul_eq_mul, mul_neg_one] at hsum
+  rw [hset, Set.ncard_coe_finset]
+  omega
+
+/-- **A Bruhat interval of length two has no third middle element.** Suppose that
+`ℓ(w) = ℓ(u) + 2`, and that `a ≠ b` lie between `u` and `w` and have length `ℓ(u) + 1`. Then every
+`c` between `u` and `w` of length `ℓ(u) + 1` is equal to `a` or to `b`. -/
+theorem BruhatLE.eq_or_eq_of_length_eq_add_one {u w a b c : W} (hua : cs.BruhatLE u a)
+    (haw : cs.BruhatLE a w) (ha : cs.length a = cs.length u + 1) (hub : cs.BruhatLE u b)
+    (hbw : cs.BruhatLE b w) (hb : cs.length b = cs.length u + 1) (huc : cs.BruhatLE u c)
+    (hcw : cs.BruhatLE c w) (hc : cs.length c = cs.length u + 1)
+    (hw : cs.length w = cs.length u + 2) (hab : a ≠ b) : c = a ∨ c = b := by
+  have htwo := (hua.trans haw).ncard_middle_eq_two hw
+  by_contra! hcab
+  exact absurd htwo ((Set.two_lt_ncard_iff
+    (Set.finite_of_ncard_ne_zero (htwo.trans_ne two_ne_zero))).mpr ⟨a, b, c, ⟨hua, haw, ha⟩,
+      ⟨hub, hbw, hb⟩, ⟨huc, hcw, hc⟩, hab, hcab.1.symm, hcab.2.symm⟩).ne'
+
 variable [DecidableEq W] in
 /-- The Möbius function of Bruhat order with integer coefficients. -/
 private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
@@ -214,11 +267,6 @@ private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
     IncidenceAlgebra.mu ℤ u v = (-1) ^ (cs.length v - cs.length u) := by
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
-  have hle (x y : W) : x ≤ y ↔ cs.BruhatLE x y :=
-    Iff.of_eq (congrFun (congrFun cs.bruhatPartialOrder_le x) y)
-  have hIcc (x y : W) : Finset.Icc x y = (cs.interval_finite x y).toFinset := by
-    ext a
-    simp only [Finset.mem_Icc, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hle]
   induction h : cs.length v using Nat.strong_induction_on generalizing v with
   | _ n ih =>
     subst h
@@ -228,12 +276,12 @@ private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
     · have hmu : ∀ x ∈ Finset.Ico u v, IncidenceAlgebra.mu ℤ u x =
           (-1) ^ cs.length u * (-1) ^ cs.length x := fun x hx ↦ by
         obtain ⟨hux, hxv⟩ := Finset.mem_Ico.mp hx
-        rw [hle] at hux
-        rw [ih _ (((hle x v).mp (le_of_lt hxv)).length_lt_of_ne (ne_of_lt hxv)) hux rfl, ← pow_add,
-          TauCeti.neg_one_pow_add_eq_sub hux.length_le]
+        rw [cs.bruhatPartialOrder_le] at hux
+        rw [ih _ ((cs.bruhatPartialOrder_lt.mp hxv).1.length_lt_of_ne (ne_of_lt hxv)) hux rfl,
+          ← pow_add, TauCeti.neg_one_pow_add_eq_sub hux.length_le]
       have heuler := sum_neg_one_pow_length_eq_zero (cs := cs) huv'
-      rw [← hIcc, ← Finset.add_sum_Ico_eq_sum_Icc ((hle u v).mpr huv),
-        add_eq_zero_iff_eq_neg'] at heuler
+      rw [← cs.bruhatLocallyFiniteOrder_Icc, ← Finset.add_sum_Ico_eq_sum_Icc
+        (by rwa [cs.bruhatPartialOrder_le]), add_eq_zero_iff_eq_neg'] at heuler
       rw [Finset.sum_congr rfl hmu, ← Finset.mul_sum, heuler]
       rw [mul_neg, neg_neg, ← pow_add, TauCeti.neg_one_pow_add_eq_sub huv.length_le]
 

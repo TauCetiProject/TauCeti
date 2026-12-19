@@ -124,7 +124,7 @@ namespace SmoothTwoForm
 open Floer
 
 variable {E F M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace F]
-  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I (⊤ : ℕ∞) M]
   {G H : Puncture → ℝ → M → ℝ} {c d : Puncture → ℝ → ℝ} {L : Puncture → ℝ}
 
 /-- **Normalizing the Hamiltonians does not change the Floer equation.** The perturbed derivative

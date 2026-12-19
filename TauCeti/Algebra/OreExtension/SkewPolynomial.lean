@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.SkewPolynomial.Basic
-public import TauCeti.Algebra.OreExtension.Basic
+public import TauCeti.Algebra.OreExtension.Degree
 
 /-!
 # Ore extensions without derivation are skew polynomial rings
@@ -38,6 +38,7 @@ the iterate `f^[n]`; installing it locally (for instance with `letI`) for `f = �
 * `TauCeti.OreExtension.coeff_skewPolynomialEquiv`: the isomorphism preserves left coefficients.
 * `TauCeti.OreExtension.skewPolynomialEquiv_C` and `skewPolynomialEquiv_X`: it sends constants
   to constants and the Ore variable to the skew polynomial variable.
+* The instance `IsDomain (SkewPolynomial R)` over a division ring, whatever the twist.
 
 ## References
 
@@ -220,3 +221,17 @@ theorem skewPolynomialAlgEquiv_symm_apply [SMulCommClass (Multiplicative ℕ) k 
     (skewPolynomialAlgEquiv hσ).symm p = (skewPolynomialEquiv hσ).symm p := (rfl)
 
 end TauCeti.OreExtension
+
+namespace SkewPolynomial
+
+open TauCeti.OreExtension
+
+variable {R : Type*} [DivisionRing R] [MulSemiringAction (Multiplicative ℕ) R]
+
+/-- A skew polynomial ring over a division ring is a domain. -/
+instance : IsDomain (SkewPolynomial R) :=
+  MulEquiv.isDomain _ (skewPolynomialEquiv
+    (σ := (MulSemiringAction.toRingHom (Multiplicative ℕ) R (ofAdd 1)).toIntAlgHom)
+    fun _ ↦ by rw [RingHom.toIntAlgHom_apply, MulSemiringAction.toRingHom_apply]).symm.toMulEquiv
+
+end SkewPolynomial

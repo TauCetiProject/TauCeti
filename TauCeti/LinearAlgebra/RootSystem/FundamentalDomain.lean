@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The closed dominant chamber is a strict fundamental domain
@@ -21,13 +23,13 @@ For a weight interior to the chamber no wall passes through it, so the stabilize
 the moving element is the identity; that case is
 `TauCeti.eq_one_of_smul_mem_dominantChamber`. The theorems here need no interiority.
 
-The argument is an induction on the number of inversions, run along
-`TauCeti.exists_mem_support_mem_inversions_of_ne_one`: a Weyl-group element other than the identity
-inverts a *simple* root. If `w` carries the dominant weight `x` to a dominant weight and inverts
-the simple root `αᵢ`, then `⟨αᵢ^∨, x⟩` is at once nonnegative (`x` is dominant) and nonpositive (it
-equals `⟨w αᵢ^∨, w • x⟩`, the value of a negative coroot on a dominant weight), so it vanishes: `x`
-lies on the wall `αᵢ` and `sᵢ` fixes it. Replacing `w` by `w sᵢ` moves `x` to the same place and
-has one inversion fewer, which is the inductive step.
+The argument is an induction along ascents, `RootPairing.weylGroup_induction_on_mul_ofIdx`:
+every Weyl-group element is built from the identity by right multiplications `v ↦ v sᵢ` with `sᵢ`
+lengthening `v`, and then `v sᵢ` inverts the simple root `αᵢ`. If `w = v sᵢ` carries the dominant
+weight `x` to a dominant weight, then `⟨αᵢ^∨, x⟩` is at once nonnegative (`x` is dominant) and
+nonpositive (it equals `⟨w αᵢ^∨, w • x⟩`, the value of a negative coroot on a dominant weight), so
+it vanishes: `x` lies on the wall `αᵢ` and `sᵢ` fixes it. So `v` moves `x` to the same place as
+`w`, which is the inductive step.
 
 ## Main definitions
 
@@ -42,9 +44,10 @@ has one inversion fewer, which is the inductive step.
 * `TauCeti.smul_eq_self_of_smul_mem_dominantChamber` and
   `TauCeti.eq_of_mem_orbit_of_mem_dominantChamber`: **a dominant weight is the only dominant weight
   in its Weyl orbit.**
-* `TauCeti.existsUnique_mem_orbit_inter_dominantChamber_of_finite_weylGroup` and
-  `TauCeti.existsUnique_mem_orbit_inter_dominantChamber`: every weight has exactly one dominant
+* `TauCeti.existsUnique_mem_orbit_inter_dominantChamber`: every weight has exactly one dominant
   weight in its Weyl orbit, so the closed dominant chamber is a strict fundamental domain.
+* `RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`: **a dominant weight strictly
+  maximizes, over its Weyl orbit, the pairing with a coweight positive on the simple roots.**
 
 ## Implementation notes
 
@@ -55,10 +58,14 @@ vanishing of a simple coroot rather than by the fixed-point condition `sᵢ • 
 is what the induction produces, and it is the stronger of the two, since `sᵢ • x = x` says only
 that `⟨αᵢ^∨, x⟩ • αᵢ` vanishes.
 
-Only the existence half needs a finite Weyl group, so it alone carries `[Finite P.weylGroup]`; the
-uniqueness statements hold for a crystallographic reduced pairing with finitely many roots and no
-further hypothesis. As in `RootPairing.exists_mem_dominantChamber`, the root-system form of the
-fundamental-domain statement is a corollary of the finite-Weyl-group one.
+All the statements hold for a crystallographic reduced pairing with finitely many roots and no
+further hypothesis: the coroots are then reduced as well (`RootPairing.flip_isReduced`), which
+the comparison with a negative coroot uses, and the Weyl group, over which existence maximizes, is
+finite (`RootPairing.finite_weylGroup_of_base`), whether or not the roots span. The halves differ in
+their order assumptions: generation and uniqueness need only a partial order compatible with
+addition on a domain of characteristic zero, while existence needs that order to be linear, which
+on a domain already forces characteristic zero. The strict maximum property is a second induction
+along ascents and needs an ordered domain, in which a product of positive elements is positive.
 
 ## References
 
@@ -138,8 +145,10 @@ theorem wallReflections_eq_empty_of_mem_openDominantChamber {x : M}
 
 /-! ### The stabilizer of a dominant weight -/
 
-variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
-  [P.flip.IsReduced]
+section PartialOrder
+
+variable [CharZero R] [IsDomain R] [PartialOrder R] [IsOrderedAddMonoid R] [Finite ι]
+  [P.IsCrystallographic] [P.IsReduced]
 
 /-- The inductive step, isolated: a Weyl-group element carrying a dominant weight to a dominant
 weight and inverting the simple root `αᵢ` is killed by `αᵢ`, so the wall `αᵢ` passes through the
@@ -147,48 +156,28 @@ weight. -/
 private theorem coroot'_eq_zero_of_mem_inversions {w : P.weylGroup} {x : M}
     (hx : x ∈ dominantChamber P b) (hw : w • x ∈ dominantChamber P b) {i : ι}
     (hiw : i ∈ inversions P b w) (hi : i ∈ b.support) : P.coroot' i x = 0 := by
+  have := P.flip_isReduced
   have hneg : P.weylGroupToPerm w i ∈ negRoots P b :=
     (mem_negRoots P b _).mpr ((mem_inversions P b w i).mp hiw).2
   have hle := coroot'_nonpos_of_mem_negRoots P b hw hneg
   rw [RootPairing.coroot'_weylGroupToPerm_smul] at hle
   exact le_antisymm hle ((mem_dominantChamber P b x).mp hx i hi)
 
-/-- The induction behind `TauCeti.mem_closure_wallReflections_of_smul_mem_dominantChamber`, run on
-a bound for the number of inversions. -/
-private theorem mem_closure_wallReflections_aux (n : ℕ) (w : P.weylGroup)
-    (hn : (inversions P b w).ncard ≤ n) {x : M} (hx : x ∈ dominantChamber P b)
-    (hw : w • x ∈ dominantChamber P b) : w ∈ Subgroup.closure (wallReflections P b x) := by
-  induction n generalizing w with
-  | zero =>
-    have : inversions P b w = ∅ :=
-      (Set.ncard_eq_zero (Set.toFinite _)).mp (Nat.le_zero.mp hn)
-    rw [eq_one_of_inversions_eq_empty this]
-    exact one_mem _
-  | succ n ih =>
-    rcases eq_or_ne w 1 with rfl | hne
-    · exact one_mem _
-    obtain ⟨i, hi, hiw⟩ := exists_mem_support_mem_inversions_of_ne_one P b hne
-    have hzero := coroot'_eq_zero_of_mem_inversions P b hx hw hiw hi
-    have hsx : _root_.RootPairing.weylGroup.ofIdx P i • x = x :=
-      ofIdx_smul_eq_self_of_coroot'_eq_zero hzero
-    -- Right multiplication by the wall reflection removes exactly the inversion `i`.
-    have hcount := ncard_inversions_mul_ofIdx_of_mem P w b hi hiw
-    have hmul : (w * _root_.RootPairing.weylGroup.ofIdx P i) • x = w • x := by
-      rw [mul_smul, hsx]
-    have hrec := ih (w * _root_.RootPairing.weylGroup.ofIdx P i) (by omega)
-      (by rw [hmul]; exact hw)
-    have hw' : w = (w * _root_.RootPairing.weylGroup.ofIdx P i) *
-        _root_.RootPairing.weylGroup.ofIdx P i := by
-      rw [mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, mul_one]
-    rw [hw']
-    exact mul_mem hrec (Subgroup.subset_closure (ofIdx_mem_wallReflections hi hzero))
-
 /-- **A Weyl-group element carrying a dominant weight to a dominant weight is a product of
 reflections in the walls through that weight.** -/
 theorem mem_closure_wallReflections_of_smul_mem_dominantChamber (w : P.weylGroup) {x : M}
     (hx : x ∈ dominantChamber P b) (hw : w • x ∈ dominantChamber P b) :
-    w ∈ Subgroup.closure (wallReflections P b x) :=
-  mem_closure_wallReflections_aux P b (inversions P b w).ncard w le_rfl hx hw
+    w ∈ Subgroup.closure (wallReflections P b x) := by
+  induction w using P.weylGroup_induction_on_mul_ofIdx b with
+  | one => exact one_mem _
+  | mul_ofIdx v i hi hvpos ih =>
+    -- `v sᵢ` inverts `αᵢ`, so the wall `αᵢ` passes through `x` and `sᵢ` fixes it
+    have hiw : i ∈ inversions P b (v * _root_.RootPairing.weylGroup.ofIdx P i) :=
+      (mem_inversions_mul_ofIdx_iff_not_mem P v b (b.isPos_of_mem_support hi)).mpr
+        fun h ↦ ((mem_inversions P b v i).mp h).2 hvpos
+    have hzero := coroot'_eq_zero_of_mem_inversions P b hx hw hiw hi
+    rw [mul_smul, ofIdx_smul_eq_self_of_coroot'_eq_zero hzero] at hw
+    exact mul_mem (ih hw) (Subgroup.subset_closure (ofIdx_mem_wallReflections hi hzero))
 
 /-- **The stabilizer of a dominant weight is generated by the reflections in the walls through
 it.** -/
@@ -227,20 +216,60 @@ theorem subsingleton_orbit_inter_dominantChamber (x : M) :
   rw [h] at hfix
   exact hfix.symm
 
+end PartialOrder
+
+section LinearOrder
+
+variable [IsDomain R] [LinearOrder R] [IsOrderedAddMonoid R] [Finite ι] [P.IsCrystallographic]
+  [P.IsReduced]
+
 /-- **The closed dominant chamber is a strict fundamental domain for the Weyl group**: every weight
-has exactly one dominant weight in its Weyl orbit. Only the existence of the representative needs
-the Weyl group to be finite. -/
-theorem existsUnique_mem_orbit_inter_dominantChamber_of_finite_weylGroup [Finite P.weylGroup]
-    (x : M) : ∃! y, y ∈ MulAction.orbit P.weylGroup x ∩ dominantChamber P b := by
+has exactly one dominant weight in its Weyl orbit. -/
+theorem existsUnique_mem_orbit_inter_dominantChamber (x : M) :
+    ∃! y, y ∈ MulAction.orbit P.weylGroup x ∩ dominantChamber P b := by
+  -- A nontrivial linearly ordered additive group is torsion free, so the ring has characteristic
+  -- zero, and then the Weyl group of the base is finite.
+  have : CharZero R := CharZero.of_hasUniqueDiv R R
+  have := P.finite_weylGroup_of_base b
   obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
   exact ⟨w • x, ⟨MulAction.mem_orbit x w, hw⟩, fun _ hy ↦
     subsingleton_orbit_inter_dominantChamber P b x hy ⟨MulAction.mem_orbit x w, hw⟩⟩
 
-/-- **The closed dominant chamber of a root system is a strict fundamental domain for the Weyl
-group**: every weight has exactly one dominant weight in its Weyl orbit. -/
-theorem existsUnique_mem_orbit_inter_dominantChamber [P.IsRootSystem] (x : M) :
-    ∃! y, y ∈ MulAction.orbit P.weylGroup x ∩ dominantChamber P b :=
-  letI := RootPairing.finite_weylGroup P
-  existsUnique_mem_orbit_inter_dominantChamber_of_finite_weylGroup P b x
+end LinearOrder
+
+/-! ### The dominant weight maximizes the coweights positive on the simple roots -/
+
+section OrderedRing
+
+variable [IsDomain R] [PartialOrder R] [IsOrderedRing R] [Finite ι] [P.IsCrystallographic]
+  [P.IsReduced]
+
+/-- **A dominant weight strictly maximizes, over its Weyl orbit, the pairing with a coweight
+positive on the simple roots**: if `x` is dominant and `w • x ≠ x`, then `⟨w • x, c⟩ < ⟨x, c⟩`.
+The induction is along ascents (`RootPairing.weylGroup_induction_on_mul_ofIdx`): if the simple
+reflection `sᵢ` lengthens `v`, then `v αᵢ` is a positive root and
+`⟨v sᵢ • x, c⟩ = ⟨v • x, c⟩ - ⟨x, αᵢ^∨⟩ ⟨v αᵢ, c⟩`. Either `x` lies on the wall `αᵢ`, so that
+`v sᵢ • x = v • x`, or `⟨x, αᵢ^∨⟩ > 0` and the pairing drops strictly. -/
+theorem _root_.RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber {x : M}
+    (hx : x ∈ dominantChamber P b) {w : P.weylGroup} (hw : w • x ≠ x) {c : N}
+    (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
+    P.toLinearMap (w • x) c < P.toLinearMap x c := by
+  suffices h : ∀ v : P.weylGroup, P.toLinearMap (v • x) c < P.toLinearMap x c ∨ v • x = x from
+    (h w).resolve_right hw
+  intro v
+  induction v using P.weylGroup_induction_on_mul_ofIdx b with
+  | one => exact .inr (one_smul _ x)
+  | mul_ofIdx v i hi hvpos ih =>
+    rcases ((mem_dominantChamber P b x).mp hx i hi).eq_or_lt with h0 | hpos
+    · -- `x` lies on the wall `αᵢ`, so `v sᵢ` moves it as `v` does
+      rwa [mul_smul, ofIdx_smul_eq_self_of_coroot'_eq_zero h0.symm]
+    -- otherwise the pairing drops by `⟨x, αᵢ^∨⟩ ⟨v αᵢ, c⟩ > 0`
+    refine .inl (lt_of_lt_of_le ?_ (ih.elim le_of_lt fun h ↦ by rw [h]))
+    rw [mul_smul, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
+      P.reflection_apply, smul_sub, smul_comm v (P.coroot' i x), P.weylGroup_apply_root, map_sub,
+      LinearMap.sub_apply, LinearMap.map_smul₂, smul_eq_mul, sub_lt_self_iff]
+    exact mul_pos hpos (root'_pos_of_isPos hc hvpos)
+
+end OrderedRing
 
 end TauCeti

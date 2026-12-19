@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+public import TauCeti.RepresentationTheory.Continuous.Infinitesimal.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -171,6 +172,12 @@ variable {I} in
 theorem lieDerivative_def (X : LeftInvariantDerivation I G) (v : V) :
     lieDerivative π X v = deriv (fun t : ℝ ↦ π (lieExp (t • X)) v) 0 := by
   rw [lieDerivative]
+
+variable {I} in
+/-- The derived action of `X` is the infinitesimal operator along `t ↦ lieExp (t • X)`. -/
+theorem lieDerivative_eq_infinitesimal (X : LeftInvariantDerivation I G) (v : V) :
+    lieDerivative π X v = π.infinitesimal (fun t : ℝ ↦ lieExp (t • X)) v := by
+  rw [lieDerivative_def, infinitesimal_def]
 
 variable {I} in
 /-- The derived action of the trivial representation vanishes. -/

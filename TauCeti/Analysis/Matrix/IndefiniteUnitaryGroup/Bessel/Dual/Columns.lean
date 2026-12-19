@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FreeEntries
+public import TauCeti.MeasureTheory.Measure.FiberMeasure
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.SkewHermitian
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Fiber
+import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Topology.Instances.Matrix
 
@@ -45,6 +49,15 @@ matrices into skew-Hermitian and Hermitian parts has Jacobian `2^(-ϱ)`
   `K(u (e* + e T))` in the free coordinates of `U⁰`.
 * `TauCeti.lintegral_besselDualCols`: Lebesgue measure on the tuples `e* + e a + x c`, in the
   coordinates `(T, u)`.
+* `TauCeti.isLeFiberMeasure_besselDualCols`: the orbit measure at fixed Gram matrix `T`,
+  scaled by `2^{-ϱ}`, is bounded by the Gram fiber measure on the dual tuples.
+
+## Provenance
+
+The Gram step adapts `New.RealPlace.leFibreMeasure_dualCols` from [ShortProof] to any Hermitian
+value of the Gram matrix. The source is `grh/src/Lib/DiscreteSeries/Bessel/FrameFibre.lean`
+in grh-lean (https://github.com/lsernau/grh-lean, commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -200,5 +213,44 @@ theorem lintegral_besselDualCols {N : ℂ} (hN : N ≠ 0)
       rw [lintegral_const_mul _ hF.lintegral_prod_right'.lintegral_prod_right',
         lintegral_lintegral_swap hF.lintegral_prod_right'.aemeasurable]
       simp_rw [lintegral_besselU0Volume_mul_besselDualCols hN hK]
+
+/-- On the affine space of dual tuples with Lebesgue measure in the coordinates `(a, c)`,
+the Gram fiber at `T` dominates the image of `2^{-ϱ} μ⁰` under `u ↦ u (e* + e T/2)`.
+At `T = 0` this gives the orbit of the standard dual columns. -/
+theorem isLeFiberMeasure_besselDualCols {N : ℂ} (hN : N ≠ 0) (hNs : star N = N)
+    [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))]
+    [BorelSpace (besselU0 ϱ (middleGram (κ := κ) N))]
+    (T : selfAdjoint.submodule ℝ (Matrix (Fin ϱ) (Fin ϱ) ℂ)) :
+    IsLeFiberMeasure
+      (volume.map fun p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ ↦
+        besselDualCols p.1 p.2) (hermitianLebesgue ϱ)
+      (isHermitian_hyperbolicGram (isHermitian_middleGram hNs)).gram T
+      ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ N).map
+        fun u : besselU0 ϱ (middleGram (κ := κ) N) ↦
+        ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
+          besselDualCols ((2⁻¹ : ℝ) • (T : Matrix (Fin ϱ) (Fin ϱ) ℂ)) 0) := by
+  let ψ (S : selfAdjoint.submodule ℝ (Matrix (Fin ϱ) (Fin ϱ) ℂ))
+      (u : besselU0 ϱ (middleGram (κ := κ) N)) :=
+    ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
+      besselDualCols ((2⁻¹ : ℝ) • (S : Matrix (Fin ϱ) (Fin ϱ) ℂ)) 0
+  have hJ := isHermitian_hyperbolicGram (κ := Fin ϱ) (isHermitian_middleGram (κ := κ) hNs)
+  rw [← withDensity_const]
+  refine hJ.measurable_gram.isLeFiberMeasure_of_coordinates
+    (ψ := ψ) (w := fun _ _ ↦ (2 ^ ϱ)⁻¹) (Measure.finiteAt_nhds _ _)
+    (fun _ ↦ ((Matrix.unitaryGroupOf.continuous_val.comp continuous_subtypeVal).matrix_mul
+      continuous_const).measurable)
+    (fun _ ↦ measurable_const) Filter.univ_mem (fun S _ ↦ .of_forall fun u _ ↦ ?_)
+    (.of_forall fun u ↦ ⟨Continuous.continuousAt (by unfold ψ; fun_prop),
+      continuousAt_const.lowerSemicontinuousAt⟩) fun K hK ↦ ?_
+  · unfold ψ
+    rw [Matrix.unitaryGroupOf.gram_mul u.val hJ]
+    apply Subtype.ext
+    rw [IsHermitian.coe_gram, conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols]
+    simp only [conjTranspose_smul, star_trivial, selfAdjoint.conjTranspose_coe,
+      Matrix.mul_zero, add_zero]
+    module
+  · rw [Measure.restrict_univ, lintegral_map hK (by fun_prop), lintegral_besselDualCols hN hK]
+    have hc : ((2 : ℝ≥0∞) ^ ϱ)⁻¹ ≠ ∞ := by finiteness
+    simp only [ψ, lintegral_const_mul' _ _ hc, le_refl]
 
 end TauCeti

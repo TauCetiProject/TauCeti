@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
+public import TauCeti.CategoryTheory.Preadditive.Mat
 
 /-!
 # Linear structure on the matrix category
@@ -28,7 +29,8 @@ this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-lin
 
 ## Main results
 
-* `CategoryTheory.Mat_.smul_apply`: scalars act entrywise on matrices.
+* `CategoryTheory.Mat_.smul_apply`: scalars act entrywise on matrices, and matrix units are
+  linear in their entry (`CategoryTheory.Mat_.single_smul`).
 * The instance `CategoryTheory.Linear R (Mat_ C)`.
 * The instance `Module.Finite R (M ⟶ N)` in `Mat_ C` when the Hom modules of `C` are finite.
 * The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R` and
@@ -63,6 +65,13 @@ instance (M N : Mat_ C) [∀ i j, Module.Finite R (M.X i ⟶ N.X j)] : Module.Fi
 theorem smul_apply {M N : Mat_ C} (r : R) (f : M ⟶ N) (i : M.ι) (j : N.ι) :
     (r • f) i j = r • f i j :=
   (rfl)
+
+/-- Matrix units are `R`-linear in their entry. -/
+@[simp]
+theorem single_smul {M N : Mat_ C} [DecidableEq M.ι] [DecidableEq N.ι] (i : M.ι) (j : N.ι) (r : R)
+    (f : M.X i ⟶ N.X j) : single i j (r • f) = r • single i j f :=
+  (eq_single_iff.2 ⟨by simp, fun i' hi j' => by simp [single_apply_of_row_ne hi],
+    fun i' j' hj => by simp [single_apply_of_col_ne _ hj]⟩).symm
 
 /-- The matrix category of an `R`-linear category is `R`-linear. -/
 instance : Linear R (Mat_ C) where

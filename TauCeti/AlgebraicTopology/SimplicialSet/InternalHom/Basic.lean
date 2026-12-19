@@ -12,7 +12,9 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Monoidal.Closed.Cartesian
 public import TauCeti.CategoryTheory.Monoidal.Closed.Curry
+public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Simplices of internal homs and functors over a base
@@ -46,6 +48,8 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 
 ## Main results
 
+* `SSet.ihomObj₀Equiv_ihomCurry_app`: the internal currying isomorphism
+  `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` acts on vertices by currying.
 * `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`, and
   restriction `SSet.ihomOver.pre` along a map `L ⟶ K` restricts them (`homEquiv_comp_pre_coe`).
 * `SSet.ihomOver.isPullback_pre`: restriction `SSet.ihomOver.pre` along `i : L ⟶ K` is a base
@@ -55,6 +59,8 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 * `SSet.ihomOver.objEquiv`: the `n`-simplices of `Fun_B(K, E)` are the maps `K ⊗ Δ[n] ⟶ E`
   over `f`.
 * `SSet.ihomOver.obj₀Equiv`: the vertices of `Fun_B(K, E)` are the maps `K ⟶ E` over `f`.
+* `SSet.coherentSections.map_map_edge_obj₀Equiv`: a section of `p` carries each edge of the base
+  to an edge over it.
 * `SSet.ihomOver.quasicategory`, `SSet.ihomOver.kanComplex`: `Fun_B(K, E)` is a quasicategory
   when `p` is an inner fibration, and a Kan complex when `p` is a Kan fibration.
 * `SSet.ihomOver.isTerminalId`: over the identity of `B`, `Fun_B(K, B)` is terminal.
@@ -193,6 +199,34 @@ lemma ihomObj₀Equiv_app {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z) (y : Y _⦋0
     ihomObj₀Equiv X Z (b.app _ y) = lift (𝟙 X) (const y) ≫ uncurry b := by
   rw [ihomObj₀Equiv_apply, uncurry_eq, lift_whiskerLeft_assoc, const_comp]
 
+/-- Evaluating a family of maps at two vertices agrees with evaluating its
+uncurried map at the corresponding pair of vertices. -/
+@[simp]
+lemma ihomObj₀Equiv_app_vertex {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z)
+    (y : Y _⦋0⦌) (x : X _⦋0⦌) :
+    (ihomObj₀Equiv X Z (b.app _ y)).app _ x = (uncurry b).app _ (x, y) := by
+  rw [ihomObj₀Equiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  -- The cartesian pairing evaluates componentwise on vertices.
+  change (uncurry b).app _ (x, (const y : X ⟶ Y).app _ x) = _
+  simp
+
+/-- The internal currying isomorphism `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` sends the vertex given by
+a map `g : K ⊗ C ⟶ E` to the vertex given by its curried form. -/
+lemma ihomObj₀Equiv_ihomCurry_app (K : SSet.{u}) {C E : SSet.{u}}
+    (v : ((ihom (K ⊗ C)).obj E) _⦋0⦌) :
+    ihomObj₀Equiv C ((ihom K).obj E) ((ihomCurry K C E).app _ v) =
+      curry (ihomObj₀Equiv (K ⊗ C) E v) := by
+  obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ E).symm.surjective v
+  -- Write both vertices as points `𝟙_ SSet ⟶ _` and compare the maps they correspond to.
+  rw [Equiv.apply_symm_apply, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
+    ihomObj₀Equiv_unitHomEquiv]
+  apply uncurry_injective
+  -- Uncurrying twice after `ihomCurryIso` undoes the associator, leaving the goal
+  -- `K ◁ (ρ_ C).inv ≫ (α_ K C (𝟙_ SSet)).inv ≫ uncurry (curry' g) = g`.
+  rw [uncurry_curry, uncurry', uncurry_natural_left, ← ihomCurryIso_hom,
+    uncurry_uncurry_comp_ihomCurryIso_hom]
+  simp [curry']
+
 /-- The vertex of `Fun(X, Z)` corresponding to a map `f : X ⟶ Z` is adjoint to
 `X ⊗ Δ[0] ⟶ X ⟶ Z`. -/
 lemma yonedaEquiv_symm_ihomObj₀Equiv_symm (f : X ⟶ Z) :
@@ -239,6 +273,14 @@ lemma yonedaEquiv_symm_δ_yonedaEquiv_curry (h : X ⊗ Δ[1] ⟶ Z) (i : Fin 2) 
     yonedaEquiv.symm (((ihom X).obj Z).δ i (yonedaEquiv (curry h))) =
       curry (X ◁ stdSimplex.δ i ≫ h) := by
   rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply, curry_natural_left]
+
+/-- Restricting a constant family of maps to a face gives the constant family over that face. -/
+lemma δ_yonedaEquiv_curry_snd_comp_yonedaEquiv_symm (K : SSet.{u}) {n : ℕ}
+    (t : Z _⦋n + 1⦌) (i : Fin (n + 2)) :
+    ((ihom K).obj Z).δ i (yonedaEquiv (curry (snd K Δ[n + 1] ≫ yonedaEquiv.symm t))) =
+      yonedaEquiv (curry (snd K Δ[n] ≫ yonedaEquiv.symm (Z.δ i t))) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← curry_natural_left, whiskerLeft_snd_assoc,
+    stdSimplex.δ_comp_yonedaEquiv_symm]
 
 /-- The mapping simplicial set `sHom A B` of `SSet` is the internal hom `(ihom A).obj B`. -/
 lemma sHom_eq_ihom (A B : SSet.{u}) : sHom A B = (ihom A).obj B :=
@@ -614,5 +656,11 @@ lemma fstIso_inv_ι (C : SSet.{u}) :
 end ihomOver
 
 end ihomOver
+
+/-- A section of `p` carries an edge `e` of `B` to an edge lying over `e`. -/
+lemma coherentSections.map_map_edge_obj₀Equiv {E B : SSet.{u}} {p : E ⟶ B}
+    (s : (coherentSections p : SSet) _⦋0⦌) {x y : B _⦋0⦌} (e : Edge x y) :
+    ((e.map (ihomOver.obj₀Equiv s).val).map p).edge = e.edge :=
+  (e.map_map_edge_of_comp_eq (ihomOver.obj₀Equiv s).property).trans (Edge.map_edge _ _)
 
 end SSet

@@ -37,6 +37,9 @@ Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the con
 into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
 A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
 isomorphism, since its inverse is automatically continuous.
+As monoid homomorphisms, the identity topological isomorphism is the identity and a topological
+isomorphism composed with its inverse is the identity, as `MulEquiv.toMonoidHom_refl` and
+`MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies.
 
 ## Main definitions
 
@@ -346,6 +349,30 @@ theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N
   (rfl)
 
 end HomCongr
+
+section ToMonoidHom
+
+variable {M N : Type*} [MulOneClass M] [MulOneClass N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- The identity topological isomorphism, as a monoid homomorphism, is the identity. This is
+`MulEquiv.toMonoidHom_refl` for `ContinuousMulEquiv`. -/
+@[to_additive (attr := simp) /-- The identity topological isomorphism, as an additive monoid
+homomorphism, is the identity. This is `AddEquiv.toAddMonoidHom_refl` for
+`ContinuousAddEquiv`. -/]
+theorem _root_.ContinuousMulEquiv.toMonoidHom_refl :
+    ((ContinuousMulEquiv.refl M : M ≃ₜ* M) : M →* M) = MonoidHom.id M := by
+  ext; simp
+
+/-- A topological isomorphism composed with its inverse, as monoid homomorphisms, is the
+identity. This is `MulEquiv.toMonoidHom_comp_toMonoidHom_symm` for `ContinuousMulEquiv`. -/
+@[to_additive (attr := simp) /-- A topological isomorphism composed with its inverse, as additive
+monoid homomorphisms, is the identity. This is `AddEquiv.toAddMonoidHom_comp_toAddMonoidHom_symm`
+for `ContinuousAddEquiv`. -/]
+theorem _root_.ContinuousMulEquiv.toMonoidHom_comp_toMonoidHom_symm (e : M ≃ₜ* N) :
+    (e : M →* N).comp (e.symm : N →* M) = MonoidHom.id N := by
+  ext; simp
+
+end ToMonoidHom
 
 section OfBijective
 

@@ -92,7 +92,7 @@ kernel, including any nonreduced structure. -/
 theorem kernelHopfIdeal_centerQuotientι_eq :
     CommHopfAlgCat.kernelHopfIdeal H.centerQuotientι =
       CommHopfAlgCat.centerDefiningIdeal H.obj :=
-  CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_finiteType
+  CommHopfAlgCat.kernelHopfIdeal_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
 /-- The center quotient of a commutative affine group of finite type is trivial. -/

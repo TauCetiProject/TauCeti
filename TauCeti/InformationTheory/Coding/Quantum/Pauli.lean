@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Polarization
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.Module.ZMod.Sign
 import TauCeti.Data.ZMod.Two
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Finite
 
@@ -119,11 +120,6 @@ private theorem I_pow_val_mul_self_mul_neg_one_pow_val (p : ZMod 2) :
     Complex.I ^ p.val * Complex.I ^ p.val * (-1) ^ p.val = 1 := by
   rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp [ZMod.val_one]
 
-omit [Fintype ι] in
-/-- Adding `a` to a configuration moves it across an equation, since `a + a = 0`. -/
-private theorem add_eq_iff_eq_add (s t a : ι → ZMod 2) : s + a = t ↔ s = t + a := by
-  rw [← sub_eq_iff_eq_add, ZModModule.sub_eq_add]
-
 /-! ### Pauli operators and the product rule -/
 
 /-- The **Pauli operator** `X(a) Z(b)` on the qubits indexed by `ι`: its entry in row `s` and
@@ -155,7 +151,7 @@ theorem pauliOp_mulVec_apply [DecidableEq ι] (a b : ι → ZMod 2) (ψ : (ι �
     (s : ι → ZMod 2) :
     (pauliOp a b *ᵥ ψ) s = (-1) ^ (b ⬝ᵥ (s + a)).val * ψ (s + a) := by
   rw [mulVec, dotProduct, Fintype.sum_eq_single (s + a) fun t ht ↦ by
-    have h : s ≠ t + a := fun h ↦ ht ((add_eq_iff_eq_add s t a).mpr h).symm
+    have h : s ≠ t + a := fun h ↦ ht (ZModModule.add_eq_iff_eq_add.mpr h).symm
     simp [pauliOp_apply, h]]
   simp [pauliOp_apply, add_assoc, ZModModule.add_self]
 
@@ -176,7 +172,7 @@ theorem pauliOp_eq_smul_toMatrix'_polarizedSchroedinger [DecidableEq ι] (a b : 
     simp only [add_assoc, ZModModule.add_self, add_zero, ite_true, AddChar.zmodChar_apply,
       add_dotProduct, neg_one_pow_val_add, dotProduct_comm a b]
     rw [dotProduct_comm t b, mul_left_comm, neg_one_pow_val_mul_self, mul_one]
-  · have h' : s + a ≠ t := mt (add_eq_iff_eq_add s t a).mp h
+  · have h' : s + a ≠ t := mt ZModModule.add_eq_iff_eq_add.mp h
     simp [h, h']
 
 /-- **The product rule** for Pauli operators:
@@ -207,7 +203,7 @@ theorem conjTranspose_pauliOp (a b : ι → ZMod 2) :
       ZModModule.add_self, add_zero, ite_true, dotProduct_add, neg_one_pow_val_add,
       dotProduct_comm b a, smul_eq_mul, star_mul', star_pow, star_neg, star_one]
     ring
-  · have h' : t ≠ s + a := fun h' ↦ h ((add_eq_iff_eq_add s t a).mp h'.symm)
+  · have h' : t ≠ s + a := fun h' ↦ h (ZModModule.add_eq_iff_eq_add.mp h'.symm)
     simp [pauliOp_apply, h, h']
 
 /-- A Pauli operator is nonzero. -/

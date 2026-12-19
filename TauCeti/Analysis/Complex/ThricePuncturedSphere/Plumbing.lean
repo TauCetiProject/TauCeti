@@ -433,6 +433,16 @@ theorem norm_plumbingMap_one_sub_endCenter_lt (q : Puncture) (L : ℝ) :
   have := Real.exp_pos (-(2 * π * L))
   nlinarith [mul_le_mul_of_nonneg_right hs this.le, mul_lt_mul_of_pos_right h2 this]
 
+/-- For a neck of length `L > 2` the plumbing map carries the disc `‖w‖ ≤ 2` inside the circle
+`s_q = L/2 + 1` of the finite end `q`. -/
+theorem norm_plumbingMap_sub_endCenter_lt {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 2 < L)
+    {w : ℂ} (hw : ‖w‖ ≤ 2) : ‖q.plumbingMap L w - q.endCenter‖ < q.endRadius (L / 2 + 1) := by
+  rw [plumbingMap_apply, add_sub_cancel_left, norm_mul, norm_plumbingFactor_of_ne_inf hq,
+    endRadius_of_ne_inf hq]
+  have : Real.exp (-(2 * π * L)) < Real.exp (-(2 * π * (L / 2 + 1))) :=
+    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
+  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
+
 /-- The second input `ψ(1)` of the inserted sphere is at distance at least `1 - ‖f‖` from the
 center of the other finite end `r`, where `f` is the plumbing factor. -/
 theorem one_sub_norm_plumbingFactor_le {q r : Puncture} (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)

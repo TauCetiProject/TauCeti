@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
 import TauCeti.Data.Finsupp.Weight
-import TauCeti.Data.Set.Infinite
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.JetInterpolation.MaximalRank
 
 /-!
 # Double points in degree two
@@ -214,21 +214,8 @@ theorem exists_injective_firstJetMap_two_injective [Infinite k] [Fintype ι] [Fi
     [Nonempty σ] (hι : Fintype.card σ + 1 ≤ Fintype.card ι) :
     ∃ P : ι → σ → k, Function.Injective P ∧ Function.Injective (firstJetMap P 2) := by
   classical
-  have h₀ := firstJetMap_originAndBasisVectors_univ_injective (R := k) (σ := σ)
-  set C := originAndBasisVectors k (Set.univ : Set σ)
-  -- Further distinct points outside the finitely many points of `C`.
-  have hinf : (Set.range C)ᶜ.Infinite := (Set.finite_range C).infinite_compl
-  obtain ⟨g, hg, hgC⟩ :=
-    (Set.forall_exists_injective_iff_infinite _).2 hinf (Fintype.card ι - (Fintype.card σ + 1))
-  have hP : Function.Injective (Sum.elim C g) :=
-    (originAndBasisVectors_injective k _).sumElim hg fun a b h ↦ hgC b ⟨a, h⟩
-  let e : ι ≃ Option (Set.univ : Set σ) ⊕ Fin (Fintype.card ι - (Fintype.card σ + 1)) :=
-    Fintype.equivOfCardEq <| by simp; omega
-  refine ⟨Sum.elim C g ∘ e, hP.comp e.injective, ?_⟩
-  -- A polynomial singular at all the points is singular at the points of `C`.
-  rw [← Sum.elim_comp_inl C g, firstJetMap_comp, LinearMap.coe_comp] at h₀
-  rw [firstJetMap_comp, LinearMap.coe_comp]
-  exact (LinearMap.funLeft_injective_of_surjective _ _ _ e.surjective).comp h₀.of_comp
+  exact exists_injective_firstJetMap_injective_of_card_le
+    firstJetMap_originAndBasisVectors_univ_injective (by simpa using hι)
 
 /-- **Double points in degree two.** Over an infinite field, for `q = card ι` and `r = card σ ≥ 1`,
 there are `q` distinct points in `r` variables whose first-jet matrix in degree two has rank

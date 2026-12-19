@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Contrava
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Transpose
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ContravariantDual
+import TauCeti.Algebra.Coalgebra.Subcomodule.Dual
 import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
@@ -55,6 +56,9 @@ contravariant dual.
   weight spaces of `M` of all other weights.
 * `TauCeti.GeneralLinear.finrank_weightSpace_diagonalTorus_contravariantDual`: over a field, a
   representation and its contravariant dual have the same weight multiplicities.
+* `TauCeti.GeneralLinear.isSimpleOrder_contravariantDual_iff`: over a field, the contravariant
+  dual of a finite-dimensional representation of `GLₙ` is simple if and only if the
+  representation is.
 * `TauCeti.GeneralLinear.contravariantDualEval_bijective`: biduality.
 * `TauCeti.GeneralLinear.standardComoduleToContravariantDual_bijective`: the standard
   representation is isomorphic to its contravariant dual.
@@ -172,6 +176,16 @@ theorem mem_weightSpace_diagonalTorus_contravariantDual_iff
 
 /-! ### Biduality -/
 
+/-- The transpose is an involution of `GLₙ`, in the form used by biduality and by the transpose
+of a pairing: the antipode followed by the coordinate map of inverse transpose is an involution
+of the coordinate Hopf algebra. This is the hypothesis of
+`TauCeti.Comodule.contravariantDualEval` and of `TauCeti.Comodule.Hom.contravariantDualFlip`. -/
+theorem inverseTransposeCoordinateIso_hom_antipode_apply_apply (a : coordinateHopfAlgebra R n) :
+    (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom (HopfAlgebra.antipode R
+      ((inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom (HopfAlgebra.antipode R a))) = a := by
+  simp only [BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply,
+    transposeCoordinateAlgEquiv_apply_apply]
+
 /-- **Biduality for the contravariant dual of a representation of `GLₙ`.** As the transpose is an
 involution, evaluation is a morphism of comodules from `M` to its double contravariant dual. -/
 noncomputable def contravariantDualEval :
@@ -179,9 +193,8 @@ noncomputable def contravariantDualEval :
     letI : Comodule R (coordinateHopfAlgebra R n) (Module.Dual R (Module.Dual R M)) :=
       contravariantDual (Module.Dual R M)
     Comodule.Hom R (coordinateHopfAlgebra R n) M (Module.Dual R (Module.Dual R M)) :=
-  Comodule.contravariantDualEval (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom fun a ↦ by
-    simp only [BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply,
-      transposeCoordinateAlgEquiv_apply_apply]
+  Comodule.contravariantDualEval (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom
+    inverseTransposeCoordinateIso_hom_antipode_apply_apply
 
 /-- The biduality morphism of the contravariant dual of a representation of `GLₙ` is
 evaluation. -/
@@ -217,6 +230,22 @@ theorem finrank_weightSpace_diagonalTorus_contravariantDual
     diagonalTorusCoordinateMap_inverseTransposeCoordinateIso_hom_antipode x
 
 end Field
+
+/-! ### Simplicity -/
+
+/-- **Contravariant duality of representations of `GLₙ` preserves simplicity.** The contravariant
+dual of a finite-dimensional representation `M` of `GLₙ` over a field is simple if and only if
+`M` is simple. -/
+theorem isSimpleOrder_contravariantDual_iff (k : Type u) [Field k] (n : ℕ) (M : Type*)
+    [AddCommGroup M] [Module k M] [Comodule k (coordinateHopfAlgebra k n) M]
+    [FiniteDimensional k M] :
+    (letI : Comodule k (coordinateHopfAlgebra k n) (Module.Dual k M) := contravariantDual M
+     IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) (Module.Dual k M))) ↔
+      IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) M) := by
+  rw [contravariantDual_def]
+  exact Subcomodule.isSimpleOrder_contravariantDual_iff
+    (Function.Involutive.injective fun a ↦ HopfAlgebra.antipode_antipode a)
+    (Function.Involutive.injective inverseTransposeCoordinateIso_hom_hom_apply_apply)
 
 /-! ### The standard representation -/
 

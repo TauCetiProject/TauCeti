@@ -27,6 +27,12 @@ again, with constant `c / (‖N‖ + 1)²`
 (`ContinuousLinearMap.mul_norm_sq_le_re_inner_inverse_apply`), and the solution of `N u = f` has
 `‖u‖ ≤ ‖f‖ / c` (`ContinuousLinearMap.norm_ringInverse_apply_le_of_coercive`). The coercive
 operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`).
+On a complete subspace `K`, Lax–Milgram gives for every `v` some `x ∈ K` with `N x - v ∈ Kᗮ`
+(`ContinuousLinearMap.exists_mem_sub_mem_orthogonal_of_coercive`), with `c ‖x‖ ≤ ‖v‖`
+(`ContinuousLinearMap.mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal`, and
+`ContinuousLinearMap.norm_le_of_coercive_of_sub_mem_orthogonal` for data `v = L w`), depending
+continuously on `v` (`ContinuousLinearMap.tendsto_of_coercive_of_sub_mem_orthogonal`). This is used
+for the weight independence of the compactness property of Hilbert complexes.
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
 For a positive invertible operator, the product of its quadratic form and its inverse
@@ -57,7 +63,12 @@ symmetric operator `A`: the increment of `F - ⟪·, y + A z⟫` is that of a qu
 dominates its perturbation on a sphere (`LinearMap.lt_on_sphere_of_abs_increment_le`).
 
 The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`
-(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`).
+(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`). For `‖T‖ ≤ 1 / 2` the operator `1 + T`,
+invertible by the Neumann series (`Units.oneSub`), has inverse with quadratic form at least
+`2 / 25 ‖v‖²` (`ContinuousLinearMap.mul_norm_sq_le_inner_inverse_one_add_of_norm_le`). So for
+finitely many bounded fields `Hᵢ` of self-adjoint operators, the inverses `(1 + ∑ cᵢ Hᵢ x)⁻¹` are
+uniformly coercive metrics for all small `c`
+(`TauCeti.eventually_forall_isInvertible_one_add_sum_smul`).
 A real coercive quadratic form also loses at most the size of a perturbation of the operator
 (`sub_norm_mul_norm_sq_le_inner`) and stays nonnegative under a small perturbation and scalar
 shift (`inner_add_smul_id_nonneg_of_norm_sub_le`), which gives the convexity
@@ -121,6 +132,63 @@ theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜
   have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N f)
   rw [hNf] at h
   rwa [le_div_iff₀ hc, mul_comm]
+
+/-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
+complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
+this solves `N x = v`. When `E` is complete, so that `N` is invertible, `x` is the component in `K`
+of the decomposition `E = K ⊕ N⁻¹ Kᗮ` of `N⁻¹ v`, which is orthogonal for the weighted inner
+product `⟪N ·, ·⟫` when `N` is self-adjoint. -/
+theorem exists_mem_sub_mem_orthogonal_of_coercive (N : E →L[𝕜] E) (K : Submodule 𝕜 E)
+    [CompleteSpace K] {c : ℝ} (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜)
+    (v : E) : ∃ x ∈ K, N x - v ∈ Kᗮ := by
+  let T : K →L[𝕜] K := K.orthogonalProjectionOnto ∘L N ∘L K.subtypeL
+  have hT : ∀ z : K, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪T z, z⟫_𝕜 := fun z ↦ by
+    simpa [T] using hcoer z
+  refine ⟨Ring.inverse T (K.orthogonalProjectionOnto v), Submodule.coe_mem _, ?_⟩
+  rw [← Submodule.orthogonalProjectionOnto_eq_zero_iff, map_sub, sub_eq_zero]
+  exact apply_ringInverse_apply (T.isUnit_of_coercive hc hT) _
+
+/-- **The bound of Lax–Milgram on a subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫`, `x ∈ K` and `N x - v`
+is orthogonal to `K`, then `c ‖x‖ ≤ ‖v‖`. Applied to differences of solutions, this makes the
+solution of `exists_mem_sub_mem_orthogonal_of_coercive` unique and Lipschitz in `v`. -/
+theorem mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) {K : Submodule 𝕜 E}
+    {c : ℝ} (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) {x v : E} (hx : x ∈ K)
+    (hxv : N x - v ∈ Kᗮ) : c * ‖x‖ ≤ ‖v‖ := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  have hre : RCLike.re ⟪N x, x⟫_𝕜 = RCLike.re ⟪v, x⟫_𝕜 := by
+    have h := K.inner_left_of_mem_orthogonal hx hxv
+    rw [inner_sub_left, sub_eq_zero] at h
+    rw [h]
+  have h := (hcoer x).trans (hre.trans_le ((RCLike.re_le_norm _).trans (norm_inner_le_norm v x)))
+  exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx0)).mp (by nlinarith [h])
+
+/-- **The bound of Lax–Milgram on a subspace, for data in the range of an operator.** If
+`c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`, `x ∈ K` and `N x - L w` is orthogonal to `K`, then
+`‖x‖ ≤ ‖L‖ ‖w‖ / c`. -/
+theorem norm_le_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) {K : Submodule 𝕜 E} {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) {F : Type*}
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {L : F →L[𝕜] E} {x : E} {w : F} (hx : x ∈ K)
+    (hxw : N x - L w ∈ Kᗮ) : ‖x‖ ≤ ‖L‖ * ‖w‖ / c := by
+  rw [le_div_iff₀ hc, mul_comm]
+  exact (N.mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal hcoer hx hxw).trans (L.le_opNorm w)
+
+open Filter Topology in
+/-- **Continuity of Lax–Milgram on a subspace.** Let `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`. If
+`x i ∈ K` and `N (x i) - v i` is orthogonal to `K`, and `x₀ ∈ K` solves the same problem for `v₀`,
+then `x` tends to `x₀` along any filter along which `v` tends to `v₀`. -/
+theorem tendsto_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) {K : Submodule 𝕜 E} {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) {ι : Type*} {l : Filter ι}
+    {x v : ι → E} {x₀ v₀ : E} (hx : ∀ i, x i ∈ K) (hxv : ∀ i, N (x i) - v i ∈ Kᗮ) (hx₀ : x₀ ∈ K)
+    (hxv₀ : N x₀ - v₀ ∈ Kᗮ) (hv : Tendsto v l (𝓝 v₀)) : Tendsto x l (𝓝 x₀) := by
+  have hbound : ∀ i, ‖x i - x₀‖ ≤ ‖v i - v₀‖ / c := fun i ↦ by
+    rw [le_div_iff₀ hc, mul_comm]
+    refine N.mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal hcoer (K.sub_mem (hx i) hx₀) ?_
+    rw [map_sub, sub_sub_sub_comm]
+    exact Kᗮ.sub_mem (hxv i) hxv₀
+  have hlim : Tendsto (fun i ↦ ‖v i - v₀‖ / c) l (𝓝 0) := by
+    simpa using (hv.sub_const v₀).norm.div_const c
+  exact tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) hbound hlim)
 
 /-- The operators with a uniformly coercive real quadratic form, `c ‖z‖² ≤ re ⟪N z, z⟫` for
 some `c > 0`, form an open set. -/
@@ -422,6 +490,25 @@ theorem mul_norm_sq_le_inner_comp_comp_adjoint [CompleteSpace F] {M N : F →L[�
   rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   nlinarith
 
+/-- **Small perturbations of the identity have coercive inverses.** If `‖T‖ ≤ 1 / 2`, then the
+quadratic form of `(1 + T)⁻¹` is at least `2 / 25 ‖v‖²`. No self-adjointness is needed. -/
+theorem mul_norm_sq_le_inner_inverse_one_add_of_norm_le [CompleteSpace F] {T : F →L[ℝ] F}
+    (hT : ‖T‖ ≤ 1 / 2) (v : F) :
+    2 / 25 * ‖v‖ ^ 2 ≤ ⟪(1 + T).inverse v, v⟫_ℝ := by
+  -- The quadratic form of `1 + T` is at least `(1 - ‖T‖) ‖v‖² ≥ ‖v‖² / 2`, and `‖1 + T‖ ≤ 3 / 2`.
+  have hcoer (v : F) : 1 / 2 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 + T) v, v⟫_ℝ := by
+    have h := sub_norm_mul_norm_sq_le_inner (A := 1) (κ := 1) (fun v ↦ by simp) (1 + T) v
+    rw [add_sub_cancel_left] at h
+    simp only [RCLike.re_to_real]
+    nlinarith [sq_nonneg ‖v‖]
+  have h1 : ‖(1 : F →L[ℝ] F)‖ ≤ 1 := norm_id_le
+  have hN : ‖1 + T‖ ≤ 3 / 2 := (norm_add_le _ _).trans (by linarith)
+  have h := (1 + T).mul_norm_sq_le_re_inner_inverse_apply (by norm_num) hcoer v
+  simp only [RCLike.re_to_real] at h
+  refine le_trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg ‖v‖)) h
+  calc (2 / 25 : ℝ) = 1 / 2 / (3 / 2 + 1) ^ 2 := by norm_num
+    _ ≤ 1 / 2 / (‖1 + T‖ + 1) ^ 2 := by gcongr
+
 end Real
 
 end ContinuousLinearMap
@@ -500,3 +587,45 @@ theorem lt_on_sphere_of_abs_increment_le {A : E →ₗ[ℝ] E} {g : E → ℝ} {
 end Real
 
 end LinearMap
+
+namespace TauCeti
+
+open Filter Topology
+
+/-- **Small symmetric perturbations of the identity have uniformly coercive inverses.** Let `Hᵢ`
+be finitely many bounded fields of self-adjoint operators on a real Hilbert space. For every
+parameter `c` near `0` and every point `x`, the operator `1 + ∑ cᵢ Hᵢ x` is invertible, and its
+inverse is self-adjoint with quadratic form at least `2 / 25 ‖v‖²`: the field
+`x ↦ (1 + ∑ cᵢ Hᵢ x)⁻¹` is a uniformly coercive metric. -/
+theorem eventually_forall_isInvertible_one_add_sum_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {ι : Type*} [Fintype ι]
+    {H : ι → E → E →L[ℝ] E} (hH : ∀ i x, IsSelfAdjoint (H i x))
+    (hb : ∀ i, ∃ C, ∀ x, ‖H i x‖ ≤ C) :
+    ∀ᶠ c in 𝓝 (0 : ι → ℝ), ∀ x, (1 + ∑ i, c i • H i x).IsInvertible ∧
+      IsSelfAdjoint (1 + ∑ i, c i • H i x).inverse ∧
+      ∀ v, 2 / 25 * ‖v‖ ^ 2 ≤ ⟪(1 + ∑ i, c i • H i x).inverse v, v⟫_ℝ := by
+  choose C hC using hb
+  -- For small `c`, every perturbation `∑ cᵢ Hᵢ x` has norm at most `1 / 2`.
+  have hc : ∀ᶠ c in 𝓝 (0 : ι → ℝ), ‖c‖ * ∑ i, |C i| < 1 / 2 := by
+    have h : Tendsto (fun c : ι → ℝ ↦ ‖c‖ * ∑ i, |C i|) (𝓝 0) (𝓝 0) :=
+      (continuous_norm.mul continuous_const).tendsto' 0 0 (by simp)
+    exact h.eventually (gt_mem_nhds (by norm_num))
+  filter_upwards [hc] with c hc x
+  rw [Finset.mul_sum] at hc
+  have hT : ‖∑ i, c i • H i x‖ ≤ 1 / 2 := by
+    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ ?_).trans hc.le)
+    rw [norm_smul]
+    exact mul_le_mul (norm_le_pi_norm c i) ((hC i x).trans (le_abs_self _)) (norm_nonneg _)
+      (norm_nonneg _)
+  have hsa : IsSelfAdjoint (1 + ∑ i, c i • H i x) :=
+    (IsSelfAdjoint.one _).add (isSelfAdjoint_sum _ fun i _ ↦ (IsSelfAdjoint.all _).smul (hH i x))
+  -- `1 + T` is invertible by the Neumann series, and its inverse is self-adjoint and coercive.
+  have hinv : IsUnit (1 - -∑ i, c i • H i x) :=
+    (Units.oneSub _ (by rw [norm_neg]; linarith)).isUnit
+  rw [sub_neg_eq_add] at hinv
+  refine ⟨ContinuousLinearMap.isInvertible_iff_isUnit.2 hinv, ?_,
+    ContinuousLinearMap.mul_norm_sq_le_inner_inverse_one_add_of_norm_le hT⟩
+  rw [← ContinuousLinearMap.ringInverse_eq_inverse]
+  exact hsa.ringInverse
+
+end TauCeti

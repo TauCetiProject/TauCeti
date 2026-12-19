@@ -8,9 +8,11 @@ module
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import Mathlib.RingTheory.Flat.Tensor
+import TauCeti.RingTheory.Localization.Module.TensorProduct
 
 /-!
-# Flatness of the local homomorphism at a pair of primes
+# Flatness and localization
 
 For an `R`-algebra `S` and primes `q` of `S` and `p = q ∩ R` of `R`, the local homomorphism
 `R_p → S_q` is flat iff `S_q` is flat over `R`: flatness over `R_p` and over `R` agree for an
@@ -21,12 +23,19 @@ When `S` is flat over `R`, the local homomorphism `R_p → S_q` is moreover fait
 extending an ideal of `R` to `S_q` and contracting it back to `R` gives the same ideal as doing so
 through `R_p`.
 
+Localization also commutes with a principal quotient, and hence preserves the flatness
+condition on that quotient.
+
 ## Main results
 
+* `Algebra.flat_localizedModule_quotient_span_singleton_iff`: the two presentations of a
+  localized principal quotient have equivalent flatness.
 * `Localization.flat_localRingHom_iff`: the local homomorphism `R_p → S_q` is flat iff `S_q` is
   flat over `R`.
 * `Ideal.comap_map_localization_atPrime_of_flat`: for `S` flat over `R`, an ideal `I` of `R` and a
   prime `q` of `S` over `p`, an element of `R` lies in `I S_q` iff it lies in `I R_p`.
+* `Module.Flat.baseChange_localizedModule_of_flat_comap`: flatness at the contracted prime
+  implies flatness of the localized base change.
 -/
 
 public section
@@ -67,3 +76,60 @@ theorem comap_map_localization_atPrime_of_flat [Module.Flat R S] (I : Ideal R) (
     Ideal.comap_map_eq_self_of_faithfullyFlat]
 
 end Ideal
+
+namespace Algebra
+
+variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
+
+/-- The localized quotient by one equation is flat over `R` if and only if the quotient of
+the localized algebra by the image of the equation is flat over `R`. -/
+theorem flat_localizedModule_quotient_span_singleton_iff (b : B)
+    (P : Submonoid B) (C : Type*) [CommRing C] [Algebra B C] [Algebra R C]
+    [IsScalarTower R B C] [IsLocalization P C] :
+    Module.Flat R (LocalizedModule P (B ⧸ Ideal.span {b})) ↔
+      Module.Flat R (C ⧸ Ideal.span {algebraMap B C b}) := by
+  let ψ := (Ideal.span {b} : Submodule B B).toLocalizedQuotient' C P (Algebra.linearMap B C)
+  let e := IsLocalizedModule.iso P ψ
+  have hloc : (Ideal.span {b} : Submodule B B).localized' C P (Algebra.linearMap B C) =
+      Ideal.span {algebraMap B C b} := by
+    rw [Submodule.localized'_span, Set.image_singleton, Algebra.linearMap_apply]
+  let e' := (e.restrictScalars R).trans
+    ((Submodule.quotEquivOfEq _ _ hloc).restrictScalars R)
+  exact ⟨fun _ ↦ Module.Flat.of_linearEquiv e'.symm,
+    fun _ ↦ Module.Flat.of_linearEquiv e'⟩
+
+end Algebra
+
+namespace Module.Flat
+
+open TensorProduct LinearMap Algebra.TensorProduct
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+variable {R A B S M : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing S]
+  [Algebra R A] [Algebra R B] [Algebra R S] [AddCommGroup M] [Module R M] [Module S M]
+  [IsScalarTower R S M]
+
+/-- Flatness of a module localized at the contracted prime ascends to the localization
+of its base change at the original prime. -/
+theorem baseChange_localizedModule_of_flat_comap (f : A →ₐ[R] B)
+    (q : Ideal (B ⊗[R] S)) [q.IsPrime]
+    (h : Flat A (LocalizedModule
+      (q.comap (Algebra.TensorProduct.map f (AlgHom.id R S)).toRingHom).primeCompl
+      ((A ⊗[R] S) ⊗[S] M))) :
+    Flat B (LocalizedModule q.primeCompl ((B ⊗[R] S) ⊗[S] M)) := by
+  let : Algebra A B := f.toRingHom.toAlgebra
+  let : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
+  apply (Flat.iff_lTensor_injective' (R := B)
+    (M := LocalizedModule q.primeCompl ((B ⊗[R] S) ⊗[S] M))).mpr
+  intro J
+  let : Module A J := Module.compHom J (algebraMap A B)
+  let : IsScalarTower A B J := IsScalarTower.of_compHom A B J
+  let : IsScalarTower R A J := IsScalarTower.to₁₂₄ R A B J
+  apply q.lTensor_injective_localizedModule_tensor_of_comap (R := R) (A := A) J.subtype
+  have hf : IsScalarTower.toAlgHom R A B = f :=
+    AlgHom.ext fun a ↦ by simp [IsScalarTower.toAlgHom_apply, RingHom.algebraMap_toAlgebra]
+  rw [hf]
+  exact h.lTensor_preserves_injective_linearMap _ Subtype.val_injective
+
+end Module.Flat

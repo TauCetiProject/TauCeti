@@ -117,6 +117,17 @@ lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
 
 variable {K} in
+/-- Evaluating the curried form of `f : K ⊗ Y ⟶ Z` at a vertex `x` of `K` sends a simplex `y` of
+`Y` to the image under `f` of the simplex `(x, y)` of `K ⊗ Y`, with `x` degenerated to the
+dimension of `y`. -/
+@[simp]
+lemma evalAt_app_curry_app {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) {n : SimplexCategoryᵒᵖ}
+    (y : Y.obj n) :
+    (evalAt x Z).app n ((curry f).app n y) =
+      f.app n (((const x : Y ⟶ K).app n y, y) : (K ⊗ Y).obj n) :=
+  congr_arg (fun φ ↦ φ.app n y) (curry_evalAt x f)
+
+variable {K} in
 /-- Evaluating the vertex of `Fun(K, Z)` given by a map `φ : K ⟶ Z` at a vertex `x` of `K` gives
 `φ x`. -/
 @[simp]
