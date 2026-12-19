@@ -377,7 +377,8 @@ private theorem conj_c_by_comm_inv {k : ℤ} (hcomm_km : F.a k * F.a m = F.a m *
   calc F.a k * F.c 0 * F.a k
       = (F.a k * F.a 0 * F.a k) * (F.a k * F.a m * F.a k) *
         (F.a k * F.a 0 * F.a k) * (F.a k * F.a m * F.a k) := by
-          simp [c, mul_assoc, F.sq]
+          have hsq : ∀ x : Γ, F.a k * (F.a k * x) = x := fun x => by rw [← mul_assoc, F.sq, one_mul]
+          simp only [c, zero_add, mul_assoc, hsq]
     _ = (F.a 0 * d) * F.a m * (F.a 0 * d) * F.a m := by rw [h1, h2]
     _ = (d⁻¹ * F.a 0) * F.a m * (F.a 0 * d) * F.a m := by rw [h1_inv]
     _ = d⁻¹ * F.a 0 * F.a m * F.a 0 * (d * F.a m) := by group
@@ -429,7 +430,9 @@ private theorem c_zero_mem_inner :
     calc F.a 0 * F.c 1 * F.a 0
         = (F.a 0 * F.a 1 * F.a 0) * (F.a 0 * F.a (m + 1) * F.a 0) *
           (F.a 0 * F.a 1 * F.a 0) * (F.a 0 * F.a (m + 1) * F.a 0) := by
-            simp [c, heq, mul_assoc, F.sq]
+            have hsq : ∀ x : Γ, F.a 0 * (F.a 0 * x) = x := fun x => by
+              rw [← mul_assoc, F.sq, one_mul]
+            simp only [c, heq, mul_assoc, hsq]
       _ = F.a 1 * (d * F.a (m + 1)) * F.a 1 * (d * F.a (m + 1)) := by rw [h_0_1, h_0_m1]
       _ = F.a 1 * (F.a (m + 1) * d) * F.a 1 * (F.a (m + 1) * d) := by rw [hd_m1]
       _ = F.a 1 * F.a (m + 1) * (d * F.a 1) * F.a (m + 1) * d := by group
@@ -497,7 +500,7 @@ theorem comm_zero_m_eq : 2 * m = s + 1 ∧ F.c 0 = F.a (m - 2) := by
       have hcomm_pm_c0 : F.a (p + m) * F.c 0 = F.c 0 * F.a (p + m) :=
         F.comm_conj_by_a <| F.conj_c_by_comm_inv
           (F.comm_lt _ _ (by rw [abs_lt]; omega)) hd_m hd_c0
-      have hp_not : p ∉ p :: rest := F.not_mem_word_of_comm (by omega) hLp hLm hp
+      have hp_not : p ∉ p :: rest := F.not_mem_word_of_comm (by omega) hLp hLm ⟨hp1, hp2⟩
         (hc0_eq ▸ hcomm_pm_c0)
         (fun i hi hne => by
           rcases List.mem_cons.1 hi with rfl | hi'
