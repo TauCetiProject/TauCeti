@@ -21,6 +21,7 @@ of the Hilbert functor therefore supplies the universal effective Cartier diviso
 representing object. Over a field, the Hilbert functor of a proper smooth curve is representable
 in every degree, so the degree-`d` relative effective Cartier divisors form a representable functor
 (`TauCeti.AlgebraicGeometry.isRepresentable_relativeEffectiveCartierDegreeSubfunctor`).
+The comparison also provides a representation on the chosen Hilbert scheme itself.
 
 ## References
 
@@ -114,6 +115,41 @@ instance isRepresentable_relativeEffectiveCartierDegreeSubfunctor (d : ℕ) :
   have := Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
   isRepresentable_of_natIso _ (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor g d)
 
+/-- The chosen degree-`d` Hilbert scheme of a smooth proper curve over a field represents
+the relative effective Cartier divisors of degree `d`. This fixes the representing object
+to be the Hilbert scheme, rather than a separately chosen representative of the divisor functor. -/
+def relativeEffectiveCartierDegreeRepresentableBy {k : Type u} [Field k]
+    {C : Scheme.{u}} (g : C ⟶ Spec (.of k)) [IsProper g] [SmoothOfRelativeDimension 1 g]
+    (d : ℕ) :
+    letI := Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
+    (relativeEffectiveCartierDegreeSubfunctor g d).toFunctor.RepresentableBy
+      (hilbertFunctor g d).reprX := by
+  letI := Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
+  exact (hilbertFunctor g d).representableBy.ofIso
+    (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor g d)
+
+/-- The divisor corresponding to a map to the Hilbert scheme is its corresponding Hilbert
+family viewed as a relative effective Cartier divisor. -/
+@[simp↓]
+theorem relativeEffectiveCartierDegreeRepresentableBy_homEquiv (d : ℕ)
+    {T : Over (Spec (.of k))} :
+    let := Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
+    ∀ (x : T ⟶ (hilbertFunctor g d).reprX),
+      (relativeEffectiveCartierDegreeRepresentableBy g d).homEquiv x =
+        (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor g d).hom.app (op T)
+          ((hilbertFunctor g d).representableBy.homEquiv x) :=
+  fun _ ↦ rfl
+
+/-- The ideal of the divisor corresponding to a map to the Hilbert scheme is the ideal of its
+corresponding Hilbert family. -/
+@[simp↓]
+theorem relativeEffectiveCartierDegreeRepresentableBy_homEquiv_val (d : ℕ)
+    {T : Over (Spec (.of k))} :
+    let := Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
+    ∀ (x : T ⟶ (hilbertFunctor g d).reprX),
+      ((relativeEffectiveCartierDegreeRepresentableBy g d).homEquiv x).val.val =
+        ((hilbertFunctor g d).representableBy.homEquiv x).val :=
+  fun _ ↦ rfl
 end Field
 
 end TauCeti.AlgebraicGeometry
