@@ -112,6 +112,7 @@ theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
     σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
   let _ := B.permAction n
   rw [← inv_mem_iff, stabilizer, MulAction.mem_stabilizer_iff]
+  -- Expose the local action hidden by smul notation so permAction_smul can rewrite it.
   change (B.permAction n).smul σ⁻¹ c = c ↔ _
   rw [permAction_smul, inv_inv]
 
