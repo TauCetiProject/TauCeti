@@ -31,7 +31,8 @@ over `M₁ × M₂`, in which the entries lifted from `M₁` carry the conic cut
 `TauCeti.sectionConicCutoffFstCotangentSymbol` and `TauCeti.sectionConicCutoffSndCotangentSymbol`.
 Here `q₁` and `q₂` are smooth positively homogeneous functions of a common degree `k > 0`, positive
 at nonzero covectors, such as the squared lengths `|ξ|²` and `|η|²` of covectors for Riemannian
-metrics. For those, `A_χ` is the bundle form of the Euclidean cut-off external product
+metrics. For those, and for `a' = a†` and `b' = b†` (fibrewise adjoints for Hermitian metrics),
+`A_χ` is the bundle form of the Euclidean cut-off external product
 `TauCeti.HomogeneousSymbol.externalProduct`, and the uncut block is Atiyah and Singer's
 representative of the external product of the symbols of `P` and `Q`.
 
@@ -126,6 +127,26 @@ private theorem conicCutoff_smul_apply_apply {n : ℕ} {N : Type*} [TopologicalS
   · simp [hq0, χ.apply_zero]
   · rw [← LinearMap.comp_apply, h x ξ hξ, LinearMap.smul_apply, LinearMap.id_apply, smul_smul]
 
+/-- A function on the fibres of a family that vanishes at `0` and is positive elsewhere, such as
+`q₁` or `q₂` on covectors, is nonnegative. -/
+private theorem nonneg_of_apply_zero_of_pos {X : Type*} {V : X → Type*} [∀ x, Zero (V x)]
+    {q : (x : X) → V x → ℝ} (hq0 : ∀ x, q x 0 = 0) (hqpos : ∀ x ξ, ξ ≠ 0 → 0 < q x ξ) (x : X)
+    (ξ : V x) : 0 ≤ q x ξ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · exact (hq0 x).ge
+  · exact (hqpos x ξ hξ).le
+
+/-- A linear map `f` with a linear map `g` such that `g ∘ f = s • 1` and `f ∘ g = s • 1` for a
+nonzero scalar `s` is bijective: `s⁻¹ • g` is its inverse. -/
+private theorem bijective_of_comp_eq_smul_id {K X Y : Type*} [Field K] [AddCommGroup X]
+    [Module K X] [AddCommGroup Y] [Module K Y] {f : X →ₗ[K] Y} {g : Y →ₗ[K] X} {s : K}
+    (hs : s ≠ 0) (hgf : g ∘ₗ f = s • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id) :
+    Function.Bijective f :=
+  (LinearEquiv.ofLinearMap f (s⁻¹ • g)
+    (by rw [LinearMap.comp_smul, hfg, smul_smul, inv_mul_cancel₀ hs, one_smul])
+    (by rw [LinearMap.smul_comp, hgf, smul_smul, inv_mul_cancel₀ hs, one_smul]) :
+    X ≃ₗ[K] Y).bijective
+
 /-- The **cut-off external product** of `a : E₀ → E₁`, `a' : E₁ → E₀` on the cotangent bundle of
 `M₁` and `b : F₀ → F₁`, `b' : F₁ → F₀` on that of `M₂`: at a covector `ζ` of `M₁ × M₂` with
 components `ξ` and `η`, the block
@@ -214,20 +235,18 @@ theorem sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotange
       ExternalTensor.tmul_neg, smul_neg, neg_neg, smul_smul, sub_neg_eq_add, smul_zero,
       ← hξ, ← hη, ← hd, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_pow]
   · -- The diagonal block on `E₀ ⊠ F₀` is `χ(q₁ / d)² a' a ⊗ 1 + χ(q₂ / d)² 1 ⊗ b' b`.
-    rw [mul_smul, ExternalTensor.smul_tmul' _ (a' p.1 ξ (a p.1 ξ u)), hA,
-      mul_smul (χ (q₂ p.2 η / d) : ℂ), ← ExternalTensor.tmul_smul _ u (b' p.2 η (b p.2 η w)), hB,
-      ExternalTensor.tmul_smul, ← ExternalTensor.smul_tmul', smul_smul, smul_smul, ← add_smul]
-    congr 1
-    ring
+    have h₁ := congrArg (· ⊗ₜ[ℂ] w : E₀ p.1 → ExternalTensor ℂ E₀ F₀ p) (hA u)
+    have h₂ := congrArg (u ⊗ₜ[ℂ] · : F₀ p.2 → ExternalTensor ℂ E₀ F₀ p) (hB w)
+    simp only [← ExternalTensor.smul_tmul', ExternalTensor.tmul_smul] at h₁ h₂
+    linear_combination (norm := module) (χ (q₁ p.1 ξ / d) : ℂ) • h₁ + (χ (q₂ p.2 η / d) : ℂ) • h₂
   · -- The off-diagonal blocks vanish, since `a ⊗ 1` and `1 ⊗ b` commute.
-    rw [mul_comm, neg_add_cancel]
-  · rw [mul_comm, neg_add_cancel]
+    module
+  · module
   · -- The diagonal block on `E₁ ⊠ F₁` is `χ(q₂ / d)² 1 ⊗ b b' + χ(q₁ / d)² a a' ⊗ 1`.
-    rw [mul_smul, ← ExternalTensor.tmul_smul _ u (b p.2 η (b' p.2 η w)), hB',
-      mul_smul (χ (q₁ p.1 ξ / d) : ℂ), ExternalTensor.smul_tmul' _ (a p.1 ξ (a' p.1 ξ u)), hA',
-      ExternalTensor.tmul_smul, ← ExternalTensor.smul_tmul', smul_smul, smul_smul, ← add_smul]
-    congr 1
-    ring
+    have h₁ := congrArg (· ⊗ₜ[ℂ] w : E₁ p.1 → ExternalTensor ℂ E₁ F₁ p) (hA' u)
+    have h₂ := congrArg (u ⊗ₜ[ℂ] · : F₁ p.2 → ExternalTensor ℂ E₁ F₁ p) (hB' w)
+    simp only [← ExternalTensor.smul_tmul', ExternalTensor.tmul_smul] at h₁ h₂
+    linear_combination (norm := module) (χ (q₁ p.1 ξ / d) : ℂ) • h₁ + (χ (q₂ p.2 η / d) : ℂ) • h₂
 
 omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
   [∀ y, TopologicalSpace (F₁ y)] in
@@ -258,14 +277,8 @@ theorem bijective_sectionExternalProductCotangentSymbol
     (fun y η hη ↦ by simpa using hb y η hη) (fun y η hη ↦ by simpa using hb' y η hη) p ζ
   rw [neg_neg, neg_neg] at hMN
   -- `s > 0`: the cutoff of the larger of `q₁`, `q₂` is `1`, and `q₁ + q₂ > 0` since `ζ ≠ 0`.
-  have hnn₁ : 0 ≤ q₁ p.1 (prodCotangentFst p ζ) := by
-    rcases eq_or_ne (prodCotangentFst p ζ) 0 with h | h
-    · rw [h, hq₁0]
-    · exact (hq₁pos _ _ h).le
-  have hnn₂ : 0 ≤ q₂ p.2 (prodCotangentSnd p ζ) := by
-    rcases eq_or_ne (prodCotangentSnd p ζ) 0 with h | h
-    · rw [h, hq₂0]
-    · exact (hq₂pos _ _ h).le
+  have hnn₁ := nonneg_of_apply_zero_of_pos hq₁0 hq₁pos p.1 (prodCotangentFst p ζ)
+  have hnn₂ := nonneg_of_apply_zero_of_pos hq₂0 hq₂pos p.2 (prodCotangentSnd p ζ)
   have hsum : 0 < q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ) := by
     by_contra! h
     refine hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 ⟨?_, ?_⟩)
@@ -274,20 +287,7 @@ theorem bijective_sectionExternalProductCotangentSymbol
     · by_contra hη
       linarith [hq₂pos _ _ hη]
   have hs := χ.add_le_two_mul hnn₁ hnn₂
-  set s := χ (q₁ p.1 (prodCotangentFst p ζ) /
-        (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
-      q₁ p.1 (prodCotangentFst p ζ) +
-    χ (q₂ p.2 (prodCotangentSnd p ζ) /
-        (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
-      q₂ p.2 (prodCotangentSnd p ζ)
-  have hs0 : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (by linarith)
-  refine Function.bijective_iff_has_inverse.2 ⟨fun v ↦ (s : ℂ)⁻¹ •
-    sectionExternalProductCotangentSymbol χ q₁ q₂ a' a (-b) (-b') p ζ v, fun w ↦ ?_, fun v ↦ ?_⟩
-  · dsimp only
-    rw [← LinearMap.comp_apply, hNM, LinearMap.smul_apply, LinearMap.id_apply, inv_smul_smul₀ hs0]
-  · dsimp only
-    rw [map_smul, ← LinearMap.comp_apply, hMN, LinearMap.smul_apply, LinearMap.id_apply,
-      inv_smul_smul₀ hs0]
+  exact bijective_of_comp_eq_smul_id (Complex.ofReal_ne_zero.2 (ne_of_gt (by linarith))) hNM hMN
 
 section Symbol
 
