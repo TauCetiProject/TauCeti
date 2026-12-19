@@ -107,11 +107,11 @@ theorem isHomeomorph_adicCompletionRingEquiv (p : ℕ) [Fact p.Prime] :
     IsHomeomorph (PadicInt.adicCompletionRingEquiv p) := by
   refine isHomeomorph_iff_continuous_bijective.mpr
     ⟨?_, (PadicInt.adicCompletionRingEquiv p).bijective⟩
-  exact (continuous_id.smul (continuous_const (y := (1 : PadicCompletion p ℤ)))).congr
-    fun a ↦ by
-      simp only [Pi.smul_apply', id_eq, PadicCompletion.smul_def]
-      -- On the completed base ring the scalar action is definitionally multiplication.
-      change PadicInt.adicCompletionRingEquiv p a * 1 = _
-      exact mul_one _
+  refine (PadicCompletion.continuous_iff p ℤ _).mpr fun n ↦ ?_
+  simp only [← AdicCompletion.factor_evalₐ_eq_eval _ (n := n) _ (le_of_eq (Ideal.mul_top _).symm),
+    PadicInt.evalₐ_adicCompletionRingEquiv]
+  have h := (IsLocallyConstant.iff_continuous _).mpr (PadicInt.continuous_toZModPow (p := p) n)
+  exact h.comp fun a ↦ Ideal.Quotient.factor (le_of_eq (Ideal.mul_top _).symm)
+    ((Int.quotientSpanNatPowEquivZMod p n).symm a)
 
 end TauCeti
