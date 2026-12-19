@@ -78,7 +78,8 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   group `G` and any smooth `G`-equivariant map `f : P → M` into a level of a moment map `μ` for
   the fundamental vector fields, such as the inclusion of a level on which `G` acts: the form
   `f^* σ` vanishes on the orbit directions of `P`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_apply_eq_zero_of_mem_orbitTangent`), so for every
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_apply_eq_zero_of_mem_orbitTangent`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`), so for every
   family of slices `s` of `P` the form `(f ∘ s)^* σ` is an invariant form of the slice
   presentation along `s` (`IsMomentMap.mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul`
   in the namespace `TauCeti.SmoothTwoForm`).
@@ -103,10 +104,9 @@ presentation here glues all such charts at once, through all the arrows between 
 * `isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd`: the actions of
   the slice presentation and of `G_c ⋉ Z` on the principal bundle are principal Lie groupoid
   actions.
-* `TauCeti.SmoothTwoForm.IsMomentMap.mpullback_apply_eq_zero_of_mem_orbitTangent`: a form pulled
-  back from `σ` along an equivariant map into a level vanishes on the orbit directions.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul`:
-  it is an invariant form of every slice presentation.
+  a form pulled back from `σ` along an equivariant map into a level is an invariant form of every
+  slice presentation.
 
 ## References
 
@@ -435,43 +435,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   [MulAction G P] [ContMDiffSMul I I' ∞ G P]
   {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {f : P → M}
   {c : Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-- **A form pulled back into a level vanishes on the orbit directions.** Let `μ` be a moment map
-for the fundamental vector fields of `G` on `M`, and let `f : P → M` be a smooth `G`-equivariant
-map into the level `μ⁻¹(c)`, such as the inclusion of a level. Then `f^* σ` vanishes at `z` as soon
-as one of its arguments lies in the orbit tangent space `𝔤 · z` of `P`: `df` carries `ξ_P(z)` to
-`ξ_M(f z)`, and `σ(ξ_M, df w) = d μ_ξ (df w)` is the derivative of the constant `μ_ξ ∘ f`. -/
-theorem mpullback_apply_eq_zero_of_mem_orbitTangent
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hf : ContMDiff I' J ∞ f)
-    (hfG : ∀ (g : G) (z : P), f (g • z) = g • f z) (hμf : ∀ z, μ (f z) = c) (z : P)
-    (v : Fin 2 → TangentSpace I' z) (j : Fin 2)
-    (hj : v j ∈ (InfinitesimalAction.fundamental I G I' P).orbitTangent z) :
-    (SmoothForm.mpullback f hf σ).val z v = 0 := by
-  -- `σ(df ξ_P, df w) = σ(ξ_M, df w) = d μ_ξ (df w) = d (μ_ξ ∘ f) w = 0`.
-  have key (u w : TangentSpace I' z)
-      (hu : u ∈ (InfinitesimalAction.fundamental I G I' P).orbitTangent z) :
-      SmoothBundleForm.eval₂ (SmoothForm.mpullback f hf σ) z u w = 0 := by
-    obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ z).1 hu
-    have hfz : MDifferentiableAt I' J f z := hf.mdifferentiableAt (by simp)
-    -- `df` carries the fundamental vector field of `P` to that of `M`.
-    have hdf : mfderiv I' J f z (InfinitesimalAction.fundamental I G I' P ξ z) =
-        InfinitesimalAction.fundamental I G J M ξ (f z) := by
-      simpa only [InfinitesimalAction.fundamental_apply] using
-        mfderiv_fundamentalVectorField_of_map_smul hfz
-          ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) z).mdifferentiableAt
-            (by simp)) (hfG · z) ξ
-    -- `μ_ξ ∘ f` is constant on `P`, so its derivative vanishes.
-    have hconst : mvfderiv I' ((fun y ↦ μ y ξ) ∘ f) z = 0 := by
-      have : (fun y ↦ μ y ξ) ∘ f = fun _ ↦ c ξ := funext fun y ↦ by
-        simp only [Function.comp_apply, hμf]
-      rw [this, mvfderiv_const]
-    rw [SmoothForm.eval₂_mpullback, hdf, h.eval₂_apply,
-      ← mvfderiv_comp_apply z (h.mdifferentiableAt ξ (f z)) hfz, hconst]
-    simp
-  -- So the orbit tangent space lies in the null space of `f^* σ` at `z`.
-  exact SmoothTwoForm.apply_eq_zero_of_le_ker_bilinFormAt
-    (fun u hu ↦ SmoothForm.mem_ker_bilinFormAt_iff.2 fun w ↦ by
-      rw [← SmoothBundleForm.eval₂_apply, key u w hu]) v hj
 
 /-! ### The level form on the slice presentation of an equivariant map -/
 
