@@ -189,7 +189,8 @@ private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
   have hE := hω.setIntegral_floerEnergyDensity_exchangePerturbation_le hH hHs hB hc₀ hc₁ hu hx'
     hxinf' hint harea (J := fun z ↦ J z (u z)) (fun z hz ↦ hJt z hz _) hfl htop subset_rfl
   obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
-    (K := fun _ ↦ exchangePerturbation H c) (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt)
+    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ exchangePerturbation H c)
+    (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt)
     (fun _ ↦ hfl) (fun _ ↦ hint) fun _ ↦ hE
   exact ⟨hx', hxinf', hE0, hEl 0⟩
 
