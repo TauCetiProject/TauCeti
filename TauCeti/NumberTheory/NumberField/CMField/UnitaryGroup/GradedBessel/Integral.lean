@@ -74,25 +74,9 @@ projection is unimodular: every left Haar measure on `H` is right invariant. -/
 theorem isMulRightInvariant_comap_besselLevi (hN : N ≠ 0)
     (ν : Measure ((standard E X).rationalPoints.comap (V.besselLevi Y))) [ν.IsHaarMeasure] :
     ν.IsMulRightInvariant := by
-  let H := (standard E X).rationalPoints.comap (V.besselLevi Y)
-  let Γ := (V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)
-  have hΓH : Γ ≤ H := fun _ hr ↦ V.besselLevi_mem_rationalPoints Y hr
-  have hH : IsClosed (H : Set (V.besselGroup Y)) := V.isClosed_comap_besselLevi Y
-  have : LocallyCompactSpace H := hH.locallyCompactSpace
-  have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology _
-  -- A compact `C` with `R(E) C = R(𝔸)` gives the compact `C ∩ H` with `R(E) (C ∩ H) = H`.
   obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y hN
-  have hΓHC : ((Γ.subgroupOf H : Set H)) * (Subtype.val ⁻¹' C) = univ := by
-    refine eq_univ_of_forall fun h ↦ ?_
-    obtain ⟨γ, hγ, c, hc, hγc⟩ := hΓC.ge (mem_univ (h : V.besselGroup Y))
-    replace hγc : γ * c = h := hγc
-    have hc' : c ∈ H := by
-      rw [← inv_mul_cancel_left γ c, hγc]
-      exact H.mul_mem (H.inv_mem (hΓH hγ)) h.property
-    exact ⟨⟨γ, hΓH hγ⟩, hγ, ⟨c, hc'⟩, hc, Subtype.ext hγc⟩
-  have := (Γ.subgroupOf H).isFiniteMeasure_cutoffMeasure_of_isCompact (μ := ν)
-    (hH.isClosedEmbedding_subtypeVal.isCompact_preimage hC) hΓHC
-  exact Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (Γ.subgroupOf H)
+  exact Subgroup.isMulRightInvariant_of_le_of_isCompact _ (V.isClosed_comap_besselLevi Y)
+    (fun _ hr ↦ V.besselLevi_mem_rationalPoints Y hr) hC hΓC ν
 
 variable (μ : Measure (V.besselGroup Y)) [μ.IsHaarMeasure]
   {q : Type*} [Fintype q] [DecidableEq q] (v : q ↪ Fin m)
