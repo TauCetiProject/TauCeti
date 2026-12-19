@@ -745,6 +745,8 @@ private def extendScalarsPureNormalFormCarrierEquiv (q : 𝕜ˣ) (r : ℕ+) (p :
       Ramified 𝕜 r]
       ((η : rootsOfUnity (r : ℕ) 𝕜) →
         (FrobeniusModuleCat.forget _).obj (ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a))) :=
+  -- Restricting scalars keeps Ramified 𝕜 r as the underlying field, so the scalar tower
+  -- law below is the defining equation of its K-action.
   haveI : IsScalarTower K (Ramified 𝕜 r) ((ModuleCat.restrictScalars (algebraMap K
       (Ramified 𝕜 r))).obj (ModuleCat.of (Ramified 𝕜 r) (Ramified 𝕜 r))) :=
     IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
