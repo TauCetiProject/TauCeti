@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.BaseChange
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.FieldExtension
 public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # The translation-invariant rigidified Picard functor of a monoid scheme
@@ -36,7 +38,10 @@ a universal property for morphisms landing in it. At a geometric point `g : Spec
 value is exactly the kernel of the Mumford class of the fibre
 (`mem_rigidifiedPicardZeroSubgroup_mk_iff`): the condition at all
 other points with values in algebraically closed fields follows from the one at `g`, because
-the Mumford class commutes with restriction to fibres. Formation of `Pic⁰` commutes with
+the Mumford class commutes with restriction to fibres. The same holds at a point with values in
+any field whose fibre is proper and geometrically integral
+(`mem_rigidifiedPicardZeroSubgroup_mk_iff_of_isProper`), because over a field the Mumford kernel
+descends along the extension to an algebraic closure. Formation of `Pic⁰` commutes with
 arbitrary base change `S' ⟶ S` (`rigidifiedPicardZeroFunctorBaseChangeIso`).
 
 ## Main declarations
@@ -48,6 +53,8 @@ arbitrary base change `S' ⟶ S` (`rigidifiedPicardZeroFunctorBaseChangeIso`).
   lifts `TauCeti.GroupScheme.rigidifiedPicardZeroFunctor.lift`;
 * `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_mk_iff`: over a geometric point of the
   base, membership is triviality of the Mumford class;
+* `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_mk_iff_of_isProper`: the same over a
+  point with values in any field, when the fibre is proper and geometrically integral;
 * `TauCeti.GroupScheme.rigidifiedPicardZeroFunctorBaseChangeIso`: base change of `Pic⁰`, the
   restriction of `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctorBaseChangeIso`.
 
@@ -134,6 +141,40 @@ theorem mem_rigidifiedPicardZeroSubgroup_mk_iff {Ω : Type u} [Field Ω] [IsAlgC
   refine ⟨fun ha ↦ ?_, mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one G (T := Over.mk g)⟩
   · have h := ha Ω (𝟙 (Over.mk g).left)
     rwa [fiberToBaseChange_id, mumfordClass_pullback_congrHom_eq_one_iff] at h
+
+/-- **`Pic⁰` at a field-valued point.** Let `G` be a monoid scheme over `S` and `g : Spec L ⟶ S` a
+point with values in any field `L` whose fibre `Spec L ×_S G` is proper and geometrically integral
+over `L`, as for every point of an abelian scheme. A rigidified class on that fibre lies in `Pic⁰`
+exactly when its Mumford class is trivial. Membership in `Pic⁰` is a condition on the geometric
+fibres; the Mumford class of the fibre over `L` is trivial as soon as it is over an algebraic
+closure. -/
+theorem mem_rigidifiedPicardZeroSubgroup_mk_iff_of_isProper {L : Type u} [Field L]
+    (g : Spec (.of L) ⟶ S) [IsProper (pullback.fst g G.hom)]
+    [GeometricallyIntegral (pullback.fst g G.hom)]
+    (a : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g))) :
+    a ∈ rigidifiedPicardZeroSubgroup G (Over.mk g) ↔
+      mumfordClass (Over.mk (pullback.fst g G.hom))
+        (RigidifiedLineBundleClass.toLineBundleClass a) = 1 := by
+  rw [mem_rigidifiedPicardZeroSubgroup_iff]
+  refine ⟨fun ha ↦ ?_, fun ha Ω _ _ t ↦ ?_⟩
+  · -- Restrict to the geometric fibre over an algebraic closure of `L`, then descend.
+    let t : Spec (.of (AlgebraicClosure L)) ⟶ Spec (.of L) :=
+      Spec.map (CommRingCat.ofHom (algebraMap L (AlgebraicClosure L)))
+    have h := ha (AlgebraicClosure L) t
+    have hf : fiberToBaseChange G.hom (T := Over.mk g) t =
+        (pullbackRightPullbackFstIso g G.hom t).inv ≫ pullback.snd t (pullback.fst g G.hom) := by
+      apply pullback.hom_ext <;> simp [fiberToBaseChange]
+    rw [hf, ← LineBundleClass.pullback_comp] at h
+    have : IsProper (Over.mk (pullback.fst g G.hom)).hom :=
+      inferInstanceAs (IsProper (pullback.fst g G.hom))
+    have : GeometricallyIntegral (Over.mk (pullback.fst g G.hom)).hom :=
+      inferInstanceAs (GeometricallyIntegral (pullback.fst g G.hom))
+    exact (mumfordClass_mk_pullback_snd_eq_one_iff
+      (G := Over.mk (pullback.fst g G.hom)) t).mp
+      ((mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff g t _).mp h)
+  · exact (pullback_map_mumfordClass_baseChange g t _).symm.trans
+      (by rw [ha, LineBundleClass.pullback_one])
 
 /-- Pullback along a morphism of test schemes preserves `Pic⁰`. -/
 lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)
