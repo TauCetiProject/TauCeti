@@ -87,6 +87,14 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   so is every power series in `R⟦t⟧`.
 * `PowerSeries.exists_smul_pow_eq`: a series `D` whose order `N` is invertible in `K` is `c ωᴺ`
   for its leading coefficient `c` and a series `ω = t + O(t²)`.
+* `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a field `K` with `(2 : K) ≠ 0`,
+  a unit of `K⟦X⟧` is a square if and only if its constant coefficient, viewed as a unit of `K`,
+  is a square. This is the square-root case of the Hensel lifting result above.
+* `TauCeti.not_isSquare_powerSeries_one_add_X_of_two_eq_zero`: over a field `K` with
+  `(2 : K) = 0`, the unit `1 + X` is not a square. Its degree-one coefficient obstructs a
+  square root, so the hypothesis excluding characteristic two is necessary.
+* `TauCeti.forall_isSquare_powerSeries_units_iff`: over a field `K`, every unit of `K⟦X⟧` is
+  a square if and only if every unit of `K` is a square and `ringChar K ≠ 2`.
 
 ## References
 
