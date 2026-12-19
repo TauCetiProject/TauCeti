@@ -38,6 +38,10 @@ removable singularity theorem.
   bundled.
 * `TauCeti.UpperHalfPlane.invQParamUpperHalfPlane`: a chosen logarithmic lift/right inverse,
   valued in the upper half-plane.
+* `TauCeti.UpperHalfPlane.hasStrictDerivAt_invQParam`: strict derivative of the logarithmic
+  coordinate on the slit plane.
+* `TauCeti.UpperHalfPlane.map_invQParam_nhds`: nonzero-width logarithmic coordinates map
+  slit-plane neighborhoods onto neighborhoods.
 * `TauCeti.UpperHalfPlane.exists_qParam_eq_iff`: the q-parameter takes exactly the values in the
   punctured unit disc on the upper half-plane.
 * `TauCeti.UpperHalfPlane.qParamPuncturedUnitDisc_eq_iff`: two lifts have the same q-parameter
@@ -252,6 +256,32 @@ theorem qParamPuncturedUnitDisc_invQParamUpperHalfPlane (w : ℝ) (hw : 0 < w)
   rw [coe_qParamPuncturedUnitDisc, coe_invQParamUpperHalfPlane]
   exact Function.Periodic.qParam_right_inv hw.ne' fun h ↦
     q.property (Complex.UnitDisc.coe_injective h)
+
+/-- The strict derivative of the logarithmic cusp coordinate `invQParam w` on the slit plane. -/
+theorem hasStrictDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) :
+    HasStrictDerivAt (Function.Periodic.invQParam w)
+      ((w : ℂ) / (2 * Real.pi * Complex.I) * q⁻¹) q := by
+  have hfun : Function.Periodic.invQParam w =
+      fun z ↦ ((w : ℂ) / (2 * Real.pi * Complex.I)) * Complex.log z := by
+    funext z
+    simp [Function.Periodic.invQParam, div_eq_mul_inv, mul_comm, mul_left_comm]
+  rw [hfun]
+  exact (Complex.hasStrictDerivAt_log hq).const_mul ((w : ℂ) / (2 * Real.pi * Complex.I))
+
+/-- The derivative of the logarithmic cusp coordinate on the slit plane. -/
+theorem hasDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) :
+    HasDerivAt (Function.Periodic.invQParam w)
+      ((w : ℂ) / (2 * Real.pi * Complex.I) * q⁻¹) q :=
+  (hasStrictDerivAt_invQParam w hq).hasDerivAt
+
+/-- A nonzero-width logarithmic coordinate maps a slit-plane neighborhood onto a neighborhood. -/
+theorem map_invQParam_nhds (w : ℝ) (hw : w ≠ 0) {q : ℂ}
+    (hq : q ∈ Complex.slitPlane) :
+    Filter.map (Function.Periodic.invQParam w) (𝓝 q) =
+      𝓝 (Function.Periodic.invQParam w q) := by
+  apply (hasStrictDerivAt_invQParam w hq).map_nhds_eq
+  exact mul_ne_zero (div_ne_zero (Complex.ofReal_ne_zero.mpr hw)
+    Complex.two_pi_I_ne_zero) (inv_ne_zero (Complex.slitPlane_ne_zero hq))
 
 /-- Every nonzero point of the unit disc has a logarithmic lift to the upper half-plane. -/
 theorem qParamPuncturedUnitDisc_surjective (w : ℝ) (hw : 0 < w) :
