@@ -154,18 +154,24 @@ theorem fourierMultiplierNorm_comp_le (m : V → X →L[ℂ] Y) (n : V → Y →
     ⟨⟨C, hC⟩, ENNReal.coe_ne_top⟩ fun D C ↦ ?_
   simpa only [ENNReal.coe_mul] using (D.property.comp C.property).norm_le
 
-/-- Composing a symbol on both sides with contractions between Banach fibres does not increase
-its multiplier norm. -/
+/-- Composing a symbol on both sides with bounded operators between Banach fibres multiplies its
+multiplier norm by at most the operator norms of the outer factors. -/
 theorem fourierMultiplierNorm_comp_comp_le {X' Y' : Type*} [NormedAddCommGroup X']
     [NormedSpace ℂ X'] [CompleteSpace X'] [NormedAddCommGroup Y'] [NormedSpace ℂ Y']
-    [CompleteSpace Y'] (A : X' →L[ℂ] X) (B : Y →L[ℂ] Y') (hA : ‖A‖₊ ≤ 1) (hB : ‖B‖₊ ≤ 1)
-    (m : V → X →L[ℂ] Y) :
-    fourierMultiplierNorm p (fun ξ ↦ B.comp ((m ξ).comp A)) ≤ fourierMultiplierNorm p m :=
-  le_fourierMultiplierNorm_iff.2 fun C hC ↦
-    (((B.fourierMultiplierBound_const (V := V) (p := p)).comp
-      (hC.comp (A.fourierMultiplierBound_const (V := V) (p := p)))).mono (by
-        calc ‖B‖₊ * (C * ‖A‖₊) ≤ 1 * (C * 1) := by gcongr
-          _ = C := by rw [one_mul, mul_one])).norm_le
+    [CompleteSpace Y'] (A : X' →L[ℂ] X) (B : Y →L[ℂ] Y') (m : V → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (fun ξ ↦ B.comp ((m ξ).comp A)) ≤
+      ‖B‖ₑ * fourierMultiplierNorm p m * ‖A‖ₑ := by
+  by_cases hm : fourierMultiplierNorm p m = ∞
+  · by_cases hBA : B = 0 ∨ A = 0
+    · rcases hBA with rfl | rfl <;> simp [← Pi.zero_def]
+    · push Not at hBA
+      rw [hm, ENNReal.mul_top (by simpa [eNorm_eq_nnNorm] using hBA.1),
+        ENNReal.top_mul (by simpa [eNorm_eq_nnNorm] using hBA.2)]
+      exact le_top
+  · simpa [ENNReal.coe_toNNReal hm, eNorm_eq_nnNorm, mul_assoc] using
+      ((B.fourierMultiplierBound_const (V := V) (p := p)).comp
+        ((fourierMultiplierBound_norm_toNNReal hm).comp
+          (A.fourierMultiplierBound_const (V := V) (p := p)))).norm_le
 
 /-- **Conjugation by isometric isomorphisms of the fibres preserves the multiplier norm.** For
 `e : X ≃ₗᵢ X'` and `f : Y ≃ₗᵢ Y'`, the symbol `ξ ↦ f ∘ m ξ ∘ e⁻¹` between `X'` and `Y'` has the
@@ -175,12 +181,18 @@ theorem fourierMultiplierNorm_conj {X' Y' : Type*} [NormedAddCommGroup X'] [Norm
     (e : X ≃ₗᵢ[ℂ] X') (f : Y ≃ₗᵢ[ℂ] Y') (m : V → X →L[ℂ] Y) :
     fourierMultiplierNorm p (fun ξ ↦ (f.toContinuousLinearEquiv : Y →L[ℂ] Y').comp
       ((m ξ).comp (e.symm.toContinuousLinearEquiv : X' →L[ℂ] X))) = fourierMultiplierNorm p m := by
-  refine le_antisymm (fourierMultiplierNorm_comp_comp_le _ _
-    (LinearIsometry.norm_toContinuousLinearMap_le _)
-    (LinearIsometry.norm_toContinuousLinearMap_le _) m) ?_
-  convert fourierMultiplierNorm_comp_comp_le (p := p) (e.toContinuousLinearEquiv : X →L[ℂ] X')
-    (f.symm.toContinuousLinearEquiv : Y' →L[ℂ] Y) (LinearIsometry.norm_toContinuousLinearMap_le _)
-    (LinearIsometry.norm_toContinuousLinearMap_le _) _ using 3 with ξ
+  -- Linear isometries are contractions, so the general bound has both outer factors at most one.
+  have hle {r s : ℝ≥0} (hr : (r : ℝ) ≤ 1) (hs : (s : ℝ) ≤ 1) (N : ℝ≥0∞) :
+      (r : ℝ≥0∞) * N * s ≤ N := by
+    simpa using mul_le_mul' (mul_le_mul_left (by exact_mod_cast hr : (r : ℝ≥0∞) ≤ 1) N)
+      (by exact_mod_cast hs : (s : ℝ≥0∞) ≤ 1)
+  refine le_antisymm ((fourierMultiplierNorm_comp_comp_le _ _ m).trans
+    (hle (by exact LinearIsometry.norm_toContinuousLinearMap_le _)
+      (by exact LinearIsometry.norm_toContinuousLinearMap_le _) _)) ?_
+  convert (fourierMultiplierNorm_comp_comp_le (p := p) (e.toContinuousLinearEquiv : X →L[ℂ] X')
+    (f.symm.toContinuousLinearEquiv : Y' →L[ℂ] Y) _).trans
+    (hle (by exact LinearIsometry.norm_toContinuousLinearMap_le _)
+      (by exact LinearIsometry.norm_toContinuousLinearMap_le _) _) using 3 with ξ
   ext x
   simp
 
