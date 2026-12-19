@@ -331,21 +331,10 @@ private theorem differentiableAt_pointOf {u : ℂ} (hu : u ∈ ψ.toEquiv.target
     (ball_subset_ball (Real.tanh_lt_one _).le (ψ.mem_ball_invFun hu))).differentiableAt.comp _
       (ψ.differentiableOn_invFun.differentiableAt (ψ.isOpen_target.mem_nhds hu))
 
-/-- The centre `z` as a point of the invariant disc. -/
-private def centre : stabilizerBall Γ z ε :=
-  ⟨z, (mem_stabilizerBall Γ z ε).2 (by rw [dist_self]; exact ψ.ε_pos)⟩
-
-private theorem coordinate_centre : ψ.coordinate ψ.centre = 0 :=
-  (ψ.coordinate_eq_zero_iff _).mpr rfl
-
-/-- The coordinate `0` of the centre lies in the image of the reparametrization. -/
-private theorem zero_mem_target : (0 : ℂ) ∈ ψ.toEquiv.target :=
-  (ψ.mem_target_iff 0).mpr ⟨ψ.centre, ψ.coordinate_centre.symm⟩
-
 /-- The point with coordinate `0` is the centre. -/
 private theorem pointOf_zero : ψ.pointOf 0 = z := by
-  have h := pointOf_coordinate ψ ψ.centre
-  rwa [coordinate_centre] at h
+  obtain ⟨τ, hτ⟩ := (ψ.mem_target_iff 0).mp ψ.zero_mem_target
+  rw [hτ, pointOf_coordinate, (ψ.coordinate_eq_zero_iff τ).mp hτ.symm]
 
 /-- **The untwisted local section**: a function `f` on the upper half-plane multiplied by the
 weight-`k` factor `(τ - conj z) ^ k`, as a function of the coordinate `u` in `ψ`
