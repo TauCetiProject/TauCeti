@@ -23,7 +23,9 @@ invariances. The coefficient ring may have zero divisors. No assumption that its
 points separate polynomials is needed.
 
 The argument follows the one-place criterion in
-`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Invertible`.
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Invertible`
+and adapts the multi-place degree and transvection arguments originally proved in
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Product`.
 -/
 
 public section
