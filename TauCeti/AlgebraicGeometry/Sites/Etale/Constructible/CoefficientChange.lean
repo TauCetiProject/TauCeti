@@ -18,6 +18,11 @@ Applying this on affine opens avoids any finiteness assumption on the scheme.
 
 See also `CategoryTheory.Sheaf.IsFiniteLisse.extendScalars` and
 `CategoryTheory.Sheaf.IsFiniteLisse.restrictScalars` for the locally constant case.
+
+## References
+
+* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé IX, §2.
+* The Stacks Project, Section 59.71, Constructible sheaves.
 -/
 
 public section
