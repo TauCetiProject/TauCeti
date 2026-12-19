@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Neighborhood
+public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Action
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Connection
 public import TauCeti.Geometry.Symplectic.MinimalCoupling.Bundle
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LinearBundleAction.Connector
+import TauCeti.Geometry.Manifold.VectorBundle.LinearAction
+import TauCeti.Geometry.Symplectic.MinimalCoupling.Bundle.Invariant
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Quotient
@@ -65,6 +70,23 @@ The assembly follows the coisotropic normal form,
 `Opens` model neighbourhood of the zero section, since the model form is symplectic only near the
 zero section.
 
+**Submanifolds of fixed points.** Let a compact Lie group `Γ` act smoothly on `M` preserving `θ`
+and fix `i(Q)` pointwise, acting trivially on `Q`. It acts on `TQ^θ` by the differentials of its
+action on `M` (`TauCeti.SmoothEmbedding.symplecticNormalAction`), which fix the zero section, and
+`TQ^θ` carries a smooth invariant connection, a Haar average
+(`TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_symplecticNormalAction`), whose
+minimal coupling form is invariant (`CovariantDerivative.mpullback_minimalCouplingForm_inv_smul`).
+On the invariant core of a neighbourhood of the zero section where it is nondegenerate
+(`TopologicalSpace.Opens.invariantCore`), the action restricts, and the identification `[ξ] ↦ [K ξ]`
+of normal spaces intertwines the isotropy representations: at the zero vector the connector
+carries the differential of the action on `TQ^θ` to the differential of the action on `M`
+(`TauCeti.LinearBundleAction.connector_mfderiv_inv_smul`). The equivariant symplectic neighbourhood
+theorem (`exists_equivariant_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension`, in the
+namespace `TauCeti.SmoothEmbedding`) then makes `φ` equivariant
+(`TauCeti.SmoothEmbedding.exists_equivariant_diffeomorph_opens_minimalCouplingForm`). So near a
+compact symplectic submanifold of fixed points, the action is equivariantly symplectomorphic to the
+linear action on the symplectic normal bundle with an invariant minimal coupling form.
+
 ## Main results
 
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate`: for
@@ -75,6 +97,11 @@ zero section.
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm`: a compact symplectic
   submanifold has a neighbourhood symplectomorphic to a neighbourhood of the zero section of its
   symplectic normal bundle with a minimal coupling form.
+* `TauCeti.SmoothEmbedding.exists_equivariant_diffeomorph_opens_minimalCouplingForm`: near a
+  compact symplectic submanifold of fixed points of a compact Lie group of symplectomorphisms, the
+  neighbourhood is equivariantly symplectomorphic to a neighbourhood of the zero section of the
+  symplectic normal bundle, with the linear action and the minimal coupling form of an invariant
+  connection.
 
 ## References
 
@@ -83,6 +110,8 @@ zero section.
   normal bundle).
 * V. Guillemin, E. Lerman and S. Sternberg, *Symplectic fibrations and multiplicity diagrams*,
   Cambridge University Press, 1996, Section 1.4 (minimal coupling).
+* V. Guillemin and S. Sternberg, *Symplectic Techniques in Physics*, Cambridge University Press,
+  1984, Section 22 (equivariant normal forms near invariant submanifolds).
 -/
 
 public section
@@ -539,5 +568,441 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless]
     ⟨(cov.isClosed_minimalCouplingForm _ (hθc.mpullback _ _)).mpullback _ _, hU⟩,
     exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate hθc i hi hn hr cov ⟨U, hUo⟩
       (fun q ↦ hζ ⟨q, rfl⟩) hU⟩
+
+/-! ### Equivariance along submanifolds of fixed points -/
+
+section Equivariant
+
+variable {EΓ HΓ Γ : Type*} [NormedAddCommGroup EΓ] [NormedSpace ℝ EΓ] [TopologicalSpace HΓ]
+  {IΓ : ModelWithCorners ℝ EΓ HΓ} [Group Γ] [TopologicalSpace Γ] [ChartedSpace HΓ Γ]
+  [LieGroup IΓ ∞ Γ] [MulAction Γ Q] [MulAction Γ M] [ContMDiffSMul IΓ J ∞ Γ M]
+  [I.Boundaryless] [T2Space Q] {i : SmoothEmbedding I J ∞ Q M} {hn : (∞ : ℕ∞ω) ≠ 0}
+  {hf : ∀ (g : Γ) q, i (g • q) = g • i q}
+  {hθΓ : ∀ g : Γ, SmoothForm.mpullback (fun y : M ↦ g • y)
+    (ContMDiffSMul.contMDiff_const_smul (I := IΓ) g) θ = θ}
+  [FiberBundle (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
+  [VectorBundle ℝ (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
+  [ContMDiffVectorBundle ∞ (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) I]
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [IsManifold I ∞ Q] [I.Boundaryless] [T2Space Q]
+  [FiberBundle (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
+  [VectorBundle ℝ (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
+  [ContMDiffVectorBundle ∞ (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) I] in
+/-- When `Γ` acts trivially on `Q`, its action on the symplectic normal bundle fixes the zero
+section. -/
+private theorem smul_zeroSection (hQ : ∀ (g : Γ) (q : Q), g • q = q) (g : Γ) (q : Q) :
+    letI := (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn).totalSpaceMulAction
+    g • zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q =
+      zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q := by
+  rw [LinearBundleAction.totalSpaceMulAction_smul_def]
+  -- The zero vector over `q` is moved to the zero vector over `g⁻¹⁻¹ • q = q`; `zeroSection_proj`
+  -- and `zeroSection_snd` cannot be rewritten, the fibre depending on the base point.
+  change TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn) (g⁻¹⁻¹ • q)
+      ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g⁻¹ q).symm 0) =
+    TotalSpace.mk' (Fin r → ℝ) q 0
+  rw [map_zero]
+  exact congrArg (zeroSection (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) (hQ _ q)
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [I.Boundaryless] [T2Space Q] in
+/-- **The connector along the zero section intertwines the actions.** Let `Γ` act trivially on
+`Q`, and let `∇` be invariant under its action on the symplectic normal bundle. At the zero vector
+over `q`, the connector `K` of `∇` carries the differential of the action of `a` on the total
+space to the differential of the action of `a` on `M` at `i q`: `K (d(a •) ξ) = d(a •) (K ξ)`. -/
+private theorem coe_connector_mfderiv_smul_zeroSection (hQ : ∀ (g : Γ) (q : Q), g • q = q)
+    (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
+    (hΦ : ∀ g : Γ, MDifferentiable (I.prod 𝓘(ℝ, Fin r → ℝ)) (I.prod 𝓘(ℝ, Fin r → ℝ))
+      fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn) (g⁻¹ • v.proj)
+          ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g v.proj).symm v.snd))
+    (hinv : ∀ (g : Γ) {s : Π q : Q, i.symplecticNormalSpace hθ q hn} {y : Q},
+      MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn) x (s x)) (g⁻¹ • y) →
+      cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
+        (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
+            i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
+          cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y)
+    (a : Γ) (q : Q) {w : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn}
+    (hw : w = zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q)
+    (ξ : TangentSpace (I.prod 𝓘(ℝ, Fin r → ℝ)) w) :
+    (((cov.isCovariantDerivativeOn (s := univ)).connector
+        (zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q)
+        (mfderiv (I.prod 𝓘(ℝ, Fin r → ℝ)) (I.prod 𝓘(ℝ, Fin r → ℝ))
+          (fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+            TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn)
+              (a⁻¹⁻¹ • v.proj)
+              ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn a⁻¹ v.proj).symm v.snd))
+          w ξ)).val : V) =
+      mfderiv J J (fun y : M ↦ a • y) (i q)
+        ((cov.isCovariantDerivativeOn (s := univ)).connector
+          (zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q) ξ).val := by
+  subst hw
+  have : ContMDiffVectorBundle 1 (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) I :=
+    .of_le (n := ∞) (by simp)
+  set Φ := i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn
+  -- The image of the zero vector over `q` under the action of `a` is the zero vector over `q`.
+  have hw : TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn)
+      (a⁻¹⁻¹ • (zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q).proj)
+      ((Φ a⁻¹ (zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q).proj).symm
+        (zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q).snd) =
+        zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q :=
+    letI := Φ.totalSpaceMulAction
+    (Φ.totalSpaceMulAction_smul_def a _).symm.trans (smul_zeroSection hQ a q)
+  -- The connector at that point, read in the ambient tangent space, does not depend on how the
+  -- point is written.
+  have hpt : ∀ w, w = zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q →
+      ∀ ζ : TangentSpace (I.prod 𝓘(ℝ, Fin r → ℝ))
+        (zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q),
+      (((cov.isCovariantDerivativeOn (s := univ)).connector w ζ).val : V) =
+        (((cov.isCovariantDerivativeOn (s := univ)).connector
+          (zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q) ζ).val : V) := by
+    rintro _ rfl ζ
+    rfl
+  refine (hpt _ hw _).symm.trans ?_
+  rw [Φ.connector_mfderiv_inv_smul hΦ (cov.isCovariantDerivativeOn (s := univ)) a⁻¹ (hinv a⁻¹)
+    (mem_univ q) (mem_univ _) ξ, coe_symplecticNormalAction_symm_apply]
+  -- `a⁻¹⁻¹ = a`, rewritten under the dependent tangent spaces by reading both sides in `V`.
+  exact congrFun (congrArg (fun g : Γ ↦ fun v : V ↦
+    (mfderiv J J (fun y : M ↦ g • y) (i q) v : V)) (inv_inv a)) _
+
+omit [FiniteDimensional ℝ V] [I.Boundaryless] in
+/-- When `Γ` acts trivially on `Q`, the action of `g⁻¹` on the total space of the symplectic normal
+bundle preserves the minimal coupling form of an invariant connection. -/
+private theorem mpullback_inv_smul_minimalCouplingForm (hQ : ∀ (g : Γ) (q : Q), g • q = q)
+    (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
+    [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+    {hΩ : ContMDiff I (I.prod 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn →L[ℝ]
+          i.symplecticNormalSpace hθ q hn →L[ℝ] ℝ)
+        q (i.symplecticNormalSpaceFlat hθ q hn))}
+    (hΦ : ∀ g : Γ, ContMDiff (I.prod 𝓘(ℝ, Fin r → ℝ)) (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞
+      fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn) (g⁻¹ • v.proj)
+          ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g v.proj).symm v.snd))
+    (hinv : ∀ (g : Γ) {s : Π q : Q, i.symplecticNormalSpace hθ q hn} {y : Q},
+      MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn) x (s x)) (g⁻¹ • y) →
+      cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
+        (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
+            i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
+          cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y)
+    (g : Γ) :
+    SmoothForm.mpullback _ (hΦ g)
+        (cov.minimalCouplingForm _ hΩ (SmoothForm.mpullback i i.contMDiff θ)) =
+      cov.minimalCouplingForm _ hΩ (SmoothForm.mpullback i i.contMDiff θ) := by
+  -- On `Q` the action of `g⁻¹` is the identity, which preserves `i^* θ`.
+  have hg : ContMDiff I I ∞ fun y : Q ↦ g⁻¹ • y := contMDiff_id.congr fun y ↦ hQ _ y
+  exact cov.mpullback_minimalCouplingForm_inv_smul hΩ _ hΦ g (hinv g)
+    (i.symplecticNormalSpaceFlat_symplecticNormalAction g) hg
+    ((SmoothForm.mpullback_congr hg contMDiff_id (funext (hQ _)) _).trans
+      (LinearMap.congr_fun SmoothForm.mpullback_id _))
+
+omit [FiniteDimensional ℝ V] in
+/-- **The identification of normal spaces is equivariant.** When `Γ` acts trivially on `Q` and on
+an open neighbourhood `U` of the zero section through its action on the symplectic normal bundle,
+and `∇` is invariant, the identification of the normal spaces of the zero section of `U` with those
+of `i` by the fibre component intertwines the isotropy representations of `Γ`. -/
+private theorem modelNormalMap_fixedNormalRepresentation (hQ : ∀ (g : Γ) (q : Q), g • q = q)
+    (hi : hθ.HasSymplecticTangentImages I i)
+    (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
+    [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+    {hΩ : ContMDiff I (I.prod 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn →L[ℝ]
+          i.symplecticNormalSpace hθ q hn →L[ℝ] ℝ)
+        q (i.symplecticNormalSpaceFlat hθ q hn))}
+    (hΦ : ∀ g : Γ, MDifferentiable (I.prod 𝓘(ℝ, Fin r → ℝ)) (I.prod 𝓘(ℝ, Fin r → ℝ))
+      fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn) (g⁻¹ • v.proj)
+          ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g v.proj).symm v.snd))
+    (hinv : ∀ (g : Γ) {s : Π q : Q, i.symplecticNormalSpace hθ q hn} {y : Q},
+      MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn) x (s x)) (g⁻¹ • y) →
+      cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
+        (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
+            i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
+          cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y)
+    {U : Opens (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)} [MulAction Γ U]
+    (hζU : ∀ q, zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q ∈ U)
+    (hU : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → _)
+      contMDiff_subtypeVal (cov.minimalCouplingForm
+        (fun q ↦ i.symplecticNormalSpaceFlat hθ q hn) hΩ
+        (SmoothForm.mpullback i i.contMDiff θ))))
+    (hUsmul : ∀ (a : Γ) (x : U), ((a • x : U) : TotalSpace (Fin r → ℝ)
+        fun q ↦ i.symplecticNormalSpace hθ q hn) =
+      TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn)
+        (a⁻¹⁻¹ • (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).proj)
+        ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn a⁻¹
+          (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).proj).symm
+          (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).snd))
+    (hζΓ : ∀ (a : Γ) q, a • modelZeroSection hζU q = modelZeroSection hζU q)
+    (hd : ∀ q (b : Γ), MDifferentiableAt (I.prod 𝓘(ℝ, Fin r → ℝ)) (I.prod 𝓘(ℝ, Fin r → ℝ))
+      (fun y : U ↦ b • y) (modelZeroSection hζU q))
+    (hiΓ : ∀ (g : Γ) q, g • i q = i q)
+    (hd' : ∀ q (b : Γ), MDifferentiableAt J J (fun y : M ↦ b • y) (i q)) (a : Γ) (q : Q) (ν) :
+    modelNormalMap hi hζU hU q
+        ((modelZeroSection hζU).fixedNormalRepresentation hζΓ q hn (hd q) a ν) =
+      i.fixedNormalRepresentation hiΓ q hn (hd' q) a (modelNormalMap hi hζU hU q ν) := by
+  obtain ⟨ξ, rfl⟩ := (modelZeroSection hζU).isImmersion.normalClass_surjective q hn ν
+  rw [fixedNormalRepresentation_normalClass]
+  -- The differential of the action at the zero vector lands in the tangent space at its image,
+  -- which `rw` does not identify with the tangent space at the zero vector.
+  refine (modelNormalMap_normalClass hi hζU hU q _).trans ?_
+  rw [modelNormalMap_normalClass, fixedNormalRepresentation_normalClass]
+  congr 1
+  -- On `U` the action is the restriction of the action on the total space.
+  rw [Manifold.mfderiv_apply_of_subtype_val_comp_eq
+    (A := fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+      TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn)
+        (a⁻¹⁻¹ • v.proj)
+        ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn a⁻¹ v.proj).symm v.snd))
+    (funext (hUsmul a)) ξ]
+  exact coe_connector_mfderiv_smul_zeroSection hQ cov hΦ hinv a q
+    (congrArg Subtype.val (modelZeroSection_apply hζU q)) ξ
+
+omit [MulAction Γ Q] [MulAction Γ M] [I.Boundaryless] in
+/-- For a compact group acting on the total space of the symplectic normal bundle and fixing its
+zero section, the minimal coupling form of a connection is nondegenerate on the invariant core of
+some open neighbourhood of the zero section. -/
+private theorem exists_isNondegenerate_invariantCore [CompactSpace Γ]
+    [MulAction Γ (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)]
+    [ContinuousSMul Γ (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)]
+    (hi : hθ.HasSymplecticTangentImages I i)
+    (h0 : ∀ (g : Γ) q, g • zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q =
+      zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q)
+    (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
+    [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+    (hΩ : ContMDiff I (I.prod 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn →L[ℝ]
+          i.symplecticNormalSpace hθ q hn →L[ℝ] ℝ)
+        q (i.symplecticNormalSpaceFlat hθ q hn))) :
+    ∃ U : Opens (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn),
+      (∀ q, zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q ∈
+        U.invariantCore Γ) ∧
+      SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (Subtype.val : U.invariantCore Γ → _)
+        contMDiff_subtypeVal (cov.minimalCouplingForm _ hΩ (SmoothForm.mpullback i i.contMDiff θ)))
+    := by
+  obtain ⟨U, hUo, hζ, hnd⟩ := cov.exists_isOpen_nondegenerate_bilinFormAt_minimalCouplingForm
+    hΩ (hi.isNondegenerate_mpullback i.isSmoothEmbedding)
+    (fun q ↦ i.symplecticNormalSpaceFlat_swap hθ q hn)
+    (fun q a ha ↦ (injective_iff_map_eq_zero _).1 (i.symplecticNormalSpaceFlat_injective hi q hn) a
+      (ContinuousLinearMap.ext ha))
+  refine ⟨⟨U, hUo⟩, fun q ↦ Opens.mem_invariantCore.2 fun g ↦ ?_,
+    isNondegenerate_mpullback_subtype_val_of_forall fun z ↦
+      hnd z (Opens.invariantCore_le Γ _ z.property)⟩
+  rw [h0]
+  exact hζ ⟨q, rfl⟩
+
+/-- The equivariant symplectic neighbourhood theorem applied to the zero section of an open
+neighbourhood `U` of the zero section, invariant under `Γ`, on which the minimal coupling form of
+an invariant connection is nondegenerate, and to `i`. -/
+private theorem exists_equivariant_diffeomorph_opens_of_smul_eq [J.Boundaryless] [CompactSpace Q]
+    [Nonempty Q] [SecondCountableTopology Q] [T2Space M] [SecondCountableTopology M]
+    [IsTopologicalGroup Γ] [CompactSpace Γ] [T2Space Γ] (hθc : θ.IsClosed)
+    (hQ : ∀ (g : Γ) (q : Q), g • q = q)
+    (hi : hθ.HasSymplecticTangentImages I i) (hiΓ : ∀ (g : Γ) q, g • i q = i q)
+    (hr : finrank ℝ V = finrank ℝ E + r)
+    (hincl : ContMDiff (I.prod 𝓘(ℝ, Fin r → ℝ)) (I.prod 𝓘(ℝ, V)) ∞
+      (fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+        (⟨v.proj, (v.snd : TangentSpace J (i v.proj))⟩ :
+          TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)))))
+    (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
+    [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+    {hΩ : ContMDiff I (I.prod 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin r → ℝ) →L[ℝ] (Fin r → ℝ) →L[ℝ] ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn →L[ℝ]
+          i.symplecticNormalSpace hθ q hn →L[ℝ] ℝ)
+        q (i.symplecticNormalSpaceFlat hθ q hn))}
+    (hΦ : ∀ g : Γ, ContMDiff (I.prod 𝓘(ℝ, Fin r → ℝ)) (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞
+      fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn) (g⁻¹ • v.proj)
+          ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g v.proj).symm v.snd))
+    (hinv : ∀ (g : Γ) {s : Π q : Q, i.symplecticNormalSpace hθ q hn} {y : Q},
+      MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+        (E := fun q ↦ i.symplecticNormalSpace hθ q hn) x (s x)) (g⁻¹ • y) →
+      cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
+        (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
+            i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
+          cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y)
+    {U : Opens (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)} [MulAction Γ U]
+    [ContMDiffSMul IΓ (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ Γ U]
+    (hζU : ∀ q, zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q ∈ U)
+    (hU : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → _)
+      contMDiff_subtypeVal (cov.minimalCouplingForm
+        (fun q ↦ i.symplecticNormalSpaceFlat hθ q hn) hΩ
+        (SmoothForm.mpullback i i.contMDiff θ))))
+    (hUsmul : ∀ (a : Γ) (x : U), ((a • x : U) : TotalSpace (Fin r → ℝ)
+        fun q ↦ i.symplecticNormalSpace hθ q hn) =
+      TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn)
+        (a⁻¹⁻¹ • (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).proj)
+        ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn a⁻¹
+          (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).proj).symm
+          (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).snd)) :
+    ∃ (U₀ : Opens U) (U₁ : Opens M) (φ : U₀ ≃ₘ⟮I.prod 𝓘(ℝ, Fin r → ℝ), J⟯ U₁),
+      (∀ q, ∃ h : (⟨_, hζU q⟩ : U) ∈ U₀, (φ ⟨_, h⟩ : M) = i q ∧
+        ∀ ξ, mfderiv (I.prod 𝓘(ℝ, Fin r → ℝ)) J φ ⟨_, h⟩ ξ =
+          mfderiv I J i q (TauCeti.Bundle.zeroSectionTangentEquiv (I := I)
+              (V := fun q ↦ i.symplecticNormalSpace hθ q hn) q ξ).1 +
+            ((TauCeti.Bundle.zeroSectionTangentEquiv (I := I)
+              (V := fun q ↦ i.symplecticNormalSpace hθ q hn) q ξ).2 : TangentSpace J (i q))) ∧
+      (∀ (a : Γ) (x : U₀), ∃ h : a • (x : U) ∈ U₀, (φ ⟨a • (x : U), h⟩ : M) = a • (φ x : M)) ∧
+      SmoothForm.mpullback φ φ.contMDiff
+          (SmoothForm.mpullback (Subtype.val : U₁ → M) contMDiff_subtypeVal θ) =
+        SmoothForm.mpullback (Subtype.val : U₀ → U) contMDiff_subtypeVal
+          (SmoothForm.mpullback (Subtype.val : U → _) contMDiff_subtypeVal
+            (cov.minimalCouplingForm (fun q ↦ i.symplecticNormalSpaceFlat hθ q hn) hΩ
+              (SmoothForm.mpullback i i.contMDiff θ))) := by
+  -- The zero section of `U` is fixed by the action.
+  have hζΓ (a : Γ) (q : Q) : a • modelZeroSection hζU q = modelZeroSection hζU q := by
+    let := (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn).totalSpaceMulAction
+    rw [modelZeroSection_apply]
+    exact Subtype.ext ((hUsmul a _).trans
+      (((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn).totalSpaceMulAction_smul_def a
+        _).symm.trans (smul_zeroSection hQ a q)))
+  have hdim : finrank ℝ (Fin r → ℝ) = finrank ℝ (E × (Fin r → ℝ)) - finrank ℝ E := by
+    simp [Module.finrank_prod]
+  have hdim' : finrank ℝ (Fin r → ℝ) = finrank ℝ V - finrank ℝ E := by
+    rw [Module.finrank_fin_fun]
+    omega
+  obtain ⟨U₀, U₁, φ, hφ, hφΓ, hpull⟩ :=
+    exists_equivariant_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension (hθ := hU)
+      (hσ := hθ) IΓ ((cov.isClosed_minimalCouplingForm _ (hθc.mpullback _ _)).mpullback _ _) hθc
+      (fun a ↦ by
+        rw [SmoothForm.coe_mpullback]
+        exact SmoothForm.mpullback_mpullback_subtype_val_of_comp_eq
+          (A := fun v : TotalSpace (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) ↦
+            TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn)
+              (a⁻¹⁻¹ • v.proj)
+              ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn a⁻¹ v.proj).symm v.snd))
+          (funext (hUsmul a)) (mpullback_inv_smul_minimalCouplingForm hQ cov hΦ hinv a⁻¹))
+      (fun a ↦ (SmoothForm.coe_mpullback _ _ θ).symm.trans (congrArg Subtype.val (hθΓ a)))
+      (modelZeroSection hζU) (hasSymplecticTangentImages_modelZeroSection hi hζU hU) hζΓ i hi
+      hiΓ (Diffeomorph.refl I Q ∞) (mpullback_modelZeroSection hζU).symm hn
+      (modelNormalMap hi hζU hU) (isInvertible_modelNormalMap hi hζU hU)
+      (symplecticNormalForm_modelNormalMap hi hζU hU)
+      (modelNormalMap_fixedNormalRepresentation hQ hi cov
+        (fun g ↦ (hΦ g).mdifferentiable (by simp)) hinv hζU hU hUsmul hζΓ _ hiΓ _) hdim hdim'
+      (contMDiff_modelNormalMap hi hζU hU hincl hdim hdim')
+  refine ⟨U₀, U₁, φ, fun q ↦ ?_, hφΓ, hpull⟩
+  obtain ⟨h, hφq, hdφ⟩ := modelZeroSection_apply hζU q ▸ hφ q
+  exact ⟨h, hφq, fun ξ ↦
+    (hdφ ξ).trans (symplecticNormalExtension_modelNormalMap_apply hi hζU hU q ξ)⟩
+
+end Equivariant
+
+/-- **The equivariant minimal coupling normal form along a submanifold of fixed points.** Let a
+compact Lie group `Γ` act smoothly on a Hausdorff, second-countable boundaryless manifold `M`,
+preserving a closed nondegenerate two-form `θ`, and let `i : Q → M` be an embedding of a compact
+nonempty boundaryless manifold with symplectic tangent images, of codimension `r`, whose image is
+fixed pointwise: `Γ` acts trivially on `Q` and `i` is equivariant. Then `Γ` acts on the symplectic
+normal bundle `TQ^θ` by the differentials of its action on `M`
+(`TauCeti.SmoothEmbedding.symplecticNormalAction`, acting on the total space through
+`TauCeti.LinearBundleAction.totalSpaceMulAction`), and `TQ^θ` carries a smooth `Γ`-invariant
+connection `∇` and a `Γ`-invariant open neighbourhood `U` of its zero section on which the minimal
+coupling form `ω_∇` of `∇`, of the fibre forms `Ω = θ|TQ^θ` and of `σ = i^* θ` is symplectic, such
+that a neighbourhood `U₀ ⊆ U` of the zero section is mapped onto a neighbourhood `U₁` of `i(Q)` by a
+`Γ`-equivariant diffeomorphism `φ` with `φ^* θ = ω_∇`, sending the zero vector over `q` to `i q`,
+with differential `ξ ↦ di_q (dπ ξ) + K ξ` there, for the canonical splitting `ξ ↦ (dπ ξ, K ξ)` of
+`T_(0_q)(TQ^θ)` (`TauCeti.Bundle.zeroSectionTangentEquiv`). So near a compact symplectic
+submanifold of fixed points, a symplectic action of a compact Lie group is equivariantly
+symplectomorphic to the linear action on the symplectic normal bundle with an invariant minimal
+coupling form. -/
+theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm
+    {EΓ HΓ Γ : Type*} [NormedAddCommGroup EΓ] [NormedSpace ℝ EΓ] [TopologicalSpace HΓ]
+    (IΓ : ModelWithCorners ℝ EΓ HΓ) [Group Γ] [TopologicalSpace Γ] [ChartedSpace HΓ Γ]
+    [LieGroup IΓ ∞ Γ] [CompactSpace Γ] [T2Space Γ] [MulAction Γ Q] [MulAction Γ M]
+    [ContMDiffSMul IΓ J ∞ Γ M] [I.Boundaryless] [J.Boundaryless] [CompactSpace Q] [Nonempty Q]
+    [T2Space M] [SecondCountableTopology M] (hθc : θ.IsClosed)
+    (hθΓ : ∀ g : Γ, SmoothForm.mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := IΓ) g) θ = θ)
+    (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
+    (hQ : ∀ (g : Γ) (q : Q), g • q = q) (hf : ∀ (g : Γ) q, i (g • q) = g • i q)
+    (hn : (∞ : ℕ∞ω) ≠ 0) (hr : finrank ℝ V = finrank ℝ E + r) :
+    haveI : T2Space Q := i.isEmbedding.t2Space
+    letI := i.symplecticNormalFiberBundle hi hn (m := ∞) (by simp) (by simp) hr
+    letI := i.symplecticNormalVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
+    haveI := i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
+    letI := (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn).totalSpaceMulAction
+    ∃ (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
+      (_ : CovariantDerivative.ContMDiffCovariantDerivative cov ∞)
+      (U : Opens (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn))
+      (hζU : ∀ q, zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q ∈ U),
+      (∀ (g : Γ) {s : Π q : Q, i.symplecticNormalSpace hθ q hn} {y : Q},
+        MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+          (E := fun q ↦ i.symplecticNormalSpace hθ q hn) x (s x)) (g⁻¹ • y) →
+        cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
+          (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
+              i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
+            cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y) ∧
+      (∀ (g : Γ), ∀ v ∈ U, g • v ∈ U) ∧
+      SmoothTwoForm.IsSymplectic (SmoothForm.mpullback (Subtype.val : U → _)
+        contMDiff_subtypeVal (cov.minimalCouplingForm
+          (fun q ↦ i.symplecticNormalSpaceFlat hθ q hn)
+          (i.contMDiff_symplecticNormalSpaceFlat hi hn (by simp) (by simp) hr)
+          (SmoothForm.mpullback i i.contMDiff θ))) ∧
+      ∃ (U₀ : Opens U) (U₁ : Opens M) (φ : U₀ ≃ₘ⟮I.prod 𝓘(ℝ, Fin r → ℝ), J⟯ U₁),
+        (∀ q, ∃ h : (⟨_, hζU q⟩ : U) ∈ U₀, (φ ⟨_, h⟩ : M) = i q ∧
+          ∀ ξ, mfderiv (I.prod 𝓘(ℝ, Fin r → ℝ)) J φ ⟨_, h⟩ ξ =
+            mfderiv I J i q (TauCeti.Bundle.zeroSectionTangentEquiv (I := I)
+                (V := fun q ↦ i.symplecticNormalSpace hθ q hn) q ξ).1 +
+              ((TauCeti.Bundle.zeroSectionTangentEquiv (I := I)
+                (V := fun q ↦ i.symplecticNormalSpace hθ q hn) q ξ).2 : TangentSpace J (i q))) ∧
+        (∀ (g : Γ) (x : U₀), ∃ (h₁ : g • ((x : U) : TotalSpace (Fin r → ℝ)
+            fun q ↦ i.symplecticNormalSpace hθ q hn) ∈ U) (h₂ : (⟨_, h₁⟩ : U) ∈ U₀),
+          (φ ⟨⟨_, h₁⟩, h₂⟩ : M) = g • (φ x : M)) ∧
+        SmoothForm.mpullback φ φ.contMDiff
+            (SmoothForm.mpullback (Subtype.val : U₁ → M) contMDiff_subtypeVal θ) =
+          SmoothForm.mpullback (Subtype.val : U₀ → U) contMDiff_subtypeVal
+            (SmoothForm.mpullback (Subtype.val : U → _) contMDiff_subtypeVal
+              (cov.minimalCouplingForm (fun q ↦ i.symplecticNormalSpaceFlat hθ q hn)
+                (i.contMDiff_symplecticNormalSpaceFlat hi hn (by simp) (by simp) hr)
+                (SmoothForm.mpullback i i.contMDiff θ))) := by
+  -- Install the action on `TQ^θ` and an invariant connection, restrict to the invariant core `Uc`
+  -- of a neighbourhood where the model form is nondegenerate, and apply the equivariant symplectic
+  -- neighbourhood theorem to the zero section of `Uc` and `i`.
+  have : T2Space Q := i.isEmbedding.t2Space
+  have : SecondCountableTopology Q := i.isEmbedding.secondCountableTopology
+  let := i.symplecticNormalFiberBundle hi hn (m := ∞) (by simp) (by simp) hr
+  let := i.symplecticNormalVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
+  have := i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
+  set Φ := i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn
+  let := Φ.totalSpaceMulAction
+  have hΦc := i.contMDiff_symplecticNormalAction_symm (IΓ := IΓ) hi hf hθΓ hn (m := ∞) le_rfl
+    le_rfl hr
+  have hΦ (g : Γ) := hΦc.comp (contMDiff_const (c := g).prodMk contMDiff_id)
+  have : ContMDiffSMul IΓ (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ Γ
+      (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) :=
+    Φ.contMDiffSMul_totalSpaceMulAction hΦc
+  have : ContinuousSMul Γ (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) :=
+    ContMDiffSMul.continuousSMul (I := IΓ) (I' := I.prod 𝓘(ℝ, Fin r → ℝ)) ∞
+  have : IsTopologicalGroup Γ := topologicalGroup_of_lieGroup IΓ ∞
+  have hiΓ (g : Γ) (q : Q) : g • i q = i q := by rw [← hf, hQ]
+  have hΩ := i.contMDiff_symplecticNormalSpaceFlat hi hn (m := ∞) (by simp) (by simp) hr
+  obtain ⟨cov, hcov, hinv⟩ :=
+    i.exists_contMDiffCovariantDerivative_symplecticNormalAction (IΓ := IΓ) hi hf hθΓ hn hr
+  -- An invariant open neighbourhood of the zero section on which the model form is symplectic.
+  obtain ⟨U', hζ, hU⟩ := exists_isNondegenerate_invariantCore hi (smul_zeroSection hQ) cov hΩ
+  set Uc := U'.invariantCore Γ
+  -- On `Uc` the action of `a` is the restriction of the action on the total space, which is that
+  -- of `(a⁻¹)⁻¹` through the inverse fibre maps.
+  have hUsmul (a : Γ) (x : Uc) : ((a • x : Uc) : TotalSpace (Fin r → ℝ)
+        fun q ↦ i.symplecticNormalSpace hθ q hn) =
+      TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn)
+        (a⁻¹⁻¹ • (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).proj)
+        ((Φ a⁻¹ (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).proj).symm
+          (x : TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn).snd) :=
+    (Opens.coe_smul_invariantCore _ a x).trans (Φ.totalSpaceMulAction_smul_def a x)
+  obtain ⟨U₀, U₁, φ, hφ, hφΓ, hpull⟩ := exists_equivariant_diffeomorph_opens_of_smul_eq hθc hQ hi
+    hiΓ hr (i.contMDiff_symplecticNormalSpace_inclusion hi hn (m := ∞) _ _ hr) cov
+    hΦ hinv hζ hU hUsmul
+  refine ⟨cov, hcov, Uc, hζ, hinv, fun g _ hv ↦ Opens.smul_mem_invariantCore hv g,
+    ⟨(cov.isClosed_minimalCouplingForm _ (hθc.mpullback _ _)).mpullback _ _, hU⟩, U₀, U₁, φ, hφ,
+    fun g x ↦ ?_, hpull⟩
+  -- The action on `Uc` is the restriction of the action on the total space.
+  obtain ⟨h, hφx⟩ := hφΓ g x
+  have he : (⟨_, Opens.smul_mem_invariantCore (x : Uc).property g⟩ : Uc) = g • (x : Uc) :=
+    Subtype.ext (Opens.coe_smul_invariantCore _ g _).symm
+  exact ⟨_, he ▸ h, (congrArg (fun y : U₀ ↦ (φ y : M)) (Subtype.ext he)).trans hφx⟩
 
 end TauCeti.SmoothEmbedding

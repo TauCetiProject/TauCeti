@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.LieGroup
+public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.Notation
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Topology.VectorBundle.LinearAction
@@ -18,7 +20,8 @@ that `g` moves a section `σ` to `y ↦ Φ g y (σ (g⁻¹ • y))`. This file r
 of the action on the total space passes to the base and to sections: if `g` acts differentiably on
 the total space, it acts differentiably on the base and moves sections differentiable at `g⁻¹ • y`
 to sections differentiable at `y`. If the action is `C^n` on `G × TotalSpace F E`, then each
-element acts differentiably (for `n ≠ 0`) and `(y, g) ↦ g⁻¹ • y` is `C^n` on the base.
+element acts differentiably (for `n ≠ 0`), `(y, g) ↦ g⁻¹ • y` is `C^n` on the base, and for a Lie
+group the action on the total space is `C^n`.
 
 ## Main results
 
@@ -29,6 +32,9 @@ element acts differentiably (for `n ≠ 0`) and `(y, g) ↦ g⁻¹ • y` is `C^
   `G × TotalSpace F E`.
 * `TauCeti.LinearBundleAction.mdifferentiableAt_smul_section`: the action moves sections
   differentiable at `g⁻¹ • y` to sections differentiable at `y`.
+* `TauCeti.LinearBundleAction.contMDiffSMul_totalSpaceMulAction`: for a Lie group, the action on
+  the total space (`TauCeti.LinearBundleAction.totalSpaceMulAction`) is `C^n` when
+  `(g, v) ↦ g⁻¹ • v` is.
 -/
 
 public section
@@ -86,6 +92,20 @@ theorem contMDiff_inv_smul_of_contMDiff {n : ℕ∞ω}
     ContMDiff (IB.prod IG) IB n fun p : B × G ↦ p.2⁻¹ • p.1 :=
   (contMDiff_proj (E := E)).comp
     (hΦ.comp (contMDiff_snd.prodMk ((contMDiff_zeroSection 𝕜 E).comp contMDiff_fst)))
+
+omit [VectorBundle 𝕜 F E] in
+/-- **The action on the total space is `C^n`** for a Lie group `G`, when `(g, v) ↦ g⁻¹ • v` is
+`C^n` on `G × TotalSpace F E`: the action `TauCeti.LinearBundleAction.totalSpaceMulAction` is this
+map precomposed with inversion. -/
+theorem contMDiffSMul_totalSpaceMulAction {n : ℕ∞ω} [LieGroup IG n G]
+    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(𝕜, F))) (IB.prod 𝓘(𝕜, F)) n
+      fun q : G × TotalSpace F E ↦
+        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd)) :
+    letI := Φ.totalSpaceMulAction
+    ContMDiffSMul IG (IB.prod 𝓘(𝕜, F)) n G (TotalSpace F E) :=
+  letI := Φ.totalSpaceMulAction
+  ⟨(hΦ.comp ((contMDiff_inv IG n).prodMap contMDiff_id)).congr fun q ↦
+    Φ.totalSpaceMulAction_smul_def q.1 q.2⟩
 
 end ContMDiff
 
