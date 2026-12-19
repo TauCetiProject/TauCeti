@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.End
 public import Mathlib.CategoryTheory.Types.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Data.ENat.Lattice
+public import Mathlib.Order.SuccPred.ENat
+public import Mathlib.Order.SuccPred.WithBot
 public import TauCeti.CategoryTheory.FiniteInjection
 import TauCeti.Data.ENat.Lattice
 
@@ -225,6 +227,22 @@ theorem dualDim_add_one_eq_coneDim_iff : B.dualDim + 1 = B.coneDim ↔ B.coneDim
 theorem dualDim_add_one_eq_coneDim (h : ∃ n, Nonempty (B.cell (n + 1))) :
     B.dualDim + 1 = B.coneDim :=
   dualDim_add_one_eq_coneDim_iff.mpr (coneDim_pos_iff.mpr h).ne'
+
+/-- The order successor shifts the dual dimension to the cone dimension even when the
+dual complex is empty. In that case the successor of `⊥` (dimension minus one) is zero. -/
+theorem succ_dualDim_eq_coneDim (h : Nonempty (B.cell 0)) :
+    Order.succ B.dualDim = B.coneDim := by
+  by_cases hzero : B.coneDim = 0
+  · rw [dualDim_eq_bot_iff_coneDim_nonpos.mpr hzero.le, hzero, WithBot.orderSucc_bot]
+    rfl
+  have he := dualDim_add_one_eq_coneDim_iff.mpr hzero
+  cases hd : B.dualDim with
+  | bot =>
+    have hle : 0 ≤ B.coneDim := by simpa using le_coneDim h
+    exact (hzero (le_antisymm (dualDim_eq_bot_iff_coneDim_nonpos.mp hd) hle)).elim
+  | coe x =>
+    rw [hd] at he
+    rw [WithBot.orderSucc_coe, Order.succ_eq_add_one, WithBot.coe_add, WithBot.coe_one, he]
 
 end BranchComplex
 
