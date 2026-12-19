@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # Scalar extension of a decomposition into complementary submodules
@@ -62,19 +63,18 @@ variable {e} in
 inclusion of the range. -/
 theorem _root_.IsIdempotentElem.rangeRestrict_comp_subtype (he : IsIdempotentElem e) :
     e.rangeRestrict ∘ₗ (range e).subtype = id :=
-  ext fun y ↦ Subtype.ext ((LinearMap.IsIdempotentElem.isProj_range e he).map_id y y.property)
+  ext fun y ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe he y
 
 /-- For an idempotent endomorphism `e`, scalar extension to an `A`-algebra `B` gives the
 `B`-linear equivalence `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)`. The forward map is
 induced by the inclusion of `range e`. The inverse map is induced by `e.rangeRestrict`. -/
 def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
     B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) :=
-  (LinearEquiv.ofLeftInverse (f := (range e).subtype.baseChange B)
-    (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype)).trans <|
+  have hinv := baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype
+  (LinearEquiv.ofLeftInverse (f := (range e).subtype.baseChange B) hinv).trans <|
     LinearEquiv.ofEq _ _ <| by
       conv_rhs => rw [← subtype_comp_rangeRestrict e, baseChange_comp]
-      exact (range_comp_of_range_eq_top _ <| range_eq_top.2
-        (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype).surjective).symm
+      exact (range_comp_of_range_eq_top _ <| range_eq_top.2 hinv.surjective).symm
 
 /-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of the
 inclusion of `range e`. -/
