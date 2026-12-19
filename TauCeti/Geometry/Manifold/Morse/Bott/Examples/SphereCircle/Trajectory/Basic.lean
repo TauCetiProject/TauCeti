@@ -135,14 +135,6 @@ private theorem contMDiff_mul_sphereHeight_one (ε : ℝ) {m : WithTop ℕ∞} :
     ContMDiff (𝓡 1) 𝓘(ℝ) m ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) :=
   (contDiff_const.mul contDiff_id).contMDiff.comp (contMDiff_sphereHeight 1)
 
-omit [Fact (finrank ℝ E = 2 + 1)] in
-/-- The function `h` is the sum of the height on the sphere and `ε` times the height on the
-circle. -/
-private theorem sphereCircleHeight_eq_add (u : sphere (0 : E) 1) (ε : ℝ) :
-    sphereCircleHeight u ε =
-      sphereHeight u ∘ Prod.fst + ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) ∘ Prod.snd :=
-  funext fun x ↦ by simp [sphereCircleHeight_apply, sphereHeight_apply]
-
 /-- **The gradient of `h(p, w) = ⟪p, u⟫ + ε Re w` for the product of the round metrics** is the
 product of the gradient of the height `⟪p, u⟫` on the sphere and the gradient of `ε Re w` on the
 circle. -/

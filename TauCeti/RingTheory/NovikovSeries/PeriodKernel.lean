@@ -192,11 +192,11 @@ private theorem coeff_coeff_splitRingHom (hN : ∀ t, N (e.symm (0, t)) = 0)
         refine (Set.Finite.mem_toFinset _).2 ⟨mem_support.2 fun ha => mem_support.1 hh.1 ?_, hh.2⟩
         simp [ha])
       fun h hh => (hs h hh).2]
-  refine (?_ : _ = ∑ h ∈ s, if (e h).2 = t then a.coeff h else 0).trans ?_
+  refine (?_ : _ = ∑ h ∈ s, if t = (e h).2 then a.coeff h else 0).trans ?_
   · simp [splitCharacter, coeff_map_id_right, AddMonoidAlgebra.coe_algebraMap,
-      AddMonoidAlgebra.coeff_sum, Finset.sum_apply', Finsupp.single_apply]
+      AddMonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply]
   -- Only the exponent `e⁻¹ (x, t)` contributes, if it lies in `s`.
-  have hcond : ∀ h ∈ s, ((e h).2 = t ↔ e.symm (x, t) = h) := fun h hh => by
+  have hcond : ∀ h ∈ s, (t = (e h).2 ↔ e.symm (x, t) = h) := fun h hh => by
     constructor
     · rintro rfl
       rw [← (hs h hh).2, Prod.mk.eta, AddEquiv.symm_apply_apply]

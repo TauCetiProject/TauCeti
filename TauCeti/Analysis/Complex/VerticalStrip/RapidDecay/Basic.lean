@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Rapid decay on vertical strips
@@ -302,10 +303,7 @@ theorem HasRapidVerticalDecay.comp_mulVec {κ : Type*} [Fintype κ] {ν : (κ �
     simpa only [← funext Complex.ofRealHom_eq_coe] using
       Matrix.map_mulVec_map_mulVec_of_mul_eq_one Complex.ofRealHom hBA z
   -- `B` bounds `‖z‖` by a multiple of `‖A *ᵥ z‖`, and `A` sends vertical strips into vertical
-  -- strips: the real part of `A *ᵥ z` is `A` applied to the real part of `z`.
-  have hre (z : ι → ℂ) : (fun k ↦ (A.map (↑) *ᵥ z) k |>.re) = A *ᵥ fun i ↦ (z i).re := by
-    ext k
-    simp [Matrix.mulVec, dotProduct, Complex.re_sum]
+  -- strips (`Matrix.norm_re_map_ofReal_mulVec_le`).
   intro M r
   obtain ⟨C, hC⟩ := hν (‖A‖ * M) r
   refine ⟨(1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r * max C 0, fun z hz' ↦ ?_⟩
@@ -313,16 +311,15 @@ theorem HasRapidVerticalDecay.comp_mulVec {κ : Type*} [Fintype κ] {ν : (κ �
     have h := Matrix.linfty_opNorm_mulVec (B.map ((↑) : ℝ → ℂ)) (A.map (↑) *ᵥ z)
     rw [hz] at h
     nlinarith [norm_nonneg (B.map ((↑) : ℝ → ℂ)), norm_nonneg (A.map (↑) *ᵥ z)]
-  have hstrip : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
-    rw [hre]
-    exact (Matrix.linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz' (norm_nonneg A))
   calc
     (1 + ‖z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ ≤
         ((1 + ‖B.map ((↑) : ℝ → ℂ)‖) * (1 + ‖A.map (↑) *ᵥ z‖)) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ := by
       gcongr
     _ = (1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r *
         ((1 + ‖A.map (↑) *ᵥ z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖) := by rw [mul_pow, mul_assoc]
-    _ ≤ _ := by gcongr; exact (hC _ hstrip).trans (le_max_left C 0)
+    _ ≤ _ := by
+      gcongr
+      exact (hC _ (Matrix.norm_re_map_ofReal_mulVec_le A hz')).trans (le_max_left C 0)
 
 /-- **Invariance under an invertible real change of coordinates.** For an invertible real
 matrix `A`, a function `ν` decays rapidly on vertical strips if and only if `ν` composed with the

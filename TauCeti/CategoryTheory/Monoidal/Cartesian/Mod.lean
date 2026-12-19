@@ -19,6 +19,10 @@ element `fst • snd` of `F` over `M ⊗ X`. The representation is then equivari
 
 This is the analogue for module objects of Mathlib's `CategoryTheory.MonObj.ofRepresentableBy`.
 It is used to equip a scheme representing a torsor sheaf under a group scheme with its action.
+
+For the regular action of `M` on itself, morphisms into `M` act by multiplication
+(`TauCeti.ModObj.regular_smul_eq_mul`), and an equivariant morphism `q` out of `M` satisfies
+`g • q(1) = q(g)` (`TauCeti.ModObj.smul_toUnit_comp_one_comp`).
 -/
 
 public section
@@ -92,5 +96,22 @@ lemma homEquiv_smul_ofRepresentableBy
     letI := ofRepresentableBy M hF α
     α.homEquiv (m • x) = m • α.homEquiv x :=
   homEquiv_lift_comp_smulOfRepresentableBy hF α m x
+
+section Regular
+
+attribute [local instance] ModObj.regular
+
+/-- For the regular action of a monoid object `M` on itself, morphisms into `M` act by
+multiplication. -/
+lemma regular_smul_eq_mul {W : C} (a b : W ⟶ M) : a • b = a * b := by
+  rw [Hom.smul_def, CategoryTheory.ModObj.smul_eq_mul, ← Hom.mul_def]
+
+/-- A morphism `q` out of a monoid object `M`, equivariant for the regular action, satisfies
+`g • q(1) = q(g)`. -/
+lemma smul_toUnit_comp_one_comp {Y : C} [ModObj M Y] (q : M ⟶ Y) [IsModHom M q] {W : C}
+    (g : W ⟶ M) : g • (toUnit W ≫ η[M] ≫ q) = g ≫ q := by
+  rw [← Category.assoc, ← Hom.one_def, ← IsModHom.map_smul, regular_smul_eq_mul, _root_.mul_one]
+
+end Regular
 
 end TauCeti.ModObj

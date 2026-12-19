@@ -88,6 +88,14 @@ theorem inner_coupledVector {d₁ d₂ d d' i i' : ℕ} (hd : IsTriad d₁ d₂ 
   simp only [← Fin.sum_univ_eq_sum_range] at hsum
   simpa only [apply_ite, Complex.ofReal_one, Complex.ofReal_zero] using hsum
 
+/-- The coupled vectors of an admissible spin have norm `1`. -/
+theorem norm_coupledVector {d₁ d₂ d i : ℕ} (h : IsTriad d₁ d₂ d) (hi : i ≤ d) :
+    ‖coupledVector d₁ d₂ d i‖ = 1 := by
+  have hin : ⟪coupledVector d₁ d₂ d i, coupledVector d₁ d₂ d i⟫_ℂ = 1 := by
+    simp [inner_coupledVector h hi]
+  rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), hin]
+  simp
+
 /-- The coupled basis index: an admissible spin `d₁ + d₂ - 2k` and a magnetic index in that
 spin. The parametrization by `k` lists every admissible spin exactly once. -/
 abbrev CoupledIndex (d₁ d₂ : ℕ) :=

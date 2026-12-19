@@ -51,6 +51,8 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 * `TauCeti.GraphicalModel.condIndep_sdiff_iff`: `A ⊥ B | S` only depends on the variables of `A`
   and `B` outside `S`.
 * `TauCeti.GraphicalModel.condIndep_of_subset`: if `A ⊆ S`, then `A ⊥ B | S` for every `B`.
+* `TauCeti.GraphicalModel.condIndep_of_forall_notMem`: to prove `A ⊥ B | S`, it suffices to
+  treat the case of a variable of `A` and a variable of `B` outside `S`.
 * `TauCeti.GraphicalModel.condIndep_of_subsingleton`: variables with at most one value are
   conditionally independent of all variables, given any set.
 * `TauCeti.GraphicalModel.condIndep_of_determined`: variables that are almost surely functions
@@ -227,6 +229,18 @@ theorem condIndep_comm : CondIndep p A B S ↔ CondIndep p B A S :=
 /-- Variables in the conditioning set are conditionally independent of all variables. -/
 theorem condIndep_of_subset (h : A ⊆ S) : CondIndep p A B S := fun x => by
   rw [union_right_comm, union_eq_right.2 h, union_comm S B]
+
+/-- To prove `A ⊥ B | S`, it suffices to treat the case of a variable `a ∈ A` and a variable
+`b ∈ B` outside `S`. -/
+theorem condIndep_of_forall_notMem
+    (h : ∀ a ∈ A, a ∉ S → ∀ b ∈ B, b ∉ S → CondIndep p A B S) : CondIndep p A B S := by
+  by_cases hA : A ⊆ S
+  · exact condIndep_of_subset hA
+  by_cases hB : B ⊆ S
+  · exact (condIndep_of_subset hB).symm
+  obtain ⟨a, ha, haS⟩ := not_subset.1 hA
+  obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
+  exact h a ha haS b hb hbS
 
 /-- Conditional independence given `S` only depends on the variables of `A` and `B` outside `S`. -/
 @[simp]

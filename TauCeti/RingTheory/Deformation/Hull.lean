@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Deformation.CompleteLocalAlg
 public import TauCeti.RingTheory.Deformation.Smooth
+public import TauCeti.RingTheory.Deformation.TangentMap
 
 /-!
 # Versal formal elements and hulls of predeformation functors
@@ -27,6 +28,8 @@ become equal after passage to a common higher truncation, by surjectivity of the
 * `TauCeti.Deformation.FormalElement.truncationEquiv`: formal elements as compatible families.
 * `TauCeti.Deformation.IsVersal`: versality of a formal element.
 * `TauCeti.Deformation.IsHull`: versality with bijective tangent map.
+* `TauCeti.Deformation.IsHull.tangentEquiv`: the differential of a hull, a linear isomorphism of
+  tangent spaces.
 * `TauCeti.Deformation.IsProrepresentable`: prorepresentability by a complete local algebra.
 * `TauCeti.Deformation.IsProrepresentable.exists_isHull`: a prorepresentable functor has a hull.
 
@@ -220,6 +223,19 @@ structure IsHull (ξ : FormalElement F R) : Prop where
 /-- An isomorphism from `h_R` to `F` gives a hull over `R`. -/
 theorem IsHull.of_isIso (ξ : FormalElement F R) [IsIso ξ] : IsHull ξ :=
   ⟨IsSmoothMorphism.of_isIso ξ, PredeformationFunctor.app_bijective_of_isIso ξ (dualNumbers Λ k)⟩
+
+/-- When `F` satisfies (H2), the differential `T_{h_R} → T_F` of a hull `ξ` is a linear
+isomorphism. -/
+noncomputable def IsHull.tangentEquiv [F.SatisfiesH2] {ξ : FormalElement F R} (h : IsHull ξ) :
+    (prorep R.obj).TangentSpace ≃ₗ[k] F.TangentSpace :=
+  LinearEquiv.ofBijective (PredeformationFunctor.tangentMap ξ)
+    ((PredeformationFunctor.coe_tangentMap ξ).symm ▸ h.bijective_tangent)
+
+/-- The linear isomorphism of tangent spaces given by a hull is its differential. -/
+@[simp]
+theorem IsHull.tangentEquiv_apply [F.SatisfiesH2] {ξ : FormalElement F R} (h : IsHull ξ)
+    (v : (prorep R.obj).TangentSpace) : h.tangentEquiv v = ξ.hom.app (dualNumbers Λ k) v :=
+  (LinearEquiv.ofBijective_apply _ v).trans (PredeformationFunctor.tangentMap_apply ξ v)
 
 /-- `F` is prorepresentable if it is isomorphic to `h_R` for some complete local algebra `R`. -/
 def IsProrepresentable (F : PredeformationFunctor.{v} Λ k) : Prop :=

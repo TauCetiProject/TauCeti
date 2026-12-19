@@ -35,6 +35,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 ## Main declarations
 
 * `TauCeti.mul_norm_sq_add_mul_norm_sub_sq`: the completed-square identity above.
+* `TauCeti.sub_one_mul_norm_sub_center_sq`: the translated identity for weights `r` and `-1`
+  when the two reference points have squared separation `(r - 1) ^ 2 * ρ ^ 2`.
 * `TauCeti.norm_sq_div_two_add_norm_sub_sq_div`: its case `a = 1 / 2`, `b = 1 / (2τ)`. For
   `τ > 0` this objective is minimized exactly at `x / (1 + τ)`, the proximal point of
   `‖·‖² / 2` at `x`.
@@ -47,6 +49,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
 * `TauCeti.norm_smul_add_smul_sq_real_inner`: the squared norm of `a • x + b • y` as a quadratic
   polynomial in `a` and `b`.
+* `TauCeti.monotoneOn_norm_smul_sub`: along a ray `t ↦ t • a`, `t ≥ 1`, the distance to a point
+  `b` with `‖b‖ ≤ ‖a‖` increases.
 * `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
   `‖x - c‖ = R`, the function `‖x - c‖² - R²` is `t² ‖v‖²`.
 * `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
@@ -174,6 +178,23 @@ theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner �
     mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs hst 2) (sq_nonneg _)
   exact add_le_add (add_le_add_right hlinear _) hquad
 
+/-- Along the ray `t ↦ t • a`, the distance `‖t • a - b‖` to a point `b` with `‖b‖ ≤ ‖a‖`
+increases for `t ≥ 1`. -/
+theorem monotoneOn_norm_smul_sub {a b : F} (hab : ‖b‖ ≤ ‖a‖) :
+    MonotoneOn (fun t : ℝ ↦ ‖t • a - b‖) (Set.Ici 1) := by
+  have hab' : ⟪a, b⟫ ≤ ‖a‖ ^ 2 :=
+    (real_inner_le_norm a b).trans (by nlinarith [norm_nonneg a, norm_nonneg b])
+  have hout : 0 ≤ ⟪a - b, a⟫ := by
+    rw [inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm]
+    linarith
+  have hray : ∀ t : ℝ, t • a - b = (a - b) + (t - 1) • a := fun t ↦ by
+    rw [sub_smul, one_smul]
+    abel
+  intro u hu v hv huv
+  simp only [hray]
+  exact monotoneOn_norm_add_smul_of_inner_nonneg hout (sub_nonneg.2 hu) (sub_nonneg.2 hv)
+    (by linarith)
+
 /-- Moving forward along a direction with nonnegative inner product with the starting point does
 not decrease the norm. -/
 theorem norm_le_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ a u) {s : ℝ}
@@ -206,6 +227,24 @@ theorem mul_norm_sq_add_mul_norm_sub_sq {a b : ℝ} (hab : a + b ≠ 0) (x y : F
     real_inner_smul_right, real_inner_comm]
   field_simp
   ring
+
+/-- The completed square for the weighted difference between the squared distances to `a`
+and `b`, when their squared separation is `(r - 1) ^ 2 * ρ ^ 2`. -/
+theorem sub_one_mul_norm_sub_center_sq (x a b : F) (ρ r : ℝ)
+    (hr : r - 1 ≠ 0) (hab : ‖b - a‖ ^ 2 = (r - 1) ^ 2 * ρ ^ 2) :
+    (r - 1) * ‖x - (a + (-1 / (r - 1)) • (b - a))‖ ^ 2 =
+      r * ‖x - a‖ ^ 2 - ‖x - b‖ ^ 2 + r * (r - 1) * ρ ^ 2 := by
+  have hdiff : (b - a) - (x - a) = b - x := by abel
+  have hcenter : (x - a) - (-1 / (r - 1)) • (b - a) =
+      x - (a + (-1 / (r - 1)) • (b - a)) := by abel
+  have h := mul_norm_sq_add_mul_norm_sub_sq (a := r) (b := -1)
+    (by simpa only [sub_eq_add_neg] using hr) (b - a) (x - a)
+  rw [← sub_eq_add_neg, hdiff, norm_sub_rev b x, hcenter, hab] at h
+  have hconst : r * (-1) / (r - 1) * ((r - 1) ^ 2 * ρ ^ 2) =
+      -(r * (r - 1) * ρ ^ 2) := by
+    field_simp
+  rw [hconst] at h
+  linarith only [h]
 
 /-- **Completing the square** for `‖y‖² / 2 + ‖x - y‖² / (2τ)`: if `τ ≠ 0` and `1 + τ ≠ 0`, it is
 `‖x‖² / (2 (1 + τ))` plus `(1 + τ) / (2τ)` times the squared distance from `y` to

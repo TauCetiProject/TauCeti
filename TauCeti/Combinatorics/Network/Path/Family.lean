@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import TauCeti.Combinatorics.Network.Walk
 
 /-!
@@ -13,7 +14,10 @@ public import TauCeti.Combinatorics.Network.Walk
 This file develops two operations on indexed families of directed walks. Memberwise
 `ArrowWalk.extractPath` preserves arrow-disjointness, vertex-disjointness and internal
 disjointness. Memberwise composition preserves arrow-disjointness when corresponding distinct
-members of the two families are compatible.
+members of the two families are compatible. We also prove weak duality by counting the walks
+that meet each vertex of a separator. The separator's weight bounds the size of any
+vertex-capacitated packing. Requiring at most one walk through each nonterminal is equivalent
+to pairwise internal disjointness.
 
 Subfamilies need no special API: restriction along an injective map is the general theorem
 `Pairwise.comp_of_injective`. Trimming families between terminal sets is developed in
@@ -25,18 +29,26 @@ Subfamilies need no special API: restriction along an injective map is the gener
   `TauCeti.ArrowWalk.pairwise_internallyDisjoint_extractPath`: extraction preserves disjointness.
 * `TauCeti.ArrowWalk.pairwise_disjoint_arrows_comp`: compatible arrow-disjoint families may be
   composed memberwise.
+* `TauCeti.card_le_sum_of_not_reachableAvoiding`: counting visits bounds the size of a
+  vertex-capacitated packing by the weight of any vertex separator.
+* `TauCeti.pairwise_internallyDisjoint_iff_card_filter_le_one`: unit vertex capacity is
+  equivalent to pairwise internal disjointness.
+* `TauCeti.card_le_card_of_not_reachableAvoiding`: weak duality for families of walks pairwise
+  sharing no vertex other than `s` and `t`.
 -/
 
 public section
 
 open Function
 
-namespace TauCeti.ArrowWalk
+namespace TauCeti
 
 universe u v w
 
 variable {V : Type u} {Q : V → V → Type v}
 variable {s t x s' t' x' : V}
+
+namespace ArrowWalk
 
 /-- Extracting paths from two arrow-disjoint walks preserves arrow-disjointness. -/
 theorem disjoint_arrows_extractPath {p : ArrowWalk Q s t} {q : ArrowWalk Q s' t'}
@@ -117,4 +129,49 @@ theorem pairwise_disjoint_arrows_comp {ι : Type w} {a m b : ι → V}
   rw [disjoint_arrows_comp_iff]
   exact ⟨⟨hP hij, hPR hij⟩, (hPR hij.symm).symm, hR hij⟩
 
-end TauCeti.ArrowWalk
+end ArrowWalk
+
+open Finset
+
+/-! ### Weak duality -/
+
+/-- **Weak duality for vertex-capacitated packings.** A family of `s`–`t` walks in which every
+vertex `v` other than `s` and `t` lies on at most `c v` members has at most `∑ v ∈ X, c v`
+members, for every set `X` of vertices avoiding `s` and `t` whose deletion leaves `t` unreachable
+from `s`. -/
+theorem card_le_sum_of_not_reachableAvoiding [DecidableEq V] {ι : Type*} [Fintype ι]
+    {P : ι → ArrowWalk Q s t} {c : V → ℕ}
+    (hP : ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v) {X : Finset V} (hs : s ∉ X)
+    (ht : t ∉ X) (hX : ¬ReachableAvoiding Q (X : Set V) s t) :
+    Fintype.card ι ≤ ∑ v ∈ X, c v := by
+  have h (i : ι) : ∃ v ∈ (P i).vertices, v ∈ X := by
+    by_contra! h
+    exact hX (reachableAvoiding_def.2 ⟨P i, fun v hv hvX ↦ h v hv hvX⟩)
+  choose g hg hgX using h
+  rw [← card_univ, card_eq_sum_card_fiberwise fun i _ ↦ hgX i]
+  refine sum_le_sum fun v hv ↦ (card_le_card fun i hi ↦ ?_).trans
+    (hP v (ne_of_mem_of_not_mem hv hs) (ne_of_mem_of_not_mem hv ht))
+  simp only [mem_filter, mem_univ, true_and] at hi ⊢
+  exact hi ▸ hg i
+
+/-- The unit vertex capacity constraint is exactly pairwise internal disjointness. -/
+theorem pairwise_internallyDisjoint_iff_card_filter_le_one [DecidableEq V] {ι : Type*}
+    [Fintype ι] {P : ι → ArrowWalk Q s t} :
+    (Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) ↔
+      ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ 1 := by
+  simp only [Pairwise, ArrowWalk.internallyDisjoint_def, card_le_one, mem_filter, mem_univ,
+    true_and]
+  grind
+
+/-- **Weak duality for internally vertex-disjoint walks.** A family of `s`–`t` walks whose members
+pairwise share no vertex other than `s` and `t` has at most `#X` members, for every set `X` of
+vertices avoiding `s` and `t` whose deletion leaves `t` unreachable from `s`. -/
+theorem card_le_card_of_not_reachableAvoiding {ι : Type*} [Fintype ι] {P : ι → ArrowWalk Q s t}
+    (hP : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j))
+    {X : Finset V} (hs : s ∉ X) (ht : t ∉ X) (hX : ¬ReachableAvoiding Q (X : Set V) s t) :
+    Fintype.card ι ≤ #X := by
+  classical
+  simpa using card_le_sum_of_not_reachableAvoiding (c := 1)
+    (pairwise_internallyDisjoint_iff_card_filter_le_one.1 hP) hs ht hX
+
+end TauCeti

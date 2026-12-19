@@ -116,7 +116,7 @@ theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_G
       _ ≤ ∑ _ ∈ range r, q⁻¹ := sum_le_sum fun i _ ↦
         mul_le_of_le_one_right hqinv₀ (pow_le_one₀ hqinv₀ hqinv₁)
       _ = r / q := by simp [div_eq_mul_inv, nsmul_eq_mul]
-    exact sub_le_comm.mp ((one_sub_qPochhammer_le_sum hqinv₀ hqinv₁ hqinv₀ hqinv₁ r).trans hsum)
+    exact sub_le_comm.mp ((one_sub_qPochhammer_le_sum hqinv₁ hqinv₀ hqinv₁ r).trans hsum)
   have hlow : (1 - (r : ℝ) / q) / q ^ r ≤
       ((∏ i ∈ range r, (q ^ (i + 1) - 1)) / q ^ r) ^ 2 / (Nat.card (GL n k) : ℝ) := by
     rw [div_pow, div_right_comm, sq_prod_range_pow_sub_one_div_natCard_GL ℝ k]

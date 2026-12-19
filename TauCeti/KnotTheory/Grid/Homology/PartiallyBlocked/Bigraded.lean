@@ -51,6 +51,9 @@ zero for these bigradings.
   the graded doubling when one more column of a blocked component is blocked.
 * `TauCeti.OddComponentGridDiagram.isHomogeneous_partiallyBlockedHomologyUnivEquiv`: the
   identification with `GH~` has degree zero.
+* `TauCeti.OddComponentGridDiagram.collapsedBigradedFullyBlockedHomologyGrading_piece_add_eq` and
+  `TauCeti.GridDiagram.IsKnot.collapsedBigradedFullyBlockedHomologyGrading_piece_eq`: comparison
+  of the collapsed bigrading of `GH~` with its `(O-Maslov, Alexander)` bigrading.
 * `TauCeti.GridDiagram.IsKnot.isHomogeneous_partiallyBlockedHomologySingletonEquiv`: for a knot,
   the identification with `G-hat` has degree zero.
 
@@ -169,6 +172,19 @@ theorem isHomogeneous_partiallyBlockedHomologyUnivEquiv :
     exact G.mem_bigradedFullyBlockedHomologyPiece_iff_exists.2
       ⟨_, G.mapRange_constantCoeff_mem_range_bigradedChainInclusion hcp, rfl⟩
 
+/-- For a diagram with an odd number `ℓ` of components, the collapsed homogeneous pieces of fully
+blocked homology `GH~` are the (`O`-Maslov, Alexander) ones, with the Alexander degree shifted by
+`(ℓ - 1) / 2`. -/
+theorem collapsedBigradedFullyBlockedHomologyGrading_piece_add_eq (g : ℤ × ℤ) :
+    G.val.collapsedBigradedFullyBlockedHomologyGrading.piece
+        (g + (0, ((G.val.componentCount : ℤ) - 1) / 2)) =
+      G.bigradedFullyBlockedHomologyGrading.piece g := by
+  ext y
+  rw [GridDiagram.mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff,
+    collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq,
+    ← G.isHomogeneous_partiallyBlockedHomologyUnivEquiv.linearEquiv_mem_piece_iff,
+    LinearEquiv.apply_symm_apply]
+
 end TauCeti.OddComponentGridDiagram
 
 namespace TauCeti.GridDiagram.IsKnot
@@ -204,5 +220,16 @@ theorem collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq (S : Finset (F
   rw [mem_collapsedBigradedPartiallyBlockedHomologyGrading_piece_iff,
     OddComponentGridDiagram.mem_bigradedPartiallyBlockedHomologyGrading_piece_iff,
     hG.collapsedBigradedChainMinusPiece_eq]
+
+/-- For a knot the collapsed homogeneous pieces of fully blocked homology `GH~` are the
+(`O`-Maslov, Alexander) ones. -/
+theorem collapsedBigradedFullyBlockedHomologyGrading_piece_eq (g : ℤ × ℤ) :
+    G.collapsedBigradedFullyBlockedHomologyGrading.piece g =
+      hG.toOddComponentGridDiagram.bigradedFullyBlockedHomologyGrading.piece g := by
+  ext y
+  have he := hG.toOddComponentGridDiagram.isHomogeneous_partiallyBlockedHomologyUnivEquiv
+  rw [mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff,
+    hG.collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq, ← he.linearEquiv_mem_piece_iff,
+    LinearEquiv.apply_symm_apply]
 
 end TauCeti.GridDiagram.IsKnot

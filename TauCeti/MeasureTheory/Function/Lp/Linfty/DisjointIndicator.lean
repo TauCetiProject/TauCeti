@@ -109,7 +109,7 @@ def linftyDisjointIndicatorₗᵢ (hs : ∀ i, MeasurableSet (s i))
     rw [← MemLp.toLp_add]
     apply MemLp.toLp_congr
     exact .of_forall fun x ↦ by
-      simpa only [lp.coeFn_add, Pi.add_apply, indicator_add] using
+      simpa only [FunLike.coe_add, Pi.add_apply, indicator_add] using
         ((hd.hasSum_indicator_apply (fun i _ ↦ f i) x).add
           (hd.hasSum_indicator_apply (fun i _ ↦ g i) x)).tsum_eq
   map_smul' c f := by
@@ -117,7 +117,7 @@ def linftyDisjointIndicatorₗᵢ (hs : ∀ i, MeasurableSet (s i))
     rw [← MemLp.toLp_const_smul]
     apply MemLp.toLp_congr
     exact .of_forall fun x ↦ by
-      simpa only [lp.coeFn_smul, Pi.smul_apply, indicator_smul] using
+      simpa only [FunLike.coe_smul, Pi.smul_apply, indicator_smul] using
         ((hd.hasSum_indicator_apply (fun i _ ↦ f i) x).const_smul c).tsum_eq
   norm_map' f := by
     let F := (linftyDisjointIndicator_memLp (μ := μ) hs hd f).toLp _

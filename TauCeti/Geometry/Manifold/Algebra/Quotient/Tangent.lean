@@ -83,6 +83,20 @@ theorem symmL_trivializationAt_quotient {x₀ x : E ⧸ N} (hx : x ∈ (chartAt 
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
+/-- Inside a chart source, the coordinate reading of a linear map from the tangent space of `E ⧸ N`
+to the trivial bundle with fiber `F` is the map itself, since the tangent trivializations are the
+identity (`AddSubgroup.symmL_trivializationAt_quotient`). -/
+theorem inCoordinates_oneForm_quotient {x₀ x : E ⧸ N} (hx : x ∈ (chartAt E x₀).source)
+    (φ : TangentSpace 𝓘(𝕜, E) x →L[𝕜] Trivial (E ⧸ N) F x) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace 𝓘(𝕜, E)) F (Trivial (E ⧸ N) F) x₀ x x₀ x
+      φ = φ := by
+  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+    Trivial.continuousLinearMapAt_trivialization, symmL_trivializationAt_quotient hx,
+    ContinuousLinearMap.id_comp]
+  -- The identity acts on `TangentSpace 𝓘(𝕜, E) x`, which is `E` only by definition, so
+  -- `ContinuousLinearMap.comp_id` does not match syntactically; the composite is `φ` by `rfl`.
+  rfl
+
 /-- **One-forms on `E ⧸ N` are functions.** Every tangent space of `E ⧸ N` is `E`, so an `F`-valued
 one-form is a function `g : E ⧸ N → (E →L[𝕜] F)`; it is a `C^n` section of `Hom(T(E ⧸ N), F)` at a
 point exactly when `g` is `C^n` there, since the tangent trivializations are the identity
@@ -95,13 +109,7 @@ theorem contMDiffAt_oneForm_quotient_iff {n : ℕ∞ω} {g : E ⧸ N → E →L[
   rw [contMDiffAt_hom_bundle]
   refine (and_iff_right contMDiffAt_id).trans (Filter.EventuallyEq.contMDiffAt_iff ?_)
   filter_upwards [(chartAt E x₀).open_source.mem_nhds (mem_chart_source E x₀)] with x hx
-  ext v
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization, symmL_trivializationAt_quotient hx,
-    ContinuousLinearMap.id_comp]
-  -- The identity acts on `TangentSpace 𝓘(𝕜, E) x`, which is `E` only by definition, so
-  -- `ContinuousLinearMap.comp_id` does not match syntactically; the composite is `g x` by `rfl`.
-  rfl
+  exact inCoordinates_oneForm_quotient hx (g x)
 
 /-- **Vector fields on `E ⧸ N` are functions.** Every tangent space of `E ⧸ N` is `E`, so a vector
 field is a function `V : E ⧸ N → E`; it is a `C^n` section of the tangent bundle at a point exactly

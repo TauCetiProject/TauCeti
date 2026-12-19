@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # The operator `(D + c) ^ m` on polynomials
@@ -31,7 +32,8 @@ does not increase an ultrametric norm.
 The iterate of `q ↦ q′ + C δ * q` itself, over possibly noncommutative semirings, is studied in
 `TauCeti.Algebra.Polynomial.Derivative`, where for `δ ≠ 0` over a semiring without zero divisors
 it is shown to preserve the degree and to have trivial kernel;
-`Polynomial.expDerivFactor_eq_iterate` identifies the two.
+`Polynomial.expDerivFactor_eq_iterate` identifies the two, so `expDerivFactor c m` is injective
+for `c ≠ 0` (`Polynomial.expDerivFactor_injective`).
 
 ## Main definitions
 
@@ -45,6 +47,8 @@ it is shown to preserve the degree and to have trivial kernel;
   `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
 * `Polynomial.eval_expDerivFactor_X_pow`: closed form for `(expDerivFactor c m (X ^ d)).eval x`.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
+* `Polynomial.expDerivFactor_injective`: over a commutative ring without zero divisors,
+  `(D + c) ^ m` is injective for `c ≠ 0`.
 * `Polynomial.map_expDerivFactor` and `Polynomial.eval_expDerivFactor_map`: compatibility with
   ring homomorphisms of the coefficients.
 * `Polynomial.norm_coeff_expDerivFactor_mul_pow_le`, `Polynomial.norm_coeff_expDerivFactor_le`:
@@ -192,6 +196,18 @@ theorem eval_expDerivFactor_map {S : Type*} [CommSemiring S] (f : R →+* S) (c 
   simp [← map_expDerivFactor, eval_map]
 
 end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [NoZeroDivisors R]
+
+/-- Over a commutative ring without zero divisors, `(D + c) ^ m` is injective for `c ≠ 0`. -/
+theorem expDerivFactor_injective {c : R} (hc : c ≠ 0) (m : ℕ) :
+    Function.Injective (expDerivFactor c m) :=
+  (injective_iff_map_eq_zero _).2 fun P hP ↦ by
+    rwa [expDerivFactor_eq_iterate, iterate_derivative_add_C_mul_eq_zero_iff hc] at hP
+
+end CommRing
 
 section Ultrametric
 

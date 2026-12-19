@@ -321,7 +321,7 @@ private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
   rw [Nat.padicValNat_def, eq_comm, ← Nat.factorization_def _ hpp]
   simp only [encodeIdeal]
   rw [Nat.factorization_prod hfact]
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   rw [Finset.sum_eq_single P]
   · rw [hpp.factorization_pow, Finsupp.single_apply]
     simp
@@ -336,7 +336,7 @@ private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
     have hQbelow : (absNormUnder F Q).Prime := by
       simpa [absNormUnder] using Nat.absNorm_under_prime Q
     rw [hQbelow.factorization_pow, Finsupp.single_apply]
-    simp [hrb]
+    simp [hrb.symm]
   · intro hPnot
     rw [Finset.mem_filter, Multiset.mem_toFinset] at hPnot
     rw [not_and] at hPnot

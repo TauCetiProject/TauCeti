@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -52,7 +53,12 @@ coordinate taking a nontorsion class to its positive divisibility.
   positive integer multiple of a primitive vector.
 * `TauCeti.exists_integral_coordinate_of_notMem_torsion`: a nontorsion class in a finitely
   generated abelian group has a surjective integral coordinate taking its divisibility as value.
+* `TauCeti.isPrimitive_prod_iff`: over `ℤ × ℤ`, a vector is primitive exactly when its two
+  coordinates are coprime.
 * `Module.Basis.isPrimitive`: a vector of an integral basis is primitive.
+* `Module.Basis.isPrimitive_iff_isCoprime_repr` and
+  `Module.Basis.isPrimitive_iff_coprime_toNat_repr`: in a rank-two integer module, primitivity is
+  coprimality of the coordinates in an integral basis.
 * `TauCeti.IsPrimitive.exists_basis`: conversely, a primitive vector of a finite free integer
   module belongs to some integral basis of it.
 * `Module.Basis.exists_basis_eq_iff`: the relative version. The vectors `b 0, …, b (i - 1)` of a
@@ -74,6 +80,16 @@ def IsPrimitive (v : M) : Prop := ∃ f : M →ₗ[ℤ] ℤ, f v = 1
 on it. This is the introduction and elimination interface for `IsPrimitive`. -/
 theorem isPrimitive_def {v : M} : IsPrimitive v ↔ ∃ f : M →ₗ[ℤ] ℤ, f v = 1 := Iff.rfl
 
+/-- In a torsion-free integer module the span of a primitive vector is closed under cancelling
+nonzero integer multiples. -/
+theorem IsPrimitive.mem_span_singleton_of_zsmul_mem [Module.IsTorsionFree ℤ M] {v x : M} {k : ℤ}
+    (hv : IsPrimitive v) (hk : k ≠ 0) (h : k • x ∈ ℤ ∙ v) : x ∈ ℤ ∙ v := by
+  obtain ⟨f, hf⟩ := isPrimitive_def.mp hv
+  obtain ⟨m, hm⟩ := Submodule.mem_span_singleton.mp h
+  have heq : m = k * f x := by simpa [hf] using congrArg f hm
+  refine Submodule.mem_span_singleton.mpr ⟨f x, smul_right_injective M hk ?_⟩
+  simpa only [heq, mul_smul] using hm
+
 /-- A vector is primitive if its image under an integer-linear map is primitive. -/
 theorem IsPrimitive.of_map [Module ℤ M] [Module ℤ N] {g : M →ₗ[ℤ] N} {v : M}
     (h : IsPrimitive (g v)) : IsPrimitive v := by
@@ -85,6 +101,11 @@ theorem IsPrimitive.ne_zero {v : M} (h : IsPrimitive v) : v ≠ 0 := by
   rintro rfl
   obtain ⟨f, hf⟩ := h
   simp at hf
+
+/-- An injective additive homomorphism sends a primitive element to a nonzero element. -/
+theorem IsPrimitive.map_ne_zero {A : Type*} [AddZeroClass A] {v : M} (hv : IsPrimitive v)
+    {f : M →+ A} (hf : Function.Injective f) : f v ≠ 0 :=
+  (map_ne_zero_iff f hf).mpr hv.ne_zero
 
 /-- A primitive vector cannot be a nontrivial natural multiple of another vector. -/
 theorem IsPrimitive.eq_one_of_eq_nsmul {v w : M} (hv : IsPrimitive v) {m : ℕ}
@@ -172,6 +193,18 @@ theorem IsPrimitive.neg {v : M} (h : IsPrimitive v) : IsPrimitive (-v) := by
 theorem isPrimitive_neg {v : M} : IsPrimitive (-v) ↔ IsPrimitive v :=
   ⟨fun h ↦ by simpa using h.neg, IsPrimitive.neg⟩
 
+/-- Over `ℤ × ℤ`, a vector is primitive exactly when its two coordinates are coprime. -/
+theorem isPrimitive_prod_iff {v : ℤ × ℤ} : IsPrimitive v ↔ IsCoprime v.1 v.2 := by
+  rw [isPrimitive_def]
+  constructor
+  · rintro ⟨f, hf⟩
+    have hv : v = v.1 • ((1 : ℤ), (0 : ℤ)) + v.2 • ((0 : ℤ), (1 : ℤ)) := by simp
+    rw [hv, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hf
+    exact ⟨f (1, 0), f (0, 1), by rw [mul_comm (f (1, 0)), mul_comm (f (0, 1))]; exact hf⟩
+  · rintro ⟨a, b, hab⟩
+    refine ⟨a • LinearMap.fst ℤ ℤ ℤ + b • LinearMap.snd ℤ ℤ ℤ, ?_⟩
+    simpa [smul_eq_mul] using hab
+
 end TauCeti
 
 namespace Module.Basis
@@ -202,6 +235,29 @@ theorem isPrimitive_iff (φ : M ≃ₗ[ℤ] N) {v : M} :
     exact ⟨f.comp (φ.symm : N →+ M).toIntLinearMap, by simpa using hf⟩
 
 end LinearEquiv
+
+namespace Module.Basis
+
+variable {M : Type*} [AddCommGroup M] [Module ℤ M]
+
+/-- A vector in a rank-two integer module is primitive exactly when its coordinates in an
+integral basis are coprime. -/
+theorem isPrimitive_iff_isCoprime_repr (b : Basis (Fin 2) ℤ M) {v : M} :
+    TauCeti.IsPrimitive v ↔ IsCoprime (b.repr v 0) (b.repr v 1) := by
+  simpa [LinearEquiv.finTwoArrow] using
+    ((b.equivFun.trans (LinearEquiv.finTwoArrow ℤ ℤ)).isPrimitive_iff (v := v)).symm.trans
+      TauCeti.isPrimitive_prod_iff
+
+/-- A vector with nonnegative coordinates in a rank-two integral basis is primitive exactly
+when the natural-number values of its coordinates are coprime. -/
+theorem isPrimitive_iff_coprime_toNat_repr (b : Basis (Fin 2) ℤ M) {v : M}
+    (hv0 : 0 ≤ b.repr v 0) (hv1 : 0 ≤ b.repr v 1) :
+    TauCeti.IsPrimitive v ↔ Nat.Coprime (b.repr v 0).toNat (b.repr v 1).toNat := by
+  have h0 : (b.repr v 0).natAbs = (b.repr v 0).toNat := by omega
+  have h1 : (b.repr v 1).natAbs = (b.repr v 1).toNat := by omega
+  rw [b.isPrimitive_iff_isCoprime_repr, Int.isCoprime_iff_nat_coprime, h0, h1]
+
+end Module.Basis
 
 namespace Units
 

@@ -34,7 +34,9 @@ inclusion and `w ↦ w⁻¹`, are smooth for the real structure (`OnePoint.contM
 `OnePoint.contMDiff_invChart_symm_real`), since they are holomorphic. Hence a map `v` of the
 Riemann sphere into a manifold is `Cⁿ` exactly when its restriction to the plane is, and its
 expression `v ∘ invChart.symm` in the inverted chart is at `0`, the coordinate of `∞`
-(`TauCeti.contMDiff_onePoint_iff`).
+(`TauCeti.contMDiff_onePoint_iff`). In particular the restriction of a `Cⁿ` map of the Riemann
+sphere to the plane, read in the real coordinates `ℝ × ℝ`, is `Cⁿ`
+(`TauCeti.contMDiff_of_onePoint_of_forall_eq`).
 -/
 
 public section
@@ -155,5 +157,15 @@ theorem contMDiff_onePoint_iff {n : WithTop ℕ∞} :
   | coe z =>
     simp only [chartAt_coe, affineChart_coe, funext affineChart_symm_apply]
     exact h z
+
+/-- The restriction to the plane of a `Cⁿ` map `v` of the Riemann sphere, read in the real
+coordinates `Complex.equivRealProdCLM` as a map `u` of `ℝ × ℝ`, is `Cⁿ`. -/
+theorem contMDiff_of_onePoint_of_forall_eq {n : WithTop ℕ∞} {u : ℝ × ℝ → M}
+    (hv : ContMDiff 𝓘(ℝ, ℂ) I n v) (huv : ∀ z : ℂ, v z = u (Complex.equivRealProdCLM z)) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u := by
+  have hu : u = fun y ↦ v (Complex.equivRealProdCLM.symm y) :=
+    funext fun y ↦ by rw [huv, ContinuousLinearEquiv.apply_symm_apply]
+  rw [hu]
+  exact (hv.comp contMDiff_coe_real).comp Complex.equivRealProdCLM.symm.contDiff.contMDiff
 
 end TauCeti

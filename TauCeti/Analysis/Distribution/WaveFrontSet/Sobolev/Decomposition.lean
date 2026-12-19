@@ -168,9 +168,9 @@ theorem IsMicrolocallySobolevAt.exists_memSobolev_isMicrolocallySmoothAt_sub {s 
   obtain ⟨Γ', hΓ'o, hξΓ', hΓ'c, c, hc, hball⟩ := hΓo.exists_cone_closedBall_subset hΓc hξΓ
   -- A cutoff `φ` at `x` supported in `V`, where `ψ = 1`.
   obtain ⟨φ, hφV, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (hVo.mem_nhds hxV) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+    (hVo.mem_nhds hxV) hx (1 : ℂ)
   have hψφ : ∀ y ∈ tsupport φ, ψ y = 1 := fun y hy ↦ by
-    simpa using hψV (hφV hy).1
+    simpa using hψV (hφV hy)
   refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ', hΓ'o, hξΓ', hΓ'c, fun N ↦ ?_⟩
   -- The convolution of `𝓕 φ`, rapidly decreasing, with `F` off `Γ`, which vanishes on `Γ`.
   obtain ⟨C₀, k, hF⟩ := exists_norm_localFourier_le T ψ

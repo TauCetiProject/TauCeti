@@ -23,7 +23,7 @@ component by component: a family of Brown models `M_c` of the chains `C_*(P_{b_c
 Moore paths starting at the chosen basepoints (`TauCeti.BrownModel`). For a CW complex these are
 the models `TauCeti.pathComponentBrownModel` on the cells of each path component, whose generators
 are together the cells of the complex, each once
-(`Topology.CWComplex.sigmaPathComponentCellEquiv`).
+(`Topology.CWComplex.pathComponentCellEquiv`).
 
 This file shows that the twisted complex of such a family computes the derived tensor products
 with the ground ring over all the path components at once.
@@ -234,7 +234,7 @@ open Topology Topology.RelCWComplex DGLocalSystemFamily
 `B` containing the path component of each chosen basepoint, for instance all of `B`. Brown's models
 of the path components (`TauCeti.pathComponentBrownModel`), one generator for each cell of the
 component, give the twisted complex `⨁_c 𝓕_c ⊗ K_c`, which has one free generator for each cell of
-`C` when `C` is all of `B` (`Topology.CWComplex.sigmaPathComponentCellEquiv`). On any localizations
+`C` when `C` is all of `B` (`Topology.CWComplex.pathComponentCellEquiv`). On any localizations
 at the componentwise quasi-isomorphisms and at the quasi-isomorphisms, it induces a functor
 isomorphic to the derived tensor product `⨁_c 𝓕_c ⊗^L R` over the path components. -/
 theorem nonempty_pathComponentBrownModel_twistedComplexLocalizedFunctor_iso_derivedTensor

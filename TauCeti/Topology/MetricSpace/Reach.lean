@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
+import TauCeti.Topology.MetricSpace.HausdorffDistance
+
 /-!
 # Nearest points and the reach of a set
 
@@ -68,6 +70,12 @@ theorem mem_nearestPoints_iff : y ∈ nearestPoints K x ↔ y ∈ K ∧ dist x y
 /-- The nearest points of `K` lie in `K`. -/
 theorem nearestPoints_subset (K : Set E) (x : E) : nearestPoints K x ⊆ K :=
   fun _ hy ↦ (mem_nearestPoints_iff.1 hy).1
+
+/-- A nearest point realizes the extended distance from `x` to `K`. -/
+theorem infEDist_eq_ofReal_dist_of_mem_nearestPoints (hy : y ∈ nearestPoints K x) :
+    infEDist x K = ENNReal.ofReal (dist x y) := by
+  obtain ⟨hyK, hdist⟩ := mem_nearestPoints_iff.1 hy
+  exact (infEDist_eq_ofReal_iff ⟨y, hyK⟩ dist_nonneg).2 hdist.symm
 
 /-- A point of `K` is nearest to `x` if and only if no point of `K` is closer to `x`. -/
 theorem mem_nearestPoints_iff_forall_dist_le :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Monotonicity of the sorted eigenvalues of Hermitian matrices
@@ -42,6 +43,18 @@ theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_forall_re_le (hA : A.IsH
   rw [hA.eigenvalues₀_eq_eigenvalues, hB.eigenvalues₀_eq_eigenvalues]
   refine LinearMap.IsSymmetric.eigenvalue_mono _ _ _ (fun x ↦ ?_) k
   simpa only [re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec] using h x.ofLp
+
+/-- A uniform lower bound on the Rayleigh quotient of a Hermitian matrix is a lower
+bound on every sorted eigenvalue. -/
+theorem IsHermitian.le_eigenvalues₀_of_forall_le_re (hA : A.IsHermitian) {c : ℝ}
+    (h : ∀ x : ι → 𝕜, c * RCLike.re (star x ⬝ᵥ x) ≤ RCLike.re (star x ⬝ᵥ A *ᵥ x))
+    (k : Fin (Fintype.card ι)) : c ≤ hA.eigenvalues₀ k := by
+  rw [← hA.eigenvalues_apply_equivOfCardEq, hA.eigenvalues_eq]
+  let j : ι := Fintype.equivOfCardEq (Fintype.card_fin _) k
+  have hu := h (hA.eigenvectorBasis j)
+  rw [dotProduct_comm (star _), ← EuclideanSpace.inner_eq_star_dotProduct,
+    ← norm_sq_eq_re_inner, hA.eigenvectorBasis.orthonormal.1 j, one_pow, mul_one] at hu
+  exact hu
 
 /-- **Loewner monotonicity of the sorted eigenvalues.** If `A ≤ B` in the Loewner order, that is
 `B - A` is positive semidefinite, then `λₖ(A) ≤ λₖ(B)` for every `k` (Horn–Johnson,

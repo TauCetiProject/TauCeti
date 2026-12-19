@@ -27,6 +27,8 @@ The center is already described by
 `Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one`, and the
 projective relations for `S` come from `TauCeti.NumberTheory.Modular.Relations`.
 Projectively, `S * T = R` and `S * R = T`, and `S` and `R` have finite order.
+Reduced to any commutative ring, `T`, `S` and `U` act on column vectors by
+`(x, y) ↦ (x + y, y)`, `(x, y) ↦ (-y, x)` and `(x, y) ↦ (-y, x - y)`.
 
 ## References
 
@@ -63,6 +65,35 @@ theorem coe_R : (R : Matrix (Fin 2) (Fin 2) ℤ) = !![0, -1; 1, 1] := by
 @[simp]
 theorem coe_U : (U : Matrix (Fin 2) (Fin 2) ℤ) = !![0, -1; 1, -1] := by
   decide
+
+/-! ### The generators acting on coordinates -/
+
+section Coordinates
+
+variable {A : Type*} [CommRing A] (w : Fin 2 → A)
+
+/-- `T = !![1, 1; 0, 1]` sends `(x, y)` to `(x + y, y)`. -/
+@[simp]
+theorem map_T_smul : SpecialLinearGroup.map (Int.castRingHom A) T • w = ![w 0 + w 1, w 1] := by
+  simp only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
+  ext i
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, coe_T]
+
+/-- `S = !![0, -1; 1, 0]` sends `(x, y)` to `(-y, x)`. -/
+@[simp]
+theorem map_S_smul : SpecialLinearGroup.map (Int.castRingHom A) S • w = ![-w 1, w 0] := by
+  simp only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
+  ext i
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, coe_S]
+
+/-- `U = S T⁻¹ = !![0, -1; 1, -1]` sends `(x, y)` to `(-y, x - y)`. -/
+@[simp]
+theorem map_U_smul : SpecialLinearGroup.map (Int.castRingHom A) U • w = ![-w 1, w 0 - w 1] := by
+  simp only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
+  ext i
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, coe_U, sub_eq_add_neg]
+
+end Coordinates
 
 /-- `R³ = -I`, so the integral lift `R` does not have order three. -/
 @[simp]

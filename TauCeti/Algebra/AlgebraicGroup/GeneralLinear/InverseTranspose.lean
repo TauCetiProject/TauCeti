@@ -174,6 +174,14 @@ theorem inverseTransposeCoordinateIso_hom_comp_self :
   rw [inverseTransposeCoordinateIso, ← CommHopfAlgCat.homOfPointsMap_comp,
     inverseTransposePointsNatIso_hom_comp_self, CommHopfAlgCat.homOfPointsMap_id]
 
+/-- Inverse transpose is an involution of `GLₙ`, pointwise on coordinate functions: applying the
+inverse-transpose coordinate automorphism twice returns the original function. -/
+@[simp]
+theorem inverseTransposeCoordinateIso_hom_hom_apply_apply (x : coordinateHopfAlgebra R n) :
+    (inverseTransposeCoordinateIso R n).hom.hom ((inverseTransposeCoordinateIso R n).hom.hom x) =
+      x :=
+  congr($(inverseTransposeCoordinateIso_hom_comp_self (R := R) (n := n)).hom x)
+
 /-- The inverse of the inverse-transpose coordinate automorphism is itself. -/
 @[simp]
 theorem inverseTransposeCoordinateIso_symm :

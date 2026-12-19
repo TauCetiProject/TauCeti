@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Field.IsAlgClosed
 public import TauCeti.RingTheory.AlgebraicIndependent.Topological
 import Mathlib.FieldTheory.AlgebraicClosure
-import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -27,6 +26,15 @@ phrases finiteness of the topological transcendence degree after *Étale cohomol
 Definition 21.2, and it is the form used to bound the degree in towers of complete algebraically
 closed fields.
 
+Consider a tower `K → L → M` with `L → M` continuous, a set `s ⊆ L` such that the elements of
+`L` algebraic over `K(s)` are dense, and a set `t` topologically generating `M` over `L`. Then the
+image of `s` together with `t` topologically generates `M` over `K`, because a complete
+algebraically closed subfield of `M` containing the image of `s` contains the image of `L`
+(`AlgHom.fieldRange_le_of_dense_setOf_isAlgebraic_adjoin`). This gives the subadditivity of
+the topological transcendence degree in towers, and the same argument bounds the degree of a
+field generated topologically by a compositum. These are Scholze's Lemma 21.3, used to bound
+the geometric transcendence dimension of compositions and base changes of maps of diamonds.
+
 ## Main results
 
 * `TauCeti.dense_setOf_isAlgebraic_adjoin_iff`: the elements of `L` algebraic over `K(s)` are
@@ -35,10 +43,15 @@ closed fields.
 * `TauCeti.topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top`: `topologicalTrdeg K L ≤ m`
   if and only if some set of at most `m` elements lies in no proper complete algebraically closed
   intermediate field.
+* `TauCeti.topologicalTrdeg_le_add`: in a tower `K → L → M`,
+  `topologicalTrdeg K M ≤ topologicalTrdeg K L + topologicalTrdeg L M`.
+* `TauCeti.topologicalTrdeg_le_of_continuous_of_dense_setOf_isAlgebraic`: for a commutative square
+  `K → K' → L'`, `K → L → L'` in which the elements algebraic over the compositum `L(K')` are
+  dense in `L'`, `topologicalTrdeg L L' ≤ topologicalTrdeg K K'`.
 
 ## References
 
-* P. Scholze, *Étale cohomology of diamonds*, Definition 21.2 and the proof of Lemma 21.3.
+* P. Scholze, *Étale cohomology of diamonds*, Definition 21.2 and Lemma 21.3 with its proof.
 * B. Conrad, *Math 248A. Completion of algebraic closure*, Theorem 1.1.
 -/
 
@@ -58,16 +71,10 @@ theorem dense_setOf_isAlgebraic_adjoin_iff {s : Set L} :
     Dense {y : L | IsAlgebraic (adjoin K s) y} ↔
       ∀ F : IntermediateField K L, s ⊆ F → IsComplete (F : Set L) → IsAlgClosed F → F = ⊤ := by
   refine ⟨fun hd F hsF hFc hFa ↦ ?_, fun h ↦ ?_⟩
-  · -- An element algebraic over `K(s) ⊆ F` is algebraic over the algebraically closed `F`, so it
-    -- lies in `F`; as `F` is closed, it contains the closure of these elements.
-    have hsub : {y : L | IsAlgebraic (adjoin K s) y} ⊆ F := fun y hy ↦ by
-      have hyF : IsAlgebraic F y := IsAlgebraic.tower_top_of_subalgebra_le
-        (A := (adjoin K s).toSubalgebra) (B := F.toSubalgebra) (adjoin_le_iff.mpr hsF) hy
-      obtain ⟨x, rfl⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp hyF.isIntegral
-      simp
-    refine SetLike.coe_injective (Set.eq_univ_of_univ_subset ?_)
-    rw [← hd.closure_eq]
-    exact hFc.isClosed.closure_subset_iff.mpr hsub
+  · -- `F` contains the image of the identity of `L`.
+    exact eq_top_iff.mpr fun y _ ↦
+      (AlgHom.id K L).fieldRange_le_of_dense_setOf_isAlgebraic_adjoin continuous_id hd
+        hFc.isClosed (by simpa using hsF) (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
   · -- The closure of the algebraically closed field `A` of elements algebraic over `K(s)` is a
     -- complete algebraically closed intermediate field containing `s`, hence all of `L`.
     set A := algebraicClosure (adjoin K s) L
@@ -95,5 +102,65 @@ theorem topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top {m : ℕ∞} :
     topologicalTrdeg K L ≤ m ↔ ∃ s : Set L, s.encard ≤ m ∧
       ∀ F : IntermediateField K L, s ⊆ F → IsComplete (F : Set L) → IsAlgClosed F → F = ⊤ := by
   simp_rw [topologicalTrdeg_le_iff_exists_encard_le, dense_setOf_isAlgebraic_adjoin_iff]
+
+section Tower
+
+variable {K L M : Type*} [Field K] [Field L] [TopologicalSpace L] [NormedField M] [CompleteSpace M]
+  [IsUltrametricDist M] [IsAlgClosed M] [Algebra K L] [Algebra K M] [Algebra L M]
+  [IsScalarTower K L M]
+
+/-- **Topological transcendence degree in a tower.** For a tower `K → L → M` with `M` complete
+algebraically closed nonarchimedean and `L → M` continuous,
+`topologicalTrdeg K M ≤ topologicalTrdeg K L + topologicalTrdeg L M`. The field `L` may carry
+any topology, and need not be complete or algebraically closed. -/
+theorem topologicalTrdeg_le_add (hc : Continuous (algebraMap L M)) :
+    topologicalTrdeg K M ≤ topologicalTrdeg K L + topologicalTrdeg L M := by
+  obtain ⟨s, hs, hsd⟩ := (topologicalTrdeg_le_iff_exists_encard_le (K := K) (L := L)).mp le_rfl
+  obtain ⟨t, ht, htd⟩ := (topologicalTrdeg_le_iff_exists_encard_le (K := L) (L := M)).mp le_rfl
+  rw [dense_setOf_isAlgebraic_adjoin_iff] at htd
+  refine topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top.mpr
+    ⟨algebraMap L M '' s ∪ t, (Set.encard_union_le _ _).trans
+      (add_le_add ((Set.encard_image_le _ _).trans hs) ht), fun F hF hFc hFa ↦ ?_⟩
+  -- `F` contains the image of `L`, which `s` topologically generates over `K` ...
+  have hL : ∀ x : L, algebraMap L M x ∈ F := fun x ↦
+    (IsScalarTower.toAlgHom K L M).fieldRange_le_of_dense_setOf_isAlgebraic_adjoin hc hsd
+      hFc.isClosed (Set.subset_union_left.trans hF) (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
+  -- ... so it is an intermediate field of `M / L` containing `t`, hence all of `M`. That
+  -- intermediate field has the carrier and field structure of `F`, so `hFa` applies to it.
+  have := htd (F.toSubfield.toIntermediateField hL) (Set.subset_union_right.trans hF) hFc hFa
+  exact SetLike.coe_injective <| by
+    simpa using congrArg (fun E : IntermediateField L M ↦ (E : Set M)) this
+
+end Tower
+
+section Compositum
+
+variable {K K' L L' : Type*} [Field K] [Field K'] [TopologicalSpace K'] [Field L]
+  [NormedField L'] [CompleteSpace L'] [IsUltrametricDist L'] [IsAlgClosed L']
+  [Algebra K K'] [Algebra K L] [Algebra K L'] [Algebra K' L'] [Algebra L L']
+  [IsScalarTower K K' L'] [IsScalarTower K L L']
+
+/-- **Topological transcendence degree after a dense compositum.** Consider a commutative square
+of field extensions `K → K' → L'` and `K → L → L'`, with `L'` complete algebraically closed
+nonarchimedean and `K' → L'` continuous. If the elements of `L'` algebraic over the compositum
+`L(K')` are dense in `L'`, then `topologicalTrdeg L L' ≤ topologicalTrdeg K K'`. The fields `K'`
+and `L` need not be complete or algebraically closed, and `L` carries no topology. -/
+theorem topologicalTrdeg_le_of_continuous_of_dense_setOf_isAlgebraic
+    (hc : Continuous (algebraMap K' L'))
+    (hd : Dense {y : L' | IsAlgebraic (adjoin L (Set.range (algebraMap K' L'))) y}) :
+    topologicalTrdeg L L' ≤ topologicalTrdeg K K' := by
+  obtain ⟨s, hs, hsd⟩ := (topologicalTrdeg_le_iff_exists_encard_le (K := K) (L := K')).mp le_rfl
+  rw [dense_setOf_isAlgebraic_adjoin_iff] at hd
+  refine topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top.mpr
+    ⟨algebraMap K' L' '' s, (Set.encard_image_le _ _).trans hs,
+      fun F hF hFc hFa ↦ hd F ?_ hFc hFa⟩
+  -- Over `K`, the field `F` contains the image of `s`, hence the image of `K'`. Restricting
+  -- scalars changes neither the carrier nor the field structure of `F`.
+  have : IsAlgClosed (F.restrictScalars K) := hFa
+  rintro _ ⟨x, rfl⟩
+  exact (IsScalarTower.toAlgHom K K' L').fieldRange_le_of_dense_setOf_isAlgebraic_adjoin hc hsd
+    (F := F.restrictScalars K) hFc.isClosed hF (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
+
+end Compositum
 
 end TauCeti

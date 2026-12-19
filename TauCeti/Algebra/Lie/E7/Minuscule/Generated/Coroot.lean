@@ -56,13 +56,13 @@ and then including the weight torus in the generated group. -/
 def generatedCorootCocharacter (i : Fin 7) :
     generatedCoordinateHopfAlgebra R →ₐc[R] LaurentPolynomial R :=
   (generatedWeightTorusCoordinateMap R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin 7 →₀ ℤ) i).toMultiplicative
 
 /-- The simple cocharacter is induced by evaluation at its fundamental-weight coordinate. -/
 theorem generatedCorootCocharacter_def (i : Fin 7) :
     generatedCorootCocharacter R i =
       (generatedWeightTorusCoordinateMap R).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin 7 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The cocharacter is the named simple coroot of the simply connected E₇ root datum,
@@ -123,7 +123,7 @@ numbered Cartan vector. -/
 theorem derivationCompLieHom_generatedWeightTorusCoordinateMap_cocharacter (i : Fin 7) :
     derivationCompLieHom
         ((generatedWeightTorusCoordinateMap R).hom.cocharacter
-          (Finsupp.applyAddHom i).toMultiplicative)
+          (FunLike.evalAddMonoidHom (Fin 7 →₀ ℤ) i).toMultiplicative)
         (MultiplicativeGroup.tangentLinearEquiv.symm (1 : R)) = generatedCartanVector R i := by
   rw [generatedCartanVector_eq_derivationComp_generatedCorootCocharacter,
     generatedCorootCocharacter_def, derivationCompLieHom_apply]

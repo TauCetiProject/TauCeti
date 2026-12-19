@@ -28,7 +28,7 @@ maximal torus `T` that maps isomorphically onto `G ⧸ G_u`.
 The proof applies the split-extension criterion
 `TauCeti.CommHopfAlgCat.isIso_productMapOfNormal_of_isIso` to the quotient map, whose kernel is
 `R_u(G)` by exactness of the affine quotient for geometrically reduced groups
-(`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq`).
+(`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced`).
 
 ## Main declarations
 
@@ -64,6 +64,6 @@ theorem isIso_productMapOfNormal_unipotentRadical_of_isIso
     IsIso (CommHopfAlgCat.productMapOfNormal G.obj (unipotentRadicalDefiningIdeal G) J
       (isNormal_unipotentRadicalDefiningIdeal G)) :=
   CommHopfAlgCat.isIso_productMapOfNormal_of_isIso _ J _ _
-    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq _)
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced _)
 
 end TauCeti.FiniteTypeCommHopfAlgCat

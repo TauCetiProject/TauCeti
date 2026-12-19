@@ -58,7 +58,8 @@ second derivatives of `C²` maps.
 ## Main results
 
 * `TauCeti.euclideanWittenExtDeriv_apply_eq_exp_smul`: the conjugation formula
-  `d_t = e^{-tf} d e^{tf}`.
+  `d_t = e^{-tf} d e^{tf}`, and its coordinate form `TauCeti.exp_mul_euclideanWittenExtDeriv_apply`:
+  the `dx^s`-coefficient of `e^{tf} d_t φ` is `∑_{i ∈ s} ε(i, s) ∂ᵢ (e^{tf} φ)_{s ∖ {i}}`.
 * `TauCeti.euclideanWittenExtDeriv_euclideanWittenExtDeriv_apply`: `d_t d_t = 0` on `C²` forms.
 * `Filter.EventuallyEq.euclideanWittenLaplacian`: the Witten Laplacian is a local operator.
 * `TauCeti.euclideanWittenLaplacian_comp_add_right`, `TauCeti.euclideanWittenLaplacian_const_add`:
@@ -287,6 +288,28 @@ theorem euclideanWittenExtDeriv_apply_eq_exp_smul {f : (ι → ℝ) → ℝ} {φ
   simp only [add_apply, smul_apply,
     ContinuousLinearMap.smulRight_apply, smul_add, smul_smul, smul_eq_mul, ← mul_assoc,
     ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul, one_smul]
+
+/-- The weighted Witten differential is exact: `e^{tf} d_t φ = d (e^{tf} φ)`, so the
+`dx^s`-coefficient of `e^{tf} d_t φ` is the signed sum over `i ∈ s` of the partial derivatives
+`∂ᵢ` of the `dx^{s ∖ {i}}`-coefficients of `e^{tf} φ`. -/
+theorem exp_mul_euclideanWittenExtDeriv_apply {f : (ι → ℝ) → ℝ} {φ : (ι → ℝ) → Finset ι → ℝ}
+    {x : ι → ℝ} (hf : DifferentiableAt ℝ f x) (hφ : DifferentiableAt ℝ φ x) (t : ℝ)
+    (s : Finset ι) :
+    Real.exp (t * f x) * euclideanWittenExtDeriv f t φ x s =
+      ∑ i ∈ s, ((ExteriorAlgebra.basisEraseSign i s : ℤ) : ℝ) *
+        fderiv ℝ (fun y ↦ Real.exp (t * f y) * φ y (s.erase i)) x (Pi.single i 1) := by
+  set G : (ι → ℝ) → Finset ι → ℝ := fun y ↦ Real.exp (t * f y) • φ y
+  have hG : DifferentiableAt ℝ G x := ((hf.const_mul t).exp).smul hφ
+  rw [euclideanWittenExtDeriv_apply_eq_exp_smul hf hφ]
+  simp only [euclideanWittenExtDeriv_zero_apply, Pi.smul_apply, smul_eq_mul, ← mul_assoc,
+    ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul, Finset.sum_apply]
+  rw [← Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by
+    simp [Module.Basis.exteriorCreation_apply, hi]]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have h := fderiv_apply hG (s.erase i)
+  simp only [G, Pi.smul_apply, smul_eq_mul] at h
+  simp only [Module.Basis.exteriorCreation_apply, hi, ↓reduceIte, Units.smul_def, zsmul_eq_mul, h,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
 
 /-- **The Lagrange identity: `d_t^*` is the formal adjoint of `d_t`.** For forms `φ`, `ψ`
 differentiable at `x`, the pointwise pairings `⟨d_t φ, ψ⟩` and `⟨φ, d_t^* ψ⟩` differ by the

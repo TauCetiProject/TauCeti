@@ -254,9 +254,7 @@ theorem maxAbsRowSum_vecMulVec_le (u : m → ℝ) (v : n → ℝ) :
       (single_le_sum (f := fun j ↦ u j * u j) (fun j _ ↦ mul_self_nonneg (u j)) (mem_univ i))
   -- Cauchy–Schwarz: the `ℓ¹` norm of `v` is at most `√k` times its Euclidean length.
   have hv : ∑ j, |v j| ≤ √(Fintype.card n) * √(v ⬝ᵥ v) := by
-    rw [dotProduct]
-    simpa only [Real.sqrt_mul_self_eq_abs, card_univ] using
-      sum_sqrt_le_sqrt_card_mul_sqrt_sum univ fun j _ ↦ mul_self_nonneg (v j)
+    simpa only [dotProduct, pow_two, card_univ] using univ.sum_abs_le_sqrt_card_mul_sqrt_sum_sq v
   rw [maxAbsRowSum_vecMulVec, NNReal.coe_mul, coe_nnNorm, NNReal.coe_sum]
   simp only [coe_nnNorm, Real.norm_eq_abs]
   calc ‖u‖ * ∑ j, |v j| ≤ √(u ⬝ᵥ u) * (√(Fintype.card n) * √(v ⬝ᵥ v)) := by gcongr

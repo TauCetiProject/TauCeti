@@ -67,6 +67,8 @@ base field here need not be, so the pairing below takes its values in the top fi
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
   `AlgEquiv.mul_apply_div_self_of_pow_eq`: the Kummer pairing `σ y / y` only depends on `y ^ n`,
   and it is multiplicative in `y ^ n` and in `σ`.
+* `AlgEquiv.apply_eq_of_abelianization_of_eq`: so the action of `σ` on an `n`-th root of an
+  element of `K` only depends on the class of `σ` in the abelianization.
 
 ## References
 
@@ -145,6 +147,21 @@ theorem ne_zero_of_pow_eq_algebraMap {K F : Type*} [CommSemiring K] [Semiring F]
   rintro rfl
   rw [zero_pow (NeZero.ne n)] at hx
   exact (a.isUnit.map (algebraMap K F)).ne_zero hx.symm
+
+/-- If the domain `K` contains the `n`-th roots of unity, the action of a `K`-automorphism on an
+`n`-th root of an element of `K` only depends on its class in the abelianization, through the
+Kummer character `σ ↦ σ y / y`. -/
+theorem _root_.AlgEquiv.apply_eq_of_abelianization_of_eq {K F : Type*} [CommRing K] [Field F]
+    [Algebra K F] [FaithfulSMul K F] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
+    {σ σ' : F ≃ₐ[K] F} {y : F} {a : K} (hy : y ^ n = algebraMap K F a)
+    (h : Group.Abelianization.of σ = Group.Abelianization.of σ') : σ y = σ' y := by
+  by_cases hy0 : y = 0
+  · simp [hy0]
+  let χ : (F ≃ₐ[K] F) →* Fˣ :=
+    MonoidHom.mk' (fun g ↦ Units.mk0 (g y / y) (div_ne_zero (by simpa using hy0) hy0))
+      (fun g g' ↦ Units.ext (g.mul_apply_div_self_of_pow_eq g' hy))
+  have hχ : χ σ = χ σ' := congrArg (Group.Abelianization.lift χ) h
+  exact (div_left_inj₀ hy0).mp (congrArg Units.val hχ)
 
 /-- If the base field contains the `n`-th roots of unity, an intermediate field contains
 an `n`-th root of `a` exactly when it contains any chosen `n`-th root of `a`. -/

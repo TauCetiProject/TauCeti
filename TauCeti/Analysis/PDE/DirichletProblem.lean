@@ -124,10 +124,10 @@ the constructed one, so it is available before, and independently of, uniqueness
   energy estimate comparing two problems with different coefficients, data and boundary values,
   and its case `TauCeti.PDE.norm_sub_le_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq`, the
   energy estimate with boundary values.
-* `TauCeti.PDE.energyFormH1_self_div_two_le_of_forall_energyFormH1_eq`: Dirichlet's principle
-  for symmetric forms.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`:
   existence and uniqueness on an arbitrary open domain when the potential absorbs the drift.
+* `TauCeti.PDE.UniformlyEllipticOn.isCoercive_energyFormH1L0_of_measure_ne_top`: coercivity on a
+  domain of finite measure with no drift and `c ≥ 0`.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top`:
   existence and uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = ℓ`, `c ≥ 0`, on a domain of finite measure
   for every `ℓ ∈ H⁻¹(Ω)`.
@@ -836,37 +836,6 @@ theorem norm_sub_le_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
   have hℓ : ℓ - 0 = ℓ := sub_zero ℓ
   rwa [sub_zero, hℓ, add_zero] at h
 
-/-- **Dirichlet's principle.** Let the energy form be symmetric on `H¹(Ω)` and nonnegative on
-`H¹₀(Ω)`, and let `u` solve `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`. Then for every
-`w ∈ H¹₀(Ω)`,
-
-`a(u, u) / 2 ≤ a(u + w, u + w) / 2 - ℓ w`.
-
-If `u - g ∈ H¹₀(Ω)`, the functions `u + w` run over the affine space `g + H¹₀(Ω)` and
-`ℓ ((u + w) - g) = ℓ (u - g) + ℓ w`, so this says that `u` minimizes the Dirichlet energy
-`J(v) = a(v, v) / 2 - ℓ (v - g)` over `g + H¹₀(Ω)`. With no drift and an almost everywhere
-symmetric principal coefficient the symmetry hypothesis is
-`TauCeti.PDE.energyFormH1_comm_of_isSymm_ae`, and coercivity gives the nonnegativity. -/
-theorem energyFormH1_self_div_two_le_of_forall_energyFormH1_eq
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hsymm : ∀ v w : W1p mu Omega 2, energyFormH1 a b c v w = energyFormH1 a b c w v)
-    (hnonneg : ∀ w : W1p0 mu Omega 2,
-      0 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))
-    {ℓ : StrongDual ℝ (W1p0 mu Omega 2)} {u : W1p mu Omega 2}
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v)
-    (w : W1p0 mu Omega 2) :
-    energyFormH1 a b c u u / 2 ≤
-      energyFormH1 a b c (u + (w : W1p mu Omega 2)) (u + (w : W1p mu Omega 2)) / 2 - ℓ w := by
-  -- `a(u + w, u + w) = a(u, u) + 2 a(u, w) + a(w, w)` and `a(u, w) = ℓ w`.
-  have hexp : energyFormH1 a b c (u + (w : W1p mu Omega 2)) (u + (w : W1p mu Omega 2)) =
-      energyFormH1 a b c u u + 2 * ℓ w +
-        energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2) := by
-    rw [energyFormH1_add_left hcoeff, energyFormH1_add_right hcoeff,
-      energyFormH1_add_right hcoeff, hsymm (w : W1p mu Omega 2) u, hu w]
-    ring
-  rw [hexp]
-  linarith [hnonneg w]
-
 /-- **Coercivity under the mass-floor condition** `β² < 4λδ`. A Young parameter between
 `β²/(4δ)` and `λ` makes the gradient and value coefficients of Gårding's inequality positive, so
 the energy form of a uniformly elliptic operator whose potential is at least `δ` is coercive on
@@ -923,25 +892,20 @@ theorem UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_b
 
 /-! ### Domains of finite measure -/
 
-/-- **Weak solvability of the Dirichlet problem on a domain of finite measure.** On a domain `Ω`
-of finite measure, let `a` be measurable and uniformly elliptic, and let `c` be measurable, bounded
-and nonnegative. For every `ℓ ∈ H⁻¹(Ω)` there is exactly one `w ∈ H¹₀(Ω)` with
-
-`a(w, v) = ℓ v` for every `v ∈ H¹₀(Ω)`,
-
-the weak solution of `-∂ᵢ(aⁱʲ ∂ⱼw) + c w = ℓ` in `Ω`, `w = 0` on `∂Ω`. The energy form is
-coercive on `H¹₀(Ω)` by the Poincaré inequality, so this is Lax--Milgram. For example `ℓ` may be
-the divergence-form datum `TauCeti.PDE.divergenceForcing F`. -/
-theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top
+/-- **Coercivity on a domain of finite measure.** On a domain `Ω` of finite measure, let `a` be
+measurable and uniformly elliptic, let the drift `b` vanish on `Ω`, and let `c` be measurable,
+bounded and nonnegative. Then the energy form of `-∂ᵢ(aⁱʲ ∂ⱼu) + c u` is coercive on `H¹₀(Ω)`,
+by the Poincaré inequality. -/
+theorem UniformlyEllipticOn.isCoercive_energyFormH1L0_of_measure_ne_top
     [DecidableEq ι] [Nonempty ι] {lam Lam gamma : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
     (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (hOmega : mu Omega ≠ ∞)
-    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
-    ∃! w : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
-      energyFormH1 a 0 c (w : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v := by
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega)) :
+    IsCoercive (energyFormH1L0 hcoeff) := by
   have hfin : Module.finrank ℝ (EuclideanSpace ℝ ι) = Fintype.card ι := finrank_euclideanSpace
   set ν := mu.restrict (Omega : Set (EuclideanSpace ℝ ι))
   obtain ⟨P, hPfin, hP⟩ : ∃ P : ℝ≥0∞, P ≠ ∞ ∧ ∀ v : W1p0 mu Omega 2,
@@ -955,15 +919,34 @@ theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_to
     fun v => by
       have := ENNReal.toReal_mono (ENNReal.mul_ne_top hPfin eNorm_ne_top) (hP v)
       rwa [ENNReal.toReal_mul, toReal_eNorm, ← Lp.norm_def] at this
-  -- The energy form is coercive on `H¹₀(Ω)`, by the Poincaré inequality.
+  exact isCoercive_energyFormH1L0 hcoeff (by have := h.pos; positivity) fun w =>
+    h.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift ha hc hb_zero hc_bound hc_nonneg (hPR w)
+
+/-- **Weak solvability of the Dirichlet problem on a domain of finite measure.** On a domain `Ω`
+of finite measure, let `a` be measurable and uniformly elliptic, and let `c` be measurable, bounded
+and nonnegative. For every `ℓ ∈ H⁻¹(Ω)` there is exactly one `w ∈ H¹₀(Ω)` with
+
+`a(w, v) = ℓ v` for every `v ∈ H¹₀(Ω)`,
+
+the weak solution of `-∂ᵢ(aⁱʲ ∂ⱼw) + c w = ℓ` in `Ω`, `w = 0` on `∂Ω`. The energy form is
+coercive on `H¹₀(Ω)` by the Poincaré inequality
+(`TauCeti.PDE.UniformlyEllipticOn.isCoercive_energyFormH1L0_of_measure_ne_top`), so this is
+Lax--Milgram. For example `ℓ` may be the divergence-form datum
+`TauCeti.PDE.divergenceForcing F`. -/
+theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top
+    [DecidableEq ι] [Nonempty ι] {lam Lam gamma : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (hOmega : mu Omega ≠ ∞)
+    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    ∃! w : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
+      energyFormH1 a 0 c (w : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v := by
   have hcoeff := h.memLp_energyIntegrand_zero_drift ha hc hc_bound
-  have hlower : ∀ w : W1p0 mu Omega 2, lam / (P.toReal ^ 2 + 1) * ‖w‖ ^ 2 ≤
-      energyFormH1 a 0 c (w : W1p mu Omega 2) (w : W1p mu Omega 2) := fun w =>
-    h.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift (b := 0) ha hc (fun _ _ => rfl)
-      hc_bound hc_nonneg (hPR w)
-  have hcoer : IsCoercive (energyFormH1L0 hcoeff) :=
-    isCoercive_energyFormH1L0 hcoeff (by have := h.pos; positivity) hlower
-  simpa only [energyFormH1L0_apply] using hcoer.existsUnique_forall_eq ℓ
+  simpa only [energyFormH1L0_apply] using
+    (h.isCoercive_energyFormH1L0_of_measure_ne_top ha hc (b := 0) (fun _ _ => rfl) hc_bound
+      hc_nonneg hOmega hcoeff).existsUnique_forall_eq ℓ
 
 /-- **The Dirichlet problem with a divergence datum on a domain of finite measure.** Let `a` be
 measurable and uniformly elliptic on a domain `Ω` of finite measure. For every
@@ -1195,6 +1178,15 @@ theorem energyFormH1_one_zero_zero_eq_inner [DecidableEq ι] (u v : W1p mu Omega
   rw [energyFormH1_one_zero_zero_apply, L2.inner_def]
   exact integral_congr_ae (Filter.Eventually.of_forall fun x => by
     simp [EuclideanSpace.inner_eq_star_dotProduct])
+
+/-- A weak solution of `-Δu = f` satisfies `⟪∇u, ∇v⟫ = ⟪f, v⟫` for every `v ∈ H¹₀(Ω)`. -/
+theorem IsWeakSolutionDirichlet.inner_gradient_eq [DecidableEq ι]
+    {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
+    (hu : IsWeakSolutionDirichlet (fun _ ↦ 1) 0 0 f u) (v : W1p0 mu Omega 2) :
+    ⟪W1p.gradient (u : W1p mu Omega 2), W1p.gradient (v : W1p mu Omega 2)⟫_ℝ =
+      ⟪f, W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
+  simpa only [energyFormH1_one_zero_zero_eq_inner] using
+    (isWeakSolutionDirichlet_iff_inner f u).mp hu v
 
 /-- The energy form of the Laplacian model `-Δ` is symmetric. -/
 theorem energyFormH1_one_zero_zero_comm [DecidableEq ι] (u v : W1p mu Omega 2) :

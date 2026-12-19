@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Jet.FirstOrder
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Nonlinear first-jet coordinate changes
@@ -108,17 +109,11 @@ theorem firstJetCoordChange_comp {h : E' → E} {k : E'' → E'}
     (hl : DifferentiableAt 𝕜 l (y, g (k y, j.1))) :
     firstJetCoordChange k l y (firstJetCoordChange h g (k y) j) =
       firstJetCoordChange (h ∘ k) (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) y j := by
-  have hkg : HasFDerivAt (fun p : E'' × F ↦ g (k p.1, p.2))
-      ((fderiv 𝕜 g (k y, j.1)).comp
-        (((fderiv 𝕜 k y).comp (fst 𝕜 E'' F)).prod (snd 𝕜 E'' F))) (y, j.1) :=
-    hg.hasFDerivAt.comp (y, j.1)
-      ((hk.hasFDerivAt.comp (y, j.1) hasFDerivAt_fst).prodMk hasFDerivAt_snd)
-  have hd := (hl.hasFDerivAt.comp (y, j.1) (hasFDerivAt_fst.prodMk hkg)).fderiv
-  dsimp only [Function.comp_def] at hd
   apply Prod.ext
   · rfl
   · ext w
-    simp [firstJetCoordChange_snd_apply, hd, fderiv_comp y hh hk]
+    simp [firstJetCoordChange_snd_apply, fderiv_comp y hh hk,
+      (hk.hasFDerivAt.fiberComp hg.hasFDerivAt hl.hasFDerivAt).fderiv]
 
 /-- Coordinate maps that are inverse as germs give inverse changes of first jets.
 Both inverse identities follow by applying this statement in the two orders. -/

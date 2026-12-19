@@ -96,9 +96,9 @@ variable `p`, for fixed `n` and nonnegative `x`. -/
 noncomputable def bernsteinKernelBoundedContinuous (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     ℝ≥0 →ᵇ ℝ :=
   .ofNormedAddCommGroup (fun p => bernsteinKernel n x (p : ℝ))
-    ((continuous_bernsteinKernel n x).comp continuous_subtypeVal) 1 fun p => by
+    ((continuous_bernsteinKernel n x).comp NNReal.continuous_coe) 1 fun p => by
       rw [Real.norm_eq_abs, abs_of_nonneg (bernsteinKernel_nonneg n x p)]
-      exact bernsteinKernel_le_one (mul_nonneg hx p.property)
+      exact bernsteinKernel_le_one (mul_nonneg hx p.val_nonneg)
 
 /-- The bundled Bernstein kernel evaluates to the unbundled kernel on `ℝ≥0`. -/
 @[simp]
@@ -235,7 +235,8 @@ lemma integral_bernsteinKernel_sub_laplaceKernel_tendsto_zero_of_mass_bound
   calc
     _ ≤ ε / (2 * max C 1) * (σ n).real univ :=
       norm_integral_le_of_norm_le_const (ae_of_all _ fun p => by
-        simpa only [Real.norm_eq_abs, Real.dist_eq, abs_sub_comm] using (hn (p : ℝ) p.property).le)
+        simpa only [Real.norm_eq_abs, Real.dist_eq, abs_sub_comm] using
+          (hn (p : ℝ) p.val_nonneg).le)
     _ ≤ ε / (2 * max C 1) * max C 1 :=
       mul_le_mul_of_nonneg_left (ENNReal.toReal_le_of_le_ofReal hmax.le
         (hmass_n.trans (ENNReal.ofReal_le_ofReal (le_max_left C 1)))) hδ.le

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Separation.Regular
 
 import Mathlib.Topology.Connected.Clopen
 import Mathlib.Topology.LocalAtTarget
@@ -43,6 +44,8 @@ chooses one of its points.
 
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
+In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
+while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`).
 
 For `f` continuously mapping a preconnected set `s` into `u`, with `x ∈ s` and
 `t ∈ closure s` at which `f` is continuous within `s`, `f t` lies in the closure of
@@ -268,6 +271,21 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
   · rintro ⟨a, b, ha, hb, ⟨x, hx⟩, ⟨y, hy⟩, hab, rfl⟩ h
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
+
+/-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
+open sets, each meeting it. -/
+theorem IsClosed.exists_isOpen_disjoint_of_not_isPreconnected [NormalSpace α] {s : Set α}
+    (hs : IsClosed s) (h : ¬IsPreconnected s) :
+    ∃ U V : Set α, IsOpen U ∧ IsOpen V ∧ Disjoint U V ∧ s ⊆ U ∪ V ∧
+      (s ∩ U).Nonempty ∧ (s ∩ V).Nonempty := by
+  simp only [isPreconnected_iff_subset_of_fully_disjoint_closed hs, not_forall, not_or,
+    exists_prop] at h
+  obtain ⟨u, v, hu, hv, hsuv, huv, hsu, hsv⟩ := h
+  obtain ⟨U, V, hU, hV, huU, hvV, hUV⟩ := normal_separation hu hv huv
+  obtain ⟨x, hxs, hxv⟩ := not_subset.1 hsv
+  obtain ⟨y, hys, hyu⟩ := not_subset.1 hsu
+  exact ⟨U, V, hU, hV, hUV, hsuv.trans (union_subset_union huU hvV),
+    ⟨x, hxs, huU ((hsuv hxs).resolve_right hxv)⟩, ⟨y, hys, hvV ((hsuv hys).resolve_left hyu)⟩⟩
 
 namespace TauCeti
 

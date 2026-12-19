@@ -195,19 +195,45 @@ theorem tensorProduct_piece_le {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
   rw [tensorProduct_piece_eq_iSup]
   exact iSup_le fun p ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h p x hx y hy
 
+/-- Tensor products of gradings bounded below are bounded below by the sum of the bounds. -/
+theorem tensorProduct_piece_eq_bot_of_lt {ι : Type*} [LinearOrder ι] [Add ι]
+    [AddLeftMono ι] [AddRightMono ι] (G : InternalGrading R M ι)
+    (H : InternalGrading R N ι) {a b d : ι}
+    (hG : ∀ p < a, G.piece p = ⊥) (hH : ∀ q < b, H.piece q = ⊥)
+    (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
+  apply le_bot_iff.mp
+  refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
+  rcases lt_or_lt_of_add_lt_add (hpq.trans_lt hd) with hp | hq
+  · rw [hG p hp, Submodule.mem_bot] at hx
+    simp [hx]
+  · rw [hH q hq, Submodule.mem_bot] at hy
+    simp [hy]
+
+/-- Shifting both factors shifts the tensor product grading by the sum of the shifts. -/
+theorem shift_tensorProduct_shift_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
+    (G : InternalGrading R M ι) (H : InternalGrading R N ι) (c d : ι) :
+    ((G.shift c).tensorProduct (H.shift d)).piece =
+      ((G.tensorProduct H).shift (c + d)).piece := by
+  funext e
+  refine le_antisymm ((G.shift c).tensorProduct_piece_le (H.shift d) fun p x hx y hy ↦ ?_) ?_
+  · rw [shift_piece] at hx hy ⊢
+    have hdeg : p + c + (e - p + d) = e + (c + d) := by abel
+    simpa only [hdeg] using G.tmul_mem_tensorProduct H hx hy
+  · rw [shift_piece]
+    refine G.tensorProduct_piece_le H fun p x hx y hy ↦ ?_
+    have hx' : x ∈ (G.shift c).piece (p - c) := by
+      simpa using hx
+    have hy' : y ∈ (H.shift d).piece (e - (p - c)) := by
+      have hdeg : e - (p - c) + d = (e + (c + d)) - p := by abel
+      rwa [InternalGrading.shift_piece, hdeg]
+    simpa using (G.shift c).tmul_mem_tensorProduct (H.shift d) hx' hy'
+
 /-- Shifting the grading of the first factor by `c` shifts the total grading of the tensor product
 by `c`. -/
-theorem shift_tensorProduct_piece (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ) (c : ℤ) :
+theorem shift_tensorProduct_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
+    (G : InternalGrading R M ι) (H : InternalGrading R N ι) (c : ι) :
     ((G.shift c).tensorProduct H).piece = ((G.tensorProduct H).shift c).piece := by
-  funext d
-  refine le_antisymm (tensorProduct_piece_le _ _ fun p x hx y hy ↦ ?_) ?_
-  · rw [shift_piece] at hx ⊢
-    simpa [show p + c + (d - p) = d + c by ring] using tmul_mem_tensorProduct G H hx hy
-  · rw [shift_piece]
-    refine tensorProduct_piece_le _ _ fun p x hx y hy ↦ ?_
-    have hx' : x ∈ (G.shift c).piece (p - c) := by
-      rwa [shift_piece, sub_add_cancel]
-    simpa [show p - c + (d + c - p) = d by ring] using tmul_mem_tensorProduct (G.shift c) H hx' hy
+  simpa using shift_tensorProduct_shift_piece G H c 0
 
 /-- Pure tensors of homogeneous elements span the tensor product of internally graded modules. -/
 theorem span_range_tmul_piece_eq_top (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ) :

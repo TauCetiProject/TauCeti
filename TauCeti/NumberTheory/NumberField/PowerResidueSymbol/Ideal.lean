@@ -49,6 +49,8 @@ zero ideal, which has no prime factors, is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_pow_eq_one`: on units the symbol is an `n`-th root of unity.
 * `Ideal.powerResidueSymbolIdeal_eq_zero_or_pow_eq_one`: every value of the symbol is either `0` or
   an `n`-th root of unity.
+* `Ideal.powerResidueSymbolIdeal_pow_div`: when `d ∣ n` and `N 𝔞` is prime to `n`, raising the
+  character to `n / d` gives the `d`-th power residue character.
 * `Ideal.powerResidueSymbolIdeal_neg`: `(-x / 𝔞)_n = (x / 𝔞)_n` for odd `n`.
 * `Ideal.powerResidueSymbolIdeal_mk_of_pow_eq_one`: `(ζ / 𝔞)_n = ζ ^ ((N 𝔞 - 1) / n)` for an
   `n`-th root of unity `ζ` of `𝓞 K`, when `N 𝔞` is prime to `n`.
@@ -226,14 +228,53 @@ theorem powerResidueSymbolIdeal_eq_zero_or_pow_eq_one (𝔞 : Ideal (𝓞 K)) (x
   · exact Or.inr (powerResidueSymbolIdeal_pow_eq_one hx)
   · exact Or.inl (MulChar.map_nonunit _ hx)
 
+/-- The `n`-th power of the residue character is the trivial character, which still vanishes on
+nonunits. -/
+@[simp]
+theorem powerResidueSymbolIdeal_pow_self : powerResidueSymbolIdeal 𝔞 n ^ n = 1 := by
+  refine MulChar.ext fun u ↦ ?_
+  rw [MulChar.pow_apply_coe, MulChar.one_apply_coe, powerResidueSymbolIdeal_pow_eq_one u.isUnit]
+
+/-- At the modulus `𝔞 ^ k`, the `m`-th power of the `n`-th power residue character is trivial
+whenever `n ∣ k * m`. -/
+theorem powerResidueSymbolIdeal_pow_right_pow_eq_one {k m : ℕ} (h : n ∣ k * m) :
+    powerResidueSymbolIdeal (𝔞 ^ k) n ^ m = 1 := by
+  refine MulChar.ext fun u ↦ ?_
+  obtain ⟨a, ha⟩ := Quotient.mk_surjective (u : 𝓞 K ⧸ 𝔞 ^ k)
+  rw [MulChar.pow_apply_coe, MulChar.one_apply_coe, ← ha, powerResidueSymbolIdeal_pow_right,
+    ← pow_mul]
+  obtain rfl | hk := eq_or_ne k 0
+  · rw [zero_mul, pow_zero]
+  have hu : IsUnit (Quotient.mk (𝔞 ^ k) a) := ha ▸ u.isUnit
+  have hu' : IsUnit (Quotient.mk 𝔞 a) := by
+    rw [← Quotient.factor_mk (Ideal.pow_le_self hk)]
+    exact hu.map _
+  obtain ⟨l, hl⟩ := h
+  rw [hl, pow_mul, powerResidueSymbolIdeal_pow_eq_one hu', one_pow]
+
+/-- **Compatibility with divisors of `n` at composite moduli.** At an ideal of norm prime to `n`,
+the `n / d`-th power of the `n`-th power residue character is the `d`-th power residue character.
+No squarefreeness is required. -/
+theorem powerResidueSymbolIdeal_pow_div (h𝔞 : (absNorm 𝔞).Coprime n) {d : ℕ} [NeZero d]
+    [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) :
+    powerResidueSymbolIdeal 𝔞 n ^ (n / d) = powerResidueSymbolIdeal 𝔞 d := by
+  refine MulChar.ext fun u ↦ ?_
+  obtain ⟨α, hα⟩ := Quotient.mk_surjective (u : 𝓞 K ⧸ 𝔞)
+  have hu : IsUnit (Quotient.mk 𝔞 α) := hα ▸ u.isUnit
+  rw [MulChar.pow_apply_coe, ← hα, powerResidueSymbolIdeal_mk_eq_prod hu,
+    powerResidueSymbolIdeal_mk_eq_prod hu, ← Multiset.prod_map_pow]
+  refine congrArg Multiset.prod (Multiset.map_congr rfl fun P hP ↦ ?_)
+  have hPm := isMaximal_of_mem_normalizedFactors hP
+  have hPn := h𝔞.coprime_dvd_left (map_dvd absNorm (dvd_of_mem_normalizedFactors hP))
+  simp only [symbolAt, dite_eq_left hPm, powerResidueSymbol_pow_div hPn hd]
+
 /-- For odd `n`, `(-x / 𝔞)_n = (x / 𝔞)_n` at every ideal `𝔞`: the symbol is a character of odd
 order dividing `n`, so its value at `-1` is `1`. -/
 @[simp]
 theorem powerResidueSymbolIdeal_neg (hn : Odd n) (x : 𝓞 K ⧸ 𝔞) :
     powerResidueSymbolIdeal 𝔞 n (-x) = powerResidueSymbolIdeal 𝔞 n x := by
-  have h : powerResidueSymbolIdeal 𝔞 n ^ n = 1 := MulChar.ext fun u ↦ by
-    rw [MulChar.pow_apply_coe, MulChar.one_apply_coe, powerResidueSymbolIdeal_pow_eq_one u.isUnit]
-  rw [neg_eq_neg_one_mul, map_mul, MulChar.val_neg_one_eq_one_of_odd_order hn h, one_mul]
+  rw [neg_eq_neg_one_mul, map_mul,
+    MulChar.val_neg_one_eq_one_of_odd_order hn powerResidueSymbolIdeal_pow_self, one_mul]
 
 /-- **The power residue symbol of a root of unity at an ideal.** If `N 𝔞` is prime to `n` and `ζ`
 is an `n`-th root of unity of `𝓞 K`, then `(ζ / 𝔞)_n = ζ ^ ((N 𝔞 - 1) / n)`. At a prime this is

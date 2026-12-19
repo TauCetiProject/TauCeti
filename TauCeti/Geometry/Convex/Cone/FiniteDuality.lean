@@ -141,7 +141,7 @@ theorem forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq (a : ι → Modu
     · simpa [c'] using hyd c' ▸ hyc
   -- Read off the coefficients of `c`.
   obtain ⟨t, ht⟩ := (Submodule.mem_span_range_iff_exists_fun _).1 hc
-  refine ⟨fun i ↦ t (.inl i), fun i ↦ (t (.inl i)).property,
+  refine ⟨fun i ↦ t (.inl i), fun i ↦ (t (.inl i)).val_nonneg,
     fun j ↦ t (.inr (.inl j)) - t (.inr (.inr j)), ?_⟩
   have ht' := congrArg Subtype.val ht
   simp only [Fintype.sum_sum_type, Submodule.coe_add, Submodule.coe_sum,

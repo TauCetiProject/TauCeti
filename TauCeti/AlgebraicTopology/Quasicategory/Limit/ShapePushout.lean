@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Colimits across a pushout of shapes
@@ -322,12 +323,8 @@ theorem rlp_toCoslicePointSpan [Quasicategory X] [Mono l] :
       rw [reassoc_of% sq₁.fac_left, F.toLeft_restrictLeft]
     · simp only [Category.assoc, pullback.lift_snd]
       rw [← S.w, ← toSpan_map_π]⟩
-  have hσ₁ : sq₂.lift ≫ F.restrictOne = sq₁.lift ≫ F.restrictLeft := by
-    simpa only [Category.assoc, pullback.lift_fst] using
-      congrArg (· ≫ pullback.fst _ _) sq₂.fac_right
-  have hσ₂ : sq₂.lift ≫ map (𝟙 _) (π (l ≫ b ≫ p)) (Category.id_comp _) = β := by
-    simpa only [Category.assoc, pullback.lift_snd] using
-      congrArg (· ≫ pullback.snd _ _) sq₂.fac_right
+  obtain ⟨hσ₁, hσ₂⟩ := comp_eq_of_comp_eq_pullback_lift (pullback.lift_fst _ _ _)
+    (pullback.lift_snd _ _ _) sq₂.fac_right
   -- Finally extend the edge out of `c_D` along the left fibration of restriction to `A`.
   have : HasLiftingProperty i F.restrictRight :=
     rlp_map_of_leftFibration (map l (𝟙 X) (congrArg (l ≫ ·) (Category.comp_id _)) :
@@ -368,12 +365,8 @@ theorem rlp_toCoslice (hL : coslice.IsColimit (r ≫ p) F.coconeLeft)
       rw [reassoc_of% sq₁.fac_left, F.toLeft_restrictLeft]
     · simp only [Category.assoc, pullback.lift_snd]
       rw [reassoc_of% sq₂.fac_left, F.toRight_restrictRight]⟩
-  have hσ₁ : sq₃.lift ≫ F.restrictOne = sq₁.lift ≫ F.restrictLeft := by
-    simpa only [Category.assoc, pullback.lift_fst] using
-      congrArg (· ≫ pullback.fst _ _) sq₃.fac_right
-  have hσ₂ : sq₃.lift ≫ F.restrictTwo = sq₂.lift ≫ F.restrictRight := by
-    simpa only [Category.assoc, pullback.lift_snd] using
-      congrArg (· ≫ pullback.snd _ _) sq₃.fac_right
+  obtain ⟨hσ₁, hσ₂⟩ := comp_eq_of_comp_eq_pullback_lift (pullback.lift_fst _ _ _)
+    (pullback.lift_snd _ _ _) sq₃.fac_right
   exact ⟨⟨{ l := F.mkHom sq₁.lift sq₃.lift sq₂.lift hσ₁ hσ₂
             fac_left := F.cocones_hom_ext (by simp) (by simp) (by simp)
             fac_right := (isPullback sq p).hom_ext
@@ -402,13 +395,9 @@ comparison span are colimit cocones, `p` has a colimit exactly when the span of 
 pushout. -/
 theorem exists_isColimit_iff :
     (∃ c, coslice.IsColimit p c) ↔ ∃ c, coslice.IsColimit F.pointSpan c := by
-  constructor
-  · rintro ⟨c, hc⟩
-    obtain ⟨w, rfl⟩ := exists_app_eq_of_rlp (F.rlp_toCoslice hL hR hA) c
-    exact ⟨_, (F.isColimit_toCoslice_iff hL hR hA w).1 hc⟩
-  · rintro ⟨c, hc⟩
-    obtain ⟨w, rfl⟩ := exists_app_eq_of_rlp F.rlp_toCoslicePointSpan c
-    exact ⟨_, (F.isColimit_toCoslice_iff hL hR hA w).2 hc⟩
+  simpa only [isColimit_iff] using
+    (exists_isInitialVertex_iff_of_rlp (F.rlp_toCoslice hL hR hA)).symm.trans
+      (exists_isInitialVertex_iff_of_rlp F.rlp_toCoslicePointSpan)
 
 end Colimit
 

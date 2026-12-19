@@ -96,6 +96,41 @@ theorem initialBlockMap_initialBlockMap {n m l : ℕ} (h : n ≤ m) (h' : m ≤ 
   AlgHom.congr_fun (initialBlockMap_comp h h') z
 
 variable (P Λ) in
+/-- The cyclotomic quotients on equal numbers of strands are isomorphic, by placing the strands
+in their original positions. -/
+def castAlgEquiv {n m : ℕ} (h : n = m) :
+    CyclotomicQuiverHeckeAlgebra P n Λ ≃ₐ[k] CyclotomicQuiverHeckeAlgebra P m Λ :=
+  AlgEquiv.ofAlgHom (initialBlockMap P Λ n m h.le) (initialBlockMap P Λ m n h.ge)
+    (by rw [initialBlockMap_comp, initialBlockMap_self])
+    (by rw [initialBlockMap_comp, initialBlockMap_self])
+
+/-- The isomorphism `castAlgEquiv` is the initial-block map. -/
+@[simp]
+theorem castAlgEquiv_apply {n m : ℕ} (h : n = m) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    castAlgEquiv P Λ h x = initialBlockMap P Λ n m h.le x :=
+  (rfl)
+
+/-- The inverse of `castAlgEquiv` is the transport in the other direction. -/
+@[simp]
+theorem castAlgEquiv_symm {n m : ℕ} (h : n = m) :
+    (castAlgEquiv P Λ h).symm = castAlgEquiv P Λ h.symm :=
+  (rfl)
+
+/-- Transport along reflexivity is the identity algebra equivalence. -/
+@[simp]
+theorem castAlgEquiv_refl (n : ℕ) :
+    castAlgEquiv P Λ (rfl : n = n) = AlgEquiv.refl := by
+  ext x
+  simp
+
+/-- Successive transports compose to transport along the composite equality. -/
+@[simp]
+theorem castAlgEquiv_trans {n m l : ℕ} (h : n = m) (h' : m = l) :
+    (castAlgEquiv P Λ h).trans (castAlgEquiv P Λ h') = castAlgEquiv P Λ (h.trans h') := by
+  ext x
+  simp
+
+variable (P Λ) in
 /-- The cyclotomic algebra on zero strands is canonically the coefficient ring. -/
 def zeroStrandAlgEquiv : CyclotomicQuiverHeckeAlgebra P 0 Λ ≃ₐ[k] k :=
   AlgEquiv.ofAlgHom
@@ -260,3 +295,16 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : CyclotomicQuiverHeckeAlgebra
   simp
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
+
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
+
+/-- The cyclotomic factor commutes with the placement of every sequence idempotent. -/
+theorem commute_cyclotomicFactor_blockMap_e {a l : ℕ} (h : a + l ≤ n + 1)
+    (i : Fin l → I) : Commute (cyclotomicFactor P Λ n) (blockMap P a l (n + 1) h (e i)) := by
+  rw [blockMap_e]
+  exact Commute.sum_right _ _ _ fun j _ ↦ commute_cyclotomicFactor_e j
+
+end TauCeti.KLR.QuiverHeckeAlgebra

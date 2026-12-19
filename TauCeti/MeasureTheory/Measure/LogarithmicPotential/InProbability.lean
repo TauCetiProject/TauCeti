@@ -224,7 +224,7 @@ theorem tendstoInMeasure_integral_of_ae_tendstoInMeasure_logarithmicPotential [I
   let X' (n : ℕ) := (hX n).mk (X n)
   have hXX : ∀ᵐ ω ∂P, ∀ n, X n ω = X' n ω := ae_all_iff.2 fun n ↦ (hX n).ae_eq_mk
   have hF : Continuous fun σ : ProbabilityMeasure ℂ ↦ ∫ z, f z ∂(σ : Measure ℂ) :=
-    continuous_integral_boundedContinuousFunction f
+    continuous_integral f
   have h' : ∀ᵐ z ∂volume, TendstoInMeasure P (fun n ω ↦
       (X' n ω : Measure ℂ).logarithmicPotential z - (μ : Measure ℂ).logarithmicPotential z)
       atTop 0 := by

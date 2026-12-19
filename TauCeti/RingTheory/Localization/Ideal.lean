@@ -71,6 +71,9 @@ of the localization by a proper ideal has characteristic zero (`IsLocalization.c
 Denominators clear from ideal membership over a fraction ring: a polynomial over `R` in the
 extension of an ideal `I` of `R[x₁, …, xₙ]` to `K[x₁, …, xₙ]`, for `K` the fraction ring of `R`,
 has a multiple by a nonzerodivisor of `R` in `I` (`MvPolynomial.exists_C_mul_mem_of_map_mem`).
+
+Localizing at a submonoid of elements which are units modulo an ideal `I` does not change the
+quotient by `I`: `R ⧸ I → M⁻¹R ⧸ I M⁻¹R` is bijective (`IsLocalization.quotientMap_bijective`).
 -/
 
 public section
@@ -236,6 +239,14 @@ theorem not_disjoint_of_under_lt {𝔪 : Ideal S} [𝔪.IsMaximal] {Q : Ideal R}
   refine h.ne ?_
   rw [heq, IsLocalization.under_map_of_isPrime_disjoint M S ‹_› hdisj]
 
+/-- In the localization at `M`, the image of `a` divides the image of `b` if and only if `a`
+divides `m * b` for some `m ∈ M`. -/
+theorem algebraMap_dvd_algebraMap_iff {a b : R} :
+    algebraMap R S a ∣ algebraMap R S b ↔ ∃ m ∈ M, a ∣ m * b := by
+  rw [← Ideal.mem_span_singleton, ← Set.image_singleton, ← Ideal.map_span,
+    algebraMap_mem_map_algebraMap_iff M]
+  simp_rw [Ideal.mem_span_singleton]
+
 end IsLocalization
 
 namespace IsLocalization.Away
@@ -249,6 +260,12 @@ theorem algebraMap_mem_map_algebraMap_iff (I : Ideal R) (x : R) :
     algebraMap R S x ∈ I.map (algebraMap R S) ↔ ∃ n : ℕ, r ^ n * x ∈ I := by
   simp [IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers r),
     Submonoid.mem_powers_iff]
+
+/-- In the localization away from `r`, the image of `a` divides the image of `b` if and only if `a`
+divides `r ^ n * b` for some `n`. -/
+theorem algebraMap_dvd_algebraMap_iff {a b : R} :
+    algebraMap R S a ∣ algebraMap R S b ↔ ∃ n : ℕ, a ∣ r ^ n * b := by
+  simp [IsLocalization.algebraMap_dvd_algebraMap_iff (Submonoid.powers r), Submonoid.mem_powers_iff]
 
 /-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization away
 from `r` contains `r`: the contraction is maximal among the primes not containing `r`. -/
@@ -288,6 +305,33 @@ theorem charZero_quotient (h : ∀ n : ℕ, n ≠ 0 → (n : A) ∈ M) {I : Idea
     simpa using map_units K ⟨(n : A), h n h0⟩
   have := Ideal.Quotient.nontrivial_iff.mpr hI
   exact (hu.map (Ideal.Quotient.mk I)).ne_zero (by simpa using hn)
+
+end IsLocalization
+
+namespace IsLocalization
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {M : Submonoid R}
+  [IsLocalization M S]
+
+/-- **Localization at units modulo an ideal does not change the quotient.** If every element of
+`M` is a unit modulo the ideal `I` of `R`, then `R ⧸ I → S ⧸ I S` is bijective for every
+localization `S` of `R` at `M`. The hypothesis is needed: `ℤ ⧸ (2) → ℤ[1/2] ⧸ (2)` is not injective,
+since its target is zero. -/
+theorem quotientMap_bijective {I : Ideal R} (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
+    {J : Ideal S} (hJ : I.map (algebraMap R S) = J) :
+    Function.Bijective (Ideal.quotientMap J (algebraMap R S) (hJ ▸ Ideal.le_comap_map)) := by
+  subst hJ
+  -- the map induced on quotients is the quotient algebra map `R ⧸ I → S ⧸ I S`
+  have hq : Ideal.quotientMap (I.map (algebraMap R S)) (algebraMap R S) Ideal.le_comap_map =
+      algebraMap (R ⧸ I) (S ⧸ I.map (algebraMap R S)) := by
+    ext r
+    simp
+  rw [hq]
+  -- `S ⧸ I S` is the localization of `R ⧸ I` at the image of `M`, which consists of units
+  exact (IsLocalization.atUnits (R ⧸ I) (Algebra.algebraMapSubmonoid (R ⧸ I) M)
+    (S := S ⧸ I.map (algebraMap R S)) (by
+      rintro _ ⟨m, hm, rfl⟩
+      exact hM m hm)).bijective
 
 end IsLocalization
 

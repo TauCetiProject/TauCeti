@@ -7,12 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Communication
 public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
+public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
 import TauCeti.Data.Fin.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Order.SuccPred.Fin
-import Mathlib.Tactic.FinCases
 import Mathlib.Order.SuccPred.Relation
 
 /-!
@@ -57,6 +56,8 @@ rate vanishes and the generator is not irreducible.
   total mass `1` is `TauCeti.birthDeathLaw`, whatever the signs of the rates.
 * `TauCeti.stationary_iff_eq_birthDeathLaw`: with nonnegative birth rates and positive death
   rates, `TauCeti.birthDeathLaw` is the unique stationary probability vector.
+* `TauCeti.twoStateGenerator_eq_birthDeathGenerator`: the two-state generator is the
+  birth-death generator on `Fin (1 + 1)` with constant rates.
 
 ## References
 
@@ -130,6 +131,13 @@ theorem birthDeathGenerator_apply_self (i : Fin (N + 1)) :
 theorem birthDeathGenerator_apply_of_ne {i j : Fin (N + 1)} (hij : i ≠ j)
     (hb : (j : ℕ) ≠ i + 1) (hd : (i : ℕ) ≠ j + 1) : birthDeathGenerator N b d i j = 0 := by
   simp [birthDeathGenerator_apply, hij, hb, hd]
+
+/-- The two-state generator is the birth-death generator on `Fin (1 + 1)` with the constant birth
+rate `a` and the constant death rate `b`. -/
+theorem twoStateGenerator_eq_birthDeathGenerator (a b : ℝ) :
+    twoStateGenerator a b = birthDeathGenerator 1 (fun _ ↦ a) (fun _ ↦ b) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [birthDeathGenerator_apply]
 
 end Generator
 
@@ -342,6 +350,15 @@ theorem productWeight_zero : productWeight b d 0 = 1 := by
 theorem productWeight_succ (n : ℕ) :
     productWeight b d (n + 1) = productWeight b d n * (b n / d (n + 1)) :=
   prod_range_succ _ _
+
+/-- For the linear death rates `d k = k μ`, the product weight of `n` is
+`(∏_(k < n) b k / μ) / n!`. -/
+theorem productWeight_linear_death (b : ℕ → R) (μ : R) (n : ℕ) :
+    productWeight b (fun k ↦ (k : R) * μ) n =
+      (∏ k ∈ range n, b k / μ) / (n.factorial : R) := by
+  rw [productWeight_def, Nat.factorial_eq_prod_range_add_one, Nat.cast_prod,
+    ← prod_div_distrib]
+  simp_rw [div_mul_eq_div_div_swap]
 
 /-- The product weights satisfy detailed balance for a birth–death generator with nonzero death
 rates. -/

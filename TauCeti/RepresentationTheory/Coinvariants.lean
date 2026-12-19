@@ -200,6 +200,35 @@ theorem coinvariantsKer_map_le {K G' V' : Type*} [CommRing K] [SMul k K]
   rw [map_sub, hφ]
   exact Coinvariants.sub_mem_ker _ _
 
+namespace IntertwiningMap
+
+variable {W : Type*} [AddCommGroup W] [Module k W] {ρ} {σ : Representation k G W}
+
+/-- A surjective intertwining map takes the augmentation submodule onto the augmentation
+submodule of the target. -/
+theorem map_coinvariantsKer_of_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
+    (Coinvariants.ker ρ).map f.toLinearMap = Coinvariants.ker σ := by
+  refine le_antisymm (ρ.coinvariantsKer_map_le (ρ' := σ) _root_.id f.toLinearMap
+    f.isIntertwining) ?_
+  rw [Coinvariants.ker, Submodule.span_le]
+  rintro _ ⟨⟨g, y⟩, rfl⟩
+  obtain ⟨x, rfl⟩ := hf y
+  exact ⟨ρ g x - x, Coinvariants.sub_mem_ker g x, by simp [f.isIntertwining]⟩
+
+/-- For a surjection, every element in the kernel on coinvariants lifts to the original kernel. -/
+theorem ker_coinvariantsMap_of_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
+    LinearMap.ker (Coinvariants.map ρ σ f) =
+      (LinearMap.ker f.toLinearMap).map (Coinvariants.mk ρ) := by
+  have h := f.map_coinvariantsKer_of_surjective hf
+  -- `Coinvariants.map` is definitionally `mapQ` on the two augmentation submodules.
+  refine (Submodule.ker_mapQ (Coinvariants.ker ρ) (Coinvariants.ker σ) f.toLinearMap
+    (Submodule.map_le_iff_le_comap.mp h.le)).trans ?_
+  simp only [Coinvariants.mk, ← h, Submodule.comap_map_eq, Submodule.map_sup,
+    Submodule.mkQ_map_self, bot_sup_eq]
+  rfl
+
+end IntertwiningMap
+
 /-- Restricting a representation along a monoid homomorphism shrinks its augmentation submodule. -/
 theorem coinvariantsKer_comp_le {G' : Type*} [Monoid G'] (ψ : G' →* G) :
     Coinvariants.ker (ρ.comp ψ) ≤ Coinvariants.ker ρ := by
@@ -311,7 +340,7 @@ theorem ker_norm_ofMulAction_le_coinvariantsKer [Group G] [Fintype G] [MulAction
   rw [LinearMap.mem_ker.1 hv, map_zero] at h
   ext ω
   have hω := congr($(h).coeff ω)
-  simp only [coeff_zero, Finsupp.coe_zero, Pi.zero_apply, coeff_smul_apply] at hω
+  simp only [coeff_zero, FunLike.coe_zero, Pi.zero_apply, coeff_smul_apply] at hω
   exact hk (hω.symm.trans (smul_zero _).symm)
 
 end Permutation
@@ -492,7 +521,7 @@ theorem coeff_mapDomainLinearMap_orbitRel_sum_single {s : Finset X}
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective q
   obtain ⟨g, hg⟩ := hex y
   have hq : Quotient.mk (orbitRel G X) (g • y) = Quotient.mk _ y := Quotient.sound ⟨g, rfl⟩
-  simp only [map_sum, mapDomainLinearMap_single, coeff_sum, coeff_single, Finsupp.finsetSum_apply]
+  simp only [map_sum, mapDomainLinearMap_single, coeff_sum, coeff_single, sum_apply]
   rw [Finset.sum_eq_single_of_mem (g • y) hg fun x hx hne ↦ ?_]
   · simp [hq]
   refine Finsupp.single_eq_of_ne' fun hxy ↦ hne ?_

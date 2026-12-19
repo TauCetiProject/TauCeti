@@ -24,6 +24,8 @@ representation:
   `G` on `M`: `k • f (k⁻¹ * m * k) = m • f k - f k + f m`.
 * `groupCohomology.IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero`: a `1`-cocycle vanishing at
   `γ` and at `φ⁻¹ * γ * φ` takes a value at `φ` fixed by `γ`.
+* `groupCohomology.IsCocycle₁.apply_eq_zero_of_apply_conj_eq_zero`: a `1`-cocycle vanishing at
+  `s⁻¹ * g * s` vanishes at `g` when `g` fixes its value at `s`.
 * `groupCohomology.IsCocycle₁.apply_commutatorElement_of_apply_eq_zero`: the value at `⁅g, z⁆`
   for a `1`-cocycle vanishing at `z`.
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
@@ -120,6 +122,16 @@ theorem IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero {G M : Type*} [Group G]
   have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc φ γ
   rw [hconj, smul_zero, hγ, add_zero] at h
   exact sub_eq_zero.mp h.symm
+
+/-- If a `1`-cocycle vanishes at `s⁻¹ * g * s` and `g` fixes `c s`, then `c g = 0`: vanishing is
+transported along a conjugation that fixes the value at the conjugating element. The scalar
+multiplication need only preserve zero. -/
+theorem IsCocycle₁.apply_eq_zero_of_apply_conj_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {g s : G}
+    (hconj : c (s⁻¹ * g * s) = 0) (hg : g • c s = c s) : c g = 0 := by
+  have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc s g
+  rw [hconj, smul_zero, hg, sub_self, zero_add] at h
+  exact h.symm
 
 /-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
 its translate by the conjugate `g * z * g⁻¹`. The scalar multiplication need only preserve zero. -/
@@ -388,11 +400,16 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
+/-- Every class in `H¹(G, A)` is the class of a one-cocycle: the projection
+`Z¹(G, A) → H¹(G, A)` is surjective. -/
+theorem H1π_surjective (A : Rep.{u} k G) : Function.Surjective (H1π A).hom :=
+  (ModuleCat.epi_iff_surjective _).1 inferInstance
+
 /-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
 over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
 instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
     Module.Finite k (H1 A) :=
-  Module.Finite.of_surjective (H1π A).hom <| (ModuleCat.epi_iff_surjective _).1 inferInstance
+  Module.Finite.of_surjective (H1π A).hom (H1π_surjective A)
 
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :

@@ -38,7 +38,10 @@ and its negative part doubles backwards, so its increase over `[s₁, s₂]` is 
 `4 (g b - g a)` times `exp (-κ (b - s₂)) + exp (-κ (s₁ - a))`, `κ = log 2 / T`
 (`TauCeti.sub_le_mul_exp_add_exp_of_two_mul_le`). The decay of each part is the fixed-step
 contraction estimate `TauCeti.le_div_mul_exp_of_antitoneOn_Icc` from
-`TauCeti.Analysis.SpecificLimits.DiscreteGronwall`.
+`TauCeti.Analysis.SpecificLimits.DiscreteGronwall`. On a half-line `[s₀, ∞)`, the forward doubling
+alone keeps a function bounded above at most `a₀`
+(`TauCeti.le_of_forall_two_mul_sub_le_sub`): this identifies the limit of the action along a
+half-strip without computing it in advance.
 -/
 
 public section
@@ -46,6 +49,31 @@ public section
 open Set MeasureTheory
 
 namespace TauCeti
+
+/-- **A bounded excess that doubles vanishes.** Let `A` be bounded above on `[s₀, ∞)` by `B`, and
+suppose that the excess `A - a₀` at least doubles over every step of length `T ≥ 0` beyond `s₀`:
+`2 (A s - a₀) ≤ A (s + T) - a₀`. Then `A s ≤ a₀` for every `s ≥ s₀`: a positive excess would grow
+like `2 ^ n` along `s + n T`. -/
+theorem le_of_forall_two_mul_sub_le_sub {A : ℝ → ℝ} {a₀ s₀ T B : ℝ} (hT : 0 ≤ T)
+    (hB : ∀ s, s₀ ≤ s → A s ≤ B)
+    (hstep : ∀ s, s₀ ≤ s → 2 * (A s - a₀) ≤ A (s + T) - a₀) {s : ℝ} (hs : s₀ ≤ s) :
+    A s ≤ a₀ := by
+  have hmem (n : ℕ) : s₀ ≤ s + n * T := le_add_of_le_of_nonneg hs (mul_nonneg n.cast_nonneg hT)
+  -- Iterating the doubling, `2 ^ n (A s - a₀) ≤ A (s + n T) - a₀` for every `n`.
+  have hiter (n : ℕ) : 2 ^ n * (A s - a₀) ≤ A (s + n * T) - a₀ := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      calc 2 ^ (n + 1) * (A s - a₀) = 2 * (2 ^ n * (A s - a₀)) := by ring
+        _ ≤ 2 * (A (s + n * T) - a₀) := by linarith
+        _ ≤ A (s + n * T + T) - a₀ := hstep _ (hmem n)
+        _ = A (s + ↑(n + 1) * T) - a₀ := by push_cast; ring_nf
+  -- A positive excess would make `A (s + n T)` exceed `B` for large `n`.
+  by_contra h
+  have hpos : 0 < A s - a₀ := sub_pos.2 (not_le.1 h)
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt ((B - a₀) / (A s - a₀)) one_lt_two
+  rw [div_lt_iff₀ hpos] at hn
+  linarith [hiter n, hB _ (hmem n)]
 
 /-- A real function which is bounded and at least doubles under the shift by `K` in both
 directions, `2 g(s) ≤ g(s + K)` and `g(s - K) ≤ 2 g(s)`, vanishes identically: a positive value
@@ -55,30 +83,23 @@ theorem eq_zero_of_two_mul_le_add_of_sub_le_two_mul {g : ℝ → ℝ} {K : ℝ}
     (hbw : ∀ s, g (s - K) ≤ 2 * g s) (s : ℝ) : g s = 0 := by
   obtain ⟨B₁, hB₁⟩ := hup
   obtain ⟨B₀, hB₀⟩ := hlow
-  have hfw' (n : ℕ) : 2 ^ n * g s ≤ g (s + n * K) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      calc 2 ^ (n + 1) * g s = 2 * (2 ^ n * g s) := by ring
-        _ ≤ 2 * g (s + n * K) := by linarith
-        _ ≤ g (s + n * K + K) := hfw _
-        _ = g (s + (n + 1 : ℕ) * K) := by congr 1; push_cast; ring
-  have hbw' (n : ℕ) : g (s - n * K) ≤ 2 ^ n * g s := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      calc g (s - (n + 1 : ℕ) * K) = g (s - n * K - K) := by congr 1; push_cast; ring
-        _ ≤ 2 * g (s - n * K) := hbw _
-        _ ≤ 2 * (2 ^ n * g s) := by linarith
-        _ = 2 ^ (n + 1) * g s := by ring
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hneg | hpos
-  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (B₀ / g s) one_lt_two
-    rw [div_lt_iff_of_neg hneg] at hn
-    linarith [(hB₀ (mem_range_self (s - n * K))).trans (hbw' n)]
-  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (B₁ / g s) one_lt_two
-    rw [div_lt_iff₀ hpos] at hn
-    linarith [(hfw' n).trans (hB₁ (mem_range_self (s + n * K)))]
+  -- Read `g` along `r ↦ s + (r - s) K` and `-g` along `r ↦ s - (r - s) K`: both double over every
+  -- step of length `1` and are bounded above, so neither is positive at `s`.
+  have hpos := le_of_forall_two_mul_sub_le_sub (A := fun r ↦ g (s + (r - s) * K)) (a₀ := 0)
+    (s₀ := s) (T := 1) (B := B₁) zero_le_one (fun _ _ ↦ hB₁ (mem_range_self _))
+    (fun r _ ↦ by
+      simpa only [sub_zero, show s + (r + 1 - s) * K = s + (r - s) * K + K by ring] using hfw _)
+    le_rfl
+  have hneg := le_of_forall_two_mul_sub_le_sub (A := fun r ↦ -g (s - (r - s) * K)) (a₀ := 0)
+    (s₀ := s) (T := 1) (B := -B₀) zero_le_one (fun _ _ ↦ neg_le_neg (hB₀ (mem_range_self _)))
+    (fun r _ ↦ by
+      have := hbw (s - (r - s) * K)
+      rw [show s - (r - s) * K - K = s - (r + 1 - s) * K by ring] at this
+      simp only [sub_zero]
+      linarith)
+    le_rfl
+  simp only [sub_self, zero_mul, add_zero, sub_zero] at hpos hneg
+  linarith
 
 /-- **Doubling over one step from an integral control.** Let `A` be nondecreasing on `[s, s + K]`,
 with `K > 0`, and let its distance to `a₀` be controlled by a density `σ`, `|A(r) - a₀| ≤ K σ(r)`

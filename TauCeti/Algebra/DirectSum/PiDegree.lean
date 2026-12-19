@@ -25,6 +25,9 @@ are the motivating example.
 ## Main definitions and results
 
 * `TauCeti.piDegreePiece`: the families supported on the indices of a given degree.
+* `TauCeti.bijective_restrict_piMap_piDegreePiece_iff`: linear maps applied index by index are
+  bijective on the piece of degree `k` exactly when they are bijective at the indices of degree
+  `k`.
 * `TauCeti.isInternal_piDegreePiece`: for a degree function with finite range, these pieces form
   an internal direct sum.
 * `TauCeti.coe_decompose_piDegreePiece_apply`: the coordinates of the parts of a family.
@@ -49,6 +52,58 @@ is not `k`. -/
 theorem mem_piDegreePiece_iff {d : ι → κ} {k : κ} {x : ∀ i, V i} :
     x ∈ piDegreePiece R V d k ↔ ∀ i, d i ≠ k → x i = 0 := by
   simp only [piDegreePiece, Submodule.mem_pi, Set.mem_ofPred_eq, Submodule.mem_bot]
+
+/-- A family supported at the single index `i` lies in the piece of the degree of `i`. -/
+theorem single_mem_piDegreePiece [DecidableEq ι] (d : ι → κ) (i : ι) (v : V i) :
+    Pi.single i v ∈ piDegreePiece R V d (d i) :=
+  mem_piDegreePiece_iff.2 fun _ hj ↦ Pi.single_eq_of_ne (fun hji ↦ hj (congrArg d hji)) v
+
+section PiMap
+
+variable {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
+
+/-- Applying linear maps index by index preserves the piece of every degree. -/
+theorem piMap_mem_piDegreePiece (g : ∀ i, V i →ₗ[R] W i) {d : ι → κ} {k : κ} {x : ∀ i, V i}
+    (hx : x ∈ piDegreePiece R V d k) : LinearMap.piMap g x ∈ piDegreePiece R W d k :=
+  mem_piDegreePiece_iff.2 fun i hi ↦ by
+    rw [LinearMap.coe_piMap, Pi.map_apply, mem_piDegreePiece_iff.1 hx i hi, map_zero]
+
+/-- **Applying linear maps index by index is bijective on the piece of degree `k`** exactly when
+the maps at the indices of degree `k` are bijective: a family supported at a single index of degree
+`k` is an arbitrary element of the module at that index. -/
+theorem bijective_restrict_piMap_piDegreePiece_iff (g : ∀ i, V i →ₗ[R] W i) {d : ι → κ}
+    {k : κ} :
+    Function.Bijective ((LinearMap.piMap g).restrict (p := piDegreePiece R V d k)
+        (q := piDegreePiece R W d k) fun _ ↦ piMap_mem_piDegreePiece g) ↔
+      ∀ i, d i = k → Function.Bijective (g i) := by
+  classical
+  constructor
+  · rintro ⟨hinj, hsurj⟩ i rfl
+    refine ⟨fun v w hvw ↦ ?_, fun φ ↦ ?_⟩
+    · have := @hinj ⟨_, single_mem_piDegreePiece d i v⟩ ⟨_, single_mem_piDegreePiece d i w⟩
+        (Subtype.ext (funext fun j ↦ ?_))
+      · simpa using congrArg (fun x : piDegreePiece R V d (d i) ↦ (x : ∀ i, V i) i) this
+      · by_cases hj : j = i
+        · subst hj
+          simpa using hvw
+        · simp [Pi.single_eq_of_ne hj]
+    · obtain ⟨a, ha⟩ := hsurj ⟨_, single_mem_piDegreePiece d i φ⟩
+      exact ⟨(a : ∀ i, V i) i,
+        by simpa using congrArg (fun x : piDegreePiece R W d (d i) ↦ (x : ∀ i, W i) i) ha⟩
+  · intro hg
+    refine ⟨fun a b hab ↦ Subtype.ext (funext fun i ↦ ?_), fun c ↦ ?_⟩
+    · by_cases hi : d i = k
+      · exact (hg i hi).1
+          (by simpa using congrArg (fun x : piDegreePiece R W d k ↦ (x : ∀ i, W i) i) hab)
+      · rw [mem_piDegreePiece_iff.1 a.property i hi, mem_piDegreePiece_iff.1 b.property i hi]
+    · refine ⟨⟨fun i ↦ if hi : d i = k then Function.surjInv (hg i hi).2 ((c : ∀ i, W i) i)
+          else 0, mem_piDegreePiece_iff.2 fun i hi ↦ dite_eq_right hi⟩,
+        Subtype.ext (funext fun i ↦ ?_)⟩
+      by_cases hi : d i = k
+      · simp [hi, Function.surjInv_eq]
+      · simp [hi, mem_piDegreePiece_iff.1 c.property i hi]
+
+end PiMap
 
 variable [DecidableEq κ]
 

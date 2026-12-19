@@ -43,6 +43,8 @@ power-bounded inverse (`TauCeti.IsAffinoidAlgebra.isUnit_and_isPowerBounded_inve
 
 ## Main results
 
+* `TauCeti.laurentDomain_smul_one_sub_eq_basicOpen`: the clopen Zariski domain `D(e)` of an
+  idempotent `e` is a Weierstrass domain.
 * `TauCeti.laurentDomain_append`: concatenating two families of Laurent inequalities gives
   the intersection of their Laurent domains.
 * `TauCeti.IsAffinoidSubdomainMap.image_laurentDomain`: under a map representing the first
@@ -105,6 +107,29 @@ theorem laurentDomain_append {r' s' : ℕ} (f : Fin r → A) (g : Fin s → A)
   simp only [mem_laurentDomain, Set.mem_inter_iff, Fin.forall_fin_add,
     Fin.append_left, Fin.append_right]
   tauto
+
+/-- **Clopen Zariski domains are Weierstrass domains.** For an idempotent `e` and `c ∈ K` with
+`1 < ‖c‖`, the Weierstrass domain `{x ∈ Sp A : |c (1 - e)(x)| ≤ 1}` is `D(e)`. -/
+theorem laurentDomain_smul_one_sub_eq_basicOpen {e : A} (he : IsIdempotentElem e) {c : K}
+    (hc : 1 < ‖c‖) :
+    laurentDomain K ![c • (1 - e)] ![] = MaximalSpectrum.basicOpen e := by
+  ext x
+  simp only [mem_laurentDomain, Fin.forall_fin_one, Matrix.cons_val_zero, IsEmpty.forall_iff,
+    and_true, SetLike.mem_coe, MaximalSpectrum.mem_basicOpen]
+  refine ⟨fun h hex ↦ ?_, fun hex ↦ ?_⟩
+  · -- On the zero set of `e`, `c (1 - e)` takes the value `c`.
+    have hsub : c • (1 - e) - algebraMap K A c ∈ x.asIdeal := by
+      have : c • (1 - e) - algebraMap K A c = -(algebraMap K A c * e) := by
+        rw [Algebra.smul_def]; ring
+      exact this ▸ x.asIdeal.neg_mem (x.asIdeal.mul_mem_left _ hex)
+    rw [pointNorm_eq_of_sub_mem hsub, pointNorm_algebraMap] at h
+    linarith
+  · -- Off the zero set of `e`, `1 - e` vanishes, since `e (1 - e) = 0`.
+    have h1 : 1 - e ∈ x.asIdeal :=
+      (x.isMaximal.isPrime.mem_or_mem (he.mul_one_sub_self ▸ x.asIdeal.zero_mem)).resolve_left hex
+    rw [pointNorm_eq_of_sub_mem (g := 0) (by simpa using x.asIdeal.smul_of_tower_mem c h1),
+      pointNorm_zero]
+    exact zero_le_one
 
 end LaurentDomain
 

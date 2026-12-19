@@ -143,14 +143,13 @@ theorem ramificationIdx_map (h : v.IsSpecialInert F) :
     ((ramificationIdx_tower v (v.map (algebraMap (𝓞 K) (𝓞 F)))).symm.trans
       h.ramificationIdx_int_map)
 
-/-- The prime `v 𝓞 F` above a special inert prime `v` has residue degree `[F : K]` over `v`. -/
+/-- The prime `v 𝓞 F` above a special inert prime `v` has residue degree `[F : K]` over `v`; see
+`Ideal.inertiaDeg_map_of_isPrime_map`. -/
 theorem inertiaDeg_map (h : v.IsSpecialInert F) :
     (v.map (algebraMap (𝓞 K) (𝓞 F))).inertiaDeg (𝓞 K) = finrank K F := by
+  have := h.isMaximal
   have := h.isPrime_map
-  have := h.liesOver_map
-  have h₁ := absNorm_pow_inertiaDeg v (v.map (algebraMap (𝓞 K) (𝓞 F)))
-  rw [absNorm_algebraMap_ringOfIntegers] at h₁
-  exact Nat.pow_right_injective h.prime_absNorm.two_le h₁
+  exact inertiaDeg_map_of_isPrime_map v
 
 /-- The prime `v 𝓞 F` above a special inert prime `v` has residue degree `[F : K]` over `ℤ`. -/
 theorem inertiaDeg_int_map (h : v.IsSpecialInert F) :

@@ -41,6 +41,8 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 * `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
   product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
   degree `k` are homogeneous of degrees `card * k` and `n * k`.
+* `MvPolynomial.totalDegree_esymm_map_X_le`: the elementary symmetric polynomial of degree `r` of
+  the variables of `s` has total degree at most `r`.
 * `TauCeti.expand_mem_symmetricHomogeneousSubmodule`: the substitution `x_i ↦ x_iⁿ` of
   `MvPolynomial.expand n` sends a symmetric polynomial homogeneous of degree `k` to a symmetric
   polynomial homogeneous of degree `n * k`.
@@ -131,6 +133,15 @@ theorem IsHomogeneous.multiset_esymm {k : ℕ} (u : Multiset (MvPolynomial σ R)
   obtain ⟨hvu, hcard⟩ := Multiset.mem_powersetCard.mp hv
   rw [mem_homogeneousSubmodule, ← hcard]
   exact IsHomogeneous.multiset_prod v fun x hx => hu x (Multiset.mem_of_le hvu hx)
+
+/-- The elementary symmetric polynomial of degree `r` in the variables of a finite set `s` has
+total degree at most `r`. -/
+theorem totalDegree_esymm_map_X_le (s : Finset σ) (r : ℕ) :
+    ((s.val.map X).esymm r : MvPolynomial σ R).totalDegree ≤ r := by
+  have h := IsHomogeneous.multiset_esymm (s.val.map X) (fun x hx ↦ by
+    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hx
+    exact isHomogeneous_X R i) r
+  simpa only [mul_one] using h.totalDegree_le
 
 /-- When every variable has the same weight `c`, each weighted homogeneous component of a
 symmetric polynomial is symmetric: permuting the variables preserves weights, so it commutes with

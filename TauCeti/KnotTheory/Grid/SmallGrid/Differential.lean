@@ -151,7 +151,7 @@ theorem unblockedDifferential_comp_self_eq_zero_of_le_two (hn : n ≤ 2) :
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.zero_comp,
     LinearMap.zero_apply]
   refine Finsupp.ext fun z => ?_
-  rw [G.unblockedDifferential_sq_single_apply R x z, Finsupp.coe_zero, Pi.zero_apply]
+  rw [G.unblockedDifferential_sq_single_apply R x z, FunLike.coe_zero, Pi.zero_apply]
   refine Finset.sum_eq_zero fun y _ => ?_
   by_cases hyx : y = x
   · rw [hyx, unblockedCoefficient_self, zero_mul]

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Data.Nat.Factorial.BigOperators
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -41,15 +42,21 @@ if the derivatives of order at most `n` of `p` are bounded by `A t` and `c t ≤
 `t > 0`, then those of `p⁻¹` are bounded by `Q / t` with `Q` depending only on `n`, `A` and `c`
 (`TauCeti.exists_norm_iteratedFDeriv_inv_le_div`).
 
-When `0 < ε ≤ 1` and `1 ≤ C`, the bounds `(k!)^2 C^k / ε^(k+1)` are at least one and grow fast
-enough in `k` that `k + 1` times one of them is at most the next
+When `0 < ε ≤ 1` and `1 ≤ C`, the bounds `(k!)^2 C^k / ε^(k+1)` are at least one, increase with
+`k`, and grow fast enough in `k` that `k + 1` times one of them is at most the next
 (`TauCeti.one_le_factorial_sq_mul_pow_div_pow`,
+`TauCeti.factorial_sq_mul_pow_div_pow_le_of_le`,
 `TauCeti.succ_mul_factorial_sq_mul_pow_div_pow_le`). Consequently, under the same conditions, if
 `1 ≤ k` and the derivatives of order at most `k` of a function `g` with values in a normed algebra
 `A` obey these bounds, then the `k`-th iterated derivative of the fibrewise multiplication
 `(b, t) ↦ (b, t * g b)` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)` where `‖t‖ ≤ R`
 (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow`).
 For `g = p⁻¹` this bounds the derivatives of the normalization `(b, t) ↦ (b, t / p b)`.
+
+Under the same conditions on `f` in place of `p`, if moreover `g` is of class `C^k` with
+`‖D^i g x‖ ≤ C` for `i ≤ k`, then the Leibniz rule bounds every derivative of order at most `k` of
+the quotient `g / f` at `x` by `2^k (k!)^2 C^(k+1) / ε^(k+1)`
+(`TauCeti.norm_iteratedFDeriv_div_le`).
 
 ## References
 
@@ -291,6 +298,17 @@ theorem succ_mul_factorial_sq_mul_pow_div_pow_le (k : ℕ) {ε C : ℝ} (hε : 0
         push_cast
         ring
 
+/-- For `0 < ε ≤ 1` and `1 ≤ C`, the bound `(k!)^2 C^k / ε^(k+1)` of
+`TauCeti.norm_iteratedFDeriv_inv_comp_le` increases with `k`, so it bounds every derivative of
+order at most `k`. -/
+theorem factorial_sq_mul_pow_div_pow_le_of_le {j k : ℕ} (hjk : j ≤ k) {ε C : ℝ} (hε : 0 < ε)
+    (hε₁ : ε ≤ 1) (hC : 1 ≤ C) :
+    (j ! : ℝ) ^ 2 * C ^ j / ε ^ (j + 1) ≤ (k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1) :=
+  div_le_div₀ (by positivity)
+    (mul_le_mul (pow_le_pow_left₀ (by positivity) (by exact_mod_cast Nat.factorial_le hjk) 2)
+      (pow_le_pow_right₀ hC hjk) (by positivity) (by positivity))
+    (by positivity) (pow_le_pow_of_le_one hε.le hε₁ (by omega))
+
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {g : E → A} {k : ℕ}
   {z : E × A}
@@ -330,5 +348,39 @@ theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_p
       _ = _ := by rw [hX]; ring
 
 end FiberwiseMul
+
+section Quotient
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Derivative bounds for a quotient.** Let `f g : E → 𝕜`, with `𝕜 = ℝ` or `ℂ`, be functions of
+class `C^k` and `j ≤ k`. If `ε ≤ ‖f x‖` with `0 < ε ≤ 1`, `‖D^i f x‖ ≤ C` for `1 ≤ i ≤ k` and
+`‖D^i g x‖ ≤ C` for `i ≤ k`, with `1 ≤ C`, then the `j`-th iterated derivative of `y ↦ g y / f y`
+at `x` has norm at most `2^k (k!)^2 C^(k+1) / ε^(k+1)`. The case `i = 0` of the hypothesis on `g`
+is the bound `‖g x‖ ≤ C`. -/
+theorem norm_iteratedFDeriv_div_le {𝕜 : Type*} [RCLike 𝕜] {f g : E → 𝕜} {k : ℕ}
+    (hf : ContDiff ℝ k f) (hg : ContDiff ℝ k g) {j : ℕ} (hjk : j ≤ k) {x : E} {ε C : ℝ}
+    (hε : 0 < ε) (hε₁ : ε ≤ 1) (hx : ε ≤ ‖f x‖) (hC : 1 ≤ C)
+    (hfD : ∀ i, 1 ≤ i → i ≤ k → ‖iteratedFDeriv ℝ i f x‖ ≤ C)
+    (hgD : ∀ i, i ≤ k → ‖iteratedFDeriv ℝ i g x‖ ≤ C) :
+    ‖iteratedFDeriv ℝ j (fun y ↦ g y / f y) x‖ ≤
+      2 ^ k * (k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1) := by
+  -- Work on the open set where `f` does not vanish, which contains `x`.
+  have hsopen : IsOpen (f ⁻¹' {0}ᶜ) := isOpen_compl_singleton.preimage hf.continuous
+  have hxs : x ∈ f ⁻¹' {0}ᶜ := norm_pos_iff.1 (hε.trans_le hx)
+  have hfun : (fun y ↦ g y / f y) = fun y ↦ (f y)⁻¹ • g y := by
+    funext y
+    rw [smul_eq_mul, div_eq_inv_mul]
+  rw [hfun]
+  -- The Leibniz rule, with the bound `(k!)^2 C^k / ε^(k+1)` on every derivative of order at most
+  -- `k` of `f⁻¹` and the bound `C` on those of `g`.
+  refine (norm_iteratedFDeriv_smul_le_of_uniform_bounds hsopen hxs
+    (hf.contDiffOn.inv fun _ hy ↦ hy) hg.contDiffOn
+    (fun i hi ↦ (norm_iteratedFDeriv_inv_comp_le (hf.of_le (by exact_mod_cast hi)) hε hε₁ hx hC
+      fun l hl₁ hl ↦ hfD l hl₁ (hl.trans hi)).trans
+        (factorial_sq_mul_pow_div_pow_le_of_le hi hε hε₁ hC)) hgD j hjk).trans_eq ?_
+  ring
+
+end Quotient
 
 end TauCeti

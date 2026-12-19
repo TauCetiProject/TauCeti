@@ -22,10 +22,13 @@ isomorphism `e : T ≅ U` between the two functors `T` and `U` that the pseudofu
 `f`, as the composite `ρ_ T ≪≫ e ≪≫ (λ_ U).symm : T ≫ 𝟙 _ ≅ 𝟙 _ ≫ U`.
 
 This file reduces the conditions on such data to componentwise identities between the natural
-isomorphisms `e`: the unit and composition conditions
-(`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
-`Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), and the condition on an invertible
-modification with unitor components from a composite of two such transformations to the identity
+isomorphisms `e`: the component formulas
+(`Cat.rightUnitor_trans_leftUnitor_symm_hom_app` and `_inv_app`), the unit and composition
+conditions (`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
+`Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), pasting a modification square with
+equality-transport cells (`Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso`), and the
+condition on an invertible modification with unitor components from a composite of two such
+transformations to the identity
 (`Cat.rightUnitor_trans_leftUnitor_symm_comp_modification`). The statements quantify over
 arbitrary `1`-morphisms, so that they apply by unification to goals whose `1`-morphisms are values
 of composite pseudofunctors, which `simp` and `rw` do not see through. The same reduction
@@ -140,6 +143,31 @@ lemma rightUnitor_trans_leftUnitor_symm_trans_modification {D D' : Cat.{v, w}}
       (ρ_ T ≪≫ e'' ≪≫ (λ_ V).symm).hom ≫ (λ_ (𝟙 D)).inv ▷ V := by
   ext X
   simpa using h X
+
+/-- Pasting a modification naturality square in `Cat` with identity-component equality-transport
+cells `ρ_ _ ≪≫ eqToIso _ ≪≫ (λ_ _).symm` preserves commutativity after replacing an index `x` by
+an equal index `y`. -/
+lemma pasting_rightUnitor_trans_leftUnitor_symm_eqToIso {I : Type*}
+    {A A' B B' C C' : Cat.{v, w}} {x y : I} (hxy : x = y)
+    (F : I → (A ⟶ A')) (G : I → (B ⟶ B')) (T : C ⟶ C')
+    (s : A ⟶ B) (s' : A' ⟶ B') (e : A ⟶ C) (e_ : A' ⟶ C') (e' : B ⟶ C) (e'_ : B' ⟶ C')
+    (m : s ≫ e' ⟶ e) (m' : s' ≫ e'_ ⟶ e_) (n : ∀ i, F i ≫ s' ⟶ s ≫ G i)
+    (c : F y ≫ e_ ⟶ e ≫ T) (c' : G y ≫ e'_ ⟶ e' ≫ T)
+    (hm : F y ◁ m' ≫ c =
+      ((α_ _ _ _).inv ≫ n y ▷ e'_ ≫ (α_ _ _ _).hom ≫
+        s ◁ c' ≫ (α_ _ _ _).inv) ≫ m ▷ T) :
+    F x ◁ m' ≫ ((α_ (F x) (𝟙 A') e_).inv ≫
+      (ρ_ (F x) ≪≫ eqToIso (congrArg F hxy) ≪≫ (λ_ (F y)).symm).hom ▷ e_ ≫
+      (α_ (𝟙 A) (F y) e_).hom ≫ 𝟙 A ◁ c ≫ (α_ (𝟙 A) e T).inv) =
+    ((α_ (F x) s' (𝟙 B' ≫ e'_)).inv ≫ n x ▷ (𝟙 B' ≫ e'_) ≫
+      (α_ s (G x) (𝟙 B' ≫ e'_)).hom ≫ s ◁
+        ((α_ (G x) (𝟙 B') e'_).inv ≫
+          (ρ_ (G x) ≪≫ eqToIso (congrArg G hxy) ≪≫ (λ_ (G y)).symm).hom ▷ e'_ ≫
+          (α_ (𝟙 B) (G y) e'_).hom ≫ 𝟙 B ◁ c' ≫ (α_ (𝟙 B) e' T).inv) ≫
+      (α_ s (𝟙 B ≫ e') T).inv) ≫ m ▷ T := by
+  subst hxy
+  ext X
+  simpa using congrArg (fun t ↦ t.toNatTrans.app X) hm
 
 end Cat
 

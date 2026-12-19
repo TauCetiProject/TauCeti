@@ -42,6 +42,23 @@ theorem infClosed_insert_bot {α : Type*} [SemilatticeInf α] [OrderBot α] {s :
   · simp at hab
   exact Set.mem_insert_of_mem _ (h a ha b hb hab)
 
+/-- If `𝓡` is closed under the joins `V ⊔ W` for which `V ⊓ W` is in `𝓡`, and contains a set `𝓥`
+closed under meets, then it contains the finite nonempty joins of elements of `𝓥`. -/
+lemma finset_sup_mem_of_inf_closed {α : Type*} [DistribLattice α] [OrderBot α] {𝓡 𝓥 : Set α}
+    (h𝓡 : ∀ V ∈ 𝓡, ∀ W ∈ 𝓡, V ⊓ W ∈ 𝓡 → V ⊔ W ∈ 𝓡) (h𝓥 : 𝓥 ⊆ 𝓡)
+    (hinf : ∀ V ∈ 𝓥, ∀ W ∈ 𝓥, V ⊓ W ∈ 𝓥) {ι : Type*} {S : Finset ι} (hS : S.Nonempty) :
+    ∀ V : ι → α, (∀ j ∈ S, V j ∈ 𝓥) → S.sup V ∈ 𝓡 := by
+  induction hS using Finset.Nonempty.cons_induction with
+  | singleton a =>
+    intro V hV
+    simpa using h𝓥 (hV a (by simp))
+  | cons a S ha _ ih =>
+    intro V hV
+    rw [Finset.sup_cons]
+    refine h𝓡 _ (h𝓥 (hV a (by simp))) _ (ih V fun j hj ↦ hV j (by simp [hj])) ?_
+    rw [Finset.sup_inf_distrib_left]
+    exact ih _ fun j hj ↦ hinf _ (hV a (by simp)) _ (hV j (by simp [hj]))
+
 /-- A property holding at bottom and on an inf-closed family, and preserved by binary joins
 when it holds on the intersection, holds on every finite join of members of that family. -/
 theorem finset_sup_of_inf_closed {α : Type*} [DistribLattice α] [OrderBot α]
@@ -49,26 +66,10 @@ theorem finset_sup_of_inf_closed {α : Type*} [DistribLattice α] [OrderBot α]
     (hbase : ∀ U ∈ B, P U)
     (hsup : ∀ U V, P U → P V → P (U ⊓ V) → P (U ⊔ V))
     (s : Finset α) (hs : ∀ V ∈ s, V ∈ B) : P (s.sup id) := by
-  classical
-  have hbase_fin (s : Finset α) (hs : ∀ V ∈ s, V ∈ B) :
-      ∀ U ∈ B, P (U ⊓ s.sup id) := by
-    induction s using Finset.induction_on with
-    | empty => simpa using fun U (_ : U ∈ B) ↦ hbot
-    | @insert V s _ ih =>
-      intro U hU
-      have hV := hs V (Finset.mem_insert_self V s)
-      have hs' : ∀ W ∈ s, W ∈ B := fun W hW ↦ hs W (Finset.mem_insert_of_mem hW)
-      simp only [Finset.sup_insert, id_eq, inf_sup_left]
-      apply hsup _ _ (hbase _ (hB_inf hU hV)) (ih hs' U hU)
-      simpa [inf_assoc, inf_left_comm, inf_comm] using ih hs' (U ⊓ V)
-        (hB_inf hU hV)
-  induction s using Finset.induction_on with
-  | empty => simpa using hbot
-  | @insert V s _ ih =>
-    have hV := hs V (Finset.mem_insert_self V s)
-    have hs' : ∀ W ∈ s, W ∈ B := fun W hW ↦ hs W (Finset.mem_insert_of_mem hW)
-    simpa only [Finset.sup_insert, id_eq] using
-      hsup V (s.sup id) (hbase V hV) (ih hs') (hbase_fin s hs' V hV)
+  obtain rfl | hne := s.eq_empty_or_nonempty
+  · simpa using hbot
+  exact finset_sup_mem_of_inf_closed (𝓥 := B) (fun U hU V hV hUV ↦ hsup U V hU hV hUV)
+    hbase (fun _ hU _ hV ↦ hB_inf hU hV) hne id hs
 
 /-- A property of the elements of a frame that holds at bottom, passes to the join of two disjoint
 elements and passes to the join of a monotone family indexed by the finite subsets of `ι` holds at

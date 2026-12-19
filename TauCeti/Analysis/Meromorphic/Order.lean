@@ -42,6 +42,7 @@ meromorphic order to every point of `closedBall c R`.
   forces nonnegative meromorphic order.
 * `exists_meromorphicOrderAt_eq_neg_succ_of_lt_zero`: a negative meromorphic order is `-(m + 1)`
   for some `m : ℕ`.
+* `TauCeti.not_analyticAt_of_meromorphicOrderAt_neg`: a function is not analytic at a pole.
 * `AnalyticOnNhd.meromorphicOrderAt_ne_top_of_exists_ne_zero`: a nonzero value on a connected
   set rules out infinite order throughout the set.
 * `AnalyticAt.meromorphicOrderAt_pos_iff_eq_zero`: an analytic function at `x` has positive
@@ -80,6 +81,12 @@ meromorphic order to every point of `closedBall c R`.
   nonzero at `x`.
 * `le_meromorphicOrderAt_sum`: a common lower bound on the orders of finitely many meromorphic
   summands bounds the order of their sum.
+* `MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul`: subtracting a suitable multiple of a
+  function `g` of finite order at most that of `f` raises the order of `f` above that of `g`.
+* `TauCeti.exists_meromorphicOrderAt_sub_sum_mul_nonneg` and
+  `TauCeti.eq_zero_of_meromorphicOrderAt_sum_mul_nonneg`: given functions `g j` with a pole of
+  order exactly `j + 1` at `x`, the principal part at `x` of a function of order at least `-n` is
+  that of a combination `∑_{j < n} c j * g j`, whose coefficients it determines.
 -/
 
 public section
@@ -228,6 +235,10 @@ theorem exists_meromorphicOrderAt_eq_neg_succ_of_lt_zero (h : meromorphicOrderAt
   have hn' : n < 0 := WithTop.coe_lt_coe.mp (hn ▸ h)
   obtain ⟨m, rfl⟩ := Int.eq_negSucc_of_lt_zero hn'
   exact ⟨m, by simpa [Int.negSucc_eq] using hn.symm⟩
+
+/-- A function with a pole at `x` (negative meromorphic order) is not analytic at `x`. -/
+theorem TauCeti.not_analyticAt_of_meromorphicOrderAt_neg (h : meromorphicOrderAt g x < 0) :
+    ¬ AnalyticAt 𝕜 g x := fun han ↦ han.meromorphicOrderAt_nonneg.not_gt h
 
 end Bounded
 
@@ -430,5 +441,135 @@ theorem le_meromorphicOrderAt_sum {𝕜 E ι : Type*} [NontriviallyNormedField �
         (meromorphicOrderAt_add (hf i (Finset.mem_cons_self i s)) (MeromorphicAt.sum hf'))
 
 end Sum
+
+section PrincipalPart
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜} {x : 𝕜}
+
+/-- **Cancelling a leading term.** If `g` is meromorphic at `x`, of finite order at most the order
+of `f`, then `f - c * g` has larger order than `g` at `x` for a suitable constant `c`. -/
+theorem MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul (hf : MeromorphicAt f x)
+    (hg : MeromorphicAt g x) (hg' : meromorphicOrderAt g x ≠ ⊤)
+    (hle : meromorphicOrderAt g x ≤ meromorphicOrderAt f x) :
+    ∃ c : 𝕜, meromorphicOrderAt g x < meromorphicOrderAt (fun z ↦ f z - c * g z) x := by
+  have hq : MeromorphicAt (fun z ↦ f z / g z) x := hf.fun_div hg
+  have hq' : 0 ≤ meromorphicOrderAt (fun z ↦ f z / g z) x := by
+    rw [fun_meromorphicOrderAt_div hf hg,
+      ← LinearOrderedAddCommGroupWithTop.sub_self_eq_zero_of_ne_top hg']
+    exact (LinearOrderedAddCommGroupWithTop.sub_le_sub_iff_left_of_ne_top hg').mpr hle
+  obtain ⟨c, hc⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg hq hq'
+  have hd : 0 < meromorphicOrderAt (fun z ↦ f z / g z - c) x :=
+    (tendsto_zero_iff_meromorphicOrderAt_pos (hq.fun_sub analyticAt_const.meromorphicAt)).mp
+      (by simpa using hc.sub_const c)
+  have hEq : (fun z ↦ f z - c * g z) =ᶠ[𝓝[≠] x] fun z ↦ (f z / g z - c) * g z := by
+    filter_upwards [(meromorphicOrderAt_ne_top_iff_eventually_ne_zero hg).mp hg'] with z hz
+    rw [sub_mul, div_mul_cancel₀ _ hz]
+  refine ⟨c, ?_⟩
+  rw [meromorphicOrderAt_congr hEq,
+    fun_meromorphicOrderAt_mul (hq.fun_sub analyticAt_const.meromorphicAt) hg]
+  simpa only [zero_add] using WithTop.add_lt_add_right hg' hd
+
+/-- **Matching a principal part.** If `g j` has a pole of order exactly `j + 1` at `x` for every
+`j < n`, then every function of order at least `-n` at `x` differs from a combination
+`∑_{j < n} c j * g j` by a function of nonnegative order at `x`. -/
+theorem TauCeti.exists_meromorphicOrderAt_sub_sum_mul_nonneg {g : ℕ → 𝕜 → 𝕜} {n : ℕ}
+    (hg : ∀ j < n, meromorphicOrderAt (g j) x = ((-(j + 1) : ℤ) : WithTop ℤ))
+    (hf : ((-n : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f x) :
+    ∃ c : ℕ → 𝕜, 0 ≤ meromorphicOrderAt (fun z ↦ f z - ∑ j ∈ Finset.range n, c j * g j z) x := by
+  induction n generalizing f with
+  | zero => exact ⟨0, by simpa using hf⟩
+  | succ n ih =>
+    -- Remove the term of order `-(n + 1)` of `f`, then match the rest by induction.
+    obtain ⟨a, ha⟩ : ∃ a : 𝕜,
+        ((-n : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (fun z ↦ f z - a * g n z) x := by
+      by_cases hfn : ((-n : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f x
+      · exact ⟨0, by simpa using hfn⟩
+      have hgn := hg n n.lt_succ_self
+      -- `f` has order exactly `-(n + 1)` at `x`
+      have hfo : meromorphicOrderAt f x = ((-(n + 1) : ℤ) : WithTop ℤ) := by
+        cases h : meromorphicOrderAt f x with
+        | top => simp [h] at hfn
+        | coe k =>
+          rw [h, WithTop.coe_le_coe] at hf hfn
+          rw [WithTop.coe_inj]
+          omega
+      have hfm : MeromorphicAt f x :=
+        meromorphicAt_of_meromorphicOrderAt_ne_zero (by rw [hfo]; norm_cast)
+      have hgm : MeromorphicAt (g n) x :=
+        meromorphicAt_of_meromorphicOrderAt_ne_zero (by rw [hgn]; norm_cast)
+      obtain ⟨a, ha⟩ := hfm.exists_lt_meromorphicOrderAt_sub_mul hgm (by simp [hgn])
+        (by rw [hgn, hfo])
+      refine ⟨a, ?_⟩
+      rw [hgn] at ha
+      cases h : meromorphicOrderAt (fun z ↦ f z - a * g n z) x with
+      | top => exact le_top
+      | coe k =>
+        rw [h, WithTop.coe_lt_coe] at ha
+        rw [WithTop.coe_le_coe]
+        omega
+    obtain ⟨c, hc⟩ := ih (fun j hj ↦ hg j (by omega)) ha
+    refine ⟨Function.update c n a, ?_⟩
+    convert hc using 2
+    funext z
+    rw [Finset.sum_range_succ, Function.update_self,
+      Finset.sum_congr rfl fun j hj ↦ by rw [Function.update_of_ne (Finset.mem_range.1 hj).ne]]
+    ring
+
+/-- **Uniqueness of the matching.** If `g j` has a pole of order exactly `j + 1` at `x` for every
+`j < n`, and the combination `∑_{j < n} c j * g j` has nonnegative order at `x`, then every
+coefficient `c j` with `j < n` is `0`. -/
+theorem TauCeti.eq_zero_of_meromorphicOrderAt_sum_mul_nonneg {g : ℕ → 𝕜 → 𝕜} {n : ℕ}
+    {c : ℕ → 𝕜} (hg : ∀ j < n, meromorphicOrderAt (g j) x = ((-(j + 1) : ℤ) : WithTop ℤ))
+    (h : 0 ≤ meromorphicOrderAt (fun z ↦ ∑ j ∈ Finset.range n, c j * g j z) x) :
+    ∀ j < n, c j = 0 := by
+  have hgm (j : ℕ) (hj : j < n) : MeromorphicAt (g j) x :=
+    meromorphicAt_of_meromorphicOrderAt_ne_zero (by rw [hg j hj]; norm_cast)
+  classical
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- The terms with `j < n` have order at least `-n`, so the term `c n * g n` has order at
+    -- least `-n` too, which forces `c n = 0`.
+    have hS : ((-n : ℤ) : WithTop ℤ) ≤
+        meromorphicOrderAt (fun z ↦ ∑ j ∈ Finset.range n, c j * g j z) x := by
+      rw [← Finset.sum_fn]
+      refine le_meromorphicOrderAt_sum
+        (fun j hj ↦ (MeromorphicAt.const _ x).fun_mul (hgm j (by simp at hj; omega)))
+        fun j hj ↦ ?_
+      have hj : j < n := Finset.mem_range.1 hj
+      rw [fun_meromorphicOrderAt_mul (MeromorphicAt.const _ x) (hgm j (by omega)),
+        hg j (by omega), meromorphicOrderAt_const]
+      split_ifs
+      · simp
+      · rw [zero_add, WithTop.coe_le_coe]
+        omega
+    have hn : c n = 0 := by
+      by_contra hcn
+      have hlt : meromorphicOrderAt (fun z ↦ c n * g n z) x <
+          meromorphicOrderAt (fun z ↦ ∑ j ∈ Finset.range n, c j * g j z) x := by
+        refine lt_of_lt_of_le ?_ hS
+        rw [fun_meromorphicOrderAt_mul (MeromorphicAt.const _ x) (hgm n n.lt_succ_self),
+          hg n n.lt_succ_self, meromorphicOrderAt_const]
+        simp only [hcn, ↓reduceIte, zero_add, WithTop.coe_lt_coe]
+        omega
+      have hsum : (fun z ↦ ∑ j ∈ Finset.range (n + 1), c j * g j z) =
+          (fun z ↦ c n * g n z) + fun z ↦ ∑ j ∈ Finset.range n, c j * g j z := by
+        ext z
+        simp [Finset.sum_range_succ, add_comm]
+      rw [hsum, meromorphicOrderAt_add_eq_left_of_lt
+        (MeromorphicAt.fun_sum fun j hj ↦ (MeromorphicAt.const _ x).fun_mul
+          (hgm j (by simp at hj; omega))) hlt,
+        fun_meromorphicOrderAt_mul (MeromorphicAt.const _ x) (hgm n n.lt_succ_self),
+        hg n n.lt_succ_self, meromorphicOrderAt_const] at h
+      simp only [hcn, ↓reduceIte, zero_add] at h
+      exact absurd h (by norm_cast)
+    have h' : 0 ≤ meromorphicOrderAt (fun z ↦ ∑ j ∈ Finset.range n, c j * g j z) x := by
+      simpa [Finset.sum_range_succ, hn] using h
+    intro j hj
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+    · exact ih (fun j hj ↦ hg j (by omega)) h' (fun j hj ↦ hgm j (by omega)) j hj
+    · exact hn
+
+end PrincipalPart
 
 end

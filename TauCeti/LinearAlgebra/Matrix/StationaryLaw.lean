@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Digraph.Arborescence
 public import TauCeti.LinearAlgebra.Matrix.Communication
 
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -35,8 +36,14 @@ at least every total jump rate: that matrix is irreducible
 is fixed by it (`Matrix.vecMul_uniformized_eq_self_iff`). All statements hold over any linearly
 ordered field.
 
+Together, existence and uniqueness give the Markov chain tree theorem for Q-matrices: the
+stationary law is the vector of arborescence sums of the rates divided by their total. An
+arborescence uses no diagonal entry, so only the off-diagonal rates enter this formula.
+
 ## Main results
 
+* `Matrix.IsMetzler.arborescenceSum_pos`: the arborescence sums of an irreducible generator with
+  nonnegative off-diagonal entries, such as an irreducible Q-matrix, are strictly positive.
 * `Matrix.IsQMatrix.exists_stationary`: an irreducible Q-matrix on a nonempty set of states has a
   stationary vector with strictly positive entries summing to one.
 * `Matrix.IsQMatrix.exists_eq_smul_of_vecMul_eq_zero`: every stationary vector of an irreducible
@@ -47,6 +54,10 @@ ordered field.
   strictly positive entries.
 * `Matrix.IsQMatrix.existsUnique_stationary`: an irreducible Q-matrix on a nonempty set of states
   has exactly one stationary law.
+* `Matrix.IsQMatrix.eq_arborescenceSum_div_of_vecMul_eq_zero`: a stationary vector whose entries
+  sum to one is the vector of arborescence sums divided by their total.
+* `Matrix.IsQMatrix.stationary_iff_eq_arborescenceSum_div`: the Markov chain tree theorem for an
+  irreducible Q-matrix, the formula for its stationary law.
 
 ## References
 
@@ -56,6 +67,8 @@ ordered field.
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, second edition, American
   Mathematical Society, 2017, Section 20.1, for the uniformized matrix `1 + r⁻¹ • Q` and its
   stationary vectors.
+* R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press,
+  2016, §4.4 and Exercise 4.12 (the Markov chain tree theorem for stochastic matrices).
 -/
 
 public section
@@ -64,8 +77,22 @@ open Finset
 
 namespace Matrix
 
-variable {n R : Type*} [Fintype n] [Field R] [LinearOrder R]
-  [IsStrictOrderedRing R] {Q : Matrix n n R}
+variable {n R : Type*} [Fintype n]
+
+section IsMetzler
+
+variable [CommSemiring R] [PartialOrder R] [IsStrictOrderedRing R] {Q : Matrix n n R}
+
+/-- The arborescence sums of an irreducible generator with nonnegative off-diagonal entries are
+strictly positive: every state reaches the root through positive off-diagonal rates. -/
+theorem IsMetzler.arborescenceSum_pos [DecidableEq n] (hQ : Q.IsMetzler)
+    (hirr : Q.IsIrreducibleGenerator) (i : n) : 0 < TauCeti.arborescenceSum Q i :=
+  TauCeti.arborescenceSum_pos_of_reflTransGen (fun _ _ h ↦ hQ.apply_nonneg h)
+    fun j ↦ leadsTo_iff_reflTransGen_pos.mp (isIrreducibleGenerator_iff.mp hirr j i)
+
+end IsMetzler
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] {Q : Matrix n n R}
 
 /-- A rate at least every total jump rate of a Q-matrix makes its uniformized matrix irreducible
 and the stationary vectors of `Q` its fixed vectors; this packages the transposed form used with
@@ -87,24 +114,33 @@ private theorem IsQMatrix.exists_isIrreducible_transpose (hQ : Q.IsQMatrix)
   · rw [mulVec_transpose, one_smul]
     exact (vecMul_uniformized_eq_self_iff hr.ne').mpr hv
 
+/-- The arborescence sums of an irreducible Q-matrix, divided by their total, form a stationary
+vector with strictly positive entries summing to one. -/
+private theorem IsQMatrix.stationary_arborescenceSum_div [DecidableEq n] [Nonempty n]
+    (hQ : Q.IsQMatrix) (hirr : Q.IsIrreducibleGenerator) :
+    (∀ i, 0 < TauCeti.arborescenceSum Q i / ∑ j, TauCeti.arborescenceSum Q j) ∧
+      ∑ i, TauCeti.arborescenceSum Q i / ∑ j, TauCeti.arborescenceSum Q j = 1 ∧
+      (fun i ↦ TauCeti.arborescenceSum Q i / ∑ j, TauCeti.arborescenceSum Q j) ᵥ* Q = 0 := by
+  set a : n → R := TauCeti.arborescenceSum Q
+  have hpos := hQ.isMetzler.arborescenceSum_pos hirr
+  have hsum : 0 < ∑ i, a i := sum_pos (fun i _ ↦ hpos i) univ_nonempty
+  refine ⟨fun i ↦ div_pos (hpos i) hsum, ?_, ?_⟩
+  · rw [← sum_div, div_self hsum.ne']
+  · -- The weights of `TauCeti.arborescenceSum_vecMul_of_sum_eq_zero` are the entries of `Q`, and
+    -- `Matrix.of` is the identity on them.
+    have ha0 : a ᵥ* Q = 0 := TauCeti.arborescenceSum_vecMul_of_sum_eq_zero hQ.sum_apply_eq_zero
+    have ha : (fun i ↦ a i / ∑ j, a j) = (∑ j, a j)⁻¹ • a :=
+      funext fun i ↦ by rw [Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
+    rw [ha, smul_vecMul, ha0, smul_zero]
+
 /-- **Existence of a stationary law.** An irreducible Q-matrix on a nonempty set of states has a
 stationary vector `π`, `π ᵥ* Q = 0`, whose entries are strictly positive and sum to one. -/
 theorem IsQMatrix.exists_stationary [Nonempty n] (hQ : Q.IsQMatrix)
     (hirr : Q.IsIrreducibleGenerator) :
     ∃ π : n → R, (∀ i, 0 < π i) ∧ ∑ i, π i = 1 ∧ π ᵥ* Q = 0 := by
   classical
-  -- The vector of arborescence sums of the rates is stationary and strictly positive.
-  set a : n → R := TauCeti.arborescenceSum Q
-  have ha (i : n) : 0 < a i :=
-    TauCeti.arborescenceSum_pos_of_reflTransGen (fun _ _ h ↦ hQ.isMetzler.apply_nonneg h)
-      fun j ↦ leadsTo_iff_reflTransGen_pos.mp (isIrreducibleGenerator_iff.mp hirr j i)
-  have hsum : 0 < ∑ i, a i := sum_pos (fun i _ ↦ ha i) univ_nonempty
-  refine ⟨(∑ i, a i)⁻¹ • a, fun i ↦ mul_pos (inv_pos.mpr hsum) (ha i), ?_, ?_⟩
-  · simp [← mul_sum, hsum.ne']
-  · -- The weights of `TauCeti.arborescenceSum_vecMul_of_sum_eq_zero` are the entries of `Q`, and
-    -- `Matrix.of` is the identity on them.
-    have ha0 : a ᵥ* Q = 0 := TauCeti.arborescenceSum_vecMul_of_sum_eq_zero hQ.sum_apply_eq_zero
-    rw [smul_vecMul, ha0, smul_zero]
+  -- The vector of arborescence sums of the rates, normalized, is such a vector.
+  exact ⟨_, hQ.stationary_arborescenceSum_div hirr⟩
 
 /-- The stationary vectors of an irreducible Q-matrix form a line: every vector `w` with
 `w ᵥ* Q = 0` is a multiple of any nonzero vector `v` with `v ᵥ* Q = 0`. -/
@@ -150,13 +186,37 @@ theorem IsQMatrix.existsUnique_stationary [Nonempty n] (hQ : Q.IsQMatrix)
   exact ⟨π, ⟨fun i ↦ (hπ i).le, hsum, hπQ⟩,
     fun ν ⟨_, hνsum, hνQ⟩ ↦ hQ.eq_of_vecMul_eq_zero hirr hνsum hνQ hsum hπQ⟩
 
+/-- For an irreducible Q-matrix, a stationary vector whose entries sum to one, of any sign a
+priori, is the vector of arborescence sums of `Q` divided by their total. -/
+theorem IsQMatrix.eq_arborescenceSum_div_of_vecMul_eq_zero [DecidableEq n] (hQ : Q.IsQMatrix)
+    (hirr : Q.IsIrreducibleGenerator) {π : n → R} (hπ : ∑ i, π i = 1) (hπQ : π ᵥ* Q = 0)
+    (i : n) : π i = TauCeti.arborescenceSum Q i / ∑ j, TauCeti.arborescenceSum Q j := by
+  have : Nonempty n := ⟨i⟩
+  obtain ⟨-, hsum, hQ0⟩ := hQ.stationary_arborescenceSum_div hirr
+  exact congr_fun (hQ.eq_of_vecMul_eq_zero hirr hπ hπQ hsum hQ0) i
+
+/-- **The Markov chain tree theorem for a Q-matrix.** A vector is a stationary law of an
+irreducible Q-matrix on a nonempty set of states, that is, it has nonnegative entries summing to
+one and `π ᵥ* Q = 0`, exactly when its entries are the arborescence sums of `Q` divided by their
+total. -/
+theorem IsQMatrix.stationary_iff_eq_arborescenceSum_div [DecidableEq n] [Nonempty n]
+    (hQ : Q.IsQMatrix) (hirr : Q.IsIrreducibleGenerator) (π : n → R) :
+    ((∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1 ∧ π ᵥ* Q = 0) ↔
+      ∀ i, π i = TauCeti.arborescenceSum Q i / ∑ j, TauCeti.arborescenceSum Q j := by
+  refine ⟨fun ⟨_, hsum, hπQ⟩ ↦ hQ.eq_arborescenceSum_div_of_vecMul_eq_zero hirr hsum hπQ,
+    fun h ↦ ?_⟩
+  obtain rfl := funext h
+  obtain ⟨hpos, hsum, hQ0⟩ := hQ.stationary_arborescenceSum_div hirr
+  exact ⟨fun i ↦ (hpos i).le, hsum, hQ0⟩
+
 section Examples
 
 /-! ### Examples
 
-The two-state Q-matrix `[[-1, 1], [2, -2]]` is irreducible, and its stationary law is
-`(2/3, 1/3)`. Irreducibility is needed for uniqueness: for the zero matrix on two states, which is
-a Q-matrix but not an irreducible generator, every probability vector is stationary. -/
+The two-state Q-matrix `[[-1, 1], [2, -2]]` is irreducible, and its arborescence sums are `2`
+and `1`, so its stationary law is `(2/3, 1/3)`. Irreducibility is needed for uniqueness: for the
+zero matrix on two states, which is a Q-matrix but not an irreducible generator, every probability
+vector is stationary. -/
 
 example (π : Fin 2 → ℚ) :
     ((∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1 ∧ π ᵥ* !![-1, 1; 2, -2] = 0) ↔ π = ![2 / 3, 1 / 3] := by
@@ -168,12 +228,13 @@ example (π : Fin 2 → ℚ) :
     have h10 : (!![-1, 1; 2, -2] : Matrix (Fin 2) (Fin 2) ℚ).LeadsTo 1 0 := leadsTo_of_pos (by simp)
     simp only [Fin.forall_fin_two]
     exact ⟨⟨LeadsTo.refl _ _, h01⟩, h10, LeadsTo.refl _ _⟩
-  have hstat : (∀ i, (0 : ℚ) ≤ ![2 / 3, 1 / 3] i) ∧ ∑ i, ![(2 : ℚ) / 3, 1 / 3] i = 1 ∧
-      ![(2 : ℚ) / 3, 1 / 3] ᵥ* !![-1, 1; 2, -2] = 0 := by
-    refine ⟨by norm_num [Fin.forall_fin_two], by norm_num, ?_⟩
-    ext i
-    fin_cases i <;> norm_num [vecMul, dotProduct]
-  exact ⟨fun h ↦ (hQ.existsUnique_stationary hirr).unique h hstat, fun h ↦ h ▸ hstat⟩
+  have h0 : TauCeti.arborescenceSum (!![-1, 1; 2, -2] : Matrix (Fin 2) (Fin 2) ℚ) 0 = 2 :=
+    (TauCeti.arborescenceSum_fin_two_zero _).trans (by simp)
+  have h1 : TauCeti.arborescenceSum (!![-1, 1; 2, -2] : Matrix (Fin 2) (Fin 2) ℚ) 1 = 1 :=
+    (TauCeti.arborescenceSum_fin_two_one _).trans (by simp)
+  rw [hQ.stationary_iff_eq_arborescenceSum_div hirr, Fin.forall_fin_two, Fin.sum_univ_two, h0,
+    h1, funext_iff, Fin.forall_fin_two]
+  norm_num
 
 example : ∃ π ν : Fin 2 → ℚ, π ≠ ν ∧
     ((∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1 ∧ π ᵥ* (0 : Matrix (Fin 2) (Fin 2) ℚ) = 0) ∧

@@ -136,7 +136,7 @@ theorem exists_int_forall_sliceMoment_cutoffCurrent_eq (hα : ContDiff ℝ 2 α)
   -- A continuous function with values in `2π ℤ` is locally constant, hence constant.
   have hloc : IsLocallyConstant f := by
     refine (IsLocallyConstant.iff_eventually_eq f).2 fun z ↦ ?_
-    obtain ⟨n₀, hn₀⟩ := (hf.tendsto z).exists_eventually_eq_mul_intCast Real.two_pi_pos
+    obtain ⟨n₀, hn₀⟩ := (hf.tendsto z).exists_eventually_eq_mul_intCast
       (Eventually.of_forall hint)
     exact hn₀.mono fun y hy ↦ hy.trans (mem_of_mem_nhds hn₀).symm
   obtain ⟨n, hn⟩ := hint 0

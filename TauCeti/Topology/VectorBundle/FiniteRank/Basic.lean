@@ -318,6 +318,15 @@ theorem continuous_trivial_snd :
     Continuous fun p : (trivial 𝕜 B n).core.TotalSpace ↦ (p.snd : Fin n → 𝕜) :=
   (continuous_trivial_iff.1 continuous_id).2
 
+/-- A bundle map `f` out of a trivial core applied to a fixed coordinate vector `v` is a continuous
+section `x ↦ f x v` of the target. In particular a bundle map out of the trivial line core
+`trivial 𝕜 B 1` is a continuous section, its value on the constant vector `1`. -/
+theorem continuous_mk_fiberMap_of_trivial (f : trivial 𝕜 B n ⟶ A) (v : Fin n → 𝕜) :
+    Continuous fun x ↦ TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) x (f.fiberMap x v) :=
+  (f.continuous_totalSpaceMap.comp (continuous_trivial_iff.2 ⟨continuous_id, continuous_const⟩)
+    (f := fun x ↦ (⟨x, v⟩ : (trivial 𝕜 B n).core.TotalSpace))).congr fun x ↦
+      CoordinateHom.totalSpaceMap_mk f x v
+
 /-- The fibre maps of a bundle map into a trivial core form a continuous map from the source total
 space to the coordinate space. -/
 theorem continuous_fiberMap_trivial (f : A ⟶ trivial 𝕜 B n) :

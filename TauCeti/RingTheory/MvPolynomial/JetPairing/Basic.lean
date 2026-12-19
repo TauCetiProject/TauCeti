@@ -255,7 +255,7 @@ theorem jetPairing_monomial_monomial_le [CommRing R] [PartialOrder R] [IsOrdered
     by_cases hα : β = α
     · simp only [hα, ↓reduceIte, ← Int.cast_mul, ← Units.val_mul]
       rcases Int.units_eq_one_or (ε * ε') with h | h <;> simp [h, neg_le_self zero_le_one]
-    · simp [hα]
+    · simp [Ne.symm hα]
   have hnn : 0 ≤ (α.prod fun _ k ↦ (k.factorial : R)) :=
     Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _
   exact (mul_le_mul_of_nonneg_right hcoeff hnn).trans (by simpa only [one_mul] using hfac)

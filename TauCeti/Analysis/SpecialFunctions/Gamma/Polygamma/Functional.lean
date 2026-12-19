@@ -127,7 +127,7 @@ theorem polygamma_mul_nat {n m : ℕ} (hn : 1 ≤ n) {z : ℂ} (hz : ∀ j : ℕ
     field_simp
   have hparts := hasSum_sum (s := univ) fun (k : Fin m) _ =>
     (hasSum_polygamma hn (hk k)).mul_left ((m : ℂ) ^ (n + 1))⁻¹
-  have hsum := HasSum.sum_fin_add_add_nat (hasSum_polygamma hn (z := m * z) hz) m
+  have hsum := (hasSum_polygamma hn (z := m * z) hz).sum_fin_mul_add_nat m
   rw [hsum.unique (by simpa only [hterm] using hparts), ← mul_sum,
     Fin.sum_univ_eq_sum_range (fun k => polygamma n (z + k / m))]
 

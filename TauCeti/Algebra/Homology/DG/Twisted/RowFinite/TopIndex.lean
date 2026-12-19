@@ -23,9 +23,12 @@ twisting term strictly lowers the index.
 This file shows that the coefficients of `f` at the generators of index `p` detect whether `f`
 can be pushed one stage down: `f - D g` lies in `F_{p-1}` for some `g ∈ F_p` exactly when every
 coefficient of `f` at a generator of index `p` is a boundary of `ℳ`
-(`TauCeti.RowFiniteTwistingCocycle.exists_sub_coefficientDifferential_mem_iff`). For a cycle `f`
-this says that its class comes from `F_{p-1}` through `F_p` exactly when its components at the
-generators of index `p`, which are cycles of `ℳ`
+(`TauCeti.RowFiniteTwistingCocycle.exists_sub_coefficientDifferential_mem_iff`). This holds more
+generally for a filtration by any index on the generators under which no generator of index at
+most `p` involves a generator of index at least `p` in its row, as for a relative cell filtration
+that puts base generators below every cell. For a cycle `f` this says that its class comes from
+`F_{p-1}` through `F_p` exactly when its components at the generators of index `p`, which are
+cycles of `ℳ`
 (`TauCeti.RowFiniteTwistingCocycle.dM_apply_eq_zero_of_coefficientDifferential_eq_zero`), vanish
 in the homology of `ℳ`. When the
 indices are bounded by `p`, every vector lies in `F_p` and this is the statement for the whole
@@ -99,41 +102,49 @@ theorem dM_apply_eq_zero_of_coefficientDifferential_eq_zero {p : ℤ} {f : P →
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p)
     (hdf : m.coefficientDifferential hM f = 0) {x : P} (hx : ind x = p) :
     dM (f x) = 0 := by
-  rw [← m.coefficientDifferential_apply_of_eq hM hm hf hx, hdf, Finsupp.zero_apply]
+  rw [← m.coefficientDifferential_apply_of_eq hM hm hf hx, hdf, zero_apply]
 
-/-- An elementary vector at a generator `x` of index `p` whose coefficient is a boundary
-`dM β` is congruent to a vector of `F_{p-1}` modulo the boundary of the vector `single x β` of
-`F_p`. -/
-private theorem exists_single_sub_coefficientDifferential_mem {p : ℤ} {x : P} (hx : ind x = p)
-    {β : M} :
-    ∃ g ∈ rowFiniteIndexFiltration (R := R) ind p,
+omit hm in
+/-- An elementary vector at a generator `x` of index `p` for an index `φ` whose coefficient is a
+boundary `dM β` is congruent to a vector of `F_{p-1}` modulo the boundary of the vector
+`single x β` of `F_p`, provided no generator of index at most `p` involves one of index at least
+`p` in its row. -/
+private theorem exists_single_sub_coefficientDifferential_mem {φ : P → ℤ} {p : ℤ}
+    (hm : ∀ x y, φ x ≤ p → p ≤ φ y → m.m x y = 0) {x : P} (hx : φ x = p) {β : M} :
+    ∃ g ∈ rowFiniteIndexFiltration (R := R) φ p,
       Finsupp.single x (dM β) - m.coefficientDifferential hM g ∈
-        rowFiniteIndexFiltration (R := R) ind (p - 1) := by
-  refine ⟨Finsupp.single x β, (mem_rowFiniteIndexFiltration_iff ind).2 fun y hy ↦ ?_, ?_⟩
+        rowFiniteIndexFiltration (R := R) φ (p - 1) := by
+  refine ⟨Finsupp.single x β, (mem_rowFiniteIndexFiltration_iff φ).2 fun y hy ↦ ?_,
+    (mem_rowFiniteIndexFiltration_iff φ).2 fun z hz ↦ ?_⟩
   · exact Finsupp.single_eq_of_ne (by rintro rfl; omega)
-  · have := neg_mem (m.coefficientDifferential_single_sub_mem hM hm x β)
-    rwa [neg_sub, hx] at this
+  · rw [← neg_sub, _root_.neg_apply,
+      m.coefficientDifferential_single_sub_apply_of_m_eq_zero hM x β (hm x z hx.le (by omega)),
+      neg_zero]
 
-/-- **The coefficients at the generators of top index detect the lower stage.** For a one-sided
-cocycle and a vector `f` of the stage `F_p` of the index filtration, `f - D g` lies in `F_{p-1}`
-for some `g ∈ F_p` exactly when the coefficient of `f` at every generator of index `p` is a
-boundary of the coefficient module. -/
-theorem exists_sub_coefficientDifferential_mem_iff {p : ℤ} {f : P →₀ M}
-    (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) :
-    (∃ g ∈ rowFiniteIndexFiltration (R := R) ind p,
-        f - m.coefficientDifferential hM g ∈ rowFiniteIndexFiltration (R := R) ind (p - 1)) ↔
-      ∀ x, ind x = p → f x ∈ LinearMap.range dM := by
+omit hm in
+/-- **The coefficients at the generators of top index detect the lower stage.** Let `φ` be an index
+on the generators such that no generator of index at most `p` involves a generator of index at
+least `p` in its row, as for a one-sided cocycle filtered by its own index. For a vector `f` of the
+stage `F_p` of the filtration by `φ`, `f - D g` lies in `F_{p-1}` for some `g ∈ F_p` exactly when
+the coefficient of `f` at every generator of index `p` is a boundary of the coefficient module. -/
+theorem exists_sub_coefficientDifferential_mem_iff {φ : P → ℤ} {p : ℤ}
+    (hm : ∀ x y, φ x ≤ p → p ≤ φ y → m.m x y = 0) {f : P →₀ M}
+    (hf : f ∈ rowFiniteIndexFiltration (R := R) φ p) :
+    (∃ g ∈ rowFiniteIndexFiltration (R := R) φ p,
+        f - m.coefficientDifferential hM g ∈ rowFiniteIndexFiltration (R := R) φ (p - 1)) ↔
+      ∀ x, φ x = p → f x ∈ LinearMap.range dM := by
   classical
   refine ⟨fun ⟨g, hg, hfg⟩ x hx ↦ ⟨g x, ?_⟩, fun h ↦ ?_⟩
   · -- At `x` the vector `f - D g` of `F_{p-1}` vanishes, and `D g` is `dM (g x)` there.
-    have := (mem_rowFiniteIndexFiltration_iff ind).1 hfg x (by omega)
-    rwa [Finsupp.sub_apply, sub_eq_zero, m.coefficientDifferential_apply_of_eq hM hm hg hx,
-      eq_comm] at this
+    have := (mem_rowFiniteIndexFiltration_iff φ).1 hfg x (by omega)
+    rwa [sub_apply, sub_eq_zero, m.coefficientDifferential_apply_of_forall_m_eq_zero hM
+      fun y hy ↦ hm y x (le_of_not_gt fun h ↦ hy ((mem_rowFiniteIndexFiltration_iff φ).1 hg y h))
+        hx.ge, eq_comm] at this
   · -- Push each elementary vector `single x (f x)` of `f` down separately and sum.
-    have hx (x : P) : ∃ g ∈ rowFiniteIndexFiltration (R := R) ind p,
+    have hx (x : P) : ∃ g ∈ rowFiniteIndexFiltration (R := R) φ p,
         Finsupp.single x (f x) - m.coefficientDifferential hM g ∈
-          rowFiniteIndexFiltration (R := R) ind (p - 1) := by
-      by_cases hxp : ind x = p
+          rowFiniteIndexFiltration (R := R) φ (p - 1) := by
+      by_cases hxp : φ x = p
       · obtain ⟨β, hβ⟩ := h x hxp
         rw [← hβ]
         exact exists_single_sub_coefficientDifferential_mem hM hm hxp
@@ -143,8 +154,8 @@ theorem exists_sub_coefficientDifferential_mem_iff {p : ℤ} {f : P →₀ M}
         · rw [hfx, Finsupp.single_zero]
           exact zero_mem _
         -- A nonzero coefficient of `f ∈ F_p` sits at a generator of index at most `p`.
-        have := not_lt.1 (mt ((mem_rowFiniteIndexFiltration_iff ind).1 hf x) hfx)
-        exact Finsupp.single_mem_supported R _ (show ind x ≤ p - 1 by omega)
+        have := not_lt.1 (mt ((mem_rowFiniteIndexFiltration_iff φ).1 hf x) hfx)
+        exact Finsupp.single_mem_supported R _ (show φ x ≤ p - 1 by omega)
     choose g hg hfg using hx
     refine ⟨f.sum fun x _ ↦ g x, Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ hg x, ?_⟩
     have hsum : (f.sum fun x α ↦ Finsupp.single x α - m.coefficientDifferential hM (g x)) =
@@ -163,7 +174,7 @@ theorem exists_sub_coefficientDifferential_mem_iff_of_unique {p : ℤ} {x : P} (
     (∃ g ∈ rowFiniteIndexFiltration (R := R) ind p,
         f - m.coefficientDifferential hM g ∈ rowFiniteIndexFiltration (R := R) ind (p - 1)) ↔
       f x ∈ LinearMap.range dM := by
-  rw [exists_sub_coefficientDifferential_mem_iff hM hm hf]
+  rw [exists_sub_coefficientDifferential_mem_iff hM (fun x y hx hy ↦ hm x y (hx.trans hy)) hf]
   exact ⟨fun h ↦ h x hx, fun h y hy ↦ hxu y hy ▸ h⟩
 
 end TauCeti.RowFiniteTwistingCocycle
@@ -202,8 +213,10 @@ theorem forall_mem_range_iff_forall_coefficientMap_mem_range {p : ℤ} (hP : ∀
     (mem_rowFiniteIndexFiltration_iff indP).2 fun x hx ↦ absurd (hP x) (not_le.2 hx)
   have hFQ (g : Q →₀ M) : g ∈ rowFiniteIndexFiltration (R := R) indQ p :=
     (mem_rowFiniteIndexFiltration_iff indQ).2 fun y hy ↦ absurd (hQ y) (not_le.2 hy)
-  rw [← exists_sub_coefficientDifferential_mem_iff hM hmP (hFP f),
-    ← exists_sub_coefficientDifferential_mem_iff hM hmQ (hFQ _)]
+  rw [← exists_sub_coefficientDifferential_mem_iff hM
+      (fun x y hx hy ↦ hmP x y (hx.trans hy)) (hFP f),
+    ← exists_sub_coefficientDifferential_mem_iff hM (fun x y hx hy ↦ hmQ x y (hx.trans hy))
+      (hFQ _)]
   refine ⟨fun ⟨g, _, hg⟩ ↦ ⟨H.ν.coefficientMap g, hFQ _, ?_⟩, fun ⟨g, _, hg⟩ ↦
     ⟨H.ν'.coefficientMap g - H.homP.coefficientHomotopy ℳ f, hFP _, ?_⟩⟩
   · -- `ν f - D (ν g) = ν (f - D g)`, and `ν` preserves `F_{p-1}`.

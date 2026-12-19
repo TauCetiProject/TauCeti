@@ -117,11 +117,11 @@ private theorem unit_coordinates_action (g : G) (z : E) :
 
 private def unitCoordinate (f : Representation.IntertwiningMap (V).ρ ρ) (i : ι) : End A :=
   End.of (forget₂HomLinearEquiv A A ((Rep.homLinearEquiv V V).symm
-    { toLinearMap := (Finsupp.lapply i).comp ((e).toLinearMap.comp f.toLinearMap)
+    { toLinearMap := (FunLike.evalLinearMap _ _ i).comp ((e).toLinearMap.comp f.toLinearMap)
       isIntertwining' := fun g => by
         ext x
         have h := congrArg (fun z => e z i) (f.isIntertwining _ _ g x)
-        simpa only [LinearMap.comp_apply, Finsupp.lapply_apply, LinearEquiv.coe_toLinearMap,
+        simpa only [LinearMap.comp_apply, FunLike.evalLinearMap_apply, LinearEquiv.coe_toLinearMap,
           unit_coordinates_action A ρ hρ, Finsupp.mapRange_apply,
           Representation.IntertwiningMap.coe_toLinearMap] using h }))
 

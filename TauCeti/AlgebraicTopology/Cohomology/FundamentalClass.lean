@@ -52,6 +52,9 @@ coefficients (`TopCat.singularKroneckerEquiv`), and `Hₙ(N; ℤ)` is freely gen
   with `[N]` read in `Hₙ(N; ℤ)`.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap`: changing the
   values of `c` along `g : M ⟶ M'` applies `g` to the pairing, `⟨g_* c, f_*[N]⟩ = g ⟨c, f_*[N]⟩`.
+* `TauCeti.HomologicalOrientation.singularKronecker_uliftIntHomologyIso_hom_mapFundamentalClass`:
+  for an integral class whose chains read with coefficients `ULift ℤ` give a class `c` with values
+  read in `ℤ`, its Kronecker pairing with `f_*[N]` is the pairing of `c` read in `ℤ`.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_eq_of_homotopic`: homotopic maps give the
   same pairing.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_neg`: reversing the orientation negates the
@@ -204,6 +207,29 @@ theorem evalFundamentalClass_singularCohomologyValueMap {M' : ModuleCat.{0} ℤ}
   rw [evalFundamentalClass_apply, evalFundamentalClass_apply,
     TopCat.singularKronecker_coefficient_naturality]
   -- Both sides apply the composite of the Kronecker map of `c` with `g` to `f_*[N]`.
+  rfl
+
+open MonoidalCategory in
+/-- **The integral pairing of a class read in `ℤ`.** Let `c ∈ Hⁿ(X; ULift ℤ)` and let `c'` be an
+integral class, with chain coefficients and values `ℤ`, whose chains read with coefficients
+`ULift ℤ` give `c` with its values read in `ℤ` along `ULift ℤ ≅ ℤ`. Then the Kronecker pairing of
+`c'` with `f_*[N]`, read with chain coefficients `ℤ` through `TauCeti.uliftIntHomologyIso`, is the
+evaluation of `c` on `f_*[N]`, read in `ℤ`. -/
+theorem singularKronecker_uliftIntHomologyIso_hom_mapFundamentalClass (f : C(N, X))
+    (c : (TopCat.of X).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
+    (c' : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n)
+    (h : (TopCat.of X).singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ ℤ) uliftIntIso.hom
+        n c' = (TopCat.of X).singularCohomologyValueMap ℤ uliftIntIso.hom n c) :
+    ((TopCat.of X).singularKronecker ℤ n c').hom
+        ((uliftIntHomologyIso (TopCat.of X) n).hom.hom (o.mapFundamentalClass hn f)) =
+      (o.evalFundamentalClass hn (ModuleCat.of ℤ (ULift.{0} ℤ)) f c).down := by
+  rw [← uliftIntIso_hom_apply, ← evalFundamentalClass_singularCohomologyValueMap, ← h,
+    evalFundamentalClass_apply, TopCat.singularKronecker_singularCohomologyChainCoefficientMap,
+    uliftIntHomologyIso_hom]
+  -- Both sides apply the Kronecker map of `c'` to the image of `f_*[N]` under the change of chain
+  -- coefficients; they differ only in writing `ℤ` as `𝟙_ (ModuleCat ℤ)` or as `ModuleCat.of ℤ ℤ`,
+  -- which are equal by definition.
   rfl
 
 /-- **Homotopy invariance of the pairing**: homotopic maps give the same evaluation. -/

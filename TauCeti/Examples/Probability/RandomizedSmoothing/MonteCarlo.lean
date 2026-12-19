@@ -144,24 +144,10 @@ example {σ : ℝ} (hσ : 0 < σ) {u : E} (hu : ‖u‖ = 1) (x : E) {C : E → 
     have := sum_classProb hC σ x
     rw [Fin.sum_univ_two, h0] at this
     exact Fin.forall_fin_two.2 ⟨h0, by linarith⟩
-  -- The returned radius `σ Φ⁻¹ (3 / 4)` is positive.
-  have hR : 0 < σ * (gaussianReal 0 1).quantile (3 / 4) := by
-    refine mul_pos hσ ((Measure.lt_quantile_iff _ (by norm_num) (by norm_num)).2 ?_)
-    rw [cdf_gaussianReal_self 0 one_ne_zero]
-    norm_num
-  have hall : ∀ ω : Fin 1 → E, ω ∈ certifyFailure σ C x (C (x + σ • ω 0)) (3 / 4) 1 := by
-    intro ω
-    have hK : hitCount σ C x (C (x + σ • ω 0)) ω = 1 := by
-      simp [hitCount_def, Subsingleton.elim _ (0 : Fin 1)]
-    rw [mem_certifyFailure_iff, hK, cpLower_self (by norm_num) (by norm_num) le_rfl,
-      Nat.cast_one, div_one, Real.rpow_one]
-    refine ⟨by norm_num, fun h => ?_⟩
-    -- At a tie no positive radius is certified.
-    obtain ⟨B, hB⟩ := exists_ne (C (x + σ • ω 0))
-    have := h.classProb_lt hR hB
-    rw [htie, htie] at this
-    exact lt_irrefl _ this
-  simp [hall]
+  -- At a tie no class is strictly the most probable.
+  refine measureReal_certifyFailure_self_eq_one hσ ⟨by norm_num, by norm_num⟩ fun c => ?_
+  obtain ⟨d, hd⟩ := exists_ne c
+  exact ⟨d, hd, (htie c).trans_le (htie d).ge⟩
 
 /- By contrast, the same rule applied to an independent selection sample keeps the failure
 probability at most `3 / 4`. -/

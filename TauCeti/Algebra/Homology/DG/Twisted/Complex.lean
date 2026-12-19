@@ -94,6 +94,13 @@ theorem mem_twistedTotalGrading_iff {ℳ : ℤ → Submodule R M} {n : ℤ} {f :
   rw [twistedTotalGrading, Submodule.mem_pi]
   simp only [Set.mem_univ, true_implies]
 
+/-- Moving the grading of the generators by a constant `c` moves the total grading by `c`. -/
+theorem twistedTotalGrading_eq_of_add {ℳ : ℤ → Submodule R M} {ind' : P → ℤ} {c : ℤ}
+    (hc : ∀ x, ind' x = ind x + c) (n : ℤ) :
+    twistedTotalGrading ℳ ind' n = twistedTotalGrading ℳ ind (n + c) := by
+  ext f
+  simp only [mem_twistedTotalGrading_iff, hc, add_assoc, add_comm c]
+
 /-- Restriction from `P` to a set `S` of generators preserves the total degree. -/
 theorem domRestrict_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : ℤ} (S : Set P)
     {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
@@ -411,6 +418,17 @@ theorem twistedCochainComplexXEquiv_d_of_add_one_eq {n n' : ℤ} (hn : n + 1 = n
       twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) := by
   unfold twistedCochainComplexXEquiv
   exact gradedCochainComplexXEquiv_d_of_add_one_eq hn f
+
+/-- Under `twistedCochainComplexXEquiv`, the identification `XIsoOfEq` of two equal degrees of the
+twisted complex is the identity of the underlying families. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_XIsoOfEq_hom_apply {n n' : ℤ} (hn : n = n')
+    (f : (twistedCochainComplex hm htw hM).X n) :
+    (twistedCochainComplexXEquiv hm htw hM n'
+        (((twistedCochainComplex hm htw hM).XIsoOfEq hn).hom.hom f) : P → M) =
+      twistedCochainComplexXEquiv hm htw hM n f := by
+  subst hn
+  rfl
 
 /-- Under `twistedCochainComplexXEquiv`, `f` is a cocycle of the twisted complex exactly when its
 twisted differential vanishes. -/

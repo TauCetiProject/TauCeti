@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.NoncrossingPartition.Narayana
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.Trunc
@@ -34,6 +35,8 @@ is the Catalan number `catalan k`.
 
 ## Main results
 
+* `TauCeti.Probability.mk_integral_pow_marchenkoPastur_quadratic_eq_zero`: the moment series
+  `M` of `MP_y` satisfies `y X M² + ((1 - y) X - 1) M + 1 = 0`.
 * `TauCeti.Probability.integral_pow_succ_marchenkoPastur_eq_add`: the quadratic convolution
   recurrence `m_{n + 1} = y ∑_{i + j = n} m_i m_j + (1 - y) m_n` for the moments of `MP_y`.
 * `TauCeti.Probability.integral_pow_card_marchenkoPastur_eq_sum_prod`: for any finite set `s` in a
@@ -210,12 +213,14 @@ private theorem tendsto_aeval_inv_mul_I_atTop_zero (y : ℝ≥0) (n : ℕ) (P G 
   linear_combination -((t : ℂ) * I) ^ n * hFeval + ((t : ℂ) * I) ^ n * hFG_eval -
     ((t : ℂ) * I) ^ n * hQeq + Polynomial.aeval (w t) G * hwn
 
-/-- The moment generating series `M` of `marchenkoPastur y` satisfies the formal quadratic equation
-`y X M² + ((1 - y) X - 1) M + 1 = 0`. -/
-private theorem momentSeries_quadratic_eq_zero (y : ℝ≥0) :
-    PowerSeries.C (y : ℝ) * PowerSeries.X * momentSeries y ^ 2 +
-      (PowerSeries.C (1 - (y : ℝ)) * PowerSeries.X - 1) * momentSeries y + 1 = 0 := by
-  set M := momentSeries y
+/-- The moment generating series `M = ∑_{k ≥ 0} (∫ x ^ k dMP_y) X ^ k` of `marchenkoPastur y`
+satisfies the formal quadratic equation `y X M² + ((1 - y) X - 1) M + 1 = 0`. -/
+theorem mk_integral_pow_marchenkoPastur_quadratic_eq_zero (y : ℝ≥0) :
+    PowerSeries.C (y : ℝ) * PowerSeries.X *
+        (PowerSeries.mk fun k ↦ ∫ x, x ^ k ∂marchenkoPastur y) ^ 2 +
+      (PowerSeries.C (1 - (y : ℝ)) * PowerSeries.X - 1) *
+        (PowerSeries.mk fun k ↦ ∫ x, x ^ k ∂marchenkoPastur y) + 1 = 0 := by
+  set M : ℝ⟦X⟧ := PowerSeries.mk fun k ↦ ∫ x, x ^ k ∂marchenkoPastur y
   set E : ℝ⟦X⟧ := PowerSeries.C (y : ℝ) * PowerSeries.X * M ^ 2 +
     (PowerSeries.C (1 - (y : ℝ)) * PowerSeries.X - 1) * M + 1
   -- Show `coeff n E = 0` for all `n` by strong induction on `n`.
@@ -262,7 +267,8 @@ theorem integral_pow_succ_marchenkoPastur_eq_add (y : ℝ≥0) (n : ℕ) :
       (1 - (y : ℝ)) * ∫ x, x ^ n ∂marchenkoPastur y := by
   have h' : PowerSeries.C (y : ℝ) * (PowerSeries.X * momentSeries y ^ 2) +
       PowerSeries.C (1 - (y : ℝ)) * (PowerSeries.X * momentSeries y) + 1 = momentSeries y := by
-    linear_combination momentSeries_quadratic_eq_zero y
+    unfold momentSeries
+    linear_combination mk_integral_pow_marchenkoPastur_quadratic_eq_zero y
   have h := congrArg (PowerSeries.coeff (n + 1)) h'
   simp only [map_add, PowerSeries.coeff_one, Nat.succ_ne_zero, ↓reduceIte, add_zero,
     PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul] at h
@@ -288,7 +294,8 @@ private theorem subst_cumulantSeries_eq_momentSeries (y : ℝ≥0) :
   simp only [PowerSeries.smul_eq_C_mul] at hsub
   have hM : (1 - PowerSeries.C (y : ℝ) * (PowerSeries.X * momentSeries y)) * momentSeries y =
       1 + PowerSeries.C (1 - (y : ℝ)) * (PowerSeries.X * momentSeries y) := by
-    linear_combination -momentSeries_quadratic_eq_zero y
+    unfold momentSeries
+    linear_combination -mk_integral_pow_marchenkoPastur_quadratic_eq_zero y
   have hunit : IsUnit (1 - PowerSeries.C (y : ℝ) * (PowerSeries.X * momentSeries y)) :=
     PowerSeries.isUnit_iff_constantCoeff.2 (by simp)
   exact hunit.mul_left_cancel (hsub.trans hM.symm)

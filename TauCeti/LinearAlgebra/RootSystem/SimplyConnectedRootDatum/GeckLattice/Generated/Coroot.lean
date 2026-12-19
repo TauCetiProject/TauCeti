@@ -59,13 +59,13 @@ its weight torus into the Geck group generated over `R`. -/
 def geckGeneratedCorootCocharacter (i : Fin t.rank) :
     t.geckGeneratedCoordinateHopfAlgebra ht R →ₐc[R] LaurentPolynomial R :=
   (t.geckGeneratedWeightTorusCoordinateMap ht R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin t.rank →₀ ℤ) i).toMultiplicative
 
 /-- The generated simple cocharacter is the indicated coordinate of the existing weight torus. -/
 theorem geckGeneratedCorootCocharacter_def (i : Fin t.rank) :
     t.geckGeneratedCorootCocharacter ht R i =
       (t.geckGeneratedWeightTorusCoordinateMap ht R).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin t.rank →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The cocharacter is the numbered simple coroot of the named simply connected root datum. -/

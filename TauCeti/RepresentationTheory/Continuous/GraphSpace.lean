@@ -71,6 +71,7 @@ The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is 
   operator.
 * `LinearPMap.graphFstIntertwiningMap`, `LinearPMap.graphSndIntertwiningMap`: the inclusion into
   `E` and the operator `f`, as intertwining maps into `π` and `ρ`.
+* `LinearPMap.IsEquivariant.kerRepresentation`: the restriction of `π` to the kernel of `f`.
 * `LinearPMap.kerRepresentationGraphSndEquiv`: the kernel representation of
   `LinearPMap.graphSndIntertwiningMap` is the restriction of `π` to the kernel of `f`.
 * `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`: equivariant closed operators
@@ -166,6 +167,17 @@ theorem IsEquivariant.apply_mem_ker (hf : f.IsEquivariant π ρ) (g : G) {x : E}
   rw [hf.map_apply, hy]
   exact _root_.map_zero (ρ g)
 
+/-- The restriction of `π` to the kernel of an operator `f` commuting with `π` and `ρ`. It is the
+kernel representation of the bounded realization of `f` on its graph space
+(`LinearPMap.kerRepresentationGraphSndEquiv`). -/
+def IsEquivariant.kerRepresentation (hf : f.IsEquivariant π ρ) : ContRepresentation R G f.ker :=
+  π.subrepresentation f.ker fun g _ hx ↦ hf.apply_mem_ker g hx
+
+@[simp]
+theorem IsEquivariant.coe_kerRepresentation_apply (hf : f.IsEquivariant π ρ) (g : G) (x : f.ker) :
+    (hf.kerRepresentation g x : E) = π g x :=
+  coe_subrepresentation_apply g x
+
 /-- **Eigenspaces of an equivariant operator are invariant.** If `A x = c • x`, then
 `A (π g x) = c • π g x`. -/
 theorem IsEquivariant.map_apply_of_apply_eq_smul {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π)
@@ -183,13 +195,14 @@ theorem isEquivariant_iff_forall_intertwines {A : E →ₗ.[R] E} :
 /-- **Equivariance through one resolvent.** At a resolvent point `z` of `A`, the operator `A` is
 equivariant for `π` exactly when its resolvent `(z - A)⁻¹` commutes with every `π g`. -/
 theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
-    (hz : z ∈ A.resolventSet) : A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
+    (hz : z ∈ A.continuousResolventSet) :
+    A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
   simp only [isEquivariant_iff_forall_intertwines, intertwines_self_iff_commute_resolvent hz]
   exact forall_congr' fun _ ↦ ⟨Commute.symm, Commute.symm⟩
 
 /-- **The resolvents of an equivariant operator are equivariant.** -/
 theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) {z : R}
-    (hz : z ∈ A.resolventSet) (g : G) : Commute (A.resolvent z) (π g) :=
+    (hz : z ∈ A.continuousResolventSet) (g : G) : Commute (A.resolvent z) (π g) :=
   (isEquivariant_iff_forall_commute_resolvent hz).1 hA g
 
 end IsEquivariant
@@ -325,8 +338,7 @@ theorem graphSndIntertwiningMap_apply (z : f.graphSpace) :
 `LinearPMap.graphSndIntertwiningMap` is equivalent to the restriction of `π` to the kernel of `f`,
 through the first projection, which is isometric (`LinearPMap.kerGraphSndEquiv`). -/
 noncomputable def kerRepresentationGraphSndEquiv :
-    (graphSndIntertwiningMap hf).kerRepresentation.Equiv
-      (π.subrepresentation f.ker fun g _ hx ↦ hf.apply_mem_ker g hx) :=
+    (graphSndIntertwiningMap hf).kerRepresentation.Equiv hf.kerRepresentation :=
   .mk ((LinearIsometryEquiv.ofEq _ _ (by rw [toContinuousLinearMap_graphSndIntertwiningMap])).trans
     f.kerGraphSndEquiv).toContinuousLinearEquiv fun g ↦ by
     ext z
@@ -337,6 +349,15 @@ theorem coe_kerRepresentationGraphSndEquiv_apply
     (z : (graphSndIntertwiningMap hf).toContinuousLinearMap.ker) :
     (kerRepresentationGraphSndEquiv hf z : E) = f.graphFst z := by
   simp [kerRepresentationGraphSndEquiv]
+
+/-- The restriction of a strongly continuous representation to a finite-dimensional kernel is
+continuous for the operator norm. This is
+`ContRepresentation.continuous_subrepresentation_of_finiteDimensional`, stated for
+`LinearPMap.IsEquivariant.kerRepresentation`, whose body is not exposed to other modules. -/
+theorem IsEquivariant.continuous_kerRepresentation [CompleteSpace 𝕜] [TopologicalSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) [FiniteDimensional 𝕜 f.ker] :
+    Continuous hf.kerRepresentation :=
+  continuous_subrepresentation_of_finiteDimensional hπ
 
 end LinearPMap
 

@@ -14,8 +14,10 @@ import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
 On a graph with `n > 0` vertices, the decreasing Laplacian spectrum of the complement is
 `n - νₙ₋₁, …, n - ν₁, 0`, where the `νᵢ` are the decreasing Laplacian eigenvalues of the
-original graph. The largest Laplacian eigenvalue of the original graph is bounded by `n`,
-with equality exactly when its complement is disconnected.
+original graph (`SimpleGraph.lapEigenvalues_compl`); as a multiset, it is `0` together with
+`n - ν` for the Laplacian eigenvalues `ν` of the original graph with one `0` removed
+(`SimpleGraph.lapSpectrum_compl`). The largest Laplacian eigenvalue of the original graph is
+bounded by `n`, with equality exactly when its complement is disconnected.
 
 The proof adds the all-ones matrix to the complement Laplacian, then uses rank-one interlacing
 and equality of the sums of the corresponding eigenvalues after removing one entry from each
@@ -47,17 +49,13 @@ private theorem lapEigenvalues_compl_castSucc {m : ℕ} (hm : Fintype.card V = m
   have hA : A.IsHermitian := hG.neg.add (isHermitian_one.smul (R := ℝ) (k := n) rfl)
   have hC := Gᶜ.isHermitian_lapMatrix ℝ
   have hdiff : A - Gᶜ.lapMatrix ℝ = Matrix.of 1 := by
-    have hsum := sub_eq_iff_eq_add.mp (G.lapMatrix_add_lapMatrix_compl ℝ).symm
-    dsimp [A, n]
-    rw [Nat.cast_smul_eq_nsmul, nsmul_one, hsum]
-    abel
+    dsimp only [A, n]
+    rw [G.lapMatrix_compl ℝ, neg_add_eq_sub, sub_right_comm _ (Matrix.of _), sub_sub_cancel]
+    simp only [Pi.one_def]
   have hrank : (A - Gᶜ.lapMatrix ℝ).rank ≤ 1 := by
-    rw [hdiff]
-    have hone : (Matrix.of 1 : Matrix V V ℝ) = vecMulVec (1 : V → ℝ) (1 : V → ℝ) := by
-      ext v w
-      simp [Matrix.of_apply, Matrix.vecMulVec]
-    rw [hone]
-    exact Matrix.rank_vecMulVec_le _ _
+    have h := Matrix.rank_vecMulVec_le (1 : V → ℝ) (1 : V → ℝ)
+    rw [vecMulVec_one] at h
+    simpa only [hdiff, replicateCol, Pi.one_def] using h
   have hreflect (i : Fin (Fintype.card V)) : hA.eigenvalues₀ i = n - G.lapEigenvalues i.rev := by
     rw [hG.neg.eigenvalues₀_add_smul_one n hA, Pi.add_apply, hG.eigenvalues₀_neg,
       lapEigenvalues_def]
@@ -137,5 +135,39 @@ theorem largestLapEigenvalue_eq_card_iff_not_connected_compl [Nonempty V] :
   · have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp (by omega)
     simp [(G.largestLapEigenvalue_lt_card_of_lt_two (by omega)).ne,
       Connected.of_subsingleton (G := Gᶜ)]
+
+/-- On a nonempty vertex type, the Laplacian spectrum of the complement consists of `0` and of
+`n - ν` for the Laplacian eigenvalues `ν` of `G` with one `0` removed (Brouwer–Haemers,
+§1.3.2). -/
+theorem lapSpectrum_compl [Nonempty V] :
+    Gᶜ.lapSpectrum = 0 ::ₘ (G.lapSpectrum.erase 0).map (fun ν : ℝ ↦ Fintype.card V - ν) := by
+  have hN := Fintype.card_pos (α := V)
+  set l : Fin (Fintype.card V) := ⟨Fintype.card V - 1, by omega⟩
+  have hl : (l : ℕ) + 1 = Fintype.card V := by simp only [l]; omega
+  -- Both spectra are `0`, at the last index, followed by the entries at the other indices.
+  have hsplit (K : SimpleGraph V) [DecidableRel K.Adj] :
+      K.lapSpectrum = 0 ::ₘ (Finset.univ.erase l).val.map K.lapEigenvalues := by
+    rw [lapSpectrum_eq_map_lapEigenvalues, ← Multiset.cons_erase (Finset.mem_univ_val l),
+      Multiset.map_cons, K.lapEigenvalues_eq_zero_of_add_one_eq hl, Finset.erase_val]
+  rw [hsplit, hsplit G, Multiset.erase_cons_head, Multiset.map_map]
+  congr 1
+  have hmem (i : Fin (Fintype.card V)) :
+      i ∈ (Finset.univ.erase l).val ↔ (i : ℕ) + 2 ≤ Fintype.card V := by
+    simp only [Finset.mem_val, Finset.mem_erase, Finset.mem_univ, and_true, ne_eq, Fin.ext_iff, l]
+    omega
+  refine Multiset.map_eq_map_of_bij_of_nodup _ _ (Finset.nodup _) (Finset.nodup _)
+    (fun i _ ↦ ⟨Fintype.card V - 2 - i, by omega⟩) (fun i hi ↦ ?_) (fun i hi j hj h ↦ ?_)
+    (fun j hj ↦ ?_) (fun i hi ↦ ?_)
+  · rw [hmem] at hi ⊢
+    simp only
+    omega
+  · rw [hmem] at hi hj
+    simp only [Fin.mk.injEq] at h
+    exact Fin.ext (by omega)
+  · rw [hmem] at hj
+    exact ⟨⟨Fintype.card V - 2 - j, by omega⟩, (hmem _).2 (by simp only; omega),
+      Fin.ext (by simp only; omega)⟩
+  · rw [hmem] at hi
+    exact G.lapEigenvalues_compl (by simp only; omega)
 
 end SimpleGraph

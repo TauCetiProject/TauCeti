@@ -93,13 +93,11 @@ noncomputable def map (K : SimplicialComplex 𝕜 E) (f : E → F) (hf : InjOn f
     rintro t ⟨s, hs, hst⟩
     replace hst : f '' (s : Set E) = t := by rw [← hst, coe_image]
     obtain ⟨g, hg⟩ := haff s hs
-    have hinj : InjOn g (convexHull 𝕜 (range ((↑) : s → E))) := by
-      rw [Subtype.range_coe]
-      exact (hf.mono (convexHull_subset_space hs)).congr hg
-    have hrange : range (g ∘ ((↑) : s → E)) = t := by
-      rw [range_comp, Subtype.range_coe, ← hst]
-      exact (hg.mono (subset_convexHull 𝕜 _)).image_eq.symm
-    exact ((K.indep hs).map_of_injOn_convexHull g hinj).range.mono hrange.ge
+    have hrange : (t : Set F) = g '' s := by
+      rw [← hst]
+      exact (hg.mono (subset_convexHull 𝕜 _)).image_eq
+    exact ((K.indep hs).image_of_injOn (s := (s : Set E)) hg
+      (hf.mono (convexHull_subset_space hs))).mono hrange.le
   inter_subset_convexHull := by
     rintro t₁ t₂ ⟨s₁, hs₁, h₁⟩ ⟨s₂, hs₂, h₂⟩
     replace h₁ : f '' (s₁ : Set E) = t₁ := by rw [← h₁, coe_image]

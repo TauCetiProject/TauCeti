@@ -10,9 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 public import TauCeti.RingTheory.MvPolynomial.SymmetricPresentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import Mathlib.AlgebraicGeometry.Gluing
 
 /-!
 # Polynomial projective spectra
@@ -28,14 +26,7 @@ schemes over an affine base.
 A graded substitution of polynomial rings induces a map of projective spectra lying over the
 coefficient homomorphism given by its degree-zero part.
 
-On a standard affine chart, the coordinate ratios generate the chart ring over the coefficient
-ring. Consequently, a morphism to polynomial projective space over the coefficient ring is
-determined by the pullbacks of the coordinate ratios on a cover. This chart argument adapts
-[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0): the affine
-extensionality argument of
-`QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/Basic.lean` and the chart comparison
-`specMap_coordinateChart` of
-`QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/CoordinateChange.lean`.
+The general chart extensionality argument is in `ProjectiveSpectrum.ChartEquality`.
 -/
 
 public section
@@ -234,59 +225,3 @@ theorem preimage_basicOpen_X {Z : Scheme.{u}} (i k : σ)
 end Charts
 
 end AlgebraicGeometry.Proj
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-universe u
-
-variable {R σ : Type u} [CommRing R] {Z : Scheme.{u}}
-
-attribute [local instance] MvPolynomial.gradedAlgebra
-
-/-- Two morphisms to polynomial projective space agree if they agree over the coefficient ring
-and on every coordinate ratio on a cover by opens mapping into the corresponding standard
-charts. -/
-theorem ext_of_appLE_awayXRatio (f g : Z ⟶ Proj (homogeneousSubmodule σ R))
-    (hbase : f ≫ Proj.toSpecCoeff _ = g ≫ Proj.toSpecCoeff _)
-    (V : σ → Z.Opens) (hV : ⨆ i, V i = ⊤)
-    (hf : ∀ i, V i ≤ f ⁻¹ᵁ Proj.basicOpen _ (X i))
-    (hg : ∀ i, V i ≤ g ⁻¹ᵁ Proj.basicOpen _ (X i))
-    (h : ∀ i j, f.appLE _ (V i) (hf i) (Proj.awayToSection _ (X i) (awayXRatio i j)) =
-      g.appLE _ (V i) (hg i) (Proj.awayToSection _ (X i) (awayXRatio i j))) :
-    f = g := by
-  refine (Z.openCoverOfIsOpenCover _ (IsOpenCover.mk hV)).hom_ext f g fun index ↦ ?_
-  let i : σ := index
-  let r (k : Z ⟶ Proj (homogeneousSubmodule σ R)) (hk : V i ≤ k ⁻¹ᵁ Proj.basicOpen _ (X i)) :
-      CommRingCat.of (Away (homogeneousSubmodule σ R) (X i)) ⟶ Γ(Z, V i) :=
-    Proj.awayToSection _ (X i) ≫ k.appLE _ (V i) hk
-  have hr (k : Z ⟶ Proj (homogeneousSubmodule σ R)) (hk : V i ≤ k ⁻¹ᵁ Proj.basicOpen _ (X i)) :
-      (V i).toSpecΓ ≫ Spec.map (r k hk) ≫ Proj.awayι _ (X i) (X_mem_homogeneousSubmodule i)
-        one_pos = (V i).ι ≫ k :=
-    Proj.toSpecΓ_SpecMap_awayToSection_appLE_awayι k (X_mem_homogeneousSubmodule i) one_pos hk
-  let c : CommRingCat.of R ⟶ .of (Away (homogeneousSubmodule σ R) (X i)) :=
-    CommRingCat.ofHom (algebraMap R _)
-  have ha : Proj.awayι _ (X i) (X_mem_homogeneousSubmodule i) one_pos ≫ Proj.toSpecCoeff _ =
-      Spec.map c :=
-    Proj.awayι_toSpecCoeff _ (X_mem_homogeneousSubmodule i) one_pos
-  have hc : c ≫ r f (hf i) = c ≫ r g (hg i) := by
-    have : IsIso (V i).toSpecΓ.appTop := by
-      rw [Scheme.Opens.toSpecΓ_appTop]
-      infer_instance
-    refine Spec.map_injective ((V i).toSpecΓ.eq_of_comp_eq_of_mono_appTop ?_)
-    simp only [Spec.map_comp, ← ha, reassoc_of% (hr f (hf i)), reassoc_of% (hr g (hg i)), hbase]
-  let : Algebra R Γ(Z, V i) := (c ≫ r f (hf i)).hom.toAlgebra
-  let f' : Away (homogeneousSubmodule σ R) (X i) →ₐ[R] Γ(Z, V i) :=
-    { toRingHom := (r f (hf i)).hom, commutes' := fun _ ↦ rfl }
-  let g' : Away (homogeneousSubmodule σ R) (X i) →ₐ[R] Γ(Z, V i) :=
-    { toRingHom := (r g (hg i)).hom, commutes' := fun x ↦
-        (DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hc) x).symm }
-  have hratio (j : σ) : f' (awayXRatio i j) = g' (awayXRatio i j) := by
-    rw [AlgHom.coe_mk, AlgHom.coe_mk, CommRingCat.comp_apply, CommRingCat.comp_apply]
-    exact h i j
-  have he : f' = g' := AlgHom.ext_of_adjoin_eq_top
-    (adjoin_range_awayXRatio i) (Set.eqOn_range.mpr (funext hratio))
-  have he' : r f (hf i) = r g (hg i) :=
-    CommRingCat.hom_ext (congrArg AlgHom.toRingHom he)
-  exact (hr f (hf i)).symm.trans (he' ▸ hr g (hg i))
-
-end AlgebraicGeometry.Scheme.Hom

@@ -50,6 +50,8 @@ matrix to the lower right.
   `-1 ≠ 1`, a permutation matrix is elementary exactly when the permutation is even.
 * `TauCeti.coe_signedCycleGL_apply`, `TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`:
   the entries of the signed cyclic permutation matrix and of its conjugates.
+* `TauCeti.signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL`: conjugation by the signed
+  cyclic permutation matrix moves the lower left elementary matrix `e_{m,0}(t)` to `e_{0,1}(-t)`.
 * `TauCeti.signedCycleGL_zero`, `TauCeti.signedCycleGL_succ_mul_transvectionWeylElement`,
   `TauCeti.signedCycleGL_mem_elementarySubgroup`: the recursion for the signed cyclic permutation
   matrix, and hence that it is elementary.
@@ -162,6 +164,18 @@ theorem coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply (m : ℕ) (g : GL (Fin
   rw [h, coe_permutationGL_inv_mul_mul_permutationGL_apply, diagGL_inv_mul_mul_apply]
   simp only [finRotate_symm_apply, sub_eq_iff_eq_add, Fin.last_add_one]
   split_ifs <;> simp
+
+/-- The conjugation `x ↦ σ⁻¹ x σ` by the signed cyclic permutation matrix `σ` moves the lower left
+elementary matrix `e_{m,0}(t)` to `e_{0,1}(-t)`: the diagonal factor of `σ` rescales `t` by
+`1⁻¹ · t · (-1)`, and its permutation factor moves the indices `(m, 0)` to `(0, 1)`. -/
+theorem signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL (m : ℕ) [NeZero m] (t : A) :
+    (signedCycleGL m)⁻¹ * transvectionUnit Fin.last_pos'.ne' t * signedCycleGL m =
+      transvectionUnit (Fin.succ_ne_zero (0 : Fin m)).symm (-t) := by
+  simp only [signedCycleGL, _root_.mul_inv_rev, mul_assoc]
+  rw [← mul_assoc (transvectionUnit _ _), transvectionUnit_mul_diagGL, mul_assoc,
+    inv_mul_cancel_left, ← mul_assoc, permutationGL_inv_mul_transvectionUnit_mul_permutationGL,
+    transvectionUnit_congr _ (Fin.succ_ne_zero (0 : Fin m)).symm (by simp) (by simp)]
+  simp [(Fin.last_pos' (n := m)).ne]
 
 /-- The recursion for the signed cyclic permutation matrix: multiplied on the right by the signed
 Weyl word `n₀₁`, the one of size `m + 2` becomes `diag(1, signedCycleGL m)`, the one of size

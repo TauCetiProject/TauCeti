@@ -46,9 +46,7 @@ modulo `IM`. -/
 theorem range_geom_sum_sub_natCast_le (f : End R M) (I : Ideal R) (n : ℕ)
     (hf : LinearMap.range (f - 1) ≤ I • ⊤) :
     LinearMap.range ((∑ i ∈ Finset.range n, f ^ i) - (n : End R M)) ≤ I • ⊤ := by
-  have h : Ideal.endMapQ I M f = 1 := by
-    rw [← sub_eq_zero, ← map_one (Ideal.endMapQ I M), ← map_sub, ← RingHom.mem_ker]
-    exact (Ideal.mem_ker_endMapQ_iff I M).2 hf
+  have h : Ideal.endMapQ I M f = 1 := (Ideal.endMapQ_eq_one_iff I M).2 hf
   exact (Ideal.mem_ker_endMapQ_iff I M).1 (by simp [RingHom.mem_ker, h])
 
 /-- If `f` is the identity modulo `IM`, its geometric sum of length `n` agrees with scalar

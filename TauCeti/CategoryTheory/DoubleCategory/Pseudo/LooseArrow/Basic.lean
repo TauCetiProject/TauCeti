@@ -25,7 +25,7 @@ lie over identities in `D`.
 * `TauCeti.LooseArrow` and `TauCeti.LooseArrow.Hom`: the category of loose arrows of `D`, whose
   morphisms are cells `(left, right, cell)` composed via `vcomp`, with heterogeneous equality
   and `eqToHom` transport lemmas (`Hom.hext`, `Hom.comp_cell_heq`, `Hom.vcomp_heq_of_comp_eq`,
-  `Hom.comp_comp_cell_heq`).
+  `Hom.vcomp_eq_iff_comp_eq`, `Hom.comp_comp_cell_heq`).
 * `TauCeti.PseudoDoubleCategory.src`, `TauCeti.PseudoDoubleCategory.tgt`,
   `TauCeti.PseudoDoubleCategory.srcTgt`, and `TauCeti.PseudoDoubleCategory.unit`: the source,
   target, source–target, and loose-unit functors, satisfying strict functorial equations such as
@@ -243,6 +243,33 @@ theorem Hom.vcomp_heq_of_comp_eq {X Y Z W : LooseArrow.{u, v, w, x} D}
   (Hom.comp_cell_heq φ₁ ψ₁ hf₁ hg₁ hc₁ hf₁' hg₁' hd₁ hfL hgL).symm.trans
     ((congr_arg_heq Hom.cell h).trans
       (Hom.comp_cell_heq φ₂ ψ₂ hf₂ hg₂ hc₂ hf₂' hg₂' hd₂ hfR hgR))
+
+/-- A vertical composition equation between a globular-then-cell composite and a
+cell-then-globular composite holds iff the corresponding composites of morphisms in
+`LooseArrow D` are equal. -/
+theorem Hom.vcomp_eq_iff_comp_eq {a b c d : D}
+    {m p : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+    (α₁ : Globular m p) (α₂ : Cell p n' f g)
+    (β₁ : Cell m n f g) (β₂ : Globular n n') :
+    vcomp α₁ α₂ (Category.id_comp f) (Category.id_comp g) =
+        vcomp β₁ β₂ (Category.comp_id f) (Category.comp_id g) ↔
+      (show (⟨a, b, m⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨c, d, n'⟩ from
+        (show (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, p⟩ from ⟨𝟙 a, 𝟙 b, α₁⟩) ≫
+          (show (⟨a, b, p⟩ : LooseArrow D) ⟶ ⟨c, d, n'⟩ from ⟨f, g, α₂⟩)) =
+        ((show (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩ from ⟨f, g, β₁⟩) ≫
+          (show (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨c, d, n'⟩ from ⟨𝟙 c, 𝟙 d, β₂⟩)) := by
+  constructor
+  · intro h
+    refine Hom.ext' ((Category.id_comp _).trans (Category.comp_id _).symm)
+      ((Category.id_comp _).trans (Category.comp_id _).symm) ?_
+    exact (PseudoDoubleCategory.vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _)
+      (Category.id_comp _)).trans ((heq_of_eq h).trans (PseudoDoubleCategory.vcomp_heq_vcomp
+        _ _ (Category.comp_id _) (Category.comp_id _) rfl rfl))
+  · intro h
+    have hc := congr_arg_heq (fun φ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n'⟩ => φ.cell) h
+    exact eq_of_heq ((PseudoDoubleCategory.vcomp_heq_vcomp _ _ (Category.id_comp _)
+      (Category.id_comp _) rfl rfl).trans (hc.trans (PseudoDoubleCategory.vcomp_heq_vcomp
+        _ _ rfl rfl (Category.comp_id _) (Category.comp_id _))))
 
 /-- The underlying cell of a threefold composite in `LooseArrow D` with identity tight frames is
 heterogeneously equal to the globular composite of the corresponding globular cells. -/

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.Mirror
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 import TauCeti.Algebra.Polynomial.Coeff.List
 import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.Data.List.SignVariations
+import TauCeti.Data.List.SignVariations.Basic
 
 /-!
 # Sign variations of reversed polynomials

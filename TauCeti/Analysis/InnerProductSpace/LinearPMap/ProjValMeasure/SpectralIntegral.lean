@@ -129,12 +129,13 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H
       _root_.sub_apply, _root_.smul_apply,
       one_apply_eq_self] using hv
   have hr : z • P.integral r x - A ⟨P.integral r x, hm⟩ = x := by rw [hv]; abel
-  have hc := isResolventAt_resolvent (hA.mem_resolventSet_of_im_ne_zero hz.ne')
+  have hc := isResolventAt_resolvent (hA.mem_continuousResolventSet_of_im_ne_zero hz.ne')
   have he := hc.apply_smul_sub ⟨P.integral r x, hm⟩
-  rw [hr] at he
-  rw [he]
+  rw [hr, Submodule.coe_mk] at he
+  have hi := (P.integral_diag_eq_inner_integral r x).symm
+  rw [← he] at hi
   simpa only [r, BoundedBorelFunction.resolventSymbol_apply] using
-    (P.integral_diag_eq_inner_integral r x).symm
+    hi
 
 /-- The canonical PVM of any whole real spectral multiplier is the pushforward PVM. -/
 theorem _root_.IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq

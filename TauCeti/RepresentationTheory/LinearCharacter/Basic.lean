@@ -18,8 +18,8 @@ A **linear character** of a monoid `G` over a commutative semiring `k` is a mult
 character `χ : G →* kˣ`. It acts on the one-dimensional `k`-module `k` by scalar multiplication.
 This file packages that action as `Representation.ofLinearCharacter χ`, bundles it as an object
 `FDRep.ofLinearCharacter χ` of `FDRep k G`, and records the facts every consumer of a linear
-character needs: over a field its character is `χ` and it is simple; over a commutative ring it
-has rank one and `g` acts with characteristic polynomial `X - χ g`. Restriction along a
+character needs: over a commutative ring it has rank one, its trace character is `χ` and `g` acts
+with characteristic polynomial `X - χ g`. Over a field it is simple. Restriction along a
 homomorphism pulls `χ` back, and two of these representations are isomorphic exactly when the two
 characters are equal.
 
@@ -51,8 +51,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   `χ g = 1`.
 * `Representation.ofLinearCharacter_one`: the trivial character carries the trivial
   representation.
-* `Representation.char_ofLinearCharacter` and `FDRep.char_ofLinearCharacter`: the trace character
-  is the original character, coerced into the coefficient field.
+* `Representation.char_ofLinearCharacter`: the trace character is the original character, coerced
+  into the coefficient ring. `FDRep.char_ofLinearCharacter` is the bundled form over a field.
 * `Representation.charpoly_ofLinearCharacter_apply`: over a commutative ring, `g` acts with
   characteristic polynomial `X - χ g`.
 * `Representation.isIrreducible_ofLinearCharacter`: a line has no room for a proper nonzero
@@ -68,7 +68,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   `Representation.ker_le_stabilizer_ofLinearCharacter`: the stabilizer of `1` is the kernel of
   `χ`, which fixes every vector.
 * `Representation.mem_invariants_ofLinearCharacter`: a subgroup in the kernel of `χ` fixes every
-  vector of the line.
+  vector of the line, so its invariants are the whole line
+  (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_top`).
 * `FDRep.ofLinearCharacter_def`: the bundled representation is the unbundled one, bundled.
 * `FDRep.finrank_ofLinearCharacter`: it is a line.
 * `FDRep.simple_ofLinearCharacter`: it is a simple object of `FDRep k G`, being a line.
@@ -195,14 +196,11 @@ theorem ofLinearCharacter_unitsMap_intCastRingHom [CommRing k] :
 
 /-- **The trace character of a one-dimensional representation is its multiplicative character.** -/
 @[simp]
-theorem char_ofLinearCharacter [Field k] [Monoid G] (χ : G →* kˣ) (g : G) :
+theorem char_ofLinearCharacter [CommRing k] [Monoid G] (χ : G →* kˣ) (g : G) :
     (ofLinearCharacter χ).character g = (χ g : k) := by
-  rw [character]
-  have h : ofLinearCharacter χ g = LinearMap.id.smulRight (χ g : k) := by
-    apply LinearMap.ext
-    intro x
-    simp [mul_comm]
-  rw [h, LinearMap.trace_smulRight, LinearMap.id_apply]
+  have h : ofLinearCharacter χ g = LinearMap.id.smulRight (χ g : k) :=
+    LinearMap.ext fun x ↦ by simp [mul_comm]
+  simp [character, h]
 
 /-- **The characteristic polynomial of a one-dimensional representation.** The element `g` acts
 on the line `k` with characteristic polynomial `X - χ g`. -/
@@ -271,6 +269,12 @@ theorem mem_invariants_ofLinearCharacter {k : Type u} [CommRing k] (χ : G →* 
     {U : Subgroup G} (hU : U ≤ χ.ker) (x : k) :
     x ∈ invariants ((ofLinearCharacter χ).comp U.subtype) := fun u ↦
   mem_stabilizer.1 (ker_le_stabilizer_ofLinearCharacter χ x (hU u.property))
+
+/-- A subgroup in the kernel of a linear character `χ` fixes the whole line of `χ`. -/
+theorem invariants_ofLinearCharacter_comp_subtype_eq_top {k : Type u} [CommRing k]
+    (χ : G →* kˣ) {U : Subgroup G} (hU : U ≤ χ.ker) :
+    invariants ((ofLinearCharacter χ).comp U.subtype) = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ mem_invariants_ofLinearCharacter χ hU x
 
 end Stabilizer
 

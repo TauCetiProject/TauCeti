@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 
 /-!
 # Cardinality of an integral lattice's discriminant group
@@ -20,11 +21,12 @@ value of any Gram determinant:
 #(Lᵛ / L) = |det Gram(L)|.
 ```
 
-The proof uses Mathlib's quotient-cardinality theorem for full-rank free `ℤ`-submodules.  Given
-a carrier basis `b`, the corresponding bilinear dual basis is a basis of `Lᵛ`, while `b` itself
-gives a basis of the copy of `L` inside `Lᵛ`.  The change-of-basis matrix between them is the
-Gram matrix of `b`: the coefficient of `b j` along the dual vector indexed by `i` is
-`B(b j, b i)`, which equals `B(b i, b j)` by symmetry.
+This is the symmetric case of `LinearMap.BilinForm.relIndex_dualSubmodule_eq_natAbs_det`, which
+computes the index `[Lᵛ : L]` as a Gram determinant for any nondegenerate rational form.  Given a
+carrier basis `b`, the corresponding bilinear dual basis is a basis of `Lᵛ`, while `b` itself
+gives a basis of the copy of `L` inside `Lᵛ`; the change-of-basis matrix between them is the Gram
+matrix of `b`: the coefficient of `b j` along the dual vector indexed by `i` is `B(b j, b i)`,
+which equals `B(b i, b j)` by symmetry.
 
 ## Main results
 
@@ -76,14 +78,6 @@ theorem dualCarrierBasis_toMatrix_carrierInDualBasis (L : IntegralLattice V)
   exact L.isSymm.eq _ _
 
 open Classical in
-/-- The determinant of the carrier basis inside the dual basis is the signed Gram determinant. -/
-theorem dualCarrierBasis_det_carrierInDualBasis (L : IntegralLattice V)
-    [L.IsNondegenerate] {ι : Type v} [Fintype ι]
-    (b : Basis ι ℤ L) :
-    (L.dualCarrierBasis b).det ((↑) ∘ L.carrierInDualBasis b) = L.gramDet b := by
-  rw [Basis.det_apply, L.dualCarrierBasis_toMatrix_carrierInDualBasis b, L.gramDet_def]
-
-open Classical in
 /-- The discriminant group has cardinality equal to the absolute value of the Gram determinant in
 any carrier basis. For a degenerate lattice both sides are `0`: the discriminant group is
 infinite, so its cardinality is `0`. -/
@@ -91,10 +85,14 @@ theorem natCard_discriminantGroup_eq_natAbs_gramDet (L : IntegralLattice V)
     {ι : Type v} [Fintype ι] (b : Basis ι ℤ L) :
     Nat.card L.DiscriminantGroup = (L.gramDet b).natAbs := by
   by_cases h : L.form.Nondegenerate
-  · let _ : L.IsNondegenerate := ⟨h⟩
-    rw [← L.dualCarrierBasis_det_carrierInDualBasis b]
-    exact (Submodule.natAbs_det_basis_change (L.dualCarrierBasis b) L.carrierInDual
-      (L.carrierInDualBasis b)).symm
+  · -- The Gram matrix is the matrix of `integralForm`, whose values cast to those of the form.
+    rw [gramDet_def, L.gramMatrix_eq_toMatrix b,
+      ← L.form.relIndex_dualSubmodule_eq_natAbs_det h L.carrier L.integralForm
+        L.integralForm_cast b,
+      ← Submodule.natCard_quotient_submoduleOf, ← carrierInDual_eq_submoduleOf]
+    -- `DiscriminantGroup` abbreviates this quotient of `dualCarrier`, the dual submodule; the
+    -- quotient by a submodule is the quotient by its additive subgroup.
+    rfl
   · have hinf : Infinite L.DiscriminantGroup :=
       not_finite_iff_infinite.mp fun hfin ↦ h (L.finite_discriminantGroup_iff_nondegenerate.mp hfin)
     rw [Nat.card_eq_zero_of_infinite, ← L.discriminant_eq_natAbs_gramDet b,

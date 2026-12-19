@@ -348,6 +348,15 @@ theorem relIndex_lattice_smul_eq_natAbs {L L' : PeriodPair} (c : ℂˣ) {a b e f
     (by simp only [φ, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]; simpa using hef)
   rw [h₁, h₂, h₃, h₄, mul_comm e b]
 
+/-- Rescaling both lattices by the same `c` does not change their relative index:
+`[c Λ' : c Λ] = [Λ' : Λ]`. -/
+@[simp]
+theorem relIndex_lattice_smul_lattice_smul (L L' : PeriodPair) (c : ℂˣ) :
+    (c • L).lattice.toAddSubgroup.relIndex (c • L').lattice.toAddSubgroup =
+      L.lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup := by
+  rw [lattice_smul, lattice_smul, Submodule.map_toAddSubgroup, Submodule.map_toAddSubgroup]
+  exact AddSubgroup.relIndex_map_map_of_injective _ _ (mul_right_injective₀ c.ne_zero)
+
 /-- **The index is finite.** For `c ≠ 0` with `c Λ ⊆ Λ'`, the index `[Λ' : c Λ]` is finite. -/
 theorem relIndex_lattice_smul_ne_zero {L L' : PeriodPair} (c : ℂˣ)
     (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice) :

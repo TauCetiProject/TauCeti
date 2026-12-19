@@ -47,6 +47,14 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 abbrev cohomologyTower (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (n : ℕ) : ModuleTower.{v} R :=
   X ⋙ continuousCohomologyFunctor R G n ⋙ forget₂ (TopModuleCat R) (ModuleCat R)
 
+/-- A cohomology transition is induced by the corresponding coefficient transition. -/
+theorem cohomologyTower_transition_apply (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (n i : ℕ)
+    (x : continuousCohomology n (X.obj (op (i + 1)))) :
+    (cohomologyTower X n).transition i x = coeffMap (X.map (homOfLE (Nat.le_succ i)).op) n x := by
+  rw [ModuleTower.transition_def]
+  -- Forgetting the topology preserves the underlying function of the coefficient map.
+  rfl
+
 /-- The tower of homogeneous continuous cochain complexes with topology forgotten. -/
 abbrev cochainTower (X : ℕᵒᵖ ⥤ TopRep.{v} R G) : ComplexTower.{v} R (.up ℕ) :=
   X ⋙ continuousCochainsFunctor R G ⋙
@@ -207,6 +215,21 @@ theorem exact_limOneToCohomology_cohomologyToLim (n : ℕ) :
     LinearEquiv.postcomp_exact_iff_exact, LinearEquiv.conj_symm_exact_iff_exact]
   exact (cochainTower X).exact_limOneToHomology_homologyToLim
     (cochainTower_shift_surjective X hX hπ) rfl
+
+include hX hπ in
+/-- A nonzero derived limit in degree `n` gives a nonzero class in degree `n + 1`
+with limit coefficients that vanishes at every level. -/
+theorem exists_ne_zero_coeffMap_eq_zero_of_nontrivial_limOne (n : ℕ)
+    [Nontrivial (cohomologyTower X n).limOne] :
+    ∃ c : continuousCohomology (n + 1) (limit X), c ≠ 0 ∧
+      ∀ i : ℕ, coeffMap (limit.π X (op i)) (n + 1) c = 0 := by
+  obtain ⟨y, hy⟩ := exists_ne (0 : (cohomologyTower X n).limOne)
+  refine ⟨limOneToCohomology X hX hπ n y, ?_, fun i ↦ ?_⟩
+  · exact fun h ↦ hy (limOneToCohomology_injective X hX hπ n
+      (h.trans (_root_.map_zero _).symm))
+  · have h := (exact_limOneToCohomology_cohomologyToLim X hX hπ n).apply_apply_eq_zero y
+    rw [← cohomologyToLim_apply]
+    exact congrArg (fun z ↦ z.val i) h
 
 include hX hπ in
 /-- The projection to the limit of continuous cohomology is surjective. -/
