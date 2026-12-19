@@ -122,6 +122,12 @@ def kernelPairConeIsLimit : IsLimit (kernelPairCone f) :=
       · exact ConcreteCategory.congr_hom h₁ x
       · exact ConcreteCategory.congr_hom h₂ x
 
+/-- The universal map into the kernel pair sends `x` to the pair `(s.fst x, s.snd x)`. -/
+theorem kernelPairConeIsLimit_lift_apply (s : PullbackCone f f) (x : s.pt) :
+    Subtype.val ((kernelPairConeIsLimit f).lift s x : (RingCon.ker f.hom).subsemiring) =
+      (s.fst x, s.snd x) :=
+  (rfl)
+
 /-- The two projections from `(RingCon.ker f).subsemiring` form a kernel pair of `f`. -/
 theorem isKernelPair_kernelPairCone :
     IsKernelPair f (kernelPairCone f).fst (kernelPairCone f).snd :=
@@ -152,6 +158,13 @@ noncomputable def kernelPairCoforkIsColimit (hf : Function.Surjective f) :
       simp [l, this]
     let _ : Epi f := ConcreteCategory.epi_of_surjective f hf
     ⟨l, fac, fun hm ↦ (cancel_epi f).mp (hm.trans fac.symm)⟩
+
+/-- The map out of a surjective `f` given by `kernelPairCoforkIsColimit` sends `f a` to `s.π a`. -/
+@[simp]
+theorem kernelPairCoforkIsColimit_desc_apply (hf : Function.Surjective f)
+    (s : Cofork (kernelPairCone f).fst (kernelPairCone f).snd) (a : A) :
+    (kernelPairCoforkIsColimit hf).desc s (f a) = s.π a :=
+  ConcreteCategory.congr_hom ((kernelPairCoforkIsColimit hf).fac s WalkingParallelPair.one) a
 
 /-- The morphisms of commutative semirings that are coequalizers of some parallel pair are exactly
 the surjective ones. -/

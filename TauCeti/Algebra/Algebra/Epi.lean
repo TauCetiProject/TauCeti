@@ -103,10 +103,8 @@ theorem isEpi_iff_ringHom_ext (R : Type*) (A : Type v) [CommSemiring R] [CommSem
   refine ⟨fun _ _ _ _ _ h ↦ IsEpi.ringHom_ext h, fun H ↦ ?_⟩
   refine (isEpi_iff_forall_one_tmul_eq R A).mpr fun a ↦ ?_
   have := H (A ⊗[R] A) Algebra.TensorProduct.includeRight.toRingHom
-    Algebra.TensorProduct.includeLeftRingHom <| by
-      ext r
-      exact (Algebra.TensorProduct.includeRight.commutes (R := R) r).trans
-        (Algebra.TensorProduct.includeLeft.commutes (R := R) r).symm
+    Algebra.TensorProduct.includeLeftRingHom
+    Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap.symm
   exact RingHom.congr_fun this a
 
 /-- Epi algebras are stable under composition. -/
@@ -122,13 +120,10 @@ theorem IsEpi.trans (R A B : Type*) [CommSemiring R] [CommSemiring A] [CommSemir
 instance IsEpi.baseChange (R A B : Type*) [CommSemiring R] [CommSemiring A] [CommSemiring B]
     [Algebra R A] [Algebra R B] [Algebra.IsEpi R A] : Algebra.IsEpi B (B ⊗[R] A) := by
   refine (isEpi_iff_ringHom_ext B _).mpr fun _ _ f g h ↦ ?_
-  have h₁ : f.comp TensorProduct.includeLeftRingHom = g.comp TensorProduct.includeLeftRingHom := h
-  refine Algebra.TensorProduct.ringHom_ext h₁ (IsEpi.ringHom_ext (R := R) ?_)
-  ext r
-  have e : TensorProduct.includeRight (R := R) (A := B) (algebraMap R A r) =
-      TensorProduct.includeLeftRingHom (algebraMap R B r) :=
-    (TensorProduct.includeRight.commutes r).trans (TensorProduct.includeLeft.commutes r).symm
-  exact (congrArg f e).trans ((RingHom.congr_fun h₁ _).trans (congrArg g e).symm)
+  rw [TensorProduct.algebraMap_def, algebraMap_self, RingHom.comp_id] at h
+  refine Algebra.TensorProduct.ringHom_ext h (IsEpi.ringHom_ext (R := R) ?_)
+  rw [RingHom.comp_assoc, RingHom.comp_assoc, ← TensorProduct.includeLeftRingHom_comp_algebraMap,
+    ← RingHom.comp_assoc, ← RingHom.comp_assoc, h]
 
 end Algebra
 
