@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Precomp
-import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Domain
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Holomorphic pullback to the punctured complex plane

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 -- These identify sections with bundled analytic maps and unfold their algebra pullbacks.
 import all TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import all TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic

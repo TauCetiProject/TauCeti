@@ -248,6 +248,25 @@ theorem restrictAlgHom_comp {U V W : Opens X} (h₂ : W ≤ V) (h₁ : V ≤ U) 
     ((restrictAlgHom_apply h₁ s (Opens.inclusion h₂ x)).trans
       (congrArg s (Set.inclusion_inclusion h₂ h₁ x)))
 
+open Filter Set Topology in
+variable (I) in
+/-- On a `C^ω` manifold modelled without boundary, restricting holomorphic sections from a
+preconnected open set `U` to a nonempty open subset `V ≤ U` is injective by the analytic identity
+theorem. -/
+theorem restrictAlgHom_injective_of_isPreconnected [I.Boundaryless] [IsManifold I ω X]
+    {U V : Opens X} (h : V ≤ U) (hU : IsPreconnected (U : Set X)) (hV : (V : Set X).Nonempty) :
+    Function.Injective (restrictAlgHom I h) := by
+  obtain ⟨x₀, hx₀⟩ := hV
+  intro s₁ s₂ hs
+  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hU
+  have hev : toFun I X (op U) s₁ =ᶠ[𝓝 (⟨x₀, h hx₀⟩ : U)] toFun I X (op U) s₂ := by
+    filter_upwards [(V.isOpen.preimage continuous_subtypeVal).mem_nhds hx₀] with y hy
+    have hyV := congrArg (fun t : (holomorphicStructureSheaf I X).obj.obj (op V) ↦
+      t ⟨y.val, hy⟩) hs
+    rw [restrictAlgHom_apply, restrictAlgHom_apply] at hyV
+    exact hyV
+  exact ext fun x ↦ congrFun ((contMDiff s₁).eq_of_eventuallyEq (contMDiff s₂) hev) x
+
 /-- A section of the structure sheaf is holomorphic on its domain. -/
 theorem mdifferentiable {U : (Opens (TopCat.of X))ᵒᵖ}
     (f : (holomorphicStructureSheaf I X).obj.obj U) : MDifferentiable I 𝓘(ℂ) f :=
