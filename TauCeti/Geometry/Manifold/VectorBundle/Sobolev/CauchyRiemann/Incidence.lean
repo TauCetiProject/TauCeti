@@ -953,10 +953,8 @@ theorem incidenceSign_sectionTransport (B : FiniteBundleAtlas ℂ M G W) (hp : 1
     (V := V)
   have hc₀ : SobolevSection.HasContinuousRepresentatives A₀ volume p 1 :=
     hc.of_transfersTo SobolevSection.transfersTo_of_contMDiffVectorBundle
-      SobolevSection.transfersTo_of_contMDiffVectorBundle
   have hc₀' : SobolevSection.HasContinuousRepresentatives (A₀.ofBaseSet h₀) volume p 1 :=
     hcB.of_transfersTo SobolevSection.transfersTo_of_contMDiffVectorBundle
-      SobolevSection.transfersTo_of_contMDiffVectorBundle
   rw [(hD.transport_of_contMDiff hΦ).incidenceSign_eq_of_atlas (A₀.ofBaseSet h₀)
       (hDs.sectionTransport_of_contMDiff hΦ) B hp hp_top hc₀' hcB x,
     hD.incidenceSign_eq_of_atlas A₀ hDs A hp hp_top hc₀ hc x, incidenceSign_def,
