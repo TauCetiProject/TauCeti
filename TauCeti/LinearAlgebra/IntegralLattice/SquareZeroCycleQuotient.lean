@@ -191,8 +191,7 @@ theorem quotientOrthogonal_eq_orthogonal :
     w ∈ C.quotientOrthogonal ↔
       ∀ i : ZMod n, C.quotientLattice.integralForm (C.quotientComp i) w = 0 := by
   rw [C.quotientOrthogonal_eq_orthogonal, quotientCycle]
-  unfold LinearMap.BilinForm.orthogonal
-  simp only [Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
+  erw [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
 
 /-- `Mbar` and `R` are disjoint in `E` because `Mbar` is negative definite. -/
 theorem disjoint_quotientCycle_quotientOrthogonal :
