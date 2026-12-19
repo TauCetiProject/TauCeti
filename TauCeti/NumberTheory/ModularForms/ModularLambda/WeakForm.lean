@@ -46,10 +46,11 @@ private theorem isBigO_modularLambda_smul_of_odd {g : SL(2, ℤ)} (ha : Odd (g 0
       fun τ ↦ Real.exp (π * τ.im) := by
   obtain ⟨γ, hγ, m, rfl⟩ :=
     CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow ha hc
-  set σ : ℍ → ℂ := fun τ ↦ ((T ^ m • τ : ℍ) : ℂ)
+  set σ : ℍ → ℂ := fun τ ↦ ((T ^ m • τ : ℍ) : ℂ) with hσ_def
   have hσim (τ : ℍ) : (σ τ).im = τ.im := by rw [UpperHalfPlane.coe_im, im_T_zpow_smul]
-  have hσ : Tendsto σ UpperHalfPlane.atImInfty (comap im atTop) := tendsto_coe_T_zpow_smul m
-  set e : ℍ → ℂ := fun τ ↦ cexp (π * I * σ τ)
+  have hσ : Tendsto σ UpperHalfPlane.atImInfty (comap im atTop) :=
+    UpperHalfPlane.tendsto_coe_T_zpow_smul m
+  set e : ℍ → ℂ := fun τ ↦ cexp (π * I * σ τ) with he_def
   have he (τ : ℍ) : ‖(e τ)⁻¹‖ = Real.exp (π * τ.im) := by
     rw [norm_inv, Complex.norm_exp, ← Real.exp_neg]
     congr 1
@@ -60,7 +61,7 @@ private theorem isBigO_modularLambda_smul_of_odd {g : SL(2, ℤ)} (ha : Odd (g 0
   have heq (τ : ℍ) : modularLambda ↑((γ * T * S * T ^ m) • τ) =
       (modularLambda (σ τ) - 1) * (e τ / modularLambda (σ τ)) * (e τ)⁻¹ := by
     have he₀ : e τ ≠ 0 := Complex.exp_ne_zero _
-    have hστ : modularLambda ↑(T ^ m • τ) = modularLambda (σ τ) := rfl
+    have hστ : modularLambda ↑(T ^ m • τ) = modularLambda (σ τ) := by rw [hσ_def]
     rw [show γ * T * S * T ^ m = γ * (T * S * T ^ m) by simp only [mul_assoc], mul_smul,
       modularLambda_smul hγ, modularLambda_T_mul_S_mul_T_zpow_smul, hστ]
     generalize e τ = y at he₀ ⊢
@@ -70,8 +71,7 @@ private theorem isBigO_modularLambda_smul_of_odd {g : SL(2, ℤ)} (ha : Odd (g 0
       =O[UpperHalfPlane.atImInfty] fun _ ↦ (1 : ℝ) := by
     refine Tendsto.isBigO_one ℝ (c := ((0 - 1) * 16⁻¹ : ℂ)) ?_
     refine (hx₀.sub_const 1).mul ((hx.inv₀ (by norm_num)).congr fun τ ↦ ?_)
-    simp only [Function.comp_apply, inv_div]
-    rfl
+    simp only [Function.comp_apply, inv_div, he_def]
   refine ((hb.mul (isBigO_of_le _ fun τ ↦ (he τ).trans_le (Real.le_norm_self _))).congr_left
     fun τ ↦ (heq τ).symm).trans ?_
   simp only [one_mul]
@@ -84,11 +84,7 @@ theorem isWeakForm_modularLambda :
   mdifferentiable := mdifferentiable_modularLambda
   slash_eq _ hγ := modularLambda_slash hγ
   exists_isBigO_exp g := by
-    have hslash : ((fun τ : ℍ ↦ modularLambda τ) ∣[(0 : ℤ)] g) =
-        fun τ ↦ modularLambda ((g • τ : ℍ) : ℂ) := by
-      ext τ
-      rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one]
-    rw [hslash]
+    rw [SL_slash_zero]
     rcases Int.even_or_odd (g 1 0) with hc | hc
     · exact ⟨0, by simpa using (tendsto_modularLambda_smul_nhds_zero hc).isBigO_one ℝ⟩
     rcases Int.even_or_odd (g 0 0) with ha | ha

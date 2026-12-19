@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
@@ -364,19 +365,10 @@ even for `0`, both odd for `1`. In each case `g` factors as an element of `Γ(2)
 `S * T ^ m` or `T * S * T ^ m`, and the invariance of `λ` under `Γ(2)` reduces its behaviour
 at `g ∞` to the cusp `i∞`. -/
 
-/-- `τ + m → i∞` in `ℂ` as `Im τ → ∞` in `ℍ`, for every integer `m`. -/
-theorem tendsto_coe_T_zpow_smul (m : ℤ) :
-    Tendsto (fun τ : ℍ ↦ ((T ^ m • τ : ℍ) : ℂ)) UpperHalfPlane.atImInfty (comap im atTop) := by
-  refine tendsto_comap_iff.2 ?_
-  have h : (fun τ : ℍ ↦ ((T ^ m • τ : ℍ) : ℂ).im) = UpperHalfPlane.im := funext fun τ ↦ by
-    rw [UpperHalfPlane.coe_im, im_T_zpow_smul]
-  simp only [Function.comp_def, h]
-  exact tendsto_comap
-
 /-- `λ(τ + m) → 0` as `Im τ → ∞`, for every integer `m`. -/
 private theorem tendsto_modularLambda_T_zpow_smul (m : ℤ) :
     Tendsto (fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)) UpperHalfPlane.atImInfty (𝓝 0) :=
-  tendsto_modularLambda.comp (tendsto_coe_T_zpow_smul m)
+  tendsto_modularLambda.comp (UpperHalfPlane.tendsto_coe_T_zpow_smul m)
 
 /-- `λ(γ h τ) = λ(h τ)` for `γ ∈ Γ(2)`, in the form needed for the coset decompositions. -/
 private theorem modularLambda_mul_smul {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma 2)
@@ -407,8 +399,8 @@ theorem modularLambda_T_mul_S_mul_T_zpow_smul (m : ℤ) (τ : ℍ) :
     modularLambda ↑((T * S * T ^ m) • τ) =
       (modularLambda ↑(T ^ m • τ) - 1) / modularLambda ↑(T ^ m • τ) := by
   rw [mul_smul, mul_smul, coe_T_smul, modularLambda_add_one (S • T ^ m • τ).im_pos, coe_S_smul,
-    modularLambda_neg_one_div (T ^ m • τ).im_pos, sub_sub_cancel_left, div_neg, ← neg_div,
-    neg_sub]
+    modularLambda_neg_one_div (T ^ m • τ).im_pos]
+  ring
 
 /-- **`λ` has a pole at the cusps of `Γ(2)` equivalent to `1`**: if the upper and lower left
 entries of `g ∈ SL(2, ℤ)` are both odd, then `‖λ(g τ)‖ → ∞` as `Im τ → ∞`. -/
