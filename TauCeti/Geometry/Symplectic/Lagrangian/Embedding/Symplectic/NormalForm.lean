@@ -990,9 +990,9 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm
   have : ContMDiffSMul IΓ (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ Γ
       (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) :=
     Φ.contMDiffSMul_totalSpaceMulAction hΦc
-  have : ContinuousSMul Γ (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) :=
-    ContMDiffSMul.continuousSMul (I := IΓ) (I' := I.prod 𝓘(ℝ, Fin r → ℝ)) ∞
   have : IsTopologicalGroup Γ := topologicalGroup_of_lieGroup IΓ ∞
+  have : ContinuousSMul Γ (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) :=
+    Φ.continuousSMul_totalSpaceMulAction
   have hΩ := i.contMDiff_symplecticNormalSpaceFlat hi hn (m := ∞) (by simp) (by simp) hr
   obtain ⟨cov, hcov, hinv⟩ :=
     i.exists_contMDiffCovariantDerivative_symplecticNormalAction (IΓ := IΓ) hi hf hθΓ hn hr

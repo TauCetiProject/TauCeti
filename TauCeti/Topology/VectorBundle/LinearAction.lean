@@ -56,6 +56,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
   continuous.
 * `TauCeti.LinearBundleAction.continuousSMul`: when inversion on `G` is continuous, so is the action
   on the base.
+* `TauCeti.LinearBundleAction.continuousSMul_totalSpaceMulAction`: when inversion on `G` is
+  continuous, so is the action on the total space.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
   in charts.
 
@@ -249,6 +251,7 @@ theorem inv_smul_totalSpace (g : G) (v : TotalSpace F E) :
   rw [totalSpaceMulAction_smul_def, inv_inv g]
 
 /-- On the total space, `g` sends a vector `u` over `g⁻¹ • y` to `Φ g y u` over `y`. -/
+@[simp]
 theorem smul_totalSpaceMk (g : G) (y : M) (u : E (g⁻¹ • y)) :
     letI := Φ.totalSpaceMulAction
     g • TotalSpace.mk' F (g⁻¹ • y) u = TotalSpace.mk' F y (Φ g y u) :=
@@ -274,6 +277,15 @@ theorem smul_zeroSection (g : G) (y : M) :
   change TotalSpace.mk' F (g⁻¹⁻¹ • y) ((Φ g⁻¹ y).symm 0) = _
   rw [map_zero]
   exact congrArg (zeroSection F E) (congrArg (· • y) (inv_inv g))
+
+/-- When inversion on `G` is continuous, the action on the total space is continuous: it is the
+continuous map `(g, v) ↦ g⁻¹ • v` precomposed with inversion. -/
+theorem continuousSMul_totalSpaceMulAction [ContinuousInv G] :
+    letI := Φ.totalSpaceMulAction
+    ContinuousSMul G (TotalSpace F E) :=
+  letI := Φ.totalSpaceMulAction
+  ⟨(Φ.continuous_symm.comp (continuous_fst.inv.prodMk continuous_snd)).congr fun q ↦
+    (Φ.totalSpaceMulAction_smul_def q.1 q.2).symm⟩
 
 variable [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
