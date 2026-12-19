@@ -361,12 +361,10 @@ coefficient of `Y ^ d` in `P(α + Y) = ∏ (Y - (αᵢ - α))`. -/
 theorem norm_eval_hasseDeriv_le {P : E[X]} (hP : P.Monic) (hsplit : P.Splits) {α : E} {r : ℝ}
     (hr : ∀ β ∈ P.roots, ‖β - α‖ ≤ r) (d : ℕ) :
     ‖(hasseDeriv d P).eval α‖ ≤ r ^ (P.natDegree - d) := by
-  have hT : (taylor α P).Monic := by
-    rw [Monic, leadingCoeff_taylor]
-    exact hP
+  have hT : (Polynomial.taylor α P).Monic := hP.taylor α
   -- The roots of `P(α + Y)` are the differences `β - α` for the roots `β` of `P`. The function
   -- underlying `normRingSeminorm E` is the norm itself.
-  have hroots : ∀ γ ∈ (taylor α P).roots, normRingSeminorm E γ ≤ r := by
+  have hroots : ∀ γ ∈ (Polynomial.taylor α P).roots, normRingSeminorm E γ ≤ r := by
     intro γ hγ
     have h0 : P.IsRoot (γ + α) := by
       rw [IsRoot, ← taylor_eval]

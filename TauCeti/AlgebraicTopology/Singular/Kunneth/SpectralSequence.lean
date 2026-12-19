@@ -83,8 +83,9 @@ On the second page, identified with `⨁_{i + j = q} Torₚ(Hᵢ(X; R), Hⱼ(Y; 
 the maps induced on `Tor` by `g_*` and by `k_*`
 (`TopCat.singularKunnethSpectralSequenceSecondPageXIso_hom_naturality_left`,
 `TopCat.singularKunnethSpectralSequenceSecondPageXIso_hom_naturality_right`); in particular, from
-the second page on the morphism in `Y` does not depend on the choice of the lift. The edge maps
-and the collapse corollaries are not treated here.
+the second page on the morphism in `Y` does not depend on the choice of the lift. The edge maps,
+their identification with the Künneth map and the collapse corollaries are in
+`TauCeti.AlgebraicTopology.Singular.Kunneth.Edge`.
 
 ## Indexing
 
@@ -149,9 +150,6 @@ induced on degree-`n` homology by, in this order, the augmentation of the total 
 def singularKunnethTotalHomologyIso (n : ℕ) :
     ((singularKunnethBicomplex X Y R).total (ComplexShape.down ℕ)).homology n ≅
       ((singularHomologyFunctor _ n).obj (𝟙_ (ModuleCat.{u} R))).obj (X ⊗ Y) :=
-  -- the singular chain modules, with coefficients the flat module `R`, are flat
-  have (Z : TopCat.{u}) (i : ℕ) : Module.Flat R (((TauCeti.singularChains R).obj Z).X i) :=
-    SSet.flat_chainComplex_X (toSSet.obj Z) (ModuleCat.of R R) i
   have := quasiIso_kunnethBicomplexAugmentation ((TauCeti.singularChains R).obj X)
     ((TauCeti.singularChains R).obj Y)
   -- the homology of `C(X × Y; R)` is by definition `Hₙ(X × Y; R)`

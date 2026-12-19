@@ -42,10 +42,33 @@ The map `u` is continuous on `S` and tends to a point `y` at `∞`, along the co
   (`TauCeti.Floer.PSSPlane.rawCap`).
 
 These are the pieces from which the class of the receiving half with the plane at its output is
-formed: the `TauCeti.Floer.productClass` of the gluing along `TauCeti.Floer.outputReceivingHom`,
-with the cap class of `TauCeti.Floer.outputPlaneCap` as its output cap class. This file does not
-identify that class with a class of `u` itself, nor combine it with the input planes of
-`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`.
+formed: relative to cap classes `q₀`, `q₁` of the inputs, the difference
+`[outputPlaneCap] -ᵥ pantsGlue (outputReceivingHom) (transport (outputReceivingSeam ..) q₀)
+(transport (outputReceivingSeam ..) q₁)` of the cap class of the plane half and the cap class
+glued along the receiving half from `q₀` and `q₁`, first moved along the seams
+`TauCeti.Floer.outputReceivingSeam` of the inputs, both cap classes of the neck loop.
+On a path-connected target it is the `TauCeti.Floer.productClass` of the gluing along
+`TauCeti.Floer.outputReceivingHom`, with the cap class of `TauCeti.Floer.outputPlaneCap` as its
+output cap class.
+
+**Continuous families.** The class does not change along a continuous family of maps `u μ`,
+`μ ∈ [0, 1]`, continuous jointly in `μ` and the point and tending to `y μ` at `∞`, with `y`
+continuous, whose loops along the inputs converge to fixed loops locally uniformly in `μ`, as along
+a path in a moduli space of the comparison family
+(`TauCeti.Floer.SphericalCapClass.mk_outputPlaneCap_vsub_pantsGlue_eq_of_continuous`). The neck
+loops, the caps of the plane halves and the receiving halves all move with `μ`, and no loop at an
+end of the receiving halves other than the inputs is fixed. So the two cap classes are compared at
+the core loops of the receiving halves instead, a continuous family of loops: there the input caps,
+lifted along the input ends and glued side by side, and the caps of the plane halves, lifted back
+along the core and output ends of the receiving halves, are the classes of two continuous families
+of paths of loops, and such families differ by a constant class
+(`TauCeti.Floer.SphericalCapClass.mk_vsub_mk_eq_of_continuous`). The halves of the family are
+continuous families (`TauCeti.Floer.continuousOn_outputReceivingMap_family`,
+`TauCeti.Floer.continuous_outputPlaneMap_family`) converging along their ends locally uniformly in
+the member. The class is identified with the class of `u` itself relative to the trivial cap at
+`∞`, and so shown not to depend on `h`, in
+`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.CutHeight`; it is not combined here with the input
+planes of `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`.
 
 ## Main definitions
 
@@ -67,6 +90,15 @@ identify that class with a class of `u` itself, nor combine it with the input pl
 * `TauCeti.Floer.continuous_outputPlaneMap`,
   `TauCeti.Floer.tendsto_endLoopMap_positive_outputPlaneMap`: the plane half is a continuous map
   of the plane whose end loops converge to the neck loop.
+* `TauCeti.Floer.endLoopMap_positive_outputPlaneMap`: the end loops of the plane half are the loops
+  of `u` along the output end at the clamp heights.
+* `TauCeti.Floer.continuousOn_outputReceivingMap_family`,
+  `TauCeti.Floer.continuous_outputPlaneMap_family`,
+  `TauCeti.Floer.continuous_outputNeckLoop_family`: the halves and the neck loops of a continuous
+  family of maps form continuous families.
+* `TauCeti.Floer.SphericalCapClass.mk_outputPlaneCap_vsub_pantsGlue_eq_of_continuous`: the class
+  of a map capped by a positive plane at its output, relative to cap classes of its inputs, is
+  constant along a continuous family of maps with fixed asymptotic input loops.
 
 ## References
 
@@ -170,19 +202,242 @@ theorem outputReceivingMap_endChart_of_nonneg (hh : h ≤ -1) {q : Puncture} (hq
   linarith
 
 omit [TopologicalSpace X] in
+/-- **The end loops of the plane half at every height**: at the height `s` of the plane they take
+the values of `u` at the clamp height of `s` (`TauCeti.ThricePuncturedSphere.Puncture.clampHeight`)
+on the output end, at the same angle. That height is `h` from the height `h` on
+(`TauCeti.Floer.endLoopMap_positive_outputPlaneMap_of_le`) and `s` up to the height `h - 1`
+(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_eq_self_of_le`). -/
+theorem endLoopMap_positive_outputPlaneMap (y : X) (z : ℝ × ℝ) :
+    PSSPlane.positive.endLoopMap (outputPlaneMap h u y) z =
+      u (endChart inf (inf.clampHeight (inf.endRadius h) (inf.endRadius (h - 1)) z.1, z.2)) := by
+  have hne : Complex.equivRealProdCLM (PSSPlane.positive.cylindricalEndLift
+      (↑(PSSPlane.positive.endSign * z.1) + ↑z.2 * Complex.I)) ≠ 0 :=
+    EmbeddingLike.map_ne_zero_iff.2 (PSSPlane.positive.cylindricalEndLift_ne_zero _)
+  rw [PSSPlane.endLoopMap_apply, outputPlaneMap_of_ne_zero u y hne, realChart_equivRealProdCLM,
+    PSSPlane.coordInv_inf_cylindricalEndLift_positive, PSSPlane.endSign_positive, one_mul,
+    realChart_equivRealProdCLM, radialClamp_cylindricalEndLift_clampHeight (inf.endRadius_pos h),
+    endChart_mk]
+  simp
+
+omit [TopologicalSpace X] in
 /-- **The end loops of the plane half from the height `h` on**: at the height `s ≥ h` of the plane
 they take the value of `u` at the height `h` of the output end, at the same angle. -/
 theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s) (t : ℝ) :
     PSSPlane.positive.endLoopMap (outputPlaneMap h u y) (s, t) = u (endChart inf (h, t)) := by
-  have hne : Complex.equivRealProdCLM (PSSPlane.positive.cylindricalEndLift
-      (↑(PSSPlane.positive.endSign * s) + ↑t * Complex.I)) ≠ 0 :=
-    EmbeddingLike.map_ne_zero_iff.2 (PSSPlane.positive.cylindricalEndLift_ne_zero _)
-  rw [PSSPlane.endLoopMap_apply, outputPlaneMap_of_ne_zero u y hne, realChart_equivRealProdCLM,
-    PSSPlane.coordInv_inf_cylindricalEndLift_positive, PSSPlane.endSign_positive, one_mul,
-    ← endChart_mk, endChart_eq_realChart, realChart_radialClamp_realChart_cylindricalEndLift]
-  exact div_nonpos_of_nonpos_of_nonneg
-    (sub_nonpos.2 ((inf.endRadius_le_endRadius_iff).2 hs))
-    (sub_nonneg.2 ((inf.endRadius_le_endRadius_iff).2 (by linarith)))
+  rw [endLoopMap_positive_outputPlaneMap, clampHeight_eq_of_ge (by linarith) hs]
+
+omit [TopologicalSpace X] in
+/-- Near the pole and off it, the clamp of the plane half is the identity: the inversion
+`w ↦ 2 / w` carries the points of the punctured ball of radius `2 / R` about `0`, for the radius
+`R` of the circle `s_∞ = h - 1`, outside that circle. -/
+private theorem realChart_radialClamp_realChart_coordInv_of_norm_lt {w : ℝ × ℝ} (hw : w ≠ 0)
+    (hwr : ‖Complex.equivRealProdCLM.symm w‖ < 2 / inf.endRadius (h - 1)) :
+    realChart (radialClamp inf.endCenter (inf.endRadius h) (inf.endRadius (h - 1)))
+      (realChart inf.coordInv w) = realChart inf.coordInv w := by
+  have hab := (inf.endRadius_lt_endRadius_iff (x := h) (y := h - 1)).2 (by linarith)
+  have hw' : Complex.equivRealProdCLM.symm w ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hw
+  rw [realChart_apply (radialClamp _ _ _), radialClamp_of_one_le,
+    ContinuousLinearEquiv.apply_symm_apply]
+  rw [lt_div_iff₀ (inf.endRadius_pos _)] at hwr
+  have hle : inf.endRadius (h - 1) ≤ 2 / ‖Complex.equivRealProdCLM.symm w‖ := by
+    rw [le_div_iff₀ (norm_pos_iff.2 hw')]
+    linarith
+  rw [equivRealProdCLM_symm_realChart, coordInv_inf, endCenter_inf, sub_zero, norm_div,
+    Complex.norm_ofNat, one_le_div (by linarith)]
+  linarith
+
+omit [TopologicalSpace X] in
+/-- Off the pole, the clamp of the plane half moves `2 / w` at least the radius `≥ 2` of the circle
+`s_∞ = h` away from `0`, into the pair of pants. -/
+private theorem realChart_radialClamp_realChart_coordInv_mem (hh : h ≤ 0) {w : ℝ × ℝ}
+    (hw : w ≠ 0) :
+    realChart (radialClamp inf.endCenter (inf.endRadius h) (inf.endRadius (h - 1)))
+      (realChart inf.coordInv w) ∈ thricePuncturedSphereReal := by
+  have hab := (inf.endRadius_lt_endRadius_iff (x := h) (y := h - 1)).2 (by linarith)
+  have ha := two_le_endRadius_inf hh
+  have hw' : Complex.equivRealProdCLM.symm w ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hw
+  have hc : inf.coordInv (Complex.equivRealProdCLM.symm w) ≠ 0 := by
+    rw [coordInv_inf]
+    exact div_ne_zero two_ne_zero hw'
+  rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart,
+    equivRealProdCLM_symm_realChart, endCenter_inf]
+  have hle := le_norm_radialClamp_sub (c := (0 : ℂ)) hab.le hc
+  rw [sub_zero] at hle
+  exact ne_zero_and_ne_one_of_one_lt_norm (by linarith)
+
+omit [TopologicalSpace X] in
+/-- Off the pole, the clamp of the plane half followed by the inversion is continuous. -/
+private theorem continuousAt_realChart_radialClamp_realChart_coordInv {w : ℝ × ℝ} (hw : w ≠ 0) :
+    ContinuousAt (realChart (radialClamp inf.endCenter (inf.endRadius h)
+      (inf.endRadius (h - 1))) ∘ realChart inf.coordInv) w := by
+  have hw' : Complex.equivRealProdCLM.symm w ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hw
+  have hc : inf.coordInv (Complex.equivRealProdCLM.symm w) ≠ 0 := by
+    rw [coordInv_inf]
+    exact div_ne_zero two_ne_zero hw'
+  have hinv : ContDiffAt ℝ 0 inf.coordInv (Complex.equivRealProdCLM.symm w) := by
+    rw [coordInv_inf]
+    exact (contDiffAt_const.div contDiffAt_id hw').restrict_scalars ℝ
+  exact (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
+    (by rwa [equivRealProdCLM_symm_realChart, endCenter_inf]))).continuousAt.comp
+    (contDiffAt_realChart_of_real hinv).continuousAt
+
+/-- The clamp of the receiving half is continuous on the pair of pants. -/
+private theorem continuousOn_realChart_radialClamp_receiving :
+    ContinuousOn (realChart (radialClamp inf.endCenter (inf.endRadius h)
+      (inf.endRadius (h + 1)))) thricePuncturedSphereReal := fun _ hz ↦
+  (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
+    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) inf))).continuousAt.continuousWithinAt
+
+/-- The clamp of the receiving half maps the pair of pants into itself. -/
+private theorem mapsTo_realChart_radialClamp_receiving (hh : h ≤ -1) :
+    MapsTo (realChart (radialClamp inf.endCenter (inf.endRadius h) (inf.endRadius (h + 1))))
+      thricePuncturedSphereReal thricePuncturedSphereReal := fun _ hz ↦ by
+  have hab := (inf.endRadius_lt_endRadius_iff (x := h + 1) (y := h)).2 (by linarith)
+  have hb := two_le_endRadius_inf (x := h + 1) (by linarith)
+  rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
+  exact radialClamp_endCenter_inf_ne_zero_and_ne_one (by linarith) hab
+    (mem_thricePuncturedSphereReal_iff.1 hz)
+
+/-! ### The halves of a continuous family of maps -/
+
+section Family
+
+variable {Λ : Type*} [TopologicalSpace Λ] {u : Λ → ℝ × ℝ → X}
+  (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+include hU
+
+/-- The loops `t ↦ u μ (φ_∞(h, t))` of a continuous family of maps along the circle `s_∞ = h ≤ 0`
+are continuous jointly in the member and the angle. -/
+private theorem continuous_apply_endChart_inf_family (hh : h ≤ 0) :
+    Continuous fun w : Λ × ℝ ↦ u w.1 (endChart inf (h, w.2)) :=
+  hU.comp_continuous (continuous_fst.prodMk ((contDiff_endChart inf 0).continuous.comp
+    (by fun_prop))) fun _ ↦ ⟨mem_univ _, endChart_mem_thricePuncturedSphereReal (by simp; linarith)⟩
+
+/-- Along any filter of heights, the loops of a continuous family of maps at the height `h` of the
+output end converge to the loop of the member `μ`, locally uniformly in the member. -/
+private theorem tendsto_apply_endChart_inf_family (hh : h ≤ 0) (μ : Λ) (l : Filter ℝ) (t : ℝ) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart inf (h, z.2.2))) (𝓝 μ ×ˢ (l ×ˢ 𝓝 t))
+      (𝓝 (u μ (endChart inf (h, t)))) :=
+  ((continuous_apply_endChart_inf_family hU hh).tendsto (μ, t)).comp
+    (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))
+
+/-- **The receiving halves of a continuous family of maps** of the pair of pants capped at its
+output form a continuous family of maps of the pair of pants. -/
+theorem continuousOn_outputReceivingMap_family (hh : h ≤ -1) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ outputReceivingMap h (u z.1) z.2)
+      (univ ×ˢ thricePuncturedSphereReal) :=
+  hU.comp (continuousOn_fst.prodMk (continuousOn_realChart_radialClamp_receiving.comp
+    continuousOn_snd mapsTo_snd_prod))
+    fun _ hz ↦ ⟨mem_univ _, mapsTo_realChart_radialClamp_receiving hh hz.2⟩
+
+omit hU [TopologicalSpace Λ] in
+/-- **The receiving halves along an input end, for a family.** If the loops of a family of maps
+along the input end `q` converge to `γ` along a filter of members, so do those of the receiving
+halves: on the part `s ≥ 0` of that end they are the maps themselves. -/
+theorem tendsto_outputReceivingMap_endChart_family (hh : h ≤ -1) {q : Puncture} (hq : q ≠ inf)
+    {l : Filter Λ} {y : X} {γ : Path y y} {t : I}
+    (Hγ : Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart q z.2)) (l ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (γ t))) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ outputReceivingMap h (u z.1) (endChart q z.2))
+      (l ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)) := by
+  refine Hγ.congr' ?_
+  filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr l] with z hz
+  exact (outputReceivingMap_endChart_of_nonneg hh hq hz z.2.2).symm
+
+/-- **The receiving halves along the output end, for a family**: their loops converge to the neck
+loops, locally uniformly in the member. -/
+theorem tendsto_outputReceivingMap_endChart_inf_family (hh : h ≤ 0) (μ : Λ) (t : ℝ) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ outputReceivingMap h (u z.1) (endChart inf z.2))
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 (u μ (endChart inf (h, t)))) := by
+  refine (tendsto_apply_endChart_inf_family hU hh μ atBot t).congr' ?_
+  filter_upwards [((eventually_le_atBot h).prod_inl (𝓝 t)).prod_inr (𝓝 μ)] with z hz
+  exact (outputReceivingMap_endChart_of_le hz z.2.2).symm
+
+omit hU in
+/-- At the pole, the plane halves of a family of maps tending to `y μ` at `∞`, locally uniformly in
+the member, with `y` continuous, are continuous jointly in the member and the point: the values at
+the pole are `y`, and near it, off it, the plane halves are the maps read through the inversion,
+which sends the punctured neighbourhoods of `0` to `∞`. -/
+private theorem continuousAt_outputPlaneMap_family_zero {y : Λ → X} (hy : Continuous y)
+    (HY : ∀ μ, Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (𝓝 μ ×ˢ cocompact (ℝ × ℝ)) (𝓝 (y μ)))
+    (μ : Λ) : ContinuousAt (fun z : Λ × ℝ × ℝ ↦ outputPlaneMap h (u z.1) (y z.1) z.2) (μ, 0) := by
+  simp only [ContinuousAt]
+  rw [outputPlaneMap_zero, ← nhdsWithin_univ, ← union_compl_self {z : Λ × ℝ × ℝ | z.2 = 0},
+    nhdsWithin_union]
+  refine Tendsto.sup ?_ ?_
+  · refine (((hy.tendsto μ).comp (continuous_fst.tendsto (μ, (0 : ℝ × ℝ)))).mono_left
+      nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with z hz
+    have hz0 : z.2 = 0 := hz
+    rw [Function.comp_apply, hz0, outputPlaneMap_zero]
+  have hinv : Tendsto (realChart inf.coordInv) (𝓝[≠] 0) (cocompact (ℝ × ℝ)) :=
+    ((Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).isClosedEmbedding.tendsto_cocompact.comp
+      TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero).congr fun w ↦ by
+        simp [realChart_apply, coordInv_inf, div_eq_mul_inv]
+  have hsnd : Tendsto Prod.snd (𝓝[{z : Λ × ℝ × ℝ | z.2 = 0}ᶜ] (μ, 0)) (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨(continuous_snd.tendsto _).mono_left nhdsWithin_le_nhds,
+      eventually_nhdsWithin_of_forall fun z hz ↦ hz⟩
+  refine ((HY μ).comp (((continuous_fst.tendsto (μ, (0 : ℝ × ℝ))).mono_left
+    nhdsWithin_le_nhds).prodMk (hinv.comp hsnd))).congr' ?_
+  have hr : 0 < 2 / inf.endRadius (h - 1) := div_pos two_pos (inf.endRadius_pos _)
+  have hball : ∀ᶠ z : Λ × ℝ × ℝ in 𝓝 (μ, 0),
+      ‖Complex.equivRealProdCLM.symm z.2‖ < 2 / inf.endRadius (h - 1) :=
+    (continuous_norm.comp (Complex.equivRealProdCLM.symm.continuous.comp
+      continuous_snd)).continuousAt.eventually_lt continuousAt_const (by simpa using hr)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hball] with z hz hzr
+  have hz0 : z.2 ≠ 0 := hz
+  rw [Function.comp_apply, outputPlaneMap_of_ne_zero _ _ hz0,
+    realChart_radialClamp_realChart_coordInv_of_norm_lt hz0 hzr]
+  rfl
+
+/-- Off the pole, the plane halves of a continuous family of maps are continuous jointly in the
+member and the point: there they are the maps composed with the clamp and the inversion. -/
+private theorem continuousAt_outputPlaneMap_family_of_ne_zero (hh : h ≤ 0) (y : Λ → X) (μ : Λ)
+    {w : ℝ × ℝ} (hw : w ≠ 0) :
+    ContinuousAt (fun z : Λ × ℝ × ℝ ↦ outputPlaneMap h (u z.1) (y z.1) z.2) (μ, w) := by
+  have hmem := realChart_radialClamp_realChart_coordInv_mem hh hw
+  have hκ : ContinuousAt (fun z : Λ × ℝ × ℝ ↦ (realChart (radialClamp inf.endCenter
+      (inf.endRadius h) (inf.endRadius (h - 1))) ∘ realChart inf.coordInv) z.2) (μ, w) :=
+    ContinuousAt.comp (f := Prod.snd) (g := realChart (radialClamp inf.endCenter
+      (inf.endRadius h) (inf.endRadius (h - 1))) ∘ realChart inf.coordInv)
+      (continuousAt_realChart_radialClamp_realChart_coordInv hw) continuous_snd.continuousAt
+  have hc : ContinuousAt (fun z : Λ × ℝ × ℝ ↦ u z.1 ((realChart (radialClamp inf.endCenter
+      (inf.endRadius h) (inf.endRadius (h - 1))) ∘ realChart inf.coordInv) z.2)) (μ, w) :=
+    ContinuousAt.comp (x := (μ, w)) (g := fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
+      (f := fun z : Λ × ℝ × ℝ ↦ (z.1, (realChart (radialClamp inf.endCenter (inf.endRadius h)
+        (inf.endRadius (h - 1))) ∘ realChart inf.coordInv) z.2))
+      (hU.continuousAt (prod_mem_nhds univ_mem (isOpen_thricePuncturedSphereReal.mem_nhds hmem)))
+      (continuous_fst.continuousAt.prodMk hκ)
+  refine hc.congr ?_
+  filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds (isOpen_ne.mem_nhds hw)]
+    with z hz
+  exact (outputPlaneMap_of_ne_zero _ _ hz).symm
+
+/-- **The plane halves of a continuous family of maps** of the pair of pants capped at its output
+form a continuous family of maps of the plane. If the maps `u μ`, continuous jointly in `μ` and the
+point of the pair of pants, tend to `y μ` at `∞` locally uniformly in the member, and `y` is
+continuous, then the plane halves of `u μ` with the values `y μ` at the pole are continuous jointly
+in `μ` and the point of the plane, the pole included. -/
+theorem continuous_outputPlaneMap_family {y : Λ → X} (hy : Continuous y)
+    (HY : ∀ μ, Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (𝓝 μ ×ˢ cocompact (ℝ × ℝ)) (𝓝 (y μ)))
+    (hh : h ≤ 0) : Continuous fun z : Λ × ℝ × ℝ ↦ outputPlaneMap h (u z.1) (y z.1) z.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨μ, w⟩ ↦ ?_
+  rcases eq_or_ne w 0 with rfl | hw
+  · exact continuousAt_outputPlaneMap_family_zero hy HY μ
+  · exact continuousAt_outputPlaneMap_family_of_ne_zero hU hh y μ hw
+
+/-- **The end loops of the plane halves of a family converge to the neck loops**, locally
+uniformly in the member: from the height `h` on they are the neck loops. -/
+theorem tendsto_endLoopMap_positive_outputPlaneMap_family (hh : h ≤ 0) (y : Λ → X) (μ : Λ)
+    (t : ℝ) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦
+        PSSPlane.positive.endLoopMap (outputPlaneMap h (u z.1) (y z.1)) z.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 (u μ (endChart inf (h, t)))) := by
+  refine (tendsto_apply_endChart_inf_family hU hh μ atTop t).congr' ?_
+  filter_upwards [((eventually_ge_atTop h).prod_inl (𝓝 t)).prod_inr (𝓝 μ)] with z hz
+  exact (endLoopMap_positive_outputPlaneMap_of_le (y z.1) hz z.2.2).symm
+
+end Family
 
 variable (hu : ContinuousOn u thricePuncturedSphereReal)
 include hu
@@ -202,18 +457,21 @@ theorem outputNeckLoop_apply (hh : h ≤ 0) (t : I) :
     outputNeckLoop hu hh t = u (endChart inf (h, t)) :=
   (rfl)
 
+omit hu in
+/-- **The neck loops of a continuous family of maps** of the pair of pants capped at its output
+form a continuous family of loops. -/
+theorem continuous_outputNeckLoop_family {Λ : Type*} [TopologicalSpace Λ] {u : Λ → ℝ × ℝ → X}
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) (hh : h ≤ 0) :
+    Continuous fun w : Λ × I ↦ outputNeckLoop (hu w.1) hh w.2 :=
+  (continuous_apply_endChart_inf_family hU hh).comp
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+
 /-- The receiving half of a map continuous on the pair of pants is continuous on the pair of
 pants. -/
 theorem continuousOn_outputReceivingMap (hh : h ≤ -1) :
-    ContinuousOn (outputReceivingMap h u) thricePuncturedSphereReal := by
-  have hab := (inf.endRadius_lt_endRadius_iff (x := h + 1) (y := h)).2 (by linarith)
-  have hb := two_le_endRadius_inf (x := h + 1) (by linarith)
-  refine hu.comp (fun z hz ↦ ?_) fun z hz ↦ ?_
-  · exact (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) inf))).continuousAt.continuousWithinAt
-  · rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact radialClamp_endCenter_inf_ne_zero_and_ne_one (by linarith) hab
-      (mem_thricePuncturedSphereReal_iff.1 hz)
+    ContinuousOn (outputReceivingMap h u) thricePuncturedSphereReal :=
+  hu.comp continuousOn_realChart_radialClamp_receiving (mapsTo_realChart_radialClamp_receiving hh)
 
 omit hu in
 /-- **The receiving half along an input end.** If the loops of `u` along the input end `q` converge
@@ -236,82 +494,15 @@ theorem tendsto_outputReceivingMap_endChart_inf (hh : h ≤ 0) (t : I) :
   rw [Function.comp_apply, Function.comp_apply, outputReceivingMap_endChart_of_le (u := u) hz]
 
 omit hu in
-/-- **The plane half is continuous at the pole**: near `0` the clamp is the identity, and the
-inversion carries the punctured neighbourhoods of `0` to the point at infinity, where `u` tends to
-`y`. -/
-private theorem continuousAt_outputPlaneMap_zero {y : X}
-    (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) : ContinuousAt (outputPlaneMap h u y) 0 := by
-  have hab := (inf.endRadius_lt_endRadius_iff (x := h) (y := h - 1)).2 (by linarith)
-  rw [outputPlaneMap, continuousAt_update_same]
-  -- the inversion `w ↦ 2 / w` sends the punctured neighbourhoods of `0` to the point at infinity
-  have hinv : Tendsto (realChart inf.coordInv) (𝓝[≠] 0) (cocompact (ℝ × ℝ)) :=
-    ((Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).isClosedEmbedding.tendsto_cocompact.comp
-      TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero).congr fun w ↦ by
-        simp [realChart_apply, coordInv_inf, div_eq_mul_inv]
-  refine (hy.comp hinv).congr' ?_
-  have hr : 0 < 2 / inf.endRadius (h - 1) := div_pos two_pos (inf.endRadius_pos _)
-  have hball : Complex.equivRealProdCLM.symm ⁻¹' Metric.ball 0 (2 / inf.endRadius (h - 1)) ∈
-      𝓝 (0 : ℝ × ℝ) :=
-    Complex.equivRealProdCLM.symm.continuous.continuousAt.preimage_mem_nhds
-      (by rw [map_zero]; exact Metric.ball_mem_nhds 0 hr)
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hball] with w hw hwr
-  have hw' : Complex.equivRealProdCLM.symm w ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hw
-  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, realChart_apply
-    (radialClamp _ _ _), radialClamp_of_one_le, ContinuousLinearEquiv.apply_symm_apply]
-  -- the point `2 / w` lies outside the circle `s_∞ = h - 1`
-  rw [Set.mem_preimage, Metric.mem_ball, dist_zero_right,
-    lt_div_iff₀ (inf.endRadius_pos _)] at hwr
-  have hle : inf.endRadius (h - 1) ≤ 2 / ‖Complex.equivRealProdCLM.symm w‖ := by
-    rw [le_div_iff₀ (norm_pos_iff.2 hw')]
-    linarith
-  rw [equivRealProdCLM_symm_realChart, coordInv_inf, endCenter_inf, sub_zero, norm_div,
-    Complex.norm_ofNat, one_le_div (by linarith)]
-  linarith
-
-/-- **The plane half is continuous off the pole**: there it is `u` composed with the clamp and the
-inversion, and the clamp moves `2 / w` at least the radius `≥ 2` of the circle `s_∞ = h` away from
-`0`, into the pair of pants. -/
-private theorem continuousAt_outputPlaneMap_of_ne_zero (y : X) (hh : h ≤ 0) {z : ℝ × ℝ}
-    (hz : z ≠ 0) : ContinuousAt (outputPlaneMap h u y) z := by
-  have hab := (inf.endRadius_lt_endRadius_iff (x := h) (y := h - 1)).2 (by linarith)
-  have ha := two_le_endRadius_inf hh
-  have hw : Complex.equivRealProdCLM.symm z ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hz
-  have hc : inf.coordInv (Complex.equivRealProdCLM.symm z) ≠ 0 := by
-    rw [coordInv_inf]
-    exact div_ne_zero two_ne_zero hw
-  -- the clamp moves `2 / w` at least the radius `≥ 2` of the circle `s_∞ = h` away from `0`
-  have hmem : realChart (radialClamp inf.endCenter (inf.endRadius h) (inf.endRadius (h - 1)))
-      (realChart inf.coordInv z) ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart,
-      equivRealProdCLM_symm_realChart, endCenter_inf]
-    have hle := le_norm_radialClamp_sub (c := (0 : ℂ)) hab.le hc
-    rw [sub_zero] at hle
-    exact ne_zero_and_ne_one_of_one_lt_norm (by linarith)
-  have hinv : ContDiffAt ℝ 0 inf.coordInv (Complex.equivRealProdCLM.symm z) := by
-    rw [coordInv_inf]
-    exact (contDiffAt_const.div contDiffAt_id hw).restrict_scalars ℝ
-  have hc₁ : ContinuousAt (realChart inf.coordInv) z :=
-    (contDiffAt_realChart_of_real hinv).continuousAt
-  have hc₂ : ContinuousAt (realChart (radialClamp inf.endCenter (inf.endRadius h)
-      (inf.endRadius (h - 1)))) (realChart inf.coordInv z) :=
-    (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
-      (by rwa [equivRealProdCLM_symm_realChart, endCenter_inf]))).continuousAt
-  have hcont : ContinuousAt (u ∘ realChart (radialClamp inf.endCenter (inf.endRadius h)
-      (inf.endRadius (h - 1))) ∘ realChart inf.coordInv) z :=
-    ((hu.continuousAt (isOpen_thricePuncturedSphereReal.mem_nhds hmem)).comp hc₂).comp hc₁
-  refine hcont.congr ?_
-  filter_upwards [isOpen_ne.mem_nhds hz] with w hw
-  exact (Function.update_of_ne hw _ _).symm
-
 /-- **The plane half of a map of the pair of pants capped at its output is a continuous map of the
 plane.** If `u` is continuous on the pair of pants and tends to `y` at `∞`, then the plane half of
 `u` with the value `y` at the pole is continuous on all of `ℂ`, the pole included. -/
-theorem continuous_outputPlaneMap {y : X} (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y))
-    (hh : h ≤ 0) : Continuous (outputPlaneMap h u y) := by
-  refine continuous_iff_continuousAt.2 fun z ↦ ?_
-  rcases eq_or_ne z 0 with rfl | hz
-  · exact continuousAt_outputPlaneMap_zero hy
-  · exact continuousAt_outputPlaneMap_of_ne_zero hu y hh hz
+theorem continuous_outputPlaneMap (hu : ContinuousOn u thricePuncturedSphereReal) {y : X}
+    (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) (hh : h ≤ 0) :
+    Continuous (outputPlaneMap h u y) :=
+  (continuous_outputPlaneMap_family (u := fun _ : Unit ↦ u) (y := fun _ ↦ y)
+    (hu.comp continuousOn_snd mapsTo_snd_prod) continuous_const (fun _ ↦ hy.comp tendsto_snd)
+    hh).comp ((continuous_const (y := ())).prodMk continuous_id)
 
 /-- **The end loops of the plane half converge to the neck loop**: from the height `h` on they are
 the neck loop. -/
@@ -392,5 +583,178 @@ theorem outputReceivingHom_def
   (rfl)
 
 end Seams
+
+/-! ### The class along a continuous family of maps -/
+
+namespace SphericalCapClass
+
+variable {X : Type} [TopologicalSpace X] {h : ℝ} (hh : h ≤ -1)
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℤ}
+  {y₀ y₁ : X} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
+
+/-- The class of a map capped by a positive plane at its output, written out at the core: the cap
+class of the plane, lifted back along the core and output end of the receiving half, minus the cap
+classes of the inputs, lifted along the input ends of the receiving half and glued side by side. -/
+private theorem mk_outputPlaneCap_vsub_pantsGlue_eq {u : ℝ × ℝ → X} {y : X}
+    (hu : ContinuousOn u thricePuncturedSphereReal) (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y))
+    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁) :
+    mk ω c (outputPlaneCap hu hy (by linarith)) -ᵥ
+        pantsGlue (outputReceivingHom hu hh hγ₀ hγ₁)
+          (transport (outputReceivingSeam hu hh (by decide) hγ₀) q₀)
+          (transport (outputReceivingSeam hu hh (by decide) hγ₁) q₁) =
+      transportAlong (pairOfPantsOutputHomotopy (continuousOn_outputReceivingMap hu hh)
+          (tendsto_outputReceivingMap_endChart_inf hu (by linarith))).symm
+          (mk ω c (outputPlaneCap hu hy (by linarith))) -ᵥ
+        pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+          (transportAlong (pairOfPantsInputHomotopy (continuousOn_outputReceivingMap hu hh)
+            (q := zero) (by decide)
+            fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₀ t)) q₀)
+          (transportAlong (pairOfPantsInputHomotopy (continuousOn_outputReceivingMap hu hh)
+            (q := one) (by decide)
+            fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₁ t)) q₁) := by
+  set O := pairOfPantsOutputHomotopy (continuousOn_outputReceivingMap hu hh)
+    (tendsto_outputReceivingMap_endChart_inf hu (by linarith))
+  have hG : pantsGlue (outputReceivingHom hu hh hγ₀ hγ₁)
+      (transport (outputReceivingSeam hu hh (by decide) hγ₀) q₀)
+      (transport (outputReceivingSeam hu hh (by decide) hγ₁) q₁) =
+      transportAlong O (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+        (transportAlong (pairOfPantsInputHomotopy (continuousOn_outputReceivingMap hu hh)
+          (q := zero) (by decide)
+          fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₀ t)) q₀)
+        (transportAlong (pairOfPantsInputHomotopy (continuousOn_outputReceivingMap hu hh)
+          (q := one) (by decide)
+          fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₁ t)) q₁)) := by
+    rw [outputReceivingHom_def]
+    -- The seams occur in the types of the cap classes, so `outputReceivingSeam_def` cannot be used
+    -- to rewrite them; unfolding them leaves the statement of `pantsGlue_pairOfPantsHom`.
+    unfold outputReceivingSeam
+    exact pantsGlue_pairOfPantsHom _ _ _ _ _ _
+  have hP : mk ω c (outputPlaneCap hu hy (by linarith)) =
+      transportAlong O (transportAlong O.symm (mk ω c (outputPlaneCap hu hy (by linarith)))) := by
+    simpa only [ContinuousMap.HomotopyWith.symm_symm] using
+      (transportAlong_symm_transportAlong O.symm (mk ω c (outputPlaneCap hu hy (by linarith)))).symm
+  rw [hG]
+  conv_lhs => rw [hP]
+  exact transportAlong_vsub_transportAlong _ _ _
+
+/-- The caps of the plane halves of a continuous family of maps capped at its output, lifted back
+along the core and output ends of the receiving halves, are the classes of a continuous family of
+paths of loops from the core loops of the receiving halves. -/
+private theorem exists_continuous_transportAlong_symm_outputPlaneCap {Λ : Type*}
+    [TopologicalSpace Λ] {u : Λ → ℝ × ℝ → X} {y : Λ → X}
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) (hy : Continuous y)
+    (HY : ∀ μ, Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (𝓝 μ ×ˢ cocompact (ℝ × ℝ)) (𝓝 (y μ)))
+    (hyμ : ∀ μ, Tendsto (u μ) (cocompact (ℝ × ℝ)) (𝓝 (y μ))) :
+    ∃ g : ∀ μ, Path ((pairOfPantsInputLoop (continuousOn_outputReceivingMap (hu μ) hh)
+          (q := zero) (by decide)).collaredTrans
+        (pairOfPantsInputLoop (continuousOn_outputReceivingMap (hu μ) hh) (q := one) (by decide)))
+        (Path.refl (outputReceivingMap h (u μ) (1 / 2, 0))),
+      (Continuous fun q : Λ × I × I ↦ g q.1 q.2.1 q.2.2) ∧
+      ∀ μ, RawCap.transportAlong (pairOfPantsOutputHomotopy
+          (continuousOn_outputReceivingMap (hu μ) hh)
+          (tendsto_outputReceivingMap_endChart_inf (hu μ) (by linarith))).symm
+          (outputPlaneCap (hu μ) (hyμ μ) (by linarith)) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (g μ)) := by
+  have hh₀ : h ≤ 0 := by linarith
+  have hP := continuous_outputPlaneMap_family hU hy HY hh₀
+  have hN := continuous_outputNeckLoop_family hU hu hh₀
+  -- The caps of the plane halves are the classes of a continuous family of paths of loops.
+  obtain ⟨e, he, hE⟩ := PSSPlane.positive.exists_continuous_rawCap_family
+    (u := fun μ ↦ outputPlaneMap h (u μ) (y μ)) hP
+    (fun μ ↦ continuous_outputPlaneMap (hu μ) (hyμ μ) hh₀)
+    (γ := fun μ ↦ outputNeckLoop (hu μ) hh₀) hN
+    (fun μ ↦ tendsto_endLoopMap_positive_outputPlaneMap (hu μ) hh₀ (y μ))
+    fun μ t ↦ tendsto_endLoopMap_positive_outputPlaneMap_family hU hh₀ y μ t
+  -- Lifted back along the continuous family of core and output ends, they still are.
+  have hO := continuous_pairOfPantsOutputHomotopy_family
+    (continuousOn_outputReceivingMap_family hU hh)
+    (fun μ ↦ continuousOn_outputReceivingMap (hu μ) hh)
+    (γ := fun μ ↦ outputNeckLoop (hu μ) hh₀) hN
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart_inf (hu μ) hh₀ t)
+    fun μ t ↦ tendsto_outputReceivingMap_endChart_inf_family hU hh₀ μ t
+  obtain ⟨g, hg, hG⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk e he
+    (fun μ ↦ (pairOfPantsOutputHomotopy (continuousOn_outputReceivingMap (hu μ) hh)
+      fun t ↦ tendsto_outputReceivingMap_endChart_inf (hu μ) hh₀ t).symm)
+    ((hO.comp (continuous_fst.prodMk ((unitInterval.continuous_symm.comp
+      continuous_snd.fst).prodMk continuous_snd.snd))).congr fun _ ↦ by simp)
+  refine ⟨g, hg.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop), fun μ ↦ ?_⟩
+  rw [outputPlaneCap_def, hE μ, hG μ]
+
+/-- **The class of a map capped by a positive plane at its output is constant along a continuous
+family of maps** with fixed asymptotic input loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the
+pair of pants `S = ℂ ∖ {0, 1}`, continuous jointly in `μ` and the point, tending to points `y μ` at
+`∞` locally uniformly in `μ`, with `y` continuous, so that they extend to continuous maps of
+`S ∪ {∞}`, and whose loops along the inputs `0` and `1` converge to `γ₀` and `γ₁`, jointly with the
+angular coordinate and locally uniformly in `μ`, as along a path in a moduli space of the
+comparison family. Cut each `u μ` along the circle `s_∞ = h` of the output end into its receiving
+half and its plane half. Then the class of the receiving half relative to cap classes `q₀` and
+`q₁` of the inputs and to the cap class of the plane half at its output is the same for `u 0`
+and `u 1`. The neck loop, the cap of the plane half and the receiving half all move with `μ`; only
+the class is constant. -/
+theorem mk_outputPlaneCap_vsub_pantsGlue_eq_of_continuous {u : I → ℝ × ℝ → X} {y : I → X}
+    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hy : Continuous y)
+    (HY : ∀ μ, Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (𝓝 μ ×ˢ cocompact (ℝ × ℝ)) (𝓝 (y μ)))
+    (Hγ₀ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart zero z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ t)))
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart one z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t)))
+    (hu₀ : ContinuousOn (u 0) thricePuncturedSphereReal)
+    (hy₀ : Tendsto (u 0) (cocompact (ℝ × ℝ)) (𝓝 (y 0)))
+    (h₀γ₀ : ∀ t : I, Tendsto (u 0 ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (h₀γ₁ : ∀ t : I, Tendsto (u 0 ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hu₁ : ContinuousOn (u 1) thricePuncturedSphereReal)
+    (hy₁ : Tendsto (u 1) (cocompact (ℝ × ℝ)) (𝓝 (y 1)))
+    (h₁γ₀ : ∀ t : I, Tendsto (u 1 ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (h₁γ₁ : ∀ t : I, Tendsto (u 1 ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁) :
+    mk ω c (outputPlaneCap hu₀ hy₀ (by linarith)) -ᵥ
+        pantsGlue (outputReceivingHom hu₀ hh h₀γ₀ h₀γ₁)
+          (transport (outputReceivingSeam hu₀ hh (by decide) h₀γ₀) q₀)
+          (transport (outputReceivingSeam hu₀ hh (by decide) h₀γ₁) q₁) =
+      mk ω c (outputPlaneCap hu₁ hy₁ (by linarith)) -ᵥ
+        pantsGlue (outputReceivingHom hu₁ hh h₁γ₀ h₁γ₁)
+          (transport (outputReceivingSeam hu₁ hh (by decide) h₁γ₀) q₀)
+          (transport (outputReceivingSeam hu₁ hh (by decide) h₁γ₁) q₁) := by
+  -- Every member is continuous on the pair of pants and converges along its ends and at `∞`.
+  have hu (μ : I) : ContinuousOn (u μ) thricePuncturedSphereReal := hU.uncurry_left μ (mem_univ _)
+  have hyμ (μ : I) : Tendsto (u μ) (cocompact (ℝ × ℝ)) (𝓝 (y μ)) :=
+    (HY μ).comp (tendsto_const_nhds.prodMk tendsto_id)
+  have hγ₀ (μ : I) (t : I) : Tendsto (u μ ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)) :=
+    (Hγ₀ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  have hγ₁ (μ : I) (t : I) : Tendsto (u μ ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)) :=
+    (Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  -- Both sides compare two caps of the core loop of the receiving half.
+  rw [mk_outputPlaneCap_vsub_pantsGlue_eq hh hu₀ hy₀ h₀γ₀ h₀γ₁,
+    mk_outputPlaneCap_vsub_pantsGlue_eq hh hu₁ hy₁ h₁γ₀ h₁γ₁]
+  induction q₀ using induction_on with | h D₀ =>
+  induction q₁ using induction_on with | h D₁ =>
+  induction D₀ using Path.Homotopic.Quotient.ind with | mk d₀ =>
+  induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
+  simp only [transportAlong_mk, pantsGlue_mk]
+  -- Both caps are the classes of continuous families of paths of loops, which differ by a
+  -- constant class.
+  obtain ⟨f, hf, hF⟩ := RawCap.exists_continuous_pantsGlue_transportAlong
+    (u := fun μ ↦ outputReceivingMap h (u μ)) (continuousOn_outputReceivingMap_family hU hh)
+    (fun μ ↦ continuousOn_outputReceivingMap (hu μ) hh) (γ₀ := fun _ ↦ γ₀) (γ₁ := fun _ ↦ γ₁)
+    (γ₀.continuous.comp continuous_snd) (γ₁.continuous.comp continuous_snd)
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₀ μ t))
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart_family hh (by decide) (Hγ₀ μ t))
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₁ μ t))
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart_family hh (by decide) (Hγ₁ μ t))
+    (fun _ ↦ d₀) ((Path.continuous_uncurry_iff.2 d₀.continuous).comp continuous_snd)
+    (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
+  obtain ⟨g, hg, hG⟩ := exists_continuous_transportAlong_symm_outputPlaneCap hh hU hu hy HY hyμ
+  have key := mk_vsub_mk_eq_of_continuous (ω := ω) (c := c) f g hf hg
+  rw [← hF 0, ← hF 1, ← hG 0, ← hG 1] at key
+  exact key
+
+end SphericalCapClass
 
 end TauCeti.Floer

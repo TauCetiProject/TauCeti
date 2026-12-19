@@ -54,7 +54,7 @@ public section
 
 namespace TauCeti
 
-open PowerSeries
+open _root_.PowerSeries
 
 variable {K : Type*} [Field K]
 

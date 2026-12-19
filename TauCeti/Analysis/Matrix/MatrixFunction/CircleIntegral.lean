@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.MatrixFunction
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Resolvent
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.LinearAlgebra.Matrix.Block.Resolvent
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
@@ -36,6 +37,12 @@ Toeplitz matrix of the jet of `f` at `μ`, which is `f(J_k(μ))`
 * `TauCeti.circleIntegral_mul_inv_smul_one_sub_jordanBlock`: the Cauchy integral at a Jordan
   block.
 * `TauCeti.matrixFunction_eq_circleIntegral`: the Cauchy integral formula for `f(A)`.
+* `TauCeti.circleIntegrable_apply`: the entries of a matrix function continuous on a circle are
+  integrable on it.
+* `TauCeti.of_circleIntegral_inv_smul_one_sub`,
+  `TauCeti.of_circleIntegral_inv_smul_one_sub_eq_zero`: the circle integral of the resolvent
+  `(z I - A)⁻¹` is `2πi I` when the spectrum of `A` lies in the disc, and `0` when it lies outside
+  the closed disc.
 
 ## References
 
@@ -71,6 +78,22 @@ theorem of_circleIntegral_mul_mul {l m o p : Type*} [Fintype m] [Fintype o] (Z :
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [circleIntegral.integral_fun_sum fun a _ ↦ hI a b _]
   exact Finset.sum_congr rfl fun a _ ↦ by rw [circleIntegral.integral_const_mul]; ring
+
+/-- Entrywise circle integrals commute with subtraction. -/
+theorem of_circleIntegral_sub {l m : Type*} {F G : ℂ → Matrix l m ℂ} {c : ℂ} {R : ℝ}
+    (hF : ∀ i j, CircleIntegrable (fun z ↦ F z i j) c R)
+    (hG : ∀ i j, CircleIntegrable (fun z ↦ G z i j) c R) :
+    (of fun i j ↦ ∮ z in C(c, R), (F z - G z) i j) =
+      (of fun i j ↦ ∮ z in C(c, R), F z i j) - of fun i j ↦ ∮ z in C(c, R), G z i j := by
+  ext i j
+  simp only [of_apply, Matrix.sub_apply]
+  exact circleIntegral.integral_sub (hF i j) (hG i j)
+
+/-- The entries of a matrix-valued function that is continuous on a circle are integrable on it. -/
+theorem circleIntegrable_apply {l m : Type*} {F : ℂ → Matrix l m ℂ} {c : ℂ} {R : ℝ}
+    (hF : ContinuousOn F (sphere c |R|)) (i : l) (j : m) :
+    CircleIntegrable (fun z ↦ F z i j) c R :=
+  ((continuous_id.matrix_elem i j).comp_continuousOn hF).circleIntegrable'
 
 /-- Entrywise circle integrals commute with reindexed block diagonal matrices. -/
 theorem of_circleIntegral_reindex_blockDiagonal' {ι : Type*} [DecidableEq ι]
@@ -173,6 +196,52 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
   funext k
   simp only [hH_def, Pi.smul_apply, Matrix.smul_apply, smul_eq_mul]
   exact (circleIntegral_mul_inv_smul_one_sub_jordanBlock hf (hμ k) (m k)).symm
+
+/-! ### The circle integral of the resolvent -/
+
+section Resolvent
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The entries of the resolvent `(z I - A)⁻¹` are analytic at every point outside the spectrum
+of `A`. -/
+theorem analyticAt_inv_smul_one_sub_apply {A : Matrix n n ℂ} {z : ℂ} (hz : z ∉ spectrum ℂ A)
+    (i j : n) : AnalyticAt ℂ (fun w : ℂ ↦ (w • (1 : Matrix n n ℂ) - A)⁻¹ i j) z := by
+  refine AnalyticAt.matrix_inv_apply (fun i j ↦ ?_) ?_ i j
+  · simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+    fun_prop
+  · rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one, isUnit_iff_isUnit_det] at hz
+    exact hz.ne_zero
+
+/-- The resolvent `z ↦ (z I - A)⁻¹` is continuous on every set outside the spectrum of `A`. -/
+theorem continuousOn_inv_smul_one_sub {A : Matrix n n ℂ} {s : Set ℂ}
+    (hs : ∀ z ∈ s, z ∉ spectrum ℂ A) :
+    ContinuousOn (fun z : ℂ ↦ (z • (1 : Matrix n n ℂ) - A)⁻¹) s :=
+  continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j z hz ↦
+    (analyticAt_inv_smul_one_sub_apply (hs z hz) i j).continuousAt.continuousWithinAt
+
+/-- The entrywise integral of the resolvent `(z I - A)⁻¹` over a circle around the spectrum of `A`
+is `2πi I`. -/
+theorem of_circleIntegral_inv_smul_one_sub (A : Matrix n n ℂ) {c : ℂ} {R : ℝ}
+    (hA : spectrum ℂ A ⊆ ball c R) :
+    (of fun i j ↦ ∮ z in C(c, R), (z • (1 : Matrix n n ℂ) - A)⁻¹ i j) = (2 * π * I : ℂ) • 1 := by
+  have h := matrixFunction_eq_circleIntegral A (f := fun _ ↦ 1) diffContOnCl_const hA
+  rw [matrixFunction_const, map_one, eq_inv_smul_iff₀ two_pi_I_ne_zero] at h
+  simpa only [one_mul] using h.symm
+
+/-- If the spectrum of `B` lies outside a closed disc, the entrywise integral of the resolvent
+`(z I - B)⁻¹` over the boundary circle is `0`. -/
+theorem of_circleIntegral_inv_smul_one_sub_eq_zero (B : Matrix n n ℂ) {c : ℂ} {R : ℝ} (hR : 0 ≤ R)
+    (hB : Disjoint (spectrum ℂ B) (closedBall c R)) :
+    (of fun i j ↦ ∮ z in C(c, R), (z • (1 : Matrix n n ℂ) - B)⁻¹ i j) = 0 := by
+  ext i j
+  have h (z) (hz : z ∈ closedBall c R) := analyticAt_inv_smul_one_sub_apply
+    (hB.notMem_of_mem_right hz) i j
+  exact circleIntegral_eq_zero_of_differentiable_on_off_countable hR Set.countable_empty
+    (fun z hz ↦ (h z hz).continuousAt.continuousWithinAt)
+    fun z hz ↦ (h z (ball_subset_closedBall hz.1)).differentiableAt
+
+end Resolvent
 
 end CircleIntegral
 

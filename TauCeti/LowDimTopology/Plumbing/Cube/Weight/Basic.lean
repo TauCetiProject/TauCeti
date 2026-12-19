@@ -152,6 +152,24 @@ theorem cubeVertices_subset {S T : Finset V} (hST : S ⊆ T) (x : V → ℤ) :
   obtain ⟨U, hUS, rfl⟩ := hy
   exact ⟨U, hUS.trans hST, rfl⟩
 
+/-- **The vertices of a cube in coordinates.** A point is a vertex of the cube based at `x` with
+directions `S` exactly when each of its coordinates is that of `x`, or that of `x` plus one in a
+direction of `S`. -/
+theorem mem_cubeVertices_iff_forall {x : V → ℤ} {S : Finset V} {y : V → ℤ} :
+    y ∈ cubeVertices x S ↔ ∀ a, y a = x a ∨ (a ∈ S ∧ y a = x a + 1) := by
+  rw [mem_cubeVertices]
+  constructor
+  · rintro ⟨T, hT, rfl⟩ a
+    by_cases ha : a ∈ T
+    · exact Or.inr ⟨hT ha, by simp [ha]⟩
+    · exact Or.inl (by simp [ha])
+  · intro hy
+    classical
+    refine ⟨S.filter fun a => y a = x a + 1, Finset.filter_subset _ _, funext fun a => ?_⟩
+    rcases hy a with h | ⟨ha, h⟩
+    · simp [h]
+    · simp [ha, h]
+
 /-- The zero-dimensional cube has its base point as its only vertex. -/
 @[simp]
 theorem cubeVertices_empty (x : V → ℤ) : cubeVertices x ∅ = {x} := by

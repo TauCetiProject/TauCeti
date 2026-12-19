@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.DenseGraphLimits.Kernel.CutNorm
 public import TauCeti.Dynamics.Ergodic.MeasurePreserving
-public import TauCeti.MeasureTheory.Measure.MapRestrictDensity
+public import TauCeti.MeasureTheory.Measure.Map.RestrictDensity
 
 /-!
 # The cut norm is invariant under measure-preserving pullback

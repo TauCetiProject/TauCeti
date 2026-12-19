@@ -41,6 +41,8 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
+* `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
+  with the truncation term integrated separately.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
   measure.
 * `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
@@ -225,6 +227,26 @@ theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
     (c • T).exponent u = c * T.exponent u := by
   simp only [exponent_def, smul_drift, smul_gaussVar, smul_levyMeasure,
     integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
+  push_cast
+  ring
+
+/-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite, the
+truncation term integrates separately and
+`ψ(t) = i (b - ∫ x 1_{|x| ≤ 1} dν) t - σ² t² / 2 + ∫ (e^{itx} - 1) dν(x)`. -/
+theorem exponent_eq_of_isFiniteMeasure (T : LevyTriplet) [IsFiniteMeasure T.levyMeasure]
+    (t : ℝ) :
+    T.exponent t = ((T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure : ℝ) : ℂ) * t * I -
+      (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, (cexp (t * x * I) - 1) ∂T.levyMeasure := by
+  have htrunc : Integrable (fun x ↦ (Real.truncate 1 x : ℂ)) T.levyMeasure :=
+    (Integrable.of_bound (Real.measurable_truncate 1).aestronglyMeasurable 1
+      (ae_of_all _ fun x ↦ by simp [Real.abs_truncate_le zero_le_one x])).ofReal
+  have hsplit : (fun x : ℝ ↦ cexp (t * x * I) - 1) =
+      fun x ↦ levyIntegrand t x + t * I * (Real.truncate 1 x : ℂ) := by
+    funext x
+    rw [levyIntegrand_def]
+    ring
+  rw [hsplit, integral_add (T.integrable_levyIntegrand t) (htrunc.const_mul _),
+    integral_const_mul, integral_complex_ofReal, exponent_def]
   push_cast
   ring
 
