@@ -27,10 +27,12 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
 
 ## Main results
 
-* `TauCeti.parabolicCylinderU_conj`, `TauCeti.parabolicCylinderV_conj`:
-  `U(conj a, conj z) = conj U(a, z)`, and the same for `V`;
-* `TauCeti.parabolicCylinderU_ofReal_im`, `TauCeti.parabolicCylinderV_ofReal_im`: `U(a, x)` and
-  `V(a, x)` are real for real `a` and `x`;
+* `TauCeti.parabolicCylinderU_conj`, `TauCeti.parabolicCylinderV_conj`,
+  `TauCeti.parabolicCylinderD_conj`: `U(conj a, conj z) = conj U(a, z)`, and the same for `V` and
+  `D`;
+* `TauCeti.parabolicCylinderU_ofReal_im`, `TauCeti.parabolicCylinderV_ofReal_im`,
+  `TauCeti.parabolicCylinderD_ofReal_im`: `U(a, x)`, `V(a, x)` and `D_ν(x)` are real for real
+  `a`, `ν` and `x`;
 * `TauCeti.differentiable_parabolicCylinderU`, `TauCeti.differentiable_parabolicCylinderU_left`,
   `TauCeti.differentiable_uncurry_parabolicCylinderU`, and the same for `V` and `D`: the three
   functions are entire in each variable and holomorphic in both jointly;
@@ -144,6 +146,17 @@ theorem parabolicCylinderU_ofReal_im (a x : ℝ) : (parabolicCylinderU a x).im =
 @[simp]
 theorem parabolicCylinderV_ofReal_im (a x : ℝ) : (parabolicCylinderV a x).im = 0 :=
   conj_eq_iff_im.1 (by rw [← parabolicCylinderV_conj, conj_ofReal, conj_ofReal])
+
+/-- Whittaker's `D` commutes with complex conjugation: `D_{conj ν}(conj z) = conj D_ν(z)`. -/
+theorem parabolicCylinderD_conj (ν z : ℂ) :
+    parabolicCylinderD (conj ν) (conj z) = conj (parabolicCylinderD ν z) := by
+  simp only [parabolicCylinderD_def, ← parabolicCylinderU_conj, map_sub, map_neg, map_div₀,
+    map_one, map_ofNat]
+
+/-- `D_ν(x)` is real for real `ν` and `x`. -/
+@[simp]
+theorem parabolicCylinderD_ofReal_im (ν x : ℝ) : (parabolicCylinderD ν x).im = 0 :=
+  conj_eq_iff_im.1 (by rw [← parabolicCylinderD_conj, conj_ofReal, conj_ofReal])
 
 /-! ### Analyticity -/
 
