@@ -84,8 +84,8 @@ theorem logNorm_toEuclideanCLM [Nonempty n] (A : Matrix n n 𝕜) :
       rw [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin]
     have hstar : star v.ofLp ⬝ᵥ Aᴴ *ᵥ v.ofLp = star (star v.ofLp ⬝ᵥ A *ᵥ v.ofLp) := by
       rw [star_dotProduct, star_mulVec, conjTranspose_conjTranspose, ← dotProduct_mulVec]
-    rw [add_mulVec, dotProduct_add, map_add, hstar, RCLike.star_def, RCLike.conj_re,
-      ← re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec, inner_re_symm, hT]
+    simp [add_mulVec, hstar, ← re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec,
+      inner_re_symm, hT]
     ring
   have hnorm (v : EuclideanSpace 𝕜 n) : RCLike.re (star v.ofLp ⬝ᵥ v.ofLp) = ‖v‖ ^ 2 := by
     rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), EuclideanSpace.inner_eq_star_dotProduct,
@@ -99,7 +99,7 @@ theorem logNorm_toEuclideanCLM [Nonempty n] (A : Matrix n n 𝕜) :
   have hu1 : ‖u i₀‖ = 1 := u.orthonormal.1 i₀
   have hmax : RCLike.re ⟪u i₀, T (u i₀)⟫_𝕜 = hB.eigenvalues₀ i₀ / 2 := by
     have h := hform (u i₀)
-    rw [hu i₀, dotProduct_smul, smul_eq_mul, RCLike.re_ofReal_mul, hnorm, hu1] at h
+    simp only [hu i₀, dotProduct_smul, smul_eq_mul, RCLike.re_ofReal_mul, hnorm, hu1] at h
     linarith
   have hμ : logNorm 𝕜 T = hB.eigenvalues₀ i₀ / 2 :=
     le_antisymm (T.logNorm_le_of_forall_re_inner_le hray)
@@ -156,7 +156,9 @@ theorem logNorm_toLpLin_one [Nonempty n] (A : Matrix n n 𝕜) :
   have h (τ : ℝ) : ‖1 + (τ : 𝕜) • LinearMap.toContinuousLinearMap (toLpLin 1 1 A)‖ =
       ‖1 + (τ : 𝕜) • LinearMap.toContinuousLinearMap (toLpLin ⊤ ⊤ Aᵀ)‖ := by
     rw [one_add_smul_toContinuousLinearMap_toLpLin, one_add_smul_toContinuousLinearMap_toLpLin,
-      norm_toLpLin_one_one, norm_toLpLin_top_top, transpose_add, transpose_one, transpose_smul]
+      norm_toLpLin_one_one, norm_toLpLin_top_top]
+    -- `(1 + τ A)ᵀ = 1 + τ Aᵀ`
+    simp
   rw [logNorm_eq_of_forall_norm_one_add_smul_eq fun τ _ ↦ h τ]
   simpa only [transpose_apply] using logNorm_toLpLin_top Aᵀ
 

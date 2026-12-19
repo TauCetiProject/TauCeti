@@ -68,8 +68,7 @@ theorem logNorm_le_of_forall_re_inner_le [Nontrivial E] (T : E →L[𝕜] E) {ω
     have hTv : ‖T v‖ ≤ ‖T‖ * ‖v‖ := T.le_opNorm v
     have h1 : ‖(1 + (τ : 𝕜) • T) v‖ ^ 2 =
         ‖v‖ ^ 2 + 2 * (τ * RCLike.re ⟪v, T v⟫) + τ ^ 2 * ‖T v‖ ^ 2 := by
-      rw [add_apply, one_def, id_apply, smul_apply, norm_add_sq (𝕜 := 𝕜), inner_smul_right,
-        RCLike.re_ofReal_mul, norm_smul, RCLike.norm_ofReal, abs_of_pos hτ, mul_pow]
+      simp [norm_add_sq (𝕜 := 𝕜), inner_smul_right, norm_smul, abs_of_pos hτ, mul_pow]
     rw [h1]
     have := h v
     have : ‖T v‖ ^ 2 ≤ (‖T‖ * ‖v‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hTv 2

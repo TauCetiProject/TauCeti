@@ -236,8 +236,7 @@ theorem norm_toLpLin_one_one (A : Matrix m n 𝕜) :
     ‖LinearMap.toContinuousLinearMap (toLpLin 1 1 A)‖ = maxAbsRowSum Aᵀ := by
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (NNReal.coe_nonneg _) fun v ↦ ?_)
     (coe_maxAbsRowSum_le (norm_nonneg _) fun j ↦ ?_)
-  · rw [LinearMap.coe_toContinuousLinearMap', toLpLin_apply, PiLp.norm_eq_of_L1,
-      PiLp.norm_eq_of_L1, mul_sum]
+  · simp only [LinearMap.coe_toContinuousLinearMap', toLpLin_apply, PiLp.norm_eq_of_L1, mul_sum]
     calc ∑ i, ‖(A *ᵥ v.ofLp) i‖ ≤ ∑ i, ∑ j, ‖A i j‖ * ‖v j‖ :=
           sum_le_sum fun i _ ↦ (norm_sum_le _ _).trans (sum_le_sum fun j _ ↦ norm_mul_le _ _)
       _ = ∑ j, (∑ i, ‖A i j‖) * ‖v j‖ := by rw [sum_comm]; simp only [sum_mul]
