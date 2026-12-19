@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Stein.LocalDependence
 public import TauCeti.Probability.Independence.DependencyGraph
-import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Algebra.BigOperators.Finset.SumComm
+import TauCeti.Algebra.Order.BigOperators.Sum.Neighbourhood
+import TauCeti.Algebra.Order.Chebyshev
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Probability.Moments.Covariance.Sum
 
@@ -58,24 +59,6 @@ namespace TauCeti.Probability
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {X : ι → Ω → ℝ} {N : ι → Finset ι}
 
-/-- Pointwise form of the first term:
-`|xᵢ| (∑_{j ∈ s} xⱼ)² ≤ |s| (|s| |xᵢ|³ + 2 ∑_{j ∈ s} |xⱼ|³) / 3`, by the Cauchy–Schwarz
-inequality and `a b² ≤ (a³ + 2 b³) / 3` for `a, b ≥ 0`. -/
-private theorem abs_mul_sum_sq_le (x : ι → ℝ) (i : ι) (s : Finset ι) :
-    |x i| * (∑ j ∈ s, x j) ^ 2 ≤ s.card * ((s.card * |x i| ^ 3 + 2 * ∑ j ∈ s, |x j| ^ 3) / 3) := by
-  calc |x i| * (∑ j ∈ s, x j) ^ 2
-      ≤ |x i| * (s.card * ∑ j ∈ s, x j ^ 2) :=
-        mul_le_mul_of_nonneg_left sq_sum_le_card_mul_sum_sq (abs_nonneg _)
-    _ = s.card * ∑ j ∈ s, |x i| * |x j| ^ 2 := by
-        simp only [Finset.mul_sum, sq_abs]
-        exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    _ ≤ s.card * ∑ j ∈ s, (|x i| ^ 3 + 2 * |x j| ^ 3) / 3 := by
-        gcongr with j
-        have := abs_nonneg (x i)
-        have := abs_nonneg (x j)
-        nlinarith [mul_nonneg (sq_nonneg (|x i| - |x j|)) (by linarith : 0 ≤ |x i| + 2 * |x j|)]
-    _ = _ := by rw [← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum]; simp
-
 /-- **The first term of the dependency-graph bound.** If the neighbourhoods `N i` are symmetric
 and have at most `D` elements, and each `X i` has a finite third moment, then
 `∑ᵢ E[|Xᵢ| (∑_{j ∈ N i} Xⱼ)²] ≤ D² ∑ᵢ E|Xᵢ|³`. -/
@@ -94,7 +77,7 @@ theorem sum_integral_abs_mul_sum_sq_le [Fintype ι] [IsFiniteMeasure P] (hX : �
     have hD' : ((N i).card : ℝ) ≤ D := by exact_mod_cast hD i
     calc |X i ω| * (∑ j ∈ N i, X j ω) ^ 2
         ≤ (N i).card * (((N i).card * |X i ω| ^ 3 + 2 * ∑ j ∈ N i, |X j ω| ^ 3) / 3) :=
-          abs_mul_sum_sq_le (X · ω) i (N i)
+          abs_mul_sq_sum_le (X i ω) (N i) (X · ω)
       _ ≤ D * ((D * |X i ω| ^ 3 + 2 * ∑ j ∈ N i, |X j ω| ^ 3) / 3) := by gcongr
       _ = _ := by ring
   calc ∑ i, ∫ ω, |X i ω| * (∑ j ∈ N i, X j ω) ^ 2 ∂P
@@ -157,20 +140,6 @@ private theorem IsDependencyGraph.covariance_mul_eq_zero
     (ψ := fun z : ({q.1, q.2} : Finset ι) → ℝ ↦ z ⟨q.1, by simp⟩ * z ⟨q.2, by simp⟩)
     (by fun_prop) (by fun_prop)
 
-/-- For symmetric neighbourhoods of at most `D` elements and nonnegative `a`, summing
-`aᵢ + aⱼ` over the pairs `(i, j)` with `j ∈ N i` gives at most `2 D ∑ᵢ aᵢ`. -/
-private theorem sum_filter_mem_add_le [Fintype ι] (hN : ∀ i j, j ∈ N i ↔ i ∈ N j) {D : ℕ}
-    (hD : ∀ i, (N i).card ≤ D) {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i) :
-    ∑ q ∈ Finset.univ.filter (fun q : ι × ι ↦ q.2 ∈ N q.1), (a q.1 + a q.2) ≤
-      2 * D * ∑ i, a i := by
-  rw [Finset.sum_finset_product _ Finset.univ N (by simp)]
-  simp only [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
-  rw [Finset.sum_sum_eq_sum_card_nsmul_of_symm hN, two_mul, add_mul, Finset.mul_sum]
-  simp only [nsmul_eq_mul]
-  have hle : ∑ i, ((N i).card : ℝ) * a i ≤ ∑ i, (D : ℝ) * a i :=
-    Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (by exact_mod_cast hD i) (ha i)
-  linarith
-
 end Pairs
 
 namespace IsDependencyGraph
@@ -216,7 +185,8 @@ theorem variance_sum_mul_sum_le [Fintype ι] [IsProbabilityMeasure P] (hN : IsDe
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
     _ ≤ 2 * (D : ℝ) ^ 2 * (2 * D * ∑ i, ∫ ω, X i ω ^ 4 ∂P) := by
         gcongr
-        exact sum_filter_mem_add_le (a := fun i ↦ ∫ ω, X i ω ^ 4 ∂P) hN.mem_comm hD
+        rw [Finset.sum_finset_product E Finset.univ N (by simp [hE])]
+        exact Finset.sum_sum_add_le_of_symm (a := fun i ↦ ∫ ω, X i ω ^ 4 ∂P) hN.mem_comm hD
           fun i ↦ integral_nonneg fun ω ↦ by positivity
     _ = _ := by ring
 
