@@ -8,9 +8,8 @@ module
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
-public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
-import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # The local Artin map at a place of an algebraic closure

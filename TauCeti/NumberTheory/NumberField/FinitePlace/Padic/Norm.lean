@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.RingTheory.Norm.Transitivity
-import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Local norms and p-adic embeddings of a number field
@@ -22,8 +21,8 @@ Let `Ω` be a normed extension of `ℚ_p`. The embeddings of a number field
 with the embeddings of `K_v` over `ℚ_p`. The algebra structure on `K_v` is given by
 `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`.
 
-Extension uses `RingHom.adicCompletionExtension`, as the `ℚ_p`-algebra map
-`RingHom.adicCompletionAlgHom`. Conversely, restriction recovers the place:
+Extension uses `RingHom.adicCompletionAlgHom`, the `ℚ_p`-algebra form of
+`RingHom.adicCompletionExtension`. Conversely, restriction recovers the place:
 powers of an integer in the prime ideal converge to zero in the completion, hence also in
 `Ω` by continuity. Density then determines the extension. When `Ω` is algebraically closed,
 `Algebra.norm_eq_prod_embeddings` turns this partition into a product formula, allowing a
@@ -35,41 +34,6 @@ public section
 
 open NumberField IsDedekindDomain HeightOneSpectrum
 open scoped NumberField AdicCompletionExtension
-
-namespace RingHom
-
-attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver
-
-variable {E : Type*} [Field E] [NumberField E] {F : Type*} [NormedDivisionRing F] (σ : E →+* F)
-  (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
-
-/-- **The extension of a `p`-adic embedding to the completion, over `ℚ_p`.** The extension
-`RingHom.adicCompletionExtension` of `σ` to the completion `E_v` at the prime of `σ`, as a
-homomorphism of `ℚ_p`-algebras. -/
-noncomputable def adicCompletionAlgHom : (σ.padicPrime p).adicCompletion E →ₐ[ℚ_[p]] F where
-  toRingHom := σ.adicCompletionExtension p
-  commutes' r := DFunLike.congr_fun (RingHom.ext_padic_of_continuous
-    ((σ.adicCompletionExtension p).comp (algebraMap ℚ_[p] ((σ.padicPrime p).adicCompletion E)))
-    (algebraMap ℚ_[p] F) ((σ.continuous_adicCompletionExtension p).comp
-      (continuous_algebraMap ℚ_[p] _)) (continuous_algebraMap ℚ_[p] _)) r
-
-/-- `σ.adicCompletionAlgHom p` is the extension `σ.adicCompletionExtension p`. -/
-theorem coe_adicCompletionAlgHom : ⇑(σ.adicCompletionAlgHom p) = σ.adicCompletionExtension p := by
-  unfold adicCompletionAlgHom
-  rfl
-
-/-- `σ.adicCompletionAlgHom p` is continuous. -/
-theorem continuous_adicCompletionAlgHom : Continuous (σ.adicCompletionAlgHom p) :=
-  σ.continuous_adicCompletionExtension p
-
-/-- `σ.adicCompletionAlgHom p` extends `σ`. -/
-@[simp]
-theorem adicCompletionAlgHom_algebraMap (x : E) :
-    σ.adicCompletionAlgHom p (algebraMap E ((σ.padicPrime p).adicCompletion E) x) = σ x := by
-  rw [coe_adicCompletionAlgHom, HeightOneSpectrum.algebraMap_adicCompletion]
-  exact σ.adicCompletionExtension_coe p x
-
-end RingHom
 
 namespace TauCeti.NumberField
 
