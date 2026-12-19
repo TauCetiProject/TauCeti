@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.GradingExp
+public import TauCeti.RingTheory.Derivation.Exp
+public import TauCeti.RingTheory.GradedAlgebra.Derivation
 public import TauCeti.RingTheory.GradedAlgebra.FunctionWall.Basic
 public import TauCeti.RingTheory.Nilpotent.Log
 
@@ -104,11 +105,10 @@ theorem functionWallAction_eq_exp (f : (𝒜 0)ˣ)
         (gradingDerivation_log 𝒜 f) (IsNilpotent.isNilpotent_log hf) hci
         (by simp [zsmul_eq_mul])]
     rw [← zsmul_eq_mul]
-    have he := Units.exp_zsmul_log
-      (Units.map (algebraMap (𝒜 0) A).toMonoidHom f) hf i
+    have he := Units.exp_zsmul_log (Units.map (algebraMap (𝒜 0) A).toMonoidHom f) hf i
     rw [← map_zpow (Units.map (algebraMap (𝒜 0) A).toMonoidHom)] at he
-    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at he
-    rw [he, mul_comm]
+    simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      mul_comm] using congrArg (fun z : A => z * (a : A)) he.symm
   | add a b ha hb => simp_all
 
 end TauCeti.GradedAlgebra

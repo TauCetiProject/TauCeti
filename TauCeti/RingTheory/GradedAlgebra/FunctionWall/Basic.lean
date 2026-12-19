@@ -116,6 +116,17 @@ theorem functionWallAction_mul (f g : (𝒜 0)ˣ) :
   ext a
   exact (functionWallHom_mul 𝒜 f g a).symm
 
+
+/-- Weight-zero units act on the graded algebra by function walls. -/
+noncomputable def functionWallActionHom : (𝒜 0)ˣ →* (A ≃ₐ[R] A) where
+  toFun := functionWallAction 𝒜
+  map_one' := functionWallAction_one 𝒜
+  map_mul' := functionWallAction_mul 𝒜
+
+@[simp]
+theorem functionWallActionHom_apply (f : (𝒜 0)ˣ) :
+    functionWallActionHom 𝒜 f = functionWallAction 𝒜 f := (rfl)
+
 /-- Inverting a wall function inverts its automorphism. -/
 @[simp]
 theorem functionWallAction_inv (f : (𝒜 0)ˣ) :

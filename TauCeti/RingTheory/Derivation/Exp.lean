@@ -7,16 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Rat
 public import Mathlib.RingTheory.Derivation.Basic
-public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# Grading derivations and exponentials of scaled derivations
-
-An additive weight on the grading monoid of an internally graded commutative algebra defines a
-derivation that multiplies each homogeneous element by its weight. Integer normal weights give the
-degree derivations used to exponentiate function walls in scattering diagrams.
+# Exponentials of scaled derivations
 
 Multiplying a derivation by a nilpotent element in its kernel produces a nilpotent endomorphism
 with the same vanishing-power bound. On an eigenvector of the original derivation with eigenvalue
@@ -41,59 +36,6 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 public section
 
 noncomputable section
-
-namespace TauCeti.GradedAlgebra
-
-open DirectSum
-
-variable {ι R A : Type*} [DecidableEq ι] [AddMonoid ι]
-  [CommSemiring R] [CommSemiring A] [Algebra R A]
-  (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜]
-  {S : Type*} [Semiring S] [Module S A] [SMulCommClass R S A]
-
-private def gradingLinearMap (φ : ι →+ S) : A →ₗ[R] A :=
-  (DirectSum.toModule R ι A fun i => φ i • (𝒜 i).subtype).comp
-    (decomposeLinearEquiv 𝒜).toLinearMap
-
-private theorem gradingLinearMap_apply (φ : ι →+ S) {i : ι} {a : A}
-    (ha : a ∈ 𝒜 i) : gradingLinearMap 𝒜 φ a = φ i • a := by
-  simp [gradingLinearMap, decomposeLinearEquiv_apply, decompose_of_mem 𝒜 ha, ← lof_eq_of R]
-
-variable [IsScalarTower S A A]
-
-/-- The derivation multiplying degree `i` by the additive weight `φ i`. -/
-def gradingDerivation (φ : ι →+ S) : Derivation R A A where
-  __ := gradingLinearMap 𝒜 φ
-  map_one_eq_zero' := by
-    rw [gradingLinearMap_apply 𝒜 φ SetLike.GradedOne.one_mem]
-    simp
-  leibniz' a b := by
-    induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => simp
-    | @homogeneous i a =>
-      induction b using DirectSum.Decomposition.inductionOn 𝒜 with
-      | zero => simp
-      | @homogeneous j b =>
-        rw [gradingLinearMap_apply 𝒜 φ (SetLike.GradedMul.mul_mem a.property b.property),
-          gradingLinearMap_apply 𝒜 φ a.property, gradingLinearMap_apply 𝒜 φ b.property,
-          map_add, add_smul, smul_eq_mul, smul_eq_mul,
-          mul_comm (a : A) (φ j • (b : A)), mul_comm (b : A) (φ i • (a : A)),
-          smul_mul_assoc, smul_mul_assoc, mul_comm (b : A) (a : A), add_comm]
-      | add b c hb hc => simp only [mul_add, map_add, hb, hc, smul_eq_mul]; ring
-    | add a b ha hb => simp only [add_mul, map_add, ha, hb, smul_eq_mul]; ring
-
-/-- On a homogeneous element the grading derivation is scalar multiplication by its weight. -/
-theorem gradingDerivation_apply_of_mem (φ : ι →+ S) {i : ι} {a : A}
-    (ha : a ∈ 𝒜 i) : gradingDerivation 𝒜 φ a = φ i • a :=
-  gradingLinearMap_apply 𝒜 φ ha
-
-/-- The grading derivation on a homogeneous element with degree in its type. -/
-@[simp]
-theorem gradingDerivation_apply (φ : ι →+ S) {i : ι} (a : 𝒜 i) :
-    gradingDerivation 𝒜 φ a = φ i • (a : A) :=
-  gradingDerivation_apply_of_mem 𝒜 φ a.property
-
-end TauCeti.GradedAlgebra
 
 namespace Derivation
 
