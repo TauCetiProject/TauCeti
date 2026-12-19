@@ -44,23 +44,4 @@ noncomputable def finiteInternalHom : M ⥤ C :=
 noncomputable def finiteInternalHomAdjunction : actionRight C m ⊣ finiteInternalHom hC hM m :=
   TauCeti.finiteLinearAdjunction hC hM (actionRight C m)
 
-/-- The natural representing Hom equivalence for the constructed internal Hom. -/
-noncomputable def finiteInternalHomEquiv (X : C) (n : M) :
-    ((actionRight C m).obj X ⟶ n) ≃ (X ⟶ (finiteInternalHom hC hM m).obj n) :=
-  (finiteInternalHomAdjunction hC hM m).homEquiv X n
-
-/-- The representing equivalence is natural in the acting object. -/
-lemma finiteInternalHomEquiv_naturality_left {X X' : C} {n : M}
-    (f : X' ⟶ X) (g : (actionRight C m).obj X ⟶ n) :
-    finiteInternalHomEquiv hC hM m X' n ((actionRight C m).map f ≫ g) =
-      f ≫ finiteInternalHomEquiv hC hM m X n g :=
-  (finiteInternalHomAdjunction hC hM m).homEquiv_naturality_left f g
-
-/-- The representing equivalence is natural in the module object. -/
-lemma finiteInternalHomEquiv_naturality_right {X : C} {n n' : M}
-    (f : (actionRight C m).obj X ⟶ n) (g : n ⟶ n') :
-    finiteInternalHomEquiv hC hM m X n' (f ≫ g) =
-      finiteInternalHomEquiv hC hM m X n f ≫ (finiteInternalHom hC hM m).map g :=
-  (finiteInternalHomAdjunction hC hM m).homEquiv_naturality_right f g
-
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
