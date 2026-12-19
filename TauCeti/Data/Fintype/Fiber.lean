@@ -141,6 +141,7 @@ theorem card_occCount_pos_le [Finite X] (f : X → S) :
     (occCount_pos f y).trans Set.mem_range.symm)).trans_le (Finite.card_range_le f)
 
 /-- Into a type with at most one element, the single value occurs at every index. -/
+@[simp]
 theorem occCount_of_subsingleton [Subsingleton S] (f : X → S) (y : S) :
     occCount f y = Nat.card X := by
   rw [occCount_def, Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => Subsingleton.elim _ _)]
