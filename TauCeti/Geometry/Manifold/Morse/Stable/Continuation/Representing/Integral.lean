@@ -123,11 +123,9 @@ private theorem morseIndex_le_add_one_of_forall_le_add_one
     have hm' : IsLocalMax f₀ m := hm.isLocalMax Filter.univ_mem
     have hmc : m ∈ criticalPoints 𝓘(ℝ, E) f₀ :=
       hm'.mem_criticalPoints BoundarylessManifold.isInteriorPoint
-    have h0 := manifoldMorseIndex_eq_zero_of_isLocalMin (f := -f₀)
-      ((contDiff_neg.contMDiff.contMDiffAt.comp m (hf₀.contMDiff m)).of_le (by norm_cast))
-      BoundarylessManifold.isInteriorPoint hm'.neg
-    have hsum := (hf₀.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hmc).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+    have hmax := (hf₀.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hmc).manifoldMorseIndex_eq_finrank_of_isLocalMax ((hf₀.contMDiff m).of_le (by norm_cast))
+      BoundarylessManifold.isInteriorPoint hm'
     have hm₀ : manifoldMorseIndex 𝓘(ℝ, E) f₀ m ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ y' + 1 :=
       hind ⟨m, hmc⟩ y'
     have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f₁) (x := (y : M))
@@ -248,10 +246,13 @@ private theorem exists_heq_rigidTrajectoryOrientation_isRepresenting_aux {f : M 
     have := hind x y; omega
   refine isRepresentingChain_of_zeroEquiv_eq_trajectorySign_aux hh hf 𝔬 (hdense x y) hxy
     (by rw [hF]; omega) _ _ _ (by omega) (hF x y) (σ x y hyx) (hσ x y hyx hxy) ?_ (hS x y hxy)
+  -- The twisting system grades `S.chain x y` in degree `ind y - ind x + 1`, the representative
+  -- in degree `-d` for the natural degree `d = (ind x - ind y - 1).toNat`; they agree here.
+  have hdeg : ((manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f x + 1) =
+      -(((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat : ℤ) := by
+    omega
   have := S.mem_graded x y
-  rwa [show ((manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f x + 1) =
-    -(((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat : ℤ) by
-      omega] at this
+  rwa [hdeg] at this
 
 omit [Countable ι] in
 include h h₀ h₁ hf₀ in
