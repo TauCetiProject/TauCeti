@@ -372,8 +372,9 @@ theorem volume_setOf_affineFlat_inter_nonempty (hk : 2 * k < d)
     intro hU
     have h : finrank ℝ U ≤ _ :=
       Submodule.finrank_map_le Φ (rotateSubspace g (coordSubspace d k)).toSubmodule
-    rw [hU, finrank_top, finrank_rotateSubspace, finrank_coordSubspace,
-      Module.finrank_fintype_fun_eq_card, Fintype.card_subtype, Fin.card_filter_le_val] at h
+    rw [hU] at h
+    simp [finrank_rotateSubspace, finrank_coordSubspace, Fintype.card_subtype,
+      Fin.card_filter_le_val] at h
     omega
   have hsub : {y' : {i : Fin d // k ≤ i.val} → ℝ |
       (affineFlat k g y ∩ affineFlat k g' y').Nonempty} ⊆ (· + -y₀) ⁻¹' U := by

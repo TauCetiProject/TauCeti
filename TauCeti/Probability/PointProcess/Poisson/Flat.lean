@@ -109,10 +109,11 @@ theorem poissonFlat_disjoint (hk : 2 * k < d)
   -- The pairs of meeting flats are null: for each first flat, the second offsets are null.
   have hnull : (flatIntensity d k γ ρ).prod (flatIntensity d k γ ρ)
       {p | (affineFlat k p.1.1 p.1.2 ∩ affineFlat k p.2.1 p.2.2).Nonempty} = 0 := by
-    rw [Measure.prod_apply hB]
-    refine (lintegral_congr fun p ↦ ?_).trans lintegral_zero
-    rw [flatIntensity_def, smul_apply, Measure.prod_apply (measurable_prodMk_left hB)]
-    simp [volume_setOf_affineFlat_inter_nonempty hk]
+    refine Measure.measure_prod_null_of_ae_null hB (.of_forall fun p ↦ ?_)
+    dsimp only [Pi.zero_apply]
+    rw [flatIntensity_def, smul_apply, Measure.measure_prod_null_of_ae_null
+      (measurable_prodMk_left hB) (.of_forall fun g ↦ volume_setOf_affineFlat_inter_nonempty hk
+        p.1 g p.2), smul_zero]
   filter_upwards [hN.ae_notMem_of_prod_eq_zero hnull] with ω hω p hp q hq hpq
   exact disjoint_iff_inter_eq_empty.2 (not_nonempty_iff_eq_empty.1 (hω p hp q hq hpq))
 
@@ -131,8 +132,9 @@ theorem poissonFlat_not_translate
   have hnull : (flatIntensity d k γ ρ).prod (flatIntensity d k γ ρ)
       {p | rotateSubspace p.1.1 (coordSubspace d k) = rotateSubspace p.2.1 (coordSubspace d k)} =
         0 := by
-    refine (Measure.prod_apply ?_).trans ((lintegral_congr fun p ↦ ?_).trans lintegral_zero)
-    · exact measurableSet_eq_fun (hD.comp measurable_fst.fst) (hD.comp measurable_snd.fst)
+    refine Measure.measure_prod_null_of_ae_null
+      (measurableSet_eq_fun (hD.comp measurable_fst.fst) (hD.comp measurable_snd.fst))
+      (.of_forall fun p ↦ ?_)
     have hρ0 : ρ ((fun g ↦ rotateSubspace g (coordSubspace d k)) ⁻¹'
         {rotateSubspace p.1 (coordSubspace d k)}) = 0 := by
       rw [← Measure.map_apply hD (measurableSet_singleton _)]
