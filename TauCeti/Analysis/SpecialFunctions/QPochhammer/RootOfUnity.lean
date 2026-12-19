@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Basic
 import TauCeti.Algebra.Ring.QPochhammer.CyclicHypergeom
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.Complex.RootsOfUnity.NormOneSub
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.Complex
 
 /-!
 # A lower bound for finite Euler products near a root of unity
@@ -55,13 +56,6 @@ variable {m : ℕ} {ζ : ℂ} {x : ℝ}
 private theorem mul_ofReal_pow_mul (hζ : ζ ^ m = 1) (k : ℕ) :
     (ζ * (x : ℂ)) ^ (m * k) = ((x ^ (m * k) : ℝ) : ℂ) := by
   simp [mul_pow, pow_mul ζ, hζ]
-
-/-- The norm of the finite product at real parameters is its absolute value. -/
-private theorem norm_qPochhammer_ofReal (y : ℝ) (n : ℕ) :
-    ‖qPochhammer (y : ℂ) y n‖ = |qPochhammer y y n| := by
-  have h := map_qPochhammer Complex.ofRealHom y y n
-  rw [Complex.ofRealHom_eq_coe, Complex.ofRealHom_eq_coe] at h
-  rw [← h, Complex.norm_real, Real.norm_eq_abs]
 
 /-- The lower bound for one block of `m` consecutive factors. -/
 private theorem one_sub_pow_le_norm_qPochhammer_mul_exp (hζ : IsPrimitiveRoot ζ m)
@@ -219,10 +213,10 @@ theorem _root_.IsPrimitiveRoot.qPochhammer_le_norm_of_le_two (hζ : IsPrimitiveR
     (hm : m ≠ 0) (hm₂ : m ≤ 2) (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (n : ℕ) :
     qPochhammer (x ^ m ^ 2) (x ^ m ^ 2) (n / m) ≤ ‖qPochhammer (ζ * x) (ζ * x) n‖ := by
   obtain rfl | rfl : m = 1 ∨ m = 2 := by omega
-  · simpa [IsPrimitiveRoot.one_right_iff.1 hζ, norm_qPochhammer_ofReal] using
+  · simpa [IsPrimitiveRoot.one_right_iff.1 hζ, Complex.norm_qPochhammer_ofReal] using
       le_abs_self (qPochhammer x x n)
   · have h : ζ * (x : ℂ) = ((-x : ℝ) : ℂ) := by simp [hζ.eq_neg_one_of_two_right]
-    rw [h, norm_qPochhammer_ofReal, show 2 ^ 2 = 4 by norm_num]
+    rw [h, Complex.norm_qPochhammer_ofReal, show 2 ^ 2 = 4 by norm_num]
     exact (qPochhammer_pow_four_le hx₀ hx₁ n).trans (le_abs_self _)
 
 end TauCeti
