@@ -280,6 +280,17 @@ theorem Scheme.residueField_hom_ext {X : Scheme.{u}} [X.IsQuasiAffine] {x : X}
 
 namespace Scheme
 
+/-- A section is a unit exactly when it is nonzero in each residue field of its domain. -/
+theorem isUnit_iff_forall_evaluation_ne_zero (X : Scheme.{u})
+    {U : X.Opens} (s : Γ(X, U)) : IsUnit s ↔ ∀ x : U, X.evaluation U x x.property s ≠ 0 := by
+  constructor
+  · exact fun hs x ↦ isUnit_iff_ne_zero.mp (hs.map (X.evaluation U x x.property).hom)
+  · intro hs
+    apply X.toRingedSpace.isUnit_of_isUnit_germ U s
+    intro x hx
+    exact (X.mem_basicOpen s x hx).mp
+      ((X.evaluation_ne_zero_iff_mem_basicOpen x hx s).mp (hs ⟨x, hx⟩))
+
 /-- The values of the coordinates of `Spec R` at `x` generate its residue field. -/
 @[simp↓]
 theorem Spec.closure_range_Γevaluation_eq_top (R : CommRingCat.{u}) (x : Spec R) :

@@ -12,7 +12,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Thickenings of schemes
@@ -76,6 +78,7 @@ module of homomorphisms into `I`.
   is a universal homeomorphism.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.isNilpotent_ker`: the ideal sheaf of a
   first-order thickening is nilpotent.
+* For any thickening into an affine scheme the map on global sections is surjective on units.
 
 ## References
 
@@ -131,6 +134,21 @@ theorem isThickening_of_isNilpotent_ker (i : Z ⟶ X) [IsClosedImmersion i]
       _ = X.nilradical := by
         rw [pow_eq_zero_of_le m.le_succ hm, Scheme.IdealSheafData.zero_eq_bot,
           Scheme.IdealSheafData.radical_bot]
+
+/-- Global units lift through a thickening into an affine scheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.units_map_appTop_surjective_of_isThickening
+    (i : X ⟶ Y) [IsAffine Y] [IsThickening i] :
+    Function.Surjective (Units.map i.appTop.hom.toMonoidHom) := by
+  have hsurj : Function.Surjective i.appTop.hom := i.app_surjective ⊤ (isAffineOpen_top Y)
+  have hker : RingHom.ker i.appTop.hom ≤ _root_.nilradical Γ(Y, ⊤) := by
+    let U : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
+    have h := Scheme.IdealSheafData.ideal_mono ((isThickening_iff_ker_le_nilradical i).mp ‹_›) U
+    rw [i.ker_appTop_eq_ideal_ker]
+    simpa only [Scheme.nilradical_ideal U] using h
+  have hlocal : IsLocalHom i.appTop.hom :=
+    RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj fun x hx ↦
+      mem_nilradical.mp (hker (RingHom.mem_ker.2 hx))
+  exact IsLocalRing.surjective_units_map_of_local_ringHom _ hsurj hlocal
 
 namespace IsThickening
 

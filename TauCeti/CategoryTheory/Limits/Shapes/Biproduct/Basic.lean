@@ -25,7 +25,7 @@ is the biproduct analogue of Mathlib's `CategoryTheory.Limits.CokernelCofork.isC
 For functors preserving zero morphisms, biproduct preservation is stable under composition
 and follows from preservation of products and coproducts of the same shape. The short complex
 of a mapped commutative square agrees with the mapped short complex through the canonical
-biproduct comparison.
+biproduct comparison, which is the identity on the first and last terms.
 
 In a category with zero morphisms, a zero object and binary biproducts give all finite biproducts
 (`TauCeti.hasFiniteBiproducts_of_hasBinaryBiproducts`), and a biproduct indexed by
@@ -115,6 +115,33 @@ noncomputable def shortComplexMapIso
       dsimp only [ShortComplex.map, CommSq.shortComplex, Functor.map_commSq]
       simpa only [Iso.refl_hom, Category.comp_id] using
         (biprod.mapBiprod_hom_desc F X Y h i))
+
+/-! The first and last components of `CommSq.shortComplexMapIso` are identities. -/
+
+section ShortComplexMapIso
+
+variable {C₁ : Type u} {D : Type u'} [Category.{v} C₁] [Preadditive C₁]
+  [Category.{w} D] [Preadditive D] {F : C₁ ⥤ D} [F.Additive]
+  {W X Y Z : C₁} {f : W ⟶ X} {g : W ⟶ Y} {h : X ⟶ Z} {i : Y ⟶ Z}
+  [HasBinaryBiproduct X Y] [HasBinaryBiproduct (F.obj X) (F.obj Y)] (sq : CommSq f g h i)
+
+@[simp]
+lemma shortComplexMapIso_hom_τ₁ : (sq.shortComplexMapIso (F := F)).hom.τ₁ = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMapIso_hom_τ₃ : (sq.shortComplexMapIso (F := F)).hom.τ₃ = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMapIso_inv_τ₁ : (sq.shortComplexMapIso (F := F)).inv.τ₁ = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMapIso_inv_τ₃ : (sq.shortComplexMapIso (F := F)).inv.τ₃ = 𝟙 _ :=
+  (rfl)
+
+end ShortComplexMapIso
 
 end CategoryTheory.CommSq
 

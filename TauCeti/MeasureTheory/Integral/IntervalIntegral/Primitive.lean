@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -87,6 +89,9 @@ used to identify weak derivatives on an interval with ordinary primitives.
   give equal integrals from its left endpoint.
 * `TauCeti.intervalIntegral.continuousOn_of_forall_eq_add_integral`: a path given by a constant
   plus the integral primitive of an interval-integrable velocity is continuous on the interval.
+* `TauCeti.intervalIntegral.affine_primitive_mapsTo_of_convex`: on a positive-length
+  interval, two points in a convex set are joined by an affine integral path in that set with
+  constant square-integrable velocity.
 * `TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral`: an integral path has its
   specified velocity as its derivative almost everywhere on the closed interval.
 * `TauCeti.intervalIntegral.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral`: a
@@ -553,6 +558,26 @@ theorem continuousOn_of_forall_eq_add_integral (hab : a ≤ b) (u : ℝ → E)
     (_root_.intervalIntegral.continuousOn_primitive_interval' hw left_mem_uIcc)
   rw [uIcc_of_le hab] at hc
   exact hc.congr hprimitive
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] in
+/-- Two endpoints in a convex set are joined by an affine integral path with constant
+square-integrable velocity. -/
+theorem affine_primitive_mapsTo_of_convex {a b : ℝ} (hab : a < b) {K : Set F}
+    (hK : Convex ℝ K) {p q : F} (hp : p ∈ K) (hq : q ∈ K) :
+    MapsTo (fun t ↦ p + ((t - a) / (b - a)) • (q - p)) (Icc a b) K ∧
+      p + ((b - a) / (b - a)) • (q - p) = q ∧
+      MemLp (fun _ : ℝ ↦ (b - a)⁻¹ • (q - p)) 2 (volume.restrict (Icc a b)) ∧
+      ∀ t ∈ Icc a b,
+        p + ((t - a) / (b - a)) • (q - p) = p + ∫ _ in a..t, (b - a)⁻¹ • (q - p) := by
+  have hba : 0 < b - a := sub_pos.mpr hab
+  refine ⟨?_, ?_, memLp_const _, ?_⟩
+  · intro t ht
+    exact hK.add_smul_sub_mem hp hq
+      ⟨div_nonneg (sub_nonneg.mpr ht.1) hba.le,
+        (div_le_one hba).2 (sub_le_sub_right ht.2 _)⟩
+  · simp [hba.ne']
+  · intro t _
+    simp only [_root_.intervalIntegral.integral_const, smul_smul, div_eq_mul_inv]
 
 /-- An integrable velocity is the classical derivative almost everywhere of any function
 agreeing with its integral primitive on a closed interval. -/
