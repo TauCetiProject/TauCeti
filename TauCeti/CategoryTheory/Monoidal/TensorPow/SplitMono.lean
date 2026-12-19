@@ -40,14 +40,18 @@ theorem isSplitMono_tensorPowMap_whiskerRight {f : 𝟙_ C ⟶ R} (h : IsSplitMo
     have hs : IsSplitMono (f ▷ (tensorPow (𝟙_ C) n ⊗ X)) := by
       have he : f ▷ (tensorPow (𝟙_ C) n ⊗ X) =
           (𝟙_ C) ◁ e.hom ≫ f ▷ X ≫ R ◁ e.inv := by
-        rw [← Category.assoc, whisker_exchange, Category.assoc, ← whiskerLeft_comp]
-        simp
+        simp only [whisker_exchange_assoc, ← whiskerLeft_comp, Iso.hom_inv_id,
+          whiskerLeft_id, Category.comp_id]
       rw [he]
       infer_instance
+    -- The map of tensorLeft R is definitionally left whiskering by R.
     have ht : IsSplitMono (R ◁ (tensorPowMap f n ▷ X)) :=
       inferInstanceAs (IsSplitMono ((tensorLeft R).map (tensorPowMap f n ▷ X)))
-    rw [tensorPowMap_succ, ← tensorHom_id, associator_conjugation, tensorHom_id,
-      tensorHom_def]
+    have step : tensorPowMap f (n + 1) ▷ X =
+        (α_ (𝟙_ C) (tensorPow (𝟙_ C) n) X).hom ≫ f ▷ (tensorPow (𝟙_ C) n ⊗ X) ≫
+          R ◁ (tensorPowMap f n ▷ X) ≫ (α_ R (tensorPow R n) X).inv := by
+      simp [tensorPowMap_succ, tensorHom_def]
+    rw [step]
     infer_instance
 
 /-- A tensor-nilpotent map from the unit cannot split after tensoring with a nonzero
@@ -60,6 +64,7 @@ theorem isZero_of_tensorPowMap_eq_zero [HasZeroMorphisms C]
   apply IsZero.of_iso _ e.symm
   apply IsZero.of_mono_eq_zero (tensorPowMap f n ▷ X)
   rw [hn]
+  -- The map of tensorRight X is definitionally right whiskering by X.
   exact (tensorRight X).map_zero _ _
 
 end TauCeti
