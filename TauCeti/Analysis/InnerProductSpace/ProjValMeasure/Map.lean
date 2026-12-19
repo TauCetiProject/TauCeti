@@ -99,11 +99,7 @@ theorem map_eq_map_iff [MeasurableSpace.CountablySeparated Y] (P : ProjValMeasur
   refine Filter.EventuallyEq.of_forall_separating_preimage MeasurableSet fun U hU => ?_
   have hAB : P.proj (f ⁻¹' U) (hf hU) = P.proj (g ⁻¹' U) (hg hU) := by
     simpa only [map_proj] using congrArg (fun Q : ProjValMeasure Y H => Q.proj U hU) h
-  rw [Filter.eventuallyEqSet_iff]
-  filter_upwards [P.ae_diag_le_ae ξ (P.compl_diff_mem_ae_of_proj_eq (hf hU) (hg hU) hAB),
-    P.ae_diag_le_ae ξ (P.compl_diff_mem_ae_of_proj_eq (hg hU) (hf hU) hAB.symm)] with x hx hx'
-  simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not] at hx hx'
-  exact ⟨hx, hx'⟩
+  exact P.ae_diag_le_ae ξ ((P.proj_eq_proj_iff_ae_eq (hf hU) (hg hU)).mp hAB)
 
 /-- A measurable self-map of a countably separated space preserves a PVM exactly when it
 agrees PVM-almost everywhere with the identity. -/
