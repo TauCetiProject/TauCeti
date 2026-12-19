@@ -143,17 +143,9 @@ theorem inCoordinates_twistTensorEquiv {x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜)
     (twistCore_trivializationAt_baseSet_eq (a + b) a x₀).subset hx
   have hx₂ : x ∈ (trivializationAt 𝕜 (twistCore (𝕜 := 𝕜) (n := n) b).Fiber x₀).baseSet :=
     (twistCore_trivializationAt_baseSet_eq (a + b) b x₀).subset hx
-  have hx₁₂ : x ∈ (trivializationAt (ProjectiveTensor 𝕜 𝕜 𝕜)
-      (fun y ↦ (twistCore (𝕜 := 𝕜) (n := n) a).Fiber y ⊗[𝕜] (twistCore b).Fiber y) x₀).baseSet := by
-    rw [tensorProduct_trivializationAt_baseSet]
-    exact ⟨hx₁, hx₂⟩
   ext u v
-  rw [ContinuousLinearMap.inCoordinates_eq hx₁₂ hx]
-  simp only [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
-    Trivialization.symm_continuousLinearEquivAt_eq, Trivialization.coe_continuousLinearEquivAt_eq,
-    Trivialization.symmL_apply _ hx₁₂]
-  rw [tensorProduct_trivializationAt_symm_apply_tmul hx₁ hx₂,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) (e := _) hx]
+  rw [inCoordinates_apply_tmul hx₁ hx₂ hx, Trivialization.linearEquivAt_symm_apply,
+    Trivialization.linearEquivAt_symm_apply]
   refine (trivializationAt_twistTensorEquiv_tmul a b hx _ _).trans ?_
   rw [Trivialization.apply_mk_symm _ hx₁, Trivialization.apply_mk_symm _ hx₂]
   simp

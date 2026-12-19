@@ -46,9 +46,11 @@ charts to preserve orientation. This file removes that requirement and the suppl
   indices, so `N` is the number of critical points of `f` of Morse index `k`
   (`TauCeti.eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplacian`).
 
-For a self-adjoint realization of `Δ_t` whose quadratic form is the closure of this one, the
-min-max principle turns the count into the statement that `Δ_t` has exactly `N` eigenvalues in
-`[0, ε]` and none in `(ε, t c]` in degree `k`, counted with multiplicity.
+For the self-adjoint Witten Laplacian on `L²` forms, the min-max principle turns the count into
+the statement that `Δ_t` has exactly `N` eigenvalues in `[0, ε]` and none in `(ε, t]` in degree
+`k`, counted with multiplicity
+(`TauCeti.L2Form.eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`,
+in `TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Count`).
 
 ## Main results
 
@@ -179,10 +181,12 @@ charts are pairwise disjoint. Let `N` be the number of critical points of `f` of
   most `N`.
 
 Such a metric and such charts exist for every function with nondegenerate critical points
-(`IsCompact.exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_euclideanChart`). For a
-self-adjoint realization of `Δ_t` whose quadratic form is the closure of this one, the min-max
-principle turns this into the statement that `Δ_t` has exactly `N` eigenvalues, counted with
-multiplicity, in `[0, ε]` and none in `(ε, t]`, in degree `k`. -/
+(`IsCompact.exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_euclideanChart`). For the
+self-adjoint Witten Laplacian on `L²` forms, the min-max principle turns this into the statement
+that `Δ_t` has exactly `N` eigenvalues, counted with multiplicity, in `[0, ε]` and none in
+`(ε, t]`, in degree `k`
+(`TauCeti.L2Form.eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`).
+-/
 theorem eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplacian [T2Space M]
     [CompactSpace M] [NeZero (finrank ℝ E)] (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E)))
     (f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) (hkl : k + l = finrank ℝ E)

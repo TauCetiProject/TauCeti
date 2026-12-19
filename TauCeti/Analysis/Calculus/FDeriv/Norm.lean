@@ -56,7 +56,9 @@ wherever `b + ‖x - x₀‖² ≠ 0` (`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq
 `TauCeti.norm_fderiv_sqrt_add_norm_sub_sq`). It exceeds `‖x - x₀‖` by at most `√b`
 (`TauCeti.sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt`), and for `b > 0` it is smooth with
 derivative of operator norm strictly less than `1` (`TauCeti.contDiff_sqrt_add_norm_sub_sq`,
-`TauCeti.contDiff_sqrt_add_norm_sq`, `TauCeti.norm_fderiv_sqrt_add_norm_sub_sq_lt_one`).
+`TauCeti.contDiff_sqrt_add_norm_sq`, `TauCeti.norm_fderiv_sqrt_add_norm_sub_sq_lt_one`). At
+`x₀ = 0` it is the regularized norm `√(b + ‖y‖²)`, with derivative `(√(b + ‖x‖²))⁻¹ ⟪x, ·⟫`
+(`TauCeti.hasFDerivAt_sqrt_add_norm_sq`).
 
 On a finite product `ι → ℝ` equipped with the supremum norm, `‖·‖` is Fréchet differentiable at
 any point `x` where a single nonzero coordinate strictly dominates (`|x j| < |x i|` for all
@@ -294,6 +296,13 @@ theorem hasFDerivAt_sqrt_add_norm_sub_sq {b : ℝ} {x₀ x : F} (hx : b + ‖x -
   ext v
   simp only [smul_apply, nsmul_eq_mul, Nat.cast_ofNat, coe_innerSL_apply, smul_eq_mul]
   field_simp
+
+/-- The regularized norm `y ↦ √(b + ‖y‖²)` has derivative `(√(b + ‖x‖²))⁻¹ ⟪x, ·⟫` at every
+point `x` with `b + ‖x‖² ≠ 0`, in particular everywhere when `b > 0`. -/
+theorem hasFDerivAt_sqrt_add_norm_sq {b : ℝ} {x : F} (hx : b + ‖x‖ ^ 2 ≠ 0) :
+    HasFDerivAt (fun y : F ↦ √(b + ‖y‖ ^ 2)) ((√(b + ‖x‖ ^ 2))⁻¹ • innerSL ℝ x) x := by
+  simpa only [sub_zero] using hasFDerivAt_sqrt_add_norm_sub_sq (x₀ := (0 : F)) (x := x)
+    (by rwa [sub_zero])
 
 /-- The gradient of the regularized distance `y ↦ √(b + ‖y - x₀‖²)` has norm
 `‖x - x₀‖ / √(b + ‖x - x₀‖²)` at every point `x` with `b + ‖x - x₀‖² ≠ 0`. -/

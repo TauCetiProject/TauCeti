@@ -65,6 +65,8 @@ finite-dimensional real Lie group `G`:
   open, surjective homomorphism `Lie(T) → T`.
 * `TauCeti.Lie.IsTorus.eq_of_lieSubalgebraOfSubgroup_eq`: a torus is determined by its Lie
   algebra.
+* `TauCeti.Lie.IsTorus.isMaximalTorus_of_forall_lie_eq_zero`: a torus is maximal if its Lie
+  algebra contains the centralizer of some element of the ambient Lie algebra.
 * `TauCeti.Lie.IsTorus.exists_isMaximalTorus_le` and `TauCeti.Lie.exists_isMaximalTorus`: every
   torus is contained in a maximal torus; in particular maximal tori exist.
 * `TauCeti.Lie.IsTorus.elim`: a torus is a compact connected commutative Lie group modelled on
@@ -344,6 +346,21 @@ theorem IsTorus.eq_of_lieSubalgebraOfSubgroup_eq {T T' : Subgroup G} (hT : IsTor
   le_antisymm
     (le_of_lieSubalgebraOfSubgroup_le hT.isClosed hT.isConnected.isPreconnected hT'.isClosed h.le)
     (le_of_lieSubalgebraOfSubgroup_le hT'.isClosed hT'.isConnected.isPreconnected hT.isClosed h.ge)
+
+/-- **A torus whose Lie algebra contains the centralizer of an element is maximal.**
+If every derivation commuting with `X` belongs to the Lie algebra of `T`, then `T` is maximal,
+even when the ambient Lie group is noncompact or disconnected. -/
+theorem IsTorus.isMaximalTorus_of_forall_lie_eq_zero {T : Subgroup G} (hT : IsTorus T)
+    {X : LeftInvariantDerivation I G}
+    (hX : ∀ Y : LeftInvariantDerivation I G, ⁅X, Y⁆ = 0 → Y ∈ lieSubalgebraOfSubgroup (I := I) T) :
+    IsMaximalTorus T := by
+  refine isMaximalTorus_iff.mpr ⟨hT, ?_⟩
+  intro S hS hle
+  have := hS.isMulCommutative
+  refine le_of_lieSubalgebraOfSubgroup_le (I := I) hS.isClosed hS.isConnected.isPreconnected
+    hT.isClosed fun Y hY ↦ hX Y ?_
+  exact lie_eq_zero_of_mem_lieSubalgebraOfSubgroup
+    (lieSubalgebraOfSubgroup_mono hle (hX X (lie_self X))) hY
 
 section Existence
 

@@ -224,7 +224,7 @@ private theorem continuous_deviation :
   refine ContMDiffMap.ext fun θ ↦ ?_
   rw [deviation_apply_eq_of_norm_sub_lt hs.continuous hsec
     (fun θ ↦ by rw [← dist_eq_norm]; exact hf θ trivial)]
-  simp [ContMDiffMap.comp_apply, hσ]
+  simp [hσ]
 
 /-- **Straightening is continuous** jointly in the time and the circle map, for the weak Whitney
 topology. -/
@@ -238,7 +238,7 @@ theorem continuous_straighten :
       (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp (continuous_const.prodMk
         (continuous_fst.smul (continuous_deviation.comp continuous_snd)))))
   refine h.congr fun p ↦ ContMDiffMap.ext fun θ ↦ ?_
-  simp [ContMDiffMap.comp_apply, straighten_apply, hq]
+  simp [straighten_apply, hq]
 
 /-! ### Straightening circle diffeomorphisms -/
 

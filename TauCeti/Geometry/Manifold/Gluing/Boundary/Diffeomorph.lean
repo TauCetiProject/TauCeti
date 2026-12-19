@@ -203,6 +203,11 @@ variable {c d e} {M' N' : Type u} [TopologicalSpace M'] [TopologicalSpace N']
   {e' : ↥((𝓡∂ (n + 1)).boundary M') ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ ↥((𝓡∂ (n + 1)).boundary N')}
   (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M') (ψ : N ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N')
 
+section
+
+omit [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k N]
+  [IsManifold (𝓡∂ (n + 1)) k M'] [IsManifold (𝓡∂ (n + 1)) k N']
+
 /-- Diffeomorphisms intertwining the boundary identifications, read as homeomorphisms. -/
 private theorem toHomeomorph_intertwine
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
@@ -244,6 +249,8 @@ private theorem congrHomeomorph_seamCollar
   · rw [seamCollar_of_nonpos c d e p hp, congrHomeomorph_inr, hd, he,
       seamCollar_of_nonpos c' d' e' _ hp]
 
+end
+
 private theorem contMDiff_congrHomeomorph
     (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
     (hd : ∀ p, ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
@@ -263,6 +270,11 @@ private theorem contMDiff_congrHomeomorph
   · exact ((isLocalDiffeomorph_seamCollar c' d' e').contMDiff.comp
       (φ.restrictBoundary.contMDiff.prodMap contMDiff_id)).congr fun p ↦
         congrHomeomorph_seamCollar φ ψ hc hd he p
+
+section
+
+omit [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k N]
+  [IsManifold (𝓡∂ (n + 1)) k M'] [IsManifold (𝓡∂ (n + 1)) k N']
 
 variable {φ ψ} in
 /-- The inverses of diffeomorphisms intertwining the boundary identifications intertwine them. -/
@@ -284,6 +296,8 @@ private theorem congrHomeomorph_symm
   -- `exact` rather than `rw`: the goal's compatibility proofs agree with those of `congr_symm`
   -- only up to unfolding `Diffeomorph.toHomeomorph`.
   exact congr_symm ..
+
+end
 
 /-- **Naturality of gluing along the boundary.** Diffeomorphisms `φ : M ≃ M'` and `ψ : N ≃ N'`
 that carry the collars `c`, `d` to the collars `c'`, `d'` and intertwine the boundary
