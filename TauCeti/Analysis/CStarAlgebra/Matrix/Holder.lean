@@ -19,8 +19,9 @@ pairing satisfies Hölder's inequality `‖tr (u x)‖ ≤ ‖u‖ₚ ‖x‖_q`
 `‖x‖ₚ = tr(|x|ᵖ) ^ (1 / p)` (`TauCeti.matrixLpGauge`, with the unnormalized trace), and it is
 sharp: every `x` has a dual element `u` with `‖u‖ₚ = ‖x‖_q` and `re tr (u x) = ‖x‖_q ^ 2`. So
 `‖x‖_q` is the largest value of `re tr (u x)` over the unit ball of `‖·‖ₚ`. This is the matrix
-case of the duality `Lᵖ(M)* = L^q(M)` of noncommutative `Lᵖ` spaces; the endpoint `p = 1`,
-`q = ∞` is `TauCeti.norm_trace_mul_le_norm_mul_matrixLpGauge_one`.
+case of the duality `Lᵖ(M)* = L^q(M)` of noncommutative `Lᵖ` spaces; the endpoint `p = ∞`,
+`q = 1` (operator norm against trace norm) is
+`TauCeti.norm_trace_mul_le_norm_mul_matrixLpGauge_one`.
 
 ## Proof
 
@@ -114,12 +115,6 @@ private theorem continuousOn_spectrum [DecidableEq n] (f : ℝ → ℝ) (A : Mat
     ContinuousOn f (spectrum ℝ A) :=
   A.finite_real_spectrum.continuousOn f
 
-/-- `g(A) A g(A) = (g · id · g)(A)` for a Hermitian matrix `A`. -/
-private theorem cfc_mul_self_mul_cfc [DecidableEq n] (g : ℝ → ℝ) {A : Matrix n n ℂ}
-    (hA : IsSelfAdjoint A) : cfc g A * A * cfc g A = cfc (fun t ↦ g t * t * g t) A := by
-  rw [cfc_mul _ _ _ (continuousOn_spectrum _ _) (continuousOn_spectrum _ _),
-    cfc_mul_id g A (continuousOn_spectrum _ _) hA]
-
 /-- Two functions agree at `x⋆x` when they agree at `0` and on the positive reals, since the
 spectrum of `x⋆x` is nonnegative. -/
 private theorem cfc_conjTranspose_mul_self_congr [DecidableEq n] (M : Matrix n n ℂ)
@@ -147,7 +142,8 @@ private theorem matrixLpGauge_dualElement_rpow [DecidableEq n] {p q : ℝ≥0}
       cfc (fun t ↦ g t * t * g t) (Mᴴ * M) := by
     rw [star_star, CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star, hu,
       Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, hG,
-      ← cfc_mul_self_mul_cfc g hH, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
+      cfc_mul_id_mul g _ (continuousOn_spectrum _ _) hH, Matrix.mul_assoc, Matrix.mul_assoc,
+      Matrix.mul_assoc]
   rw [← matrixLpGauge_star, matrixLpGauge_rpow_eq_re_trace_cfc hpq.pos,
     matrixLpGauge_rpow_eq_re_trace_cfc hpq.symm.pos, huu, CStarMatrix.ofMatrix_symm_mul,
     CStarMatrix.ofMatrix_symm_star, ← cfc_comp' _ _ _
