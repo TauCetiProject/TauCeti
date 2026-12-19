@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
-public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
@@ -67,8 +66,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
-* `TauCeti.IsSplitSimpleFamily.map`: a fully faithful, essentially surjective linear functor
-  transports the family, deriving additivity and using its actual biproduct comparison;
+* `TauCeti.IsSplitSimpleFamily.map`: a full, faithful, essentially surjective `R`-linear functor
+  transports the family to its image `fun i ↦ H.obj (S i)`;
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
   sum of composites through members;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
@@ -241,26 +240,23 @@ include hS
 
 variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
 
-/-- A fully faithful additive linear equivalence preserves all three split-family conditions. -/
+/-- The image of a split simple family under a full, faithful, essentially surjective
+`R`-linear functor is again a split simple family. -/
 theorem map (H : C ⥤ D) [H.Linear R] [H.Full] [H.Faithful] [H.EssSurj] :
     IsSplitSimpleFamily R (fun i ↦ H.obj (S i)) := by
   let : H.IsEquivalence := {}
   let : H.Additive := Functor.additive_of_preserves_binary_products H
   refine { bijective_algebraMap := ?_, homOrthogonal := ?_, exists_iso_biproduct := ?_ }
   · intro i
-    let l := (End.linearEquiv (R := R) (X := S i)).trans
-      ((H.homLinearEquiv R (S i) (S i)).trans
-        (End.linearEquiv (R := R) (X := H.obj (S i))).symm)
-    have hl (r : R) : l (algebraMap R (End (S i)) r) =
-        algebraMap R (End (H.obj (S i))) r := by
-      apply End.ext
-      simp [l, End.algebraMap_asHom]
-    simpa only [Function.comp_def, hl] using l.bijective.comp (hS.bijective_algebraMap i)
+    have h : algebraMap R (End (H.obj (S i))) =
+        H.mapEndAlgHom R (S i) ∘ algebraMap R (End (S i)) :=
+      funext fun r ↦ ((H.mapEndAlgHom R (S i)).commutes r).symm
+    rw [h]
+    exact ((H.mapEndAlgHom_bijective_iff R (S i)).2
+      ⟨H.map_injective, H.map_surjective⟩).comp (hS.bijective_algebraMap i)
   · intro i j hij
-    refine ⟨fun f g ↦ ?_⟩
-    obtain ⟨f, rfl⟩ := H.map_surjective f
-    obtain ⟨g, rfl⟩ := H.map_surjective g
-    exact congrArg H.map ((hS.homOrthogonal hij).elim f g)
+    have := hS.homOrthogonal hij
+    exact (H.map_surjective (X := S i) (Y := S j)).subsingleton
   · intro Y
     obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct (H.objPreimage Y)
     exact ⟨κ, inferInstance, f, ⟨(H.objObjPreimageIso Y).symm ≪≫
