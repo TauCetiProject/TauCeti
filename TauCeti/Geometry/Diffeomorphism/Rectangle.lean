@@ -49,13 +49,13 @@ in the diffeomorphism (`TauCeti.continuous_straightenRectangle`).
 In Smale's proof that the diffeomorphisms of the square equal to the identity near the boundary
 form a contractible space, these diffeomorphisms are the fibre over the horizontal field `∂_x` of
 the map `f ↦ f_* ∂_x / |f_* ∂_x|` to the unit vector fields equal to `∂_x` near the boundary. This
-file proves the horizontality half of that description. A diffeomorphism equal to the identity
-near the boundary preserves every horizontal segment exactly when its pushforward of `∂_x` is
-horizontal, that is, when its differential sends each horizontal tangent vector `(v, 0)` to a
+file proves that description, in two halves. First, horizontality: a diffeomorphism equal to the
+identity near the boundary preserves every horizontal segment exactly when its pushforward of `∂_x`
+is horizontal, that is, when its differential sends each horizontal tangent vector `(v, 0)` to a
 vector with vanishing second component
 (`TauCeti.mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero`): along each segment its
-second coordinate then has zero differential, and it is the identity on the left side. Such a
-diffeomorphism is strictly increasing on each segment
+second coordinate then has zero differential, and it is the identity on the left side. Second,
+positivity: such a diffeomorphism is strictly increasing on each segment
 (`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`), since it is injective and fixes
 both endpoints. So its differential sends the horizontal unit vector `(1, 0)` to a positive multiple
 `(r • 1, 0)` of the horizontal unit vector
@@ -600,6 +600,8 @@ theorem exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff (hn 
   refine ⟨r, hr₀.lt_of_ne fun h ↦ ?_, hD⟩
   -- If `r = 0`, then `df_p` kills `(1, 0)`, which is impossible since `df_p` is invertible.
   obtain ⟨e, he⟩ := f.isInvertible_mfderiv hn (x := p)
+  -- The tangent space of the product model at `f p` is, by definition, the product of the factor
+  -- tangent spaces, so its zero is `(0, 0)` and both components below close by `rfl`.
   have h10 : ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) = 0 :=
     e.map_eq_zero_iff.mp ((DFunLike.congr_fun he _).trans
       (hD.trans (Prod.ext (by rw [← h, zero_smul]; rfl) rfl)))
