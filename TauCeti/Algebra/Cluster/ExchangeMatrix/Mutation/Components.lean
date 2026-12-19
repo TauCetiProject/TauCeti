@@ -178,7 +178,7 @@ theorem Matrix.IsSkewSymmetrizable.connected_diagramGraph_cartanCompanion_matrix
     (diagramGraph
         (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).Connected ↔
       (diagramGraph B.cartanCompanion).Connected := by
-  obtain ⟨_, hs⟩ := h
+  obtain ⟨_, hs⟩ := h.exists_symmetrizer
   exact hs.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w
 
 theorem Matrix.connected_diagramGraph_cartanCompanion_submatrix_iff {K₁ K₂ : Type*}
