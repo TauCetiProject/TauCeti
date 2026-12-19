@@ -479,6 +479,8 @@ theorem isoperimetricConstant_spec (hV : 2 ≤ Fintype.card V) :
   ⟨G.exists_isoperimetricConstant_eq hV, fun _ ↦ G.isoperimetricConstant_le,
     G.card_edgeBoundary_compl, G.isoperimetricConstant_pos_iff_connected hV⟩
 
+variable {G}
+
 /-- A graph isomorphism preserves the number of edge-boundary pairs: the image of `S` has as many
 boundary pairs as `S`. -/
 @[simp]

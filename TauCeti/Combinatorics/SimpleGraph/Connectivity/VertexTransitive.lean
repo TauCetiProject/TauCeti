@@ -17,9 +17,9 @@ public import TauCeti.Combinatorics.SimpleGraph.Transitive
 A finite connected `k`-regular graph on at least two vertices has edge connectivity at most `k`
 (and vertex connectivity at most `k` on at least three vertices). For connected vertex-transitive
 graphs on at least two vertices the edge connectivity is exactly `k` (Mader), and on at least
-three vertices the vertex connectivity is at least `2 (k + 1) / 3` (Watkins, Mader). Both proofs use *atoms*: the
-automorphism group permutes the extremal sets of least size, and two of them are equal or
-disjoint.
+three vertices the vertex connectivity is at least `2 (k + 1) / 3` (Watkins, Mader). Both proofs
+use *atoms*: the automorphism group permutes the extremal sets of least size, and two of them are
+equal or disjoint.
 
 * **Edge atoms.** On a finite vertex type, the edge connectivity is the least size of the edge
   boundary `G.edgeBoundary S` of a nonempty proper vertex set `S`. An edge atom is such an `S` of
@@ -28,8 +28,8 @@ disjoint.
   so every vertex of an edge atom has a neighbour outside it, and a count of the pairs inside and
   leaving the atom bounds its boundary below by `k`.
 * **Vertex atoms.** A fragment is a nonempty vertex set `F` whose exterior (vertices neither in
-  `F` nor adjacent to `F`) is nonempty, achieving the least number of outside neighbours `κ₀`; a vertex atom is a
-  fragment of least size `a`. The crossing argument on the three-by-three partitions of two
+  `F` nor adjacent to `F`) is nonempty, achieving the least number of outside neighbours `κ₀`; a
+  vertex atom is a fragment of least size `a`. The crossing argument on the three-by-three partitions of two
   fragments shows that an atom meeting a fragment lies in it, so atoms are blocks of
   imprimitivity, the neighbourhood of an atom is a union of atoms, and `2 a ≤ κ₀`. Counting the
   neighbours of a vertex of the atom gives `k + 1 ≤ a + κ₀`, and `κ₀` is at most the vertex
@@ -271,8 +271,11 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
 
 private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
     G.nbhd (A.image φ) = (G.nbhd A).image φ := by
+  have hmem (S : Finset V) (x : V) : x ∈ S.image φ ↔ φ.symm x ∈ S :=
+    ⟨fun hx ↦ by obtain ⟨z, hz, rfl⟩ := Finset.mem_image.1 hx; simpa using hz,
+      fun hx ↦ Finset.mem_image.2 ⟨φ.symm x, hx, by simp⟩⟩
   ext y
-  simp only [← Finset.map_eq_image (e := φ.toEquiv.toEmbedding), Finset.mem_map_equiv, mem_nbhd]
+  simp only [hmem, mem_nbhd]
   constructor
   · rintro ⟨h, x, hx, hxy⟩
     exact ⟨h, φ.symm x, hx, φ.symm.map_adj_iff.2 hxy⟩
@@ -281,9 +284,11 @@ private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
 
 private theorem far_image (φ : G ≃g G) (A : Finset V) :
     G.far (A.image φ) = (G.far A).image φ := by
+  have hmem (S : Finset V) (x : V) : x ∈ S.image φ ↔ φ.symm x ∈ S :=
+    ⟨fun hx ↦ by obtain ⟨z, hz, rfl⟩ := Finset.mem_image.1 hx; simpa using hz,
+      fun hx ↦ Finset.mem_image.2 ⟨φ.symm x, hx, by simp⟩⟩
   ext y
-  simp only [mem_far_iff, nbhd_image, ← Finset.map_eq_image (e := φ.toEquiv.toEmbedding),
-    Finset.mem_map_equiv]
+  simp only [mem_far_iff, nbhd_image, hmem]
 
 /-- If every nonempty vertex set `F` with a nonempty far side has at least `κ` neighbours outside
 it, and there are more than `κ` vertices, then `G` is `κ`-vertex-connected. -/
