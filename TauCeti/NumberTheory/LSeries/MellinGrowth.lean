@@ -37,6 +37,8 @@ growth adapter for weak, strong, pole-cleared, and level-`N` pairs.
 ## References
 
 * H. Iwaniec and E. Kowalski, *Analytic Number Theory*, Chapter 5.
+* S. Kebekus, `VD` (`github.com/kebekus/VD`, Apache-2.0): the decay-free strip bound for `Λ₀`
+  is adapted from `WeakFEPair.exists_norm_Λ₀_le`.
 -/
 
 public section
@@ -196,19 +198,6 @@ theorem _root_.WeakFEPair.exists_norm_entireΛ_le_exp_mul_log_of_Λ₀ (P : Weak
     _ ≤ D * exp (K * (1 + ‖s‖) * log (2 + ‖s‖)) := by dsimp [D]; linarith
     _ ≤ _ := mul_exp_mul_one_add_mul_log_two_add_le hD.le (norm_nonneg s)
 
-/-- Vertical-strip growth of `Λ₀` transfers to the pole-cleared entire completion `entireΛ`. -/
-theorem _root_.WeakFEPair.hasVerticalStripGrowth_entireΛ_of_Λ₀ (P : WeakFEPair ℂ)
-    (hΛ₀ : HasVerticalStripGrowth P.Λ₀) : HasVerticalStripGrowth P.entireΛ := by
-  have heq : ∀ s, P.entireΛ s =
-      (s * (s - P.k)) * P.Λ₀ s - (s - P.k) * P.f₀ + s * (P.ε * P.g₀) := fun s ↦ by
-    simp [WeakFEPair.entireΛ_def]
-  rw [hasVerticalStripGrowth_congr heq]
-  exact (((hasVerticalStripGrowth_id.mul
-    (hasVerticalStripGrowth_id.sub hasVerticalStripGrowth_const)).mul hΛ₀).sub
-    ((hasVerticalStripGrowth_id.sub hasVerticalStripGrowth_const).mul
-      hasVerticalStripGrowth_const)).add
-    (hasVerticalStripGrowth_id.mul hasVerticalStripGrowth_const)
-
 /-- Stretched-exponential decay of both kernel tails gives a global logarithmic-exponential bound
 for the pole-cleared completion `entireΛ` of a weak functional-equation pair. -/
 theorem _root_.WeakFEPair.exists_norm_entireΛ_le_exp_mul_log (P : WeakFEPair E)
@@ -241,8 +230,17 @@ theorem _root_.WeakFEPair.isFiniteOrder_entireΛ (P : WeakFEPair ℂ)
 /-- The pole-cleared entire completion `entireΛ` of a complex weak pair has polynomial
 vertical-strip growth. -/
 theorem _root_.WeakFEPair.hasVerticalStripGrowth_entireΛ (P : WeakFEPair ℂ) :
-    HasVerticalStripGrowth P.entireΛ :=
-  P.hasVerticalStripGrowth_entireΛ_of_Λ₀ P.hasVerticalStripGrowth_Λ₀
+    HasVerticalStripGrowth P.entireΛ := by
+  have heq : ∀ s, P.entireΛ s =
+      (s * (s - P.k)) * P.Λ₀ s - (s - P.k) * P.f₀ + s * (P.ε * P.g₀) := fun s ↦ by
+    simp [WeakFEPair.entireΛ_def]
+  rw [hasVerticalStripGrowth_congr heq]
+  exact (((hasVerticalStripGrowth_id.mul
+    (hasVerticalStripGrowth_id.sub hasVerticalStripGrowth_const)).mul
+      P.hasVerticalStripGrowth_Λ₀).sub
+    ((hasVerticalStripGrowth_id.sub hasVerticalStripGrowth_const).mul
+      hasVerticalStripGrowth_const)).add
+    (hasVerticalStripGrowth_id.mul hasVerticalStripGrowth_const)
 
 section Strong
 
