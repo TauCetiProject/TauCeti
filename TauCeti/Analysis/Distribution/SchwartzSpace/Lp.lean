@@ -113,6 +113,19 @@ variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
   · rw [toLp_of_ne_zero _ hp, toLp_of_ne_zero _ hp]
     exact MemLp.toLp_const_smul c _
 
+/-- Postcomposition by a continuous linear map commutes with taking the `Lᵖ` class. -/
+@[simp] theorem toLp_postcompCLM {G : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
+    [SecondCountableTopologyEither E G] (f : 𝓢(E, F)) (L : F →L[𝕜] G) :
+    (f.postcompCLM L).toLp p μ = L.compLp (f.toLp p μ) := by
+  by_cases hp : p = 0
+  · subst p
+    simp
+  apply Lp.ext
+  filter_upwards [(f.postcompCLM L).coeFn_toLp hp μ, L.coeFn_compLp (f.toLp p μ),
+    f.coeFn_toLp hp μ] with x hx hy hz
+  simp [hx, hy, hz]
+
 end Linear
 
 variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]

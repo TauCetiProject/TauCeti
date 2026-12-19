@@ -56,6 +56,10 @@ private def matrixCoeffHull (ρ : Representation k G V) (J : Subgroup W) : Submo
     rw [h c hc]
     simpa only [Subgroup.coe_mul, map_mul, mul_apply_eq_comp] using h _ (J.mul_mem hd hc)
 
+private theorem mem_matrixCoeffHull {a : G} :
+    a ∈ matrixCoeffHull ρ J ↔ ∀ (v : V) (L : V →ₗ[k] k),
+      (∀ b ∈ J, L (ρ b.val v) = L v) → L (ρ a v) = L v := Iff.rfl
+
 private theorem matrixCoeffHull_cover [IsDomain k] {n : ℕ} (r : Fin n → W)
     (hr : ∀ a : W, ∃ i, (r i)⁻¹ * a ∈ J)
     (hd : ∀ (z : Fin n → V) (L : Fin n → V →ₗ[k] k) (P : MvPolynomial (Fin n) k),
@@ -67,7 +71,7 @@ private theorem matrixCoeffHull_cover [IsDomain k] {n : ℕ} (r : Fin n → W)
       (∀ a ∈ J, L (ρ a.val v) = L v) ∧
       L (ρ ((r i).val⁻¹ * b) v) ≠ L v := by
     by_contra! h
-    exact hn i h
+    exact hn i (mem_matrixCoeffHull.mpr h)
   choose z L hJ hne using hbad
   let T (i : Fin n) := L i ∘ₗ ρ ((r i).val⁻¹)
   let P : MvPolynomial (Fin n) k := ∏ i, (MvPolynomial.X i - MvPolynomial.C (L i (z i)))
@@ -92,9 +96,12 @@ private theorem isClosed_matrixCoeffHull [TopologicalSpace k] [T1Space k]
     (hc : ∀ (v : V) (L : V →ₗ[k] k), Continuous (fun g ↦ L (ρ g v))) :
     IsClosed (matrixCoeffHull ρ J : Set G) := by
   apply closure_subset_iff_isClosed.mp
-  intro a ha v L h
+  intro a ha
+  apply mem_matrixCoeffHull.mpr
+  intro v L h
   have he : IsClosed {g : G | L (ρ g v) = L v} := isClosed_singleton.preimage (hc v L)
-  exact closure_minimal (s := (matrixCoeffHull ρ J : Set G)) (fun _ hb ↦ hb v L h) he ha
+  exact closure_minimal (s := (matrixCoeffHull ρ J : Set G))
+    (fun _ hb ↦ mem_matrixCoeffHull.mp hb v L h) he ha
 
 variable [ContinuousMul G]
 
@@ -119,11 +126,12 @@ theorem matrixCoeff_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T1Space
   have he : matrixCoeffHull ρ J = ⊤ :=
     Submonoid.eq_top_of_isClosed_of_finiteIndex_cover (J := J) (r := r)
       (isClosed_matrixCoeffHull (J := J) hc)
-      (fun _ ha v L h ↦ h _ ha) (matrixCoeffHull_cover (ρ := ρ) (J := J) r hr (hd n))
+      (fun _ ha ↦ mem_matrixCoeffHull.mpr fun _ _ h ↦ h _ ha)
+      (matrixCoeffHull_cover (ρ := ρ) (J := J) r hr (hd n))
   intro v L h a
   have hm : a ∈ matrixCoeffHull ρ J := by
     rw [he]
     exact Submonoid.mem_top _
-  exact hm v L h
+  exact mem_matrixCoeffHull.mp hm v L h
 
 end Representation

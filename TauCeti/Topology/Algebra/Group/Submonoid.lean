@@ -43,8 +43,7 @@ theorem Submonoid.eq_top_of_isClosed_of_finiteIndex_cover {G : Type*} [Group G]
     | zero => exact (lt_irrefl _ hn).elim
     | succ n =>
       have hp := M.mul_mem (M.pow_mem ha n) (hJ _ hj)
-      rw [Subgroup.coe_pow, pow_succ, inv_pow, inv_mul_cancel_left] at hp
-      exact hp
+      simpa [pow_succ] using hp
   have hnear : ∀ᶠ b in 𝓝 (1 : G), ∀ i, (r i).val⁻¹ * b ∈ M → (r i).val ∈ M := by
     apply eventually_all.mpr
     intro i
