@@ -40,9 +40,14 @@ theorem exists_linearMap_of_mem_relImage (C : Submodule R (M × N)) {U : Submodu
     exact ⟨⟨(y, f x), h, hy⟩, rfl⟩
   obtain ⟨l, hl⟩ := TauCeti.exists_comp_eq_of_range_le hp
   refine ⟨(LinearMap.fst R M N).domRestrict D ∘ₗ l, fun x ↦ ?_⟩
-  have e : (l x).val.2 = f x := LinearMap.congr_fun hl x
-  rw [← e]
+  have e : (l x).val.2 = f x := by
+    simpa only [p, LinearMap.comp_apply, LinearMap.domRestrict_apply, LinearMap.snd_apply] using
+      LinearMap.congr_fun hl x
+  rw [← e, LinearMap.comp_apply, LinearMap.domRestrict_apply, LinearMap.fst_apply]
   obtain ⟨hc, hu⟩ := Submodule.mem_inf.mp (l x).property
-  exact ⟨Submodule.mem_comap.mp hu, hc⟩
+  refine ⟨?_, ?_⟩
+  · simpa only [LinearMap.fst_apply] using Submodule.mem_comap.mp hu
+  · rw [Prod.mk.eta]
+    exact hc
 
 end Submodule

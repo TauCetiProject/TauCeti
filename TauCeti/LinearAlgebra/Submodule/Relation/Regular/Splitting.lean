@@ -113,8 +113,10 @@ theorem exists_relFlat_correction (T : P ≃ₗ[R] P) (f : P →ₗ[R] M)
   obtain ⟨v, hv⟩ := C.correct_finiteChain T.toLinearMap (f - a) (fun x ↦ (ha x).2)
   refine ⟨u + v, fun x ↦ ⟨C.relFlat.add_mem (hu x).1 (hv x).1, ?_⟩⟩
   convert C.add_mem (hu x).2 (hv x).2 using 1
-  ext <;> simp
-  abel
+  ext
+  · simp
+  · simp
+    abel
 
 end Correction
 
@@ -129,19 +131,26 @@ theorem exists_relRegular_lift [Module.Projective R P] [Module.Finite R P]
         ((s x).val, (s (T x)).val) ∈ C := by
   let Q := C.relFlat.submoduleOf C.relSharp
   obtain ⟨a, ha'⟩ := Module.projective_lifting_property Q.mkQ f Q.mkQ_surjective
-  have ha (x) : Q.mkQ (a x) = f x := LinearMap.congr_fun ha' x
+  have ha (x) : Q.mkQ (a x) = f x := by
+    simpa only [LinearMap.comp_apply] using LinearMap.congr_fun ha' x
   have hs (x) : (C.relSharp.subtype ∘ₗ a) x ∈ C.relInv.relImage C.relSharp := by
+    rw [LinearMap.comp_apply, Submodule.subtype_apply]
     obtain ⟨y, hy, h⟩ := C.exists_relSharp_succ (a x).property
     exact mem_relImage.mpr ⟨y, hy, mem_relInv.mpr h⟩
   obtain ⟨b₀, hb⟩ := C.relInv.exists_linearMap_of_mem_relImage _ hs
   let b := b₀.codRestrict C.relSharp (fun x ↦ (hb x).1)
-  have hab (x) : ((a x).val, (b x).val) ∈ C := mem_relInv.mp (hb x).2
+  have hab (x) : ((a x).val, (b x).val) ∈ C := by
+    simpa only [b, Prod.swap_prod_mk, LinearMap.codRestrict_apply, LinearMap.comp_apply,
+      Submodule.subtype_apply]
+      using mem_relInv.mp (hb x).2
   -- The pairs (a x, b x) are related, but b x need only agree with a (T x) modulo C♭.
   let d := b - a ∘ₗ T.toLinearMap
-  have hd (x) : (d x).val ∈ C.relFlat := by
+  have hd (x) : (C.relSharp.subtype ∘ₗ d) x ∈ C.relFlat := by
     have e : Q.mkQ (b x) = f (T x) :=
       (C.relRegularEquiv_apply_mk (hab x)).symm.trans
         ((congrArg C.relRegularEquiv (ha x)).trans (hf x))
+    simp only [d, LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.sub_apply,
+      LinearEquiv.coe_toLinearMap]
     exact mem_submoduleOf.mp ((Quotient.eq _).mp (e.trans (ha (T x)).symm))
   obtain ⟨g, hg⟩ := C.exists_relFlat_correction T (C.relSharp.subtype ∘ₗ d) hd
   let u := g.codRestrict C.relSharp (fun x ↦ C.relFlat_le_relSharp (hg x).1)
@@ -150,8 +159,10 @@ theorem exists_relRegular_lift [Module.Projective R P] [Module.Finite R P]
       (Quotient.mk_eq_zero _).mpr (mem_submoduleOf.mpr (hg x).1)
     rw [LinearMap.sub_apply, map_sub, ha, hu, sub_zero]
   · convert C.sub_mem (hab x) (hg x).2 using 1
-    ext <;> simp [u, d]
-    abel
+    ext
+    · simp [u]
+    · simp [u, d]
+      abel
 
 /-- A finite projective regular quotient has a linear section compatible with its
 automorphism. The representatives at consecutive arguments are related by `C`. -/
