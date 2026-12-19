@@ -36,7 +36,7 @@ open TauCeti.Polynomial
 variable {G ι : Type*}
 
 /-- One degree bound applies to the coordinates of every two-sided translate of a path. -/
-def PolynomialTranslates [Mul G] (c : G → ι → ℝ) (u : ℝ → G) : Prop :=
+@[expose] def PolynomialTranslates [Mul G] (c : G → ι → ℝ) (u : ℝ → G) : Prop :=
   ∃ d, ∀ a b : G, IsPolynomialPath d (fun t ↦ c (a * u t * b))
 
 variable [Fintype ι] [DecidableEq ι]
