@@ -60,6 +60,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
   whose multiple by a regular scalar equals the commutator.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq`: a commutator commuting with its second
   argument is nilpotent if the first argument is nilpotent and the ring has no additive torsion.
+* `TauCeti.Associative.isNilpotent_of_commutator_eq_smul`: the same conclusion for an element
+  whose multiple by a regular scalar equals the commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
   when the second commutator is central and nilpotent.
 * `Commute.of_commutator_eq_smul`: commutation after cancelling a regular scalar.
@@ -338,12 +340,20 @@ theorem pow_eq_zero_of_commutator_eq_smul {R : Type*} [SMul R A] [IsScalarTower 
   rw [← smul_one_mul c z, ((Commute.one_left z).smul_left c).mul_pow] at h
   exact (hr.pow k).isLeftRegular (h.trans (mul_zero _).symm)
 
+/-- In a ring without additive torsion, if `[x,y] = c • z` and `y` commutes with `z`, then
+nilpotence of `x` implies nilpotence of `z` whenever `c` acts injectively. -/
+theorem isNilpotent_of_commutator_eq_smul [HasUniqueDiv A] {R : Type*} [SMul R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] {c : R} (hxy : x * y = y * x + c • z)
+    (hyz : Commute y z) (hx : IsNilpotent x) (hc : IsSMulRegular A c) : IsNilpotent z := by
+  obtain ⟨n, hn⟩ := hx
+  exact ⟨n, pow_eq_zero_of_commutator_eq_smul hxy hyz hn hc
+    (.nat_of_hasUniqueDiv n.factorial_ne_zero)⟩
+
 /-- In a ring without additive torsion, the commutator of a nilpotent element `x` with
 `y` is nilpotent if it commutes with `y`. -/
 theorem isNilpotent_of_commutator_eq [HasUniqueDiv A] (hxy : x * y = y * x + z)
-    (hyz : Commute y z) (hx : IsNilpotent x) : IsNilpotent z := by
-  obtain ⟨n, hn⟩ := hx
-  exact ⟨n, pow_eq_zero_of_commutator_eq hxy hyz hn (.nat_of_hasUniqueDiv n.factorial_ne_zero)⟩
+    (hyz : Commute y z) (hx : IsNilpotent x) : IsNilpotent z :=
+  isNilpotent_of_commutator_eq_smul (c := (1 : ℕ)) (by rw [one_smul, hxy]) hyz hx (.one A)
 
 /-- If `[x,y] = z` and `[z,y] = s` with `s` commuting with `x` and `y`, nilpotency bounds
 `k` for `x` and `i` for `s` give the bound `i * (k + 1)` for `z` if `k!` acts injectively. -/
