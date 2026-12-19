@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
+import TauCeti.Analysis.Complex.SquaredNorm
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Complex.BilinearForm
-import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
 # Beltrami coefficients of planar Gram forms
@@ -24,7 +24,6 @@ by a positive factor, which preserves the coefficient.
 
 ## Main declarations
 
-* `LinearMap.BilinForm.IsSymm.gram_det_pos` gives positivity of the Gram determinant.
 * `LinearMap.BilinForm.apply_self_eq_beltramiScale_mul` gives the decomposition.
   `LinearMap.BilinForm.beltrami_decomposition_unique` gives uniqueness.
 * `LinearMap.BilinForm.beltramiCoeff_eq_iff_exists_pos_smul` identifies the positive rays.
@@ -118,18 +117,6 @@ theorem im_beltramiCoeff : B.beltramiCoeff.im = 2 * B 1 I / (4 * B.beltramiScale
 /-- A positive-definite form has positive Beltrami scale. -/
 theorem beltramiScale_pos (hp : B.toQuadraticMap.PosDef) : 0 < B.beltramiScale :=
   div_pos (B.gramDenominator_pos hp) (by norm_num)
-
-variable {B} in
-/-- The Gram determinant of a symmetric positive-definite real form on `ℂ` in the basis
-`(1, I)` is positive. -/
-theorem IsSymm.gram_det_pos (hs : B.IsSymm) (hp : B.toQuadraticMap.PosDef) :
-    0 < B 1 1 * B I I - B 1 I ^ 2 := by
-  have hM := (posDef_toQuadraticMap_iff_matrix basisOneI B hs).mp hp
-  have hdet := hM.det_pos
-  rw [Matrix.det_fin_two] at hdet
-  simp only [toMatrix_apply, coe_basisOneI, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one] at hdet
-  rwa [hs.eq I 1, ← pow_two] at hdet
 
 private theorem beltrami_decomposition (hs : B.IsSymm) (hp : B.toQuadraticMap.PosDef) :
     ‖B.beltramiCoeff‖ < 1 ∧
@@ -227,11 +214,13 @@ private theorem gramDenominator_smul {c : ℝ} (hc : 0 ≤ c) :
   ring
 
 /-- A nonnegative rescaling multiplies the Beltrami scale by the same factor. -/
+@[simp]
 theorem beltramiScale_smul {c : ℝ} (hc : 0 ≤ c) :
     (c • B).beltramiScale = c * B.beltramiScale := by
   rw [beltramiScale, B.gramDenominator_smul hc, beltramiScale, mul_div_assoc]
 
 /-- A positive rescaling leaves the Beltrami coefficient unchanged. -/
+@[simp]
 theorem beltramiCoeff_smul {c : ℝ} (hc : 0 < c) :
     (c • B).beltramiCoeff = B.beltramiCoeff := by
   simp only [beltramiCoeff, B.gramDenominator_smul hc.le, LinearMap.smul_apply, smul_eq_mul,
@@ -259,15 +248,13 @@ theorem beltramiCoeff_eq_iff_exists_pos_smul {C : LinearMap.BilinForm ℝ ℂ}
   · rintro ⟨c, hc, rfl⟩
     exact C.beltramiCoeff_smul hc
 
-/-- Pullback by multiplication by a nonzero complex number preserves positive definiteness. -/
-theorem posDef_toQuadraticMap_compl₁₂_mul (hp : B.toQuadraticMap.PosDef) {a : ℂ} (ha : a ≠ 0) :
-    (BilinMap.toQuadraticMap (B.compl₁₂ (mul ℝ ℂ a) (mul ℝ ℂ a))).PosDef :=
-  B.posDef_toQuadraticMap_compl₁₂ hp _ (fun _ _ h => mul_left_cancel₀ ha h)
-
 private theorem beltrami_params_compl₁₂_mul (hs : B.IsSymm) (hp : B.toQuadraticMap.PosDef)
-    {a : ℂ} (ha : a ≠ 0) :
+    (a : ℂ) :
     beltramiScale (B.compl₁₂ (mul ℝ ℂ a) (mul ℝ ℂ a)) = B.beltramiScale * ‖a‖ ^ 2 ∧
       beltramiCoeff (B.compl₁₂ (mul ℝ ℂ a) (mul ℝ ℂ a)) = (conj a / a) * B.beltramiCoeff := by
+  by_cases ha : a = 0
+  · subst a
+    norm_num [beltramiScale_def, beltramiCoeff_def, compl₁₂_apply]
   let C := B.compl₁₂ (mul ℝ ℂ a) (mul ℝ ℂ a)
   let μ := (conj a / a) * B.beltramiCoeff
   have hs' : IsSymm C := hs.compl₁₂ _
@@ -286,17 +273,17 @@ private theorem beltrami_params_compl₁₂_mul (hs : B.IsSymm) (hp : B.toQuadra
   obtain ⟨hscale', hμ'⟩ := beltrami_decomposition_unique C hs' hscale hμ hdiag
   exact ⟨hscale'.symm, hμ'.symm⟩
 
-/-- Pullback by multiplication by `a ≠ 0` multiplies the scale by `‖a‖ ^ 2`. -/
+/-- Pullback by multiplication by `a` multiplies the scale by `‖a‖ ^ 2`. -/
 theorem beltramiScale_compl₁₂_mul (hs : B.IsSymm) (hp : B.toQuadraticMap.PosDef)
-    {a : ℂ} (ha : a ≠ 0) :
+    (a : ℂ) :
     beltramiScale (B.compl₁₂ (mul ℝ ℂ a) (mul ℝ ℂ a)) = B.beltramiScale * ‖a‖ ^ 2 :=
-  (B.beltrami_params_compl₁₂_mul hs hp ha).1
+  (B.beltrami_params_compl₁₂_mul hs hp a).1
 
-/-- Pullback by multiplication by `a ≠ 0` changes the coefficient by `conj a / a`. -/
+/-- Pullback by multiplication by `a` changes the coefficient by `conj a / a`. -/
 theorem beltramiCoeff_compl₁₂_mul (hs : B.IsSymm) (hp : B.toQuadraticMap.PosDef)
-    {a : ℂ} (ha : a ≠ 0) :
+    (a : ℂ) :
     beltramiCoeff (B.compl₁₂ (mul ℝ ℂ a) (mul ℝ ℂ a)) = (conj a / a) * B.beltramiCoeff :=
-  (B.beltrami_params_compl₁₂_mul hs hp ha).2
+  (B.beltrami_params_compl₁₂_mul hs hp a).2
 
 end LinearMap.BilinForm
 
@@ -336,6 +323,7 @@ theorem bilinFormBeltramiCoeff_innerₗ_compl₁₂ (L : ℂ →ₗ[ℝ] ℂ) (h
 
 /-- The pullback coefficient is independent of the positive scale of the Euclidean
 target form. -/
+@[simp]
 theorem bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det)
     {c : ℝ} (hc : 0 < c) :
     BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ L L) =

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.LinearAlgebra.Determinant.Order
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.LinearAlgebra.Complex.Orientation
-import TauCeti.LinearAlgebra.Complex.MulLeft
+import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -380,7 +380,9 @@ theorem det_mul_mul_wirtingerPartsCLM_one_pos {a μ : ℂ} (ha : a ≠ 0) (hμ :
     0 < (LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det := by
   rw [Module.End.mul_eq_comp]
   apply LinearMap.det_comp_pos
-  · exact LinearMap.det_mul_complex_pos ha
+  · rw [← LinearMap.restrictScalars_mul (S := ℂ)]
+    exact LinearMap.det_restrictScalars_pos_iff_injective.mpr
+      (fun _ _ h ↦ mul_left_cancel₀ ha h)
   · exact det_wirtingerPartsCLM_one_pos hμ
 
 /-! ### Checks -/

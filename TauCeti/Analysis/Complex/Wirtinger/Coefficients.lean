@@ -31,7 +31,6 @@ Every real-linear map of the plane is `z ↦ a z + b conj z`
 * `LinearMap.complexCoeff_id`, `LinearMap.conjCoeff_id`: the identity has coefficients `1`, `0`.
 * `LinearMap.complexCoeff_comp`, `LinearMap.conjCoeff_comp`: the two coefficients of a
   composition of arbitrary real-linear maps of the plane.
-* `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `LinearMap.conjCoeff_mul_comp_comp_mul`: the Beltrami equation under complex multiplication
   on the source and target, including at the zero derivative.
 * `LinearMap.mul_mul_wirtingerPartsCLM_one`, `LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`,
@@ -45,14 +44,6 @@ noncomputable section
 
 open Complex
 open scoped ComplexConjugate
-
-/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
-theorem Complex.sq_norm_add_mul_conj (μ z : ℂ) :
-    ‖z + μ * conj z‖ ^ 2 =
-      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
-        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
-  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
-  ring
 
 namespace LinearMap
 

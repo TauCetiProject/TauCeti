@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Complex.Module
-public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.RingTheory.Complex
 import Mathlib.Tactic.Ring
 -- Non-public: a `2 × 2` matrix is scalar when its off-diagonal entries vanish, in the proofs only.
 import TauCeti.LinearAlgebra.Matrix.Commute
@@ -20,8 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.Commute
 
 Multiplication by a complex number `α` is a real-linear endomorphism of `ℂ`. If `α` is not real,
 it acts on no nonzero vector by a real scalar, so its matrix in any `ℝ`-basis of `ℂ` has nonzero
-off-diagonal entries (`Complex.toMatrix_mulLeft_apply_ne_zero`). Multiplication by a nonzero
-complex number has positive real determinant (`LinearMap.det_mul_complex_pos`).
+off-diagonal entries (`Complex.toMatrix_mulLeft_apply_ne_zero`).
 
 In any `ℝ`-basis of `ℂ`, the matrix `J` of multiplication by `I` squares to `-1`
 (`Complex.toMatrix_mulLeft_I_mul_self`), and the real matrices commuting with `J` are exactly the
@@ -32,15 +29,6 @@ has a rational matrix in the basis, every rational matrix commuting with `J` is 
 -/
 
 public section
-
-namespace LinearMap
-
-/-- Multiplication by a nonzero complex number has positive real determinant. -/
-theorem det_mul_complex_pos {c : ℂ} (hc : c ≠ 0) : 0 < (mul ℝ ℂ c).det := by
-  rw [← Algebra.coe_lmul_eq_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
-  exact Complex.normSq_pos.2 hc
-
-end LinearMap
 
 namespace Complex
 

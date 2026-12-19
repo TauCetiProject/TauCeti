@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Beltrami.Gram
-import TauCeti.LinearAlgebra.Complex.MulLeft
+public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Pointwise Beltrami coefficients under complex coordinate changes
@@ -14,25 +14,20 @@ import TauCeti.LinearAlgebra.Complex.MulLeft
 The real derivative of `φ ∘ f ∘ ψ` is obtained by composing the real derivative of `f`
 with complex multiplications on the source and target. With positive real Jacobian and
 nonzero coordinate derivatives, the source coordinate change multiplies the Beltrami
-coefficient by a complex unit, and the target coordinate change leaves it invariant. These laws
-also compare the pullback Gram coefficients computed with independent positive rescalings of
-the two target metrics.
+coefficient by a complex unit, and the target coordinate change leaves it invariant.
 
 ## Main declarations
 
 * `HasFDerivAt.toLinearMap_fderiv_comp_hasDerivAt`: the chain rule in real linear maps.
 * `HasFDerivAt.det_fderiv_comp_hasDerivAt_pos`: positivity of the recharted Jacobian.
-* `HasFDerivAt.beltramiCoeff_comp_hasDerivAt`: the coefficient transformation law.
-* `HasFDerivAt.norm_beltramiCoeff_comp_hasDerivAt`: invariance of the coefficient norm.
-* `HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt`: the phase law for the Gram coefficients
-  computed with the two target metric representatives.
-* `HasFDerivAt.norm_bilinFormBeltramiCoeff_comp_hasDerivAt`: invariance of the Gram coefficient
+* `HasFDerivAt.coe_beltramiCoeff_comp_hasDerivAt`: the coefficient transformation law.
+* `HasFDerivAt.norm_coe_beltramiCoeff_comp_hasDerivAt`: invariance of the coefficient
   norm.
 -/
 
 public section
 
-open scoped ComplexConjugate InnerProductSpace
+open scoped ComplexConjugate
 
 /-- The real derivative of `φ ∘ f ∘ ψ` is the real derivative of `f` composed on each side with
 multiplication by the corresponding complex derivative. This holds also for zero derivatives. -/
@@ -55,12 +50,16 @@ theorem HasFDerivAt.det_fderiv_comp_hasDerivAt_pos
     (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det) :
     0 < (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.det := by
   rw [hf.toLinearMap_fderiv_comp_hasDerivAt hψ hφ]
-  exact (LinearMap.mul ℝ ℂ b).det_comp_pos _ (LinearMap.det_mul_complex_pos hb)
-    (F.toLinearMap.det_comp_pos _ hF (LinearMap.det_mul_complex_pos ha))
+  have hmul (c : ℂ) (hc : c ≠ 0) : 0 < (LinearMap.mul ℝ ℂ c).det := by
+    rw [← LinearMap.restrictScalars_mul (S := ℂ)]
+    exact LinearMap.det_restrictScalars_pos_iff_injective.mpr
+      (fun _ _ h ↦ mul_left_cancel₀ hc h)
+  exact (LinearMap.mul ℝ ℂ b).det_comp_pos _ (hmul b hb)
+    (F.toLinearMap.det_comp_pos _ hF (hmul a ha))
 
 /-- The pointwise Beltrami coefficient of `φ ∘ f ∘ ψ` differs from the
 coefficient of `f` by the source phase `conj a / a`. -/
-theorem HasFDerivAt.beltramiCoeff_comp_hasDerivAt
+theorem HasFDerivAt.coe_beltramiCoeff_comp_hasDerivAt
     {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
     (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
     (hF : 0 < F.toLinearMap.det) (h : 0 < (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.det) :
@@ -80,43 +79,12 @@ theorem HasFDerivAt.beltramiCoeff_comp_hasDerivAt
 
 /-- The pointwise norm of the Beltrami coefficient is invariant under complex
 changes of source and target coordinates. -/
-theorem HasFDerivAt.norm_beltramiCoeff_comp_hasDerivAt
+theorem HasFDerivAt.norm_coe_beltramiCoeff_comp_hasDerivAt
     {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
     (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
     (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det) :
     ‖((fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.beltramiCoeff
       (hf.det_fderiv_comp_hasDerivAt_pos hψ hφ ha hb hF) : ℂ)‖ =
       ‖(F.toLinearMap.beltramiCoeff hF : ℂ)‖ := by
-  rw [hf.beltramiCoeff_comp_hasDerivAt hψ hφ hF _, norm_mul, norm_div, Complex.norm_conj,
+  rw [hf.coe_beltramiCoeff_comp_hasDerivAt hψ hφ hF _, norm_mul, norm_div, Complex.norm_conj,
     div_self (norm_ne_zero_iff.2 ha), one_mul]
-
-/-- The chart change phase law is independent of the two positive conformal
-multiples of the Euclidean target form. -/
-theorem HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt
-    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
-    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
-    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det)
-    {c c' : ℝ} (hc : 0 < c) (hc' : 0 < c') :
-    LinearMap.BilinForm.beltramiCoeff ((c' • innerₗ ℂ).compl₁₂
-        (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap) =
-      (conj a / a) *
-        LinearMap.BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ F.toLinearMap F.toLinearMap) := by
-  have hM := hf.det_fderiv_comp_hasDerivAt_pos hψ hφ ha hb hF
-  rw [LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hM hc',
-    LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hF hc]
-  exact hf.beltramiCoeff_comp_hasDerivAt hψ hφ hF hM
-
-/-- The independently chosen positive target metric scales give the same norm of
-the coefficient before and after the chart change. -/
-theorem HasFDerivAt.norm_bilinFormBeltramiCoeff_comp_hasDerivAt
-    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
-    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
-    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det)
-    {c c' : ℝ} (hc : 0 < c) (hc' : 0 < c') :
-    ‖LinearMap.BilinForm.beltramiCoeff ((c' • innerₗ ℂ).compl₁₂
-        (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap)‖ =
-      ‖LinearMap.BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ F.toLinearMap F.toLinearMap)‖ := by
-  have hM := hf.det_fderiv_comp_hasDerivAt_pos hψ hφ ha hb hF
-  rw [LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hM hc',
-    LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hF hc]
-  exact hf.norm_beltramiCoeff_comp_hasDerivAt hψ hφ ha hb hF
