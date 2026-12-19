@@ -45,11 +45,11 @@ theory of finite Weyl groups:
 * **Degrees and exponents**
   (`prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual`,
   `sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`,
-  `sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`): over a field `K` of
-  characteristic zero with `M` finite-dimensional, for a finite `P.weylGroup`, the product of the
-  degrees `d k` of a finite homogeneous basic invariant system is `#W`; given a base `b : P.Base`
-  of a finite reduced crystallographic pairing, the sum of the exponents `d k - 1` is the number of
-  positive roots `|Φ⁺|`, and `∑ k, d k = dim M + |Φ⁺|`.
+  `sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`): over any field
+  `K` with `M` finite-dimensional, for a finite `P.weylGroup`, the product of the degrees `d k` of a
+  finite homogeneous basic invariant system is `#W`; in characteristic zero, given a base
+  `b : P.Base` of a finite reduced crystallographic pairing, the sum of the exponents `d k - 1` is
+  the number of positive roots `|Φ⁺|`, and `∑ k, d k = dim M + |Φ⁺|`.
 * **Weyl Jacobian and regular eigenvectors**
   (`exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset`,
   `lift_jacobian_eq_zero_iff_not_isRegularWeight`,
@@ -212,7 +212,8 @@ section CharZero
 variable {ι K M N κ : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [FiniteDimensional K M] [AddCommGroup N] [Module K N] (P : RootPairing ι K M N)
 
-/-- **Product of the invariant degrees of a Weyl group:** in characteristic zero on a
+omit [CharZero K] in
+/-- **Product of the invariant degrees of a Weyl group:** over any field, on a
 finite-dimensional space `M`, for a finite Weyl group, the product of the degrees of any finite
 homogeneous basic invariant system of `Sym(M*)^W` equals the order of `P.weylGroup`. -/
 theorem prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual

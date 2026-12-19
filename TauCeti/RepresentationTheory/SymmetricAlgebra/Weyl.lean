@@ -32,10 +32,12 @@ positive-coroot Jacobian formula).
   subalgebra `Sym(M*)^W` with no finite-dimensionality assumption on `M`. When `M` is
   finite-dimensional, `Sym(M*)` is free over `Sym(M*)^W`, the coinvariant algebra has dimension
   `|W|`, and the coinvariant Hilbert series is `(1 - X)^(-dim M) * ∏ k, (1 - X ^ d k)`.
+* **Product of degrees.** Over any field, on a finite root system the degrees of homogeneous
+  basic invariants of `P.weylGroupRootRep.dual` multiply to `Nat.card P.weylGroup`.
 * **Finite root systems.** On a finite root system in characteristic zero, all of the above holds
   with no further hypotheses, a polynomial generating system of `Sym(M*)^W` has `b.support.card`
-  members for any base `b`, the degrees multiply to `Nat.card P.weylGroup`, and in the reduced
-  crystallographic case `2 * ∑ k, (d k - 1) = Nat.card ι`.
+  members for any base `b`, and in the reduced crystallographic case
+  `2 * ∑ k, (d k - 1) = Nat.card ι`.
 * **Regular weights and crystallographic coprime exponents.** On a finite reduced crystallographic
   root system in characteristic zero, the Jacobian of a homogeneous basic invariant system is
   nonzero exactly at the regular weights, and at any regular eigenvector `w • v = c • v` the
@@ -255,7 +257,8 @@ theorem exists_bijective_aeval_weylGroupRootRep_dual_of_isRootSystem :
   exact P.exists_bijective_aeval_weylGroupRootRep_dual
     (Nat.cast_ne_zero.2 (Nat.card_pos (α := P.weylGroup)).ne')
 
-/-- **Product of the degrees for a finite root system.** Over a field of characteristic zero, the
+omit [CharZero K] in
+/-- **Product of the degrees for a finite root system.** Over any field, the
 product of the degrees of any homogeneous basic invariant system of `P.weylGroupRootRep.dual` is
 `Nat.card P.weylGroup`. -/
 theorem prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual_of_isRootSystem
