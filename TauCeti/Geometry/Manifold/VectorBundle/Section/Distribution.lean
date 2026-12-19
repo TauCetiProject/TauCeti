@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.DualEquiv
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Barrelled
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Bounded
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.ChartTopology
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -29,7 +30,12 @@ real topological vector space. Over a Hausdorff Lindelöf manifold, for instance
 modelled on a locally compact space (e.g. a finite-dimensional one) and with Banach model fibre,
 the bundle tests form a barrelled space
 (`ContMDiffSection.barrelledSpace_compactlySupportedTopology`), so the Banach–Steinhaus theorem
-applies to continuous linear maps out of them.
+applies to continuous linear maps out of them. Over a Hausdorff σ-compact locally compact manifold
+bounded sets of tests have a common compact support
+(`TauCeti.BundleTest.exists_compacts_forall_tsupport_subset_of_isVonNBounded`), and compact sets
+and compact continuous families of tests lie in, and are compact or continuous in, a single
+fixed-compact stage (`TauCeti.BundleTest.exists_compacts_subset_range_and_isCompact_preimage`,
+`TauCeti.BundleTest.exists_compacts_continuous_comp_eq_of_continuous`).
 
 A continuous linear functional `T : BundleTest I F V →L_c[ℝ] ℝ` is a distribution paired with
 `V`-valued tests; the space of these functionals carries the topology of uniform convergence on
@@ -433,6 +439,62 @@ theorem continuous_iff_continuous_comp (g : BundleTest I F V →ₗ[ℝ] G) :
       Continuous (g ∘ ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K) :=
   continuous_compactlySupportedTopology_iff _ _ _
     (g ∘ₗ (ofCompactlySupported I F V).toLinearMap)
+
+section SingleStage
+
+variable [T2Space M] [SigmaCompactSpace M] [WeaklyLocallyCompactSpace M]
+
+/-! The three corollaries below are the `ContMDiffSection` results read through definitional
+unfolding: `BundleTest I F V` is a `def` synonym of `compactlySupported I F ∞ V` whose topology is
+by definition `compactlySupportedTopology` for the frames `trivializationAt F V x`, and
+`ofCompactlySupported I F V` is `LinearEquiv.refl`. So boundedness, compactness and continuity for
+the bundle-test topology are those for `compactlySupportedTopology`, and composing with
+`ofCompactlySupported I F V` changes nothing. -/
+
+/-- **Bounded sets of bundle tests have a common compact support.** Over a Hausdorff σ-compact
+locally compact manifold, every von Neumann bounded set of bundle tests is supported in a single
+compact set. -/
+theorem exists_compacts_forall_tsupport_subset_of_isVonNBounded {B : Set (BundleTest I F V)}
+    (hB : Bornology.IsVonNBounded ℝ B) :
+    ∃ K : Compacts M, ∀ s ∈ B, closure {x | s x ≠ 0} ⊆ K := by
+  -- `hB` is boundedness for `compactlySupportedTopology` by unfolding `instTopologicalSpace`, and
+  -- `s x` unfolds to `s.val x` (`ofCompactlySupported` is the identity), so `tsupport_def`
+  -- identifies `closure {x | s x ≠ 0}` with the section's `tsupport`.
+  obtain ⟨K, hK⟩ := ContMDiffSection.exists_compacts_forall_tsupport_subset_of_isVonNBounded
+    _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hB
+  exact ⟨K, fun s hs ↦ (tsupport_def _).symm.trans_subset (hK _ hs)⟩
+
+/-- **Compact sets of bundle tests lie in a single support stage.** Over a Hausdorff σ-compact
+locally compact manifold, a compact set of bundle tests is contained in the image of one
+fixed-compact stage, and it is compact for the compact derivative topology of that stage. -/
+theorem exists_compacts_subset_range_and_isCompact_preimage {B : Set (BundleTest I F V)}
+    (hB : IsCompact B) :
+    letI := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+      (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+    ∃ K : Compacts M,
+      B ⊆ range (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K) ∧
+      IsCompact (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K ⁻¹' B) :=
+  -- By definitional unfolding: `hB` is compactness for `compactlySupportedTopology`, and
+  -- `ofCompactlySupported I F V ∘ ofSupportedIn K` is `ofSupportedIn K`.
+  ContMDiffSection.exists_compacts_subset_range_ofSupportedIn_and_isCompact_preimage
+    _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hB
+
+/-- **Compact families of bundle tests factor through a single support stage.** Over a Hausdorff
+σ-compact locally compact manifold, a continuous family of bundle tests parametrized by a compact
+space, such as a path or a homotopy, is the composite of a continuous family in one fixed-compact
+stage, with its compact derivative topology, and the inclusion of that stage. -/
+theorem exists_compacts_continuous_comp_eq_of_continuous {P : Type*} [TopologicalSpace P]
+    [CompactSpace P] {f : P → BundleTest I F V} (hf : Continuous f) :
+    letI := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+      (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+    ∃ (K : Compacts M) (g : P → supportedIn I F ∞ V K), Continuous g ∧
+      ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K ∘ g = f :=
+  -- By definitional unfolding: `hf` is continuity into `compactlySupportedTopology`, and
+  -- `ofCompactlySupported I F V ∘ ofSupportedIn K ∘ g` is `ofSupportedIn K ∘ g`.
+  ContMDiffSection.exists_compacts_continuous_ofSupportedIn_comp_eq_of_continuous
+    _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hf
+
+end SingleStage
 
 /-! ### Point masses -/
 

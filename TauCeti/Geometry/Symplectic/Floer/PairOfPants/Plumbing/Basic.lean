@@ -312,7 +312,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
 
-variable [IsManifold I ⊤ M]
+variable [IsManifold I (⊤ : ℕ∞) M]
 
 /-- Off the collar `Re z ≥ L - 2` of the end `q`, the curvature of the plumbed perturbation is
 the curvature of the perturbation of the receiving pair of pants. -/
