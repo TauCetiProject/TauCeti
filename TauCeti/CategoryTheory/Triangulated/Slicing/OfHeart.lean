@@ -81,10 +81,12 @@ lemma ofHeart_P : (ofHeart A ha hb).P = A.slice := (rfl)
 /-- The objects of `TauCeti.Slicing.ofHeart A ha hb` with phases in a set `I` whose one integer is
 `n` form the slice `A.slice n`. -/
 theorem interval_ofHeart {I : Set ℝ} {n : ℤ} (hn : (n : ℝ) ∈ I)
-    (hI : ∀ m : ℤ, (m : ℝ) ∈ I → m = n) : (ofHeart A ha hb).interval I = A.slice n :=
-  interval_eq_P_of_forall _ hn fun ψ hψ _ hX hX0 ↦ by
-    obtain ⟨m, rfl⟩ := A.exists_intCast_eq_of_slice hX hX0
-    rw [hI m hψ]
+    (hI : ∀ m : ℤ, (m : ℝ) ∈ I → m = n) : (ofHeart A ha hb).interval I = A.slice n := by
+  rw [← ofHeart_P A ha hb]
+  refine interval_eq_P_of_forall _ hn fun ψ hψ X hX hX0 ↦ ?_
+  rw [ofHeart_P] at hX
+  obtain ⟨m, rfl⟩ := A.exists_intCast_eq_of_slice hX hX0
+  rw [hI m hψ]
 
 section TStructure
 

@@ -76,8 +76,9 @@ lemma slice_def (φ : ℝ) (X : C) :
 
 /-- The slices of an isomorphism-closed property of objects are closed under isomorphisms. -/
 instance [A.IsClosedUnderIsomorphisms] (φ : ℝ) : (A.slice φ).IsClosedUnderIsomorphisms where
-  of_iso e := by
-    rintro (hX | ⟨n, hn, h⟩)
+  of_iso e h := by
+    rw [slice_def] at h ⊢
+    rcases h with hX | ⟨n, hn, h⟩
     · exact Or.inl (hX.of_iso e.symm)
     · exact Or.inr ⟨n, hn, A.prop_of_iso ((shiftFunctor C (1 - n)).mapIso e) h⟩
 
@@ -88,7 +89,7 @@ instance [HasZeroObject C] (φ : ℝ) : (A.slice φ).ContainsZero where
 /-- A slice of `A` which holds a nonzero object has integer phase. -/
 lemma exists_intCast_eq_of_slice {φ : ℝ} {X : C} (h : A.slice φ X) (hX : ¬ IsZero X) :
     ∃ n : ℤ, (n : ℝ) = φ :=
-  (h.resolve_left hX).imp fun _ h ↦ h.1
+  (((A.slice_def φ X).1 h).resolve_left hX).imp fun _ h ↦ h.1
 
 /-- A slice of `A` of a phase that is not an integer consists of the zero objects. -/
 lemma slice_iff_isZero {φ : ℝ} (hφ : ∀ n : ℤ, (n : ℝ) ≠ φ) (X : C) :
@@ -124,6 +125,7 @@ lemma slice_one [A.IsClosedUnderIsomorphisms] [A.ContainsZero] : A.slice 1 = A :
 `X⟦1⟧ ∈ A.slice (φ + 1) ↔ X ∈ A.slice φ`. -/
 lemma slice_shift_one_iff [A.IsClosedUnderIsomorphisms] (φ : ℝ) (X : C) :
     A.slice (φ + 1) (X⟦(1 : ℤ)⟧) ↔ A.slice φ X := by
+  rw [slice_def, slice_def]
   refine or_congr ((shiftFunctor C (1 : ℤ)).isZero_obj_iff_of_isEquivalence X) ⟨?_, ?_⟩
   · rintro ⟨n, hn, h⟩
     refine ⟨n - 1, by push_cast; linarith, ?_⟩
@@ -144,6 +146,7 @@ lemma slice_hom_eq_zero
     (ha : ∀ ⦃k₁ k₂ : ℤ⦄, k₂ < k₁ → ∀ ⦃X Y : C⦄, A X → A Y → ∀ f : X⟦k₁⟧ ⟶ Y⟦k₂⟧, f = 0)
     ⦃φ₁ φ₂ : ℝ⦄ (h : φ₂ < φ₁) ⦃X Y : C⦄ (hX : A.slice φ₁ X) (hY : A.slice φ₂ Y) (f : X ⟶ Y) :
     f = 0 := by
+  rw [slice_def] at hX hY
   rcases hX with hX | ⟨n₁, rfl, hX⟩
   · exact hX.eq_of_src _ _
   rcases hY with hY | ⟨n₂, rfl, hY⟩

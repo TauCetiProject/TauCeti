@@ -126,10 +126,11 @@ theorem P_le_interval {φ : ℝ} (h : φ ∈ I) : s.P φ ≤ s.interval I :=
 objects with phases in `I` form the slice `s.P φ`. -/
 theorem interval_eq_P_of_forall {φ : ℝ} (hφ : φ ∈ I)
     (h : ∀ ψ ∈ I, ∀ X, s.P ψ X → ¬ IsZero X → ψ = φ) : s.interval I = s.P φ := by
-  rw [← s.interval_singleton]
-  refine le_antisymm (fun X hX ↦ ?_) (s.interval_mono (singleton_subset_iff.2 hφ))
+  refine le_antisymm (fun X hX ↦ ?_) (s.P_le_interval hφ)
   obtain ⟨F, hF⟩ := s.interval_iff.1 hX
-  exact s.interval_iff.2 ⟨F, fun i ↦ h _ (hF i) _ (F.mem_factor i) (F.not_isZero_factor i)⟩
+  rw [← s.interval_singleton]
+  exact s.interval_iff.2 ⟨F, fun i ↦
+    mem_singleton_iff.2 (h _ (hF i) _ (F.mem_factor i) (F.not_isZero_factor i))⟩
 
 /-- Shifting a slicing by `c` translates its interval subcategories by `c`,
 written in the normal form of `Set.image_add_right`. -/
