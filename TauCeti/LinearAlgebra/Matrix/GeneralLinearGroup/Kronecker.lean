@@ -115,9 +115,9 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
     simpa [b, Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] using
       (Matrix.toLin_kronecker (Pi.basisFun R m) (Pi.basisFun R n)
         (Pi.basisFun R m) (Pi.basisFun R n) (g : Matrix m m R) (h : Matrix n n R)).symm
-  let φ := (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h) : Module.End R _)
-  have he := LinearMap.toLin'_toMatrix_comp_equivFun b b φ
-  rw [show φ = _ from ht, LinearMap.toMatrix_toLin] at he
+  have he := LinearMap.toLin'_toMatrix_comp_equivFun b b
+    (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h) : Module.End R _)
+  rw [ht, LinearMap.toMatrix_toLin] at he
   apply Units.ext
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨x, rfl⟩ := b.equivFun.surjective v
