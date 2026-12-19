@@ -21,9 +21,9 @@ import TauCeti.CategoryTheory.Triangulated.Compact.Factorization
 # Checks for the factorization through a localizing closure
 
 `CategoryTheory.ObjectProperty.factorsThrough_of_prop_localizingClosure` says that a morphism from
-a compact object to an object of the localizing closure of `Q` factors through `Q`, when the
-objects of `Q` are compact. As a sanity check, it applies to targets in `Q` itself, where every
-morphism factors through its target anyway.
+a compact object to an object of the localizing closure of `Q` factors through `Q`, when `Q` is
+a triangulated subcategory whose objects are compact. As a sanity check, it applies to targets
+in `Q` itself, where every morphism factors through its target anyway.
 
 The compactness of the source cannot be dropped from this theorem. In the derived category of
 abelian groups, take for `Q` the perfect objects, which are compact. The rational numbers `ℚ` in
@@ -72,15 +72,13 @@ theorem not_factorsThrough_isPerfect_id_single_rat :
       (𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ ℚ))) := by
   intro h
   obtain ⟨P, hP, i, p, hip⟩ := (ObjectProperty.factorsThrough_iff _ _).1 h
-  let H := homologyFunctor (ModuleCat.{0} ℤ) 0
-  let e := (singleFunctorCompHomologyFunctorIso (ModuleCat.{0} ℤ) 0).app (ModuleCat.of ℤ ℚ)
   have := hP.moduleFinite_homology 0
-  -- In degree zero, `ℚ` is a direct summand of the finitely generated cohomology of `P`.
-  have hsec : (e.inv ≫ H.map i) ≫ H.map p ≫ e.hom = 𝟙 _ := by
-    simp [← H.map_comp_assoc, ← hip]
-  have : Module.Finite ℤ ℚ := Module.Finite.of_surjective (H.map p ≫ e.hom).hom fun x ↦
-    ⟨(e.inv ≫ H.map i).hom x, by simpa using ConcreteCategory.congr_hom hsec x⟩
-  exact not_moduleFinite_int_rat this
+  -- In degree zero, `ℚ` is a retract of the finitely generated cohomology of `P`.
+  let s := (Retract.ofIso ((singleFunctorCompHomologyFunctorIso (ModuleCat.{0} ℤ) 0).app
+    (ModuleCat.of ℤ ℚ)).symm).trans ((⟨i, p, hip.symm⟩ : Retract _ P).map
+      (homologyFunctor (ModuleCat.{0} ℤ) 0))
+  exact not_moduleFinite_int_rat
+    (Module.Finite.of_surjective s.r.hom ((ModuleCat.epi_iff_surjective s.r).mp inferInstance))
 
 end TauCeti.DerivedDeRham
 
