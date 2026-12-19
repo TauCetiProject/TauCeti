@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ButcherTree.LeafCount
-public import Mathlib.Data.Finset.Lattice.Fold
 
 /-!
 # Height and finite balls of rooted trees
@@ -48,9 +47,8 @@ theorem Swap.height_eq {t u : OrderedTree} (h : Swap t u) : t.height = u.height 
 theorem height_lt_order (t : OrderedTree) : t.height < t.order := by
   induction t with
   | node m ch ih =>
-    rw [height_node, order_node, Nat.add_comm, Nat.lt_succ_iff, Finset.sup_le_iff]
-    exact fun i hi ↦ Nat.le_trans (ih i) (Finset.single_le_sum
-      (f := fun j ↦ (ch j).order) (fun _ _ ↦ Nat.zero_le _) hi)
+    rw [height_node, Finset.sup_lt_iff (show ⊥ < (node m ch).order from one_le_order _)]
+    exact fun i _ ↦ lt_of_le_of_lt (ih i) (order_child_lt_order_node m ch i)
 
 end OrderedTree
 
