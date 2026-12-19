@@ -5,23 +5,114 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
+public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
+public import TauCeti.RingTheory.GradedAlgebra.Degree.Width
 public import Mathlib.Algebra.Group.Int.TypeTags
-public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
-import Mathlib.Algebra.SkewMonoidAlgebra.Support
 
 /-!
-# Support bounds and integer-indexed monomial coefficients for skew Laurent operators
+# Support bounds and width of skew Laurent operators
 
-This file provides integer-indexed monomial multiplication coefficient formulas
-(`SkewMonoidAlgebra.coeff_single_mul_ofAdd` and `SkewMonoidAlgebra.coeff_mul_single_ofAdd`) and
-a product support bound (`SkewMonoidAlgebra.coeff_mul_eq_zero_outside`) for skew Laurent operators.
+The coefficients at sums of upper or lower support bounds are twisted products.
+A nonzero extreme coefficient lets a bound on a product descend to the opposite factor.
+
+The support width `SkewMonoidAlgebra.degWidth P` of a skew Laurent operator `P` is the
+difference between the greatest and least exponents of its support in `ℤ`; it vanishes on zero
+and on monomials. An operator supported in `[0, n)` is the sum of its monomials in that range
+(`SkewMonoidAlgebra.sum_single_coeff_of_window`).
+
+For skew Laurent operators over a semiring without zero divisors, the least and greatest
+exponents of a product of two nonzero operators are the sums of those of the factors
+by the grading `SkewMonoidAlgebra.laurentGrade`, so support
+width is additive on products of two nonzero operators (`SkewMonoidAlgebra.degWidth_mul`),
+and units have support width zero (`SkewMonoidAlgebra.degWidth_eq_zero_of_isUnit`).
+Over a division semiring the units are exactly the nonzero operators of support width zero
+(`SkewMonoidAlgebra.isUnit_iff_ne_zero_and_degWidth_eq_zero`).
+
+The integer-indexed coefficient formulas for multiplication by a monomial are
+`SkewMonoidAlgebra.coeff_single_mul_ofAdd` and `SkewMonoidAlgebra.coeff_mul_single_ofAdd`.
+The support bound for a product of operators supported in given intervals is
+`SkewMonoidAlgebra.coeff_mul_eq_zero_outside`.
+
+## References
+
+* J. Sauloy, *La filtration canonique par les pentes d'un module aux q-différences et le gradué
+  associé*, Ann. Inst. Fourier (Grenoble) **54** (2004), no. 1, 181–210, p. 185: the absolute
+  degree of a q-difference operator, which is its support width.
 -/
 
-public section
+public noncomputable section
 
 open Multiplicative
 
 namespace SkewMonoidAlgebra
+
+section Grading
+
+open DirectSum
+
+variable (R : Type*) [AddCommMonoid R]
+
+/-- The additive submonoid of Laurent operators concentrated in exponent `i`. -/
+def laurentGrade (i : ℤ) : AddSubmonoid (SkewMonoidAlgebra R (Multiplicative ℤ)) where
+  carrier := Set.range (single (ofAdd i))
+  zero_mem' := ⟨0, single_zero _⟩
+  add_mem' := by
+    rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
+    exact ⟨a + b, single_add _ _ _⟩
+
+@[simp] theorem mem_laurentGrade_iff {i : ℤ} {P : SkewMonoidAlgebra R (Multiplicative ℤ)} :
+    P ∈ laurentGrade R i ↔ ∃ c, single (ofAdd i) c = P := Iff.rfl
+
+/-- Splitting a Laurent operator into its monomials gives a direct sum decomposition. -/
+instance : Decomposition (laurentGrade R) := by
+  let mono (i : ℤ) : R →+ laurentGrade R i :=
+    { toFun := fun c ↦ ⟨single (ofAdd i) c, (mem_laurentGrade_iff R).mpr ⟨c, rfl⟩⟩
+      map_zero' := Subtype.ext (single_zero _)
+      map_add' := fun a b ↦ Subtype.ext (single_add _ a b) }
+  let f (g : Multiplicative ℤ) :=
+    (DirectSum.of (fun i ↦ ↥(laurentGrade R i)) g.toAdd).comp (mono g.toAdd)
+  let d := (Finsupp.liftAddHom f).comp
+    (coeffAddEquiv (k := R) (G := Multiplicative ℤ)).toAddMonoidHom
+  have hd (g : Multiplicative ℤ) (c : R) : d (single g c) = f g c :=
+    Finsupp.liftAddHom_apply_single f g c
+  refine Decomposition.ofAddHom _ d (SkewMonoidAlgebra.addHom_ext ?_) (DirectSum.addHom_ext ?_)
+  · intro g c
+    rw [AddMonoidHom.comp_apply, hd, AddMonoidHom.id_apply]
+    exact DirectSum.coeAddMonoidHom_of (laurentGrade R) g.toAdd (mono g.toAdd c)
+  · rintro i ⟨P, hP⟩
+    obtain ⟨c, rfl⟩ := (mem_laurentGrade_iff R).mp hP
+    rw [AddMonoidHom.comp_apply, coeAddMonoidHom_of, AddMonoidHom.id_apply]
+    exact hd (ofAdd i) c
+
+@[simp] theorem coe_decompose_laurentGrade (P : SkewMonoidAlgebra R (Multiplicative ℤ)) (i : ℤ) :
+    (decompose (laurentGrade R) P i : SkewMonoidAlgebra R (Multiplicative ℤ)) =
+      single (ofAdd i) (P.coeff (ofAdd i)) := by
+  induction P using induction_on with
+  | zero => simp
+  | add P Q hp hq => simp [hp, hq, single_add]
+  | single g c =>
+    have hg : single g c ∈ laurentGrade R g.toAdd := ⟨c, rfl⟩
+    by_cases h : g.toAdd = i
+    · subst i
+      rw [decompose_of_mem_same _ hg]
+      simp
+    · rw [decompose_of_mem_ne _ hg h]
+      have hne : g ≠ ofAdd i := fun e ↦ h (congrArg toAdd e)
+      simp [Ne.symm hne]
+
+instance {S : Type*} [Semiring S] [MulSemiringAction (Multiplicative ℤ) S] :
+    GradedRing (laurentGrade S) where
+  one_mem := (mem_laurentGrade_iff S).mpr ⟨1, single_one_one⟩
+  mul_mem i j x y hx hy := by
+    obtain ⟨a, rfl⟩ := (mem_laurentGrade_iff S).mp hx
+    obtain ⟨b, rfl⟩ := (mem_laurentGrade_iff S).mp hy
+    exact (mem_laurentGrade_iff S).mpr ⟨_, single_mul_single.symm⟩
+
+end Grading
+
+
+section MonomialProducts
 
 variable {R : Type*} [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
 
@@ -56,83 +147,399 @@ theorem coeff_mul_eq_zero_outside
     simpa [toAdd_mul] using congrArg toAdd hxy
   omega
 
-section Extremal
+end MonomialProducts
 
-variable {K : Type*} [Ring K]
+section AddCommMonoid
 
-local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
+open DirectSum
 
-/-- A nonzero skew Laurent operator has a nonempty set of exponents. -/
-public theorem image_toAdd_nonempty {P : D} (hP : P ≠ 0) : (P.support.image toAdd).Nonempty :=
-  by_contra fun he ↦ hP (support_eq_empty.mp
-    (Finset.image_eq_empty.mp (Finset.not_nonempty_iff_eq_empty.mp he)))
+variable {R : Type*} [AddCommMonoid R]
 
-/-- A nonzero skew Laurent operator has a greatest exponent. -/
-public theorem exists_isGreatest_support {P : D} (hP : P ≠ 0) :
-    ∃ u : ℤ, P.coeff (ofAdd u) ≠ 0 ∧ ∀ i : ℤ, u < i → P.coeff (ofAdd i) = 0 := by
-  have hne := image_toAdd_nonempty hP
-  refine ⟨(P.support.image toAdd).max' hne, ?_, fun i hi ↦ by_contra fun h0 ↦ ?_⟩
-  · obtain ⟨x, hx, hxe⟩ := Finset.mem_image.mp (Finset.max'_mem _ hne)
-    rw [← hxe, ofAdd_toAdd]; exact mem_support_iff.mp hx
-  · have := Finset.le_max' _ i
-      (Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr h0, toAdd_ofAdd i⟩); omega
+/-- The lowest exponent of the operator, with value zero for the zero operator. -/
+def laurentInfDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
+  TauCeti.GradedAlgebra.minDeg (laurentGrade R) P
 
-/-- A nonzero skew Laurent operator has a least exponent. -/
-public theorem exists_isLeast_support {P : D} (hP : P ≠ 0) :
-    ∃ l : ℤ, P.coeff (ofAdd l) ≠ 0 ∧ ∀ i : ℤ, i < l → P.coeff (ofAdd i) = 0 := by
-  have hne := image_toAdd_nonempty hP
-  refine ⟨(P.support.image toAdd).min' hne, ?_, fun i hi ↦ by_contra fun h0 ↦ ?_⟩
-  · obtain ⟨x, hx, hxe⟩ := Finset.mem_image.mp (Finset.min'_mem _ hne)
-    rw [← hxe, ofAdd_toAdd]; exact mem_support_iff.mp hx
-  · have := Finset.min'_le _ i
-      (Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr h0, toAdd_ofAdd i⟩); omega
+/-- The highest exponent of the operator, with value zero for the zero operator. -/
+def laurentSupDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
+  TauCeti.GradedAlgebra.maxDeg (laurentGrade R) P
 
-variable [MulSemiringAction (Multiplicative ℤ) K]
+theorem laurentInfDegree_def (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentInfDegree = TauCeti.GradedAlgebra.minDeg (laurentGrade R) P := (rfl)
 
-/-- Compute a coefficient when only one exponent pair can contribute. -/
-public theorem coeff_mul_eq_of_unique {P Q : D} {a b : ℤ}
-    (huniq : ∀ x ∈ P.coeff.support, x ≠ ofAdd a → Q.coeff (x⁻¹ * ofAdd (a + b)) = 0) :
-    (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) := by
+@[simp] theorem laurentInfDegree_zero :
+    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentInfDegree = 0 :=
+  TauCeti.GradedAlgebra.minDeg_zero _
+
+@[simp] theorem laurentInfDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
+    (single a c).laurentInfDegree = a.toAdd :=
+  TauCeti.GradedAlgebra.minDeg_of_mem_ne_zero (laurentGrade R)
+    ((mem_laurentGrade_iff R).mpr ⟨c, rfl⟩) (by simpa only [ne_eq, single_eq_zero] using hc)
+
+theorem laurentSupDegree_def (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentSupDegree = TauCeti.GradedAlgebra.maxDeg (laurentGrade R) P := (rfl)
+
+@[simp] theorem laurentSupDegree_zero :
+    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentSupDegree = 0 :=
+  TauCeti.GradedAlgebra.maxDeg_zero _
+
+@[simp] theorem laurentSupDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
+    (single a c).laurentSupDegree = a.toAdd :=
+  TauCeti.GradedAlgebra.maxDeg_of_mem_ne_zero (laurentGrade R)
+    ((mem_laurentGrade_iff R).mpr ⟨c, rfl⟩) (by simpa only [ne_eq, single_eq_zero] using hc)
+
+theorem laurentInfDegree_eq_iff {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) {d : ℤ} :
+    P.laurentInfDegree = d ↔ P.coeff (ofAdd d) ≠ 0 ∧ ∀ i, i < d → P.coeff (ofAdd i) = 0 := by
+  simp only [laurentInfDegree, TauCeti.GradedAlgebra.minDeg_eq_iff _ hP,
+    coe_decompose_laurentGrade, ne_eq, single_eq_zero]
+
+@[simp] theorem laurentInfDegree_one {S : Type*} [AddCommMonoidWithOne S] :
+    (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).laurentInfDegree = 0 := by
+  rw [one_def]
+  by_cases h : (1 : S) = 0
+  · simp [h]
+  exact laurentInfDegree_single _ h
+
+theorem laurentSupDegree_eq_iff {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) {d : ℤ} :
+    P.laurentSupDegree = d ↔ P.coeff (ofAdd d) ≠ 0 ∧ ∀ i, d < i → P.coeff (ofAdd i) = 0 := by
+  simp only [laurentSupDegree, TauCeti.GradedAlgebra.maxDeg_eq_iff _ hP,
+    coe_decompose_laurentGrade, ne_eq, single_eq_zero]
+
+@[simp] theorem laurentSupDegree_one {S : Type*} [AddCommMonoidWithOne S] :
+    (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).laurentSupDegree = 0 := by
+  rw [one_def]
+  by_cases h : (1 : S) = 0
+  · simp [h]
+  exact laurentSupDegree_single _ h
+
+/-- The least exponent is bounded by the greatest, including for the zero operator. -/
+theorem laurentInfDegree_le_laurentSupDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentInfDegree ≤ P.laurentSupDegree :=
+  TauCeti.GradedAlgebra.minDeg_le_maxDeg (laurentGrade R) P
+
+/-- The horizontal span `max supp - min supp` of the support of a skew Laurent operator in `ℤ`.
+For zero or a nonzero monomial, this width is zero. -/
+def degWidth (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℕ :=
+  (P.laurentSupDegree -
+    P.laurentInfDegree).toNat
+
+/-- The support width is the difference between the supremum and infimum of the support
+exponents, converted to a natural number. -/
+theorem degWidth_eq_toNat_sub (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.degWidth = (P.laurentSupDegree -
+      P.laurentInfDegree).toNat := (rfl)
+
+/-- The zero operator has support width zero. -/
+@[simp]
+theorem degWidth_zero : (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
+  simp [degWidth_eq_toNat_sub]
+
+/-- A Laurent monomial has support width zero. -/
+@[simp]
+theorem degWidth_single (a : Multiplicative ℤ) (c : R) :
+    (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
+  have hm : single a c ∈ laurentGrade R a.toAdd := (mem_laurentGrade_iff R).mpr ⟨c, rfl⟩
+  rw [degWidth, laurentInfDegree, laurentSupDegree, ← TauCeti.GradedAlgebra.degWidth_def,
+    TauCeti.GradedAlgebra.degWidth_of_mem _ hm]
+  rfl
+
+/-- The identity operator has support width zero. -/
+@[simp]
+theorem degWidth_one {S : Type*} [AddCommMonoidWithOne S] :
+    (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).degWidth = 0 := by
+  rw [one_def, degWidth_single]
+
+/-- The coefficient at the least exponent of a nonzero operator is nonzero. -/
+theorem coeff_laurentInfDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
+    P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
+  simpa only [laurentInfDegree, TauCeti.GradedAlgebra.minHomogPart_def, coe_decompose_laurentGrade,
+    ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.minHomogPart_ne_zero (laurentGrade R) hP
+
+/-- The coefficient at the greatest exponent of a nonzero operator is nonzero. -/
+theorem coeff_laurentSupDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
+    P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
+  simpa only [laurentSupDegree, TauCeti.GradedAlgebra.maxHomogPart_def, coe_decompose_laurentGrade,
+    ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.maxHomogPart_ne_zero (laurentGrade R) hP
+
+/-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
+support exponents. -/
+theorem laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+    {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {n : ℤ} (hn : P.coeff (ofAdd n) ≠ 0) :
+    P.laurentInfDegree ≤ n ∧
+      n ≤ P.laurentSupDegree := by
+  have h : (decompose (laurentGrade R) P n : SkewMonoidAlgebra R (Multiplicative ℤ)) ≠ 0 := by
+    rwa [coe_decompose_laurentGrade, ne_eq, single_eq_zero]
+  exact ⟨TauCeti.GradedAlgebra.minDeg_le_of_decompose_ne_zero _ h,
+    TauCeti.GradedAlgebra.le_maxDeg_of_decompose_ne_zero _ h⟩
+
+/-- Any coefficient of a skew Laurent operator at an exponent outside the degree interval
+vanishes. -/
+theorem coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt
+    {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {n : ℤ}
+    (hn : n < P.laurentInfDegree ∨
+      P.laurentSupDegree < n) :
+    P.coeff (ofAdd n) = 0 := by
+  by_contra hne
+  obtain ⟨hl, hu⟩ := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hne
+  omega
+
+/-- Two nonzero coefficients at exponents `a` and `b` bound the support width below by
+`(b - a).toNat`. -/
+theorem toNat_sub_le_degWidth {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b : ℤ}
+    (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
+    (b - a).toNat ≤ P.degWidth := by
+  rw [degWidth_eq_toNat_sub]
+  have hl := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero ha).1
+  have hu := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hb).2
+  omega
+
+/-- An operator supported in `[l, u]` has support width at most `(u - l).toNat`. -/
+theorem degWidth_le_of_window {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l u : ℤ}
+    (hP : ∀ i : ℤ, i < l ∨ u < i → P.coeff (ofAdd i) = 0) :
+    P.degWidth ≤ (u - l).toNat := by
+  by_cases h0 : P = 0
+  · simp [h0]
+  have hl : l ≤ P.laurentInfDegree := le_of_not_gt fun h ↦
+    coeff_laurentInfDegree_ne_zero h0 (hP _ (.inl h))
+  have hu : P.laurentSupDegree ≤ u := le_of_not_gt fun h ↦
+    coeff_laurentSupDegree_ne_zero h0 (hP _ (.inr h))
+  rw [degWidth_eq_toNat_sub]
+  omega
+
+/-- For `0 < n`, any operator supported in `[0, n)` has support width less than `n`. -/
+theorem degWidth_lt_of_window_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {n : ℕ}
+    (hn : 0 < n) (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → P.coeff (ofAdd i) = 0) :
+    P.degWidth < n := by
+  have hle := degWidth_le_of_window (P := P) (l := 0) (u := n - 1)
+    (fun i hi ↦ hP i (by omega))
+  omega
+
+/-- An operator supported in `[0, n)` is either zero or has support width less than `n`. -/
+theorem eq_zero_or_degWidth_lt_of_window_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {n : ℕ} (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → P.coeff (ofAdd i) = 0) :
+    P = 0 ∨ P.degWidth < n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · left
+    ext a
+    simpa using hP a.toAdd (lt_or_ge a.toAdd 0)
+  · exact .inr (degWidth_lt_of_window_zero hn hP)
+
+/-- Laurent support width is the natural-valued width of the exponent grading. -/
+theorem degWidth_eq_graded (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.degWidth = (TauCeti.GradedAlgebra.degWidth (laurentGrade R) P).toNat := by
+  rw [degWidth, laurentInfDegree, laurentSupDegree, TauCeti.GradedAlgebra.degWidth_def]
+
+/-- A nonzero operator has support width zero exactly when it is a nonzero monomial. -/
+theorem degWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) : P.degWidth = 0 ↔ ∃ a c, c ≠ 0 ∧ P = single a c := by
+  refine ⟨fun hw ↦ ?_, ?_⟩
+  · rw [degWidth_eq_graded, Int.toNat_eq_zero] at hw
+    have he := le_antisymm hw (TauCeti.GradedAlgebra.degWidth_nonneg _ _)
+    obtain ⟨i, hi⟩ := (TauCeti.GradedAlgebra.degWidth_eq_zero_iff _).mp he
+    obtain ⟨c, rfl⟩ := (mem_laurentGrade_iff R).mp hi
+    exact ⟨ofAdd i, c, mt single_eq_zero.mpr hP, rfl⟩
+  · rintro ⟨a, c, _, rfl⟩
+    exact degWidth_single a c
+
+/-- Coefficients of a finite Laurent window, extended by zero outside the window. -/
+@[simp]
+theorem coeff_sum_single_window {n : ℕ} (c : Fin n → R) (i : ℤ) :
+    (∑ j : Fin n, single (ofAdd (j.val : ℤ)) (c j)).coeff (ofAdd i) =
+      if h : 0 ≤ i ∧ i < n then c ⟨i.toNat, by omega⟩ else 0 := by
+  rw [← coeffAddEquiv_apply, _root_.map_sum, _root_.sum_apply]
+  split
+  · next h =>
+      let k : Fin n := ⟨i.toNat, by omega⟩
+      rw [Finset.sum_eq_single k]
+      · rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_left (by dsimp [k]; simp [h.1])]
+      · intro j _ hj
+        rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun e ↦ hj (Fin.ext (by
+          have := congrArg toAdd e
+          simp at this
+          dsimp [k]
+          omega))]
+      · simp
+  · apply Finset.sum_eq_zero
+    intro j _
+    rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun e ↦ by
+      have := congrArg toAdd e
+      simp at this
+      omega]
+
+/-- A Laurent operator supported in `[0, n)` is the sum of its monomials in that range. -/
+theorem sum_single_coeff_of_window {n : ℕ} (r : SkewMonoidAlgebra R (Multiplicative ℤ))
+    (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) :
+    (∑ i : Fin n, single (ofAdd (i.val : ℤ)) (r.coeff (ofAdd (i.val : ℤ)))) = r := by
   classical
-  rw [coeff_mul_left, Finsupp.sum]
-  by_cases hmem : ofAdd a ∈ P.coeff.support
-  · rw [Finset.sum_eq_single (ofAdd a)
-      (fun x hx hne ↦ by rw [huniq x hx hne, smul_zero, mul_zero]) (fun h ↦ absurd hmem h),
-      ← ofAdd_neg, ← ofAdd_add, neg_add_cancel_left]
-  · rw [Finsupp.notMem_support_iff.mp hmem, zero_mul, Finset.sum_eq_zero]
-    exact fun x hx ↦ by rw [huniq x hx fun h ↦ hmem (h ▸ hx), smul_zero, mul_zero]
+  let e : Fin n ↪ Multiplicative ℤ :=
+    ⟨fun i ↦ ofAdd (i.val : ℤ), fun _ _ h ↦ Fin.ext (by exact_mod_cast ofAdd.injective h)⟩
+  have hs : r.coeff.support ⊆ Finset.univ.map e := by
+    intro j hj
+    obtain ⟨j, rfl⟩ := ofAdd.surjective j
+    have hj' : ¬ (j < 0 ∨ (n : ℤ) ≤ j) := fun h ↦ Finsupp.mem_support_iff.mp hj (hr j h)
+    exact Finset.mem_map.mpr ⟨⟨j.toNat, by omega⟩, Finset.mem_univ _,
+      congrArg ofAdd (Int.toNat_of_nonneg (by omega))⟩
+  calc
+    _ = ∑ j ∈ Finset.univ.map e, single j (r.coeff j) := (Finset.sum_map _ _ _).symm
+    _ = r.coeff.sum single := (Finsupp.sum_of_support_subset _ hs _ (fun j _ ↦ single_zero j)).symm
+    _ = r := sum_coeff_single r
+
+end AddCommMonoid
+
+section Semiring
+
+variable {R : Type*} [Semiring R] [SMulZeroClass (Multiplicative ℤ) R]
+
+/-- If `l₁ + l₂` is attained uniquely among sums of support exponents of `P` and `Q` by
+`(l₁, l₂)`, then the `(l₁ + l₂)`-coefficient of `P * Q` is the twisted product of the
+`l₁`-coefficient of `P` and the `l₂`-coefficient of `Q`. -/
+theorem coeff_mul_ofAdd_add_of_unique {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {l₁ l₂ : ℤ}
+    (huniq : ∀ k : ℤ, P.coeff (ofAdd k) ≠ 0 →
+      ∀ m : ℤ, Q.coeff (ofAdd m) ≠ 0 → k + m = l₁ + l₂ → k = l₁) :
+    (P * Q).coeff (ofAdd (l₁ + l₂)) = P.coeff (ofAdd l₁) * ofAdd l₁ • Q.coeff (ofAdd l₂) := by
+  have h : UniqueMul P.support Q.support (ofAdd l₁) (ofAdd l₂) := by
+    intro a b ha hb hab
+    have hsum : a.toAdd + b.toAdd = l₁ + l₂ := by
+      simpa [toAdd_mul] using congrArg toAdd hab
+    have ha' : a.toAdd = l₁ := huniq _ (mem_support_iff.mp ha) _ (mem_support_iff.mp hb) hsum
+    have hb' : b.toAdd = l₂ := by omega
+    exact ⟨toAdd.injective (ha'.trans (toAdd_ofAdd l₁).symm),
+      toAdd.injective (hb'.trans (toAdd_ofAdd l₂).symm)⟩
+  rw [ofAdd_add, coeff_mul_mul_of_uniqueMul h]
 
 /-- The coefficient at the sum of two upper support bounds is a twisted product. -/
-public theorem coeff_mul_eq_top {P Q : D} {a b : ℤ}
+theorem coeff_mul_add_of_forall_lt {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b : ℤ}
     (hP : ∀ i : ℤ, a < i → P.coeff (ofAdd i) = 0)
     (hQ : ∀ i : ℤ, b < i → Q.coeff (ofAdd i) = 0) :
     (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) :=
-  coeff_mul_eq_of_unique fun x hx hne ↦ by
-    have hxa : x.toAdd ≤ a :=
-      not_lt.mp fun h ↦ Finsupp.mem_support_iff.mp hx (by simpa using hP _ h)
-    have hlt : x.toAdd < a := lt_of_le_of_ne hxa fun h ↦ hne (toAdd.injective (by simpa using h))
-    rw [← ofAdd_toAdd x, ← ofAdd_neg, ← ofAdd_add]; exact hQ _ (by omega)
+  coeff_mul_ofAdd_add_of_unique fun k hk m hm hsum ↦ by
+    have hk' : k ≤ a := by_contra fun h ↦ hk (hP _ (by omega))
+    have hm' : m ≤ b := by_contra fun h ↦ hm (hQ _ (by omega))
+    omega
 
 /-- The coefficient at the sum of two lower support bounds is a twisted product. -/
-public theorem coeff_mul_eq_bot {P Q : D} {a b : ℤ}
+theorem coeff_mul_add_of_forall_gt {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b : ℤ}
     (hP : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (hQ : ∀ i : ℤ, i < b → Q.coeff (ofAdd i) = 0) :
     (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) :=
-  coeff_mul_eq_of_unique fun x hx hne ↦ by
-    have hxa : a ≤ x.toAdd :=
-      not_lt.mp fun h ↦ Finsupp.mem_support_iff.mp hx (by simpa using hP _ h)
-    have hgt : a < x.toAdd :=
-      lt_of_le_of_ne hxa fun h ↦ hne (toAdd.injective (by simpa using h.symm))
-    rw [← ofAdd_toAdd x, ← ofAdd_neg, ← ofAdd_add]; exact hQ _ (by omega)
+  coeff_mul_ofAdd_add_of_unique fun k hk m hm hsum ↦ by
+    have hk' : k ≥ a := by_contra fun h ↦ hk (hP _ (by omega))
+    have hm' : m ≥ b := by_contra fun h ↦ hm (hQ _ (by omega))
+    omega
 
-/-- Skew Laurent operators over a ring without zero divisors have no zero divisors. -/
-public instance instNoZeroDivisors [NoZeroDivisors K] : NoZeroDivisors D where
-  eq_zero_or_eq_zero_of_mul_eq_zero {P Q} hPQ := by
-    by_contra h; push Not at h
-    obtain ⟨uP, hPu, hPtop⟩ := exists_isGreatest_support h.left
-    obtain ⟨uQ, hQu, hQtop⟩ := exists_isGreatest_support h.right
-    have hc := coeff_mul_eq_top hPtop hQtop; rw [hPQ, coeff_zero] at hc
-    exact mul_ne_zero hPu ((smul_ne_zero_iff_ne (ofAdd uP)).mpr hQu) hc.symm
+/-- The two extreme coefficients of a product with a factor supported in `[l,u]`.
+The formula permits zero divisors and vanishing coefficients at either boundary. -/
+theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {l u : ℤ} (hP : ∀ i : ℤ, i < l ∨ u < i → P.coeff (ofAdd i) = 0) :
+    (Q * P).coeff (ofAdd (Q.laurentInfDegree + l)) =
+      Q.coeff (ofAdd Q.laurentInfDegree) * ofAdd Q.laurentInfDegree • P.coeff (ofAdd l) ∧
+    (Q * P).coeff (ofAdd (Q.laurentSupDegree + u)) =
+      Q.coeff (ofAdd Q.laurentSupDegree) * ofAdd Q.laurentSupDegree • P.coeff (ofAdd u) := by
+  constructor <;> apply coeff_mul_ofAdd_add_of_unique <;> intro k hk m hm hsum <;>
+    have := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hk <;>
+    have hm' : l ≤ m ∧ m ≤ u := Classical.byContradiction fun h ↦ hm (hP m (by omega))
+  all_goals omega
 
-end Extremal
+end Semiring
+
+section NoZeroDivisors
+
+variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R]
+
+local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
+
+theorem coeff_eq_zero_of_mul_eq_of_left_const_ne_zero {A B P : D} (hAB : A * B = P)
+    (hAlo : ∀ i < 0, A.coeff (ofAdd i) = 0) (hA0 : A.coeff 1 ≠ 0)
+    (hPlo : ∀ i < 0, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < 0) : B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  let l := B.laurentInfDegree
+  have hne : B ≠ 0 := fun h ↦ h0 (by simp [h])
+  obtain ⟨hBl, hBmin⟩ := (laurentInfDegree_eq_iff hne (d := l)).mp rfl
+  have hc := coeff_mul_add_of_forall_gt hAlo hBmin
+  rw [zero_add, hAB, hPlo l (lt_of_le_of_lt (not_lt.mp fun h ↦ h0 (hBmin i h)) hi),
+    ofAdd_zero, one_smul] at hc; exact mul_ne_zero hA0 hBl hc.symm
+
+theorem coeff_eq_zero_of_mul_eq_of_right_const_ne_zero {A B P : D} (hAB : A * B = P)
+    (hBlo : ∀ i < 0, B.coeff (ofAdd i) = 0) (hB0 : B.coeff 1 ≠ 0)
+    (hPlo : ∀ i < 0, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < 0) : A.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  let l := A.laurentInfDegree
+  have hne : A ≠ 0 := fun h ↦ h0 (by simp [h])
+  obtain ⟨hAl, hAmin⟩ := (laurentInfDegree_eq_iff hne (d := l)).mp rfl
+  have hc := coeff_mul_add_of_forall_gt hAmin hBlo
+  rw [add_zero, hAB, hPlo l (lt_of_le_of_lt (not_lt.mp fun h ↦ h0 (hAmin i h)) hi),
+    ofAdd_zero] at hc; exact mul_ne_zero hAl ((smul_ne_zero_iff_ne (ofAdd l)).mpr hB0) hc.symm
+
+theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+    (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ≠ 0)
+    (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
+    A.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  let u := A.laurentSupDegree
+  have hne : A ≠ 0 := fun h ↦ h0 (by simp [h])
+  obtain ⟨hAu, hAmax⟩ := (laurentSupDegree_eq_iff hne (d := u)).mp rfl
+  have hc := coeff_mul_add_of_forall_lt hAmax hBhi
+  have hu : m < u := lt_of_lt_of_le hi (not_lt.mp fun h ↦ h0 (hAmax i h))
+  rw [hAB, hPhi (u + d) (by omega)] at hc
+  exact mul_ne_zero hAu ((smul_ne_zero_iff_ne (ofAdd u)).mpr hBd) hc.symm
+
+theorem coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
+    (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ≠ 0)
+    (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
+    B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  let u := B.laurentSupDegree
+  have hne : B ≠ 0 := fun h ↦ h0 (by simp [h])
+  obtain ⟨hBu, hBmax⟩ := (laurentSupDegree_eq_iff hne (d := u)).mp rfl
+  have hc := coeff_mul_add_of_forall_lt hAhi hBmax
+  have hu : m < u := lt_of_lt_of_le hi (not_lt.mp fun h ↦ h0 (hBmax i h))
+  rw [hAB, hPhi (d + u) (by omega)] at hc
+  exact mul_ne_zero hAd ((smul_ne_zero_iff_ne (ofAdd d)).mpr hBu) hc.symm
+
+/-- The least exponent is additive on products of nonzero skew Laurent operators. -/
+theorem laurentInfDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).laurentInfDegree = P.laurentInfDegree + Q.laurentInfDegree :=
+  TauCeti.GradedAlgebra.minDeg_mul (laurentGrade R) hP hQ
+
+/-- The greatest exponent is additive on products of nonzero skew Laurent operators. -/
+theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree :=
+  TauCeti.GradedAlgebra.maxDeg_mul (laurentGrade R) hP hQ
+
+/-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
+theorem degWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).degWidth = P.degWidth + Q.degWidth := by
+  rw [degWidth_eq_graded, degWidth_eq_graded, degWidth_eq_graded,
+    TauCeti.GradedAlgebra.degWidth_mul _ hP hQ]
+  exact Int.toNat_add (TauCeti.GradedAlgebra.degWidth_nonneg _ _)
+    (TauCeti.GradedAlgebra.degWidth_nonneg _ _)
+
+/-- A unit of a skew Laurent operator ring over a semiring without zero divisors has support
+width zero. -/
+theorem degWidth_eq_zero_of_isUnit {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : IsUnit P) : P.degWidth = 0 := by
+  rw [degWidth_eq_graded, TauCeti.GradedAlgebra.degWidth_of_isUnit _ hP]
+  rfl
+
+end NoZeroDivisors
+
+section DivisionSemiring
+
+variable {L : Type*} [DivisionSemiring L] [MulSemiringAction (Multiplicative ℤ) L]
+
+/-- A skew Laurent operator over a division semiring is a unit exactly when it is nonzero of
+support width zero. -/
+theorem isUnit_iff_ne_zero_and_degWidth_eq_zero {P : SkewMonoidAlgebra L (Multiplicative ℤ)} :
+    IsUnit P ↔ P ≠ 0 ∧ P.degWidth = 0 := by
+  refine ⟨fun hP ↦ ⟨hP.ne_zero, degWidth_eq_zero_of_isUnit hP⟩, fun ⟨hP, hw⟩ ↦ ?_⟩
+  obtain ⟨a, c, hc, rfl⟩ := (degWidth_eq_zero_iff_exists_single hP).mp hw
+  exact isUnit_single (Group.isUnit a) hc.isUnit
+
+end DivisionSemiring
 
 end SkewMonoidAlgebra

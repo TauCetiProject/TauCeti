@@ -94,7 +94,8 @@ the maximal inequality, so the two developments are kept apart.
   the `Lᵖ` modulus of continuity of `f` itself.
 * `TauCeti.uniformEquicontinuous_ballAverage`: equicontinuity of the ball averages of a family.
 * `TauCeti.continuous_ballAverage`, `TauCeti.memLp_ballAverage`: a ball average is
-  continuous and remains in `Lᵖ`.
+  continuous and remains in `Lᵖ`; `TauCeti.continuousAt_ballAverage_of_integrableOn` gives
+  continuity at a point for a function integrable only near it.
 * `TauCeti.tendsto_ballAverage_cocompact`: at every fixed scale the ball average of an `Lᵖ`
   function tends to zero at infinity, since `‖f‖ ^ p` has vanishing mass on far balls.
 * `TauCeti.tendsto_ballAverage_atTop`: at every fixed centre the ball average of an `Lᵖ` function
@@ -337,6 +338,20 @@ theorem continuous_ballAverage (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp f p 
   rw [eDist_eq_eNorm_sub]
   have hbound := enorm_ballAverage_add_sub_ballAverage_le (r := r) hp hf (y - x) x
   rwa [add_sub_cancel] at hbound
+
+/-- A ball average is continuous at `x` as soon as `f` is integrable on a closed ball about `x`
+of larger radius: near `x` the averages only read `f` on that ball. -/
+theorem continuousAt_ballAverage_of_integrableOn {R : ℝ} (hrR : r < R) {x : E}
+    (hf : IntegrableOn f (closedBall x R) mu) : ContinuousAt (ballAverage mu r f) x := by
+  have hg : MemLp ((closedBall x R).indicator f) 1 mu :=
+    memLp_one_iff_integrable.2 (hf.integrable_indicator measurableSet_closedBall)
+  refine (continuous_ballAverage (r := r) le_rfl ENNReal.one_ne_top hg).continuousAt.congr ?_
+  filter_upwards [ball_mem_nhds x (sub_pos.2 hrR)] with y hy
+  simp only [ballAverage_apply]
+  refine setAverage_congr_fun measurableSet_ball (.of_forall fun z hz => indicator_of_mem ?_ f)
+  refine closedBall_subset_closedBall' ?_ (ball_subset_closedBall hz)
+  rw [mem_ball] at hy
+  linarith
 
 /-- **The ball average is an `Lᵖ` contraction**, for `1 ≤ p < ∞` (for `r ≤ 0` it is zero).
 This is Minkowski's integral inequality for the normalized indicator of a ball; it is the reason

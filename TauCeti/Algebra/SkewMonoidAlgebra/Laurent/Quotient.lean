@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.Algebra.SkewMonoidAlgebra.Division
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
-import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -73,14 +72,16 @@ theorem eq_zero_of_mem_span_of_window {P r : D} {n : ℕ}
   obtain ⟨q, hq⟩ := Ideal.mem_span_singleton'.mp hr
   by_cases hq0 : q = 0
   · rw [← hq, hq0, zero_mul]
-  obtain ⟨l, hql, hqlo⟩ := exists_isLeast_support hq0
-  obtain ⟨u, hqu, hqhi⟩ := exists_isGreatest_support hq0
+  let l := q.laurentInfDegree
+  obtain ⟨hql, hqlo⟩ := (laurentInfDegree_eq_iff hq0 (d := l)).mp rfl
+  let u := q.laurentSupDegree
+  obtain ⟨hqu, hqhi⟩ := (laurentSupDegree_eq_iff hq0 (d := u)).mp rfl
   have hl_ge : 0 ≤ l := not_lt.mp fun hlt ↦ by
-    have hc := coeff_mul_eq_bot hqlo (fun i hi ↦ hP i (.inl hi))
+    have hc := coeff_mul_add_of_forall_gt hqlo (fun i hi ↦ hP i (.inl hi))
     rw [add_zero, hq, hwin l (.inl hlt)] at hc
     exact mul_ne_zero hql ((smul_ne_zero_iff_ne (ofAdd l)).mpr (by rwa [ofAdd_zero])) hc.symm
   have hu_lt : u + (n : ℤ) < (n : ℤ) := not_le.mp fun hge ↦ by
-    have hc := coeff_mul_eq_top hqhi (fun i hi ↦ hP i (.inr hi))
+    have hc := coeff_mul_add_of_forall_lt hqhi (fun i hi ↦ hP i (.inr hi))
     rw [hq, hwin (u + n) (.inr hge), hmonic, smul_one, mul_one] at hc; exact hqu hc.symm
   have hlu : l ≤ u := not_lt.mp fun hlt ↦ hql (hqhi l hlt); omega
 
@@ -104,20 +105,12 @@ private def quotientSpanFunEquiv {P : D} {n : ℕ}
       exact (Submodule.Quotient.mk_eq_zero _).mp hsub
     have hwin (i : ℤ) (hi : i < 0 ∨ (n : ℤ) ≤ i) :
         (∑ j : Fin n, single (ofAdd (j.val : ℤ)) (c j - d j)).coeff (ofAdd i) = 0 := by
-      rw [← coeffAddEquiv_apply, _root_.map_sum, _root_.sum_apply,
-        Finset.sum_eq_zero]
-      exact fun j _ ↦ by
-        rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun h ↦ by
-          have := congrArg toAdd h; simp at this; omega]
+      rw [coeff_sum_single_window, dite_eq_right (by omega)]
     have h0 := eq_zero_of_mem_span_of_window hmonic hP0 hP hmem hwin
     funext i
     have hc := congrArg (fun x : D ↦ x.coeff (ofAdd (i.val : ℤ))) h0
-    rw [← coeffAddEquiv_apply, _root_.map_sum, _root_.sum_apply,
-        coeff_zero, Finset.sum_eq_single i
-      (fun j _ hji ↦ by rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun h ↦
-        hji (Fin.ext (Int.ofNat.inj (ofAdd.injective h.symm)))])
-      (fun hi ↦ absurd (Finset.mem_univ i) hi),
-      coeffAddEquiv_apply, coeff_single_apply, ite_eq_left rfl] at hc
+    rw [coeff_sum_single_window, coeff_zero, dite_eq_left (by omega)] at hc
+    simp only [Int.toNat_natCast, Fin.eta] at hc
     exact sub_eq_zero.mp hc,
   fun x ↦ by
     obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
@@ -147,6 +140,22 @@ theorem quotientSpanBasis_apply {P : D} {n : ℕ}
     (fun hi ↦ absurd (Finset.mem_univ i) hi)).trans ?_)
   · rw [Pi.basisFun_apply, Pi.single_eq_of_ne hji, single_zero]
   · rw [Pi.basisFun_apply, Pi.single_eq_same]
+
+/-- The basis coordinates of a representative in the degree window are its coefficients. -/
+@[simp]
+theorem quotientSpanBasis_repr_mk {P : D} {n : ℕ}
+    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
+    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
+    (r : D) (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) (i : Fin n) :
+    (quotientSpanBasis hmonic hP0 hP).repr (Submodule.Quotient.mk r) i =
+      r.coeff (ofAdd (i.val : ℤ)) := by
+  let c : Fin n → K := fun j ↦ r.coeff (ofAdd (j.val : ℤ))
+  have hc : quotientSpanFunEquiv hmonic hP0 hP c = Submodule.Quotient.mk r := by
+    exact congrArg (fun x : D ↦ (Submodule.Quotient.mk x : D ⧸ Ideal.span {P}))
+      (sum_single_coeff_of_window r hr)
+  rw [← hc, quotientSpanBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply]
+  simp [c]
 
 /-- The quotient by a monic operator supported in `[0, n]` with nonzero constant term is
 finite-dimensional over `K`. -/

@@ -549,6 +549,17 @@ theorem norm_mfderiv_ofWithMetric_le_mul {C : ℝ≥0} {x : WithMetric g}
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (mul_nonneg C.coe_nonneg (norm_nonneg _))
     two_ne_zero).1 hg
 
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- A pointwise upper bound on `g` by `C²` times the original squared tangent norm bounds the
+differential of `toWithMetric` by `C` times the original norm. -/
+theorem norm_mfderiv_toWithMetric_le_mul {C : ℝ≥0} {x : M} {v : TangentSpace I x}
+    (hg : g.inner x v v ≤ (C : ℝ) ^ 2 * ‖v‖ ^ 2) :
+    ‖mfderiv I I (toWithMetric g) x v‖ ≤ C * ‖v‖ := by
+  apply (pow_le_pow_iff_left₀ (norm_nonneg _)
+    (mul_nonneg C.coe_nonneg (norm_nonneg _)) two_ne_zero).1
+  rwa [← real_inner_self_eq_norm_sq, inner_def, mfderiv_ofWithMetric_mfderiv_toWithMetric,
+    mul_pow]
+
 /-- The chart frames of the copy of `M` are those of `M`. -/
 theorem mfderiv_ofWithMetric_chartLocalFrame (α x : WithMetric g)
     (i : Fin (Module.finrank ℝ E)) :

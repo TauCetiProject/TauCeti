@@ -40,109 +40,98 @@ namespace SkewMonoidAlgebra
 
 variable {K : Type*} [Ring K]
 
-private def minExp (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : ℤ :=
-  if h : (P.support.image toAdd).Nonempty then (P.support.image toAdd).min' h else 0
-
 private def shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : K[X] :=
-  ∑ a ∈ P.support, Polynomial.monomial (a.toAdd - minExp P).toNat (P.coeff a)
+  ∑ a ∈ P.support, Polynomial.monomial (a.toAdd - P.laurentInfDegree).toNat (P.coeff a)
 
-private theorem minExp_le_of_mem_support {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
-    {a : Multiplicative ℤ} (ha : a ∈ P.support) : minExp P ≤ a.toAdd := by
-  have him : a.toAdd ∈ P.support.image toAdd := Finset.mem_image_of_mem toAdd ha
-  have hne : (P.support.image toAdd).Nonempty := ⟨a.toAdd, him⟩
-  simp only [minExp, hne, ↓reduceDIte]
-  exact Finset.min'_le _ _ him
-
-private theorem coeff_eq_zero_of_lt_minExp {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i : ℤ}
-    (hi : i < minExp P) : P.coeff (ofAdd i) = 0 := by
-  by_contra h0
-  have := minExp_le_of_mem_support (mem_support_iff.mpr h0)
-  rw [toAdd_ofAdd] at this
-  omega
+private theorem laurentInfDegree_le_of_mem_support {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {a : Multiplicative ℤ} (ha : a ∈ P.support) : P.laurentInfDegree ≤ a.toAdd := by
+  exact (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+    (by simpa only [ofAdd_toAdd] using mem_support_iff.mp ha : P.coeff (ofAdd a.toAdd) ≠ 0)).1
 
 private theorem coeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
-    (shiftPoly P).coeff n = P.coeff (ofAdd (minExp P + n)) := by
+    (shiftPoly P).coeff n = P.coeff (ofAdd (P.laurentInfDegree + n)) := by
   classical
   rw [shiftPoly, finsetSum_coeff]
   simp only [coeff_monomial]
-  by_cases hmem : ofAdd (minExp P + n) ∈ P.support
-  · rw [Finset.sum_eq_single (ofAdd (minExp P + n))]
+  by_cases hmem : ofAdd (P.laurentInfDegree + n) ∈ P.support
+  · rw [Finset.sum_eq_single (ofAdd (P.laurentInfDegree + n))]
     · simp
     · intro a ha hne
-      have hle := minExp_le_of_mem_support ha
+      have hle := laurentInfDegree_le_of_mem_support ha
       refine Finsupp.single_eq_of_ne fun hidx ↦ hne (toAdd.injective ?_)
       rw [toAdd_ofAdd]; omega
     · exact fun h ↦ absurd hmem h
   · rw [Finset.sum_eq_zero fun a ha ↦ ?_, notMem_support_iff.mp hmem]
-    have hle := minExp_le_of_mem_support ha
+    have hle := laurentInfDegree_le_of_mem_support ha
     exact Finsupp.single_eq_of_ne fun hidx ↦
-      hmem ((toAdd.injective (by rw [toAdd_ofAdd]; omega) : a = ofAdd (minExp P + n)) ▸ ha)
+      hmem ((toAdd.injective
+      (by rw [toAdd_ofAdd]; omega) : a = ofAdd (P.laurentInfDegree + n)) ▸ ha)
 
 private theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i : ℤ}
-    (hi : minExp P ≤ i) :
-    (shiftPoly P).coeff (i - minExp P).toNat = P.coeff (ofAdd i) := by
+    (hi : P.laurentInfDegree ≤ i) :
+    (shiftPoly P).coeff (i - P.laurentInfDegree).toNat = P.coeff (ofAdd i) := by
   rw [coeff_shiftPoly, Int.toNat_of_nonneg (by omega), add_sub_cancel]
 
-private theorem minExp_eq_of_window {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a : ℤ}
+private theorem laurentInfDegree_eq_of_window {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a : ℤ}
     (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (ha : P.coeff (ofAdd a) ≠ 0) :
-    minExp P = a := by
-  have ham : a ∈ P.support.image toAdd :=
-    Finset.mem_image.mpr ⟨ofAdd a, mem_support_iff.mpr ha, toAdd_ofAdd a⟩
-  have hne : (P.support.image toAdd).Nonempty := ⟨a, ham⟩
-  apply le_antisymm
-  · simpa only [toAdd_ofAdd] using minExp_le_of_mem_support (mem_support_iff.mpr ha)
-  · simp only [minExp, hne, ↓reduceDIte]
-    refine Finset.le_min' _ _ _ fun i hi ↦ ?_
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hi
-    by_contra hlt
-    exact mem_support_iff.mp hx (by simpa only [ofAdd_toAdd] using hlo x.toAdd (not_le.mp hlt))
+    P.laurentInfDegree = a := by
+  exact (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr ⟨ha, hlo⟩
+
+private theorem shift_index {m i : ℤ} (h : m ≤ i) :
+    m + (i - m).toNat = i ∧ ((i - m).toNat : ℝ) = (i : ℝ) - m := by
+  refine ⟨by omega, ?_⟩
+  rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega), Int.cast_sub]
 
 private theorem shiftPoly_newtonPolygon_eq_top_iff
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) :
     (shiftPoly P).newtonPolygon v = ⊤ ↔ ∀ a : Multiplicative ℤ, v (P.coeff a) = ⊤ := by
   rw [Polynomial.newtonPolygon_eq_top_iff]
   refine ⟨fun h a ↦ ?_, fun h n ↦ by rw [coeff_shiftPoly]; exact h _⟩
-  by_cases ha : a.toAdd < minExp P
-  · rw [← ofAdd_toAdd a, coeff_eq_zero_of_lt_minExp ha, v.map_zero]
-  · have := h (a.toAdd - minExp P).toNat
+  by_cases ha : a.toAdd < P.laurentInfDegree
+  · rw [← ofAdd_toAdd a,
+      coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl ha), v.map_zero]
+  · have := h (a.toAdd - P.laurentInfDegree).toNat
     rw [coeff_shiftPoly_of_le (not_lt.mp ha), ofAdd_toAdd] at this
     exact this
 
 private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
     {σ : ℝ} {a b : ℕ} (hf : IsFiniteFace ((shiftPoly P).newtonPolygon v) σ a b) :
-    IsLeast (P.newtonFace v σ) (minExp P + a) ∧ IsGreatest (P.newtonFace v σ) (minExp P + b) := by
+    IsLeast (P.newtonFace v σ) (P.laurentInfDegree + a) ∧
+      IsGreatest (P.newtonFace v σ) (P.laurentInfDegree + b) := by
   obtain ⟨c, hc, hface⟩ := hf.exists_intercept
   have henv := (shiftPoly P).isLowerConvexEnvelope_newtonPolygon v
-  have hva : v (P.coeff (ofAdd (minExp P + a))) = ((c + σ * a : ℝ) : WithTop ℝ) := by
+  have hva : v (P.coeff (ofAdd (P.laurentInfDegree + a))) = ((c + σ * a : ℝ) : WithTop ℝ) := by
     rw [← coeff_shiftPoly, ← henv.eq_left_of_isFiniteFace hf]
     exact mem_supportingFace.mp (hface.symm.subset ⟨le_rfl, hf.left_le_right⟩)
-  have hvb : v (P.coeff (ofAdd (minExp P + b))) = ((c + σ * b : ℝ) : WithTop ℝ) := by
+  have hvb : v (P.coeff (ofAdd (P.laurentInfDegree + b))) = ((c + σ * b : ℝ) : WithTop ℝ) := by
     rw [← coeff_shiftPoly, ← henv.eq_right_of_isFiniteFace hf]
     exact mem_supportingFace.mp (hface.symm.subset ⟨hf.left_le_right, le_rfl⟩)
-  let c' : ℝ := c - σ * minExp P
-  have hline (i : ℤ) : c' + σ * i = c + σ * ((i : ℝ) - minExp P) := by dsimp [c']; ring
+  let c' : ℝ := c - σ * P.laurentInfDegree
+  have hline (i : ℤ) : c' + σ * i = c + σ * ((i : ℝ) - P.laurentInfDegree) := by dsimp [c']; ring
   have hle (i : ℤ) : ((c' + σ * i : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd i)) := by
-    by_cases hi : i < minExp P
-    · rw [coeff_eq_zero_of_lt_minExp hi, v.map_zero]; exact le_top
-    · set n := (i - minExp P).toNat
-      have hn : minExp P + n = i := by dsimp [n]; omega
+    by_cases hi : i < P.laurentInfDegree
+    · rw [coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hi), v.map_zero]
+      exact le_top
+    · set n := (i - P.laurentInfDegree).toNat
+      obtain ⟨hn, hnr⟩ := shift_index (not_lt.mp hi)
       have h1 := (isSupportingLine_iff_forall.mp hc n).trans (henv.le n)
       rw [coeff_shiftPoly, hn] at h1
-      have hnr : (n : ℝ) = (i : ℝ) - minExp P := by
-        rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega), Int.cast_sub]
       rwa [hline i, ← hnr]
   have hc' : intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ = (c' : EReal) :=
     intSupportingValue_eq_of_forall_le_of_eq hle (by
       rw [hva, hline]; congr 1; push_cast; ring)
-  have hbound {i : ℤ} (hi : i ∈ P.newtonFace v σ) : minExp P + a ≤ i ∧ i ≤ minExp P + b := by
+  have hbound {i : ℤ} (hi : i ∈ P.newtonFace v σ) :
+      P.laurentInfDegree + a ≤ i ∧ i ≤ P.laurentInfDegree + b := by
     rw [mem_newtonFace_iff_of_intSupportingValue_eq hc'] at hi
-    have hge : minExp P ≤ i := not_lt.mp fun hlt ↦
-      WithTop.coe_ne_top (by rw [coeff_eq_zero_of_lt_minExp hlt, v.map_zero] at hi; exact hi.symm)
-    set n := (i - minExp P).toNat
-    have hn : minExp P + n = i := by dsimp [n]; omega
-    have hnr : (n : ℝ) = (i : ℝ) - minExp P := by
-      rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega), Int.cast_sub]
+    have hge : P.laurentInfDegree ≤ i := not_lt.mp fun hlt ↦
+      WithTop.coe_ne_top
+        (by
+          rw [coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hlt),
+            v.map_zero] at hi
+          exact hi.symm)
+    set n := (i - P.laurentInfDegree).toNat
+    obtain ⟨hn, hnr⟩ := shift_index hge
     have hpoly_eq : (shiftPoly P).newtonPolygon v n = ((c + σ * n : ℝ) : WithTop ℝ) :=
       le_antisymm ((henv.le n).trans_eq (by rw [coeff_shiftPoly, hn, hi, hline, hnr]))
         (isSupportingLine_iff_forall.mp hc n)
@@ -210,6 +199,26 @@ theorem mem_newtonSlopes_iff {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
     rw [Multiset.count_map_eq_count' Neg.neg _ neg_injective, count_newtonSlopes,
       count_newtonSlopes, newtonSlopeMultiplicity_invReverse]
 
+/-- For a valuation taking integer values on nonzero elements, every Newton slope `σ` of `P` is
+rational and its reduced denominator divides its multiplicity. -/
+theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity {v : AddValuation K (WithTop ℝ)}
+    (hint : ∀ x : K, x ≠ 0 → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {σ : ℝ} (hσ : σ ∈ P.newtonSlopes v) :
+    ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
+  have hpos : 0 < P.newtonSlopeMultiplicity v σ := mem_newtonSlopes_iff.mp hσ
+  have hne : (shiftPoly P).newtonPolygon v ≠ ⊤ := fun hp ↦ by
+    have := (shiftPoly_newtonPolygon_eq_top_iff P v).mp hp
+    simp [newtonSlopeMultiplicity_eq_zero_of_forall_eq_top this] at hpos
+  obtain ⟨a, b, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hne σ
+  obtain ⟨hl, hu⟩ := isLeast_and_isGreatest_newtonFace_of_isFiniteFace hf
+  have hwidth : b - a = P.newtonSlopeMultiplicity v σ := by
+    rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu]; omega
+  have hab : a < b := by omega
+  obtain ⟨q, hq, hdvd⟩ :=
+    ((shiftPoly P).isLowerConvexEnvelope_newtonPolygon v).exists_rat_eq_and_den_dvd_of_isFiniteFace
+      (fun n hn ↦ hint _ fun h0 ↦ hn (by rw [h0, v.map_zero])) hf hab
+  exact ⟨q, hq, hwidth ▸ hdvd⟩
+
 section Mul
 
 variable [MulSemiringAction (Multiplicative ℤ) K] {v : AddValuation K (WithTop ℝ)}
@@ -251,14 +260,15 @@ private theorem shiftPoly_natTrailingDegree_eq_zero {P : SkewMonoidAlgebra L (Mu
     {a : ℤ} (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (ha : P.coeff (ofAdd a) ≠ 0) :
     (shiftPoly P).natTrailingDegree = 0 := by
   refine Polynomial.natTrailingDegree_eq_zero_of_constantCoeff_ne_zero ?_
-  rw [Polynomial.constantCoeff_apply, coeff_shiftPoly, minExp_eq_of_window hlo ha]
+  rw [Polynomial.constantCoeff_apply, coeff_shiftPoly, laurentInfDegree_eq_of_window hlo ha]
   simpa using ha
 
 private theorem shiftPoly_natDegree_eq {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {a b : ℤ}
     (hab : a ≤ b) (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
     (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
     (shiftPoly P).natDegree = (b - a).toNat := by
-  have hm : minExp P = a := minExp_eq_of_window (fun i hi ↦ hsupp i (.inl hi)) ha
+  have hm : P.laurentInfDegree = a :=
+      laurentInfDegree_eq_of_window (fun i hi ↦ hsupp i (.inl hi)) ha
   refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
     (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
       rw [coeff_shiftPoly, hm]; exact hsupp _ (.inr (by omega)))
@@ -289,8 +299,10 @@ theorem card_newtonSlopes_le_of_window {P : SkewMonoidAlgebra L (Multiplicative 
     (P.newtonSlopes v).card ≤ (b - a).toNat := by
   by_cases hP : P = 0
   · simp [hP]
-  obtain ⟨l, hl, hlo⟩ := exists_isLeast_support hP
-  obtain ⟨u, hu, hhi⟩ := exists_isGreatest_support hP
+  let l := P.laurentInfDegree
+  obtain ⟨hl, hlo⟩ := (laurentInfDegree_eq_iff hP (d := l)).mp rfl
+  let u := P.laurentSupDegree
+  obtain ⟨hu, hhi⟩ := (laurentSupDegree_eq_iff hP (d := u)).mp rfl
   have hal := not_lt.mp (fun h ↦ hl (hsupp l (.inl h)))
   have hub := not_lt.mp (fun h ↦ hu (hsupp u (.inr h)))
   have hlu := not_lt.mp (fun h ↦ hu (hlo u h))
@@ -304,33 +316,14 @@ theorem sum_newtonSlopes_of_window {P : SkewMonoidAlgebra L (Multiplicative ℤ)
     (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
     (P.newtonSlopes v).sum =
       (v (P.coeff (ofAdd b))).untop₀ - (v (P.coeff (ofAdd a))).untop₀ := by
-  have hm : minExp P = a := minExp_eq_of_window (fun i hi ↦ hsupp i (.inl hi)) ha
+  have hm : P.laurentInfDegree = a :=
+      laurentInfDegree_eq_of_window (fun i hi ↦ hsupp i (.inl hi)) ha
   have hd : (shiftPoly P).natDegree = (b - a).toNat := shiftPoly_natDegree_eq hab hsupp ha hb
   have ht : (shiftPoly P).natTrailingDegree = 0 :=
     shiftPoly_natTrailingDegree_eq_zero (fun i hi ↦ hsupp i (.inl hi)) ha
   rw [newtonSlopes, Polynomial.sum_newtonSlopes _ v (fun _ ↦ v.top_iff.mp),
     Polynomial.leadingCoeff, hd, ← hm, coeff_shiftPoly_of_le (hm.le.trans hab),
     Polynomial.trailingCoeff, ht, coeff_shiftPoly, hm, Nat.cast_zero, add_zero]
-
-/-- For a valuation taking integer values on nonzero elements, every Newton slope `σ` of `P` is
-rational and its reduced denominator divides its multiplicity. -/
-theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity
-    (hint : ∀ x : L, x ≠ 0 → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
-    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {σ : ℝ} (hσ : σ ∈ P.newtonSlopes v) :
-    ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
-  have hpos : 0 < P.newtonSlopeMultiplicity v σ := mem_newtonSlopes_iff.mp hσ
-  have hne : (shiftPoly P).newtonPolygon v ≠ ⊤ := fun hp ↦ by
-    have := (shiftPoly_newtonPolygon_eq_top_iff P v).mp hp
-    simp [newtonSlopeMultiplicity_eq_zero_of_forall_eq_top this] at hpos
-  obtain ⟨a, b, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hne σ
-  obtain ⟨hl, hu⟩ := isLeast_and_isGreatest_newtonFace_of_isFiniteFace hf
-  have hwidth : b - a = P.newtonSlopeMultiplicity v σ := by
-    rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu]; omega
-  have hab : a < b := by omega
-  obtain ⟨q, hq, hdvd⟩ :=
-    ((shiftPoly P).isLowerConvexEnvelope_newtonPolygon v).exists_rat_eq_and_den_dvd_of_isFiniteFace
-      (fun n hn ↦ hint _ fun h0 ↦ hn (by rw [h0, v.map_zero])) hf hab
-  exact ⟨q, hq, hwidth ▸ hdvd⟩
 
 /-- At any real number `γ` not in `P.newtonSlopes v`, the Newton face of an operator supported
 above `a` with nonzero coefficient at `a` is the singleton
@@ -340,7 +333,7 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
     (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0)
     (ha : P.coeff (ofAdd a) ≠ 0) (hγ : γ ∉ P.newtonSlopes v) :
     P.newtonFace v γ = {a + ((P.newtonSlopes v).filter (· < γ)).card} := by
-  have hm : minExp P = a := minExp_eq_of_window hlo ha
+  have hm : P.laurentInfDegree = a := laurentInfDegree_eq_of_window hlo ha
   have ht : (shiftPoly P).natTrailingDegree = 0 :=
     shiftPoly_natTrailingDegree_eq_zero hlo ha
   have hL : (shiftPoly P).newtonPolygon v ≠ ⊤ := by
