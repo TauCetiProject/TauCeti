@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import Mathlib.Order.Filter.Prod
 public import Mathlib.Order.Interval.Set.Defs
 
 import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Order.Filter.Prod
 
 /-!
-# Properties holding near both ends, outside a large interval
+# Windows along `atBot ×ˢ atTop`
+
+Along the product filter `atBot ×ˢ atTop` on pairs `(a, b)`, which sends the left endpoint of a
+window `[a, b]` to `-∞` and the right endpoint to `∞`, the window is eventually nonempty:
+`a ≤ b` (`TauCeti.eventually_fst_le_snd_atBot_prod_atTop`).
 
 A property of the points of a linear order that holds near `-∞` and near `∞` holds outside
 `(a, b)` for every `a` far enough to the left and every `b` far enough to the right
@@ -26,6 +30,15 @@ public section
 open Filter
 
 namespace TauCeti
+
+/-- Along `atBot ×ˢ atTop`, the first coordinate is eventually at most the second. -/
+theorem eventually_fst_le_snd_atBot_prod_atTop {α : Type*} [Preorder α] :
+    ∀ᶠ t : α × α in atBot ×ˢ atTop, t.1 ≤ t.2 := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · exact .of_forall fun t ↦ isEmptyElim t.1
+  obtain ⟨c⟩ := hα
+  filter_upwards [prod_mem_prod (Iic_mem_atBot c) (Ici_mem_atTop c)] with t ht
+  exact le_trans ht.1 ht.2
 
 /-- A property holding near `-∞` and near `∞` holds outside `(a, b)` for every `a` far enough to
 the left and every `b` far enough to the right, and then `a ≤ b`. -/

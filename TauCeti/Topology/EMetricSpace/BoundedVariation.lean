@@ -115,6 +115,13 @@ theorem eVariationOn_subtypeVal_unitInterval : eVariationOn (Subtype.val : I →
     Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval, eVariationOn_id_Icc, sub_zero,
     ENNReal.ofReal_one]
 
+/-- Composing a curve on `ℝ` with the unit-interval inclusion preserves its total variation. -/
+theorem eVariationOn_comp_subtypeVal_unitInterval {X : Type*} [PseudoEMetricSpace X]
+    (f : ℝ → X) :
+    eVariationOn (f ∘ (Subtype.val : I → ℝ)) univ = eVariationOn f (Icc (0 : ℝ) 1) := by
+  rw [eVariationOn.comp_eq_of_monotoneOn f Subtype.val (fun _ _ _ _ h ↦ h), image_univ,
+    Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval]
+
 /-- The identity of the unit interval has total variation `1`. -/
 theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := by
   rw [eVariationOn_subtypeVal_comp, Function.comp_id, eVariationOn_subtypeVal_unitInterval]

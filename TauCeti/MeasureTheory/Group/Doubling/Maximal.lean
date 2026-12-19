@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 
 We prove a weak-type maximal inequality for averages over a `DoublingFamily` under
 a measure-preserving action. The bound is uniform in the positive index.
-`UniformVisits.lean` applies it to obtain uniform visit estimates.
+The transfer cost depends on the choice of the test window.
 The proof uses the Calderón transference principle.
 
 ## References
@@ -32,7 +32,7 @@ open scoped Pointwise ENNReal Topology symmDiff
 namespace MeasureTheory.DoublingFamily
 
 variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
-  [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H} {A : Set X}
+  [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H}
   {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
 
 private theorem lintegral_orbit [SFinite m] {f : X → ℝ≥0∞} (hf : Measurable f) (B : Set H) :
@@ -102,26 +102,5 @@ theorem maximal_ineq_lintegral (μ : Measure X) [SFinite μ] [SMulInvariantMeasu
   · intro x hx
     obtain ⟨n, hle, hn, hh⟩ := Set.mem_accumulate.mp hx
     exact ⟨n, hn, hle.trans (Nat.le_succ N), hh.le⟩
-
-variable [m.IsOpenPosMeasure]
-
-/-- The maximal bound for visits to a measurable set. Doubling bounds the transfer
-cost when we use the last window itself as the test set. -/
-theorem maximal_ineq (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
-    (ha : MeasurableSet A) (r : ℝ≥0∞) :
-    r * μ {x | ∃ n, 0 < n ∧ r * m (F n) < m (F n ∩ (· • x) ⁻¹' A)} ≤ D * D * μ A := by
-  have hb := h.maximal_ineq_lintegral μ (measurable_const.indicator ha :
-    Measurable (A.indicator (fun _ ↦ (1 : ℝ≥0∞)))) r (c := D) fun N hN ↦
-      ⟨F N, h.compact N hN, m.measure_pos_of_mem_nhds (h.nhds N hN), h.bound N hN⟩
-  have hi (n : ℕ) (x : X) :
-      (∫⁻ u in F n, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (u • x) ∂m) =
-        m (F n ∩ (· • x) ⁻¹' A) := by
-    have hx : MeasurableSet ((fun u : H ↦ u • x) ⁻¹' A) :=
-      ha.preimage (measurable_id.smul_const x)
-    simp_rw [← Set.indicator_comp_right (fun u : H ↦ u • x)]
-    simp only [Function.comp_def]
-    rw [lintegral_indicator_const hx, one_mul,
-      Measure.restrict_apply hx, inter_comm]
-  simpa only [hi, lintegral_indicator_const ha, one_mul] using hb
 
 end MeasureTheory.DoublingFamily
