@@ -142,7 +142,7 @@ theorem tendsto_measureReal_of_null_frontier (h : TendstoAwayFromZero ν ν₀) 
     refine h.tendsto_integral (C := ‖f‖) (by fun_prop) (fun x ↦ ?_) hr fun x hx ↦ ?_
     · rw [abs_mul, abs_of_nonneg (hw0 x)]
       exact (mul_le_of_le_one_left (abs_nonneg _) (hw1 x)).trans
-        ((Real.norm_eq_abs _).symm.trans_le (f.norm_coe_le_norm x))
+        (f.norm_coe_le_norm x)
     · simp [hwr hx.le]
   have hfr' : (m₀ : Measure ℝ) (frontier s) = 0 := by
     refine nonpos_iff_eq_zero.1 (le_trans ?_ hfr.le)
@@ -222,13 +222,13 @@ theorem integral_max_neg_min_sub_truncate_one :
     · have : 1 < |x| := lt_abs.2 (.inl h)
       simp [h, Real.truncate_of_lt_abs this, h.le, not_lt.2 (by linarith : -1 ≤ x)]
     rcases lt_or_ge x (-1) with h' | h'
-    · have : 1 < |x| := lt_abs.2 (.inr (by simpa only [neg_neg] using neg_lt_neg h'))
+    · have : 1 < |x| := lt_abs.2 (.inr (lt_neg.1 h'))
       simp [h', Real.truncate_of_lt_abs this, not_lt.2 h, h'.le]
     · simp [Real.truncate_of_abs_le (abs_le.2 ⟨h', h⟩), not_lt.2 h, not_lt.2 h', h, h']
   rw [hpt, integral_sub
       (T.integrable_indicator_one_of_subset measurableSet_Ioi fun _ hx ↦ lt_abs.2 (.inl hx))
       (T.integrable_indicator_one_of_subset measurableSet_Iio fun _ hx ↦
-        lt_abs.2 (.inr (by simpa only [neg_neg] using neg_lt_neg (mem_Iio.1 hx)))),
+        lt_abs.2 (.inr (lt_neg.1 (mem_Iio.1 hx)))),
     integral_indicator_one measurableSet_Ioi, integral_indicator_one measurableSet_Iio]
 
 end Triplet
@@ -360,7 +360,7 @@ private theorem integral_sincMeasure_eq (hχ : Continuous χ) (S : LevyTriplet) 
       φ 0 / 6 * (S.gaussVar + ∫ x, x ^ 2 * χ x ∂S.levyMeasure) +
         ∫ x, φ x * (1 - Real.sinc x) * (1 - χ x) ∂S.levyMeasure +
         ∫ x, (φ x * (1 - Real.sinc x) - φ 0 * x ^ 2 / 6) * χ x ∂S.levyMeasure := by
-  have hφ (x : ℝ) : |φ x| ≤ ‖φ‖ := (Real.norm_eq_abs _).symm.trans_le (φ.norm_coe_le_norm x)
+  have hφ (x : ℝ) : |φ x| ≤ ‖φ‖ := φ.norm_coe_le_norm x
   have hA : Integrable (fun x ↦ φ x * (1 - Real.sinc x)) S.levyMeasure :=
     (S.integrable_one_sub_sinc.const_mul ‖φ‖).mono' (by fun_prop) (ae_of_all _ fun x ↦ by
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sub_nonneg.2 (Real.sinc_le_one x))]
@@ -464,7 +464,7 @@ private theorem tendsto_integral_max_neg_min_sub_truncate_one
     (fun _ hx ↦ (lt_abs.2 (.inl hx)).le) (by simp)).sub
     (tendsto_levyMeasure_real hT h1 measurableSet_Iio
       (fun _ hx ↦
-        (lt_abs.2 (.inr (by simpa only [neg_neg] using neg_lt_neg (mem_Iio.1 hx)))).le)
+        (lt_abs.2 (.inr (lt_neg.1 (mem_Iio.1 hx)))).le)
       (by simp))
 
 /-- Weak convergence of the sinc measures gives convergence of the Lévy measures away from the
@@ -473,7 +473,7 @@ theorem tendstoAwayFromZero_of_tendsto_sincFiniteMeasure
     (h : Tendsto (fun n ↦ (T n).sincFiniteMeasure) atTop (𝓝 T₀.sincFiniteMeasure)) :
     TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure := by
   rintro f ⟨ε, hε, hf0⟩
-  have hC (x : ℝ) : |f x| ≤ ‖f‖ := (Real.norm_eq_abs _).symm.trans_le (f.norm_coe_le_norm x)
+  have hC (x : ℝ) : |f x| ≤ ‖f‖ := f.norm_coe_le_norm x
   have hlim := FiniteMeasure.tendsto_integral_of_continuous_of_norm_le _
     (continuous_div_one_sub_sinc f.continuous hε hf0)
     (fun x ↦ (Real.norm_eq_abs _).trans_le (abs_div_one_sub_sinc_le hC hε hf0 x)) h
@@ -543,7 +543,7 @@ private theorem tendsto_sincFiniteMeasure_of_tendstoAwayFromZero
     have e₁ : 0 ≤ 1 - Real.sinc x := sub_nonneg.2 (Real.sinc_le_one x)
     have e₂ : 0 ≤ 1 - b x := sub_nonneg.2 (hχ1 x)
     rw [abs_mul, abs_mul, abs_of_nonneg e₁, abs_of_nonneg e₂]
-    exact mul_le_mul (mul_le_mul ((Real.norm_eq_abs _).symm.trans_le (φ.norm_coe_le_norm x))
+    exact mul_le_mul (mul_le_mul (φ.norm_coe_le_norm x)
       (by linarith [Real.neg_one_le_sinc x]) e₁ (norm_nonneg _)) (by linarith [hχ0 x]) e₂
       (by positivity)
   obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.1 ((hA.const_mul (φ 0 / 6)).add hG) (ε / 2)
@@ -622,9 +622,13 @@ theorem tendsto_iff_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : P
     have hκ := LevyTriplet.tendsto_sincFiniteMeasure_of_tendstoLocallyUniformly hψ
     obtain ⟨hν, hv⟩ := (LevyTriplet.tendsto_sincFiniteMeasure_iff h1).1 hκ
     refine ⟨hν, hv, ?_⟩
-    simpa [LevyTriplet.exponent_eq_integral_sincLevyKernel] using
-      (LevyTriplet.tendsto_drift_add_of_tendstoLocallyUniformly hψ hκ).sub
-        (LevyTriplet.tendsto_integral_max_neg_min_sub_truncate_one hν h1)
+    have hlim : (T₀.exponent 1 - ∫ x, sincLevyKernel 1 x ∂T₀.sincMeasure).im =
+        T₀.drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂T₀.levyMeasure := by
+      simp only [LevyTriplet.exponent_eq_integral_sincLevyKernel, add_sub_cancel_right,
+        ofReal_one, mul_one, mul_I_im, add_re, ofReal_re]
+    have hb := (LevyTriplet.tendsto_drift_add_of_tendstoLocallyUniformly hψ hκ).sub
+      (LevyTriplet.tendsto_integral_max_neg_min_sub_truncate_one hν h1)
+    simpa only [LevyTriplet.toMeasure_sincFiniteMeasure, hlim, add_sub_cancel_right] using hb
   · rintro ⟨hν, hv, hb⟩
     have hκ := (LevyTriplet.tendsto_sincFiniteMeasure_iff h1).2 ⟨hν, hv⟩
     refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_

@@ -326,8 +326,12 @@ theorem tendsto_drift_add_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet}
   have hK := (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hκ
     (sincLevyKernelBCF 1)
   simp only [toMeasure_sincFiniteMeasure, sincLevyKernelBCF_apply] at hK
-  simpa [Function.comp_def, exponent_eq_integral_sincLevyKernel] using
-    (continuous_im.tendsto _).comp ((h.tendsto_at 1).sub hK)
+  have him (n : ℕ) :
+      ((T n).exponent 1 - ∫ x, sincLevyKernel 1 x ∂(T n).sincMeasure).im =
+        (T n).drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂(T n).levyMeasure := by
+    simp only [exponent_eq_integral_sincLevyKernel, add_sub_cancel_right, ofReal_one,
+      mul_one, mul_I_im, add_re, ofReal_re]
+  exact ((continuous_im.tendsto _).comp ((h.tendsto_at 1).sub hK)).congr fun n ↦ him n
 
 /-- **Closure of Lévy–Khintchine exponents.** A locally uniform limit of Lévy–Khintchine
 exponents is the exponent of a triplet. -/
