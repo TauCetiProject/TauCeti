@@ -5,37 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.Nat.Sqrt
+public import Mathlib.Data.Nat.Sqrt
 import Mathlib.Tactic.Linarith
 
 /-!
-# A length between `√n / 2` and `√n / 2 + 1`
+# Bounds for half of the integer square root
 
-For every natural number `n`, the length `L = ⌊√n⌋ / 2 + 1` satisfies `2 L (L - 1) ≤ n` and
-`n < 4 L ^ 2`. So `L` is of order `√n / 2` from both sides.
+For a natural number `n`, the number `L = ⌊√n⌋ / 2 + 1` satisfies `2 L (L - 1) ≤ n < 4 L ^ 2`, so it
+is of order `√n / 2` from both sides.
 
 ## Main results
 
-* `Nat.exists_two_mul_mul_sub_one_le_and_lt_four_mul_mul`: some `L` satisfies `2 L (L - 1) ≤ n`
-  and `n < 4 L L`.
+* `Nat.two_mul_sqrt_div_two_add_one_mul_le`: `2 (⌊√n⌋ / 2 + 1) (⌊√n⌋ / 2) ≤ n`.
+* `Nat.lt_four_mul_sqrt_div_two_add_one_sq`: `n < 4 (⌊√n⌋ / 2 + 1) ^ 2`.
 -/
 
 public section
 
 namespace Nat
 
-/-- The length `L = ⌊√n⌋ / 2 + 1` satisfies `2 L (L - 1) ≤ n` and `n < 4 L L`. -/
-theorem exists_two_mul_mul_sub_one_le_and_lt_four_mul_mul (n : ℕ) :
-    ∃ L, 2 * L * (L - 1) ≤ n ∧ n < 4 * L * L := by
-  set s := Nat.sqrt n
-  have hs2 : s * s ≤ n := Nat.sqrt_le n
-  have hs3 : n < (s + 1) * (s + 1) := Nat.lt_succ_sqrt n
-  have h2s : 2 * (s / 2) ≤ s := by omega
-  refine ⟨s / 2 + 1, ?_, ?_⟩
-  · rw [Nat.add_sub_cancel]
-    nlinarith [Nat.mul_le_mul h2s h2s, Nat.le_mul_self (s / 2)]
-  · have hs1 : s + 1 ≤ 2 * (s / 2 + 1) := by omega
-    have h := Nat.mul_self_le_mul_self hs1
-    nlinarith
+/-- With `L = ⌊√n⌋ / 2 + 1`, the product `2 L (L - 1)` is at most `n`. -/
+theorem two_mul_sqrt_div_two_add_one_mul_le (n : ℕ) :
+    2 * (sqrt n / 2 + 1) * (sqrt n / 2) ≤ n := by
+  have hs : sqrt n * sqrt n ≤ n := sqrt_le n
+  have h2 : 2 * (sqrt n / 2) ≤ sqrt n := Nat.mul_div_le _ _
+  nlinarith [Nat.mul_le_mul h2 h2, Nat.le_mul_self (sqrt n / 2)]
+
+/-- With `L = ⌊√n⌋ / 2 + 1`, the number `n` is less than `4 L ^ 2`. -/
+theorem lt_four_mul_sqrt_div_two_add_one_sq (n : ℕ) : n < 4 * (sqrt n / 2 + 1) ^ 2 := by
+  have hs : n < (sqrt n + 1) * (sqrt n + 1) := lt_succ_sqrt n
+  have h1 : sqrt n + 1 ≤ 2 * (sqrt n / 2 + 1) := by omega
+  nlinarith [Nat.mul_le_mul h1 h1]
 
 end Nat
