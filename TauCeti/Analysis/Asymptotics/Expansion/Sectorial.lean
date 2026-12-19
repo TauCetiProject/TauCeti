@@ -23,8 +23,11 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
 ## Main results
 
 * `TauCeti.hasBasis_logSubsectorFilter`, `TauCeti.logSubsectorFilter_eq_bot_iff`,
-  `TauCeti.logSubsectorFilter_neBot`, `TauCeti.tendsto_re_logSubsectorFilter` and
-  `TauCeti.tendsto_ofReal_add_mul_I_logSubsectorFilter`: the filter of a closed subsector;
+  `TauCeti.logSubsectorFilter_neBot`, `TauCeti.logSubsectorFilter_mono`,
+  `TauCeti.tendsto_re_logSubsectorFilter` and `TauCeti.tendsto_ofReal_add_mul_I_logSubsectorFilter`:
+  the filter of a closed subsector;
+* `TauCeti.HasSectorialExpansion.mono`: a sectorial expansion restricts to smaller sectors and
+  parameter sets;
 * `TauCeti.hasSectorialExpansion_singleton_iff`: at a single parameter `u`, a sectorial expansion
   is `Asymptotics.HasAsymptoticExpansion` in the scale `exp (n ζ)` along every closed proper
   subsector;
@@ -81,9 +84,16 @@ theorem logSubsectorFilter_neBot {a b : ℝ} (h : a ≤ b) : (logSubsectorFilter
   (tendsto_ofReal_add_mul_I_logSubsectorFilter (left_mem_Icc.2 h)).neBot
 
 /-- `logSubsectorFilter a b` is `⊥` exactly when the arc `[a, b]` is empty. -/
+@[simp]
 theorem logSubsectorFilter_eq_bot_iff {a b : ℝ} : logSubsectorFilter a b = ⊥ ↔ b < a :=
   ⟨fun h ↦ not_le.1 fun hab ↦ (logSubsectorFilter_neBot hab).ne h, fun h ↦ by
     simp [logSubsectorFilter_def, Icc_eq_empty_of_lt h]⟩
+
+/-- The filter of a closed subsector is monotone in the arc: a smaller arc `[a', b'] ⊆ [a, b]` has
+a smaller filter. -/
+theorem logSubsectorFilter_mono {a a' b b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b) :
+    logSubsectorFilter a' b' ≤ logSubsectorFilter a b :=
+  inf_le_inf_left _ (principal_mono.2 fun _ h ↦ Icc_subset_Icc ha hb h)
 
 variable {P E : Type*}
 
@@ -104,6 +114,15 @@ theorem hasSectorialExpansion_iff [SeminormedAddCommGroup E] [Module ℂ E] {a b
       (fun p : ℂ × P ↦ f p.1 p.2 - ∑ n ∈ Finset.range N, cexp (n * p.1) • c n p.2)
         =O[logSubsectorFilter a' b' ×ˢ 𝓟 U] fun p ↦ cexp (N * p.1) := Iff.rfl
 
+/-- A sectorial expansion on the open sector `a < arg z < b`, uniformly in `u ∈ U`, restricts to
+every smaller open sector `a₁ < arg z < b₁` with `a ≤ a₁`, `b₁ ≤ b`, and to every smaller parameter
+set `V ⊆ U`. -/
+theorem HasSectorialExpansion.mono [SeminormedAddCommGroup E] [Module ℂ E] {a a₁ b b₁ : ℝ}
+    {U V : Set P} {c : ℕ → P → E} {f : ℂ → P → E} (h : HasSectorialExpansion a b U c f)
+    (ha : a ≤ a₁) (hb : b₁ ≤ b) (hV : V ⊆ U) : HasSectorialExpansion a₁ b₁ V c f :=
+  fun a' b' ha' hb' N ↦ (h a' b' (ha.trans_lt ha') (hb'.trans_le hb) N).mono
+    (prod_mono le_rfl (principal_mono.2 hV))
+
 /-- At a single parameter `u`, the sectorial expansion is the asymptotic expansion
 `Asymptotics.HasAsymptoticExpansion` in the scale `exp (n ζ)` along every closed proper
 subsector. -/
@@ -121,11 +140,14 @@ private lemma norm_cexp_mul_cexp_add (r : ℝ) (a μ ζ : ℂ) :
     ‖cexp (a * cexp (-(r * ζ)) + μ * ζ)‖ =
       Real.exp (Real.exp (-(r * ζ.re)) * (a * cexp (-(r * ζ.im * I))).re +
         (μ.re * ζ.re - μ.im * ζ.im)) := by
-  have h : -((r : ℂ) * ζ) = ((-(r * ζ.re) : ℝ) : ℂ) + -(r * ζ.im * I) := by
+  -- `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the unimodular `exp (-i r im ζ)`
+  have h : a * cexp (-(r * ζ)) = (Real.exp (-(r * ζ.re)) : ℂ) * (a * cexp (-(r * ζ.im * I))) := by
+    rw [mul_left_comm, ofReal_exp, ← exp_add]
+    congr 2
     conv_lhs => rw [← re_add_im ζ]
     push_cast
     ring
-  rw [norm_exp, h, exp_add, ← ofReal_exp, mul_left_comm, add_re, re_ofReal_mul, mul_re μ ζ]
+  rw [norm_exp, add_re, h, re_ofReal_mul, mul_re μ ζ]
 
 /-- Necessity in `TauCeti.isFlat_cexp_iff`: if `exp (a exp (-r ζ) + μ ζ)` is `O(exp (N ζ))` for
 every `N` along the closed arc `[φ₁, φ₂]`, then `re (a exp (-i r φ)) < 0` on the arc; along a ray
@@ -150,7 +172,7 @@ private lemma re_neg_of_isFlat_cexp {r : ℝ} {a μ : ℂ} {φ₁ φ₂ : ℝ}
   have h1 : C * Real.exp (N * x) < Real.exp (μ.re * x - μ.im * φ) := by
     calc C * Real.exp (N * x) < Real.exp ((μ.re - N) * x - μ.im * φ) * Real.exp (N * x) :=
           mul_lt_mul_of_pos_right hx2 (Real.exp_pos _)
-      _ = Real.exp (μ.re * x - μ.im * φ) := by rw [← Real.exp_add]; ring_nf
+      _ = Real.exp (μ.re * x - μ.im * φ) := by rw [← Real.exp_add]; congr 1; ring
   have h2 : Real.exp (μ.re * x - μ.im * φ) ≤ Real.exp (Real.exp (-(r * x)) *
       (a * cexp (-(r * φ * I))).re + (μ.re * x - μ.im * φ)) :=
     Real.exp_le_exp.2 (le_add_of_nonneg_left (mul_nonneg (Real.exp_pos _).le (not_lt.1 hneg)))
