@@ -41,6 +41,7 @@ transformations, are proved.
 
 ## Main statements
 
+* `Complex.ofReal_ordinaryHypergeometric`: the real and the complex `₂F₁` agree at real arguments.
 * `TauCeti.one_le_radius_ordinaryHypergeometricSeries`: the radius of convergence of
   `ordinaryHypergeometricSeries 𝔸 a b c` is at least `1`.
 * `TauCeti.analyticOnNhd_ordinaryHypergeometric`: `₂F₁ a b c` is analytic on the open unit ball.
@@ -116,6 +117,18 @@ theorem ordinaryHypergeometric_eq_ofScalarsSum {𝕂 𝔸 : Type*} [Field 𝕂] 
     (₂F₁ a b c : 𝔸 → 𝔸) =
       FormalMultilinearSeries.ofScalarsSum (ordinaryHypergeometricCoefficient a b c) :=
   rfl
+
+/-- The real and the complex `₂F₁` agree at real parameters and argument. Both are the sum of the
+same series, so this needs no convergence. -/
+@[simp, norm_cast]
+theorem _root_.Complex.ofReal_ordinaryHypergeometric (a b c x : ℝ) :
+    ((₂F₁ a b c x : ℝ) : ℂ) = ₂F₁ (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) := by
+  have h (n : ℕ) (y : ℝ) :
+      (((ascPochhammer ℝ n).eval y : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (y : ℂ) :=
+    ((ascPochhammer_eval₂ Complex.ofRealHom n y).trans
+      (Polynomial.eval₂_at_apply Complex.ofRealHom y)).symm
+  simp only [ordinaryHypergeometric_eq_tsum, Complex.ofReal_tsum, smul_eq_mul, Complex.ofReal_mul,
+    Complex.ofReal_inv, Complex.ofReal_natCast, Complex.ofReal_pow, h]
 
 /-- The coefficient `cₙ` of `₂F₁(a, b; c; ·)` written as the quotient
 `(a)ₙ (b)ₙ / ((c)ₙ n!)`, the form in which DLMF 15.2.1 prints the terms of the series. -/
