@@ -23,7 +23,8 @@ import Mathlib.Tactic.NormNum
 Every finite colouring of the positive integers has `m` distinct positive integers all of whose
 nonempty subset sums have one colour (Folkman, Rado and Sanders). We derive it from Deuber's
 theorem for `(m, 1, 1)`-sets: the subset sum `∑ i ∈ I, x i` of the generators lies in the row of
-`min I`, and positivity of the set makes the generators superincreasing, hence distinct.
+`min I` (`finsetSum_mem_mpcRow`), and positivity of the set makes the generators superincreasing,
+hence distinct.
 
 ## Main definitions
 
@@ -33,7 +34,6 @@ theorem for `(m, 1, 1)`-sets: the subset sum `∑ i ∈ I, x i` of the generator
 
 ## Main results
 
-* `TauCeti.sum_mem_mpcRow_min'`: a nonempty subset sum lies in the row of its least index.
 * `TauCeti.exists_superincreasing_finsetSum_mono`: the strong form, with superincreasing generators
   and total at most `mpcNumber m 1 1 κ`.
 * `TauCeti.exists_finsetSum_color_eq_of_min_eq`: the min-colour form, with total at most
@@ -87,33 +87,23 @@ theorem IsFolkmanBound.mono {M : ℕ} (h : IsFolkmanBound m κ n) (hnM : n ≤ M
   obtain ⟨x, hx, hpos, hsum, hχ⟩ := h χ
   exact ⟨x, hx, hpos, hsum.trans hnM, hχ⟩
 
-/-- **Subset sums lie in rows**: the sum of the generators over a nonempty `I` lies in the row of
-`min I` of the `(m, 1, 1)`-set. -/
-theorem sum_mem_mpcRow_min' (x : Fin m → ℤ) (I : Finset (Fin m)) (hI : I.Nonempty) :
-    ∑ i ∈ I, x i ∈ mpcRow 1 1 x (I.min' hI) := by
-  classical
-  refine mem_mpcRow.2 ⟨fun i ↦ if i ∈ I then 1 else 0, fun i hi ↦ ?_, by simp [I.min'_mem hI],
-    fun i _ ↦ by dsimp only; split_ifs <;> norm_num, ?_⟩
-  · exact ite_eq_right_iff.2 fun h ↦ absurd (I.min'_le i h) (not_le.2 hi)
-  · simp only [ite_mul, one_mul, zero_mul, sum_ite_mem, univ_inter]
-
 /-- Superincreasing families of naturals are strictly decreasing. -/
 theorem strictAnti_of_sum_Ioi_lt {x : Fin m → ℕ} (hx : ∀ i, ∑ j ∈ Ioi i, x j < x i) :
     StrictAnti x := fun i _ hij ↦
   (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_Ioi.2 hij)).trans_lt (hx i)
 
-/-- The generators of an `(m, 1, 1)`-set inside `[1, n]` are superincreasing positive integers whose
-nonempty subset sums lie in `[1, n]`. -/
+/-- The generators of an `(m, 1, 1)`-set inside `[1, n]` are the casts of superincreasing positive
+integers with total at most `n`. -/
 theorem exists_natCast_eq_of_forall_mem_mpcSet {x : Fin m → ℤ}
     (hx : ∀ z ∈ mpcSet 1 1 x, 1 ≤ z ∧ z ≤ n) :
-    ∃ y : Fin m → ℕ, (∀ i, (y i : ℤ) = x i) ∧ (∀ i, 0 < y i) ∧
-      (∀ i, ∑ j ∈ Ioi i, y j < y i) ∧ ∑ i, y i ≤ n := by
+    ∃ y : Fin m → ℕ, (∀ K : Finset (Fin m), ((∑ i ∈ K, y i : ℕ) : ℤ) = ∑ i ∈ K, x i) ∧
+      (∀ i, 0 < y i) ∧ (∀ i, ∑ j ∈ Ioi i, y j < y i) ∧ ∑ i, y i ≤ n := by
   have hpos := lt_of_mpcSet_pos fun z hz ↦ (hx z hz).1
   have hy (i : Fin m) : ((x i).toNat : ℤ) = x i := Int.toNat_of_nonneg (hpos i).1.le
   have hsum (I : Finset (Fin m)) : ((∑ i ∈ I, (x i).toNat : ℕ) : ℤ) = ∑ i ∈ I, x i := by
     rw [Nat.cast_sum]
     exact sum_congr rfl fun i _ ↦ hy i
-  refine ⟨fun i ↦ (x i).toNat, hy, fun i ↦ Int.lt_toNat.2 (hpos i).1, fun i ↦ ?_, ?_⟩
+  refine ⟨fun i ↦ (x i).toNat, hsum, fun i ↦ Int.lt_toNat.2 (hpos i).1, fun i ↦ ?_, ?_⟩
   · have h := (hpos i).2
     simp only [Nat.cast_one, one_mul] at h
     have h' := (hsum (Ioi i)).trans_lt h
@@ -122,7 +112,7 @@ theorem exists_natCast_eq_of_forall_mem_mpcSet {x : Fin m → ℤ}
   · rcases (univ : Finset (Fin m)).eq_empty_or_nonempty with he | he
     · simp [he]
     · exact_mod_cast (hsum univ).trans_le
-        (hx _ (mpcRow_subset_mpcSet x _ (sum_mem_mpcRow_min' x univ he))).2
+        (hx _ (mpcRow_subset_mpcSet x _ (finsetSum_mem_mpcRow le_rfl x univ he))).2
 
 /-- From an `(m, 1, 1)` bound: superincreasing generators with total at most `n` and all nonempty
 subset sums of one colour. -/
@@ -132,12 +122,9 @@ theorem IsMPCBound.exists_superincreasing (h : IsMPCBound m 1 1 κ n) (χ : ℕ 
   obtain ⟨x, hx, hχ⟩ := isMPCBound_iff.1 h χ
   obtain ⟨y, hy, hpos, hsup, hsum⟩ := exists_natCast_eq_of_forall_mem_mpcSet hx
   refine ⟨y, hpos, hsup, hsum, fun I J hI hJ ↦ ?_⟩
-  have hcast (K : Finset (Fin m)) : ∑ i ∈ K, x i = ((∑ i ∈ K, y i : ℕ) : ℤ) := by
-    rw [Nat.cast_sum]
-    exact sum_congr rfl fun i _ ↦ (hy i).symm
-  have := hχ _ (mpcRow_subset_mpcSet x _ (sum_mem_mpcRow_min' x I hI))
-    _ (mpcRow_subset_mpcSet x _ (sum_mem_mpcRow_min' x J hJ))
-  rwa [hcast I, hcast J, Int.toNat_natCast, Int.toNat_natCast] at this
+  have := hχ _ (mpcRow_subset_mpcSet x _ (finsetSum_mem_mpcRow le_rfl x I hI))
+    _ (mpcRow_subset_mpcSet x _ (finsetSum_mem_mpcRow le_rfl x J hJ))
+  rwa [← hy I, ← hy J, Int.toNat_natCast, Int.toNat_natCast] at this
 
 /-- From a row-monochromatic `(m, 1, 1)` bound: superincreasing generators with total at most `n`
 such that the colour of a nonempty subset sum depends only on its least index. -/
@@ -148,11 +135,8 @@ theorem IsMPCRowMonoBound.exists_superincreasing (h : IsMPCRowMonoBound m 1 1 κ
   obtain ⟨x, hx, hχ⟩ := isMPCRowMonoBound_iff.1 h χ
   obtain ⟨y, hy, hpos, hsup, hsum⟩ := exists_natCast_eq_of_forall_mem_mpcSet hx
   refine ⟨y, hpos, hsup, hsum, fun I J hI hJ hIJ ↦ ?_⟩
-  have hcast (K : Finset (Fin m)) : ∑ i ∈ K, x i = ((∑ i ∈ K, y i : ℕ) : ℤ) := by
-    rw [Nat.cast_sum]
-    exact sum_congr rfl fun i _ ↦ (hy i).symm
-  have := hχ _ _ (sum_mem_mpcRow_min' x I hI) _ (hIJ ▸ sum_mem_mpcRow_min' x J hJ)
-  rwa [hcast I, hcast J, Int.toNat_natCast, Int.toNat_natCast] at this
+  have := hχ _ _ (finsetSum_mem_mpcRow le_rfl x I hI) _ (hIJ ▸ finsetSum_mem_mpcRow le_rfl x J hJ)
+  rwa [← hy I, ← hy J, Int.toNat_natCast, Int.toNat_natCast] at this
 
 /-- An `(m, 1, 1)` bound is a Folkman bound. -/
 theorem IsMPCBound.isFolkmanBound (h : IsMPCBound m 1 1 κ n) : IsFolkmanBound m κ n := fun χ ↦ by
