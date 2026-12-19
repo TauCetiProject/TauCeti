@@ -102,6 +102,9 @@ modulo an operator `L²(M, μ) → H^{s d}(M)` for `s d < min N K`
   `TauCeti.exists_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix_eq_neg`,
   `TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`: the
   same properties for the resolvent parametrix of the expansions.
+* `TauCeti.chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`: read in
+  `H^{-m'}(M)`, `m' ≥ max 0 (-d)`, it is `-z⁻¹` times the chart quantization of the symbols
+  `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)`.
 * `exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add` in
   the namespace `TauCeti`: it is a right parametrix of `P - z` on the Sobolev scale, with
   remainders bounded uniformly in all `z ≠ 0` whose reciprocals lie in the parameter sets.
@@ -460,6 +463,40 @@ theorem exists_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametr
     (fun i ↦ WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
       (hp := hp i) (a := b i) N) hφ
     fun _ hz ↦ chartSobolevExpansionResolventParametrix_eq_chartSobolevExtension he φ ψ₁ θ hp b N hz
+
+/-- **The resolvent parametrix of an expansion in a negative Sobolev space.** For a spectral
+parameter `z` whose reciprocal lies in every parameter set and an order `m' ≥ max 0 (-d)`, the
+resolvent
+parametrix of an expansion on the Sobolev scale, followed by the inclusion `H^d(M) ⊆ H^{-m'}(M)`,
+is `-z⁻¹` times the chart quantization `H⁰(M) → H^{-m'}(M)` of the symbols `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` viewed
+with order `m'`, where `Bₙ,ᵢ` is the truncated parametrix of `1 - r (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)`. In this
+form the Balakrishnan integral of the parametrices is computed by
+`TauCeti.exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_comp_eq_sub`. -/
+theorem chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {m' : ℝ} (hm' : 0 ≤ m')
+    (hdm' : -d ≤ m') {z : ℂ} (hz : ∀ i, z⁻¹ ∈ R i) :
+    chartSobolevInclusion he φ (by linarith : (0 : ℝ) - m' ≤ d) ∘L
+        chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N z =
+      (-z⁻¹) • chartSobolevQuantization he φ θ φ
+        (fun i ↦ Symbol.inclusion (by linarith : (0 + 0 : ℝ) ≤ m')
+          (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+            (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
+              ((ψ₁ i).contDiff.smul contDiff_const))).comp
+                (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
+                  N)).eval z⁻¹))
+        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval _
+          (ψ₁ i).hasCompactSupport.isCompact (fun _ hx ξ r ↦
+            WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+              (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by linarith)) 0 := by
+  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
+  rw [ContinuousLinearMap.comp_apply,
+    chartSobolevExpansionResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp b N hφ hz,
+    smul_apply, chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
+    patchedExpansionRightNormalizedResolventParametrix_def]
+  simp only [LinearMap.rangeClosureMap_toRangeClosure, map_smul]
+  congr 2
+  simp only [patchedSymbolQuantization_apply, Symbol.coefficient_inclusion,
+    WeakParameterSymbol.eval_eq_toSymbol _ (hz _)]
 
 /-- **Continuity of the resolvent parametrix of an expansion in the spectral parameter.** For
 `ρ < d`, the resolvent parametrix of an expansion on the Sobolev scale, followed by the inclusion
