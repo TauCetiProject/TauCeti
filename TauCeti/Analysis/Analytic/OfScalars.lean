@@ -560,8 +560,7 @@ theorem eq_of_forall_norm_lt_hasSum_mul_pow {𝕜 : Type*} [NontriviallyNormedFi
   have series {c : ℕ → 𝕜} (hc : ∀ z, ‖z‖ < r → HasSum (fun n ↦ c n * z ^ n) (f z)) :
       HasFPowerSeriesAt f (ofScalars 𝕜 c) 0 := by
     refine ⟨‖z₀‖₊, ?_, by simpa using hz₀, fun {z} hz ↦ ?_⟩
-    · exact (ofScalars 𝕜 c).le_radius_of_tendsto (l := 0)
-        (by simpa [ofScalars_norm] using (hc z₀ hz₀r).summable.tendsto_atTop_zero.norm)
+    · exact FormalMultilinearSeries.le_radius_ofScalars_of_summable_at (hc z₀ hz₀r).summable
     · have hz' : ‖z‖ < r := by
         rw [Metric.mem_eball, edist_zero_right, eNorm_lt_coe] at hz
         exact (NNReal.coe_lt_coe.2 hz).trans hz₀r
