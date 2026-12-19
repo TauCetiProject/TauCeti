@@ -11,7 +11,7 @@ public import Mathlib.Probability.Process.Kolmogorov
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 
-import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 import TauCeti.Probability.Process.Kolmogorov.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
@@ -27,7 +27,7 @@ The finite-dimensional laws are indexed directly by finite sets of nonnegative r
 contained in the time set. Their single-coordinate Gaussian laws, increment laws, covariance
 and `IsGaussianProcess` property are available for arbitrary processes with these laws.
 
-The construction uses `Set.exists_measurePreserving_finset_of_countable`
+The construction uses `Set.exists_measurePreserving_finset`
 and `ProbabilityTheory.isKolmogorovProcess_of_hasLaw_sub_gaussianReal`.
 See Karatzas–Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
 Chapter 2, §2, for the Gaussian skeleton construction.
@@ -108,7 +108,7 @@ theorem exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProces
           (BrownianReal.projectiveFamily I)) ∧
       ∀ ⦃n : ℕ⦄, n ≠ 0 →
         IsKolmogorovProcess (fun (t : S) (x : S → ℝ) ↦ x t) P (2 * n : ℕ) n (2 * n - 1)‼ := by
-  obtain ⟨P, hprob, hP⟩ := S.exists_measurePreserving_finset_of_countable (X := fun _ ↦ ℝ)
+  obtain ⟨P, hprob, hP⟩ := S.exists_measurePreserving_finset (X := fun _ ↦ ℝ)
     BrownianReal.projectiveFamily BrownianReal.isProjectiveMeasureFamily_projectiveFamily
   refine ⟨P, hprob, hP, fun _ hn ↦ isKolmogorovProcess_of_hasLaw_sub_gaussianReal
     (fun t ↦ measurable_pi_apply t) ?_ hn⟩
