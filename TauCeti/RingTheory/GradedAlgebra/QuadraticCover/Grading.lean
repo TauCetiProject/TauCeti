@@ -214,6 +214,16 @@ variable (h : Function.Bijective G.quadraticCoverEval)
     G.gradedQuadraticCoverEvalInv h (G.quadraticCoverEval x) = x :=
   AlgEquiv.ofBijective_symm_apply_apply G.quadraticCoverEval h x
 
+/-- The graded inverse sends a degree-zero element to the base of the cover. -/
+@[simp] theorem gradedQuadraticCoverEvalInv_base (s : G.piece 0) :
+    G.gradedQuadraticCoverEvalInv h s.val = G.quadraticCoverBase s := by
+  rw [← G.quadraticCoverEval_base s, G.gradedQuadraticCoverEvalInv_quadraticCoverEval]
+
+/-- The graded inverse sends a degree-one element to the corresponding generator. -/
+@[simp] theorem gradedQuadraticCoverEvalInv_generator (v : G.piece 1) :
+    G.gradedQuadraticCoverEvalInv h v.val = G.quadraticCoverGenerator v := by
+  rw [← G.quadraticCoverEval_generator v, G.gradedQuadraticCoverEvalInv_quadraticCoverEval]
+
 /-- Evaluation composed with its graded inverse is the graded identity on the algebra. -/
 @[simp] theorem gradedQuadraticCoverEval_comp_gradedQuadraticCoverEvalInv :
     G.gradedQuadraticCoverEval.comp (G.gradedQuadraticCoverEvalInv h) =
