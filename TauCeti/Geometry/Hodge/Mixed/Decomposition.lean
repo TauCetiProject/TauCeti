@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hodge.Mixed.DeligneSplitting
-public import TauCeti.Geometry.Hodge.Mixed.Graded
+public import TauCeti.Geometry.Hodge.Mixed.Graded.Basic
 import TauCeti.Order.CompactlyGenerated
 
 /-!
@@ -21,8 +21,8 @@ of total degree at most `k`,
 `W_k = ⨆_{p + q ≤ k} I^{p,q}`.
 
 Everything runs through the comparison of `I^{p,q}` with the pure Hodge structure carried by the
-graded piece `gr^W_{p+q}`, built in `TauCeti/Geometry/Hodge/Mixed/Graded.lean`. Three facts drive
-it.
+graded piece `gr^W_{p+q}`, built in `TauCeti/Geometry/Hodge/Mixed/Graded/Basic.lean`. Three facts
+drive it.
 
 * `I^{p,q}` meets `W_{p+q-1}` trivially. A vector of `I^{p,q} ∩ W_m` with `m < p + q` lies in
   `F^p`, and lies in `conj F^{m+1-p}` modulo `W_{m-1}`; its class in `gr^W_m` therefore lies in
