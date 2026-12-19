@@ -33,6 +33,10 @@ So `I` is as smooth as `h`, across the turning point `ζ = 0` too.
 ## Main results
 
 * `TauCeti.turningPointAverage_eq_integral`: the formula `I(ζ) = 2 ∫₀¹ h(s² ζ) ds`.
+* `TauCeti.turningPointAverage_smul`, `TauCeti.turningPointAverage_neg`,
+  `TauCeti.turningPointAverage_add`, `TauCeti.turningPointAverage_sub`: linearity in `h`.
+* `TauCeti.sqrt_mul_turningPointAverage`, `TauCeti.sqrt_neg_mul_turningPointAverage`: the
+  integrals `√|ζ| I(ζ)` on the two sides of `0`.
 * `TauCeti.hasDerivAt_sqrt_mul_turningPointAverage_of_pos`,
   `TauCeti.hasDerivAt_sqrt_neg_mul_turningPointAverage_of_neg`: the characterizing derivatives
   `d/dζ (√|ζ| I(ζ)) = ± h(ζ) / √|ζ|` for `ζ ≷ 0`, where `h` is continuous.
@@ -134,6 +138,38 @@ theorem turningPointAverage_eq_integral (h : ℝ → ℂ) (ζ : ℝ) :
 theorem turningPointAverage_const (c : ℂ) (ζ : ℝ) : turningPointAverage (fun _ ↦ c) ζ = 2 * c := by
   simp [turningPointAverage_eq_integral]
 
+/-- The average is homogeneous: `I(c h) = c I(h)`. -/
+@[simp]
+theorem turningPointAverage_smul (c : ℂ) (h : ℝ → ℂ) (ζ : ℝ) :
+    turningPointAverage (c • h) ζ = c • turningPointAverage h ζ := by
+  simp only [turningPointAverage_eq_integral, Pi.smul_apply, smul_eq_mul,
+    intervalIntegral.integral_const_mul]
+  ring
+
+/-- The average of `-h` is `-I(h)`. -/
+@[simp]
+theorem turningPointAverage_neg (h : ℝ → ℂ) (ζ : ℝ) :
+    turningPointAverage (-h) ζ = -turningPointAverage h ζ := by
+  simp [turningPointAverage_eq_integral]
+
+/-- The average is additive at `ζ` when `s ↦ h₁(s² ζ)` and `s ↦ h₂(s² ζ)` are integrable on
+`[0, 1]`, for instance when `h₁` and `h₂` are continuous between `0` and `ζ`. -/
+theorem turningPointAverage_add {h₁ h₂ : ℝ → ℂ}
+    (hh₁ : IntervalIntegrable (fun s ↦ h₁ (s ^ 2 * ζ)) volume 0 1)
+    (hh₂ : IntervalIntegrable (fun s ↦ h₂ (s ^ 2 * ζ)) volume 0 1) :
+    turningPointAverage (h₁ + h₂) ζ = turningPointAverage h₁ ζ + turningPointAverage h₂ ζ := by
+  simp only [turningPointAverage_eq_integral, Pi.add_apply,
+    intervalIntegral.integral_add hh₁ hh₂, mul_add]
+
+/-- The average of a difference, under the integrability hypotheses of
+`turningPointAverage_add`. -/
+theorem turningPointAverage_sub {h₁ h₂ : ℝ → ℂ}
+    (hh₁ : IntervalIntegrable (fun s ↦ h₁ (s ^ 2 * ζ)) volume 0 1)
+    (hh₂ : IntervalIntegrable (fun s ↦ h₂ (s ^ 2 * ζ)) volume 0 1) :
+    turningPointAverage (h₁ - h₂) ζ = turningPointAverage h₁ ζ - turningPointAverage h₂ ζ := by
+  simp only [turningPointAverage_eq_integral, Pi.sub_apply,
+    intervalIntegral.integral_sub hh₁ hh₂, mul_sub]
+
 /-- `√ζ I(ζ) = ∫₀^ζ h(v) v ^ (-1/2) dv`. For `ζ ≤ 0` both sides are `0`, since `√v = 0` for
 `v ≤ 0`. -/
 theorem sqrt_mul_turningPointAverage (h : ℝ → ℂ) (ζ : ℝ) :
@@ -147,6 +183,17 @@ theorem sqrt_mul_turningPointAverage (h : ℝ → ℂ) (ζ : ℝ) :
       zero_mul]
   · have hsqrt : ((√ζ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 hζ).ne'
     rw [turningPointAverage_of_pos hζ, mul_inv_cancel_left₀ hsqrt]
+
+/-- `√(-ζ) I(ζ) = ∫_ζ^0 h(v) (-v) ^ (-1/2) dv`, the counterpart of
+`sqrt_mul_turningPointAverage` for `ζ < 0`. For `ζ ≥ 0` both sides are `0`. -/
+theorem sqrt_neg_mul_turningPointAverage (h : ℝ → ℂ) (ζ : ℝ) :
+    ((√(-ζ) : ℝ) : ℂ) * turningPointAverage h ζ = ∫ v in ζ..0, h v / ((√(-v) : ℝ) : ℂ) := by
+  have hpos := sqrt_mul_turningPointAverage (fun v ↦ h (-v)) (-ζ)
+  rw [turningPointAverage_comp_neg, neg_neg] at hpos
+  have hrefl := intervalIntegral.integral_comp_neg (a := 0) (b := -ζ)
+    fun v ↦ h v / ((√(-v) : ℝ) : ℂ)
+  simp only [neg_neg, neg_zero] at hrefl
+  rw [hpos, hrefl]
 
 /-- **The derivative of the average for `ζ > 0`.** If `h` is continuous on `[0, b)` and
 `0 < ζ < b`, then `√ζ I(ζ)` has derivative `h(ζ) / √ζ` at `ζ`. -/
