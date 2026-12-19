@@ -218,7 +218,7 @@ private lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I'.support.compl �
     (A E).hom ≫ V.map (S.map f) = V.map f ≫ (A F).hom ↔
       R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
   simp only [CategoryTheory.Functor.map_comp]
-  exact Iso.naturality_iff_of_trans (enlargeLeftIso h)
+  exact Iso.trans_app_naturality_iff (enlargeLeftIso h)
     (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (enlargeLeftIso h).symm)
     ((FiniteLocallyFreeSheaf.pullback _).mapIso E.iso)
     ((FiniteLocallyFreeSheaf.pullback _).mapIso F.iso) f
@@ -269,7 +269,7 @@ using the pullback composition comparison on the source and target sheaves. -/
 
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Faithful where
-  map_injective h' := hom_ext (by simpa [enlarge] using congrArg (fun f ↦ f.hom.hom) h')
+  map_injective h' := hom_ext (by simpa using congrArg (fun f ↦ f.hom.hom) h')
 
 instance enlarge_additive {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Additive where
@@ -291,8 +291,8 @@ theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.suppo
 def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (hI' : I'.IsEffectiveCartier) :
     (enlarge σ h).FullyFaithful :=
-  @Functor.FullyFaithful.ofFullyFaithful _ _ _ _ (enlarge σ h) (enlarge_full σ h hI')
-    (enlarge_faithful σ h)
+  haveI := enlarge_full σ h hI'
+  Functor.FullyFaithful.ofFullyFaithful _
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `I`. -/
 abbrev enlargeMulLeft (I J : X.IdealSheafData) :
@@ -317,6 +317,30 @@ private def pullbackLeftIso {X X' : Scheme.{u}} (h : X' ⟶ X) (I : X.IdealSheaf
   (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
     ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
 
+private lemma pullback_comm_iff {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
+    (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
+    {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf) :
+    let R := FiniteLocallyFreeSheaf.pullback
+      (h.resLE I.support.compl (I.comap h).support.compl (I.compl_support_comap h).le)
+    let U := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
+    let V := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)
+    let S := FiniteLocallyFreeSheaf.pullback σ
+    let T := FiniteLocallyFreeSheaf.pullback σ'
+    let H := FiniteLocallyFreeSheaf.pullback h
+    let c := pullbackLeftIso h I
+    let d := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm
+    let A := fun M : RelativeDifferenceConnection σ I ↦
+      c.app M.sheaf ≪≫ R.mapIso M.iso ≪≫ c.symm.app (S.obj M.sheaf) ≪≫ V.mapIso (d.app M.sheaf)
+    (A E).hom ≫ V.map (T.map (H.map f)) = V.map (H.map f) ≫ (A F).hom ↔
+      R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
+  simp only [CategoryTheory.Functor.map_comp]
+  exact (Iso.trans_app_naturality_iff (pullbackLeftIso h I)
+      ((Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (pullbackLeftIso h I).symm) ≪≫
+        Functor.isoWhiskerRight (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm
+          (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)))
+      ((FiniteLocallyFreeSheaf.pullback _).mapIso E.iso)
+      ((FiniteLocallyFreeSheaf.pullback _).mapIso F.iso) f)
+
 /-- Pullback of relative difference connections along an equivariant morphism `h : X' ⟶ X`
 satisfying `h ≫ σ = σ' ≫ h`. -/
 def pullback {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
@@ -330,14 +354,8 @@ def pullback {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)).mapIso
         ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm.app E.sheaf))
   map f := homMk ((FiniteLocallyFreeSheaf.pullback h).map f.hom.hom)
-    ((Iso.naturality_iff_of_trans (pullbackLeftIso h I)
-      ((Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (pullbackLeftIso h I).symm) ≪≫
-        Functor.isoWhiskerRight (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm
-          (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)))
-      ((FiniteLocallyFreeSheaf.pullback _).mapIso _)
-      ((FiniteLocallyFreeSheaf.pullback _).mapIso _) f.hom.hom).mpr (by
-        simp only [Functor.comp_map, Functor.mapIso_hom, ← CategoryTheory.Functor.map_comp,
-          (comm f)]))
+    ((pullback_comm_iff h hcomm I (E := _) (F := _) f.hom.hom).mpr
+      (congrArg (FiniteLocallyFreeSheaf.pullback _).map (comm f)))
   map_id _ := hom_ext (CategoryTheory.Functor.map_id _ _)
   map_comp _ _ := hom_ext (CategoryTheory.Functor.map_comp _ _ _)
 

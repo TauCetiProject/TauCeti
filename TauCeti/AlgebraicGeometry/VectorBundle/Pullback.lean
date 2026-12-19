@@ -69,12 +69,9 @@ theorem hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
   have hres : (restrictFunctor jW).map ((restrictFunctor W.ι).map φ₁ ≫ isoN.hom) =
       (restrictFunctor jW).map ((restrictFunctor W.ι).map φ₂ ≫ isoN.hom) := by
     simp only [Functor.map_comp]
-    congr 1
     have hcomp := (restrictFunctorComp jW W.ι).symm ≪≫
       restrictFunctorCongr (morphismRestrict_ι j W) ≪≫ restrictFunctorComp (j ⁻¹ᵁ W).ι j
-    exact (NatIso.naturality_2 hcomp φ₁).symm.trans <| (congrArg (fun ψ ↦
-      hcomp.hom.app M ≫ (restrictFunctor (j ⁻¹ᵁ W).ι).map ψ ≫ hcomp.inv.app N) h).trans
-        (NatIso.naturality_2 hcomp φ₂)
+    rw [← NatIso.naturality_2 hcomp φ₁, h, NatIso.naturality_2 hcomp φ₂]
   exact (cancel_mono isoN.hom).mp (free_hom_ext_of_restrictFunctor_map_eq jW hres)
 
 end

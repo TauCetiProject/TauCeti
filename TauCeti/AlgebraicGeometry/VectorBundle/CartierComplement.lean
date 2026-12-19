@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.VectorBundle.Pullback
 
 /-!
@@ -36,7 +37,7 @@ theorem pullback_homOfLE_faithful_of_isEffectiveCartier {X : Scheme.{u}}
     (pullback (X.homOfLE h)).Faithful := by
   have : IsAffineHom (Scheme.Opens.ι I'.support.compl) :=
     I'.isAffineHom_support_compl_ι_of_locallyPrincipal hI'.locallyPrincipal
-  have := Scheme.IdealSheafData.quasiCompact_homOfLE_compl_support h
+  have := Scheme.quasiCompact_homOfLE h
   have := hI'.isSchemeTheoreticallyDominant_homOfLE_compl_support h
   exact pullback_faithful_of_isSchemeTheoreticallyDominant _
 

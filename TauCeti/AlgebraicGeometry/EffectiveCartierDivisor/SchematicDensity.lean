@@ -110,15 +110,6 @@ theorem IsEffectiveCartier.isOpen_support_iff (hI : I.IsEffectiveCartier) :
   · rw [h, support_top, Closeds.coe_bot]
     exact isOpen_empty
 
-/-- A quasi-compact complement is quasi-compact over any larger open complement. -/
-theorem quasiCompact_homOfLE_compl_support [QuasiCompact (Scheme.Opens.ι I.support.compl)]
-    {J : X.IdealSheafData} (h : I.support.compl ≤ J.support.compl) :
-    QuasiCompact (X.homOfLE h) := by
-  have : QuasiCompact (X.homOfLE h ≫ Scheme.Opens.ι J.support.compl) := by
-    rw [X.homOfLE_ι]
-    infer_instance
-  exact QuasiCompact.of_comp _ (Scheme.Opens.ι J.support.compl)
-
 /-- The Cartier complement is schematically dense in any larger open complement. -/
 theorem IsEffectiveCartier.isSchemeTheoreticallyDominant_homOfLE_compl_support
     (hI : I.IsEffectiveCartier) {J : X.IdealSheafData} (h : I.support.compl ≤ J.support.compl) :
