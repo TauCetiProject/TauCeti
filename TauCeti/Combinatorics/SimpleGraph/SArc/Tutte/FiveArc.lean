@@ -57,7 +57,7 @@ private def segStab (k : ℤ) (d : ℕ) : Subgroup (G ≃g G) where
 private theorem segStab_eq_sArcStabilizer (k : ℤ) (d : ℕ) (hd : d ≤ s) :
     D.segStab k d = G.sArcStabilizer (D.arc k d hd) := by
   exact Subgroup.ext fun φ => by
-    simp only [segStab, arc, mem_sArcStabilizer, Subgroup.mem_mk, Set.mem_setOf_eq]
+    simp only [segStab, arc, mem_sArcStabilizer]; rfl
 
 private theorem mem_segStab_iff {k : ℤ} {d : ℕ} {φ : G ≃g G} :
     φ ∈ D.segStab k d ↔ ∀ j : ℤ, k ≤ j → j ≤ k + d → φ (D.x j) = D.x j := by
@@ -130,7 +130,8 @@ private theorem exists_shunt [G.LocallyFinite] (hG : G.Connected) (h3 : G.IsRegu
       have hn' : n < s := by omega
       have hstep : h (α ⟨n, by omega⟩) = α ⟨n + 1, hn⟩ := by
         have h1 := congrFun hh ⟨n, by omega⟩
-        have h2 : β ⟨n, by omega⟩ = α ⟨n + 1, hn⟩ := Fin.snoc_castSucc α w ⟨n + 1, hn⟩
+        have h2 : β ⟨n, by omega⟩ = α ⟨n + 1, hn⟩ :=
+          Fin.snoc_castSucc (α := fun _ => V) α w ⟨n + 1, hn⟩
         exact h1.trans h2
       rw [Nat.cast_add, Nat.cast_one, zpow_add, zpow_one]
       have hcomm : h ^ (n : ℤ) * h = h * h ^ (n : ℤ) := by
@@ -708,8 +709,8 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
     have : Fintype (D.segStab 0 1) := Fintype.ofFinite _
     have hpow : (⟨r₁, hmem⟩ : D.segStab 0 1) ^ (2 ^ 6) = 1 := by
       rw [← hc01, Nat.card_eq_fintype_card]; exact pow_card_eq_one
-    have h1 : r₁ ^ (2 ^ 6) = 1 := congrArg Subtype.val hpow
-    have hpow1 : (⟨r₁, hr₁_mem⟩ : D.segStab 1 0) ^ (2 ^ 6) = 1 := Subtype.ext h1
+    have h1 : r₁ ^ (2 ^ 6) = 1 := by simpa using congrArg Subtype.val hpow
+    have hpow1 : (⟨r₁, hr₁_mem⟩ : D.segStab 1 0) ^ (2 ^ 6) = 1 := Subtype.ext (by simpa using h1)
     have hord_dvd : orderOf (⟨r₁, hr₁_mem⟩ : D.segStab 1 0) ∣ 2 ^ 6 :=
       orderOf_dvd_of_pow_eq_one hpow1
     rw [hr₁_ord] at hord_dvd
@@ -777,7 +778,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
         _ = g * (r * z * r⁻¹) := by group
     have hα : α = false := by
       by_contra hαt
-      have hα1 : α = true := by cases α; · exact absurd rfl hαt; · rfl
+      have hα1 : α = true := by cases α with | false => exact absurd rfl hαt | true => rfl
       subst hα1
       have hc0 := hcomm_all (a 0) (D.segStab_mono le_rfl (by omega) (ha_mem 0))
       rw [heq] at hc0
@@ -801,7 +802,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
         _ = 1 := by rw [hsq 0, mul_one, hsq (-4)]
     have hβ : β = false := by
       by_contra hβt
-      have hβ1 : β = true := by cases β; · exact absurd rfl hβt; · rfl
+      have hβ1 : β = true := by cases β with | false => exact absurd rfl hβt | true => rfl
       subst hα hβ1
       have hc4 := hcomm_all (a (-4)) (D.segStab_mono (by omega) (by omega) (ha_mem (-4)))
       rw [heq] at hc4
@@ -998,7 +999,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
     rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]
   have heq : ({D.x 1, D.x (-1), r⁻¹ (D.x 3)} : Set V) = G.neighborSet (D.x 0) :=
     Set.eq_of_subset_of_ncard_le hsub (by rw [hcard3, hnb3])
-      (G.neighborFinset (D.x 0)).finite_toSet
+      (Set.toFinite _)
   have ha0_m1_mem : a 0 (D.x (-1)) ∈ ({D.x 1, D.x (-1), r⁻¹ (D.x 3)} : Set V) := by
     rw [heq]; change G.Adj (D.x 0) (a 0 (D.x (-1))); rw [← ha0_0]; exact (a 0).map_rel_iff.2 hadj0m1
   rcases ha0_m1_mem with h | h | h
@@ -1109,7 +1110,6 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
     exact Nat.find_min hex_nc hjm ⟨hj1, by omega, hne⟩
   have hm_ge2 : 2 ≤ m := by
     by_contra hlt
-    have hm_eq1 : m = 1 := by omega
     have h1 := ha_comm 0 1 le_rfl (by omega)
     have hempty : Set.Icc (0 + 1 : ℤ) (0 + (1 : ℕ) - 1) = ∅ := by ext x; simp
     rw [hempty, Set.image_empty, Subgroup.closure_empty, Subgroup.mem_bot] at h1
