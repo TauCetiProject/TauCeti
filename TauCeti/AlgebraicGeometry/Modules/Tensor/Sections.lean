@@ -255,6 +255,12 @@ theorem restrictFunctor_μ_app_tmulRight {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenI
 
 /-! ### Tensoring with a global section -/
 
+/-- The composition formula `unitHomEquivTop_comp` for morphisms from `𝟙_ X.Modules`. -/
+theorem unitHomEquivTop_tensorUnit_comp {M N : X.Modules}
+    (f : 𝟙_ X.Modules ⟶ M) (g : M ⟶ N) :
+    N.unitHomEquivTop (f ≫ g) = g.app ⊤ (M.unitHomEquivTop f) :=
+  unitHomEquivTop_comp M f g
+
 /-- Tensor a module sheaf with a global section of another module sheaf. -/
 def tensorWithSection (s : Γ(L, ⊤)) : F ⟶ F ⊗ L :=
   (ρ_ F).inv ≫ F ◁ L.unitHomEquivTop.symm s

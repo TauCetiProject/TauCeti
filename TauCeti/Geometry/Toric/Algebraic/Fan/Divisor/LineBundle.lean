@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sheaf
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Transition
 public import TauCeti.Geometry.Toric.Algebraic.Regular
-import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 /-!
 # Line-bundle structure of Cartier invariant divisors on toric schemes
@@ -99,11 +99,6 @@ def divisorSheafChartTrivializationRestrict {σ τ : Φ.cones} {a : Φ.Ray → �
     (Scheme.Modules.restrictFunctorCongr
       (Φ.specMap_chartRestrictRingHom_comp_affineChartι R (leOfHom f))).app (Φ.divisorSheaf R a)
 
-private theorem unitHomEquivTop_tensorUnit_comp {X : Scheme.{u}} {M N : X.Modules}
-    (f : 𝟙_ X.Modules ⟶ M) (g : M ⟶ N) :
-    N.unitHomEquivTop (f ≫ g) = g.app ⊤ (M.unitHomEquivTop f) :=
-  Scheme.Modules.unitHomEquivTop_comp M f g
-
 private theorem restrict_tildeCartier_eq {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) (f : τ ⟶ σ) :
     (Scheme.Modules.restrictUnitIso (Spec.map (chartRestrictRingHom R (leOfHom f)))).inv ≫
@@ -118,8 +113,8 @@ private theorem restrict_tildeCartier_eq {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
   apply (Scheme.Modules.unitHomEquivTop _).injective
   -- The tensor unit in `Scheme.Modules` unfolds to the unit of the underlying module sheaves.
   refine (congrArg _ (Category.assoc _ _ _).symm).trans ?_
-  refine (unitHomEquivTop_tensorUnit_comp _ _).trans ?_
-  refine (congrArg _ (unitHomEquivTop_tensorUnit_comp _ _)).trans ?_
+  refine (Scheme.Modules.unitHomEquivTop_tensorUnit_comp _ _).trans ?_
+  refine (congrArg _ (Scheme.Modules.unitHomEquivTop_tensorUnit_comp _ _)).trans ?_
   have hunit : (Scheme.Modules.unitHomEquivTop _ (Scheme.Modules.restrictUnitIso g).inv) =
       (1 : Γ(affineChart R Φ.lattice σ, g ''ᵁ ⊤)) :=
     (Scheme.Modules.unitHomEquivTop_apply _ _).trans (map_one (g.appIso ⊤).inv.hom)
@@ -149,13 +144,6 @@ theorem divisorSheafChartTrivializationRestrict_eq {σ τ : Φ.cones} {a : Φ.Ra
   erw [Functor.mapIso_hom, ← Functor.map_comp_assoc,
     Φ.divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom R]
   exact restrict_tildeCartier_eq R hm f
-
-private theorem faceAffineChartRingMap_apply {σ δ : Φ.cones} (h : δ ≤ σ)
-    (x : affineChartRing R Φ.lattice σ.val) :
-    faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le σ.property δ.property h) x =
-      (chartRestrictRingHom R h).hom x :=
-  DFunLike.congr_fun (faceAffineChartRingMap_toRingHom R Φ.lattice
-    (Φ.isFaceOf_of_le σ.property δ.property h)) x
 
 /-- Over any cone `δ ≤ σ ⊓ τ`, passing between the restricted chart trivializations of frames `m`
 on `σ` and `n` on `τ` acts by multiplication by the restricted `cartierTransitionUnit`. -/
@@ -271,7 +259,7 @@ private theorem cartierFrame_compat {τ σ : Φ.cones} (f : τ ⟶ σ) :
         (cartierFrameIso R (fun ρ _ ↦ hm ρ)).hom := by
   apply (Scheme.Modules.unitHomEquivTop _).injective
   -- The glued sheaf lives on the colimit presenting the fan scheme.
-  refine (unitHomEquivTop_tensorUnit_comp _ _).trans ?_
+  refine (Scheme.Modules.unitHomEquivTop_tensorUnit_comp _ _).trans ?_
   have hchart (ρ : Φ.cones) :
       (((Scheme.Modules.pushforward (Φ.affineChartι R ρ)).obj
           (tilde (Φ.coneDivisorSectionsModuleCat R ρ a))).unitHomEquivTop
@@ -281,7 +269,7 @@ private theorem cartierFrame_compat {τ σ : Φ.cones} (f : τ ⟶ σ) :
       tilde.toOpen (Φ.coneDivisorSectionsModuleCat R ρ a) (Φ.affineChartι R ρ ⁻¹ᵁ ⊤)
         (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1) := by
     -- The scheme module unit and pushforward unfold to the sheaves used by the unit map.
-    refine (unitHomEquivTop_tensorUnit_comp _ _).trans ?_
+    refine (Scheme.Modules.unitHomEquivTop_tensorUnit_comp _ _).trans ?_
     erw [Scheme.Modules.pushforward_map_app, Scheme.Modules.unitHomEquivTop_apply]
     have hunit := (SheafOfModules.unitToPushforwardObjUnit_val_app_apply
       (Φ.affineChartι R ρ).toRingCatSheafHom (X := .op ⊤) 1).trans
