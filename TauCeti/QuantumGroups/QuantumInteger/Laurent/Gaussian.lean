@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Signed
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Tactic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.QuantumGroups.QuantumInteger.Gaussian
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Lucas
 
@@ -95,12 +96,6 @@ theorem signedGaussianBinomial_mul_add_mul_add {ζ : Kˣ} {m : ℕ} (hζ : IsPri
   have hprim : IsPrimitiveRoot ((v : AlgebraicClosure K) ^ 2) m := by
     rw [hw']
     exact hζ.map_of_injective f.injective
-  -- As `v ^ (2 * m) = 1`, a power of `v` only depends on the exponent modulo `2 * m`.
-  have hpow {a b : ℤ} (hab : (2 * m : ℤ) ∣ a - b) :
-      (v : AlgebraicClosure K) ^ a = (v : AlgebraicClosure K) ^ b := by
-    obtain ⟨e, he⟩ := hab
-    rw [show a = 2 * m * e + b by linear_combination he, zpow_add₀ v.ne_zero, zpow_mul, zpow_mul,
-      zpow_natCast, zpow_ofNat, hprim.pow_eq_one, one_zpow, one_mul]
   have hG := gaussianBinomial_sq v.ne_zero n₀ k₀
   rw [map_signedGaussianBinomial, map_mul, map_intCast, map_gaussianBinomial, ← hv,
     signedGaussianBinomial_sq, laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add hprim n₁ k₁
@@ -114,7 +109,9 @@ theorem signedGaussianBinomial_mul_add_mul_add {ζ : Kˣ} {m : ℕ} (hζ : IsPri
         (v : AlgebraicClosure K) ^ ((m : ℤ) * (k₁ * n₀ - n₁ * k₀) + (n₁ + 1) * k₁ * m ^ 2) =
         (v : AlgebraicClosure K) ^ (k₀ * (n₀ - k₀)) := by
       rw [← zpow_add₀ v.ne_zero, ← zpow_natCast]
-      refine hpow ⟨m * (k₁ * n₁ + c) + k₁ * (n₀ - k₀), ?_⟩
+      -- As `v ^ (2 * m) = 1`, a power of `v` only depends on the exponent modulo `2 * m`.
+      refine zpow_eq_zpow_of_modEq (n := 2 * m) (by rw [pow_mul, hprim.pow_eq_one])
+        (Int.modEq_iff_dvd.2 ⟨m * (k₁ * n₁ + c) + k₁ * (n₀ - k₀), ?_⟩).symm
       push_cast [Nat.cast_sub h]
       linear_combination (m : ℤ) ^ 2 * hc
     rw [← hexp]

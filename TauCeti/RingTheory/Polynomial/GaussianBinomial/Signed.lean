@@ -42,6 +42,9 @@ coefficient in the symmetric parameter `v`, with `t = v²`.
 * `TauCeti.signedGaussianBinomial_mul_qPochhammer`: the product formula for every integer `n`.
 * `TauCeti.eq_signedGaussianBinomial_of_mul_qPochhammer_eq`: the product formula determines the
   coefficient if `(t;t)_k` is not a zero divisor.
+* `TauCeti.signedGaussianBinomial_succ`, `TauCeti.signedGaussianBinomial_succ'`: the two Pascal
+  recursions in the upper index, for all integer indices.
+* `TauCeti.signedGaussianBinomial_one_right`: the value `[n 1]_t` as a sum of powers of `t`.
 * `TauCeti.signedGaussianBinomial_one`: the value at `t = 1`.
 
 ## References
@@ -114,6 +117,145 @@ theorem signedGaussianBinomial_zero_right (t : Rˣ) (n : ℤ) : signedGaussianBi
     rw [Int.negSucc_eq, ← Nat.cast_zero, signedGaussianBinomial_neg_succ]
     simp
 
+/-- The recursion for the triangular numbers in the reflection formula, over the integers. -/
+private theorem choose_two_succ_cast (k : ℕ) : ((k + 1).choose 2 : ℤ) = k + k.choose 2 := by
+  rw [Nat.choose_succ_succ', Nat.choose_one_right]
+  push_cast
+  ring
+
+/-- The reflection formula at `n = -a` for every natural number `a`. For `a = 0` both sides are
+zero. -/
+private theorem signedGaussianBinomial_neg_natCast_succ (t : Rˣ) (a k : ℕ) :
+    signedGaussianBinomial t (-(a : ℤ)) (k + 1 : ℕ) =
+      (-1) ^ (k + 1) * ↑(t ^ (-(a * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) *
+        gaussianBinomial (t : R) (a + k) (k + 1) := by
+  cases a with
+  | zero =>
+    have h0 : -((0 : ℕ) : ℤ) = ((0 : ℕ) : ℤ) := by simp
+    rw [h0, signedGaussianBinomial_natCast, gaussianBinomial_eq_zero_of_lt (t : R) k.succ_pos,
+      gaussianBinomial_eq_zero_of_lt (t : R) (show 0 + k < k + 1 by omega), mul_zero]
+  | succ a =>
+    have ha : ((a + 1 : ℕ) : ℤ) = a + 1 := by simp
+    rw [ha, signedGaussianBinomial_neg_succ, show a + 1 + k = a + (k + 1) by omega]
+
+/-- The **Pascal recursion** `[n+1 k]_t = [n k-1]_t + t^k [n k]_t` for all integers `n` and `k`. -/
+theorem signedGaussianBinomial_succ (t : Rˣ) (n k : ℤ) :
+    signedGaussianBinomial t (n + 1) k =
+      signedGaussianBinomial t n (k - 1) + ↑(t ^ k) * signedGaussianBinomial t n k := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp [signedGaussianBinomial_of_neg _ _ hk,
+      signedGaussianBinomial_of_neg _ _ (show k - 1 < 0 by omega)]
+  lift k to ℕ using hk
+  rcases k with _ | k
+  · simp [signedGaussianBinomial_of_neg]
+  rw [show ((k + 1 : ℕ) : ℤ) - 1 = k by omega]
+  rcases n with m | a
+  · have hm : Int.ofNat m + 1 = ((m + 1 : ℕ) : ℤ) := by simp
+    rw [hm, Int.ofNat_eq_natCast, signedGaussianBinomial_natCast, signedGaussianBinomial_natCast,
+      signedGaussianBinomial_natCast, gaussianBinomial_succ_succ, zpow_natCast,
+      Units.val_pow_eq_pow_val]
+  · have hn : Int.negSucc a + 1 = -(a : ℤ) := by
+      rw [Int.negSucc_eq]
+      ring
+    -- The three powers of `t` are `P`, `P t^a` and `P t^(-(k+1))`.
+    have h₁ : ((t ^ (-((a + 1) * k + k.choose 2 : ℤ)) : Rˣ) : R) =
+        ↑(t ^ (-(a * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) * (t : R) ^ a := by
+      rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← zpow_add,
+        choose_two_succ_cast]
+      congr 2
+      push_cast
+      ring
+    have h₂ : ((t ^ ((k + 1 : ℕ) : ℤ) : Rˣ) : R) *
+        ↑(t ^ (-((a + 1) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) =
+          ↑(t ^ (-(a * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) := by
+      rw [← Units.val_mul, ← zpow_add]
+      congr 2
+      ring
+    have hP := gaussianBinomial_succ_succ' (t : R) (a + k) k
+    rw [Nat.add_sub_cancel] at hP
+    rw [hn, Int.negSucc_eq, signedGaussianBinomial_neg_natCast_succ,
+      signedGaussianBinomial_neg_succ, signedGaussianBinomial_neg_succ, ← add_assoc, hP, h₁]
+    linear_combination ((-1) ^ k * ((t : R) ^ a * gaussianBinomial (t : R) (a + k) k +
+      gaussianBinomial (t : R) (a + k) (k + 1))) * h₂
+
+/-- The mirrored **Pascal recursion** `[n+1 k]_t = t^(n+1-k) [n k-1]_t + [n k]_t` for all integers
+`n` and `k`. -/
+theorem signedGaussianBinomial_succ' (t : Rˣ) (n k : ℤ) :
+    signedGaussianBinomial t (n + 1) k =
+      ↑(t ^ (n + 1 - k)) * signedGaussianBinomial t n (k - 1) + signedGaussianBinomial t n k := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp [signedGaussianBinomial_of_neg _ _ hk,
+      signedGaussianBinomial_of_neg _ _ (show k - 1 < 0 by omega)]
+  lift k to ℕ using hk
+  rcases k with _ | k
+  · simp [signedGaussianBinomial_of_neg]
+  rw [show ((k + 1 : ℕ) : ℤ) - 1 = k by omega]
+  rcases n with m | a
+  · have hm : Int.ofNat m + 1 = ((m + 1 : ℕ) : ℤ) := by simp
+    rw [hm, Int.ofNat_eq_natCast, signedGaussianBinomial_natCast, signedGaussianBinomial_natCast,
+      signedGaussianBinomial_natCast, gaussianBinomial_succ_succ']
+    rcases lt_or_ge m k with h | h
+    · rw [gaussianBinomial_eq_zero_of_lt (t : R) h, mul_zero, mul_zero]
+    · rw [show ((m + 1 : ℕ) : ℤ) - (k + 1 : ℕ) = (m - k : ℕ) by omega, zpow_natCast,
+        Units.val_pow_eq_pow_val]
+  · have hn : Int.negSucc a + 1 = -(a : ℤ) := by
+      rw [Int.negSucc_eq]
+      ring
+    have h₁ : ((t ^ (-(a : ℤ) - (k + 1 : ℕ)) : Rˣ) : R) *
+        ↑(t ^ (-((a + 1) * k + k.choose 2 : ℤ))) =
+          ↑(t ^ (-((a + 1) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) := by
+      rw [← Units.val_mul, ← zpow_add, choose_two_succ_cast]
+      congr 2
+      push_cast
+      ring
+    have h₂ : ((t ^ (-((a + 1) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ)) : Rˣ) : R) *
+        (t : R) ^ (k + 1) = ↑(t ^ (-(a * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) := by
+      rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← zpow_add]
+      congr 2
+      ring
+    rw [hn, Int.negSucc_eq, signedGaussianBinomial_neg_natCast_succ,
+      signedGaussianBinomial_neg_succ, signedGaussianBinomial_neg_succ, ← add_assoc,
+      gaussianBinomial_succ_succ]
+    linear_combination (-(-1 : R) ^ k * gaussianBinomial (t : R) (a + k) k) * h₁ +
+      ((-1) ^ k * gaussianBinomial (t : R) (a + k) (k + 1)) * h₂
+
+/-- The value `[n 1]_t` is `1 + t + ⋯ + t^(n-1)` for `n ≥ 0` and `-(t⁻¹ + ⋯ + t^n)` for `n ≤ 0`. One
+of the two sums is empty. -/
+@[simp]
+theorem signedGaussianBinomial_one_right (t : Rˣ) (n : ℤ) :
+    signedGaussianBinomial t n 1 =
+      ∑ i ∈ range n.toNat, (t : R) ^ i - ∑ i ∈ range (-n).toNat, ((t⁻¹ : Rˣ) : R) ^ (i + 1) := by
+  have key (m : ℤ) : signedGaussianBinomial t (m + 1) 1 =
+      1 + (t : R) * signedGaussianBinomial t m 1 := by
+    simpa using signedGaussianBinomial_succ t m 1
+  have h0 : signedGaussianBinomial t 0 1 = 0 := by
+    simpa using signedGaussianBinomial_natCast t 0 1
+  have hpos (m : ℕ) : signedGaussianBinomial t m 1 = ∑ i ∈ range m, (t : R) ^ i := by
+    induction m with
+    | zero => simpa using h0
+    | succ m ih =>
+      rw [Nat.cast_succ, key, ih, sum_range_succ', pow_zero, mul_sum, add_comm]
+      simp only [pow_succ']
+  have hneg (a : ℕ) : signedGaussianBinomial t (-(a : ℤ)) 1 =
+      -∑ i ∈ range a, ((t⁻¹ : Rˣ) : R) ^ (i + 1) := by
+    induction a with
+    | zero => simpa using h0
+    | succ a ih =>
+      have hk := key (-((a + 1 : ℕ) : ℤ))
+      rw [show -((a + 1 : ℕ) : ℤ) + 1 = -(a : ℤ) by omega, ih] at hk
+      have hs : ∑ i ∈ range a, ((t⁻¹ : Rˣ) : R) ^ (i + 1 + 1) =
+          ((t⁻¹ : Rˣ) : R) * ∑ i ∈ range a, ((t⁻¹ : Rˣ) : R) ^ (i + 1) := by
+        rw [mul_sum]
+        exact sum_congr rfl fun i _ ↦ pow_succ' _ _
+      rw [sum_range_succ', hs]
+      linear_combination (-signedGaussianBinomial t (-((a + 1 : ℕ) : ℤ)) 1) * t.inv_mul -
+        ((t⁻¹ : Rˣ) : R) * hk
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [hpos]
+    simp
+  · rw [hneg]
+    simp
+
 /-- Ring homomorphisms preserve the coefficient. -/
 @[simp]
 theorem map_signedGaussianBinomial {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S]
@@ -137,13 +279,9 @@ private theorem prod_one_sub_zpow_neg (t : Rˣ) (a k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    have hchoose : ((k + 1).choose 2 : ℤ) = k + k.choose 2 := by
-      rw [Nat.choose_succ_succ', Nat.choose_one_right]
-      push_cast
-      ring
     have hexp : (-((a + 1) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ)) =
         -((a + 1) * k + k.choose 2 : ℤ) + (-((a : ℤ) + 1) - k) := by
-      rw [hchoose]
+      rw [choose_two_succ_cast]
       push_cast
       ring
     have hinv : ((t ^ (-((a : ℤ) + 1) - k) : Rˣ) : R) * (t : R) ^ (a + 1 + k) = 1 := by
@@ -196,7 +334,6 @@ theorem signedGaussianBinomial_one (n : ℤ) (k : ℕ) :
 /-- `[-1 1]_t = -t⁻¹`: at a negative upper index the coefficient need not vanish. -/
 theorem signedGaussianBinomial_neg_one_one (t : Rˣ) :
     signedGaussianBinomial t (-1) 1 = -((t⁻¹ : Rˣ) : R) := by
-  have h := signedGaussianBinomial_neg_succ t 0 1
-  simpa using h
+  simp
 
 end TauCeti
