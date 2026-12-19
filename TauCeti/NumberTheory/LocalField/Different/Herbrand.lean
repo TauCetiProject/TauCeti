@@ -80,7 +80,8 @@ theorem differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGrou
 /-- Hilbert's formula truncated at the inverse Herbrand depth supplies the trace bound. -/
 private theorem ramificationIndex_mul_succ_le (n : ℕ) :
     ramificationIndex K L * (n + 1) ≤ psiNat K L n + 1 + differentExponent K L := by
-  have hsum := sum_range_card_lowerRamificationGroup_sub_one_add_psiNat_add_one_eq (K := K) (L := L) n
+  have hsum := sum_range_card_lowerRamificationGroup_sub_one_add_psiNat_add_one_eq
+    (K := K) (L := L) n
   have htrunc := sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent K L
     (psiNat K L n + 1)
   omega

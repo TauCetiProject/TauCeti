@@ -17,7 +17,8 @@ import TauCeti.NumberTheory.LocalField.Herbrand.Bounds
 # Uniform relative differents in the p-adic cyclotomic tower
 
 At integral upper depth n, the absolute cyclotomic character maps the absolute upper
-ramification group onto the principal units of level n. Restriction to every finite cyclotomic subextension
+ramification group onto the principal units of level n. Restriction to every finite
+cyclotomic subextension
 factors through this character, so the upper ramification index in that
 subextension has a uniform bound. The inverse Herbrand depth has a uniform
 bound as well.
@@ -106,7 +107,8 @@ theorem exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclo
   obtain ⟨x, r, htrace, hr, hrd⟩ :=
     exists_trace_eq_one_le_normalizedRealAddVal (K := L) (L := M)
   have hrdReal : -(differentExponent L M : ℝ) ≤ (r : ℝ) := by exact_mod_cast hrd
-  have hd := differentExponent_div_absoluteRamificationIndex_le_of_le_cyclotomicTower p L M N hL hsup n hN
+  have hd := differentExponent_div_absoluteRamificationIndex_le_of_le_cyclotomicTower
+    p L M N hL hsup n hN
   refine ⟨x, r, htrace, hr, ?_⟩
   calc
     _ ≤ -((differentExponent L M : ℝ) / (absoluteRamificationIndex M p : ℝ)) := neg_le_neg hd
