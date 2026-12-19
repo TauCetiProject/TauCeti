@@ -69,15 +69,14 @@ private theorem eq_of_cartanCompanion_eq_transpose
     t₁ = t₂ := by
   have : Finite K := Finite.of_equiv (Fin t₁.rank) e₁.symm
   let _ := Fintype.ofFinite K
-  let M₁ := matrixMutationWord (Function.Embedding.refl K) B w₁
+  set M₁ := matrixMutationWord (Function.Embedding.refl K) B w₁ with hM₁def
   let M₂ := matrixMutationWord (Function.Embedding.refl K) B w₂
   have hM₁ : M₁.cartanCompanion = t₁.cartanMatrixᵀ.submatrix e₁ e₁ := by ext i j; exact hw₁ i j
   have hM₂ : M₂.cartanCompanion = t₂.cartanMatrixᵀ.submatrix e₂ e₂ := by ext i j; exact hw₂ i j
   have hft₁ := isFiniteType_of_dynkin (M := M₁) e₁ hM₁
   have hft₂ := isFiniteType_of_dynkin (M := M₂) e₂ hM₂
   obtain ⟨u, hM₂_word⟩ : M₂ ∈ Set.range (matrixMutationWord (Function.Embedding.refl K) M₁) := by
-    unfold M₁
-    rw [range_matrixMutationWord_matrixMutationWord]
+    rw [hM₁def, range_matrixMutationWord_matrixMutationWord]
     exact ⟨w₂, rfl⟩
   have hdet_eq := (h.matrixMutationWord w₁).det_cartanCompanion_matrixMutationWord_eq hft₁
     u (hM₂_word ▸ hft₂.isAcyclic_diagramGraph)
@@ -162,8 +161,7 @@ theorem dynkinTypeOfConnected_matrixMutationWord (h : B.IsSkewSymmetrizable)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
     (u : List K) :
     (h.of_matrixMutationWord u).dynkinTypeOfConnected
-        ((Matrix.IsSkewSymmetrizer.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff
-          h.exists_symmetrizer.choose_spec u).mpr hconn)
+        ((h.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff u).mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B u).mpr
           hft) =
       h.dynkinTypeOfConnected hconn hft := by
@@ -208,8 +206,8 @@ private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
     ∃ (e : K₁ ≃ K₂) (w : List K₂),
       B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
   let e : K₁ ≃ K₂ := e₁.trans e₂.symm
-  let M₁ := matrixMutationWord (Function.Embedding.refl K₁) B₁ w₁
-  let M₂ := matrixMutationWord (Function.Embedding.refl K₂) B₂ w₂
+  set M₁ := matrixMutationWord (Function.Embedding.refl K₁) B₁ w₁ with hM₁def
+  set M₂ := matrixMutationWord (Function.Embedding.refl K₂) B₂ w₂ with hM₂def
   have hcomp : M₁.cartanCompanion = M₂.cartanCompanion.submatrix e e := by
     ext i j
     rw [hw₁ i j, Matrix.submatrix_apply, hw₂ (e i) (e j)]
@@ -218,8 +216,7 @@ private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
   obtain ⟨u, hu⟩ := exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq
     (h₁.matrixMutationWord w₁) ((h₂.matrixMutationWord w₂).submatrix e) hcomp hM₁_ft
   have hr := (range_matrixMutationWord_eq_image_submatrix_iff e M₁ M₂).mpr ⟨u, hu⟩
-  unfold M₁ M₂ at hr
-  rw [range_matrixMutationWord_matrixMutationWord,
+  rw [hM₁def, hM₂def, range_matrixMutationWord_matrixMutationWord,
     range_matrixMutationWord_matrixMutationWord] at hr
   exact ⟨e, (range_matrixMutationWord_eq_image_submatrix_iff e B₁ B₂).mp hr⟩
 
@@ -239,8 +236,7 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
   constructor
   · rintro ⟨e, w, rfl⟩
     exact ((h₂.of_matrixMutationWord w).dynkinTypeOfConnected_submatrix e
-      ((Matrix.IsSkewSymmetrizer.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff
-        h₂.exists_symmetrizer.choose_spec w).mpr hc₂)
+      ((h₂.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w).mpr hc₂)
       ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B₂ w).mpr
         hft₂)).trans (h₂.dynkinTypeOfConnected_matrixMutationWord hc₂ hft₂ w)
   · intro heq

@@ -172,6 +172,15 @@ theorem Matrix.IsSkewSymmetrizable.of_matrixMutationWord {K : Type*} [DecidableE
     (matrixMutationWord (Function.Embedding.refl K) B w).IsSkewSymmetrizable :=
   (h.exists_symmetrizer.choose_spec.matrixMutationWord w).isSkewSymmetrizable
 
+/-- Mutation words preserve connectedness for skew-symmetrizable exchange matrices. -/
+theorem Matrix.IsSkewSymmetrizable.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff
+    {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizable) (w : List K) :
+    (diagramGraph
+        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).Connected ↔
+      (diagramGraph B.cartanCompanion).Connected := by
+  obtain ⟨_, hs⟩ := h
+  exact hs.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w
+
 theorem Matrix.connected_diagramGraph_cartanCompanion_submatrix_iff {K₁ K₂ : Type*}
     [DecidableEq K₁] [DecidableEq K₂] {B₂ : Matrix K₂ K₂ ℤ} (e : K₁ ≃ K₂) :
     (diagramGraph (B₂.submatrix e e).cartanCompanion).Connected ↔
