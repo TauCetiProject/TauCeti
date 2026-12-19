@@ -44,8 +44,7 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 * `Complex.cot_pi_sub`: reflection about `π/2` negates the cotangent.
 * `Complex.cot_pi_div_two`: the cotangent vanishes at `π/2`.
 * `Complex.cot_periodic`, `Complex.cot_add_pi`: the cotangent is `π`-periodic.
-* `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents,
-  with real half-angle forms `Real.one_div_sin_add_cot` and `Real.one_div_sin_sub_cot`.
+* `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents.
 * `Real.norm_one_sub_I_mul_cot`, `Real.norm_one_add_I_mul_cot`: `‖1 ∓ i cot x‖ = |sin x|⁻¹`.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
@@ -127,21 +126,6 @@ theorem cot_pi_sub (x : ℝ) : cot (π - x) = -cot x := by
 @[simp]
 theorem cot_neg (x : ℝ) : cot (-x) = -cot x := by
   exact_mod_cast Complex.cot_neg (x : ℂ)
-
-/-- Half-angle identity `1 / sin x + cot x = cot (x / 2)`, including the totalized values at the
-poles. -/
-theorem one_div_sin_add_cot (x : ℝ) : 1 / sin x + cot x = cot (x / 2) := by
-  have h : 1 / sin (2 * (x / 2)) = cot (x / 2) - cot (2 * (x / 2)) := by
-    exact_mod_cast Complex.one_div_sin_two_mul ((x / 2 : ℝ) : ℂ)
-  rw [mul_div_cancel₀ x two_ne_zero] at h
-  linarith
-
-/-- Half-angle identity `1 / sin x - cot x = cot ((π - x) / 2)`, including the totalized values at
-the poles. -/
-theorem one_div_sin_sub_cot (x : ℝ) : 1 / sin x - cot x = cot ((π - x) / 2) := by
-  have h := one_div_sin_add_cot (π - x)
-  rw [sin_pi_sub, cot_pi_sub, ← sub_eq_add_neg] at h
-  exact h
 
 /-- The squared cosecant is one plus the squared cotangent away from the poles. -/
 theorem inv_sin_sq_eq_one_add_cot_sq {x : ℝ} (hx : sin x ≠ 0) :

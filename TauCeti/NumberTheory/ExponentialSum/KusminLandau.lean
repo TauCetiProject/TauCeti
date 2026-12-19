@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.NumberTheory.ExponentialSum.Interval
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.HalfAngle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 
 /-!
@@ -28,8 +29,6 @@ over the integers of `[a, b]` has norm at most `(cot (π α / 2) + cot (π β / 
 -/
 
 public section
-
-noncomputable section
 
 open Complex Set
 open scoped Real
@@ -89,8 +88,9 @@ private theorem two_mul_norm_sum_range_le {u : ℕ → ℂ} {c : ℕ → ℝ} {M
     refine (norm_sum_le _ _).trans_eq ?_
     rw [← Finset.sum_range_sub' c M]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
-    rw [norm_mul, hu, mul_one, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonpos (sub_nonpos.2 (hc r (Finset.mem_range.mp hr))), neg_sub]
+    -- `‖u (r + 1)‖ = 1` and `c (r + 1) ≤ c r`, so the term has norm `c r - c (r + 1)`.
+    rw [norm_mul, hu, mul_one, Complex.norm_real,
+      Real.norm_of_nonpos (sub_nonpos.2 (hc r (Finset.mem_range.mp hr))), neg_sub]
   have hid : 2 * ∑ r ∈ Finset.range (M + 2), u r = (1 - I * (c M : ℂ)) * u (M + 1) +
       (1 + I * (c 0 : ℂ)) * u 0 +
         I * ∑ r ∈ Finset.range M, ((c (r + 1) - c r : ℝ) : ℂ) * u (r + 1) := by

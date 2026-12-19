@@ -31,8 +31,7 @@ because those arguments shorten the interval by real amounts, and a half-open su
   `TauCeti.intervalExpSum_add_intCast_mul`, `TauCeti.intervalExpSum_neg`: adding a real constant
   to the phase multiplies the sum by `e(c)`, adding a function that is integral at the integers
   (such as `k x` with `k ∈ ℤ`) changes nothing, and negating the phase conjugates the sum.
-* `TauCeti.intervalExpSum_eq_sum_range`: reindexes `S_f[a, b]` onto `Finset.range` starting at
-  `⌈a⌉`.
+* `TauCeti.intervalExpSum_eq_sum_range`: reindexes `S_f[a, b]` onto `Finset.range` from `⌈a⌉`.
 * `TauCeti.intervalExpSum_add_adjacent`: `S_f[a, c] + S_f[c + 1, b] = S_f[a, b]` for an integer
   `c` with `a ≤ c + 1` and `c ≤ b`.
 * `TauCeti.norm_intervalExpSum_le_toNat` and `TauCeti.norm_intervalExpSum_le`: the trivial
