@@ -69,8 +69,10 @@ applied to endomorphism rings.
 * `LinearMap.IsIdempotentElem.bijOn_range_of_isNilpotent`: if `e` and `f` are idempotent with
   `f e f - f` and `e f e - e` nilpotent, `e` is a bijection from `range f` onto `range e`.
 * `LinearMap.IsIdempotentElem.rangeRestrict_coe`,
+  `LinearMap.IsIdempotentElem.rangeRestrict_comp_subtype`,
   `LinearMap.IsIdempotentElem.rangeRestrict_apply_self`: an idempotent corestricted to its range
-  fixes its range and absorbs itself, `p.rangeRestrict (p y) = p.rangeRestrict y`.
+  fixes its range, so it is a retraction of the inclusion of the range, and it absorbs itself,
+  `p.rangeRestrict (p y) = p.rangeRestrict y`.
 * `Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`: idempotent endomorphisms of a
   finite-dimensional vector space with ranges of equal dimension are conjugate.
 * `Module.End.maxGenEigenspace_zero_eq_ker_of_isIdempotentElem`: the generalized `0`-eigenspace
@@ -132,6 +134,11 @@ theorem rangeRestrict_coe (hp : IsIdempotentElem p) (y : LinearMap.range p) :
     p.rangeRestrict y = y :=
   -- `IsProj.codRestrict` of `p` onto its range is `p.rangeRestrict` up to proof irrelevance.
   (isProj_range p hp).codRestrict_apply_cod y
+
+/-- An idempotent `p` corestricted to its range is a retraction of the inclusion of its range. -/
+theorem rangeRestrict_comp_subtype (hp : IsIdempotentElem p) :
+    p.rangeRestrict ∘ₗ (LinearMap.range p).subtype = LinearMap.id :=
+  LinearMap.ext fun y ↦ rangeRestrict_coe hp y
 
 /-- An idempotent `p` corestricted to its range does not change when precomposed with `p`. -/
 theorem rangeRestrict_apply_self (hp : IsIdempotentElem p) (y : M) :

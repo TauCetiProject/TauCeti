@@ -36,8 +36,6 @@ generation.
 
 ## Main results
 
-* `IsIdempotentElem.rangeRestrict_comp_subtype`: the corestriction of an idempotent endomorphism to
-  its range is a retraction of the inclusion of the range.
 * `LinearMap.idempotentRangeBaseChangeEquiv_apply` and
   `LinearMap.idempotentRangeBaseChangeEquiv_symm_apply`: the two maps of that equivalence are the
   scalar extensions of the inclusion of `range e` and of `e.rangeRestrict`.
@@ -60,13 +58,6 @@ open scoped TensorProduct
 variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
   (e : M →ₗ[A] M) (B : Type*) [Semiring B] [Algebra A B]
 
-variable {e} in
-/-- For an idempotent endomorphism `e`, the corestriction of `e` to its range is a retraction of the
-inclusion of the range. -/
-theorem _root_.IsIdempotentElem.rangeRestrict_comp_subtype (he : IsIdempotentElem e) :
-    e.rangeRestrict ∘ₗ (range e).subtype = id :=
-  ext fun y ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe he y
-
 /-- For an idempotent endomorphism `e`, scalar extension to an `A`-algebra `B` gives the
 `B`-linear equivalence `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)`. The forward map is
 induced by the inclusion of `range e`. The inverse map is induced by `e.rangeRestrict`. -/
@@ -74,7 +65,8 @@ noncomputable def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
     B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) :=
   ((range e).baseChangeEquivOfInjective <| by
     rw [← baseChange_eq_lTensor]
-    exact (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype).injective).trans <|
+    exact (baseChange_leftInverse (A := B)
+      (LinearMap.IsIdempotentElem.rangeRestrict_comp_subtype he)).injective).trans <|
       LinearEquiv.ofEq _ _ (range_baseChange e).symm
 
 /-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of the
@@ -94,7 +86,8 @@ theorem idempotentRangeBaseChangeEquiv_symm_apply (he : IsIdempotentElem e)
     (idempotentRangeBaseChangeEquiv e B he).symm x = e.rangeRestrict.baseChange B x := by
   obtain ⟨y, rfl⟩ := (idempotentRangeBaseChangeEquiv e B he).surjective x
   rw [LinearEquiv.symm_apply_apply, idempotentRangeBaseChangeEquiv_apply]
-  exact (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype y).symm
+  exact (baseChange_leftInverse (A := B)
+    (LinearMap.IsIdempotentElem.rangeRestrict_comp_subtype he) y).symm
 
 end LinearMap
 
