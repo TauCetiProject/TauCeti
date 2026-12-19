@@ -51,8 +51,8 @@ cokernels commute with colimits (`TauCeti.isColimitOfIsColimitCokernelCofork`).
   singular simplicial sets form a colimit cocone.
 * `TauCeti.isColimitMapCoconeSingularHomology`: the same cocone is a colimit cocone after applying
   singular homology, for coefficients in an abelian category whose filtered colimits are exact.
-* `TauCeti.exists_toSSet_map_app_eq_of_isPathConnected`,
-  `TauCeti.isColimitMapCoconeToSSetOfIsPathConnected` and
+* `CategoryTheory.Limits.Cocone.exists_toSSet_map_app_eq_of_isPathConnected`,
+  `CategoryTheory.Limits.Cocone.isColimitMapCoconeToSSetOfIsPathConnected` and
   `TauCeti.isColimitMapCoconeSingularHomologyOfIsPathConnected`: the same when only the compact
   path-connected subsets of the apex lie in the ranges of the legs, since the image of a singular
   simplex is compact and path connected.
@@ -96,7 +96,8 @@ variable {J : Type*} [Category J] {F : J ⥤ TopCat.{w}} (c : Cocone F)
 path-connected subset of the apex lies in the range of some leg. Then every singular simplex of
 `c.pt` comes from one of the spaces of the diagram, since its image is compact and path connected.
 -/
-lemma exists_toSSet_map_app_eq_of_isPathConnected (hc : ∀ j, IsInducing (c.ι.app j))
+lemma _root_.CategoryTheory.Limits.Cocone.exists_toSSet_map_app_eq_of_isPathConnected
+    (hc : ∀ j, IsInducing (c.ι.app j))
     (hK : ∀ K : Set c.pt, IsCompact K → IsPathConnected K → ∃ j, K ⊆ Set.range (c.ι.app j))
     {n : SimplexCategoryᵒᵖ} (σ : (toSSet.obj c.pt).obj n) :
     ∃ j τ, (toSSet.map (c.ι.app j)).app n τ = σ := by
@@ -110,19 +111,20 @@ one of the spaces of the diagram, since its image is compact. -/
 lemma exists_toSSet_map_app_eq (hc : ∀ j, IsInducing (c.ι.app j))
     (hK : ∀ K : Set c.pt, IsCompact K → ∃ j, K ⊆ Set.range (c.ι.app j)) {n : SimplexCategoryᵒᵖ}
     (σ : (toSSet.obj c.pt).obj n) : ∃ j τ, (toSSet.map (c.ι.app j)).app n τ = σ :=
-  exists_toSSet_map_app_eq_of_isPathConnected c hc (fun K hK' _ ↦ hK K hK') σ
+  c.exists_toSSet_map_app_eq_of_isPathConnected hc (fun K hK' _ ↦ hK K hK') σ
 
 /-- **Singular simplices have compact path-connected support.** Let `c` be a cocone over a
 filtered diagram of spaces whose legs are embeddings, such that every compact path-connected
 subset of the apex lies in the range of some leg. Then the singular simplicial sets of the diagram
 form a colimit cocone with apex the singular simplicial set of `c.pt`. -/
-def isColimitMapCoconeToSSetOfIsPathConnected [IsFiltered J] (hc : ∀ j, IsEmbedding (c.ι.app j))
+def _root_.CategoryTheory.Limits.Cocone.isColimitMapCoconeToSSetOfIsPathConnected [IsFiltered J]
+    (hc : ∀ j, IsEmbedding (c.ι.app j))
     (hK : ∀ K : Set c.pt, IsCompact K → IsPathConnected K → ∃ j, K ⊆ Set.range (c.ι.app j)) :
     IsColimit (toSSet.mapCocone c) :=
   evaluationJointlyReflectsColimits _ fun n ↦ by
     refine Types.FilteredColimit.isColimitOf' _ _ (fun σ ↦ ?_) (fun j x y hxy ↦ ?_)
     · obtain ⟨j, τ, hτ⟩ :=
-        exists_toSSet_map_app_eq_of_isPathConnected c (fun j ↦ (hc j).isInducing) hK σ
+        c.exists_toSSet_map_app_eq_of_isPathConnected (fun j ↦ (hc j).isInducing) hK σ
       exact ⟨j, τ, hτ.symm⟩
     · refine ⟨j, 𝟙 j, ?_⟩
       have : Mono (c.ι.app j) := (TopCat.mono_iff_injective _).2 (hc j).injective
@@ -137,7 +139,7 @@ singular simplicial set of `c.pt`. -/
 def isColimitMapCoconeToSSet [IsFiltered J] (hc : ∀ j, IsEmbedding (c.ι.app j))
     (hK : ∀ K : Set c.pt, IsCompact K → ∃ j, K ⊆ Set.range (c.ι.app j)) :
     IsColimit (toSSet.mapCocone c) :=
-  isColimitMapCoconeToSSetOfIsPathConnected c hc fun K hK' _ ↦ hK K hK'
+  c.isColimitMapCoconeToSSetOfIsPathConnected hc fun K hK' _ ↦ hK K hK'
 
 end SSet
 
@@ -153,13 +155,13 @@ apex lies in the range of some leg, singular homology of the apex is the colimit
 homology of the diagram, provided filtered colimits of the coefficient category are exact. Only
 compact path-connected sets need to be absorbed, since these contain the images of singular
 simplices: for instance the parts of the stages over the path components of compatible base
-points, which do not absorb compact sets meeting several path components. -/
+points, which need not absorb every compact set. -/
 def isColimitMapCoconeSingularHomologyOfIsPathConnected (hc : ∀ j, IsEmbedding (c.ι.app j))
     (hK : ∀ K : Set c.pt, IsCompact K → IsPathConnected K → ∃ j, K ⊆ Set.range (c.ι.app j)) :
     IsColimit (((singularHomologyFunctor C n).obj R).mapCocone c) :=
   isColimitOfPreserves
     ((SSet.chainComplexFunctor C).obj R ⋙ HomologicalComplex.homologyFunctor C _ n)
-    (isColimitMapCoconeToSSetOfIsPathConnected c hc hK)
+    (c.isColimitMapCoconeToSSetOfIsPathConnected hc hK)
 
 /-- **Singular homology has compact supports.** For a cocone over a filtered diagram of spaces
 whose legs are embeddings, such that every compact subset of the apex lies in the range of some

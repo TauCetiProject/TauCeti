@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.DiscreteSubset
+public import TauCeti.CategoryTheory.Functor.OfSequence
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
 
 /-!
@@ -139,16 +140,6 @@ theorem exists_lift_of_compactSpace [∀ n, T1Space (F.obj n)] (hc : IsColimit c
   have hfg : c.ι.app n ∘ f = g := funext hf
   exact ⟨n, ⟨f, (hι n).isInducing.continuous_iff.2 (hfg ▸ g.continuous)⟩, ContinuousMap.ext hf⟩
 
-/-- Points `bₙ` of the stages of a sequence of spaces that are compatible with its successor maps
-are compatible with all of its maps: `F.map (homOfLE h) (b m) = b n` for `m ≤ n`. -/
-theorem map_homOfLE_apply_eq_of_forall_succ {b : ∀ n, F.obj n}
-    (hb : ∀ n, F.map (homOfLE (n.le_add_right 1)) (b n) = b (n + 1)) {m n : ℕ} (hmn : m ≤ n) :
-    F.map (homOfLE hmn) (b m) = b n := by
-  induction n, hmn using Nat.le_induction with
-  | base => rw [Subsingleton.elim (homOfLE _) (𝟙 m), F.map_id, TopCat.id_app]
-  | succ n hmn ih =>
-    rw [← homOfLE_comp hmn (n.le_add_right 1), F.map_comp, ConcreteCategory.comp_apply, ih, hb]
-
 /-- In a path-connected sequential colimit of `T1` spaces in `TopCat` whose maps from the stages
 are embeddings, with points `bₙ` of the stages compatible with the maps of the sequence, every point
 of a stage is joined to the base point within some later stage: a path in the colimit from it to the
@@ -171,7 +162,7 @@ theorem exists_map_mem_pathComponent [∀ n, T1Space (F.obj n)] (hc : IsColimit 
   refine ⟨max m l, hm, Joined.symm ⟨⟨(F.map (homOfLE hl)).hom.comp γ', ?_, ?_⟩⟩⟩
   · exact (hι _).injective ((hγ 0).trans (γ.source.trans (hw m hm y).symm))
   · exact (hι _).injective ((hγ 1).trans (γ.target.trans ((hw m hm _).symm.trans
-      (congrArg _ (map_homOfLE_apply_eq_of_forall_succ hb hm)))))
+      (congrArg _ (F.map_homOfLE_apply_eq_of_forall_succ hb hm)))))
 
 end Sequential
 

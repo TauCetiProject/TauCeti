@@ -61,9 +61,9 @@ identifies its term with the homology of the restriction of `p` to that stage.
 base point `bₙ`, such as a Brown model, sees only the path component of `bₙ`, and the stages
 approximating the contractible free loops need not be path connected. So the same holds with each
 restriction `Fₙ ×_X E` replaced by its part over the path component of `bₙ`
-(`TauCeti.pathComponentPullbackFunctor`), for base points compatible with the maps of the sequence,
-as soon as `X` is path connected
-(`TauCeti.isColimitMapCoconeSingularHomologyPathComponentPullbackCocone`). These parts do not
+(`CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor`), for base points compatible with
+the maps of the sequence, as soon as `X` is path connected
+(`TauCeti.isColimitMapCoconeSingularHomologyPathComponentPullbackCocone`). These parts need not
 absorb every compact subset of `E_∞`, but they absorb every compact path-connected one, which
 suffices since the images of singular simplices are path connected
 (`TauCeti.isColimitMapCoconeSingularHomologyOfIsPathConnected`): the colimit is path connected, so
@@ -181,110 +181,24 @@ section PathComponent
 variable {F : ℕ ⥤ TopCat.{u}} (d : Cocone F) {E : TopCat.{u}} (p : E ⟶ d.pt) {b : ∀ k, F.obj k}
   (hb : ∀ k, F.map (homOfLE (k.le_add_right 1)) (b k) = b (k + 1))
 
-include hb in
-/-- The maps of the base changes `Fₖ ×_X E` send the part over the path component of `bₖ` to the
-part over the path component of `bₖ₊₁`. -/
-lemma mapsTo_pullbackFunctor_map_preimage_pathComponent (k : ℕ) :
-    Set.MapsTo ((d.pullbackFunctor p).map (homOfLE (k.le_add_right 1)))
-      ((TopCat.pullbackFst (d.ι.app k) p).hom ⁻¹' pathComponent (b k))
-      ((TopCat.pullbackFst (d.ι.app (k + 1)) p).hom ⁻¹' pathComponent (b (k + 1))) := by
-  intro z hz
-  have key : (TopCat.pullbackFst (d.ι.app (k + 1)) p).hom
-      ((d.pullbackFunctor p).map (homOfLE (k.le_add_right 1)) z) =
-        F.map (homOfLE (k.le_add_right 1)) ((TopCat.pullbackFst (d.ι.app k) p).hom z) :=
-    congrArg Prod.fst (Cocone.coe_pullbackFunctor_map_apply d p _ z)
-  refine Set.mem_preimage.2 ?_
-  rw [key, mem_pathComponent_iff, ← hb k]
-  exact (mem_pathComponent_iff.1 hz).map (F.map (homOfLE (k.le_add_right 1))).hom.continuous
-
-/-- **The parts of the base changes over the path components of the base points.** For a cocone
-`d` over a sequence `F` of spaces with apex `X`, base points `bₖ ∈ Fₖ` compatible with the maps of
-the sequence and a map `p : E ⟶ X`, the part of the base change `Fₖ ×_X E` of `p` along the leg
-`dₖ` lying over the path component of `bₖ`. The maps of the base changes
-(`CategoryTheory.Limits.Cocone.pullbackFunctor`) restrict to these parts. -/
-@[expose] def pathComponentPullbackFunctor : ℕ ⥤ TopCat.{u} :=
-  Functor.ofSequence (X := fun k ↦
-      TopCat.of ((TopCat.pullbackFst (d.ι.app k) p).hom ⁻¹' pathComponent (b k)))
-    fun k ↦ TopCat.ofHom
-      ⟨(mapsTo_pullbackFunctor_map_preimage_pathComponent d p hb k).restrict _ _ _,
-        ((d.pullbackFunctor p).map _).hom.continuous.restrict
-          (mapsTo_pullbackFunctor_map_preimage_pathComponent d p hb k)⟩
-
-/-- The objects of `TauCeti.pathComponentPullbackFunctor` are the parts of the base changes over
-the path components of the base points. -/
-@[simp]
-lemma pathComponentPullbackFunctor_obj (k : ℕ) :
-    (pathComponentPullbackFunctor d p hb).obj k =
-      TopCat.of ((TopCat.pullbackFst (d.ι.app k) p).hom ⁻¹' pathComponent (b k)) :=
-  (rfl)
-
-/-- The successor maps of `TauCeti.pathComponentPullbackFunctor` are the restrictions of the maps
-of the base changes. -/
-lemma coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply (k : ℕ)
-    (z : (pathComponentPullbackFunctor d p hb).obj k) :
-    ((pathComponentPullbackFunctor d p hb).map (homOfLE (k.le_add_right 1)) z).val =
-      (d.pullbackFunctor p).map (homOfLE (k.le_add_right 1)) z.val := by
-  unfold pathComponentPullbackFunctor
-  rw [Functor.ofSequence_map_homOfLE_succ]
-  exact Set.MapsTo.val_restrict_apply (mapsTo_pullbackFunctor_map_preimage_pathComponent d p hb k) z
-
-/-- The successor maps of `TauCeti.pathComponentPullbackFunctor` act on the points of the stages
-by the maps of the sequence. -/
-private lemma pathComponentPullbackFunctor_map_homOfLE_succ_apply_fst (k : ℕ)
-    (z : (pathComponentPullbackFunctor d p hb).obj k) :
-    ((pathComponentPullbackFunctor d p hb).map (homOfLE (k.le_add_right 1)) z).val.val.fst =
-      F.map (homOfLE (k.le_add_right 1)) z.val.val.fst := by
-  rw [coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply,
-    Cocone.coe_pullbackFunctor_map_apply]
-
-/-- The successor maps of `TauCeti.pathComponentPullbackFunctor` fix the points of the total
-space. -/
-private lemma pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd (k : ℕ)
-    (z : (pathComponentPullbackFunctor d p hb).obj k) :
-    ((pathComponentPullbackFunctor d p hb).map (homOfLE (k.le_add_right 1)) z).val.val.snd =
-      z.val.val.snd := by
-  rw [coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply,
-    Cocone.coe_pullbackFunctor_map_apply]
-
-/-- **The restriction of `p` to the parts over the path components of the base points.** The
-projections `(y, e) ↦ e` of the parts of the base changes `Fₖ ×_X E` over the path components of
-the base points form a cocone with apex `E` over `TauCeti.pathComponentPullbackFunctor`. -/
-@[expose] def pathComponentPullbackCocone : Cocone (pathComponentPullbackFunctor d p hb) where
-  pt := E
-  ι := NatTrans.ofSequence (fun k ↦ TopCat.ofHom ⟨fun z ↦ z.val.val.snd, by fun_prop⟩) fun k ↦ by
-    ext z
-    exact pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd d p hb k z
-
-/-- The apex of `TauCeti.pathComponentPullbackCocone` is the total space `E`. -/
-@[simp]
-lemma pathComponentPullbackCocone_pt : (pathComponentPullbackCocone d p hb).pt = E :=
-  (rfl)
-
-/-- The legs of `TauCeti.pathComponentPullbackCocone` are the projections to `E`. Not `@[simp]`:
-the type of the leg's codomain is rewritten by `CategoryTheory.Functor.const_obj_obj` first. -/
-lemma pathComponentPullbackCocone_ι_app_apply (k : ℕ)
-    (z : (pathComponentPullbackFunctor d p hb).obj k) :
-    (pathComponentPullbackCocone d p hb).ι.app k z = z.val.val.snd :=
-  (rfl)
-
 variable {c : Cocone F} (hc : IsColimit c)
 
 /-- The parts over the path components of the base points of the base changes along the legs of
 the colimit, as a cocone with apex the base change `colim Fₙ ×_X E` of `p`, with the legs
 `(y, e) ↦ (c.ι.app k y, e)`. -/
-private def pathComponentPullbackDescCocone : Cocone (pathComponentPullbackFunctor d p hb) where
+private def pathComponentPullbackDescCocone : Cocone (d.pathComponentPullbackFunctor p hb) where
   pt := TopCat.of {x : c.pt × E // hc.desc d x.fst = p x.snd}
   ι := NatTrans.ofSequence (fun k ↦ TopCat.ofHom ⟨fun z ↦ ⟨(c.ι.app k z.val.val.fst, z.val.val.snd),
       (ConcreteCategory.congr_hom (hc.fac d k) z.val.val.fst).trans z.val.property⟩,
       by fun_prop⟩) fun k ↦ by
     ext z
     refine Subtype.ext (Prod.ext ?_ ?_)
-    · exact (congrArg (c.ι.app (k + 1)) (pathComponentPullbackFunctor_map_homOfLE_succ_apply_fst
-        d p hb k z)).trans (ConcreteCategory.congr_hom (c.w _) z.val.val.fst)
-    · exact pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd d p hb k z
+    · exact (congrArg (c.ι.app (k + 1)) (d.pathComponentPullbackFunctor_map_homOfLE_succ_apply_fst
+        p hb k z)).trans (ConcreteCategory.congr_hom (c.w _) z.val.val.fst)
+    · exact d.pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd p hb k z
 
 private lemma coe_pathComponentPullbackDescCocone_ι_app_apply (k : ℕ)
-    (z : (pathComponentPullbackFunctor d p hb).obj k) :
+    (z : (d.pathComponentPullbackFunctor p hb).obj k) :
     ((pathComponentPullbackDescCocone d p hb hc).ι.app k z).val =
       (c.ι.app k z.val.val.fst, z.val.val.snd) :=
   (rfl)
@@ -330,7 +244,7 @@ def isColimitMapCoconeSingularHomologyPathComponentPullbackCocone
     (hd : (hc.desc d).hom.IsWeakHomotopyEquivalence) [PathConnectedSpace d.pt]
     (hp : TopCat.serreFibrations p) :
     IsColimit (((singularHomologyFunctor (ModuleCat.{u} A) n).obj M).mapCocone
-      (pathComponentPullbackCocone d p hb)) :=
+      (d.pathComponentPullbackCocone p hb)) :=
   have : PathConnectedSpace c.pt := hd.pathConnectedSpace_iff.2 inferInstance
   -- The projection `colim Fₙ ×_X E → E` is a weak homotopy equivalence, as the base change of a
   -- weak homotopy equivalence along a Serre fibration.

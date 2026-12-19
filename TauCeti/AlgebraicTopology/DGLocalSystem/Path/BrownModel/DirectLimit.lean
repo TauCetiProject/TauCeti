@@ -29,7 +29,7 @@ the homotopy pullback `Fₙ ×_X E'_q` over the path component of `bₙ`
 (`TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent`), where `E'_q → X` is the
 Moore-path replacement of `q`. Under these identifications the direct maps are the restrictions of
 the maps `(y, e) ↦ (fₙ y, e)` of base changes to these parts
-(`TauCeti.pathComponentPullbackFunctor`; in the namespace `TauCeti.BrownModel`,
+(`CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor`; in the namespace `TauCeti.BrownModel`,
 `pullbackDirectSystemMap_comp_pullbackFibrationHomologyIsoPreimagePathComponent_hom`).
 Following them by the projections to `E'_q` and by `E'_q → E` gives a cocone over the direct system
 with apex `H_k(E)` (`TauCeti.BrownModel.pullbackDirectSystemCocone`).
@@ -170,7 +170,7 @@ include hν in
 `H(Fₙ₊₁; dₙ₊₁^* C_*(F'_q)) ≅ H_k(Fₙ₊₁ ×_X E'_q)` over the path component of `bₙ₊₁` is Brown's
 isomorphism at `Fₙ` followed by the map of base changes `Fₙ ×_X E'_q → Fₙ₊₁ ×_X E'_q`, restricted to
 the parts over the path components of the base points
-(`TauCeti.pathComponentPullbackFunctor`). -/
+(`CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor`). -/
 @[reassoc]
 theorem pullbackDirectSystemMap_comp_pullbackFibrationHomologyIsoPreimagePathComponent_hom
     (n : ℕ) :
@@ -179,7 +179,7 @@ theorem pullbackDirectSystemMap_comp_pullbackFibrationHomologyIsoPreimagePathCom
           (hx (n + 1)) q k).hom =
       ((M n).pullbackFibrationHomologyIsoPreimagePathComponent (d.ι.app n).hom (hx n) q k).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map
-          ((pathComponentPullbackFunctor d (TopCat.ofHom (endpoint q)) hb).map
+          ((d.pathComponentPullbackFunctor (TopCat.ofHom (endpoint q)) hb).map
             (homOfLE (n.le_add_right 1)))) k := by
   obtain ⟨c, hc_mem, hc⟩ := hν n
   rw [pullbackDirectSystemMap, Category.assoc]
@@ -189,7 +189,7 @@ theorem pullbackDirectSystemMap_comp_pullbackFibrationHomologyIsoPreimagePathCom
     (M (n + 1)) (ν n) hc_mem hc _ (hx (n + 1)) _ (hx n) _ q _
     (CommSq.pullbackMapOfCompEq_comp_pullbackFst _ _ _)
     ((CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _).trans (Category.comp_id _)) _
-    (coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply d _ hb n) k
+    (d.coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply _ hb n) k
 
 /-- The map `H(Fₙ; dₙ^* C_*(F'_q)) → H_k(E)` of the cocone
 `TauCeti.BrownModel.pullbackDirectSystemCocone`: Brown's theorem over the path component of `bₙ`,
@@ -226,7 +226,7 @@ theorem pullbackDirectSystemMap_comp_pullbackDirectSystemCoconeι (n : ℕ) :
         pullbackDirectSystemCoconeι d q hx R M k (n + 1) =
       pullbackDirectSystemCoconeι d q hx R M k n := by
   -- The restricted map of base changes commutes with the projections to `E'_q`, hence to `E`.
-  have hm : (pathComponentPullbackFunctor d (TopCat.ofHom (endpoint q)) hb).map
+  have hm : (d.pathComponentPullbackFunctor (TopCat.ofHom (endpoint q)) hb).map
       (homOfLE (n.le_add_right 1)) ≫ TopCat.ofHom ((proj q).comp
         ⟨fun z : (TopCat.pullbackFst (TopCat.ofHom (d.ι.app (n + 1)).hom)
           (TopCat.ofHom (endpoint q))).hom ⁻¹' pathComponent (b (n + 1)) ↦ z.val.val.snd,
@@ -236,15 +236,14 @@ theorem pullbackDirectSystemMap_comp_pullbackDirectSystemCoconeι (n : ℕ) :
           (TopCat.ofHom (endpoint q))).hom ⁻¹' pathComponent (b n) ↦ z.val.val.snd,
           by fun_prop⟩) := by
     ext z
-    exact congrArg (proj q) (ConcreteCategory.congr_hom
-      ((pathComponentPullbackCocone d (TopCat.ofHom (endpoint q)) hb).w
-        (homOfLE (n.le_add_right 1))) z)
+    exact congrArg (proj q)
+      (d.pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd (TopCat.ofHom (endpoint q)) hb n z)
   rw [pullbackDirectSystemCoconeι, pullbackDirectSystemCoconeι,
     pullbackDirectSystemMap_comp_pullbackFibrationHomologyIsoPreimagePathComponent_hom_assoc d q hb
       hx R M ν k hν n, ← hm]
   -- Split the map of total spaces by functoriality of `H_k`. The parts over the path components
-  -- are those of `TauCeti.pathComponentPullbackFunctor` only up to unfolding, so `rw` cannot do
-  -- this step.
+  -- are those of `CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor` only up to
+  -- unfolding, so `rw` cannot do this step.
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
     ((normalizedCubicalChainComplex R ⋙ homologyFunctor _ _ k).map_comp _ _).symm)
 
@@ -296,7 +295,7 @@ def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
         (p := TopCat.ofHom (endpoint q)) (isHurewiczFibration_endpoint.{0} q)))
   -- Brown's theorem on the stages is an isomorphism from the direct system to these homologies.
   let α : pullbackDirectSystem d q hb hx R M ν k ⟶
-      pathComponentPullbackFunctor d (TopCat.ofHom (endpoint q)) hb ⋙
+      d.pathComponentPullbackFunctor (TopCat.ofHom (endpoint q)) hb ⋙
         normalizedCubicalChainComplex R ⋙ HomologicalComplex.homologyFunctor _ _ k :=
     NatTrans.ofSequence (fun n ↦ ((M n).pullbackFibrationHomologyIsoPreimagePathComponent
         (d.ι.app n).hom (hx n) q k).hom) fun n ↦ by
@@ -319,10 +318,9 @@ def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
   rw [pullbackDirectSystemCocone_ι_app, pullbackDirectSystemCoconeι, TopCat.ofHom_comp,
     Functor.map_comp, homologyMap_comp]
   simp only [Cocone.precompose_obj_ι, NatTrans.comp_app, asIso_hom, Functor.mapCocone_ι_app,
-    isoOfQuasiIsoAt_hom]
-  -- What remains is associativity up to two unfoldings that `rw` and `simp` cannot perform, since
-  -- the type of the part over the path component depends on them: `α.app n` is Brown's
-  -- isomorphism and the leg of `TauCeti.pathComponentPullbackCocone` is the projection
+    isoOfQuasiIsoAt_hom, Cocone.pathComponentPullbackCocone_ι_app]
+  -- What remains is associativity up to an unfolding that `rw` and `simp` cannot perform, since
+  -- the type of the part over the path component depends on it: `α.app n` is Brown's isomorphism
   -- (`NatTrans.ofSequence_app`).
   exact Category.assoc _ _ _
 
