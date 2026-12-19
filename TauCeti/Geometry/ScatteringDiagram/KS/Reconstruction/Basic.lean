@@ -178,9 +178,13 @@ theorem reconstructFinite_degree_mem_cutoff (g : G) (P : (d.arrangementComplex h
     ((d.reconstructFinite s ℒ g).degree P : N) ∈ d.cutoff k \ {0} :=
   (d.arrangementWallDegree h P).property
 
-/-- Reconstruction uses the same coorienting degrees for every group element. -/
-theorem reconstructFinite_degree_eq (g g' : G) :
-    (d.reconstructFinite s ℒ g).degree = (d.reconstructFinite s ℒ g').degree :=
+/-- Reconstruction uses the same coorienting degrees for every graded Lie algebra and group
+element. -/
+theorem reconstructFinite_degree_eq {R' L' : Type*} [CommRing R'] [SMul ℚ R']
+    [LieRing L'] [LieAlgebra R' L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R' L']
+    (ℳ : N → Submodule R' L') [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+    (g : G) (g' : BCHGroup (d.truncatedLie ℳ k)) :
+    (d.reconstructFinite s ℒ g).degree = (d.reconstructFinite s ℳ g').degree :=
   (rfl)
 
 /-- Any relative interior point of a reconstructed wall computes its label. -/
