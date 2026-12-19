@@ -319,7 +319,8 @@ theorem recouplingCoeff_pentagon (hq : IsGenericQuantumParameter q) (ε δ ζ θ
               else 0
         else 0 := by
   let : Fact (q ≠ 0) := ⟨hq.ne_zero⟩
-  exact smul_left_injective ℂ (by simp : vec q _ _ 0 ≠ 0)
+  exact smul_left_injective ℂ
+    (by simpa only [vec_zero] using (basis q _ _).ne_zero 0 : vec q _ _ 0 ≠ 0)
     ((quadRecouplingHom_vec_eq_sum_recouplingCoeff_mul_smul (ε := ε) (δ := δ) (ζ := ζ) (θ := θ)
       hq i₁ i₂ i₃ r₁ r₂ r₃ 0).symm.trans (quadRecouplingHom_vec_eq_sum_sum_recouplingCoeff_mul_smul
         hq i₁ i₂ i₃ r₁ r₂ r₃ 0))
