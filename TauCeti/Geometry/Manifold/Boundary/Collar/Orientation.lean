@@ -93,15 +93,15 @@ omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- **Fermat's theorem along the depth direction.** If `f : M → ℝ` attains its minimum at a
 boundary point `x`, then the derivative of `f ∘ c` at `(x, 0)` is nonnegative on the unit depth
 vector: this is `mvfderiv_nonneg_of_isLocalMin` for the depth slice `t ↦ f (c (x, t))`. -/
-private theorem mvfderiv_comp_apply_inr_nonneg (hk : 1 ≤ k) (x : ↥((𝓡∂ (n + 1)).boundary M))
-    {f : M → ℝ} (hf : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) f x) (hle : ∀ y, f x ≤ f y) :
+private theorem mvfderiv_comp_apply_inr_nonneg (x : ↥((𝓡∂ (n + 1)).boundary M)) {f : M → ℝ}
+    (hle : ∀ y, f x ≤ f y) :
     0 ≤ mvfderiv ((𝓡 n).prod (𝓡∂ 1)) (f ∘ c) (x, normalIioOpensZero one_pos)
       (0, EuclideanSpace.single 0 1) := by
   let t₀ : normalIioOpens 1 := normalIioOpensZero one_pos
   have hcx : c (x, t₀) = x := c.apply_zero x
-  have hfc : MDifferentiableAt ((𝓡 n).prod (𝓡∂ 1)) 𝓘(ℝ) (f ∘ c) (x, t₀) :=
-    (hcx ▸ hf : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) f (c (x, t₀))).comp _
-      ((c.isLocalDiffeomorph _).mdifferentiableAt (ENat.one_le_iff_ne_zero_withTop.mp hk))
+  by_cases hfc : MDifferentiableAt ((𝓡 n).prod (𝓡∂ 1)) 𝓘(ℝ) (f ∘ c) (x, t₀)
+  swap
+  · exact not_lt.mp fun h ↦ hfc (mdifferentiableAt_of_mvfderiv_apply_ne_zero h.ne)
   have hchain := mvfderiv_comp_apply t₀ hfc
     (mdifferentiableAt_const.prodMk mdifferentiableAt_id : MDifferentiableAt (𝓡∂ 1)
       ((𝓡 n).prod (𝓡∂ 1)) (fun t ↦ (x, t)) t₀) (EuclideanSpace.single 0 1)
@@ -140,8 +140,7 @@ theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
   have hcomp := mvfderiv_comp_apply p₀ hx₀ ((c.isLocalDiffeomorph p₀).mdifferentiableAt hk0)
     (0, EuclideanSpace.single 0 1)
   rw [hcx] at hcomp
-  refine (hcomp ▸ c.mvfderiv_comp_apply_inr_nonneg hk x (mdifferentiableAt_chartAt_normal _)
-    hle).lt_of_ne fun h0 ↦ hne ?_
+  refine (hcomp ▸ c.mvfderiv_comp_apply_inr_nonneg x hle).lt_of_ne fun h0 ↦ hne ?_
   have hL : (mvfderiv (𝓡∂ (n + 1)) x₀ (x : M)).comp (mfderiv I₂ (𝓡∂ (n + 1)) c p₀) = 0 := by
     refine ContinuousLinearMap.ext fun ⟨v, t⟩ ↦ ?_
     have ht : ((v, t) : TangentSpace I₂ p₀) = (v, 0) + t 0 • (0, EuclideanSpace.single 0 1) := by
