@@ -10,8 +10,16 @@ public import TauCeti.CategoryTheory.Dagger.Standard
 
 /-! # Standardness of the compact fundamental signed pairing
 
-The compact fundamental matrix supplies a negative signed cup on ℂ². Its actual
-finite-dimensional Hilbert pairing is standard exactly at the undeformed parameter q = 1.
+For q > 0, the compact fundamental matrix defines a signed coevaluation on ℂ²
+with zigzag sign −1. For q ≤ 0, the matrix and its coevaluation vector are zero,
+and no exact pairing has that coevaluation. The resulting finite-dimensional
+Hilbert pairing is standard exactly at q = 1.
+
+## Main results
+
+* `compactFundamental_exactPairing_iff` — an exact pairing exists exactly when q > 0.
+* `compactFundamental_evaluation_eq` — the evaluation of every such exact pairing.
+* `compactFundamental_isStandard_iff` — such a pairing is standard exactly when q = 1.
 
 ## References
 
@@ -27,7 +35,8 @@ open CategoryTheory MonoidalCategory TensorProduct TauCeti
 
 namespace Matrix
 
-/-- The real-parameter matrix defining the compact fundamental cup on ℂ². -/
+/-- The matrix intended as a signed cup on ℂ² for q > 0. It is zero for q ≤ 0;
+see `compactFundamental_eq_zero_of_nonpos`. -/
 noncomputable def compactFundamental (q : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![0, -(Real.sqrt q : ℂ); (Real.sqrt q : ℂ)⁻¹, 0]
 
@@ -44,7 +53,7 @@ theorem compactFundamental_mul_map_star (q : ℝ) (hq : 0 < q) :
   all_goals simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.map_apply, hs]
 
 /-- The compact fundamental matrix vanishes at nonpositive real parameters. -/
-theorem compactFundamental_of_nonpos (q : ℝ) (hq : q ≤ 0) :
+theorem compactFundamental_eq_zero_of_nonpos (q : ℝ) (hq : q ≤ 0) :
     compactFundamental q = 0 := by
   have hs : Real.sqrt q = 0 := Real.sqrt_eq_zero_of_nonpos hq
   ext i j
@@ -54,7 +63,7 @@ end Matrix
 
 namespace TauCeti
 
-/-- The concrete compact fundamental cup has negative zigzag sign on its existing
+/-- For q > 0, the compact fundamental cup has zigzag sign −1 on its
 finite-dimensional Hilbert object. -/
 theorem isSignedCup_compactFundamental_cup (q : ℝ) (hq : 0 < q) :
     IsSignedCup (C := FDHilbertCat.{0, 0} ℂ)
@@ -135,7 +144,7 @@ private theorem compactFundamental_no_exactPairing_of_nonpositive (q : ℝ) (hq 
     (Y := FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2)))
     (FDHilbertCat.not_isZero_of_nontrivial (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))))
   apply hn
-  exact hP.trans (by rw [Matrix.compactFundamental_of_nonpos q hq, Matrix.cup_zero])
+  exact hP.trans (by rw [Matrix.compactFundamental_eq_zero_of_nonpos q hq, Matrix.cup_zero])
 
 
 /-- The compact fundamental cup is a coevaluation on ℂ² exactly for positive real

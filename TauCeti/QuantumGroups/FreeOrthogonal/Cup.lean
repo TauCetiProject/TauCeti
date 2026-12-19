@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
+public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 import TauCeti.QuantumGroups.FreeOrthogonal.Admissible
@@ -99,12 +100,6 @@ theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
   have hz (i : n) : EuclideanSpace.single i (0 : 𝕜) = 0 :=
     (PiLp.single_eq_zero_iff 2 i).2 rfl
   simp [cupVector_def, hz]
-
-/-- Matrix coordinates of the operator on a single Euclidean basis vector. -/
-private theorem toEuclideanLin_single_apply (A : Matrix n n 𝕜) (i k : n) (a : 𝕜) :
-    toEuclideanLin A (EuclideanSpace.single i a) k = A k i * a := by
-  simp [toEuclideanLin, toLpLin_apply]
-  ring
 
 /-- Acting on the first factor of a matrix cup computes the trace against `Fᴴ F`,
 with the transpose determined by the convention `F_ji eᵢ ⊗ eⱼ`. -/
