@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Analysis.Calculus.Morse.Cerf.Trajectory
 -- Private: used only inside proofs.
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.Morse.Stable
+import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Geometry.Manifold.IntegralCurve.Barrier
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
@@ -127,21 +127,16 @@ theorem exists_pos_eventually_isMIntegralCurve_of_eqOn_separatedSum [T2Space M]
     exists_pos_eventually_le_norm_gradient_separatedSum_and_sub_lt_mul hg h1 h2 h3 hQ hb hR
   refine ⟨ε, hε, ?_⟩
   filter_upwards [hev, hψ, hfU, hXU, hf] with s hev ⟨hψd, hUt⟩ hfUs hXUs ⟨hfd, hdec⟩ hneg
-  obtain ⟨hgd, hgrad, p, q, hp, hq, hset, -, -, henergy, γ, hγ, hmem, hbot, htop, huniq⟩ :=
-    hev hneg
+  obtain ⟨hgd, hgrad, p, q, hp, hq, hpx, hqx, hset, -, -, henergy, γ, hγ, hmem, hγx, hbot, htop,
+    huniq⟩ := hev hneg
   simp only [EqOn, comp_apply] at hfUs
   set e := ψ s
   set G := separatedSum (g s) Q with hG
   set c₀ := WithLp.toLp 2 (x, b) with hc₀
-  have hεx {a : ℝ} (ha : a ∈ Ioo (x - ε) (x + ε)) : dist a x < ε := by
-    rwa [← Metric.mem_ball, Real.ball_eq_Ioo]
-  have hεI {a : ℝ} (ha : a ∈ Ioo (x - ε) (x + ε)) : dist (WithLp.toLp 2 (a, b)) c₀ < ε := by
-    rw [(WithLp.isometry_toLp_prodMk_right 2 b).dist_eq a x]; exact hεx ha
-  have hpI : p ∈ Ioo (x - ε) (x + ε) := ⟨hp.1, by linarith [hp.2]⟩
-  have hqI : q ∈ Ioo (x - ε) (x + ε) := ⟨by linarith [hq.1], hq.2⟩
-  have hγI (σ : ℝ) : γ σ ∈ Ioo (x - ε) (x + ε) := ⟨hp.1.trans (hmem σ).1, (hmem σ).2.trans hq.2⟩
+  have hεI {a : ℝ} (ha : dist a x < ε) : dist (WithLp.toLp 2 (a, b)) c₀ < ε := by
+    rwa [(WithLp.isometry_toLp_prodMk_right 2 b).dist_eq a x]
   have hεU {y} (hy : dist y c₀ < ε) : y ∈ U := hRU (Metric.mem_ball.2 (by linarith))
-  have hγd (σ : ℝ) : DifferentiableAt ℝ (g s) (γ σ) := hgd _ (by linarith [hεx (hγI σ)])
+  have hγd (σ : ℝ) : DifferentiableAt ℝ (g s) (γ σ) := hgd _ (by linarith [hγx σ])
   -- Within distance `r₁` of `(x, b)` the separated sum is differentiable.
   have hGd (w : WithLp 2 (ℝ × F)) (hw : dist w c₀ ≤ r₁) : DifferentiableAt ℝ G w := by
     refine (hasGradientAt_separatedSum (hgd _ ?_) (hQ _)).differentiableAt
@@ -155,10 +150,10 @@ theorem exists_pos_eventually_isMIntegralCurve_of_eqOn_separatedSum [T2Space M]
   · -- The trajectory `σ ↦ (γ σ, b)` of the separated sum, carried to `M` by the chart.
     exact (hγ.separatedSum (isIntegralCurve_const_neg_gradient_iff.2 (gradient_eq_zero_iff.2
       hb.fderiv_eq_zero)) hγd fun _ ↦ hQ _).isMIntegralCurve_symm_comp hψd
-        (fun σ ↦ hUt (hεU (hεI (hγI σ)))) fun σ ↦ hXUs _ (hεU (hεI (hγI σ)))
+        (fun σ ↦ hUt (hεU (hεI (hγx σ)))) fun σ ↦ hXUs _ (hεU (hεI (hγx σ)))
   · -- Every integral curve of `X s` between the newborn pair stays in the chart, near `(x, b)`.
-    have hpt : WithLp.toLp 2 (p, b) ∈ e.target := hUt (hεU (hεI hpI))
-    have hqt : WithLp.toLp 2 (q, b) ∈ e.target := hUt (hεU (hεI hqI))
+    have hpt : WithLp.toLp 2 (p, b) ∈ e.target := hUt (hεU (hεI hpx))
+    have hqt : WithLp.toLp 2 (q, b) ∈ e.target := hUt (hεU (hεI hqx))
     -- Read in the chart, `z` tends to `(p, b)` and `(q, b)`.
     have hlim {y} (hy : y ∈ e.target) {l} (h : Tendsto z l (𝓝 (e.symm y))) :
         Tendsto (e ∘ z) l (𝓝 y) :=
@@ -171,9 +166,9 @@ theorem exists_pos_eventually_isMIntegralCurve_of_eqOn_separatedSum [T2Space M]
       (fun τ hτ hτr ↦ by rw [← hfUs (hRU (Metric.mem_ball.2 (hτr.trans_lt hrR))), e.left_inv hτ])
       hGd (hz.antitone_comp (fun _ ↦ hfd _) fun _ ↦ hdec _) hκ
       (fun w h₁ h₂ ↦ mul_norm_neg_gradient_le_neg_fderiv (hgrad w h₁ h₂)) (hfd _).continuousAt
-      (hfd _).continuousAt hzp hzq (e.map_target hpt) (by rw [e.right_inv hpt]; linarith [hεI hpI])
+      (hfd _).continuousAt hzp hzq (e.map_target hpt) (by rw [e.right_inv hpt]; linarith [hεI hpx])
       -- The `Q b` terms of the two values of the separated sum cancel.
-      (by simpa only [hfUs (hεU (hεI hpI)), hfUs (hεU (hεI hqI)), hG, separatedSum_apply,
+      (by simpa only [hfUs (hεU (hεI hpx)), hfUs (hεU (hεI hqx)), hG, separatedSum_apply,
         WithLp.toLp_fst, WithLp.toLp_snd, add_sub_add_right_eq_sub] using henergy)
     obtain ⟨τ, hτ⟩ := IsIntegralCurve.exists_eq_toLp_comp_add_of_separatedSum hQ hγd huniq
       (fun σ ↦ hread hz (hconf σ).1 ((hconf σ).2.trans_lt hrR)) (hlim hpt hzp) (hlim hqt hzq)

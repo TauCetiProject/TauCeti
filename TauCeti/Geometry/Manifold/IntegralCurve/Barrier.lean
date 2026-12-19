@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+-- Private: continuity of a chart, and the limits of a monotone function, used only in proofs.
+import Mathlib.Topology.OpenPartialHomeomorph.Continuity
+import Mathlib.Topology.Order.MonotoneConvergence
 -- Private: the crossing estimate for a curve read in the chart.
-import TauCeti.Analysis.Calculus.Morse.Stable
+import TauCeti.Analysis.ODE.Barrier
 
 /-!
 # Energy barriers for curves on a manifold, read in a chart

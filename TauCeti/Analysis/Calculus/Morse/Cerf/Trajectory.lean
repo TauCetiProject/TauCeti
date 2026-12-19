@@ -475,10 +475,11 @@ nondegenerate critical point `b`. For every `R > 0` there are radii `ε < s < r 
 * the gradient of the separated sum `(a, y) ↦ g s' a + Q y` has norm at least `κ` on the annulus
   `s < dist w (x, b) < r` of the `L²` product `ℝ × F`;
 * the critical points of `g s'` in `(x - ε, x + ε)` are two nondegenerate critical points
-  `p < x < q`, whose energy difference `g s' p - g s' q` is less than `κ * (r - s)`, the cost of
-  crossing the annulus;
-* there is a negative gradient trajectory `γ` of `g s'` with values in `(p, q)`, from `p` to `q`,
-  and every negative gradient trajectory of `g s'` from `p` to `q` is a time translate of `γ`;
+  `p < x < q`, so within distance `ε` of `x`, whose energy difference `g s' p - g s' q` is less
+  than `κ * (r - s)`, the cost of crossing the annulus;
+* there is a negative gradient trajectory `γ` of `g s'` with values in `(p, q)`, hence within
+  distance `ε` of `x`, from `p` to `q`, and every negative gradient trajectory of `g s'` from `p`
+  to `q` is a time translate of `γ`;
 * `g s'` is differentiable within distance `r` of `x`.
 
 So a negative gradient trajectory from `(p, b)` to `(q, b)` of any function equal to the separated
@@ -493,12 +494,12 @@ theorem exists_pos_eventually_le_norm_gradient_separatedSum_and_sub_lt_mul
       (∀ a, dist a x ≤ r → DifferentiableAt ℝ (g s') a) ∧
       (∀ w, s < dist w (WithLp.toLp 2 (x, b)) → dist w (WithLp.toLp 2 (x, b)) < r →
         κ ≤ ‖∇ (separatedSum (g s') Q) w‖) ∧
-      ∃ p q : ℝ, p ∈ Ioo (x - ε) x ∧ q ∈ Ioo x (x + ε) ∧
+      ∃ p q : ℝ, p ∈ Ioo (x - ε) x ∧ q ∈ Ioo x (x + ε) ∧ dist p x < ε ∧ dist q x < ε ∧
         {a ∈ Ioo (x - ε) (x + ε) | deriv (g s') a = 0} = {p, q} ∧
         IsNondegenerateCriticalPoint (g s') p ∧ IsNondegenerateCriticalPoint (g s') q ∧
         g s' p - g s' q < κ * (r - s) ∧
         ∃ γ : ℝ → ℝ, IsIntegralCurve γ (fun _ a ↦ -∇ (g s') a) ∧ (∀ σ, γ σ ∈ Ioo p q) ∧
-          Tendsto γ atBot (𝓝 p) ∧ Tendsto γ atTop (𝓝 q) ∧
+          (∀ σ, dist (γ σ) x < ε) ∧ Tendsto γ atBot (𝓝 p) ∧ Tendsto γ atTop (𝓝 q) ∧
           ∀ δ : ℝ → ℝ, IsIntegralCurve δ (fun _ a ↦ -∇ (g s') a) → Tendsto δ atBot (𝓝 p) →
             Tendsto δ atTop (𝓝 q) → ∃ τ, δ = fun σ ↦ γ (σ + τ) := by
   obtain ⟨r₀, hr₀, hev⟩ := exists_pos_forall_exists_pos_eventually_strictConvexOn_deriv hg h1 h2 h3
@@ -550,9 +551,9 @@ theorem exists_pos_eventually_le_norm_gradient_separatedSum_and_sub_lt_mul
       (fun a ha ↦ (hC a (hsub₁ ha)).differentiableAt (by norm_num))
       (hconv.convexOn.subset hsub₁ (convex_Icc _ _)) (by linarith) (hneg.trans hm) hml hmu hQ
       hc.le (fun y hy ↦ hRQb (by linarith)) h₁ h₂,
-    p, q, hp, hq, hset, hnd (Or.inl rfl) hdp.ne, hnd (Or.inr rfl) hdq.ne', by linarith,
-    γ, hγ, hmem, hbot, htop, huniq⟩
-  rwa [← Real.closedBall_eq_Icc]
+    p, q, hp, hq, hpx, hqx, hset, hnd (Or.inl rfl) hdp.ne, hnd (Or.inr rfl) hdq.ne', by linarith,
+    γ, hγ, hmem, fun σ ↦ hdist ⟨hp.1.trans (hmem σ).1, (hmem σ).2.trans hq.2⟩, hbot, htop, huniq⟩
+  rwa [← Real.closedBall_eq_Icc, Metric.mem_closedBall]
 
 /-- **The birth for a family in Cerf's normal form near the birth point.** Let `g s` be a family
 of functions of one variable as in
@@ -598,22 +599,16 @@ theorem exists_pos_eventually_isIntegralCurve_of_eqOn_separatedSum
     exists_pos_eventually_le_norm_gradient_separatedSum_and_sub_lt_mul hg h1 h2 h3 hQ hb hR
   refine ⟨ε, hε, ?_⟩
   filter_upwards [hev, hfU, hf] with s hev hfUs hfs hneg
-  obtain ⟨hgd, hgrad, p, q, hp, hq, hset, hnp, hnq, henergy, γ, hγ, hmem, hbot, htop, huniq⟩ :=
-    hev hneg
+  obtain ⟨hgd, hgrad, p, q, hp, hq, hpx, hqx, hset, hnp, hnq, henergy, γ, hγ, hmem, hγx, hbot,
+    htop, huniq⟩ := hev hneg
   have heq : EqOn (f s) (separatedSum (g s) Q) (Metric.ball (WithLp.toLp 2 (x, b)) R) :=
     hfUs.mono hRU
-  have hdist {a : ℝ} (ha : a ∈ Ioo (x - ε) (x + ε)) : dist a x < ε := by
-    rwa [← Metric.mem_ball, Real.ball_eq_Ioo]
   -- Near the newborn pair, `f s` is the separated sum.
   have hnhds {a : ℝ} (ha : dist a x < ε) :
       separatedSum (g s) Q =ᶠ[𝓝 (WithLp.toLp 2 (a, b))] f s := by
     refine Filter.eventuallyEq_of_mem (Metric.isOpen_ball.mem_nhds ?_) fun v hv ↦ (heq hv).symm
     rw [Metric.mem_ball, (WithLp.isometry_toLp_prodMk_right 2 b).dist_eq a x]
     linarith
-  have hpx := hdist ⟨hp.1, by linarith [hp.2]⟩
-  have hqx := hdist ⟨by linarith [hq.1], hq.2⟩
-  have hγx (σ : ℝ) : dist (γ σ) x < ε :=
-    hdist ⟨hp.1.trans (hmem σ).1, (hmem σ).2.trans hq.2⟩
   have hγd (σ : ℝ) : DifferentiableAt ℝ (g s) (γ σ) := hgd _ (by linarith [hγx σ])
   refine ⟨p, q, hp, hq, hset, (hnp.separatedSum hb).congr_of_eventuallyEq (hnhds hpx),
     (hnq.separatedSum hb).congr_of_eventuallyEq (hnhds hqx), γ, hγ, hmem, hbot, htop,
