@@ -29,6 +29,13 @@ def transvectionWeylUnit (hij : i ≠ j) (t : Rˣ) : SpecialLinearGroup n R :=
   transvection hij (t : R) * transvection hij.symm (-((t⁻¹ : Rˣ) : R)) *
     transvection hij (t : R)
 
+/-- The public defining product of the unit-parameter Weyl word. -/
+theorem transvectionWeylUnit_def (hij : i ≠ j) (t : Rˣ) :
+    transvectionWeylUnit hij t =
+      transvection hij (t : R) * transvection hij.symm (-((t⁻¹ : Rˣ) : R)) *
+        transvection hij (t : R) := by
+  rfl
+
 /-- The unit-parameter Weyl word belongs to the elementary subgroup. -/
 @[simp]
 theorem transvectionWeylUnit_mem_elementary (hij : i ≠ j) (t : Rˣ) :
