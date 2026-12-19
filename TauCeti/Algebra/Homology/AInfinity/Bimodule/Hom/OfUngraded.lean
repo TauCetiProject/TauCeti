@@ -143,8 +143,9 @@ theorem isIntGraded_id [CharP R 2] : (id Mm).IsIntGraded 𝒜 ℬ ℳ ℳ := by
 
 /-- The composite of integer graded morphisms is integer graded: the component
 `(g ∘ f)_{i,1,j}` is a sum of terms
-`g_{p,1,j-q}(a₁, …, a_p, f_{i-p,1,q}(a_{p+1}, …, aᵢ, x, b₁, …, b_q), b_{q+1}, …, bⱼ)`, whose
-degrees add up to `d₁ + ⋯ + dᵢ + p + e₁ + ⋯ + eⱼ - i - j`. -/
+`g_{r,1,j-s}(a₁, …, a_r, f_{i-r,1,s}(a_{r+1}, …, aᵢ, x, b₁, …, b_s), b_{s+1}, …, bⱼ)`. When
+`aₖ`, `x` and `bₖ` have degrees `dₖ`, `p` and `eₖ`, each such term has degree
+`d₁ + ⋯ + dᵢ + p + e₁ + ⋯ + eⱼ - i - j`, independently of `r` and `s`. -/
 theorem IsIntGraded.comp [CharP R 2] (hg : g.IsIntGraded 𝒜 ℬ ℳ' ℳ'')
     (hf : f.IsIntGraded 𝒜 ℬ ℳ ℳ') : (g.comp f).IsIntGraded 𝒜 ℬ ℳ ℳ'' := by
   intro i j d a p x e b ha hx hb
