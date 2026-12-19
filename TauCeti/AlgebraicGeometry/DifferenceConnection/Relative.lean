@@ -405,19 +405,26 @@ square relating the two base-changed endomorphisms. -/
     let c := (pullbackCompIsoOfCommSq
       ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
     ((baseChange f s g σ hσ I).obj E).iso =
+      eqToIso (congrArg R.obj (baseChange_obj_sheaf f s g σ hσ I E)) ≪≫
       (c.app E.sheaf ≪≫ (FiniteLocallyFreeSheaf.pullback hU).mapIso E.iso ≪≫
         c.symm.app ((FiniteLocallyFreeSheaf.pullback τ).obj E.sheaf) ≪≫
         R.mapIso ((pullbackCompIsoOfCommSq
-          (show CommSq τ' h h τ from ⟨by ext <;> simp [τ, τ', h]⟩)).symm.app E.sheaf)) :=
-  pullback_obj_iso _ _ I E
+          (show CommSq τ' h h τ from ⟨by ext <;> simp [τ, τ', h]⟩)).symm.app E.sheaf)) ≪≫
+      eqToIso (congrArg (fun L ↦ R.obj ((FiniteLocallyFreeSheaf.pullback τ').obj L))
+        (baseChange_obj_sheaf f s g σ hσ I E)).symm := by
+  -- Outside the module baseChange is opaque, so its sheaf comparison must be explicit.
+  simp only [baseChange_def, pullback_obj_iso, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
 
 @[simp] lemma baseChange_map_hom {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
     {E F : RelativeDifferenceConnection
       (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I} (φ : E ⟶ F) :
     ((baseChange f s g σ hσ I).map φ).hom.hom =
-        (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).map φ.hom.hom :=
-  pullback_map_hom _ _ I φ
+      eqToHom (baseChange_obj_sheaf f s g σ hσ I E) ≫
+        (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).map φ.hom.hom ≫
+        eqToHom (baseChange_obj_sheaf f s g σ hσ I F).symm := by
+  -- Unfolding base change makes both transports identities.
+  simp only [baseChange_def, pullback_map_hom, eqToHom_refl, Category.id_comp, Category.comp_id]
 
 instance baseChange_additive {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData) :
@@ -445,9 +452,13 @@ and the equality `σ ≫ π = π`. -/
     (hπ : σ ≫ π = π) (I : Y.IdealSheafData) (L : FiniteLocallyFreeSheaf B) :
     let R := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
     (ofPullbackInvariant π hπ I L).iso =
+      eqToIso (congrArg R.obj (ofPullbackInvariant_sheaf π hπ I L)) ≪≫
       R.mapIso ((pullbackComp σ π ≪≫
-        eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) hπ)).symm.app L) :=
-  (rfl)
+        eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) hπ)).symm.app L) ≪≫
+      eqToIso (congrArg (fun M ↦ R.obj ((FiniteLocallyFreeSheaf.pullback σ).obj M))
+        (ofPullbackInvariant_sheaf π hπ I L)).symm := by
+  -- Both object comparisons reduce to reflexivity on the pullback sheaf.
+  simp only [ofPullbackInvariant, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
 
 end Pullback
 
