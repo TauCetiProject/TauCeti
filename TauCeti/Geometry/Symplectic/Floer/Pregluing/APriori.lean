@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -83,9 +84,8 @@ private theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * e
         mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
     _ = max C 0 * exp (κ' * T) * exp (-(κ' * d)) := by
         rw [mul_assoc, ← exp_add, show κ' * T + -(κ' * d) = -(κ' * (d - T)) by ring]
-    _ ≤ C' * exp (-(κ * d)) :=
-        mul_le_mul hC (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hd)))
-          (exp_pos _).le ((mul_nonneg (le_max_right _ _) (exp_pos _).le).trans hC)
+    _ ≤ C' * exp (-(κ * d)) := mul_exp_neg_mul_le_mul_exp_neg_mul hC
+        ((mul_nonneg (le_max_right _ _) (exp_pos _).le).trans hC) hκ hd
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}

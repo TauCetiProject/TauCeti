@@ -11,6 +11,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -210,10 +211,8 @@ theorem exists_pos_eventually_forall_le_mul_exp {ι α : Type*} [Finite ι] {f :
   have hκi : κ₀ ≤ κ i := Finset.inf'_le _ (Finset.mem_univ i)
   have hAi : max (A i) 0 ≤ A₀ := Finset.le_sup' (fun i ↦ max (A i) 0) (Finset.mem_univ i)
   calc f i s t ≤ A i * exp (-(κ i * s)) := hs i t
-    _ ≤ A₀ * exp (-(κ₀ * s)) :=
-      mul_le_mul ((le_max_left _ _).trans hAi)
-        (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκi hs₀)))
-        (exp_pos _).le ((le_max_right _ _).trans hAi)
+    _ ≤ A₀ * exp (-(κ₀ * s)) := mul_exp_neg_mul_le_mul_exp_neg_mul ((le_max_left _ _).trans hAi)
+      ((le_max_right _ _).trans hAi) hκi hs₀
 
 /-- **Sharpness of an exponential rate.** For `K > 0` and `k < μ`, the function `K exp (-k t)` is
 not bounded by `C exp (-μ t)` for large `t`, for any `C > 0`. The comparison is stated for

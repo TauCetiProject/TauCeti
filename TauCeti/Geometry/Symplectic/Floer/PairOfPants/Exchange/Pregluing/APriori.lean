@@ -248,31 +248,14 @@ theorem
               (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s))) := by
   have hq := mem_insert inf E
   have hE {r : Puncture} (hr : r ∈ E) : r ∈ insert inf E := mem_insert_of_mem inf hr
-  obtain ⟨CA, κA, hκA, ρA, hρA, hneckA, hfarA⟩ :=
+  have hA :=
     exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_neck
       (hH inf hq) (hHper inf hq) hW (hJ inf hq) (hJper inf hq) hK hKW (hJt inf hq) hx hx1 hnd hxp
       hxp1 hndp hc hR hw hwK hwF hneck hendp
-  obtain ⟨CB, κB, hκB, ρB, hρB, hB⟩ :=
-    exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends
+  exact exists_pos_eventually_le_mul_exp_of_neck_of_ends hA
+    (exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_ends
       (fun r hr ↦ hH r (hE hr)) (fun r hr ↦ hHper r (hE hr)) hW (fun r hr ↦ hJ r (hE hr))
       (fun r hr ↦ hJper r (hE hr)) hK hKW (fun r hr ↦ hJt r (hE hr)) hy hy1 hndy hw hwKE hwFE
-      hend
-  -- The slower rate, the larger constant and the larger height of the neck and of the ends.
-  set C := max (max CA CB) 0
-  have hC : 0 ≤ C := le_max_right _ _
-  have hρA' := le_max_left ρA ρB
-  have hρB' := le_max_right ρA ρB
-  refine ⟨C, min κA κB, lt_min hκA hκB, max ρA ρB, hρA.trans hρA', ?_, ?_, fun r hr ↦ ?_⟩
-  · filter_upwards [hneckA] with k hk s hs t ht
-    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _)
-      (by linarith [abs_nonneg (s - R k)]))
-  · filter_upwards [hfarA] with k hk s hs t ht
-    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _) (by linarith))
-  · filter_upwards [hB r hr] with k hk s hs t ht
-    exact (hk s (hρB'.trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
-      (hρB.trans (hρB'.trans hs)))
+      hend)
 
 end TauCeti.SymplecticForm
