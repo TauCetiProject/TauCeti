@@ -602,6 +602,14 @@ theorem Conjoint.toConjointInv_toCompanionInv {a b : D} (e : a ≅ b) (G : Conjo
   exact (PseudoDoubleCategory.vcomp_heq_vcomp _ _ _ _ (Category.comp_id e.hom) e.hom_inv_id).trans
     (heq_of_eq h)
 
+/-- Every tight isomorphism admits a companion if and only if every tight isomorphism admits a
+conjoint, via `Companion.toConjointInv` and `Conjoint.toCompanionInv`. -/
+theorem nonempty_companion_iso_iff_nonempty_conjoint_iso :
+    (∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) ↔
+      (∀ {a b : D} (i : a ≅ b), Nonempty (Conjoint i.hom)) :=
+  ⟨fun h _ _ i => (h i.symm).map (Companion.toConjointInv i.symm),
+    fun h _ _ i => (h i.symm).map (Conjoint.toCompanionInv i.symm)⟩
+
 namespace Companion
 
 /-! ### Functoriality of canonical isomorphisms for companions -/

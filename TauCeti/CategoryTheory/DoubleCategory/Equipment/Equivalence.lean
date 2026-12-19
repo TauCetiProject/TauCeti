@@ -16,17 +16,25 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.CompatibleEqui
 
 This module develops two results of Shulman [Sh, §7] on equivalences involving equipments:
 
-* **Transport of the equipment property**: if `F : D ⥤ E` is a functor, `G : LaxDoubleFunctor E D`
-  is a normal lax double functor, and `η : 𝟭 D ≅ F ⋙ G.toFunctor`, then `HasCompanions E`
-  transfers to `HasCompanions D` when every tight isomorphism of `D` has a companion, and dually
-  for `HasConjoints` and `IsEquipment` (`HasCompanions.of_natIso`, `HasConjoints.of_natIso`,
-  `IsEquipment.of_natIso`, `IsEquipment.of_equivalence`).
+* **Transport of companions and conjoints**: if `F : D ⥤ E` is a functor,
+  `G : LaxDoubleFunctor E D` is normal, and `η : 𝟭 D ≅ F ⋙ G.toFunctor`, then
+  `HasCompanions.of_natIso` transfers `HasCompanions E` to `D` provided the components of `η`
+  and `η⁻¹` have companions. Dually, `HasConjoints.of_natIso` transfers `HasConjoints E`
+  provided those components have conjoints.
+* **Transport of the equipment property**: `IsEquipment.of_natIso` transfers `IsEquipment E`
+  along such a natural isomorphism when every tight isomorphism of `D` has a companion.
+  `IsEquipment.of_equivalence` applies this to an equivalence in `DblCat`.
 * **Characterization of equivalences between equipments**: a pseudo double functor `F : D ⟶ E`
   between equipments belongs to an equivalence in `DblCat` (equivalently in `EquipCat`) if and only
   if its underlying tight functor `F.toFunctor` is an equivalence of categories and each induced
   functor `F.toPrelaxDoubleFunctor.mapHomFunctor a b` on globular hom-categories is an equivalence
   ([Sh, Corollary 7.9], together with the intermediate comparisons of [Sh, Propositions 7.5 and
   7.7]).
+
+The hypothesis on tight isomorphisms cannot be dropped: an equivalence need not provide loose
+arrows between distinct isomorphic objects. `TauCeti.CodiscreteTightDouble Bool` is equivalent
+in `DblCat` to the terminal double category, which is an equipment, but its tight isomorphism
+between the two distinct objects has no companion.
 
 ## References
 
@@ -43,15 +51,6 @@ namespace TauCeti
 
 open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct
-
-/-- Every tight isomorphism admits a companion if and only if every tight isomorphism admits a
-conjoint, via `Companion.toConjointInv` and `Conjoint.toCompanionInv`. -/
-theorem nonempty_companion_iso_iff_nonempty_conjoint_iso
-    {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] :
-    (∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) ↔
-      (∀ {a b : D} (i : a ≅ b), Nonempty (Conjoint i.hom)) :=
-  ⟨fun h _ _ i => (h i.symm).map (Companion.toConjointInv i.symm),
-    fun h _ _ i => (h i.symm).map (Conjoint.toCompanionInv i.symm)⟩
 
 section NatIso
 
@@ -113,15 +112,7 @@ variable {D E : DblCat.{u, v, w, x}}
 every tight isomorphism of `D` has a companion. -/
 theorem IsEquipment.of_equivalence (e : Bicategory.Equivalence D E) [IsEquipment E]
     (h : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) : IsEquipment D :=
-  let η := e.toTight.unitIso
-  -- `(η.app a).hom` and `(η.app a).symm.hom` are `η.hom.app a` and `η.inv.app a` by `rfl`
-  -- (`Iso.app_hom`, `Iso.app_inv`), and `e.toTight.inverse` is `e.inv.toFunctor`.
-  have := HasCompanions.of_natIso e.inv.toLax η (fun a => h (η.app a))
-    (fun a => h (η.app a).symm)
-  have := HasConjoints.of_natIso e.inv.toLax η
-    (fun a => (h (η.app a).symm).map (Companion.toConjointInv (η.app a).symm))
-    (fun a => (h (η.app a)).map (Companion.toConjointInv (η.app a)))
-  ⟨⟩
+  IsEquipment.of_natIso e.toTight.functor e.inv.toLax e.toTight.unitIso h
 
 /-- A pseudo double category equivalent in `DblCat` to an equipment is an equipment iff each of
 its tight isomorphisms has a companion. -/
@@ -139,40 +130,6 @@ section HomAndLooseArrow
 
 variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
-
-/-- If `F.mapLooseArrow` is faithful, then `F` is faithful on each globular hom-category. -/
-theorem faithful_mapHomFunctor (F : PrelaxDoubleFunctor D E) [F.mapLooseArrow.Faithful]
-    (a b : D) : (F.mapHomFunctor a b).Faithful where
-  map_injective {m n} α β h := by
-    let φ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, n⟩ := ⟨𝟙 a, 𝟙 b, α⟩
-    let ψ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, n⟩ := ⟨𝟙 a, 𝟙 b, β⟩
-    have hmap : F.mapLooseArrow.map φ = F.mapLooseArrow.map ψ := by
-      refine LooseArrow.Hom.ext' rfl rfl (heq_of_eq ?_)
-      have hαβ : F.mapCell α = F.mapCell β := by
-        rw [F.mapCell_globular α, F.mapCell_globular β]
-        exact congrArg (fun γ => Cell.cast γ (F.map_id a).symm (F.map_id b).symm) h
-      exact hαβ
-    have hφψ : φ = ψ := F.mapLooseArrow.map_injective hmap
-    simpa [φ, ψ] using LooseArrow.cell_cast_eq_of_eq hφψ
-
-/-- If `F.toFunctor` is faithful and `F.mapLooseArrow` is full, then `F` is full on each globular
-hom-category. -/
-theorem full_mapHomFunctor (F : PrelaxDoubleFunctor D E) [F.toFunctor.Faithful]
-    [F.mapLooseArrow.Full] (a b : D) : (F.mapHomFunctor a b).Full where
-  map_surjective {m n} β := by
-    let ψ : F.mapLooseArrow.obj ⟨a, b, m⟩ ⟶ F.mapLooseArrow.obj ⟨a, b, n⟩ :=
-      ⟨𝟙 (F.obj a), 𝟙 (F.obj b), β⟩
-    obtain ⟨φ, hφ⟩ := F.mapLooseArrow.map_surjective ψ
-    have hl : φ.left = 𝟙 a :=
-      F.toFunctor.map_injective ((congrArg LooseArrow.Hom.left hφ).trans (F.map_id a).symm)
-    have hr : φ.right = 𝟙 b :=
-      F.toFunctor.map_injective ((congrArg LooseArrow.Hom.right hφ).trans (F.map_id b).symm)
-    refine ⟨φ.cell.cast hl hr, ?_⟩
-    have hcell : (F.mapCell φ.cell).cast (congrArg LooseArrow.Hom.left hφ)
-        (congrArg LooseArrow.Hom.right hφ) = β :=
-      LooseArrow.cell_cast_eq_of_eq hφ
-    rw [mapHomFunctor_map, mapGlobular_def, mapCell_cast]
-    exact (Cell.cast_cast (F.mapCell φ.cell) _ _ _ _).trans hcell
 
 /-- If `F.toFunctor` is fully faithful, `F.mapLooseArrow` is essentially surjective, and every
 tight isomorphism in `D` has a companion, then `F.mapHomFunctor a b` is essentially surjective. -/
@@ -215,6 +172,15 @@ theorem isEquivalence_mapHomFunctor (F : PrelaxDoubleFunctor D E)
     full := F.full_mapHomFunctor a b
     essSurj := F.essSurj_mapHomFunctor hiso a b }
 
+private noncomputable def loosePreimageCellIso (F : PrelaxDoubleFunctor D E)
+    {a b : D} (Y : LooseArrow E) (e₁ : F.obj a ≅ Y.src) (e₂ : F.obj b ≅ Y.tgt)
+    (C₁ : Companion e₁.hom) (C₂ : Conjoint e₂.hom) [(F.mapHomFunctor a b).EssSurj] :
+    Σ m : LooseHom a b, CellIso (F.mapLoose m) Y.loose e₁ e₂ :=
+  let R := Restriction.ofCompanionConjoint C₁ Y.loose C₂
+  let m := (F.mapHomFunctor a b).objPreimage R.loose
+  let γ := ((F.mapHomFunctor a b).objObjPreimageIso R.loose).toGlobularIso
+  ⟨m, γ.trans (R.toCellIso (e₁ := e₁) (e₂ := e₂)) (Iso.refl_trans e₁) (Iso.refl_trans e₂)⟩
+
 /-- If `F.toFunctor` and every `F.mapHomFunctor a b` are essentially surjective, and every tight
 isomorphism in `E` has a companion, then `F.mapLooseArrow` is essentially surjective. -/
 theorem essSurj_mapLooseArrow (F : PrelaxDoubleFunctor D E)
@@ -228,13 +194,7 @@ theorem essSurj_mapLooseArrow (F : PrelaxDoubleFunctor D E)
     let e₂ : F.obj b ≅ Y.tgt := F.toFunctor.objObjPreimageIso Y.tgt
     obtain ⟨C₁⟩ := hiso e₁
     obtain ⟨C₂⟩ := hiso e₂.symm
-    let R : Restriction e₁.hom Y.loose e₂.hom :=
-      Restriction.ofCompanionConjoint C₁ Y.loose (C₂.toConjointInv e₂.symm)
-    let m : LooseHom a b := (F.mapHomFunctor a b).objPreimage R.loose
-    let γ : GlobularIso (F.mapLoose m) R.loose :=
-      ((F.mapHomFunctor a b).objObjPreimageIso R.loose).toGlobularIso
-    let δ : CellIso (F.mapLoose m) Y.loose e₁ e₂ :=
-      γ.trans (R.toCellIso (e₁ := e₁) (e₂ := e₂)) (Iso.refl_trans e₁) (Iso.refl_trans e₂)
+    obtain ⟨m, δ⟩ := loosePreimageCellIso F Y e₁ e₂ C₁ (C₂.toConjointInv e₂.symm)
     exact ⟨⟨a, b, m⟩, ⟨δ.toLooseArrowIso⟩⟩
 
 /-! ### Frame-compatible equivalence on loose-arrow categories -/
@@ -246,15 +206,9 @@ private noncomputable def looseArrowCounitIsoApp [IsEquipment E] (F : PrelaxDoub
   let e₀ := F.toFunctor.asEquivalence
   let e₁ : F.obj (e₀.inverse.obj Y.src) ≅ Y.src := e₀.counitIso.app Y.src
   let e₂ : F.obj (e₀.inverse.obj Y.tgt) ≅ Y.tgt := e₀.counitIso.app Y.tgt
-  let R : Restriction e₁.hom Y.loose e₂.hom :=
-    Restriction.ofCompanionConjoint (Companion.choose e₁.hom) Y.loose (Conjoint.choose e₂.hom)
-  let m : LooseHom (e₀.inverse.obj Y.src) (e₀.inverse.obj Y.tgt) :=
-    (F.mapHomFunctor (e₀.inverse.obj Y.src) (e₀.inverse.obj Y.tgt)).objPreimage R.loose
-  let γ : GlobularIso (F.mapLoose m) R.loose :=
-    ((F.mapHomFunctor _ _).objObjPreimageIso R.loose).toGlobularIso
-  let δ : CellIso (F.mapLoose m) Y.loose e₁ e₂ :=
-    γ.trans (R.toCellIso (e₁ := e₁) (e₂ := e₂)) (Iso.refl_trans e₁) (Iso.refl_trans e₂)
-  ⟨⟨e₀.inverse.obj Y.src, e₀.inverse.obj Y.tgt, m⟩, δ.toLooseArrowIso⟩
+  let preimage := loosePreimageCellIso F Y e₁ e₂
+    (Companion.choose e₁.hom) (Conjoint.choose e₂.hom)
+  ⟨⟨e₀.inverse.obj Y.src, e₀.inverse.obj Y.tgt, preimage.1⟩, preimage.2.toLooseArrowIso⟩
 
 private theorem looseArrowCounitIsoApp_snd_hom_left [IsEquipment E] (F : PrelaxDoubleFunctor D E)
     [F.toFunctor.IsEquivalence] [∀ a b : D, (F.mapHomFunctor a b).EssSurj]
@@ -411,7 +365,7 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
 omit [IsEquipment E] in
 /-- Express the action of a lax double functor on any cell `α` via its action on the globular lift
 of `α` through the chosen restriction of its codomain. -/
-theorem mapCell_eq_vcomp_mapRestriction_cell (F : LaxDoubleFunctor D E)
+theorem mapCell_eq_vcomp_mapGlobular_lift (F : LaxDoubleFunctor D E)
     {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     let R := Restriction.ofCompanionConjoint (Companion.choose f) n (Conjoint.choose g)
     F.mapCell α =
@@ -428,8 +382,8 @@ theorem mapCell_injective (F : LaxDoubleFunctor D E)
     Function.Injective (F.mapCell (m := m) (n := n) (f := f) (g := g)) := by
   intro α β h
   let R := Restriction.ofCompanionConjoint (Companion.choose f) n (Conjoint.choose g)
-  have hEq := (F.mapCell_eq_vcomp_mapRestriction_cell α).symm.trans
-    (h.trans (F.mapCell_eq_vcomp_mapRestriction_cell β))
+  have hEq := (F.mapCell_eq_vcomp_mapGlobular_lift α).symm.trans
+    (h.trans (F.mapCell_eq_vcomp_mapGlobular_lift β))
   have hglob := (F.mapHomFunctor a b).map_injective
     (IsCartesianCell.vcomp_ext (F.mapCell R.cell) (Category.id_comp _) (Category.id_comp _) hEq)
   have h1 := congrArg (fun ξ => vcomp ξ R.cell (Category.id_comp f) (Category.id_comp g)) hglob
@@ -502,6 +456,8 @@ noncomputable def compatibleEquivalencesOfEquipments [IsEquipment D] [IsEquipmen
     [hT : F.toFunctor.IsEquivalence]
     [hH : ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
     CompatibleEquivalences F :=
+  -- The lax and pseudo functors have definitionally identical underlying prelax functors,
+  -- as recorded by `PseudoDoubleFunctor.toLax_toPrelaxDoubleFunctor`.
   have : F.toLax.toFunctor.IsEquivalence := hT
   have : ∀ a b : D, (F.toLax.mapHomFunctor a b).IsEquivalence := hH
   have : F.toPrelaxDoubleFunctor.mapLooseArrow.Full := F.toLax.full_mapLooseArrow
@@ -525,17 +481,22 @@ theorem compatibleEquivalencesOfEquipments_tight [IsEquipment D] [IsEquipment E]
   exact CompatibleEquivalences.ofCounit_tight _ _ _ _ _ _ _ _
 
 @[simp]
-theorem compatibleEquivalencesOfEquipments_looseArrow_functor [IsEquipment D] [IsEquipment E]
-    (F : D ⟶ E) [F.toFunctor.IsEquivalence]
-    [∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
-    (compatibleEquivalencesOfEquipments F).looseArrow.functor =
-      F.toPrelaxDoubleFunctor.mapLooseArrow :=
-  (compatibleEquivalencesOfEquipments F).looseArrow_functor
+theorem compatibleEquivalencesOfEquipments_looseArrow [IsEquipment D] [IsEquipment E]
+    (F : D ⟶ E) [hT : F.toFunctor.IsEquivalence]
+    [hH : ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
+    have : F.toLax.toFunctor.IsEquivalence := hT
+    have : ∀ a b : D, (F.toLax.mapHomFunctor a b).IsEquivalence := hH
+    let : F.toPrelaxDoubleFunctor.mapLooseArrow.Full := F.toLax.full_mapLooseArrow
+    let : F.toPrelaxDoubleFunctor.mapLooseArrow.Faithful := F.toLax.faithful_mapLooseArrow
+    (compatibleEquivalencesOfEquipments F).looseArrow =
+      F.toPrelaxDoubleFunctor.looseArrowEquivalence := by
+  dsimp only [compatibleEquivalencesOfEquipments]
+  exact CompatibleEquivalences.ofCounit_looseArrow _ _ _ _ _ _ _ _
 
 /-- A pseudo double functor `F : D ⟶ E` between equipments is part of an equivalence in `DblCat`
 if and only if its tight functor and all of its globular hom-category functors are equivalences
 (Shulman [Sh, Corollary 7.9]). -/
-theorem exists_equivalence_hom_eq_iff_isEquivalence_tight_and_hom
+theorem exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor
     [IsEquipment D] [IsEquipment E] (F : D ⟶ E) :
     (∃ e : Bicategory.Equivalence D E, e.hom = F) ↔
       F.toFunctor.IsEquivalence ∧
@@ -558,77 +519,21 @@ end DblCat
 
 namespace EquipCat
 
-/-- Equivalences in `EquipCat` between bundled equipments correspond identically to equivalences
-between their underlying pseudo double categories in `DblCat`. -/
--- Exposed so the endpoint 1-cells of `unit` and `counit` compute definitionally.
-@[expose]
-def equivalenceEquivDblCat (D E : EquipCat.{u, v, w, x}) :
-    Bicategory.Equivalence D E ≃ Bicategory.Equivalence D.toDblCat E.toDblCat where
-  toFun e :=
-    { hom := e.hom
-      inv := e.inv
-      unit := e.unit
-      counit := e.counit
-      left_triangle := e.left_triangle }
-  invFun e :=
-    { hom := e.hom
-      inv := e.inv
-      unit := e.unit
-      counit := e.counit
-      left_triangle := e.left_triangle }
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp]
-theorem equivalenceEquivDblCat_hom {D E : EquipCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).hom = e.hom := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_inv {D E : EquipCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).inv = e.inv := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_unit {D E : EquipCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).unit = e.unit := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_counit {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).counit = e.counit := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_hom {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).hom = e.hom := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_inv {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).inv = e.inv := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_unit {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).unit = e.unit := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_counit {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).counit = e.counit := (rfl)
-
 /-- A pseudo double functor `F : D ⟶ E` in `EquipCat` is part of an equivalence in `EquipCat` if
 and only if its tight functor and all of its globular hom-category functors are equivalences
 (Shulman [Sh, Corollary 7.9]). -/
-theorem exists_equivalence_hom_eq_iff_isEquivalence_tight_and_hom
+theorem exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor
     {D E : EquipCat.{u, v, w, x}} (F : D ⟶ E) :
     (∃ e : Bicategory.Equivalence D E, e.hom = F) ↔
       F.toFunctor.IsEquivalence ∧
         ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
   refine Iff.trans ?_
-    (DblCat.exists_equivalence_hom_eq_iff_isEquivalence_tight_and_hom
+    (DblCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor
       (D := D.toDblCat) (E := E.toDblCat) F)
-  exact ⟨fun ⟨e, he⟩ => ⟨equivalenceEquivDblCat D E e, he⟩,
-    fun ⟨e, he⟩ => ⟨(equivalenceEquivDblCat D E).symm e, he⟩⟩
+  exact ⟨fun ⟨e, he⟩ => ⟨equivalenceEquivDblCat D E e,
+      by simpa only [equivalenceEquivDblCat_hom] using he⟩,
+    fun ⟨e, he⟩ => ⟨(equivalenceEquivDblCat D E).symm e,
+      by simpa only [equivalenceEquivDblCat_symm_hom] using he⟩⟩
 
 end EquipCat
 

@@ -233,6 +233,42 @@ theorem mapHomFunctor_obj (a b : D) (m : LooseHom a b) :
 theorem mapHomFunctor_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
     (F.mapHomFunctor a b).map α = F.mapGlobular α := (rfl)
 
+/-- If `F.mapLooseArrow` is faithful, then `F` is faithful on each globular hom-category. -/
+theorem faithful_mapHomFunctor (F : PrelaxDoubleFunctor D E) [F.mapLooseArrow.Faithful]
+    (a b : D) : (F.mapHomFunctor a b).Faithful where
+  map_injective {m n} α β h := by
+    let φ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, n⟩ := ⟨𝟙 a, 𝟙 b, α⟩
+    let ψ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, n⟩ := ⟨𝟙 a, 𝟙 b, β⟩
+    have hmap : F.mapLooseArrow.map φ = F.mapLooseArrow.map ψ := by
+      rw [mapLooseArrow_map, mapLooseArrow_map]
+      refine LooseArrow.Hom.ext' rfl rfl (heq_of_eq ?_)
+      have hαβ : F.mapCell α = F.mapCell β := by
+        rw [F.mapCell_globular α, F.mapCell_globular β]
+        exact congrArg (fun γ => Cell.cast γ (F.map_id a).symm (F.map_id b).symm) h
+      exact hαβ
+    have hφψ : φ = ψ := F.mapLooseArrow.map_injective hmap
+    -- Unfold the two globular loose-arrow morphisms and their reflexive frame casts.
+    simpa [φ, ψ] using LooseArrow.cell_cast_eq_of_eq hφψ
+
+/-- If `F.toFunctor` is faithful and `F.mapLooseArrow` is full, then `F` is full on each globular
+hom-category. -/
+theorem full_mapHomFunctor (F : PrelaxDoubleFunctor D E) [F.toFunctor.Faithful]
+    [F.mapLooseArrow.Full] (a b : D) : (F.mapHomFunctor a b).Full where
+  map_surjective {m n} β := by
+    let ψ : F.mapLooseArrow.obj ⟨a, b, m⟩ ⟶ F.mapLooseArrow.obj ⟨a, b, n⟩ :=
+      ⟨𝟙 (F.obj a), 𝟙 (F.obj b), β⟩
+    obtain ⟨φ, hφ⟩ := F.mapLooseArrow.map_surjective ψ
+    have hl : φ.left = 𝟙 a :=
+      F.toFunctor.map_injective ((congrArg LooseArrow.Hom.left hφ).trans (F.map_id a).symm)
+    have hr : φ.right = 𝟙 b :=
+      F.toFunctor.map_injective ((congrArg LooseArrow.Hom.right hφ).trans (F.map_id b).symm)
+    refine ⟨φ.cell.cast hl hr, ?_⟩
+    have hcell : (F.mapCell φ.cell).cast (congrArg LooseArrow.Hom.left hφ)
+        (congrArg LooseArrow.Hom.right hφ) = β :=
+      LooseArrow.cell_cast_eq_of_eq hφ
+    rw [mapHomFunctor_map, mapGlobular_def, mapCell_cast]
+    exact (Cell.cast_cast (F.mapCell φ.cell) _ _ _ _).trans hcell
+
 /-- A prelax double functor preserves invertible cells. -/
 def mapCellIso {a b c d : D} {m : Loose a b} {n : Loose c d} {e₁ : a ≅ c} {e₂ : b ≅ d}
     (α : CellIso m n e₁ e₂) :
