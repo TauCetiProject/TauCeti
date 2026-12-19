@@ -35,10 +35,10 @@ file proves the theorem of Hoffmann-Jørgensen and Kwapień that this is the onl
 * `ProbabilityTheory.iIndepFun.exists_memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded`: a
   uniform bound on a positive finite moment of the partial sums gives almost sure convergence and
   convergence in that moment;
-* `TauCeti.Probability.forall_exists_ae_tendsto_partialSum_iff_forall_not_antilipschitzWith`: on
-  any probability space carrying an independent Rademacher sequence, convergence of every almost
-  surely bounded independent symmetric series characterizes the Banach spaces containing no copy
-  of `c₀`.
+* `ProbabilityTheory.iIndepFun.forall_exists_ae_tendsto_partialSum_iff_forall_not_antilipschitzWith`
+  shows that, on any probability space carrying an independent Rademacher sequence, convergence
+  of every almost surely bounded independent symmetric series characterizes the Banach spaces
+  containing no copy of `c₀`.
 
 All summands are first moved into one closed separable subspace. If the partial sums were not
 Cauchy in probability, consecutive blocks of the series would form an independent symmetric
@@ -65,7 +65,9 @@ public section
 open Filter Finset MeasureTheory ProbabilityTheory TopologicalSpace ZeroAtInftyContinuousMap
 open scoped NNReal ENNReal Topology ZeroAtInfty
 open TauCeti.Probability (partialSum partialSum_apply partialSum_sub_partialSum
-  aestronglyMeasurable_partialSum)
+  aestronglyMeasurable_partialSum partialSum_succ
+  rademacherMeasure ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
+  forall_tendsto_zero_of_ae_bounded_rademacher_partialSum_iff_forall_not_antilipschitzWith)
 
 variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [RCLike 𝕜]
 
@@ -303,7 +305,7 @@ theorem exists_memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded (hi : iIndepF
 
 end ProbabilityTheory.iIndepFun
 
-namespace TauCeti.Probability
+namespace ProbabilityTheory.iIndepFun
 
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] [MeasurableSpace E]
   [BorelSpace E] {r : ℕ → Ω → ℝ}
@@ -348,4 +350,4 @@ theorem forall_exists_ae_tendsto_partialSum_iff_forall_not_antilipschitzWith
   refine (tendsto_zero_iff_norm_tendsto_zero.1 hterm).congr fun n ↦ ?_
   rcases hsign n with h | h <;> simp [h]
 
-end TauCeti.Probability
+end ProbabilityTheory.iIndepFun
