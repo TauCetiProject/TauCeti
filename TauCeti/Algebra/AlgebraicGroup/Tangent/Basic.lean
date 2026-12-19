@@ -121,6 +121,18 @@ lemma algEquivSelf_symm_apply (b : B) : (algEquivSelf R A B).symm b = b := by
   simp only [AlgEquiv.refl_symm, AlgEquiv.coe_refl]
   rfl
 
+variable {R A B} in
+/-- Reading linear maps with values in the coefficient synonym in `B` itself is multiplicative
+for convolution: the identification `algEquivSelf` distributes over the convolution product of
+linear maps on a coalgebra. -/
+theorem _root_.WithConv.algEquivSelf_comp_convMul {C : Type*} [AddCommMonoid C] [Module R C]
+    [CoalgebraStruct R C] (f g : WithConv (C →ₗ[R] CounitAlgebra R A B)) :
+    (algEquivSelf R A B).toLinearMap ∘ₗ (f * g).ofConv =
+      (toConv ((algEquivSelf R A B).toLinearMap ∘ₗ f.ofConv) *
+        toConv ((algEquivSelf R A B).toLinearMap ∘ₗ g.ofConv)).ofConv := by
+  simpa only [AlgEquiv.toAlgHom_toLinearMap] using
+    LinearMap.algHom_comp_convMul_distrib (algEquivSelf R A B).toAlgHom f g
+
 end Bialgebra.CounitAlgebra
 
 section SynonymScalars
