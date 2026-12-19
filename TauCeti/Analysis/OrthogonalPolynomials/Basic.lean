@@ -484,10 +484,11 @@ theorem pairing_monic_of_natDegree_le {n : ℕ} (hq : q.natDegree ≤ n) :
       simp only [r, coeff_sub, coeff_C_mul]
       rcases hk.eq_or_lt with rfl | hgt
       · simp [(monic_monic μ n).coeff_natDegree, natDegree_monic]
-      · rw [coeff_eq_zero_of_natDegree_lt (hq.trans_lt hgt),
-          coeff_eq_zero_of_natDegree_lt ((natDegree_monic μ n).symm ▸ hgt), mul_zero, sub_self]
+      · simp [coeff_eq_zero_of_natDegree_lt (hq.trans_lt hgt),
+          coeff_eq_zero_of_natDegree_lt ((natDegree_monic μ n).symm ▸ hgt)]
   have hqeq : q = C (q.coeff n) * monic μ n + r := by simp [r]
-  rw [hqeq, pairing_add_right hint, hr, add_zero, pairing_C_mul_right]
+  conv_lhs => rw [hqeq]
+  rw [pairing_add_right hint, hr, add_zero, pairing_C_mul_right]
 
 /-- If `μ` has finite moments, its support has at least `d` points, and a polynomial `q` of
 degree less than `d` is orthogonal to `monic μ i` for every `i < d`, then `q = 0`. -/

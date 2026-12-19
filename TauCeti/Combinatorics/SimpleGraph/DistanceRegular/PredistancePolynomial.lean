@@ -166,7 +166,7 @@ theorem predistancePolynomial_zero [Nonempty V] (k : ℝ) : G.predistancePolynom
   have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have h1 : pairing G.adjSpectralMeasure 1 1 = 1 := by
     rw [pairing_adjSpectralMeasure_eq_sum_adjSpectrum]
-    simp [div_self hn]
+    simp [G.card_adjSpectrum, div_self hn]
   simp [predistancePolynomial_def, h1]
 
 /-- Evaluation of `p_i` at `k`: `p_i(k) = r_i(k)² / ⟨r_i, r_i⟩`. -/

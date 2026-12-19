@@ -260,7 +260,9 @@ theorem eval_monic_ne_zero_of_ae_le (hint : ∀ k : ℕ, Integrable (fun x : ℝ
     · have h := (integral_eq_zero_iff_of_nonneg_ae
         (hy.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _))
         (by simpa [neg_mul, neg_sub] using hint_prod.neg)).1
-        (by simpa [neg_mul, neg_sub] using congrArg Neg.neg hzero)
+        (by simpa [neg_mul, neg_sub] using
+          (integral_neg (fun x : ℝ => (x - y) * (q.eval x) ^ 2)).symm.trans
+            (by rw [hzero, neg_zero]))
       exact h.mono fun x hx => by
         simp only [Pi.zero_apply] at hx ⊢
         linarith
