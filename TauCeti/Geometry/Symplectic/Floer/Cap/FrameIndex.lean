@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.Floer.Cap.RelativeChern
+import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Collared
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.RelativeChern
 
 /-!
@@ -99,22 +100,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] {J : SmoothAlmostComplexStructure I M}
   {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {ω₀ : SymplecticForm W}
-  {σ : SmoothTwoForm I M}
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] {σ : SmoothTwoForm I M}
 
 variable [T2Space M] [SigmaCompactSpace M] {x : M} {γ₀ γ₁ γ₂ : Ω M x} {w u₀ u₁ u₂ : ℝ × ℝ → M}
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
-/-- A frame over a cap, constant on its edges, takes the same value at the two ends of the
-loop. -/
-private theorem apply_zero_eq_apply_one_of_eq_on_edges {u : ℝ × ℝ → M}
-    {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
-    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
-      χ (s, t) v = χ (1, 0) v) (v : G) : χ (0, 0) v = χ (0, 1) v :=
-  (hχ₀ 0 0 ⟨le_rfl, zero_le_one⟩ ⟨le_rfl, zero_le_one⟩ (Or.inr (Or.inl rfl)) v).trans
-    (hχ₀ 0 1 ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩ (Or.inr (Or.inr rfl)) v).symm
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
@@ -162,9 +150,7 @@ private theorem IsSmoothBasedCap.frame_end {γ : Ω M x} {u : ℝ × ℝ → M}
       (∀ (t : unitInterval) v, χ (0, t) (Complex.I • v) = J (f t) (χ (0, t) v)) ∧
       ∀ v, χ (0, 0) v = χ (0, 1) v :=
   ⟨(hu.isSymplecticFrame_apply_zero_of_isSymplecticFrame hχ).congr (f := γ) hf,
-    fun t v ↦ ((J.toContMDiff 0).apply_I_smul_of_eq ((hf t).trans (hu.apply_zero t).symm)
-      (fun v ↦ (hχJ (0, t) v).trans (J.toContMDiff_apply 0 _ _).symm) v).trans
-        (J.toContMDiff_apply 0 _ _),
+    fun t v ↦ J.apply_I_smul_of_eq ((hf t).trans (hu.apply_zero t).symm) (hχJ (0, t)) v,
     apply_zero_eq_apply_one_of_eq_on_edges hχ₀⟩
 
 omit [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
@@ -266,115 +252,6 @@ theorem IsSmoothBasedHomotopy.two_mul_firstChernHom_comp_add_conleyZehnderIndex_
   exact key.symm
 
 /-! ### Pairs of pants -/
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)]
-  [T2Space M] [SigmaCompactSpace M] in
-/-- A frame along the collared concatenation of two loops which runs through symplectic frames
-along the two loops, meeting where the loops meet, is a symplectic frame. -/
-private theorem isSymplecticFrame_of_collared {f : unitInterval → M}
-    (hf₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 →
-      f t = γ₁ (unitInterval.smoothTransition (6 * t - 1)))
-    (hf₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) →
-      f t = γ₂ (unitInterval.smoothTransition (6 * t - 4)))
-    {ψ₁ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₁ t)} {ψ₂ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₂ t)}
-    (hψ₁ : IsSymplecticFrame σ ω₀ γ₁ ψ₁) (hψ₂ : IsSymplecticFrame σ ω₀ γ₂ ψ₂)
-    (hψ₁₂ : ∀ v, ψ₁ 1 v = ψ₂ 0 v) {ψ : ∀ t, W ≃L[ℝ] TangentSpace I (f t)}
-    (hψψ₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 → ∀ v,
-      ψ t v = ψ₁ (unitInterval.smoothTransition (6 * t - 1)) v)
-    (hψψ₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) → ∀ v,
-      ψ t v = ψ₂ (unitInterval.smoothTransition (6 * t - 4)) v) :
-    IsSymplecticFrame σ ω₀ f ψ := by
-  have hs₁ : Continuous fun q : unitInterval × W ↦ 6 * (q.1 : ℝ) - 1 := by fun_prop
-  have hs₄ : Continuous fun q : unitInterval × W ↦ 6 * (q.1 : ℝ) - 4 := by fun_prop
-  have hF₁ := hψ₁.continuous.comp
-    ((unitInterval.continuous_smoothTransition.comp hs₁).prodMk continuous_snd)
-  have hF₂ := hψ₂.continuous.comp
-    ((unitInterval.continuous_smoothTransition.comp hs₄).prodMk continuous_snd)
-  refine ⟨(Continuous.if_le hF₁ hF₂ (continuous_subtypeVal.comp continuous_fst)
-    (continuous_const (y := (1 / 2 : ℝ))) fun q hq ↦ ?_).congr fun q ↦ ?_, fun t v w ↦ ?_⟩
-  · -- At the junction both frames are at the point where the two loops meet.
-    have hq' : (q.1 : ℝ) = 1 / 2 := hq
-    have h₁ : unitInterval.smoothTransition (6 * (q.1 : ℝ) - 1) = 1 :=
-      unitInterval.smoothTransition_of_one_le (by rw [hq']; norm_num)
-    have h₀ : unitInterval.smoothTransition (6 * (q.1 : ℝ) - 4) = 0 :=
-      unitInterval.smoothTransition_of_nonpos (by rw [hq']; norm_num)
-    refine TotalSpace.ext ?_ (heq_of_eq ?_)
-    · simp only [Function.comp_apply, h₁, h₀, Path.target, Path.source]
-    · exact (congrArg (fun s ↦ (ψ₁ s q.2 : E)) h₁).trans
-        ((hψ₁₂ q.2).trans (congrArg (fun s ↦ (ψ₂ s q.2 : E)) h₀).symm)
-  · split_ifs with hq
-    · exact TotalSpace.ext (hf₁ q.1 hq).symm (heq_of_eq (hψψ₁ q.1 hq q.2).symm)
-    · exact TotalSpace.ext (hf₂ q.1 (not_le.1 hq)).symm
-        (heq_of_eq (hψψ₂ q.1 (not_le.1 hq) q.2).symm)
-  · rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
-    · rw [hψψ₁ t ht v, hψψ₁ t ht w, hf₁ t ht]
-      exact hψ₁.apply_apply _ v w
-    · rw [hψψ₂ t ht v, hψψ₂ t ht w, hf₂ t ht]
-      exact hψ₂.apply_apply _ v w
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)]
-  [T2Space M] [SigmaCompactSpace M] in
-/-- A frame along the collared concatenation of two loops which runs through frames along the two
-loops complex linear for `J` is complex linear for `J`. -/
-private theorem apply_I_smul_of_collared {f : unitInterval → M}
-    (hf₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 →
-      f t = γ₁ (unitInterval.smoothTransition (6 * t - 1)))
-    (hf₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) →
-      f t = γ₂ (unitInterval.smoothTransition (6 * t - 4)))
-    {ψ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₁ t)} {ψ₂ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₂ t)}
-    (hψ₁J : ∀ t v, ψ₁ t (Complex.I • v) = J (γ₁ t) (ψ₁ t v))
-    (hψ₂J : ∀ t v, ψ₂ t (Complex.I • v) = J (γ₂ t) (ψ₂ t v))
-    {ψ : ∀ t, G ≃L[ℝ] TangentSpace I (f t)}
-    (hψψ₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 → ∀ v,
-      ψ t v = ψ₁ (unitInterval.smoothTransition (6 * t - 1)) v)
-    (hψψ₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) → ∀ v,
-      ψ t v = ψ₂ (unitInterval.smoothTransition (6 * t - 4)) v) (t : unitInterval) (v : G) :
-    ψ t (Complex.I • v) = J (f t) (ψ t v) := by
-  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
-  · rw [hψψ₁ t ht, hψψ₁ t ht]
-    exact ((J.toContMDiff 0).apply_I_smul_of_eq (hf₁ t ht)
-      (fun v ↦ (hψ₁J _ v).trans (J.toContMDiff_apply 0 _ _).symm) v).trans
-        (J.toContMDiff_apply 0 _ _)
-  · rw [hψψ₂ t ht, hψψ₂ t ht]
-    exact ((J.toContMDiff 0).apply_I_smul_of_eq (hf₂ t ht)
-      (fun v ↦ (hψ₂J _ v).trans (J.toContMDiff_apply 0 _ _).symm) v).trans
-        (J.toContMDiff_apply 0 _ _)
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
-/-- A frame along the input end of a pair of pants which runs through frames `ψ₁` and `ψ₂` along
-the two inputs, periodic and agreeing at the base point, is read on the two halves
-`t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit interval as `ψ₁` and `ψ₂` reparametrized by
-`t ↦ β (3 t - 1)`, is periodic, and takes the same value where the two inputs meet. -/
-private theorem collared_frame {f : unitInterval → M} {ψ : ∀ t, W ≃L[ℝ] TangentSpace I (f t)}
-    {ψ₁ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₁ t)} {ψ₂ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₂ t)}
-    (h₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 → ∀ v,
-      ψ t v = ψ₁ (unitInterval.smoothTransition (6 * t - 1)) v)
-    (h₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) → ∀ v,
-      ψ t v = ψ₂ (unitInterval.smoothTransition (6 * t - 4)) v)
-    (p₁ : ∀ v, ψ₁ 0 v = ψ₁ 1 v) (p₂ : ∀ v, ψ₂ 0 v = ψ₂ 1 v) (p₁₂ : ∀ v, ψ₁ 0 v = ψ₂ 0 v)
-    {a b : unitInterval → unitInterval} (ha : ∀ t, (a t : ℝ) = t / 2)
-    (hb : ∀ t, (b t : ℝ) = (1 + t) / 2) :
-    (∀ t v, ψ (a t) v = ψ₁ (unitInterval.smoothTransition (3 * t - 1)) v) ∧
-      (∀ t v, ψ (b t) v = ψ₂ (unitInterval.smoothTransition (3 * t - 1)) v) ∧
-      (∀ v, ψ 0 v = ψ 1 v) ∧ ∀ v, ψ 0 v = ψ (b 0) v := by
-  -- Each vector `v` gives maps of the unit interval into `E` shaped like the collared
-  -- concatenation, to which the lemmas about such maps apply.
-  have hr (t : unitInterval) (v : W) :
-      (ψ (b t) v : E) = ψ₂ (unitInterval.smoothTransition (3 * t - 1)) v :=
-    Path.collared_apply_half_right (g := fun t ↦ (ψ t v : E)) (g₁ := fun t ↦ (ψ₁ t v : E))
-      (g₂ := fun t ↦ (ψ₂ t v : E)) (fun t ht ↦ h₁ t ht v) (fun t ht ↦ h₂ t ht v)
-      ((p₁ v).symm.trans (p₁₂ v)) (hb t)
-  have h0 (v : W) : (ψ 0 v : E) = ψ₂ 0 v :=
-    (Path.collared_apply_zero (g := fun t ↦ (ψ t v : E)) (g₁ := fun t ↦ (ψ₁ t v : E))
-      fun t ht ↦ h₁ t ht v).trans (p₁₂ v)
-  refine ⟨fun t v ↦ Path.collared_apply_half_left (g := fun t ↦ (ψ t v : E))
-    (g₁ := fun t ↦ (ψ₁ t v : E)) (fun t ht ↦ h₁ t ht v) (ha t), hr,
-    fun v ↦ (h0 v).trans ((p₂ v).trans ?_), fun v ↦ ?_⟩
-  · exact (Path.collared_apply_one (g := fun t ↦ (ψ t v : E)) (g₂ := fun t ↦ (ψ₂ t v : E))
-      fun t ht ↦ h₂ t ht v).symm
-  · refine (h0 v).trans ((congrArg (fun s ↦ (ψ₂ s v : E)) ?_).trans (hr 0 v).symm)
-    exact (unitInterval.smoothTransition_of_nonpos (by norm_num)).symm
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
@@ -534,18 +411,13 @@ private theorem exists_capFrame (hu₁ : IsSmoothBasedCap I γ₁ u₁) (hu₂ :
       rw [unitInterval.smoothTransition_of_one_le (by norm_num)]
       simp
   exact ⟨ψ, fun t v ↦ DFunLike.congr_fun (hψ t) v,
-    isSymplecticFrame_of_collared hf₁ hf₂
-      (hu₁.isSymplecticFrame_apply_zero_of_isSymplecticFrame hχ₁)
+    (hu₁.isSymplecticFrame_apply_zero_of_isSymplecticFrame hχ₁).collared
       (hu₂.isSymplecticFrame_apply_zero_of_isSymplecticFrame hχ₂)
       (fun v ↦ (apply_zero_eq_apply_one_of_eq_on_edges hχ₁₀ v).symm.trans
-        (apply_zero_eq_of_eq_on_edges hχ₁₀ hχ₂₀ hχ₁₂ v)) hψ₁ hψ₂,
-    apply_I_smul_of_collared hf₁ hf₂
-      (fun t v ↦ ((J.toContMDiff 0).apply_I_smul_of_eq (hu₁.apply_zero t).symm
-        (fun v ↦ (hχ₁J (0, t) v).trans (J.toContMDiff_apply 0 _ _).symm) v).trans
-          (J.toContMDiff_apply 0 _ _))
-      (fun t v ↦ ((J.toContMDiff 0).apply_I_smul_of_eq (hu₂.apply_zero t).symm
-        (fun v ↦ (hχ₂J (0, t) v).trans (J.toContMDiff_apply 0 _ _).symm) v).trans
-          (J.toContMDiff_apply 0 _ _))
+        (apply_zero_eq_of_eq_on_edges hχ₁₀ hχ₂₀ hχ₁₂ v)) hf₁ hf₂ hψ₁ hψ₂,
+    J.apply_I_smul_of_collared hf₁ hf₂
+      (fun t v ↦ J.apply_I_smul_of_eq (hu₁.apply_zero t).symm (hχ₁J (0, t)) v)
+      (fun t v ↦ J.apply_I_smul_of_eq (hu₂.apply_zero t).symm (hχ₂J (0, t)) v)
       hψ₁ hψ₂, hψ₁, hψ₂⟩
 
 /-- **The index invariant of a capped pair of pants.** Let `w` be a smooth pair of pants with output
@@ -558,7 +430,9 @@ the three loops preserving `σ`.
 
 Let `ρ₀`, `ρ₁`, `ρ₂` be periodic unitary frames along `γ₀`, `γ₁`, `γ₂`, the last two agreeing at
 `x`, and `ρ` the frame along the input end of the cylinder `c` of `w` which runs through `ρ₁` and
-`ρ₂` as the collared concatenation runs through `γ₁` and `γ₂`, complex linear for `J` like `ρ₀`.
+`ρ₂` as the collared concatenation runs through `γ₁` and `γ₂`. Like `ρ₁` and `ρ₂`, the frame `ρ`
+is symplectic (`TauCeti.SmoothTwoForm.IsSymplecticFrame.collared`) and complex linear for `J`
+(`TauCeti.SmoothAlmostComplexStructure.apply_I_smul_of_collared`), which is the hypothesis `hρJ`.
 Then twice the first Chern number of the sphere by which the raw cap glued from the input caps
 along the pair of pants differs from `u₀`, plus the Conley–Zehnder indices of `Φ₁` and `Φ₂` along
 the capped inputs minus that of `Φ₀` along the capped output, is twice the relative first Chern
@@ -618,14 +492,14 @@ theorem IsSmoothBasedHomotopy.two_mul_firstChernHom_pantsGlue_add_conleyZehnderI
     exists_unitary_frames (G := G) hJ hu₁ hu₂
   obtain ⟨χc, hχc, hχcS, hχcJ, hχc₁, hχc₂⟩ :=
     exists_capFrame hu₁ hu₂ hχ₁ hχ₂ hχ₁J hχ₂J hχ₁₀ hχ₂₀ hχ₁₂ hf₁ hf₂
-  obtain ⟨hca, hcb, hcp, hcm⟩ := collared_frame (γ₁ := γ₁) (γ₂ := γ₂)
+  obtain ⟨hca, hcb, hcp, hcm⟩ := frame_apply_halves_of_collared (γ₁ := γ₁) (γ₂ := γ₂)
     (ψ₁ := fun t ↦ χ₁ (0, t)) (ψ₂ := fun t ↦ χ₂ (0, t)) hχc₁ hχc₂
     (apply_zero_eq_apply_one_of_eq_on_edges hχ₁₀) (apply_zero_eq_apply_one_of_eq_on_edges hχ₂₀)
     (apply_zero_eq_of_eq_on_edges hχ₁₀ hχ₂₀ hχ₁₂) ha hb
   obtain ⟨hχ₀c, hχ₀J', hχ₀p⟩ := hu₀.frame_end hχ₀ hχ₀J hχ₀₀ hc₀
-  have hρS := isSymplecticFrame_of_collared hf₁ hf₂ hρ₁ hρ₂
-    (fun v ↦ (hρ₁p v).symm.trans (hρ₁₂ v)) hρρ₁ hρρ₂
-  obtain ⟨hρa, hρb, hρp, hρm⟩ := collared_frame hρρ₁ hρρ₂ hρ₁p hρ₂p hρ₁₂ ha hb
+  have hρS := hρ₁.collared hρ₂ (fun v ↦ (hρ₁p v).symm.trans (hρ₁₂ v)) hf₁ hf₂ hρρ₁ hρρ₂
+  obtain ⟨hρa, hρb, hρp, hρm⟩ :=
+    frame_apply_halves_of_collared hρρ₁ hρρ₂ hρ₁p hρ₂p hρ₁₂ ha hb
   have hρ₀c := hρ₀.congr hc₀
   -- The families along the output end and along the two halves of the input end.
   have hΦ₀c := continuous_family_reparam hΦ₀ continuous_id (γ' := fun t ↦ c ![0, t]) hc₀

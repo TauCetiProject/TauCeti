@@ -180,20 +180,6 @@ private theorem IsSmoothBasedCap.apply_zero_I_smul (hu : IsSmoothBasedCap I γ u
   rw [hχJ]
   exact hJ _
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
-/-- A frame along the loop which agrees along the edge `s = 0` with a frame over a cap that is
-constant on the edges `t = 0` and `t = 1` takes the same values at the two ends of the loop. -/
-private theorem apply_zero_eq_apply_one_of_eq_on_edges {K : Type*} [NormedAddCommGroup K]
-    [NormedSpace ℝ K] {χ : ∀ z, K ≃L[ℝ] TangentSpace I (u z)}
-    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
-      χ (s, t) v = χ (1, 0) v)
-    {φ : ∀ t, K ≃L[ℝ] TangentSpace I (γ t)} (hφχ : ∀ t v, φ t v = χ (0, t) v) (v : K) :
-    φ 0 v = φ 1 v := by
-  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  rw [hφχ, hφχ, hχ₀ 0 _ h0 (0 : unitInterval).property (Or.inr (Or.inl rfl)),
-    hχ₀ 0 _ h0 (1 : unitInterval).property (Or.inr (Or.inr rfl))]
-
 /-- **The recapping law, for frames along the loop.** The statement of
 `TauCeti.Floer.IsSmoothBasedCap.frameConleyZehnderIndex_eq_sub_two_mul_firstChernHom`, for
 symplectic frames `φ`, `φ'` along `γ` which agree with the frames `χ`, `χ'` over the caps along the
@@ -243,8 +229,10 @@ private theorem IsSmoothBasedCap.frameConleyZehnderIndex_eq_sub_two_mul_firstChe
     hχJ' hχ₀ hχ₀' hχk θ.continuous hθk
   -- The change of frame along the loop is a loop, since both frames are constant on the edges
   -- `t = 0` and `t = 1` of the caps; it changes the index by twice the winding of `det k`.
-  have hper := trans_symm_zero_eq_trans_symm_one (apply_zero_eq_apply_one_of_eq_on_edges hχ₀ hφχ)
-    (apply_zero_eq_apply_one_of_eq_on_edges hχ₀' hφχ')
+  have hper := trans_symm_zero_eq_trans_symm_one
+    (fun v ↦ (hφχ 0 v).trans ((apply_zero_eq_apply_one_of_eq_on_edges hχ₀ v).trans (hφχ 1 v).symm))
+    fun v ↦ (hφχ' 0 v).trans
+      ((apply_zero_eq_apply_one_of_eq_on_edges hχ₀' v).trans (hφχ' 1 v).symm)
   have hm := frameConleyZehnderIndex_mul_two_pi_eq_of_complex hφ hφ' hper hφk θ.continuous hθk hΦ
     hΦσ
   refine mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) ?_
@@ -532,7 +520,7 @@ theorem IsSmoothBasedCap.exists_int_conleyZehnderIndex_eq (h : σ.IsNondegenerat
   -- A frame over the cap that is constant on its three other edges is periodic along `γ`.
   rw [hu.conleyZehnderIndex_eq h hχ hχ₀]
   exact exists_int_frameConleyZehnderIndex_eq _
-    (apply_zero_eq_apply_one_of_eq_on_edges hχ₀ fun _ _ ↦ rfl) hΦ hΦσ hΦ₀ hΦ₁
+    (apply_zero_eq_apply_one_of_eq_on_edges hχ₀) hΦ hΦσ hΦ₀ hΦ₁
 
 /-- **The parity of the index of a smooth cap.** Let `u` be a smooth based cap of a loop `γ` in a
 manifold of dimension `2 n` with a fiberwise nondegenerate two-form `σ`, and let `Φ` be a
@@ -557,7 +545,7 @@ theorem IsSmoothBasedCap.exists_int_conleyZehnderIndex_eq_and_negOnePow_eq
   -- A frame over the cap that is constant on its three other edges is periodic along `γ`.
   rw [hu.conleyZehnderIndex_eq h hχ hχ₀]
   exact exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq _
-    (apply_zero_eq_apply_one_of_eq_on_edges hχ₀ fun _ _ ↦ rfl) hΦ hΦσ hΦ₀ hP hPdet
+    (apply_zero_eq_apply_one_of_eq_on_edges hχ₀) hΦ hΦσ hΦ₀ hP hPdet
 
 end SmoothCap
 
