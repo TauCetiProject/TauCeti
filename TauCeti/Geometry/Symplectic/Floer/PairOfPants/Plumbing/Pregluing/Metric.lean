@@ -245,19 +245,6 @@ theorem movingEndsWeight_positiveEndChart_mul_sq_positiveEndChartScale_le (hq : 
 
 /-! ### The `t`-derivative of the pre-glued composition -/
 
-/-- A point of the plumbed sphere lies in `ℂ ∖ {0, 1}`: the centers `c_q` and `c_r` are `0` and
-`1` in some order. -/
-private theorem mem_thricePuncturedSphereReal_of_forall_ne (hq : q ≠ inf) (hrq : r ≠ q)
-    (hr : r ≠ inf) {L : ℝ} {z : ℝ × ℝ}
-    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) :
-    z ∈ thricePuncturedSphereReal := by
-  have hzq : Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
-  have hzr : Complex.equivRealProdCLM.symm z ≠ r.endCenter := by simpa using hz 2
-  rw [mem_thricePuncturedSphereReal_iff]
-  rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact ⟨by simpa using hzq, by simpa using hzr⟩
-  · exact ⟨by simpa using hzr, by simpa using hzq⟩
-
 /-- Below the neck, `s_q < R - 1`, the pre-glued composition is `u` near the point, and the weight
 of the plumbed sphere is at least that of `ℂ ∖ {0, 1}`; so its derivative in the metric of the
 plumbed sphere is at most that of `u` in the metric of the pair of pants. -/
@@ -269,7 +256,8 @@ private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_lt (hq 
     (h : (q.endCoord (Complex.equivRealProdCLM.symm z)).re < R - 1) :
     ‖(√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
       fderiv ℝ (preglueComposition q x u u' R) z (0, 1)‖ ≤ B := by
-  have hzS := mem_thricePuncturedSphereReal_of_forall_ne hq hrq hr hz
+  have hzS : z ∈ thricePuncturedSphereReal :=
+    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset hz).1
   rw [(preglueComposition_eventuallyEq_of_lt (by simpa using hz 0)
     (by rwa [fst_positiveEndCoord, endSign_eq_one hq, one_mul])).fderiv_eq]
   have hinv := inv_anti₀ (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hzS))
@@ -300,7 +288,8 @@ private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_add_one
     ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖
   set ρ := movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z
   have hzq : Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
-  have hzS := mem_thricePuncturedSphereReal_of_forall_ne hq hrq hr hz
+  have hzS : z ∈ thricePuncturedSphereReal :=
+    ((setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)).subset hz).1
   set f := q.plumbingFactor (2 * R)
   set w' := realChart (fun w ↦ (w - q.endCenter) / f) z
   -- The point `w' = ψ⁻¹(z)` of the inserted pair of pants, at the height `s_q - 2R` of its end `∞`.
