@@ -19,6 +19,9 @@ of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Fro
 norm of its manifold derivative. In dimension two area is at most energy. Area only depends on
 the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
 invariant under linear changes of parameters.
+If the parametrization is differentiable almost everywhere on the carrier and the outer map is
+differentiable with differential norm at most `C` at the corresponding image points, the area
+of the composite is at most `C ^ dim F` times the original area.
 The estimate `parametricAreaOn_le_mul_volume_of_directional_bound` bounds area in domain
 dimension `n + 1` by a directional bound times a uniform bound to the power `n` times volume.
 
@@ -34,6 +37,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
+open Filter Function
 open scoped Bundle ENNReal InnerProductSpace Manifold NNReal
 
 namespace TauCeti
@@ -139,6 +143,33 @@ theorem parametricAreaOn_eq_lintegral {ι : Type*} [Fintype ι]
       ∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) := by
   unfold parametricAreaOn
   simp only [riemannianJacobian_eq_normDet]
+
+/-- Suppose that almost everywhere on `s`, `f` is differentiable and `g` is differentiable at
+`f x` with differential norm at most `C`. Then the composite area is at most `C ^ dim F` times
+the original area. This extends the planar integration step in
+[`m67PostcomposeDisk_area_le`](https://github.com/frenzymath/lean-eval-submissions/blob/4e26ba44d2a12aea8ab6b676307e8ef99c51298e/submissions/poincare_3d_smooth/Submission/PoincareLib/Geometry/RicciFlow/Extinction/Width/Transport/Event/Geometry.lean#L60)
+to arbitrary dimension. -/
+theorem _root_.Filter.Eventually.parametricAreaOn_postcomp_le {E' H' N : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [RiemannianBundle (fun x : N ↦ TangentSpace J x)]
+    {f : F → M} {g : M → N} {s : Set F} {C : ℝ≥0}
+    (h : ∀ᵐ x ∂volume.restrict s, MDifferentiableAt 𝓘(ℝ, F) I f x ∧
+      MDifferentiableAt I J g (f x) ∧ ‖mfderiv I J g (f x)‖ ≤ (C : ℝ)) :
+    parametricAreaOn J (g ∘ f) s ≤
+      (C : ℝ≥0∞) ^ Module.finrank ℝ F * parametricAreaOn I f s := by
+  classical
+  let b := stdOrthonormalBasis ℝ F
+  -- Match the classical `DecidableEq` fixed by `parametricAreaOn_eq_lintegral`.
+  let : DecidableEq (Fin (Module.finrank ℝ F)) := Classical.decEq _
+  have hpow : ENNReal.ofReal ((C : ℝ) ^ Module.finrank ℝ F) =
+      (C : ℝ≥0∞) ^ Module.finrank ℝ F := by
+    rw [ENNReal.ofReal_pow (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal]
+  rw [parametricAreaOn_eq_lintegral b, parametricAreaOn_eq_lintegral b, ← hpow,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono_ae (h.mono fun x hx ↦ ?_)
+  rw [← ENNReal.ofReal_mul (pow_nonneg (NNReal.coe_nonneg C) _)]
+  exact ENNReal.ofReal_le_ofReal (b.toBasis.riemannianJacobian_postcomp_le hx.1 hx.2.1 hx.2.2)
 
 /-- Parametric area is monotone under inclusion of its carrier sets. -/
 theorem parametricAreaOn_mono (f : F → M) {s t : Set F} (hst : s ⊆ t) :

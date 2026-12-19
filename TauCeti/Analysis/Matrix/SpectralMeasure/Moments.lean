@@ -130,11 +130,8 @@ theorem sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le (hA : A.PosSemidef) (b : 
     rw [← this, RCLike.ofReal_re]
   rw [hv, hb]
   -- The weight `t ↦ t` is nonnegative on the support, which consists of eigenvalues of `A`.
-  refine hA.isHermitian.sqrt_integral_mul_sq_le b hM (w := fun t ↦ t) fun t ht ↦ ?_
-  obtain ⟨i, rfl, -⟩ :=
-    (hA.isHermitian.mem_support_vectorSpectralMeasure_iff_exists_eigenvectorBasis_repr_ne_zero
-      b).mp ht
-  exact hA.eigenvalues_nonneg i
+  exact hA.isHermitian.sqrt_integral_mul_sq_le b hM (w := fun t ↦ t) fun _ ht ↦
+    hA.isHermitian.support_vectorSpectralMeasure_subset (s := Set.Ici 0) hA.eigenvalues_nonneg b ht
 
 end PosSemidef
 

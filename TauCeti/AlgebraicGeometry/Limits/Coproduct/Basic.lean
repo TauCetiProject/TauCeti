@@ -24,7 +24,10 @@ used to work one summand at a time:
 * `TauCeti.AlgebraicGeometry.sigmaι_apply_mem_range_sigmaι_iff`: the point `Sigma.ι X i x` lies in
   the summand `X j` only for `j = i`;
 * `TauCeti.AlgebraicGeometry.isClopen_range_sigmaι`: each summand is open and closed, so each
-  coprojection is a closed immersion (`TauCeti.AlgebraicGeometry.isClosedImmersion_sigmaι`);
+  coprojection is a closed immersion (`TauCeti.AlgebraicGeometry.isClosedImmersion_sigmaι`), and
+  so are the inclusions of the two summands of a binary coproduct
+  (`TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInl`,
+  `TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInr`);
 * `TauCeti.AlgebraicGeometry.sigmaIndex`: the locally constant summand index of a point, whose
   fibres are the summands (`TauCeti.AlgebraicGeometry.sigmaIndex_fiber`);
 * `TauCeti.AlgebraicGeometry.exists_range_subset_range_sigmaι`: a morphism from a connected scheme
@@ -111,6 +114,18 @@ theorem sigmaIndex_fiber (i : σ) : sigmaIndex X ⁻¹' {i} = Set.range (Sigma.�
 with closed range. -/
 instance isClosedImmersion_sigmaι (i : σ) : IsClosedImmersion (Sigma.ι X i) :=
   .of_isPreimmersion _ (isClopen_range_sigmaι X i).isClosed
+
+/-- The inclusion of the first summand of a binary coproduct of schemes is a closed immersion. -/
+instance isClosedImmersion_coprodInl (Y Z : Scheme.{u}) :
+    IsClosedImmersion (coprod.inl : Y ⟶ Y ⨿ Z) := by
+  rw [← ι_left_coprodIsoSigma_inv]
+  infer_instance
+
+/-- The inclusion of the second summand of a binary coproduct of schemes is a closed immersion. -/
+instance isClosedImmersion_coprodInr (Y Z : Scheme.{u}) :
+    IsClosedImmersion (coprod.inr : Z ⟶ Y ⨿ Z) := by
+  rw [← ι_right_coprodIsoSigma_inv]
+  infer_instance
 
 /-- The summands of a coproduct of schemes form a locally finite family: the summand containing a
 point is a neighbourhood of it meeting no other summand. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Etale.Trace
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -135,8 +136,7 @@ variable [Module.Finite ℚ E]
 instance etale_typeFactor (Φ : CMType E) (k : IntermediateField ℚ ℂ) :
     Algebra.Etale k (Φ.typeFactor k) := by
   refine algebraEtale_iff_finite_and_isReduced.mpr ⟨?_, ?_⟩
-  · exact Module.Finite.of_surjective (Φ.typeEvaluation k).rangeRestrict.toLinearMap
-      (Φ.typeEvaluation k).rangeRestrict_surjective
+  · infer_instance
   · exact isReduced_of_injective (Φ.typeFactor k).val Subtype.val_injective
 
 /-- Over a field containing the reflex field, the relative trace of an element of the selected
