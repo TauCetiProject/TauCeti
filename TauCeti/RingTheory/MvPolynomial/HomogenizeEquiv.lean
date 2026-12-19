@@ -258,12 +258,25 @@ theorem eval_aeval_homogenizeEquiv {σ τ K : Type*} [Semifield K] {N : ℕ}
   have hcomp : (fun o ↦ aeval x (Option.elim' d g o)) = eval x d •
       Option.elim' 1 (fun t ↦ eval x (g t) / eval x d) := by
     ext (_ | t) <;> simp [aeval_eq_eval, mul_div_cancel₀ _ hd]
-  let y := Option.elim' 1 (fun t ↦ eval x (g t) / eval x d)
-  let F := (homogenizeEquiv τ K N p : MvPolynomial (Option τ) K)
-  have hscale : eval x (aeval (Option.elim' d g) F) = eval x d ^ N * eval y F := by
+  have hscale : eval x (aeval (Option.elim' d g)
+      (homogenizeEquiv τ K N p : MvPolynomial (Option τ) K)) =
+      eval x d ^ N * eval (Option.elim' 1 (fun t ↦ eval x (g t) / eval x d))
+        (homogenizeEquiv τ K N p : MvPolynomial (Option τ) K) := by
     conv_lhs => rw [← aeval_eq_eval, comp_aeval_apply, hcomp, aeval_eq_eval]
     exact (homogenizeEquiv τ K N p).property.eval_smul _ _
   rw [hscale, ← eval_aeval_option_elim_one_X, aeval_homogenizeEquiv_one_X]
+
+/-- Multiplication by the denominator extends the evaluation formula to its zero locus. -/
+theorem eval_mul_aeval_homogenizeEquiv {σ τ K : Type*} [Semifield K] {N : ℕ}
+    (p : restrictTotalDegree τ K N) (g : τ → MvPolynomial σ K)
+    (d : MvPolynomial σ K) (x : σ → K) :
+    eval x (d * aeval (Option.elim' d g)
+      (homogenizeEquiv τ K N p : MvPolynomial (Option τ) K)) =
+      eval x d * eval x d ^ N * eval (fun t ↦ eval x (g t) / eval x d) (p : MvPolynomial τ K) := by
+  rw [map_mul, mul_assoc]
+  by_cases hd : eval x d = 0
+  · simp [hd]
+  · rw [eval_aeval_homogenizeEquiv _ _ _ hd]
 
 /-- Differentiating in an affine variable `Xⱼ` commutes with setting `X₀ = 1`. -/
 @[simp]

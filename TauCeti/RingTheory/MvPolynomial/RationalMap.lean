@@ -178,36 +178,29 @@ theorem comp_num {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
     (g : RationalMapPresentation σ τ R) : g.comp (id σ R) = g := by
   ext <;> simp [comp_denom, comp_num, show (id σ R).num = MvPolynomial.X from funext id_num]
 
-/-- Evaluating the composite denominator on the inner domain extracts the common factor. -/
+/-- Evaluating the composite denominator extracts the common factor. -/
 theorem eval_comp_denom {σ τ υ K : Type*} [Semifield K] [Fintype υ]
-    (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) {x : σ → K}
-    (hx : x ∈ f.dom) :
+    (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) (x : σ → K) :
     MvPolynomial.eval x (g.comp f).denom =
       MvPolynomial.eval x f.denom * MvPolynomial.eval x f.denom ^ g.compDegree *
         MvPolynomial.eval (f.eval x) g.denom := by
-  rw [comp_denom, map_mul, eval_aeval_homogenizeEquiv _ _ _ ((f.mem_dom_iff x).mp hx),
-    mul_assoc, f.eval_def]
+  rw [comp_denom, eval_mul_aeval_homogenizeEquiv, f.eval_def]
 
-/-- Evaluating the composite numerator on the inner domain extracts the common factor. -/
+/-- Evaluating the composite numerator extracts the common factor. -/
 theorem eval_comp_num {σ τ υ K : Type*} [Semifield K] [Fintype υ]
-    (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) {x : σ → K}
-    (hx : x ∈ f.dom) (u : υ) :
+    (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) (x : σ → K)
+    (u : υ) :
     MvPolynomial.eval x ((g.comp f).num u) =
       MvPolynomial.eval x f.denom * MvPolynomial.eval x f.denom ^ g.compDegree *
         MvPolynomial.eval (f.eval x) (g.num u) := by
-  rw [comp_num, map_mul, eval_aeval_homogenizeEquiv _ _ _ ((f.mem_dom_iff x).mp hx),
-    mul_assoc, f.eval_def]
+  rw [comp_num, eval_mul_aeval_homogenizeEquiv, f.eval_def]
 
 /-- The domain of the composite `g.comp f` is `f.dom ∩ f.eval ⁻¹' g.dom`. -/
 @[simp] theorem mem_dom_comp_iff {σ τ υ K : Type*} [Semifield K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) (x : σ → K) :
     x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom := by
-  by_cases hx : x ∈ f.dom
-  · have hd := (f.mem_dom_iff x).mp hx
-    rw [mem_dom_iff, eval_comp_denom g f hx, and_iff_right hx, mem_dom_iff]
-    rw [mul_ne_zero_iff, and_iff_right (mul_ne_zero hd (pow_ne_zero _ hd))]
-  · have hd := not_ne_iff.mp (mt (f.mem_dom_iff x).mpr hx)
-    simp [mem_dom_iff, comp_denom, hd]
+  rw [mem_dom_iff, eval_comp_denom, mul_ne_zero_iff, mul_ne_zero_iff, mem_dom_iff, mem_dom_iff]
+  exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, pow_ne_zero _ h.1⟩, h.2⟩⟩
 
 /-- A composite is defined on the part of the inner domain mapping to the outer domain. -/
 theorem dom_comp {σ τ υ K : Type*} [Semifield K] [Fintype υ]
@@ -221,7 +214,7 @@ theorem eval_comp {σ τ υ K : Type*} [Semifield K] [Fintype υ]
     (hx : x ∈ f.dom) : (g.comp f).eval x = g.eval (f.eval x) := by
   have hxf := (f.mem_dom_iff x).mp hx
   ext u
-  rw [eval_apply, eval_apply, eval_comp_num g f hx, eval_comp_denom g f hx]
+  rw [eval_apply, eval_apply, eval_comp_num g f x, eval_comp_denom g f x]
   exact mul_div_mul_left _ _ (mul_ne_zero hxf (pow_ne_zero _ hxf))
 
 /-- Composing on the left with the identity preserves the domain. -/
