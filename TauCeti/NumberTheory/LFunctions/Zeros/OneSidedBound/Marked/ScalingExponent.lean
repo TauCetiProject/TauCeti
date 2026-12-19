@@ -21,7 +21,7 @@ it is `a` times the number of a-places in `Φ(Λ)`.
 A theta lift evaluated at a neighbour, an element that is `diag(p · 1_J, 1)` on sets `J 𝔩` of
 indices at the primes `𝔩 ∈ Λ`, its conjugate-inverse at the conjugates and `1` elsewhere, weights
 the box with index `b` at the label `σ` by `p` to the power `-neighborExponent`: the exponent is
-`1` on the marked indices if `w_σ ∈ Λ`, `-1` on them if `w̄_σ ∈ Λ`, and `0` otherwise. The
+`1` on the marked indices if `w_σ ∈ Λ`, `-1` on them if `w_σ.conjPlace ∈ Λ`, and `0` otherwise. The
 divisibility of the jets is then counted with charges (`neighborCharge`). At a label inducing a
 prime of `Λ`, exponents and charges together cost one per column of height one and at most
 `#(J 𝔩)` per other column; elsewhere they cancel.
@@ -118,7 +118,7 @@ variable {n : Type*}
 
 open Classical in
 /-- The marked indices read at the label `σ`: the set `J w_σ` if the induced prime `w_σ` lies in
-`Λ`, and the set `J w̄_σ` of its conjugate otherwise. -/
+`Λ`, and the set `J w_σ.conjPlace` of its conjugate otherwise. -/
 def markedIndices (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
     (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : Finset n :=
@@ -127,7 +127,8 @@ def markedIndices (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ �
 
 open Classical in
 /-- The exponent of `p` dividing the box with index `b` at the label `σ` at the neighbour given
-by `J`: `1` on the marked indices if `w_σ ∈ Λ`, `-1` on them if `w̄_σ ∈ Λ`, and `0` otherwise. -/
+by `J`: `1` on the marked indices if `w_σ ∈ Λ`, `-1` on them if `w_σ.conjPlace ∈ Λ`, and
+`0` otherwise. -/
 def neighborExponent (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
     (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (b : n) : ℤ :=
@@ -137,7 +138,8 @@ def neighborExponent (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : �
 
 open Classical in
 /-- The charge of the box with index `b` in a column of height `h` at the label `σ`: `1` if
-`w_σ ∈ Λ`, `h = 1` and `b` is not marked, or if `w̄_σ ∈ Λ` and `b` is marked; `0` otherwise. -/
+`w_σ ∈ Λ`, `h = 1` and `b` is not marked, or if `w_σ.conjPlace ∈ Λ` and `b` is marked;
+`0` otherwise. -/
 def neighborCharge (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
     (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (h : ℕ) (b : n) : ℕ :=
