@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Cyclotomic.Tower
-public import TauCeti.NumberTheory.Padics.PrincipalUnits
+public import TauCeti.NumberTheory.Padics.UnitsDecomposition.ClosedSubgroup
 public import TauCeti.RingTheory.RootsOfUnity.DiscreteNorm
 public import TauCeti.RingTheory.Valuation.Spectral
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
@@ -77,9 +77,9 @@ theorem isOpen_range_cyclotomicTowerCharacter_of_discreteNorm (hpK : ‖(p : K)�
   have : Infinite (cyclotomicTowerCharacter p K L).range :=
     Infinite.of_injective (cyclotomicTowerCharacter p K L).rangeRestrict
       (fun a b hab ↦ cyclotomicTowerCharacter_injective p K L (congrArg Subtype.val hab))
-  apply isOpen_of_infinite_of_isClosed p
-  rw [range_cyclotomicTowerCharacter]
-  exact isClosed_range_localCyclotomicCharacter p K
+  exact Subgroup.isOpen_padicUnits_of_isClosed_of_not_finite _
+    (by rw [range_cyclotomicTowerCharacter]; exact isClosed_range_localCyclotomicCharacter p K)
+    (not_finite_iff_infinite.mpr ‹_›)
 
 end CyclotomicImage
 
