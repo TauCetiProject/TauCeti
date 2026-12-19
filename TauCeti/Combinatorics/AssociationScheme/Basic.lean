@@ -303,7 +303,7 @@ theorem card_ne_zero (h : IsAssocScheme rel) : Fintype.card X ≠ 0 :=
   Fintype.card_ne_zero
 
 /-- The underlying type of a scheme has nonzero cardinality, as a real number. -/
-theorem card_cast_ne_zero (h : IsAssocScheme rel) : (Fintype.card X : ℝ) ≠ 0 := by
+theorem natCast_card_ne_zero (h : IsAssocScheme rel) : (Fintype.card X : ℝ) ≠ 0 := by
   exact_mod_cast h.card_ne_zero
 
 /-- Every point is in class `0` with itself. -/

@@ -111,7 +111,7 @@ theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)} (h : IsA
     exact Finset.sum_congr rfl fun i _ => by rw [hcoeff i]
   · -- `E j` lies in the Bose–Mesner algebra, so it equals its Frobenius projection onto it,
     -- and the projection formula `starProjection_bmAlgebra_eq_sum` gives the second expansion.
-    have hcard : (Fintype.card X : ℝ) ≠ 0 := h.card_cast_ne_zero
+    have hcard : (Fintype.card X : ℝ) ≠ 0 := h.natCast_card_ne_zero
     have hproj : (bmAlgebra rel).starProjection (E j) = E j :=
       Submodule.starProjection_eq_self_iff.2 (hE.mem_bmAlgebra j)
     rw [← hproj, starProjection_bmAlgebra_eq_sum, Finset.smul_sum]
@@ -165,7 +165,7 @@ theorem dualEigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : Is
     (i : Fin (d + 1)) : dualEigenmatrix rel E i 0 = 1 := by
   rw [dualEigenmatrix_apply, div_eq_iff (h.valency_ne_zero i), one_mul, hE.apply_zero]
   simp only [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, mul_one]
-  have hcard := h.card_cast_ne_zero
+  have hcard := h.natCast_card_ne_zero
   simp_rw [← Finset.sum_mul, h.sum_adjMat_apply_eq_valency]
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   field_simp
@@ -205,7 +205,7 @@ theorem eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one {rel : X → X → Fin 
     eigenmatrix rel E * dualEigenmatrix rel E =
       (Fintype.card X : ℝ) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ) := by
   classical
-  have hcard := h.card_cast_ne_zero
+  have hcard := h.natCast_card_ne_zero
   ext k j
   have hscale := congrArg (fun M : Matrix X X ℝ => (Fintype.card X : ℝ) • M)
     (adjMat_eq_sum_and_eq_sum_adjMat h hE j).2
@@ -241,7 +241,7 @@ theorem eigenmatrix_mul_inv_card_smul_dualEigenmatrix {rel : X → X → Fin (d 
     (hE : IsPrimitiveIdempotents rel E) :
     eigenmatrix rel E * ((Fintype.card X : ℝ)⁻¹ • dualEigenmatrix rel E) = 1 := by
   rw [mul_smul_comm, eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE, smul_smul]
-  have hcard := h.card_cast_ne_zero
+  have hcard := h.natCast_card_ne_zero
   simp [hcard]
 
 /-- The scaled inverse identity `(|X|⁻¹ • Q) P = 1`. -/
@@ -252,12 +252,12 @@ theorem inv_card_smul_dualEigenmatrix_mul_eigenmatrix {rel : X → X → Fin (d 
   (mul_eq_one_comm).mp (eigenmatrix_mul_inv_card_smul_dualEigenmatrix h hE)
 
 /-- The inverse identity up to `|X|` is `Q P = |X| • 1`. -/
-theorem dualEigenmatrix_mul_eigenmatrix {rel : X → X → Fin (d + 1)}
+theorem dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one {rel : X → X → Fin (d + 1)}
     (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) :
     dualEigenmatrix rel E * eigenmatrix rel E =
       (Fintype.card X : ℝ) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ) := by
-  have hcard := h.card_cast_ne_zero
+  have hcard := h.natCast_card_ne_zero
   have hleft := inv_card_smul_dualEigenmatrix_mul_eigenmatrix h hE
   calc
     dualEigenmatrix rel E * eigenmatrix rel E = (Fintype.card X : ℝ) •
@@ -275,7 +275,7 @@ theorem sum_trace_mul_eigenmatrix_apply_mul_eigenmatrix_apply {rel : X → X →
     ∑ i, (E i).trace * eigenmatrix rel E i j * eigenmatrix rel E i k =
       if j = k then (Fintype.card X : ℝ) * valency rel j else 0 := by
   classical
-  have hQP := dualEigenmatrix_mul_eigenmatrix h hE
+  have hQP := dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE
   have hjk := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M j k) hQP
   simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at hjk
   calc
@@ -299,7 +299,7 @@ theorem eigenmatrix_mul_dualEigenmatrix {rel : X → X → Fin (d + 1)} (h : IsA
       ∀ j k, ∑ i, (E i).trace * eigenmatrix rel E i j * eigenmatrix rel E i k =
         if j = k then (Fintype.card X : ℝ) * valency rel j else 0 := by
   have hPQ := eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE
-  have hQP := dualEigenmatrix_mul_eigenmatrix h hE
+  have hQP := dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE
   exact ⟨hPQ, hQP, sum_trace_mul_eigenmatrix_apply_mul_eigenmatrix_apply h hE⟩
 
 /-- The spectral identity `P_ij P_ik = ∑_l p^l_(j,k) P_il`. -/
