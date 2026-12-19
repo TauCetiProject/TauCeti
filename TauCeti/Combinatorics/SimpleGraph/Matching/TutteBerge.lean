@@ -125,7 +125,8 @@ theorem exists_finset_oddComponents (G : SimpleGraph V) (U : Set V) :
       if hc : c ∈ H.coe.oddComponents then (hsuppFin c hc).toFinset else ∅
     have hmemS {c : H.coe.ConnectedComponent} (hc : c ∈ H.coe.oddComponents) {v : V} :
         v ∈ S c ↔ v ∈ Subtype.val '' c.supp := by
-      simp [S, dif_pos hc]
+      dsimp only [S]
+      rw [dite_eq_left hc, Set.Finite.mem_toFinset]
     have hdisj {c d : H.coe.ConnectedComponent} (hc : c ∈ H.coe.oddComponents)
         (hd : d ∈ H.coe.oddComponents) (h : c ≠ d) : Disjoint (S c) (S d) :=
       Finset.disjoint_left.2 fun _ hxc hxd ↦
