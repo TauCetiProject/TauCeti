@@ -70,17 +70,16 @@ theorem HasExactLaurentLeading.meromorphicNFAt {g : ℂ → ℂ} {n₀ : ℤ} {a
       simpa [smul_eq_mul] using hq
     · simpa [smul_eq_mul, hua₀] using hg0
 
-/-- In particular, an exact Laurent leading germ is meromorphic at zero. -/
+/-- An exact Laurent leading germ is meromorphic at zero, whatever its value at zero. -/
 theorem HasExactLaurentLeading.meromorphicAt {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ}
-    (hg : HasExactLaurentLeading g n₀ a₀)
-    (hg0 : g 0 = (0 : ℂ) ^ n₀ * a₀) : MeromorphicAt g 0 :=
-  (hg.meromorphicNFAt hg0).meromorphicAt
+    (hg : HasExactLaurentLeading g n₀ a₀) : MeromorphicAt g 0 := by
+  rcases hg with ⟨u, hu, -, -, hgu⟩
+  exact (((MeromorphicAt.id 0).zpow n₀).mul hu.meromorphicAt).congr hgu.symm
 
 /-- The exponent appearing in exact leading data is the actual meromorphic order. -/
 theorem HasExactLaurentLeading.meromorphicOrderAt_eq {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ}
-    (hg : HasExactLaurentLeading g n₀ a₀)
-    (hg0 : g 0 = (0 : ℂ) ^ n₀ * a₀) : meromorphicOrderAt g 0 = n₀ := by
-  have hmero := hg.meromorphicAt hg0
+    (hg : HasExactLaurentLeading g n₀ a₀) : meromorphicOrderAt g 0 = n₀ := by
+  have hmero := hg.meromorphicAt
   rcases hg with ⟨u, hu, hua₀, ha₀, hgu⟩
   apply (meromorphicOrderAt_eq_int_iff hmero).2
   refine ⟨u, hu, ?_, ?_⟩
