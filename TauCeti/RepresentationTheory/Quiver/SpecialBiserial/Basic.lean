@@ -59,17 +59,23 @@ theorem HasTwoBranches.finite_hom (h : HasTwoBranches Q) (i j : Q) : Finite (i �
 
 variable [Finite Q]
 
+/-- Each arrow admits at most one successor whose composite survives modulo `I`. -/
+abbrev HasUniqueSuccessor [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop :=
+  ∀ {i j : Q} (a : i ⟶ j), Subsingleton {b : Σ l : Q, j ⟶ l |
+    (ofArrow b.2 : pathAlgebra k Q) * ofArrow a ∉ I}
+
+/-- Each arrow admits at most one predecessor whose composite survives modulo `I`. -/
+abbrev HasUniquePredecessor [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop :=
+  ∀ {i j : Q} (a : i ⟶ j), Subsingleton {b : Σ l : Q, l ⟶ i |
+    (ofArrow a : pathAlgebra k Q) * ofArrow b.2 ∉ I}
+
 /-- Each arrow admits at most one successor and at most one predecessor whose composite
 survives modulo `I`. This is Schroll's condition (S1) in Definition 1.2. -/
 structure HasUniqueContinuation [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop where
-  /-- At most one arrow can follow `a`. -/
-  successor : ∀ {i j : Q} (a : i ⟶ j),
-    Subsingleton {b : Σ l : Q, j ⟶ l |
-      (ofArrow b.2 : pathAlgebra k Q) * ofArrow a ∉ I}
-  /-- At most one arrow can precede `a`. -/
-  predecessor : ∀ {i j : Q} (a : i ⟶ j),
-    Subsingleton {b : Σ l : Q, l ⟶ i |
-      (ofArrow a : pathAlgebra k Q) * ofArrow b.2 ∉ I}
+  /-- At most one arrow can follow a given arrow. -/
+  successor : HasUniqueSuccessor I
+  /-- At most one arrow can precede a given arrow. -/
+  predecessor : HasUniquePredecessor I
 
 /-- A special biserial presentation has admissible relations and satisfies the branch and
 continuation bounds of Skowroński and Waschbüsch (see also Schroll, Definition 1.2). -/

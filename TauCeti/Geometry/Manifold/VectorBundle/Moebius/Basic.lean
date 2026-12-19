@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Moebius
 public import TauCeti.Topology.VectorBundle.Coordinates
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 

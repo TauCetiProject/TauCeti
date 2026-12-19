@@ -19,7 +19,8 @@ operators act. Their complex external tensor product `V ⊠ W` over `M × N`, wi
 restricting scalars, is a `C^n` vector bundle
 (`ContMDiffVectorBundle.externalTensor_restrictScalars`), and the section `(x, y) ↦ s x ⊗ t y` of
 `C^n` sections `s` of `V` and `t` of `W` is `C^n`
-(`TauCeti.ExternalTensor.contMDiff_totalSpace_tmul_complex`).
+(`TauCeti.ExternalTensor.contMDiff_totalSpace_tmul_complex`), so it is a `C^n` section of `V ⊠ W`
+(`ContMDiffSection.externalTensorComplex`).
 
 The `C^n` structure of `TauCeti.ExternalTensor 𝕜 V W` requires the fibres to be vector spaces
 over the field of the base models, so over real bases it covers only real external tensor
@@ -89,3 +90,19 @@ theorem TauCeti.ExternalTensor.contMDiff_totalSpace_tmul_complex {s : Π x : M, 
     (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
     ((Bundle.Pullback.contMDiff_iff _ contMDiff_fst).2 ⟨contMDiff_id, hs.comp contMDiff_fst⟩)
     ((Bundle.Pullback.contMDiff_iff _ contMDiff_snd).2 ⟨contMDiff_id, ht.comp contMDiff_snd⟩)
+
+/-- The **external tensor product** `(x, y) ↦ s x ⊗ t y` of a `C^n` section `s` of the complex
+bundle `V` over `M` and a `C^n` section `t` of the complex bundle `W` over `N`, a `C^n` section of
+the complex external tensor product `V ⊠ W` over `M × N`. It is the complex counterpart, over real
+bases, of `ContMDiffSection.externalTensor`. -/
+def ContMDiffSection.externalTensorComplex (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
+    Cₛ^n⟮I.prod J; ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯ where
+  toFun p := s p.1 ⊗ₜ[ℂ] t p.2
+  contMDiff_toFun := ExternalTensor.contMDiff_totalSpace_tmul_complex s.contMDiff t.contMDiff
+
+/-- The complex external tensor product of sections is `(x, y) ↦ s x ⊗ t y`. -/
+@[simp]
+theorem ContMDiffSection.externalTensorComplex_apply (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯)
+    (p : M × N) :
+    s.externalTensorComplex t p = (s p.1 ⊗ₜ[ℂ] t p.2 : ExternalTensor ℂ V W p) :=
+  (rfl)
