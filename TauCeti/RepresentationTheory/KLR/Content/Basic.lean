@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
+public import TauCeti.RepresentationTheory.KLR.Sequence
 public import TauCeti.RingTheory.Idempotents.Combination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.Data.Finsupp.Multiset
@@ -62,6 +63,28 @@ def content (i : Fin n → I) : I →₀ ℕ :=
 theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} := by
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
+
+namespace Seq
+
+variable {ν : I →₀ ℕ}
+
+/-- The underlying colour sequence has the prescribed content. -/
+@[simp]
+theorem content_coe (i : Seq ν) : content (i : Fin ν.degree → I) = ν := by
+  ext c
+  rw [content_apply, i.card_filter_apply_eq]
+
+/-- Construct a fixed-content sequence from its content equation. -/
+def ofContent (i : Fin ν.degree → I) (h : content i = ν) : Seq ν :=
+  ofCounts i fun c => by rw [← content_apply, h]
+
+/-- Constructing a sequence from its content preserves its underlying function. -/
+@[simp]
+theorem coe_ofContent (i : Fin ν.degree → I) (h : content i = ν) :
+    (ofContent i h : Fin ν.degree → I) = i :=
+  funext fun r => ofCounts_apply _ _ r
+
+end Seq
 
 /-- The constant sequence has content `nα_c`. -/
 @[simp]
@@ -327,6 +350,34 @@ theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
     simp [contentIdempotent_def, diagonal_def, Finset.sum_filter, ite_smul]
   rw [h]
   exact isMulCentral_diagonal _ fun i σ => by simp only [content_comp_perm]
+
+/-- Projecting a compressed element retains precisely the sequences of the chosen content. -/
+theorem val_compress_contentIdempotent_mul_e (ν : I →₀ ℕ)
+    (x : QuiverHeckeAlgebra P n) (i : Fin n → I) :
+    ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
+      (isMulCentral_contentIdempotent ν) x).val * e i =
+        if content i = ν then x * e i else 0 := by
+  rw [IsIdempotentElem.val_compressAlgHom,
+    (isMulCentral_contentIdempotent ν).comm x |>.eq, mul_assoc, contentIdempotent_mul_e]
+  split_ifs <;> simp
+
+/-- A corner element has zero projection at every sequence of a different content. -/
+theorem contentCorner_mul_e_eq_zero (ν : I →₀ ℕ)
+    (a : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner)
+    (i : Fin n → I) (hi : content i ≠ ν) : a.val * e i = 0 := by
+  rw [← (isIdempotentElem_contentIdempotent ν).corner_val_mul a, mul_assoc,
+    contentIdempotent_mul_e, ite_eq_right hi, mul_zero]
+
+/-- Elements of the fixed-content corner are determined by their sequence projections. -/
+theorem contentCorner_ext {ν : I →₀ ℕ}
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
+    (h : ∀ i : Seq ν, a.val * e i = b.val * e i) : a = b := by
+  apply Subtype.ext
+  apply eq_of_forall_mul_e_eq
+  intro i
+  by_cases hi : content i = ν
+  · simpa only [Seq.coe_ofContent] using h (Seq.ofContent i hi)
+  · rw [contentCorner_mul_e_eq_zero ν a i hi, contentCorner_mul_e_eq_zero ν b i hi]
 
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :
