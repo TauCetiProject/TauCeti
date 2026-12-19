@@ -770,14 +770,23 @@ theorem gradedBesselProj_comp_gradedBesselInclusion :
 theorem gradedBesselProj_surjective : Function.Surjective (gradedBesselProj X s N) :=
   fun a ↦ ⟨gradedBesselInclusion X s N a, gradedBesselProj_gradedBesselInclusion a⟩
 
+/-- The projection of the Bessel group onto `U(X)` is trivial on the unipotent group of the
+grades. -/
+theorem gradedBesselProj_eq_one_of_mem_gradedUnipotent {g : gradedBesselGroup X s N}
+    (hg : (g : unitaryGroupOf (gradedGram X s N)) ∈ gradedUnipotent X s N) :
+    gradedBesselProj X s N g = 1 := Subtype.ext <| by
+  ext x y
+  simpa [toBlocks₁₁, Matrix.one_apply] using mem_gradedUnipotent_iff.1 hg (.inl x) (.inl y)
+    (by simp)
+
 /-- The kernel of the projection of the Bessel group onto `U(X)` is the unipotent group of the
 grades, when `N` is not a zero divisor. -/
 theorem ker_gradedBesselProj (hN : IsLeftRegular N) :
     (gradedBesselProj X s N).ker =
       (gradedUnipotent X s N).subgroupOf (gradedBesselGroup X s N) := by
   ext ⟨g, hg⟩
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_gradedUnipotent_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext ?_⟩
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
+  refine ⟨fun h ↦ mem_gradedUnipotent_iff.2 ?_, gradedBesselProj_eq_one_of_mem_gradedUnipotent⟩
   · have h' := congrArg (fun a : unitaryGroup X R ↦ (a : Matrix X X R)) h
     simp only [coe_gradedBesselProj, OneMemClass.coe_one] at h'
     rintro i (y | c) hij
@@ -788,8 +797,6 @@ theorem ker_gradedBesselProj (hN : IsLeftRegular N) :
     · rcases i with x | b
       · exact mem_gradedBesselGroup_iff.mp hg _ _ (by simpa using hij) hij
       · exact apply_inr_inr_eq_one_apply_of_mem_gradedBesselGroup hg hij
-  · ext x y
-    simpa [toBlocks₁₁, Matrix.one_apply] using h (.inl x) (.inl y) (by simp)
 
 /-- An element `g` of the Bessel group times the inverse of the image of its projection onto
 `U(X)` lies in the unipotent group of the grades. -/
