@@ -23,8 +23,10 @@ upper-triangular matrix whose `(i, l)` entry is `ω (v i) (v l)` for `i < l`, `1
 When `ω` is alternating, the skew-symmetrization
 `ω.orderedForm v x y - ω.orderedForm v y x` equals `ω (V x) (V y)`, where
 `V = Fintype.linearCombination R v` sends `x` to `∑ i, x i • v i`. In particular,
-`ω.orderedForm v` restricts to a symmetric bilinear form on `ker V`, is reversed with `ω`
-negated under order reversal, and is invariant on `ker V` under cyclic rotations (`finRotate`).
+`ω.orderedForm v` restricts to a symmetric bilinear form on `ker V` and is reversed with `ω`
+negated under order reversal.
+
+For any bilinear form, cyclic rotations (`finRotate`) preserve the ordered form on `ker V`.
 For any bilinear form, reindexing preserves the ordered form when it preserves the relative
 order of pairs with nonzero pairing. If `ω` is alternating and `v` factors monotonically through a
 sequence `u : κ → N`,
@@ -180,6 +182,8 @@ theorem orderedFormMatrix_sub_transpose {ω : LinearMap.BilinForm R N} (hω : ω
   · simp [hω.self_eq_zero]
   · simp [h, not_lt_of_gt h, ne_of_gt h, hω.neg_eq]
 
+/-- For alternating `ω`, the ordered form minus its flip is the pullback of `ω` along
+`Fintype.linearCombination R v` in both arguments. -/
 theorem orderedForm_sub_flip {ω : LinearMap.BilinForm R N} (hω : ω.IsAlt) (v : ι → N) :
     ω.orderedForm v - (ω.orderedForm v).flip =
       ω.comp (Fintype.linearCombination R v) (Fintype.linearCombination R v) :=
