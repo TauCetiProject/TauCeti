@@ -379,7 +379,7 @@ namespace Finset
 
 /-- If a predicate `f` on a finite type `V` implies `p`, then filtering `{v // p v}` by `f` has
 the same cardinality as filtering `V` by `f`. -/
-theorem card_filter_subtype_of_imp {V : Type*} [Fintype V] {p f : V → Prop}
+theorem card_filter_subtype_of_imp {V : Type*} [Fintype V] {p : V → Prop} (f : V → Prop)
     [DecidablePred p] [DecidablePred f] (hf : ∀ v, f v → p v) :
     #{y : {v // p v} | f y} = #{v | f v} := by
   rw [← card_map (Function.Embedding.subtype _)]
