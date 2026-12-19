@@ -73,16 +73,6 @@ theorem sum_mul_toNNReal_normalizeNNReal_weights {ι : Type*} [Fintype ι] (v : 
   rw [NNReal.coe_mul, NNReal.coe_sum, Real.coe_toNNReal _ ((normalizeNNReal v hs).nonneg i),
     weights_normalizeNNReal, mul_div_cancel₀ _ hsum]
 
-/-- Along an equivalence of vertex types, two real standard simplices correspond iff their
-nonnegative weight vectors correspond under `e`. -/
-theorem map_equiv_eq_iff_toNNReal_weights {X Y : Type*} (e : X ≃ Y)
-    (w₁ : StdSimplex ℝ X) (w₂ : StdSimplex ℝ Y) :
-    w₁.map e = w₂ ↔ (fun i ↦ Real.toNNReal (w₂.weights i)) ∘ e =
-      (fun i ↦ Real.toNNReal (w₁.weights i)) := by
-  rw [StdSimplex.map_equiv_eq_iff]
-  exact ⟨fun h ↦ funext fun i ↦ congrArg Real.toNNReal (h i), fun h i ↦
-    (Real.toNNReal_eq_toNNReal_iff (w₂.nonneg _) (w₁.nonneg _)).mp (congrFun h i)⟩
-
 /-- Scaling simplex weights by a nonnegative height is a quotient map onto the orthant. -/
 theorem isQuotientMap_mul_toNNReal_weights {ι : Type*} [Finite ι] [Nonempty ι] :
     IsQuotientMap (fun wr : StdSimplex ℝ ι × NNReal ↦
@@ -105,8 +95,7 @@ theorem isQuotientMap_mul_toNNReal_weights {ι : Type*} [Finite ι] [Nonempty ι
     funext ⟨w, r⟩
     have hw (i : ι) : Real.toNNReal (w.weights i) = w.toNNReal.weights i := by
       rw [← w.coe_weights_toNNReal i, Real.toNNReal_coe]
-    change ∑ i, r * Real.toNNReal (w.weights i) = r
-    simp_rw [hw]
+    simp only [Function.comp_apply, g, hw]
     rw [← Finset.mul_sum, w.toNNReal.total_of_fintype, mul_one]
   have hproper : IsProperMap ((fun v : ι → NNReal ↦ ∑ i, v i) ∘ g) := by
     rw [hcomp]

@@ -58,7 +58,7 @@ namespace TauCeti
 
 /-- Weight normalization is continuous at vectors with nonzero total. -/
 @[fun_prop]
-theorem continuousAt_normalizeWeights {R ι : Type*} [Semifield R] [TopologicalSpace R]
+theorem continuousAt_normalizeWeights {R ι : Type*} [DivisionSemiring R] [TopologicalSpace R]
     [IsTopologicalSemiring R] [ContinuousInv₀ R] [Fintype ι] {x : ι → R} (hx : ∑ i, x i ≠ 0) :
     ContinuousAt normalizeWeights x := by
   refine continuousAt_pi.mpr fun i ↦ ?_
@@ -186,9 +186,9 @@ instance pseudoMetrizableSpace [Finite M] [TopologicalSpace.PseudoMetrizableSpac
 section Normalize
 
 /-- Normalization of finite nonnegative weight vectors with nonzero sum is continuous for the
-standard simplex topology (which requires a topological ring; for arbitrary topological
-semifields, see `TauCeti.continuousAt_normalizeWeights`). -/
-theorem continuous_normalize {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+standard simplex topology. For arbitrary topological
+division semirings, see `TauCeti.continuousAt_normalizeWeights`. -/
+theorem continuous_normalize {R : Type*} [DivisionRing R] [LinearOrder R] [IsStrictOrderedRing R]
     [TopologicalSpace R] [IsTopologicalRing R] [ContinuousInv₀ R] {ι : Type*} [Fintype ι] :
     Continuous (fun x : {w : ι → R // (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≠ 0} ↦
       normalize x.val x.property.1 x.property.2) := by

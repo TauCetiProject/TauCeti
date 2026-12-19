@@ -69,7 +69,7 @@ public section
 
 namespace TauCeti
 
-variable {R ι : Type*} [Semifield R]
+variable {R ι : Type*} [DivisionSemiring R]
 
 /-- Divide each weight by the total, returning zero weights when the total is zero. -/
 noncomputable def normalizeWeights [Fintype ι] (x : ι → R) : ι → R :=
@@ -89,7 +89,8 @@ theorem normalizeWeights_eq_zero_of_sum_eq_zero [Fintype ι] {x : ι → R}
 
 /-- Multiplying all weights by the same nonzero scalar preserves normalized weights. -/
 @[simp]
-theorem normalizeWeights_const_mul [Fintype ι] {c : R} (hc : c ≠ 0) (x : ι → R) :
+theorem normalizeWeights_const_mul {R : Type*} [Semifield R] [Fintype ι]
+    {c : R} (hc : c ≠ 0) (x : ι → R) :
     normalizeWeights (fun i ↦ c * x i) = normalizeWeights x := by
   funext i
   simp only [normalizeWeights_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
@@ -676,7 +677,7 @@ end Semiring
 
 section Normalize
 
-variable {R : Type*} [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
+variable {R : Type*} [DivisionSemiring R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- Normalize a finite nonnegative weight vector with nonzero total weight to a point of the
 standard simplex. -/
