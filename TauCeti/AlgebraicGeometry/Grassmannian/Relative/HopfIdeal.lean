@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
 public import TauCeti.Algebra.Bialgebra.BaseChange
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 
 /-!
 # The closed subscheme of Hopf ideals in the relative Grassmannian
@@ -85,7 +86,7 @@ open CategoryTheory Limits TensorProduct AlgebraicGeometry Module.Grassmannian
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} (E : X.Modules) [E.IsQuasicoherent] (k : ℕ)
+variable {X : Scheme.{u}} (E : X.Modules) (k : ℕ)
   (H : X.affineOpens → Type u) [∀ U, Ring (H U)] [∀ U, HopfAlgebra Γ(X, U.val) (H U)]
   (e : ∀ U : X.affineOpens, Γ(E, U.val) ≃ₗ[Γ(X, U.val)] H U)
   (φ : ∀ {U V : X.affineOpens} (h : V.val ≤ U.val),
@@ -94,6 +95,10 @@ variable {X : Scheme.{u}} (E : X.Modules) [E.IsQuasicoherent] (k : ℕ)
   (hφ : ∀ {U V : X.affineOpens} (h : V.val ≤ U.val) (s : Γ(E, U.val)),
     letI := restrictionAlgebra h
     φ h (1 ⊗ₜ e U s) = e V (E.presheaf.map (homOfLE h).op s))
+
+section
+
+variable [E.IsQuasicoherent]
 
 /-- The closed condition over an affine open `U`: the ideal cutting out the Hopf ideals of
 `A ⊗[Γ(X, U)] H U`, at the image of a point under `A ⊗[Γ(X, U)] Γ(E, U) ≃ A ⊗[Γ(X, U)] H U`. -/
@@ -224,17 +229,15 @@ theorem grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff (U : X.affineOpen
     (hopfPointIdeal_restrict E k H e φ hφ) U N).trans ?_
   rw [hopfPointIdeal, hopfIdealLocus_eq_bot_iff, LinearEquiv.toSubmodule_grassmannianCongr_apply]
 
-omit [E.IsQuasicoherent] in
+end
+
 /-- The relative Hopf-ideal locus of a finitely presented sheaf is of finite
 presentation over the base. Together with its properness, this gives the finiteness properties
 of the scheme parametrising finite locally free Hopf quotients. -/
 instance locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase
     [E.IsFinitePresentation] :
-    let := isQuasicoherent_of_isFinitePresentation E
     LocallyOfFinitePresentation
       ((grassmannianHopfIdealLocus E k H e φ hφ).subschemeι ≫ grassmannianToBase E k) := by
-  -- Choose the derived instance so this result does not retain the ambient quasicoherence.
-  let := isQuasicoherent_of_isFinitePresentation E
   refine locallyOfFinitePresentation_subschemeι_grassmannianIdealLocus_toBase E _
     (fun U ↦ hopfPointIdeal_map E k H e U) (hopfPointIdeal_restrict E k H e φ hφ) ?_
   intro U A _ _ N
