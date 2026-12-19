@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Induced
+import TauCeti.RepresentationTheory.Induction.Basic
 
 /-!
 # The internal hom out of an induced representation is coinduced
@@ -23,14 +24,21 @@ representations, the isomorphism computes the cohomology of this internal hom.
 
 ## Main definitions
 
-* `TauCeti.indHomCoindLEquiv`: the isomorphism as a `k`-linear equivalence.
-* `TauCeti.indHomCoindEquiv`: the isomorphism as an equivalence of representations.
-* `TauCeti.indHomCoindIso`: the isomorphism in `Rep k H`.
+* `MonoidHom.indHomCoindLEquiv`: the isomorphism as a `k`-linear equivalence.
+* `MonoidHom.indHomCoindEquiv`: the isomorphism as an equivalence of representations.
+* `MonoidHom.indHomCoindIso`: the isomorphism in `Rep k H`.
 
 ## Main results
 
-* `TauCeti.indHomCoindLEquiv_apply_coe`, `TauCeti.indHomCoindLEquiv_symm_apply_mk`: the two
+* `MonoidHom.indHomCoindLEquiv_apply_coe`, `MonoidHom.indHomCoindLEquiv_symm_apply_mk`: the two
   directions on elements.
+
+## Implementation notes
+
+The inverse map follows the construction of `Rep.indResHomEquiv` in Mathlib
+(`Mathlib/RepresentationTheory/Induced.lean`), which descends an equivariant map `A → Res_φ B` to
+`Ind_φ A → B`. Here the single map is replaced by the function `f` on `H`, and its equivariance is
+replaced by the condition that defines the coinduced representation.
 
 ## References
 
@@ -41,7 +49,7 @@ public section
 
 open CategoryTheory Representation TensorProduct
 
-namespace TauCeti
+namespace MonoidHom
 
 universe u v v' w
 
@@ -51,17 +59,12 @@ variable {k G H A B : Type*} [CommRing k] [Group G] [Group H] (φ : G →* H)
   [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
   (ρ : Representation k G A) (τ : Representation k H B)
 
-/-- In an induced module, `⟦φ g * h ⊗ₜ a⟧ = ⟦h ⊗ₜ g⁻¹ • a⟧`. -/
-theorem indV_mk_map_mul (g : G) (h : H) (a : A) :
-    IndV.mk φ ρ (φ g * h) a = IndV.mk φ ρ h (ρ g⁻¹ a) := by
-  simp
-
 /-- The `k`-linear equivalence `Hom(Ind_φ A, B) ≃ Coind_φ (Hom(A, Res_φ B))` that sends `F` to the
 function `h ↦ (a ↦ h • F ⟦h ⊗ₜ a⟧)`. -/
 noncomputable def indHomCoindLEquiv :
     (IndV φ ρ →ₗ[k] B) ≃ₗ[k] coindV φ (linHom ρ (τ.comp φ)) where
   toFun F := ⟨fun h ↦ τ h ∘ₗ F ∘ₗ IndV.mk φ ρ h, fun g h ↦ LinearMap.ext fun a ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, indV_mk_map_mul, map_mul]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, IndV.mk_map_mul, map_mul]
     rfl⟩
   map_add' F F' := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦
     map_add (τ h) (F (IndV.mk φ ρ h a)) (F' (IndV.mk φ ρ h a))
@@ -75,13 +78,14 @@ noncomputable def indHomCoindLEquiv :
   left_inv F := IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ by simp
   right_inv f := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦ by simp
 
-/-- The value of `TauCeti.indHomCoindLEquiv` at a group element. -/
+/-- The value of `MonoidHom.indHomCoindLEquiv` at a group element. -/
 @[simp]
 theorem indHomCoindLEquiv_apply_coe (F : IndV φ ρ →ₗ[k] B) (h : H) (a : A) :
     (indHomCoindLEquiv φ ρ τ F).val h a = τ h (F (IndV.mk φ ρ h a)) :=
   (rfl)
 
-/-- The inverse of `TauCeti.indHomCoindLEquiv` on generators. -/
+/-- The inverse of `MonoidHom.indHomCoindLEquiv` on generators. -/
+@[simp↓]
 theorem indHomCoindLEquiv_symm_apply_mk (f : coindV φ (linHom ρ (τ.comp φ))) (h : H) (a : A) :
     (indHomCoindLEquiv φ ρ τ).symm f (IndV.mk φ ρ h a) = τ h⁻¹ (f.val h a) := by
   simp [indHomCoindLEquiv]
@@ -99,7 +103,7 @@ noncomputable def indHomCoindEquiv :
       rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply, ind_mk, inv_inv, map_mul]
       rfl
 
-/-- `TauCeti.indHomCoindEquiv` is `TauCeti.indHomCoindLEquiv` on vectors. -/
+/-- `MonoidHom.indHomCoindEquiv` is `MonoidHom.indHomCoindLEquiv` on vectors. -/
 @[simp]
 theorem indHomCoindEquiv_apply (F : IndV φ ρ →ₗ[k] B) :
     indHomCoindEquiv φ ρ τ F = indHomCoindLEquiv φ ρ τ F :=
@@ -116,7 +120,7 @@ noncomputable def indHomCoindIso (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w
     (Rep.ihom (Rep.ind φ X)).obj Y ≅ Rep.coind φ ((Rep.ihom X).obj (Rep.res φ Y)) :=
   Rep.mkIso (indHomCoindEquiv φ X.ρ Y.ρ)
 
-/-- The forward direction of `TauCeti.indHomCoindIso` is `TauCeti.indHomCoindLEquiv`. -/
+/-- The forward direction of `MonoidHom.indHomCoindIso` is `MonoidHom.indHomCoindLEquiv`. -/
 @[simp]
 theorem indHomCoindIso_hom_hom_toLinearMap (X : Rep.{max u v' w} k G)
     (Y : Rep.{max u v' w} k H) :
@@ -126,4 +130,4 @@ theorem indHomCoindIso_hom_hom_toLinearMap (X : Rep.{max u v' w} k G)
 
 end Rep
 
-end TauCeti
+end MonoidHom
