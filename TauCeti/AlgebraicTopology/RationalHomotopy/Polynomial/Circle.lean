@@ -41,7 +41,7 @@ end Functions
 
 section Derivative
 
-variable (R : Type*) [CommRing R]
+variable (R : Type*) [CommSemiring R]
 
 /-- The derivative of a periodic polynomial, as the coefficient of its one-form. -/
 noncomputable def differential : functions R →ₗ[R] R[X] :=
