@@ -25,7 +25,8 @@ public section
 namespace TauCeti
 
 /-- The multiset of conjugacy-class-indexed centralizer orders, retaining multiplicities. -/
-private noncomputable def centralizerOrdersMultiset (G : Type*) [Group G] [Finite G] : Multiset ℕ := by
+private noncomputable def centralizerOrdersMultiset (G : Type*) [Group G] [Finite G] :
+    Multiset ℕ := by
   let _ := Fintype.ofFinite (ConjClasses G)
   exact Finset.univ.val.map fun C : ConjClasses G ↦
     Nat.card (Subgroup.centralizer {C.out})
