@@ -386,9 +386,10 @@ def Nat.piDivModEquiv (ι : Type*) (m : ℕ) [NeZero m] : (ι → ℕ) ≃ (ι �
   ((Equiv.refl ι).arrowCongr (Nat.divModEquiv m)).trans
     (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ℕ) fun _ ↦ Fin m)
 
+open Fin.NatCast in
 @[simp]
 theorem Nat.piDivModEquiv_apply {ι : Type*} (m : ℕ) [NeZero m] (n : ι → ℕ) :
-    Nat.piDivModEquiv ι m n = (fun i ↦ n i / m, fun i ↦ Fin.ofNat m (n i)) :=
+    Nat.piDivModEquiv ι m n = (fun i ↦ n i / m, fun i ↦ (n i : Fin m)) :=
   (rfl)
 
 @[simp]
