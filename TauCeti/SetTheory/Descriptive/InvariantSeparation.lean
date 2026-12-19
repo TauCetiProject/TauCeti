@@ -44,8 +44,8 @@ Polish space is smooth.
 * `Setoid.exists_invariant_measurableSet_separating`: the same separation stated in the space: an
   `E`-invariant measurable set (Borel, for the Borel σ-algebra) contains `A` and misses `B`.
 * `Setoid.exists_invariant_measurableSet_isIndependent_superset`: for `E ≤ F`, `E` bi-analytic and
-  `F` analytic, an analytic set independent for `F ∖ E` lies in an `E`-invariant Borel set
-  independent for `F ∖ E`.
+  `F` analytic, an analytic set independent for `F ∖ E` lies in an `E`-invariant measurable set
+  (Borel, for the Borel σ-algebra) independent for `F ∖ E`.
 
 ## References
 
@@ -181,9 +181,8 @@ theorem exists_invariant_measurableSet_separating (E : Setoid X)
 
 /-- **Invariant independent supersets** (Miller, Proposition 2). Let `E ≤ F` be equivalence
 relations on a Hausdorff space whose σ-algebra contains the Borel sets, with `E` bi-analytic and
-`F` analytic.
-An analytic set independent for `F ∖ E` lies in an `E`-invariant Borel set independent for
-`F ∖ E`. -/
+`F` analytic. An analytic set independent for `F ∖ E` lies in an `E`-invariant measurable set
+independent for `F ∖ E`; for the Borel σ-algebra, an `E`-invariant Borel set. -/
 theorem exists_invariant_measurableSet_isIndependent_superset (E F : Setoid X)
     (hE : AnalyticSet {p : X × X | E p.1 p.2}) (hEc : AnalyticSet {p : X × X | ¬ E p.1 p.2})
     (hF : AnalyticSet {p : X × X | F p.1 p.2}) (hEF : E ≤ F) {A : Set X} (hA : AnalyticSet A)
