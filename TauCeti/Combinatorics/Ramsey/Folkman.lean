@@ -57,7 +57,7 @@ namespace TauCeti
 
 variable {m n : ℕ} {κ : Type*}
 
-/-- A length `n` is a Folkman bound for `m` and colours `κ` if every colouring has `m` distinct
+/-- A natural `n` is a Folkman bound for `m` and colours `κ` if every colouring has `m` distinct
 positive integers with sum at most `n` all of whose nonempty subset sums have one colour. -/
 def IsFolkmanBound (m : ℕ) (κ : Type*) (n : ℕ) : Prop :=
   ∀ χ : ℕ → κ, ∃ x : Fin m → ℕ, Function.Injective x ∧ (∀ i, 0 < x i) ∧ ∑ i, x i ≤ n ∧
@@ -81,14 +81,20 @@ theorem folkmanNumber_eq_sInf (m : ℕ) (κ : Type*) :
 theorem IsFolkmanBound.folkmanNumber_le (h : IsFolkmanBound m κ n) : folkmanNumber m κ ≤ n :=
   (folkmanNumber_eq_sInf m κ).trans_le (Nat.sInf_le h)
 
-/-- Lengthening the interval preserves a Folkman bound. -/
+/-- Raising the bound on the total preserves a Folkman bound. -/
 theorem IsFolkmanBound.mono {M : ℕ} (h : IsFolkmanBound m κ n) (hnM : n ≤ M) :
     IsFolkmanBound m κ M := fun χ ↦ by
   obtain ⟨x, hx, hpos, hsum, hχ⟩ := h χ
   exact ⟨x, hx, hpos, hsum.trans hnM, hχ⟩
 
+/-- If some Folkman bound exists, the Folkman number is itself a Folkman bound. -/
+theorem IsFolkmanBound.folkmanNumber (h : IsFolkmanBound m κ n) :
+    IsFolkmanBound m κ (folkmanNumber m κ) := by
+  rw [folkmanNumber_eq_sInf]
+  exact Nat.sInf_mem (s := {n | IsFolkmanBound m κ n}) ⟨n, h⟩
+
 /-- Superincreasing families of naturals are strictly decreasing. -/
-theorem strictAnti_of_sum_Ioi_lt {x : Fin m → ℕ} (hx : ∀ i, ∑ j ∈ Ioi i, x j < x i) :
+private theorem strictAnti_of_sum_Ioi_lt {x : Fin m → ℕ} (hx : ∀ i, ∑ j ∈ Ioi i, x j < x i) :
     StrictAnti x := fun i _ hij ↦
   (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_Ioi.2 hij)).trans_lt (hx i)
 
@@ -167,21 +173,20 @@ theorem folkmanNumber_le_mpcNumber [Finite κ] (m : ℕ) : folkmanNumber m κ �
   ((isMPCBound_iff_mpcNumber_le le_rfl).2 le_rfl).isFolkmanBound.folkmanNumber_le
 
 /-- **Folkman's theorem in finite form**: for finitely many colours, the Folkman bounds are
-exactly the lengths at least the Folkman number. -/
+exactly the naturals at least the Folkman number. -/
 theorem isFolkmanBound_iff_folkmanNumber_le [Finite κ] (m n : ℕ) :
     IsFolkmanBound m κ n ↔ folkmanNumber m κ ≤ n := by
   refine ⟨IsFolkmanBound.folkmanNumber_le, fun h ↦ ?_⟩
-  have hne : {n | IsFolkmanBound m κ n}.Nonempty :=
-    ⟨_, ((isMPCBound_iff_mpcNumber_le le_rfl).2 le_rfl).isFolkmanBound⟩
-  exact (Nat.sInf_mem hne).mono h
+  exact ((isMPCBound_iff_mpcNumber_le le_rfl).2 le_rfl).isFolkmanBound.folkmanNumber.mono h
 
 /-- **Finite products**: every finite colouring has distinct powers of `2`, each greater than `1`,
 with product at most `2 ^ folkmanNumber m κ`, all of whose nonempty subset products have one
-colour. Apply Folkman's theorem to `t ↦ χ (2 ^ t)`. -/
+colour. -/
 theorem exists_injective_finsetProd_mono [Finite κ] (m : ℕ) (χ : ℕ → κ) :
     ∃ x : Fin m → ℕ, Function.Injective x ∧ (∀ i, 1 < x i ∧ ∃ e, x i = 2 ^ e) ∧
       ∏ i, x i ≤ 2 ^ folkmanNumber m κ ∧
       ∀ I J : Finset (Fin m), I.Nonempty → J.Nonempty → χ (∏ i ∈ I, x i) = χ (∏ i ∈ J, x i) := by
+  -- Apply Folkman's theorem to the colouring `t ↦ χ (2 ^ t)`.
   obtain ⟨y, hy, hpos, hsum, hχ⟩ :=
     (isFolkmanBound_iff_folkmanNumber_le m _).2 le_rfl fun t ↦ χ (2 ^ t)
   refine ⟨fun i ↦ 2 ^ y i, (Nat.pow_right_injective le_rfl).comp hy,
@@ -197,23 +202,20 @@ theorem IsFolkmanBound.one_le [Nonempty κ] (h : IsFolkmanBound (m + 1) κ n) : 
   exact (hpos 0).trans_le ((single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ 0)).trans hsum)
 
 /-- Check: for nonempty `κ`, the Folkman number for `m = 1` is `1`. -/
+@[simp]
 theorem folkmanNumber_one [Nonempty κ] : folkmanNumber 1 κ = 1 := by
   have hb : IsFolkmanBound 1 κ 1 := fun χ ↦ ⟨fun _ ↦ 1, fun _ _ _ ↦ Subsingleton.elim _ _,
     fun _ ↦ one_pos, by simp, fun I J hI hJ ↦ by rw [hI.eq_univ, hJ.eq_univ]⟩
-  have hmem := Nat.sInf_mem (⟨1, hb⟩ : {n | IsFolkmanBound 1 κ n}.Nonempty)
-  rw [← folkmanNumber_eq_sInf] at hmem
-  exact le_antisymm hb.folkmanNumber_le (IsFolkmanBound.one_le (m := 0) hmem)
+  exact le_antisymm hb.folkmanNumber_le (IsFolkmanBound.one_le (m := 0) hb.folkmanNumber)
 
-/-- Check: with one colour and `m = 2`, the Folkman number is `3`, attained by `1, 2, 3`; two
-distinct positive integers have sum at least `3`. -/
+/-- Check: with one colour and `m = 2`, the Folkman number is `3`, attained by the generators
+`2, 1`. -/
 theorem folkmanNumber_two_fin_one : folkmanNumber 2 (Fin 1) = 3 := by
   have hb : IsFolkmanBound 2 (Fin 1) 3 := fun χ ↦
     ⟨![2, 1], by decide, by decide, by simp [Fin.sum_univ_two], fun _ _ _ _ ↦ Subsingleton.elim _ _⟩
   refine le_antisymm hb.folkmanNumber_le ?_
-  have hne : {n | IsFolkmanBound 2 (Fin 1) n}.Nonempty := ⟨3, hb⟩
-  have hmem := Nat.sInf_mem hne
-  rw [← folkmanNumber_eq_sInf] at hmem
-  obtain ⟨x, hinj, hpos, hsum, -⟩ := hmem fun _ ↦ 0
+  -- Two distinct positive integers have sum at least `3`.
+  obtain ⟨x, hinj, hpos, hsum, -⟩ := hb.folkmanNumber fun _ ↦ 0
   have h01 : x 0 ≠ x 1 := fun h ↦ absurd (hinj h) (by decide)
   rw [Fin.sum_univ_two] at hsum
   have := hpos 0
@@ -226,8 +228,8 @@ theorem mpcRowMonoNumber_two_one_one_fin_two_le :
   simpa [mpcRowMonoNumber_one] using mpcRowMonoNumber_succ_le (κ := Fin 2) 1 1 1
 
 /-- Check: for `m = 1` the single product is `2`, since `2 ^ folkmanNumber 1 κ = 2`. -/
-theorem eq_two_of_one_lt_of_prod_le [Nonempty κ] {x : Fin 1 → ℕ} (h1 : 1 < x 0)
-    (h2 : ∏ i, x i ≤ 2 ^ folkmanNumber 1 κ) : x 0 = 2 := by
+theorem eq_two_of_one_lt_of_prod_le_two_pow_folkmanNumber_one [Nonempty κ] {x : Fin 1 → ℕ}
+    (h1 : 1 < x 0) (h2 : ∏ i, x i ≤ 2 ^ folkmanNumber 1 κ) : x 0 = 2 := by
   rw [folkmanNumber_one, Fin.prod_univ_one] at h2
   omega
 
