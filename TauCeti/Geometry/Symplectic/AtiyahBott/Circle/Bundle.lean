@@ -342,6 +342,7 @@ def surfaceFlatCircleModuliEquiv (hA₀ : A₀ ∈ flatConnectionForms Circle P 
 surface is that of the flat connection `d + i a` on the trivial bundle, whose coordinates are the
 periods of `a` modulo `2π` on `2g` integral homology classes
 (`TauCeti.surfaceFlatCircleHolonomyEquiv_mk_apply`). -/
+@[simp]
 theorem surfaceFlatCircleModuliEquiv_mk_apply
     (hA₀ : A₀ ∈ flatConnectionForms Circle P 𝓘(ℝ, E) (𝓡 1) hβ)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, E) B (Fin 2)) (hn : finrank ℝ E = 2)
