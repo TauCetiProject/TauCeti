@@ -115,7 +115,7 @@ private theorem surjective_mkQ_comp_mulRight {p q a : A}
   obtain ⟨z, hz⟩ := Quotient.mk_surjective (span A {p}) (e.symm (Quotient.mk y))
   have hzy : Quotient.mk (z * a) = (Quotient.mk y : A ⧸ span A {q}) := by
     rw [← TauCeti.map_quotient_mk_eq_mk_mul e he, hz, e.apply_symm_apply]
-  obtain ⟨x, hx⟩ := mem_span_singleton.mp ((Quotient.eq _).mp hzy)
+  obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp ((Quotient.eq _).mp hzy)
   refine ⟨-x, ?_⟩
   simp only [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq]
   have hdiff : -x * q - y = -(z * a) := by
@@ -130,14 +130,14 @@ private theorem ker_mkQ_comp_mulRight {p q a b : A} (hq : IsRightRegular q)
     LinearMap.ker ((span A {a}).mkQ.comp (LinearMap.mulRight A q)) = span A {b} := by
   ext x
   simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply,
-    Quotient.mk_eq_zero, mem_span_singleton]
+    Quotient.mk_eq_zero, mem_span_singleton, smul_eq_mul]
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c * p, by rw [← hc, mul_assoc, hpq, mul_assoc]⟩⟩
   have hy0 : e (Quotient.mk y) = 0 := by
     rw [TauCeti.map_quotient_mk_eq_mk_mul e he, hy, Quotient.mk_eq_zero]
     exact smul_mem _ x (mem_span_singleton_self q)
   have hy_mem : y ∈ span A {p} := by
     simpa [Quotient.mk_eq_zero] using hy0
-  obtain ⟨c, rfl⟩ := mem_span_singleton.mp hy_mem
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy_mem
   have hcbq : c * b * q = x * q := by rw [mul_assoc, ← hpq, ← mul_assoc, hy]
   -- `IsRightRegular q` unfolds to `Function.Injective (· * q)`.
   exact ⟨c, hq hcbq⟩
