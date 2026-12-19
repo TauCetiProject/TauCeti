@@ -30,6 +30,8 @@ element `f` of the completion of the symmetric functions meaningful degree by de
   the component of degree `d` of `f[g₀ + ⋯ + g_d]`.
 * `TauCeti.SymmetricFunction.coeff_plethysm_gradedCompletion_eq_zero_of_lt`: `f[g]` has no terms
   of degree less than `n * d`, for `f` of degree `n` and `g` without terms of degree less than `d`.
+* `TauCeti.SymmetricFunction.coeff_plethysm_gradedCompletion_eq_zero_of_coeff_zero`: the case
+  `d = 1`, `f[g]` has no terms of degree less than `n` when `g` has no term of degree `0`.
 
 ## References
 
@@ -98,6 +100,18 @@ theorem coeff_plethysm_gradedCompletion_eq_zero_of_lt
   rw [coeff_plethysm_gradedCompletion]
   exact decompose_plethysm_eq_zero_of_lt ℬ hΛ (fun m hm => by
     rw [coe_decompose_trunc, hg m hm, ite_self]) hf hk
+
+/-- **Plethysm with an element without term of degree `0`**: let the positive λ-operations of `B`
+scale degrees. If `g` has no term of degree `0`, then `f[g]` has no terms of degree less than `n`,
+for every symmetric function `f` of degree `n`. -/
+theorem coeff_plethysm_gradedCompletion_eq_zero_of_coeff_zero
+    (hΛ : ∀ k ≠ 0, ∀ i, ∀ x ∈ ℬ i, Λ.lambda k x ∈ ℬ (k * i)) {g : gradedCompletion ℬ}
+    (hg : coeff 0 (g : PowerSeries B) = 0) {n : ℕ} {f : SymmetricFunction R}
+    (hf : f ∈ summand R (fun k => stableSymmetricSubmodule R k) n) {k : ℕ} (hk : k < n) :
+    coeff k (plethysm R (isDegreeLocal_of_lambda_mem ℬ hΛ).gradedCompletion g f :
+      PowerSeries B) = 0 :=
+  coeff_plethysm_gradedCompletion_eq_zero_of_lt hΛ (fun m hm => by rwa [Nat.lt_one_iff.1 hm]) hf
+    (by rwa [mul_one])
 
 end SymmetricFunction
 

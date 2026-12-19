@@ -17,11 +17,11 @@ Let `B = ⨁ₙ Bₙ` be an `ℕ`-graded commutative ring with a pre-λ structur
 λ-operations `TauCeti.PreLambdaStructure.IsDegreeLocal.gradedCompletion`. Let `g` be an element of
 `B̂` with term of degree `0` equal to `0`. For a symmetric function `fₙ` of degree `n`, the
 plethysm `fₙ[g]` has no terms of degree less than `n`
-(`TauCeti.SymmetricFunction.coeff_plethysm_gradedCompletion_eq_zero_of_lt`). So the plethysm
-extends to every element `f = Σₙ fₙ` of the completion `Λ̂_R` of the symmetric functions as
-`f[g] = Σₙ fₙ[g]`, a sum with finitely many nonzero terms in each degree: the term of degree `d`
-of `f[g]` is that of `(f₀ + ⋯ + f_d)[g]`. This is an algebra homomorphism `Λ̂_R → B̂`, extending the
-plethysm of symmetric functions.
+(`TauCeti.SymmetricFunction.coeff_plethysm_gradedCompletion_eq_zero_of_coeff_zero`). So the
+plethysm extends to every element `f = Σₙ fₙ` of the completion `Λ̂_R` of the symmetric functions
+as `f[g] = Σₙ fₙ[g]`, a sum with finitely many nonzero terms in each degree: the term of degree
+`d` of `f[g]` is that of `(f₀ + ⋯ + f_d)[g]`. This is an algebra homomorphism `Λ̂_R → B̂`,
+extending the plethysm of symmetric functions.
 
 The main case is `B̂ = Λ̂_A`, the completion of the symmetric functions over a ring `A` with a
 pre-λ structure, and `g` in the ideal `Λ̂⁺` of the elements of `Λ̂_A` with term of degree `0` equal
@@ -39,8 +39,8 @@ element of `A`, `Ω[X] = Ω` in `Λ̂_A`.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.coeff_plethysm_completedSymmetricFunction_eq_zero_of_lt`: in `Λ̂_A`,
-  `f[g]` has no terms of degree less than `n`, for `f` of degree `n` and `g` in `Λ̂⁺`.
+* `TauCeti.SymmetricFunction.coeff_plethysm_completedSymmetricFunction_eq_zero_of_coeff_zero`: in
+  `Λ̂_A`, `f[g]` has no terms of degree less than `n`, for `f` of degree `n` and `g` in `Λ̂⁺`.
 * `TauCeti.CompletedSymmetricFunction.coeff_plethysm`,
   `TauCeti.CompletedSymmetricFunction.jet_plethysm`: the terms of `f[g]` of degree less than `N`
   are those of `x[g]`, for any symmetric function `x` with the same terms as `f` in these degrees.
@@ -76,13 +76,14 @@ variable {A : Type*} [CommRing A] (Λ : PreLambdaStructure A)
 
 /-- **Plethysm with an element of `Λ̂⁺`**: for `f` of degree `n` and `g` in the completion with
 term of degree `0` equal to `0`, the terms of `f[g]` of degree less than `n` vanish. -/
-theorem coeff_plethysm_completedSymmetricFunction_eq_zero_of_lt {g : CompletedSymmetricFunction A}
-    (hg : coeff 0 (g : PowerSeries (SymmetricFunction A)) = 0) {n : ℕ} {f : SymmetricFunction A}
+theorem coeff_plethysm_completedSymmetricFunction_eq_zero_of_coeff_zero
+    {g : CompletedSymmetricFunction A} (hg : coeff 0 (g : PowerSeries (SymmetricFunction A)) = 0)
+    {n : ℕ} {f : SymmetricFunction A}
     (hf : f ∈ summand A (fun k => stableSymmetricSubmodule A k) n) {k : ℕ} (hk : k < n) :
     coeff k (plethysm A (completedSymmetricFunction Λ) g f : PowerSeries (SymmetricFunction A)) =
       0 :=
-  coeff_plethysm_gradedCompletion_eq_zero_of_lt (symmetricFunction_lambda_mem_summand_of_ne_zero Λ)
-    (fun m hm => by rwa [Nat.lt_one_iff.1 hm]) hf (by rwa [mul_one])
+  coeff_plethysm_gradedCompletion_eq_zero_of_coeff_zero
+    (symmetricFunction_lambda_mem_summand_of_ne_zero Λ) hg hf hk
 
 end SymmetricFunction
 
@@ -115,8 +116,8 @@ private theorem jet_plethysm_eq_of_jet_eq {g : gradedCompletion ℬ}
   · have hxy : decompose (summand R fun k => stableSymmetricSubmodule R k) (x - y) i = 0 := by
       rw [decompose_sub, DirectSum.sub_apply, jet_toGradedCompletion_eq_iff.1 h i hi, sub_self]
     simp only [hxy, ZeroMemClass.coe_zero, map_zero]
-  · exact SymmetricFunction.coeff_plethysm_gradedCompletion_eq_zero_of_lt hΛ (d := 1)
-      (fun m hm => by rwa [Nat.lt_one_iff.1 hm]) (Submodule.coe_mem _) (by omega)
+  · exact SymmetricFunction.coeff_plethysm_gradedCompletion_eq_zero_of_coeff_zero hΛ hg
+      (Submodule.coe_mem _) (by omega)
 
 /-- The family `Σ_d (f₀ + ⋯ + f_d)[g]_d`, the plethysm of `f` with `g`. -/
 private def plethysmAux (g : gradedCompletion ℬ) (f : CompletedSymmetricFunction R) :
