@@ -148,14 +148,17 @@ theorem complementIdem_mul_self (s : Finset β) :
     complementIdem R M s * complementIdem R M s = complementIdem R M s := by
   rw [complementIdem_mul_complementIdem, ite_eq_left rfl]
 
-/-- `I(s) ⊗ I(sᶜ)` times the term `a(i ↦ j) ⊗ a(-(i ↦ j))` of the chord sum. -/
-private theorem complementIdem_mul_tmul (s : Finset β) (i j : α) :
-    complementIdem R M s *
-        (matchedChord R M i j ⊗ₜ matchedChord R (M ∘ ofDual) (toDual j) (toDual i)) =
-      (matchedSubalgebraIdem R M s * matchedChord R M i j) ⊗ₜ
-        (matchedSubalgebraIdem R (M ∘ ofDual) sᶜ *
-          matchedChord R (M ∘ ofDual) (toDual j) (toDual i)) :=
-  Algebra.TensorProduct.tmul_mul_tmul _ _ _ _
+/-- The corner `(I(s) P) ⊗ (I(sᶜ) Q)` of an elementary tensor `P ⊗ Q`. -/
+private def cornerTensor (s : Finset β) (P : matchedSubalgebra R M)
+    (Q : matchedSubalgebra R (M ∘ ofDual)) :
+    matchedSubalgebra R M ⊗[R] matchedSubalgebra R (M ∘ ofDual) :=
+  (matchedSubalgebraIdem R M s * P) ⊗ₜ (matchedSubalgebraIdem R (M ∘ ofDual) sᶜ * Q)
+
+/-- `I(s) ⊗ I(sᶜ)` times an elementary tensor `P ⊗ Q` is its corner. -/
+private theorem complementIdem_mul_tmul_eq_cornerTensor (s : Finset β) (P : matchedSubalgebra R M)
+    (Q : matchedSubalgebra R (M ∘ ofDual)) :
+    complementIdem R M s * (P ⊗ₜ Q) = cornerTensor R M s P Q := by
+  rw [complementIdem_def, cornerTensor, Algebra.TensorProduct.tmul_mul_tmul]
 
 /-- The terms of `(I(s) ⊗ I(sᶜ)) ∑_ξ a(ξ) ⊗ a(-ξ)`. -/
 theorem complementIdem_mul_chordSum (s : Finset β) :
@@ -163,7 +166,7 @@ theorem complementIdem_mul_chordSum (s : Finset β) :
       ∑ i, ∑ j, (matchedSubalgebraIdem R M s * matchedChord R M i j) ⊗ₜ
         (matchedSubalgebraIdem R (M ∘ ofDual) sᶜ *
           matchedChord R (M ∘ ofDual) (toDual j) (toDual i)) := by
-  simp only [chordSum, mul_sum, complementIdem_mul_tmul]
+  simp only [chordSum, mul_sum, complementIdem_mul_tmul_eq_cornerTensor, cornerTensor]
 
 variable {R M} in
 /-- A term of `(I(s) ⊗ I(sᶜ)) ∑_ξ a(ξ) ⊗ a(-ξ)` vanishes unless the chord starts at a pair of `s`
@@ -204,7 +207,7 @@ private theorem sum_mul_tmul_mul_mul_complementIdem (s : Finset β) (i j : α) :
     grind
   rw [ho] at hB
   rw [← hA, ← hB]
-  simp only [complementIdem, Algebra.TensorProduct.tmul_mul_tmul, mul_assoc,
+  simp only [complementIdem_def, Algebra.TensorProduct.tmul_mul_tmul, mul_assoc,
     matchedSubalgebraIdem_mul_matchedSubalgebraIdem, compl_inj_iff]
   rw [sum_eq_single o (fun t _ ht ↦ by simp [Ne.symm ht]) (by simp)]
   simp [o]
@@ -220,12 +223,6 @@ theorem sum_complementIdem_mul_chordSum_mul_complementIdem (s : Finset β) :
   refine sum_congr rfl fun i _ ↦ ?_
   rw [sum_comm]
   exact sum_congr rfl fun j _ ↦ sum_mul_tmul_mul_mul_complementIdem R M s i j
-
-/-- The corner `(I(s) P) ⊗ (I(sᶜ) Q)` of an elementary tensor `P ⊗ Q`. -/
-private def cornerTensor (s : Finset β) (P : matchedSubalgebra R M)
-    (Q : matchedSubalgebra R (M ∘ ofDual)) :
-    matchedSubalgebra R M ⊗[R] matchedSubalgebra R (M ∘ ofDual) :=
-  (matchedSubalgebraIdem R M s * P) ⊗ₜ (matchedSubalgebraIdem R (M ∘ ofDual) sᶜ * Q)
 
 /-- The differential of `a(i ↦ j)` in the corner. -/
 private theorem cornerTensor_matchedDifferential [CharP R 2] (s : Finset β) (i j : α) :
@@ -403,11 +400,6 @@ private theorem cornerTensor_mul_self (s : Finset β) (i j : α) :
           matchedChord R (M ∘ ofDual) (toDual j) (toDual i)) = 0 := by
   rw [cornerTensor, ← mul_assoc, matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_eq_zero,
     TensorProduct.zero_tmul]
-
-private theorem complementIdem_mul_tmul_eq_cornerTensor (s : Finset β) (P : matchedSubalgebra R M)
-    (Q : matchedSubalgebra R (M ∘ ofDual)) :
-    complementIdem R M s * (P ⊗ₜ Q) = cornerTensor R M s P Q :=
-  Algebra.TensorProduct.tmul_mul_tmul _ _ _ _
 
 /-- **The pairs of chords which neither abut nor follow each other cancel in pairs.** -/
 private theorem sum_cornerTensor_of_ne [CharP R 2] (s : Finset β) :
