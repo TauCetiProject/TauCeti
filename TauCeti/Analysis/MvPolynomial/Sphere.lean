@@ -445,29 +445,21 @@ theorem eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero [Nonempty 
   have hval {q : MvPolynomial σ ℝ} (hq : sphereEval q = 0) (u : EuclideanSpace ℝ σ)
       (hu : ‖u‖ = 1) : eval (fun i ↦ u i) q = 0 := by
     simpa using congrArg (fun f ↦ f ⟨u, mem_sphere_zero_iff_norm.2 hu⟩) hq
-  obtain rfl | ⟨s, rfl⟩ : t = 0 ∨ ∃ s, t = s + 1 := by
-    rcases t with _ | s
-    · exact .inl rfl
-    · exact .inr ⟨s, rfl⟩
+  rcases t with _ | s
   · rw [Nat.zero_sub, sup_idem, mem_homogeneousSubmodule] at hp
     exact hzero hp (hval h)
   obtain ⟨p₁, hp₁, p₂, hp₂, rfl⟩ := Submodule.mem_sup.1 hp
   rw [mem_homogeneousSubmodule] at hp₁ hp₂
   simp only [Nat.add_sub_cancel] at hp₂
-  have hval (u : EuclideanSpace ℝ σ) (hu : ‖u‖ = 1) :
+  have hsum (u : EuclideanSpace ℝ σ) (hu : ‖u‖ = 1) :
       eval (fun i ↦ u i) p₁ + eval (fun i ↦ u i) p₂ = 0 := by
     simpa using hval h u hu
   have hboth (u : EuclideanSpace ℝ σ) (hu : ‖u‖ = 1) :
       eval (fun i ↦ u i) p₁ = 0 ∧ eval (fun i ↦ u i) p₂ = 0 := by
-    have h1 := hval u hu
-    have h2 := hval (-u) (by simpa using hu)
-    have e1 := hp₁.eval_smul (-1) (fun i ↦ u i)
-    have e2 := hp₂.eval_smul (-1) (fun i ↦ u i)
-    have hneg : ((-1 : ℝ) • fun i ↦ u i) = fun i ↦ (-u) i := by
-      ext i
-      simp
-    rw [hneg] at e1 e2
-    rw [e1, e2, pow_succ] at h2
+    have h1 := hsum u hu
+    have h2 : eval (-(fun i ↦ u i)) p₁ + eval (-(fun i ↦ u i)) p₂ = 0 := by
+      simpa [Pi.neg_def] using hsum (-u) (by simpa using hu)
+    rw [hp₁.eval_neg, hp₂.eval_neg, pow_succ] at h2
     rcases neg_one_pow_eq_or ℝ s with hs | hs <;> rw [hs] at h2 <;> constructor <;> linarith
   rw [hzero hp₁ fun u hu ↦ (hboth u hu).1, hzero hp₂ fun u hu ↦ (hboth u hu).2, add_zero]
 
@@ -686,7 +678,7 @@ private theorem eq_zero_of_sphereEvalₗ_eq_zero {ι : Type*} [Fintype ι] [None
     (ContinuousMap.ext fun u ↦ ?_)
   have hu : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := by simp
   rw [zero_apply, ← sphereEvalₗ_repr_symm_eq_sphereEval b p u hu, h]
-  rfl
+  simp
 
 
 variable [FiniteDimensional ℝ E]
