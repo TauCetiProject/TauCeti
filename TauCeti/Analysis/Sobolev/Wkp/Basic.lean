@@ -712,6 +712,13 @@ theorem norm_value_le : ∀ (k : ℕ) (u : Wkp mu Omega p k), ‖value k u‖ �
   | k + 1, u =>
       (norm_value_le k (lowerOrder k u)).trans (norm_lowerOrder_le k u)
 
+/-- The graph norm controls the first-order part at every order. -/
+theorem norm_firstOrder_le : ∀ (k : ℕ) (u : Wkp mu Omega p (k + 1)), ‖firstOrder k u‖ ≤ ‖u‖
+  | 0, u => (congrArg norm (firstOrder_zero u)).le
+  | k + 1, u => by
+      rw [firstOrder_succ]
+      exact (norm_firstOrder_le k (lowerOrder (k + 1) u)).trans (norm_lowerOrder_le (k + 1) u)
+
 /-- The graph norm controls the highest weak derivative. -/
 theorem norm_iteratedGradient_le (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     ‖iteratedGradient k u‖ ≤ ‖u‖ := by

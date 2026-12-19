@@ -223,13 +223,6 @@ theorem Wkp.exists_norm_value_le_mul_norm_ofExponentLEL {s : ℝ≥0∞} [Fact (
       (mu.restrict Omega) = eLpNorm (Wkp.value (k + 1) u : E → ℝ) p (mu.restrict Omega) :=
     eLpNorm_congr_ae (by
       rw [Wkp.value_firstOrder]; exact Wkp.value_ofExponentLEL_ae hsp (k + 1) u)
-  -- The first-order part of a Sobolev function of any order has at most its norm.
-  have hfirst (j : ℕ) (v : Wkp mu Omega s (j + 1)) : ‖Wkp.firstOrder j v‖ ≤ ‖v‖ := by
-    induction j with
-    | zero => exact (congrArg norm (Wkp.firstOrder_zero v)).le
-    | succ j ih =>
-        rw [Wkp.firstOrder_succ]
-        exact (ih _).trans (Wkp.norm_lowerOrder_le (j + 1) v)
   rw [ENNReal.coe_toNNReal hp_top, hval] at h
   rw [Lp.norm_def]
   calc (eLpNorm (Wkp.value (k + 1) u) p (mu.restrict Omega)).toReal
@@ -238,7 +231,7 @@ theorem Wkp.exists_norm_value_le_mul_norm_ofExponentLEL {s : ℝ≥0∞} [Fact (
     _ = S.toReal * ‖W1p.gradient (Wkp.firstOrder k (Wkp.ofExponentLEL hsp (k + 1) u))‖ := by
         rw [ENNReal.toReal_mul, toReal_eNorm]
     _ ≤ S.toReal * ‖Wkp.ofExponentLEL hsp (k + 1) u‖ :=
-        mul_le_mul_of_nonneg_left ((W1p.norm_gradient_le _).trans (hfirst k _))
+        mul_le_mul_of_nonneg_left ((W1p.norm_gradient_le _).trans (Wkp.norm_firstOrder_le k _))
           ENNReal.toReal_nonneg
 
 /-- **The Sobolev inequality on `W^{1,p}_0` of a ball.** Let `n` be the dimension and
