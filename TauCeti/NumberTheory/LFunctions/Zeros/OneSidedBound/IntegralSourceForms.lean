@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.Lattice
+import TauCeti.Algebra.Module.Lattice.ValuationRing
+import TauCeti.Analysis.Normed.Ring.IntegralScalars
 
 /-!
 # The integral source forms of an admissible datum
@@ -17,7 +19,8 @@ the source forms whose value at every finite adelic point `g` has Weyl gauge at 
 The source level consists of integral points, so it is integral at every prime. The integral source
 forms are therefore the source forms whose values at representatives of the classes that are
 integral at the primes induced by `j` and the conjugates of the embeddings of the CM type have
-coordinates in `𝒪`.
+coordinates in `𝒪`. They are a full lattice in the source forms, so they are a free `𝒪`-module whose
+rank is the dimension of the source forms.
 
 ## Main definitions
 
@@ -28,6 +31,10 @@ coordinates in `𝒪`.
 
 * `TauCeti.OneSidedBound.AdmissibleData.mem_integralSourceForms_iff_forall_rep`: integrality of a
   source form is tested on the coordinates of its values at integral representatives.
+* `TauCeti.OneSidedBound.AdmissibleData.isFullLattice_integralSourceForms`: the integral source
+  forms are a full lattice in the source forms.
+* `TauCeti.OneSidedBound.AdmissibleData.finrank_integralSourceForms`: their rank is the dimension of
+  the source forms.
 
 ## Provenance
 
@@ -77,5 +84,26 @@ theorem mem_integralSourceForms_iff_forall_rep
   (Φ).mem_integralFormsOfLevel_iff_forall_rep D.sourceWeightDiagram 0 p j
     (D.isUnitaryLevel_sourceLevel.le_integralAdelicUnitaryGroup.trans
       (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _)) hc hcp
+
+/-- **The integral source forms are a full lattice** in the source forms. In particular, if `b` is
+an `𝒪`-basis of them, then `b.extendOfIsFullLattice ℂ` is the same family as a complex basis of the
+source forms. -/
+instance isFullLattice_integralSourceForms :
+    Submodule.IsFullLattice (V := D.sourceForms) ℂ (D.integralSourceForms p j) :=
+  (Φ).isFullLattice_integralFormsOfLevel D.sourceWeightDiagram 0 p j
+    D.isUnitaryLevel_sourceLevel.isOpen
+
+/-- The integral source forms are a finitely generated `𝒪`-module. -/
+instance finite_integralSourceForms : Module.Finite 𝒪 (D.integralSourceForms p j) :=
+  Submodule.IsLattice.finite (V := D.sourceForms) ℂ _
+
+/-- The integral source forms are a free `𝒪`-module. -/
+instance free_integralSourceForms : Module.Free 𝒪 (D.integralSourceForms p j) :=
+  Submodule.IsLattice.free_of_valuationRing (V := D.sourceForms) ℂ _
+
+/-- The rank of the integral source forms over `𝒪` is the dimension of the source forms. -/
+theorem finrank_integralSourceForms :
+    Module.finrank 𝒪 (D.integralSourceForms p j) = Module.finrank ℂ D.sourceForms :=
+  Submodule.IsFullLattice.finrank_eq (V := D.sourceForms) ℂ _
 
 end TauCeti.OneSidedBound.AdmissibleData

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Parametrization
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
@@ -620,68 +621,6 @@ private theorem liouvilleMeasure_image_sectionAngleMap_eq_zero [MeasurableSpace 
   exact RoughForm.measure_eq_zero_of_isNullSet _ (hnull.image_of_mdifferentiableOn hdim
     (((contMDiffOn_sectionAngleMap hs).mdifferentiableOn (by simp)).mono fun _ hw ↦ hw.2))
 
-variable (n r) in
-/-- The top form `J · det` of the angle coordinates, for the determinant in the coordinate frame. -/
-private def densityForm (J : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ℝ) :
-    RoughForm 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ))
-      ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) ℝ
-      (2 * (r + n)) :=
-  fun w ↦ J w • (frameBasis n r).continuousDet
-
-omit [FiniteDimensional ℝ E] in
-private theorem densityForm_apply_frameBasis (J : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ℝ)
-    (w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) :
-    densityForm n r J w (frameBasis n r) = J w := by
-  -- The tangent space of the model space at `w` is the model space itself.
-  change (J w • (frameBasis n r).continuousDet) (frameBasis n r) = J w
-  rw [smul_apply, Module.Basis.continuousDet_apply, Module.Basis.det_self, smul_eq_mul, mul_one]
-
-omit [FiniteDimensional ℝ E] in
-/-- The measure of `J · det` is Lebesgue measure weighted by `|J|`. -/
-private theorem measure_densityForm
-    [Fact (finrank ℝ ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) = 2 * (r + n))]
-    (J : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ℝ) :
-    (densityForm n r J).measure = volume.withDensity fun w ↦ ENNReal.ofReal |J w| := by
-  rw [RoughForm.measure_eq_withDensity_addHaar _ (frameBasis n r), addHaar_frameBasis]
-  simp_rw [densityForm_apply_frameBasis]
-
-/-- **The angle map pulls the symplectic volume form back to `J · det`** on an open set `W` of
-angle coordinates over `U`, for the fibre volume density `J`. -/
-private theorem mpullback_volumeForm_sectionAngleMap (h : σ.HamiltonianTorusData μ)
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
-    (hμs : ∀ p ∈ U, (LinearMap.toContinuousLinearMap (μ (s p)) : StrongDual ℝ E) = p.1)
-    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0)
-    (W : TopologicalSpace.Opens ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)))
-    (hW : ∀ w ∈ W, (∑ j, w.2.1 j • D j, w.2.2) ∈ U) :
-    TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
-        (fun w : W ↦ sectionAngleMap I G R D s w)
-        (σ.volumeForm (r + n)).val =
-      TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ))
-        𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ))
-        (Subtype.val : W → (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ))
-        (densityForm n r fun w ↦ σ.fiberVolumeDensity r s (∑ j, w.2.1 j • D j, w.2.2)) := by
-  funext w
-  have key (φ φ' : ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) [⋀^Fin (2 * (r + n))]→L[ℝ] ℝ)
-      (hφ : φ (frameBasis n r) = φ' (frameBasis n r)) : φ = φ' :=
-    (frameBasis n r).topFormEquiv.injective (by
-      rw [Module.Basis.topFormEquiv_apply, Module.Basis.topFormEquiv_apply, hφ])
-  have hcomp (v : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) :
-      mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
-          (fun w : W ↦ sectionAngleMap I G R D s w) w v =
-        mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
-          (sectionAngleMap I G R D s) w v :=
-    (mfderiv_comp_apply (g := sectionAngleMap I G R D s) w
-      (mdifferentiableAt_sectionAngleMap hU hs (hW w w.property))
-      ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero) v).trans
-        (congrArg _ (TauCeti.Manifold.mfderiv_subtype_val_apply w v))
-  refine key _ _ ((TauCeti.mpullback_apply _ _ w _).trans ((congrArg _
-    (funext fun t ↦ hcomp _)).trans ((volumeForm_sectionAngleMap h hU hs hμs hRD
-      (hW w w.property)).trans ?_)))
-  refine ((TauCeti.mpullback_apply _ _ w _).trans ?_).symm
-  exact (congrArg (densityForm n r _ w)
-    (funext fun t ↦ TauCeti.Manifold.mfderiv_subtype_val_apply w _)).trans
-    (densityForm_apply_frameBasis (n := n) (r := r) _ w.val)
-
 /-- **The Liouville measure in angle coordinates.** On an open set `W` of angle coordinates over
 `U` on which it is injective, the angle map carries Lebesgue measure, weighted by the absolute
 value of the fibre volume density, to the Liouville measure of its image. -/
@@ -697,48 +636,15 @@ private theorem map_withDensity_restrict_sectionAngleMap [T2Space M] [Measurable
         ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, w.2.1 j • D j, w.2.2)|).map
         (sectionAngleMap I G R D s) =
       (σ.liouvilleMeasure (r + n)).restrict (sectionAngleMap I G R D s '' W) := by
-  set WO : TopologicalSpace.Opens ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) := ⟨W, hWo⟩
-  have : Fact (finrank ℝ ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) = 2 * (r + n)) :=
-    ⟨by rw [Module.finrank_prod, Module.finrank_prod, Module.finrank_fin_fun,
-      Module.finrank_fin_fun]; ring⟩
-  have : PolishSpace WO := hWo.polishSpace
-  set J : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ℝ :=
-    fun w ↦ σ.fiberVolumeDensity r s (∑ j, w.2.1 j • D j, w.2.2)
-  set f : WO → M := fun w ↦ sectionAngleMap I G R D s w
-  have hfd : MDifferentiable 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') f :=
-    fun w ↦
-    (mdifferentiableAt_sectionAngleMap hU hs (hW w w.property)).comp w
-      ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)
-  have hf : MeasurableEmbedding f :=
-    hfd.continuous.measurableEmbedding fun a b hab ↦ Subtype.ext (hinj a.property b.property hab)
-  have hval : MeasurableEmbedding
-      (Subtype.val : WO → (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) :=
-    MeasurableEmbedding.subtypeVal hWo.measurableSet
-  have hrange : range f = sectionAngleMap I G R D s '' W := by
-    ext x
-    simp [f, WO]
-  set ρ : Measure ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) :=
-    volume.withDensity fun w ↦ ENNReal.ofReal |J w|
-  have hrest : ρ.restrict W =
-      (ρ.comap (Subtype.val : WO → (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ))).map
-        Subtype.val := by
-    rw [hval.map_comap, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq,
-      TopologicalSpace.Opens.coe_mk]
-  -- The measure of `J · det`, pulled back to `W`, is the measure of the pulled-back form.
-  have hcomap : ρ.comap (Subtype.val : WO → (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) =
-      (TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') f
-        (σ.volumeForm (r + n)).val).measure := by
-    rw [mpullback_volumeForm_sectionAngleMap h hU hs hμs hRD WO hW,
-      hval.measure_mpullback ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero),
-      measure_densityForm]
-  have hΦ : AEMeasurable (sectionAngleMap I G R D s) (ρ.restrict W) :=
-    (((contMDiffOn_sectionAngleMap hs).mono hW).continuousOn.aemeasurable
-      hWo.measurableSet).mono_ac
-        ((restrict_withDensity hWo.measurableSet _).symm ▸ withDensity_absolutelyContinuous _ _)
-  rw [← restrict_withDensity hWo.measurableSet, hrest, AEMeasurable.map_map_of_aemeasurable
-      (by rwa [← hrest]) hval.measurable.aemeasurable,
-    hcomap, SmoothTwoForm.liouvilleMeasure_def, ← hrange]
-  exact hf.map_measure_mpullback hfd _
+  -- The general change of variables in the coordinate frame, whose Haar measure is Lebesgue
+  -- measure, with the coefficient of the volume form computed by `volumeForm_sectionAngleMap`.
+  rw [SmoothTwoForm.liouvilleMeasure_def, ← RoughForm.map_withDensity_restrict_eq_restrict_image _
+    (frameBasis n r) hWo (fun w hw ↦ (mdifferentiableAt_sectionAngleMap hU hs
+      (hW w hw)).mdifferentiableWithinAt) hinj, addHaar_frameBasis]
+  refine congrArg _ (withDensity_congr_ae ((ae_restrict_iff' hWo.measurableSet).2
+    (Filter.Eventually.of_forall fun w hw ↦ ?_)))
+  dsimp only
+  rw [volumeForm_sectionAngleMap h hU hs hμs hRD (hW w hw)]
 
 end SmoothTwoForm.HamiltonianTorusData
 

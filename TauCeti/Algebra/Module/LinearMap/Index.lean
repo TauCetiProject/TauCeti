@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Quotient.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Flat.Equalizer
 
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -23,6 +24,11 @@ additivity under binary products and finite coordinatewise maps (`LinearMap.inde
 `LinearMap.index_piMap`) with finite free kernels and cokernels, and its behaviour under
 restriction of scalars along a tower of division rings `K → L`: the index gets multiplied by
 `finrank K L`. For instance, the realification of a complex-linear map has twice its complex index.
+
+Transporting `f` along linear equivalences `e₁` and `e₂` also maps its range by `e₂` and keeps the
+dimension of its cokernel (`LinearEquiv.range_arrowCongr`,
+`LinearMap.finrank_quotient_range_arrowCongr`), so solvability statements transfer between
+operators conjugate through isomorphisms of their domains and codomains.
 
 It also compares the kernels, cokernels and indices of two linear maps `f : M → N` and
 `f' : M' → N'` related by injective maps `i : M' → M` and `j : N' → N` with
@@ -90,6 +96,15 @@ lemma index_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S] [AddCommGrou
     ext x
     simp
   rw [h, index_equiv_comp, index_comp_equiv]
+
+/-- Transporting a linear map along linear equivalences of its domain and codomain leaves the
+dimension of its cokernel unchanged. -/
+theorem finrank_quotient_range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S]
+    [AddCommGroup M₁] [Module S M₁] [AddCommGroup M₂] [Module S M₂] [AddCommGroup N₁]
+    [Module S N₁] [AddCommGroup N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂)
+    (f : M₁ →ₗ[S] N₁) :
+    Module.finrank S (N₂ ⧸ range (e₁.arrowCongr e₂ f)) = Module.finrank S (N₁ ⧸ range f) :=
+  (Submodule.Quotient.equiv _ _ e₂ (LinearEquiv.range_arrowCongr e₁ e₂ f).symm).finrank_eq.symm
 
 /-- The index is additive under Cartesian products when the kernels and cokernels are finite
 free modules. -/
