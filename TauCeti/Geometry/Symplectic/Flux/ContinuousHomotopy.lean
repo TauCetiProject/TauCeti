@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Symplectic.Flux.Sweep
 import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Algebra.AddCircle.Fract
 import TauCeti.Geometry.Manifold.ContMDiff.Fract
+import TauCeti.Geometry.Manifold.Instances.MappingTorus.Isotopy
 
 /-!
 # The flux is invariant under continuous homotopy
@@ -113,18 +114,12 @@ private theorem contMDiff_circleMotion (hΦ : Φ.final = _root_.Diffeomorph.refl
       (_root_.Diffeomorph.refl J M ∞).isLocalDiffeomorph
   refine (hp.contMDiff_comp_iff (QuotientAddGroup.mk_surjective.prodMap Function.surjective_id)
     le_rfl).1 ?_
-  -- Periodize `(x, t) ↦ φ_{c t} x` in time, which is periodic for `t` in `(-1 / 4, 0)` since the
-  -- collared transition `c` is `0` there and `1` on `(3 / 4, 1)`.
-  have hper (y : M) {t : ℝ} (ht₁ : -(1 / 4) < t) (ht₂ : t < 0) :
-      Φ (collaredSmoothTransitionUnit (t + 1), y) = Φ (collaredSmoothTransitionUnit t, y) := by
-    rw [collaredSmoothTransitionUnit_eq_one_of_ge (by linarith),
-      collaredSmoothTransitionUnit_eq_zero_of_le (by linarith), ← final_apply, hΦ,
-      _root_.Diffeomorph.coe_refl, id, apply_zero]
-  have h := ContMDiff.comp_fract_snd (Φ.contMDiff.comp
-      (((contMDiff_collaredSmoothTransitionUnit le_rfl).comp contMDiff_snd).prodMk contMDiff_fst))
-    (by norm_num : (0 : ℝ) < 1 / 4) hper
-  refine (h.comp (contMDiff_snd.prodMk contMDiff_fst)).congr fun p ↦ ?_
-  exact Φ.circleMotion_coe p.1 p.2
+  -- For a loop, `(t, x) ↦ φ_{c (t - ⌊t⌋)} x` is the mapping-torus family of the identity.
+  refine (SmoothMappingTorus.contMDiff_diffeotopyFamily (φ := 1) (ψ := 1) (Φ := Φ)
+    (by rw [one_mul, hΦ, ← _root_.Diffeomorph.one_def]) le_rfl).congr fun p ↦ ?_
+  rw [Function.comp_apply, Prod.map_apply, id, circleMotion_coe,
+    SmoothMappingTorus.diffeotopyFamily_apply, one_zpow, one_zpow,
+    _root_.Diffeomorph.one_apply, _root_.Diffeomorph.one_apply]
 
 /-- A loop `γ` of `M`, with `γ 0 = γ 1`, read on the unit circle through the collared smooth
 transition, `[s] ↦ γ (c s)` for `s ∈ [0, 1)`. -/
@@ -136,7 +131,8 @@ private theorem contMDiff_circleLoop {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ)
     ContMDiff 𝓘(ℝ) J ∞ (circleLoop γ) := by
   refine ((AddCircle.isLocalDiffeomorph_coe 1 ∞).contMDiff_comp_iff QuotientAddGroup.mk_surjective
     le_rfl).1 ?_
-  -- Periodize `s ↦ γ (c s)`, with a dummy first coordinate, as in `contMDiff_circleMotion`.
+  -- Periodize `s ↦ γ (c s)`, with a dummy first coordinate: it is periodic for `s` in
+  -- `(-1 / 4, 0)` since the collared transition `c` is `0` there and `1` on `(3 / 4, 1)`.
   have h := ContMDiff.comp_fract_snd (J := 𝓘(ℝ)) (X := ℝ) (hγ.comp
       ((contMDiff_iff_contDiff.2 contDiff_coe_collaredSmoothTransitionUnit).comp contMDiff_snd))
     (by norm_num : (0 : ℝ) < 1 / 4) fun y t ht₁ ht₂ ↦ by
