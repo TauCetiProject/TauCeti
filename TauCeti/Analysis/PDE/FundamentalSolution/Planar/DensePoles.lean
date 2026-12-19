@@ -69,20 +69,29 @@ theorem logPoleKernel_of_ne {q y : ℂ} (h : y ≠ q) :
   have hpos : 0 < ‖y - q‖ / 2 := by
     have := norm_pos_iff.2 (sub_ne_zero.2 h)
     positivity
-  rw [logPoleKernel, ← ofReal_norm, ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_div_of_pos two_pos, ENNReal.log_ofReal_of_pos hpos, ← EReal.coe_neg,
-    EReal.real_coe_toENNReal, ← log_inv, inv_div]
+  have hlog : ENNReal.log (‖y - q‖ₑ / 2) = log (‖y - q‖ / 2) := by
+    rw [← ENNReal.log_ofReal_of_pos hpos, ENNReal.ofReal_div_of_pos two_pos, ofReal_norm]
+    simp
+  simp [logPoleKernel, hlog, ← log_inv]
 
-theorem logPoleKernel_ne_top {q y : ℂ} (h : y ≠ q) : logPoleKernel q y ≠ ⊤ := by
-  rw [logPoleKernel_of_ne h]
-  exact ENNReal.ofReal_ne_top
+/-- The kernel is `⊤` exactly at its pole. -/
+@[simp]
+theorem logPoleKernel_eq_top_iff {q y : ℂ} : logPoleKernel q y = ⊤ ↔ y = q := by
+  refine ⟨fun h ↦ by_contra fun hne ↦ ?_, fun h ↦ h ▸ logPoleKernel_self q⟩
+  rw [logPoleKernel_of_ne hne] at h
+  exact ENNReal.ofReal_ne_top h
 
+theorem logPoleKernel_ne_top {q y : ℂ} (h : y ≠ q) : logPoleKernel q y ≠ ⊤ :=
+  logPoleKernel_eq_top_iff.not.2 h
+
+@[fun_prop]
 theorem continuous_logPoleKernel (q : ℂ) : Continuous (logPoleKernel q) := by
   have hdiv : Continuous fun y : ℂ ↦ ‖y - q‖ₑ / 2 :=
     ENNReal.continuous_div_const 2 two_ne_zero |>.comp (by fun_prop)
   exact EReal.continuous_toENNReal.comp <| continuous_neg.comp <|
     ENNReal.logHomeomorph.continuous.comp hdiv
 
+@[fun_prop]
 theorem measurable_logPoleKernel (q : ℂ) : Measurable (logPoleKernel q) :=
   (continuous_logPoleKernel q).measurable
 
@@ -120,6 +129,16 @@ private theorem setLIntegral_ball_logPoleKernel_eq {q x : ℂ} {r : ℝ}
   filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton q))] with y hy
   exact logPoleKernel_eq_ofReal_log_two_sub hy
 
+/-- The integral of `log 2 - log ‖q - ·‖` over a disc, in terms of the logarithmic potential of the
+uniform law on the disc. -/
+private theorem setIntegral_ball_log_two_sub_eq (q x : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    ∫ y in ball x r, (log 2 - log ‖q - y‖) =
+      π * r ^ 2 * (log 2 - (Probability.uniformBallMeasure x r).logarithmicPotential q) := by
+  rw [integral_sub (integrableOn_const measure_ball_lt_top.ne)
+    (integrableOn_ball_log_norm_sub q x r), setIntegral_const, smul_eq_mul,
+    Complex.volume_real_ball x hr,
+    Probability.setIntegral_ball_log_norm_sub_eq_logarithmicPotential, mul_sub]
+
 /-- **The super-mean-value inequality for the logarithmic kernel.** On every disc contained in
 `closedBall q 2`, the integral of `log (2 / ‖· - q‖)` is at most the area times its value at the
 centre. -/
@@ -133,23 +152,16 @@ theorem setLIntegral_ball_logPoleKernel_le {q x : ℂ} {r : ℝ} (hsub : ball x 
   rw [setLIntegral_ball_logPoleKernel_eq hsub, logPoleKernel_eq_ofReal_log_two_sub hxq,
     ← ENNReal.ofReal_toReal measure_ball_lt_top.ne, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hvol : (volume (ball x r)).toReal = π * r ^ 2 := Complex.volume_real_ball x hr.le
-  rw [integral_sub (integrableOn_const measure_ball_lt_top.ne)
-    (integrableOn_ball_log_norm_sub q x r), setIntegral_const, smul_eq_mul, measureReal_def, hvol,
-    Probability.setIntegral_ball_log_norm_sub_eq_logarithmicPotential, mul_sub]
-  have hle := Probability.log_norm_sub_le_logarithmicPotential_uniformBallMeasure x hr.le
-    hxq.symm
-  have hπ : 0 ≤ π * r ^ 2 := by positivity
-  linarith [mul_le_mul_of_nonneg_left hle hπ]
+  rw [setIntegral_ball_log_two_sub_eq q x hr.le, ← measureReal_def,
+    Complex.volume_real_ball x hr.le]
+  gcongr
+  exact Probability.log_norm_sub_le_logarithmicPotential_uniformBallMeasure x hr.le hxq.symm
 
 /-- The integral of `log (2 / ‖y - q‖)` over the disc `B(q, 2)` is `2π`. -/
 theorem setLIntegral_ball_two_logPoleKernel (q : ℂ) :
     ∫⁻ y in ball q 2, logPoleKernel q y = ENNReal.ofReal (2 * π) := by
   rw [setLIntegral_ball_logPoleKernel_eq ball_subset_closedBall,
-    integral_sub (integrableOn_const measure_ball_lt_top.ne)
-      (integrableOn_ball_log_norm_sub q q 2), setIntegral_const, smul_eq_mul,
-    Complex.volume_real_ball q zero_le_two,
-    Probability.setIntegral_ball_log_norm_sub_eq_logarithmicPotential,
+    setIntegral_ball_log_two_sub_eq q q zero_le_two,
     Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt q (by simp)]
   congr 1
   rw [sub_self, norm_zero]
@@ -159,13 +171,12 @@ section Series
 
 variable {ι : Type*} [Countable ι] {a : ι → ℝ≥0∞} {q : ι → ℂ}
 
-/-- A disc whose closure lies in the unit disc is within distance `2` of every point of the closed
-unit disc. -/
-private theorem ball_subset_closedBall_two {x p : ℂ} {r : ℝ}
-    (hsub : closedBall x r ⊆ ball (0 : ℂ) 1) (hp : ‖p‖ ≤ 1) : ball x r ⊆ closedBall p 2 := by
+/-- The unit disc lies in the disc of radius `2` about every point of the closed unit disc. -/
+private theorem ball_zero_one_subset_ball_two {p : ℂ} (hp : ‖p‖ ≤ 1) :
+    ball (0 : ℂ) 1 ⊆ ball p 2 := by
   intro y hy
-  have hy1 : ‖y‖ < 1 := by simpa using hsub (ball_subset_closedBall hy)
-  rw [mem_closedBall, dist_eq_norm]
+  rw [mem_ball_zero_iff] at hy
+  rw [mem_ball, dist_eq_norm]
   linarith [norm_sub_le y p]
 
 /-- The series of kernels integrates termwise. -/
@@ -184,10 +195,7 @@ theorem setLIntegral_ball_tsum_logPoleKernel_le (hq : ∀ i, ‖q i‖ ≤ 1) :
   refine tsum_le_tsum fun i ↦ ?_
   rw [mul_comm, ← setLIntegral_ball_two_logPoleKernel (q i)]
   gcongr
-  intro y hy
-  rw [mem_ball_zero_iff] at hy
-  rw [mem_ball, dist_eq_norm]
-  linarith [norm_sub_le y (q i), hq i]
+  exact ball_zero_one_subset_ball_two (hq i)
 
 omit [Countable ι] in
 /-- A series of logarithmic kernels is `⊤` at every pole carrying a nonzero weight. -/
@@ -223,7 +231,8 @@ theorem isSuperharmonicOn_tsum_mul_logPoleKernel (ha : ∑' i, a i ≠ ⊤) (hq 
     refine tsum_le_tsum fun i ↦ ?_
     rw [mul_left_comm]
     gcongr
-    exact setLIntegral_ball_logPoleKernel_le (ball_subset_closedBall_two hsub (hq i))
+    exact setLIntegral_ball_logPoleKernel_le <| ball_subset_closedBall.trans <| hsub.trans <|
+      (ball_zero_one_subset_ball_two (hq i)).trans ball_subset_closedBall
   exists_ne_top x hx := by
     rw [(convex_ball (0 : ℂ) 1).isPreconnected.connectedComponentIn hx]
     have hfin : ∫⁻ y in ball (0 : ℂ) 1, ∑' i, a i * logPoleKernel (q i) y ≠ ⊤ :=
