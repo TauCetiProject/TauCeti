@@ -76,6 +76,7 @@ noncomputable def flagF (S : Finset ℕ) : ℕ :=
 noncomputable def flagH (S : Finset ℕ) : ℤ :=
   ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ)
 
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 theorem flagH_def (S : Finset ℕ) :
     flagH P S = ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ) := rfl
 
@@ -94,14 +95,16 @@ noncomputable def numChainsWithDescents (lab : P → P → ℤ) (S : Finset ℕ)
   Nat.card {c : Fin (grade ℕ (⊤ : P) + 1) → P // c 0 = ⊥ ∧ c (Fin.last _) = ⊤ ∧
     IsSatChain c ∧ (descentSet (chainLabels lab c)).image (· + 1) = S}
 
-omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The flag f-vector counts the chains whose set of grades is `S`. -/
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] in
+/-- `numChainsWithDescents P lab S` counts maximal chains with shifted descent set `S`. -/
 theorem numChainsWithDescents_eq_natCard (lab : P → P → ℤ) (S : Finset ℕ) :
     numChainsWithDescents P lab S =
       Nat.card {c : Fin (grade ℕ (⊤ : P) + 1) → P //
         c 0 = ⊥ ∧ c (Fin.last _) = ⊤ ∧ IsSatChain c ∧
           (descentSet (chainLabels lab c)).image (· + 1) = S} := rfl
 
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+/-- The flag f-vector counts the chains whose set of grades is `S`. -/
 theorem flagF_eq_natCard (S : Finset ℕ) :
     flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} :=
   rfl

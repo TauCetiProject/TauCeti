@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine
-public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabelingBasic
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 
 /-!
 # The Möbius function as an alternating sum over chains
