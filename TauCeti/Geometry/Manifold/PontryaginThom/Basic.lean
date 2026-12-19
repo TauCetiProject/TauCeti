@@ -45,6 +45,12 @@ throughout (`TauCeti.pontryaginThomCollapseMap_homotopicRel`,
 `TauCeti.pontryaginThomCollapseMap_comp_prodUnitsHomeomorph_homotopicRel`). So for a base point
 of `M` outside the tubes they are based homotopies, with `∞` as the base point of `OnePoint V`.
 
+Over a parameter space `P`, a framed tube `T : (S × P) × V → X × P` of `X × P` preserving the
+parameter, `(T ((x, p), v)).2 = p`, is a family of framed tubes of `X`: its slice at each `p` is a
+framed tube of `X` (`TauCeti.IsFramedTube.tubeSlice`), and its pullback along a continuous map
+`r : P' → P` is a framed tube of `X × P'` preserving the parameter
+(`TauCeti.IsFramedTube.tubeBaseChange`).
+
 For a constant change of framing by `A`, the collapse of the reframed tube is the collapse of `τ`
 followed by the extension of `A⁻¹` to `OnePoint V`
 (`TauCeti.pontryaginThomCollapse_comp_prodUnitsHomeomorph_const`).
@@ -86,6 +92,10 @@ composes it with the homeomorphism of `Sᵏ` induced by `A⁻¹`
 * `TauCeti.pontryaginThomSphereMap`: the collapse onto the sphere `Sᵏ`.
 * `TauCeti.pontryaginThomSphereMap_homeomorph_comp`: following the tube by a homeomorphism `e`
   of the ambient space precomposes the collapse with `e⁻¹`.
+* `TauCeti.tubeSlice`, `TauCeti.IsFramedTube.tubeSlice`: the slice at a parameter `p` of a
+  framed tube of `X × P` preserving the parameter, a framed tube of `X`.
+* `TauCeti.tubeBaseChange`, `TauCeti.IsFramedTube.tubeBaseChange`: the pullback of such a tube
+  along a map `P' → P` of parameters, a framed tube of `X × P'`.
 
 ## References
 
@@ -604,5 +614,152 @@ theorem pontryaginThomSphereMap_homeomorph_comp {M' : Type*} [TopologicalSpace S
   ext1 m
   simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, Homeomorph.coe_toContinuousMap,
     comp_apply, h, Homeomorph.coe_symm_toEquiv]
+
+
+/-! ### Slices of a family of tubes -/
+
+section Slice
+
+variable {X P : Type*}
+
+/-- The **slice** at the parameter `p` of a tube `T : (S × P) × V → X × P` of a product:
+the map `(x, v) ↦ (T ((x, p), v)).1`. For a tube preserving the parameter it is a tube of `X`
+(`TauCeti.IsFramedTube.tubeSlice`). -/
+def tubeSlice (T : (S × P) × V → X × P) (p : P) : S × V → X :=
+  fun q ↦ (T ((q.1, p), q.2)).1
+
+@[simp]
+theorem tubeSlice_apply (T : (S × P) × V → X × P) (p : P) (x : S) (v : V) :
+    tubeSlice T p (x, v) = (T ((x, p), v)).1 :=
+  (rfl)
+
+variable {T : (S × P) × V → X × P}
+
+/-- For a tube preserving the parameter, the point `(x, p)` lies in its image exactly when `x`
+lies in the image of its slice at `p`. -/
+theorem range_tubeSlice (hT : ∀ q, (T q).2 = q.1.2) (p : P) :
+    range (tubeSlice T p) = (fun x ↦ (x, p)) ⁻¹' range T := by
+  ext x
+  constructor
+  · rintro ⟨q, rfl⟩
+    exact ⟨((q.1, p), q.2), Prod.ext rfl (hT _)⟩
+  · rintro ⟨⟨⟨y, p'⟩, v⟩, hq⟩
+    obtain rfl : p' = p := (hT _).symm.trans (congrArg Prod.snd hq)
+    exact ⟨(y, v), congrArg Prod.fst hq⟩
+
+/-- The slices at `p` of tubes preserving the parameter with pairwise disjoint images have
+pairwise disjoint images. -/
+theorem pairwise_disjoint_range_tubeSlice {ι : Type*} {S : ι → Type*}
+    {T : ∀ i, (S i × P) × V → X × P} (hT : ∀ i q, (T i q).2 = q.1.2)
+    (hd : Pairwise (Disjoint on fun i ↦ range (T i))) (p : P) :
+    Pairwise (Disjoint on fun i ↦ range (tubeSlice (T i) p)) := fun i j hij ↦ by
+  simp only [onFun, range_tubeSlice (hT _)]
+  exact (hd hij).preimage _
+
+variable [TopologicalSpace X] [TopologicalSpace P] [TopologicalSpace S] [TopologicalSpace V]
+
+/-- **The slice of a framed tube over `P` is a framed tube.** If a framed tube `T` of `X × P`
+around `F` preserves the parameter, then its slice at `p` is a framed tube of `X` around
+`x ↦ (F (x, p)).1`. -/
+theorem IsFramedTube.tubeSlice [Zero V] {F : S × P → X × P} (h : IsFramedTube F T)
+    (hT : ∀ q, (T q).2 = q.1.2) (p : P) :
+    IsFramedTube (fun x ↦ (F (x, p)).1) (tubeSlice T p) where
+  isOpenEmbedding := by
+    -- The tube read on the slice `X × {p}` is an embedding with values in that slice.
+    have he : IsEmbedding (T ∘ Prod.map (fun x : S ↦ (x, p)) id) :=
+      h.isOpenEmbedding.isEmbedding.comp ((isEmbedding_prodMkLeft p).prodMap .id)
+    have hcomp : (fun x ↦ (x, p)) ∘ TauCeti.tubeSlice T p = T ∘ Prod.map (fun x ↦ (x, p)) id :=
+      funext fun q ↦ Prod.ext rfl (hT ((q.1, p), q.2)).symm
+    refine ⟨IsEmbedding.of_comp (continuous_fst.comp he.continuous)
+      (continuous_id.prodMk continuous_const) (hcomp ▸ he), ?_⟩
+    rw [range_tubeSlice hT]
+    exact h.isOpenEmbedding.isOpen_range.preimage (continuous_id.prodMk continuous_const)
+  apply_zero x := by rw [tubeSlice_apply, h.apply_zero]
+
+end Slice
+
+/-! ### Pullback of a family of tubes along a map of parameters -/
+
+section BaseChange
+
+variable {X P P' : Type*}
+
+/-- The **pullback** of a tube `T : (S × P) × V → X × P` of a product along a map `r : P' → P` of
+parameters: the tube `((x, p'), v) ↦ ((T ((x, r p'), v)).1, p')` of `X × P'`. For a tube preserving
+the parameter it is a tube of `X × P'` (`TauCeti.IsFramedTube.tubeBaseChange`). -/
+def tubeBaseChange (T : (S × P) × V → X × P) (r : P' → P) : (S × P') × V → X × P' :=
+  fun q ↦ ((T ((q.1.1, r q.1.2), q.2)).1, q.1.2)
+
+@[simp]
+theorem tubeBaseChange_apply (T : (S × P) × V → X × P) (r : P' → P) (x : S) (p' : P') (v : V) :
+    tubeBaseChange T r ((x, p'), v) = ((T ((x, r p'), v)).1, p') :=
+  (rfl)
+
+variable {T : (S × P) × V → X × P} {r : P' → P}
+
+/-- The pullback of a tube along a map of parameters preserves the parameter. -/
+@[simp]
+theorem snd_tubeBaseChange (q : (S × P') × V) : (tubeBaseChange T r q).2 = q.1.2 :=
+  (rfl)
+
+/-- The map `X × P' → X × P` induced by `r` carries the pullback of a tube preserving the parameter
+to the tube. -/
+theorem prodMap_tubeBaseChange (hT : ∀ q, (T q).2 = q.1.2) (q : (S × P') × V) :
+    Prod.map id r (tubeBaseChange T r q) = T ((q.1.1, r q.1.2), q.2) :=
+  Prod.ext rfl (hT ((q.1.1, r q.1.2), q.2)).symm
+
+/-- The image of the pullback of a tube preserving the parameter is the preimage of the image of
+the tube under `X × P' → X × P`. -/
+theorem range_tubeBaseChange (hT : ∀ q, (T q).2 = q.1.2) :
+    range (tubeBaseChange T r) = Prod.map id r ⁻¹' range T := by
+  ext ⟨x, p'⟩
+  constructor
+  · rintro ⟨q, hq⟩
+    exact ⟨((q.1.1, r q.1.2), q.2), by rw [← hq, prodMap_tubeBaseChange hT]⟩
+  · rintro ⟨⟨⟨y, p⟩, v⟩, hq⟩
+    obtain rfl : p = r p' := (hT _).symm.trans (congrArg Prod.snd hq)
+    have hx := congrArg Prod.fst hq
+    exact ⟨((y, p'), v), Prod.ext hx rfl⟩
+
+/-- The pullbacks of tubes preserving the parameter with pairwise disjoint images have pairwise
+disjoint images. -/
+theorem pairwise_disjoint_range_tubeBaseChange {ι : Type*} {S : ι → Type*}
+    {T : ∀ i, (S i × P) × V → X × P} (hT : ∀ i q, (T i q).2 = q.1.2)
+    (hd : Pairwise (Disjoint on fun i ↦ range (T i))) (r : P' → P) :
+    Pairwise (Disjoint on fun i ↦ range (tubeBaseChange (T i) r)) := fun i j hij ↦ by
+  simp only [onFun, range_tubeBaseChange (hT _)]
+  exact (hd hij).preimage _
+
+variable [TopologicalSpace X] [TopologicalSpace P] [TopologicalSpace P'] [TopologicalSpace S]
+  [TopologicalSpace V]
+
+/-- **The pullback of a framed tube over `P` is a framed tube over `P'`.** If a framed tube `T` of
+`X × P` around `F` preserves the parameter, then for a continuous `r : P' → P` its pullback is a
+framed tube of `X × P'` around `(x, p') ↦ ((F (x, r p')).1, p')`. -/
+theorem IsFramedTube.tubeBaseChange [Zero V] {F : S × P → X × P} (h : IsFramedTube F T)
+    (hT : ∀ q, (T q).2 = q.1.2) (hr : Continuous r) :
+    IsFramedTube (fun y ↦ ((F (y.1, r y.2)).1, y.2)) (TauCeti.tubeBaseChange T r) where
+  isOpenEmbedding := by
+    -- Remembering the parameter of `P'` next to the point `(x, r p')` of `X × P` is an embedding,
+    -- through which the pullback reads as `T` itself.
+    let G : X × P' → (X × P) × P' := fun y ↦ ((y.1, r y.2), y.2)
+    let Ψ : (S × P') × V → ((S × P) × V) × P' := fun q ↦ (((q.1.1, r q.1.2), q.2), q.1.2)
+    have hΨ : IsEmbedding Ψ := IsEmbedding.of_leftInverse
+      (f := fun z : ((S × P) × V) × P' ↦ ((z.1.1.1, z.2), z.1.2)) (fun _ ↦ rfl) (by fun_prop)
+      (by fun_prop)
+    have he : IsEmbedding (Prod.map T id ∘ Ψ) :=
+      (h.isOpenEmbedding.isEmbedding.prodMap .id).comp hΨ
+    have hcomp : G ∘ TauCeti.tubeBaseChange T r = Prod.map T id ∘ Ψ :=
+      funext fun q ↦ Prod.ext (prodMap_tubeBaseChange hT q) rfl
+    have hTc : Continuous T := h.isOpenEmbedding.continuous
+    have hc : Continuous (TauCeti.tubeBaseChange T r) := by
+      unfold TauCeti.tubeBaseChange
+      fun_prop
+    refine ⟨IsEmbedding.of_comp hc (by fun_prop) (hcomp ▸ he), ?_⟩
+    rw [range_tubeBaseChange hT]
+    exact h.isOpenEmbedding.isOpen_range.preimage (continuous_id.prodMap hr)
+  apply_zero y := by rw [tubeBaseChange_apply, h.apply_zero]
+
+end BaseChange
 
 end TauCeti
