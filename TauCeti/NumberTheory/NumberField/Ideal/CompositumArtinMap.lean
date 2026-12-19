@@ -76,16 +76,13 @@ variable {F K H L : Type*} [Field F] [Field K] [Field H] [Field L]
   [Algebra F K] [Algebra F H] [Algebra F L] [Algebra K L] [Algebra H L]
   [IsScalarTower F K L] [IsScalarTower F H L] [Normal F H]
 
-/-- **Restriction to `H` commutes with the map between rings of integers.** For `σ ∈ Gal(L/K)`,
-acting on `𝓞 H` by its restriction `σ|_H ∈ Gal(H/F)` and mapping to `𝓞 L` agrees with first
-mapping and then acting by `σ`. -/
-@[simp]
-theorem algebraMap_restrictRestrictAlgEquivMapHom_smul (σ : L ≃ₐ[K] L) (x : 𝓞 H) :
-    algebraMap (𝓞 H) (𝓞 L) (restrictRestrictAlgEquivMapHom F H K L σ • x) =
-      σ • algebraMap (𝓞 H) (𝓞 L) x := by
-  ext
-  simp [restrictRestrictAlgEquivMapHom, AlgEquiv.restrictNormalHom,
-    ← IsScalarTower.algebraMap_apply (𝓞 H) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 H) H L]
+/-- **Restriction to `H` is restriction to a normal subextension.** For `σ ∈ Gal(L/K)`, the
+restriction `σ|_H ∈ Gal(H/F)` is the restriction to `H` of `σ` viewed in `Gal(L/F)`, so the
+`AlgEquiv.restrictNormal` API applies to it. -/
+theorem _root_.IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal
+    (σ : L ≃ₐ[K] L) :
+    restrictRestrictAlgEquivMapHom F H K L σ = (σ.restrictScalars F).restrictNormal H :=
+  rfl
 
 /-- **Restriction to `H` maps inertia into inertia.** If `σ ∈ Gal(L/K)` lies in the inertia group
 of a prime `Q` of `𝓞 L`, then `σ|_H ∈ Gal(H/F)` lies in the inertia group of `Q ∩ 𝓞 H`. -/
@@ -94,7 +91,8 @@ theorem restrictRestrictAlgEquivMapHom_mem_inertia {Q : Ideal (𝓞 L)} {σ : L 
     restrictRestrictAlgEquivMapHom F H K L σ ∈ (Q.under (𝓞 H)).inertia (H ≃ₐ[F] H) := by
   rw [Ideal.mem_inertia] at hσ ⊢
   intro x
-  rw [Ideal.mem_under, map_sub, algebraMap_restrictRestrictAlgEquivMapHom_smul]
+  rw [Ideal.mem_under, map_sub, restrictRestrictAlgEquivMapHom_eq_restrictNormal,
+    algebraMap_restrictNormal_smul, AlgEquiv.restrictScalars_smul_ringOfIntegers]
   exact hσ _
 
 /-- **Unramifiedness passes to the compositum.** Let `L / K` and `H / F` be Galois extensions of
@@ -140,9 +138,10 @@ theorem restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg [NumberField F] [Number
       (restrictRestrictAlgEquivMapHom F H K L σ • x) =
         Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
           (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
-    rw [← map_pow, Ideal.Quotient.eq, Ideal.mem_under, map_sub, map_pow,
-      algebraMap_restrictRestrictAlgEquivMapHom_smul, ← hcard]
-    exact hσ _
+    rw [restrictRestrictAlgEquivMapHom_eq_restrictNormal, ← hcard]
+    refine forall_quotient_mk_restrictNormal_smul_eq_pow (fun y ↦ ?_) x
+    rw [AlgEquiv.restrictScalars_smul_ringOfIntegers]
+    exact hσ.mk_apply y
   have hpow (x : 𝓞 H) : Ideal.Quotient.mk (Q.under (𝓞 H))
       ((τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F)) • x) =
         Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
@@ -163,27 +162,6 @@ end Restriction
 end NumberField
 
 namespace TauCeti.NumberFieldArithmetic
-
-section Tower
-
-variable {F K H L : Type*} [Field F] [Field K] [Field H] [Field L]
-  [Algebra F K] [Algebra F H] [Algebra F L] [Algebra K L] [Algebra H L]
-  [IsScalarTower F K L] [IsScalarTower F H L]
-
-/-- A prime of `𝓞 L` over a prime `w` of `𝓞 K` lies, in `𝓞 H`, over the prime of `𝓞 F` below
-`w`. -/
-private theorem liesOver_under_under (w : HeightOneSpectrum (𝓞 K)) (Q : Ideal (𝓞 L))
-    [Q.LiesOver w.asIdeal] : (Q.under (𝓞 H)).LiesOver (w.under (𝓞 F)).asIdeal :=
-  ⟨by rw [under_asIdeal, Ideal.under_under, Ideal.over_def Q w.asIdeal, Ideal.under_under]⟩
-
-/-- **The compositum is abelian over `K`.** If restriction `Gal(L/K) → Gal(H/F)` is injective and
-`Gal(H/F)` is commutative, then so is `Gal(L/K)`. -/
-theorem commute_of_injective_restrictRestrictAlgEquivMapHom [Normal F H]
-    (hinj : Function.Injective (restrictRestrictAlgEquivMapHom F H K L))
-    (hab : ∀ σ τ : H ≃ₐ[F] H, Commute σ τ) (σ τ : L ≃ₐ[K] L) : Commute σ τ :=
-  hinj <| by rw [map_mul, map_mul, (hab _ _).eq]
-
-end Tower
 
 variable {F K H L : Type*} [Field F] [NumberField F] [Field K] [NumberField K]
   [Field H] [NumberField H] [Field L] [NumberField L]
@@ -207,7 +185,7 @@ theorem isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom :
     ∀ w : HeightOneSpectrum (𝓞 K), w ∉ T →
       ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver w.asIdeal], Algebra.IsUnramifiedAt (𝓞 K) Q := by
   intro w hw Q _ _
-  have := liesOver_under_under (F := F) (H := H) w Q
+  have : (Q.under (𝓞 H)).LiesOver (w.under (𝓞 F)).asIdeal := by rw [under_asIdeal]; infer_instance
   have := hur _ (fun h ↦ hw (hST w h)) (Q.under (𝓞 H))
   exact NumberField.isUnramifiedAt_of_injective_restrictRestrictAlgEquivMapHom hinj Q
 
@@ -221,7 +199,7 @@ from `T`, the restriction to `H` of the Artin symbol of `𝔞` in `L / K` is the
 The commutativity and unramifiedness hypotheses for `L / K` are derived from those for `H / F`. -/
 theorem restrictRestrictAlgEquivMapHom_comp_artinHomAway :
     (restrictRestrictAlgEquivMapHom F H K L).comp
-        (artinHomAway (L := L) (commute_of_injective_restrictRestrictAlgEquivMapHom hinj hab) T
+        (artinHomAway (L := L) (fun _ _ ↦ (hab _ _).of_map hinj) T
           (isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj hur hST)) =
       (artinHomAway (L := H) hab S hur).comp (idealsAwayRelNorm F hST) := by
   refine idealsAway_hom_ext fun I w hw hI ↦ ?_
@@ -231,7 +209,7 @@ theorem restrictRestrictAlgEquivMapHom_comp_artinHomAway :
   obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (w.asIdeal.primesOver (𝓞 L)))
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt K Q
     (Ideal.ne_bot_of_liesOver_of_ne_bot w.ne_bot Q)
-  have := liesOver_under_under (F := F) (H := H) w Q
+  have : (Q.under (𝓞 H)).LiesOver (w.under (𝓞 F)).asIdeal := by rw [under_asIdeal]; infer_instance
   have := hur _ hv (Q.under (𝓞 H))
   obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt F (Q.under (𝓞 H))
     (Ideal.ne_bot_of_liesOver_of_ne_bot (w.under (𝓞 F)).ne_bot _)
@@ -255,7 +233,7 @@ from `T`, `(artinHomAway T (L/K) 𝔞)|_H = artinHomAway S (H/F) (N_{K/F} 𝔞)`
 `TauCeti.NumberFieldArithmetic.restrictRestrictAlgEquivMapHom_comp_artinHomAway`. -/
 theorem restrictRestrictAlgEquivMapHom_artinHomAway (I : idealsAway K T) :
     restrictRestrictAlgEquivMapHom F H K L
-        (artinHomAway (L := L) (commute_of_injective_restrictRestrictAlgEquivMapHom hinj hab) T
+        (artinHomAway (L := L) (fun _ _ ↦ (hab _ _).of_map hinj) T
           (isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj hur hST) I) =
       artinHomAway (L := H) hab S hur (idealsAwayRelNorm F hST I) :=
   DFunLike.congr_fun (restrictRestrictAlgEquivMapHom_comp_artinHomAway hinj hab hur hST) I
