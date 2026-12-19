@@ -49,9 +49,9 @@ the `W^{1,2}` far-end transfer `TauCeti.Floer.farEndTransfer`, independently of 
 Conversely, `Lᵖ` norms of orthonormal jets on an end are read in its end chart
 (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). On the part `s ≥ 0` of the
 chart the conformal factor `r √ρ` lies between `2π` and `5π`
-(`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le`). Hence beyond a height
-`T ≥ 0` of the end, the `Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at most
-`5π (5π + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ'_q` beyond `T`, for
+(`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`). Hence
+beyond a height `T ≥ 0` of the end, the `Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at
+most `5π (5π + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ'_q` beyond `T`, for
 `1 ≤ p < ∞` (`TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le`). Together with the truncation
 `S_T`, these parts of the three ends cover `S`, so for `1 ≤ p` the `Lᵖ(S, ρ ds dt)` norm of any
 function is at most its norm on `S_T` plus its norms beyond the height `T` on the three ends
@@ -196,21 +196,6 @@ open TauCeti.ConformalSobolev (orthonormalJet orthonormalJet_apply areaMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- On the part `s ≥ 0` of an end chart, the conformal factor `r √ρ` of the cylindrical metric
-read in the chart is at most `5π`: its square `ρ r²` is at most `20 π²`. -/
-theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le (q : Puncture) {ζ : ℝ × ℝ}
-    (hζ : 0 ≤ ζ.1) :
-    (positiveEndBandChart q).scale ζ * √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) ≤
-      5 * π := by
-  set Φ := positiveEndBandChart q
-  have h := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ
-  have hsq : (Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ))) ^ 2 ≤ (5 * π) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (cylindricalWeight_nonneg _)]
-    simp only [Φ, positiveEndBandChart_chart, positiveEndBandChart_scale]
-    nlinarith [Real.pi_pos]
-  exact (pow_le_pow_iff_left₀ (mul_nonneg (Φ.scale_pos ζ).le (Real.sqrt_nonneg _))
-    (by positivity) two_ne_zero).1 hsq
-
 /-- **`Lᵖ` norms on an end, from the strip.** Far out on the end `q`, beyond the height `T ≥ 0`,
 the `Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at most `5π (5π + 2)` times the `Lᵖ`
 norm on the strip of the jet of `f ∘ φ'_q` beyond the same height, for `1 ≤ p < ∞`. -/
@@ -232,9 +217,8 @@ theorem eLpNorm_indicator_orthonormalJet_le (q : Puncture) {p : ℝ≥0∞} [Fac
     (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
     (fun ζ ↦ by rw [Set.mem_ofPred_eq, positiveEndBandChart_chart,
       fst_positiveEndCoord_positiveEndChart]) (fun ζ hζ ↦ ⟨?_, ?_⟩) hfm hf
-  · exact (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ 2 * π).trans
-      (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-  · exact positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le q (hT.trans hζ.le)
+  · exact one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
+  · exact positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q (hT.trans hζ.le)
 
 /-- **The core and the ends cover the pair of pants**: for a function `F` on `S`, the `Lᵖ(S)` norm
 of `F` is at most the sum of its `Lᵖ(S)` norms on the truncation `S_T` and beyond the height `T`
