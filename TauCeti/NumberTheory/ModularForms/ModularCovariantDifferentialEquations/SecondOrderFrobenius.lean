@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
@@ -34,28 +35,26 @@ namespace TauCeti.ModularCovariantDifferentialEquations
 
 open Derivative
 
-/-- The Euler derivation `q d/dq` in a cusp coordinate. -/
-def eulerDeriv (y : ℂ → ℂ) (q : ℂ) : ℂ := q * deriv y q
-
 /-- At nonnegative width, the Euler derivative of a cusp pullback is the native
 normalized derivative at the logarithmic lift, multiplied by the cusp width. -/
 theorem eulerDeriv_cuspPullback {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : ℂ}
     (hF : 0 < h → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
       (UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    eulerDeriv ((UpperHalfPlane.cuspFunction h) F) q = (h : ℂ) * D F (UpperHalfPlane.ofComplex
+    TauCeti.eulerDeriv ((UpperHalfPlane.cuspFunction h) F) q =
+      (h : ℂ) * D F (UpperHalfPlane.ofComplex
       ((Function.Periodic.invQParam h) q)) := by
   rcases hh.eq_or_lt with rfl | hpos
   · have hcusp := TauCeti.UpperHalfPlane.hasDerivAt_cuspPullback hF hq hq1
     have hd := hcusp.deriv
     simp only [Complex.ofReal_zero, zero_div, zero_mul, mul_zero] at hd
-    rw [eulerDeriv, hd, mul_zero, Complex.ofReal_zero, zero_mul]
+    rw [TauCeti.eulerDeriv_apply, smul_eq_mul, hd, mul_zero, Complex.ofReal_zero, zero_mul]
   · have hF := hF hpos
     have hq0 : q ≠ 0 := slitPlane_ne_zero hq
     have him : 0 < ((Function.Periodic.invQParam h) q).im := by
       exact Function.Periodic.im_invQParam_pos_of_norm_lt_one hpos hq1 hq0
     have hcusp := TauCeti.UpperHalfPlane.hasDerivAt_cuspPullback (fun _ ↦ hF) hq hq1
-    rw [eulerDeriv, hcusp.deriv, normalizedDerivOfComplex]
+    rw [TauCeti.eulerDeriv_apply, smul_eq_mul, hcusp.deriv, normalizedDerivOfComplex]
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos him]
     field_simp [hq0, Complex.two_pi_I_ne_zero]
 
@@ -66,7 +65,7 @@ def secondOrderSerreOperator (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) : 
 
 /-- The Serre derivative written in a cusp coordinate with Eisenstein series `e`. -/
 def serreEuler (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) : ℂ :=
-  eulerDeriv y q - k / 12 * e q * y q
+  TauCeti.eulerDeriv y q - k / 12 * e q * y q
 
 /-- A native Serre derivative pulls back to its Euler-coordinate expression. -/
 theorem cuspPullback_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
@@ -133,11 +132,10 @@ theorem secondOrderSerreEuler_cuspPullback (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
         1) q)) := by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
   have hinner := serreEuler_eventuallyEq_cuspPullback k hF hq hq1
-  have htheta : eulerDeriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+  have htheta : TauCeti.eulerDeriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
     ((UpperHalfPlane.cuspFunction 1) F)) q =
-      eulerDeriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q := by
-    simp only [eulerDeriv]
-    rw [hinner.deriv_eq]
+      TauCeti.eulerDeriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q :=
+    hinner.eulerDeriv_eq
   have he2 : (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q =
       EisensteinSeries.E2 (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) := by
     exact TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
@@ -171,23 +169,24 @@ def secondOrderFirstCoeff (k : ℂ) (e b₁ : ℂ → ℂ) (q : ℂ) : ℂ :=
 /-- The zeroth-order coefficient after expanding the second-order Serre operator. -/
 def secondOrderZeroCoeff (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : ℂ) : ℂ :=
   b₀ q - k / 12 * b₁ q * e q + k * (k + 2) / 144 * e q ^ 2 -
-    k / 12 * eulerDeriv e q
+    k / 12 * TauCeti.eulerDeriv e q
 
 /-- Expansion of the second-order Serre operator as an Euler differential equation. -/
 theorem secondOrderSerreEuler_eq (k : ℂ) {e b₁ b₀ y : ℂ → ℂ} {q : ℂ}
     (he : DifferentiableAt ℂ e q) (hy : DifferentiableAt ℂ y q)
-    (hθy : DifferentiableAt ℂ (eulerDeriv y) q) :
+    (hθy : DifferentiableAt ℂ (TauCeti.eulerDeriv y) q) :
     secondOrderSerreEuler k e b₁ b₀ y q =
-      eulerDeriv (eulerDeriv y) q + secondOrderFirstCoeff k e b₁ q * eulerDeriv y q +
+      TauCeti.eulerDeriv (TauCeti.eulerDeriv y) q + secondOrderFirstCoeff k e b₁ q *
+        TauCeti.eulerDeriv y q +
         secondOrderZeroCoeff k e b₁ b₀ q * y q := by
-  have hserre : deriv (serreEuler k e y) q = deriv (eulerDeriv y) q -
+  have hserre : deriv (serreEuler k e y) q = deriv (TauCeti.eulerDeriv y) q -
       k / 12 * (deriv e q * y q + e q * deriv y q) := by
     unfold serreEuler
     simpa only [Pi.sub_def, Pi.mul_def, mul_add, mul_assoc] using
       (hθy.hasDerivAt.sub
         ((he.hasDerivAt.const_mul (k / 12)).mul hy.hasDerivAt)).deriv
-  rw [secondOrderSerreEuler, serreEuler, serreEuler, eulerDeriv, hserre]
-  simp only [eulerDeriv, secondOrderFirstCoeff, secondOrderZeroCoeff]
+  rw [secondOrderSerreEuler, serreEuler, serreEuler, TauCeti.eulerDeriv_apply, smul_eq_mul, hserre]
+  simp only [TauCeti.eulerDeriv_apply, smul_eq_mul, secondOrderFirstCoeff, secondOrderZeroCoeff]
   ring
 
 /-- The Euler equation is exactly the associated ordinary equation away from the cusp. -/
@@ -198,14 +197,14 @@ theorem secondOrderSerreEuler_eq_sq_mul_ordinary (k : ℂ) {e b₁ b₀ y : ℂ 
       (deriv (deriv y) q + (1 + secondOrderFirstCoeff k e b₁ q) / q * deriv y q +
         secondOrderZeroCoeff k e b₁ b₀ q / q ^ 2 * y q) := by
   rw [secondOrderSerreEuler_eq k he hy]
-  · have hEuler : deriv (eulerDeriv y) q = deriv y q + q * deriv (deriv y) q := by
-      unfold eulerDeriv
+  · have hEuler : deriv (TauCeti.eulerDeriv y) q = deriv y q + q * deriv (deriv y) q := by
+      simp only [TauCeti.eulerDeriv_def, smul_eq_mul]
       simpa only [Pi.mul_def, one_mul] using
         ((hasDerivAt_id' q).mul hy'.hasDerivAt).deriv
-    simp only [eulerDeriv, hEuler]
+    simp only [TauCeti.eulerDeriv_apply, smul_eq_mul, hEuler]
     field_simp [hq]
     ring
-  · unfold eulerDeriv
+  · simp only [TauCeti.eulerDeriv_def, smul_eq_mul]
     exact differentiableAt_id.mul hy'
 
 /-- The second-order modular indicial polynomial at Frobenius exponent `ρ`. Here `k` is the
@@ -235,10 +234,6 @@ def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ
   secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
     ((UpperHalfPlane.cuspFunction 1) B₁) ((UpperHalfPlane.cuspFunction 1) B₀) q / q ^ 2
 
-/-- The Euler derivation evaluated at a point. -/
-@[simp] theorem eulerDeriv_apply (y : ℂ → ℂ) (q : ℂ) :
-    eulerDeriv y q = q * deriv y q := by rfl
-
 /-- The second-order Serre operator evaluated at an upper-half-plane point. -/
 @[simp] theorem secondOrderSerreOperator_apply (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) :
     secondOrderSerreOperator k B₁ B₀ F τ =
@@ -247,7 +242,7 @@ def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ
 
 /-- The Serre derivative in the Euler coordinate evaluated at a point. -/
 @[simp] theorem serreEuler_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
-    serreEuler k e y q = eulerDeriv y q - k / 12 * e q * y q := by rfl
+    serreEuler k e y q = TauCeti.eulerDeriv y q - k / 12 * e q * y q := by rfl
 
 /-- The second-order Euler-coordinate operator evaluated at a point. -/
 @[simp] theorem secondOrderSerreEuler_apply (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) :
@@ -263,7 +258,7 @@ def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ
 @[simp] theorem secondOrderZeroCoeff_apply (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : ℂ) :
     secondOrderZeroCoeff k e b₁ b₀ q =
       b₀ q - k / 12 * b₁ q * e q + k * (k + 2) / 144 * e q ^ 2 -
-        k / 12 * eulerDeriv e q := by rfl
+        k / 12 * TauCeti.eulerDeriv e q := by rfl
 
 /-- The modular indicial polynomial in its cusp product form. -/
 @[simp] theorem modularIndicialPolynomial_def (k b₁₀ b₀₀ ρ : ℂ) :
@@ -298,7 +293,7 @@ theorem sq_mul_modularOrdinaryZeroCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁
         k / 12 * UpperHalfPlane.cuspFunction 1 B₁ q *
           UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q +
         k * (k + 2) / 144 * (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q) ^ 2 -
-        k / 12 * eulerDeriv (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q := by
+        k / 12 * TauCeti.eulerDeriv (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q := by
   rw [modularOrdinaryZeroCoeff_apply, secondOrderZeroCoeff_apply]
   exact mul_div_cancel₀ _ (pow_ne_zero 2 hq)
 
@@ -356,14 +351,6 @@ theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B�
   · linear_combination -hB
   · simpa only [← hB] using hlim
 
-/-- The actual Euler derivative of the E2 cusp function tends to zero at the cusp. -/
-private theorem euler_e2_tendsto_zero :
-    Tendsto (eulerDeriv (cuspFunction 1 E2)) (𝓝[≠] 0) (𝓝 (0 : ℂ)) := by
-  unfold eulerDeriv
-  simpa only [id_eq, zero_mul] using
-    (continuousAt_id.tendsto.mul e2_germ.1.deriv.continuousAt.tendsto).mono_left
-      (nhdsWithin_le_nhds : 𝓝[≠] (0 : ℂ) ≤ 𝓝 (0 : ℂ))
-
 /-- Both original punctured series contracts determine the actual zeroth coefficient. -/
 theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ B₀ : ℍ → ℂ)
     (fs gs : ℕ → ℂ)
@@ -395,19 +382,23 @@ theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁
   have heq : (fun q : ℂ ↦ (∑' n, gs n * q ^ n) +
       k / 12 * (cuspFunction 1 B₁ q * cuspFunction 1 E2 q) -
       (k * (k + 2) / 144) * (cuspFunction 1 E2 q) ^ 2 +
-      k / 12 * eulerDeriv (cuspFunction 1 E2) q) =ᶠ[𝓝[≠] 0] cuspFunction 1 B₀ := by
+      k / 12 * TauCeti.eulerDeriv (cuspFunction 1 E2) q) =ᶠ[𝓝[≠] 0] cuspFunction 1 B₀ := by
     filter_upwards [self_mem_nhdsWithin, hball] with q hq hqr
     have hq0 : q ≠ 0 := hq
     have hqr' : ‖q‖ < r := by simpa only [Metric.mem_ball, dist_zero_right] using hqr
     rw [(hg q (norm_pos_iff.mpr hq0) hqr').tsum_eq,
       sq_mul_modularOrdinaryZeroCoeff hq0 k B₁ B₀]
     ring
+  have hEuler : Tendsto (TauCeti.eulerDeriv (cuspFunction 1 E2))
+      (𝓝[≠] 0) (𝓝 (0 : ℂ)) := by
+    simpa only [TauCeti.eulerDeriv_apply_zero] using
+      e2_germ.1.eulerDeriv.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
   have hlim : Tendsto (cuspFunction 1 B₀) (𝓝[≠] 0)
       (𝓝 (gs 0 + k / 12 * cuspFunction 1 B₁ 0 - k * (k + 2) / 144)) := by
     simpa only [one_pow, mul_one, mul_zero, add_zero] using
       (((hS.add ((hB₁.mul hE).const_mul (k / 12))).sub
         ((hE.pow 2).const_mul (k * (k + 2) / 144))).add
-        (euler_e2_tendsto_zero.const_mul (k / 12))).congr' heq
+        (hEuler.const_mul (k / 12))).congr' heq
   have hB : cuspFunction 1 B₀ 0 =
       gs 0 + k / 12 * cuspFunction 1 B₁ 0 - k * (k + 2) / 144 := by
     unfold UpperHalfPlane.cuspFunction
