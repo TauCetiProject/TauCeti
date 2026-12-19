@@ -33,8 +33,9 @@ bound, invariance under reindexing, the
 bounded-operator estimate, the exact value on scalar multiples of one vector, its agreement
 with the strong norm at exponent `∞`, and Hölder's inequality for scalar weights:
 the weak `p`-norm of `(cᵢ xᵢ)ᵢ` is at most `‖c‖ₛ` times the weak `q`-norm of `x` when
-`1 / p = 1 / s + 1 / q`. Dually, `‖∑ i, c i • x i‖` is at most the weak `L²` norm of `x` times
-the Euclidean norm of `c`. In a normed space the supremum defining the weak norm is attained:
+`1 / p = 1 / s + 1 / q`. Dually, `‖∑ i, c i • x i‖` is at most the weak `L^q` norm of `x` times
+the `Lᵖ` norm of `c` for conjugate exponents `p` and `q`. In a normed space the supremum defining
+the weak norm is attained:
 the dual unit ball of the finite-dimensional span of the family is compact, and Hahn–Banach
 extends a maximizer.
 These are the finite-family estimates used for absolutely summing operators.
@@ -293,22 +294,47 @@ theorem weakLpNorm_one_le_iff (x : ι → E) {C : ℝ} :
     _ ≤ ‖f‖ * C := sum_norm_apply_le_of_forall_norm_sum_smul_le h f
     _ ≤ C := mul_le_of_le_one_left hC hf
 
-/-- **Cauchy–Schwarz for weak `L²` norms.** A combination of a finite family has norm at most the
-weak `L²` norm of the family times the Euclidean norm of the coefficients. -/
-theorem norm_sum_smul_le_weakLpNorm_two_mul (x : ι → E) (c : ι → 𝕜) :
-    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 2 x * ‖WithLp.toLp 2 c‖ := by
+/-- **Hölder duality for weak norms.** A combination of a finite family has norm at most
+its weak `L^q` norm times the `Lᵖ` norm of the coefficients, for conjugate exponents. -/
+theorem norm_sum_smul_le_weakLpNorm_mul {p q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hpq : p.HolderConjugate q) (x : ι → E) (c : ι → 𝕜) :
+    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ := by
+  let := hpq
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   refine norm_le_dual_bound (𝕜 := 𝕜) _ (by positivity) fun f ↦ ?_
+  have hholder : ∑ i, ‖c i‖ * ‖f (x i)‖ ≤
+      ‖WithLp.toLp p c‖ * ‖WithLp.toLp q (fun i ↦ f (x i))‖ := by
+    rcases eq_or_ne p ∞ with rfl | hp
+    · have hq : q = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ q).1 rfl
+      rw [hq, PiLp.norm_eq_of_L1, Finset.mul_sum]
+      exact Finset.sum_le_sum fun i _ ↦
+        mul_le_mul_of_nonneg_right (PiLp.norm_apply_le (WithLp.toLp ∞ c) i) (norm_nonneg _)
+    rcases eq_or_ne q ∞ with rfl | hq
+    · have hp : p = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ p).1 rfl
+      rw [hp, PiLp.norm_eq_of_L1, Finset.sum_mul]
+      exact Finset.sum_le_sum fun i _ ↦
+        mul_le_mul_of_nonneg_left (PiLp.norm_apply_le (WithLp.toLp ∞ (fun i ↦ f (x i))) i)
+          (norm_nonneg _)
+    rw [PiLp.norm_eq_sum (ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero p q) hp),
+      PiLp.norm_eq_sum (ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero q p) hq)]
+    exact Real.inner_le_Lp_mul_Lq_of_nonneg Finset.univ
+      (ENNReal.HolderConjugate.toReal_of_ne_top hp hq)
+      (fun i _ ↦ norm_nonneg (c i)) (fun i _ ↦ norm_nonneg (f (x i)))
   calc
     ‖f (∑ i, c i • x i)‖ ≤ ∑ i, ‖c i‖ * ‖f (x i)‖ := by
       simpa only [map_sum, map_smul, smul_eq_mul, norm_mul] using
         norm_sum_le Finset.univ fun i ↦ c i * f (x i)
-    _ ≤ ‖WithLp.toLp 2 c‖ * ‖WithLp.toLp 2 (fun i ↦ f (x i))‖ := by
-      simpa only [PiLp.norm_eq_of_L2, PiLp.toLp_apply] using
-        Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun i ↦ ‖c i‖) fun i ↦ ‖f (x i)‖
-    _ ≤ ‖WithLp.toLp 2 c‖ * (weakLpNorm (𝕜 := 𝕜) 2 x * ‖f‖) := by
+    _ ≤ ‖WithLp.toLp p c‖ * ‖WithLp.toLp q (fun i ↦ f (x i))‖ := hholder
+    _ ≤ ‖WithLp.toLp p c‖ * (weakLpNorm (𝕜 := 𝕜) q x * ‖f‖) := by
       gcongr
-      exact norm_eval_le_weakLpNorm 2 x f
-    _ = weakLpNorm (𝕜 := 𝕜) 2 x * ‖WithLp.toLp 2 c‖ * ‖f‖ := by ring
+      exact norm_eval_le_weakLpNorm q x f
+    _ = weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ * ‖f‖ := by ring
+
+/-- **Cauchy–Schwarz for weak `L²` norms.** A combination of a finite family has norm at most the
+weak `L²` norm of the family times the Euclidean norm of the coefficients. -/
+theorem norm_sum_smul_le_weakLpNorm_two_mul (x : ι → E) (c : ι → 𝕜) :
+    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 2 x * ‖WithLp.toLp 2 c‖ :=
+  norm_sum_smul_le_weakLpNorm_mul inferInstance x c
 
 end RCLike
 

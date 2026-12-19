@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.Weak.Basic
-public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
-public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
+public import TauCeti.Analysis.Normed.Module.GaussianSum.ComplexCovariance
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 
 /-!
@@ -24,7 +23,8 @@ absolute moment one, it is `δ * σ ^ 2 < 1`.
 Sufficiency follows from the Cauchy–Schwarz bound `‖S‖ ≤ σ * ‖g‖₂` and the exponential moments
 of a sum of independent squared Gaussians. For necessity, the weak norm is attained by a
 functional `f` of norm at most one, and `exp (δ * f(S) ^ 2)`, respectively the same with the
-real part of `f(S)`, is the exponential of a scaled square of a one-dimensional Gaussian. No
+real part of `f(S)`, is the exponential of a scaled square of a one-dimensional Gaussian. The
+circular case uses the existing real Gaussian representation and its weak-norm identity. No
 completeness of the normed space is needed, and the family may be empty.
 
 These are the finite-sum cases of the exact exponential integrability of Gaussian series; for a
@@ -125,49 +125,6 @@ end Real
 
 section Complex
 
-/-- The standard circular Gaussian coefficients in terms of independent real standard Gaussian
-coordinates `u`: `zᵢ = (u (inl i) + u (inr i) * I) / √2`. -/
-private noncomputable def circularCoords (u : ι ⊕ ι → ℝ) (i : ι) : ℂ :=
-  (Real.sqrt 2)⁻¹ • ((u (.inl i) : ℂ) + u (.inr i) * Complex.I)
-
-omit [Fintype ι] in
-@[fun_prop]
-private theorem continuous_circularCoords : Continuous (circularCoords (ι := ι)) := by
-  unfold circularCoords
-  fun_prop
-
-/-- The squared Euclidean norm of the circular coefficients is half that of their real
-coordinates. -/
-private theorem sum_norm_circularCoords_sq (u : ι ⊕ ι → ℝ) :
-    ∑ i, ‖circularCoords u i‖ ^ 2 = (∑ j, u j ^ 2) / 2 := by
-  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib, Finset.sum_div]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [circularCoords, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, inv_pow,
-    Real.sq_sqrt zero_le_two, Complex.sq_norm, Complex.normSq_add_mul_I]
-  ring
-
-/-- The real coefficients of the real part of `∑ i, zᵢ * aᵢ` in the real coordinates of the
-circular coefficients `z`. -/
-private noncomputable def reCoeffs (a : ι → ℂ) : ι ⊕ ι → ℝ :=
-  Sum.elim (fun i ↦ (Real.sqrt 2)⁻¹ * (a i).re) fun i ↦ -((Real.sqrt 2)⁻¹ * (a i).im)
-
-private theorem sum_reCoeffs_mul (a : ι → ℂ) (u : ι ⊕ ι → ℝ) :
-    ∑ j, reCoeffs a j * u j = (∑ i, circularCoords u i * a i).re := by
-  rw [Complex.re_sum, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [reCoeffs, circularCoords, Sum.elim_inl, Sum.elim_inr, smul_mul_assoc,
-    Complex.smul_re, Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, smul_eq_mul]
-  ring
-
-private theorem sum_reCoeffs_sq (a : ι → ℂ) :
-    ∑ j, reCoeffs a j ^ 2 = (∑ i, ‖a i‖ ^ 2) / 2 := by
-  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib, Finset.sum_div]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [reCoeffs, Sum.elim_inl, Sum.elim_inr, Complex.sq_norm, Complex.normSq_apply, neg_sq,
-    mul_pow, inv_pow, Real.sq_sqrt zero_le_two]
-  ring
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- **Exponential square integrability of circular Gaussian sums.** For a finite family `x` and
@@ -177,44 +134,14 @@ theorem integrable_exp_mul_norm_sq_complexGaussianSum_iff (x : ι → E) (δ : �
     Integrable (fun z : ι → ℂ ↦ exp (δ * ‖∑ i, z i • x i‖ ^ 2))
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) ↔
       δ * weakLpNorm (𝕜 := ℂ) 2 x ^ 2 < 1 := by
-  classical
-  have hmap : Probability.properComplexGaussianMeasure (0 : ι → ℂ) 1 =
-      (Measure.pi fun _ : ι ⊕ ι ↦ gaussianReal 0 1).map circularCoords := by
-    -- `circularCoords` is the coordinate map of this representation.
-    rw [Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal]
-    rfl
-  rw [← Probability.properComplexGaussianMeasure_zero_one_eq_pi, hmap,
-    integrable_map_measure (by fun_prop : Continuous fun z : ι → ℂ ↦
-      exp (δ * ‖∑ i, z i • x i‖ ^ 2)).aestronglyMeasurable
-      continuous_circularCoords.aemeasurable]
-  simp only [Function.comp_def]
-  constructor
-  · intro hint
-    rcases le_or_gt δ 0 with hδ | hδ
-    · nlinarith [sq_nonneg (weakLpNorm (𝕜 := ℂ) 2 x)]
-    obtain ⟨f, hf, hfW⟩ := exists_norm_le_one_norm_eval_eq_weakLpNorm (𝕜 := ℂ) 2 x
-    have hlt := two_mul_mul_sum_sq_lt_one_of_integrable hδ.le hint (reCoeffs fun i ↦ f (x i))
-      fun u ↦ by
-        rw [sum_reCoeffs_mul, ← sq_abs]
-        gcongr
-        refine (Complex.abs_re_le_norm _).trans ?_
-        have h := (f.le_opNorm (∑ i, circularCoords u i • x i)).trans
-          (mul_le_of_le_one_left (norm_nonneg _) hf)
-        simpa only [map_sum, map_smul, smul_eq_mul] using h
-    rw [← hfW, EuclideanSpace.norm_sq_eq]
-    rw [sum_reCoeffs_sq] at hlt
-    linarith
-  · intro hW
-    refine integrable_exp_mul_pi_gaussianReal_of_le (c := weakLpNorm (𝕜 := ℂ) 2 x ^ 2 / 2)
-      (by fun_prop) (fun _ ↦ by positivity) (fun u ↦ ?_) (by linarith)
-    calc ‖∑ i, circularCoords u i • x i‖ ^ 2 ≤
-          (weakLpNorm (𝕜 := ℂ) 2 x * ‖WithLp.toLp 2 (circularCoords u)‖) ^ 2 := by
-          gcongr
-          exact norm_sum_smul_le_weakLpNorm_two_mul x (circularCoords u)
-      _ = weakLpNorm (𝕜 := ℂ) 2 x ^ 2 / 2 * ∑ j, u j ^ 2 := by
-          rw [mul_pow, EuclideanSpace.norm_sq_eq]
-          simp only [sum_norm_circularCoords_sq]
-          ring
+  borelize E
+  have hm : Measurable (fun v : E ↦ exp (δ * ‖v‖ ^ 2)) := by fun_prop
+  have hd := (identDistrib_complexGaussianSum_real x).comp hm
+  have hi := hd.integrable_iff
+  simp only [Function.comp_def] at hi
+  rw [hi, integrable_exp_mul_norm_sq_gaussianSumCLM_iff,
+    weakLpNorm_circularRealFamily_sq]
+  constructor <;> intro h <;> nlinarith
 
 end Complex
 
