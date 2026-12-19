@@ -130,7 +130,8 @@ theorem orthogonal_span_pair_le_orthogonal_span_singleton_left (v w : L) :
   LinearMap.BilinForm.orthogonal_le
     (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr (subset_span (by simp))))
 
-private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
+/-- Projecting off the isotropic plane preserves the class in the radical quotient. -/
+theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
     (x : L.integralForm.orthogonal (ℤ ∙ v)) :
     L.restrictRadicalQuotientMap _ (Submodule.inclusion
@@ -155,7 +156,7 @@ private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
 
 /-- Inside `v^⊥`, the complement `(ℤv + ℤw)^⊥` of the plane is a complement of the kernel `ℤv` of
 the radical-quotient projection. -/
-private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
+theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
     IsCompl ((L.integralForm.orthogonal (span ℤ {v, w})).comap
         (L.integralForm.orthogonal (ℤ ∙ v)).subtype)

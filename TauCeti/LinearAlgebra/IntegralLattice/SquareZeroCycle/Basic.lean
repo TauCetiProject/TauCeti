@@ -265,7 +265,6 @@ theorem spanSubmodule_le_iff {N : Submodule ℤ L} :
   rfl
 
 /-- The orthogonal complement `δ^⊥` of the null class inside `L`. -/
-@[expose]
 noncomputable def nullOrthogonal : Submodule ℤ L :=
   L.integralForm.orthogonal (ℤ ∙ C.nullClass)
 
