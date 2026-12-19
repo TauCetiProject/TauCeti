@@ -60,8 +60,9 @@ the zero section (for instance when the derivative of `g i` along the fibres of 
 near the core, is continuous at the core and is the identity there,
 `TauCeti.IsFramedTube.eventually_norm_sub_lt_of_hasFDerivAt`), the class `c i` can be taken to
 be the class pulled back by the Pontryagin–Thom collapse of the tube, its Thom class
-(`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`). The
-identification `E ≃ O(Σ mₐ Cₐ)` of line bundles is not done here.
+(`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`). Under the
+same hypotheses a complex line `E` is isomorphic to the line bundle `O(Σ mₐ Cₐ)` of the cores
+(`TauCeti.exists_linearEquiv_tubeDivisorCore`, in a later file).
 
 The comparison with the zero class rests on the description of the Thom class over an oriented
 trivializing set as the pull-back of the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` along the fibre
