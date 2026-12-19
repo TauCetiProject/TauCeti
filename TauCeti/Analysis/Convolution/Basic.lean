@@ -98,8 +98,10 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
 * `MeasureTheory.le_convolution_lsmul_of_forall_le` and
   `MeasureTheory.convolution_lsmul_le_of_forall_le`: one-sided bounds on a ball pass to the
-  mollification at its centre; `MeasureTheory.convolution_lsmul_le_of_ae_le` is the upper bound
-  for a translation-invariant measure when `g ≤ c` holds only almost everywhere on the ball.
+  mollification at its centre.
+* `MeasureTheory.le_convolution_lsmul_of_ae_le` and `MeasureTheory.convolution_lsmul_le_of_ae_le`:
+  the same bounds for a translation-invariant measure when they hold only almost everywhere on the
+  ball.
 * `MeasureTheory.norm_convolution_lsmul_le_of_forall_norm_le`: a norm bound on a ball passes to the
   mollification at its centre.
 * `MeasureTheory.eventually_lt_convolution_lsmul_of_lowerSemicontinuousAt` and
@@ -426,6 +428,24 @@ theorem convolution_lsmul_le_of_forall_le (hρs : Function.support ρ ⊆ ball 0
     (by simpa [ConvolutionExistsAt] using hg.integrable.neg) fun y hy ↦ neg_le_neg (h y hy)
   linarith
 
+/-- **Almost-everywhere lower bounds survive mollification.** If `ρ` is a nonnegative kernel of
+integral `1` supported in `ball 0 R` and `c ≤ g` almost everywhere on `ball x₀ R`, then
+`c ≤ (ρ ⋆ g) x₀`. -/
+theorem le_convolution_lsmul_of_ae_le [MeasurableAdd₂ G] [MeasurableNeg G]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (hρs : Function.support ρ ⊆ ball 0 R)
+    (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
+    (h : ∀ᵐ y ∂μ, y ∈ ball x₀ R → c ≤ g y) : c ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
+  calc c = ∫ y, ρ y * c ∂μ := by rw [integral_mul_const, hρ1, one_mul]
+    _ ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
+      rw [convolution_def]
+      refine integral_mono_ae ((integrable_of_integral_eq_one hρ1).mul_const c) hg.integrable ?_
+      filter_upwards [(μ.measurePreserving_sub_left x₀).quasiMeasurePreserving.ae h] with y hy
+      by_cases hy0 : ρ y = 0
+      · simp [hy0]
+      have hy' : y ∈ ball (0 : G) R := hρs hy0
+      rw [mem_ball_zero_iff] at hy'
+      exact mul_le_mul_of_nonneg_left (hy (by simpa [dist_eq_norm] using hy')) (hρ0 y)
+
 /-- **Almost-everywhere upper bounds survive mollification.** If `ρ` is a nonnegative kernel of
 integral `1` supported in `ball 0 R` and `g ≤ c` almost everywhere on `ball x₀ R`, then
 `(ρ ⋆ g) x₀ ≤ c`. -/
@@ -433,16 +453,12 @@ theorem convolution_lsmul_le_of_ae_le [MeasurableAdd₂ G] [MeasurableNeg G]
     [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (hρs : Function.support ρ ⊆ ball 0 R)
     (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
     (h : ∀ᵐ y ∂μ, y ∈ ball x₀ R → g y ≤ c) : (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ ≤ c := by
-  calc (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ ≤ ∫ y, ρ y * c ∂μ := by
-        rw [convolution_def]
-        refine integral_mono_ae hg.integrable ((integrable_of_integral_eq_one hρ1).mul_const c) ?_
-        filter_upwards [(μ.measurePreserving_sub_left x₀).quasiMeasurePreserving.ae h] with y hy
-        by_cases hy0 : ρ y = 0
-        · simp [hy0]
-        have hy' : y ∈ ball (0 : G) R := hρs hy0
-        rw [mem_ball_zero_iff] at hy'
-        exact mul_le_mul_of_nonneg_left (hy (by simpa [dist_eq_norm] using hy')) (hρ0 y)
-    _ = c := by rw [integral_mul_const, hρ1, one_mul]
+  have hneg : (ρ ⋆[lsmul ℝ ℝ, μ] fun y ↦ -g y) x₀ = -(ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
+    simp [convolution_def, integral_neg]
+  have := le_convolution_lsmul_of_ae_le (c := -c) (g := fun y ↦ -g y) hρs hρ0 hρ1
+    (by simpa [ConvolutionExistsAt] using hg.integrable.neg)
+    (h.mono fun y hy hyb ↦ neg_le_neg (hy hyb))
+  linarith
 
 /-- **Sup-norm bounds survive mollification.** If `ρ` is a nonnegative kernel of integral `1`
 supported in `ball 0 R` and `‖f‖ ≤ M` on `ball x₀ R`, then `‖(ρ ⋆ f) x₀‖ ≤ M`. -/

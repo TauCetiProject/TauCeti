@@ -39,11 +39,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **Smooth radial mollifiers.** For every `R > 0` there is a smooth nonnegative function on `E`
 of integral `1` for `μ`, whose value at `y` depends only on `‖y‖` and whose support is
-`ball 0 R`. -/
+`ball 0 R`; in particular it has compact support. -/
 theorem exists_contDiff_radial_mollifier (μ : Measure E) [μ.IsAddHaarMeasure] {R : ℝ}
     (hR : 0 < R) :
     ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧ (∀ y z, ‖y‖ = ‖z‖ → ρ y = ρ z) ∧ (∀ y, 0 ≤ ρ y) ∧
-      ∫ y, ρ y ∂μ = 1 ∧ Function.support ρ = ball 0 R := by
+      ∫ y, ρ y ∂μ = 1 ∧ Function.support ρ = ball 0 R ∧ HasCompactSupport ρ := by
   set ψ : E → ℝ := fun y ↦ Real.smoothTransition (1 + -(R ^ 2)⁻¹ * ‖y - 0‖ ^ 2)
   have hψc : ContDiff ℝ ∞ ψ := Real.smoothTransition.contDiff_add_mul_norm_sub_sq 0 1 _
   have hψs : Function.support ψ = ball 0 R := by
@@ -53,14 +53,15 @@ theorem exists_contDiff_radial_mollifier (μ : Measure E) [μ.IsAddHaarMeasure] 
       inv_mul_lt_one₀ (by positivity : (0 : ℝ) < R ^ 2)]
     exact sq_lt_sq₀ (norm_nonneg y) hR.le
   have hψ0 (y : E) : 0 ≤ ψ y := Real.smoothTransition.nonneg _
+  have hψk : HasCompactSupport ψ := by
+    rw [HasCompactSupport, tsupport, hψs, closure_ball _ hR.ne']
+    exact isCompact_closedBall _ _
   have hψpos : 0 < ∫ y, ψ y ∂μ := by
-    refine hψc.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 0) ?_ hψ0 ?_
-    · rw [HasCompactSupport, tsupport, hψs, closure_ball _ hR.ne']
-      exact isCompact_closedBall _ _
-    · rw [← Function.mem_support, hψs]
-      exact mem_ball_self hR
+    refine hψc.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 0) hψk hψ0 ?_
+    rw [← Function.mem_support, hψs]
+    exact mem_ball_self hR
   refine ⟨fun y ↦ (∫ y, ψ y ∂μ)⁻¹ * ψ y, contDiff_const.mul hψc, fun y z h ↦ ?_,
-    fun y ↦ mul_nonneg (inv_nonneg.2 hψpos.le) (hψ0 y), ?_, ?_⟩
+    fun y ↦ mul_nonneg (inv_nonneg.2 hψpos.le) (hψ0 y), ?_, ?_, hψk.mul_left⟩
   · simp [ψ, h]
   · rw [integral_const_mul, inv_mul_cancel₀ hψpos.ne']
   · rw [Function.support_mul, Function.support_const (inv_ne_zero hψpos.ne'), univ_inter, hψs]

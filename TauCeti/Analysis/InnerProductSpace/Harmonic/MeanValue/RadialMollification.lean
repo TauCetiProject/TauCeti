@@ -9,17 +9,16 @@ public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Convolution.Radial
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Radial mollifications of subharmonic functions
 
-Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ`, and
-let `ρ` be a **radial mollifier**: a nonnegative kernel of integral `1`, supported in `ball 0 R`,
-whose value `ρ y` depends only on `‖y‖`. In polar coordinates the mollification
-`(ρ ⋆ f) x = ∫ ρ y f (x - y) dy` is an average over `r` of the means of `f` over the spheres
-`sphere x r`, `0 < r < R`, weighted by the radial profile of `ρ`. So if every such sphere mean is
-at least `a`, then `a ≤ (ρ ⋆ f) x` (`TauCeti.le_convolution_lsmul_of_mul_le_integral_toSphere`).
+A **radial mollifier** is a nonnegative kernel `ρ` of integral `1`, supported in `ball 0 R`,
+whose value `ρ y` depends only on `‖y‖`. A lower bound for the means of `f` over the spheres
+about `x` of radius less than `R` bounds the mollification `(ρ ⋆ f) x`
+(`TauCeti.le_convolution_lsmul_of_mul_le_integral_toSphere`).
 
 On an inner product space, for an upper semicontinuous subharmonic function `u : E → EReal`
 (`TauCeti.ESubharmonicOn`, with values in `[-∞, ∞)` and the sub-mean-value inequality on
@@ -31,7 +30,7 @@ above it,
 (`TauCeti.ESubharmonicOn.le_convolution_lsmul_toReal`). The real part replaces `-∞` by `0`,
 which only increases it. When moreover `u ≠ -∞` almost everywhere on `U`, upper semicontinuity
 bounds the mollifications from above near `x`, and as the supports of the mollifiers shrink to
-`0`, the mollifications converge to `u x` in `EReal`, also at points where `u x = -∞`
+`0`, the mollifications converge to `u x` from above in `EReal`, also at points where `u x = -∞`
 (`TauCeti.ESubharmonicOn.tendsto_convolution_lsmul_toReal`). With the smooth radial kernels of
 `TauCeti.exists_contDiff_radial_mollifier` this gives the regularisation of `u`: mollifications
 `ρ n ⋆ v` by smooth kernels, lying above `u` and converging to it at every point of `U`
@@ -49,9 +48,6 @@ whose limit is the Riesz representation of `u`.
 
 ## Main declarations
 
-* `TauCeti.le_convolution_lsmul_of_mul_le_integral_toSphere`: a lower bound for the means of `f`
-  over the spheres about `x` of radius less than `R` bounds the mollification `(ρ ⋆ f) x` by a
-  radial mollifier supported in `ball 0 R`.
 * `TauCeti.ESubharmonicOn.le_convolution_lsmul_toReal`: radial mollifications of the real part
   of a subharmonic function lie above it.
 * `TauCeti.ESubharmonicOn.tendsto_convolution_lsmul_toReal`: they converge to it pointwise as
@@ -71,56 +67,6 @@ namespace TauCeti
 
 open MeasureTheory Metric Set Filter Topology ContinuousLinearMap
 open scoped Convolution ContDiff
-
-section Radial
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ f : E → ℝ} {x : E}
-  {R a : ℝ}
-
-/-- **Sphere means bound radial mollifications.** Let `ρ` be a nonnegative radial kernel of
-integral `1` supported in `ball 0 R`. If `|S| a ≤ ∫_S f (x + r θ) dσ(θ)` for every radius
-`0 < r < R` at which `θ ↦ f (x + r θ)` is integrable over the unit sphere `S` (with its surface
-measure `μ.toSphere`), and `(ρ ⋆ f) x` exists, then `a ≤ (ρ ⋆ f) x`. -/
-theorem le_convolution_lsmul_of_mul_le_integral_toSphere [Nontrivial E]
-    (hρr : ∀ y z, ‖y‖ = ‖z‖ → ρ y = ρ z) (hρs : Function.support ρ ⊆ ball 0 R)
-    (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hf : ConvolutionExistsAt ρ f x (lsmul ℝ ℝ) μ)
-    (ha : ∀ r ∈ Ioo 0 R, Integrable (fun θ : sphere (0 : E) 1 ↦ f (x + r • (θ : E))) μ.toSphere →
-      μ.toSphere.real univ * a ≤ ∫ θ : sphere (0 : E) 1, f (x + r • (θ : E)) ∂μ.toSphere) :
-    a ≤ (ρ ⋆[lsmul ℝ ℝ, μ] f) x := by
-  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 := exists_norm_eq E zero_le_one
-  have hρneg (y : E) : ρ (-y) = ρ y := hρr _ _ (norm_neg y)
-  -- Reflecting the variable of integration, `(ρ ⋆ f) x = ∫ ρ y f (x + y) dy`.
-  have hint : Integrable (fun y ↦ ρ y * f (x + y)) μ := by
-    simpa [hρneg, sub_eq_add_neg] using hf.integrable.comp_neg
-  have hconv : (ρ ⋆[lsmul ℝ ℝ, μ] f) x = ∫ y, ρ y * f (x + y) ∂μ := by
-    rw [convolution_def, ← integral_neg_eq_self]
-    simp [hρneg, sub_eq_add_neg]
-  obtain ⟨hP, hE⟩ := integrable_and_integral_eq_integral_prod_toSphere _ hint
-  obtain ⟨hPa, hEa⟩ := integrable_and_integral_eq_integral_prod_toSphere _
-    ((integrable_of_integral_eq_one hρ1).mul_const a)
-  -- In polar coordinates, compare the integrals over each sphere `sphere 0 r`.
-  calc a = ∫ y, ρ y * a ∂μ := by rw [integral_mul_const, hρ1, one_mul]
-    _ ≤ ∫ y, ρ y * f (x + y) ∂μ := by
-      rw [hEa, hE, integral_prod_symm _ hPa, integral_prod_symm _ hP]
-      refine integral_mono_ae hPa.integral_prod_right hP.integral_prod_right ?_
-      filter_upwards [hP.prod_left_ae] with r hr
-      -- On the sphere of radius `r` the kernel is the constant `ρ (r • e)`.
-      have hρr' (θ : sphere (0 : E) 1) : ρ ((r : ℝ) • (θ : E)) = ρ ((r : ℝ) • e) :=
-        hρr _ _ (by simp [norm_smul, he, abs_of_pos r.property])
-      simp only [hρr'] at hr ⊢
-      rw [integral_const, integral_const_mul, smul_eq_mul]
-      by_cases hc : ρ ((r : ℝ) • e) = 0
-      · simp [hc]
-      have hrR : (r : ℝ) < R := by
-        simpa [norm_smul, he, abs_of_pos r.property] using hρs (Function.mem_support.2 hc)
-      have hfr := ha r ⟨r.property, hrR⟩ ((integrable_const_mul_iff (IsUnit.mk0 _ hc) _).1 hr)
-      calc μ.toSphere.real univ * (ρ ((r : ℝ) • e) * a)
-          = ρ ((r : ℝ) • e) * (μ.toSphere.real univ * a) := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_left hfr (hρ0 _)
-    _ = (ρ ⋆[lsmul ℝ ℝ, μ] f) x := hconv.symm
-
-end Radial
 
 section Subharmonic
 
@@ -178,13 +124,14 @@ theorem ESubharmonicOn.tendsto_convolution_lsmul_toReal (hu : ESubharmonicOn u U
     (hρ1 : ∀ᶠ i in l, ∫ y, ρ i y = 1)
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets)
     (hρu : ∀ᶠ i in l, ConvolutionExistsAt (ρ i) (fun y ↦ (u y).toReal) x (lsmul ℝ ℝ)) :
-    Tendsto (fun i ↦ ((ρ i ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) l (𝓝 (u x)) := by
+    Tendsto (fun i ↦ ((ρ i ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) l (𝓝[≥] (u x)) := by
   obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hU x hx
   have hle : ∀ᶠ i in l, u x ≤ ((ρ i ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal) := by
     filter_upwards [hρr, hρ0, hρ1, hρu, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)]
       with i hr h0 h1 hi hs
     exact hu.le_convolution_lsmul_toReal hr hs h0 h1 hδU hi
-  refine tendsto_order.2 ⟨fun c hc ↦ hle.mono fun i hi ↦ hc.trans_le hi, fun c hc ↦ ?_⟩
+  refine tendsto_nhdsWithin_iff.2 ⟨tendsto_order.2 ⟨fun c hc ↦ hle.mono fun i hi ↦ hc.trans_le hi,
+    fun c hc ↦ ?_⟩, hle⟩
   -- Upper semicontinuity bounds `v` almost everywhere near `x` by a real number below `c`.
   obtain ⟨c', hxc', hc'c⟩ := EReal.lt_iff_exists_real_btwn.1 hc
   have husc : ∀ᶠ y in 𝓝 x, u y < c' := by
@@ -204,7 +151,7 @@ subharmonic on an open set `U` in the sense of functions with values in `[-∞, 
 `u ≠ -∞` almost everywhere on `U` and real part `v = fun y ↦ (u y).toReal` locally integrable on
 `U`. There are smooth nonnegative radial kernels `ρ n` of integral `1` supported in
 `ball 0 (1 / (n + 1))` such that `u x ≤ (ρ n ⋆ v) x` whenever `closedBall x (1 / (n + 1)) ⊆ U`,
-and `(ρ n ⋆ v) x` tends to `u x` in `EReal` at every `x ∈ U`. -/
+and `(ρ n ⋆ v) x` tends to `u x` from above in `EReal` at every `x ∈ U`. -/
 theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
     (hu : ESubharmonicOn u U) (hU : IsOpen U) (hbot : ∀ᵐ y, y ∈ U → u y ≠ ⊥)
     (hloc : LocallyIntegrableOn (fun y ↦ (u y).toReal) U) :
@@ -213,8 +160,8 @@ theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
       (∀ (n : ℕ) x, closedBall x (1 / (n + 1)) ⊆ U →
         u x ≤ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) ∧
       ∀ x ∈ U, Tendsto (fun n ↦ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) atTop
-        (𝓝 (u x)) := by
-  choose ρ hρ using fun n : ℕ ↦
+        (𝓝[≥] (u x)) := by
+  choose ρ hρc hρr hρ0 hρ1 hρs hρk using fun n : ℕ ↦
     exists_contDiff_radial_mollifier (volume : Measure E) (R := 1 / (n + 1)) Nat.one_div_pos_of_nat
   -- The kernel `ρ n` is continuous with compact support, and `v` is integrable on every closed
   -- ball in `U`, so the mollification exists at the centre of such a ball of radius `1 / (n + 1)`.
@@ -224,30 +171,26 @@ theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
     refine BddAbove.convolutionExistsAt _ (s := closedBall x (1 / (n + 1))) ?_
       measurableSet_closedBall ?_
       (hloc.integrableOn_compact_subset hx (isCompact_closedBall _ _))
-      (hρ n).1.continuous.aestronglyMeasurable
-    · have hc : HasCompactSupport (ρ n) := by
-        rw [HasCompactSupport, tsupport, (hρ n).2.2.2.2, closure_ball _ Nat.one_div_pos_of_nat.ne']
-        exact isCompact_closedBall _ _
-      exact ((hρ n).1.continuous.norm.bddAbove_range_of_hasCompactSupport hc.norm).mono
+      (hρc n).continuous.aestronglyMeasurable
+    · exact ((hρc n).continuous.norm.bddAbove_range_of_hasCompactSupport (hρk n).norm).mono
         (image_subset_range _ _)
     · intro t ht
       have ht' : ρ n (x - t) ≠ 0 := fun h ↦ ht (by simp [h])
-      have := (hρ n).2.2.2.2 ▸ Function.mem_support.2 ht'
+      have := hρs n ▸ Function.mem_support.2 ht'
       rw [mem_ball_zero_iff, ← dist_eq_norm, dist_comm] at this
       exact ball_subset_closedBall this
-  refine ⟨ρ, hρ, fun n x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · obtain ⟨-, h2, h3, h4, h5⟩ := hρ n
-    exact hu.le_convolution_lsmul_toReal h2 h5.subset h3 h4
+  refine ⟨ρ, fun n ↦ ⟨hρc n, hρr n, hρ0 n, hρ1 n, hρs n⟩, fun n x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · exact hu.le_convolution_lsmul_toReal (hρr n) (hρs n).subset (hρ0 n) (hρ1 n)
       (ball_subset_closedBall.trans hx) (hex n x hx)
   obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hU x hx
   have hsmall : ∀ᶠ n : ℕ in atTop, 1 / ((n : ℝ) + 1) < δ :=
     tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hδ)
-  refine hu.tendsto_convolution_lsmul_toReal hU hx hbot (.of_forall fun n ↦ (hρ n).2.1)
-    (.of_forall fun n ↦ (hρ n).2.2.1) (.of_forall fun n ↦ (hρ n).2.2.2.1) ?_ ?_
+  refine hu.tendsto_convolution_lsmul_toReal hU hx hbot (.of_forall hρr) (.of_forall hρ0)
+    (.of_forall hρ1) ?_ ?_
   · refine tendsto_smallSets_iff.2 fun t ht ↦ ?_
     obtain ⟨ε, hε, hεt⟩ := Metric.mem_nhds_iff.1 ht
     filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε)] with n hn
-    rw [(hρ n).2.2.2.2]
+    rw [hρs n]
     exact (ball_subset_ball hn.le).trans hεt
   · filter_upwards [hsmall] with n hn
     exact hex n x ((closedBall_subset_ball hn).trans hδU)
