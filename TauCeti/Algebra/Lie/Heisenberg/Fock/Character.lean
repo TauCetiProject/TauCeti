@@ -5,10 +5,11 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Partition.Oscillator
+public import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Grading
 public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 /-!
 # The all-degree character of the native Heisenberg Fock carrier
@@ -29,7 +30,7 @@ Contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
 public section
 noncomputable section
 namespace TauCeti.HeisenbergFockSpace
-open Nat.Partition
+open _root_.Nat.Partition
 variable {I : Type*} [Fintype I]
 
 /-- Sort the existing Sigma creation coordinates by color, preserving multiplicities. -/
@@ -70,7 +71,8 @@ theorem weight_eq_sum_color_weight (d : (Σ _ : ℕ, I) →₀ ℕ) :
 
 /-- Native positive partitions for every color, with their actual individual sizes. -/
 def coloredPartitionEquiv : ((Σ _ : ℕ, I) →₀ ℕ) ≃ (I → Σ n : ℕ, Nat.Partition n) :=
-  colorExponentEquiv.toEquiv.trans (Equiv.piCongrRight fun _ => oscillatorEquiv)
+  colorExponentEquiv.toEquiv.trans
+    (Equiv.piCongrRight fun _ => TauCeti.sigmaPartitionEquivFinsupp.symm)
 
 /-- The profile's total size is the original monomial's positive creation weight. -/
 theorem coloredPartitionEquiv_size (d : (Σ _ : ℕ, I) →₀ ℕ) :
@@ -78,7 +80,7 @@ theorem coloredPartitionEquiv_size (d : (Σ _ : ℕ, I) →₀ ℕ) :
       Finsupp.weight (fun p : Σ _ : ℕ, I => p.1 + 1) d :=
 by
   simpa only [coloredPartitionEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply,
-    Pi.map_apply, oscillatorEquiv_size, AddEquiv.toEquiv_eq_coe,
+    Pi.map_apply, TauCeti.sigmaPartitionEquivFinsupp_symm_fst, AddEquiv.toEquiv_eq_coe,
     AddEquiv.coe_toEquiv] using (weight_eq_sum_color_weight d).symm
 
 /-- Every degree has a true bijection between monomial exponents and native colored profiles. -/
@@ -362,20 +364,7 @@ theorem hasProd_dimensionSeries {H : Type*} (R : Type*)
   have hi (m : ℕ) :
       f ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) =
       (1 - PowerSeries.X ^ (m + 1) : PowerSeries A).invOfUnit 1 := by
-    have hm : f (1 - PowerSeries.X ^ (m + 1)) =
-        (1 - PowerSeries.X ^ (m + 1) : PowerSeries A) := by simp [f]
-    have hleft : (1 - PowerSeries.X ^ (m + 1) : PowerSeries A) *
-        f ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) = 1 := by
-      rw [← hm, ← map_mul]
-      rw [PowerSeries.mul_invOfUnit _ 1 (by simp), map_one]
-    have hright := PowerSeries.invOfUnit_mul
-      (1 - PowerSeries.X ^ (m + 1) : PowerSeries A) 1 (by simp)
-    calc
-      _ = 1 * f ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) := by rw [one_mul]
-      _ = ((1 - PowerSeries.X ^ (m + 1) : PowerSeries A).invOfUnit 1 *
-          (1 - PowerSeries.X ^ (m + 1))) *
-          f ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) := by rw [hright]
-      _ = _ := by rw [mul_assoc, hleft, mul_one]
+    simp [f]
   have hp := (hasProd_dimensionSeries_int R b).map f hc
   convert hp using 1
   · ext m
