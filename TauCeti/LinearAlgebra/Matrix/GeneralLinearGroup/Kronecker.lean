@@ -99,6 +99,13 @@ section CommRing
 
 variable {R m n : Type*} [CommRing R] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
+private theorem mulVecLin_equivFun {M : Type*} [AddCommGroup M] [Module R M]
+    (b : Module.Basis m R M) (A : Matrix m m R) (x : M) :
+    A.mulVecLin (b.equivFun x) = b.equivFun (Matrix.toLin b b A x) := by
+  have he := LinearMap.toLin'_toMatrix_comp_equivFun b b (Matrix.toLin b b A)
+  rw [LinearMap.toMatrix_toLin, Matrix.toLin'_apply'] at he
+  exact LinearMap.congr_fun he x
+
 /-- Under `Matrix.GeneralLinearGroup.toLin`, a Kronecker product of invertible matrices is the
 tensor product automorphism, transported along the identification of the tensor product of the
 standard bases with the standard basis of `m × n → R`. -/
@@ -108,24 +115,15 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
         ((Pi.basisFun R m).tensorProduct (Pi.basisFun R n)).equivFun
         (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)) := by
   let b := (Pi.basisFun R m).tensorProduct (Pi.basisFun R n)
-  -- Express both factors in standard coordinates to apply the tensor-product matrix formula.
-  have ht : (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h) : Module.End R _) =
-      Matrix.toLin b b ((g : Matrix m m R) ⊗ₖ (h : Matrix n n R)) := by
-    rw [LinearMap.GeneralLinearGroup.coe_tensorProduct, coe_toLin, coe_toLin]
-    simpa [b, Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] using
-      (Matrix.toLin_kronecker (Pi.basisFun R m) (Pi.basisFun R n)
-        (Pi.basisFun R m) (Pi.basisFun R n) (g : Matrix m m R) (h : Matrix n n R)).symm
-  have he := LinearMap.toLin'_toMatrix_comp_equivFun b b
-    (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h) : Module.End R _)
-  rw [ht, LinearMap.toMatrix_toLin] at he
   apply Units.ext
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨x, rfl⟩ := b.equivFun.surjective v
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.toLin'_apply',
-    coe_toLin, coe_kroneckerHom, LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
+  rw [coe_toLin, coe_kroneckerHom, mulVecLin_equivFun]
+  simp only [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
     LinearMap.GeneralLinearGroup.val_ofLinearEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv, ht, b]
-    using LinearMap.congr_fun he x
+    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, b, LinearEquiv.symm_apply_apply,
+    LinearMap.GeneralLinearGroup.coe_tensorProduct, coe_toLin, Matrix.toLin_kronecker,
+    Matrix.toLin_eq_toLin', Matrix.toLin'_apply']
 
 end CommRing
 

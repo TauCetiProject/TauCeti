@@ -87,9 +87,9 @@ theorem maxGenEigenspace_mul_of_commute {f g : End R M} (h : Commute f g)
     simp only [mem_genEigenspace, one_smul, zero_smul, sub_zero, LinearMap.mem_ker] at hx ⊢
     obtain ⟨j, hj, hjx⟩ := hx
     refine ⟨j, hj, ?_⟩
-    rw [show f - f * g = -(f * (g - 1)) by rw [mul_sub, mul_one, neg_sub],
-      neg_pow, (h.sub_right (Commute.one_right _)).mul_pow, mul_apply_eq_comp,
-      mul_apply_eq_comp, hjx, map_zero, map_zero]
+    have hpow := (h.sub_right (Commute.one_right _)).mul_pow j
+    rw [show f - f * g = -(f * (g - 1)) by rw [mul_sub, mul_one, neg_sub], neg_pow, hpow]
+    simp [mul_apply_eq_comp, hjx]
   simpa [maxGenEigenspace, hz] using genEigenspace_inf_le_add _ _ μ 0 ⊤ ⊤ hc
 
 variable [IsDomain R] [IsTorsionFree R M]
