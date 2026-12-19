@@ -198,6 +198,8 @@ theorem _root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage (U : X.Op
     fromSpecFunctionField_def, Scheme.fromSpecStalk_closedPoint]
   exact genericPoint_mem U
 
+open _root_.AlgebraicGeometry.Scheme (fromSpecFunctionField_preimage)
+
 private def functionFieldSectionsIso (U : X.Opens) [Nonempty U] :
     Γ(Spec X.functionField, (fromSpecFunctionField X) ⁻¹ᵁ U) ≅ X.functionField :=
   ((Spec X.functionField).presheaf.mapIso
