@@ -83,7 +83,7 @@ theorem unstableSet_circleCos_zero :
     hY.flow.unstableSet (0 : AddCircle (2 * π)) =
       ({((π : ℝ) : AddCircle (2 * π))} : Set (AddCircle (2 * π)))ᶜ :=
   hY.unstableSet_eq_compl_of_critical_eq_or_eq
-    (fun _ ↦ eq_zero_or_eq_pi_of_mfderiv_circleCos_eq_zero) Real.Angle.pi_ne_zero.symm
+    (fun _ ↦ mfderiv_circleCos_eq_zero_iff.1) Real.Angle.pi_ne_zero.symm
     hY.unstableSet_circleCos_pi
 
 /-- Every point of the circle but the maximum `0` lies on the stable manifold of the minimum. -/
@@ -92,7 +92,7 @@ theorem stableSet_circleCos_pi :
     hY.flow.stableSet ((π : ℝ) : AddCircle (2 * π)) =
       ({(0 : AddCircle (2 * π))} : Set (AddCircle (2 * π)))ᶜ :=
   hY.stableSet_eq_compl_of_critical_eq_or_eq
-    (fun _ ↦ eq_zero_or_eq_pi_of_mfderiv_circleCos_eq_zero) Real.Angle.pi_ne_zero.symm
+    (fun _ ↦ mfderiv_circleCos_eq_zero_iff.1) Real.Angle.pi_ne_zero.symm
     hY.stableSet_circleCos_zero
 
 /-- The point `π / 2` lies on the trajectory from the maximum `0` to the minimum `π`. -/
@@ -114,7 +114,7 @@ theorem span_mtangentConeAt_unstableSet_circleCos_eq_top {c θ : AddCircle (2 * 
     (hθ : θ ∈ hY.flow.unstableSet c) (hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ ≠ 0) :
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ) (hY.flow.unstableSet c) θ) = ⊤ := by
   have hθπ : θ ≠ (π : ℝ) := by rintro rfl; exact hcrit mfderiv_circleCos_pi
-  rcases eq_zero_or_eq_pi_of_mfderiv_circleCos_eq_zero (hY.mfderiv_eq_zero_of_mem_unstableSet hθ)
+  rcases mfderiv_circleCos_eq_zero_iff.1 (hY.mfderiv_eq_zero_of_mem_unstableSet hθ)
     with rfl | rfl
   · exact span_mtangentConeAt_eq_top_of_mem_nhds
       (hY.unstableSet_circleCos_zero ▸ isOpen_compl_singleton.mem_nhds hθπ)

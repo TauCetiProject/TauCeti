@@ -135,22 +135,6 @@ private theorem circleParam_mem_Ioo {ε : ℝ} (hε : ε = 1 ∨ ε = -1) {θ : 
   rw [circleParam]
   rcases hε with rfl | rfl <;> constructor <;> linarith
 
-/-- Off the critical points of the cosine, the differential `u ↦ d cos (u) • ε / 2` of the
-parameter, for `ε ≠ 0`, is onto. -/
-private theorem exists_smulRight_comp_mfderiv_circleCos_apply_eq {θ : AddCircle (2 * π)}
-    (hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ ≠ 0) {ε : ℝ} (hε : ε ≠ 0) (r : ℝ) :
-    ∃ u : ℝ, (((1 : ℝ →L[ℝ] ℝ).smulRight (ε / 2)).comp (mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ)) u = r := by
-  set dh : ℝ →L[ℝ] ℝ := mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ
-  have hlin (u : ℝ) : dh u = u * dh 1 := by
-    rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-  have hd1 : dh 1 ≠ 0 := fun h1 ↦
-    hcrit (ContinuousLinearMap.ext_ring (h1.trans (zero_apply (F := ℝ →L[ℝ] ℝ) 1).symm))
-  refine ⟨r / (dh 1 * (ε / 2)), ?_⟩
-  -- The tangent line of the circle is `ℝ`, on which the differential is `u ↦ dh u * (ε / 2)`.
-  change dh (r / (dh 1 * (ε / 2))) * (ε / 2) = r
-  rw [hlin]
-  field_simp
-
 namespace IsAdaptedPseudoGradient
 
 namespace IsParametrizedMorseSmaleMap
@@ -229,7 +213,7 @@ private theorem isMorseSmaleMap_circleParam (h : IsParametrizedMorseSmaleMap hX�
   by_cases hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ = 0
   · -- At `0` and `π` the parameter is an end, and `φ_ε` is the end along `W^u_{X₀}(a)`.
     have hend : IsMorseSmaleMap hX₀ hX₁ (Ψ (circleParam ε θ)) := by
-      rcases eq_zero_or_eq_pi_of_mfderiv_circleCos_eq_zero hcrit with rfl | rfl <;>
+      rcases mfderiv_circleCos_eq_zero_iff.1 hcrit with rfl | rfl <;>
         rcases hε with rfl | rfl <;> norm_num [circleParam, circleCos_pi] <;> assumption
     refine ⟨_, isMorseSmaleMap_iff.1 hend ⟨hy, hs⟩, ?_⟩
     rintro _ ⟨v, hv, rfl⟩
@@ -245,7 +229,17 @@ private theorem isMorseSmaleMap_circleParam (h : IsParametrizedMorseSmaleMap hX�
         uncurry Ψ ⁻¹' hX₁.flow.stableSet b from ⟨⟨circleParam_mem_Ioo hε hθ0 hθπ, hy⟩, hs⟩)
     refine ⟨_, hpar, ?_⟩
     rintro _ ⟨⟨r, v⟩, hrv, rfl⟩
-    obtain ⟨u, hu⟩ := exists_smulRight_comp_mfderiv_circleCos_apply_eq hcrit hεne r
+    -- The differential `u ↦ d cos (u) * ε / 2` of the parameter is nonzero, hence onto.
+    have hdg : dg.toLinearMap ≠ 0 := by
+      set dh : ℝ →L[ℝ] ℝ := mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ
+      have hd1 : dh 1 ≠ 0 := fun h1 ↦
+        hcrit (ContinuousLinearMap.ext_ring (h1.trans (zero_apply (F := ℝ →L[ℝ] ℝ) 1).symm))
+      intro h0
+      have h01 := LinearMap.congr_fun h0 (1 : ℝ)
+      -- The tangent line of the circle is `ℝ`, on which `dg` is `u ↦ dh u * (ε / 2)`.
+      change dh 1 * (ε / 2) = 0 at h01
+      exact mul_ne_zero hd1 (div_ne_zero hεne two_ne_zero) h01
+    obtain ⟨u, hu⟩ := LinearMap.surjective_of_ne_zero hdg r
     refine ⟨u, hY.span_mtangentConeAt_unstableSet_circleCos_eq_top hθ hcrit ▸ Submodule.mem_top, v,
       (Submodule.mem_prod.1 hrv).2, ?_⟩
     exact congrArg (fun t ↦ D (t, v)) hu

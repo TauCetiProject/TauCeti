@@ -124,12 +124,14 @@ theorem circleCos_le_one (x : AddCircle (2 * π)) : circleCos x ≤ 1 := by
   | H t => rw [circleCos_coe]; exact cos_le_one t
 
 /-- The cosine on the circle takes its maximum `1` only at `0`. -/
+@[simp]
 theorem circleCos_eq_one_iff {x : AddCircle (2 * π)} : circleCos x = 1 ↔ x = 0 := by
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ circleCos_zero⟩
   rcases eq_or_eq_neg_arccos_of_circleCos_eq hx (by norm_num) le_rfl with h | h <;>
     simpa [arccos_one] using h
 
 /-- The cosine on the circle takes its minimum `-1` only at `π`. -/
+@[simp]
 theorem circleCos_eq_neg_one_iff {x : AddCircle (2 * π)} : circleCos x = -1 ↔ x = (π : ℝ) := by
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ circleCos_pi⟩
   rcases eq_or_eq_neg_arccos_of_circleCos_eq hx le_rfl (by norm_num) with h | h
@@ -166,15 +168,17 @@ theorem mem_criticalPoints_circleCos_iff {x : AddCircle (2 * π)} :
         Real.sin_int_mul_pi]
 
 /-- The points of the circle at which the differential of the cosine vanishes are `0` and `π`. -/
-theorem eq_zero_or_eq_pi_of_mfderiv_circleCos_eq_zero {x : AddCircle (2 * π)}
-    (hx : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos x = 0) : x = 0 ∨ x = (π : ℝ) :=
-  mem_criticalPoints_circleCos_iff.1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)
+theorem mfderiv_circleCos_eq_zero_iff {x : AddCircle (2 * π)} :
+    mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos x = 0 ↔ x = 0 ∨ x = (π : ℝ) :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.symm.trans mem_criticalPoints_circleCos_iff
 
 /-- The differential of the cosine vanishes at its maximum `0`. -/
+@[simp]
 theorem mfderiv_circleCos_zero : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos 0 = 0 :=
   mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inl rfl))
 
 /-- The differential of the cosine vanishes at its minimum `π`. -/
+@[simp]
 theorem mfderiv_circleCos_pi : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos ((π : ℝ)) = 0 :=
   mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inr rfl))
 
