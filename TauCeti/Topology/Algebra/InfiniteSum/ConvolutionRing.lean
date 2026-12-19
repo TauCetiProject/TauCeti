@@ -183,6 +183,14 @@ noncomputable instance instRing : Ring S where
     exact add_addRingConvolution _ _ _ (addConvolutionExists f.property h.property)
       (addConvolutionExists g.property h.property)
 
+/-- Raising a Laurent monomial to a natural power multiplies its degree by the exponent. -/
+@[simp]
+theorem monomial_pow (m : ℤ) (a : R) (k : ℕ) :
+    (monomial m a : S) ^ k = monomial (k * m) (a ^ k) := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, ih, monomial_mul_monomial, pow_succ, Nat.cast_succ, add_mul, one_mul]
+
 /-- **A monomial with a unit coefficient is a unit**: the inverse of `a tⁿ` is `a⁻¹ t⁻ⁿ`. In
 particular the variable `t = monomial 1 1` is a unit. -/
 theorem isUnit_monomial (n : ℤ) {a : R} (ha : IsUnit a) : IsUnit (monomial n a : S) := by
