@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
 public import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The valuation of a discrete valuation ring on its own elements
@@ -46,6 +47,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   cyclic, the valuation ring is a discrete valuation ring.
 * `ValuationSubring.ne_top_of_isDiscreteValuationRing_comap`: a valuation subring whose pullback
   along a ring homomorphism of fields is a discrete valuation ring is proper.
+* `ValuationSubring.exists_valuation_map_eq_zpow`: if that pullback is a discrete valuation ring
+  with uniformizer `π`, every nonzero element of `K` has the value of an integral power of `π`.
 * `Valuation.irreducible_iff_isUniformizer`: for a rank-one discrete valuation on a field, the
   irreducible elements of its valuation ring are its uniformisers.
 -/
@@ -180,5 +183,18 @@ theorem ne_top_of_isDiscreteValuationRing_comap {K Ω : Type*} [Field K] [Field 
   refine IsDiscreteValuationRing.not_isField (R := (⊤ : ValuationSubring Ω).comap f)
     ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {a} ha ↦ ⟨⟨(a : K)⁻¹, mem_comap.2 (mem_top _)⟩, ?_⟩⟩
   exact Subtype.ext (mul_inv_cancel₀ fun h0 ↦ ha (Subtype.ext h0))
+
+/-- **Values of a discretely valued subfield.** If the pullback of `A` along a ring homomorphism
+`f : K →+* Ω` of fields is a discrete valuation ring with uniformizer `π`, every nonzero element
+of `K` has, in `Ω`, the value of an integral power of `f π`. -/
+theorem exists_valuation_map_eq_zpow {K Ω : Type*} [Field K] [Field Ω] {f : K →+* Ω}
+    {A : ValuationSubring Ω} [IsDiscreteValuationRing (A.comap f)] {π : A.comap f}
+    (hπ : Irreducible π) {c : K} (hc : c ≠ 0) :
+    ∃ m : ℤ, A.valuation (f c) = A.valuation (f π) ^ m := by
+  obtain ⟨m, u, rfl⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hπ hc
+  refine ⟨m, ?_⟩
+  rw [Units.smul_def, Algebra.smul_def, map_mul, map_mul, map_zpow₀, map_zpow₀]
+  exact (congrArg (· * _) (valuation_map_eq_one le_rfl ((A.comap f).valuation_unit u))).trans
+    (one_mul _)
 
 end ValuationSubring
