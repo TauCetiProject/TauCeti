@@ -24,8 +24,7 @@ flat over `R`, the functor is faithful. This applies to every nonzero algebra ov
 ## Main results
 
 * `TauCeti.FGComoduleCat.baseChange_comp_incl`: compatibility with the inclusion into all comodules.
-* `TauCeti.FGComoduleCat.baseChange_map_toLinearMap`, `TauCeti.FGComoduleCat.baseChange_map_tmul`:
-  the values on morphisms.
+* `TauCeti.FGComoduleCat.baseChange_map_hom`: the value on morphisms.
 * `TauCeti.FGComoduleCat.additive_baseChange`: additivity for rings.
 * `TauCeti.FGComoduleCat.faithful_baseChange`: faithfulness for a faithfully flat algebra.
 
@@ -82,19 +81,6 @@ theorem baseChange_obj_obj (M : FGComoduleCat.{u, v, w} R C) :
 theorem baseChange_map_hom {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
     ((baseChange R C A).map f).hom = (ComoduleCat.baseChange R C A).map f.hom :=
   (rfl)
-
-/-- The underlying linear map of the base change of a finite comodule morphism is the base change
-of the underlying linear map of the morphism. Not `@[simp]`: `simp` proves it through
-`baseChange_map_hom`. -/
-theorem baseChange_map_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
-    ((baseChange R C A).map f).hom.toLinearMap = f.hom.toLinearMap.baseChange A := by
-  rw [baseChange_map_hom, ComoduleCat.baseChange_map_toLinearMap]
-
-/-- On pure tensors, scalar extension applies the original morphism to the module factor. -/
-theorem baseChange_map_tmul {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (a : A) (m : M.obj) :
-    ((baseChange R C A).map f).hom.toLinearMap (a ⊗ₜ[R] m) = a ⊗ₜ[R] f.hom.toLinearMap m :=
-  (LinearMap.congr_fun (baseChange_map_toLinearMap R C A f) _).trans <|
-    LinearMap.baseChange_tmul ..
 
 end CommSemiring
 
