@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Dynamics.Flow.Periodic.Basic
 
 /-!
@@ -66,6 +67,10 @@ the autonomous Hamiltonian vector field.
   and the return map `Ψ(1)` of its linearized equation fixes no nonzero vector. The `_reverse`
   variants state the same for the reversed Hamiltonian `-H_{-t}`, whose one-periodic orbits are
   those of `H_t` traversed backwards.
+* `TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_reverse` and
+  `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`: the
+  reversed Hamiltonian `-H_{-t}` has a Lipschitz suspension when `H` does, and its one-periodic
+  orbits are nondegenerate when the corresponding orbits of `H` are.
 * `TauCeti.SymplecticForm.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt`: if all
   one-periodic orbits with values in a compact set are nondegenerate, there are finitely many.
 
@@ -357,6 +362,22 @@ theorem hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
   omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg
     (by simpa only [neg_neg, Pi.neg_def] using hx (-t))
 
+/-- **The Hamiltonian vector field of the reversed Hamiltonian.** At each time `t`, the
+Hamiltonian vector field of the reversed Hamiltonian `-H_{-t}` is `-X_{H_{-t}}`. -/
+theorem hamiltonianVectorField_reverse (omega : SymplecticForm V) (H : ℝ → V → ℝ) (t : ℝ) :
+    omega.hamiltonianVectorField (fun y ↦ -H (-t) y) = -omega.hamiltonianVectorField (H (-t)) :=
+  funext fun y ↦ omega.hamiltonianVectorField_neg (H (-t)) y
+
+/-- **The suspension of the reversed Hamiltonian is Lipschitz.** If the suspended vector field of
+`H` is `K`-Lipschitz, so is that of the reversed Hamiltonian `-H_{-t}`. -/
+theorem lipschitzWith_timeDependentHamiltonianSuspension_reverse (omega : SymplecticForm V)
+    {H : ℝ → V → ℝ} {K : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H)) :
+    LipschitzWith K (omega.timeDependentHamiltonianSuspension fun t y ↦ -H (-t) y) := by
+  refine LipschitzWith.of_dist_le_mul fun ⟨s, x⟩ ⟨t, y⟩ ↦ ?_
+  have h := hX.dist_le_mul (-s, x) (-t, y)
+  simp only [timeDependentHamiltonianSuspension_apply, Prod.dist_eq, dist_neg_neg] at h ⊢
+  simpa only [hamiltonianVectorField_reverse, Pi.neg_apply, dist_neg_neg] using h
+
 /-- **Conserved quantities of a time-dependent Hamiltonian.** For a time-dependent Hamiltonian
 whose suspended vector field is Lipschitz, a differentiable time-dependent function `F` is constant
 along its evolution, `F(t, Φ_{s,t} x) = F(s, x)`, exactly when `∂_t F + {F_t, H_t} = 0`. -/
@@ -512,10 +533,7 @@ theorem eq_zero_of_dysonSeriesLeft_reverse_apply_eq_self (omega : SymplecticForm
     (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt)
   -- The linearization of the reversed Hamiltonian is `S'_t = -S_{-t}`.
   have hS' (t : ℝ) : S' t = -S (-t) := by
-    have hX' : omega.hamiltonianVectorField (fun y ↦ -H (-t) y) =
-        fun y ↦ -omega.hamiltonianVectorField (H (-t)) y :=
-      funext fun y ↦ by simpa only [Pi.neg_def] using omega.hamiltonianVectorField_neg (H (-t)) y
-    simp only [S', S, hX', fderiv_fun_neg, neg_neg]
+    simp only [S', S, hamiltonianVectorField_reverse, fderiv_neg, neg_neg]
   have hS'c : Continuous S' := by
     rw [show S' = fun t ↦ -S (-t) from funext hS']
     exact (hSc.comp continuous_neg).neg
@@ -533,6 +551,32 @@ theorem eq_zero_of_dysonSeriesLeft_reverse_apply_eq_self (omega : SymplecticForm
   refine omega.eq_zero_of_dysonSeriesLeft_apply_eq_self hX hH hy
     (by simpa only [neg_zero] using hnd) ?_
   rw [← hζ0, ← eq_dysonSeriesLeft_apply hSc hζ, ← zero_add (1 : ℝ), hζp 0]
+
+/-- **Orbits of the reversed Hamiltonian are nondegenerate.** Let `x` be a one-periodic orbit of
+the reversed Hamiltonian `-H_{-t}` of a one-periodic, jointly `C²` Hamiltonian `H` whose
+suspended vector field is globally Lipschitz, such that `x(0)` is a nondegenerate fixed point of
+the time-one map of `H`, as it is when the orbit `t ↦ x(-t)` of `H` is nondegenerate. Then `x(0)`
+is a nondegenerate fixed point of the time-one map of `-H_{-t}`, for any Lipschitz witness of its
+suspension (for instance `lipschitzWith_timeDependentHamiltonianSuspension_reverse`). -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse (omega : SymplecticForm V)
+    {H : ℝ → V → ℝ} {K K' : ℝ≥0}
+    (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
+    (hX' : LipschitzWith K' (omega.timeDependentHamiltonianSuspension fun t y ↦ -H (-t) y))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (fun y ↦ -H (-t) y) (x t)) t)
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
+    IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (omega.timeDependentHamiltonianFlow (fun t y ↦ -H (-t) y) hX' 0 1) (x 0) := by
+  have hH' : ContDiff ℝ 2 (uncurry fun t y ↦ -H (-t) y) := hH.uncurry_neg_comp_neg
+  have hd := omega.differentiable_timeDependentHamiltonianFlow hX' hH' 0 1 (x 0)
+  refine isNondegenerateFixedPt_iff.2 ⟨?_, hd.mdifferentiableAt, fun v hv ↦ ?_⟩
+  · -- The orbit returns to `x(0)` at time one.
+    rw [IsFixedPt, ← omega.eq_timeDependentHamiltonianFlow _ hX' hx 0 1, ← zero_add (1 : ℝ),
+      hxp 0]
+  · rw [hd.hasFDerivAt.hasMFDerivAt.mfderiv,
+      omega.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hX' hH' hx 0 1] at hv
+    simp only [zero_add, sub_zero] at hv
+    exact omega.eq_zero_of_dysonSeriesLeft_reverse_apply_eq_self hX hH hHp hxp hx hnd hv
 
 end Nondegenerate
 
