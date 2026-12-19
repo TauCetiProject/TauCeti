@@ -13,6 +13,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 import Mathlib.Analysis.Convex.GaugeRescale
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosTwoPiMul
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Homeomorph.RegionBetween
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -33,7 +34,7 @@ the regions of that incidence data with the complementary regions of the three c
 
 **The equations of the curves.** A point `([x], [y])` of the torus, `x, y ∈ ℝ`, lies on `α` exactly
 when `y ∈ ℤ`, on `β` exactly when `x ∈ ℤ`, and on `γ` exactly when `x - ε cos (2π y) ∈ ℤ`
-(`TauCeti.mk_mem_torusPushOffCurves_iff`). Writing
+(`TauCeti.coe_mem_torusPushOffCurves_iff`). Writing
 `c(y) = ε cos (2π y)`, the curve `γ` lies to the right of `β` over `-1 / 4 < y < 1 / 4`, where
 `c > 0`, and to its left over `1 / 4 < y < 3 / 4`, where `c < 0`.
 
@@ -82,7 +83,7 @@ the disc `H`.
 
 ## Main results
 
-* `TauCeti.mk_mem_torusPushOffCurves_iff`: the equations of the three curves.
+* `TauCeti.coe_mem_torusPushOffCurves_iff`: the equations of the three curves.
 * `TauCeti.iUnion_torusPushOffRegion`, `TauCeti.pairwise_disjoint_torusPushOffRegion`: the regions
   partition the complement of `α ∪ β ∪ γ`.
 * `TauCeti.connectedComponentIn_eq_torusPushOffRegion`: the regions are the connected components of
@@ -146,16 +147,17 @@ theorem mem_torusPushOffCurves_iff {ε : ℝ} {p : UnitAddTorus (Fin 2)} :
 
 /-- **The equations of the three curves.** The point `([x], [y])` of the torus lies on
 `α ∪ β ∪ γ` exactly when `[y] = 0`, `[x] = 0` or `[x] = [ε cos (2π y)]`. -/
-theorem mk_mem_torusPushOffCurves_iff {ε : ℝ} (x y : ℝ) :
+theorem coe_mem_torusPushOffCurves_iff {ε : ℝ} (x y : ℝ) :
     ![(x : UnitAddCircle), (y : UnitAddCircle)] ∈ torusPushOffCurves ε ↔
       (y : UnitAddCircle) = 0 ∨ (x : UnitAddCircle) = 0 ∨
         (x : UnitAddCircle) = ((ε * cos (2 * π * y) : ℝ) : UnitAddCircle) := by
   simp [mem_torusPushOffCurves_iff]
 
-/-- The point `([x], [y])` of the torus, for `q = (y, x)`. The first entry `y` of `q` is the
-coordinate over which `γ` is a graph, the base of the bands below. -/
+/-- The point `([x], [y])` of the torus, for `q = (y, x)`: `TauCeti.UnitAddTorus.ofProd` after
+swapping the coordinates. The first entry `y` of `q` is the coordinate over which `γ` is a graph,
+the base of the bands below. -/
 private def pushOffTorusMk (q : ℝ × ℝ) : UnitAddTorus (Fin 2) :=
-  ![(q.2 : UnitAddCircle), (q.1 : UnitAddCircle)]
+  UnitAddTorus.ofProd q.swap
 
 /-- The lower graphs of the bands, as functions of `y`. -/
 private def pushOffLower (ε : ℝ) : Fin 4 → ℝ → ℝ :=
@@ -241,25 +243,21 @@ theorem mem_torusPushOffRegion_three_iff {p : UnitAddTorus (Fin 2)} :
 
 /-! ### The height of `γ` -/
 
-/-- For `0 < y < 1 / 4` the height `cos (2π y)` is positive. -/
-private theorem cos_two_pi_mul_pos_of_mem_Ioo_zero {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) (1 / 4)) :
-    0 < cos (2 * π * y) :=
-  cos_pos_of_mem_Ioo ⟨by nlinarith [pi_pos, hy.1], by nlinarith [pi_pos, hy.2]⟩
+/-- Over the base `0 < y < 1 / 4` of the small triangle `Δ`, the height of `γ` is positive. -/
+private theorem pushOffHeight_pos_of_mem_Ioo_zero (hε : 0 < ε) {y : ℝ}
+    (hy : y ∈ Ioo (0 : ℝ) (1 / 4)) : 0 < ε * cos (2 * π * y) :=
+  mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo ⟨by linarith [hy.1], hy.2⟩)
 
-/-- For `3 / 4 < y < 1` the height `cos (2π y)` is positive. -/
-private theorem cos_two_pi_mul_pos_of_mem_Ioo_one {y : ℝ} (hy : y ∈ Ioo (3 / 4 : ℝ) 1) :
-    0 < cos (2 * π * y) := by
-  rw [show 2 * π * y = 2 * π * (y - 1) + 2 * π by ring, cos_add_two_pi]
-  exact cos_pos_of_mem_Ioo ⟨by nlinarith [pi_pos, hy.1], by nlinarith [pi_pos, hy.2]⟩
+/-- Over the base `3 / 4 < y < 1` of the triangle `Δ'`, the height of `γ` is positive. -/
+private theorem pushOffHeight_pos_of_mem_Ioo_one (hε : 0 < ε) {y : ℝ}
+    (hy : y ∈ Ioo (3 / 4 : ℝ) 1) : 0 < ε * cos (2 * π * y) := by
+  rw [← sub_add_cancel y 1, cos_two_pi_mul_add_one]
+  exact mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo ⟨by linarith [hy.1], by linarith [hy.2]⟩)
 
-/-- For `1 / 4 < y < 3 / 4` the height `cos (2π y)` is negative. -/
-private theorem cos_two_pi_mul_neg {y : ℝ} (hy : y ∈ Ioo (1 / 4 : ℝ) (3 / 4)) :
-    cos (2 * π * y) < 0 :=
-  cos_neg_of_pi_div_two_lt_of_lt (by nlinarith [pi_pos, hy.1]) (by nlinarith [pi_pos, hy.2])
-
-/-- The height `cos (2π y)` has period one. -/
-private theorem cos_two_pi_mul_add_one (y : ℝ) : cos (2 * π * (y + 1)) = cos (2 * π * y) := by
-  rw [show 2 * π * (y + 1) = 2 * π * y + 2 * π by ring, cos_add_two_pi]
+/-- Over the base `1 / 4 < y < 3 / 4` of the bigon `B₂`, the height of `γ` is negative. -/
+private theorem pushOffHeight_neg (hε : 0 < ε) {y : ℝ} (hy : y ∈ Ioo (1 / 4 : ℝ) (3 / 4)) :
+    ε * cos (2 * π * y) < 0 :=
+  mul_neg_of_pos_of_neg hε (cos_two_pi_mul_neg_of_mem_Ioo hy)
 
 /-- The height of `γ` stays strictly between `-1` and `1` for `0 < ε < 1`. -/
 private theorem abs_pushOffHeight_lt_one (hε : 0 < ε) (hε₁ : ε < 1) (y : ℝ) :
@@ -286,45 +284,33 @@ private theorem mem_Ioo_of_pushOffHeight (hε : 0 < ε) {y : ℝ} (hy : y ∈ Io
   have h₃ : cos (2 * π * (3 / 4)) = 0 := by
     rw [show 2 * π * (3 / 4) = π / 2 + π by ring, cos_add_pi, cos_pi_div_two, neg_zero]
   rcases lt_trichotomy y (1 / 4) with hy₁ | rfl | hy₁
-  · have := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_zero ⟨hy.1, hy₁⟩)
+  · have := pushOffHeight_pos_of_mem_Ioo_zero hε ⟨hy.1, hy₁⟩
     exact ⟨fun _ ↦ .inl ⟨hy.1, hy₁⟩, fun h ↦ absurd h this.not_gt⟩
   · rw [h₁, mul_zero]
     exact ⟨fun h ↦ absurd h (lt_irrefl 0), fun h ↦ absurd h (lt_irrefl 0)⟩
   rcases lt_trichotomy y (3 / 4) with hy₃ | rfl | hy₃
-  · have := mul_neg_of_pos_of_neg hε (cos_two_pi_mul_neg ⟨hy₁, hy₃⟩)
+  · have := pushOffHeight_neg hε ⟨hy₁, hy₃⟩
     exact ⟨fun h ↦ absurd h this.not_gt, fun _ ↦ ⟨hy₁, hy₃⟩⟩
   · rw [h₃, mul_zero]
     exact ⟨fun h ↦ absurd h (lt_irrefl 0), fun h ↦ absurd h (lt_irrefl 0)⟩
-  · have := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_one ⟨hy₃, hy.2⟩)
+  · have := pushOffHeight_pos_of_mem_Ioo_one hε ⟨hy₃, hy.2⟩
     exact ⟨fun _ ↦ .inr ⟨hy₃, hy.2⟩, fun h ↦ absurd h this.not_gt⟩
 
 /-! ### Lifts to the plane -/
 
 /-- The map `(y, x) ↦ ([x], [y])` from `ℝ²` to the torus is open. -/
-private theorem isOpenMap_pushOffTorusMk : IsOpenMap pushOffTorusMk := by
-  have h : pushOffTorusMk = (fun v : Fin 2 → ℝ ↦ fun i ↦ (v i : UnitAddCircle)) ∘
-      (Homeomorph.finTwoArrow (X := ℝ)).symm ∘ (Homeomorph.prodComm ℝ ℝ) := by
-    ext q i
-    fin_cases i <;> simp [pushOffTorusMk, Homeomorph.finTwoArrow_symm_apply]
-  rw [h]
-  exact UnitAddTorus.isOpenQuotientMap_coe.isOpenMap.comp
-    ((Homeomorph.isOpenMap _).comp (Homeomorph.isOpenMap _))
+private theorem isOpenMap_pushOffTorusMk : IsOpenMap pushOffTorusMk :=
+  UnitAddTorus.isOpenMap_ofProd.comp (Homeomorph.prodComm ℝ ℝ).isOpenMap
 
 /-- The map `(y, x) ↦ ([x], [y])` from `ℝ²` to the torus is continuous. -/
-private theorem continuous_pushOffTorusMk : Continuous pushOffTorusMk := by
-  unfold pushOffTorusMk
-  fun_prop
+private theorem continuous_pushOffTorusMk : Continuous pushOffTorusMk :=
+  UnitAddTorus.continuous_ofProd.comp continuous_swap
 
 /-- Every point of the torus is `([x], [y])` for some `0 ≤ y < 1` and `0 ≤ x < 1`. -/
 private theorem exists_pushOffTorusMk_eq (p : UnitAddTorus (Fin 2)) :
     ∃ y ∈ Ico (0 : ℝ) 1, ∃ x ∈ Ico (0 : ℝ) 1, pushOffTorusMk (y, x) = p := by
-  obtain ⟨x, hx, hx'⟩ := AddCircle.eq_coe_Ico (p 0)
-  obtain ⟨y, hy, hy'⟩ := AddCircle.eq_coe_Ico (p 1)
-  refine ⟨y, hy, x, hx, ?_⟩
-  ext i
-  fin_cases i
-  · simpa [pushOffTorusMk] using hx'
-  · simpa [pushOffTorusMk] using hy'
+  obtain ⟨x, hx, y, hy, h⟩ := UnitAddTorus.exists_ofProd_eq p
+  exact ⟨y, hy, x, hx, h⟩
 
 /-- The point `([x], [y])` lies on `α ∪ β ∪ γ` exactly when `[y] = 0`, `[x] = 0` or
 `[x] = [ε cos (2π y)]`. -/
@@ -332,7 +318,7 @@ private theorem pushOffTorusMk_mem_curves_iff {q : ℝ × ℝ} :
     pushOffTorusMk q ∈ torusPushOffCurves ε ↔ (q.1 : UnitAddCircle) = 0 ∨
       (q.2 : UnitAddCircle) = 0 ∨
         (q.2 : UnitAddCircle) = ((ε * cos (2 * π * q.1) : ℝ) : UnitAddCircle) :=
-  mk_mem_torusPushOffCurves_iff q.2 q.1
+  coe_mem_torusPushOffCurves_iff q.2 q.1
 
 /-- The point `(a, b)` of the torus lies in `R_r` when it has a lift `(x, y)` with `(y, x)` in the
 band of `r`. -/
@@ -368,9 +354,9 @@ private theorem pushOffLower_lt_pushOffUpper (hε : 0 < ε) (hε₁ : ε < 1) (r
   intro y hy
   fin_cases r
   · exact max_pushOffHeight_lt_one_add_min hε hε₁ y
-  · exact mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_zero hy)
-  · exact mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_one hy)
-  · exact mul_neg_of_pos_of_neg hε (cos_two_pi_mul_neg hy)
+  · exact pushOffHeight_pos_of_mem_Ioo_zero hε hy
+  · exact pushOffHeight_pos_of_mem_Ioo_one hε hy
+  · exact pushOffHeight_neg hε hy
 
 /-- The bases are open intervals. -/
 private theorem exists_pushOffBase_eq_Ioo (r : Fin 4) :
@@ -480,7 +466,7 @@ private theorem torusPushOffRegion_subset_compl (hε : 0 < ε) (hε₁ : ε < 1)
   have hc := abs_pushOffHeight_lt_one hε hε₁ y
   -- Two reals less than `1` apart have distinct images in the circle.
   have hne {a b : ℝ} (h₁ : a < b) (h₂ : b < a + 1) : (a : UnitAddCircle) ≠ b := fun h ↦
-    h₁.ne ((AddCircle.coe_eq_coe_iff_of_mem_Ico ⟨le_rfl, by linarith⟩ ⟨h₁.le, h₂⟩).1 h)
+    h₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h (abs_lt.2 ⟨by linarith, by linarith⟩))
   refine not_or.2 ⟨(hne hy.1 (by linarith [hy.2])).symm, ?_⟩
   fin_cases r
   · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_pushOffBand_zero.1 hp
@@ -527,7 +513,8 @@ theorem iUnion_torusPushOffRegion (hε : 0 < ε) (hε₁ : ε < 1) :
       rw [hc_def, max_eq_right hneg.le, min_eq_left hneg.le]
       exact ⟨⟨hy₀, hy.2⟩, hx₀, hlt⟩
     · refine ⟨3, ?_⟩
-      exact mem_torusPushOffRegion_of_lift (x := x - 1) ⟨-1, by push_cast; ring⟩ ⟨0, by simp⟩
+      exact mem_torusPushOffRegion_of_lift (a := x) (b := y) (x := x - 1)
+        ⟨-1, by push_cast; ring⟩ ⟨0, by simp⟩
         (mk_mem_pushOffBand_three.2 ⟨hsign.2 hneg, by rw [hc_def]; linarith, by linarith [hx.2]⟩)
   · -- `y` lies at a point `θ₀` or `θ₁` of `β ∩ γ`: `x` is in `H`.
     refine ⟨0, _, mk_mem_pushOffBand_zero.2 ?_, rfl⟩
@@ -579,35 +566,34 @@ theorem torusPushOffRegionEquiv_symm_mk (hε : 0 < ε) (hε₁ : ε < 1) {r : Fi
 
 /-! ### The regions are discs -/
 
-/-- For `0 < ε < 1` the map `(y, x) ↦ ([x], [y])` is injective on each band: the bands lie in
-`[0, 1) × [-1, 1)` and their fibres have length less than one. -/
+/-- Over a point `y`, every band lies strictly between `min c 0` and `min c 0 + 1`, where
+`c = ε cos (2π y)`: a window of length one. -/
+private theorem min_lt_and_lt_one_add_min_of_mem_pushOffBand (hε : 0 < ε) (hε₁ : ε < 1)
+    {r : Fin 4} {y x : ℝ} (h : (y, x) ∈ pushOffBand ε r) :
+    min (ε * cos (2 * π * y)) 0 < x ∧ x < min (ε * cos (2 * π * y)) 0 + 1 := by
+  rw [add_comm]
+  by_cases hr : r = 0
+  · subst hr
+    obtain ⟨-, h₀, h₁⟩ := mk_mem_pushOffBand_zero.1 h
+    exact ⟨min_le_max.trans_lt h₀, h₁⟩
+  · obtain ⟨h₀, h₁⟩ := min_lt_and_lt_max_of_mem_pushOffBand hr h
+    exact ⟨h₀, h₁.trans (max_pushOffHeight_lt_one_add_min hε hε₁ y)⟩
+
+/-- For `0 < ε < 1` the map `(y, x) ↦ ([x], [y])` is injective on each band: two points of a band
+with a common image have the same `y`, and then both lie in the box
+`[min c 0, min c 0 + 1) × [0, 1)` of `TauCeti.UnitAddTorus.injOn_ofProd_Ico_prod_Ico`, after
+swapping the coordinates. -/
 private theorem injOn_pushOffTorusMk_pushOffBand (hε : 0 < ε) (hε₁ : ε < 1) (r : Fin 4) :
     InjOn pushOffTorusMk (pushOffBand ε r) := by
   rintro ⟨y, x⟩ hp ⟨y', x'⟩ hq h
   have hy : y ∈ pushOffBase r := hp.1
-  have hy' : y' ∈ pushOffBase r := hq.1
-  obtain ⟨rfl, n, hn⟩ := eq_and_exists_int_of_pushOffTorusMk_eq hy hy' h
-  have hc := abs_pushOffHeight_lt_one hε hε₁ y
-  have hlt : (-1 : ℝ) < n ∧ (n : ℝ) < 1 := by
-    fin_cases r
-    · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_pushOffBand_zero.1 hp
-      obtain ⟨-, hq₀, hq₁⟩ := mk_mem_pushOffBand_zero.1 hq
-      have := le_max_right (ε * cos (2 * π * y)) 0
-      have := min_le_right (ε * cos (2 * π * y)) 0
-      constructor <;> linarith
-    · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_pushOffBand_one.1 hp
-      obtain ⟨-, hq₀, hq₁⟩ := mk_mem_pushOffBand_one.1 hq
-      constructor <;> linarith
-    · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_pushOffBand_two.1 hp
-      obtain ⟨-, hq₀, hq₁⟩ := mk_mem_pushOffBand_two.1 hq
-      constructor <;> linarith
-    · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_pushOffBand_three.1 hp
-      obtain ⟨-, hq₀, hq₁⟩ := mk_mem_pushOffBand_three.1 hq
-      constructor <;> linarith
-  have h₁ : -1 < n := by exact_mod_cast hlt.1
-  have h₂ : n < 1 := by exact_mod_cast hlt.2
-  obtain rfl : n = 0 := by omega
-  exact Prod.ext rfl (by simpa [sub_eq_zero] using hn)
+  obtain ⟨rfl, -⟩ := eq_and_exists_int_of_pushOffTorusMk_eq hy hq.1 h
+  have hy₀ := pushOffBase_subset r hy
+  have hx := min_lt_and_lt_one_add_min_of_mem_pushOffBand hε hε₁ hp
+  have hx' := min_lt_and_lt_one_add_min_of_mem_pushOffBand hε hε₁ hq
+  have hy₁ : y ∈ Ico (0 : ℝ) (0 + 1) := ⟨hy₀.1.le, by linarith [hy₀.2]⟩
+  exact Prod.swap_injective (UnitAddTorus.injOn_ofProd_Ico_prod_Ico _ 0
+    ⟨⟨hx.1.le, hx.2⟩, hy₁⟩ ⟨⟨hx'.1.le, hx'.2⟩, hy₁⟩ h)
 
 /-- **The regions of the push-off triple are discs.** For `0 < ε < 1`, each region `R_r` is
 homeomorphic to the open unit ball of `ℝ²` for the sup norm. The quotient map to the torus is
@@ -720,7 +706,7 @@ theorem eventually_mem_torusPushOffRegion_betaLeft_inl (hε : 0 < ε) (hε₁ : 
     (hy : y ∈ Ioo (0 : ℝ) (1 / 4)) :
     ∀ᶠ δ : ℝ in 𝓝[>] 0, ![((-δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
       torusPushOffRegion ε (torusPushOffTriple.betaLeft (.inl ())) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_zero hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_zero hε hy
   have hc₁ := (abs_pushOffHeight_lt_one hε hε₁ y).2
   filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hc₁)] with δ hδ
   rw [torusPushOffTriple_betaLeft_inl]
@@ -736,7 +722,7 @@ theorem eventually_mem_torusPushOffRegion_betaRight_inl (hε : 0 < ε) {y : ℝ}
     (hy : y ∈ Ioo (0 : ℝ) (1 / 4)) :
     ∀ᶠ δ : ℝ in 𝓝[<] 0, ![((-δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
       torusPushOffRegion ε (torusPushOffTriple.betaRight (.inl ())) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_zero hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_zero hε hy
   filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.2 hc)] with δ hδ
   rw [torusPushOffTriple_betaRight_inl]
   exact mem_torusPushOffRegion_of_lift (x := -δ) ⟨0, by simp⟩ ⟨0, by simp⟩
@@ -749,7 +735,7 @@ theorem eventually_mem_torusPushOffRegion_betaLeft_inr_zero (hε : 0 < ε) {y : 
     (hy : y ∈ Ioo (1 / 4 : ℝ) (3 / 4)) :
     ∀ᶠ δ : ℝ in 𝓝[>] 0, ![((-δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
       torusPushOffRegion ε (torusPushOffTriple.betaLeft (.inr 0)) := by
-  have hc := mul_neg_of_pos_of_neg hε (cos_two_pi_mul_neg hy)
+  have hc := pushOffHeight_neg hε hy
   filter_upwards [Ioo_mem_nhdsGT (neg_pos.2 hc)] with δ hδ
   rw [torusPushOffTriple_betaLeft_inr_zero]
   exact mem_torusPushOffRegion_of_lift (x := -δ) ⟨0, by simp⟩ ⟨0, by simp⟩
@@ -762,7 +748,7 @@ theorem eventually_mem_torusPushOffRegion_betaRight_inr_zero (hε : 0 < ε) (hε
     (hy : y ∈ Ioo (1 / 4 : ℝ) (3 / 4)) :
     ∀ᶠ δ : ℝ in 𝓝[<] 0, ![((-δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
       torusPushOffRegion ε (torusPushOffTriple.betaRight (.inr 0)) := by
-  have hc := mul_neg_of_pos_of_neg hε (cos_two_pi_mul_neg hy)
+  have hc := pushOffHeight_neg hε hy
   have hc₁ := (abs_pushOffHeight_lt_one hε hε₁ y).1
   filter_upwards [Ioo_mem_nhdsLT (show -(1 + ε * cos (2 * π * y)) < 0 by linarith)] with δ hδ
   rw [torusPushOffTriple_betaRight_inr_zero]
@@ -778,7 +764,7 @@ theorem eventually_mem_torusPushOffRegion_betaLeft_inr_one (hε : 0 < ε) (hε�
     (hy : y ∈ Ioo (3 / 4 : ℝ) 1) :
     ∀ᶠ δ : ℝ in 𝓝[>] 0, ![((-δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
       torusPushOffRegion ε (torusPushOffTriple.betaLeft (.inr 1)) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_one hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_one hε hy
   have hc₁ := (abs_pushOffHeight_lt_one hε hε₁ y).2
   filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hc₁)] with δ hδ
   rw [torusPushOffTriple_betaLeft_inr_one]
@@ -794,7 +780,7 @@ theorem eventually_mem_torusPushOffRegion_betaRight_inr_one (hε : 0 < ε) {y : 
     (hy : y ∈ Ioo (3 / 4 : ℝ) 1) :
     ∀ᶠ δ : ℝ in 𝓝[<] 0, ![((-δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
       torusPushOffRegion ε (torusPushOffTriple.betaRight (.inr 1)) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_one hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_one hε hy
   filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.2 hc)] with δ hδ
   rw [torusPushOffTriple_betaRight_inr_one]
   exact mem_torusPushOffRegion_of_lift (x := -δ) ⟨0, by simp⟩ ⟨0, by simp⟩
@@ -811,7 +797,7 @@ theorem eventually_mem_torusPushOffRegion_gammaLeft_inr (hε : 0 < ε) {y : ℝ}
     ∀ᶠ δ : ℝ in 𝓝[>] 0,
       ![((ε * cos (2 * π * y) - δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
         torusPushOffRegion ε (torusPushOffTriple.gammaLeft (.inr ())) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_zero hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_zero hε hy
   filter_upwards [Ioo_mem_nhdsGT hc] with δ hδ
   rw [torusPushOffTriple_gammaLeft_inr]
   exact mem_torusPushOffRegion_of_lift (x := ε * cos (2 * π * y) - δ) ⟨0, by simp⟩ ⟨0, by simp⟩
@@ -825,7 +811,7 @@ theorem eventually_mem_torusPushOffRegion_gammaRight_inr (hε : 0 < ε) (hε₁ 
     ∀ᶠ δ : ℝ in 𝓝[<] 0,
       ![((ε * cos (2 * π * y) - δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
         torusPushOffRegion ε (torusPushOffTriple.gammaRight (.inr ())) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_zero hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_zero hε hy
   have hc₁ := (abs_pushOffHeight_lt_one hε hε₁ y).2
   filter_upwards [Ioo_mem_nhdsLT (show ε * cos (2 * π * y) - 1 < 0 by linarith)] with δ hδ
   rw [torusPushOffTriple_gammaRight_inr]
@@ -843,7 +829,7 @@ theorem eventually_mem_torusPushOffRegion_gammaLeft_inl_zero (hε : 0 < ε) (hε
     ∀ᶠ δ : ℝ in 𝓝[>] 0,
       ![((ε * cos (2 * π * y) - δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
         torusPushOffRegion ε (torusPushOffTriple.gammaLeft (.inl 0)) := by
-  have hc := mul_neg_of_pos_of_neg hε (cos_two_pi_mul_neg hy)
+  have hc := pushOffHeight_neg hε hy
   have hc₁ := (abs_pushOffHeight_lt_one hε hε₁ y).1
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 + ε * cos (2 * π * y) by linarith)] with δ hδ
   rw [torusPushOffTriple_gammaLeft_inl_zero]
@@ -860,7 +846,7 @@ theorem eventually_mem_torusPushOffRegion_gammaRight_inl_zero (hε : 0 < ε) {y 
     ∀ᶠ δ : ℝ in 𝓝[<] 0,
       ![((ε * cos (2 * π * y) - δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
         torusPushOffRegion ε (torusPushOffTriple.gammaRight (.inl 0)) := by
-  have hc := mul_neg_of_pos_of_neg hε (cos_two_pi_mul_neg hy)
+  have hc := pushOffHeight_neg hε hy
   filter_upwards [Ioo_mem_nhdsLT hc] with δ hδ
   rw [torusPushOffTriple_gammaRight_inl_zero]
   exact mem_torusPushOffRegion_of_lift (x := ε * cos (2 * π * y) - δ) ⟨0, by simp⟩ ⟨0, by simp⟩
@@ -874,7 +860,7 @@ theorem eventually_mem_torusPushOffRegion_gammaLeft_inl_one (hε : 0 < ε) {y : 
     ∀ᶠ δ : ℝ in 𝓝[>] 0,
       ![((ε * cos (2 * π * y) - δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
         torusPushOffRegion ε (torusPushOffTriple.gammaLeft (.inl 1)) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_one hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_one hε hy
   filter_upwards [Ioo_mem_nhdsGT hc] with δ hδ
   rw [torusPushOffTriple_gammaLeft_inl_one]
   exact mem_torusPushOffRegion_of_lift (x := ε * cos (2 * π * y) - δ) ⟨0, by simp⟩ ⟨0, by simp⟩
@@ -888,7 +874,7 @@ theorem eventually_mem_torusPushOffRegion_gammaRight_inl_one (hε : 0 < ε) (hε
     ∀ᶠ δ : ℝ in 𝓝[<] 0,
       ![((ε * cos (2 * π * y) - δ : ℝ) : UnitAddCircle), (y : UnitAddCircle)] ∈
         torusPushOffRegion ε (torusPushOffTriple.gammaRight (.inl 1)) := by
-  have hc := mul_pos hε (cos_two_pi_mul_pos_of_mem_Ioo_one hy)
+  have hc := pushOffHeight_pos_of_mem_Ioo_one hε hy
   have hc₁ := (abs_pushOffHeight_lt_one hε hε₁ y).2
   filter_upwards [Ioo_mem_nhdsLT (show ε * cos (2 * π * y) - 1 < 0 by linarith)] with δ hδ
   rw [torusPushOffTriple_gammaRight_inl_one]
