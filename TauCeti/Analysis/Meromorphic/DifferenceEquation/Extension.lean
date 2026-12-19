@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.EndpointCharts
 public import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Analysis.Meromorphic.Basic
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Topology.Algebra.Module.DilationExtension
 
 /-!
@@ -36,10 +37,15 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 
 /-! ### Horizontal equations on germs and dilation -/
 
-private theorem map_rescale_commute {ι κ R S : Type*} (H : Matrix κ ι R)
-    {φ : R → S} {σ : R → R} {τ : S → S} (hc : ∀ x, φ (σ x) = τ (φ x)) :
-    (H.map σ).map φ = (H.map φ).map τ :=
-  Matrix.ext fun i j ↦ hc (H i j)
+private theorem eventually_eval_eq_of_germ_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (M N : Matrix κ ι (ℂ → ℂ))
+    (h : M.map (Germ.coeRingHom (𝓝[≠] (0 : ℂ)) (R := ℂ)) =
+      N.map (Germ.coeRingHom (𝓝[≠] (0 : ℂ)) (R := ℂ))) :
+    ∀ᶠ z in 𝓝[≠] (0 : ℂ), M.map (Pi.evalRingHom _ z) = N.map (Pi.evalRingHom _ z) := by
+  have hev : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ∀ i j, M i j z = N i j z :=
+    eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
+      Germ.coe_eq.1 (congrArg (fun A ↦ A i j) h)
+  exact hev.mono fun _ hz ↦ Matrix.ext hz
 
 private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype κ]
     {q : ℂˣ} (L : Matrix κ κ (MeromorphicFunction ℂ)) (R : Matrix ι ι (MeromorphicFunction ℂ))
@@ -52,11 +58,13 @@ private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype
       (∀ᶠ z in 𝓝[≠] (0 : ℂ),
         f₀ z = L.map (fun f ↦ f.finitePart z) * f₀ ((q : ℂ) * z) *
           R.map (fun f ↦ f.finitePart z)) := by
+  -- Choose a meromorphic representative of each entry.
   let f₀ : ℂ → Matrix κ ι ℂ := fun z i j ↦ (meromorphicGerms.exists_mk (H₀ i j)).choose z
   have hf₀ : ∀ i j, _root_.MeromorphicAt (fun z ↦ f₀ z i j) 0 := fun i j ↦
     (meromorphicGerms.exists_mk (H₀ i j)).choose_spec.choose
   have hmk : ∀ i j, meromorphicGerms.mk (fun z ↦ f₀ z i j) (hf₀ i j) = H₀ i j := fun i j ↦
     (meromorphicGerms.exists_mk (H₀ i j)).choose_spec.choose_spec
+  -- Transport the equation to germs of the products of representatives.
   let coeGerm := Germ.coeRingHom (𝓝[≠] (0 : ℂ)) (R := ℂ)
   let coeSub := (meromorphicGerms ℂ 0).subtype
   let l := L.map finitePart
@@ -77,25 +85,16 @@ private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype
     simp [fq, coeSub, coeGerm, ← hmk i j, meromorphicGerms.rescale_mk]
   have heq := congrArg (Matrix.map · coeSub) hH₀
   rw [Matrix.map_mul, Matrix.map_mul, hL, hR, hF, hFq, ← Matrix.map_mul, ← Matrix.map_mul] at heq
+  -- Finiteness lets all entries share one punctured neighbourhood.
   have hnear : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ∀ i j, AnalyticAt ℂ (fun w ↦ f₀ w i j) z :=
     eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ (hf₀ i j).eventually_analyticAt
   refine ⟨f₀, hf₀, hmk, ?_, ?_⟩
   · filter_upwards [eventually_nhdsWithin_iff.1 hnear] with z hz i j
     rcases eq_or_ne z 0 with rfl | hz0
     exacts [hf₀ i j, (hz hz0 i j).meromorphicAt]
-  · have hev : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ∀ i j, f i j z = (l * fq * r) i j z :=
-      eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
-        Germ.coe_eq.1 (congrArg (fun M ↦ M i j) heq)
-    filter_upwards [hev] with z hz
-    have hz' : f.map (Pi.evalRingHom _ z) = (l * fq * r).map (Pi.evalRingHom _ z) := Matrix.ext hz
-    rw [Matrix.map_mul, Matrix.map_mul] at hz'
-    have heval (g : ℂ → Matrix κ ι ℂ) :
-        (Matrix.of fun i j t ↦ g t i j).map (Pi.evalRingHom _ z) = g z := by
-      ext i j
-      simp
-    unfold f fq at hz'
-    rw [heval f₀, heval (fun t ↦ f₀ ((q : ℂ) * t))] at hz'
-    simpa [l, r, Matrix.map_map, Function.comp_def] using hz'
+  · filter_upwards [eventually_eval_eq_of_germ_eq f (l * fq * r) heq] with z hz
+    rw [Matrix.map_mul, Matrix.map_mul] at hz
+    exact hz
 
 /-- A meromorphic matrix near zero satisfying a contracting two-sided dilation equation
 extends entrywise to a meromorphic matrix on the whole plane. -/
@@ -168,7 +167,7 @@ theorem existsUnique_of_germ_zero_eq_mul_map_mul {ι κ : Type*} [Fintype ι] [F
     exact (hf.filter_mono nhdsWithin_le_nhds).mono fun _ hw ↦ congrArg (fun M ↦ M i j) hw
   have hH_eq : H = L * H.map (rescalePlane q) * R := by
     rw [← (Matrix.map_injective (f := germAtZero) germAtZero.toRingHom.injective).eq_iff,
-      Matrix.map_mul, Matrix.map_mul, map_rescale_commute H (germAtZero_rescalePlane q),
+      Matrix.map_mul, Matrix.map_mul, Matrix.map_map_comm H (germAtZero_rescalePlane q),
       hH_germ, ← hH₀]
   exact ⟨H, ⟨hH_germ, hH_eq⟩, fun H' ⟨hH'₀, _⟩ ↦
     Matrix.map_injective germAtZero.toRingHom.injective (hH'₀.trans hH_germ.symm)⟩
@@ -365,7 +364,7 @@ theorem existsUnique_horizontalOnComplZero_of_germ_infty :
   have hH_germ' : H.map germAtInfty = HInfty := by ext i j; simp [H, germAtInfty_eq, ← h1]
   have hH_eq : H.map (rescaleComplZero q) * A = B * H := by
     rw [← (Matrix.map_injective (f := germAtInfty) germAtInfty.toRingHom.injective).eq_iff,
-      Matrix.map_mul, Matrix.map_mul, map_rescale_commute H (germAtInfty_rescaleComplZero q),
+      Matrix.map_mul, Matrix.map_mul, Matrix.map_map_comm H (germAtInfty_rescaleComplZero q),
       hH_germ', hH]
   exact ⟨H, ⟨hH_germ', hH_eq⟩, fun H' ⟨h'1, _⟩ ↦
     Matrix.map_injective germAtInfty.toRingHom.injective (h'1.trans hH_germ'.symm)⟩

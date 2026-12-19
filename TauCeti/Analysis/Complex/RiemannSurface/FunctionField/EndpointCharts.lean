@@ -193,14 +193,11 @@ theorem complZeroEquivPlane_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunctio
 theorem rescaleComplZero_apply_unitsToComplZero (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ))
     (z : ℂˣ) :
     rescaleComplZero q f (unitsToComplZero z) = f (unitsToComplZero (q * z)) := by
-  have hmul : (q : ℂ)⁻¹ * (z : ℂ)⁻¹ = (((q * z)⁻¹ : ℂˣ) : ℂ) := by simp [mul_comm]
-  suffices f ((invChartDiffeomorph (⊤ : ℕ∞)).symm ((q : ℂ)⁻¹ * (z : ℂ)⁻¹)) =
-      f (unitsToComplZero (q * z)) by
-    rw [← complZeroEquivPlane.symm_apply_apply (rescaleComplZero q f),
-      complZeroEquivPlane_rescaleComplZero, complZeroEquivPlane_symm_apply, rescalePlane_apply,
-      complZeroEquivPlane_apply]
-    simpa
-  rw [hmul, invChartDiffeomorph_symm_coe_units, inv_inv]
+  have heval (g : MeromorphicFunction (complZero ℂ)) (w : ℂˣ) :
+      complZeroEquivPlane g (↑(w⁻¹) : ℂ) = g (unitsToComplZero w) := by
+    rw [complZeroEquivPlane_apply, invChartDiffeomorph_symm_coe_units, inv_inv]
+  rw [← heval, complZeroEquivPlane_rescaleComplZero, rescalePlane_apply, ← heval f]
+  simp [mul_comm]
 
 /-- Rescaling on `OnePoint.complZero ℂ` fixes the value at infinity. -/
 @[simp]

@@ -140,4 +140,10 @@ theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAs
 
 end Pi
 
+/-- Entrywise maps preserve a commuting square of functions. -/
+theorem map_map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
+    {φ : R → S} {σ : R → R} {τ : S → S} (hc : ∀ x, φ (σ x) = τ (φ x)) :
+    (H.map σ).map φ = (H.map φ).map τ :=
+  Matrix.ext fun i j ↦ hc (H i j)
+
 end Matrix
