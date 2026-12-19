@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Completion.Ramification
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 
 import Mathlib.FieldTheory.Minpoly.Field
@@ -37,6 +38,15 @@ When `F / K` is algebraic, every infinite place of `K` has an absolute value of 
 only finitely many do (`NumberField.finite_setOf_liesOver_infinitePlace`), and accordingly only
 finitely many infinite places of `F` lie over `v` (`NumberField.InfinitePlace.finite_placesOver`).
 
+The local degree over `K` of an infinite place of `F` is `1` at an unramified place and `2` at a
+ramified place (`NumberField.InfinitePlace.localDegree`). It is the degree of the extension of
+completions (`NumberField.InfinitePlace.finrank_completion_eq_localDegree`).
+
+## Main definitions
+
+* `NumberField.InfinitePlace.localDegree`: the local degree of an infinite place of `F` over `K`,
+  the infinite counterpart of `NumberField.FinitePlace.localDegree`.
+
 ## Main results
 
 * `NumberField.isInfinitePlace_of_liesOver`: an absolute value on `F` lying over an infinite place
@@ -53,6 +63,8 @@ finitely many infinite places of `F` lie over `v` (`NumberField.InfinitePlace.fi
   finiteness (for finite field extensions) of `{w : AbsoluteValue F ℝ | w.LiesOver v.1}`.
 * `NumberField.InfinitePlace.finite_placesOver`: in a finite field extension, finitely many
   infinite places lie over `v`.
+* `NumberField.InfinitePlace.finrank_completion_eq_localDegree`: the local degree is the degree of
+  the extension of completions.
 
 ## References
 
@@ -173,6 +185,43 @@ theorem InfinitePlace.finite_placesOver [Module.Finite K F] (v : InfinitePlace K
 form a finite type. -/
 instance [Module.Finite K F] (v : InfinitePlace K) : Finite (v.placesOver F) :=
   (InfinitePlace.finite_placesOver v).to_subtype
+
+namespace InfinitePlace
+
+open scoped Classical in
+variable (K) in
+/-- The local degree of an infinite place over `K`: `1` at a place unramified over `K`, and `2` at
+a ramified place. -/
+noncomputable def localDegree (w : InfinitePlace F) : ℕ :=
+  if w.IsUnramified K then 1 else 2
+
+/-- The local degree at a place unramified over `K` is `1`. -/
+@[simp]
+theorem localDegree_of_isUnramified {w : InfinitePlace F} (h : w.IsUnramified K) :
+    w.localDegree K = 1 :=
+  ite_eq_left h
+
+/-- The local degree at a place ramified over `K` is `2`. -/
+theorem localDegree_of_isRamified {w : InfinitePlace F} (h : w.IsRamified K) :
+    w.localDegree K = 2 :=
+  ite_eq_right h
+
+/-- Every local degree is positive. -/
+theorem localDegree_pos (w : InfinitePlace F) : 0 < w.localDegree K := by
+  rcases w.isUnramified_or_isRamified (k := K) with h | h
+  · rw [localDegree_of_isUnramified h]; exact Nat.one_pos
+  · rw [localDegree_of_isRamified h]; exact Nat.two_pos
+
+/-- The local degree is the degree of the extension of completions. -/
+theorem finrank_completion_eq_localDegree (v : InfinitePlace K) (w : InfinitePlace F)
+    [w.LiesOver v] [Algebra v.Completion w.Completion]
+    [IsScalarTower K v.Completion w.Completion] [ContinuousSMul v.Completion w.Completion] :
+    Module.finrank v.Completion w.Completion = w.localDegree K := by
+  rcases w.isUnramified_or_isRamified (k := K) with h | h
+  · rw [IsUnramified.finrank_eq_one v h, localDegree_of_isUnramified h]
+  · rw [IsRamified.finrank_eq_two v h, localDegree_of_isRamified h]
+
+end InfinitePlace
 
 end Field
 
