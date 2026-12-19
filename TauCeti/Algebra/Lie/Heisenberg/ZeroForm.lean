@@ -23,6 +23,13 @@ differential-algebra vertex algebra for the creation translation derivation. Thi
 rational structure is needed to state that existing construction, not for the preceding
 zero-form product statements.
 
+The zero-form native vertex morphisms are exactly Fock algebra homomorphisms
+intertwining translation, by `formalVertexAxiomsZeroHomEquiv`. This correspondence
+retains only the native `HasUniqueDiv` premise and does not require rational scalars.
+The two coercion lemmas expose the original vertex state map and the supplied
+algebra state map in the forward and inverse directions.
+
+
 The zero-level oscillator and normal-ordered field formulas are based on Fedor K. Popov
 and Leonardo Rastelli, VOA/Examples/HeisenbergFock.lean and HeisenbergVertex.lean,
 revision faedf8eb9e3fe275d3ac09e645aac694e496e965. The complete identification below
@@ -57,6 +64,16 @@ private theorem mulLeft_comp_ncoeff_bosonField_zero (h : H)
     rw [modeOperator_negSucc]
     ext p
     simp [LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_left_comm]
+
+/-- At zero bilinear form, every pair of free boson fields has locality order zero. -/
+theorem isLocalOfOrder_bosonField_zero (h k : H) :
+    (bosonField (0 : LinearMap.BilinForm R H) h).IsLocalOfOrder
+      (bosonField (0 : LinearMap.BilinForm R H) k) 0 := by
+  apply isLocalOfOrder_zero_iff.2
+  intro m n
+  rw [commute_iff_eq, ← sub_eq_zero, ncoeff_bosonField, ncoeff_bosonField,
+    modeOperator_commutator _ LinearMap.BilinForm.isSymm_zero]
+  simp
 
 section Products
 
@@ -115,7 +132,102 @@ theorem ncoeff_neg_one_formalVertexAxioms_zero_apply (a b : HeisenbergFockSpace 
     simpa [A] using A.ncoeff_neg_one_field_apply_vacuum a
   rw [ncoeff_formalVertexAxioms_zero_apply, h]
 
+/-- Every two zero-form Fock states have commuting fields. -/
+theorem isLocalOfOrder_formalVertexAxioms_field_zero
+    (a b : HeisenbergFockSpace R H) :
+    ((formalVertexAxioms (0 : LinearMap.BilinForm R H) (by simp)).field a).IsLocalOfOrder
+      ((formalVertexAxioms (0 : LinearMap.BilinForm R H) (by simp)).field b) 0 := by
+  let A := formalVertexAxioms (0 : LinearMap.BilinForm R H) (by simp)
+  change (A.field a).IsLocalOfOrder (A.field b) 0
+  apply isLocalOfOrder_zero_iff.2
+  intro m n
+  apply (commute_iff_eq _ _).2
+  apply LinearMap.ext
+  intro q
+  change ((A.field a)[[m]]) (((A.field b)[[n]]) q) =
+    ((A.field b)[[n]]) (((A.field a)[[m]]) q)
+  have ha (x) : ((A.field a)[[m]]) x = ((A.field a)[[m]]) 1 * x :=
+    ncoeff_formalVertexAxioms_zero_apply a x m
+  have hb (x) : ((A.field b)[[n]]) x = ((A.field b)[[n]]) 1 * x :=
+    ncoeff_formalVertexAxioms_zero_apply b x n
+  rw [ha (((A.field b)[[n]]) q), hb (((A.field a)[[m]]) q), ha q, hb q]
+  ring
+
 end Products
+
+section ZeroHom
+
+variable {H' : Type*} [AddCommGroup H'] [Module R H']
+  [HasUniqueDiv (HeisenbergFockSpace R H)] [HasUniqueDiv (HeisenbergFockSpace R H')]
+
+private theorem map_zero_field_of_translation
+    (φ : HeisenbergFockSpace R H →ₐ[R] HeisenbergFockSpace R H')
+    (hφ : ∀ p, φ (translation p) = translation (φ p))
+    (p q : HeisenbergFockSpace R H) (n : ℤ) :
+    φ ((((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field p)[[n]]) q) =
+      (((formalVertexAxioms (0 : LinearMap.BilinForm R H') ⟨fun _ _ ↦ by simp⟩).field (φ p))[[n]])
+        (φ q) := by
+  rcases le_or_gt 0 n with hn | hn
+  · simp only [ncoeff_formalVertexAxioms_zero_apply_of_nonneg _ _ _ hn, map_zero]
+  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
+    conv_lhs => rw [ncoeff_formalVertexAxioms_zero_apply, map_mul]
+    conv_rhs => rw [ncoeff_formalVertexAxioms_zero_apply]
+    congr 1
+    apply (nsmul_right_inj k.factorial_ne_zero).mp
+    rw [← map_nsmul]
+    let A := formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩
+    let A' := formalVertexAxioms (0 : LinearMap.BilinForm R H') ⟨fun _ _ ↦ by simp⟩
+    have hp := A.factorial_smul_ncoeff_field_apply_vacuum p k
+    have hp' := A'.factorial_smul_ncoeff_field_apply_vacuum (φ p) k
+    rw [formalVertexAxioms_vacuum, formalVertexAxioms_translation] at hp hp'
+    rw [hp, hp']
+    simpa [FunLike.coe_pow_eq_iterate] using (Function.Semiconj.iterate_right hφ k).eq p
+
+/-- Morphisms of zero-form Heisenberg vertex algebras are exactly Fock algebra homomorphisms
+intertwining translation. The canonical reconstruction needs only uniqueness of
+additive division. -/
+def formalVertexAxiomsZeroHomEquiv :
+    (formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).Hom
+      (formalVertexAxioms (0 : LinearMap.BilinForm R H') ⟨fun _ _ ↦ by simp⟩) ≃
+        {φ : HeisenbergFockSpace R H →ₐ[R] HeisenbergFockSpace R H' //
+          ∀ p, φ (translation p) = translation (φ p)} where
+  toFun f :=
+    ⟨AlgHom.ofLinearMap (f : HeisenbergFockSpace R H →ₗ[R] HeisenbergFockSpace R H')
+      (by simpa only [formalVertexAxioms_vacuum,
+        FormalVertexAxioms.Hom.coe_toLinearMap] using f.map_vacuum)
+      (fun p q ↦ by
+        simpa only [ncoeff_neg_one_formalVertexAxioms_zero_apply,
+          FormalVertexAxioms.Hom.coe_toLinearMap] using
+          f.map_ncoeff_field_apply p q (-1)),
+      fun p ↦ by
+        change f.toLinearMap (translation p) = translation (f.toLinearMap p)
+        simpa only [formalVertexAxioms_translation,
+          FormalVertexAxioms.Hom.coe_toLinearMap, Derivation.coeFn_coe] using f.map_translation p⟩
+  invFun φ :=
+    { toLinearMap := φ.val.toLinearMap
+      map_vacuum' := by simp
+      map_ncoeff_field_apply' := map_zero_field_of_translation φ.val φ.property }
+  left_inv f := FormalVertexAxioms.Hom.ext fun _ ↦ rfl
+  right_inv φ := Subtype.ext (AlgHom.ext fun _ ↦ rfl)
+
+/-- The inverse correspondence has the supplied algebra homomorphism as its state map. -/
+@[simp]
+theorem coe_formalVertexAxiomsZeroHomEquiv_symm
+    (φ : {φ : HeisenbergFockSpace R H →ₐ[R] HeisenbergFockSpace R H' //
+      ∀ p, φ (translation p) = translation (φ p)}) :
+    ⇑(formalVertexAxiomsZeroHomEquiv.symm φ) = φ.val := (rfl)
+
+/-- The forward correspondence has the original vertex morphism as its state map. -/
+@[simp]
+theorem coe_formalVertexAxiomsZeroHomEquiv
+    (f : (formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).Hom
+      (formalVertexAxioms (0 : LinearMap.BilinForm R H') ⟨fun _ _ ↦ by simp⟩)) :
+    ⇑(formalVertexAxiomsZeroHomEquiv f).val = f := by
+  simpa only [FormalVertexAxioms.Hom.coe_toLinearMap] using
+    (show ⇑(formalVertexAxiomsZeroHomEquiv f).val = ⇑f.toLinearMap from rfl)
+
+end ZeroHom
+
 
 section Rational
 
