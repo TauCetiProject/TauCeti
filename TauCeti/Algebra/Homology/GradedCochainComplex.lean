@@ -116,9 +116,25 @@ theorem gradedCochainComplex_d_apply (p : ℤ) (x : ℳ p) :
 
 /-- The degree-`p` term of `gradedCochainComplex` is the submodule `ℳ p`, as a linear
 equivalence. -/
-noncomputable def gradedCochainComplexXEquiv (p : ℤ) :
+noncomputable abbrev gradedCochainComplexXEquiv (p : ℤ) :
     (gradedCochainComplex ℳ dM hdeg hsq).X p ≃ₗ[R] ℳ p :=
   (eqToIso (gradedCochainComplex_X p)).toLinearEquiv
+
+/-- The forward map of `gradedCochainComplexXEquiv` is the canonical equality transport. -/
+theorem gradedCochainComplexXEquiv_apply (p : ℤ)
+    (x : (gradedCochainComplex ℳ dM hdeg hsq).X p) :
+    gradedCochainComplexXEquiv p x = eqToHom (gradedCochainComplex_X p) x :=
+  by
+    rw [gradedCochainComplexXEquiv, Iso.toLinearEquiv_apply]
+    rfl
+
+/-- The inverse map of `gradedCochainComplexXEquiv` is the inverse equality transport. -/
+theorem gradedCochainComplexXEquiv_symm_apply (p : ℤ) (x : ℳ p) :
+    (gradedCochainComplexXEquiv (dM := dM) (hdeg := hdeg) (hsq := hsq) p).symm x =
+      eqToHom (gradedCochainComplex_X (dM := dM) (hdeg := hdeg) (hsq := hsq) p).symm x :=
+  by
+    rw [gradedCochainComplexXEquiv, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply]
+    rfl
 
 /-- The degree-`p` term of `gradedCochainComplex` is zero when `ℳ p` is. -/
 theorem subsingleton_gradedCochainComplex_X {p : ℤ} (hp : ℳ p = ⊥) :
@@ -318,6 +334,38 @@ theorem gradedCochainComplex_hom_ext
         gradedCochainComplexXEquiv p ((ψ.f p).hom x)) : φ = ψ := by
   ext p x
   exact (gradedCochainComplexXEquiv p).injective (Subtype.ext (h p x))
+
+/-- A degree-preserving linear equivalence commuting with the differentials induces an
+isomorphism of graded cochain complexes. -/
+noncomputable abbrev gradedCochainComplexIsoOfEquiv (e : M ≃ₗ[R] N)
+    (he : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0)
+    (hi : LinearMap.IsHomogeneous e.symm.toLinearMap 𝒩 ℳ 0)
+    (hd : ∀ x : M, dN (e x) = e (dM x)) :
+    gradedCochainComplex ℳ dM hdeg hsq ≅ gradedCochainComplex 𝒩 dN hdegN hsqN := by
+  have hdi (x : N) : dM (e.symm x) = e.symm (dN x) := by
+    apply e.injective
+    rw [LinearEquiv.apply_symm_apply, ← hd, LinearEquiv.apply_symm_apply]
+  let f := gradedCochainComplexHom (hdeg := hdeg) (hsq := hsq)
+    (hdegN := hdegN) (hsqN := hsqN) e.toLinearMap he (fun _ x ↦ hd x)
+  let g := gradedCochainComplexHom (hdeg := hdegN) (hsq := hsqN)
+    (hdegN := hdeg) (hsqN := hsq) e.symm.toLinearMap hi (fun _ x ↦ hdi x)
+  exact {
+    hom := f
+    inv := g
+    hom_inv_id := by
+      apply gradedCochainComplex_hom_ext
+      intro p x
+      simp only [f, g, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+        LinearMap.comp_apply, gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+        HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply]
+    inv_hom_id := by
+      apply gradedCochainComplex_hom_ext
+      intro p x
+      simp only [f, g, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+        LinearMap.comp_apply, gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+        HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] }
 
 /-- The cochain map induced by the identity is the identity. -/
 @[simp]
