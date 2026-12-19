@@ -895,9 +895,7 @@ variable (S : Type u) [CommRing S] [Algebra R S]
 identified with `S ⊗[R] R²`, and `Proj (Sym_S (S ⊗[R] R²))` maps to `Proj (Sym_R R²)` by extension
 of scalars. -/
 noncomputable def baseChangeProjection : projectiveLine S ⟶ projectiveLine R :=
-  (Proj.symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S (Fin 2))).hom ≫
-    (Proj.symmetricAlgebraScalarTensorIso R S (Fin 2 → R)).hom ≫
-      Proj.baseChangeProjection 𝒜 S
+  Proj.symmetricAlgebraPiBaseChangeMap R S (Fin 2) (Fin 2) (Equiv.refl _)
 
 /-- The base-change projection is the composite of the coordinate comparison and the graded
 coefficient-extension projection. -/
@@ -914,12 +912,7 @@ theorem isPullback_baseChangeProjection :
     IsPullback (baseChangeProjection R S) (projectiveLine S ↘ Spec (.of S))
       (projectiveLine R ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
   rw [SymmetricAlgebra.over_eq_projToSpec, SymmetricAlgebra.over_eq_projToSpec]
-  refine (Proj.isPullback_symmetricAlgebra_baseChange R S (Fin 2 → R)).of_iso
-    (Proj.symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S (Fin 2))).symm
-    (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, baseChangeProjection, Iso.inv_hom_id_assoc]
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, Iso.eq_inv_comp,
-      Proj.symmetricAlgebraMapIso_hom_projToSpec]
+  exact Proj.isPullback_symmetricAlgebraPiBaseChangeMap R S (Fin 2) (Fin 2) (Equiv.refl _)
 
 end BaseChange
 

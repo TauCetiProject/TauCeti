@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BaseChange
 
-import TauCeti.LinearAlgebra.TensorProduct.Pi.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 
 /-!
@@ -169,22 +169,22 @@ theorem isPullback_symmetricAlgebra_baseChange :
     ← symmetricAlgebraBaseChangeIso_hom_snd_assoc, pullback.condition]
 
 /-- The morphism of projective spaces induced by coefficient change and reindexing. -/
-noncomputable def symmetricAlgebraPiBaseChangeMap {R₀ R₁ : Type (max u v)}
-    [CommRing R₀] [CommRing R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) (f : R₀ →+* R₁) :
+noncomputable def symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
+    [CommRing R₀] [CommRing R₁] [Algebra R₀ R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) :
     Proj (homogeneousSubmodule R₁ (κ → R₁)) ⟶ Proj (homogeneousSubmodule R₀ (ι → R₀)) := by
-  let := f.toAlgebra
-  let iso := symmetricAlgebraMapIso R₁ (TensorProduct.piBaseChangeEquiv ι κ e f)
+  let iso := symmetricAlgebraMapIso R₁
+    (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)
   exact iso.hom ≫ (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
     baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁
 
 /-- Projective space with finitely many coordinates commutes with coefficient change. -/
-theorem isPullback_symmetricAlgebraPiBaseChangeMap {R₀ R₁ : Type (max u v)}
-    [CommRing R₀] [CommRing R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) (f : R₀ →+* R₁) :
-    IsPullback (symmetricAlgebraPiBaseChangeMap ι κ e f)
+theorem isPullback_symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
+    [CommRing R₀] [CommRing R₁] [Algebra R₀ R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) :
+    IsPullback (symmetricAlgebraPiBaseChangeMap R₀ R₁ ι κ e)
       (projToSpec R₁ (κ → R₁)) (projToSpec R₀ (ι → R₀))
-      (Spec.map (CommRingCat.ofHom f)) := by
-  let := f.toAlgebra
-  let iso := symmetricAlgebraMapIso R₁ (TensorProduct.piBaseChangeEquiv ι κ e f)
+      (Spec.map (CommRingCat.ofHom (algebraMap R₀ R₁))) := by
+  let iso := symmetricAlgebraMapIso R₁
+    (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)
   have hbc := isPullback_symmetricAlgebra_baseChange R₀ R₁ (ι → R₀)
   unfold symmetricAlgebraPiBaseChangeMap
   exact hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _)

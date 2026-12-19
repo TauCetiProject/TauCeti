@@ -21,23 +21,19 @@ universe u v w
 
 /-- Extend coefficients of a finite coordinate module and reindex along an equivalence. -/
 noncomputable def piBaseChangeEquiv {R₀ : Type u} {R₁ : Type w}
-    [CommSemiring R₀] [CommSemiring R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) (f : R₀ →+* R₁) :
-    let := f.toAlgebra
+    [CommSemiring R₀] [CommSemiring R₁] [Algebra R₀ R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) :
     R₁ ⊗[R₀] (ι → R₀) ≃ₗ[R₁] (κ → R₁) := by
   classical
-  let := f.toAlgebra
   let := Fintype.ofFinite ι
   exact (TensorProduct.piScalarRight R₀ R₁ R₁ ι).trans
     (LinearEquiv.piCongrLeft' R₁ (fun _ ↦ R₁) e)
 
 @[simp]
 theorem piBaseChangeEquiv_tmul_apply {R₀ : Type u} {R₁ : Type w}
-    [CommSemiring R₀] [CommSemiring R₁] {ι κ : Type v} [Finite ι] (e : ι ≃ κ)
-    (f : R₀ →+* R₁) (r : R₁) (v : ι → R₀) (k : κ) :
-    let := f.toAlgebra
-    piBaseChangeEquiv ι κ e f (r ⊗ₜ[R₀] v) k = r * f (v (e.symm k)) := by
-  let := f.toAlgebra
+    [CommSemiring R₀] [CommSemiring R₁] [Algebra R₀ R₁] {ι κ : Type v} [Finite ι] (e : ι ≃ κ)
+    (r : R₁) (v : ι → R₀) (k : κ) :
+    piBaseChangeEquiv ι κ e (r ⊗ₜ[R₀] v) k = r * algebraMap R₀ R₁ (v (e.symm k)) := by
   simp [piBaseChangeEquiv, LinearEquiv.piCongrLeft', Equiv.piCongrLeft',
-    Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
+    Algebra.smul_def, mul_comm]
 
 end TensorProduct

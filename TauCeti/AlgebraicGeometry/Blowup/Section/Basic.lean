@@ -250,8 +250,9 @@ private theorem exists_isPullback_exceptional_projSymmetricAlgebra_of_chart {d :
       (RingHom.quotientKerEquivOfRightInverse fun a ↦ congr($hcomp a))
   have hquot_comp : CommRingCat.ofHom (Ideal.Quotient.mk (s.ker.ideal V)) ≫
       CommRingCat.ofHom e_quot.toRingHom = s.appLE V W hsV.ge := by ext; simp [e_quot]
-  have hk := Proj.isPullback_symmetricAlgebraPiBaseChangeMap
-    (Fin xs.length) (Fin d) (finCongr (by simp [xs])) e_quot.toRingHom
+  letI := e_quot.toRingHom.toAlgebra
+  have hk := Proj.isPullback_symmetricAlgebraPiBaseChangeMap (Γ(X, V) ⧸ s.ker.ideal V)
+    Γ(S, W) (Fin xs.length) (Fin d) (finCongr (by simp [xs]))
   have hpasted := hk.paste_horiz <| by
     simpa only [Proj.toSpecCoeff_homogeneousSubmodule] using
       (isPullback_affineBlowupExceptionalIsoProjSymmetricAlgebra hxs hIxs).paste_horiz
