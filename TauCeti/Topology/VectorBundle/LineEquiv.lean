@@ -13,11 +13,12 @@ import TauCeti.Topology.VectorBundle.Trivialization
 /-!
 # Isomorphisms of line bundles from local frames
 
-Let `E` and `E'` be topological vector bundles over `B` with model fibre a nontrivially normed field
-`𝕜`, and `Φ b : E b →ₗ[𝕜] E' b` a family of linear maps of the fibres. Continuity of `Φ` on total
-spaces is a local question, and for lines it is decided by a single frame on each side: if near
-every point `b₀` the map `Φ` carries some section `σ` of `E`, continuous at `b₀` and nonzero there,
-to a section `σ'` of `E'` continuous at `b₀`, then `Φ` is continuous on total spaces
+Let `E` be a topological vector bundle over `B` with model fibre a nontrivially normed field `𝕜`,
+`E'` any topological vector bundle over `B`, and `Φ b : E b →ₗ[𝕜] E' b` a family of linear maps of
+the fibres. Continuity of `Φ` on total spaces is a local question, and since `E` is a line it is
+decided by a single local frame: if near every point `b₀` the map `Φ` carries some section `σ` of
+`E`, continuous at `b₀` and nonzero there, to a section `σ'` of `E'` continuous at `b₀`, then `Φ`
+is continuous on total spaces
 (`TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`). Indeed near `b₀` every
 vector is `c • σ` with a coefficient `c` continuous on the total space, read off in a
 trivialization, and `Φ` sends it to `c • σ'`. For a family of continuous linear equivalences the
@@ -31,8 +32,9 @@ zero divisor (`TauCeti.Geometry.Manifold.PontryaginThom.DivisorLine`).
 
 ## Main results
 
-* `TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`: a family of linear maps of
-  lines carrying local frames to local frames is continuous on total spaces.
+* `TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`: a family of linear maps
+  out of a line bundle carrying local frames to continuous local sections is continuous on total
+  spaces.
 -/
 
 public section
@@ -44,20 +46,21 @@ namespace TauCeti.VectorBundle
 variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B] {E : B → Type*}
   [∀ b, AddCommGroup (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
   [TopologicalSpace (TotalSpace 𝕜 E)] [FiberBundle 𝕜 E] [VectorBundle 𝕜 𝕜 E]
-variable {E' : B → Type*} [∀ b, AddCommGroup (E' b)] [∀ b, Module 𝕜 (E' b)]
-  [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace 𝕜 E')] [FiberBundle 𝕜 E']
-  [VectorBundle 𝕜 𝕜 E']
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {E' : B → Type*}
+  [∀ b, AddCommGroup (E' b)] [∀ b, Module 𝕜 (E' b)] [∀ b, TopologicalSpace (E' b)]
+  [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
 
-/-- **A map of line bundles carrying local frames to local frames is continuous.** Let `E` and `E'`
-be vector bundles with model fibre `𝕜` and `Φ b : E b →ₗ[𝕜] E' b` linear maps. Suppose that near
-every point `b₀` some section `σ` of `E`, continuous at `b₀` and nonzero there, is carried by `Φ`
-to a section `σ'` of `E'` continuous at `b₀`. Then `Φ` is continuous on total spaces. -/
+/-- **A linear map out of a line bundle carrying a local frame to continuous sections is
+continuous.** Let `E` be a vector bundle with model fibre `𝕜`, `E'` any vector bundle, and
+`Φ b : E b →ₗ[𝕜] E' b` linear maps. Suppose that near every point `b₀` some section `σ` of `E`,
+continuous at `b₀` and nonzero there, is carried by `Φ` to a section `σ'` of `E'` continuous at
+`b₀`. Then `Φ` is continuous on total spaces. -/
 theorem continuous_totalSpaceMk_of_eventually_apply_eq (Φ : ∀ b, E b →ₗ[𝕜] E' b)
     (hΦ : ∀ b₀, ∃ σ : ∀ b, E b, ∃ σ' : ∀ b, E' b,
       ContinuousAt (fun b ↦ TotalSpace.mk' 𝕜 b (σ b)) b₀ ∧
-      ContinuousAt (fun b ↦ TotalSpace.mk' 𝕜 b (σ' b)) b₀ ∧ σ b₀ ≠ 0 ∧
+      ContinuousAt (fun b ↦ TotalSpace.mk' F' b (σ' b)) b₀ ∧ σ b₀ ≠ 0 ∧
       ∀ᶠ b in 𝓝 b₀, Φ b (σ b) = σ' b) :
-    Continuous fun v : TotalSpace 𝕜 E ↦ TotalSpace.mk' 𝕜 v.proj (Φ v.proj v.snd) := by
+    Continuous fun v : TotalSpace 𝕜 E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd) := by
   refine continuous_iff_continuousAt.2 fun v₀ ↦ ?_
   obtain ⟨σ, σ', hσ, hσ', hσ₀, hΦσ⟩ := hΦ v₀.proj
   set e := trivializationAt 𝕜 E v₀.proj
@@ -79,7 +82,7 @@ theorem continuous_totalSpaceMk_of_eventually_apply_eq (Φ : ∀ b, E b →ₗ[�
   have hc : ContinuousAt c v₀ :=
     continuousAt_of_eventually_eq_smul (φ := fun v ↦ TotalSpace.mk' 𝕜 v.proj (σ v.proj))
       (hσ.comp hproj) continuousAt_id (hev.mono fun v hv ↦ by simp [← hv.1]) hσ₀
-  refine ContinuousAt.congr ((continuous_smul 𝕜 𝕜 E').continuousAt.comp
+  refine ContinuousAt.congr ((continuous_smul 𝕜 F' E').continuousAt.comp
     (hc.prodMk (hσ'.comp hproj))) ?_
   filter_upwards [hev] with v ⟨hv, hvΦ⟩
   simp only [Function.comp_apply, TotalSpace.mk', hv, map_smul, hvΦ]

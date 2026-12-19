@@ -781,14 +781,9 @@ private theorem exists_tubeRadius (hτ : IsFramedTube f τ) (hW : IsOpen W) (hZW
       ∀ hq : τ q ∈ W, q.2 ≠ 0 → ‖g ⟨τ q, hq⟩ - q.2‖ < ‖q.2‖) :
     ∃ δ > 0, ∀ x v, ‖v‖ < δ → τ (x, v) ∈ N ∧
       ∃ hq : τ (x, v) ∈ W, v ≠ 0 → ‖g ⟨τ (x, v), hq⟩ - v‖ < ‖v‖ := by
-  have hcore {q : S × ℂ} (hq : q ∈ {q : S × ℂ | q.2 = 0}) : τ q ∈ range f := by
-    obtain ⟨x, v⟩ := q
-    obtain rfl : v = 0 := hq
-    exact ⟨x, (hτ.apply_zero x).symm⟩
   have hNτ : ∀ᶠ q in 𝓝ˢ {q : S × ℂ | q.2 = 0}, τ q ∈ N :=
-    mem_nhdsSet_iff_forall.2 fun q hq ↦
-      hτ.isOpenEmbedding.continuous.continuousAt.preimage_mem_nhds
-        (mem_nhdsSet_iff_forall.1 hN _ (hcore hq))
+    (hτ.eventually_mem isOpen_interior (subset_interior_iff_mem_nhdsSet.2 hN)).mono
+      fun _ h ↦ interior_subset h
   -- By compactness of `S` the three properties hold on `S × {‖v‖ < δ}` for some `δ > 0`.
   obtain ⟨δ, hδ, hP⟩ :=
     eventually_nhdsSet_snd_eq_zero_iff.1 (hNτ.and ((hτ.eventually_mem hW hZW).and hgτ))
