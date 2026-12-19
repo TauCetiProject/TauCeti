@@ -12,6 +12,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.OrderOfElement.Basic
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Inversion and powers of conjugacy classes, and the size of a class
@@ -707,9 +708,33 @@ theorem card_carrier_mk_apply (e : M ≃* N) (a : M) :
     Nat.card (ConjClasses.mk (e a)).carrier = Nat.card (ConjClasses.mk a).carrier := by
   simpa only [Nat.card_coe_set_eq] using ncard_carrier_mk_apply e a
 
+/-- A multiplicative equivalence preserves the order of an element's centralizer.
+No finiteness assumption is needed. -/
+theorem natCard_centralizer_apply {G H : Type*} [Group G] [Group H]
+    (e : G ≃* H) (g : G) :
+    Nat.card (Subgroup.centralizer {e g}) = Nat.card (Subgroup.centralizer {g}) :=
+  (Nat.card_congr (e.centralizerMap (Set.image_singleton (f := e) (a := g))).toEquiv).symm
+
 end MulEquiv
 
+namespace IsConj
+
+/-- Conjugate elements have centralizers of the same order. No finiteness assumption is needed. -/
+theorem natCard_centralizer_eq {G : Type*} [Group G] {g h : G}
+    (hgh : IsConj g h) :
+    Nat.card (Subgroup.centralizer {g}) = Nat.card (Subgroup.centralizer {h}) := by
+  obtain ⟨c, hc⟩ := isConj_iff.mp hgh
+  simpa only [MulAut.conj_apply, hc] using ((MulAut.conj c).natCard_centralizer_apply g).symm
+
+end IsConj
+
 namespace ConjClasses
+
+/-- The chosen representative of an element's class has the same centralizer order. -/
+theorem natCard_centralizer_out {G : Type*} [Group G] (g : G) :
+    Nat.card (Subgroup.centralizer {(ConjClasses.mk g).out}) =
+      Nat.card (Subgroup.centralizer {g}) :=
+  (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mk_out _)).natCard_centralizer_eq
 
 variable {M : Type*} [Monoid M]
 

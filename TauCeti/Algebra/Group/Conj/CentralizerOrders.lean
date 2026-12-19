@@ -22,46 +22,10 @@ Every entry is positive and at most the group order, and the final entry equals 
 
 public section
 
-namespace MulAut
-
-/-- A multiplicative automorphism preserves the order of the centralizer of an element. -/
-theorem natCard_centralizer_eq_apply {G : Type*} [Group G] (φ : MulAut G) (g : G) :
-    Nat.card (Subgroup.centralizer {g}) = Nat.card (Subgroup.centralizer {φ g}) := by
-  apply Nat.card_congr
-  exact φ.toEquiv.subtypeEquiv fun x ↦ by
-    simp only [Subgroup.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
-    -- The application of the underlying equivalence `φ.toEquiv` is definitionally `φ x`.
-    change g * x = x * g ↔ φ g * φ x = φ x * φ g
-    constructor
-    · intro h
-      simpa only [map_mul] using congrArg φ h
-    · intro h
-      apply φ.injective
-      simpa only [map_mul] using h
-
-end MulAut
-
-namespace IsConj
-
-/-- Conjugate elements have centralizers of the same order. No finiteness assumption is needed. -/
-theorem natCard_centralizer_eq {G : Type*} [Group G] {g h : G}
-    (hgh : IsConj g h) :
-    Nat.card (Subgroup.centralizer {g}) = Nat.card (Subgroup.centralizer {h}) := by
-  obtain ⟨c, hc⟩ := isConj_iff.mp hgh
-  simpa only [MulAut.conj_apply, hc] using (MulAut.conj c).natCard_centralizer_eq_apply g
-
-end IsConj
-
 namespace TauCeti
 
-/-- The chosen representative of the class of an element has the same centralizer order. -/
-theorem natCard_centralizer_out {G : Type*} [Group G] (g : G) :
-    Nat.card (Subgroup.centralizer {(ConjClasses.mk g).out}) =
-      Nat.card (Subgroup.centralizer {g}) :=
-  (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mk_out _)).natCard_centralizer_eq
-
 /-- The multiset of conjugacy-class-indexed centralizer orders, retaining multiplicities. -/
-noncomputable def centralizerOrdersMultiset (G : Type*) [Group G] [Finite G] : Multiset ℕ := by
+private noncomputable def centralizerOrdersMultiset (G : Type*) [Group G] [Finite G] : Multiset ℕ := by
   let _ := Fintype.ofFinite (ConjClasses G)
   exact Finset.univ.val.map fun C : ConjClasses G ↦
     Nat.card (Subgroup.centralizer {C.out})
@@ -118,7 +82,7 @@ theorem mem_centralizerOrders_iff_exists {G : Type*} [Group G] [Finite G] {d : �
     exact ⟨C.out, hC⟩
   · rintro ⟨g, rfl⟩
     exact mem_centralizerOrders_iff.mpr
-      ⟨ConjClasses.mk g, (natCard_centralizer_out g).symm⟩
+      ⟨ConjClasses.mk g, (ConjClasses.natCard_centralizer_out g).symm⟩
 
 /-- The centralizer order of any element occurs in the sorted list. -/
 theorem natCard_centralizer_mem_centralizerOrders {G : Type*} [Group G] [Finite G] (g : G) :
