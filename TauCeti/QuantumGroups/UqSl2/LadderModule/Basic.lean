@@ -58,9 +58,10 @@ determines a unique module map from `L_m^ε` that sends `v₀` to `v`, and more 
 * `TauCeti.UqSl2.LadderModule.e_pow_smul_vec`, `f_pow_smul_vec`: the action of their powers.
 * `TauCeti.UqSl2.LadderModule.map_smul_of_vec`: commutation of a complex-linear map out of
   `L_m^ε` with an element of `UqSl2 q` can be checked on the ladder vectors.
-* `TauCeti.UqSl2.LadderModule.isSimpleModule`: `L_m^ε` is simple at a generic parameter.
-* `TauCeti.UqSl2.LadderModule.hom_ext`: at a generic parameter, module maps out of `L_m^ε` are
-  determined by their value at `v₀`.
+* `TauCeti.UqSl2.LadderModule.isSimpleModule`: `L_m^ε` is simple when `[1]_q` through `[m]_q`
+  are nonzero.
+* `TauCeti.UqSl2.LadderModule.hom_ext`: under the same finite quantum-integer condition, module
+  maps out of `L_m^ε` are determined by their value at `v₀`.
 * `TauCeti.UqSl2.LadderModule.apply_eq_basis_repr_zero_smul`: at a generic parameter, an
   invariant functional on `L_m^ε` is determined by its value at `v₀`.
 * `TauCeti.UqSl2.LadderModule.lift_vec_zero`: `lift` sends `v₀` to the given vector.
@@ -371,8 +372,9 @@ private theorem vec_mem_of_smul_mem {N : Submodule (UqSl2 q) (LadderModule q m �
     (hc : c ≠ 0) {j : ℤ} (h : c • vec q m ε j ∈ N) : vec q m ε j ∈ N :=
   (Submodule.smul_mem_iff (N.restrictScalars ℂ) hc).mp h
 
-/-- At a generic parameter, every nonzero vector of `L_m^ε` generates the whole module. -/
-private theorem span_singleton_eq_top (hq : IsGenericQuantumParameter q)
+/-- If `[1]_q` through `[m]_q` are nonzero, every nonzero vector of `L_m^ε` generates it. -/
+private theorem span_singleton_eq_top
+    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
     {x : LadderModule q m ε} (hx : x ≠ 0) : Submodule.span (UqSl2 q) {x} = ⊤ := by
   set N := Submodule.span (UqSl2 q) {x}
   -- Let `j₀` be the largest index of a nonzero coordinate of `x`.
@@ -388,8 +390,10 @@ private theorem span_singleton_eq_top (hq : IsGenericQuantumParameter q)
     · rw [smul_comm, ← vec_coe, e_pow_smul_vec, sub_self, smul_smul] at hmem
       refine vec_mem_of_smul_mem (mul_ne_zero ?_ ?_) hmem
       · exact Finsupp.mem_support_iff.mp (Finset.max'_mem _ hs)
-      · exact Finset.prod_ne_zero_iff.mpr fun i hi =>
-          mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero) (quantumInteger_ne_zero hq (by omega))
+      · apply Finset.prod_ne_zero_iff.mpr
+        intro i hi
+        have hi := Finset.mem_range.mp hi
+        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero) (hq _ (by omega) (by omega))
     · intro i _ hi
       by_cases his : i ∈ ((basis q m ε).repr x).support
       · have hlt : i < j₀ := lt_of_le_of_ne (Finset.le_max' _ i his) hi
@@ -402,15 +406,15 @@ private theorem span_singleton_eq_top (hq : IsGenericQuantumParameter q)
     have hmem : f q ^ (i : ℕ) • vec q m ε 0 ∈ N := N.smul_mem _ hv₀
     rw [f_pow_smul_vec, zero_add] at hmem
     rw [← vec_coe]
-    exact vec_mem_of_smul_mem (Finset.prod_ne_zero_iff.mpr fun l _ =>
-      quantumInteger_ne_zero hq (by omega)) hmem
+    exact vec_mem_of_smul_mem (Finset.prod_ne_zero_iff.mpr fun l hl =>
+      hq _ (by omega) (by have hlt := Finset.mem_range.mp hl; omega)) hmem
   rw [Submodule.eq_top_iff']
   intro z
   rw [← (basis q m ε).sum_repr z]
   exact N.sum_mem fun i _ => N.smul_of_tower_mem _ (hbasis i)
 
-/-- At a generic parameter, the signed ladder module `L_m^ε` is a simple `UqSl2 q`-module. -/
-theorem isSimpleModule (hq : IsGenericQuantumParameter q) :
+/-- If `[1]_q` through `[m]_q` are nonzero, the signed ladder module `L_m^ε` is simple. -/
+theorem isSimpleModule (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) :
     IsSimpleModule (UqSl2 q) (LadderModule q m ε) := by
   have : Nontrivial (LadderModule q m ε) := nontrivial_of_ne _ _ ((basis q m ε).ne_zero 0)
   refine isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨this, fun x hx z => ?_⟩
@@ -419,9 +423,10 @@ theorem isSimpleModule (hq : IsGenericQuantumParameter q) :
     exact Submodule.mem_top
   exact Submodule.mem_span_singleton.mp hz
 
-/-- At a generic parameter, a `UqSl2 q`-module map out of `L_m^ε` is determined by its value at
-the highest vector `v₀`. -/
-theorem hom_ext (hq : IsGenericQuantumParameter q) {V : Type*} [AddCommMonoid V]
+/-- If `[1]_q` through `[m]_q` are nonzero, a module map out of `L_m^ε` is determined by
+its value at the highest vector `v₀`. -/
+theorem hom_ext (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
+    {V : Type*} [AddCommMonoid V]
     [Module (UqSl2 q) V] {φ ψ : LadderModule q m ε →ₗ[UqSl2 q] V}
     (h : φ (vec q m ε 0) = ψ (vec q m ε 0)) : φ = ψ := by
   refine LinearMap.ext_on (span_singleton_eq_top hq (x := vec q m ε 0) (by simp)) ?_
@@ -545,97 +550,75 @@ section DegreeOne
 
 variable (q ε)
 
-private theorem one_actions (hq : q ^ 2 ≠ 1) :
-    e q • basis q 1 ε 0 = 0 ∧
-      e q • basis q 1 ε 1 = (ε : ℂ) • basis q 1 ε 0 ∧
-      f q • basis q 1 ε 0 = basis q 1 ε 1 := by
-  have hd : q - q⁻¹ ≠ 0 := fun h =>
-    hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
-  have h0 := vec_coe (q := q) (m := 1) (ε := ε) (0 : Fin 2)
-  have h1 := vec_coe (q := q) (m := 1) (ε := ε) (1 : Fin 2)
-  norm_num only [Fin.val_zero, Nat.cast_zero] at h0
-  norm_num only [Fin.val_one, Nat.cast_one] at h1
-  constructor
-  · simp
-  constructor
-  · rw [e_smul_basis]
-    norm_num only [Fin.val_one, Nat.cast_one, Int.cast_one, sub_self, zero_add, sub_self]
-    rw [quantumInteger_one hd, mul_one, h0]
-  · rw [f_smul_basis]
-    norm_num only [Fin.val_zero, Int.cast_zero, zero_add]
-    rw [quantumInteger_one hd, h1, one_smul]
+section SharedLadderActions
 
-private theorem one_span_singleton_eq_top (hq : q ^ 2 ≠ 1)
-    {x : LadderModule q 1 ε} (hx : x ≠ 0) : Submodule.span (UqSl2 q) {x} = ⊤ := by
-  let N := Submodule.span (UqSl2 q) {x}
-  have hmem : x ∈ N := Submodule.mem_span_singleton_self x
-  have hexp : x = (basis q 1 ε).repr x 0 • basis q 1 ε 0 +
+variable (q : ℂ) [Fact (q ≠ 0)] (m : ℕ) (ε : ℤˣ)
+
+omit [Fact (q ≠ 0)] in
+/-- Every degree-one vector is the sum of its two basis components. -/
+theorem basis_one_expansion (x : LadderModule q 1 ε) :
+    x = (basis q 1 ε).repr x 0 • basis q 1 ε 0 +
       (basis q 1 ε).repr x 1 • basis q 1 ε 1 := by
-    have hs := (basis q 1 ε).sum_repr x
-    change (∑ i : Fin 2, (basis q 1 ε).repr x i • basis q 1 ε i) = x at hs
-    rw [Fin.sum_univ_two] at hs
-    exact hs.symm
-  obtain ⟨he0, he1, hf0⟩ := one_actions q ε hq
-  have hb0 : basis q 1 ε 0 ∈ N := by
-    by_cases h1 : (basis q 1 ε).repr x 1 = 0
-    · have h0 : (basis q 1 ε).repr x 0 ≠ 0 := by
-        intro h0
-        apply hx
-        rw [hexp, h0, h1, zero_smul, zero_smul, add_zero]
-      rw [hexp, h1, zero_smul, add_zero] at hmem
-      exact (Submodule.smul_mem_iff (N.restrictScalars ℂ) h0).mp hmem
-    · have he : e q • x = ((basis q 1 ε).repr x 1 * (ε : ℂ)) • basis q 1 ε 0 := by
-        conv_lhs => rw [hexp]
-        rw [smul_add, smul_comm (e q), smul_comm (e q), he0, he1]
-        simp only [smul_zero, zero_add, smul_smul]
-      have hc : (basis q 1 ε).repr x 1 * (ε : ℂ) ≠ 0 :=
-        mul_ne_zero h1 (Int.cast_ne_zero.mpr ε.ne_zero)
-      apply (Submodule.smul_mem_iff (N.restrictScalars ℂ) hc).mp
-      rw [← he]
-      exact N.smul_mem _ hmem
-  have hb1 : basis q 1 ε 1 ∈ N := by
-    rw [← hf0]
-    exact N.smul_mem _ hb0
-  rw [Submodule.eq_top_iff']
-  intro z
-  rw [← (basis q 1 ε).sum_repr z]
-  exact N.sum_mem fun i _ => by
-    fin_cases i
-    · exact N.smul_of_tower_mem _ hb0
-    · exact N.smul_of_tower_mem _ hb1
+  rw [← Fin.sum_univ_two (fun i : Fin 2 =>
+    (basis q 1 ε).repr x i • basis q 1 ε i)]
+  exact ((basis q 1 ε).sum_repr x).symm
 
-/-- The signed degree-one ladder is simple whenever `q² ≠ 1`. -/
-private theorem isSimpleModule_one (hq : q ^ 2 ≠ 1) :
-    IsSimpleModule (UqSl2 q) (LadderModule q 1 ε) := by
-  have : Nontrivial (LadderModule q 1 ε) :=
-    nontrivial_of_ne _ _ ((basis q 1 ε).ne_zero 0)
-  refine isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨this, fun x hx z => ?_⟩
-  have hz : z ∈ Submodule.span (UqSl2 q) {x} := by
-    rw [one_span_singleton_eq_top q ε hq hx]
-    exact Submodule.mem_top
-  exact Submodule.mem_span_singleton.mp hz
+/-- F sends the highest basis vector of the degree-one ladder to its lower vector. -/
+theorem f_smul_basis_zero_one (hd : q - q⁻¹ ≠ 0) :
+    f q • basis q 1 ε 0 = basis q 1 ε 1 := by
+  rw [f_smul_basis]
+  norm_num only [Fin.val_zero, Int.cast_zero, zero_add]
+  rw [quantumInteger_one hd, one_smul]
+  exact vec_coe (1 : Fin 2)
 
-private theorem endpoint_actions (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
-    e q • x = 0 ∧ f q • x = 0 ∧ k q • x = ((ε : ℂ) * q) • x := by
-  have hcases : q = 1 ∨ q = -1 := sq_eq_one_iff.mp hq
-  have hqi : ∀ r : ℤ, quantumInteger q r = 0 := by
-    intro r
-    rcases hcases with rfl | rfl <;> simp [quantumInteger_def]
-  have he : Algebra.lsmul ℂ ℂ (LadderModule q 1 ε) (e q) = 0 := by
-    apply (basis q 1 ε).ext
+/-- E sends the lower degree-one basis vector to ε times the highest vector. -/
+theorem e_smul_basis_one_one (hd : q - q⁻¹ ≠ 0) :
+    e q • basis q 1 ε 1 = (ε : ℂ) • basis q 1 ε 0 := by
+  rw [e_smul_basis]
+  norm_num only [Fin.val_one, Nat.cast_one, Int.cast_one, sub_self, zero_add]
+  rw [quantumInteger_one hd, mul_one,
+    (show vec q 1 ε 0 = basis q 1 ε 0 from vec_coe (0 : Fin 2))]
+
+private theorem endpoint_quantumInteger_zero (hq : q ^ 2 = 1) (r : ℤ) :
+    quantumInteger q r = 0 := by
+  have hd : q - q⁻¹ = 0 := (sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mpr hq
+  rw [quantumInteger_def, hd]
+  exact div_zero _
+
+/-- E acts by zero on every signed ladder at q² = 1. -/
+theorem e_smul_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : e q • x = 0 := by
+  have he : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (e q) = 0 := by
+    apply (basis q m ε).ext
     intro i
-    simp [hqi]
-  have hf : Algebra.lsmul ℂ ℂ (LadderModule q 1 ε) (f q) = 0 := by
-    apply (basis q 1 ε).ext
+    simp only [Algebra.lsmul_coe, LinearMap.zero_apply, e_smul_basis,
+      endpoint_quantumInteger_zero q hq, mul_zero, zero_smul]
+  exact LinearMap.congr_fun he x
+
+/-- F acts by zero on every signed ladder at q² = 1. -/
+theorem f_smul_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : f q • x = 0 := by
+  have hf : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (f q) = 0 := by
+    apply (basis q m ε).ext
     intro i
-    simp [hqi]
-  have hk : Algebra.lsmul ℂ ℂ (LadderModule q 1 ε) (k q) =
-      ((ε : ℂ) * q) • LinearMap.id := by
-    apply (basis q 1 ε).ext
+    simp only [Algebra.lsmul_coe, LinearMap.zero_apply, f_smul_basis,
+      endpoint_quantumInteger_zero q hq, zero_smul]
+  exact LinearMap.congr_fun hf x
+
+/-- K is the scalar ε q^m on every degree-m signed ladder at q² = 1. -/
+theorem k_smul_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) :
+    k q • x = ((ε : ℂ) * q ^ m) • x := by
+  have hpow (i : Fin (m + 1)) : q ^ ((m : ℤ) - 2 * (i : ℤ)) = q ^ m := by
+    rw [zpow_sub₀ (Fact.out : q ≠ 0), zpow_mul]
+    norm_num only [zpow_ofNat, hq, one_zpow, one_pow, div_one, zpow_natCast]
+  have hk : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (k q) =
+      ((ε : ℂ) * q ^ m) • LinearMap.id := by
+    apply (basis q m ε).ext
     intro i
-    fin_cases i <;> rcases hcases with rfl | rfl <;> norm_num
-  exact ⟨LinearMap.congr_fun he x, LinearMap.congr_fun hf x,
-    LinearMap.congr_fun hk x⟩
+    simp only [Algebra.lsmul_coe, LinearMap.smul_apply, LinearMap.id_apply,
+      k_smul_basis, hpow]
+  exact LinearMap.congr_fun hk x
+
+
+end SharedLadderActions
 
 omit [Fact (q ≠ 0)] in
 private def projectionLinear : Module.End ℂ (LadderModule q 1 ε) :=
@@ -648,18 +631,18 @@ omit [Fact (q ≠ 0)] in
 
 private theorem projection_e (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
     projectionLinear q ε (e q • x) = e q • projectionLinear q ε x := by
-  rw [(endpoint_actions q ε hq x).1, map_zero]
-  exact (endpoint_actions q ε hq (projectionLinear q ε x)).1.symm
+  rw [e_smul_of_sq_eq_one q 1 ε hq x, map_zero]
+  exact (e_smul_of_sq_eq_one q 1 ε hq (projectionLinear q ε x)).symm
 
 private theorem projection_f (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
     projectionLinear q ε (f q • x) = f q • projectionLinear q ε x := by
-  rw [(endpoint_actions q ε hq x).2.1, map_zero]
-  exact (endpoint_actions q ε hq (projectionLinear q ε x)).2.1.symm
+  rw [f_smul_of_sq_eq_one q 1 ε hq x, map_zero]
+  exact (f_smul_of_sq_eq_one q 1 ε hq (projectionLinear q ε x)).symm
 
 private theorem projection_k (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
     projectionLinear q ε (k q • x) = k q • projectionLinear q ε x := by
-  rw [(endpoint_actions q ε hq x).2.2, map_smul]
-  exact (endpoint_actions q ε hq (projectionLinear q ε x)).2.2.symm
+  rw [k_smul_of_sq_eq_one q 1 ε hq x, map_smul]
+  exact (k_smul_of_sq_eq_one q 1 ε hq (projectionLinear q ε x)).symm
 
 /-- At q² = 1 the first basis coordinate projection is a genuine Uq endomorphism. -/
 private def degreeOneEndpointProjection (hq : q ^ 2 = 1) :
@@ -678,7 +661,7 @@ private def degreeOneEndpointProjection (hq : q ^ 2 = 1) :
 private theorem not_isSimpleModule_one (hq : q ^ 2 = 1) :
     ¬ IsSimpleModule (UqSl2 q) (LadderModule q 1 ε) := by
   intro hs
-  let := hs
+  have := hs
   have hn : degreeOneEndpointProjection q ε hq ≠ 0 := by
     intro h
     have h0 := LinearMap.congr_fun h (basis q 1 ε 0)
@@ -694,7 +677,14 @@ theorem isSimpleModule_one_iff :
   constructor
   · intro hs hq
     exact not_isSimpleModule_one q ε hq hs
-  · exact isSimpleModule_one q ε
+  · intro hq
+    apply isSimpleModule (m := 1) (ε := ε)
+    intro r hr hm
+    have hdiff : q - q⁻¹ ≠ 0 := fun h =>
+      hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
+    have hr1 : r = 1 := by omega
+    rw [hr1, quantumInteger_one hdiff]
+    exact one_ne_zero
 
 end DegreeOne
 
@@ -733,7 +723,8 @@ theorem lift_vec_zero : lift hq hv he hf (vec q m ε 0) = v := by
 include hq in
 /-- The map induced by a nonzero vector is injective. -/
 theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :=
-  have := isSimpleModule (m := m) (ε := ε) hq
+  have := isSimpleModule (m := m) (ε := ε)
+    (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
   LinearMap.injective_of_ne_zero fun h0 => hv0 <| by
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
 
@@ -758,9 +749,10 @@ theorem apply_eq_basis_repr_zero_smul
 
 /-! ### Schur's lemma and pairwise non-isomorphism -/
 
-/-- Schur's lemma for `L_m^ε`: at a generic parameter, every `UqSl2 q`-endomorphism of `L_m^ε`
+/-- If `[1]_q` through `[m]_q` are nonzero, every `UqSl2 q`-endomorphism of `L_m^ε`
 is multiplication by a unique complex scalar. -/
-theorem algebraMap_end_bijective (hq : IsGenericQuantumParameter q) :
+theorem algebraMap_end_bijective
+    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) :
     Function.Bijective (algebraMap ℂ (Module.End (UqSl2 q) (LadderModule q m ε))) :=
   have := isSimpleModule (m := m) (ε := ε) hq
   IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ

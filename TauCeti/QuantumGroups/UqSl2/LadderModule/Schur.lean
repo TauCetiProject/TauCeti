@@ -15,19 +15,20 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 /-!
 # Schur scalars for signed ladder modules
 
-At a generic parameter `q`, the signed ladder modules `L_m^ε` of `U_q(sl₂)` are simple, pairwise
-non-isomorphic for distinct `(m, ε)`, and have one-dimensional endomorphism algebras over `ℂ`.
-This file packages Schur's lemma into a uniform scalar extraction `LadderModule.schurScalar` on
-arbitrary `UqSl2 q`-linear maps `L_m^ε →ₗ[UqSl2 q] L_n^δ` as the `v₀`-coordinate of `f v₀`.
+For a signed ladder module `L_m^ε`, nonvanishing of the quantum integers from `1` through `m`
+ensures simplicity. At a generic parameter, the signed ladders are also pairwise non-isomorphic
+for distinct labels `(m, ε)`.
 
-Every intertwiner `f : L_m^ε →ₗ[UqSl2 q] L_n^δ` satisfies
-`f (vec q m ε j) = schurScalar f • vec q n δ j` for every `j : ℤ` (`apply_vec_eq_schurScalar_smul`),
-so `schurScalar` is multiplicative under composition (`schurScalar_comp`) and agrees on
-endomorphisms with `TauCeti.endAlgEquivSelfOfIsSimpleModule`
-(`endAlgEquivSelfOfIsSimpleModule_eq_schurScalar`).
+This file extracts `LadderModule.schurScalar` from the highest coordinate of an arbitrary
+`UqSl2 q`-linear map. Under the finite nonvanishing conditions for its source and target,
+`apply_vec_eq_schurScalar_smul` sends each normalized ladder vector to its Schur scalar multiple.
+The scalar formula `apply_eq_schurScalar_smul` only needs the source degree's condition, and
+`schurScalar_comp` only needs the middle degree’s finite condition.
 
-The degree-one formula `apply_eq_schurScalar_smul_one` only requires `q² ≠ 1`,
-including the fourth roots of unity.
+In degree one these formulas apply when `q² ≠ 1`, including the primitive fourth roots
+`q = ±i`. The opposite-sign theorem `hom_eq_zero_of_sign_ne_degreeOne` holds for every nonzero
+parameter, including `q = ±1`. On simple endomorphism modules, the scalar agrees with
+`TauCeti.endAlgEquivSelfOfIsSimpleModule`.
 
 ## References
 
@@ -35,6 +36,8 @@ including the fourth roots of unity.
 -/
 
 public noncomputable section
+
+open Module
 
 namespace TauCeti.UqSl2.LadderModule
 
@@ -44,91 +47,114 @@ variable {q : ℂ} [Fact (q ≠ 0)] {m n : ℕ} {ε δ : ℤˣ}
 highest weights or signs vanishes. -/
 theorem hom_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ n ∨ ε ≠ δ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : f = 0 := by
-  have := isSimpleModule (m := m) (ε := ε) hq
-  have := isSimpleModule (m := n) (ε := δ) hq
+  have := isSimpleModule (m := m) (ε := ε)
+    (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
+  have := isSimpleModule (m := n) (ε := δ)
+    (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
   exact hom_eq_zero_of_isEmpty_linearEquiv (isEmpty_linearEquiv_of_ne hq h) f
 
-private theorem apply_basis_zero_eq_zero_of_sign_ne (hd : q - q⁻¹ ≠ 0) (hε : ε ≠ δ)
+/-- Each positive coordinate is read from the preceding coordinate after applying E. -/
+private theorem e_coordinate (x : LadderModule q n δ) (i : Fin (n + 1)) (hi : i ≠ 0) :
+    (basis q n δ).repr (e q • x) ⟨(i : ℕ) - 1, by omega⟩ =
+      (basis q n δ).repr x i * ((δ : ℂ) * quantumInteger q (n - (i : ℤ) + 1)) := by
+  have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+  conv_lhs => rw [← (basis q n δ).sum_repr x, Finset.smul_sum]
+  simp only [smul_comm (e q), e_smul_basis, smul_smul, map_sum, map_smul,
+    FunLike.coe_sum, Finset.sum_apply, smul_apply, basis_repr_vec, smul_eq_mul]
+  rw [Finset.sum_eq_single i]
+  · have h : (((i : ℕ) - 1 : ℕ) : ℤ) = (i : ℤ) - 1 := by omega
+    rw [h, ite_eq_left rfl, mul_one]
+  · intro j _ hji
+    have h : (((i : ℕ) - 1 : ℕ) : ℤ) ≠ (j : ℤ) - 1 := by
+      intro h
+      apply hji
+      apply Fin.ext
+      omega
+    simp only [ite_eq_right h, mul_zero]
+  · simp
+
+/-- Nonvanishing finite quantum integers make the highest line the kernel of E. -/
+private theorem highest_line
+    (hq : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
+    (x : LadderModule q n δ) (he : e q • x = 0) :
+    x = (basis q n δ).repr x 0 • basis q n δ 0 := by
+  have hz (i : Fin (n + 1)) (hi : i ≠ 0) : (basis q n δ).repr x i = 0 := by
+    have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+    have h := e_coordinate x i hi
+    rw [he, map_zero] at h
+    simp only [FunLike.coe_zero, Pi.zero_apply] at h
+    exact (mul_eq_zero.mp h.symm).resolve_right
+      (mul_ne_zero (by exact_mod_cast δ.ne_zero) (hq _ (by omega) (by omega)))
+  apply (basis q n δ).repr.injective
+  ext i
+  by_cases hi : i = 0
+  · subst i
+    simp
+  · simp [hi, hz i hi]
+
+
+private theorem apply_basis_zero_eq_zero_of_sign_ne
+    (hq : ∀ r : ℤ, 0 < r → r ≤ 1 → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
     (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) :
     φ (basis q 1 ε 0) = 0 := by
-  let a := (basis q 1 δ).repr (φ (basis q 1 ε 0)) 0
-  let b := (basis q 1 δ).repr (φ (basis q 1 ε 0)) 1
-  have hex : φ (basis q 1 ε 0) = a • basis q 1 δ 0 + b • basis q 1 δ 1 := by
-    exact ((Fin.sum_univ_two (fun i : Fin 2 =>
-      (basis q 1 δ).repr (φ (basis q 1 ε 0)) i • basis q 1 δ i)).symm.trans
-      ((basis q 1 δ).sum_repr (φ (basis q 1 ε 0)))).symm
-  have he : e q • φ (basis q 1 ε 0) = 0 := by
+  have hex := highest_line hq (φ (basis q 1 ε 0)) (by
     rw [← φ.map_smul]
-    simp
-  have hc := congrArg (fun v => (basis q 1 δ).repr v 0) he
-  have hδ : (δ : ℂ) ≠ 0 := by exact_mod_cast δ.ne_zero
-  have hb : b = 0 := by
-    simpa [hex, smul_add, smul_comm (e q), e_smul_basis, quantumInteger_one hd,
-      (show vec q 1 δ 0 = basis q 1 δ 0 from vec_coe (0 : Fin 2)), smul_smul,
-      mul_eq_zero, hδ] using hc
+    simp)
   have hk := φ.map_smul (k q) (basis q 1 ε 0)
-  rw [k_smul_basis] at hk
-  norm_num only [Fin.val_zero, Int.mul_zero, sub_zero, zpow_one] at hk
-  rw [φ.map_smul_of_tower, hex, hb, zero_smul, add_zero] at hk
+  rw [k_smul_basis, φ.map_smul_of_tower, hex, smul_comm (k q), k_smul_basis,
+    smul_smul] at hk
+  simp only [Fin.val_zero, Nat.cast_zero, Nat.cast_one, mul_zero, sub_zero, zpow_one] at hk
   have hc := congrArg (fun v => (basis q 1 δ).repr v 0) hk
-  have ha : a = 0 := by
+  simp only [map_smul, smul_apply, Basis.repr_self, Finsupp.single_eq_same,
+    smul_eq_mul, mul_one] at hc
+  rw [mul_comm ((basis q 1 δ).repr (φ (basis q 1 ε 0)) 0)] at hc
+  have ha : (basis q 1 δ).repr (φ (basis q 1 ε 0)) 0 = 0 := by
     by_contra ha
-    have hc' : (ε : ℂ) * q * a = (δ : ℂ) * q * a := by
-      simpa [k_smul_basis, smul_comm (k q), smul_smul, mul_comm, mul_left_comm,
-        mul_assoc] using hc
-    have hs := mul_right_cancel₀ (Fact.out : q ≠ 0) (mul_right_cancel₀ ha hc')
+    have hs := mul_right_cancel₀ (Fact.out : q ≠ 0) (mul_right_cancel₀ ha hc)
     exact hε (Units.ext (by exact_mod_cast hs))
-  simpa only [ha, hb, zero_smul, add_zero] using hex
+  simpa only [ha, zero_smul] using hex
 
-/-- Away from q² = 1, every actual intertwiner between different signed degree-one ladders
-vanishes, including the coincident-spectrum parameters q² = −1. -/
-private theorem hom_eq_zero_of_sign_ne_of_degree_one_of_sq_ne (hq : q ^ 2 ≠ 1) (hε : ε ≠ δ)
+/-- Away from q² = 1, opposite degree-one signs have no intertwiners. -/
+private theorem hom_eq_zero_of_sign_ne_degreeOne_of_sq_ne (hq : q ^ 2 ≠ 1) (hε : ε ≠ δ)
     (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) : φ = 0 := by
-  have hd : q - q⁻¹ ≠ 0 := fun h =>
-    hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
-  have h0 := apply_basis_zero_eq_zero_of_sign_ne hd hε φ
-  have hf : f q • basis q 1 ε 0 = basis q 1 ε 1 := by
-    simp [quantumInteger_one hd,
-      (show vec q 1 ε 1 = basis q 1 ε 1 from vec_coe (1 : Fin 2))]
-  have h1 := φ.map_smul (f q) (basis q 1 ε 0)
-  rw [hf, h0, smul_zero] at h1
-  have h : φ.restrictScalars ℂ = (0 : LadderModule q 1 ε →ₗ[ℂ] LadderModule q 1 δ) := by
-    apply (basis q 1 ε).ext
-    intro i
-    fin_cases i <;> simp [h0, h1]
-  ext x
-  exact LinearMap.congr_fun h x
-
-private theorem k_smul_scalar_of_sq_eq_one (hq : q ^ 2 = 1)
-    (x : LadderModule q 1 ε) : k q • x = ((ε : ℂ) * q) • x := by
-  have hi : q⁻¹ = q := (sub_eq_zero.mp ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mpr hq)).symm
-  have h : Algebra.lsmul ℂ ℂ (LadderModule q 1 ε) (k q) =
-      ((ε : ℂ) * q) • (LinearMap.id : Module.End ℂ (LadderModule q 1 ε)) := by
-    apply (basis q 1 ε).ext
-    intro i
-    fin_cases i <;> simp [k_smul_basis, hi]
-  exact LinearMap.congr_fun h x
+  have hd := (not_congr (sub_inv_eq_zero_iff (Fact.out : q ≠ 0))).mpr hq
+  have hqm (r : ℤ) (hr : 0 < r) (hm : r ≤ 1) : quantumInteger q r ≠ 0 := by
+    obtain rfl : r = 1 := by omega
+    rw [quantumInteger_one hd]
+    exact one_ne_zero
+  apply hom_ext hqm
+  have hv := vec_coe (q := q) (ε := ε) (0 : Fin 2)
+  simp only [Fin.val_zero, Nat.cast_zero] at hv
+  simpa only [hv, LinearMap.zero_apply] using
+    apply_basis_zero_eq_zero_of_sign_ne hqm hε φ
 
 /-- Every actual intertwiner between different signed degree-one ladders vanishes for all
 nonzero parameters, including q = ±1 and the coincident-spectrum parameters q² = −1. -/
-theorem hom_eq_zero_of_sign_ne_of_degree_one (hε : ε ≠ δ)
+theorem hom_eq_zero_of_sign_ne_degreeOne (hε : ε ≠ δ)
     (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) : φ = 0 := by
   by_cases hq : q ^ 2 = 1
   · ext x
     have h := φ.map_smul (k q) x
-    rw [k_smul_scalar_of_sq_eq_one hq, φ.map_smul_of_tower,
-      k_smul_scalar_of_sq_eq_one hq] at h
+    rw [k_smul_of_sq_eq_one q 1 ε hq, φ.map_smul_of_tower,
+      k_smul_of_sq_eq_one q 1 δ hq] at h
+    simp only [pow_one] at h
     have hc : (((ε : ℂ) - (δ : ℂ)) * q) • φ x = 0 := by
       rw [sub_mul, sub_smul, h, sub_self]
     have hs : (ε : ℂ) ≠ (δ : ℂ) := fun h => hε (Units.ext (by exact_mod_cast h))
     exact (smul_eq_zero.mp hc).resolve_left
       (mul_ne_zero (sub_ne_zero.mpr hs) (Fact.out : q ≠ 0))
-  · exact hom_eq_zero_of_sign_ne_of_degree_one_of_sq_ne hq hε φ
+  · exact hom_eq_zero_of_sign_ne_degreeOne_of_sq_ne hq hε φ
 
 /-- The scalar attached to a `UqSl2 q`-linear map `L_m^ε → L_n^δ`, extracted as the `v₀`
 coordinate of the image of `v₀`. -/
 def schurScalar (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : ℂ :=
   (basis q n δ).repr (f (vec q m ε 0)) 0
+
+/-- The Schur scalar is the highest coordinate of the image of the highest vector. -/
+theorem schurScalar_eq_repr_apply_vec_zero
+    (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
+    schurScalar f = (basis q n δ).repr (f (vec q m ε 0)) 0 :=
+  (rfl)
 
 /-- The zero intertwiner has Schur scalar zero. -/
 @[simp] theorem schurScalar_zero :
@@ -180,19 +206,13 @@ theorem schurScalar_eq_of_apply_vec_zero
   (schurScalar_eq_of_apply_vec_zero
     ((endAlgEquivSelfOfIsSimpleModule_smul f (vec q m ε 0)).symm)).symm
 
-/-- At a generic parameter, every `UqSl2 q`-endomorphism of `L_m^ε` acts as scalar multiplication
-by its `schurScalar`. -/
-theorem apply_eq_schurScalar_smul (hq : IsGenericQuantumParameter q)
+/-- With nonvanishing quantum integers through the degree, every endomorphism acts by its
+Schur scalar. -/
+theorem apply_eq_schurScalar_smul
+    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
     (f : Module.End (UqSl2 q) (LadderModule q m ε)) (x : LadderModule q m ε) :
     f x = schurScalar f • x := by
   have := isSimpleModule (m := m) (ε := ε) hq
-  rw [← endAlgEquivSelfOfIsSimpleModule_eq_schurScalar, endAlgEquivSelfOfIsSimpleModule_smul]
-
-/-- Away from q² = 1, every signed degree-one endomorphism acts by its Schur scalar. -/
-theorem apply_eq_schurScalar_smul_one (hq : q ^ 2 ≠ 1)
-    (φ : Module.End (UqSl2 q) (LadderModule q 1 ε)) (x : LadderModule q 1 ε) :
-    φ x = schurScalar φ • x := by
-  have := (isSimpleModule_one_iff q ε).mpr hq
   rw [← endAlgEquivSelfOfIsSimpleModule_eq_schurScalar, endAlgEquivSelfOfIsSimpleModule_smul]
 
 /-- At a generic parameter, `schurScalar` vanishes between inequivalent signed ladder modules. -/
@@ -200,45 +220,63 @@ theorem schurScalar_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ 
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : schurScalar f = 0 := by
   rw [hom_eq_zero_of_ne hq h f, schurScalar_zero]
 
-/-- At a generic parameter, any `UqSl2 q`-linear map `L_m^ε → L_n^δ` sends every ladder vector
-`v_j` to `schurScalar f • v_j`. -/
-theorem apply_vec_eq_schurScalar_smul (hq : IsGenericQuantumParameter q)
+/-- With nonvanishing quantum integers through both degrees, an intertwiner preserves every
+normalized ladder vector up to its Schur scalar. -/
+theorem apply_vec_eq_schurScalar_smul
+    (hqm : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
+    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) (j : ℤ) :
     f (vec q m ε j) = schurScalar f • vec q n δ j := by
-  by_cases hmn : m = n ∧ ε = δ
-  · rcases hmn with ⟨rfl, rfl⟩; exact apply_eq_schurScalar_smul hq f (vec q m ε j)
-  · rw [hom_eq_zero_of_ne hq (by tauto) f, schurScalar_zero, LinearMap.zero_apply, zero_smul]
+  dsimp only [schurScalar]
+  have h0 := highest_line hqn (f (vec q m ε 0)) (by
+    rw [← f.map_smul]
+    simp)
+  rw [← vec_coe (0 : Fin (n + 1))] at h0
+  simp only [Fin.val_zero, Nat.cast_zero] at h0
+  cases j with
+  | negSucc j =>
+      rw [vec_eq_zero_of_neg (q := q) (m := m) (ε := ε) (j := Int.negSucc j) (by omega),
+        f.map_zero,
+        vec_eq_zero_of_neg (q := q) (m := n) (ε := δ) (j := Int.negSucc j) (by omega),
+        smul_zero]
+  | ofNat j =>
+      simp only [Int.ofNat_eq_natCast]
+      by_cases hj : j ≤ max m n
+      · have hP : (∏ i ∈ Finset.range j, quantumInteger q ((i : ℤ) + 1)) ≠ 0 := by
+          apply Finset.prod_ne_zero_iff.mpr
+          intro i hi
+          have hi' := Finset.mem_range.mp hi
+          by_cases him : (i : ℤ) + 1 ≤ m
+          · exact hqm _ (by omega) him
+          · exact hqn _ (by omega) (by omega)
+        have h := f.map_smul (TauCeti.UqSl2.f q ^ j) (vec q m ε 0)
+        rw [f_pow_smul_vec, zero_add, f.map_smul_of_tower, h0,
+          smul_comm (TauCeti.UqSl2.f q ^ j), f_pow_smul_vec, zero_add,
+          smul_smul, mul_comm, ← smul_smul] at h
+        simp only [zero_add] at h
+        have h' := congrArg
+          (fun x : LadderModule q n δ =>
+            (∏ i ∈ Finset.range j, quantumInteger q ((i : ℤ) + 1))⁻¹ • x) h
+        simpa only [smul_smul, ← mul_assoc, inv_mul_cancel₀ hP, one_mul, one_smul] using h'
+      · have hjm : m < j := lt_of_le_of_lt (le_max_left m n) (Nat.lt_of_not_ge hj)
+        have hjn : n < j := lt_of_le_of_lt (le_max_right m n) (Nat.lt_of_not_ge hj)
+        rw [vec_eq_zero_of_lt (q := q) (m := m) (ε := ε) (j := (j : ℤ))
+            (by exact_mod_cast hjm), f.map_zero,
+          vec_eq_zero_of_lt (q := q) (m := n) (ε := δ) (j := (j : ℤ))
+            (by exact_mod_cast hjn), smul_zero]
 
-/-- Away from q² = 1, an intertwiner between signed degree-one ladders sends every ladder
-vector to its Schur scalar multiple, including parameters q² = −1. -/
-theorem apply_vec_eq_schurScalar_smul_one (hq : q ^ 2 ≠ 1)
-    (f : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) (j : ℤ) :
-    f (vec q 1 ε j) = schurScalar f • vec q 1 δ j := by
-  by_cases h : ε = δ
-  · subst δ
-    exact apply_eq_schurScalar_smul_one hq f (vec q 1 ε j)
-  · rw [hom_eq_zero_of_sign_ne_of_degree_one h f, schurScalar_zero,
-      LinearMap.zero_apply, zero_smul]
-
-/-- Away from q² = 1, Schur scalars compose multiplicatively between arbitrary signed
-degree-one ladders. -/
-theorem schurScalar_comp_one (hq : q ^ 2 ≠ 1) {ζ : ℤˣ}
-    (g : LadderModule q 1 δ →ₗ[UqSl2 q] LadderModule q 1 ζ)
-    (f : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) :
-    schurScalar (g.comp f) = schurScalar g * schurScalar f := by
-  refine schurScalar_eq_of_apply_vec_zero ?_
-  rw [LinearMap.comp_apply, apply_vec_eq_schurScalar_smul_one hq f 0,
-    LinearMap.map_smul_of_tower, apply_vec_eq_schurScalar_smul_one hq g 0,
-    smul_smul, mul_comm]
-
-/-- `schurScalar` is multiplicative under composition of `UqSl2 q`-linear maps between arbitrary
-signed ladder modules. -/
-@[simp] theorem schurScalar_comp (hq : IsGenericQuantumParameter q) {p : ℕ} {ζ : ℤˣ}
+/-- With nonvanishing quantum integers through the middle degree, `schurScalar` is
+multiplicative under composition of signed ladder intertwiners. -/
+@[simp] theorem schurScalar_comp {p : ℕ} {ζ : ℤˣ}
+    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
     (g : LadderModule q n δ →ₗ[UqSl2 q] LadderModule q p ζ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
     schurScalar (g.comp f) = schurScalar g * schurScalar f := by
-  refine schurScalar_eq_of_apply_vec_zero ?_
-  rw [LinearMap.comp_apply, apply_vec_eq_schurScalar_smul hq f 0, LinearMap.map_smul_of_tower,
-    apply_vec_eq_schurScalar_smul hq g 0, smul_smul, mul_comm]
+  have h0 := highest_line hqn (f (vec q m ε 0)) (by rw [← f.map_smul]; simp)
+  rw [← vec_coe (0 : Fin (n + 1))] at h0
+  simp only [Fin.val_zero, Nat.cast_zero] at h0
+  dsimp only [schurScalar, LinearMap.comp_apply]
+  conv_lhs => rw [h0, g.map_smul_of_tower, map_smul]
+  exact mul_comm _ _
 
 end TauCeti.UqSl2.LadderModule

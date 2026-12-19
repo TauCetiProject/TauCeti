@@ -106,7 +106,9 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_vec (hq : IsGenericQuantumPara
         (clebschGordanInclusion hq j y) =
       clebschGordanDualScalar (ε := ε) (δ := δ) hq i j *
         contragredientEquiv hq (vec q _ _ l) y := by
-  rw [dualEquiv_ladderTensorDualEquiv_inclusion, apply_vec_eq_schurScalar_smul hq,
+  rw [dualEquiv_ladderTensorDualEquiv_inclusion,
+    apply_vec_eq_schurScalar_smul (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
+      (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr)),
     map_smul, LinearMap.smul_apply, smul_eq_mul]
   rfl
 
@@ -141,7 +143,9 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_projection
       clebschGordanDualScalar (ε := ε) (δ := δ) hq i j *
         contragredientEquiv hq (vec q _ _ l) (clebschGordanProjection hq j y) := by
   rw [dualEquiv_ladderTensorDualEquiv_inclusion_eq_projection hq i j hij,
-    apply_vec_eq_schurScalar_smul hq, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    apply_vec_eq_schurScalar_smul (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
+      (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr)),
+      map_smul, LinearMap.smul_apply, smul_eq_mul]
   rfl
 
 /-- The normalization coefficient is the pairing of the highest vector of the reversed
