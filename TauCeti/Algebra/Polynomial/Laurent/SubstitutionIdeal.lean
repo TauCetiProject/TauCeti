@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -121,6 +122,23 @@ theorem laurentCoeffIdeal_def :
 theorem coeff_mem_laurentCoeffIdeal {f : LaurentPolynomial R} (hf : f ∈ I.laurentSubstStableIdeal)
     (k : ℤ) : f.coeff k ∈ I.laurentCoeffIdeal :=
   Ideal.subset_span ⟨f, hf, k, rfl⟩
+
+/-- Members of the coefficient ideal are precisely finite linear combinations of
+coefficients of Laurent polynomials in the substitution-stable ideal. -/
+theorem mem_laurentCoeffIdeal_iff {x : R} :
+    x ∈ I.laurentCoeffIdeal ↔
+      ∃ c : (I.laurentSubstStableIdeal × ℤ) →₀ R,
+        (c.sum fun p a ↦ a * (p.1.val.coeff p.2)) = x := by
+  let v : I.laurentSubstStableIdeal × ℤ → R := fun p ↦ p.1.val.coeff p.2
+  have h : {c | ∃ f ∈ I.laurentSubstStableIdeal, ∃ k : ℤ, f.coeff k = c} = Set.range v := by
+    ext c
+    constructor
+    · rintro ⟨f, hf, k, rfl⟩
+      exact ⟨(⟨f, hf⟩, k), rfl⟩
+    · rintro ⟨⟨f, k⟩, rfl⟩
+      exact ⟨f.val, f.property, k, rfl⟩
+  rw [laurentCoeffIdeal_def, h]
+  exact Finsupp.mem_span_range_iff_exists_finsupp (R := R) (v := v)
 
 /-- The coefficient ideal is the least base ideal whose extension contains the stable part. -/
 theorem laurentCoeffIdeal_le_iff {J : Ideal R} :
