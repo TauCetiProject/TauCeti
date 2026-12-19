@@ -25,7 +25,7 @@ This file collects the numerical parameters of the data that these constants rea
 
 * the *clearing bound* `β_ℓ = loc_ℓ + (1 + 2t)·e′_ℓ + e_ℓ + v_ℓ(n_GL)`
   (`TauCeti.ThetaLift.ClearingParameters.clearingBound`);
-* for a descent pair of rank `r_O` and rank difference `t_O`, and for `ram, sel ≥ 0`, the
+* for a descent pair of rank `r_O` and rank difference `t_O`, and for real `ram` and `sel`, the
   valuation bound `β(O, ram, sel) = sel + 2t_O·ram + r_O·loc_ℓ + e_ℓ`
   (`TauCeti.ThetaLift.ClearingParameters.liftValuationBound`).
 
@@ -33,7 +33,7 @@ The two are related by one inequality. When `1 ≤ r_O`, `t_O ≤ t` and both `s
 most the twist allowance, the valuation bound plus `v_ℓ(n_GL)` is at most `r_O·β_ℓ`
 (`TauCeti.ThetaLift.ClearingParameters.liftValuationBound_add_le_mul_clearingBound`). The global
 budget for the clearing bounds is `TauCeti.ThetaLift.sum_clearing_cost_mul_log_le` in
-`ClearingBudget.lean`.
+`Clearing/Budget.lean`.
 
 ## Main definitions
 
@@ -130,6 +130,14 @@ theorem liftValuationBound_def (rO tO : ℕ) (ram sel : ℝ) (ℓ : ℕ) :
         denominatorError P.f P.t P.h P.oddClass P.groupOrder ℓ :=
   (rfl)
 
+/-- The inequality behind `liftValuationBound_add_le_mul_clearingBound`, for real numbers: if
+`sel ≤ a`, `t_O·ram ≤ t·a`, `0 ≤ (1 + 2t)·a + e + v` and `1 ≤ r_O`, then
+`sel + 2t_O·ram + r_O·L + e + v ≤ r_O·(L + (1 + 2t)·a + e + v)`. -/
+private theorem add_le_mul_of_le {sel ram a L e v t tO rO : ℝ} (hsel : sel ≤ a)
+    (hram : tO * ram ≤ t * a) (hrest : 0 ≤ (1 + 2 * t) * a + e + v) (hrO : 1 ≤ rO) :
+    sel + 2 * tO * ram + rO * L + e + v ≤ rO * (L + (1 + 2 * t) * a + e + v) := by
+  nlinarith only [hsel, hram, hrest, hrO]
+
 /-- Let `1 ≤ r_O`, `t_O ≤ t`, and let `sel` and `ram` be at most the twist allowance `e′_ℓ`.
 Then `β(O, ram, sel) + v_ℓ(n_GL) ≤ r_O·β_ℓ`. Neither `sel` nor `ram` needs to be nonnegative.
 The condition `r_O ≤ r` of the original is not needed either. -/
@@ -138,19 +146,14 @@ theorem liftValuationBound_add_le_mul_clearingBound {ℓ rO tO : ℕ} (hrO : 1 �
     (hram : ram ≤ twistAllowance P.f P.r P.groupOrder ℓ) :
     P.liftValuationBound rO tO ram sel ℓ + P.groupOrder.factorization ℓ ≤
       rO * P.clearingBound ℓ := by
-  set a := twistAllowance P.f P.r P.groupOrder ℓ
-  set e : ℝ := (denominatorError P.f P.t P.h P.oddClass P.groupOrder ℓ : ℝ)
-  set v : ℝ := (P.groupOrder.factorization ℓ : ℝ)
-  have ha : 0 < a := twistAllowance_pos _ _ _ _
-  have hrO' : (1 : ℝ) ≤ rO := by exact_mod_cast hrO
-  have htO' : (tO : ℝ) ≤ P.t := by exact_mod_cast htO
-  have hram' : (tO : ℝ) * ram ≤ P.t * a := by
-    calc
-      (tO : ℝ) * ram ≤ tO * a := mul_le_mul_of_nonneg_left hram (Nat.cast_nonneg _)
-      _ ≤ P.t * a := mul_le_mul_of_nonneg_right htO' ha.le
-  have hrest : 0 ≤ (1 + 2 * (P.t : ℝ)) * a + e + v := by positivity
+  have ha := twistAllowance_pos P.f P.r P.groupOrder ℓ
   rw [liftValuationBound_def, clearingBound_def]
-  nlinarith only [hsel, hram', hrest, hrO']
+  refine add_le_mul_of_le hsel ?_ (by positivity) (by exact_mod_cast hrO)
+  calc
+    (tO : ℝ) * ram ≤ tO * twistAllowance P.f P.r P.groupOrder ℓ :=
+      mul_le_mul_of_nonneg_left hram (Nat.cast_nonneg _)
+    _ ≤ P.t * twistAllowance P.f P.r P.groupOrder ℓ :=
+      mul_le_mul_of_nonneg_right (by exact_mod_cast htO) ha.le
 
 end ClearingParameters
 
