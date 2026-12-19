@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.RealTree.Basic
+import TauCeti.GroupTheory.LambdaTree.GromovProduct
 
 /-!
 # The four-point characterization of real trees
@@ -161,19 +162,8 @@ theorem isRealTree_iff_fourPointCondition [Nonempty T] [IsGeodesicSpace T] :
 /-- The real line satisfies the four-point condition. -/
 theorem fourPointCondition_real : FourPointCondition ℝ where
   dist_add_dist_le_max x y z w := by
-    simp only [Real.dist_eq]
-    -- Up to sign, `|x - y| + |z - w|` is `(x - w) + (z - y)` when `x - y` and `z - w` have the
-    -- same sign, and `(x - z) + (w - y)` otherwise; each is bounded by one side of the maximum.
-    obtain ⟨h₃, h₃'⟩ := abs_le.1 (le_refl |x - z|)
-    obtain ⟨h₄, h₄'⟩ := abs_le.1 (le_refl |y - w|)
-    obtain ⟨h₅, h₅'⟩ := abs_le.1 (le_refl |x - w|)
-    obtain ⟨h₆, h₆'⟩ := abs_le.1 (le_refl |y - z|)
-    rcases abs_cases (x - y) with ⟨h₁, -⟩ | ⟨h₁, -⟩ <;>
-    rcases abs_cases (z - w) with ⟨h₂, -⟩ | ⟨h₂, -⟩ <;>
-    rw [h₁, h₂] <;>
-    first
-    | exact le_max_of_le_left (by linarith)
-    | exact le_max_of_le_right (by linarith)
+    simpa only [LambdaMetric.self_apply, Real.dist_eq] using
+      (LambdaMetric.isTree_self (Λ := ℝ)).four_point x y z w
 
 /-- The real line is a real tree. -/
 theorem isRealTree_real : IsRealTree ℝ :=
