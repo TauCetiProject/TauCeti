@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.NormalSubgroup.PerfectProduct
+public import TauCeti.GroupTheory.NormalSubgroup.Perfect.Product
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Simple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 
