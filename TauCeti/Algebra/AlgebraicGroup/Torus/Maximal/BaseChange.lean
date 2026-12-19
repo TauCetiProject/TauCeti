@@ -54,20 +54,6 @@ universe u
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {I : HopfIdeal k H}
 
-/-- The base change of a torus closed subgroup is a torus closed subgroup. -/
-private theorem torus_quotient_baseChangeHopfIdeal (K : Type u) [Field K] [Algebra k K]
-    (hI : torusCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient
-        ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩ I)) :
-    torusCommHopfAlgProperty K
-      (FiniteTypeCommHopfAlgCat.quotient
-        ⟨CommHopfAlgCat.baseChange (K := K) H,
-          (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I)) :=
-  (torusCommHopfAlgProperty K).prop_of_iso
-    (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).symm)
-    (hI.baseChange K)
-
 /-- The step over an algebraically closed extension: every torus containing `T_K` is `T_K`. -/
 private theorem le_of_isMaximalTorus_of_isAlgClosed [IsAlgClosed k] (K : Type u) [Field K]
     [Algebra k K] [IsAlgClosed K] (hI : IsMaximalTorus k H I)
@@ -138,11 +124,12 @@ theorem IsMaximalTorus.baseChange [IsAlgClosed k] (hI : IsMaximalTorus k H I) (K
   have hclosed (L : Type u) [Field L] [Algebra k L] [IsAlgClosed L] :
       IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
         (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I) :=
-    (isMaximalTorus_iff _ _ _).mpr ⟨torus_quotient_baseChangeHopfIdeal L hT,
+    (isMaximalTorus_iff _ _ _).mpr ⟨torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal L hT,
       fun J hJ hJI ↦ le_of_isMaximalTorus_of_isAlgClosed L hI J hJ hJI⟩
   -- Then descend from the algebraic closure to `K`.
   let e := CommHopfAlgCat.baseChangeTowerIso (E := K) k (AlgebraicClosure K) H
-  refine isMaximalTorus_of_baseChange _ _ e (torus_quotient_baseChangeHopfIdeal K hT) ?_
+  refine isMaximalTorus_of_baseChange _ _ e
+    (torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal K hT) ?_
     (hclosed (AlgebraicClosure K))
   rw [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal (E := K) k (AlgebraicClosure K) I]
   exact map_comapOfSurjective _ _ _

@@ -79,8 +79,11 @@ private theorem exists_algHom_descent
     exact hrange h
   let ψA : H →ₐ[k] MonoidAlgebra A G :=
     (AlgEquiv.ofInjective ι hι).symm.toAlgHom.comp (ψK.codRestrict ι.range fun h ↦ hψK ⟨h, rfl⟩)
-  have hψA (h : H) : ι (ψA h) = φ.hom (1 ⊗ₜ h) :=
-    congrArg Subtype.val ((AlgEquiv.ofInjective ι hι).apply_symm_apply _)
+  have hψA (h : H) : ι (ψA h) = φ.hom (1 ⊗ₜ h) := by
+    rw [← AlgEquiv.ofInjective_apply ι hι]
+    simp only [ψA, ψK, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply,
+      AlgEquiv.apply_symm_apply, AlgHom.coe_codRestrict, AlgHom.liftEquiv_symm_apply,
+      BialgHom.coe_toAlgHom]
   refine ⟨AlgHom.liftEquiv k A H _ ψA, fun z ↦ ?_⟩
   induction z using TensorProduct.inductionOn with
   | add z z' hz hz' => simp only [map_add, hz, hz']
@@ -256,7 +259,11 @@ theorem exists_surjective_kerOfSurjective_le_of_baseChange [IsAlgClosed k] [Nont
     HopfIdeal.mem_comapOfSurjective] at hy'
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective_baseChangeSelfIso_inv I,
     HopfIdeal.mem_comapOfSurjective]
-  simpa [e] using hy'
+  -- `e` is the tower isomorphism followed by `baseChangeSelfIso`, which the goal undoes.
+  have he : e.hom ≫ H.baseChangeSelfIso.inv =
+      (CommHopfAlgCat.baseChangeTowerIso (E := A) k k H).hom := by
+    simp only [e, Iso.trans_hom, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rwa [← he, CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hy'
 
 end Spreading
 

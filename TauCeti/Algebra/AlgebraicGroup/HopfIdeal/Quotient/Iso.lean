@@ -15,9 +15,16 @@ example with the coordinate ring of a split torus. The composite `H ⟶ H ⧸ I 
 surjective morphism of commutative Hopf algebras whose Hopf-ideal kernel is `I`: contravariantly,
 the closed immersion of `Spec X` with image the closed subgroup cut out by `I`.
 
+More generally, following a surjective morphism `f : H ⟶ X` by an isomorphism `e : X ≅ Y` keeps
+it surjective and does not change its Hopf-ideal kernel.
+
 ## Main declarations
 
-* `CommHopfAlgCat.mkQuotient_comp_hom_surjective`: the composite is surjective.
+* `CommHopfAlgCat.comp_iso_hom_surjective`: a surjective morphism followed by an isomorphism is
+  surjective.
+* `CommHopfAlgCat.kerOfSurjective_comp_iso_hom`: following a surjective morphism by an
+  isomorphism does not change its Hopf-ideal kernel.
+* `CommHopfAlgCat.mkQuotient_comp_hom_surjective`: the composite `H ⟶ H ⧸ I ≅ X` is surjective.
 * `CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom`: its Hopf-ideal kernel is `I`.
 -/
 
@@ -29,21 +36,36 @@ universe u v
 
 namespace CommHopfAlgCat
 
-variable {R : Type u} [CommRing R] {H X : CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
+variable {R : Type u} [CommRing R] {H X Y : CommHopfAlgCat.{v} R}
+
+/-- A surjective morphism followed by an isomorphism is surjective. -/
+theorem comp_iso_hom_surjective {f : H ⟶ X} (hf : Function.Surjective f.hom) (e : X ≅ Y) :
+    Function.Surjective (f ≫ e.hom).hom := by
+  rw [hom_comp, BialgHom.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso e.hom).2.comp hf
+
+/-- Following a surjective morphism by an isomorphism does not change its Hopf-ideal kernel. -/
+theorem kerOfSurjective_comp_iso_hom {f : H ⟶ X} (hf : Function.Surjective f.hom) (e : X ≅ Y)
+    (hs : Function.Surjective (f ≫ e.hom).hom) :
+    HopfIdeal.kerOfSurjective (f ≫ e.hom).hom hs = HopfIdeal.kerOfSurjective f.hom hf := by
+  ext x
+  rw [HopfIdeal.mem_kerOfSurjective, HopfIdeal.mem_kerOfSurjective, hom_comp,
+    BialgHom.comp_apply]
+  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso e.hom).1
+
+variable {I : HopfIdeal R H}
 
 /-- The quotient morphism by `I` followed by an isomorphism out of the quotient is surjective. -/
 theorem mkQuotient_comp_hom_surjective (e : quotient H I ≅ X) :
-    Function.Surjective (mkQuotient H I ≫ e.hom).hom := by
-  rw [hom_comp, BialgHom.coe_comp]
-  exact (ConcreteCategory.bijective_of_isIso e.hom).2.comp (mkQuotient_surjective H I)
+    Function.Surjective (mkQuotient H I ≫ e.hom).hom :=
+  comp_iso_hom_surjective (mkQuotient_surjective H I) e
 
 /-- The quotient morphism by `I` followed by an isomorphism out of the quotient has Hopf-ideal
 kernel `I`. -/
 theorem kerOfSurjective_mkQuotient_comp_hom (e : quotient H I ≅ X) :
     HopfIdeal.kerOfSurjective (mkQuotient H I ≫ e.hom).hom (mkQuotient_comp_hom_surjective e) =
-      I := by
-  ext x
-  rw [HopfIdeal.mem_kerOfSurjective, ← mkQuotient_eq_zero_iff, hom_comp, BialgHom.comp_apply]
-  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso e.hom).1
+      I :=
+  (kerOfSurjective_comp_iso_hom (mkQuotient_surjective H I) e _).trans
+    (HopfIdeal.kerOfSurjective_mkBialgHom I)
 
 end CommHopfAlgCat
