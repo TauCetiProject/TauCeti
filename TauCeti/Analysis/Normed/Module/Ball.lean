@@ -67,6 +67,8 @@ exactly when `r < R` and `0 < R` (`TauCeti.ball_sdiff_closedBall_nonempty_iff`).
 
 In a seminormed real space, no point of an open ball disjoint from `ball c r`, `r ≠ 0`, lies on
 the sphere of radius `r` about `c` (`TauCeti.norm_sub_ne_of_disjoint_ball`).
+For `x` in `closedBall c R` and `y` in `ball c R`, `‖x - c‖ ‖y - c‖ < R ^ 2`
+(`TauCeti.norm_sub_mul_norm_sub_lt_sq`).
 
 A set on which `1 + ‖ξ‖ ^ 2 ≤ b R ^ 2`, `R ≥ 0`, lies in the closed ball of radius `√b R` about
 zero (`TauCeti.subset_closedBall_of_one_add_norm_sq_le`).
@@ -434,6 +436,21 @@ theorem norm_sub_ne_of_disjoint_ball {x c c' : E} {r r' : ℝ} (hr : r ≠ 0)
   exact Set.disjoint_left.1 hd' (mem_closedBall_iff_norm.2 hxc.le) hx
 
 end DisjointBall
+
+section NormMul
+
+variable {E : Type*} [SeminormedAddCommGroup E]
+
+/-- For `x` in the closed ball `Metric.closedBall c R` and `y` in the open ball
+`Metric.ball c R`, `‖x - c‖ ‖y - c‖ < R ^ 2`. -/
+theorem norm_sub_mul_norm_sub_lt_sq {c x y : E} {R : ℝ} (hx : x ∈ Metric.closedBall c R)
+    (hy : y ∈ Metric.ball c R) : ‖x - c‖ * ‖y - c‖ < R ^ 2 := by
+  rw [Metric.mem_closedBall, dist_eq_norm] at hx
+  rw [Metric.mem_ball, dist_eq_norm] at hy
+  rw [sq]
+  exact mul_lt_mul' hx hy (norm_nonneg _) ((norm_nonneg _).trans_lt hy)
+
+end NormMul
 
 section JapaneseBracket
 
