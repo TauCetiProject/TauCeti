@@ -369,10 +369,10 @@ theorem cast_devRayInt_add_one {R : Type*} [CommRing R] {n : ℕ}
   simpa [Function.comp_def] using
     Matrix.comp_vec2 (Int.cast : ℤ → R) (-1) (-affineWeight d z)
 
-/-- For `1 < n` and `p ∈ openStar z`, the developing map applies `devMatrixInt d z` to the
+/-- For `n ≠ 1` and `p ∈ openStar z`, the developing map applies `devMatrixInt d z` to the
 chart coordinates of the projected point `p.proj n` at the ray `(z : ZMod n)`. -/
 theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRing R] [LT R]
-    (hn : 1 < n) (d : ZMod n → ℤ) (z : ℤ) {p : LiftedConePoint R}
+    (hn : n ≠ 1) (d : ZMod n → ℤ) (z : ℤ) {p : LiftedConePoint R}
     (hp : p ∈ LiftedConePoint.openStar z) :
     developingMap d p =
       ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ
@@ -380,7 +380,7 @@ theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRi
   have hray_self := cast_devRayInt (R := R) d z
   have hray_pred := cast_devRayInt_sub_one (R := R) d z
   have hray_succ := cast_devRayInt_add_one (R := R) d z
-  rw [affineWeight_of_ne_one (by omega)] at hray_succ
+  rw [affineWeight_of_ne_one hn] at hray_succ
   rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩
   · simp [chart_ray_self hn, hray_self, mul_comm]
   · simp [hray_pred, hray_self, mul_comm]
