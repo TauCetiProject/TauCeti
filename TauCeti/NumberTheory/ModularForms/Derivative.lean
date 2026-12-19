@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+
 /-!
 # The normalized derivative in a cusp coordinate
 
@@ -39,8 +41,7 @@ theorem analyticAt_serreDerivative_comp_ofComplex (k : ℂ) {F : ℍ → ℂ} {z
     (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
     AnalyticAt ℂ (serreDerivative k F ∘ ofComplex) z := by
   have hD := analyticAt_normalizedDerivOfComplex_comp_ofComplex hz hF
-  have hE := (UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable).analyticOnNhd
-    isOpen_upperHalfPlaneSet z hz
+  have hE := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex E2_mdifferentiable hz
   have hA : AnalyticAt ℂ (fun w ↦ (normalizedDerivOfComplex F ∘ ofComplex) w -
       (k * 12⁻¹) * (EisensteinSeries.E2 ∘ ofComplex) w * (F ∘ ofComplex) w) z :=
     hD.sub ((analyticAt_const.mul hE).mul hF)
