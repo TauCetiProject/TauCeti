@@ -335,6 +335,12 @@ theorem ricciTensor_leviCivitaConnection_rescale_const (x : M) :
   simp only [CovariantDerivative.ricciTensor_apply,
     curvatureTensor_leviCivitaConnection_rescale_const g hc x]
 
+/-- Multiplying a smooth metric by a positive constant does not change its Ricci tensor. -/
+@[simp]
+theorem ricciTensor_rescale_const (x : M) :
+    (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).ricciTensor x = g.ricciTensor x := by
+  simpa only [ricciTensor_def] using ricciTensor_leviCivitaConnection_rescale_const g hc x
+
 /-- **Scaling of scalar curvature.** Multiplying a smooth metric by a positive constant `c`
 multiplies its scalar curvature by `c⁻¹`. -/
 @[simp]
