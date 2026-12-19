@@ -118,10 +118,10 @@ private theorem coroot_coordinate (α : Fin 48) (i : Fin 26) :
         f4ModularChevalleyBasis.repr x
           (Sum.inr ((F4.lieBasis valid_F4).baseSupportEquiv j)))
         (f4ModularCoroot_eq_sum_simple α)
-      simpa only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-        Finsupp.smul_apply, f4ModularSimpleCoroot_eq_basis, Module.Basis.repr_self,
+      simpa only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+        smul_apply, f4ModularSimpleCoroot_eq_basis, Module.Basis.repr_self,
         Finsupp.single_apply, Sum.inr.injEq, Equiv.apply_eq_iff_eq, smul_eq_mul,
-        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true] using hsum
+        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true] using hsum
     simp only [f4ShortRootBasisCoordinate_symm_inr, hcoord]
     fin_cases k <;> simp
 
@@ -192,13 +192,13 @@ private theorem f4ShortRootBracketMatrix_cartan_root (k : Fin 2) (β : F4ShortRo
   classical
   rw [f4ShortRootBracketMatrix_apply, coe_f4ShortRootLieIdealBasis_symm_inr,
     coe_f4ShortRootLieIdealBasis_symm_inl, f4Modular_lie_simpleCoroot_rootVector]
-  simp only [map_smul, Finsupp.smul_apply]
+  simp only [map_smul, smul_apply]
   have hv := congrArg (fun x : f4ModularChevalleyLieAlgebra =>
     f4ModularChevalleyBasis.repr x (f4ShortRootBasisCoordinate i))
       (coe_f4ShortRootLieIdealBasis_symm_inl β)
   rw [← hv, ← f4ShortRootLieIdealBasis_repr_apply, Module.Basis.repr_self]
   rw [f4SimplyConnectedRootDatum_pairing, f4Coroot_castAdd, dotProduct_single_one]
-  fin_cases k <;> simp [Finsupp.single_apply, eq_comm]
+  fin_cases k <;> simp [Finsupp.single_apply]
 
 /-- In characteristic two the root--Cartan entries equal the Cartan--root entries. -/
 private theorem f4ShortRootBracketMatrix_root_cartan (α : F4ShortRootIndex) (k : Fin 2)
@@ -212,7 +212,7 @@ private theorem f4ShortRootBracketMatrix_root_cartan (α : F4ShortRootIndex) (k 
     simp only [f4ShortRootBracketMatrix_apply]
     have h := lie_skew (f4ShortRootLieIdealBasis a : f4ModularChevalleyLieAlgebra)
       (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra)
-    simpa only [map_neg, Finsupp.neg_apply, CharTwo.neg_eq] using
+    simpa only [map_neg, neg_apply, CharTwo.neg_eq] using
       congrArg (fun x : f4ModularChevalleyLieAlgebra =>
         f4ModularChevalleyBasis.repr x (f4ShortRootBasisCoordinate i)) h.symm
   exact (hsymm _ _).trans (f4ShortRootBracketMatrix_cartan_root k α i)
@@ -223,7 +223,7 @@ private theorem f4ShortRootBracketMatrix_cartan_cartan (k l : Fin 2) (i : Fin 26
         (f4ShortRootWeightIndexEquiv.symm (Sum.inr l)) = 0 := by
   rw [f4ShortRootBracketMatrix_apply, coe_f4ShortRootLieIdealBasis_symm_inr,
     coe_f4ShortRootLieIdealBasis_symm_inr,
-    f4Modular_lie_simpleCoroot_simpleCoroot_eq_zero, map_zero, Finsupp.zero_apply]
+    f4Modular_lie_simpleCoroot_simpleCoroot_eq_zero, map_zero, zero_apply]
 
 /-- The abstract bracket tensor is exactly the computable coefficient function after
 reindexing its two inputs by the short-root and Cartan labels. -/

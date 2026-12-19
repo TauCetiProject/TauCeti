@@ -499,7 +499,7 @@ lemma chainFiltrationι_comp_extendMap (q : ℤ) :
         G.map (TopPair.ofSubset (X' q)).map := by
     simp only [Category.assoc, ← α.naturality, ← F.map_comp_assoc, TopPair.Hom.w,
       TopPair.ofSubsetMap_fst]
-    exact (F.map_comp_assoc _ _ _).symm
+    rfl
   -- The ambient space of the pair `(Y, X q)` is `Y` only up to definitional unfolding, which
   -- blocks `simp` and `rw` with `extendMap_comp`; apply it on both sides of `h` explicitly.
   exact (extendMap_comp _ _ _).symm.trans <|
@@ -605,6 +605,30 @@ lemma chainFiltrationMap_comp [∀ P : TopPair.{w}, Mono (H.map P.map)] (β : G 
     CochainComplex.filtrationFunctorMap_comp _ _ (factors_chainFiltration α g hg)
       (factors_chainFiltration β g' hg')]
 
+/-- The maps on chain filtrations induced by `g` commute with the comparison induced by `α`. -/
+@[reassoc]
+lemma chainFiltrationMap_naturality :
+    chainFiltrationMap (𝟙 F) hX hX' g hg ≫ chainFiltrationMap α hX' hX' (𝟙 Y') (fun _ _ h ↦ h) =
+      chainFiltrationMap α hX hX (𝟙 Y) (fun _ _ h ↦ h) ≫ chainFiltrationMap (𝟙 G) hX hX' g hg := by
+  have h₁ := chainFiltrationMap_comp (𝟙 F) hX hX' hX' g hg α (𝟙 Y') (fun _ _ h ↦ h) hg
+  have h₂ := chainFiltrationMap_comp α hX hX hX' (𝟙 Y) (fun _ _ h ↦ h) (𝟙 G) g hg hg
+  simp only [Category.id_comp, Category.comp_id] at h₁ h₂
+  exact h₁.symm.trans h₂
+
+/-- On spectral sequences the comparison induced by `α` is natural in filtered spaces. -/
+@[reassoc]
+lemma spectralSequenceMap_chainFiltrationMap_naturality :
+    spectralSequenceMap coreE₂Cohomological
+        (CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 F) hX hX' g hg)) ≫
+      spectralSequenceMap coreE₂Cohomological (CochainComplex.spectralObjectMap
+        (chainFiltrationMap α hX' hX' (𝟙 Y') fun _ _ h ↦ h)) =
+    spectralSequenceMap coreE₂Cohomological (CochainComplex.spectralObjectMap
+        (chainFiltrationMap α hX hX (𝟙 Y) fun _ _ h ↦ h)) ≫
+      spectralSequenceMap coreE₂Cohomological
+        (CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 G) hX hX' g hg)) := by
+  simp only [← spectralSequenceMap_comp, ← CochainComplex.spectralObjectMap_comp,
+    chainFiltrationMap_naturality]
+
 /-- **The morphism of spectral objects of filtered spaces on the abutment.** Under the
 identifications `TauCeti.chainFiltrationAbutmentIso` of the abutments in degree `-n` with the
 homology `Hₙ(F Y)` and `Hₙ(G Y')`, the morphism of spectral objects induced by `α` and `g` is the
@@ -681,7 +705,7 @@ lemma cokernel_map_chainFiltrationMap_comp {a b : ℤ} (f : (a : EInt) ⟶ b) :
       (congrArg (_ ≫ _ ≫ ·)
       ((congrArg (_ ≫ ·) ((extendMap_comp _ _ _).symm.trans <|
         (congrArg (extendMap · _) (cokernel.π_desc _ _ _).symm).trans
-          (extendMap_comp _ _ _))).trans (Category.assoc _ _ _).symm)).trans
+          (extendMap_comp _ _ _))))).trans
         (π_chainFiltrationCokernelFiltrationFunctorMapIso_hom_assoc F hX f _).symm
 
 /-- **The comparison of the spectral sequences of a filtered space on the first page.** Under the

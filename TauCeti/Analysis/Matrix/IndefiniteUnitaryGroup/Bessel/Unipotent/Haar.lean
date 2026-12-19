@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FreeEntries
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BesselInclusion
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.LevelDilation
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion

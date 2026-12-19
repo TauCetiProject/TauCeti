@@ -123,7 +123,7 @@ theorem norm_le_rademacherMaximalFunction (f : ℕ → Ω → E) {j N : ℕ} (hj
 /-- The Rademacher maximal function increases with the horizon. -/
 theorem rademacherMaximalFunction_monotone (f : ℕ → Ω → E) (ω : Ω) :
     Monotone fun N ↦ rademacherMaximalFunction 𝕜 f N ω := fun _ _ hMN ↦
-  rademacherMaximalNorm_comp_le (Fin.castLE_injective (Nat.succ_le_succ hMN))
+  (Fin.castLE_injective (Nat.succ_le_succ hMN)).rademacherMaximalNorm_comp_le
     (fun j : Fin (_ + 1) ↦ f j ω)
 
 /-- The running maximum `max_(j ≤ N) ‖fⱼ‖` is at most the Rademacher maximal function. -/

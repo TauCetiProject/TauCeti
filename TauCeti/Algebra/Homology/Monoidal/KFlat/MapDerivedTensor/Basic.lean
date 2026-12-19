@@ -173,9 +173,10 @@ lemma mapDerivedTensorComparison_fac_app_app (K L : CochainComplex C ℤ) :
       (DerivedCategory.Q.obj L) ≫ F.mapDerivedCategory.map
         (((TauCeti.derivedTensorCounit C).app K).app L) =
       ((derivedTensorOfMapToCochain F χ).app K).app L := by
-  simpa only [NatTrans.comp_app, whiskeringLeft₂_obj_obj_map_app_app,
-    mapDerivedTensorCounit_app_app] using
-      congr(($(F.mapDerivedTensorComparison_fac χ).app K).app L)
+  simpa only [mapDerivedTensorComparison, mapDerivedTensorCounit_app_app] using
+    leftDerived₂_fac_app_app (mapDerivedTensor F) (mapDerivedTensorCounit F)
+      (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) (derivedTensorOfMap F)
+      (derivedTensorOfMapToCochain F χ) K L
 
 /-- The counit equation uniquely determines the canonical comparison. -/
 lemma mapDerivedTensorComparison_unique (γ : derivedTensorOfMap F ⟶ mapDerivedTensor F)
@@ -248,24 +249,18 @@ theorem isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map
         CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P) ∧
         ∀ L : CochainComplex C ℤ, L.IsKFlat → QuasiIso ((χ.app P).app L)) :
     IsIso (F.mapDerivedTensorComparison χ) := by
-  have hmodels (K L : CochainComplex C ℤ) :
-      IsIso (((F.mapDerivedTensorComparison χ).app (DerivedCategory.Q.obj K)).app
-        (DerivedCategory.Q.obj L)) := by
-    obtain ⟨P, f, hf, hFP, hχ⟩ := h K
-    obtain ⟨R, g, hg, hR⟩ := L.exists_quasiIso_isKFlat_of_hasLeftResolutions
-    have := hχ R hR
-    let e := (asIso (DerivedCategory.Q.map f)).prod (asIso (DerivedCategory.Q.map g))
-    exact (NatTrans.isIso_app_iff_of_iso
-      (uncurry.map (F.mapDerivedTensorComparison χ)) e).1
-      (isIso_mapDerivedTensorComparison_app_app F χ P R)
-  have hderived (X Y : DerivedCategory C) :
-      IsIso (((F.mapDerivedTensorComparison χ).app X).app Y) := by
-    let e := (DerivedCategory.Q.objObjPreimageIso X).prod
-      (DerivedCategory.Q.objObjPreimageIso Y)
-    exact (NatTrans.isIso_app_iff_of_iso
-      (uncurry.map (F.mapDerivedTensorComparison χ)) e).1 (hmodels _ _)
-  have (X : DerivedCategory C) : IsIso ((F.mapDerivedTensorComparison χ).app X) :=
-    NatIso.isIso_of_isIso_app _
-  exact NatIso.isIso_of_isIso_app _
+  let Φ := CochainComplex.KFlat.localizerMorphism C
+  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
+  intro K
+  rw [CochainComplex.KFlat.localizerMorphism_functor, ObjectProperty.ι_obj]
+  obtain ⟨P, f, hf, hFP, hχ⟩ := h K.obj
+  -- Transport the first variable along the chosen replacement `f : P ⟶ K.obj`.
+  refine (NatTrans.isIso_app_iff_of_iso (F.mapDerivedTensorComparison χ)
+    (asIso (DerivedCategory.Q.map f))).1 ?_
+  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
+  intro L
+  rw [CochainComplex.KFlat.localizerMorphism_functor, ObjectProperty.ι_obj]
+  have := hχ L.obj ((CochainComplex.kFlat_iff L.obj).1 L.property)
+  exact isIso_mapDerivedTensorComparison_app_app F χ P L.obj
 
 end CategoryTheory.Functor

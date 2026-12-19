@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Order.Interval.Finset.Defs
+import Mathlib.Analysis.Normed.Group.Continuity
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Norms of finite sums compared through a contraction
@@ -15,6 +18,11 @@ Let `Q` be an additive map between seminormed groups that does not increase norm
 `f i` is at most the sum of the `g i` plus `n C`, where `n` is the number of terms
 (`TauCeti.norm_sum_le_norm_sum_add_card_mul`). Typical contractions are orthogonal projections
 and their complements, which compare a sum with its component in a subspace.
+
+In a locally finite linear order, every sum over an interval `(a, b]` inside `[A, B]` is the
+difference of the sums over `(A, b]` and `(A, a]`, so its extended norm is at most twice the largest
+extended norm of a sum over `(A, j]` with `j ≤ B` (`TauCeti.eNorm_sum_Ioc_le_two_mul_iSup`). This
+reduces maximal bounds for all interval sums to maximal bounds for the sums started at `A`.
 -/
 
 public section
@@ -33,5 +41,17 @@ theorem norm_sum_le_norm_sum_add_card_mul {ι E F 𝓕 : Type*} [SeminormedAddCo
         simp only [add_sub_cancel]
     _ ≤ ‖∑ i ∈ s, g i‖ + s.card * C :=
       (norm_add_le _ _).trans (add_le_add (hQ _) (norm_sum_le_of_le s h |>.trans_eq (by simp)))
+
+/-- In a locally finite linear order, every sum over an interval `(a, b]` inside `[A, B]` has
+extended norm at most twice the supremum of the extended norms of the sums over `(A, j]` with
+`j ≤ B`. -/
+theorem eNorm_sum_Ioc_le_two_mul_iSup {ι E : Type*} [LinearOrder ι] [LocallyFiniteOrder ι]
+    [SeminormedAddCommGroup E] (x : ι → E) {A B a b : ι} (hA : A ≤ a) (hB : b ≤ B) :
+    ‖∑ k ∈ Finset.Ioc a b, x k‖ₑ ≤ 2 * ⨆ j ≤ B, ‖∑ k ∈ Finset.Ioc A j, x k‖ₑ := by
+  rcases le_total a b with hab | hba
+  · rw [eq_sub_of_add_eq' (Finset.sum_Ioc_consecutive' x hA hab), two_mul]
+    exact eNorm_sub_le.trans (add_le_add (le_iSup₂_of_le b hB le_rfl)
+      (le_iSup₂_of_le a (hab.trans hB) le_rfl))
+  · simp [Finset.Ioc_eq_empty_of_le hba]
 
 end TauCeti

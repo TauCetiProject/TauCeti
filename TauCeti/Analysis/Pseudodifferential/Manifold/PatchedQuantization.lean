@@ -237,18 +237,15 @@ private theorem exists_sum_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization
         ∑ i, (e' i).chartQuantization (he' i) (φ' i) (ψ' i) (a i) := by
   choose a ha using fun i ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e i) (he i)
     (φ i) (ψ i)
-  choose φ₁ hφ₁ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (φ i).hasCompactSupport.isCompact (φ i).tsupport_subset
-  choose ψ₁ hψ₁ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (ψ i).hasCompactSupport.isCompact (ψ i).tsupport_subset
+  obtain ⟨φ₁, hφ₁⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) φ
+  obtain ⟨ψ₁, hψ₁⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ψ
   -- Enumerate the pieces by `Fin k`.
   let eqv := (Fintype.equivFin ι).symm
   refine ⟨Fintype.card ι, fun j ↦ e (eqv j), fun j ↦ he (eqv j), fun j ↦ φ₁ (eqv j),
     fun j ↦ ψ₁ (eqv j), fun j ↦ a (eqv j), ?_⟩
   rw [eqv.sum_comp fun i ↦ (e i).chartQuantization (he i) (φ₁ i) (ψ₁ i) (a i)]
   exact Finset.sum_congr rfl fun i _ ↦ ((e i).chartQuantization_eq_mulLeft_comp_comp_mulLeft
-    (he i) (ha i) (fun y hy ↦ (hφ₁ i).1.self_of_nhdsSet y hy)
-    (fun y hy ↦ (hψ₁ i).1.self_of_nhdsSet y hy)).symm
+    (he i) (ha i) (hφ₁ i) (hψ₁ i)).symm
 
 /-- **A localized classical pseudodifferential operator is a finite sum of chart quantizations.**
 Let `P` be a classical pseudodifferential operator of order `m` on a manifold modelled on `ℝⁿ` with
@@ -418,14 +415,13 @@ theorem exists_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
   have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
     IsManifold.chart_mem_maximalAtlas (c i)
   -- Cutoffs `χᵢ = 1` near `supp ρᵢ` and `ψᵢ = 1` near `supp χᵢ`, all supported in `Wᵢ`.
-  choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
-    (hW i).2.1 (hW i).2.2
-  choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (χ i).hasCompactSupport.isCompact (hW i).1
-    (hχW i) (hW i).2.2
+  choose χ _ hχ hχW using fun i ↦
+    (ρ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hW i).1.mem_nhdsSet.2 (hW i).2.1)
+  choose ψ _ hψ hψW using fun i ↦
+    (χ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) (hχW i)
   have hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (χ i) ∪ tsupport (ψ i)) :=
-    hWf.subset fun i ↦ image_mono (union_subset (hχW i) (hψW i))
+    hWf.subset fun i ↦ image_mono
+      (union_subset (subset_of_mem_nhdsSet (hχW i)) (subset_of_mem_nhdsSet (hψW i)))
   -- The pullbacks of the `ρᵢ`, read as complex functions, add up to `1`.
   have hρ' (x : M) : ∑ᶠ i, (e i).complexCutoffPullback (he i) (ρ i) 1 x = 1 := by
     rw [finsum_complexCutoffPullback_one_apply he, hρ x, Complex.ofReal_one]

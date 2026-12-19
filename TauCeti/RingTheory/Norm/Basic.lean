@@ -14,11 +14,16 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 Two elementary evaluations of the algebra norm `Algebra.norm R` of a finite free `R`-algebra `S`.
 
 * `Algebra.norm_neg`: `N(-x) = (-1) ^ [S : R] * N(x)`. It converts between the two sign
-  conventions `ζ - 1` and `1 - ζ` for norms of cyclotomic elements.
+  conventions `ζ - 1` and `1 - ζ` for norms of cyclotomic elements. Its special case
+  `Algebra.norm_neg_one` is `N(-1) = (-1) ^ [S : R]`.
 * `PowerBasis.norm_algebraMap_sub_gen`: for a power basis with generator `x`,
   `N(r - x) = f(r)`, where `f` is the minimal polynomial of `x` over `R`. This is the
   characteristic-polynomial form of Mathlib's `Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly`,
   which is the case `r = 0` up to the sign `(-1) ^ deg f`.
+
+For a finite extension of fields `L / K`, `Algebra.mem_map_unitsMap_norm_of_norm_eq` says that a
+unit of `K` which is the norm of an element of `L` lying in a subgroup `H` of `Lˣ` lies in the image
+of `H` under the norm on units.
 -/
 
 public section
@@ -32,6 +37,11 @@ theorem Algebra.norm_neg [Module.Free R S] (x : S) :
     Algebra.norm R (-x) = (-1) ^ Module.finrank R S * Algebra.norm R x := by
   rw [← neg_one_mul, ← map_one (algebraMap R S), ← map_neg, map_mul, Algebra.norm_algebraMap]
 
+/-- The norm of `-1` is `(-1) ^ [S : R]`. -/
+theorem Algebra.norm_neg_one [Module.Free R S] :
+    Algebra.norm R (-1 : S) = (-1) ^ Module.finrank R S := by
+  rw [Algebra.norm_neg, map_one, mul_one]
+
 /-- For a power basis with generator `x`, the norm of `r - x` is the value at `r` of the minimal
 polynomial of `x`: the matrix of multiplication by `x` has the minimal polynomial as its
 characteristic polynomial. -/
@@ -40,3 +50,13 @@ theorem PowerBasis.norm_algebraMap_sub_gen (pb : PowerBasis R S) (r : R) :
   rw [Algebra.norm_eq_matrix_det pb.basis, map_sub, AlgHom.commutes, ← charpoly_leftMulMatrix,
     Matrix.eval_charpoly]
   simp [Matrix.algebraMap_eq_diagonal, Pi.algebraMap_def]
+
+/-- Let `L / K` be a finite extension of fields and `H` a subgroup of `Lˣ`. If `x ∈ L` has norm a
+unit `u` of `K` and every unit of `L` with value `x` lies in `H`, then `u` lies in the image of `H`
+under the norm on units. -/
+theorem Algebra.mem_map_unitsMap_norm_of_norm_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] {H : Subgroup Lˣ} {x : L} (hx : ∀ v : Lˣ, (v : L) = x → v ∈ H)
+    {u : Kˣ} (hu : Algebra.norm K x = u) :
+    u ∈ H.map (Units.map (Algebra.norm K : L →* K)) := by
+  have hx0 : x ≠ 0 := Algebra.norm_ne_zero_iff.1 (hu ▸ u.ne_zero)
+  exact ⟨Units.mk0 x hx0, hx _ rfl, Units.ext (by simp [hu])⟩

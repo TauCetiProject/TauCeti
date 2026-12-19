@@ -62,7 +62,7 @@ variable {R : Type*} [Semiring R]
 /-- The **level dilation** `diag(t ^ (ϱ - level i))` on the basis of the split form with `ϱ`
 hyperbolic pairs and middle index type `μ`. -/
 def levelDilation (t : Rˣ) : GL (SplitIndex ϱ μ) R :=
-  diagGL fun i ↦ t ^ ((ϱ : ℤ) - splitLevel i)
+  GeneralLinearGroup.diagonal fun i ↦ t ^ ((ϱ : ℤ) - splitLevel i)
 
 variable {ϱ μ}
 
@@ -71,7 +71,7 @@ variable {ϱ μ}
 theorem levelDilation_coe (t : Rˣ) :
     (levelDilation ϱ μ t : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) =
       diagonal fun i ↦ ((t ^ ((ϱ : ℤ) - splitLevel i) : Rˣ) : R) :=
-  diagGL_coe _
+  GeneralLinearGroup.coe_diagonal_apply _
 
 /-- The matrix of the inverse of the level dilation is the diagonal matrix with entries
 `t ^ (level i - ϱ)`. -/
@@ -80,7 +80,7 @@ theorem levelDilation_inv_coe (t : Rˣ) :
     (((levelDilation ϱ μ t)⁻¹ : GL (SplitIndex ϱ μ) R) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) =
       diagonal fun i ↦ ((t ^ ((splitLevel i : ℤ) - ϱ) : Rˣ) : R) := by
-  rw [levelDilation, ← map_inv, diagGL_coe]
+  rw [levelDilation, ← map_inv, GeneralLinearGroup.coe_diagonal_apply]
   congr! with i
   rw [Pi.inv_apply, ← _root_.zpow_neg, neg_sub]
 
@@ -118,10 +118,11 @@ theorem levelDilation_mem_unitaryGroupOf {t : Rˣ} (ht : star (t : R) = t)
       Units.val_one]
   rw [mem_unitaryGroupOf_iff, levelDilation_coe, star_eq_conjTranspose, diagonal_conjTranspose]
   ext (a | i | a) (b | j | b)
-  all_goals simp only [mul_diagonal, diagonal_mul, Pi.star_apply, hstar, splitGram_inl_inl,
-    splitGram_inl_middle, splitGram_middle_inl, splitGram_middle_middle, splitGram_inl_eStar,
-    splitGram_eStar_inl, splitGram_middle_eStar, splitGram_eStar_middle, splitGram_eStar_eStar,
-    splitLevel_inl, splitLevel_middle, splitLevel_eStar, mul_zero, zero_mul]
+  all_goals simp only [mul_diagonal, diagonal_mul, Pi.star_apply, hstar, hyperbolicGram_inl_inl,
+    hyperbolicGram_inl_middle, hyperbolicGram_middle_inl, hyperbolicGram_middle_middle,
+    hyperbolicGram_inl_eStar, hyperbolicGram_eStar_inl, hyperbolicGram_middle_eStar,
+    hyperbolicGram_eStar_middle, hyperbolicGram_eStar_eStar, splitLevel_inl, splitLevel_middle,
+    splitLevel_eStar, mul_zero, zero_mul]
   · -- the pairing of `e_a` with `e*_b`
     rcases eq_or_ne a b with rfl | hab
     · rw [one_apply_eq, mul_one, hpair]

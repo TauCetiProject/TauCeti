@@ -95,7 +95,7 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_
       ∀ i j, i ≠ j →
         δ ≤ ‖testFunctionLp (mu := mu) q (u i) - testFunctionLp (mu := mu) q (u j)‖ := by
   obtain ⟨φ, -, hφx⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤)
-    (Ω := ⟨ball (0 : E) r, isOpen_ball⟩) (ball_mem_nhds 0 hr) subset_rfl (1 : ℝ)
+    (Ω := ⟨ball (0 : E) r, isOpen_ball⟩) Filter.univ_mem (mem_ball_self hr) (1 : ℝ)
   have hφ0 : φ ≠ 0 := fun h => one_ne_zero (α := ℝ) <| by simpa [h] using hφx.symm
   have hmaps (k : ℕ) : MapsTo (· + c k) (ball (0 : E) r) Omega := fun z hz => hsub k <| by
     rwa [mem_ball, dist_eq_norm, add_sub_cancel_right, ← mem_ball_zero_iff]

@@ -117,7 +117,7 @@ lemma weylNumerator_def (lam : M) : weylNumerator P b lam =
 of `λ` vanishes, since no term of the sum sits there. -/
 theorem coeff_weylNumerator_eq_zero {lam x : M} (hx : ∀ w : P.weylGroup, dotAction P b w lam ≠ x) :
     (weylNumerator P b lam).coeff x = 0 := by
-  simp only [weylNumerator_def, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [weylNumerator_def, AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_single]
   exact Finset.sum_eq_zero fun w _ ↦
     Finsupp.single_apply_eq_zero.mpr fun h ↦ absurd h (Ne.symm (hx w))
@@ -144,7 +144,7 @@ action:** `[e^{w ⬝ x}] N(λ) = sgn(w) [e^x] N(λ)`. -/
 theorem coeff_weylNumerator_dotAction (lam : M) (w : P.weylGroup) (x : M) :
     (weylNumerator P b lam).coeff (dotAction P b w x) =
       (weylSign P b w : ℤ) * (weylNumerator P b lam).coeff x := by
-  simp only [weylNumerator_def, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [weylNumerator_def, AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_single, Finset.mul_sum]
   refine Fintype.sum_bijective (w⁻¹ * ·) (Group.mulLeft_bijective w⁻¹) _ _ fun v ↦ ?_
   have hsign : weylSign P b w * weylSign P b (w⁻¹ * v) = weylSign P b v := by
@@ -192,7 +192,7 @@ elements carry `λ` to the same place, so the term of `w` sits alone at `w ⬝ �
 theorem coeff_weylNumerator_dotAction_of_injective {lam : M}
     (hlam : Function.Injective fun w : P.weylGroup ↦ dotAction P b w lam) (w : P.weylGroup) :
     (weylNumerator P b lam).coeff (dotAction P b w lam) = ((weylSign P b w : ℤ)) := by
-  simp only [weylNumerator_def, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [weylNumerator_def, AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_single]
   rw [Finset.sum_eq_single w]
   · exact Finsupp.single_eq_same

@@ -61,7 +61,11 @@ this map is injective, which gives associativity there; evaluating the three gen
 * `TauCeti.bch_eq_of_lie_lie_eq_zero` and `TauCeti.bch_eq_add_of_lie_eq_zero`: the BCH product
   of elements whose bracket commutes with both, and of commuting elements.
 * `TauCeti.bch_mem`: Lie subalgebras are closed under the BCH product.
+* `TauCeti.BCHGroup.mem_map_map_iff`: the image of a subgroup cut out by a Lie subalgebra under
+  the map induced by a Lie homomorphism is cut out by the image of that Lie subalgebra.
 * `TauCeti.BCHGroup.exp_mul_exp_eq_exp_mul_exp_lie_mul_exp`: the commutator formula.
+* `TauCeti.BCHGroup.commutatorElement_exp_exp` gives `⁅exp x, exp y⁆ = exp ⁅x, y⁆` when
+  `⁅x, y⁆` commutes with both `x` and `y`.
 * `TauCeti.BCHGroup.conj_exp_exp`: conjugation by `exp x` acts on logarithms by `expAd x`,
   using the associative conjugation formula `TauCeti.exp_mul_exp_mul_exp_neg_eq_exp_expAd`.
 
@@ -542,6 +546,14 @@ theorem exp_mul_exp_eq_exp_mul_exp_lie_mul_exp {x y : L} (hx : ⁅x, ⁅x, y⁆�
   congr 1
   module
 
+open scoped commutatorElement in
+/-- If the bracket of two elements commutes with both, the group commutator of their
+exponentials is the exponential of their bracket. -/
+theorem commutatorElement_exp_exp {x y : L} (hx : ⁅x, ⁅x, y⁆⁆ = 0) (hy : ⁅y, ⁅x, y⁆⁆ = 0) :
+    ⁅exp x, exp y⁆ = exp ⁅x, y⁆ := by
+  rw [commutatorElement_def, exp_mul_exp_eq_exp_mul_exp_lie_mul_exp hx hy,
+    mul_inv_cancel_right, (commute_exp_of_lie_eq_zero hy).eq, mul_inv_cancel_right]
+
 /-- The subgroup of the BCH group consisting of the exponentials of the elements of a Lie
 subalgebra. -/
 def _root_.LieSubalgebra.bchSubgroup (K : LieSubalgebra ℚ L) : Subgroup (BCHGroup L) where
@@ -733,6 +745,24 @@ theorem restrictScalarsEquiv_map (f : L →ₗ⁅S⁆ L') (a : BCHGroup L) :
   simp only [LieHom.comp_apply, LieHom.toRatLieHom_apply, LieEquiv.coe_toLieHom,
     RestrictScalars.ratLieEquiv_apply, RestrictScalars.lieHom_apply, AddEquiv.apply_symm_apply]
 end RestrictScalars
+
+section MapSubgroup
+
+variable {R L L' : Type*} [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L]
+  [IsScalarTower ℚ R L] [LieRing.IsNilpotent L] [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L']
+  [IsScalarTower ℚ R L'] [LieRing.IsNilpotent L']
+
+/-- If membership in `H` is detected by the logarithm lying in `K`, then membership in the image
+of `H` under the BCH map induced by a Lie homomorphism `f` is detected by the logarithm lying in
+the image of `K` under `f`. -/
+theorem mem_map_map_iff (f : L →ₗ⁅R⁆ L') {H : Subgroup (BCHGroup L)} {K : LieSubalgebra R L}
+    (hH : ∀ b, b ∈ H ↔ log b ∈ K) {a : BCHGroup L'} :
+    a ∈ H.map (map (f.restrictScalars ℚ)) ↔ log a ∈ K.map f := by
+  rw [Subgroup.mem_map, LieSubalgebra.mem_map]
+  refine log.exists_congr fun b => ?_
+  rw [hH, ← log.injective.eq_iff, log_map, LieHom.restrictScalars_apply]
+
+end MapSubgroup
 
 end BCHGroup
 

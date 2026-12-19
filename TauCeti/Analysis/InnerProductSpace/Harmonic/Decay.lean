@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Normed.Module.Completion
@@ -15,6 +16,7 @@ import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Haar.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -117,6 +119,8 @@ variables.
   harmonic function.
 * `InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le`: a harmonic function bounded
   by `M` on `ball x (2 * r)` is Lipschitz on `ball x r` with constant `2ⁿ n M / r`.
+* `InnerProductSpace.HarmonicOnNhd.holderOnWith_ball_of_norm_le`: in the same situation, `u` is
+  `α`-Hölder on `ball x r` with constant `2ⁿ⁺¹ n M r^(-α)` for every `α ≤ 1`.
 * `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le` and
   `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le_of_mem_ball`: the interior gradient
   estimate `‖Du(y)‖ ≤ 2ⁿ n M / ρ`, at the centre of `ball y (2 ρ)` and at the points of
@@ -161,18 +165,13 @@ variables.
 public section
 
 open InnerProductSpace MeasureTheory Metric Module Set
+open scoped NNReal
 
 namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {u : E → F}
-
-omit [CompleteSpace F] in
-/-- A function harmonic on a neighbourhood of `closedBall y s` is integrable on `ball y s`. -/
-private lemma _root_.InnerProductSpace.HarmonicOnNhd.integrableOn_ball {y : E} {s : ℝ}
-    (hu : HarmonicOnNhd u (closedBall y s)) : IntegrableOn u (ball y s) μ :=
-  (hu.continuousOn.integrableOn_compact (isCompact_closedBall y s)).mono_set ball_subset_closedBall
 
 /-- **The pointwise `L²` bound for harmonic functions.** If `u` is harmonic on a neighbourhood of
 the closed ball `closedBall y s`, then the measure of the ball `ball y s` times `‖u y‖²` is at most
@@ -277,8 +276,8 @@ private lemma mul_norm_sub_le_of_norm_le (μ : Measure E) [μ.IsAddHaarMeasure] 
       2 * M * (((s + dist y z) ^ finrank ℝ E - s ^ finrank ℝ E) * μ.real (ball (0 : E) 1)) := by
   set n := finrank ℝ E
   set ω := μ.real (ball (0 : E) 1)
-  have hiy : IntegrableOn u (ball y s) μ := hy.integrableOn_ball
-  have hiz : IntegrableOn u (ball z s) μ := hz.integrableOn_ball
+  have hiy : IntegrableOn u (ball y s) μ := hy.continuousOn.integrableOn_ball
+  have hiz : IntegrableOn u (ball z s) μ := hz.continuousOn.integrableOn_ball
   -- By the mean-value property, `sⁿ ω (u y - u z)` is the difference of the integrals of `u` over
   -- `ball y s` and `ball z s`, in which the integrals over their intersection cancel.
   have hdiff : (s ^ n * ω) • (u y - u z) =
@@ -400,6 +399,48 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le {
   exact h.trans_eq (by ring)
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The interior Hölder estimates for bounded harmonic functions.** A harmonic function bounded
+by `M` on `ball x (2 * r)` is `α`-Hölder on `ball x r` with constant `2ⁿ⁺¹ n M r^(-α)` for every
+exponent `α ≤ 1`, where `n` is the dimension of `E`. The prefactor `2ⁿ⁺¹ n` does not depend on
+`α`, and every term scales like `u` under `u ↦ u(x + r ·)`. At `α = 1` this is, up to a factor
+`2`, the Lipschitz bound `InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le`; for
+smaller `α` it follows from that bound by `HolderOnWith.of_le`, since `ball x r` has diameter at
+most `2 r`. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.holderOnWith_ball_of_norm_le {x : E} {r M : ℝ}
+    {α : ℝ≥0} (hu : HarmonicOnNhd u (ball x (2 * r))) (hM : ∀ y ∈ ball x (2 * r), ‖u y‖ ≤ M)
+    (hα : α ≤ 1) :
+    HolderOnWith (2 ^ (finrank ℝ E + 1) * finrank ℝ E * M * r ^ (-(α : ℝ))).toNNReal α u
+      (ball x r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr]
+    exact holderOnWith_empty _ _ _
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x (mem_ball_self (by positivity)))
+  have hD (y : E) (hy : y ∈ ball x r) (z : E) (hz : z ∈ ball x r) :
+      edist y z ≤ (2 * r).toNNReal :=
+    (edist_le_ofReal (by positivity)).2
+      (by linarith [dist_triangle_right y z x, mem_ball.1 hy, mem_ball.1 hz])
+  refine ((hu.lipschitzOnWith_ball_of_norm_le hM).holderOnWith.of_le hD hα).mono_const ?_
+  have hL : 0 ≤ 2 ^ finrank ℝ E * finrank ℝ E * M / r := by positivity
+  have hC : 0 ≤ 2 ^ (finrank ℝ E + 1) * finrank ℝ E * M * r ^ (-(α : ℝ)) := by positivity
+  have h2r : 0 ≤ 2 * r := by positivity
+  rw [← NNReal.coe_le_coe]
+  push_cast [Real.coe_toNNReal _ hL, Real.coe_toNNReal _ hC, Real.coe_toNNReal _ h2r]
+  -- `(2 r)^(1-α) / r = 2^(1-α) r^(-α)`, and `2^(1-α) ≤ 2`.
+  have hpow : (2 * r) ^ (1 - (α : ℝ)) / r = 2 ^ (1 - (α : ℝ)) * r ^ (-(α : ℝ)) := by
+    rw [Real.mul_rpow zero_le_two hr.le, sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one]
+    field_simp
+  have h2 : (2 : ℝ) ^ (1 - (α : ℝ)) ≤ 2 := by
+    simpa using Real.rpow_le_rpow_of_exponent_le one_le_two
+      (show 1 - (α : ℝ) ≤ 1 by linarith [α.coe_nonneg])
+  calc 2 ^ finrank ℝ E * finrank ℝ E * M / r * (2 * r) ^ (1 - (α : ℝ))
+      = 2 ^ finrank ℝ E * finrank ℝ E * M * ((2 * r) ^ (1 - (α : ℝ)) / r) := by ring
+    _ = 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * 2 ^ (1 - (α : ℝ)) := by
+        rw [hpow]
+        ring
+    _ ≤ 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * 2 := by gcongr
+    _ = _ := by ring
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The actual Fréchet derivative of a harmonic function bounded by `M` on `ball x (2 * ρ)`
 has norm at most `2ⁿ n M / ρ`, where `n` is the domain dimension. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le {x : E} {ρ M : ℝ}
@@ -485,7 +526,7 @@ private lemma norm_sub_setAverage_le_of_mem_ball_of_eight_mul_le {x₀ y : E} {�
     (hρ : 0 < ρ) (h8 : 8 * ρ ≤ R) (hy : y ∈ ball x₀ ρ) :
     ‖u y - ⨍ z in ball x₀ ρ, u z ∂μ‖ ≤ 2 ^ (finrank ℝ E + 3) * finrank ℝ E * M * ρ / R := by
   have hiu : IntegrableOn u (ball x₀ ρ) μ :=
-    (hu.mono (closedBall_subset_ball (by linarith))).integrableOn_ball
+    (hu.mono (closedBall_subset_ball (by linarith))).continuousOn.integrableOn_ball
   have h := Convex.set_average_mem (convex_closedBall (u y) _) isClosed_closedBall
     (measure_ball_pos μ x₀ hρ).ne' measure_ball_lt_top.ne
     ((ae_restrict_mem measurableSet_ball).mono fun z hz ↦ by

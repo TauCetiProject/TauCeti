@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -33,6 +35,8 @@ onto because every `p`-adic integer is congruent modulo `p` to a natural number.
 * `Padic.mulValuationSubringEquiv`: the induced ring isomorphism with `ℤ_[p]`, the identity on
   underlying `p`-adic numbers (`Padic.coe_mulValuationSubringEquiv_apply`,
   `Padic.coe_mulValuationSubringEquiv_symm_apply`).
+* The valuation subring of `Padic.mulValuation` is a discrete valuation ring and a henselian
+  local ring, as `ℤ_[p]` is.
 * `Padic.natCard_mulValuation_valuationSubring_quotient_span`: the quotient of this valuation
   subring by a nonzero element `x` has `p ^ v` elements, `v` the valuation of `x`, and
   `Padic.natCard_mulValuation_valuationSubring_quotient_span_p`: by `p`, it has `p` elements.
@@ -75,6 +79,15 @@ theorem coe_mulValuationSubringEquiv_symm_apply (y : ℤ_[p]) :
   RingEquiv.coe_subringCongr_apply
     (mulValuation_valuationSubring_toSubring_eq_padicInt_subring p).symm y
 
+/-- The valuation subring of `Padic.mulValuation` is a discrete valuation ring, as `ℤ_[p]` is. -/
+instance : IsDiscreteValuationRing (mulValuation (p := p)).valuationSubring :=
+  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (mulValuationSubringEquiv p).symm
+
+/-- The valuation subring of `Padic.mulValuation` is a henselian local ring, as the complete local
+ring `ℤ_[p]` is. -/
+instance : HenselianLocalRing (mulValuation (p := p)).valuationSubring :=
+  (mulValuationSubringEquiv p).symm.henselianLocalRing
+
 variable {p} in
 /-- The quotient of the valuation subring of `Padic.mulValuation` by a nonzero element `x` has
 `p ^ v` elements, where `v` is the valuation of `x` as a `p`-adic integer. -/
@@ -83,7 +96,7 @@ theorem natCard_mulValuation_valuationSubring_quotient_span
     Nat.card (_ ⧸ Ideal.span {x}) = p ^ (mulValuationSubringEquiv p x).valuation := by
   rw [Nat.card_congr (Ideal.quotientEquiv _ (Ideal.span {mulValuationSubringEquiv p x})
       (mulValuationSubringEquiv p)
-      (by rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom])).toEquiv,
+      (by rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe])).toEquiv,
     PadicInt.natCard_quotient_span (EmbeddingLike.map_ne_zero_iff.mpr hx)]
 
 /-- The quotient of the valuation subring of `Padic.mulValuation` by `p` has `p` elements. -/

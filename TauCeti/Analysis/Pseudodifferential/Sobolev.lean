@@ -125,7 +125,9 @@ families of operators.
   norm of `Op(a)` are bounded by finitely many seminorms of the position derivatives of `a`,
   uniformly over the symbols vanishing outside a fixed compact set.
   `TauCeti.Symbol.exists_forall_norm_quantizeSobolev_le` turns uniform seminorm bounds on a
-  family of such symbols into a uniform operator-norm bound.
+  family of such symbols into a uniform operator-norm bound, and
+  `TauCeti.Symbol.exists_norm_quantizeSobolev_ofSpatial_comp_le` does the same for a family of
+  symbols with uniformly bounded seminorms localized by a compactly supported `ψ`.
 * `TauCeti.Symbol.quantizeSobolev_add`, `TauCeti.Symbol.quantizeSobolev_smul`,
   `TauCeti.Symbol.quantizeSobolev_sub`, `TauCeti.Symbol.toDistr_quantizeSobolev_sub_apply`:
   linearity of `Op(a)` in the symbol.
@@ -721,8 +723,9 @@ private theorem HasCompactSpatialSupport.memLp_smul_fourier_quantizeSchwartzValu
     MemLp (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
       𝓕 (quantizeSchwartzValue a.coefficient u) ξ) 2 := by
   obtain ⟨C, -, hC⟩ := ha.exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le s
-  exact (hC u).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2))
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ((hC u).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_lt_top))
 
 omit [CompleteSpace V] in
 private theorem HasCompactSpatialSupport.memSobolev_quantizeLp (ha : a.HasCompactSpatialSupport)
@@ -769,7 +772,7 @@ private theorem HasCompactSpatialSupport.norm_quantizeBessel_le
     Lp.norm_toLp, SchwartzMap.norm_toBesselPotentialSpaceCLM, ← ENNReal.toReal_ofReal hC0,
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2).eLpNorm_ne_top) (hC u)
+    (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_ne_top) (hC u)
 
 private theorem HasCompactSpatialSupport.exists_norm_quantizeBessel_le
     (ha : a.HasCompactSpatialSupport) (s : ℝ) :
@@ -897,6 +900,26 @@ theorem exists_norm_quantizeSobolev_smulLeft_le {ι : Type*} (K : Compacts (Coor
       (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hb α i) hC)⟩
   simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψK h)]
 
+/-- **Uniform Sobolev bounds for a localized bounded family of symbols.** Let `τ i` be symbols of
+order `m` each of whose seminorms is bounded uniformly in `i`, and `ψ` a compactly supported smooth
+real function of the position. Then the localized operators `Op(ψ τ i) : H^s → H^{s - m}` are
+bounded uniformly in `i`, for every `s`. -/
+theorem exists_norm_quantizeSobolev_ofSpatial_comp_le {ι : Type*} {τ : ι → Symbol n V W m}
+    (hτ : ∀ (L : Compacts (CoordinateSpace n)) (α β : List (Fin n)),
+      ∃ C, ∀ i, Symbol.seminorm L α β (τ i) ≤ C)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (s : ℝ) :
+    ∃ C, ∀ i, ∀ hc : ((ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp (τ i)).HasCompactSpatialSupport,
+        ‖quantizeSobolev _ hc s‖ ≤ C := by
+  set L : Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψc⟩
+  set Ψ := ofSpatial (n := n) (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)
+  obtain ⟨C, hC⟩ := exists_forall_norm_quantizeSobolev_le (fun i ↦ Ψ.comp (τ i)) (K := L)
+    (fun i x hx ξ ↦ by simp [Ψ, image_eq_zero_of_notMem_tsupport hx]) (fun α ↦
+      let ⟨D, hD⟩ := exists_seminorm_comp_le L (b := fun _ : ι ↦ Ψ) (a := τ)
+        (fun _ _ ↦ ⟨_, fun _ ↦ le_rfl⟩) (hτ L) α []
+      ⟨D, by rintro _ ⟨i, rfl⟩; exact hD i⟩) s
+  exact ⟨C, fun i _ ↦ hC i⟩
+
 /-- The operator `Op(a)` does not depend on the proof that `a` has compact spatial support, and
 equal symbols give equal operators. -/
 private theorem quantizeSobolev_congr {b : Symbol n V W m} (hab : a = b)
@@ -913,9 +936,9 @@ theorem quantizeSobolev_add {b : Symbol n V W m} (ha : a.HasCompactSpatialSuppor
     BesselPotentialSpace.ext ?_
   ext φ
   have hia : Integrable fun x ↦ φ x • quantizeSchwartzValue a.coefficient u x :=
-    (ha.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤)
+    (ha.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   have hib : Integrable fun x ↦ φ x • quantizeSchwartzValue b.coefficient u x :=
-    (hb.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤)
+    (hb.integrable_quantizeSchwartzValue u).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   simp only [add_apply, BesselPotentialSpace.toDistr_add,
     toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply]
   rw [← integral_add hia hib]
@@ -1148,7 +1171,7 @@ theorem quantizeSobolev_map {V' W' : Type*} [NormedAddCommGroup V'] [InnerProduc
     BesselPotentialSpace.ext ?_
   ext φ
   have hi : Integrable fun x ↦ φ x • quantizeSchwartzValue a.coefficient (u.postcompCLM K) x :=
-    (ha.integrable_quantizeSchwartzValue _).smul_of_top_right (φ.memLp ⊤)
+    (ha.integrable_quantizeSchwartzValue _).smul_of_top_right (φ.memLp ⊤ ENNReal.top_ne_zero)
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM,
     BesselPotentialSpace.toDistr_postcomp_apply,

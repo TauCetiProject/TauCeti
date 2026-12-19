@@ -5,11 +5,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.CupProduct
-public import TauCeti.AlgebraicGeometry.LineBundle.Twisted.DualCohomology
+public import TauCeti.AlgebraicGeometry.LineBundle.Twisted.CupDuality
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.Basic
-import Mathlib.LinearAlgebra.BilinearMap
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # The residue cup pairing for line bundles
@@ -53,9 +50,7 @@ namespace InvertibleSheaf
 def residueTraceCupPairing (L : InvertibleSheaf X) :
     Cohomology (X.relativeDifferentials k ⊗ L.dual.obj) 0 →ₗ[k]
       Module.Dual k (Cohomology L.obj 1) :=
-  (cohomologyCupZeroLeft k _ L.obj 1).compr₂
-    ((relativeDifferentialsResidueTrace hF hk hex hdim).comp
-      (cohomologyMapBaseLinear k X (L.tensorDualEvaluation (X.relativeDifferentials k)) 1))
+  L.cohomologyFunctionalCupPairing (relativeDifferentialsResidueTrace hF hk hex hdim)
 
 /-- The pairing evaluates the cup product in differential cohomology and takes its trace. -/
 @[simp]
@@ -64,32 +59,21 @@ theorem residueTraceCupPairing_apply_apply (L : InvertibleSheaf X)
     L.residueTraceCupPairing hF hk hex hdim s x =
       relativeDifferentialsResidueTrace hF hk hex hdim
         (cohomologyMapBaseLinear k X (L.tensorDualEvaluation (X.relativeDifferentials k)) 1
-          (cohomologyCupZeroLeft k _ L.obj 1 s x)) := by
-  rw [residueTraceCupPairing, LinearMap.compr₂_apply, LinearMap.comp_apply]
+          (cohomologyCupZeroLeft k _ L.obj 1 s x)) :=
+  L.cohomologyFunctionalCupPairing_apply_apply _ s x
 
 /-- The cup pairing induces the trace duality map for the corresponding sheaf morphism. -/
 theorem residueTraceCupPairing_apply_eq_residueTraceDualityHom (L : InvertibleSheaf X)
     (s : Cohomology (X.relativeDifferentials k ⊗ L.dual.obj) 0) :
     L.residueTraceCupPairing hF hk hex hdim s =
       residueTraceDualityHom hF hk hex hdim L.obj
-        (L.cohomologyZeroTensorDualEquivHom _ s) := by
-  ext a
-  rw [residueTraceCupPairing_apply_apply, cohomologyCupZeroLeft_apply,
-    cohomologyFunctionalHom_apply, L.cohomologyZeroTensorDualEquivHom_apply _ s,
-    cohomologyZeroBaseLinearEquiv_apply,
-    cohomologyMapBaseLinear_comp]
-  simp only [LinearMap.comp_apply]
+        (L.cohomologyZeroTensorDualEquivHom _ s) :=
+  L.cohomologyFunctionalCupPairing_apply_eq_cohomologyFunctionalHom _ s
 
 /-- The residue cup pairing is perfect in the degree-zero argument. -/
 theorem bijective_residueTraceCupPairing (L : InvertibleSheaf X) :
-    Function.Bijective (L.residueTraceCupPairing hF hk hex hdim) := by
-  have h : ⇑(L.residueTraceCupPairing hF hk hex hdim) =
-      residueTraceDualityHom hF hk hex hdim L.obj ∘
-        L.cohomologyZeroTensorDualEquivHom (X.relativeDifferentials k) :=
-    funext (L.residueTraceCupPairing_apply_eq_residueTraceDualityHom hF hk hex hdim)
-  rw [h]
-  exact (L.bijective_residueTraceDualityHom hF hk hex hdim).comp
-    (L.cohomologyZeroTensorDualEquivHom _).bijective
+    Function.Bijective (L.residueTraceCupPairing hF hk hex hdim) :=
+  L.bijective_cohomologyFunctionalCupPairing _ (L.bijective_residueTraceDualityHom hF hk hex hdim)
 
 /-- The canonical linear equivalence induced by the residue cup pairing. -/
 def residueTraceCupEquiv (L : InvertibleSheaf X) :

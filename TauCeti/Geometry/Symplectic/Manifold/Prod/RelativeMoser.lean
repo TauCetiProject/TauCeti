@@ -37,10 +37,18 @@ vanish near any closed `K ⊆ U` without changing `dα`. Moser's theorem along t
 diffeomorphism `φ` with `φ^* β = ω` which fixes every point near `K`
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq_prod`).
 
+**The square of a pullback.** For `β = F'^* ω` with `F'` a diffeomorphism, the condition on `β ∧ β`
+follows from the others when `M` and `N` are connected and `F'^* ω = ω` at a single point. Then `F'`
+preserves the symplectic orientation of `ω` at that point, hence at every point, so `(F'^* ω)²` is
+a positive multiple of `ω²` everywhere
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul`), and `ω²` takes
+the value `2 σ(v, v') τ(w, w')` on the quadruples above
+(`TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`).
+
 For the cap neighbourhood `U = (D × N) ∪ (M × D')` of simply connected open sets `D ⊆ M` and
 `D' ⊆ N` in simply connected `M` and `N`, such as discs about `∞` in `S²`, the first cohomology of
 `U` vanishes (`TauCeti.subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod`). So a
-diffeomorphism `F'` of `M × N` whose pullback `F'^* ω` satisfies the positivity conditions, is
+diffeomorphism `F'` of `M × N` whose pullback `F'^* ω` is positive on both coordinate planes, is
 cohomologous to `ω` and agrees with `ω` on `U` is corrected to the symplectomorphism `F' ∘ φ` of
 `ω`, which equals `F'` near the smaller caps `(C × N) ∪ (M × C')` for closed `C ⊆ D`, `C' ⊆ D'`
 (`TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`). Exactness of
@@ -56,8 +64,8 @@ cohomologous to `ω` and agrees with `ω` on `U` is corrected to the symplectomo
   along this path, relative to a closed subset of an open set without first cohomology on which
   `β` is the product form.
 * `TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`: the symplectomorphism
-  agreeing near the caps with a diffeomorphism whose pullback of the product form satisfies these
-  conditions.
+  agreeing near the caps with a diffeomorphism whose pullback of the product form is positive on
+  both coordinate planes, cohomologous to the product form and equal to it on the caps.
 
 ## References
 
@@ -112,16 +120,6 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
     inferInstanceAs (FiniteDimensional ℝ (E × F))
   have h4 : finrank ℝ (TangentSpace (I.prod J) p) = 4 :=
     (finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
-  -- The product form pairs the two coordinate planes trivially and is positive on each.
-  have hcross (a : TangentSpace I p.1) (d : TangentSpace J p.2) :
-      (σ.prod τ).eval₂ p (a, 0) (0, d) = 0 := (eval₂_prod_mk σ τ p a 0 0 d).trans (by
-    rw [SmoothBundleForm.eval₂_zero_right, SmoothBundleForm.eval₂_zero_left, add_zero])
-  have hω₁ : 0 < (σ.prod τ).eval₂ p (v, 0) (v', 0) := by
-    refine hv.trans_eq ((eval₂_prod_mk σ τ p v v' 0 0).trans ?_).symm
-    rw [SmoothBundleForm.eval₂_zero_right, add_zero]
-  have hω₂ : 0 < (σ.prod τ).eval₂ p (0, w) (0, w') := by
-    refine hw.trans_eq ((eval₂_prod_mk σ τ p 0 0 w w').trans ?_).symm
-    rw [SmoothBundleForm.eval₂_zero_left, zero_add]
   -- The value of the path at `p` lies on the segment between the values of `ω` and `β`.
   have hseg : (σ.prod τ + s • (β - σ.prod τ)).val p ∈ segment ℝ ((σ.prod τ).val p) (β.val p) := by
     refine ⟨1 - s, s, by linarith [hs.2], hs.1, by ring, ?_⟩
@@ -132,11 +130,12 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
   have e (φ : SmoothTwoForm (I.prod J) (M × N)) (a b : TangentSpace (I.prod J) p) :
       φ.eval₂ p a b = φ.val p ![a, b] :=
     SmoothBundleForm.eval₂_apply φ p a b
-  exact ContinuousAlternatingMap.nondegenerate_of_mem_segment h4 ((e ..).symm.trans (hcross v w))
-    ((e ..).symm.trans (hcross v w')) ((e ..).symm.trans (hcross v' w))
-    ((e ..).symm.trans (hcross v' w')) (hω₁.trans_eq (e ..)) (hω₂.trans_eq (e ..))
-    ((hβ₁ p v v' hv).trans_eq (e ..)) ((hβ₂ p w w' hw).trans_eq (e ..)) (hβ p v v' w w' hv hw)
-    hseg u fun z ↦ (e ..).symm.trans (hu z)
+  -- The product form pairs the two coordinate planes trivially and is positive on each.
+  exact ContinuousAlternatingMap.nondegenerate_of_mem_segment h4 (prod_apply_inl_inr σ τ p v w)
+    (prod_apply_inl_inr σ τ p v w') (prod_apply_inl_inr σ τ p v' w)
+    (prod_apply_inl_inr σ τ p v' w') (hv.trans_eq (prod_apply_inl_inl σ τ p v v').symm)
+    (hw.trans_eq (prod_apply_inr_inr σ τ p w w').symm) ((hβ₁ p v v' hv).trans_eq (e ..))
+    ((hβ₂ p w w' hw).trans_eq (e ..)) (hβ p v v' w w' hv hw) hseg u fun z ↦ (e ..).symm.trans (hu z)
 
 /-- **The mixed-wedge path on a product of surfaces is symplectic.** Let `σ` and `τ` be
 symplectic forms on surfaces `M` and `N`, and `β` a closed two-form on `M × N` which is positive on
@@ -194,12 +193,13 @@ theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hE : finrank ℝ E 
 
 /-- **The symplectomorphism agreeing with a diffeomorphism near the caps.** Let `σ` and `τ` be
 symplectic forms on simply connected compact boundaryless surfaces `M` and `N`, with product form
-`ω = pr₁^*σ + pr₂^*τ`, let `D ⊆ M` and `D' ⊆ N` be simply connected open sets, and let `F'` be a
-diffeomorphism of `M × N` whose pullback `F'^* ω` is positive on both coordinate planes, has
-positive square on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation,
-differs from `ω` by an exact form, and equals `ω` on the caps `(D × N) ∪ (M × D')`. Then for closed
+`ω = pr₁^*σ + pr₂^*τ`, let `D ⊆ M` and `D' ⊆ N` be simply connected open sets, and let `F'` be
+a diffeomorphism of `M × N` whose pullback `F'^* ω` is positive on both coordinate planes, differs
+from `ω` by an exact form, and equals `ω` on the caps `(D × N) ∪ (M × D')`. Then for closed
 `C ⊆ D` and `C' ⊆ D'` there is a symplectomorphism `G` of `ω` which equals `F'` near the smaller
-caps `(C × N) ∪ (M × C')`. -/
+caps `(C × N) ∪ (M × C')`. The square of `F'^* ω` is positive on the quadruples
+`((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation by
+`TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`, since `F'^* ω = ω` on the caps. -/
 theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
     [SimplyConnectedSpace N] (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2) (hσ : σ.IsSymplectic)
     (hτ : τ.IsSymplectic) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N))
@@ -209,10 +209,6 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
       0 < (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).eval₂ p (v, 0) (v', 0))
     (hβ₂ : ∀ (p : M × N) (w w' : TangentSpace J p.2), 0 < τ.eval₂ p.2 w w' →
       0 < (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).eval₂ p (0, w) (0, w'))
-    (hβ : ∀ (p : M × N) (v v' : TangentSpace I p.1) (w w' : TangentSpace J p.2),
-      0 < σ.eval₂ p.1 v v' → 0 < τ.eval₂ p.2 w w' →
-      0 < ((SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).val p).wedgePow 2
-        (![(v, 0), (v', 0), (0, w), (0, w')] : Fin 4 → TangentSpace (I.prod J) p))
     {D : Opens M} {D' : Opens N} (hD : IsSimplyConnected (D : Set M))
     (hD' : IsSimplyConnected (D' : Set N))
     (hF'D : ∀ p : M × N, p.1 ∈ D ∨ p.2 ∈ D' →
@@ -224,6 +220,12 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
         ∀ᶠ p in 𝓝ˢ (C ×ˢ univ ∪ univ ×ˢ C'), G p = F' p := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
+  -- A point of the caps, where `F'^* ω = ω`, makes `F'` preserve the symplectic orientation.
+  obtain ⟨x, hx⟩ := hD.nonempty
+  have hβ (p : M × N) (v v' : TangentSpace I p.1) (w w' : TangentSpace J p.2)
+      (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :=
+    wedgePow_two_apply_mpullback_prod_pos hE hF hσ.isNondegenerate hτ.isNondegenerate F'
+      (p₀ := (x, Classical.arbitrary N)) (hF'D _ (.inl hx)) p hv hw
   obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_eventually_fix_mpullback_eq_prod hE hF hσ hτ hα hβ₁
     hβ₂ hβ (subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod hD hD')
     (fun p hp ↦ hF'D p (by simpa using hp))

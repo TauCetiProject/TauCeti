@@ -121,15 +121,6 @@ section Universe
 
 variable {A : Type u} [Ring A]
 
-/-- Finite generation and indecomposability transfer along a linear equivalence, also between
-modules in different universes. -/
-private theorem finite_and_indecomposable_of_linearEquiv {M : ModuleCat.{v} A}
-    {N : ModuleCat.{v'} A} (e : M ≃ₗ[A] N) (h : Module.Finite A M ∧ Indecomposable M) :
-    Module.Finite A N ∧ Indecomposable N :=
-  have := h.1
-  ⟨Module.Finite.equiv e, (indecomposable_iff_isIndecomposableModule N).mpr
-    (((indecomposable_iff_isIndecomposableModule M).mp h.2).of_linearEquiv e)⟩
-
 variable (A) in
 /-- `ModuleCat.uliftFunctor`, restricted to the finitely generated indecomposable modules. -/
 private abbrev uliftFiniteIndecomposable :
@@ -140,7 +131,7 @@ private abbrev uliftFiniteIndecomposable :
   ObjectProperty.lift _
     ((ObjectProperty.ι fun M : ModuleCat.{v} A ↦ Module.Finite A M ∧ Indecomposable M) ⋙
       ModuleCat.uliftFunctor.{v'} A)
-    fun M ↦ finite_and_indecomposable_of_linearEquiv ULift.moduleEquiv.symm M.property
+    fun M ↦ ULift.moduleEquiv.symm.finite_and_indecomposable M.property
 
 /-- The lift to the universe `max v v'` is an equivalence on finitely generated indecomposable
 modules, when `A` is small in `v`. -/
@@ -152,7 +143,7 @@ private instance [Small.{v} A] : (uliftFiniteIndecomposable.{v, v'} A).IsEquival
     have : Small.{v} N := Module.Finite.small A N
     -- A finitely generated module is small, so it is the lift of a module in the universe `v`.
     let e : N ≃ₗ[A] Shrink.{v} N := (Shrink.linearEquiv A N).symm
-    exact ⟨⟨ModuleCat.of A (Shrink.{v} N), finite_and_indecomposable_of_linearEquiv e hN⟩,
+    exact ⟨⟨ModuleCat.of A (Shrink.{v} N), e.finite_and_indecomposable hN⟩,
       ⟨(ULift.moduleEquiv.trans e.symm).toModuleIso⟩⟩
 
 variable (A) in
@@ -171,7 +162,7 @@ private theorem skeletonFiniteIndecomposableEquivMax_toSkeleton [Small.{v} A]
       fun M : ModuleCat.{v} A ↦ Module.Finite A M ∧ Indecomposable M) :
     skeletonFiniteIndecomposableEquivMax.{v, v', u} A (toSkeleton M) =
       toSkeleton ⟨ModuleCat.of A (ULift.{v'} M.obj),
-        finite_and_indecomposable_of_linearEquiv ULift.moduleEquiv.symm M.property⟩ := by
+        ULift.moduleEquiv.symm.finite_and_indecomposable M.property⟩ := by
   rw [skeletonFiniteIndecomposableEquivMax, Functor.objEquiv, Equiv.ofBijective_apply,
     Functor.mapSkeleton_obj_toSkeleton]
   -- `ObjectProperty.lift` and `ModuleCat.uliftFunctor` act on objects by definition.
@@ -235,13 +226,21 @@ theorem card_skeleton_finite_indecomposable_eq_card_skeleton_finite_indecomposab
         fun N : ModuleCat.{v'} A ↦ Module.Finite A N ∧ Indecomposable N)) :=
   Nat.card_congr (skeletonFiniteIndecomposableEquivSkeletonFiniteIndecomposable.{v, v', u} A)
 
+/-- If the ring is small in a universe where it is representation-finite, then it is
+representation-finite in every universe. The target universe need only see a subset
+of the isomorphism classes. -/
+theorem IsRepresentationFinite.of_small [Small.{v} A] (h : IsRepresentationFinite.{v} A) :
+    IsRepresentationFinite.{v'} A := by
+  rw [isRepresentationFinite_iff, (skeletonFiniteIndecomposableEquivMax.{v, v'} A).finite_iff] at h
+  rw [isRepresentationFinite_iff]
+  exact Finite.of_injective _ (uliftFiniteIndecomposable.{v', v} A).mapSkeleton_injective
+
 variable (A) in
 /-- **Representation-finiteness does not depend on the universe** of the modules, among the
 universes in which the ring is small. -/
 theorem isRepresentationFinite_iff_isRepresentationFinite [Small.{v} A] [Small.{v'} A] :
-    IsRepresentationFinite.{v} A ↔ IsRepresentationFinite.{v'} A := by
-  rw [isRepresentationFinite_iff, isRepresentationFinite_iff,
-    (skeletonFiniteIndecomposableEquivSkeletonFiniteIndecomposable.{v, v'} A).finite_iff]
+    IsRepresentationFinite.{v} A ↔ IsRepresentationFinite.{v'} A :=
+  ⟨fun h ↦ h.of_small, fun h ↦ h.of_small⟩
 
 end Universe
 

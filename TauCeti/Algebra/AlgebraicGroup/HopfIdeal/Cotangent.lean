@@ -52,8 +52,10 @@ Dualizing recovers the injective differential constructed in
 ## References
 
 J. S. Milne, *Algebraic Groups* (2017), §10.a; the conormal sequence is the cotangent-space
-form of the tangent inclusion of a closed subgroup. The implementation uses Mathlib's general
-`Ideal.mapCotangent` exactness API.
+form of the tangent inclusion of a closed subgroup. The surjectivity and kernel statements are
+the special cases for the quotient morphism of the general
+`TauCeti.Bialgebra.cotangentSpaceMap_surjective` and
+`TauCeti.Bialgebra.ker_cotangentSpaceMap_of_surjective`.
 -/
 
 public section
@@ -152,77 +154,23 @@ theorem cotangentLinearEquiv_comp_quotientCotangentMap
   rw [quotientLieHom_apply, quotientCotangentMap]
   exact (Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap _ f).symm
 
-/-- The quotient cotangent map in the form `Ideal.mapCotangent` along `Algebra.ofId`, in which
-Mathlib states the surjectivity and kernel of cotangent maps of quotients. -/
-private theorem quotientCotangentMap_eq_mapCotangent (I : HopfIdeal k H) :
-    quotientCotangentMap I =
-      (Ideal.mapCotangent
-        (Bialgebra.AugmentationIdeal k H)
-        (Bialgebra.AugmentationIdeal k (H ⧸ I.toIdeal))
-        (Algebra.ofId H (H ⧸ I.toIdeal))
-        (by
-          intro x hx
-          rw [Ideal.mem_comap, Algebra.ofId_apply]
-          exact (BialgHom.comap_augmentationIdeal
-            (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).ge hx)).restrictScalars k := by
-  ext x
-  obtain ⟨x, rfl⟩ := (Bialgebra.AugmentationIdeal k H).toCotangent_surjective x
-  rw [quotientCotangentMap_toCotangent, LinearMap.restrictScalars_apply,
-    Ideal.mapCotangent_toCotangent]
-  apply (Bialgebra.AugmentationIdeal k (H ⧸ I.toIdeal)).toCotangent.congr_arg
-  ext
-  exact (Algebra.ofId_apply (H ⧸ I.toIdeal) (x : H)).symm
-
 /-- The map from the ambient cotangent space to the closed subgroup's cotangent space is
 surjective. -/
 theorem quotientCotangentMap_surjective (I : HopfIdeal k H) :
-    Function.Surjective (quotientCotangentMap I) := by
-  rw [quotientCotangentMap_eq_mapCotangent]
-  exact Ideal.mapCotangent_surjective_of_comap_eq
-    (Ideal.Quotient.mkₐ_surjective H I.toIdeal)
-    (by
-      -- The `show` restates `BialgHom.comap_augmentationIdeal` for the quotient map with
-      -- `algebraMap` as the ring map, which is definitionally the underlying ring map of
-      -- `mkBialgHom`; the rewrite below needs this syntactic `algebraMap` form to match the goal.
-      rw [show (Bialgebra.AugmentationIdeal k (H ⧸ I.toIdeal)).comap
-          (algebraMap H (H ⧸ I.toIdeal)) = Bialgebra.AugmentationIdeal k H from
-        BialgHom.comap_augmentationIdeal (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal),
-        Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
-      exact (sup_eq_right.mpr (toIdeal_le_augmentationIdeal I)).symm)
+    Function.Surjective (quotientCotangentMap I) :=
+  Bialgebra.cotangentSpaceMap_surjective (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
 
 /-- The kernel of the quotient cotangent map is exactly the conormal subspace, giving the
 exact conormal sequence of a closed affine subgroup at the identity. -/
 theorem ker_quotientCotangentMap (I : HopfIdeal k H) :
     LinearMap.ker (quotientCotangentMap I) = conormalSubspace I := by
-  rw [quotientCotangentMap_eq_mapCotangent, LinearMap.ker_restrictScalars]
-  rw [Ideal.mapCotangent_ker_of_surjective
-    (Ideal.Quotient.mkₐ_surjective H I.toIdeal)
-    (by
-      -- The `show` restates `BialgHom.comap_augmentationIdeal` for the quotient map with
-      -- `algebraMap` as the ring map, which is definitionally the underlying ring map of
-      -- `mkBialgHom`; the rewrite below needs this syntactic `algebraMap` form to match the goal.
-      rw [show (Bialgebra.AugmentationIdeal k (H ⧸ I.toIdeal)).comap
-          (algebraMap H (H ⧸ I.toIdeal)) = Bialgebra.AugmentationIdeal k H from
-        BialgHom.comap_augmentationIdeal (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal),
-        Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
-      exact (sup_eq_right.mpr (toIdeal_le_augmentationIdeal I)).symm)]
-  apply le_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [conormalSubspace]
-    refine ⟨(x : H), ?_, ?_⟩
-    · have h := (Ideal.mem_inf.mp (Submodule.mem_comap.mp hx)).1
-      rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker] at h
-      exact (Submodule.restrictScalars_mem k I.toIdeal (x : H)).mpr h
-    · rw [Bialgebra.cotangentMap_augmentation]
-  · rintro _ ⟨x, hx, rfl⟩
-    have hx' : x ∈ I.toIdeal :=
-      (Submodule.restrictScalars_mem k I.toIdeal x).mp hx
-    refine ⟨⟨x, toIdeal_le_augmentationIdeal I hx'⟩, ?_, ?_⟩
-    · exact Submodule.mem_comap.mpr
-        (Ideal.mem_inf.mpr ⟨by simpa only [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker],
-          toIdeal_le_augmentationIdeal I hx'⟩)
-    · exact (Bialgebra.cotangentMap_augmentation
-        (R := k) (A := H) ⟨x, toIdeal_le_augmentationIdeal I hx'⟩).symm
+  have hker : RingHom.ker
+      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal : H →+* H ⧸ I.toIdeal) = I.toIdeal := by
+    ext x
+    rw [RingHom.mem_ker, RingHom.coe_coe, Bialgebra.Quotient.mkBialgHom_apply,
+      Ideal.Quotient.eq_zero_iff_mem]
+  rw [quotientCotangentMap, Bialgebra.ker_cotangentSpaceMap_of_surjective
+    (Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal), hker, conormalSubspace]
 
 /-- A closed subgroup has zero conormal space at the identity exactly when every element of its
 defining ideal vanishes to second order there. -/

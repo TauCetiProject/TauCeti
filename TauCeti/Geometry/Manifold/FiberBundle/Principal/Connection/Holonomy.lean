@@ -37,7 +37,9 @@ under reparametrization (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp
 periodic path, the lift after one period is the right translate of the lift by the holonomy
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_add_period`), so moving the base point
 along the loop, together with its point of the fibre, does not change the holonomy
-(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_add_period_horizontalLift`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_add_period_horizontalLift`). Loops staying
+in an open set over which there is a horizontal local section have trivial holonomy
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`).
 
 **Naturality.** A smooth equivariant map `f` between the total spaces of principal `G`-bundles,
 covering a map `h` of the bases, carries the horizontal lifts of `f^* A` to those of `A` along
@@ -53,6 +55,8 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 
 * `TauCeti.PrincipalBundle.holonomy A γ s t p`: the holonomy of `A` along `γ` from time `s` to
   time `t`, based at `p`.
+* `TauCeti.PrincipalBundle.holonomySet A x₀`: the set of holonomies of `A` along `C²` loops,
+  based at `x₀`.
 
 ## Main results
 
@@ -63,6 +67,8 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`: `hol_(p g) = g⁻¹ hol_p g`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`: composition and inversion.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: loops over a horizontal local
+  section have trivial holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap`: naturality and gauge
   covariance.
@@ -122,6 +128,26 @@ theorem holonomy_eq_of_horizontalLift_eq {A : SmoothForm (IB.prod IG) (ManifoldT
     (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g := by
   have he : ∃ g : G, horizontalLift A γ s p t = op g • p := ⟨g, h⟩
   rw [holonomy, dite_eq_left he, ← op_smul_eq_op_smul_iff (x := p), ← he.choose_spec, h]
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+/-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
+`hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
+the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. Only the set is defined
+here; no group structure on it is claimed. -/
+def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (x₀ : ManifoldTotalSpace G P) : Set G :=
+  {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
+      γ t = γ s ∧ holonomy A γ s t x₀ = h}
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+/-- An element of `G` is a based holonomy of `A` at `x₀` when it is the holonomy based at `x₀` of
+a `C²` loop at the base point of `x₀`. -/
+@[simp]
+theorem mem_holonomySet {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {x₀ : ManifoldTotalSpace G P} {h : G} :
+    h ∈ holonomySet A x₀ ↔ ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧
+      γ s = proj G P x₀ ∧ γ t = γ s ∧ holonomy A γ s t x₀ = h :=
+  Iff.rfl
 
 namespace IsConnectionForm
 
@@ -311,6 +337,27 @@ theorem commute_holonomy_of_mem_gaugeStabilizer (hA : IsConnectionForm A)
   exact h
 
 end IsConnectionForm
+
+namespace IsHorizontalSectionOn
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B}
+  {s : B → ManifoldTotalSpace G P} {U : Set B}
+
+/-- **Loops over a horizontal local section have trivial holonomy.** If a `C²` path `γ` stays in an
+open set `U` over which there is a horizontal local section and returns at time `t` to its point at
+time `t₀`, its holonomy based at every point over `γ t₀` is trivial. -/
+theorem holonomy_eq_one (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
+    (hU : IsOpen U) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγU : ∀ t, γ t ∈ U) {t₀ t : ℝ}
+    (hts : γ t = γ t₀) {p : ManifoldTotalSpace G P} (hp : proj G P p = γ t₀) :
+    holonomy A γ t₀ t p = 1 := by
+  have hs₀ : proj G P (s (γ t₀)) = γ t₀ := hs.proj_apply _ (hγU t₀)
+  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq (hs₀.trans hp.symm)
+  have h₁ : holonomy A γ t₀ t (s (γ t₀)) = 1 := by
+    rw [hA.holonomy_eq_iff hγ hs₀ hts, hs.horizontalLift_eq_comp hA hU hγ hγU, comp_apply, hts,
+      op_one, one_smul]
+  rw [hA.holonomy_op_smul hγ hs₀ hts, h₁, mul_one, inv_mul_cancel]
+
+end IsHorizontalSectionOn
 
 end PrincipalBundle
 

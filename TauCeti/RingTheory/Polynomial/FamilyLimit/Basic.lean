@@ -54,6 +54,8 @@ No hypothesis on `R` is needed; in particular `R` may have torsion or be the zer
 ## Main results
 
 * `TauCeti.PolyFamilyLimit.ext`: an element is determined by its projections.
+* `TauCeti.PolyFamilyLimit.dvd_sub_of_mk_eq_proj`: for `g i ∣ g j`, polynomials representing the
+  coordinates at `i` and at `j` are congruent modulo `g i`.
 * `TauCeti.PolyFamilyLimit.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly when all
   its projections are.
 * `TauCeti.PolyFamilyLimit.isUnit_fromPoly_iff_forall_isCoprime`: the image of a polynomial is a
@@ -149,6 +151,13 @@ theorem algHomOfDvd_comp_proj {i j : ι} (hij : g i ∣ g j) :
     (AdjoinRoot.algHomOfDvd R (g j) (g i) hij).comp (proj j) = proj (g := g) i :=
   AlgHom.ext (algHomOfDvd_proj hij)
 
+/-- For `g i ∣ g j`, polynomials `p` and `q` representing the coordinates of `x` at `i` and at `j`
+are congruent modulo `g i`. -/
+theorem dvd_sub_of_mk_eq_proj {i j : ι} (hij : g i ∣ g j) {x : PolyFamilyLimit g} {p q : R[X]}
+    (hp : AdjoinRoot.mk (g i) p = proj i x) (hq : AdjoinRoot.mk (g j) q = proj j x) :
+    g i ∣ q - p := by
+  rw [← AdjoinRoot.mk_eq_mk, hp, ← algHomOfDvd_proj hij, ← hq, AdjoinRoot.algHomOfDvd_mk]
+
 /-- An element of the limit is determined by its projections. -/
 @[ext]
 theorem ext {x y : PolyFamilyLimit g} (hxy : ∀ i, proj i x = proj i y) : x = y :=
@@ -204,8 +213,9 @@ theorem proj_comp_fromPoly (i : ι) : (proj i).comp (fromPoly g) = AdjoinRoot.mk
 /-- The image of a polynomial `p` lies in the kernel of the projection to `R[X]/(g i)` exactly
 when `g i` divides `p`. -/
 theorem fromPoly_mem_ker_proj_iff (i : ι) {p : R[X]} :
-    fromPoly g p ∈ RingHom.ker (proj i) ↔ g i ∣ p := by
-  rw [RingHom.mem_ker, proj_fromPoly, AdjoinRoot.mk_eq_zero]
+    fromPoly g p ∈ RingHom.ker (proj (g := g) i : PolyFamilyLimit g →+* AdjoinRoot (g i)) ↔
+      g i ∣ p := by
+  rw [RingHom.mem_ker, RingHom.coe_coe, proj_fromPoly, AdjoinRoot.mk_eq_zero]
 
 /-- Every projection is surjective: a residue is the projection of the image of any polynomial
 representing it. -/

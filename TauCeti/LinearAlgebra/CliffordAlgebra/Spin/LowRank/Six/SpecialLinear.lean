@@ -731,7 +731,7 @@ local macro "prove_spinSixLiftHasMatrix" : tactic => `(tactic|
      annihilationPart_coe_W', creationPart_smul, annihilationPart_smul, creationPart_neg,
      annihilationPart_neg, SpinPolarizationData.pairingEquiv_dualVector, Basis.coord_apply,
      Basis.repr_self, LinearEquiv.map_zero, LinearEquiv.map_smul, Finsupp.single_eq_same,
-     Finsupp.single_eq_of_ne, Finsupp.smul_single, Finsupp.coe_zero, Pi.zero_apply,
+     Finsupp.single_eq_of_ne, Finsupp.smul_single, FunLike.coe_zero, Pi.zero_apply,
      LinearMap.zero_apply, LinearMap.smul_apply, LinearMap.neg_apply, SetLike.val_smul,
      NegMemClass.coe_neg, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val, Matrix.cons_val_zero,
      Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.tail_cons,

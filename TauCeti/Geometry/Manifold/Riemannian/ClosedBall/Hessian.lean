@@ -80,7 +80,7 @@ theorem hessian_comp_subtypeVal_closedBall {f : E → ℝ} {x : closedBall (0 : 
     (contMDiffAt_iff_contDiffAt.2 hf), hessian_eq_iteratedFDeriv_model_space hgrad,
     iteratedFDeriv_two_apply]
   simp only [Matrix.cons_val, NormedSpace.fromTangentSpace_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
 
 /-- On the closed unit ball, the Hessian of `1 - |x|²` is `-2` times the Euclidean metric, at
 every point including the points of the boundary sphere. -/
@@ -129,7 +129,7 @@ theorem hessian_two_add_inner_mul_one_sub_norm_sq_closedBall (a : E)
   have hdq (y : E) : fderiv ℝ (fun y : E ↦ 1 - ‖y‖ ^ 2) y = -(2 • innerSL ℝ y) := by
     rw [fderiv_const_sub, fderiv_norm_sq_apply]
   rw [hdl, fderiv_fun_const, fderiv_fderiv_one_sub_norm_sq_apply, hdq]
-  simp only [Pi.zero_apply, zero_apply, innerSL_apply_apply, neg_apply, smul_apply,
+  simp only [zero_apply, innerSL_apply_apply, neg_apply, smul_apply,
     nsmul_eq_mul, Nat.cast_ofNat]
   ring
 

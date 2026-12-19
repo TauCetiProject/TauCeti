@@ -27,6 +27,8 @@ totalized value `K_ν(0) = 0`.
 ## Main results
 
 * `Complex.differentiable_of_eq_div_sin`: the filled quotient `f(ν) / sin νπ` is entire.
+* `Complex.differentiable_mul_div_sin_pi_mul`: `f g / sin(π ·)` is entire when the entire
+  functions `f` and `g` both vanish at the integers.
 -/
 
 public section
@@ -67,5 +69,16 @@ theorem differentiable_of_eq_div_sin {f H : ℂ → ℂ} (hf : Differentiable �
   · filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
       self_mem_nhdsWithin] with ν hν hne
     exact hH ν (TauCeti.ne_intCast_of_mem_ball hν (Set.mem_compl_singleton_iff.mp hne))
+
+/-- If `f` and `g` are entire and both vanish at every integer, then `f(z) g(z) / sin(πz)` is
+entire: its singularities at the integers are removable, and Lean's value `0` there (division by
+`0`) is the limit. -/
+theorem differentiable_mul_div_sin_pi_mul {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (hg : Differentiable ℂ g) (hf0 : ∀ k : ℤ, f k = 0) (hg0 : ∀ k : ℤ, g k = 0) :
+    Differentiable ℂ fun z => f z * g z / sin (π * z) := by
+  refine differentiable_of_eq_div_sin (hf.mul hg) (fun n => by simp [hf0 n])
+    (fun ν _ => by rw [mul_comm ν]; rfl) fun n => ?_
+  -- both sides vanish: the product and its derivative `f′ g + f g′` vanish at `n`
+  simp [hf0 n, hg0 n, deriv_mul (hf n) (hg n)]
 
 end Complex

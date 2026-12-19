@@ -181,11 +181,9 @@ private theorem cylinderClutchingNumber_complexFrame_mul_two_pi_eq
         (((J.toContMDiff 0).complexFrame (χ' t) (hχJ' t)).trans
           ((J.toContMDiff 0).complexFrame (χ t) (hχJ t)).symm).normalizedDet := by
       have htr : ((J.toContMDiff 0).complexFrame (χ' t) (hχJ' t)).trans
-          ((J.toContMDiff 0).complexFrame (χ t) (hχJ t)).symm = (k t).symm := by
-        ext v
-        rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq,
-          (J.toContMDiff 0).complexFrame_apply, (J.toContMDiff 0).complexFrame_apply, hk,
-          ContinuousLinearEquiv.apply_symm_apply]
+          ((J.toContMDiff 0).complexFrame (χ t) (hχJ t)).symm = (k t).symm :=
+        (J.toContMDiff 0).complexFrame_trans_complexFrame_symm _ _ fun v ↦ by
+          rw [hk, ContinuousLinearEquiv.apply_symm_apply]
       rw [htr, ContinuousLinearEquiv.normalizedDet_symm, Circle.exp_neg, hθk]
     exact Circle.sweptAngle_eq_sub
       ((Circle.exp.continuous.comp hθ.neg).congr hlift) hθ.neg hlift

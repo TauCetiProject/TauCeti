@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -103,26 +104,10 @@ theorem ContinuousLinearMap.isInvertible_of_norm_sub_lt [CompleteSpace E]
   have hreal : ‖A - (L : E →L[𝕜] F)‖ < ‖(L.symm : F →L[𝕜] E)‖⁻¹ := by
     rw [← NNReal.coe_lt_coe] at h
     simpa using h
-  have hnorm : ‖(L.symm : F →L[𝕜] E).comp A - 1‖ < 1 :=
-    calc
-      ‖(L.symm : F →L[𝕜] E).comp A - 1‖ =
-          ‖(L.symm : F →L[𝕜] E).comp (A - (L : E →L[𝕜] F))‖ := by
-        congr 1
-        ext x
-        simp
-      _ ≤ ‖(L.symm : F →L[𝕜] E)‖ * ‖A - (L : E →L[𝕜] F)‖ :=
-          ContinuousLinearMap.opNorm_comp_le _ _
-      _ < ‖(L.symm : F →L[𝕜] E)‖ * ‖(L.symm : F →L[𝕜] E)‖⁻¹ :=
-          mul_lt_mul_of_pos_left hreal hpos
-      _ = 1 := mul_inv_cancel₀ hpos.ne'
-  let _ : Nontrivial E := not_subsingleton_iff_nontrivial.mp (by
-    intro hE
-    let _ := hE
-    exact hpos.ne' (norm_of_subsingleton _))
-  let u : (E →L[𝕜] E)ˣ := Units.ofNearby 1 ((L.symm : F →L[𝕜] E).comp A) (by simpa using hnorm)
-  refine ⟨(ContinuousLinearEquiv.unitsEquiv 𝕜 E u).trans L, ?_⟩
-  ext x
-  simp [u, ContinuousLinearEquiv.unitsEquiv_apply]
+  apply isInvertible_of_norm_symm_comp_sub_id_lt_one (A := L)
+  rw [← L.coe_symm_comp_coe, ← comp_sub]
+  refine (opNorm_comp_le _ _).trans_lt ?_
+  rwa [← lt_inv_mul_iff₀ hpos, mul_one]
 
 /-- A continuous linear map within `‖L⁻¹‖⁻¹ / 2` of a continuous linear equivalence `L` is
 invertible. This is the shape in which Mathlib's inverse function theorem supplies the estimate. -/
@@ -256,11 +241,11 @@ theorem HasFDerivWithinAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H}
     (hf : HasFDerivWithinAt f f' s x) (hs : UniqueDiffWithinAt 𝕜 s x) (hx : (f x).IsInvertible)
     (hinvx : DifferentiableWithinAt 𝕜 (fun y => (f y).inverse) s x) :
     HasFDerivWithinAt (fun y => (f y).inverse)
-      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
-        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
+      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 𝕜 (f x).inverse).comp
+        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜 𝕜).flip
           (f x).inverse).comp f'))) s x := by
   let B : (G →L[𝕜'] H) →L[𝕜] (H →L[𝕜'] G) →L[𝕜] (H →L[𝕜'] H) :=
-    (ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜
+    (ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜 𝕜
   have hev : (fun y => B (f y) (f y).inverse) =ᶠ[𝓝[s] x]
       fun _ => ContinuousLinearMap.id 𝕜' H := by
     filter_upwards [hx.eventually_of_tendsto_inverse hinvx.continuousWithinAt] with y hy
@@ -284,8 +269,8 @@ invertible at the base point and the inverse family is differentiable there:
 theorem HasFDerivAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H} (hf : HasFDerivAt f f' x)
     (hx : (f x).IsInvertible) (hinvx : DifferentiableAt 𝕜 (fun y => (f y).inverse) x) :
     HasFDerivAt (fun y => (f y).inverse)
-      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
-        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
+      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 𝕜 (f x).inverse).comp
+        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜 𝕜).flip
           (f x).inverse).comp f'))) x :=
   hasFDerivWithinAt_univ.1 ((hasFDerivWithinAt_univ.2 hf).clm_inverse uniqueDiffWithinAt_univ hx
     hinvx.differentiableWithinAt)
@@ -313,8 +298,8 @@ Banach spaces at an invertible base point: `D(f⁻¹)(v) = -f⁻¹ (f' v) f⁻¹
 theorem HasFDerivAt.clm_inverse_of_completeSpace [CompleteSpace G] {f' : E →L[𝕜] G →L[𝕜'] H}
     (hf : HasFDerivAt f f' x) (hx : (f x).IsInvertible) :
     HasFDerivAt (fun y => (f y).inverse)
-      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
-        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
+      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 𝕜 (f x).inverse).comp
+        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜 𝕜).flip
           (f x).inverse).comp f'))) x :=
   hf.clm_inverse hx (hf.differentiableAt.clm_inverse_of_completeSpace hx)
 

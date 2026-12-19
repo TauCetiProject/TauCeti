@@ -27,15 +27,17 @@ or lie in `[0, 1]`.
 
 ## Main results
 
-* `TauCeti.integral_eval_mul_prod_sub_eq_zero`: if the first `κ` moments vanish, `∏ᵢ (s - cᵢ)`
-  is orthogonal on `[0, 1]` to every polynomial of degree `< κ`.
 * `TauCeti.collocationMoment_order_le`: if `J(ν) = 0` for all `ν < κ`, then `κ ≤ m`, and
   `κ ≤ m - 1` when `1` is a collocation parameter.
+* `TauCeti.quadrature_order_le`: an `m`-point quadrature rule that is exact on the monomials of
+  degree `< p` over `[0, 1]` has `p ≤ 2 m`.
 
 ## References
 
 * H. Brunner, *Collocation Methods for Volterra Integral and Related Functional Differential
   Equations*, Cambridge University Press, 2004, (2.2.42) and Theorem 2.2.6, p. 98.
+* J. C. Butcher, *B-Series: Algebraic Analysis of Numerical Methods*, Springer, 2021,
+  Section 5.6, p. 202.
 -/
 
 public section
@@ -54,20 +56,6 @@ theorem collocationMoment_def {m : ℕ} (c : Fin m → ℝ) (ν : ℕ) :
     collocationMoment c ν = ∫ s in (0 : ℝ)..1, s ^ ν * ∏ i, (s - c i) :=
   (rfl)
 
-/-- If the first `κ` orthogonality integrals vanish, `∏ᵢ (s - cᵢ)` is orthogonal on `[0, 1]` to
-every real polynomial of degree `< κ`. -/
-theorem integral_eval_mul_prod_sub_eq_zero {m : ℕ} {c : Fin m → ℝ} {κ : ℕ}
-    (hJ : ∀ ν < κ, collocationMoment c ν = 0) {q : ℝ[X]} (hq : q.natDegree < κ) :
-    ∫ s in (0 : ℝ)..1, q.eval s * ∏ i, (s - c i) = 0 := by
-  simp_rw [eval_eq_sum_range' hq, sum_mul]
-  rw [intervalIntegral.integral_finsetSum fun i _ =>
-    (by fun_prop : Continuous fun s : ℝ => q.coeff i * s ^ i * ∏ j, (s - c j)).intervalIntegrable
-      _ _]
-  refine sum_eq_zero fun i hi => ?_
-  simp_rw [mul_assoc]
-  rw [intervalIntegral.integral_const_mul, ← collocationMoment_def, hJ i (mem_range.mp hi),
-    mul_zero]
-
 /-- **How many collocation moments vanish.** If `J(ν) = 0` for all `ν < κ`, then `κ ≤ m`, and
 `κ ≤ m - 1` when `1` is a collocation parameter. -/
 theorem collocationMoment_order_le {m : ℕ} (c : Fin m → ℝ) {κ : ℕ}
@@ -75,7 +63,12 @@ theorem collocationMoment_order_le {m : ℕ} (c : Fin m → ℝ) {κ : ℕ}
   classical
   have horth : ∀ q : ℝ[X], q.natDegree < κ →
       ∫ s in (0 : ℝ)..1, (q * ∏ i, (X - C (c i))).eval s = 0 := fun q hq => by
-    simpa [eval_prod] using integral_eval_mul_prod_sub_eq_zero hJ hq
+    have h := Polynomial.integral_mul_eval_eq_zero_of_moments (m := κ) (μ := MeasureTheory.volume)
+      (p := q) (u := fun s ↦ ∏ i, (s - c i))
+      (by apply Continuous.intervalIntegrable; fun_prop) (fun i hi ↦ by
+        simpa [collocationMoment_def, mul_comm] using hJ i hi)
+      (Polynomial.mem_degreeLT.2 (Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast hq)))
+    simpa [eval_prod, mul_comm] using h
   have hp : (∏ i, (X - C (c i))).Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C (c i)
   constructor
   · by_contra! h
@@ -102,5 +95,21 @@ theorem collocationMoment_order_le {m : ℕ} (c : Fin m → ℝ) {κ : ℕ}
     simp only [eval_neg, intervalIntegral.integral_neg] at hpos
     rw [← hpq, horth q hqdeg, neg_zero] at hpos
     exact lt_irrefl _ hpos
+
+/-- **The degree bound for quadrature rules.** If an `m`-point rule with weights `b` and nodes `c`
+integrates the monomials `x ^ q`, `q < p`, exactly over `[0, 1]`, then `p ≤ 2 m`. The nodes need
+not be distinct and the weights need not be positive. -/
+theorem quadrature_order_le {m p : ℕ} {b c : Fin m → ℝ}
+    (h : ∀ q < p, ∑ i, b i * c i ^ q = 1 / (q + 1)) : p ≤ 2 * m := by
+  by_contra! hp
+  -- For `ν ≤ m` the rule integrates `x ^ ν ∏ i, (x - c i)` exactly, so this integral vanishes.
+  refine absurd (collocationMoment_order_le c (κ := m + 1) fun ν hν ↦ ?_).1 (by simp)
+  have hdeg : (X ^ ν * Lagrange.nodal univ c).degree < (p : WithBot ℕ) := by
+    rw [degree_mul, degree_X_pow, Lagrange.degree_nodal, card_fin]
+    exact_mod_cast (by omega : ν + m < p)
+  have hexact := sum_mul_eval_eq_integral_eval (a := 0) (b := 1) (μ := MeasureTheory.volume)
+    (s := univ) (w := b) (v := c) (fun q hq ↦ by simpa using h q hq) hdeg
+  rw [sum_eq_zero fun i hi ↦ by simp [Lagrange.eval_nodal_at_node hi]] at hexact
+  simpa [collocationMoment_def, Lagrange.eval_nodal] using hexact.symm
 
 end TauCeti

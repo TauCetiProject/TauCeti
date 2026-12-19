@@ -116,4 +116,16 @@ theorem eq_encodeList_append_of_decodeList_eq_some {α : Type*} {encode : α →
         have hrest : rest = encodeList encode as' ++ tail' := ih ht
         simp [h hd, hrest, List.append_assoc]
 
+/-- List codes admit unique parsing even in front of arbitrary suffixes. A left
+inverse for the entry encoding with arbitrary trailing bits suffices. -/
+theorem encodeList_append_eq_iff {α : Type*} {encode : α → List Bool}
+    {decode : List Bool → Option (α × List Bool)}
+    (h : ∀ a tail, decode (encode a ++ tail) = some (a, tail))
+    {as bs : List α} {u v : List Bool} :
+    encodeList encode as ++ u = encodeList encode bs ++ v ↔ as = bs ∧ u = v := by
+  refine ⟨fun he ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  have hd := congrArg (decodeList decode) he
+  rw [decodeList_encodeList_append h, decodeList_encodeList_append h] at hd
+  exact Prod.mk.inj (Option.some.inj hd)
+
 end TauCeti.BitString

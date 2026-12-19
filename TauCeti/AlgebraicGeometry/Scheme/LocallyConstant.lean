@@ -9,7 +9,10 @@ public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 
 /-!
-# Affine covers from locally constant labels
+# Covers from locally constant labels
+
+The fibres of a locally constant function on a scheme are open and closed subschemes, and the scheme
+is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`).
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
 Any small injective family of labels containing its image gives a coproduct of fibre spectra
@@ -29,6 +32,25 @@ universe u v w
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry PrimeSpectrum
 
 namespace LocallyConstant
+
+section Scheme
+
+variable {X : Scheme.{u}} {α : Type v} [Small.{u} α] (φ : LocallyConstant X α)
+
+/-- A scheme is the coproduct of the fibres of a locally constant function on it, which are open
+and closed subschemes. -/
+instance isIso_sigmaDesc_fiberClopens :
+    IsIso (Sigma.desc fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens) := by
+  rw [← cofan_mk_inj X fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens,
+    ← Cofan.nonempty_isColimit_iff_isIso_sigmaDesc]
+  refine nonempty_isColimit_cofanMk_of _ ?_ fun a b hab ↦ ?_
+  · simp only [Scheme.Opens.opensRange_ι]
+    exact φ.iSup_toOpens_fiberClopens
+  · simp only [Function.onFun, Scheme.Opens.opensRange_ι]
+    exact TopologicalSpace.Opens.coe_disjoint.mp
+      (TopologicalSpace.Clopens.coe_disjoint.mpr (φ.pairwise_disjoint_fiberClopens hab))
+
+end Scheme
 
 variable {A : Type u} [CommRing A] {α : Type v}
   (f : LocallyConstant (PrimeSpectrum A) α)

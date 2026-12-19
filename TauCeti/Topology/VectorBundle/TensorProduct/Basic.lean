@@ -386,6 +386,28 @@ theorem tensorProduct_trivializationAt_symm_apply_tmul {x₀ x : B}
       (trivializationAt F₁ E₁ x₀).symm x v ⊗ₜ[𝕜] (trivializationAt F₂ E₂ x₀).symm x w :=
   Bundle.Trivialization.tensorProduct_symm_apply_tmul ⟨hx₁, hx₂⟩ v w
 
+/-- To evaluate a bundle map in coordinates on a pure model tensor, take the inverse
+coordinates of each factor separately before applying the map. -/
+theorem inCoordinates_apply_tmul {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃]
+    {E₃ : B → Type*} [∀ y, AddCommGroup (E₃ y)] [∀ y, Module 𝕜 (E₃ y)]
+    [∀ y, TopologicalSpace (E₃ y)] [TopologicalSpace (TotalSpace F₃ E₃)]
+    [FiberBundle F₃ E₃] [VectorBundle 𝕜 F₃ E₃] {x₀ x : B}
+    (h₁ : x ∈ (trivializationAt F₁ E₁ x₀).baseSet)
+    (h₂ : x ∈ (trivializationAt F₂ E₂ x₀).baseSet)
+    (h₃ : x ∈ (trivializationAt F₃ E₃ x₀).baseSet)
+    (f : (E₁ x ⊗[𝕜] E₂ x) →L[𝕜] E₃ x) (u : F₁) (v : F₂) :
+    ContinuousLinearMap.inCoordinates PF₁F₂ TE₁E₂ F₃ E₃ x₀ x x₀ x f ⟨u ⊗ₜ[𝕜] v⟩ =
+      (trivializationAt F₃ E₃ x₀).linearEquivAt 𝕜 x h₃
+        (f (((trivializationAt F₁ E₁ x₀).linearEquivAt 𝕜 x h₁).symm u ⊗ₜ[𝕜]
+          ((trivializationAt F₂ E₂ x₀).linearEquivAt 𝕜 x h₂).symm v)) := by
+  have h : x ∈ (trivializationAt PF₁F₂ TE₁E₂ x₀).baseSet := ⟨h₁, h₂⟩
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
+  rw [Trivialization.symmL_apply (R := 𝕜) _ h,
+    tensorProduct_trivializationAt_symm_apply_tmul h₁ h₂,
+    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ h₃,
+    Trivialization.linearEquivAt_apply, Trivialization.linearEquivAt_symm_apply,
+    Trivialization.linearEquivAt_symm_apply]
+
 /-- A map into the total space of `E₁ ⊗ E₂` is continuous within `s` at `x₀` if and only if its
 base projection and its coordinate expression `TensorProduct.inCoordinates` are continuous within
 `s` at `x₀`. -/

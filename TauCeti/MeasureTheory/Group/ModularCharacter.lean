@@ -51,6 +51,9 @@ none of this assumes σ-finiteness.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
+* `TauCeti.modularCharacter_eq_one_of_isConj_mul_self` and
+  `MeasureTheory.Measure.measurePreserving_mul_right_of_isConj_mul_self`: an element conjugate to
+  its square has trivial modular character, so right translation by it preserves Haar measure.
 * `TauCeti.integral_mul_right_eq_modularCharacter_smul`: right translation of compactly
   supported integrands.
 * `TauCeti.integral_modularCharacter_smul_inv_eq_self` and
@@ -81,6 +84,14 @@ none of this assumes σ-finiteness.
 
 * Dana Williams, *Crossed Products of C*-Algebras*, Lemma 1.61, for the modular function and
   the inversion formula in the convention `Δ = c⁻¹`.
+
+## Attribution
+
+`MeasureTheory.Measure.measurePreserving_mul_right_of_isConj_mul_self` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/Adelic/TraceFormula/CoprimeFactors.lean`, declaration
+`New.map_mul_right_eq_self_of_mem_range_radicalHom`.
 -/
 
 public section
@@ -176,6 +187,15 @@ theorem modularCharacter_eq_one_of_mem_center {z : G} (hz : z ∈ Subgroup.cente
 theorem center_le_ker_modularCharacter :
     Subgroup.center G ≤ (Measure.modularCharacter (G := G)).ker := fun _ hz =>
   modularCharacter_eq_one_of_mem_center hz
+
+/-- An element conjugate to its square has trivial modular character: the modular character
+takes values in a commutative group, where `Δ(m) = Δ(m)²` forces `Δ(m) = 1`. -/
+theorem modularCharacter_eq_one_of_isConj_mul_self {m : G} (h : IsConj m (m * m)) :
+    Measure.modularCharacter m = 1 := by
+  have h' := isConj_iff_eq.1 (Measure.modularCharacter.map_isConj h)
+  rw [map_mul, modularCharacter_apply] at h'
+  rw [modularCharacter_apply]
+  exact mul_left_cancel₀ (Measure.modularCharacterFun_pos m).ne' (h'.symm.trans (mul_one _).symm)
 
 section Integral
 
@@ -353,6 +373,16 @@ theorem measure_mul_right_null_of_innerRegular [μ.IsMulLeftInvariant]
     simp [← hmap, hpos]
 
 variable [μ.IsHaarMeasure]
+
+/-- Right translation by an element conjugate to its square preserves an inner regular Haar
+measure. For example, the elements of the unipotent radical `he.radicalHom.range` of an idempotent
+are of this kind when `2` is invertible
+(`IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`). -/
+theorem measurePreserving_mul_right_of_isConj_mul_self [μ.InnerRegular] {m : G}
+    (h : IsConj m (m * m)) : MeasurePreserving (· * m) μ μ := by
+  refine ⟨measurable_mul_const m, ?_⟩
+  rw [map_right_mul_eq_modularCharacterFun_smul, ← modularCharacter_apply,
+    modularCharacter_eq_one_of_isConj_mul_self h, one_smul]
 
 /-- Weighting an inner regular Haar measure by the modular character gives a right invariant
 measure. -/

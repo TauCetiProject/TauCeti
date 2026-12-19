@@ -242,7 +242,8 @@ theorem signedMorseCupProduct_apply_single_of_subsingleton
 elsewhere, with that of `r` vanishes. -/
 theorem signedMorseCupProduct_lapply_lapply_of_subsingleton_of_ne {q : criticalPoints 𝓘(ℝ, E) f₁}
     {r : criticalPoints 𝓘(ℝ, E) f₂} (hqr : (q : M) ≠ r) :
-    hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R (Finsupp.lapply q) (Finsupp.lapply r) =
+    hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R (FunLike.evalLinearMap R (_ →₀ R) q)
+        (FunLike.evalLinearMap R (_ →₀ R) r) =
       0 := by
   refine Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_
   have hp₁ : (p : M) ∈ criticalPoints 𝓘(ℝ, E) f₁ := by simp

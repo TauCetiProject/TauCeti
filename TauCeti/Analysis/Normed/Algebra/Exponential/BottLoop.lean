@@ -20,7 +20,7 @@ and is continuous for any topology making addition and scalar multiplication con
 `f_e(t) f_e(−t) = 1` for every idempotent `e` (`TauCeti.bottLoop_mul_bottLoop_neg`, from the scalar
 identity `exp(2πit) exp(−2πit) = 1`, `TauCeti.exp_two_pi_mul_I_mul_mul_exp_neg`). For a star
 projection every value is unitary (`IsStarProjection.bottLoop_mem_unitary`), because `exp(2πit)` is
-a unitary scalar (`TauCeti.exp_two_pi_mul_I_mul_mem_unitary`). For an idempotent `e` of a complete
+a unitary scalar (`TauCeti.exp_two_pi_mul_I_mul_mem_unitary`). For an idempotent `e` of a
 normed algebra it is the exponential `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`, from
 `IsIdempotentElem.exp_smul`). These loops are the ones the Bott map of operator K-theory sends a
 projection to.
@@ -62,7 +62,7 @@ section Algebra
 variable {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
 
 /-- The **positive Bott loop** `f_e(t) = exp(2πit) e + (1 − e)` of an element `e`, which for an
-idempotent of a complete normed algebra is `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`). -/
+idempotent of a normed algebra is `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`). -/
 def bottLoop (e : 𝔸) (t : ℝ) : 𝔸 :=
   Complex.exp (2 * π * I * t) • e + (1 - e)
 
@@ -113,7 +113,7 @@ end Algebra
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
 /-- For an idempotent `e`, the Bott loop is the exponential `exp (2πit e)`. -/
-theorem exp_smul_eq_bottLoop [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (t : ℝ) :
+theorem exp_smul_eq_bottLoop {e : 𝔸} (he : IsIdempotentElem e) (t : ℝ) :
     exp ((2 * π * I * t) • e) = bottLoop e t := by
   rw [he.exp_smul, bottLoop_def, Complex.exp_eq_exp_ℂ]
 
@@ -143,7 +143,7 @@ theorem bottHomotopy_zero_left (e p : 𝔸) (s : ℝ) :
   simp [bottHomotopy_def]
 
 /-- At `r = 1` the homotopy is the Bott loop `f_e(s) f_p(s)⁻¹ = f_e(s) f_p(−s)`. -/
-theorem bottHomotopy_one_left [CompleteSpace 𝔸] {e p : 𝔸} (he : IsIdempotentElem e)
+theorem bottHomotopy_one_left {e p : 𝔸} (he : IsIdempotentElem e)
     (hp : IsIdempotentElem p) (s : ℝ) : bottHomotopy e p 1 s = bottLoop e s * bottLoop p (-s) := by
   rw [← bottLoop_one_sub, ← exp_smul_eq_bottLoop he, ← exp_smul_eq_bottLoop hp, bottHomotopy_def]
   simp only [sub_self, zero_mul, zero_smul, add_zero, smul_smul, ofReal_one, mul_one,
@@ -152,15 +152,15 @@ theorem bottHomotopy_one_left [CompleteSpace 𝔸] {e p : 𝔸} (he : IsIdempote
 /-- At `s = 0` the homotopy is constantly `1`: it is
 `exp(2πi(1 − r) p) exp(2πi r p) = exp(2πi p) = 1`. -/
 @[simp]
-theorem bottHomotopy_zero_right [CompleteSpace 𝔸] {e p : 𝔸} (hp : IsIdempotentElem p) (r : ℝ) :
+theorem bottHomotopy_zero_right {e p : 𝔸} (hp : IsIdempotentElem p) (r : ℝ) :
     bottHomotopy e p r 0 = 1 := by
-  rw [bottHomotopy_def]
-  simp only [ofReal_zero, zero_smul, zero_add, sub_zero, mul_one, smul_smul]
-  rw [← exp_add_smul, ← mul_add, sub_add_cancel, mul_one, hp.exp_two_pi_I_smul]
+  have h := bottLoop_mul_bottLoop_neg hp (-r)
+  rw [neg_neg, ← bottLoop_one_sub, ← exp_smul_eq_bottLoop hp, ← exp_smul_eq_bottLoop hp] at h
+  simpa [bottHomotopy_def, smul_smul] using h
 
 /-- At `s = 1` the homotopy is constantly `1`. -/
 @[simp]
-theorem bottHomotopy_one_right [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (p : 𝔸) (r : ℝ) :
+theorem bottHomotopy_one_right {e : 𝔸} (he : IsIdempotentElem e) (p : 𝔸) (r : ℝ) :
     bottHomotopy e p r 1 = 1 := by
   simp [bottHomotopy_def, he.exp_two_pi_I_smul]
 

@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
+import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
+import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
@@ -48,6 +50,9 @@ invariant of a global form.
   `b ∈ Kˣ` has valuation `exp (-1)`, every sign is the symbol `(c, b)_v` of a local unit `c`.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_rat`: for `K = ℚ`, the localized symbol at the place
   above a prime `ℓ` is the Hilbert symbol over `ℚ_ℓ`.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_neg_one_natCast_eq_neg_one_iff`: for a prime
+  `q ≡ 3 (mod 4)`, the symbol `(-1, q)` at the finite place of `ℚ` above `p` is `-1` exactly when
+  `p` is `2` or `q`.
 
 ## References
 
@@ -173,6 +178,48 @@ theorem hilbertSymbol_unitAtFinitePlace_rat (ℓ : Nat.Primes) (a b : ℚˣ) :
   let e := (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).toAlgEquiv.toRingEquiv
   rw [← hilbertSymbol_units_map_ringEquiv e]
   congr 1 <;> ext <;> simp [e, eq_ratCast]
+
+/-- **The Hilbert symbol `(-1, q)` at the finite places of `ℚ`.** For a prime `q ≡ 3 (mod 4)`, the
+Hilbert symbol `(-1, q)` at the finite place of `ℚ` above a prime `p` is `-1` exactly when `p` is
+`2` or `q`. -/
+theorem hilbertSymbol_unitAtFinitePlace_neg_one_natCast_eq_neg_one_iff {q : ℕ} (hq : q.Prime)
+    (hq4 : q % 4 = 3) (v : HeightOneSpectrum (𝓞 ℚ)) :
+    hilbertSymbol (v.unitAtFinitePlace (-1))
+        (v.unitAtFinitePlace (Units.mk0 (q : ℚ) (Nat.cast_ne_zero.2 hq.ne_zero))) = -1 ↔
+      (Rat.HeightOneSpectrum.primesEquiv v).val = 2 ∨
+        (Rat.HeightOneSpectrum.primesEquiv v).val = q := by
+  obtain ⟨ℓ, rfl⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.surjective v
+  rw [Equiv.apply_symm_apply, hilbertSymbol_unitAtFinitePlace_rat]
+  have : Fact ℓ.val.Prime := ⟨ℓ.property⟩
+  have h₁ : Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom (-1) = -1 := by ext; simp
+  have h₂ : Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom
+      (Units.mk0 (q : ℚ) (Nat.cast_ne_zero.2 hq.ne_zero)) =
+      Units.mk0 (q : ℚ_[ℓ]) (Nat.cast_ne_zero.2 hq.ne_zero) := by ext; simp
+  rw [h₁, h₂]
+  obtain ⟨p, hp⟩ := ℓ
+  dsimp only at this ⊢
+  rcases eq_or_ne p 2 with rfl | hp2
+  · -- At `2`: `(-1, q)_2 = χ₄(q) = -1`.
+    simp only [true_or, iff_true, ← Units.val_inj]
+    rw [coe_hilbertSymbol_neg_one_natCast_padicTwo (hq.odd_of_ne_two (by omega)),
+      ZMod.χ₄_nat_three_mod_four hq4, Units.val_neg, Units.val_one]
+  rcases eq_or_ne p q with rfl | hpq
+  · -- At `q`: a prime `q ≡ 3 (mod 4)` is not a sum of two squares in `ℚ_q`.
+    simpa [padicPrimeUnit_eq_mk0] using
+      Padic.hilbertSymbol_neg_one_eq_neg_one_of_mod_four_eq_three p hq4
+  · -- At any other prime, `-1` and `q` are units of odd residue characteristic.
+    have hdvd₁ : ¬ (p : ℤ) ∣ -1 := by
+      rw [Int.dvd_neg, Int.natCast_dvd_ofNat]
+      exact hp.not_dvd_one
+    have hdvdq : ¬ (p : ℤ) ∣ q := by
+      rw [Int.natCast_dvd_natCast, Nat.prime_dvd_prime_iff_eq hp hq]
+      exact hpq
+    have h : hilbertSymbol (-1 : ℚ_[p]ˣ)
+        (Units.mk0 (q : ℚ_[p]) (Nat.cast_ne_zero.2 hq.ne_zero)) = 1 := by
+      convert TauCeti.Padic.hilbertSymbol_intCast_intCast_eq_one hp2 hdvd₁ hdvdq using 2 <;>
+        ext <;> simp
+    simp only [h, hp2, hpq, or_self, iff_false]
+    decide
 
 end Rat
 

@@ -380,6 +380,7 @@ through `e`. -/
 theorem symm_image_tsupport_overlapTestFunction_subset (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
     (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
     e'.symm '' tsupport (overlapTestFunction he he' φ' φ) ⊆ e.symm '' tsupport φ := by
+  rw [coe_overlapTestFunction]
   rintro _ ⟨x, hx, rfl⟩
   exact (tsupport_overlapCutoff_subset he he' φ' φ hx).2
 
@@ -390,11 +391,13 @@ theorem exists_symm_image_tsupport_subset_eq_one_overlapCutoff
     (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
     ∃ χ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ), e'.symm '' tsupport χ ⊆ e.source ∧
       ∀ y ∈ tsupport (overlapCutoff he he' ρ φ), χ y = 1 := by
-  obtain ⟨-, hΦc, hΦs⟩ := overlapCutoff_spec he he' ρ φ
-  obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨e'.target, e'.open_target⟩) (n := ⊤) hΦc.isCompact (e'.symm.trans e).open_source hΦs
-    fun y hy ↦ hy.1
-  exact ⟨χ, by rintro _ ⟨y, hy, rfl⟩; exact (hχs hy).2, fun y hy ↦ hχ1.self_of_nhdsSet y hy⟩
+  obtain ⟨-, -, hΦs⟩ := overlapCutoff_spec he he' ρ φ
+  rw [← coe_overlapTestFunction he he' ρ φ] at hΦs
+  obtain ⟨χ, -, hχ1, hχs⟩ :=
+    (overlapTestFunction he he' ρ φ).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
+      ((e'.symm.trans e).open_source.mem_nhdsSet.2 hΦs)
+  rw [coe_overlapTestFunction] at hχ1
+  exact ⟨χ, image_subset_iff.2 fun _ hy ↦ (subset_of_mem_nhdsSet hχs hy).2, hχ1.self_of_nhdsSet⟩
 
 end Overlap
 

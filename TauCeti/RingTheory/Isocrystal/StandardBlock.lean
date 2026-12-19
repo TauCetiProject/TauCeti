@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -281,7 +281,7 @@ theorem standardBlockFrobenius_one_iterate {ρ : L ≃+* L} {f : ℕ}
   have h := standardBlockFrobenius_iterate_rank_mul_apply (s := s) hσπ f x i
   rw [one_mul] at h
   rw [h, Subsingleton.elim i 0, standardBlockFrobenius_apply,
-    Subsingleton.elim ((finRotate 1).symm 0) 0, ← RingEquiv.coe_toRingHom ρ,
+    Subsingleton.elim ((finRotate 1).symm 0) 0, ← RingHom.coe_coe ρ,
     apply_eq_iterate_of_eq_pow hρ]
   simp
 

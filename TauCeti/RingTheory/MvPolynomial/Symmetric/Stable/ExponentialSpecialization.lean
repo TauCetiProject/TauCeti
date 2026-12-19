@@ -105,7 +105,7 @@ theorem squarefreeCoeff_of (f : stableSymmetricSubmodule R n) :
 @[simp]
 theorem squarefreeCoeff_of_of_ne (h : n ≠ m) (f : stableSymmetricSubmodule R n) :
     squarefreeCoeff R m (of _ n f) = 0 := by
-  rw [squarefreeCoeff_apply, of_eq_of_ne _ _ _ h.symm, map_zero, Finsupp.zero_apply]
+  rw [squarefreeCoeff_apply, of_eq_of_ne _ _ _ h.symm, map_zero, _root_.zero_apply]
 
 /-- **The squarefree coefficients of the unit**: `sf_0(1) = 1`, and `sf_n(1) = 0` for `n ≠ 0`. -/
 @[simp]

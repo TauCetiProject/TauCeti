@@ -64,18 +64,11 @@ theorem norm_hostEmbedding_pow_sub_conj_ramified_partner_le (P : Parameters) (s 
       (P.val_placeOfInt_of_isUnit s hu) hζ.pow_eq_one
   have hyint : IsIntegral ℤ ((c : E) * a.symm u x) := by
     simpa only [RingHom.toIntAlgHom_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, map_mul, map_natCast] using
+      RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, map_mul, map_natCast] using
       hx.map (a.symm u).toRingEquiv.toRingHom.toIntAlgHom
-  have ht : algebraMap (𝓞 E) E (algebraMap (𝓞 P.baseField) (𝓞 E) P.baseRootInt) =
-      algebraMap P.baseField E P.baseRoot := by
-    rw [← IsScalarTower.algebraMap_apply,
-      IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E,
-      ← RingOfIntegers.coe_eq_algebraMap, coe_baseRootInt]
-  set θ : 𝓞 E := algebraMap (𝓞 P.baseField) (𝓞 E) P.baseRootInt
-  have hθ : θ ^ 2 = -(P.d : 𝓞 E) := by
-    apply RingOfIntegers.ext
-    simp only [map_pow, map_neg, map_natCast]
-    rw [ht, ← map_pow, P.baseRoot_sq, map_neg, map_natCast]
+  have ht : ((P.hostSqrt s : 𝓞 E) : E) = algebraMap P.baseField E P.baseRoot := P.coe_hostSqrt s
+  set θ : 𝓞 E := P.hostSqrt s
+  have hθ : θ ^ 2 = -(P.d : 𝓞 E) := RingOfIntegers.ext (by push_cast; exact P.hostSqrt_sq s)
   have hram : P.d ∈ ramifiedPrimes P.baseField :=
     (mem_ramifiedPrimes_iff_dvd_discr P.prime_d).mpr (by rw [P.discr_baseField]; simp)
   let φ := (P.hostField s).val.toRingHom

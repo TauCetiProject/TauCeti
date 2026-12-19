@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 
@@ -174,10 +174,12 @@ theorem tendsto_schattenGauge_sub_starProjection_comp_comp {X : E →L[𝕜] F}
   · simpa [(isSelfAdjoint_starProjection _).adjoint_eq] using hU x
 
 /-- **Finite-rank operators are dense in `S_p`.** Every operator of finite extended Schatten
-gauge is approximated in `‖·‖_p` by finite-rank operators. -/
+gauge is approximated in `‖·‖_p` by finite-rank operators, none of whose Schatten gauges exceeds
+that of the operator. -/
 theorem exists_rank_le_schattenGauge_sub_lt {X : E →L[𝕜] F} (hX : schattenGauge p X < ∞)
     {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ (Y : E →L[𝕜] F) (k : ℕ), Y.rank ≤ k ∧ schattenGauge p (X - Y) < ε := by
+    ∃ (Y : E →L[𝕜] F) (k : ℕ), Y.rank ≤ k ∧ schattenGauge p (X - Y) < ε ∧
+      ∀ (q : ℝ≥0∞) [Fact (1 ≤ q)], schattenGauge q Y ≤ schattenGauge q X := by
   classical
   let U : Finset E × Finset F → Submodule 𝕜 E := fun s ↦ Submodule.span 𝕜 (s.1 : Set E)
   let V : Finset E × Finset F → Submodule 𝕜 F := fun s ↦ Submodule.span 𝕜 (s.2 : Set F)
@@ -191,7 +193,9 @@ theorem exists_rank_le_schattenGauge_sub_lt {X : E →L[𝕜] F} (hX : schattenG
     (tendsto_starProjection_span_finset_atTop y).comp hsnd
   obtain ⟨s, hs⟩ := ((tendsto_schattenGauge_sub_starProjection_comp_comp p hX hU hV).eventually
     (gt_mem_nhds hε)).exists
-  refine ⟨(V s).starProjection ∘L X ∘L (U s).starProjection, Module.finrank 𝕜 (U s), ?_, hs⟩
+  refine ⟨(V s).starProjection ∘L X ∘L (U s).starProjection, Module.finrank 𝕜 (U s), ?_, hs,
+    fun q _ ↦ schattenGauge_comp_comp_le_of_norm_le_one q (Submodule.starProjection_norm_le _)
+      (Submodule.starProjection_norm_le _) X⟩
   rw [← comp_assoc]
   exact rank_comp_starProjection_le _ (Module.finrank_eq_rank 𝕜 (U s)).ge
 
@@ -199,7 +203,7 @@ theorem exists_rank_le_schattenGauge_sub_lt {X : E →L[𝕜] F} (hX : schattenG
 theorem SchattenClass.dense_setOf_rank_le :
     Dense {Y : SchattenClass 𝕜 p E F | ∃ k : ℕ, Y.toContinuousLinearMap.rank ≤ k} := by
   refine Metric.dense_iff.2 fun X ε hε ↦ ?_
-  obtain ⟨Y, k, hYk, hY⟩ := exists_rank_le_schattenGauge_sub_lt p (by simpa using X.gauge_lt_top)
+  obtain ⟨Y, k, hYk, hY, -⟩ := exists_rank_le_schattenGauge_sub_lt p (by simpa using X.gauge_lt_top)
     (ENNReal.ofReal_pos.2 hε)
   have hYfin : schattenOperatorGauge p E F Y < ∞ := by
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hYk
@@ -207,5 +211,21 @@ theorem SchattenClass.dense_setOf_rank_le :
   rw [Metric.mem_ball', dist_eq_norm, ← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_norm,
     SchattenClass.enorm_eq_schattenGauge]
   simpa using hY
+
+/-- Finite-rank operators have dense image in the Schatten norm for `1 ≤ p ≤ ∞`. -/
+theorem denseRange_finiteRankToSchatten :
+    DenseRange (finiteRankToSchatten (𝕜 := 𝕜) (E := E) (F := F) p) := by
+  apply (SchattenClass.dense_setOf_rank_le p).mono
+  intro A hA
+  refine ⟨⟨A.toContinuousLinearMap, (mem_finiteRange_iff_exists_rank_le ..).mpr hA⟩, ?_⟩
+  exact OperatorGauge.Carrier.ext (toContinuousLinearMap_finiteRankToSchatten p _)
+
+/-- For `1 ≤ p ≤ q ≤ ∞`, the image of `S_p(E, F)` is dense in `S_q(E, F)` since it
+contains all finite-rank operators. -/
+theorem SchattenClass.denseRange_inclusion {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hpq : p ≤ q) : DenseRange (inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq) := by
+  apply (denseRange_finiteRankToSchatten q).mono
+  rintro _ ⟨A, rfl⟩
+  exact ⟨finiteRankToSchatten p A, inclusion_finiteRankToSchatten hpq A⟩
 
 end TauCeti

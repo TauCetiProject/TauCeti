@@ -17,6 +17,7 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Star.Unitary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 
 /-!
 # The unitary and special unitary matrix groups are compact
@@ -251,17 +252,8 @@ noncomputable def GLSpecialUnitary.fromBlocksInl :
           coe_fromBlocksGL, Units.val_one]
         exact ⟨Matrix.fromBlocks_zero_zero_mem_unitary_iff.2 ⟨hg.1, one_mem _⟩,
           by simpa [Matrix.det_fromBlocks_zero₂₁] using hg.2⟩
-  continuous_toFun := by
-    have h : Continuous fun g : GLSpecialUnitary n 𝕜 ↦
-        fromBlocksGL ((g : GL n 𝕜), (1 : GL m 𝕜)) := by
-      refine Units.continuous_iff.2 ⟨?_, ?_⟩
-      · simp only [Function.comp_def, coe_fromBlocksGL, Units.val_one]
-        exact (Units.continuous_val.comp continuous_subtypeVal).matrix_fromBlocks continuous_const
-          continuous_const continuous_const
-      · simp only [← map_inv, Prod.inv_mk, inv_one, coe_fromBlocksGL, Units.val_one]
-        exact (Units.continuous_coe_inv.comp continuous_subtypeVal).matrix_fromBlocks
-          continuous_const continuous_const continuous_const
-    exact h.subtype_mk _
+  continuous_toFun :=
+    (continuous_fromBlocksGL.comp (continuous_subtypeVal.prodMk continuous_const)).subtype_mk _
 
 variable {n 𝕜 m}
 

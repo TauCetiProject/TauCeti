@@ -402,6 +402,45 @@ theorem vcomp_lift {a b c d a' b' a'' b'' : D}
       hf' hg' hf hg hf''' hg''' hf'' hg'',
     R.lift_vcomp]
 
+/-- A cell is cartesian if a comparison from a restriction composes to its universal cell
+and the induced lift followed by the comparison is the identity. The tight frames may be
+propositionally equal. -/
+theorem isCartesianCell_of_comparison {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
+    {n : Loose c d} (R : Restriction f n g) {m : Loose a b} (θ : Cell m n f' g')
+    (φ : Globular R.loose m) (hf : f = f') (hg : g = g')
+    (hc : vcomp φ θ (by rw [Category.id_comp, hf]) (by rw [Category.id_comp, hg]) = R.cell)
+    (hl : Globular.comp
+      (R.lift θ (by rw [Category.id_comp, hf]) (by rw [Category.id_comp, hg])) φ = cellId m) :
+    IsCartesianCell θ := by
+  subst f' g'
+  let ψ : Globular m R.loose := R.lift θ (Category.id_comp _) (Category.id_comp _)
+  have hφψ : Globular.comp φ ψ = cellId R.loose := by
+    rw [Globular.comp_def, vcomp_lift (f'' := f) (g'' := g), hc, lift_self]
+  let e : GlobularIso m R.loose :=
+    { hom := ψ
+      inv := φ
+      hom_inv_id := (Globular.comp_def ψ φ).symm.trans hl
+      inv_hom_id := (Globular.comp_def φ ψ).symm.trans hφψ }
+  have hcell : θ = vcomp e.hom R.cell (Category.id_comp _) (Category.id_comp _) :=
+    (R.lift_vcomp θ _ _).symm
+  rw [hcell]
+  have : IsIsoCell e.hom := e.isIsoCell
+  exact (IsCartesianCell.iso_vcomp_iff e.hom R.cell _ _).mpr R.isCartesianCell
+
+/-- A cell into `n` with the frames `(f, g)` of a restriction is cartesian iff its factorization
+through the restriction is an invertible globular cell. -/
+theorem isCartesianCell_iff_isIsoCell_lift {a b c d : D} {f : a ⟶ c} {n : Loose c d}
+    {g : b ⟶ d} (R : Restriction f n g) {m : Loose a b} (θ : Cell m n f g) :
+    IsCartesianCell θ ↔ IsIsoCell (R.lift θ (Category.id_comp f) (Category.id_comp g)) := by
+  rw [isIsoCell_iff_isCartesianCell]
+  refine ⟨fun _ => ?_, fun _ => ?_⟩
+  · have : IsCartesianCell (vcomp (R.lift θ (Category.id_comp f) (Category.id_comp g)) R.cell
+        (Category.id_comp f) (Category.id_comp g)) := by
+      rwa [R.lift_vcomp]
+    exact IsCartesianCell.of_vcomp _ R.cell (Category.id_comp f) (Category.id_comp g)
+  · rw [← R.lift_vcomp θ (Category.id_comp f) (Category.id_comp g)]
+    exact isCartesianCell_vcomp_of_eq _ _ _ _
+
 /-- Any two restrictions of `n` along `(f, g)` are isomorphic by a canonical globular
 isomorphism commuting with their cartesian cells. -/
 def uniqueUpToIso {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
@@ -686,6 +725,47 @@ theorem desc_vcomp {a b c d c' d' c'' d'' : D}
   rw [← PseudoDoubleCategory.vcomp_assoc E.cell (E.desc θ hf hg) φ
       hf hg hf' hg' hf'' hg'' hf''' hg''',
     E.vcomp_desc]
+
+/-- A cell is opcartesian if a comparison to an extension composes to its universal cell
+and the comparison followed by the induced descent is the identity. The tight frames may be
+propositionally equal. -/
+theorem isOpcartesianCell_of_comparison {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
+    {m : Loose a b} (E : Extension f m g) {n : Loose c d} (θ : Cell m n f' g')
+    (φ : Globular n E.loose) (hf : f = f') (hg : g = g')
+    (hc : vcomp θ φ (by rw [Category.comp_id, hf]) (by rw [Category.comp_id, hg]) = E.cell)
+    (hd : Globular.comp φ
+      (E.desc θ (by rw [Category.comp_id, hf]) (by rw [Category.comp_id, hg])) = cellId n) :
+    IsOpcartesianCell θ := by
+  subst f' g'
+  let ψ : Globular E.loose n := E.desc θ (Category.comp_id _) (Category.comp_id _)
+  have hψφ : Globular.comp ψ φ = cellId E.loose := by
+    rw [Globular.comp_def, desc_vcomp (f'' := f) (g'' := g), hc, desc_self]
+  let e : GlobularIso n E.loose :=
+    { hom := φ
+      inv := ψ
+      hom_inv_id := (Globular.comp_def φ ψ).symm.trans hd
+      inv_hom_id := (Globular.comp_def ψ φ).symm.trans hψφ }
+  have hcell : θ = vcomp E.cell e.inv (Category.comp_id _) (Category.comp_id _) :=
+    (E.vcomp_desc θ _ _).symm
+  rw [hcell]
+  have : IsIsoCell e.inv := by
+    rw [← CellIso.symm_hom]
+    exact e.symm.isIsoCell
+  exact (IsOpcartesianCell.vcomp_iso_iff E.cell e.inv _ _).mpr E.isOpcartesianCell
+
+/-- A cell out of `m` with the frames `(f, g)` of an extension is opcartesian iff its
+factorization through the extension is an invertible globular cell. -/
+theorem isOpcartesianCell_iff_isIsoCell_desc {a b c d : D} {f : a ⟶ c} {m : Loose a b}
+    {g : b ⟶ d} (E : Extension f m g) {n : Loose c d} (θ : Cell m n f g) :
+    IsOpcartesianCell θ ↔ IsIsoCell (E.desc θ (Category.comp_id f) (Category.comp_id g)) := by
+  rw [isIsoCell_iff_isOpcartesianCell]
+  refine ⟨fun _ => ?_, fun _ => ?_⟩
+  · have : IsOpcartesianCell (vcomp E.cell (E.desc θ (Category.comp_id f) (Category.comp_id g))
+        (Category.comp_id f) (Category.comp_id g)) := by
+      rwa [E.vcomp_desc]
+    exact IsOpcartesianCell.of_vcomp E.cell _ (Category.comp_id f) (Category.comp_id g)
+  · rw [← E.vcomp_desc θ (Category.comp_id f) (Category.comp_id g)]
+    exact isOpcartesianCell_vcomp_of_eq _ _ _ _
 
 /-- Any two extensions of `m` along `(f, g)` are isomorphic by a canonical globular
 isomorphism commuting with their opcartesian cells. -/

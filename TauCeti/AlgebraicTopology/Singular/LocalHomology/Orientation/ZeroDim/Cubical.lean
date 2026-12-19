@@ -154,7 +154,7 @@ theorem isCubicalRepresentative_cubicalFundamentalClassRel_ofUnits_iff
   obtain ⟨w, rfl⟩ := not_not.1 hx
   -- The subtraction `a - b` is that of the chains of the pair's ambient space; read it in `X`.
   change zeroEquiv (TopCat.of X) ℤ (a - b) (ι w) = 0
-  rw [map_sub, Finsupp.sub_apply, ha w,
+  rw [map_sub, sub_apply, ha w,
     zeroEquiv_apply_eq_of_isCubicalRepresentative_cubicalFundamentalClassRel hF s hι hιg hg hb w,
     sub_self]
 

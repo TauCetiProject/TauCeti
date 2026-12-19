@@ -133,7 +133,7 @@ theorem pderiv_primitive_of_ne {i j : σ} (hij : i ≠ j) (f : MvPowerSeries σ 
     ext k
     by_cases hki : k = i <;> by_cases hkj : k = j <;>
       simp_all [Finsupp.tsub_apply]
-  simp only [coeff_pderiv, coeff_primitive, hindex, Finsupp.add_apply,
+  simp only [coeff_pderiv, coeff_primitive, hindex, add_apply,
     single_eq_of_ne hij.symm, add_zero, Finsupp.tsub_apply, single_eq_of_ne hij, tsub_zero]
   exact smul_mul_assoc _ _ _
 

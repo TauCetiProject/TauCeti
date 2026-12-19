@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Additional lemmas for interval integrals
@@ -27,6 +28,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
   integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions.
+* `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
+  `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`; `TauCeti.intervalIntegral.strictMonoOn_primitive_of_pos`: it is strictly increasing
@@ -116,6 +119,21 @@ public section
 open MeasureTheory Set
 open scoped ComplexConjugate
 
+/-- A nondecreasing integrand gives a supporting line for its primitive at either endpoint,
+even if the integrand has a jump there. -/
+theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : MonotoneOn f (uIcc a b)) : f a * (b - a) ≤ ∫ t in a..b, f t := by
+  have hi : IntervalIntegrable f volume a b := hf.intervalIntegrable
+  rw [mul_comm, ← smul_eq_mul, ← intervalIntegral.integral_const]
+  rcases le_total a b with h | h
+  · rw [uIcc_of_le h] at hf
+    exact intervalIntegral.integral_mono_on h intervalIntegrable_const hi
+      fun _ ht ↦ hf (left_mem_Icc.mpr h) ht ht.1
+  · rw [uIcc_of_ge h] at hf
+    rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
+    exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
+      fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
+
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
 theorem MeasureTheory.MemLp.intervalIntegrable_of_Icc
@@ -139,6 +157,13 @@ theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
 namespace TauCeti
 
 namespace intervalIntegral
+
+/-- For ordered endpoints and a measure giving points zero mass, the closed interval integral
+agrees with the oriented interval integral. -/
+theorem integral_Icc_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {a b : ℝ} (hab : a ≤ b) {f : ℝ → E} :
+    ∫ x in Icc a b, f x ∂μ = ∫ x in a..b, f x ∂μ :=
+  integral_Icc_eq_integral_Ioc.trans (intervalIntegral.integral_of_le hab).symm
 
 open Filter in
 /-- If `f` is not interval integrable on `a..b` with `a ≤ b`, then its primitive from `a`
@@ -710,6 +735,15 @@ integral over the open interval `Ioo a b`. -/
 theorem integral_eq_integral_Ioo_of_le (hab : a ≤ b) :
     ∫ x in a..b, f x ∂μ = ∫ x in Ioo a b, f x ∂μ := by
   rw [_root_.intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
+
+/-- An interval integral is positive when its integrand is integrable and almost everywhere
+positive on the open interval, whose measure is nonzero. -/
+theorem integral_pos_of_ae_pos {f : ℝ → ℝ} (hμ : μ (Ioo a b) ≠ 0)
+    (hf : IntervalIntegrable f μ a b) (hpos : ∀ᵐ x ∂μ.restrict (Ioo a b), 0 < f x) :
+    0 < ∫ x in a..b, f x ∂μ := by
+  have hab := (nonempty_Ioo.mp (nonempty_of_measure_ne_zero hμ)).le
+  rw [integral_eq_integral_Ioo_of_le hab]
+  exact TauCeti.setIntegral_pos_of_ae_pos hμ (hf.1.mono_set Ioo_subset_Ioc_self) hpos
 
 /-- For a measure without mass at points, the integral of `f` between two points of `[a, b]` is
 bounded by the `L¹(a, b)` norm of `f`. -/

@@ -395,6 +395,11 @@ def cyclotomicRatio (ζ : K) (b : ℕ) : K :=
 theorem cyclotomicRatio_def (ζ : K) (b : ℕ) : cyclotomicRatio ζ b = (ζ ^ b - 1) / (ζ - 1) := by
   rw [cyclotomicRatio]
 
+/-- The cyclotomic ratio with both signs flipped: `(1 - ζ ^ b) / (1 - ζ)`. -/
+theorem cyclotomicRatio_eq_one_sub_div (ζ : K) (b : ℕ) :
+    cyclotomicRatio ζ b = (1 - ζ ^ b) / (1 - ζ) := by
+  rw [cyclotomicRatio_def, ← neg_div_neg_eq, neg_sub, neg_sub]
+
 @[simp]
 theorem cyclotomicRatio_zero (ζ : K) : cyclotomicRatio ζ 0 = 0 := by
   simp [cyclotomicRatio]

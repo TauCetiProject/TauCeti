@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PlaceDecomposi
 
 import TauCeti.LinearAlgebra.LinearIndependent.Extraction.Estimates
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
+import TauCeti.MeasureTheory.Measure.Haar.Cube
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond

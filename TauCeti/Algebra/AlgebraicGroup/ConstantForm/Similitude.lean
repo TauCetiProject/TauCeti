@@ -664,6 +664,17 @@ theorem pointsMulEquiv_coe
       (pointsMulEquiv R n C (A := A) f : GL (Fin n) A × Aˣ) :=
   quotientPointsMulEquiv_coe R n _ _ _ f
 
+/-- Pullback along the matrix projection sends a similitude point `(h, r)` to `h`. -/
+theorem pointsMulEquiv_matrixProjection (A : CommAlgCat.{w} R)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) A) :
+    GeneralLinear.pointsMulEquiv n
+      ((CommHopfAlgCat.Hom.mapPointsFunctor (inl R n ≫ coordinateMap R n C)).app A p) =
+        (pointsMulEquiv R n C (A := A) p : GL (Fin n) A × Aˣ).1 := by
+  rw [← pointsMulEquiv_coe R n C p, ambientPointsMulEquiv_apply, coordinateMap_def]
+  -- On points, the quotient map is `quotientPointsHom` and `inl` acts by `BialgHom.mapDomain`.
+  exact congrArg (GeneralLinear.pointsMulEquiv (R := R) (A := A) n)
+    (CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply (inl R n) _ A p)
+
 /-- The multiplier of a point, read through the points identification, is its unit
 component. -/
 theorem pointsMulEquiv_snd

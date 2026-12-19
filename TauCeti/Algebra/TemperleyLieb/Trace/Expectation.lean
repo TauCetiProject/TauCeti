@@ -37,6 +37,10 @@ construction for the Jones projection `p = δ⁻¹ • e`. At a self-adjoint loo
 expectations commute with the analytic adjoint. No positivity is assumed; at the admissible loop
 parameters these are the expectations of the positive Jones quotients.
 
+The first-strand shift commutes with the quotient expectation
+(`quotientExpectation_quotientShift`). For `δ ≠ 0` this compatibility makes the shifted
+and ordinary rows form commuting squares for the normalized trace.
+
 ## Main definitions
 
 * `TauCeti.TemperleyLieb.IsMarkovTrace.quotientExpectation`: the conditional expectation from the
@@ -111,6 +115,25 @@ theorem quotientTrace_quotientExpectation (n : ℕ) (a : htr.Quotient (n + 1)) :
     (tr n).quotientTrace (htr.map_mul_comm n) (htr.quotientExpectation n a) =
       δ⁻¹ * (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)) a := by
   simp [quotientExpectation]
+
+/-- Expectation onto the ordinary copy of the previous stage for the normalized trace
+is the quotient expectation followed by reinclusion. -/
+@[simp]
+theorem traceExpectation_range_quotientStrandIncl_of_ne_zero (hδ : δ ≠ 0) (n : ℕ)
+    (x : htr.Quotient (n + 1)) :
+    (htr.quotientStrandIncl n).range.traceExpectation
+        ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) x =
+      htr.quotientStrandIncl n (htr.quotientExpectation n x) := by
+  have h := htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl
+    (isUnit_iff_ne_zero.mpr hδ) n
+  simp only [Ring.inverse_eq_inv] at h
+  refine (Subalgebra.traceExpectation_eq_iff h
+    ((htr.quotientStrandIncl n).mem_range_self _)).mpr ?_
+  intro z hz
+  obtain ⟨y, rfl⟩ := (htr.quotientStrandIncl n).mem_range.mp hz
+  rw [← map_mul]
+  simp only [LinearMap.smul_apply, quotientTrace_quotientStrandIncl,
+    quotientTrace_quotientExpectation_mul, mul_inv_cancel_left₀ hδ]
 
 /-- The conditional expectation is right linear over the smaller quotient. -/
 @[simp]
@@ -213,16 +236,36 @@ theorem eq_quotientExpectation (hδ : δ ≠ 0) (n : ℕ)
     (h₂ : ∀ a b, g (Ideal.Quotient.mk _ (strandIncl a * e δ (Fin.last n) * strandIncl b)) =
       δ⁻¹ • Ideal.Quotient.mk _ (a * b)) :
     g = htr.quotientExpectation (n + 1) := by
-  let q := (Ideal.Quotient.mkₐ K (htr.traceRadical (n + 2))).toLinearMap
-  have hq : g ∘ₗ q = htr.quotientExpectation (n + 1) ∘ₗ q := by
-    refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
-    rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
-    · simp [q, h₁, htr.quotientExpectation_mk_strandIncl hδ]
-    · simp only [q, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
-      rw [h₂, quotientExpectation_mk_strandIncl_mul_e_last_mul]
-  ext x
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective K _ x
-  exact LinearMap.congr_fun hq x
+  refine quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+  · rw [h₁, htr.quotientExpectation_mk_strandIncl hδ]
+  · rw [h₂, quotientExpectation_mk_strandIncl_mul_e_last_mul]
+
+/-- Adding a first strand commutes with the quotient expectation, which for `δ ≠ 0`
+is last-strand closure scaled by `δ⁻¹`. For `δ = 0` both sides vanish. -/
+@[simp↓]
+theorem quotientExpectation_quotientShift (n : ℕ) (x : htr.Quotient (n + 1)) :
+    htr.quotientExpectation (n + 1) (htr.quotientShift (n + 1) x) =
+      htr.quotientShift n (htr.quotientExpectation n x) := by
+  by_cases hδ : δ = 0
+  · have hz (m : ℕ) (y : htr.Quotient (m + 1)) : htr.quotientExpectation m y = 0 :=
+      htr.quotientExpectation_eq_iff.mpr fun z ↦ by simp [hδ]
+    rw [hz, hz, map_zero]
+  cases n with
+  | zero =>
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [eq_algebraMap_aug_of_le_one le_rfl a, Ideal.Quotient.mk_algebraMap,
+      Algebra.algebraMap_eq_smul_one]
+    simp [htr.quotientExpectation_one hδ]
+  | succ n =>
+    -- Use the same normal form characterization as in eq_quotientExpectation.
+    suffices htr.quotientExpectation (n + 2) ∘ₗ (htr.quotientShift (n + 2)).toLinearMap =
+        (htr.quotientShift (n + 1)).toLinearMap ∘ₗ htr.quotientExpectation (n + 1) by
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply] using LinearMap.congr_fun this x
+    refine quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+    · simp [htr.quotientExpectation_mk_strandIncl hδ]
+    · simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, quotientShift_mk,
+        map_mul (strandShift _), strandShift_strandIncl, strandShift_e, Fin.succ_last,
+        quotientExpectation_mk_strandIncl_mul_e_last_mul, map_smul]
 
 include htr in
 /-- Pairing the sandwich `e * ι x * e` on `n + 3` strands with `ι (ι z)` closes it to

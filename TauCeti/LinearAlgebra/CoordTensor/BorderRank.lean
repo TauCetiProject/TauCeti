@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CoordTensor.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Approximate decompositions and border rank
@@ -38,6 +39,11 @@ coefficients, one for each way of writing `h` as a sum of `n` degrees, and there
 a decomposition with `Nat.multichoose n h * r` terms, and for three parties the tensor rank is at
 most `C(h + 2, 2) r`. Only the coefficients up to `X ^ h` enter, so no evaluation point is needed
 and the bound holds over every commutative semiring.
+
+A flattening groups the parties into two sets to read the tensor as a matrix. With at least
+one party, every square submatrix larger than the border rank has equal sums of even and odd
+permutation terms. Factoring out the common power of `X` from the polynomial entries lets us
+compare the two sums at constant degree over any commutative semiring.
 
 With no party a tensor is a scalar, and subadditivity and submultiplicativity need a party: over
 `ℚ` the scalar `1/2` has no approximate decomposition, so its border rank is the junk value `0`,
@@ -76,6 +82,11 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   `Nat.multichoose n h * r` terms, `n` the number of parties.
 * `TauCeti.CoordTensor.HasBorderDecomposition.tensorRank_le_choose_mul`: for three parties, the
   tensor rank is at most `C(h + 2, 2) r`.
+* `TauCeti.CoordTensor.card_le_borderRank_of_detp_ne`: with at least one party, a square
+  submatrix of a flattening with unequal even and odd permutation sums has size at most
+  the border rank.
+* `TauCeti.CoordTensor.card_le_borderRank_of_det_ne_zero`: over a commutative ring with at
+  least one party, the size of any nonzero flattening minor bounds the border rank from below.
 
 ## References
 
@@ -83,6 +94,7 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   matrix multiplication*, Inform. Process. Lett. 8 (1979), 234–235.
 * M. Bläser, *Fast matrix multiplication*, Theory of Computing Library, Graduate Surveys 5 (2013),
   Definition 6.1, Remark 6.2, Theorem 6.3 and Lemma 6.4.
+  See also Lemma 7.1(2) for the independent slices argument over a field.
 -/
 
 public section
@@ -383,6 +395,52 @@ theorem HasBorderDecomposition.tensorRank_le_choose_mul (hι : Fintype.card ι =
     t.tensorRank ≤ (h + 2).choose 2 * r := by
   have := ht.tensorRank_le_multichoose_mul
   rwa [hι, Nat.multichoose_eq, show 3 + h - 1 = h + 2 by omega, Nat.choose_symm_add] at this
+
+/-- With at least one party, if the permutation sums for signs `a` and `b` differ in a square
+submatrix of a flattening, its size bounds the border rank from below. The tuples `x i`
+select the rows on parties satisfying `s` and the columns on the remaining parties. -/
+theorem card_le_borderRank_of_detp_ne {κ : Type*} [Nonempty ι] [Fintype κ] [DecidableEq κ]
+    (t : CoordTensor F ι) (s : ι → Prop) [DecidablePred s] (x : κ → ∀ p, Fin (t.dim p))
+    {a b : ℤˣ} (hd : (Matrix.of fun i j => t.coeff fun p => if s p then x i p else x j p).detp a ≠
+      (Matrix.of fun i j => t.coeff fun p => if s p then x i p else x j p).detp b) :
+    Fintype.card κ ≤ t.borderRank := by
+  obtain ⟨h, ht⟩ := borderRank_le_iff.mp (le_refl t.borderRank)
+  obtain ⟨A, hA⟩ := hasBorderDecomposition_iff.mp ht
+  let L := Matrix.of fun i l => ∏ p with s p, A p (x i p) l
+  let B := Matrix.of fun l j => ∏ p with ¬s p, A p (x j p) l
+  have hLB (i j : κ) :
+      ((L * B) i j).coeff h = t.coeff (fun p => if s p then x i p else x j p) ∧
+        ∀ d < h, ((L * B) i j).coeff d = 0 := by
+    have splitFactor (p : ι) (l : Fin t.borderRank) :
+        A p (if s p then x i p else x j p) l =
+          if s p then A p (x i p) l else A p (x j p) l :=
+      apply_ite (fun z => A p z l) _ _ _
+    simpa only [L, B, Matrix.mul_apply, Matrix.of_apply, splitFactor, Finset.prod_ite]
+      using hA (fun p => if s p then x i p else x j p)
+  -- Remove the common power of X before taking constant coefficients.
+  choose q hq using fun i j => X_pow_dvd_iff.mpr (hLB i j).2
+  have hQ : L * B = (X : F[X]) ^ h • Matrix.of q := by
+    ext i j : 1
+    rw [Matrix.smul_apply, smul_eq_mul, Matrix.of_apply, hq]
+  have hC : (Matrix.of q).map constantCoeff =
+      Matrix.of fun i j => t.coeff fun p => if s p then x i p else x j p := by
+    ext i j
+    simpa [hq, coeff_X_pow_mul', constantCoeff_apply] using (hLB i j).1
+  by_contra! hlt
+  have he := detp_mul_eq_of_card_lt L B (by simpa only [Fintype.card_fin] using hlt) a b
+  rw [hQ, detp_smul, detp_smul, ← pow_mul] at he
+  apply hd
+  rw [← hC, detp_map, detp_map, (isRegular_X_pow _).left he]
+
+/-- With at least one party, a nonzero minor of any flattening gives a lower bound on border rank.
+The tuples `x i` select rows on parties satisfying `s` and columns on the remaining parties. -/
+theorem card_le_borderRank_of_det_ne_zero {R κ : Type*} [CommRing R] [Nonempty ι]
+    [Fintype κ] [DecidableEq κ] (t : CoordTensor R ι) (s : ι → Prop) [DecidablePred s]
+    (x : κ → ∀ p, Fin (t.dim p))
+    (hd : (Matrix.of fun i j => t.coeff fun p => if s p then x i p else x j p).det ≠ 0) :
+    Fintype.card κ ≤ t.borderRank := by
+  rw [Matrix.det_eq_detp_sub_detp, sub_ne_zero] at hd
+  exact t.card_le_borderRank_of_detp_ne s x hd
 
 end CoordTensor
 

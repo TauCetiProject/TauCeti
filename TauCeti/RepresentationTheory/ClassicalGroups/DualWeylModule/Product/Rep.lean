@@ -59,6 +59,7 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi`,
   `TauCeti.DualWeylModule.coe_prodSchurRep_apply`, and
   `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
+* `TauCeti.DualWeylModule.prodSchurRep_map`: base change of `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
   equals `prodSchurChar N μ e g`.
 
@@ -296,6 +297,16 @@ theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
       (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
         prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
   simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+
+/-- `prodSchurRep` commutes with base change along any ring homomorphism `φ : R →+* S`. -/
+theorem prodSchurRep_map {S : Type*} [CommRing S] [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (e : Φ → ℤ) [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (φ : R →+* S)
+    (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
+    prodSchurRep μ e (fun τ ↦ GeneralLinearGroup.map φ (g τ)) =
+      GeneralLinearGroup.map φ (prodSchurRep μ e g) := by
+  apply Units.ext
+  simp only [coe_prodSchurRep_eq_kroneckerPi, schurRep_map, GeneralLinearGroup.val_map_apply,
+    map_kroneckerPi]
 
 /-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
 Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/

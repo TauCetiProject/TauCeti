@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Pseudofunctor
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Biequivalence
 import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Reduction
 
 /-!
@@ -42,7 +41,7 @@ universe w v u
 namespace TauCeti.Bicategory.rightAdjointDoubleCategory
 
 open CategoryTheory StrictDoubleCategory
-open scoped Bicategory
+open scoped Bicategory Pseudofunctor.StrongTrans
 
 variable (B : Type u) [Bicategory.{w, v} B]
 
@@ -148,6 +147,12 @@ theorem mates_generatorEvaluation :
     exact heq_of_eq (congrArg (leftAdjointDoubleCategory.generatorEvaluation B).map₂
       (eq_of_heq h))
 
+/-- The underlying horizontal path functor of the represented mates isomorphism. -/
+theorem representedMatesDoubleIso_hom_toStrictDoubleFunctor :
+    (representedMatesDoubleIso B).hom.toStrictDoubleFunctor = (matesDoubleIso B).hom :=
+    (representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
+      (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B))
+
 /-- Reducing horizontal paths in `L(B)` and evaluating into `B` equals taking mates on
 horizontal globular paths followed by reducing and evaluating in `R(B)`, as an equality
 of complete pseudofunctors. -/
@@ -157,12 +162,47 @@ theorem mates_horizontal_repPseudofunctor_comp_generatorEvaluation :
       (matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.comp
         ((horizontalRepresentation B).repPseudofunctor.comp
           (generatorEvaluation B).toPseudofunctor) := by
-  have hhom : (representedMatesDoubleIso B).hom.toStrictDoubleFunctor = (matesDoubleIso B).hom :=
-    (representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
-      (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B))
   have h := (representedMatesDoubleIso B).hom.horizontal.repPseudofunctor_comp_of_comp_eq
     (congrArg (·.toPseudofunctor) (mates_generatorEvaluation B))
-  rw [hhom] at h
+  rw [representedMatesDoubleIso_hom_toStrictDoubleFunctor] at h
+  exact h
+
+/-- Taking mates on horizontal globular paths intertwines the recursive comparison strong
+transformations `repComparisonStrongTrans` of `L(B)` and `R(B)`. -/
+theorem mates_horizontal_whiskerRight_repComparisonStrongTrans_heq_whiskerLeft :
+    HEq ((matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.whiskerRight
+          (leftAdjointDoubleCategory.horizontalRepresentation B).repComparisonStrongTrans)
+      ((matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.whiskerLeft
+        (horizontalRepresentation B).repComparisonStrongTrans) := by
+  have h := (representedMatesDoubleIso B).hom.horizontal
+    |>.whiskerRight_repComparisonStrongTrans_heq_whiskerLeft
+  rw [representedMatesDoubleIso_hom_toStrictDoubleFunctor] at h
+  exact h
+
+/-- Taking mates intertwines the generator-level unit adjoint equivalences
+`pathBiequivalence.unitEquiv` of `L(B)` and `R(B)`. -/
+theorem mates_horizontal_pathBiequivalence_unitEquiv_naturality :
+    HEq (((Pseudofunctor.postcomposition
+          (representedMatesDoubleIso B).hom.horizontalGeneratorPseudofunctor.toPseudofunctor
+          (leftAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory).mapEquivalence
+          (leftAdjointDoubleCategory.horizontalRepresentation B).pathBiequivalence.unitEquiv))
+      ((Pseudofunctor.precomposition
+          (representedMatesDoubleIso B).hom.horizontalGeneratorPseudofunctor.toPseudofunctor
+          (horizontalRepresentation B).GeneratorBicategory).mapEquivalence
+        (horizontalRepresentation B).pathBiequivalence.unitEquiv) :=
+  (representedMatesDoubleIso B).hom.horizontal.pathBiequivalence_unitEquiv_naturality
+
+/-- Taking mates intertwines the horizontal path-level counit adjoint equivalences
+`pathBiequivalence.counitEquiv` of `L(B)` and `R(B)`. -/
+theorem mates_horizontal_pathBiequivalence_counitEquiv_naturality :
+    HEq (((matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.postcomposition
+          (leftAdjointDoubleCategory B).HorizontalBicategory).mapEquivalence
+          (leftAdjointDoubleCategory.horizontalRepresentation B).pathBiequivalence.counitEquiv)
+      (((matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.precomposition
+        (rightAdjointDoubleCategory B).HorizontalBicategory).mapEquivalence
+        (horizontalRepresentation B).pathBiequivalence.counitEquiv) := by
+  have h := (representedMatesDoubleIso B).hom.horizontal.pathBiequivalence_counitEquiv_naturality
+  rw [representedMatesDoubleIso_hom_toStrictDoubleFunctor] at h
   exact h
 
 /-- The cell map of `generatorEvaluation` is horizontal globular evaluation on singleton

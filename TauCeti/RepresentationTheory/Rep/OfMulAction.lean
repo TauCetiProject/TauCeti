@@ -135,7 +135,7 @@ theorem toRepRes_id :
       𝟙 (Rep.ofMulAction k G X) := by
   apply Rep.ofMulAction_hom_ext
   intro x
-  simp [MulActionHom.id]
+  exact toRepRes_hom_single (k := k) (φ := MonoidHom.id G) (f := MulActionHom.id G (X := X)) x 1
 
 /-- Linear extension respects composition, restricting the second morphism along the first
 homomorphism. -/

@@ -38,7 +38,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.
-* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone.
+* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone, which is
+  dominant (`TauCeti.Toric.Fan.isDominant_affineChartι`).
 * `TauCeti.Toric.Fan.isColimitAffineChartCocone`: the toric scheme is the colimit of the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeDesc`: gluing compatible morphisms out of the charts.
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
@@ -241,6 +242,16 @@ theorem denseRange_affineChartι_bot (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.co
       congrArg (fun f : affineChart R Φ.lattice ⊥ ⟶ Φ.finiteFanScheme R ↦ f z)
         (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface)
   rwa [← Set.range_comp, hcomp] at hy
+
+/-- Every affine chart of a finite fan is a dominant open subscheme of the toric scheme, since it
+contains the dense zero-cone chart. -/
+instance isDominant_affineChartι (σ : Φ.cones) : IsDominant (Φ.affineChartι R σ) := by
+  have h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones := Φ.bot_mem σ.property
+  have hface := (Φ.isToricCone σ.property).salient.bot_isFaceOf
+  have : IsDominant (faceAffineChartMap R Φ.lattice hface ≫ Φ.affineChartι R σ) := by
+    rw [Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface]
+    exact ⟨Φ.denseRange_affineChartι_bot R h₀⟩
+  exact IsDominant.of_comp (faceAffineChartMap R Φ.lattice hface) _
 
 /-- The canonical affine open cover of the toric scheme of a finite fan, indexed by its cones. -/
 -- Expose the cover so that its index type is the cone type in importing modules.

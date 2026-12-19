@@ -89,6 +89,8 @@ The Laplace integral on the right is holomorphic in `ζ` on the slit plane: ther
 * `Complex.integrableOn_cpow_mul_exp_neg_add_div_Ioi` and
   `Complex.continuousOn_integral_cpow_mul_exp_neg_add_div_Ioi`: `Q_a(c)` converges for `c > 0`
   and is continuous there.
+* `Complex.tendsto_integral_cpow_mul_exp_neg_add_div_Ioi`: for `Re a > 0`, `Q_a(c) → Γ(a)` as
+  `c → 0⁺`.
 * `Complex.hasMellin_integral_cpow_mul_exp_neg_add_div_Ioi`: the Mellin transform of `Q_a` is
   `Γ(t) Γ(t + a)`.
 * `Complex.mellinInv_Gamma_mul_Gamma_add`: the Mellin–Barnes integral of `Q_a`.
@@ -103,6 +105,7 @@ The Laplace integral on the right is holomorphic in `ζ` on the slit plane: ther
 * `Complex.integrable_exp_neg_mul_cosh_mul_cosh` and
   `Complex.differentiableOn_integral_exp_neg_mul_cosh_mul_cosh_Ioi`: Schläfli's integrand is
   integrable on the line, and Schläfli's integral is holomorphic in `ζ` on the right half-plane.
+  `Real.integrable_cosh_mul_mul_exp_neg_mul_cosh` is the integrability of the real integrand.
 * `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_Ioi_one` and
   `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add`: the Laplace form of `Q_a`
   over `(1, ∞)`, and after the substitution `r = 1 + t/ζ`.
@@ -168,6 +171,29 @@ theorem continuousOn_integral_cpow_mul_exp_neg_add_div_Ioi (a : ℂ) :
       Real.norm_of_nonneg (exp_pos _).le]
     gcongr
   · exact Eventually.of_forall fun s ↦ by fun_prop
+
+/-- **The Macdonald integral at `c = 0`.** For `Re a > 0`, `∫₀^∞ s^{a - 1} e^{-s - c/s} ds` tends
+to Euler's integral `Γ(a)` as `c → 0` through `c ≥ 0`. -/
+theorem tendsto_integral_cpow_mul_exp_neg_add_div_Ioi {a : ℂ} (ha : 0 < a.re) :
+    Tendsto (fun c : ℝ ↦ ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (a - 1) * Real.exp (-(s + c / s)))
+      (𝓝[≥] 0) (𝓝 (Gamma a)) := by
+  rw [Gamma_eq_integral ha, GammaIntegral]
+  -- for `c ≥ 0` the integrand is dominated by Euler's integrand `|s^{a - 1}| e^{-s}`
+  refine tendsto_integral_filter_of_dominated_convergence
+    (fun s : ℝ ↦ ‖(s : ℂ) ^ (a - 1)‖ * Real.exp (-s)) ?_ ?_ ?_ ?_
+  · exact Eventually.of_forall fun c ↦ Measurable.aestronglyMeasurable (by fun_prop)
+  · filter_upwards [self_mem_nhdsWithin] with c (hc : 0 ≤ c)
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : 0 < s)
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (exp_pos _).le]
+    gcongr
+    linarith [div_nonneg hc hs.le]
+  · refine IntegrableOn.congr_fun (GammaIntegral_convergent ha).norm (fun s _ ↦ ?_)
+      measurableSet_Ioi
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (exp_pos _).le, mul_comm]
+  · refine Eventually.of_forall fun s ↦ tendsto_nhdsWithin_of_tendsto_nhds ?_
+    have hcont : Continuous fun c : ℝ ↦ (s : ℂ) ^ (a - 1) * Real.exp (-(s + c / s)) := by
+      fun_prop
+    simpa [mul_comm] using hcont.tendsto 0
 
 /-- **The Mellin transform of the Macdonald integral** (the integral form of DLMF 10.43.19). For
 `Re t > 0` and `Re (t + a) > 0`, the Mellin transform of `c ↦ ∫₀^∞ s^{a - 1} e^{-s - c/s} ds`
@@ -320,6 +346,16 @@ theorem integrable_exp_neg_mul_cosh_mul_cosh {ζ : ℂ} (hζ : 0 < ζ.re) (p : �
     (Measurable.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun u ↦ ?_)
   rw [Pi.add_apply, mul_comm, neg_mul]
   exact norm_cosh_mul_le _ _
+
+/-- For `ζ > 0` and every real `ρ`, the real Schläfli integrand `u ↦ cosh(ρ u) e^{-ζ cosh u}` is
+integrable on the real line. -/
+theorem _root_.Real.integrable_cosh_mul_mul_exp_neg_mul_cosh (ρ : ℝ) {ζ : ℝ} (hζ : 0 < ζ) :
+    Integrable (fun u : ℝ ↦ Real.cosh (ρ * u) * Real.exp (-(ζ * Real.cosh u))) := by
+  refine (integrable_exp_neg_mul_cosh_mul_cosh (ζ := ζ) (by simpa using hζ) ρ).norm.congr
+    (Eventually.of_forall fun u ↦ ?_)
+  dsimp only
+  rw [norm_mul, norm_exp_neg_mul_ofReal, ofReal_re, ← ofReal_mul, ← ofReal_cosh, norm_real,
+    Real.norm_of_nonneg (Real.cosh_pos _).le, mul_comm]
 
 /-- **Schläfli's integral is holomorphic** in `ζ` on the right half-plane: for every complex `p`,
 `ζ ↦ ∫₀^∞ e^{-ζ cosh u} cosh (p u) du` is complex differentiable on `Re ζ > 0`. -/

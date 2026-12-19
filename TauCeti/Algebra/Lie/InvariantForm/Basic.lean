@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Dual
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Invariant bilinear forms on Lie modules
@@ -43,6 +44,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 ## Main results
 
+* `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
+  invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
 * `LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`: for any invariant form over a
   commutative ring, the centre is contained in the orthogonal complement of the derived ideal.
 * `LinearMap.BilinForm.orthogonal_derivedSeries_one_eq_center`: for a right-separating invariant
@@ -85,6 +88,26 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 -/
 
 public section
+
+namespace LinearMap.BilinForm
+
+open LieModule Module
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] {B : LinearMap.BilinForm R M}
+
+/-- **Moving a power across an invariant form.** For an invariant bilinear form `B` on a Lie
+module, `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`. -/
+theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k : ℕ)
+    (u v : M) :
+    B ((toEnd R L M x ^ k) u) v = (-1) ^ k * B u ((toEnd R L M x ^ k) v) := by
+  -- Invariance says that `x` and `-x` act as an adjoint pair for `B`.
+  have hadj : LinearMap.IsAdjointPair B B ⇑(toEnd R L M x) ⇑(-toEnd R L M x) := fun u v ↦ by
+    simpa using hB x u v
+  rw [hadj.pow k u v, ← neg_one_smul R (toEnd R L M x), smul_pow]
+  simp
+
+end LinearMap.BilinForm
 
 /-- The pullback `B(φ ·, φ ·)` of a bilinear map `B` invariant under the adjoint action along a
 Lie algebra morphism `φ` is again invariant. This is the version of
@@ -303,14 +326,11 @@ theorem finrank_maxTrivSubmodule_bilinForm_le_one :
 closed field are proportional**: every invariant form is a scalar multiple of any nonzero one. -/
 theorem exists_eq_smul_of_lieInvariant {Φ Ψ : LinearMap.BilinForm K M} (hΦ : Φ.lieInvariant L)
     (hΨ : Ψ.lieInvariant L) (hΨ0 : Ψ ≠ 0) : ∃ c : K, Φ = c • Ψ := by
-  let W := _root_.LieModule.maxTrivSubmodule K L (LinearMap.BilinForm K M)
-  let Ψ' : W := ⟨Ψ, Ψ.lieInvariant_iff.mp hΨ⟩
-  have hΨ' : Ψ' ≠ 0 := fun h ↦ hΨ0 (congrArg Subtype.val h)
-  have _i : Nontrivial W := ⟨⟨Ψ', 0, hΨ'⟩⟩
-  have hpos : 0 < finrank K W := Module.finrank_pos (R := K) (M := W)
-  have hW : finrank K W = 1 := le_antisymm (finrank_maxTrivSubmodule_bilinForm_le_one K L M) hpos
-  obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one hW hΨ' ⟨Φ, Φ.lieInvariant_iff.mp hΦ⟩
-  exact ⟨c, (congrArg Subtype.val hc).symm⟩
+  apply LinearMap.BilinForm.exists_eq_smul_of_lieInvariant_of_isIrreducible
+    (hB := hΨ0) (hBL := hΨ) (hΨ := hΦ)
+  intro f
+  obtain ⟨c, hc⟩ := TauCeti.exists_forall_apply_eq_smul K L M f
+  exact ⟨c, by ext m; simpa using (hc m)⟩
 
 variable (K L M) in
 /-- The invariant symmetric bilinear forms on a finite-dimensional irreducible Lie module over an

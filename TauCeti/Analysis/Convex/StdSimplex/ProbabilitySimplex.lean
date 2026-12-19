@@ -8,9 +8,11 @@ module
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import TauCeti.Analysis.Convex.StdSimplex.Faces
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # The probability simplex
@@ -26,6 +28,8 @@ probability distributions, or mixed strategies, over `ι`.
   a finite type.
 * `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
   and the uniform strategy lie in the simplex.
+* `TauCeti.prod_mem_simplex`: the product of mixed strategies is a distribution on the action
+  profiles.
 * `TauCeti.simplex_nonempty`, `TauCeti.nonempty_of_mem_simplex`: the simplex is nonempty exactly
   when there is an action.
 * `TauCeti.normalizeWeights_mem_simplex`: dividing nonnegative weights by their nonzero
@@ -34,6 +38,9 @@ probability distributions, or mixed strategies, over `ι`.
 * `TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero` handles zero totals,
   `TauCeti.normalizeWeights_const_mul` gives scaling invariance, and
   `TauCeti.continuousAt_normalizeWeights` gives continuity at nonzero totals.
+* `TauCeti.normalizeWeights_indicator_compl_mem_simplex`: deleting the actions of `S` from a
+  mixed strategy and renormalising gives a mixed strategy when less than all mass is deleted;
+  `TauCeti.ne_zero_of_normalizeWeights_ne_zero` shows that normalization creates no new support.
 -/
 
 public section
@@ -123,6 +130,35 @@ theorem normalizeWeights_mem_simplex_of_pos [Fintype ι] [Nonempty ι] {x : ι �
   normalizeWeights_mem_simplex (fun i ↦ (hx i).le)
     (Finset.sum_pos (fun i _ ↦ hx i) Finset.univ_nonempty).ne'
 
+/-- The mass retained outside `S` is one minus the mass deleted from a simplex point. -/
+theorem sum_indicator_compl_of_mem_simplex [Fintype ι] [DecidableEq ι] {p : ι → ℝ}
+    (hp : p ∈ simplex ι) (S : Finset ι) :
+    ∑ i, (↑(Sᶜ) : Set ι).indicator p i = 1 - ∑ i ∈ S, p i := by
+  rw [sum_indicator_subset p (subset_univ _), compl_eq_univ_sdiff,
+    sum_sdiff_eq_sub (subset_univ _), (mem_simplex_iff.1 hp).2]
+
+/-- Deleting `S` and renormalising gives a simplex point if the deleted mass is less than one. -/
+theorem normalizeWeights_indicator_compl_mem_simplex [Fintype ι] [DecidableEq ι] {p : ι → ℝ}
+    (hp : p ∈ simplex ι) {S : Finset ι} (hS : ∑ i ∈ S, p i < 1) :
+    normalizeWeights ((↑(Sᶜ) : Set ι).indicator p) ∈ simplex ι := by
+  refine normalizeWeights_mem_simplex (Set.indicator_nonneg fun i _ ↦
+    (mem_simplex_iff.1 hp).1 i) ?_
+  rw [sum_indicator_compl_of_mem_simplex hp]
+  exact (sub_pos.mpr hS).ne'
+
+/-- A weight that is nonzero after normalization was nonzero before. -/
+theorem ne_zero_of_normalizeWeights_ne_zero [Fintype ι] {x : ι → ℝ} {i : ι}
+    (h : normalizeWeights x i ≠ 0) : x i ≠ 0 := by
+  rw [normalizeWeights_apply] at h
+  exact (div_ne_zero_iff.mp h).1
+
+/-- A nonzero weight after deletion and renormalisation was nonzero and outside `S`. -/
+theorem notMem_and_ne_zero_of_normalizeWeights_indicator_compl_ne_zero
+    [Fintype ι] [DecidableEq ι] {p : ι → ℝ} {S : Finset ι} {i : ι}
+    (h : normalizeWeights ((↑(Sᶜ) : Set ι).indicator p) i ≠ 0) : i ∉ S ∧ p i ≠ 0 := by
+  obtain ⟨hi, hpi⟩ := Set.indicator_apply_ne_zero.mp (ne_zero_of_normalizeWeights_ne_zero h)
+  exact ⟨mem_compl.mp hi, hpi⟩
+
 variable (ι) in
 /-- The probability simplex is convex. -/
 theorem convex_simplex : Convex ℝ (simplex ι) :=
@@ -137,6 +173,16 @@ theorem isCompact_simplex [Finite ι] : IsCompact (simplex ι) :=
 theorem single_mem_simplex [DecidableEq ι] (i : ι) : Pi.single i 1 ∈ simplex ι :=
   StdSimplex.pi_single_mem_range_toFun_comp_weights i
 
+/-- The product of mixed strategies is a distribution on the action profiles. -/
+theorem prod_mem_simplex {N : Type*} {A : N → Type*} [Fintype N] [∀ i, Finite (A i)]
+    {σ : ∀ i, A i → ℝ} (hσ : ∀ i, σ i ∈ simplex (A i)) :
+    (fun a : ∀ i, A i ↦ ∏ j, σ j (a j)) ∈ simplex (∀ i, A i) := by
+  classical
+  have : ∀ i, Fintype (A i) := fun i ↦ Fintype.ofFinite (A i)
+  refine mem_simplex_iff.2 ⟨fun a ↦ prod_nonneg fun j _ ↦ (mem_simplex_iff.1 (hσ j)).1 _, ?_⟩
+  rw [← Fintype.prod_sum σ]
+  exact prod_eq_one fun j _ ↦ (mem_simplex_iff.1 (hσ j)).2
+
 variable (ι) in
 /-- There is a mixed strategy as soon as there is an action. -/
 theorem simplex_nonempty [Nonempty ι] : (simplex ι).Nonempty :=
@@ -146,5 +192,9 @@ theorem simplex_nonempty [Nonempty ι] : (simplex ι).Nonempty :=
 theorem nonempty_of_mem_simplex {p : ι → ℝ} (hp : p ∈ simplex ι) : Nonempty ι := by
   rw [simplex_def] at hp
   exact (Set.mem_range.1 hp).choose.nonempty
+
+/-- There is no mixed strategy without actions. -/
+instance isEmpty_simplex [IsEmpty ι] : IsEmpty (simplex ι) :=
+  ⟨fun p ↦ (nonempty_of_mem_simplex p.property).elim IsEmpty.false⟩
 
 end TauCeti

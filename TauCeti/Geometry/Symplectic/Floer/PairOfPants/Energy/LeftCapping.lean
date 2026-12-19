@@ -237,7 +237,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   {H : Puncture → ℝ → M → ℝ} {L c : ℝ}
 
-variable [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} [FiniteDimensional ℝ E]
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} [FiniteDimensional ℝ E]
 
 /-- **The curvature of the input-exchange family capped at `0` is integrable.** For period-one
 `C¹` Hamiltonians, `L > 4` and `0 ≤ c ≤ 1`, the curvature of the member `c` of the family along a
@@ -383,10 +383,7 @@ private theorem IsNondegenerate.integrableOn_and_integral_floerEnergyDensity_of_
   have hEc (w : ℝ × ℝ) (hw : w ∈ thricePuncturedSphereReal) :=
     ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
   rw [← himage] at hE hA ⊢
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
+  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu hs subset_rfl).1 hA
   rw [integrableOn_image_exchangeMap_iff hc hs hEc,
     ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu hs subset_rfl,
     integral_area_image_exchangeMap ω hc hu hs subset_rfl,
@@ -473,7 +470,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbati
   (hω.integrableOn_and_integral_floerEnergyDensity_of_tendsto hH hHs hL hc₀ hc₁ hu hh₁ hhinf
     (.inr he) hA).1
 
-omit [IsManifold I ⊤ M] [FiniteDimensional ℝ E] in
+omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
 /-- If the loops of `u` along the circles of the input end at `1` and of the output end recentred
 at `c` converge pointwise to `x₁` and `x_∞`, then the Hamiltonian terms of bounded Hamiltonians
 along these circles converge to their integrals along `x₁` and `x_∞`. -/
@@ -785,8 +782,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTru
       v).contDiffWithinAt
   have hK' (v : ℂ) : ContDiffOn ℝ 1
       (uncurry fun z x ↦ exchangePerturbation (update H zero 0) c (e.symm z) x v) (S ×ˢ univ) :=
-    fun p hp ↦ (contDiffAt_uncurry_exchangePerturbation hH' hHs' c
-      (mem_thricePuncturedSphereReal_iff.2 hp.1) p.2 v).contDiffWithinAt
+    hS ▸ contDiffOn_uncurry_exchangePerturbation hH' hHs' c v
   -- The two data agree on `S` outside the truncation `T`.
   have hagree (v : ℂ) : EqOn (fun z x ↦ cappedExchangePerturbation H L c (e.symm z) x v)
       (fun z x ↦ exchangePerturbation (update H zero 0) c (e.symm z) x v) (S \ T) :=

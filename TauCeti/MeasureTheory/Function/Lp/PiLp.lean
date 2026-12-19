@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
@@ -30,6 +31,9 @@ on its coordinates (`MeasureTheory.Lp.norm_le_sqrt_card_mul_of_ae_norm_apply_le`
 `PiLp`-valued function whose coordinates are essentially bounded is in `L∞`
 (`MeasureTheory.memLp_top_of_exists_ae_norm_apply_le`).
 
+Coordinatewise a.e. strong measurability suffices for a finite `PiLp`-valued function
+(`MeasureTheory.AEStronglyMeasurable.of_eval_piLp`), without second countability.
+
 At the level of extended seminorms, `MeasureTheory.eLpNorm_count_eLpNorm_eval_piLp` interchanges
 the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its weighted version
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
@@ -44,6 +48,15 @@ public noncomputable section
 
 open ENNReal
 open scoped ENNReal
+
+/-- A function into a finite `PiLp` is a.e. strongly measurable when each coordinate is.
+No second countability of the coordinate spaces is required. -/
+theorem MeasureTheory.AEStronglyMeasurable.of_eval_piLp
+    {α ι : Type*} [MeasurableSpace α] [Finite ι] {E : ι → Type*}
+    [∀ i, TopologicalSpace (E i)] {μ : Measure α} {p : ℝ≥0∞}
+    {f : α → PiLp p E} (hf : ∀ i, AEStronglyMeasurable (fun x ↦ f x i) μ) :
+    AEStronglyMeasurable f μ :=
+  (PiLp.continuous_toLp p E).comp_aestronglyMeasurable (.of_eval hf)
 
 namespace MeasureTheory.Lp
 
@@ -235,13 +248,15 @@ theorem eLpNorm_count_eLpNorm_eval_piLp {α ι : Type*} {E : ι → Type*} [Meas
         simp only [g, Equiv.apply_symm_apply, PiLp.norm_norm, F,
           LinearIsometryEquiv.norm_map, ofReal_norm]
       _ = eLpNorm f p μ := Lp.eNorm_toLp hf
-  · have hright : eLpNorm f p μ = ⊤ := not_lt_top_iff.mp (by simpa only [← memLp_iff] using hf)
+  · have hright : eLpNorm f p μ = ⊤ := not_lt_top_iff.mp (by
+      rwa [memLp_iff, inhmgELpNorm_eq_eLpNorm Fact.out] at hf)
     have hleft : eLpNorm (fun i ↦ eLpNorm (fun x ↦ f x i) p μ) p Measure.count = ⊤ := by
       apply not_lt_top_iff.mp
       intro h
       have hcoord := (eLpNorm_count_lt_top (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').mp h
       apply hf
-      exact memLp_piLp_iff.mpr fun i ↦ memLp_iff.mpr (by simpa only [eNorm_eq_self] using hcoord i)
+      exact memLp_piLp_iff.mpr fun i ↦ memLp_iff.mpr (by
+        simpa only [eNorm_eq_self, inhmgELpNorm_eq_eLpNorm Fact.out] using hcoord i)
     rw [hleft, hright]
 
 /-- Scalar weights on the coordinate norms commute with the finite-sum `Lᵖ` identity.

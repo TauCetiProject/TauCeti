@@ -67,6 +67,7 @@ public section
 noncomputable section
 
 open scoped BigOperators ComplexOrder NNReal ENNReal InnerProductSpace
+open scoped WithCStarModule
 
 namespace TauCeti
 
@@ -321,7 +322,7 @@ theorem matrixLpGauge_smul {p : ℝ≥0} (hp : 0 < p) (c : ℂ) (x : CStarMatrix
   rw [matrixLpGauge_eq_singularValues_sum hp, matrixLpGauge_eq_singularValues_sum hp, map_smul,
     ContinuousLinearMap.toLinearMap_smul]
   exact LinearMap.singularValues_rpow_sum_eq_mul (NNReal.coe_pos.mpr hp) _ _ (norm_nonneg c)
-    fun i => by rw [LinearMap.singularValues_smul, Finsupp.smul_apply, smul_eq_mul]
+    fun i => by rw [LinearMap.singularValues_smul, smul_apply, smul_eq_mul]
 
 /-- If `0 ≤ y` and `y * y = star x * x`, then `matrixLpGauge p y = matrixLpGauge p x`. -/
 theorem matrixLpGauge_eq_of_mul_self (p : ℝ≥0) {y x : CStarMatrix n n ℂ} (hy : 0 ≤ y)

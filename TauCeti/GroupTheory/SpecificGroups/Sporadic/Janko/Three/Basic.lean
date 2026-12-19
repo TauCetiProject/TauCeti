@@ -69,7 +69,7 @@ the natural number having the rows as its digits in base `2 ^ 352`, so that the 
 `i` is its field `i` of width `16`, the bits `16 * i` to `16 * i + 15`. The kernel reads such a
 field by binary arithmetic in one step, whereas a lookup in a list or an array costs one reduction
 for every position passed. The field is the number `Nat.bitField 16 t i` of
-`TauCeti.Data.Nat.BitField`; it is read here as `t >>> (16 * i) % 2 ^ 16`, because on a table of
+`TauCeti.Data.Nat.Bit.Field`; it is read here as `t >>> (16 * i) % 2 ^ 16`, because on a table of
 this size the kernel shifts about three times faster than it divides by `2 ^ (16 * i)`.
 
 The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`, and exceeds

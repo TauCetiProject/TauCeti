@@ -74,6 +74,8 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
   distance gradient.
 * `norm_mgradient_dist` and `mgradient_dist_ne_zero`: the distance gradient has unit norm, so is
   nonzero, off the centre.
+* `mvfderiv_dist_sq_ne_zero`: the differential of the squared distance vanishes nowhere off the
+  centre.
 * `edist_eq_ofReal_add_infEDist`: the distance to a point outside a geodesic ball is its radius
   plus the distance to the geodesic sphere.
 
@@ -142,7 +144,9 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
       Nat.cast_ofNat, h.riemannianLog_riemannianExp hv] at h0
     exact h0
   have hu : u = mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w := mvfderiv_apply_eq_mfderiv_apply _ _ _
+      (riemannianExp I M p v) w :=
+    (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)
   have hcomp : mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v u = w := by
     rw [hu]
     exact DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hv) w
@@ -808,6 +812,17 @@ theorem mgradient_dist_ne_zero (h : IsNormalDomain I M p U) (hU : Metric.ball 0 
     mgradient I (fun x ↦ dist p x) q ≠ 0 := by
   rw [← norm_ne_zero_iff, h.norm_mgradient_dist hU hq hne]
   exact one_ne_zero
+
+/-- The differential of the squared distance from the centre of a metric normal ball vanishes
+nowhere on that ball away from the centre. -/
+theorem mvfderiv_dist_sq_ne_zero (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ Metric.ball p r) (hne : q ≠ p) :
+    mvfderiv I (fun x ↦ dist p x ^ 2) q ≠ 0 := by
+  have hd := (h.contMDiffAt_dist hU hq hne).mdifferentiableAt (by simp)
+  have hcomp : (fun x ↦ dist p x ^ 2) = (fun t : ℝ ↦ t ^ 2) ∘ fun x ↦ dist p x := rfl
+  rw [hcomp, mvfderiv_scalar_comp hd (differentiableAt_pow 2)]
+  refine smul_ne_zero ?_ fun h0 ↦ h.mgradient_dist_ne_zero hU hq hne (mgradient_eq_zero_iff.2 h0)
+  simp [dist_ne_zero.2 hne.symm]
 
 end IsNormalDomain
 

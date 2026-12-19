@@ -30,7 +30,9 @@ change of variables for arbitrary rough-form coefficients.
 An integrable function weights singletons summably by the norms of its values
 (`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), and a measure carrying an
 integrable function whose norm is almost everywhere at least one is finite
-(`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`).
+(`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`); in particular, if `‖f‖ ^ ν` is
+integrable for a measure of infinite total mass, then `ν ≠ 0`
+(`MeasureTheory.ne_zero_of_integrable_norm_pow`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
 power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
@@ -202,6 +204,15 @@ theorem Integrable.isFiniteMeasure_of_one_le_norm {X F : Type*} [MeasurableSpace
     hf.hasFiniteIntegral.mono_eNorm <| h_one.mono fun _ hx ↦ by
       rwa [eNorm_le_iff_norm_le, norm_one]
 
+/-- If `‖f‖ ^ ν` is integrable for a measure of infinite total mass, then `ν ≠ 0`: the constant
+function `1` is not integrable. -/
+theorem ne_zero_of_integrable_norm_pow {X F : Type*} [MeasurableSpace X] [Norm F] {f : X → F}
+    {μ : Measure X} (hμ : μ Set.univ = ∞) {ν : ℕ} (hν : Integrable (fun x ↦ ‖f x‖ ^ ν) μ) :
+    ν ≠ 0 := by
+  rintro rfl
+  have := (hν.isFiniteMeasure_of_one_le_norm (.of_forall fun _ ↦ by simp)).measure_univ_lt_top
+  exact this.ne hμ
+
 /-- The pointwise supremum over a nonempty finset of integrable functions with values in a normed
 lattice is integrable. -/
 theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddCommGroup β]
@@ -285,6 +296,13 @@ theorem Integrable.eLpNorm_one_eq_ofReal_integral_norm {X E : Type*} {_ : Measur
     eLpNorm f 1 μ = ENNReal.ofReal (∫ x, ‖f x‖ ∂μ) := by
   rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
+/-- An integrable function has nonzero `L¹` seminorm exactly when the integral of its norm
+is positive. -/
+theorem Integrable.eLpNorm_one_ne_zero_iff {X E : Type*} {_ : MeasurableSpace X}
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Integrable f μ) :
+    eLpNorm f 1 μ ≠ 0 ↔ 0 < ∫ x, ‖f x‖ ∂μ := by
+  rw [hf.eLpNorm_one_eq_ofReal_integral_norm, ← pos_iff_ne_zero, ENNReal.ofReal_pos]
+
 /-- For a positive real order `p`, an `eLpNorm` bound between almost everywhere nonnegative
 real-valued functions with `v ∈ Lᵖ` yields the corresponding Bochner `p`-th moment inequality; no
 separate `MemLp` or measurability hypothesis on `u` is needed. -/
@@ -296,7 +314,8 @@ theorem integral_rpow_le_mul_integral_rpow_of_eLpNorm_le {X Y : Type*}
       ENNReal.ofReal c * eLpNorm v (ENNReal.ofReal p) ν) :
     ∫ x, u x ^ p ∂μ ≤ c ^ p * ∫ y, v y ^ p ∂ν := by
   have hu : MemLp u (ENNReal.ofReal p) μ :=
-    hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hp).ne').2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top))
   have hpow := ENNReal.rpow_le_rpow hle hp.le
   rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.ofReal_rpow_of_nonneg hc hp.le,
     hu.eLpNorm_rpow_eq_ofReal_integral hp hu_nn, hv.eLpNorm_rpow_eq_ofReal_integral hp hv_nn,
@@ -544,14 +563,28 @@ theorem integrable_norm_rpow_of_memLp_id_ofReal {E : Type*} [SeminormedAddCommGr
   simpa only [ENNReal.toReal_ofReal hp, id_eq, norm_norm] using
     (hν.of_le_eNorm hν.aestronglyMeasurable.norm (by simp)).integrable_norm_rpow'
 
-/-- For a positive real order `r`, an almost everywhere strongly measurable function lies in
-`Lʳ` exactly when the `r`-th power of its norm is integrable. -/
+/-- For a positive real order `r`, an almost everywhere strongly measurable function into a
+seminormed additive group lies in `Lʳ` exactly when the `r`-th power of its norm is integrable. -/
 theorem memLp_ofReal_iff_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup F] {r : ℝ} (hr : 0 < r) {g : α → F}
+    {μ : Measure α} [SeminormedAddCommGroup F] {r : ℝ} (hr : 0 < r) {g : α → F}
     (hg : AEStronglyMeasurable g μ) :
     MemLp g (ENNReal.ofReal r) μ ↔ Integrable (fun x ↦ ‖g x‖ ^ r) μ := by
-  simpa only [ENNReal.toReal_ofReal hr.le] using
-    (integrable_norm_rpow_iff hg (ENNReal.ofReal_pos.mpr hr).ne' ENNReal.ofReal_ne_top).symm
+  have hn : MemLp (fun x ↦ ‖g x‖) (ENNReal.ofReal r) μ ↔
+      Integrable (fun x ↦ ‖g x‖ ^ r) μ := by
+    simpa only [ENNReal.toReal_ofReal hr.le, norm_norm] using
+      (integrable_norm_rpow_iff hg.norm (ENNReal.ofReal_pos.mpr hr).ne'
+        ENNReal.ofReal_ne_top).symm
+  exact ⟨fun h ↦ hn.1 (h.of_le_eNorm hg.norm (by simp)),
+    fun h ↦ (hn.2 h).of_le_eNorm hg (by simp)⟩
+
+/-- On a finite measure, an almost everywhere strongly measurable function into a seminormed
+additive group is integrable when the `r`-th power of its norm is integrable for some `r ≥ 1`. -/
+theorem integrable_of_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] [SeminormedAddCommGroup F] {r : ℝ} (hr : 1 ≤ r)
+    {g : α → F} (hg : AEStronglyMeasurable g μ) (h : Integrable (fun x ↦ ‖g x‖ ^ r) μ) :
+    Integrable g μ :=
+  ((memLp_ofReal_iff_integrable_norm_rpow (zero_lt_one.trans_le hr) hg).2 h).integrable
+    (by simpa using hr)
 
 /-- For a positive real order, `Lᵖ` membership of the identity on the real line is
 equivalent to integrability of the absolute power. -/

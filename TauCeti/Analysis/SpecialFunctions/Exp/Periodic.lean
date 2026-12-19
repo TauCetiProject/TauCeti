@@ -26,7 +26,8 @@ surjective homomorphism from `ℂ` onto the units of `ℂ` with kernel `ℤ`.
 Two logarithms of the same number differ by `2 π i k` for an integer `k`, so dividing them by
 `2 π i` and using them as coefficients of a vector `v` changes the result by `k • v`. Near
 `z₀ ^ m`, the expression `log z₀ + (1 / m) log (t / z₀ ^ m)` is a logarithm of an `m`-th root of
-`t`; it is continuous in `t` near `z₀ ^ m`, unlike the principal root.
+`t`; it is continuous in `t` near `z₀ ^ m`, unlike the principal root. Likewise
+`log z₀ + log (t / z₀)` is a logarithm of `t`, continuous in `t` near `z₀`.
 
 ## Main declarations
 
@@ -69,6 +70,7 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `(a / 2πi) • v = (b / 2πi) • v + k • v` for an integer `k`.
 * `Complex.exp_log_add_inv_mul_log_div_pow`: `exp (log z₀ + (1 / m) log (t / z₀ ^ m))` is an
   `m`-th root of every `t ≠ 0`.
+* `Complex.exp_log_add_log_div`: `log z₀ + log (t / z₀)` is a logarithm of every `t ≠ 0`.
 * `TauCeti.expTwoPiIMulHom`: the exponential `x ↦ exp (2 π i x)` as a homomorphism from `ℂ`
   onto the units of `ℂ`, written additively (`TauCeti.surjective_expTwoPiIMulHom`), with kernel
   `ℤ` (`TauCeti.ker_expTwoPiIMulHom`).
@@ -277,6 +279,13 @@ theorem exp_log_add_inv_mul_log_div_pow {m : ℕ} [NeZero m] {z₀ t : ℂ} (hz�
   rw [← exp_natCast_mul, mul_add, ← mul_assoc, mul_inv_cancel₀ hm, one_mul, exp_add,
     exp_natCast_mul, exp_log hz₀, exp_log (div_ne_zero ht (pow_ne_zero m hz₀)),
     mul_div_cancel₀ _ (pow_ne_zero m hz₀)]
+
+/-- A branch of the logarithm near `z₀ ≠ 0`: `log z₀ + log (t / z₀)` is a logarithm of every
+`t ≠ 0`. Unlike the principal logarithm, it is holomorphic near `z₀` even when `z₀` lies on the
+branch cut (`Complex.contDiffAt_log_add_log_div`). -/
+theorem exp_log_add_log_div {z₀ t : ℂ} (hz₀ : z₀ ≠ 0) (ht : t ≠ 0) :
+    exp (log z₀ + log (t / z₀)) = t := by
+  rw [exp_add, exp_log hz₀, exp_log (div_ne_zero ht hz₀), mul_div_cancel₀ _ hz₀]
 
 /-- Two complex numbers with equal exponentials whose imaginary parts differ by strictly less than
 the period `2 π` are equal. -/

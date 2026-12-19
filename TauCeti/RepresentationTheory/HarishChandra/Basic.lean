@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Inflation
+import TauCeti.RepresentationTheory.Induction.Transitivity
 
 /-!
 # Harish-Chandra induction and restriction
@@ -31,8 +32,15 @@ two functors are adjoint on both sides:
   composing `Res ⊣ Ind` for finite index with the averaging adjunction between invariants and
   inflation.
 
+Harish-Chandra induction is always exact; Harish-Chandra restriction is left exact, and it is
+exact when `U` is finite of order invertible in `k`. Harish-Chandra induction preserves all
+colimits and all finite limits, for every subgroup `P` and every coefficient ring: inflation is
+exact, and induction from a subgroup is exact because `k[G]` is free over `k[P]`. Harish-Chandra
+restriction preserves all limits, and it preserves all colimits when `U` is finite of order
+invertible in `k`, by the averaging projection onto `U`-invariants.
+
 For a finite reductive group in characteristic `p`, the unipotent radical `U` is a `p`-group, so
-the second adjunction applies whenever `p` is invertible in `k`.
+the second adjunction and the exactness of restriction apply whenever `p` is invertible in `k`.
 
 ## Main definitions
 
@@ -41,6 +49,17 @@ the second adjunction applies whenever `p` is invertible in `k`.
 * `Rep.harishChandraIndResAdjunction k P π hπ`: `R^G_{L⊂P} ⊣ *R^G_{L⊂P}`.
 * `Rep.harishChandraResIndAdjunction k P π hπ`: `*R^G_{L⊂P} ⊣ R^G_{L⊂P}`, for `P` of finite index
   and `ker π` finite of invertible order.
+
+## Main statements
+
+* `Rep.isLeftAdjoint_harishChandraRes`, `Rep.isRightAdjoint_harishChandraInd`: for `P` of finite
+  index and `ker π` finite of order a unit in `k`, Harish-Chandra restriction is a left adjoint
+  and Harish-Chandra induction is a right adjoint.
+* `Rep.harishChandraInd_preservesColimits`, `Rep.harishChandraInd_preservesFiniteLimits`:
+  Harish-Chandra induction is exact.
+* `Rep.harishChandraRes_preservesLimits`, `Rep.harishChandraRes_preservesColimits`:
+  Harish-Chandra restriction preserves limits, and it is exact when `ker π` is finite of invertible
+  order.
 
 ## References
 
@@ -53,7 +72,7 @@ the second adjunction applies whenever `p` is invertible in `k`.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe w u v v'
 
@@ -158,6 +177,23 @@ theorem harishChandraIndResAdjunction_counit_app (N : Rep.{max w u v} k G) :
         (indResAdjunction.{w} k P.subtype).counit.app N :=
   Adjunction.comp_counit_app _ _ N
 
+/-- The counit of `Rep.harishChandraIndResAdjunction` sends `⟦g ⊗ₜ v⟧`, for a `ker π`-invariant
+vector `v` of `N`, to `g⁻¹ • v`. -/
+theorem harishChandraIndResAdjunction_counit_app_hom_apply_mk (N : Rep.{max w u v} k G) (g : G)
+    (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
+    ((harishChandraIndResAdjunction k P π hπ).counit.app N).hom
+        (Representation.IndV.mk P.subtype (res π (kerInvariants π hπ (res P.subtype N))).ρ g v) =
+      N.ρ g⁻¹ v := by
+  have h := coe_harishChandraIndResAdjunction_homEquiv_apply_hom_apply k P π hπ
+    ((harishChandraIndResAdjunction k P π hπ).counit.app N) v
+  rw [Adjunction.homEquiv_unit, Adjunction.right_triangle_components, hom_id] at h
+  refine (TauCeti.Rep.ind_hom_apply_mk P.subtype
+    (B := res π (kerInvariants π hπ (res P.subtype N))) _ g v).trans (congrArg (N.ρ g⁻¹) ?_)
+  -- The left side of `h` is the identity intertwining map applied to `v`. Rewriting by
+  -- `Representation.IntertwiningMap.id_apply` fails, since `v` is typed as an invariant vector and
+  -- not as an element of `(harishChandraRes k P π hπ).obj N`.
+  exact h.symm
+
 section Finite
 
 variable [P.FiniteIndex] [DecidableRel (QuotientGroup.rightRel P)] [Fintype π.ker]
@@ -230,5 +266,78 @@ theorem harishChandraResIndAdjunction_counit_app_hom_apply (M : Rep.{max w u v} 
       (coe_kerInvariantsFunctor_map_hom_apply π hπ _ v))
 
 end Finite
+
+section IsUnit
+
+variable [P.FiniteIndex] [Finite π.ker]
+
+/-- **Harish-Chandra restriction is a left adjoint** when `P` has finite index in `G` and the
+kernel of `π` is finite of order a unit in `k`. Its right adjoint is Harish-Chandra induction, by
+`Rep.harishChandraResIndAdjunction`; this form asks for no `Fintype`, `DecidableRel` or
+`Invertible` data. For a finite `p`-group kernel and `p` a unit in `k`, the hypothesis is
+`IsPGroup.isUnit_natCard`. -/
+theorem isLeftAdjoint_harishChandraRes (h : IsUnit (Nat.card π.ker : k)) :
+    (harishChandraRes.{w} k P π hπ).IsLeftAdjoint := by
+  classical
+  let _ : Fintype π.ker := Fintype.ofFinite _
+  let _ : Invertible (Fintype.card π.ker : k) :=
+    (Nat.card_eq_fintype_card (α := π.ker) ▸ h).invertible
+  exact (harishChandraResIndAdjunction.{w} k P π hπ).isLeftAdjoint
+
+include hπ in
+/-- **Harish-Chandra induction is a right adjoint** when `P` has finite index in `G` and the
+surjection `π` has finite kernel of order a unit in `k`. Its left adjoint is Harish-Chandra
+restriction, by `Rep.harishChandraResIndAdjunction`; this form asks for no `Fintype`,
+`DecidableRel` or `Invertible` data. Harish-Chandra induction is a left adjoint with no hypothesis
+on `P` or `k`, by `Rep.harishChandraIndResAdjunction`. -/
+theorem isRightAdjoint_harishChandraInd (h : IsUnit (Nat.card π.ker : k)) :
+    (harishChandraInd.{w} k P π).IsRightAdjoint := by
+  classical
+  let _ : Fintype π.ker := Fintype.ofFinite _
+  let _ : Invertible (Fintype.card π.ker : k) :=
+    (Nat.card_eq_fintype_card (α := π.ker) ▸ h).invertible
+  exact (harishChandraResIndAdjunction.{w} k P π hπ).isRightAdjoint
+
+end IsUnit
+
+/-! ### Exactness -/
+
+/-- Harish-Chandra induction is an additive functor. -/
+instance harishChandraInd_additive : (harishChandraInd.{w} k P π).Additive :=
+  inferInstanceAs (resFunctor π ⋙ indFunctor k P.subtype).Additive
+
+/-- Harish-Chandra induction preserves colimits, for every subgroup `P` and every commutative
+coefficient ring. -/
+instance harishChandraInd_preservesColimits : PreservesColimits (harishChandraInd.{w} k P π) :=
+  have : PreservesColimits (indFunctor.{max w u v} k P.subtype) :=
+    (indResAdjunction.{w} k P.subtype).leftAdjoint_preservesColimits
+  inferInstanceAs (PreservesColimits (resFunctor π ⋙ indFunctor.{max w u v} k P.subtype))
+
+/-- **Harish-Chandra induction is exact**, for every subgroup `P` and every commutative
+coefficient ring: it preserves finite limits, and colimits by
+`Rep.harishChandraInd_preservesColimits`, so it preserves short exact sequences. No assumption is
+made on the index of `P`. -/
+instance harishChandraInd_preservesFiniteLimits :
+    PreservesFiniteLimits (harishChandraInd.{w} k P π) :=
+  have : PreservesFiniteLimits (indFunctor.{max w u v} k P.subtype) :=
+    indFunctor_preservesFiniteLimits P
+  inferInstanceAs (PreservesFiniteLimits (resFunctor π ⋙ indFunctor.{max w u v} k P.subtype))
+
+/-- Harish-Chandra restriction is an additive functor. -/
+instance harishChandraRes_additive : (harishChandraRes.{w} k P π hπ).Additive :=
+  inferInstanceAs (resFunctor P.subtype ⋙ kerInvariantsFunctor k π hπ).Additive
+
+/-- Harish-Chandra restriction preserves limits, for every subgroup `P` and every commutative
+coefficient ring. -/
+instance harishChandraRes_preservesLimits : PreservesLimits (harishChandraRes.{w} k P π hπ) :=
+  inferInstanceAs (PreservesLimits (resFunctor P.subtype ⋙ kerInvariantsFunctor k π hπ))
+
+/-- **Harish-Chandra restriction is exact** when the kernel of `π` is finite of order invertible
+in `k`: it preserves colimits, and limits by `Rep.harishChandraRes_preservesLimits`, so it
+preserves short exact sequences. No assumption is made on the index of `P`. -/
+instance harishChandraRes_preservesColimits [Fintype π.ker]
+    [Invertible (Fintype.card π.ker : k)] :
+    PreservesColimits (harishChandraRes.{w} k P π hπ) :=
+  inferInstanceAs (PreservesColimits (resFunctor P.subtype ⋙ kerInvariantsFunctor k π hπ))
 
 end Rep

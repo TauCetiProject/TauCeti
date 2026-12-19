@@ -683,6 +683,14 @@ theorem IsPowerBounded.map_of_isOpenMap {F : Type*} [FunLike F M N] [MonoidWithZ
     IsPowerBounded (f a) :=
   ha.map hf fun _ hV ↦ map_zero f ▸ hf₀.image_mem_nhds hV
 
+/-- **Continuous ring automorphisms preserve power-boundedness**: if a group acts on a topological
+semiring by continuous ring automorphisms, then `g • a` is power-bounded whenever `a` is. -/
+theorem IsPowerBounded.smul {G R : Type*} [Group G] [Semiring R] [TopologicalSpace R]
+    [MulSemiringAction G R] [ContinuousConstSMul G R] (g : G) {a : R} (ha : IsPowerBounded a) :
+    IsPowerBounded (g • a) :=
+  ha.map_of_isOpenMap (f := MulSemiringAction.toRingHom G R g)
+    (continuous_const_smul g).continuousAt (isOpenMap_smul g)
+
 /-- The quotient map `R → R ⧸ J` preserves power-boundedness. Only continuity of translations is
 assumed on `R`, so this applies to every commutative topological ring. -/
 theorem IsPowerBounded.quotientMk {R : Type*} [CommRing R] [TopologicalSpace R]
@@ -743,7 +751,7 @@ bundled form of `TauCeti.Huber.isPowerBounded_ringEquiv_iff`. -/
 theorem map_powerBoundedSubring (e : A ≃+* B) (he : Continuous e) (he' : Continuous e.symm) :
     (powerBoundedSubring A).map (e : A →+* B) = powerBoundedSubring B := by
   apply SetLike.coe_injective
-  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingEquiv.coe_toRingHom] using
+  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingHom.coe_coe] using
     image_ringEquiv_setOf_isPowerBounded e he he'
 
 /-- A topological ring isomorphism restricts to an isomorphism `A° ≃+* B°`. -/

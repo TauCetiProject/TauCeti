@@ -105,7 +105,7 @@ with the product of the preferred charts of `M` at `α.1` and of `N` at `α.2`. 
 theorem scalarDensityChart_prodWithLp_eqOnSource (α : M × N) :
     scalarDensityChart (I.prodWithLp J) α ≈
       (scalarDensityChart I α.1).prodWithLp (scalarDensityChart J α.2) :=
-  ⟨by simp [baseSetChart_source], fun q _ ↦ by simp [coe_baseSetChart]⟩
+  ⟨by simp [baseSetChart_source], fun q _ ↦ by simp⟩
 
 /-- The preferred chart of `M × N` at `α` reads `(x, y)` as the pair of the readings of `x` and `y`
 in the preferred charts at `α.1` and `α.2`. -/
@@ -113,7 +113,7 @@ in the preferred charts at `α.1` and `α.2`. -/
 theorem scalarDensityChart_prodWithLp_apply (α q : M × N) :
     scalarDensityChart (I.prodWithLp J) α q =
       toLp 2 (scalarDensityChart I α.1 q.1, scalarDensityChart J α.2 q.2) := by
-  simp [coe_baseSetChart]
+  simp
 
 /-- The target of the preferred chart of `M × N` at `α` is the product of the targets of the
 preferred charts at `α.1` and `α.2`, read in `WithLp 2 (E × E')`. -/
@@ -239,7 +239,9 @@ private theorem restrictCLM_tensorReading_eq (S : BundleDistribution I M ℝ (Tr
     fun p hp ↦ Opens.mem_prod.2 ⟨hU₁β (Opens.mem_prod.1 hp).1, hU₂β (Opens.mem_prod.1 hp).2⟩
   -- On `Z`, the transition `κ` of `M × N` is the product of the transitions `σ` and `τ`.
   have heq : EqOn κ (L.symm ∘ Prod.map σ τ ∘ L) Z := fun z hz ↦ by
-    simp [κ, σ, τ, L, scalarDensityChart_prodWithLp_symm_apply β (hZβ hz), Prod.ext_iff]
+    simp only [κ, OpenPartialHomeomorph.trans_apply,
+      scalarDensityChart_prodWithLp_symm_apply β (hZβ hz)]
+    simp [σ, τ, L, Prod.ext_iff]
   have hκs := surjective_fderiv_scalarDensityChart_symm_trans (I := I.prodWithLp J) α β hZκ
   -- The left side is the tensor product of the pullbacks of the readings at `α.1` and `α.2`, and
   -- so is the right side, by `compCLMOfSubmersion_transportCLM_tensorProduct`.
@@ -282,7 +284,7 @@ private theorem isCompatibleChartFamily_tensorReading
       (scalarDensityChart_prodWithLp_eqOnSource α).source_eq, prodWithLp_source] at hzα
     obtain ⟨u, v, hu, hv, hzu, hzv, hus, hvt, huv⟩ :=
       WithLp.exists_isOpen_prod_preimage_ofLp_subset B.isOpen z.property σ.open_source
-        τ.open_source (by simpa [σ] using ⟨hzβ'.1, hzα.1⟩) (by simpa [τ] using ⟨hzβ'.2, hzα.2⟩)
+        τ.open_source ⟨hzβ'.1, hzα.1⟩ ⟨hzβ'.2, hzα.2⟩
     exact ⟨⟨u, hu⟩, ⟨v, hv⟩, Opens.mem_prod.2 ⟨hzu, hzv⟩, hus, hvt, huv⟩
   choose U₁ U₂ hz hU₁ hU₂ hUB using hbox
   let Z (z : B) : Opens (WithLp 2 (E × E')) :=

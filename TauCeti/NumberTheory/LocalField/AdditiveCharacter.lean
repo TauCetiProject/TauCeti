@@ -330,7 +330,7 @@ theorem addLogDeriv_surjective : Function.Surjective (addLogDeriv p K E) := by
   let ι : Additive (unitFiltration K i) →+ Additive Kˣ :=
     MonoidHom.toAdditive (unitFiltration K i).subtype
   have hι : Function.Injective ι := Subtype.val_injective
-  obtain ⟨g, hg⟩ := (Module.Baer.of_divisible E).extension_property_addMonoidHom ι hι f
+  obtain ⟨g, hg⟩ := (Module.Baer.of_isDivisibleBy E).extension_property_addMonoidHom ι hι f
   have hgf (u : Additive (unitFiltration K i)) : g (ι u) = f u := DFunLike.congr_fun hg u
   -- `g` agrees with the continuous map `f` on the open subgroup `U(K,i)`.
   have hf : Continuous f := L.continuous_of_finiteDimensional.comp (continuous_deepLog hi)

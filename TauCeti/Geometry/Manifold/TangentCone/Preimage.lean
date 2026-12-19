@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -21,7 +22,9 @@ subspace of the tangent vectors of `s` that the derivative of `F` carries into t
 `t` (`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`). For `s = M` this is the
 local form of the theorem that the preimage of an embedded submanifold under a transverse map is
 an embedded submanifold. That subspace is the tangent space of the cut at `y`
-(`TauCeti.span_mtangentConeAt_inter_preimage_of_map_sup_eq_top`).
+(`TauCeti.span_mtangentConeAt_inter_preimage_of_map_sup_eq_top`). Both hold for a product `F × M`
+with its product model `𝓘(𝕜, F).prod 𝓘(𝕜, E)`, read through the product charts with values in
+`F × E` (`TauCeti.exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod`).
 
 Near `F y`, `t` is the zero set of its normal coordinates `P ∘ ψ`, for a slice chart `ψ` of `t`
 and a linear surjection `P` whose kernel is the model subspace of `ψ`. So `s ∩ F⁻¹ t` is the cut of
@@ -35,6 +38,8 @@ and a linear surjection `P` whose kernel is the model subspace of `ψ`. So `s �
 * `TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`: slice charts of the cut of a
   flattened set by the preimage of a flattened set under a transverse map.
 * `TauCeti.span_mtangentConeAt_inter_preimage_of_map_sup_eq_top`: the tangent space of that cut.
+* `TauCeti.exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod`: both, for a cut
+  of a product `F × M` with its product model.
 
 ## References
 
@@ -131,7 +136,8 @@ theorem exists_isSliceChart_inter_preimage_of_map_sup_eq_top (hn : 1 ≤ n)
       (P ∘ₗ (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ (F y)).toLinearMap) ∘ₗ
         (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap :=
     LinearMap.ext fun v ↦ by
-      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply, hg.mfderiv]
+      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply, hg.mfderiv]
       -- Both sides apply `P` to `dψ (dF v)`. The composites typecheck only through the
       -- identification of the tangent spaces of `E'` with `E'`, which blocks rewriting with
       -- `comp_apply`, so `exact` applies them.
@@ -196,5 +202,42 @@ theorem span_mtangentConeAt_inter_preimage_of_map_sup_eq_top (hn : 1 ≤ n)
   exact Submodule.eq_of_le_of_finrank_eq hle
     (hs'.finrank_span_mtangentConeAt (zero_lt_one.trans_le hn).ne' hq'
       (Submodule.isClosed_of_finiteDimensional _) hyq' ⟨hys, hyt⟩)
+
+
+/-- **Cutting a flattened set of a product by a transverse preimage.** The two theorems
+`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top` and
+`TauCeti.span_mtangentConeAt_inter_preimage_of_map_sup_eq_top` for a set `s` of a product `F × M`
+with its product model `𝓘(𝕜, F).prod 𝓘(𝕜, E)`: if `G : F × M → M'` is `C^n` with `n ≥ 1` and
+transverse at `x ∈ s` to a set `t` flattened near `G x`, then a chart of the maximal atlas of
+`F × M` flattens `s ∩ G⁻¹ t` near `x` onto the subspace of the tangent vectors of `s` that the
+derivative of `G` carries into the tangent space of `t`, which is the tangent space of the cut. -/
+theorem exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] {G : F × M → M'}
+    {s : Set (F × M)} {x : F × M} (hn : 1 ≤ n)
+    (hG : ContMDiff (𝓘(𝕜, F).prod 𝓘(𝕜, E)) 𝓘(𝕜, E') n G)
+    {q : OpenPartialHomeomorph (F × M) (F × E)} {L : Submodule 𝕜 (F × E)}
+    (hq : q ∈ IsManifold.maximalAtlas (𝓘(𝕜, F).prod 𝓘(𝕜, E)) n (F × M))
+    (hs : IsSliceChart q (L : Set (F × E)) s) (hxq : x ∈ q.source) (hxs : x ∈ s)
+    (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E') n M') (ht : IsSliceChart ψ (L' : Set E') t)
+    (hxψ : G x ∈ ψ.source) (hxt : G x ∈ t)
+    (htr : ((Submodule.span 𝕜 (mtangentConeAt (𝓘(𝕜, F).prod 𝓘(𝕜, E)) s x)).map
+        ((mfderiv (𝓘(𝕜, F).prod 𝓘(𝕜, E)) 𝓘(𝕜, E') G x).toLinearMap : F × E →ₗ[𝕜] E') :
+          Submodule 𝕜 E') ⊔ Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (G x)) = ⊤) :
+    (∃ q' : OpenPartialHomeomorph (F × M) (F × E), x ∈ q'.source ∧
+      q' ∈ IsManifold.maximalAtlas (𝓘(𝕜, F).prod 𝓘(𝕜, E)) n (F × M) ∧
+      IsSliceChart q' ((Submodule.span 𝕜 (mtangentConeAt (𝓘(𝕜, F).prod 𝓘(𝕜, E)) s x) ⊓
+        (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (G x))).comap
+          ((mfderiv (𝓘(𝕜, F).prod 𝓘(𝕜, E)) 𝓘(𝕜, E') G x).toLinearMap : F × E →ₗ[𝕜] E') :
+            Submodule 𝕜 (F × E)) : Set (F × E)) (s ∩ G ⁻¹' t)) ∧
+      Submodule.span 𝕜 (mtangentConeAt (𝓘(𝕜, F).prod 𝓘(𝕜, E)) (s ∩ G ⁻¹' t) x) =
+        Submodule.span 𝕜 (mtangentConeAt (𝓘(𝕜, F).prod 𝓘(𝕜, E)) s x) ⊓
+          (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (G x))).comap
+            ((mfderiv (𝓘(𝕜, F).prod 𝓘(𝕜, E)) 𝓘(𝕜, E') G x).toLinearMap : F × E →ₗ[𝕜] E') := by
+  -- Read `F × M` as a manifold modelled on the vector space `F × E`, as the cutting theorems need.
+  let _ := chartedSpaceProd F E F M
+  have : IsManifold 𝓘(𝕜, F × E) n (F × M) := isManifold_chartedSpaceProd
+  rw [← modelWithCornersSelf_prod] at hq hG htr ⊢
+  exact ⟨exists_isSliceChart_inter_preimage_of_map_sup_eq_top hn hG hq hs hxq hψ ht hxψ hxt htr,
+    span_mtangentConeAt_inter_preimage_of_map_sup_eq_top hn hG hq hs hxq hxs hψ ht hxψ hxt htr⟩
 
 end TauCeti

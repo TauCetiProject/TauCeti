@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.MixedDualFunctor
+import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
 # The double duals are inverse monoidal autoequivalences
@@ -377,16 +378,10 @@ theorem doubleRightDualCompDoubleLeftDual_hom_app (X : C) :
       ((leftDualFunctor C).map ((leftDualRightDualIso C).inv.app Xᘁ)).unmop.unop ≫
         (leftDualRightDualIso C).hom.app X := by
   -- Restate the component for the composite equivalence, whose functors are the double dual
-  -- functors by definition, so that the simp set for `Equivalence.trans` applies.
-  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).unitIso.inv.app X = _
-  simp only [Equivalence.trans_functor, Equivalence.trans_inverse, Functor.comp_obj, Functor.id_obj,
-    Equivalence.trans_unitIso, Functor.isoWhiskerRight_trans, Iso.trans_assoc, Iso.trans_inv,
-    Functor.isoWhiskerRight_inv, Iso.symm_inv, Functor.isoWhiskerLeft_inv, Category.assoc,
-    NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
-    Functor.associator_hom_app, Functor.map_id, Functor.whiskerLeft_app,
-    Functor.rightUnitor_hom_app, Category.id_comp]
-  rw [Equivalence.symm_unitIso, Iso.symm_inv, leftDualEquivalence_counitIso_hom_app,
-    rightDualEquivalence_unitIso, Iso.symm_inv]
+  -- functors by definition, so that `Equivalence.trans_unitInv_app` applies.
+  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).unitInv.app X = _
+  simp only [Equivalence.trans_unitInv_app, Equivalence.unitInv, Equivalence.symm_unitIso,
+    Iso.symm_inv, leftDualEquivalence_counitIso_hom_app, rightDualEquivalence_unitIso]
   exact rightDualEquivalence_inverse_map _ =≫ _
 
 /-- The inverse component of `doubleRightDualCompDoubleLeftDual C` at `X`: the inverse of the
@@ -397,16 +392,10 @@ theorem doubleRightDualCompDoubleLeftDual_inv_app (X : C) :
       (leftDualRightDualIso C).inv.app X ≫
         ((leftDualFunctor C).map ((leftDualRightDualIso C).hom.app Xᘁ)).unmop.unop := by
   -- Restate the component for the composite equivalence, whose functors are the double dual
-  -- functors by definition, so that the simp set for `Equivalence.trans` applies.
-  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).unitIso.hom.app X = _
-  simp only [Equivalence.trans_functor, Equivalence.trans_inverse, Functor.comp_obj, Functor.id_obj,
-    Equivalence.trans_unitIso, Functor.isoWhiskerRight_trans, Iso.trans_assoc, Iso.trans_hom,
-    Functor.isoWhiskerRight_hom, Iso.symm_hom, Functor.isoWhiskerLeft_hom, NatTrans.comp_app,
-    Functor.associator_inv_app, Functor.whiskerRight_app, Functor.associator_hom_app,
-    Functor.map_id, Functor.whiskerLeft_app, Functor.rightUnitor_inv_app, Category.id_comp,
-    Category.comp_id]
-  rw [rightDualEquivalence_unitIso, Iso.symm_hom, Equivalence.symm_unitIso, Iso.symm_hom,
-    leftDualEquivalence_counitIso_inv_app]
+  -- functors by definition, so that `Equivalence.trans_unit_app` applies.
+  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).unit.app X = _
+  simp only [Equivalence.trans_unit_app, Equivalence.unit, rightDualEquivalence_unitIso,
+    Iso.symm_hom, Equivalence.symm_unitIso, leftDualEquivalence_counitIso_inv_app]
   exact _ ≫= rightDualEquivalence_inverse_map _
 
 /-- The component of `doubleLeftDualCompDoubleRightDual C` at `X`: the right dual of the inverse
@@ -417,16 +406,10 @@ theorem doubleLeftDualCompDoubleRightDual_hom_app (X : C) :
       ((rightDualFunctor C).map ((rightDualLeftDualIso C).inv.app (ᘁX))).unmop.unop ≫
         (rightDualLeftDualIso C).hom.app X := by
   -- Restate the component for the composite equivalence, whose functors are the double dual
-  -- functors by definition, so that the simp set for `Equivalence.trans` applies.
-  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).counitIso.hom.app X = _
-  simp only [Equivalence.trans_inverse, Equivalence.trans_functor, Functor.comp_obj,
-    Functor.id_obj, Equivalence.trans_counitIso, Functor.isoWhiskerRight_trans, Iso.trans_assoc,
-    Iso.trans_hom, Iso.symm_hom, Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
-    NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
-    Functor.associator_hom_app, Functor.map_id, Functor.whiskerLeft_app,
-    Functor.rightUnitor_hom_app, Category.id_comp]
-  rw [Equivalence.symm_counitIso, Iso.symm_hom, rightDualEquivalence_counitIso_hom_app,
-    leftDualEquivalence_unitIso, Iso.symm_inv]
+  -- functors by definition, so that `Equivalence.trans_counit_app` applies.
+  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).counit.app X = _
+  simp only [Equivalence.trans_counit_app, Equivalence.counit, Equivalence.symm_counitIso,
+    rightDualEquivalence_counitIso_hom_app, leftDualEquivalence_unitIso]
   exact leftDualEquivalence_inverse_map _ =≫ _
 
 /-- The inverse component of `doubleLeftDualCompDoubleRightDual C` at `X`: the inverse of the
@@ -437,16 +420,10 @@ theorem doubleLeftDualCompDoubleRightDual_inv_app (X : C) :
       (rightDualLeftDualIso C).inv.app X ≫
         ((rightDualFunctor C).map ((rightDualLeftDualIso C).hom.app (ᘁX))).unmop.unop := by
   -- Restate the component for the composite equivalence, whose functors are the double dual
-  -- functors by definition, so that the simp set for `Equivalence.trans` applies.
-  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).counitIso.inv.app X = _
-  simp only [Equivalence.trans_inverse, Equivalence.trans_functor, Functor.comp_obj,
-    Functor.id_obj, Equivalence.trans_counitIso, Functor.isoWhiskerRight_trans, Iso.trans_assoc,
-    Iso.trans_inv, Iso.symm_inv, Functor.isoWhiskerRight_inv, Functor.isoWhiskerLeft_inv,
-    Category.assoc, NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
-    Functor.associator_hom_app, Functor.map_id, Functor.whiskerLeft_app,
-    Functor.rightUnitor_inv_app, Category.id_comp, Category.comp_id]
-  rw [Equivalence.symm_counitIso, Iso.symm_inv, leftDualEquivalence_unitIso, Iso.symm_hom,
-    rightDualEquivalence_counitIso_inv_app]
+  -- functors by definition, so that `Equivalence.trans_counitInv_app` applies.
+  change ((rightDualEquivalence C).trans (leftDualEquivalence C).symm).counitInv.app X = _
+  simp only [Equivalence.trans_counitInv_app, Equivalence.counitInv, Equivalence.symm_counitIso,
+    leftDualEquivalence_unitIso, rightDualEquivalence_counitIso_inv_app]
   exact _ ≫= leftDualEquivalence_inverse_map _
 
 end TauCeti

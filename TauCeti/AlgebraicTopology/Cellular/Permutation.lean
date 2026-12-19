@@ -19,7 +19,9 @@ chains it relabels the cells: the summand of the cell `i` in the cellular chain 
 `Hₙ(Xⁿ, Xⁿ⁻¹)` is sent identically onto the summand of `i'`
 (`TauCeti.ι_cellularChainGroupIso_inv_comp_cellularChainGroupMap`). With coefficients in a ring
 this says that `f` sends each cellular basis vector to a cellular basis vector, with no sign
-(`TauCeti.cellularChainGroupMap_cellularChainBasis`).
+(`TauCeti.cellularChainGroupMap_cellularChainBasis`). More generally, if `f ∘ φᵢ = φᵢ' ∘ ψ` for a
+self-map `ψ` of the disk pair of degree `c`, then `f` sends the basis vector of `i` to `c` times
+that of `i'` (`TauCeti.cellularChainGroupMap_cellularChainBasis_of_comp_eq`).
 
 The deck transformations of the lift of a CW structure along a covering map are maps of this kind,
 which is how the cellular chains of a free `G`-CW complex become modules over the group ring.
@@ -47,6 +49,15 @@ variable {X Y : Type w} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T
 variable {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
   {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 
+/-- The characteristic map of a cell `i` followed by the map of skeletal pairs of a cellular map `f`
+is, on the disk, `f` evaluated on the characteristic map of `i`. -/
+lemma coe_characteristicCellPairMap_comp_skeletonPairMap_fst_apply {n : ℕ} (i : cell C n)
+    (p : (diskBoundaryPair.{w} n).fst) :
+    (TopPair.Hom.fst (characteristicCellPairMap C i ≫ skeletonPairMap C C' hf n) p).val =
+      (f (characteristicCellMapIn C i p)).val := by
+  rw [TopPair.Hom.fst_comp, skeletonPairMap_fst, characteristicCellMapIn_def]
+  exact congrArg Subtype.val (skeletonMap_apply C C' hf (n + 1) _)
+
 /-- **A map carrying the characteristic map of `i` onto that of `i'` sends the summand of `i` in
 the cellular chain group onto the summand of `i'`.** -/
 @[reassoc]
@@ -66,22 +77,19 @@ lemma ι_cellularChainGroupIso_inv_comp_cellularChainGroupMap {n : ℕ}
   refine TopPair.hom_ext_of_fst _ (TopCat.hom_ext (ContinuousMap.ext fun p ↦ Subtype.ext ?_))
   -- Both sides send a point of the Euclidean disk to the characteristic map of the respective
   -- cell, evaluated at the radial rescaling of that point.
-  simp only [MorphismProperty.Comma.comp_right, skeletonPairMap_fst]
-  have hs (q : skeletonObj C (n + 1)) : ((skeletonMap C C' hf (n + 1)) q).val =
-      (f ⟨q.val, (skeletonLT C _).subset_complex q.property⟩).val :=
-    congrArg Subtype.val (skeletonMap_apply C C' hf (n + 1) q)
   have hy : (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph
       ((p : ULift.{w} (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down :
         EuclideanSpace ℝ (Fin n)) ∈ closedBall 0 1 := by
     rw [mem_closedBall_zero_iff, ContinuousLinearEquiv.norm_unitBallHomeomorph_le_one_iff,
       ← mem_closedBall_zero_iff]
     exact (p : ULift.{w} (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down.property
-  have hC : map n i _ ∈ C := closedCell_subset_complex n i ⟨_, hy, rfl⟩
-  have key : ∀ (a b : X) (ha : a ∈ C) (hb : b ∈ C), a = b → (f ⟨a, ha⟩).val = (f ⟨b, hb⟩).val := by
-    rintro a _ _ _ rfl
-    rfl
-  exact (hs _).trans ((key _ _ _ hC (coe_characteristicCellPairMap_fst_apply C i p)).trans
-    ((hi _ hy hC).trans (coe_characteristicCellPairMap_fst_apply C' i' p).symm))
+  have hp : characteristicCellMapIn C i p =
+      ⟨map n i _, closedCell_subset_complex n i ⟨_, hy, rfl⟩⟩ :=
+    Subtype.ext <| (coe_characteristicCellMapIn_apply C i p).trans <|
+      characteristicCellMap_apply C i p
+  refine (coe_characteristicCellPairMap_comp_skeletonPairMap_fst_apply C C' hf i p).trans ?_
+  rw [hp]
+  exact (hi _ hy _).trans (coe_characteristicCellPairMap_fst_apply C' i' p).symm
 
 /-- **A map carrying the characteristic map of `i` onto that of `i'` sends the cellular basis
 vector of `i` to the cellular basis vector of `i'`**, with coefficients in a ring. -/
@@ -93,5 +101,22 @@ lemma cellularChainGroupMap_cellularChainBasis (R : Type w) [Ring R] {n : ℕ} {
   rw [cellularChainBasis_apply, cellularChainBasis_apply, ← ConcreteCategory.comp_apply,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
     ι_cellularChainGroupIso_inv_comp_cellularChainGroupMap C C' hf _ hi]
+
+/-- If a cellular map carries the characteristic map of an `n`-cell `j` to a self-map `ψ` of the
+disk pair followed by the characteristic map of an `n`-cell `j'`, and `ψ` acts on `Hₙ(Dⁿ, Sⁿ⁻¹; R)`
+by an integer `c`, then the induced map on cellular chains sends the basis vector of `j` to `c`
+times that of `j'`. -/
+theorem cellularChainGroupMap_cellularChainBasis_of_comp_eq (R : Type w) [Ring R] {n : ℕ}
+    {j : cell C n} {j' : cell C' n} (ψ : diskBoundaryPair.{w} n ⟶ diskBoundaryPair.{w} n) {c : ℤ}
+    (hψ : TopPair.singularHomologyMap ψ (ModuleCat.of R R) n = c • 𝟙 _)
+    (hj : characteristicCellPairMap C j ≫ skeletonPairMap C C' hf n =
+      ψ ≫ characteristicCellPairMap C' j') :
+    cellularChainGroupMap C C' hf (ModuleCat.of R R) n (cellularChainBasis C R n j) =
+      c • cellularChainBasis C' R n j' := by
+  rw [cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap,
+    cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap, cellularChainGroupMap_def,
+    ← ModuleCat.comp_apply, ← TopPair.singularHomologyMap_comp, hj,
+    TopPair.singularHomologyMap_comp, ModuleCat.comp_apply, hψ, ← map_zsmul]
+  exact congrArg _ (LinearMap.congr_fun (ModuleCat.hom_zsmul c (𝟙 _)) _)
 
 end TauCeti

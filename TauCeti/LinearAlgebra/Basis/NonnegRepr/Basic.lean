@@ -51,7 +51,7 @@ private theorem exists_apply_eq_of_repr_nonneg [Finite ι] (b : Basis ι ℤ M)
   -- The coordinates of `b' l` in `b'`, read through `b`.
   have hsum (l' : κ) : ∑ k, c k * d k l' = Finsupp.single l 1 l' := by
     have h1 := congrArg (fun x ↦ b'.repr x l') hc
-    simp only [repr_self, map_sum, map_zsmul, Finsupp.finsetSum_apply, Finsupp.smul_apply,
+    simp only [repr_self, map_sum, map_zsmul, sum_apply, smul_apply,
       smul_eq_mul] at h1
     exact h1.symm
   have hnn (k : ι) (l' : κ) : 0 ≤ c k * d k l' := mul_nonneg (h l k) (h' k l')
@@ -76,7 +76,7 @@ private theorem exists_apply_eq_of_repr_nonneg [Finite ι] (b : Basis ι ℤ M)
     by_contra hck
     refine b.ne_zero k (b'.repr.injective ?_)
     ext l'
-    rw [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hl' : l' = l
     · subst hl'
       exact (mul_eq_zero.1 (hrest k hk)).resolve_left hck

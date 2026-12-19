@@ -278,8 +278,8 @@ private theorem bijective_quotientMk_comp_stalkPrecomp_finInitTop
       Germ.coe_compTendsto, topGraphEquationGerm,
       MvPolynomial.toFilterGerm_germ_polynomialToHolomorphic, Function.comp_def]
   have hK : Ideal.span {topGraphEquationGerm p z} =
-      (Ideal.span {graphEquationGerm p z.val}).map β := by
-    rw [Ideal.map_span, Set.image_singleton, hβ]
+      (Ideal.span {graphEquationGerm p z.val}).map (β : _ →+* _) := by
+    rw [Ideal.map_span, Set.image_singleton, hβ, RingHom.coe_coe]
   let e := Ideal.quotientEquiv _ _ β hK
   have hcomm (s) : Ideal.Quotient.mk _ (stalkPrecomp _ _ finInitTop contMDiff_finInitTop z
       (topStalkPrecomp (finInitTop z) s)) =
@@ -309,12 +309,15 @@ holomorphic function of the same polynomial in the first `n` variables. -/
 @[simp]
 theorem precompTop_finInitTop_polynomialToHolomorphic (q : MvPolynomial (Fin n) ℂ) :
     precompTop _ _ finInitTop contMDiff_finInitTop (polynomialToHolomorphic n q) =
-      polynomialToHolomorphic (n + 1) (MvPolynomial.rename Fin.castSucc q) :=
-  holomorphicStructureSheaf.ext fun x ↦
-    (precompTop_apply _ _ finInitTop contMDiff_finInitTop _ x).trans <|
-      (q.polynomialToHolomorphic_apply _).trans <|
-        (MvPolynomial.eval_rename Fin.castSucc x.val.val q).symm.trans
-          ((MvPolynomial.rename Fin.castSucc q).polynomialToHolomorphic_apply x.val).symm
+      polynomialToHolomorphic (n + 1) (MvPolynomial.rename Fin.castSucc q) := by
+  -- Forgetting the last coordinate is the polynomial map with coordinates `X₀, …, Xₙ₋₁`, and
+  -- `MvPolynomial.rename` is the substitution of these variables.
+  have h : finInitTop (n := n) = polynomialMapTop (MvPolynomial.X ∘ Fin.castSucc) := by
+    ext x j
+    simp only [coe_finInitTop, coe_polynomialMapTop, Function.comp_apply, MvPolynomial.eval_X,
+      Fin.init]
+  simpa only [← h, ← MvPolynomial.rename_eq_aeval] using
+    precompTop_polynomialMapTop_polynomialToHolomorphic (MvPolynomial.X ∘ Fin.castSucc) q
 
 private theorem toHolomorphic_basicOpenIdeal :
     Ideal.toHolomorphic (I.basicOpenIdeal p) =
@@ -437,39 +440,6 @@ private theorem isOpenImmersion_projection :
     ((quotientMap_stalkPrecomp_finInitTop_bijective I p z).comp
       (closedAnalyticSubspace.stalkEquiv _ _).bijective)
 
-/-- On global sections, the projection pulls the class of a polynomial back to the class of the
-same polynomial in the first `n` variables. -/
-private theorem Γ_map_projection_polynomialQuotientToSections (q : 𝒫) :
-    (LocallyRingedSpace.Γ.map (projection I p).op).hom
-        (Ideal.polynomialQuotientToSections I (Ideal.Quotient.mk I q)) =
-      Ideal.polynomialQuotientToSections (I.basicOpenIdeal p)
-        (I.basicOpenQuotientMap p (Ideal.Quotient.mk I q)) := by
-  -- `precomp … (op ⊤)` and `precompTop` agree pointwise, so the pulled-back polynomial is computed
-  -- by `precompTop_finInitTop_polynomialToHolomorphic`.
-  have hq : precomp _ _ finInitTop contMDiff_finInitTop (op ⊤) (polynomialToHolomorphic n q) =
-      polynomialToHolomorphic (n + 1) (MvPolynomial.rename Fin.castSucc q) :=
-    (holomorphicStructureSheaf.ext fun z ↦
-      (precomp_apply _ _ finInitTop contMDiff_finInitTop _ _ z).trans
-        (precompTop_apply _ _ finInitTop contMDiff_finInitTop _ ⟨z.val, trivial⟩).symm).trans
-      (precompTop_finInitTop_polynomialToHolomorphic q)
-  rw [Ideal.basicOpenQuotientMap_mk, Ideal.polynomialQuotientToSections_mk,
-    Ideal.polynomialQuotientToSections_mk]
-  -- Sections of the projection are pulled back along `finInitTop` (`map_c_app_restrictRingHom`);
-  -- `Γ.map` of the projection is its component on the top open subset.
-  exact (closedAnalyticSubspace.map_c_app_restrictRingHom contMDiff_finInitTop
-    (map_toHolomorphic_le_toHolomorphic_basicOpenIdeal I p) ⊤ _).trans (congrArg _ hq)
-
-/-- On global sections, the projection pulls polynomial classes back along
-`Ideal.basicOpenQuotientMap I p`. -/
-private theorem polynomialQuotientToSections_comp_Γ_map_projection :
-    CommRingCat.ofHom (Ideal.polynomialQuotientToSections I) ≫
-        LocallyRingedSpace.Γ.map (projection I p).op =
-      CommRingCat.ofHom (I.basicOpenQuotientMap p).toRingHom ≫
-        CommRingCat.ofHom (Ideal.polynomialQuotientToSections (I.basicOpenIdeal p)) := by
-  refine CommRingCat.hom_ext (RingHom.ext fun x ↦ ?_)
-  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact Γ_map_projection_polynomialQuotientToSections I p q
-
 end Projection
 
 end TauCeti.ComplexAnalyticSpace
@@ -572,23 +542,12 @@ theorem basicOpenProjection_comp_toSpecQuotient :
     (basicOpenProjection.{u} I p).hom.left ≫ (toSpecQuotient.{u} I).left =
       (toSpecQuotient.{u} (I.basicOpenIdeal p)).left ≫ Spec.locallyRingedSpaceMap
         (CommRingCat.ofHom (basicOpenQuotientMap I p).toRingHom.ulift) := by
-  rw [basicOpenProjection_hom_left, toSpecQuotient_left, toSpecQuotient_left]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  have key := LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap.{u, 0}
-    (closedAnalyticSubspace.map contMDiff_finInitTop
-      (map_toHolomorphic_le_toHolomorphic_basicOpenIdeal I p)) _ _
-    (polynomialQuotientToSections_comp_Γ_map_projection I p)
-  rw [← Spec.locallyRingedSpaceMap_comp]
-  congr 1
-  rw [polynomialQuotientToLiftedSections_def, polynomialQuotientToLiftedSections_def]
-  -- `key` holds with the spectrum written as `Spec.locallyRingedSpaceObj` rather than as the
-  -- underlying object of `Over.mk`, which agree by definition, so it is applied up to unfolding.
-  refine key.trans ?_
-  -- The remaining ring maps agree: the universe lift of `φ ≫ ψ` is the lift of `φ` followed by
-  -- that of `ψ` (`CommRingCat.uliftFunctor_map_hom`). The composite `φ ≫ ψ` is typed with the
-  -- global sections written as `Γ.obj` on one side and as the presheaf on `⊤` on the other, so it
-  -- cannot be rewritten; `congr` closes the goal by unfolding `uliftFunctor.map` instead.
-  congr 2
+  rw [basicOpenProjection_hom_left, Category.assoc, Category.assoc]
+  -- On global sections, the projection pulls polynomial classes back along
+  -- `basicOpenQuotientMap I p`, which is induced by `MvPolynomial.rename Fin.castSucc`.
+  exact uliftMap_comp_toSpecQuotient _ _ (polynomialQuotientToSections_comp_Γ_map_map
+    contMDiff_finInitTop _ (MvPolynomial.rename Fin.castSucc).toRingHom
+    precompTop_finInitTop_polynomialToHolomorphic _ (basicOpenQuotientMap_mk I p))
 
 /-- In universe `u`, the universe lift of `Ideal.basicOpenQuotientMap I p` is a localization away
 from the class of `p`. -/

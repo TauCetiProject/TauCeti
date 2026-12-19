@@ -22,7 +22,7 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: the density identity reverses its product and clears denominators.
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Field
 -- Non-public: the count along a local surjection is the unit count of the matrix rings.
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -33,7 +33,7 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Pow
 -- Non-public: cast the finite-field order product to the coefficient field.
 import TauCeti.Data.Nat.Cast.Basic
--- Non-public: the divisibility result uses extension by the identity.
+-- Non-public: the divisibility results use extension by the identity and block unipotents.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -57,6 +57,9 @@ so the same identities hold.
 Dividing `Matrix.card_GL_field` by the `q^{n²}` matrices gives the proportion of invertible
 matrices, `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = ∏_{i=1}^n (1 - q^{-i})`, the q-Pochhammer product
 `(q⁻¹; q⁻¹)_n`; the identity behind this holds for any nonzero `q` in a field.
+
+Squaring the prime-to-characteristic part of the finite general linear group order and dividing
+by its order gives `q^n` times this density, a common normalization for squared character degrees.
 
 ## Along a local surjection
 
@@ -85,8 +88,12 @@ unit, together with an arbitrary lower block, so such matrices number
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
+* `TauCeti.sq_prod_range_pow_sub_one_div_natCard_GL`: the squared prime-to-characteristic factor
+  divided by the group order is `q^n` times the invertible-matrix density.
 * `TauCeti.natCard_pi_GL_le`: the number of matrix tuples bounds the order of a product of
   general linear groups.
+* `TauCeti.natCard_matrix_dvd_natCard_GL_sum`: the upper block unipotent matrices embed the
+  additive group of `m × k` matrices in `GL (m ⊕ k) R`, so `#M_{m×k}(R)` divides `#GL_{m⊕k}(R)`.
 * `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
   a product of general linear groups by an integer factor.
 * `Matrix.natCard_isUnit_toRows₁`: the `(ι ⊕ κ) × ι` matrices with invertible top square block
@@ -212,6 +219,40 @@ theorem prod_range_pow_sub_pow_div_pow {q : F} (hq : q ≠ 0) (n : ℕ) :
   _ = qPochhammer q⁻¹ q⁻¹ n := by
     simpa [qPochhammer_self] using Finset.prod_range_add_sub_eq (fun j => 1 - q⁻¹ ^ j) 0 n
 
+/-- Squaring the prime-to-characteristic part of the order of `GLᵣ(𝔽_q)` and dividing by the
+full order gives `q^r` times the invertible-matrix density. Over an infinite field, both sides
+are `1` in rank zero and `0` in positive rank. -/
+theorem sq_prod_range_pow_sub_one_div_natCard_GL (R K : Type*) [Field R] [CharZero R]
+    [Field K] {n : Type*} [Fintype n] [DecidableEq n] :
+    let q : R := Nat.card K
+    let r := Fintype.card n
+    (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) ^ 2 / (Nat.card (GL n K) : R) =
+      q ^ r * qPochhammer q⁻¹ q⁻¹ r := by
+  dsimp only
+  set q : R := (Nat.card K : R)
+  set r := Fintype.card n with hr
+  by_cases hK : Infinite K
+  · have hq : Nat.card K = 0 := Nat.card_eq_zero_of_infinite
+    rw [natCard_GL K, ← hr, hq]
+    by_cases h : r = 0 <;> simp [q, h]
+  have : Finite K := not_infinite_iff_finite.mp hK
+  have hq₀ : q ≠ 0 := Nat.cast_ne_zero.mpr (Nat.card_pos (α := K)).ne'
+  have hcard : (Nat.card (GL n K) : R) =
+      q ^ r.choose 2 * ∏ i ∈ Finset.range r, (q ^ (i + 1) - 1) := natCast_natCard_GL K
+  have hprod : (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) =
+      q ^ (r.choose 2 + r) * qPochhammer q⁻¹ q⁻¹ r := by
+    have hsum : (∑ i ∈ Finset.range r, (i + 1)) = r.choose 2 + r := by
+      simp [Finset.sum_add_distrib, Finset.sum_range_id, Nat.choose_two_right]
+    rw [Finset.prod_pow_sub_one hq₀ (Finset.range r) (· + 1), hsum]
+    simp only [qPochhammer_self, inv_pow]
+  have hcard₀ : (Nat.card (GL n K) : R) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL n K)).ne'
+  have hprod₀ := right_ne_zero_of_mul (hcard ▸ hcard₀)
+  rw [hcard]
+  field_simp [hq₀, hprod₀]
+  rw [hprod, pow_add]
+  ring_nf
+
 /-- The order of a product of general linear groups is bounded by the number of tuples of
 underlying matrices. The coefficient semirings need not be fields. -/
 theorem natCard_pi_GL_le {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
@@ -223,6 +264,21 @@ theorem natCard_pi_GL_le {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
   calc
     _ ≤ Nat.card (∀ i, Matrix n n (R i)) := Nat.card_le_card_of_injective _ (.piMap hf)
     _ = _ := by simp only [Nat.card_pi, Matrix.card_matrix, ← Finset.prod_pow, pow_two]
+
+/-- The number of `m × k` matrices divides the order of `GL (m ⊕ k) R`: the upper block
+unipotent matrices form a subgroup in bijection with them. Both sides are `Nat.card`, which is
+`0` for infinite types. Adapted from Tau Ceti PR #49185 by sqrt-of-2. -/
+theorem natCard_matrix_dvd_natCard_GL_sum (m k R : Type*) [Fintype m] [Fintype k]
+    [DecidableEq m] [DecidableEq k] [Ring R] :
+    Nat.card (Matrix m k R) ∣ Nat.card (GL (m ⊕ k) R) := by
+  let f : Multiplicative (Matrix m k R) →* GL (m ⊕ k) R :=
+    { toFun := fun X ↦ Matrix.upperBlockGL X.toAdd
+      map_one' := Matrix.upperBlockGL_zero
+      map_mul' := fun X Y ↦ Matrix.upperBlockGL_add X.toAdd Y.toAdd }
+  have hf : Function.Injective f := fun X Y h ↦ by
+    simpa [f] using congrArg (fun g : GL (m ⊕ k) R ↦ (g : Matrix (m ⊕ k) (m ⊕ k) R).toBlocks₁₂) h
+  rw [← Nat.card_congr (Multiplicative.toAdd (α := Matrix m k R))]
+  exact Subgroup.card_dvd_of_injective f hf
 
 end TauCeti
 

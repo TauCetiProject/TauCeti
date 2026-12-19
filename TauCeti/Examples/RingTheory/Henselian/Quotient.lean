@@ -106,8 +106,8 @@ theorem TauCeti.Examples.HenselianQuotient.exists_nonzero_root :
     rw [← map_ofNat q 3, ← map_one q, Ideal.Quotient.eq]
     norm_num
     exact Ideal.subset_span (by simp)
-  obtain ⟨x, hx, hxI⟩ := Polynomial.exists_isRoot_sub_mem (J := I.map q)
-    (X ^ 2 + C 3 * X - C t : S[X]) (a₀ := 0)
+  obtain ⟨x, hx, hxI⟩ := HenselianRing.exists_isRoot (I := I.map q)
+    (f := (X ^ 2 + C 3 * X - C t : S[X])) (a₀ := 0)
     (by
       simpa using (I.map q).neg_mem
         (Ideal.mem_map_of_mem q (Ideal.subset_span (by simp))))

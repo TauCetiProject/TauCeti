@@ -18,12 +18,13 @@ carrying a topology, with no continuity assumed for addition or scalar
 multiplication. These identities let separation arguments pass between a
 generating set and its closed disked hull.
 
-The annihilator `StrongDual.polarSubmodule` of the kernel of a continuous functional `α` is the
-line `𝕜 ∙ α` (`StrongDual.polarSubmodule_ker_eq_span_singleton`). In a finite-dimensional
-topological vector space the annihilator of a subspace `S` is the continuous dual of the quotient
-`E ⧸ S` (`StrongDual.polarSubmoduleEquivDualQuotient`): a functional vanishing on `S` descends to
-the quotient. This is the norm-free analogue of `Submodule.quotientDualEquivAnnihilator`, so it
-applies to spaces such as tangent spaces that carry a topology but no norm.
+The annihilator `S.orthogonalBilin (topDualPairing 𝕜 E).flip` of the kernel `S` of a continuous
+functional `α` is the line `𝕜 ∙ α` (`StrongDual.polarSubmodule_ker_eq_span_singleton`). In a
+finite-dimensional topological vector space the annihilator of a subspace `S` is the continuous
+dual of the quotient `E ⧸ S` (`StrongDual.polarSubmoduleEquivDualQuotient`): a functional vanishing
+on `S` descends to the quotient. This is the norm-free analogue of
+`Submodule.quotientDualEquivAnnihilator`, so it applies to spaces such as tangent spaces that carry
+a topology but no norm.
 
 In addition, the polar of any neighborhood of zero in a topological module over a
 normed field is von Neumann bounded in the strong dual
@@ -49,7 +50,7 @@ theorem polar_absConvexHull (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (s : Set E)
     B.polar (absConvexHull 𝕜 s) = B.polar s :=
   (B.polar_antitone subset_absConvexHull).antisymm <|
     (B.tripolar_eq_polar s).symm.trans_subset <|
-      B.polar_antitone <| absConvexHull_min (B.subset_bipolar s) (polar_AbsConvex _)
+      B.polar_antitone <| absConvexHull_min (B.subset_bipolar s) (absConvex_polar _)
 
 end LinearMap
 
@@ -70,7 +71,7 @@ theorem polar_closedAbsConvexHull (s : Set E) :
     exact isClosed_biInter fun f _ ↦ isClosed_le f.continuous.norm continuous_const
   exact (B.polar_antitone subset_closedAbsConvexHull).antisymm <|
     (B.tripolar_eq_polar s).symm.trans_subset <| B.polar_antitone <|
-      closedAbsConvexHull_min (B.subset_bipolar s) (LinearMap.polar_AbsConvex _) hclosed
+      closedAbsConvexHull_min (B.subset_bipolar s) (LinearMap.absConvex_polar _) hclosed
 
 end RCLike
 
@@ -105,13 +106,13 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Topol
 /-- The annihilator in the continuous dual of the kernel of a functional `α` is the line spanned
 by `α`. -/
 theorem polarSubmodule_ker_eq_span_singleton (α : StrongDual 𝕜 E) :
-    polarSubmodule 𝕜 (LinearMap.ker α.toLinearMap) = 𝕜 ∙ α := by
+    (LinearMap.ker α.toLinearMap).orthogonalBilin (topDualPairing 𝕜 E).flip = 𝕜 ∙ α := by
   refine le_antisymm (fun p hp ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
-    ((mem_polarSubmodule 𝕜 _ α).mpr fun v hv ↦ hv))
+    (Submodule.mem_orthogonalBilin.mpr fun v hv ↦ hv))
   -- A functional vanishing on `ker α` is a multiple of `α` as a linear functional.
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
     (Module.Dual.mem_span_singleton_of_ker_le_ker (f := α.toLinearMap) (g := p.toLinearMap)
-      fun v hv ↦ LinearMap.mem_ker.mpr ((mem_polarSubmodule 𝕜 _ p).mp hp v hv))
+      fun v hv ↦ LinearMap.mem_ker.mpr (Submodule.mem_orthogonalBilin.mp hp v hv))
   exact Submodule.mem_span_singleton.mpr ⟨c, ContinuousLinearMap.coe_injective hc⟩
 
 section FiniteDimensional
@@ -124,11 +125,11 @@ topological vector space, a functional `α` vanishing on `S` descends to the fun
 the quotient map. Both spaces are finite-dimensional, so this linear equivalence is continuous.
 It is the norm-free analogue of `Submodule.quotientDualEquivAnnihilator`. -/
 def polarSubmoduleEquivDualQuotient (S : Submodule 𝕜 E) :
-    polarSubmodule 𝕜 S ≃L[𝕜] StrongDual 𝕜 (E ⧸ S) :=
-  let e : polarSubmodule 𝕜 S ≃ₗ[𝕜] StrongDual 𝕜 (E ⧸ S) :=
+    S.orthogonalBilin (topDualPairing 𝕜 E).flip ≃L[𝕜] StrongDual 𝕜 (E ⧸ S) :=
+  let e : S.orthogonalBilin (topDualPairing 𝕜 E).flip ≃ₗ[𝕜] StrongDual 𝕜 (E ⧸ S) :=
   { toFun α := S.liftQL (α : StrongDual 𝕜 E) fun v hv ↦
-      (mem_polarSubmodule 𝕜 S (α : StrongDual 𝕜 E)).1 α.property v hv
-    invFun ℓ := ⟨ℓ.comp S.mkQL, (mem_polarSubmodule 𝕜 S _).2 fun v hv ↦ by
+      Submodule.mem_orthogonalBilin.1 α.property v hv
+    invFun ℓ := ⟨ℓ.comp S.mkQL, Submodule.mem_orthogonalBilin.2 fun v hv ↦ by
       simp [(Submodule.Quotient.mk_eq_zero S).2 hv]⟩
     left_inv α := Subtype.ext (ContinuousLinearMap.ext fun v ↦ (rfl))
     right_inv ℓ := ContinuousLinearMap.ext fun q ↦
@@ -139,13 +140,14 @@ def polarSubmoduleEquivDualQuotient (S : Submodule 𝕜 E) :
       Submodule.Quotient.induction_on S q fun v ↦ (rfl) }
   -- Naming the spaces lets the instance arguments be synthesized before the result type is
   -- unified with the expected one.
-  LinearEquiv.toContinuousLinearEquiv (E := polarSubmodule 𝕜 S) (F := StrongDual 𝕜 (E ⧸ S)) e
+  LinearEquiv.toContinuousLinearEquiv (E := S.orthogonalBilin (topDualPairing 𝕜 E).flip)
+    (F := StrongDual 𝕜 (E ⧸ S)) e
 
 /-- The functional on `E ⧸ S` induced by `α` in the annihilator of `S` takes the value `α v` on
 the class of `v`. -/
 @[simp]
-theorem polarSubmoduleEquivDualQuotient_apply_mk (S : Submodule 𝕜 E) (α : polarSubmodule 𝕜 S)
-    (v : E) :
+theorem polarSubmoduleEquivDualQuotient_apply_mk (S : Submodule 𝕜 E)
+    (α : S.orthogonalBilin (topDualPairing 𝕜 E).flip) (v : E) :
     polarSubmoduleEquivDualQuotient S α (Submodule.Quotient.mk v) = (α : StrongDual 𝕜 E) v :=
   (rfl)
 

@@ -71,7 +71,7 @@ theorem isRationalNormalPolyhedron_setOf_eq (f g : V →ᵃ[ℝ] W)
     · rintro ⟨hp, hn⟩
       rw [← sub_eq_zero]
       refine B.ext_elem fun p => ?_
-      rw [← Module.Basis.coord_apply, ← h'.realCharacter_coord, map_zero, Finsupp.zero_apply]
+      rw [← Module.Basis.coord_apply, ← h'.realCharacter_coord, map_zero, zero_apply]
       have hle : χ p (δ x) ≤ 0 := by simpa only [hF_apply] using hp p
       have hge : 0 ≤ χ p (δ x) := by
         have := hn p

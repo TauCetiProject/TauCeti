@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.Algebra.Algebra.Operations
 public import TauCeti.Algebra.WordFiltration.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
@@ -164,9 +165,8 @@ theorem iSup_homogeneousSubmodule_eq_top :
 /-- The degree-zero homogeneous submodule of a symmetric algebra is the image of the scalars,
 which embed injectively. -/
 noncomputable def homogeneousSubmoduleZeroEquiv : homogeneousSubmodule R M 0 ≃ₗ[R] R :=
-  ((LinearEquiv.ofInjective (Algebra.linearMap R (SymmetricAlgebra R M))
-    (SymmetricAlgebra.algebraMap_leftInverse M).injective).trans
-    (LinearEquiv.ofEq _ _ (by rw [homogeneousSubmodule, pow_zero, Submodule.one_eq_range]))).symm
+  LinearEquiv.ofEq _ _ (by rw [homogeneousSubmodule, pow_zero]) ≪≫ₗ
+    Submodule.oneEquivOfInjective (SymmetricAlgebra.algebraMap_leftInverse M).injective
 
 /-- The inverse of `homogeneousSubmoduleZeroEquiv` sends a scalar to its image in the symmetric
 algebra. -/
@@ -174,7 +174,7 @@ algebra. -/
 theorem coe_homogeneousSubmoduleZeroEquiv_symm_apply (r : R) :
     ((homogeneousSubmoduleZeroEquiv R M).symm r : SymmetricAlgebra R M) =
       algebraMap R (SymmetricAlgebra R M) r :=
-  (rfl)
+  Submodule.coe_oneEquivOfInjective_symm_apply _ r
 
 /-- A degree-zero element of a symmetric algebra is the image of the scalar
 `homogeneousSubmoduleZeroEquiv` assigns to it. -/

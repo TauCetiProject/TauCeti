@@ -19,8 +19,14 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
+* `Matrix.ext_of_map_injective_family`: two matrices are equal when their entrywise images under
+  a jointly injective family of maps agree at every index.
+* `Matrix.transpose_of_curry_comp_swap`: the matrix of a function `y ∘ swap` on `k × m` is the
+  transpose of the matrix of `y`.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
+* `Matrix.map_fst_mul_map_prod`, `Matrix.map_snd_mul_map_prod`: the components of
+  `P * Q.map (f.prod g)` are `P.map Prod.fst * Q.map f` and `P.map Prod.snd * Q.map g`.
 * `Matrix.mul_eq_of_map_fst_of_map_snd`: a product of matrices over `A × B` is determined by its
   two components.
 * `Matrix.mul_eq_of_forall_map_apply`: a product of matrices over `Π j, A j` is determined by its
@@ -62,6 +68,20 @@ theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAs
   ext i j
   by_cases h : i = j <;> simp [h]
 
+/-- Two matrices over `α` are equal when their entrywise images under a jointly injective family of
+maps `ψ : ∀ i, α → β i` agree at every index `i`. -/
+theorem ext_of_map_injective_family {m n ι α : Type*} {β : ι → Type*} (ψ : ∀ i, α → β i)
+    (hψ : Function.Injective fun a i ↦ ψ i a) {M N : Matrix m n α}
+    (h : ∀ i, M.map (ψ i) = N.map (ψ i)) : M = N :=
+  Matrix.ext fun r c ↦ hψ <| funext fun i ↦ by
+    simpa only [map_apply] using congr_fun₂ (h i) r c
+
+/-- The matrix of a function `y ∘ swap` on `k × m` is the transpose of the matrix of `y`. -/
+theorem transpose_of_curry_comp_swap {m k α : Type*} (y : m × k → α) :
+    (of (Function.curry (y ∘ Prod.swap)))ᵀ = of (Function.curry y) := by
+  ext
+  simp
+
 /-! ### Matrices over a product -/
 
 section Prod
@@ -89,6 +109,17 @@ theorem mul_eq_of_map_fst_of_map_snd {A B ν : Type*} [NonUnitalNonAssocSemiring
   refine (prodEquiv m n A B).injective (Prod.ext ?_ ?_)
   · simpa only [prodEquiv_apply, ← NonUnitalRingHom.coe_fst, ← Matrix.map_mul] using hfst
   · simpa only [prodEquiv_apply, ← NonUnitalRingHom.coe_snd, ← Matrix.map_mul] using hsnd
+
+variable {R A B ν : Type*} [NonAssocSemiring R] [NonAssocSemiring A] [NonAssocSemiring B]
+  [Fintype ν] (P : Matrix m ν (A × B)) (f : R →+* A) (g : R →+* B) (Q : Matrix ν n R)
+
+/-- The first component of `P * Q.map (f.prod g)` is `P.map Prod.fst * Q.map f`. -/
+theorem map_fst_mul_map_prod : (P * Q.map (f.prod g)).map Prod.fst = P.map Prod.fst * Q.map f := by
+  rw [← RingHom.coe_fst, Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp, RingHom.fst_comp_prod]
+
+/-- The second component of `P * Q.map (f.prod g)` is `P.map Prod.snd * Q.map g`. -/
+theorem map_snd_mul_map_prod : (P * Q.map (f.prod g)).map Prod.snd = P.map Prod.snd * Q.map g := by
+  rw [← RingHom.coe_snd, Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp, RingHom.snd_comp_prod]
 
 end Prod
 

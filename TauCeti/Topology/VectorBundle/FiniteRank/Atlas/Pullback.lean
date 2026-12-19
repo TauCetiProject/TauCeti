@@ -131,6 +131,17 @@ theorem continuous_totalSpace_pullback_iff {q : W → TotalSpace Unit (A.pullbac
 
 end Continuity
 
+/-- A point of the total space of a pulled-back atlas is determined by its base point and its image
+under the canonical lift to the total space of the original atlas. -/
+theorem pullback_totalSpace_ext {p q : TotalSpace Unit (A.pullback f).Fiber}
+    (hproj : p.proj = q.proj) (hlift : A.pullbackLift f p = A.pullbackLift f q) : p = q := by
+  rcases p with ⟨x, v⟩
+  rcases q with ⟨x', v'⟩
+  obtain rfl : x = x' := hproj
+  rw [pullbackLift_mk, pullbackLift_mk] at hlift
+  obtain rfl : v = v' := (TotalSpace.mk_inj (E := A.Fiber) (b := f x)).1 hlift
+  rfl
+
 variable {A} in
 /-- Pull back a bundle map of atlases fibrewise along a continuous map. -/
 def pullbackMap {D : FiniteRankAtlas 𝕜 Y} (g : A ⟶ D) : A.pullback f ⟶ D.pullback f where

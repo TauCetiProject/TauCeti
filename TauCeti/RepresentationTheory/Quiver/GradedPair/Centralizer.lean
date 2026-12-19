@@ -32,6 +32,7 @@ the centralizer of any image model of `P`.
   equivalence of centralizers.
 * `TauCeti.GradedPair.SubmoduleModel.restrictCentralizer`: restriction of the centralizer of a pair
   to the centralizer of an image model.
+* `TauCeti.GradedPair.restrictCentralizerIterated`: successive restriction to power images.
 
 ## Main results
 
@@ -226,6 +227,58 @@ theorem restrictCentralizer_eq_iff (M : P.ImageModel) (L : P.centralizer)
   rw [embed_restrictCentralizer_apply, h]
 
 end SubmoduleModel
+
+variable (P : GradedPair S d)
+
+/-- Restrict the same ambient opposite operator successively to the images of the powers
+of the operator of `P`, starting with the identity restriction at power zero. -/
+noncomputable def restrictCentralizerIterated :
+    (k : ℕ) → P.centralizer →ₗ[ℂ] (P.iteratedImage k).pair.centralizer
+  | 0 => LinearMap.id
+  | k + 1 => (P.iteratedImage k).pair.imageModel.restrictCentralizer ∘ₗ
+      restrictCentralizerIterated k
+
+@[simp]
+theorem restrictCentralizerIterated_zero :
+    P.restrictCentralizerIterated 0 = LinearMap.id := by
+  rw [restrictCentralizerIterated]
+
+/-- Restriction at the next power factors through the current image. -/
+@[simp]
+theorem restrictCentralizerIterated_succ (k : ℕ) :
+    P.restrictCentralizerIterated (k + 1) =
+      (P.iteratedImage k).pair.imageModel.restrictCentralizer ∘ₗ
+        P.restrictCentralizerIterated k :=
+  (rfl)
+
+/-- The embedding onto the range of the `k`-th power intertwines the iterated restriction
+with the original opposite operator. -/
+@[simp]
+theorem embed_restrictCentralizerIterated_apply (k : ℕ) (L : P.centralizer)
+    (v : (P.iteratedImage k).space.Carrier) :
+    (P.iteratedImage k).embed ((P.restrictCentralizerIterated k L).val v) =
+      L.val ((P.iteratedImage k).embed v) := by
+  induction k with
+  | zero =>
+    rw [restrictCentralizerIterated_zero, iteratedImage_zero_embed]
+    -- Rewriting the maps leaves the dependent carrier indexed by zero. Identify it with
+    -- the ambient carrier so that the identity applications match.
+    change S.Carrier at v
+    change LinearMap.id (R := ℂ) ((LinearMap.id (R := ℂ) L).val v) =
+      L.val (LinearMap.id (R := ℂ) v)
+    simp only [LinearMap.id_apply]
+  | succ k ih =>
+    let M := P.iteratedImage k
+    let N := M.pair.imageModel
+    rw [restrictCentralizerIterated_succ, iteratedImage_succ_embed]
+    -- The successor model has the carrier of N. Align the dependent types of the
+    -- vector and the two maps before simplifying their compositions.
+    change N.space.Carrier at v
+    change (M.embed ∘ₗ N.embed)
+      (((N.restrictCentralizer ∘ₗ P.restrictCentralizerIterated k) L).val v) =
+        L.val ((M.embed ∘ₗ N.embed) v)
+    simp only [LinearMap.comp_apply, SubmoduleModel.embed_restrictCentralizer_apply]
+    exact ih (N.embed v)
 
 end GradedPair
 

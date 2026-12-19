@@ -66,6 +66,11 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
 * `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant`: the standard bideterminants
   are weight vectors, the diagonal matrices acting on them through the content of the tableau.
+* `TauCeti.DualWeylModule.eval_columnMinor_highestWeight` and
+  `TauCeti.DualWeylModule.eval_bideterminant_highestWeight_eq_one`: evaluating a column minor of
+  the highest-weight tableau at a matrix `M` gives the leading minor of `M` of size `μ.colLen j`,
+  and the highest-weight bideterminant evaluates to `1` when those leading submatrices are either
+  all upper unitriangular or all lower unitriangular.
 
 ## References
 
@@ -183,19 +188,60 @@ theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ 
     (ssytFilling (BoundedSSYT.highestWeight μ hN) i j h : ℕ) = i := by
   simp [SemistandardYoungTableau.highestWeight_apply, h]
 
+/-- Evaluating the `j`-th column minor of the highest-weight tableau at a matrix `M` gives the
+leading `μ.colLen j × μ.colLen j` minor of `M`. -/
+@[simp]
+theorem eval_columnMinor_highestWeight {S : Type*} [CommRing S] {m n : ℕ} {μ : YoungDiagram}
+    (hm : μ.colLen 0 ≤ m) (hn : μ.colLen 0 ≤ n) (M : Matrix (Fin m) (Fin n) S) (j : ℕ) :
+    eval (fun p ↦ M p.fst p.snd)
+        (columnMinor S μ hn (ssytFilling (BoundedSSYT.highestWeight μ hm)) j) =
+      (M.submatrix
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hn))).det := by
+  rw [eval_columnMinor]
+  congr 1; ext a b
+  have ha : ssytFilling (BoundedSSYT.highestWeight μ hm) a.val j
+      (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt) =
+      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm) a := by
+    ext; exact val_ssytFilling_highestWeight μ hm _
+  simp only [Matrix.submatrix_apply, ha]
+
+/-- If the leading `μ.colLen j × μ.colLen j` submatrices of `M` are either all upper unitriangular
+or all lower unitriangular, then the highest-weight bideterminant of `μ` evaluates to `1` at
+`M`. -/
+theorem eval_bideterminant_highestWeight_eq_one {M : Matrix (Fin N) (Fin n) R}
+    {μ : YoungDiagram} (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
+    (hdiag : ∀ {j : ℕ} (a : Fin (μ.colLen j)),
+      M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hN) a)
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) a) = 1)
+    (htri : (∀ {j : ℕ} (a b : Fin (μ.colLen j)), b < a →
+        M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hN) a)
+          (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) b) = 0) ∨
+      (∀ {j : ℕ} (a b : Fin (μ.colLen j)), a < b →
+        M (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hN) a)
+          (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) b) = 0)) :
+    eval (fun p ↦ M p.1 p.2)
+      (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN))) = 1 := by
+  rw [bideterminant_eq_prod_univ, map_prod]
+  refine Finset.prod_eq_one fun j _ ↦ ?_
+  rw [eval_columnMinor_highestWeight]
+  rcases htri with hup | hlo
+  · rw [Matrix.det_of_isUpperTriangular fun a b hab ↦ by
+      rw [Matrix.submatrix_apply]; exact hup a b hab]
+    exact Finset.prod_eq_one fun a _ ↦ by rw [Matrix.submatrix_apply]; exact hdiag a
+  · rw [Matrix.det_of_isLowerTriangular _ fun a b hab ↦ by
+      rw [Matrix.submatrix_apply]; exact hlo a b hab]
+    exact Finset.prod_eq_one fun a _ ↦ by rw [Matrix.submatrix_apply]; exact hdiag a
+
 variable (R) in
 /-- The highest-weight bideterminant evaluates to `1` at the rectangular identity matrix
 `(i, j) ↦ δ_{i, j}`. -/
 theorem eval_bideterminant_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N)
     (hμ : μ.colLen 0 ≤ n) :
     eval (fun p : Fin N × Fin n ↦ if (p.fst : ℕ) = (p.snd : ℕ) then (1 : R) else 0)
-      (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN))) = 1 := by
-  rw [bideterminant_eq_prod_univ, map_prod]
-  refine Finset.prod_eq_one fun j _ ↦ ?_
-  rw [columnMinor_def, Matrix.mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
-  convert Matrix.det_one (n := Fin (μ.colLen j)) (R := R) using 2
-  ext a b
-  simp [Matrix.one_apply, Fin.ext_iff, YoungDiagram.mem_iff_lt_colLen.mpr a.isLt]
+      (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN))) = 1 :=
+  eval_bideterminant_highestWeight_eq_one (M := fun i j ↦ if (i : ℕ) = (j : ℕ) then (1 : R) else 0)
+    hN hμ (fun _ ↦ ite_eq_left rfl) (Or.inl fun _ _ hab ↦ ite_eq_right (Nat.ne_of_gt hab))
 
 variable (R) in
 /-- Over any nontrivial commutative ring, the highest-weight bideterminant is nonzero. -/
@@ -286,7 +332,7 @@ theorem sum_borderExponent (h : μ.InterlacedBy ν) (hμ : μ.colLen 0 ≤ n) :
   have h_apply (j : ℕ) : borderExponent μ ν hμ j s =
       if ν.colLen j < μ.colLen j ∧ (s : ℕ) = ν.colLen j then 1 else 0 := by
     by_cases h₁ : ν.colLen j < μ.colLen j
-    · simp [borderExponent_of_lt hμ h₁, h₁, Finsupp.single_apply, Fin.ext_iff, eq_comm]
+    · simp [borderExponent_of_lt hμ h₁, h₁, Finsupp.single_apply, Fin.ext_iff]
     · simp [borderExponent_of_not_lt hμ h₁, h₁]
   -- The column `j` holds a cell of `μ / ν` in the row `s` exactly for `ν.rowLen s ≤ j <
   -- μ.rowLen s`.
@@ -308,7 +354,7 @@ theorem sum_borderExponent (h : μ.InterlacedBy ν) (hμ : μ.colLen 0 ≤ n) :
       have h₃ := hA.mp hμ'
       have h₄ : ¬ (s : ℕ) < ν.colLen j := fun h' => absurd (hB.mpr h') (not_lt.mpr hν)
       exact ⟨hμ'.trans_le hμs, by omega, by omega⟩
-  simp only [Finsupp.finsetSum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
+  simp only [sum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
     YoungDiagram.rowLenDiff_apply, Nat.cast_id]
 
 /-- **Bordering a bideterminant.** Let `T` be a tableau of shape `ν` in `N` letters, `ν`
@@ -599,6 +645,17 @@ theorem coe_standardBasis (T : BoundedSSYT N μ) :
     (standardBasis R N hμ T : MvPolynomial (Fin N × Fin n) R) =
       bideterminant R μ hμ (ssytFilling T) := by
   simp [standardBasis, Module.Basis.span_apply]
+
+/-- The change of coefficients sends the standard bideterminant basis over `R` to the standard
+bideterminant basis over `S`. -/
+@[simp]
+theorem baseChangeMap_standardBasis (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+    (N : ℕ) {n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) (T : BoundedSSYT N μ) :
+    baseChangeMap R S N (fun s : Fin n => μ.rowLen s) (standardBasis R N hμ T) =
+      standardBasis S N hμ T := by
+  ext1
+  simp [map_bideterminant]
+
 
 variable {R N} in
 /-- **Expansion in the standard basis.** A dual Weyl vector is the combination of the standard

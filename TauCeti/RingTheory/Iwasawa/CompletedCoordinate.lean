@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Iwasawa.LevelCoordinate
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.PowerSeries
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Tower
+import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 
 /-!
 # The Iwasawa algebra `O⟦T⟧` as the completed group algebra `O[[ℤ_p]]`
@@ -56,6 +57,9 @@ needs no topology on `O`. A change of generator `γ ↦ γ ^ u` is the substitut
 * `TauCeti.Iwasawa.completedCoordinate_injective`: the completed coordinate is injective.
 * `TauCeti.Iwasawa.completedCoordinate_surjective`: over a noetherian `O` the completed
   coordinate is surjective.
+* `TauCeti.completedGroupAlgebra.isDomain_of_continuousMulEquiv`: over a complete noetherian local
+  domain `O` in which `p` is not a unit, the completed group algebra of a copy of `ℤ_p` is a
+  domain.
 * `TauCeti.Iwasawa.completedCoordinate_eq_powerSeriesCoordinate`,
   `TauCeti.Iwasawa.completedCoordinateEquiv_eq_powerSeriesCoordinate`: over `ℤ_p` it is the
   power-series coordinate attached to `γ`, as a map and as an isomorphism.
@@ -207,3 +211,18 @@ theorem completedCoordinateEquiv_eq_powerSeriesCoordinate
     exact AlgHom.coe_fn_injective (coe_completedCoordinateEquiv hp)
 
 end TauCeti.Iwasawa
+
+namespace TauCeti.completedGroupAlgebra
+
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [IsDomain O] [IsLocalRing O]
+  [IsNoetherianRing O] [IsAdicComplete (maximalIdeal O) O]
+
+/-- **The completed group algebra of a copy of `ℤ_p` is a domain**, over a complete noetherian
+local domain `O` in which `p` is not a unit: through the Iwasawa coordinate it is the power series
+ring `O⟦T⟧`. -/
+theorem isDomain_of_continuousMulEquiv (hp : (p : O) ∈ maximalIdeal O) {U : Type*} [Group U]
+    [TopologicalSpace U] (e : Multiplicative ℤ_[p] ≃ₜ* U) : IsDomain (completedGroupAlgebra O U) :=
+  ((Iwasawa.completedCoordinateEquiv hp).trans (domCongr O e)).symm.toRingEquiv.toMulEquiv
+    |>.isDomain _
+
+end TauCeti.completedGroupAlgebra

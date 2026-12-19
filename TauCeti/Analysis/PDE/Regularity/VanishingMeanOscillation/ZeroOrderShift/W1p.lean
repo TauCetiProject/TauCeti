@@ -46,6 +46,13 @@ both `L²` hypotheses, completing Krylov's theorem for `1 < p < ∞`:
   coefficients of vanishing mean oscillation this holds for every `κ` above a threshold `κ₀`
   depending on `a` (`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO`).
 
+Dividing `a`, `κ`, `f` and `G` by `λ` does not change the solutions, so both theorems also hold with
+`C` and the threshold depending on `λ` and `Λ` only through a bound for `Λ / λ`, for VMO modulus at
+most `λ δ` and `κ ≥ 16 λ / r₀²`, with the estimate
+`‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`
+(`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mul` and
+`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO_of_le_mul`).
+
 For `p < 2` a solution in `W^{1,p}(ℝ^{n+1})` need not lie in `H¹(ℝ^{n+1})`, and its data need not
 lie in `L²`, so neither the energy method nor the estimate in `H¹` applies to it directly.
 
@@ -310,11 +317,13 @@ private theorem memLp_two_and_eLpNorm_cutoffData_le (hp : 2 ≤ p)
     simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 1) hψf (ae_of_all _ fun x => by
       rw [norm_mul, one_mul, Real.norm_eq_abs]
       exact mul_le_of_le_one_left (norm_nonneg _) (hψ1 x)) p
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hG'p : MemLp G' p volume :=
-    memLp_iff.2 (hG'le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hG'le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
       ENNReal.mul_lt_top ENNReal.ofReal_lt_top hum.eLpNorm_lt_top⟩))
   have hf'p : MemLp f' p volume :=
-    memLp_iff.2 (hf'le.trans_lt (ENNReal.add_lt_top.2 ⟨hf.eLpNorm_lt_top, ENNReal.add_lt_top.2
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hf'le.trans_lt (ENNReal.add_lt_top.2
+      ⟨hf.eLpNorm_lt_top, ENNReal.add_lt_top.2
         ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top,
           ENNReal.mul_lt_top ENNReal.ofReal_lt_top hgm.eLpNorm_lt_top⟩⟩))
   -- Both data vanish off the compact support of `ψ`, so they lie in `L²`.
@@ -700,9 +709,8 @@ private theorem exists_forall_integral_eq_of_memLp_two (hp_top : p ≠ ⊤)
     {G : E → E} {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) :
     ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
   -- Simple functions in `L² ∩ Lᵖ` approximating the data in `Lᵖ`.
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
-  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
+  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
+  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
   set Gk : ℕ → E → E := fun k => sG k
   set fk : ℕ → E → ℝ := fun k => sf k
   have hGk (k : ℕ) : MemLp (Gk k) p volume := hsG k p
@@ -1055,6 +1063,145 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO {p : ℝ≥0∞
     hbmo.locallyIntegrable.aestronglyMeasurable) hell (hsub ⟨by positivity, by linarith⟩).le
 
 end Estimate
+
+section Normalized
+
+/-! ### Normalizing the ellipticity constant
+
+Dividing the coefficients `a`, the shift `κ` and the data `f`, `G` of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` by `λ > 0` does not change the weak solutions. It turns the
+ellipticity constants `λ`, `Λ` into `1`, `Λ / λ`, the VMO modulus `η_a` into `η_a / λ` and the
+shift into `κ / λ`. So Krylov's theorem holds with constants and an oscillation threshold depending
+on `λ` and `Λ` only through a bound for `Λ / λ`, once the data, the shift and the VMO modulus are
+measured relative to `λ`. -/
+
+/-- Multiplying the coefficients, the shift and the data of `-∂ᵢ(aⁱʲ ∂ⱼv) + κ v = f - div G` by
+`c ≠ 0` does not change its weak solutions. -/
+private theorem isWeakSolution_smul_iff {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {κ : ℝ} {f : E → ℝ} {G : E → E}
+    {v : W1p volume (⊤ : Opens E) p} {c : ℝ} (hc : c ≠ 0) :
+    IsWeakSolution (c • a) (c * κ) (c • f) (c • G) v ↔ IsWeakSolution a κ f G v := by
+  refine forall_congr' fun φ => ?_
+  have hL : ∫ x, (matrixBilinearForm ((c • a) x) (∇ (φ : E → ℝ) x) (W1p.gradient v x) +
+      c * κ * W1p.value v x * φ x) ∂volume = c * ∫ x, (matrixBilinearForm (a x)
+        (∇ (φ : E → ℝ) x) (W1p.gradient v x) + κ * W1p.value v x * φ x) ∂volume := by
+    rw [← integral_const_mul]
+    congr 1 with x
+    rw [Pi.smul_apply, matrixBilinearForm_smul_apply]
+    ring
+  have hR : ∫ x, (c • f) x * φ x ∂volume + ∫ x, ⟪(c • G) x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume =
+      c * (∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) := by
+    simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+      mul_add]
+  rw [hL, hR, mul_right_inj' hc]
+
+/-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of small
+mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞`. There are constants
+`C` and `δ > 0`, depending only on `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`,
+with the following property. Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly
+elliptic with constants `λ ≤ Λ ≤ ratio · λ`, not necessarily symmetric, whose VMO modulus at a
+scale `r₀ > 0` is at most `λ δ`, and let `κ ≥ 16 λ / r₀²`. For all `f, G ∈ Lᵖ` the equation
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`
+
+has exactly one weak solution `u ∈ W^{1,p}(ℝ^{n+1})`, and every weak solution in
+`W^{1,p}(ℝ^{n+1})` satisfies
+
+`‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`.
+
+Dividing `a`, `κ`, `f` and `G` by `λ` changes neither the weak solutions nor the two sides of the
+estimate, and normalizes the ellipticity constants to `1` and `Λ / λ`; compare
+`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le`, whose constants
+depend on `λ` and `Λ` separately. The factor `λ` cannot be dropped from the data: for `a = λ I` the
+solution with data `(f, G)` is that of `-Δu + (κ / λ) u = (f - div G) / λ`. -/
+theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mul {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ κ lam Lam : ℝ}, 0 < r₀ →
+        16 * lam / r₀ ^ 2 ≤ κ →
+        AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤
+          ENNReal.ofReal (lam * δ) →
+        ∀ (G : E → E) (f : E → ℝ), MemLp G p volume → MemLp f p volume →
+          (∃! u : W1p volume (⊤ : Opens E) p, ∀ φ : 𝓓((⊤ : Opens E), ℝ),
+            ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) +
+              κ * W1p.value u x * φ x) ∂volume =
+              ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) ∧
+          ∀ u : W1p volume (⊤ : Opens E) p, (∀ φ : 𝓓((⊤ : Opens E), ℝ),
+            ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) +
+              κ * W1p.value u x * φ x) ∂volume =
+              ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) →
+            eLpNorm (W1p.gradient u : E → E) p volume +
+                ENNReal.ofReal √(κ / lam) * eLpNorm (W1p.value u : E → ℝ) p volume ≤
+              C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p volume +
+                ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p volume) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {a r₀ κ lam Lam} hr₀ hκ ham hell hratio hη G f hG hf => ?_⟩
+  have hlam := hell.pos
+  have hlam' : lam⁻¹ ≠ 0 := inv_ne_zero hlam.ne'
+  -- The equation divided by `λ`, with shift `κ / λ ≥ 16 / r₀²`.
+  have hκ' : 16 / r₀ ^ 2 ≤ lam⁻¹ * κ := by
+    rwa [inv_mul_eq_div, le_div_iff₀ hlam, div_mul_eq_mul_div]
+  obtain ⟨hex, hest⟩ := h hr₀ hκ' (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
+    (by
+      simp only [Pi.smul_apply, map_smul]
+      exact vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
+    (lam⁻¹ • G) (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+  refine ⟨(existsUnique_congr fun u => isWeakSolution_smul_iff hlam').1 hex, fun u hu => ?_⟩
+  have key := hest u ((isWeakSolution_smul_iff hlam').2 hu)
+  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
+    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))] at key
+  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
+  have hsqrt : (√(lam⁻¹ * κ))⁻¹ * lam⁻¹ = (√(κ * lam))⁻¹ := by
+    rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
+      Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
+  rwa [hsqrt, ← div_eq_inv_mul] at key
+
+/-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of vanishing
+mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞`. There is a constant
+`C`, depending only on `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`, with the
+following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
+`λ ≤ Λ ≤ ratio · λ`, not necessarily symmetric, whose operators `a(x)` have vanishing mean
+oscillation. Then there is a threshold `κ₀ > 0` such that for every `κ ≥ κ₀` and all `f, G ∈ Lᵖ`
+the equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` has exactly one weak solution
+`u ∈ W^{1,p}(ℝ^{n+1})`, and every weak solution in `W^{1,p}(ℝ^{n+1})` satisfies
+
+`‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`.
+
+The threshold `κ₀` depends on `a` only through `λ` and its VMO modulus; see
+`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mul`. -/
+theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO_of_le_mul {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ},
+      MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ κ₀ : ℝ, 0 < κ₀ ∧ ∀ {κ : ℝ}, κ₀ ≤ κ →
+        ∀ (G : E → E) (f : E → ℝ), MemLp G p volume → MemLp f p volume →
+          (∃! u : W1p volume (⊤ : Opens E) p, ∀ φ : 𝓓((⊤ : Opens E), ℝ),
+            ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) +
+              κ * W1p.value u x * φ x) ∂volume =
+              ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) ∧
+          ∀ u : W1p volume (⊤ : Opens E) p, (∀ φ : 𝓓((⊤ : Opens E), ℝ),
+            ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) +
+              κ * W1p.value u x * φ x) ∂volume =
+              ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) →
+            eLpNorm (W1p.gradient u : E → E) p volume +
+                ENNReal.ofReal √(κ / lam) * eLpNorm (W1p.value u : E → ℝ) p volume ≤
+              C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p volume +
+                ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p volume) := by
+  obtain ⟨C, δ, hδ, hmain⟩ :=
+    existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mul (n := n) hp hp_top
+      ratio
+  refine ⟨C, fun {a lam Lam} hvmo hell hratio => ?_⟩
+  have hlam := hell.pos
+  obtain ⟨hbmo, hη⟩ := memVMO_iff.1 hvmo
+  obtain ⟨r, hr, hηr⟩ := hη _ (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))
+  refine ⟨16 * lam / r ^ 2, by positivity, fun {κ} hκ => ?_⟩
+  exact hmain hr hκ (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
+    hbmo.locallyIntegrable.aestronglyMeasurable) hell hratio hηr
+
+end Normalized
 
 end PDE
 

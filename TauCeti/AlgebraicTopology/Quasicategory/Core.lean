@@ -458,14 +458,9 @@ lemma Edge.isEquivalence_tensor_iff {p₀ p₁ : (X ⊗ Y) _⦋0⦌} (e : Edge p
   -- The simplices of `X ⊗ Y` are pairs of simplices, so the inverse and the `2`-simplices
   -- witnessing it are formed componentwise.
   exact
-    { inv := Edge.mk (X := X ⊗ Y) (I₁.inv.edge, I₂.inv.edge)
-        (Prod.ext I₁.inv.src_eq I₂.inv.src_eq) (Prod.ext I₁.inv.tgt_eq I₂.inv.tgt_eq)
-      homInvId := CompStruct.mk (X := X ⊗ Y) (I₁.homInvId.simplex, I₂.homInvId.simplex)
-        (Prod.ext I₁.homInvId.d₂ I₂.homInvId.d₂) (Prod.ext I₁.homInvId.d₀ I₂.homInvId.d₀)
-        (Prod.ext I₁.homInvId.d₁ I₂.homInvId.d₁)
-      invHomId := CompStruct.mk (X := X ⊗ Y) (I₁.invHomId.simplex, I₂.invHomId.simplex)
-        (Prod.ext I₁.invHomId.d₂ I₂.invHomId.d₂) (Prod.ext I₁.invHomId.d₀ I₂.invHomId.d₀)
-        (Prod.ext I₁.invHomId.d₁ I₂.invHomId.d₁) }
+    { inv := I₁.inv.tensor I₂.inv
+      homInvId := I₁.homInvId.tensor I₂.homInvId
+      invHomId := I₁.invHomId.tensor I₂.invHomId }
 
 open Limits in
 /-- An edge of a product `∏ᶜ B` of simplicial sets is an equivalence exactly when all of its

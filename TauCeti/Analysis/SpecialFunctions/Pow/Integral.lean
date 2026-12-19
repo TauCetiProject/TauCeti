@@ -20,6 +20,10 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 -- `setLIntegral_comp_preimage_of_map_eq_smul`, used only inside the proof of
 -- `TauCeti.setLIntegral_comp_mul_left_mul_rpow`.
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+-- `TauCeti.MeasureTheory.Integral.Lebesgue.Basic` is imported privately: it supplies
+-- `exists_measurable_le_lintegral_rpow_eq`, used only inside the proof of
+-- `MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul`.
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Lower integrals of a real power, and the layer cake formula in `ℝ≥0∞`
@@ -155,6 +159,18 @@ theorem lintegral_ofReal_rpow_Ioo (hs : -1 < s) {a : ℝ} (ha : 0 ≤ a) :
   rw [← ofReal_integral_eq_lintegral_ofReal hint hnn, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le ha, integral_rpow (Or.inl hs), Real.zero_rpow hs1.ne',
     sub_zero]
+
+/-- The lower integral over `(0, a)` of `ENNReal.ofReal (t ^ b) ^ p`, for real exponents
+`b` and `p`, is `a ^ (b * p + 1) / (b * p + 1)` when `-1 < b * p` and `0 ≤ a`. -/
+theorem lintegral_ofReal_rpow_rpow_Ioo {b p a : ℝ} (h : -1 < b * p) (ha : 0 ≤ a) :
+    ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ b) ^ p =
+      ENNReal.ofReal (a ^ (b * p + 1) / (b * p + 1)) := by
+  calc _ = ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ (b * p)) := by
+        apply setLIntegral_congr_fun measurableSet_Ioo
+        intro t ht
+        dsimp only
+        rw [ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos ht.1 _), ← Real.rpow_mul ht.1.le]
+    _ = _ := lintegral_ofReal_rpow_Ioo h ha
 
 /-- The lower integral of `t ^ s` over a bounded interval `(0, a)` diverges for `s ≤ -1` and
 `0 < a`: the power is not integrable at the origin. Together with
@@ -744,14 +760,9 @@ theorem _root_.MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_
     (ν : Measure β) {u : β → ℝ≥0∞} {p : ℝ} (hp : 0 < p) :
     ∫⁻ x, u x ^ p ∂ν ≤ ENNReal.ofReal p *
       ∫⁻ t in Ioi (0 : ℝ), ν {x | ENNReal.ofReal t < u x} * ENNReal.ofReal (t ^ (p - 1)) := by
-  obtain ⟨g, hg, hgu, hint⟩ := exists_measurable_le_lintegral_eq ν (fun x ↦ u x ^ p)
-  let v := fun x ↦ g x ^ p⁻¹
-  have hv : Measurable v := hg.pow_const _
-  have hpow (x) : v x ^ p = g x := by simp [v, ← ENNReal.rpow_mul, hp.ne']
-  have hle (x) : v x ≤ u x :=
-    (ENNReal.rpow_le_rpow_iff hp).1 ((hpow x).trans_le (hgu x))
+  obtain ⟨v, hv, hle, hint⟩ := exists_measurable_le_lintegral_rpow_eq (μ := ν) u hp.le
   calc
-    ∫⁻ x, u x ^ p ∂ν = ∫⁻ x, v x ^ p ∂ν := by simpa only [hpow] using hint
+    ∫⁻ x, u x ^ p ∂ν = ∫⁻ x, v x ^ p ∂ν := hint
     _ = _ := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν hv.aemeasurable hp
     _ ≤ _ := by
       gcongr ENNReal.ofReal p * ?_

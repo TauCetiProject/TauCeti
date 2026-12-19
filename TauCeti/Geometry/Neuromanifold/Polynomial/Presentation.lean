@@ -57,9 +57,9 @@ variable {K : Type*} [CommRing K] [IsDomain K] [Infinite K]
 function exactly when they have the same input coefficients. -/
 theorem polynomialCoefficientMap_eq_iff (P : J → MvPolynomial (W ⊕ X) K) {w v : W → K} :
     polynomialCoefficientMap P w = polynomialCoefficientMap P v ↔
-      polynomialRealization P w = polynomialRealization P v :=
-  apply_eq_apply_iff_of_injective (tupleEvaluation_injective _)
-    (congrFun (tupleEvaluation_comp_polynomialCoefficientMap P))
+      polynomialRealization P w = polynomialRealization P v := by
+  simp only [← tupleEvaluation_comp_polynomialCoefficientMap, Function.comp_apply,
+    (tupleEvaluation_injective _).eq_iff]
 
 /-- Over an infinite integral domain, the realization fibre of a jointly polynomial tuple over
 the evaluation of `q` is the coefficient fibre over `q`. -/

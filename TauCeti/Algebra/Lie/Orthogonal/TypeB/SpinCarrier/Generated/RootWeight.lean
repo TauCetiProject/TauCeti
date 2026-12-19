@@ -216,7 +216,7 @@ theorem rootGeneratorWeight_mem_generatedNontrivialAdjointWeights [Nontrivial R]
   · intro h
     have hdiag := congrArg
       (fun c : Multiplicative (Fin (n + 1) →₀ ℤ) ↦ Multiplicative.toAdd c (Sum.elim id id k)) h
-    simp only [SplitTorus.toAdd_weightCharacter, toAdd_one, Finsupp.zero_apply] at hdiag
+    simp only [SplitTorus.toAdd_weightCharacter, toAdd_one, zero_apply] at hdiag
     cases k <;> simp at hdiag
   · have hz := generatedRootVector_mem_adjointWeightSpace n R k
     have hz' : (Derivation.cotangentLinearEquiv (B := R)).symm

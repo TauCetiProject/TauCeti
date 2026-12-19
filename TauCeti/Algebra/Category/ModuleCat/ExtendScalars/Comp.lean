@@ -77,6 +77,18 @@ theorem extendScalarsComp'_rfl :
     extendScalarsComp' f₁₂ f₂₃ (f₂₃.comp f₁₂) rfl = extendScalarsComp f₁₂ f₂₃ := by
   simp [extendScalarsComp']
 
+/-- The adjoint transpose of the composition isomorphism for extension of scalars
+is the composite of the two units, transported along the restriction isomorphism. -/
+theorem homEquiv_extendScalarsComp' (M : ModuleCat.{u} R₁) :
+    (extendRestrictScalarsAdj f₁₃).homEquiv _ _
+        ((extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app M) =
+      (extendRestrictScalarsAdj f₁₂).unit.app M ≫
+        (restrictScalars f₁₂).map ((extendRestrictScalarsAdj f₂₃).unit.app _) ≫
+        (restrictScalarsComp'App f₁₂ f₂₃ f₁₃ h _).inv := by
+  subst f₁₃
+  simpa only [extendScalarsComp'_rfl, restrictScalarsComp'_inv_app] using
+    ModuleCat.homEquiv_extendScalarsComp f₁₂ f₂₃ M
+
 /-- `extendScalarsComp'` sends `1 ⊗ m` to `1 ⊗ (1 ⊗ m)`. -/
 theorem extendScalarsComp'_hom_app_one_tmul (M : ModuleCat.{u} R₁) (m : M) :
     (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app M ((1 : R₃) ⊗ₜ[R₁,f₁₃] m) =

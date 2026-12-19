@@ -180,6 +180,15 @@ theorem stableSymmetricMap_stablePsum (hn : n ≠ 0) :
     stableSymmetricMap f n (stablePsum R hn) = stablePsum S hn :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp [psum]
 
+/-- **Changing coefficients fixes the power-sum product symmetric functions.** -/
+@[simp]
+theorem stableSymmetricMap_stablePsumPart (μ : n.Partition) :
+    stableSymmetricMap f n (stablePsumPart R μ) = stablePsumPart S μ :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp only [coe_stableSymmetricProj_stableSymmetricMap, coe_stableSymmetricProj_stablePsumPart,
+      psumPart, map_multiset_prod, Multiset.map_map]
+    exact congrArg _ (Multiset.map_congr rfl fun i _ => by simp [psum])
+
 /-- Changing coefficients fixes the unit of the symmetric functions. -/
 @[simp]
 theorem stableSymmetricMap_stableSymmetricOne :

@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.One
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Golay
 public import TauCeti.LinearAlgebra.IntegralLattice.ConstructionB.Naturality
 public import Mathlib.GroupTheory.SemidirectProduct
+import TauCeti.Algebra.Module.ZMod.Exponent
 
 /-!
 # The monomial subgroup `2¹² : M₂₄` of `Co₀`
@@ -47,6 +48,8 @@ this subgroup and one further isometry is not proved here.
   code, written multiplicatively.
 * `TauCeti.Sporadic.Co0.coordPermHom`: the coordinate permutations `π_σ` for the Golay permutation
   automorphisms `σ`.
+* `TauCeti.Sporadic.Co0.signChangeHom_single` and `TauCeti.Sporadic.Co0.coordPermHom_single`:
+  their values on the coordinate vectors.
 * `TauCeti.Sporadic.Co0.coordPermHom_mul_signChangeHom_mul_inv`: the conjugation formula
   `π_σ ε_c π_σ⁻¹ = ε_{σ • c}`.
 * `TauCeti.Sporadic.Co0.monomialHom`: the homomorphism from the semidirect product
@@ -59,6 +62,8 @@ this subgroup and one further isometry is not proved here.
 * `TauCeti.Sporadic.Co0.signChangeHom_mem_monomialSubgroup` and
   `TauCeti.Sporadic.Co0.coordPermHom_mem_monomialSubgroup`: the sign changes and the coordinate
   permutations lie in the monomial subgroup.
+* `TauCeti.Sporadic.Co0.exists_mem_monomialSubgroup_forall_apply_eq`: the monomial subgroup is
+  transitive on signed tuples of at most five coordinates.
 * `TauCeti.Sporadic.Co0.signChangeHom_ofAdd_one`: the sign change by the all-ones word is `-1`.
 
 ## References
@@ -252,6 +257,24 @@ theorem signChangeHom_apply (c : Multiplicative BinaryGolay.code.toAddSubgroup)
     signChangeHom c x i = if (c.toAdd : Fin 24 → ZMod 2) i = 0 then x i else -x i :=
   signChange_apply _ x i
 
+/-- A sign change squares to the identity, because the Golay code has exponent two. -/
+@[simp]
+theorem signChangeHom_sq (c : Multiplicative BinaryGolay.code.toAddSubgroup) :
+    signChangeHom c ^ 2 = 1 := by
+  rw [← map_pow, c.pow_eq_one_of_module_zmod, map_one]
+
+/-- The sign change `ε_c` multiplies the coordinate vector `a eⱼ` by the sign of `c` at `j`. -/
+@[simp]
+theorem signChangeHom_single (c : Multiplicative BinaryGolay.code.toAddSubgroup) (j : Fin 24)
+    (a : ℚ) :
+    signChangeHom c (Pi.single j a) =
+      Pi.single j (if (c.toAdd : Fin 24 → ZMod 2) j = 0 then a else -a) := by
+  funext k
+  rw [signChangeHom_apply]
+  obtain rfl | hk := eq_or_ne k j
+  · rw [Pi.single_eq_same, Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne hk, Pi.single_eq_of_ne hk, neg_zero, ite_self]
+
 /-- **The coordinate permutations by Golay permutation automorphisms.** For a coordinate
 permutation `σ` preserving the Golay code, `π_σ : x ↦ x ∘ σ⁻¹` is an isometry of the Leech
 lattice, and `σ ↦ π_σ` is a homomorphism. -/
@@ -271,6 +294,15 @@ def coordPermHom : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup �
 theorem coordPermHom_apply (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
     (x : Fin 24 → ℚ) (i : Fin 24) : coordPermHom σ x i = x ((σ : Equiv.Perm (Fin 24)).symm i) := by
   simp [coordPermHom, ofSignedEquiv_apply, signedEquiv_apply]
+
+/-- The coordinate permutation `π_σ` carries the coordinate vector `a eⱼ` to `a e_{σ j}`. -/
+@[simp]
+theorem coordPermHom_single (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
+    (j : Fin 24) (a : ℚ) :
+    coordPermHom σ (Pi.single j a) = Pi.single ((σ : Equiv.Perm (Fin 24)) j) a := by
+  funext k
+  rw [coordPermHom_apply, Pi.single_apply, Pi.single_apply]
+  exact if_congr (Equiv.symm_apply_eq _) rfl rfl
 
 /-- **The conjugation formula** `π_σ ε_c π_σ⁻¹ = ε_{σ • c}`. -/
 theorem coordPermHom_mul_signChangeHom_mul_inv
@@ -303,6 +335,23 @@ theorem monomialHom_apply
     (p : Multiplicative BinaryGolay.code.toAddSubgroup ⋊[AdditiveCode.permutationAutToMulAut _]
       AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) :
     monomialHom p = signChangeHom p.left * coordPermHom p.right := (rfl)
+
+/-- **Conjugating a sign change by a monomial isometry** `ε_d π_σ` permutes the codeword by
+`σ`: the sign changes commute with one another. -/
+theorem monomialHom_mul_signChangeHom_mul_inv
+    (p : Multiplicative BinaryGolay.code.toAddSubgroup ⋊[AdditiveCode.permutationAutToMulAut _]
+      AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
+    (c : Multiplicative BinaryGolay.code.toAddSubgroup) :
+    monomialHom p * signChangeHom c * (monomialHom p)⁻¹ =
+      signChangeHom (AdditiveCode.permutationAutToMulAut _ p.right c) := by
+  calc monomialHom p * signChangeHom c * (monomialHom p)⁻¹
+      = signChangeHom p.left * (coordPermHom p.right * signChangeHom c *
+          (coordPermHom p.right)⁻¹) * (signChangeHom p.left)⁻¹ := by
+        rw [monomialHom_apply]
+        group
+    _ = _ := by
+        rw [coordPermHom_mul_signChangeHom_mul_inv, ← map_mul, ← map_inv, ← map_mul,
+          mul_inv_cancel_comm]
 
 /-- **The monomial isometries are faithfully parametrized**: `(c, σ) ↦ ε_c π_σ` is injective. -/
 theorem monomialHom_injective : Function.Injective monomialHom := by
@@ -360,6 +409,41 @@ theorem coordPermHom_mem_monomialSubgroup
     (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) :
     coordPermHom σ ∈ monomialSubgroup :=
   ⟨SemidirectProduct.inr σ, SemidirectProduct.lift_inr _ _ _ σ⟩
+
+/-- **The monomial subgroup is transitive on signed tuples of at most five coordinates**: for
+distinct coordinates `p₁, …, pₙ`, distinct coordinates `q₁, …, qₙ` and signs `u₁, …, uₙ`, with
+`n ≤ 5`, some element `g` of the monomial subgroup `2¹² : M₂₄` satisfies
+`(g x) (qₖ) = uₖ x (pₖ)` for every vector `x`. The coordinate permutations come from the
+5-transitivity of the automorphism group of the Golay code, and the signs from a Golay codeword
+with prescribed values at the first five coordinates. -/
+theorem exists_mem_monomialSubgroup_forall_apply_eq {n : ℕ} (hn : n ≤ 5) (p q : Fin n ↪ Fin 24)
+    (u : Fin n → ℤˣ) :
+    ∃ g ∈ monomialSubgroup, ∀ (x : Fin 24 → ℚ) (k : Fin n),
+      g x (q k) = ((u k : ℤ) : ℚ) * x (p k) := by
+  have hn12 : n ≤ 12 := by omega
+  have hn24 : n ≤ 24 := by omega
+  -- A Golay codeword with prescribed values at the coordinates `0, …, n - 1`.
+  let a : Fin 12 → ZMod 2 := fun i ↦ if h : i.val < n then (if u ⟨i, h⟩ = 1 then 0 else 1) else 0
+  have hc : Fin.append a (Matrix.vecMul a block) ∈ BinaryGolay.code := mem_code_iff.mpr ⟨a, rfl⟩
+  have hck (k : Fin n) :
+      Fin.append a (Matrix.vecMul a block) (Fin.castLE hn24 k) = if u k = 1 then 0 else 1 := by
+    have hk : Fin.castLE hn24 k = Fin.castAdd 12 (Fin.castLE hn12 k) := Fin.ext rfl
+    rw [hk, Fin.append_left]
+    simp [a]
+  -- Golay automorphisms moving the coordinates `0, …, n - 1` to the `pₖ` and to the `qₖ`.
+  obtain ⟨σ, hσk⟩ := exists_permutationAut_apply_eq hn (Fin.castLEEmb hn24) p
+  obtain ⟨τ, hτk⟩ := exists_permutationAut_apply_eq hn (Fin.castLEEmb hn24) q
+  simp only [Fin.castLEEmb_apply] at hσk hτk
+  refine ⟨coordPermHom τ * signChangeHom (Multiplicative.ofAdd ⟨_, hc⟩) * coordPermHom σ⁻¹,
+    mul_mem (mul_mem (coordPermHom_mem_monomialSubgroup τ) (signChangeHom_mem_monomialSubgroup _))
+      (coordPermHom_mem_monomialSubgroup _), fun x k ↦ ?_⟩
+  rw [Isometry.mul_apply, Isometry.mul_apply, coordPermHom_apply, ← hτk k,
+    Equiv.symm_apply_apply, signChangeHom_apply]
+  simp only [toAdd_ofAdd, hck k, coordPermHom_apply, InvMemClass.coe_inv, Equiv.Perm.inv_def,
+    Equiv.symm_symm, hσk]
+  rcases Int.units_eq_one_or (u k) with h | h
+  · simp [h]
+  · simp [h, (by decide : (-1 : ℤˣ) ≠ 1)]
 
 /-- The monomial subgroup is isomorphic to the semidirect product `2¹² ⋊ Aut(𝒢)` of the Golay
 code by its permutation automorphism group, which is `M₂₄` by

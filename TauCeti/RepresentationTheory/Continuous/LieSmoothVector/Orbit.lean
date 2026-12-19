@@ -187,7 +187,7 @@ theorem iteratedFDerivWithin_orbit_sub_apply (v w : lieSmoothVectors I π)
     (ContMDiffMap.chartIteratedFDeriv_sub (lieSmoothOrbitMap v) (lieSmoothOrbitMap w)
       x m (by simp))
   rw [← lieSmoothOrbitMap_sub] at h
-  simpa only [ContinuousMap.sub_apply, ContMDiffMap.chartIteratedFDeriv_self_target_apply,
+  simpa only [sub_apply, ContMDiffMap.chartIteratedFDeriv_self_target_apply,
     coe_lieSmoothOrbitMap] using h
 
 end Chart

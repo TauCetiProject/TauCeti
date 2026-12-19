@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -127,13 +128,9 @@ variable {k : Type*} [Field k]
 /-- Over a field, the ideals of two distinct points are coprime. -/
 theorem isCoprime_ker_eval {P Q : σ → k} (h : P ≠ Q) :
     IsCoprime (RingHom.ker (eval P)) (RingHom.ker (eval Q)) := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 h
-  rw [Ideal.isCoprime_iff_sup_eq]
-  refine Ideal.eq_top_of_isUnit_mem _ (x := C (Q j - P j)) ?_
-    ((isUnit_iff_ne_zero.2 (sub_ne_zero.2 hj.symm)).map C)
-  rw [show C (Q j - P j) = (X j - C (P j)) - (X j - C (Q j)) by simp [map_sub]]
-  exact Ideal.sub_mem _ (Ideal.mem_sup_left (X_sub_C_mem_ker_eval P j))
-    (Ideal.mem_sup_right (X_sub_C_mem_ker_eval Q j))
+  have hne : (aeval P : MvPolynomial σ k →ₐ[k] k) ≠ aeval Q := fun h' ↦
+    h (funext fun j ↦ by simpa using DFunLike.congr_fun h' (X j))
+  simpa only [coe_aeval_eq_eval] using AlgHom.isCoprime_ker hne
 
 /-- Over a field, the squares of the ideals of two distinct points are coprime. -/
 theorem isCoprime_ker_eval_sq {P Q : σ → k} (h : P ≠ Q) :
@@ -211,7 +208,8 @@ theorem jetAlgebra_surjective [Finite σ] (P : σ → R) : Function.Surjective (
 /-- The kernel of the first jet at `P` is the square of the ideal of `P`: a polynomial lies in
 `𝔪_P²` exactly when its value and first partial derivatives vanish at `P`. -/
 theorem ker_jetAlgebra [Finite σ] (P : σ → R) :
-    RingHom.ker (jetAlgebra P) = RingHom.ker (eval P) ^ 2 := by
+    RingHom.ker (jetAlgebra P : MvPolynomial σ R →+* TrivSqZeroExt R (σ → R)) =
+      RingHom.ker (eval P) ^ 2 := by
   cases nonempty_fintype σ
   apply le_antisymm
   · intro f hf
@@ -220,7 +218,7 @@ theorem ker_jetAlgebra [Finite σ] (P : σ → R) :
   · rw [sq, Ideal.mul_le]
     intro f hf g hg
     rw [RingHom.mem_ker] at hf hg ⊢
-    rw [map_mul, jetAlgebra_apply, jetAlgebra_apply, hf, hg]
+    rw [RingHom.coe_coe, map_mul, jetAlgebra_apply, jetAlgebra_apply, hf, hg]
     simp
 
 omit [DecidableEq σ] in
@@ -232,7 +230,7 @@ theorem sum_mul_X_sub_C_mem_ker_eval_sq_iff [Fintype σ] (P : σ → R)
     ∑ j, a j * (X j - C (P j)) ∈ RingHom.ker (eval P) ^ 2 ↔ ∀ j, a j ∈ RingHom.ker (eval P) := by
   classical
   -- the gradient at `P` of the combination is the vector of values `aⱼ(P)`
-  rw [← ker_jetAlgebra, RingHom.mem_ker, jetAlgebra_eq_zero_iff]
+  rw [← ker_jetAlgebra, RingHom.mem_ker, RingHom.coe_coe, jetAlgebra_eq_zero_iff]
   simp [Derivation.leibniz, pderiv_X, Pi.single_apply, apply_ite (eval P)]
 
 /-- **Determinants of relations modulo `𝔪_P²`.** A square matrix `A` whose rows carry the

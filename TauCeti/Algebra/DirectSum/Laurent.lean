@@ -8,15 +8,18 @@ module
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # Homogeneous decompositions as Laurent polynomials
 
 An integer-indexed internal decomposition of a semiring gives an additive map to its Laurent
 polynomial ring, recording the degree of each homogeneous component as an exponent.
-For a graded ring this is its multiplicative coaction; for a compatibly graded module on the
+For a graded ring this is its multiplicative coaction, bundled as the ring homomorphism
+`TauCeti.decomposeLaurentRingHom`; for a compatibly graded module on the
 same underlying semiring it intertwines multiplication with the scalar coaction. This is useful
-for studying gradings on free modules of rank one.
+for studying gradings on free modules of rank one. For a graded ring the coaction is
+coassociative (`TauCeti.mapRingHom_decomposeLaurent`).
 -/
 
 public section
@@ -117,6 +120,24 @@ theorem decomposeLaurent_decompose_one_mul (i : ℤ) :
   rw [← decomposeLaurent_mul ℳ 𝒜, mul_one]
   exact decomposeLaurent_of_mem ℳ (decompose ℳ (1 : A) i).property
 
+section GradedRing
+
+variable {A σ : Type*} [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- For a graded ring, recording the homogeneous components as Laurent coefficients is a ring
+homomorphism `a ↦ ∑ₙ aₙ Tⁿ`, the coaction of the grading. -/
+def decomposeLaurentRingHom : A →+* A[T;T⁻¹] where
+  __ := decomposeLaurent 𝒜
+  map_one' := decomposeLaurent_one 𝒜
+  map_mul' a x := decomposeLaurent_mul 𝒜 𝒜 a x
+
+@[simp]
+theorem coe_decomposeLaurentRingHom : ⇑(decomposeLaurentRingHom 𝒜) = decomposeLaurent 𝒜 :=
+  (rfl)
+
+end GradedRing
+
 section CommSemiring
 
 variable {A σ : Type*} [CommSemiring A] [SetLike σ A] [AddSubmonoidClass σ A]
@@ -133,6 +154,36 @@ theorem eval₂_one_decomposeLaurent (x : A) :
   | homogeneous x => simp [decomposeLaurent_of_mem ℳ x.property, LaurentPolynomial.eval₂_C_mul_T]
 
 end CommSemiring
+
+section GradedRing
+
+variable {A σ : Type*} [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- The coactions of a unit and of its inverse multiply to `1`. -/
+@[simp]
+theorem decomposeLaurent_mul_decomposeLaurent_inv (v : Aˣ) :
+    decomposeLaurent 𝒜 (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ = 1 := by
+  rw [← coe_decomposeLaurentRingHom, ← map_mul, Units.mul_inv, map_one]
+
+end GradedRing
+
+section CommGradedRing
+
+variable {A σ : Type*} [CommSemiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- **The coaction is coassociative**: applying it to the coefficients of `ρ(a)` gives
+`ρ(a)(t s)`, the comultiplication of `ρ(a)`. -/
+theorem mapRingHom_decomposeLaurent (a : A) :
+    AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜) (decomposeLaurent 𝒜 a) =
+      LaurentPolynomial.comulRingHom A (decomposeLaurent 𝒜 a) := by
+  ext e : 1
+  rw [LaurentPolynomial.coeff_comulRingHom, AddMonoidAlgebra.coeff_mapRingHom,
+    coe_decomposeLaurentRingHom, coeff_decomposeLaurent,
+    decomposeLaurent_of_mem 𝒜 (decompose 𝒜 a e).property]
+
+end CommGradedRing
 
 end
 

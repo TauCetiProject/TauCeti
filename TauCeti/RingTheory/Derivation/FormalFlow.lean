@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.TaylorExp
 public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Hom.Ker
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.Ideal.IsPrimary
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -139,7 +140,8 @@ theorem curveJet_eq_zero_iff (N : ℕ) (a : A) :
 
 /-- A jet of length zero imposes no condition. -/
 @[simp]
-theorem ker_curveJet_zero : RingHom.ker (D.curveJet ε 0) = ⊤ := by
+theorem ker_curveJet_zero :
+    RingHom.ker (D.curveJet ε 0 : A →+* AdjoinRoot (Polynomial.X ^ 0 : k[X])) = ⊤ := by
   ext a
   simp [RingHom.mem_ker, curveJet_eq_zero_iff]
 
@@ -172,14 +174,16 @@ theorem curveJet_surjective {x : A} (hx : D x = 1) (N : ℕ) :
 
 /-- The quotient by the directional jet ideal has dimension exactly its jet length. -/
 theorem finrank_quotient_ker_curveJet {x : A} (hx : D x = 1) (N : ℕ) :
-    Module.finrank k (A ⧸ RingHom.ker (D.curveJet ε N)) = N := by
+    Module.finrank k
+      (A ⧸ RingHom.ker (D.curveJet ε N : A →+* AdjoinRoot (Polynomial.X ^ N : k[X]))) = N := by
   let e := Ideal.quotientKerAlgEquivOfSurjective (D.curveJet_surjective ε hx N)
   rw [e.toLinearEquiv.finrank_eq]
   exact (AdjoinRoot.powerBasis' (Polynomial.monic_X_pow N)).finrank.trans (by simp)
 
 /-- For positive jet length, the directional jet ideal is supported at its starting point. -/
 theorem radical_ker_curveJet {N : ℕ} (hN : N ≠ 0) :
-    (RingHom.ker (D.curveJet ε N)).radical = RingHom.ker ε := by
+    (RingHom.ker (D.curveJet ε N : A →+* AdjoinRoot (Polynomial.X ^ N : k[X]))).radical =
+      RingHom.ker (ε : A →+* k) := by
   ext a
   constructor
   · rintro ⟨m, hm⟩
@@ -187,45 +191,37 @@ theorem radical_ker_curveJet {N : ℕ} (hN : N ≠ 0) :
     exact (by simpa using h : ε a = 0 ∧ m ≠ 0).1
   · intro ha
     refine ⟨N, ?_⟩
-    rw [RingHom.mem_ker, curveJet_apply, PowerSeries.jet_eq_zero_iff, map_pow]
+    rw [RingHom.mem_ker, RingHom.coe_coe, curveJet_apply, PowerSeries.jet_eq_zero_iff, map_pow]
     exact pow_dvd_pow_of_dvd (PowerSeries.X_dvd_iff.2 (by simpa using ha)) N
 
 /-- Vanishing to any positive finite order along a formal curve defines a primary ideal. -/
 theorem isPrimary_ker_curveJet {N : ℕ} (hN : N ≠ 0) :
-    (RingHom.ker (D.curveJet ε N)).IsPrimary := by
+    (RingHom.ker (D.curveJet ε N : A →+* AdjoinRoot (Polynomial.X ^ N : k[X]))).IsPrimary := by
   apply Ideal.isPrimary_of_isMaximal_radical
   rw [D.radical_ker_curveJet ε hN]
   exact _root_.AlgHom.ker_isMaximal ε
 
 /-- Directional jet ideals at distinct points are coprime, for arbitrary jet lengths. -/
 theorem isCoprime_ker_curveJet {η : A →ₐ[k] k} (h : ε ≠ η) (M N : ℕ) :
-    IsCoprime (RingHom.ker (D.curveJet ε M)) (RingHom.ker (D.curveJet η N)) := by
+    IsCoprime (RingHom.ker (D.curveJet ε M : A →+* AdjoinRoot (Polynomial.X ^ M : k[X])))
+      (RingHom.ker (D.curveJet η N : A →+* AdjoinRoot (Polynomial.X ^ N : k[X]))) := by
   rcases eq_or_ne M 0 with rfl | hM
   · simpa using (isCoprime_one_left : IsCoprime (1 : Ideal A) _)
   rcases eq_or_ne N 0 with rfl | hN
   · simpa using (isCoprime_one_right : IsCoprime _ (1 : Ideal A))
-  have hker : RingHom.ker ε ≠ RingHom.ker η := by
-    intro heq
-    apply h
-    ext a
-    have ha : a - algebraMap k A (η a) ∈ RingHom.ker η := by simp
-    rw [← heq] at ha
-    simpa [sub_eq_zero] using ha
-  let : (RingHom.ker ε).IsMaximal := _root_.AlgHom.ker_isMaximal ε
-  let : (RingHom.ker η).IsMaximal := _root_.AlgHom.ker_isMaximal η
-  have hcop : IsCoprime (RingHom.ker ε) (RingHom.ker η) :=
-    Ideal.isCoprime_of_isMaximal hker
   apply Ideal.isCoprime_iff_sup_eq.2
   rw [← Ideal.radical_eq_top, Ideal.radical_sup,
-    D.radical_ker_curveJet ε hM, D.radical_ker_curveJet η hN]
-  rw [Ideal.isCoprime_iff_sup_eq.mp hcop, Ideal.radical_top]
+    D.radical_ker_curveJet ε hM, D.radical_ker_curveJet η hN,
+    (_root_.AlgHom.isCoprime_ker h).sup_eq, Ideal.radical_top]
 
 /-- Independent jet conditions at finitely many distinct points have total colength equal
 to the sum of their lengths, provided `D` admits a slice. -/
 theorem finrank_quotient_iInf_ker_curveJet {ι : Type*} [Fintype ι]
     (ε : ι → A →ₐ[k] k) (hε : Function.Injective ε) {x : A} (hx : D x = 1) (N : ι → ℕ) :
-    Module.finrank k (A ⧸ ⨅ i, RingHom.ker (D.curveJet (ε i) (N i))) = ∑ i, N i := by
-  let I := fun i ↦ RingHom.ker (D.curveJet (ε i) (N i))
+    Module.finrank k (A ⧸ ⨅ i, RingHom.ker
+      (D.curveJet (ε i) (N i) : A →+* AdjoinRoot (Polynomial.X ^ (N i) : k[X]))) = ∑ i, N i := by
+  let I := fun i ↦ RingHom.ker
+    (D.curveJet (ε i) (N i) : A →+* AdjoinRoot (Polynomial.X ^ (N i) : k[X]))
   let e (i : ι) : (A ⧸ I i) ≃ₐ[k] AdjoinRoot (Polynomial.X ^ N i : k[X]) :=
     Ideal.quotientKerAlgEquivOfSurjective
       (D.curveJet_surjective (ε i) hx (N i))

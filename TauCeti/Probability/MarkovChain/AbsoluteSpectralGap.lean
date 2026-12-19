@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
 import TauCeti.LinearAlgebra.Matrix.Stochastic
 import TauCeti.Probability.Kernel.Matrix.Spectral
+import TauCeti.Probability.MarkovChain.Primitive
 import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
@@ -64,7 +65,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Filter
+open MeasureTheory
 open scoped Matrix
 
 namespace ProbabilityTheory.Kernel
@@ -179,16 +180,10 @@ matrix of modulus `1`. -/
 theorem IsAperiodic.eq_one_of_mem_spectrum_of_norm_eq_one (hκ : κ.IsAperiodic) {z : ℂ}
     (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) (hz1 : ‖z‖ = 1) : z = 1 := by
   obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-  -- Some positive power `κ ^ N` has a transition matrix with positive entries, so the transition
-  -- matrix is primitive, with the positive eigenvector `1` for the eigenvalue `1`.
-  obtain ⟨N, hN, hN0⟩ := ((eventually_all.2 fun x ↦ eventually_all.2 fun y ↦
-    hκ.eventually_pos_pow_apply_singleton x y).and (eventually_gt_atTop 0)).exists
-  have hprim : κ.transitionMatrix.IsPrimitive := ⟨transitionMatrix_nonneg κ, N, hN0, fun x y ↦ by
-    rw [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def]
-    exact ENNReal.toReal_pos (hN x y).ne' (measure_ne_top _ _)⟩
+  -- The transition matrix is primitive, with the positive eigenvector `1` for the eigenvalue `1`.
   rw [Complex.coe_algebraMap] at hzv
-  exact_mod_cast hprim.eq_of_norm_eq_of_mulVec_eq_smul (v := fun _ ↦ 1) (fun _ ↦ one_pos)
-    (by simp) hv hzv hz1
+  exact_mod_cast hκ.isPrimitive_transitionMatrix.eq_of_norm_eq_of_mulVec_eq_smul
+    (v := fun _ ↦ 1) (fun _ ↦ one_pos) (by simp) hv hzv hz1
 
 /-- **Positivity of the absolute spectral gap.** An irreducible Markov kernel on a finite state
 space has `γ⋆ > 0` exactly when it is aperiodic. -/

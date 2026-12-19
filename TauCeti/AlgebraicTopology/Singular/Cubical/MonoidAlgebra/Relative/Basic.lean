@@ -36,6 +36,8 @@ differential `b`.
 * `TauCeti.exists_isRepresentingChain`: every relative class is represented.
 * `TauCeti.IsRepresentingChain.map`: the push-forward of a representing chain along a map of
   pairs represents the image of the class.
+* `TauCeti.IsRepresentingChain.sub_cubicalChainDifferential_add`: a representing chain changed by
+  a boundary and by a chain of `A` represents the same class.
 * `TauCeti.IsRepresentingCycle.exists_isRepresentingChain`: a relative class is represented by a
   chain with a prescribed boundary.
 * `TauCeti.IsRepresentingChain.exists_cubicalChainDifferential_eq_sub_add`: when
@@ -172,8 +174,31 @@ theorem IsRepresentingChain.map {Y : TopCat.{u}} {B : Set Y} (g : X ⟶ Y) (hg :
   obtain ⟨c, rfl, hc⟩ := ha
   refine ⟨_, ?_, hc.map (TopPair.ofSubsetMap g hg)⟩
   rw [cubicalChainSumMap_lof, TopPair.ofSubsetMap_fst]
-  -- The ambient space of the pair `(Y, B)` is `Y`.
-  rfl
+
+/-- **Representing chains up to boundaries and chains of the subspace.** If `a` represents the
+class `μ` of `Hₙ(X, A)`, then so does `a - ∂ e + b`, for an `(n + 1)`-chain `e` of `X` and an
+`n`-chain `b` of `A` pushed forward to `X`. -/
+theorem IsRepresentingChain.sub_cubicalChainDifferential_add {n : ℕ}
+    {μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}
+    {a : normalizedCubicalChainAlgebra X k} (ha : IsRepresentingChain a μ)
+    {e : normalizedCubicalChainAlgebra X k} (he : e ∈ cubicalChainGrading X k (-((n + 1 : ℕ) : ℤ)))
+    {b : normalizedCubicalChainAlgebra A k} (hb : b ∈ cubicalChainGrading A k (-(n : ℤ))) :
+    IsRepresentingChain
+      (a - cubicalChainDifferential X k e + cubicalChainSumMap k (ContinuousMap.subtypeVal A) b)
+      μ := by
+  obtain ⟨c, rfl, hc⟩ := ha
+  obtain ⟨e, rfl⟩ := exists_cubicalChainLof_eq he (n + 1) (neg_neg _).symm
+  obtain ⟨b, rfl⟩ := exists_cubicalChainLof_eq hb n (neg_neg _).symm
+  -- The boundary `∂ e` represents the zero class.
+  have hc' := hc.sub (TopPair.isCubicalRepresentative_d (P := TopPair.ofSubset A) e)
+  have hde : ((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).fst).d (n + 1) n e =
+      boundary X k n e :=
+    normalizedCubicalChainComplex_obj_d_apply _ n e
+  rw [sub_zero, hde] at hc'
+  refine ⟨c - boundary X k n e + NormalizedCubicalChain.map k (ContinuousMap.subtypeVal A) n b,
+    ?_, TopPair.IsCubicalRepresentative.of_sub_mem_range (c' := c - boundary X k n e) hc'
+      ⟨b, (add_sub_cancel_left _ _).symm⟩⟩
+  rw [cubicalChainDifferential_lof_succ, cubicalChainSumMap_lof, map_add, map_sub]
 
 /-- An element `a` of the algebra of normalized cubical chains of `X` is a **cycle of `A`
 representing** the class `ν` of the cubical homology `Hₘ(A)` when it is the image of an

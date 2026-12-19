@@ -91,6 +91,15 @@ theorem surjective_smul_quotient_one {K : Type*} [Field K] [Algebra R K] [IsFrac
   dsimp only
   rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
 
+/-- The induced map of fraction rings agrees with the original map on integral inputs. -/
+@[simp]
+theorem map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
+    [IsDomain B] [CommRing K] [Algebra A K] [IsFractionRing A K]
+    [CommRing L] [Algebra B L] [IsFractionRing B L] {j : A →+* B}
+    (hj : Function.Injective j) (a : A) :
+    IsFractionRing.map hj (algebraMap A K a) = algebraMap B L (j a) := by
+  simp only [IsFractionRing.map, IsLocalization.map_eq]
+
 end TauCeti.IsFractionRing
 
 namespace Submonoid
@@ -133,15 +142,15 @@ variable {A B : Type*} [CommRing A] [CommRing B]
 /-- A ring isomorphism `f : A ≃+* B` identifies the fraction rings of `A ⧸ p.comap f` and
 `B ⧸ p`. -/
 noncomputable def fractionRingQuotientComap (f : A ≃+* B) (p : Ideal B) :
-    FractionRing (A ⧸ p.comap f) ≃+* FractionRing (B ⧸ p) :=
+    FractionRing (A ⧸ p.comap (f : A →+* B)) ≃+* FractionRing (B ⧸ p) :=
   IsFractionRing.ringEquivOfRingEquiv
-    (Ideal.quotientEquiv (p.comap f) p f
+    (Ideal.quotientEquiv (p.comap (f : A →+* B)) p f
       (Ideal.map_comap_of_surjective (f : A →+* B) f.surjective p).symm)
 
 /-- The identification of fraction rings reduces `f`. -/
 @[simp]
 theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a : A) :
-    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap f) a)) =
+    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap (f : A →+* B)) a)) =
       algebraMap _ _ (Ideal.Quotient.mk p (f a)) := by
   rw [fractionRingQuotientComap, IsFractionRing.ringEquivOfRingEquiv_algebraMap]
   exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)

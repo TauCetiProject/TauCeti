@@ -36,7 +36,7 @@ theorem ordProj_index_eq_ordProj_natCard {G : Type*} [Group G]
   have hS₀ : Nat.card S ≠ 0 := fun h ↦ hS (h ▸ dvd_zero p)
   rcases eq_or_ne S.index 0 with h | h
   · simp [← S.card_mul_index, h]
-  rw [← S.card_mul_index, Nat.factorization_mul hS₀ h, Finsupp.add_apply,
+  rw [← S.card_mul_index, Nat.factorization_mul hS₀ h, add_apply,
     Nat.factorization_eq_zero_of_not_dvd hS, zero_add]
 
 /-- The `ℓ`-adic valuation of the index of a subgroup is at most that of any subgroup it contains,

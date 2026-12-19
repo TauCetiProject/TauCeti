@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -35,12 +36,16 @@ structure of `K_v` as data, which a consumer activates locally.
 * `IsDedekindDomain.HeightOneSpectrum.padicRingHom`: the ring homomorphism `ℚ_p → K_v`.
 * `IsDedekindDomain.HeightOneSpectrum.finitePadicExtension`: `K_v` as a finite extension of
   `ℚ_p`, with structure map `padicRingHom`.
+* `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`: the same structure
+  for a specified prime `p` below `v`.
 
 ## Main results
 
 * `IsDedekindDomain.HeightOneSpectrum.continuous_padicRingHom`: `padicRingHom` is continuous.
 * `IsDedekindDomain.HeightOneSpectrum.finite_padicRingHom`: `K_v` is finite-dimensional over
   `ℚ_p`.
+* `IsDedekindDomain.HeightOneSpectrum.finrank_padic_eq_finrank_adicCompletion`: the
+  degree over `ℚ_p` agrees with the local degree computed using completions on both sides.
 
 ## References
 
@@ -98,5 +103,44 @@ theorem algebraMap_finitePadicExtension :
     letI := v.finitePadicExtension
     algebraMap ℚ_[primesEquiv (v.under (𝓞 ℚ))] (v.adicCompletion K) = v.padicRingHom :=
   (rfl)
+
+variable (p : ℕ) [Fact p.Prime] [h :
+  v.asIdeal.LiesOver ((primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal]
+
+local notation "vₚ" => Equiv.symm (primesEquiv (R := 𝓞 ℚ)) (Subtype.mk p Fact.out)
+
+/-- The finite extension structure on `K_v` for a specified prime `p` below `v`.
+Use `letI := v.finitePadicExtensionOfLiesOver p` to activate it locally. -/
+@[instance_reducible]
+def finitePadicExtensionOfLiesOver : FinitePadicExtension (v.adicCompletion K) p := by
+  have he : (primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩ =
+      v.under (𝓞 ℚ) := HeightOneSpectrum.ext h.over
+  have hq : (primesEquiv (v.under (𝓞 ℚ)) : ℕ) = p := by
+    rw [← he]
+    exact congrArg Subtype.val
+      ((primesEquiv (R := 𝓞 ℚ)).apply_symm_apply ⟨p, Fact.out⟩)
+  subst p
+  exact v.finitePadicExtension
+
+attribute [local instance] finitePadicExtensionOfLiesOver
+
+/-- The embedding of `ℚ_p` in `K_v` is induced by extension of completions. -/
+theorem algebraMap_finitePadicExtensionOfLiesOver :
+    algebraMap ℚ_[p] (v.adicCompletion K) = ((vₚ).adicCompletionExtension ℚ K v).comp
+      (RingEquiv.ofClass (Padic.adicCompletionEquiv (𝓞 ℚ) ⟨p, Fact.out⟩)).toRingHom := by
+  apply RingHom.ext_padic_of_continuous
+  · exact continuous_algebraMap ℚ_[p] _
+  · exact (continuous_adicCompletionExtension ℚ K _ v).comp
+      (map_continuous (Padic.adicCompletionEquiv (𝓞 ℚ) ⟨p, Fact.out⟩))
+
+/-- The dimension of `K_v` over `ℚ_p` agrees with its dimension over the completion
+of `ℚ` at `(p)`. -/
+theorem finrank_padic_eq_finrank_adicCompletion :
+    Module.finrank ℚ_[p] (v.adicCompletion K) =
+      Module.finrank ((vₚ).adicCompletion ℚ) (v.adicCompletion K) := by
+  let e := RingEquiv.ofClass (Padic.adicCompletionEquiv (𝓞 ℚ) ⟨p, Fact.out⟩)
+  refine Algebra.finrank_eq_of_equiv_equiv e (RingEquiv.refl _) ?_
+  rw [algebraMap_adicCompletionExtensionAlgebra]
+  exact (v.algebraMap_finitePadicExtensionOfLiesOver p).symm
 
 end IsDedekindDomain.HeightOneSpectrum

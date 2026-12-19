@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 public import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 /-!
@@ -62,6 +63,8 @@ of `O`.
   a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.exists_mem_frobeniusSet_singleton`: the Frobenius set of a place with finite
+  residue ring is nonempty (such a field has characteristic zero, hence is perfect).
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
@@ -174,6 +177,20 @@ theorem mem_frobeniusSet :
     σ ∈ frobeniusSet Pl ↔ ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),
       Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
   Iff.rfl
+
+/-- **A Frobenius lift exists above every place with finite residue ring.** If the residue ring of
+a finite place `v` is finite, some `σ ∈ G_F` is an arithmetic Frobenius at some maximal ideal of
+`O` above `v`, that is, `frobeniusSet {v}` is nonempty. -/
+theorem exists_mem_frobeniusSet_singleton (v : HeightOneSpectrum (𝓞 F))
+    [Finite (𝓞 F ⧸ v.asIdeal)] : ∃ σ, σ ∈ frobeniusSet {v} := by
+  have := RingOfIntegers.charZero_of_heightOneSpectrum v
+  have := v.isPrime
+  have : v.asIdeal.IsMaximal :=
+    Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain (𝓞 F ⧸ v.asIdeal))
+  obtain ⟨Q, hQp, hQv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  exact ⟨σ, mem_frobeniusSet.2 ⟨v, Set.mem_singleton v, Q,
+    Ideal.IsMaximal.of_liesOver_isMaximal Q v.asIdeal, hQv, hσ⟩⟩
 
 /-- A larger set of places has a larger Frobenius set. -/
 theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=

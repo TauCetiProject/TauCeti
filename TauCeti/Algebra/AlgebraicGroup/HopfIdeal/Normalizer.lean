@@ -39,6 +39,8 @@ normalizer of a horospherical subgroup.
   with these points.
 * `TauCeti.HopfIdeal.normalizer_le`: a closed subgroup lies in its normalizer.
 * `TauCeti.HopfIdeal.isNormal_map_normalizer`: a closed subgroup is normal in its normalizer.
+* `TauCeti.HopfIdeal.isNormal_map_of_normalizer_le`: a subgroup of the normalizer intersects
+  the normalized subgroup in a normal subgroup.
 * `TauCeti.HopfIdeal.normalizer_le_of_isNormal_map`: the normalizer contains every closed
   subgroup in which the given subgroup is normal.
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_normalizer_iff_conjugate_eq`: the rational points
@@ -161,7 +163,7 @@ private theorem mapsTo_endOfPoint_iff_conjugatesInto (J : HopfIdeal k H)
     have hz := (hmem _).mp (hmaps (Submodule.tmul_mem_baseChange_of_mem (1 : A)
       ((Submodule.restrictScalars_mem k _ _).mpr (mem_toIdeal.mpr hj))))
     have hle : Ideal.rightTensorIdeal k A J.toIdeal ≤
-        RingHom.ker (Algebra.TensorProduct.productMap φ.hom x.ofConv) := by
+        RingHom.ker (Algebra.TensorProduct.productMap φ.hom x.ofConv : A ⊗[k] H →+* C) := by
       rw [Ideal.rightTensorIdeal_le_iff]
       intro y hy
       simp [hx y hy]
@@ -197,7 +199,7 @@ conjugation by `g` and by `g⁻¹` preserve the points of the subgroup after eve
 scalars. -/
 private theorem normalizer_le_ker_iff (J : HopfIdeal k H) (A : CommAlgCat.{max v w} k)
     (g : HopfAlgebra.points (H := H) A) :
-    J.normalizer.toIdeal ≤ RingHom.ker g.ofConv ↔
+    J.normalizer.toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       ConjugatesInto.{u, v, w} J A g ∧ ConjugatesInto.{u, v, w} J A g⁻¹ := by
   rw [normalizer_def, Submodule.stabilizerHopfIdeal_le_ker_iff,
     Comodule.map_endOfPoint_eq_iff_mapsTo, mapsTo_endOfPoint_iff_conjugatesInto,
@@ -284,6 +286,15 @@ theorem isNormal_map_normalizer (J : HopfIdeal k H) :
     (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H J.normalizer A g) A (𝟙 A) (ι n)
   rw [hmem, map_mul, map_mul, map_inv]
   simpa only [HopfAlgebra.mapPoints_id, ConcreteCategory.id_apply] using hg.mp ((hmem n).mp hn)
+
+/-- A closed subgroup of the normalizer of `J` meets the subgroup cut out by `J`
+in a normal subgroup. -/
+theorem isNormal_map_of_normalizer_le {I J : HopfIdeal k H} (h : J.normalizer ≤ I) :
+    (J.map (CommHopfAlgCat.mkQuotient H I).hom).IsNormal := by
+  have hm := (isNormal_map_normalizer J).map (CommHopfAlgCat.quotientMapOfLe H h).hom
+  rw [map_map] at hm
+  rw [← CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe H h]
+  exact hm
 
 /-- **The normalizer is the largest subgroup in which `K` is normal.** If `K` is contained in a
 closed subgroup `L`, cut out by `I ≤ J`, and the image of `J` in `H ⧸ I` is normal, then `L` is

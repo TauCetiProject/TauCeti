@@ -59,7 +59,9 @@ None of it needs an exactness hypothesis on the constant field.
   some function.
 * `TauCeti.isFractionRing_holomorphyRing`: `F` is the field of fractions of `𝒪_S` as soon as
   some place lies outside `S`; in particular (`TauCeti.isFractionRing_holomorphyRing_setOf_mem`)
-  of the ring of functions regular wherever a transcendental `x` is.
+  of the ring of functions regular wherever a transcendental `x` is, and
+  (`TauCeti.isFractionRing_holomorphyRing_compl_setOf_mem`) of the semilocal ring of functions
+  regular at the poles of `x`.
 * `TauCeti.exists_pow_mul_mem_holomorphyRing`: a function regular at every place of `S` at which
   `x⁻¹` is regular, for some `x ∈ 𝒪_S`, is made regular on all of `S` by a power of `x`.
 * `TauCeti.dvd_holomorphyRing_iff_forall_ord_le`: divisibility in `𝒪_S` is the pointwise
@@ -226,6 +228,21 @@ theorem isFractionRing_holomorphyRing_setOf_mem (hF : IsFunctionField k F) {x : 
   obtain ⟨P, hP⟩ := Place.exists_ord_neg hF hx
   exact isFractionRing_holomorphyRing hF
     ⟨P, fun h ↦ (P.mem_integers_iff_ord_nonneg.mp h).not_gt hP⟩
+
+/-- **`F` is the field of fractions of the semilocal ring at the poles of `x`**: the functions
+regular at every pole of `x` have `F` as fraction field, since `x` is regular at some place. For
+`x` transcendental over `k` that place is a zero of `x`; for `x` algebraic, `x` is regular at every
+place. -/
+theorem isFractionRing_holomorphyRing_compl_setOf_mem (hF : IsFunctionField k F) {x : F} :
+    IsFractionRing ↥(holomorphyRing {P : Place k F | x ∈ P.integers}ᶜ) F := by
+  refine isFractionRing_holomorphyRing hF ?_
+  rw [compl_compl]
+  by_cases hx : Transcendental k x
+  · obtain ⟨P, hP⟩ := Place.exists_ord_pos hF hx
+    exact ⟨P, P.mem_integers_iff_ord_nonneg.mpr hP.le⟩
+  · obtain ⟨P⟩ := Place.nonempty hF
+    exact ⟨P, P.mem_integers_of_isIntegral P.algebraMap_mem_integers
+      (not_not.mp hx).isIntegral⟩
 
 /-! ### Clearing poles by a power of a function -/
 

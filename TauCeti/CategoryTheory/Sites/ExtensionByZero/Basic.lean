@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.Pullback
+import TauCeti.CategoryTheory.Comma.Over.Preorder
 import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 
 /-!
@@ -287,7 +288,7 @@ the lower interval of `U` is closed downward. -/
 instance preservesFiniteLimits_sheafPullback :
     PreservesFiniteLimits ((Over.forget U).sheafPullback D (J.over U) J) :=
   _root_.CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful
-    { preimage f := Over.homMk f (Subsingleton.elim _ _) }
+    (.ofFullyFaithful (Over.forget U))
     (fun _ c f ↦ ⟨Over.mk (homOfLE ((leOfHom f).trans (leOfHom c.hom))), ⟨Iso.refl _⟩⟩)
     (J.over U) J
 

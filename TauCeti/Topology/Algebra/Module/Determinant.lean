@@ -13,8 +13,10 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 import TauCeti.LinearAlgebra.Pi
@@ -64,6 +66,10 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   bound `1 - δ re (trace H) - P δ² ≤ ‖det (1 - δ H)‖` for `0 ≤ δ ≤ 1`.
 * `ContinuousLinearMap.det_one_add_ne_zero`: `det (1 + T) ≠ 0` when `‖T‖ < 1`, over a
   nontrivially normed field.
+* `TauCeti.det_pos_of_continuous_of_forall_det_ne_zero`: a continuous family of endomorphisms of a
+  real normed space over a preconnected space with nonvanishing determinants has positive
+  determinants if one of them is positive; for instance the Jacobian determinants of a continuous
+  path of diffeomorphisms starting at the identity are positive.
 * `ContinuousLinearEquiv.det_symm_comp_mul_det_symm_comp`: relative determinants multiply.
 * `ContinuousLinearEquiv.det_symm_comp_comp_comp`: composing with endomorphisms on either side
   multiplies the relative determinant by their determinants.
@@ -356,3 +362,20 @@ theorem det_negCoord_ring [Finite ι] [DecidableEq ι] [TopologicalSpace R] [Con
 end PiDet
 
 end ContinuousLinearEquiv
+
+namespace TauCeti
+
+/-- **Determinants along a family without crossings keep their sign.** If `A(x)` is a continuous
+family of continuous endomorphisms of a real normed space `V`, over a preconnected space, whose
+determinants never vanish, and `det A(x₀) > 0`, then `det A(x) > 0` for every `x`, by the
+intermediate value theorem. -/
+theorem det_pos_of_continuous_of_forall_det_ne_zero {V X : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [TopologicalSpace X] [PreconnectedSpace X] {A : X → V →L[ℝ] V}
+    (hA : Continuous A) (hne : ∀ x, (A x).det ≠ 0) {x₀ : X} (h₀ : 0 < (A x₀).det) (x : X) :
+    0 < (A x).det := by
+  by_contra hle
+  obtain ⟨y, hy⟩ := intermediate_value_univ x x₀ (ContinuousLinearMap.continuous_det.comp hA)
+    ⟨not_lt.1 hle, h₀.le⟩
+  exact hne y hy
+
+end TauCeti

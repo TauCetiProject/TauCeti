@@ -35,6 +35,8 @@ form is the bilinear map of the polarized coordinates of the Heisenberg group of
 * `LinearMap.BilinMap.polarization_cocycle`: `⅟2 • (B - Bᵀ) x y + q (x + y) = B x y + q x + q y`
   for `q x = ⅟2 • B x x` when `2` is invertible.
 * `LinearMap.isAlt_polarizedForm_sub_flip`: the skew part of a polarized form is alternating.
+* `LinearMap.separatingLeft_polarizedForm_sub_flip`: the skew part of the polarized form of a
+  nondegenerate pairing is left-separating.
 
 ## References
 
@@ -118,5 +120,13 @@ end AddCommMonoid
 theorem isAlt_polarizedForm_sub_flip [AddCommGroup C] [Module R C] (B : X →ₗ[R] Y →ₗ[R] C) :
     (B.polarizedForm - B.polarizedForm.flip).IsAlt := fun w ↦ by
   simp
+
+/-- The skew part `((x, y), (x', y')) ↦ B x y' - B x' y` of the polarized form of a
+nondegenerate pairing is left-separating: `X` and `Y` are complementary Lagrangians of a
+nondegenerate symplectic form. -/
+theorem separatingLeft_polarizedForm_sub_flip [AddCommGroup C] [Module R C]
+    {B : X →ₗ[R] Y →ₗ[R] C} (hB : B.Nondegenerate) :
+    (B.polarizedForm - B.polarizedForm.flip).SeparatingLeft := fun v hv ↦
+  Prod.ext (hB.1 _ fun y ↦ by simpa using hv (0, y)) (hB.2 _ fun x ↦ by simpa using hv (x, 0))
 
 end LinearMap

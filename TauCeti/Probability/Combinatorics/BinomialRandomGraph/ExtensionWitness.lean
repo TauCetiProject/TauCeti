@@ -182,7 +182,7 @@ theorem hasLaw_witnessCount {s t c : Finset V} (hst : Disjoint s t) (hcs : Disjo
     measurableSet_setOfPred.1 (measurableSet_setOf_isExtensionWitness s t x)
   have h := ((iIndepFun_isExtensionWitness_binomialRandom p s t).precomp
     Subtype.val_injective).hasLaw_card_filter_mem (s := fun _ : c => ({True} : Set Prop))
-    (fun x => ⟨(hmeas x).aemeasurable, rfl⟩) fun _ => measurableSet_singleton _
+    (fun x => ⟨(hmeas x).aemeasurable, rfl⟩) fun _ => (measurableSet_singleton _).nullMeasurableSet
   have hq (x : c) : (G(V, p).map fun G : SimpleGraph V => G.IsExtensionWitness s t x).real
       {True} = witnessProbability p #s #t := by
     rw [map_measureReal_apply (hmeas x) (measurableSet_singleton _)]

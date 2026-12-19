@@ -167,7 +167,7 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_lt_endpo
         exact hC j m hm f
     _ = _ := by
         rw [ENNReal.coe_mul, ENNReal.coe_toNNReal
-          (φ.memLp_fourierInv_dyadicDilate σ 0 _).eLpNorm_ne_top,
+          (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 _),
           ← ENNReal.toReal_inv, ← ENNReal.toReal_inv,
           ← ofReal_rpow_mul_ofReal_rpow j _ (r₀⁻¹).toReal (r⁻¹).toReal]
         ring
@@ -217,7 +217,7 @@ theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_lt_en
     _ = _ := by
         rw [ENNReal.HolderConjugate.inv_toReal_sub_inv_toReal_inv_one_sub_inv (q := r) (q' := r')
             (one_le_two.trans hr₀2), ENNReal.coe_mul, ENNReal.coe_toNNReal
-          (φ.memLp_fourierInv_dyadicDilate σ 0 _).eLpNorm_ne_top,
+          (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 _),
           ← ofReal_rpow_mul_ofReal_rpow j _ (r₀⁻¹).toReal (r⁻¹).toReal]
         ring
 

@@ -54,7 +54,7 @@ motion has compact support within depth two. Disjoint protected marks or collars
 theorem exists_diffeotopy_extend_boundaryCircle_of_lift
     {χ : EuclideanHalfSpace 1 × AddCircle T → M}
     (hχ : IsLocalDiffeomorph ((𝓡∂ 1).prod 𝓘(ℝ)) J n χ) (hχo : IsOpenEmbedding χ)
-    {F : ℝ → ℝ} (hF : ContDiff ℝ n F) (hn : n ≠ 0)
+    {F : ℝ → ℝ} (hF : ContDiff ℝ n F)
     (hper : ∀ x, F (x + T) = F x + T) (hpos : ∀ x, 0 < deriv F x)
     {φ : AddCircle T → AddCircle T} (hφ : ∀ x : ℝ, φ x = F x) :
     ∃ (Φ : Diffeotopy J n M) (K : Set M), IsCompact K ∧
@@ -62,7 +62,7 @@ theorem exists_diffeotopy_extend_boundaryCircle_of_lift
       (∀ t, ∀ y ∉ K, Φ (t, y) = y) ∧
       ∀ (r : EuclideanHalfSpace 1) (θ : AddCircle T), r.val 0 ≤ 1 →
         Φ.final (χ (r, θ)) = χ (r, φ θ) := by
-  let Λ := AddCircle.halfCylinderDiffeotopyOfLift hF hn hper hpos
+  let Λ := AddCircle.halfCylinderDiffeotopyOfLift hF hper hpos
   -- In dimension one the depth coordinate is a closed embedding into the real line.
   let e : EuclideanSpace ℝ (Fin 1) ≃L[ℝ] ℝ :=
     (EuclideanSpace.equiv (Fin 1) ℝ).trans (ContinuousLinearEquiv.piUnique ℝ (fun _ : Fin 1 ↦ ℝ))
@@ -78,13 +78,13 @@ theorem exists_diffeotopy_extend_boundaryCircle_of_lift
     exact he.isCompact_preimage isCompact_Icc
   obtain ⟨Φ, hΦχ, hΦK⟩ := Λ.exists_extend_of_isCompact hχ hχo
     (hK.prod isCompact_univ) (fun t ⟨r, θ⟩ hr ↦
-      AddCircle.halfCylinderDiffeotopyOfLift_apply_of_two_le hF hn hper hpos t
+      AddCircle.halfCylinderDiffeotopyOfLift_apply_of_two_le hF hper hpos t
         (by simp only [mem_prod, mem_ofPred_eq, mem_univ, and_true] at hr; linarith) θ)
   refine ⟨Φ, _, (hK.prod isCompact_univ).image hχo.continuous, subset_rfl,
     hΦK, fun r θ hr ↦ ?_⟩
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
   rw [Diffeotopy.final_apply, hΦχ, ← Diffeotopy.final_apply,
-    AddCircle.halfCylinderDiffeotopyOfLift_final_apply_coe_of_le_one hF hn hper hpos hr, hφ]
+    AddCircle.halfCylinderDiffeotopyOfLift_final_apply_coe_of_le_one hF hper hpos hr, hφ]
 
 /-- Prescribed orientation-preserving maps on finitely many disjoint labelled boundary collars
 extend simultaneously. The ambient motion has compact support in the union of their depth-two
@@ -94,7 +94,7 @@ theorem exists_diffeotopy_extend_boundaryCircles_of_lifts {ι : Type*} [Finite �
     (hχ : ∀ i, IsLocalDiffeomorph ((𝓡∂ 1).prod 𝓘(ℝ)) J n (χ i))
     (hχo : ∀ i, IsOpenEmbedding (χ i))
     (hdis : Pairwise fun i j ↦ Disjoint (range (χ i)) (range (χ j)))
-    {F : ι → ℝ → ℝ} (hF : ∀ i, ContDiff ℝ n (F i)) (hn : n ≠ 0)
+    {F : ι → ℝ → ℝ} (hF : ∀ i, ContDiff ℝ n (F i))
     (hper : ∀ i x, F i (x + T) = F i x + T) (hpos : ∀ i x, 0 < deriv (F i) x)
     {φ : ι → AddCircle T → AddCircle T} (hφ : ∀ i (x : ℝ), φ i x = F i x) :
     ∃ (Φ : Diffeotopy J n M) (K : Set M), IsCompact K ∧
@@ -115,7 +115,7 @@ theorem exists_diffeotopy_extend_boundaryCircles_of_lifts {ι : Type*} [Finite �
       (a := fun i p ↦ χ i p) (b := fun i p ↦ χ i (p.1, φ i p.2))
       (fun i _ ↦ ha i) (fun i _ ↦ by
         obtain ⟨Φ, K, hK, hKW, hΦK, hΦ⟩ :=
-          exists_diffeotopy_extend_boundaryCircle_of_lift (hχ i) (hχo i) (hF i) hn
+          exists_diffeotopy_extend_boundaryCircle_of_lift (hχ i) (hχo i) (hF i)
             (hper i) (hpos i) (hφ i)
         exact ⟨Φ, K, hK, hKW, hΦK, fun p hp ↦ hΦ p.1 p.2 hp⟩)
   exact ⟨Φ, K, hK, by simpa only [Finset.mem_univ, iUnion_true] using hKW,

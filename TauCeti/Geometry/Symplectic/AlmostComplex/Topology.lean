@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+public import TauCeti.Geometry.Symplectic.AlmostComplex.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.Algebra.Module.BilinearForm
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
@@ -33,6 +34,9 @@ equivalent, it does not depend on the choice of the norm of `V`.
   structures is continuity of their endomorphisms in the operator norm.
 * `TauCeti.AlmostComplexStructure.toContinuousLinearMap_mul_self`: in the operator-norm algebra a
   complex structure squares to `-1`.
+* `TauCeti.AlmostComplexStructure.toContinuousLinearMap_ofContinuousLinearMap`: conversely, the
+  complex structure `TauCeti.AlmostComplexStructure.ofContinuousLinearMap` of a continuous
+  endomorphism squaring to `-1` has that endomorphism.
 * `TauCeti.AlmostComplexStructure.toContinuousLinearMap_cayley`: in operator-norm coordinates the
   Cayley transform is the rational expression `-(1 + J₀ J₁)(1 - J₀ J₁)⁻¹`.
 * `TauCeti.AlmostComplexStructure.mul_norm_le_mul_norm_smul_sub_smul`: if `a² + b² = r² > 0`,
@@ -102,6 +106,14 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → AlmostComplex
 theorem toContinuousLinearMap_mul_self (J : AlmostComplexStructure V) :
     LinearMap.toContinuousLinearMap J.toLinearMap * LinearMap.toContinuousLinearMap J.toLinearMap =
       -1 := by
+  ext v
+  simp
+
+/-- The continuous endomorphism of the complex structure of a continuous endomorphism `J` is
+`J`. -/
+@[simp]
+theorem toContinuousLinearMap_ofContinuousLinearMap (J : V →L[ℝ] V) (hJ : ∀ v, J (J v) = -v) :
+    LinearMap.toContinuousLinearMap (ofContinuousLinearMap J hJ).toLinearMap = J := by
   ext v
   simp
 
@@ -228,6 +240,12 @@ theorem isInvertible_smul_id_add_smul (J : AlmostComplexStructure V) {a b : ℝ}
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, smul_apply, add_apply,
       sub_apply, LinearMap.coe_toContinuousLinearMap', map_add, map_sub, map_smul, J.apply_apply]
     module
+
+/-- An almost complex structure is invertible as a bounded operator: the case `a = 0`, `b = 1` of
+`TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`, with inverse `-J`. -/
+theorem isInvertible_toContinuousLinearMap (J : AlmostComplexStructure V) :
+    J.toLinearMap.toContinuousLinearMap.IsInvertible := by
+  simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
 
 /-! ### Rotations by unit vectors -/
 

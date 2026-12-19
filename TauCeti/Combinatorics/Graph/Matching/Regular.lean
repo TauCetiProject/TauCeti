@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Matching.Hall
-public import TauCeti.Combinatorics.Graph.Regular
+public import TauCeti.Combinatorics.Graph.Regular.Basic
 
 /-!
 # Perfect matchings of regular bipartite multigraphs

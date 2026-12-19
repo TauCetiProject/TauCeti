@@ -51,6 +51,8 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 * `TauCeti.MonObj.mulLeft_comp`: a homomorphism `i` intertwines left multiplication by `x` with
   left multiplication by `x ≫ i`.
 * `TauCeti.comp_leftTranslation_hom`: translation by `x` sends a point `f` to `x * f`.
+* `TauCeti.one_comp_leftTranslation_hom` and `TauCeti.leftTranslation_hom_eq_id_iff`: translation
+  by `x` sends `1` to `x`, so it is the identity morphism if and only if `x = 1`.
 * `TauCeti.leftTranslation_hom_comp`: a homomorphism `i` intertwines translation by `x` with
   translation by `x ≫ i`.
 * `TauCeti.lift_comp_leftTranslationProd_hom`: translation by `φ` sends a point `(a, b)` of
@@ -156,6 +158,21 @@ theorem comp_leftTranslation_hom_eq_comp_mulRight (a b : 𝟙_ C ⟶ G) :
 @[simp]
 theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G :=
   MonObj.mulLeft_one
+
+/-- Left translation by `x` sends the identity point to `x`. Not `@[simp]`: `simp` already
+reduces the left-hand side via `comp_leftTranslation_hom`, `toUnit_unit`, and `mul_one`. -/
+@[reassoc]
+theorem one_comp_leftTranslation_hom (x : 𝟙_ C ⟶ G) :
+    (1 : 𝟙_ C ⟶ G) ≫ (leftTranslation x).hom = x := by
+  rw [comp_leftTranslation_hom, toUnit_unit, Category.id_comp, _root_.mul_one]
+
+/-- Left translation by `x` is the identity morphism if and only if `x = 1`. -/
+@[simp]
+theorem leftTranslation_hom_eq_id_iff {x : 𝟙_ C ⟶ G} :
+    (leftTranslation x).hom = 𝟙 G ↔ x = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, leftTranslation_one_hom]⟩
+  simpa only [one_comp_leftTranslation_hom, Category.comp_id] using
+    congrArg ((1 : 𝟙_ C ⟶ G) ≫ ·) h
 
 /-- Translating first by `x` and then by `y` is translation by `y * x`. -/
 @[reassoc]

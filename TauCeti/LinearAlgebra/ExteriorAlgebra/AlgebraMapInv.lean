@@ -136,7 +136,7 @@ theorem _root_.Module.Basis.exteriorAlgebra_repr_empty {I : Type*} [LinearOrder 
     Module.Basis.exteriorAlgebra_eq_prod_map_sort, map_list_prod, List.map_map, List.map_map]
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp
-  · rw [Finsupp.single_apply, ite_eq_right hs.ne_empty, eq_comm]
+  · rw [Finsupp.single_apply, ite_eq_right hs.ne_empty.symm, eq_comm]
     obtain ⟨i, hi⟩ := hs
     exact List.prod_eq_zero (List.mem_map.mpr ⟨i, (Finset.mem_sort _).mpr hi, by simp⟩)
 
