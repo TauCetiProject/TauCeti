@@ -18,9 +18,10 @@ in the sieve of a section in a supremum of subfunctors. When both `F` and `G` ar
 membership in `G` can be checked after restricting along a covering singleton.
 
 Given a functor `S : C ⥤ Type t` and sets `U T x ⊆ S.obj (unop T)` for the sections `x` of `F` over
-`T` that pull back exactly along all arrows, the sections with `U T x = univ` form a subfunctor. It
-is a subsheaf when the covering sieves are jointly surjective after applying `S`, and its sieve of a
-section `x` consists of the maps `f` such that the range of `S.map f` lies in `U T x`.
+`T` that pull back exactly along all arrows, the sections with `U T x = univ` form a subfunctor. Its
+sieve of a section `x` consists of the maps `f` such that the range of `S.map f` lies in `U T x`.
+When `F` is a sheaf and the covering sieves are jointly surjective after applying `S`, it is a
+subsheaf.
 
 ## Main results
 
@@ -29,8 +30,8 @@ section `x` consists of the maps `f` such that the range of `S.map f` lies in `U
 * `CategoryTheory.Subfunctor.mem_ofEqUniv_iff`: membership in this subfunctor.
 * `CategoryTheory.Subfunctor.mem_sieveOfSection_ofEqUniv_iff`: the sieve of a section `x`
   consists of the maps `f` such that the range of `S.map f` lies in `U T x`.
-* `CategoryTheory.Subfunctor.isSheaf_ofEqUniv`: the subfunctor is a subsheaf when the covering
-  sieves are jointly surjective after applying `S`.
+* `CategoryTheory.Subfunctor.isSheaf_ofEqUniv`: the subfunctor is a subsheaf when `F` is a sheaf
+  and the covering sieves are jointly surjective after applying `S`.
 -/
 
 public section
