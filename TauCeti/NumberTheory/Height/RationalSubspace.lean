@@ -125,37 +125,39 @@ theorem exists_minimal_frame (hW : W ∈ rationalSubspaces ι) :
 
 /-- The height of a nonzero rational subspace under `T` is the least
 norm of the minors of the images of its integral frames. -/
-noncomputable def height (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) (W : Submodule ℝ (ι → ℝ)) : ℝ :=
+noncomputable def rationalSubspaceHeight (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ))
+    (W : Submodule ℝ (ι → ℝ)) : ℝ :=
   sInf {y | ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsIntegralFrame W v ∧ ‖minors (T ∘ v)‖ = y}
 
 /-- One integral frame computes the height for every linear map. -/
-theorem exists_height_eq (hW : W ∈ rationalSubspaces ι) :
+theorem exists_rationalSubspaceHeight_eq (hW : W ∈ rationalSubspaces ι) :
     ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsIntegralFrame W v ∧
-      ∀ T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ), height T W = ‖minors (T ∘ v)‖ := by
+      ∀ T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ), rationalSubspaceHeight T W = ‖minors (T ∘ v)‖ := by
   obtain ⟨k, v, hv, hmin⟩ := exists_minimal_frame hW
   refine ⟨k, v, hv, fun T ↦ IsLeast.csInf_eq ⟨⟨k, v, hv, rfl⟩, ?_⟩⟩
   rintro _ ⟨_, w, hw, rfl⟩
   exact hmin w hw T
 
 /-- The identity takes each nonzero rational subspace to height at least one. -/
-theorem one_le_height_id (hW : W ∈ rationalSubspaces ι) : 1 ≤ height LinearMap.id W := by
-  obtain ⟨_, v, hv, he⟩ := exists_height_eq hW
+theorem one_le_rationalSubspaceHeight_id (hW : W ∈ rationalSubspaces ι) :
+    1 ≤ rationalSubspaceHeight LinearMap.id W := by
+  obtain ⟨_, v, hv, he⟩ := exists_rationalSubspaceHeight_eq hW
   rw [he]
   exact one_le_norm_minors hv.integer hv.independent
 
 variable (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) {x : ι → ℝ}
 
 /-- Every integral frame gives an upper bound for the height. -/
-theorem height_le_of_frame {v : Fin k → ι → ℝ} (hv : IsIntegralFrame W v) :
-    height T W ≤ ‖minors (T ∘ v)‖ := by
+theorem rationalSubspaceHeight_le_of_frame {v : Fin k → ι → ℝ} (hv : IsIntegralFrame W v) :
+    rationalSubspaceHeight T W ≤ ‖minors (T ∘ v)‖ := by
   refine csInf_le ?_ ⟨_, v, hv, rfl⟩
   refine ⟨0, ?_⟩
   rintro _ ⟨_, _, _, rfl⟩
   exact norm_nonneg _
 
 /-- The image of an integer vector bounds the height of its span. -/
-theorem height_span_singleton_le (hx : IsIntegralVector x) :
-    height T (ℝ ∙ x) ≤ ‖T x‖ := by
+theorem rationalSubspaceHeight_span_singleton_le (hx : IsIntegralVector x) :
+    rationalSubspaceHeight T (ℝ ∙ x) ≤ ‖T x‖ := by
   by_cases hne : x = 0
   · subst x
     rw [span_singleton_eq_bot.mpr rfl, map_zero, norm_zero]
@@ -164,8 +166,9 @@ theorem height_span_singleton_le (hx : IsIntegralVector x) :
       have hp := hv.pos
       rw [← hv.finrank_eq, finrank_bot] at hp
       exact lt_irrefl _ hp
-    simp [height, hn]
-  exact (height_le_of_frame T (.singleton hx hne)).trans (norm_minors_singleton_le _)
+    simp [rationalSubspaceHeight, hn]
+  exact (rationalSubspaceHeight_le_of_frame T (.singleton hx hne)).trans
+    (norm_minors_singleton_le _)
 
 omit [Fintype ι] in
 /-- Adjoining a new integral direction preserves rationality. -/
@@ -175,11 +178,13 @@ theorem sup_span_singleton_mem_rationalSubspaces (hW : W ∈ rationalSubspaces �
   exact (hv.cons hx hne).mem
 
 /-- Expansion along the new column bounds the height after adjoining an integral direction. -/
-theorem height_sup_span_singleton_le (hW : W ∈ rationalSubspaces ι) (hx : IsIntegralVector x)
+theorem rationalSubspaceHeight_sup_span_singleton_le (hW : W ∈ rationalSubspaces ι)
+    (hx : IsIntegralVector x)
     (hne : ¬ℝ ∙ x ≤ W) :
-    height T (W ⊔ ℝ ∙ x) ≤ (Fintype.card ι + 1 : ℝ) * (‖T x‖ * height T W) := by
-  obtain ⟨k, v, hv, he⟩ := exists_height_eq hW
-  apply (height_le_of_frame T (hv.cons hx hne)).trans
+    rationalSubspaceHeight T (W ⊔ ℝ ∙ x) ≤
+      (Fintype.card ι + 1 : ℝ) * (‖T x‖ * rationalSubspaceHeight T W) := by
+  obtain ⟨k, v, hv, he⟩ := exists_rationalSubspaceHeight_eq hW
+  apply (rationalSubspaceHeight_le_of_frame T (hv.cons hx hne)).trans
   have heq : T ∘ Fin.cons x v = Fin.cons (T x) (T ∘ v) := by
     funext i
     cases i using Fin.cases <;> rfl

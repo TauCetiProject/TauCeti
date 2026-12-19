@@ -36,7 +36,7 @@ length. Otherwise its line would extend a flag at too small a height. -/
 theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
     {F : Submodule ℝ (ι → ℝ) → ℝ → ℝ} {t : ℝ}
     (h : TauCeti.IsMarked (rationalSubspaces ι) F δ ρ t)
-    (he : ∀ W ∈ rationalSubspaces ι, F W t = height T W)
+    (he : ∀ W ∈ rationalSubspaces ι, F W t = rationalSubspaceHeight T W)
     {x : ι → ℝ} (hx : IsIntegralVector x) (hne : x ≠ 0) :
     δ / (Fintype.card ι + 1 : ℝ) ≤ ‖T x‖ := by
   by_contra! hsmall
@@ -46,13 +46,13 @@ theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
   have hxW := (IsIntegralFrame.singleton hx hne).mem
   have hs : F (ℝ ∙ x) t < δ := by
     rw [he _ hxW]
-    exact (height_span_singleton_le T hx).trans_lt hh
+    exact (rationalSubspaceHeight_span_singleton_le T hx).trans_lt hh
   refine hs.not_ge (h.le_of_sup hδρ hxW ?_)
   intro W hW hF hn
   have hu := sup_span_singleton_mem_rationalSubspaces hW hx hn
   refine ⟨hu, ?_⟩
   rw [he _ hu]
-  apply (height_sup_span_singleton_le T hW hx hn).trans_lt
+  apply (rationalSubspaceHeight_sup_span_singleton_le T hW hx hn).trans_lt
   apply lt_of_le_of_lt _ hm
   rw [mul_comm ‖T x‖ (Fintype.card ι + 1 : ℝ)]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -67,7 +67,7 @@ theorem exists_bound_of_heights (ι : Type*) [Fintype ι] (d : ℕ)
     (hε : 0 < ε) (hρ : 0 < ρ) :
     ∃ α : ℝ, 0 < α ∧ ∀ (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) → ∀ {a b : ℝ},
-      (∀ W ∈ rationalSubspaces ι, ∃ t ∈ Icc a b, ρ ≤ height (Q t) W) →
+      (∀ W ∈ rationalSubspaces ι, ∃ t ∈ Icc a b, ρ ≤ rationalSubspaceHeight (Q t) W) →
       volume {t ∈ Icc a b | ∃ x : ι → ℝ, IsIntegralVector x ∧ x ≠ 0 ∧ ‖Q t x‖ < α} ≤
         ENNReal.ofReal (ε * (b - a)) := by
   obtain ⟨δ, hδ, hh⟩ :=
@@ -77,13 +77,13 @@ theorem exists_bound_of_heights (ι : Type*) [Fintype ι] (d : ℕ)
   refine ⟨δ / (Fintype.card ι + 1 : ℝ), by positivity, ?_⟩
   intro Q hQ a b hreach
   by_cases hab : a < b
-  · let F := fun W t ↦ height (Q t) W
+  · let F := fun W t ↦ rationalSubspaceHeight (Q t) W
     have hreach' : ∀ W ∈ rationalSubspaces ι, ∃ t ∈ Icc a b, min ρ 1 ≤ F W t := by
       intro W hW
       obtain ⟨t, ht, hbig⟩ := hreach W hW
       exact ⟨t, ht, (min_le_left _ _).trans hbig⟩
     apply (measure_mono _).trans (hh (rationalSubspaces ι) F chainHeight_rationalSubspaces_le
-      (fun _ hW ↦ isPolynomialNorm_height hQ hW) hab hreach')
+      (fun _ hW ↦ isPolynomialNorm_rationalSubspaceHeight hQ hW) hab hreach')
     rintro t ⟨ht, x, hx, hne, hs⟩
     exact ⟨ht, fun hm ↦ hs.not_ge (le_norm_of_isMarked (T := Q t) hδ.2.le (min_le_right _ _)
       hm (fun _ _ ↦ rfl) hx hne)⟩
@@ -105,6 +105,6 @@ theorem exists_volume_norm_lt_le_of_eq_id (ι : Type*) [Fintype ι] (d : ℕ) (h
   rintro Q hQ a b ⟨t, ht, he⟩
   apply hh Q hQ
   intro W hW
-  exact ⟨t, ht, by rw [he]; exact one_le_height_id hW⟩
+  exact ⟨t, ht, by rw [he]; exact one_le_rationalSubspaceHeight_id hW⟩
 
 end TauCeti.Polynomial
