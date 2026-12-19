@@ -17,7 +17,7 @@ import TauCeti.Probability.Distributions.Steinhaus.Moment
 
 For a scalar space with `N ≥ 1` coordinates and the supremum norm, the optimal
 cotype `q` multiplier at every finite random moment `s ≥ 2` is `N ^ (1 / q)`
-when `2 ≤ q < ∞`. The coordinate unit vectors attain the bound. The finite-tuple
+when `2 ≤ q ≤ ∞`. The coordinate unit vectors attain the bound. The finite-tuple
 characterization describes every admissible multiplier without introducing
 another definition of an optimal constant.
 
@@ -35,16 +35,16 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {ι κ 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [RCLike 𝕜]
-  {q : ℝ≥0∞} (hq : 2 ≤ q) (hqtop : q ≠ ∞) {s : ℝ} (hs : 2 ≤ s)
+  {q : ℝ≥0∞} (hq : 2 ≤ q) {s : ℝ} (hs : 2 ≤ s)
 
-include hq hqtop hs in
+include hq hs in
 /-- The sharp upper cotype bound for a finite scalar supremum-norm space, using
 real signs at any finite moment at least two. -/
 theorem norm_toLp_pi_le_card_rpow_mul_rademacherMoment (x : ι → κ → 𝕜) :
     ‖WithLp.toLp q x‖ ≤
       (Fintype.card κ : ℝ) ^ (1 / q.toReal) * rademacherMoment s x := by
   have : Fact (1 ≤ q) := ⟨le_trans (by norm_num) hq⟩
-  refine PiLp.norm_toLp_pi_le_card_rpow_mul hqtop x (rademacherMoment_nonneg _ _) ?_
+  refine PiLp.norm_toLp_pi_le_card_rpow_mul x (rademacherMoment_nonneg _ _) ?_
   intro j
   calc
     ‖WithLp.toLp q (fun i ↦ x i j)‖ ≤ ‖WithLp.toLp 2 (fun i ↦ x i j)‖ :=
@@ -58,7 +58,7 @@ theorem norm_toLp_pi_le_card_rpow_mul_rademacherMoment (x : ι → κ → 𝕜) 
         (Pi.evalAddMonoidHom (fun _ : κ ↦ 𝕜) j) (fun y ↦ by
           simpa using norm_le_pi_norm y j) x
 
-include hq hqtop hs in
+include hq hs in
 /-- The sharp upper cotype bound for a finite complex supremum-norm space,
 using independent uniform phases at any finite moment at least two. -/
 theorem norm_toLp_pi_le_card_rpow_mul_steinhausMoment {n : ℕ} (x : Fin n → κ → ℂ) :
@@ -70,7 +70,7 @@ theorem norm_toLp_pi_le_card_rpow_mul_steinhausMoment {n : ℕ} (x : Fin n → �
     MemLp.of_bound (by fun_prop) (∑ i, ‖x i‖) <| .of_forall fun ω ↦
       (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by
         simp [norm_smul, AddCircle.fourier_apply, Circle.norm_coe])
-  refine PiLp.norm_toLp_pi_le_card_rpow_mul hqtop x (steinhausMoment_nonneg _) ?_
+  refine PiLp.norm_toLp_pi_le_card_rpow_mul x (steinhausMoment_nonneg _) ?_
   intro j
   have heq := (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_two_eq
     (fun i ↦ x i j)
@@ -110,7 +110,7 @@ theorem rademacherMoment_pi_single_one (s : ℝ) :
   simp [rademacherMoment_def, hn]
 
 omit [DecidableEq κ] in
-include hq hqtop hs in
+include hq hs in
 /-- The coordinate unit vectors characterize the sharp cotype multiplier
 for finite scalar supremum-norm spaces and real signs. -/
 theorem forall_norm_toLp_pi_le_mul_rademacherMoment_iff {C : ℝ} :
@@ -132,10 +132,10 @@ theorem forall_norm_toLp_pi_le_mul_rademacherMoment_iff {C : ℝ} :
           PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]
         _ = _ := by
           simpa [Function.const_def, ENNReal.toReal_div] using
-            PiLp.norm_toLp_const (ι := κ) hqtop (1 : ℝ)
+            PiLp.norm_toLp_const' (ι := κ) (1 : ℝ)
     rwa [heq] at h'
   · intro h n x
-    exact (norm_toLp_pi_le_card_rpow_mul_rademacherMoment hq hqtop hs x).trans
+    exact (norm_toLp_pi_le_card_rpow_mul_rademacherMoment hq hs x).trans
       (mul_le_mul_of_nonneg_right h (rademacherMoment_nonneg _ _))
 
 /-- Randomizing the coordinate unit vectors in a nonempty finite complex
@@ -171,7 +171,7 @@ theorem steinhausMoment_pi_single_one {s : ℝ} (hs : 0 < s) :
   simp
 
 omit [DecidableEq κ] in
-include hq hqtop hs in
+include hq hs in
 /-- The coordinate unit vectors characterize the sharp cotype multiplier
 for finite complex supremum-norm spaces and independent uniform phases. -/
 theorem forall_norm_toLp_pi_le_mul_steinhausMoment_iff {C : ℝ} :
@@ -193,10 +193,10 @@ theorem forall_norm_toLp_pi_le_mul_steinhausMoment_iff {C : ℝ} :
           PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]
         _ = _ := by
           simpa [Function.const_def, ENNReal.toReal_div] using
-            PiLp.norm_toLp_const (ι := Fin (Fintype.card κ)) hqtop (1 : ℝ)
+            PiLp.norm_toLp_const' (ι := Fin (Fintype.card κ)) (1 : ℝ)
     rwa [heq] at h'
   · intro h n x
-    exact (norm_toLp_pi_le_card_rpow_mul_steinhausMoment hq hqtop hs x).trans
+    exact (norm_toLp_pi_le_card_rpow_mul_steinhausMoment hq hs x).trans
       (mul_le_mul_of_nonneg_right h (steinhausMoment_nonneg _))
 
 end TauCeti
