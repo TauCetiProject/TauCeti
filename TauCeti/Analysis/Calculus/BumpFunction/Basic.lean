@@ -37,6 +37,9 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 
 * `TauCeti.exists_contDiffBump_tsupport_subset_ball`: a bump centred at `c` whose topological
   support lies in the ball of radius `r` around `c`.
+* `TauCeti.exists_contDiffBump_and_isOpen_forall_ball_subset`: for a bounded set `Ω` with
+  `closure Ω ⊆ W`, `W` open, a bump of outer radius at most `r₀` whose balls around the points of
+  an open neighbourhood of `closure Ω` stay in `W`.
 * `ContDiffBump.continuousWithinAt_of_mul`: recover continuity at the centre of a bump
   from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
@@ -101,6 +104,25 @@ theorem exists_contDiff_eventuallyEq_id_forall_mem_ball {E : Type*} [NormedAddCo
       exact (mul_le_of_le_one_left (norm_nonneg x) b.le_one).trans_lt hx
     · rw [b.zero_of_le_dist (by simpa using hx), zero_smul]
       exact mem_ball_self hr
+
+/-- Given a bounded set `Ω` in a proper normed group whose closure lies in an open set `W`, and
+`r₀ > 0`, there are a bump centred at `0` of outer radius at most `r₀` with `rOut ≤ 2 rIn` and an
+open neighbourhood `W'` of `closure Ω` such that `B(y, rOut) ⊆ W` for every `y ∈ W'`. Mollifying
+with such a bump only sees values on `W` at the points of `W'`. -/
+theorem exists_contDiffBump_and_isOpen_forall_ball_subset {E : Type*} [NormedAddCommGroup E]
+    [ProperSpace E] {Ω W : Set E} (hΩ : Bornology.IsBounded Ω) (hW : IsOpen W)
+    (hΩW : closure Ω ⊆ W) {r₀ : ℝ} (hr₀ : 0 < r₀) :
+    ∃ φ : ContDiffBump (0 : E), φ.rOut ≤ 2 * φ.rIn ∧ φ.rOut ≤ r₀ ∧ ∃ W' : Set E, IsOpen W' ∧
+      closure Ω ⊆ W' ∧ ∀ y ∈ W', ball y φ.rOut ⊆ W := by
+  obtain ⟨ε, hε, hεW⟩ := hΩ.isCompact_closure.exists_cthickening_subset_open hW hΩW
+  have hρ : 0 < min (ε / 2) r₀ := lt_min (half_pos hε) hr₀
+  refine ⟨⟨min (ε / 2) r₀ / 2, min (ε / 2) r₀, half_pos hρ, half_lt_self hρ⟩,
+    (mul_div_cancel₀ _ two_ne_zero).ge,
+    min_le_right _ _, thickening (ε / 2) (closure Ω), isOpen_thickening,
+    self_subset_thickening (half_pos hε) _, fun y hy => ?_⟩
+  refine (ball_subset_thickening hy _).trans ((thickening_thickening_subset _ _ _).trans
+    ((thickening_mono ?_ _).trans ((thickening_subset_cthickening _ _).trans hεW)))
+  linarith [min_le_left (ε / 2) r₀]
 
 /-- A `C¹` function `Φ : ℝ → G` agrees near every point of `[-M, M]` with a `C¹` function whose
 derivative is bounded, namely its product with a bump function equal to one on a neighbourhood of
