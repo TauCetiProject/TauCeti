@@ -171,8 +171,9 @@ theorem coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : WeakParameterSymbol n R V W d m)
     {r : ℂ} (hr : r ∈ R) {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) :
     (((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
-      (hψ.smul contDiff_const))).comp B).toSymbol hr).coefficient (x, ξ) = 0 := by
-  simp [toSymbol_comp, toSymbol_ofSymbol, image_eq_zero_of_notMem_tsupport hx]
+      (hψ.smul contDiff_const))).comp B).toSymbol hr).coefficient (x, ξ) = 0 :=
+  (coefficient_toSymbol _ hr _).trans
+    (coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hx ξ r)
 
 /-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)` cut off by a compactly supported `ψ` has
 compact spatial support at every parameter. -/
