@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Linear
+public import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Algebra.GroupAction.DiagonalOrbits
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.OrbitType
@@ -65,6 +66,23 @@ is a `G`-equivariant partial diffeomorphism `Φ`, defined on a `G`-invariant ope
 The coadjoint-fixed hypothesis is the one under which the normal form describes the level near the
 whole orbit of `p` (see `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level`).
 
+## At a coadjoint orbit
+
+For a value `ν` that is not fixed by the coadjoint action, the reduced space at `ν` is
+`μ⁻¹(O) / G` for the coadjoint orbit `O` of `ν`, and its strata are the images of the orbit-type
+pieces of `μ⁻¹(O)`. In the local model the classes `[g, 0, w]` with `μ_V(w) = 0` have moment value
+`Ad*_g ν ∈ O`, with no hypothesis on `ν`. So the push-forward above proves the frontier condition
+in the model for the preimage of any set `S ⊆ 𝔤*` containing `Ad*_g ν`
+(`mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_and_stabilizer_eq`, in the namespace
+`TauCeti.CotangentBundle`), and in particular for the preimage of `O`
+(`mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_range_orbitMap_and_stabilizer_eq`); the
+case `S = {ν}` is the model statement at a coadjoint-fixed value. The stabilizer and transport
+steps above do not depend on the set of moment values considered either; they are stated once, for
+the preimage of an arbitrary set `S ⊆ 𝔤*` of moment values
+(`TauCeti.CotangentBundle.mem_closure_setOf_apply_mem_and_stabilizer_eq_map_conj`), and give the
+frontier condition at the coadjoint-fixed value `ν` for `S = {ν}`. For `S = O` they need, near the
+orbit of `p`, a normal form carrying `μ⁻¹(O)` into `G ×_K ({0} × μ_V⁻¹(0))`.
+
 ## The most singular piece, under weaker hypotheses
 
 Write `S = μ⁻¹(ν)` and `S_(L) = {x ∈ S | G_(g • x) = L for some g ∈ G}` for its piece of type
@@ -98,10 +116,16 @@ from the other hypotheses. Here the argument works directly in the model, for an
 
 The declarations are in the namespace `TauCeti.CotangentBundle`.
 
+* `mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_and_stabilizer_eq`: the frontier
+  condition in the local model, for the preimage of a set of moment values containing `Ad*_g ν`.
 * `mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq`: the frontier
   condition in the local model.
 * `exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj`: the frontier condition near
   the orbit of `p` in `M`.
+* `mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_range_orbitMap_and_stabilizer_eq`: the
+  frontier condition in the local model for the preimage of the coadjoint orbit of `ν`.
+* `mem_closure_setOf_apply_mem_and_stabilizer_eq_map_conj`: the transport of a frontier condition
+  in the local model to `M`, through an equivariant chart carrying `μ` to `μ_Y`.
 * `balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_iff`: the piece of type `(K)`
   of the level of the local model is `G ×_K ({0} × V^K)`.
 * `setOf_balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_subset_closure`: the
@@ -157,14 +181,50 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 variable (hμ) in
 include hμ in
-/-- **The frontier condition in the local model.** Let `K` act on `V` by linear symplectomorphisms,
-let the restriction of the fibre map to `𝔨` be a moment map of `(𝔪* × V, pr_V^* ω)`, let `P` be
-onto and let `ν` be fixed by the coadjoint action of `g`. For a vector `u` fixed by `K` and a
-vector `v` with `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the set of points `y` of
-the level `μ_Y⁻¹(ν)` of the model `G ×_K (𝔪* × V)` whose stabilizer is that of `[g, 0, v]`. This is
-the frontier condition of the slice
+/-- **The frontier condition in the local model, for a set of moment values.** Let `K` act on `V`
+by linear symplectomorphisms, let the restriction of the fibre map to `𝔨` be a moment map of
+`(𝔪* × V, pr_V^* ω)`, let `P` be onto and let `S ⊆ 𝔤*` contain `Ad*_g ν`. For a vector `u` fixed
+by `K` and a vector `v` with `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the set of
+points `y` of the preimage `μ_Y⁻¹(S)` in the model `G ×_K (𝔪* × V)` whose stabilizer is that of
+`[g, 0, v]`. This is the frontier condition of the slice
 (`SymplecticForm.fixedPoints_subset_closure_setOf_linearActionMomentMap_eq_zero_and_stabilizer_eq`,
-in the namespace `TauCeti`) pushed forward along the continuous map `w ↦ [g, 0, w]`. -/
+in the namespace `TauCeti`) pushed forward along the continuous map `w ↦ [g, 0, w]`, on which the
+moment map takes the value `Ad*_g ν`. -/
+theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_and_stabilizer_eq
+    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
+    {u v : V} (hu : u ∈ fixedPoints K V)
+    (hv : SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0) (g : G)
+    {S : Set (Module.Dual ℝ (GroupLieAlgebra I G))}
+    (hS : Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) ∈ S) :
+    BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u) ∈
+      closure {y | balancedProductInducedMomentMap G hfK y ∈ S ∧
+        stabilizer G y = stabilizer G
+          (BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v))} := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
+    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
+  -- Push the frontier condition of the slice forward along `w ↦ [g, 0, w]`; the moment map takes
+  -- the value `Ad*_g ν` there.
+  refine map_mem_closure (f := fun w : V ↦
+      BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), w))
+    ((BalancedProduct.isOpenQuotientMap_mk_toRightTranslation (K := K)
+      (Z := StrongDual ℝ 𝔪 × V)).continuous.comp
+      (by fun_prop : Continuous fun w : V ↦ (g, ((0 : StrongDual ℝ 𝔪), w))))
+    (ωV.fixedPoints_subset_closure_setOf_linearActionMomentMap_eq_zero_and_stabilizer_eq hω hv hu)
+    fun w ⟨hw, hs⟩ ↦ ⟨?_, ?_⟩
+  · rw [balancedProductInducedMomentMap_mk, (localModelMap_eq_iff hω hμ hP _).2 ⟨rfl, hw⟩]
+    exact hS
+  · rw [BalancedProduct.stabilizer_mk_toRightTranslation,
+      BalancedProduct.stabilizer_mk_toRightTranslation, TauCeti.MulAction.stabilizer_prod,
+      TauCeti.MulAction.stabilizer_prod, hs]
+
+variable (hμ) in
+include hμ in
+/-- **The frontier condition in the local model.** Under the hypotheses of
+`TauCeti.CotangentBundle.mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_and_stabilizer_eq`,
+let `ν` be fixed by the coadjoint action of `g`. For a vector `u` fixed by `K` and a vector `v`
+with `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the set of points `y` of the level
+`μ_Y⁻¹(ν)` of the model `G ×_K (𝔪* × V)` whose stabilizer is that of `[g, 0, v]`. -/
 theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq
     (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
     {u v : V} (hu : u ∈ fixedPoints K V)
@@ -173,21 +233,28 @@ theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_e
     BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u) ∈
       closure {y | balancedProductInducedMomentMap G hfK y = (ν : E →ₗ[ℝ] ℝ) ∧
         stabilizer G y = stabilizer G
-          (BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v))} := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  -- Push the frontier condition of the slice forward along `w ↦ [g, 0, w]`.
-  refine map_mem_closure (f := fun w : V ↦
-      BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), w))
-    ((BalancedProduct.isOpenQuotientMap_mk_toRightTranslation (K := K)
-      (Z := StrongDual ℝ 𝔪 × V)).continuous.comp
-      (by fun_prop : Continuous fun w : V ↦ (g, ((0 : StrongDual ℝ 𝔪), w))))
-    (ωV.fixedPoints_subset_closure_setOf_linearActionMomentMap_eq_zero_and_stabilizer_eq hω hv hu)
-    fun w ⟨hw, hs⟩ ↦ ⟨(balancedProductInducedMomentMap_mk_eq_iff hμ hω hP g hν _).2 ⟨rfl, hw⟩, ?_⟩
-  rw [BalancedProduct.stabilizer_mk_toRightTranslation,
-    BalancedProduct.stabilizer_mk_toRightTranslation, TauCeti.MulAction.stabilizer_prod,
-    TauCeti.MulAction.stabilizer_prod, hs]
+          (BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v))} :=
+  mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_and_stabilizer_eq hμ hω hP hu hv g
+    (S := {(ν : E →ₗ[ℝ] ℝ)}) hν
+
+variable (hμ) in
+include hμ in
+/-- **The frontier condition in the local model, at a coadjoint orbit.** Under the hypotheses of
+`TauCeti.CotangentBundle.mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_and_stabilizer_eq`,
+with `ν` not necessarily fixed by the coadjoint action, for a vector `u` fixed by `K` and a vector
+`v` with `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the set of points `y` of the
+preimage `μ_Y⁻¹(O)` of the coadjoint orbit `O` of `ν` whose stabilizer is that of `[g, 0, v]`. -/
+theorem mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_range_orbitMap_and_stabilizer_eq
+    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
+    {u v : V} (hu : u ∈ fixedPoints K V)
+    (hv : SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0) (g : G) :
+    BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u) ∈
+      closure {y | balancedProductInducedMomentMap G hfK y ∈
+          Set.range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ)) ∧
+        stabilizer G y = stabilizer G
+          (BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v))} :=
+  mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_and_stabilizer_eq hμ hω hP hu hv g
+    ⟨(g : G ⧸ _), Representation.orbitMap_mk _ _ g⟩
 
 end Model
 
@@ -225,6 +292,70 @@ variable
     (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V))
     fun z ↦ (localModelMap ωV ν P R z : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+
+omit [I.Boundaryless] [IsClosed (K : Set G)] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
+  [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [FiniteDimensional ℝ 𝔪] [FiniteDimensional ℝ V]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+/-- **Transporting a frontier condition from the local model.** Let `S ⊆ 𝔤*` be a set of covectors,
+for instance a value `{ν}` fixed by the coadjoint action or a coadjoint orbit `O`, such that the
+frontier condition holds in the local model `Y = G ×_K (𝔪* × V)` for the preimage of `S`: for `u`
+fixed by `K` and `v` with `μ_V(v) = 0`, the class `[g, 0, u]` lies in the closure of the points of
+`μ_Y⁻¹(S)` with the stabilizer of `[g, 0, v]`. Let `Φ` be a `G`-equivariant partial homeomorphism
+from `M` to `Y` carrying `μ` to `μ_Y` on its source, and `K = G_p`, with `G` acting properly. If
+`Φ x₀ = [g₀, 0, v]` with `μ_V(v) = 0`, `Φ x = [g, 0, u]` and `G_x` is conjugate to `G_p`, then `x`
+lies in the closure of the points `y` of `μ⁻¹(S)` with `G_y` conjugate to `G_{x₀}`.
+
+For `S = {ν}` the hypothesis on the model is
+`TauCeti.CotangentBundle.mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq`,
+and for the coadjoint orbit `O` of `ν` it is
+`mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_range_orbitMap_and_stabilizer_eq`, in
+the namespace `TauCeti.CotangentBundle`. -/
+theorem mem_closure_setOf_apply_mem_and_stabilizer_eq_map_conj
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {S : Set (Module.Dual ℝ (GroupLieAlgebra I G))}
+    (Φ : OpenPartialHomeomorph M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)))
+    (hΦG : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x)
+    (hΦμ : ∀ x ∈ Φ.source, balancedProductInducedMomentMap G hfK (Φ x) = μ x)
+    (hK : (K : Set G) = stabilizer G p)
+    (hcl : ∀ (g : G) (u v : V), u ∈ fixedPoints K V →
+      SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 →
+      BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u) ∈
+        closure {y | balancedProductInducedMomentMap G hfK y ∈ S ∧ stabilizer G y = stabilizer G
+          (BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v))})
+    {x₀ x : M} (hx₀ : x₀ ∈ Φ.source) (hx : x ∈ Φ.source) {g₀ g : G} {v u : V}
+    (hv : SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0)
+    (hΦx₀ : Φ x₀ = BalancedProduct.mk K (K.toRightTranslation g₀) ((0 : StrongDual ℝ 𝔪), v))
+    (hΦx : Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), u))
+    (hconj : ∃ h : G, stabilizer G x = (stabilizer G p).map (MulAut.conj h).toMonoidHom) :
+    x ∈ closure {y | μ y ∈ S ∧
+      ∃ g : G, stabilizer G y = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
+  obtain ⟨h, hh⟩ := hconj
+  -- `Φ` is injective on its invariant source and equivariant, so it preserves stabilizers.
+  have hstab (x : M) (hx : x ∈ Φ.source) : stabilizer G (Φ x) = stabilizer G x :=
+    TauCeti.MulAction.stabilizer_eq_of_injOn Φ Φ.injOn (fun g ↦ (hΦG g x hx).1)
+      fun g ↦ (hΦG g x hx).2
+  have hpK : stabilizer G p = K := SetLike.coe_injective hK.symm
+  -- The vector `u` is fixed by `K`, since `G_{[g, 0, u]} = G_x` is conjugate to `K`.
+  have hu : u ∈ fixedPoints K V := by
+    have h0 := BalancedProduct.mem_fixedPoints_of_stabilizer_mk_eq_map_conj (I := I)
+      (hK ▸ ProperSMul.isCompact_stabilizer p) (g := g) (h := h)
+      (by rw [← hΦx, hstab x hx, hh, ← hpK])
+    exact mem_fixedPoints.2 fun k ↦ congrArg Prod.snd (mem_fixedPoints.1 h0 k)
+  -- The frontier condition in the model, at `Φ x = [g, 0, u]`.
+  have hcl := hcl g u v hu hv
+  rw [← hΦx] at hcl
+  have hT : Φ x ∈ Φ.target := Φ.map_source hx
+  -- The inverse of `Φ` is continuous at `Φ x`, so it carries the closure back to `M`.
+  have hcl' := (Φ.continuousAt_symm hT).continuousWithinAt.mem_closure_image
+    (Φ.open_target.inter_closure ⟨hT, hcl⟩)
+  rw [Φ.left_inv hx] at hcl'
+  refine closure_mono ?_ hcl'
+  rintro _ ⟨y, ⟨hyT, hyS, hys⟩, rfl⟩
+  have hz : Φ.symm y ∈ Φ.source := Φ.map_target hyT
+  have hΦz : Φ (Φ.symm y) = y := Φ.right_inv hyT
+  refine ⟨by rw [← hΦμ _ hz, hΦz]; exact hyS, g * g₀⁻¹, ?_⟩
+  -- `[g, 0, v] = (g g₀⁻¹) • [g₀, 0, v]`, and `[g₀, 0, v] = Φ x₀`.
+  rw [← hstab _ hz, hΦz, hys, ← hstab x₀ hx₀, hΦx₀, ← stabilizer_smul_eq_stabilizer_map_conj,
+    BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel_right]
 
 include hf hfK hσK hμ in
 /-- **The frontier condition near an orbit of a proper Hamiltonian action.** Under the hypotheses
@@ -275,40 +406,14 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
       ∃ (g : G) (v : V), SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 ∧
         Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v) :=
     (balancedProductInducedMomentMap_eq_iff hμ hω hP hν (Φ x)).1 (by rw [hΦμ x hx, hxν])
-  -- `Φ` is injective on its invariant source and equivariant, so it preserves stabilizers.
-  have hstab (x : M) (hx : x ∈ Φ.source) : stabilizer G (Φ x) = stabilizer G x :=
-    TauCeti.MulAction.stabilizer_eq_of_injOn Φ Φ.injOn (fun g ↦ (hΦG g x hx).1)
-      fun g ↦ (hΦG g x hx).2
-  have hpK : stabilizer G p = K := SetLike.coe_injective hK.symm
   refine ⟨Φ.source, Φ.open_source, hp, fun g x hx ↦ (hΦG g x hx).1,
-    fun x₀ hx₀ hx₀ν x hx hxν ⟨h, hh⟩ ↦ ?_⟩
+    fun x₀ hx₀ hx₀ν x hx hxν hconj ↦ ?_⟩
   obtain ⟨g₀, v, hv, hΦx₀⟩ := hlev x₀ hx₀ hx₀ν
   obtain ⟨g, u, -, hΦx⟩ := hlev x hx hxν
-  -- The vector `u` is fixed by `K`, since `G_{[g, 0, u]} = G_x` is conjugate to `K`.
-  have hu : u ∈ fixedPoints K V := by
-    have h0 := BalancedProduct.mem_fixedPoints_of_stabilizer_mk_eq_map_conj (I := I)
-      (hK ▸ ProperSMul.isCompact_stabilizer p) (g := g) (h := h)
-      (by rw [← hΦx, hstab x hx, hh, ← hpK])
-    exact mem_fixedPoints.2 fun k ↦ congrArg Prod.snd (mem_fixedPoints.1 h0 k)
-  -- The frontier condition in the model, at `Φ x = [g, 0, u]`.
-  have hcl := mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq
-    (𝔪 := 𝔪) (hfK := hfK) hμ hω hP hu hv g (hν g)
-  rw [← hΦx] at hcl
-  have hT : Φ x ∈ Φ.target := Φ.map_source hx
-  -- The inverse of `Φ` is continuous at `Φ x`, so it carries the closure back to `M`.
-  have hcl' := (Φ.toOpenPartialHomeomorph.continuousAt_symm hT).continuousWithinAt.mem_closure_image
-    (Φ.open_target.inter_closure ⟨hT, hcl⟩)
-  -- `show`: the inverse of `Φ.toOpenPartialHomeomorph` is that of the partial equivalence `Φ` only
-  -- after unfolding coercions, so `Φ.left_inv` does not match syntactically.
-  rw [show Φ.toOpenPartialHomeomorph.symm (Φ x) = x from Φ.left_inv hx] at hcl'
-  refine closure_mono ?_ hcl'
-  rintro _ ⟨y, ⟨hyT, hyν, hys⟩, rfl⟩
-  have hz : Φ.toOpenPartialHomeomorph.symm y ∈ Φ.source := Φ.map_target hyT
-  have hΦz : Φ (Φ.toOpenPartialHomeomorph.symm y) = y := Φ.right_inv hyT
-  refine ⟨by rw [← hΦμ _ hz, hΦz, hyν], g * g₀⁻¹, ?_⟩
-  -- `[g, 0, v] = (g g₀⁻¹) • [g₀, 0, v]`, and `[g₀, 0, v] = Φ x₀`.
-  rw [← hstab _ hz, hΦz, hys, ← hstab x₀ hx₀, hΦx₀, ← stabilizer_smul_eq_stabilizer_map_conj,
-    BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel_right]
+  exact mem_closure_setOf_apply_mem_and_stabilizer_eq_map_conj hfK (S := {(ν : E →ₗ[ℝ] ℝ)})
+    Φ.toOpenPartialHomeomorph hΦG hΦμ hK
+    (fun g _ _ hu hv ↦ mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq
+      (𝔪 := 𝔪) (hfK := hfK) hμ hω hP hu hv g (hν g)) hx₀ hx hv hΦx₀ hΦx hconj
 
 end Manifold
 
