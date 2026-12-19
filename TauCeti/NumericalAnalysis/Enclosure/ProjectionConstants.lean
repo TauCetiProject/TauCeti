@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Fourier.Wirtinger
 public import TauCeti.NumericalAnalysis.Galerkin.AubinNitsche
+import Mathlib.Order.Interval.Set.Union
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -119,6 +120,20 @@ theorem uniformNode_le (hab : a ≤ b) (hk : k ≤ N) : uniformNode a b N k ≤ 
   rcases N.eq_zero_or_pos with rfl | hN
   · simpa [uniformNode_def] using hab
   · exact (uniformNode_monotone hab N hk).trans_eq (uniformNode_self a b hN.ne')
+
+/-- Every point of `[a, b]` lies in one of the closed cells of the uniform partition of `[a, b]`
+into `N ≠ 0` cells. -/
+theorem exists_lt_mem_Icc_uniformNode (hN : N ≠ 0) {t : ℝ} (ht : t ∈ Icc a b) :
+    ∃ k < N, t ∈ Icc (uniformNode a b N k) (uniformNode a b N (k + 1)) := by
+  have hab : a ≤ b := ht.1.trans ht.2
+  rcases ht.1.eq_or_lt with hat | hat
+  · exact ⟨0, Nat.pos_of_ne_zero hN, (uniformNode_zero a b N).le.trans ht.1,
+      hat.ge.trans (le_uniformNode hab N _)⟩
+  · have h := Ioc_subset_biUnion_Ioc N (uniformNode a b N)
+      (by rw [uniformNode_zero, uniformNode_self a b hN]; exact ⟨hat, ht.2⟩)
+    simp only [mem_iUnion, Finset.mem_range, exists_prop] at h
+    obtain ⟨k, hk, hkt⟩ := h
+    exact ⟨k, hk, Ioc_subset_Icc_self hkt⟩
 
 /-- **The interpolation error of the derivative on one cell.** Let `u` have derivative `u'` and
 `u'` derivative `u''` on `[c, d]`, with `u''` square integrable. Then the derivative minus the
