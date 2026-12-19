@@ -152,14 +152,6 @@ theorem apply_eq_sum_smul_single {R M κ : Type*} [Semiring R] [TopologicalSpace
   conv_lhs => rw [pi_eq_sum_univ' x]
   simp [map_sum]
 
-theorem units_inv_comp_val (u : (M₁ →L[R₁] M₁)ˣ) :
-    (u⁻¹).val.comp u.val = ContinuousLinearMap.id R₁ M₁ := by
-  rw [← ContinuousLinearMap.mul_def, Units.inv_mul, ContinuousLinearMap.one_def]
-
-theorem units_val_comp_inv (u : (M₁ →L[R₁] M₁)ˣ) :
-    u.val.comp (u⁻¹).val = ContinuousLinearMap.id R₁ M₁ := by
-  rw [← ContinuousLinearMap.mul_def, Units.mul_inv, ContinuousLinearMap.one_def]
-
 /-- Applying the inverse of a unit continuous linear endomorphism undoes applying the unit. -/
 @[simp]
 theorem units_inv_apply_apply (u : (M₁ →L[R₁] M₁)ˣ) (x : M₁) :

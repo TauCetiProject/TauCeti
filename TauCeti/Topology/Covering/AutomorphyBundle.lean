@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.AutomorphyFactor
+public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Topology.Covering.DeckChange
 public import TauCeti.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.Homeomorph.Quotient
 public import TauCeti.Topology.VectorBundle.FiniteRank.Basic
 import TauCeti.Topology.VectorBundle.Core.Basic
+import TauCeti.Topology.VectorBundle.Core.Congr
 import TauCeti.Algebra.Module.ZLattice.Family.LinearAction
 
 /-!
@@ -461,21 +462,12 @@ variable {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r 
 
 /-- The core restricted to the charts through the chosen lift of each base point. -/
 noncomputable def automorphyPointIndexedCore : VectorBundleCore 𝕜 X (Fin r → 𝕜) X :=
-  let Z := hp.automorphyCore J hJ
-  let e := Function.surjInv hp.surjective
-  { baseSet x := Z.baseSet (e x)
-    isOpen_baseSet x := Z.isOpen_baseSet (e x)
-    indexAt := id
-    mem_baseSet_at x := Z.mem_baseSet_at x
-    coordChange i j x := Z.coordChange (e i) (e j) x
-    coordChange_self i := Z.coordChange_self (e i)
-    continuousOn_coordChange i j := Z.continuousOn_coordChange (e i) (e j)
-    coordChange_comp i j k := Z.coordChange_comp (e i) (e j) (e k) }
+  (hp.automorphyCore J hJ).reindexWith (Function.surjInv hp.surjective) id
+    (fun x ↦ (hp.automorphyCore_indexAt J hJ x).symm)
 
 @[simp] theorem automorphyPointIndexedCore_indexAt (x : X) :
     (hp.automorphyPointIndexedCore J hJ).indexAt x = x := by
-  unfold automorphyPointIndexedCore
-  rfl
+  simp [automorphyPointIndexedCore]
 
 /-- The finite-rank presentation of the automorphy bundle using the chart through the chosen lift
 of each base point. -/
@@ -490,21 +482,18 @@ noncomputable def automorphyFiniteRankCore : FiniteRankBundleCore 𝕜 X where
 theorem automorphyFiniteRankCore_baseSet (x : X) :
     (hp.automorphyFiniteRankCore J hJ).core.baseSet x =
       (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source := by
-  unfold automorphyFiniteRankCore automorphyPointIndexedCore
-  rfl
+  simp [automorphyFiniteRankCore, automorphyPointIndexedCore]
 
 @[simp] theorem automorphyFiniteRankCore_localTriv_baseSet (x : X) :
     ((hp.automorphyFiniteRankCore J hJ).core.localTriv x).baseSet =
       (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source := by
-  unfold automorphyFiniteRankCore automorphyPointIndexedCore
-  rfl
+  simp [automorphyFiniteRankCore, automorphyPointIndexedCore]
 
 @[simp] theorem automorphyFiniteRankCore_coordChange (i j x : X) :
     (hp.automorphyFiniteRankCore J hJ).core.coordChange i j x =
       (J (hp.deckChange (Function.surjInv hp.surjective i) (Function.surjInv hp.surjective j) x)
         (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x)).val := by
-  unfold automorphyFiniteRankCore automorphyPointIndexedCore
-  rfl
+  simp [automorphyFiniteRankCore, automorphyPointIndexedCore]
 
 end Core
 
@@ -526,26 +515,19 @@ theorem automorphyFiniteRankCore_trivializationAt_snd (b x : X) (v : Fin r → �
 /-- The general automorphy core and its finite-rank presentation have the same total space in
 preferred coordinates. -/
 noncomputable def automorphyFiniteRankCoreHomeomorph :
-    (hp.automorphyFiniteRankCore J hJ).core.TotalSpace ≃ₜ (hp.automorphyCore J hJ).TotalSpace where
-  toEquiv :=
-    { toFun := fun z ↦ ⟨z.proj, z.snd⟩
-      invFun := fun z ↦ ⟨z.proj, z.snd⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  continuous_toFun := continuous_totalSpaceMk_of_trivializationAt_snd_eq
-    (hp.automorphyFiniteRankCore J hJ).core (hp.automorphyCore J hJ)
-    (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ)
-  continuous_invFun := continuous_totalSpaceMk_of_trivializationAt_snd_eq
-    (hp.automorphyCore J hJ) (hp.automorphyFiniteRankCore J hJ).core
-    fun b x v ↦ (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v).symm
+    (hp.automorphyFiniteRankCore J hJ).core.TotalSpace ≃ₜ (hp.automorphyCore J hJ).TotalSpace :=
+  ((hp.automorphyCore J hJ).reindexWithHomeomorph (Function.surjInv hp.surjective) id
+    (fun x ↦ (hp.automorphyCore_indexAt J hJ x).symm)).symm
 
 @[simp] theorem automorphyFiniteRankCoreHomeomorph_apply
     (z : (hp.automorphyFiniteRankCore J hJ).core.TotalSpace) :
-    hp.automorphyFiniteRankCoreHomeomorph J hJ z = ⟨z.proj, z.snd⟩ := by cases z; rfl
+    hp.automorphyFiniteRankCoreHomeomorph J hJ z = ⟨z.proj, z.snd⟩ := by
+  simp [automorphyFiniteRankCoreHomeomorph]
 
 @[simp] theorem automorphyFiniteRankCoreHomeomorph_symm_apply
     (z : (hp.automorphyCore J hJ).TotalSpace) :
-    (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm z = ⟨z.proj, z.snd⟩ := by cases z; rfl
+    (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm z = ⟨z.proj, z.snd⟩ := by
+  simp [automorphyFiniteRankCoreHomeomorph]
 
 end FiniteRankComparison
 
@@ -571,14 +553,18 @@ private theorem automorphy_surjInv_comp (y : E) :
         (Function.surjInv hp.surjective (p y))).val.comp
       (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val =
       ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) := by
-  rw [hp.automorphy_surjInv_eq_inv J y, ContinuousLinearMap.units_inv_comp_val]
+  rw [hp.automorphy_surjInv_eq_inv J y]
+  simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
+    Units.inv_mul (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y)
 
 private theorem automorphy_comp_surjInv (y : E) :
     (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val.comp
       (J (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y))).val =
       ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) := by
-  rw [hp.automorphy_surjInv_eq_inv J y, ContinuousLinearMap.units_val_comp_inv]
+  rw [hp.automorphy_surjInv_eq_inv J y]
+  simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
+    Units.mul_inv (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y)
 
 /-- The operator of a bundle morphism in the coordinates at a point of the covering space. -/
 private noncomputable def homToEquivariant

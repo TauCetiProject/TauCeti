@@ -162,14 +162,9 @@ theorem contMDiffAt_section_automorphyFiniteRankCore_iff {r : ℕ}
         (fun x ↦ TotalSpace.mk' (Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜) x (σ x))
         (p y) ↔
       ContMDiffAt IE 𝓘(𝕜, Fin r → 𝕜) m (hp.automorphySectionEquiv J hJ σ : E → Fin r → 𝕜) y := by
-  rw [← hp.contMDiffAt_section_automorphyCore_iff J hJ hpd hm (σ := σ)]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · exact ((hp.automorphyFiniteRankCoreDiffeomorph IB m J hJ).contMDiff.contMDiffAt.comp
-      (p y) h).congr_of_eventuallyEq (Filter.Eventually.of_forall fun x ↦
-        (hp.automorphyFiniteRankCoreDiffeomorph_apply IB m J hJ ⟨x, σ x⟩).symm)
-  · exact ((hp.automorphyFiniteRankCoreDiffeomorph IB m J hJ).symm.contMDiff.contMDiffAt.comp
-      (p y) h).congr_of_eventuallyEq (Filter.Eventually.of_forall fun x ↦
-        (hp.automorphyFiniteRankCoreDiffeomorph_symm_apply IB m J hJ ⟨x, σ x⟩).symm)
+  rw [← hp.contMDiffAt_section_automorphyCore_iff J hJ hpd hm (σ := σ),
+    ← (hp.automorphyFiniteRankCoreDiffeomorph IB m J hJ).contMDiffAt_diffeomorph_comp_iff le_rfl]
+  simp only [Function.comp_def, TotalSpace.mk', automorphyFiniteRankCoreDiffeomorph_apply]
 
 /-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the point-indexed
 finite-rank automorphy bundle is `C^m` exactly when the corresponding equivariant function is
@@ -183,11 +178,9 @@ theorem contMDiff_section_automorphyFiniteRankCore_iff {r : ℕ}
     ContMDiff IB (IB.prod 𝓘(𝕜, Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜)) m
         (fun x ↦ TotalSpace.mk' (Fin (hp.automorphyFiniteRankCore J hJ).rank → 𝕜) x (σ x)) ↔
       ContMDiff IE 𝓘(𝕜, Fin r → 𝕜) m (hp.automorphySectionEquiv J hJ σ : E → Fin r → 𝕜) := by
-  refine ⟨fun h y ↦
-      (hp.contMDiffAt_section_automorphyFiniteRankCore_iff J hJ (hpd y) hm).1 (h (p y)),
-    fun h x ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := hp.surjective x
-  exact (hp.contMDiffAt_section_automorphyFiniteRankCore_iff J hJ (hpd y) hm).2 (h y)
+  rw [← hp.contMDiff_section_automorphyCore_iff J hJ hpd hm (σ := σ),
+    ← (hp.automorphyFiniteRankCoreDiffeomorph IB m J hJ).contMDiff_diffeomorph_comp_iff le_rfl]
+  simp only [Function.comp_def, TotalSpace.mk', automorphyFiniteRankCoreDiffeomorph_apply]
 
 end FiniteRankSectionRegularity
 
@@ -385,12 +378,12 @@ noncomputable def automorphyChangeFrameIso
     intro y
     dsimp only [a, b, e, e']
     rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact ContinuousLinearMap.units_inv_comp_val (u y), by
+    exact Units.inv_mul (u y), by
     apply (automorphyContMDiffHomEquiv_comp_eq_id hp IB n (J.changeFrame u) J hp_diff hJu hJ b a).2
     intro y
     dsimp only [a, b, e, e']
     rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact ContinuousLinearMap.units_val_comp_inv (u y)⟩
+    exact Units.mul_inv (u y)⟩
 
 /-- The upstairs operator of the frame-change hom is the given frame. -/
 @[simp] theorem automorphyChangeFrameIso_hom {r : ℕ}
