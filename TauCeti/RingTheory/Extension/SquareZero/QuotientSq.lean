@@ -21,6 +21,8 @@ assembling `R ⧸ (ker θ)²` into a `TauCeti.SquareZeroExtension A B B`.
 * `TauCeti.SquareZeroExtension.ofPrincipalKer`, `ofPrincipalKer_π`, `ofPrincipalKer_ι_apply`: the
   `SquareZeroExtension A B B` on `R ⧸ (ker θ)²` for a surjective `θ` with principal regular kernel
   `Ideal.span {ξ}` and `IsUnit (θ τ)`.
+* `RingHom.exact_ker_sq_of_ker_eq_span`: exactness for maps specified on representatives,
+  without choosing a base algebra.
 
 ## Provenance
 
@@ -81,3 +83,31 @@ theorem ofPrincipalKer_ι_apply (x : R) :
 end Principal
 
 end TauCeti.SquareZeroExtension
+
+/-- A first-order thickening with regular principal kernel gives a short exact sequence.
+It suffices to check the two maps on representatives. Here the inclusion uses a generator
+scaled by an element whose image in the quotient is a unit. -/
+theorem RingHom.exact_ker_sq_of_ker_eq_span {R B : Type*} [CommRing R] [CommRing B]
+    (θ : R →+* B) (hθ : Function.Surjective θ) {ξ τ : R}
+    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsLeftRegular ξ) (hτ : IsUnit (θ τ))
+    {ι : B → R ⧸ RingHom.ker θ ^ 2} {π : R ⧸ RingHom.ker θ ^ 2 → B}
+    (hι : ∀ x, ι (θ x) = Ideal.Quotient.mk _ (ξ * τ * x))
+    (hπ : ∀ x, π (Ideal.Quotient.mk _ x) = θ x) :
+    Function.Surjective π ∧ Function.Injective ι ∧ Function.Exact ι π := by
+  let f : R →ₐ[ℤ] B := θ.toIntAlgHom
+  have hreg := isLeftRegular_iff_isRegular.mp hξ
+  let E := TauCeti.SquareZeroExtension.ofPrincipalKer f hθ hker
+    hreg (τ := τ) hτ
+  have hi : ι = E.ι := by
+    funext b
+    obtain ⟨x, rfl⟩ := hθ b
+    exact (hι x).trans (TauCeti.SquareZeroExtension.ofPrincipalKer_ι_apply f hθ hker
+      hreg (τ := τ) hτ x).symm
+  have hp : π = E.π := by
+    funext b
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
+    have hproj := TauCeti.SquareZeroExtension.ofPrincipalKer_π f hθ hker hreg (τ := τ) hτ
+    exact (hπ x).trans ((congrArg (fun p ↦ p (Ideal.Quotient.mk _ x)) hproj).trans
+      (AlgHom.kerSquareLift_mk f x)).symm
+  rw [hi, hp]
+  exact ⟨E.π_surjective, E.ι_injective, E.exact⟩
