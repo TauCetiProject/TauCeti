@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.Data.Real.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.Topology.Instances.AddCircle.Defs
 
@@ -117,6 +118,12 @@ public section
 open AddSubgroup
 
 namespace AddCircle
+
+/-- Iteration by a natural multiplier agrees with multiplication of the lift by its power. -/
+theorem iterate_nsmul_coe_real {p : ℝ} (b j : ℕ) (x : ℝ) :
+    (fun y : AddCircle p ↦ b • y)^[j] (x : AddCircle p) =
+      (((b : ℝ) ^ j * x : ℝ) : AddCircle p) := by
+  rw [smul_iterate_apply, ← AddCircle.coe_nsmul, nsmul_eq_mul, Nat.cast_pow]
 
 /-- A rational number reduces to zero in `ℚ/ℤ` exactly when it is an integer. -/
 theorem coe_eq_zero_iff_mem_one (q : ℚ) :

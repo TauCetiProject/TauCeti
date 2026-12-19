@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.Dynamics.Ergodic.AddCircleAdd
+import TauCeti.Dynamics.Ergodic.AddCircle.Add
 
 /-!
 # Worked example: irrational rotations have zero entropy
