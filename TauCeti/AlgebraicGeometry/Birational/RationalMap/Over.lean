@@ -307,8 +307,8 @@ theorem RationalMap.fromFunctionField_toPartialMapOver [IsIntegral X] (sX : X �
 theorem RationalMap.toPartialMapOver_eq_toPartialMap [IsReduced X] [Y.IsSeparated] [S.IsSeparated]
     (sX : X ⟶ S) (sY : Y ⟶ S) (f : X ⤏ Y) [f.IsOver sX sY] :
     f.toPartialMapOver sX sY = f.toPartialMap := by
-  have hdom : (f.toPartialMapOver sX sY).domain = f.toPartialMap.domain :=
-    (f.toPartialMapOver_domain sX sY).trans (f.domainOver_eq_domain sX sY)
+  have hdom : (f.toPartialMapOver sX sY).domain = f.toPartialMap.domain := by
+    rw [toPartialMapOver_domain, domainOver_eq_domain, toPartialMap_domain]
   refine (PartialMap.equiv_iff_of_domain_eq_of_isSeparated
     (terminal.from X) (terminal.from Y) hdom).mp ?_
   have h1 := toRationalMap_toPartialMapOver sX sY f

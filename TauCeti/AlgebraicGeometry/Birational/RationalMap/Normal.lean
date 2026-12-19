@@ -125,8 +125,8 @@ section InteriorIso
 
 variable {X' X S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
 
-/-- **Extension of an interior isomorphism across codimension two** (Deligne *Théorie de Hodge II*
-(3.2.5) (ii); Hacking–Keel Remark 2-2): given an `S`-isomorphism `e : U' ≅ U` between a nonempty
+/-- **Extension of an interior isomorphism across codimension two**.
+Given an `S`-isomorphism `e : U' ≅ U` between a nonempty
 open of `X'` and an open of `X`, with `X'` locally Noetherian normal integral and separated over
 `S`, and `X` universally closed, locally of finite type and separated over `S`, `e` extends to an
 `S`-morphism `φExt : V' ⟶ X` on an open `V' ≥ U'` whose complement has codimension at least two,
