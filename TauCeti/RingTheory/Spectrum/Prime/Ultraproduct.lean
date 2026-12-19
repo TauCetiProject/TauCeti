@@ -107,7 +107,8 @@ theorem continuous_piUltrafilter : Continuous (piUltrafilter (B := B)) := by
   have h : (piUltrafilter (B := B)) ⁻¹' {u : Ultrafilter ι | s ∈ u} =
       basicOpen (s.piecewise (1 : ∀ i, B i) 0) := by
     ext p
-    exact mem_piUltrafilter_iff p s
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, SetLike.mem_coe, mem_basicOpen,
+      mem_piUltrafilter_iff]
   rw [h]
   exact (basicOpen _).isOpen
 
@@ -216,6 +217,6 @@ theorem connectedComponent_eq_fiber_piUltrafilter [∀ i, IsDomain (B i)]
   · let L := Localization (Submonoid.eventuallyOne (p.piUltrafilter : Filter ι) B)
     have hr := range_comap_eventuallyOne (B := B) p.piUltrafilter L
     rw [← hr]
-    exact (isPreconnected_range (continuous_comap _)).subset_connectedComponent (by rw [hr]; rfl)
+    exact (isPreconnected_range (continuous_comap _)).subset_connectedComponent (by simp [hr])
 
 end PrimeSpectrum

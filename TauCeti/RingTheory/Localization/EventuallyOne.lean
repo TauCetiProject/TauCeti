@@ -247,6 +247,20 @@ theorem Localization.eventuallyOneMap_algebraMap (x : ∀ i, B i) :
         ((RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom B i)) x) :=
   IsLocalization.map_eq (Submonoid.eventuallyOne_le_comap_pi l f) x
 
+/-- Identity maps on the factors induce the identity on the reduced product. -/
+@[simp]
+theorem Localization.eventuallyOneMap_id :
+    Localization.eventuallyOneMap l (fun i ↦ RingHom.id (B i)) = RingHom.id _ :=
+  RingHom.ext fun x ↦ IsLocalization.map_id (M := Submonoid.eventuallyOne l B) x
+
+/-- The induced map on reduced products respects coordinatewise composition. -/
+theorem Localization.eventuallyOneMap_comp {D : ι → Type*} [∀ i, CommSemiring (D i)]
+    (g : ∀ i, C i →+* D i) :
+    Localization.eventuallyOneMap l (fun i ↦ (g i).comp (f i)) =
+      (Localization.eventuallyOneMap l g).comp (Localization.eventuallyOneMap l f) :=
+  (IsLocalization.map_comp_map (Q := Localization (Submonoid.eventuallyOne l C))
+    (Submonoid.eventuallyOne_le_comap_pi l f) (Submonoid.eventuallyOne_le_comap_pi l g)).symm
+
 end
 
 /-- At the pure filter the reduced product is the selected factor, with evaluation
