@@ -245,19 +245,6 @@ private theorem proj_mk_apply (hs : IsHorizontalSectionOn A s U) :
     ∀ b ∈ U, proj (⟨s b⟩ : WithHorizontalLeafTopology A) = b :=
   hs.proj_apply
 
-omit [PrincipalBundle G P] [IB.Boundaryless] in
-/-- The right translate `s b · g` of a horizontal local section lies over `b`. -/
-private theorem proj_mk_op_smul (hs : IsHorizontalSectionOn A s U) {b : B} (hb : b ∈ U) (g : G) :
-    proj (⟨op g • s b⟩ : WithHorizontalLeafTopology A) = b := by
-  simp [ManifoldTotalSpace.proj_smul, hs.proj_apply b hb]
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IB.Boundaryless] in
-/-- A point of the fibre over a point `b₀` of `U` lies over `U`. -/
-private theorem proj_coe_mem {b₀ : B} (hb₀ : b₀ ∈ U)
-    (z : (proj ⁻¹' {b₀} : Set (WithHorizontalLeafTopology A))) :
-    proj (z : WithHorizontalLeafTopology A) ∈ U :=
-  (proj_coe_fiber z).symm ▸ hb₀
-
 omit [IB.Boundaryless] in
 /-- The coordinate `TauCeti.PrincipalBundle.sectionCoord` in the parallel trivialization of a
 horizontal local section `s` is constant, equal to `g`, on the plaque of `b ↦ s b · g`
@@ -286,31 +273,6 @@ private theorem eventually_sectionCoord_eq (hA : IsConnectionForm A) (hU : IsOpe
     (mem_image_sectionCoord hs hx)]
   rintro _ ⟨b, hb, rfl⟩
   exact sectionCoord_mk_op_smul hs hb _
-
-omit [IB.Boundaryless] in
-/-- The fibre over a point of the domain of a horizontal local section is discrete for the leaf
-topology: each of its points is the only one on its plaque. -/
-private theorem discreteTopology_fiber (hA : IsConnectionForm A) (hU : IsOpen U)
-    (hs : IsHorizontalSectionOn A s U) {b₀ : B} (hb₀ : b₀ ∈ U) :
-    DiscreteTopology (proj ⁻¹' {b₀} : Set (WithHorizontalLeafTopology A)) := by
-  refine discreteTopology_iff_isOpen_singleton.2 fun z ↦ ?_
-  have hz := proj_coe_fiber z
-  refine ⟨_, isOpen_image_mk hU (hs.op_smul hA hU
-    (sectionCoord proj_eq_proj_iff (proj_mk_apply hs) (z : WithHorizontalLeafTopology A))),
-    Set.ext fun w ↦ ?_⟩
-  have hw := proj_coe_fiber w
-  simp only [mem_preimage, mem_singleton_iff]
-  refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ ?_⟩
-  swap
-  · subst h
-    exact mem_image_sectionCoord hs (proj_coe_mem hb₀ w)
-  obtain ⟨b, hb, hbw⟩ := h
-  rw [← hbw] at hw ⊢
-  have hbb₀ : b = b₀ := (proj_mk_op_smul hs hb _).symm.trans hw
-  subst hbb₀
-  have h := op_sectionCoord_smul proj_eq_proj_iff (proj_mk_apply hs) (proj_coe_mem hb z)
-  rw [hz] at h
-  exact h
 
 end Coord
 
@@ -354,48 +316,34 @@ private theorem continuous_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
   simpa [hs.proj_apply b hb.1] using hb.2
 
 /-- Over the domain `U` of a horizontal local section `s`, the total space of a flat connection is,
-for the leaf topology, the disjoint union of the plaques of the right translates `b ↦ s b · g`:
-the map `x ↦ (π x, s b₀ · g(x))`, with `g(x)` the coordinate of `x` in the parallel trivialization
-of `s`, identifies the part over `U` with `U` times the discrete fibre over `b₀`. -/
+for the leaf topology, the disjoint union of the plaques of the right translates `b ↦ s b · g`: with
+`G` discrete, the parallel trivialization `x ↦ (π x, g(x))` of `s`
+(`Continuous.actionTrivializationOfSection`), with `g(x)` the coordinate of `x`, is a homeomorphism
+over `U`, since the coordinate is locally constant and each translate is continuous. -/
 private theorem isEvenlyCovered_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {U : Set B} (hU : IsOpen U)
     {s : B → ManifoldTotalSpace G P} (hs : IsHorizontalSectionOn A s U) {b₀ : B} (hb₀ : b₀ ∈ U) :
     IsEvenlyCovered (proj : WithHorizontalLeafTopology A → B) b₀
       ((proj : WithHorizontalLeafTopology A → B) ⁻¹' {b₀}) := by
   have hcont := continuous_proj hβ hA hF
-  let c := sectionCoord proj_eq_proj_iff (proj_mk_apply hs)
-  have hz (z : (proj ⁻¹' {b₀} : Set (WithHorizontalLeafTopology A))) :
-      op (c z) • s b₀ = (z : WithHorizontalLeafTopology A).val := by
-    simpa [proj_coe_fiber z] using
-      congrArg val (op_sectionCoord_smul proj_eq_proj_iff (proj_mk_apply hs) (proj_coe_mem hb₀ z))
-  have := discreteTopology_fiber hA hU hs hb₀
-  refine ⟨this, U, hb₀, hU, hU.preimage hcont, ⟨{
-    toFun x := (⟨proj x.val, x.property⟩, ⟨⟨op (c x.val) • s b₀⟩, proj_mk_op_smul hs hb₀ _⟩)
-    invFun y := ⟨⟨op (c y.2.val) • s y.1.val⟩, by
-      rw [mem_preimage, proj_mk_op_smul hs y.1.property]; exact y.1.property⟩
-    left_inv x := Subtype.ext (ext ?_)
-    right_inv y := Prod.ext (Subtype.ext (proj_mk_op_smul hs y.1.property _))
-      (Subtype.ext (ext ?_))
-    continuous_toFun := ?_
-    continuous_invFun := ?_ }, fun _ ↦ rfl⟩⟩
-  · dsimp only [c]
-    rw [sectionCoord_mk_op_smul hs hb₀]
-    exact congrArg val (op_sectionCoord_smul proj_eq_proj_iff (proj_mk_apply hs) x.property)
-  · dsimp only [c]
-    rw [sectionCoord_mk_op_smul hs y.1.property]
-    exact hz y.2
-  · refine ((hcont.comp continuous_subtypeVal).subtype_mk _).prodMk
-      (continuous_iff_continuousAt.2 fun x ↦ ?_)
-    -- The coordinate is locally constant, so the second component is.
-    refine (continuousAt_const (y := (⟨⟨op (c x.val) • s b₀⟩,
-      proj_mk_op_smul hs hb₀ _⟩ : ((proj : WithHorizontalLeafTopology A → B) ⁻¹' {b₀})))).congr ?_
-    filter_upwards [(continuous_subtypeVal.tendsto x).eventually
-      (eventually_sectionCoord_eq hA hU hs x.property)] with y hy
-    exact Subtype.ext (ext (by simp only [c, hy]))
-  · refine continuous_prod_of_discrete_right.2 fun z ↦ ?_
-    refine Continuous.subtype_mk ?_ _
-    exact (continuousOn_mk hA hU (hs.op_smul hA hU (c z))).comp_continuous
-      continuous_subtypeVal fun b ↦ b.property
+  have horbit := proj_eq_proj_iff (A := A)
+  have hfree : ∀ b ∈ U, ∀ g : G, op g • (⟨s b⟩ : WithHorizontalLeafTopology A) = ⟨s b⟩ → g = 1 :=
+    fun _ _ _ ↦ eq_one_of_op_smul_eq
+  have hsec := proj_mk_apply hs
+  have hloc (x : WithHorizontalLeafTopology A) (hx : proj x ∈ U) :
+      ∀ᶠ y in 𝓝 x, sectionCoord horbit hsec y = sectionCoord horbit hsec x :=
+    eventually_sectionCoord_eq hA hU hs hx
+  have hsmul (g : G) := continuousOn_mk hA hU (hs.op_smul hA hU g)
+  -- The trivialization has fibre `G` with the discrete topology, not the topology of the Lie group,
+  -- so the facts above, stated for the Lie group `G`, are established first.
+  let _ : TopologicalSpace G := ⊥
+  have _ : DiscreteTopology G := ⟨rfl⟩
+  refine (IsEvenlyCovered.of_trivialization
+    (t := hcont.actionTrivializationOfSection horbit hU hfree hsec
+      (fun x hx ↦ (continuousAt_const.congr ((hloc x hx).mono fun _ ↦ Eq.symm)).continuousWithinAt)
+      (continuousOn_prod_of_discrete_right.2 fun g ↦ (hsmul g).mono fun _ hb ↦ hb.1))
+    ?_).to_isEvenlyCovered_preimage
+  exact (hcont.baseSet_actionTrivializationOfSection horbit hU hfree hsec _ _).symm ▸ hb₀
 
 /-- **The projection of a flat connection is a covering map for the leaf topology.** Over the
 domain `U` of a horizontal local section `s` through a point over `b₀`, the total space is the
