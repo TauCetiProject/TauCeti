@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Model
 public import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Symplectic.Coadjoint.Transversal
 
@@ -61,7 +62,7 @@ equivariant, `μ_Y [g, a, v] ∈ O` exactly when `f (a, v) ∈ O`. The values
 `𝔤 · ν` of `O` at `ν` only in `ν`, because `𝔨` and the image of `j` lie in `𝔤_ν`
 (`coe_mem_stabilizer_coadjointRepresentation`, `TauCeti.Lie.groupLieAlgebraMap_mem_lieAnnihilator`);
 an embedded orbit meets such a slice near `ν` only at `ν`
-(`Module.Dual.eventually_eq_of_mem_range_orbitMap_of_sub_mem`,
+(`Module.Dual.eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem`,
 `eventually_localModelMap_eq_of_mem_range_orbitMap`). Bates and Lerman likewise work with a locally
 closed orbit `O` (p. 8).
 
@@ -187,7 +188,7 @@ let the orbit map `[g] ↦ Ad*_g ν`, read in a basis `b` of `𝔤`, be a topolo
 The values `f (a, v) - ν = a ∘ P + μ_V(v) ∘ R` lie in the subspace `S` of the `λ` with
 `λ ξ = λ (ι (R ξ))` whenever `P ξ = 0`, which meets the tangent space `𝔤 · ν` of `O` only in `0`,
 because `𝔨` and `j(𝔪)` lie in `𝔤_ν`. So near `ν` the slice `ν + S` meets `O` only at `ν`
-(`Module.Dual.eventually_eq_of_mem_range_orbitMap_of_sub_mem`). -/
+(`Module.Dual.eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem`). -/
 theorem eventually_localModelMap_eq_of_mem_range_orbitMap
     [I.Boundaryless] {κ : Type*} (b : Module.Basis κ ℝ (GroupLieAlgebra I G))
     (hO : IsEmbedding fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer
@@ -218,19 +219,16 @@ theorem eventually_localModelMap_eq_of_mem_range_orbitMap
     LinearMap.congr_fun (localModelMap_comp_eq_add_linearActionMomentMap hω hμ z) r
   -- `K` fixes `ν`, so `𝔨` lies in `𝔤_ν`.
   have hι (r : GroupLieAlgebra 𝓘(ℝ, F) K) (ζ : GroupLieAlgebra I G) : ν' ⁅ι r, ζ⁆ = 0 := by
-    have h := LinearMap.congr_fun ((mem_lieAnnihilator _ _).1
+    simpa using LinearMap.congr_fun ((mem_lieAnnihilator _ _).1
       (Lie.groupLieAlgebraMap_mem_lieAnnihilator (φ := K.subtype) hKν r)) ζ
-    rwa [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero] at h
-  -- The subspace `S = {λ | λ ξ = λ (ι (R ξ)) whenever P ξ = 0}`.
-  let S : Submodule ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) :=
-    { carrier := {l | ∀ ξ, P' ξ = 0 → l ξ = l (ι (R' ξ))}
-      add_mem' := fun ha hb ξ hξ ↦ by
-        rw [LinearMap.add_apply, LinearMap.add_apply, ha ξ hξ, hb ξ hξ]
-      zero_mem' := fun _ _ ↦ rfl
-      smul_mem' := fun c l hl ξ hξ ↦ by
-        rw [LinearMap.smul_apply, LinearMap.smul_apply, hl ξ hξ] }
+  -- The subspace `S` of the covectors `λ` with `λ ξ = λ (ι (R ξ))` whenever `P ξ = 0`: the
+  -- annihilator of the vectors `ξ - ι (R ξ)` with `P ξ = 0`.
+  let S := ((LinearMap.ker P').map (LinearMap.id - (ι : _ →ₗ[ℝ] _) ∘ₗ R')).dualAnnihilator
+  have hS (l : Module.Dual ℝ (GroupLieAlgebra I G)) :
+      l ∈ S ↔ ∀ ξ, P' ξ = 0 → l ξ = l (ι (R' ξ)) := by
+    simp [S, Submodule.mem_dualAnnihilator, sub_eq_zero]
   -- It contains `f (a, v) - ν = a ∘ P + μ_V(v) ∘ R`, since `f (a, v) ∘ ι = ν ∘ ι + μ_V(v)`.
-  have hfS (z : StrongDual ℝ 𝔪 × V) : φ z - ν' ∈ S := fun ξ hξ ↦ by
+  have hfS (z : StrongDual ℝ 𝔪 × V) : φ z - ν' ∈ S := (hS _).2 fun ξ hξ ↦ by
     rw [LinearMap.sub_apply, LinearMap.sub_apply, hφι, hφ, hξ, map_zero, add_zero]
     ring
   -- The values of `f` tend to `f 0 = ν` at `0`.
@@ -238,15 +236,16 @@ theorem eventually_localModelMap_eq_of_mem_range_orbitMap
     have hc : Continuous fun z i ↦ φ z (b i) :=
       continuous_pi fun i ↦ (contDiff_localModelMap ωV ν P R).continuous.clm_apply continuous_const
     simpa only [φ, localModelMap_zero] using hc.tendsto 0
-  have hev := Module.Dual.eventually_eq_of_mem_range_orbitMap_of_sub_mem b hO (S := S) ?hS hlim
+  have hev := Module.Dual.eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem b
+    hO (S := S) ?hS hlim
   case hS =>
     -- `S` meets `𝔤 · ν` only in `0`: `⁅ξ, ν⁆` vanishes on `𝔨` and on `j(𝔪)`.
     intro ξ h
     refine LinearMap.ext fun η ↦ ?_
     have hηP : P' (η - j (P' η)) = 0 := by rw [map_sub, hj', sub_self]
     rw [LinearMap.zero_apply, show η = j (P' η) + (η - j (P' η)) from (add_sub_cancel _ _).symm,
-      map_add, h _ hηP, Module.Dual.lie_apply, Module.Dual.lie_apply, ← lie_skew ξ, ← lie_skew ξ,
-      map_neg, map_neg, neg_neg, neg_neg, hjν', hι, add_zero]
+      map_add, (hS _).1 h _ hηP]
+    simp only [Module.Dual.lie_apply_eq_apply_lie, hjν', hι, add_zero]
   filter_upwards [hev] with z hz hzO
   exact ContinuousLinearMap.coe_injective (hz hzO (hfS z))
 

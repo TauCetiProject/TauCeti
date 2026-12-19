@@ -328,8 +328,7 @@ theorem groupLieAlgebraMap_mem_lieAnnihilator {F HK : Type*} [NormedAddCommGroup
   have h := mvfderiv_comp_apply_of_eq (1 : K)
     ((contMDiff_coadjointRepresentation_apply ν η).mdifferentiableAt (by simp)) hφ (map_one φ) ξ
   rw [hconst, mvfderiv_const] at h
-  rw [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero, ← lie_skew, map_neg, neg_eq_zero,
-    MonoidHom.groupLieAlgebraMap_apply]
+  rw [Module.Dual.lie_apply_eq_apply_lie, LinearMap.zero_apply, MonoidHom.groupLieAlgebraMap_apply]
   simpa using (h.trans (mvfderiv_coadjointRepresentation_apply_one ν η _)).symm
 
 /-! ### Covectors of an invariant form -/

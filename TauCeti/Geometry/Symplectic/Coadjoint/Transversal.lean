@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Coadjoint.Orbit
+import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Subgroup.Quotient
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Transversal
@@ -23,9 +24,9 @@ the rate `⁅ξ, ν⁆`. Let `S ⊆ 𝔤*` be a subspace that meets `𝔤 · ν`
 If the orbit map is a topological embedding, which for a σ-compact group happens exactly when `O`
 is locally closed in `𝔤*` (`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`), then
 near `ν` the orbit meets the affine slice `ν + S` only at `ν`
-(`Module.Dual.eventually_eq_of_mem_range_orbitMap_of_sub_mem`): for covectors `φ x` tending to
-`ν`, eventually `φ x ∈ O` and `φ x - ν ∈ S` force `φ x = ν`. This is the general fact that an
-embedded image meets a transverse affine subspace in an isolated point
+(`Module.Dual.eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem`):
+for covectors `φ x` tending to `ν`, eventually `φ x ∈ O` and `φ x - ν ∈ S` force `φ x = ν`. This
+is the general fact that an embedded image meets a transverse affine subspace in an isolated point
 (`Topology.IsEmbedding.eventually_eq_of_sub_mem`), applied to the orbit map read in a basis of
 `𝔤`. Local closedness of `O` is what makes the slice meet `O` near `ν` in only one point, rather
 than in a sequence of points of `O` accumulating at `ν` from far along the orbit.
@@ -36,8 +37,8 @@ Marle–Guillemin–Sternberg normal form: the momentum map of the local model t
 
 ## Main results
 
-* `Module.Dual.eventually_eq_of_mem_range_orbitMap_of_sub_mem`: an embedded coadjoint orbit meets a
-  transverse affine slice through `ν` only at `ν`, near `ν`.
+* `Module.Dual.eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem`: an embedded
+  coadjoint orbit meets a transverse affine slice through `ν` only at `ν`, near `ν`.
 
 ## References
 
@@ -66,7 +67,8 @@ orbit map `[g] ↦ Ad*_g ν`, read in a basis `b` of `𝔤`, be a topological em
 a subspace of `𝔤*` containing no nonzero vector `⁅ξ, ν⁆` of the tangent space `𝔤 · ν` of the orbit.
 If covectors `φ x` tend to `ν` along a filter, then eventually `φ x` lies on the orbit of `ν` with
 `φ x - ν ∈ S` only when `φ x = ν`. -/
-theorem eventually_eq_of_mem_range_orbitMap_of_sub_mem (b : Basis κ ℝ (GroupLieAlgebra I G))
+theorem eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem
+    (b : Basis κ ℝ (GroupLieAlgebra I G))
     (hO : IsEmbedding fun o : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν ↦
       fun i ↦ (coadjointRepresentation ℝ I G).orbitMap ν o (b i))
     {S : Submodule ℝ (Module.Dual ℝ (GroupLieAlgebra I G))}
@@ -88,8 +90,7 @@ theorem eventually_eq_of_mem_range_orbitMap_of_sub_mem (b : Basis κ ℝ (GroupL
     ext η
     rw [hμ.differential_apply,
       mvfderiv_orbitMap_coadjointRepresentation_apply_fundamentalVectorField,
-      Representation.orbitMap_mk, map_one, one_apply_eq_self, Module.Dual.lie_apply,
-      ← lie_skew, map_neg]
+      Representation.orbitMap_mk, map_one, one_apply_eq_self, Module.Dual.lie_apply_eq_apply_lie]
   -- So no nonzero tangent vector at `x₀` is carried into `S`.
   have hd (v : TangentSpace
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) x₀) :
