@@ -55,6 +55,8 @@ cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `TauCeti.RatFunc.
 * `TauCeti.Place.IsWeierstrassCoordinates.divisorClass_pointDifference_translationHom_smul`: the
   translation by `c` moves a place `Q` of degree one to the place `σ_c(Q)` with
   `[Q - σ_c(Q)] = c`.
+* `TauCeti.Place.IsWeierstrassCoordinates.translationHom_smul_eq_self_iff`: only the identity
+  translation fixes a place of degree one.
 * `TauCeti.IsEllipticFunctionField.exists_injective_monoidHom_degreeClass_ker`: over a perfect
   field, `Cl⁰(F)` embeds into `Aut(F / k)` as a normal subgroup of finite index.
 * `TauCeti.IsEllipticFunctionField.infinite_algEquiv`: over a perfect field, an elliptic function
@@ -193,6 +195,20 @@ theorem divisorClass_pointDifference_translationHom_smul
     ← pointEquivDegreeZeroDivisorClass_degreeZeroClassGroupEquivPoint, ← hPt, ← sub_sub_cancel R Pt,
     Affine.val_pointEquivDegreeZeroDivisorClass_sub, ← hσ, hR]
   simp only [T, WeilDivisor.pointDifference, map_sub, WeilDivisor.domCongr_ofPoint]
+
+/-- A translation of an elliptic function field fixes a rational place exactly when its
+degree-zero divisor class is zero, written multiplicatively as `1`. -/
+@[simp]
+theorem translationHom_smul_eq_self_iff {Q : Place k F} (hQ : Q.degree = 1)
+    (c : Multiplicative (Divisor.degreeClass hF).ker) :
+    h.translationHom hF hP c • Q = Q ↔ c = 1 := by
+  constructor
+  · intro hc
+    have heq := h.divisorClass_pointDifference_translationHom_smul hF hP c hQ
+    rw [hc, WeilDivisor.pointDifference_self, map_zero] at heq
+    exact Multiplicative.toAdd.injective (Subtype.ext heq.symm)
+  · rintro rfl
+    simp
 
 end Place.IsWeierstrassCoordinates
 
