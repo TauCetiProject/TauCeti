@@ -99,12 +99,15 @@ need only be mapped into themselves. -/
 theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     (F E M : IntermediateField K L) (hFE : F ≤ E) (hEM : E ≤ M)
     (σ : L ≃ₐ[K] L) (hE : E.map σ.toAlgHom ≤ E) (hM : M.map σ.toAlgHom ≤ M)
-    {C c : ℝ} (hC : 1 ≤ C) (hc : 0 ≤ c)
+    {C c : ℝ} (hc : 0 ≤ c)
     (htrace : ∀ x ∈ M, ‖normalizedTrace E L x‖ ≤ C * ‖x‖)
     (hbelow : ∀ w ∈ E, normalizedTrace F L w = 0 → ‖w‖ ≤ c * ‖σ w - w‖)
     (habove : ∀ w ∈ M, normalizedTrace E L w = 0 → ‖w‖ ≤ c * ‖σ w - w‖)
     {x : L} (hx : x ∈ M) (h0 : normalizedTrace F L x = 0) :
     ‖x‖ ≤ C * c * ‖σ x - x‖ := by
+  have h1 : normalizedTrace E L (1 : L) = 1 := by
+    simpa only [map_one] using Algebra.normalizedTrace_algebraMap_apply_eq_self E L (1 : E)
+  have hC : 1 ≤ C := by simpa only [h1, norm_one, mul_one] using htrace 1 (one_mem M)
   let w : L := normalizedTrace E L x
   let y := x - w
   let z := σ x - x
@@ -148,12 +151,17 @@ step needs no trace norm bound: its kernel already has the assumed inverse bound
 theorem norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
     (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom ≤ E n)
-    (C : ℕ → ℝ) (hC : ∀ n, 1 ≤ C n) {c : ℝ} (hc : 0 ≤ c)
+    (C : ℕ → ℝ) {c : ℝ} (hc : 0 ≤ c)
     (htrace : ∀ n x, x ∈ E (n + 2) → ‖normalizedTrace (E (n + 1)) L x‖ ≤ C n * ‖x‖)
     (hinv : ∀ n x, x ∈ E (n + 1) → normalizedTrace (E n) L x = 0 →
       ‖x‖ ≤ c * ‖σ x - x‖) :
     ∀ n x, x ∈ E (n + 1) → normalizedTrace (E 0) L x = 0 →
       ‖x‖ ≤ (c * ∏ j ∈ Finset.range n, C j) * ‖σ x - x‖ := by
+  have hC (n : ℕ) : 1 ≤ C n := by
+    have h1 : normalizedTrace (E (n + 1)) L (1 : L) = 1 := by
+      simpa only [map_one] using
+        Algebra.normalizedTrace_algebraMap_apply_eq_self (E (n + 1)) L (1 : E (n + 1))
+    simpa only [h1, norm_one, mul_one] using htrace n 1 (one_mem (E (n + 2)))
   intro n
   induction n with
   | zero =>
@@ -167,7 +175,7 @@ theorem norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     have hstep := (E 0).norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
       (E (n + 1)) (E (n + 2)) (hmono (n + 1).zero_le) (hmono (n + 1).le_succ)
       σ (hE (n + 1)) (hE (n + 2))
-      (hC n) (hc.trans hcP) (htrace n) ih (fun y hy hy0 ↦ (hinv (n + 1) y hy hy0).trans
+      (hc.trans hcP) (htrace n) ih (fun y hy hy0 ↦ (hinv (n + 1) y hy hy0).trans
         (mul_le_mul_of_nonneg_right hcP (norm_nonneg _))) hx h0
     refine hstep.trans_eq ?_
     rw [Finset.prod_range_succ]
@@ -179,7 +187,7 @@ estimate on the trace kernel of the union of an invariant tower. -/
 theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_prod_le
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
     (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom ≤ E n)
-    (C : ℕ → ℝ) (hC : ∀ n, 1 ≤ C n) {c : ℝ} (hc : 0 ≤ c) {B : ℝ}
+    (C : ℕ → ℝ) {c : ℝ} (hc : 0 ≤ c) {B : ℝ}
     (hB : ∀ n, (∏ j ∈ Finset.range n, C j) ≤ B)
     (htrace : ∀ n x, x ∈ E (n + 2) → ‖normalizedTrace (E (n + 1)) L x‖ ≤ C n * ‖x‖)
     (hinv : ∀ n x, x ∈ E (n + 1) → normalizedTrace (E n) L x = 0 →
@@ -187,7 +195,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_prod_le
     (h0 : normalizedTrace (E 0) L x = 0) :
     ‖x‖ ≤ (c * B) * ‖σ x - x‖ := by
   obtain ⟨n, hn⟩ := hx
-  exact (norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero E hmono σ hE C hC hc
+  exact (norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero E hmono σ hE C hc
     htrace hinv n x (hmono n.le_succ hn) h0).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hB n) hc) (norm_nonneg _))
 
@@ -204,7 +212,7 @@ theorem norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summab
     (h0 : normalizedTrace (E 0) L x = 0) :
     ‖x‖ ≤ (c * q ^ (∑' n, δ n)) * ‖σ x - x‖ := by
   refine norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_prod_le E hmono σ hE
-    (fun n ↦ q ^ δ n) (fun n ↦ Real.one_le_rpow hq (hδ0 n)) hc (fun n ↦ ?_) htrace hinv hx h0
+    (fun n ↦ q ^ δ n) hc (fun n ↦ ?_) htrace hinv hx h0
   rw [← Real.rpow_sum_of_pos (zero_lt_one.trans_le hq)]
   exact Real.rpow_le_rpow_of_exponent_le hq (hδ.sum_le_tsum _ (fun j _ ↦ hδ0 j))
 

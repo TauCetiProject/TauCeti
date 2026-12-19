@@ -303,9 +303,8 @@ theorem sum_pow_apply_eq_mul_normalizedTrace (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] 
   have htr : Algebra.trace (K m) (K (m + 1)) y = (p : K m) * normalizedTrace (K m) Ω x := by
     rw [normalizedTrace_eq_normalizedTrace_succ p m hx,
       normalizedTrace_eq_of_finiteDimensional_apply, finrank_succ, smul_eq_mul]
-    change Algebra.trace (K m) (K (m + 1)) y =
-      (p : K m) * ((p : K m)⁻¹ * Algebra.trace (K m) (K (m + 1)) y)
-    rw [← mul_assoc, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero), one_mul]
+    have hpK : (p : K m) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+    simp only [y, ← mul_assoc, mul_inv_cancel₀ hpK, one_mul]
   calc
     ∑ i ∈ Finset.range p, (τ ^ i) x =
         algebraMap (K (m + 1)) Ω (∑ i ∈ Finset.range p, (ρ ^ i) y) := by
@@ -387,12 +386,12 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
     ring
   have htrace (k : ℕ) (y : Ω) (hy : y ∈ E (k + 2)) :
       ‖normalizedTrace (E (k + 1)) Ω y‖ ≤ (p : ℝ) ^ δ k * ‖y‖ := by
-    have hy' : y ∈ K (n + k + 1 + 1) := by
-      simpa only [E, ← Nat.add_assoc] using hy
-    change ‖normalizedTrace (K (n + (k + 1))) Ω y‖ ≤
-      (p : ℝ) ^ ((p : ℝ) ^ (n + k + 2))⁻¹ * ‖y‖
-    rw [← Nat.add_assoc n k 1, show n + k + 2 = n + k + 1 + 1 by omega]
-    exact norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy'
+    have hk : n + (k + 1) + 1 = n + k + 2 := by omega
+    have hy' : y ∈ K (n + (k + 1) + 1) := by
+      simpa only [E, hk, Nat.add_assoc] using hy
+    have ht := norm_normalizedTrace_le_of_mem_succ p (n + (k + 1)) hy'
+    rw [hk] at ht
+    simpa only [E, δ] using ht
   have hinv (k : ℕ) (y : Ω) (hy : y ∈ E (k + 1))
       (hy0 : normalizedTrace (E k) Ω y = 0) : ‖y‖ ≤ (p : ℝ) * ‖σ y - y‖ := by
     have hy' : y ∈ K (n + k + 1) := by simpa only [E, ← Nat.add_assoc] using hy
