@@ -442,22 +442,11 @@ theorem le_average_toSphere_of_laplacian_nonneg [Nontrivial E] {x₀ : E}
 private lemma mul_le_setIntegral_ball_of_laplacian_nonneg_zero [Nontrivial E]
     (hf : ContDiffOn ℝ 2 f (ball (0 : E) R)) (hfc : ContinuousOn f (closedBall (0 : E) R))
     (hΔ : ∀ x ∈ ball (0 : E) R, 0 ≤ Δ f x) :
-    μ.real (ball (0 : E) R) * f 0 ≤ ∫ x in ball (0 : E) R, f x ∂μ := by
-  have hcont : ContinuousOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1) *
-      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere) (Icc 0 R) :=
-    (continuousOn_pow _).mul hfc.integral_toSphere_smul
-  rw [setIntegral_ball_zero_eq_integral_Ioo ((hfc.integrableOn_compact
-      (isCompact_closedBall _ _)).mono_set ball_subset_closedBall),
-    ← integral_Ioo_pow_mul_toSphere_real_univ,
-    mul_assoc, ← integral_mul_const]
-  have hpow : IntegrableOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) (Ioo 0 R) :=
-    (continuous_pow _).integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  refine setIntegral_mono_on (hpow.mul_const _)
-    ((hcont.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self) measurableSet_Ioo
-    fun s hs ↦ mul_le_mul_of_nonneg_left ?_ (pow_nonneg hs.1.le _)
-  exact mul_le_integral_toSphere_of_laplacian_nonneg_zero
-    (hf.mono (ball_subset_ball hs.2.le)) (hfc.mono (closedBall_subset_closedBall hs.2.le))
-    (fun x hx ↦ hΔ x (ball_subset_ball hs.2.le hx)) hs.1.le
+    μ.real (ball (0 : E) R) * f 0 ≤ ∫ x in ball (0 : E) R, f x ∂μ :=
+  mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere hfc fun _ hs ↦
+    mul_le_integral_toSphere_of_laplacian_nonneg_zero
+      (hf.mono (ball_subset_ball hs.2.le)) (hfc.mono (closedBall_subset_closedBall hs.2.le))
+      (fun x hx ↦ hΔ x (ball_subset_ball hs.2.le hx)) hs.1.le
 
 /-- **The sub-mean-value inequality on balls.** If `f` is `C²` on the ball `ball x₀ R`,
 continuous on its closure, and has nonnegative Laplacian on the ball, then the measure of the ball
@@ -513,31 +502,17 @@ private lemma mul_setIntegral_ball_le_of_laplacian_nonneg_zero [Nontrivial E]
     (hΔ : ∀ x ∈ ball (0 : E) R, 0 ≤ Δ f x) :
     μ.toSphere.real univ * ∫ x in ball (0 : E) R, f x ∂μ ≤
       μ.real (ball (0 : E) R) * ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere := by
-  have hcont : ContinuousOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1) *
-      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere) (Icc 0 R) :=
-    (continuousOn_pow _).mul hfc.integral_toSphere_smul
-  have hpow : IntegrableOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) (Ioo 0 R) :=
-    (continuous_pow _).integrableOn_Icc.mono_set Ioo_subset_Icc_self
   -- In polar coordinates, every sphere integral below the radius `R` is at most the last one.
-  have hle : ∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1) *
-        ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere ≤
-      ∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1) *
-        ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere :=
-    setIntegral_mono_on ((hcont.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self)
-      (hpow.mul_const _) measurableSet_Ioo fun s hs ↦ mul_le_mul_of_nonneg_left
-        (integral_toSphere_le_of_laplacian_nonneg_zero hf hfc hΔ hs.1.le hs.2.le)
-        (pow_nonneg hs.1.le _)
-  rw [integral_mul_const] at hle
-  rw [setIntegral_ball_zero_eq_integral_Ioo ((hfc.integrableOn_compact
-      (isCompact_closedBall _ _)).mono_set ball_subset_closedBall),
-    ← integral_Ioo_pow_mul_toSphere_real_univ]
-  simp only [smul_eq_mul]
-  calc μ.toSphere.real univ * ∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1) *
-        ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere
-      ≤ μ.toSphere.real univ * ((∫ s in Ioo 0 R, s ^ (Module.finrank ℝ E - 1)) *
-        ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere) :=
-        mul_le_mul_of_nonneg_left hle measureReal_nonneg
-    _ = _ := by ring
+  have h := setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le (μ := μ)
+    (c := (μ.toSphere.real univ)⁻¹ * ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere) hfc
+    fun s hs ↦ by
+      rw [mul_inv_cancel_left₀ μ.toSphere_real_univ_pos.ne']
+      exact integral_toSphere_le_of_laplacian_nonneg_zero hf hfc hΔ hs.1.le hs.2.le
+  calc μ.toSphere.real univ * ∫ x in ball (0 : E) R, f x ∂μ
+      ≤ μ.toSphere.real univ * (μ.real (ball (0 : E) R) * ((μ.toSphere.real univ)⁻¹ *
+        ∫ θ : sphere (0 : E) 1, f (R • (θ : E)) ∂μ.toSphere)) :=
+        mul_le_mul_of_nonneg_left h measureReal_nonneg
+    _ = _ := by rw [mul_left_comm, mul_inv_cancel_left₀ μ.toSphere_real_univ_pos.ne']
 
 /-- **The integral over a ball is bounded by the sphere integral.** If `f` is `C²` on the ball
 `ball x₀ R`, continuous on its closure, and has nonnegative Laplacian on the ball, then the total
