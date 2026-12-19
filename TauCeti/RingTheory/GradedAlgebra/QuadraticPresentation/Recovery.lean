@@ -138,6 +138,36 @@ theorem quadraticCoverEquiv_apply (x : (integerLengthGrading R).quadraticCover) 
   unfold quadraticCoverEquiv
   exact presentationEvalEquiv_apply ..
 
+-- Keep the nested cover type out of the simp index. The base and generator maps distinguish
+-- the two rules.
+/-- The inverse sends a base element to the degree-zero copy of the base. -/
+@[simp]
+theorem quadraticCoverEquiv_symm_base (s : S) :
+    DFunLike.coe (F := no_index _) (β := no_index _)
+      (AlgEquiv.symm (A₁ := no_index _) (quadraticCoverEquiv R)) (base R s) =
+      (integerLengthGrading R).quadraticCoverBase
+        ⟨base R s, by
+          have h := base_mem_lengthPiece_zero R s
+          rw [← integerLengthGrading_piece_natCast] at h
+          exact h⟩ := by
+  apply (quadraticCoverEquiv R).symm_apply_eq.mpr
+  refine ((quadraticCoverEquiv_apply R _).trans ?_).symm
+  exact quadraticCoverEval_base ..
+
+/-- The inverse sends a generator to its class in the canonical cover. -/
+@[simp]
+theorem quadraticCoverEquiv_symm_ι (v : V) :
+    DFunLike.coe (F := no_index _) (β := no_index _)
+      (AlgEquiv.symm (A₁ := no_index _) (quadraticCoverEquiv R)) (ι R v) =
+      (integerLengthGrading R).quadraticCoverGenerator
+        ⟨ι R v, by
+          have h := ι_mem_lengthPiece_one R v
+          rw [← integerLengthGrading_piece_natCast] at h
+          exact h⟩ := by
+  apply (quadraticCoverEquiv R).symm_apply_eq.mpr
+  refine ((quadraticCoverEquiv_apply R _).trans ?_).symm
+  exact quadraticCoverEval_generator ..
+
 /-- The cover equivalence preserves and reflects tensor length. -/
 theorem quadraticCoverEquiv_mem_lengthPiece_iff {n : ℕ}
     {x : (integerLengthGrading R).quadraticCover} :
