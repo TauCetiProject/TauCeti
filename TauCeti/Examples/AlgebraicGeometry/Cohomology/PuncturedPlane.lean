@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Module.Opens
 public import TauCeti.AlgebraicGeometry.Cohomology.PuncturedPlane
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Column
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.Topology.Sheaves.Functors
 
 /-!
@@ -108,9 +109,7 @@ theorem nontrivial_H_zero_rightDerived_one_puncturedPlane :
   let f := (puncturedAffineSpace R (Fin 2)).hom
   let 𝒪 := SheafOfModules.unit (puncturedAffineSpace R (Fin 2)).left.ringCatSheaf
   have : ((Scheme.Modules.pushforward f).obj 𝒪).IsQuasicoherent :=
-    (SheafOfModules.isQuasicoherent (Spec (.of R)).ringCatSheaf).prop_of_iso
-      (f.higherDirectImageZeroIso.app 𝒪)
-      (f.isQuasicoherent_higherDirectImage 𝒪 0)
+    Scheme.Modules.isQuasicoherent_pushforward 𝒪 f
   have : Nontrivial ((Sheaf.functorH _ 1).obj ((SheafOfModules.toSheaf _).obj 𝒪)) :=
     nontrivial_cohomology_one_puncturedPlane (R := R)
   -- the underlying abelian sheaf of `f_* 𝒪` is, by definition, the direct image of the abelian
