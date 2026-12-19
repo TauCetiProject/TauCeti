@@ -36,6 +36,9 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
 * `MonoidAlgebra.coeff_tensorEquiv_tmul`, with its additive version: under Mathlib's
   `MonoidAlgebra.tensorEquiv R : R[M] ⊗[R] R[N] ≃ₗ[R] R[M × N]`, the coefficient of `x ⊗ y` at
   `(m, n)` is `x(m) y(n)`.
+* `MonoidAlgebra.tensorEquiv_tmul` and `MonoidAlgebra.commute_mapDomainRingHom_inl_inr`: for
+  monoids `M` and `N`, `x ⊗ y` is the product of the images of `x` and `y` under `M → M × N` and
+  `N → M × N`, which commute.
 * `MonoidAlgebra.scalarTensorEquiv_one_tmul` and
   `MonoidAlgebra.scalarTensorEquiv_comp_includeRight`, with their additive versions: Mathlib's
   base change `S ⊗[R] R[M] ≃ₐ[S] S[M]`, restricted to `1 ⊗ R[M]`, is the coefficient change
@@ -95,6 +98,39 @@ theorem coeff_tensorEquiv_tmul {R M N : Type*} [CommSemiring R] (x : MonoidAlgeb
     (tensorEquiv R (x ⊗ₜ y)).coeff g = x.coeff g.1 * y.coeff g.2 := by
   obtain ⟨m, n⟩ := g
   simp [finsuppTensorFinsupp'_apply_apply]
+
+section Mul
+
+variable {R M N : Type*} [CommSemiring R] [Monoid M] [Monoid N]
+
+/-- The images of `R[M]` and `R[N]` in `R[M × N]`, under `M → M × N` and `N → M × N`, commute. -/
+theorem commute_mapDomainRingHom_inl_inr (x : MonoidAlgebra R M) (y : MonoidAlgebra R N) :
+    Commute (mapDomainRingHom R (MonoidHom.inl M N) x)
+      (mapDomainRingHom R (MonoidHom.inr M N) y) := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x₁ x₂ h₁ h₂ => rw [map_add]; exact h₁.add_left h₂
+  | single m r =>
+    induction y using induction_linear with
+    | zero => simp
+    | add y₁ y₂ h₁ h₂ => rw [map_add]; exact h₁.add_right h₂
+    | single n s => simp [Commute, SemiconjBy, mul_comm r]
+
+/-- Under `MonoidAlgebra.tensorEquiv`, `x ⊗ y ∈ R[M × N]` is the product of the images of `x` under
+`M → M × N` and of `y` under `N → M × N`. -/
+theorem tensorEquiv_tmul (x : MonoidAlgebra R M) (y : MonoidAlgebra R N) :
+    tensorEquiv R (x ⊗ₜ y) =
+      mapDomainRingHom R (MonoidHom.inl M N) x * mapDomainRingHom R (MonoidHom.inr M N) y := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x₁ x₂ h₁ h₂ => rw [add_tmul, map_add, h₁, h₂, map_add, add_mul]
+  | single m r =>
+    induction y using induction_linear with
+    | zero => simp
+    | add y₁ y₂ h₁ h₂ => rw [tmul_add, map_add, h₁, h₂, map_add, mul_add]
+    | single n s => simp
+
+end Mul
 
 variable {R M : Type*} [CommSemiring R] [CommMonoid M] (S : Type*) [CommSemiring S] [Algebra R S]
 
