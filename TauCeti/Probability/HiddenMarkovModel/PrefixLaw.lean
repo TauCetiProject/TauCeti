@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.HiddenMarkovModel.Forward
 public import TauCeti.Probability.HiddenMarkovModel.PathLaw
 public import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The finite-dimensional laws of a hidden Markov model
@@ -58,6 +59,10 @@ namespace TauCeti
 
 namespace HMM
 
+/-- Clamping the value of `i : Fin (n + 1)` to `n` returns `i`. -/
+private theorem clamp_val_self {n : ℕ} (i : Fin (n + 1)) : Fin.clamp i n = i :=
+  Fin.ext (by simp [i.is_le])
+
 variable {S Y : Type*} [MeasurableSpace S] [Countable S] [DiscreteMeasurableSpace S]
   [MeasurableSpace Y] (M : HMM S Y)
 
@@ -73,6 +78,12 @@ theorem emitPiKernel_apply {ι : Type*} [Fintype ι] (x : ι → S) :
 
 instance (ι : Type*) [Fintype ι] : IsMarkovKernel (M.emitPiKernel ι) :=
   ⟨fun x ↦ by rw [emitPiKernel_apply]; infer_instance⟩
+
+omit [Countable S] [DiscreteMeasurableSpace S] in
+/-- The observation record up to time `n` is measurable. -/
+private theorem measurable_obsRecord (n : ℕ) :
+    Measurable fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).2 := by
+  fun_prop
 
 /-- The probability that the states up to time `n` are `x` and the observations lie in the box
 `univ.pi C`. -/
@@ -116,7 +127,8 @@ private theorem jointLaw_states_obs_pi (n : ℕ) (x : Fin (n + 1) → S) {C : Fi
       (x (Fin.last (n + 1))) * M.emitKernel (x (Fin.last (n + 1))) (C (Fin.last (n + 1))))
       fun z hz ↦ by
         rw [Kernel.comap_apply, pairKernel_apply_singleton_prod _ _ _ (hC _),
-          show (z (Fin.last n)).1 = x (Fin.last n).castSucc from congrFun hz.1 (Fin.last n)]]
+          (by simpa [Fin.init] using congrFun hz.1 (Fin.last n) :
+            (z (Fin.last n)).1 = x (Fin.last n).castSucc)]]
     rw [setLIntegral_const, Measure.map_apply (by fun_prop) hA]
     simp only [A, preimage_inter, preimage_preimage]
     rw [ih (Fin.init x) (C := Fin.init C) fun i ↦ hC _]
@@ -133,7 +145,7 @@ theorem jointLaw_restrict_map_obs (n : ℕ) (x : Fin (n + 1) → S) :
         (fun ω (i : Fin (n + 1)) ↦ (ω i).2) =
       (M.init (x 0) * ∏ i : Fin n, M.trans (x i.castSucc) (x i.succ)) •
         M.emitPiKernel (Fin (n + 1)) x := by
-  have hO : Measurable fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).2 := by fun_prop
+  have hO := measurable_obsRecord (S := S) (Y := Y) n
   have hbox (C : Fin (n + 1) → Set Y) (hC : ∀ i, MeasurableSet (C i)) :
       (M.jointLaw.restrict ((fun ω (i : Fin (n + 1)) ↦ (ω i).1) ⁻¹' {x})).map
           (fun ω (i : Fin (n + 1)) ↦ (ω i).2) (univ.pi C) =
@@ -156,7 +168,7 @@ theorem jointLaw_states_obs_apply (n : ℕ) (x : Fin (n + 1) → S) {B : Set (Fi
         (fun ω (i : Fin (n + 1)) ↦ (ω i).2) ⁻¹' B) =
       M.init (x 0) * (∏ i : Fin n, M.trans (x i.castSucc) (x i.succ)) *
         M.emitPiKernel (Fin (n + 1)) x B := by
-  have hO : Measurable fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).2 := by fun_prop
+  have hO := measurable_obsRecord (S := S) (Y := Y) n
   rw [inter_comm, ← Measure.restrict_apply (hO hB), ← Measure.map_apply hO hB,
     jointLaw_restrict_map_obs, smul_apply, smul_eq_mul]
 
@@ -169,19 +181,22 @@ theorem jointLaw_map_prefix (n : ℕ) :
   set X := fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).1
   set O := fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).2
   have hX : Measurable X := by fun_prop
-  have hO : Measurable O := by fun_prop
+  have hO : Measurable O := measurable_obsRecord n
   ext A hA
   -- Split the event according to the value of the state record.
-  have hsplit : (fun ω ↦ (X ω, O ω)) ⁻¹' A = ⋃ x, X ⁻¹' {x} ∩ O ⁻¹' (Prod.mk x ⁻¹' A) := by
-    ext ω
-    simp
-  rw [Measure.map_apply (hX.prodMk hO) hA, hsplit, measure_iUnion
-      (fun x x' hxx' ↦ Disjoint.mono inter_subset_left inter_subset_left
-        ((disjoint_singleton.2 hxx').preimage X))
-      fun x ↦ ((measurableSet_singleton x).preimage hX).inter (hO (measurable_prodMk_left hA)),
-    Measure.compProd_apply hA, lintegral_countable']
+  rw [Measure.map_apply (hX.prodMk hO) hA,
+    ← tsum_measure_inter_preimage_singleton (μ := M.jointLaw) hX, Measure.compProd_apply hA,
+    lintegral_countable']
   refine tsum_congr fun x ↦ ?_
-  rw [jointLaw_states_obs_apply M n x (measurable_prodMk_left hA), Measure.map_apply hX
+  have hset : (fun ω ↦ (X ω, O ω)) ⁻¹' A ∩ X ⁻¹' {x} = X ⁻¹' {x} ∩ O ⁻¹' (Prod.mk x ⁻¹' A) := by
+    ext ω
+    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff]
+    constructor
+    · rintro ⟨h, rfl⟩
+      exact ⟨rfl, h⟩
+    · rintro ⟨rfl, h⟩
+      exact ⟨h, rfl⟩
+  rw [hset, jointLaw_states_obs_apply M n x (measurable_prodMk_left hA), Measure.map_apply hX
     (measurableSet_singleton x), ← inter_univ (X ⁻¹' {x}), ← preimage_univ (f := O),
     jointLaw_states_obs_apply M n x MeasurableSet.univ, measure_univ, mul_one, mul_comm]
 
@@ -211,10 +226,9 @@ theorem jointLaw_prefix_apply [SigmaFinite M.ref] (n : ℕ) (x : ℕ → S)
   rw [pi_withDensity _ fun i ↦ (M.measurable_dens _).coe_nnreal_ennreal, withDensity_apply _ hB,
     ← lintegral_const_mul _ (by fun_prop)]
   refine setLIntegral_congr_fun hB fun w _ ↦ ?_
-  have hclamp (i : Fin (n + 1)) : Fin.clamp i n = i := Fin.ext (by simp [i.is_le])
   rw [jointDensity_eq_prod, ← Fin.prod_univ_eq_prod_range (fun t ↦ M.trans (x t) (x (t + 1))),
     ← Fin.prod_univ_eq_prod_range (fun t ↦ (M.dens (x t) (w (Fin.clamp t n)) : ℝ≥0∞))]
-  simp [hclamp]
+  simp [clamp_val_self]
 
 /-- The probability that the state at time `n` is `s` and the observations up to time `n` lie in a
 measurable set `B` is the integral over `B` of the forward variable at `s`, with respect to the
@@ -226,29 +240,25 @@ theorem jointLaw_state_obs_eq_lintegral_forward [SigmaFinite M.ref] (n : ℕ) (s
   set X := fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).1
   set O := fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).2
   have hX : Measurable X := by fun_prop
-  have hO : Measurable O := by fun_prop
   -- Split the event according to the states before time `n`.
-  have hsplit : (fun ω : ℕ → S × Y ↦ (ω n).1) ⁻¹' {s} ∩ O ⁻¹' B =
-      ⋃ x : Fin n → S, X ⁻¹' {Fin.snoc x s} ∩ O ⁻¹' B := by
-    ext ω
-    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_iUnion]
-    constructor
-    · rintro ⟨h, hω⟩
-      refine ⟨Fin.init (X ω), ?_, hω⟩
-      conv_lhs => rw [← Fin.snoc_init_self (X ω)]
-      simp [X, h]
-    · rintro ⟨x, h, hω⟩
-      exact ⟨by simpa [X] using congrFun h (Fin.last n), hω⟩
-  rw [hsplit, measure_iUnion
-      (fun x x' hxx' ↦ Disjoint.mono inter_subset_left inter_subset_left
-        ((disjoint_singleton.2 fun h ↦ hxx' (by simpa using congrArg Fin.init h)).preimage X))
-      fun x ↦ ((measurableSet_singleton _).preimage hX).inter (hO hB)]
+  rw [← tsum_measure_inter_preimage_singleton (μ := M.jointLaw) (a := fun ω ↦ Fin.init (X ω))
+    (by fun_prop)]
   simp_rw [forward_eq_tsum]
   rw [lintegral_tsum fun x ↦ (M.measurable_jointDensity_clamp _ n).aemeasurable]
   refine tsum_congr fun x ↦ ?_
-  have hclamp (i : Fin (n + 1)) : Fin.clamp i n = i := Fin.ext (by simp [i.is_le])
-  rw [← jointLaw_prefix_apply M n _ hB]
-  simp [X, O, hclamp]
+  have hset : (fun ω : ℕ → S × Y ↦ (ω n).1) ⁻¹' {s} ∩ O ⁻¹' B ∩
+      (fun ω ↦ Fin.init (X ω)) ⁻¹' {x} = X ⁻¹' {Fin.snoc x s} ∩ O ⁻¹' B := by
+    ext ω
+    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff]
+    constructor
+    · rintro ⟨⟨h, hω⟩, rfl⟩
+      refine ⟨?_, hω⟩
+      conv_lhs => rw [← Fin.snoc_init_self (X ω)]
+      simp [X, h]
+    · rintro ⟨h, hω⟩
+      exact ⟨⟨by simpa [X] using congrFun h (Fin.last n), hω⟩, by simp [h]⟩
+  rw [hset, ← jointLaw_prefix_apply M n _ hB]
+  simp [X, O, clamp_val_self]
 
 /-- **The density of the observations.** For a σ-finite reference measure, the observations up to
 time `n` have density `w ↦ M.likelihood (fun i ↦ w (Fin.clamp i n)) n` with respect to the product
@@ -258,20 +268,14 @@ theorem jointLaw_map_obs [SigmaFinite M.ref] (n : ℕ) :
       (Measure.pi fun _ ↦ M.ref).withDensity
         fun w ↦ M.likelihood (fun i ↦ w (Fin.clamp i n)) n := by
   ext B hB
-  have hO : Measurable fun (ω : ℕ → S × Y) (i : Fin (n + 1)) ↦ (ω i).2 := by fun_prop
-  -- Split the event according to the state at time `n`.
-  have hsplit : (fun ω (i : Fin (n + 1)) ↦ (ω i).2) ⁻¹' B =
-      ⋃ s, (fun ω : ℕ → S × Y ↦ (ω n).1) ⁻¹' {s} ∩ (fun ω (i : Fin (n + 1)) ↦ (ω i).2) ⁻¹' B := by
-    ext ω
-    simp
+  have hO := measurable_obsRecord (S := S) (Y := Y) n
   simp_rw [Measure.map_apply hO hB, withDensity_apply _ hB, likelihood_def]
-  rw [hsplit, measure_iUnion
-      (fun s s' hss' ↦ Disjoint.mono inter_subset_left inter_subset_left
-        ((disjoint_singleton.2 hss').preimage _))
-      fun s ↦ ((measurableSet_singleton s).preimage (by fun_prop)).inter (hO hB),
+  -- Split the event according to the state at time `n`.
+  rw [← tsum_measure_inter_preimage_singleton (μ := M.jointLaw)
+      (a := fun ω : ℕ → S × Y ↦ (ω n).1) (by fun_prop),
     lintegral_tsum fun s ↦ (by fun_prop : Measurable fun w : Fin (n + 1) → Y ↦
       M.forward (fun i ↦ w (Fin.clamp i n)) n s).aemeasurable]
-  exact tsum_congr fun s ↦ M.jointLaw_state_obs_eq_lintegral_forward n s hB
+  exact tsum_congr fun s ↦ by rw [inter_comm, M.jointLaw_state_obs_eq_lintegral_forward n s hB]
 
 /-- The likelihood of the observations up to time `n` is finite for almost every observation record,
 with respect to the product of the reference measures. -/
