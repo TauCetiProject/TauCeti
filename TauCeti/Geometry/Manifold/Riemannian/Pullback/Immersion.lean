@@ -274,6 +274,19 @@ theorem isContinuousRiemannianBundle_immersionMetric
     isContMDiffRiemannianBundle_immersionMetric (n := 0) (by simpa using hf) hinj
   exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
 
+/-- A `C¹` map with injective differential into a manifold with a continuous Riemannian metric
+induces a continuous Riemannian bundle. -/
+theorem isContinuousRiemannianBundle_immersionMetric
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y)] {f : M → N}
+    (hf : ContMDiff I J 1 f) (hinj : ∀ x, Function.Injective (mfderiv I J f x)) :
+    letI := immersionMetric f hinj
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) := by
+  let := immersionMetric f hinj
+  let : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    isContMDiffRiemannianBundle_immersionMetric (n := 0) (by simpa using hf) hinj
+  exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
+
 end Regularity
 
 /-! ### Identity, composition and maps preserving inner products -/
