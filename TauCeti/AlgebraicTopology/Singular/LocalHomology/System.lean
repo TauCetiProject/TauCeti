@@ -422,8 +422,11 @@ theorem localHomologySingletonIntAddEquiv_apply [T1Space M] {E : Type*} [NormedA
       ((hF ▸ singularHomologyComplSingletonFinrankIso N
         (chartAt E z ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)
         ⟨mem_chart_source E z, mem_univ _⟩ : localHomology N {z} d ≅ N).hom a).down := by
-  simp [localHomologySingletonIntAddEquiv, localHomologySingletonLinearEquiv,
-    ChartedSpace.chartAt_ofFinrankEq, AddEquiv.ulift, Equiv.ulift]
+  have ulift_apply : ⇑(AddEquiv.ulift : ULift.{w} ℤ ≃+ ℤ) = ULift.down := Equiv.ulift_apply
+  simp only [localHomologySingletonIntAddEquiv, AddEquiv.trans_apply, ulift_apply,
+    localHomologySingletonLinearEquiv, ChartedSpace.chartAt_ofFinrankEq,
+    LinearEquiv.trans_refl, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
+  rw [Iso.toLinearEquiv_apply]
 
 /-- The local class of `μ` at a point `x` of a set `S` is the restriction to `x` of the image of
 `μ` in the local homology `Hₖ(M, M ∖ S; N)` along `S`. -/
