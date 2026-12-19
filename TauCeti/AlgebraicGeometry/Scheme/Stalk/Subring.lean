@@ -62,6 +62,14 @@ theorem coe_stalkSubringEquiv_apply (x : X) (a : X.presheaf.stalk x) :
       algebraMap (X.presheaf.stalk x) X.functionField a :=
   (rfl)
 
+/-- The stalk embedding sends a germ to the corresponding rational function. -/
+@[simp↓]
+theorem coe_stalkSubringEquiv_germ {U : X.Opens} [Nonempty U] {x : X} (hx : x ∈ U)
+    (r : Γ(X, U)) :
+    ((X.stalkSubringEquiv x (X.presheaf.germ U x hx r) : X.stalkSubring x) : X.functionField) =
+      X.germToFunctionField U r := by
+  rw [coe_stalkSubringEquiv_apply, algebraMap_germ_eq_germToFunctionField]
+
 /-- Applying `algebraMap 𝒪_{X,x} k(X)` after `(X.stalkSubringEquiv x).symm` is coercion. -/
 @[simp]
 theorem algebraMap_stalkSubringEquiv_symm (x : X) (a : X.stalkSubring x) :

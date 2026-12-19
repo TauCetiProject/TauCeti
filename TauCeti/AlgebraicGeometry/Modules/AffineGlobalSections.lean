@@ -271,7 +271,7 @@ def _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv
   AddEquiv.refl _
 
 /-- The additive comparison on affine global sections preserves the underlying element. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_eq_id
+theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_apply
     {A : CommRingCat.{u}} (P : (Spec A).Modules)
     (x : (moduleSpecΓFunctor (R := A)).obj P) :
     (P.moduleSpecΓAddEquiv x : (moduleSpecΓFunctor (R := A)).obj P) = x :=

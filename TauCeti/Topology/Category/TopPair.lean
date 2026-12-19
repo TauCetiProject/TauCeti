@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Category.TopCat.Monoidal
 public import Mathlib.Topology.Category.TopPair
+public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Topology.Category.TopCat.Fiber
 
 /-!
@@ -34,6 +35,10 @@ subspaces is continuous because subspaces are embedded. Every pair `P = (X, A)` 
 the identity of `X`, to the pair of `X` and the range of its embedding (`TopPair.isoOfSubsetRange`),
 and a map of pairs `P ⟶ (Y, B)` factors through this isomorphism as the map of pairs induced by its
 ambient map (`TopPair.isoOfSubsetRange_hom_comp_ofSubsetMap`).
+
+Maps of pairs `f : P ⟶ Q` and `g : Q ⟶ P` that are inverse to each other up to homotopy of pairs
+give homotopy equivalences of the ambient spaces (`TopPair.homotopyEquivFst`) and of the subspaces
+(`TopPair.homotopyEquivSnd`), with forward maps the components of `f`.
 
 The disjoint union `TopPair.sigma P = (Σ i, Xᵢ, Σ i, Aᵢ)` of a family of pairs `P i = (Xᵢ, Aᵢ)`,
 with the inclusions `TopPair.sigmaι P i` of the summands, is the coproduct of the family in
@@ -451,6 +456,47 @@ lemma isoOfSubsetRange_hom_comp_ofSubsetMap (φ : P ⟶ ofSubset B) :
     exact ofSubsetMap_fst_apply _ _ x
 
 end isIso
+
+section homotopyEquiv
+
+variable {P Q : TopPair.{u}} (f : P ⟶ Q) (g : Q ⟶ P) (H : Homotopic (f ≫ g) (𝟙 P))
+  (K : Homotopic (g ≫ f) (𝟙 Q))
+
+/-- Maps of pairs that are inverse to each other up to homotopy of pairs give a homotopy
+equivalence of the ambient spaces, with forward map the ambient component of `f`. -/
+def homotopyEquivFst : ContinuousMap.HomotopyEquiv P.fst Q.fst where
+  toFun := (Hom.fst f).hom
+  invFun := (Hom.fst g).hom
+  left_inv := ⟨H.some.fst⟩
+  right_inv := ⟨K.some.fst⟩
+
+/-- The forward map of `TopPair.homotopyEquivFst f g H K` is the ambient component of `f`. -/
+@[simp]
+lemma homotopyEquivFst_toFun : (homotopyEquivFst f g H K).toFun = (Hom.fst f).hom := (rfl)
+
+/-- The inverse map of `TopPair.homotopyEquivFst f g H K` is the ambient component of `g`. -/
+@[simp]
+lemma homotopyEquivFst_symm_toFun : (homotopyEquivFst f g H K).symm.toFun = (Hom.fst g).hom :=
+  (rfl)
+
+/-- Maps of pairs that are inverse to each other up to homotopy of pairs give a homotopy
+equivalence of the subspaces, with forward map the subspace component of `f`. -/
+def homotopyEquivSnd : ContinuousMap.HomotopyEquiv P.snd Q.snd where
+  toFun := (Hom.snd f).hom
+  invFun := (Hom.snd g).hom
+  left_inv := ⟨H.some.snd⟩
+  right_inv := ⟨K.some.snd⟩
+
+/-- The forward map of `TopPair.homotopyEquivSnd f g H K` is the subspace component of `f`. -/
+@[simp]
+lemma homotopyEquivSnd_toFun : (homotopyEquivSnd f g H K).toFun = (Hom.snd f).hom := (rfl)
+
+/-- The inverse map of `TopPair.homotopyEquivSnd f g H K` is the subspace component of `g`. -/
+@[simp]
+lemma homotopyEquivSnd_symm_toFun : (homotopyEquivSnd f g H K).symm.toFun = (Hom.snd g).hom :=
+  (rfl)
+
+end homotopyEquiv
 
 section sigma
 

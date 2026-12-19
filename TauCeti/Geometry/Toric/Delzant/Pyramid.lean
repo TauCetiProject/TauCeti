@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Join
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
+public import TauCeti.Geometry.Toric.Delzant.Face.Quotient
 public import TauCeti.Geometry.Toric.Delzant.Edge
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -52,7 +53,9 @@ the coordinates `⟨·, b (k + 1)⟩`
 (`MeasureTheory.Measure.volume_prod_convexJoin_singleton_singleton_prod`,
 `TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`): the lattice distance of the apex
 from the hyperplane of the facet times the lattice-normalized volume of the facet, divided by the
-rank.
+rank. When the vectors `b (k + 1)` map to an integral basis of the quotient lattice `N ⧸ ℤ u j`,
+this `vol(F j)` is the lattice-normalized volume of `F j` presented as a polyhedron of that
+quotient lattice (`TauCeti.Toric.volume_image_facetFace_eq_dualMeasure`).
 
 **Polygons.** In rank two the facet `F j` through a vertex `v`, at which the facets `j` and `m`
 meet, is the edge `[v, w]` from `v` to the other end `w = v + t ε_m` of the edge leaving `v` off
@@ -73,6 +76,9 @@ times the lattice distance of the apex from its line.
 * `TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`: the pyramid over a facet with
   apex at lattice distance `d` from its hyperplane has volume `d vol(F j) / (n + 1)` in rank
   `n + 1`, with `vol(F j)` the volume of the facet in the dual coordinates of its hyperplane.
+* `TauCeti.Toric.volume_image_facetFace_eq_dualMeasure`: that volume of the facet, read in the
+  coordinates `⟨·, b (k + 1)⟩` of its hyperplane, is the lattice-normalized volume of the facet
+  presented in the quotient lattice `N ⧸ ℤ u j`.
 * `TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`: in rank two, the pyramid over an
   edge of lattice length `t`, with apex at lattice distance `d` from the line of the edge, has area
   `d t / 2`.
@@ -363,6 +369,36 @@ theorem dualMeasure_convexJoin_facetFace_eq_mul_volume {n : ℕ} (hi : IsIntegra
           (measurableSet_image_facetFace hi b hb)
       _ = ENNReal.ofReal (|x₀ (i (u j)) - c j| / (n + 1)) * volume (G '' F) := by
         rw [hL, finrank_fin_fun, abs_sub_comm]
+
+omit [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] in
+variable {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {i' : N' →+ V'} {f : N →+ N'} {g : V →L[ℝ] V'} {j : ι} in
+/-- **The volume of a facet.** Present the facet `F j` in a quotient lattice `i' : N' →+ V'` as in
+`TauCeti.Toric.facetFace_eq_image_facetPolyhedron`, with `f (u j) = 0`, `g ∘ i = i' ∘ f` and a
+point `x₀` on `F j`. Let `b` be an integral basis of `N` indexed by `Fin (n + 1)` whose last
+vectors `b (k + 1)` map under `f` to an integral basis `b'` of `N'`. Read in the coordinates
+`⟨·, b (k + 1)⟩` of its hyperplane, `F j` has Lebesgue measure equal to the lattice-normalized
+volume of its quotient presentation. -/
+theorem volume_image_facetFace_eq_dualMeasure [Finite ι] [FiniteDimensional ℝ V']
+    [MeasurableSpace (StrongDual ℝ V')] [BorelSpace (StrongDual ℝ V')] {n : ℕ}
+    (hi' : IsIntegralLattice i') (b : Basis (Fin (n + 1)) ℤ N) (b' : Basis (Fin n) ℤ N')
+    (hb' : ∀ k, b' k = f (b k.succ)) (hfg : ∀ n, g (i n) = i' (f n)) (hf : f (u j) = 0)
+    (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun l ↦ i (u l)) '' {j}))
+    (hF : (facetFace i u c {j}).Nonempty) (hx₀ : x₀ (i (u j)) = c j) :
+    volume ((fun y (k : Fin n) ↦ y (i (b k.succ))) '' facetFace i u c {j}) =
+      hi'.dualMeasure (facetPolyhedron i' (fun m : faceFacets i u c {j} ↦ f (u m))
+        fun m ↦ c m - x₀ (i (u m))) := by
+  set E := (hi'.dualBasis b').equivFun
+  -- In the coordinates of `F j`, the point `x₀ + y ∘ g` is a translate of the dual coordinates
+  -- of `y` for `b'`.
+  have hcomp : (fun y : StrongDual ℝ V' ↦ fun k : Fin n ↦ (x₀ + y.comp g) (i (b k.succ))) =
+      (fun z ↦ (fun k : Fin n ↦ x₀ (i (b k.succ))) + z) ∘ E := by
+    ext y k
+    simp [E, hb', hfg]
+  rw [facetFace_eq_image_facetPolyhedron hfg (forall_mem_singleton.2 hf) hg hF
+      (forall_mem_singleton.2 hx₀), image_image, hcomp,
+    image_comp, image_add_left, measure_preimage_add,
+    ← hi'.dualMeasure_preimage_dualBasis_equivFun b', preimage_image_eq _ E.injective]
 
 namespace IsDelzant
 

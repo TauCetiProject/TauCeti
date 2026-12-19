@@ -244,23 +244,24 @@ theorem CommRingCat.Hom.moduleSpecΓPullback_one_tmul_eq {R S : CommRingCat.{u}}
   have hnat := ((Scheme.Modules.pullbackPushforwardAdjunction
     (Spec.map f)).unit.app N).moduleSpecΓAddEquiv_naturality (N.moduleSpecΓAddEquiv.symm x)
   dsimp only [Functor.id_obj] at hnat; rw [AddEquiv.apply_symm_apply] at hnat
-  exact (Scheme.Modules.moduleSpecΓAddEquiv_eq_id _ _).trans <|
+  exact (Scheme.Modules.moduleSpecΓAddEquiv_apply _ _).trans <|
     (f.moduleSpecΓPullback_app_one_tmul N (N.moduleSpecΓAddEquiv.symm x)).trans <|
-    (Scheme.Modules.moduleSpecΓAddEquiv_eq_id _ _).symm.trans <| hnat.trans
+    (Scheme.Modules.moduleSpecΓAddEquiv_apply _ _).symm.trans <| hnat.trans
     ((Scheme.Hom.pullbackSectionsLE_self (Spec.map f) N ⊤ x).trans
       (Scheme.Hom.pullbackSections_apply (Spec.map f) N ⊤ x)).symm
 
 /-- An isomorphism induces a surjection on sections over corresponding affine opens. -/
-theorem AlgebraicGeometry.Scheme.Hom.exists_pullbackSections_eq {X Y : Scheme.{u}} (e : Y ≅ X)
+theorem AlgebraicGeometry.Scheme.Hom.exists_pullbackSections_eq_of_isIso {X Y : Scheme.{u}}
+    (f : Y ⟶ X) [IsIso f]
     (M : X.Modules) [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
-    (t : Γ((Scheme.Modules.pullback e.hom).obj M, e.hom ⁻¹ᵁ U)) :
-    ∃ s : Γ(M, U), e.hom.pullbackSections M U s = t := by
-  have hV := hU.preimage_of_isIso e.hom
-  let := (e.hom.app U).hom.toAlgebra
-  obtain ⟨s, hs⟩ := (e.hom.pullbackSectionsEquiv M hU hV).surjective.comp
-    (TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Y, e.hom ⁻¹ᵁ U)
-      (ConcreteCategory.bijective_of_isIso (e.hom.app U)).2) t
-  exact ⟨s, (e.hom.pullbackSectionsEquiv_one_tmul M hU hV s).symm.trans hs⟩
+    (t : Γ((Scheme.Modules.pullback f).obj M, f ⁻¹ᵁ U)) :
+    ∃ s : Γ(M, U), f.pullbackSections M U s = t := by
+  have hV := hU.preimage_of_isIso f
+  let := (f.app U).hom.toAlgebra
+  obtain ⟨s, hs⟩ := (f.pullbackSectionsEquiv M hU hV).surjective.comp
+    (TensorProduct.mk_surjective Γ(X, U) Γ(M, U) Γ(Y, f ⁻¹ᵁ U)
+      (ConcreteCategory.bijective_of_isIso (f.app U)).2) t
+  exact ⟨s, (f.pullbackSectionsEquiv_one_tmul M hU hV s).symm.trans hs⟩
 
 namespace AlgebraicGeometry.Scheme.Hom
 

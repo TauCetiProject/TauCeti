@@ -430,7 +430,7 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
 
 /-- Over a nonempty affine open `U`, the canonical map from `Γ(E, U)` into the generic fiber `E_η`
 is injective. -/
-theorem sectionsToGenericFiber_injective_of_isAffineOpen (E : FiniteLocallyFreeSheaf X)
+private theorem sectionsToGenericFiber_injective_of_isAffineOpen (E : FiniteLocallyFreeSheaf X)
     (U : X.Opens)
     [Nonempty U] (hU : IsAffineOpen U) :
     Function.Injective (sectionsToGenericFiber E U) := by
@@ -478,12 +478,33 @@ def pullbackGenericSemilinear {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X) [IsD
       (g.functionFieldMap.hom a) (1 : Y.functionField) v).symm
 
 /-- `pullbackGenericSemilinear g E` acts via `genericFiberPullbackIso g E` on `1 ⊗ v`. -/
-@[simp]
 theorem pullbackGenericSemilinear_apply {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)
     [IsDominant g] (E : FiniteLocallyFreeSheaf X) (v : ((genericFiber X).obj E).obj) :
     pullbackGenericSemilinear g E v = (genericFiberPullbackIso g E).hom
       ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v) :=
   (rfl)
+
+private theorem sectionsToGenericFiber_eq_symm (E : FiniteLocallyFreeSheaf X)
+    (U : X.Opens) [Nonempty U] (s : Γ(E.obj, U)) :
+    (eqToHom (genericFiber_obj_obj E)).hom (sectionsToGenericFiber E U s) =
+      ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj
+        E.obj).moduleSpecΓAddEquiv.symm
+        ((X.fromSpecStalk (genericPoint X)).pullbackSectionsLE E.obj U ⊤
+          (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge s) :=
+  by
+    let N := (Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj
+    exact N.moduleSpecΓAddEquiv.injective
+      ((sectionsToGenericFiber_apply E U s).trans (AddEquiv.apply_symm_apply _ _).symm)
+
+private theorem moduleSpecΓAddEquiv_pullback_eqToHom {A : CommRingCat.{u}} {Y : Scheme.{u}}
+    (j : Spec A ⟶ Y) {M N : Y.Modules} (h : M = N)
+    (x : moduleSpecΓFunctor.obj ((Scheme.Modules.pullback j).obj M)) :
+    ((Scheme.Modules.pullback j).obj N).moduleSpecΓAddEquiv
+        ((eqToHom
+          (congrArg (moduleSpecΓFunctor.obj <| (Scheme.Modules.pullback j).obj ·) h)).hom x) =
+      (((Scheme.Modules.pullback j).map (eqToHom h)).app ⊤)
+        (((Scheme.Modules.pullback j).obj M).moduleSpecΓAddEquiv x) := by
+  rw [← Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality, eqToHom_map, eqToHom_map]
 
 /-- Pulling back a section over `U` to `V ≤ g ⁻¹ᵁ U` commutes with `pullbackGenericSemilinear`. -/
 theorem sectionsToGenericFiber_pullbackSectionsLE {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)
@@ -503,20 +524,10 @@ theorem sectionsToGenericFiber_pullbackSectionsLE {Y : Scheme.{u}} [IsIntegral Y
     (ConcreteCategory.bijective_of_isIso (eqToHom (genericFiber_obj_obj _))).1
   dsimp only [Function.comp_apply]
   rw [sectionsToGenericFiber_apply, pullbackGenericSemilinear_apply, genericFiberPullbackIso_hom]
-  have h1 : (eqToHom (genericFiber_obj_obj E)).hom (sectionsToGenericFiber E U s) =
-      N.moduleSpecΓAddEquiv.symm (jX.pullbackSectionsLE E.obj U ⊤ hpreU s) :=
-    N.moduleSpecΓAddEquiv.injective
-      ((sectionsToGenericFiber_apply E U s).trans (AddEquiv.apply_symm_apply _ _).symm)
   have hcomp_eq : moduleSpecΓFunctor.obj ((Scheme.Modules.pullback jY).obj
       ((Scheme.Modules.pullback g).obj E.obj)) = moduleSpecΓFunctor.obj M :=
     congrArg (moduleSpecΓFunctor.obj <| (Scheme.Modules.pullback jY).obj ·)
       (pullback_obj_obj g E).symm
-  -- Transport the pullback object equality through the comparison on global sections.
-  have hpb (x) : M.moduleSpecΓAddEquiv ((eqToHom hcomp_eq).hom x) =
-      (((Scheme.Modules.pullback jY).map (eqToHom (pullback_obj_obj g E).symm)).app ⊤)
-        (((Scheme.Modules.pullback jY).obj
-          ((Scheme.Modules.pullback g).obj E.obj)).moduleSpecΓAddEquiv x) := by
-    rw [← Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality, eqToHom_map, eqToHom_map]
   -- Combine the two transports at the target into the equality used above.
   have hassoc :
       ((ModuleCat.extendScalars g.functionFieldMap.hom).map (eqToHom (genericFiber_obj_obj E)) ≫
@@ -527,9 +538,11 @@ theorem sectionsToGenericFiber_pullbackSectionsLE {Y : Scheme.{u}} [IsIntegral Y
         g.functionFieldMap.moduleSpecΓPullback.app N ≫ moduleSpecΓFunctor.map (sq.hom.app E.obj) ≫
         eqToHom hcomp_eq := by simp only [Category.assoc, eqToHom_trans]
   have hstep1 := (ModuleCat.ExtendScalars.map_tmul g.functionFieldMap.hom
-    (eqToHom (genericFiber_obj_obj E)) (1 : Y.functionField) _).trans (congrArg _ h1)
+    (eqToHom (genericFiber_obj_obj E)) (1 : Y.functionField) _).trans
+      (congrArg _ (sectionsToGenericFiber_eq_symm E U s))
   have hrhs := (congrArg M.moduleSpecΓAddEquiv (ConcreteCategory.congr_hom hassoc _)).trans <|
-    (hpb _).trans <| congrArg _ <| ((sq.hom.app E.obj).moduleSpecΓAddEquiv_naturality _).trans <|
+    (moduleSpecΓAddEquiv_pullback_eqToHom jY (pullback_obj_obj g E).symm _).trans <|
+    congrArg _ <| ((sq.hom.app E.obj).moduleSpecΓAddEquiv_naturality _).trans <|
       congrArg _ <| (congrArg _ (congrArg _ hstep1)).trans
         (g.functionFieldMap.moduleSpecΓPullback_one_tmul_eq N _)
   refine Eq.trans ?_ hrhs.symm

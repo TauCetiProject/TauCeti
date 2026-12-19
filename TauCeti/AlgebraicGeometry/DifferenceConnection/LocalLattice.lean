@@ -33,19 +33,6 @@ universe u
 
 variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X}
 
-private theorem comm_of_genericFiber_map_eq {E F : RationalDifferenceConnection σ}
-    (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F)
-    {ψ : E.bundle ⟶ F.bundle} (hψ : (genericFiber X).map ψ = WithRationalHom.fiberMap f) :
-    (genericFiber X).map ψ ≫ F.connectionIso.hom =
-      E.connectionIso.hom ≫
-        (genericFiber X).map ((FiniteLocallyFreeSheaf.pullback σ.hom).map ψ) := by
-  apply ObjectProperty.hom_ext
-  change ((genericFiber X).map ψ).hom ≫ F.connectionIso.hom.hom =
-    E.connectionIso.hom.hom ≫
-      ((genericFiber X).map ((FiniteLocallyFreeSheaf.pullback σ.hom).map ψ)).hom
-  rw [← pullbackGenericMap_map σ.hom ψ, hψ]
-  exact (WithRationalHom.comm f).symm
-
 /-- A rational horizontal morphism extends (uniquely) to a regular horizontal morphism iff its
 generic-fiber map preserves local lattices at every point `x : X`. -/
 theorem existsUnique_toWithRationalHom_map_eq_iff_forall_point
@@ -83,16 +70,6 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_forall_codimensionOnePoint
     (existsUnique_map_genericFiber_eq_iff_forall_point _).symm.trans
       (existsUnique_map_genericFiber_eq_iff_forall_codimensionOnePoint hX _)
 
-private noncomputable def fiberIso {E F : RationalDifferenceConnection σ}
-    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
-    (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle :=
-  -- The inclusion keeps the underlying bundle definitionally unchanged.
-  ⟨WithRationalHom.fiberMap e.hom, WithRationalHom.fiberMap e.inv,
-   (WithRationalHom.fiberMap_comp (f := e.hom) (g := e.inv)).symm.trans <| by
-     rw [e.hom_inv_id, WithRationalHom.fiberMap_id]; rfl,
-   (WithRationalHom.fiberMap_comp (f := e.inv) (g := e.hom)).symm.trans <| by
-     rw [e.inv_hom_id, WithRationalHom.fiberMap_id]; rfl⟩
-
 /-- A rational horizontal isomorphism extends (uniquely) to a regular isomorphism iff its
 generic-fiber map carries each local lattice of `E.bundle` onto that of `F.bundle`. -/
 theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point
@@ -103,7 +80,8 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point
         (E.bundle.localLattice x).map
             ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
           F.bundle.localLattice x := by
-  refine Iff.trans ?_ (existsUnique_mapIso_genericFiber_eq_iff_forall_point (fiberIso e))
+  refine Iff.trans ?_ (existsUnique_mapIso_genericFiber_eq_iff_forall_point
+    (WithRationalHom.fiberIso e))
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨(forgetBundle σ).mapIso φ, Iso.ext <|
       (toWithRationalHom_map_fiberMap φ.hom).symm.trans (congrArg (fun α ↦
         WithRationalHom.fiberMap α.hom) hφ),
@@ -130,28 +108,9 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint
             ((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring (p : X))) =
           F.bundle.localLattice (p : X) :=
   (existsUnique_toWithRationalHom_mapIso_eq_iff_forall_point e).trans <|
-    (existsUnique_mapIso_genericFiber_eq_iff_forall_point (fiberIso e)).symm.trans
-      (existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint hX (fiberIso e))
-
-/-- The semilinear operator `Φ` of `E.toFrobeniusModule` is `A⁻¹ ∘ pullbackGenericSemilinear`. -/
-theorem toFrobeniusModule_frobenius_eq (E : RationalDifferenceConnection σ)
-    (v : ((genericFiber X).obj E.bundle).obj) :
-    E.toFrobeniusModule.obj.frobenius v =
-      E.connectionIso.inv.hom (pullbackGenericSemilinear σ.hom E.bundle v) := by
-  -- The tensor is over the function field map of σ.hom in both presentations.
-  rw [toFrobeniusModule_frobenius_apply, pullbackGenericSemilinear_apply]; rfl
-
-/-- The inverse connection undoes the connection on generic vectors. -/
-@[simp↓] theorem connectionIso_inv_hom_apply (E : RationalDifferenceConnection σ)
-    (v : ((genericFiber X).obj E.bundle).obj) :
-    E.connectionIso.inv.hom (E.connectionIso.hom.hom v) = v :=
-  ConcreteCategory.congr_hom (congrArg (·.hom) E.connectionIso.hom_inv_id) v
-
-/-- The connection undoes its inverse on the pullback generic fiber. -/
-@[simp↓] theorem connectionIso_hom_inv_apply (E : RationalDifferenceConnection σ)
-    (v : ((genericFiber X).obj ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle)).obj) :
-    E.connectionIso.hom.hom (E.connectionIso.inv.hom v) = v :=
-  ConcreteCategory.congr_hom (congrArg (·.hom) E.connectionIso.inv_hom_id) v
+    (existsUnique_mapIso_genericFiber_eq_iff_forall_point (WithRationalHom.fiberIso e)).symm.trans
+      (existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint hX
+        (WithRationalHom.fiberIso e))
 
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem connectionIso_inv_maps_localLattice_iff_frobenius
@@ -180,8 +139,8 @@ theorem connectionIso_maps_localLattice_iff_frobenius
   rw [mem_localLattice_pullback_iff]
   refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
   rw [toFrobeniusModule_frobenius_eq]
-  exact ⟨fun hu ↦ hu ▸ connectionIso_inv_hom_apply E v,
-    fun hu ↦ hu ▸ (connectionIso_hom_inv_apply E _).symm⟩
+  exact ⟨fun hu ↦ hu ▸ connectionIso_hom_inv_id_apply E v,
+    fun hu ↦ hu ▸ (connectionIso_inv_hom_id_apply E _).symm⟩
 
 /-- `A` identifies `localLattice x` with `localLattice (σ^* E) x` iff `Φ` maps
 `localLattice (σ x)` onto `localLattice x`. -/
@@ -207,11 +166,11 @@ theorem connectionIso_map_localLattice_eq_iff_frobenius
     rw [Set.image_subset_iff]
     refine Iff.trans ?_ (connectionIso_inv_maps_localLattice_iff_frobenius E x)
     refine ⟨fun h w hw ↦ ?_, fun h w hw ↦ ⟨E.connectionIso.inv.hom w, h w hw,
-      connectionIso_hom_inv_apply E w⟩⟩
+      connectionIso_inv_hom_id_apply E w⟩⟩
     obtain ⟨v, hv, hv_eq⟩ := h hw
     exact (show E.connectionIso.inv.hom w = v by
       rw [← hv_eq]
-      exact connectionIso_inv_hom_apply E v) ▸ hv
+      exact connectionIso_hom_inv_id_apply E v) ▸ hv
   rw [le_antisymm_iff, Set.Subset.antisymm_iff]
   exact (and_congr hle1 hle2).trans and_comm
 

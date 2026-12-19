@@ -65,7 +65,8 @@ For a singular matrix, `A * adj A = 0` says that the image of `adj A` lies in th
 
 Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` shows that if `ψ` kills
 every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
-(`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`).
+(`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`). Cramer's rule itself commutes with ring
+homomorphisms applied to the entries (`RingHom.map_cramer`, `RingHom.map_cramer_apply`).
 
 When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
 `Q.det` divides every entry of `Q.adjugate * X`
@@ -425,6 +426,19 @@ theorem map_det_eq_zero_of_map_mulVec_eq_zero {d S T : Type*} [CommRing S] [Comm
   have hmul : M.map ψ *ᵥ (ψ ∘ s) = 0 :=
     funext fun k ↦ (ψ.map_mulVec M s k).symm.trans (hMs k)
   exact (ψ.map_det M).trans (Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hmul hν)
+
+/-- Cramer's rule is compatible with ring homomorphisms applied to the entries, coordinatewise. -/
+theorem map_cramer_apply {k R S : Type*} [Fintype k] [DecidableEq k] [CommRing R] [CommRing S]
+    (f : R →+* S) (B : Matrix k k R) (b : k → R) (a : k) :
+    f (B.cramer b a) = (B.map f).cramer (f ∘ b) a := by
+  rw [Matrix.cramer_apply, Matrix.cramer_apply, f.map_det, f.mapMatrix_apply,
+    Matrix.map_updateCol]
+
+/-- Cramer's rule is compatible with ring homomorphisms applied to the entries. -/
+theorem map_cramer {k R S : Type*} [Fintype k] [DecidableEq k] [CommRing R] [CommRing S]
+    (f : R →+* S) (B : Matrix k k R) (b : k → R) :
+    f ∘ B.cramer b = (B.map f).cramer (f ∘ b) :=
+  funext (f.map_cramer_apply B b)
 
 end RingHom
 

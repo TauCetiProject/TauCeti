@@ -227,6 +227,26 @@ theorem toFrobeniusModule_frobenius_apply (E : RationalDifferenceConnection σ)
   (FrobeniusModuleCat.frobenius_apply E.toFrobeniusModule.obj v).trans
     (E.genericLinearization_hom_tmul v)
 
+/-- The semilinear operator `Φ` of `E.toFrobeniusModule` is `A⁻¹ ∘ pullbackGenericSemilinear`. -/
+theorem toFrobeniusModule_frobenius_eq (E : RationalDifferenceConnection σ)
+    (v : ((genericFiber X).obj E.bundle).obj) :
+    E.toFrobeniusModule.obj.frobenius v =
+      E.connectionIso.inv.hom (pullbackGenericSemilinear σ.hom E.bundle v) := by
+  -- The tensor is over the function field map of σ.hom in both presentations.
+  rw [toFrobeniusModule_frobenius_apply, pullbackGenericSemilinear_apply]; rfl
+
+/-- The inverse connection undoes the connection on generic vectors. -/
+@[simp↓] theorem connectionIso_hom_inv_id_apply (E : RationalDifferenceConnection σ)
+    (v : ((genericFiber X).obj E.bundle).obj) :
+    E.connectionIso.inv.hom (E.connectionIso.hom.hom v) = v :=
+  ConcreteCategory.congr_hom (congrArg (·.hom) E.connectionIso.hom_inv_id) v
+
+/-- The connection undoes its inverse on the pullback generic fiber. -/
+@[simp↓] theorem connectionIso_inv_hom_id_apply (E : RationalDifferenceConnection σ)
+    (v : ((genericFiber X).obj ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle)).obj) :
+    E.connectionIso.hom.hom (E.connectionIso.inv.hom v) = v :=
+  ConcreteCategory.congr_hom (congrArg (·.hom) E.connectionIso.inv_hom_id) v
+
 /-- A `k(X)`-linear map between generic fibers satisfies the rational horizontal equation
 `(σ^* f) ∘ A_E = A_F ∘ f` if and only if it intertwines the linearizations `A⁻¹ ∘ σ_X`. -/
 theorem comm_iff_linearization_comm (E F : RationalDifferenceConnection σ)
@@ -421,6 +441,29 @@ instance : (toWithRationalHom σ).Faithful where
   map_injective {E F a₁ a₂} h := ObjectProperty.hom_ext _ <| Inserter.hom_ext <|
     (genericFiber X).map_injective <| by
       rw [← toWithRationalHom_map_fiberMap, ← toWithRationalHom_map_fiberMap, h]
+
+/-- A bundle map realizing a rational horizontal map respects the connection. -/
+theorem comm_of_genericFiber_map_eq {E F : RationalDifferenceConnection σ}
+    (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F)
+    {ψ : E.bundle ⟶ F.bundle} (hψ : (genericFiber X).map ψ = WithRationalHom.fiberMap f) :
+    (genericFiber X).map ψ ≫ F.connectionIso.hom =
+      E.connectionIso.hom ≫
+        (genericFiber X).map ((FiniteLocallyFreeSheaf.pullback σ.hom).map ψ) := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom]
+  rw [← pullbackGenericMap_map σ.hom ψ, hψ]
+  exact (WithRationalHom.comm f).symm
+
+/-- The generic-fiber isomorphism induced by a rational isomorphism. -/
+@[expose] def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle :=
+  -- The inclusion keeps the underlying bundle definitionally unchanged.
+  ⟨WithRationalHom.fiberMap e.hom, WithRationalHom.fiberMap e.inv,
+   (WithRationalHom.fiberMap_comp (f := e.hom) (g := e.inv)).symm.trans <| by
+     rw [e.hom_inv_id, WithRationalHom.fiberMap_id]; rfl,
+   (WithRationalHom.fiberMap_comp (f := e.inv) (g := e.hom)).symm.trans <| by
+     rw [e.inv_hom_id, WithRationalHom.fiberMap_id]; rfl⟩
 
 end WithRationalHom
 

@@ -29,6 +29,8 @@ monoidal category.
   `TauCeti.FunctorOfPoints.Module.rightUnitor`, `TauCeti.FunctorOfPoints.Module.braiding`: the
   pointwise structure isomorphisms, the unit being `Module.structureSheaf F`.
 * The `MonoidalCategory` and `SymmetricCategory` instances on `Module F`.
+* Evaluation and pullback are braided monoidal functors. The identity and composition
+  isomorphisms `pullbackId` and `pullbackComp` are monoidal.
 -/
 
 @[expose] public section
@@ -247,6 +249,128 @@ lemma braiding_hom_app' (M N : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (
 lemma braiding_inv_app' (M N : Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
     (β_ M N).inv.app x = (β_ (M.obj x) (N.obj x)).inv :=
   rfl
+
+end Module
+
+end TauCeti.FunctorOfPoints
+
+end
+
+public section
+
+noncomputable section
+
+open CategoryTheory Opposite MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+universe u
+
+namespace TauCeti.FunctorOfPoints
+
+variable {R : Type u} [CommRing R]
+
+namespace Module
+
+variable {F G H : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
+
+section Evaluation
+
+variable {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
+
+/-- Evaluation preserves the symmetric monoidal structure pointwise. -/
+instance evalAtBraided : (evalAt x).Braided where
+  toMonoidal := Functor.CoreMonoidal.toMonoidal {
+    εIso := Iso.refl _
+    μIso _ _ := Iso.refl _
+    μIso_hom_natural_left := by intros; simp
+    μIso_hom_natural_right := by intros; simp
+    associativity := by intros; simp
+    left_unitality := by intros; simp
+    right_unitality := by intros; simp }
+  braided M N := (Category.id_comp _).trans (Category.comp_id _).symm
+
+@[simp]
+lemma evalAt_ε : ε (evalAt x) = 𝟙 (𝟙_ (ModuleCat.{u} A)) := (rfl)
+
+@[simp]
+lemma evalAt_η : η (evalAt x) = 𝟙 (𝟙_ (ModuleCat.{u} A)) := (rfl)
+
+@[simp]
+lemma evalAt_μ (M N : Module F) : μ (evalAt x) M N = 𝟙 (M.obj x ⊗ N.obj x) := (rfl)
+
+@[simp]
+lemma evalAt_δ (M N : Module F) : δ (evalAt x) M N = 𝟙 (M.obj x ⊗ N.obj x) := (rfl)
+
+end Evaluation
+
+section Pullback
+
+variable (α : F ⟶ G)
+
+-- The identity comparisons below have different source and target expressions.
+-- Rewriting by `erw` identifies them by unfolding evaluation of a pullback.
+
+/-- Pullback preserves the structure sheaf and tensor products by pointwise identities. -/
+instance pullbackMonoidal : (pullback α).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal {
+    εIso := isoMk (fun _ ↦ Iso.refl _) fun φ x ↦ by
+      erw [CategoryTheory.Functor.map_id, Category.id_comp]
+    μIso M N := isoMk (fun _ ↦ Iso.refl _) fun φ x ↦ by
+      erw [CategoryTheory.Functor.map_id, Category.id_comp, Iso.refl_hom, Category.comp_id]
+      simp [pullback, pullbackObj, ← tensorHom_comp_tensorHom]
+    μIso_hom_natural_left := fun f N ↦ hom_ext fun x ↦ by simp [pullback, pullbackObj]
+    μIso_hom_natural_right := fun M g ↦ hom_ext fun x ↦ by simp [pullback, pullbackObj]
+    associativity := fun M N P ↦ hom_ext fun x ↦ by simp [pullback, pullbackObj]
+    left_unitality := fun M ↦ hom_ext fun x ↦ by
+      simp only [comp_app, whiskerRight_app, pullback_map_app,
+        leftUnitor_hom_app']
+      erw [id_tensorHom_id, Category.id_comp, Category.id_comp]
+      -- Both left unitors act on (pullbackObj α M).obj x, which reduces to M.obj (α.app _ x).
+      rfl
+    right_unitality := fun M ↦ hom_ext fun x ↦ by
+      simp only [comp_app, whiskerLeft_app, pullback_map_app,
+        rightUnitor_hom_app']
+      erw [id_tensorHom_id, Category.id_comp, Category.id_comp]
+      -- Both right unitors act on (pullbackObj α M).obj x, which reduces to M.obj (α.app _ x).
+      rfl }
+
+variable {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
+
+@[simp]
+lemma pullback_ε_app :
+    (ε (pullback α)).app x = 𝟙 (𝟙_ (ModuleCat.{u} A)) := (rfl)
+
+@[simp]
+lemma pullback_η_app :
+    (η (pullback α)).app x = 𝟙 (𝟙_ (ModuleCat.{u} A)) := (rfl)
+
+@[simp]
+lemma pullback_μ_app (M N : Module G) :
+    (μ (pullback α) M N).app x = 𝟙 (M.obj (α.app _ x) ⊗ N.obj (α.app _ x)) := (rfl)
+
+@[simp]
+lemma pullback_δ_app (M N : Module G) :
+    (δ (pullback α) M N).app x = 𝟙 (M.obj (α.app _ x) ⊗ N.obj (α.app _ x)) := (rfl)
+
+/-- Pullback preserves the pointwise braiding. -/
+instance pullbackBraided : (pullback α).Braided where
+  braided _ _ := hom_ext fun _ ↦ (Category.id_comp _).trans (Category.comp_id _).symm
+
+/-- The comparison of pullback along the identity with the identity functor is monoidal. -/
+instance (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) :
+    NatTrans.IsMonoidal (pullbackId F).hom where
+  unit := hom_ext fun _ ↦ Category.id_comp _
+  tensor _ _ := hom_ext fun _ ↦
+    (Category.id_comp _).trans ((id_tensorHom_id _ _).symm.trans (Category.comp_id _).symm)
+
+/-- The comparison of pullback along a composite with iterated pullback is monoidal. -/
+instance (β : G ⟶ H) : NatTrans.IsMonoidal (pullbackComp α β).hom where
+  unit := hom_ext fun _ ↦ (Category.id_comp _).trans (Category.comp_id _).symm
+  tensor _ _ := hom_ext fun _ ↦ by
+    simp only [comp_app, comp_μ, pullbackComp_hom_app_app, pullback_μ_app,
+      tensorHom_app', pullback_map_app]
+    erw [id_tensorHom_id, Category.id_comp]
+
+end Pullback
 
 end Module
 
