@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.Dimension.Submodule
-public import Mathlib.Data.Rat.Defs
+public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -35,7 +34,7 @@ or a commutative domain), if `v` spans `N`, then `LinearMap.ker V` has rank
 
 * `Fintype.finrank_ker_linearCombination`: rank of `ker V` for a spanning family over a ring
   satisfying `StrongRankCondition` and `HasRankNullity`.
-* `Fintype.finrank_ker_linearCombination_int`: `ℤ`-rank of `ker V` when the image of `v` spans
+* `Fintype.finrank_ker_linearCombination_of_span_baseChange`: `ℤ`-rank of `ker V` when the image of `v` spans
   `ℚ ⊗[ℤ] N` over `ℚ`.
 -/
 
@@ -64,33 +63,34 @@ theorem finrank_ker_linearCombination {v : ι → N}
 
 end Ring
 
-section Int
+section FractionField
 
-variable {N ι : Type*} [AddCommGroup N] [Fintype ι]
+variable {R K N ι : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [AddCommGroup N] [Module R N] [Fintype ι]
 
-/-- If the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`, then `ker V` has `ℤ`-rank
-`#ι - finrank ℤ N`. -/
-theorem finrank_ker_linearCombination_int {v : ι → N}
-    (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
-    Module.finrank ℤ (LinearMap.ker (Fintype.linearCombination ℤ v)) =
-      Fintype.card ι - Module.finrank ℤ N := by
-  let V := Fintype.linearCombination ℤ v
-  have htop : (LinearMap.range V).baseChange ℚ = ⊤ := by
+/-- If the image of `v` spans `K ⊗[R] N` over `K`, then `ker V` has `R`-rank
+`#ι - finrank R N`. -/
+theorem finrank_ker_linearCombination_of_span_baseChange {v : ι → N}
+    (hspan : Submodule.span K (Set.range fun i ↦ (1 : K) ⊗ₜ[R] v i) = ⊤) :
+    Module.finrank R (LinearMap.ker (Fintype.linearCombination R v)) =
+      Fintype.card ι - Module.finrank R N := by
+  let V := Fintype.linearCombination R v
+  have htop : (LinearMap.range V).baseChange K = ⊤ := by
     rw [Submodule.baseChange_eq_span, eq_top_iff, ← hspan, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
     exact Submodule.subset_span
-      ⟨v i, Fintype.range_linearCombination ℤ v ▸ Submodule.subset_span ⟨i, rfl⟩, rfl⟩
-  let : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
-  let e := (Submodule.toBaseChange.toLinearEquiv ℚ (LinearMap.range V)).trans
+      ⟨v i, Fintype.range_linearCombination R v ▸ Submodule.subset_span ⟨i, rfl⟩, rfl⟩
+  let : Module.Flat R K := IsLocalization.flat K (nonZeroDivisors R)
+  let e := (Submodule.toBaseChange.toLinearEquiv K (LinearMap.range V)).trans
     (LinearEquiv.ofTop _ htop)
-  have hfin_range : Module.finrank ℤ (LinearMap.range V) = Module.finrank ℤ N := by
-    rw [← (TensorProduct.isBaseChange ℤ (LinearMap.range V) ℚ).finrank_eq, e.finrank_eq,
-      (TensorProduct.isBaseChange ℤ N ℚ).finrank_eq]
-  have hfn := (Fintype.linearCombination ℤ v).finrank_range_add_finrank_ker
+  have hfin_range : Module.finrank R (LinearMap.range V) = Module.finrank R N := by
+    rw [← (TensorProduct.isBaseChange R (LinearMap.range V) K).finrank_eq, e.finrank_eq,
+      (TensorProduct.isBaseChange R N K).finrank_eq]
+  have hfn := (Fintype.linearCombination R v).finrank_range_add_finrank_ker
   rw [Module.finrank_pi, hfin_range] at hfn
   omega
 
-end Int
+end FractionField
 
 /-! ### Concrete checks -/
 

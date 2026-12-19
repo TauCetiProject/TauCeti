@@ -26,7 +26,7 @@ rationalization `ω.orderedFormLattice hω v` is an integral lattice in `ℚ ⊗
 
 This file characterizes the ambient rational form, carrier, and carrier equivalence of
 `ω.orderedFormLattice hω v` and shows that its `ℤ`-rank equals that of `ker V`. Combining this
-equality with `Fintype.finrank_ker_linearCombination_int` in
+equality with `Fintype.finrank_ker_linearCombination_of_span_baseChange` in
 `TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker` gives rank `#ι - 2` when `N` has rank two
 and the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`.
 

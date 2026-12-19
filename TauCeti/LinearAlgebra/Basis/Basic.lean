@@ -499,20 +499,16 @@ basis `b` is divisible by `r`. -/
 theorem exists_smul_eq_iff_forall_dvd_repr {ι R M : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] (b : Basis ι R M) (r : R) (u : M) :
     (∃ w : M, r • w = u) ↔ ∀ i, r ∣ b.repr u i := by
-  classical
   constructor
   · rintro ⟨w, rfl⟩ i
-    exact ⟨b.repr w i, by simp⟩
+    exact b.dvd_coord_smul i w r
   · intro h
-    choose c hc using h
-    refine ⟨b.repr.symm (Finsupp.onFinset (b.repr u).support
-      (fun i ↦ if i ∈ (b.repr u).support then c i else 0) (fun i hi ↦ by simp_all)), ?_⟩
-    apply b.repr.injective
-    ext i
-    simp only [map_smul, LinearEquiv.apply_symm_apply, smul_apply, smul_eq_mul,
-      Finsupp.onFinset_apply]
-    split_ifs with hi
-    · exact (hc i).symm
-    · rw [Finsupp.notMem_support_iff.mp hi, mul_zero]
+    have hu : b.repr u ∈ Set.range (Finsupp.mapRange (r * ·) (mul_zero r)) := by
+      rw [Finsupp.range_mapRange]
+      exact fun i ↦ (h i).imp fun _ h' ↦ h'.symm
+    obtain ⟨c, hc⟩ := hu
+    refine ⟨b.repr.symm c, b.repr.injective ?_⟩
+    rw [map_smul, LinearEquiv.apply_symm_apply]
+    exact hc
 
 end Module.Basis

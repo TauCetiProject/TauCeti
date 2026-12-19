@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Rat.Defs
+public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -34,8 +33,8 @@ right separation gives the same integral kernel equality and the rational Gram m
 * `LinearMap.BilinForm.ker_toMatrixAux_mulVecLin_eq_ker_linearCombination` and
   `LinearMap.BilinForm.rank_toMatrixAux_eq_finrank`: kernel over a commutative semiring and rank
   over a commutative ring.
-* `LinearMap.BilinForm.ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_int` and
-  `LinearMap.BilinForm.rank_toMatrixAux_rat_eq_finrank`: kernel and rational rank of `ε` over `ℤ`.
+* `LinearMap.BilinForm.ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_of_span_baseChange` and
+  `LinearMap.BilinForm.rank_toMatrixAux_map_eq_finrank`: kernel and rational rank of `ε` over `ℤ`.
 
 ## References
 
@@ -96,39 +95,42 @@ theorem rank_toMatrixAux_eq_finrank {R N ι : Type*}
     LinearMap.finrank_range_of_inj hinj]
   rw [Fintype.range_linearCombination, hspan]
 
-section Int
+section FractionField
 
-variable {N ι : Type*} [AddCommGroup N] [Fintype ι]
+variable {R K N ι : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [AddCommGroup N] [Module R N] [Fintype ι]
 
-/-- Over `ℤ`, if `ω` is right-separating and the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`,
+/-- Over `R`, if `ω` is right-separating and the image of `v` spans `K ⊗[R] N` over `K`,
 then the kernel of the Gram matrix `ε` equals `ker V`. -/
-theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_int {ω : LinearMap.BilinForm ℤ N}
+theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_of_span_baseChange {ω : LinearMap.BilinForm R N}
     (hω : ω.SeparatingRight) {v : ι → N}
-    (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
+    (hspan : Submodule.span K (Set.range fun i ↦ (1 : K) ⊗ₜ[R] v i) = ⊤) :
     LinearMap.ker (BilinForm.toMatrixAux v ω).mulVecLin =
-      LinearMap.ker (Fintype.linearCombination ℤ v) := by
+      LinearMap.ker (Fintype.linearCombination R v) := by
   ext x
   simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply]
   constructor
   · intro hx
-    refine hω _ fun u ↦ Int.cast_injective (α := ℚ) ?_
-    let vQ : ι → ℚ ⊗[ℤ] N := fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i
-    let xQ : ι → ℚ := fun i ↦ x i
-    have hV : Fintype.linearCombination ℚ vQ xQ =
-        (1 : ℚ) ⊗ₜ[ℤ] Fintype.linearCombination ℤ v x :=
-      Fintype.linearCombination_intCast (TensorProduct.mk ℤ ℚ N 1).toAddMonoidHom v x
-    have hωQ : (ω.baseChange ℚ).SeparatingRight :=
-      hω.baseChange_of_isLocalization ℚ (nonZeroDivisors ℤ)
-    have hmem : xQ ∈ LinearMap.ker (BilinForm.toMatrixAux vQ (ω.baseChange ℚ)).mulVecLin := by
+    refine hω _ fun u ↦ IsFractionRing.injective R K ?_
+    let vQ : ι → K ⊗[R] N := fun i ↦ (1 : K) ⊗ₜ[R] v i
+    let xQ : ι → K := fun i ↦ algebraMap R K (x i)
+    have hV : Fintype.linearCombination K vQ xQ =
+        (1 : K) ⊗ₜ[R] Fintype.linearCombination R v x :=
+      by
+        simp [Fintype.linearCombination_apply, vQ, xQ, TensorProduct.tmul_sum,
+          TensorProduct.tmul_smul, algebraMap_smul]
+    have hωQ : (ω.baseChange K).SeparatingRight :=
+      hω.baseChange_of_isLocalization K (nonZeroDivisors R)
+    have hmem : xQ ∈ LinearMap.ker (BilinForm.toMatrixAux vQ (ω.baseChange K)).mulVecLin := by
       rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
       funext i
-      have hi : ω (v i) (Fintype.linearCombination ℤ v x) = 0 := by
+      have hi : ω (v i) (Fintype.linearCombination R v x) = 0 := by
         simpa using congrFun hx i
       simp [vQ, hV, LinearMap.BilinForm.baseChange_tmul, hi]
     rw [ker_toMatrixAux_mulVecLin_eq_ker_linearCombination hωQ hspan,
       LinearMap.mem_ker, hV] at hmem
-    have hu : (ω.baseChange ℚ) ((1 : ℚ) ⊗ₜ[ℤ] u)
-        ((1 : ℚ) ⊗ₜ[ℤ] Fintype.linearCombination ℤ v x) = 0 := by
+    have hu : (ω.baseChange K) ((1 : K) ⊗ₜ[R] u)
+        ((1 : K) ⊗ₜ[R] Fintype.linearCombination R v x) = 0 := by
       rw [hmem, map_zero]
     simpa [LinearMap.BilinForm.baseChange_tmul] using hu
   · intro hx
@@ -136,23 +138,23 @@ theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_int {ω : LinearMap.B
     simp [hx]
 
 omit [Fintype ι] in
-/-- If `ω` is right-separating and the image of `v` spans `ℚ ⊗[ℤ] N` over `ℚ`, then the
-rational Gram matrix has rank equal to `finrank ℤ N`. -/
-theorem rank_toMatrixAux_rat_eq_finrank [Finite ι]
-    {ω : LinearMap.BilinForm ℤ N} (hω : ω.SeparatingRight) {v : ι → N}
-    (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
-    ((BilinForm.toMatrixAux v ω).map (Int.castRingHom ℚ)).rank = Module.finrank ℤ N := by
+/-- If `ω` is right-separating and the image of `v` spans `K ⊗[R] N` over `K`, then the
+Gram matrix over the fraction field has rank equal to `finrank R N`. -/
+theorem rank_toMatrixAux_map_eq_finrank [Finite ι]
+    {ω : LinearMap.BilinForm R N} (hω : ω.SeparatingRight) {v : ι → N}
+    (hspan : Submodule.span K (Set.range fun i ↦ (1 : K) ⊗ₜ[R] v i) = ⊤) :
+    ((BilinForm.toMatrixAux v ω).map (algebraMap R K)).rank = Module.finrank R N := by
   have := Fintype.ofFinite ι
-  have hωQ : (ω.baseChange ℚ).SeparatingRight :=
-    LinearMap.SeparatingRight.baseChange_of_isLocalization ℚ (nonZeroDivisors ℤ) hω
+  have hωQ : (ω.baseChange K).SeparatingRight :=
+    LinearMap.SeparatingRight.baseChange_of_isLocalization K (nonZeroDivisors R) hω
   have hmat :
-      (BilinForm.toMatrixAux v ω).map (Int.castRingHom ℚ) =
-        BilinForm.toMatrixAux (fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) (ω.baseChange ℚ) := by
+      (BilinForm.toMatrixAux v ω).map (algebraMap R K) =
+        BilinForm.toMatrixAux (fun i ↦ (1 : K) ⊗ₜ[R] v i) (ω.baseChange K) := by
     ext a b
     simp [LinearMap.BilinForm.baseChange_tmul]
-  rw [hmat, rank_toMatrixAux_eq_finrank hωQ hspan, (TensorProduct.isBaseChange ℤ N ℚ).finrank_eq]
+  rw [hmat, rank_toMatrixAux_eq_finrank hωQ hspan, (TensorProduct.isBaseChange R N K).finrank_eq]
 
-end Int
+end FractionField
 
 /-! ### Concrete checks -/
 

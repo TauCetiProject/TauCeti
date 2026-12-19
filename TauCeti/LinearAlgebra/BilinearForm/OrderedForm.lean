@@ -131,8 +131,7 @@ theorem orderedForm_apply (ω : LinearMap.BilinForm R N) (v : ι → N) (x y : �
 theorem orderedForm_single (ω : LinearMap.BilinForm R N) (v : ι → N) (i l : ι) :
     ω.orderedForm v (Pi.single i 1) (Pi.single l 1) =
       if i < l then ω (v i) (v l) else if i = l then 1 else 0 := by
-  rw [orderedForm_def, Matrix.toBilin'_apply']
-  simp [orderedFormMatrix_apply]
+  rw [orderedForm_def, Matrix.toBilin'_single, orderedFormMatrix_apply]
 
 @[simp]
 theorem orderedForm_single_of_lt (ω : LinearMap.BilinForm R N) (v : ι → N) {i l : ι}
@@ -180,30 +179,21 @@ theorem orderedFormMatrix_sub_transpose {ω : LinearMap.BilinForm R N} (hω : ω
   · simp [hω.self_eq_zero]
   · simp [h, not_lt_of_gt h, ne_of_gt h, hω.neg_eq]
 
+theorem orderedForm_sub_flip {ω : LinearMap.BilinForm R N} (hω : ω.IsAlt) (v : ι → N) :
+    ω.orderedForm v - (ω.orderedForm v).flip =
+      ω.comp (Fintype.linearCombination R v) (Fintype.linearCombination R v) :=
+  by
+    apply BilinForm.toMatrix'.injective
+    rw [map_sub, toMatrix'_orderedForm, ← orderedFormMatrix_sub_transpose hω v] <;> ext i j
+    simp [BilinForm.toMatrix'_apply, Fintype.linearCombination_apply_single]
+
 /-- For alternating `ω`, the difference `ω.orderedForm v x y - ω.orderedForm v y x` equals
 `ω` evaluated on the linear combinations `V x` and `V y`. -/
 theorem orderedForm_sub_swap {ω : LinearMap.BilinForm R N} (hω : ω.IsAlt) (v : ι → N)
     (x y : ι → R) :
     ω.orderedForm v x y - ω.orderedForm v y x =
       ω (Fintype.linearCombination R v x) (Fintype.linearCombination R v y) := by
-  rw [orderedForm_def, Matrix.toBilin'_apply, Matrix.toBilin'_apply]
-  have hmat (i l : ι) :
-      ω.orderedFormMatrix v i l - ω.orderedFormMatrix v l i = ω (v i) (v l) := by
-    simpa only [Matrix.sub_apply, Matrix.transpose_apply, toMatrixAux_apply] using
-      congrArg (fun M : Matrix ι ι R ↦ M i l) (orderedFormMatrix_sub_transpose hω v)
-  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-    (f := fun i l ↦ y i * ω.orderedFormMatrix v i l * x l), ← Finset.sum_sub_distrib]
-  simp_rw [← Finset.sum_sub_distrib, Fintype.linearCombination_apply, map_sum,
-    LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← hmat i l]
-  ring
-
-theorem orderedForm_sub_flip {ω : LinearMap.BilinForm R N} (hω : ω.IsAlt) (v : ι → N) :
-    ω.orderedForm v - (ω.orderedForm v).flip =
-      ω.comp (Fintype.linearCombination R v) (Fintype.linearCombination R v) :=
-  LinearMap.BilinForm.ext fun x y ↦ orderedForm_sub_swap hω v x y
+  exact congrArg (fun B : LinearMap.BilinForm R (ι → R) ↦ B x y) (orderedForm_sub_flip hω v)
 
 /-- If `x` lies in `ker V`, then `ω.orderedForm v x y = ω.orderedForm v y x` for every `y`. -/
 theorem orderedForm_comm_of_mem_ker_left {ω : LinearMap.BilinForm R N} (hω : ω.IsAlt) (v : ι → N)
