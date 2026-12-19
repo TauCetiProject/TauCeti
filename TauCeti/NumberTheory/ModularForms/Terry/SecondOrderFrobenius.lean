@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.NumberTheory.ModularForms.QExpansion
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -221,19 +222,16 @@ theorem secondOrderSerreEuler_eq_sq_mul_ordinary (k : ℂ) {e b₁ b₀ y : ℂ 
   · change DifferentiableAt ℂ ((fun z : ℂ ↦ z) * deriv y) q
     exact differentiableAt_id.mul hy'
 
-/-- The modular indicial polynomial at exponent `ρ`. The parameters `e₀`, `θe₀`,
-`b₁₀` and `b₀₀` are the constant terms at `q = 0` of `e`, `eulerDeriv e`,
-`b₁` and `b₀`, respectively. -/
-def modularIndicialPolynomial (k e₀ θe₀ b₁₀ b₀₀ ρ : ℂ) : ℂ :=
-  ρ ^ 2 + (b₁₀ - (k + 1) / 6 * e₀) * ρ +
-    b₀₀ - k / 12 * b₁₀ * e₀ + k * (k + 2) / 144 * e₀ ^ 2 - k / 12 * θe₀
+/-- The actual second-order modular indicial polynomial in its roadmap product form. -/
+def modularIndicialPolynomial (k b₁₀ b₀₀ ρ : ℂ) : ℂ :=
+  (ρ - k / 12) * (ρ - (k + 2) / 12) + b₁₀ * (ρ - k / 12) + b₀₀
 
-/-- The ordinary regular-singular indicial polynomial is exactly the modular one. -/
-theorem regularSingular_indicial_eq_modular (k e₀ θe₀ b₁₀ b₀₀ ρ : ℂ) :
-    ρ * (ρ - 1) + (1 + (b₁₀ - (k + 1) / 6 * e₀)) * ρ +
-      (b₀₀ - k / 12 * b₁₀ * e₀ + k * (k + 2) / 144 * e₀ ^ 2 - k / 12 * θe₀) =
-        modularIndicialPolynomial k e₀ θe₀ b₁₀ b₀₀ ρ := by
-  simp only [modularIndicialPolynomial]
+/-- The ordinary indicial expression with actual E2 constants equals the modular product. -/
+theorem regularSingular_indicial_eq_modular (k b₁₀ b₀₀ ρ : ℂ) :
+    ρ * (ρ - 1) + (1 + b₁₀ - (k + 1) / 6) * ρ +
+      (b₀₀ - k / 12 * b₁₀ + k * (k + 2) / 144) =
+        modularIndicialPolynomial k b₁₀ b₀₀ ρ := by
+  rw [modularIndicialPolynomial]
   ring
 
 /-! ### Convergent Frobenius solutions of the native modular equation -/
@@ -249,6 +247,192 @@ second-order modular equation. -/
 def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ :=
   secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
     ((UpperHalfPlane.cuspFunction 1) B₁) ((UpperHalfPlane.cuspFunction 1) B₀) q / q ^ 2
+
+/-- The Euler derivation evaluated at a point. -/
+@[simp] theorem eulerDeriv_apply (y : ℂ → ℂ) (q : ℂ) :
+    eulerDeriv y q = q * deriv y q := by rfl
+
+/-- The second-order Serre operator evaluated at an upper-half-plane point. -/
+@[simp] theorem secondOrderSerreOperator_apply (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) :
+    secondOrderSerreOperator k B₁ B₀ F τ =
+      serreDerivative (k + 2) (serreDerivative k F) τ +
+        B₁ τ * serreDerivative k F τ + B₀ τ * F τ := by rfl
+
+/-- The Serre derivative in the Euler coordinate evaluated at a point. -/
+@[simp] theorem serreEuler_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
+    serreEuler k e y q = eulerDeriv y q - k / 12 * e q * y q := by rfl
+
+/-- The second-order Euler-coordinate operator evaluated at a point. -/
+@[simp] theorem secondOrderSerreEuler_apply (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) :
+    secondOrderSerreEuler k e b₁ b₀ y q =
+      serreEuler (k + 2) e (serreEuler k e y) q +
+        b₁ q * serreEuler k e y q + b₀ q * y q := by rfl
+
+/-- The first coefficient of the expanded Euler equation. -/
+@[simp] theorem secondOrderFirstCoeff_apply (k : ℂ) (e b₁ : ℂ → ℂ) (q : ℂ) :
+    secondOrderFirstCoeff k e b₁ q = b₁ q - (k + 1) / 6 * e q := by rfl
+
+/-- The zeroth coefficient of the expanded Euler equation. -/
+@[simp] theorem secondOrderZeroCoeff_apply (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : ℂ) :
+    secondOrderZeroCoeff k e b₁ b₀ q =
+      b₀ q - k / 12 * b₁ q * e q + k * (k + 2) / 144 * e q ^ 2 -
+        k / 12 * eulerDeriv e q := by rfl
+
+/-- The modular indicial polynomial in its cusp product form. -/
+@[simp] theorem modularIndicialPolynomial_def (k b₁₀ b₀₀ ρ : ℂ) :
+    modularIndicialPolynomial k b₁₀ b₀₀ ρ =
+      (ρ - k / 12) * (ρ - (k + 2) / 12) + b₁₀ * (ρ - k / 12) + b₀₀ := by rfl
+
+/-- The ordinary first coefficient in terms of the expanded Euler coefficient. -/
+@[simp] theorem modularOrdinaryFirstCoeff_apply (k : ℂ) (B₁ : ℍ → ℂ) (q : ℂ) :
+    modularOrdinaryFirstCoeff k B₁ q =
+      (1 + secondOrderFirstCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+        (UpperHalfPlane.cuspFunction 1 B₁) q) / q := by rfl
+
+/-- The ordinary zeroth coefficient in terms of the expanded Euler coefficient. -/
+@[simp] theorem modularOrdinaryZeroCoeff_apply (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) :
+    modularOrdinaryZeroCoeff k B₁ B₀ q =
+      secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+        (UpperHalfPlane.cuspFunction 1 B₁) (UpperHalfPlane.cuspFunction 1 B₀) q / q ^ 2 := by rfl
+
+/-- The first ordinary coefficient scaled by q has the canonical cusp-function formula. -/
+theorem mul_modularOrdinaryFirstCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁ : ℍ → ℂ) :
+    q * modularOrdinaryFirstCoeff k B₁ q =
+      1 + UpperHalfPlane.cuspFunction 1 B₁ q -
+        (k + 1) / 6 * UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q := by
+  rw [modularOrdinaryFirstCoeff_apply, secondOrderFirstCoeff_apply]
+  field_simp
+  ring
+
+/-- The zeroth ordinary coefficient scaled by q squared has its canonical cusp formula. -/
+theorem sq_mul_modularOrdinaryZeroCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁ B₀ : ℍ → ℂ) :
+    q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q =
+      UpperHalfPlane.cuspFunction 1 B₀ q -
+        k / 12 * UpperHalfPlane.cuspFunction 1 B₁ q *
+          UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q +
+        k * (k + 2) / 144 * (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q) ^ 2 -
+        k / 12 * eulerDeriv (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q := by
+  rw [modularOrdinaryZeroCoeff_apply, secondOrderZeroCoeff_apply]
+  exact mul_div_cancel₀ _ (pow_ne_zero 2 hq)
+
+open EisensteinSeries
+
+/-- The actual E2 cusp germ is analytic, with constant value one. -/
+private theorem e2_germ : AnalyticAt ℂ (cuspFunction 1 E2) 0 ∧ cuspFunction 1 E2 0 = 1 := by
+  have hA := (differentiableOn_cuspFunction_ball one_pos E2_periodic E2_mdifferentiable
+    isBoundedAtImInfty_E2).analyticOnNhd Metric.isOpen_ball
+  refine ⟨hA 0 (by simp), ?_⟩
+  rw [cuspFunction_apply_zero one_pos (hA 0 (by simp)) E2_periodic]
+  exact tendsto_E2_atImInfty.limUnder_eq
+
+/-- The original punctured ordinary coefficient contract determines the actual cusp constant. -/
+theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ : ℍ → ℂ) (fs : ℕ → ℂ)
+    (hf : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
+      HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q)) :
+    fs 0 = 1 + cuspFunction 1 B₁ 0 - (k + 1) / 6 ∧
+      Tendsto (cuspFunction 1 B₁) (𝓝[≠] 0) (𝓝 (cuspFunction 1 B₁ 0)) := by
+  have hS : Tendsto (fun q : ℂ ↦ ∑' n, fs n * q ^ n) (𝓝[≠] 0) (𝓝 (fs 0)) := by
+    have hrad := TauCeti.le_radius_ofScalars_of_summable_sub (z₀ := (0 : ℂ)) fs
+      (fun q hq hqr ↦ by simpa only [sub_zero] using (hf q
+        (by simpa only [sub_zero] using hq) (by simpa only [sub_zero] using hqr)).summable)
+    have hS := TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow fs
+      (ENNReal.ofReal_pos.mpr hr) hrad
+    simpa [zero_pow_eq] using hS.hasFPowerSeriesAt.continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
+  have hE : Tendsto (cuspFunction 1 E2) (𝓝[≠] 0) (𝓝 (1 : ℂ)) := by
+    simpa only [e2_germ.2] using e2_germ.1.continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
+  have hball : Metric.ball (0 : ℂ) r ∈ 𝓝[≠] (0 : ℂ) :=
+    mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds (0 : ℂ) hr)
+  have heq : (fun q : ℂ ↦ (∑' n, fs n * q ^ n) - 1 +
+      (k + 1) / 6 * cuspFunction 1 E2 q) =ᶠ[𝓝[≠] 0] cuspFunction 1 B₁ := by
+    filter_upwards [self_mem_nhdsWithin, hball] with q hq hqr
+    have hq0 : q ≠ 0 := hq
+    have hqr' : ‖q‖ < r := by simpa only [Metric.mem_ball, dist_zero_right] using hqr
+    rw [(hf q (norm_pos_iff.mpr hq0) hqr').tsum_eq,
+      mul_modularOrdinaryFirstCoeff hq0 k B₁]
+    ring
+  have hlim : Tendsto (cuspFunction 1 B₁) (𝓝[≠] 0)
+      (𝓝 (fs 0 - 1 + (k + 1) / 6)) := by
+    simpa only [mul_one] using
+      ((hS.sub tendsto_const_nhds).add (hE.const_mul ((k + 1) / 6))).congr' heq
+  have hB : cuspFunction 1 B₁ 0 = fs 0 - 1 + (k + 1) / 6 := by
+    change Function.Periodic.cuspFunction 1 (B₁ ∘ UpperHalfPlane.ofComplex) 0 = _
+    rw [Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
+    exact hlim.limUnder_eq
+  constructor
+  · linear_combination -hB
+  · simpa only [← hB] using hlim
+
+/-- The actual Euler derivative of the E2 cusp function tends to zero at the cusp. -/
+private theorem euler_e2_tendsto_zero :
+    Tendsto (eulerDeriv (cuspFunction 1 E2)) (𝓝[≠] 0) (𝓝 (0 : ℂ)) := by
+  change Tendsto (fun q ↦ q * deriv (cuspFunction 1 E2) q) (𝓝[≠] 0) (𝓝 (0 : ℂ))
+  simpa only [id_eq, zero_mul] using
+    (continuousAt_id.tendsto.mul e2_germ.1.deriv.continuousAt.tendsto).mono_left
+      (show 𝓝[≠] (0 : ℂ) ≤ 𝓝 (0 : ℂ) from nhdsWithin_le_nhds)
+
+/-- Both original punctured series contracts determine the actual zeroth coefficient. -/
+theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ B₀ : ℍ → ℂ)
+    (fs gs : ℕ → ℂ)
+    (hf : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
+      HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q))
+    (hg : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
+      HasSum (fun n ↦ gs n * q ^ n) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q)) :
+    gs 0 = cuspFunction 1 B₀ 0 - k / 12 * cuspFunction 1 B₁ 0 +
+      k * (k + 2) / 144 := by
+  have hS : Tendsto (fun q : ℂ ↦ ∑' n, gs n * q ^ n) (𝓝[≠] 0) (𝓝 (gs 0)) := by
+    have hrad := TauCeti.le_radius_ofScalars_of_summable_sub (z₀ := (0 : ℂ)) gs
+      (fun q hq hqr ↦ by simpa only [sub_zero] using (hg q
+        (by simpa only [sub_zero] using hq) (by simpa only [sub_zero] using hqr)).summable)
+    have hS := TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow gs
+      (ENNReal.ofReal_pos.mpr hr) hrad
+    simpa [zero_pow_eq] using hS.hasFPowerSeriesAt.continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
+  have hE : Tendsto (cuspFunction 1 E2) (𝓝[≠] 0) (𝓝 (1 : ℂ)) := by
+    simpa only [e2_germ.2] using e2_germ.1.continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
+  have hB₁ := (modularOrdinaryFirstCoeff_constant hr k B₁ fs hf).2
+  have hball : Metric.ball (0 : ℂ) r ∈ 𝓝[≠] (0 : ℂ) :=
+    mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds (0 : ℂ) hr)
+  have heq : (fun q : ℂ ↦ (∑' n, gs n * q ^ n) +
+      k / 12 * (cuspFunction 1 B₁ q * cuspFunction 1 E2 q) -
+      (k * (k + 2) / 144) * (cuspFunction 1 E2 q) ^ 2 +
+      k / 12 * eulerDeriv (cuspFunction 1 E2) q) =ᶠ[𝓝[≠] 0] cuspFunction 1 B₀ := by
+    filter_upwards [self_mem_nhdsWithin, hball] with q hq hqr
+    have hq0 : q ≠ 0 := hq
+    have hqr' : ‖q‖ < r := by simpa only [Metric.mem_ball, dist_zero_right] using hqr
+    rw [(hg q (norm_pos_iff.mpr hq0) hqr').tsum_eq,
+      sq_mul_modularOrdinaryZeroCoeff hq0 k B₁ B₀]
+    ring
+  have hlim : Tendsto (cuspFunction 1 B₀) (𝓝[≠] 0)
+      (𝓝 (gs 0 + k / 12 * cuspFunction 1 B₁ 0 - k * (k + 2) / 144)) := by
+    simpa only [one_pow, mul_one, mul_zero, add_zero] using
+      (((hS.add ((hB₁.mul hE).const_mul (k / 12))).sub
+        ((hE.pow 2).const_mul (k * (k + 2) / 144))).add
+        (euler_e2_tendsto_zero.const_mul (k / 12))).congr' heq
+  have hB : cuspFunction 1 B₀ 0 =
+      gs 0 + k / 12 * cuspFunction 1 B₁ 0 - k * (k + 2) / 144 := by
+    change Function.Periodic.cuspFunction 1 (B₀ ∘ UpperHalfPlane.ofComplex) 0 = _
+    rw [Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
+    exact hlim.limUnder_eq
+  linear_combination -hB
+
+/-- The original coefficient contracts identify the native indicial polynomial with
+its actual modular product form, without free E2 or Euler-E2 constants. -/
+theorem regularSingular_indicial_eq_modular_of_coefficients {r : ℝ} (hr : 0 < r) (k ρ : ℂ)
+    (B₁ B₀ : ℍ → ℂ) (fs gs : ℕ → ℂ)
+    (hf : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
+      HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q))
+    (hg : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
+      HasSum (fun n ↦ gs n * q ^ n) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q)) :
+    ρ * (ρ - 1) + fs 0 * ρ + gs 0 =
+      modularIndicialPolynomial k (cuspFunction 1 B₁ 0) (cuspFunction 1 B₀ 0) ρ := by
+  rw [(modularOrdinaryFirstCoeff_constant hr k B₁ fs hf).1,
+    modularOrdinaryZeroCoeff_constant hr k B₁ B₀ fs gs hf hg]
+  exact regularSingular_indicial_eq_modular k (cuspFunction 1 B₁ 0)
+    (cuspFunction 1 B₀ 0) ρ
+
 
 /-- If the associated ordinary equation holds at a point `q` in the slit unit disc,
 then the native second-order Serre operator vanishes at
@@ -309,7 +493,8 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
       HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
     (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun s ↦ gs s * q ^ s) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q))
-    (hρ : ρ * (ρ - 1) + fs 0 * ρ + gs 0 = 0)
+    (hρ : 0 < r → modularIndicialPolynomial k
+      (cuspFunction 1 B₁ 0) (cuspFunction 1 B₀ 0) ρ = 0)
     (ha : ∀ s : ℕ, 1 ≤ s →
       ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s =
         -∑ j ∈ Finset.range s, ((ρ + j) * fs (s - j) + gs (s - j)) * a j)
@@ -321,18 +506,27 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
       ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
         secondOrderSerreOperator k B₁ B₀ F
           (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  have hreg := TauCeti.regularSingular_solution (z₀ := 0) (r := r) (fs := fs) (gs := gs)
-    (a := a) (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
-    (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
-    (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
-    hρ ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
-  refine ⟨by simpa using hreg.1, ?_, ?_⟩
-  · intro q hq
-    exact (differentiableAt_cuspPullback hF.mdifferentiableAt hq.1 hq.2.2).differentiableWithinAt
-  · intro q hq hqr hq1
-    apply (transfer_of_ordinary_germ k hF hq hqr hq1
-      (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
-    simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
+  by_cases hr : 0 < r
+  · have hroot : ρ * (ρ - 1) + fs 0 * ρ + gs 0 = 0 := by
+      rw [regularSingular_indicial_eq_modular_of_coefficients hr k ρ B₁ B₀ fs gs hf hg]
+      exact hρ hr
+    have hreg := TauCeti.regularSingular_solution (z₀ := 0) (r := r) (fs := fs) (gs := gs)
+      (a := a) (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
+      (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
+      (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
+      hroot ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
+    refine ⟨by simpa using hreg.1, ?_, ?_⟩
+    · intro q hq
+      exact (differentiableAt_cuspPullback hF.mdifferentiableAt hq.1 hq.2.2).differentiableWithinAt
+    · intro q hq hqr hq1
+      apply (transfer_of_ordinary_germ k hF hq hqr hq1
+        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
+      simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
+  · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
+      fun q ↦ not_lt_of_ge ((le_of_not_gt hr).trans (norm_nonneg q))
+    exact ⟨fun q hqr ↦ False.elim (hnot q hqr),
+      fun q hq ↦ False.elim (hnot q hq.2.1),
+      fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
 
 /-- If the cusp pullback of a given holomorphic `F` agrees with the resonant
 Frobenius expression on the slit disc of radius `min r 1`, then the `b` coefficient
@@ -344,7 +538,8 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
     (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun s ↦ gs s * q ^ s) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q))
-    (hα₁ : α₁ * (α₁ - 1) + fs 0 * α₁ + gs 0 = 0) (hN : α₁ = α₂ + N)
+    (hα₁ : 0 < r → modularIndicialPolynomial k
+      (cuspFunction 1 B₁ 0) (cuspFunction 1 B₀ 0) α₁ = 0) (hN : α₁ = α₂ + N)
     (ha : ∀ s : ℕ, 1 ≤ s →
       ((α₁ + s) * (α₁ + s - 1) + fs 0 * (α₁ + s) + gs 0) * a s =
         -∑ j ∈ Finset.range s, ((α₁ + j) * fs (s - j) + gs (s - j)) * a j)
@@ -362,89 +557,30 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
         secondOrderSerreOperator k B₁ B₀ F
           (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  have hreg := TauCeti.regularSingular_log_solution (z₀ := 0) (r := r) (fs := fs) (gs := gs)
-    (a := a) (b := b) (α₁ := α₁) (α₂ := α₂) (c := c) (N := N)
-    (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
-    (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
-    (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
-    hα₁ hN ha hb hb'
-    (w := fun q ↦ q ^ α₂ * (∑' s, b s * q ^ s) +
-      c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
-  refine ⟨by simpa using hreg.1, ?_, ?_⟩
-  · intro q hq
-    exact (differentiableAt_cuspPullback hF.mdifferentiableAt hq.1 hq.2.2).differentiableWithinAt
-  · intro q hq hqr hq1
-    apply (transfer_of_ordinary_germ k hF hq hqr hq1
-      (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
-    simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
+  by_cases hr : 0 < r
+  · have hroot : α₁ * (α₁ - 1) + fs 0 * α₁ + gs 0 = 0 := by
+      rw [regularSingular_indicial_eq_modular_of_coefficients hr k α₁ B₁ B₀ fs gs hf hg]
+      exact hα₁ hr
+    have hreg := TauCeti.regularSingular_log_solution (z₀ := 0) (r := r) (fs := fs) (gs := gs)
+      (a := a) (b := b) (α₁ := α₁) (α₂ := α₂) (c := c) (N := N)
+      (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
+      (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
+      (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
+      hroot hN ha hb hb'
+      (w := fun q ↦ q ^ α₂ * (∑' s, b s * q ^ s) +
+        c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
+    refine ⟨by simpa using hreg.1, ?_, ?_⟩
+    · intro q hq
+      exact (differentiableAt_cuspPullback hF.mdifferentiableAt hq.1 hq.2.2).differentiableWithinAt
+    · intro q hq hqr hq1
+      apply (transfer_of_ordinary_germ k hF hq hqr hq1
+        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
+      simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
+  · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
+      fun q ↦ not_lt_of_ge ((le_of_not_gt hr).trans (norm_nonneg q))
+    exact ⟨fun q hqr ↦ False.elim (hnot q hqr),
+      fun q hq ↦ False.elim (hnot q hq.2.1),
+      fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
 
-
-/-- The Euler derivation evaluated at a point. -/
-@[simp] theorem eulerDeriv_apply (y : ℂ → ℂ) (q : ℂ) :
-    eulerDeriv y q = q * deriv y q := by rfl
-
-/-- The second-order Serre operator evaluated at an upper-half-plane point. -/
-@[simp] theorem secondOrderSerreOperator_apply (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) :
-    secondOrderSerreOperator k B₁ B₀ F τ =
-      serreDerivative (k + 2) (serreDerivative k F) τ +
-        B₁ τ * serreDerivative k F τ + B₀ τ * F τ := by rfl
-
-/-- The Serre derivative in the Euler coordinate evaluated at a point. -/
-@[simp] theorem serreEuler_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
-    serreEuler k e y q = eulerDeriv y q - k / 12 * e q * y q := by rfl
-
-/-- The second-order Euler-coordinate operator evaluated at a point. -/
-@[simp] theorem secondOrderSerreEuler_apply (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) :
-    secondOrderSerreEuler k e b₁ b₀ y q =
-      serreEuler (k + 2) e (serreEuler k e y) q +
-        b₁ q * serreEuler k e y q + b₀ q * y q := by rfl
-
-/-- The first coefficient of the expanded Euler equation. -/
-@[simp] theorem secondOrderFirstCoeff_apply (k : ℂ) (e b₁ : ℂ → ℂ) (q : ℂ) :
-    secondOrderFirstCoeff k e b₁ q = b₁ q - (k + 1) / 6 * e q := by rfl
-
-/-- The zeroth coefficient of the expanded Euler equation. -/
-@[simp] theorem secondOrderZeroCoeff_apply (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : ℂ) :
-    secondOrderZeroCoeff k e b₁ b₀ q =
-      b₀ q - k / 12 * b₁ q * e q + k * (k + 2) / 144 * e q ^ 2 -
-        k / 12 * eulerDeriv e q := by rfl
-
-/-- The scalar polynomial from the specified cusp coefficient values. -/
-@[simp] theorem modularIndicialPolynomial_def (k e₀ θe₀ b₁₀ b₀₀ ρ : ℂ) :
-    modularIndicialPolynomial k e₀ θe₀ b₁₀ b₀₀ ρ =
-      ρ ^ 2 + (b₁₀ - (k + 1) / 6 * e₀) * ρ +
-        b₀₀ - k / 12 * b₁₀ * e₀ + k * (k + 2) / 144 * e₀ ^ 2 - k / 12 * θe₀ := by rfl
-
-/-- The ordinary first coefficient in terms of the expanded Euler coefficient. -/
-@[simp] theorem modularOrdinaryFirstCoeff_apply (k : ℂ) (B₁ : ℍ → ℂ) (q : ℂ) :
-    modularOrdinaryFirstCoeff k B₁ q =
-      (1 + secondOrderFirstCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
-        (UpperHalfPlane.cuspFunction 1 B₁) q) / q := by rfl
-
-/-- The ordinary zeroth coefficient in terms of the expanded Euler coefficient. -/
-@[simp] theorem modularOrdinaryZeroCoeff_apply (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) :
-    modularOrdinaryZeroCoeff k B₁ B₀ q =
-      secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
-        (UpperHalfPlane.cuspFunction 1 B₁) (UpperHalfPlane.cuspFunction 1 B₀) q / q ^ 2 := by rfl
-
-/-- The first ordinary coefficient scaled by q has the canonical cusp-function formula. -/
-theorem mul_modularOrdinaryFirstCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁ : ℍ → ℂ) :
-    q * modularOrdinaryFirstCoeff k B₁ q =
-      1 + UpperHalfPlane.cuspFunction 1 B₁ q -
-        (k + 1) / 6 * UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q := by
-  rw [modularOrdinaryFirstCoeff_apply, secondOrderFirstCoeff_apply]
-  field_simp
-  ring
-
-/-- The zeroth ordinary coefficient scaled by q squared has its canonical cusp formula. -/
-theorem sq_mul_modularOrdinaryZeroCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁ B₀ : ℍ → ℂ) :
-    q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q =
-      UpperHalfPlane.cuspFunction 1 B₀ q -
-        k / 12 * UpperHalfPlane.cuspFunction 1 B₁ q *
-          UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q +
-        k * (k + 2) / 144 * (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q) ^ 2 -
-        k / 12 * eulerDeriv (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q := by
-  rw [modularOrdinaryZeroCoeff_apply, secondOrderZeroCoeff_apply]
-  exact mul_div_cancel₀ _ (pow_ne_zero 2 hq)
 
 end TauCeti.ModularCovariantDifferentialEquations
