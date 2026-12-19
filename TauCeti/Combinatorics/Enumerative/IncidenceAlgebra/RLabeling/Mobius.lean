@@ -149,8 +149,8 @@ private theorem mem_openChains_of_image_grade {D : Finset P} (hch : IsChain (· 
 
 variable [LocallyFiniteOrder P]
 
-/-- For `⊥ ≠ ⊤`, `altChains ⊥ ⊤` equals `-∑_{T ⊆ (0, n)} (-1)^#T * flagF P T`. -/
 omit [Fintype P] in
+/-- For `⊥ ≠ ⊤`, `altChains ⊥ ⊤` equals `-∑_{T ⊆ (0, n)} (-1)^#T * flagF P T`. -/
 private theorem altChains_bot_top_eq_neg_sum_flagF [Finite P] (hbt : (⊥ : P) ≠ ⊤) :
     altChains (⊥ : P) ⊤ =
       -∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, (-1 : ℤ) ^ T.card * (flagF P T : ℤ) := by
