@@ -332,28 +332,15 @@ theorem image_realizationMap_ofPred_support {α β : Type*} [DecidableEq β]
   simpa only [Set.preimage_ofPred_eq, support_realizationMap, ← hPQ] using
     Set.image_preimage_eq {y : Realization L | Q y.val.support} hf
 
-/-- A point of the realization of `L` lies in the image of the relabelling of `K` along an
-injective vertex map `f` exactly when its support is the image of a face of `K`. -/
-@[simp 1100]
-theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
-    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α ↪ β}
-    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
-    {y : Realization L} :
-    y ∈ Set.range (_root_.PreAbstractSimplicialComplex.SimplicialMap.ofMapLE f h).realizationMap ↔
-      y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
-  constructor
-  · rintro ⟨x, rfl⟩
-    rw [support_realizationMap, _root_.PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
-    exact ⟨_, support_mem K x, rfl⟩
-  · intro hy
-    obtain ⟨ρ, hρ, heq⟩ := _root_.PreAbstractSimplicialComplex.mem_map_iff.mp hy
-    let z : StandardSimplex (ρ.image f) := ⟨y.val, by
-      rw [heq]
-      simpa only [carrier_val] using mem_convexHull_carrier L y⟩
-    refine ⟨faceInclusion K ⟨ρ, hρ⟩ (StandardSimplex.comap (f := f) z), Subtype.ext ?_⟩
-    rw [_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val, faceInclusion_val,
-      _root_.PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE, ← StandardSimplex.map_val]
-    exact congrArg Subtype.val (StandardSimplex.map_comap (f := f) z)
+/-- Relabelling a complex along an injective vertex map is injective on realizations. -/
+theorem realizationMap_ofMapLE_injective {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
+    (hf : Function.Injective f)
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex) :
+    Function.Injective
+      (_root_.PreAbstractSimplicialComplex.SimplicialMap.ofMapLE f h).realizationMap :=
+  (_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff _).mpr <| by
+    rwa [_root_.PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
 
 end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 

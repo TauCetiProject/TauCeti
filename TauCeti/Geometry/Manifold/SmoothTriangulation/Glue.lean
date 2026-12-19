@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Geometric
 
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
+
 /-!
 # Gluing embedded complexes along common faces
 
@@ -58,7 +60,7 @@ noncomputable section
 
 open Set Function AbstractSimplicialComplex PreAbstractSimplicialComplex TauCeti.SetLike
 open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff
-  support_realizationMap)
+  realizationMap_ofMapLE_injective support_realizationMap)
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -80,14 +82,15 @@ private theorem comp_faceInclusion_image {X : Type*} {h : Realization K → X}
     (hρ : ρ.val.image f ∈ K) :
     h ∘ faceInclusion K ⟨ρ.val.image f, hρ⟩ =
       G ∘ faceInclusion A ρ ∘ fun x => StandardSimplex.comap (f := f) x := by
+  rw [← hG, comp_assoc, ← comp_assoc _ (faceInclusion A ρ),
+    SimplicialMap.realizationMap_comp_faceInclusion]
+  -- The face of `K` is indexed by the vertex map `ofMapLE f hf`, which is `f`, so compare the
+  -- points through their coordinates.
   funext x
-  rw [← hG]
-  simp only [comp_apply]
-  congr 1
-  apply Subtype.ext
-  rw [SimplicialMap.realizationMap_val, faceInclusion_val, faceInclusion_val,
-    SimplicialMap.coe_ofMapLE, ← StandardSimplex.map_val]
-  exact (congrArg Subtype.val (StandardSimplex.map_comap (f := f) x)).symm
+  refine congrArg h (Subtype.ext ?_)
+  rw [comp_apply, comp_apply, faceInclusion_val, faceInclusion_val, StandardSimplex.map_val,
+    SimplicialMap.coe_ofMapLE,
+    ← StandardSimplex.map_val, StandardSimplex.map_comap]
 
 /-- The star condition of a star immersion holds on pairs of faces in the image of `A`. -/
 private theorem eq_of_hasDerivWithinAt_image {h : Realization K → E} {G : Realization A → E}
@@ -157,12 +160,8 @@ theorem exists_isStarImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} 
     exact (hstar (vertex K v)).imp (fun h => h σ hσ hs) (fun h => h σ hσ hs)
   set iA := (SimplicialMap.ofMapLE fA hA).realizationMap
   set iB := (SimplicialMap.ofMapLE fB hB).realizationMap
-  have hiA : Injective iA := (SimplicialMap.realizationMap_injective_iff _).mpr <| by
-    rw [SimplicialMap.coe_ofMapLE]
-    exact fA.injective
-  have hiB : Injective iB := (SimplicialMap.realizationMap_injective_iff _).mpr <| by
-    rw [SimplicialMap.coe_ofMapLE]
-    exact fB.injective
+  have hiA : Injective iA := realizationMap_ofMapLE_injective fA.injective hA
+  have hiB : Injective iB := realizationMap_ofMapLE_injective fB.injective hB
   have hcov (y : Realization K) : y ∈ range iA ∨ y ∈ range iB :=
     (hK _ (support_mem K y)).imp (mem_range_realizationMap_ofMapLE_iff hA).mpr
       (mem_range_realizationMap_ofMapLE_iff hB).mpr
@@ -223,6 +222,175 @@ attribute [local instance] Classical.decEq
 variable {α E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : WithTop ℕ∞}
   {A : AbstractSimplicialComplex α} {G : Realization A → E} {N : Geometry.SimplicialComplex ℝ E}
 
+variable (N) in
+/-- The label of a vertex of `A`: its image under `G`. -/
+private def labelA (hGi : Injective G) : α ↪ ↥(range (G ∘ vertex A) ∪ N.vertices) :=
+  ⟨fun a => ⟨G (vertex A a), Or.inl ⟨a, rfl⟩⟩,
+    fun _ _ hab => (hGi.comp (vertex_injective A)) (congrArg Subtype.val hab)⟩
+
+variable (G N) in
+/-- The label of a vertex of `N`: the vertex itself. -/
+private def labelN : N.vertices ↪ ↥(range (G ∘ vertex A) ∪ N.vertices) :=
+  ⟨fun w => ⟨w.val, Or.inr w.property⟩, fun _ _ hw => by
+    have := congrArg Subtype.val hw
+    exact Subtype.ext this⟩
+
+/-- Reading the labels of `A` as points of `E` gives `G` on the vertices; this holds by the
+definition of `labelA`. -/
+private theorem val_comp_labelA (hGi : Injective G) :
+    Subtype.val ∘ labelA N hGi = G ∘ vertex A :=
+  rfl
+
+/-- Reading the labels of `N` as points of `E` gives the vertices themselves; this holds by the
+definition of `labelN`. -/
+private theorem val_comp_labelN : Subtype.val ∘ labelN G N = Subtype.val :=
+  rfl
+
+variable (N) in
+/-- The complex of the faces of `A` and of `N`, labelled by points of `E`. -/
+private def unionComplex (hGi : Injective G) :
+    AbstractSimplicialComplex ↥(range (G ∘ vertex A) ∪ N.vertices) :=
+  PreAbstractSimplicialComplex.toAbstractSimplicialComplex _
+    (A.toPreAbstractSimplicialComplex.map (labelA N hGi) ⊔
+      N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N)) (by
+      rintro ⟨w, ⟨a, rfl⟩ | hw⟩
+      · exact Or.inl ⟨{a}, A.singleton_mem a, Finset.image_singleton (labelA N hGi) a⟩
+      · exact Or.inr ⟨{⟨w, hw⟩}, N.vertexScheme.singleton_mem _,
+          Finset.image_singleton (labelN G N) ⟨w, hw⟩⟩)
+
+/-- The faces of `A`, labelled by `G`, are faces of the union complex. -/
+private theorem map_labelA_le (hGi : Injective G) :
+    A.toPreAbstractSimplicialComplex.map (labelA N hGi) ≤
+      (unionComplex N hGi).toPreAbstractSimplicialComplex :=
+  le_sup_left
+
+/-- The faces of `N` are faces of the union complex. -/
+private theorem map_labelN_le (hGi : Injective G) :
+    N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) ≤
+      (unionComplex N hGi).toPreAbstractSimplicialComplex :=
+  le_sup_right
+
+/-- Every face of the union complex comes from `A` or from `N`. -/
+private theorem mem_map_or_mem_map_of_mem_unionComplex (hGi : Injective G) {σ}
+    (hσ : σ ∈ unionComplex N hGi) :
+    σ ∈ A.toPreAbstractSimplicialComplex.map (labelA N hGi) ∨
+      σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) :=
+  hσ
+
+/-- The labels of a set of vertices of `A`, read in `E`, are their images under `G`. -/
+private theorem image_val_image_labelA (hGi : Injective G) (s : Finset α) :
+    (s.image (labelA N hGi)).image Subtype.val = s.image (G ∘ vertex A) := by
+  rw [Finset.image_image, val_comp_labelA]
+
+/-- The labels of a set of vertices of `N`, read in `E`, are the vertices themselves. -/
+private theorem image_val_image_labelN (t : Finset N.vertices) :
+    (t.image (labelN G N)).image Subtype.val = t.map (Embedding.subtype (· ∈ N.vertices)) := by
+  rw [Finset.image_image, val_comp_labelN, Finset.map_eq_image, Embedding.coe_subtype]
+
+/-- A face of `A` whose image under `G` spans a face of `N` is, in the union complex, a face
+coming from `N`. -/
+private theorem image_labelA_mem_map_labelN (hGi : Injective G) (s : Finset α)
+    (hs : s.image (G ∘ vertex A) ∈ N.faces) :
+    s.image (labelA N hGi) ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) := by
+  obtain ⟨τ, hτ, hτs⟩ := Geometry.SimplicialComplex.mem_faces_iff_exists_mem_vertexScheme.mp hs
+  refine ⟨τ, hτ, Finset.image_injective Subtype.val_injective ?_⟩
+  rw [image_val_image_labelN, image_val_image_labelA, hτs]
+
+/-- The copy of `|A|` in the union complex relabels supports along `labelA`. -/
+private theorem support_realizationMap_labelA (hGi : Injective G) (x : Realization A) :
+    ((SimplicialMap.ofMapLE (labelA N hGi) (map_labelA_le hGi)).realizationMap x).val.support =
+      x.val.support.image (labelA N hGi) := by
+  rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
+
+/-- The copy of `|N|` in the union complex relabels supports along `labelN`. -/
+private theorem support_realizationMap_labelN (hGi : Injective G) (z : Realization N.vertexScheme) :
+    ((SimplicialMap.ofMapLE (labelN G N) (map_labelN_le hGi)).realizationMap z).val.support =
+      z.val.support.image (labelN G N) := by
+  rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
+
+/-- Where the copies of `|A|` and `|N|` in the union complex meet, `G` and the comparison map of
+`N` agree, as `G` is linear there. -/
+private theorem eq_realizationToAmbient_of_realizationMap_eq (hGi : Injective G)
+    (hlin : ∀ x : Realization A, x.val.support.image (G ∘ vertex A) ∈ N.faces →
+      G x = A.linearExtension (G ∘ vertex A) x)
+    (x : Realization A) (z : Realization N.vertexScheme)
+    (hxz : (SimplicialMap.ofMapLE (labelA N hGi) (map_labelA_le hGi)).realizationMap x =
+      (SimplicialMap.ofMapLE (labelN G N) (map_labelN_le hGi)).realizationMap z) :
+    G x = N.realizationToAmbient z := by
+  have hs : x.val.support.image (G ∘ vertex A) ∈ N.faces := by
+    have := congrArg (fun y : Realization (unionComplex N hGi) =>
+      y.val.support.image Subtype.val) hxz
+    simp only [support_realizationMap_labelA, support_realizationMap_labelN,
+      image_val_image_labelA, image_val_image_labelN] at this
+    rw [this]
+    exact Geometry.SimplicialComplex.mem_vertexScheme_iff.mp (support_mem _ z)
+  have hlinA := linearExtension_realizationMap
+    (SimplicialMap.ofMapLE (labelA N hGi) (map_labelA_le hGi)) Subtype.val x
+  have hlinN := linearExtension_realizationMap
+    (SimplicialMap.ofMapLE (labelN G N) (map_labelN_le hGi)) Subtype.val z
+  rw [SimplicialMap.coe_ofMapLE, val_comp_labelA] at hlinA
+  rw [SimplicialMap.coe_ofMapLE, val_comp_labelN] at hlinN
+  rw [hlin x hs, ← hlinA, hxz, hlinN, Geometry.SimplicialComplex.realizationToAmbient_apply,
+    linearExtension_apply]
+
+/-- The closed star of every point of the union complex lies in the copy of `A` or in the copy of
+`N`. -/
+private theorem star_subset_map_labelA_or_map_labelN (hGi : Injective G)
+    (hlin : ∀ x : Realization A, x.val.support.image (G ∘ vertex A) ∈ N.faces →
+      G x = A.linearExtension (G ∘ vertex A) x)
+    (hstar : ∀ x : Realization A, ∀ τ ∈ N.faces, G x ∈ convexHull ℝ (τ : Set E) →
+      (∀ ρ ∈ A, ρ.image (G ∘ vertex A) ≠ τ) →
+      ∀ ρ ∈ A, x.val.support ⊆ ρ → ρ.image (G ∘ vertex A) ∈ N.faces)
+    (y : Realization (unionComplex N hGi)) :
+    (∀ σ ∈ unionComplex N hGi, y.val.support ⊆ σ →
+        σ ∈ A.toPreAbstractSimplicialComplex.map (labelA N hGi)) ∨
+      ∀ σ ∈ unionComplex N hGi, y.val.support ⊆ σ →
+        σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) := by
+  have hK {σ} (hσ : σ ∈ unionComplex N hGi) := mem_map_or_mem_map_of_mem_unionComplex hGi hσ
+  by_cases hy : y.val.support ∈ A.toPreAbstractSimplicialComplex.map (labelA N hGi)
+  · obtain ⟨x, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff (map_labelA_le hGi)).mpr hy
+    by_cases hall : ∀ σ ∈ unionComplex N hGi,
+        ((SimplicialMap.ofMapLE (labelA N hGi) (map_labelA_le hGi)).realizationMap x).val.support ⊆
+          σ → σ ∈ A.toPreAbstractSimplicialComplex.map (labelA N hGi)
+    · exact Or.inl hall
+    right
+    push Not at hall
+    obtain ⟨σ, hσK, hxσ, hσA⟩ := hall
+    obtain ⟨τ, hτ, rfl⟩ := mem_map_iff.mp ((hK hσK).resolve_left hσA)
+    rw [support_realizationMap_labelA] at hxσ
+    have hτN := Geometry.SimplicialComplex.mem_vertexScheme_iff.mp hτ
+    have hxN : x.val.support.image (G ∘ vertex A) ∈ N.faces := by
+      refine N.down_closed hτN ?_ ((support_nonempty A x).image _)
+      rw [← image_val_image_labelA hGi, ← image_val_image_labelN]
+      exact Finset.image_subset_image hxσ
+    -- `G x` is the comparison point of a point of `|N|` carried by `τ`.
+    obtain ⟨z, hz⟩ := (mem_range_realizationMap_ofMapLE_iff (map_labelN_le hGi)).mpr <| by
+      rw [support_realizationMap_labelA]
+      exact image_labelA_mem_map_labelN hGi _ hxN
+    have hzτ : z.val.support ⊆ τ := by
+      rw [← Finset.image_subset_image_iff (labelN G N).injective,
+        ← support_realizationMap_labelN hGi, hz, support_realizationMap_labelA]
+      exact hxσ
+    have hGτ : G x ∈ convexHull ℝ ((τ.map (Embedding.subtype (· ∈ N.vertices)) : Finset E) :
+        Set E) := by
+      rw [eq_realizationToAmbient_of_realizationMap_eq hGi hlin x z hz.symm]
+      exact (Geometry.SimplicialComplex.realizationToAmbient_mem_convexHull_map_iff
+        ⟨τ, hτ⟩ z).mpr hzτ
+    have hnot (ρ : Finset α) (hρ : ρ ∈ A) :
+        ρ.image (G ∘ vertex A) ≠ τ.map (Embedding.subtype (· ∈ N.vertices)) := fun he =>
+      hσA ⟨ρ, hρ, Finset.image_injective Subtype.val_injective (by
+        rw [image_val_image_labelA, image_val_image_labelN, he])⟩
+    intro σ' hσ' hxσ'
+    rcases hK hσ' with hσ'A | hσ'B
+    · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp hσ'A
+      rw [support_realizationMap_labelA, Finset.image_subset_image_iff (labelA N hGi).injective]
+        at hxσ'
+      exact image_labelA_mem_map_labelN hGi ρ (hstar x _ hτN hGτ hnot ρ hρ hxσ')
+    · exact hσ'B
+  · refine Or.inr fun σ hσ hyσ => (hK hσ).resolve_left fun hσA => hy ?_
+    exact ((A.toPreAbstractSimplicialComplex.map (labelA N hGi)).isRelLowerSet_faces hσA).2 hyσ
+      (support_nonempty _ y)
+
 /-- **Gluing an embedded complex and a polyhedron along common faces.** Let `G : |A| → E` be an
 injective `Cⁿ` star immersion of a complex `A`, and `N` a geometric simplicial complex in `E`.
 Label each vertex `a` of `A` by its image `G a`. Suppose that
@@ -260,138 +428,40 @@ theorem exists_isStarImmersion_injective_range_eq_union (hG : IsStarImmersion n 
       IsStarImmersion n h ∧ Injective h ∧
       h ∘ fA.realizationMap = G ∧ h ∘ fN.realizationMap = N.realizationToAmbient ∧
       range h = range G ∪ N.space := by
-  set γ := G ∘ vertex A
-  have hγ : Injective γ := hGi.comp (vertex_injective A)
-  let fA : α ↪ ↥(range γ ∪ N.vertices) :=
-    ⟨fun a => ⟨γ a, Or.inl ⟨a, rfl⟩⟩, fun a b hab => hγ (congrArg Subtype.val hab)⟩
-  let fN : N.vertices ↪ ↥(range γ ∪ N.vertices) :=
-    ⟨fun w => ⟨w.val, Or.inr w.property⟩, fun w w' hw => by
-      have := congrArg Subtype.val hw
-      exact Subtype.ext this⟩
-  -- The complex of the faces of `A` and of `N`, labelled by points of `E`.
-  let K : AbstractSimplicialComplex ↥(range γ ∪ N.vertices) :=
-    PreAbstractSimplicialComplex.toAbstractSimplicialComplex _
-      (A.toPreAbstractSimplicialComplex.map fA ⊔
-        N.vertexScheme.toPreAbstractSimplicialComplex.map fN) (by
-        rintro ⟨w, ⟨a, rfl⟩ | hw⟩
-        · exact Or.inl ⟨{a}, A.singleton_mem a, Finset.image_singleton fA a⟩
-        · exact Or.inr ⟨{⟨w, hw⟩}, N.vertexScheme.singleton_mem _,
-            Finset.image_singleton fN ⟨w, hw⟩⟩)
-  have hA : A.toPreAbstractSimplicialComplex.map fA ≤ K.toPreAbstractSimplicialComplex :=
-    le_sup_left
-  have hB : N.vertexScheme.toPreAbstractSimplicialComplex.map fN ≤
-      K.toPreAbstractSimplicialComplex :=
-    le_sup_right
-  have hK : ∀ σ ∈ K, σ ∈ A.toPreAbstractSimplicialComplex.map fA ∨
-      σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map fN := fun _ hσ => hσ
-  set iA := (SimplicialMap.ofMapLE fA hA).realizationMap
-  set iB := (SimplicialMap.ofMapLE fN hB).realizationMap
-  -- Labels of the images of vertex sets.
-  have hvalA (s : Finset α) : (s.image fA).image Subtype.val = s.image γ := by
-    rw [Finset.image_image]
-    rfl
-  have hvalN (t : Finset N.vertices) :
-      (t.image fN).image Subtype.val = t.map (Embedding.subtype (· ∈ N.vertices)) := by
-    rw [Finset.image_image, Finset.map_eq_image]
-    rfl
-  have hconv (s : Finset α) (hs : s.image γ ∈ N.faces) :
-      s.image fA ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map fN := by
-    obtain ⟨τ, hτ, hτs⟩ := Geometry.SimplicialComplex.mem_faces_iff_exists_mem_vertexScheme.mp hs
-    refine ⟨τ, hτ, Finset.image_injective Subtype.val_injective ?_⟩
-    rw [hvalN, hvalA, hτs]
-  -- On both parts, `h` will be the linear extension of the labels where that is linear.
-  have hlinA (x : Realization A) :
-      K.linearExtension Subtype.val (iA x) = A.linearExtension γ x := by
-    rw [linearExtension_realizationMap, SimplicialMap.coe_ofMapLE]
-    rfl
-  have hlinN (z : Realization N.vertexScheme) :
-      K.linearExtension Subtype.val (iB z) = N.realizationToAmbient z := by
-    rw [linearExtension_realizationMap, SimplicialMap.coe_ofMapLE, linearExtension_apply,
-      Geometry.SimplicialComplex.realizationToAmbient_apply]
-    rfl
-  have hsuppA (x : Realization A) : (iA x).val.support = x.val.support.image fA := by
-    rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
-  have hsuppN (z : Realization N.vertexScheme) :
-      (iB z).val.support = z.val.support.image fN := by
-    rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
-  have hfwd (x : Realization A) (z : Realization N.vertexScheme) (hxz : iA x = iB z) :
-      G x = N.realizationToAmbient z := by
-    have hs : x.val.support.image γ ∈ N.faces := by
-      have := congrArg (fun y : Realization K => y.val.support.image Subtype.val) hxz
-      simp only [hsuppA, hsuppN, hvalA, hvalN] at this
-      rw [this]
-      exact Geometry.SimplicialComplex.mem_vertexScheme_iff.mp (support_mem _ z)
-    rw [hlin x hs, ← hlinA, hxz, hlinN]
+  have hA := map_labelA_le (N := N) hGi
+  have hB := map_labelN_le (N := N) hGi
+  have hK {σ} (hσ : σ ∈ unionComplex N hGi) := mem_map_or_mem_map_of_mem_unionComplex hGi hσ
   have hAB (x : Realization A) (z : Realization N.vertexScheme) :
-      iA x = iB z ↔ G x = N.realizationToAmbient z := by
-    refine ⟨hfwd x z, fun he => ?_⟩
+      (SimplicialMap.ofMapLE _ hA).realizationMap x =
+          (SimplicialMap.ofMapLE _ hB).realizationMap z ↔ G x = N.realizationToAmbient z := by
+    refine ⟨eq_realizationToAmbient_of_realizationMap_eq hGi hlin x z, fun he => ?_⟩
     have hs := hseam x (he ▸ Geometry.SimplicialComplex.realizationToAmbient_mem_space z)
     obtain ⟨z', hz'⟩ := (mem_range_realizationMap_ofMapLE_iff hB).mpr <| by
-      rw [hsuppA]
-      exact hconv _ hs
+      rw [support_realizationMap_labelA]
+      exact image_labelA_mem_map_labelN hGi _ hs
     rw [← hz', Geometry.SimplicialComplex.realizationToAmbient_injective
-      ((hfwd x z' hz'.symm).symm.trans he)]
-  -- The closed star of every point of `|K|` lies in one of the two parts.
-  have hst (y : Realization K) :
-      (∀ σ ∈ K, y.val.support ⊆ σ → σ ∈ A.toPreAbstractSimplicialComplex.map fA) ∨
-        ∀ σ ∈ K, y.val.support ⊆ σ → σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map fN := by
-    by_cases hy : y.val.support ∈ A.toPreAbstractSimplicialComplex.map fA
-    · obtain ⟨x, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff hA).mpr hy
-      by_cases hall : ∀ σ ∈ K, (iA x).val.support ⊆ σ → σ ∈ A.toPreAbstractSimplicialComplex.map fA
-      · exact Or.inl hall
-      right
-      push Not at hall
-      obtain ⟨σ, hσK, hxσ, hσA⟩ := hall
-      obtain ⟨τ, hτ, rfl⟩ := mem_map_iff.mp ((hK σ hσK).resolve_left hσA)
-      rw [hsuppA] at hxσ
-      have hτN := Geometry.SimplicialComplex.mem_vertexScheme_iff.mp hτ
-      have hxN : x.val.support.image γ ∈ N.faces := by
-        refine N.down_closed hτN ?_ ((support_nonempty A x).image _)
-        rw [← hvalA, ← hvalN]
-        exact Finset.image_subset_image hxσ
-      -- `G x` is the comparison point of a point of `|N|` carried by `τ`.
-      obtain ⟨z, hz⟩ := (mem_range_realizationMap_ofMapLE_iff hB).mpr <| by
-        rw [hsuppA]
-        exact hconv _ hxN
-      have hzτ : z.val.support ⊆ τ := by
-        rw [← Finset.image_subset_image_iff fN.injective, ← hsuppN, hz, hsuppA]
-        exact hxσ
-      have hGτ : G x ∈ convexHull ℝ ((τ.map (Embedding.subtype (· ∈ N.vertices)) : Finset E) :
-          Set E) := by
-        rw [hfwd x z hz.symm]
-        exact (Geometry.SimplicialComplex.realizationToAmbient_mem_convexHull_map_iff
-          ⟨τ, hτ⟩ z).mpr hzτ
-      have hnot (ρ : Finset α) (hρ : ρ ∈ A) :
-          ρ.image γ ≠ τ.map (Embedding.subtype (· ∈ N.vertices)) := fun he =>
-        hσA ⟨ρ, hρ, Finset.image_injective Subtype.val_injective (by rw [hvalA, hvalN, he])⟩
-      intro σ' hσ' hxσ'
-      rcases hK σ' hσ' with hσ'A | hσ'B
-      · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp hσ'A
-        rw [hsuppA, Finset.image_subset_image_iff fA.injective] at hxσ'
-        exact hconv ρ (hstar x _ hτN hGτ hnot ρ hρ hxσ')
-      · exact hσ'B
-    · refine Or.inr fun σ hσ hyσ => (hK σ hσ).resolve_left fun hσA => hy ?_
-      exact ((A.toPreAbstractSimplicialComplex.map fA).isRelLowerSet_faces hσA).2 hyσ
-        (support_nonempty K y)
+      ((eq_realizationToAmbient_of_realizationMap_eq hGi hlin x z' hz'.symm).symm.trans he)]
   obtain ⟨h, hsi, hinj, hcA, hcB⟩ := exists_isStarImmersion_injective_comp_realizationMap_eq hA hB
     hG Geometry.SimplicialComplex.isStarImmersion_realizationToAmbient hGi
-    Geometry.SimplicialComplex.realizationToAmbient_injective hAB hst
-  refine ⟨K, SimplicialMap.ofMapLE fA hA, SimplicialMap.ofMapLE fN hB, h,
-    fun a => by rw [SimplicialMap.coe_ofMapLE]; rfl,
-    fun w => by rw [SimplicialMap.coe_ofMapLE]; rfl,
-    by simpa only [SimplicialMap.coe_ofMapLE] using hK, hsi, hinj, hcA, hcB, Subset.antisymm ?_ ?_⟩
+    Geometry.SimplicialComplex.realizationToAmbient_injective hAB
+    (star_subset_map_labelA_or_map_labelN hGi hlin hstar)
+  refine ⟨unionComplex N hGi, SimplicialMap.ofMapLE _ hA, SimplicialMap.ofMapLE _ hB, h,
+    fun a => by rw [SimplicialMap.coe_ofMapLE]; exact congrFun (val_comp_labelA hGi) a,
+    fun w => by rw [SimplicialMap.coe_ofMapLE]; exact congrFun val_comp_labelN w,
+    by simpa only [SimplicialMap.coe_ofMapLE] using fun _ => hK, hsi, hinj, hcA, hcB,
+    Subset.antisymm ?_ ?_⟩
   · rintro _ ⟨y, rfl⟩
-    rcases hK _ (support_mem K y) with hy | hy
+    rcases hK (support_mem _ y) with hy | hy
     · obtain ⟨x, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff hA).mpr hy
       exact Or.inl ⟨x, (congrFun hcA x).symm⟩
     · obtain ⟨z, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff hB).mpr hy
       rw [← Geometry.SimplicialComplex.range_realizationToAmbient]
       exact Or.inr ⟨z, (congrFun hcB z).symm⟩
   · rintro _ (⟨x, rfl⟩ | hp)
-    · exact ⟨iA x, congrFun hcA x⟩
+    · exact ⟨_, congrFun hcA x⟩
     · rw [← Geometry.SimplicialComplex.range_realizationToAmbient] at hp
       obtain ⟨z, rfl⟩ := hp
-      exact ⟨iB z, congrFun hcB z⟩
+      exact ⟨_, congrFun hcB z⟩
 
 end Polyhedron
 
