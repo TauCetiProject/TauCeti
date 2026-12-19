@@ -47,6 +47,21 @@ theorem integerLengthGrading_piece_natCast (n : ℕ) :
   rw [integerLengthGrading, ofDecomposition_piece]
   exact coarsenGrading_apply_of_injective _ (f := Nat.castAddMonoidHom ℤ) Int.ofNat_injective n
 
+@[simp]
+theorem integerLengthGrading_piece_zero :
+    (integerLengthGrading R).piece 0 = lengthPiece R 0 :=
+  integerLengthGrading_piece_natCast R 0
+
+@[simp]
+theorem integerLengthGrading_piece_one :
+    (integerLengthGrading R).piece 1 = lengthPiece R 1 :=
+  integerLengthGrading_piece_natCast R 1
+
+@[simp]
+theorem integerLengthGrading_piece_ofNat (n : ℕ) [n.AtLeastTwo] :
+    (integerLengthGrading R).piece (ofNat(n) : ℤ) = lengthPiece R ofNat(n) := by
+  rw [← Nat.cast_ofNat, integerLengthGrading_piece_natCast]
+
 /-- An integer length outside the natural numbers has zero component. -/
 theorem integerLengthGrading_piece_eq_bot_of_neg {p : ℤ} (hp : p < 0) :
     (integerLengthGrading R).piece p = ⊥ := by
