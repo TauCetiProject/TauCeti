@@ -57,6 +57,7 @@ coprime only to `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
 * `Nat.dvd_mul_left_iff_div_gcd_dvd`: for `m ≠ 0`, `m ∣ n * k ↔ m / m.gcd n ∣ k`.
 * `Nat.mul_div_gcd_eq_lcm`: `m * (n / m.gcd n) = m.lcm n`.
+* `Nat.mul_div_gcd_eq_div_gcd_mul`: `m * (n / m.gcd n) = m / m.gcd n * n`.
 * `Nat.gcd_sq_eq_gcd_mul_gcd_div`: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`.
 * `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
   to `p`.
@@ -155,6 +156,11 @@ theorem mul_div_gcd_eq_lcm (m n : ℕ) : m * (n / m.gcd n) = m.lcm n := by
   have hg : 0 < m.gcd n := Nat.gcd_pos_of_pos_left n (Nat.pos_of_ne_zero hm0)
   rw [← Nat.mul_div_assoc m (Nat.gcd_dvd_right m n), ← Nat.gcd_mul_lcm m n,
     Nat.mul_div_cancel_left _ hg]
+
+/-- `m * (n / gcd m n) = m / gcd m n * n`: both sides are `m * n / gcd m n`. In particular `n`
+divides `m * (n / gcd m n)`. -/
+theorem mul_div_gcd_eq_div_gcd_mul (m n : ℕ) : m * (n / m.gcd n) = m / m.gcd n * n := by
+  rw [← Nat.mul_div_assoc m (Nat.gcd_dvd_right m n), Nat.div_mul_right_comm (Nat.gcd_dvd_left m n)]
 
 /-- The gcd of `m` with a square: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`. Writing
 `a = a' g` and `m = m' g` with `a'` prime to `m'`, both sides are `g * g.gcd m'`. -/

@@ -16,6 +16,7 @@ public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Topology.PathComponent
+import TauCeti.Topology.ContinuousMap.CodRestrict
 
 /-!
 # Paths of free loops, closed unit-interval paths, and contractible free loops
@@ -77,6 +78,8 @@ is homotopy equivalent to `S¹`.
   `𝓛₀Q` and basepoint evaluation `𝓛₀Q → Q` at `1 ∈ Circle`.
 * `TauCeti.constContractibleLoop`: the constant loops as a continuous map `Q → 𝓛₀Q`, an
   embedding by `TauCeti.isEmbedding_constContractibleLoop`.
+* `ContinuousMap.postcompContractibleLoops`: postcomposition as a continuous map on contractible
+  free loops, transporting continuous families and homotopies of such families.
 * `TauCeti.precompContractibleLoops`: precomposition by a continuous circle map on `𝓛₀Q`,
   with identity and contravariant composition laws.
 * `TauCeti.isPathConnected_contractibleLoops`: `𝓛₀Q` is path connected when `Q` is.
@@ -138,6 +141,64 @@ theorem coe_constContractibleLoop (q : Q) :
   rw [constContractibleLoop]
   -- the underlying free loop of the subtype element built there is the constant loop
   rfl
+
+section Postcomp
+
+variable {R S : Type*} [TopologicalSpace R] [TopologicalSpace S]
+
+/-- A continuous map sends contractible free loops to contractible free loops. -/
+theorem _root_.ContinuousMap.comp_mem_contractibleLoops (g : C(Q, R)) {γ : C(Circle, Q)}
+    (hγ : γ ∈ contractibleLoops Q) : g.comp γ ∈ contractibleLoops R := by
+  obtain ⟨q, hq⟩ := mem_contractibleLoops_iff.mp hγ
+  refine mem_contractibleLoops_iff.mpr ⟨g q, ?_⟩
+  simpa only [ContinuousMap.comp_const] using hq.map (ContinuousMap.continuous_postcomp g)
+
+/-- Postcomposition as a continuous map of contractible free-loop spaces. -/
+def _root_.ContinuousMap.postcompContractibleLoops (g : C(Q, R)) :
+    C(contractibleLoops Q, contractibleLoops R) :=
+  ((⟨g.comp, ContinuousMap.continuous_postcomp g⟩ : C(C(Circle, Q), C(Circle, R))).comp
+    (ContinuousMap.subtypeVal (contractibleLoops Q))).codRestrict _
+      (fun γ ↦ g.comp_mem_contractibleLoops γ.property)
+
+/-- The underlying loop of the image is the composite with the given continuous map. -/
+@[simp]
+theorem _root_.ContinuousMap.coe_postcompContractibleLoops (g : C(Q, R)) (γ : contractibleLoops Q) :
+    (g.postcompContractibleLoops γ : C(Circle, R)) = g.comp γ.val := by
+  rw [ContinuousMap.postcompContractibleLoops, ContinuousMap.coe_codRestrict_apply]
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.subtypeVal_apply]
+
+/-- Postcomposition by the identity preserves every contractible loop. -/
+@[simp]
+theorem _root_.ContinuousMap.postcompContractibleLoops_id :
+    (ContinuousMap.id Q).postcompContractibleLoops = ContinuousMap.id (contractibleLoops Q) := by
+  ext γ : 1
+  apply Subtype.ext
+  simp
+
+/-- Transport along a composite is the composite of the transports. -/
+@[simp]
+theorem _root_.ContinuousMap.postcompContractibleLoops_comp (h : C(R, S)) (g : C(Q, R)) :
+    (h.comp g).postcompContractibleLoops =
+      h.postcompContractibleLoops.comp g.postcompContractibleLoops := by
+  ext γ : 1
+  apply Subtype.ext
+  simp [ContinuousMap.comp_assoc]
+
+/-- Mapping a constant loop gives the constant loop at the image point. -/
+@[simp]
+theorem _root_.ContinuousMap.postcompContractibleLoops_constContractibleLoop (g : C(Q, R)) (q : Q) :
+    g.postcompContractibleLoops (constContractibleLoop q) = constContractibleLoop (g q) := by
+  apply Subtype.ext
+  simp only [ContinuousMap.coe_postcompContractibleLoops, coe_constContractibleLoop,
+    ContinuousMap.comp_const]
+
+/-- Postcomposition sends the constant-loop family to the constant loops of the image points. -/
+@[simp]
+theorem _root_.ContinuousMap.postcompContractibleLoops_comp_constContractibleLoop (g : C(Q, R)) :
+    g.postcompContractibleLoops.comp constContractibleLoop = constContractibleLoop.comp g :=
+  ContinuousMap.ext (g.postcompContractibleLoops_constContractibleLoop ·)
+
+end Postcomp
 
 /-- The constant loops form a topological embedding `Q → 𝓛₀Q`, the codomain restriction of the
 embedding of constant maps. -/
@@ -421,6 +482,15 @@ def basepointContractibleLoop : C(contractibleLoops Q, Q) :=
 theorem basepointContractibleLoop_apply (γ : contractibleLoops Q) :
     basepointContractibleLoop γ = γ.val 1 := by
   simp [basepointContractibleLoop]
+
+/-- Basepoint evaluation commutes with postcomposition of contractible loops. -/
+@[simp]
+theorem _root_.ContinuousMap.basepointContractibleLoop_comp_postcompContractibleLoops
+    {R : Type*} [TopologicalSpace R] (g : C(Q, R)) :
+    basepointContractibleLoop.comp g.postcompContractibleLoops =
+      g.comp basepointContractibleLoop := by
+  ext γ
+  simp [basepointContractibleLoop_apply]
 
 theorem basepointContractibleLoop_constContractibleLoop (q : Q) :
     basepointContractibleLoop (constContractibleLoop q) = q := by

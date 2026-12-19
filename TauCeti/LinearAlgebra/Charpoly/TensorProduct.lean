@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The characteristic polynomial of a tensor product
@@ -40,6 +41,8 @@ Kronecker product of the companion matrices of those polynomials over `S`.
   characteristic polynomials split, over any commutative ring.
 * `LinearMap.aroots_charpoly_tensorProduct`: the roots of the characteristic polynomial of
   `f ⊗ g` in such a field are the products of those of `f` and `g`.
+* `LinearMap.map_charpoly_tensorProduct_eq_prod`: if that of `g` becomes `∏ i ∈ s, (X - F i)`,
+  that of `f ⊗ g` becomes the product of the `X - a F i` over the roots `a` of that of `f`.
 * `LinearMap.charpoly_tensorProduct_mem_lifts`: if the characteristic polynomials of `f` and `g`
   come from `S[X]`, so does that of `f ⊗ g`.
 
@@ -108,6 +111,19 @@ theorem aroots_charpoly_tensorProduct (hf : (f.charpoly.map (algebraMap R Ω)).S
     (TensorProduct.map f g).charpoly.aroots Ω =
       (f.charpoly.aroots Ω ×ˢ g.charpoly.aroots Ω).map fun x ↦ x.1 * x.2 := by
   rw [aroots_def, map_charpoly_tensorProduct hf hg, roots_multiset_prod_X_sub_C]
+
+/-- If the characteristic polynomial of `f` splits over a field `Ω` and that of `g` becomes the
+product of the `X - F i` over a finite set `s`, then that of `f ⊗ g` becomes the product, over the
+roots `a` of that of `f` counted with multiplicity, of the products of the `X - a F i`. -/
+theorem map_charpoly_tensorProduct_eq_prod {ι : Type*} {s : Finset ι} {F : ι → Ω}
+    (hf : (f.charpoly.map (algebraMap R Ω)).Splits)
+    (hg : g.charpoly.map (algebraMap R Ω) = ∏ i ∈ s, (X - C (F i))) :
+    (TensorProduct.map f g).charpoly.map (algebraMap R Ω) =
+      ((f.charpoly.aroots Ω).map fun a ↦ ∏ i ∈ s, (X - C (a * F i))).prod := by
+  rw [map_charpoly_tensorProduct hf (hg ▸ Splits.prod fun i _ ↦ Splits.X_sub_C (F i)),
+    aroots_def g.charpoly, hg, roots_prod_X_sub_C_map]
+  simp only [Multiset.map_map, Function.comp_def, Multiset.prod_map_product_eq_prod_prod,
+    Finset.prod_map_val]
 
 /-- If the characteristic polynomials of `f` and `g` are images of polynomials over a commutative
 ring `S` with an algebra map `S → R`, so is that of `f ⊗ g`. -/

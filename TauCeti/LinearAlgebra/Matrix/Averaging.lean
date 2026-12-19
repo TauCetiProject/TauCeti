@@ -25,6 +25,7 @@ their Kronecker products, into complete orthogonal idempotents.
 
 ## Main results
 
+* `TauCeti.Matrix.averaging_eq_inv_card_smul_of_one`: the averaging matrix is `n⁻¹ J`.
 * `TauCeti.Matrix.isIdempotentElem_averaging`: the averaging matrix is idempotent.
 * `TauCeti.Matrix.trace_averaging` and `TauCeti.Matrix.rank_averaging`: over a field of
   characteristic zero, on a nonempty type, the averaging matrix has trace and rank `1`.
@@ -57,6 +58,12 @@ theorem averaging_eq_rankOneProjector : averaging K ι = rankOneProjector 1 := b
 @[simp]
 theorem averaging_apply (i j : ι) : averaging K ι i j = (Fintype.card ι : K)⁻¹ := by
   simp [averaging_eq_rankOneProjector, rankOneProjector_apply, one_dotProduct_one]
+
+/-- The averaging matrix on a type with `n` elements is `n⁻¹ J`, with `J` the all-ones matrix. -/
+theorem averaging_eq_inv_card_smul_of_one :
+    averaging K ι = (Fintype.card ι : K)⁻¹ • of fun _ _ ↦ (1 : K) := by
+  ext
+  simp
 
 /-- The averaging matrix is idempotent. -/
 theorem isIdempotentElem_averaging : IsIdempotentElem (averaging K ι) :=

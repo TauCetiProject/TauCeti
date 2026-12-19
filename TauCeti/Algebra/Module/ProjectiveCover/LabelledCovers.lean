@@ -114,6 +114,12 @@ theorem simpleClassesEquiv_apply (i : I) :
 theorem projection_ne_zero (i : I) : D.projection i ≠ 0 :=
   fun h ↦ Simple.not_isZero (D.L i) (Limits.IsZero.of_epi_eq_zero (D.projection i) h)
 
+/-- A module with a simple quotient receives a nonzero map from its covering projective. -/
+theorem exists_ne_zero_of_epi {i : I} {M : ModuleCat.{v} R} (p : M ⟶ D.L i) [Epi p] :
+    ∃ f : D.P i ⟶ M, f ≠ 0 := by
+  obtain ⟨f, hf⟩ := Projective.factors (D.projection i) p
+  exact ⟨f, fun h ↦ D.projection_ne_zero i (by rw [← hf, h, Limits.zero_comp])⟩
+
 section Comparison
 
 variable {J : Type w'} {K : Type w''} (E : LabelledCovers.{u, v} R J)

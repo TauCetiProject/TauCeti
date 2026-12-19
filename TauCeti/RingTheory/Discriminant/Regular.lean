@@ -46,6 +46,8 @@ trace form has Gram matrix `diag(2, 0)`, so the discriminant vanishes. Its sign 
   regular discriminant of a basis `b'` is `det (b.toMatrix (f ∘ b')) ^ 2` times that of `b`.
 * `Subring.regularDiscr_eq_relIndex_sq_mul`: if `O' ≤ O` are subrings with `ℤ`-bases of the same
   size, the regular discriminant of `O'` is `[O : O'] ^ 2` times that of `O`.
+* `Algebra.regularDiscr_baseChange`: the regular discriminant of the family `1 ⊗ b i` in `A ⊗[R] S`
+  is the image of that of `b`, for `S` finite free over `R`.
 * `Algebra.algebraMap_regularDiscr`: if `S` is a finite free `R`-algebra embedded in an algebra `E`
   over the fraction field `K` of `R` so as to span it, the regular discriminant of a family in `S`
   maps to its regular discriminant in `E` over `K`.
@@ -159,6 +161,24 @@ theorem regularDiscr_eq_det_toMatrix_comp_sq_mul (f : S' →ₐ[R] S) (hf : Func
 end AlgHom
 
 end Basic
+
+section BaseChange
+
+variable {R : Type*} (A : Type*) {S : Type*} [CommRing R] [CommRing A] [Algebra R A] [Ring S]
+  [Algebra R S] [Module.Free R S] [Module.Finite R S] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+open scoped _root_.TensorProduct in
+/-- **The regular discriminant commutes with base change.** For `S` finite free over `R` and a
+commutative `R`-algebra `A`, the regular discriminant over `A` of the family `1 ⊗ b i` in
+`A ⊗[R] S` is the image of the regular discriminant of `b`. -/
+theorem regularDiscr_baseChange (b : ι → S) :
+    regularDiscr A (fun i ↦ (1 : A) ⊗ₜ[R] b i) = algebraMap R A (regularDiscr R b) := by
+  rw [regularDiscr_def, regularDiscr_def, RingHom.map_det]
+  congr 1
+  ext i j
+  simp [-regularTraceForm_apply, Algebra.algebraMap_eq_smul_one]
+
+end BaseChange
 
 section FractionRing
 
