@@ -104,6 +104,25 @@ theorem associativityFlow_def (L τ : ℝ) (w : ℂ) :
 variable (hL : 0 ≤ L)
 include hL
 
+/-- The scales of the associativity path are nonzero. -/
+private theorem associativityScale_ne_zero_of_nonneg (τ : ℝ) (i : Fin 3) :
+    associativityScale (Real.exp (-(2 * π * L)) / 4) τ i ≠ 0 :=
+  (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1 i
+
+/-- The input discs of the associativity path are pairwise disjoint. -/
+private theorem pairwise_add_le_norm_associativityCenter_sub_of_nonneg (τ : ℝ) :
+    Pairwise fun i j ↦ ‖associativityScale (Real.exp (-(2 * π * L)) / 4) τ i‖ / 2 +
+        ‖associativityScale (Real.exp (-(2 * π * L)) / 4) τ j‖ / 2 ≤
+      ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i -
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j‖ :=
+  (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.1
+
+/-- The input discs of the associativity path lie in the disc of radius `2 exp (2π)`. -/
+private theorem norm_associativityCenter_add_le_of_nonneg (τ : ℝ) (i : Fin 3) :
+    ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i‖ +
+      ‖associativityScale (Real.exp (-(2 * π * L)) / 4) τ i‖ / 2 ≤ 2 * Real.exp (2 * π) :=
+  (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2 i
+
 /-- **The flow along the associativity path carries the input ends of the member `0` to those of
 the member `τ`**, point by point in the end coordinates, beyond the height `1`. -/
 theorem associativityFlow_add_mul_cylindricalEndLift (τ : ℝ) (i : Fin 3) {z : ℂ}
@@ -123,18 +142,15 @@ theorem associativityFlow_add_mul_cylindricalEndLift (τ : ℝ) (i : Fin 3) {z :
     have := inv_anti₀ (by norm_num) hexp
     linarith
   exact configurationFlow_add_mul (contDiff_associativityCenter _) (contDiff_associativityScale _)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.1)
-    i hnorm 0 τ
+    (associativityScale_ne_zero_of_nonneg hL)
+    (pairwise_add_le_norm_associativityCenter_sub_of_nonneg hL) i hnorm 0 τ
 
 /-- **The flow along the associativity path is the identity outside the disc of radius
 `2 exp (2π)`**, in particular on the part `s ≤ -2` of the output end. -/
 theorem associativityFlow_of_lt_norm (τ : ℝ) {w : ℂ} (hw : 2 * Real.exp (2 * π) < ‖w‖) :
     associativityFlow L τ w = w :=
   configurationFlow_of_lt_norm (contDiff_associativityCenter _) (contDiff_associativityScale _)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2)
-    hw 0 τ
+    (associativityScale_ne_zero_of_nonneg hL) (norm_associativityCenter_add_le_of_nonneg hL) hw 0 τ
 
 /-- **The flow along the associativity path is inverted by the flow moving the input discs back
 from the member `τ` to the member `0`.** -/
@@ -142,10 +158,8 @@ theorem configurationFlow_associativityFlow (τ : ℝ) (w : ℂ) :
     configurationFlow (associativityCenter (Real.exp (-(2 * π * L)) / 4))
       (associativityScale (Real.exp (-(2 * π * L)) / 4)) τ 0 (associativityFlow L τ w) = w :=
   configurationFlow_configurationFlow (contDiff_associativityCenter _)
-    (contDiff_associativityScale _)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2)
-    0 τ w
+    (contDiff_associativityScale _) (associativityScale_ne_zero_of_nonneg hL)
+    (norm_associativityCenter_add_le_of_nonneg hL) 0 τ w
 
 /-- **The flow moving the input discs back from the member `τ` to the member `0` is inverted by
 the flow along the associativity path.** -/
@@ -153,10 +167,8 @@ theorem associativityFlow_configurationFlow (τ : ℝ) (w : ℂ) :
     associativityFlow L τ (configurationFlow (associativityCenter (Real.exp (-(2 * π * L)) / 4))
       (associativityScale (Real.exp (-(2 * π * L)) / 4)) τ 0 w) = w :=
   configurationFlow_configurationFlow (contDiff_associativityCenter _)
-    (contDiff_associativityScale _)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2)
-    τ 0 w
+    (contDiff_associativityScale _) (associativityScale_ne_zero_of_nonneg hL)
+    (norm_associativityCenter_add_le_of_nonneg hL) τ 0 w
 
 /-- **The flow along the associativity path carries the sphere of the member `0` onto the sphere
 of the member `τ`**: a point is off the centers at `τ` after the flow exactly when it is off the
@@ -165,25 +177,21 @@ theorem associativityFlow_ne_iff (τ : ℝ) (w : ℂ) :
     (∀ i, associativityFlow L τ w ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) ↔
       ∀ i, w ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i :=
   configurationFlow_ne_iff (contDiff_associativityCenter _) (contDiff_associativityScale _)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.1)
-    0 τ w
+    (associativityScale_ne_zero_of_nonneg hL) (norm_associativityCenter_add_le_of_nonneg hL)
+    (pairwise_add_le_norm_associativityCenter_sub_of_nonneg hL) 0 τ w
 
 /-- **The flow along the associativity path is jointly continuous** in the member and the point. -/
 theorem continuous_associativityFlow :
     Continuous fun p : ℝ × ℂ ↦ associativityFlow L p.1 p.2 :=
   (continuous_configurationFlow (contDiff_associativityCenter _) (contDiff_associativityScale _)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2)
-    ).comp ((continuous_const.prodMk continuous_fst).prodMk continuous_snd)
+    (associativityScale_ne_zero_of_nonneg hL) (norm_associativityCenter_add_le_of_nonneg hL)).comp
+    ((continuous_const.prodMk continuous_fst).prodMk continuous_snd)
 
 /-- **The flow along the associativity path is the identity at the members `τ ≤ 0`**, where the
 configuration is that of the plumbed sphere of `(x₁ x₂) x₃` throughout. -/
 theorem associativityFlow_of_nonpos (hτ : τ ≤ 0) (w : ℂ) : associativityFlow L τ w = w :=
   configurationFlow_eq_self_of_forall_mem_uIcc (contDiff_associativityCenter _)
-    (contDiff_associativityScale _)
-    (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1)
+    (contDiff_associativityScale _) (associativityScale_ne_zero_of_nonneg hL)
     (fun σ hσ ↦ by
       rw [uIcc_of_ge hτ] at hσ
       rw [associativityCenter_of_nonpos hσ.2, associativityCenter_of_nonpos le_rfl])
@@ -195,14 +203,13 @@ theorem associativityFlow_of_nonpos (hτ : τ ≤ 0) (w : ℂ) : associativityFl
 configuration is that of the plumbed sphere of `x₁ (x₂ x₃)` throughout. -/
 theorem associativityFlow_of_one_le (hτ : 1 ≤ τ) (w : ℂ) :
     associativityFlow L τ w = associativityFlow L 1 w := by
-  have ha₀ := fun τ ↦
-    (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).1
   rw [associativityFlow_def, associativityFlow_def,
-    ← configurationFlow_trans (contDiff_associativityCenter _) (contDiff_associativityScale _) ha₀
-      (fun τ ↦ (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2)
+    ← configurationFlow_trans (contDiff_associativityCenter _) (contDiff_associativityScale _)
+      (associativityScale_ne_zero_of_nonneg hL) (norm_associativityCenter_add_le_of_nonneg hL)
       0 1 τ w]
   refine configurationFlow_eq_self_of_forall_mem_uIcc (contDiff_associativityCenter _)
-    (contDiff_associativityScale _) ha₀ (fun σ hσ ↦ ?_) (fun σ hσ ↦ ?_) _
+    (contDiff_associativityScale _) (associativityScale_ne_zero_of_nonneg hL) (fun σ hσ ↦ ?_)
+    (fun σ hσ ↦ ?_) _
   · rw [uIcc_of_le hτ] at hσ
     rw [associativityCenter_of_one_le hσ.1, associativityCenter_of_one_le le_rfl]
   · rw [uIcc_of_le hτ] at hσ

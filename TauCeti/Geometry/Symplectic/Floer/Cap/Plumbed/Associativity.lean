@@ -21,7 +21,9 @@ counted by their class relative to caps of their asymptotic orbits, and the boun
 one-dimensional moduli space of the family, along which `τ` moves, is read class by class. For the
 members `τ ≤ 0`, plumbed four-punctured spheres, this class is that of the seamed four-holed sphere
 of `TauCeti.Floer.plumbedSphereHomLeft`. This file defines the class of every member and proves
-that it does not change along a path in such a moduli space.
+that it does not change along continuous families of members whose loops along the ends converge
+locally uniformly in the parameter, the hypotheses stated below; paths in such a moduli space are
+the intended application, and that they satisfy these hypotheses is not proved here.
 
 **The flow along the associativity path.** The flow `Φ_τ = TauCeti.Floer.associativityFlow L τ`
 moving the input discs of the path from time `0` to time `τ` is a homeomorphism of `ℂ` carrying the
@@ -49,10 +51,11 @@ relative to a cap class `q₀` of `γ` is `q₀ -ᵥ associativityGlue …`.
   glued cap for `μ = 0` and `μ = 1`
   (`TauCeti.Floer.SphericalCapClass.associativityGlue_eq_of_continuous`).
 
-So along a path in a moduli space of the family the class of the members is constant, whether or
-not the path crosses the members `0 < τ < 1`, which are not plumbed. The members `τ ≥ 1` are
-plumbed spheres of `x₁ (x₂ x₃)`; that their class defined here is the class of their seamed
-four-holed sphere `TauCeti.Floer.plumbedSphereHomRight` is not proved here.
+So the class of the members is constant along every such continuous family, whether or not it
+crosses the members `0 < τ < 1`, which are not plumbed; a path in a moduli space of the family is
+the intended instance, once it is shown to meet these continuity and convergence hypotheses. The
+members `τ ≥ 1` are plumbed spheres of `x₁ (x₂ x₃)`; that their class defined here is the class of
+their seamed four-holed sphere `TauCeti.Floer.plumbedSphereHomRight` is not proved here.
 
 ## Main definitions
 

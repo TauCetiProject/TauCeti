@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Calculus.Deriv.Const
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -29,11 +30,12 @@ both times and the point (`TauCeti.ThricePuncturedSphere.continuous_configuratio
 identity while the configuration does not move
 (`TauCeti.ThricePuncturedSphere.configurationFlow_eq_self_of_forall_mem_uIcc`). In
 particular `Φ_{s,t}` carries the sphere minus the centers at `s` onto the sphere minus the centers
-at `t` (`TauCeti.ThricePuncturedSphere.configurationFlow_ne_iff`), and the part `s ≥ log 2 / (2π)`
-of the input end `i` at `s` onto the same part of the input end `i` at `t`, point by point in the
-end coordinates. So a map `u` of the sphere at `t` whose loops converge along its ends gives the
-map `u ∘ Φ_{s,t}` of the sphere at `s` with the same loops along the same ends, and a family of
-maps over a moving configuration becomes a family of maps of one fixed sphere.
+at `t` (`TauCeti.ThricePuncturedSphere.configurationFlow_ne_iff`), and the part
+`re z ≥ log 2 / (2π)` of the input end `i` at time `s` onto the same part of the input end `i` at
+time `t`, point by point in the end coordinates. So a map `u` of the sphere at `t` whose loops
+converge along its ends gives the map `u ∘ Φ_{s,t}` of the sphere at `s` with the same loops along
+the same ends, and a family of maps over a moving configuration becomes a family of maps of one
+fixed sphere.
 
 `Φ_{s,t}` is the time-dependent flow (`TauCeti.timeDependentFlowOf`) of the field
 `TauCeti.ThricePuncturedSphere.configurationField`,
@@ -155,14 +157,14 @@ theorem configurationField_add_mul (ha₀ : ∀ i, a τ i ≠ 0)
     rw [norm_mul]
     nlinarith [norm_nonneg (a τ i), norm_nonneg v]
   rw [configurationField, Finset.sum_eq_single i]
-  · rw [inputDiscCutoff_eq_one (by rwa [add_sub_cancel_left]), one_smul, add_sub_cancel_left,
-      div_mul_eq_mul_div, mul_comm (a τ i) v, ← mul_assoc, mul_div_assoc, div_self (ha₀ i),
-      mul_one]
+  · rw [inputDiscCutoff_eq_one (by rwa [add_sub_cancel_left]), one_smul, add_sub_cancel_left]
+    field_simp [ha₀ i]
   · intro j _ hji
     rw [inputDiscCutoff_eq_zero (ha₀ j), zero_smul]
     have h₁ := hsep hji.symm
     have h₂ : ‖c τ i - c τ j‖ ≤ ‖c τ i + a τ i * v - c τ j‖ + ‖a τ i * v‖ := by
-      calc ‖c τ i - c τ j‖ = ‖(c τ i + a τ i * v - c τ j) - a τ i * v‖ := by ring_nf
+      calc ‖c τ i - c τ j‖ = ‖(c τ i + a τ i * v - c τ j) - a τ i * v‖ := by
+            congr 1; ring
         _ ≤ _ := norm_sub_le _ _
     linarith [norm_nonneg (a τ i)]
   · exact fun h ↦ absurd (Finset.mem_univ i) h
@@ -199,18 +201,6 @@ theorem contMDiff_configurationField (hc : ContDiff ℝ 2 c) (ha : ContDiff ℝ 
       (contMDiff_fst.prodMk_space contMDiff_snd))
 
 /-! ### The flow moving the input discs -/
-
-/-- A function with continuous derivative that is constant between two distinct times `s` and `t`
-has derivative zero between them, also at `s` and `t` themselves by continuity of the
-derivative. -/
-private theorem deriv_eq_zero_of_forall_mem_uIcc_eq {g : ℝ → ℂ} (hg : Continuous (deriv g))
-    {s t : ℝ} (hst : s ≠ t) (h : ∀ σ ∈ uIcc s t, g σ = g s) : ∀ σ ∈ uIcc s t, deriv g σ = 0 := by
-  have hIoo : EqOn (deriv g) 0 (Ioo (s ⊓ t) (s ⊔ t)) := fun σ hσ ↦ by
-    have : g =ᶠ[𝓝 σ] fun _ ↦ g s :=
-      Filter.mem_of_superset (Ioo_mem_nhds hσ.1 hσ.2) fun σ' hσ' ↦ h σ' (Ioo_subset_Icc_self hσ')
-    rw [this.deriv_eq, deriv_const, Pi.zero_apply]
-  intro σ hσ
-  exact hIoo.closure hg continuous_const (by rwa [closure_Ioo (inf_lt_sup.2 hst).ne])
 
 /-- **The flow moving the input discs**: the time-dependent flow `Φ_{s,t}` of
 `TauCeti.ThricePuncturedSphere.configurationField` from time `s` to time `t`. -/
@@ -304,8 +294,8 @@ theorem configurationFlow_ne_iff
 omit hR in
 /-- **The flow moving the input discs is the identity while the configuration is constant.** If
 `c` and `a` are constant between the times `s` and `t`, then the flow from `s` to `t` is the
-identity: the velocities `c_i'` and `a_i'` vanish between them, also at `s` and `t` themselves by
-continuity. -/
+identity: the velocities `c_i'` and `a_i'` vanish between them, also at `s` and `t`
+themselves. -/
 theorem configurationFlow_eq_self_of_forall_mem_uIcc {s t : ℝ}
     (hcs : ∀ σ ∈ uIcc s t, c σ = c s) (has : ∀ σ ∈ uIcc s t, a σ = a s) (w : ℂ) :
     configurationFlow c a s t w = w := by
@@ -314,10 +304,8 @@ theorem configurationFlow_eq_self_of_forall_mem_uIcc {s t : ℝ}
   refine timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero
     (contMDiff_configurationField hc ha ha₀) s t fun σ hσ ↦ ?_
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [deriv_eq_zero_of_forall_mem_uIcc_eq ((contDiff_pi.1 hc i).continuous_deriv (by norm_num))
-      hst (fun σ h ↦ congrFun (hcs σ h) i) σ hσ,
-    deriv_eq_zero_of_forall_mem_uIcc_eq ((contDiff_pi.1 ha i).continuous_deriv (by norm_num))
-      hst (fun σ h ↦ congrFun (has σ h) i) σ hσ]
+  rw [deriv_eq_zero_of_forall_mem_uIcc_eq hst (fun σ h ↦ congrFun (hcs σ h) i) hσ,
+    deriv_eq_zero_of_forall_mem_uIcc_eq hst (fun σ h ↦ congrFun (has σ h) i) hσ]
   simp only [zero_div, zero_mul, add_zero, smul_zero]
   -- the two zeros are those of `ℂ` and of its tangent space `TangentSpace 𝓘(ℝ, ℂ) w = ℂ`
   rfl

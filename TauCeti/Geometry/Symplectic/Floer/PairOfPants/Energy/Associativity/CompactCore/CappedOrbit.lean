@@ -70,8 +70,8 @@ not depend on the intermediate Hamiltonian `G` of `(x₁ x₂) x₃`, and the co
 
 The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, have their cap
 of the output glued from the caps of the inputs in
-`TauCeti.Floer.SphericalCapClass.associativityGlue`; their energy identity at that cap is not yet
-stated.
+`TauCeti.Floer.SphericalCapClass.associativityGlue`; the energy identity of these members at that
+cap is not stated in this file.
 
 ## Main results
 
