@@ -97,9 +97,12 @@ and on the derivatives in the target point of `J` and of the zeroth-order term
 `-X_{K_s} - J X_{K_t}` (`TauCeti.SymplecticForm.floerZerothOrder`) are global in the target point.
 They are assumed for the data of `u` and of `v`, and pass to the data along `w_R`, which at every
 point are data of `u` or of `v`. The graph over the kernel is the local part of the surjectivity
-of the gluing map; the a priori estimate placing every solution near the broken configuration
-within reach of some `w_R`, and the transfer to a closed symplectic manifold, are not treated
-here.
+of the gluing map. With the a priori estimate placing every solution near the broken configuration
+within reach of some `w_R`, it gives the surjectivity of the gluing map for these data
+(`TauCeti.SymplecticForm.`
+`exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_of_eventually_eq`, in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.Surjectivity`). The transfer to a closed symplectic
+manifold is not treated here.
 
 ## References
 
@@ -516,28 +519,6 @@ private theorem glued_pointwise (ω : SymplecticForm V) {R C₀ : ℝ} {K M L N 
       ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hKtv).differentiable
         one_ne_zero (z', y)).comp y (hsl z' y)]
 
-omit [FiniteDimensional ℝ V] in
-/-- The cylindrical data `(J_t, 0, H_t)` are the data of `u` for large `s`, so they are as smooth
-as those, and of period one in `t` when those are. -/
-private theorem cylindrical_data_of_eventually_eq
-    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t) :
-    (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ju) → ContDiff ℝ n (uncurry J)) ∧
-      (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ktu) → ContDiff ℝ n (uncurry H)) ∧
-      ((∀ s t, Ju (s, t + 1) = Ju (s, t)) → Periodic J 1) ∧
-      ((∀ s t, Ktu (s, t + 1) = Ktu (s, t)) → Periodic H 1) := by
-  obtain ⟨S, hS⟩ := eventually_atTop.1 hdu
-  have hsl : ContDiff ℝ ⊤ fun q : ℝ × V ↦ ((S, q.1), q.2) :=
-    (contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd
-  refine ⟨fun hJu ↦ ?_, fun hKtu ↦ ?_, fun hJup t ↦ ?_, fun hKtup t ↦ ?_⟩
-  · rw [show uncurry J = fun q : ℝ × V ↦ Ju (S, q.1) q.2 from
-      funext fun q ↦ (congrFun (hS S le_rfl q.1).1 q.2).symm]
-    exact hJu.comp (hsl.of_le le_top)
-  · rw [show uncurry H = fun q : ℝ × V ↦ Ktu (S, q.1) q.2 from
-      funext fun q ↦ (congrFun (hS S le_rfl q.1).2.2 q.2).symm]
-    exact hKtu.comp (hsl.of_le le_top)
-  · rw [← (hS S le_rfl (t + 1)).1, ← (hS S le_rfl t).1, hJup]
-  · rw [← (hS S le_rfl (t + 1)).2.2, ← (hS S le_rfl t).2.2, hKtup]
-
 /-- If the data `D = (J_u, K_s^u, K_t^u)` are the cylindrical data `(J_t, 0, H_t)` on the slice
 `s = S`, then the cylindrical data inherit from `D` the identity `J² = -1`, the bound on `J`, and
 the bounds and Lipschitz constants of the derivatives in the target point of `J` and of the
@@ -622,9 +603,10 @@ private theorem exists_eventually_rightInverse_and_memLp_floerOperator_preglue_o
         ∀ z : ℝ × ℝ, -1 < z.1 →
           Jg R z = Jv (z - (R, 0)) ∧ Ksg R z = Ksv (z - (R, 0)) ∧ Ktg R z = Ktv (z - (R, 0)) := by
   -- The cylindrical data are as smooth as the data of `u`, which they are for large `s`.
-  obtain ⟨hJ', hH', -, -⟩ := cylindrical_data_of_eventually_eq hdu
-  have hJ : ContDiff ℝ 1 (uncurry J) := hJ' hJu
-  have hH : ContDiff ℝ 2 (uncurry H) := hH' hKtu
+  have hJ : ContDiff ℝ 1 (uncurry J) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hJu (hdu.mono fun _ h t ↦ (h t).1)
+  have hH : ContDiff ℝ 2 (uncurry H) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hKtu (hdu.mono fun _ h t ↦ (h t).2.2)
   obtain ⟨hux', hdux', hvx', hdvx'⟩ := tendstoUniformly_ends_of_exp hκ hux hdux hvx hdvx
   have hQ := ω.eventually_exists_rightInverse_floerSobolevOperator_preglue_of_eventually_eq hJ hH
     hJp hHp hx hxp hu hv hux' hdux' hvx' hdvx' hdu hdv hgu hgv hQu hQv
@@ -789,10 +771,13 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
     calc (2 : ℕ∞) = 1 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr
   -- The cylindrical data are the data of `u` for large `s`: smooth and of period one in `t`.
-  obtain ⟨-, hH', hJp, hHp⟩ := cylindrical_data_of_eventually_eq hdu
-  have hH : ContDiff ℝ (ℓ + 1) (uncurry H) := hH' hKtu
+  have hH : ContDiff ℝ (ℓ + 1) (uncurry H) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hKtu (hdu.mono fun _ h t ↦ (h t).2.2)
+  obtain ⟨S, hS⟩ := hdu.exists
+  have hJp : Periodic J 1 := fun t ↦ by rw [← (hS (t + 1)).1, ← (hS t).1, hJup]
+  have hHp : Periodic H 1 := fun t ↦ by rw [← (hS (t + 1)).2.2, ← (hS t).2.2, hKtup]
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq hp
-    hpt (hJp hJup) (hHp hKtup) hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hκ hux hdux hvx hdvx
+    hpt hJp hHp hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hκ hux hdux hvx hdvx
     (hJu.of_le hℓ') (hKsu.of_le (WithTop.coe_le_coe.2 h2)) (hKtu.of_le (WithTop.coe_le_coe.2 h2))
     (hJv.of_le hℓ') (hKsv.of_le (WithTop.coe_le_coe.2 h2)) (hKtv.of_le (WithTop.coe_le_coe.2 h2))
     hdu hdv hgu hgv
@@ -949,10 +934,15 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_comp_add
       ∀ z, ‖w z - preglue x u v R z‖ ≤ C' * Real.exp (-(κ * R)) := by
   -- The cylindrical data `(J_t, 0, H_t)` are the data `D` at a large `s = S`, so the hypotheses on
   -- the data of `v` follow from those on `D`.
-  obtain ⟨hJ', hH', hJp', hHp'⟩ := cylindrical_data_of_eventually_eq hdu
-  have hJp : Periodic J 1 := hJp' fun s t ↦ (hDup s t).1
-  have hHp : Periodic H 1 := hHp' fun s t ↦ (hDup s t).2.2
+  have hJ : ContDiff ℝ ℓ (uncurry J) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hJus (hdu.mono fun _ h t ↦ (h t).1)
+  have hH : ContDiff ℝ (ℓ + 1) (uncurry H) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hKtu (hdu.mono fun _ h t ↦ (h t).2.2)
   obtain ⟨S, hS⟩ := eventually_atTop.1 hdu
+  have hJp : Periodic J 1 := fun t ↦ by
+    rw [← (hS S le_rfl (t + 1)).1, ← (hS S le_rfl t).1, (hDup S t).1]
+  have hHp : Periodic H 1 := fun t ↦ by
+    rw [← (hS S le_rfl (t + 1)).2.2, ← (hS S le_rfl t).2.2, (hDup S t).2.2]
   obtain ⟨hJ2, hJC, hJuK, hJuL, hJK, hJL, hGuK, hGuL, hGK, hGL⟩ :=
     cylindrical_bounds_of_forall_eq ω (hS S le_rfl) hJu2 hJuC hJu' hJ'uK hJ'uL hGu' hG'uK hG'uL
   -- Along `w_R` the translated data `D(s + R, t)` are the cylindrical data on `s ≥ 0`.
@@ -960,7 +950,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_comp_add
     (Jv := fun p ↦ J p.2) (Ksv := fun _ _ ↦ 0) (Ktv := fun p ↦ H p.2)
     (Jg := fun R z ↦ Ju (z + (R, 0))) (Ksg := fun R z ↦ Ksu (z + (R, 0)))
     (Ktg := fun R z ↦ Ktu (z + (R, 0))) hx hxp hu hv hup hvp hκ hux hdux hvx hdvx
-    hJus hKsu hKtu (hJ' hJus).uncurry_comp_snd contDiff_const (hH' hKtu).uncurry_comp_snd
+    hJus hKsu hKtu hJ.uncurry_comp_snd contDiff_const hH.uncurry_comp_snd
     (fun s t ↦ (hDup s t).1) (fun s t ↦ (hDup s t).2.1) (fun s t ↦ (hDup s t).2.2)
     (fun _ t ↦ hJp t) (fun _ _ ↦ rfl) (fun _ t ↦ hHp t)
     hJu2 hJ2 hdu (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩)
