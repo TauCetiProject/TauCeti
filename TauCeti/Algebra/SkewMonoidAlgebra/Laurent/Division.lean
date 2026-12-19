@@ -145,9 +145,7 @@ public theorem eq_of_mul_add_eq_mul_add_of_isRightRegular {P : D} {n : ℕ} {b :
   exfalso
   set l := Q.laurentInfDegree
   set u := Q.laurentSupDegree
-  have hlu : l ≤ u :=
-    (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
-      (coeff_laurentInfDegree_ne_zero hQ)).2
+  have hlu : l ≤ u := Q.laurentInfDegree_le_laurentSupDegree
   obtain ⟨hbot, htop⟩ := coeff_mul_extremes_of_window (Q := Q) hP
   rw [add_zero] at hbot
   have htop_ne : (Q * P).coeff (ofAdd (u + (n : ℤ))) ≠ 0 :=
@@ -177,9 +175,7 @@ public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_laurentSupDegr
       p.coeff 0 ≠ 0 := by
   set l := P.laurentInfDegree
   set u₀ := P.laurentSupDegree
-  have hlu : l ≤ u₀ :=
-    (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
-      (coeff_laurentInfDegree_ne_zero hP)).2
+  have hlu : l ≤ u₀ := P.laurentInfDegree_le_laurentSupDegree
   have hlead' : IsUnit (ofAdd (-l) • P.coeff (ofAdd u₀)) :=
     hlead.map (MulSemiringAction.toRingHom _ S (ofAdd (-l)))
   set c : S := ↑hlead'.unit⁻¹

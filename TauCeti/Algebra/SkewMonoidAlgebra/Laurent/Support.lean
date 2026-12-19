@@ -184,6 +184,11 @@ theorem laurentSupDegree_def (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
   TauCeti.GradedAlgebra.maxDeg_of_mem_ne_zero (laurentGrade R)
     ((mem_laurentGrade_iff R).mpr ⟨c, rfl⟩) (by simpa only [ne_eq, single_eq_zero] using hc)
 
+/-- The least exponent is bounded by the greatest, including for the zero operator. -/
+theorem laurentInfDegree_le_laurentSupDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentInfDegree ≤ P.laurentSupDegree :=
+  TauCeti.GradedAlgebra.minDeg_le_maxDeg (laurentGrade R) P
+
 /-- The horizontal span `max supp - min supp` of the support of a skew Laurent operator in `ℤ`.
 For zero or a nonzero monomial, this width is zero. -/
 def degWidth (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℕ :=
