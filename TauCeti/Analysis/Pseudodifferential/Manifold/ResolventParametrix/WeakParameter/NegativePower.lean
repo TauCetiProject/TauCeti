@@ -357,30 +357,34 @@ theorem chartSobolevExpansionResolventParametrix_toChartSobolevSpace
 `z` whose reciprocal lies in every parameter set, the resolvent parametrix of an expansion on the
 Sobolev scale, read in `H^{-m'}(M)` for `m' ≥ 0` with `-d ≤ m'`, is `-z⁻¹` times the chart
 quantization `H⁰(M) → H^{-m'}(M)` of the symbols `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` of the patched parametrix
-`G(z⁻¹)`, viewed as symbols of order `m'`. -/
+`G(z⁻¹)`, viewed as symbols of order `m'`. In this form the Balakrishnan integral of the
+parametrices is computed by
+`TauCeti.exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_comp_eq_sub`. -/
 theorem chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {m' : ℝ} (hm : 0 + 0 ≤ m')
-    (hmd : 0 - m' ≤ d) {z : ℂ} (hz : ∀ i, z⁻¹ ∈ R i)
-    (hT : ∀ i, (Symbol.inclusion hm (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
-      (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
-        (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
-          N)).eval z⁻¹)).HasCompactSpatialSupport) :
-    chartSobolevInclusion he φ hmd ∘L chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N z =
-      (-z⁻¹) • chartSobolevQuantization he φ θ φ (fun i ↦ Symbol.inclusion hm
-        (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
-          (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
-            (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
-              N)).eval z⁻¹)) hT 0 := by
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {m' : ℝ} (hm' : 0 ≤ m')
+    (hdm' : -d ≤ m') {z : ℂ} (hz : ∀ i, z⁻¹ ∈ R i) :
+    chartSobolevInclusion he φ (by linarith : (0 : ℝ) - m' ≤ d) ∘L
+        chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N z =
+      (-z⁻¹) • chartSobolevQuantization he φ θ φ
+        (fun i ↦ Symbol.inclusion (by linarith : (0 + 0 : ℝ) ≤ m')
+          (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+            (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
+              ((ψ₁ i).contDiff.smul contDiff_const))).comp
+                (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
+                  N)).eval z⁻¹))
+        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval _
+          (ψ₁ i).hasCompactSupport.isCompact (fun _ hx ξ r ↦
+            WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+              (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by linarith)) 0 := by
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, smul_apply,
+  rw [ContinuousLinearMap.comp_apply,
     chartSobolevExpansionResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp b N hφ hz,
-    chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
+    smul_apply, chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
     patchedExpansionRightNormalizedResolventParametrix_def]
-  simp only [LinearMap.rangeClosureMap_toRangeClosure, map_smul,
+  simp only [LinearMap.rangeClosureMap_toRangeClosure, map_smul]
+  congr 2
+  simp only [patchedSymbolQuantization_apply, Symbol.coefficient_inclusion,
     WeakParameterSymbol.eval_eq_toSymbol _ (hz _)]
-  congr 3
-  exact LinearMap.ext fun v ↦ by simp only [patchedSymbolQuantization_apply,
-    Symbol.coefficient_inclusion]
 
 /-- **The resolvent parametrix of an expansion is a chart quantization of symbols of order
 `-d`.** There are weakly parametric symbols `cᵢ` of frequency order `-d`, vanishing at the
