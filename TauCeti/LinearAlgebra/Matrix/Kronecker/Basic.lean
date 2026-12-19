@@ -48,7 +48,7 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   tensors `p ↦ a p.fst * b p.snd` factors.
 * `Matrix.commute_kronecker_one_one_kronecker`: over a commutative semiring, `A ⊗ₖ 1` and `1 ⊗ₖ B`
   commute.
-* `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a commutative semiring,
+* `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a semiring,
   `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
@@ -227,10 +227,12 @@ theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [Dec
 
 /-- A Kronecker product of square matrices factors as `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`. -/
 theorem kronecker_eq_kronecker_one_mul_one_kronecker {V W R : Type*} [DecidableEq V]
-    [DecidableEq W] [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R)
+    [DecidableEq W] [Fintype V] [Fintype W] [Semiring R] (A : Matrix V V R)
     (B : Matrix W W R) :
     A ⊗ₖ B = (A ⊗ₖ (1 : Matrix W W R)) * ((1 : Matrix V V R) ⊗ₖ B) := by
-  rw [← mul_kronecker_mul, mul_one, one_mul]
+  ext ⟨i, j⟩ ⟨k, l⟩
+  rw [Matrix.mul_apply, Fintype.sum_prod_type]
+  simp [Matrix.one_apply, ite_mul, mul_ite]
 
 section
 
