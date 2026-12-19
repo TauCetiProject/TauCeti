@@ -133,7 +133,7 @@ theorem index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTow
 
 /-- At each fixed integral upper depth, the integral inverse Herbrand value of
 every finite cyclotomic subextension is bounded independently of the level. -/
-theorem _root_.TauCeti.psiNat_le_mul_index_unitsPrincipal_of_le_cyclotomicTower
+theorem psiNat_le_mul_index_unitsPrincipal_of_le_cyclotomicTower
     (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p])) (n : ℕ) :
     psiNat ℚ_[p] L n ≤ n * (unitsPrincipal p n).index :=
   (psiNat_le_mul_index_upperRamificationGroup ℚ_[p] L n).trans

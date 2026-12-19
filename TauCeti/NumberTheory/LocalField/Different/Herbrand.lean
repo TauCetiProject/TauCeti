@@ -26,6 +26,8 @@ Herbrand shift. This is the trace input to the Herbrand-shifted norm inclusion i
 
 ## Main results
 
+* `TauCeti.ramificationIndex_mul_succ_le_psiNat_add_one_add_differentExponent`:
+  Serre’s inequality comparing the different exponent with the integral inverse Herbrand value.
 * `TauCeti.differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot` determines
   the different exponent at an integral upper cutoff with trivial ramification group.
 * `TauCeti.differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGroup_eq_bot`
@@ -78,7 +80,7 @@ theorem differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGrou
   omega
 
 /-- Hilbert's formula truncated at the inverse Herbrand depth supplies the trace bound. -/
-private theorem ramificationIndex_mul_succ_le (n : ℕ) :
+theorem ramificationIndex_mul_succ_le_psiNat_add_one_add_differentExponent (n : ℕ) :
     ramificationIndex K L * (n + 1) ≤ psiNat K L n + 1 + differentExponent K L := by
   have hsum := sum_range_card_lowerRamificationGroup_sub_one_add_psiNat_add_one_eq
     (K := K) (L := L) n
@@ -91,7 +93,8 @@ local fields, the integral trace carries `𝓂[L] ^ (ψℕ_{L/K}(n) + 1)` into `
 theorem intTrace_mem_maximalIdeal_pow_succ_of_mem_psiNat {n : ℕ} {x : 𝒪[L]}
     (hx : x ∈ 𝓂[L] ^ (psiNat K L n + 1)) :
     Algebra.intTrace 𝒪[K] 𝒪[L] x ∈ 𝓂[K] ^ (n + 1) :=
-  intTrace_mem_maximalIdeal_pow_of_mem hx (ramificationIndex_mul_succ_le n)
+  intTrace_mem_maximalIdeal_pow_of_mem hx
+    (ramificationIndex_mul_succ_le_psiNat_add_one_add_differentExponent n)
 
 /-- If `[L : K] ≥ 2` and `G_{v+1} = Gal(L/K)`, the trace carries `𝓂[L] ^ v` into
 `𝓂[K] ^ (v + 1)`: Hilbert's formula, truncated at `v + 1`, gives

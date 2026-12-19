@@ -22,9 +22,9 @@ identity counts the lower ramification contributions through the inverse Herbran
 
 public section
 
-open ValuativeRel TauCeti.LocalFieldsRamification
+open ValuativeRel
 
-namespace TauCeti
+namespace TauCeti.LocalFieldsRamification
 
 variable (K L : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
@@ -72,4 +72,4 @@ theorem sum_range_card_lowerRamificationGroup_sub_one_add_psiNat_add_one_eq (n :
   exact hsub.trans hsum
 
 
-end TauCeti
+end TauCeti.LocalFieldsRamification
