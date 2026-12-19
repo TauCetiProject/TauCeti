@@ -221,7 +221,6 @@ theorem signedGaussianBinomial_succ' (t : Rˣ) (n k : ℤ) :
 
 /-- The value `[n 1]_t` is `1 + t + ⋯ + t^(n-1)` for `n ≥ 0` and `-(t⁻¹ + ⋯ + t^n)` for `n ≤ 0`. One
 of the two sums is empty. -/
-@[simp]
 theorem signedGaussianBinomial_one_right (t : Rˣ) (n : ℤ) :
     signedGaussianBinomial t n 1 =
       ∑ i ∈ range n.toNat, (t : R) ^ i - ∑ i ∈ range (-n).toNat, ((t⁻¹ : Rˣ) : R) ^ (i + 1) := by
@@ -334,6 +333,7 @@ theorem signedGaussianBinomial_one (n : ℤ) (k : ℕ) :
 /-- `[-1 1]_t = -t⁻¹`: at a negative upper index the coefficient need not vanish. -/
 theorem signedGaussianBinomial_neg_one_one (t : Rˣ) :
     signedGaussianBinomial t (-1) 1 = -((t⁻¹ : Rˣ) : R) := by
+  rw [signedGaussianBinomial_one_right]
   simp
 
 end TauCeti
