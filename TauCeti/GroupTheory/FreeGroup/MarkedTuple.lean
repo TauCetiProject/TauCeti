@@ -133,74 +133,82 @@ theorem sum_mark_of_natAdd (X Y : MarkedTuple Γ) (j : Fin Y.rank) :
 
 /-- The inclusion of the first tuple into the concatenation. -/
 def inl (X Y : MarkedTuple Γ) : X ⟶ sum X Y where
-  toMonoidHom := FreeGroup.map (Fin.castAdd Y.rank)
-  mark_comp := FreeGroup.ext_hom _ _ fun i ↦
-    (congrArg (sum X Y).mark FreeGroup.map.of).trans (sum_mark_of_castAdd X Y i)
+  toMonoidHom := FreeGroup.map (β := Fin (sum X Y).rank) (Fin.castAdd Y.rank)
+  -- `FreeGroup.map` sends a letter to its image by definition (`FreeGroup.map.of`).
+  mark_comp := FreeGroup.ext_hom _ _ (sum_mark_of_castAdd X Y)
 
 /-- The inclusion of the second tuple into the concatenation. -/
 def inr (X Y : MarkedTuple Γ) : Y ⟶ sum X Y where
-  toMonoidHom := FreeGroup.map (Fin.natAdd X.rank)
-  mark_comp := FreeGroup.ext_hom _ _ fun j ↦
-    (congrArg (sum X Y).mark FreeGroup.map.of).trans (sum_mark_of_natAdd X Y j)
+  toMonoidHom := FreeGroup.map (β := Fin (sum X Y).rank) (Fin.natAdd X.rank)
+  mark_comp := FreeGroup.ext_hom _ _ (sum_mark_of_natAdd X Y)
 
 /-- The first inclusion sends the letters of `X` to the first letters of the concatenation. -/
 @[simp]
 theorem inl_toMonoidHom_of (X Y : MarkedTuple Γ) (i : Fin X.rank) :
-    Hom.toMonoidHom (inl X Y) (FreeGroup.of i) = FreeGroup.of (Fin.castAdd Y.rank i) :=
+    Hom.toMonoidHom (inl X Y) (FreeGroup.of i) =
+      FreeGroup.of (α := Fin (sum X Y).rank) (Fin.castAdd Y.rank i) :=
   FreeGroup.map.of
 
 /-- The second inclusion sends the letters of `Y` to the last letters of the concatenation. -/
 @[simp]
 theorem inr_toMonoidHom_of (X Y : MarkedTuple Γ) (j : Fin Y.rank) :
-    Hom.toMonoidHom (inr X Y) (FreeGroup.of j) = FreeGroup.of (Fin.natAdd X.rank j) :=
+    Hom.toMonoidHom (inr X Y) (FreeGroup.of j) =
+      FreeGroup.of (α := Fin (sum X Y).rank) (Fin.natAdd X.rank j) :=
   FreeGroup.map.of
+
+/-- The homomorphism of free groups underlying `desc`. -/
+private def descHom {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T) :
+    FreeGroup (Fin (sum X Y).rank) →* FreeGroup (Fin T.rank) :=
+  FreeGroup.lift (Fin.append (fun i ↦ Hom.toMonoidHom f (FreeGroup.of i))
+    fun j ↦ Hom.toMonoidHom g (FreeGroup.of j))
+
+private theorem descHom_of_castAdd {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T)
+    (i : Fin X.rank) : descHom f g (FreeGroup.of (Fin.castAdd Y.rank i)) =
+      Hom.toMonoidHom f (FreeGroup.of i) :=
+  FreeGroup.lift_apply_of.trans (Fin.append_left _ _ i)
+
+private theorem descHom_of_natAdd {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T)
+    (j : Fin Y.rank) : descHom f g (FreeGroup.of (Fin.natAdd X.rank j)) =
+      Hom.toMonoidHom g (FreeGroup.of j) :=
+  FreeGroup.lift_apply_of.trans (Fin.append_right _ _ j)
 
 /-- The morphism out of the concatenation that is given on the two parts. -/
 def desc {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T) : sum X Y ⟶ T where
-  toMonoidHom := FreeGroup.lift (Fin.append (fun i ↦ Hom.toMonoidHom f (FreeGroup.of i))
-    fun j ↦ Hom.toMonoidHom g (FreeGroup.of j))
-  mark_comp := FreeGroup.ext_hom _ _ fun k ↦ Fin.addCases
-    (fun i ↦ (congrArg T.mark (FreeGroup.lift_apply_of.trans (Fin.append_left _ _ i))).trans
-      ((mark_toMonoidHom_apply f _).trans (sum_mark_of_castAdd X Y i).symm))
-    (fun j ↦ (congrArg T.mark (FreeGroup.lift_apply_of.trans (Fin.append_right _ _ j))).trans
-      ((mark_toMonoidHom_apply g _).trans (sum_mark_of_natAdd X Y j).symm)) k
+  toMonoidHom := descHom f g
+  mark_comp := FreeGroup.ext_hom _ _ fun k ↦ by
+    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k <;>
+      simp [descHom_of_castAdd, descHom_of_natAdd]
 
 /-- The morphism `desc f g` is `f` on the first letters. -/
 @[simp]
 theorem desc_toMonoidHom_of_castAdd {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T)
     (i : Fin X.rank) : Hom.toMonoidHom (desc f g) (FreeGroup.of (Fin.castAdd Y.rank i)) =
       Hom.toMonoidHom f (FreeGroup.of i) :=
-  FreeGroup.lift_apply_of.trans (Fin.append_left _ _ i)
+  descHom_of_castAdd f g i
 
 /-- The morphism `desc f g` is `g` on the last letters. -/
 @[simp]
 theorem desc_toMonoidHom_of_natAdd {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T)
     (j : Fin Y.rank) : Hom.toMonoidHom (desc f g) (FreeGroup.of (Fin.natAdd X.rank j)) =
       Hom.toMonoidHom g (FreeGroup.of j) :=
-  FreeGroup.lift_apply_of.trans (Fin.append_right _ _ j)
+  descHom_of_natAdd f g j
 
 /-- The morphism `desc f g` extends `f`. -/
 @[reassoc (attr := simp)]
 theorem inl_desc {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T) : inl X Y ≫ desc f g = f :=
-  hom_ext fun i ↦ (congrArg (Hom.toMonoidHom (desc f g)) (inl_toMonoidHom_of X Y i)).trans
-    (desc_toMonoidHom_of_castAdd f g i)
+  hom_ext fun i ↦ by simp
 
 /-- The morphism `desc f g` extends `g`. -/
 @[reassoc (attr := simp)]
 theorem inr_desc {X Y T : MarkedTuple Γ} (f : X ⟶ T) (g : Y ⟶ T) : inr X Y ≫ desc f g = g :=
-  hom_ext fun j ↦ (congrArg (Hom.toMonoidHom (desc f g)) (inr_toMonoidHom_of X Y j)).trans
-    (desc_toMonoidHom_of_natAdd f g j)
+  hom_ext fun j ↦ by simp
 
 /-- Two morphisms out of the concatenation are equal if they agree on the two parts. -/
 theorem sum_hom_ext {X Y T : MarkedTuple Γ} {f g : sum X Y ⟶ T}
     (hl : inl X Y ≫ f = inl X Y ≫ g) (hr : inr X Y ≫ f = inr X Y ≫ g) : f = g := by
   refine hom_ext fun k ↦ Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
-  · exact (congrArg (Hom.toMonoidHom f) (inl_toMonoidHom_of X Y i)).symm.trans
-      ((congrArg (fun φ ↦ Hom.toMonoidHom φ (FreeGroup.of i)) hl).trans
-        (congrArg (Hom.toMonoidHom g) (inl_toMonoidHom_of X Y i)))
-  · exact (congrArg (Hom.toMonoidHom f) (inr_toMonoidHom_of X Y j)).symm.trans
-      ((congrArg (fun φ ↦ Hom.toMonoidHom φ (FreeGroup.of j)) hr).trans
-        (congrArg (Hom.toMonoidHom g) (inr_toMonoidHom_of X Y j)))
+  · simpa using congr(Hom.toMonoidHom $hl (FreeGroup.of i))
+  · simpa using congr(Hom.toMonoidHom $hr (FreeGroup.of j))
 
 /-- The concatenation of two marked tuples is their binary coproduct. -/
 def sumIsColimit (X Y : MarkedTuple Γ) : IsColimit (BinaryCofan.mk (inl X Y) (inr X Y)) :=
@@ -214,8 +222,7 @@ instance : HasBinaryCoproducts (MarkedTuple Γ) := by
 
 variable (Γ) in
 /-- The empty marked tuple: no letters. -/
--- Exposed: the type of `empty_mark` identifies the letters of `empty Γ` with `Fin 0`.
-@[expose] def empty : MarkedTuple Γ where
+def empty : MarkedTuple Γ where
   rank := 0
   mark := 1
 
