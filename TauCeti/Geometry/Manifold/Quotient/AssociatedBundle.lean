@@ -264,10 +264,12 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) y := by
-  have : MemTrivializationAtlas ((hp.associatedCore ρ).localTriv y) := ⟨⟨y, rfl⟩⟩
-  rw [Trivialization.contMDiffAt_section_iff ((hp.associatedCore ρ).localTriv y)
-      (hp.mem_associatedCore_baseSet_self ρ y), ← hpd.contMDiffAt_comp_iff hm]
-  exact (hp.eventuallyEq_localTriv_associatedSectionEquiv ρ σ y).contMDiffAt_iff
+  letI : (hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ)
+      (AutomorphyFactor.continuous_ofMonoidHom ρ)).IsContMDiff IB m :=
+    hp.isContMDiff_associatedCore ρ
+  rw [hp.associatedSectionEquiv_coe ρ σ]
+  exact hp.contMDiffAt_section_automorphyCore_iff (AutomorphyFactor.ofMonoidHom ρ)
+    (AutomorphyFactor.continuous_ofMonoidHom ρ) hpd hm (σ := σ)
 
 /-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the associated bundle is
 `C^m` exactly when the corresponding equivariant function is `C^m`. -/
@@ -276,10 +278,12 @@ theorem contMDiff_section_associatedCore_iff (hpd : IsLocalDiffeomorph I IB n p)
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiff IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) ↔
       ContMDiff I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) := by
-  refine ⟨fun h y ↦ (hp.contMDiffAt_section_associatedCore_iff ρ (hpd y) hm).1 (h (p y)),
-    fun h x ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := hp.surjective x
-  exact (hp.contMDiffAt_section_associatedCore_iff ρ (hpd y) hm).2 (h y)
+  letI : (hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ)
+      (AutomorphyFactor.continuous_ofMonoidHom ρ)).IsContMDiff IB m :=
+    hp.isContMDiff_associatedCore ρ
+  rw [hp.associatedSectionEquiv_coe ρ σ]
+  exact hp.contMDiff_section_automorphyCore_iff (AutomorphyFactor.ofMonoidHom ρ)
+    (AutomorphyFactor.continuous_ofMonoidHom ρ) hpd hm (σ := σ)
 
 /-- If `p` is a `C^n` local diffeomorphism at `y` with `n ≠ 0`, a section of the associated bundle
 is differentiable at `p y` exactly when its equivariant function is differentiable at `y`. -/

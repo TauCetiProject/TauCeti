@@ -387,12 +387,12 @@ noncomputable def automorphyChangeFrameIso
     intro y
     dsimp only [a, b, e, e']
     rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    rw [← ContinuousLinearMap.mul_def, Units.inv_mul, ContinuousLinearMap.one_def]
+    exact ContinuousLinearMap.units_inv_comp_val (u y)
   · apply (automorphyContMDiffHomEquiv_comp_eq_id hp IB n (J.changeFrame u) J hp_diff hJu hJ b a).2
     intro y
     dsimp only [a, b, e, e']
     rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    rw [← ContinuousLinearMap.mul_def, Units.mul_inv, ContinuousLinearMap.one_def]
+    exact ContinuousLinearMap.units_val_comp_inv (u y)
 
 /-- The upstairs operator of the frame-change hom is the given frame. -/
 @[simp] theorem automorphyChangeFrameIso_hom {r : ℕ}

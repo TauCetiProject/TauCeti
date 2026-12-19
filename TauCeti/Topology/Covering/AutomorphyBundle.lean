@@ -42,6 +42,20 @@ open Bundle CategoryTheory Filter Set Topology VectorBundleCore
 open TauCeti (FiniteRankBundleCore)
 open TauCeti.AutomorphicBundles (AutomorphyFactor)
 
+namespace ContinuousLinearMap
+
+variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+theorem units_inv_comp_val (u : (F →L[𝕜] F)ˣ) :
+    (u⁻¹).val.comp u.val = ContinuousLinearMap.id 𝕜 F := by
+  rw [← ContinuousLinearMap.mul_def, Units.inv_mul, ContinuousLinearMap.one_def]
+
+theorem units_val_comp_inv (u : (F →L[𝕜] F)ˣ) :
+    u.val.comp (u⁻¹).val = ContinuousLinearMap.id 𝕜 F := by
+  rw [← ContinuousLinearMap.mul_def, Units.mul_inv, ContinuousLinearMap.one_def]
+
+end ContinuousLinearMap
+
 namespace IsQuotientCoveringMap
 
 variable {E X G : Type*} [TopologicalSpace E] [TopologicalSpace X] [Group G] [MulAction G E]
@@ -511,6 +525,15 @@ section FiniteRankComparison
 variable {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
   (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
 
+/-- The two cores give the same fiber coordinates in the preferred chart at each point. -/
+theorem automorphyFiniteRankCore_trivializationAt_snd (b x : X) (v : Fin r → 𝕜) :
+    (trivializationAt (Fin r → 𝕜) (hp.automorphyFiniteRankCore J hJ).core.Fiber b
+      ⟨x, v⟩).2 =
+    (trivializationAt (Fin r → 𝕜) (hp.automorphyCore J hJ).Fiber b ⟨x, v⟩).2 := by
+  simp only [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
+    VectorBundleCore.localTriv_apply, (hp.automorphyFiniteRankCore J hJ).indexAt_eq,
+    automorphyCore_indexAt, automorphyCore_coordChange, automorphyFiniteRankCore_coordChange]
+
 /-- The general automorphy core and its finite-rank presentation have the same total space in
 preferred coordinates. -/
 noncomputable def automorphyFiniteRankCoreHomeomorph :
@@ -523,16 +546,19 @@ noncomputable def automorphyFiniteRankCoreHomeomorph :
   continuous_toFun := by
     refine continuous_iff_continuousAt.2 fun z ↦ ?_
     rw [FiberBundle.continuousAt_totalSpace]
-    -- The preferred charts in both cores use the same lift.
-    exact (FiberBundle.continuousAt_totalSpace (Fin r → 𝕜)
+    have hc := (FiberBundle.continuousAt_totalSpace (Fin r → 𝕜)
       (id : (hp.automorphyFiniteRankCore J hJ).core.TotalSpace → _)).1
       (continuous_id.continuousAt (x := z))
+    refine ⟨hc.1, ?_⟩
+    simpa only [id_eq, ← hp.automorphyFiniteRankCore_trivializationAt_snd J hJ] using hc.2
   continuous_invFun := by
     refine continuous_iff_continuousAt.2 fun z ↦ ?_
     rw [FiberBundle.continuousAt_totalSpace]
-    exact (FiberBundle.continuousAt_totalSpace (Fin r → 𝕜)
+    have hc := (FiberBundle.continuousAt_totalSpace (Fin r → 𝕜)
       (id : (hp.automorphyCore J hJ).TotalSpace → _)).1
       (continuous_id.continuousAt (x := z))
+    refine ⟨hc.1, ?_⟩
+    simpa only [id_eq, hp.automorphyFiniteRankCore_trivializationAt_snd J hJ] using hc.2
 
 @[simp] theorem automorphyFiniteRankCoreHomeomorph_apply
     (z : (hp.automorphyFiniteRankCore J hJ).core.TotalSpace) :
@@ -566,16 +592,14 @@ private theorem automorphy_surjInv_comp (y : E) :
         (Function.surjInv hp.surjective (p y))).val.comp
       (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val =
       ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) := by
-  rw [hp.automorphy_surjInv_eq_inv J y, ← ContinuousLinearMap.mul_def, Units.inv_mul,
-    ContinuousLinearMap.one_def]
+  rw [hp.automorphy_surjInv_eq_inv J y, ContinuousLinearMap.units_inv_comp_val]
 
 private theorem automorphy_comp_surjInv (y : E) :
     (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val.comp
       (J (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y))).val =
       ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) := by
-  rw [hp.automorphy_surjInv_eq_inv J y, ← ContinuousLinearMap.mul_def, Units.mul_inv,
-    ContinuousLinearMap.one_def]
+  rw [hp.automorphy_surjInv_eq_inv J y, ContinuousLinearMap.units_val_comp_inv]
 
 /-- The operator of a bundle morphism in the coordinates at a point of the covering space. -/
 private noncomputable def homToEquivariant
