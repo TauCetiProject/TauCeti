@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Measure.Prod
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -67,11 +68,7 @@ private theorem norm_rieszFunction_le {a b C : ℝ} {α : ℂ}
       mul_div_cancel_left₀ _ (norm_ne_zero_iff.mpr ha),
       mul_div_cancel_left₀ _ (norm_ne_zero_iff.mpr hb)]
     refine mul_le_mul hC ?_ (Real.rpow_nonneg hγ.le _) ((norm_nonneg _).trans hC)
-    rcases le_total (p.1 ^ 2 - ‖p.2‖ ^ 2) 1 with h₁ | h₁
-    · exact le_add_of_le_of_nonneg (Real.rpow_le_rpow_of_exponent_ge hγ h₁ (by linarith))
-        (Real.rpow_nonneg hγ.le _)
-    · exact le_add_of_nonneg_of_le (Real.rpow_nonneg hγ.le _)
-        (Real.rpow_le_rpow_of_exponent_le h₁ (by linarith))
+    exact Real.rpow_le_rpow_add_rpow_of_mem_Icc hγ ⟨by linarith, by linarith⟩
   · simp [rieszFunction_of_le h]
 
 /-- Joint continuity in the parameter and the spacetime point off the future light cone. -/
