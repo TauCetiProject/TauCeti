@@ -46,12 +46,13 @@ multiplication matrices `TauCeti.DualWeylModule.mulMatrix`:
 
 ## Provenance
 
-Ported from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
-PBC), file `src/New/OneLift/ComparisonOperator/LineCoordinates.lean` (`New.HasWeightNormSqLe`,
-`New.HasWeightNormSqLe.nonneg`, `New.HasWeightNormSqLe.one`, `New.HasWeightNormSqLe.mul`,
-`New.HasWeightNormSqLe.prod`), with the submultiplicativity `New.weylNormSq_le_mul_of_toPoly_eq` of
-`src/Lib/GLn/SchurModule/GramMatrix.lean`, formulated in the multi-place semistandard-tableau model
-of `TauCeti.DualWeylModule`: weights are Young diagrams at each place and add row by row.
+Ported from `grh-lean` (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), file `grh/src/New/OneLift/ComparisonOperator/LineCoordinates.lean`
+(`New.HasWeightNormSqLe`, `New.HasWeightNormSqLe.nonneg`, `New.HasWeightNormSqLe.one`,
+`New.HasWeightNormSqLe.mul`, `New.HasWeightNormSqLe.prod`), with the submultiplicativity
+`New.weylNormSq_le_mul_of_toPoly_eq` of `grh/src/Lib/GLn/SchurModule/GramMatrix.lean`, formulated in
+the multi-place semistandard-tableau model of `TauCeti.DualWeylModule`: weights are Young diagrams
+at each place and add row by row.
 -/
 
 public section
@@ -66,15 +67,6 @@ variable {N n : Φ → ℕ} {μ μ' ν : Φ → YoungDiagram}
 
 /-! ### The multi-place multiplication matrix -/
 
-/-- The Kronecker product of two Kronecker products over `Φ` is the Kronecker product over `Φ` of
-the placewise Kronecker products, after splitting families of pairs into pairs of families. -/
-private theorem kroneckerPi_kronecker_kroneckerPi {a b c d : Φ → Type*}
-    (A : ∀ τ, Matrix (a τ) (b τ) R) (B : ∀ τ, Matrix (c τ) (d τ) R) :
-    kroneckerPi A ⊗ₖ kroneckerPi B = (kroneckerPi fun τ ↦ A τ ⊗ₖ B τ).submatrix
-      (Equiv.arrowProdEquivProdArrow Φ a c).symm (Equiv.arrowProdEquivProdArrow Φ b d).symm := by
-  ext ⟨p, q⟩ ⟨r, s⟩
-  simp [kroneckerPi_apply, Finset.prod_mul_distrib]
-
 variable (R N) in
 /-- The **multi-place multiplication matrix**. If at every place `τ` the rows of `ν τ` are those
 of `μ τ` and `μ' τ` added up, its entry at a pair `(p, q)` of families of tableaux of shapes `μ`
@@ -87,6 +79,7 @@ noncomputable def prodMulMatrix (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen
 
 variable (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen i + (μ' τ).rowLen i)
 
+@[simp]
 theorem prodMulMatrix_apply (p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)))
     (U : ∀ τ, BoundedSSYT (N τ) (ν τ)) :
     prodMulMatrix R N h p U = ∏ τ, mulMatrix R (N τ) (h τ) (p.1 τ, p.2 τ) (U τ) :=
@@ -155,14 +148,6 @@ theorem sum_vecMul_prodMulMatrix_smul_prod_rename_bideterminant [DecidableEq Φ]
         simp_rw [← key, ← smul_mul_smul_comm]
         exact Fintype.sum_prod_type _
 
-/-- The multi-place Gram pairing of a vector with itself is a nonnegative complex number. -/
-theorem star_dotProduct_prodGramMatrix_mulVec_nonneg [DecidableEq Φ]
-    (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
-    0 ≤ star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ := by
-  rw [prodGramMatrix_def, kroneckerPi_gramMatrix_eq_conjTranspose_mul, ← mulVec_mulVec,
-    dotProduct_mulVec, ← star_mulVec]
-  exact dotProduct_star_self_nonneg _
-
 /-- **Submultiplicativity of the multi-place Gram norm (coordinate form).** Over `ℂ`, if the
 coordinate vectors `ξ, η, ζ` satisfy `(G_μ *ᵥ ξ ⊗ G_{μ'} *ᵥ η) ᵥ* C = G_ν *ᵥ ζ` for the
 multi-place multiplication matrix `C`, then
@@ -174,6 +159,8 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
         prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν *ᵥ ζ) :
     (star ζ ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ ζ).re ≤
       (star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ η).re := by
+  -- Factor the Gram matrix of the product weight as `Eᴴ * E` through the tensor embeddings,
+  -- so that every Gram form below is a standard inner product after applying `E`.
   let E := (kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ)) ⊗ₖ
     kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ' τ)
   let v : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ :=
@@ -193,6 +180,8 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
     rw [prodMulMatrix_eq_submatrix, conjTranspose_submatrix, transpose_submatrix,
       conjTranspose_kroneckerPi, transpose_kroneckerPi]
     simp only [conjTranspose_mulMatrix]
+  -- The two vectors of the Cauchy–Schwarz argument: `u` comes from `ζ` through the
+  -- multiplication matrix, `v'` from the product `ξ ⊗ η`. Compute their three inner products.
   let u := E *ᵥ (prodMulMatrix ℂ N h *ᵥ ζ)
   let v' := E *ᵥ v
   have huu : star u ⬝ᵥ u = star ζ ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ ζ := by
@@ -208,8 +197,10 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
     have h1 : star v' ⬝ᵥ v' =
         (star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ) * (star η ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ η) := by
       rw [hE, hBv, hstar, Matrix.mul_dotProduct_mul]
-    have him := (Complex.nonneg_iff.mp (star_dotProduct_prodGramMatrix_mulVec_nonneg ξ)).2
+    have him := (Complex.nonneg_iff.mp
+      ((posDef_prodGramMatrix_complex μ).posSemidef.dotProduct_mulVec_nonneg ξ)).2
     rw [h1, Complex.mul_re, ← him, zero_mul, sub_zero]
+  -- Conclude from `0 ≤ ‖v' - u‖²`, using `⟪u, u⟫ = ⟪u, v'⟫`.
   have hnonneg : 0 ≤ (star (v' - u) ⬝ᵥ (v' - u)).re :=
     (Complex.nonneg_iff.mp (dotProduct_star_self_nonneg (v' - u))).1
   have hvu : (star v' ⬝ᵥ u).re = (star u ⬝ᵥ v').re := by
@@ -243,32 +234,8 @@ variable {κ κ' : Φ → YoungDiagram} {F G : MvPolynomial (Σ τ, Fin (N τ) �
 /-- A bound on the squared norm is nonnegative. -/
 theorem nonneg (hF : HasWeightNormSqLe N n κ F b) : 0 ≤ b := by
   obtain ⟨-, ξ, -, hξ⟩ := hF
-  exact (Complex.nonneg_iff.mp (star_dotProduct_prodGramMatrix_mulVec_nonneg ξ)).1.trans hξ
-
-/-- There is exactly one semistandard tableau of the empty shape. -/
-private theorem subsingleton_boundedSSYT_bot (M : ℕ) : Subsingleton (BoundedSSYT M ⊥) :=
-  ⟨fun T T' ↦ Subtype.ext <| SemistandardYoungTableau.ext fun i j ↦ by
-    rw [T.val.zeros (YoungDiagram.notMem_bot _), T'.val.zeros (YoungDiagram.notMem_bot _)]⟩
-
-private noncomputable instance (M : ℕ) : Unique (BoundedSSYT M ⊥) :=
-  @Unique.mk' _ ⟨BoundedSSYT.highestWeight ⊥ (by simp [YoungDiagram.colLen_bot])⟩
-    (subsingleton_boundedSSYT_bot M)
-
-/-- The bideterminant of the empty shape is `1`. -/
-private theorem bideterminant_bot {M m : ℕ} (hm : (⊥ : YoungDiagram).colLen 0 ≤ m)
-    (T : ∀ i j : ℕ, (i, j) ∈ (⊥ : YoungDiagram) → Fin M) :
-    bideterminant ℂ ⊥ hm T = 1 := by
-  rw [bideterminant_eq_prod_range ℂ ⊥ hm T (K := 0) (by simp [YoungDiagram.rowLen_bot]),
-    Finset.prod_range_zero]
-
-/-- The Gram matrix of the empty shape is the `1 × 1` identity matrix. -/
-private theorem gramMatrix_bot (M : ℕ) : gramMatrix ℂ M ⊥ = 1 := by
-  ext T U
-  rw [Unique.eq_default T, Unique.eq_default U, one_apply_eq]
-  have hm : (⊥ : YoungDiagram).colLen 0 ≤ 0 := by simp [YoungDiagram.colLen_bot]
-  have hk := weylKernel_eq_dotProduct_gramMatrix_mulVec (R := ℂ) (N := M) hm 0 0
-  simpa [weylKernel_def, YoungDiagram.rowLen_bot, evalVector_apply, bideterminant_bot,
-    dotProduct, mulVec] using hk.symm
+  exact (Complex.nonneg_iff.mp
+    ((posDef_prodGramMatrix_complex κ).posSemidef.dotProduct_mulVec_nonneg ξ)).1.trans hξ
 
 /-- **The constant `1` has weight `0` and squared norm at most `1`.** -/
 theorem one : HasWeightNormSqLe N n (fun _ ↦ ⊥) 1 1 := by
@@ -276,7 +243,7 @@ theorem one : HasWeightNormSqLe N n (fun _ ↦ ⊥) 1 1 := by
     rw [prodGramMatrix_def]
     simp only [gramMatrix_bot, kroneckerPi_one]
   refine ⟨fun _ ↦ by simp [YoungDiagram.colLen_bot], fun _ ↦ 1, ?_, ?_⟩
-  · simp [hG, bideterminant_bot]
+  · simp [hG, bideterminant_eq_one_of_colLen_eq_zero, YoungDiagram.colLen_bot]
   · simp [hG, dotProduct]
 
 /-- **Under products the weights add and the bounds multiply.** If `F` has weight `κ` and squared
@@ -303,7 +270,7 @@ theorem mul (h : ∀ τ i, (ν τ).rowLen i = (κ τ).rowLen i + (κ' τ).rowLen
     exact sum_vecMul_prodMulMatrix_smul_prod_rename_bideterminant h hν _ _
   · refine (re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq h ξ η _ hζ.symm).trans ?_
     exact mul_le_mul hξ hη (Complex.nonneg_iff.mp
-      (star_dotProduct_prodGramMatrix_mulVec_nonneg η)).1 hb
+      ((posDef_prodGramMatrix_complex κ').posSemidef.dotProduct_mulVec_nonneg η)).1 hb
 
 /-- **Under finite products the weights add and the bounds multiply.** If each `F i` has weight
 `κ i` and squared norm at most `b i`, then `∏ i ∈ s, F i` has the row-wise sum `ν` of the weights
