@@ -46,8 +46,8 @@ Hausdorff and second countable pieces apply to the double directly.
   the reflection is the sheet exchange `TauCeti.DoubleAlong.swap`.
 * `TauCeti.SmoothCollar.fixedPoints_doubleReflection`: its fixed points are the seam `∂M`.
 * `TauCeti.SmoothCollar.isInvertible_mfderiv_double_inl` (and the `inr` version): for `1 ≤ k`,
-  the derivative of each inclusion is invertible, so the tangent space of `D(M)` along a copy of
-  `M` is the tangent space of `M`.
+  the derivative of each inclusion is invertible, so it identifies the tangent spaces of `M` and of
+  `D(M)` along each copy.
 
 ## References
 
@@ -318,6 +318,7 @@ theorem doubleReflection_inr (x : M) :
 
 /-- Read in the topological double `TauCeti.DoubleAlong ∂M`, the reflection is the sheet exchange
 `TauCeti.DoubleAlong.swap`. -/
+@[simp]
 theorem homeomorphDoubleAlong_doubleReflection (y : BoundaryDouble n M) :
     letI := c.doubleChartedSpace
     BoundaryDouble.homeomorphDoubleAlong n M (c.doubleReflection y) =
@@ -328,7 +329,7 @@ theorem homeomorphDoubleAlong_doubleReflection (y : BoundaryDouble n M) :
   · simp
   · simp
 
-/-- **The reflection is an involution**, by `TauCeti.DoubleAlong.swap_swap`. -/
+/-- **The reflection is an involution**: applying it twice is the identity. -/
 @[simp]
 theorem doubleReflection_doubleReflection (y : BoundaryDouble n M) :
     letI := c.doubleChartedSpace
@@ -348,8 +349,7 @@ theorem doubleReflection_symm :
   exact c.doubleReflection.injective
     ((c.doubleReflection.apply_symm_apply y).trans (c.doubleReflection_doubleReflection y).symm)
 
-/-- **The fixed points of the reflection are the seam** `∂M`, by
-`TauCeti.DoubleAlong.fixed_locus`. -/
+/-- **The fixed points of the reflection are the seam** `∂M`. -/
 theorem fixedPoints_doubleReflection :
     letI := c.doubleChartedSpace
     {y | c.doubleReflection y = y} = BoundaryDouble.inl '' (𝓡∂ (n + 1)).boundary M := by
@@ -363,28 +363,33 @@ theorem fixedPoints_doubleReflection :
   rw [hρ, DoubleAlong.fixed_locus, ← h.image_symm, image_image]
   simp [h]
 
-/-- **The tangent space of `M` is the tangent space of its double**, along the first inclusion:
-for `1 ≤ k`, the derivative of `ι₁ : M → D(M)` at every point is invertible, `M` and `D(M)` having
-the same dimension. -/
+omit [IsManifold (𝓡∂ (n + 1)) k M] in
+/-- The derivative of a smooth embedding `M → D(M)` is invertible at every point, for `1 ≤ k`:
+it is injective, and `M` and `D(M)` have the same dimension. -/
+private theorem isInvertible_mfderiv_of_isSmoothEmbedding (hk : 1 ≤ k) {f : M → BoundaryDouble n M}
+    (hf : letI := c.doubleChartedSpace; Manifold.IsSmoothEmbedding (𝓡∂ (n + 1)) (𝓡 (n + 1)) k f)
+    (x : M) :
+    letI := c.doubleChartedSpace
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) f x).IsInvertible := by
+  let := c.doubleChartedSpace
+  exact (isRegularPoint_iff_isInvertible_mfderiv rfl).1 <|
+    (isRegularPoint_iff_injective_mfderiv rfl).2 <|
+      hf.isImmersion.mfderiv_injective (ENat.one_le_iff_ne_zero_withTop.mp hk) x
+
+/-- **The derivative of the first inclusion is invertible**: for `1 ≤ k`, the derivative of
+`ι₁ : M → D(M)` is invertible at every point, so it identifies the tangent spaces of `M` and of
+`D(M)` along the first copy. -/
 theorem isInvertible_mfderiv_double_inl (hk : 1 ≤ k) (x : M) :
     letI := c.doubleChartedSpace
-    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (BoundaryDouble.inl (n := n) (M := M)) x).IsInvertible := by
-  let := c.doubleChartedSpace
-  exact (isRegularPoint_iff_isInvertible_mfderiv rfl).1 <|
-    (isRegularPoint_iff_injective_mfderiv rfl).2 <|
-      (c.isSmoothEmbedding_double_inl hk).isImmersion.mfderiv_injective
-        (ENat.one_le_iff_ne_zero_withTop.mp hk) x
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (BoundaryDouble.inl (n := n) (M := M)) x).IsInvertible :=
+  c.isInvertible_mfderiv_of_isSmoothEmbedding hk (c.isSmoothEmbedding_double_inl hk) x
 
-/-- The derivative of the second inclusion `ι₂ : M → D(M)` is invertible at every point, for
-`1 ≤ k`. -/
+/-- **The derivative of the second inclusion is invertible**: for `1 ≤ k`, the derivative of
+`ι₂ : M → D(M)` is invertible at every point. -/
 theorem isInvertible_mfderiv_double_inr (hk : 1 ≤ k) (x : M) :
     letI := c.doubleChartedSpace
-    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (BoundaryDouble.inr (n := n) (M := M)) x).IsInvertible := by
-  let := c.doubleChartedSpace
-  exact (isRegularPoint_iff_isInvertible_mfderiv rfl).1 <|
-    (isRegularPoint_iff_injective_mfderiv rfl).2 <|
-      (c.isSmoothEmbedding_double_inr hk).isImmersion.mfderiv_injective
-        (ENat.one_le_iff_ne_zero_withTop.mp hk) x
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (BoundaryDouble.inr (n := n) (M := M)) x).IsInvertible :=
+  c.isInvertible_mfderiv_of_isSmoothEmbedding hk (c.isSmoothEmbedding_double_inr hk) x
 
 end SmoothCollar
 
