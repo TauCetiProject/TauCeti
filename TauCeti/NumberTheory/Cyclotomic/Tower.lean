@@ -45,6 +45,8 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
 * `TauCeti.apply_mem_cyclotomicTower`: the automorphisms of `L/K` map `K(μ_{p^∞})` into itself.
 * `TauCeti.cyclotomicTower_eq_iSup`, `TauCeti.mem_cyclotomicTower_iff`: `K(μ_{p^∞})` is the
   increasing union of the levels `K(μ_{p^n})`.
+* `TauCeti.restrictScalars_cyclotomicTower`: for an intermediate field `E` of `L/K`, `E(μ_{p^∞})`
+  is the compositum of `E` and `K(μ_{p^∞})`.
 * `TauCeti.algebraMap_coeff_minpoly_mem_cyclotomicTower`: over any field `F`, the minimal
   polynomial of a root of unity of `p`-power order has its coefficients in `K(μ_{p^∞})`.
 * `TauCeti.isGalois_cyclotomicTower`, `TauCeti.isAbelianGalois_cyclotomicTower`: `K(μ_{p^∞})` is
@@ -128,6 +130,13 @@ theorem cyclotomicTower_eq_iSup :
 theorem coe_cyclotomicTower :
     (cyclotomicTower p K L : Set L) = ⋃ n : ℕ, (adjoin K {x : L | x ^ p ^ n = 1} : Set L) := by
   rw [cyclotomicTower_eq_iSup, coe_iSup_of_directed (monotone_adjoin_pow_eq_one p K L).directed_le]
+
+variable {K} in
+/-- **Base change of `K(μ_{p^∞})` is a compositum.** For an intermediate field `E` of `L/K`,
+`E(μ_{p^∞})`, viewed over `K`, is the compositum of `E` and `K(μ_{p^∞})`. -/
+theorem restrictScalars_cyclotomicTower (E : IntermediateField K L) :
+    (cyclotomicTower p E L).restrictScalars K = E ⊔ cyclotomicTower p K L := by
+  rw [cyclotomicTower_def, cyclotomicTower_def, restrictScalars_adjoin_eq_sup]
 
 variable {p K L} in
 /-- An element lies in `K(μ_{p^∞})` exactly when it lies in some level `K(μ_{p^n})`. -/
