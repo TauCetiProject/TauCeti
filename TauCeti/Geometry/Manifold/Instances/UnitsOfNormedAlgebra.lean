@@ -141,9 +141,7 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
     (hu : ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x).val) :
     ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x)⁻¹.val := by
   classical
-  let T : ((ι → 𝕜) →L[𝕜] ι → 𝕜) →+* Matrix ι ι 𝕜 :=
-    LinearMap.toMatrixAlgEquiv'.toRingHom.comp ContinuousLinearMap.toLinearMapRingHom
-  let U (x : M) := Units.map T.toMonoidHom (u x)
+  let U (x : M) := Units.map (ContinuousLinearMap.toMatrix'RingHom 𝕜 ι).toMonoidHom (u x)
   let A (x : M) := (U x).val
   let C := (Matrix.ofContinuousLinearEquiv 𝕜 : (ι → ι → 𝕜) ≃L[𝕜] Matrix ι ι 𝕜)
   have he (i j : ι) : ContMDiff I 𝓘(𝕜) n fun x ↦ A x i j := by
@@ -168,10 +166,8 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
   symm
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     L, IsBoundedBilinearMap.toContinuousLinearMap_apply, C, Matrix.coe_ofContinuousLinearEquiv]
-  -- The bounded bilinear map is matrix-vector multiplication on the underlying functions.
-  change (A x)⁻¹ *ᵥ v = (u x)⁻¹.val v
-  rw [show (A x)⁻¹ = LinearMap.toMatrix' (u x)⁻¹.val.toLinearMap from
-    (ContinuousLinearMap.toMatrix'_units_inv (u x)).symm]
+  simp only [A, U, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    ContinuousLinearMap.toMatrix'RingHom_apply, ← ContinuousLinearMap.toMatrix'_units_inv]
   exact LinearMap.toMatrix'_mulVec _ _
 
 end FiniteCoordinates

@@ -24,7 +24,10 @@ associated bundle of a deck-group representation, whose factor is constant in th
 
 The bundle is the quotient of the product of the covering space and the model fibre by the
 twisted deck action. Its set-theoretic sections are linearly equivalent to equivariant
-functions on the cover.
+functions on the cover. The quotient construction follows the API for `P ×_G F` in
+`TauCeti.Topology.FiberBundle.Associated.Basic`: `TauCeti.AssociatedBundle.orbitRel`,
+`isOpenQuotientMap_totalSpaceMk_mk`, and `quotientHomeomorph` via
+`Topology.IsQuotientMap.homeomorph`.
 
 In finite rank, `automorphyPointIndexedCore` uses chosen lifts as chart indices.
 The comparison `automorphyFiniteRankCoreHomeomorph` identifies this presentation with
