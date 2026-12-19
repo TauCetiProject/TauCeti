@@ -310,8 +310,8 @@ end Ends
 
 section CapClass
 
-variable {M : Type} [TopologicalSpace M] [ChartedSpace G M] [I.Boundaryless] [IsManifold I ⊤ M]
-  [CompactSpace M] [T2Space M]
+variable {M : Type} [TopologicalSpace M] [ChartedSpace G M] [I.Boundaryless] [IsManifold I
+  (⊤ : ℕ∞) M] [CompactSpace M] [T2Space M]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {u : ℝ × ℝ → M}
   {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
   {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}

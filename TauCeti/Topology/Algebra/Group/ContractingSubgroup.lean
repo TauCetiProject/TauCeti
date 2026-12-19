@@ -55,7 +55,7 @@ theorem map_mem_contractingSubgroup_iff (D : G ≃ₜ* G) (g : G) :
     (tendsto_add_atTop_iff_nat (f := fun n ↦ D^[n] g) (l := 𝓝 1) 1)
 
 /-- An element normalizes the contraction group of conjugation by that element. -/
-theorem mem_normalizer_contractingSubgroup (s : G) :
+theorem _root_.TauCeti.ContinuousAut.mem_normalizer_contractingSubgroup (s : G) :
     s ∈ Subgroup.normalizer (contractingSubgroup (conj s) : Set G) := by
   rw [Subgroup.mem_normalizer_iff]
   intro g

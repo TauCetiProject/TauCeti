@@ -32,6 +32,11 @@ The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
 sum `∑_{j=1}^m 1/j`.
 
+In the other direction, `log (1 + t) ≤ t` telescopes along an arithmetic progression: for
+`a > 0` and `d ≥ 0`, `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`. For `a = 1`, `d = 2` this
+is `log (2 n + 1) ≤ 2 ∑_{i < n} 1/(2 i + 1)`, the odd-denominator analogue of Mathlib's
+`log_add_one_le_harmonic`.
+
 ## Main results
 
 * `Nat.sum_Icc_log_div_le_log_sq`: `∑ k ∈ Finset.Icc 1 n, Real.log k / k ≤ (Real.log n) ^ 2`
@@ -45,6 +50,8 @@ sum `∑_{j=1}^m 1/j`.
   contribute at most one harmonic sum on each side.
 * `TauCeti.log_add_one_div_add_one_le_harmonic_sub_harmonic` and
   `TauCeti.harmonic_sub_harmonic_le_log_div`: the two logarithmic bounds on `H_b - H_a`.
+* `TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv`: for `a > 0` and `d ≥ 0`,
+  `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`.
 * `TauCeti.cast_tsub_add_tsub_le_abs_sub_of_mem_Icc`: the natural distance to an interval is a
   lower bound on the distance to any real point of that interval.
 -/
@@ -143,6 +150,25 @@ theorem harmonic_sub_harmonic_le_log_div {a b : ℕ} (ha : a ≠ 0) (hab : a ≤
   simp only [Real.eulerMascheroniSeq', ha, hb, ↓reduceIte] at h
   rw [Real.log_div (by exact_mod_cast hb) (by exact_mod_cast ha)]
   linarith
+
+/-- The reciprocals of an arithmetic progression `a, a + d, …, a + (n - 1) d` with `a > 0` and
+`d ≥ 0` bound a logarithm from above (equivalently, their sum is at least a logarithm):
+`log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`. -/
+theorem log_add_mul_sub_log_le_mul_sum_range_inv {a d : ℝ} (ha : 0 < a) (hd : 0 ≤ d) (n : ℕ) :
+    Real.log (a + n * d) - Real.log a ≤ d * ∑ i ∈ range n, (a + i * d)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- Each step is `log (1 + t) ≤ t` with `t = d / (a + n d)`.
+    have hpos : 0 < a + n * d := by positivity
+    have hstep : Real.log (a + (n + 1 : ℕ) * d) - Real.log (a + n * d) ≤ d * (a + n * d)⁻¹ := by
+      rw [← Real.log_div (by positivity) hpos.ne']
+      refine (Real.log_le_sub_one_of_pos (by positivity)).trans_eq ?_
+      push_cast
+      field_simp
+      ring
+    rw [sum_range_succ, mul_add]
+    linarith
 
 /-- The natural distance from `n` to `[a, b]` is no larger than its real distance to any point
 `x ∈ [a, b]`. -/

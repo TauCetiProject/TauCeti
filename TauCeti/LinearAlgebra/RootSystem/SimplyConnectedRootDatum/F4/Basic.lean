@@ -363,14 +363,25 @@ def f4Support : Finset (Fin 48) := simpleSupport (Fin.castAdd_injective 4 44)
 @[simp] lemma mem_f4Support {i : Fin 48} : i ∈ f4Support ↔ (i : ℕ) < 4 :=
   mem_simpleSupport_iff_lt (Fin.castAdd_injective 4 44) (fun _ ↦ Fin.val_castAdd 44 _)
 
-/-- The coefficients of the positive `F4` roots in the ordered simple-root basis. -/
-private def f4RootCoefficients : Fin 24 → Fin 4 → ℕ := ![
+/-- The coefficients of the twenty-four positive `F4` roots in the Bourbaki-numbered
+simple-root basis. -/
+def f4RootCoefficients : Fin 24 → Fin 4 → ℕ := ![
   ![1, 0, 0, 0], ![0, 1, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1],
   ![0, 0, 1, 1], ![0, 1, 1, 0], ![0, 1, 1, 1], ![0, 1, 2, 0],
   ![0, 1, 2, 1], ![0, 1, 2, 2], ![1, 1, 0, 0], ![1, 1, 1, 0],
   ![1, 1, 1, 1], ![1, 1, 2, 0], ![1, 1, 2, 1], ![1, 1, 2, 2],
   ![1, 2, 2, 0], ![1, 2, 2, 1], ![1, 2, 2, 2], ![1, 2, 3, 1],
   ![1, 2, 3, 2], ![1, 2, 4, 2], ![1, 3, 4, 2], ![2, 3, 4, 2]]
+
+/-- Evaluate the positive F₄ coefficient table in its fixed root order. -/
+theorem f4RootCoefficients_apply (i : Fin 24) :
+    f4RootCoefficients i = ![
+      ![1, 0, 0, 0], ![0, 1, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1],
+      ![0, 0, 1, 1], ![0, 1, 1, 0], ![0, 1, 1, 1], ![0, 1, 2, 0],
+      ![0, 1, 2, 1], ![0, 1, 2, 2], ![1, 1, 0, 0], ![1, 1, 1, 0],
+      ![1, 1, 1, 1], ![1, 1, 2, 0], ![1, 1, 2, 1], ![1, 1, 2, 2],
+      ![1, 2, 2, 0], ![1, 2, 2, 1], ![1, 2, 2, 2], ![1, 2, 3, 1],
+      ![1, 2, 3, 2], ![1, 2, 4, 2], ![1, 3, 4, 2], ![2, 3, 4, 2]] i := (rfl)
 
 /-- The coefficients of the positive `F4` coroots in the ordered simple-coroot basis. The
 cocharacter lattice is written in that very basis, so these are the nonnegative coordinates of
@@ -398,8 +409,27 @@ private lemma f4Coroot_eq_sum (i : Fin 24) :
   simp only [hk]
   exact (Fintype.sum_pi_single k _).symm
 
-private def f4SignedCoefficients (c : Fin 24 → Fin 4 → ℕ) (i : Fin 48) : Fin 4 → ℤ :=
+/-- Extend a table of twenty-four nonnegative F₄ coefficient vectors by their negatives,
+with the original vectors first and their negatives last. -/
+def f4SignedCoefficients (c : Fin 24 → Fin 4 → ℕ) (i : Fin 48) : Fin 4 → ℤ :=
   Fin.addCases (fun i k => c i k) (fun i k => -(c i k : ℤ)) i
+
+/-- Evaluate the signed extension by splitting the positive and negative root indices. -/
+theorem f4SignedCoefficients_apply (c : Fin 24 → Fin 4 → ℕ) (i : Fin 48) :
+    f4SignedCoefficients c i =
+      Fin.addCases (fun j k => (c j k : ℤ)) (fun j k => -(c j k : ℤ)) i := (rfl)
+
+/-- The first twenty-four signed coefficient vectors are the original vectors. -/
+@[simp] theorem f4SignedCoefficients_castAdd (c : Fin 24 → Fin 4 → ℕ)
+    (i : Fin 24) (k : Fin 4) :
+    f4SignedCoefficients c (Fin.castAdd 24 i) k = (c i k : ℤ) := by
+  simp only [f4SignedCoefficients_apply, Fin.addCases_left]
+
+/-- The last twenty-four signed coefficient vectors are the negatives of the original vectors. -/
+@[simp] theorem f4SignedCoefficients_addNat (c : Fin 24 → Fin 4 → ℕ)
+    (i : Fin 24) (k : Fin 4) :
+    f4SignedCoefficients c (i.addNat 24) k = -(c i k : ℤ) := by
+  simp only [← Fin.natAdd_eq_addNat, f4SignedCoefficients_apply, Fin.addCases_right]
 
 private lemma f4SignedCoefficients_nonneg_or_nonpos (c : Fin 24 → Fin 4 → ℕ) (i : Fin 48) :
     (∀ k, 0 ≤ f4SignedCoefficients c i k) ∨
@@ -407,31 +437,32 @@ private lemma f4SignedCoefficients_nonneg_or_nonpos (c : Fin 24 → Fin 4 → �
   induction i using Fin.addCases (m := 24) (n := 24) with
   | left i =>
     refine Or.inl fun k => ?_
-    simp only [f4SignedCoefficients, Fin.addCases_left]
+    simp only [f4SignedCoefficients_castAdd]
     exact Int.natCast_nonneg _
   | right i =>
     refine Or.inr fun k => ?_
-    simp only [f4SignedCoefficients, Fin.addCases_right]
+    simp only [Fin.natAdd_eq_addNat, f4SignedCoefficients_addNat]
     exact neg_nonpos.mpr (Int.natCast_nonneg _)
 
-private lemma f4Root_eq_signed_sum (i : Fin 48) :
+/-- Every F₄ root is the signed linear combination of the numbered simple roots. -/
+lemma f4Root_eq_signed_sum (i : Fin 48) :
     f4Root i = ∑ k, f4SignedCoefficients f4RootCoefficients i k •
       f4Root (Fin.castAdd 44 k) := by
   induction i using Fin.addCases (m := 24) (n := 24) with
-  | left i => simpa [f4SignedCoefficients, ← natCast_zsmul] using f4Root_eq_sum i
+  | left i => simpa [← natCast_zsmul] using f4Root_eq_sum i
   | right i =>
-    simp only [f4SignedCoefficients, Fin.addCases_right]
-    rw [Fin.natAdd_eq_addNat, f4Root_addNat, f4Root_eq_sum]
+    simp only [Fin.natAdd_eq_addNat, f4SignedCoefficients_addNat]
+    rw [f4Root_addNat, f4Root_eq_sum]
     simp
 
 private lemma f4Coroot_eq_signed_sum (i : Fin 48) :
     f4Coroot i = ∑ k, f4SignedCoefficients f4CorootCoefficients i k •
       f4Coroot (Fin.castAdd 44 k) := by
   induction i using Fin.addCases (m := 24) (n := 24) with
-  | left i => simpa [f4SignedCoefficients, ← natCast_zsmul] using f4Coroot_eq_sum i
+  | left i => simpa [← natCast_zsmul] using f4Coroot_eq_sum i
   | right i =>
-    simp only [f4SignedCoefficients, Fin.addCases_right]
-    rw [Fin.natAdd_eq_addNat, f4Coroot_addNat, f4Coroot_eq_sum]
+    simp only [Fin.natAdd_eq_addNat, f4SignedCoefficients_addNat]
+    rw [f4Coroot_addNat, f4Coroot_eq_sum]
     simp
 
 private lemma f4Root_mem_or_neg_mem (i : Fin 48) :

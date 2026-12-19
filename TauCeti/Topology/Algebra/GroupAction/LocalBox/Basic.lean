@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Subgroup
-public import Mathlib.Topology.Algebra.Group.Basic
-public import Mathlib.Topology.Algebra.MulAction
-import Mathlib.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.GroupAction.Covering
 
 /-!
@@ -38,7 +35,7 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
 structure LocalBox (G X : Type*) [Group G] [TopologicalSpace G] [MulAction G X] where
   /-- The center of the box. -/
   center : X
-  /-- Group representatives for the closed box. -/
+  /-- Group representatives for the box. -/
   K : Set G
   /-- The set of representatives is compact. -/
   isCompact_K : IsCompact K
@@ -59,7 +56,8 @@ namespace LocalBox
 
 variable (L : LocalBox G X)
 
-/-- The closed box in the space. -/
+/-- The orbit image of the compact set of representatives.
+It is closed when the action is continuous and `X` is Hausdorff. -/
 def domain : Set X := (fun g : G ↦ g • L.center) '' L.K
 
 @[simp] theorem mem_domain {x : X} : x ∈ L.domain ↔ ∃ g ∈ L.K, g • L.center = x :=
