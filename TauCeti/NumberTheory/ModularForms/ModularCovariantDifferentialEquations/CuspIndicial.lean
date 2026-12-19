@@ -45,7 +45,7 @@ theorem IsSerreJet.mdifferentiable {k : ℤ} {J : ℕ → ℍ → ℂ}
   induction n with
   | zero => exact hJ0
   | succ n ih =>
-      rw [hJ]
+      rw [(isSerreJet_iff k J).mp hJ n]
       exact _root_.Derivative.serreDerivative_mdifferentiable _ ih
 
 /-- The supplied Serre recurrence propagates holomorphy on the same complex neighborhood. -/
@@ -61,12 +61,6 @@ theorem IsSerreJet.eventually_differentiable_comp_ofComplex {k : ℤ} {J : ℕ �
       exact TauCeti.SerreDerivative.eventually_differentiableAt_serreDerivative_comp_ofComplex
         _ _ hz ih
 
-private theorem eventually_norm_lt_one_nhdsNE :
-    ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
-  filter_upwards [nhdsWithin_le_nhds
-    (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
-  exact mem_ball_zero_iff.mp hq
-
 /-- Eventual initial holomorphy on canonical lifts suffices for every supplied Serre entry. -/
 theorem IsSerreJet.eventually_mdifferentiableAt_lift {k : ℤ} {J : ℕ → ℍ → ℂ}
     (hJ : IsSerreJet k J)
@@ -76,7 +70,10 @@ theorem IsSerreJet.eventually_mdifferentiableAt_lift {k : ℤ} {J : ℕ → ℍ 
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J j) (ofComplex (Function.Periodic.invQParam 1 q)) := by
   have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr h0
-  have hball := eventually_norm_lt_one_nhdsNE
+  have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+    filter_upwards [nhdsWithin_le_nhds
+      (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+    exact mem_ball_zero_iff.mp hq
   filter_upwards [hnear, hball] with q hqnear hq1
   intro hqslit
   have hq0 := Complex.slitPlane_ne_zero hqslit
@@ -119,6 +116,12 @@ theorem cuspPrefactor_def (n : ℤ) (r q : ℂ) :
       Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 q) * q ^ n := by
   rfl
 
+/-- The scalar cusp prefactor is nonzero at every nonzero cusp coordinate. -/
+theorem cuspPrefactor_ne_zero (n : ℤ) (r : ℂ) {q : ℂ} (hq : q ≠ 0) :
+    cuspPrefactor n r q ≠ 0 := by
+  rw [cuspPrefactor_def]
+  exact mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero n hq)
+
 /-- The canonical cusp function has the prescribed scalar-prefactor representation. -/
 def IsCuspRep (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) : Prop :=
   _root_.UpperHalfPlane.cuspFunction 1 F q = cuspPrefactor n r q * v q
@@ -139,7 +142,8 @@ theorem hasShiftedCuspGerm_iff (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ �
       AnalyticAt ℂ v 0 ∧ ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r F v q :=
   Iff.rfl
 
-private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
+/-- Differentiate the scalar cusp prefactor on its principal slit-plane branch. -/
+theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
     (hq : q ∈ Complex.slitPlane) :
     HasDerivAt (cuspPrefactor n r)
       (((n : ℂ) + r) * cuspPrefactor n r q * q⁻¹) q := by
@@ -159,9 +163,8 @@ private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
     · field_simp [Complex.two_pi_I_ne_zero]
   have hpow := hasDerivAt_zpow n q (Or.inl hq0)
   convert hexp.mul hpow using 1
-  · rfl
-  · unfold cuspPrefactor
-    rw [zpow_sub_one₀ hq0]
+  · exact funext (cuspPrefactor_def n r)
+  · rw [cuspPrefactor_def, zpow_sub_one₀ hq0]
     ring
 
 /-- A local shifted cusp identity forces holomorphy at its canonical slit-plane lift. -/
@@ -217,7 +220,10 @@ theorem HasShiftedCuspGerm.eventually_mdifferentiableAt_lift
   have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr hrep
   have hv : ∀ᶠ q in 𝓝[≠] (0 : ℂ), AnalyticAt ℂ v q :=
     han.eventually_analyticAt.filter_mono nhdsWithin_le_nhds
-  have hball := eventually_norm_lt_one_nhdsNE
+  have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+    filter_upwards [nhdsWithin_le_nhds
+      (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+    exact mem_ball_zero_iff.mp hq
   filter_upwards [hnear, hv, hball] with q hq hvq hq1
   intro hslit
   exact mdifferentiableAt_lift_of_local_representation hslit hq1
@@ -310,7 +316,7 @@ private theorem shifted_serre_next_on_slit
         cuspPrefactor n r q * deriv v q :=
     ((hasDerivAt_cuspPrefactor n r hq).mul hvq.hasDerivAt).deriv
   rw [hpderiv] at hraw
-  have hstep := congrFun (hserre j)
+  have hstep := congrFun ((isSerreJet_iff k J).mp hserre j)
     (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))
   rw [_root_.Derivative.serreDerivative_apply,
     ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ (J j),
@@ -339,7 +345,10 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
           AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) q :=
         (hJ.germs_analyticAt_zero j).eventually_analyticAt.filter_mono nhdsWithin_le_nhds
-      have hball := eventually_norm_lt_one_nhdsNE
+      have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+        filter_upwards [nhdsWithin_le_nhds
+          (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+        exact mem_ball_zero_iff.mp hq
       filter_upwards [hnear, han, hball, hmd] with q hqnear hqan hq₁ hqmd
       intro hqslit
       have hrep : ∀ᶠ z in 𝓝 q,
@@ -427,7 +436,7 @@ private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
   have hjs (j : Fin s) := (isCuspRep_iff n r (J j.val) (v j.val) q).1 (hj j)
   simp_rw [hs', hjs, hb] at heqτ
   have hpref : cuspPrefactor n r q ≠ 0 :=
-    mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero n hq0)
+    cuspPrefactor_ne_zero n r hq0
   apply (mul_eq_zero.mp ?_).resolve_left hpref
   convert heqτ using 1
   rw [mul_add, Finset.mul_sum]

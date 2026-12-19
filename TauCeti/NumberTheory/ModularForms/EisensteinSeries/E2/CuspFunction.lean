@@ -16,8 +16,6 @@ public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 The native germ is the width-one cusp function of `E₂`. Holomorphy, periodicity and
 boundedness give analyticity at zero, and the limit at infinity gives its value one there.
 On the punctured unit disc its Fourier expansion is `1 - 24 ∑ₙ₌₁ σ₁(n) qⁿ`.
-Its derivative is continuous at zero, so the multiplication limit theorem shows that its
-Euler numerator tends to zero at the cusp.
 -/
 
 public noncomputable section
@@ -59,15 +57,5 @@ theorem cuspFunction_E2_eq_tsum (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
   rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him]
   simpa [Function.Periodic.qParam] using
     congrArg (fun z : ℂ => z ^ (n : ℕ)) hqParam
-
-/-- The Euler numerator of the actual width-one E₂ cusp germ tends to zero. -/
-theorem tendsto_mul_deriv_cuspFunction_E2_zero :
-    Filter.Tendsto (fun q : ℂ => q * deriv
-      (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2) q)
-      (𝓝[≠] 0) (𝓝 (0 : ℂ)) := by
-  simpa only [id_eq, zero_mul] using
-    (continuousAt_id.tendsto.mul
-      analyticAt_cuspFunction_E2_zero.deriv.continuousAt.tendsto).mono_left
-        (nhdsWithin_le_nhds : 𝓝[≠] (0 : ℂ) ≤ 𝓝 (0 : ℂ))
 
 end TauCeti.EisensteinSeries

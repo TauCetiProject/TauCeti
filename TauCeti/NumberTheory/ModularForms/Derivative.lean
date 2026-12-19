@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
-public import Mathlib.NumberTheory.ModularForms.QExpansion
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # The normalized derivative in a cusp coordinate
@@ -95,8 +95,7 @@ theorem hasDerivAt_cuspFunction (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ} {q : �
   rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him] at hdiff
   apply (hdiff.hasDerivAt.comp q (hasDerivAt_invQParam w hq)).congr_of_eventuallyEq
   filter_upwards [eventually_ne_nhds hq0] with z hz0
-  exact Function.Periodic.cuspFunction_eq_of_ne_zero w
-    (F ∘ _root_.UpperHalfPlane.ofComplex) hz0
+  exact TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hz0 F
 
 
 
