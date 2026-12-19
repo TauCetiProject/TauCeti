@@ -51,7 +51,7 @@ A datum on a single relatively ample invertible sheaf suffices: tensor powers in
 data (`TauCeti.DescentDatum.ModuleDatum.tensorPow`), and over the affine base `S'`, ampleness
 gives a positive power whose global sections have nonvanishing loci covering `X`. Thus the
 covering and the data on the powers are consequences, rather than additional hypotheses
-(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_moduleDatum_of_isRelativelyAmple`).
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`).
 
 Ampleness itself descends along faithfully flat base change
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`). Let
@@ -81,7 +81,7 @@ ample over the algebraic closure of `k`.
   carrying a compatible descent datum, is effective.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`: ampleness
   descends along faithfully flat base change.
-* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_moduleDatum_of_isRelativelyAmple`: along
+* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`: along
   a flat surjective morphism of affine schemes, a single relatively ample invertible sheaf with
   compatible descent datum makes the scheme descent datum effective.
 
@@ -189,8 +189,8 @@ theorem exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum [IsAffin
 surjective morphism of affine schemes, a scheme carrying a relatively ample invertible sheaf
 with compatible descent datum descends. The datum on the powers and the covering by their
 invariant sections follow from the datum on the sheaf and ampleness. -/
-theorem exists_baseChange_hom_isIso_of_moduleDatum_of_isRelativelyAmple [IsAffine S] [IsAffine S']
-    [Surjective p] [Flat p] (D : DescentDatum p X) (L : InvertibleSheaf X.left)
+theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple [IsAffine S]
+    [IsAffine S'] [Surjective p] [Flat p] (D : DescentDatum p X) (L : InvertibleSheaf X.left)
     (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
     ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by
   obtain ⟨n, hn, hcov⟩ := L.exists_common_power_nonvanishing_cover
