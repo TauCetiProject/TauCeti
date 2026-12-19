@@ -53,9 +53,13 @@ Multiplication is composition, `(f * g) t = f (g t)`.
   linear map is strictly increasing on `[0, 1]` and maps it onto `[f 0, f 1]`.
 * `TauCeti.IsDyadicPL.comp`: the composition of dyadic piecewise linear maps is dyadic piecewise
   linear when the inner map is an order automorphism fixing `0` and `1`.
+* `TauCeti.IsDyadicPL.of_finset`, `TauCeti.IsDyadicPLWith.exists_zpow_affine`: a map that is
+  affine with slope a power of `2` between consecutive points of a finite set of dyadic points of
+  `[0, 1]` containing `0` and `1` is dyadic piecewise linear; conversely, a dyadic piecewise linear
+  map is affine with slope a power of `2` on every interval free of subdivision points.
 * `TauCeti.IsDyadicPLWith.symm`: the subdivision points of the inverse of a dyadic piecewise
   linear order automorphism fixing `0` and `1` are the images of those of the map, and the slopes
-  are inverse.
+  are inverse. Hence the inverse is dyadic piecewise linear (`TauCeti.IsDyadicPL.symm`).
 * `TauCeti.ThompsonF.apply_zero`, `TauCeti.ThompsonF.apply_one`, `TauCeti.ThompsonF.image_Icc`,
   `TauCeti.ThompsonF.isDyadic_apply_iff`: every element of `F` fixes `0` and `1`, maps `[0, 1]`
   onto itself, and maps dyadic numbers exactly to dyadic numbers.
@@ -181,7 +185,7 @@ theorem surjOn (h : IsDyadicPLWith f p k) : SurjOn f (Icc 0 1) (Icc (f 0) (f 1))
 
 /-- On an interval `[a, b] ⊆ [0, 1]` containing no subdivision point in its interior, `f` is
 affine with slope a power of `2`. -/
-private theorem exists_zpow_affine (h : IsDyadicPLWith f p k) {a b : ℝ} (h0 : 0 ≤ a)
+theorem exists_zpow_affine (h : IsDyadicPLWith f p k) {a b : ℝ} (h0 : 0 ≤ a)
     (hab : a < b) (h1 : b ≤ 1) (hp : ∀ i, p i ∉ Ioo a b) :
     ∃ k : ℤ, ∀ t ∈ Icc a b, f t = f a + (2 : ℝ) ^ k * (t - a) := by
   obtain ⟨i, hi⟩ := exists_Icc_subset_Icc_castSucc_succ (h.head_eq.le.trans h0) hab
@@ -244,9 +248,16 @@ theorem surjOn (h : IsDyadicPL f) : SurjOn f (Icc 0 1) (Icc (f 0) (f 1)) := by
   obtain ⟨n, p, k, h⟩ := h
   exact h.surjOn
 
+/-- The inverse of a dyadic piecewise linear order automorphism fixing `0` and `1` is dyadic
+piecewise linear. -/
+theorem symm {f : ℝ ≃o ℝ} (h : IsDyadicPL f) (h0 : f 0 = 0) (h1 : f 1 = 1) :
+    IsDyadicPL f.symm := by
+  obtain ⟨n, p, k, h⟩ := h
+  exact (h.symm h0 h1).isDyadicPL
+
 /-- A map that is affine with slope a power of `2` on each gap of a finite set `S` of dyadic points
 of `[0, 1]` containing `0` and `1` is dyadic piecewise linear. -/
-private theorem of_finset (S : Finset ℝ) (hS : ∀ x ∈ S, x ∈ Icc (0 : ℝ) 1 ∧ x.IsDyadic)
+theorem of_finset (S : Finset ℝ) (hS : ∀ x ∈ S, x ∈ Icc (0 : ℝ) 1 ∧ x.IsDyadic)
     (h0 : 0 ∈ S) (h1 : 1 ∈ S)
     (hf : ∀ a ∈ S, ∀ b ∈ S, a < b → (∀ x ∈ S, x ∉ Ioo a b) →
       ∃ k : ℤ, ∀ t ∈ Icc a b, f t = f a + (2 : ℝ) ^ k * (t - a)) :
@@ -321,11 +332,10 @@ def ThompsonF : Subgroup (ℝ ≃o ℝ) where
     exact hf.2.comp hg.2 (OrderIso.apply_eq_self_of_isLeast hg.1 (isLeast_Icc zero_le_one))
       (OrderIso.apply_eq_self_of_isGreatest hg.1 (isGreatest_Icc zero_le_one))
   one_mem' := ⟨fun _ _ ↦ rfl, by rw [RelIso.coe_one]; exact isDyadicPL_id⟩
-  inv_mem' {f} hf := by
-    obtain ⟨n, p, k, h⟩ := hf.2
-    exact ⟨fun t ht ↦ f.injective (by rw [RelIso.apply_inv_self, hf.1 t ht]),
-      (h.symm (OrderIso.apply_eq_self_of_isLeast hf.1 (isLeast_Icc zero_le_one))
-        (OrderIso.apply_eq_self_of_isGreatest hf.1 (isGreatest_Icc zero_le_one))).isDyadicPL⟩
+  inv_mem' {f} hf :=
+    ⟨fun t ht ↦ f.injective (by rw [RelIso.apply_inv_self, hf.1 t ht]),
+      hf.2.symm (OrderIso.apply_eq_self_of_isLeast hf.1 (isLeast_Icc zero_le_one))
+        (OrderIso.apply_eq_self_of_isGreatest hf.1 (isGreatest_Icc zero_le_one))⟩
 
 theorem mem_ThompsonF {f : ℝ ≃o ℝ} :
     f ∈ ThompsonF ↔ (∀ t ∉ Icc (0 : ℝ) 1, f t = t) ∧ IsDyadicPL f :=
