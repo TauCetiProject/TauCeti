@@ -108,6 +108,7 @@ private theorem projectivePlaneInstances (hV : Module.finrank k V = 3) :
     IsRegular (Proj (homogeneousSubmodule k V)) ∧
     Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) ∧
     Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
   ⟨IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)),
     moduleFree_picard_proj (k := k) (V := V) (by omega),
@@ -116,6 +117,7 @@ private theorem projectivePlaneInstances (hV : Module.finrank k V = 3) :
 /-- Picard lattice of the projective plane on a three-dimensional space. -/
 noncomputable def picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   let ⟨_, _, _⟩ := projectivePlaneInstances hV
   picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
 
@@ -124,6 +126,7 @@ theorem picardLatticeProjectivePlane_eq (hV : Module.finrank k V = 3)
     [IsRegular (Proj (homogeneousSubmodule k V))]
     [Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
     [Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))] :
+    have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
     picardLatticeProjectivePlane hV =
       picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) := by rfl
 
@@ -131,6 +134,7 @@ theorem picardLatticeProjectivePlane_eq (hV : Module.finrank k V = 3)
 noncomputable def picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finrank k V = 3) :
     Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))
       ≃ₗ[ℤ] picardLatticeProjectivePlane hV :=
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   let ⟨_, _, _⟩ := projectivePlaneInstances hV
   picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
 
@@ -139,6 +143,7 @@ theorem coe_picardLatticeProjectivePlaneCarrierEquiv_apply (hV : Module.finrank 
     (a : Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :
     (picardLatticeProjectivePlaneCarrierEquiv hV a :
       ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) = 1 ⊗ₜ[ℤ] a :=
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   let ⟨_, _, _⟩ := projectivePlaneInstances hV
   coe_picardLatticeCarrierEquiv_apply k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a
 
@@ -149,6 +154,7 @@ theorem integralForm_picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finra
         (picardLatticeProjectivePlaneCarrierEquiv hV a)
         (picardLatticeProjectivePlaneCarrierEquiv hV b) =
       classIntersectionNumber k (Proj (homogeneousSubmodule k V)) a.toMul b.toMul :=
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   let ⟨_, _, _⟩ := projectivePlaneInstances hV
   integralForm_picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a b
 
