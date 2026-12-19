@@ -429,7 +429,8 @@ private theorem integrableOn_and_setIntegral_plumbedSphere_eq_add [IsManifold I 
             mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (0, 1)] := by
   have hL0 : 0 < L := by linarith
   have hφ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
-  obtain ⟨hcv, hAv, himm, hψB⟩ := setIntegral_image_plumbingMap ω hq hL0 hu hA
+  obtain ⟨hcv, hAv, himm, hψB⟩ :=
+    setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_subset ω hq hL0 hu hA
   -- The plumbed sphere is the part of `S` inside the middle circle of the neck and the image
   -- under `ψ` of the part of `S'` outside it, which meet in a null set.
   have hU := plumbedSphere_eq_union (L := L) hq hL0
