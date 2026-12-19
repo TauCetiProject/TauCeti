@@ -15,8 +15,9 @@ For a monoid `G` and index types `I`, `J`, an object of `Action V (I → G)` and
 `Action V (J → G)` have an external product in `Action V (I ⊕ J → G)`. It is the tensor
 product of the restrictions along the two maps `(I ⊕ J → G) →* (I → G)` and
 `(I ⊕ J → G) →* (J → G)` that forget a coordinate block. This file defines the external product
-and shows that it is functorial in both arguments and compatible with the unit. Restricting
-along the fold map `I ⊕ I → I` gives the ordinary tensor product, naturally in both arguments.
+and shows that it is functorial in both arguments and compatible with the unit. Restricting along
+`Sum.elim f g : I ⊕ J → K` gives the tensor product of the restrictions along `f` and `g`, naturally
+in both arguments. For the fold map `I ⊕ I → I` this is the ordinary tensor product.
 
 ## Main results
 
@@ -27,6 +28,9 @@ along the fold map `I ⊕ I → I` gives the ordinary tensor product, naturally 
   `Action.externalProductHom_hom`, `Action.externalProductHom_id` and
   `Action.externalProductHom_comp`.
 * `Action.externalProductUnitIso`: the external product of the two tensor units is the tensor unit.
+* `Action.externalProductResIso`: restricting `Action.externalProduct X Y` along `Sum.elim f g`
+  gives the tensor product of the restrictions of `X` along `f` and of `Y` along `g`, with
+  `Action.externalProductResIso_hom_naturality` for naturality.
 * `Action.externalProductFoldIso`: restricting `Action.externalProduct X Y` along the fold map
   `I ⊕ I → I` gives `X ⊗ Y`, with `Action.externalProductFoldIso_hom_naturality` for naturality.
 
@@ -113,39 +117,96 @@ theorem externalProductUnitIso_inv_hom :
     (externalProductUnitIso (V := V) (G := G) (I := I) (J := J)).inv.hom = (λ_ (𝟙_ V)).inv :=
   (rfl)
 
+/-- Restriction along the identity map of the index type does not change an action. -/
+def resFunLeftIdIso (X : Action V (I → G)) : (res V (funLeftMonoidHom G id)).obj X ≅ X :=
+  -- The equivariance square holds by definitional equality, because `γ ∘ id` is `γ`.
+  mkIso (Iso.refl X.V) fun _ => (Category.comp_id _).trans (Category.id_comp _).symm
+
+omit [MonoidalCategory V] in
+/-- The isomorphism `Action.resFunLeftIdIso` is the identity on the underlying object of `V`. -/
+@[simp]
+theorem resFunLeftIdIso_hom_hom (X : Action V (I → G)) :
+    (resFunLeftIdIso X).hom.hom = 𝟙 X.V :=
+  (rfl)
+
+omit [MonoidalCategory V] in
+/-- The inverse of `Action.resFunLeftIdIso` is the identity on the underlying object of `V`. -/
+@[simp]
+theorem resFunLeftIdIso_inv_hom (X : Action V (I → G)) :
+    (resFunLeftIdIso X).inv.hom = 𝟙 X.V :=
+  (rfl)
+
+section Restriction
+
+variable {K : Type*} (f : I → K) (g : J → K)
+
+/-- Restricting the external tensor product of `X` and `Y` along `Sum.elim f g : I ⊕ J → K` gives
+the tensor product of the restriction of `X` along `f` and the restriction of `Y` along `g`. -/
+def externalProductResIso (X : Action V (I → G)) (Y : Action V (J → G)) :
+    (res V (funLeftMonoidHom G (Sum.elim f g))).obj (Action.externalProduct X Y) ≅
+      (res V (funLeftMonoidHom G f)).obj X ⊗ (res V (funLeftMonoidHom G g)).obj Y :=
+  -- The equivariance square holds by definitional equality: `(γ ∘ Sum.elim f g) ∘ Sum.inl` is
+  -- `γ ∘ f` and `(γ ∘ Sum.elim f g) ∘ Sum.inr` is `γ ∘ g`.
+  mkIso (Iso.refl (X.V ⊗ Y.V)) fun _ => (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The isomorphism `Action.externalProductResIso` is the identity on the underlying object. -/
+@[simp]
+theorem externalProductResIso_hom_hom (X : Action V (I → G)) (Y : Action V (J → G)) :
+    (externalProductResIso f g X Y).hom.hom = 𝟙 (X.V ⊗ Y.V) :=
+  (rfl)
+
+/-- The inverse of `Action.externalProductResIso` is the identity on the underlying object. -/
+@[simp]
+theorem externalProductResIso_inv_hom (X : Action V (I → G)) (Y : Action V (J → G)) :
+    (externalProductResIso f g X Y).inv.hom = 𝟙 (X.V ⊗ Y.V) :=
+  (rfl)
+
+/-- The isomorphism `Action.externalProductResIso` is natural in both actions. -/
+@[reassoc]
+theorem externalProductResIso_hom_naturality {X X' : Action V (I → G)} {Y Y' : Action V (J → G)}
+    (a : X ⟶ X') (b : Y ⟶ Y') :
+    (res V (funLeftMonoidHom G (Sum.elim f g))).map (externalProductHom a b) ≫
+        (externalProductResIso f g X' Y').hom =
+      (externalProductResIso f g X Y).hom ≫
+        ((res V (funLeftMonoidHom G f)).map a ⊗ₘ (res V (funLeftMonoidHom G g)).map b) :=
+  Action.Hom.ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+end Restriction
+
 /-- **Folding.** Restricting the external tensor product of `X` and `Y` along the fold map
 `I ⊕ I → I`, that is the monoid homomorphism `(I → G) →* (I ⊕ I → G)` given by precomposition with
-`Sum.elim id id`, gives the tensor product `X ⊗ Y`. -/
+`Sum.elim id id`, gives the tensor product `X ⊗ Y`. It is the case `f = g = id` of
+`Action.externalProductResIso`. -/
 def externalProductFoldIso (X Y : Action V (I → G)) :
     (res V (funLeftMonoidHom G (Sum.elim id id))).obj (Action.externalProduct X Y) ≅ X ⊗ Y :=
-  -- The equivariance square holds by definitional equality: `(γ ∘ Sum.elim id id) ∘ Sum.inl` and
-  -- `(γ ∘ Sum.elim id id) ∘ Sum.inr` both reduce to `γ`, so both sides are `X.ρ γ ⊗ₘ Y.ρ γ`.
-  mkIso (Iso.refl (X.V ⊗ Y.V)) fun _ => (Category.comp_id _).trans (Category.id_comp _).symm
+  externalProductResIso id id X Y ≪≫ (resFunLeftIdIso X ⊗ᵢ resFunLeftIdIso Y)
 
 /-- The folding isomorphism is the identity on the underlying object of `V`. -/
 @[simp]
 theorem externalProductFoldIso_hom_hom (X Y : Action V (I → G)) :
     (externalProductFoldIso X Y).hom.hom = 𝟙 (X.V ⊗ Y.V) :=
-  (rfl)
+  (Category.id_comp _).trans (id_tensorHom_id X.V Y.V)
 
 /-- The inverse of the folding isomorphism is the identity on the underlying object of `V`. -/
 @[simp]
 theorem externalProductFoldIso_inv_hom (X Y : Action V (I → G)) :
     (externalProductFoldIso X Y).inv.hom = 𝟙 (X.V ⊗ Y.V) :=
-  (rfl)
+  (Category.comp_id _).trans (id_tensorHom_id X.V Y.V)
 
 /-- The folding isomorphism is natural: it turns the restriction of
-`Action.externalProductHom f g` into `f ⊗ₘ g`. -/
+`Action.externalProductHom a b` into `a ⊗ₘ b`. -/
 @[reassoc]
 theorem externalProductFoldIso_hom_naturality {X X' Y Y' : Action V (I → G)}
-    (f : X ⟶ X') (g : Y ⟶ Y') :
-    (res V (funLeftMonoidHom G (Sum.elim id id))).map (externalProductHom f g) ≫
+    (a : X ⟶ X') (b : Y ⟶ Y') :
+    (res V (funLeftMonoidHom G (Sum.elim id id))).map (externalProductHom a b) ≫
         (externalProductFoldIso X' Y').hom =
-      (externalProductFoldIso X Y).hom ≫ (f ⊗ₘ g) := by
-  ext
-  -- On objects of `V`, the fold isomorphisms are identities, and the restriction of
-  -- `externalProductHom f g` is `f.hom ⊗ₘ g.hom`.
-  change (f.hom ⊗ₘ g.hom) ≫ 𝟙 (X'.V ⊗ Y'.V) = 𝟙 (X.V ⊗ Y.V) ≫ (f.hom ⊗ₘ g.hom)
-  simp
+      (externalProductFoldIso X Y).hom ≫ (a ⊗ₘ b) := by
+  refine Action.Hom.ext ?_
+  -- `simp` does not finish here: the object underlying a restriction is `X.V ⊗ Y.V` only by
+  -- definition. `change` writes both underlying morphisms as `a.hom ⊗ₘ b.hom`.
+  change (a.hom ⊗ₘ b.hom) ≫ (externalProductFoldIso X' Y').hom.hom =
+    (externalProductFoldIso X Y).hom.hom ≫ (a.hom ⊗ₘ b.hom)
+  rw [externalProductFoldIso_hom_hom, externalProductFoldIso_hom_hom]
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 end Action
