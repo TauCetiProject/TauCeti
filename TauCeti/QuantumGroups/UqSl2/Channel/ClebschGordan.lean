@@ -17,6 +17,12 @@ The fundamental Clebsch–Gordan vector has native tensor-basis coordinates
 b₀₁ − q ([1]q / [1]q) • b₁₀. It equals the native cup exactly when q² ≠ 1,
 including q² = −1, where the cup remains nonzero and its cap vanishes.
 At q = ±1 the totalized quantum-integer ratio gives b₀₁ instead.
+
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapter VII, for
+  the Clebsch–Gordan decomposition and its highest-weight tensors. The comparison
+  here uses the repository's ladder basis and totalized quantum-integer convention.
 -/
 
 public noncomputable section

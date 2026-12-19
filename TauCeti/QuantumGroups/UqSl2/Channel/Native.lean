@@ -17,6 +17,14 @@ import Mathlib.Tactic
 Let bᵢⱼ = vᵢ ⊗ vⱼ be the tensor basis of L₁⁺ ⊗ L₁⁺. The q-antisymmetric tensor
 b₀₁ − q b₁₀ and the contraction x ↦ x₀₁ − q x₁₀ intertwine the tensor action with
 the counit action. Their coordinates supply the coefficients of the OqSL2 pairing.
+
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapter VII, for
+  the fundamental representation of `U_q(sl₂)` and its invariant tensor.
+* A. Virelizier, *Quantum groups*, Section 4.1, for the evaluation and coevaluation
+  morphisms of the fundamental representation. Here the ladder basis fixes the
+  unnormalized tensor `v₀ ⊗ v₁ − q v₁ ⊗ v₀` and contraction `x₀₁ − q x₁₀`.
 -/
 
 public noncomputable section

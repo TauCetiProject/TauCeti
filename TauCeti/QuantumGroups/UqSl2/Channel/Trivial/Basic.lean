@@ -12,6 +12,14 @@ public import TauCeti.QuantumGroups.UqSl2.Channel.Native
 The invariant tensor defines a morphism from the trivial representation to L₁⁺ ⊗ L₁⁺.
 The contraction defines a morphism back to the trivial representation. Their composite is
 multiplication by q² + 1.
+
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapter VII, for
+  invariant tensors and duality morphisms of the fundamental representation.
+* A. Virelizier, *Quantum groups*, Section 4.1, for evaluation and coevaluation as
+  morphisms to and from the trivial representation. The maps here use the native
+  ladder-basis cup and cap; their unnormalized composite is the scalar `q² + 1`.
 -/
 
 public noncomputable section
