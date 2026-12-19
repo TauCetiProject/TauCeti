@@ -75,6 +75,7 @@ instance regular_variation_add [TopologicalSpace X] [BorelSpace X] [R1Space X]
     [ν.variation.Regular] : (μ + ν).variation.Regular :=
   (Measure.absolutelyContinuous_of_le variation_add_le).regular
 
+omit [ContinuousAdd V] in
 /-- On an `R₁` space with its Borel σ-algebra, the restriction of a vector measure of finite
 regular variation to any set has regular variation. -/
 instance regular_variation_restrict [TopologicalSpace X] [BorelSpace X] [R1Space X] {s : Set X}
