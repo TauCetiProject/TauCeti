@@ -88,8 +88,8 @@ def IsSubcoalgebra (C : Submodule R (ConvolutionDual R A)) : Prop :=
 its own pairing under the transposed multiplication. -/
 theorem isSubcoalgebra_iff_le_comap {C : Submodule R (ConvolutionDual R A)} :
     IsSubcoalgebra C ↔ C ≤ (LinearMap.range (tensorPairing C)).comap
-      ((LinearMap.mul' R A).dualMap ∘ₗ (WithConv.linearEquiv R _).toLinearMap) :=
-  Iff.rfl
+      ((LinearMap.mul' R A).dualMap ∘ₗ (WithConv.linearEquiv R _).toLinearMap) := by
+  simp [IsSubcoalgebra, le_iff_mem_imp_mem, LinearMap.dualMap_apply']
 
 /-- The sum of a family of subcoalgebras of the finite dual is a subcoalgebra. -/
 theorem IsSubcoalgebra.iSup {ι : Sort*} {C : ι → Submodule R (ConvolutionDual R A)}
@@ -116,6 +116,8 @@ variable {K A : Type*} [Field K] [Semiring A] [Algebra K A]
 /-- Over a field, the pairing of `C ⊗ C` with `A ⊗ A` is injective. -/
 theorem tensorPairing_injective (C : Submodule K (ConvolutionDual K A)) :
     Function.Injective (tensorPairing C) :=
+  -- Instance search does not derive `Module.Flat K C` unaided here, so the freeness of `C`
+  -- (`Module.Free.of_divisionRing`) is supplied by hand.
   have : Module.Free K C := .of_divisionRing K C
   TensorProduct.dualDistrib_injective.comp <|
     TensorProduct.map_injective_of_flat_flat _ _
@@ -151,6 +153,7 @@ private noncomputable def tripleTensorPairing (C : Submodule K (ConvolutionDual 
     TensorProduct.map ((WithConv.linearEquiv K _).toLinearMap ∘ₗ C.subtype) (tensorPairing C)
 
 private theorem tripleTensorPairing_injective : Function.Injective (tripleTensorPairing C) :=
+  -- As in `tensorPairing_injective`, the freeness of `C` is supplied by hand.
   have : Module.Free K C := .of_divisionRing K C
   TensorProduct.dualDistrib_injective.comp <|
     TensorProduct.map_injective_of_flat_flat _ _
@@ -174,14 +177,17 @@ unique tensor of `C ⊗ C` whose pairing with `x ⊗ y` is `c (x * y)`. -/
 noncomputable def comul : C →ₗ[K] C ⊗[K] C :=
   (LinearEquiv.ofInjective (tensorPairing C) (tensorPairing_injective C)).symm.toLinearMap ∘ₗ
     (((LinearMap.mul' K A).dualMap ∘ₗ (WithConv.linearEquiv K _).toLinearMap) ∘ₗ
-      C.subtype).codRestrict _ fun c => hC c c.property
+      C.subtype).codRestrict _ fun c => isSubcoalgebra_iff_le_comap.mp hC c.property
 
 /-- The comultiplication of `c` pairs with `A ⊗ A` as the transposed product of `c`. -/
 @[simp]
 theorem tensorPairing_comul (c : C) :
-    tensorPairing C (hC.comul c) = (c : ConvolutionDual K A).ofConv ∘ₗ LinearMap.mul' K A :=
-  congrArg Subtype.val ((LinearEquiv.ofInjective _ (tensorPairing_injective C)).apply_symm_apply
-    ⟨_, hC c c.property⟩)
+    tensorPairing C (hC.comul c) = (c : ConvolutionDual K A).ofConv ∘ₗ LinearMap.mul' K A := by
+  calc tensorPairing C (hC.comul c)
+      = (LinearMap.mul' K A).dualMap (WithConv.linearEquiv K _ (c : ConvolutionDual K A)) :=
+        congrArg Subtype.val
+          ((LinearEquiv.ofInjective _ (tensorPairing_injective C)).apply_symm_apply _)
+    _ = _ := by rw [WithConv.linearEquiv_apply, LinearMap.dualMap_apply']
 
 /-- The comultiplication of `c` paired with `x ⊗ y` is `c (x * y)`. -/
 theorem tensorPairing_comul_apply_tmul (c : C) (x y : A) :
