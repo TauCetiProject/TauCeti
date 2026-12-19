@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Dirichlet domains
@@ -304,10 +305,7 @@ theorem isFundamentalDomain_dirichletDomain [MeasurableSpace X] [OpensMeasurable
         {x | dist x (g • p) = dist x (h • p)} := by
       simpa [smul_smul] using dirichletDomain_inter_dirichletDomain_smul_subset (g • p) (h * g⁻¹)
     rw [Function.onFun, AEDisjoint, smul_dirichletDomain, smul_dirichletDomain]
-    refine measure_mono_null hsub (hμ g h fun hgp ↦ hgh ?_)
-    have hmem : h⁻¹ * g ∈ stabilizer G p := by
-      rw [mem_stabilizer_iff, mul_smul, hgp, inv_smul_smul]
-    rw [hp, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-    exact hmem.symm
+    exact measure_mono_null hsub
+      (hμ g h fun hgp ↦ hgh (smul_left_injective_of_stabilizer_eq_bot hp hgp))
 
 end TauCeti

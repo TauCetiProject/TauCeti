@@ -35,9 +35,11 @@ determinant: `γᵀ J γ = det(γ) • J` (`Matrix.transpose_mul_J_mul_eq_det_sm
 
 The multiplier condition can be written as `γ J γᵀ = c • J` or as `γᵀ J γ = c • J`
 (`TauCeti.GSp.mem_iff'`); the inverse of a similitude is `-c⁻¹ • J γᵀ J`
-(`TauCeti.GSp.coe_inv_eq_neg_smul_J_mul_transpose_mul_J`). A ring morphism `f : R →+* S` induces
-`TauCeti.GSp.map l f`, the restriction of `Matrix.GeneralLinearGroup.map`, and the multiplier
-commutes with it; this is the reduction map used to define congruence level subgroups.
+(`TauCeti.GSp.coe_inv_eq_neg_smul_J_mul_transpose_mul_J`), and the entries of `J γᵀ J` are those of
+`γ` at the swapped and transposed positions up to sign (`Matrix.J_mul_transpose_mul_J_apply`). A
+ring morphism `f : R →+* S` induces `TauCeti.GSp.map l f`, the restriction of
+`Matrix.GeneralLinearGroup.map`, and the multiplier commutes with it; this is the reduction map used
+to define congruence level subgroups.
 
 ## Main definitions
 
@@ -53,6 +55,8 @@ commutes with it; this is the reduction map used to define congruence level subg
 
 ## Main results
 
+* `Matrix.J_mul_transpose_mul_J_apply`: the entries of `J Aᵀ J`, those of `A` at the swapped and
+  transposed positions up to sign.
 * `TauCeti.GSp.mul_J_mul_transpose` and `TauCeti.GSp.transpose_mul_J_mul`: the defining
   identities `γ J γᵀ = c(γ) • J` and `γᵀ J γ = c(γ) • J`.
 * `TauCeti.GSp.mem_iff_exists_smul`: an invertible matrix scaling `J` by any scalar is a
@@ -78,6 +82,23 @@ commutes with it; this is the reduction map used to define congruence level subg
 public section
 
 open Matrix
+
+namespace Matrix
+
+variable {l : Type*} [DecidableEq l] [Fintype l] {R : Type*} [CommRing R]
+
+/-- **The entries of `J Aᵀ J`**: the `(a, b)` entry is `-sgn(a) sgn(b) A_{b.swap, a.swap}`, where
+`b.swap` and `a.swap` are the coordinates paired with `b` and `a` and the signs are those of
+`TauCeti.Symplectic.coordSign`. This is the entrywise form of
+`Matrix.J_mul_transpose_single_mul_J`. -/
+theorem J_mul_transpose_mul_J_apply (A : Matrix (l ⊕ l) (l ⊕ l) R) (a b : l ⊕ l) :
+    (J l R * Aᵀ * J l R) a b =
+      -((TauCeti.Symplectic.coordSign a * TauCeti.Symplectic.coordSign b : ℤ) : R) *
+        A b.swap a.swap := by
+  rcases a with x | x <;> rcases b with y | y <;>
+    simp [Matrix.mul_apply, J, Fintype.sum_sum_type, Matrix.one_apply]
+
+end Matrix
 
 namespace TauCeti
 

@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
+import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Algebra.Order.BigOperators.Sum.PairwiseAdd
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sectional
+import TauCeti.Analysis.InnerProductSpace.BilinearForm.Spectrum
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Analysis.InnerProductSpace.Trace.Positive
 import TauCeti.Analysis.Normed.Module.HalfSpace
 
@@ -457,9 +459,8 @@ theorem kulkarniNomizu_innerₗ_mem_nonnegCurvatureOperatorCone {h : LinearMap.B
   have hT := isSymmetric_bilinFormToEnd_iff.mpr hh
   set e := hT.eigenvectorBasis rfl
   set α := hT.eigenvalues rfl
-  have hh_e (i) (x : V) : h (e i) x = α i * ⟪e i, x⟫ := by
-    rw [← LinearMap.BilinForm.inner_bilinFormToEnd_left, hT.apply_eigenvectorBasis,
-      real_inner_smul_left, RCLike.ofReal_real_eq_id, id]
+  have hh_e (i) (x : V) : h (e i) x = α i * ⟪e i, x⟫ :=
+    hT.bilinForm_apply_eigenvectorBasis rfl i x
   have hg_e (i) (x : V) : innerₗ V (e i) x = 1 * ⟪e i, x⟫ := by simp
   have hα (i) : 0 ≤ α i := by
     simpa [hh_e, real_inner_self_eq_norm_sq, e.orthonormal.1 i] using hpos (e i)

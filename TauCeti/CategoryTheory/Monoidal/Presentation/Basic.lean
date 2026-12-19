@@ -46,7 +46,9 @@ monoidal categories.
   images `fo` of the generating objects and `fc` of the coupons satisfying the equations, with
   computation rules `TauCeti.TensorSignature.Presented.lift_obj` and
   `TauCeti.TensorSignature.Presented.lift_map`, and the factorization
-  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`.
+  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`;
+  `TauCeti.TensorSignature.Presented.exists_monoidal_quotientFunctor_comp_iso_lift_iff`: an
+  interpretation descends to the presented category exactly when its free lift satisfies `R`.
 * `TauCeti.TensorSignature.Presented.monoidalNatIso`: two strong monoidal functors out of
   `S.Presented R` agreeing up to isomorphism on the generating objects, compatibly with the
   coupons, are monoidally naturally isomorphic; `TauCeti.TensorSignature.Presented.natTrans_ext`:
@@ -151,6 +153,20 @@ theorem lift_δ (X Y : S.Presented R) : Functor.OplaxMonoidal.δ (lift fo fc h) 
   (CategoryTheory.Quotient.lift_δ _ _ X.as Y.as).trans (FreeMonoidal.lift_δ fo fc X.as Y.as)
 
 end Lift
+
+/-- An interpretation `(fo, fc)` of `S` in a monoidal category `D` factors through
+`quotientFunctor R` as a strong monoidal functor, up to monoidal natural isomorphism, if and only
+if `FreeMonoidal.lift fo fc` identifies every pair of morphisms related by `R`. -/
+theorem exists_monoidal_quotientFunctor_comp_iso_lift_iff (R : HomRel S.FreeMonoidal)
+    {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
+    (fc : ∀ g : S.Coupon,
+      FreeMonoidalCategory.projectObj fo (S.src g) ⟶ FreeMonoidalCategory.projectObj fo (S.tgt g)) :
+    (∃ (G : S.Presented R ⥤ D) (_ : G.Monoidal)
+      (e : quotientFunctor R ⋙ G ≅ FreeMonoidal.lift fo fc), NatTrans.IsMonoidal e.hom) ↔
+      ∀ ⦃X Y : S.FreeMonoidal⦄ ⦃f g : X ⟶ Y⦄, R f g →
+        (FreeMonoidal.lift fo fc).map f = (FreeMonoidal.lift fo fc).map g :=
+  (CategoryTheory.Quotient.exists_monoidal_functor_comp_iso_iff _ _).trans
+    ⟨fun h _ _ _ _ hfg ↦ h (.of hfg), fun h _ _ _ _ hfg ↦ HomRel.MonoidalClosure.map_eq h hfg⟩
 
 section Uniqueness
 
