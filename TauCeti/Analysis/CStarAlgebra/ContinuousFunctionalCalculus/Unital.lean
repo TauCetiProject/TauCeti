@@ -21,6 +21,9 @@ of `f` multiplied by the identity on the same side. These are the cases `g = id`
 `cfc_mul`, stated in the form of `cfc_pow_id` and `cfc_smul_id`. Multiplying by `cfc f a` on both
 sides gives the functional calculus of `x ↦ f x * x * f x`.
 
+At a nonnegative element of an algebra with nonnegative spectrum, the functional calculus only
+sees the values of `f` at `0` and on the positive scalars (`TauCeti.cfc_congr_of_nonneg`).
+
 ## Main results
 
 * `TauCeti.starModule_of_cfc`: an algebra carrying a continuous functional calculus over a
@@ -28,6 +31,8 @@ sides gives the functional calculus of `x ↦ f x * x * f x`.
 * `TauCeti.cfc_id_mul`: `cfc (fun x ↦ x * f x) a = a * cfc f a`.
 * `TauCeti.cfc_mul_id`: `cfc (fun x ↦ f x * x) a = cfc f a * a`.
 * `TauCeti.cfc_mul_id_mul`: `cfc (fun x ↦ f x * x * f x) a = cfc f a * a * cfc f a`.
+* `TauCeti.cfc_congr_of_nonneg`: `cfc f a = cfc g a` for `0 ≤ a` when `f` and `g` agree at `0`
+  and on the positive scalars.
 -/
 
 public section
@@ -77,5 +82,22 @@ theorem cfc_mul_id_mul (f : R → R) (a : A)
   rw [cfc_mul (fun x ↦ f x * x) f a (hf.mul continuousOn_id), cfc_mul_id f a]
 
 end Mul
+
+section Nonneg
+
+variable {R A : Type*} {p : A → Prop} [CommSemiring R] [PartialOrder R] [StarRing R]
+  [MetricSpace R] [IsTopologicalSemiring R] [ContinuousStar R] [Ring A] [PartialOrder A]
+  [StarRing A] [TopologicalSpace A] [Algebra R A] [ContinuousFunctionalCalculus R A p]
+  [NonnegSpectrumClass R A]
+
+/-- Two functions have the same functional calculus at a nonnegative element `a` when they agree
+at `0` and on the positive scalars, since the spectrum of `a` is nonnegative. -/
+theorem cfc_congr_of_nonneg {f g : R → R} {a : A} (ha : 0 ≤ a) (h0 : f 0 = g 0)
+    (hpos : ∀ t, 0 < t → f t = g t) : cfc f a = cfc g a :=
+  cfc_congr fun t ht ↦ by
+    obtain rfl | ht := (spectrum_nonneg_of_nonneg ha ht).eq_or_lt
+    exacts [h0, hpos t ht]
+
+end Nonneg
 
 end TauCeti
