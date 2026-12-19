@@ -202,11 +202,6 @@ theorem exists_isFiniteType_cartanCompanion_iff_finite_and_forall_connectedCompo
   exists_isFiniteType_cartanCompanion_iff_finite_and_forall_fiber
     h.apply_eq_zero_of_connectedComponentMk_ne
 
-theorem finite_of_exists_isFiniteType (h : B.IsSkewSymmetrizable)
-    (hft : ∃ w : List K, IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) : Finite K :=
-  (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_connectedComponent.mp hft).1
-
 theorem exists_isFiniteType_component (h : B.IsSkewSymmetrizable)
     (hft : ∃ w : List K, IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
