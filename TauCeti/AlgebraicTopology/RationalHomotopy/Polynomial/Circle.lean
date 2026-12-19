@@ -86,9 +86,8 @@ theorem period_apply (q : K[X]) :
 
 @[simp]
 theorem period_one : period K 1 = 1 := by
-  rw [period_apply]
-  rw [← monomial_zero_one, PolynomialInterval.integral_inr_monomial]
-  simp
+  rw [period_apply, ← PolynomialInterval.inl_mul_dt, TrivSqZeroExt.inl_one, one_mul,
+    PolynomialInterval.integral_dt, sub_zero]
 
 @[simp]
 theorem period_C (c : K) : period K (C c) = c := by
