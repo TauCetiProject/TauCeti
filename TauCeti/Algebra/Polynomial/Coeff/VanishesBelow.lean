@@ -30,11 +30,11 @@ def VanishesBelow (j : ℕ) (p : R[X]) : Prop :=
 theorem vanishesBelow_iff {p : R[X]} :
     VanishesBelow j p ↔ ∀ i : ℕ, 0 < i → i < j → p.coeff i = 0 := Iff.rfl
 
-@[simp] theorem vanishesBelow_one : VanishesBelow j (1 : R[X]) := by
+@[simp] theorem vanishesBelow_one_right : VanishesBelow j (1 : R[X]) := by
   intro i hi _
   simp [coeff_one, hi.ne']
 
-@[simp] theorem vanishesBelow_first (p : R[X]) : VanishesBelow 1 p := by
+@[simp] theorem vanishesBelow_one_left (p : R[X]) : VanishesBelow 1 p := by
   intro i hi hi'
   omega
 

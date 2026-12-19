@@ -89,6 +89,6 @@ theorem exists_bounded_length :
   obtain ⟨k, hk, hm⟩ := h
   refine ⟨k, hk, fun M hM ↦ ?_⟩
   obtain ⟨B, hB, hb⟩ := hm M hM
-  exact ⟨B, hB, fun l ↦ hb l (vanishesBelow_first _)⟩
+  exact ⟨B, hB, fun l ↦ hb l (vanishesBelow_one_left _)⟩
 
 end TauCeti.ExpWord

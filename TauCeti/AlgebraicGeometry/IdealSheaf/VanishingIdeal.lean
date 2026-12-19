@@ -91,6 +91,13 @@ theorem vanishingIdeal_closure_singleton_inj {p q : X} :
   rw [vanishingIdeal_inj, Closeds.ext_iff, Closeds.coe_mk, Closeds.coe_mk]
   exact inseparable_iff_closure_eq.symm.trans inseparable_iff_eq
 
+/-- The vanishing ideal of the closed complement of an open has that open as its support
+complement. -/
+@[simp↓]
+theorem support_compl_vanishingIdeal_compl (V : X.Opens) :
+    (vanishingIdeal V.compl).support.compl = V := by
+  rw [support_vanishingIdeal, Opens.compl_compl]
+
 /-- If the local ring at a point has positive Krull dimension, the vanishing ideal of its closure
 has proper support. -/
 theorem support_vanishingIdeal_closure_singleton_ne_top {p : X}
