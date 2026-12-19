@@ -37,6 +37,7 @@ def principalPart (h : ℝ) (f : ℍ → ℂ) : ℕ →₀ ℂ := by
       exact hn hzero)
 
 /-- Every principal coefficient is extracted from this same actual f, including n=0. -/
+@[simp]
 theorem principalPart_apply (h : ℝ) (f : ℍ → ℂ) (n : ℕ) :
     principalPart h f n =
       (TauCeti.UpperHalfPlane.laurentQExpansion h f).coeff (-(n : ℤ)) := by
@@ -50,15 +51,16 @@ def principalMap (h : ℝ) (W : Submodule ℂ (ℍ → ℂ))
   map_add' f g := by
     ext n
     simp only [principalPart_apply, add_apply]
-    change (TauCeti.UpperHalfPlane.laurentQExpansion h ((f : ℍ → ℂ) + g)).coeff _ = _
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_add (hW f) (hW g), HahnSeries.coeff_add]
+    rw [Submodule.coe_add,
+      TauCeti.UpperHalfPlane.laurentQExpansion_add (hW f) (hW g), HahnSeries.coeff_add]
   map_smul' c f := by
     ext n
     simp only [principalPart_apply, smul_apply, RingHom.id_apply]
-    change (TauCeti.UpperHalfPlane.laurentQExpansion h (c • (f : ℍ → ℂ))).coeff _ = _
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_smul (hW f), HahnSeries.coeff_smul]
+    rw [Submodule.coe_smul,
+      TauCeti.UpperHalfPlane.laurentQExpansion_smul (hW f), HahnSeries.coeff_smul]
 
 /-- The actual map retains the inclusive coefficient formula on the chosen function space. -/
+@[simp]
 theorem principalMap_apply (h : ℝ) (W : Submodule ℂ (ℍ → ℂ))
     (hW : ∀ f : W, MeromorphicAt (cuspFunction h f) 0) (f : W) (n : ℕ) :
     principalMap h W hW f n =
@@ -121,12 +123,6 @@ theorem principalMap_eq_iff_analytic_sub_zero
       AnalyticAt ℂ (cuspFunction h (f - g)) 0 ∧ cuspFunction h (f - g) 0 = 0 := by
   rw [← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker,
     mem_principalMap_ker_iff_analytic_zero]
-  rfl
-
-/-- A constant one has nonzero inclusive principal part, since its degree zero is retained. -/
-theorem principalPart_one_zero (h : ℝ) :
-    principalPart h (1 : ℍ → ℂ) 0 = 1 := by
-  rw [principalPart_apply, TauCeti.UpperHalfPlane.laurentQExpansion_one]
-  simp
+  simp only [Submodule.coe_sub]
 
 end TauCeti.UpperHalfPlane
