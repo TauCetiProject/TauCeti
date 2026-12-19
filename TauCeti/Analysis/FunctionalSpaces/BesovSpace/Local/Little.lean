@@ -216,6 +216,13 @@ theorem IsLocallyMemLittleBesovAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemL
   exists_mem_nhds_forall_cutoffTempered_add (P := (·.MemLittleBesov φ s p))
     (fun _ _ ↦ MemLittleBesov.add) hS hT
 
+/-- A finite sum of distributions `b^s_{p,∞}` near a point `x ∈ Ω` is `b^s_{p,∞}` near `x`. -/
+theorem IsLocallyMemLittleBesovAt.sum {ι : Type*} {t : Finset ι} {T : ι → 𝓓'(Ω, ℂ)} (hx : x ∈ Ω)
+    (h : ∀ i ∈ t, (T i).IsLocallyMemLittleBesovAt φ s p x) :
+    (∑ i ∈ t, T i).IsLocallyMemLittleBesovAt φ s p x :=
+  Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsLocallyMemLittleBesovAt φ s p x)
+    (fun _ _ ↦ .add) (isLocallyMemLittleBesovAt_zero_iff.2 hx) h
+
 /-- The difference of two distributions `b^s_{p,∞}` near `x` is `b^s_{p,∞}` near `x`. -/
 theorem IsLocallyMemLittleBesovAt.sub {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemLittleBesovAt φ s p x)
     (hT : T.IsLocallyMemLittleBesovAt φ s p x) : (S - T).IsLocallyMemLittleBesovAt φ s p x := by
@@ -249,7 +256,7 @@ theorem isLocallyMemLittleBesovAt_restrictCLM_iff {Ω' : Opens E} (h : Ω' ≤ �
 /-- A smooth multiple `g T` of a distribution `b^s_{p,∞}` near `x` is `b^s_{p,∞}` near `x`. -/
 theorem IsLocallyMemLittleBesovAt.smulLeftCLM (h : T.IsLocallyMemLittleBesovAt φ s p x)
     {g : E → ℝ} (hg : ContDiff ℝ ∞ g) :
-    (Distribution.smulLeftCLM hg T).IsLocallyMemLittleBesovAt φ s p x :=
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemLittleBesovAt φ s p x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM (P := (·.MemLittleBesov φ s p)) h hg
 
 /-- **Testing with one cutoff.** A distribution is `b^s_{p,∞}` near `x` exactly when `χ T` lies in
@@ -272,7 +279,7 @@ theorem isLocallyMemLittleBesovAt_iff_exists_ne_zero_memLittleBesov_cutoffTemper
 exactly when `T` is. -/
 theorem isLocallyMemLittleBesovAt_smulLeftCLM_iff {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (hx : g x ≠ 0) :
-    (Distribution.smulLeftCLM hg T).IsLocallyMemLittleBesovAt φ s p x ↔
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemLittleBesovAt φ s p x ↔
       T.IsLocallyMemLittleBesovAt φ s p x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff (P := (·.MemLittleBesov φ s p))
     (fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ) hg hx

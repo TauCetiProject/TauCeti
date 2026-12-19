@@ -31,9 +31,12 @@ identification of restricted series in two families of variables with iterated r
 ## Main results
 
 * `PowerSeries.coeff_toMvPowerSeries`: the coefficients of `w.toMvPowerSeries i`.
+* `PowerSeries.constantCoeff_toMvPowerSeries`: its constant coefficient.
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
 * `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
+* `PowerSeries.subst_toMvPowerSeries_toMvPowerSeries`: substituting `χ(X_t)` for every variable
+  commutes with placing a one-variable series in a single variable.
 * `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
   `MvPowerSeries.optionEquivLeft`.
 * `MvPowerSeries.sumAlgEquiv`: the algebra isomorphism
@@ -102,7 +105,7 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
       exact h (Finset.prod_eq_zero (Finset.mem_univ s) (by simp [hs]))
     refine hne (Finsupp.ext fun s ↦ ?_)
     have he : e s = l s s := by
-      rw [← hl.1, Finsupp.finsetSum_apply, Finset.sum_eq_single s]
+      rw [← hl.1, sum_apply, Finset.sum_eq_single s]
       · intro t _ hts
         rw [hs t, Finsupp.single_eq_of_ne hts.symm]
       · simp
@@ -110,6 +113,14 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
     simp [l₀]
   · intro h
     exact absurd (by simp [l₀, Finset.mem_finsuppAntidiag, Finsupp.univ_sum_single]) h
+
+omit [DecidableEq σ] in
+/-- A one-variable power series viewed in the single variable `i` keeps its constant
+coefficient. -/
+@[simp]
+theorem constantCoeff_toMvPowerSeries (i : σ) (w : PowerSeries R) :
+    MvPowerSeries.constantCoeff (w.toMvPowerSeries i) = constantCoeff w :=
+  MvPowerSeries.constantCoeff_rename _ w
 
 omit [DecidableEq σ] in
 /-- Base change commutes with viewing a one-variable series in a single variable `i`. -/
@@ -124,6 +135,18 @@ omit [DecidableEq σ] in
 theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
   rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
     AlgHom.id_apply]
+
+omit [DecidableEq σ] in
+/-- Substituting `χ(X_t)` for every variable `X_t` in a one-variable series `g` placed in the
+variable `X_s` gives the composite `g(χ)` placed in `X_s`. -/
+theorem subst_toMvPowerSeries_toMvPowerSeries {R : Type*} [CommRing R] {χ : PowerSeries R}
+    (hχ : constantCoeff χ = 0) (g : PowerSeries R) (s : σ) :
+    (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t) =
+      toMvPowerSeries s (g.subst χ) := by
+  rw [subst_toMvPowerSeries (MvPowerSeries.HasSubst.toMvPowerSeries hχ),
+    toMvPowerSeries_eq_subst (f := g.subst χ),
+    subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s),
+    ← toMvPowerSeries_eq_subst]
 
 end PowerSeries
 

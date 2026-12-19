@@ -66,6 +66,9 @@ multiplication by a left-regular element commutes with `finsum` even when the su
   family has finite multiplicative support jointly in both variables.
 * `TauCeti.finprod_mem_eq_prod_filter_of_mulSupport_subset`: a product over `s` of a family
   supported in a finset `t` is the product over the elements of `t` that lie in `s`.
+* `TauCeti.finprod_mem_eq_prod_of_mulSupport_inter_finite` and
+  `TauCeti.finsum_mem_eq_sum_of_support_inter_finite`: a product over `s` of a family that is
+  trivial wherever `D` is trivial is the finite product over the points of `s` where `D` is not.
 * `TauCeti.hasFiniteMulSupport_of_forall_eq_one` and
   `TauCeti.hasFiniteSupport_of_forall_eq_zero`: a sequence on `ℕ` whose values from `K` onwards
   are `1` (or `0`) has finite multiplicative (or additive) support.
@@ -89,6 +92,8 @@ multiplication by a left-regular element commutes with `finsum` even when the su
   function translates the summation variable.
 * `TauCeti.finsum_const`: the sum of a constant over any type is its `Nat.card` times the
   constant.
+* `TauCeti.finsum_ite_mul_succ_eq`: the sum of `e (k + 1)` over the `k : ℕ` with
+  `p * (k + 1) = n`, for positive `n`, is `e (n / p)` if `p ∣ n` and `0` otherwise.
 * `TauCeti.inv_natCard_smul_finsum_const`: over a finite nonempty type, the sum of a constant
   weighted by the inverse cardinality is the constant.
 * `TauCeti.finsum_smul_add_finsum_comp_add_right_smul_eq_zero`: a finitely supported weighted
@@ -110,6 +115,8 @@ multiplication by a left-regular element commutes with `finsum` even when the su
 * `Set.Finite.finprod_mem_comp_eq_multiset_prod_map` and
   `Set.Finite.finsum_mem_comp_eq_multiset_sum_map`: a product or sum of `g (f x)` over a finite
   set `s` factors through the multiset `hs.toFinset.val.map f`.
+* `Set.Finite.finsum_mem_insert_sdiff_singleton_add`: exchanging one element of a finite set
+  changes its sum by the difference of the exchanged weights, expressed without subtraction.
 * `Set.exists_finprod_mem_comp_eq_multiset_prod_map` and
   `Set.exists_finsum_mem_comp_eq_multiset_sum_map`: for any set `s`, `∏ᶠ x ∈ s, g (f x)` (or
   `∑ᶠ x ∈ s, g (f x)`) equals `(m.map g).prod` (or `(m.map g).sum`) for some multiset `m`.
@@ -298,6 +305,19 @@ theorem finprod_mem_eq_prod_filter_of_mulSupport_subset (f : α → M) (s : Set 
     simp only [mem_inter_iff, Finset.coe_filter, mem_ofPred_eq]
     exact ⟨fun h ↦ ⟨⟨ht h.2, h.1⟩, h.2⟩, fun h ↦ ⟨h.1.2, h.2⟩⟩
 
+/-- A product over `s` of a family `g` that is `1` wherever `D` is `1` is the product over the
+finitely many points of `s` where `D` is not `1`. -/
+@[to_additive /-- A sum over `s` of a family `g` that is `0` wherever `D` is `0` is the sum over
+the finitely many points of `s` where `D` is not `0`. -/]
+theorem finprod_mem_eq_prod_of_mulSupport_inter_finite {N : Type*} [One N] {D : α → N}
+    {g : α → M} {s : Set α} (hg : ∀ x ∈ s, D x = 1 → g x = 1)
+    (hfin : (mulSupport D ∩ s).Finite) : ∏ᶠ x ∈ s, g x = ∏ x ∈ hfin.toFinset, g x := by
+  refine finprod_mem_eq_prod_of_subset _ (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · rw [Finite.coe_toFinset]
+    exact ⟨fun h ↦ hx.2 (hg x hx.1 h), hx.1⟩
+  · rw [Finite.coe_toFinset] at hx
+    exact hx.2
+
 /-- A sequence on `ℕ` whose values from `K` onwards are `1` has finite multiplicative support. -/
 @[to_additive /-- A sequence on `ℕ` whose values from `K` onwards are `0` has finite support. -/]
 theorem hasFiniteMulSupport_of_forall_eq_one {M : Type*} [One M] {f : ℕ → M} (K : ℕ)
@@ -431,6 +451,23 @@ theorem finsum_const {α V : Type*} [AddCommMonoid V] (c : V) :
     by_cases hc : c = 0
     · simp [hc]
     · exact finsum_of_infinite_support (by rwa [support_const hc, infinite_univ_iff])
+
+/-- Among the multiples `p * (k + 1)`, `k : ℕ`, of `p`, a given `n > 0` occurs once if
+`p ∣ n`, for `k + 1 = n / p`, and not at all otherwise: so the sum of `e (k + 1)` over the `k`
+with `p * (k + 1) = n` is `e (n / p)` if `p ∣ n`, and `0` otherwise. -/
+theorem finsum_ite_mul_succ_eq {V : Type*} [AddCommMonoid V] {p n : ℕ} (hn : 0 < n)
+    (e : ℕ → V) :
+    (∑ᶠ k : ℕ, if p * (k + 1) = n then e (k + 1) else 0) = if p ∣ n then e (n / p) else 0 := by
+  split_ifs with hdvd
+  · obtain ⟨j, rfl⟩ := hdvd
+    have hp : 0 < p := Nat.pos_of_mul_pos_right hn
+    have hj : 0 < j := Nat.pos_of_mul_pos_left hn
+    rw [Nat.mul_div_cancel_left j hp]
+    refine (finsum_eq_single _ (j - 1) fun k hk ↦ ite_eq_right ?_).trans ?_
+    · rw [Nat.mul_left_cancel_iff hp]
+      omega
+    · rw [Nat.sub_add_cancel hj, ite_eq_left rfl]
+  · exact finsum_eq_zero_of_forall_eq_zero fun k ↦ ite_eq_right fun h ↦ hdvd ⟨k + 1, h.symm⟩
 
 /-- Averaging a constant: over a finite nonempty type `α`, the sum of the constant `c`, weighted
 by `(Nat.card α)⁻¹` in a division semiring of characteristic zero, is `c`. -/
@@ -583,6 +620,15 @@ theorem Multiset.finsum_count_eq_card {α R : Type*} [DecidableEq α] [AddCommMo
     Multiset.sum_replicate]
 
 namespace Set.Finite
+
+/-- Exchanging `f ∈ B` for `e ∉ B` preserves the sum after adding back the removed weight
+on the left and the inserted weight on the right. No cancellation is needed. -/
+theorem finsum_mem_insert_sdiff_singleton_add {α R : Type*} [AddCommMonoid R]
+    {B : Set α} {w : α → R} {e f : α} (hB : B.Finite) (he : e ∉ B) (hf : f ∈ B) :
+    (∑ᶠ x ∈ insert e (B \ {f}), w x) + w f = (∑ᶠ x ∈ B, w x) + w e := by
+  rw [finsum_mem_insert _ (notMem_subset sdiff_subset he) (hB.subset sdiff_subset),
+    ← finsum_mem_add_sdiff (singleton_subset_iff.2 hf) hB, finsum_mem_singleton]
+  ac_rfl
 
 /-- Taking the product of `g (f x)` over a finite set `s` factors through the multiset
 `hs.toFinset.val.map f` of values of `f` on `s`. -/

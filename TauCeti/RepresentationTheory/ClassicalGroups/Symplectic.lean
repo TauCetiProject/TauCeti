@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The standard representation of the symplectic group
@@ -168,10 +169,8 @@ theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt :=
   Matrix.isAlt_toBilin'_J (Fin n) k
 
 /-- The standard symplectic form is nondegenerate. -/
-theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate := by
-  rw [stdSymplecticBilinForm, Matrix.nondegenerate_toBilin'_iff]
-  exact Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
-    (Matrix.isUnit_det_J (Fin n) k).mem_nonZeroDivisors
+theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate :=
+  Matrix.nondegenerate_toBilin'_J (Fin n) k
 
 /-- The standard symplectic action preserves the standard alternating form. -/
 @[simp]
@@ -384,7 +383,8 @@ theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n
   let τ := LinearMap.transvection (stdSymplecticBilinForm k n v) v
   have hτ : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
     (toMatrix'_mem_symplecticGroup_iff k n).mpr
-      ((isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v)
+      (by simpa only [one_smul] using
+        (isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v 1)
   have h := hB.isIsometry ⟨_, hτ⟩
   simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using h
 

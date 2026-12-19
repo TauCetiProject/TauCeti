@@ -45,6 +45,8 @@ A finitely generated submodule of `ℕ →₀ M` consists of functions supported
 * `Finsupp.map_mem_supported_of_map_single_eq_smul_single`: an operator
   `single j 1 ↦ c j • single (σ j) 1` maps `supported R R s` into `supported R R t` when `c j`
   vanishes whenever `σ` moves `j ∈ s` out of `t`.
+* `Finsupp.supported_induction`: induction on `supported M R s`, from zero and the vectors
+  `single a m` with `a ∈ s` through sums.
 * `Finsupp.map_eq_self_of_forall_single_eq`: a linear map fixing the basis vectors over `s` fixes
   `supported M R s`.
 * `Finsupp.op_smul_single_one`, `Finsupp.map_single_eq_op_smul`: in the right `A`-module
@@ -119,7 +121,7 @@ theorem sum_filterSupported_eq {β : Type*} [Fintype β] [DecidableEq β] {s : S
     (f : supported M R s) :
     ∑ b : β, filterSupported (g · = b) (fun _ ha _ ↦ ha) f = f := by
   refine Subtype.ext (Finsupp.ext fun a ↦ ?_)
-  simp [Finsupp.finsetSum_apply, Finsupp.filter_apply]
+  simp [sum_apply, Finsupp.filter_apply]
 
 /-- **A finitely generated module maps into finitely many coordinates**: the values of a linear
 map from a finitely generated module into `α →₀ M` are all supported on one finite set, the union
@@ -201,6 +203,24 @@ theorem map_mem_supported_of_map_single_eq_smul_single {s : Set α} {t : Set β}
   · rw [hc j hj h, zero_smul, smul_zero]
     exact zero_mem _
 
+variable {R} in
+/-- **Induction on the functions supported on a set.** A property holds for every function in
+`supported M R s` when it holds for zero and for the vectors `single a m` with `a ∈ s`, and is
+preserved by sums. -/
+@[elab_as_elim]
+theorem supported_induction [AddCommMonoid M] [Module R M] {s : Set α}
+    {motive : (v : α →₀ M) → v ∈ supported M R s → Prop}
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ v w hv hw, motive v hv → motive w hw → motive (v + w) (add_mem hv hw))
+    (single : ∀ (a : α) (ha : a ∈ s) (m : M), motive (single a m) (single_mem_supported R m ha))
+    {v : α →₀ M} (hv : v ∈ supported M R s) : motive v hv := by
+  induction v using Finsupp.induction with
+  | zero => exact zero
+  | single_add a m f ha hm ih =>
+    have hsub := (mem_supported R _).1 hv
+    rw [support_single_add ha hm, Finset.coe_cons, Set.insert_subset_iff] at hsub
+    exact add _ _ _ _ (single a hsub.1 m) (ih ((mem_supported R f).2 hsub.2))
+
 end Finsupp
 
 namespace Finsupp
@@ -228,7 +248,7 @@ theorem map_apply_eq_sum_of_mem_supported {β : Type*} (f : (ℕ →₀ A) →�
     f x b = ∑ k : Fin n, f (single k 1) b * x k := by
   have hx' : x.support ⊆ Finset.range n := by exact_mod_cast (mem_supported _ x).1 hx
   conv_lhs => rw [← sum_single x, sum_of_support_subset x hx' _ fun _ _ ↦ single_zero _]
-  rw [map_sum, finsetSum_apply, ← Finset.sum_range fun k ↦ f (single k 1) b * x k]
+  rw [map_sum, _root_.sum_apply, ← Finset.sum_range fun k ↦ f (single k 1) b * x k]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_single_eq_op_smul, smul_apply, op_smul_eq_mul]
 

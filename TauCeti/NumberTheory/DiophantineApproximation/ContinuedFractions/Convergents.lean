@@ -24,7 +24,8 @@ The errors alternate in sign: before the expansion terminates, `qₙ ξ - pₙ` 
 for even `n`. From the alternation and the determinant identity, every error is controlled by its
 neighbours:
 
-* `|qₙ ξ - pₙ| qₙ₊₁ + |qₙ₊₁ ξ - pₙ₊₁| qₙ = 1`, hence `|qₙ ξ - pₙ| < 1 / qₙ₊₁`;
+* `|qₙ ξ - pₙ| qₙ₊₁ + |qₙ₊₁ ξ - pₙ₊₁| qₙ = 1`, hence `|qₙ ξ - pₙ| < 1 / qₙ₊₁` if the expansion
+  has not terminated at `n + 1`;
 * `|qₙ ξ - pₙ| = aₙ₊₂ |qₙ₊₁ ξ - pₙ₊₁| + |qₙ₊₂ ξ - pₙ₊₂|`, hence the errors strictly decrease in
   absolute value.
 
@@ -50,10 +51,16 @@ non-strictly; the strict bound needs the next error to be nonzero.
 * `Real.partQuot_eq_zero_iff`, `Real.one_le_partQuot`: the digit is zero at termination and
   positive otherwise.
 * `Real.convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen`: the determinant identity.
+* `Real.exists_eq_mul_convDen_add_mul_convDen`: two consecutive pairs `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`
+  form a basis of `ℤ²`.
+* `Real.mul_sub_eq_mul_convErr_add_mul_convErr`: the error is linear in these coordinates,
+  `q ξ - p = a (qₙ ξ - pₙ) + b (qₙ₊₁ ξ - pₙ₊₁)` for `(q, p) = a (qₙ, pₙ) + b (qₙ₊₁, pₙ₊₁)`.
+* `Real.not_terminatedAt_of_convDen_lt`: the expansion continues while the denominators grow.
 * `Real.neg_one_pow_mul_convErr_pos`, `Real.convErr_eq_zero_iff`: before termination the error
   `qₙ ξ - pₙ` has sign `(-1) ^ n`; it vanishes exactly after termination.
 * `Real.convErr_pos_iff`: the errors alternate in sign.
-* `Real.abs_convErr_lt_inv_convDen_succ`: `|qₙ ξ - pₙ| < 1 / qₙ₊₁`.
+* `Real.abs_convErr_lt_inv_convDen_succ`, `Real.abs_convErr_le_inv_convDen_succ`:
+  `|qₙ ξ - pₙ| < 1 / qₙ₊₁` if the expansion has not terminated at `n + 1`, and `≤` always.
 * `Real.abs_convErr_succ_lt`, `Real.strictAnti_abs_convErr`: the errors strictly decrease in
   absolute value.
 
@@ -206,6 +213,12 @@ theorem convDen_succ_lt_convDen_add_two (h : ¬(of ξ).TerminatedAt (n + 1)) :
   rw [convDen_add_two ha]
   nlinarith [convDen_pos ξ n]
 
+/-- The denominators are constant after termination, so an increase `qₙ < qₙ₊₁` shows that the
+expansion has not terminated at `n`. -/
+theorem not_terminatedAt_of_convDen_lt (h : ξ.convDen n < ξ.convDen (n + 1)) :
+    ¬(of ξ).TerminatedAt n := fun ht ↦
+  h.ne' (by rw [convDen_def, convDen_def, convergent_eq_of_terminatedAt ht n.le_succ])
+
 /-- The denominators of the convergents of an irrational number strictly increase from index `1`
 on. -/
 theorem strictMono_convDen_succ (hξ : Irrational ξ) : StrictMono fun n ↦ ξ.convDen (n + 1) :=
@@ -223,12 +236,35 @@ theorem convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen (h : ¬(of ξ).Ter
     linear_combination hdet
   exact_mod_cast hR
 
+/-- As long as the expansion has not terminated at `n`, the pairs `(qₙ, pₙ)` and `(qₙ₊₁, pₙ₊₁)`
+form a basis of `ℤ²`, by the determinant identity: every pair of integers `(q, p)` is an integer
+combination `a (qₙ, pₙ) + b (qₙ₊₁, pₙ₊₁)`. -/
+theorem exists_eq_mul_convDen_add_mul_convDen (h : ¬(of ξ).TerminatedAt n) (q p : ℤ) :
+    ∃ a b : ℤ, q = a * ξ.convDen n + b * ξ.convDen (n + 1) ∧
+      p = a * ξ.convNum n + b * ξ.convNum (n + 1) := by
+  have hdet := convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen h
+  have hD : ((-1 : ℤ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; simp
+  exact ⟨(-1) ^ (n + 1) * (p * ξ.convDen (n + 1) - q * ξ.convNum (n + 1)),
+    (-1) ^ (n + 1) * (q * ξ.convNum n - p * ξ.convDen n),
+    by linear_combination (-q) * hD - q * (-1) ^ (n + 1) * hdet,
+    by linear_combination (-p) * hD - p * (-1) ^ (n + 1) * hdet⟩
+
 /-! ### The signed error -/
 
 /-- The signed error `qₙ ξ - pₙ` of the `n`-th convergent `pₙ / qₙ` of `ξ`. -/
 noncomputable def convErr (ξ : ℝ) (n : ℕ) : ℝ := ξ.convDen n * ξ - ξ.convNum n
 
 theorem convErr_def (ξ : ℝ) (n : ℕ) : ξ.convErr n = ξ.convDen n * ξ - ξ.convNum n := (rfl)
+
+/-- The error is linear in the coordinates of `exists_eq_mul_convDen_add_mul_convDen`: if
+`(q, p) = a (qₙ, pₙ) + b (qₙ₊₁, pₙ₊₁)`, then `q ξ - p = a (qₙ ξ - pₙ) + b (qₙ₊₁ ξ - pₙ₊₁)`. -/
+theorem mul_sub_eq_mul_convErr_add_mul_convErr {q p a b : ℤ}
+    (hq : q = a * ξ.convDen n + b * ξ.convDen (n + 1))
+    (hp : p = a * ξ.convNum n + b * ξ.convNum (n + 1)) :
+    q * ξ - p = a * ξ.convErr n + b * ξ.convErr (n + 1) := by
+  rw [convErr_def, convErr_def, hq, hp]
+  push_cast
+  ring
 
 theorem convErr_eq_convDen_mul_sub_convergent (ξ : ℝ) (n : ℕ) :
     ξ.convErr n = ξ.convDen n * (ξ - ξ.convergent n) := by
@@ -268,8 +304,8 @@ theorem neg_one_pow_mul_convErr_pos (h : ¬(of ξ).TerminatedAt n) :
 
 /-- The error `qₙ ξ - pₙ` vanishes once the expansion has terminated. -/
 theorem convErr_eq_zero_of_terminatedAt (h : (of ξ).TerminatedAt n) : ξ.convErr n = 0 := by
-  rw [convErr_eq_convDen_mul_sub_convergent, ← convs_eq_convergent,
-    ← of_correctness_of_terminatedAt h, sub_self, mul_zero]
+  rw [convErr_eq_convDen_mul_sub_convergent, convergent_eq_self_of_terminatedAt h, sub_self,
+    mul_zero]
 
 /-- The error vanishes exactly when the expansion has terminated. -/
 theorem convErr_eq_zero_iff : ξ.convErr n = 0 ↔ (of ξ).TerminatedAt n :=
@@ -326,6 +362,18 @@ theorem abs_convErr_lt_inv_convDen_succ (h : ¬(of ξ).TerminatedAt (n + 1)) :
     mul_pos (abs_convErr_pos h) (cast_convDen_pos ξ n)
   rw [lt_div_iff₀ (cast_convDen_pos ξ (n + 1))]
   linarith
+
+/-- `|qₙ ξ - pₙ| ≤ 1 / qₙ₊₁` for every real number. The inequality is strict as long as the
+expansion has not terminated at `n + 1`, by `Real.abs_convErr_lt_inv_convDen_succ`. -/
+theorem abs_convErr_le_inv_convDen_succ (ξ : ℝ) (n : ℕ) :
+    |ξ.convErr n| ≤ 1 / ξ.convDen (n + 1) := by
+  have hq := cast_convDen_pos ξ n
+  have h := abs_sub_convergent_le ξ n
+  simp only [← convDen_def] at h
+  rw [convErr_eq_convDen_mul_sub_convergent, abs_mul, abs_of_pos hq]
+  calc ξ.convDen n * |ξ - ξ.convergent n|
+      ≤ ξ.convDen n * (1 / (ξ.convDen n * ξ.convDen (n + 1))) := by gcongr
+    _ = 1 / ξ.convDen (n + 1) := by field_simp
 
 /-- `|qₙ ξ - pₙ| = aₙ₊₂ |qₙ₊₁ ξ - pₙ₊₁| + |qₙ₊₂ ξ - pₙ₊₂|`, where `aₙ₊₂` is the partial
 denominator `(of ξ).partDens.get? (n + 1)`. -/

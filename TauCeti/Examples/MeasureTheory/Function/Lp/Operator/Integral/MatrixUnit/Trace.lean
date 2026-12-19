@@ -18,7 +18,7 @@ the adjoint kernel (`TauCeti.adjointKernel`):
 
 * `Tr (E₀₁ E₁₀) = 1 = k_{E₀₁} (0, 1) k_{E₁₀} (1, 0)`
   (`TauCeti.Examples.trace_integralOperatorL2_matrixUnitKernel_comp`);
-* the adjoint kernel of `E₀₁` is the kernel `1_{(1, 0)}` of `E₁₀`
+* the adjoint kernel of `E_{ij}` is the kernel `1_{(j, i)}` of `E_{ji}`
   (`TauCeti.Examples.adjointKernel_matrixUnitKernel`), and the Hilbert–Schmidt pairing
   `Tr (E₀₁† E₁₀)` is `0`
   (`TauCeti.Examples.trace_adjoint_integralOperatorL2_matrixUnitKernel_comp`): the bilinear
@@ -48,15 +48,13 @@ theorem trace_integralOperatorL2_matrixUnitKernel_comp :
   rw [trace_integralOperatorL2_comp, integral_fintype .of_finite]
   simp [Measure.count_prod_count_real_singleton, Fintype.sum_prod_type, Fin.sum_univ_two]
 
-/-- **Check: the adjoint kernel of a matrix unit.** The conjugate transpose of `1_{(0, 1)}` is
-`1_{(1, 0)}`. -/
-theorem adjointKernel_matrixUnitKernel :
-    adjointKernel (matrixUnitKernel 𝕜 0 1) = matrixUnitKernel 𝕜 1 0 := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_adjointKernel (matrixUnitKernel 𝕜 0 1)] with p hp
-  rw [hp, matrixUnitKernel_apply, matrixUnitKernel_apply]
-  obtain ⟨a, b⟩ := p
-  fin_cases a <;> fin_cases b <;> simp
+/-- **Check: the adjoint kernel of a matrix unit.** The conjugate transpose of `1_{(i, j)}` is
+`1_{(j, i)}`, in `Lᵖ` for every exponent `p`. -/
+theorem adjointKernel_matrixUnitKernel {p : ℝ≥0∞} (i j : Fin 2) :
+    adjointKernel (matrixUnitKernel 𝕜 i j : Lp 𝕜 p _) = matrixUnitKernel 𝕜 j i := by
+  refine Lp.ext (ae_iff_of_countable.2 fun z _ ↦ ?_)
+  rw [ae_iff_of_countable.1 (coeFn_adjointKernel _) z (by simp)]
+  by_cases h : z = (j, i) <;> simp [h, Prod.swap_eq_iff_eq_swap]
 
 /-- **Check: the Hilbert–Schmidt pairing differs from the trace pairing.**
 `Tr (E₀₁† E₁₀) = ⟪1_{(0, 1)}, 1_{(1, 0)}⟫ = 0`, while `Tr (E₀₁ E₁₀) = 1`
@@ -71,7 +69,8 @@ theorem trace_adjoint_integralOperatorL2_matrixUnitKernel_comp :
 /-- **Check: the adjoint kernel conjugates scalars.** For `A = i E₀₁`, the conjugate transpose
 kernel is `-i 1_{(1, 0)}`; the general statement is `TauCeti.adjointKernel_smul`. -/
 theorem adjointKernel_I_smul_matrixUnitKernel :
-    adjointKernel (Complex.I • matrixUnitKernel ℂ 0 1) = -Complex.I • matrixUnitKernel ℂ 1 0 := by
+    adjointKernel (Complex.I • (matrixUnitKernel ℂ 0 1 : Lp ℂ 2 _)) =
+      -Complex.I • matrixUnitKernel ℂ 1 0 := by
   rw [adjointKernel_smul, adjointKernel_matrixUnitKernel, Complex.conj_I]
 
 /-- **Check: the trace formula with a complex coefficient.** For `A = i E₀₁`,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.DifferenceQuotient
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.HigherNorm
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Sobolev
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
@@ -31,7 +32,12 @@ quotient of order at most `r` of the coefficients `aᵢ` and `b` is bounded by `
 * `higherGridNorm_friedrichsIter_le`, the **uniform bound**: by `apply_friedrichsIter_le`,
   `E_r(u^m) ≤ e^{(nL/2 + C) m k} (E_r(u⁰) + k Σ_{l < m} E_r(g l))`; on a time interval
   `m k ≤ T` with `E_r(u⁰) ≤ U` and `E_r(g l) ≤ G` this is
-  `E_r(u^m) ≤ e^{(nL/2 + C) T} (U + T G)` (`higherGridNorm_friedrichsIter_le_of_le`).
+  `E_r(u^m) ≤ e^{(nL/2 + C) T} (U + T G)` (`higherGridNorm_friedrichsIter_le_of_le`);
+* `dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le`, the **pointwise bound**: with the discrete
+  Sobolev inequality `dotProduct_self_fwdQuotPow_le_higherGridNorm_sq`, every value of a
+  difference quotient `D₊^β u^m` with `|β| + n ≤ r` satisfies
+  `|D₊^β u^m (j)| ≤ e^{(nL/2 + C) T} (U + T G)`. For `r = n + 3` this bounds `D₊^β u^m`
+  uniformly for `|β| ≤ 3`.
 
 Reference: F. John, *Partial Differential Equations*, 4th ed., Springer, 1982, Ch. 5 §3 (b).
 -/
@@ -227,5 +233,35 @@ theorem higherGridNorm_friedrichsIter_le_of_le {h k L Λ U G T : ℝ} (hh : 0 < 
     (add_nonneg (by positivity) (friedrichsOrderConst_nonneg n r hΛ))
     (fun l ↦ higherGridNorm_friedrichsStep_le hh hk hn (hsymm l) (hcfl l) hL0 (hL l) hΛ (hA l)
       (hB l) (g l)) hu₀ hG hg hT
+
+/-! ### Pointwise bounds -/
+
+/-- **The pointwise bound for Friedrichs' scheme.** Under the hypotheses of
+`higherGridNorm_friedrichsIter_le_of_le`, every value of a difference quotient `D₊^β u^m` of order
+`|β| ≤ r − n` satisfies `|D₊^β u^m (j)|² ≤ (e^{(nL/2 + C) T} (U + T G))²` with
+`C = friedrichsOrderConst n r Λ`. -/
+theorem dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le {h k L Λ U G T : ℝ} (hh : 0 < h)
+    (hk : 0 ≤ k) (hn : n ≠ 0) {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
+    (hsymm : ∀ m i j, (a m i j).IsSymm)
+    (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * (k / h) * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
+    (hL0 : 0 ≤ L) (hL : ∀ m (i : Fin n) (j : Fin n → ℤ) (ξ : Fin N → ℝ),
+      ξ ⬝ᵥ ((a m i (j + Pi.single i 1) - a m i (j - Pi.single i 1)) *ᵥ ξ) ≤
+        2 * h * L * (ξ ⬝ᵥ ξ))
+    {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} (hΛ : 0 ≤ Λ) {r : ℕ}
+    (hA : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ r → ∀ i j (ξ : Fin N → ℝ),
+      (fwdQuotFunPow h γ (a m i) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow h γ (a m i) j *ᵥ ξ) ≤
+        Λ ^ 2 * (ξ ⬝ᵥ ξ))
+    (hB : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ r → ∀ j (ξ : Fin N → ℝ),
+      (fwdQuotFunPow h γ (b m) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow h γ (b m) j *ᵥ ξ) ≤
+        Λ ^ 2 * (ξ ⬝ᵥ ξ))
+    {g : ℕ → State n N} {u₀ : State n N} {m : ℕ} (hu₀ : higherGridNorm h r u₀ ≤ U)
+    (hG : 0 ≤ G) (hg : ∀ l < m, higherGridNorm h r (g l) ≤ G) (hT : m * k ≤ T)
+    {β : Fin n → ℕ} (hβ : ∑ i, β i + n ≤ r) (j : Fin n → ℤ) :
+    fwdQuotPow h β (friedrichsIter h k a b g u₀ m) j ⬝ᵥ
+        fwdQuotPow h β (friedrichsIter h k a b g u₀ m) j ≤
+      (Real.exp ((n * L / 2 + friedrichsOrderConst n r Λ) * T) * (U + T * G)) ^ 2 :=
+  (dotProduct_self_fwdQuotPow_le_higherGridNorm_sq hh hβ _ j).trans
+    (pow_le_pow_left₀ (higherGridNorm_nonneg h r _)
+      (higherGridNorm_friedrichsIter_le_of_le hh hk hn hsymm hcfl hL0 hL hΛ hA hB hu₀ hG hg hT) 2)
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

@@ -32,10 +32,15 @@ needs nothing beyond the definition of `gaussianReal`.
 * `TauCeti.Probability.gaussianPDFReal_zero_one` — `gaussianPDFReal 0 1 x = (√(2π))⁻¹ · e^{-x²/2}`.
 * `TauCeti.Probability.exp_neg_sq_div_two_eq_mul_gaussianPDFReal` — the same closed form solved
   for the weight: `e^{-x²/2} = √(2π) · gaussianPDFReal 0 1 x`.
+* `TauCeti.Probability.exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal` — the
+  factorization `e^{-h² (1 + t²) / 2} = 2π φ(h) φ(h t)` of the numerator of the integrand
+  `e^{-h² (1 + t²) / 2} / (1 + t²)` of Owen's T function.
 * `TauCeti.Probability.exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal` — the reciprocal-density
   form `e^{x²/2} √(2π) = (gaussianPDFReal 0 1 x)⁻¹`.
 * `TauCeti.Probability.gaussianPDFReal_eq_gaussianPDFReal_zero_one` — standardization:
   `gaussianPDFReal m v x = φ ((x - m) / √v) / √v` with `φ = gaussianPDFReal 0 1`.
+* `TauCeti.Probability.gaussianPDFReal_mk_sq_mul` — scaling: the density of `N(m, c² v)` at `x`
+  is `gaussianPDFReal 0 v ((x - m) / c) / |c|`.
 * `TauCeti.Probability.gaussianPDFReal_neg` and `TauCeti.Probability.gaussianPDFReal_zero_neg` —
   reflection `gaussianPDFReal m v (-x) = gaussianPDFReal (-m) v x` and evenness at zero mean.
 * `TauCeti.Probability.antitoneOn_gaussianPDFReal` — the density decreases to the right of the
@@ -45,6 +50,8 @@ needs nothing beyond the definition of `gaussianReal`.
   `TauCeti.Probability.gaussianPDFReal_le`, and `TauCeti.Probability.gaussianPDF_le` — the density
   attains its global maximum `(√(2 * π * v))⁻¹` at the mean (with both sides vanishing when
   `v = 0`).
+* `TauCeti.Probability.two_mul_gaussianPDFReal_self` — for unit variance, twice that maximum is
+  `√(2 / π)`, the mean absolute deviation of the standard Gaussian law.
 * `TauCeti.Probability.tendsto_rpow_abs_sub_mul_gaussianPDFReal_cocompact` — every Gaussian
   density `g` with mean `μ` satisfies `|x - μ| ^ s g(x) → 0` as `|x| → ∞`, for every real `s`; it
   translates Mathlib's `tendsto_rpow_abs_mul_exp_neg_mul_sq_cocompact` by the mean.
@@ -55,7 +62,9 @@ needs nothing beyond the definition of `gaussianReal`.
   its real argument is `-(x - μ) / v` times the density, for every variance.
 * `TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul` — at positive
   variance, integrability against `gaussianReal μ v` is equivalent to Lebesgue integrability of
-  the function weighted by the density.
+  the function weighted by the density, and
+  `TauCeti.Probability.setIntegral_gaussianReal_eq_setIntegral_smul` writes a set integral against
+  `gaussianReal μ v` as a set integral against the density.
 * `TauCeti.Probability.integral_exp_mul_gaussianReal` — the exponential moment
   `∫ exp (t x) ∂N(μ, v) = exp (μ t + v t² / 2)`, and
   `TauCeti.Probability.integral_exp_mul_sub_gaussianReal`, its normalized form.
@@ -89,6 +98,21 @@ theorem exp_neg_sq_div_two_eq_mul_gaussianPDFReal (x : ℝ) :
   rw [gaussianPDFReal_zero_one]
   field_simp
 
+/-- The weight `e^{-h² (1 + t²) / 2}` is `2π φ(h) φ(h t)`, where `φ = gaussianPDFReal 0 1` is the
+standard Gaussian density. It is the numerator of the integrand `e^{-h² (1 + t²) / 2} / (1 + t²)`
+of Owen's T function. -/
+theorem exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal (h t : ℝ) :
+    Real.exp (-h ^ 2 * (1 + t ^ 2) / 2) =
+      2 * π * gaussianPDFReal 0 1 h * gaussianPDFReal 0 1 (h * t) := by
+  have hc : 2 * π * ((√(2 * π))⁻¹ * (√(2 * π))⁻¹) = 1 := by
+    rw [← mul_inv, Real.mul_self_sqrt (by positivity), mul_inv_cancel₀ (by positivity)]
+  have hexp : Real.exp (-h ^ 2 * (1 + t ^ 2) / 2) =
+      Real.exp (-(h ^ 2 / 2)) * Real.exp (-((h * t) ^ 2 / 2)) := by
+    rw [← Real.exp_add]
+    ring_nf
+  rw [gaussianPDFReal_zero_one, gaussianPDFReal_zero_one, hexp]
+  linear_combination (-(Real.exp (-(h ^ 2 / 2)) * Real.exp (-((h * t) ^ 2 / 2)))) * hc
+
 /-- The reciprocal standard Gaussian density is the growing Gaussian weight times `√(2π)`. -/
 theorem exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal (x : ℝ) :
     exp (x ^ 2 / 2) * √(2 * π) = (gaussianPDFReal 0 1 x)⁻¹ := by
@@ -105,6 +129,14 @@ theorem gaussianPDFReal_eq_gaussianPDFReal_zero_one (m : ℝ) (v : ℝ≥0) (x :
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, div_pow, Real.sq_sqrt hv'.le,
     Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2 * π)]
   field_simp
+
+/-- Scaling the variance by `c²`: for `c ≠ 0`, the density of `N(m, c² v)` at `x` is
+`gaussianPDFReal 0 v ((x - m) / c) / |c|`. -/
+theorem gaussianPDFReal_mk_sq_mul {c : ℝ} (hc : c ≠ 0) (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+    gaussianPDFReal m (.mk (c ^ 2) (sq_nonneg c) * v) x =
+      gaussianPDFReal 0 v ((x - m) / c) / |c| := by
+  rw [div_eq_inv_mul (x - m), gaussianPDFReal_inv_mul hc, gaussianPDFReal_sub]
+  simp [abs_ne_zero.2 hc]
 
 /-- Negating the argument of `gaussianPDFReal` negates the mean parameter. -/
 theorem gaussianPDFReal_neg (m : ℝ) (v : ℝ≥0) (x : ℝ) :
@@ -134,6 +166,12 @@ theorem gaussianPDFReal_le_of_sq_le {μ : ℝ} {v : ℝ≥0} {x y : ℝ}
 theorem gaussianPDFReal_self (μ : ℝ) (v : ℝ≥0) :
     gaussianPDFReal μ v μ = (√(2 * π * (v : ℝ)))⁻¹ := by
   simp [gaussianPDFReal]
+
+/-- Twice the peak of a unit-variance Gaussian density is the mean absolute deviation `√(2 / π)`
+of the standard Gaussian law. -/
+theorem two_mul_gaussianPDFReal_self (μ : ℝ) : 2 * gaussianPDFReal μ 1 μ = √(2 / π) := by
+  rw [gaussianPDFReal_self, NNReal.coe_one, mul_one, show (2 : ℝ) / π = 2 ^ 2 / (2 * π) by
+    field_simp, sqrt_div (by positivity), sqrt_sq zero_le_two, div_eq_mul_inv]
 
 /-- The Gaussian density of `N(μ, v)` attains its global maximum at the mean `μ`. -/
 theorem gaussianPDFReal_le_self (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
@@ -214,6 +252,18 @@ theorem integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul {E : Type*}
   rw [gaussianReal_of_var_ne_zero μ hv,
     MeasureTheory.integrable_withDensity_iff_integrable_smul' (measurable_gaussianPDF μ v)
       (MeasureTheory.ae_of_all _ fun _ => gaussianPDF_lt_top)]
+  simp only [toReal_gaussianPDF]
+
+/-- At positive variance, a set integral against `gaussianReal μ v` is the Lebesgue set integral
+of the function weighted by the Gaussian density: the set-integral form of Mathlib's
+`ProbabilityTheory.integral_gaussianReal_eq_integral_smul`. -/
+theorem setIntegral_gaussianReal_eq_setIntegral_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : ℝ} {v : ℝ≥0} (hv : v ≠ 0) {s : Set ℝ} (hs : MeasurableSet s)
+    (g : ℝ → E) :
+    ∫ x in s, g x ∂gaussianReal μ v = ∫ x in s, gaussianPDFReal μ v x • g x := by
+  rw [gaussianReal_of_var_ne_zero μ hv,
+    setIntegral_withDensity_eq_setIntegral_toReal_smul (measurable_gaussianPDF μ v)
+      (MeasureTheory.ae_of_all _ fun _ => gaussianPDF_lt_top) g hs]
   simp only [toReal_gaussianPDF]
 
 /-! ### Exponential moments -/

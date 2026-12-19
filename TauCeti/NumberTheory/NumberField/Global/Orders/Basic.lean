@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Orders in number fields
@@ -39,6 +40,8 @@ maximal order itself is packaged as `maximalNumberFieldOrder K`.
   of its number field.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.toRingOfIntegers_injective`: an order is determined
   by its copy inside the maximal order.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.range_unitsMap_le_range_unitsMap`: inside
+  `(𝓞 K)ˣ`, the units of `O` lie among the units of `O'`.
 * `Ideal.restrictScalars_coeIdeal_map_toRingOfIntegersEquiv_mul_one`:
   over `ℤ`, an ideal of an order times `𝓞 K` is its extension to `𝓞 K`.
 
@@ -78,9 +81,7 @@ variable [Module.Finite ℤ R] [Algebra R K] [IsFractionRing R K]
 /-- A domain finite over `ℤ` is an order in its fraction field when that field is a number field. -/
 def ofIsFractionRing : NumberFieldOrder K where
   toSubalgebra := (IsScalarTower.toAlgHom ℤ R K).range
-  finite := Module.Finite.of_surjective
-    (IsScalarTower.toAlgHom ℤ R K).rangeRestrict.toLinearMap
-    (AlgHom.rangeRestrict_surjective _)
+  finite := inferInstance
   spans := by
     have : CharZero R := (algebraMap R K).charZero
     have hspan := span_eq_top_localization_localization ℚ ℤ⁰ K
@@ -166,6 +167,16 @@ theorem toRingOfIntegers_le_toRingOfIntegers_iff {O O' : NumberFieldOrder K} :
   ⟨fun h x hx ↦ O'.mem_toRingOfIntegers (x := ⟨x, O.le_ringOfIntegers hx⟩) |>.mp
     (h (O.mem_toRingOfIntegers.mpr hx)), fun h _ hx ↦ h hx⟩
 
+/-- **Units of an order are units of an overorder.** For orders `O ⊆ O'`, the image of `Oˣ` in
+`(𝓞 K)ˣ` lies in the image of `O'ˣ`. -/
+theorem range_unitsMap_le_range_unitsMap {O O' : NumberFieldOrder K}
+    (h : O.toSubalgebra ≤ O'.toSubalgebra) :
+    (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range ≤
+      (Units.map (O'.toRingOfIntegers.val : O'.toRingOfIntegers →* 𝓞 K)).range := by
+  rintro _ ⟨w, rfl⟩
+  exact ⟨Units.map (Subalgebra.inclusion (toRingOfIntegers_le_toRingOfIntegers_iff.mpr h) :
+    O.toRingOfIntegers →* O'.toRingOfIntegers) w, Units.ext rfl⟩
+
 /-- An order is determined by its copy inside the maximal order. -/
 theorem toRingOfIntegers_injective :
     Function.Injective (toRingOfIntegers : NumberFieldOrder K → Subalgebra ℤ (𝓞 K)) :=
@@ -246,6 +257,20 @@ theorem _root_.Ideal.restrictScalars_coeIdeal_map_toRingOfIntegersEquiv_mul_one
     exact ⟨x, hx, _, ⟨r, rfl⟩, by rw [Algebra.smul_def, mul_comm]⟩
 
 end
+
+/-- The image of the unit fractional ideal of an order `O` under a ring homomorphism `σ` is the
+image `σ(O)` of the order. -/
+theorem image_one_fractionalIdeal_eq_map (O : NumberFieldOrder K) {A : Type*} [Ring A]
+    (σ : K →+* A) :
+    σ '' ((1 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) : Set K) =
+      O.toSubalgebra.map σ.toIntAlgHom := by
+  ext z
+  simp only [SetLike.mem_coe, Subalgebra.mem_map, Set.mem_image, FractionalIdeal.mem_one_iff]
+  constructor
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, x.property, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
 
 end NumberFieldOrder
 

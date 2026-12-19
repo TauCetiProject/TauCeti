@@ -235,16 +235,10 @@ theorem morphismDifferential_apply_inr {Y'' I : Type*} [Fintype Y''] [Fintype I]
           U.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩) (e (.inl y'))
             (e (.inr y'')) := by
   have hsum (g : I → B) : ∑ i, g i = ∑ s, g (e s) := (e.sum_comp g).symm
-  have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R id
-      (e ∘ .inr)).compMultilinearMap (φ k)) n a y y'' =
-      ungradedStasheffMul φ n a y (e (.inr y'')) := by
-    cases n with
-    | zero => simp
-    | succ n => simp [ungradedStasheffMul_succ, Matrix.sum_apply]
   simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hsum,
-    Fintype.sum_sum_type, h₂₂, hmul, Matrix.map_apply, ungradedStasheffDiff_def,
-    LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply,
-    Function.comp_apply, id_eq, sum_add_distrib]
+    Fintype.sum_sum_type, h₂₂, ungradedStasheffMul_compMultilinearMap, Matrix.map_apply,
+    ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply, Function.comp_apply, id_eq, sum_add_distrib]
   abel
 
 omit [Fintype Y] in
@@ -476,19 +470,14 @@ noncomputable def ofCorner (hidem₁ : ∀ y, U.idem (e (.inl y)) = P.idem y)
     ext y y'
     have h := congrFun (congrFun (U.stasheff n a) (e (.inl y))) (e (.inr y'))
     have hsum (g : I → B) : ∑ i, g i = ∑ s, g (e s) := (e.sum_comp g).symm
-    have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R (e ∘ .inl)
-        (e ∘ .inr)).compMultilinearMap (U.coeff k)) n a y y' =
-        ungradedStasheffMul U.coeff n a (e (.inl y)) (e (.inr y')) := by
-      cases n with
-      | zero => simp
-      | succ n => simp [ungradedStasheffMul_succ, Matrix.sum_apply]
     simp only [typeDAComp_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hsum,
       Fintype.sum_sum_type, h₁₁, h₂₂, Matrix.map_apply, ungradedStasheffDiff_def,
       Matrix.zero_apply] at h
     rw [Matrix.zero_apply, ← h, TypeDAStructure.morphismDifferential_def]
-    simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hmul, Matrix.map_apply,
-      ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply,
-      Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply, Function.comp_apply]
+    simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply,
+      ungradedStasheffMul_compMultilinearMap, Matrix.map_apply, ungradedStasheffDiff_def,
+      LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply,
+      Function.comp_apply]
 
 @[simp]
 theorem ofCorner_coeff_apply (hidem₁ : ∀ y, U.idem (e (.inl y)) = P.idem y)
@@ -792,6 +781,14 @@ theorem id_coeff_apply (n : ℕ) (a : Fin n → A) :
 
 theorem id_coeff_eq_zero {n : ℕ} (hn : n ≠ 0) : (id P hι hdι).coeff n = 0 :=
   MultilinearMap.ext fun a => by simp [id_coeff_apply, hn]
+
+/-- The off-diagonal coefficients of the identity vanish. -/
+theorem id_coeff_apply_eq_zero_of_ne (n : ℕ) (a : Fin n → A) {y y' : Y} (h : y ≠ y') :
+    (id P hι hdι).coeff n a y y' = 0 := by
+  rw [id_coeff_apply]
+  split_ifs
+  · exact Matrix.diagonal_apply_ne _ h
+  · rfl
 
 /-- The coefficients of the identity vanish from arity `1` on. -/
 theorem exists_forall_ge_id_coeff_eq_zero : ∃ K, ∀ k, K ≤ k → (id P hι hdι).coeff k = 0 :=

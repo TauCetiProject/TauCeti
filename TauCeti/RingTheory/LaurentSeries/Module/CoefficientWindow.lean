@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Flags of finite Laurent coefficient windows
@@ -66,7 +68,7 @@ noncomputable def latticeQuotientInclusion (h : a' ≤ a) (b : ℤ) :
 @[simp]
 theorem latticeQuotientInclusion_mk (h : a' ≤ a) (f : lattice R V a) :
     latticeQuotientInclusion R V h b (Submodule.Quotient.mk f) =
-      Submodule.Quotient.mk (Submodule.inclusion (lattice_antitone R V h) f) :=
+      Submodule.Quotient.mk ⟨f.val, lattice_antitone R V h f.property⟩ :=
   Submodule.mapQ_apply _ _ _ f
 
 /-- In coefficient coordinates the projection is restriction. -/
@@ -91,8 +93,7 @@ theorem latticeQuotientEquiv_inclusion (h : a' ≤ a) (q : latticeQuotient R V a
       else 0 := by
   induction q using Submodule.Quotient.induction_on with
   | _ f =>
-    simp only [latticeQuotientInclusion_mk, latticeQuotientEquiv_mk,
-      Submodule.coe_inclusion]
+    simp only [latticeQuotientInclusion_mk, latticeQuotientEquiv_mk]
     split_ifs with hk
     · rfl
     · exact (mem_lattice_iff R V).mp f.property k (by omega)
@@ -112,10 +113,7 @@ theorem latticeQuotientInclusion_comp (h : a' ≤ a) (h' : a ≤ b) :
       latticeQuotientInclusion R V (h.trans h') c := by
   apply Submodule.quot_hom_ext
   intro f
-  simp only [LinearMap.comp_apply, latticeQuotientInclusion_mk]
-  apply congrArg Submodule.Quotient.mk
-  apply Subtype.ext
-  simp only [Submodule.coe_inclusion]
+  simp
 
 /-- Changing the lower and upper bounds in either order gives the same map. -/
 theorem latticeQuotientProjection_comp_inclusion (ha : a' ≤ a) (hb : b ≤ b') :
@@ -138,10 +136,7 @@ theorem latticeQuotientInclusion_refl :
     latticeQuotientInclusion R V (le_refl a) b = LinearMap.id := by
   apply Submodule.quot_hom_ext
   intro f
-  simp only [latticeQuotientInclusion_mk, LinearMap.id_apply]
-  apply congrArg Submodule.Quotient.mk
-  apply Subtype.ext
-  simp only [Submodule.coe_inclusion]
+  simp
 
 end Maps
 
@@ -236,8 +231,9 @@ noncomputable def latticeQuotientInclusionCokerEquiv (hab : a ≤ b) (hbc : b �
       (Submodule.quotientQuotientEquivQuotient _ _
         (Submodule.comap_mono (lattice_antitone R V hbc)))
 
-/-- The inverse splitting concatenates the two coefficient vectors. In particular, setting
-one component to zero gives the coefficient-linear section or retraction of the flag. -/
+/-- The inverse splitting concatenates the two coefficient vectors. In particular, setting the
+second component to zero gives a coefficient-linear section of the upper projection, and setting
+the first to zero gives the lower inclusion (`latticeQuotientSplit_inclusion`). -/
 @[simp]
 theorem latticeQuotientEquiv_split_symm (hab : a ≤ b) (hbc : b ≤ c)
     (q : latticeQuotient R V a b) (r : latticeQuotient R V b c) (k : Finset.Ico a c) :
@@ -255,9 +251,18 @@ theorem latticeQuotientInclusionCokerEquiv_mk (hab : a ≤ b) (hbc : b ≤ c)
     (q : latticeQuotient R V a c) :
     latticeQuotientInclusionCokerEquiv R V hab hbc (Submodule.Quotient.mk q) =
       latticeQuotientProjection R V a hbc q := by
-  simp [latticeQuotientInclusionCokerEquiv,
-    Submodule.quotientQuotientEquivQuotient, Submodule.quotientQuotientEquivQuotientAux_mk,
-    latticeQuotientProjection]
+  simp [latticeQuotientInclusionCokerEquiv, latticeQuotientProjection]
+
+/-- The inverse cokernel comparison is the class of the coefficient-linear section of the upper
+projection. -/
+@[simp]
+theorem latticeQuotientInclusionCokerEquiv_symm (hab : a ≤ b) (hbc : b ≤ c)
+    (q : latticeQuotient R V a b) :
+    (latticeQuotientInclusionCokerEquiv R V hab hbc).symm q =
+      Submodule.Quotient.mk ((latticeQuotientSplit R V hab hbc).symm (q, 0)) := by
+  apply (latticeQuotientInclusionCokerEquiv R V hab hbc).injective
+  rw [LinearEquiv.apply_symm_apply, latticeQuotientInclusionCokerEquiv_mk,
+    ← latticeQuotientSplit_fst R V hab, LinearEquiv.apply_symm_apply]
 
 /-- The inverse kernel comparison is the native inclusion on its underlying element. -/
 @[simp]
@@ -305,12 +310,7 @@ theorem latticeQuotientProjectionKerSingleEquiv_symm_coe (hab : a ≤ b) (v : V)
       latticeQuotient R V a (b + 1)) =
       Submodule.Quotient.mk ⟨of R (HahnSeries.single b v),
         of_single_mem_lattice R V hab v⟩ := by
-  simp only [latticeQuotientProjectionKerSingleEquiv, LinearEquiv.trans_symm,
-    LinearEquiv.trans_apply, latticeQuotientSingleEquiv_symm,
-    latticeQuotientProjectionKerEquiv_symm_coe, latticeQuotientInclusion_mk]
-  apply congrArg Submodule.Quotient.mk
-  apply Subtype.ext
-  simp only [Submodule.coe_inclusion]
+  simp [latticeQuotientProjectionKerSingleEquiv]
 
 /-- The cokernel of a lower inclusion across one degree is the coefficient module. -/
 noncomputable def latticeQuotientInclusionCokerSingleEquiv (hab : a + 1 = b) (hbc : b ≤ c) :
@@ -361,11 +361,7 @@ theorem latticeQuotientInclusion_smul (h : a' ≤ a) (p : R⟦X⟧)
     latticeQuotientInclusion R V h b (p • q) =
       p • latticeQuotientInclusion R V h b q := by
   induction q using Submodule.Quotient.induction_on with
-  | _ f =>
-    simp only [smul_latticeQuotient_mk, latticeQuotientInclusion_mk]
-    apply congrArg Submodule.Quotient.mk
-    apply Subtype.ext
-    simp only [Submodule.coe_inclusion]
+  | _ f => simp
 
 /-- Upper projections intertwine truncated multiplication by `X`. -/
 theorem latticeQuotientProjection_shift (h : b ≤ b') (q : latticeQuotient R V a b') :
@@ -464,12 +460,7 @@ theorem latticeQuotientBaseChange_comp_projection {a b b' : ℤ} (h : b ≤ b') 
         ((latticeQuotientProjection R V a h).baseChange A) =
       (latticeQuotientProjection A (A ⊗[R] V) a h).comp
         (latticeQuotientBaseChange R V A a b').toLinearMap := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a b) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a b) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
   ext k
   simp
@@ -489,12 +480,7 @@ theorem latticeQuotientBaseChange_comp_inclusion {a a' b : ℤ} (h : a' ≤ a) :
         ((latticeQuotientInclusion R V h b).baseChange A) =
       (latticeQuotientInclusion A (A ⊗[R] V) h b).comp
         (latticeQuotientBaseChange R V A a b).toLinearMap := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a' b) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a' b) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a' b).injective
   ext k
   by_cases hk : a ≤ (k : ℤ) <;> simp [hk]
@@ -514,12 +500,7 @@ theorem latticeQuotientBaseChange_comp_shift (a b : ℤ) :
         ((latticeQuotientShift R V a b).baseChange A) =
       (latticeQuotientShift A (A ⊗[R] V) a b).comp
         (latticeQuotientBaseChange R V A a b).toLinearMap := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a b) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a b) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
   ext k
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
@@ -541,12 +522,7 @@ theorem latticeQuotientBaseChange_comp_split {a b c : ℤ} (hab : a ≤ b) (hbc 
         (latticeQuotientBaseChange R V A b c)).toLinearMap.comp
           ((TensorProduct.prodRight R A A _ _).toLinearMap.comp
             ((latticeQuotientSplit R V hab hbc).toLinearMap.baseChange A)) := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a b × latticeQuotient A (A ⊗[R] V) b c) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a b × latticeQuotient A (A ⊗[R] V) b c) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply Prod.ext
   · apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
     ext k

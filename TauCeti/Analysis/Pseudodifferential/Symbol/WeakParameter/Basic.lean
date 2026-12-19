@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.ShiftedLaplacian
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
@@ -568,6 +568,11 @@ theorem coefficient_ofSymbol (b : Symbol n V W m) (p : CoordinateSpace n × Coor
     (ofSymbol b : WeakParameterSymbol n R V W d m).coefficient p r = b.coefficient p :=
   indicator_of_mem (s := (R : Set ℂ)) hr fun _ => b.coefficient p
 
+/-- The zero symbol, read as a parameter-independent symbol, is zero. -/
+@[simp]
+theorem ofSymbol_zero : (ofSymbol (0 : Symbol n V W m) : WeakParameterSymbol n R V W d m) = 0 :=
+  ext_of_mem fun p r hr => by simp [hr]
+
 @[simp]
 theorem toSymbol_ofSymbol (b : Symbol n V W m) {r : ℂ} (hr : r ∈ R) :
     (ofSymbol b : WeakParameterSymbol n R V W d m).toSymbol hr = b :=
@@ -859,6 +864,17 @@ theorem comp_assoc {U' : Type*} [NormedAddCommGroup U'] [NormedSpace ℂ U']
     (c.comp b).comp a = inclusion (add_assoc m'' m' m).ge le_rfl (c.comp (b.comp a)) := by
   ext p r
   simp [ContinuousLinearMap.comp_assoc]
+
+/-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)`, cut off on the output by `ψ`, vanishes
+at the positions outside the support of `ψ`, at every `r ∈ ℂ`. -/
+theorem coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : WeakParameterSymbol n R V W d m)
+    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) (r : ℂ) :
+    ((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const))).comp B).coefficient (x, ξ) r = 0 := by
+  by_cases hr : r ∈ R
+  · simp [hr, image_eq_zero_of_notMem_tsupport hx]
+  · exact coefficient_of_notMem _ _ _ hr
 
 end Comp
 

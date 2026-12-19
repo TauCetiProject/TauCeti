@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
+public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Evaluation
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
@@ -16,6 +17,8 @@ import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+import TauCeti.RingTheory.HahnSeries.Multiplication
+import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
@@ -44,6 +47,10 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
 * `TauCeti.ModularForm.E_apply_eq_divisorSumAt`, `TauCeti.ModularForm.E₄_apply_eq_divisorSumAt`,
   `TauCeti.ModularForm.E₆_apply_eq_divisorSumAt`: the values `E_k(z) = 1 - (2k / B_k) s_{k-1}(q)`,
   `E₄(z) = 1 + 240 s₃(q)` and `E₆(z) = 1 - 504 s₅(q)` at `q = e^(2π i z)`.
+* `TauCeti.ModularForm.map_eisensteinQExpansionRat_eq_qExpansion_E`: the rational series agrees
+  with the analytic `q`-expansion in even weights at least four.
+* `ModularForm.qExpansion_mul_restrict_E`: multiplication by a restricted level-one Eisenstein
+  series multiplies the rational `q`-expansion by the rational Eisenstein series.
 * `TauCeti.ModularForm.qExpansion_E_mem_range_map`: the `q`-expansion of a normalised Eisenstein
   series has rational coefficients.
 * `TauCeti.ModularForm.E₄_qExpansion_coeff_of_ne_zero`,
@@ -57,6 +64,9 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   of `Δ` is an integer.
 * `TauCeti.ModularForm.qExpansion_natCast_discriminant`: at period `N`, the expansion of `Δ` is
   its expansion at period `1` in the variable `qᴺ`, so it is `qᴺ + ⋯` with integer coefficients.
+* `TauCeti.ModularForm.qExpansion_natCast_discriminant_order`,
+  `TauCeti.ModularForm.orderTop_laurentQExpansion_discriminant_pow`: at period `N`, `Δ` has
+  order `N` and `Δᵐ` has order `m N`.
 * `TauCeti.ModularForm.mapRingHom_laurentQExpansion_discriminant_zpow`: every complex ring
   endomorphism fixes the Laurent expansion of every integer power of `Δ` at period `N`.
 * `TauCeti.ModularForm.mem_range_map_of_qExpansion_discriminant_mul_mem`: if `Δ Q` is the image
@@ -210,17 +220,82 @@ theorem qExpansion_E₄_cube_add_smul_discriminant (c : ℂ) :
   rw [qExpansion_add_smul_discriminant, coe_mcast,
     ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL]
 
+/-- The rational multiplier `-2k/B_k` of the divisor sums in the Eisenstein series. -/
+def eisensteinMultiplier (k : ℕ) : ℚ := -(2 * (k : ℚ) / bernoulli k)
+
+/-- The Eisenstein multiplier in terms of the Bernoulli number. -/
+theorem eisensteinMultiplier_def (k : ℕ) :
+    eisensteinMultiplier k = -(2 * (k : ℚ) / bernoulli k) := (rfl)
+
+/-- The rational series `1 - (2k/B_k) ∑_{n ≥ 1} σ_{k-1}(n) q^n`. -/
+def eisensteinQExpansionRat (k : ℕ) : PowerSeries ℚ :=
+  1 + PowerSeries.C (eisensteinMultiplier k) * divisorSumSeries (k - 1)
+
+/-- The rational Eisenstein series in terms of the divisor-sum series. -/
+theorem eisensteinQExpansionRat_def (k : ℕ) :
+    eisensteinQExpansionRat k =
+      1 + PowerSeries.C (eisensteinMultiplier k) * divisorSumSeries (k - 1) := (rfl)
+
+/-- The rational Eisenstein series has constant coefficient one and positive coefficients
+`-(2k/B_k) σ_{k-1}(n)`. -/
+@[simp]
+theorem coeff_eisensteinQExpansionRat (k n : ℕ) :
+    (eisensteinQExpansionRat k).coeff n =
+      if n = 0 then 1 else eisensteinMultiplier k * σ (k - 1) n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [eisensteinQExpansionRat_def]
+  · simp [eisensteinQExpansionRat_def, hn.ne']
+
+/-- The normalized rational Eisenstein series has constant term one. -/
+@[simp]
+theorem constantCoeff_eisensteinQExpansionRat (k : ℕ) :
+    PowerSeries.constantCoeff (eisensteinQExpansionRat k) = 1 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  simp
+
+/-- In even weight at least four, the rational Eisenstein series gives the analytic
+`q`-expansion of the normalized Eisenstein series. -/
+theorem map_eisensteinQExpansionRat_eq_qExpansion_E {k : ℕ} (hk : 3 ≤ k) (heven : Even k) :
+    (eisensteinQExpansionRat k).map (Rat.castHom ℂ) = qExpansion 1 (E hk) := by
+  ext n
+  rw [PowerSeries.coeff_map, coeff_eisensteinQExpansionRat, E_qExpansion_coeff hk heven]
+  split_ifs <;> simp [eisensteinMultiplier_def]
+
+end TauCeti.ModularForm
+
+namespace ModularForm
+
+open TauCeti.ModularForm in
+/-- If `f` has rational expansion `S` at period one and its cusp function is analytic at zero,
+then multiplying `f` by the restriction of the level-one Eisenstein series of even weight
+`k ≥ 4` gives the rational expansion `S * eisensteinQExpansionRat k`. -/
+theorem qExpansion_mul_restrict_E
+    {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetPlusMinusOne]
+    {w : ℤ} (f : ModularForm Γ w) (hΓ : Γ ≤ (Matrix.SpecialLinearGroup.mapGL ℝ).range)
+    (hf₀ : AnalyticAt ℂ (cuspFunction 1 f) 0)
+    {k : ℕ} (hk : 3 ≤ k) (he : Even k)
+    {S : PowerSeries ℚ} (hS : S.map (Rat.castHom ℂ) = qExpansion 1 f) :
+    (S * eisensteinQExpansionRat k).map (Rat.castHom ℂ) =
+      qExpansion 1 (f.mul ((E hk).restrict hΓ)) := by
+  have hE := ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos
+    one_mem_strictPeriods_SL
+  rw [ModularForm.coe_mul, ModularForm.coe_restrict, UpperHalfPlane.qExpansion_mul hf₀ hE,
+    map_mul, hS, map_eisensteinQExpansionRat_eq_qExpansion_E hk he]
+
+end ModularForm
+
+namespace TauCeti.ModularForm
+
 /-- The `q`-expansion of a normalised Eisenstein series of weight `k ≥ 3` has rational
 coefficients, so it is the image of a power series over `K` under every ring homomorphism
 `φ : K →+* ℂ`. For odd `k` the series vanishes. -/
 theorem qExpansion_E_mem_range_map {K : Type*} [Field K] (φ : K →+* ℂ) {k : ℕ} (hk : 3 ≤ k) :
     qExpansion 1 (E hk) ∈ (PowerSeries.map φ).range := by
   rcases Nat.even_or_odd k with hk2 | hk2
-  · refine RingHom.mem_range.2 ⟨PowerSeries.mk fun m ↦
-      ((if m = 0 then 1 else -(2 * k / bernoulli k) * σ (k - 1) m : ℚ) : K), ?_⟩
-    ext m
-    rw [PowerSeries.coeff_map, PowerSeries.coeff_mk, map_ratCast, E_qExpansion_coeff hk hk2]
-    split_ifs <;> simp
+  · have : CharZero K := φ.charZero
+    refine RingHom.mem_range.2 ⟨(eisensteinQExpansionRat k).map (Rat.castHom K), ?_⟩
+    rw [← map_eisensteinQExpansionRat_eq_qExpansion_E hk hk2, ← RingHom.comp_apply,
+      ← PowerSeries.map_comp, RingHom.ext_rat (φ.comp (Rat.castHom K)) (Rat.castHom ℂ)]
   · rw [levelOne_odd_weight_eq_zero hk2.natCast (E hk), FunLike.coe_zero, qExpansion_zero]
     exact zero_mem _
 
@@ -295,10 +370,8 @@ positive integral period is the image of a power series over `K` under every rin
 theorem qExpansion_natCast_E_mem_range_map {K : Type*} [Field K] (φ : K →+* ℂ) {k : ℕ}
     (hk : 3 ≤ k) : qExpansion N (E hk) ∈ (PowerSeries.map φ).range := by
   have hperiod : qExpansion N (E hk) =
-      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) := by
-    simpa using TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
-      (SlashInvariantFormClass.periodic_comp_ofComplex (E hk) one_mem_strictPeriods_SL)
-      (ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos one_mem_strictPeriods_SL)
+      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) :=
+    ModularFormClass.qExpansion_natCast_eq_expand (E hk) one_mem_strictPeriods_SL
   obtain ⟨P, hP⟩ := qExpansion_E_mem_range_map φ hk
   exact ⟨PowerSeries.expand N (NeZero.ne N) P, by rw [PowerSeries.map_expand, hP, hperiod]⟩
 
@@ -314,11 +387,8 @@ theorem qExpansion_natCast_E_coeff_mem {K : Subfield ℂ} {k : ℕ} (hk : 3 ≤ 
 theorem qExpansion_natCast_discriminant :
     qExpansion N discriminant =
       PowerSeries.expand N (NeZero.ne N) (qExpansion 1 discriminant) := by
-  simpa using TauCeti.qExpansion_nat_mul one_ne_zero (Nat.pos_of_ne_zero (NeZero.ne N))
-    (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL)
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL)
+  simpa only [CuspForm.coe_discriminant] using ModularFormClass.qExpansion_natCast_eq_expand
+    (m := N) CuspForm.discriminant one_mem_strictPeriods_SL
 
 omit [NeZero N] in
 /-- The coefficients of `Δ` at period `N` vanish below `N`. -/
@@ -338,6 +408,30 @@ theorem qExpansion_natCast_discriminant_coeff_self :
     (qExpansion N discriminant).coeff N = 1 := by
   simpa [qExpansion_natCast_discriminant, discriminant_qExpansion_coeff_one] using
     PowerSeries.coeff_expand_mul N (NeZero.ne N) (qExpansion 1 discriminant) 1
+
+/-- The expansion of `Δ` at period `N` has order `N`. -/
+@[simp]
+theorem qExpansion_natCast_discriminant_order : (qExpansion N discriminant).order = N :=
+  PowerSeries.order_eq_nat.mpr
+    ⟨by simp, fun _ hi ↦ qExpansion_natCast_discriminant_coeff_of_lt hi⟩
+
+/-- The Laurent expansion of `Δ ^ m` at period `N` has order `m N`: in the parameter
+`exp (2 π i τ / N)` the discriminant vanishes to order `N` at `i∞`, with leading coefficient `1`
+(`TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_self`). -/
+@[simp]
+theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
+    (UpperHalfPlane.laurentQExpansion N (discriminant ^ m)).orderTop = (m * N : WithTop ℤ) := by
+  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  have hΔ : AnalyticAt ℂ (cuspFunction N discriminant) 0 := by
+    simpa only [CuspForm.coe_discriminant] using
+      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN
+        (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
+  have h1 : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
+    rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
+      qExpansion_natCast_discriminant_order, ENat.map_natCast]
+  rw [UpperHalfPlane.laurentQExpansion_pow hΔ.meromorphicAt, HahnSeries.orderTop_pow, h1,
+    ← WithTop.coe_nsmul, nsmul_eq_mul]
+  simp
 
 /-- The coefficients of `Δ` at period `N` lie in every subring of `ℂ`. -/
 theorem qExpansion_natCast_discriminant_coeff_mem {R : Subring ℂ} (i : ℕ) :

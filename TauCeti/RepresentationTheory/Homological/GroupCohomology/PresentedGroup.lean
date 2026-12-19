@@ -161,6 +161,14 @@ theorem foxMap_mul (r s : FreeGroup X) (v : X → V) :
 theorem foxMap_one : foxMap ρ 1 = 0 :=
   LinearMap.ext fun v ↦ cocycles₁_map_one ((freeCocycleEquiv ρ).symm v)
 
+/-- **The product rule for Fox maps of a finite product**,
+`∂(r₀ ⋯ rₙ₋₁) = ∑ᵢ (r₀ ⋯ rᵢ₋₁) ∂rᵢ`: the product rule
+`groupCohomology.cocycles₁_prod_ofFn` for the free cocycle with values `v`. -/
+theorem foxMap_prod_ofFn {n : ℕ} (r : Fin n → FreeGroup X) (v : X → V) :
+    foxMap ρ (List.ofFn r).prod v =
+      ∑ i : Fin n, ρ ((List.ofFn r).take i).prod (foxMap ρ (r i) v) :=
+  cocycles₁_prod_ofFn ((freeCocycleEquiv ρ).symm v) r
+
 /-- **The inverse rule for Fox maps**, `∂(r⁻¹) = -r⁻¹ ∂r`. -/
 theorem foxMap_inv (r : FreeGroup X) (v : X → V) :
     foxMap ρ r⁻¹ v = -ρ r⁻¹ (foxMap ρ r v) :=
@@ -207,6 +215,27 @@ theorem foxMap_cocyclesEvalOf (f : cocycles₁ (Rep.of ρ)) (w : FreeGroup X) :
       simpa using cocycles₁_map_mul f (PresentedGroup.mk rels w) (PresentedGroup.mk rels w')
   exact congrFun (freeCocycle_comp_of (ρ.comp (PresentedGroup.mk rels)) ⟨_, hf⟩) w
 
+/-- **The Fox map of a relator vanishes at the generator values of a one-cocycle** of the
+presented group. -/
+theorem foxMap_cocyclesEvalOf_eq_zero_of_mem (f : cocycles₁ (Rep.of ρ)) {r : FreeGroup X}
+    (hr : r ∈ rels) : foxMap (ρ.comp (PresentedGroup.mk rels)) r (cocyclesEvalOf ρ f) = 0 := by
+  rw [foxMap_cocyclesEvalOf, PresentedGroup.one_of_mem hr]
+  exact cocycles₁_map_one (A := Rep.of ρ) f
+
+/-- **The Fox map of a coboundary.** At the generator values `ρ x Y - Y` of the coboundary of
+`Y`, the Fox map of a word `w`, for the representation pulled back to the free group, is the
+value `ρ w Y - Y` of that coboundary at `w`. -/
+theorem foxMap_coboundary (Y : V) (w : FreeGroup X) :
+    foxMap (ρ.comp (PresentedGroup.mk rels)) w (fun x ↦ ρ (PresentedGroup.of x) Y - Y) =
+      ρ.comp (PresentedGroup.mk rels) w Y - Y := by
+  have hc : (fun w ↦ ρ.comp (PresentedGroup.mk rels) w Y - Y) ∈
+      cocycles₁ (Rep.of (ρ.comp (PresentedGroup.mk rels))) :=
+    (mem_cocycles₁_iff _).2 fun w w' ↦ by
+      simp only [map_mul, mul_apply_eq_comp, map_sub]
+      abel
+  -- `PresentedGroup.of x` is by definition `PresentedGroup.mk rels (FreeGroup.of x)`.
+  exact congrFun (freeCocycle_comp_of _ ⟨_, hc⟩) w
+
 /-- **One-cocycles on a presented group.** A tuple `v : X → V` is the tuple of values at the
 generators of a one-cocycle of `⟨X | R⟩` exactly when the Fox map of every relator, for the
 representation pulled back to the free group, vanishes at `v`. -/
@@ -216,8 +245,7 @@ theorem range_cocyclesEvalOf : LinearMap.range (cocyclesEvalOf ρ) =
   simp only [LinearMap.mem_range, Submodule.mem_iInf, LinearMap.mem_ker]
   constructor
   · rintro ⟨f, rfl⟩ r hr
-    rw [foxMap_cocyclesEvalOf, PresentedGroup.one_of_mem hr]
-    exact cocycles₁_map_one (A := Rep.of ρ) f
+    exact foxMap_cocyclesEvalOf_eq_zero_of_mem ρ f hr
   · intro hv
     set σ := ρ.comp (PresentedGroup.mk rels)
     have hlift : FreeGroup.lift (fun x ↦ freeAffineHom σ v (FreeGroup.of x)) = freeAffineHom σ v :=
@@ -251,6 +279,14 @@ noncomputable def presentedCocyclesEquiv : cocycles₁ (Rep.of ρ) ≃ₗ[k]
 @[simp]
 theorem coe_presentedCocyclesEquiv_apply (f : cocycles₁ (Rep.of ρ)) :
     (presentedCocyclesEquiv ρ f : X → V) = cocyclesEvalOf ρ f := (rfl)
+
+/-- The cocycle with generator values `v` takes the value `v x` at the generator `x`. -/
+@[simp]
+theorem presentedCocyclesEquiv_symm_apply_of
+    (v : ↥(⨅ r ∈ rels, LinearMap.ker (foxMap (ρ.comp (PresentedGroup.mk rels)) r))) (x : X) :
+    (presentedCocyclesEquiv ρ).symm v (PresentedGroup.of x) = (v : X → V) x := by
+  have := congrFun (congrArg Subtype.val ((presentedCocyclesEquiv ρ).apply_symm_apply v)) x
+  rwa [coe_presentedCocyclesEquiv_apply, cocyclesEvalOf_apply] at this
 
 end Presented
 

@@ -45,6 +45,10 @@ Two invariants of the family are computed:
   Hessian of `f_X` there is diagonal in these planes: it vanishes on those with `α_i(X) = 0`,
   which are tangent to the critical orbit, and it is negative on those with
   `α_i(w μ) α_i(X) > 0`. For a regular `X` this is the Morse index of `f_X` at `[n_w]`.
+  Likewise the index of `-f_X` along the piece, the rank of its positive normal bundle, is
+  `2 #{i | α_i(w μ) α_i(X) < 0}`
+  (`TauCeti.IsRootPlaneDecomposition.index_neg_eq_two_mul_card_of_mem_range`), since `-f_X` is the
+  height `f_{-X}`.
 * **Euler characteristics.** Every index is even, as for every component of the moment map of a
   compact group acting by symplectomorphisms, so the Euler characteristic of the coadjoint orbit
   is the sum of those of the critical orbits
@@ -52,11 +56,17 @@ Two invariants of the family are computed:
 
   `χ(O) = ∑_{[w] ∈ W_X \ W / W_μ} χ(Z_G(X) · [n_w])`.
 
-For instance, on the full flag manifold `U(3) / T` and `X = diag(i, i, 0)`, the double coset space
-`S₂ \ S₃` has three elements and each critical orbit is a copy of `ℂP¹ = U(2) / T`, so the formula
-reads `6 = 3 · 2`; this instance is not formalized here. The Euler characteristic formula is stated
-for `G` in the lowest universe, where the Euler characteristic formula of Morse–Bott families
-applies to the coadjoint orbit and its model space.
+When the coadjoint stabilizer of `ν` is `T` itself, so that `O` is the full flag manifold `G ⧸ T`,
+the critical orbits are homeomorphic to each other
+(`TauCeti.Lie.nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints`), and the sum has
+equal terms: `χ(O) = |W_X \ W / W_μ| · χ(Z_G(X) · [n_w])`
+(`TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul`). For
+instance, on the full flag manifold `U(3) / T` and `X = diag(i, i, 0)`, the double coset space
+`S₂ \ S₃` has three elements, so `6 = 3 · χ` and each critical orbit has the Euler characteristic
+`2` of `ℂP¹ = U(2) / T` (`TauCeti.Examples.UnitaryThree.natCard_doubleCosetQuotient_eq_three`,
+`TauCeti.Examples.UnitaryThree.eulerChar_doubleCosetQuotientEquivOrbitCriticalPoints_eq_two`). The
+Euler characteristic formula is stated for `G` in the lowest universe, where the Euler
+characteristic formula of Morse–Bott families applies to the coadjoint orbit and its model space.
 
 ## Main results
 
@@ -64,8 +74,13 @@ applies to the coadjoint orbit and its model space.
   orbits `Z_G(X) · [n_w]`, indexed by `W_X \ W / W_μ`, form a Morse–Bott family of `f_X`.
 * `TauCeti.IsRootPlaneDecomposition.index_eq_two_mul_card_of_mem_range`:
   the index of the piece through `[n_w]` is `2 #{i | α_i(w μ) α_i(X) > 0}`.
+* `TauCeti.IsRootPlaneDecomposition.index_neg_eq_two_mul_card_of_mem_range`:
+  the index of `-f_X` along the piece through `[n_w]` is `2 #{i | α_i(w μ) α_i(X) < 0}`.
 * `TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum`: `χ(O)` is the
   sum of the Euler characteristics of the critical orbits.
+* `TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul`: on a full
+  flag manifold, `χ(O)` is the number of critical orbits times the Euler characteristic of any one
+  of them.
 
 ## References
 
@@ -293,6 +308,69 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum
     (Module.Dual.isSymplectic_coadjointOrbitForm ν).isNondegenerate
     (fun g ↦ (Module.Dual.isSymplecticMap_smul_coadjointOrbitForm ν g).apply) hfam
 
+/-- **On a full flag manifold every critical orbit of a height has the same Euler characteristic.**
+Let `T` be a maximal torus of a compact connected Lie group `G`, `B` an invariant form with trivial
+left radical, and `μ`, `X` in the Lie algebra `𝔱` of `T`, such that the coadjoint stabilizer of
+`B (e μ)` is `T`, so that its orbit `O` is the full flag manifold `G ⧸ T`. Then for each critical
+orbit `Z_G(X) · [n_w]` of the height `f_X`
+
+`χ(O) = |W_X \ W / W_μ| · χ(Z_G(X) · [n_w])`.
+
+The terms of the sum formula `eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum` are
+equal because the critical orbits are homeomorphic to each other
+(`nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints`). -/
+theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul
+    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    {G : Type} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+    [CompactSpace G] [ConnectedSpace G] {T : Subgroup G} [IsMulCommutative T]
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} (hT : IsMaximalTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (μ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    (hμ : (coadjointRepresentation ℝ I G).stabilizer
+      (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint μ)) = T)
+    (d : DoubleCoset.Quotient
+      ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+      ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) :
+    ∃ (_ : FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ))))
+      (_ : FiniteCWType
+        (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d : Set (G ⧸
+          (coadjointRepresentation ℝ I G).stabilizer
+            (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+              BoundarylessManifold.isInteriorPoint μ))))),
+      eulerChar (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
+          (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint μ))) =
+        Nat.card (DoubleCoset.Quotient
+          ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+          ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) *
+        eulerChar
+          (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d : Set (G ⧸
+            (coadjointRepresentation ℝ I G).stabilizer
+              (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+                BoundarylessManifold.isInteriorPoint μ)))) := by
+  obtain ⟨hO, hcw, h⟩ :=
+    eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum hT hB hsep μ X
+  have := hT.finite_normalizerQuotient (I := I)
+  have : Fintype (DoubleCoset.Quotient
+      ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+      ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) :=
+    have : Finite (DoubleCoset.Quotient
+        ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+        ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) :=
+      Quotient.finite _
+    Fintype.ofFinite _
+  refine ⟨hO, hcw d, ?_⟩
+  -- All critical orbits are homeomorphic to the one of `d`, so the sum has equal terms.
+  rw [h, finsum_congr fun d' ↦
+      (nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints hT hB hsep μ X hμ d'
+        d).some.eulerChar_eq,
+    finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    Nat.card_eq_fintype_card]
+
 end TauCeti.Lie
 
 /-! ### Indices of the critical orbits -/
@@ -338,5 +416,44 @@ theorem index_eq_two_mul_card_of_mem_range [Fintype ι]
   obtain ⟨s, hs⟩ := hw
   rw [← hψ.manifoldMorseIndex_eq_index hn a s, hs]
   exact hD.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card hB hF ht μ X w
+
+/-- **The coindex of a critical orbit of a height.** In a root-plane decomposition of `𝔤` with
+planes of dimension two over the image `t` of the Lie algebra of a maximal torus `T`, for an
+invariant form `B`, let `μ ∈ 𝔱` and `X ∈ t`, and let `ψ` be a Morse–Bott family of the height `f_X`
+on the coadjoint orbit of `B (e μ)`. The piece of `ψ` through the Weyl group point `[n_w]` has
+index `2 #{i | α_i(w μ) α_i(X) < 0}` for `-f_X`, the rank of its positive normal bundle. No
+regularity of `X` is assumed. -/
+theorem index_neg_eq_two_mul_card_of_mem_range [Fintype ι]
+    (hD : IsRootPlaneDecomposition B t α F J)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hF : ∀ i, finrank ℝ (F i) = 2)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (X : t) (hn : n ≠ 0)
+    {ψ : ∀ a, SmoothEmbedding (K a)
+      𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ)))) n (S a)
+      (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ)))}
+    (hψ : IsMorseBottFamily ψ fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y X)
+    {a : κ} {w : T.normalizerQuotient}
+    (hw : normalizerQuotientToCoadjointOrbit B hB μ w ∈ range (ψ a)) :
+    hψ.neg.index a = 2 * #{i | α i (weylOrbitPoint ht μ w) * α i X < 0} := by
+  obtain ⟨s, hs⟩ := hw
+  rw [← hψ.neg.manifoldMorseIndex_eq_index hn a s, hs]
+  -- `-f_X` is the height `f_{-X}`, whose index at `[n_w]` counts the planes with
+  -- `α_i(w μ) α_i(-X) > 0`.
+  have hneg : (-fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y X) =
+      fun y ↦ (coadjointRepresentation ℝ I G).orbitMap
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ)) y (-X : t) := by
+    ext y
+    rw [Pi.neg_apply, NegMemClass.coe_neg, map_neg]
+  rw [hneg,
+    hD.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card hB hF ht μ (-X) w]
+  simp only [map_neg, mul_neg, neg_pos]
 
 end TauCeti.IsRootPlaneDecomposition

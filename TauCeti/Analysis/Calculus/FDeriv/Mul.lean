@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
-# Derivatives of families with locally constant square
+# Derivatives of products and inverses
+
+`HasFDerivAt.mul_of_tvs` gives the product rule for functions into a commutative normed
+algebra when the domain is a topological vector space, not necessarily normable.
 
 If a family `f` of elements of a normed algebra has locally constant square `f y * f y = c`, then
 differentiating the square shows that every derivative of `f` anticommutes with `f`:
@@ -20,11 +23,31 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * df(x) v * (f x)⁻¹ʳ`
 (`HasFDerivAt.ringInverse`). Mathlib has the derivative of `Ring.inverse` itself and the
 differentiability of the composite, but not the composite's derivative.
+
+Finally, `TauCeti.norm_fderiv_mul_le` states the product rule as a bound on the norm of the
+derivative: `‖d(f g)(x)‖ ≤ ‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`.
 -/
 
 public section
 
 open scoped Topology
+
+/-- The product rule for functions on a topological vector space, without a norm on the domain. -/
+theorem HasFDerivAt.mul_of_tvs {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f g : E → 𝔸} {f' g' : E →L[𝕜] 𝔸} {x : E}
+    (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) :
+    HasFDerivAt (f * g) (f x • g' + g x • f') x := by
+  -- Pair the maps via the two inclusions, since `HasFDerivAt.prodMk` needs a normed domain.
+  have hp : HasFDerivAt (fun y ↦ (f y, g y)) (f'.prod g') x := by
+    have hl := (hasFDerivAt_prodMk_left (f x) (0 : 𝔸)).comp x hf
+    have hr := (hasFDerivAt_prodMk_right (0 : 𝔸) (g x)).comp x hg
+    have h := hl.fun_add hr
+    simp only [Function.comp_apply, Prod.mk_add_mk, zero_add, add_zero] at h
+    exact h.congr_fderiv (by ext <;> simp)
+  refine ((hasFDerivAt_fst.mul hasFDerivAt_snd).comp x hp).congr_fderiv ?_
+  ext
+  simp
 
 namespace TauCeti
 
@@ -45,6 +68,21 @@ theorem mul_fderiv_add_fderiv_mul_eq_zero {f : E → 𝔸} {x : E} {c : 𝔸}
       (hasFDerivAt_const c x).congr_of_eventuallyEq (h.mono fun y hy ↦ hy)
     simpa using congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) (hsq.unique hc)
   · simp [fderiv_zero_of_not_differentiableAt hf]
+
+/-- **The product rule as a norm bound.** The derivative of `y ↦ f y * g y` at `x` has norm at
+most `‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`. -/
+theorem norm_fderiv_mul_le {f g : E → 𝔸} {x : E} (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x) :
+    ‖fderiv 𝕜 (fun y ↦ f y * g y) x‖ ≤ ‖f x‖ * ‖fderiv 𝕜 g x‖ + ‖fderiv 𝕜 f x‖ * ‖g x‖ := by
+  rw [fderiv_fun_mul' hf hg]
+  refine (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_smul_le _ _) ?_)
+  -- The second term is `v ↦ df(x) v * g x`.
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  calc ‖fderiv 𝕜 f x v * g x‖ ≤ ‖fderiv 𝕜 f x v‖ * ‖g x‖ := norm_mul_le _ _
+    _ ≤ ‖fderiv 𝕜 f x‖ * ‖g x‖ * ‖v‖ := by
+      rw [mul_right_comm]
+      gcongr
+      exact (fderiv 𝕜 f x).le_opNorm v
 
 end TauCeti
 

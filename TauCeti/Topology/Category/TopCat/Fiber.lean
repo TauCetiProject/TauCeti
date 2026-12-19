@@ -18,8 +18,9 @@ The fibre `TopCat.Hom.fiber p b` of a morphism `p : E ⟶ B` over a point `b` is
 A commutative square from `p` to `p'`, such as a map of fibrations, induces maps between the
 fibres (`CategoryTheory.CommSq.fiberMap`), functorially in horizontal composition of squares.
 More generally, a map `f` over `B` restricts to maps between the parts over any subset of `B`
-(`TopCat.Hom.preimageMap`), and a map over `s : B' ⟶ B` restricts to a map from the part over `T`
-to the part over any subset into which `s` maps `T` (`TopCat.Hom.preimageMapOver`). For a
+(`TopCat.Hom.preimageMap`); if the part over a subset is everything, it is isomorphic to `E`
+(`TopCat.Hom.preimageIsoOfEqUniv`). A map over `s : B' ⟶ B` restricts to a map from the part over
+`T` to the part over any subset into which `s` maps `T` (`TopCat.Hom.preimageMapOver`). For a
 continuous map `p : E → B` and a point `y` of a subset `Y` of `B`,
 `ContinuousMap.preimageInclusion` is the inclusion `p⁻¹(y) → p⁻¹(Y)`, which is the fibre inclusion
 of the restriction `p⁻¹(Y) → Y` (`ContinuousMap.preimageInclusion_eq`) and is natural in maps over
@@ -135,6 +136,22 @@ lemma preimageMap_comp_preimageMap {E' E'' : TopCat.{u}} (f : E ⟶ E') (f' : E'
 lemma preimageMap_comp_fiberι {E' : TopCat.{u}} (f : E ⟶ E') {p : E ⟶ B} {p' : E' ⟶ B}
     (hf : f ≫ p' = p) (b : B) : f.preimageMap hf {b} ≫ p'.fiberι b = p.fiberι b ≫ f :=
   TopCat.ext (f.coe_preimageMap_apply hf {b})
+
+/-- If the preimage `p⁻¹(S)` of a subset `S` of `B` is all of `E`, it is isomorphic to `E` through
+the inclusion. -/
+def preimageIsoOfEqUniv (p : E ⟶ B) {S : Set B} (h : p ⁻¹' S = Set.univ) :
+    TopCat.of (p ⁻¹' S) ≅ E :=
+  TopCat.isoOfHomeo ((Homeomorph.setCongr h).trans (Homeomorph.Set.univ E))
+
+@[simp]
+lemma preimageIsoOfEqUniv_hom_apply (p : E ⟶ B) {S : Set B} (h : p ⁻¹' S = Set.univ)
+    (x : TopCat.of (p ⁻¹' S)) : (p.preimageIsoOfEqUniv h).hom x = x.val :=
+  (rfl)
+
+@[simp]
+lemma coe_preimageIsoOfEqUniv_inv_apply (p : E ⟶ B) {S : Set B} (h : p ⁻¹' S = Set.univ)
+    (x : E) : ((p.preimageIsoOfEqUniv h).inv x).val = x :=
+  (rfl)
 
 /-- The composite of two maps with finite fibres has finite fibres. -/
 theorem finite_fibers_comp {E B X : TopCat.{u}} (p : E ⟶ B) (q : B ⟶ X)
@@ -313,5 +330,17 @@ def restrictPreimage : Cocone (c.preimageFunctor S) where
 lemma restrictPreimage_ι_app_hom (j : J) :
     ((c.restrictPreimage S).ι.app j).hom = (c.ι.app j).hom.restrictPreimage S :=
   (rfl)
+
+/-- The restriction to the parts over `S` of a map of the diagram that is a closed embedding is a
+closed embedding. -/
+lemma isClosedEmbedding_preimageFunctor_map {j j' : J} {f : j ⟶ j'}
+    (hf : Topology.IsClosedEmbedding (F.map f)) :
+    Topology.IsClosedEmbedding ((c.preimageFunctor S).map f) := by
+  have h : ⇑((c.preimageFunctor S).map f) =
+      TauCeti.restrictPreimageMap S (congrArg TopCat.Hom.hom (c.w f)) :=
+    funext fun x ↦ Subtype.ext <| (c.coe_preimageFunctor_map_apply S f x).trans
+      (TauCeti.coe_restrictPreimageMap S _ x).symm
+  rw [h]
+  exact hf.restrictPreimageMap S _
 
 end CategoryTheory.Limits.Cocone

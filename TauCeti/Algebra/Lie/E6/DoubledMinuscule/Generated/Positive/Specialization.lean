@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.Generated.Positive.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Specialization of the generated positive doubled E₆ subgroup
@@ -38,8 +39,8 @@ existing isomorphism.
 
 The generator-compatibility argument follows the full generated E₇ comparison in
 `TauCeti.Algebra.Lie.E7.Minuscule.Generated.RelativeBaseChange`. The construction uses the
-common-kernel inclusion and quotient comparison of
-`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
+common-kernel inclusion of `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free` and the
+quotient comparison of `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
 -/
 
 public section

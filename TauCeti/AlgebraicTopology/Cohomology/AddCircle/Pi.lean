@@ -56,6 +56,11 @@ ring structure on the direct sum of the cohomology groups is constructed here.
   with `H^q(Tⁿ; ℤ)` as `ℤ`-modules.
 * `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup`: these identifications
   carry the cup product to the product of the exterior algebra.
+* `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCohomologyZeroOne`,
+  `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_one_symm`: in degrees zero and one they
+  send the unit class to `1` and a class of degree one to itself.
+* `AddCircle.singularCohomologyMap_pi_eq_det_smul`: a self-map of `Tⁿ` acts on `Hⁿ(Tⁿ; ℤ)` by the
+  determinant of its action on `H¹(Tⁿ; ℤ)`.
 
 ## References
 
@@ -284,6 +289,36 @@ theorem singularCohomologyPiExteriorPowerEquiv_ιMulti (n q : ℕ)
       (TopCat.of (Fin n → AddCircle p)).singularCupMultilinear ℤ q v :=
   TopCat.singularCupExteriorPower_ιMulti _ q v
 
+/-- In degree zero the equivalence `⋀⁰ H¹(Tⁿ; ℤ) ≃ H⁰(Tⁿ; ℤ)` sends `1` to the unit class. -/
+@[simp]
+theorem coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCohomologyZeroOne (n : ℕ) :
+    (((singularCohomologyPiExteriorPowerEquiv p n 0).symm
+        (TopCat.of (Fin n → AddCircle p)).singularCohomologyZeroOne :
+        ⋀[ℤ]^0 ((TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+          (𝟙_ (ModuleCat.{0} ℤ)) 1)) :
+        ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) = 1 := by
+  have h := singularCohomologyPiExteriorPowerEquiv_ιMulti p n 0 Fin.elim0
+  rw [TopCat.singularCupMultilinear_zero_apply] at h
+  rw [← h, LinearEquiv.symm_apply_apply]
+  simp [ExteriorAlgebra.ιMulti_apply]
+
+/-- In degree one the equivalence `⋀¹ H¹(Tⁿ; ℤ) ≃ H¹(Tⁿ; ℤ)` is the identity: it sends the
+vector `a` of the exterior algebra to `a`. -/
+@[simp]
+theorem coe_singularCohomologyPiExteriorPowerEquiv_one_symm (n : ℕ)
+    (a : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) 1) :
+    (((singularCohomologyPiExteriorPowerEquiv p n 1).symm a :
+        ⋀[ℤ]^1 ((TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+          (𝟙_ (ModuleCat.{0} ℤ)) 1)) :
+        ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) = ExteriorAlgebra.ι ℤ a := by
+  have h := singularCohomologyPiExteriorPowerEquiv_ιMulti p n 1 ![a]
+  rw [TopCat.singularCupMultilinear_one_apply, Matrix.cons_val_zero] at h
+  rw [← h, LinearEquiv.symm_apply_apply]
+  simp [ExteriorAlgebra.ιMulti_apply]
+
 /-- **The cup product on a torus is the exterior product**: under the equivalences
 `⋀ʲ H¹(Tⁿ; ℤ) ≃ Hʲ(Tⁿ; ℤ)`, the cup product `a ⌣ b` of `a ∈ H^q(Tⁿ; ℤ)` and `b ∈ Hʳ(Tⁿ; ℤ)`
 corresponds to the product, in the exterior algebra on `H¹(Tⁿ; ℤ)`, of the elements corresponding
@@ -310,5 +345,22 @@ theorem coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup (n : ℕ) {q
     LinearEquiv.symm_apply_apply, exteriorPower.coe_wedge]
 
 end ExteriorPower
+
+/-- **A self-map of a torus acts on top cohomology by its determinant on `H¹`.** For every
+continuous map `g` of the torus `Tⁿ = Fin n → ℝ / pℤ` to itself, the pullback `g^*` is
+multiplication on `Hⁿ(Tⁿ; ℤ)` by the determinant of `g^*` on `H¹(Tⁿ; ℤ)`. -/
+theorem singularCohomologyMap_pi_eq_det_smul {n : ℕ}
+    (g : TopCat.of (Fin n → AddCircle p) ⟶ TopCat.of (Fin n → AddCircle p))
+    (x : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) n) :
+    TopCat.singularCohomologyMap g n x =
+      LinearMap.det (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := 𝟙_ (ModuleCat.{0} ℤ)) g 1).hom • x :=
+  -- The general statement is for the `Module ℤ` action of the cohomology object, which agrees
+  -- with the `AddCommGroup` `zsmul` of the statement by `int_smul_eq_zsmul`.
+  (TopCat.singularCohomologyMap_eq_det_smul_of_surjective (singularCup_self_pi p n)
+    ((nonempty_basis_singularCohomology_pi p n 1).some.reindex
+      (finCongr (Nat.choose_one_right n)))
+    (surjective_singularCupExteriorPower_pi p n n) g x).trans (int_smul_eq_zsmul _ _ _)
 
 end AddCircle

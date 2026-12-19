@@ -19,7 +19,8 @@ A continuous function on a product need not be measurable for the product of the
 σ-algebras: that σ-algebra can be smaller than the Borel σ-algebra of the product. Nevertheless,
 a continuous function with values in a metrizable space is product-measurable when both factors
 are σ-compact and the second is Hausdorff, or when the first is σ-compact and the second is compact
-without separation assumptions. Neither factor needs to be second countable.
+without separation assumptions. Neither factor needs to be second countable. In the second case
+the function is also strongly measurable, its range being separable.
 
 We first treat a compact second factor. Currying gives a continuous map into the metrizable
 space of continuous functions on that factor. Its σ-compact range is separable; evaluation on
@@ -32,8 +33,9 @@ In particular, on a σ-compact Hausdorff topological group, the scalar function
 continuous-generator step in measurable convolution arguments, without asserting that group
 multiplication itself is measurable for the product Borel σ-algebra.
 
-We also record `OpensMeasurableSpace.of_prod_left`: if the product `X × Y` with a nonempty second
-factor is an `OpensMeasurableSpace` for the product σ-algebra, then so is `X`.
+The lemmas `OpensMeasurableSpace.of_prod_left` and `OpensMeasurableSpace.of_prod_right` show that
+if the product σ-algebra contains the open sets of `X × Y`, then each factor has measurable open
+sets provided the other factor is nonempty.
 -/
 
 public section
@@ -62,6 +64,22 @@ theorem Continuous.measurable_prod_of_sigmaCompact_of_compact
       (fun y => by fun_prop)
       (fun u => (u : C(Y, E)).continuous.measurable)
   exact heval.comp ((hF.comp measurable_fst).prodMk measurable_snd)
+
+/-- A continuous map from a product to a metrizable space is strongly measurable for the product
+σ-algebra if the first factor is σ-compact and the second is compact: it is measurable, and its
+range is separable since the product is σ-compact. No separation assumption on either factor is
+needed. -/
+theorem Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact
+    {X Y E : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
+    [TopologicalSpace Y] [CompactSpace Y] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace E] [MetrizableSpace E]
+    {f : X × Y → E} (hf : Continuous f) : StronglyMeasurable f := by
+  borelize E
+  refine stronglyMeasurable_iff_measurable_separable.2
+    ⟨hf.measurable_prod_of_sigmaCompact_of_compact, ?_⟩
+  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hf
+  rw [← hcover]
+  exact .iUnion fun n => (hK n).isSeparable
 
 /-- A continuous map from a product of σ-compact spaces to a metrizable space
 is measurable for the product σ-algebra. Only the second factor needs to be Hausdorff. In
@@ -108,3 +126,13 @@ theorem OpensMeasurableSpace.of_prod_left {X Y : Type*} [TopologicalSpace X] [Me
   have : s = (fun x => (x, b)) ⁻¹' (s ×ˢ univ) := by simp
   rw [this]
   exact (hs.prod isOpen_univ).measurableSet.preimage (measurable_prodMk_right)
+
+/-- If the product σ-algebra on `X × Y` contains every open set and `X` is nonempty, then every
+open set of `Y` is measurable. -/
+theorem OpensMeasurableSpace.of_prod_right {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [Nonempty X] [OpensMeasurableSpace (X × Y)] :
+    OpensMeasurableSpace Y := by
+  have : OpensMeasurableSpace (Y × X) :=
+    opensMeasurableSpace_iff_forall_measurableSet.2 fun s hs ↦
+      measurableSet_swap_iff.1 (hs.preimage continuous_swap).measurableSet
+  exact OpensMeasurableSpace.of_prod_left (Y := X)

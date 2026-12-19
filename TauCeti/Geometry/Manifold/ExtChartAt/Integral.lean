@@ -8,7 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Function.Jacobian
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Set integrals over coordinate images of chart pieces
@@ -22,8 +26,10 @@ in the integration of top forms and of densities; when the integrand vanishes al
 outside one preferred chart, the cover sum reduces to that single chart's global integral
 (`TauCeti.sum_setIntegral_image_extChartAt_piece_eq_integral`). Chart coefficients related by the
 absolute Jacobian of the transition map have equal integrals over the two coordinate images of a
-subset of a chart overlap (`TauCeti.setIntegral_image_extChartAt_changeChart`). Only the model
-carries a measurable structure. The coefficients take values in any real normed space.
+subset of a chart overlap (`TauCeti.setIntegral_image_extChartAt_changeChart`). On compact subsets
+of the overlap, integrability transfers across the chart change without a Jacobian factor
+(`TauCeti.integrableOn_image_extChartAt_comp_changeChart`). Only the model carries a measurable
+structure. The coefficients take values in any real normed space.
 
 A coefficient in a preferred chart is integrable when it vanishes off the chart target and at the
 coordinates of the points outside a compact set, and is integrable on the coordinate images of the
@@ -343,6 +349,35 @@ theorem setIntegral_image_extChartAt_changeChart [MeasurableSpace E] [BorelSpace
   · rw [← himage, integrableOn_image_iff_integrableOn_abs_det_fderiv_smul μ hs hderiv hinj]
     exact (integrableOn_congr_fun (fun y hy ↦ hcoef y hy) hs).symm
 
+/-- On a compact subset of a chart overlap, a function locally integrable in the coordinates
+at `β` is integrable after the change to coordinates at `α`. The inverse Jacobian is continuous
+on this compact set, including at boundary and corner points. -/
+theorem integrableOn_image_extChartAt_comp_changeChart [MeasurableSpace E] [BorelSpace E]
+    [IsManifold I 1 M] [FiniteDimensional ℝ E] {α β : M} {D : Set M}
+    {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F}
+    (hs : D ⊆ (extChartAt I α).source ∩ (extChartAt I β).source)
+    (hD : IsCompact D) (hf : LocallyIntegrableOn f (extChartAt I β '' D) μ) :
+    IntegrableOn (f ∘ extChartAt I β ∘ (extChartAt I α).symm) (extChartAt I α '' D) μ := by
+  let g := fun z ↦ |(tangentCoordChange I β α ((extChartAt I β).symm z)).det| • f z
+  have hα := hD.image_of_continuousOn ((continuousOn_extChartAt α).mono
+    (hs.trans inter_subset_left))
+  have hβ := hD.image_of_continuousOn ((continuousOn_extChartAt β).mono
+    (hs.trans inter_subset_right))
+  refine (setIntegral_image_extChartAt_changeChart (g := g) α β hs hα.measurableSet
+    ?_ μ).2.mpr ?_
+  · intro x hx
+    simp only [g, Function.comp_apply, (extChartAt I α).left_inv (hs hx).1,
+      (extChartAt I β).left_inv (hs hx).2, smul_smul]
+    rw [← tangentCoordChange_def, ← ContinuousLinearMap.det, ← abs_mul,
+      det_tangentCoordChange_mul_det_tangentCoordChange (hs hx), abs_one, one_smul]
+  · have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
+    refine (hf.integrableOn_compact_subset subset_rfl hβ).continuousOn_smul
+      (ContinuousLinearMap.continuous_det.comp_continuousOn
+        ((Manifold.contDiffOn_tangentCoordChange (I := I) (n := 0) β α).continuousOn.mono
+          ?_)).abs hβ
+    rintro _ ⟨x, hx, rfl⟩
+    exact (extChartAt I β).mem_symm_trans_source (hs hx).2 (hs hx).1
+
 /-- A nonnegative function continuous on a chart target has positive integral on that target
 for any measure positive on nonempty open sets, if it is integrable there and positive at one
 target point. This also applies at boundary points, since the interior of the target is dense
@@ -352,18 +387,8 @@ theorem setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target
     (hnn : ∀ y, 0 ≤ g y) (hint : IntegrableOn g (extChartAt I α).target μ)
     (hcont : ContinuousOn g (extChartAt I α).target) {y₀ : E}
     (hy₀ : y₀ ∈ (extChartAt I α).target) (hg₀ : 0 < g y₀) :
-    0 < ∫ y in (extChartAt I α).target, g y ∂μ := by
-  rw [setIntegral_pos_iff_support_of_nonneg_ae (Filter.Eventually.of_forall hnn) hint]
-  -- Positivity reaches an open subset of the interior, including from a boundary point.
-  let V := interior (extChartAt I α).target ∩ g ⁻¹' Ioi 0
-  have hV : IsOpen V :=
-    (hcont.mono interior_subset).isOpen_inter_preimage isOpen_interior isOpen_Ioi
-  obtain ⟨U, hUo, hxU, hUg⟩ := mem_nhdsWithin.mp
-    ((hcont.continuousWithinAt hy₀).eventually (lt_mem_nhds hg₀))
-  obtain ⟨z, hzU, hz⟩ := mem_closure_iff.mp
-    (extChartAt_target_subset_closure_interior hy₀) U hUo hxU
-  have hVne : V.Nonempty := ⟨z, hz, hUg ⟨hzU, interior_subset hz⟩⟩
-  refine (hV.measure_pos μ hVne).trans_le (measure_mono fun y hy ↦ ?_)
-  exact ⟨(ne_of_gt hy.2 : g y ≠ 0), interior_subset hy.1⟩
+    0 < ∫ y in (extChartAt I α).target, g y ∂μ :=
+  hcont.setIntegral_pos_of_mem_closure_interior hint (Filter.Eventually.of_forall hnn) hy₀
+    (extChartAt_target_subset_closure_interior hy₀) hg₀
 
 end TauCeti

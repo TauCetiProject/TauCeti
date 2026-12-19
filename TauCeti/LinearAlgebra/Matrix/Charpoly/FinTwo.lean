@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 
 /-!
 # The characteristic polynomial of a `2 × 2` matrix
@@ -38,6 +40,12 @@ The same coefficient reading descends the trace: if the characteristic polynomia
 `f : A →+* F`, then the trace of `M` is the image of some `t : A` with `f t = u + v`. For the
 residue map of a local ring `A`, this is integrality of the trace with residue `u + v`.
 
+Over a field, trace and determinant also decide when the eigenvalues have a prescribed ratio `q`:
+for `q ≠ 0` and determinant `q s`, the characteristic polynomial is `(X - a) (X - q a)` for some
+`a` exactly when `trace ^ 2 = (q + 1) ^ 2 s` and `s` is a square. This is the shape of the
+level-raising condition for modular forms at an auxiliary prime `q`, where the eigenvalues of
+Frobenius at `q` are required to have ratio `q`.
+
 ## Main results
 
 * `TauCeti.Matrix.det_smul_sub_smul_one_fin_two`: the identity displayed above.
@@ -54,9 +62,15 @@ residue map of a local ring `A`, this is integrality of the trace with residue `
   polynomial exactly when they have the same trace and determinant, over any commutative ring.
 * `Matrix.charpolyRev_fin_two`: the reversed characteristic polynomial
   `det (1 - X M) = 1 - trace M X + det M X ^ 2`.
+* `Matrix.mem_aroots_charpoly_iff_fin_two`: `z` is a root of the characteristic polynomial of `M`
+  in a domain exactly when `z ^ 2 - trace M z + det M = 0`.
 * `TauCeti.exists_algebraMap_eq_trace_fin_two`: a `2 × 2` matrix whose characteristic
   polynomial comes from `P` over `A`, where `P` maps to `(X - u) (X - v)` along `f : A →+* F`,
   has trace the image of some `t : A` with `f t = u + v`.
+* `Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two`: over a field and for `q ≠ 0`,
+  a `2 × 2` matrix of determinant `q s` has characteristic polynomial `(X - a) (X - q a)` exactly
+  when `trace ^ 2 = (q + 1) ^ 2 s` and `s` is a square. It is read off from the quadratic
+  criterion `Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff`.
 
 ## Provenance
 
@@ -171,6 +185,17 @@ theorem charpolyRev_fin_two {R : Type*} [CommRing R] (M : Matrix (Fin 2) (Fin 2)
     one_apply_ne one_ne_zero, map_add, map_sub, map_mul]
   ring
 
+open Polynomial in
+/-- An element `z` of a domain `S` is a root of the characteristic polynomial of a `2 × 2` matrix
+`A` over `R` exactly when `z ^ 2 - trace A z + det A = 0`. -/
+theorem mem_aroots_charpoly_iff_fin_two {R S : Type*} [CommRing R] [CommRing S] [IsDomain S]
+    [Algebra R S] (A : Matrix (Fin 2) (Fin 2) R) (z : S) :
+    z ∈ A.charpoly.aroots S ↔
+      z ^ 2 - algebraMap R S A.trace * z + algebraMap R S A.det = 0 := by
+  have := (algebraMap R S).domain_nontrivial
+  rw [mem_aroots', and_iff_right ((charpoly_monic A).map _).ne_zero, charpoly_fin_two]
+  simp
+
 end Matrix
 
 namespace TauCeti
@@ -197,3 +222,21 @@ theorem exists_algebraMap_eq_trace_fin_two {M : Matrix (Fin 2) (Fin 2) K} {P : A
   abel
 
 end TauCeti
+
+namespace Matrix
+
+open Polynomial
+
+variable {K : Type*} [Field K]
+
+/-- A `2 × 2` matrix `A` over a field with `det A = q s` and `q ≠ 0` has characteristic polynomial
+`(X - a) (X - q a)` for some `a`, that is, eigenvalues of ratio `q`, exactly when
+`trace A ^ 2 = (q + 1) ^ 2 s` and `s` is a square. -/
+theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two (A : Matrix (Fin 2) (Fin 2) K)
+    {q s : K} (hq : q ≠ 0) (hA : A.det = q * s) :
+    (∃ a, A.charpoly = (X - C a) * (X - C (q * a))) ↔
+      A.trace ^ 2 = (q + 1) ^ 2 * s ∧ IsSquare s := by
+  rw [← Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff hq, charpoly_fin_two, hA]
+  exact exists_congr fun _ => eq_comm
+
+end Matrix

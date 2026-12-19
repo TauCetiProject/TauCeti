@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowerAlgebra.Exp
 public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
+public import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Base change of divided power algebras
@@ -165,13 +166,13 @@ private theorem coe_decompose_baseChangeEquiv (z : S ⊗[R] DividedPowerAlgebra 
     (DirectSum.decompose (homogeneousSubmodule (R := S) (M := S ⊗[R] M))
         (baseChangeEquiv R M S z) d : DividedPowerAlgebra S (S ⊗[R] M)) =
       baseChangeEquiv R M S
-        (((homogeneousSubmodule (R := R) (M := M) d).subtype ∘ₗ homogeneousProj R M d).baseChange
-          S z) := by
+        (((homogeneousSubmodule (R := R) (M := M) d).subtype ∘ₗ
+          TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S z) := by
   induction z using TensorProduct.inductionOn with
   | tmul s w =>
       rw [LinearMap.baseChange_tmul, baseChangeEquiv_tmul, baseChangeEquiv_tmul,
         DirectSum.decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, coe_decompose_map,
-        LinearMap.comp_apply, Submodule.subtype_apply, homogeneousProj_apply]
+        LinearMap.comp_apply, Submodule.subtype_apply, TauCeti.homogeneousProj_apply]
   | add x y hx hy => simp only [map_add, DirectSum.decompose_add, DirectSum.add_apply,
       Submodule.coe_add, hx, hy]
 
@@ -190,7 +191,8 @@ private def baseChangeHomogeneousForward :
 private def baseChangeHomogeneousInverse :
     homogeneousSubmodule (R := S) (M := S ⊗[R] M) d →ₗ[S]
       S ⊗[R] homogeneousSubmodule (R := R) (M := M) d :=
-  (homogeneousProj R M d).baseChange S ∘ₗ (baseChangeEquiv R M S).symm.toLinearMap ∘ₗ
+  (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S ∘ₗ
+    (baseChangeEquiv R M S).symm.toLinearMap ∘ₗ
     (homogeneousSubmodule (R := S) (M := S ⊗[R] M) d).subtype
 
 /-- **Base change of homogeneous divided powers**: for a commutative `R`-algebra `S`, the base
@@ -214,7 +216,7 @@ def baseChangeHomogeneousEquiv :
         LinearMap.codRestrict_apply, AlgEquiv.toLinearMap_apply, Submodule.subtype_apply,
         AlgEquiv.symm_apply_apply, LinearMap.id_apply]
       rw [← LinearMap.comp_apply (LinearMap.baseChange S _), ← LinearMap.baseChange_comp,
-        homogeneousProj_comp_subtype, LinearMap.baseChange_id, LinearMap.id_apply])
+        TauCeti.homogeneousProj_comp_subtype, LinearMap.baseChange_id, LinearMap.id_apply])
 
 /-- The base change isomorphism of homogeneous pieces is the restriction of `baseChangeEquiv`. -/
 theorem coe_baseChangeHomogeneousEquiv_apply
@@ -248,3 +250,54 @@ theorem baseChangeHomogeneousEquiv_symm_dp_tmul (s : S) (m : M) :
 end Homogeneous
 
 end DividedPowerAlgebra
+
+namespace TauCeti.DividedPowerAlgebra
+
+open _root_.DividedPowerAlgebra
+
+variable (R : Type*) [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M]
+variable (S : Type*) [CommSemiring S] [Algebra R S] (d : ℕ)
+
+/-- Taking a homogeneous component commutes with the extension of scalars. -/
+theorem baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj :
+    (baseChangeHomogeneousEquiv R M S d).toLinearMap ∘ₗ
+        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S =
+      TauCeti.homogeneousProj (homogeneousSubmodule (R := S) (M := S ⊗[R] M)) d ∘ₗ
+        (baseChangeEquiv R M S).toLinearMap := by
+  apply LinearMap.ext
+  intro z
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearMap_apply,
+    coe_baseChangeHomogeneousEquiv_apply, TauCeti.homogeneousProj_apply]
+  rw [coe_decompose_baseChangeEquiv, LinearMap.baseChange_comp, LinearMap.comp_apply]
+
+/-- Scalar extension carries the degree-`d` component of a divided-power monomial
+to the degree-`d` component of the monomial with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] DirectSum.decompose (homogeneousSubmodule (R := R) (M := M))
+          (∏ j, dp R (k j) (m j)) d) =
+      DirectSum.decompose (homogeneousSubmodule (R := S) (M := S ⊗[R] M))
+        (∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j)) d := by
+  have h := LinearMap.congr_fun
+    (baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj R M S d)
+    ((1 : S) ⊗ₜ[R] (∏ j, dp R (k j) (m j)))
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    AlgEquiv.toLinearMap_apply, baseChangeEquiv_tmul, one_smul, TauCeti.homogeneousProj_apply,
+    map_prod, map_apply_dp, TensorProduct.mk_apply] using h
+
+/-- Scalar extension sends a homogeneous divided-power monomial to the monomial
+with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) (hk : ∑ j, k j = d) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] ⟨∏ j, dp R (k j) (m j),
+          prod_dp_mem_homogeneousSubmodule_of_sum_eq m k hk⟩) =
+      ⟨∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j),
+        prod_dp_mem_homogeneousSubmodule_of_sum_eq _ k hk⟩ := by
+  simpa only [decompose_prod_dp m k hk,
+    decompose_prod_dp (fun j ↦ (1 : S) ⊗ₜ[R] m j) k hk] using
+    baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp R M S d m k
+
+end TauCeti.DividedPowerAlgebra

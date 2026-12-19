@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Category
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+public import TauCeti.AlgebraicGeometry.Curves.Stability
+public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 
 /-!
 # The identity of the projective line as a prestable map
@@ -23,7 +25,8 @@ the source curve (`TauCeti.AlgebraicGeometry.PrestableMap.autConstMulEquiv`).
 Over a field, the identity of `ℙ¹_k` with no markings is a stable map although its pointed source
 is not a stable curve: it contracts no component. The constant map from the same source is not
 stable, since its only component has log-canonical degree `-2`, while the constant map from
-`(ℙ¹_k; 0, 1, ∞)` is stable.
+`(ℙ¹_k; 0, 1, ∞)` is stable. Over an algebraically closed field, the source `ℙ¹_k` is not even a
+semistable curve (`AlgebraicGeometry.Scheme.IsSemistableCurve`), since its genus is zero.
 -/
 
 public section
@@ -138,5 +141,18 @@ example : (PrestableMap.const (projectiveLineZeroOneInfinity (k := k)) (infinity
     (infinitySection_over k)).IsStableMap :=
   (PrestableMap.isStableMap_const_iff_of_iso_projectiveLine _ (Iso.refl _)
     (Category.id_comp _) _ _).2 le_rfl
+
+/-- **The projective line is not a semistable curve**, hence not a stable curve: its genus is
+zero. -/
+theorem not_isSemistableCurve_projectiveLine [IsAlgClosed k] :
+    ¬ (projectiveLine k).IsSemistableCurve k := by
+  rw [Scheme.isSemistableCurve_iff_of_smoothLocus_eq_top (Scheme.Hom.smoothLocus_eq_top _),
+    ← Scheme.genus_def k, genus_eq_zero]
+  omega
+
+/-- **The source of the identity `ℙ¹_k → ℙ¹_k` is not a stable curve**, although the identity is
+a stable map. -/
+example [IsAlgClosed k] : ¬ (projectiveLine k).IsStableCurve k :=
+  fun h ↦ not_isSemistableCurve_projectiveLine h.isSemistableCurve
 
 end TauCeti.Examples.StableMapsProjectiveLine

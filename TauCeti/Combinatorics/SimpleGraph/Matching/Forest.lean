@@ -8,6 +8,11 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Charpoly
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Forest
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Matchings in forests
@@ -18,6 +23,15 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.Charpoly
   matching.
 - `SimpleGraph.IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial`: for a finite forest, the
   characteristic polynomial of the adjacency matrix equals its matching polynomial.
+- `SimpleGraph.charpoly_adjMatrix_eq_matchingPolynomial_iff`: conversely, equality holds only for
+  forests.
+- `SimpleGraph.IsAcyclic.count_zero_adjSpectrum`: for a forest, `0` has multiplicity `n - 2ν` in
+  the adjacency spectrum, stated as `count 0 + 2ν = n` in `ℕ∞`.
+- `SimpleGraph.IsAcyclic.det_adjMatrix`: for a forest, `det A = (-1)^(n/2)` if it has a perfect
+  matching and `det A = 0` otherwise, over every commutative ring.
+- `SimpleGraph.IsAcyclic.norm_le_of_isRoot_matchingPolynomial`: if every vertex of a forest has
+  degree at most `d` and `d ≥ 2`, every root `x` of its matching polynomial, in any normed field,
+  satisfies `‖x‖ ≤ 2 √(d - 1)`.
 
 Consequently identities about the matching polynomial of a tree can be studied using its
 adjacency eigenvalues. No connectedness or nonemptiness is required.
@@ -29,6 +43,13 @@ average is already the unsigned characteristic polynomial.
 
 * C. D. Godsil, *Algebraic matching theory*, Electron. J. Combin. 2 (1995), #R8, §1.
 * D. A. Spielman, *Spectral Graph Theory*, Lecture 26 (2018), Theorem 26.3.2.
+* R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer 2014, Lemma 3.32, p. 42.
+* A. W. Marcus, D. A. Spielman, N. Srivastava, *Interlacing families I: bipartite Ramanujan graphs
+  of all degrees*, Ann. of Math. 182 (2015), Theorem 3.2, for the root bound `2 √(d - 1)`.
+
+The nullity is adapted from lean-ASGT, <https://github.com/bjbraams/lean-ASGT>,
+file `ASGT/GraphPolynomials/Matching.lean` (`IsAcyclic.count_zero_adjSpectrum`), where
+the matching number is a natural number defined through finsets of edges.
 -/
 
 public section
@@ -74,5 +95,60 @@ theorem IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial (hG : G.IsAcyclic) :
     simp
   apply mul_left_cancel₀ hn
   simpa [Polynomial.smul_eq_C_mul] using h
+
+/-- **The forest theorem.** The adjacency characteristic polynomial of a finite graph is its
+matching polynomial exactly when the graph is a forest. -/
+theorem charpoly_adjMatrix_eq_matchingPolynomial_iff :
+    (G.adjMatrix ℤ).charpoly = G.matchingPolynomial ↔ G.IsAcyclic :=
+  ⟨fun h ↦ not_not.1 fun hG ↦ charpoly_adjMatrix_ne_matchingPolynomial hG h,
+    IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial⟩
+
+/-- **The nullity of a forest.** For a forest on `n` vertices with matching number `ν`, the
+eigenvalue `0` has multiplicity `n - 2ν` in the adjacency spectrum; stated in `ℕ∞` without
+subtraction. -/
+theorem IsAcyclic.count_zero_adjSpectrum (hG : G.IsAcyclic) :
+    (G.adjSpectrum.count 0 : ℕ∞) + 2 * G.matchingNum = Fintype.card V := by
+  rw [G.adjSpectrum_eq_roots, hG.charpoly_adjMatrix_eq_matchingPolynomial, count_roots,
+    ← map_zero (Int.castRingHom ℝ), ← eq_rootMultiplicity_map Int.cast_injective,
+    rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_matchingPolynomial,
+    Nat.card_eq_fintype_card]
+
+open Classical in
+/-- **The determinant of a forest.** For a forest on `n` vertices, the determinant of the
+adjacency matrix over any commutative ring is `(-1)^(n/2)` if the forest has a perfect matching,
+and `0` otherwise. -/
+theorem IsAcyclic.det_adjMatrix {R : Type*} [CommRing R] (hG : G.IsAcyclic) :
+    (G.adjMatrix R).det =
+      if ∃ M : G.Subgraph, M.IsPerfectMatching then (-1) ^ (Fintype.card V / 2) else 0 := by
+  -- Over `ℤ`: `det A = (-1)^n χ(0)` and `χ = μ`, whose constant term counts perfect matchings.
+  have hZ : (G.adjMatrix ℤ).det =
+      if ∃ M : G.Subgraph, M.IsPerfectMatching then (-1) ^ (Fintype.card V / 2) else 0 := by
+    rw [Matrix.det_eq_sign_charpoly_coeff, hG.charpoly_adjMatrix_eq_matchingPolynomial,
+      coeff_zero_matchingPolynomial, Nat.card_eq_fintype_card]
+    split_ifs with h
+    · obtain ⟨M, hM⟩ := h
+      have h1 : {M : G.Subgraph | M.IsPerfectMatching}.ncard = 1 := Set.ncard_eq_one.2
+        ⟨M, Set.eq_singleton_iff_unique_mem.2 ⟨hM, fun N hN ↦ hG.eq_of_isPerfectMatching hN hM⟩⟩
+      rw [h1, hM.even_card.neg_one_pow, Nat.cast_one, mul_one, one_mul]
+    · have h0 : {M : G.Subgraph | M.IsPerfectMatching} = ∅ :=
+        Set.eq_empty_of_forall_notMem fun M hM ↦ h ⟨M, hM⟩
+      rw [h0, Set.ncard_empty, Nat.cast_zero, mul_zero, mul_zero]
+  rw [← G.adjMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det, hZ]
+  split_ifs <;> simp
+
+omit [DecidableEq V] in
+/-- **The root bound for forests.** If every vertex of a finite forest has degree at most `d` and
+`d ≥ 2`, every root `x` of its matching polynomial in a normed field satisfies
+`‖x‖ ≤ 2 √(d - 1)`. The roots are the adjacency eigenvalues, which
+`SimpleGraph.IsAcyclic.norm_le_of_adjMatrix_mulVec_eq_smul` bounds. -/
+theorem IsAcyclic.norm_le_of_isRoot_matchingPolynomial {𝕜 : Type*} [NormedField 𝕜]
+    (hG : G.IsAcyclic) {d : ℕ} (hd : 2 ≤ d) (hdeg : ∀ v, G.degree v ≤ d) {x : 𝕜}
+    (hx : (G.matchingPolynomial.map (Int.castRingHom 𝕜)).IsRoot x) :
+    ‖x‖ ≤ 2 * √((d : ℝ) - 1) := by
+  classical
+  rw [← hG.charpoly_adjMatrix_eq_matchingPolynomial, ← Matrix.charpoly_map, adjMatrix_map,
+    Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul] at hx
+  obtain ⟨z, hz, hAz⟩ := hx
+  exact hG.norm_le_of_adjMatrix_mulVec_eq_smul hd hdeg hz hAz
 
 end SimpleGraph

@@ -8,7 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -44,6 +47,8 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 * `IsDedekindDomain.FiniteAdeleRing.isOpenEmbedding_integralGL`: it is an open embedding.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff`: a matrix of `GL_n(Ô)`
   carries a vector to an integral vector exactly when the vector is integral.
+* `IsDedekindDomain.FiniteAdeleRing.comap_piIntegralAdeles_eq_of_mem_range_integralGL`: a matrix
+  of `GL_n(Ô)` carries the integral vectors `Ôⁱ` onto themselves.
 * `IsDedekindDomain.FiniteAdeleRing.mem_range_mapGL_of_det_eq_one`: a matrix in `GL_n(K)` of
   determinant `1` whose entries are integral at every finite place comes from `SL_n(R)`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_map_integralGL_iff`: entrywise membership in the image of
@@ -62,6 +67,18 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   local integral matrices in `∏_v GL_n(𝒪_v)` into a global matrix in the range of `integralGL`.
 * `IsDedekindDomain.FiniteAdeleRing.det_integralGL`,
   `IsDedekindDomain.FiniteAdeleRing.map_det_map_integralGL`: compatibility with determinants.
+* `Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem`: the determinant
+  of a saturating matrix of `g` is a local unit at every place where `g` is integral.
+
+## Attribution
+
+`Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem` adapts
+`New.IsSaturating.v_det_saturatingElem` and its application in
+`New.Parameters.norm_finMultiplier_eq_one` from
+`src/Lib/Weil/Construction/FiniteMultiplier.lean` and
+`src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of
+[grh-lean at `72fead1`](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026
+Anthropic, PBC).
 -/
 
 public section
@@ -95,6 +112,14 @@ theorem integralGL_apply (g : GL ι (integralAdeles R K)) (i j : ι) :
     (integralGL K ι g : Matrix ι ι 𝔸ᶠ[R, K]) i j =
       (g : Matrix ι ι (integralAdeles R K)) i j :=
   (rfl)
+
+/-- The image of an integral matrix is the matrix with the same entries, read in `𝔸_f`. Not a
+`simp` lemma: `integralGL_apply` already computes the entries. -/
+theorem coe_integralGL (g : GL ι (integralAdeles R K)) :
+    (integralGL K ι g : Matrix ι ι 𝔸ᶠ[R, K]) =
+      (g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom := by
+  ext i j
+  simp
 
 /-- The entries of the inverse of the image of an integral matrix. -/
 @[simp]
@@ -142,6 +167,17 @@ theorem forall_mulVec_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]}
     (∀ i, ((g : Matrix ι ι 𝔸ᶠ[R, K]) *ᵥ v) i ∈ integralAdeles R K) ↔
       ∀ i, v i ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.forall_mulVec_mem_iff hg
+
+/-- **Integral matrices preserve the lattice `Ôⁱ`.** For `g ∈ GL_n(Ô)`, the preimage of the
+integral vectors `Ôⁱ` (`piIntegralAdeles R K ι`) under `g` is `Ôⁱ` itself: a vector is integral
+exactly when its image under `g` is. -/
+theorem comap_piIntegralAdeles_eq_of_mem_range_integralGL {g : GL ι 𝔸ᶠ[R, K]}
+    (hg : g ∈ (integralGL K ι).range) :
+    (piIntegralAdeles R K ι).comap (g : Matrix ι ι 𝔸ᶠ[R, K]).mulVecLin.toAddMonoidHom =
+      piIntegralAdeles R K ι := by
+  ext a
+  rw [mem_comap_piIntegralAdeles, forall_mulVec_mem_integralAdeles_iff hg,
+    mem_piIntegralAdeles]
 
 /-- A matrix in `GL_n(K)` of determinant `1` whose entries are integral at every finite place,
 that is whose diagonal images in `𝔸_f` lie in `Ô`, comes from `SL_n(R)`. -/
@@ -273,5 +309,37 @@ theorem ofLocalIntegralGL_mem_range_integralGL
     (k : ∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K)) :
     ofLocalIntegralGL K ι k ∈ (integralGL K ι).range :=
   ⟨_, rfl⟩
+
+/-- If every entry of `g ∈ GL_n(𝔸_f)` is integral at a finite place `v`, then the determinant of
+any saturating matrix `u` of `g` is a local unit at `v`. -/
+theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem
+    {g u : GL ι 𝔸ᶠ[R, K]} (hu : Matrix.GeneralLinearGroup.IsSaturating (integralAdeles R K) g u)
+    {v : HeightOneSpectrum R}
+    (hg : ∀ i j, ((g : Matrix ι ι 𝔸ᶠ[R, K]) i j) v ∈ v.adicCompletionIntegers K) :
+    Valued.v ((Matrix.GeneralLinearGroup.det u : 𝔸ᶠ[R, K]) v) = 1 := by
+  let f : 𝔸ᶠ[R, K] →+* v.adicCompletion K := proj K v
+  have hf (x : 𝔸ᶠ[R, K]) : f x = x v := proj_apply v x
+  -- Fix the `Algebra ℤ` instance on `v.adicCompletion K` to `Ring.toIntAlgebra` so
+  -- `subalgebraOfSubring` and `IsSaturating` agree instead of synthesizing
+  -- `HeightOneSpectrum.instAlgebraAdicCompletion`.
+  let : Algebra ℤ (v.adicCompletion K) := Ring.toIntAlgebra _
+  let S := subalgebraOfSubring (v.adicCompletionIntegers K).toSubring
+  have hu' : Matrix.GeneralLinearGroup.IsSaturating S
+      (Matrix.GeneralLinearGroup.map f g) (Matrix.GeneralLinearGroup.map f u) :=
+    hu.map f fun x hx ↦ by
+      rw [hf, mem_subalgebraOfSubring]
+      exact mem_integralAdeles.1 hx v
+  have hg' : ((Matrix.GeneralLinearGroup.map f g : GL ι (v.adicCompletion K)) :
+      Matrix ι ι (v.adicCompletion K)) ∈ S.matrix :=
+    Subalgebra.mem_matrix.2 fun i j ↦ by
+      rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.map_apply, hf, mem_subalgebraOfSubring]
+      exact hg i j
+  obtain ⟨k, hk⟩ := (Matrix.GeneralLinearGroup.isSaturating_one_of_mem hg').exists_eq_mul_map hu'
+  rw [one_mul] at hk
+  let e : S →+* v.adicCompletionIntegers K :=
+    S.val.toRingHom.codRestrict (v.adicCompletionIntegers K) fun x ↦
+      mem_subalgebraOfSubring.1 x.property
+  rw [← hf, ← Matrix.GeneralLinearGroup.val_det_map, hk, Matrix.GeneralLinearGroup.val_det_map]
+  exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 (k.det.isUnit.map e)
 
 end IsDedekindDomain.FiniteAdeleRing

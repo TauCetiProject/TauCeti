@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 
 /-!
 # The tangent Lie algebra of the general linear group
@@ -66,46 +67,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 universe u w
 
 noncomputable section
-
-/-- The first-order matrix `1 + εX` over the dual numbers. -/
-private noncomputable def dualMatrix {C : Type*} [CommRing C] {n : ℕ}
-    (X : Matrix (Fin n) (Fin n) C) : Matrix (Fin n) (Fin n) (DualNumber C) :=
-  fun i j ↦ inl ((1 : Matrix (Fin n) (Fin n) C) i j) + inr (X i j)
-
-private theorem dualMatrix_mul_neg {C : Type*} [CommRing C] {n : ℕ}
-    (X : Matrix (Fin n) (Fin n) C) : dualMatrix X * dualMatrix (-X) = 1 := by
-  apply Matrix.ext
-  intro i j
-  -- Expose matrix multiplication so the two dual-number components can be computed separately.
-  change (∑ x, dualMatrix X i x * dualMatrix (-X) x j) =
-    (1 : Matrix (Fin n) (Fin n) (DualNumber C)) i j
-  apply TrivSqZeroExt.ext
-  · simp only [dualMatrix, fst_sum, fst_mul, fst_add, fst_inl, fst_inr, add_zero]
-    classical simp [Matrix.one_apply]
-    split_ifs <;> simp
-  · simp only [dualMatrix, snd_sum, snd_mul, fst_add, fst_inl, fst_inr, snd_add,
-      snd_inl, snd_inr, add_zero, zero_add]
-    classical simp [Matrix.one_apply, Finset.sum_add_distrib]
-    split_ifs <;> simp
-
-private theorem dualMatrix_neg_mul {C : Type*} [CommRing C] {n : ℕ}
-    (X : Matrix (Fin n) (Fin n) C) : dualMatrix (-X) * dualMatrix X = 1 := by
-  simpa only [neg_neg] using dualMatrix_mul_neg (-X)
-
-/-- The invertible dual-number matrix with value `1 + εX` and inverse `1 - εX`. -/
-private noncomputable def dualMatrixGeneralLinear {C : Type*} [CommRing C] {n : ℕ}
-    (X : Matrix (Fin n) (Fin n) C) : Matrix.GeneralLinearGroup (Fin n) (DualNumber C) where
-  val := dualMatrix X
-  inv := dualMatrix (-X)
-  val_inv := dualMatrix_mul_neg X
-  inv_val := dualMatrix_neg_mul X
-
-@[simp]
-private theorem dualMatrixGeneralLinear_apply {C : Type*} [CommRing C] {n : ℕ}
-    (X : Matrix (Fin n) (Fin n) C) (i j : Fin n) :
-    dualMatrixGeneralLinear X i j =
-      inl ((1 : Matrix (Fin n) (Fin n) C) i j) + inr (X i j) :=
-  rfl
 
 variable {R : Type u} [CommRing R] {B : Type w} [CommRing B] [Algebra R B]
 variable (n : ℕ)
@@ -197,39 +158,6 @@ private theorem tangentPoint_matrix_fst (d : Derivation R (H (R := R) n)
       (Bialgebra.CounitAlgebra R (H (R := R) n) B)) i j
   exact hij
 
-/-- A dual-number matrix whose classical part is the identity has determinant with first-order
-part equal to the trace of its infinitesimal part. -/
-private theorem snd_det_eq_trace_of_fst_eq_one {C : Type*} [CommRing C] {n : ℕ}
-    (M : Matrix (Fin n) (Fin n) (DualNumber C))
-    (hM : M.map fst = 1) :
-    snd (Matrix.det M) = Matrix.trace (M.map snd) := by
-  classical
-  let X : Matrix (Fin n) (Fin n) C := M.map snd
-  let X' : Matrix (Fin n) (Fin n) (DualNumber C) := X.map inl
-  have hmatrix : M = 1 + (inr (1 : C) : DualNumber C) • X' := by
-    apply Matrix.ext
-    intro i j
-    rw [← TrivSqZeroExt.inl_fst_add_inr_snd_eq (M i j)]
-    have hMij := congr_fun (congr_fun hM i) j
-    rw [Matrix.map_apply] at hMij
-    rw [hMij]
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, X', X,
-      Matrix.one_apply, apply_ite, inl_one, inl_zero, inr_mul_inl, op_smul_eq_smul, mul_one]
-  calc
-    snd (Matrix.det M) =
-        snd (Matrix.det (1 + (inr (1 : C) : DualNumber C) • X')) := by rw [hmatrix]
-    _ = Matrix.trace X := by
-      rw [Matrix.det_one_add_smul]
-      simp only [DualNumber.inr_eq_smul_eps, one_smul, DualNumber.eps_pow_two, mul_zero,
-        add_zero, snd_add, snd_one, snd_mul, DualNumber.snd_eps, smul_eq_mul, mul_one,
-        DualNumber.fst_eps, MulOpposite.op_zero, zero_smul, zero_add]
-      simp only [Matrix.trace, Matrix.diag_apply]
-      rw [fst_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      simp only [X', Matrix.map_apply, fst_inl]
-    _ = Matrix.trace (M.map snd) := by simp only [X]
-
 /-- **The differential of the determinant on `GLₙ` is matrix trace.** Evaluating a tangent
 derivation on the generic determinant, then identifying its counit-valued coefficient with `B`,
 equals the trace of its tangent matrix. -/
@@ -283,21 +211,13 @@ private theorem tangentMatrix_injective :
       exact congr_fun (congr_fun hde i) j
   exact congrArg Multiplicative.toAdd htag
 
-private theorem dualMatrixGeneralLinear_map_fst {C : Type*} [CommRing C] [Algebra R C]
-    (X : Matrix (Fin n) (Fin n) C) :
-    Matrix.GeneralLinearGroup.map (fstHom R C C).toRingHom
-        (dualMatrixGeneralLinear X) = 1 := by
-  apply Matrix.GeneralLinearGroup.ext
-  intro i j
-  simp [dualMatrixGeneralLinear_apply]
-
 private theorem tangentMatrix_surjective :
     Function.Surjective (tangentMatrix (R := R) (B := B) n) := by
   intro X
   let C := Bialgebra.CounitAlgebra R (H (R := R) n) B
   let X' : Matrix (Fin n) (Fin n) C := fun i j ↦
     (Bialgebra.CounitAlgebra.algEquivSelf R (H (R := R) n) B).symm (X i j)
-  let g : Matrix.GeneralLinearGroup (Fin n) (DualNumber C) := dualMatrixGeneralLinear X'
+  let g : Matrix.GeneralLinearGroup (Fin n) (DualNumber C) := firstOrderMatrix 1 X'
   let q : WithConv (H (R := R) n →ₐ[R] DualNumber C) :=
     (pointsMulEquiv (R := R) n).symm g
   have hq : q ∈ tangentKer R (H (R := R) n) B := by
@@ -306,7 +226,7 @@ private theorem tangentMatrix_surjective :
     apply (pointsMulEquiv (R := R) n).injective
     rw [pointsMulEquiv_mapValue]
     simp only [q, MulEquiv.apply_symm_apply, map_one]
-    exact dualMatrixGeneralLinear_map_fst (R := R) n X'
+    exact glDualNumberReduction_firstOrderMatrix 1 X'
   let d := ((derivationMulEquivTangentKer R (H (R := R) n) B).symm ⟨q, hq⟩).toAdd
   refine ⟨d, ?_⟩
   ext i j
@@ -320,8 +240,7 @@ private theorem tangentMatrix_surjective :
       (snd ((pointsMulEquiv (R := R) n q) i j)) = X i j
   -- Unfold the chosen point through the inverse of the point equivalence.
   rw [show pointsMulEquiv (R := R) n q = g from MulEquiv.apply_symm_apply _ g]
-  rw [dualMatrixGeneralLinear_apply]
-  simp only [snd_add, snd_inl, snd_inr, zero_add]
+  rw [coe_firstOrderMatrix, Units.val_one, mul_one, snd_dualNumberMatrix_apply]
   exact (Bialgebra.CounitAlgebra.algEquivSelf R (H (R := R) n) B).apply_symm_apply _
 
 /-- **The tangent space at the identity of `GLₙ` is the full matrix algebra.** The equivalence

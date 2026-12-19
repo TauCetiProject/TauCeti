@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenspace
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 
 /-!
@@ -24,8 +24,11 @@ quantum factorial or assuming the Hecke quadratic equation for `a`. In particula
 valid at singular parameters. The PBW coefficient formula records that each element of the
 set product occurs exactly once.
 
-For tableau straightening, this identity is combined with the identification of the belt terms
-and the inclusion of the belt symmetrizer in a strictly higher shape ideal.
+At a root of the Hecke quadratic, the shuffle product also retains the right eigenvalue
+equations for row generators distant from the belt. The final factorization theorem therefore
+retains these outside row factors in a larger parabolic symmetrizer, without dividing by a
+quantum factorial. Identifying these terms with strictly higher Murphy shapes is a further
+straightening step.
 
 ## References
 
@@ -122,3 +125,47 @@ theorem parabolicEigenSum_mul_sum_mem_span [Finite (cs.parabolic K)] (a : R) :
   exact TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span rfl)
 
 end TauCeti.TypeAHeckeAlgebra
+
+namespace CoxeterSystem
+
+open TauCeti.TypeAHeckeAlgebra
+
+variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ} {W : Type*} [Group W]
+  (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) (J K : Set (Fin (n - 1)))
+  [Finite (cs.parabolic J)]
+  [Fintype {v : cs.parabolic K // ∀ i ∈ J, ¬ cs.IsLeftDescent (v : W) i}]
+
+/-- A Garnir shuffle retains the row factors supported away from the belt. More generally,
+if every generator of `L` is either in `K` or in `J` and distant from `K`, the row shuffle
+product is a left multiple of `C_L(a)`. This holds integrally for either Hecke root. -/
+theorem exists_mul_parabolicEigenSum_eq_parabolicEigenSum_mul_sum
+    [Finite (cs.parabolic K)] (L : Set (Fin (n - 1))) [Finite (cs.parabolic L)]
+    {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
+    (hL : ∀ i ∈ L, i ∈ K ∨ i ∈ J ∧
+      ∀ j ∈ K, (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i) :
+    ∃ z, z * parabolicEigenSum cs L a =
+      parabolicEigenSum (q := q) cs J a *
+        (∑ y : {v : cs.parabolic K // ∀ i ∈ J, ¬ cs.IsLeftDescent (v : W) i},
+          a ^ cs.length (y.val : W) • Tw q cs y.val) := by
+  classical
+  let _ := Fintype.ofFinite (cs.parabolic J)
+  apply exists_mul_parabolicEigenSum_of_forall_mul_T_eq_smul cs
+  intro i hi
+  rcases hL i hi with hiK | ⟨hiJ, hiK⟩
+  · rw [parabolicEigenSum_mul_sum_eq_sum_mul_parabolicEigenSum,
+      mul_assoc, parabolicEigenSum_mul_T cs K ha hiK, mul_smul_comm]
+  · have hc : Commute (T (R := R) q i)
+        (∑ y : {v : cs.parabolic K // ∀ j ∈ J, ¬ cs.IsLeftDescent (v : W) j},
+          a ^ cs.length (y.val : W) • Tw q cs y.val) := by
+      apply Commute.sum_right
+      intro y _
+      apply Commute.smul_right
+      have hmem := Tw_mem_parabolic (q := q) cs y.val.property
+      rw [parabolic_def] at hmem
+      apply Algebra.commute_of_mem_adjoin_of_forall_mem_commute hmem
+      rintro _ ⟨j, hj, rfl⟩
+      exact commute_T (hiK j hj)
+    rw [mul_assoc, ← hc.eq, ← mul_assoc, parabolicEigenSum_mul_T cs J ha hiJ,
+      smul_mul_assoc]
+
+end CoxeterSystem

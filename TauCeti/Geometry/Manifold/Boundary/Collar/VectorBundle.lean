@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TotallyReal.Trivialization
 public import TauCeti.Topology.VectorBundle.RealForm
 public import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -58,15 +59,22 @@ private theorem exists_uniformDepth {N : Type*} [TopologicalSpace N] [CompactSpa
     (hzero : ∀ y, (y, normalIioOpensZero zero_lt_one) ∈ U) :
     ∃ ε : ℝ, 0 < ε ∧ ε < 1 ∧ ∀ y (t : normalIioOpens 1),
       t.val.val 0 < ε → (y, t) ∈ U := by
-  have htube : U ∈ (𝓝ˢ (univ : Set N)) ×ˢ 𝓝 (normalIioOpensZero zero_lt_one) :=
-    isCompact_univ.mem_nhdsSet_prod_of_forall fun y _ ↦ by
-      rw [← nhds_prod_eq]
-      exact hU.mem_nhds (hzero y)
-  obtain ⟨W, hW, V, hV, hWV⟩ := Filter.mem_prod_iff.mp htube
-  obtain ⟨O, hOV, hOo, h0O⟩ := mem_nhds_iff.mp hV
-  obtain ⟨δ, hδ, hδ1, hδO⟩ := exists_forall_mem_of_normalIioOpensZero_mem zero_lt_one hOo h0O
-  refine ⟨δ, hδ, hδ1, fun y t ht ↦ ?_⟩
-  exact hWV ⟨subset_of_mem_nhdsSet hW (mem_univ y), hOV (hδO t ht)⟩
+  let e := homeomorphNormalIioOpens 1
+  let g : N × Ico (0 : ℝ) 1 → N × normalIioOpens 1 := Prod.map id e.symm
+  have hg : Continuous g := continuous_id.prodMap e.symm.continuous
+  have hzero' : range (fun y : N => (y, (0 : Ico (0 : ℝ) 1))) ⊆ g ⁻¹' U := by
+    rintro _ ⟨y, rfl⟩
+    simpa [g, e] using hzero y
+  obtain ⟨ε, hε, hε1, hεU⟩ :=
+    (TauCeti.isCollar_prodMkLeft (N := N)).exists_collarPart_subset
+      (hU.preimage hg) hzero'
+  refine ⟨ε / 2, half_pos hε, (half_lt_self hε).trans_le hε1, ?_⟩
+  intro y t ht
+  have htε : (e t : ℝ) < ε := by
+    simpa only [e, coe_homeomorphNormalIioOpens] using
+      ht.trans (half_lt_self hε)
+  have hp : g (y, e t) ∈ U := hεU (TauCeti.mem_collarPart_iff.mpr ⟨(y, e t), htε, rfl⟩)
+  simpa [g] using hp
 
 
 
@@ -137,14 +145,13 @@ local instance depthSigmaCompact (ε : ℝ) : SigmaCompactSpace (normalIioOpens 
     ChartedSpace.locallyCompactSpace (EuclideanHalfSpace 1) (normalIioOpens ε)
   infer_instance
 
-
-
+variable (n M) in
 omit [IsManifold (𝓡∂ (n + 1)) ∞ M] [T2Space ↥((𝓡∂ (n + 1)).boundary M)]
   [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)] in
-private def sourceBase (c : SmoothCollar n ∞ M) (ε : ℝ) :
+private def sourceBase (ε : ℝ) :
     C^∞⟮(𝓡 n).prod (𝓡∂ 1), ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens ε;
       𝓡∂ (n + 1), M⟯ :=
-  ⟨fun p ↦ (p.1 : M), c.contMDiff_subtypeVal_boundary.comp contMDiff_fst⟩
+  ⟨fun p ↦ (p.1 : M), TauCeti.contMDiff_subtypeVal_boundary.comp contMDiff_fst⟩
 
 omit [IsManifold (𝓡∂ (n + 1)) ∞ M] [T2Space ↥((𝓡∂ (n + 1)).boundary M)]
   [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)] in
@@ -175,7 +182,7 @@ section FibreContinuity
 variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
 
 private theorem exists_admissibleMap (c : SmoothCollar n ∞ M) :
-    let b₀ := sourceBase c 1
+    let b₀ := sourceBase n M 1
     let b₁ : C^∞⟮(𝓡 n).prod (𝓡∂ 1),
       ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1; 𝓡∂ (n + 1), M⟯ := ⟨c, c.contMDiff⟩
     ∃ A : ∀ p, ((b₀ : _ → M) *ᵖ V) p →L[ℝ] ((b₁ : _ → M) *ᵖ V) p,
@@ -184,7 +191,7 @@ private theorem exists_admissibleMap (c : SmoothCollar n ∞ M) :
       (∀ p v, A p (Complex.I • v) = Complex.I • A p v) ∧
       ∀ p, p.2 = normalIioOpensZero one_pos → ∀ h : b₀ p = b₁ p,
         ∀ v, A p v = cast (congrArg V h) v := by
-  let b₀ := sourceBase c 1
+  let b₀ := sourceBase n M 1
   let b₁ : C^∞⟮(𝓡 n).prod (𝓡∂ 1),
       ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1; 𝓡∂ (n + 1), M⟯ := ⟨c, c.contMDiff⟩
   let D := {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
@@ -203,7 +210,7 @@ private theorem exists_admissibleMap (c : SmoothCollar n ∞ M) :
   exact ⟨A, hA, fun p v ↦ hI p Complex.I v, hcast⟩
 
 private theorem exists_invertibleMap (c : SmoothCollar n ∞ M) :
-    let b₀ := sourceBase c 1
+    let b₀ := sourceBase n M 1
     let b₁ : C^∞⟮(𝓡 n).prod (𝓡∂ 1),
       ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1; 𝓡∂ (n + 1), M⟯ := ⟨c, c.contMDiff⟩
     ∃ A : ∀ p, ((b₀ : _ → M) *ᵖ V) p →L[ℝ] ((b₁ : _ → M) *ᵖ V) p,
@@ -216,7 +223,7 @@ private theorem exists_invertibleMap (c : SmoothCollar n ∞ M) :
         t.val.val 0 < ε → (A (y, t)).IsInvertible := by
   let P := ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1
   let IP := (𝓡 n).prod (𝓡∂ 1)
-  let b₀ := sourceBase c 1
+  let b₀ := sourceBase n M 1
   let b₁ : C^∞⟮IP, P; 𝓡∂ (n + 1), M⟯ := ⟨c, c.contMDiff⟩
   obtain ⟨A, hA, hI, hZ⟩ := exists_admissibleMap F V c
   -- Keep the two native pullback families explicit when using the returned Hom section.
@@ -240,12 +247,12 @@ private theorem exists_invertibleMap (c : SmoothCollar n ∞ M) :
   exact ⟨A, hA, hI, hZ, exists_uniformDepth hU hUZ⟩
 
 private def comparisonOfEquiv (c : SmoothCollar n ∞ M) (ε : ℝ) (h0 : 0 < ε) (h1 : ε < 1)
-    (e : ∀ p, ((sourceBase c ε : _ → M) *ᵖ V) p ≃L[ℝ]
+    (e : ∀ p, ((sourceBase n M ε : _ → M) *ᵖ V) p ≃L[ℝ]
       ((targetBase c h1 : _ → M) *ᵖ V) p)
     (hComm : ∀ p v, e p (Complex.I • v) = Complex.I • e p v)
     (hE : ContMDiff (((𝓡 n).prod (𝓡∂ 1)).prod 𝓘(ℝ, F))
       (((𝓡 n).prod (𝓡∂ 1)).prod 𝓘(ℝ, F)) ∞
-      (fun v : TotalSpace F ((sourceBase c ε : _ → M) *ᵖ V) ↦
+      (fun v : TotalSpace F ((sourceBase n M ε : _ → M) *ᵖ V) ↦
         TotalSpace.mk' F (E := (targetBase c h1 : _ → M) *ᵖ V) v.proj (e v.proj v.snd)))
     (hzero : ∀ (y : ↥((𝓡∂ (n + 1)).boundary M)) (v : V (y : M)),
       TotalSpace.mk' F (E := V) (targetBase c h1 (y, normalIioOpensZero h0))
@@ -270,7 +277,7 @@ private def comparisonOfEquiv (c : SmoothCollar n ∞ M) (ε : ℝ) (h0 : 0 < ε
     -- Expand the comparison field to the native bundle diffeomorphism so its public
     -- evaluation law applies to these explicitly typed pullback total spaces.
     change (TauCeti.bundleDiffeomorph e hE).symm ⟨p, v⟩ =
-      TotalSpace.mk' F (E := (sourceBase c ε : _ → M) *ᵖ V) p ((T p).symm v)
+      TotalSpace.mk' F (E := (sourceBase n M ε : _ → M) *ᵖ V) p ((T p).symm v)
     rw [TauCeti.bundleDiffeomorph_symm_apply]
     exact (congrArg (TotalSpace.mk' F p)
       ((e p).complexOfMapISmul_symm_apply (hComm p) v)).symm
@@ -294,10 +301,10 @@ omit [IsManifold (𝓡∂ (n + 1)) ∞ M] [T2Space ↥((𝓡∂ (n + 1)).boundar
 private theorem restrictedMap_zero (c : SmoothCollar n ∞ M)
     (ε : ℝ) (h0 : 0 < ε) (h1 : ε < 1)
     (A : ∀ p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1,
-      ((sourceBase c 1 : _ → M) *ᵖ V) p →L[ℝ] V (c p))
-    (hZ : ∀ p, p.2 = normalIioOpensZero one_pos → ∀ h : sourceBase c 1 p = c p,
+      ((sourceBase n M 1 : _ → M) *ᵖ V) p →L[ℝ] V (c p))
+    (hZ : ∀ p, p.2 = normalIioOpensZero one_pos → ∀ h : sourceBase n M 1 p = c p,
       ∀ v, A p v = cast (congrArg V h) v)
-    (e : ∀ p, ((sourceBase c ε : _ → M) *ᵖ V) p ≃L[ℝ]
+    (e : ∀ p, ((sourceBase n M ε : _ → M) *ᵖ V) p ≃L[ℝ]
       ((targetBase c h1 : _ → M) *ᵖ V) p)
     (he : ∀ p v, e p v = A (p.1, Set.inclusion (fun _ ht ↦
       mem_normalIioOpens.mpr (lt_trans (mem_normalIioOpens.mp ht) h1)) p.2) v) :
@@ -313,7 +320,7 @@ private theorem restrictedMap_zero (c : SmoothCollar n ∞ M)
     apply Subtype.ext
     exact (Set.coe_inclusion hsub _).trans
       ((coe_normalIioOpensZero h0).trans (coe_normalIioOpensZero one_pos).symm)
-  have hb : sourceBase c 1 p = c p := by
+  have hb : sourceBase n M 1 p = c p := by
     -- The private base-map equality is now read in the original manifold after destructuring.
     change (y : M) = c (y, p.2)
     rw [hz]
@@ -336,7 +343,7 @@ theorem exists_bundleComparison (c : SmoothCollar n ∞ M) :
   have : ∀ x, ContinuousSMul ℝ (V x) := VectorBundle.continuousSMul ℝ F V
   let P := ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1
   let IP := (𝓡 n).prod (𝓡∂ 1)
-  let b₀ := sourceBase c 1
+  let b₀ := sourceBase n M 1
   let b₁ : C^∞⟮IP, P; 𝓡∂ (n + 1), M⟯ := ⟨c, c.contMDiff⟩
   obtain ⟨A, hA, hI, hZ, ε, hε0, hε1, hεU⟩ := exists_invertibleMap F V c
   -- Name the native pullback families explicitly: the private bundled base maps and the
@@ -492,8 +499,8 @@ theorem BundleComparison.contMDiffOn_transport {U : Set ↥((𝓡∂ (n + 1)).bo
         C(↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens ε, M)) *ᵖ V))
         p (σ p.1)) (Prod.fst ⁻¹' U) := by
     intro p hp
-    apply (Pullback.contMDiffWithinAt_iff (sourceBase c ε)
-      (sourceBase c ε).contMDiff.contMDiffAt).2
+    apply (Pullback.contMDiffWithinAt_iff (sourceBase n M ε)
+      (sourceBase n M ε).contMDiff.contMDiffAt).2
     exact ⟨contMDiffWithinAt_id, (hσ p.1 hp).comp p contMDiffWithinAt_fst (fun _ h ↦ h)⟩
   exact (B.diffeomorph.contMDiff.comp_contMDiffOn hs).congr
     (fun p _ ↦ (B.apply_eq p (σ p.1)).symm)
@@ -666,7 +673,7 @@ theorem BundleComparison.hasLocalContMDiffSubbundleFrames_transport
         TotalSpace.mk' F (E := V) (y : M) (σ i y)) U :=
     (Pullback.contMDiff_lift (F := F) (E := V)
       (ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).boundary M))
-      c.contMDiff_subtypeVal_boundary).comp_contMDiffOn (hσ i)
+      TauCeti.contMDiff_subtypeVal_boundary).comp_contMDiffOn (hσ i)
   obtain ⟨hτ, hτs⟩ := B.isSubbundleFrameOn_transport hX hσ'
   exact ⟨Prod.fst ⁻¹' U, hU.preimage continuous_fst, hp,
     (fun i q ↦ B.equiv q (σ i q.1)), hτ, hτs⟩

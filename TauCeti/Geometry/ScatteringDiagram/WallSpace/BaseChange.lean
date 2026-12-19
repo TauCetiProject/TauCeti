@@ -54,7 +54,7 @@ def baseChange (S : Type*) [CommRing S] [Algebra R S] :
     -- A graded bracket only needs an operation on its indices, not associativity.
     -- Here that operation adds degrees and contracts normals.
     let : VAdd (Γ × (Λ →+ ℤ)) (Γ × (Λ →+ ℤ)) :=
-      ⟨fun a b => (a.1 + b.1, wallBracketNormal ρ a.1 b.1 a.2 b.2)⟩
+      ⟨fun a b => (a.1 + b.1, bracketCharacter ρ a.1 b.1 a.2 b.2)⟩
     let W (p : Γ × (Λ →+ ℤ)) := H.wall p.1 p.2
     have : SetLike.GradedBracket W W := ⟨by
       intro a b x y hx hy

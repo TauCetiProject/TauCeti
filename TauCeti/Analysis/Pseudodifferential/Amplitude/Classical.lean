@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.Comp
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Classical amplitudes and their left symbols
@@ -39,6 +42,21 @@ principal symbol `g(x, x) • σ(b)(κ x, M(x, x) ξ)`
 (`TauCeti.ClassicalSymbol.coefficient_principal_leftSymbol_compAmplitude`). This is how classical
 symbols are seen to be invariant under changes of coordinates.
 
+For data `κ(x, p)`, `M(x, y, p)` and `g(x, y, p)` depending smoothly on a parameter `p`, with `g`
+compactly supported in `(x, y, p)`, the classical amplitudes
+`c_p(x, y, ξ) = g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)`
+(`TauCeti.ClassicalSymbol.compAmplitudeFamily`) are controlled uniformly in `p`. Their full
+amplitudes form the family `TauCeti.Symbol.compAmplitudeFamily`, whose estimates are uniform and
+whose jets are jointly continuous. The jets of the homogeneous terms are jointly continuous in `p`
+and `((x, y), ξ)` away from the zero frequency
+(`TauCeti.ClassicalSymbol.continuousOn_iteratedFDeriv_coefficient_term_compAmplitudeFamily`). For
+every cutoff the remainders after `N` terms satisfy the estimates of order `m - N` with constants
+independent of `p` (`TauCeti.ClassicalSymbol.exists_bound_remainder_compAmplitudeFamily`): at large
+frequencies the remainder of `c_p` is the amplitude of the remainder of `b`, and the difference is
+smooth in all variables and vanishes outside a compact set. These are the hypotheses under which a
+compact family of classical amplitudes integrates to a classical amplitude, as when an operator is
+averaged over a compact group acting by diffeomorphisms.
+
 ## Main declarations
 
 * `TauCeti.HomogeneousSymbol.cutoffAmplitude`: the cut-off term `χ(ξ) a(x, y, ξ)` of a homogeneous
@@ -57,6 +75,12 @@ symbols are seen to be invariant under changes of coordinates.
   classical**, with homogeneous terms `leftTerms c.term`.
 * `TauCeti.ClassicalSymbol.compAmplitude`: the classical amplitude `g(x, y) • b(κ x, M(x, y) ξ)` of
   a classical symbol `b`.
+* `TauCeti.ClassicalSymbol.compAmplitudeFamily`: the classical amplitudes
+  `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` of data depending smoothly on a parameter `p`, with
+  jointly continuous jets of the homogeneous terms
+  (`TauCeti.ClassicalSymbol.continuousOn_iteratedFDeriv_coefficient_term_compAmplitudeFamily`) and
+  remainder estimates uniform in `p`
+  (`TauCeti.ClassicalSymbol.exists_bound_remainder_compAmplitudeFamily`).
 
 ## References
 
@@ -630,6 +654,31 @@ variable {κ : CoordinateSpace n → CoordinateSpace n}
   {M : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n}
   {g : CoordinateSpace n × CoordinateSpace n → ℝ}
 
+/-- The function `z ↦ G(z) • a(pos z, L(z) ξ(z))` built from a homogeneous symbol `a` and smooth
+maps is smooth near every `z` with `ξ(z) ≠ 0` at which `L(z)` is invertible if `z` lies in the
+support of `G`: on the support the frequency `L(z) ξ(z)` is nonzero, and off it the function
+vanishes nearby. -/
+private theorem contDiffAt_smul_coefficient_clm_apply {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {m' : ℝ} (a : HomogeneousSymbol X (CoordinateSpace n) V W m') {Z : Type*}
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] {G : Z → ℝ} {pos : Z → X}
+    {L : Z → CoordinateSpace n →L[ℝ] CoordinateSpace n} {ξ : Z → CoordinateSpace n}
+    (hG : ContDiff ℝ ∞ G) (hpos : ContDiff ℝ ∞ pos) (hL : ContDiff ℝ ∞ L) (hξ : ContDiff ℝ ∞ ξ)
+    {z : Z} (hz : ξ z ≠ 0) (hLz : z ∈ tsupport G → IsUnit (L z)) :
+    ContDiffAt ℝ ∞ (fun z ↦ G z • a.coefficient (pos z, L z (ξ z))) z := by
+  by_cases hw : z ∈ tsupport G
+  · -- On the support of `G`, `L z` is invertible, so `L z (ξ z) ≠ 0`.
+    have hne : L z (ξ z) ≠ 0 := fun h ↦ hz (by
+      obtain ⟨u, hu⟩ := hLz hw
+      simpa [← hu, ← mul_apply_eq_comp] using
+        congrArg (↑u⁻¹ : CoordinateSpace n →L[ℝ] CoordinateSpace n) h)
+    exact hG.contDiffAt.smul ((a.contDiffAt_coefficient (p := (pos z, L z (ξ z))) hne).comp z
+      (hpos.prodMk (hL.clm_apply hξ)).contDiffAt)
+  · -- Off the support of `G` the function vanishes near `z`.
+    have h0 : (fun z ↦ G z • a.coefficient (pos z, L z (ξ z))) =ᶠ[𝓝 z] 0 := by
+      filter_upwards [(isClosed_tsupport G).isOpen_compl.mem_nhds hw] with z' hz'
+      simp [image_eq_zero_of_notMem_tsupport hz']
+    exact contDiffAt_const.congr_of_eventuallyEq h0
+
 /-- The term `g(x, y) • a(κ x, M(x, y) ξ)` of a homogeneous symbol `a` of degree `m`, for a smooth
 map `κ`, a smooth family `M(x, y)` of linear maps and a smooth weight `g` such that `M(x, y)` is
 invertible on the support of `g`; it is homogeneous of degree `m` in `ξ`. These are the terms of
@@ -640,27 +689,12 @@ def HomogeneousSymbol.compAmplitude
     HomogeneousSymbol (CoordinateSpace n × CoordinateSpace n) (CoordinateSpace n) V W m where
   coefficient q := g q.1 • a.coefficient (κ q.1.1, M q.1 q.2)
   zero_covector w := by simp
-  contDiffOn_coefficient q hq := by
-    by_cases hw : q.1 ∈ tsupport g
-    · -- On the support of `g`, `M q.1` is invertible, so `M q.1 q.2 ≠ 0`.
-      have hne : M q.1 q.2 ≠ 0 := fun h ↦ hq (by
-        obtain ⟨u, hu⟩ := hgM q.1 hw
-        simpa [← hu, ← mul_apply_eq_comp] using
-          congrArg (↑u⁻¹ : CoordinateSpace n →L[ℝ] CoordinateSpace n) h)
-      have hs : ContDiff ℝ ∞ fun q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n ↦
-          (κ q.1.1, M q.1 q.2) :=
-        (hκ.comp (contDiff_fst.comp contDiff_fst)).prodMk
-          ((hM.comp contDiff_fst).clm_apply contDiff_snd)
-      exact ((hg.comp contDiff_fst).contDiffAt.smul
-        ((a.contDiffAt_coefficient (p := (κ q.1.1, M q.1 q.2)) hne).comp q
-          hs.contDiffAt)).contDiffWithinAt
-    · -- Off the support of `g` the term vanishes near `q`.
-      have h0 : (fun q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n ↦
-          g q.1 • a.coefficient (κ q.1.1, M q.1 q.2)) =ᶠ[𝓝 q] 0 := by
-        filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds
-          ((isClosed_tsupport g).isOpen_compl.mem_nhds hw)] with q' hq'
-        simp [image_eq_zero_of_notMem_tsupport hq']
-      exact (contDiffAt_const.congr_of_eventuallyEq h0).contDiffWithinAt
+  contDiffOn_coefficient q hq :=
+    (contDiffAt_smul_coefficient_clm_apply a
+      (Z := (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) (G := fun q ↦ g q.1)
+      (pos := fun q ↦ κ q.1.1) (L := fun q ↦ M q.1) (ξ := Prod.snd) (hg.comp contDiff_fst)
+      (hκ.comp (contDiff_fst.comp contDiff_fst)) (hM.comp contDiff_fst) contDiff_snd hq
+      fun hw ↦ hgM _ (tsupport_comp_subset_preimage g continuous_fst hw)).contDiffWithinAt
   homogeneous q ξ t ht := by
     simp only [map_smul, a.homogeneous _ _ t ht]
     exact smul_comm _ _ _
@@ -672,6 +706,30 @@ theorem HomogeneousSymbol.coefficient_compAmplitude
     (q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) :
     (a.compAmplitude hκ hM hg hgM).coefficient q = g q.1 • a.coefficient (κ q.1.1, M q.1 q.2) :=
   (rfl)
+
+/-- The amplitude `g(x, y) • b(κ x, M(x, y) ξ)` of a classical symbol `b` minus its first `N`
+cut-off terms is the amplitude of the remainder of `b` off the support of `g` and, if
+`‖v‖ ≤ c ‖M(x, y) v‖` on the support of `g`, at frequencies `‖ξ‖ ≥ 2 c`: there
+`χ(M(x, y) ξ) = χ(ξ) = 1`. -/
+private theorem coefficient_compAmplitude_sub_sum_eq (b : ClassicalSymbol n V W m)
+    (hκ : ContDiff ℝ ∞ κ) (hM : ContDiff ℝ ∞ M) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+    (hgM : ∀ w ∈ tsupport g, IsUnit (M w)) (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ)
+    {c : ℝ} (hc : 1 ≤ c) (hcS : ∀ w ∈ tsupport g, ∀ v, ‖v‖ ≤ c * ‖M w v‖)
+    {x y ξ : CoordinateSpace n} (h : (x, y) ∉ tsupport g ∨ 2 * c ≤ ‖ξ‖) :
+    (b.toSymbol.compAmplitude hκ hM hg hgc hgM).coefficient (x, y, ξ) - ∑ j ∈ range N,
+        (cutoffAmplitude χ ((b.term j).compAmplitude hκ hM hg hgM)).coefficient (x, y, ξ) =
+      ((b.remainder χ N).compAmplitude hκ hM hg hgc hgM).coefficient (x, y, ξ) := by
+  by_cases hw : (x, y) ∈ tsupport g
+  · have hξ := h.resolve_left (not_not.2 hw)
+    have hξ2 : 2 ≤ ‖ξ‖ := le_trans (by linarith) hξ
+    have hMξ : 2 ≤ ‖M (x, y) ξ‖ := by
+      -- `2 c ≤ ‖ξ‖ ≤ c ‖M ξ‖` with `c ≥ 1`.
+      have h' := hcS _ hw ξ
+      by_contra hlt
+      nlinarith
+    simp [χ.apply_eq_one_of_two_le_norm hξ2, χ.apply_eq_one_of_two_le_norm hMξ, smul_sub,
+      Finset.smul_sum]
+  · simp [image_eq_zero_of_notMem_tsupport hw]
 
 /-- The remainders of the amplitude `g(x, y) • b(κ x, M(x, y) ξ)` of a classical symbol `b`: at
 large frequencies, the remainder after `N` terms is the amplitude of the remainder of `b`, since
@@ -689,17 +747,9 @@ private theorem exists_remainder_compAmplitude (b : ClassicalSymbol n V W m)
     (b.toSymbol.compAmplitude hκ hM hg hgc hgM).contDiff_coefficient.sub
       (ContDiff.sum fun j _ ↦ (cutoffAmplitude χ _).contDiff_coefficient)
   obtain ⟨r, hr⟩ := Amplitude.exists_coefficient_eq_of_forall_le_norm hf
-    ((b.remainder χ N).compAmplitude hκ hM hg hgc hgM) le_rfl (2 * c) fun x y ξ hξ ↦ by
-      by_cases hw : (x, y) ∈ tsupport g
-      · have hξ2 : 2 ≤ ‖ξ‖ := le_trans (by linarith) hξ
-        have hMξ : 2 ≤ ‖M (x, y) ξ‖ := by
-          -- `2 c ≤ ‖ξ‖ ≤ c ‖M ξ‖` with `c ≥ 1`.
-          have h := (hcS _ hw ξ).2
-          by_contra hlt
-          nlinarith
-        simp [χ.apply_eq_one_of_two_le_norm hξ2, χ.apply_eq_one_of_two_le_norm hMξ, smul_sub,
-          Finset.smul_sum]
-      · simp [image_eq_zero_of_notMem_tsupport hw]
+    ((b.remainder χ N).compAmplitude hκ hM hg hgc hgM) le_rfl (2 * c) fun _ _ _ hξ ↦
+      coefficient_compAmplitude_sub_sum_eq b hκ hM hg hgc hgM χ N hc
+        (fun w hw v ↦ (hcS w hw v).2) (Or.inr hξ)
   exact ⟨r, fun p ↦ congrFun hr p⟩
 
 /-- The amplitude `g(x, y) • b(κ x, M(x, y) ξ)` of a classical symbol `b` of order `m`
@@ -744,5 +794,201 @@ theorem ClassicalSymbol.coefficient_principal_leftSymbol_compAmplitude
   simp [ClassicalSymbol.coefficient_principal]
 
 end CompAmplitude
+
+/-! ### Classical amplitudes of families of changes of coordinates -/
+
+section CompAmplitudeFamily
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  {κ : CoordinateSpace n × P → CoordinateSpace n}
+  {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+  {g : (CoordinateSpace n × CoordinateSpace n) × P → ℝ}
+
+/-- The **classical amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)`** of a classical symbol `b`
+of order `m`, for data depending smoothly on a parameter `p` in a normed space `P`: a smooth map
+`κ`, a smooth family `M` of linear maps of `ℝⁿ`, and a smooth weight `g` with compact support in
+`(x, y, p)` such that `M(x, y, p)` is invertible on the support of `g`. For each `p` this is the
+classical amplitude `TauCeti.ClassicalSymbol.compAmplitude` of the data at `p`. Its full amplitudes
+form the family `TauCeti.Symbol.compAmplitudeFamily`
+(`TauCeti.ClassicalSymbol.toAmplitude_compAmplitudeFamily`), the jets of its homogeneous terms are
+jointly continuous in `p`
+(`TauCeti.ClassicalSymbol.continuousOn_iteratedFDeriv_coefficient_term_compAmplitudeFamily`), and
+its remainders satisfy estimates uniform in `p`
+(`TauCeti.ClassicalSymbol.exists_bound_remainder_compAmplitudeFamily`). -/
+def ClassicalSymbol.compAmplitudeFamily (b : ClassicalSymbol n V W m) (hκ : ContDiff ℝ ∞ κ)
+    (hM : ContDiff ℝ ∞ M) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+    (hgM : ∀ w ∈ tsupport g, IsUnit (M w)) (p : P) : ClassicalAmplitude n V W m :=
+  b.compAmplitude (κ := fun x ↦ κ (x, p)) (M := fun w ↦ M (w, p))
+    (hκ.comp (contDiff_prodMk_left p)) (hM.comp (contDiff_prodMk_left p))
+    (hg.comp (contDiff_prodMk_left p)) (hgc.comp_prodMk_left p) fun _ hw ↦
+      hgM _ (tsupport_comp_subset_preimage (f := fun w ↦ (w, p)) g (by fun_prop) hw)
+
+variable (hκ : ContDiff ℝ ∞ κ) (hM : ContDiff ℝ ∞ M) (hg : ContDiff ℝ ∞ g)
+  (hgc : HasCompactSupport g) (hgM : ∀ w ∈ tsupport g, IsUnit (M w))
+
+include hκ hM hg hgM in
+/-- The terms `g(x, y, p) • a(κ(x, p), M(x, y, p) ξ)` of a homogeneous symbol `a`, as one
+homogeneous symbol with the parameter `p` among the positions. -/
+private def HomogeneousSymbol.compAmplitudeFamilyUncurry {m' : ℝ}
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m') :
+    HomogeneousSymbol ((CoordinateSpace n × CoordinateSpace n) × P) (CoordinateSpace n) V W m' where
+  coefficient q := g q.1 • a.coefficient (κ (q.1.1.1, q.1.2), M q.1 q.2)
+  zero_covector w := by simp
+  contDiffOn_coefficient q hq :=
+    (contDiffAt_smul_coefficient_clm_apply a
+      (Z := ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n)
+      (G := fun q ↦ g q.1) (pos := fun q ↦ κ (q.1.1.1, q.1.2)) (L := fun q ↦ M q.1)
+      (ξ := Prod.snd) (hg.comp contDiff_fst) (hκ.comp (by fun_prop)) (hM.comp contDiff_fst)
+      contDiff_snd hq
+      fun hw ↦ hgM _ (tsupport_comp_subset_preimage g continuous_fst hw)).contDiffWithinAt
+  homogeneous q ξ t ht := by
+    simp only [map_smul, a.homogeneous _ _ t ht]
+    exact smul_comm _ _ _
+
+include hκ hM hg hgM in
+/-- The cut-off terms `χ(ξ) g(x, y, p) • a(κ(x, p), M(x, y, p) ξ)` of a homogeneous symbol `a` are
+smooth in `(x, y, ξ)` and `p` together: near the zero frequency the cutoff vanishes. -/
+private theorem contDiff_cutoff_smul_coefficient_family {m' : ℝ}
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m')
+    (χ : FrequencyCutoff (CoordinateSpace n)) :
+    ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
+      χ s.1.2.2 • (g ((s.1.1, s.1.2.1), s.2) •
+        a.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2)) :=
+  ((HomogeneousSymbol.compAmplitudeFamilyUncurry hκ hM hg hgM a).contDiff_smul_coefficient χ).comp
+    (f := fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
+      (((s.1.1, s.1.2.1), s.2), s.1.2.2)) (by fun_prop)
+
+variable (b : ClassicalSymbol n V W m)
+
+/-- For each parameter `p`, the family member is the classical amplitude
+`TauCeti.ClassicalSymbol.compAmplitude` of the data `κ(·, p)`, `M(·, p)` and `g(·, p)`. -/
+theorem ClassicalSymbol.compAmplitudeFamily_eq_compAmplitude (p : P) :
+    b.compAmplitudeFamily hκ hM hg hgc hgM p =
+      b.compAmplitude (κ := fun x ↦ κ (x, p)) (M := fun w ↦ M (w, p))
+        (g := fun w ↦ g (w, p)) (hκ.comp (contDiff_prodMk_left p))
+        (hM.comp (contDiff_prodMk_left p)) (hg.comp (contDiff_prodMk_left p))
+        (hgc.comp_prodMk_left p) fun _ hw ↦
+          hgM _ (tsupport_comp_subset_preimage (f := fun w ↦ (w, p)) g (by fun_prop) hw) :=
+  (rfl)
+
+/-- The full amplitudes of the family are the amplitudes `TauCeti.Symbol.compAmplitudeFamily` of
+the full symbol. -/
+@[simp]
+theorem ClassicalSymbol.toAmplitude_compAmplitudeFamily (p : P) :
+    (b.compAmplitudeFamily hκ hM hg hgc hgM p).toAmplitude =
+      b.toSymbol.compAmplitudeFamily hκ hM hg hgc hgM p := by
+  rw [Symbol.compAmplitudeFamily_eq_compAmplitude,
+    ClassicalSymbol.compAmplitudeFamily_eq_compAmplitude, ClassicalSymbol.toAmplitude_compAmplitude]
+
+/-- Each classical amplitude `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` of the family has proper
+input support. -/
+theorem ClassicalSymbol.hasProperInputSupport_compAmplitudeFamily (p : P) :
+    (b.compAmplitudeFamily hκ hM hg hgc hgM p).toAmplitude.HasProperInputSupport := by
+  rw [ClassicalSymbol.toAmplitude_compAmplitudeFamily]
+  exact b.toSymbol.hasProperInputSupport_compAmplitudeFamily hκ hM hg hgc hgM p
+
+/-- The homogeneous terms of the family are `g(x, y, p) • b_{m-j}(κ(x, p), M(x, y, p) ξ)`. -/
+@[simp]
+theorem ClassicalSymbol.coefficient_term_compAmplitudeFamily (p : P) (j : ℕ)
+    (q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) :
+    ((b.compAmplitudeFamily hκ hM hg hgc hgM p).term j).coefficient q =
+      g (q.1, p) • (b.term j).coefficient (κ (q.1.1, p), M (q.1, p) q.2) := by
+  rw [ClassicalSymbol.compAmplitudeFamily_eq_compAmplitude, ClassicalSymbol.term_compAmplitude,
+    HomogeneousSymbol.coefficient_compAmplitude]
+
+/-- **Joint continuity of the jets of the homogeneous terms.** Away from the zero frequency, every
+iterated derivative of the term `g(x, y, p) • b_{m-j}(κ(x, p), M(x, y, p) ξ)` in `((x, y), ξ)` is
+jointly continuous in the parameter `p` and in `((x, y), ξ)`. -/
+theorem ClassicalSymbol.continuousOn_iteratedFDeriv_coefficient_term_compAmplitudeFamily
+    (j k : ℕ) :
+    ContinuousOn
+      (fun q : P × ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) ↦
+        iteratedFDeriv ℝ k ((b.compAmplitudeFamily hκ hM hg hgc hgM q.1).term j).coefficient q.2)
+      (Set.univ ×ˢ {q | q.2 ≠ 0}) := by
+  set F : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P → V →L[ℂ] W :=
+    fun s ↦ g (s.1.1, s.2) • (b.term j).coefficient (κ (s.1.1.1, s.2), M (s.1.1, s.2) s.1.2)
+  have hF : ContDiffOn ℝ ∞ F {s | s.1.2 ≠ 0} :=
+    (HomogeneousSymbol.compAmplitudeFamilyUncurry hκ hM hg hgM
+      (b.term j)).contDiffOn_coefficient.comp
+      (f := fun s : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P ↦
+        ((s.1.1, s.2), s.1.2)) (by fun_prop : ContDiff ℝ ∞ _).contDiffOn fun _ hs ↦ hs
+  have hU : IsOpen {s : ((CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) × P |
+      s.1.2 ≠ 0} :=
+    isOpen_ne_fun (continuous_snd.comp continuous_fst) continuous_const
+  have h := hF.continuousOn_iteratedFDeriv_partial hU (k := k) (by exact_mod_cast le_top)
+  have e (p : P) : ((b.compAmplitudeFamily hκ hM hg hgc hgM p).term j).coefficient =
+      fun q ↦ F (q, p) :=
+    funext (b.coefficient_term_compAmplitudeFamily hκ hM hg hgc hgM p j)
+  simp only [e]
+  exact h.comp continuous_swap.continuousOn fun q hq ↦ hq.2
+
+/-- The difference between the remainder after `N` terms of the classical amplitude
+`g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` and the amplitude of the remainder of `b` is smooth in
+`(x, y, ξ)` and `p` together. -/
+private theorem ClassicalSymbol.contDiff_coefficient_remainder_compAmplitudeFamily_sub
+    (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ) :
+    ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
+      ((b.compAmplitudeFamily hκ hM hg hgc hgM s.2).remainder χ N).coefficient s.1 -
+        ((b.remainder χ N).compAmplitudeFamily hκ hM hg hgc hgM s.2).coefficient s.1 := by
+  refine ContDiff.sub ?_
+    ((b.remainder χ N).contDiff_coefficient_compAmplitudeFamily_uncurry hκ hM hg hgc hgM)
+  have e : (fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
+      ((b.compAmplitudeFamily hκ hM hg hgc hgM s.2).remainder χ N).coefficient s.1) = fun s ↦
+        (b.toSymbol.compAmplitudeFamily hκ hM hg hgc hgM s.2).coefficient s.1 -
+        ∑ j ∈ range N, χ s.1.2.2 • (g ((s.1.1, s.1.2.1), s.2) •
+          (b.term j).coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2)) := by
+    funext s
+    simp
+  rw [e]
+  exact (b.toSymbol.contDiff_coefficient_compAmplitudeFamily_uncurry hκ hM hg hgc hgM).sub
+    (ContDiff.sum fun j _ ↦ contDiff_cutoff_smul_coefficient_family hκ hM hg hgM (b.term j) χ)
+
+/-- **Uniform remainder estimates.** For every frequency cutoff `χ` and every `N`, the remainders
+after `N` terms of the classical amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` satisfy the
+amplitude estimates of order `m - N` with constants independent of the parameter `p` and of the
+positions. -/
+theorem ClassicalSymbol.exists_bound_remainder_compAmplitudeFamily
+    (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ) (α γ β : List (Fin n)) :
+    ∃ C, 0 ≤ C ∧ ∀ p x y ξ, ‖iteratedFDerivAlong ℝ (amplitudeDirections α γ β)
+        ((b.compAmplitudeFamily hκ hM hg hgc hgM p).remainder χ N).coefficient (x, y, ξ)‖ ≤
+      C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
+  -- The remainder is the amplitude family of the remainder of `b` plus a difference `f p`,
+  -- which vanishes off the support of `g` and at large frequencies, where
+  -- `χ(M(x, y, p) ξ) = χ(ξ) = 1`.
+  obtain ⟨f, hf_def⟩ : ∃ f : P → CoordinateSpace n × CoordinateSpace n × CoordinateSpace n →
+      V →L[ℂ] W, f = fun p q ↦
+        ((b.compAmplitudeFamily hκ hM hg hgc hgM p).remainder χ N).coefficient q -
+          ((b.remainder χ N).compAmplitudeFamily hκ hM hg hgc hgM p).coefficient q := ⟨_, rfl⟩
+  obtain ⟨c, hc, hcS⟩ :=
+    exists_norm_clm_apply_le_and_norm_le_of_isUnit hgc hM.continuous.continuousOn hgM
+  have hf : ContDiff ℝ ∞
+      fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦ f s.2 s.1 := by
+    rw [hf_def]
+    exact b.contDiff_coefficient_remainder_compAmplitudeFamily_sub hκ hM hg hgc hgM χ N
+  have hfz (p : P) (x y ξ : CoordinateSpace n)
+      (h : ((x, y), p) ∉ tsupport g ∨ 2 * c ≤ ‖ξ‖) : f p (x, y, ξ) = 0 := by
+    -- The support of the slice `g(·, p)` lies in the slice of the support of `g`.
+    have hsub (w) (hw : w ∈ tsupport fun w ↦ g (w, p)) : (w, p) ∈ tsupport g :=
+      tsupport_comp_subset_preimage (f := fun w ↦ (w, p)) g (by fun_prop) hw
+    rw [hf_def, sub_eq_zero, ClassicalAmplitude.coefficient_remainder,
+      ClassicalSymbol.compAmplitudeFamily_eq_compAmplitude,
+      ClassicalSymbol.toAmplitude_compAmplitude, Symbol.compAmplitudeFamily_eq_compAmplitude]
+    simp only [ClassicalSymbol.term_compAmplitude]
+    exact coefficient_compAmplitude_sub_sum_eq b _ _ _ _ _ χ N hc
+      (fun w hw v ↦ (hcS _ (hsub w hw) v).2) (h.imp_left fun h' hw ↦ h' (hsub _ hw))
+  obtain ⟨C₁, hC₁, h₁⟩ := (b.remainder χ N).exists_bound_compAmplitudeFamily hκ hM hg hgc hgM α γ β
+  obtain ⟨C₂, hC₂, h₂⟩ := Amplitude.exists_bound_of_forall_notMem_or_le_norm_eq_zero hf
+    hgc.isCompact (2 * c) hfz (m - N - β.length) (amplitudeDirections α γ β)
+  refine ⟨C₁ + C₂, add_nonneg hC₁ hC₂, fun p x y ξ ↦ ?_⟩
+  have e : ((b.compAmplitudeFamily hκ hM hg hgc hgM p).remainder χ N).coefficient =
+      ((b.remainder χ N).compAmplitudeFamily hκ hM hg hgc hgM p).coefficient + f p := by
+    funext q
+    simp [hf_def]
+  have hfp : ContDiff ℝ ∞ (f p) := hf.comp (contDiff_prodMk_left p)
+  rw [e, iteratedFDerivAlong_add (Amplitude.contDiff_coefficient _) hfp _ (by simp), Pi.add_apply,
+    add_mul]
+  exact (norm_add_le _ _).trans (add_le_add (h₁ p x y ξ) (h₂ p x y ξ))
+
+end CompAmplitudeFamily
 
 end TauCeti

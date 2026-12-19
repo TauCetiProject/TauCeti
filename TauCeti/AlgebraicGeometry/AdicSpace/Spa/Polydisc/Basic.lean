@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.NormedField
 public import TauCeti.RingTheory.Huber.WeightedEval.Continuous
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
+public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 
 import TauCeti.RingTheory.Huber.WeightedEval.Perturbation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Complete
@@ -474,7 +475,7 @@ theorem valuation_taylorHom_le {Γ₀ : Type*} [LinearOrderedCommGroupWithZero �
   rw [Valuation.mem_leAddSubgroup_iff]
   refine le_trans ?_ (hf ν)
   simp only [map_mul, map_prod, map_pow]
-  exact mul_le_mul_right (Finset.prod_le_prod fun i _ ↦ pow_le_pow_left' (hX i) _) _
+  exact mul_le_mul_right (Finset.prod_le_prod fun i _ ↦ pow_le_pow_left (hX i) _) _
 
 /-- Translation fixes the constants. -/
 @[simp]

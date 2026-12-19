@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Normalized
+public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity.Basic
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Laplacian
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.PDE.Vortex.FramedGauge.SmoothDivisor
+import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 
 /-!
@@ -22,7 +23,8 @@ graph and open mapping theorems at one field at a time, so nothing is known abou
 with `x`. Its inverse solves the Coulomb condition `d₀* d₀ u = d₀* v` that removes the
 infinitesimal gauge part `d₀ u` from a variation `v`, for instance from the velocity of a family
 of vortices moving with their divisor. This file shows that along a smooth family of fields the
-gauge Laplacian and its inverse are smooth families of operators.
+gauge Laplacian and its inverse are smooth families of operators, and deduces that the gauge
+velocity of the normalized plane vortices is smooth in their divisor.
 
 **The real chart.** On the Bessel-potential scale the infinitesimal gauge action
 `d₀ : H^(k+2)(ℂ) → H^(k+1)(ℂ)⁴` and its adjoint `d₀* : H^(k+1)(ℂ)⁴ → H^k(ℂ)` at `x_m + y`
@@ -52,10 +54,31 @@ isomorphisms. In particular, along the normalized plane vortices `y_c` with divi
 Laplacian is a smooth function of `c`, collisions of zeros included
 (`TauCeti.Vortex.contDiff_realGaugeLaplacian_symm_normalizedVortex`).
 
+**The gauge velocity.** The velocity of the normalized vortices in a direction `v ∈ ℂᵐ` is
+`∂_v y_c = E⁻¹ v + d₀ u_c(v)`, with `E⁻¹ v` in the kernel of the gauge-fixed operator at `y_c` and
+`u_c(v)` the gauge velocity (`TauCeti.Vortex.gaugeVelocity`), the decaying solution of the Coulomb
+condition `d₀* d₀ u = d₀* ∂_v y_c`. It lies in every `H^s(ℂ)`, and
+`TauCeti.Vortex.realSobolevGaugeVelocity` is the resulting bounded real-linear map from the
+directions `v` to the real elements of `H^s(ℂ)`. In `H^(k+2)`, `k ≥ 2`, it is the composite
+`(d₀* d₀)⁻¹ ∘ d₀* ∘ ∂_c y_c` of the inverse of the gauge Laplacian at `y_c`, the real gauge-fixing
+row at `y_c` and the derivative of the real coordinates of `y_c` in `A_m^(k+1)`
+(`TauCeti.Vortex.realSobolevGaugeVelocity_eq_realGaugeLaplacian_symm_comp`): the continuous
+representatives of both sides solve the Coulomb condition weakly. Each of the three factors is
+smooth in `c`, so the gauge velocity is a smooth function of the divisor coefficients in every
+`H^s(ℂ)`, collisions of zeros included (`TauCeti.Vortex.contDiff_realSobolevGaugeVelocity`).
+By the Sobolev embedding of smooth families in `H^s(ℂ)`, `s > n + 1`, into `Cⁿ` functions of the
+parameter and the point, the gauge velocity `u_c(v)(z)` is then jointly smooth in `c`, `v` and `z`
+(`TauCeti.Vortex.contDiff_gaugeVelocity_uncurry`). So are the kernel fields `E⁻¹ v = ∂_v y_c -
+d₀ u_c(v)` of the gauge-fixed operator at `y_c`
+(`TauCeti.Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry`), since the normalized vortices
+are jointly smooth in the divisor and the point.
+
 ## Main definitions
 
 * `TauCeti.Vortex.realSobolevGaugeLaplacian`: the gauge Laplacian `d₀* d₀` in the real chart of
   the fields, as a bounded operator from the real elements of `H^(k+2)(ℂ)` to those of `H^k(ℂ)`.
+* `TauCeti.Vortex.realSobolevGaugeVelocity`: the gauge velocity of the normalized vortex `y_c`,
+  as a bounded real-linear map from the directions `v ∈ ℂᵐ` to the real elements of `H^s(ℂ)`.
 
 ## Main results
 
@@ -67,6 +90,14 @@ Laplacian is a smooth function of `c`, collisions of zeros included
   the gauge Laplacian and its inverse along a `Cⁿ` family of fields are `Cⁿ`.
 * `TauCeti.Vortex.contDiff_realGaugeLaplacian_symm_normalizedVortex`: the inverse of the gauge
   Laplacian is smooth over the divisor space along the normalized plane vortices.
+* `TauCeti.Vortex.realSobolevGaugeVelocity_eq_realGaugeLaplacian_symm_comp`: the gauge velocity
+  is `(d₀* d₀)⁻¹ ∘ d₀* ∘ ∂_c y_c`.
+* `TauCeti.Vortex.contDiff_realSobolevGaugeVelocity`: the gauge velocity is smooth over the
+  divisor space in every `H^s(ℂ)`.
+* `TauCeti.Vortex.contDiff_gaugeVelocity_uncurry`: the gauge velocity is jointly smooth in the
+  divisor, the direction and the point.
+* `TauCeti.Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry`: so are the kernel fields at
+  the normalized vortices.
 
 ## References
 
@@ -232,5 +263,189 @@ theorem contDiff_realGaugeLaplacian_symm_normalizedVortex (hm : 0 < m) (f : Cont
           realSubmodule ℂ (Nat.cast_nonneg (k + 2) : (0 : ℝ) ≤ ((k + 2 : ℕ) : ℝ))) :=
   contDiff_realGaugeLaplacian_symm hk
     (SobolevFieldSpace.contDiff_realSubRef_normalizedVortex hm f _)
+
+/-! ### The gauge velocity of the normalized vortices -/
+
+section GaugeVelocity
+
+variable (hm : 0 < m) {s : ℝ}
+
+/-- **The gauge velocity in `H^s`.** For `m ≥ 1` and `s ≥ 0`, the gauge velocity
+`u_c(v) = gaugeVelocity hm c v` of the normalized vortex `y_c`, as a bounded real-linear map from
+the directions `v ∈ ℂᵐ` to the real elements of `H^s(ℂ)`: the element whose `L²` function is
+`u_c(v)` (`coeFn_inclusionLp_realSobolevGaugeVelocity`). It depends smoothly on `c`
+(`contDiff_realSobolevGaugeVelocity`). -/
+def realSobolevGaugeVelocity (h : 0 ≤ s) (c : Fin m → ℂ) :
+    (Fin m → ℂ) →L[ℝ] realSubmodule ℂ h :=
+  LinearMap.toContinuousLinearMap
+    { toFun v := ⟨_, ofRealSobolevFunction_mem_realSubmodule
+        (gaugeVelocity_mem_realSobolevFunctions hm c v s)⟩
+      map_add' v w := Subtype.ext <| by
+        rw [Submodule.coe_add]
+        dsimp only
+        rw [← ofRealSobolevFunction_add]
+        congr 1
+        exact (gaugeVelocity hm c).map_add v w
+      map_smul' t v := Subtype.ext <| by
+        rw [RingHom.id_apply, Submodule.coe_smul_of_tower]
+        dsimp only
+        rw [← Complex.coe_smul t (ofRealSobolevFunction h _), ← ofRealSobolevFunction_smul]
+        congr 1
+        exact (gaugeVelocity hm c).map_smul t v }
+
+/-- The `L²` function of `realSobolevGaugeVelocity hm h c v` is the gauge velocity
+`gaugeVelocity hm c v`. -/
+theorem coeFn_inclusionLp_realSobolevGaugeVelocity (h : 0 ≤ s) (c v : Fin m → ℂ) :
+    inclusionLp h (realSobolevGaugeVelocity hm h c v : H^{s}(ℂ)) =ᵐ[volume]
+      fun z ↦ (gaugeVelocity hm c v z : ℂ) :=
+  coeFn_inclusionLp_ofRealSobolevFunction h _
+
+/-- A real element of `H^s(ℂ)` is `realSobolevGaugeVelocity hm h c v` exactly when its `L²`
+function is the gauge velocity `gaugeVelocity hm c v`. -/
+theorem eq_realSobolevGaugeVelocity_iff (h : 0 ≤ s) {c v : Fin m → ℂ} {F : realSubmodule ℂ h} :
+    F = realSobolevGaugeVelocity hm h c v ↔
+      inclusionLp h (F : H^{s}(ℂ)) =ᵐ[volume] fun z ↦ (gaugeVelocity hm c v z : ℂ) := by
+  refine ⟨fun hF ↦ hF ▸ coeFn_inclusionLp_realSobolevGaugeVelocity hm h c v, fun hF ↦ ?_⟩
+  exact Subtype.ext (ext_of_ae_eq_inclusionLp h
+    (hF.trans (coeFn_inclusionLp_realSobolevGaugeVelocity hm h c v).symm))
+
+/-- For `s > 1`, the continuous representative of `realSobolevGaugeVelocity hm h c v` is the
+gauge velocity `gaugeVelocity hm c v`. -/
+@[simp]
+theorem continuousRep_realSobolevGaugeVelocity (hs : 1 < s) {h : 0 ≤ s} (c v : Fin m → ℂ) :
+    continuousRep (realSobolevGaugeVelocity hm h c v) = gaugeVelocity hm c v :=
+  continuousRep_eq_of_ae_eq (finrank_real_complex_lt_two_mul hs)
+    (contDiff_gaugeVelocity hm c v).continuous (coeFn_inclusionLp_realSobolevGaugeVelocity hm h c v)
+
+/-- **The gauge velocity solves the Coulomb condition in `H^(k+2)`.** For `m ≥ 1` and `k ≥ 2`,
+the gauge velocity of the normalized vortex `y_c` is
+`u_c = (d₀* d₀)⁻¹ ∘ d₀* ∘ ∂_c y_c`: the inverse of the gauge Laplacian at `y_c` in `A_m^(k+1)`,
+applied to the real gauge-fixing row at `y_c` of the derivative of the real coordinates of `y_c`
+in `c`. -/
+theorem realSobolevGaugeVelocity_eq_realGaugeLaplacian_symm_comp (f : ContDiffBump (0 : ℝ))
+    (hk : 2 ≤ k) (c : Fin m → ℂ) :
+    realSobolevGaugeVelocity hm (Nat.cast_nonneg (k + 2)) c =
+      ((realGaugeLaplacian (f := f) (m := m) (k := k + 1) (j := k) (by omega) (by omega)
+          (by
+            rw [Nat.cast_succ]
+            exact (SobolevFieldSpace.normalizedVortex hm f _ c).mem_framedFieldSpace)
+          (SobolevFieldSpace.normalizedVortex hm f ((k : ℝ) + 1) c).continuous).symm :
+            realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k) →L[ℝ]
+            realSubmodule ℂ (Nat.cast_nonneg (k + 2) : (0 : ℝ) ≤ ((k + 2 : ℕ) : ℝ))).comp
+        ((realSobolevGaugeAdjoint f m hk
+            ((SobolevFieldSpace.normalizedVortex hm f ((k : ℝ) + 1) c).realSubRef _)).comp
+          (fderiv ℝ (fun c' ↦ (SobolevFieldSpace.normalizedVortex hm f ((k : ℝ) + 1) c').realSubRef
+            (k.cast_add_one_pos (α := ℝ)).le) c)) := by
+  ext1 v
+  set u := gaugeVelocity hm c v
+  have hu : ContDiff ℝ 2 u := (contDiff_gaugeVelocity hm c v).of_le (by simp)
+  symm
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, realGaugeLaplacian_symm_apply_eq_iff (by omega) (by omega) hk,
+    continuousRep_realSobolevGaugeVelocity hm (by norm_cast; omega),
+    continuousRep_realSobolevGaugeAdjoint hk,
+    SobolevFieldSpace.continuousRepField_fderiv_realSubRef_normalizedVortex hm f
+      (by have : (2 : ℝ) ≤ k := by exact_mod_cast hk
+          linarith)]
+  intro φ hφ hc
+  -- Green's identity moves `d₀* d₀` onto `u`, which solves `d₀* d₀ u = d₀* ∂_v y_c`.
+  rw [integral_mul_gaugeAdjoint_gaugeDirection (hφ.of_le (by simp)),
+    integral_mul_neg_laplacian_add_mul_eq_integral_neg_laplacian_add_mul_mul hu φ hφ hc]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [SobolevFieldSpace.coe_normalizedVortex]
+  rw [← gaugeAdjoint_gaugeDirection _ hu.contDiffAt, gaugeAdjoint_gaugeDirection_gaugeVelocity]
+
+/-- **The gauge velocity is smooth over the divisor space.** For `m ≥ 1` and `s ≥ 0`, the gauge
+velocity of the normalized vortex `y_c`, as a bounded real-linear map from the directions
+`v ∈ ℂᵐ` to the real elements of `H^s(ℂ)`, is a smooth function of the divisor coefficients
+`c ∈ ℂᵐ`, collisions of zeros included. -/
+theorem contDiff_realSobolevGaugeVelocity (h : 0 ≤ s) :
+    ContDiff ℝ ∞ (realSobolevGaugeVelocity hm h) := by
+  set k := max 2 ⌈s⌉₊
+  have hk : 2 ≤ k := le_max_left _ _
+  have hsk : s ≤ ((k + 2 : ℕ) : ℝ) := by
+    have : (⌈s⌉₊ : ℝ) ≤ k := by exact_mod_cast le_max_right 2 ⌈s⌉₊
+    push_cast
+    linarith [Nat.le_ceil s]
+  -- The gauge velocity in `H^s` is the one in `H^(k+2)` followed by the inclusion.
+  set R : realSubmodule ℂ (Nat.cast_nonneg (k + 2) : (0 : ℝ) ≤ ((k + 2 : ℕ) : ℝ)) →L[ℝ]
+      realSubmodule ℂ h :=
+    (realPartCLM ℂ h).comp (((inclusion hsk).restrictScalars ℝ).comp (realSubmodule ℂ _).subtypeL)
+  have hR : realSobolevGaugeVelocity hm h =
+      fun c ↦ R.comp (realSobolevGaugeVelocity hm (Nat.cast_nonneg (k + 2)) c) := by
+    funext c
+    refine ContinuousLinearMap.ext fun v ↦ ((eq_realSobolevGaugeVelocity_iff hm h).2 ?_).symm
+    filter_upwards [coeFn_inclusionLp_realPartCLM (h := h)
+        (inclusion hsk (realSobolevGaugeVelocity hm (Nat.cast_nonneg (k + 2)) c v : H^{_}(ℂ))),
+      coeFn_inclusionLp_realSobolevGaugeVelocity hm (Nat.cast_nonneg (k + 2)) c v] with z h₁ h₂
+    simp only [R, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      Submodule.subtypeL_apply, h₁, inclusionLp_inclusion, h₂, Complex.ofReal_re]
+  -- In `H^(k+2)` the gauge velocity is `(d₀* d₀)⁻¹ ∘ d₀* ∘ ∂_c y_c`, a composite of smooth maps.
+  have hy := SobolevFieldSpace.contDiff_realSubRef_normalizedVortex hm (default : ContDiffBump
+    (0 : ℝ)) (k.cast_add_one_pos (α := ℝ)).le
+  have hU : ContDiff ℝ ∞ (realSobolevGaugeVelocity hm (Nat.cast_nonneg (k + 2))) := by
+    rw [funext (realSobolevGaugeVelocity_eq_realGaugeLaplacian_symm_comp hm default hk)]
+    exact (contDiff_realGaugeLaplacian_symm_normalizedVortex hm default hk).clm_comp
+      ((((contDiff_realSobolevGaugeAdjoint hk).of_le le_top).comp hy).clm_comp
+        (hy.fderiv_right le_rfl))
+  rw [hR]
+  exact contDiff_const.clm_comp hU
+
+/-- **The gauge velocity is jointly smooth.** For `m ≥ 1`, the gauge velocity `u_c(v)(z)` of the
+normalized vortex `y_c` is a smooth function of the divisor coefficients `c`, the direction `v` and
+the point `z` together, collisions of zeros included. -/
+theorem contDiff_gaugeVelocity_uncurry :
+    ContDiff ℝ ∞ fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦ gaugeVelocity hm p.1 p.2.1 p.2.2 := by
+  refine contDiff_infty.2 fun n ↦ ?_
+  have h₀ : (0 : ℝ) ≤ n + 2 := by positivity
+  have hn : (Module.finrank ℝ ℂ : ℝ) + 2 * n < 2 * (n + 2) := by
+    rw [Complex.finrank_real_complex]
+    push_cast
+    linarith
+  -- In `H^(n+2)` the gauge velocity is smooth in `(c, v)`, and the Sobolev embedding of a `Cⁿ`
+  -- family in `H^(n+2)` is `Cⁿ` jointly in the parameter and the point.
+  have hU : ContDiff ℝ n fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
+      (realSobolevGaugeVelocity hm h₀ p.1 p.2.1 : H^{(n : ℝ) + 2}(ℂ)) :=
+    ((realSubmodule ℂ h₀).subtypeL.contDiff.comp
+      ((((contDiff_realSobolevGaugeVelocity hm h₀).comp contDiff_fst).clm_apply
+        (contDiff_fst.comp contDiff_snd)).of_le (by exact_mod_cast le_top)))
+  have h := ContDiff.toZeroAtInfty_apply hn hU (contDiff_snd.comp contDiff_snd)
+  convert Complex.reCLM.contDiff.comp h using 1
+  ext p
+  simp only [Function.comp_apply, Complex.reCLM_apply]
+  rw [toZeroAtInfty_coe_apply_eq_continuousRep, continuousRep_realSobolevGaugeVelocity hm
+    (by linarith), Complex.ofReal_re]
+
+/-- **The kernel fields are jointly smooth.** For `m ≥ 1`, the kernel field `E_c⁻¹ v` of the
+gauge-fixed operator at the normalized vortex `y_c` with divisor coordinates `v`
+(`TauCeti.Vortex.normalizedVortexKernelEquiv`), evaluated at the point `z`, is a smooth function of
+`c`, `v` and `z` together, collisions of zeros included. -/
+theorem contDiff_normalizedVortexKernelEquiv_symm_uncurry :
+    ContDiff ℝ ∞ fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
+      ((normalizedVortexKernelEquiv hm p.1).symm p.2.1 : ℂ → EuclideanSpace ℝ (Fin 4)) p.2.2 := by
+  -- The kernel field is the velocity `∂_v y_c` minus the infinitesimal gauge transformation of
+  -- the gauge velocity `u_c(v)`, both jointly smooth.
+  have hK (p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ) :
+      ((normalizedVortexKernelEquiv hm p.1).symm p.2.1 : ℂ → EuclideanSpace ℝ (Fin 4)) p.2.2 =
+        fderiv ℝ (fun c' ↦ normalizedVortex c' p.2.2) p.1 p.2.1 -
+          gaugeDirection (normalizedVortex p.1) (gaugeVelocity hm p.1 p.2.1) p.2.2 := by
+    rw [eq_sub_iff_add_eq,
+      congrFun (fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity hm p.1 p.2.1) p.2.2,
+      Pi.add_apply]
+  simp_rw [hK]
+  have hy : ContDiff ℝ ∞ (Function.uncurry fun (p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ)
+      (c' : Fin m → ℂ) ↦ normalizedVortex c' p.2.2) :=
+    contDiff_normalizedVortex_uncurry.comp (contDiff_snd.prodMk (contDiff_snd.comp
+      (contDiff_snd.comp contDiff_fst)))
+  -- The gauge part is the parametric infinitesimal gauge action over the parameters `(c, v)`.
+  have hd := contDiff_parametric_gaugeDirection (P := (Fin m → ℂ) × (Fin m → ℂ)) (n := ∞)
+    (x := fun q ↦ normalizedVortex q.1) (f := fun q ↦ gaugeVelocity hm q.1 q.2)
+    (contDiff_normalizedVortex_uncurry.comp (contDiff_fst.fst.prodMk contDiff_snd))
+    ((contDiff_gaugeVelocity_uncurry hm).comp
+      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd)))
+  exact ((hy.fderiv contDiff_fst le_rfl).clm_apply (contDiff_fst.comp contDiff_snd)).sub
+    (hd.comp ((contDiff_fst.prodMk contDiff_snd.fst).prodMk contDiff_snd.snd))
+
+end GaugeVelocity
 
 end TauCeti.Vortex

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
+import TauCeti.Data.Set.Function
+import TauCeti.Data.Set.Pairwise
 import TauCeti.Data.Set.Prod
 import TauCeti.Logic.Function.Fiber
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -34,8 +36,10 @@ repeat each term `n` times, such as the singular values of a block sum of `n` co
 The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
 
 Adding a fresh element to a set removes one element from its complement
-(`Set.encard_compl_insert_add_one`). A set of naturals containing `0` has one more element, in
-`ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
+(`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
+`Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
+element, in `ℕ∞`, than the set of indices whose successor lies in it
+(`Set.encard_preimage_succ_add_one`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -43,7 +47,9 @@ by the arguments that `φ` maps into that fibre, provided `φ` is injective on t
 and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 (`Set.encard_setOf_sigma_fst_eq`). For a map injective on `s`, the fibre of `s` over `y` has
 one element when `y` is a value of the map on `s` and none otherwise
-(`Set.InjOn.encard_inter_preimage_singleton`).
+(`Set.InjOn.encard_inter_preimage_singleton`). When the fibre is covered by pairwise disjoint
+subsets of `s` on each of which the map is injective and takes the value `y`, it has as many
+elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -58,7 +64,9 @@ For an injective map `f` from a finite type into a linear order, the number of i
 lies below `f a` determines `a` (`Set.injective_ncard_setOf_lt`): it is the rank of `f a` among
 the values of `f`. Each `j < Nat.card ι` is the rank of exactly one index
 (`Set.encard_setOf_ncard_setOf_lt_eq`). For a strictly monotone map on `Fin n`, the rank of `f k`
-is `k` (`Set.ncard_setOf_lt_of_strictMono`).
+is `k` (`Set.ncard_setOf_lt_of_strictMono`). The elements of `Fin n` whose value satisfies a
+predicate on `ℕ` are counted by the natural numbers below `n` that satisfy it
+(`Fin.ncard_setOf_val`), a count that `decide` can evaluate on `Finset.range n`.
 
 The same count works for a set `s`, provided only finitely many of its points lie below each one.
 For `f` injective on `s`, the number of points of `s` below `f a` determines `a ∈ s`
@@ -68,9 +76,11 @@ a strictly increasing tail `z : ℕ → ι` above `a`, the rank of `z n` is `a.n
 (`Set.ncard_sep_lt_eq_ncard_add`). This lists `s` in increasing order of `f`, as a sequence
 indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
-A set covered by finitely many finite sets `C i` is finite, with at most `∑ i, |C i|` elements
-(`Set.finite_and_ncard_le_sum_of_subset_biUnion`). Over a finite index type, the triples
-`(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted fibrewise by `∑ i, |A i| * |B i|`
+A set contained in a finset `F` is finite, with at most `#F` elements
+(`Set.finite_and_ncard_le_of_subset_finset`). A set covered by finitely many finite sets `C i` is
+finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
+fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite
 of two counting matrices. Cast into a semiring, the count is `∑ i, a i * b i` for coefficients
 `a i` equal to `|A i|` when `P i` holds and `0` otherwise, and `b i` likewise for `B i` and `Q i`
@@ -82,8 +92,9 @@ signed counts.
 A sum of signs `±1` over a finite set, read in a ring of characteristic two, is the number of
 elements of the set (`Set.intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one`): modulo two, a
 signed count is a count. Over `ℤ` it is the number of signs `1` minus the number of signs `-1`
-(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is split into the images of
-two sets are counted along that splitting (`Set.ncard_sep_eq_add`).
+(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is the image of another set
+are counted along that correspondence (`Set.ncard_sep_eq`), and those of a set whose image is split
+into the images of two sets along that splitting (`Set.ncard_sep_eq_add`).
 
 A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n`, leaves at least
 `n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
@@ -93,6 +104,11 @@ coinfiniteness from this counting invariant.
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
+
+A map whose fibres are the pairs `{x, σ x}`, for a map `σ` without fixed points, doubles
+cardinalities: the preimage of a set `B` in its range has twice as many elements as `B`
+(`Set.ncard_preimage_eq_two_mul_ncard`). The quotient of a group by a central subgroup of order
+two is such a map.
 
 The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
 (`Set.encard_setOf_natCast_lt`).
@@ -113,10 +129,27 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
 
-If each of finitely many sets `T i` in a finite type `β` has `k` elements, then the pairs of a
-point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the number of indices
+The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
+`Finset.set_encard_biUnion_le`. Applied to the partition of a type into the fibres of a map to a
+finite type, it counts the type fibrewise in `ℕ∞` (`ENat.card_eq_sum_encard_fiberwise`), the
+extended analogue of Mathlib's `Finset.card_eq_sum_card_fiberwise`; this needs no finiteness of
+the source, since both sides are `⊤` when it is infinite. The degree sum of a graph is of this
+form: the darts of a graph are partitioned by their sources, and the marks of a marked curve by the
+components carrying them.
+
+When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
+element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
+(`Finset.sum_natCard_notMem_of_subset`): each index misses exactly `#s - k` elements of `s`. For
+sets in a finite type `β` this gives `(card β - k)` times the number of indices
 (`Set.sum_natCard_notMem`). Kelly's lemma on graph reconstruction counts copies of a graph that
-avoid a vertex this way.
+avoid a vertex this way, and its edge version counts copies that avoid an edge.
+
+A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements (`Finset.set_encard_biUnion_le_mul`).
+
+For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the sum of the
+`Set.ncard`s of the sets (`List.set_ncard_biUnion`).
 -/
 
 public section
@@ -149,6 +182,12 @@ theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x �
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
     inter_comm]
 
+/-- Removing two distinct elements of a finite set lowers its cardinality by two. -/
+theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x ≠ y) (hx : x ∈ s)
+    (hy : y ∈ s) (hs : s.Finite := by toFinite_tac) : (s \ {x, y}).ncard + 2 = s.ncard := by
+  have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy)) hs
+  rwa [ncard_pair hxy] at h
+
 /-- A set of natural numbers containing `0` has one more element than the set of indices `n` with
 `n + 1 ∈ s`; both sides are `⊤` when `s` is infinite. -/
 theorem encard_preimage_succ_add_one {s : Set ℕ} (hs : 0 ∈ s) :
@@ -171,6 +210,11 @@ theorem ncard_preimage_sigmaMk_range {κ α : Type*} {Y : κ → Type*}
       exact ⟨⟨a, rfl⟩, hi⟩
   rw [← preimage_inter_range, ncard_preimage_of_injective_subset_range sigma_mk_injective
     inter_subset_right, himage, hφ.ncard_image]
+
+/-- A set contained in a finset `F` is finite, with at most `#F` elements. -/
+theorem finite_and_ncard_le_of_subset_finset {α : Type*} {S : Set α} {F : Finset α}
+    (hS : S ⊆ F) : S.Finite ∧ S.ncard ≤ F.card :=
+  ⟨F.finite_toSet.subset hS, (ncard_le_ncard hS F.finite_toSet).trans (ncard_coe_finset F).le⟩
 
 /-- A set covered by the sets `C i`, `i ∈ t`, each finite with at most `b i` elements, is finite
 with at most `∑ i ∈ t, b i` elements. The sets `C i` may overlap. -/
@@ -311,6 +355,25 @@ theorem finsum_mem_eq_ncard_sub_ncard {α : Type*} {s : Set α} (hs : s.Finite)
   refine Finset.sum_congr rfl fun x hx ↦ ?_
   rcases hw x (hs.mem_toFinset.1 hx) with h | h <;> simp [h]
 
+/-- **Counting the points of a set along an image.** Let `ι` be injective and the image under `ι`
+of a set `B` be the image of a set `s` under a map `R`, injective on `s`. If a predicate `P` on the
+points of `B` agrees with `Ps` on the corresponding points of `s`, then the points of `B` satisfying
+`P` are as many as the points of `s` satisfying `Ps`. -/
+theorem ncard_sep_eq {Y α γ : Type*} {ι : Y → γ} (hι : Function.Injective ι) {B : Set Y}
+    {R : α → γ} {s : Set α} (hR : InjOn R s) (hB : ι '' B = R '' s) {P : Y → Prop}
+    {Ps : α → Prop} (hPs : ∀ y ∈ B, ∀ c ∈ s, ι y = R c → (P y ↔ Ps c)) :
+    {y ∈ B | P y}.ncard = {c ∈ s | Ps c}.ncard := by
+  have himage : ι '' {y ∈ B | P y} = R '' {c ∈ s | Ps c} := by
+    ext m
+    constructor
+    · rintro ⟨y, ⟨hyB, hyP⟩, rfl⟩
+      obtain ⟨c, hc, hcy⟩ : ι y ∈ R '' s := hB ▸ mem_image_of_mem ι hyB
+      exact ⟨c, ⟨hc, (hPs y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+    · rintro ⟨c, ⟨hc, hcP⟩, rfl⟩
+      obtain ⟨y, hyB, hy⟩ : R c ∈ ι '' B := hB ▸ mem_image_of_mem R hc
+      exact ⟨y, ⟨hyB, (hPs y hyB c hc hy).2 hcP⟩, hy⟩
+  rw [← ncard_image_of_injective _ hι, himage, (hR.mono (sep_subset _ _)).ncard_image]
+
 /-- **Counting the points of a set split into two images.** Let `ι` be injective and the image
 under `ι` of a set `B` be the disjoint union of the images of finite sets `s` and `t` under maps
 `R` and `R'`, injective on them. If on the points of `B` coming from `s` a predicate `P` agrees
@@ -379,6 +442,20 @@ theorem ncard_preimage_div (S : Set ℕ) (n : ℕ) : ((· / n) ⁻¹' S).ncard =
     simpa [Nat.mul_add_div hn, Nat.div_eq_of_lt hp, Nat.div_eq_of_lt hq] using
       congrArg (· / n) hpq
   exact Prod.ext h₁ (Fin.ext (by simpa [h₁] using hpq))
+
+/-- **A two-to-one map doubles cardinalities.** Let the fibres of `f : α → β` be the pairs
+`{x, σ x}`, for a map `σ` without fixed points. Then the preimage of a set `B` in the range of
+`f` has twice as many elements as `B`. -/
+theorem ncard_preimage_eq_two_mul_ncard {α β : Type*} {f : α → β} {σ : α → α} {B : Set β}
+    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ range f) :
+    (f ⁻¹' B).ncard = 2 * B.ncard := by
+  obtain hfin | hinf := B.finite_or_infinite
+  · obtain ⟨T, hbij, hd, hT⟩ := exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
+    have hTfin : T.Finite := hbij.finite_iff_finite.mpr hfin
+    rw [← hT, ncard_union_eq hd hTfin (hTfin.image σ),
+      ncard_image_of_injective _ (Function.involutive_of_forall_apply_eq_iff hf hσ).injective,
+      hbij.ncard_eq, two_mul]
+  · rw [hinf.ncard, (hinf.preimage hB).ncard]
 
 /-- If `a ∈ s` has a smaller value under `f` than `b`, and only finitely many points of `s` have
 value below `f b`, then fewer points of `s` have value below `f a` than below `f b`. -/
@@ -496,6 +573,14 @@ theorem ncard_setOf_lt_of_strictMono {n : ℕ} {α : Type*} [Preorder α] {f : F
   simp_rw [hf.lt_iff_lt]
   rw [show {i : Fin n | i < k} = ↑(Finset.Iio k) by ext; simp, ncard_coe_finset, Fin.card_Iio]
 
+/-- The elements of `Fin n` whose value satisfies a predicate `p` on `ℕ` are as many as the
+natural numbers below `n` that satisfy `p`. -/
+theorem _root_.Fin.ncard_setOf_val (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
+    {i : Fin n | p i}.ncard = ((Finset.range n).filter p).card := by
+  rw [← ncard_coe_finset, ← ncard_preimage_of_injective_subset_range Fin.val_injective
+    fun j hj ↦ ⟨⟨j, Finset.mem_range.mp (Finset.mem_filter.mp hj).1⟩, rfl⟩]
+  exact congrArg Set.ncard (Set.ext fun i ↦ by simp)
+
 /-- A property of the doubled index set `ι ⊕ ι`, read off the same function on both copies of `ι`,
 holds on twice as many indices as on `ι`. Both sides are `0` when the set on `ι` is infinite. -/
 theorem ncard_setOf_sumElim {ι β : Type*} (f : ι → β) (P : β → Prop) :
@@ -581,6 +666,23 @@ theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s
   rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
   by_cases hy : y ∈ f '' s <;> simp [hy]
 
+/-- **Counting a fibre by a cover.** If the solutions of `f t = y` in `s` are covered by pairwise
+disjoint sets `U x ⊆ s`, `x ∈ Z`, on each of which `f` is injective and takes the value `y`, then
+there are as many solutions as points of `Z`. -/
+theorem encard_inter_preimage_singleton_eq_of_cover {ι α β : Type*} {f : α → β} {s : Set α}
+    {Z : Set ι} {U : ι → Set α} {y : β} (hUs : ∀ x ∈ Z, U x ⊆ s)
+    (hinj : ∀ x ∈ Z, InjOn f (U x)) (hU : Z.PairwiseDisjoint U) (hy : ∀ x ∈ Z, y ∈ f '' U x)
+    (hcov : ∀ t ∈ s, f t = y → ∃ x ∈ Z, t ∈ U x) : (s ∩ f ⁻¹' {y}).encard = Z.encard := by
+  rcases Z.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simpa [eq_empty_iff_forall_notMem] using hcov
+  have : Nonempty α := (hy x₀ hx₀).nonempty
+  choose! φ hφU hφy using hy
+  have hbij : BijOn φ Z (s ∩ f ⁻¹' {y}) :=
+    hU.bijOn (fun x hx ↦ ⟨hUs x hx (hφU x hx), hφy x hx⟩) hφU
+      (fun x hx t ht htx ↦ hinj x hx htx (hφU x hx) (ht.2.trans (hφy x hx).symm))
+      fun t ht ↦ hcov t ht.1 ht.2
+  rw [← hbij.image_eq, hbij.injOn.encard_image]
+
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/
 theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α → β)
@@ -590,26 +692,6 @@ theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α �
     Disjoint.preimage f (disjoint_singleton.2 hyz)
   rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
     finsum_mem_eq_finite_toFinset_sum _ hS]
-
-/-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
-then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the
-number of indices. -/
-theorem sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι → Set β) {k : ℕ}
-    (hT : ∀ i, (T i).ncard = k) :
-    ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
-  classical
-  have := Fintype.ofFinite ι
-  calc ∑ b, Nat.card {i // b ∉ T i} = ∑ i, Finset.card {b | b ∉ T i} := by
-        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
-        exact Finset.sum_comm
-    _ = ∑ _i : ι, (Fintype.card β - k) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [← hT i, ← Nat.card_eq_fintype_card, ← ncard_compl, ncard_eq_toFinset_card']
-        congr 1
-        ext
-        simp
-    _ = (Fintype.card β - k) * Nat.card ι := by
-        simp [Nat.card_eq_fintype_card, mul_comm]
 
 end Set
 
@@ -628,3 +710,81 @@ theorem Equiv.ncard_fiber_eq_of_preimage {A X Y : Type*} {p : X → Y} {q : A �
     {U : Set Y} (k : A ≃ p ⁻¹' U) (hk : ∀ a, p (k a).val = q a) {y : Y} (hy : y ∈ U) :
     (q ⁻¹' {y}).ncard = (p ⁻¹' {y}).ncard :=
   Set.ncard_congr' (k.fiberEquivOfPreimage hk hy)
+
+namespace Finset
+
+/-- The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s: the equality case of `Finset.set_encard_biUnion_le`. -/
+theorem set_encard_biUnion {ι α : Type*} (t : Finset ι) {s : ι → Set α}
+    (hs : (t : Set ι).PairwiseDisjoint s) : (⋃ i ∈ t, s i).encard = ∑ i ∈ t, (s i).encard := by
+  rw [← set_biUnion_coe, t.finite_toSet.encard_biUnion hs, finsum_mem_coe_finset]
+
+/-- A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements. -/
+theorem set_encard_biUnion_le_mul {ι α : Type*} {t : Finset ι} {s : ι → Set α} {a b : ℕ}
+    (ht : #t ≤ a) (hs : ∀ i ∈ t, (s i).encard ≤ b) : (⋃ i ∈ t, s i).encard ≤ (a * b : ℕ) :=
+  (set_encard_biUnion_le t s).trans <| (sum_le_card_nsmul t _ _ hs).trans <| by
+    rw [nsmul_eq_mul, Nat.cast_mul]
+    exact mul_le_mul_left (Nat.cast_le.2 ht) _
+
+/-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
+has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
+`(#s - k) * Nat.card α`: summing over the elements of `s` counts, for each index `a`, the
+`#s - k` elements of `s` outside `T a`. -/
+theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
+    (T : α → Set β) (hTs : ∀ a, T a ⊆ s) {k : ℕ} (hT : ∀ a, (T a).ncard = k) :
+    ∑ b ∈ s, Nat.card {a // b ∉ T a} = (#s - k) * Nat.card α := by
+  classical
+  have := Fintype.ofFinite α
+  calc ∑ b ∈ s, Nat.card {a // b ∉ T a} = ∑ a, #{b ∈ s | b ∉ T a} := by
+        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
+        exact sum_comm
+    _ = ∑ _a : α, (#s - k) := by
+        refine sum_congr rfl fun a _ => ?_
+        rw [← hT a, filter_not, card_sdiff_of_subset (filter_subset _ _)]
+        congr 1
+        rw [← Set.ncard_coe_finset]
+        congr 1
+        ext b
+        simpa using fun hb => hTs a hb
+    _ = (#s - k) * Nat.card α := by
+        simp [Nat.card_eq_fintype_card, mul_comm]
+
+end Finset
+
+namespace List
+
+/-- The union of a list of pairwise disjoint finite sets has as many elements as the sum of their
+`Set.ncard`s. -/
+theorem set_ncard_biUnion {α : Type*} {l : List (Set α)} (hl : l.Pairwise _root_.Disjoint)
+    (hfin : ∀ s ∈ l, s.Finite) : (⋃ s ∈ l, s).ncard = (l.map Set.ncard).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [pairwise_cons] at hl
+    have hunion : ⋃ s ∈ a :: l, s = a ∪ ⋃ s ∈ l, s := by
+      simp only [mem_cons, Set.iUnion_iUnion_eq_or_left]
+    rw [hunion, Set.ncard_union_eq (Set.disjoint_iUnion₂_right.2 hl.1) (hfin a mem_cons_self)
+      (l.finite_toSet.biUnion fun s hs ↦ hfin s (mem_cons_of_mem a hs)),
+      ih hl.2 fun s hs ↦ hfin s (mem_cons_of_mem a hs), map_cons, sum_cons]
+
+end List
+
+/-- **Counting by fibres in `ℕ∞`.** For a map `f : α → β` to a finite type, the extended number of
+elements of `α` is the sum over `b : β` of the extended numbers of elements of the fibres
+`{a | f a = b}`. Unlike `Finset.card_eq_sum_card_fiberwise`, this needs no finiteness of `α`: both
+sides are `⊤` when `α` is infinite. -/
+theorem ENat.card_eq_sum_encard_fiberwise {α β : Type*} [Fintype β] (f : α → β) :
+    ENat.card α = ∑ b, {a | f a = b}.encard := by
+  rw [← Finset.set_encard_biUnion _ fun b _ b' _ hbb' =>
+    Set.disjoint_left.2 fun a (ha : f a = b) (ha' : f a = b') => hbb' (ha.symm.trans ha')]
+  simp [Set.iUnion_ofPred]
+
+/-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
+then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the
+number of indices. -/
+theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι → Set β) {k : ℕ}
+    (hT : ∀ i, (T i).ncard = k) :
+    ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
+  rw [← Finset.card_univ]
+  exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT

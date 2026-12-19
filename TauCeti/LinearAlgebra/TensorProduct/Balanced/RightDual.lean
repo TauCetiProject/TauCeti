@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Associator
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
 import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 
 /-!
 # Right duals of ordinary bimodules
@@ -32,6 +34,10 @@ The lemma `tensorBimoduleMap_op_smul_apply` is adapted from the unpublished
 `DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti contributors,
 stage 05 (`05-mixed-double-orthogonality.patch`, Git tree
 `7ccad13929f67629b4b46b1d4aab9584addd5a91`).
+
+The right-dual reconstruction lemmas are adapted from stages 22 and 26 of the same
+formalisation (`22-external-right-dual.patch` and `26-dual-mixed-coordinates.patch`, final
+Git tree `6d0dc7a24351c35a40022ed385c50c9c9c1e0fd0`).
 -/
 
 public section
@@ -48,6 +54,26 @@ abbrev BimoduleRightDual (S V : Type*) [Semiring S] [AddCommMonoid V] [Module S�
 
 namespace BimoduleRightDual
 
+/-- A finite projective right module admits vectors and base-valued functionals that reconstruct
+every vector by right scalar multiplication. -/
+theorem exists_sum_op_dual_smul_eq {S V : Type*} [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
+    [Module.Finite Sᵐᵒᵖ V] [Module.Projective Sᵐᵒᵖ V] :
+    ∃ (n : ℕ) (v : Fin n → V) (f : Fin n → BimoduleRightDual S V),
+      ∀ x : V, ∑ i, op (f i x) • v i = x := by
+  obtain ⟨n, v, f, h⟩ := exists_sum_dual_smul_eq (R := Sᵐᵒᵖ) (M := V)
+  exact ⟨n, v, fun i ↦ (opDualCodomainEquiv S V).symm (f i), fun x ↦ by
+    simpa only [opDualCodomainEquiv_symm_apply, op_unop] using h x⟩
+
+/-- A right-dual family that reconstructs vectors also reconstructs each right-linear functional
+by left multiplication with its values on the given vectors. -/
+theorem sum_apply_smul_eq_of_sum_op_smul_eq {S V : Type*} [Semiring S] [AddCommMonoid V]
+    [Module Sᵐᵒᵖ V] {ι : Type*} [Fintype ι] (v : ι → V) (f : ι → BimoduleRightDual S V)
+    (h : ∀ x : V, ∑ i, op (f i x) • v i = x) (g : BimoduleRightDual S V) :
+    ∑ i, g (v i) • f i = g := by
+  ext x
+  simpa only [map_sum, LinearMap.sum_apply, LinearMap.smul_apply, map_smul,
+    smul_eq_mul_unop, unop_op, smul_eq_mul] using congrArg g (h x)
+
 section Actions
 
 variable (S V : Type*) [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
@@ -55,9 +81,8 @@ variable (S V : Type*) [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
 
 /-- The right action on the dual acts on arguments through the left action on the bimodule. -/
 @[instance_reducible]
-def rightModule : Module Sᵐᵒᵖ (BimoduleRightDual S V) := by
-  letI : SMulCommClass Sᵐᵒᵖ S V := SMulCommClass.symm ..
-  exact inferInstanceAs (Module (DomMulAct S) (V →ₗ[Sᵐᵒᵖ] S))
+def rightModule : Module Sᵐᵒᵖ (BimoduleRightDual S V) :=
+  OppositeDual.rightDualModule S S V
 
 /-- Precomposition as a scalar action, also when a commutative base allows a separate
 codomain action on the same space of linear maps. -/
@@ -67,29 +92,34 @@ abbrev rightSMul : SMul Sᵐᵒᵖ (BimoduleRightDual S V) :=
 attribute [local instance] rightModule
 
 /-- Right scalar multiplication of a functional precomposes by the left action. -/
-@[simp]
+@[simp high]
 theorem op_smul_apply (s : S) (f : BimoduleRightDual S V) (v : V) :
-    (op s • f) v = f (s • v) := (rfl)
+    (op s • f) v = f (s • v) :=
+  OppositeDual.rightDualModule_op_smul_apply S S V s f v
 
 /-- The left action on values commutes with the right action on arguments. -/
-theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) := ⟨fun _ _ _ ↦ rfl⟩
+theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) :=
+  OppositeDual.rightDualModule_smulCommClass S S V
+
+/-- Precomposition commutes with every pointwise scalar action on right-linear forms. -/
+theorem rightSMulCommClass (R : Type*) [DistribSMul R S] [SMulCommClass Sᵐᵒᵖ R S] :
+    SMulCommClass Sᵐᵒᵖ R (BimoduleRightDual S V) := by
+  let := OppositeDual.rightDualModule_smulCommClass S S V (R := R)
+  exact SMulCommClass.symm ..
 
 end Actions
 
 section ScalarTower
 
-variable (k S V : Type*) [CommSemiring k] [Semiring S] [Algebra k S]
-  [AddCommMonoid V] [Module Sᵐᵒᵖ V] [Module S V] [SMulCommClass S Sᵐᵒᵖ V]
-  [SMul k V] [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V]
+variable (k S V : Type*) [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V] [Module S V]
+  [SMulCommClass S Sᵐᵒᵖ V] [SMul k V] [DistribSMul k S] [SMulCommClass Sᵐᵒᵖ k S]
+  [IsScalarTower k S V] [LinearMap.CompatibleSMul V S k Sᵐᵒᵖ]
 
 attribute [local instance] rightModule
 
-/-- The right action induces the ground-semiring action on functionals. -/
+/-- The right action induces the ground scalar action on functionals. -/
 theorem rightIsScalarTower : IsScalarTower k Sᵐᵒᵖ (BimoduleRightDual S V) :=
-  IsScalarTower.of_algebraMap_smul fun r f ↦ LinearMap.ext fun v ↦ by
-    rw [MulOpposite.algebraMap_apply, op_smul_apply, LinearMap.smul_apply,
-      IsScalarTower.algebraMap_smul S, ← IsScalarTower.algebraMap_smul Sᵐᵒᵖ r v,
-      map_smul, IsScalarTower.algebraMap_smul Sᵐᵒᵖ]
+  OppositeDual.rightDualModule_isScalarTower S S V k
 
 end ScalarTower
 
@@ -102,49 +132,38 @@ section TensorHom
 variable [AddCommMonoid V] [Module Sᵐᵒᵖ V]
   (N : Type*) [AddCommGroup N] [Module k N] [Module Sᵐᵒᵖ N] [IsScalarTower k Sᵐᵒᵖ N]
 
-private def codomainEquiv : D V ≃ₗ[k] Module.Dual Sᵐᵒᵖ V where
-  __ := (opDualCodomainEquiv S V).toAddEquiv
-  map_smul' r f := LinearMap.ext fun v ↦ by
-    simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, opDualCodomainEquiv_apply,
-      LinearMap.smul_apply, RingHom.id_apply]
-      using MulOpposite.op_smul r (f v)
+private def codomainEquiv : OppositeBimodule k S (D V) ≃ₗ[k] Module.Dual Sᵐᵒᵖ V :=
+  (OppositeBimodule.of k S (D V)).symm.trans
+    { __ := (opDualCodomainEquiv S V).toAddEquiv
+      map_smul' r f := LinearMap.ext fun v ↦ by
+        simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, opDualCodomainEquiv_apply,
+          LinearMap.smul_apply, RingHom.id_apply]
+          using MulOpposite.op_smul r (f v) }
 
-private def flipToOpposite :
-    BalancedTensorProduct k S N (D V) →ₗ[k] BalancedTensorProduct k Sᵐᵒᵖ (Module.Dual Sᵐᵒᵖ V) N :=
-  BalancedTensorProduct.lift
-    (((BalancedTensorProduct.mk k Sᵐᵒᵖ).comp (codomainEquiv k S V).toLinearMap).flip)
-    (fun a n f ↦ by
-      simp only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        BalancedTensorProduct.mk_apply]
-      have h : codomainEquiv k S V (a • f) = op (op a) • codomainEquiv k S V f :=
-        (opDualCodomainEquiv S V).map_smulₛₗ a f
-      rw [h, BalancedTensorProduct.balance])
-
-private def flipFromOpposite :
-    BalancedTensorProduct k Sᵐᵒᵖ (Module.Dual Sᵐᵒᵖ V) N →ₗ[k] BalancedTensorProduct k S N (D V) :=
-  BalancedTensorProduct.lift
-    ((BalancedTensorProduct.mk k S).flip.comp (codomainEquiv k S V).symm.toLinearMap)
-    (fun a f n ↦ by
-      simp only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        BalancedTensorProduct.mk_apply]
-      have h : (codomainEquiv k S V).symm (op a • f) = a.unop • (codomainEquiv k S V).symm f :=
-        (opDualCodomainEquiv S V).symm.map_smulₛₗ (op a) f
-      rw [h, ← BalancedTensorProduct.balance, op_unop])
+private theorem codomainEquiv_apply (f : OppositeBimodule k S (D V)) :
+    codomainEquiv k S V f = opDualCodomainEquiv S V ((OppositeBimodule.of k S (D V)).symm f) := by
+  simp only [codomainEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_mk, LinearMap.coe_mk,
+    AddHom.coe_mk, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap]
 
 private def flipEquiv :
     BalancedTensorProduct k S N (D V) ≃ₗ[k] BalancedTensorProduct k Sᵐᵒᵖ (Module.Dual Sᵐᵒᵖ V) N :=
-  LinearEquiv.ofLinearMap (flipToOpposite k S V N) (flipFromOpposite k S V N)
-    (BalancedTensorProduct.hom_ext fun f n ↦ by
-      simp [flipToOpposite, flipFromOpposite])
-    (BalancedTensorProduct.hom_ext fun n f ↦ by
-      simp [flipToOpposite, flipFromOpposite])
+  (OppositeBimodule.tensorEquiv k S N (D V)).trans
+    (BalancedTensorProduct.congr (codomainEquiv k S V) (OppositeBimodule.of k S N).symm
+      (MulOpposite.rec' fun s f ↦ by
+        simpa only [codomainEquiv_apply, OppositeBimodule.of_symm_apply,
+          OppositeBimodule.carrierAddEquiv_opOp_smul, unop_op, RingHom.coe_coe,
+          RingEquiv.opOp_apply] using
+          (opDualCodomainEquiv S V).map_smulₛₗ s ((OppositeBimodule.of k S (D V)).symm f))
+      (fun s n ↦ by
+        simpa only [OppositeBimodule.of_symm_apply] using
+          OppositeBimodule.carrierAddEquiv_op_smul k S N s n))
 
 private def tensorHomMap : BalancedTensorProduct k S N (D V) →ₗ[k] (V →ₗ[Sᵐᵒᵖ] N) :=
-  (balancedDualTensorHom k Sᵐᵒᵖ V N).comp (flipToOpposite k S V N)
+  (balancedDualTensorHom k Sᵐᵒᵖ V N).comp (flipEquiv k S V N).toLinearMap
 
 private theorem tensorHomMap_tmul (n : N) (g : D V) (v : V) :
     tensorHomMap k S V N (BalancedTensorProduct.tmul k S n g) v = op (g v) • n := by
-  simp [tensorHomMap, flipToOpposite, codomainEquiv]
+  simp [tensorHomMap, flipEquiv, codomainEquiv_apply]
 
 variable [Module.Finite Sᵐᵒᵖ V] [Module.Projective Sᵐᵒᵖ V]
 
@@ -154,8 +173,9 @@ def tensorHomEquiv : BalancedTensorProduct k S N (D V) ≃ₗ[k] (V →ₗ[Sᵐ�
   (flipEquiv k S V N).trans (balancedDualTensorHomEquiv k Sᵐᵒᵖ V N)
 
 private theorem tensorHomEquiv_apply (z : BalancedTensorProduct k S N (D V)) :
-    tensorHomEquiv k S V N z = tensorHomMap k S V N z :=
-  balancedDualTensorHomEquiv_apply k Sᵐᵒᵖ V N (flipToOpposite k S V N z)
+    tensorHomEquiv k S V N z = tensorHomMap k S V N z := by
+  simp only [tensorHomEquiv, tensorHomMap, LinearEquiv.trans_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, balancedDualTensorHomEquiv_apply]
 
 /-- The tensor–Hom map applies the functional as a right scalar to the output vector. -/
 @[simp]
@@ -193,7 +213,8 @@ variable [Module k V] [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V]
 
 /-- Evaluation of a right-linear functional on its input, balanced over the base. -/
 def evaluation : BalancedTensorProduct k S (D V) V →ₗ[k] S :=
-  BalancedTensorProduct.lift (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k) (fun _ _ _ ↦ rfl)
+  BalancedTensorProduct.lift (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k)
+    (op_smul_apply S V)
 
 omit [IsScalarTower k S V] in
 /-- Evaluation of a pure tensor applies its functional to its vector. -/
@@ -201,7 +222,7 @@ omit [IsScalarTower k S V] in
 theorem evaluation_tmul (f : D V) (v : V) :
     evaluation k S V (BalancedTensorProduct.tmul k S f v) = f v := by
   exact BalancedTensorProduct.lift_tmul (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k)
-    (fun (_ : S) _ _ ↦ rfl) f v
+    (op_smul_apply S V) f v
 
 attribute [local instance] smulCommClass rightIsScalarTower
 attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
@@ -338,7 +359,8 @@ local notation "tm" => BalancedTensorProduct.tmul k S
 private def uncurry (F : V →ₗ[Sᵐᵒᵖ] D W) : D T := by
   let B := (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ W S k).comp (F.restrictScalars k)
   have hb (s : S) (v : V) (w : W) : B (op s • v) w = B v (s • w) :=
-    LinearMap.congr_fun (F.map_smul (op s) v) w
+    (LinearMap.congr_fun (F.map_smul (op s) v) w).trans
+      (op_smul_apply S W s (F v) w)
   exact
     { __ := (BalancedTensorProduct.lift B hb).toAddHom
       map_smul' := fun s z ↦ BalancedTensorProduct.lift_smul_right Sᵐᵒᵖ B hb
@@ -499,7 +521,7 @@ theorem tensorBimoduleEquiv_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
 end Tensor
 
 attribute [scoped instance 1100] rightModule rightSMul
-attribute [scoped instance] smulCommClass rightIsScalarTower
+attribute [scoped instance] smulCommClass rightSMulCommClass rightIsScalarTower
 
 end BimoduleRightDual
 

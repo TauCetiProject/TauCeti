@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.CondExpPartitionEntropy.SupInformation
+public import TauCeti.InformationTheory.CondExpPartitionEntropy.SupInformation.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 
@@ -32,7 +32,11 @@ martingale inputs of the Shannon–McMillan–Breiman theorem.
   information integrates to the conditional entropy.
 * `TauCeti.ae_condInformation_lt_top`, `TauCeti.integrable_toReal_condInformation`: the
   conditional information is almost everywhere finite and integrable.
-* `TauCeti.ae_tendsto_condInformation_iSup`: almost-everywhere convergence along a filtration.
+* `TauCeti.ae_tendsto_condInformation_iSup`, `TauCeti.ae_tendsto_toReal_condInformation_iSup`:
+  almost-everywhere convergence along a filtration.
+* `TauCeti.integrable_toReal_iSup_condInformation`,
+  `TauCeti.ae_norm_toReal_condInformation_le_iSup`: for a label with countably many values, a
+  supremum along a filtration of finite lower integral is an integrable dominating function.
 * `TauCeti.tendsto_lintegral_enorm_toReal_condInformation_sub`: `L¹` convergence along a
   filtration.
 
@@ -123,6 +127,44 @@ theorem ae_tendsto_condInformation_iSup [IsFiniteMeasure μ] [Countable ι]
   simp only [condInformation_def]
   exact (continuous_atomInformation_ofReal.tendsto _).comp (hx (a x))
 
+/-- The real-valued conditional information given `ℱ n` converges almost everywhere to the
+real-valued conditional information given `⨆ n, ℱ n`, for a finite measure, a filtration `ℱ` and a
+label with finitely many values and measurable atoms. -/
+theorem ae_tendsto_toReal_condInformation_iSup [IsFiniteMeasure μ] [Finite ι]
+    (ℱ : Filtration ℕ mX) {a : X → ι} (ha : ∀ i, MeasurableSet (a ⁻¹' {i})) :
+    ∀ᵐ x ∂μ, Tendsto (fun n ↦ (condInformation μ (ℱ n) a x).toReal) atTop
+      (𝓝 (condInformation μ (⨆ n, ℱ n) a x).toReal) := by
+  filter_upwards [ae_tendsto_condInformation_iSup (μ := μ) ℱ a,
+    ae_condInformation_lt_top (μ := μ) (iSup_le ℱ.le) ha] with x hx hfin
+  exact (ENNReal.tendsto_toReal hfin.ne).comp hx
+
+/-- The real-valued supremum of the conditional informations along a filtration is integrable,
+for a label with countably many values and measurable atoms whose supremum has finite lower
+integral: by `TauCeti.lintegral_iSup_condInformation_lt_top` for finitely many values and a
+finite measure, and by
+`TauCeti.lintegral_iSup_condInformation_lt_top_of_countablePartitionEntropy_ne_top` for finite
+entropy on a probability space. -/
+theorem integrable_toReal_iSup_condInformation [Countable ι]
+    (ℱ : Filtration ℕ mX) {a : X → ι} (ha : ∀ i, MeasurableSet (a ⁻¹' {i}))
+    (hS : ∫⁻ x, ⨆ n, condInformation μ (ℱ n) a x ∂μ ≠ ∞) :
+    Integrable (fun x ↦ (⨆ n, condInformation μ (ℱ n) a x).toReal) μ :=
+  integrable_toReal_of_lintegral_ne_top
+    (Measurable.iSup fun n ↦ measurable_condInformation (ℱ.le n) ha).aemeasurable hS
+
+/-- Almost everywhere, the real-valued conditional information given each `ℱ n` is bounded by the
+real-valued supremum of the conditional informations along the filtration `ℱ`, for a label with
+countably many values and measurable atoms whose supremum has finite lower integral. -/
+theorem ae_norm_toReal_condInformation_le_iSup [Countable ι]
+    (ℱ : Filtration ℕ mX) {a : X → ι} (ha : ∀ i, MeasurableSet (a ⁻¹' {i}))
+    (hS : ∫⁻ x, ⨆ n, condInformation μ (ℱ n) a x ∂μ ≠ ∞) :
+    ∀ᵐ x ∂μ, ∀ n, ‖(condInformation μ (ℱ n) a x).toReal‖ ≤
+      (⨆ n, condInformation μ (ℱ n) a x).toReal := by
+  have hfin : ∀ᵐ x ∂μ, ⨆ n, condInformation μ (ℱ n) a x < ∞ :=
+    ae_lt_top (Measurable.iSup fun n ↦ measurable_condInformation (ℱ.le n) ha) hS
+  filter_upwards [hfin] with x hx n
+  rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
+  exact ENNReal.toReal_mono hx.ne (le_iSup (fun n ↦ condInformation μ (ℱ n) a x) n)
+
 /-- **`L¹` convergence of conditional information along a filtration.** For a finite measure, a
 filtration `ℱ` and a label with finitely many values and measurable atoms, the real-valued
 conditional information given `ℱ n` converges in `L¹` to the conditional information given
@@ -151,9 +193,7 @@ theorem tendsto_lintegral_enorm_toReal_condInformation_sub [IsFiniteMeasure μ] 
       ENNReal.ofReal_ne_top⟩
   have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ‖(condInformation μ (ℱ n) a x).toReal -
       (condInformation μ (⨆ n, ℱ n) a x).toReal‖ₑ) atTop (𝓝 0) := by
-    filter_upwards [ae_tendsto_condInformation_iSup (μ := μ) ℱ a,
-      ae_condInformation_lt_top (μ := μ) hle ha] with x hx hfin
-    have h := (ENNReal.tendsto_toReal hfin.ne).comp hx
+    filter_upwards [ae_tendsto_toReal_condInformation_iSup (μ := μ) ℱ ha] with x h
     simpa using (tendsto_sub_nhds_zero_iff.2 h).eNorm
   -- Dominated convergence gives the limit `∫⁻ x, 0 ∂μ`, which is `0`.
   simpa only [lintegral_zero] using tendsto_lintegral_of_dominated_convergence

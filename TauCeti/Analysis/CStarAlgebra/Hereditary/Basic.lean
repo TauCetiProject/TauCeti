@@ -543,7 +543,7 @@ def positiveCone (B : NonUnitalStarSubalgebra ℂ A) [hB : IsClosed (B : Set A)]
     ⟨by
       have h : ((c : ℝ) : ℂ) • x ∈ B := SMulMemClass.smul_mem _ hx.1
       rwa [Complex.coe_smul] at h,
-      smul_nonneg c.property hx.2⟩
+      smul_nonneg c.val_nonneg hx.2⟩
   isClosed' := hB.inter isClosed_Ici
 
 @[simp, grind =]

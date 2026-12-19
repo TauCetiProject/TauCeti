@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
 # Functoriality of relative singular homology with local coefficients
@@ -265,6 +266,16 @@ lemma fstPullbackIdIso_hom_app (P : TopPair.{v})
     LocalCoefficientSystem.pullbackIdIso_hom_app_app, eqToIso.hom, eqToHom_app]
   rfl
 
+/-- The inverse of the comparison `TopPair.fstPullbackIdIso` is the identity on every fibre. -/
+@[simp]
+lemma fstPullbackIdIso_inv_app (P : TopPair.{v})
+    (L : LocalCoefficientSystem.{u, v, max v w} R P.fst) (x : FundamentalGroupoid P.fst) :
+    (fstPullbackIdIso P L).inv.app x = 𝟙 _ := by
+  -- What remains composes an identity with an `eqToHom` between definitionally equal fibres.
+  simp only [fstPullbackIdIso, Iso.trans_inv, NatTrans.comp_app, Iso.app_inv,
+    LocalCoefficientSystem.pullbackIdIso_inv_app_app, eqToIso.inv, eqToHom_app]
+  rfl
+
 /-- The identity map of a pair induces the coefficient-change map coming from the canonical
 identification of a system with its pullback along the identity. -/
 @[simp]
@@ -322,6 +333,16 @@ lemma fstPullbackCompIso_hom_app (x : FundamentalGroupoid P.fst) :
     LocalCoefficientSystem.pullbackCompIso_hom_app_app, eqToIso.hom, eqToHom_app]
   rfl
 
+/-- The comparison `TopPair.fstPullbackCompIso` is the component at `K` of the canonical comparison
+`LocalCoefficientSystem.pullbackCompIso` between pullback along a composite and iterated
+pullback. -/
+lemma fstPullbackCompIso_hom :
+    (fstPullbackCompIso f g K).hom =
+      (LocalCoefficientSystem.pullbackCompIso (Hom.fst f).hom (Hom.fst g).hom).hom.app K := by
+  ext x : 2
+  exact (fstPullbackCompIso_hom_app f g K x).trans
+    (LocalCoefficientSystem.pullbackCompIso_hom_app_app _ _ K x).symm
+
 /-- The inverse of the comparison `TopPair.fstPullbackCompIso` is the identity on every fibre. -/
 @[simp]
 lemma fstPullbackCompIso_inv_app (x : FundamentalGroupoid P.fst) :
@@ -330,6 +351,26 @@ lemma fstPullbackCompIso_inv_app (x : FundamentalGroupoid P.fst) :
   simp only [fstPullbackCompIso, Iso.trans_inv, NatTrans.comp_app, Iso.app_inv,
     LocalCoefficientSystem.pullbackCompIso_inv_app_app, eqToIso.inv, eqToHom_app]
   rfl
+
+/-- Elementwise, the inverse of the comparison `TopPair.fstPullbackCompIso` is the identity. -/
+lemma fstPullbackCompIso_inv_app_apply (x : FundamentalGroupoid P.fst)
+    (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
+      ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
+    (fstPullbackCompIso f g K).inv.app x y = y :=
+  (ConcreteCategory.congr_hom (fstPullbackCompIso_inv_app f g K x) y).trans
+    (ConcreteCategory.id_apply y)
+
+/-- The inverse of the comparison `TopPair.fstPullbackCompIso`, followed by a transport `eqToHom`
+out of the fibre of the pullback along the composite, leaves every element unchanged up to
+heterogeneous equality. -/
+lemma fstPullbackCompIso_inv_app_comp_eqToHom_apply_heq (x : FundamentalGroupoid P.fst)
+    {M : ModuleCat.{max v w} R}
+    (h : ((LocalCoefficientSystem.pullback (Hom.fst (f ≫ g)).hom).obj K).obj x = M)
+    (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
+      ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
+    ((fstPullbackCompIso f g K).inv.app x ≫ eqToHom h) y ≍ y :=
+  (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans
+    ((eqToHom_apply_heq _ _).trans (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))
 
 /-- Maps of relative twisted chain complexes respect composition of maps of pairs, after the
 canonical comparison between pullback along a composite and iterated pullback. -/

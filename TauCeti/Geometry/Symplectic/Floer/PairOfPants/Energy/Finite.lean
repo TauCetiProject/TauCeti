@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!

@@ -145,12 +145,12 @@ private theorem exists_hasCauchyPVAt_exp_mul_eq_of_forall_le {γ : ℝ → ℂ} 
   have hpc : IsPiecewiseC1On γ l u := h_imm.isPiecewiseC1On.mono (by
     rw [uIcc_of_le hlu, uIcc_of_le hab]
     exact Icc_subset_Icc hal hub)
-  have hint : IntervalIntegrable (fun t => (γ t - s)⁻¹ * deriv γ t) volume l u :=
-    intervalIntegrable_inv_sub_mul_deriv hpc.continuousOn havoid hpc.intervalIntegrable_deriv
+  have hac := hpc.absolutelyContinuousOnInterval
+  have hw : s ∉ γ '' uIcc l u := fun ⟨t, ht, h⟩ ↦ havoid t ht h
+  have hint := hac.intervalIntegrable_inv_sub_mul_deriv hw
   have hval : 2 * (Real.pi : ℂ) * Complex.I * windingNumber γ l u s
       = ∫ t in l..u, (γ t - s)⁻¹ * deriv γ t := by
-    rw [windingNumber_eq_integral_of_avoidance hpc.continuousOn havoid hint,
-      mul_inv_cancel_left₀ Complex.two_pi_I_ne_zero]
+    rw [hac.windingNumber_eq_integral hw, mul_inv_cancel_left₀ Complex.two_pi_I_ne_zero]
   refine ⟨2 * (Real.pi : ℂ) * Complex.I * windingNumber γ l u s, ?_, ?_⟩
   · have h0 : HasCauchyPVAt γ l u (fun z => (z - s)⁻¹) s
         (∫ t in l..u, (γ t - s)⁻¹ * deriv γ t) :=
@@ -164,8 +164,7 @@ private theorem exists_hasCauchyPVAt_exp_mul_eq_of_forall_le {γ : ℝ → ℂ} 
       rw [((hT t).mp ht).2, sub_self, norm_zero] at hle
       linarith
     have hl : γ l - s ≠ 0 := sub_ne_zero.mpr (havoid l left_mem_uIcc)
-    simp only [hpc.absolutelyContinuousOnInterval.exp_two_pi_I_mul_windingNumber
-      fun ⟨t, ht, h⟩ ↦ havoid t ht h, hfilter]
+    simp only [hac.exp_two_pi_I_mul_windingNumber hw, hfilter]
     field_simp
 
 /-- **A crossing window of the aggregation.** On a window `[t₀ - ρ, t₀ + ρ]` inside `[a, b]` whose

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Laurent
@@ -14,7 +15,9 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # Coefficients and determinants of polynomial matrices
@@ -35,14 +38,24 @@ Taking entrywise coefficients commutes with multiplication by constant matrices 
 In particular, linear coefficients of matrix-valued curves commute with constant conjugation.
 Right multiplication by a pencil `A + X B` sends coefficient `d + 1` to the combination of
 coefficients `d + 1` and `d` against `A` and `B` (`Matrix.map_coeff_mul_map_C_add_X_smul`).
+The entrywise derivative of the identity matrix vanishes (`Matrix.map_derivative_one`).
 
 Evaluating a polynomial in a matrix commutes with applying a ring homomorphism to the coefficients
 and to the entries (`Matrix.aeval_map`), and with conjugate transposition
 (`Matrix.conjTranspose_aeval`), and a rectangular matrix intertwining two square matrices
-intertwines every polynomial in them (`Matrix.aeval_mul_eq_mul_aeval`). A polynomial in a diagonal
+intertwines every polynomial in them (`Matrix.aeval_mul_eq_mul_aeval`), so annihilating polynomials
+pass to matrix retracts (`Matrix.aeval_eq_zero_of_retract`). A polynomial in a diagonal
 matrix is the diagonal matrix of its values (`Matrix.aeval_diagonal`). Natural matrix identities
 valid at unit parameters extend to all parameters by polynomial specialization
 (`Matrix.identity_of_units`).
+
+## Provenance
+
+`Matrix.aeval_eq_zero_of_retract` is adapted and generalized from
+`New.GaloisRep.polyKillsAt_of_retract` in `src/Lib/GaloisRep/Main/LocalConditions.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), stated
+over any `[CommSemiring R]`.
 -/
 
 public section
@@ -102,6 +115,16 @@ theorem aeval_mul_eq_mul_aeval {m : Type*} [Fintype m] [DecidableEq m] [CommSemi
     ← aeval_algHom_apply, ← aeval_algHom_apply]
   exact Module.End.aeval_comp_of_comp_eq hAV q
 
+/-- **Annihilating polynomials pass to matrix retracts.** If `P' * P = 1` and `B * P = P * A`, then
+every polynomial annihilating `B` also annihilates `A`. -/
+theorem aeval_eq_zero_of_retract {m : Type*} [Fintype m] [DecidableEq m] [CommSemiring R]
+    {A : Matrix n n R} {B : Matrix m m R} {P : Matrix m n R} {P' : Matrix n m R}
+    (hP : P' * P = 1) (hcomm : B * P = P * A) {q : R[X]} (hq : aeval B q = 0) :
+    aeval A q = 0 :=
+  mul_right_injective_of_mul_eq_one hP <| by
+    dsimp only
+    rw [← aeval_mul_eq_mul_aeval hcomm q, hq, Matrix.zero_mul, Matrix.mul_zero]
+
 /-- The conjugate transpose of a polynomial `p` evaluated at a square matrix `A` is the polynomial
 with conjugated coefficients evaluated at the conjugate transpose of `A`. -/
 @[simp]
@@ -120,6 +143,14 @@ theorem aeval_diagonal [CommSemiring R] (d : n → R) (q : R[X]) :
     aeval (diagonal d) q = diagonal fun i ↦ q.eval (d i) := by
   rw [← diagonalAlgHom_apply R, aeval_algHom_apply, aeval_pi_apply, diagonalAlgHom_apply]
   simp only [coe_aeval_eq_eval]
+
+/-- Evaluating a polynomial at a matrix conjugate to `diagonal c` by a unit `k : (Matrix n n R)ˣ`
+conjugates `diagonal (z.eval ∘ c)` by `k`. -/
+theorem aeval_conj_diagonal [CommSemiring R] {c : n → R} (k : (Matrix n n R)ˣ) (z : R[X]) :
+    aeval ((k : Matrix n n R) * diagonal c * (k⁻¹ : (Matrix n n R)ˣ)) z =
+      (k : Matrix n n R) * diagonal (fun i : n ↦ z.eval (c i)) * (k⁻¹ : (Matrix n n R)ˣ) := by
+  simpa [GeneralLinearGroup.innerAut_apply, aeval_diagonal] using
+    aeval_algHom_apply (GeneralLinearGroup.innerAut k).toAlgHom (diagonal c) z
 
 omit [DecidableEq n] in
 /-- Taking an entrywise polynomial coefficient commutes with multiplication on the left by a
@@ -155,6 +186,13 @@ theorem map_coeff_mul_map_C_add_X_smul [Semiring R] {m p : Type*}
   ext i j
   simp only [Matrix.map_apply, Matrix.add_apply, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
     coeff_add, finsetSum_coeff, ← mul_assoc, coeff_mul_C, coeff_mul_X]
+
+omit [Fintype n] in
+/-- The entrywise derivative of the identity polynomial matrix vanishes. -/
+@[simp]
+theorem map_derivative_one [Semiring R] : (1 : Matrix n n R[X]).map derivative = 0 := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
 
 variable [CommRing R]
 

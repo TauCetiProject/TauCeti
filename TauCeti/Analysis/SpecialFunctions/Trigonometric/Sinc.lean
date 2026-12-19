@@ -19,11 +19,18 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 function `sin`. Away from the origin its derivative is `cos x / x - sin x / x²`
 (`Real.hasDerivAt_sinc_of_ne_zero`).
 
-`sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, and its
+`sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, is at
+least `2 / π` on `[-π / 2, π / 2]` by Jordan's inequality (`Real.two_div_pi_le_sinc`), and its
 square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one_add_sq`). Near
-zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
-the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
-while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`).
+zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, with `(1 - sinc x) / x² → 1 / 6`
+(`Real.tendsto_one_sub_sinc_div_sq`), and it factors the remainder of the cosine,
+`1 - cos x = (x² / 2) sinc (x / 2)²`. Conversely `1 - sinc x` is at least `min 1 (x²) / 14`
+(`Real.min_one_sq_le_mul_one_sub_sinc`). Consequently `sinc x` is at least `23 / 24`
+while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
+`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), so
+`sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`
+(`Real.sinc_pi_mul_one_half_add_intCast_sq`), and at the nonzero integers `sinc (π m) = 0`
+(`Real.sinc_pi_mul_intCast`).
 
 Since `cos (π x / 2)` vanishes at `x = ±1`, `sin (π x / 2)² - 1 = -cos (π x / 2)²` is the product
 of `x² - 1` with the continuous function `(π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2)`
@@ -37,6 +44,10 @@ degenerate frequency `0`. Together with `t ↦ cos (ω t)` it satisfies the subt
 
 For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
 it agrees almost everywhere with `t ↦ a * sinc (a * t)`.
+
+On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24` (`Real.inv_sin_le_inv_add`), since
+`1 - sinc x ≤ x² / 6` and `sinc x ≥ 2 / π` there; it bounds the Dirichlet kernel by its sinc
+approximation.
 -/
 
 public section
@@ -69,6 +80,16 @@ theorem hasDerivAt_sinc_of_ne_zero {x : ℝ} (hx : x ≠ 0) :
   refine hd.congr_of_eventuallyEq ?_
   filter_upwards [isOpen_ne.mem_nhds hx] with t ht
   exact sinc_of_ne_zero ht
+
+/-- Away from the origin, `sinc` is strictly less than one. -/
+theorem sinc_lt_one {x : ℝ} (hx : x ≠ 0) : sinc x < 1 := by
+  refine (le_abs_self _).trans_lt ?_
+  rw [sinc_of_ne_zero hx, abs_div, div_lt_one (abs_pos.mpr hx)]
+  exact abs_sin_lt_abs hx
+
+/-- Away from the origin, `1 - sinc x` is positive. -/
+theorem one_sub_sinc_pos {x : ℝ} (hx : x ≠ 0) : 0 < 1 - sinc x :=
+  sub_pos.2 (sinc_lt_one hx)
 
 /-- The bound `sinc² x ≤ 2 / (1 + x²)`, from `sinc² ≤ 1` and `x² sinc² x = sin² x ≤ 1`. -/
 theorem sinc_sq_le_two_div_one_add_sq (x : ℝ) : sinc x ^ 2 ≤ 2 / (1 + x ^ 2) := by
@@ -142,6 +163,17 @@ theorem sinc_nonneg {x : ℝ} (hx : |x| ≤ π) : 0 ≤ sinc x := by
   rw [sinc_of_ne_zero hx₀.ne']
   exact div_nonneg (sin_nonneg_of_nonneg_of_le_pi hx₀.le (abs_le.1 hx).2) hx₀.le
 
+/-- **Jordan's inequality** in terms of `sinc`: `2 / π ≤ sinc x` whenever `|x| ≤ π / 2`. -/
+theorem two_div_pi_le_sinc {x : ℝ} (hx : |x| ≤ π / 2) : 2 / π ≤ sinc x := by
+  wlog hx₀ : 0 ≤ x generalizing x
+  · rw [← sinc_neg]
+    exact this (by rwa [abs_neg]) (by linarith)
+  rcases hx₀.eq_or_lt with rfl | hx₀
+  · rw [sinc_zero, div_le_one pi_pos]
+    exact two_le_pi
+  rw [sinc_of_ne_zero hx₀.ne', le_div_iff₀ hx₀]
+  exact mul_le_sin hx₀.le ((le_abs_self x).trans hx)
+
 /-- `|sinc x - 1| ≤ x² / 6` for every real `x`. -/
 theorem abs_sinc_sub_one_le (x : ℝ) : |sinc x - 1| ≤ x ^ 2 / 6 := by
   rcases eq_or_ne x 0 with rfl | hx
@@ -151,6 +183,54 @@ theorem abs_sinc_sub_one_le (x : ℝ) : |sinc x - 1| ≤ x ^ 2 / 6 := by
   calc |x - sin x| ≤ |x| ^ 3 / 6 := abs_sub_sin_le x
     _ = x ^ 2 / 6 * |x| := by rw [← sq_abs x]; ring
 
+/-- `1 - sinc x` is bounded below by a multiple of `min 1 (x ^ 2)`: it is quadratic at the
+origin and bounded away from zero off the interval `(-1, 1)`. -/
+theorem min_one_sq_le_mul_one_sub_sinc (x : ℝ) : min 1 (x ^ 2) ≤ 14 * (1 - sinc x) := by
+  -- Reduce to `y = |x|`, using that `sinc` and `min 1 (x ^ 2)` are even.
+  have hy : sinc x = sinc |x| ∧ x ^ 2 = |x| ^ 2 := by
+    rcases abs_cases x with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h, sinc_neg]
+  rw [hy.1, hy.2]
+  rcases (abs_nonneg x).eq_or_lt with h0 | hpos
+  · simp [← h0]
+  set y := |x|
+  rw [sinc_of_ne_zero hpos.ne', ← mul_le_mul_iff_of_pos_right hpos,
+    show 14 * (1 - sin y / y) * y = 14 * (y - sin y) by field_simp]
+  have hsin1 : sin 1 ≤ 1 - 1 / 6 + 1 / 100 := by
+    have := (abs_le.1 (sin_bound (x := 1) (by norm_num))).2
+    norm_num at this ⊢
+    linarith
+  rcases le_total y 1 with hy1 | hy1
+  · -- Near the origin, `y - sin y ≥ y ^ 3 / 6 - y ^ 5 / 100`.
+    have hb := (abs_le.1 (sin_bound (x := y) (by rwa [abs_of_pos hpos]))).2
+    rw [abs_of_pos hpos] at hb
+    have hy2 : y ^ 2 ≤ 1 := by nlinarith
+    rw [min_eq_right hy2]
+    nlinarith [pow_pos hpos 3, mul_le_mul_of_nonneg_left hy2 (pow_pos hpos 3).le]
+  · -- Off `(-1, 1)`, `y - sin y ≥ 1 - sin 1` and `y - sin y ≥ y - 1`.
+    have hlip := (abs_le.1 (abs_sin_sub_sin_le y 1)).2
+    rw [abs_of_nonneg (by linarith)] at hlip
+    rw [min_eq_left (by nlinarith), one_mul]
+    linarith [sin_le_one y]
+
+/-- Near the origin, `1 - sinc x` is asymptotic to `x ^ 2 / 6`. -/
+theorem tendsto_one_sub_sinc_div_sq :
+    Filter.Tendsto (fun x ↦ (1 - sinc x) / x ^ 2) (nhdsWithin 0 {0}ᶜ) (nhds (1 / 6)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+    ((((continuous_pow 2).div_const 100).tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.closedBall_mem_nhds 0 one_pos)]
+    with x (hx : x ≠ 0) hx1
+  rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hx1
+  have hx0 : 0 < |x| := abs_pos.2 hx
+  have hb := sin_bound hx1
+  rw [sinc_of_ne_zero hx, Real.norm_eq_abs,
+    show 1 - sin x / x = (x - sin x) / x by field_simp [hx],
+    show (x - sin x) / x / x ^ 2 - 1 / 6 = -(sin x - (x - x ^ 3 / 6)) / x ^ 3 by
+      field_simp [hx]; ring,
+    abs_div, abs_neg, abs_pow, div_le_iff₀ (pow_pos hx0 3)]
+  calc |sin x - (x - x ^ 3 / 6)| ≤ |x| ^ 5 / 100 := hb
+    _ = x ^ 2 / 100 * |x| ^ 3 := by rw [← sq_abs x]; ring
+
 /-- `1 - cos x = (x² / 2) sinc (x / 2)²` for every real `x`. -/
 theorem one_sub_cos_eq_sq_div_two_mul_sinc_sq (x : ℝ) :
     1 - cos x = x ^ 2 / 2 * sinc (x / 2) ^ 2 := by
@@ -159,6 +239,49 @@ theorem one_sub_cos_eq_sq_div_two_mul_sinc_sq (x : ℝ) :
   have h₂ := sin_sq_add_cos_sq (x / 2)
   rw [← mul_sinc (x / 2)] at h₂
   linear_combination -h₁ - 2 * h₂
+
+/-- At the half-integer points, `|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹`. -/
+theorem abs_sinc_pi_mul_one_half_add_intCast (m : ℤ) :
+    |sinc (π * (1 / 2 + m))| = 2 / π * |2 * (m : ℝ) + 1|⁻¹ := by
+  have h2m : 2 * (m : ℝ) + 1 ≠ 0 := by
+    have : 2 * m + 1 ≠ 0 := by omega
+    exact_mod_cast this
+  have hsin : sin (π / 2 * (2 * m + 1)) = (-1) ^ m := by
+    rw [show π / 2 * (2 * m + 1) = π / 2 + m * π by ring, sin_add_int_mul_pi, sin_pi_div_two,
+      mul_one]
+  rw [show π * (1 / 2 + m) = π / 2 * (2 * m + 1) by ring,
+    sinc_of_ne_zero (mul_ne_zero (by positivity) h2m), hsin]
+  simp [abs_mul, abs_of_pos pi_pos, div_eq_mul_inv, mul_comm]
+
+/-- At the half-integer points, `sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`. -/
+theorem sinc_pi_mul_one_half_add_intCast_sq (m : ℤ) :
+    sinc (π * (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 * (m : ℝ) + 1) ^ 2 := by
+  rw [← sq_abs, abs_sinc_pi_mul_one_half_add_intCast, mul_pow, inv_pow, sq_abs, ← div_eq_mul_inv]
+
+/-- `sinc` vanishes at the nonzero integer multiples of `π`. -/
+theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
+  rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm π,
+    sin_int_mul_pi, zero_div]
+
+/-- On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24`: the gap `(1 - sinc x) / (x sinc x)` is at most
+`(x² / 6) / (2 x / π) ≤ π² / 24`. -/
+theorem inv_sin_le_inv_add {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) :
+    (sin x)⁻¹ ≤ x⁻¹ + π ^ 2 / 24 := by
+  have hsinc : 2 / π ≤ sinc x := two_div_pi_le_sinc (by rwa [abs_of_pos hx₀])
+  have hsub : 1 - sinc x ≤ x ^ 2 / 6 :=
+    (le_abs_self _).trans ((abs_sub_comm _ _).trans_le (abs_sinc_sub_one_le x))
+  have hsinc₀ : 0 < sinc x := lt_of_lt_of_le (by positivity) hsinc
+  rw [← mul_sinc x, inv_le_iff_one_le_mul₀' (by positivity)]
+  have h₁ : x ^ 2 / 6 ≤ π ^ 2 / 24 * x * (2 / π) := by
+    have : π ^ 2 / 24 * x * (2 / π) = π * x / 12 := by field_simp; ring
+    rw [this]
+    nlinarith [pi_pos]
+  have h₂ : π ^ 2 / 24 * x * (2 / π) ≤ π ^ 2 / 24 * x * sinc x :=
+    mul_le_mul_of_nonneg_left hsinc (by positivity)
+  have h₃ : x * sinc x * (x⁻¹ + π ^ 2 / 24) = sinc x + π ^ 2 / 24 * x * sinc x := by
+    field_simp
+  rw [h₃]
+  linarith
 
 end Real
 

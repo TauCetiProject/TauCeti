@@ -160,13 +160,10 @@ theorem etale_isFinite_finrank_of_isPullback_toSpecCoeff {I : Ideal A} {a b : A}
       (ResidueField A ⊗[A] I.affineBlowup a (Localization.Away a)) := by
   have ha : a ∈ I := hI ▸ Ideal.subset_span (Set.mem_insert _ _)
   have := isIso_affineBlowupι_of_sq_mem (Localization.Away a) ha hI.symm hb
-  have hι : affineBlowupι (Localization.Away a) ha ≫ Proj.toSpecCoeff (grade I) =
-      Spec.map (CommRingCat.ofHom (algebraMap A (I.affineBlowup a (Localization.Away a)))) := by
-    rw [toSpecCoeff_reesAlgebra, affineBlowupι_toSpecZero]
   refine etale_isFinite_finrank_of_isPullback_SpecMap (fst := fst ≫ inv (affineBlowupι _ ha)) ?_
   refine h.of_iso (Iso.refl _) (asIso (affineBlowupι _ ha)).symm (Iso.refl _) (Iso.refl _)
     (by simp) (by simp) ?_ (by simp)
-  simp [← hι]
+  simp
 
 end ClosedPoint
 

@@ -52,6 +52,9 @@ trivial fibration, the twisting is thus invisible beyond the augmented counts of
 * `TauCeti.TwistingCocycle.map_trivialAction_m_eq_zero`: the entries of `ε ∘ m` vanish outside index
   difference one.
 * `TauCeti.TwistingCocycle.augmentedMatrix_mul_self`: the augmented matrix squares to zero.
+* `TauCeti.TwistingCocycle.sum_m_mul_m_of_trivialGrading`,
+  `TauCeti.ContinuationCocycle.sum_m_mul_ν_of_trivialGrading`: over the ground ring, a twisting
+  cocycle squares to zero and a continuation cocycle intertwines the two cocycles.
 
 ## References
 
@@ -237,5 +240,60 @@ theorem twistedCochainComplexXEquiv_twistedCochainComplexTrivialActionIso_inv_f_
   twistedCochainComplexXEquiv_twistedCochainComplexIsoOfOpSmulEq_inv_f_apply hM _ n g
 
 end TwistingCocycle
+
+/-! ### Cocycles with scalar entries
+
+Over the ground ring with its trivial grading and zero differential, a twisting cocycle has entries
+only from a generator to one of index one less, and squares to zero; a continuation cocycle has
+entries only between generators of equal index, and intertwines the two cocycles. These are the
+cocycles of the classical complexes `R ⊗ ⟨P⟩`. -/
+
+namespace TwistingCocycle
+
+variable (m : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
+
+/-- A twisting cocycle with scalar entries has entries only from a generator to one of index one
+less: `TauCeti.TwistingCocycle.augmentedMatrix_eq_zero` for the identity augmentation. -/
+theorem m_eq_zero_of_add_one_ne_of_trivialGrading {x y : P} (hxy : ind y + 1 ≠ ind x) :
+    m.m x y = 0 := by
+  simpa using m.augmentedMatrix_eq_zero (DGAlgHom.id _) hxy
+
+/-- **A twisting cocycle with scalar entries squares to zero**:
+`TauCeti.TwistingCocycle.augmentedMatrix_mul_self` for the identity augmentation. -/
+theorem sum_m_mul_m_of_trivialGrading (x y : P) : ∑ z, m.m x z * m.m z y = 0 := by
+  simpa [Matrix.mul_apply] using
+    congrFun (congrFun (m.augmentedMatrix_mul_self (DGAlgHom.id _)) x) y
+
+end TwistingCocycle
+
+namespace ContinuationCocycle
+
+variable {Q : Type*} [Fintype Q] {indQ : Q → ℤ}
+  {mP : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind}
+  {mQ : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) Q indQ}
+  (ν : ContinuationCocycle mP mQ)
+
+/-- A continuation cocycle with scalar entries has entries only between generators of equal
+index. -/
+theorem ν_eq_zero_of_ne_of_trivialGrading {x : P} {y : Q} (hxy : indQ y ≠ ind x) :
+    ν.ν x y = 0 :=
+  ((mem_trivialGrading_iff R R).1 (ν.mem_graded x y)).resolve_left (by omega)
+
+/-- **A continuation cocycle with scalar entries intertwines the two cocycles**, `mP ν = ν mQ`:
+the continuation equation, whose nonzero terms on the right carry the sign `-1`. -/
+theorem sum_m_mul_ν_of_trivialGrading (x : P) (y : Q) :
+    ∑ z, mP.m x z * ν.ν z y = ∑ z, ν.ν x z * mQ.m z y := by
+  have hc := ν.continuation x y
+  have hterm (z : Q) :
+      (ind x - indQ z - 1).negOnePow • (ν.ν x z * mQ.m z y) = -(ν.ν x z * mQ.m z y) := by
+    by_cases hz : indQ z = ind x
+    · rw [show ind x - indQ z - 1 = -1 by omega, Int.negOnePow_neg, Int.negOnePow_one,
+        Units.neg_smul, one_smul]
+    · rw [ν.ν_eq_zero_of_ne_of_trivialGrading hz]
+      simp
+  simp_rw [hterm, Finset.sum_neg_distrib, LinearMap.zero_apply] at hc
+  exact add_neg_eq_zero.1 hc.symm
+
+end ContinuationCocycle
 
 end TauCeti

@@ -27,6 +27,8 @@ a maximal ideal of `T` whose ramification index it divides.
 * `Ideal.ramificationIdx_eq_of_surjective`: `r.ramificationIdx S = r.ramificationIdx R`.
 * `Ideal.inertiaDeg_eq_one_of_surjective`: a prime ideal of `T` has residue degree `1` over `S`
   when `algebraMap S T` is surjective.
+* `Ideal.inertiaDeg_ker_eq_one_of_surjective_comp`: the kernel of a ring map `S → T` to a
+  domain has residue degree one over `R` when the composite `R → S → T` is surjective.
 * `Ideal.ramificationIdx_map_algEquiv`: `(P.map e).ramificationIdx R = P.ramificationIdx R` for
   an `R`-algebra isomorphism `e`.
 * `Ideal.inertiaDeg_map_algEquiv`: `(P.map e).inertiaDeg R = P.inertiaDeg R` for an `R`-algebra
@@ -79,16 +81,35 @@ theorem inertiaDeg_eq_one_of_surjective {S T : Type*} [CommRing S] [CommRing T]
   -- `ResidueField.map` of `algebraMap S T`.
   exact (RingHom.surjectiveOnStalks_of_surjective h).residueFieldMap_bijective _ q rfl
 
+/-- The kernel of a ring map to a domain has residue degree one over `R` if the map
+is surjective on the image of `R`. -/
+theorem inertiaDeg_ker_eq_one_of_surjective_comp {R S T : Type*} [CommRing R] [CommRing S]
+    [CommRing T] [IsDomain T] [Algebra R S] {φ : S →+* T}
+    (h : Function.Surjective (φ.comp (algebraMap R S))) :
+    (RingHom.ker φ).inertiaDeg R = 1 := by
+  let : Algebra S T := φ.toAlgebra
+  let : Algebra R T := Algebra.restrictScalars R S T
+  have : IsScalarTower R S T := IsScalarTower.restrictScalars R S T
+  -- The kernel is the contraction of the zero ideal, so its degree divides that of zero.
+  apply Nat.eq_one_of_dvd_one
+  calc
+    _ ∣ (⊥ : Ideal T).inertiaDeg R := by
+      simpa only [under_def, RingHom.algebraMap_toAlgebra, ← RingHom.ker_eq_comap_bot] using
+        inertiaDeg_below_dvd (R := R) ((⊥ : Ideal T).under S) ⊥
+    _ = 1 := by
+      apply inertiaDeg_eq_one_of_surjective
+      rwa [IsScalarTower.algebraMap_eq R S T, RingHom.algebraMap_toAlgebra]
+
 /-- The ramification index over `R` is invariant under `R`-algebra isomorphisms: the image of an
 ideal `P` under `e : S ≃ₐ[R] T` has the same ramification index over `R` as `P`. -/
 theorem ramificationIdx_map_algEquiv {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
     [Algebra R S] [Algebra R T] (e : S ≃ₐ[R] T) (P : Ideal S) :
-    (P.map e).ramificationIdx R = P.ramificationIdx R := by
+    (P.map (e : S →+* T)).ramificationIdx R = P.ramificationIdx R := by
   by_cases hP : P.IsPrime
   swap
   · rw [ramificationIdx_of_not_isPrime _ _ hP, ramificationIdx_of_not_isPrime]
     intro h
-    have := comap_isPrime e (K := P.map e)
+    have := comap_isPrime (e : S →+* T) (K := P.map (e : S →+* T))
     exact hP (by rwa [comap_map_of_bijective _ e.bijective] at this)
   -- View `e` as a flat, bijective `S`-algebra structure on `T`, and apply the tower formula.
   let : Algebra S T := e.toRingHom.toAlgebra
@@ -96,29 +117,30 @@ theorem ramificationIdx_map_algEquiv {R S T : Type*} [CommRing R] [CommRing S] [
   have hbij : Function.Bijective (algebraMap S T) := e.bijective
   have : Module.Flat S T :=
     .of_linearEquiv (LinearEquiv.ofBijective (Algebra.linearMap S T) hbij).symm
-  have : (P.map e).LiesOver P := ⟨(comap_map_of_bijective _ hbij).symm⟩
-  have : (P.map e).IsPrime := map_isPrime_of_equiv e
+  have : (P.map (e : S →+* T)).LiesOver P := ⟨(comap_map_of_bijective _ hbij).symm⟩
+  have : (P.map (e : S →+* T)).IsPrime := map_isPrime_of_equiv e.toRingEquiv
   rw [ramificationIdx_tower (q := P), ← ramificationIdx_eq_of_surjective hbij.2,
-    ramificationIdx_eq_one (P.map e) T, mul_one]
+    ramificationIdx_eq_one (P.map (e : S →+* T)) T, mul_one]
 
 /-- The residue degree over `R` is invariant under `R`-algebra isomorphisms: the image of an ideal
 `P` under `e : S ≃ₐ[R] T` has the same residue degree over `R` as `P`, the residue fields being
 isomorphic over the residue field of `P.under R` (`Ideal.residueFieldAlgEquiv'`). -/
 theorem inertiaDeg_map_algEquiv {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
     [Algebra R S] [Algebra R T] (e : S ≃ₐ[R] T) (P : Ideal S) :
-    (P.map e).inertiaDeg R = P.inertiaDeg R := by
-  have hP' : P = (P.map e).comap e := (comap_map_of_bijective _ e.bijective).symm
+    (P.map (e : S →+* T)).inertiaDeg R = P.inertiaDeg R := by
+  have hP' : P = (P.map (e : S →+* T)).comap (e : S →+* T) :=
+    (comap_map_of_bijective _ e.bijective).symm
   by_cases hP : P.IsPrime
   swap
   · rw [inertiaDeg_of_not_isPrime _ _ hP, inertiaDeg_of_not_isPrime]
     intro h
-    exact hP (hP' ▸ comap_isPrime e (P.map e))
-  have : (P.map e).IsPrime := map_isPrime_of_equiv e
+    exact hP (hP' ▸ comap_isPrime (e : S →+* T) (K := P.map (e : S →+* T)))
+  have : (P.map (e : S →+* T)).IsPrime := map_isPrime_of_equiv e.toRingEquiv
   let p := P.under R
   let := Localization.AtPrime.algebraOfLiesOver p P
-  let := Localization.AtPrime.algebraOfLiesOver p (P.map e)
-  rw [inertiaDeg_eq p P, inertiaDeg_eq p (P.map e)]
-  exact (residueFieldAlgEquiv' p P (P.map e) e hP').toLinearEquiv.finrank_eq.symm
+  let := Localization.AtPrime.algebraOfLiesOver p (P.map (e : S →+* T))
+  rw [inertiaDeg_eq p P, inertiaDeg_eq p (P.map (e : S →+* T))]
+  exact (residueFieldAlgEquiv' p P (P.map (e : S →+* T)) e hP').toLinearEquiv.finrank_eq.symm
 
 /-- Going up along a flat integral extension `S → T` keeps track of ramification: every maximal
 ideal `Q` of `S` lies under a maximal ideal `P` of `T` whose ramification index over `R` is

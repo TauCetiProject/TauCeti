@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Distribution.ComplexPairing
 public import TauCeti.Analysis.Distribution.LinearEquiv
+public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
+public import TauCeti.Topology.Sets.Opens.Prod
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Distribution.Order
@@ -67,6 +69,12 @@ supports. The tensor product of the point masses at `a` and `b` is the point mas
 * `Distribution.tensorProduct_delta`: `δ_a ⊗ δ_b = δ_(a, b)`.
 * `Distribution.dsupport_tensorProduct_subset`: `supp (S ⊗ T) ⊆ supp S ×ˢ supp T`.
 * `Distribution.transportCLM_prodComm_tensorProduct`: commutativity, `(T ⊗ S) ∘ swap = S ⊗ T`.
+* `Distribution.restrictCLM_tensorProduct`: locality, the restriction of `S ⊗ T` is the tensor
+  product of the restrictions.
+* `Distribution.smulLeftCLMOfContDiffOn_tensorProduct`: multiplying `S ⊗ T` by `(x, y) ↦ f x g y`
+  gives `f S ⊗ g T`.
+* `Distribution.mapCLM_conj_tensorProduct`: the conjugate of `S ⊗ T` is the tensor product of the
+  conjugates.
 
 ## Implementation notes
 
@@ -563,6 +571,71 @@ theorem transportCLM_prodComm_tensorProduct {V' : Opens (D × E)}
     ext p
     simp [smul_eq_mul, mul_comm]
   rw [transportCLM_apply, hswap, tensorProduct_prodSMulCLM, mul_comm]
+
+/-- **The tensor product is local.** Restricting `S ⊗ T` to an open set `V'` of `V` lying in
+`Ω' ×ˢ O'`, for open sets `Ω' ⊆ Ω` and `O' ⊆ O`, gives the tensor product of the restrictions of
+`S` to `Ω'` and of `T` to `O'`. -/
+theorem restrictCLM_tensorProduct {Ω' : Opens E} {O' : Opens D} {V' : Opens (E × D)}
+    (hΩ' : Ω' ≤ Ω) (hO' : O' ≤ O) (hV'V : V' ≤ V)
+    (hV' : (V' : Set (E × D)) ⊆ (Ω' : Set E) ×ˢ (O' : Set D)) :
+    (restrictCLM (S.tensorProduct T hV) : 𝓓'(V', ℂ)) =
+      (restrictCLM S : 𝓓'(Ω', ℂ)).tensorProduct (restrictCLM T : 𝓓'(O', ℂ)) hV' := by
+  ext φ
+  rw [restrictCLM_apply, tensorProduct_apply, tensorProduct_apply, complexPairing_restrictCLM]
+  congr 1
+  ext x
+  simp only [monoCLM_apply, hΩ', and_true, le_refl, ↓reduceIte, partialPairing_apply,
+    restrictCLM_apply]
+  congr 1
+  ext y
+  simp [sliceRight_apply, hO', hV'V]
+
+/-- The tensor product on an open set `V ⊆ Ω ×ˢ O` is the restriction of the tensor product on
+`Ω ×ˢ O`. -/
+theorem restrictCLM_tensorProduct_prod :
+    (restrictCLM (S.tensorProduct T (V := Ω ×ˢ O) (Opens.coe_prod Ω O).subset) : 𝓓'(V, ℂ)) =
+      S.tensorProduct T hV := by
+  rw [restrictCLM_tensorProduct S T _ le_rfl le_rfl
+    (fun p hp ↦ Opens.mem_prod.2 (hV hp)) hV, restrictCLM_self, restrictCLM_self]
+
+/-- **Products of a tensor product with smooth functions.** On a product `V = Ω ×ˢ O`, multiplying
+`S ⊗ T` by a function `h` with `h (x, y) = f x * g y` on `V`, where `f` and `g` are smooth on `Ω`
+and `O`, gives the tensor product `f S ⊗ g T`. -/
+theorem smulLeftCLMOfContDiffOn_tensorProduct [FiniteDimensional ℝ E] [FiniteDimensional ℝ D]
+    (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D)) {f : E → ℝ} {g : D → ℝ}
+    {h : E × D → ℝ} (hf : ContDiffOn ℝ ∞ f Ω) (hg : ContDiffOn ℝ ∞ g O) (hh : ContDiffOn ℝ ∞ h V)
+    (hfg : ∀ p ∈ V, h p = f p.1 * g p.2) :
+    smulLeftCLMOfContDiffOn hh (S.tensorProduct T hV.subset) =
+      (smulLeftCLMOfContDiffOn hf S).tensorProduct (smulLeftCLMOfContDiffOn hg T) hV.subset := by
+  refine (tensorProduct_eq _ _ hV fun φ ψ ↦ ?_).symm
+  rw [smulLeftCLMOfContDiffOn_apply, smulLeftCLMOfContDiffOn_apply,
+    smulLeftCLMOfContDiffOn_apply,
+    ← tensorProduct_prodSMulCLM S T hV.subset _ hV.symm.subset]
+  congr 1
+  ext p
+  simp only [TestFunction.smulLeftCLMOfContDiffOn_apply, prodSMulCLM_apply, smul_eq_mul]
+  by_cases hp : p ∈ (V : Set (E × D))
+  · rw [hfg p hp]
+    ring
+  · -- Off `V = Ω ×ˢ O`, one of the factors of the tensor product of test functions vanishes.
+    rw [hV, mem_prod, not_and_or] at hp
+    rcases hp with hp | hp
+    · simp [φ.zero_on_compl hp]
+    · simp [ψ.zero_on_compl hp]
+
+/-- **Conjugation of a tensor product.** The complex conjugate of `S ⊗ T` is the tensor product of
+the complex conjugates of `S` and `T`. In particular the tensor product of real distributions is
+real. -/
+@[simp]
+theorem mapCLM_conj_tensorProduct :
+    mapCLM conjCLE.toContinuousLinearMap (S.tensorProduct T hV) =
+      (mapCLM conjCLE.toContinuousLinearMap S).tensorProduct
+        (mapCLM conjCLE.toContinuousLinearMap T) hV := by
+  rw [← restrictCLM_tensorProduct_prod S T hV,
+    ← restrictCLM_tensorProduct_prod (mapCLM _ S) (mapCLM _ T) hV, mapCLM_restrictCLM]
+  congr 1
+  refine (tensorProduct_eq _ _ (Opens.coe_prod Ω O) fun φ ψ ↦ ?_).symm
+  simp [tensorProduct_prodSMulCLM]
 
 end TensorProduct
 

@@ -9,7 +9,10 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Kernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SmoothKernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Topology.VectorBundle.Dual
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -83,6 +86,19 @@ as the projections onto spans of finitely many smooth sections, can be written i
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral`:
   on a compact manifold, the operators of order `-∞` are the integral operators with smooth
   kernels.
+* `TauCeti.sectionSmoothKernelOperator`: the integral operator of a kernel `K` that is smooth in
+  trivializations and vanishes off a compact set, against a measure finite on compact sets, as a
+  linear map from the smooth sections of `E` to those of `F`, for a finite-dimensional model fibre
+  of `E` and a complete model fibre of `F`. Its value at `x` is the vector of `F_x` with coordinates
+  `∫ tₓ (K(x, y) (s y)) dμ(y)` in the preferred trivialization `t` of `F` at `x`, so that every
+  continuous linear map `L` from `F_x` to a Banach space takes it to `∫ L (K(x, y) (s y)) dμ(y)`
+  (`TauCeti.sectionSmoothKernelOperator_apply`). These values form a smooth section: near a point
+  the integrand is smooth in `(x, y)`, read in the trivialization of `E` at `y`, and vanishes for
+  `y` off a compact set. With smooth chart densities the operator has order `-∞`
+  (`TauCeti.sectionSmoothKernelOperator_mem_sectionSmoothingPseudodifferentialOperators`), and
+  every operator whose values are given weakly by these integrals is equal to it
+  (`TauCeti.eq_sectionSmoothKernelOperator_of_forall_apply_eq_integral`). This is the bundle form
+  of `TauCeti.smoothKernelOperator`.
 
 ## References
 
@@ -575,5 +591,225 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_
       ⟨univ, isCompact_univ, fun _ _ h ↦ (h (mem_univ _)).elim⟩ hP⟩
 
 end Kernel
+
+/-! ### The integral operator of a smooth kernel -/
+
+section SectionSmoothKernelOperator
+
+variable [FiniteDimensional ℂ V]
+
+omit [T2Space M] [MeasurableSpace M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
+  [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- A kernel smooth in trivializations, applied to a smooth section `s` and read in a
+trivialization `t'` of `F`, is smooth near every point `(x₀, y₀)` with `x₀` in the base set of
+`t'`. -/
+private theorem contMDiffAt_continuousLinearMapAt_kernel_apply
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {x₀ y₀ : M} (hx₀ : x₀ ∈ t'.baseSet) :
+    ContMDiffAt (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+      (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (s p.2))) (x₀, y₀) := by
+  set t := trivializationAt V E y₀
+  have hy₀ : y₀ ∈ t.baseSet := FiberBundle.mem_baseSet_trivializationAt' y₀
+  have hO : t'.baseSet ×ˢ t.baseSet ∈ 𝓝 (x₀, y₀) :=
+    (t'.open_baseSet.prod t.open_baseSet).mem_nhds ⟨hx₀, hy₀⟩
+  -- Read in `t'` and `t`, the kernel is a smooth family of real-linear maps `V → W`.
+  have hA : ContMDiffAt (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n))
+      𝓘(ℝ, V →L[ℝ] W) ∞ (fun p : M × M ↦ (((t'.continuousLinearMapAt ℂ p.1).comp
+        ((K p.1 p.2).comp (t.symmL ℂ p.2))).restrictScalars ℝ)) (x₀, y₀) :=
+    contMDiffAt_clm_apply.2 fun v ↦ (hK t t' v).contMDiffAt hO
+  -- The coordinates of `s` in `t` are smooth near `y₀`.
+  have hs : ContMDiffAt (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
+      (fun p : M × M ↦ t.continuousLinearMapAt ℂ p.2 (s p.2)) (x₀, y₀) :=
+    (ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt (R := ℂ)
+      (s.contMDiff y₀)).comp (x₀, y₀) contMDiffAt_snd
+  refine (hA.clm_apply hs).congr_of_eventuallyEq ?_
+  filter_upwards [hO] with p hp
+  simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.coe_comp,
+    Function.comp_apply, t.symmL_continuousLinearMapAt hp.2]
+
+variable [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
+
+omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- Against a measure finite on compact sets, a kernel smooth in trivializations and vanishing off a
+compact set, applied to a smooth section and read in a trivialization of `F`, is integrable. -/
+private theorem integrable_continuousLinearMapAt_kernel_apply
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0)
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {x : M} (hx : x ∈ t'.baseSet) :
+    Integrable (fun y ↦ t'.continuousLinearMapAt ℂ x (K x y (s y))) μ := by
+  obtain ⟨C, hC, hKC⟩ := hKc
+  refine Continuous.integrable_of_hasCompactSupport (continuous_iff_continuousAt.2 fun y ↦
+      (contMDiffAt_continuousLinearMapAt_kernel_apply hK t' s hx).continuousAt.comp
+        (continuous_const.prodMk continuous_id).continuousAt) ?_
+  refine HasCompactSupport.intro (hC.image continuous_snd) fun y hy ↦ ?_
+  rw [hKC x y fun h ↦ hy ⟨_, h, rfl⟩, zero_apply, map_zero]
+
+/-- The value at `x` of the integral operator of `K` on `s`: the vector of `F_x` whose coordinates
+in the preferred trivialization of `F` at `x` are `∫ tₓ (K(x, y) (s y)) dμ(y)`. -/
+private noncomputable def kernelIntegral (μ : Measure M) (K : ∀ x y : M, E y →L[ℂ] F x)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) : F x :=
+  (trivializationAt W F x).symmL ℂ x
+    (∫ y, (trivializationAt W F x).continuousLinearMapAt ℂ x (K x y (s y)) ∂μ)
+
+omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- A continuous linear map `L` on `F_x` takes the value of the integral operator to
+`∫ L (K(x, y) (s y)) dμ(y)`. -/
+private theorem map_kernelIntegral [CompleteSpace W]
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0)
+    {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] [CompleteSpace Z]
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) (L : F x →L[ℂ] Z) :
+    L (kernelIntegral (W := W) (F := F) μ K s x) = ∫ y, L (K x y (s y)) ∂μ := by
+  have hx := FiberBundle.mem_baseSet_trivializationAt W F x
+  rw [kernelIntegral, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.integral_comp_comm _
+    (integrable_continuousLinearMapAt_kernel_apply hK hKc _ s hx)]
+  simp only [ContinuousLinearMap.comp_apply,
+    (trivializationAt W F x).symmL_continuousLinearMapAt hx]
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+
+omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- The values of the integral operator of `K` on `s` form a smooth section of `F`. -/
+private theorem contMDiff_kernelIntegral [CompleteSpace W]
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ContMDiff 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W)) ∞
+      (fun x ↦ TotalSpace.mk' W x (kernelIntegral (W := W) (F := F) μ K s x)) := by
+  intro x₀
+  obtain ⟨C, hC, hKC⟩ := hKc
+  set t' := trivializationAt W F x₀
+  have hx₀ : x₀ ∈ t'.baseSet := FiberBundle.mem_baseSet_trivializationAt W F x₀
+  refine (contMDiffAt_section_iff x₀).2 ?_
+  -- Near `x₀`, the coordinates of the value are the integral of a smooth function of `(x, y)`
+  -- vanishing for `y` outside the second projection of `C`.
+  refine ((hC.image continuous_snd).contMDiffAt_parametric_integral
+    ((hC.image continuous_snd).measure_lt_top (μ := μ)).ne
+    (f := fun x y ↦ t'.continuousLinearMapAt ℂ x (K x y (s y)))
+    (fun y _ ↦ contMDiffAt_continuousLinearMapAt_kernel_apply hK t' s hx₀)
+    (.of_forall fun x y hy ↦ by
+      rw [hKC x y fun h ↦ hy ⟨_, h, rfl⟩, zero_apply, map_zero])).congr_of_eventuallyEq
+    ?_
+  filter_upwards [t'.open_baseSet.mem_nhds hx₀] with x hx
+  rw [← t'.continuousLinearMapAt_apply_of_mem ℂ hx, map_kernelIntegral (μ := μ) hK ⟨C, hC, hKC⟩]
+
+variable [CompleteSpace W]
+
+/-- **The integral operator of a smooth kernel between bundles.** For a measure `μ` that is finite
+on compact sets and a kernel `K(x, y) : E_y → F_x` that vanishes off a compact subset of `M × M`
+and is smooth in trivializations, the operator `s ↦ (x ↦ ∫ K(x, y) (s y) dμ(y))` from the smooth
+sections of `E` to those of `F`. The fibres of `F` carry no norm, so the integral is read weakly
+(`TauCeti.sectionSmoothKernelOperator_apply`): `L (P s x) = ∫ L (K(x, y) (s y)) dμ(y)` for every
+continuous linear map `L` from `F_x` to a Banach space. When `μ` has smooth chart densities the
+operator has order `-∞`
+(`TauCeti.sectionSmoothKernelOperator_mem_sectionSmoothingPseudodifferentialOperators`). -/
+noncomputable def sectionSmoothKernelOperator (μ : Measure M) [IsFiniteMeasureOnCompacts μ]
+    (K : ∀ x y : M, E y →L[ℂ] F x)
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0) :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ where
+  toFun s := ⟨kernelIntegral μ K s, contMDiff_kernelIntegral hK hKc s⟩
+  map_add' s s' := by
+    ext x
+    have hx := FiberBundle.mem_baseSet_trivializationAt W F x
+    simp only [ContMDiffSection.coeFn_mk, kernelIntegral, ContMDiffSection.coe_add, Pi.add_apply,
+      map_add]
+    rw [integral_add (integrable_continuousLinearMapAt_kernel_apply hK hKc _ s hx)
+      (integrable_continuousLinearMapAt_kernel_apply hK hKc _ s' hx), map_add]
+  map_smul' c s := by
+    ext x
+    simp only [ContMDiffSection.coeFn_mk, kernelIntegral,
+      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, map_smul, integral_smul,
+      RingHom.id_apply]
+
+omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- The value of the integral operator of a smooth kernel, read through any continuous linear map
+`L` from the fibre `F_x` to a Banach space: `L (P s x) = ∫ L (K(x, y) (s y)) dμ(y)`. -/
+@[simp]
+theorem sectionSmoothKernelOperator_apply (μ : Measure M) [IsFiniteMeasureOnCompacts μ]
+    (K : ∀ x y : M, E y →L[ℂ] F x)
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) {Z : Type*} [NormedAddCommGroup Z]
+    [NormedSpace ℂ Z] [CompleteSpace Z] (L : F x →L[ℂ] Z) :
+    L (sectionSmoothKernelOperator μ K hK hKc s x) = ∫ y, L (K x y (s y)) ∂μ :=
+  map_kernelIntegral hK hKc s x L
+
+omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- An operator whose values are given weakly by the integrals of a smooth kernel `K`, in the sense
+`φ (P s x) = ∫ φ (K(x, y) (s y)) dμ(y)` for every continuous linear functional `φ` on `F_x`, is the
+integral operator of `K`: continuous linear functionals separate the points of a fibre. -/
+theorem eq_sectionSmoothKernelOperator_of_forall_apply_eq_integral (μ : Measure M)
+    [IsFiniteMeasureOnCompacts μ] (K : ∀ x y : M, E y →L[ℂ] F x)
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0)
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : ∀ s x (φ : F x →L[ℂ] ℂ), φ (P s x) = ∫ y, φ (K x y (s y)) ∂μ) :
+    P = sectionSmoothKernelOperator μ K hK hKc := by
+  ext s x
+  have := separatingDual_fiber (𝕜 := ℂ) (F := W) F x
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun φ ↦ ?_
+  rw [hP, sectionSmoothKernelOperator_apply]
+
+/-- **The integral operator of a smooth kernel between bundles has order `-∞`**, for a measure
+`μ`, finite on compact sets, with a smooth density in every chart. -/
+theorem sectionSmoothKernelOperator_mem_sectionSmoothingPseudodifferentialOperators
+    (μ : Measure M) [IsFiniteMeasureOnCompacts μ]
+    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
+          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
+    (K : ∀ x y : M, E y →L[ℂ] F x)
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0) :
+    sectionSmoothKernelOperator μ K hK hKc ∈ sectionSmoothingPseudodifferentialOperators :=
+  mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integral hμ hK hKc
+    fun s x φ ↦ sectionSmoothKernelOperator_apply μ K hK hKc s x φ
+
+end SectionSmoothKernelOperator
 
 end TauCeti

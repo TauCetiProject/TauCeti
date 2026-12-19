@@ -8,6 +8,10 @@ module
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.RingTheory.Valuation.AdicSeparated
+
 /-!
 # Ring homomorphisms out of `ℤ_[p]` and its fraction field `ℚ_[p]`
 
@@ -32,11 +36,14 @@ The interval rings `B^I` of the period domain of the Fargues–Fontaine curve ar
 
 ## Main results
 
+* `PadicInt.isLocalization_away_p`: `ℚ_[p]` is the localization `ℤ_[p][1/p]`.
 * `PadicInt.isUnit_map_of_ne_zero`: a ring homomorphism out of `ℤ_[p]` inverting `p` inverts
   every nonzero element.
 * `PadicInt.isUnit_natCast_of_isUnit`, `PadicInt.isUnit_factorial_of_isUnit`,
   `PadicInt.isUnit_factorial_localizationAway`: every positive integer, and so every factorial, is
   a unit in a `ℤ_[p]`-algebra in which `p` is a unit, such as `A[1/p]`.
+* `Subalgebra.isSMulRegular_factorial_localizationAway`: multiplication by any factorial is
+  injective on every `A`-subalgebra of `A[1/p]` for a `ℤ_[p]`-algebra `A`.
 * `Padic.continuous_iff_continuous_comp_coe`: an additive map out of `ℚ_[p]` is continuous exactly
   when its restriction to `ℤ_[p]` is.
 * `PadicInt.ringHom_ext_of_continuous`, `Padic.ringHom_ext_of_continuous`: continuous ring
@@ -67,6 +74,14 @@ theorem isUnit_factorial_of_isUnit {R : Type*} [Semiring R] [Algebra ℤ_[p] R]
     (hp : IsUnit (p : R)) (n : ℕ) : IsUnit (n.factorial : R) :=
   isUnit_natCast_of_isUnit hp n.factorial_ne_zero
 
+variable (p) in
+/-- **`ℚ_[p]` is the localization of `ℤ_[p]` away from `p`**: every nonzero `p`-adic integer is a
+power of `p` times a unit, so inverting `p` already inverts every nonzero element. -/
+instance isLocalization_away_p : IsLocalization.Away (p : ℤ_[p]) ℚ_[p] :=
+  have : IsHausdorff (Ideal.span {(p : ℤ_[p])}) ℤ_[p] :=
+    maximalIdeal_eq_span_p (p := p) ▸ inferInstance
+  TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing prime_p.ne_zero ℚ_[p]
+
 variable (p A) in
 /-- Every factorial is a unit of the localization `A[1/p]` of a `ℤ_[p]`-algebra `A`. -/
 theorem isUnit_factorial_localizationAway [CommSemiring A] [Algebra ℤ_[p] A] (n : ℕ) :
@@ -84,6 +99,22 @@ theorem ringHom_ext_of_continuous [NonAssocSemiring A] [TopologicalSpace A] [T2S
       (RingHom.ext_int (f.comp (Int.castRingHom ℤ_[p])) (g.comp (Int.castRingHom _)))
 
 end PadicInt
+
+/-- Maps out of a localized `ℤ_[p]`-algebra preserve the fractions `y ^ n / n!`. -/
+theorem RingHom.map_inverse_factorial_mul_pow [CommSemiring A] [Algebra ℤ_[p] A]
+    {B : Type*} [Semiring B]
+    (F : Localization.Away (p : A) →+* B) (y : Localization.Away (p : A)) (n : ℕ) :
+    F (Ring.inverse (n.factorial : Localization.Away (p : A)) * y ^ n) =
+      Ring.inverse (n.factorial : B) * F y ^ n := by
+  rw [map_mul, map_pow, (PadicInt.isUnit_factorial_localizationAway p A n).map_ringInverse F,
+    map_natCast]
+
+/-- Factorials act injectively on subalgebras of `A[1/p]` for a `ℤ_[p]`-algebra `A`. -/
+theorem Subalgebra.isSMulRegular_factorial_localizationAway (p : ℕ) [Fact p.Prime]
+    {A : Type*} [CommSemiring A] [Algebra ℤ_[p] A]
+    (S : Subalgebra A (Localization.Away (p : A))) (n : ℕ) : IsSMulRegular S (n.factorial : S) :=
+  Subalgebra.isSMulRegular_of_coe
+    ((PadicInt.isUnit_factorial_localizationAway p A n).isSMulRegular _)
 
 namespace Padic
 

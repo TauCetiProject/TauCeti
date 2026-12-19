@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.CriticalLine
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 import TauCeti.NumberTheory.LFunctions.Zeros.Divisor
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The zero multiset of the completed Riemann zeta function
@@ -45,6 +46,9 @@ are summable over `ℂ`.
   multiplicity are the zeros of `riemannZeta` other than the trivial zeros and the pole `1`.
 * `TauCeti.LFunctions.zetaZeroMult_one_sub`, `TauCeti.LFunctions.zetaZeroMult_conj`,
   `TauCeti.LFunctions.zetaZeroMult_one_sub_conj`: the symmetries of the zero multiset.
+* `TauCeti.LFunctions.summable_zetaZeroMult_smul_one_sub_conj_iff`,
+  `TauCeti.LFunctions.tsum_zetaZeroMult_smul_one_sub_conj`: reindexing a sum over the zeros by
+  the reflection `ρ ↦ 1 - conj ρ`.
 * `TauCeti.LFunctions.re_mem_Ioo_of_zetaZeroMult_ne_zero`: the zeros lie in `0 < Re ρ < 1`.
 * `Bornology.IsBounded.finite_inter_support_zetaZeroMult`: finitely many zeros in a bounded set.
 * `TauCeti.LFunctions.zetaZerosWithinHeight`: the distinct zeros in a closed ordinate window.
@@ -53,6 +57,18 @@ are summable over `ℂ`.
 * `TauCeti.LFunctions.summable_zetaZeroMult_div_one_add_norm_sq`,
   `TauCeti.LFunctions.summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq`: summability
   of the zeros.
+* `TauCeti.LFunctions.summable_zetaZeroMult_mul_norm_inv_rpow`: the weights `‖ρ‖⁻ᵖ`, `p > 1`, are
+  summable over the zeros, counted with multiplicity.
+* `TauCeti.LFunctions.summable_zetaZeroMult_smul_of_isBigO_rpow`,
+  `TauCeti.LFunctions.summable_zetaZeroMult_smul_of_isBigO`: a family that is `O(‖ρ‖⁻ᵖ)` for some
+  `p > 1`, for instance `O(‖ρ‖⁻²)`, at infinity is summable over the zeros, counted with
+  multiplicity.
+* `TauCeti.LFunctions.conj_finsum_mem_zetaZeroMult_mul`: a multiplicity-weighted sum over a set
+  stable under conjugation, of a function commuting with conjugation, is real.
+* `TauCeti.LFunctions.tendsto_finsum_norm_le_of_hasSum`,
+  `TauCeti.LFunctions.tendsto_finsum_norm_le_zetaZeroMult_mul`: sums over the zeros in the discs
+  `‖ρ‖ ≤ T` tend, as `T → ∞`, to the sum over all zeros; for a function commuting with
+  conjugation, the weighted sums tend to the sum of the weighted real parts.
 * `TauCeti.LFunctions.riemannZeta_zeros_summable_ordinate`: the weights
   `1 / (1 + (Im ρ) ^ 2)` are summable over the zeros of `completedRiemannZeta`, counted with
   multiplicity.
@@ -217,6 +233,23 @@ theorem zetaZeroMult_conj (ρ : ℂ) : zetaZeroMult (conj ρ) = zetaZeroMult ρ 
 theorem zetaZeroMult_one_sub_conj (ρ : ℂ) : zetaZeroMult (1 - conj ρ) = zetaZeroMult ρ := by
   rw [zetaZeroMult_one_sub, zetaZeroMult_conj]
 
+/-- A multiplicity-weighted family over the zeros is summable if and only if its reindexing by the
+reflection `ρ ↦ 1 - conj ρ` in the critical line is. -/
+theorem summable_zetaZeroMult_smul_one_sub_conj_iff {M : Type*} [AddCommMonoid M]
+    [TopologicalSpace M] {f : ℂ → M} :
+    (Summable fun ρ ↦ zetaZeroMult ρ • f (1 - conj ρ)) ↔ Summable fun ρ ↦ zetaZeroMult ρ • f ρ := by
+  have h : Function.Involutive fun ρ : ℂ ↦ 1 - conj ρ := fun ρ ↦ by simp
+  simpa only [Function.comp_def, Function.Involutive.coe_toPerm, zetaZeroMult_one_sub_conj] using
+    (h.toPerm _).summable_iff (f := fun ρ ↦ zetaZeroMult ρ • f ρ)
+
+/-- Reindexing a multiplicity-weighted sum over the zeros by the reflection `ρ ↦ 1 - conj ρ` in
+the critical line does not change it. -/
+theorem tsum_zetaZeroMult_smul_one_sub_conj {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    (f : ℂ → M) : ∑' ρ, zetaZeroMult ρ • f (1 - conj ρ) = ∑' ρ, zetaZeroMult ρ • f ρ := by
+  have h : Function.Involutive fun ρ : ℂ ↦ 1 - conj ρ := fun ρ ↦ by simp
+  simpa only [Function.Involutive.coe_toPerm, zetaZeroMult_one_sub_conj] using
+    (h.toPerm _).tsum_eq fun ρ ↦ zetaZeroMult ρ • f ρ
+
 /-! ### Summability -/
 
 /-- The zeros of the completed Riemann zeta function, counted with multiplicity, satisfy
@@ -242,6 +275,19 @@ theorem summable_zetaZeroMult_div_one_add_norm_sq :
   have : 0 < ‖ρ‖ := norm_pos_iff.2 hρ
   gcongr
   linarith
+
+/-- The zeros of the completed Riemann zeta function, counted with multiplicity, satisfy
+`∑ zetaZeroMult ρ ‖ρ‖⁻ᵖ < ∞` for every real `p > 1`: their exponent of convergence is at most
+`1`. -/
+theorem summable_zetaZeroMult_mul_norm_inv_rpow {p : ℝ} (hp : 1 < p) :
+    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * ‖ρ‖⁻¹ ^ p := by
+  have h := orderLE_zetaEntireCompletion.summable_analyticOrderNatAt_mul_norm_inv_rpow
+    differentiable_zetaEntireCompletion hp
+  simp only [← zetaZeroMult_eq_analyticOrderNatAt] at h
+  -- The only point outside `{ρ // ρ ≠ 0}` is the pole `0`, of multiplicity `0`.
+  refine (Function.Injective.summable_iff Subtype.val_injective fun ρ hρ ↦ ?_).1 h
+  obtain rfl : ρ = 0 := by_contra fun h0 ↦ hρ ⟨⟨ρ, h0⟩, rfl⟩
+  simp
 
 /-- The zeros of the completed Riemann zeta function, counted with multiplicity, satisfy
 `∑ zetaZeroMult ρ (1 + |Re ρ|) / (1 + ‖ρ‖)² < ∞`. -/
@@ -321,6 +367,94 @@ theorem sum_zetaZerosWithinHeight_eq_finsum {A : Type*} [AddCommMonoid A] (T : �
     obtain ⟨hm, hT⟩ := mem_zetaZerosWithinHeight.mp hz
     exact ⟨⟨(re_mem_Ioo_of_zetaZeroMult_ne_zero hm).1.le,
       (re_mem_Ioo_of_zetaZeroMult_ne_zero hm).2.le⟩, abs_le.mp hT⟩
+
+/-- A family decaying like `‖ρ‖⁻ᵖ` at infinity, for some real `p > 1`, is summable over the zeros
+of the completed Riemann zeta function, counted with multiplicity. -/
+theorem summable_zetaZeroMult_smul_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E]
+    [CompleteSpace E] {f : ℂ → E} {p : ℝ} (hp : 1 < p)
+    (hf : f =O[Bornology.cobounded ℂ] fun ρ ↦ ‖ρ‖⁻¹ ^ p) :
+    Summable fun ρ ↦ zetaZeroMult ρ • f ρ := by
+  obtain ⟨C, -, hCf⟩ := hf.exists_pos
+  obtain ⟨R, -, hR⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : ℂ)).eventually_iff.1
+    hCf.bound
+  refine ((summable_zetaZeroMult_mul_norm_inv_rpow hp).mul_left C).of_norm_bounded_eventually ?_
+  -- Off the finitely many zeros in the closed ball of radius `R`, compare termwise.
+  filter_upwards [(Metric.isBounded_closedBall (x := (0 : ℂ)) (r := R))
+    |>.finite_inter_support_zetaZeroMult.eventually_cofinite_notMem] with ρ hρ
+  by_cases hm : zetaZeroMult ρ = 0
+  · simp [hm]
+  have hb := hR (x := ρ) fun h ↦ hρ ⟨h, hm⟩
+  rw [Real.norm_of_nonneg (by positivity)] at hb
+  calc ‖zetaZeroMult ρ • f ρ‖ ≤ zetaZeroMult ρ * (C * ‖ρ‖⁻¹ ^ p) :=
+        norm_nsmul_le.trans (by gcongr)
+    _ = C * (zetaZeroMult ρ * ‖ρ‖⁻¹ ^ p) := by ring
+
+/-- A family decaying like `‖ρ‖⁻²` at infinity is summable over the zeros of the completed
+Riemann zeta function, counted with multiplicity. -/
+theorem summable_zetaZeroMult_smul_of_isBigO {E : Type*} [NormedAddCommGroup E]
+    [CompleteSpace E] {f : ℂ → E} (hf : f =O[Bornology.cobounded ℂ] fun ρ ↦ ρ⁻¹ ^ 2) :
+    Summable fun ρ ↦ zetaZeroMult ρ • f ρ :=
+  summable_zetaZeroMult_smul_of_isBigO_rpow one_lt_two <| hf.trans <|
+    Asymptotics.isBigO_of_le _ fun ρ ↦ by simp
+
+section DiscLimit
+
+open Filter Topology
+
+/-- Let `S` be a set mapped into itself by complex conjugation, and let `f` commute with
+conjugation. Then the multiplicity-weighted sum of `f` over the zeros in `S` is real: it is its
+own conjugate. -/
+theorem conj_finsum_mem_zetaZeroMult_mul {S : Set ℂ} (hS : ∀ z ∈ S, conj z ∈ S) {f : ℂ → ℂ}
+    (hf : ∀ z, f (conj z) = conj (f z)) :
+    conj (∑ᶠ ρ ∈ S, (zetaZeroMult ρ : ℂ) * f ρ) = ∑ᶠ ρ ∈ S, (zetaZeroMult ρ : ℂ) * f ρ := by
+  have hbij : BijOn conj S S :=
+    ⟨fun z hz ↦ hS z hz, star_injective.injOn,
+      fun z hz ↦ ⟨conj z, hS z hz, conj_conj z⟩⟩
+  calc
+    conj (∑ᶠ ρ ∈ S, (zetaZeroMult ρ : ℂ) * f ρ) =
+        ∑ᶠ ρ ∈ S, (zetaZeroMult (conj ρ) : ℂ) * f (conj ρ) := by
+      -- Conjugation is an additive equivalence, so it commutes with `finsum` without any
+      -- finiteness assumption.
+      have hstar (x : ℂ) : conj x = starAddEquiv x := by
+        rw [starRingEnd_apply, starAddEquiv_apply]
+      simp_rw [hstar, AddEquivClass.map_finsum, ← hstar, map_mul, map_natCast, hf,
+        zetaZeroMult_conj]
+    _ = _ := finsum_mem_eq_of_bijOn conj hbij fun _ _ ↦ rfl
+
+/-- A family vanishing off the zeros of the completed Riemann zeta function has finite support in
+each disc `‖ρ‖ ≤ T`. -/
+theorem finite_setOf_norm_le_inter_support_of_zetaZeroMult {M : Type*} [Zero M] {f : ℂ → M}
+    (hf : ∀ ρ, zetaZeroMult ρ = 0 → f ρ = 0) (T : ℝ) :
+    ({z : ℂ | ‖z‖ ≤ T} ∩ Function.support f).Finite :=
+  (Metric.isBounded_closedBall (x := (0 : ℂ)) (r := T)).finite_inter_support_zetaZeroMult.subset
+    fun ρ ⟨hρT, hρ⟩ ↦ ⟨by simpa using hρT, fun hm ↦ hρ (hf ρ hm)⟩
+
+/-- Let `f` vanish off the zeros of the completed Riemann zeta function. If `f` has sum `a`, then
+its sums over the zeros with `‖ρ‖ ≤ T` tend to `a` as `T → ∞`. -/
+theorem tendsto_finsum_norm_le_of_hasSum {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    {f : ℂ → M} {a : M} (hf : HasSum f a) (hf₀ : ∀ ρ, zetaZeroMult ρ = 0 → f ρ = 0) :
+    Tendsto (fun T : ℝ ↦ ∑ᶠ ρ ∈ {z : ℂ | ‖z‖ ≤ T}, f ρ) atTop (𝓝 a) :=
+  hf.tendsto_finsum_mem (fun _ _ hTT' _ hz ↦ le_trans hz hTT')
+    (finite_setOf_norm_le_inter_support_of_zetaZeroMult hf₀)
+    fun ρ _ ↦ mem_iUnion.2 ⟨‖ρ‖, le_refl ‖ρ‖⟩
+
+/-- Let `h` commute with complex conjugation, and let the multiplicity-weighted real parts of `h`
+be summable over the zeros. Then the multiplicity-weighted sums of `h` over the zeros with
+`‖ρ‖ ≤ T` tend to the sum of those real parts as `T → ∞`. -/
+theorem tendsto_finsum_norm_le_zetaZeroMult_mul {h : ℂ → ℂ} (hh : ∀ z, h (conj z) = conj (h z))
+    (hs : Summable fun ρ ↦ (zetaZeroMult ρ : ℝ) * (h ρ).re) :
+    Tendsto (fun T : ℝ ↦ ∑ᶠ ρ ∈ {z : ℂ | ‖z‖ ≤ T}, (zetaZeroMult ρ : ℂ) * h ρ) atTop
+      (𝓝 (∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) * (h ρ).re : ℝ)) := by
+  refine (tendsto_finsum_norm_le_of_hasSum hs.hasSum fun ρ hm ↦ by simp [hm]).ofReal.congr
+    fun T ↦ ?_
+  -- By conjugation symmetry, each disc sum is the real number given by its real part.
+  have hconj := conj_finsum_mem_zetaZeroMult_mul (S := {z : ℂ | ‖z‖ ≤ T})
+    (fun z hz ↦ by simpa using hz) hh
+  rw [← conj_eq_iff_re.1 hconj, ofReal_inj]
+  simpa using (reAddGroupHom.map_finsum_mem' (f := fun ρ ↦ (zetaZeroMult ρ : ℂ) * h ρ)
+    (finite_setOf_norm_le_inter_support_of_zetaZeroMult (fun ρ hm ↦ by simp [hm]) T)).symm
+
+end DiscLimit
 
 end TauCeti.LFunctions
 

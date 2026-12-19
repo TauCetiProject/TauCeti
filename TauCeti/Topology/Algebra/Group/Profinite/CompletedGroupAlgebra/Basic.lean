@@ -74,6 +74,8 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
   universal property, an algebra homomorphism into `R[[Γ]]` is determined by its compositions
   with the projections and `lift` has the prescribed ones.
+* `TauCeti.completedGroupAlgebra.mapRingHom_comp_proj_surjective`: reducing the coefficients
+  along a surjection `R → S` and projecting to a level gives a surjection `R[[Γ]] → S[Γ ⧸ U]`.
 * `TauCeti.completedGroupAlgebra.proj_of`: a group element projects to the corresponding basis
   element of the quotient group algebra.
 * `TauCeti.completedGroupAlgebra.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly
@@ -288,6 +290,17 @@ theorem proj_surjective (U : OpenNormalSubgroup Γ) : Function.Surjective (proj 
     exact ⟨r • x', map_smul _ _ _⟩
 
 variable {R Γ} in
+/-- **The reduction to a finite level is surjective.** For a surjection `φ : R →+* S` of
+coefficient rings, reducing the coefficients of `R[[Γ]]` along `φ` and projecting to the level of
+an open normal subgroup `U` gives a surjective ring homomorphism `R[[Γ]] → S[Γ ⧸ U]`. -/
+theorem mapRingHom_comp_proj_surjective {S : Type*} [Semiring S] {φ : R →+* S}
+    (hφ : Function.Surjective φ) (U : OpenNormalSubgroup Γ) :
+    Function.Surjective
+      ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) φ).comp (proj R Γ U).toRingHom) := by
+  simpa [MonoidAlgebra.coe_mapRingHom] using
+    (MonoidAlgebra.map_surjective φ.toAddMonoidHom hφ).comp (proj_surjective R Γ U)
+
+variable {R Γ} in
 /-- An element of the completed group algebra is a unit exactly when each of its projections
 onto the levels `R[Γ ⧸ U]` is a unit. -/
 theorem isUnit_iff_forall_isUnit_proj {x : completedGroupAlgebra R Γ} :
@@ -353,7 +366,7 @@ instance [NoZeroDivisors R] : NoZeroSMulDivisors R (completedGroupAlgebra R Γ) 
       (Finsupp.ext fun g ↦ ?_)
     have hg := congrArg (fun z ↦ (proj R Γ U z).coeff g) h
     simp only [map_smul, MonoidAlgebra.coeff_smul_apply, smul_eq_mul, map_zero,
-      MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hg
+      MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hg
     simpa using (mul_eq_zero.mp hg).resolve_left hr
 
 /-- The completed group algebra of a commutative group is commutative. -/
@@ -409,7 +422,7 @@ noncomputable def coeffFamily :
   toFun x U := ⇑(proj R Γ U x).coeff
   map_zero' := funext fun U ↦ by simp
   map_add' x y := funext fun U ↦ by
-    simp only [Pi.add_apply, map_add, MonoidAlgebra.coeff_add, Finsupp.coe_add]
+    simp only [Pi.add_apply, map_add, MonoidAlgebra.coeff_add, FunLike.coe_add]
 
 /-- The coefficients of an element at a quotient are those of its projection. -/
 @[simp]
@@ -588,7 +601,7 @@ theorem isClosedEmbedding_coeffFamily [T2Space R] [ContinuousAdd R] :
   refine isClosed_eq (continuous_pi fun b ↦ ?_) (continuous_apply V)
   -- Each coefficient of the image is the finite sum of the coefficients over the fibre.
   simp only [Finsupp.equivFunOnFinite_symm_eq_sum, Finsupp.mapDomain_finsetSum,
-    Finsupp.mapDomain_single, Finsupp.finsetSum_apply, Finsupp.single_apply]
+    Finsupp.mapDomain_single, sum_apply, Finsupp.single_apply]
   exact continuous_finsetSum _ fun a _ ↦ by
     split_ifs
     · exact (continuous_apply a).comp (continuous_apply U)

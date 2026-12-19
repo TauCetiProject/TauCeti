@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Complex.AbsMax
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Tactic.Field
 import TauCeti.Algebra.Order.Field.Basic
@@ -16,13 +19,17 @@ import TauCeti.Algebra.Order.Field.Basic
 We define `bernsteinEllipse` by the sum of distances to its foci. Its openness, nesting,
 real interval inclusion and Joukowski membership are given by `isOpen_bernsteinEllipse`,
 `bernsteinEllipse_mono`, `ofReal_mem_bernsteinEllipse_of_mem_Icc` and
-`joukowski_mem_bernsteinEllipse_iff`. The parameter can be inverted by
-`bernsteinEllipse_inv`, and the nesting and Joukowski criteria use `strictMonoOn_add_inv`
-for the focal-distance threshold. For `1 ≤ ρ`,
+`joukowski_mem_bernsteinEllipse_iff`; by `joukowski_mem_bernsteinEllipse_iff_of_ne_zero`, for
+`1 ≤ ρ` the nonzero points with Joukowski image in the ellipse form the annulus
+`ρ⁻¹ < ‖w‖ < ρ`. The parameter can be inverted by `bernsteinEllipse_inv`, and the nesting and
+Joukowski criteria use `strictMonoOn_add_inv` for the focal-distance threshold. For `1 ≤ ρ`,
 `ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
 membership criteria for real points `α` with `1 ≤ α` and imaginary points `β * Complex.I` with
 `0 ≤ β`, respectively. Analyticity on Bernstein ellipses controls the decay of Chebyshev
 coefficients and the convergence rate of polynomial approximation (Trefethen, Chapter 8).
+`norm_eval_le_of_mem_bernsteinEllipse` proves Bernstein’s polynomial bound using
+`Complex.exists_one_le_norm_and_joukowski_eq` and the exterior growth estimate
+`Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle.
 
 ## References
 
@@ -94,6 +101,23 @@ exactly when `‖w‖ < ρ`. -/
   rw [hquot]
   exact strictMonoOn_add_inv.lt_iff_lt hw hρ
 
+/-- For `1 ≤ ρ` and `w ≠ 0`, the Joukowski image of `w` is in the Bernstein ellipse exactly
+when `w` lies in the open annulus `ρ⁻¹ < ‖w‖ < ρ`. -/
+theorem joukowski_mem_bernsteinEllipse_iff_of_ne_zero {ρ : ℝ} {w : ℂ}
+    (hρ : 1 ≤ ρ) (hw : w ≠ 0) :
+    (w + w⁻¹) / 2 ∈ bernsteinEllipse ρ ↔ ρ⁻¹ < ‖w‖ ∧ ‖w‖ < ρ := by
+  have hw₀ : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hρ₀ : 0 < ρ := zero_lt_one.trans_le hρ
+  rcases le_or_gt 1 ‖w‖ with h1 | h1
+  · rw [joukowski_mem_bernsteinEllipse_iff hρ h1]
+    refine ⟨fun h ↦ ⟨(inv_lt_one_of_one_lt₀ (h1.trans_lt h)).trans_le h1, h⟩, And.right⟩
+  · have h1' : 1 ≤ ‖w⁻¹‖ := by
+      rw [norm_inv]
+      exact (one_lt_inv₀ hw₀).mpr h1 |>.le
+    have hJ : (w + w⁻¹) / 2 = (w⁻¹ + w⁻¹⁻¹) / 2 := by rw [inv_inv, add_comm]
+    rw [hJ, joukowski_mem_bernsteinEllipse_iff hρ h1', norm_inv, inv_lt_comm₀ hw₀ hρ₀]
+    exact ⟨fun h ↦ ⟨h, h1.trans_le hρ⟩, And.left⟩
+
 /-- For `1 ≤ α`, the sum of the focal distances at `α` is `2 * α`, so membership in
 `bernsteinEllipse ρ` is equivalent to `2 * α < ρ + ρ⁻¹`. -/
 theorem ofReal_mem_bernsteinEllipse_iff_two_mul_lt {ρ α : ℝ} (hα : 1 ≤ α) :
@@ -146,5 +170,70 @@ exactly when `α + Real.sqrt (α ^ 2 - 1) < ρ`. -/
     rw [mem_bernsteinEllipse_iff, hminus, hplus, ← two_mul,
       ofReal_mem_bernsteinEllipse_iff_two_mul_lt hα]
   rw [hmem, ofReal_mem_bernsteinEllipse_iff hρ hα, hroot, add_comm α β]
+
+/-- Every complex point is a Joukowski image of a point with norm at least one. -/
+theorem _root_.Complex.exists_one_le_norm_and_joukowski_eq (z : ℂ) :
+    ∃ w : ℂ, 1 ≤ ‖w‖ ∧ (w + w⁻¹) / 2 = z := by
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (z ^ 2 - 1) (n := 2) (by decide)
+  have hmul : (z + s) * (z - s) = 1 := by linear_combination -hs
+  have hne : z + s ≠ 0 := left_ne_zero_of_mul_eq_one hmul
+  have hinv : (z + s)⁻¹ = z - s := (mul_eq_one_iff_inv_eq₀ hne).mp hmul
+  have heq : ((z + s) + (z + s)⁻¹) / 2 = z := by rw [hinv]; ring
+  by_cases hw : 1 ≤ ‖z + s‖
+  · exact ⟨z + s, hw, heq⟩
+  · refine ⟨(z + s)⁻¹, ?_, ?_⟩
+    · rw [norm_inv, one_le_inv₀]
+      · exact (lt_of_not_ge hw).le
+      · exact norm_pos_iff.mpr hne
+    · rw [inv_inv, add_comm, heq]
+
+/-- A polynomial bounded by `M` on `[-1, 1]` grows at most as `‖w‖ ^ d * M` at
+the Joukowski image of `w` outside the open unit disk, where `d` bounds its degree. -/
+theorem _root_.Polynomial.norm_eval_joukowski_le_of_one_le_norm (p : Polynomial ℂ)
+    {d : ℕ} (hp : p.natDegree ≤ d) {M : ℝ}
+    (hM : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ‖p.eval (x : ℂ)‖ ≤ M)
+    {w : ℂ} (hw : 1 ≤ ‖w‖) : ‖p.eval ((w + w⁻¹) / 2)‖ ≤ ‖w‖ ^ d * M := by
+  have hwpos : 0 < ‖w‖ := zero_lt_one.trans_le hw
+  have hwne : w ≠ 0 := norm_pos_iff.mp hwpos
+  -- Clearing the negative powers gives a holomorphic function even at the origin.
+  let q (v : ℂ) := ∑ i ∈ Finset.range (d + 1),
+    p.coeff i * ((v ^ 2 + 1) / 2) ^ i * v ^ (d - i)
+  have hq {v : ℂ} (hv : v ≠ 0) : q v = p.eval ((v + v⁻¹) / 2) * v ^ d := by
+    have hbase : (v ^ 2 + 1) / 2 = ((v + v⁻¹) / 2) * v := by field_simp
+    rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hp), Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi' : i ≤ d := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
+    have hpow : v ^ i * v ^ (d - i) = v ^ d := by rw [← pow_add, Nat.add_sub_cancel' hi']
+    simp only [hbase, mul_pow, mul_assoc, hpow]
+  have hd : Differentiable ℂ q := by fun_prop
+  have hb (v : ℂ) (hv : v ∈ frontier (Metric.ball (0 : ℂ) 1)) : ‖q v‖ ≤ M := by
+    have hn : ‖v‖ = 1 := mem_sphere_zero_iff_norm.mp (Metric.frontier_ball_subset_sphere hv)
+    have hvne : v ≠ 0 := norm_pos_iff.mp (hn ▸ zero_lt_one)
+    have hj : (v + v⁻¹) / 2 = (v.re : ℂ) := by
+      rw [Complex.inv_eq_conj hn, ← Complex.re_eq_add_conj]
+    have hre : v.re ∈ Set.Icc (-1 : ℝ) 1 := abs_le.mp ((Complex.abs_re_le_norm v).trans_eq hn)
+    simpa only [hq hvne, hj, norm_mul, norm_pow, hn, one_pow, mul_one] using hM _ hre
+  have hv : w⁻¹ ∈ closure (Metric.ball (0 : ℂ) 1) := by
+    rw [closure_ball (0 : ℂ) one_ne_zero, mem_closedBall_zero_iff, norm_inv]
+    exact (inv_le_one₀ hwpos).mpr hw
+  rw [mul_comm, ← div_inv_eq_mul, ← inv_pow]
+  apply (le_div_iff₀ (pow_pos (inv_pos.mpr hwpos) d)).mpr
+  simpa only [hq (inv_ne_zero hwne), inv_inv, add_comm w⁻¹ w, norm_mul, norm_pow, norm_inv] using
+    Complex.norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball hd.diffContOnCl hb hv
+
+/-- Bernstein’s lemma: if a complex polynomial of degree at most `d` is bounded by `M`
+on `[-1, 1]`, it is bounded by `ρ ^ d * M` on `bernsteinEllipse ρ` for `1 ≤ ρ`
+(Trefethen, proof of Theorem 8.3). -/
+theorem norm_eval_le_of_mem_bernsteinEllipse {ρ : ℝ} (hρ : 1 ≤ ρ) {d : ℕ}
+    {p : Polynomial ℂ} (hp : p.natDegree ≤ d) {M : ℝ}
+    (hM : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ‖p.eval (x : ℂ)‖ ≤ M)
+    {z : ℂ} (hz : z ∈ bernsteinEllipse ρ) :
+    ‖p.eval z‖ ≤ ρ ^ d * M := by
+  obtain ⟨w, hw, rfl⟩ := Complex.exists_one_le_norm_and_joukowski_eq z
+  have hwρ : ‖w‖ < ρ := (joukowski_mem_bernsteinEllipse_iff hρ hw).mp hz
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM 1 (by norm_num))
+  calc
+    ‖p.eval ((w + w⁻¹) / 2)‖ ≤ ‖w‖ ^ d * M := p.norm_eval_joukowski_le_of_one_le_norm hp hM hw
+    _ ≤ ρ ^ d * M := by gcongr
 
 end TauCeti

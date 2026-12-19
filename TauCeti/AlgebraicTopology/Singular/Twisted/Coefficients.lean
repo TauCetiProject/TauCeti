@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
@@ -25,8 +26,11 @@ colimits. Applying the homology sequence to its image gives
 `CategoryTheory.ShortComplex.ShortExact.twistedHomologyδ`, the coefficient connecting morphism
 `Hₙ(X; L₃) ⟶ Hₘ(X; L₁)` for `m + 1 = n`. The three exactness statements and naturality use the
 existing maps `TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap`. In degree zero,
-the map `H₀(X; L₂) ⟶ H₀(X; L₃)` is an epimorphism. The coefficient maps commute with negation,
-on absolute and on relative twisted homology
+the map `H₀(X; L₂) ⟶ H₀(X; L₃)` is an epimorphism. The connecting maps are also natural along a
+continuous map `f : X ⟶ Y`: morphisms from a short exact sequence on `X` to the pullback of one on
+`Y`, followed by the maps induced by `f`, commute with them
+(`CategoryTheory.ShortComplex.ShortExact.twistedHomologyδ_comp_twistedHomologyMap`).
+The coefficient maps commute with negation, on absolute and on relative twisted homology
 (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_neg`,
 `TopPair.twistedHomologyCoefficientMap_neg`), and on absolute twisted homology also with
 subtraction (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_sub`). An isomorphism
@@ -352,5 +356,55 @@ lemma epi_twistedHomologyCoefficientMap_zero : Epi (twistedHomologyCoefficientMa
     (hS.map_of_exact (twistedChainComplexFunctor R X)).epi_g
   exact HomologicalComplex.epi_homologyMap_of_epi_of_not_rel
     (twistedChainComplexCoefficientMap S.g) 0 (by simp)
+
+section Map
+
+variable {Y : TopCat.{v}} (f : X ⟶ Y)
+  {S' : ShortComplex (TauCeti.LocalCoefficientSystem.{u, v, max v w} R Y)} (hS' : S'.ShortExact)
+  (η₁ : S.X₁ ⟶ (TauCeti.LocalCoefficientSystem.pullback f.hom).obj S'.X₁)
+  (η₂ : S.X₂ ⟶ (TauCeti.LocalCoefficientSystem.pullback f.hom).obj S'.X₂)
+  (η₃ : S.X₃ ⟶ (TauCeti.LocalCoefficientSystem.pullback f.hom).obj S'.X₃)
+
+/-- **The coefficient connecting map is natural along continuous maps**: let `f : X ⟶ Y`, let
+`0 ⟶ S₁ ⟶ S₂ ⟶ S₃ ⟶ 0` and `0 ⟶ S'₁ ⟶ S'₂ ⟶ S'₃ ⟶ 0` be short exact sequences of local systems on
+`X` and on `Y`, and let `ηᵢ : Sᵢ ⟶ f^* S'ᵢ` be morphisms compatible with the maps of the two
+sequences. Then the maps `Hₙ(X; Sᵢ) ⟶ Hₙ(Y; S'ᵢ)` induced by `ηᵢ` and `f` commute with the
+connecting maps. -/
+@[reassoc]
+lemma twistedHomologyδ_comp_twistedHomologyMap
+    (h₁₂ : S.f ≫ η₂ = η₁ ≫ (TauCeti.LocalCoefficientSystem.pullback f.hom).map S'.f)
+    (h₂₃ : S.g ≫ η₃ = η₂ ≫ (TauCeti.LocalCoefficientSystem.pullback f.hom).map S'.g)
+    (n m : ℕ) (h : m + 1 = n) :
+    hS.twistedHomologyδ n m h ≫ twistedHomologyCoefficientMap η₁ m ≫
+        twistedHomologyMap f S'.X₁ m =
+      twistedHomologyCoefficientMap η₃ n ≫ twistedHomologyMap f S'.X₃ n ≫
+        hS'.twistedHomologyδ n m h := by
+  -- The coefficient maps of the `ηᵢ` followed by the chain maps induced by `f` form a morphism
+  -- between the two short exact sequences of twisted chain complexes.
+  have hcomm {L₁ L₂ : TauCeti.LocalCoefficientSystem.{u, v, max v w} R X}
+      {K₁ K₂ : TauCeti.LocalCoefficientSystem.{u, v, max v w} R Y} (a : L₁ ⟶ L₂) (b : K₁ ⟶ K₂)
+      (ζ₁ : L₁ ⟶ (TauCeti.LocalCoefficientSystem.pullback f.hom).obj K₁)
+      (ζ₂ : L₂ ⟶ (TauCeti.LocalCoefficientSystem.pullback f.hom).obj K₂)
+      (hζ : a ≫ ζ₂ = ζ₁ ≫ (TauCeti.LocalCoefficientSystem.pullback f.hom).map b) :
+      twistedChainComplexCoefficientMap a ≫ twistedChainComplexCoefficientMap ζ₂ ≫
+          twistedChainComplexMap f K₂ =
+        (twistedChainComplexCoefficientMap ζ₁ ≫ twistedChainComplexMap f K₁) ≫
+          twistedChainComplexCoefficientMap b := by
+    rw [← twistedChainComplexCoefficientMap_comp_assoc, hζ,
+      twistedChainComplexCoefficientMap_comp_assoc, Category.assoc,
+      twistedChainComplexMap_naturality]
+  have hδ := HomologicalComplex.HomologySequence.δ_naturality
+    (ShortComplex.Hom.mk (S₁ := S.map (twistedChainComplexFunctor R X))
+      (S₂ := S'.map (twistedChainComplexFunctor R Y))
+      (twistedChainComplexCoefficientMap η₁ ≫ twistedChainComplexMap f S'.X₁)
+      (twistedChainComplexCoefficientMap η₂ ≫ twistedChainComplexMap f S'.X₂)
+      (twistedChainComplexCoefficientMap η₃ ≫ twistedChainComplexMap f S'.X₃)
+      (hcomm S.f S'.f η₁ η₂ h₁₂).symm (hcomm S.g S'.g η₂ η₃ h₂₃).symm)
+    (hS.map_of_exact _) (hS'.map_of_exact _) n m h
+  rw [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp] at hδ
+  rw [twistedHomologyδ_eq_δ, twistedHomologyδ_eq_δ]
+  exact hδ
+
+end Map
 
 end CategoryTheory.ShortComplex.ShortExact

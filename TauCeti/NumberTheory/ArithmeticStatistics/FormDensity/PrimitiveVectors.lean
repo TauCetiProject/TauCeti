@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Unimodular
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.ZMod.LocalRing
 
 import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.LocalRing
 import TauCeti.LinearAlgebra.Unimodular.Card
 import TauCeti.LinearAlgebra.Unimodular.Extension
 import TauCeti.RingTheory.LocalRing.Card
@@ -31,6 +34,10 @@ the local density of a form modulo `Q` counts zeros. This file defines the finit
   (`FormDensity.card_primitiveVectors_zmod_mul`);
 * modulo a positive prime power there are `p ^ (r m) - p ^ ((r - 1) m)` primitive vectors of length
   `m` (`FormDensity.card_primitiveVectors_zmod_prime_pow`);
+* over a finite local ring whose residue field has `q` elements there are `#Rᵐ (1 - q⁻ᵐ)`
+  primitive vectors of length `m`, as a real number (`FormDensity.cast_card_primitiveVectors`),
+  which modulo a positive prime power is `p^(r m) (1 - p⁻ᵐ)`
+  (`FormDensity.cast_card_primitiveVectors_zmod_prime_pow`);
 * over a finite local ring with maximal ideal `𝔪`, the primitive vectors of length `m` orthogonal
   to a fixed primitive vector number `#Rᵐ⁻¹ - #𝔪ᵐ⁻¹`, whichever primitive vector is fixed
   (`FormDensity.card_primitiveVectors_filter_dotProduct_eq_zero`).
@@ -134,6 +141,31 @@ theorem card_primitiveVectors_zmod_prime_pow (p r : ℕ) [Fact p.Prime] (hr : r 
     simp [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
   rw [card_primitiveVectors, TauCeti.IsLocalRing.card_isUnimodular, hmax, Nat.card_zmod,
     pow_mul, pow_mul]
+
+variable (ι) in
+/-- Over a finite local ring with residue field of size `q`, there are `#Rᵐ (1 - q⁻ᵐ)` primitive
+vectors of length `m`, as a real number. -/
+theorem cast_card_primitiveVectors [IsLocalRing R] :
+    (#(primitiveVectors ι R) : ℝ) =
+      (Nat.card R : ℝ) ^ Fintype.card ι *
+        (1 - ((Nat.card (ResidueField R) : ℝ) ^ Fintype.card ι)⁻¹) := by
+  have hk : (0 : ℝ) < Nat.card (ResidueField R) :=
+    Nat.cast_pos.mpr (zero_lt_one.trans (TauCeti.IsLocalRing.one_lt_card_residueField R))
+  have h := congrArg (Nat.cast : ℕ → ℝ)
+    (TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular R ι)
+  rw [← card_primitiveVectors] at h
+  push_cast [Nat.one_le_pow _ _ (Nat.cast_pos.mp hk)] at h
+  field_simp
+  linarith
+
+/-- **Counting primitive vectors modulo a prime power, as a real number.** For a prime `p` and
+`r ≠ 0` there are `p^(r m) (1 - p⁻ᵐ)` primitive vectors of length `m` modulo `p ^ r`. -/
+theorem cast_card_primitiveVectors_zmod_prime_pow (p r : ℕ) [Fact p.Prime] (hr : r ≠ 0) :
+    (#(primitiveVectors ι (ZMod (p ^ r))) : ℝ) =
+      (p : ℝ) ^ (r * Fintype.card ι) * (1 - ((p : ℝ) ^ Fintype.card ι)⁻¹) := by
+  have : NeZero r := ⟨hr⟩
+  rw [cast_card_primitiveVectors, Nat.card_zmod, ZMod.card_residueField_prime_pow, Nat.cast_pow,
+    ← pow_mul]
 
 section LocalRing
 

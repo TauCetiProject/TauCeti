@@ -41,7 +41,8 @@ a continuous character is continuous.
 * `AddChar.toContinuousMapCircle`: the complex-valued continuous lift of one character, with
   evaluation and sup-norm simp lemmas.
 * `AddChar.addCharContinuousMap`: the bundled continuous lift of an additive character family.
-* `AddChar.continuous_inv`: the inverse `x ↦ ψ (-x)` of a continuous character is continuous.
+* `AddChar.continuous_inv`, `AddChar.continuous_inv_iff`: the inverse `x ↦ ψ (-x)` of a character is
+  continuous exactly when the character is.
 * `AddChar.isClosedEmbedding_pi_toAddMonoidHom_of_separates`: on a compact additive group, a
   point-separating family of continuous additive characters into a Hausdorff topological monoid
   induces a closed embedding via `AddMonoidHom.pi`.
@@ -92,6 +93,12 @@ theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [Cont
     [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} (hψ : Continuous ψ) :
     Continuous ⇑ψ⁻¹ :=
   (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
+
+/-- A character is continuous exactly when its inverse `x ↦ ψ (-x)` is. -/
+theorem continuous_inv_iff {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [ContinuousNeg G]
+    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} :
+    Continuous ⇑ψ⁻¹ ↔ Continuous ψ :=
+  ⟨fun h ↦ by simpa only [inv_inv] using continuous_inv h, continuous_inv⟩
 
 /-- On a compact additive group `G`, a point-separating family of continuous additive characters
 into a Hausdorff topological monoid `M` induces a closed embedding via

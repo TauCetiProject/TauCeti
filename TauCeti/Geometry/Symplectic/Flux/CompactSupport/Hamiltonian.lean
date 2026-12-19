@@ -47,11 +47,13 @@ whose surjectivity, for a symplectic form `σ`, is `TauCeti.compactEndpointFlux_
 reverse inclusion, that a compactly supported symplectic isotopy with zero compactly supported
 flux is homotopic with common support to a compactly supported Hamiltonian isotopy, is not proved
 here. When `H¹_c(M) = 0` both groups agree
-(`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, in
-`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`), and on a cylinder `ℝ × N` with an exact
-symplectic form `Ham_c` is the whole kernel
-(`TauCeti.ker_compactEndpointFlux_prod_real_of_mem_exactForms`, in
-`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Cylinder`).
+(`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, from the path statement
+`TauCeti.Diffeotopy.exists_hasHamiltonian_homotopicWith`, in
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`). On every connected manifold with a
+symplectic form the path statement holds
+(`TauCeti.Diffeotopy.compactFlux_eq_zero_iff_exists_hasHamiltonian_homotopicWith`), so `Ham_c` is
+the whole kernel (`TauCeti.ker_compactEndpointFlux`, both in
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Symplectic`).
 
 Vanishing of the ordinary flux is a weaker condition: on the cylinder, a compactly supported shear
 along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
@@ -66,6 +68,11 @@ along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
 * `TauCeti.SmoothForm.compactHamiltonianGroup_le_compactIsotopyStabilizer`,
   `TauCeti.SmoothForm.compactHamiltonianGroup_le_hamiltonianGroup`:
   `Ham_c(M, σ) ≤ Symp_(c,0)(M, σ)` and `Ham_c(M, σ) ≤ Ham(M, σ)`.
+* `TauCeti.SmoothForm.compactHamiltonianGroup_le_diffeomorphStabilizer`: elements of
+  `Ham_c(M, σ)` preserve `σ`.
+* `TauCeti.Diffeotopy.HomotopicWith.final_mem_compactHamiltonianGroup`: a diffeotopy homotopic,
+  with a common compact support, to a compactly supported Hamiltonian diffeotopy ends in
+  `Ham_c(M, σ)`.
 * `TauCeti.SmoothForm.mul_mul_inv_mem_compactHamiltonianGroup`: `Ham_c(M, σ)` is normalized by the
   diffeomorphisms preserving `σ`, so it is a normal subgroup of `Symp_(c,0)(M, σ)` and of the
   stabilizer of `σ`.
@@ -184,12 +191,36 @@ theorem final_mem_compactHamiltonianGroup {Φ : Diffeotopy J ∞ M} {K L : Set M
     Φ.final ∈ compactHamiltonianGroup σ :=
   ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, ⟨F, L, hF, hL, hFL⟩, rfl⟩
 
+/-- **Diffeotopies homotopic with a common compact support to compactly supported Hamiltonian
+diffeotopies end in `Ham_c(M, σ)`.** If `Φ` is homotopic relative to both time ends, through
+diffeomorphisms preserving `σ` and equal to the identity outside a compact set `L`, to a diffeotopy
+`Ψ` with a Hamiltonian, read along the motion, vanishing outside `L` at every time, then the final
+diffeomorphism of `Φ` lies in `Ham_c(M, σ)`. -/
+theorem _root_.TauCeti.Diffeotopy.HomotopicWith.final_mem_compactHamiltonianGroup
+    {Φ Ψ : Diffeotopy J ∞ M} {L : Set M} {F : M × unitInterval → ℝ} (hL : IsCompact L)
+    (h : Diffeotopy.HomotopicWith (diffeomorphStabilizer σ ⊓ Diffeomorph.fixingSubgroup Lᶜ) Φ Ψ)
+    (hF : Ψ.HasHamiltonian σ F) (hFL : ∀ x ∉ L, ∀ t, F (x, t) = 0) :
+    Φ.final ∈ compactHamiltonianGroup σ := by
+  -- The maps of `Ψ`, the right end of the homotopy, preserve `σ` and are the identity outside `L`.
+  obtain ⟨hΨσ, hΨL⟩ := Diffeotopy.mem_sliceSubgroup_inf.1 h.mem_sliceSubgroup_right
+  rw [h.final_eq]
+  exact SmoothForm.final_mem_compactHamiltonianGroup hL
+    (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1 hΨL) (Diffeotopy.mem_sliceSubgroup.1 hΨσ)
+    hF hL hFL
+
 /-- Compactly supported Hamiltonian diffeomorphisms are endpoints of compactly supported
 `σ`-preserving isotopies: `Ham_c(M, σ) ≤ Symp_(c,0)(M, σ)`. -/
 theorem compactHamiltonianGroup_le_compactIsotopyStabilizer :
     compactHamiltonianGroup σ ≤ compactIsotopyStabilizer σ := by
   rintro _ ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, -, rfl⟩
   exact final_mem_compactIsotopyStabilizer hK hΦK hΦ
+
+/-- Compactly supported Hamiltonian diffeomorphisms preserve `σ`: `Ham_c(M, σ)` lies in the
+stabilizer of `σ`. -/
+theorem compactHamiltonianGroup_le_diffeomorphStabilizer :
+    compactHamiltonianGroup σ ≤ diffeomorphStabilizer σ :=
+  compactHamiltonianGroup_le_compactIsotopyStabilizer.trans
+    (compactIsotopyStabilizer_le_isotopyStabilizer.trans isotopyStabilizer_le_diffeomorphStabilizer)
 
 /-- Compactly supported Hamiltonian diffeomorphisms are Hamiltonian:
 `Ham_c(M, σ) ≤ Ham(M, σ)`. -/
@@ -219,9 +250,7 @@ theorem mul_mul_inv_mem_compactHamiltonianGroup {f φ : M ≃ₘ⟮J, J⟯ M}
 diffeomorphisms preserving `σ`. -/
 instance normal_compactHamiltonianGroup_subgroupOf_diffeomorphStabilizer :
     ((compactHamiltonianGroup σ).subgroupOf (diffeomorphStabilizer σ)).Normal :=
-  (Subgroup.normal_subgroupOf_iff (compactHamiltonianGroup_le_compactIsotopyStabilizer.trans
-    (compactIsotopyStabilizer_le_isotopyStabilizer.trans
-      isotopyStabilizer_le_diffeomorphStabilizer))).2
+  (Subgroup.normal_subgroupOf_iff compactHamiltonianGroup_le_diffeomorphStabilizer).2
     fun _ _ hφ hf ↦ mul_mul_inv_mem_compactHamiltonianGroup hf hφ
 
 /-- The compactly supported Hamiltonian group of `σ` is a normal subgroup of the compactly

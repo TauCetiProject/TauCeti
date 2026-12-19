@@ -72,10 +72,6 @@ variable (K : Type u) [Field K] (L : Type u) [Field L] [Algebra K L]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-local instance (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] :
-    ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 variable [Invertible (2 : K)] [Invertible (2 : L)]
 
 /-- **The `μ₂` dictionaries of `K` and `L` agree along the identification of separable

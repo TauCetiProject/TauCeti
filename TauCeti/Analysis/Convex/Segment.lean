@@ -69,6 +69,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   from `[0, 1]` does not change its image, in a linear ordered field.
 * `TauCeti.lineMap_div_mem_segment` and `TauCeti.lineMap_div_mem_uIcc` — for `0 ≤ x ≤ y`, the
   affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b` and `uIcc a b`.
+* `Convex.image_homothety_subset` — a homothety of ratio in `[0, 1]` about a point in a
+  convex set maps the set into itself.
 * `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
   `t ↦ t • y`.
 * `TauCeti.mem_segment_zero_left_iff_sameRay_and_norm_le` —
@@ -83,6 +85,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 * `TauCeti.mem_segment_zero_left_iff_real_inner_eq_norm_mul_and_norm_le` and
   `TauCeti.zero_mem_segment_iff_real_inner_eq_neg_norm_mul` — the two criteria in a real inner
   product space.
+* `TauCeti.norm_sub_inner_smul_pos_of_notMem_segment` — a point `x` off `[0, y]` with
+  `⟪x, y⟫ ∈ [0, 1]` differs from `⟪x, y⟫ • y`; for unit `y`, it lies off the line through `y`.
 * `TauCeti.add_smul_mem_segment` — a point `p + t • v` with `t` between `t₀` and `t₁` lies on
   the segment from `p + t₀ • v` to `p + t₁ • v`.
 * `TauCeti.image_add_smul_Ico` — the affine image of `Ico 0 D` is a segment with its terminal
@@ -206,6 +210,15 @@ namespace TauCeti
 
 open RealInnerProductSpace Set
 open scoped Convex
+
+/-- The homothetic copy `w + τ (G - w)`, `0 ≤ τ ≤ 1`, of a convex set `G` about a point `w ∈ G`
+lies in `G`. -/
+theorem _root_.Convex.image_homothety_subset {𝕜 E : Type*} [CommRing 𝕜] [PartialOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] [AddCommGroup E] [Module 𝕜 E] {G : Set E} (hG : Convex 𝕜 G) {w : E}
+    (hw : w ∈ G) {τ : 𝕜} (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1) : AffineMap.homothety w τ '' G ⊆ G := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  exact hG.add_smul_sub_mem hw hy ⟨hτ0, hτ1⟩
 
 /-- For `0 ≤ x ≤ y`, the affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b`. -/
 theorem lineMap_div_mem_segment {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
@@ -468,6 +481,16 @@ theorem zero_mem_segment_iff_real_inner_eq_neg_norm_mul :
     (0 : F) ∈ [x -[ℝ] y] ↔ ⟪x, y⟫ = -(‖x‖ * ‖y‖) := by
   rw [mem_segment_iff_sameRay, zero_sub, sub_zero, sameRay_neg_swap, sameRay_iff_norm_smul_eq,
     eq_comm, ← inner_eq_norm_mul_iff_real, inner_neg_right, norm_neg, neg_eq_iff_eq_neg]
+
+/-- A point `x` off the segment `[0, y]` whose coefficient `⟪x, y⟫` lies in `[0, 1]` differs from
+`⟪x, y⟫ • y`, which would otherwise be a point of the segment, so `‖x - ⟪x, y⟫ • y‖ > 0`. For a
+unit vector `y` this is the positive distance from `x` to the line through `y`. -/
+theorem norm_sub_inner_smul_pos_of_notMem_segment (hxs : x ∉ [(0 : F) -[ℝ] y])
+    (h0 : 0 ≤ ⟪x, y⟫) (h1 : ⟪x, y⟫ ≤ 1) : 0 < ‖x - ⟪x, y⟫ • y‖ := by
+  refine (norm_nonneg _).lt_of_ne fun h ↦ hxs ?_
+  rw [eq_comm, norm_eq_zero, sub_eq_zero] at h
+  rw [h, segment_zero_left_eq_image ℝ y]
+  exact ⟨_, ⟨h0, h1⟩, rfl⟩
 
 end InnerProduct
 

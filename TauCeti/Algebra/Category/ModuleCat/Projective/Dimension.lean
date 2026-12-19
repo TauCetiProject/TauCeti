@@ -10,9 +10,10 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.DimensionShifting
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 public import TauCeti.RingTheory.Jacobson.Semiprimary
 import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.LinearAlgebra.FreeModule.PID
 
 /-!
@@ -96,11 +97,8 @@ theorem _root_.ModuleCat.hasProjectiveDimensionLT_of_subsingleton_ext_finite
     cases n with
     | zero =>
       have : Subsingleton (Abelian.Ext M S.X₁ 1) := h S.X₁ inferInstance
-      obtain ⟨x, hx⟩ := Abelian.Ext.covariant_sequence_exact₃ M hS
-        (Abelian.Ext.mk₀ (𝟙 M)) (zero_add 1) (Subsingleton.eq_zero _)
-      obtain ⟨s, rfl⟩ := (Abelian.Ext.mk₀_bijective M S.X₂).2 x
-      rw [Abelian.Ext.mk₀_comp_mk₀, (Abelian.Ext.mk₀_bijective _ _).1.eq_iff] at hx
-      exact projective_iff_hasProjectiveDimensionLT_one.1 (Retract.mk s S.g hx).projective
+      obtain ⟨s, hs⟩ := (hS.mk₀_comp_extClass_eq_zero_iff (𝟙 M)).1 (Subsingleton.eq_zero _)
+      exact projective_iff_hasProjectiveDimensionLT_one.1 (Retract.mk s S.g hs).projective
     | succ n =>
       apply (hS.hasProjectiveDimensionLT_X₃_iff n inferInstance).2
       apply ih S.X₁
@@ -223,7 +221,7 @@ universe u v
 
 /-- Every module over a principal ideal ring without zero divisors has projective dimension at
 most one. -/
-instance hasProjectiveDimensionLE_one_of_isPrincipalIdealRing {R : Type u} [CommRing R]
+instance hasProjectiveDimensionLE_one_of_isPrincipalIdealRing {R : Type u} [Ring R]
     [NoZeroDivisors R] [IsPrincipalIdealRing R] [Small.{v} R] (M : ModuleCat.{v} R) :
     HasProjectiveDimensionLE M 1 := by
   apply (forall_hasProjectiveDimensionLE_one_iff_projective_of_mono (ModuleCat.{v} R)).mpr ?_ M

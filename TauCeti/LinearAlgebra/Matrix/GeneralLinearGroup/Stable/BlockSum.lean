@@ -273,6 +273,15 @@ theorem blockSumGL_one_left (h : GL (Fin n) A) :
       finAddFlip.reindexGL A (stabilizeGL A (Nat.le_add_right n m) h) := by
   rw [← blockSumGL_one_right, reindexGL_finAddFlip_blockSumGL, Prod.swap_prod_mk]
 
+/-- The image in `GL_∞(A)` of the block sum `u ⊞ v = (u ⊞ 1)(1 ⊞ v)` is the product of the images
+of `u` and of `1 ⊞ v`, the stabilization of `v` with its two blocks swapped. -/
+theorem StableGeneralLinearGroup.of_blockSumGL (u : GL (Fin m) A) (v : GL (Fin n) A) :
+    of A (m + n) (blockSumGL A (u, v)) =
+      of A m u *
+        of A (m + n) (finAddFlip.reindexGL A (stabilizeGL A (Nat.le_add_right n m) v)) := by
+  rw [← Prod.fst_mul_snd (u, v), map_mul, map_mul, blockSumGL_one_right, blockSumGL_one_left,
+    of_stabilizeGL]
+
 /-- **Block sums of elementary matrices are elementary.** -/
 theorem blockSumGL_mem_elementarySubgroup {g : GL (Fin m) A} {h : GL (Fin n) A}
     (hg : g ∈ elementarySubgroup (Fin m) A) (hh : h ∈ elementarySubgroup (Fin n) A) :
@@ -317,12 +326,14 @@ theorem ofEquiv_eq_mul_mul_inv {k : ℕ} (e e' : ι ≃ Fin k) (u : GL ι A) :
 
 variable {R : Type*} [Ring R]
 
-/-- Conjugating the class in `GL_∞(R)` of the diagonal matrix `diagGL s` by the class of the
+/-- Conjugating the class in `GL_∞(R)` of the diagonal matrix `GeneralLinearGroup.diagonal s` by the
+class of the
 permutation matrix of `σ` gives the class of the diagonal matrix with entry `s (σ⁻¹ i)` at `i`. -/
 theorem of_permutationGL_mul_of_diagGL_mul_inv {n : ℕ} (σ : Equiv.Perm (Fin n))
     (s : Fin n → Rˣ) :
-    of R n (permutationGL σ) * of R n (diagGL s) * (of R n (permutationGL σ))⁻¹ =
-      of R n (diagGL fun i ↦ s (σ⁻¹ i)) := by
+    of R n (permutationGL σ) * of R n (GeneralLinearGroup.diagonal s) *
+        (of R n (permutationGL σ))⁻¹ =
+      of R n (GeneralLinearGroup.diagonal fun i ↦ s (σ⁻¹ i)) := by
   rw [← map_inv, ← map_mul, ← map_mul, permutationGL_mul_diagGL_mul_inv]
 
 end StableGeneralLinearGroup

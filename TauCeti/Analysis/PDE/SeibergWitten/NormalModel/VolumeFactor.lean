@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.PhysicalScale
 public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.PulledBackVortex
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The volume factors of moving families of plane vortices at the physical scale
@@ -44,12 +45,21 @@ connection cancels the factor `h⁻²` of its square, so both components see the
 `h²` times the integral over `ℂ × ℂ` of the coefficient metric `|b|² + |δα|² / 4` of the plane
 vortex equations, the metric for which their gauge-fixed operator is formed.
 
+**Fields over a compact part of the base.** A field on `V` that vanishes unless `w(y)` lies in a
+compact set `T` and is at most `K exp (-κ |z(y)|)` over `T`, `κ > 0`, is square-integrable
+(`TauCeti.SeibergWitten.memLp_two_of_norm_le_mul_exp_normalCoord`): in the frame coordinates it is
+dominated by the indicator of `T` in the base times the integrable `exp (-κ |z|)` in the normal
+plane. This is how the decay of plane vortex profiles in the normal direction, over a compact part
+of the curve, gives finite `L²` norms.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.rescaledTargetNormSq_one_comp_baseCoord_inv_smul_normalCoord`: the target
   norm of order zero of a field of the vortex coordinates.
 * `TauCeti.SeibergWitten.rescaledFieldNormSq_zero_scaledFamily`: the rescaled norm of order zero
   of the pair at scale `h`.
+* `TauCeti.SeibergWitten.memLp_two_of_norm_le_mul_exp_normalCoord`: fields over a compact part of
+  the base decaying in the normal plane are in `L²`.
 
 ## References
 
@@ -92,6 +102,44 @@ theorem rescaledTargetNormSq_one_comp_baseCoord_inv_smul_normalCoord {T : Type*}
   rw [rescaledTargetNormSq_one_eq_integral (y := fun y ↦ F (baseCoord e y, h⁻¹ • normalCoord e y))
       h hT,
     integral_comp_baseCoord_inv_smul_normalCoord e hh (fun p ↦ ‖F p‖ ^ 2), smul_eq_mul]
+
+/-- **Fields over a compact part of the base that decay in the normal plane are
+square-integrable.** Let `f` be an almost everywhere strongly measurable field on `V` vanishing at
+the points whose base coordinate `w(y)` lies outside a compact set `T`, and bounded over `T` by
+`K exp (-κ |z(y)|)` in the normal coordinate `z`, for a rate `κ > 0`. Then `f` is in `L²`: in the
+frame coordinates it is dominated by the product of `K` times the indicator of `T` in the base and
+the integrable `exp (-κ |z|)` in the normal plane. -/
+theorem memLp_two_of_norm_le_mul_exp_normalCoord {F : Type*} [NormedAddCommGroup F] {f : V → F}
+    (hf : AEStronglyMeasurable f volume) {T : Set ℂ} (hT : IsCompact T) {K κ : ℝ}
+    (hκ : 0 < κ) (hfT : ∀ y, baseCoord e y ∉ T → f y = 0)
+    (hfK : ∀ y, baseCoord e y ∈ T → ‖f y‖ ≤ K * Real.exp (-(κ * ‖normalCoord e y‖))) :
+    MemLp f 2 volume := by
+  -- The dominating field on `ℂ × ℂ` and its square.
+  set G : ℂ × ℂ → ℝ := fun p ↦ T.indicator (fun _ ↦ |K|) p.1 * Real.exp (-(κ * ‖p.2‖))
+  have hGsq (p : ℂ × ℂ) : ‖G p‖ ^ 2 =
+      T.indicator (fun _ ↦ K ^ 2) p.1 * Real.exp (-((2 * κ) * ‖p.2‖)) := by
+    by_cases hp : p.1 ∈ T
+    · simp only [G, Set.indicator_of_mem hp, Real.norm_eq_abs, abs_mul, abs_abs,
+        Real.abs_exp, mul_pow, sq_abs, ← Real.exp_natCast_mul]
+      ring_nf
+    · simp [G, Set.indicator_of_notMem hp]
+  have hGm : AEStronglyMeasurable G volume :=
+    ((measurable_const.indicator hT.measurableSet).comp measurable_fst).aestronglyMeasurable.mul
+      (by fun_prop)
+  have hG : MemLp G 2 volume := by
+    rw [memLp_two_iff_integrable_sq_norm hGm, Measure.volume_eq_prod]
+    simp_rw [hGsq]
+    exact Integrable.mul_prod
+      ((integrableOn_const hT.measure_lt_top.ne).integrable_indicator hT.measurableSet)
+      (TauCeti.integrable_exp_neg_mul_norm volume (by positivity))
+  have hGΦ := hG.comp_measurePreserving (measurePreserving_baseNormalCoordHomeomorph e)
+  refine hGΦ.of_le hf (Filter.Eventually.of_forall fun y ↦ ?_)
+  by_cases hy : baseCoord e y ∈ T
+  · simp only [Function.comp_apply, baseNormalCoordHomeomorph_apply, G,
+      Set.indicator_of_mem hy, Real.norm_eq_abs, abs_mul, abs_abs, Real.abs_exp]
+    exact (hfK y hy).trans (by gcongr; exact le_abs_self K)
+  · rw [hfT y hy, norm_zero]
+    exact norm_nonneg _
 
 end TargetNorm
 

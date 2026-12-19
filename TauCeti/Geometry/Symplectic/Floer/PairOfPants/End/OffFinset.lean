@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Basic
 
 /-!
 # Floer solutions off finitely many points break off a periodic orbit at each end
@@ -47,8 +48,14 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * `exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart`: structures uniformly tame on compact
   subsets of `S` and cylindrical on an end have uniformly tame end structures.
+* `contDiffOn_and_tames_and_periodic_of_endChart_add`: structures `C³` and tamed over a set
+  containing one circle of a translated end, and cylindrical on it, have `C³`, tamed, one-periodic
+  end structures.
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`: a finite-energy Floer
   solution on `S` minus a finite set breaks off an orbit at each end.
+* `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation`: a
+  finite-energy Floer pair of pants on `S` minus a finite set, in a closed manifold, for the
+  pair-of-pants perturbation, breaks off an orbit at each end where the data are cylindrical.
 
 ## References
 
@@ -223,6 +230,31 @@ theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart (hω : ω.IsNondeg
   rw [← hJe _ t x (le_max_left T₀ 0)]
   exact h _ ⟨t, rfl⟩ x v
 
+omit [FiniteDimensional ℝ F] in
+/-- **The end structures of structures cylindrical on a translated end.** Let `J(z, x)` be
+structures on the tangent spaces of `M` which are `C³` in the charts of `M` over a set
+`D₀ ⊆ ℝ × ℝ` and tamed by `ω` on `D₀`. If beyond `T₀` on the end `q` translated by `o` they are end
+structures `J_q(t, x)`, and the circle of that end at some height `s₀ ≥ T₀` lies in `D₀`, then the
+end structures are those of that circle. So they are `C³` in the charts of `M`, both as a family
+over the line and read as a family over the strip, they are tamed by `ω`, and they have period
+one. -/
+theorem contDiffOn_and_tames_and_periodic_of_endChart_add (hω : ω.IsNondegenerate)
+    {D₀ : Set (ℝ × ℝ)} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J) (D₀ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ D₀, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (q : Puncture) (o : ℝ × ℝ) {s₀ : ℝ} (hs₀ : T₀ ≤ s₀)
+    (hD₀ : ∀ t, endChart q (q.endSign * s₀, t) + o ∈ D₀)
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) :
+    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
+      (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) ∧ Periodic Jq 1 := by
+  have hJs (α : M) := contDiffOn_almostComplexInChartAt_of_endChart_add hJ q o hs₀ hD₀ hJe α
+  refine ⟨hJs, contDiffOn_almostComplexInChartAt_of_snd (J := fun z ↦ Jq z.2) (a := 0) hJs,
+    fun t x ↦ hJe s₀ t x hs₀ ▸ hJt _ (hD₀ t) x, fun t ↦ funext fun x ↦ ?_⟩
+  rw [← hJe s₀ (t + 1) x hs₀, ← hJe s₀ t x hs₀, endChart_add_one]
+
 /-- **A finite-energy Floer solution off finitely many points breaks off an orbit at each end.** Let
 `ω` be a nondegenerate two-form on a manifold `M`, let `K` be equal to `H_q(t) dt` beyond `T₀` on
 an end `q` of `S = ℂ ∖ {0, 1}`, for a `1`-periodic `C¹` Hamiltonian `H_q`, let `Z` be a finite set,
@@ -273,6 +305,51 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finse
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs he
     hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) (fun z ↦ J z (u z)) hc hJU
     (fun z hz ↦ hfloer z (hUS hz)) (ne_top_of_le_ne_top hE (lintegral_mono_set hUS)) haU
+
+/-- **A finite-energy Floer pair of pants breaks off an orbit at each end.** A `C¹` Floer pair of
+pants `v` on `S \ Z`, for `S = ℂ ∖ {0, 1}` and a finite set `Z`, in a closed manifold `M`, for the
+pair-of-pants perturbation of Hamiltonians `H` and structures `J(z, x)` which are uniformly tame
+with respect to `e` over compact subsets of `S`, with integrable energy density over `S \ Z`, breaks
+off a `1`-periodic orbit of `H r` at an end `r` where `H r` is `1`-periodic and `C¹` and the
+structures are cylindrical beyond `T₀`: this is
+`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset` for the pair-of-pants
+perturbation. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation
+    [CompactSpace M] (hω : ω.IsNondegenerate) (r : Puncture) (hH : Periodic (H r) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jr : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart r (r.endSign * s, t)) x = Jr t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p))
+    (hJc : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z))
+    (hvfl : ∀ y ∈ thricePuncturedSphereReal \ ↑Z, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J y (v y)) (ω.perturbedMFDeriv
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+        v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
+      (thricePuncturedSphereReal \ ↑Z)) :
+    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
+      ∃ R : ℕ → ℝ, Tendsto R atTop atTop ∧
+        TendstoUniformly (fun n t ↦ e (v (endChart r (r.endSign * R n, t)))) (e ∘ y) atTop ∧
+        ∀ t, Tendsto (fun n ↦ v (endChart r (r.endSign * R n, t))) atTop (𝓝 (y t)) := by
+  -- Beyond the height `max T₀ 2` of the end `r` the data are cylindrical.
+  obtain ⟨c, hc, hJr⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc hJe
+  obtain ⟨y, hy, -, h⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset
+      (K := pairOfPantsPerturbation H) (T₀ := max T₀ 2) (Z := Z) r
+      (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
+        ((le_max_right T₀ 2).trans hw) x) hH hHs he isCompact_univ he_inj.injOn
+      (fun x _ ↦ hde x) hv (fun _ _ ↦ mem_univ _)
+      (fun s t x hs ↦ hJe s t x ((le_max_left T₀ 2).trans hs)) hc (fun t x _ v ↦ hJr t x v)
+      hvfl hint.lintegral_lt_top.ne
+  exact ⟨y, hy, h⟩
 
 end SmoothTwoForm.IsNondegenerate
 

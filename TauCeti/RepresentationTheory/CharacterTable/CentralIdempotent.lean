@@ -59,6 +59,8 @@ completeness of the irreducible characters.
   `TauCeti.Representation.characterSumCenter_eq_sum_classSumCenter` its expansion in the class
   sums, of which `TauCeti.Representation.primitiveCentralIdempotentCenter_eq_sum_classSumCenter`
   is the rescaled form for `e_ρ`.
+* `Representation.mul_characterSum_coeff`:
+  `(a * characterSum ρ).coeff g = Tr(ρ(g⁻¹) ∘ ρ(a))`.
 * `TauCeti.Representation.characterSum_mul_characterSum`: multiplying by `∑_g χ(g⁻¹) g` rescales the
   character sum of an irreducible representation by the scalar its central character records.
 * `TauCeti.Representation.centralCharacter_characterSumCenter_mul_character_one`: that scalar,
@@ -147,7 +149,7 @@ theorem characterSum_eq_sum :
     characterSum ρ = ∑ g : G, MonoidAlgebra.single g (ρ.character g⁻¹) := by
   classical
   ext g
-  simp [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [MonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply]
 
 /-- **The class-sum expansion of the character sum.** For any choice `r` of representatives of the
 conjugacy classes, `∑_g χ(g⁻¹) g` is the combination `∑_C χ(r C ⁻¹) K_C` of the class sums `K_C`.
@@ -163,8 +165,8 @@ theorem characterSumCenter_eq_sum_classSumCenter [DecidableEq G] (r : ConjClasse
   ext g
   rw [characterSumCenter_coe]
   simp only [characterSum_coeff, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
-    classSumCenter_coe, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul, Finsupp.coe_finsetSum,
-    Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply, classSum_coeff, smul_eq_mul, mul_ite,
+    classSumCenter_coe, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul, FunLike.coe_sum,
+    FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, classSum_coeff, smul_eq_mul, mul_ite,
     mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   have key : ∀ {a b : G}, IsConj a b → ρ.character a⁻¹ = ρ.character b⁻¹ := by
     rintro a b h
@@ -178,6 +180,16 @@ theorem asAlgebraHom_characterSum :
     σ.asAlgebraHom (characterSum ρ) = ∑ g : G, ρ.character g⁻¹ • σ g := by
   simp [characterSum_eq_sum, map_sum, _root_.Representation.asAlgebraHom_single]
 
+/-- **Trace formula for multiplication by a character sum.** For any `a : k[G]` and `g : G`, the
+coefficient of `g` in `a * characterSum ρ` is `Tr(ρ(g⁻¹) ∘ ρ(a))`. -/
+theorem _root_.Representation.mul_characterSum_coeff (a : k[G]) (g : G) :
+    (a * characterSum ρ).coeff g = LinearMap.trace k V (ρ g⁻¹ * ρ.asAlgebraHom a) := by
+  classical
+  rw [MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum_fintype _ _ fun _ ↦ by simp,
+    ρ.trace_mul_asAlgebraHom_eq_sum a g⁻¹]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [smul_eq_mul, characterSum_coeff, mul_inv_rev, inv_inv]
+
 end Defs
 
 /-! ### Multiplying by a character sum -/
@@ -190,25 +202,19 @@ variable [Fintype G] [FiniteDimensional k W] [IsAlgClosed k] [σ.IsIrreducible]
 by the scalar that the central character of `σ` records.
 
 The coefficient of `x` on the left is `∑_g χ(g⁻¹) ψ(x⁻¹ g)`, which
-`Representation.trace_mul_asAlgebraHom_eq_sum` identifies with a trace; a central
+`Representation.mul_characterSum_coeff` identifies with a trace; a central
 element acts on an irreducible representation by a scalar, so that trace collapses to a multiple of
 `ψ(x⁻¹)`, the coefficient of `x` on the right. -/
 theorem characterSum_mul_characterSum :
     characterSum ρ * characterSum σ =
       centralCharacter σ (characterSumCenter ρ) • characterSum σ := by
-  classical
   ext x
-  rw [MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum_fintype _ _ fun _ => by simp]
-  have hcoeff : ∑ g : G, (characterSum ρ).coeff g * (characterSum σ).coeff (g⁻¹ * x) =
-      ∑ g : G, (characterSum ρ).coeff g • σ.character (x⁻¹ * g) := by
-    refine Finset.sum_congr rfl fun g _ => ?_
-    rw [smul_eq_mul, characterSum_coeff σ, mul_inv_rev, inv_inv]
   have hscalar : σ.asAlgebraHom (characterSum ρ) =
       centralCharacter σ (characterSumCenter ρ) • LinearMap.id := by
     rw [← characterSumCenter_coe ρ]
     exact asAlgebraHom_center σ (characterSumCenter ρ)
-  rw [hcoeff, ← σ.trace_mul_asAlgebraHom_eq_sum (characterSum ρ) x⁻¹, hscalar,
-    ← Module.End.one_eq_id, mul_smul_comm, mul_one, map_smul, smul_eq_mul]
+  rw [σ.mul_characterSum_coeff, hscalar, ← Module.End.one_eq_id, mul_smul_comm, mul_one,
+    map_smul, smul_eq_mul]
   simp [_root_.Representation.character]
 
 end Product
@@ -289,6 +295,11 @@ When `|G|` is zero in `k` the inverse `(|G| : k)⁻¹` is `0`, so the element is
 Use `TauCeti.Representation.characterSum` for the unnormalized element `∑_g χ(g⁻¹) g`. -/
 noncomputable def primitiveCentralIdempotent : k[G] :=
   ((Nat.card G : k)⁻¹ * ρ.character 1) • characterSum ρ
+
+/-- The primitive central idempotent is the character sum rescaled by `χ(1) / |G|`. -/
+theorem _root_.Representation.primitiveCentralIdempotent_eq_smul :
+    primitiveCentralIdempotent ρ = ((Nat.card G : k)⁻¹ * ρ.character 1) • characterSum ρ := by
+  rfl
 
 /-- The coefficients of the primitive central idempotent.
 

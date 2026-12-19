@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
+import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.Topology.Frontier.SuperlevelSet
 
 /-!
 # The maximum principle for `Δ + b·∇` (a first-order drift term)
@@ -40,6 +42,8 @@ Gilbarg--Trudinger, *Elliptic Partial Differential Equations of Second Order*, C
 
 * `TauCeti.laplacian_exp_inner`: `Δ (exp (α ⟪u, ·⟫)) x = α² ‖u‖² exp (α ⟪u, x⟫)`, the
   exponential barrier's Laplacian.
+* `TauCeti.helmholtz_exp_inner`: for a unit vector `e`, the barrier `exp (κ ⟪e, ·⟫)` solves
+  `(κ² - Δ) u = 0`.
 * `TauCeti.fderiv_exp_inner_apply`, `TauCeti.fderiv_fderiv_exp_inner_apply`: the first and
   second derivatives of the same barrier.
 * `TauCeti.gradient_exp_inner`: the gradient of the same barrier.
@@ -54,6 +58,12 @@ Gilbarg--Trudinger, *Elliptic Partial Differential Equations of Second Order*, C
 * `TauCeti.le_of_laplacian_add_fderiv_nonneg_le_frontier` /
   `TauCeti.ge_of_laplacian_add_fderiv_nonpos_ge_frontier`: the **weak maximum principle**
   for `Δ + b·∇` with bounded drift, in bound form.
+* `TauCeti.le_of_laplacian_add_fderiv_nonneg_of_lt_le_frontier`: the same bound when the
+  hypotheses on `f` and `b` are only known at the interior points where `f` exceeds the bound.
+* `TauCeti.le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder`: the bound above a level on the
+  cylinder `ℝ × (ℝ ⧸ ℤ)`, read as functions on the complex plane periodic of period `I`, for a
+  drift bounded on each band `|ℜ z| ≤ S` and a function bounded on the two ends of the cylinder.
+* `TauCeti.le_of_laplacian_nonneg_of_lt_le_cylinder`: its case `b = 0`, for subharmonic functions.
 * `TauCeti.exists_mem_frontier_isMaxOn_of_laplacian_add_fderiv_nonneg` /
   `TauCeti.exists_mem_frontier_isMinOn_of_laplacian_add_fderiv_nonpos`: the `∃`-form of the
   weak principle.
@@ -150,6 +160,12 @@ maximum principle with drift. -/
     _ = α ^ 2 * Real.exp (α * ⟪u, x⟫) * ‖u‖ ^ 2 := by
         rw [(stdOrthonormalBasis ℝ E).sum_sq_inner_left u]
     _ = α ^ 2 * ‖u‖ ^ 2 * Real.exp (α * ⟪u, x⟫) := by ring
+
+/-- **Exponential solutions of the modified Helmholtz equation**: for a unit vector `e`, the
+function `x ↦ exp (κ ⟪e, x⟫)` solves `(κ² - Δ) u = 0`. -/
+theorem helmholtz_exp_inner (κ : ℝ) {e : E} (he : ‖e‖ = 1) (x : E) :
+    κ ^ 2 * Real.exp (κ * ⟪e, x⟫) - Δ (fun y : E ↦ Real.exp (κ * ⟪e, y⟫)) x = 0 := by
+  rw [laplacian_exp_inner, he, one_pow, mul_one, sub_self]
 
 /-- **Strict interior obstruction.** If `0 < Δ f x + fderiv ℝ f x v` at a point where `f` is
 `C²`, then `f` has no local maximum at `x`. The direction `v` is arbitrary: at a local
@@ -327,6 +343,22 @@ theorem ge_of_laplacian_add_fderiv_nonpos_ge_frontier {K : Set E} (hK : IsCompac
   simp only [Pi.neg_apply] at hle
   linarith
 
+/-- **Weak maximum principle for `Δ + b·∇` above a level.** Let `K` be compact and `f` continuous
+on `K`, with `f ≤ m` on `frontier K`. If at the interior points of `K` where `f` exceeds `m` the
+function `f` is `C²`, the drift is bounded, `‖b x‖ ≤ β`, and `0 ≤ Δ f x + fderiv ℝ f x (b x)`,
+then `f ≤ m` on all of `K`. Nothing is assumed at interior points where `f ≤ m`. -/
+theorem le_of_laplacian_add_fderiv_nonneg_of_lt_le_frontier {K : Set E} (hK : IsCompact K)
+    {f : E → ℝ} {b : E → E} {β m : ℝ} (hcont : ContinuousOn f K)
+    (hcd : ∀ ⦃x⦄, x ∈ interior K → m < f x → ContDiffAt ℝ 2 f x)
+    (hb : ∀ ⦃x⦄, x ∈ interior K → m < f x → ‖b x‖ ≤ β)
+    (hlap : ∀ ⦃x⦄, x ∈ interior K → m < f x → 0 ≤ Δ f x + fderiv ℝ f x (b x))
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  le_of_le_frontier_of_forall_inter_preimage_Ici hK.isClosed hcont hbdry fun _ _ hc hint hfr =>
+    le_of_laplacian_add_fderiv_nonneg_le_frontier (hK.of_isClosed_subset hc Set.inter_subset_left)
+      (hcont.mono Set.inter_subset_left) (fun _ hy => hcd (hint hy).1 (hint hy).2)
+      (fun _ hy => hb (hint hy).1 (hint hy).2) (fun _ hy => hlap (hint hy).1 (hint hy).2) hfr
+
 /-- **Comparison principle for `Δ + b·∇`.** Two functions acted on by the same bounded drift
 are ordered on a compact set if their operator values and frontier values are ordered. -/
 theorem le_of_laplacian_add_fderiv_le_laplacian_add_fderiv_of_le_frontier {K : Set E}
@@ -395,6 +427,79 @@ theorem exists_mem_frontier_isMinOn_of_laplacian_add_fderiv_nonpos {K : Set E} (
 end Nontrivial
 
 end FiniteDimensional
+
+open Complex in
+/-- **The weak maximum principle for `Δ + b·∇` on a cylinder, above a level.** Let `f` be a
+continuous function on the complex plane, periodic of period `I`, that is a function on the
+cylinder `ℝ × (ℝ ⧸ ℤ)`. Suppose that at the points where `f` exceeds `m` it is `C²` and
+`0 ≤ Δ f z + fderiv ℝ f z (b z)`, for a drift `b` which is bounded at these points on each band
+`|ℜ z| ≤ S`. If `f ≤ m` on the two ends `|ℜ z| ≥ T` of the cylinder, then `f ≤ m` everywhere. -/
+theorem le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {b : ℂ → ℂ} {m T : ℝ}
+    (hcont : Continuous f) (hper : Function.Periodic f I)
+    (hcd : ∀ ⦃z : ℂ⦄, m < f z → ContDiffAt ℝ 2 f z)
+    (hb : ∀ S : ℝ, ∃ β : ℝ, ∀ ⦃z : ℂ⦄, |z.re| ≤ S → m < f z → ‖b z‖ ≤ β)
+    (hlap : ∀ ⦃z : ℂ⦄, m < f z → 0 ≤ Δ f z + fderiv ℝ f z (b z))
+    (hends : ∀ z : ℂ, T ≤ |z.re| → f z ≤ m) (z : ℂ) : f z ≤ m := by
+  by_contra! hz
+  set S := max T |z.re|
+  obtain ⟨β, hβ⟩ := hb S
+  -- Add `ε` times the barrier `w = exp ((β + 1) ⟪1, ·⟫) = exp ((β + 1) ℜ ·)`, constant along the
+  -- circles of the cylinder and a strict subsolution of `Δ + b·∇` for every drift of norm at most
+  -- `β`. It is at most `C` on `|ℜ w| ≤ S`.
+  set w : ℂ → ℝ := fun y ↦ Real.exp ((β + 1) * ⟪(1 : ℂ), y⟫)
+  have hw (y : ℂ) : w y = Real.exp ((β + 1) * y.re) := by simp [w, Complex.inner]
+  set C := Real.exp (|β + 1| * S)
+  have hwC (y : ℂ) (hy : |y.re| ≤ S) : w y ≤ C := by
+    rw [hw]
+    refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hy (abs_nonneg _)
+  -- Choose `ε` with `ε C < f z - m`.
+  set ε := (f z - m) / (2 * C) with hε_def
+  have hC : 0 < C := Real.exp_pos _
+  have hε : 0 < ε := div_pos (sub_pos.2 hz) (by positivity)
+  have hεC : ε * C < f z - m := by
+    rw [hε_def, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith [sub_pos.2 hz]
+  set g : ℂ → ℝ := fun y ↦ f y + ε • w y
+  have hwcd : ContDiff ℝ 2 w := (contDiff_exp_inner (β + 1) (1 : ℂ)).of_le (by norm_cast)
+  have hgc : Continuous g := hcont.add (hwcd.continuous.const_smul ε)
+  have hgper : Function.Periodic g I := fun y ↦ by simp only [g, hper y, hw, add_re, I_re,
+    add_zero]
+  have h₁ (y : ℂ) (hy : |y.re| ≤ S) : ε * w y ≤ ε * C := mul_le_mul_of_nonneg_left (hwC y hy) hε.le
+  have h₂ : 0 ≤ ε * w z := mul_nonneg hε.le (Real.exp_pos _).le
+  -- On the circles `|ℜ y| = S`, `g ≤ m + ε C < f z ≤ g z`, so `g` has a local maximum `z₁` with
+  -- `|ℜ z₁| < S` and `g z ≤ g z₁`.
+  obtain ⟨z₁, hgz, hz₁S, hloc⟩ := hgper.exists_isLocalMax_of_continuous hgc
+    (le_max_right T |z.re|) fun y hy ↦ by
+      have hf₁ : f y ≤ m := hends y (hy ▸ le_max_left _ _)
+      simp only [g, smul_eq_mul]
+      linarith [h₁ y hy.le]
+  -- At `z₁` the function `f` exceeds `m`, so `f` is a subsolution there and `g` a strict one.
+  have hf₁ : m < f z₁ := by
+    simp only [g, smul_eq_mul] at hgz
+    linarith [h₁ z₁ hz₁S.le]
+  have hpos : 0 < Δ g z₁ + fderiv ℝ g z₁ (b z₁) := by
+    rw [laplacian_add_fderiv_add_const_smul f w (b z₁) ε z₁ (hcd hf₁) hwcd.contDiffAt]
+    have hwpos := laplacian_add_fderiv_exp_inner_pos_of_norm_le (u := (1 : ℂ)) (by simp)
+      (hβ hz₁S.le hf₁) z₁
+    nlinarith [hlap hf₁]
+  exact not_isLocalMax_of_laplacian_add_fderiv_pos ((hcd hf₁).add (hwcd.contDiffAt.const_smul ε))
+    hpos hloc
+
+open Complex in
+/-- **The weak maximum principle on a cylinder, above a level.** Let `f` be a continuous function
+on the complex plane, periodic of period `I`, that is a function on the cylinder `ℝ × (ℝ ⧸ ℤ)`, and
+let `f` be `C²` and subharmonic at the points where it exceeds `m`. If `f ≤ m` on the two ends
+`|ℜ z| ≥ T` of the cylinder, then `f ≤ m` everywhere. Unlike on a strip, no boundary line has to
+be controlled. This is the case `b = 0` of
+`TauCeti.le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder`. -/
+theorem le_of_laplacian_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {m T : ℝ} (hcont : Continuous f)
+    (hper : Function.Periodic f I) (hcd : ∀ ⦃z : ℂ⦄, m < f z → ContDiffAt ℝ 2 f z)
+    (hlap : ∀ ⦃z : ℂ⦄, m < f z → 0 ≤ Δ f z) (hends : ∀ z : ℂ, T ≤ |z.re| → f z ≤ m) (z : ℂ) :
+    f z ≤ m :=
+  le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder (b := 0) hcont hper hcd
+    (fun _ ↦ ⟨0, fun _ _ _ ↦ by simp⟩) (fun _ hz ↦ by simpa using hlap hz) hends z
 
 end TauCeti
 

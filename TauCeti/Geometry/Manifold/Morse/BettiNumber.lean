@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.CWModel
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Geometry.Manifold.Morse.Cell.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.Inequalities
@@ -46,6 +47,8 @@ structure of `ℝPⁿ` gives the Morse polynomial of the moment function on `ℝ
 
 * `TauCeti.bettiNumber_eq_zero_of_finrank_lt`: the Betti numbers of a compact boundaryless
   manifold vanish above its dimension.
+* `TauCeti.eulerChar_eq_sum_range_bettiNumber`: the Euler characteristic of a compact boundaryless
+  manifold is the alternating sum of its Betti numbers up to its dimension.
 * `TauCeti.bettiNumber_eq_sum_connectedComponents_of_compactSpace`: the Betti numbers of a compact
   boundaryless manifold are the sums of those of its connected components.
 * `TauCeti.criticalCount_eq_bettiNumber_add_coeff_of_cwComplex`: the Morse polynomial identity,
@@ -95,6 +98,25 @@ theorem bettiNumber_eq_zero_of_finrank_lt (k : Type u) [Ring k] [Nontrivial k] {
       (fun _ _ ↦ manifoldMorseIndex_le_finrank) (ModuleCat.of k k) hj)
   rw [bettiNumber_def]
   exact finrank_zero_of_subsingleton
+
+variable (I M) in
+include I in
+omit [FiniteDimensional ℝ E] in
+/-- **The Euler characteristic of a compact manifold is the alternating sum of its Betti numbers.**
+For a compact boundaryless manifold `M` of dimension `m` and a division ring `k` in the universe
+of `M`, the Euler characteristic of `M`, for the finite CW type given by
+`FiniteCWType.of_isManifold`, is `∑ⱼ₌₀ᵐ (-1)ʲ bⱼ(M; k)`. -/
+theorem eulerChar_eq_sum_range_bettiNumber (k : Type u) [DivisionRing k] :
+    haveI := FiniteCWType.of_isManifold M I
+    eulerChar M = ∑ j ∈ Finset.range (finrank ℝ E + 1), (-1 : ℤ) ^ j * bettiNumber k M j := by
+  have := FiniteCWType.of_isManifold M I
+  rw [eulerChar_eq_finsum_finrank_singularHomology M k]
+  simp only [← bettiNumber_def]
+  apply finsum_eq_sum_of_support_subset
+  intro j hj
+  rw [Finset.coe_range, Set.mem_Iio]
+  by_contra hlt
+  exact hj (by simp [bettiNumber_eq_zero_of_finrank_lt M I k (show finrank ℝ E < j by omega)])
 
 variable (I) in
 include I in
@@ -154,10 +176,9 @@ theorem IsMorse.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff (hf : Is
         (bettiNumber k M j + ((1 + X) * ∑ i ∈ Finset.range (finrank ℝ E), monomial i (finrank k
           (LinearMap.range ((cellularChainComplex (univ : Set W) (ModuleCat.of k k)).d (i + 1)
             i).hom))).coeff j : ℕ) := by
-  obtain ⟨W, _, _, _, _, ⟨e⟩, hcell⟩ := hf.exists_finite_cwComplex_homotopyEquiv
+  obtain ⟨W, _, _, _, _, e, c, -⟩ := hf.exists_finite_cwComplex_homotopyEquiv
   have hcount (m : ℕ) : ENat.card (cell (univ : Set W) m) = criticalCount I f m := by
-    obtain ⟨c⟩ := hcell m
-    rw [ENat.card_congr c, ENat.card_coe_set_eq, criticalCount_def]
+    rw [ENat.card_congr (c m), ENat.card_coe_set_eq, criticalCount_def]
   have hempty (i : ℕ) (hi : finrank ℝ E < i) : IsEmpty (cell (univ : Set W) i) := by
     rw [← ENat.card_eq_zero_iff_empty, hcount, criticalCount_eq_zero_of_finrank_lt hi]
   refine ⟨W, _, ‹_›, ‹_›, ‹_›, ⟨e⟩, hcount, fun k _ j ↦ ?_⟩

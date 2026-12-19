@@ -288,6 +288,18 @@ instance Bundle.TensorProduct.memTrivializationAtlas :
     MemTrivializationAtlas (e₁.tensorProduct 𝕜 e₂ : Trivialization PF₁F₂ (π PF₁F₂ TE₁E₂)) where
   out := ⟨_, ⟨e₁, e₂, inferInstance, inferInstance, rfl⟩, rfl⟩
 
+omit he₁ he₂ in
+/-- **The atlas of `E₁ ⊗ E₂`.** Every atlas trivialization of the tensor-product bundle is the
+tensor product of atlas trivializations of `E₁` and `E₂`. -/
+theorem Bundle.TensorProduct.exists_eq_tensorProduct (e : Trivialization PF₁F₂ (π PF₁F₂ TE₁E₂))
+    [he : MemTrivializationAtlas e] :
+    ∃ (t₁ : Trivialization F₁ (π F₁ E₁)) (_ : MemTrivializationAtlas t₁)
+      (t₂ : Trivialization F₂ (π F₂ E₂)) (_ : MemTrivializationAtlas t₂),
+      e = t₁.tensorProduct 𝕜 t₂ := by
+  obtain ⟨e₀, he₀, rfl⟩ := he.out
+  obtain ⟨t₁, t₂, h₁, h₂, rfl⟩ := (mem_pretrivializationAtlas_iff ..).1 he₀
+  exact ⟨t₁, h₁, t₂, h₂, rfl⟩
+
 variable {𝕜 e₁ e₂}
 
 /-- Every trivialization in the atlas of the tensor-product bundle is the tensor product
@@ -373,6 +385,28 @@ theorem tensorProduct_trivializationAt_symm_apply_tmul {x₀ x : B}
     (v : F₁) (w : F₂) : (trivializationAt PF₁F₂ TE₁E₂ x₀).symm x ⟨v ⊗ₜ[𝕜] w⟩ =
       (trivializationAt F₁ E₁ x₀).symm x v ⊗ₜ[𝕜] (trivializationAt F₂ E₂ x₀).symm x w :=
   Bundle.Trivialization.tensorProduct_symm_apply_tmul ⟨hx₁, hx₂⟩ v w
+
+/-- To evaluate a bundle map in coordinates on a pure model tensor, take the inverse
+coordinates of each factor separately before applying the map. -/
+theorem inCoordinates_apply_tmul {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃]
+    {E₃ : B → Type*} [∀ y, AddCommGroup (E₃ y)] [∀ y, Module 𝕜 (E₃ y)]
+    [∀ y, TopologicalSpace (E₃ y)] [TopologicalSpace (TotalSpace F₃ E₃)]
+    [FiberBundle F₃ E₃] [VectorBundle 𝕜 F₃ E₃] {x₀ x : B}
+    (h₁ : x ∈ (trivializationAt F₁ E₁ x₀).baseSet)
+    (h₂ : x ∈ (trivializationAt F₂ E₂ x₀).baseSet)
+    (h₃ : x ∈ (trivializationAt F₃ E₃ x₀).baseSet)
+    (f : (E₁ x ⊗[𝕜] E₂ x) →L[𝕜] E₃ x) (u : F₁) (v : F₂) :
+    ContinuousLinearMap.inCoordinates PF₁F₂ TE₁E₂ F₃ E₃ x₀ x x₀ x f ⟨u ⊗ₜ[𝕜] v⟩ =
+      (trivializationAt F₃ E₃ x₀).linearEquivAt 𝕜 x h₃
+        (f (((trivializationAt F₁ E₁ x₀).linearEquivAt 𝕜 x h₁).symm u ⊗ₜ[𝕜]
+          ((trivializationAt F₂ E₂ x₀).linearEquivAt 𝕜 x h₂).symm v)) := by
+  have h : x ∈ (trivializationAt PF₁F₂ TE₁E₂ x₀).baseSet := ⟨h₁, h₂⟩
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
+  rw [Trivialization.symmL_apply (R := 𝕜) _ h,
+    tensorProduct_trivializationAt_symm_apply_tmul h₁ h₂,
+    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ h₃,
+    Trivialization.linearEquivAt_apply, Trivialization.linearEquivAt_symm_apply,
+    Trivialization.linearEquivAt_symm_apply]
 
 /-- A map into the total space of `E₁ ⊗ E₂` is continuous within `s` at `x₀` if and only if its
 base projection and its coordinate expression `TensorProduct.inCoordinates` are continuous within

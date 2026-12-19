@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Quotient.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Flat.Equalizer
 
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -24,6 +25,11 @@ additivity under binary products and finite coordinatewise maps (`LinearMap.inde
 restriction of scalars along a tower of division rings `K → L`: the index gets multiplied by
 `finrank K L`. For instance, the realification of a complex-linear map has twice its complex index.
 
+Transporting `f` along linear equivalences `e₁` and `e₂` also maps its range by `e₂` and keeps the
+dimension of its cokernel (`LinearEquiv.range_arrowCongr`,
+`LinearMap.finrank_quotient_range_arrowCongr`), so solvability statements transfer between
+operators conjugate through isomorphisms of their domains and codomains.
+
 It also compares the kernels, cokernels and indices of two linear maps `f : M → N` and
 `f' : M' → N'` related by injective maps `i : M' → M` and `j : N' → N` with
 `f (i x) = j (f' x)`, when every `x` with `f x` in the image of `j` lies in the image of `i`
@@ -33,6 +39,10 @@ It also compares the kernels, cokernels and indices of two linear maps `f : M �
 cokernel and index of an elliptic operator `H^(s+m) → H^s` from the Sobolev order `s`, where `f'`
 is the same operator `H^(t+m) → H^t` at a higher order `t` and the hypothesis is elliptic
 regularity.
+
+Over a division ring, a linear map with finite-dimensional cokernel whose index is the dimension of
+its kernel is surjective (`LinearMap.surjective_of_index_eq_finrank_ker`), the converse of
+Mathlib's `LinearMap.index_of_surjective`.
 
 Finally, extending scalars from a field `K` to a nontrivial commutative `K`-algebra `A` preserves
 the dimensions of the kernel and the cokernel, and hence the index
@@ -86,6 +96,15 @@ lemma index_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S] [AddCommGrou
     ext x
     simp
   rw [h, index_equiv_comp, index_comp_equiv]
+
+/-- Transporting a linear map along linear equivalences of its domain and codomain leaves the
+dimension of its cokernel unchanged. -/
+theorem finrank_quotient_range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S]
+    [AddCommGroup M₁] [Module S M₁] [AddCommGroup M₂] [Module S M₂] [AddCommGroup N₁]
+    [Module S N₁] [AddCommGroup N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂)
+    (f : M₁ →ₗ[S] N₁) :
+    Module.finrank S (N₂ ⧸ range (e₁.arrowCongr e₂ f)) = Module.finrank S (N₁ ⧸ range f) :=
+  (Submodule.Quotient.equiv _ _ e₂ (LinearEquiv.range_arrowCongr e₁ e₂ f).symm).finrank_eq.symm
 
 /-- The index is additive under Cartesian products when the kernels and cokernels are finite
 free modules. -/
@@ -206,6 +225,25 @@ theorem index_eq_of_regularity (hcomm : ∀ x, f (i x) = j (f' x))
     (cokerEquivOfRegularity hcomm hj hreg hsup).finrank_eq]
 
 end Regularity
+
+section DivisionRing
+
+open Module
+
+variable {K M N : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+  [Module K N]
+
+/-- A linear map with finite-dimensional cokernel whose index is the dimension of its kernel is
+surjective: the dimension of the cokernel is then `0`. This is the converse of
+`LinearMap.index_of_surjective`. -/
+lemma surjective_of_index_eq_finrank_ker (f : M →ₗ[K] N) [FiniteDimensional K (N ⧸ range f)]
+    (hindex : f.index = finrank K (ker f)) : Function.Surjective f := by
+  have hcoker : finrank K (N ⧸ range f) = 0 := by
+    rw [index_eq_finrank_sub] at hindex
+    omega
+  exact range_eq_top.1 (Submodule.Quotient.subsingleton_iff.mp (finrank_zero_iff.mp hcoker))
+
+end DivisionRing
 
 section RestrictScalars
 

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 
 /-!
 # Real powers of positive semidefinite matrices
@@ -23,8 +24,12 @@ exponent `s`, so `s ↦ X ^ s` is a path through the positive definite matrices 
 
 * `Matrix.PosSemidef.det_rpow`: the determinant of a real power `X ^ s` of a positive
   semidefinite matrix is `(det X) ^ s`.
+* `Matrix.PosDef.cfc_rpow`: a real power of a positive definite matrix is positive definite.
+* `Matrix.PosDef.cfc_rpow_cfc_rpow`: `(X ^ s) ^ r = X ^ (s * r)` for positive definite `X`.
 * `Matrix.PosDef.continuous_const_rpow`: for positive definite `X`, the map `s ↦ X ^ s` is
   continuous.
+* `Matrix.IsHermitian.continuous_cfc_rpow_add_smul_one`: for Hermitian `A` and `p ≥ 0`, the map
+  `ε ↦ (A + ε • 1) ^ p` is continuous.
 -/
 
 public section
@@ -35,6 +40,14 @@ namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
+/-- A real power of a nonnegative matrix acts on an eigenvector by the corresponding real
+power of its eigenvalue. -/
+theorem toEuclideanLin_rpow_apply_of_apply_eq_smul {X : Matrix n n 𝕜} (hX : 0 ≤ X) {μ : ℝ}
+    {v : EuclideanSpace 𝕜 n} (hv : toEuclideanLin X v = (μ : 𝕜) • v) (t : ℝ) :
+    toEuclideanLin (X ^ t) v = ((μ ^ t : ℝ) : 𝕜) • v := by
+  rw [CFC.rpow_eq_cfc_real hX]
+  exact (nonneg_iff_posSemidef.mp hX).isHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul _ hv
+
 /-- The determinant of a real power `X ^ s` of a positive semidefinite matrix is the real power
 `(det X) ^ s` of its determinant, which is a nonnegative real number. -/
 theorem PosSemidef.det_rpow {X : Matrix n n 𝕜} (hX : X.PosSemidef) (s : ℝ) :
@@ -42,6 +55,18 @@ theorem PosSemidef.det_rpow {X : Matrix n n 𝕜} (hX : X.PosSemidef) (s : ℝ) 
   rw [CFC.rpow_eq_cfc_real hX.nonneg, hX.isHermitian.cfc_eq, hX.isHermitian.det_eq_prod_eigenvalues]
   simp only [IsHermitian.cfc, det_map, det_diagonal, Function.comp_apply, ← RCLike.ofReal_prod,
     RCLike.ofReal_re, Real.finsetProd_rpow _ _ (fun i _ ↦ hX.eigenvalues_nonneg i) s]
+
+/-- A real power of a positive definite matrix is positive definite. -/
+theorem PosDef.cfc_rpow {X : Matrix n n 𝕜} (hX : X.PosDef) (s : ℝ) :
+    (cfc (fun x : ℝ ↦ x ^ s) X).PosDef := by
+  rw [← CFC.rpow_eq_cfc_real hX.posSemidef.nonneg]
+  exact isStrictlyPositive_iff_posDef.1 (IsStrictlyPositive.rpow X s hX.isStrictlyPositive)
+
+/-- Real powers of a positive definite matrix compose: `(X ^ s) ^ r = X ^ (s * r)`. -/
+theorem PosDef.cfc_rpow_cfc_rpow {X : Matrix n n 𝕜} (hX : X.PosDef) (s r : ℝ) :
+    cfc (fun x : ℝ ↦ x ^ r) (cfc (fun x : ℝ ↦ x ^ s) X) = cfc (fun x : ℝ ↦ x ^ (s * r)) X := by
+  rw [← CFC.rpow_eq_cfc_real hX.posSemidef.nonneg, ← CFC.rpow_eq_cfc_real CFC.rpow_nonneg,
+    CFC.rpow_rpow X s r hX.isStrictlyPositive, CFC.rpow_eq_cfc_real hX.posSemidef.nonneg]
 
 /-- For a positive definite matrix `X`, the real power `X ^ s` depends continuously on the
 exponent `s`. Positive definiteness is needed: `0 ^ s` jumps at `s = 0`, so a singular positive
@@ -53,5 +78,13 @@ theorem PosDef.continuous_const_rpow {X : Matrix n n 𝕜} (hX : X.PosDef) :
   simp_rw [CFC.rpow_eq_cfc_real hX.posSemidef.nonneg]
   exact continuous_iff_continuousAt.2 fun s ↦ TauCeti.tendsto_cfc_fun_of_finite_spectrum
     finite_real_spectrum fun t ht ↦ (Real.continuousAt_const_rpow (hpos t ht).ne').tendsto
+
+/-- Along `ε ↦ A + ε • 1`, the real powers of a Hermitian matrix with nonnegative exponent vary
+continuously. -/
+theorem IsHermitian.continuous_cfc_rpow_add_smul_one {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    {p : ℝ} (hp : 0 ≤ p) :
+    Continuous fun ε : ℝ ↦ cfc (fun x : ℝ ↦ x ^ p) (A + ε • (1 : Matrix n n 𝕜)) :=
+  (TauCeti.continuousOn_matrix_cfc (Real.continuous_rpow_const hp)).comp_continuous
+    (by fun_prop) fun ε ↦ hA.add (isHermitian_one.smul (IsSelfAdjoint.all ε))
 
 end Matrix

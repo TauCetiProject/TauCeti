@@ -63,12 +63,16 @@ of the structure sheaf of `Spec` over basic opens
 * `AlgebraicGeometry.Proj.awayToSection_comp_awayι_appLE` identifies pullback on a standard chart
   with `(Scheme.ΓSpecIso _).inv`, and `AlgebraicGeometry.Proj.comp_awayι_appLE_awayToSection`
   computes pullback along `g ≫ Proj.awayι` using `g.appTop`.
+* `AlgebraicGeometry.Proj.toSpecΓ_SpecMap_awayToSection_appLE_awayι`: on an open mapped into
+  a standard chart, the morphism factors through its affine spectrum by pulling back the chart ring.
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
 * `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
   `AlgebraicGeometry.Proj.val_awayToSection_mk_apply`.
+* `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_map_awayToSection_mk`: the functions `g / fⁿ`
+  and `g' / f'ⁿ'` agree on `D₊(f) ⊓ D₊(f')` when `fⁿ g' = f'ⁿ' g`.
 * `AlgebraicGeometry.Proj.toSpecZero_preimage_basicOpen`: the inverse image of the basic open
   `D(r)` of a degree-zero element under `Proj A ⟶ Spec A₀` is the standard open `D₊(r)`.
 * `AlgebraicGeometry.Proj.toSpecZero_appLE_basicOpen`: on `D₊(f)`, the functions pulled back
@@ -76,8 +80,9 @@ of the structure sheaf of `Spec` over basic opens
   are given by `AlgebraicGeometry.Proj.val_toSpecZero_appTop_apply`.
 * `AlgebraicGeometry.Proj.toSpecCoeff`: the structural morphism `Proj A ⟶ Spec R` to the
   coefficient ring, with `AlgebraicGeometry.Proj.val_toSpecCoeff_appTop_apply`,
-  `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`, and
-  `AlgebraicGeometry.Proj.map_toSpecCoeff`.
+  `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`,
+  `AlgebraicGeometry.Proj.toSpecCoeff_appLE_basicOpen` (on `D₊(f)` the coefficient `r` is the
+  fraction `r / 1`), and `AlgebraicGeometry.Proj.map_toSpecCoeff`.
 * `AlgebraicGeometry.Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top`: if `A` is generated in degree
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
@@ -147,6 +152,17 @@ theorem awayToSection_comp_awayι_appLE {t : A} {d : ℕ} (ht : t ∈ 𝒜 d) (h
   apply (cancel_mono ((basicOpenIsoSpec 𝒜 t ht hd).hom.appTop)).mp
   rw [Category.assoc, hmaps]
   rw [hchart, Iso.inv_hom_id_assoc]
+
+/-- On an open mapped into a standard affine chart, a morphism to `Proj` factors through that
+chart by the pullback of the chart ring. -/
+@[reassoc]
+theorem toSpecΓ_SpecMap_awayToSection_appLE_awayι {X : Scheme.{u}} (g : X ⟶ Proj 𝒜) {t : A} {d : ℕ}
+    (ht : t ∈ 𝒜 d) (hd : 0 < d) {V : X.Opens} (hV : V ≤ g ⁻¹ᵁ basicOpen 𝒜 t) :
+    V.toSpecΓ ≫ Spec.map (awayToSection 𝒜 t ≫ g.appLE (basicOpen 𝒜 t) V hV) ≫
+      awayι 𝒜 t ht hd = V.ι ≫ g := by
+  rw [Spec.map_comp, ← Category.assoc V.toSpecΓ, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc,
+    ← basicOpenToSpec, ← basicOpenIsoSpec_hom 𝒜 _ ht hd, awayι, Category.assoc,
+    Iso.hom_inv_id_assoc, Scheme.Hom.resLE_comp_ι]
 
 /-- Pullback through a projective affine chart evaluates its localized coordinate sections
 by the morphism to the spectrum of the chart ring. -/
@@ -393,6 +409,21 @@ theorem val_awayToSection_mk_apply {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : �
       Localization.mk g ⟨f ^ n, fun h ↦ x.property (x.val.isPrime.mem_of_pow_mem n h)⟩ :=
   (rfl)
 
+/-- On `D₊(f) ⊓ D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` agree when
+`fⁿ g' = f'ⁿ' g`. -/
+theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf : f ∈ 𝒜 d)
+    (hf' : f' ∈ 𝒜 d') (n n' : ℕ) (g g' : A) (hg : g ∈ 𝒜 (n • d)) (hg' : g' ∈ 𝒜 (n' • d'))
+    (h : f ^ n * g' = f' ^ n' * g) :
+    (Proj 𝒜).presheaf.map (homOfLE (inf_le_left : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)) =
+      (Proj 𝒜).presheaf.map (homOfLE (inf_le_right : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f' (Away.mk 𝒜 hf' n' g' hg')) := by
+  refine Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
+  refine (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.1⟩).trans
+    ((Localization.mk_eq_mk_iff.mpr ?_).trans
+      (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
+  exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
+
 /-- On the standard chart `D₊(f)`, the function `g / fⁿ` is invertible exactly on `D₊(fg)`. -/
 theorem basicOpen_awayToSection_mk {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : ℕ) (g : A)
     (hg : g ∈ 𝒜 (n • d)) :
@@ -476,6 +507,21 @@ theorem awayι_toSpecCoeff {f : A} {n : ℕ} (hf : f ∈ 𝒜 n) (hn : 0 < n) :
       Spec.map (CommRingCat.ofHom (algebraMap R (Away 𝒜 f))) := by
   rw [toSpecCoeff, awayι_toSpecZero_assoc, ← Spec.map_comp,
     ← CommRingCat.ofHom_comp, ← algebraMap_eq_comp]
+
+/-- **Coefficients on a standard chart.** On the chart `D₊(f)`, for `f` homogeneous of positive
+degree, the function pulled back from `r ∈ R` along `Proj A ⟶ Spec R` is the fraction `r / 1`. -/
+theorem toSpecCoeff_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm : 0 < m) (r : R) :
+    (toSpecCoeff 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top ((Scheme.ΓSpecIso (.of R)).inv r) =
+      awayToSection 𝒜 f (algebraMap R (Away 𝒜 f) r) := by
+  -- `toSpecCoeff` factors through `Spec A₀`, on whose global functions `r` is `r / 1`
+  have hcomp : (toSpecCoeff 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top =
+      (Spec.map (CommRingCat.ofHom (algebraMap R (𝒜 0)))).appTop ≫
+        (toSpecZero 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top :=
+    Scheme.Hom.comp_appLE (toSpecZero 𝒜) _ ⊤ (basicOpen 𝒜 f) le_top
+  rw [hcomp, ← ConcreteCategory.comp_apply, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality,
+    Category.assoc, toSpecZero_appLE_basicOpen 𝒜 f_deg hm, Iso.inv_hom_id_assoc]
+  -- the scalars of `Away 𝒜 f` are by definition those of `A₀` followed by the fractions `a / 1`
+  rfl
 
 /-- `Proj.map f` lies over the coefficient ring when `f` preserves the scalars in degree zero. -/
 @[reassoc]

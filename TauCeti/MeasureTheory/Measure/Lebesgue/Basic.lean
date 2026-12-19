@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
 # Lebesgue measure of intervals and centered interval differences
@@ -28,10 +29,16 @@ has absolute value one, for instance changing their signs, preserves Lebesgue me
 (`TauCeti.volume_preserving_mul_comp`).
 
 The Lebesgue measure of a finite union of pairwise disjoint intervals `Ι (a i) (b i)` is the sum of
-their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`).
+their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`). Intervals contained in `[u, v]` with
+pairwise disjoint interiors have total length at most `v - u`
+(`TauCeti.sum_sub_le_of_pairwiseDisjoint_Ioo`).
 
-Lebesgue measure on `[0, 1]` is a probability measure
-(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`).
+Lebesgue measure on `[0, 1]`, on `(0, 1]` and on `(0, 1)` is a probability measure
+(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioo_zero_one`).
+Every subset of the line with positive outer measure contains a non-Lebesgue-measurable
+subset (`TauCeti.exists_subset_not_nullMeasurableSet`).
 
 A rectangle in `ℝ × ℝ` whose sides have lengths at least `ℓ ≤ r` and `ℓ' ≤ r` meets the ball of
 radius `r` about each of its points, a square for the sup norm, in a set of area at least `ℓ ℓ'`
@@ -41,14 +48,56 @@ rectangles of unbounded length have uniform constants. In the other direction, t
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
+For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up to a
+null set (`TauCeti.Ici_prod_Ico_ae_le_Ioi_prod_Ioo`).
+For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of length
+`2 min |t| (b - a)`, and on a null set if `b ≤ a` (`TauCeti.volume_Ioo_sub_sub_symmDiff_Ioo`).
+The rays `(-∞, a]` and `(-∞, b]` differ on a set of length `|b - a|`
+(`TauCeti.volume_Iic_symmDiff_Iic`).
+Multiplication by `c > 0` sends Lebesgue measure on the ray `[a, ∞)` to `c⁻¹` times Lebesgue
+measure on the ray `[a c, ∞)` (`TauCeti.map_volume_restrict_Ici_mul_right`).
+
+A set in `atTop` contains a ray `[a, ∞)`, and a set in `atBot` a ray `(-∞, a]`, so both have
+infinite Lebesgue measure (`TauCeti.volume_eq_top_of_mem_atTop`,
+`TauCeti.volume_eq_top_of_mem_atBot`). This is the hypothesis on the filter in Mathlib's
+`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto` and similar statements that a limit of an
+integrable function at `±∞` vanishes.
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped ENNReal Interval
+open scoped ENNReal Interval symmDiff
 
 namespace TauCeti
+
+open scoped Pointwise in
+/-- **Vitali's theorem.** A set of positive Lebesgue outer measure on the line contains a
+subset that is not Lebesgue measurable. -/
+theorem exists_subset_not_nullMeasurableSet {s : Set ℝ} (hs : volume s ≠ 0) :
+    ∃ t ⊆ s, ¬ NullMeasurableSet t := by
+  -- Choose one point of each rational coset meeting s.
+  let H := (Rat.castHom ℝ).toAddMonoidHom.range
+  obtain ⟨t, hts, hinj, him⟩ :=
+    (surjOn_image (fun x : ℝ ↦ (x : ℝ ⧸ H)) s).exists_subset_injOn_image_eq
+  have ht : volume t ≠ 0 := by
+    intro h0
+    apply hs
+    have : Countable H := (Set.countable_range (Rat.castHom ℝ)).to_subtype
+    refine measure_mono_null (image_subset_iff.mp him.ge) ?_
+    rw [QuotientAddGroup.preimage_image_mk]
+    exact measure_iUnion_null fun q ↦
+      (measure_preimage_add_right volume (q : ℝ) t).trans h0
+  refine ⟨t, hts, fun hm ↦ ?_⟩
+  -- Steinhaus would give two representatives whose difference is a positive rational.
+  obtain ⟨u, hut, hu, hue⟩ := hm.exists_measurable_subset_ae_eq
+  obtain ⟨_, _, ⟨hl, hr⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.mp
+    (Measure.sub_mem_nhds_zero_of_addHaar_pos volume u hu
+      (pos_iff_ne_zero.mpr ((measure_congr hue).trans_ne ht)))
+  obtain ⟨q, hq, hqr⟩ := exists_rat_btwn hr
+  obtain ⟨x, hx, y, hy, hxy⟩ := mem_sub.mp (hsub ⟨hl.trans hq, hqr⟩)
+  have he := hinj (hut hx) (hut hy) (QuotientAddGroup.eq_iff_sub_mem.mpr ⟨q, hxy.symm⟩)
+  exact hq.ne (by rwa [he, sub_self] at hxy)
 
 /-- Lebesgue measure on `[0, 1]` is a probability measure. -/
 instance isProbabilityMeasure_restrict_Icc_zero_one :
@@ -59,6 +108,12 @@ instance isProbabilityMeasure_restrict_Icc_zero_one :
 instance isProbabilityMeasure_volume_restrict_Ioc_zero_one :
     IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) :=
   ⟨by simp [Real.volume_Ioc]⟩
+
+/-- Lebesgue measure on `(0, 1)`, the uniform law of inverse transform sampling, is a probability
+measure. -/
+instance isProbabilityMeasure_volume_restrict_Ioo_zero_one :
+    IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) :=
+  ⟨by simp⟩
 
 /-- Replacing two sets by open intervals of the same lengths about a common center can only
 decrease the length of their one-sided difference. -/
@@ -126,6 +181,21 @@ theorem volume_biUnion_uIoc_eq_ofReal_sum {ι : Type*} (I : Finset ι) (a b : ι
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Real.volume_uIoc, ← max_sub_min_eq_abs', max_comm, min_comm]
 
+/-- Intervals `[cᵢ, dᵢ] ⊆ [u, v]` with pairwise disjoint interiors have total length at most
+`v - u`. -/
+theorem sum_sub_le_of_pairwiseDisjoint_Ioo {ι : Type*} {s : Finset ι} {I : ι → ℝ × ℝ}
+    {u v : ℝ} (huv : u ≤ v) (hI : ∀ i ∈ s, u ≤ (I i).1 ∧ (I i).1 ≤ (I i).2 ∧ (I i).2 ≤ v)
+    (hdisj : (s : Set ι).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2) :
+    ∑ i ∈ s, ((I i).2 - (I i).1) ≤ v - u := by
+  have h := measure_biUnion_finset (μ := volume) hdisj fun i _ ↦ measurableSet_Ioo
+  simp only [Real.volume_Ioo] at h
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i hi ↦ sub_nonneg.2 (hI i hi).2.1] at h
+  have hsub : (⋃ i ∈ s, Ioo (I i).1 (I i).2) ⊆ Icc u v :=
+    iUnion₂_subset fun i hi ↦ Ioo_subset_Icc_self.trans (Icc_subset_Icc (hI i hi).1 (hI i hi).2.2)
+  have h2 := measure_mono (μ := volume) hsub
+  rw [h, Real.volume_Icc] at h2
+  exact (ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 huv)).1 h2
+
 open Metric in
 /-- If `ℓ ≤ r` and `ℓ ≤ b - a`, then the open interval `(a, b)` meets the interval of radius `r`
 about each point of `[a, b]` in a set of length at least `ℓ`. -/
@@ -155,6 +225,48 @@ theorem volume_Icc_max_min_add_add (s t y : ℝ) :
   congr 1
   linarith [max_sub_min_eq_abs s t, max_sub_min_eq_abs' s t]
 
+/-- For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of
+length `2 min |t| (b - a)`. If `b ≤ a`, both intervals are empty and the right-hand side is `0`. -/
+theorem volume_Ioo_sub_sub_symmDiff_Ioo (a b t : ℝ) :
+    volume (Ioo (a - t) (b - t) ∆ Ioo a b) = ENNReal.ofReal (2 * min |t| (b - a)) := by
+  rcases le_total b a with hba | hab
+  · rw [ENNReal.ofReal_of_nonpos (by linarith [min_le_right |t| (b - a)]),
+      Ioo_eq_empty_of_le hba, Ioo_eq_empty_of_le (by linarith)]
+    simp
+  -- The two intervals overlap in an interval of length `b - a - |t|`, when this is positive.
+  have hinter : volume (Ioo (a - t) (b - t) ∩ Ioo a b) = ENNReal.ofReal (b - a - |t|) := by
+    rw [Ioo_inter_Ioo, Real.volume_Ioo]
+    congr 1
+    rcases le_total 0 t with ht | ht
+    · rw [abs_of_nonneg ht, max_eq_right (by linarith), min_eq_left (by linarith)]
+      ring
+    · rw [abs_of_nonpos ht, max_eq_left (by linarith), min_eq_right (by linarith)]
+      ring
+  -- Each one-sided difference has length `min |t| (b - a)`.
+  have hdiff : ∀ {s u : Set ℝ}, NullMeasurableSet u volume → volume s = ENNReal.ofReal (b - a) →
+      volume (s ∩ u) = ENNReal.ofReal (b - a - |t|) →
+      volume (s \ u) = ENNReal.ofReal (min |t| (b - a)) := by
+    intro s u hu hs hsu
+    have hsplit : ENNReal.ofReal (min |t| (b - a)) + ENNReal.ofReal (b - a - |t|) =
+        ENNReal.ofReal (b - a) := by
+      rcases le_total |t| (b - a) with h | h
+      · rw [min_eq_left h, ← ENNReal.ofReal_add (abs_nonneg t) (by linarith)]
+        ring_nf
+      · have hneg : b - a - |t| ≤ 0 := by linarith
+        rw [min_eq_right h, ENNReal.ofReal_of_nonpos hneg, add_zero]
+    refine (ENNReal.add_left_inj (a := ENNReal.ofReal (b - a - |t|)) ENNReal.ofReal_ne_top).1 ?_
+    rw [hsplit, ← hs, ← hsu, add_comm]
+    exact measure_inter_add_sdiff₀ s hu
+  rw [measure_symmDiff_eq nullMeasurableSet_Ioo nullMeasurableSet_Ioo,
+    hdiff nullMeasurableSet_Ioo (by rw [Real.volume_Ioo]; ring_nf) hinter,
+    hdiff nullMeasurableSet_Ioo Real.volume_Ioo (by rw [inter_comm, hinter]),
+    ← ENNReal.ofReal_add (by positivity) (by positivity), two_mul]
+
+/-- The rays `(-∞, a]` and `(-∞, b]` differ on a set of length `|b - a|`. -/
+theorem volume_Iic_symmDiff_Iic (a b : ℝ) :
+    volume (Iic a ∆ Iic b) = ENNReal.ofReal |b - a| := by
+  rw [Iic_symmDiff_Iic, Real.volume_uIoc]
+
 open Metric in
 /-- If `ℓ, ℓ' ≤ r`, then a rectangle in `ℝ × ℝ` with sides of lengths at least `ℓ` and `ℓ'` meets
 the ball of radius `r` about each point of its closure in a set of area at least `ℓ ℓ'`, whatever
@@ -168,6 +280,37 @@ theorem ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball {a b c d r ℓ ℓ' 
   rw [← ball_prod_same, prod_inter_prod, Measure.volume_eq_prod, Measure.prod_prod]
   exact mul_le_mul' (ofReal_le_volume_Ioo_inter_ball hℓr hℓ hz.1)
     (ofReal_le_volume_Ioo_inter_ball hℓ'r hℓ' hz.2)
+
+/-- For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up
+to a null set. -/
+theorem Ici_prod_Ico_ae_le_Ioi_prod_Ioo {a b : ℝ} (hab : a < b) (c d : ℝ) :
+    Ici b ×ˢ Ico c d ≤ᵐ[volume] Ioi a ×ˢ Ioo c d := by
+  have h : Ici b ×ˢ Ico c d ≤ᵐ[volume] Ioi a ×ˢ Ico c d :=
+    Filter.Eventually.of_forall fun y (hy : y ∈ Ici b ×ˢ Ico c d) ↦
+      ⟨hab.trans_le (mem_Ici.1 hy.1), hy.2⟩
+  exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
+
+/-- Multiplication by `c > 0` sends Lebesgue measure on the ray `[a, ∞)` to `c⁻¹` times Lebesgue
+measure on the ray `[a c, ∞)`. -/
+theorem map_volume_restrict_Ici_mul_right {c : ℝ} (hc : 0 < c) (a : ℝ) :
+    (volume.restrict (Ici a)).map (· * c) = ENNReal.ofReal c⁻¹ • volume.restrict (Ici (a * c)) := by
+  have hpre : (· * c) ⁻¹' Ici (a * c) = Ici a := by
+    ext x
+    simp [mul_le_mul_iff_left₀ hc]
+  rw [← hpre, ← (measurableEmbedding_mulRight₀ hc.ne').restrict_map,
+    Real.map_volume_mul_right hc.ne', abs_of_pos (inv_pos.2 hc), Measure.restrict_smul]
+
+open Filter in
+/-- A set in `atTop` contains a ray `[a, ∞)`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atTop {S : Set ℝ} (hS : S ∈ atTop) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atTop_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Ici
+
+open Filter in
+/-- A set in `atBot` contains a ray `(-∞, a]`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atBot {S : Set ℝ} (hS : S ∈ atBot) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atBot_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Iic
 
 end TauCeti
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.Excision
+import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 import TauCeti.Topology.Closure
 
 /-!
@@ -25,7 +26,9 @@ isomorphism (`TopPair.isIso_singularCohomologyMap_excisionMap_of_isClosed_subset
 form in which cohomology with supports in a compact subset of a Hausdorff space, and hence
 Poincaré duality, is localised. Consequently two maps of pairs `(X, X ∖ K) ⟶ P` that agree
 on a neighbourhood of `K` induce the same map on relative cohomology
-(`TopPair.singularCohomologyMap_eq_of_eqOn`).
+(`TopPair.singularCohomologyMap_eq_of_eqOn`), and so do two maps `g₀, g₁ : X → Y` into a pair
+`(Y, T)` that are homotopic on a neighbourhood `U` of `K` through maps carrying `U ∖ K` into `T`
+(`TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy`).
 
 All of these follow from the general statement
 `TopPair.quasiIso_singularCochainComplexMap_of_open_cover`: a map of topological pairs
@@ -208,6 +211,27 @@ theorem singularCohomologyMap_eq_of_eqOn {U K : Set X} (hU : IsOpen U) (hK : IsC
   exact congrArg (TopPair.singularCohomologyMap · n)
     (hom_ext_of_fst _ (TopCat.ext fun x ↦ h x.property))
 
+/-- **Maps of pairs homotopic near the excised set.** Let `K` be closed with open neighbourhood
+`U`, and let `g₀, g₁ : X → Y` carry `X ∖ K` into `T`. If their restrictions to `U` are homotopic
+through maps carrying `U ∖ K` into `T`, they induce the same map
+`Hⁿ(Y, T) ⟶ Hⁿ(X, X ∖ K)` on relative cohomology. -/
+theorem singularCohomologyMap_ofSubsetMap_eq_of_homotopy {U K : Set X} (hU : IsOpen U)
+    (hK : IsClosed K) (hKU : K ⊆ U) {Y : TopCat.{w}} {T : Set Y} {g₀ g₁ : X ⟶ Y}
+    (h₀ : Set.MapsTo g₀ Kᶜ T) (h₁ : Set.MapsTo g₁ Kᶜ T)
+    (F : (g₀.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩ : C(U, Y)).Homotopy
+      (g₁.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩))
+    (hF : ∀ (t : unitInterval) (x : U), (x : X) ∉ K → F (t, x) ∈ T) (n : ℕ) :
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (ofSubsetMap g₀ h₀) n =
+      TopPair.singularCohomologyMap (ofSubsetMap g₁ h₁) n := by
+  -- Restriction to `(U, U ∖ K)` is injective, and there the two maps of pairs are homotopic.
+  have := isIso_singularCohomologyMap_excisionMap_of_isClosed_subset R k M hU hK hKU n
+  rw [← cancel_mono (TopPair.singularCohomologyMap (excisionMap U Kᶜ) n),
+    ← singularCohomologyMap_comp, ← singularCohomologyMap_comp]
+  -- On `(U, U ∖ K)` both composites are the maps of pairs of the restrictions of `g₀` and `g₁`.
+  rw [excisionMap_comp_ofSubsetMap, excisionMap_comp_ofSubsetMap]
+  exact (ofSubsetHomotopy (X := TopCat.of U) F fun t x hx ↦ hF t x hx).congr_singularCohomologyMap
+    R k M n
+
 variable (R k M) in
 /-- **Excision is compatible with shrinking the excised set.** Let `U` be open and let
 `L₂ ⊆ L₁ ⊆ U` be closed. The restriction `Hⁿ(U, U ∖ L₂) ⟶ Hⁿ(U, U ∖ L₁)` is an isomorphism
@@ -230,6 +254,39 @@ theorem isIso_singularCohomologyMap_ofSubsetMap_compl_iff {U L₁ L₂ : Set X} 
   exact ⟨fun _ ↦ IsIso.of_isIso_fac_right hw.symm, fun _ ↦ IsIso.of_isIso_fac_left hw⟩
 
 end Subsets
+
+section OpenEmbedding
+
+/-- **Excision along an open embedding.** Let `f : U ⟶ X` be an open embedding, `T ⊆ X` an open
+set whose complement lies in the image of `f`, and `S ⊆ U` the preimage of `T`. Then the map of
+pairs `(U, S) ⟶ (X, T)` induced by `f` is an isomorphism `Hⁿ(X, T) ≅ Hⁿ(U, S)` on relative
+singular cohomology: the complement of `T` is excised to its preimage in the open set `f(U)`. -/
+theorem isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding {U X : TopCat.{w}}
+    {f : U ⟶ X} (hf : IsOpenEmbedding f) {S : Set U} {T : Set X} (hST : Set.MapsTo f S T)
+    (hTS : f ⁻¹' T ⊆ S) (hT : IsOpen T) (hTf : Tᶜ ⊆ Set.range f) (n : ℕ) :
+    IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (ofSubsetMap f hST) n) := by
+  refine isIso_singularCohomologyMap_of_open_cover _
+    (by rw [ofSubsetMap_fst]; exact hf.isEmbedding) ?_ ![T, Set.range f] ?_ ?_ ?_ n
+  · intro x hx
+    simp only [ofSubsetMap_fst_apply, range_ofSubset_map] at hx ⊢
+    exact hTS hx
+  · intro i
+    fin_cases i
+    exacts [hT, hf.isOpen_range]
+  · refine Set.eq_univ_of_forall fun x ↦ ?_
+    by_cases hx : x ∈ T
+    · exact Set.mem_iUnion.2 ⟨0, hx⟩
+    · exact Set.mem_iUnion.2 ⟨1, hTf hx⟩
+  -- the ambient space of `(X, T)` is `X` only after unfolding, so the two members of the cover
+  -- are compared with the subspace and the image by `exact` rather than by rewriting
+  · intro i
+    fin_cases i
+    · exact Or.inl fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
+    · refine Or.inr fun x hx ↦ ?_
+      rw [ofSubsetMap_fst]
+      exact hx
+
+end OpenEmbedding
 
 /-- If `A ⊆ B''`, the inclusion `(A, A ∩ B) ⟶ (X, B')` followed by the restriction
 `(X, B') ⟶ (X, B'')` factors through the subspace `B''`, so it induces zero on relative

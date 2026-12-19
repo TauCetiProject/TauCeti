@@ -18,7 +18,15 @@ Any finite idele `t` representing `I` gives its usual local divisibility criteri
 preimage of `Ô` under multiplication by `t⁻¹`; so `I Ô` is open and closed, and compact when the
 local integer rings are. A finite adele supported at one place `v` lies in `I Ô` exactly when its
 `v`-component has valuation at most `exp (-ord_v I)`
-(`IsDedekindDomain.FiniteAdeleRing.single_mem_finiteAdelicIdeal_iff`).
+(`IsDedekindDomain.FiniteAdeleRing.single_mem_finiteAdelicIdeal_iff`). Since `I Ô` is open and
+`K` is dense in `𝔸_f`, every finite adele differs from some `x ∈ K` by an element of `I Ô`, that
+is, `K + I Ô = 𝔸_f`
+(`IsDedekindDomain.FiniteAdeleRing.exists_sub_algebraMap_mem_finiteAdelicIdeal`).
+
+## References
+
+* `exists_sub_algebraMap_mem_finiteAdelicIdeal` is based on
+  https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
 -/
 
 public section
@@ -41,8 +49,7 @@ def finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
   zero_mem' := by simp
   add_mem' hx hy t ht := by simpa only [mul_add] using add_mem (hx t ht) (hy t ht)
   smul_mem' a x hx t ht := by
-    -- The subtype scalar acts by multiplication in the ambient adele ring.
-    change (↑t⁻¹ : 𝔸ᶠ[R, K]) * ((a : 𝔸ᶠ[R, K]) * x) ∈ integralAdeles R K
+    rw [Subalgebra.smul_def, smul_eq_mul]
     simpa only [mul_left_comm] using mul_mem a.property (hx t ht)
 
 /-- Any representing finite idele computes membership in the adelic extension. -/
@@ -161,6 +168,18 @@ theorem closure_image_algebraMap_fractionalIdeal (I : (FractionalIdeal R⁰ K)ˣ
   exact le_antisymm (closure_minimal Set.inter_subset_left (isClosed_finiteAdelicIdeal I))
     ((denseRange_algebraMap R K).open_subset_closure_inter (isOpen_finiteAdelicIdeal I))
 
+/-- **Approximation modulo an adelic ideal**: `K + I Ô` is the whole finite adele ring, that is,
+every finite adele differs from the diagonal image of some `x ∈ K` by an element of `I Ô`. For
+`I = R` this is `exists_sub_algebraMap_mem_integralAdeles`. -/
+theorem exists_sub_algebraMap_mem_finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ)
+    (a : 𝔸ᶠ[R, K]) : ∃ x : K, a - algebraMap K 𝔸ᶠ[R, K] x ∈ finiteAdelicIdeal I := by
+  have hopen : IsOpen ((fun y : 𝔸ᶠ[R, K] ↦ a - y) ⁻¹' (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K])) :=
+    (isOpen_finiteAdelicIdeal I).preimage (continuous_const.sub continuous_id)
+  have ha : a ∈ (fun y : 𝔸ᶠ[R, K] ↦ a - y) ⁻¹' (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) := by
+    rw [Set.mem_preimage, sub_self, SetLike.mem_coe]
+    exact zero_mem _
+  exact (denseRange_algebraMap R K).exists_mem_open hopen ⟨a, ha⟩
+
 /-- **Local membership in an adelic ideal.** The finite adele supported at the single place `v`
 with `v`-component `x` lies in `I Ô` exactly when `x` lies in the `v`-adic completion of `I`, that
 is, when `Valued.v x ≤ exp (-ord_v I)`. -/
@@ -175,5 +194,16 @@ theorem single_mem_finiteAdelicIdeal_iff (I : (FractionalIdeal R⁰ K)ˣ) (v : H
     single_mem_integralAdeles_iff, mem_adicCompletionIntegers, map_mul,
     valued_coe_units_inv_apply, count_coe_toFractionalIdeal, adicOrd_def, neg_neg,
     WithZero.exp_log h0, inv_mul_le_one₀ (pos_iff_ne_zero.mpr h0)]
+
+/-- Around any finite adele there is a neighbourhood whose diagonal field points are
+pairwise congruent modulo the given nonzero fractional ideal. -/
+theorem exists_mem_nhds_sub_mem_fractionalIdeal (z : 𝔸ᶠ[R, K]) (I : (FractionalIdeal R⁰ K)ˣ) :
+    ∃ U ∈ nhds z, ∀ x y : K, algebraMap K 𝔸ᶠ[R, K] x ∈ U →
+      algebraMap K 𝔸ᶠ[R, K] y ∈ U → x - y ∈ (I : FractionalIdeal R⁰ K) := by
+  refine ⟨(· - z) ⁻¹' (finiteAdelicIdeal I : Set _),
+    ((isOpen_finiteAdelicIdeal I).preimage (continuous_sub_right z)).mem_nhds
+      (by simp), fun x y hx hy ↦ ?_⟩
+  rw [← algebraMap_mem_finiteAdelicIdeal_iff, map_sub, ← sub_sub_sub_cancel_right _ _ z]
+  exact sub_mem hx hy
 
 end IsDedekindDomain.FiniteAdeleRing

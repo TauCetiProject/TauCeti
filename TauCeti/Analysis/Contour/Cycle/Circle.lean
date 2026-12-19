@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Contour.Cycle.Winding
 public import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.Analysis.Contour.Cycle.Trace
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Circles as contour cycles
@@ -30,10 +31,14 @@ such as Banach-algebra resolvents.
 
 * `TauCeti.Contour.Cycle.integral_circleCycle`: its cycle integral is the circle integral.
 * `TauCeti.Contour.Cycle.trace_circleCycle`: its trace is the sphere.
+* `TauCeti.Contour.Cycle.isIn_circleCycle_iff`: a circle of nonnegative radius lies in a set
+  exactly when its sphere does.
 * `TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt`,
   `TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist`,
   `TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt_abs`,
   `TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_zero_of_abs_lt_dist`: its winding numbers.
+* `TauCeti.Contour.Cycle.windingNumber_sum_zsmul_circleCycle`: the winding number of an integer
+  combination of circles of radius `r`, at a centre more than `r` away from the other centres.
 * `TauCeti.Contour.Cycle.windingWeight_circleCycle`: its trace-zero winding weight is the
   indicator of `ball c |R|`.
 * `TauCeti.Contour.Cycle.isIn_and_isNullHomologous_sub_circleCycle`,
@@ -99,6 +104,12 @@ theorem integral_circleCycle {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ
 theorem trace_circleCycle (c : ℂ) (R : ℝ) : trace (circleCycle c R) = sphere c |R| := by
   rw [circleCycle, circleCurve, trace_of_raw, Complex.image_circleMap_uIcc]
 
+/-- A circle of nonnegative radius `R` lies in a set exactly when the sphere of radius `R` does. -/
+@[simp]
+theorem isIn_circleCycle_iff {c : ℂ} {R : ℝ} {Ω : Set ℂ} (hR : 0 ≤ R) :
+    IsIn (circleCycle c R) Ω ↔ sphere c R ⊆ Ω := by
+  rw [isIn_iff, trace_circleCycle, abs_of_nonneg hR]
+
 /-- The circle cycle winds once around every point inside its disc. -/
 theorem windingNumber_circleCycle_eq_one_of_dist_lt {c w : ℂ} {R : ℝ} (hw : dist w c < R) :
     windingNumber w (circleCycle c R) = 1 := by
@@ -155,6 +166,18 @@ theorem windingNumber_circleCycle_eq_zero_of_abs_lt_dist {c w : ℂ} {R : ℝ} (
   · rw [← windingNumber_circleCycle_neg_of_notMem fun h ↦ hw.ne' (mem_sphere.mp h)]
     exact windingNumber_circleCycle_eq_zero_of_lt_dist (neg_nonneg.mpr hR)
       (by rwa [abs_of_nonpos hR] at hw)
+
+/-- The winding number of `∑_{s ∈ T} n s • C(s, r)` about a point `z ∈ T` is `n z` when the other
+points of `T` are more than `r` away from `z`: only the circle about `z` winds around it. -/
+theorem windingNumber_sum_zsmul_circleCycle {T : Finset ℂ} {n : ℂ → ℤ} {r : ℝ} (hr : 0 < r)
+    {z : ℂ} (hz : z ∈ T) (hsep : ∀ w ∈ T, w ≠ z → r < dist z w) :
+    windingNumber z (∑ s ∈ T, n s • circleCycle s r) = n z := by
+  rw [map_sum, Finset.sum_eq_single z (fun s hs hsz ↦ by
+      rw [map_zsmul, windingNumber_circleCycle_eq_zero_of_lt_dist hr.le (hsep s hs hsz),
+        smul_zero])
+      (fun h ↦ absurd hz h)]
+  rw [map_zsmul, windingNumber_circleCycle_eq_one_of_dist_lt (by simpa using hr)]
+  simp
 
 /-- The trace-zero `windingWeight` of `circleCycle c R` is the indicator of `ball c |R|`. -/
 theorem windingWeight_circleCycle (c : ℂ) (R : ℝ) :

@@ -29,13 +29,16 @@ the point factors uniquely through the quotient algebra.
   kills `I`.
 * `CommHopfAlgCat.mem_range_quotientPointsHom_iff`: quotient points are exactly ambient
   points killing `I`.
-* `CommHopfAlgCat.quotientPointsSubgroup`: the subgroup of ambient points cut out by `I`.
+* `CommHopfAlgCat.quotientPointsSubgroup`: the subgroup of ambient points cut out by `I`;
+  membership is containment of `I` in the kernel of the point
+  (`CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker`).
 * `CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation`: the subgroup cut out by
   the augmentation ideal consists only of the identity point.
 * `CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup`: when the quotient Hopf algebra is
   cocommutative, the cut-out point subgroup is commutative.
 * `CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff`: membership in the point subgroup cut out
-  by an ideal mapped along a morphism is detected after pullback.
+  by an ideal mapped along a morphism is detected after pullback, and
+  `CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap` its form for subgroups.
 * `CommHopfAlgCat.Hom.mem_quotientPointsSubgroup_map_iff_of_eq_mkQuotient`: the same along a
   quotient morphism, with the pullback written through `quotientPointsHom`.
 * `BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff`: transport of
@@ -225,6 +228,16 @@ lemma mem_quotientPointsSubgroup_iff (H : _root_.CommHopfAlgCat.{v} R)
     g ∈ quotientPointsSubgroup H I A ↔ ∀ h : H, h ∈ I → g.ofConv h = 0 :=
   mem_range_quotientPointsHom_iff H I A g
 
+/-- Membership in the subgroup of points cut out by a Hopf ideal is containment of the ideal in
+the kernel of the point. -/
+lemma mem_quotientPointsSubgroup_iff_toIdeal_le_ker (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) (A : CommAlgCat.{w} R)
+    (g : HopfAlgebra.points (R := R) (H := H) A) :
+    g ∈ quotientPointsSubgroup H I A ↔ I.toIdeal ≤ RingHom.ker g.ofConv.toRingHom :=
+  (mem_quotientPointsSubgroup_iff H I A g).trans
+    ⟨fun h _ hx ↦ RingHom.mem_ker.mpr (h _ (HopfIdeal.mem_toIdeal.mp hx)),
+      fun h _ hx ↦ RingHom.mem_ker.mp (h (HopfIdeal.mem_toIdeal.mpr hx))⟩
+
 /-- A point killing the augmentation ideal is the identity point: the trivial subgroup has only
 the identity over every value algebra. -/
 theorem eq_one_of_mem_quotientPointsSubgroup_augmentation (H : _root_.CommHopfAlgCat.{v} R)
@@ -271,6 +284,14 @@ theorem mem_quotientPointsSubgroup_map_iff
       rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at hx'
       exact Ideal.mem_comap.mpr (RingHom.mem_ker.mpr hx')
     exact fun y hy ↦ RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hy))
+
+/-- The points of the inverse image of a closed subgroup under a homomorphism are the inverse image
+of its points. -/
+theorem quotientPointsSubgroup_map_eq_comap {H K : _root_.CommHopfAlgCat.{v} R} (φ : H ⟶ K)
+    (J : HopfIdeal R H) (A : CommAlgCat.{w} R) :
+    quotientPointsSubgroup K (J.map φ.hom) A =
+      (quotientPointsSubgroup H J A).comap (BialgHom.mapDomain (A := A) φ.hom) :=
+  Subgroup.ext fun g ↦ mem_quotientPointsSubgroup_map_iff φ J A g
 
 /-- If a morphism `phi` maps the Hopf ideal `I` into `J`, then pulling back along `phi` carries
 the points of `J` into the points of `I`. -/

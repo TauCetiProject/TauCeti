@@ -7,9 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.Data.Nat.Prime.Basic
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
+import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -37,8 +39,13 @@ does not depend on that choice, nor on the Weierstrass presentation of `E` over 
 * `WeierstrassCurve.goodReductionPrimes_mono`, `WeierstrassCurve.goodReductionPrimes_inter` and
   `WeierstrassCurve.iUnion_goodReductionPrimes`: the sets increase with the bound, meet at the
   minimum of the bounds, and exhaust the good primes.
+* `WeierstrassCurve.goodReductionPrimes_subset` and
+  `WeierstrassCurve.card_goodReductionPrimes_le_primeCounting`: the good primes up to `x` are among
+  the primes up to `x`, so there are at most `π(x)` of them.
 * `WeierstrassCurve.hasGoodReductionAt_smul` and `WeierstrassCurve.goodReductionPrimes_smul`:
   good reduction depends only on the isomorphism class over `ℚ`.
+* `WeierstrassCurve.isMinimal_baseChange_padic_of_not_pow_twelve_dvd`: an integral equation whose
+  discriminant is not divisible by `p ^ 12` is minimal over `ℤ_p`.
 * `WeierstrassCurve.hasGoodReductionAt_baseChange_iff_not_dvd`: for an integral equation whose
   discriminant is not divisible by `p ^ 12` (hence minimal at `p`), good reduction at `p` means
   that `p` does not divide the discriminant.
@@ -117,6 +124,22 @@ theorem iUnion_goodReductionPrimes :
   simp only [Set.mem_iUnion, Finset.mem_coe, mem_goodReductionPrimes, Set.mem_ofPred_eq]
   exact ⟨fun ⟨_, h⟩ ↦ h.2, fun h ↦ ⟨p, le_rfl, h⟩⟩
 
+/-- The good primes up to `x` are among the primes up to `x`. -/
+theorem goodReductionPrimes_subset (x : ℕ) :
+    E.goodReductionPrimes x ⊆ (Nat.primesLE x).subtype Nat.Prime := fun p hp ↦
+  Finset.mem_subtype.mpr (Nat.mem_primesLE.mpr ⟨(E.mem_goodReductionPrimes.mp hp).1, p.prop⟩)
+
+/-- A prime up to `x` is a good prime up to `x` exactly when `E` has good reduction there. -/
+theorem mem_goodReductionPrimes_iff_of_mem_primesLE {x : ℕ} {p : Nat.Primes}
+    (hp : p ∈ (Nat.primesLE x).subtype Nat.Prime) :
+    p ∈ E.goodReductionPrimes x ↔ E.HasGoodReductionAt p := by
+  rw [mem_goodReductionPrimes, and_iff_right (Nat.le_of_mem_primesLE (Finset.mem_subtype.mp hp))]
+
+/-- There are at most `π(x)` good primes up to `x`. -/
+theorem card_goodReductionPrimes_le_primeCounting (x : ℕ) :
+    (E.goodReductionPrimes x).card ≤ Nat.primeCounting x :=
+  (Finset.card_le_card (E.goodReductionPrimes_subset x)).trans_eq (Nat.card_primesLE_subtype x)
+
 /-- **The sets of good primes depend only on the isomorphism class of `E` over `ℚ`.** -/
 @[simp]
 theorem goodReductionPrimes_smul (C : VariableChange ℚ) (x : ℕ) :
@@ -144,6 +167,14 @@ theorem hasGoodReductionAt_baseChange_of_not_dvd (h : ¬ (p : ℤ) ∣ W.Δ) :
   exact HasGoodReduction.hasGoodReduction_minimal ℤ_[p]
     ((W.hasGoodReduction_baseChange_padic_iff p).2 h)
 
+/-- **An integral equation whose discriminant is not divisible by `p ^ 12` is minimal over
+`ℤ_p`.** -/
+theorem isMinimal_baseChange_padic_of_not_pow_twelve_dvd (h12 : ¬ (p : ℤ) ^ 12 ∣ W.Δ) :
+    IsMinimal ℤ_[p] (W.baseChange ℚ_[p]) := by
+  rw [← W.baseChange_baseChange (A := ℤ_[p]) ℚ_[p]]
+  exact isMinimal_baseChange_of_not_pow_twelve_dvd_Δ ℤ_[p] _ PadicInt.irreducible_p (by
+    rwa [baseChange, map_Δ, algebraMap_int_eq, eq_intCast, PadicInt.pow_p_dvd_int_iff])
+
 /-- **For an integral equation whose discriminant is not divisible by `p ^ 12` (hence minimal at
 `p`), good reduction at `p` means that `p` does not divide the discriminant.** The hypothesis
 `¬ p ^ 12 ∣ Δ` is a sufficient condition for minimality at `p`; without some such condition, an
@@ -153,10 +184,7 @@ theorem hasGoodReductionAt_baseChange_iff_not_dvd (h12 : ¬ (p : ℤ) ^ 12 ∣ W
     (W.baseChange ℚ).HasGoodReductionAt p ↔ ¬ (p : ℤ) ∣ W.Δ := by
   refine ⟨fun h ↦ ?_, W.hasGoodReductionAt_baseChange_of_not_dvd p⟩
   rw [hasGoodReductionAt_iff, baseChange_baseChange] at h
-  have : IsMinimal ℤ_[p] (W.baseChange ℚ_[p]) := by
-    rw [← W.baseChange_baseChange (A := ℤ_[p]) ℚ_[p]]
-    exact isMinimal_baseChange_of_not_pow_twelve_dvd_Δ ℤ_[p] _ PadicInt.irreducible_p (by
-      rwa [baseChange, map_Δ, algebraMap_int_eq, eq_intCast, PadicInt.pow_p_dvd_int_iff])
+  have := W.isMinimal_baseChange_padic_of_not_pow_twelve_dvd p h12
   obtain ⟨C, hC⟩ := (W.baseChange ℚ_[p]).exists_smul_eq_minimal ℤ_[p]
   exact (W.hasGoodReduction_baseChange_padic_iff p).1
     ⟨(valuation_Δ_eq_of_isMinimal_smul ℤ_[p] C hC).symm.trans h.goodReduction⟩

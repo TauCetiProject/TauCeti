@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.CyclicInterval
 public import TauCeti.KnotTheory.Grid.Commutation.Basic
 public import TauCeti.KnotTheory.Grid.Rotation
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Rotation and grid commutation arcs

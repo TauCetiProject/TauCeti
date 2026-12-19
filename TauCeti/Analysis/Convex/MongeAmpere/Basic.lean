@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Hessian
-public import TauCeti.Analysis.Convex.SubgradientImage
+public import TauCeti.Analysis.Convex.Subgradient.Image
 public import TauCeti.Analysis.Convex.Measure
 public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.SlopeSets
+import TauCeti.Topology.Bornology.Basic
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The Aleksandrov Monge–Ampère measure of a convex function
@@ -78,6 +80,12 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
   `TauCeti.aedisjoint_subgradientImage` — almost no point is a subgradient at two distinct points,
   so subgradient images of disjoint sets are almost disjoint;
 * `TauCeti.mongeAmpereMeasure_apply` — `MA_f(s) = μ(∂f(s ∩ D))` for measurable `s`;
+* `MeasureTheory.Measure.mongeAmpereMeasure_ne_zero_of_smul_restrict_le` — a positive lower bound
+  on a set of positive measure makes the Monge–Ampère measure nonzero;
+* `MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero` and
+  `MeasureTheory.Measure.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite` — convexity of a real
+  function on its domain follows from nonzero Monge–Ampère measure or a positive lower bound on
+  the open domain;
 * `TauCeti.mongeAmpereMeasure_add` and `TauCeti.mongeAmpereMeasure_mono` — `MA_f` is additive and
   monotone in the reference measure, among measures absolutely continuous with respect to an
   additive Haar measure;
@@ -272,6 +280,38 @@ theorem mongeAmpereMeasure_apply (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}
 theorem mongeAmpereMeasure_eq_zero_of_not_convex (hf : ¬Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
     mongeAmpereMeasure μ f = 0 := by
   rw [mongeAmpereMeasure, dite_eq_right fun h => hf h.1]
+
+/-- A positive lower bound on a set of positive reference measure forces the Monge–Ampère
+measure to be nonzero. -/
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ne_zero_of_smul_restrict_le
+    {s : Set E} {lam : ℝ≥0∞} (hlam : 0 < lam) (hs : 0 < μ s)
+    (hlo : lam • μ.restrict s ≤ mongeAmpereMeasure μ f) : mongeAmpereMeasure μ f ≠ 0 := by
+  intro h0
+  rw [h0, Measure.nonpos_iff_eq_zero', Measure.ennreal_smul_eq_zero,
+    Measure.restrict_eq_zero] at hlo
+  exact hlo.elim hlam.ne' hs.ne'
+
+/-- A real function is convex on `Ω` if its extension by `⊤` off `Ω` has nonzero Monge–Ampère
+measure. -/
+theorem _root_.MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero
+    {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ}
+    (h : mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) ≠ 0) :
+    ConvexOn ℝ Ω u := by
+  refine convexOn_iff_convex_epigraph_ite.2 ?_
+  by_contra hf
+  exact h (mongeAmpereMeasure_eq_zero_of_not_convex μ hf)
+
+/-- A positive lower bound `λ μ.restrict Ω ≤ MA_u` on an open set `Ω` forces `u` to be convex on
+`Ω`, where `MA_u` is the measure of `u` extended by `⊤` off `Ω`. -/
+theorem _root_.MeasureTheory.Measure.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite
+    [μ.IsOpenPosMeasure] {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {lam : ℝ≥0∞}
+    (hΩ : IsOpen Ω) (hlam : 0 < lam)
+    (hlo : lam • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤)) :
+    ConvexOn ℝ Ω u := by
+  rcases Ω.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨convex_empty, fun x hx ↦ hx.elim⟩
+  exact μ.convexOn_of_mongeAmpereMeasure_ne_zero
+    (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le hlam (hΩ.measure_pos μ hne) hlo)
 
 /-- The Aleksandrov Monge–Ampère measure of a function taking the value `⊥` is `0`. -/
 theorem mongeAmpereMeasure_eq_zero_of_eq_bot {x : E} (hx : f x = ⊥) :
@@ -734,8 +774,8 @@ theorem ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure (hΩo : IsOpen
   set D := diam Ω
   -- The complement of `Ω` is nonempty, and `x₀` is at positive distance `d` from it; the ball of
   -- radius `d` about `x₀` lies in `Ω`, so `D ≥ 2 * d > 0`.
-  have hΩc : Ωᶜ.Nonempty := nonempty_compl.2 fun h' => NormedSpace.unbounded_univ ℝ E (h' ▸ hΩ)
-  have hd : 0 < d := (hΩo.isClosed_compl.notMem_iff_infDist_pos hΩc).1 fun h' => h' hx₀
+  have hΩc : Ωᶜ.Nonempty := hΩ.nonempty_compl
+  have hd : 0 < d := hΩo.infDist_compl_pos hΩc hx₀
   have hD : 0 < D := by
     have hsub : ball x₀ d ⊆ Ω := by simpa using ball_infDist_subset_compl (x := x₀) (s := Ωᶜ)
     have := diam_mono hsub hΩ

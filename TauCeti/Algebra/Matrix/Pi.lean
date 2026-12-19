@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import TauCeti.RingTheory.TensorProduct.Pi
 public import Mathlib.Algebra.Central.Matrix
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 -- `FiniteDimensional` is a hypothesis of, and a conclusion of, the presentation results below.
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+-- `Algebra.IsSeparable` is a hypothesis and the conclusion of the center-separability result.
+public import Mathlib.FieldTheory.Separable
 -- Non-public: `Matrix.entryLinearMap` is used only inside a proof, to exhibit a coefficient algebra
 -- as a linear quotient of its matrix block, and `Module.finrank_pos` together with
 -- `LinearMap.finrank_le_finrank_of_surjective` only to bound a block from below by the dimension of
@@ -18,6 +20,10 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 -- `Matrix.piRingEquiv` and `Matrix.algebraMap_matrix_apply` build `piLeftMatrixEquiv`.
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
+-- `Matrix.piMatrix_eq_sum_single` decomposes `z` in `mul_piMatrixIntertwiner`.
+import TauCeti.Data.Matrix.Basis
+-- `IsSeparable.algHom` projects a separable central element onto one block.
+import TauCeti.FieldTheory.Separable.AlgHom
 
 /-!
 # Finite products of matrix algebras
@@ -47,13 +53,41 @@ coefficients to be division algebras.
 * `TauCeti.sq_le_finrank_of_algEquiv_pi_matrix` and `TauCeti.card_le_finrank_of_algEquiv_pi_matrix`:
   the bounds `nᵢ² ≤ finrank k A` on the degree of a single block with nontrivial coefficients — no
   other block plays any part, so the index need not even be finite — and, when every block is
-  nonzero over nontrivial coefficients, `Nat.card ι ≤ finrank k A` on the number of blocks.
+  nonzero over nontrivial coefficients, `Nat.card ι ≤ finrank k A` on the number of blocks;
+* `TauCeti.isSeparable_center_of_algEquiv_pi_matrix`: if the center of `A` is a separable
+  `k`-algebra, then the center of the coefficient algebra `Dᵢ` of every nonzero block is separable
+  over `k`; no other block plays any part.
 
 Matrices over a finite product of commutative semirings are the product of the matrix algebras
 over the factors, so matrix splittings of a tensor product assemble over such a product:
 
 * `TauCeti.piLeftMatrixEquiv`: `A i`-algebra isomorphisms `A i ⊗[R] B ≃ₐ[A i] Matrix n n (A i)`
   assemble into one `(∀ i, A i) ⊗[R] B ≃ₐ[∀ i, A i] Matrix n n (∀ i, A i)`.
+
+Homomorphisms out of a finite product `Π i, Matrix (d i) (d i) R` are controlled by the images of
+the blockwise matrix units, feeding the retract criteria in
+`TauCeti.LinearAlgebra.Matrix.PiRetract`:
+
+* `Matrix.piMatrixNonemptyExtend`: extension by zero from the nonempty blocks
+  `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism, with evaluation,
+  `Pi.single`, and restriction simp lemmas (`piMatrixNonemptyExtend_apply_of_nonempty`,
+  `piMatrixNonemptyExtend_single`, `piMatrixNonemptyExtend_restrict`).
+* `Matrix.piMatrixIntertwiner`: the matrix
+  `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})` constructed from two maps out of
+  `Π i, Matrix (d i) (d i) R`, which intertwines non-unital algebra homomorphisms over a
+  commutative semiring (`mul_piMatrixIntertwiner`), together with its defining equation
+  (`piMatrixIntertwiner_def`) and multiplication and composition rules
+  (`piMatrixIntertwiner_mul_map_single`, `map_single_mul_piMatrixIntertwiner`,
+  `piMatrixIntertwiner_mul_piMatrixIntertwiner`).
+
+## Provenance
+
+`Matrix.piMatrixIntertwiner`, `Matrix.piMatrixIntertwiner_mul_map_single`,
+`Matrix.map_single_mul_piMatrixIntertwiner`, and `Matrix.mul_piMatrixIntertwiner` are adapted from
+`New.intertwiner`, `New.intertwiner_mul_map_piMatrixUnit`, `New.map_piMatrixUnit_mul_intertwiner`,
+and `New.mul_intertwiner` in `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -240,6 +274,39 @@ theorem card_le_finrank_of_algEquiv_pi_matrix [∀ i, NeZero (d i)]
 
 end Bounds
 
+/-! ### Separability of the centers of the coefficients -/
+
+/-- **The coefficients of a presentation inherit a separable center.** If `A` is presented as a
+product of matrix algebras over `k`-algebras `D i` and the center of `A` is a separable
+`k`-algebra, then so is the center of `D i` whenever the `i`-th block is nonzero; no other block
+plays any part. A central element `z` of `D i` gives the central element of the product that is
+the scalar matrix `z` in the `i`-th factor and `0` in the others, and the minimal polynomial over
+`k` of this element annihilates its `i`-th component, the scalar matrix `z`. -/
+theorem isSeparable_center_of_algEquiv_pi_matrix [Algebra.IsSeparable k (Subalgebra.center k A)]
+    (e : A ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) (D i)) (i : ι) [NeZero (d i)] :
+    Algebra.IsSeparable k (Subalgebra.center k (D i)) := by
+  classical
+  refine Subalgebra.isSeparable_iff.mpr fun z hz ↦ ?_
+  let x : Π j, Matrix (Fin (d j)) (Fin (d j)) (D j) := Pi.single i (Matrix.scalar _ z)
+  have hx : x ∈ Set.center (Π j, Matrix (Fin (d j)) (Fin (d j)) (D j)) := by
+    rw [Set.center_pi, Set.mem_univ_pi]
+    intro j
+    rcases eq_or_ne j i with rfl | hj
+    · simp only [x, Pi.single_eq_same]
+      rw [Matrix.center_eq_scalar_image]
+      exact ⟨z, Semigroup.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp hz), rfl⟩
+    · simp only [x, Pi.single_eq_of_ne hj]
+      exact Set.zero_mem_center
+  have hsep : IsSeparable k x := e.symm.isSeparable_iff.mp <| Subalgebra.isSeparable_iff.mp ‹_› _ <|
+    Subalgebra.mem_center_iff.mpr <| Semigroup.mem_center_iff.mp <|
+      (MulEquivClass.apply_mem_center_iff e.symm).mpr hx
+  -- Projecting to the `i`-th factor keeps separability.
+  have hsep_i : IsSeparable k (Matrix.scalarAlgHom (Fin (d i)) k z) := by
+    have hxi : Pi.evalAlgHom k _ i x = Matrix.scalarAlgHom (Fin (d i)) k z := by simp [x]
+    rw [← hxi]
+    exact hsep.algHom _
+  exact (isSeparable_map_iff _ fun _ _ h ↦ Matrix.scalar_inj.mp h).mp hsep_i
+
 end Presentation
 
 end Field
@@ -292,3 +359,152 @@ theorem piLeftMatrixEquiv_symm_apply (e : ∀ i, A i ⊗[R] B ≃ₐ[A i] Matrix
 end piLeftMatrixEquiv
 
 end TauCeti
+
+namespace Matrix
+
+section NonemptyExtend
+
+variable (R : Type*) {ι : Type*} (d : ι → Type*) [CommSemiring R] [∀ i, Fintype (d i)]
+  [∀ i, DecidableEq (d i)]
+
+open scoped Classical in
+/-- Extension by zero from the nonempty blocks `{i // Nonempty (d i)}` to all blocks `ι`
+as an `R`-algebra homomorphism. -/
+noncomputable def piMatrixNonemptyExtend :
+    (Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R) →ₐ[R]
+      Π i : ι, Matrix (d i) (d i) R :=
+  AlgHom.pi fun i ↦
+    if h : Nonempty (d i) then
+      Pi.evalAlgHom R (fun j : {j : ι // Nonempty (d j)} ↦ Matrix (d j.val) (d j.val) R) ⟨i, h⟩
+    else
+      haveI : IsEmpty (d i) := not_nonempty_iff.mp h
+      default
+
+variable {R d}
+
+/-- Evaluating `piMatrixNonemptyExtend` at a nonempty block `i` recovers `z ⟨i, h⟩`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_apply_of_nonempty
+    (z : Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R)
+    {i : ι} (h : Nonempty (d i)) :
+    piMatrixNonemptyExtend R d z i = z ⟨i, h⟩ := by
+  simp [piMatrixNonemptyExtend, h]
+
+/-- `piMatrixNonemptyExtend` maps `Pi.single i x` on a nonempty block `i` to `Pi.single i.val x`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_single [DecidableEq ι] (i : {i : ι // Nonempty (d i)})
+    (x : Matrix (d i.val) (d i.val) R) :
+    piMatrixNonemptyExtend R d (Pi.single i x) = Pi.single i.val x := by
+  rcases i with ⟨i, hi⟩
+  ext j a c
+  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
+  by_cases hji : j = i
+  · subst hji; simp
+  · have hne : (⟨j, ⟨a⟩⟩ : {i : ι // Nonempty (d i)}) ≠ ⟨i, hi⟩ :=
+      fun h ↦ hji (congrArg Subtype.val h)
+    simp [hne, hji]
+
+/-- Restricting `z` to the nonempty blocks and extending back recovers `z`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_restrict (z : Π i, Matrix (d i) (d i) R) :
+    piMatrixNonemptyExtend R d (fun i ↦ z i.val) = z := by
+  ext i a c
+  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
+
+end NonemptyExtend
+
+
+section Intertwiner
+
+variable {R ι N n : Type*} {d : ι → Type*} [Semiring R] [Fintype ι] [DecidableEq ι]
+  [∀ i, Fintype (d i)] [∀ i, DecidableEq (d i)] [Fintype N] [Fintype n] {F F' : Type*}
+  [FunLike F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+  [FunLike F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
+
+/-- The matrix `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})` constructed from
+two maps `f` and `f'` out of `Π i, M_{d i}(R)`. When `f` and `f'` are non-unital algebra
+homomorphisms over a commutative semiring, it intertwines `f` and `f'`
+(see `mul_piMatrixIntertwiner`). -/
+def piMatrixIntertwiner (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) :
+    Matrix N n R :=
+  ∑ i, ∑ a : d i,
+    f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) a 1))
+
+/-- Defining equation of `piMatrixIntertwiner`. -/
+theorem piMatrixIntertwiner_def (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) :
+    piMatrixIntertwiner f f' b U =
+      ∑ i, ∑ a : d i,
+        f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) a 1)) :=
+  (rfl)
+
+/-- Multiplying `piMatrixIntertwiner f f' b U` on the right by `f' (E^i_{a, c})`. -/
+@[simp]
+theorem piMatrixIntertwiner_mul_map_single
+    [MulHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
+    [ZeroHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
+    (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (i : ι) (a c : d i) :
+    piMatrixIntertwiner f f' b U * f' (Pi.single i (single a c 1)) =
+      f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
+  simp only [piMatrixIntertwiner_def, Matrix.sum_mul, Matrix.mul_assoc, ← map_mul]
+  rw [Fintype.sum_eq_single i]
+  · rw [Fintype.sum_eq_single a]
+    · simp [← Pi.single_mul]
+    · intro x hxa; rw [← Pi.single_mul, single_mul_single_of_ne _ _ _ _ hxa]; simp
+  · intro j hji
+    have hmul (x : d j) : (Pi.single j (single (b j) x (1 : R)) : Π k, Matrix (d k) (d k) R) *
+        Pi.single i (single a c 1) = 0 := by
+      ext k r s; by_cases hk : k = i <;> simp [hk, hji]
+    simp [hmul]
+
+/-- Multiplying `piMatrixIntertwiner f f' b U` on the left by `f (E^i_{a, c})`. -/
+@[simp]
+theorem map_single_mul_piMatrixIntertwiner
+    [MulHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [ZeroHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (i : ι) (a c : d i) :
+    f (Pi.single i (single a c 1)) * piMatrixIntertwiner f f' b U =
+      f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
+  simp only [piMatrixIntertwiner_def, Matrix.mul_sum, ← Matrix.mul_assoc, ← map_mul]
+  rw [Fintype.sum_eq_single i]
+  · rw [Fintype.sum_eq_single c]
+    · simp [← Pi.single_mul]
+    · intro x hxc; rw [← Pi.single_mul, single_mul_single_of_ne _ _ _ _ hxc.symm]; simp
+  · intro j hji
+    have hmul (x : d j) : (Pi.single i (single a c (1 : R)) : Π k, Matrix (d k) (d k) R) *
+        Pi.single j (single x (b j) 1) = 0 := by
+      ext k r s; by_cases hk : k = j <;> simp [hk, hji.symm]
+    simp [hmul]
+
+/-- The product of two opposite `piMatrixIntertwiner`s collapses to a blockwise sum. -/
+theorem piMatrixIntertwiner_mul_piMatrixIntertwiner
+    [MulHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [ZeroHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    (f : F) (f' : F') (b : ∀ i, d i) (U' : ι → Matrix n N R) (U : ι → Matrix N n R) :
+    piMatrixIntertwiner f' f b U' * piMatrixIntertwiner f f' b U =
+      ∑ i, ∑ a : d i, f' (Pi.single i (single a (b i) 1)) *
+        (U' i * f (Pi.single i (single (b i) (b i) 1)) * U i) *
+        f' (Pi.single i (single (b i) a 1)) := by
+  conv_lhs => rw [piMatrixIntertwiner_def]
+  simp only [Matrix.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, map_single_mul_piMatrixIntertwiner]
+  simp [Matrix.mul_assoc]
+
+end Intertwiner
+
+/-- `piMatrixIntertwiner f f' b U` intertwines `f` and `f'` on `Π i, M_{d i}(R)`. -/
+theorem mul_piMatrixIntertwiner {R ι N n : Type*} {d : ι → Type*}
+    [CommSemiring R] [Fintype ι] [DecidableEq ι]
+    [∀ i, Fintype (d i)] [∀ i, DecidableEq (d i)] [Fintype N] [Fintype n] {F F' : Type*}
+    [FunLike F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [NonUnitalAlgHomClass F R (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [FunLike F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
+    [NonUnitalAlgHomClass F' R (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
+    (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (z : Π i, Matrix (d i) (d i) R) :
+    f z * piMatrixIntertwiner f f' b U = piMatrixIntertwiner f f' b U * f' z := by
+  conv_lhs => rw [piMatrix_eq_sum_single z]
+  conv_rhs => rw [piMatrix_eq_sum_single z]
+  simp only [map_sum, map_smul, Matrix.sum_mul, Matrix.mul_sum, Matrix.smul_mul, Matrix.mul_smul,
+    map_single_mul_piMatrixIntertwiner, piMatrixIntertwiner_mul_map_single]
+
+end Matrix

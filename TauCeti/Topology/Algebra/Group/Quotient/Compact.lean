@@ -14,6 +14,9 @@ import TauCeti.Topology.Compactness.LocallyCompact
 The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk` for compact
 subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact
 lifts when the coset space is Hausdorff. Both results have additive versions.
+
+In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
+the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
 -/
 
 public section
@@ -47,5 +50,17 @@ theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
   have hKc : IsClosed K := hK.isClosed
   have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
   exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
+
+/-- In a compact group, the image of a closed subgroup in the quotient by a closed normal subgroup
+is closed, because the projection is a closed map. -/
+@[to_additive /-- In a compact additive group, the image of a closed additive subgroup in the
+quotient by a closed additive subgroup is closed, because the projection is a closed map. -/]
+instance isClosed_map_mk' {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [CompactSpace G] (N : Subgroup G) [N.Normal] [IsClosed (N : Set G)] (M : Subgroup G)
+    [IsClosed (M : Set G)] : IsClosed ((M.map (mk' N) : Subgroup (G ⧸ N)) : Set (G ⧸ N)) := by
+  have hN : IsClosed (N : Set G) := inferInstance
+  have hM : IsClosed (M : Set G) := inferInstance
+  rw [Subgroup.coe_map]
+  exact isClosedMap_coe hN.isCompact _ hM
 
 end QuotientGroup

@@ -8,10 +8,15 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.Order.Compact
 
 /-!
 # Linear growth from a convergent derivative
@@ -22,11 +27,21 @@ form of l'Hôpital's rule with denominator `x`, which Mathlib's `HasDerivAt.lhop
 (a `0 / 0` statement) does not cover. The local counterpart at a point, integrating a little-o
 bound on the derivative, is Mathlib's `Convex.isLittleO_pow_succ_real`.
 
-In particular a function which converges at `+∞` and whose derivative converges there has
-derivative tending to `0` (`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an
-autonomous equation `x' = F x` with continuous `F`, this says that a limit of the solution at `+∞`
-or at `-∞` is a zero of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
+In particular a real function whose derivative tends to a positive limit at `+∞` tends to `+∞`
+(`TauCeti.tendsto_atTop_atTop_of_tendsto_deriv`); if its derivative also tends to a negative limit
+at `-∞`, it is bounded below (`TauCeti.bddBelow_range_of_tendsto_deriv`). A function which
+converges at `+∞` and whose derivative converges there has derivative tending to `0`
+(`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an autonomous equation
+`x' = F x` with continuous `F`, this says that a limit of the solution at `+∞` or at `-∞` is a zero
+of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
 `TauCeti.apply_eq_zero_of_tendsto_atBot_of_hasDerivAt`).
+
+A function whose derivative tends to `b` at `+∞` outgrows every line of smaller slope:
+`c x - f x → -∞` for `c < b` (`TauCeti.tendsto_mul_sub_atTop_atBot_of_tendsto_deriv`). So a
+continuous function, differentiable near both ends, whose derivative tends to `a` at `-∞` and to
+`b` at `+∞` lies above `c x` up to a constant for every `a < c < b`
+(`TauCeti.exists_forall_mul_sub_le_of_tendsto_deriv`), as a decay weight `δ |s|` does for
+`|c| < δ`.
 
 More generally, the comparison form of the `∞ / ∞` rule holds for any real denominator: if
 `g → +∞` with `g' ≥ 0` eventually, and `f' = o(g')`, then `f = o(g)`
@@ -36,6 +51,10 @@ explicit primitive of a dominant integrand, as in the asymptotics of `∫ˣ e^{2
 where only the derivatives are known in closed form. The proof is the mean value inequality with
 variable bound (`image_norm_le_of_norm_deriv_right_le_deriv_boundary'`). The linear-growth
 statement above is derived from it with `g x = x`, applied to `f x - x • c`.
+
+At a singular endpoint, if `r^(n+1) • f' r → 0` as `r → 0⁺` for a positive integer `n`, then
+`r^n • f r → 0` (`TauCeti.tendsto_pow_smul_nhdsGT_zero_of_hasDerivAt`). This follows by
+comparing `f (1/t)` with `t^n` at `+∞`.
 -/
 
 public section
@@ -104,6 +123,36 @@ theorem isLittleO_atTop_of_hasDerivAt {g g' : ℝ → ℝ} (hf : ∀ᶠ x in atT
     (by rwa [h]) (by rwa [h]) (by rwa [h])
   rwa [h] at this
 
+/-- If `r^(n+1) f'(r) → 0` as `r → 0⁺` for a positive integer `n`, then `r^n f(r) → 0`.
+No differentiability at the endpoint is needed. -/
+theorem tendsto_pow_smul_nhdsGT_zero_of_hasDerivAt {n : ℕ} (hn : 0 < n)
+    (hf : ∀ᶠ r in 𝓝[>] (0 : ℝ), HasDerivAt f (f' r) r)
+    (h : Tendsto (fun r ↦ r ^ (n + 1) • f' r) (𝓝[>] (0 : ℝ)) (𝓝 0)) :
+    Tendsto (fun r ↦ r ^ n • f r) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  -- Compare `f(1/t)` with `t^n` as `t → ∞`.
+  have hd : ∀ᶠ t : ℝ in atTop,
+      HasDerivAt (fun s : ℝ ↦ f s⁻¹) (-(t ^ 2)⁻¹ • f' t⁻¹) t := by
+    filter_upwards [eventually_gt_atTop 0, tendsto_inv_atTop_nhdsGT_zero.eventually hf]
+      with t ht ht'
+    exact ht'.scomp t (hasDerivAt_inv ht.ne')
+  have ho : (fun t : ℝ ↦ -(t ^ 2)⁻¹ • f' t⁻¹) =o[atTop] fun t ↦ (n : ℝ) * t ^ (n - 1) := by
+    rw [← isLittleO_norm_left]
+    refine isLittleO_of_tendsto' ?_ ?_
+    · filter_upwards [eventually_gt_atTop 0] with t ht
+      exact fun he ↦ absurd he (by positivity)
+    have ht := (h.comp tendsto_inv_atTop_nhdsGT_zero).norm.div_const (n : ℝ)
+    rw [norm_zero, zero_div] at ht
+    refine ht.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    simp only [Function.comp_apply, norm_smul, norm_neg, inv_pow, norm_inv, norm_pow,
+      Real.norm_of_nonneg ht.le]
+    rw [pow_succ, ← pow_sub_one_mul hn.ne' t]
+    field_simp
+  have hsmall := isLittleO_atTop_of_hasDerivAt hd (.of_forall (hasDerivAt_pow n))
+    ((eventually_gt_atTop 0).mono fun t ht ↦ by positivity) (tendsto_pow_atTop hn.ne') ho
+  simpa [Function.comp_def, inv_pow] using
+    hsmall.tendsto_inv_smul_nhds_zero.comp tendsto_inv_nhdsGT_zero
+
 /-- **Linear growth from a convergent derivative.** If the derivative of `f` tends to `c` at
 `+∞`, then `x⁻¹ • f x` tends to `c`. -/
 theorem tendsto_inv_smul_atTop_of_tendsto_deriv {c : E}
@@ -121,6 +170,35 @@ theorem tendsto_inv_smul_atTop_of_tendsto_deriv {c : E}
     Tendsto (fun x ↦ x⁻¹ • (f x - x • c) + c) atTop (𝓝 c)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
   simp [smul_sub, smul_smul, inv_mul_cancel₀ hx.ne']
+
+/-- **A derivative with a positive limit makes the function tend to `+∞`.** If the derivative of a
+real function `g` tends to `c > 0` at `+∞`, then `g` tends to `+∞`. -/
+theorem tendsto_atTop_atTop_of_tendsto_deriv {g g' : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
+    (hg : ∀ᶠ x in atTop, HasDerivAt g (g' x) x) (hg' : Tendsto g' atTop (𝓝 c)) :
+    Tendsto g atTop atTop := by
+  -- `g x = x * (x⁻¹ * g x)`, where `x⁻¹ * g x` tends to `c`.
+  refine (tendsto_id.atTop_mul_pos hc
+    (by simpa using tendsto_inv_smul_atTop_of_tendsto_deriv hg hg')).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with x hx
+  simp [mul_inv_cancel_left₀ hx]
+
+/-- **A derivative with limits of opposite signs bounds the function below.** If the derivative of
+a real function `g` tends to `a < 0` at `-∞` and to `b > 0` at `+∞`, then `g` tends to `+∞` at both
+ends, so it is bounded below. -/
+theorem bddBelow_range_of_tendsto_deriv {g g' : ℝ → ℝ} {a b : ℝ} (ha : a < 0) (hb : 0 < b)
+    (hg : ∀ x, HasDerivAt g (g' x) x) (hbot : Tendsto g' atBot (𝓝 a))
+    (htop : Tendsto g' atTop (𝓝 b)) : BddBelow (range g) := by
+  have hneg : Tendsto (fun x ↦ g (-x)) atTop atTop :=
+    tendsto_atTop_atTop_of_tendsto_deriv (neg_pos.2 ha)
+      (.of_forall fun x ↦ by simpa [Function.comp_def] using (hg (-x)).scomp x (hasDerivAt_neg x))
+      (hbot.comp tendsto_neg_atTop_atBot).neg
+  have hcocompact : Tendsto g (cocompact ℝ) atTop := by
+    rw [cocompact_eq_atBot_atTop]
+    exact (by simpa [Function.comp_def] using hneg.comp tendsto_neg_atBot_atTop :
+      Tendsto g atBot atTop).sup (tendsto_atTop_atTop_of_tendsto_deriv hb (.of_forall hg) htop)
+  obtain ⟨x, hx⟩ :=
+    (continuous_iff_continuousAt.2 fun x ↦ (hg x).continuousAt).exists_forall_le hcocompact
+  exact ⟨g x, by rintro _ ⟨y, rfl⟩; exact hx y⟩
 
 /-- **A convergent function has derivative tending to `0`, if the derivative converges.** If `f`
 converges at `+∞` and its derivative tends to `c`, then `c = 0`: otherwise `f` would grow like
@@ -149,5 +227,46 @@ theorem apply_eq_zero_of_tendsto_atBot_of_hasDerivAt {F : E → E} {x : ℝ → 
     (hF.tendsto.comp hL').neg hL')
   filter_upwards [tendsto_neg_atTop_atBot.eventually hx] with t ht
   simpa [Function.comp_def] using ht.scomp t (hasDerivAt_neg t)
+
+/-- **A function whose slope tends to `b` outgrows every line of smaller slope.** If the derivative
+of `f` tends to `b` at `+∞` and `c < b`, then `c x - f x` tends to `-∞`. -/
+theorem tendsto_mul_sub_atTop_atBot_of_tendsto_deriv {f : ℝ → ℝ} {b c : ℝ}
+    (hf : ∀ᶠ x in atTop, HasDerivAt f (deriv f x) x) (hb : Tendsto (deriv f) atTop (𝓝 b))
+    (hcb : c < b) : Tendsto (fun x ↦ c * x - f x) atTop atBot := by
+  -- `c x - f x = x (c - x⁻¹ f x)` and `x⁻¹ f x → b`.
+  have h := tendsto_id.atTop_mul_neg (sub_neg.2 hcb)
+    (tendsto_const_nhds.sub (by simpa using tendsto_inv_smul_atTop_of_tendsto_deriv hf hb))
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with x hx
+  simp only [id_eq]
+  field_simp
+
+/-- **A function with convergent slopes lies above every line of intermediate slope, up to a
+constant.** If a continuous `f` is differentiable near `-∞` and near `+∞`, and its derivative tends
+to `a` at `-∞` and to `b` at `+∞`, then for every `c` with `a < c < b` the function
+`x ↦ c x - f x` is bounded above, since it tends to `-∞` at both ends. Corners on a compact set, as
+for `|x|`, are allowed. For a weight `w` with slopes `-δ` and `δ`, such as `δ |s|`, this says that
+`exp (c s - w s)` is bounded for `|c| < δ`. -/
+theorem exists_forall_mul_sub_le_of_tendsto_deriv {f : ℝ → ℝ} (hf : Continuous f)
+    (hfbot : ∀ᶠ x in atBot, HasDerivAt f (deriv f x) x)
+    (hftop : ∀ᶠ x in atTop, HasDerivAt f (deriv f x) x) {a b c : ℝ}
+    (ha : Tendsto (deriv f) atBot (𝓝 a)) (hb : Tendsto (deriv f) atTop (𝓝 b)) (hac : a < c)
+    (hcb : c < b) : ∃ M, ∀ x, c * x - f x ≤ M := by
+  have htop := tendsto_mul_sub_atTop_atBot_of_tendsto_deriv hftop hb hcb
+  -- At `-∞`, apply the same to `x ↦ f (-x)`, whose derivative `-f' (-x)` tends to `-a > -c`.
+  have hderiv : deriv (fun x ↦ f (-x)) = fun x ↦ -deriv f (-x) :=
+    funext fun x ↦ deriv_comp_neg f x
+  have hneg : ∀ᶠ x in atTop, HasDerivAt (fun x ↦ f (-x)) (deriv (fun x ↦ f (-x)) x) x := by
+    filter_upwards [tendsto_neg_atTop_atBot.eventually hfbot] with x hx
+    rw [hderiv]
+    simpa [Function.comp_def] using hx.scomp x (hasDerivAt_neg x)
+  have hbot := tendsto_mul_sub_atTop_atBot_of_tendsto_deriv (c := -c) hneg
+    (by rw [hderiv]; exact (ha.comp tendsto_neg_atTop_atBot).neg) (neg_lt_neg hac)
+  have hbot' : Tendsto (fun x ↦ c * x - f x) atBot atBot := by
+    refine (hbot.comp tendsto_neg_atBot_atTop).congr fun x ↦ ?_
+    simp
+  obtain ⟨x₀, hx₀⟩ := ((continuous_const.mul continuous_id).sub hf).exists_forall_ge
+    (by rw [cocompact_eq_atBot_atTop]; exact hbot'.sup htop)
+  exact ⟨_, hx₀⟩
 
 end TauCeti

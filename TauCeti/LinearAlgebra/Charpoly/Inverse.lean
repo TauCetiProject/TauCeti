@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
 # The characteristic polynomial of an inverse endomorphism
@@ -42,6 +43,8 @@ Frobenius: their eigenvalues are inverse to each other, with multiplicities.
   polynomial is a unit if and only if the determinant is.
 * `LinearMap.isUnit_iff_coeff_zero_charpoly_ne_zero`: over a field, an endomorphism is invertible
   if and only if the constant coefficient of its characteristic polynomial is nonzero.
+* `LinearMap.zero_notMem_aroots_charpoly`: the characteristic roots of an invertible endomorphism
+  are nonzero.
 * `LinearMap.aroots_charpoly_of_mul_eq_one`: if `g * f = 1`, then the characteristic roots of `g`
   in a field `S` are the inverses of those of `f`.
 * `LinearMap.charpoly_of_mul_eq_one_of_finrank_eq_two`,
@@ -89,6 +92,13 @@ theorem isUnit_iff_coeff_zero_charpoly_ne_zero {K V : Type*} [Field K] [AddCommG
     [Module K V] [FiniteDimensional K V] {f : Module.End K V} :
     IsUnit f ↔ f.charpoly.coeff 0 ≠ 0 := by
   rw [isUnit_iff_isUnit_det, ← isUnit_coeff_zero_charpoly_iff, isUnit_iff_ne_zero]
+
+/-- The characteristic roots of an invertible endomorphism of a finite free module, in any domain
+over its ring of scalars, are nonzero. -/
+theorem zero_notMem_aroots_charpoly (hf : IsUnit f) (S : Type*) [CommRing S] [IsDomain S]
+    [Algebra R S] : (0 : S) ∉ f.charpoly.aroots S := by
+  rw [mem_aroots', aeval_def, eval₂_at_zero]
+  exact fun h ↦ ((isUnit_coeff_zero_charpoly_iff.mpr (hf.map LinearMap.det)).map _).ne_zero h.2
 
 /-- **The characteristic roots of an inverse.** If `g * f = 1` for endomorphisms of a finite free
 module, then the characteristic roots of `g` in a field `S` are the inverses of those of `f`,
@@ -159,5 +169,20 @@ theorem charpoly_of_mul_eq_one_of_charpoly_eq {K V : Type*} [Field K] [AddCommGr
   have hdet : LinearMap.det g = q⁻¹ :=
     eq_inv_of_mul_eq_one_left (by rw [← hq, ← map_mul, h, map_one])
   rw [charpoly_of_mul_eq_one_of_finrank_eq_two h2 h, ha, hdet, div_eq_mul_inv]
+
+/-- If two endomorphisms have the same characteristic polynomial, so do their
+inverses. The two modules may differ. -/
+theorem charpoly_eq_of_charpoly_eq_of_mul_eq_one
+    {N : Type*} [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
+    {f' g' : Module.End R N} (he : f.charpoly = f'.charpoly)
+    (h : g * f = 1) (h' : g' * f' = 1) : g.charpoly = g'.charpoly := by
+  nontriviality R
+  have hd : finrank R M = finrank R N := by
+    rw [← f.charpoly_natDegree, ← f'.charpoly_natDegree, he]
+  have hdet : g.det = g'.det := by
+    apply left_inv_eq_right_inv (a := f.det)
+    · rw [← map_mul, h, map_one]
+    · rw [det_eq_of_charpoly_eq he, mul_comm, ← map_mul, h', map_one]
+  rw [charpoly_of_mul_eq_one h, charpoly_of_mul_eq_one h', hd, hdet, he]
 
 end LinearMap

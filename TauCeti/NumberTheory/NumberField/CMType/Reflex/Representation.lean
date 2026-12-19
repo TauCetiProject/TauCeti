@@ -61,6 +61,8 @@ embeddings.
   exists iff `E* ⊆ k`; `TauCeti.CMType.exists_trace_eq_typeTrace_iff_pi` states it for a finite
   product of number fields.
 * `TauCeti.CMType.trace_typeRepresentation`: `ℂ^Φ` has the type trace.
+* `TauCeti.CMType.finrank_mul_two_eq_finrank`: for a number field `K` and `k` of finite degree, a
+  representation of `K` over `k` with the type trace has dimension `[k : ℚ] / 2` over `K`.
 
 ## References
 
@@ -173,15 +175,42 @@ theorem exists_trace_eq_typeTrace_iff_pi {ι : Type*} [Finite ι] (F : ι → Ty
 
 end Existence
 
+/-- **Dimension of the representation with the type trace.** For a CM type `Φ` on a number field
+`K` and a subfield `k ⊆ ℂ` of finite degree, a representation `V` of `K` over `k` with the type
+trace has dimension `[k : ℚ] / 2` over `K`: it has dimension `|Φ|` over `k`, and
+`2 |Φ| = [K : ℚ]`. -/
+theorem finrank_mul_two_eq_finrank {K : Type*} [Field K] [NumberField K] (Φ : CMType K)
+    {k : IntermediateField ℚ ℂ} [FiniteDimensional ℚ k] {V : Type*} [AddCommGroup V] [Module K V]
+    [Module k V] [SMulCommClass K k V] [FiniteDimensional k V] [Module ℚ V] [IsScalarTower ℚ K V]
+    [IsScalarTower ℚ k V]
+    (hV : ∀ c : K, (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c) :
+    Module.finrank K V * 2 = Module.finrank ℚ k := by
+  -- `dim_k V = |Φ|`: the trace of `1` is the dimension.
+  have hk : Module.finrank k V = Nat.card Φ := by
+    have h := hV 1
+    rw [typeTrace_one, show DistribSMul.toLinearMap k V (1 : K) = LinearMap.id from
+      LinearMap.ext fun v ↦ one_smul K v, LinearMap.trace_id] at h
+    exact_mod_cast h
+  have hE := Module.finrank_mul_finrank ℚ K V
+  have hK := Module.finrank_mul_finrank ℚ k V
+  have h2 := Φ.two_mul_card_eq_finrank
+  have hpos : 0 < Nat.card Φ := by
+    have := Module.finrank_pos (R := ℚ) (M := K)
+    omega
+  rw [← hK, hk, ← h2] at hE
+  -- `2 |Φ| dim_K V = [k : ℚ] |Φ|`.
+  refine Nat.eq_of_mul_eq_mul_left hpos ?_
+  linarith
+
 /-- **The representation of `E` on `ℂ^Φ`**: `a` acts by the diagonal matrix
 `diag (φ a)_{φ ∈ Φ}`. Its trace is the type trace (`TauCeti.CMType.trace_typeRepresentation`). -/
 noncomputable def typeRepresentation (Φ : CMType E) : E →+* Module.End ℂ (Φ → ℂ) :=
-  (Algebra.lmul ℂ (Φ → ℂ)).toRingHom.comp (RingHom.pi fun φ : Φ ↦ (φ : E →+* ℂ))
+  (Algebra.lmul ℂ (Φ → ℂ)).toRingHom.comp Φ.evaluation
 
 @[simp]
 theorem typeRepresentation_apply (Φ : CMType E) (a : E) (v : Φ → ℂ) (φ : Φ) :
-    Φ.typeRepresentation a v φ = (φ : E →+* ℂ) a * v φ :=
-  (rfl)
+    Φ.typeRepresentation a v φ = (φ : E →+* ℂ) a * v φ := by
+  simp [typeRepresentation]
 
 /-- **`ℂ^Φ` has the type trace**: the trace of `a` on `ℂ^Φ` is `∑_{φ ∈ Φ} φ a`. -/
 @[simp]

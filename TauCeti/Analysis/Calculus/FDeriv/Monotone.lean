@@ -22,18 +22,35 @@ its derivative `f' v` at `0` is nonnegative. This is the several-variable form o
 
 ## Main results
 
-* `HasFDerivAt.monotone_of_monotone`: the derivative of a monotone function is monotone.
+* `HasFDerivAt.monotone_of_monotoneOn`: the derivative at `x` of a function monotone on a
+  neighbourhood of `x` is monotone.
+* `HasFDerivAt.monotone_of_monotone`: its corollary for a monotone function.
 -/
 
 public section
 
+open Set Topology
+
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [PartialOrder F]
   [IsOrderedAddMonoid F] [PosSMulMono ℝ F] {f : F → ℝ} {f' : F →L[ℝ] ℝ} {x : F}
 
+/-- The derivative at `x` of a real function on an ordered real normed space that is monotone on a
+neighbourhood of `x` is monotone. -/
+theorem HasFDerivAt.monotone_of_monotoneOn {s : Set F} (hd : HasFDerivAt f f' x)
+    (hf : MonotoneOn f s) (hs : s ∈ 𝓝 x) : Monotone f' := by
+  refine (monotone_iff_map_nonneg f').2 fun v hv ↦ ?_
+  -- The line `t ↦ x + t • v` stays in `s` for `t` near `0`.
+  have hpre : (fun t : ℝ ↦ x + t • v) ⁻¹' s ∈ 𝓝 (0 : ℝ) :=
+    (by fun_prop : Continuous fun t : ℝ ↦ x + t • v).continuousAt.preimage_mem_nhds
+      (by simpa using hs)
+  have hmono : MonotoneOn (fun t : ℝ ↦ f (x + t • v)) ((fun t : ℝ ↦ x + t • v) ⁻¹' s) :=
+    fun t ht t' ht' htt' ↦
+      hf ht ht' (add_le_add_right (smul_le_smul_of_nonneg_right htt' hv) x)
+  -- `HasLineDerivAt` is by definition the derivative of `t ↦ f (x + t • v)` at `0`.
+  refine (hd.hasLineDerivAt v).hasDerivWithinAt.nonneg_of_monotoneOn ?_ hmono
+  simpa using (PerfectSpace.univ_preperfect (0 : ℝ) (mem_univ _)).nhds_inter hpre
+
 /-- The derivative of a monotone real function on an ordered real normed space is monotone. -/
 theorem HasFDerivAt.monotone_of_monotone (hd : HasFDerivAt f f' x) (hf : Monotone f) :
-    Monotone f' := by
-  refine (monotone_iff_map_nonneg f').2 fun v hv ↦ ?_
-  -- `HasLineDerivAt` is by definition the derivative of `t ↦ f (x + t • v)` at `0`.
-  exact HasDerivAt.nonneg_of_monotone (hd.hasLineDerivAt v) fun s t hst ↦
-    hf (by gcongr)
+    Monotone f' :=
+  hd.monotone_of_monotoneOn (hf.monotoneOn univ) Filter.univ_mem

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.ODE.ExistUnique
@@ -30,6 +31,12 @@ Bundling finite matrices via `Matrix.mulVecCLM` specializes both results to line
 differential systems `v' = M(z) *ᵥ v` with entrywise continuous coefficients
 (`Convex.eqOn_of_hasDerivWithinAt_mulVec`, `IsOpen.eqOn_of_hasDerivAt_mulVec`).
 
+The convex statement extends to linear first-order systems in several real variables: on a convex
+set `s` of a real normed space `E`, two solutions of `dv_z(e) = B(z)(e)(v z)` within `s`, for a
+family `B : E → E →L[ℝ] F →L[ℝ] F` continuous on `s`, that agree at one point of `s` agree
+throughout `s` (`Convex.eqOn_of_hasFDerivWithinAt_clm_apply`). Restricted to a segment of `s`, such
+a system is a linear ordinary differential equation.
+
 ## Main declarations
 
 * `Convex.eqOn_of_hasDerivWithinAt_clm_apply`: uniqueness of solutions to `v' = A(z) v` within a
@@ -38,6 +45,8 @@ differential systems `v' = M(z) *ᵥ v` with entrywise continuous coefficients
   preconnected set `s ⊆ 𝕜`.
 * `Convex.eqOn_of_hasDerivWithinAt_mulVec`, `IsOpen.eqOn_of_hasDerivAt_mulVec`: the corresponding
   uniqueness theorems for linear matrix systems `v' = M(z) *ᵥ v`.
+* `Convex.eqOn_of_hasFDerivWithinAt_clm_apply`: uniqueness of solutions to the linear system
+  `dv_z(e) = B(z)(e)(v z)` within a convex set of a real normed space.
 
 ## References
 
@@ -154,3 +163,31 @@ theorem IsOpen.eqOn_of_hasDerivAt_mulVec
     {z₀ : 𝕜} (hz₀ : z₀ ∈ s) (h : v z₀ = w z₀) : EqOn v w s :=
   hs.eqOn_of_hasDerivAt_clm_apply hs' (Matrix.continuousOn_mulVecCLM hM)
     (fun z hz ↦ by simpa using hv z hz) (fun z hz ↦ by simpa using hw z hz) hz₀ h
+
+/-- **Uniqueness for linear first-order systems on convex sets.** Let `s` be a convex set of a
+real normed space `E` and `B : E → E →L[ℝ] F →L[ℝ] F` continuous on `s`. Two solutions `v`, `w`
+of the linear system `dv_z(e) = B(z)(e)(v z)` within `s` that agree at one point of `s` agree
+throughout `s`. -/
+theorem Convex.eqOn_of_hasFDerivWithinAt_clm_apply
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {s : Set E} (hs : Convex ℝ s) {B : E → E →L[ℝ] F →L[ℝ] F}
+    (hB : ContinuousOn B s) {v w : E → F}
+    (hv : ∀ z ∈ s, HasFDerivWithinAt v ((B z).flip (v z)) s z)
+    (hw : ∀ z ∈ s, HasFDerivWithinAt w ((B z).flip (w z)) s z)
+    {z₀ : E} (hz₀ : z₀ ∈ s) (h : v z₀ = w z₀) : EqOn v w s := by
+  intro z hz
+  -- Along the segment `γ` from `z₀` to `z`, both solutions solve the linear equation
+  -- `u' = B(γ t)(z - z₀) u` on `[0, 1]`.
+  set γ : ℝ → E := ⇑(AffineMap.lineMap (k := ℝ) z₀ z)
+  have hγ : MapsTo γ (Icc 0 1) s := hs.mapsTo_lineMap hz₀ hz
+  have hchain {u : E → F} (hu : ∀ p ∈ s, HasFDerivWithinAt u ((B p).flip (u p)) s p) :
+      ∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (u ∘ γ) (B (γ t) (z - z₀) (u (γ t))) (Icc 0 1) t :=
+    fun t ht ↦ by
+      simpa using (hu (γ t) (hγ ht)).comp_hasDerivWithinAt t
+        (AffineMap.hasDerivWithinAt_lineMap (𝕜 := ℝ)) hγ
+  have hA : ContinuousOn (fun t ↦ B (γ t) (z - z₀)) (Icc 0 1) :=
+    (ContinuousLinearMap.apply ℝ (F →L[ℝ] F) (z - z₀)).continuous.comp_continuousOn
+      (hB.comp (AffineMap.lineMap_continuous (R := ℝ)).continuousOn hγ)
+  have h1 := (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_clm_apply hA (hchain hv)
+    (hchain hw) (left_mem_Icc.2 zero_le_one) (by simpa [γ] using h) (right_mem_Icc.2 zero_le_one)
+  simpa [γ] using h1

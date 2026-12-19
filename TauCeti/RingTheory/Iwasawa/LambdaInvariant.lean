@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Iwasawa.MuInvariant
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
 
 import Mathlib.NumberTheory.Padics.PadicIntegers
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
@@ -383,9 +383,8 @@ theorem charIdeal_eq_span_C_pow_mul_charPoly (hϖ : Irreducible ϖ)
     (hM : Module.IsTorsion O⟦X⟧ M) :
     charIdeal O⟦X⟧ M = Ideal.span {C (ϖ ^ muInvariant O M) * (charPoly O M : O⟦X⟧)} := by
   classical
-  have hd : ∀ 𝔭 ∈ (charDivisor O⟦X⟧ M).support, 𝔭.asIdeal.height = 1 := fun 𝔭 h𝔭 ↦ by
-    by_contra hne
-    exact Finsupp.mem_support_iff.mp h𝔭 (charDivisor_apply_of_height_ne_one hne)
+  have hd : ∀ 𝔭 ∈ (charDivisor O⟦X⟧ M).support, 𝔭.asIdeal.height = 1 := fun _ ↦
+    height_eq_one_of_mem_support_charDivisor
   -- Split off the vertical prime from the divisor; the remaining primes are horizontal.
   rw [charIdeal_def, ← Finsupp.mul_prod_erase' _ (verticalPrime O) _ fun _ ↦ pow_zero _,
     prod_erase_verticalPrime_asIdeal_pow_eq_span hd, ← charPoly_eq_prod_erase_verticalPrime hM,
@@ -402,7 +401,7 @@ theorem finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero
   rw [← isPseudoNull_iff_finite (PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := O))]
   refine ⟨fun h ↦ ⟨?_, h.lambdaInvariant_eq_zero⟩,
     fun ⟨hmu, hlam⟩ ↦ (charIdeal_eq_top_iff hM).mp ?_⟩
-  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, Finsupp.zero_apply]
+  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, zero_apply]
   · have hpoly : charPoly O M = 1 :=
       (monic_charPoly (O := O) (M := M)).natDegree_eq_zero.mp
         ((lambdaInvariant_def (O := O) (M := M)) ▸ hlam)

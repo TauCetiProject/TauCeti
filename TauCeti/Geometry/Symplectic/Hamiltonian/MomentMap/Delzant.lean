@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lattice
 public import TauCeti.Geometry.Toric.Delzant.VertexCone
-import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
+import TauCeti.Geometry.Toric.Delzant.Interior
 
 /-!
 # The moment polytope of a symplectic toric manifold is Delzant
@@ -70,6 +70,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   symplectic toric manifold is a Delzant polytope, with a unique facet presentation.
 * `existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice`: the same for the
   period lattice `TauCeti.periodLatticeMap I G` of `G` itself.
+* `closure_interior_convexHull_range`: the moment polytope is the closure of its interior, as
+  every Delzant polytope is.
 
 ## References
 
@@ -115,28 +117,7 @@ variable {p : M} {n : ℕ} {χ : Fin n → G →ₜ* Circle} {α : Fin n → Str
   {chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
     M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞}
 
-omit [I.Boundaryless] [PreconnectedSpace G] in
-/-- **The weight chart of an effective action is effective.** In a weight chart at a fixed point of
-an effective action of a compact commutative Lie group on a connected manifold, an element `ξ` of
-the Lie algebra rotating every coordinate by a multiple of `2π` has `exp ξ = 1`. -/
-private theorem mulInvariantExp_eq_one_of_weightRotation_eq_id
-    (hχ : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
-    (hpchart : p ∈ chart.source)
-    (hequiv : ∀ g : G, ∀ x ∈ chart.source, g • x ∈ chart.source ∧
-      chart (g • x) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart x))
-    {ξ : GroupLieAlgebra I G}
-    (hξ : weightRotation (fun k ↦ α k ξ) = ContinuousLinearMap.id ℝ _) :
-    mulInvariantExp (I := I) ξ = 1 := by
-  -- `exp ξ` fixes every point of the chart, since it rotates every coordinate by a multiple of
-  -- `2π`; by the identity principle and effectiveness, it is `1`.
-  refine eq_one_of_eventuallyEq_id I' I (p := p)
-    (eventually_of_mem (chart.open_source.mem_nhds hpchart) fun x hx ↦ ?_)
-  obtain ⟨hgx, hchart⟩ := hequiv (mulInvariantExp (I := I) ξ) x hx
-  refine chart.injOn hgx hx ?_
-  rw [hchart]
-  simp only [hχ, weightRotation_arg_circleExp, hξ, ContinuousLinearMap.id_apply, id_eq]
-
-omit [I.Boundaryless] [PreconnectedSpace G] in
+omit [I.Boundaryless] [IsTopologicalGroup G] [PreconnectedSpace G] in
 /-- **The weights at a fixed point are dual to a lattice basis.** In a weight chart at a fixed point
 of a symplectic toric manifold, for an integral lattice `i : N →+ 𝔤` with `exp (2π ξ) = 1` exactly
 when `ξ ∈ i(N)`, the weights `α` are dual to a `ℤ`-basis `b` of `N`. -/
@@ -160,7 +141,11 @@ theorem exists_basis_apply_eq_coord (hi : Toric.IsIntegralLattice i)
     exact (Fintype.card_fin n).trans_le h.ge
   refine (exists_basis_iff_forall_weightRotation_eq_id_iff hi hcard).2 fun ξ ↦ ⟨fun hξ ↦ ?_, ?_⟩
   · -- A trivially acting element of the local model has `exp ξ = 1`, so `ξ ∈ 2π i(N)`.
-    have h1 := mulInvariantExp_eq_one_of_weightRotation_eq_id hχ hpchart hequiv hξ
+    have h1 : mulInvariantExp (I := I) (G := G) ξ = 1 :=
+      eq_one_of_weightRotation_eq_id (I := I) (I' := I') (chart := chart.toOpenPartialHomeomorph)
+        hpchart (hequiv _) (((congrArg weightRotation (funext fun k ↦
+          congrArg (fun c : Circle ↦ Complex.arg c) (hχ k ξ))).trans
+            (weightRotation_arg_circleExp _)).trans hξ)
     obtain ⟨m, hm⟩ := (hperiod ((2 * π)⁻¹ • ξ)).1 (by rwa [smul_inv_smul₀ two_pi_pos.ne'])
     exact ⟨m, by rw [hm, smul_inv_smul₀ two_pi_pos.ne']⟩
   · -- Conversely the weights are integral on the period lattice.
@@ -354,6 +339,27 @@ theorem existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice
         convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) :=
   h.existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range hσ hG hdim
     (isIntegralLattice_periodLatticeMap I G) (mulInvariantExp_two_pi_smul_eq_one_iff I G)
+
+/-- **The moment polytope of a symplectic toric manifold is the closure of its interior.** Let a
+torus `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`, and with `dim M = 2 dim G`. Then the moment
+polytope `conv μ(M)` is the closure of its interior: it is a Delzant polytope for the period
+lattice of `G`, hence full-dimensional. -/
+theorem closure_interior_convexHull_range
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' = 2 * finrank ℝ E) :
+    closure (interior (convexHull ℝ
+      (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)))) =
+      convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · simp [range_eq_empty]
+  obtain ⟨F, ⟨hF, hΔ, hFΔ⟩, -⟩ :=
+    h.existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice hσ hG hdim
+  have : Finite F := hF.to_subtype
+  rw [← hFΔ]
+  exact hΔ.closure_interior_facetPolyhedron (isIntegralLattice_periodLatticeMap I G).injective
 
 end SmoothTwoForm.IsMomentMap
 

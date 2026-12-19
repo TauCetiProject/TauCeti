@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
-public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Homotopy
+public import TauCeti.Algebra.Homology.Embedding.Regrade
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 
@@ -49,6 +51,24 @@ on the first page and on the abutment.
 * **Isomorphisms.** An isomorphism of Bott complexes which, as well as its inverse, respects the
   filtrations induces an isomorphism of critical-value spectral sequences
   (`TauCeti.BottChainData.spectralSequenceIso`).
+* **Filtered homotopies.** A homotopy between such chain maps carries the sublevel `b` into the
+  sublevel `b'` when each of its components does (`TauCeti.BottChainData.HomotopyMapsSublevel`);
+  this is preserved by reversing and concatenating homotopies and by composing them with chain maps
+  respecting the sublevels (`TauCeti.BottChainData.HomotopyMapsSublevel.trans`,
+  `TauCeti.BottChainData.HomotopyMapsSublevel.compRight`).
+  If it carries each sublevel `a q` into the sublevel `a' q`, it is a filtered homotopy of the
+  critical-value filtrations (`TauCeti.BottChainData.isFiltered_restriction`), so the two chain
+  maps induce the same morphism of spectral objects and of spectral sequences
+  (`TauCeti.BottChainData.spectralObjectMap_filtrationMap_eq_of_homotopy`,
+  `TauCeti.BottChainData.spectralSequenceMap_eq_of_homotopy`), and a homotopy equivalence whose
+  maps and homotopies all respect the sublevels induces an isomorphism of spectral sequences
+  (`TauCeti.BottChainData.spectralSequenceIsoOfHomotopyEquiv`). If the homotopy only carries each
+  sublevel `a q` into the sublevel `a' (q + s)`, the two maps agree on every page `r ≥ s + 2`
+  (`TauCeti.BottChainData.spectralSequenceMap_hom_eq_of_homotopy`), and such homotopy equivalences
+  induce isomorphisms on those pages
+  (`TauCeti.BottChainData.isIso_spectralSequenceMap_hom_of_homotopyEquiv`). These are the general
+  statements of `TauCeti.Algebra.Homology.SpectralSequence.Filtered.Homotopy`, transported to the
+  critical-value filtrations through the regrading of homotopies (`Homotopy.restriction`).
 
 Filtered comparison maps relate, for instance, the Bott complexes of the symmetric and the sheared
 metric on the torus, whose spectral sequences are compared this way in
@@ -68,6 +88,9 @@ filtered-space analogue `TauCeti.filteredSpaceSpectralSequenceMap` (with
   morphisms of critical-value filtrations and spectral sequences.
 * `TauCeti.BottChainData.spectralSequenceIso`: the isomorphism of spectral sequences induced by a
   filtered isomorphism of Bott complexes.
+* `TauCeti.BottChainData.HomotopyMapsSublevel`: a homotopy carries a sublevel into a sublevel.
+* `TauCeti.BottChainData.spectralSequenceIsoOfHomotopyEquiv`: the isomorphism of spectral sequences
+  induced by a filtered homotopy equivalence of Bott complexes.
 
 ## Main results
 
@@ -78,6 +101,12 @@ filtered-space analogue `TauCeti.filteredSpaceSpectralSequenceMap` (with
 * `TauCeti.BottChainData.filtrationAbutmentIso_hom_naturality`: on the abutment, it is the map in
   homology of `φ`.
 * `TauCeti.BottChainData.isIso_spectralSequenceMap`: the comparison theorem on the first page.
+* `TauCeti.BottChainData.spectralSequenceMap_eq_of_homotopy`: filtered homotopic chain maps induce
+  the same morphism of spectral sequences.
+* `TauCeti.BottChainData.spectralSequenceMap_hom_eq_of_homotopy`: chain maps homotopic through a
+  homotopy raising the sublevels by `s` induce the same morphism on the pages `r ≥ s + 2`.
+* `TauCeti.BottChainData.isIso_spectralSequenceMap_hom_of_homotopyEquiv`: a homotopy equivalence
+  raising the sublevels by `s` induces isomorphisms on the pages `r ≥ s + 2`.
 
 ## References
 
@@ -86,6 +115,8 @@ filtered-space analogue `TauCeti.filteredSpaceSpectralSequenceMap` (with
   spectral sequences).
 * J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge University Press, 2001,
   Section 2.2 and Theorem 3.4 (morphisms of filtered complexes and the comparison theorem).
+* H. Cartan, S. Eilenberg, *Homological Algebra*, Princeton University Press, 1956, Chapter XV,
+  §3 (homotopies raising the filtration).
 -/
 
 public section
@@ -191,6 +222,94 @@ theorem MapsSublevel.comp
 
 end MapsSublevel
 
+/-! ### Homotopies respecting sublevels -/
+
+section HomotopyMapsSublevel
+
+variable (v : ι → ℝ) (v' : ι' → ℝ)
+
+/-- **A homotopy between chain maps of Bott complexes carries the sublevel `b` into the sublevel
+`b'`** of the critical values `v` and `v'` when each of its components sends every chain supported
+on the components of value at most `b` to a chain supported on the components of value at most
+`b'`. -/
+def HomotopyMapsSublevel
+    {φ ψ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward'}
+    (h : Homotopy φ ψ) (b b' : ℝ) : Prop :=
+  ∀ k l (x : B.totalDegree S k), (∀ C, b < v C → x.val C = 0) →
+    ∀ D, b' < v' D → ((h.hom k l).hom x : B'.totalDegree S' l).val D = 0
+
+/-- A homotopy carries the sublevel `b` into the sublevel `b'` exactly when each of its components
+sends every chain supported on the components of value at most `b` to a chain supported on the
+components of value at most `b'`. -/
+theorem homotopyMapsSublevel_iff
+    {φ ψ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward'}
+    {h : Homotopy φ ψ} {b b' : ℝ} :
+    HomotopyMapsSublevel v v' h b b' ↔ ∀ k l (x : B.totalDegree S k),
+      (∀ C, b < v C → x.val C = 0) →
+        ∀ D, b' < v' D → ((h.hom k l).hom x : B'.totalDegree S' l).val D = 0 :=
+  Iff.rfl
+
+/-- The constant homotopy of a chain map, whose components are zero, carries every sublevel into
+every sublevel. -/
+theorem homotopyMapsSublevel_refl
+    (φ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward')
+    (b b' : ℝ) : HomotopyMapsSublevel v v' (Homotopy.refl φ) b b' :=
+  -- the components of `Homotopy.refl φ` are zero, so they send every chain to zero
+  fun _ _ _ _ _ _ ↦ rfl
+
+variable {v v'}
+
+/-- The reverse of a homotopy carrying the sublevel `b` into the sublevel `b'` carries `b` into
+`b'`. -/
+theorem HomotopyMapsSublevel.symm
+    {φ ψ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward'}
+    {h : Homotopy φ ψ} {b b' : ℝ} (hh : HomotopyMapsSublevel v v' h b b') :
+    HomotopyMapsSublevel v v' h.symm b b' :=
+  -- The chains `x` are elements of the terms of the Bott complex only up to unfolding, which
+  -- blocks rewriting with `LinearMap.neg_apply`; the components of `h.symm` are negated pointwise.
+  fun k l x hx D hD ↦ (congrArg Neg.neg (hh k l x hx D hD)).trans neg_zero
+
+/-- The concatenation of two homotopies carrying the sublevel `b` into the sublevel `b'` carries
+`b` into `b'`. -/
+theorem HomotopyMapsSublevel.trans
+    {φ ψ χ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward'}
+    {h : Homotopy φ ψ} {h' : Homotopy ψ χ} {b b' : ℝ} (hh : HomotopyMapsSublevel v v' h b b')
+    (hh' : HomotopyMapsSublevel v v' h' b b') :
+    HomotopyMapsSublevel v v' (h.trans h') b b' :=
+  -- The chains `x` are elements of the terms of the Bott complex only up to unfolding, which
+  -- blocks rewriting with `LinearMap.add_apply`; the components of `h.trans h'` add pointwise.
+  fun k l x hx D hD ↦
+    (congrArg₂ (· + ·) (hh k l x hx D hD) (hh' k l x hx D hD)).trans (add_zero 0)
+
+variable {ι'' : Type u} [Fintype ι''] {M'' : ι'' → Type v} [∀ C, AddCommGroup (M'' C)]
+  [∀ C, Module R (M'' C)] {B'' : BottChainData R ι'' M''} {S'' : ∀ C, ℤ → Submodule R (M'' C)}
+  {hboundary'' : ∀ C j, ∀ x ∈ S'' C j, B''.boundary C x ∈ S'' C (j - 1)}
+  {hpushforward'' : ∀ C D j, ∀ x ∈ S'' C j,
+    B''.pushforward C D x ∈ S'' D (j + bottDegreeShift B''.rank C D)}
+  {v'' : ι'' → ℝ}
+
+/-- A homotopy carrying the sublevel `b` into `b'`, followed by a chain map carrying `b'` into
+`b''`, carries `b` into `b''`. -/
+theorem HomotopyMapsSublevel.compRight
+    {φ ψ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward'}
+    {h : Homotopy φ ψ}
+    {χ : B'.chainComplex hboundary' hpushforward' ⟶ B''.chainComplex hboundary'' hpushforward''}
+    {b b' b'' : ℝ} (hh : HomotopyMapsSublevel v v' h b b') (hχ : MapsSublevel v' v'' χ b' b'') :
+    HomotopyMapsSublevel v v'' (h.compRight χ) b b'' :=
+  fun k l x hx ↦ hχ l ((h.hom k l).hom x) (hh k l x hx)
+
+/-- A chain map carrying the sublevel `b` into `b'`, followed by a homotopy carrying `b'` into
+`b''`, carries `b` into `b''`. -/
+theorem HomotopyMapsSublevel.compLeft
+    {φ ψ : B'.chainComplex hboundary' hpushforward' ⟶ B''.chainComplex hboundary'' hpushforward''}
+    {h : Homotopy φ ψ}
+    {χ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward'}
+    {b b' b'' : ℝ} (hh : HomotopyMapsSublevel v' v'' h b' b'') (hχ : MapsSublevel v v' χ b b') :
+    HomotopyMapsSublevel v v'' (h.compLeft χ) b b'' :=
+  fun k l x hx ↦ hh k l ((χ.f k).hom x) (hχ k x hx)
+
+end HomotopyMapsSublevel
+
 /-! ### The induced maps of sublevels and bands -/
 
 section Sublevel
@@ -199,42 +318,55 @@ variable {v : ι → ℝ} (hv : ∀ C D, v C ≤ v D → B.pushforward C D = 0)
   {v' : ι' → ℝ} (hv' : ∀ C D, v' C ≤ v' D → B'.pushforward C D = 0)
   (φ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward')
 
-/-- The image under `φ` of a chain of the sublevel `b` lies in the sublevel `b'`, when `φ` carries
-the first into the second. -/
-private theorem sublevelMap_mem {b b' : ℝ} (hφ : MapsSublevel v v' φ b b') (k : ℤ)
+/-- The image under a morphism `f` of terms of Bott complexes of a chain of the sublevel `b` lies
+in the sublevel `b'`, when `f` carries the chains of the first into chains of the second. -/
+private theorem sublevelHom_mem {k l : ℤ}
+    (f : (B.chainComplex hboundary hpushforward).X k ⟶
+      (B'.chainComplex hboundary' hpushforward').X l) {b b' : ℝ}
+    (hf : ∀ x : B.totalDegree S k, (∀ C, b < v C → x.val C = 0) →
+      ∀ D, b' < v' D → (f.hom x : B'.totalDegree S' l).val D = 0)
     (x : (B.restrict (fun C ↦ v C ∈ Iic b)
       (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _)).totalDegree
         (restrictGrading (fun C ↦ v C ∈ Iic b) S) k) :
-    ((φ.f k).hom (Submodule.inclusion (B.restrict_totalDegree_le_totalDegree _ _ k) x) :
-        B'.totalDegree S' k).val ∈
+    (f.hom (Submodule.inclusion (B.restrict_totalDegree_le_totalDegree _ _ k) x) :
+        B'.totalDegree S' l).val ∈
       (B'.restrict (fun C ↦ v' C ∈ Iic b')
         (B'.pushforward_comp_pushforward_eq_zero_of_ordConnected v' hv' _)).totalDegree
-          (restrictGrading (fun C ↦ v' C ∈ Iic b') S') k :=
-  (B'.mem_restrict_totalDegree_iff _ _).2 ⟨((φ.f k).hom _).property, fun D hD ↦ hφ k _
+          (restrictGrading (fun C ↦ v' C ∈ Iic b') S') l :=
+  (B'.mem_restrict_totalDegree_iff _ _).2 ⟨(f.hom _).property, fun D hD ↦ hf _
     (fun _ hC ↦ B.apply_eq_zero_of_mem_restrict_totalDegree _ _ x.property
       fun h ↦ (not_le.2 hC) (mem_Iic.1 h)) D (not_le.1 hD)⟩
 
-/-- The components of the chain map of sublevels induced by `φ`. -/
-private noncomputable def sublevelMapF {b b' : ℝ} (hφ : MapsSublevel v v' φ b b') (k : ℤ) :
+/-- The restriction to the sublevels `b` and `b'` of a morphism `f` of terms of Bott complexes
+carrying the chains of the first into chains of the second. -/
+private noncomputable def sublevelHomF {k l : ℤ}
+    (f : (B.chainComplex hboundary hpushforward).X k ⟶
+      (B'.chainComplex hboundary' hpushforward').X l) {b b' : ℝ}
+    (hf : ∀ x : B.totalDegree S k, (∀ C, b < v C → x.val C = 0) →
+      ∀ D, b' < v' D → (f.hom x : B'.totalDegree S' l).val D = 0) :
     (B.complexOn v hv hboundary hpushforward (Iic b)).X k ⟶
-      (B'.complexOn v' hv' hboundary' hpushforward' (Iic b')).X k :=
+      (B'.complexOn v' hv' hboundary' hpushforward' (Iic b')).X l :=
   ModuleCat.ofHom (LinearMap.codRestrict _
-    ((B'.totalDegree S' k).subtype ∘ₗ (φ.f k).hom ∘ₗ
+    ((B'.totalDegree S' l).subtype ∘ₗ f.hom ∘ₗ
       Submodule.inclusion (B.restrict_totalDegree_le_totalDegree _ _ k))
-    (sublevelMap_mem hv hv' φ hφ k))
+    (sublevelHom_mem hv hv' f hf))
 
-private theorem sublevelMapF_comp {b b' : ℝ} (hφ : MapsSublevel v v' φ b b') (k : ℤ) :
-    sublevelMapF hv hv' φ hφ k ≫
+private theorem sublevelHomF_comp {k l : ℤ}
+    (f : (B.chainComplex hboundary hpushforward).X k ⟶
+      (B'.chainComplex hboundary' hpushforward').X l) {b b' : ℝ}
+    (hf : ∀ x : B.totalDegree S k, (∀ C, b < v C → x.val C = 0) →
+      ∀ D, b' < v' D → (f.hom x : B'.totalDegree S' l).val D = 0) :
+    sublevelHomF hv hv' f hf ≫
         (B'.chainComplexOnι _ _ hboundary' hpushforward' fun _ _ hC hD ↦
-          B'.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v' hv' hC hD).f k =
+          B'.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v' hv' hC hD).f l =
       (B.chainComplexOnι _ _ hboundary hpushforward fun _ _ hC hD ↦
-          B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD).f k ≫ φ.f k := by
+          B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD).f k ≫ f := by
   ext x : 2
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply]
   -- The chains `x` are elements of the terms of `complexOn`, which are the total-degree pieces
   -- only up to unfolding, so the inclusions are rewritten through `Eq.trans`.
-  refine (chainComplexOnι_f_apply B' _ _ hboundary' hpushforward' _ k _).trans (Eq.trans ?_
-    (congrArg (φ.f k).hom (chainComplexOnι_f_apply B _ _ hboundary hpushforward _ k x).symm))
+  refine (chainComplexOnι_f_apply B' _ _ hboundary' hpushforward' _ l _).trans (Eq.trans ?_
+    (congrArg f.hom (chainComplexOnι_f_apply B _ _ hboundary hpushforward _ k x).symm))
   exact Subtype.ext (rfl)
 
 /-- **The chain map of sublevels induced by `φ`.** A chain map `φ` carrying the sublevel `b` into
@@ -243,7 +375,7 @@ most `b` to that of the components with value at most `b'`. -/
 noncomputable def sublevelMap {b b' : ℝ} (hφ : MapsSublevel v v' φ b b') :
     B.complexOn v hv hboundary hpushforward (Iic b) ⟶
       B'.complexOn v' hv' hboundary' hpushforward' (Iic b') where
-  f := sublevelMapF hv hv' φ hφ
+  f k := sublevelHomF hv hv' (φ.f k) (hφ k)
   comm' i j _ := by
     -- the inclusion of the sublevel `b'` into the Bott complex of `B'` is a monomorphism, through
     -- which both composites factor
@@ -257,8 +389,8 @@ noncomputable def sublevelMap {b b' : ℝ} (hφ : MapsSublevel v v' φ b b') :
       (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv _) hboundary hpushforward
       fun _ _ hC hD ↦
       B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD).comm i j
-    rw [Category.assoc, Category.assoc, ← h₁, reassoc_of% sublevelMapF_comp, φ.comm,
-      reassoc_of% h₂, sublevelMapF_comp]
+    rw [Category.assoc, Category.assoc, ← h₁, reassoc_of% sublevelHomF_comp, φ.comm,
+      reassoc_of% h₂, sublevelHomF_comp]
 
 /-- **The chain map of sublevels is the restriction of `φ`**: followed by the inclusion of the
 sublevel `b'` into the Bott complex of `B'`, it is the inclusion of the sublevel `b` followed by
@@ -270,7 +402,7 @@ theorem sublevelMap_comp_chainComplexOnι {b b' : ℝ} (hφ : MapsSublevel v v' 
           B'.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v' hv' hC hD) =
       B.chainComplexOnι _ _ hboundary hpushforward (fun _ _ hC hD ↦
           B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD) ≫ φ :=
-  Hom.ext (funext fun k ↦ sublevelMapF_comp hv hv' φ hφ k)
+  Hom.ext (funext fun k ↦ sublevelHomF_comp hv hv' (φ.f k) (hφ k))
 
 /-- The chain map of sublevels sends a chain of the sublevel `b` to its image under `φ`. -/
 @[simp]
@@ -666,6 +798,208 @@ theorem spectralSequenceIso_inv
   (rfl)
 
 end SpectralSequence
+
+/-! ### Filtered homotopies -/
+
+section Homotopy
+
+variable {v : ι → ℝ} (hv : ∀ C D, v C ≤ v D → B.pushforward C D = 0)
+  {v' : ι' → ℝ} (hv' : ∀ C D, v' C ≤ v' D → B'.pushforward C D = 0)
+  {φ ψ : B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward'}
+  {a a' : ℤ → ℝ}
+
+/-- A homotopy carrying the sublevel `b` into the sublevel `b'`, regraded as a homotopy of cochain
+complexes, restricts to the stages of the filtrations given by the two sublevels. -/
+private theorem exists_comp_mk_arrow_eq (h : Homotopy φ ψ) {b b' : ℝ}
+    (hh : HomotopyMapsSublevel v v' h b b') (p q : ℤ) :
+    ∃ k : (Subobject.mk (B.filtrationι v hv hboundary hpushforward b) :
+          CochainComplex (ModuleCat R) ℤ).X p ⟶
+        (Subobject.mk (B'.filtrationι v' hv' hboundary' hpushforward' b') :
+          CochainComplex (ModuleCat R) ℤ).X q,
+      k ≫ (Subobject.mk (B'.filtrationι v' hv' hboundary' hpushforward' b')).arrow.f q =
+        (Subobject.mk (B.filtrationι v hv hboundary hpushforward b)).arrow.f p ≫
+          (h.restriction ComplexShape.embeddingUpIntDownInt).hom p q := by
+  have hh' := (homotopyMapsSublevel_iff v v').1 hh (ComplexShape.embeddingUpIntDownInt.f p)
+    (ComplexShape.embeddingUpIntDownInt.f q)
+  -- On the sources of the inclusions of the stages, the restricted homotopy is `sublevelHomF`.
+  have key : sublevelHomF hv hv' _ hh' ≫ (B'.filtrationι v' hv' hboundary' hpushforward' b').f q =
+      (B.filtrationι v hv hboundary hpushforward b).f p ≫
+        (h.restriction ComplexShape.embeddingUpIntDownInt).hom p q := by
+    rw [filtrationι_def, filtrationι_def, restrictionMap_f, restrictionMap_f,
+      Homotopy.restriction_hom]
+    exact sublevelHomF_comp hv hv' _ hh'
+  refine ⟨(Subobject.underlyingIso (B.filtrationι v hv hboundary hpushforward b)).hom.f p ≫
+    sublevelHomF hv hv' _ hh' ≫
+      (Subobject.underlyingIso (B'.filtrationι v' hv' hboundary' hpushforward' b')).inv.f q, ?_⟩
+  rw [Category.assoc, Category.assoc, ← HomologicalComplex.comp_f, Subobject.underlyingIso_arrow,
+    key, ← Subobject.underlyingIso_hom_comp_eq_mk, HomologicalComplex.comp_f, Category.assoc]
+
+/-- **A homotopy raising the sublevels by `s` raises the filtrations by `s`**: if a homotopy
+between chain maps of Bott complexes carries each sublevel `a q` into the sublevel `a' (q + s)`,
+then, regraded as a homotopy of cochain complexes, it carries each stage `q` of the critical-value
+filtration for the cut values `a` into the stage `q + s` of that for the cut values `a'`. -/
+theorem isFiltered_restriction_add (h : Homotopy φ ψ) (s : ℤ)
+    (hh : ∀ q, HomotopyMapsSublevel v v' h (a q) (a' (q + s))) :
+    (h.restriction ComplexShape.embeddingUpIntDownInt).IsFiltered
+      (B.filtration v hv hboundary hpushforward a)
+      fun n ↦ B'.filtration v' hv' hboundary' hpushforward' a' (n + s) :=
+  Homotopy.isFiltered_iff.2 fun n p q ↦ by
+    rw [filtration_eq_mk, filtration_eq_mk]
+    exact exists_comp_mk_arrow_eq hv hv' h (hh n) p q
+
+/-- **A homotopy respecting the sublevels is filtered**: if a homotopy between chain maps of Bott
+complexes carries each sublevel `a q` into the sublevel `a' q`, then, regraded as a homotopy of
+cochain complexes, it carries each stage of the critical-value filtration for the cut values `a`
+into the same stage of that for the cut values `a'`. -/
+theorem isFiltered_restriction (h : Homotopy φ ψ)
+    (hh : ∀ q, HomotopyMapsSublevel v v' h (a q) (a' q)) :
+    (h.restriction ComplexShape.embeddingUpIntDownInt).IsFiltered
+      (B.filtration v hv hboundary hpushforward a)
+      (B'.filtration v' hv' hboundary' hpushforward' a') := by
+  simpa using isFiltered_restriction_add hv hv' h 0 (by simpa using hh)
+
+variable (ha : Monotone a) (ha' : Monotone a')
+
+/-- **Filtered homotopic chain maps induce the same morphism of spectral objects.** If `φ` and `ψ`
+carry each sublevel `a q` into the sublevel `a' q`, and so does a homotopy from `φ` to `ψ`, then
+`φ` and `ψ` induce the same morphism of the spectral objects of the critical-value filtrations, in
+particular the same map on the abutments. -/
+theorem spectralObjectMap_filtrationMap_eq_of_homotopy (h : Homotopy φ ψ)
+    (hφ : ∀ q, MapsSublevel v v' φ (a q) (a' q)) (hψ : ∀ q, MapsSublevel v v' ψ (a q) (a' q))
+    (hh : ∀ q, HomotopyMapsSublevel v v' h (a q) (a' q)) :
+    CochainComplex.spectralObjectMap (filtrationMap hv hv' φ ha ha' hφ) =
+      CochainComplex.spectralObjectMap (filtrationMap hv hv' ψ ha ha' hψ) := by
+  rw [filtrationMap_def, filtrationMap_def]
+  exact CochainComplex.spectralObjectMap_filtrationFunctorMap_eq_of_homotopy _
+    (isFiltered_restriction hv hv' h hh)
+
+/-- **Filtered homotopic chain maps induce the same morphism of critical-value spectral
+sequences.** If `φ` and `ψ` carry each sublevel `a q` into the sublevel `a' q`, and so does a
+homotopy from `φ` to `ψ`, then `φ` and `ψ` induce the same morphism on every page. -/
+theorem spectralSequenceMap_eq_of_homotopy (h : Homotopy φ ψ)
+    (hφ : ∀ q, MapsSublevel v v' φ (a q) (a' q)) (hψ : ∀ q, MapsSublevel v v' ψ (a q) (a' q))
+    (hh : ∀ q, HomotopyMapsSublevel v v' h (a q) (a' q)) :
+    spectralSequenceMap hv hv' φ ha ha' hφ = spectralSequenceMap hv hv' ψ ha ha' hψ := by
+  rw [spectralSequenceMap_def, spectralSequenceMap_def,
+    spectralObjectMap_filtrationMap_eq_of_homotopy hv hv' ha ha' h hφ hψ hh]
+
+/-- **Homotopies raising the sublevels by `s` give equal maps from page `s + 2` on.** If `φ` and
+`ψ` carry each sublevel `a q` into the sublevel `a' q`, and a homotopy from `φ` to `ψ` carries each
+sublevel `a q` into the sublevel `a' (q + s)`, then `φ` and `ψ` induce the same morphism on every
+page `r ≥ s + 2` of the critical-value spectral sequences, that is, from `E_(s+1)` on in the
+classical numbering, in which Mathlib's page `r` is `E_(r-1)`. -/
+theorem spectralSequenceMap_hom_eq_of_homotopy (h : Homotopy φ ψ)
+    (hφ : ∀ q, MapsSublevel v v' φ (a q) (a' q)) (hψ : ∀ q, MapsSublevel v v' ψ (a q) (a' q))
+    (s : ℤ) (hh : ∀ q, HomotopyMapsSublevel v v' h (a q) (a' (q + s))) (r : ℤ) (hr : 2 ≤ r)
+    (hsr : s + 2 ≤ r) :
+    (spectralSequenceMap hv hv' φ ha ha' hφ).hom r hr =
+      (spectralSequenceMap hv hv' ψ ha ha' hψ).hom r hr := by
+  rw [spectralSequenceMap_def, spectralSequenceMap_def, filtrationMap_def, filtrationMap_def]
+  exact CochainComplex.spectralSequenceMap_filtrationFunctorMap_hom_eq_of_homotopy _ s
+    (isFiltered_restriction_add hv hv' h s hh) r hr hsr
+
+/-- **A composite homotopic to the identity through a homotopy raising the sublevels by `s`
+induces the identity from page `s + 2` on.** If `φ` carries each sublevel `a q` into the sublevel
+`a' q`, `ψ` carries each `a' q` into `a q`, and a homotopy from `φ ≫ ψ` to the identity carries
+each sublevel `a q` into the sublevel `a (q + s)`, then the morphisms induced by `φ` and `ψ`
+compose to the identity on every page `r ≥ s + 2` of the critical-value spectral sequence. -/
+theorem spectralSequenceMap_comp_hom_eq_id_of_homotopy
+    {ψ : B'.chainComplex hboundary' hpushforward' ⟶ B.chainComplex hboundary hpushforward}
+    (hφ : ∀ q, MapsSublevel v v' φ (a q) (a' q)) (hψ : ∀ q, MapsSublevel v' v ψ (a' q) (a q))
+    (h : Homotopy (φ ≫ ψ) (𝟙 _)) (s : ℤ)
+    (hh : ∀ q, HomotopyMapsSublevel v v h (a q) (a (q + s))) (r : ℤ) (hr : 2 ≤ r)
+    (hsr : s + 2 ≤ r) :
+    (spectralSequenceMap hv hv' φ ha ha' hφ).hom r hr ≫
+        (spectralSequenceMap hv' hv ψ ha' ha hψ).hom r hr = 𝟙 _ := by
+  rw [← SpectralSequence.comp_hom _ _ r hr,
+    ← spectralSequenceMap_comp hv hv' φ ha ha' hv ha ψ hφ hψ fun q ↦ (hφ q).comp (hψ q),
+    spectralSequenceMap_hom_eq_of_homotopy hv hv ha ha h _ (fun q ↦ mapsSublevel_id v (a q)) s hh
+      r hr hsr, spectralSequenceMap_id, SpectralSequence.id_hom _ r hr]
+
+/-- **A composite homotopic to the identity through a filtered homotopy induces the identity.**
+If `φ` carries each sublevel `a q` into the sublevel `a' q`, `ψ` carries each `a' q` into `a q`,
+and a homotopy from `φ ≫ ψ` to the identity carries each sublevel `a q` into itself, then the
+morphisms of critical-value spectral sequences induced by `φ` and `ψ` compose to the identity. -/
+theorem spectralSequenceMap_comp_eq_id_of_homotopy
+    {ψ : B'.chainComplex hboundary' hpushforward' ⟶ B.chainComplex hboundary hpushforward}
+    (hφ : ∀ q, MapsSublevel v v' φ (a q) (a' q)) (hψ : ∀ q, MapsSublevel v' v ψ (a' q) (a q))
+    (h : Homotopy (φ ≫ ψ) (𝟙 _)) (hh : ∀ q, HomotopyMapsSublevel v v h (a q) (a q)) :
+    spectralSequenceMap hv hv' φ ha ha' hφ ≫ spectralSequenceMap hv' hv ψ ha' ha hψ = 𝟙 _ :=
+  SpectralSequence.hom_ext fun r hr ↦ by
+    rw [SpectralSequence.comp_hom, SpectralSequence.id_hom]
+    exact spectralSequenceMap_comp_hom_eq_id_of_homotopy hv hv' ha ha' hφ hψ h 0
+      (by simpa using hh) r hr (by lia)
+
+/-- **A filtered homotopy equivalence of Bott complexes induces an isomorphism of critical-value
+spectral sequences.** If a homotopy equivalence `e` of Bott complexes and its inverse carry each
+sublevel `a q` into the sublevel `a' q`, respectively `a' q` into `a q`, and so do its two
+homotopies `e.inv ∘ e.hom ≃ id` and `e.hom ∘ e.inv ≃ id`, the morphisms of spectral sequences
+induced by `e.hom` and `e.inv` are inverse to each other. -/
+noncomputable def spectralSequenceIsoOfHomotopyEquiv
+    (e : HomotopyEquiv (B.chainComplex hboundary hpushforward)
+      (B'.chainComplex hboundary' hpushforward'))
+    (he : ∀ q, MapsSublevel v v' e.hom (a q) (a' q))
+    (he' : ∀ q, MapsSublevel v' v e.inv (a' q) (a q))
+    (h₁ : ∀ q, HomotopyMapsSublevel v v e.homotopyHomInvId (a q) (a q))
+    (h₂ : ∀ q, HomotopyMapsSublevel v' v' e.homotopyInvHomId (a' q) (a' q)) :
+    B.spectralSequence v hv hboundary hpushforward ha ≅
+      B'.spectralSequence v' hv' hboundary' hpushforward' ha' where
+  hom := spectralSequenceMap hv hv' e.hom ha ha' he
+  inv := spectralSequenceMap hv' hv e.inv ha' ha he'
+  hom_inv_id :=
+    spectralSequenceMap_comp_eq_id_of_homotopy hv hv' ha ha' he he' e.homotopyHomInvId h₁
+  inv_hom_id :=
+    spectralSequenceMap_comp_eq_id_of_homotopy hv' hv ha' ha he' he e.homotopyInvHomId h₂
+
+/-- The isomorphism of spectral sequences induced by a filtered homotopy equivalence `e` is the
+morphism induced by `e.hom`. -/
+@[simp]
+theorem spectralSequenceIsoOfHomotopyEquiv_hom
+    (e : HomotopyEquiv (B.chainComplex hboundary hpushforward)
+      (B'.chainComplex hboundary' hpushforward'))
+    (he : ∀ q, MapsSublevel v v' e.hom (a q) (a' q))
+    (he' : ∀ q, MapsSublevel v' v e.inv (a' q) (a q))
+    (h₁ : ∀ q, HomotopyMapsSublevel v v e.homotopyHomInvId (a q) (a q))
+    (h₂ : ∀ q, HomotopyMapsSublevel v' v' e.homotopyInvHomId (a' q) (a' q)) :
+    (spectralSequenceIsoOfHomotopyEquiv hv hv' ha ha' e he he' h₁ h₂).hom =
+      spectralSequenceMap hv hv' e.hom ha ha' he :=
+  (rfl)
+
+/-- The inverse of the isomorphism of spectral sequences induced by a filtered homotopy equivalence
+`e` is the morphism induced by `e.inv`. -/
+@[simp]
+theorem spectralSequenceIsoOfHomotopyEquiv_inv
+    (e : HomotopyEquiv (B.chainComplex hboundary hpushforward)
+      (B'.chainComplex hboundary' hpushforward'))
+    (he : ∀ q, MapsSublevel v v' e.hom (a q) (a' q))
+    (he' : ∀ q, MapsSublevel v' v e.inv (a' q) (a q))
+    (h₁ : ∀ q, HomotopyMapsSublevel v v e.homotopyHomInvId (a q) (a q))
+    (h₂ : ∀ q, HomotopyMapsSublevel v' v' e.homotopyInvHomId (a' q) (a' q)) :
+    (spectralSequenceIsoOfHomotopyEquiv hv hv' ha ha' e he he' h₁ h₂).inv =
+      spectralSequenceMap hv' hv e.inv ha' ha he' :=
+  (rfl)
+
+/-- **A homotopy equivalence raising the sublevels by `s` induces isomorphisms from page `s + 2`
+on.** If a homotopy equivalence `e` of Bott complexes and its inverse carry each sublevel `a q`
+into the sublevel `a' q`, respectively `a' q` into `a q`, and its two homotopies carry each
+sublevel `a q` into `a (q + s)`, respectively `a' q` into `a' (q + s)`, then the morphism of
+critical-value spectral sequences induced by `e.hom` is an isomorphism on every page `r ≥ s + 2`. -/
+theorem isIso_spectralSequenceMap_hom_of_homotopyEquiv
+    (e : HomotopyEquiv (B.chainComplex hboundary hpushforward)
+      (B'.chainComplex hboundary' hpushforward'))
+    (he : ∀ q, MapsSublevel v v' e.hom (a q) (a' q))
+    (he' : ∀ q, MapsSublevel v' v e.inv (a' q) (a q)) (s : ℤ)
+    (h₁ : ∀ q, HomotopyMapsSublevel v v e.homotopyHomInvId (a q) (a (q + s)))
+    (h₂ : ∀ q, HomotopyMapsSublevel v' v' e.homotopyInvHomId (a' q) (a' (q + s))) (r : ℤ)
+    (hr : 2 ≤ r) (hsr : s + 2 ≤ r) :
+    IsIso ((spectralSequenceMap hv hv' e.hom ha ha' he).hom r hr) :=
+  ⟨(spectralSequenceMap hv' hv e.inv ha' ha he').hom r hr,
+    spectralSequenceMap_comp_hom_eq_id_of_homotopy hv hv' ha ha' he he' e.homotopyHomInvId s h₁
+      r hr hsr,
+    spectralSequenceMap_comp_hom_eq_id_of_homotopy hv' hv ha' ha he' he e.homotopyInvHomId s h₂
+      r hr hsr⟩
+
+end Homotopy
 
 end BottChainData
 

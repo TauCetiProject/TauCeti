@@ -102,16 +102,6 @@ private lemma algebraMap_eq :
       ((Scheme.ΓSpecIso (.of k)).inv ≫ (I.subschemeι ≫ X ↘ Spec (.of k)).appTop).hom := by
   exact RingHom.ext fun r ↦ baseRingToGlobalSections_apply k I.subscheme r
 
-/-- The projection formula for the closed immersion `ι : V(I) ⟶ X`:
-`E ⊗ ι_* 𝒪_{V(I)} ≅ ι_* (ι^* E)` for a vector bundle `E` on `X`. -/
-def tensorPushforwardSubschemeIso (E : FiniteLocallyFreeSheaf X) :
-    E.obj ⊗ I.pushforwardSubscheme ≅ (Scheme.Modules.pushforward I.subschemeι).obj
-      ((FiniteLocallyFreeSheaf.pullback I.subschemeι).obj E).obj :=
-  -- The projection formula is stated for the monoidal unit of `V(I).Modules`.
-  eqToIso (congrArg (fun F ↦ E.obj ⊗ (Scheme.Modules.pushforward I.subschemeι).obj F)
-      (TauCeti.SheafOfModules.tensorUnit_eq I.subscheme.sheaf).symm) ≪≫
-    FiniteLocallyFreeSheaf.tensorPushforwardUnitIso I.subschemeι E
-
 /-- `χ(X, E ⊗ ι_* 𝒪_{V(I)}) = χ(V(I), ι^* E)` for a vector bundle `E` on `X`: by the projection
 formula `E ⊗ ι_* 𝒪_{V(I)}` is the direct image of `ι^* E` along the closed immersion `ι`. -/
 theorem eulerCharBelow_tensor_pushforwardSubscheme (E : FiniteLocallyFreeSheaf X) (n : ℕ) :
@@ -162,18 +152,6 @@ private lemma finiteDimensional_cohomology_zero_pushforward :
     (I.subschemeι ≫ X ↘ Spec (.of k)).moduleFinite_appTop (algebraMap_eq k I)
   refine (Scheme.Hom.moduleFinite_cohomology_pushforward_iff I.subschemeι k M 0).mpr ?_
   exact Module.Finite.equiv (cohomologyZeroBaseLinearEquiv k I.subscheme M).symm
-
-include k in
-/-- `H¹` of the direct image `ι_* 𝒪_{V(I)}` of the structure sheaf of a closed subscheme finite
-over `k` vanishes, the closed subscheme being affine. -/
-private lemma subsingleton_cohomology_one_pushforward :
-    Subsingleton (Cohomology ((Scheme.Modules.pushforward I.subschemeι).obj
-      (SheafOfModules.unit I.subscheme.ringCatSheaf)) 1) := by
-  let _ : IsFinite (I.subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (IsFinite (I.subschemeι ≫ X ↘ Spec (.of k)))
-  let M : I.subscheme.Modules := SheafOfModules.unit I.subscheme.ringCatSheaf
-  have := subsingleton_cohomology_succ_of_isAffineHom (I.subscheme ↘ Spec (.of k)) M 0
-  exact (cohomologyPushforwardIso I.subschemeι M 1).addCommGroupIsoToAddEquiv.toEquiv.subsingleton
 
 /-- The truncated Euler characteristic of the direct image `ι_* 𝒪_{V(I)}` is the rank of the
 closed subscheme `V(I)` over `k`. -/

@@ -29,6 +29,8 @@ boundary components under toric isomorphisms and restriction to invariant open s
 * `TauCeti.Toric.Fan.Ray.ofToricRay`: a ray of a cone of the fan, viewed as a fan ray.
 * `TauCeti.Toric.Fan.Ray.toToricRay`: a fan ray contained in a cone, viewed as a ray of that cone.
 * `TauCeti.Toric.Fan.rayEquiv`: the equivalence between rays below a cone and its toric rays.
+* `TauCeti.Toric.Fan.rayCardEquiv`: an enumeration of the fan rays.
+* `TauCeti.Toric.Fan.raySlice`: the rays of a cone corresponding to a finite set of fan rays.
 * `TauCeti.Toric.Fan.Ray.primitiveGenerator`: the primitive lattice generator of a fan ray, which
   is its canonical primitive generator as a ray of every cone of the fan containing it.
 * `TauCeti.Toric.IsExtendingBasis.primitiveGenerator_ofToricRay`: an integral basis extending the
@@ -39,6 +41,8 @@ boundary components under toric isomorphisms and restriction to invariant open s
   with values in a linearly ordered monoid which is nonnegative on every primitive ray generator
   vanishes.
 * `TauCeti.Toric.Fan.isEmpty_ray_ofCone_bot`: the fan of the zero cone has no rays.
+* `TauCeti.Toric.Fan.Ray.toCone_eq_hull_primitiveGenerator`: the cone of a fan ray is spanned by
+  its primitive generator.
 * `TauCeti.Toric.Fan.exists_ray_le_of_ne_bot`: every nonzero cone of a fan contains a ray.
 * `TauCeti.Toric.Fan.le_iff_forall_ray_le`: containment of cones is detected by their rays.
 * `TauCeti.Toric.Fan.exists_cone_rays_eq`: a collection of rays in a simplicial cone is exactly
@@ -55,6 +59,8 @@ boundary components under toric isomorphisms and restriction to invariant open s
 public section
 
 namespace TauCeti.Toric.Fan
+
+universe u
 
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (Phi : Fan i)
@@ -110,6 +116,14 @@ original fan ray. -/
 theorem ofToricRay_toToricRay (rho : Phi.Ray) (sigma : Phi.cones) (h : rho.toCone ≤ sigma) :
     ofToricRay Phi sigma (rho.toToricRay Phi sigma h) = rho :=
   (rfl)
+
+/-- Viewing a ray of a cone as a fan ray, and then again as a ray of that cone, recovers the
+original ray. -/
+@[simp]
+theorem toToricRay_ofToricRay (sigma : Phi.cones) (rho : ToricRay sigma.val)
+    (h : (ofToricRay Phi sigma rho).toCone ≤ sigma) :
+    (ofToricRay Phi sigma rho).toToricRay Phi sigma h = rho :=
+  ToricRay.toPointedCone_injective rfl
 
 variable {Phi}
 
@@ -178,6 +192,15 @@ theorem primitiveGenerator_mem (rho : Phi.Ray) : i rho.primitiveGenerator ∈ rh
 @[simp]
 theorem primitiveGenerator_isPrimitive (rho : Phi.Ray) : IsPrimitive rho.primitiveGenerator :=
   (rho.isPrimitiveGenerator_primitiveGenerator rho.toCone le_rfl).isPrimitive
+
+/-- The cone of a fan ray is spanned by its primitive generator. -/
+theorem toCone_eq_hull_primitiveGenerator (rho : Phi.Ray) :
+    rho.toCone.val = PointedCone.hull ℝ {i rho.primitiveGenerator} := by
+  have h := rho.isPrimitiveGenerator_primitiveGenerator rho.toCone le_rfl
+  have hne : i rho.primitiveGenerator ≠ 0 := fun h0 ↦
+    rho.primitiveGenerator_isPrimitive.ne_zero (Phi.lattice.injective (h0.trans i.map_zero.symm))
+  exact (rho.toToricRay Phi rho.toCone le_rfl).eq_hull_singleton
+    ((Phi.isToricCone rho.toCone.property).salient.anti le_rfl) h.mem hne
 
 end Ray
 
@@ -256,6 +279,33 @@ theorem rayEquiv_symm_apply (sigma : Phi.cones) (rho : ToricRay sigma.val) :
     (Phi.rayEquiv sigma).symm rho =
       ⟨Ray.ofToricRay Phi sigma rho, Ray.toCone_ofToricRay_le Phi sigma rho⟩ :=
   (rfl)
+
+/-- An enumeration of `Phi.Ray` lifted to universe `u`. -/
+noncomputable def rayCardEquiv : ULift.{u} (Fin (Nat.card Phi.Ray)) ≃ Phi.Ray :=
+  Equiv.ulift.trans (Finite.equivFin Phi.Ray).symm
+
+/-- The rays of a cone `σ` belonging to a subset `J : Finset Phi.Ray`. -/
+noncomputable def raySlice (J : Finset Phi.Ray) (σ : Phi.cones) : Finset (ToricRay σ.val) :=
+  J.preimage (Ray.ofToricRay Phi σ) (Function.Injective.injOn (f := Ray.ofToricRay Phi σ)
+    (Subtype.val_injective.comp (Phi.rayEquiv σ).symm.injective))
+
+/-- A ray of `σ` belongs to `raySlice J σ` iff the corresponding fan ray belongs to `J`. -/
+@[simp]
+theorem mem_raySlice {J : Finset Phi.Ray} {σ : Phi.cones} {τ : ToricRay σ.val} :
+    τ ∈ Phi.raySlice J σ ↔ Ray.ofToricRay Phi σ τ ∈ J :=
+  Finset.mem_preimage
+
+/-- When every ray in `J` lies in `σ`, `raySlice J σ` has the same cardinality as `J`. -/
+theorem card_raySlice {J : Finset Phi.Ray} {σ : Phi.cones}
+    (h : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
+    (Phi.raySlice J σ).card = J.card := by
+  classical
+  refine (Finset.card_preimage J (Ray.ofToricRay Phi σ) _).trans ?_
+  rw [Finset.filter_true_of_mem]
+  intro ρ hρ
+  refine ⟨Phi.rayEquiv σ ⟨ρ, h ρ hρ⟩, ?_⟩
+  simpa only [rayEquiv_symm_apply] using
+    congrArg Subtype.val ((Phi.rayEquiv σ).symm_apply_apply ⟨ρ, h ρ hρ⟩)
 
 /-- Every nonzero cone of a fan contains a ray of the fan. -/
 theorem exists_ray_le_of_ne_bot (sigma : Phi.cones) (hσ : sigma.val ≠ ⊥) :

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.RingTheory.Complex
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.SkewHermitian
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # The skew-hermitian line `conj x * i * y` over `ℂ/ℝ`
@@ -22,6 +23,9 @@ Let `w(x, y) = conj x * i * y` on `ℂ`, the skew-hermitian line `⟨i⟩`
   So the signature of a skew-hermitian space depends on the choice of `δ`.
 * Its trace form `Tr_{ℂ/ℝ}(w(x, y))` on `ℂ = ℝ²` is `-2 (x₁ y₂ - x₂ y₁)`, alternating and
   nondegenerate.
+* Its linear-first form `w(y, x)` is skew-hermitian, not hermitian: in the basis `1` its Gram
+  matrix is the transpose `[i]` of the Gram matrix `[i]` of `w`, which is `-σ([i])`, not the
+  conjugate `σ([i]) = [-i]`.
 -/
 
 public section
@@ -95,5 +99,36 @@ theorem nondegenerate_traceW : traceW.Nondegenerate :=
   -- `((conjAe : ℂ ≃ₐ[ℝ] ℂ) : ℂ →+* ℂ) = starRingEnd ℂ`, since `conjAe` is built from
   -- `conj` (compare Mathlib's `Complex.conjAe_coe`, proved by `rfl`).
   w.nondegenerate_traceForm_trace (τ := conjAe)
+
+/-- The basis `1` of `ℂ` over itself. -/
+noncomputable abbrev basisOne : Module.Basis (Fin 1) ℂ ℂ := Module.Basis.singleton (Fin 1) ℂ
+
+/-- The Gram matrix of `w` in the basis `1` of `ℂ` is `[i]`. -/
+theorem toMatrix₂_w : LinearMap.toMatrix₂ basisOne basisOne w.form = !![I] := by
+  ext i j
+  simp
+
+/-- The linear-first form `w(y, x)` has Gram matrix `[i]`, the transpose of that of `w`. -/
+theorem toMatrix₂_flip_w : LinearMap.toMatrix₂ basisOne basisOne w.form.flip = !![I] := by
+  rw [LinearMap.toMatrix₂_flip, toMatrix₂_w]
+  ext i j
+  simp
+
+/-- The Gram matrix `[i]` of the linear-first form is `-σ([i])`, as for a skew-hermitian form. -/
+theorem toMatrix₂_flip_w_eq_neg_map :
+    LinearMap.toMatrix₂ basisOne basisOne w.form.flip = -(!![I]).map (starRingEnd ℂ) := by
+  rw [toMatrix₂_flip_w]
+  ext i j
+  simp
+
+/-- The Gram matrix `[i]` of the linear-first form is not the conjugate `σ([i]) = [-i]`. -/
+theorem toMatrix₂_flip_w_ne_map :
+    LinearMap.toMatrix₂ basisOne basisOne w.form.flip ≠ (!![I]).map (starRingEnd ℂ) := by
+  rw [toMatrix₂_flip_w]
+  intro h
+  have := congrFun (congrFun h 0) 0
+  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.map_apply,
+    conj_I] at this
+  exact I_ne_zero (by linear_combination this / 2)
 
 end TauCeti.SkewHermitianLineExamples

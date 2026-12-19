@@ -51,12 +51,20 @@ Mertens's third theorem with bounded `O(1)` additive remainder,
 `∏_{p ≤ x} (1 - p⁻¹) = e^(-γ) / log x + O(1 / log² x)`, and positive two-sided `1 / log y`
 bounds when any finite set of primes is removed from the product.
 
+## References
+
+* The signed product error is adapted from [Axiom Math's `PrimeNumberTheoremAnd`](https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/Mertens.lean#L2261-L2281)
+  and its [prime-tail decomposition](https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/Mertens.lean#L2382-L2396).
+
 ## Main definitions
 
 * `TauCeti.meisselMertensConstant`: the Meissel–Mertens constant
   `γ + ∑' p : Nat.Primes, (log (1 - p⁻¹) + p⁻¹)`.
 
 ## Main results
+
+* `TauCeti.mertens_normalized_product_mem_Ioo`: the signed transfer from the reciprocal-prime
+  error to the normalized product, using a quadratic tail strictly below `1 / (x - 1)`.
 
 * `TauCeti.mertensConstant_rat`: `LFunctions.mertensConstant ℚ = meisselMertensConstant`.
 * `TauCeti.meisselMertensConstant_lt_eulerMascheroniConstant`:
@@ -81,6 +89,13 @@ bounds when any finite set of primes is removed from the product.
   `TauCeti.exists_abs_prod_primesLE_one_sub_inv_inv_sub_exp_mul_log_le`.
 * `TauCeti.exists_pos_prod_primesLE_filter_notMem_one_sub_inv_bounds`: two-sided `1 / log y`
   comparison for `∏_{p ≤ y, p ∉ T} (1 - p⁻¹)` on `y ≥ 2` for any finite set `T`.
+* `Nat.Prime.one_sub_inv_mem_Icc`, `TauCeti.prod_primesBelow_one_sub_inv_pos`,
+  `TauCeti.antitone_prod_primesBelow_one_sub_inv`,
+  `TauCeti.prod_primesBelow_one_sub_inv_le_two_mul`:
+  the Euler factors `1 - p⁻¹` lie in `[1 / 2, 1]`, so the partial products `∏_{p < n} (1 - p⁻¹)`
+  are positive, decrease in `n`, and at most halve when `n` grows by one.
+* `TauCeti.exists_pos_prod_primesBelow_ceil_one_sub_inv_bounds`: two-sided `1 / log y`
+  comparison for the strict partial product `∏_{p < ⌈y⌉₊} (1 - p⁻¹)` on `y ≥ 2`.
 
 ## References
 
@@ -112,27 +127,91 @@ theorem summable_prime_log_one_sub_inv_add_inv :
       (fun p ↦ Real.neg_log_one_sub_inv_sub_inv_le (mod_cast p.property.two_le))
   exact hneg.neg.congr fun _ ↦ by ring
 
-/-- For `x > 0`, the tail of the positive quadratic Euler-product remainders
-`-log (1 - p⁻¹) - p⁻¹` over primes `p > x` is at most `4 / x`. -/
-theorem tsum_prime_neg_log_one_sub_inv_sub_inv_gt_le {x : ℝ} (hx : 0 < x) :
-    (∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) ≤
-      4 / x := by
-  have hsq := summable_prime_inv_sq_gt x
-  have hnonneg : ∀ n : ℕ,
-      0 ≤ (if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) := by
-    intro n
-    split_ifs with hn
-    · exact (Real.neg_log_one_sub_inv_sub_inv_pos (mod_cast hn.1.one_lt)).le
-    · exact le_rfl
-  have hle : ∀ n : ℕ,
-      (if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) ≤
-        if n.Prime ∧ x < (n : ℝ) then ((n : ℝ) ^ 2)⁻¹ else 0 := by
-    intro n
-    split_ifs with hn
-    · exact Real.neg_log_one_sub_inv_sub_inv_le (mod_cast hn.1.two_le)
-    · exact le_rfl
-  exact ((hsq.of_nonneg_of_le hnonneg hle).tsum_le_tsum hle hsq).trans
-    (tsum_prime_inv_sq_gt_le hx)
+private theorem mertensPrimeTail_term_nonneg (x : ℝ) (n : ℕ) :
+    0 ≤ (if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) := by
+  split_ifs with hn
+  · exact (Real.neg_log_one_sub_inv_sub_inv_pos (mod_cast hn.1.one_lt)).le
+  · exact le_rfl
+
+private theorem mertensPrimeTail_term_le_inv_sq (x : ℝ) (n : ℕ) :
+    (if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) ≤
+      if n.Prime ∧ x < (n : ℝ) then ((n : ℝ) ^ 2)⁻¹ else 0 := by
+  split_ifs with hn
+  · exact Real.neg_log_one_sub_inv_sub_inv_le (mod_cast hn.1.two_le)
+  · exact le_rfl
+
+private theorem summable_mertensPrimeTail_term (x : ℝ) :
+    Summable fun n : ℕ ↦
+      if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0 :=
+  (summable_prime_inv_sq_gt x).of_nonneg_of_le (mertensPrimeTail_term_nonneg x)
+    (mertensPrimeTail_term_le_inv_sq x)
+
+/-- The sum of the positive quadratic logarithmic remainders for primes strictly above `x`. -/
+noncomputable def mertensPrimeTail (x : ℝ) : ℝ :=
+  ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
+
+/-- The prime tail is the sum of its quadratic logarithmic remainders. -/
+theorem mertensPrimeTail_def (x : ℝ) :
+    mertensPrimeTail x =
+      ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0 :=
+  (rfl)
+
+/-- For `x > 0`, the quadratic prime tail is at most `4 / x`. -/
+theorem mertensPrimeTail_le_four_div {x : ℝ} (hx : 0 < x) : mertensPrimeTail x ≤ 4 / x := by
+  rw [mertensPrimeTail_def]
+  exact ((summable_mertensPrimeTail_term x).tsum_le_tsum (mertensPrimeTail_term_le_inv_sq x)
+    (summable_prime_inv_sq_gt x)).trans (tsum_prime_inv_sq_gt_le hx)
+
+/-- The prime tail is strictly positive at every real cutoff. -/
+theorem mertensPrimeTail_pos (x : ℝ) : 0 < mertensPrimeTail x := by
+  rw [mertensPrimeTail_def]
+  obtain ⟨p, hp, hpPrime⟩ := Nat.exists_infinite_primes (⌊x⌋₊ + 1)
+  have hpx : x < (p : ℝ) := (Nat.lt_floor_add_one x).trans_le (by exact_mod_cast hp)
+  have hterm := (summable_mertensPrimeTail_term x).le_tsum p
+    (fun n _ ↦ mertensPrimeTail_term_nonneg x n)
+  rw [ite_eq_left ⟨hpPrime, hpx⟩] at hterm
+  exact (Real.neg_log_one_sub_inv_sub_inv_pos (mod_cast hpPrime.one_lt)).trans_le hterm
+
+/-- Comparing with all integers above the cutoff bounds the prime tail strictly by
+`1 / (x - 1)`. -/
+theorem mertensPrimeTail_lt_inv_sub_one {x : ℝ} (hx : 1 < x) :
+    mertensPrimeTail x < (x - 1)⁻¹ := by
+  let m := ⌊x⌋₊
+  let f : ℕ → ℝ := fun n ↦
+    if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
+  have hm : 0 < m := (Nat.one_le_floor_iff x).mpr hx.le
+  have hs : (∑ n ∈ range (m + 1), f n) + (∑' n : ℕ, f (n + (m + 1))) =
+      mertensPrimeTail x := by
+    rw [mertensPrimeTail_def]
+    exact (summable_mertensPrimeTail_term x).sum_add_tsum_nat_add (m + 1)
+  have hzero : (∑ n ∈ range (m + 1), f n) = 0 := by
+    refine sum_eq_zero fun n hn ↦ ?_
+    have hnx : (n : ℝ) ≤ x :=
+      (Nat.le_floor_iff (by linarith)).mp (Nat.le_of_lt_succ (mem_range.mp hn))
+    simp [f, not_lt.mpr hnx]
+  rw [hzero, zero_add] at hs
+  have hbound : (∑' n : ℕ, f (n + (m + 1))) ≤ (m : ℝ)⁻¹ := by
+    refine Real.tsum_le_of_sum_range_le (fun n ↦ mertensPrimeTail_term_nonneg x _) fun N ↦ ?_
+    have hnonneg : 0 ≤ ((m + N : ℕ) : ℝ)⁻¹ := by positivity
+    calc
+      _ ≤ ∑ n ∈ range N, (((n + (m + 1) : ℕ) : ℝ) ^ 2)⁻¹ := by
+        refine sum_le_sum fun n _ ↦ (mertensPrimeTail_term_le_inv_sq x (n + (m + 1))).trans ?_
+        split_ifs
+        · exact le_rfl
+        · positivity
+      _ = ∑ n ∈ Ioc m (m + N), ((n : ℝ) ^ 2)⁻¹ := by
+        calc
+          _ = ∑ n ∈ Ico (m + 1) (N + (m + 1)), ((n : ℝ) ^ 2)⁻¹ := by
+            simpa only [range_eq_Ico, zero_add] using
+              sum_Ico_add' (fun n : ℕ ↦ ((n : ℝ) ^ 2)⁻¹) 0 N (m + 1)
+          _ = _ := by
+            have hshift : N + (m + 1) = m + N + 1 := by omega
+            rw [hshift, Ico_add_one_add_one_eq_Ioc]
+      _ ≤ (m : ℝ)⁻¹ - ((m + N : ℕ) : ℝ)⁻¹ := sum_Ioc_inv_sq_le_sub hm.ne' (Nat.le_add_right m N)
+      _ ≤ (m : ℝ)⁻¹ := sub_le_self _ hnonneg
+  rw [← hs]
+  exact hbound.trans_lt ((inv_lt_inv₀ (Nat.cast_pos.mpr hm) (sub_pos.mpr hx)).mpr
+    (Nat.sub_one_lt_floor x))
 
 /-- **The Meissel–Mertens constant**: `B = γ + ∑_p (log (1 - p⁻¹) + p⁻¹)`, the constant term in
 Mertens's second theorem `∑_{p ≤ x} p⁻¹ = log log x + B + O(1 / log x)`. -/
@@ -398,7 +477,7 @@ theorem exists_sum_sdiff_primesLE_inv_le {B : ℝ} (hB : 0 < B) :
 tail over primes `p > x`. -/
 private theorem sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail (x : ℝ) :
     (∑ p ∈ Nat.primesLE ⌊x⌋₊, (-Real.log (1 - (p : ℝ)⁻¹) - (p : ℝ)⁻¹)) +
-      (∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0) =
+      mertensPrimeTail x =
       -∑' p : Nat.Primes, (Real.log (1 - ((p : ℕ) : ℝ)⁻¹) + ((p : ℕ) : ℝ)⁻¹) := by
   let r : ℕ → ℝ := fun n ↦ if n.Prime then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
   have hr_sum : Summable r :=
@@ -416,9 +495,8 @@ private theorem sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail (x : ℝ) :
   have hfin : ∑ p ∈ Nat.primesLE ⌊x⌋₊, r p =
       ∑ p ∈ Nat.primesLE ⌊x⌋₊, (-Real.log (1 - (p : ℝ)⁻¹) - (p : ℝ)⁻¹) :=
     sum_congr rfl fun p hp ↦ by simp [r, Nat.prime_of_mem_primesLE hp]
-  have htail : (∑' p : ↥(Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ, r p) =
-      ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0 := by
-    rw [tsum_subtype (Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ r]
+  have htail : (∑' p : ↥(Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ, r p) = mertensPrimeTail x := by
+    rw [tsum_subtype (Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ r, mertensPrimeTail_def]
     refine tsum_congr fun n ↦ ?_
     by_cases hn : n.Prime
     · have hmem : n ∈ (Nat.primesLE ⌊x⌋₊ : Set ℕ)ᶜ ↔ x < (n : ℝ) := by
@@ -436,6 +514,18 @@ private theorem sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail (x : ℝ) :
     simp [r, Set.indicator_apply]
   rw [← hfin, ← htail, hr_sum.sum_add_tsum_compl, htot]
 
+/-- The logarithmic Euler-product error is the reciprocal-prime error minus the remaining
+quadratic prime tail. The identity holds at every real cutoff. -/
+theorem mertens_log_error_eq_sub_tail (x : ℝ) :
+    (∑ p ∈ Nat.primesLE ⌊x⌋₊, -Real.log (1 - (p : ℝ)⁻¹)) -
+        Real.log (Real.log x) - Real.eulerMascheroniConstant =
+      ((∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)⁻¹) -
+        Real.log (Real.log x) - meisselMertensConstant) - mertensPrimeTail x := by
+  have hrel := sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail x
+  rw [sum_sub_distrib] at hrel
+  rw [meisselMertensConstant_def]
+  linarith
+
 /-- **Logarithmic Euler-product form of Mertens's theorem, with an explicit constant.** For every
 real `x ≥ 2`, `|∑_{p ≤ x} -log (1 - p⁻¹) - log log x - γ| ≤ (2 (log 4 + 4) + 2) / log x`. -/
 theorem abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le {x : ℝ} (hx : 2 ≤ x) :
@@ -444,31 +534,18 @@ theorem abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le {x : ℝ} (hx : 
       (2 * (Real.log 4 + 4) + 2) / Real.log x := by
   have hx0 : 0 < x := by linarith
   have hlog : 0 < Real.log x := Real.log_pos (by linarith)
-  set T := ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
-  have hT0 : 0 ≤ T := tsum_nonneg fun n ↦ by
-    split_ifs with hn
-    · exact (Real.neg_log_one_sub_inv_sub_inv_pos (mod_cast hn.1.one_lt)).le
-    · exact le_rfl
   -- The tail over primes `p > x` is at most `4 / x ≤ 2 / log x`, using `2 log x ≤ x`.
-  have hTle : T ≤ 2 / Real.log x := by
-    refine (tsum_prime_neg_log_one_sub_inv_sub_inv_gt_le hx0).trans ?_
+  have hTle : mertensPrimeTail x ≤ 2 / Real.log x := by
+    refine (mertensPrimeTail_le_four_div hx0).trans ?_
     have h := Real.log_div_self_le_half hx0.le
     rw [div_le_iff₀ hx0] at h
     rw [div_le_div_iff₀ hx0 hlog]
     linarith
   have hM := LFunctions.abs_sum_primesLE_one_div_sub_log_log_sub_mertensConstant_le hx
   simp only [one_div, mertensConstant_rat] at hM
-  have hrel := sum_primesLE_neg_log_one_sub_inv_sub_inv_add_tail x
-  rw [sum_sub_distrib] at hrel
-  have hident : (∑ p ∈ Nat.primesLE ⌊x⌋₊, -Real.log (1 - (p : ℝ)⁻¹)) -
-      Real.log (Real.log x) - Real.eulerMascheroniConstant =
-      ((∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)⁻¹) - Real.log (Real.log x) - meisselMertensConstant) -
-        T := by
-    rw [meisselMertensConstant_def]
-    linarith
-  rw [hident, add_div]
+  rw [mertens_log_error_eq_sub_tail, add_div]
   refine (abs_sub _ _).trans (add_le_add hM ?_)
-  rwa [abs_of_nonneg hT0]
+  rwa [abs_of_nonneg (mertensPrimeTail_pos x).le]
 
 /-- **Logarithmic Euler-product form of Mertens's theorem, uniform on `[2, ∞)`.** There is an
 absolute constant `C` such that for every real `x ≥ 2`,
@@ -619,6 +696,33 @@ theorem prod_primesLE_one_sub_inv_eq_exp_neg_sum (N : ℕ) :
       Real.exp (-(∑ p ∈ Nat.primesLE N, -Real.log (1 - (p : ℝ)⁻¹))) := by
   rw [Real.exp_neg, ← prod_primesLE_one_sub_inv_inv_eq_exp_sum, ← prod_inv_distrib]
   simp
+
+/-- The normalized reciprocal Mertens product is the exponential of the negative
+reciprocal-prime error plus the positive quadratic tail. -/
+theorem mertens_normalized_product_eq_exp {x : ℝ} (hlog : 0 < Real.log x) :
+    (∏ p ∈ Nat.primesLE ⌊x⌋₊, (1 - (p : ℝ)⁻¹)) *
+        Real.exp Real.eulerMascheroniConstant * Real.log x =
+      Real.exp (-((∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)⁻¹) -
+        Real.log (Real.log x) - meisselMertensConstant) + mertensPrimeTail x) := by
+  conv_lhs =>
+    rw [prod_primesLE_one_sub_inv_eq_exp_neg_sum, ← Real.exp_log hlog, ← Real.exp_add,
+      ← Real.exp_add]
+  congr 1
+  linarith [mertens_log_error_eq_sub_tail x]
+
+/-- A bound for the reciprocal-prime error transfers to strict one-sided bounds for the
+normalized Mertens product, with the quadratic prime tail entering on the upper side. -/
+theorem mertens_normalized_product_mem_Ioo {x ε : ℝ} (hx : 1 < x)
+    (hε : |(∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)⁻¹) -
+      Real.log (Real.log x) - meisselMertensConstant| ≤ ε) :
+    (∏ p ∈ Nat.primesLE ⌊x⌋₊, (1 - (p : ℝ)⁻¹)) *
+        Real.exp Real.eulerMascheroniConstant * Real.log x ∈
+      Set.Ioo (Real.exp (-ε)) (Real.exp (ε + (x - 1)⁻¹)) := by
+  rw [mertens_normalized_product_eq_exp (Real.log_pos hx)]
+  obtain ⟨hlo, hhi⟩ := abs_le.mp hε
+  refine ⟨Real.exp_lt_exp.mpr ?_, Real.exp_lt_exp.mpr ?_⟩
+  · linarith [mertensPrimeTail_pos x]
+  · linarith [mertensPrimeTail_lt_inv_sub_one hx]
 
 /-- Shared uniform logarithmic Euler-product error bounds on `[2, ∞)`. -/
 private theorem exists_abs_sum_primesLE_neg_log_one_sub_inv_bounds :
@@ -826,5 +930,57 @@ theorem exists_pos_prod_primesLE_one_sub_inv_bounds :
   obtain ⟨c₁, c₂, hc₁, hc₂, h⟩ := exists_pos_prod_primesLE_filter_notMem_one_sub_inv_bounds ∅
   refine ⟨c₁, c₂, hc₁, hc₂, fun y hy ↦ ?_⟩
   simpa using h y hy
+
+/-! ### Partial Euler products below a natural cutoff -/
+
+/-- For a prime `p`, the Euler factor `1 - 1 / p` lies in `[1 / 2, 1]`. -/
+theorem _root_.Nat.Prime.one_sub_inv_mem_Icc {p : ℕ} (hp : p.Prime) :
+    1 - (p : ℝ)⁻¹ ∈ Set.Icc (1 / 2) 1 := by
+  have h2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
+  have hinv : (p : ℝ)⁻¹ ≤ 1 / 2 := by
+    rw [one_div]
+    exact inv_anti₀ two_pos h2
+  exact ⟨by linarith, sub_le_self 1 (by positivity)⟩
+
+/-- The partial Euler products `∏_{p < n} (1 - 1 / p)` are positive. -/
+theorem prod_primesBelow_one_sub_inv_pos (n : ℕ) :
+    0 < ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) :=
+  prod_pos fun p hp ↦ by linarith [(Nat.prime_of_mem_primesBelow hp).one_sub_inv_mem_Icc.1]
+
+/-- The partial Euler products `∏_{p < n} (1 - 1 / p)` decrease in `n`. -/
+theorem antitone_prod_primesBelow_one_sub_inv :
+    Antitone fun n : ℕ ↦ ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) := fun _ _ hmn ↦
+  prod_le_prod_of_subset_of_le_one₀ (Nat.primesBelow_mono hmn)
+    (fun p hp ↦ by linarith [(Nat.prime_of_mem_primesBelow hp).one_sub_inv_mem_Icc.1])
+    fun p hp _ ↦ (Nat.prime_of_mem_primesBelow hp).one_sub_inv_mem_Icc.2
+
+/-- Adding one more integer to the range at most halves the partial Euler product
+`∏_{p < n} (1 - 1 / p)`. -/
+theorem prod_primesBelow_one_sub_inv_le_two_mul (n : ℕ) :
+    ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) ≤
+      2 * ∏ p ∈ Nat.primesBelow (n + 1), (1 - (p : ℝ)⁻¹) := by
+  have hpos := (prod_primesBelow_one_sub_inv_pos n).le
+  rw [Nat.primesBelow_succ]
+  split_ifs with hn
+  · rw [prod_insert (Nat.notMem_primesBelow n)]
+    nlinarith [hn.one_sub_inv_mem_Icc.1]
+  · linarith
+
+/-- **Two-sided `1 / log y` comparison for the strict partial Euler product.** There exist
+positive constants `c₁, c₂` such that for all `y ≥ 2`,
+`c₁ / log y ≤ ∏_{p < ⌈y⌉₊} (1 - p⁻¹) ≤ c₂ / log y`. -/
+theorem exists_pos_prod_primesBelow_ceil_one_sub_inv_bounds :
+    ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ y : ℝ, 2 ≤ y →
+      c₁ / Real.log y ≤ ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) ∧
+        ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) ≤ c₂ / Real.log y := by
+  obtain ⟨c₁, c₂, hc₁, hc₂, hM⟩ := exists_pos_prod_primesLE_one_sub_inv_bounds
+  refine ⟨c₁, 2 * c₂, hc₁, by positivity, fun y hy ↦ ⟨(hM y hy).1.trans ?_, ?_⟩⟩
+  · rw [Nat.primesLE]
+    exact antitone_prod_primesBelow_one_sub_inv (Nat.ceil_le_floor_add_one y)
+  · rw [mul_div_assoc]
+    refine (prod_primesBelow_one_sub_inv_le_two_mul _).trans
+      (mul_le_mul_of_nonneg_left (le_trans ?_ (hM y hy).2) zero_le_two)
+    rw [Nat.primesLE]
+    exact antitone_prod_primesBelow_one_sub_inv (Nat.add_le_add_right (Nat.floor_le_ceil y) 1)
 
 end TauCeti

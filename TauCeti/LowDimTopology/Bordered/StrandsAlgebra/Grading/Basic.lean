@@ -118,7 +118,9 @@ product.
 * `TauCeti.StrandsAlgebra.mul_mem_gradedPart`, `TauCeti.StrandsAlgebra.one_mem_gradedPart`,
   `TauCeti.StrandsAlgebra.iSup_gradedPart`: the graded parts multiply according to the group law,
   contain the unit in degree `1`, and span the algebra; a strand diagram lies in the part of its
-  own grading only (`TauCeti.StrandsAlgebra.of_mem_gradedPart_iff`).
+  own grading only (`TauCeti.StrandsAlgebra.of_mem_gradedPart_iff`). Products of lists of
+  homogeneous elements have the product grading
+  (`TauCeti.StrandsAlgebra.list_prod_map_mem_gradedPart`).
 * `TauCeti.StrandsAlgebra.iSupIndep_gradedPart`, `TauCeti.StrandsAlgebra.isInternal_gradedPart`:
   the graded parts are independent, so over a ring the algebra is their internal direct sum.
 * `TauCeti.StrandsAlgebra.mem_gradedPartBy_iff_of_basis`: a linear isomorphism of strands algebras
@@ -379,6 +381,30 @@ theorem pow_boundary (g : StrandGradingGroup α) (n : ℕ) : (g ^ n).boundary = 
 theorem zpow_boundary (g : StrandGradingGroup α) (n : ℤ) : (g ^ n).boundary = n • g.boundary := by
   rw [boundary, boundary, ← FactorSet.rightHom_apply, map_zpow, FactorSet.rightHom_apply,
     toAdd_zpow]
+
+/-- The Maslov component of an integer power:
+`(gⁿ).maslov = n g.maslov + n (n - 1) / 2 L(∂g, ∂g)`. -/
+@[simp]
+theorem zpow_maslov (g : StrandGradingGroup α) (n : ℤ) :
+    (g ^ n).maslov = n * g.maslov + n * (n - 1) / 2 * linking g.boundary g.boundary := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih =>
+    simp only [zpow_add_one, mul_maslov, ih, zpow_boundary, map_zsmul, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
+    ring
+  | pred n ih =>
+    simp only [zpow_sub_one, mul_maslov, ih, inv_maslov, zpow_boundary, inv_boundary, map_zsmul,
+      map_neg, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
+    ring
+
+/-- The Maslov component of a power:
+`(gⁿ).maslov = n g.maslov + n (n - 1) / 2 L(∂g, ∂g)`. -/
+@[simp]
+theorem pow_maslov (g : StrandGradingGroup α) (n : ℕ) :
+    (g ^ n).maslov = n * g.maslov + n * (n - 1) / 2 * linking g.boundary g.boundary := by
+  simpa using zpow_maslov g n
 
 /-- The central element `λ = (1, 0)` of the grading group, the image of `1` under the inclusion
 of the Maslov component, which shifts the Maslov component by one. The differential of the
@@ -1199,6 +1225,16 @@ gradings `g` and `h` has grading `g * h`. -/
 theorem mul_mem_gradedPart {g h : StrandGradingGroup α} {x y : StrandsAlgebra R α}
     (hx : x ∈ gradedPart R g) (hy : y ∈ gradedPart R h) : x * y ∈ gradedPart R (g * h) :=
   mul_mem_gradedPartBy grading_trans hx hy
+
+/-- A product `x₁ ⋯ xₖ` of elements of gradings `g₁, …, gₖ` has grading `g₁ ⋯ gₖ`. -/
+theorem list_prod_map_mem_gradedPart {ι : Type*} (l : List ι) {f : ι → StrandsAlgebra R α}
+    {g : ι → StrandGradingGroup α} (h : ∀ i ∈ l, f i ∈ gradedPart R (g i)) :
+    (l.map f).prod ∈ gradedPart R (l.map g).prod := by
+  induction l with
+  | nil => simpa using one_mem_gradedPart
+  | cons i l ih =>
+    simpa using mul_mem_gradedPart (h i List.mem_cons_self)
+      (ih fun j hj ↦ h j (List.mem_cons_of_mem i hj))
 
 /-- Every element of the strands algebra is a sum of homogeneous elements. -/
 theorem iSup_gradedPart : ⨆ g : StrandGradingGroup α, gradedPart R g = ⊤ :=

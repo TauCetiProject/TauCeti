@@ -8,8 +8,11 @@ module
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -31,8 +34,16 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   random variable.
 * `ProbabilityTheory.HasLaw.cgf_eq`: a cumulant-generating function can be computed on the law of a
   random variable.
+* `ProbabilityTheory.HasLaw.mgf_comp` and `ProbabilityTheory.HasLaw.cgf_comp`: the same for a
+  real observable of a random variable with values in any measurable space.
+* `ProbabilityTheory.HasLaw.variance_comp`: the variance of a real observable of a random variable
+  can be computed on the law of the variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
+  `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
+* `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
+  random variable, `E (a + b X)² = a² + 2 a b E X + b² E X²`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
   moment-generating function of a nonnegative random variable that is not almost surely zero is
   strictly less than its value `μ.real Set.univ` at zero at every negative argument.
@@ -67,10 +78,19 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
+* `ProbabilityTheory.IndepFun.mgf_sub`: for independent `X` and `Y`,
+  `mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t)`.
 * `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
   remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
   `exp (E (exp (t * Y) - t * Y - 1))`.
+* `TauCeti.exp_mul_integral_le_mgf`: Jensen's inequality `exp (t E X) ≤ E exp (t X)` under a
+  probability measure.
+* `TauCeti.ofReal_exp_integral_le_lintegral_ofReal_exp`: its lower-integral form
+  `exp (E X) ≤ ∫⁻ exp X`, with no integrability assumption on `exp X`.
+* `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
+  right derivatives of the moment and cumulant generating functions at `0` are the mean, when
+  `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
 -/
 
 public section
@@ -91,6 +111,31 @@ theorem _root_.ProbabilityTheory.HasLaw.cgf_eq {ν : Measure ℝ} (hX : HasLaw X
     cgf X μ t = cgf id ν t := by
   rw [cgf, cgf, hX.mgf_eq]
 
+/-- The moment-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun mgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.mgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : mgf (f ∘ Y) μ t = mgf f ν t := by
+  rw [← mgf_map hY.aemeasurable (hY.map_eq ▸ (hf.const_mul t).exp.aestronglyMeasurable),
+    hY.map_eq]
+
+/-- The cumulant-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun cgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.cgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : cgf (f ∘ Y) μ t = cgf f ν t := by
+  rw [cgf, cgf, hY.mgf_comp hf]
+
+/-- The variance of a real observable of a random variable can be computed on the law of the
+variable. -/
+@[to_fun variance_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.variance_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν) :
+    Var[f ∘ Y; μ] = Var[f; ν] := by
+  rw [← variance_map (hY.map_eq ▸ hf) hY.aemeasurable, hY.map_eq]
+
 /-- The moment-generating function of any real-valued statistic equals `1` at zero if and only if
 the measure is a probability measure. -/
 theorem mgf_zero_eq_one_iff : mgf X μ 0 = 1 ↔ IsProbabilityMeasure μ := by
@@ -105,6 +150,26 @@ theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ 
 theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
+`x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
+theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure ℝ) (c : ℝ) (n : ℕ) :
+    ∫ x, x ^ n ∂(μ.map (c * ·)) = c ^ n * ∫ x, x ^ n ∂μ := by
+  rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop)]
+  simp [mul_pow, integral_const_mul]
+
+/-- **The second moment of an affine function** of a square-integrable random variable:
+`E (a + b X)² = a² + 2 a b E X + b² E X²`. -/
+theorem integral_add_mul_sq [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) (a b : ℝ) :
+    ∫ ω, (a + b * X ω) ^ 2 ∂μ = a ^ 2 + 2 * a * b * ∫ ω, X ω ∂μ + b ^ 2 * ∫ ω, X ω ^ 2 ∂μ := by
+  have h1 : Integrable X μ := hX.integrable one_le_two
+  have h2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
+  have hexp (ω : Ω) : (a + b * X ω) ^ 2 = a ^ 2 + (2 * a * b * X ω + b ^ 2 * X ω ^ 2) := by ring
+  have hi : Integrable (fun ω ↦ 2 * a * b * X ω + b ^ 2 * X ω ^ 2) μ :=
+    (h1.const_mul _).add (h2.const_mul _)
+  simp only [hexp, integral_add (integrable_const _) hi,
+    integral_add (h1.const_mul _) (h2.const_mul _), integral_const, integral_const_mul,
+    probReal_univ, smul_eq_mul, one_mul, add_assoc]
 
 /-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
 variable that is positive on a set of positive measure is, at every negative argument, strictly
@@ -317,6 +382,15 @@ theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} 
   have hsub : (fun ω ↦ X ω - c) = fun ω ↦ X ω + -c := funext fun ω ↦ sub_eq_add_neg _ _
   rw [hsub, mgf_add_const (-c), mul_comm, mul_neg]
 
+/-- The moment-generating function of the difference of two independent variables factors as
+`mgf X μ t * mgf Y μ (-t)`. -/
+theorem IndepFun.mgf_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X Y : Ω → ℝ}
+    {t : ℝ} (h : IndepFun X Y μ) (hX : AEStronglyMeasurable X μ)
+    (hY : AEStronglyMeasurable Y μ) :
+    mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t) := by
+  have hsub : (fun ω ↦ X ω - Y ω) = X + -Y := funext fun ω ↦ sub_eq_add_neg _ _
+  rw [hsub, h.neg_right.mgf_add' hX hY.neg, mgf_neg]
+
 end ProbabilityTheory
 
 namespace TauCeti
@@ -390,6 +464,100 @@ theorem mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one (hμ : μ Set.univ 
     _ = Real.exp a := by rw [← Real.exp_add, neg_add_cancel_left]
 
 end ExpRemainder
+
+section RightDerivative
+
+open Real Filter Set
+open scoped Topology
+
+/-- **Jensen's inequality** for the moment generating function: under a probability measure,
+`exp (t E X) ≤ E exp (t X)` for an integrable `X` with `exp (t X)` integrable. -/
+theorem exp_mul_integral_le_mgf [IsProbabilityMeasure μ] (hX : Integrable X μ) {t : ℝ}
+    (hexp : Integrable (fun ω ↦ exp (t * X ω)) μ) :
+    exp (t * ∫ ω, X ω ∂μ) ≤ mgf X μ t := by
+  rw [← integral_const_mul, mgf]
+  exact ConvexOn.map_integral_le convexOn_exp continuous_exp.continuousOn isClosed_univ
+    (Eventually.of_forall fun _ ↦ mem_univ _) (hX.const_mul t) hexp
+
+/-- **Jensen's inequality for the exponential, as a lower integral**: under a probability
+measure, `exp (E X) ≤ ∫⁻ exp X` for an integrable `X`, with no integrability assumption on
+`exp X` (the right side may be infinite). -/
+theorem ofReal_exp_integral_le_lintegral_ofReal_exp [IsProbabilityMeasure μ]
+    (hX : Integrable X μ) :
+    ENNReal.ofReal (exp (∫ ω, X ω ∂μ)) ≤ ∫⁻ ω, ENNReal.ofReal (exp (X ω)) ∂μ := by
+  by_cases htop : ∫⁻ ω, ENNReal.ofReal (exp (X ω)) ∂μ = ⊤
+  · rw [htop]
+    exact le_top
+  have hexp : Integrable (fun ω ↦ exp (X ω)) μ :=
+    (lintegral_ofReal_ne_top_iff_integrable
+      (continuous_exp.comp_aestronglyMeasurable hX.aestronglyMeasurable)
+      (.of_forall fun _ ↦ (exp_pos _).le)).mp htop
+  rw [← ofReal_integral_eq_lintegral_ofReal hexp (.of_forall fun _ ↦ (exp_pos _).le)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa only [mgf, one_mul] using
+    exp_mul_integral_le_mgf (t := 1) hX (by simpa only [one_mul] using hexp)
+
+/-- The right derivative of the moment generating function at `0` is the mean:
+`(E exp (t X) - 1) / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X`
+with `exp (t₀ X)` integrable for some `t₀ > 0`. Nothing is assumed for `t < 0`, so `0` need not
+lie in the interior of `integrableExpSet X μ`. -/
+theorem tendsto_mgf_sub_one_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X μ)
+    {t₀ : ℝ} (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ (mgf X μ t - 1) / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- Write the difference quotient as the integral of `F t = (exp (t X) - 1) / t`.
+  set F : ℝ → Ω → ℝ := fun t ω ↦ t⁻¹ * (exp (t * X ω) - 1) with hF
+  have hquot : ∀ᶠ t in 𝓝[>] (0 : ℝ), (mgf X μ t - 1) / t = ∫ ω, F t ω ∂μ := by
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    simp [hF, mgf, integral_sub (hint t ht) (integrable_const 1), integral_const_mul,
+      div_eq_inv_mul]
+  refine (tendsto_congr' hquot).2 <| tendsto_integral_filter_of_dominated_convergence
+    (fun ω ↦ |X ω| + t₀⁻¹ * |exp (t₀ * X ω) - 1|) ?_ ?_
+    (hX.abs.add ((hexp.sub (integrable_const 1)).abs.const_mul _)) ?_
+  · exact Eventually.of_forall fun t ↦
+      (((measurable_exp.comp_aemeasurable (hX.aemeasurable.const_mul t)).sub_const 1).const_mul
+        t⁻¹).aestronglyMeasurable
+  · -- For `t ∈ (0, t₀]`, `X ≤ F t ≤ F t₀` by convexity of `t ↦ exp (t X)`.
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    refine Eventually.of_forall fun ω ↦ ?_
+    have hlow : X ω ≤ F t ω := by
+      simp only [hF]
+      rw [← div_eq_inv_mul, le_div_iff₀ ht.1]
+      linarith [add_one_le_exp (t * X ω)]
+    have hup : F t ω ≤ t₀⁻¹ * (exp (t₀ * X ω) - 1) := by
+      -- Secant slopes from `0` of the convex function `s ↦ exp (s X ω)` increase.
+      have h := (convexOn_exp.comp_linearMap (LinearMap.mulRight ℝ (X ω))).secant_mono
+        (a := 0) trivial trivial trivial ht.1.ne' ht₀.ne' ht.2
+      simpa [hF, div_eq_inv_mul] using h
+    have habs : t₀⁻¹ * (exp (t₀ * X ω) - 1) ≤ t₀⁻¹ * |exp (t₀ * X ω) - 1| :=
+      mul_le_mul_of_nonneg_left (le_abs_self _) (inv_nonneg.2 ht₀.le)
+    have hnn : 0 ≤ t₀⁻¹ * |exp (t₀ * X ω) - 1| :=
+      mul_nonneg (inv_nonneg.2 ht₀.le) (abs_nonneg _)
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [neg_abs_le (X ω), abs_nonneg (X ω)]
+  · refine Eventually.of_forall fun ω ↦ ?_
+    have hd : HasDerivAt (fun t ↦ exp (t * X ω)) (X ω) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (X ω)).exp
+    simpa [hF] using hd.tendsto_slope_zero_right
+
+/-- The right derivative of the cumulant generating function at `0` is the mean:
+`cgf X μ t / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X` with
+`exp (t₀ X)` integrable for some `t₀ > 0`. -/
+theorem tendsto_cgf_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X μ) {t₀ : ℝ}
+    (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ cgf X μ t / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- `t E X ≤ cgf X μ t ≤ mgf X μ t - 1`, by Jensen and `log x ≤ x - 1`.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_mgf_sub_one_div_nhdsGT_zero hX ht₀ hexp) ?_ ?_ <;>
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+  · rw [le_div_iff₀ ht.1, cgf, mul_comm, ← log_exp (t * _)]
+    exact log_le_log (exp_pos _) (exp_mul_integral_le_mgf hX (hint t ht))
+  · exact div_le_div_of_nonneg_right (log_le_sub_one_of_pos (mgf_pos (hint t ht))) ht.1.le
+
+end RightDerivative
 
 end TauCeti
 

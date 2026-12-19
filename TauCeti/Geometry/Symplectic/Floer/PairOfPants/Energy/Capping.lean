@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Asymptotic
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy of the capping family at its capped asymptotic orbits
@@ -19,8 +21,8 @@ proved with the *capping families*: the negative plane with Hamiltonian `H_q` is
 input end `q ≠ ∞` of the pair of pants `S = ℂ ∖ {0, 1}` with Hamiltonians `H`, along a neck of
 length `L`, giving the perturbation
 `K_L = TauCeti.Floer.plumbedPerturbation (Pi.single ∞ H_q) H q L` of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping`. Its solutions are cylinders from the
-remaining input to the output, and the one-parameter family `L ↦ K_L` joins the product with the
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation`. Its solutions are cylinders
+from the remaining input to the output. The family `L ↦ K_L` joins the product with the
 unit, at the long-neck end, to cylinders counted like a continuation map. The support of the counts
 of this family, and the compactness of its moduli spaces below an action level, rest on an action
 bound and an energy cutoff uniform in `L`. This file writes the energy identity of `K_L` through the
@@ -63,7 +65,12 @@ every region
 from the bound `TauCeti.SmoothTwoForm.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le`
 for plumbed data), so both bounds hold for every neck length `L > 4` with the same constant. Along
 a map continuous on `S` the curvature is integrable over `S`
-(`TauCeti.SmoothTwoForm.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf`).
+(`TauCeti.SmoothTwoForm.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf`). For
+almost complex structures tamed by `ω` on a compact manifold, the energy density of a `C¹` Floer
+solution of `K_L` whose symplectic area density is integrable over `S` and whose loops along the
+three ends converge is integrable over `S`
+(`integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 The caps of the asymptotic orbits here are half-infinite: the cap classes of the orbits that they
 determine are not constructed in this file.
@@ -332,6 +339,51 @@ theorem
       (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le hq hH hHs
         hB hL u _)).1 hJ hfloer hΩ
   rwa [update_of_ne hq.symm] at h
+
+/-- **The energy density of the capping family is integrable.** Plumb the negative plane with
+Hamiltonian `H_q` into the input end `q ≠ ∞` of the pair of pants with period-one `C¹` Hamiltonians
+`H`, on a compact manifold with a nondegenerate two-form `ω`, along a neck of length `L > 4`. Let
+`u` be a `C¹` solution of the Floer equation `(du - X_{K_L})^{0,1} = 0` on `S`, for almost complex
+structures tamed by `ω`, whose symplectic area density is integrable over `S` and whose loops along
+the three ends converge. Then its energy density is integrable over `S`
+(`integrableOn_floerEnergyDensity_of_isComplexLinearMap`): the capped datum is `C¹` on `S × M` and
+`(update H q 0)_r(t) dt` beyond the height `L` of each end `r`. -/
+theorem integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto
+    [CompactSpace M] (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) (hL : 4 < L)
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hA : IntegrableOn (fun z ↦ ω.val (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      thricePuncturedSphereReal)
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+            (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+            (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
+    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
+    IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal :=
+  hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap (H := update H q 0) (T₀ := L)
+    (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
+    (fun r w x hw ↦
+      plumbedPerturbation_single_inf_eq_smul_endAngularForm hq (by linarith) r hw x)
+    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu
+    (by simp_rw [eval₂_mfderiv_stdComplexLine ω]; exact hA)
+    (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
+      hu.continuousOn)
+    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn
+      (forall_update_zero (P := fun f ↦ Continuous (uncurry f)) continuous_const
+        (fun r ↦ (hHs r).continuous) q) hγ₀ hγ₁ hγ) hJ hfloer
 
 end IsNondegenerate
 

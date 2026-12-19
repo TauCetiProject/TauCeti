@@ -61,8 +61,10 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `sum_ιMulti_apply_eq_two_smul_kahlerForm`: `∑ᵢ bᵢ ∧ J bᵢ = 2 ω` in every orthonormal basis.
 * `coe_kahlerForm`: `ω = (1/2) ∑ᵢ bᵢ ∧ J bᵢ` in the exterior algebra, for every orthonormal
   basis `b`.
+* `commute_kahlerForm`: `ω` is central in the exterior algebra, `ω ∧ x = x ∧ ω`.
 * `inner_apply_left`: an orthogonal `J` is skew-adjoint.
-* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`.
+* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`, so `⟪ω, v ∧ J v⟫ = ‖v‖²`
+  (`inner_kahlerForm_ιMulti_self`).
 * `twoVectorContraction_kahlerForm`: the contraction by `ω` is `J`, `v ⌟ ω = J v`.
 * `inner_kahlerForm_self`: `⟪ω, ω⟫ = dim V / 2`, so `‖ω‖² = 2` in dimension four
   (`norm_kahlerForm_sq_eq_two`) and `ω ≠ 0` on a nonzero space (`kahlerForm_ne_zero`).
@@ -162,6 +164,13 @@ theorem coe_kahlerForm (J : AlmostComplexStructure V) {ι : Type*} [Fintype ι]
     (J.sum_ιMulti_apply_eq_two_smul_kahlerForm b)
   simpa [ExteriorAlgebra.ιMulti_apply, smul_smul] using h.symm
 
+/-- **The Kähler two-vector is central in the exterior algebra**: being of even degree, `ω`
+commutes with every multivector, `ω ∧ x = x ∧ ω`. -/
+theorem commute_kahlerForm (J : AlmostComplexStructure V) (x : ExteriorAlgebra ℝ V) :
+    Commute (J.kahlerForm : ExteriorAlgebra ℝ V) x :=
+  Subalgebra.mem_center_iff.1 (TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even
+    J.kahlerForm.property even_two) x |>.symm
+
 /-! ### The derivation action of `J` on two-vectors -/
 
 /-- `D_J² (u ∧ w) = 2 (J u ∧ J w) - 2 (u ∧ w)`. -/
@@ -225,6 +234,12 @@ theorem inner_kahlerForm_ιMulti (u w : V) :
     ⟪J.kahlerForm, ιMulti ℝ 2 ![u, w]⟫ = ⟪J u, w⟫ := by
   rw [kahlerForm, real_inner_smul_left, inner_sum_ιMulti_apply hJ]
   ring
+
+/-- **The Kähler two-vector tames an orthogonal almost complex structure** with constant `1`:
+`⟪ω, v ∧ J v⟫ = ‖v‖²`. -/
+theorem inner_kahlerForm_ιMulti_self (v : V) :
+    ⟪J.kahlerForm, ιMulti ℝ 2 ![v, J v]⟫ = ‖v‖ ^ 2 := by
+  rw [inner_kahlerForm_ιMulti hJ, hJ, real_inner_self_eq_norm_sq]
 
 /-- **The contraction by the Kähler two-vector is `J`**: `v ⌟ ω = J v`. -/
 @[simp]
@@ -538,7 +553,7 @@ private theorem lieMap_lieMap_add_hodgeStar
     simp only [e.inner_eq_sum_repr, conj_trivial, Fin.sum_univ_four, Basis.toMatrix_apply,
       OrthonormalBasis.coe_toBasis_repr_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, map_neg,
-      Finsupp.neg_apply, PiLp.neg_apply, repr_apply h₀ h₂]
+      _root_.neg_apply, PiLp.neg_apply, repr_apply h₀ h₂]
     ring
   simpa only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
     LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, LinearMap.smulRight_apply,

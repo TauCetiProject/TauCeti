@@ -138,6 +138,34 @@ theorem disjointWeight_def [AddCommMonoid R] [CommMonoid R] [Fintype ι]
       ∑ᶠ P : {P : ∀ i, Path (a i) (b i) // IsVertexDisjoint P}, ∏ i, (P.val i).weight w := by
   rw [disjointWeight]
 
+/-- With finitely many families of paths, `disjointWeight` is the finite sum over the
+vertex-disjoint ones. -/
+theorem disjointWeight_eq_sum_filter [AddCommMonoid R] [CommMonoid R] [Fintype ι]
+    (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) [Fintype (∀ i, Path (a i) (b i))]
+    [DecidablePred (IsVertexDisjoint (a := a) (b := b))] :
+    disjointWeight w a b =
+      ∑ P : ∀ i, Path (a i) (b i) with IsVertexDisjoint P, ∏ i, (P i).weight w := by
+  rw [disjointWeight_def, finsum_eq_sum_of_fintype]
+  exact (Finset.sum_subtype _ (fun P ↦ by simp)
+    fun P : ∀ i, Path (a i) (b i) ↦ ∏ i, (P i).weight w).symm
+
+/-- Reindexing the sources and the sinks along an equivalence `e` does not change
+`disjointWeight`. -/
+theorem disjointWeight_comp_equiv [AddCommMonoid R] [CommMonoid R] [Fintype ι] [Fintype κ]
+    (w : ∀ {x y : V}, (x ⟶ y) → R) (e : κ ≃ ι) (a b : ι → V) :
+    disjointWeight w (a ∘ e) (b ∘ e) = disjointWeight w a b := by
+  let E := Equiv.piCongrLeft (fun i ↦ Path (a i) (b i)) e
+  have hE (P : ∀ k, Path (a (e k)) (b (e k))) (k : κ) : E P (e k) = P k :=
+    Equiv.piCongrLeft_apply_apply (fun i ↦ Path (a i) (b i)) e P k
+  have hdisj (P : ∀ k, Path (a (e k)) (b (e k))) : IsVertexDisjoint P ↔ IsVertexDisjoint (E P) := by
+    rw [isVertexDisjoint_iff, isVertexDisjoint_iff,
+      ← e.bijective.pairwise_comp_iff (r := fun i j ↦ (E P i).vertices.Disjoint (E P j).vertices)]
+    simp only [Pairwise, Function.onFun_apply, hE]
+  rw [disjointWeight_def, disjointWeight_def, ← finsum_comp_equiv (E.subtypeEquiv hdisj)]
+  refine finsum_congr fun P ↦ ?_
+  rw [Equiv.subtypeEquiv_apply, ← e.prod_comp]
+  exact Finset.prod_congr rfl fun k _ ↦ congrArg (fun p ↦ p.weight w) (hE P.val k).symm
+
 /-- With no indices, only the empty family contributes to `disjointWeight`, with weight one. -/
 @[simp] theorem disjointWeight_of_isEmpty [AddCommMonoid R] [CommMonoid R] [Fintype ι]
     [IsEmpty ι] (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) :

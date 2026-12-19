@@ -12,10 +12,12 @@ import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Inverse-argument expansions in Gauss hypergeometric polynomials
@@ -42,7 +44,7 @@ is a nonpositive integer. Meanwhile, the exterior condition `max ‖z₀‖ ‖z
 and keeps `z⁻¹` off `[1, ∞)`.
 
 Building on the terminating-polynomial API in
-`TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic` and
+`TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss` and
 `Complex.eulerIntegral_neg_natCast` in
 `TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic`, this file proves that for
 any `z₀ ≠ 0` and all complex parameters `a`, `b`, `c`, the DLMF 15.15.1 series converges absolutely
@@ -130,9 +132,8 @@ private theorem hasSum_eulerKernel_inv (a : ℂ) {z z₀ : ℂ} (hz₀ : z₀ �
     TauCeti.one_sub_div_mul_one_sub_mul_inv_one_sub_div hz_ne hz₀ hzz₀ (t : ℂ)
   rw [← hprod, TauCeti.mul_cpow_of_re_pos hw₁_re hw₂_re (-a), cpow_neg w₁ a,
     ← mul_assoc, mul_inv_cancel₀ hw₁a_ne, one_mul]
-  have hbin := TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a) hvt_lt
-  rw [one_div, ← cpow_neg] at hbin
-  refine hbin.congr_fun fun s => ?_
+  refine (TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := a) hvt_lt).congr_fun
+    fun s => ?_
   rw [TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
   dsimp only [vt]
   ring
@@ -575,9 +576,9 @@ private theorem hasSum_doubleSeriesTerm (a b c : ℂ) {z z₀ : ℂ} (hz₀ : z�
   have hfib_k (k : ℕ) : HasSum (fun m : ℕ => doubleSeriesTerm a b c z₀ u (k, m))
       ((1 - u) ^ (-a) * ((ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval b /
         (k ! * Gamma (c + k)) * (z⁻¹) ^ k)) := by
-    have hbin := TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a + k) hu_lt
-    simp_rw [TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, inv_mul_eq_div,
-      one_div, ← cpow_neg] at hbin
+    have hbin := TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := a + k) hu_lt
+    simp_rw [TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, inv_mul_eq_div]
+      at hbin
     have hzinv : z⁻¹ = -z₀⁻¹ * u * (1 - u)⁻¹ :=
       TauCeti.inv_eq_neg_inv_mul_inv_one_sub_div_mul hz₀ hzz₀
     have hcpow : (1 - u) ^ (-(a + k)) = (1 - u) ^ (-a) * ((1 - u)⁻¹) ^ k := by

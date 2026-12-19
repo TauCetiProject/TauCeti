@@ -23,10 +23,11 @@ chart.
 
 Let `Q : W × W' → W₂` be a smooth fibrewise bilinear map of vector bundles, a smooth section of
 `Hom(W, Hom(W', W₂))`, and `u`, `v` locally integrable sections of `W` and `W'`. If the
-distributional sections of `u` and `v` (`TauCeti.BundleDistribution.ofSection`) are `H^{k,p}` near
-`x`, with `1 < p` and `k p > n`, then so is the distributional section of `y ↦ Q y (u y) (v y)`
-(`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin`). The same holds on the `L²`
-scale for every real order `s` with `n < 2 s`
+distributional sections of `u` and `v` (`TauCeti.BundleDistribution.ofSection`) are `H^{s,p}` near
+`x`, with `1 < p` and `s p > n`, then so is the distributional section of
+`y ↦ Q y (u y) (v y)`
+(`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul`). The same
+holds on the `L²` scale for every real order `s` with `n < 2 s`
 (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul`). If
 they are `L^p` and `L^q` near `x` with `p, q < ∞`, then it is `L^r` near `x` for
 `1 / r = 1 / p + 1 / q`, provided `1 < r`
@@ -152,43 +153,37 @@ private theorem isLocallyMemSobolevAt_ofSection_bilin_of {p q r : ℝ≥0∞} [F
   rw [isLocallyMemSobolevAt_ofSection_iff hq hq_top hv hc hcs hct' hcα hx] at hvx
   rw [isLocallyMemSobolevAt_ofSection_iff hr hr_top hQ hc hcs hct₂ hcα hx]
   intro w
-  -- At a point `z` of the chart target, `y = c⁻¹ z` lies in the chart source at `x` and in the
-  -- base sets of `W`, `W'` and `W₂` at `x`.
-  have hz (z : E) (hz : z ∈ c.target) :
-      (extChartAt I x).symm z ∈ (chartAt H x).source ∩ ((trivializationAt G W x).baseSet ∩
-        ((trivializationAt G' W' x).baseSet ∩ (trivializationAt G₂ W₂ x).baseSet)) ∧
-      extChartAt I x ((extChartAt I x).symm z) = z := by
-    rw [← symm_eq_extChartAt_symm c hct hcα hz, ← hcα _ (c.map_target hz), c.right_inv hz]
-    have h₁ := source_subset_of_subset_baseSet c hct (c.map_target hz)
-    exact ⟨⟨h₁.1, h₁.2, (source_subset_of_subset_baseSet c hct' (c.map_target hz)).2,
-      (source_subset_of_subset_baseSet c hct₂ (c.map_target hz)).2⟩, rfl⟩
+  -- The three coordinate representatives share the chart target.
+  have ht := c.toPartialEquiv.target_subset_inter_preimage_baseSet
+    (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα
+  have ht' := c.toPartialEquiv.target_subset_inter_preimage_baseSet
+    (hct'.trans (baseSet_trivializationAt_dualDensity _).le) hcα
+  have ht₂ := c.toPartialEquiv.target_subset_inter_preimage_baseSet
+    (hct₂.trans (baseSet_trivializationAt_dualDensity _).le) hcα
   -- The real components of the reading of `Q (u, v)` are those of the bilinear forms `g`.
   let g z := (ContinuousLinearMap.compL ℝ G' G₂ ℝ w).comp
     (FirstJetBundle.localRep I (G →L[ℝ] G' →L[ℝ] G₂) (fun y ↦ Q y) x z)
   have hg : ContDiffOn ℝ ∞ g c.target := fun z hzc ↦ by
-    obtain ⟨⟨hC, hW, hW', hW₂⟩, hzz⟩ := hz z hzc
+    obtain ⟨hz, hW⟩ := ht hzc
     have h := FirstJetBundle.contDiffAt_localRep I (G →L[ℝ] G' →L[ℝ] G₂) (Q.contMDiff _)
       ((FirstJetBundle.mem_baseSet_iff _ _).2 ⟨by
         rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet]
-        exact ⟨hW, hW', hW₂⟩, hC⟩)
-    rw [hzz] at h
+        exact ⟨hW, (ht' hzc).2, (ht₂ hzc).2⟩, extChartAt_symm_mem_chart_source hz⟩)
+    rw [(extChartAt I x).right_inv hz] at h
     exact (contDiffAt_const.clm_comp h).contDiffWithinAt
-  have hread : ∀ z ∈ c.target,
-      (w (FirstJetBundle.localRep I G₂ (fun y ↦ Q y (u y) (v y)) x z) : ℂ) =
-        (g z (FirstJetBundle.localRep I G u x z) (FirstJetBundle.localRep I G' v x z) : ℂ) := by
+  have hread : EqOn
+      (fun z ↦ (w (FirstJetBundle.localRep I G₂ (fun y ↦ Q y (u y) (v y)) x z) : ℂ))
+      (fun z ↦ (g z (FirstJetBundle.localRep I G u x z)
+        (FirstJetBundle.localRep I G' v x z) : ℂ)) c.target := by
     intro z hzc
-    obtain ⟨⟨-, hW, hW', hW₂⟩, -⟩ := hz z hzc
-    rw [← FirstJetBundle.localRep_apply_localRep (fun y ↦ Q y (u y)) v hW' hW₂,
-      ← FirstJetBundle.localRep_apply_localRep (fun y ↦ Q y) u hW
-        (by rw [hom_trivializationAt_baseSet]; exact ⟨hW', hW₂⟩)]
+    dsimp only
+    rw [← FirstJetBundle.localRep_apply_localRep (fun y ↦ Q y (u y)) v (ht' hzc).2 (ht₂ hzc).2,
+      ← FirstJetBundle.localRep_apply_localRep (fun y ↦ Q y) u (ht hzc).2
+        (by rw [hom_trivializationAt_baseSet]; exact ⟨(ht' hzc).2, (ht₂ hzc).2⟩)]
     simp [g]
-  have hae : (fun z ↦ (w (FirstJetBundle.localRep I G₂ (fun y ↦ Q y (u y) (v y)) x z) : ℂ))
-      =ᵐ[volume.restrict c.target] fun z ↦
-        (g z (FirstJetBundle.localRep I G u x z) (FirstJetBundle.localRep I G' v x z) : ℂ) :=
-    (ae_restrict_iff' c.open_target.measurableSet).2 (ae_of_all _ hread)
-  rw [Distribution.ofFun_congr_ae hae]
-  exact hmul _ _ _ g (c x) ((hu.locallyIntegrableOn_target c hct hcα).of_isAddHaarMeasure volume)
-    ((hv.locallyIntegrableOn_target c hct' hcα).of_isAddHaarMeasure volume) hg hux hvx
+  rw [Distribution.ofFun_congr_ae (hread.aeEq_restrict c.open_target.measurableSet)]
+  exact hmul _ _ _ g (c x) (((hu.locallyIntegrableOn x).mono_set ht).of_isAddHaarMeasure volume)
+    (((hv.locallyIntegrableOn x).mono_set ht').of_isAddHaarMeasure volume) hg hux hvx
 
 /-- **Products of locally `Lᵖ` sections** (Hölder's inequality). Let `Q : W × W' → W₂` be a smooth
 fibrewise bilinear map, and let `1 < r`, `p, q < ∞` with `1 / r = 1 / p + 1 / q`. If the
@@ -210,23 +205,24 @@ theorem isLocallyMemSobolevAt_ofSection_bilin_zero {p q r : ℝ≥0∞} [Fact (1
     (fun _ _ _ _ _ ha hb hg ha' hb' ↦
       Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero ha hb hg ha' hb') Q hu hv hux hvx
 
-/-- **Products of locally `H^{k,p}` sections above the critical exponent.** Let `Q : W × W' → W₂`
-be a smooth fibrewise bilinear map, `1 < p < ∞` and `k` an integer with `k p > n`, where `n` is the
-dimension of `M`. If the distributional sections of the locally integrable sections `u` of
-`W` and `v` of `W'` are `H^{k,p}` near `x`, then so is the distributional section of
-`y ↦ Q y (u y) (v y)`. -/
-theorem isLocallyMemSobolevAt_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
-    {k : ℕ} (hkp : (finrank ℝ E : ℝ) < k * p)
+/-- **Products of locally `H^{s,p}` sections of real order above the critical exponent.** Let
+`Q : W × W' → W₂` be a smooth fibrewise bilinear map, `1 < p < ∞` and `s` a real order with
+`s p > n`, where `n` is the dimension of `M`. If the distributional sections of the locally
+integrable sections `u` of `W` and `v` of `W'` are `H^{s,p}` near `x`, then so is the
+distributional section of `y ↦ Q y (u y) (v y)`. -/
+theorem isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul {p : ℝ≥0}
+    [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p) {s : ℝ} (hsp : (finrank ℝ E : ℝ) < s * p)
     (Q : Cₛ^∞⟮I; G →L[ℝ] G' →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W' x →L[ℝ] W₂ x⟯)
     {u : (x : M) → W x} {v : (x : M) → W' x} (hu : LocallyIntegrableSection I G u)
     (hv : LocallyIntegrableSection I G' v) {x : M}
-    (hux : IsLocallyMemSobolevAt k p (ofSection I G u) x)
-    (hvx : IsLocallyMemSobolevAt k p (ofSection I G' v) x) :
-    IsLocallyMemSobolevAt k p (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x :=
+    (hux : IsLocallyMemSobolevAt s p (ofSection I G u) x)
+    (hvx : IsLocallyMemSobolevAt s p (ofSection I G' v) x) :
+    IsLocallyMemSobolevAt s p (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x :=
   have hp' : 1 < (p : ℝ≥0∞) := by exact_mod_cast hp
   isLocallyMemSobolevAt_ofSection_bilin_of hp' ENNReal.coe_ne_top hp' ENNReal.coe_ne_top hp'
     ENNReal.coe_ne_top (fun _ _ _ _ _ ha hb hg ha' hb' ↦
-      Distribution.isLocallyMemSobolevAt_ofFun_bilin hp hkp ha hb hg ha' hb') Q hu hv hux hvx
+      Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_mul hp hsp ha hb hg ha' hb')
+    Q hu hv hux hvx
 
 /-- **Products of locally `H^s` sections above half the dimension.** Let `Q : W × W' → W₂` be a
 smooth fibrewise bilinear map and `n < 2 s`, where `n` is the dimension of `M`, for a real order

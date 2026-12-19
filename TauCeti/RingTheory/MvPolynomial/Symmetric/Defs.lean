@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 
 /-!
@@ -17,10 +18,14 @@ variables `X` and `Y` fixes `f`, which this file records coefficientwise.
 
 ## Main results
 
+* `MvPolynomial.symmetricSubalgebra_map_renameEquiv`: renaming variables by an equivalence
+  carries the symmetric subalgebra onto the symmetric subalgebra in the new variables.
 * `MvPolynomial.IsSymmetric.eval₂_comp_perm`: a symmetric polynomial takes the same value at `x`
   and at `x ∘ e` for every permutation `e` of the variables, along any ring homomorphism.
 * `MvPolynomial.IsSymmetric.coeff_single_add_single`: the coefficient of `XⁱYʲ` in a symmetric
   polynomial equals that of `XʲYⁱ`, for any two variables `X` and `Y`.
+* `MvPolynomial.IsSymmetric.expand`: the substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n`
+  preserves symmetry.
 -/
 
 public section
@@ -28,6 +33,19 @@ public section
 namespace MvPolynomial
 
 variable {R : Type*} [CommSemiring R]
+
+/-- Renaming variables by an equivalence carries the symmetric subalgebra onto the
+symmetric subalgebra in the new variables. -/
+theorem symmetricSubalgebra_map_renameEquiv (R : Type*) [CommSemiring R]
+    {σ τ : Type*} (e : σ ≃ τ) :
+    (symmetricSubalgebra σ R).map (renameEquiv R e).toAlgHom =
+      symmetricSubalgebra τ R := by
+  ext p
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    exact hq.rename e
+  · intro hp
+    exact ⟨rename e.symm p, hp.rename _, by simp⟩
 
 /-- A symmetric polynomial is invariant under permutations of the coordinates of the point of
 evaluation, along any ring homomorphism `g`: `f(x ∘ e) = f(x)`. -/
@@ -47,5 +65,11 @@ theorem IsSymmetric.coeff_single_add_single {ι : Type*} {f : MvPolynomial ι R}
     (Finsupp.single a j + Finsupp.single b i)
   rwa [hs (Equiv.swap a b), Finsupp.mapDomain_add, Finsupp.mapDomain_single,
     Finsupp.mapDomain_single, Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm] at h
+
+/-- The substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a symmetric polynomial to a
+symmetric polynomial, since it commutes with permuting the variables. -/
+theorem IsSymmetric.expand {σ : Type*} {f : MvPolynomial σ R} (hf : f.IsSymmetric) (n : ℕ) :
+    (expand n f).IsSymmetric :=
+  fun e => by rw [rename_expand, hf e]
 
 end MvPolynomial

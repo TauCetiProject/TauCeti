@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Fibration
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Section
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
@@ -153,7 +153,9 @@ theorem isClosedLatticeFamily_periodLatticeFamily :
     have hab := (hloc b (hUsub hb).2).contMDiffAt.mdifferentiableAt (by simp)
     funext i
     refine ContinuousLinearMap.ext fun v ↦ ?_
-    rw [degreeOneEquiv_developingForm_apply, ← mvfderiv_apply_eq_mfderiv_apply, hGa.mvfderiv_eq,
+    rw [degreeOneEquiv_developingForm_apply, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply,
+      hGa.mvfderiv_eq,
       mvfderiv_apply_apply hab v i, smul_apply, smul_eq_mul]
   have hli (b : B) (hb : b ∈ U) :
       LinearIndependent ℝ fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) := by

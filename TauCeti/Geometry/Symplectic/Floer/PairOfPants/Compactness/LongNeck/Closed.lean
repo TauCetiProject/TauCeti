@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capped
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -55,7 +56,8 @@ namespace `TauCeti.SmoothTwoForm`) bounds the Floer energy of a solution of symp
 `A` by `A + 2 (B₀ + B₁ + B_∞)` for `|H_q| ≤ B_q`, uniformly in `R`, so the energy of each piece is
 bounded uniformly in `R`. The structures read in the charts of `M` are `C²` because the end
 structures are (`TauCeti.SmoothTwoForm.Compatible.contMDiff_cappedAlmostComplex`,
-`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`). As in
+`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`; see
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Chart`). As in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding, with
 the limit structures uniformly tame with respect to `e` and the pushforwards through `e` of the
@@ -75,10 +77,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation`: the Floer equation and the
   energy density on the truncation `S_T` of the pair of pants are those of the pair-of-pants
   perturbation.
-* `Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex`: the capped structures of a
-  fixed neck length are `C²` in the charts of `M`.
-* `Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex`: so is the pair-of-pants
-  structure, on the pair of pants.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -324,60 +322,6 @@ theorem floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (ω : 
   have hK := cappedComparisonPerturbation_eq_pairOfPantsPerturbation_of_mem_truncation H hR hRT hz
   exact ω.floerEnergyDensity_congr_perturbation u (by rw [hK]) (by rw [hK])
 
-/-- **The capped structures are `C²` in the charts of `M`.** The capped structures with cutoff
-parameter `1` and a fixed neck length `L`, read in the chart at every point of `M`, are `C²` on the
-whole plane chart `ℝ × ℝ`, for period-one end structures which are `C²` on `ℝ × M`. -/
-theorem Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex {ω : SmoothTwoForm I M}
-    {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
-    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
-    (hJp : ∀ q, Periodic (J q) 1)
-    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2)))
-    (L : ℝ) (α : M) :
-    ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z ↦
-        (h₀.cappedAlmostComplex J hJ 1 L (equivRealProdCLM.symm z)).almostComplexStructureAt)
-      (univ ×ˢ (extChartAt I α).target) :=
-  contDiffOn_almostComplexInChartAt_almostComplexStructureAt
-    (J := fun z ↦ h₀.cappedAlmostComplex J hJ 1 L (equivRealProdCLM.symm z))
-    (fun z _ x ↦ (h₀.contMDiff_cappedAlmostComplex J hJ hJp hJs contMDiff_const contMDiff_const
-      ((equivRealProdCLM.symm.contDiff.contMDiff).comp contMDiff_fst) contMDiff_snd) (z, x)) α
-
-/-- **The pair-of-pants structure is `C²` in the charts of `M`.** A family of structures on the
-plane chart which agrees on the pair of pants `S` with the pair-of-pants structure
-`TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ`, read in the chart at every
-point of `M`, is `C²` on `S` times the chart target, for period-one end structures which are `C²` on
-`ℝ × M`. Near each point of `S` it is a capped structure of a fixed neck length
-(`TauCeti.SmoothTwoForm.Compatible.cappedAlmostComplex_eq_pairOfPantsAlmostComplex`). -/
-theorem Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex
-    {ω : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
-    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
-    (hJp : ∀ q, Periodic (J q) 1)
-    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2)))
-    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ' : ∀ z (hz : z ∈ thricePuncturedSphereReal), J' z =
-      (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt)
-    (α : M) :
-    ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) := by
-  refine contDiffOn_of_locally_contDiffOn fun p hp ↦ ?_
-  obtain ⟨T, hT⟩ := exists_subset_interior_truncation (C := {equivRealProdCLM.symm p.1})
-    isCompact_singleton (singleton_subset_iff.2 hp.1)
-  refine ⟨(equivRealProdCLM.symm ⁻¹' interior (truncation T)) ×ˢ univ,
-    (isOpen_interior.preimage equivRealProdCLM.symm.continuous).prod isOpen_univ,
-    ⟨hT rfl, mem_univ _⟩, ?_⟩
-  refine ((h₀.contDiffOn_almostComplexInChartAt_cappedAlmostComplex hJ hJp hJs T α).mono
-    fun q (hq : q ∈ (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) ∩
-      (equivRealProdCLM.symm ⁻¹' interior (truncation T)) ×ˢ univ) ↦
-        ⟨mem_univ _, hq.1.2⟩).congr fun q hq ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  rw [almostComplexInChartAt_apply, almostComplexInChartAt_apply, hJ' q.1 hq.1.1,
-    h₀.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation J hJ
-      (w := ⟨equivRealProdCLM.symm q.1, hq.1.1⟩) (interior_subset hq.2.1)]
-
 end TauCeti.SmoothTwoForm
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
@@ -402,8 +346,8 @@ pushforwards through `e` of the Hamiltonian vector fields of the two components 
 pair-of-pants perturbation be at most `L`. There is a threshold `δ > 0` with the following
 property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M`
 solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the
-comparison family, with `Rₖ ≥ 2` and `T ≤ Rₖ + 1`, integrable energy density and curvature term,
-and symplectic area `∫ u^* ω ≤ A`, and let `Ω ⊆ D` be open. Then there are a subsequence `φ` and
+comparison family, with `Rₖ ≥ 2` and `T ≤ Rₖ + 1`, integrable symplectic area density and
+area `∫ u^* ω ≤ A`, and let `Ω ⊆ D` be open. Then there are a subsequence `φ` and
 a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` such that, along `φ`, every disc about a
 point of `Z` eventually carries Floer energy at least `δ` for the pair-of-pants perturbation, the
 energy densities are uniformly bounded on every compact subset of `Ω \ Z`, and the solutions
@@ -442,14 +386,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -483,7 +422,7 @@ theorem
       (contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x Complex.I).of_le (by norm_num))
     (fun z _ x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 T _) x)
     hc hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩT hR2 hRT hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩT hR2 hRT hu hfl hA harea ↦ ?_⟩
   -- The Floer energy over `Ω` is at most `A + 2 (B₀ + B₁ + B_∞)`.
   have hE (k : ℕ) : ∫ z in Ω, ω.floerEnergyDensity
       (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
@@ -495,7 +434,10 @@ theorem
     exact hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB (by linarith [hR2 k]) ((hu k).of_le (by norm_num))
       (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
-      (hfl k) (hint k) (hcurv k) (harea k) Ω
+      (hfl k) (hA k) (harea k) Ω
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   exact hconv hΩ hΩT (fun k ↦ (hu k).contMDiffOn)
     (fun k z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation
       h₀ (hR2 k) (hRT k) (hDT (hΩT hz)) (hfl k z))
@@ -515,7 +457,7 @@ of the datum `TauCeti.Floer.cappedPerturbation 1 0 H` with no neck be at most `L
 threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps of the plane chart
 `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
 `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the comparison family, with
-`Rₖ ≥ 2`, integrable energy density and curvature term, and symplectic area `∫ u^* ω ≤ A`. Read them
+`Rₖ ≥ 2`, integrable symplectic area density and area `∫ u^* ω ≤ A`. Read them
 beyond the necks of length `Rₖ - 1` through the translations
 `χₖ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (Rₖ - 1)` along the end `q`. Let `Ω ⊆ D` be
 open, made of points that are the center `c_q` of the end `q`, its pole for an input end, or have
@@ -556,14 +498,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -602,7 +539,7 @@ theorem
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I))
     (fun z _ x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 0 _) x)
     hc hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hΩq hR2 hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hΩq hR2 hu hfl hA harea ↦ ?_⟩
   have hud (k : ℕ) (z : ℝ × ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u k) z :=
     ((hu k).mdifferentiable (by norm_num)) z
   have hχ (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k ∘ realChart (q.endShift (R k - 1))) :=
@@ -617,7 +554,7 @@ theorem
     exact hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH hHs1 hB
       (by linarith [hR2 k]) ((hu k).of_le (by norm_num))
       (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
-      (hfl k) (hint k) (hcurv k) (harea k) _
+      (hfl k) (hA k) (harea k) _
   -- The energy density of the translated map is continuous, so integrable on the compact `D`.
   have hint0 (k : ℕ) : IntegrableOn (ω.floerEnergyDensity
       (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
@@ -646,7 +583,7 @@ be at most `L`: the pair-of-pants perturbation on `D₀`, and the datum
 `TauCeti.Floer.cappedPerturbation 1 0 H` with no neck on each `D_q`. There is a threshold `δ > 0`
 with the following property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the
 three-pole sphere into `M` solving the Floer equation of the comparison family at parameters
-`Rₖ ≥ 2` with `T ≤ Rₖ + 1`, with integrable energy density and curvature term, and symplectic area
+`Rₖ ≥ 2` with `T ≤ Rₖ + 1`, with integrable symplectic area density and area
 `∫ u^* ω ≤ A`. Let `Ω ⊆ D₀` be open, and for each end `q` let `Ω'_q ⊆ D_q` be
 open, made of points that are the center `c_q` of the end `q`, its pole for an input end, or have
 signed longitudinal coordinate at least `2` on it. Then along a single subsequence `φ` the maps
@@ -699,14 +636,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -731,26 +663,26 @@ theorem
       hω h₀ hJ hJp hJs hH hHs hB q (hD q) he he_inj hc (hJc q) (hLs q) (hLt q)
   set δ := min δc (min (δp .zero) (min (δp .one) (δp .inf)))
   refine ⟨δ, lt_min hδc (lt_min (hδp _) (lt_min (hδp _) (hδp _))),
-    fun Ω Ω' R u A hΩ hΩT hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hint hcurv harea ↦ ?_⟩
+    fun Ω Ω' R u A hΩ hΩT hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hA harea ↦ ?_⟩
   have hcard {δ' : ℝ} (hδ' : δ ≤ δ') {Z₀ : Finset (ℝ × ℝ)} (h : Z₀.card * δ' ≤ A + 2 * ∑ q, B q) :
       Z₀.card * δ ≤ A + 2 * ∑ q, B q :=
     (mul_le_mul_of_nonneg_left hδ' (Nat.cast_nonneg _)).trans h
   -- Compactness on the pair of pants, then on the caps of the three PSS planes along further
   -- subsequences.
   obtain ⟨φ₀, hφ₀, Z, hZ, hZE, -, -, v, hvc, hv, hvp⟩ :=
-    hcore hΩ hΩT hR2 hRT hu hfl hint hcurv harea
+    hcore hΩ hΩT hR2 hRT hu hfl hA harea
   obtain ⟨φ₁, hφ₁, Z₀, hZ₀, hZ₀E, -, -, v₀, hv₀c, hv₀, hv₀p⟩ :=
     hplane .zero (hΩ' .zero) (hΩ'D .zero) (hΩ'q .zero) (fun k ↦ hR2 (φ₀ k))
-      (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) (fun k ↦ hint (φ₀ k)) (fun k ↦ hcurv (φ₀ k))
+      (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) (fun k ↦ hA (φ₀ k))
       (fun k ↦ harea (φ₀ k))
   obtain ⟨φ₂, hφ₂, Z₁, hZ₁, hZ₁E, -, -, v₁, hv₁c, hv₁, hv₁p⟩ :=
     hplane .one (hΩ' .one) (hΩ'D .one) (hΩ'q .one) (fun k ↦ hR2 (φ₀ (φ₁ k)))
-      (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) (fun k ↦ hint (φ₀ (φ₁ k)))
-      (fun k ↦ hcurv (φ₀ (φ₁ k))) (fun k ↦ harea (φ₀ (φ₁ k)))
+      (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) (fun k ↦ hA (φ₀ (φ₁ k)))
+      (fun k ↦ harea (φ₀ (φ₁ k)))
   obtain ⟨φ₃, hφ₃, Z₂, hZ₂, hZ₂E, -, -, v₂, hv₂c, hv₂, hv₂p⟩ :=
     hplane .inf (hΩ' .inf) (hΩ'D .inf) (hΩ'q .inf) (fun k ↦ hR2 (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ hu (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hfl (φ₀ (φ₁ (φ₂ k))))
-      (fun k ↦ hint (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hcurv (φ₀ (φ₁ (φ₂ k))))
+      (fun k ↦ hA (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ harea (φ₀ (φ₁ (φ₂ k))))
   have h₁₂₃ := (hφ₁.comp (hφ₂.comp hφ₃)).tendsto_atTop
   have h₂₃ := (hφ₂.comp hφ₃).tendsto_atTop

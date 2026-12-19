@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Ring
 import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
-import TauCeti.RingTheory.PowerSeries.AdicHom
+import TauCeti.RingTheory.PowerSeries.Adic.Hom
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!

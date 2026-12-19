@@ -370,6 +370,12 @@ lemma isZero_filtrationFunctor_obj_bot : IsZero ((filtrationFunctor F hF).obj �
   rw [filtrationFunctor_obj, filtrationEInt_bot]
   exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
 
+/-- The object at `q` of the functor of a filtration vanishes when the piece `F_q` is `⊥`. -/
+lemma isZero_filtrationFunctor_obj_coe_of_eq_bot {q : ℤ} (hq : F q = ⊥) :
+    IsZero ((filtrationFunctor F hF).obj (q : EInt)) := by
+  rw [filtrationFunctor_obj_coe, hq]
+  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
+
 /-- The maps `F_⊥ ⟶ F_a` of the functor of a filtration vanish, their source being zero. -/
 lemma filtrationFunctor_map_bot (a : EInt) :
     (filtrationFunctor F hF).map (homOfLE (bot_le : (⊥ : EInt) ≤ a)) = 0 :=
@@ -470,6 +476,15 @@ lemma coe_le_coe_of_eq_add_one {i₁ i₂ q : ℤ} (hi₁ : i₁ = q) (hi₂ : i
 /-- The morphism `a ⟶ b` of `EInt` between integers `a ≤ b`. -/
 abbrev _root_.TauCeti.eIntHomOfLE {a b : ℤ} (h : a ≤ b) : (a : EInt) ⟶ (b : EInt) :=
   homOfLE (WithBotTop.coe_le_coe.mpr h)
+
+/-- A functor out of `EInt` sends the composite of `TauCeti.eIntHomOfLE hab` and
+`TauCeti.eIntHomOfLE hbc` to the image of `TauCeti.eIntHomOfLE (hab.trans hbc)`. -/
+@[reassoc]
+lemma _root_.CategoryTheory.Functor.map_eIntHomOfLE_comp {D : Type*} [Category* D]
+    (G : EInt ⥤ D) {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    G.map (TauCeti.eIntHomOfLE hab) ≫ G.map (TauCeti.eIntHomOfLE hbc) =
+      G.map (TauCeti.eIntHomOfLE (hab.trans hbc)) := by
+  rw [← G.map_comp, homOfLE_comp]
 
 variable (F : EInt ⥤ CochainComplex C ℤ)
 

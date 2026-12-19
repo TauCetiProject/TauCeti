@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Prod
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
-import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 
 /-!
 # A Morse–Bott function on an oriented mapping torus of `S² × S¹`
@@ -60,6 +60,10 @@ orientable along every critical circle
 
 * `TauCeti.sphereCircleHeight u ε`: the function `(p, w) ↦ ⟪p, u⟫ + ε Re w` on `S² × S¹`.
 * `TauCeti.sphereCircleTorusHeight huv ε`: the function it induces on the mapping torus of `τ`.
+* `TauCeti.sphereCircleTorusChartedSpace v`: the charts of the mapping torus of `τ`, with values in
+  the normed space `ℝ × (ℝ² × ℝ¹)`; they form a smooth atlas for the model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))`
+  (`TauCeti.isManifold_sphereCircleTorusChartedSpace`), which is Mathlib's product model
+  (`TauCeti.modelWithCornersSelf_real_prod_euclideanSpace_prod`).
 * `TauCeti.sphereCircleCriticalCircle huv hε x`: its critical circle `t ↦ [t, x]` through a
   critical point `x` of `h`.
 
@@ -116,6 +120,13 @@ theorem sphereCircleHeight_apply (u : sphere (0 : E) 1) (ε : ℝ)
     sphereCircleHeight u ε x = ⟪(x.1 : E), (u : E)⟫_ℝ + ε * (x.2 : ℂ).re := by
   simp [sphereCircleHeight, sphereHeight_apply, Complex.inner]
 
+/-- The function `(p, w) ↦ ⟪p, u⟫ + ε Re w` is the separated sum of the height of `S²` and `ε`
+times the height of `S¹`. -/
+theorem sphereCircleHeight_eq_add (u : sphere (0 : E) 1) (ε : ℝ) :
+    sphereCircleHeight u ε =
+      sphereHeight u ∘ Prod.fst + (ε • sphereHeight (1 : sphere (0 : ℂ) 1)) ∘ Prod.snd :=
+  funext fun x ↦ by simp [sphereHeight_apply, Complex.inner]
+
 variable {v : E} {u : sphere (0 : E) 1}
 
 variable [Fact (finrank ℝ E = 2 + 1)]
@@ -131,6 +142,12 @@ theorem sphereCircleHeight_sphereCircleReflection (huv : ⟪v, (u : E)⟫_ℝ = 
   conv_lhs => rw [← reflection_orthogonal_singleton_eq_self_iff.2 huv]
   rw [LinearIsometryEquiv.inner_map_map]
 
+/-- The height `Re w` of the circle factor is invariant under `τ`, which conjugates `w`. -/
+theorem sphereHeight_one_snd_sphereCircleReflection (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
+    (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) (sphereCircleReflection v x) =
+      (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) x := by
+  simp [sphereHeight_apply, Complex.inner, coe_sphereCircleReflection_apply_snd]
+
 /-- A space of dimension `2 + 1` is finite-dimensional, so its unit sphere is compact. -/
 local instance instFiniteDimensionalOfFinrankEqThree : FiniteDimensional ℝ E :=
   .of_fact_finrank_eq_succ 2
@@ -141,12 +158,17 @@ private theorem contMDiff_mul_sphereHeight (ε : ℝ) {m : WithTop ℕ∞} :
     ContMDiff (𝓡 1) 𝓘(ℝ) m ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) :=
   (contDiff_const.mul contDiff_id).contMDiff.comp (contMDiff_sphereHeight 1)
 
+/-- The function `(p, w) ↦ ⟪p, u⟫ + ε Re w` on `S² × S¹` is smooth. -/
+theorem contMDiff_sphereCircleHeight (u : sphere (0 : E) 1) (ε : ℝ) {m : WithTop ℕ∞} :
+    ContMDiff ((𝓡 2).prod (𝓡 1)) 𝓘(ℝ) m (sphereCircleHeight u ε) :=
+  ((contMDiff_sphereHeight u).comp contMDiff_fst).add
+    ((contMDiff_mul_sphereHeight ε).comp contMDiff_snd)
+
 /-- **The function is Morse** for `ε ≠ 0`: it is the separated sum of the height on `S²` and of
 `ε` times the height on `S¹`, both Morse functions. -/
 theorem isMorse_sphereCircleHeight (u : sphere (0 : E) 1) {ε : ℝ} (hε : ε ≠ 0) :
     IsMorse ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε) :=
-  (isMorse_sphereHeight u).comp_fst_add_comp_snd ((isMorse_sphereHeight 1).scalar_comp
-    (fun _ ↦ (contDiff_const.mul contDiff_id).contDiffAt) fun _ ↦ by simpa using hε)
+  (isMorse_sphereHeight u).comp_fst_add_comp_snd ((isMorse_sphereHeight 1).const_smul hε)
 
 /-- **The critical points of the function** are the four pairs `(±u, ±1)` of poles, for
 `ε ≠ 0`. -/
@@ -194,6 +216,42 @@ private theorem manifoldMorseIndex_sphereCircleHeight (u : sphere (0 : E) 1) {ε
     manifoldMorseIndex_scalar_comp_of_pos (φ := (ε * ·)) (contMDiff_sphereHeight (m := 2) 1 w)
       (contDiff_const.mul contDiff_id).contDiffAt hw (by simpa using hε)]
 
+/-! ### Charts of the mapping torus with values in a normed space -/
+
+/-- The charts of the mapping torus of `τ = TauCeti.sphereCircleReflection v`, with values in
+`ℝ × (ℝ² × ℝ¹)` rather than in Mathlib's type synonym `ModelProd ℝ (ModelProd ℝ² ℝ¹)`, so that APIs
+stated for manifolds modelled on a normed space `F` with the model `𝓘(ℝ, F)` apply to it. Like
+`TauCeti.chartedSpaceOfModelProd`, this is not a global instance and is meant to be used as a local
+instance. -/
+noncomputable abbrev sphereCircleTorusChartedSpace (v : E) :
+    ChartedSpace (ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1)))
+      (SmoothMappingTorus (sphereCircleReflection v)) :=
+  inferInstanceAs (ChartedSpace (ModelProd ℝ (ModelProd (EuclideanSpace ℝ (Fin 2))
+    (EuclideanSpace ℝ (Fin 1)))) (SmoothMappingTorus (sphereCircleReflection v)))
+
+/-- The model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))` of the charts `TauCeti.sphereCircleTorusChartedSpace` is
+Mathlib's product model `𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))` of the mapping torus. -/
+theorem modelWithCornersSelf_real_prod_euclideanSpace_prod :
+    𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1))) =
+      𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1)) := by
+  rw [modelWithCornersSelf_prod, modelWithCornersSelf_prod]
+
+section
+
+attribute [local instance] sphereCircleTorusChartedSpace
+
+/-- The charts `TauCeti.sphereCircleTorusChartedSpace` of the mapping torus of `τ` form a smooth
+atlas for the model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))`. -/
+theorem isManifold_sphereCircleTorusChartedSpace (v : E) :
+    IsManifold 𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1))) ∞
+      (SmoothMappingTorus (sphereCircleReflection v)) := by
+  have h : IsManifold (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) ∞
+      (SmoothMappingTorus (sphereCircleReflection v)) := inferInstance
+  rw [modelWithCornersSelf_real_prod_euclideanSpace_prod]
+  exact h
+
+end
+
 /-! ### The induced function on the mapping torus -/
 
 /-- The function `[t, p, w] ↦ ⟪p, u⟫ + ε Re w` on the mapping torus of
@@ -211,6 +269,18 @@ theorem sphereCircleTorusHeight_mk (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε t : ℝ)
     (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
     sphereCircleTorusHeight huv ε (SmoothMappingTorus.mk _ t x) = sphereCircleHeight u ε x :=
   SmoothMappingTorus.liftOfInvariant_mk _ _ t x
+
+/-- The function `TauCeti.sphereCircleTorusHeight` is the function induced on the mapping torus by
+`TauCeti.sphereCircleHeight u ε`. -/
+theorem sphereCircleTorusHeight_eq_liftOfInvariant (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε : ℝ) :
+    sphereCircleTorusHeight huv ε = SmoothMappingTorus.liftOfInvariant _ (sphereCircleHeight u ε)
+      (sphereCircleHeight_sphereCircleReflection huv ε) :=
+  (rfl)
+
+/-- The function `[t, p, w] ↦ ⟪p, u⟫ + ε Re w` on the mapping torus is smooth. -/
+theorem contMDiff_sphereCircleTorusHeight (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε : ℝ) :
+    ContMDiff (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) 𝓘(ℝ) ∞ (sphereCircleTorusHeight huv ε) :=
+  SmoothMappingTorus.contMDiff_liftOfInvariant _ le_rfl _ (contMDiff_sphereCircleHeight u ε)
 
 /-- The **critical circle** `t ↦ [t, p, w]` of the function on the mapping torus through a critical
 point `(p, w)` of `TauCeti.sphereCircleHeight u ε`: the closed orbit of the suspension flow through

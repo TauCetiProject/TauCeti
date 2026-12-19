@@ -52,7 +52,11 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
   `Fin.tail (Fin.tail a)` unchanged.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
+* `Fin.tail_single_zero`, `Fin.tail_single_succ`: dropping the first entry of `Pi.single i x`
+  gives the zero tuple for `i = 0` and `Pi.single j x` for `i = j.succ`.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
+* `Fin.contractNth_castSucc_comp_rev`: contracting two adjacent entries commutes with reversing
+  the tuple, up to reversing the operation.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
 * `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
@@ -66,10 +70,14 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.comp_append`, `Fin.comp_append_comp_cast`, `Fin.comp_cast_comp_cast`: postcomposing an
   appended (or casted appended) tuple with a function, and collapsing nested `Fin.cast`
   precompositions.
+* `Fin.append_apply_cast`: the entries of an appended tuple read through a cast of the index.
 * `Fin.append_comp_finSumFinEquiv`, `Fin.sumElim_comp_finSumFinEquiv_symm`: converting between
   `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
 * `Fin.append_single_zero`, `Fin.append_zero_single`: padding `Pi.single` on the right or left by
   `0` reindexes `Pi.single` by `Fin.castAdd` or `Fin.natAdd`.
+* `Fin.append_inj`: `Fin.append u v = Fin.append u' v' ↔ u = u' ∧ v = v'`.
+* `Fin.append_zero_zero`, `Fin.append_eq_zero_iff`: the concatenation of two tuples is zero
+  exactly when both tuples are zero.
 * `Fin.contractNth_zero_cons`, `Fin.contractNth_succ_cons`: contracting entries of a tuple
   `Fin.cons x a`.
 * `Fin.contractNth_castSucc_castSucc_snoc`, `Fin.contractNth_castSucc_last_snoc`: contracting
@@ -202,6 +210,22 @@ theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
     tail (snoc a x : Fin (n + 2) → α) = snoc (tail a) x := by
   conv_lhs => rw [← cons_self_tail a, ← cons_snoc_eq_snoc_cons, tail_cons]
 
+/-- Dropping the first entry of `Pi.single 0 x` leaves the zero tuple. -/
+@[simp]
+theorem tail_single_zero {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (x : β 0) :
+    tail (Pi.single 0 x) = 0 := by
+  ext j
+  simp [tail_def, succ_ne_zero]
+
+/-- Dropping the first entry of `Pi.single j.succ x` gives `Pi.single j x`. -/
+@[simp]
+theorem tail_single_succ {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (j : Fin n)
+    (x : β j.succ) : tail (Pi.single j.succ x) = Pi.single j x := by
+  ext i
+  rcases eq_or_ne i j with rfl | h
+  · simp [tail_def]
+  · simp [tail_def, h]
+
 /-- Appending the first entry of `a` to its reversed tail is reversing `a`. -/
 theorem snoc_tail_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :
     snoc (tail a ∘ rev) (a 0) = a ∘ rev := by
@@ -292,6 +316,20 @@ theorem comp_append_comp_cast {β : Sort*} {n k : ℕ} (f : α → β) (u : Fin 
     f ∘ (append u v ∘ Fin.cast h) = append (f ∘ u) (f ∘ v) ∘ Fin.cast h := by
   rw [← Function.comp_assoc, comp_append]
 
+/-- The entries of `Fin.append u v`, read through a cast `Fin k → Fin (m + n)` of the index: the
+first `m` are those of `u` and the remaining ones those of `v`. -/
+theorem append_apply_cast {n k : ℕ} (u : Fin m → α) (v : Fin n → α) (h : k = m + n) (i : Fin k) :
+    append u v (Fin.cast h i) = if hi : (i : ℕ) < m then u ⟨i, hi⟩ else v ⟨i - m, by omega⟩ := by
+  subst h
+  rw [Fin.cast_eq_self]
+  split_ifs with hi
+  · exact append_left u v ⟨i, hi⟩
+  · rw [← append_right u v ⟨i - m, by omega⟩]
+    congr 1
+    ext
+    simp only [natAdd_mk]
+    omega
+
 /-- Precomposing a tuple with two `Fin.cast` maps precomposes with the composite cast. -/
 theorem comp_cast_comp_cast {k n : ℕ} (u : Fin n → α) (h₁ : k = m) (h₂ : m = n) :
     (u ∘ Fin.cast h₂) ∘ Fin.cast h₁ = u ∘ Fin.cast (h₁.trans h₂) :=
@@ -333,6 +371,25 @@ theorem append_zero_single {α : Type*} [Zero α] {m n : ℕ} (i : Fin n) (a : �
     simp at hv
     omega
   · simp [Pi.single_apply]
+
+/-- Two concatenated tuples are equal exactly when their left parts and their right parts are
+equal. -/
+@[simp]
+theorem append_inj {α : Type*} {n : ℕ} {u u' : Fin m → α} {v v' : Fin n → α} :
+    append u v = append u' v' ↔ u = u' ∧ v = v' :=
+  ((appendEquiv m n).apply_eq_iff_eq (x := (u, v)) (y := (u', v'))).trans Prod.ext_iff
+
+/-- The concatenation of two zero tuples is zero. -/
+@[simp]
+theorem append_zero_zero {α : Type*} [Zero α] {n : ℕ} :
+    append (0 : Fin m → α) (0 : Fin n → α) = 0 :=
+  funext fun i ↦ addCases (fun _ ↦ by simp) (fun _ ↦ by simp) i
+
+/-- The concatenation of two tuples is zero exactly when both tuples are zero. -/
+@[simp]
+theorem append_eq_zero_iff {α : Type*} [Zero α] {n : ℕ} {u : Fin m → α} {v : Fin n → α} :
+    append u v = 0 ↔ u = 0 ∧ v = 0 := by
+  rw [← append_zero_zero (m := m) (n := n), append_inj]
 
 section ContractNth
 
@@ -458,6 +515,26 @@ theorem contractNth_castSucc_comp_swap (hcomm : ∀ x y : α, op x y = op y x)
     have hk : (j.castSucc : ℕ) < (k : ℕ) := h
     simp only [Fin.contractNth_apply_of_gt _ _ _ _ hk, Function.comp_apply,
       Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+
+/-- Reversing a tuple turns the contraction of its entries `j` and `j + 1` by `op` into the
+contraction of the entries `rev j` and `rev j + 1` of the reversed tuple by the opposite
+operation. -/
+theorem contractNth_castSucc_comp_rev (j : Fin n) (a : Fin (n + 1) → α) :
+    contractNth j.castSucc op a ∘ rev =
+      contractNth (rev j).castSucc (fun x y => op y x) (a ∘ rev) := by
+  funext k
+  have hk := k.isLt
+  have hj := j.isLt
+  rcases lt_trichotomy (k : ℕ) (n - 1 - j) with h | h | h
+  · rw [Function.comp_apply, contractNth_apply_of_gt _ _ _ _ (by simp; omega),
+      contractNth_apply_of_lt _ _ _ _ (by simp; omega)]
+    exact congrArg a (Fin.ext (by simp; omega))
+  · rw [Function.comp_apply, contractNth_apply_of_eq _ _ _ _ (by simp; omega),
+      contractNth_apply_of_eq _ _ _ _ (by simp; omega)]
+    exact congrArg₂ (fun i i' => op (a i) (a i')) (Fin.ext (by simp)) (Fin.ext (by simp; omega))
+  · rw [Function.comp_apply, contractNth_apply_of_lt _ _ _ _ (by simp; omega),
+      contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
+    exact congrArg a (Fin.ext (by simp))
 
 /-- Inserting `x` at `j.castSucc` and then contracting the entries `j` and `j + 1` overwrites
 entry `j` of the tuple by `op x (a j)`. -/
@@ -925,5 +1002,10 @@ end InsertNth
 theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1} := by
   ext x
   simp [Fin.exists_fin_two, eq_comm]
+
+/-- The range of a triple consists of its three entries. -/
+theorem range_fin_three {α : Type*} (u : Fin 3 → α) : Set.range u = {u 0, u 1, u 2} := by
+  ext x
+  simp [Fin.exists_fin_succ, eq_comm]
 
 end Fin

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
@@ -111,6 +112,8 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
   mean oscillation of order `r^κ`, on a set with density bounded below.
 * `norm_setAverage_closedBall_restrict_le_sqrt`: an `L²` bound bounds the averages, on a set with
   density bounded below.
+* `enorm_setAverage_closedBall_restrict_le_mul_eLpNorm`: for `p ≥ 1`, an `Lᵖ` bound bounds the
+  averages, on a set with density bounded below.
 * `mul_sq_norm_setAverage_ball_inter_le`: on a set with density at least `c` in a ball, the
   square norm of the average over the ball is controlled by the square integral over a larger ball.
 * `exists_setIntegral_ball_inter_norm_sq_le_mul_div_pow`: square mean oscillation decaying like
@@ -118,6 +121,8 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
   on a set with density bounded below in the balls around `x`.
 * `holderOnWith_preciseRepresentative_of_setAverage_norm_sub_le`: the Hölder bound on a set, from
   mean oscillation bounds at scales below a fixed radius and a bound on the averages at that radius.
+* `two_pow_div_mul_one_sub_two_rpow_neg_nonneg`: the constant `2ⁿ / (c (1 - 2^(-α)))` of
+  Campanato's estimates is nonnegative.
 * `holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le`: **Campanato's
   theorem** on a domain with the measure density property.
 * `holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le_of_norm_le`: the Hölder
@@ -230,7 +235,7 @@ theorem ae_norm_sub_setAverage_le_of_holderOnWith {K α : ℝ≥0} {r : ℝ}
       calc dist z y ≤ dist z x + dist y x := dist_triangle_right _ _ _
         _ ≤ 2 * r := by linarith [mem_closedBall.1 hz.1, mem_closedBall.1 hy.1]
     exact (hf.dist_le hz.2 hy.2).trans
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hzy α.property) K.property)
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hzy α.val_nonneg) K.val_nonneg)
   rcases eq_or_ne (μ.restrict Ω (closedBall x r)) 0 with h0 | h0
   · simp [Measure.restrict_eq_zero.2 h0]
   have hfin : μ.restrict Ω (closedBall x r) ≠ ⊤ :=
@@ -262,6 +267,11 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- For `α > 0`, `1 - 2^(-α)` is positive: the dyadic series of ratio `2^(-α)` converges. -/
 private lemma one_sub_two_rpow_neg_pos (hα : 0 < α) : 0 < 1 - (2 : ℝ) ^ (-α) :=
   sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα))
+
+/-- For `α > 0` the constant `2ⁿ / (c (1 - 2^(-α)))` of Campanato's estimates is nonnegative. -/
+lemma two_pow_div_mul_one_sub_two_rpow_neg_nonneg {n : ℕ} (hα : 0 < α) :
+    0 ≤ (2 : ℝ) ^ n / (c * (1 - 2 ^ (-α))) :=
+  div_nonneg (by positivity) (mul_nonneg c.val_nonneg (one_sub_two_rpow_neg_pos hα).le)
 
 /-- Comparing the averages over `closedBall y ε ⊆ closedBall x r` for `r ≤ 2 ε` costs at most
 `2ⁿ / c` times the mean oscillation on `closedBall x r`, all with respect to `μ.restrict Ω`, if
@@ -537,8 +547,7 @@ theorem holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le {�
       (preciseRepresentative (μ.restrict Ω) f) Ω := by
   have hα' : (0 : ℝ) < α := hα
   have hC : (0 : ℝ) ≤ 2 * 2 ^ (α : ℝ) * (2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ))))) :=
-    mul_nonneg (by positivity)
-      (div_nonneg (by positivity) (mul_nonneg c.property (one_sub_two_rpow_neg_pos hα').le))
+    mul_nonneg (by positivity) (two_pow_div_mul_one_sub_two_rpow_neg_nonneg hα')
   refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
   -- Every radius up to `2 dist x y` is at most twice the diameter of `Ω`.
   have hdiam : ∀ r : ℝ, r ≤ 2 * dist x y → ENNReal.ofReal r ≤ 2 * ediam Ω := fun r hr ↦
@@ -577,8 +586,7 @@ theorem holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le_of
       (preciseRepresentative (μ.restrict Ω) f) S := by
   have hα' : (0 : ℝ) < α := hα
   set C : ℝ := 2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ))))
-  have hC : 0 ≤ C :=
-    div_nonneg (by positivity) (mul_nonneg c.property (one_sub_two_rpow_neg_pos hα').le)
+  have hC : 0 ≤ C := two_pow_div_mul_one_sub_two_rpow_neg_nonneg hα'
   refine HolderOnWith.of_dist_le fun x hx y hy => ?_
   have hB : 0 ≤ B := (norm_nonneg _).trans (havg x hx)
   -- The mean oscillation on `closedBall x ρ` is nonnegative, so `M ≥ 0`.
@@ -713,6 +721,29 @@ theorem norm_setAverage_closedBall_restrict_le_sqrt {S : Set E} {t Φ : ℝ} (hc
   exact (mul_le_mul_of_nonneg_right (μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd)
     (sq_nonneg _)).trans (h1.trans h2)
 
+omit [Nontrivial E] in
+/-- **Averages bounded by a Lebesgue norm, on a set with the measure density property.** Let
+`p ≥ 1` and `c > 0`. If `Ω` has density at least `c` in `closedBall x r`, `r > 0`, then the
+average of `g` over `closedBall x r` for `μ.restrict Ω` has norm at most
+`(c rⁿ μ(B(0, 1)))^(-1/p) ‖g‖_{Lᵖ(Ω)}`, where `n` is the dimension. -/
+theorem enorm_setAverage_closedBall_restrict_le_mul_eLpNorm {x : E} {p r : ℝ} (hp : 1 ≤ p)
+    (hc : 0 < c) (hr : 0 < r) (hd : (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω)) :
+    ‖⨍ y in closedBall x r, g y ∂μ.restrict Ω‖ₑ ≤
+      ENNReal.ofReal ((c * r ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1)) ^ (-p⁻¹)) *
+        eLpNorm g (ENNReal.ofReal p) (μ.restrict Ω) := by
+  have hp0 : 0 < p := one_pos.trans_le hp
+  have hX : 0 < c * r ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1) :=
+    mul_pos (by positivity) (measureReal_closedBall_pos μ 0 one_pos)
+  -- Hölder's inequality on the ball, whose measure the density of `Ω` bounds below.
+  have h := enorm_setAverage_le (mu := μ.restrict Ω) (s := closedBall x r) (f := g)
+    (ENNReal.one_le_ofReal.2 hp)
+  rw [ENNReal.toReal_ofReal hp0.le] at h
+  refine h.trans ?_
+  rw [← ENNReal.ofReal_rpow_of_pos hX, ENNReal.rpow_neg, ENNReal.rpow_neg]
+  exact mul_le_mul' (ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow
+    (μ.ofReal_mul_rpow_mul_le_addHaar_restrict_closedBall x hr hd) (inv_nonneg.2 hp0.le)))
+    (eLpNorm_restrict_le _ _ _ _)
+
 /-- **The average over a ball inside a dense set.** If `Ω` has density at least `c` in
 `closedBall z s`, `0 < s ≤ R`, and `∫_{B(z, R) ∩ Ω} ‖g‖² ≤ V`, then the average `g_s` of `g` over
 `ball z s ∩ Ω` satisfies `c (s / R)ⁿ μ(B(z, R)) ‖g_s‖² ≤ V`, where `n` is the dimension. -/
@@ -782,7 +813,7 @@ private lemma sq_norm_setAverage_ball_inter_le {κ θ C₂ R V t : ℝ} (hκ : 0
   have hθR : θ * R ≤ R := mul_le_of_le_one_left hR.le hθ1
   have hθR0 : 0 < θ * R := ht.trans_le htθ
   have hV0 : 0 ≤ V := (integral_nonneg fun _ => by positivity).trans hΦR
-  have hcc : 0 ≤ cc := div_nonneg (by positivity) (mul_nonneg c.property
+  have hcc : 0 ≤ cc := div_nonneg (by positivity) (mul_nonneg c.val_nonneg
     (sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hκ))).le)
   have hsub : ∀ r ≤ R, ball z r ∩ Ω ⊆ ball z R ∩ Ω := fun r hr =>
     inter_subset_inter_left _ (ball_subset_ball hr)
@@ -1208,8 +1239,7 @@ theorem setAverage_norm_sub_le_of_campanatoSeminormPow_le {M : ℝ≥0} {α r : 
   set ω := μ.real (closedBall (0 : E) 1)
   set n : ℝ := (finrank ℝ E : ℝ)
   have hp0 : 0 < p := one_pos.trans_le hp
-  have hω : 0 < ω :=
-    ENNReal.toReal_pos (measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne
+  have hω : 0 < ω := measureReal_closedBall_pos μ 0 one_pos
   have hA : 0 ≤ A := average_nonneg fun _ ↦ norm_nonneg _
   -- Hölder's inequality on the ball.
   have h₁ : ENNReal.ofReal A ^ p ≤ (μ.restrict Ω (closedBall x r))⁻¹ *

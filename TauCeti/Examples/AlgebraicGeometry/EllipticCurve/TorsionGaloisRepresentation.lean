@@ -8,12 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Representation
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
+import TauCeti.FieldTheory.GaloisGroups.Cubic
 
 /-!
 # Examples of the mod `n` Galois representation of an elliptic curve
@@ -66,45 +65,6 @@ instance : E.IsElliptic := by
 theorem map_pow_three_eq_two (σ : Gal(Qbar/ℚ)) {β : Qbar} (hβ : β ^ 3 = 2) : σ β ^ 3 = 2 := by
   rw [← map_pow, hβ, map_ofNat]
 
-/-- A cube root of `2` is nonzero. -/
-theorem ne_zero_of_pow_three_eq_two {β : Qbar} (hβ : β ^ 3 = 2) : β ≠ 0 := by
-  rintro rfl
-  norm_num at hβ
-
-/-- Multiplying a cube root of `2` by a power of a cube root of unity gives a cube root of `2`. -/
-theorem pow_mul_pow_three_eq_two {ζ β : Qbar} (hζ : ζ ^ 3 = 1) (hβ : β ^ 3 = 2) (i : ℕ) :
-    (ζ ^ i * β) ^ 3 = 2 := by
-  rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul, hβ]
-
-/-- `2` has no cube root in `ℚ`. -/
-theorem pow_three_ne_two (b : ℚ) : b ^ 3 ≠ 2 := by
-  intro hb
-  -- a rational cube root of the integer `2` is an integer
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, (b : ℝ) = m := by
-    by_contra h
-    exact irrational_nrt_of_notint_nrt 3 2 (by exact_mod_cast hb) h (by norm_num) ⟨b, rfl⟩
-  have hm3 : m ^ 3 = 2 := by
-    have : (m : ℝ) ^ 3 = 2 := by rw [← hm]; exact_mod_cast hb
-    exact_mod_cast this
-  have hn3 : m.natAbs ^ 3 = 2 := by simpa [Int.natAbs_pow] using congrArg Int.natAbs hm3
-  have hn : m.natAbs < 2 := by
-    by_contra h
-    have := Nat.pow_le_pow_left (not_lt.mp h) 3
-    omega
-  interval_cases m.natAbs <;> simp_all
-
-/-- `X³ - 2` is the minimal polynomial over `ℚ` of each of its roots in `Qbar`. -/
-theorem minpoly_eq {β : Qbar} (hβ : β ^ 3 = 2) : minpoly ℚ β = X ^ 3 - C 2 :=
-  (minpoly.eq_of_irreducible_of_monic (irreducible_X_pow_sub_C_of_prime Nat.prime_three
-    pow_three_ne_two) (by simp [hβ]) (monic_X_pow_sub_C _ (by norm_num))).symm
-
-/-- Every cube root of `2` is `ζ ^ i * β₀` for a fixed cube root `β₀` and some `i < 3`. -/
-theorem exists_eq_pow_mul {ζ : Qbar} (hζ : IsPrimitiveRoot ζ 3) {β β₀ : Qbar} (hβ : β ^ 3 = 2)
-    (hβ₀ : β₀ ^ 3 = 2) : ∃ i < 3, β = ζ ^ i * β₀ := by
-  obtain ⟨i, hi, h⟩ := hζ.eq_pow_of_pow_eq_one (ξ := β / β₀)
-    (by rw [div_pow, hβ, hβ₀, div_self two_ne_zero])
-  exact ⟨i, hi, by rw [h, div_mul_cancel₀ _ (ne_zero_of_pow_three_eq_two hβ₀)]⟩
-
 /-- **The automorphisms of the check.** There are a cube root `α` of `2`, a primitive cube root of
 unity `ζ`, and automorphisms `σ, τ` of `Qbar` with `σ α = ζ α`, `σ ζ = ζ`, `τ α = α`, `τ ζ = ζ²`. -/
 theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 = 2 ∧ IsPrimitiveRoot ζ 3 ∧
@@ -119,7 +79,7 @@ theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 
         (cyclotomic_eq_minpoly_rat hζ (by norm_num)))
   -- `α` is the cube root of `2` fixed by `τ`.
   obtain ⟨α₀, hα₀⟩ := IsAlgClosed.exists_pow_nat_eq (2 : Qbar) (by norm_num : 0 < 3)
-  obtain ⟨k, -, hk⟩ := exists_eq_pow_mul hζ (map_pow_three_eq_two τ hα₀) hα₀
+  obtain ⟨k, -, hk⟩ := exists_eq_pow_mul_of_pow_three_eq_two hζ (map_pow_three_eq_two τ hα₀) hα₀
   set α := ζ ^ (2 * k) * α₀ with hα_def
   have hα : α ^ 3 = 2 := pow_mul_pow_three_eq_two hζ3 hα₀ (2 * k)
   have hτα : τ α = α := by
@@ -127,9 +87,10 @@ theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 
     simp only [hα_def, map_mul, map_pow, hτζ, hk]
     linear_combination ζ ^ (2 * k) * α₀ * hζ3k
   -- `σ₀` sends `α` to `ζ α`: both are roots of the irreducible `X³ - 2`.
-  have hζα : (ζ * α) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ3 hα 1
+  have hζα : (ζ * α) ^ 3 = 2 := mul_pow_three_eq_two hζ3 hα
   obtain ⟨σ₀, hσ₀⟩ : ∃ σ₀ : Gal(Qbar/ℚ), σ₀ α = ζ * α :=
-    (Normal.minpoly_eq_iff_mem_orbit Qbar).mp ((minpoly_eq hζα).trans (minpoly_eq hα).symm)
+    (Normal.minpoly_eq_iff_mem_orbit Qbar).mp ((minpoly_eq_X_pow_three_sub_two hζα).trans
+      (minpoly_eq_X_pow_three_sub_two hα).symm)
   -- `σ₀ ζ` is a primitive cube root of unity, hence `ζ` or `ζ²`.
   have hσ₀ζ : IsPrimitiveRoot (σ₀ ζ) 3 := hζ.map_of_injective σ₀.injective
   obtain ⟨j, hj, hσj⟩ := hζ.eq_pow_of_pow_eq_one hσ₀ζ.pow_eq_one
@@ -216,7 +177,7 @@ theorem action_on_two_torsion : ∃ (α ζ : Qbar) (hα : α ^ 3 = 2) (hα₁ : 
   obtain ⟨α, ζ, σ, τ, hα, hζ, hσα, -, hτα, hτζ⟩ := exists_galois_data
   have hζ3 : ζ ^ 3 = 1 := hζ.pow_eq_one
   have hα0 : α ≠ 0 := ne_zero_of_pow_three_eq_two hα
-  have hα₁ : (ζ * α) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ3 hα 1
+  have hα₁ : (ζ * α) ^ 3 = 2 := mul_pow_three_eq_two hζ3 hα
   have hα₂ : (ζ ^ 2 * α) ^ 3 = 2 := pow_mul_pow_three_eq_two hζ3 hα 2
   have hζ1 : ζ ≠ 1 := hζ.ne_one (by norm_num)
   have hζ2 : ζ ^ 2 ≠ ζ := fun h ↦ absurd

@@ -28,9 +28,11 @@ The **intersection matrix** of the special fibre is the integer matrix
 
 `aᵢⱼ = (Cⱼ · Cᵢ) = deg_κ 𝒪_X(Cⱼ)|_{Cᵢ}`
 
-indexed by the components (`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix`). When
-`H¹` of the structure sheaf of every component is finite-dimensional over `κ` (`H⁰` finiteness
-follows from properness), it has the properties of
+indexed by the components (`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix`). Since
+the components are proper curves over `κ`, `H⁰` and `H¹` of their structure sheaves are
+finite-dimensional over `κ`, the latter by
+`AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`. Under
+the standing hypotheses the matrix therefore has the properties of
 [Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X):
 
 * it kills the vector `m = (mᵢ)` of multiplicities of the components, `Σⱼ aᵢⱼ mⱼ = 0`, because the
@@ -41,8 +43,11 @@ follows from properness), it has the properties of
 * its off-diagonal entries are nonnegative.
 
 The matrix is defined more generally without the dimension or properness hypotheses: its entries
-are Euler-characteristic degrees. The numerical properties above use the proper-curve and
-cohomology hypotheses just stated.
+are Euler-characteristic degrees. The numerical properties above use the proper-curve hypotheses
+just stated. Most theorems here take the finiteness of `H¹` of the components as an explicit
+argument `h₁`; it is never a restriction, since
+`AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`
+supplies it, and the kernel theorems derive it themselves.
 
 Since the multiplicities are positive, the intersection form `x ↦ xᵀ A x` is therefore negative
 semidefinite over every ring with a linear order making it an ordered ring (`IsOrderedRing`),
@@ -57,7 +62,8 @@ on the intersection matrix of a numerical type
 exactly on the vectors proportional to `m` over every ring with a linear order making it a strict
 ordered ring (`IsStrictOrderedRing`), and over a field these are the multiples of `m`: a vertical
 divisor `D = Σᵢ xᵢ Cᵢ` has `D² = 0` if and only if it is a rational multiple of the special fibre
-`Σᵢ mᵢ Cᵢ`.
+`Σᵢ mᵢ Cᵢ`. The same vectors make up the kernel of `A`, so over a field the kernel
+is the line spanned by `m`.
 
 ## Main declarations
 
@@ -83,6 +89,10 @@ divisor `D = Σᵢ xᵢ Cᵢ` has `D² = 0` if and only if it is a rational mult
   fibre is connected exactly when the positive-entry graph of `A` is connected.
 * `AlgebraicGeometry.Scheme.Hom.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff`: for
   a connected special fibre, `xᵀ A x = 0` exactly when `x` is proportional to `m`.
+* `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_eq_zero_iff` and
+  `AlgebraicGeometry.Scheme.Hom.ker_mulVecLin_specialFiberIntersectionMatrix`: for a connected
+  special fibre, `A x = 0` exactly when `x` is proportional to `m`; over a linearly ordered field
+  the kernel of `A` is the line spanned by `m`.
 
 ## References
 
@@ -285,11 +295,8 @@ theorem specialFiberIntersectionMatrix_eq_finsum {i j} (hij : i ≠ j) :
   have := isClosedImmersion_Spec_map_residue R
   have h :=
     (LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_residueDegree_eq
-      (ResidueField R) _ toBase (fun y ↦ by
-        have h := congrArg (fun g ↦ Scheme.Hom.residueDegree g y)
-          (subschemeOverResidueField_comp hI)
-        simpa only [Scheme.Hom.residueDegree_comp,
-          Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks, mul_one, one_mul] using h)
+      (ResidueField R) _ toBase
+      (Scheme.Hom.residueDegree_eq_of_comp_eq (subschemeOverResidueField_comp hI))
       (isEffectiveCartier_vanishingIdeal_closure_singleton
         (j : CodimensionOnePoint X).property)
       (isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton
@@ -309,25 +316,6 @@ private theorem iUnion_closure_eq_preimage_closedPoint :
   rw [← toBase.biUnion_closure_eq_preimage_closedPoint hη, Set.iUnion_subtype]
   simp
 
-/-- **A connected special fibre has a connected intersection graph.** Under the hypotheses of
-`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if the special fibre is
-connected then any two of its components are joined by a chain of components in which consecutive
-components are distinct with positive intersection number. The components are finitely many
-closed sets covering the special fibre, and distinct components meet exactly when their
-intersection number is positive. -/
-theorem specialFiberIntersectionMatrix_reflTransGen
-    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (i j) :
-    Relation.ReflTransGen
-      (fun i j ↦ i ≠ j ∧ 0 < toBase.specialFiberIntersectionMatrix hη i j) i j := by
-  rw [← iUnion_closure_eq_preimage_closedPoint toBase hη] at hconn
-  have h := hconn.transGen_of_iUnion_of_isClosed (locallyFinite_of_finite _)
-    (fun _ ↦ isClosed_closure) i j
-    ⟨_, subset_closure rfl⟩ ⟨_, subset_closure rfl⟩
-  refine Relation.reflTransGen_closed (fun a b hab ↦ ?_) i j h.to_reflTransGen
-  by_cases hab' : a = b
-  · exact hab' ▸ .refl
-  · exact .single ⟨hab', (toBase.specialFiberIntersectionMatrix_pos_iff hX hη h₁ hab').mpr hab⟩
-
 /-- **The special fibre is connected exactly when its intersection graph is.** Under the
 hypotheses of `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, the special
 fibre is connected if and only if any two of its components are joined by a chain of components in
@@ -337,12 +325,23 @@ the components with an edge where `(Cⱼ · Cᵢ) > 0` is connected
 theorem isPreconnected_preimage_closedPoint_iff_reflTransGen :
     _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}) ↔ ∀ i j, Relation.ReflTransGen
       (fun i j ↦ i ≠ j ∧ 0 < toBase.specialFiberIntersectionMatrix hη i j) i j := by
-  refine ⟨toBase.specialFiberIntersectionMatrix_reflTransGen hX hη h₁, fun h ↦ ?_⟩
-  -- Chained components with positive intersection number meet, so their union is connected.
+  -- The components are finitely many closed sets covering the special fibre, and distinct
+  -- components meet exactly when their intersection number is positive.
   rw [← iUnion_closure_eq_preimage_closedPoint toBase hη]
-  exact IsPreconnected.iUnion_of_reflTransGen (fun _ ↦ isPreconnected_singleton.closure)
-    fun i j ↦ Relation.ReflTransGen.mono (fun _ _ hab ↦
-      (toBase.specialFiberIntersectionMatrix_pos_iff hX hη h₁ hab.1).mp hab.2) _ _ (h i j)
+  exact isPreconnected_iUnion_iff_reflTransGen (locallyFinite_of_finite _)
+    (fun _ ↦ isClosed_closure) (fun _ ↦ isPreconnected_singleton.closure)
+    (fun _ ↦ ⟨_, subset_closure rfl⟩)
+    fun _ _ hij ↦ toBase.specialFiberIntersectionMatrix_pos_iff hX hη h₁ hij
+
+/-- **A connected special fibre has a connected intersection graph.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if the special fibre is
+connected then any two of its components are joined by a chain of components in which consecutive
+components are distinct with positive intersection number. -/
+theorem specialFiberIntersectionMatrix_reflTransGen
+    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (i j) :
+    Relation.ReflTransGen
+      (fun i j ↦ i ≠ j ∧ 0 < toBase.specialFiberIntersectionMatrix hη i j) i j :=
+  (toBase.isPreconnected_preimage_closedPoint_iff_reflTransGen hX hη h₁).mp hconn i j
 
 section Multiplicity
 
@@ -417,7 +416,72 @@ theorem dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff [IsStrictOr
     (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁ hπ)
     (toBase.specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix hX hη h₁ hπ) x
 
+omit h₁ in
+include hπ in
+/-- **The kernel of the intersection matrix of a connected special fibre.** Under the hypotheses
+of `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity`,
+without the finiteness of `H¹` of the components, which is automatic
+(`AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`),
+if the special fibre is connected then a vector `x` over a ring with a linear order making it a
+strict ordered ring (`IsStrictOrderedRing`), commutative or not, satisfies `A x = 0` exactly when
+it is proportional to the vector `m` of multiplicities of the components, that is,
+`mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
+theorem specialFiberIntersectionMatrix_mulVec_eq_zero_iff [IsStrictOrderedRing K]
+    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
+    (x : (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → K) :
+    (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K) *ᵥ x = 0 ↔
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
+          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+        (toBase.specialFiberMultiplicity π j : K) * x i =
+          toBase.specialFiberMultiplicity π i * x j := by
+  have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
+  simpa only [Int.cast_natCast] using
+    Matrix.map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero
+    (fun _ _ ↦ toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη h₁)
+    (toBase.specialFiberIntersectionMatrix_reflTransGen hX hη h₁ hconn)
+    (toBase.specialFiberMultiplicity_cast_pos hη hπ)
+    (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁ hπ)
+    (toBase.specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix hX hη h₁ hπ) x
+
 end Multiplicity
+
+section Field
+
+variable [Flat toBase] {π : R} (hπ : maximalIdeal R = Ideal.span {π})
+  {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+omit h₁ in
+include hπ in
+/-- **The kernel of the intersection matrix is spanned by the special fibre.** Under the
+hypotheses of `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_eq_zero_iff`,
+over a linearly ordered field, such as `ℚ` or `ℝ`, the kernel of the intersection matrix `A` of a
+connected special fibre is the line spanned by the vector `m` of multiplicities of the
+components: a vertical divisor `D = Σᵢ xᵢ Cᵢ` with coefficients in the field has `(D · Cᵢ) = 0`
+for every component `Cᵢ` if and only if it is a multiple of the special fibre `Σᵢ mᵢ Cᵢ`
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
+theorem ker_mulVecLin_specialFiberIntersectionMatrix
+    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) :
+    LinearMap.ker ((toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K)).mulVecLin =
+      Submodule.span K {fun j : (toBase.finite_setOf_base_eq_closedPoint
+        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
+          (toBase.specialFiberMultiplicity π j : K)} := by
+  have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
+  have hAm : (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K) *ᵥ
+      (fun j ↦ (toBase.specialFiberMultiplicity π j : K)) = 0 :=
+    (toBase.specialFiberIntersectionMatrix_mulVec_eq_zero_iff hX hη hπ hconn _).mpr
+      fun _ _ ↦ mul_comm _ _
+  refine Matrix.ker_mulVecLin_eq_span_of_mulVec_eq_zero
+    (fun _ _ hij ↦
+      Int.cast_nonneg (toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη h₁ hij))
+    (fun i j ↦ Relation.ReflTransGen.mono (fun _ _ h ↦ ⟨h.1, Int.cast_pos.mpr h.2⟩) i j
+      (toBase.specialFiberIntersectionMatrix_reflTransGen hX hη h₁ hconn i j))
+    (toBase.specialFiberMultiplicity_cast_pos hη hπ) hAm ?_
+  rw [← (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁).eq, Matrix.transpose_map,
+    Matrix.vecMul_transpose, hAm]
+
+end Field
 
 end Finiteness
 

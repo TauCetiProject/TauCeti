@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DualNumber.Basic
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Automorphism
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.Examples.AlgebraicGeometry.Curves.PointedPrestable.ProjectiveLineZeroInfinity
 
 /-!
 # An infinitesimal automorphism of a constant map from the projective line
@@ -34,35 +33,11 @@ open CategoryTheory AlgebraicGeometry
 namespace TauCeti.Examples.StableMapsProjectiveLine
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.projectiveLine
+  TauCeti.Examples.PointedProjectiveLine
 
 universe u
 
 variable (k : Type u) [CommRing k]
-
-/-- The markings `0 = [1 : 0]` and `∞ = [0 : 1]` of `ℙ¹_k`. -/
-def zeroInfinity : Fin 2 → (Spec (.of k) ⟶ projectiveLine k) :=
-  ![polynomialPoint k (RingHom.id k) 0 0, infinitySection k]
-
-/-- Both markings are points with coordinate zero in a polynomial chart. -/
-theorem zeroInfinity_eq (i : Fin 2) :
-    zeroInfinity k i = polynomialPoint k (RingHom.id k) i 0 := by
-  fin_cases i <;> simp [zeroInfinity]
-
-/-- The projective line with the two markings `0` and `∞`. -/
-@[simps! -isSimp marking]
-def projectiveLineZeroInfinity : PointedPrestableFamily (Spec (.of k)) 2 :=
-  PointedPrestableFamily.ofSmooth (projectiveLine k ↘ Spec (.of k)) (zeroInfinity k)
-    (fun i ↦ by simp [zeroInfinity_eq, polynomialPoint_over]) fun i j hij ↦ by
-      -- `0` lies in the chart `D₊(X₀)`, which misses `∞`.
-      refine Set.disjoint_left.2 ?_
-      rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
-      fin_cases i <;> fin_cases j <;> simp only [zeroInfinity] at hy
-      · exact absurd rfl hij
-      · exact infinitySection_notMem_range_polynomialChartι k y
-          (hy ▸ polynomialPoint_mem_range_polynomialChartι k _ 0 _ x)
-      · exact infinitySection_notMem_range_polynomialChartι k x
-          (hy.symm ▸ polynomialPoint_mem_range_polynomialChartι k _ 0 _ y)
-      · exact absurd rfl hij
 
 /-- The structure morphism `Spec k[ε] ⟶ Spec k`. -/
 abbrev dualNumberBase : Spec (.of (DualNumber k)) ⟶ Spec (.of k) :=

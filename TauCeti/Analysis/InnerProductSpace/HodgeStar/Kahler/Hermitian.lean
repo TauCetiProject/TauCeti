@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.ComplexStructure
 import TauCeti.Analysis.Normed.Module.Basic
 
@@ -60,7 +61,11 @@ that the orientation is the complex one.
 In the namespace `TauCeti.AlmostComplexStructure`:
 
 * `hermitianForm_apply_self`: `B(v, v) = F(v, J v)`.
+* `hermitianForm_alternatingFormEquiv_symm_apply_self`: the same for the two-vector representing
+  a continuous alternating form `F`.
 * `hermitianForm_kahlerForm`: the Hermitian part of `ω` is the inner product.
+* `hermitianForm_sub_smul_kahlerForm_apply_self`: the Hermitian part of `F - s ω` is
+  `B(v, v) - s |v|²`.
 * `abs_hermitianForm_apply_self_le`: `|B(v, v)| ≤ ‖F‖ ‖v‖²` for an orthogonal `J`.
 * `continuousHermitianForm_apply`: the continuous trilinear map evaluates to `B(v, w)`.
 * `continuousOn_hermitianForm_apply`, `contDiffAt_hermitianForm_apply`: `y ↦ B_y(v y, w y)` is
@@ -132,6 +137,12 @@ theorem hermitianForm_apply_self (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 
     twoVectorContractionₗ_apply, LinearMap.compl₂_apply, innerₗ_apply_apply,
     inner_twoVectorContraction_apply]
 
+/-- The Hermitian part of the two-vector representing a two-form `F` is `B(v, v) = F(v, J v)`. -/
+theorem hermitianForm_alternatingFormEquiv_symm_apply_self (J : AlmostComplexStructure V)
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) (v : V) :
+    J.hermitianForm ((alternatingFormEquiv V 2).symm F) v v = F ![v, J v] := by
+  rw [hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
+
 omit [FiniteDimensional ℝ V] in
 /-- The Hermitian part of a two-form is symmetric. -/
 theorem isSymm_hermitianForm (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 V) :
@@ -176,6 +187,13 @@ theorem hermitianForm_kahlerForm {J : AlmostComplexStructure V}
   ext v w
   rw [hermitianForm_apply, inner_kahlerForm_ιMulti hJ, inner_kahlerForm_ιMulti hJ, hJ, hJ,
     innerₗ_apply_apply, real_inner_comm w v, add_self_div_two]
+
+/-- **Shifting a form along `ω` shifts its Hermitian part by the metric**: for an orthogonal `J`,
+the Hermitian part of `F - s ω` is `B(v, v) - s |v|²`. -/
+theorem hermitianForm_sub_smul_kahlerForm_apply_self {J : AlmostComplexStructure V}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (F : ⋀[ℝ]^2 V) (s : ℝ) (v : V) :
+    J.hermitianForm (F - s • J.kahlerForm) v v = J.hermitianForm F v v - s * ‖v‖ ^ 2 := by
+  simp [hermitianForm_kahlerForm hJ]
 
 /-- **The Hermitian part is bounded by the norm of the form**: for an orthogonal `J`,
 `|B(v, v)| ≤ ‖F‖ ‖v‖²`, since `B(v, v) = ⟪F, v ∧ J v⟫` and `‖v ∧ J v‖ = ‖v‖²`. -/

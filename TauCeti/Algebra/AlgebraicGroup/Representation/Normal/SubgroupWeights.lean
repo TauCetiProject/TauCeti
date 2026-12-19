@@ -38,6 +38,8 @@ kernel `N`.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.weightSpace`: the weight space of a character of the closed subgroup.
+* `TauCeti.HopfIdeal.weightSpace_le_weightSpace_mapGroupLike`: a weight vector of a character of
+  the ambient group is a weight vector of its restriction to the subgroup.
 * `TauCeti.HopfIdeal.basePointsRepresentation_mem_weightSpace`: normalizing points permute the
   weight spaces.
 * `TauCeti.HopfIdeal.IsNormal.map_basePointsRepresentation_weightSpace`: a rational point maps
@@ -134,6 +136,15 @@ theorem endOfPoint_comp_mkₐ_tmul_of_mem_weightSpace {A : Type*} [CommSemiring 
     LinearMap.comp_apply, h]
   simp [TensorProduct.smul_tmul']
 
+/-- **Restriction of a character to a closed subgroup.** If `G` acts on `v` through the character
+`c`, then the closed subgroup cut out by `I` acts on `v` through the restriction of `c`, the image
+of `c` in `H ⧸ I`. -/
+theorem weightSpace_le_weightSpace_mapGroupLike (I : HopfIdeal R H) (c : GroupLike R H) :
+    c.weightSpace (M := V) ≤
+      I.weightSpace V ((Bialgebra.Quotient.mkBialgHom I.toIdeal).mapGroupLike c) := by
+  intro v hv
+  simp [GroupLike.mem_weightSpace.mp hv]
+
 /-- **Normalizing points permute weight spaces.** If a rational point `g` normalizes the closed
 subgroup `N` cut out by `I`, then acting by `g` carries the `χ`-weight space of `N` into the weight
 space of the conjugate character `n ↦ χ (g⁻¹ n g)`. -/
@@ -178,9 +189,8 @@ theorem IsNormal.map_basePointsRepresentation_weightSpace (hI : I.IsNormal)
         I.quotientPointConjugation g⁻¹⁻¹ (hI.le_conjugate _)
           (I.quotientPointConjugation g⁻¹ (hI.le_conjugate _) q) = q := by
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
-      rw [quotientPointConjugation_mk, quotientPointConjugation_mk, ← AlgHom.comp_apply,
-        ← HopfAlgebra.pointConjugationAlgHom_mul, mul_inv_cancel,
-        HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply]
+      rw [quotientPointConjugation_mk, quotientPointConjugation_mk,
+        HopfAlgebra.pointConjugationAlgHom_inv_apply_pointConjugationAlgHom]
     have hχ : BialgHom.mapGroupLike (I.quotientPointConjugation g⁻¹⁻¹ (hI.le_conjugate _))
         (BialgHom.mapGroupLike (I.quotientPointConjugation g⁻¹ (hI.le_conjugate _)) χ) = χ :=
       _root_.GroupLike.val_injective (by simp only [BialgHom.val_mapGroupLike, hcomp])

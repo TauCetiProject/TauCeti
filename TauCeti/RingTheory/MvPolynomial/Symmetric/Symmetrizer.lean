@@ -16,7 +16,10 @@ of the descending staircase gives the polynomial symmetrizer, with value one on 
 monomial. The quotient is symmetric and is linear over symmetric polynomials.
 
 This constructs the integral operator appearing in the longest-element formula for polynomial
-Demazure operators. It does not identify it with a product of simple Demazure operators.
+Demazure operators. Its identification with the divided difference of the longest permutation,
+that is with any reduced product of simple Demazure operators, is
+`TauCeti.demazurePerm_revPerm_apply` (and `TauCeti.restrictScalars_demazurePerm_revPerm`) in
+`TauCeti.RingTheory.MvPolynomial.Demazure.Symmetrizer`.
 
 The denominator is the alternant with exponents `n - 1, …, 0`; this chooses the sign convention
 of differences `X i - X j` for `i < j`.
@@ -177,6 +180,41 @@ theorem _root_.TauCeti.symmetrizer_staircase :
   simp only [mul_one, antisymmetrization_apply, map_prod, map_pow, rename_X]
   simpa only [Fin.val_rev] using
     (alternant_eq_sum (R := R) (fun i : Fin n => i.rev.val))
+
+/-- The full symmetrizer, after inserting the staircase in all but the first variable,
+is the last-coordinate functional on bounded powers of the first variable. -/
+-- Rewrite before arithmetic simplification changes the remaining-variable exponents.
+@[simp↓]
+theorem _root_.TauCeti.symmetrizer_X_zero_pow_mul_prod_X_succ_pow (k : ℕ) (hk : k < n + 1) :
+    symmetrizer (n + 1) R
+        ((X 0 : MvPolynomial (Fin (n + 1)) R) ^ k *
+          ∏ j : Fin n, X j.succ ^ (n - (j.val + 1))) =
+      if k = n then 1 else 0 := by
+  classical
+  let d : Fin (n + 1) → ℕ := Fin.cons k (fun j : Fin n ↦ n - (j.val + 1))
+  have hanti : antisymmetrization (Fin (n + 1)) R
+        ((X 0 : MvPolynomial (Fin (n + 1)) R) ^ k *
+          ∏ j : Fin n, X j.succ ^ (n - (j.val + 1))) =
+      alternant (Fin (n + 1)) R d := by
+    rw [antisymmetrization_apply, alternant_eq_sum]
+    apply Finset.sum_congr rfl
+    intro w _
+    simp [d, Fin.prod_univ_succ]
+  apply symmetrizer_eq_iff.mpr
+  rw [hanti]
+  split_ifs with hi
+  · have hd : d = fun j : Fin (n + 1) ↦ j.rev.val := by
+      funext j
+      refine Fin.cases ?_ (fun k ↦ ?_) j <;> simp [d, hi, Fin.val_rev]
+    rw [hd, mul_one]
+  · rw [mul_zero]
+    symm
+    apply alternant_eq_zero_of_not_injective
+    intro hinj
+    have hi' : k < n := by have := hk; omega
+    let j : Fin n := ⟨n - (k + 1), by omega⟩
+    have hsame : d 0 = d j.succ := by simp only [d, Fin.cons_zero, Fin.cons_succ]; dsimp [j]; omega
+    exact Fin.succ_ne_zero j (hinj hsame).symm
 
 /-- Every symmetric polynomial is in the image of the polynomial symmetrizer. -/
 theorem _root_.TauCeti.symmetrizer_mul_staircase {a : MvPolynomial (Fin n) R}

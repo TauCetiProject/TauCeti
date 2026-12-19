@@ -92,17 +92,11 @@ so it has length `min k e`. -/
 theorem length_quotient_pow_maximalIdeal_quotient_smul_top (e k : ℕ) :
     length R ((R ⧸ maximalIdeal R ^ e) ⧸
         (maximalIdeal R ^ k • ⊤ : Submodule R (R ⧸ maximalIdeal R ^ e))) = min k e := by
-  -- `𝔪 ^ k` times `R ⧸ 𝔪 ^ e` is the image of `𝔪 ^ k`, and `𝔪 ^ e ⊔ 𝔪 ^ k = 𝔪 ^ min k e`.
-  have hmap : (maximalIdeal R ^ k • ⊤ : Submodule R (R ⧸ maximalIdeal R ^ e)) =
-      Submodule.map (maximalIdeal R ^ e).mkQ (maximalIdeal R ^ k) := by
-    rw [← range_mkQ, ← Submodule.map_top, ← map_smul'', Ideal.smul_eq_mul, Ideal.mul_top]
   have hsup : maximalIdeal R ^ e ⊔ maximalIdeal R ^ k = maximalIdeal R ^ min k e := by
     rcases le_total k e with h | h
     · rw [min_eq_left h, sup_eq_right.mpr (Ideal.pow_le_pow_right h)]
     · rw [min_eq_right h, sup_eq_left.mpr (Ideal.pow_le_pow_right h)]
-  rw [(quotEquivOfEq _ _ hmap).length_eq,
-    (quotientQuotientEquivQuotientSup (maximalIdeal R ^ e) (maximalIdeal R ^ k)).length_eq,
-    (quotEquivOfEq _ _ hsup).length_eq,
+  rw [Ideal.length_quotient_quotient_smul_top, (quotEquivOfEq _ _ hsup).length_eq,
     _root_.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal]
 
 variable {M : Type*} [AddCommGroup M] [Module R M] {ι : Type*} [Fintype ι] {e : ι → ℕ}

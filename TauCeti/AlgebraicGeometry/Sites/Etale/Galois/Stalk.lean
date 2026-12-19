@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 
 /-!
-# The Galois action on stalks of étale sheaves on a field
+# The Galois action on stalks at a field-valued point
 
 Let `K` be a field and `Ω` a separably closed field with an algebra map `K → Ω`, giving the
 geometric point `x : Spec Ω ⟶ Spec K`
@@ -22,9 +22,22 @@ geometric point `x : Spec Ω ⟶ Spec K`
 automorphism `Spec σ` of `Spec Ω` over `Spec K`, that is an automorphism of this geometric point,
 and automorphisms of a geometric point act on its stalks
 (`TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.stalkAction`). Since `Spec` reverses
-composition, this is a left action of `Gal(Ω/K)` on the stalk at `x` of every étale sheaf on
-`Spec K`, natural in the sheaf, so the stalk at `x` is a functor
-(`TauCeti.AlgebraicGeometry.Scheme.galoisStalk`)
+composition, this is a left action of `Gal(Ω/K)`.
+
+More generally, for a `K`-valued point `a : Spec K ⟶ X` of a scheme `X`, composing with `a`
+(`AlgebraicGeometry.Scheme.Hom.mapGeometricPoints`) makes `Spec σ` an automorphism of the
+geometric point `Spec Ω ⟶ Spec K ⟶ X`, so `Gal(Ω/K)` acts on the stalks at this geometric point
+of every étale sheaf on `X`, naturally in the sheaf
+(`TauCeti.AlgebraicGeometry.Scheme.galoisStalkActionAt`); `σ` sends the germ at a lift `t` to the
+germ at `Spec σ ≫ t`. At the point `X.fromSpecResidueField x` and the separable closure of `κ(x)`
+this is the Galois action on the stalks at `GeometricPoint.ofPoint x`. At the identity point of
+`Spec K` this is the action `TauCeti.AlgebraicGeometry.Scheme.galoisStalkMap` on the stalks at
+`Spec Ω ⟶ Spec K`, with germ formula
+`TauCeti.AlgebraicGeometry.Scheme.toPresheafFiber_galoisStalkMap_app` and elementwise form
+`TauCeti.AlgebraicGeometry.Scheme.toPresheafFiber_galoisStalkMap_app_apply`.
+
+The action at the identity point makes the stalk at `x` of every étale sheaf on `Spec K` a
+functor (`TauCeti.AlgebraicGeometry.Scheme.galoisStalk`)
 
 `Sheaf (smallEtaleTopology (Spec K)) A ⥤ Action A Gal(Ω/K)`
 
@@ -48,6 +61,8 @@ of étale sheaves on a field by discrete continuous `Gal(Ω/K)`-sets (SGA 4, Exp
   `Spec Ω ⟶ Spec K`.
 * `TauCeti.AlgebraicGeometry.Scheme.galoisGeometricPointAut K Ω`: the homomorphism sending
   `σ ∈ Gal(Ω/K)` to the automorphism `Spec σ` of `galoisGeometricPoint K Ω`.
+* `TauCeti.AlgebraicGeometry.Scheme.galoisStalkActionAt Ω a A`: the action of `Gal(Ω/K)` on the
+  stalks at the geometric point `Spec Ω ⟶ Spec K ⟶ X` over a `K`-valued point `a`.
 * `TauCeti.AlgebraicGeometry.Scheme.galoisStalkMap K Ω A σ`: the endomorphism of stalks at
   `Spec Ω ⟶ Spec K` induced by `σ`, natural in the sheaf.
 * `TauCeti.AlgebraicGeometry.Scheme.galoisStalk K Ω A`: the stalk at `Spec Ω ⟶ Spec K` of an
@@ -55,6 +70,8 @@ of étale sheaves on a field by discrete continuous `Gal(Ω/K)`-sets (SGA 4, Exp
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Scheme.toSheafFiber_galoisStalkActionAt_hom_app`: at a `K`-valued
+  point, `σ` sends the germ at a lift `t` to the germ at `Spec σ ≫ t`.
 * `TauCeti.AlgebraicGeometry.Scheme.smul_toPresheafFiber_galoisStalk`: `σ` sends the germ at a
   lift `t` to the germ at `Spec σ ≫ t`.
 * `TauCeti.AlgebraicGeometry.Scheme.isOpen_stabilizer_galoisStalk`: for an étale sheaf with values
@@ -126,28 +143,101 @@ theorem galoisGeometricPointAut_apply (σ : Gal(Ω/K)) :
     (galoisGeometricPointAut K Ω σ).unop.asIso = galoisGeometricPointIso K Ω σ :=
   (rfl)
 
-variable (A : Type v) [Category.{w} A] [HasColimitsOfSize.{u, u} A]
+end Galois
+
+section FieldPoint
+
+variable {K : Type u} [Field K] (Ω : Type u) [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
+  {X : Scheme.{u}} (a : Spec (.of K) ⟶ X)
+  (A : Type v) [Category.{w} A] [HasColimitsOfSize.{u, u} A]
+
+/-- **The Galois action on stalks at a field-valued point.** For a `K`-valued point
+`a : Spec K ⟶ X` and a separably closed field `Ω` over `K`, an element `σ` of `Gal(Ω/K)` acts on
+the stalks at the geometric point `Spec Ω ⟶ Spec K ⟶ X`, naturally in the sheaf, through the
+automorphism `Spec σ` of this geometric point. Since `Spec` reverses composition this is a left
+action. At the point `X.fromSpecResidueField x` and the separable closure of `κ(x)`, the geometric
+point is `GeometricPoint.ofPoint x`, so this is the Galois action on the stalks at `ofPoint x`. -/
+noncomputable def galoisStalkActionAt :
+    Gal(Ω/K) →*
+      Aut ((pointSmallEtale (Spec.map (CommRingCat.ofHom (algebraMap K Ω)) ≫ a)).sheafFiber
+        (A := A)) :=
+  (GeometricPoint.stalkAction A (a.mapGeometricPoints.obj (galoisGeometricPoint K Ω))).comp
+    ((MonoidHom.op (a.mapGeometricPoints.mapAut _)).comp (galoisGeometricPointAut K Ω))
+
+/-- `σ ∈ Gal(Ω/K)` acts on stalks through the isomorphism of points of the small étale site
+induced by the automorphism `Spec σ` of the geometric point `Spec Ω ⟶ Spec K ⟶ X`. -/
+theorem galoisStalkActionAt_apply (σ : Gal(Ω/K)) :
+    (galoisStalkActionAt Ω a A σ).asIso.hom =
+      ((GeometricPoint.toPointFunctor X).map
+        (a.mapGeometricPoints.map (galoisGeometricPointIso K Ω σ).hom)).sheafFiber :=
+  (GeometricPoint.stalkAction_apply A _ _).trans <| by simp
+
+/-- `σ ∈ Gal(Ω/K)` sends the germ at a lift `t` of the geometric point `Spec Ω ⟶ Spec K ⟶ X` of a
+section of an étale sheaf on `X` to its germ at the lift `Spec σ ≫ t`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem toSheafFiber_galoisStalkActionAt_hom_app (σ : Gal(Ω/K))
+    (F : Sheaf (smallEtaleTopology X) A) (U : X.Etale)
+    (t : (pointSmallEtale (Spec.map (CommRingCat.ofHom (algebraMap K Ω)) ≫ a)).fiber.obj U) :
+    (pointSmallEtale _).toSheafFiber U t F ≫ (galoisStalkActionAt Ω a A σ).asIso.hom.app F =
+      (pointSmallEtale (Spec.map (CommRingCat.ofHom (algebraMap K Ω)) ≫ a)).toSheafFiber U
+        (((GeometricPoint.toPointFunctor X).map
+          (a.mapGeometricPoints.map (galoisGeometricPointIso K Ω σ).hom)).hom.app U t) F := by
+  rw [galoisStalkActionAt_apply]
+  exact GrothendieckTopology.Point.Hom.toSheafFiber_sheafFiber_app _ F U t
+
+end FieldPoint
+
+section GaloisStalk
+
+variable (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
+  (A : Type v) [Category.{w} A] [HasColimitsOfSize.{u, u} A]
 
 /-- The endomorphism of the stalk at `Spec Ω ⟶ Spec K` of an étale sheaf on `Spec K` induced by
-`σ ∈ Gal(Ω/K)`, natural in the sheaf. -/
+`σ ∈ Gal(Ω/K)`, natural in the sheaf: the action `galoisStalkActionAt` at the identity point of
+`Spec K`, transported along the identification of `Spec Ω ⟶ Spec K ⟶ Spec K` with
+`Spec Ω ⟶ Spec K` (`AlgebraicGeometry.Scheme.mapGeometricPointsId`). -/
 noncomputable def galoisStalkMap (σ : Gal(Ω/K)) :
     (pointSmallEtale (Spec.map (CommRingCat.ofHom (algebraMap K Ω)))).sheafFiber (A := A) ⟶
       (pointSmallEtale (Spec.map (CommRingCat.ofHom (algebraMap K Ω)))).sheafFiber :=
-  ((GeometricPoint.stalkAction A (galoisGeometricPoint K Ω)).comp
-    (galoisGeometricPointAut K Ω) σ).asIso.hom
+  ((Aut.autMulEquivOfIso (GrothendieckTopology.Point.sheafFiberIso
+    ((GeometricPoint.toPointFunctor _).mapIso
+      ((Scheme.mapGeometricPointsId _).app (galoisGeometricPoint K Ω))) A)).toMonoidHom.comp
+    (galoisStalkActionAt Ω (𝟙 _) A) σ).asIso.hom
 
 /-- The identity of `Gal(Ω/K)` acts trivially on stalks. -/
 @[simp]
-theorem galoisStalkMap_one : galoisStalkMap K Ω A 1 = 𝟙 _ :=
-  congrArg (·.asIso.hom)
-    (map_one ((GeometricPoint.stalkAction A _).comp (galoisGeometricPointAut K Ω)))
+theorem galoisStalkMap_one : galoisStalkMap K Ω A 1 = 𝟙 _ := by
+  rw [galoisStalkMap, map_one, Aut.one_asIso, Iso.refl_hom]
+  -- Both sides are the identity of the stalk at `Spec Ω ⟶ Spec K`, written once through
+  -- `toPointFunctor` and once through `pointSmallEtale`, which agree by unfolding.
+  rfl
 
 /-- The Galois action on stalks is a left action: `σ * τ` acts by `τ` followed by `σ`. -/
 @[reassoc, simp]
 theorem galoisStalkMap_mul (σ τ : Gal(Ω/K)) :
-    galoisStalkMap K Ω A (σ * τ) = galoisStalkMap K Ω A τ ≫ galoisStalkMap K Ω A σ :=
-  congrArg (·.asIso.hom)
-    (map_mul ((GeometricPoint.stalkAction A _).comp (galoisGeometricPointAut K Ω)) σ τ)
+    galoisStalkMap K Ω A (σ * τ) = galoisStalkMap K Ω A τ ≫ galoisStalkMap K Ω A σ := by
+  simp only [galoisStalkMap, map_mul, Aut.mul_asIso, Iso.trans_hom]
+  -- Both sides compose the actions of `τ` and `σ` through the stalk at `Spec Ω ⟶ Spec K`,
+  -- written once through `toPointFunctor` and once through `pointSmallEtale`, which agree by
+  -- unfolding.
+  rfl
+
+/-- `σ ∈ Gal(Ω/K)` acts on stalks at `Spec Ω ⟶ Spec K` through the isomorphism of points of the
+small étale site induced by the automorphism `Spec σ` of the geometric point. -/
+theorem galoisStalkMap_eq_sheafFiber (σ : Gal(Ω/K)) :
+    galoisStalkMap K Ω A σ =
+      ((GeometricPoint.toPointFunctor _).map (galoisGeometricPointIso K Ω σ).hom).sheafFiber := by
+  refine (congrArg Iso.hom (Aut.autMulEquivOfIso_apply_asIso _ _)).trans ?_
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, GrothendieckTopology.Point.sheafFiberIso_inv,
+    GrothendieckTopology.Point.sheafFiberIso_hom]
+  -- The stalks at `Spec Ω ⟶ Spec K ⟶ Spec K` appear both as `pointSmallEtale` of the composite
+  -- and as the image of a geometric point under `toPointFunctor`, which agree only up to
+  -- unfolding, so these two rewrites need `erw`.
+  erw [galoisStalkActionAt_apply, ← GrothendieckTopology.Point.Hom.sheafFiber_comp,
+    ← GrothendieckTopology.Point.Hom.sheafFiber_comp]
+  rw [Functor.mapIso_hom, Functor.mapIso_inv, ← Functor.map_comp, ← Functor.map_comp]
+  exact congrArg (fun φ ↦ ((GeometricPoint.toPointFunctor _).map φ).sheafFiber)
+    (GeometricPoint.hom_ext (by simp))
 
 /-- `σ ∈ Gal(Ω/K)` sends the germ at a lift `t` of a section of an étale sheaf on `Spec K` to its
 germ at the lift `Spec σ ≫ t`. -/
@@ -159,10 +249,9 @@ theorem toPresheafFiber_galoisStalkMap_app (σ : Gal(Ω/K))
       (pointSmallEtale _).toPresheafFiber X
         (((GeometricPoint.toPointFunctor _).map (galoisGeometricPointIso K Ω σ).hom).hom.app X t)
         F.obj := by
-  simp only [galoisStalkMap, MonoidHom.coe_comp, Function.comp_apply,
-    GeometricPoint.stalkAction_apply, galoisGeometricPointAut_apply, Functor.whiskerLeft_app,
-    GrothendieckTopology.Point.Hom.presheafFiber_app]
-  exact GrothendieckTopology.Point.toPresheafFiber_presheafFiberDesc _ _ _ _ _
+  rw [galoisStalkMap_eq_sheafFiber, ← GrothendieckTopology.Point.toSheafFiber_def]
+  exact (GrothendieckTopology.Point.Hom.toSheafFiber_sheafFiber_app _ F X t).trans
+    (GrothendieckTopology.Point.toSheafFiber_def _ _ _ _)
 
 -- `reassoc` and `elementwise` cannot generate these two forms: the germ lands in the presheaf
 -- fiber, while `(galoisStalkMap K Ω A σ).app F` starts at the sheaf fiber, and the two objects
@@ -286,6 +375,6 @@ theorem isOpen_stabilizer_galoisStalk (F : Sheaf (smallEtaleTopology (Spec (.of 
 
 end Concrete
 
-end Galois
+end GaloisStalk
 
 end TauCeti.AlgebraicGeometry.Scheme

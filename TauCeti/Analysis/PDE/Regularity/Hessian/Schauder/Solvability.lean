@@ -35,7 +35,15 @@ Theorem 6.8 for this setting.
 * **The a priori estimate on `X`.** There is a constant `C`, depending only on `Ω`, `α`, the
   ellipticity constant `λ` and a bound `K` on the norms of the coefficients, such that
   `‖u‖_{C^{2,α}(Ω)} ≤ C ‖L u‖_{C^{0,α}(Ω)}` for every `u ∈ X`
-  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL`).
+  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL`). With boundary
+  values, `‖u‖_{C^{2,α}(Ω)} ≤ C (‖L u‖_{C^{0,α}(Ω)} + ‖φ‖_{C^{2,α}(Ω)})` whenever `u - φ ∈ X`
+  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm`).
+  Dividing the coefficients by `λ` divides `L u` by `λ`, so if the coefficient norms are at most
+  `K λ` the constant depends only on `Ω`, `α` and `K`, and the estimates read
+  `‖u‖_{C^{2,α}(Ω)} ≤ C ‖L u‖_{C^{0,α}(Ω)} / λ` and
+  `‖u‖_{C^{2,α}(Ω)} ≤ C (‖L u‖_{C^{0,α}(Ω)} / λ + ‖φ‖_{C^{2,α}(Ω)})`
+  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL_of_le_mul` and
+  `TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm_of_le_mul`).
 * **The method of continuity.** `L` maps `X` onto `C^{0,α}(Ω)` if and only if the Laplacian does
   (`TauCeti.CkHolderSpaceOn.surjective_nonDivergenceOperatorL_comp_subtypeL_iff`). The Laplacian
   does by Kellogg's theorem (`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`), so `L`
@@ -109,6 +117,12 @@ namespace TauCeti.CkHolderSpaceOn
 open Set Filter Topology TopologicalSpace
 open scoped NNReal
 
+-- The Laplacian `TauCeti.CkHolderSpaceOn.laplacianL` takes the normed structure of the Euclidean
+-- space from its inner product. Prefer that instance here too, so that no statement mixes it with
+-- `PiLp.normedSpace`: comparing the two instance paths unfolds the Hölder space `C^{2,α}(Ω)` and
+-- exceeds the heartbeat budget of the type-correctness check.
+attribute [local instance high] InnerProductSpace.toNormedSpace
+
 variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {E' : Type*}
   [NormedAddCommGroup E'] [NormedSpace ℝ E']
 
@@ -159,7 +173,7 @@ theorem exists_norm_le_mul_norm_nonDivergenceOperatorL (hα₀ : 0 < α) (hα₁
       ∀ u ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ,
         ‖u‖ ≤ C * ‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ := by
   set B : ℝ≥0 := (n + 1) * K
-  have hKB : K ≤ B := le_mul_of_one_le_left K.property (by simp)
+  have hKB : K ≤ B := le_mul_of_one_le_left K.val_nonneg (by simp)
   obtain ⟨C, hC⟩ :=
     PDE.exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_of_nonpos
       hα₀ hα₁ hb hbdry (∑ _i : Fin (n + 1), ∑ _j : Fin (n + 1), (K : ℝ)) K K B hlam
@@ -209,6 +223,144 @@ theorem exists_norm_le_mul_norm_nonDivergenceOperatorL (hα₀ : 0 < α) (hα₁
   · simpa using (h0 x (subset_closure x.property)).trans (by push_cast; gcongr; simp)
   · simpa [norm_iteratedFDeriv_one] using h1 x (subset_closure x.property)
   · exact_mod_cast h2' x (subset_closure x.property)
+
+/-- **The a priori estimate with boundary values.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded
+open set with `C^{2,α}` boundary, and let `0 < λ` and `K` be given. There is a constant `C` such
+that for all coefficients `aⁱʲ`, `bⁱ`, `c` in `C^{0,α}(Ω)` with `λ ‖ξ‖² ≤ ξᵀ a ξ` on `Ω`, norms at
+most `K` and `c ≤ 0`, and all `u, φ ∈ C^{2,α}(Ω)` with `u - φ` vanishing on `∂Ω`,
+`‖u‖_{C^{2,α}(Ω)} ≤ C (‖L u‖_{C^{0,α}(Ω)} + ‖φ‖_{C^{2,α}(Ω)})`, where
+`L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u`. The constant depends only on `Ω`, `α`, `λ` and `K`
+(Gilbarg–Trudinger, Theorem 6.6, with `sup |u|` bounded by the maximum principle). -/
+theorem exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm (hα₀ : 0 < α) (hα₁ : α < 1)
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) {lam : ℝ}
+    (hlam : 0 < lam) (K : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ)
+      (b : Fin (n + 1) → HolderSpace α Ω ℝ) (c : HolderSpace α Ω ℝ),
+      (∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
+        lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ) →
+      (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K → (∀ x, c x ≤ 0) →
+      ∀ u φ : CkHolderSpaceOn 2 α Ω ℝ, u - φ ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ →
+        ‖u‖ ≤ C * (‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ + ‖φ‖) := by
+  obtain ⟨C₀, hC₀, hC⟩ := exists_norm_le_mul_norm_nonDivergenceOperatorL hΩ hb hα₀ hα₁ hbdry hlam K
+  obtain ⟨C₁, hC₁⟩ := exists_norm_nonDivergenceOperatorL_le (ι := Fin (n + 1)) hΩ hb hα₁.le
+  -- A bound on the operator norm of `L` in terms of `K` alone.
+  set D := max 0 C₁ * (∑ _i : Fin (n + 1), ∑ _j : Fin (n + 1), (K : ℝ) +
+    ∑ _i : Fin (n + 1), (K : ℝ) + K)
+  have hD : 0 ≤ D := by positivity
+  refine ⟨C₀ * (1 + D) + 1, by positivity, fun a b c ha hak hbk hck hc u φ huφ ↦ ?_⟩
+  have hL : ‖nonDivergenceOperatorL hΩ hb hα₁.le a b c‖ ≤ D := by
+    refine (hC₁ a b c).trans ((mul_le_mul_of_nonneg_right (le_max_right 0 C₁)
+      (by positivity)).trans (mul_le_mul_of_nonneg_left ?_ (le_max_left 0 C₁)))
+    gcongr <;> first | exact hak _ _ | exact hbk _
+  -- Apply the estimate on the elements vanishing on `∂Ω` to `u - φ`.
+  have h := hC a b c ha hak hbk hck hc (u - φ) huφ
+  rw [map_sub] at h
+  have hφ := (nonDivergenceOperatorL hΩ hb hα₁.le a b c).le_opNorm φ
+  calc ‖u‖ = ‖(u - φ) + φ‖ := by rw [sub_add_cancel]
+    _ ≤ ‖u - φ‖ + ‖φ‖ := norm_add_le _ _
+    _ ≤ C₀ * (‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ + D * ‖φ‖) + ‖φ‖ := by
+      gcongr
+      refine h.trans (mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) hC₀)
+      gcongr
+      exact hφ.trans (mul_le_mul_of_nonneg_right hL (norm_nonneg φ))
+    _ ≤ (C₀ * (1 + D) + 1) * (‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ + ‖φ‖) := by
+      have := norm_nonneg (nonDivergenceOperatorL hΩ hb hα₁.le a b c u)
+      have := norm_nonneg φ
+      nlinarith [mul_nonneg hC₀ hD, mul_nonneg (mul_nonneg hC₀ hD) this]
+
+/-! ### The a priori estimates normalized by the ellipticity constant -/
+
+/-- Dividing the coefficients by `λ` turns the hypotheses of the normalized estimates into those of
+the estimates at the ellipticity constant `1`: `a / λ` is elliptic with constant `1`, the norms of
+`a / λ`, `b / λ` and `c / λ` are at most `K`, and `c / λ ≤ 0`. -/
+private theorem holderSpace_inv_smul_coefficients_of_le_mul {K : ℝ≥0} {lam : ℝ} (hlam : 0 < lam)
+    {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {b : Fin (n + 1) → HolderSpace α Ω ℝ}
+    {c : HolderSpace α Ω ℝ}
+    (ha : ∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
+    (hak : ∀ i j, ‖a i j‖ ≤ K * lam) (hbk : ∀ i, ‖b i‖ ≤ K * lam) (hck : ‖c‖ ≤ K * lam)
+    (hc : ∀ x, c x ≤ 0) :
+    (∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
+      1 * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ (lam⁻¹ • a) i j x).toQuadraticForm' ξ) ∧
+      (∀ i j, ‖(lam⁻¹ • a) i j‖ ≤ K) ∧ (∀ i, ‖(lam⁻¹ • b) i‖ ≤ K) ∧ ‖lam⁻¹ • c‖ ≤ K ∧
+      ∀ x, (lam⁻¹ • c) x ≤ 0 := by
+  have ht : 0 < lam⁻¹ := inv_pos.2 hlam
+  have hnorm {f : HolderSpace α Ω ℝ} (hf : ‖f‖ ≤ K * lam) : ‖lam⁻¹ • f‖ ≤ K := by
+    rw [norm_smul, Real.norm_of_nonneg ht.le]
+    exact (inv_mul_le_iff₀ hlam).2 (hf.trans_eq (mul_comm _ _))
+  refine ⟨fun x ξ ↦ ?_, fun i j ↦ hnorm (hak i j), fun i ↦ hnorm (hbk i), hnorm hck,
+    fun x ↦ ?_⟩
+  · have hA : (Matrix.of fun i j ↦ (lam⁻¹ • a) i j x) = lam⁻¹ • Matrix.of fun i j ↦ a i j x := by
+      ext i j
+      simp only [Pi.smul_apply, HolderSpace.smul_apply, Matrix.of_apply, Matrix.smul_apply]
+    rw [hA, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul, one_mul]
+    exact (le_inv_mul_iff₀ hlam).2 (ha x ξ)
+  · rw [HolderSpace.smul_apply, smul_eq_mul]
+    exact mul_nonpos_of_nonneg_of_nonpos ht.le (hc x)
+
+/-- **The a priori estimate of the Dirichlet problem in `C^{2,α}(Ω)`, normalized by the ellipticity
+constant.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, and
+let `K` be given. There is a constant `C`, depending only on `Ω`, `α` and `K`, such that for every
+`λ > 0` and all coefficients `aⁱʲ`, `bⁱ`, `c` in `C^{0,α}(Ω)` with `λ ‖ξ‖² ≤ ξᵀ a ξ` on `Ω`, norms
+at most `K λ` and `c ≤ 0`, every `u ∈ C^{2,α}(Ω)` vanishing on `∂Ω` satisfies
+`‖u‖_{C^{2,α}(Ω)} ≤ C ‖L u‖_{C^{0,α}(Ω)} / λ`, where `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u`.
+
+Replacing `(a, b, c)` by `(a / λ, b / λ, c / λ)` divides `L u` by `λ`
+(`TauCeti.CkHolderSpaceOn.nonDivergenceOperatorL_smul`), so the estimate is invariant under this
+normalization. The ellipticity constant enters only through the bound `K` on the coefficient norms
+measured relative to `λ`, which also bounds the upper ellipticity constant by a multiple of `λ`.
+Compare `TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL`, whose constant
+depends on `λ` and `K` separately. -/
+theorem exists_norm_le_mul_norm_nonDivergenceOperatorL_of_le_mul (hα₀ : 0 < α) (hα₁ : α < 1)
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (K : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℝ}, 0 < lam → ∀ (a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ)
+      (b : Fin (n + 1) → HolderSpace α Ω ℝ) (c : HolderSpace α Ω ℝ),
+      (∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
+        lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ) →
+      (∀ i j, ‖a i j‖ ≤ K * lam) → (∀ i, ‖b i‖ ≤ K * lam) → ‖c‖ ≤ K * lam → (∀ x, c x ≤ 0) →
+      ∀ u ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ,
+        ‖u‖ ≤ C * ‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ / lam := by
+  obtain ⟨C, hC, hest⟩ :=
+    exists_norm_le_mul_norm_nonDivergenceOperatorL hΩ hb hα₀ hα₁ hbdry one_pos K
+  refine ⟨C, hC, fun {lam} hlam a b c ha hak hbk hck hc u hu ↦ ?_⟩
+  obtain ⟨ha', hak', hbk', hck', hc'⟩ :=
+    holderSpace_inv_smul_coefficients_of_le_mul hlam ha hak hbk hck hc
+  have h := hest _ _ _ ha' hak' hbk' hck' hc' u hu
+  rw [nonDivergenceOperatorL_smul, _root_.smul_apply, norm_smul,
+    Real.norm_of_nonneg (inv_pos.2 hlam).le] at h
+  exact h.trans_eq (by ring)
+
+/-- **The a priori estimate with boundary values, normalized by the ellipticity constant.** Let
+`0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, and let `K` be given.
+There is a constant `C`, depending only on `Ω`, `α` and `K`, such that for every `λ > 0` and all
+coefficients `aⁱʲ`, `bⁱ`, `c` in `C^{0,α}(Ω)` with `λ ‖ξ‖² ≤ ξᵀ a ξ` on `Ω`, norms at most `K λ`
+and `c ≤ 0`, and all `u, φ ∈ C^{2,α}(Ω)` with `u - φ` vanishing on `∂Ω`,
+`‖u‖_{C^{2,α}(Ω)} ≤ C (‖L u‖_{C^{0,α}(Ω)} / λ + ‖φ‖_{C^{2,α}(Ω)})`, where
+`L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u`.
+
+Dividing the coefficients by `λ` divides `L u` by `λ` and does not change the boundary values, so
+only the datum is measured relative to `λ`. Compare
+`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm`, whose constant
+depends on `λ` and `K` separately. -/
+theorem exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm_of_le_mul (hα₀ : 0 < α)
+    (hα₁ : α < 1) (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α)
+    (K : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℝ}, 0 < lam → ∀ (a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ)
+      (b : Fin (n + 1) → HolderSpace α Ω ℝ) (c : HolderSpace α Ω ℝ),
+      (∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
+        lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ) →
+      (∀ i j, ‖a i j‖ ≤ K * lam) → (∀ i, ‖b i‖ ≤ K * lam) → ‖c‖ ≤ K * lam → (∀ x, c x ≤ 0) →
+      ∀ u φ : CkHolderSpaceOn 2 α Ω ℝ, u - φ ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ →
+        ‖u‖ ≤ C * (‖nonDivergenceOperatorL hΩ hb hα₁.le a b c u‖ / lam + ‖φ‖) := by
+  obtain ⟨C, hC, hest⟩ :=
+    exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm hΩ hb hα₀ hα₁ hbdry one_pos K
+  refine ⟨C, hC, fun {lam} hlam a b c ha hak hbk hck hc u φ huφ ↦ ?_⟩
+  obtain ⟨ha', hak', hbk', hck', hc'⟩ :=
+    holderSpace_inv_smul_coefficients_of_le_mul hlam ha hak hbk hck hc
+  have h := hest _ _ _ ha' hak' hbk' hck' hc' u φ huφ
+  rw [nonDivergenceOperatorL_smul, _root_.smul_apply, norm_smul,
+    Real.norm_of_nonneg (inv_pos.2 hlam).le] at h
+  exact h.trans_eq (by ring)
 
 /-! ### The method of continuity -/
 
@@ -268,7 +420,7 @@ private theorem exists_forall_norm_le_lineMap (hα₀ : 0 < α)
   · push_cast
     refine hball ((HolderSpace.norm_const_le _).trans ?_) ((hak i j).trans hK)
     rw [Matrix.one_apply]
-    split_ifs <;> simp [hK.trans' K.property]
+    split_ifs <;> simp [hK.trans' K.val_nonneg]
   · push_cast
     exact hball h0 ((hbk i).trans hK)
   · push_cast
@@ -480,7 +632,7 @@ theorem exists_apply_eq_of_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_eq (
   refine ⟨w, fun x ↦ ?_⟩
   -- `u - w` solves `L (u - w) = 0` and vanishes on `∂Ω`, so the maximum principle makes it `0`.
   have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le (b := b)
-    (v := u - w.extend) hΩb hΩ.interior_closure hlam ha hc le_rfl (hu.sub w.contDiffOn_extend)
+    (v := u - w.extend) (F := 0) hΩb hΩ.interior_closure hlam ha hc (hu.sub w.contDiffOn_extend)
     (fun z hz ↦ ?_) (fun y ↦ ?_) x
   · rw [mul_zero, abs_nonpos_iff, Pi.sub_apply, sub_eq_zero, extend_apply] at h
     exact h.symm

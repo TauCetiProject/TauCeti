@@ -7,7 +7,6 @@ module
 
 import Mathlib.Data.Fin.VecNotation
 public import TauCeti.GroupTheory.FreeGroup.GenEq.Section
-public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
 
 /-!
 # Transporting a closed section

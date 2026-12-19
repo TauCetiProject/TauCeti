@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-import Mathlib.Analysis.Calculus.ImplicitContDiff
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Polynomial.SimpleRoots.ContDiff
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
@@ -54,18 +54,19 @@ union of graphs of solutions of `D_C`, that is, of pseudoholomorphic sections of
   a simple root of `P_x` and the remainders `r_j(x)` vanish, `D_C v(x) = 0`.
 * `TauCeti.exists_contDiffAt_root_branch`: if the `b_j` are `Cⁿ` at `x`, `n ≠ 0`, then near a simple
   root `v₀` of `P_x` the zero set `{(y, w) : P_y(w) = 0}` is the graph of a `Cⁿ` function `v` with
-  `v(x) = v₀` (implicit function theorem).
+  `v(x) = v₀`, by the implicit function theorem for polynomial families
+  (`TauCeti.Polynomial.exists_contDiffAt_isRoot_iff`).
 * `TauCeti.exists_root_branch_conjWirtingerDeriv_add_add_eq_zero`: if the `b_j` are `Cⁿ`, `n ≠ 0`,
   and the equation holds with zero remainder near `x`, this branch solves `D_C v = 0` near `x`.
-* `TauCeti.exists_root_branches_conjWirtingerDeriv_add_add_eq_zero_of_nodup`: if all the roots of
-  `P_x` are simple, these branches, one through each root, list the roots of `P_y` for `y` near
-  `x`.
 
 The collisions of roots, where `P'` vanishes, are shown to be isolated in
 `TauCeti.Analysis.Complex.Wirtinger.Root.Collision`. At an isolated collision of roots in a disc of
-`ℂ`, with the roots simple elsewhere on the disc, the roots are parametrized after a power
-substitution by continuous weak solutions of the pulled-back equation in
-`TauCeti.Analysis.Complex.Wirtinger.Root.Normalization`.
+`ℂ`, with the same number of distinct roots elsewhere on the disc, the distinct roots are
+parametrized after a power substitution, with constant multiplicities, by continuous weak
+solutions of the pulled-back equation in `TauCeti.Analysis.Complex.Wirtinger.Root.Normalization`.
+Branches listing all the roots of `P_y` near `x`, simple or repeated with multiplicities that do
+not change, as along a multiply covered component, are constructed in
+`TauCeti.Analysis.Complex.Wirtinger.Root.Multiple`.
 
 ## References
 
@@ -212,6 +213,7 @@ theorem conjWirtingerDeriv_add_add_eq_zero_of_root {m : ℕ} {b : ℕ → V → 
   conjWirtingerDeriv_add_add_eq_zero_of_prod_ne_zero hb hv hroot hR hbR
     (Multiset.prod_map_sub_erase_ne_zero hvR) ν μ heq
 
+open _root_.Polynomial in
 /-- **Root branches through a simple root.** Let `V` be complete, let `b₁, …, b_m : V → ℂ` be `Cⁿ`
 at `x`, `n ≠ 0`, with `b_j(x) = e_j(R)` for a multiset `R` of `m` points, and let `v₀` be a simple
 root of `P_x`, that is `R.count v₀ = 1`. Then near `(x, v₀)` the zero set of
@@ -224,47 +226,37 @@ theorem exists_contDiffAt_root_branch [CompleteSpace V] {n : WithTop ℕ∞} (hn
     ∃ v : V → ℂ, v x = v₀ ∧ ContDiffAt ℝ n v x ∧
       ∀ᶠ p in 𝓝 (x, v₀),
         p.2 ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j p.1 * p.2 ^ (m - j) = 0 ↔ v p.1 = p.2 := by
-  set F : V × ℂ → ℂ := fun p ↦ p.2 ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j p.1 * p.2 ^ (m - j)
-    with hF
-  set Q : Polynomial ℂ := (R.map fun u ↦ Polynomial.X - Polynomial.C u).prod with hQ
+  -- `P_y` as a polynomial, with `Cⁿ` coefficients and degree at most `m`
+  set P : V → ℂ[X] := fun y ↦ X ^ m + ∑ j ∈ Icc 1 m, C ((-1) ^ j * b j y) * X ^ (m - j) with hP
+  have heval (y : V) (w : ℂ) :
+      (P y).eval w = w ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * w ^ (m - j) := by
+    simp [hP, eval_finsetSum]
+  have hcoeff (y : V) (i : ℕ) : (P y).coeff i = (if i = m then 1 else 0) +
+      ∑ j ∈ Icc 1 m, if i = m - j then (-1) ^ j * b j y else 0 := by
+    simp only [hP, coeff_add, coeff_X_pow, finsetSum_coeff, coeff_C_mul_X_pow]
+  have hdeg : ∀ᶠ y in 𝓝 x, (P y).natDegree ≤ m := .of_forall fun y ↦
+    natDegree_le_iff_coeff_eq_zero.2 fun i hi ↦ by
+      rw [hcoeff, ite_eq_right_iff.2 fun h ↦ absurd h (by omega), zero_add]
+      exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.2 fun h ↦ absurd h (by omega)
+  have hPc (i : ℕ) (_ : i ≤ m) : ContDiffAt ℝ n (fun y ↦ (P y).coeff i) x := by
+    simp only [hcoeff]
+    refine contDiffAt_const.add (ContDiffAt.sum fun j hj ↦ ?_)
+    split_ifs
+    exacts [contDiffAt_const.mul (hb j hj), contDiffAt_const]
+  -- At `y = x` the polynomial is `∏_{w ∈ R} (X - w)`, with the simple root `v₀`.
   have hmem : v₀ ∈ R := Multiset.count_pos.1 (by omega)
-  -- At `y = x` the polynomial is `Q = ∏_{w ∈ R} (W - w)`.
-  have hFx : (fun w ↦ F (x, w)) = fun w ↦ Q.eval w := by
-    funext w
-    simp only [hF, hQ, Polynomial.eval_multiset_prod, Multiset.map_map, Function.comp_def,
-      Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-    exact Multiset.pow_add_sum_eq_prod_map_sub hR hbR w
-  have hF0 : F (x, v₀) = 0 := by
-    simp only [hF]
-    rw [Multiset.pow_add_sum_eq_prod_map_sub hR hbR]
+  have hPx : P x = (R.map fun u ↦ X - C u).prod := Polynomial.funext fun w ↦ by
+    rw [heval, Multiset.pow_add_sum_eq_prod_map_sub hR hbR w]
+    simp [eval_multiset_prod]
+  have hroot : (P x).IsRoot v₀ := by
+    rw [IsRoot.def, heval, Multiset.pow_add_sum_eq_prod_map_sub hR hbR]
     exact Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨v₀, hmem, sub_self v₀⟩)
-  have hFc : ContDiffAt ℝ n F (x, v₀) := by
-    refine (contDiffAt_snd.pow m).add (ContDiffAt.sum fun j hj ↦ ?_)
-    exact (contDiffAt_const.mul (ContDiffAt.comp (x, v₀) (hb j hj) contDiffAt_fst)).mul
-      (contDiffAt_snd.pow _)
-  -- The partial derivative in `w` is multiplication by `Q'(v₀) = ∏_{w ∈ R ∖ v₀} (v₀ - w) ≠ 0`.
-  have hQ' : Q.derivative.eval v₀ ≠ 0 := by
-    rw [hQ, Polynomial.eval_multiset_prod_X_sub_C_derivative hmem]
+  have hsimple : (derivative (P x)).eval v₀ ≠ 0 := by
+    rw [hPx, eval_multiset_prod_X_sub_C_derivative hmem]
     exact Multiset.prod_map_sub_erase_ne_zero hv₀
-  have hpartial : fderiv ℝ F (x, v₀) ∘L ContinuousLinearMap.inr ℝ V ℂ =
-      ((ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := ℂ) (Units.mk0 _ hQ') : ℂ ≃L[ℝ] ℂ) :
-        ℂ →L[ℝ] ℂ) := by
-    have h₁ : HasFDerivAt (fun w ↦ F (x, w)) (fderiv ℝ F (x, v₀) ∘L ContinuousLinearMap.inr ℝ V ℂ)
-        v₀ :=
-      (hFc.differentiableAt hn).hasFDerivAt.comp v₀ (hasFDerivAt_prodMk_right x v₀)
-    have h₂ : HasFDerivAt (fun w ↦ F (x, w))
-        ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (Q.derivative.eval v₀)).restrictScalars ℝ)
-        v₀ := by
-      rw [hFx]
-      exact (Q.hasDerivAt v₀).hasFDerivAt.restrictScalars ℝ
-    rw [h₁.unique h₂]
-    ext w
-    simp [mul_comm]
-  have hinv : (fderiv ℝ F (x, v₀) ∘L ContinuousLinearMap.inr ℝ V ℂ).IsInvertible :=
-    hpartial ▸ ContinuousLinearMap.isInvertible_equiv
-  refine ⟨hFc.implicitFunction hn hinv, hFc.implicitFunction_apply_self hn hinv,
-    hFc.contDiffAt_implicitFunction hn hinv, ?_⟩
-  simpa only [hF0] using hFc.eventually_apply_eq_iff_implicitFunction hn hinv
+  obtain ⟨v, hvx, hv, hgraph⟩ :=
+    TauCeti.Polynomial.exists_contDiffAt_isRoot_iff hn hPc hdeg hroot hsimple
+  exact ⟨v, hvx, hv, by simpa only [IsRoot.def, heval] using hgraph⟩
 
 /-- **Simple root branches solve `D_C`.** Let `V` be complete, let `b₁, …, b_m : V → ℂ` be `Cⁿ` at
 `x`, `n ≠ 0`, and for `y` near `x` let `R(y)` be the multiset of the `m` roots of
@@ -322,63 +314,5 @@ theorem exists_root_branch_conjWirtingerDeriv_add_add_eq_zero [CompleteSpace V]
   have hmem : v y ∈ R y := Multiset.mem_of_pow_add_sum_eq_zero hcard hbR hry
   exact conjWirtingerDeriv_add_add_eq_zero_of_prod_ne_zero hby hvy hry' hcard hbR
     (hGprod y hcard hbR hmem ▸ hGy) (ν y) (μ y) hy
-
-/-- **Root branches near simple roots.** Let `b₁, …, b_m` be `Cⁿ` at `x`, `n ≠ 0`, with
-`b_j(y) = e_j(R(y))` for multisets `R(y)` of `m` points near `x`, solving near `x` the equation of
-the elementary symmetric functions of `m` solutions of `D_C = \bar∂ + ν W + μ \bar W`. If `R(x)` has
-no repeated point, there are functions `v w`, one through each root `w ∈ R(x)`, which are `Cⁿ` at
-`x`, solve `D_C (v w) = 0` near `x`, and list the roots near `x`: `R(y) = {v w (y) | w ∈ R(x)}`. -/
-theorem exists_root_branches_conjWirtingerDeriv_add_add_eq_zero_of_nodup [CompleteSpace V]
-    {n : WithTop ℕ∞} (hn : n ≠ 0) {m : ℕ} {b : ℕ → V → ℂ} {R : V → Multiset ℂ} {x : V}
-    (hb : ∀ j ∈ Icc 1 m, ContDiffAt ℝ n (b j) x)
-    (hR : ∀ᶠ y in 𝓝 x, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
-    (hx : (R x).Nodup) (ν μ : V → V →L⋆[ℂ] ℂ)
-    (heq : ∀ᶠ y in 𝓝 x, ∀ j ∈ Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
-      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) :
-    ∃ v : ℂ → V → ℂ, (∀ w ∈ R x, v w x = w ∧ ContDiffAt ℝ n (v w) x ∧
-      ∀ᶠ y in 𝓝 x, conjWirtingerDeriv (v w) y + v w y • ν y + conj (v w y) • μ y = 0) ∧
-      ∀ᶠ y in 𝓝 x, R y = (R x).map fun w ↦ v w y := by
-  classical
-  -- Through each root `w` passes a root branch `v w` solving `D_C (v w) = 0` near `x`.
-  have hbr : ∀ w ∈ R x, ∃ v : V → ℂ, v x = w ∧ ContDiffAt ℝ n v x ∧
-      (∀ᶠ p in 𝓝 (x, w),
-        p.2 ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j p.1 * p.2 ^ (m - j) = 0 ↔ v p.1 = p.2) ∧
-      ∀ᶠ y in 𝓝 x, conjWirtingerDeriv v y + v y • ν y + conj (v y) • μ y = 0 :=
-    fun w hw ↦ exists_root_branch_conjWirtingerDeriv_add_add_eq_zero hn hb hR
-      (Multiset.count_eq_one_of_mem hx hw) ν μ heq
-  choose! v hvx hvc hgraph hvD using hbr
-  refine ⟨v, fun w hw ↦ ⟨hvx w hw, hvc w hw, hvD w hw⟩, ?_⟩
-  set s : Finset ℂ := (R x).toFinset
-  have hsval : s.val = R x := by rw [Multiset.toFinset_val, hx.dedup]
-  -- Near `x`, every branch value is a root.
-  have hall : ∀ w ∈ s, ∀ᶠ y in 𝓝 x,
-      v w y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v w y ^ (m - j) = 0 := fun w hw ↦ by
-    rw [← Finset.mem_val, hsval] at hw
-    have hc : Tendsto (v w) (𝓝 x) (𝓝 w) := by
-      simpa only [hvx w hw] using (hvc w hw).continuousAt.tendsto
-    exact ((tendsto_id.prodMk_nhds hc).eventually (hgraph w hw)).mono fun y hy ↦ hy.2 rfl
-  -- Near `x`, distinct branches take distinct values.
-  have hdist : ∀ w ∈ s, ∀ u ∈ s, ∀ᶠ y in 𝓝 x, w ≠ u → v w y ≠ v u y := by
-    intro w hw u hu
-    rw [← Finset.mem_val, hsval] at hw hu
-    by_cases hwu : w = u
-    · exact .of_forall fun _ h ↦ absurd hwu h
-    · have hne : v w x ≠ v u x := by rw [hvx w hw, hvx u hu]; exact hwu
-      exact (((hvc w hw).continuousAt.sub (hvc u hu).continuousAt).eventually_ne
-        (sub_ne_zero.2 hne)).mono fun y hy _ ↦ sub_ne_zero.1 hy
-  -- Hence near `x` the roots are exactly the branch values.
-  filter_upwards [hR, (eventually_all_finset s).2 hall,
-    (eventually_all_finset s).2 fun w hw ↦ (eventually_all_finset s).2 (hdist w hw)] with
-    y hy hroot hdisty
-  rw [← hsval]
-  have hnd : (s.val.map fun w ↦ v w y).Nodup :=
-    Multiset.Nodup.map_on (fun w hw u hu h ↦ by_contra fun hwu ↦ hdisty w hw u hu hwu h) s.nodup
-  refine (Multiset.eq_of_le_of_card_le ((Multiset.le_iff_subset hnd).2 fun z hz ↦ ?_)
-    (by rw [hy.1, Multiset.card_map, hsval, hR.self_of_nhds.1])).symm
-  obtain ⟨w, hw, rfl⟩ := Multiset.mem_map.1 hz
-  have h := hroot w hw
-  rw [Finset.sum_congr rfl fun j hj ↦ by rw [hy.2 j hj],
-    ← Multiset.prod_map_sub_eq_pow_add_sum_esymm hy.1] at h
-  exact Multiset.prod_map_sub_eq_zero_iff.1 h
 
 end TauCeti

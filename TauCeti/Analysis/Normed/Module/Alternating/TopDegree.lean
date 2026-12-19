@@ -17,6 +17,11 @@ top-degree forms with the scalar field as a continuous linear equivalence. Its i
 multiplies the continuous determinant form of that basis, so these forms make up a line
 (`Module.Basis.finrank_continuousAlternatingMap_eq_one`). This construction needs only a
 Hausdorff topological vector space, with no choice of norm or inner product.
+
+For an operator `A : F₁ →L[𝕜] F'` between finite-dimensional normed spaces of equal rank,
+`ContinuousLinearMap.coordDet` is the determinant of its columns in the bases `Module.finBasis`.
+It is the continuous determinant form applied to those columns, hence continuous in `A`
+(`ContinuousLinearMap.continuous_coordDet`).
 -/
 
 public section
@@ -39,6 +44,10 @@ noncomputable def continuousDet (b : Module.Basis ι 𝕜 E) :
 @[simp]
 theorem continuousDet_apply (b : Module.Basis ι 𝕜 E) (v : ι → E) :
     b.continuousDet v = b.det v := by rfl
+
+/-- The continuous determinant form of a basis takes the value `1` on that basis. -/
+theorem continuousDet_self (b : Module.Basis ι 𝕜 E) : b.continuousDet b = 1 := by
+  rw [continuousDet_apply, b.det_self]
 
 @[simp]
 theorem continuousDet_toAlternatingMap (b : Module.Basis ι 𝕜 E) :
@@ -66,6 +75,14 @@ noncomputable def topFormEquiv (b : Module.Basis ι 𝕜 E) :
 theorem topFormEquiv_apply (b : Module.Basis ι 𝕜 E)
     (ω : E [⋀^ι]→L[𝕜] 𝕜) : b.topFormEquiv ω = ω b := by rfl
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- Two top-degree forms that agree on a basis are equal. -/
+theorem ext_topForm [Finite ι] (b : Module.Basis ι 𝕜 E) {φ₁ φ₂ : E [⋀^ι]→L[𝕜] 𝕜}
+    (h : φ₁ b = φ₂ b) : φ₁ = φ₂ := by
+  classical
+  have := Fintype.ofFinite ι
+  exact b.topFormEquiv.injective h
+
 /-- The inverse scalar coordinate map multiplies the continuous determinant form. -/
 theorem topFormEquiv_symm_eq_smul (b : Module.Basis ι 𝕜 E) (c : 𝕜) :
     b.topFormEquiv.symm c = c • b.continuousDet := by rfl
@@ -85,3 +102,47 @@ theorem finrank_continuousAlternatingMap_eq_one [Finite ι]
   exact b.topFormEquiv.toLinearEquiv.finrank_eq.trans (Module.finrank_self 𝕜)
 
 end Module.Basis
+
+namespace ContinuousLinearMap
+
+variable {𝕜 F₁ F' : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [FiniteDimensional 𝕜 F₁]
+  [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F']
+
+/-- The determinant, in the bases `Module.finBasis`, of an operator `A : F₁ →L[𝕜] F'` between
+spaces of equal rank, whose columns are reindexed along the equality `h` of the ranks. -/
+noncomputable def coordDet (A : F₁ →L[𝕜] F') (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F') :
+    𝕜 :=
+  (Module.finBasis 𝕜 F').det fun j ↦ A (Module.finBasis 𝕜 F₁ (Fin.cast h.symm j))
+
+/-- Unfolding of `ContinuousLinearMap.coordDet`. -/
+theorem coordDet_apply (A : F₁ →L[𝕜] F') (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F') :
+    A.coordDet h =
+      (Module.finBasis 𝕜 F').det fun j ↦ A (Module.finBasis 𝕜 F₁ (Fin.cast h.symm j)) := by
+  rw [coordDet]
+
+/-- On an endomorphism, the coordinate determinant `ContinuousLinearMap.coordDet` is Mathlib's
+determinant `LinearMap.det`. -/
+theorem coordDet_eq_det (A : F₁ →L[𝕜] F₁) : A.coordDet rfl = LinearMap.det (A : F₁ →ₗ[𝕜] F₁) := by
+  rw [← mul_one (LinearMap.det _), ← (Module.finBasis 𝕜 F₁).det_self, ← Module.Basis.det_comp,
+    coordDet_apply]
+  simp [Function.comp_def]
+
+variable [CompleteSpace 𝕜]
+
+/-- The coordinate determinant `ContinuousLinearMap.coordDet` is the continuous determinant form
+of the basis `Module.finBasis 𝕜 F'`, applied to the reindexed columns of the operator. -/
+theorem coordDet_eq_continuousDet (A : F₁ →L[𝕜] F')
+    (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F') :
+    A.coordDet h = (Module.finBasis 𝕜 F').continuousDet
+      fun j ↦ A (Module.finBasis 𝕜 F₁ (Fin.cast h.symm j)) := by
+  simp [coordDet_apply]
+
+/-- The coordinate determinant `ContinuousLinearMap.coordDet` is continuous in the operator. -/
+theorem continuous_coordDet (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F') :
+    Continuous fun A : F₁ →L[𝕜] F' ↦ A.coordDet h := by
+  simp_rw [coordDet_eq_continuousDet]
+  exact (map_continuous _).comp
+    (continuous_pi fun j ↦ (ContinuousLinearMap.apply 𝕜 F' _).continuous)
+
+end ContinuousLinearMap

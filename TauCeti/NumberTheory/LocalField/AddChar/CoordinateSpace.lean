@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Filter.Pi
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -174,9 +174,7 @@ theorem fourierIntegral_fourierIntegral_traceBilinForm {ι : Type*} [Fintype ι]
       ((continuous_fst.matrix_mul continuous_snd).matrix_trace :
         Continuous fun p : Matrix ι ι K × Matrix ι ι K ↦ (p.1 * p.2).trace)) hψ
     (fun m ↦ (U m).matrix) ?_ ?_ (Fintype.card ι * Fintype.card ι) ?_ f X
-  · have he : ⇑(Matrix.ofHomeomorph : (ι → ι → K) ≃ₜ Matrix ι ι K).symm = Matrix.of.symm :=
-      funext Matrix.ofHomeomorph_symm_apply
-    rw [Matrix.ofHomeomorph.symm.nhds_eq_comap, he]
+  · rw [Matrix.ofHomeomorph.symm.nhds_eq_comap, Matrix.coe_ofHomeomorph_symm]
     simp only [nhds_pi, Matrix.of_symm_apply, Matrix.zero_apply,
       AddSubgroup.coe_matrix, Set.matrix_eq_pi, Valuation.coe_leAddSubgroup, U]
     exact (((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).pi_self_of_finite

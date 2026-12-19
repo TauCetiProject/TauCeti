@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Prime
+public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Rename
+public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
@@ -22,7 +25,9 @@ import Mathlib.Tactic.Ring
 `MvPolynomial.firstDividedDifference` sends `Q(u,v)` to the polynomial
 `D_Q(u,u',v) = (Q(u',v) - Q(u,v))/(u' - u)`. It is defined monomial by monomial, without
 inverting a variable difference or assuming a domain. The exact-quotient identity remains
-valid after arbitrary specialization, including at `u = u'`.
+valid after arbitrary specialization, including at `u = u'`. With weights `a,b` on the
+source variables and `a,a,b` on the target variables, it lowers weighted degree by `a`, and
+likewise lowers a weight bound by `a`.
 
 This is the polynomial appearing in the braid defect for quiver Hecke algebras, with the
 conventions of R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2.
@@ -133,6 +138,137 @@ theorem firstDividedDifference_mul (Q T : MvPolynomial (Fin 2) R) :
       simp [monomial_mul_monomial, firstDividedDifference_monomial, rename_eq_aeval,
         aeval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two, hsum, pow_add]
       ring
+
+/-- The first divided difference lowers weighted degree by the weight of the first variable.
+The two copies of that variable have the same target weight. -/
+theorem IsWeightedHomogeneous.firstDividedDifference {Q : MvPolynomial (Fin 2) R}
+    {a b n : ℕ} (hQ : Q.IsWeightedHomogeneous ![a, b] (n + a)) :
+    (firstDividedDifference Q).IsWeightedHomogeneous ![a, a, b] n := by
+  induction hQ using IsWeightedHomogeneous.induction_on with
+  | zero => simpa using isWeightedHomogeneous_zero R ![a, a, b] n
+  | add p q _ _ hp hq => simpa using hp.add hq
+  | monomial d c hd =>
+    rw [firstDividedDifference_monomial, Finset.mul_sum]
+    apply IsWeightedHomogeneous.sum
+    intro r hr
+    have hr' := Finset.mem_range.mp hr
+    have hpow : d 0 - 1 - r + r + 1 = d 0 := by omega
+    have hm := (((isWeightedHomogeneous_X R (![a, a, b]) 2).pow (d 1)).C_mul c).mul
+      (((isWeightedHomogeneous_X R (![a, a, b]) 1).pow r).mul
+        ((isWeightedHomogeneous_X R (![a, a, b]) 0).pow (d 0 - 1 - r)))
+    simp only [Finsupp.weight_eq_sum, Fin.sum_univ_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
+      nsmul_eq_mul, Nat.cast_id] at hd hm
+    convert hm using 1
+    apply Nat.add_right_cancel (m := a)
+    calc
+      n + a = d 0 * a + d 1 * b := hd.symm
+      _ = (d 0 - 1 - r + r + 1) * a + d 1 * b := by rw [hpow]
+      _ = _ := by ring
+
+/-- The first divided difference commutes with taking weighted homogeneous components, up to
+the shift by the weight of the first variable: the component of weight `n` of the divided
+difference comes from the component of weight `n + a`. -/
+theorem firstDividedDifference_weightedHomogeneousComponent {a b n : ℕ}
+    (Q : MvPolynomial (Fin 2) R) :
+    firstDividedDifference (weightedHomogeneousComponent ![a, b] (n + a) Q) =
+      weightedHomogeneousComponent ![a, a, b] n (firstDividedDifference Q) := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | monomial m c =>
+    set W := Finsupp.weight ![a, b] m
+    have hm : (monomial m c).IsWeightedHomogeneous ![a, b] W :=
+      isWeightedHomogeneous_monomial _ _ _ rfl
+    by_cases hm0 : m 0 = 0
+    · -- Without the first variable the divided difference vanishes.
+      have hz : firstDividedDifference (monomial m c) = 0 := by
+        simp [firstDividedDifference_monomial, hm0]
+      rw [hz, map_zero]
+      by_cases hW : n + a = W
+      · rw [hW, hm.weightedHomogeneousComponent_same, hz]
+      · rw [hm.weightedHomogeneousComponent_ne _ hW, map_zero]
+    · have ha : a ≤ W := by
+        simpa using Finsupp.le_weight_of_ne_zero' ![a, b] (s := 0) hm0
+      have hm' := hm
+      rw [← Nat.sub_add_cancel ha] at hm'
+      have hd := IsWeightedHomogeneous.firstDividedDifference (n := W - a) hm'
+      by_cases hW : n + a = W
+      · have hn : n = W - a := by omega
+        rw [hW, hm.weightedHomogeneousComponent_same, hn, hd.weightedHomogeneousComponent_same]
+      · rw [hm.weightedHomogeneousComponent_ne _ hW, map_zero,
+          hd.weightedHomogeneousComponent_ne _ (by omega)]
+
+/-- Dividing a first-variable difference lowers its weight bound by the weight of that
+variable. The two copies of the first variable have the same weight; zero weights and
+arbitrary commutative coefficient semirings are allowed. -/
+theorem firstDividedDifference_mem_weightFiltration {u v n : ℕ}
+    {Q : MvPolynomial (Fin 2) R}
+    (hQ : Q ∈ TauCeti.MvPolynomial.weightFiltration R ![u, v] (n + u)) :
+    firstDividedDifference Q ∈ TauCeti.MvPolynomial.weightFiltration R ![u, u, v] n := by
+  classical
+  rw [Q.as_sum, map_sum]
+  apply Submodule.sum_mem
+  intro m hm
+  have hm' : m 0 * u + m 1 * v ≤ n + u := by
+    simpa [Finsupp.weight_eq_sum, Fin.sum_univ_two] using
+      TauCeti.MvPolynomial.mem_weightFiltration_iff.mp hQ m hm
+  rw [firstDividedDifference_monomial, Finset.mul_sum]
+  apply Submodule.sum_mem
+  intro a ha
+  rw [← mul_assoc, C_mul_X_pow_eq_monomial, ← monomial_add_single,
+    ← monomial_add_single]
+  simp only [TauCeti.MvPolynomial.monomial_mem_weightFiltration_iff, map_add,
+    Finsupp.weight_single, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, smul_eq_mul]
+  have ha' := Finset.mem_range.mp ha
+  have he : m 0 - 1 - a + a + 1 = m 0 := by omega
+  exact Or.inl (by nlinarith)
+
+/-- The first divided difference is symmetric in its first two variables `u,u'`. -/
+@[simp]
+theorem rename_swap_firstDividedDifference (Q : MvPolynomial (Fin 2) R) :
+    rename (Equiv.swap (0 : Fin 3) 1) (firstDividedDifference Q) = firstDividedDifference Q := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | monomial m c =>
+    rw [firstDividedDifference_monomial]
+    simp only [map_mul, map_sum, map_pow, rename_C, rename_X, Equiv.swap_apply_left,
+      Equiv.swap_apply_right,
+      Equiv.swap_apply_of_ne_of_ne (by decide : (2 : Fin 3) ≠ 0) (by decide : (2 : Fin 3) ≠ 1)]
+    congr 1
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun a ha => ?_
+    have ha' := Finset.mem_range.mp ha
+    have hreflect : m 0 - 1 - (m 0 - 1 - a) = a := by omega
+    rw [mul_comm, hreflect]
+
+/-- Rescaling the first variable multiplies its divided difference by the same scalar.
+Both copies of the first variable in the target must be rescaled together. -/
+theorem firstDividedDifference_rescale (a b : R) (Q : MvPolynomial (Fin 2) R) :
+    firstDividedDifference (rescale ![a, b] Q) =
+      C a * rescale ![a, a, b] (firstDividedDifference Q) := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp [hp, hq, mul_add]
+  | monomial m c =>
+    rw [rescale_monomial, firstDividedDifference_monomial,
+      firstDividedDifference_monomial]
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Finsupp.prod_pow, Fin.prod_univ_two,
+      Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      map_mul, algHom_C, algebraMap_eq, map_pow, rescale_X,
+      Matrix.cons_val, map_sum]
+    simp only [mul_pow, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro r hr
+    have he : m 0 = 1 + r + (m 0 - 1 - r) := by
+      have := Finset.mem_range.mp hr
+      omega
+    have hpow : (C a : MvPolynomial (Fin 3) R) ^ m 0 =
+        C a * C a ^ r * C a ^ (m 0 - 1 - r) := by
+      calc
+        _ = C a ^ (1 + r + (m 0 - 1 - r)) := by rw [← he]
+        _ = _ := by rw [pow_add, pow_add, pow_one]
+    rw [hpow]
+    ring
 
 section CommRing
 

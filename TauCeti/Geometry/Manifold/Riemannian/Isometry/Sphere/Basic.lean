@@ -7,12 +7,13 @@ module
 
 import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Geometry.Diffeomorphism.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.IntUnitsAction
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 /-!
-# Linear isometries act on the round sphere by Riemannian isometries
+# Riemannian isometries of the round sphere
 
 A linear isometry `e : E ≃ₗᵢ[ℝ] F` restricts to a diffeomorphism between the unit spheres, and
 since the round metric is induced by the inclusion into the ambient space, whose differential `e`
@@ -40,6 +41,8 @@ manifold. With `E = EuclideanSpace ℝ (Fin 4)` this is the spherical model geom
   `LinearIsometryEquiv.coe_unitSphereRiemannianIsometry` to apply it to the Riemannian isometry.
 * `LinearIsometryEquiv.unitSphereIsomHom_injective`: the homomorphism `O(E) →* Isom(S(E))` is
   injective.
+* `TauCeti.Sphere.inner_mfderiv_intUnits_smul`: the integer units act by the identity and
+  antipodal maps, preserving the round tangent inner product.
 * `TauCeti.isPretransitive_isom_sphere`: the isometry group of the round sphere acts transitively
   on it.
 * `TauCeti.exists_linearIsometryEquiv_unitSphereEquiv_apply_eq_self_and_mfderiv_eq`: equal-norm
@@ -189,6 +192,27 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
 
+/-- Each integer unit preserves the round inner product on tangent spaces of the unit sphere. -/
+theorem Sphere.inner_mfderiv_intUnits_smul (a : ℤˣ) (x : sphere (0 : E) 1)
+    (u v : TangentSpace (𝓡 n) x) :
+    inner ℝ (mfderiv (𝓡 n) (𝓡 n) (a • ·) x u) (mfderiv (𝓡 n) (𝓡 n) (a • ·) x v) =
+      inner ℝ u v := by
+  let pullbackInner (f : sphere (0 : E) 1 → sphere (0 : E) 1) : ℝ :=
+    inner ℝ (mfderiv (𝓡 n) (𝓡 n) f x u) (mfderiv (𝓡 n) (𝓡 n) f x v)
+  obtain rfl | rfl := Int.units_eq_one_or a
+  · have h : ((1 : ℤˣ) • · : sphere (0 : E) 1 → sphere (0 : E) 1) = id :=
+      funext (one_smul ℤˣ)
+    refine (congrArg pullbackInner h).trans ?_
+    simp only [pullbackInner, mfderiv_id, ContinuousLinearMap.id_apply]
+  · let F :=
+      (LinearIsometryEquiv.neg ℝ (E := E)).unitSphereRiemannianIsometry (n := n) (k := n)
+    have hF : ((-1 : ℤˣ) • · : sphere (0 : E) 1 → sphere (0 : E) 1) = F :=
+      funext fun y ↦ Subtype.ext <| by
+        simp only [F, Sphere.neg_one_smul,
+          LinearIsometryEquiv.coe_unitSphereRiemannianIsometry_apply, coe_neg_sphere,
+          LinearIsometryEquiv.coe_neg]
+    exact (congrArg pullbackInner hF).trans (F.inner_mfderiv x u v)
+
 /-- The round sphere is a homogeneous Riemannian manifold: its isometry group acts transitively,
 since already the linear isometries of `E` do. -/
 instance isPretransitive_isom_sphere :
@@ -205,7 +229,7 @@ theorem exists_linearIsometryEquiv_unitSphereEquiv_apply_eq_self_and_mfderiv_eq
       e (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u) =
         mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u' ∧
       (hx ▸ mfderiv (𝓡 n) (𝓡 n) e.unitSphereEquiv x u) = u' := by
-  obtain ⟨e, he, hu⟩ := exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x : E)
+  obtain ⟨e, he, hu⟩ := exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (𝕜 := ℝ) (x : E)
     (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u)
     (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u')
     (by simpa only [← norm_tangentSpace_sphere] using h)

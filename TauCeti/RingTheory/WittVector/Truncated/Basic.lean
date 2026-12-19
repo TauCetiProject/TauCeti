@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -21,12 +22,17 @@ coordinates and ghost components by `f`, compatibly with truncation from `W(A)`.
 characteristic `p` the Witt-vector Frobenius of `W_n(A)` is
 `TruncatedWittVector.map n (frobenius A p)`
 (`TruncatedWittVector.map_frobenius_wittVector_truncate`), and for perfect `A` it is the
-automorphism `TruncatedWittVector.mapEquiv n (frobeniusEquiv A p)`.
+automorphism `TruncatedWittVector.mapEquiv n (frobeniusEquiv A p)`. For `A` of exponential
+characteristic `p`, a ring endomorphism of `A` raising the coordinates of a truncated Witt vector
+to their `p ^ m`-th powers acts on it as the iterated Frobenius
+(`TruncatedWittVector.map_mk_eq_map_iterateFrobenius`).
 
 For `n ≠ 0` the zeroth coordinate is a ring homomorphism `W_n(A) →+* A`. When `A` has
 characteristic `p`, the ring `W_n(A)` has characteristic `p ^ n`, and when moreover `A` is perfect,
 the kernel of the zeroth coordinate is the ideal `(p)`, so that `W_n(A) ⧸ (p) ≃+* A`. These are the
-truncated analogues of `WittVector.ker_constantCoeff` and `WittVector.quotientPEquiv`.
+truncated analogues of `WittVector.ker_constantCoeff` and `WittVector.quotientPEquiv`. For such `A`
+the kernel of the truncation `W(A) →+* W_n(A)` is `(p ^ n)` (`WittVector.ker_truncate`), so
+`W(A) ⧸ (p ^ n) ≃+* W_n(A)` (`WittVector.quotientPPowEquiv`).
 
 The length-two Witt ring has ghost components `x₀` and `x₀ ^ p + p * x₁`. The second coordinate
 of a sum is the sum of the two second coordinates plus the integral δ-ring correction polynomial
@@ -81,7 +87,6 @@ namespace TruncatedWittVector
 variable {p : ℕ} [hp : Fact p.Prime]
 variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 
-omit hp in
 /-- The coordinates of the lift `x.out` beyond the truncation length vanish. -/
 theorem coeff_out_eq_zero_of_le {n : ℕ} (x : TruncatedWittVector p n A) {i : ℕ} (hi : n ≤ i) :
     x.out.coeff i = 0 := by
@@ -116,10 +121,8 @@ theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i :
 theorem ghostComponent_map {n : ℕ} (f : A →+* B) (i : Fin n) (x : TruncatedWittVector p n A) :
     ghostComponent i (map n f x) = f (ghostComponent i x) := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n A x
-  simp only [map_wittVector_truncate, ghostComponent_wittVector_truncate,
-    WittVector.ghostComponent_apply, funext (WittVector.map_coeff f x)]
-  simpa only [RingHom.toIntAlgHom_apply] using
-    (MvPolynomial.comp_aeval_apply x.coeff f.toIntAlgHom (wittPolynomial p ℤ i.val)).symm
+  rw [map_wittVector_truncate, ghostComponent_wittVector_truncate,
+    ghostComponent_wittVector_truncate, WittVector.ghostComponent_map]
 
 /-- Changing coefficients by the identity is the identity. -/
 @[simp]
@@ -132,6 +135,16 @@ theorem map_comp (n : ℕ) (f : A →+* B) (g : B →+* C) :
     map (p := p) n (g.comp f) = (map n g).comp (map n f) := by
   ext x i
   simp only [map_coeff, RingHom.comp_apply]
+
+/-- An `A`-algebra map `B → C` sends the truncated Witt vectors coming from `A` over `B` to the
+same truncated Witt vectors over `C`; in particular an `A`-algebra automorphism of `B` fixes
+them. -/
+@[simp]
+theorem map_map_algebraMap {F : Type*} [Algebra A B] [Algebra A C] [FunLike F B C]
+    [AlgHomClass F A B C] (n : ℕ) (σ : F) (a : TruncatedWittVector p n A) :
+    map n (σ : B →+* C) (map n (algebraMap A B) a) = map n (algebraMap A C) a := by
+  ext i
+  simp [AlgHomClass.commutes]
 
 /-- The map of truncated Witt vectors induced by an injection is injective. -/
 theorem map_injective (n : ℕ) (f : A →+* B) (hf : Function.Injective f) :
@@ -167,6 +180,14 @@ theorem map_frobenius_wittVector_truncate [CharP A p] (n : ℕ) (x : WittVector 
     map n (frobenius A p) (WittVector.truncate n x) =
       WittVector.truncate n (WittVector.frobenius x) := by
   rw [map_wittVector_truncate, WittVector.frobenius_eq_map_frobenius]
+
+/-- A ring endomorphism raising each coordinate of a truncated Witt vector to its `p ^ m`-th power
+acts on it as the iterated Frobenius of `A`. -/
+theorem map_mk_eq_map_iterateFrobenius [ExpChar A p] {n : ℕ} (m : ℕ) (ψ : A →+* A)
+    (x : Fin n → A) (hx : ∀ j, ψ (x j) = x j ^ p ^ m) :
+    map n ψ (mk p x) = map n (iterateFrobenius A p m) (mk p x) := by
+  ext j
+  simp [coeff_mk, hx, iterateFrobenius_def]
 
 /-- The ring isomorphism of truncated Witt vectors induced by a ring isomorphism `e`, acting on
 Witt coordinates by `e`. -/
@@ -378,3 +399,29 @@ theorem isUnit_iff_isUnit_ghostComponents (x : TruncatedWittVector p 2 A) :
       _ = 0 := by rw [← ghostComponent_one, ← hv]; simp
 
 end TruncatedWittVector
+
+namespace WittVector
+
+variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [CharP A p] [PerfectRing A p]
+
+/-- For a perfect ring `A` of characteristic `p`, the kernel of the truncation `W(A) →+* W_n(A)`
+is the ideal `(p ^ n)`. -/
+theorem ker_truncate (n : ℕ) :
+    RingHom.ker (truncate (p := p) (R := A) n) = Ideal.span {(p : WittVector p A) ^ n} := by
+  ext x
+  rw [mem_ker_truncate, mem_span_p_pow_iff_le_coeff_eq_zero]
+
+/-- For a perfect ring `A` of characteristic `p`, the truncation induces an isomorphism
+`W(A) ⧸ (p ^ n) ≃+* W_n(A)`. -/
+def quotientPPowEquiv (n : ℕ) :
+    WittVector p A ⧸ Ideal.span {(p : WittVector p A) ^ n} ≃+* TruncatedWittVector p n A :=
+  (Ideal.quotEquivOfEq (ker_truncate n).symm).trans
+    (RingHom.quotientKerEquivOfSurjective (truncate_surjective p n A))
+
+/-- The isomorphism `W(A) ⧸ (p ^ n) ≃+* W_n(A)` sends the class of `x` to its truncation. -/
+@[simp]
+theorem quotientPPowEquiv_mk (n : ℕ) (x : WittVector p A) :
+    quotientPPowEquiv n (Ideal.Quotient.mk _ x) = truncate n x := by
+  simp [quotientPPowEquiv, Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
+
+end WittVector

@@ -39,6 +39,8 @@ isometries on both sides keeps the Hölder constant of its derivative.
   isometry equivalence is the inverse of its linear part.
 * `AffineIsometryEquiv.symm_refl`, `AffineIsometryEquiv.linearIsometryEquiv_refl`: the inverse
   and the linear part of the identity are the identity.
+* `AffineIsometryEquiv.linearIsometryEquiv_constVAdd`: the linear part of a translation is the
+  identity.
 * `AffineIsometryEquiv.norm_fderiv_le`: the derivative of an affine isometry equivalence has norm
   at most one.
 * `AffineIsometryEquiv.image_frontier`: an affine isometry equivalence maps frontiers to frontiers.
@@ -93,6 +95,13 @@ theorem linearIsometryEquiv_refl {𝕜 V P : Type*} [NormedField 𝕜] [Seminorm
     (refl 𝕜 P).linearIsometryEquiv = LinearIsometryEquiv.refl 𝕜 V :=
   rfl
 
+/-- The linear part of a translation is the identity. -/
+@[simp]
+theorem linearIsometryEquiv_constVAdd {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] (v : V) :
+    (constVAdd 𝕜 P v).linearIsometryEquiv = LinearIsometryEquiv.refl 𝕜 V :=
+  rfl
+
 /-- The Fréchet derivative of an affine isometry equivalence has norm at most one. -/
 theorem norm_fderiv_le {𝕜 W W₂ : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedAddCommGroup W₂] [NormedSpace 𝕜 W₂]
@@ -105,6 +114,17 @@ theorem image_frontier {𝕜 V V₂ P P₂ : Type*} [NormedField 𝕜] [Seminorm
     [NormedSpace 𝕜 V₂] [PseudoMetricSpace P₂] [NormedAddTorsor V₂ P₂] (e : P ≃ᵃⁱ[𝕜] P₂)
     (s : Set P) : e '' frontier s = frontier (e '' s) :=
   e.toHomeomorph.image_frontier s
+
+/-- An affine isometry equivalence sends frontier points to frontier points in inverse
+coordinates. -/
+theorem apply_mem_frontier_symm_preimage
+    {𝕜 V V₂ P P₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] [SeminormedAddCommGroup V₂]
+    [NormedSpace 𝕜 V₂] [PseudoMetricSpace P₂] [NormedAddTorsor V₂ P₂] (e : P ≃ᵃⁱ[𝕜] P₂)
+    {s : Set P} {y : P} (hy : y ∈ frontier s) : e y ∈ frontier (e.symm ⁻¹' s) := by
+  rw [← e.symm.coe_toHomeomorph, ← Homeomorph.preimage_frontier, Set.mem_preimage,
+    coe_toHomeomorph, symm_apply_apply]
+  exact hy
 
 open Set Metric in
 open scoped Pointwise in

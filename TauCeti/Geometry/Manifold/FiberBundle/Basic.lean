@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 public import TauCeti.Topology.FiberBundle.Trivial
 
@@ -59,11 +60,17 @@ right action is constant on the fibres, because each fibre is a single orbit.
   the atlas at `b₀`.
 * `TauCeti.ManifoldTotalSpace.diffeomorphProd`: the canonical `C^n` diffeomorphism identifying
   `ManifoldTotalSpace F (Bundle.Trivial B F)` with `B × F`.
+* `TauCeti.ManifoldTotalSpace.unitSection`: the canonical global section `b ↦ (b, 1)` of
+  `Bundle.Trivial B F` (when `[One F]`).
+* `TauCeti.ManifoldTotalSpace.trivialFiberCoord`: the fibre coordinate `(b, f) ↦ f` of
+  `Bundle.Trivial B F`.
 
 ## Main results
 
 * `TauCeti.ManifoldTotalSpace.isManifold`: the total space of a `C^n` fibre bundle is a `C^n`
   manifold modelled on `IB.prod IF`.
+* `TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`: over a preconnected
+  base, a locally constant function on the total space that is constant on the fibres is constant.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_iff` and `contMDiffAt_iff`: maps into the total
   space are `C^n` exactly when their projection and their fibre coordinate are.
 * `TauCeti.ManifoldTotalSpace.extChartAt_proj_extChartAt_symm`: in preferred charts, the projection
@@ -163,6 +170,15 @@ instance [ContMDiffFiberBundle 3 F E IB IF] : ContMDiffFiberBundle 2 F E IB IF :
 
 variable [ContMDiffFiberBundle n F E IB IF]
 
+/-- For a fixed fibre coordinate `v`, the coordinate change between two trivializations of the
+atlas of a `C^n` fibre bundle is a `C^n` function of the base point on the overlap of their base
+sets. -/
+theorem contMDiffOn_coordChange_apply (e e' : Trivialization F (π F E))
+    [MemTrivializationAtlas e] [MemTrivializationAtlas e'] (v : F) :
+    ContMDiffOn IB IF n (fun b ↦ e.coordChange e' b v) (e.baseSet ∩ e'.baseSet) :=
+  (ContMDiffFiberBundle.contMDiffOn_coordChange e e').comp
+    (contMDiff_id.prodMk contMDiff_const).contMDiffOn fun _ hb ↦ ⟨hb, mem_univ _⟩
+
 variable (IB IF) in
 /-- The transition map between two trivializations of the atlas of a `C^n` fibre bundle is `C^n`
 on its source, as a map of the product manifold `B × F`. -/
@@ -248,12 +264,45 @@ variable (F) in
 theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩) = b := by
   rw [proj, Homeomorph.symm_apply_apply]
 
+/-- **A map lying over a map to the base is a family of points of the fibres.** If `q x` lies over
+`f x` for every `x ∈ s` and the fibres over `f` are nonempty, then on `s` the map `q` is
+`x ↦ ⟨f x, σ x⟩` for a family `σ x` of points of the fibres over `f x`. -/
+theorem exists_eqOn_homeomorph_mk {M : Type*} {f : M → B} {q : M → ManifoldTotalSpace F E}
+    {s : Set M} [∀ x, Nonempty (E (f x))] (h : ∀ x ∈ s, proj F E (q x) = f x) :
+    ∃ σ : ∀ x, E (f x), Set.EqOn (fun x ↦ homeomorph F E ⟨f x, σ x⟩) q s := by
+  classical
+  refine ⟨fun x ↦ if hx : proj F E (q x) = f x then
+    cast (congrArg E hx) ((homeomorph F E).symm (q x)).snd else Classical.arbitrary _,
+    fun x hx ↦ ?_⟩
+  simp only [dite_eq_left (h x hx)]
+  exact (congrArg (homeomorph F E) (TotalSpace.mk_cast (h x hx) _)).trans
+    (Homeomorph.apply_symm_apply _ _)
+
 end Proj
 
 variable (F E) in
 /-- For a nonempty model fibre, the projection of the charted total space is surjective. -/
 theorem proj_surjective [Nonempty F] : Function.Surjective (proj F E) :=
   (FiberBundle.surjective_proj F E).comp (homeomorph F E).symm.surjective
+
+/-- **A locally constant function on the total space that is constant on the fibres is constant**,
+over a preconnected base and for a nonempty model fibre. It is the pullback of a function on the
+base, whose level sets are the images of its level sets on the total space, hence open because the
+projection is an open map. -/
+theorem apply_eq_of_isLocallyConstant_of_proj_eq [Nonempty F] [PreconnectedSpace B] {α : Type*}
+    {f : ManifoldTotalSpace F E → α} (hf : IsLocallyConstant f)
+    (hfib : ∀ x y, proj F E x = proj F E y → f x = f y) (x y : ManifoldTotalSpace F E) :
+    f x = f y := by
+  have hsurj := proj_surjective F E
+  have hπ : IsOpenMap (proj F E) :=
+    (FiberBundle.isOpenMap_proj F E).comp (homeomorph F E).symm.isOpenMap
+  set g := f ∘ Function.surjInv hsurj
+  have hfg : f = g ∘ proj F E :=
+    funext fun x ↦ hfib _ _ (Function.surjInv_eq hsurj _).symm
+  have hg : IsLocallyConstant g := fun s ↦ by
+    rw [← hsurj.image_preimage (g ⁻¹' s), ← Set.preimage_comp, ← hfg]
+    exact hπ _ (hf s)
+  rw [hfg, Function.comp_apply, Function.comp_apply, hg.apply_eq_of_preconnectedSpace]
 
 section FiberwiseMap
 
@@ -347,6 +396,16 @@ instance instMulAction {α : Type*} [Monoid α] [∀ b, MulAction α (E b)] :
   mul_smul a₁ a₂ x := by
     obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
     simp [mul_smul]
+
+/-- A fibrewise map that is equivariant along `f : α → β` on every fibre,
+`φ b (a • p) = f a • φ b p`, is equivariant along `f` on the charted total space. -/
+theorem fiberwiseMap_smul {F' : Type*} {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')]
+    {α β : Type*} [∀ b, SMul α (E b)] [∀ b, SMul β (E' b)] {f : α → β}
+    {φ : ∀ b, E b → E' b} (hφ : ∀ b (p : E b) (a : α), φ b (a • p) = f a • φ b p) (a : α)
+    (x : ManifoldTotalSpace F E) :
+    fiberwiseMap (F' := F') φ (a • x) = f a • fiberwiseMap φ x := by
+  obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
+  simp only [smul_homeomorph, fiberwiseMap_homeomorph, hφ]
 
 end SMul
 
@@ -909,6 +968,88 @@ theorem diffeomorphProd_symm_apply (n : ℕ∞ω) {B F : Type*} [TopologicalSpac
     (IB : ModelWithCorners 𝕜 EB HB) (IF : ModelWithCorners 𝕜 EF HF) (p : B × F) :
     (diffeomorphProd n B F IB IF).symm p = homeomorph F (Bundle.Trivial B F) ⟨p.1, p.2⟩ :=
   (rfl)
+
+section TrivialCoords
+
+variable {B F : Type*} [TopologicalSpace B] [TopologicalSpace F]
+
+variable (B F) in
+/-- The canonical global section `b ↦ (b, 1)` of the trivial bundle `Bundle.Trivial B F`. -/
+@[expose] def unitSection [One F] (b : B) : ManifoldTotalSpace F (Bundle.Trivial B F) :=
+  homeomorph F (Bundle.Trivial B F) ⟨b, 1⟩
+
+/-- Evaluating `unitSection` gives the point `(b, 1)` of the charted total space. -/
+theorem unitSection_def [One F] (b : B) :
+    unitSection B F b = homeomorph F (Bundle.Trivial B F) ⟨b, 1⟩ :=
+  (rfl)
+
+/-- The base projection of `unitSection B F b` is `b`. -/
+@[simp]
+theorem proj_unitSection [One F] (b : B) :
+    proj F (Bundle.Trivial B F) (unitSection B F b) = b :=
+  proj_homeomorph F b (1 : Bundle.Trivial B F b)
+
+/-- The fibre component of `(homeomorph F (Bundle.Trivial B F)).symm (unitSection B F b)` is
+`1`. -/
+@[simp]
+theorem homeomorph_symm_unitSection_snd [One F] (b : B) :
+    ((homeomorph F (Bundle.Trivial B F)).symm (unitSection B F b)).snd = 1 := by
+  rw [unitSection_def, Homeomorph.symm_apply_apply]
+
+variable (B F) in
+/-- The fibre coordinate `(b, f) ↦ f` of the trivial bundle `Bundle.Trivial B F`. -/
+def trivialFiberCoord (x : ManifoldTotalSpace F (Bundle.Trivial B F)) : F :=
+  ((homeomorph F (Bundle.Trivial B F)).symm x).snd
+
+/-- On `(b, f)`, the fibre coordinate returns `f`. -/
+@[simp]
+theorem trivialFiberCoord_homeomorph (b : B) (f : F) :
+    trivialFiberCoord B F (homeomorph F (Bundle.Trivial B F) ⟨b, f⟩) = f := by
+  rw [trivialFiberCoord, Homeomorph.symm_apply_apply]
+
+/-- Along the unit section, the fibre coordinate is constantly `1`. -/
+@[simp]
+theorem trivialFiberCoord_unitSection [One F] (b : B) :
+    trivialFiberCoord B F (unitSection B F b) = 1 :=
+  trivialFiberCoord_homeomorph b 1
+
+/-- Reconstructing a point of `ManifoldTotalSpace F (Bundle.Trivial B F)` from its base projection
+and fibre coordinate. -/
+@[simp]
+theorem homeomorph_proj_trivialFiberCoord (x : ManifoldTotalSpace F (Bundle.Trivial B F)) :
+    homeomorph F (Bundle.Trivial B F)
+        ⟨proj F (Bundle.Trivial B F) x, trivialFiberCoord B F x⟩ = x :=
+  (homeomorph F (Bundle.Trivial B F)).apply_symm_apply x
+
+/-- Under `diffeomorphProd`, `unitSection B F b` is `(b, 1)`. -/
+theorem diffeomorphProd_unitSection {n : ℕ∞ω} [ChartedSpace HB B] [ChartedSpace HF F]
+    {IB : ModelWithCorners 𝕜 EB HB} {IF : ModelWithCorners 𝕜 EF HF} [One F] (b : B) :
+    diffeomorphProd n B F IB IF (unitSection B F b) = (b, 1) :=
+  diffeomorphProd_homeomorph n IB IF ⟨b, 1⟩
+
+/-- The unit section `b ↦ (b, 1)` is `C^n`. -/
+theorem contMDiff_unitSection {n : ℕ∞ω} [ChartedSpace HB B] [ChartedSpace HF F]
+    {IB : ModelWithCorners 𝕜 EB HB} {IF : ModelWithCorners 𝕜 EF HF} [One F] :
+    ContMDiff IB (IB.prod IF) n (unitSection B F) :=
+  ((diffeomorphProd n B F IB IF).symm.contMDiff.comp
+    (contMDiff_id.prodMk (contMDiff_const (c := (1 : F))))).congr fun b ↦ by
+      simp [unitSection_def]
+
+/-- The fibre coordinate `(b, f) ↦ f` is `C^n`. -/
+theorem contMDiff_trivialFiberCoord {n : ℕ∞ω} [ChartedSpace HB B] [ChartedSpace HF F]
+    {IB : ModelWithCorners 𝕜 EB HB} {IF : ModelWithCorners 𝕜 EF HF} :
+    ContMDiff (IB.prod IF) IF n (trivialFiberCoord B F) :=
+  (contMDiff_snd.comp (diffeomorphProd n B F IB IF).contMDiff).congr
+    fun x ↦ by simp [trivialFiberCoord]
+
+end TrivialCoords
+
+/-- The base point of `(diffeomorphProd n B F IB IF).symm p` is `p.1`. -/
+theorem proj_diffeomorphProd_symm (n : ℕ∞ω) {B F : Type*} [TopologicalSpace B]
+    [ChartedSpace HB B] [TopologicalSpace F] [ChartedSpace HF F]
+    (IB : ModelWithCorners 𝕜 EB HB) (IF : ModelWithCorners 𝕜 EF HF) (p : B × F) :
+    proj F (Bundle.Trivial B F) ((diffeomorphProd n B F IB IF).symm p) = p.1 :=
+  proj_homeomorph (E := Bundle.Trivial B F) F p.1 p.2
 
 end Trivial
 

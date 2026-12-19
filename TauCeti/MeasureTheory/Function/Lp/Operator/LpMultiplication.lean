@@ -26,7 +26,8 @@ via `(ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holderL μ ∞ p p`, proving
 * `1`, `algebraMap`, and `A * B` laws (`operatorMultiplication_one`,
   `operatorMultiplication_algebraMap`, `operatorMultiplication_comp_operatorMultiplication`);
 * multiplication by a field of maps with essentially bounded pointwise inverses is invertible
-  (`isInvertible_operatorMultiplication_of_comp_eq_id`);
+  (`isInvertible_operatorMultiplication_of_comp_eq_id`), and multiplication by a field of maps
+  injective almost everywhere has zero kernel (`ker_operatorMultiplication_eq_bot`);
 * the `L²` adjoint `adjoint_operatorMultiplication` and `operatorMultiplicationStarAlgHom`;
 * more generally, for a continuous bilinear map `B : E →L[ℝ] F →L[ℝ] G` into real Hilbert
   spaces, the `L²` adjoint of Hölder multiplication `f ↦ B(b, f)` by `b ∈ L^∞(μ; E)` is Hölder
@@ -48,19 +49,24 @@ Multiplication by the indicator of a measurable set `s` is the operator
 by zero (`TauCeti.extendByZeroRestrict_LpToLpRestrictCLM`), is the identity for `univ`,
 zero for `∅` and composes by intersection (`indicatorMultiplication_comp_indicatorMultiplication`),
 cut-offs to a set and its complement add up to the identity (`indicatorMultiplication_add_compl`),
+so their norms bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
 it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
 (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not increase
-its norm (`norm_comp_indicatorMultiplication_mono_ae`), the `Lʳ` seminorm of `1_s f` is that
+its norm (`norm_comp_indicatorMultiplication_mono_ae`), two distinct such operators are at
+operator-norm distance exactly `1` (`TauCeti.norm_indicatorMultiplication_sub_eq_one`), the `Lʳ`
+seminorm of `1_s f` is that
 of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the `Lᵖ` norms add over
 almost disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_aedisjoint`), cutoffs
-along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`),
-cutoffs along `spanningSets μ` on a `σ`-finite space converge strongly to the identity
-(`tendsto_indicatorMultiplication_spanningSets`), almost-everywhere equal sets induce equal
-operators (`indicatorMultiplication_congr`) and conversely on finite-measure sets
-(`ae_eq_of_indicatorMultiplication_eq`, `indicatorMultiplication_inj`), and it is self-adjoint on
-`L²` (`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
+along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`)
+and cutoffs to their complements converge to the identity
+(`tendsto_indicatorMultiplication_compl`), cutoffs along `spanningSets μ` on a `σ`-finite space
+converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`),
+almost-everywhere equal sets induce equal operators (`indicatorMultiplication_congr`) and
+conversely on finite-measure sets (`ae_eq_of_indicatorMultiplication_eq`,
+`indicatorMultiplication_inj`), and it is self-adjoint on `L²`
+(`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
 
 Compare `MeasureTheory.Lp.multiplicationOperator` and `BoundedContinuousFunction.mulLp`.
 -/
@@ -185,6 +191,17 @@ theorem operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id {
     operatorMultiplication_ae (hG.toLp G) f, hG.coeFn_toLp, hG'.coeFn_toLp, h]
     with x h₁ h₂ h₃ h₄ h₅
   rw [comp_apply, h₁, h₂, h₃, h₄, ← comp_apply, h₅, id_apply, id_apply]
+
+/-- Multiplication by an essentially bounded field `A` of maps that are injective almost everywhere
+has zero kernel on `Lᵖ`. -/
+theorem ker_operatorMultiplication_eq_bot {A : Lp (E →L[𝕜] F) ∞ μ}
+    (hA : ∀ᵐ x ∂μ, Function.Injective (A x)) :
+    (operatorMultiplication p A).ker = ⊥ := by
+  refine LinearMap.ker_eq_bot'.2 fun f hf ↦ Lp.ext ?_
+  filter_upwards [operatorMultiplication_eq_iff.1 hf, hA, Lp.coeFn_zero E p μ,
+    Lp.coeFn_zero F p μ] with x h₁ h₂ h₃ h₄
+  rw [h₃]
+  exact h₂ (by rw [h₁, h₄, Pi.zero_apply, Pi.zero_apply, map_zero])
 
 /-- Multiplication by an essentially bounded field `G` of maps whose pointwise inverses `G'` are
 essentially bounded is invertible on `Lᵖ`. -/
@@ -390,6 +407,12 @@ theorem indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ)
   simpa [Set.compl_eq_univ_sdiff] using
     indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs .univ f
 
+/-- The `Lᵖ` norm of a class is at most the sum of the norms of its cut-offs to a measurable set
+and to its complement. -/
+theorem norm_le_norm_indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ) :
+    ‖f‖ ≤ ‖indicatorMultiplication 𝕜 p hs f‖ + ‖indicatorMultiplication 𝕜 p hs.compl f‖ :=
+  (congrArg norm (indicatorMultiplication_add_compl hs f).symm).trans_le (norm_add_le _ _)
+
 /-- Applying `indicatorMultiplication` does not increase the `Lᵖ` norm. -/
 theorem norm_indicatorMultiplication_apply_le (hs : MeasurableSet s) (f : Lp E p μ) :
     ‖indicatorMultiplication 𝕜 p hs f‖ ≤ ‖f‖ :=
@@ -402,6 +425,36 @@ theorem norm_indicatorMultiplication_le (hs : MeasurableSet s) :
     ‖(indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ)‖ ≤ 1 :=
   opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_indicatorMultiplication_apply_le hs f
+
+/-- Two distinct indicator multiplication operators are at operator-norm distance exactly `1`.
+Their difference multiplies by `1_s - 1_t`, which takes values in `{-1, 0, 1}`. -/
+theorem _root_.TauCeti.norm_indicatorMultiplication_sub_eq_one {t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (h : indicatorMultiplication (E := E) (μ := μ) 𝕜 p hs ≠ indicatorMultiplication 𝕜 p ht) :
+    ‖(indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht :
+      Lp E p μ →L[𝕜] Lp E p μ)‖ = 1 := by
+  set Q : Lp E p μ →L[𝕜] Lp E p μ :=
+    indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht
+  have hQ (f : Lp E p μ) : Q f =ᵐ[μ] fun x ↦ s.indicator f x - t.indicator f x := by
+    filter_upwards [Lp.coeFn_sub (indicatorMultiplication 𝕜 p hs f)
+      (indicatorMultiplication 𝕜 p ht f), indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
+      indicatorMultiplication_ae (𝕜 := 𝕜) ht f] with x hx hxs hxt
+    rw [sub_apply, hx, Pi.sub_apply, hxs, hxt]
+  refine le_antisymm (opNorm_le_bound _ zero_le_one fun f ↦ ?_) ?_
+  · rw [one_mul]
+    refine Lp.norm_le_norm_of_ae_le ?_
+    filter_upwards [hQ f] with x hx
+    rw [hx]
+    by_cases hxs : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hxs, hxt]
+  · obtain ⟨f, hf⟩ := DFunLike.ne_iff.mp h
+    -- `Q` preserves the norm of `g = Q f ≠ 0`, because `(1_s - 1_t) ^ 2 = |1_s - 1_t|`.
+    have hg : 0 < ‖Q f‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hf)
+    have hQg : ‖Q (Q f)‖ = ‖Q f‖ := by
+      refine le_antisymm (Lp.norm_le_norm_of_ae_le ?_) (Lp.norm_le_norm_of_ae_le ?_) <;>
+      · filter_upwards [hQ f, hQ (Q f)] with x h₁ h₂
+        by_cases hxs : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hxs, hxt, h₁, h₂]
+    refine le_of_mul_le_mul_right ?_ hg
+    simpa only [one_mul, hQg] using le_opNorm Q (Q f)
 
 /-- Restricting an operator on `Lᵖ` to the functions supported in a smaller set does not increase
 its norm: `‖T ∘ 1_s‖ ≤ ‖T ∘ 1_t‖` if `s ⊆ t` up to a null set. -/
@@ -471,6 +524,21 @@ theorem tendsto_norm_indicatorMultiplication {ι : Type*} [Preorder ι]
   rw [ENNReal.zero_rpow_of_pos hpos] at h'
   simp only [hν]
   simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h'
+
+open Filter Topology in
+/-- **Cut-offs to growing sets.** Cutting an `Lᵖ` class `f`, `p < ∞`, off to the complements of
+a decreasing family of measurable sets with empty intersection gives classes converging to `f`:
+the differences are the cut-offs of `f` to the sets themselves
+(`tendsto_norm_indicatorMultiplication`). -/
+theorem tendsto_indicatorMultiplication_compl {ι : Type*} [Preorder ι]
+    [IsCountablyGenerated (atTop : Filter ι)] (hp : p ≠ ∞) {s : ι → Set α}
+    (hs : ∀ i, MeasurableSet (s i)) (hanti : Antitone s) (hempty : ⋂ i, s i = ∅)
+    (f : Lp E p μ) :
+    Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i).compl f) atTop (𝓝 f) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine (tendsto_norm_indicatorMultiplication (𝕜 := 𝕜) hp hs hanti hempty f).congr fun i ↦ ?_
+  rw [eq_sub_of_add_eq' (indicatorMultiplication_add_compl (𝕜 := 𝕜) (hs i) f), sub_sub_cancel_left,
+    norm_neg]
 
 open Filter Topology in
 /-- On a sigma-finite measure space and for `p < ∞`, the indicator multiplications along

@@ -137,14 +137,24 @@ lemma heckeGen_def (k : Fin n) : heckeGen n p k = diagElem (heckeGenDiag n p k) 
 theorem heckeGen_rev_zero [NeZero n] : heckeGen n p (Fin.rev 0) = diagElem (fun _ ↦ p) := by
   rw [heckeGen_def, heckeGenDiag_rev_zero]
 
+/-- The generator `heckeGen n p k` is the diagonal coset `T(p ^ heckeGenExponent n k)`. -/
+lemma heckeGen_eq_diagElem_primePowDiag (k : Fin n) :
+    heckeGen n p k = diagElem (primePowDiag n p (heckeGenExponent n k)) := by
+  rw [heckeGen_def, heckeGenDiag_eq_primePowDiag]
+
+/-- At `p = 1` every generator is the identity: its diagonal is `(1, …, 1)`. So `p = 1` is not
+a value at which Theorem 3.20 can hold in positive rank. -/
+@[simp]
+theorem heckeGen_p_one (k : Fin n) : heckeGen n 1 k = 1 := by
+  rw [heckeGen_def, ← diagElem_one (n := n)]
+  exact congrArg diagElem (funext fun i ↦ by simp [heckeGenDiag_apply])
+
 include hp in
 omit hp in
 /-- Each generator lies in the `p`-local subsemiring `R_p`. -/
 lemma heckeGen_mem_pLocalSubring (k : Fin n) : heckeGen n p k ∈ pLocalSubring n p := by
-  have h_eq : heckeGen n p k = diagElem (primePowDiag n p (heckeGenExponent n k)) :=
-    congrArg diagElem (heckeGenDiag_eq_primePowDiag n p k)
-  rw [h_eq]
-  exact diagElem_primePowDiag_mem_pLocalSubring n p _ (heckeGenExponent_monotone n k)
+  rw [heckeGen_eq_diagElem_primePowDiag]
+  exact diagElem_primePowDiag_mem_pLocalSubring n p _
 
 end TGen
 
@@ -187,7 +197,8 @@ lemma evalHom_apply (P : MvPolynomial (Fin n) ℤ)
     evalHom n p P D =
       ∑ d ∈ P.support, P.coeff d • (∏ i, heckeGen n p i ^ d i : IntegralHeckeRing n) D := by
   rw [evalHom_def, MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_eq']
-  refine (Finset.sum_apply' D).trans (Finset.sum_congr rfl fun d _ ↦ ?_)
+  refine (sum_apply (F := HeckeCoset (posDetInt n) (SLnZ n) (SLnZ n) →₀ ℤ) _ _ D).trans
+    (Finset.sum_congr rfl fun d _ ↦ ?_)
   -- beta-reduce the cast left by `eval₂_eq'`, then turn the `ℤ`-multiple into a `ℤ`-scalar so
   -- that the wrapper's own `smul_apply` closes the goal
   change (((P.coeff d : ℤ) : IntegralHeckeRing n) * ∏ i, heckeGen n p i ^ d i) D = _

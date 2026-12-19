@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LocallyConvex.Polar
+public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Topology.Algebra.Module.Orthogonal
 
@@ -23,6 +24,14 @@ For an arbitrary set, the bipolar is the closed absolutely convex hull after adj
 zero. Adjoining zero matters for the empty set, since Mathlib's absolutely convex hull
 of the empty set is empty, whereas a bipolar always contains zero.
 
+The same holds for an arbitrary pairing `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜`, with no separation
+assumption (`LinearMap.flip_polar_polar`): when `E` carries a polynormable topology whose
+continuous functionals are the `x ↦ B x y` (`LinearMap.IsCompatibleDual`), the bipolar
+`B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. This is the
+case of a locally convex space and its dual. The weak topology `σ(E, F)` (`LinearMap.IsWeak`) is
+such a topology (Mathlib's instance `LinearMap.IsWeak.isCompatibleDual`), which gives
+`LinearMap.IsWeak.flip_polar_polar`.
+
 The pairing and both polars are Mathlib's `topDualPairing`, `StrongDual.polar`, and
 `LinearMap.polar`; no separate bipolar carrier is introduced. The separation argument
 uses `RCLike.geometric_hahn_banach_closed_point` and rotates each value of a functional
@@ -31,6 +40,8 @@ by `RCLike.exists_norm_eq_mul_self` to pass from real-part bounds to absolute bo
 ## References
 
 * R. E. Megginson, *An Introduction to Banach Space Theory*, §2.6 (the bipolar theorem).
+* H. H. Schaefer, M. P. Wolff, *Topological Vector Spaces*, Ch. IV, 1.5 (the bipolar theorem
+  for a dual pair).
 * Christopher Hoskin, [Mathlib PR #26345](https://github.com/leanprover-community/mathlib4/pull/26345),
   for the formulation for bilinear pairings with their weak topology.
 -/
@@ -146,3 +157,40 @@ theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
     Set.ext_iff.mp hb x
 
 end Submodule
+
+namespace LinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+  [TopologicalSpace E]
+
+/-- **The bipolar theorem for a compatible dual system.** Let `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` be a
+pairing and let `E` carry a polynormable topology whose continuous linear functionals are exactly
+the `x ↦ B x y` (`LinearMap.IsCompatibleDual`). For `s : Set E`, the bipolar
+`B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. The pairing need
+not be separating. For the weak topology `σ(E, F)` see `LinearMap.IsWeak.flip_polar_polar`. -/
+theorem flip_polar_polar [PolynormableSpace 𝕜 E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsCompatibleDual]
+    (s : Set E) : B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) := by
+  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
+  have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
+  have := (PolynormableSpace.withSeminorms 𝕜 E).continuousSMul
+  have : LocallyConvexSpace ℝ E := (PolynormableSpace.withSeminorms 𝕜 E).toLocallyConvexSpace
+  rw [← StrongDual.bipolar_eq_closedAbsConvexHull 𝕜 s]
+  have hpolar (y : F) :
+      IsCompatibleDual.toStrongDual B y ∈ StrongDual.polar 𝕜 s ↔ y ∈ B.polar s := by
+    simp [StrongDual.mem_polar_iff, polar_mem_iff]
+  ext x
+  refine ⟨fun hx f hf ↦ ?_, fun hx y hy ↦ by simpa using hx _ ((hpolar y).mpr hy)⟩
+  obtain ⟨y, rfl⟩ := IsCompatibleDual.toStrongDual_surjective B f
+  simpa using hx y ((hpolar y).mp hf)
+
+/-- **The bipolar theorem for a pairing.** Let `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` be a pairing and let `E`
+carry the weak topology `σ(E, F)` of `B` (`LinearMap.IsWeak`). For `s : Set E`, the bipolar
+`B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. The pairing need
+not be separating. For an arbitrary pairing `B`, apply this to `WeakBilin.pairing B`. -/
+theorem IsWeak.flip_polar_polar (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s : Set E) :
+    B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) :=
+  have := (IsWeak.withSeminorms B).toPolynormableSpace
+  LinearMap.flip_polar_polar B s
+
+end LinearMap

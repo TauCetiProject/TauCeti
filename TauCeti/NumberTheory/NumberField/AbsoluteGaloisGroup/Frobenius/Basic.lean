@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 public import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 /-!
@@ -34,6 +35,14 @@ vocabulary, with no topology on `O` in the statements.
   arithmetic Frobenius lifts at the maximal ideals of `O` above the places in `Pl`; it is stable
   under conjugation.
 
+Two arithmetic Frobenius lifts `σ, τ ∈ G_F` at `Q` differ by an element of the inertia group:
+`σ τ⁻¹ ∈ I_Q` is Mathlib's `IsArithFrobAt.mul_inv_mem_inertia`, applied as
+`hσ.mul_inv_mem_inertia hτ` since `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and
+`TauCeti.GaloisRep.inertiaGroup` are abbreviations of Mathlib's notions. The inverse of an
+arithmetic Frobenius lift at a maximal ideal `Q` is never itself an arithmetic Frobenius lift at
+`Q`: this is the ring-level `IsArithFrobAt.not_inv`, applied to `O ⧸ Q`, which is algebraically
+closed, hence infinite. So the arithmetic and geometric Frobenius conventions really differ.
+
 Algebraic closedness of `O ⧸ Q` needs no Galois theory: `O` is absolutely integrally closed (a
 root in `F^alg` of a monic polynomial over `O` is integral over `𝓞 F`), and so is every quotient
 of `O`.
@@ -50,12 +59,17 @@ of `O`.
   `D_Q` and `I_Q` are closed.
 * `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime`: a Frobenius at `Q` exists when
   `𝓞 F ⧸ P` is finite; `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime_of_ne_bot` is the
-  number-field form.
+  number-field form. `TauCeti.GaloisRep.exists_prime_and_isArithFrobAtIntegralPrime` chooses both
+  a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.exists_mem_frobeniusSet_singleton`: the Frobenius set of a place with finite
+  residue ring is nonempty (such a field has characteristic zero, hence is perfect).
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
+* `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.not_inv`: `σ⁻¹` is not an arithmetic Frobenius
+  at a maximal ideal `Q` at which `σ` is one.
 
 ## References
 
@@ -118,6 +132,17 @@ theorem exists_isArithFrobAtIntegralPrime_of_ne_bot [NumberField F]
   have := Ideal.finiteQuotientOfFreeOfNeBot _ (Ideal.under_ne_bot (𝓞 F) hQ)
   exists_isArithFrobAtIntegralPrime Q
 
+/-- Above a prime of `𝓞 F` with finite residue ring, there is a prime together with an arithmetic
+Frobenius lift at that prime. -/
+theorem exists_prime_and_isArithFrobAtIntegralPrime [PerfectField F]
+    (P : Ideal (𝓞 F)) [P.IsPrime] [Finite (𝓞 F ⧸ P)] :
+    ∃ (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) (_ : Q.IsPrime),
+      Q.under (𝓞 F) = P ∧ ∃ σ : Field.absoluteGaloisGroup F, IsArithFrobAtIntegralPrime σ Q := by
+  obtain ⟨Q⟩ := Ideal.nonempty_primesOver (S := integralClosure (𝓞 F) (AlgebraicClosure F)) P
+  have hQP : Q.val.under (𝓞 F) = P := (Ideal.over_def Q.val P).symm
+  have : Finite (𝓞 F ⧸ Q.val.under (𝓞 F)) := hQP.symm ▸ inferInstance
+  exact ⟨Q.val, inferInstance, hQP, exists_isArithFrobAtIntegralPrime Q.val⟩
+
 /-- **A Frobenius and inertia generate the decomposition group**, as a product of subsets: for an
 arithmetic Frobenius `σ` at a prime `Q` of `O`, every element of `D_Q` is `s * i` with `s` in the
 closure of the powers of `σ` and `i ∈ I_Q`. -/
@@ -152,6 +177,20 @@ theorem mem_frobeniusSet :
     σ ∈ frobeniusSet Pl ↔ ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),
       Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
   Iff.rfl
+
+/-- **A Frobenius lift exists above every place with finite residue ring.** If the residue ring of
+a finite place `v` is finite, some `σ ∈ G_F` is an arithmetic Frobenius at some maximal ideal of
+`O` above `v`, that is, `frobeniusSet {v}` is nonempty. -/
+theorem exists_mem_frobeniusSet_singleton (v : HeightOneSpectrum (𝓞 F))
+    [Finite (𝓞 F ⧸ v.asIdeal)] : ∃ σ, σ ∈ frobeniusSet {v} := by
+  have := RingOfIntegers.charZero_of_heightOneSpectrum v
+  have := v.isPrime
+  have : v.asIdeal.IsMaximal :=
+    Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain (𝓞 F ⧸ v.asIdeal))
+  obtain ⟨Q, hQp, hQv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  exact ⟨σ, mem_frobeniusSet.2 ⟨v, Set.mem_singleton v, Q,
+    Ideal.IsMaximal.of_liesOver_isMaximal Q v.asIdeal, hQv, hσ⟩⟩
 
 /-- A larger set of places has a larger Frobenius set. -/
 theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=
@@ -225,5 +264,14 @@ theorem isGalois_quotient [P.IsMaximal] [Q.IsMaximal] [PerfectField (𝓞 F ⧸ 
     IsGalois (𝓞 F ⧸ P) (integralClosure (𝓞 F) (AlgebraicClosure F) ⧸ Q) :=
   have := isAlgClosure_quotient P Q
   IsGalois.mk
+
+variable {Q} in
+/-- **The inverse of an arithmetic Frobenius is not an arithmetic Frobenius** at a maximal ideal
+`Q` of `O`; equivalently, an arithmetic Frobenius lift is never a geometric one. -/
+theorem IsArithFrobAtIntegralPrime.not_inv [Q.IsMaximal] (hσ : IsArithFrobAtIntegralPrime σ Q) :
+    ¬IsArithFrobAtIntegralPrime σ⁻¹ Q :=
+  letI := Ideal.Quotient.field Q
+  haveI := (isAlgClosure_quotient (Q.under (𝓞 F)) Q).isAlgClosed
+  IsArithFrobAt.not_inv hσ
 
 end TauCeti.GaloisRep

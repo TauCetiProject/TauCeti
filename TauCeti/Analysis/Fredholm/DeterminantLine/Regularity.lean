@@ -46,8 +46,7 @@ path does not depend on the regularity level at which the operators are realized
   (`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation`). This
   is the input for showing that canonical orientations of realizations of real Cauchy–Riemann
   operators do not depend on the exponent; see
-  `TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation` for the normal operator
-  of a torus.
+  `TauCeti.IsRealCauchyRiemannOperator.map_detLineEquivOfRegularity_canonicalDetLineOrientation`.
 
 ## Main definitions
 
@@ -56,6 +55,8 @@ path does not depend on the regularity level at which the operators are realized
 
 ## Main results
 
+* `ContinuousLinearMap.IsFredholm.detLineSign_map_detLineEquivOfRegularity`: the identifications
+  preserve determinant signs.
 * `TauCeti.IsDetLineCoherentWithinAt.detLineEquivOfRegularity`: the identifications preserve
   coherence.
 * `TauCeti.detLineOrientationTransport_map_detLineEquivOfRegularity`: orientation transport
@@ -83,18 +84,18 @@ namespace ContinuousLinearMap
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {E E' F F' : Type*} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [ContinuousSMul 𝕜 F] [AddCommGroup E'] [Module 𝕜 E'] [TopologicalSpace E'] [AddCommGroup F']
-  [Module 𝕜 F'] [TopologicalSpace F'] {T : E →L[𝕜] F} {T' : E' →L[𝕜] F'} {i : E' →ₗ[𝕜] E}
-  {j : F' →ₗ[𝕜] F}
+  [ContinuousSMul 𝕜 F] [AddCommGroup E'] [Module 𝕜 E'] [AddCommGroup F'] [Module 𝕜 F']
+  {T : E →L[𝕜] F} {T' : E' →ₗ[𝕜] F'} {i : E' →ₗ[𝕜] E} {j : F' →ₗ[𝕜] F}
 
 /-- **The determinant lines of a regularity square.** Let `T` be Fredholm and
 `T (i x) = j (T' x)` with `i` and `j` injective, `j` of dense range, and `T x = j y` only when `x`
 is in the range of `i`. Then `i` identifies the kernels and `j` the cokernels of `T'` and `T`, and
-so their determinant lines. -/
+so their determinant lines. Only `T` needs a topology: `T'` is any linear map, for instance an
+elliptic operator acting on smooth sections. -/
 def IsFredholm.detLineEquivOfRegularity (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
     (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) :
-    (T' : E' →ₗ[𝕜] F').detLine ≃ₗ[𝕜] (T : E →ₗ[𝕜] F).detLine :=
+    T'.detLine ≃ₗ[𝕜] (T : E →ₗ[𝕜] F).detLine :=
   LinearMap.detLineCongrKerCoker (LinearMap.kerEquivOfRegularity hcomm hi hj hreg)
     (LinearMap.cokerEquivOfRegularity hcomm hj hreg (hT.range_sup_range_eq_top hjd))
 
@@ -108,14 +109,26 @@ theorem IsFredholm.detLineEquivOfRegularity_def (hT : IsFredholm T)
         (LinearMap.cokerEquivOfRegularity hcomm hj hreg (hT.range_sup_range_eq_top hjd)) :=
   (rfl)
 
+/-- **The identification of a regularity square preserves determinant signs.** It is induced by
+isomorphisms of kernels and cokernels, so an orientation of the determinant line of `T'` and its
+image in the determinant line of `T` have the same sign (`Module.Ray.detLineSign`). -/
+@[simp]
+theorem IsFredholm.detLineSign_map_detLineEquivOfRegularity [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (o : Module.Ray 𝕜 T'.detLine) :
+    (Module.Ray.map (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg) o).detLineSign =
+      o.detLineSign := by
+  rw [detLineEquivOfRegularity_def, Module.Ray.detLineSign_map_detLineCongrKerCoker]
+
 /-- The isomorphisms of determinant lines of regularity squares of equal operators are related by
 the identifications of the determinant lines of equal maps (`LinearMap.detLineCongrOfEq`). -/
 theorem IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity {T₂ : E →L[𝕜] F}
-    {T₂' : E' →L[𝕜] F'} (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
+    {T₂' : E' →ₗ[𝕜] F'} (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
     (hcomm : ∀ x, T (i x) = j (T' x)) (hcomm₂ : ∀ x, T₂ (i x) = j (T₂' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
     (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (hreg₂ : ∀ x y, T₂ x = j y → ∃ x', i x' = x) :
-    (LinearMap.detLineCongrOfEq (congrArg (fun S : E' →L[𝕜] F' ↦ (S : E' →ₗ[𝕜] F')) h')).trans
+    (LinearMap.detLineCongrOfEq h').trans
         (hT₂.detLineEquivOfRegularity hcomm₂ hi hj hjd hreg₂) =
       (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg).trans
         (LinearMap.detLineCongrOfEq (congrArg (fun S : E →L[𝕜] F ↦ (S : E →ₗ[𝕜] F)) h)) := by
@@ -334,8 +347,8 @@ of dense range, and the regularity property for every operator `A + t (B - A)`, 
 the segment. Then the identification of the determinant lines of `B'` and `B`
 (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`) carries the canonical orientation of
 `B'` to that of `B` (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). For instance,
-`TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation` applies this to the normal
-operator of a torus. -/
+`TauCeti.IsRealCauchyRiemannOperator.map_detLineEquivOfRegularity_canonicalDetLineOrientation`
+applies this to realizations of real Cauchy–Riemann operators. -/
 theorem IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))

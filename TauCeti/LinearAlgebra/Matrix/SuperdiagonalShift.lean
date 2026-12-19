@@ -23,10 +23,19 @@ the left by `superdiagonalShift n` moves its rows up by one place.
   shifts entries to the right.
 * `TauCeti.superdiagonalShift_mul_apply`: left multiplication by `superdiagonalShift` shifts rows
   up.
+* `TauCeti.superdiagonalShift_pow_apply`, `TauCeti.isNilpotent_superdiagonalShift`,
+  `TauCeti.superdiagonalShift_pow_ne_zero`: the `m`-th power has ones on the `m`-th
+  superdiagonal; the `n`-th power vanishes and, over a nontrivial semiring, the lower ones do not.
 * `TauCeti.not_isSquare_superdiagonalShift_two`: the size-two nilpotent Jordan block is not a
   square over a nontrivial commutative semiring. In particular, a multiplicative map cannot
   send an element with a square root to this block, even without preserving units or being
   continuous.
+
+## References
+
+`TauCeti.superdiagonalShift_pow_apply` is adapted from `pow_jordanBlock_zero_apply` in
+`NASC/MatrixFunctions/FunctionalCalculusAndEquations.lean` of
+[lean-NASC](https://github.com/bjbraams/lean-NASC).
 -/
 
 public section
@@ -95,6 +104,44 @@ theorem superdiagonalShift_mul_apply {k : ℕ} {l : Type*} (B : Matrix (Fin k) l
       ite_eq_right_iff.2 fun hr' ↦ (hr (Fin.ext hr')).elim]
     simp
   · exact Finset.sum_eq_zero fun r _ ↦ ite_eq_right_iff.2 fun hr ↦ absurd (hr ▸ r.isLt) h
+
+/-- The entries of a power of the superdiagonal shift: `1` on the `m`-th superdiagonal and `0`
+elsewhere. -/
+@[simp low]
+theorem superdiagonalShift_pow_apply {k : ℕ} (m : ℕ) (i j : Fin k) :
+    ((superdiagonalShift k : Matrix (Fin k) (Fin k) A) ^ m) i j =
+      if (j : ℕ) = i + m then 1 else 0 := by
+  induction m generalizing i with
+  | zero => simp [Matrix.one_apply, Fin.ext_iff, eq_comm]
+  | succ m ih =>
+    rw [pow_succ', superdiagonalShift_mul_apply]
+    by_cases h : (i : ℕ) + 1 < k
+    · rw [dite_eq_left h, ih, Fin.val_mk, show (i : ℕ) + 1 + m = i + (m + 1) by omega]
+    · have := j.isLt
+      rw [dite_eq_right h, ite_eq_right (by omega)]
+
+/-- The `k`-th power of the superdiagonal shift of size `k` vanishes. -/
+@[simp]
+theorem superdiagonalShift_pow_self (k : ℕ) :
+    (superdiagonalShift k : Matrix (Fin k) (Fin k) A) ^ k = 0 := by
+  ext i j
+  rw [superdiagonalShift_pow_apply, Matrix.zero_apply, ite_eq_right_iff]
+  intro h
+  have := j.isLt
+  omega
+
+/-- The superdiagonal shift is nilpotent. -/
+theorem isNilpotent_superdiagonalShift (k : ℕ) :
+    IsNilpotent (superdiagonalShift k : Matrix (Fin k) (Fin k) A) :=
+  ⟨k, superdiagonalShift_pow_self k⟩
+
+/-- Over a nontrivial semiring, the powers of the superdiagonal shift of size `k` below the `k`-th
+are nonzero. -/
+theorem superdiagonalShift_pow_ne_zero [Nontrivial A] {k m : ℕ} (hm : m < k) :
+    (superdiagonalShift k : Matrix (Fin k) (Fin k) A) ^ m ≠ 0 := by
+  intro h
+  have h₁ := congrFun (congrFun h ⟨0, by omega⟩) ⟨m, hm⟩
+  simp at h₁
 
 end Semiring
 

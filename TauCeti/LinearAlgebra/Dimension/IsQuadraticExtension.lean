@@ -11,15 +11,20 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 # Generators of a quadratic extension
 
 Mathlib's `Algebra.IsQuadraticExtension K L` records that `L/K` has degree two but says nothing
-about the elements realising that degree. This file first supplies a non-scalar element, then
-shows how to *choose* and *change* a generator when the base is a field:
+about the elements realising that degree. This file first builds a quadratic extension from a
+two-element basis and supplies a non-scalar element, then shows how to *choose* and *change* a
+generator when the base is a field:
 
+`Algebra.IsQuadraticExtension.of_basis`: an algebra with a basis of two elements is a quadratic
+extension.
 `Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap`: an element outside the image of
 the base exists. Over a field base, the coordinate theorem below makes any such element a
 generator.
 `Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul`: every element is `b + aθ`
 for a fixed generator `θ`, the coordinate presentation over the basis `1, θ` (used by the
 quadratic field-norm computation).
+`Algebra.IsQuadraticExtension.mem_range_algebraMap_of_apply_eq_zero`: the kernel of a nonzero
+functional vanishing on `1` consists of scalars.
 `Algebra.IsQuadraticExtension.exists_ne_zero_eq_algebraMap_add_algebraMap_mul`: for a *second*
 generator the `θ`-coefficient is nonzero, so any two generators differ by `θ' = b + aθ` with
 `a ≠ 0` and a statement proved for one transfers to every other.
@@ -41,18 +46,29 @@ algebras such as `K × K` and `K[X]/(X²)`.
 These are used by the extension quadratic twist in
 `TauCeti/AlgebraicGeometry/EllipticCurve/QuadraticTwist/Basic.lean` and by the quadratic field-norm
 computation in `TauCeti/NumberTheory/NumberField/Quadratic/Norm.lean`. The shared basis also
-supplies explicit coordinates for quadratic-extension trace transfer.
+supplies explicit coordinates for quadratic-extension trace transfer. The basis constructor
+`Algebra.IsQuadraticExtension.of_basis` serves the rank-two discriminant formula in
+`TauCeti/FieldTheory/Trace.lean` and the trace dual of a rank-two order in
+`TauCeti/RingTheory/IntegralOrder/Different.lean`.
 
 Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/LinearAlgebra/Dimension/IsQuadraticExtension.lean` at commit
 `bc2fe8ff7396`, FLT PR #1088, Apache 2.0). That file's own header reads
 `Authors: Kevin Buzzard, Claude`; following this repository's convention for adapted material,
-the upstream authorship is credited here rather than in the copyright header. Only the results
-the twist consumes are ported; the rest of the source file — which restates
+the upstream authorship is credited here rather than in the copyright header. Apart from
+`Algebra.IsQuadraticExtension.of_basis`, which is not from FLT, only the results the twist
+consumes are ported; the rest of the source file — which restates
 `Algebra.IsQuadraticExtension` itself, already in Mathlib — is not needed.
 -/
 
 public section
+
+/-- An algebra with a basis indexed by `Fin 2` is a quadratic extension. -/
+theorem Algebra.IsQuadraticExtension.of_basis {K L : Type*} [CommSemiring K]
+    [StrongRankCondition K] [Semiring L] [Algebra K L] (b : Module.Basis (Fin 2) K L) :
+    Algebra.IsQuadraticExtension K L where
+  toFree := .of_basis b
+  finrank_eq_two' := by rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
 
 section GeneratorExistence
 
@@ -121,6 +137,19 @@ theorem Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul [Se
   refine ⟨b.repr x 1, b.repr x 0, ?_⟩
   conv_lhs => rw [← b.sum_repr x]
   simp [b, Fin.sum_univ_two, Algebra.smul_def]
+
+/-- A nonzero linear functional on a quadratic algebra that vanishes on `1` has only scalars
+in its kernel. -/
+theorem Algebra.IsQuadraticExtension.mem_range_algebraMap_of_apply_eq_zero
+    {K L : Type*} [Field K] [Semiring L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
+    {s : L →ₗ[K] K} (hs : s ≠ 0) (h₁ : s 1 = 0) {z : L} (hz : s z = 0) :
+    z ∈ Set.range (algebraMap K L) := by
+  by_contra h
+  apply hs
+  ext x
+  obtain ⟨a, b, rfl⟩ :=
+    Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul K L h x
+  simp [Algebra.algebraMap_eq_smul_one, h₁, hz]
 
 /-- Any element of a quadratic extension `L/K` is a `K`-linear combination of `1` and a given
 generator `θ`, and the `θ`-coefficient is nonzero if the element also lies outside `K`. So any

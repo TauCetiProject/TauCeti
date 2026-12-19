@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The twisted normal operators of a torus in a phase frame
@@ -43,7 +44,8 @@ restricts to a linear equivalence between the two twisted kernels
 `∂bar e_c = π i (c 1 + i c i) e_c` and `conj e_c / e_c = e_(-2c)`. It is twisted by `χ` when
 `exp (2π i c ω) = (-1) ^ χ ω` on the lattice (`TauCeti.linearPhase_mem_signTwisted`), and then
 `e_(-2c)` is `Λ`-periodic (`TauCeti.linearPhase_neg_two_smul_periodic`). Such a form `c` is a lift
-of the sign character, read as the unitary character `ω ↦ (-1) ^ χ ω`, to a real linear form; for
+of the sign character, read as the unitary character `ω ↦ (-1) ^ χ ω`, to a real linear form, and
+the sum of lifts of `χ` and `χ'` lifts `χ + χ'` (`TauCeti.cexp_add_apply_eq_neg_one_uzpow`); for
 a full lattice one is obtained by prescribing `c bᵢ = χ(bᵢ) / 2` on a `ℤ`-basis `bᵢ`, which is an
 `ℝ`-basis of `ℂ` (`TauCeti.exists_cexp_eq_neg_one_uzpow`). One such lift is chosen for every `χ`,
 with `0` for the trivial character (`TauCeti.signCharacterLift`).
@@ -240,6 +242,11 @@ theorem norm_linearPhase (z : ℂ) : ‖linearPhase c z‖ = 1 := by
 theorem linearPhase_add (z w : ℂ) : linearPhase c (z + w) = linearPhase c z * linearPhase c w := by
   simp only [linearPhase_apply, map_add, ofReal_add, mul_add, Complex.exp_add]
 
+/-- The phase of a sum of linear forms is the product of their phases: `e_(c + c') = e_c e_c'`. -/
+theorem linearPhase_add_left (c' : ℂ →L[ℝ] ℝ) (z : ℂ) :
+    linearPhase (c + c') z = linearPhase c z * linearPhase c' z := by
+  simp only [linearPhase_apply, add_apply, ofReal_add, mul_add, Complex.exp_add]
+
 /-- `e_c e_(-c) = 1`. -/
 @[simp]
 theorem linearPhase_mul_linearPhase_neg (z : ℂ) : linearPhase c z * linearPhase (-c) z = 1 := by
@@ -323,6 +330,16 @@ theorem linearPhase_neg_two_smul_periodic
   rw [linearPhase_add, ← conj_linearPhase_div c (j g), linearPhase_apply c (j g), hc g]
   rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ χ g) with h | h <;> simp [h]
 
+/-- **Lifts add.** If `c` lifts `χ` and `c'` lifts `χ'` along `j`, in the sense that
+`exp (2π i c (j g)) = (-1) ^ χ g` and `exp (2π i c' (j g)) = (-1) ^ χ' g` for every `g`, then
+`c + c'` lifts `χ + χ'`. -/
+theorem cexp_add_apply_eq_neg_one_uzpow {c' : ℂ →L[ℝ] ℝ} {χ' : G →+ ZMod 2}
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (j g)) = (((-1 : ℤˣ) ^ χ' g : ℤˣ) : ℂ)) (g : G) :
+    cexp (2 * π * I * (c + c') (j g)) = (((-1 : ℤˣ) ^ (χ + χ') g : ℤˣ) : ℂ) := by
+  simp only [add_apply, ofReal_add, mul_add, Complex.exp_add, hc, hc',
+    AddMonoidHom.add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
+
 /-- **A twisted kernel in the phase frame.** If `exp (2π i c (j g)) = (-1) ^ χ g` for every `g`,
 multiplication by the phase `e_c` is a linear equivalence from the kernel on maps periodic along
 `j` of `∂bar + (ν + κ) + μ e_(-2c) conj`, with the constant `κ = π i (c 1 + i c i)`, onto the
@@ -401,8 +418,8 @@ theorem exists_cexp_eq_neg_one_uzpow (χ : Λ →+ ZMod 2) :
     ring
   have hχ : χ g = (N : ZMod 2) := by
     simp [hg', N]
-  rw [hc, hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow, ← Complex.exp_pi_mul_I,
-    ← Complex.exp_intCast_mul]
+  rw [hc, hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow,
+    Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I]
   congr 1
   push_cast
   ring

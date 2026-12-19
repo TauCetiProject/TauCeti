@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.LipschitzDomain
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

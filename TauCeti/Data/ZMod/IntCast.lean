@@ -6,16 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Order
+import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
 # Integers read in `ZMod p`
 
-Two facts about the cast of integers into `ZMod p`. Bézout's identity `c q + d p = 1`, read in
-`ZMod p`, says that `c` is an inverse of `q` (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
+Five facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
+modulo `p` reduces to that integer in `ZMod p` (`ZMod.natCast_toNat_emod`). Bézout's identity
+`c q + d p = 1`, read in `ZMod p`, says that `c` is an inverse of `q`
+(`ZMod.intCast_mul_intCast_eq_one`). Weighting each
 point `j ∈ ZMod p` by `j`, the weighted sum of the differences `f (j - d) - f j` of an
-integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`).
+integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`). Since a nonzero
+integer of absolute value less than `p` stays nonzero in `ZMod p`
+(`TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt` with `w = 0`), finitely many nonzero integers
+all stay nonzero in `ZMod p` for every large enough `p` (`ZMod.exists_forall_intCast_ne_zero`).
+A prime `p` at which a nonzero integer vanishes in `ZMod p` is one of its prime factors
+(`ZMod.mem_primeFactors_natAbs_of_intCast_eq_zero`).
 -/
 
 public section
@@ -23,6 +33,10 @@ public section
 namespace ZMod
 
 variable {p : ℕ}
+
+/-- The least nonnegative residue of an integer `x` modulo `p` reduces to `x` in `ZMod p`. -/
+theorem natCast_toNat_emod [NeZero p] (x : ℤ) : (((x % p).toNat : ℕ) : ZMod p) = x := by
+  rw [natCast_toNat _ (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (NeZero.ne p))), intCast_mod]
 
 /-- Bézout's identity `c q + d p = 1`, read in `ZMod p`: `c q = 1`. -/
 theorem intCast_mul_intCast_eq_one {c d q : ℤ} (h : c * q + d * p = 1) :
@@ -38,5 +52,18 @@ theorem sum_intCast_sub_mul [NeZero p] (d : ZMod p) (f : ZMod p → ℤ) :
   simp only [sub_mul, Finset.sum_sub_distrib, h, mul_add, Finset.sum_add_distrib,
     add_sub_cancel_left, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+
+/-- Finitely many nonzero integers all stay nonzero in `ZMod p` for every large enough `p`. -/
+theorem exists_forall_intCast_ne_zero {ι : Type*} [Finite ι] {c : ι → ℤ} (hc : ∀ j, c j ≠ 0) :
+    ∃ M₀ : ℕ, ∀ q : ℕ, M₀ < q → ∀ j, (c j : ZMod q) ≠ 0 := by
+  obtain ⟨M₀, hM₀⟩ := Finite.exists_le fun j ↦ (c j).natAbs
+  exact ⟨M₀, fun q hq j h ↦ hc j <| TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt (w := 0)
+    (by simpa using (hM₀ j).trans_lt hq) (by simpa using h)⟩
+
+/-- A prime `p` at which a nonzero integer `n` vanishes in `ZMod p` is a prime factor of `n`. -/
+theorem mem_primeFactors_natAbs_of_intCast_eq_zero (hp : p.Prime) {n : ℤ} (hn : n ≠ 0)
+    (h : (n : ZMod p) = 0) : p ∈ n.natAbs.primeFactors :=
+  Nat.mem_primeFactors.mpr ⟨hp, Int.natCast_dvd.mp ((intCast_zmod_eq_zero_iff_dvd n p).mp h),
+    Int.natAbs_ne_zero.mpr hn⟩
 
 end ZMod

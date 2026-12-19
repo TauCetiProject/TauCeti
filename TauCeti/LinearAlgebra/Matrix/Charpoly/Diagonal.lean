@@ -8,6 +8,11 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Polynomial.Map.Basic
 
 /-!
 # Characteristic roots of diagonal matrices
@@ -23,6 +28,9 @@ entries of a diagonalisation are the characteristic roots of the matrix.
 
 ## Main results
 
+* `Matrix.charpoly_mul_transpose_self_mul_mul_transpose_self` — an orthogonal factorization of
+  `Uᵀ * L` with diagonal entries `η i` gives the characteristic polynomial of `U * Uᵀ * (L * Lᵀ)`
+  as the product of `X - C (η i ^ 2)`, padded with powers of `X` for a thin factorization.
 * `Matrix.roots_charpoly_diagonal` — the characteristic roots of a diagonal are its entries.
 * `Matrix.charpoly_eq_prod_of_mul_eq_mul_diagonal`, `Matrix.roots_charpoly_of_mul_eq_mul_diagonal`,
   `Matrix.mem_roots_charpoly_of_mul_eq_mul_diagonal` — the diagonal entries of a diagonalisation
@@ -65,6 +73,31 @@ theorem charpoly_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι 
 theorem det_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι R} {d : ι → R}
     (hP : M * P = P * diagonal d) : M.det = ∏ i, d i := by
   rw [(Units.eq_mul_inv_iff_mul_eq (c := P)).2 hP, det_units_conj, det_diagonal]
+
+/-- If `Uᵀ * L = Z * diagonal η * Yᵀ` with orthonormal columns in `Z` and `Y`, the
+characteristic polynomial of `U * Uᵀ * (L * Lᵀ)` has one factor `X - C (η i ^ 2)` per diagonal
+entry and one factor `X` per remaining dimension. -/
+theorem charpoly_mul_transpose_self_mul_mul_transpose_self
+    {u v r : Type*} [Fintype u] [Fintype v] [Fintype r] [DecidableEq r]
+    (U : Matrix ι u R) {L : Matrix ι v R} {Z : Matrix u r R} {Y : Matrix v r R} {η : r → R}
+    (hr : Fintype.card r ≤ Fintype.card ι) (hZ : Zᵀ * Z = 1) (hY : Yᵀ * Y = 1)
+    (h : Uᵀ * L = Z * diagonal η * Yᵀ) :
+    (U * Uᵀ * (L * Lᵀ)).charpoly =
+      X ^ (Fintype.card ι - Fintype.card r) * ∏ i, (X - C (η i ^ 2)) := by
+  have ht : Lᵀ * U = Y * diagonal η * Zᵀ := by
+    simpa only [transpose_mul, transpose_transpose, diagonal_transpose, Matrix.mul_assoc]
+      using congrArg Matrix.transpose h
+  have hd : Yᵀ * (Lᵀ * U) * Z = diagonal η := by
+    rw [ht, ← Matrix.mul_assoc Yᵀ, ← Matrix.mul_assoc Yᵀ, hY, Matrix.one_mul,
+      Matrix.mul_assoc, hZ, Matrix.mul_one]
+  calc
+    _ = (U * Z * (diagonal η * (Yᵀ * Lᵀ))).charpoly := by
+      rw [U.mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq h]
+    _ = X ^ (Fintype.card ι - Fintype.card r) *
+        (diagonal η * (Yᵀ * (Lᵀ * U) * Z)).charpoly := by
+      rw [charpoly_mul_comm_of_le _ _ hr]
+      simp only [Matrix.mul_assoc]
+    _ = _ := by rw [hd, diagonal_mul_diagonal, charpoly_diagonal]; simp only [sq]
 
 variable [IsDomain R]
 
@@ -127,5 +160,58 @@ theorem natCard_diagonalCharpolyFiber (d : ι → R) (hd : Function.Injective d)
     Nat.card (diagonalCharpolyFiber d) = (Fintype.card ι).factorial := by
   rw [← Nat.card_congr (permEquivDiagonalCharpolyFiber d hd), Nat.card_eq_fintype_card,
     Fintype.card_perm]
+
+/-- If `γ` has the characteristic polynomial of `diagonal c` and `k⁻¹ * γ * k = diagonal c'` where
+`c' i = c l → i = l`, then `aeval γ z = k * diagonal (z.eval ∘ c) * k⁻¹`. -/
+theorem aeval_eq_conj_diagonal_eval_of_charpoly_eq {R m : Type*} [CommRing R] [IsDomain R]
+    [Fintype m] [DecidableEq m] {c c' : m → R} {k : GL m R} {γ : Matrix m m R}
+    (hγ : γ.charpoly = (diagonal c).charpoly)
+    (h_conj : (k⁻¹ : Matrix m m R) * γ * (k : Matrix m m R) = diagonal c')
+    (h_inj : ∀ i l : m, c' i = c l → i = l) (z : R[X]) :
+    Polynomial.aeval γ z =
+      (k : Matrix m m R) * diagonal (fun i : m ↦ z.eval (c i)) * (k⁻¹ : Matrix m m R) := by
+  have hcp : (diagonal c').charpoly = (diagonal c).charpoly := by
+    rw [← h_conj, ← coe_units_inv, Matrix.charpoly_mul_comm, ← mul_assoc, Units.mul_inv,
+      Matrix.one_mul, hγ]
+  have h_eq : c' = c := funext fun i ↦ by
+    have hmem : c' i ∈ (diagonal c).charpoly.roots := by
+      rw [← hcp, roots_charpoly_diagonal]; simp
+    obtain ⟨l, -, hl⟩ := Multiset.mem_map.mp (roots_charpoly_diagonal c ▸ hmem)
+    rw [← hl, h_inj i l hl.symm]
+  have hγ_eq : γ = (k : Matrix m m R) * diagonal c * (k⁻¹ : Matrix m m R) := by
+    rw [← h_eq, ← h_conj, ← coe_units_inv]
+    simp [mul_assoc]
+  rw [hγ_eq, ← coe_units_inv, aeval_conj_diagonal]
+
+/-- If `σ ^ p = 1`, `c i = ∏ l < p, (σ ^ l) (e i)` are distinct, and `z.eval (c i) = e i`, then
+`(diagonal c).charpoly ∣ N_σ(z) - X`. -/
+theorem charpoly_diagonal_dvd_twistedNorm_sub_X {K m : Type*} [CommRing K] [IsDomain K]
+    [Fintype m] [DecidableEq m] {σ : K →+* K} {p : ℕ} (hσ : σ ^ p = 1) {c e : m → K}
+    (hc_inj : Function.Injective c)
+    (hc : ∀ i : m, c i = ∏ l ∈ Finset.range p, (σ ^ l) (e i)) {z : K[X]}
+    (hz : ∀ i : m, z.eval (c i) = e i) :
+    (diagonal c).charpoly ∣
+      MonoidHom.twistedNorm (Polynomial.mapRingHom σ : K[X] →* K[X]) p z - Polynomial.X := by
+  set q := MonoidHom.twistedNorm (Polynomial.mapRingHom σ : K[X] →* K[X]) p z - Polynomial.X
+  by_cases hq : q = 0
+  · simp [hq]
+  have hroot (i : m) : q.IsRoot (c i) := by
+    have hfix : Function.IsFixedPt σ (c i) := by
+      rw [hc i]; exact Finset.isFixedPt_prod_range_pow_apply hσ (e i)
+    have heval_norm :
+        (MonoidHom.twistedNorm (Polynomial.mapRingHom σ : K[X] →* K[X]) p z).eval (c i) = c i := by
+      rw [MonoidHom.twistedNorm_eq_prod_iterate, Polynomial.eval_prod]
+      exact (Finset.prod_congr rfl fun l _ ↦ by
+        have hfl : (σ ^ l) (c i) = c i := by rw [RingHom.coe_pow]; exact hfix.iterate l
+        rw [MonoidHom.coe_ofClass, Polynomial.mapRingHom_iterate_apply, ← hfl,
+          Polynomial.eval_map_apply, hz i]).trans (hc i).symm
+    rw [Polynomial.IsRoot.def, Polynomial.eval_sub, Polynomial.eval_X, heval_norm, sub_self]
+  have hle : Finset.univ.val.map c ≤ q.roots :=
+    (Multiset.le_iff_subset (Finset.univ.nodup.map hc_inj)).mpr fun a ha ↦ by
+      obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp ha
+      exact (Polynomial.mem_roots hq).mpr (hroot i)
+  rw [charpoly_diagonal]
+  simpa only [Finset.prod_eq_multiset_prod, Multiset.map_map, Function.comp_def] using
+    (Multiset.prod_X_sub_C_dvd_iff_le_roots hq _).mpr hle
 
 end Matrix

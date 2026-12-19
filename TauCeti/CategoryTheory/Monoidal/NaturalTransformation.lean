@@ -30,15 +30,19 @@ and compatible with the tensorators is already monoidal: compatibility with the 
 follows (`CategoryTheory.NatTrans.IsMonoidal.of_tensor`).
 
 For strong monoidal functors, compatibility with the oplax comparisons suffices
-(`CategoryTheory.NatTrans.IsMonoidal.of_oplax`). Monoidality can be checked after whiskering with
-a faithful lax monoidal functor whose tensorators are epimorphisms, for instance a faithful strong
-monoidal functor (`CategoryTheory.NatTrans.IsMonoidal.of_whiskerRight`).
+(`CategoryTheory.NatTrans.IsMonoidal.of_oplax`), and conversely a monoidal natural transformation
+between strong monoidal functors commutes with them
+(`CategoryTheory.NatTrans.IsMonoidal.δ_comp_tensorHom_app`). Monoidality can be checked after
+whiskering with a faithful lax monoidal functor whose tensorators are epimorphisms, for instance a
+faithful strong monoidal functor (`CategoryTheory.NatTrans.IsMonoidal.of_whiskerRight`).
 
 Bundled strong monoidal functors `TauCeti.MonoidalFunctor C D`, with the monoidal natural
 transformations as morphisms, embed fully faithfully into `LaxMonoidalFunctor C D`
 (`TauCeti.MonoidalFunctor.fullyFaithfulForget`). Their isomorphisms are the monoidal natural
 isomorphisms, so the core of this category is the groupoid of strong monoidal functors in which
-universal properties of free monoidal categories are stated. The category structure, induced
+universal properties of free monoidal categories are stated; precomposition
+`TauCeti.MonoidalFunctor.whiskeringLeft` restricts them along a strong monoidal functor, for
+instance a quotient functor. The category structure, induced
 from `LaxMonoidalFunctor C D`, and its forgetful-functor API follow Mathlib's bundled lax braided
 functors `CategoryTheory.LaxBraidedFunctor` (`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean`).
 -/
@@ -116,6 +120,15 @@ theorem of_oplax {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G)
   tensor X Y := by
     rw [← cancel_epi (δ F X Y), ← cancel_mono (δ G X Y), Functor.Monoidal.δ_μ_assoc,
       Category.assoc, Category.assoc, Functor.Monoidal.μ_δ, Category.comp_id, hδ]
+
+open Functor.OplaxMonoidal in
+/-- A monoidal natural transformation between strong monoidal functors commutes with the oplax
+tensor comparisons `δ`. -/
+@[reassoc]
+theorem δ_comp_tensorHom_app {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G) [τ.IsMonoidal]
+    (X Y : C) : δ F X Y ≫ (τ.app X ⊗ₘ τ.app Y) = τ.app (X ⊗ Y) ≫ δ G X Y := by
+  rw [← cancel_epi (μ F X Y), Functor.Monoidal.μ_δ_assoc, IsMonoidal.tensor_assoc,
+    Functor.Monoidal.μ_δ, Category.comp_id]
 
 /-- **The unit condition follows from the tensor condition.** A natural transformation `τ` between
 lax monoidal functors that is an epimorphism at the tensor unit and compatible with the
@@ -276,6 +289,25 @@ def toFunctorIso {F G : MonoidalFunctor C D} (e : F ≅ G) : F.toFunctor ≅ G.t
 
 instance {F G : MonoidalFunctor C D} (e : F ≅ G) : NatTrans.IsMonoidal (toFunctorIso e).hom :=
   e.hom.hom.isMonoidal
+
+variable {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
+
+/-- The composite of two bundled strong monoidal functors. -/
+abbrev comp (F : MonoidalFunctor C D) (G : MonoidalFunctor D E) : MonoidalFunctor C E :=
+  of (F.toFunctor ⋙ G.toFunctor)
+
+/-- Precomposition with a strong monoidal functor `F : MonoidalFunctor C D`, acting on monoidal
+natural transformations by left whiskering. -/
+@[expose, simps! obj map_hom_hom]
+def whiskeringLeft (F : MonoidalFunctor C D) (E : Type u₃) [Category.{v₃} E]
+    [MonoidalCategory E] : MonoidalFunctor D E ⥤ MonoidalFunctor C E where
+  obj G := F.comp G
+  -- The monoidality of `β.hom.hom` is a structure field rather than an instance, and instance
+  -- search does not match the lax structures of the composites, so it is supplied explicitly.
+  map {G G'} β := @homMk _ _ _ _ _ _ (F.comp G) (F.comp G')
+    (Functor.whiskerLeft F.toFunctor β.hom.hom)
+    (@NatTrans.IsMonoidal.whiskerLeft _ _ _ _ _ _ _ _ _ F.toFunctor _ _ _ _ _ β.hom.hom
+      β.hom.isMonoidal)
 
 end MonoidalFunctor
 

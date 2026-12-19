@@ -9,11 +9,13 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 public import TauCeti.Analysis.Sobolev.Dilation
 public import TauCeti.Analysis.Sobolev.Wkp.Algebra
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -45,7 +47,8 @@ of the unscaled norm, the Sobolev embedding and the algebra property for `2k > n
 `TauCeti.exists_sum_lpNorm_iteratedFDeriv_mul_le`), hold for the semiclassical norms **with
 constants independent of `h`**:
 
-* `|f(x)| ≤ C ‖f‖_{k,h}` (`TauCeti.exists_norm_le_mul_semiclassicalSobolevNorm`);
+* `‖f(x)‖ ≤ C ‖f‖_{k,h}` (`TauCeti.exists_norm_le_mul_semiclassicalSobolevNorm`), for functions
+  with values in any real normed space;
 * `‖f g‖_{k,h} ≤ C ‖f‖_{k,h} ‖g‖_{k,h}` (`TauCeti.exists_semiclassicalSobolevNorm_mul_le`).
 
 The algebra estimate extends to every continuous bilinear map `L` with finite-dimensional source
@@ -323,6 +326,27 @@ theorem semiclassicalSobolevNorm_comp_inv_smul_sub {k : ℕ} {g : E → F} (hg :
     rw [smul_sub, inv_smul_smul₀ hh.ne']
   rw [this, semiclassicalSobolevNorm_comp_sub]
 
+/-- **Composition with a fixed continuous linear map.** For `f` of class `Cᵏ` with
+square-integrable derivatives through order `k`, a continuous linear map `L` and `h ≥ 0`, the
+derivatives of `L ∘ f` through order `k` are square integrable and
+`‖L ∘ f‖_{k,h} ≤ ‖L‖ ‖f‖_{k,h}`. -/
+theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F →L[ℝ] G) {k : ℕ} {f : E → F} (hf : ContDiff ℝ k f)
+    (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2) ∧
+      semiclassicalSobolevNorm k h (L ∘ f) ≤ ‖L‖ * semiclassicalSobolevNorm k h f := by
+  refine ⟨fun i hi ↦ L.memLp_iteratedFDeriv_comp_left hf (by exact_mod_cast hi) (hfm i hi), ?_⟩
+  rw [semiclassicalSobolevNorm, semiclassicalSobolevNorm, mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh _)
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  have hi : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hL := L.lpNorm_iteratedFDeriv_comp_left_le hf (by exact_mod_cast hi) (hfm i hi)
+  calc h ^ i * lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume
+      ≤ h ^ i * (‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume) :=
+        mul_le_mul_of_nonneg_left hL (pow_nonneg hh i)
+    _ = ‖L‖ * (h ^ i * lpNorm (iteratedFDeriv ℝ i f) 2 volume) := by ring
+
 /-- For `f` of class `Cᵏ` with square-integrable derivatives through order `k`, the dilated
 function `f (h • ·)`, `h ≠ 0`, is of class `Cᵏ` with square-integrable derivatives through
 order `k`. -/
@@ -335,19 +359,32 @@ private theorem contDiff_comp_smul_and_memLp {k : ℕ} {f : E → F} (hf : ContD
 
 /-- **The Sobolev embedding, uniformly in the scale.** If `2k > dim E`, there is a constant `C ≥ 0`
 such that for every `h > 0` and every function `f` of class `Cᵏ` with square-integrable
-derivatives through order `k`, `|f(x)| ≤ C ‖f‖_{k,h}` at every point. -/
+derivatives through order `k`, `‖f(x)‖ ≤ C ‖f‖_{k,h}` at every point. The function may take values
+in any real normed space `F`. -/
 theorem exists_norm_le_mul_semiclassicalSobolevNorm {k : ℕ} (hk : finrank ℝ E < 2 * k) :
-    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ f : E → ℝ, ContDiff ℝ k f →
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ f : E → F, ContDiff ℝ k f →
       (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) →
         ∀ x, ‖f x‖ ≤ C * semiclassicalSobolevNorm k h f := by
   obtain ⟨C, hC⟩ := exists_norm_le_mul_sum_lpNorm_iteratedFDeriv (E := E) hk
   refine ⟨max C 0, le_max_right C 0, fun h hh f hf hm x ↦ ?_⟩
-  obtain ⟨hf', hm'⟩ := contDiff_comp_smul_and_memLp hf hm hh.ne'
-  have := hC _ hf' hm' (h⁻¹ • x)
-  rw [smul_inv_smul₀ hh.ne', ← semiclassicalSobolevNorm_one,
-    ← semiclassicalSobolevNorm_eq_comp_smul hf hh] at this
-  exact this.trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
-    (semiclassicalSobolevNorm_nonneg k hh.le f))
+  -- The real-valued case.
+  have hreal : ∀ g : E → ℝ, ContDiff ℝ k g → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2) →
+      ‖g x‖ ≤ max C 0 * semiclassicalSobolevNorm k h g := fun g hg hgm ↦ by
+    obtain ⟨hg', hm'⟩ := contDiff_comp_smul_and_memLp hg hgm hh.ne'
+    have := hC _ hg' hm' (h⁻¹ • x)
+    rw [smul_inv_smul₀ hh.ne', ← semiclassicalSobolevNorm_one,
+      ← semiclassicalSobolevNorm_eq_comp_smul hg hh] at this
+    exact this.trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
+      (semiclassicalSobolevNorm_nonneg k hh.le g))
+  -- A dual vector `L` of norm at most one with `L (f x) = ‖f x‖`.
+  obtain ⟨L, hL, hLx⟩ := exists_dual_vector'' ℝ (f x)
+  obtain ⟨hLm, hLle⟩ := semiclassicalSobolevNorm_clm_comp_le L hf hm hh.le
+  calc ‖f x‖ = ‖(L ∘ f) x‖ := by simp [hLx]
+    _ ≤ max C 0 * semiclassicalSobolevNorm k h (L ∘ f) := hreal _ (L.contDiff.comp hf) hLm
+    _ ≤ max C 0 * (1 * semiclassicalSobolevNorm k h f) :=
+        mul_le_mul_of_nonneg_left (hLle.trans (mul_le_mul_of_nonneg_right hL
+          (semiclassicalSobolevNorm_nonneg k hh.le f))) (le_max_right C 0)
+    _ = max C 0 * semiclassicalSobolevNorm k h f := by rw [one_mul]
 
 /-- **The algebra estimate, uniformly in the scale.** If `2k > dim E`, there is a constant `C ≥ 0`
 such that for every `h > 0` and all functions `f` and `g` of class `Cᵏ` with square-integrable
@@ -850,42 +887,6 @@ end Multiplier
 /-! ### Bilinear maps -/
 
 section Bilinear
-
-/-- **Composition with a fixed continuous linear map.** For `f` of class `Cᵏ` with
-square-integrable derivatives through order `k`, a continuous linear map `L` and `h ≥ 0`, the
-derivatives of `L ∘ f` through order `k` are square integrable and
-`‖L ∘ f‖_{k,h} ≤ ‖L‖ ‖f‖_{k,h}`. -/
-theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (L : F →L[ℝ] G) {k : ℕ} {f : E → F} (hf : ContDiff ℝ k f)
-    (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
-    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2) ∧
-      semiclassicalSobolevNorm k h (L ∘ f) ≤ ‖L‖ * semiclassicalSobolevNorm k h f := by
-  have hle (i : ℕ) (hi : i ≤ k) (x : E) :
-      ‖iteratedFDeriv ℝ i (L ∘ f) x‖ ≤ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖ :=
-    L.norm_iteratedFDeriv_comp_left hf.contDiffAt (by exact_mod_cast hi)
-  have hbound (i : ℕ) (hi : i ≤ k) : MemLp (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) 2 :=
-    (hfm i hi).norm.const_mul ‖L‖
-  have hm (i : ℕ) (hi : i ≤ k) : MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2 :=
-    (hbound i hi).of_le
-      ((L.contDiff.comp hf).continuous_iteratedFDeriv (by exact_mod_cast hi)).aestronglyMeasurable
-      (.of_forall fun x ↦ (hle i hi x).trans (le_abs_self _))
-  refine ⟨hm, ?_⟩
-  rw [semiclassicalSobolevNorm, semiclassicalSobolevNorm, mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh _)
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun i hi ↦ ?_
-  have hi : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  have hL : lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume ≤
-      ‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume := by
-    refine (lpNorm_mono_real (hbound i hi) (hle i hi)).trans_eq ?_
-    rw [show (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) =
-        ‖L‖ • fun x ↦ ‖iteratedFDeriv ℝ i f x‖ by
-          funext x; rw [Pi.smul_apply, smul_eq_mul],
-      lpNorm_const_smul_of_nonneg (norm_nonneg L), lpNorm_norm (hfm i hi).aestronglyMeasurable]
-  calc h ^ i * lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume
-      ≤ h ^ i * (‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume) :=
-        mul_le_mul_of_nonneg_left hL (pow_nonneg hh i)
-    _ = ‖L‖ * (h ^ i * lpNorm (iteratedFDeriv ℝ i f) 2 volume) := by ring
 
 /-- **First-order operators with constant coefficients.** For a continuous linear map
 `T : (E →L[ℝ] F) →L[ℝ] G`, such as a divergence, an exterior derivative or a Dirac operator with

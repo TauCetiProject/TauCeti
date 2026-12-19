@@ -12,6 +12,7 @@ import Mathlib.Order.Interval.Set.Union
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Geometry.Manifold.Morse.Bott.NormalSubbundle
 import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 
@@ -625,9 +626,11 @@ include heven hodd
 over `K`, then the Morse–Bott count `cₖ = ∑ b_{k - r j}(S j; K)`, over the pieces of index at most
 `k`, vanishes for every odd `k`. -/
 private theorem sum_bettiNumber_eq_zero_of_odd {k : ℕ} (hk : Odd k) :
-    ∑ p with r p ≤ k, bettiNumber K (S p) (k - r p) = 0 :=
-  Finset.sum_eq_zero fun p hp ↦
-    hodd p _ (Nat.Odd.sub_even (Finset.mem_filter.1 hp).2 hk (heven p))
+    ∑ p with r p ≤ k, bettiNumber K (S p) (k - r p) = 0 := by
+  rw [← finsum_mem_coe_finset]
+  simpa only [Finset.coe_filter, Finset.mem_univ, true_and, mem_ofPred_eq] using
+    finsum_bettiNumber_eq_zero_of_odd (p := fun _ ↦ True) K (fun j _ ↦ heven j)
+      (fun j _ ↦ hodd j) hk
 
 /-- If every piece `S j` of a Morse–Bott family has even index `r j` and vanishing odd Betti numbers
 over `K`, then of any two consecutive Morse–Bott counts `cₖ` and `cₖ₊₁` one vanishes. -/

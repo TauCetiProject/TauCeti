@@ -10,9 +10,15 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Ring.Rat
 public import Mathlib.Order.Monotone.Defs
+public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.Order.Field.Rat
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Rat.BigOperators
+import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -22,12 +28,19 @@ import Mathlib.Tactic.Positivity
 Mathlib defines the harmonic number `harmonic n = ∑_{i < n} 1 / (i + 1)` as a rational number.
 This file records its cast to a characteristic-zero division ring as the corresponding sum
 (`TauCeti.cast_harmonic_eq_sum_range`), so that users need not unfold the definition, and as the
-sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`).
+sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`). For `a ≤ b`, the difference
+`H_b - H_a` is the sum `∑_{a < k ≤ b} 1 / k` (`TauCeti.cast_harmonic_sub_harmonic_eq_sum_Ioc`).
 
 The harmonic numbers are nonnegative (`TauCeti.harmonic_nonneg`) and increase
 (`TauCeti.harmonic_monotone`), and
 `a - b ≤ a * (H_a - H_b)` for all natural `a` and `b`, that is, `H_a - H_b ≥ (a - b) / a` for
 `a > 0` (`TauCeti.natCast_sub_le_mul_harmonic_sub`).
+
+The alternating binomial sum `∑_{1 ≤ j ≤ n} (−1)^{j−1} C(n, j) / j` equals `H_n`
+(`TauCeti.ratCast_harmonic_eq_sum_range_choose`); this identity is adapted from
+`GeneralizedExpIntegral.sum_choose_harmonic` of B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/IncompleteGamma/ExponentialIntegral/RepresentationsAndContinuation.lean`.
 -/
 
 public section
@@ -52,6 +65,13 @@ theorem cast_harmonic_eq_sum_Ioc {K : Type*} [DivisionRing K] [CharZero K] (n : 
   | succ n ih =>
     rw [harmonic_succ, Rat.cast_add, Rat.cast_inv, Rat.cast_natCast,
       Finset.sum_Ioc_succ_top n.zero_le, ih]
+
+/-- For `a ≤ b`, the difference of harmonic numbers `H_b - H_a`, cast to a characteristic-zero
+division ring, is the sum `∑_{a < k ≤ b} 1 / k` there. -/
+theorem cast_harmonic_sub_harmonic_eq_sum_Ioc {K : Type*} [DivisionRing K] [CharZero K] {a b : ℕ}
+    (hab : a ≤ b) : (harmonic b : K) - harmonic a = ∑ k ∈ Finset.Ioc a b, (k : K)⁻¹ := by
+  rw [cast_harmonic_eq_sum_Ioc, cast_harmonic_eq_sum_Ioc,
+    ← Finset.sum_Ioc_consecutive _ a.zero_le hab, add_sub_cancel_left]
 
 /-- The harmonic numbers increase. -/
 theorem harmonic_monotone : Monotone harmonic :=
@@ -85,5 +105,49 @@ theorem natCast_sub_le_mul_harmonic_sub (a b : ℕ) :
       rw [harmonic_succ, sub_add_eq_sub_sub, mul_sub]
       push_cast at h ⊢
       linarith
+
+/-- The harmonic number `H_n` is the alternating binomial sum
+`∑_{1 ≤ j ≤ n} (−1)^{j−1} C(n, j) / j`, here written with `j + 1` in place of `j`, in any
+characteristic-zero division ring. -/
+theorem ratCast_harmonic_eq_sum_range_choose {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
+    (harmonic n : K) = ∑ j ∈ Finset.range n, (-1) ^ j * (n.choose (j + 1) : K) / (j + 1) := by
+  suffices h : harmonic n = ∑ j ∈ Finset.range n, (-1) ^ j * (n.choose (j + 1) : ℚ) / (j + 1) by
+    rw [h, Rat.cast_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [Rat.cast_div, Rat.cast_mul, Rat.cast_pow, Rat.cast_neg, Rat.cast_one,
+      Rat.cast_add, Rat.cast_natCast]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- `∑_{j ≤ n} (−1)^j C(n + 1, j + 1) = 1`, from the vanishing alternating row sum
+    have halt : ∑ j ∈ Finset.range (n + 1), (-1) ^ j * ((n + 1).choose (j + 1) : ℚ) = 1 := by
+      have h := Int.alternating_sum_range_choose (n := n + 1)
+      rw [ite_eq_right_iff.2 fun h => absurd h n.succ_ne_zero, Finset.sum_range_succ'] at h
+      have h' : ∑ j ∈ Finset.range (n + 1), (-1) ^ j * ((n + 1).choose (j + 1) : ℤ) = 1 := by
+        simp only [pow_succ, mul_neg, mul_one, neg_mul, Finset.sum_neg_distrib, pow_zero,
+          Nat.choose_zero_right, Nat.cast_one] at h
+        linarith
+      exact_mod_cast h'
+    -- `C(n, j) / (j + 1) = C(n + 1, j + 1) / (n + 1)`
+    have hshift : ∑ j ∈ Finset.range (n + 1), (-1) ^ j * (n.choose j : ℚ) / (j + 1) =
+        ((n : ℚ) + 1)⁻¹ := by
+      have hc (j : ℕ) : (-1) ^ j * (n.choose j : ℚ) / (j + 1) =
+          (-1) ^ j * ((n + 1).choose (j + 1) : ℚ) / (n + 1) := by
+        have h : ((n : ℚ) + 1) * n.choose j = (n + 1).choose (j + 1) * ((j : ℚ) + 1) := by
+          exact_mod_cast Nat.add_one_mul_choose_eq n j
+        field_simp
+        linear_combination h
+      rw [Finset.sum_congr rfl fun j _ => hc j, ← Finset.sum_div, halt, one_div]
+    -- Pascal's rule splits the sum for `n + 1` into `hshift` and the sum for `n`.
+    have hpascal (j : ℕ) : (-1) ^ j * ((n + 1).choose (j + 1) : ℚ) / (j + 1) =
+        (-1) ^ j * (n.choose j : ℚ) / (j + 1) + (-1) ^ j * (n.choose (j + 1) : ℚ) / (j + 1) := by
+      rw [Nat.choose_succ_succ']
+      push_cast
+      ring
+    rw [harmonic_succ, ih, Finset.sum_congr rfl fun j _ => hpascal j, Finset.sum_add_distrib,
+      hshift, Finset.sum_range_succ (fun j => (-1) ^ j * (n.choose (j + 1) : ℚ) / (j + 1)) n,
+      Nat.choose_succ_self, Nat.cast_zero, mul_zero, zero_div, add_zero, add_comm]
+    push_cast
+    ring
 
 end TauCeti

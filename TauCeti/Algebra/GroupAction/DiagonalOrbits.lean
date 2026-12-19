@@ -28,7 +28,8 @@ principal bundle, this diagonal orbit space is the bundle associated to the homo
 `G ⧸ K`, and this bijection identifies it with `X ⧸ K`.
 
 The diagonal action on `X × Y` is free when the action on the first factor is
-(`TauCeti.isCancelSMul_prod`).
+(`TauCeti.isCancelSMul_prod`). The stabilizer of a pair is the intersection of the stabilizers of
+its coordinates (`TauCeti.MulAction.stabilizer_prod`).
 
 Swapping the coordinates maps diagonal orbits to diagonal orbits
 (`TauCeti.MulAction.swap_mem_orbit_swap_iff`), identifying the diagonal orbit spaces of `X × Y` and
@@ -134,6 +135,24 @@ theorem orbitRelQuotientEquivProdQuotient_symm_mk (K : Subgroup G) (x : X) (g : 
   rw [Equiv.symm_apply_eq, orbitRelQuotientEquivProdQuotient_mk]
   exact Quotient.sound' ⟨g, by simp⟩
 
+/-- A pair above `g • x` is in the diagonal orbit if and only if translating the second
+coordinate back by `g⁻¹` gives a point in the stabilizer orbit. -/
+theorem mem_orbit_prod_iff (x : X) (y z : Y) (g : G) :
+    (g • x, z) ∈ MulAction.orbit G (x, y) ↔
+      g⁻¹ • z ∈ MulAction.orbit (MulAction.stabilizer G x) y := by
+  constructor
+  · rintro ⟨b, hb⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq] at hb
+    have hm : g⁻¹ * b ∈ MulAction.stabilizer G x := by
+      rw [MulAction.mem_stabilizer_iff, mul_smul, hb.1, inv_smul_smul]
+    refine ⟨⟨g⁻¹ * b, hm⟩, ?_⟩
+    simp only [Subgroup.mk_smul, mul_smul, hb.2]
+  · rintro ⟨b, hb⟩
+    refine ⟨g * b.val, ?_⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq]
+    have he : b.val • y = g⁻¹ • z := (Subgroup.smul_def b y).symm.trans hb
+    simp only [mul_smul, MulAction.mem_stabilizer_iff.mp b.property, he, smul_inv_smul, and_self]
+
 /-- Swapping the coordinates maps diagonal orbits of `X × Y` to diagonal orbits of `Y × X`. -/
 @[simp]
 theorem swap_mem_orbit_swap_iff {p q : X × Y} :
@@ -157,6 +176,15 @@ theorem orbitRelQuotientProdComm_symm :
     (orbitRelQuotientProdComm G X Y).symm = orbitRelQuotientProdComm G Y X :=
   Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by rw [Equiv.symm_apply_eq]; simp
 
+/-- The stabilizer of a pair under the diagonal action is the intersection of the stabilizers of
+its coordinates. -/
+@[to_additive /-- The stabilizer of a pair under the diagonal additive action is the intersection
+of the stabilizers of its coordinates. -/]
+theorem stabilizer_prod (x : X) (y : Y) :
+    MulAction.stabilizer G (x, y) = MulAction.stabilizer G x ⊓ MulAction.stabilizer G y := by
+  ext g
+  simp [MulAction.mem_stabilizer_iff]
+
 end TauCeti.MulAction
 
 namespace TauCeti
@@ -172,6 +200,11 @@ stabilizer of `x` is finite. This holds when `G` is a topological group and ever
 is compact and open (`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`). -/
 class FiniteStabilizerOrbits : Prop where
   finite_orbit (x y : S) : (orbit (stabilizer G x) y).Finite
+
+/-- Every action on a finite set has finite stabilizer orbits. -/
+instance (priority := 100) FiniteStabilizerOrbits.of_finite [Finite S] :
+    FiniteStabilizerOrbits G S where
+  finite_orbit _ _ := Set.toFinite _
 
 variable {G S} [FiniteStabilizerOrbits G S]
 

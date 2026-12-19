@@ -10,9 +10,11 @@ public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Prestack
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
+public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
+public import TauCeti.CategoryTheory.Sites.Descent.LocalIsomorphisms
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Basic
 
 /-!
@@ -23,10 +25,10 @@ site `Over S` whose sections over an `S`-scheme `h : T ⟶ S` are the isomorphis
 `h^* 𝒪_S ≅ h^* M`, that is, the isomorphisms `𝒪_T ≅ h^* M`
 (`AlgebraicGeometry.Scheme.Modules.frameSheafObjEquiv`). It is the subpresheaf of isomorphisms
 in Mathlib's presheaf of morphisms `Pseudofunctor.presheafHom 𝒪_S M` of the pullback
-pseudofunctor of modules. For quasi-coherent `M` it is a sheaf for every topology `J` coarser than
-the fpqc topology: the presheaf of morphisms is the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1),
-and being an isomorphism of quasi-coherent modules is fpqc local
-(`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
+pseudofunctor of modules (`CategoryTheory.Pseudofunctor.isomSubfunctor`). For quasi-coherent `M`
+it is a sheaf for every topology `J` coarser than the fpqc topology: the presheaf of morphisms is
+the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1), and being an isomorphism of quasi-coherent
+modules is fpqc local (`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
 
 The units `Γ(T, 𝒪_T)ˣ`, the sections of the sheaf of groups `𝔾_m`
 (`AlgebraicGeometry.Scheme.GmGrp`), act on the frames by `g • φ = φ ∘ g⁻¹`, where a unit acts on
@@ -44,9 +46,19 @@ This map is injective: a morphism of frame torsors `α` gives, on every `S`-sche
 descent of morphisms of quasi-coherent modules
 (`TauCeti.AlgebraicGeometry.Descent.existsUnique_pullback_map_eq_of_mem_fpqcTopology`) to an
 isomorphism `M ≅ N`. It sends the trivial line bundle to the base point, and the class of `M` is
-the base point exactly when `M` is isomorphic to `𝒪_S`. Surjectivity, every `𝔾_m`-torsor being
-the frame torsor of a line bundle, needs effective descent of invertible sheaves and is not proved
-here.
+the base point exactly when `M` is isomorphic to `𝒪_S`.
+
+The map is also surjective: every `𝔾_m`-torsor `P` is the frame torsor of an invertible sheaf.
+The `S`-schemes `T` over which `P` has a section form an fpqc covering family of `S`. Choosing a
+section `s_T` of `P` over each, the units `g` with `g • s_T = s_T'` over the `S`-schemes mapping
+to `T` and `T'` form a unit cocycle (`TauCeti.AlgebraicGeometry.UnitCocycle`), which glues by
+fpqc descent to an invertible sheaf `L`
+(`TauCeti.AlgebraicGeometry.UnitCocycle.exists_isInvertible_iso_twist`). The frames of `L` over
+the `T` read off from this gluing differ by the same units as the sections `s_T`, so `P` and the
+frame torsor of `L` are isomorphic
+(`CategoryTheory.Sheaf.Torsor.exists_hom_app_eq_of_sdiv_eq`). Hence the line bundle classes of `S`
+are exactly the torsor classes of `𝔾_m` on the big `J`-site, for every `J` between the Zariski
+and the fpqc topology.
 
 ## Main declarations
 
@@ -62,17 +74,25 @@ here.
   isomorphic exactly when their frame torsors are.
 * `AlgebraicGeometry.Scheme.Modules.mk_frameTorsor_eq_one_iff`: the frame torsor of `M` is trivial
   exactly when `M` is isomorphic to `𝒪_S`.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass`: the injective map from line
-  bundle classes to torsor classes of `𝔾_m`, with `frameTorsorClass_one` and
-  `frameTorsorClass_injective`.
+* `AlgebraicGeometry.Scheme.Modules.exists_invertibleSheaf_nonempty_iso_frameTorsor`: every
+  `𝔾_m`-torsor is isomorphic to the frame torsor of an invertible sheaf.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass`: the map from line bundle classes
+  to torsor classes of `𝔾_m`, with `frameTorsorClass_one`, `frameTorsorClass_injective`,
+  `frameTorsorClass_surjective` and `frameTorsorClass_bijective`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClassEquiv`: the resulting bijection
+  between line bundle classes and torsor classes of `𝔾_m`.
 
 ## References
 
 * [Stacks Project, Section 21.4 (03AG)](https://stacks.math.columbia.edu/tag/03AG), torsors
   under a sheaf of groups.
 * [Stacks Project, Theorem 59.24.1 (03P8)](https://stacks.math.columbia.edu/tag/03P8), the
-  identification of `Pic(S)` with the classes of `𝔾_m`-torsors, of which the injectivity of the
-  frame-torsor class map is the half proved here.
+  identification of `Pic(S)` with the classes of `𝔾_m`-torsors, of which the bijection between
+  line bundle classes and `𝔾_m`-torsor classes on the big `J`-site of `S`, for every topology `J`
+  between the Zariski and the fpqc topology, is proved here; its compatibility with the group
+  structures is `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass_mul`.
+* [Stacks Project, Proposition 35.5.2 (023T)](https://stacks.math.columbia.edu/tag/023T), fpqc
+  descent of quasi-coherent modules, which glues the invertible sheaf of a torsor.
 -/
 
 public section
@@ -83,8 +103,8 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
-  TauCeti.AlgebraicGeometry.SheafOfModules
+open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry
+  TauCeti.AlgebraicGeometry.Descent TauCeti.AlgebraicGeometry.SheafOfModules
 
 namespace Modules
 
@@ -92,54 +112,46 @@ variable {S : Scheme.{u}} {J : GrothendieckTopology Scheme.{u}}
 
 variable (M : S.Modules)
 
-/-- The frames of an `𝒪_S`-module `M`: the subpresheaf of the presheaf of morphisms
-`T ↦ (h^* 𝒪_S ⟶ h^* M)` on the big site of `S` given by the isomorphisms. -/
-def frameSubfunctor : Subfunctor (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M) where
-  obj _ := {e | IsIso e}
-  map f e he := by
-    have : IsIso e := he
-    exact isIso_pullHom e f.unop.left _ _ (Over.w f.unop) (Over.w f.unop)
-
-@[simp]
-lemma mem_frameSubfunctor_iff {T : (Over S)ᵒᵖ}
-    (e : (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M).obj T) :
-    e ∈ (frameSubfunctor M).obj T ↔ IsIso e :=
-  Iff.rfl
-
 variable {M} in
 /-- Being an isomorphism of quasi-coherent modules on the big site is local for every topology
-coarser than the fpqc topology: a morphism `h^* 𝒪_S ⟶ h^* M` whose restrictions along a covering
+coarser than the fpqc topology: a morphism `h^* N ⟶ h^* M` whose restrictions along a covering
 sieve are isomorphisms is an isomorphism. -/
-lemma isIso_of_mem_sieveOfSection [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) {T : Over S}
-    (e : (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M).obj (op T))
-    (he : (frameSubfunctor M).sieveOfSection e ∈ (J.over S) T) : IsIso e := by
+lemma isIso_of_mem_sieveOfSection {N : S.Modules} [N.IsQuasicoherent] [M.IsQuasicoherent]
+    (hJ : J ≤ fpqcTopology) {T : Over S} (e : (modulesPseudofunctor.presheafHom N M).obj (op T))
+    (he : (modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e ∈ (J.over S) T) :
+    IsIso e := by
   rw [GrothendieckTopology.mem_over_iff] at he
-  let R := Sieve.overEquiv T ((frameSubfunctor M).sieveOfSection e)
-  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj (𝟙_ S.Modules))
+  let R := Sieve.overEquiv T ((modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e)
+  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj N)
     (N := (pullback T.hom).obj M) e (X := fun i : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g} ↦ i.1)
     (fun i ↦ i.2.val) (fpqcTopology.superset_covering (fun Y g hg ↦ ?_) (hJ _ he)) fun i ↦ ?_
   · exact Sieve.ofArrows_mk _ _ (⟨Y, ⟨g, hg⟩⟩ : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g})
   · have hi : IsIso (pullHom (F := modulesPseudofunctor) e i.2.val (i.2.val ≫ T.hom)
-        (i.2.val ≫ T.hom) rfl rfl) := (Sieve.overEquiv_iff _ i.2.val).mp i.2.property
+        (i.2.val ≫ T.hom) rfl rfl) :=
+      (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp
+        ((Sieve.overEquiv_iff _ i.2.val).mp i.2.property)
     exact (isIso_pullHom_iff e i.2.val _ _ rfl rfl).mp hi
 
 /-- **The frames of a quasi-coherent module form a sheaf.** For a quasi-coherent `𝒪_S`-module `M`,
 the presheaf of isomorphisms `h^* 𝒪_S ≅ h^* M` is a sheaf for every topology coarser than the fpqc
 topology. -/
-theorem isSheaf_frameSubfunctor [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) :
-    Presieve.IsSheaf (J.over S) (frameSubfunctor M).toFunctor := by
+theorem isSheaf_isomSubfunctor_unit [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) :
+    Presieve.IsSheaf (J.over S)
+      (modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).toFunctor := by
   have h : Presieve.IsSheaf (J.over S) (modulesPseudofunctor.presheafHom (𝟙_ S.Modules) M) :=
     Presieve.isSheaf_iso _ (bigPresheafCompForgetIso M) (Presieve.isSheaf_of_le _
       (GrothendieckTopology.over_mono hJ S) (isSheaf_bigPresheaf_comp_forget_fpqcTopology M))
-  exact ((frameSubfunctor M).isSheaf_iff h).2 fun _ e he ↦ isIso_of_mem_sieveOfSection hJ e he
+  exact ((modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).isSheaf_iff h).2
+    fun _ e he ↦ (Pseudofunctor.mem_isomSubfunctor_obj_iff _ e).mpr
+      (isIso_of_mem_sieveOfSection hJ e he)
 
 /-- The sheaf of frames of a quasi-coherent `𝒪_S`-module `M` on the big site of `S`, for a topology
 `J` coarser than the fpqc topology: its sections over `h : T ⟶ S` are the isomorphisms
 `h^* 𝒪_S ⟶ h^* M` (`frameSheafObjEquiv`). -/
 noncomputable def frameSheaf [M.IsQuasicoherent] (hJ : J ≤ fpqcTopology) :
     Sheaf (J.over S) (Type u) :=
-  ⟨(frameSubfunctor M).toFunctor,
-    (isSheaf_iff_isSheaf_of_type _ _).2 (isSheaf_frameSubfunctor M hJ)⟩
+  ⟨(modulesPseudofunctor.isomSubfunctor (𝟙_ S.Modules) M).toFunctor,
+    (isSheaf_iff_isSheaf_of_type _ _).2 (isSheaf_isomSubfunctor_unit M hJ)⟩
 
 section Quasicoherent
 
@@ -148,12 +160,8 @@ variable [M.IsQuasicoherent] {hJ : J ≤ fpqcTopology}
 /-- The frames of `M` over an `S`-scheme `h : T ⟶ S` are the isomorphisms `h^* 𝒪_S ≅ h^* M`. -/
 noncomputable def frameSheafObjEquiv (T : Over S) :
     (frameSheaf M hJ).obj.obj (op T) ≃
-      ((pullback T.hom).obj (𝟙_ S.Modules) ≅ (pullback T.hom).obj M) where
-  toFun e := @asIso T.left.Modules _ ((pullback T.hom).obj (𝟙_ S.Modules)) ((pullback T.hom).obj M)
-    e.val e.property
-  invFun i := ⟨i.hom, i.isIso_hom⟩
-  left_inv _ := rfl
-  right_inv _ := by ext1; rfl
+      ((pullback T.hom).obj (𝟙_ S.Modules) ≅ (pullback T.hom).obj M) :=
+  modulesPseudofunctor.isomSubfunctorObjEquiv (𝟙_ S.Modules) M (op T)
 
 /-- An `S`-scheme `h : T ⟶ S` carries a frame of `M` exactly when `h^* M` is isomorphic to `𝒪_T`. -/
 lemma nonempty_frameSheaf_obj_iff (T : Over S) :
@@ -206,7 +214,7 @@ lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
     (frameSheafObjEquiv M T ((frameSheaf M hJ).obj.map f.op e)).hom =
       pullHom (F := modulesPseudofunctor) (M₁ := 𝟙_ S.Modules) (M₂ := M) (f₁ := T'.hom)
         (f₂ := T'.hom) (frameSheafObjEquiv M T' e).hom f.left T.hom T.hom (Over.w f) (Over.w f) :=
-  (rfl)
+  modulesPseudofunctor.isomSubfunctorObjEquiv_map_hom _ _ f e
 
 /-- The action of `𝔾_m` on frames commutes with restriction. -/
 lemma frameSheaf_map_smul {T T' : Over S} (f : T ⟶ T') (g : (GmGrp S J hJ).obj.obj (op T'))
@@ -437,7 +445,9 @@ lemma mk_frameTorsor_tensorUnit :
   refine (Sheaf.NonabelianH1.mk_eq_one_iff _).2
     ⟨fun T ↦ (frameSheafObjEquiv (hJ := hJ) _ T.unop).symm (Iso.refl _), fun {T T'} f ↦ ?_⟩
   refine (frameSheafObjEquiv (hJ := hJ) _ T'.unop).injective (Iso.ext ?_)
-  exact (frameSheafObjEquiv_map_hom _ f.unop _).trans (Pseudofunctor.pullHom_id_self _ _ _ _)
+  refine (frameSheafObjEquiv_map_hom (hJ := hJ) _ f.unop _).trans ?_
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  exact Pseudofunctor.pullHom_id_self _ _ _ _
 
 variable {M} [isInvertible S M]
 
@@ -448,6 +458,125 @@ theorem mk_frameTorsor_eq_one_iff :
     nonempty_frameTorsor_iso_iff]
 
 end Trivial
+
+/-! ### Every `𝔾_m`-torsor is a frame torsor -/
+
+section Surjective
+
+variable {hJ : J ≤ fpqcTopology} (P : Sheaf.Torsor (GmGrp S J hJ))
+
+/-- The unit by which the chosen sections of `P` over `i` and `j` differ over `Z`. -/
+private noncomputable def torsorUnit {Z : Over S}
+    {i j : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}} (a : Z ⟶ i.val) (b : Z ⟶ j.val) :
+    Γ(Z.left, ⊤)ˣ :=
+  (GmGrpObjEquiv Z).symm
+    (P.sdiv (P.sheaf.obj.map b.op j.property.some) (P.sheaf.obj.map a.op i.property.some))
+
+private lemma torsorUnit_map {Z Z' : Over S} (e : Z' ⟶ Z)
+    {i j : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}} (a : Z ⟶ i.val) (b : Z ⟶ j.val) :
+    Units.map e.left.appTop.hom (torsorUnit P a b) = torsorUnit P (e ≫ a) (e ≫ b) := by
+  rw [torsorUnit, torsorUnit, MulEquiv.eq_symm_apply, ← GmGrp_map_GmGrpObjEquiv,
+    MulEquiv.apply_symm_apply, P.map_sdiv]
+  simp only [op_comp, Functor.map_comp_apply]
+
+private lemma appTop_torsorUnit {Z Z' : Over S}
+    {i j : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}} (a : Z ⟶ i.val) (b : Z ⟶ j.val)
+    (a' : Z' ⟶ i.val) (b' : Z' ⟶ j.val) (g : Z'.left ⟶ Z.left) (ha : g ≫ a.left = a'.left)
+    (hb : g ≫ b.left = b'.left) :
+    g.appTop (torsorUnit P a b).val = (torsorUnit P a' b').val := by
+  have hg : g ≫ Z.hom = Z'.hom := by rw [← Over.w a, ← Category.assoc, ha, Over.w a']
+  obtain rfl : Over.homMk g hg ≫ a = a' := by ext; exact ha
+  obtain rfl : Over.homMk g hg ≫ b = b' := by ext; exact hb
+  exact (Units.coe_map _ _).symm.trans (congrArg Units.val (torsorUnit_map P (Over.homMk g hg) a b))
+
+/-- `torsorUnit P a b` only depends on the morphisms of schemes underlying `a` and `b`, not on the
+structure morphism of their source. -/
+private lemma torsorUnit_val_congr {Z : Over S} {p : Z.left ⟶ S}
+    {i j : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}} (a : Z ⟶ i.val) (b : Z ⟶ j.val)
+    (a' : Over.mk p ⟶ i.val) (b' : Over.mk p ⟶ j.val) (ha : a.left = a'.left)
+    (hb : b.left = b'.left) :
+    (torsorUnit P a b).val = (torsorUnit P a' b').val := by
+  simpa using appTop_torsorUnit P a b a' b' (𝟙 _) (by simpa using ha) (by simpa using hb)
+
+/-- The unit cocycle of a `𝔾_m`-torsor `P` on the family of `S`-schemes over which it has a
+section: on `f₁ : Y ⟶ T₁` and `f₂ : Y ⟶ T₂` it is the unit `g` with `g • s₁ = s₂` over `Y`, for
+the chosen sections `s₁` over `T₁` and `s₂` over `T₂`. -/
+private noncomputable def torsorCocycle :
+    UnitCocycle (fun i : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))} ↦ i.val.hom) where
+  val Y i₁ i₂ f₁ f₂ h :=
+    (torsorUnit P (Z := Over.mk (f₁ ≫ i₁.val.hom)) (Over.homMk f₁) (Over.homMk f₂ h.symm)).val
+  appTop_val Y' Y g i₁ i₂ f₁ f₂ h :=
+    appTop_torsorUnit P (Z := Over.mk (f₁ ≫ i₁.val.hom)) (Z' := Over.mk ((g ≫ f₁) ≫ i₁.val.hom))
+      (Over.homMk f₁) (Over.homMk f₂ h.symm) (Over.homMk (g ≫ f₁))
+      (Over.homMk (g ≫ f₂) (by simp [h])) g rfl rfl
+  val_self Y i g := by
+    rw [torsorUnit, Sheaf.Torsor.sdiv_self, map_one, Units.val_one]
+  val_mul Y i₁ i₂ i₃ f₁ f₂ f₃ h₁₂ h₂₃ := by
+    have e : (torsorUnit P (Z := Over.mk (f₂ ≫ i₂.val.hom)) (Over.homMk f₂)
+        (Over.homMk f₃ h₂₃.symm)).val = (torsorUnit P (Z := Over.mk (f₁ ≫ i₁.val.hom))
+          (Over.homMk f₂ h₁₂.symm) (Over.homMk f₃ (h₁₂.trans h₂₃).symm)).val :=
+      torsorUnit_val_congr P (Z := Over.mk (f₂ ≫ i₂.val.hom)) (Over.homMk f₂)
+        (Over.homMk f₃ h₂₃.symm) (Over.homMk f₂ h₁₂.symm) (Over.homMk f₃ (h₁₂.trans h₂₃).symm)
+        rfl rfl
+    rw [e, ← Units.val_mul, mul_comm, torsorUnit, torsorUnit, torsorUnit, ← map_mul,
+      Sheaf.Torsor.sdiv_mul_sdiv_cancel]
+
+/-- The `S`-schemes over which a `𝔾_m`-torsor has a section form an fpqc covering family. -/
+private lemma ofArrows_mem_fpqcTopology :
+    Sieve.ofArrows _ (fun i : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))} ↦ i.val.hom) ∈
+      fpqcTopology S :=
+  hJ S ((J.coversTop_over_mk_iff _).1 P.coversTop)
+
+variable (hZ : zariskiTopology ≤ J)
+
+/-- **Every `𝔾_m`-torsor is the frame torsor of an invertible sheaf.** For a topology `J` between
+the Zariski and the fpqc topology, every torsor under `𝔾_m` on the big `J`-site of `S` is
+isomorphic to the frame torsor `Isom(𝒪_S, L)` of an invertible sheaf `L` on `S`. -/
+theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
+    ∃ L : InvertibleSheaf S, Nonempty (P ≅ frameTorsor L.obj hJ hZ) := by
+  obtain ⟨M, hM, ⟨e⟩⟩ :=
+    (torsorCocycle P).exists_isInvertible_iso_twist (ofArrows_mem_fpqcTopology P)
+  -- The glued module, as an `𝒪_S`-module.
+  let N : S.Modules := M.obj
+  have : N.IsQuasicoherent := M.property
+  have : SheafOfModules.isInvertible S N := hM
+  -- The frames of `N` over the members of the family, from the identification of the descent
+  -- datum of `N` with the twisted trivial descent datum.
+  let φ (i : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
+      (frameSheaf N hJ).obj.obj (op i.val) :=
+    (frameSheafObjEquiv N i.val).symm
+      ((CategoryTheory.ObjectProperty.ι _).mapIso (Pseudofunctor.DescentData.isoApp e i)).symm
+  refine (Sheaf.Torsor.exists_hom_app_eq_of_sdiv_eq (Q := frameTorsor N hJ hZ)
+    P.coversTop (fun i ↦ i.property.some) φ fun Z i j a b ↦ ?_).elim
+    fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
+  have key := (torsorCocycle P).pullHom_hom_eq_globalSectionsSmul_comp _ _ e.inv Z.hom b.left
+    a.left (Over.w b) (Over.w a)
+  have hc : (torsorCocycle P).val b.left a.left ((Over.w b).trans (Over.w a).symm) =
+      (torsorUnit P b a).val :=
+    (torsorUnit_val_congr P (p := b.left ≫ j.val.hom) b a (Over.homMk b.left)
+      (Over.homMk a.left (by simp)) rfl rfl).symm
+  rw [hc] at key
+  have hφ (k : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
+      (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom := by
+    refine (congrArg Iso.hom (Equiv.apply_symm_apply _ _)).trans ?_
+    rw [Iso.symm_hom]
+    -- The goal is now `(ι.mapIso (isoApp e k)).inv = (e.inv.hom k).hom`, whose left side is
+    -- `(isoApp e k).inv.hom` by `Functor.mapIso_inv` and `ObjectProperty.ι_map` (both `rfl`).
+    -- These cannot be rewritten with `rw`: the type of `e` applies `toDescentData` to objects of
+    -- `QuasicoherentSheaf S`, which are objects of `qcohPseudofunctor.obj ⟨op S⟩` only after
+    -- unfolding, so the rewritten target is not type-correct at the transparency `rw` checks.
+    -- We therefore close it with `isoApp_inv`, up to these definitional unfoldings.
+    exact congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.isoApp_inv e k)
+  calc P.sdiv _ _ = GmGrpObjEquiv Z (torsorUnit P b a) := by
+        rw [torsorUnit, MulEquiv.apply_symm_apply]
+    _ = _ := by
+      refine Sheaf.Torsor.eq_sdiv_of_smul_eq _
+        ((frameSheafObjEquiv (hJ := hJ) N Z).injective (Iso.ext ?_))
+      rw [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom,
+        frameSheafObjEquiv_map_hom, frameSheafObjEquiv_map_hom, hφ, hφ, key]
+      exact globalSectionsSmul_units_inv_comp_assoc _ _ _
+
+end Surjective
 
 end Modules
 
@@ -493,5 +622,30 @@ theorem frameTorsorClass_injective : Function.Injective (frameTorsorClass (S := 
   rw [frameTorsorClass_mk, frameTorsorClass_mk, Sheaf.NonabelianH1.mk_eq_mk_iff,
     nonempty_frameTorsor_iso_iff] at h
   exact mk_eq_mk_iff.2 h
+
+/-- **Every torsor class of `𝔾_m` is the class of a frame torsor.** -/
+theorem frameTorsorClass_surjective :
+    Function.Surjective (frameTorsorClass (S := S) hJ hZ) := by
+  intro x
+  obtain ⟨P, rfl⟩ := Sheaf.NonabelianH1.mk_surjective x
+  obtain ⟨L, ⟨e⟩⟩ := exists_invertibleSheaf_nonempty_iso_frameTorsor P hZ
+  exact ⟨mk L, (frameTorsorClass_mk hJ hZ L).trans (Sheaf.NonabelianH1.mk_eq_mk_iff.2 ⟨e.symm⟩)⟩
+
+/-- **Line bundle classes are the torsor classes of `𝔾_m`.** For a topology `J` between the
+Zariski and the fpqc topology, the frame torsor class map is a bijection between the line bundle
+classes of `S` and the torsor classes of `𝔾_m` on the big `J`-site of `S`. -/
+theorem frameTorsorClass_bijective : Function.Bijective (frameTorsorClass (S := S) hJ hZ) :=
+  ⟨frameTorsorClass_injective hJ hZ, frameTorsorClass_surjective hJ hZ⟩
+
+/-- The bijection `L ↦ [Isom(𝒪_S, L)]` between the line bundle classes of `S` and the torsor
+classes of `𝔾_m` on the big `J`-site of `S`, for a topology `J` between the Zariski and the fpqc
+topology. -/
+noncomputable def frameTorsorClassEquiv : LineBundleClass S ≃ Sheaf.NonabelianH1 (GmGrp S J hJ) :=
+  Equiv.ofBijective _ (frameTorsorClass_bijective hJ hZ)
+
+@[simp]
+lemma frameTorsorClassEquiv_apply (x : LineBundleClass S) :
+    frameTorsorClassEquiv hJ hZ x = frameTorsorClass hJ hZ x :=
+  (rfl)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

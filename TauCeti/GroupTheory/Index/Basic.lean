@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
@@ -22,7 +23,8 @@ Adjoining the centre to a finite-index subgroup keeps the index finite, since it
 the subgroup.
 
 Because the order of a subgroup divides the order of the group -- with the index as cofactor --
-invertibility of the order of a finite group in a semiring passes to every subgroup.
+invertibility of the order of a finite group in a semiring passes to every subgroup, and then
+`|G|⁻¹ * [G : S] = |S|⁻¹`.
 
 If `Γ` normalises `N`, then `Γ` has the same relative index in `Γ ⊔ N` as in `N`. If `H`
 normalises `N`, the orders of `N ⊔ H` and `N ∩ H` multiply to those of `N` and `H`.
@@ -61,6 +63,8 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.mul_eq_univ_of_ker_le`: if `f(K) = f(G)` and `ker f ≤ H`, then `K H = G`.
 * `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
   as in the whole group.
+* `Subgroup.relIndex_dvd_of_le_right`: the relative index of a normal subgroup in `K` divides its
+  relative index in any `L ≥ K`.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
   `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`.
 * `Subgroup.le_of_coprime_index`: if `H` normalises `N` and `[G : H]` is coprime to `Nat.card N`,
@@ -75,7 +79,6 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.relIndex_sup_eq_two`, `Subgroup.index_eq_two_mul_index_sup`: `Γ` has relative index
   `2` in `Γ ⊔ N`, and the index of `Γ` is twice the index of `Γ ⊔ N`, for an `N` normalised by `Γ`
   whose elements are `1` and `a ∉ Γ`.
-* `Subgroup.instCountableQuotient`: a coset space of a countable group is countable.
 * `Subgroup.finiteIndex_of_finiteIndex_subgroupOf`: finite index composes along a chain: if `K` has
   finite index in `G` and `H.subgroupOf K` has finite index in `K`, then `H` has finite index in
   `G`, without assuming `H ≤ K`.
@@ -261,19 +264,6 @@ theorem finiteIndex_range_of_injective_comp (φ₁ : A →* B) (φ₂ : B →* C
 end MonoidHom
 
 namespace Subgroup
-
-/-- **A coset space of a countable group is countable.** A countable group has only countably
-many cosets of any subgroup. Where a construction runs over `G ⧸ H` one coset at a time it is
-this that keeps the family countable — as in
-`ModularGroup.isFundamentalDomain_iUnion_out_inv_smul_fdo`, which tiles a fundamental domain for
-`H ≤ PSL(2, ℤ)` by one translate of `𝒟ᵒ` per coset. -/
-@[to_additive /-- **A coset space of a countable additive group is countable.** A countable
-additive group has only countably many cosets of any subgroup. -/]
-instance instCountableQuotient {G : Type*} [Group G] [Countable G] (H : Subgroup G) :
-    Countable (G ⧸ H) :=
-  -- Stated as an instance because `G ⧸ H` reaches `Quotient` only through `HasQuotient`, which
-  -- instance synthesis does not unfold: without this, `Countable (G ⧸ H)` is not found.
-  inferInstanceAs (Countable (Quotient (QuotientGroup.leftRel H)))
 
 /-- **Finite index composes along a chain of subgroups.** If `K` has finite index in `G` and
 `H.subgroupOf K`, the part of `H` inside `K` (the elements of `K` lying in `H`, as a subgroup of
@@ -463,17 +453,11 @@ normal factor instead. -/
   `H ⊔ N` as in `N`: `[H ⊔ N : H] = [N : H ⊓ N]`. -/]
 theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer N) :
     H.relIndex (H ⊔ N) = H.relIndex N := by
-  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`.
+  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`, since `H ⊔ N = N * H`.
   let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
   refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
-  -- Write `g = n * h` with `n ∈ N` and `h ∈ H`.
-  intro q
-  obtain ⟨⟨g, hg⟩, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [sup_comm, ← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left N H hH] at hg
-  obtain ⟨n, hn, h, hh, rfl⟩ := hg
-  refine ⟨QuotientGroup.mk ⟨n, hn⟩, ?_⟩
-  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf]
-  simpa using hh
+  exact quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul H le_sup_right
+    (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
 in the whole group. -/
@@ -483,6 +467,18 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+/-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
+subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
+of Mathlib's `Subgroup.relIndex_dvd_of_le_left`. -/
+@[to_additive
+  /-- The relative index of an additive subgroup `H` in `K` divides its relative index in any
+  larger additive subgroup `L`, when `H` is normal. -/]
+theorem relIndex_dvd_of_le_right {H K L : Subgroup G} [H.Normal] (hKL : K ≤ L) :
+    H.relIndex K ∣ H.relIndex L := by
+  rw [← relIndex_sup_right K H, ← relIndex_sup_right L H]
+  exact dvd_of_mul_right_eq _
+    (relIndex_mul_relIndex H (K ⊔ H) (L ⊔ H) le_sup_right (sup_le_sup_right hKL H))
 
 open scoped Pointwise in
 /-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
@@ -653,4 +649,22 @@ theorem isUnit_natCard_subgroup {k : Type*} {G : Type*} [Semiring k] [Group G]
     rwa [← Nat.cast_mul, S.card_mul_index]
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).1
 
+/-- If a subgroup has invertible order in a semiring, so does every smaller subgroup. -/
+theorem isUnit_natCard_of_le {k G : Type*} [Semiring k] [Group G] {H K : Subgroup G}
+    (h : H ≤ K) (hK : IsUnit (Nat.card K : k)) : IsUnit (Nat.card H : k) := by
+  rw [← Nat.card_congr (Subgroup.subgroupOfEquivOfLe h).toEquiv]
+  exact isUnit_natCard_subgroup _ hK
+
 end TauCeti
+
+namespace Subgroup
+
+/-- If the order of a finite group is invertible in `k`, then `|G|⁻¹ * [G : S] = |S|⁻¹`: averaging
+over `G` a quantity that is counted once per coset of `S` is averaging over `S`. -/
+theorem inv_natCard_mul_index {k : Type*} {G : Type*} [DivisionSemiring k] [Group G]
+    (S : Subgroup G) (hG : IsUnit (Nat.card G : k)) :
+    (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
+  rw [← mul_inv_cancel_right₀ (TauCeti.isUnit_natCard_subgroup S hG).ne_zero (S.index : k),
+    ← Nat.cast_mul, S.index_mul_card, ← mul_assoc, inv_mul_cancel₀ hG.ne_zero, one_mul]
+
+end Subgroup

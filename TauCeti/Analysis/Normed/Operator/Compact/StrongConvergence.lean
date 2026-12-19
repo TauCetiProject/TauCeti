@@ -13,9 +13,14 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 /-!
 # Strong convergence after a compact operator
 
-A uniformly norm-bounded family of operators converging strongly to zero converges in
-operator norm after precomposition with a compact operator. This is the compact-set
-uniformity principle used to control compact remainders in finite-section methods.
+A uniformly norm-bounded family of operators converging strongly converges uniformly on every
+compact set (`ContinuousLinearMap.tendstoUniformlyOn_of_isCompact`): the family is equicontinuous,
+and Arzelà–Ascoli upgrades pointwise to uniform convergence on compact sets. For a strongly null
+family an eventual bound suffices, and then the norms tend to zero uniformly on compact sets
+(`ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact`). Consequently a
+uniformly norm-bounded family converging strongly to zero converges in operator norm after
+precomposition with a compact operator. This is the compact-set uniformity principle used to
+control compact remainders in finite-section methods.
 -/
 
 public section
@@ -29,14 +34,12 @@ variable {𝕜 E F G ι : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 
-/-- Uniformly bounded, strongly null operators converge in norm after precomposition
-with a compact operator. No completeness assumption is needed. -/
-theorem tendsto_comp_zero_of_isCompactOperator {l : Filter ι} {A : ι → F →L[𝕜] G} {C : ℝ}
-    (hA : ∀ i, ‖A i‖ ≤ C)
-    (hlim : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 0))
-    (K : E →L[𝕜] F) (hK : IsCompactOperator K) :
-    Tendsto (fun i ↦ A i ∘L K) l (𝓝 0) := by
-  obtain ⟨s, hs, hKs⟩ := hK.image_closedBall_subset_compact (f := K.toLinearMap) 1
+/-- Uniformly norm-bounded operators converging pointwise converge uniformly on every compact
+set. No completeness assumption is needed. -/
+theorem tendstoUniformlyOn_of_isCompact {l : Filter ι} {A : ι → F →L[𝕜] G} {A₀ : F →L[𝕜] G}
+    {C : ℝ} (hA : ∀ i, ‖A i‖ ≤ C) (hlim : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (A₀ x)))
+    {s : Set F} (hs : IsCompact s) :
+    TendstoUniformlyOn (fun i ↦ ⇑(A i)) A₀ l s := by
   have : CompactSpace s := isCompact_iff_compactSpace.mp hs
   have hequi : Equicontinuous (fun i (x : s) ↦ A i x) := by
     apply UniformEquicontinuous.equicontinuous
@@ -46,16 +49,51 @@ theorem tendsto_comp_zero_of_isCompactOperator {l : Filter ι} {A : ι → F →
     intro x y
     exact ((A i).lipschitzWith.dist_le_mul (x : F) (y : F)).trans
       (mul_le_mul_of_nonneg_right ((hA i).trans (Real.le_coe_toNNReal C)) dist_nonneg)
-  have hu := (hequi.tendsto_uniformFun_iff_pi l (fun _ ↦ (0 : G))).mpr
+  have hu := (hequi.tendsto_uniformFun_iff_pi l (fun x : s ↦ A₀ x)).mpr
     (tendsto_pi_nhds.mpr fun x ↦ hlim x)
-  have hunif : TendstoUniformly (fun i (x : s) ↦ A i x) (fun _ ↦ (0 : G)) l :=
-    UniformFun.tendsto_iff_tendstoUniformly.mp hu
+  rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
+  exact UniformFun.tendsto_iff_tendstoUniformly.mp hu
+
+/-- Operators that are eventually norm-bounded and strongly null, `‖A i x‖ → 0` for every `x`,
+are null uniformly on every compact set: `‖A i x‖ → 0` uniformly for `x` in the set. -/
+theorem tendstoUniformlyOn_norm_apply_of_isCompact {l : Filter ι} {A : ι → F →L[𝕜] G} {C : ℝ}
+    (hA : ∀ᶠ i in l, ‖A i‖ ≤ C) (hlim : ∀ x, Tendsto (fun i ↦ ‖A i x‖) l (𝓝 0))
+    {s : Set F} (hs : IsCompact s) :
+    TendstoUniformlyOn (fun i x ↦ ‖A i x‖) 0 l s := by
+  classical
+  -- Replace the operators by `0` where the bound fails, so that it holds for every index.
+  set A' : ι → F →L[𝕜] G := fun i ↦ if ‖A i‖ ≤ C then A i else 0
+  have hAA' : ∀ᶠ i in l, A' i = A i := hA.mono fun i hi ↦ by simp only [A', hi, ite_true]
+  have hA' (i : ι) : ‖A' i‖ ≤ max C 0 := by
+    by_cases hi : ‖A i‖ ≤ C
+    · simpa only [A', hi, ite_true] using hi.trans (le_max_left C 0)
+    · simp only [A', hi, ite_false, norm_zero, le_max_right]
+  have hlim' (x : F) : Tendsto (fun i ↦ A' i x) l (𝓝 ((0 : F →L[𝕜] G) x)) := by
+    rw [zero_apply, tendsto_zero_iff_norm_tendsto_zero]
+    refine (hlim x).congr' ?_
+    filter_upwards [hAA'] with i hi
+    rw [hi]
+  have hu := uniformContinuous_norm.comp_tendstoUniformlyOn
+    (tendstoUniformlyOn_of_isCompact hA' hlim' hs)
+  refine (hu.congr ?_).congr_right fun x _ ↦ by simp
+  filter_upwards [hAA'] with i hi x _
+  simp only [Function.comp_apply, hi]
+
+/-- Uniformly bounded, strongly null operators converge in norm after precomposition
+with a compact operator. No completeness assumption is needed. -/
+theorem tendsto_comp_zero_of_isCompactOperator {l : Filter ι} {A : ι → F →L[𝕜] G} {C : ℝ}
+    (hA : ∀ i, ‖A i‖ ≤ C)
+    (hlim : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 0))
+    (K : E →L[𝕜] F) (hK : IsCompactOperator K) :
+    Tendsto (fun i ↦ A i ∘L K) l (𝓝 0) := by
+  obtain ⟨s, hs, hKs⟩ := hK.image_closedBall_subset_compact (f := K.toLinearMap) 1
+  have hunif := tendstoUniformlyOn_of_isCompact (A₀ := 0) hA hlim hs
   apply tendsto_zero_iff_norm_tendsto_zero.mpr
   apply Metric.tendsto_nhds.mpr
   intro ε hε
   obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
   have hcpos : 0 < ‖c‖ := lt_trans zero_lt_one hc
-  have he := Metric.tendstoUniformly_iff.mp hunif (ε / 2 / ‖c‖)
+  have he := Metric.tendstoUniformlyOn_iff.mp hunif (ε / 2 / ‖c‖)
     (div_pos (half_pos hε) hcpos)
   filter_upwards [he] with i hi
   rw [dist_zero_right, norm_norm]
@@ -66,7 +104,7 @@ theorem tendsto_comp_zero_of_isCompactOperator {l : Filter ι} {A : ι → F →
     simpa only [mem_closedBall, dist_zero_right] using hx.le))
   calc
     ‖(A i ∘L K) x‖ ≤ ε / 2 / ‖c‖ :=
-      le_of_lt (by simpa using hi (⟨K x, hmem⟩ : s))
+      le_of_lt (by simpa using hi (K x) hmem)
     _ = (ε / 2) * (1 / ‖c‖) := by ring
     _ ≤ (ε / 2) * ‖x‖ := mul_le_mul_of_nonneg_left hcx (le_of_lt (half_pos hε))
 

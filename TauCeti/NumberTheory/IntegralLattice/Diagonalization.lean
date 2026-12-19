@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.ValuationRing
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -19,7 +21,9 @@ every diagonal entry is nonzero, hence of the form `u · p^k` with `u` a unit of
 (`TauCeti.IntegralLattice.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow`). These are the
 Jordan data at an odd prime in diagonal form: the basis vectors with exponent `k` span a
 `p^k`-modular orthogonal summand, so grouping them by `k` gives the Jordan splitting, and the rank
-and the unit determinant of each constituent are read off the diagonal.
+and the unit determinant of each constituent are read off the diagonal. The product of the diagonal
+entries is the determinant of `L` up to the square of a unit of `ℤ_p`
+(`TauCeti.IntegralLattice.exists_prod_mul_pow_eq_unit_sq_mul_determinant`).
 
 ## Main results
 
@@ -27,6 +31,9 @@ and the unit determinant of each constituent are read off the diagonal.
   localized integral form of a lattice has an orthogonal basis.
 * `TauCeti.IntegralLattice.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow`: for a
   nondegenerate lattice the diagonal entries are units times powers of `p`.
+* `TauCeti.IntegralLattice.exists_prod_mul_pow_eq_unit_sq_mul_determinant`: the product of the
+  diagonal entries is the determinant of `L` up to a unit square.
+
 ## References
 
 * O. T. O'Meara, *Introduction to Quadratic Forms*, §91C and 92:1.
@@ -35,7 +42,7 @@ and the unit determinant of each constituent are read off the diagonal.
 
 public section
 
-open Module
+open Finset Module
 
 namespace TauCeti
 
@@ -70,6 +77,23 @@ theorem exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow (hp : p ≠ 2)
   exact ⟨b, fun i ↦ _root_.PadicInt.unitCoeff (hne i),
     fun i ↦ (L.localIntegralForm p (b i) (b i)).valuation, hb,
     fun i ↦ _root_.PadicInt.unitCoeff_spec (hne i)⟩
+
+/-- In an orthogonal basis of `L_p` with self-pairings `uᵢ pᵏⁱ`, the Gram determinant
+`(∏ uᵢ) p^{∑ kᵢ}` is the determinant of `L` up to the square of a unit. -/
+theorem exists_prod_mul_pow_eq_unit_sq_mul_determinant {ι : Type*} [Fintype ι]
+    {b : Basis ι ℤ_[p] (L.LocalCarrier p)}
+    {u : ι → ℤ_[p]ˣ} {k : ι → ℕ} (hb : (L.localIntegralForm p).iIsOrtho b)
+    (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i) :
+    ∃ w : ℤ_[p]ˣ, ((∏ i, u i : ℤ_[p]ˣ) : ℤ_[p]) * (p : ℤ_[p]) ^ (∑ i, k i) =
+      (w : ℤ_[p]) ^ 2 * (L.determinant : ℤ_[p]) := by
+  classical
+  obtain ⟨w, hw⟩ := LinearMap.BilinForm.Equivalent.exists_det_eq_unit_sq_mul_det
+    ⟨LinearMap.BilinForm.IsometryEquiv.refl (L.localIntegralForm p)⟩ b
+    ((Module.finBasis ℤ L).baseChange ℤ_[p])
+  refine ⟨w, ?_⟩
+  rw [← L.det_toMatrix_localIntegralForm p (Module.finBasis ℤ L), ← hw, hb.toMatrix_eq_diagonal,
+    Matrix.det_diagonal]
+  simp [hbu, prod_mul_distrib, prod_pow_eq_pow_sum]
 
 end IntegralLattice
 

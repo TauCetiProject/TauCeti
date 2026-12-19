@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
 public import TauCeti.Analysis.Sobolev.Semiclassical.ChangeOfVariables
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
@@ -81,6 +83,20 @@ space `V`, a flat chart, with the derivatives `∇ʲ` read as the iterated deriv
   (`TauCeti.SeibergWitten.mul_sqrt_rescaledTargetNormSq_le_sqrt_rescaledFieldNormSq`,
   `TauCeti.SeibergWitten.sqrt_rescaledTargetNormSq_le_two_mul_sqrt_rescaledFieldNormSq`), so this
   controls the quadratic terms of the Seiberg–Witten equations in the rescaled norms.
+* **Evaluation at a point.** For `n < 2k` a field is bounded at every point by its target norm,
+  `‖y(x)‖ ≤ C h^(-n/2) ‖y‖_(F_(r,k))`, with `C` independent of `h`
+  (`TauCeti.SeibergWitten.exists_norm_le_mul_rpow_mul_sqrt_rescaledTargetNormSq`). For `n < 2s`
+  the components of a pair are bounded by its rescaled norm,
+  `‖ζ(x)‖ ≤ C h^(-n/2) ‖(b, ζ)‖_(E_(r,s))` and `‖b(x)‖ ≤ C h^(-n/2-1) ‖(b, ζ)‖_(E_(r,s))`
+  (`TauCeti.SeibergWitten.exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_right`,
+  `TauCeti.SeibergWitten.exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_left`). In a
+  four-dimensional chart, `s ≥ 3`, evaluating a normalized spinor at a point thus costs `λ²` and
+  evaluating a connection costs `λ³` (`TauCeti.SeibergWitten.`
+  `exists_norm_le_mul_inv_pow_mul_sqrt_rescaledFieldNormSq_of_finrank_eq_four`). This is the cost
+  in the rescaled norms of point conditions on the spinor, such as the incidence of a curve with a
+  fixed point. The power of `h` is optimal: a fixed profile placed at scale
+  `h` about `x` takes the value one at `x` and has rescaled norm of order `h^(n/2)`
+  (`TauCeti.SeibergWitten.exists_norm_eq_one_and_sqrt_rescaledFieldNormSq_le_mul_rpow`).
 * **Seminorm.** The square roots satisfy the triangle inequality on fields with square-integrable
   derivatives (`TauCeti.SeibergWitten.sqrt_rescaledFieldNormSq_add_le`,
   `TauCeti.SeibergWitten.sqrt_rescaledTargetNormSq_add_le`), by Minkowski's inequality.
@@ -195,13 +211,18 @@ theorem rescaledFieldNormSq_eq_sum_sq (s : ℕ) (h : ℝ) (b : V → B) (ζ : V 
   rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledTargetNormSq_eq_sum_sq,
     rescaledTargetNormSq_eq_sum_sq]
 
+/-- The target norm of order zero is the square of the `L²` norm `lpNorm y 2`, at every scale. -/
+theorem rescaledTargetNormSq_one (h : ℝ) (y : V → T) :
+    rescaledTargetNormSq 1 h y = lpNorm y 2 volume ^ 2 := by
+  rw [rescaledTargetNormSq, Finset.sum_range_one, pow_zero, one_mul, lpNorm_iteratedFDeriv_zero]
+
 /-- **The target norm of order zero** is the squared `L²` norm, at every scale:
 `‖y‖_(F_(r,0))² = ∫ |y|²` for an almost everywhere strongly measurable `y`. -/
 theorem rescaledTargetNormSq_one_eq_integral (h : ℝ) {y : V → T}
     (hy : AEStronglyMeasurable y volume) :
     rescaledTargetNormSq 1 h y = ∫ x, ‖y x‖ ^ 2 := by
-  rw [rescaledTargetNormSq, Finset.sum_range_one, pow_zero, one_mul, lpNorm_iteratedFDeriv_zero,
-    lpNorm_two_eq_sqrt_integral_norm_sq hy, Real.sq_sqrt (integral_nonneg fun _ ↦ by positivity)]
+  rw [rescaledTargetNormSq_one, lpNorm_two_eq_sqrt_integral_norm_sq hy,
+    Real.sq_sqrt (integral_nonneg fun _ ↦ by positivity)]
 
 @[simp]
 theorem rescaledTargetNormSq_zero (s : ℕ) (h : ℝ) : rescaledTargetNormSq s h (0 : V → T) = 0 := by
@@ -520,6 +541,38 @@ theorem rescaledTargetNormSq_linearIsometry_comp {s : ℕ} {y : V → T} {T' : T
     rw [g.lpNorm_iteratedFDeriv_comp_left hy
       (by exact_mod_cast Nat.le_sub_one_of_lt (Finset.mem_range.1 hj))]
 
+/-- **Bounded changes of the target.** For a continuous linear map `g : T →L[ℝ] T'` and `y` of
+class `C^(s-1)` with square-integrable derivatives through order `s - 1`,
+`‖g ∘ y‖_(F_(r,s-1))² ≤ ‖g‖² ‖y‖_(F_(r,s-1))²`. -/
+theorem rescaledTargetNormSq_clm_comp_le {s : ℕ} {y : V → T} {T' : Type*} [NormedAddCommGroup T']
+    [NormedSpace ℝ T'] (g : T →L[ℝ] T') (hy : ContDiff ℝ (s - 1 : ℕ) y)
+    (hym : ∀ j < s, MemLp (iteratedFDeriv ℝ j y) 2) (h : ℝ) :
+    rescaledTargetNormSq s h (g ∘ y) ≤ ‖g‖ ^ 2 * rescaledTargetNormSq s h y := by
+  rw [rescaledTargetNormSq, rescaledTargetNormSq, Finset.mul_sum]
+  refine Finset.sum_le_sum fun j hj ↦ ?_
+  have hj' := Finset.mem_range.1 hj
+  have hle := g.lpNorm_iteratedFDeriv_comp_left_le hy
+    (by exact_mod_cast Nat.le_sub_one_of_lt hj') (hym j hj')
+  calc h ^ (2 * j) * lpNorm (iteratedFDeriv ℝ j (g ∘ y)) 2 volume ^ 2
+      ≤ h ^ (2 * j) * (‖g‖ * lpNorm (iteratedFDeriv ℝ j y) 2 volume) ^ 2 := by
+        gcongr
+        · exact (even_two_mul j).pow_nonneg h
+        · exact lpNorm_nonneg
+    _ = _ := by ring
+
+/-- **Bounded changes of the target**, unsquared. For a continuous linear map `g : T →L[ℝ] T'` of
+operator norm at most `C` and `y` of class `C^(s-1)` with square-integrable derivatives through
+order `s - 1`, `‖g ∘ y‖_(F_(r,s-1)) ≤ C ‖y‖_(F_(r,s-1))`. -/
+theorem sqrt_rescaledTargetNormSq_clm_comp_le {s : ℕ} {y : V → T} {T' : Type*}
+    [NormedAddCommGroup T'] [NormedSpace ℝ T'] (g : T →L[ℝ] T') (hy : ContDiff ℝ (s - 1 : ℕ) y)
+    (hym : ∀ j < s, MemLp (iteratedFDeriv ℝ j y) 2) (h : ℝ) {C : ℝ} (hg : ‖g‖ ≤ C) :
+    √(rescaledTargetNormSq s h (g ∘ y)) ≤ C * √(rescaledTargetNormSq s h y) := by
+  have hC : 0 ≤ C := (norm_nonneg g).trans hg
+  calc √(rescaledTargetNormSq s h (g ∘ y)) ≤ √(C ^ 2 * rescaledTargetNormSq s h y) :=
+        Real.sqrt_le_sqrt <| (rescaledTargetNormSq_clm_comp_le g hy hym h).trans
+          (by gcongr; exact rescaledTargetNormSq_nonneg s h y)
+    _ = C * √(rescaledTargetNormSq s h y) := by rw [Real.sqrt_mul (sq_nonneg C), Real.sqrt_sq hC]
+
 /-! ### The algebra estimate -/
 
 /-- The square-root form of `rpow_mul_le_mul_rescaledTargetNormSq_succ`:
@@ -591,6 +644,152 @@ theorem exists_sqrt_rescaledTargetNormSq_bilinear_le {k : ℕ} (hk : finrank ℝ
           √(rescaledTargetNormSq (k + 1) h g) := by
         linear_combination (C₀ * ‖L‖ * a⁻¹ * √(rescaledTargetNormSq (k + 1) h f) *
           √(rescaledTargetNormSq (k + 1) h g)) * hk1
+
+/-! ### Evaluation at a point -/
+
+/-- **Evaluation in the target norm.** If `n = dim V < 2k`, there is a constant `C ≥ 0` such that
+for every `h > 0` and every `y` of class `Cᵏ` with square-integrable derivatives through order `k`,
+
+`‖y(x)‖ ≤ C h^(-n/2) ‖y‖_(F_(r,k))`
+
+at every point `x`. The factor `h^(-n/2) = λ^(n/2)` is the cost of evaluating a field at a point in
+the target norm: that norm is comparable to `h^(n/2)` times the semiclassical norm, which bounds the
+values uniformly in `h` (`TauCeti.exists_norm_le_mul_semiclassicalSobolevNorm`). -/
+theorem exists_norm_le_mul_rpow_mul_sqrt_rescaledTargetNormSq {k : ℕ}
+    (hk : finrank ℝ V < 2 * k) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ y : V → T, ContDiff ℝ k y →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i y) 2) → ∀ x,
+        ‖y x‖ ≤ C * h ^ (-(finrank ℝ V : ℝ) / 2) * √(rescaledTargetNormSq (k + 1) h y) := by
+  obtain ⟨C₀, hC₀, hC⟩ := exists_norm_le_mul_semiclassicalSobolevNorm (E := V) (F := T) hk
+  refine ⟨C₀ * √(k + 1 : ℝ), by positivity, fun h hh y hy hym x ↦ ?_⟩
+  have ha : 0 < h ^ ((finrank ℝ V : ℝ) / 2) := Real.rpow_pos_of_pos hh _
+  -- `‖y‖_{k,h} ≤ h^(-n/2) √(k + 1) ‖y‖_(F_(r,k))`.
+  have hS : semiclassicalSobolevNorm k h y ≤
+      h ^ (-(finrank ℝ V : ℝ) / 2) * (√(k + 1 : ℝ) * √(rescaledTargetNormSq (k + 1) h y)) := by
+    rw [neg_div, Real.rpow_neg hh.le, inv_mul_eq_div, le_div_iff₀ ha, mul_comm]
+    exact rpow_mul_semiclassicalSobolevNorm_le_sqrt k hh y
+  calc ‖y x‖ ≤ C₀ * semiclassicalSobolevNorm k h y := hC h hh y hy hym x
+    _ ≤ C₀ * (h ^ (-(finrank ℝ V : ℝ) / 2) *
+          (√(k + 1 : ℝ) * √(rescaledTargetNormSq (k + 1) h y))) :=
+        mul_le_mul_of_nonneg_left hS hC₀
+    _ = C₀ * √(k + 1 : ℝ) * h ^ (-(finrank ℝ V : ℝ) / 2) *
+          √(rescaledTargetNormSq (k + 1) h y) := by ring
+
+/-- **Evaluating the spinor increment costs `h^(-n/2)`.** If `n = dim V < 2s`, there is a constant
+`C ≥ 0` such that for every `h > 0`, every connection increment `b` and every spinor increment `ζ`
+of class `Cˢ` with square-integrable derivatives through order `s`,
+
+`‖ζ(x)‖ ≤ C h^(-n/2) ‖(b, ζ)‖_(E_(r,s))`
+
+at every point `x`. In dimension four, with `λ = h⁻¹`, this is the evaluation cost `λ²`
+(`exists_norm_le_mul_inv_pow_mul_sqrt_rescaledFieldNormSq_of_finrank_eq_four`), and the power of
+`h` cannot be improved (`exists_norm_eq_one_and_sqrt_rescaledFieldNormSq_le_mul_rpow`). -/
+theorem exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_right {s : ℕ}
+    (hs : finrank ℝ V < 2 * s) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (b : V → B) (ζ : V → S), ContDiff ℝ s ζ →
+      (∀ i ≤ s, MemLp (iteratedFDeriv ℝ i ζ) 2) → ∀ x,
+        ‖ζ x‖ ≤ C * h ^ (-(finrank ℝ V : ℝ) / 2) * √(rescaledFieldNormSq s h b ζ) := by
+  obtain ⟨C, hC, hev⟩ := exists_norm_le_mul_rpow_mul_sqrt_rescaledTargetNormSq (T := S) hs
+  refine ⟨2 * C, by positivity, fun h hh b ζ hζ hζm x ↦ (hev h hh ζ hζ hζm x).trans ?_⟩
+  have hc : 0 ≤ C * h ^ (-(finrank ℝ V : ℝ) / 2) := mul_nonneg hC (Real.rpow_nonneg hh.le _)
+  calc C * h ^ (-(finrank ℝ V : ℝ) / 2) * √(rescaledTargetNormSq (s + 1) h ζ)
+      ≤ C * h ^ (-(finrank ℝ V : ℝ) / 2) * (2 * √(rescaledFieldNormSq s h b ζ)) :=
+        mul_le_mul_of_nonneg_left
+          (sqrt_rescaledTargetNormSq_le_two_mul_sqrt_rescaledFieldNormSq s h b ζ) hc
+    _ = 2 * C * h ^ (-(finrank ℝ V : ℝ) / 2) * √(rescaledFieldNormSq s h b ζ) := by ring
+
+/-- **Evaluating the connection increment costs `h^(-n/2 - 1)`.** If `n = dim V < 2s`, there is a
+constant `C ≥ 0` such that for every `h > 0`, every spinor increment `ζ` and every connection
+increment `b` of class `Cˢ` with square-integrable derivatives through order `s`,
+
+`‖b(x)‖ ≤ C h^(-n/2 - 1) ‖(b, ζ)‖_(E_(r,s))`
+
+at every point `x`: one more factor `λ = h⁻¹` than for the spinor, from the weight `λ⁻²` on `b` in
+the rescaled norm. -/
+theorem exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_left {s : ℕ}
+    (hs : finrank ℝ V < 2 * s) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (b : V → B) (ζ : V → S), ContDiff ℝ s b →
+      (∀ i ≤ s, MemLp (iteratedFDeriv ℝ i b) 2) → ∀ x,
+        ‖b x‖ ≤ C * h ^ (-(finrank ℝ V : ℝ) / 2 - 1) * √(rescaledFieldNormSq s h b ζ) := by
+  obtain ⟨C, hC, hev⟩ := exists_norm_le_mul_rpow_mul_sqrt_rescaledTargetNormSq (T := B) hs
+  refine ⟨C, hC, fun h hh b ζ hb hbm x ↦ (hev h hh b hb hbm x).trans ?_⟩
+  have hc : 0 ≤ C * h ^ (-(finrank ℝ V : ℝ) / 2) := mul_nonneg hC (Real.rpow_nonneg hh.le _)
+  -- `‖b‖_(F_(r,s)) ≤ h⁻¹ ‖(b, ζ)‖_(E_(r,s))`.
+  have hF : √(rescaledTargetNormSq (s + 1) h b) ≤ h⁻¹ * √(rescaledFieldNormSq s h b ζ) := by
+    rw [inv_mul_eq_div, le_div_iff₀ hh, mul_comm]
+    exact mul_sqrt_rescaledTargetNormSq_le_sqrt_rescaledFieldNormSq s h b ζ
+  calc C * h ^ (-(finrank ℝ V : ℝ) / 2) * √(rescaledTargetNormSq (s + 1) h b)
+      ≤ C * h ^ (-(finrank ℝ V : ℝ) / 2) * (h⁻¹ * √(rescaledFieldNormSq s h b ζ)) :=
+        mul_le_mul_of_nonneg_left hF hc
+    _ = C * h ^ (-(finrank ℝ V : ℝ) / 2 - 1) * √(rescaledFieldNormSq s h b ζ) := by
+        rw [Real.rpow_sub hh, Real.rpow_one]
+        ring
+
+/-- **The evaluation cost in dimension four.** Let `dim V = 4` and `s ≥ 3`. There is a constant
+`C ≥ 0` such that for every `h > 0` and all connection and spinor increments `b` and `ζ` of class
+`Cˢ` with square-integrable derivatives through order `s`, at every point `x`, with `λ = h⁻¹`,
+
+`‖ζ(x)‖ ≤ C λ² ‖(b, ζ)‖_(E_(r,s))` and `‖b(x)‖ ≤ C λ³ ‖(b, ζ)‖_(E_(r,s))`.
+
+The power `λ²` cannot be lowered (`exists_norm_eq_one_and_sqrt_rescaledFieldNormSq_le_mul_rpow`). -/
+theorem exists_norm_le_mul_inv_pow_mul_sqrt_rescaledFieldNormSq_of_finrank_eq_four
+    (hV : finrank ℝ V = 4) {s : ℕ} (hs : 3 ≤ s) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (b : V → B) (ζ : V → S), ContDiff ℝ s b → ContDiff ℝ s ζ →
+      (∀ i ≤ s, MemLp (iteratedFDeriv ℝ i b) 2) → (∀ i ≤ s, MemLp (iteratedFDeriv ℝ i ζ) 2) →
+        ∀ x, ‖ζ x‖ ≤ C * h⁻¹ ^ 2 * √(rescaledFieldNormSq s h b ζ) ∧
+          ‖b x‖ ≤ C * h⁻¹ ^ 3 * √(rescaledFieldNormSq s h b ζ) := by
+  have hs' : finrank ℝ V < 2 * s := by omega
+  obtain ⟨C₁, hC₁, h₁⟩ :=
+    exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_right (B := B) (S := S) hs'
+  obtain ⟨C₂, -, h₂⟩ :=
+    exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_left (B := B) (S := S) hs'
+  refine ⟨max C₁ C₂, le_max_of_le_left hC₁, fun h hh b ζ hb hζ hbm hζm x ↦ ⟨?_, ?_⟩⟩
+  · have e : h ^ (-(finrank ℝ V : ℝ) / 2) = h⁻¹ ^ 2 := by
+      norm_num [hV, Real.rpow_neg_ofNat, inv_pow]
+    refine (h₁ h hh b ζ hζ hζm x).trans ?_
+    rw [e]
+    gcongr
+    exact le_max_left C₁ C₂
+  · have e : h ^ (-(finrank ℝ V : ℝ) / 2 - 1) = h⁻¹ ^ 3 := by
+      norm_num [hV, Real.rpow_neg_ofNat, inv_pow]
+    refine (h₂ h hh b ζ hb hbm x).trans ?_
+    rw [e]
+    gcongr
+    exact le_max_right C₁ C₂
+
+open scoped ContDiff in
+/-- **The evaluation cost is sharp.** If the spinor space `S` is nontrivial, there is a constant
+`K` such that for every `h > 0` and every point `x` some smooth compactly supported spinor
+increment `ζ`, a fixed profile placed at scale `h` about `x`, has
+
+`‖ζ(x)‖ = 1` and `‖(0, ζ)‖_(E_(r,s)) ≤ K h^(n/2)`.
+
+So the factor `h^(-n/2)` of `exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_right` cannot be
+improved: in dimension four the evaluation cost `λ²`, `λ = h⁻¹`, is attained up to a constant. -/
+theorem exists_norm_eq_one_and_sqrt_rescaledFieldNormSq_le_mul_rpow [Nontrivial S] (s : ℕ) :
+    ∃ K, ∀ h : ℝ, 0 < h → ∀ x : V, ∃ ζ : V → S, ContDiff ℝ ∞ ζ ∧ HasCompactSupport ζ ∧
+      ‖ζ x‖ = 1 ∧ √(rescaledFieldNormSq s h (0 : V → B) ζ) ≤ K * h ^ ((finrank ℝ V : ℝ) / 2) := by
+  -- The profile `g = φ • v`: a bump `φ` equal to `1` near `0`, times a unit vector `v`.
+  obtain ⟨v, hv⟩ := exists_norm_eq S zero_le_one
+  let φ : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
+  set g : V → S := fun z ↦ φ z • v with hg_def
+  have hg : ContDiff ℝ ∞ g := φ.contDiff.smul contDiff_const
+  have hgc : HasCompactSupport g := φ.hasCompactSupport.smul_right
+  refine ⟨semiclassicalSobolevNorm s 1 g / 2, fun h hh x ↦ ⟨fun y ↦ g (h⁻¹ • (y - x)),
+    hg.comp_inv_smul_sub h x, hgc.comp_inv_smul_sub hh.ne' x, ?_, ?_⟩⟩
+  · simp [hg_def, φ.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one), hv]
+  · have hle := rescaledFieldNormSq_le_rpow_mul s hh (0 : V → B) fun y ↦ g (h⁻¹ • (y - x))
+    rw [semiclassicalSobolevNorm_zero, semiclassicalSobolevNorm_comp_inv_smul_sub
+      (contDiff_infty.1 hg s) hh x] at hle
+    have hK : 0 ≤ semiclassicalSobolevNorm s 1 g / 2 :=
+      div_nonneg (semiclassicalSobolevNorm_nonneg s zero_le_one g) zero_le_two
+    have hn : 0 ≤ h ^ (finrank ℝ V : ℝ) := Real.rpow_nonneg hh.le _
+    calc √(rescaledFieldNormSq s h 0 fun y ↦ g (h⁻¹ • (y - x)))
+        ≤ √(h ^ (finrank ℝ V : ℝ) * (semiclassicalSobolevNorm s 1 g / 2) ^ 2) :=
+          Real.sqrt_le_sqrt (hle.trans_eq (by ring))
+      _ = semiclassicalSobolevNorm s 1 g / 2 * h ^ ((finrank ℝ V : ℝ) / 2) := by
+          rw [Real.sqrt_mul hn, Real.sqrt_sq hK, Real.sqrt_eq_rpow, ← Real.rpow_mul hh.le,
+            mul_one_div, mul_comm]
 
 /-! ### The triangle inequality -/
 

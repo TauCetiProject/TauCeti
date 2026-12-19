@@ -126,7 +126,7 @@ theorem _root_.Module.Basis.trace_map_exteriorPower_of_apply (b : Module.Basis I
   rw [LinearMap.trace_eq_matrix_trace R (b.exteriorPower d), Matrix.trace]
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [Matrix.diag_apply, LinearMap.toMatrix_apply,
-    b.map_exteriorPower_of_apply f a hf d s, map_smul, Finsupp.smul_apply,
+    b.map_exteriorPower_of_apply f a hf d s, map_smul, smul_apply,
     Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 end Trace
@@ -313,14 +313,24 @@ end exteriorPower
 namespace AlternatingMap
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {n : ℕ}
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- An alternating map takes the combinations `∑ i, A j i • v i` of a family with the rows of a
 square matrix `A` to `det A` times its value on the family. -/
-theorem map_sum_smul (f : M [⋀^Fin n]→ₗ[R] N) (A : Matrix (Fin n) (Fin n) R) (v : Fin n → M) :
+theorem map_sum_smul (f : M [⋀^ι]→ₗ[R] N) (A : Matrix ι ι R) (v : ι → M) :
     f (fun j ↦ ∑ i, A j i • v i) = A.det • f v := by
-  rw [← exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, exteriorPower.ιMulti_sum_smul,
-    map_smul, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
+  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+  have hmap : (f.domDomCongr e) (fun j ↦ ∑ i, A.submatrix e.symm e.symm j i • (v ∘ e.symm) i) =
+      (A.submatrix e.symm e.symm).det • (f.domDomCongr e) (v ∘ e.symm) := by
+    rw [← exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, exteriorPower.ιMulti_sum_smul,
+      map_smul, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
+  have hrew : (fun j : Fin (Fintype.card ι) ↦
+        ∑ i, A.submatrix e.symm e.symm j i • (v ∘ e.symm) i) =
+      (fun j ↦ ∑ i, A j i • v i) ∘ e.symm := by
+    ext j
+    exact e.symm.sum_comp (fun i ↦ A (e.symm j) i • v i)
+  rw [hrew, domDomCongr_apply, domDomCongr_apply, Matrix.det_submatrix_equiv_self] at hmap
+  simpa [Function.comp_assoc, e.symm_comp_self] using hmap
 
 end AlternatingMap
 

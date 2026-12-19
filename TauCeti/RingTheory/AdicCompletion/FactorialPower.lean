@@ -18,6 +18,7 @@ import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Group.FiniteMonoid
 import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Idempotent
 import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.FiniteQuotient
@@ -61,6 +62,10 @@ have `p`-power order once `p` is nilpotent.
   factorial idempotent is the only `I`-adic limit of the factorial powers.
 * `Ideal.isIdempotentElem_factorialIdempotent`: the factorial idempotent is idempotent.
 * `Commute.factorialIdempotent_right`: it commutes with everything that commutes with `t`.
+* `Ideal.factorialIdempotent_mul`, `Ideal.factorialIdempotent_prod`: it is multiplicative on
+  commuting elements.
+* `Ideal.factorialIdempotent_eq_of_sub_mem_radical`: for commutative `S`, it depends on `t` only
+  modulo the radical of the extension of `I`.
 * `AlgHom.map_factorialIdempotent`: it is natural for algebra homomorphisms.
 * `Ideal.factorialIdempotent_mem_adjoin`: for a finite algebra over a complete noetherian ring
   with finite quotient `R ⧸ I`, it lies in `R[t]`.
@@ -69,6 +74,8 @@ have `p`-power order once `p` is nilpotent.
   `0` (`Ideal.factorialIdempotent_eq_zero_of_forall_exists_pow_mem`).
 * `Ideal.Quotient.mk_factorialIdempotent`: for commutative `S` and a prime ideal `𝔪` containing
   the extension of `I`, the factorial idempotent is `0` modulo `𝔪` if `t ∈ 𝔪`, and `1` otherwise.
+* `Ideal.factorialIdempotent_smul_eq_zero_iff`: on a module killed by a power of `I`, the
+  factorial idempotent of `t` kills exactly the elements killed by some power of `t`.
 * `Ideal.eventually_pow_pow_mul_sub_one_sub_factorialIdempotent_mem`: if `p` and `t ^ q - t` are
   topologically nilpotent, the powers `t ^ (p ^ n * (q - 1))` converge `I`-adically to the
   factorial idempotent of `t`.
@@ -252,6 +259,22 @@ theorem factorialIdempotent_eq_one_of_isUnit {t : S} (ht : IsUnit t) :
     ((mem_map_algebraMap_iff _).mpr (pow_factorial_sub_one_mem_of_isUnit ht le_rfl))
   rwa [sub_add_sub_cancel, mem_map_algebraMap_iff] at this
 
+/-- **The factorial idempotent is multiplicative on commuting elements.** If `s` and `t` commute,
+the factorial idempotent of `s * t` is the product of those of `s` and `t`. -/
+theorem factorialIdempotent_mul {s t : S} (h : Commute s t) :
+    I.factorialIdempotent (s * t) = I.factorialIdempotent s * I.factorialIdempotent t := by
+  set es := I.factorialIdempotent s
+  set et := I.factorialIdempotent t
+  refine factorialIdempotent_eq_of_eventually_sub_mem fun k ↦ ?_
+  filter_upwards [eventually_pow_factorial_sub_factorialIdempotent_mem (I := I) s k,
+    eventually_pow_factorial_sub_factorialIdempotent_mem (I := I) t k] with n hs ht
+  rw [← mem_map_algebraMap_iff] at hs ht ⊢
+  have hsplit : s ^ (n !) * t ^ (n !) - es * et =
+      (s ^ (n !) - es) * t ^ (n !) + es * (t ^ (n !) - et) := by
+    noncomm_ring
+  rw [h.mul_pow, hsplit]
+  exact add_mem (mul_mem_right _ _ hs) (mul_mem_left _ _ ht)
+
 end Complete
 
 /-- The factorial idempotent of an idempotent is itself. -/
@@ -360,6 +383,41 @@ theorem Quotient.mk_factorialIdempotent {S : Type*} [CommRing S] [Algebra R S]
     pow_ne_zero _ (by rwa [Ne, Quotient.eq_zero_iff_mem])
   rw [hmod]
   exact hidem.eq_zero_or_one.resolve_left hne
+
+section Commutative
+
+variable {S : Type*} [CommRing S] [Algebra R S] [∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))]
+  [IsAdicComplete I S]
+
+/-- **The factorial idempotent of a product** of finitely many elements of a commutative algebra
+is the product of their factorial idempotents. -/
+theorem factorialIdempotent_prod {ι : Type*} (s : Finset ι) (t : ι → S) :
+    I.factorialIdempotent (∏ i ∈ s, t i) = ∏ i ∈ s, I.factorialIdempotent (t i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, factorialIdempotent_mul (Commute.all _ _), ih]
+
+/-- **The factorial idempotent only sees `t` modulo the radical of `I S`.** In a commutative
+algebra, elements congruent modulo the radical of the extension of `I` have the same factorial
+idempotent. In particular the factorial idempotent of `t` depends only on `t` modulo `I S`. -/
+theorem factorialIdempotent_eq_of_sub_mem_radical {t t' : S}
+    (h : t - t' ∈ (I.map (algebraMap R S)).radical) :
+    I.factorialIdempotent t = I.factorialIdempotent t' := by
+  classical
+  refine IsHausdorff.eq_of_isIdempotentElem_of_sub_mem_radical I
+    (isIdempotentElem_factorialIdempotent t) (isIdempotentElem_factorialIdempotent t') ?_
+  -- Modulo every prime ideal over `I S`, the two idempotents are both `0` or both `1`.
+  rw [radical_eq_sInf, Submodule.mem_sInf]
+  rintro 𝔭 ⟨hI, h𝔭⟩
+  have hd : t - t' ∈ 𝔭 := (h𝔭.radical_le_iff.mpr hI) h
+  have hiff : t ∈ 𝔭 ↔ t' ∈ 𝔭 :=
+    ⟨fun ht ↦ by simpa using sub_mem ht hd, fun ht ↦ by simpa using add_mem ht hd⟩
+  rw [← Quotient.eq, Quotient.mk_factorialIdempotent 𝔭 hI, Quotient.mk_factorialIdempotent 𝔭 hI]
+  simp only [hiff]
+
+end Commutative
 
 section PowPowMulSubOne
 
@@ -471,5 +529,36 @@ theorem eventually_pow_pow_mul_pow_sub_one_sub_factorialIdempotent_mem_of_adjoin
   have := Submodule.smul_top_le_comap_smul_top (I ^ k) B.val.toLinearMap hn
   rwa [Submodule.mem_comap, AlgHom.toLinearMap_apply, map_sub, map_pow,
     AlgHom.map_factorialIdempotent, Subalgebra.coe_val] at this
+
+section Module
+
+variable {M : Type*} [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))] [IsPrecomplete I S]
+
+/-- **The factorial idempotent on a module of finite level.** On a module `M` killed by `I ^ k`,
+the factorial idempotent of `t` kills `m` exactly when some power of `t` does. -/
+theorem factorialIdempotent_smul_eq_zero_iff {k : ℕ}
+    (hM : Module.IsTorsionBySet R M (I ^ k : Ideal R)) {t : S} {m : M} :
+    I.factorialIdempotent t • m = 0 ↔ ∃ n, t ^ n • m = 0 := by
+  -- Elements of `I ^ k • S` act by zero on `M`.
+  have hann : (I ^ k).map (algebraMap R S) ≤ Module.annihilator S M := by
+    rw [map_le_iff_le_comap, Module.comap_annihilator]
+    exact SetLike.coe_subset_coe.mp ((Module.isTorsionBySet_iff_subset_annihilator R M).mp hM)
+  -- For `n` past the threshold `|S ⧸ I ^ k • S|`, `t ^ n !` and the idempotent agree on `M`.
+  have hpow {n : ℕ} (hn : Nat.card (S ⧸ (I ^ k • ⊤ : Submodule R S)) ≤ n) :
+      t ^ n ! • m = I.factorialIdempotent t • m := by
+    rw [← sub_eq_zero, ← sub_smul]
+    exact Module.mem_annihilator.mp
+      (hann ((mem_map_algebraMap_iff _).mpr (pow_factorial_sub_factorialIdempotent_mem t hn))) m
+  constructor
+  · intro h
+    exact ⟨_, (hpow le_rfl).trans h⟩
+  · rintro ⟨n, hn⟩
+    set N := max (Nat.card (S ⧸ (I ^ k • ⊤ : Submodule R S))) n
+    rw [← hpow (le_max_left _ n),
+      ← Nat.sub_add_cancel ((le_max_right _ n).trans N.self_le_factorial), pow_add, mul_smul, hn,
+      smul_zero]
+
+end Module
 
 end Ideal

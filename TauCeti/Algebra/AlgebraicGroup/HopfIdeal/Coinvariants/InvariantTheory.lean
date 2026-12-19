@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 
 /-!
 # Invariant rings of linearly reductive closed subgroups
@@ -69,6 +70,20 @@ theorem finiteType_coinvariants_of_isLinearlyReductive [Algebra.FiniteType k H]
   rw [← heq]
   exact ComoduleAlgebra.finiteType_coinvariants hI
 
+/-- The coordinate algebra of an affine group of finite type is finitely presented over the
+invariants of a linearly reductive closed subgroup, since those invariants are finitely
+generated and hence Noetherian. -/
+theorem finitePresentation_coinvariants_of_isLinearlyReductive [Algebra.FiniteType k H]
+    (hI : Coalgebra.IsLinearlyReductive.{u, v, u} k (H ⧸ I.toIdeal)) :
+    I.coinvariants.val.toRingHom.FinitePresentation := by
+  have : Algebra.FiniteType k I.coinvariants := I.finiteType_coinvariants_of_isLinearlyReductive hI
+  have : IsNoetherianRing I.coinvariants := Algebra.FiniteType.isNoetherianRing k I.coinvariants
+  have : Algebra.FiniteType I.coinvariants H :=
+    Algebra.FiniteType.of_restrictScalars_finiteType k I.coinvariants H
+  have : Algebra.FinitePresentation I.coinvariants H :=
+    Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  exact RingHom.finitePresentation_algebraMap.mpr inferInstance
+
 /-- Every ideal of the functions invariant under a linearly reductive closed subgroup is
 recovered by extending it to the ambient coordinate algebra and contracting it again. -/
 theorem comap_map_coinvariants_of_isLinearlyReductive
@@ -86,11 +101,11 @@ reductive subgroup. This does not require reducedness or finite type. -/
 theorem surjective_comap_coinvariants_of_isLinearlyReductive
     (hI : Coalgebra.IsLinearlyReductive.{u, v, u} k (H ⧸ I.toIdeal)) :
     Function.Surjective (PrimeSpectrum.comap I.coinvariants.val.toRingHom) := by
-  intro p
-  have hc := I.comap_map_coinvariants_of_isLinearlyReductive hI p.asIdeal
-  obtain ⟨Q, hQ, hprime, hle⟩ := p.asIdeal.exists_ideal_comap_le_prime
-    (p.asIdeal.map I.coinvariants.val.toRingHom) hc.le
-  refine ⟨⟨Q, hprime⟩, PrimeSpectrum.ext (le_antisymm hle ?_)⟩
-  exact Ideal.map_le_iff_le_comap.mp hQ
+  let := ComoduleAlgebra.Corestrict (R := k) (A := H)
+    (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)
+  have h := ComoduleAlgebra.comap_surjective_coinvariants (A := H) hI
+  rw [I.coinvariants_corestrict_regular] at h
+  rwa [AlgHom.toRingHom_eq_coe, ← RingHom.id_comp (I.coinvariants.val : I.coinvariants →+* H),
+    ← Algebra.algebraMap_self, ← Subalgebra.algebraMap_eq]
 
 end TauCeti.HopfIdeal

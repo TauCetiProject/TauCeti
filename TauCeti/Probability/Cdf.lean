@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.Order.LeftRightLim
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -35,8 +37,12 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 * `MeasureTheory.Measure.cdf_map` computes the cdf of an almost-everywhere measurable pushforward;
 * `MeasureTheory.Measure.measurable_of_measurable_cdf` shows that a family of real probability
   laws is measurable as soon as its cdf at each point is measurable in the parameter;
+* `MeasureTheory.FiniteMeasure.measurable_uncurry_measureReal_Iic` shows that the mass of a closed
+  ray, the cdf of a probability law, is jointly measurable in a finite measure and the endpoint;
 * `MeasureTheory.Measure.integrable_cdf_of_aemeasurable` shows that the cdf at a point of an
   a.e. measurable family of real probability laws is integrable in the parameter;
+* `ProbabilityTheory.dense_setOf_continuousAt_cdf` shows that the continuity points of the
+  cdf of any real measure are dense;
 * `ProbabilityTheory.cdf_zero` computes the cdf of the zero measure, and
   `ProbabilityTheory.continuousOn_cdf_zero` shows that it is continuous away from zero;
 * `MeasureTheory.Measure.nonempty_setOf_le_cdf` and `MeasureTheory.Measure.nonempty_setOf_lt_cdf`
@@ -60,7 +66,12 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
   the cdf vanishes strictly below such a point;
 * `MeasureTheory.Measure.cdf_eq_zero_of_ae_lt` and `MeasureTheory.Measure.cdf_eq_one_of_ae_le`
   show that the cdf is zero at a point below almost every sample and one at a point bounding
-  almost every sample from above;
+  almost every sample from above, so that by
+  `MeasureTheory.Measure.nonempty_setOf_le_cdf_of_ae_le` an almost surely bounded law reaches
+  every level at most `1`;
+* `MeasureTheory.Measure.exists_mem_finset_cdf_eq_measureReal_of_isLowerSet` shows that for a law
+  carried by a finite set, the mass of a lower set of positive mass is the cdf at a point of that
+  set inside the lower set;
 * `MeasureTheory.Measure.measureReal_Iio_le_iff_forall_cdf_le` characterizes an upper bound on the
   mass of an open ray by the same upper bound on the cdf at every point strictly to its left,
   `MeasureTheory.Measure.measureReal_Ioc_eq_cdf_sub` computes the mass of a half-open interval as
@@ -139,6 +150,11 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
+/-- The continuity points of the cumulative distribution function of a real measure are dense. -/
+theorem dense_setOf_continuousAt_cdf (μ : Measure ℝ) : Dense {x | ContinuousAt (cdf μ) x} := by
+  simpa only [Set.compl_ofPred, not_not] using
+    (cdf μ).mono.countable_not_continuousAt.dense_compl ℝ
+
 /-- The cdf of the zero measure is the default step cdf at zero. -/
 @[simp]
 theorem cdf_zero (x : ℝ) : cdf (0 : Measure ℝ) x = if 0 ≤ x then 1 else 0 := by
@@ -184,6 +200,55 @@ theorem integral_indicator_Iic_one_eq_cdf (μ : Measure ℝ) [IsProbabilityMeasu
     ∫ y, (Iic x).indicator (1 : ℝ → ℝ) y ∂μ = cdf μ x := by
   rw [integral_indicator_one measurableSet_Iic, cdf_eq_real]
 
+/-- Fubini for the upper tail of one finite measure integrated against another. -/
+theorem integral_measureReal_Ici (ν ρ : Measure ℝ) [IsFiniteMeasure ν]
+    [IsFiniteMeasure ρ] : ∫ t, ν.real (Ici t) ∂ρ = ∫ s, ρ.real (Iic s) ∂ν := by
+  have hT : MeasurableSet {p : ℝ × ℝ | p.1 ≤ p.2} :=
+    measurableSet_le measurable_fst measurable_snd
+  have hF : Integrable (Function.uncurry fun t s : ℝ ↦
+      {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s)) (ρ.prod ν) :=
+    (integrable_const (1 : ℝ)).indicator hT
+  calc ∫ t, ν.real (Ici t) ∂ρ
+      = ∫ t, ∫ s, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ν ∂ρ := by
+        refine integral_congr_ae (.of_forall fun t ↦ ?_)
+        exact (integral_indicator_one (μ := ν) measurableSet_Ici).symm.trans
+          (integral_congr_ae (.of_forall fun s ↦ by simp [indicator]))
+    _ = ∫ s, ∫ t, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ρ ∂ν :=
+        integral_integral_swap hF
+    _ = ∫ s, ρ.real (Iic s) ∂ν := by
+        refine integral_congr_ae (.of_forall fun s ↦ ?_)
+        exact (integral_congr_ae (.of_forall fun t ↦ by simp [indicator])).trans
+          (integral_indicator_one (μ := ρ) measurableSet_Iic)
+
+/-- The mass of a lower half-line is integrable in its endpoint against a finite measure. -/
+theorem integrable_measureReal_Iic (ρ ν : Measure ℝ) [IsFiniteMeasure ρ]
+    [IsFiniteMeasure ν] : Integrable (fun s ↦ ρ.real (Iic s)) ν := by
+  have hm : Monotone fun s ↦ ρ.real (Iic s) := fun a b hab ↦
+    measureReal_mono (Iic_subset_Iic.2 hab)
+  exact Integrable.of_mem_Icc 0 (ρ.real univ) hm.measurable.aemeasurable
+    (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_mono (subset_univ _)⟩)
+
+/-- A function dominating a lower half-line indicator has integral at least the cdf there. -/
+theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
+    {g : ℝ → ℝ} (hg : Integrable g ρ) {p : ℝ}
+    (h : ∀ x, (Iic p).indicator (1 : ℝ → ℝ) x ≤ g x) :
+    cdf ρ p ≤ ∫ x, g x ∂ρ := by
+  rw [cdf_eq_real]
+  have hg0 : 0 ≤ᵐ[ρ] g :=
+    ae_of_all _ fun x ↦ (indicator_nonneg (fun _ _ ↦ zero_le_one) x).trans (h x)
+  exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hg0)
+    (hg.measure_le_integral hg0 fun x hx ↦ by simpa [hx] using h x)
+
+/-- A function bounded above by a lower half-line indicator has integral at most the cdf there. -/
+theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
+    {g : ℝ → ℝ} {q : ℝ}
+    (h : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
+    ∫ x, g x ∂ρ ≤ cdf ρ q := by
+  rw [cdf_eq_real]
+  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top ρ (Iic q))).1
+    (integral_le_measure (s := Iic q) (fun x hx ↦ by simpa [hx] using h x)
+      fun x hx ↦ by simpa only [indicator_of_notMem hx] using h x)
+
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/
 theorem memLp_cdf_comp (ν : Measure ℝ) {α : Type*} [MeasurableSpace α]
@@ -203,6 +268,31 @@ theorem measurable_of_measurable_cdf {α : Type*} [MeasurableSpace α] (K : α �
   .measure_of_isPiSystem_of_isProbabilityMeasure (borel_eq_generateFrom_Iic ℝ) isPiSystem_Iic <| by
     simp_rw [forall_mem_range, ← ofReal_cdf]
     exact fun x ↦ (h x).ennreal_ofReal
+
+/-- The mass of the closed ray `Iic t` is jointly measurable in a finite measure on `ℝ` and the
+point `t`. For a probability measure it is the cumulative distribution function. -/
+@[fun_prop]
+theorem _root_.MeasureTheory.FiniteMeasure.measurable_uncurry_measureReal_Iic :
+    Measurable (Function.uncurry fun (μ : FiniteMeasure ℝ) (t : ℝ) ↦
+      (μ : Measure ℝ).real (Iic t)) := by
+  -- The finite measure, as a kernel from (measure, point) pairs, evaluated on the moving section
+  -- `Iic t` of a measurable set.
+  let η : Kernel (FiniteMeasure ℝ × ℝ) ℝ :=
+    Kernel.mk (fun q ↦ (q.1 : Measure ℝ)) (measurable_subtypeVal.comp measurable_fst)
+  have hηq (q : FiniteMeasure ℝ × ℝ) : η q = (q.1 : Measure ℝ) := congrFun (Kernel.coe_mk _ _) q
+  have hsec (q : FiniteMeasure ℝ × ℝ) :
+      Prod.mk q ⁻¹' {r : (FiniteMeasure ℝ × ℝ) × ℝ | r.2 ≤ r.1.2} = Iic q.2 := by
+    ext r
+    simp
+  have hη := Kernel.measurable_kernel_prodMk_left_of_finite (κ := η)
+    (measurableSet_le measurable_snd (measurable_snd.comp measurable_fst))
+    fun q ↦ hηq q ▸ inferInstance
+  have h : (Function.uncurry fun (μ : FiniteMeasure ℝ) (t : ℝ) ↦ (μ : Measure ℝ).real (Iic t)) =
+      fun q ↦ (η q (Prod.mk q ⁻¹' {r : (FiniteMeasure ℝ × ℝ) × ℝ | r.2 ≤ r.1.2})).toReal := by
+    ext ⟨μ, t⟩
+    rw [Function.uncurry_apply_pair, measureReal_def, hηq, hsec]
+  rw [h]
+  exact hη.ennreal_toReal
 
 /-- The cdf at a point of an a.e. measurable family of real probability laws is integrable in
 the parameter against a finite measure, since it takes values in `[0, 1]`. -/
@@ -544,6 +634,34 @@ theorem cdf_eq_one_of_ae_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {x : �
     (hν : ∀ᵐ y ∂ν, y ≤ x) : cdf ν x = 1 := by
   have heq : Iic x =ᵐ[ν] univ := Filter.eventuallyEqSet_univ.2 hν
   rw [cdf_eq_real, measureReal_congr heq, probReal_univ]
+
+/-- A probability law almost surely bounded above reaches full cumulative mass at the bound, so
+the cumulative distribution function reaches every level at most `1`, the endpoint level `1`
+included. -/
+theorem nonempty_setOf_le_cdf_of_ae_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {b t : ℝ}
+    (hν : ∀ᵐ y ∂ν, y ≤ b) (ht : t ≤ 1) : {x : ℝ | t ≤ cdf ν x}.Nonempty :=
+  ⟨b, ht.trans_eq (cdf_eq_one_of_ae_le ν hν).symm⟩
+
+/-- For a law carried by a finite set `s`, a lower set of positive mass carries the same mass as
+the closed ray below its largest point in `s`, so that mass is a cumulative mass at a point of `s`
+inside the lower set. -/
+theorem exists_mem_finset_cdf_eq_measureReal_of_isLowerSet (ν : Measure ℝ)
+    [IsProbabilityMeasure ν] {s : Finset ℝ} (hs : ∀ᵐ y ∂ν, y ∈ s) {S : Set ℝ} (hS : IsLowerSet S)
+    (h0 : ν.real S ≠ 0) : ∃ z ∈ s, z ∈ S ∧ cdf ν z = ν.real S := by
+  classical
+  let t := s.filter (· ∈ S)
+  have ht : t.Nonempty := by
+    by_contra h
+    refine h0 ((measureReal_congr ?_).trans (measureReal_empty (μ := ν)))
+    filter_upwards [hs] with y hy
+    simp only [mem_empty_iff_false, iff_false]
+    exact fun hy' ↦ h ⟨y, Finset.mem_filter.mpr ⟨hy, hy'⟩⟩
+  obtain ⟨hzs, hzS⟩ := Finset.mem_filter.mp (t.max'_mem ht)
+  refine ⟨t.max' ht, hzs, hzS, ?_⟩
+  rw [cdf_eq_real]
+  apply measureReal_congr
+  filter_upwards [hs] with y hy
+  exact ⟨fun h ↦ hS h hzS, fun h ↦ t.le_max' y (Finset.mem_filter.mpr ⟨hy, h⟩)⟩
 
 /-- A half-open interval has positive mass exactly when the cdf strictly increases across its
 endpoints. -/

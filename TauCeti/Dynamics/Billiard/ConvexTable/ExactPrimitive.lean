@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exactness
 public import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
-public import TauCeti.Dynamics.TwistMap.Exact
+public import TauCeti.Dynamics.TwistMap.Exact.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
 /-!

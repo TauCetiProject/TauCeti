@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Lp
 public import Mathlib.Analysis.Normed.Module.RCLike.Extend
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 
 /-!
 # Density duality of the bundle Bessel-potential spaces
@@ -35,8 +36,10 @@ distributional section of a test `φ` of `V` along the first partition is a Schw
 fixed linear combination of the localizations of `φ` along the second partition
 (`TauCeti.FiniteBundleAtlas.localization_ofSection`), with coefficients the values `b'ⱼ(eₗ)` of the
 fixed basis of `F →L[ℝ] ℝ` on that of `F` and the factor `c` between the Haar measure of the fixed
-basis of `E` and `volume`. So the distributional sections of the tests are `H^{s,p}` for every `s`,
-and their elements of `H^{s,p}` depend continuously on the test
+basis of `E` and `volume`. The pointwise formula holds on the entire model space because both sides
+vanish off the chart target (`TauCeti.FiniteBundleAtlas.ofSectionLocalization_apply`). Thus the
+distributional sections of tests are `H^{s,p}` for every `s`, and their elements of `H^{s,p}` depend
+continuously on the test
 (`TauCeti.FiniteBundleAtlas.bundleTestToBesselPotentialSpace`).
 
 * **Density.** The reconstruction of a tuple of Schwartz functions in one chart is the
@@ -71,6 +74,8 @@ the spaces of two partitions gives the same duality for arbitrary square chart p
 * `TauCeti.FiniteBundleAtlas.bundleTestToBesselPotentialSpace` and
   `TauCeti.FiniteBundleAtlas.denseRange_bundleTestToBesselPotentialSpace`: the tests of `V` as a
   dense subspace of `H^{s,p}`.
+* `TauCeti.SquareChartPartition.exists_denseRange_bundleTestToBesselPotentialSpace`: the same
+  density for arbitrary square chart partitions.
 * `TauCeti.FiniteBundleAtlas.besselPotentialDualPairing`: the density pairing, with
   `TauCeti.FiniteBundleAtlas.besselPotentialDualPairing_bundleTestToBesselPotentialSpace`.
 * `TauCeti.FiniteBundleAtlas.besselPotentialDualEquiv`: the density duality
@@ -110,8 +115,8 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 
 section Localization
 
-variable [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M]
-  [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
 
 local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
 local notation "𝒬" => A.squareChartPartition ρ hρ
@@ -130,16 +135,26 @@ def ofSectionLocalization (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ))
     BundleTest 𝓘(ℝ, E) F V →L[ℝ] 𝓢(E, ℂ) :=
   ∑ l, (haarFactor E * finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F l)) • (𝒬).testLocalization i l
 
-omit [T2Space M] [SigmaCompactSpace M] in
-/-- On the target of the `i`-th chart, `A.ofSectionLocalization ρ hρ i j φ` is
-`y ↦ c χᵢ(y) b'ⱼ(φ read at y)`, the reading of `φ` being in the preferred chart and frame at the
-centre of chart `i` (`FirstJetBundle.localRep`). -/
-theorem ofSectionLocalization_apply_of_mem (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ)))
-    (φ : BundleTest 𝓘(ℝ, E) F V) {y : E} (hy : y ∈ (A.dualDensityCenterChart i).target) :
+/-- Off the target of the `i`-th chart, `A.ofSectionLocalization ρ hρ i j φ` vanishes. -/
+theorem ofSectionLocalization_apply_of_notMem (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ)))
+    (φ : BundleTest 𝓘(ℝ, E) F V) {y : E} (hy : y ∉ (A.dualDensityCenterChart i).target) :
+    A.ofSectionLocalization ρ hρ i j φ y = 0 := by
+  have hy' : y ∉ ((𝒬).chartData i).chart.target := by simpa using hy
+  simp [ofSectionLocalization, (𝒬).testLocalization_apply_of_notMem _ _ _ hy']
+
+/-- The localization `A.ofSectionLocalization ρ hρ i j φ` is `y ↦ c χᵢ(y) b'ⱼ(φ read at y)` in the
+preferred chart and frame at the centre of chart `i` (`FirstJetBundle.localRep`). Both sides vanish
+off the target of the center chart. -/
+theorem ofSectionLocalization_apply (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ)))
+    (φ : BundleTest 𝓘(ℝ, E) F V) (y : E) :
     A.ofSectionLocalization ρ hρ i j φ y =
       (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ) *
         (𝒫).chartCutoff i y *
       (finBasis ℝ (F →L[ℝ] ℝ) j (FirstJetBundle.localRep 𝓘(ℝ, E) F φ (A.center i) y) : ℂ) := by
+  by_cases hy : y ∈ (A.dualDensityCenterChart i).target
+  case neg =>
+    rw [A.ofSectionLocalization_apply_of_notMem ρ hρ i j φ hy,
+      (𝒫).chartCutoff_apply_of_notMem (by simpa using hy), mul_zero, zero_mul]
   have hy' : y ∈ ((𝒬).chartData i).chart.target := by simpa using hy
   have hyP : y ∈ ((𝒫).chartData i).chart.target := by simpa using hy
   have hL (L : F →L[ℝ] ℝ) (v : F) :
@@ -151,26 +166,16 @@ theorem ofSectionLocalization_apply_of_mem (i : Fin A.n) (j : Fin (finrank ℝ (
     exact Finset.sum_congr rfl fun l _ ↦ mul_comm _ _
   simp only [ofSectionLocalization, sum_apply, smul_apply,
     (𝒬).testLocalization_apply_of_mem _ _ _ hy', (𝒫).chartCutoff_apply_of_mem hyP,
-    FirstJetBundle.localRep_apply, squareChartPartition_chartData_chart,
+    A.localRep_center, A.coord_def, squareChartPartition_chartData_chart,
     squareChartPartition_chartData_trivialization, squareChartPartition_cutoff,
-    dualDensitySquareChartPartition_chartData_chart, dualDensitySquareChartPartition_cutoff,
-    A.dualDensityCenterChart_symm_apply i hy]
+    dualDensitySquareChartPartition_chartData_chart, dualDensitySquareChartPartition_cutoff]
   rw [hL, Finset.mul_sum]
-  have hc : ((𝒬).chartData i).chart.symm y = (A.chart i).symm y := by
-    rw [squareChartPartition_chartData_chart, A.dualDensityCenterChart_symm_apply i hy]
-  have he : (extChartAt 𝓘(ℝ, E) (A.center i)).symm y = (A.chart i).symm y := by simp
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [hc, he, Complex.real_smul]
+  rw [squareChartPartition_chartData_chart, A.dualDensityCenterChart_symm_apply, Complex.real_smul]
   push_cast
   ring
 
-omit [T2Space M] [SigmaCompactSpace M] in
-/-- Off the target of the `i`-th chart, `A.ofSectionLocalization ρ hρ i j φ` vanishes. -/
-theorem ofSectionLocalization_apply_of_notMem (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ)))
-    (φ : BundleTest 𝓘(ℝ, E) F V) {y : E} (hy : y ∉ (A.dualDensityCenterChart i).target) :
-    A.ofSectionLocalization ρ hρ i j φ y = 0 := by
-  have hy' : y ∉ ((𝒬).chartData i).chart.target := by simpa using hy
-  simp [ofSectionLocalization, (𝒬).testLocalization_apply_of_notMem _ _ _ hy']
+variable [T2Space M] [SigmaCompactSpace M]
 
 /-- **Localizations of the distributional section of a test.** The localization along
 `A.dualDensitySquareChartPartition ρ hρ`, in the slot `(i, j)`, of the distributional section of a
@@ -206,7 +211,8 @@ theorem localization_ofSection (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] 
   have hloc : LocallyIntegrableOn (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F φ α y) : ℂ))
       ((𝒫).chartData i).chart.target (finBasis ℝ E).addHaar :=
     (Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (hφ.locallyIntegrableOn_target _ hct hcα)
+      (hφ.locallyIntegrableOn_target ((𝒫).chartData i).chart.toPartialEquiv
+        (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα)
   have hμ : (finBasis ℝ E).addHaar =
       Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) •
         (volume : Measure E) :=
@@ -218,12 +224,8 @@ theorem localization_ofSection (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] 
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.mul_apply', smul_eq_mul,
     Complex.real_smul]
-  by_cases hy : y ∈ (A.dualDensityCenterChart i).target
-  · rw [A.ofSectionLocalization_apply_of_mem ρ hρ i j φ hy]
-    ring
-  · rw [A.ofSectionLocalization_apply_of_notMem ρ hρ i j φ hy,
-      (𝒫).chartCutoff_apply_of_notMem (by simpa using hy)]
-    simp
+  rw [A.ofSectionLocalization_apply]
+  ring
 
 variable (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
@@ -316,7 +318,8 @@ private theorem ofSection_chartTest (i : Fin A.n) (g : Fin (finrank ℝ (F →L[
     rw [← A.dualDensityCenterChart_apply_eq_chart,
       SquareChartPartition.chartCutoff_apply_of_mem _
         (by simpa using (A.dualDensityCenterChart i).map_source hx)]
-    simp [(A.dualDensityCenterChart i).left_inv hx]
+    simp only [squareChartPartition_chartData_chart, squareChartPartition_cutoff,
+      (A.dualDensityCenterChart i).left_inv hx]
   have h0 (x : M) (hx : x ∉ A.dom i) : A.chartTest ρ hρ i g x = 0 := by
     by_cases hxs : x ∈ (A.dualDensityCenterChart i).source
     · have hρx : ρ.sqrtNormalized i x = 0 :=
@@ -330,11 +333,11 @@ private theorem ofSection_chartTest (i : Fin A.n) (g : Fin (finrank ℝ (F →L[
         (finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (haarFactor E)⁻¹
           (fun j ↦ ⇑((g j).toLp 2 (volume : Measure E))) y := by
     have hae : ∀ᵐ y ∂(volume : Measure E), ∀ j, (g j).toLp 2 volume y = g j y :=
-      ae_all_iff.2 fun j ↦ (g j).coeFn_toLp 2 volume
+      ae_all_iff.2 fun j ↦ (g j).coeFn_toLp two_ne_zero volume
     filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet, ae_restrict_of_ae hae]
       with y hyi hy
     obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hyi
-    have hxs := A.dom_subset_baseSetChart_source i hx
+    have hxs := A.dom_subset_dualDensityCenterChart_source i hx
     have hb := A.dom_subset_baseSet i hx
     rw [A.coord_def, (A.chart i).left_inv (A.dom_subset_chart_source i hx), hval x hxs,
       chartCutoff_squareChartPartition_apply, Bundle.Trivialization.symmL_apply _ hb,
@@ -395,7 +398,7 @@ private def rePairing (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤
     H^{s, p}(E, ℂ) →L[ℝ] H^{-s, q}(E, ℂ) →L[ℝ] ℝ :=
   ContinuousLinearMap.compL ℝ _ ℂ ℝ Complex.reCLM ∘L
     ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).besselPotentialPairing s p q
-      ).bilinearRestrictScalars ℝ
+      ).bilinearRestrictScalars ℝ ℝ
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
@@ -609,5 +612,27 @@ theorem exists_besselPotentialDualEquiv
     ContinuousLinearEquiv.refl_apply, hι,
     FiniteBundleAtlas.besselPotentialDualEquiv_apply_bundleTestToBesselPotentialSpace,
     besselPotentialToDistribution_besselPotentialSpaceCongr_apply]
+
+/-- **Tests are dense in `H^{s,p}` for arbitrary square chart partitions.** Let `M` be compact and
+`1 < p < ∞`. For a square chart partition `B` of the dual-density bundle `V →L |Λ|`, there is a
+continuous linear map with dense range from the tests of `V` to the Bessel-potential space `H^{s,p}`
+of `B`, sending each test to the element representing its distributional section. -/
+theorem exists_denseRange_bundleTestToBesselPotentialSpace
+    (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)) (s : ℝ) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ ι : BundleTest 𝓘(ℝ, E) F V →L[ℝ] B.besselPotentialSpace s p, DenseRange ι ∧
+      ∀ φ, B.besselPotentialToDistribution s p (ι φ) =
+        BundleDistribution.ofSection 𝓘(ℝ, E) F φ := by
+  obtain ⟨A, -⟩ := FiniteBundleAtlas.exists_closure_dom_subset (E := E) (F := F) (V := V)
+    (fun _ ↦ univ) (fun _ ↦ isOpen_univ) fun _ ↦ mem_univ _
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
+    A.isOpen_dom fun y _ ↦ A.iUnion_dom.symm ▸ mem_univ y
+  let e := (A.dualDensitySquareChartPartition ρ hρ).besselPotentialSpaceCongr B s hp hp_top
+  refine ⟨e.toContinuousLinearMap ∘L A.bundleTestToBesselPotentialSpace ρ hρ s p, ?_, fun φ ↦ ?_⟩
+  · rw [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe]
+    exact e.surjective.denseRange.comp
+      (A.denseRange_bundleTestToBesselPotentialSpace ρ hρ s p hp hp_top) e.continuous
+  · simp [e]
 
 end TauCeti.SquareChartPartition

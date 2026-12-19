@@ -374,6 +374,23 @@ theorem le_mul_add_of_le_two_mul_add {Y N C S D U G K : ℝ} (hN : 0 ≤ N) (hC 
         mul_nonneg (mul_nonneg (mul_nonneg (by linarith : 0 ≤ K) hC) hS0) hU,
         mul_nonneg (mul_nonneg hC (by linarith : 0 ≤ 1 + 2 * K - S)) hG]
 
+open Filter Topology in
+/-- The choice of the smallness threshold in the spreading statements: for `γ > 0` there is
+`0 < δ < b` making the comparison error `η = c (δ ^ γ + δ)` at most `1` and `D η` below any given
+`ε > 0`, for `D > 0`, since `η → 0` as `δ → 0`. -/
+theorem exists_pos_lt_and_mul_rpow_add_le_one_and_mul_lt {D b γ c ε : ℝ} (hD : 0 < D)
+    (hb : 0 < b) (hγ : 0 < γ) (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ δ < b ∧ c * (δ ^ γ + δ) ≤ 1 ∧ D * (c * (δ ^ γ + δ)) < ε := by
+  have h0 : Tendsto (fun δ : ℝ => c * (δ ^ γ + δ)) (𝓝 0) (𝓝 (c * ((0 : ℝ) ^ γ + 0))) :=
+    (continuousAt_const.mul
+      ((Real.continuousAt_rpow_const 0 γ (Or.inr hγ.le)).add continuousAt_id)).tendsto
+  rw [Real.zero_rpow hγ.ne', add_zero, mul_zero] at h0
+  obtain ⟨δ, hδε, hδ⟩ := (((h0.mono_left nhdsWithin_le_nhds).eventually
+    (gt_mem_nhds (lt_min one_pos (div_pos hε hD)))).and (Ioo_mem_nhdsGT hb)).exists
+  refine ⟨δ, hδ.1, hδ.2, hδε.le.trans (min_le_left _ _), ?_⟩
+  have := hδε.trans_le (min_le_right _ _)
+  rwa [lt_div_iff₀ hD, mul_comm] at this
+
 /-- **Comparison with a frozen problem for coefficients of small mean oscillation.** For a bound
 `K` on the ellipticity ratio there are an exponent `γ > 0` and a constant `C`, depending only on
 `n` and `K`, with the following property. Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly on
@@ -519,7 +536,8 @@ theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K : ℝ) {�
     rw [← ofReal_setAverage_norm_rpow zero_le_two hint2]
     exact ENNReal.ofReal_ne_top
   have hmem : MemLp g (ENNReal.ofReal (2 + ε)) (volume.restrict (ball x₀ (R / 2))) := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by simpa using hε2)
+    rw [memLp_iff_eLpNorm_of_ne_zero (by simpa using hε2),
+      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by simpa using hε2)
       ENNReal.ofReal_ne_top (hg2.restrict _).aestronglyMeasurable, ENNReal.toReal_ofReal hε2.le]
     rw [setLAverage_eq] at hfin
     refine lt_top_iff_ne_top.2 fun htop => hfin ?_

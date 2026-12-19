@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Ellipticity.ConormalShear
 import TauCeti.Analysis.PDE.EnergyForm.ConstantCoefficient
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -682,7 +682,7 @@ private theorem exists_boundaryReflection {lam Lam : ℝ} (hlam : 0 < lam)
           measurableSet_ball).quasiMeasurePreserving.ae hgh0),
       ae_restrict_of_ae_restrict_of_subset inter_subset_left hgrad, ae_restrict_mem hsub]
       with y h1 h2 h3 h4 hy
-    rw [W1p.gradient_sub, h1, Pi.sub_apply, h2,
+    rw [map_sub, h1, Pi.sub_apply, h2,
       h3 ((inner_hyperplaneReflection_lt_iff hν c₀).2 ((hH y).1 hy.2)), map_zero, sub_zero, h4]
   refine ⟨_, _, _, fun ξ => (toQuadraticForm'_pullbackPrincipal_boundaryShear_bounds (z := z)
     hlam hs hA hA' hLam hκ hK hK' ξ).1, fun ξ =>

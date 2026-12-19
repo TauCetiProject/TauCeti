@@ -72,22 +72,6 @@ theorem _root_.Module.Basis.addMonoidAlgebraLift_integralToralFamily (b : Module
 
 end Character
 
-section Values
-
-variable {K : Type*} [Field K]
-
-variable [Algebra ℤ[T;T⁻¹] K]
-
-private theorem laurentEval_pow_toralBinomialPolynomial_zero
-    (hv : IsGenericQuantumParameter (laurentParameter K)) (k m : ℕ) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
-        (toralBinomialPolynomial (laurentParameter K) 0 m) =
-      algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
-  have h := laurentEval_zpow_toralBinomialPolynomial (k : ℤ) 0 (quantumFactorial_ne_zero hv m)
-  rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
-
-end Values
-
 section Independence
 
 variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {Y : Type*} [AddCommGroup Y] {κ : Type*}
@@ -106,8 +90,11 @@ private theorem laurentEval_signedPowerUnit (hv : IsGenericQuantumParameter (lau
   unfold signedPowerUnit
   split_ifs
   · rw [neg_one_mul, laurentEval_neg_toralBinomialPolynomial,
-      laurentEval_pow_toralBinomialPolynomial_zero hv]
-  · rw [one_mul, one_mul, laurentEval_pow_toralBinomialPolynomial_zero hv]
+      laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter _
+        (quantumFactorial_ne_zero hv m)]
+  · rw [one_mul, one_mul,
+      laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter _
+        (quantumFactorial_ne_zero hv m)]
 
 /-- The character `e_(b_j) ↦ ±v^(k_j)` kills every family element with some `n_j > k_j`. -/
 private theorem addMonoidAlgebraLift_signedPowerUnit_eq_zero
@@ -226,13 +213,8 @@ end Basis
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {κ : Type*}
-
-theorem torusAlgHom_laurentParameter_injective [FaithfulSMul ℤ[T;T⁻¹] K] :
-    Function.Injective (torusAlgHom D (laurentParameter K)) :=
-  torusAlgHom_injective D _ fun _ i _ _ => quantumFactorial_ne_zero
-    ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) _
 
 /-- When `ℤ[v, v⁻¹] → K` is injective, the elements `K_(Σ_{j ∈ S} b_j) ∏_j [K_(b_j); 0 choose n_j]`
 are linearly independent over `ℤ[v, v⁻¹]`. -/
@@ -241,7 +223,7 @@ theorem linearIndependent_torusAlgHom_integralToralFamily [FaithfulSMul ℤ[T;T�
       (torusAlgHom D (laurentParameter K) ∘ integralToralFamily b) :=
   (linearIndependent_integralToralFamily_laurent b).map'
     ((torusAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toLinearMap
-    (LinearMap.ker_eq_bot.mpr (torusAlgHom_laurentParameter_injective D))
+    (LinearMap.ker_eq_bot.mpr (torusAlgHom_injective D _))
 
 variable (K) in
 /-- **The toral basis.** When `ℤ[v, v⁻¹] → K` is injective, for every `ℤ`-basis `b` of

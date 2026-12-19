@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.Superposition
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
@@ -44,6 +46,17 @@ weak solution agrees almost everywhere with a function that is `C²` on `Ω` and
 derivative is `α`-Hölder on every compact subset of `Ω`
 (`exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_energyFormH1_quasilinear_eq`).
 This is interior `C^{2,α}` regularity.
+
+Only the values of `A(x, s)` for `s` in the range `[-M, M]` of a solution matter. Truncating the
+coefficient to `A(x, max (-M) (min M s))` keeps its ellipticity, Hölder and Lipschitz constants on
+that range and makes them hold for every `s`
+(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min`), and when
+`|u| ≤ M` it does not change the equation
+(`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`). Dividing the coefficient by its lower
+ellipticity constant `λ` turns the ellipticity constants `λ, Λ ≤ ratio · λ` into `1, ratio`, and
+the constants `K_x λ` and `L λ` of `A` into `K_x` and `L`
+(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul`); the
+global estimates normalized by the ellipticity constant are proved this way.
 
 ## The bootstrap
 
@@ -132,11 +145,16 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
   have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
   have : (0 : ℝ) ≤ n := n.cast_nonneg
-  obtain ⟨γ, C, hγ, -, -, hDG⟩ :=
+  have hr : 1 < r := by exact_mod_cast (show (1 : ℝ) < r by linarith)
+  have hrn : (Fintype.card (Fin (n + 1)) : ℝ) < 2 * r := by rw [hcard]; linarith
+  have hq : 2 < ((n + 3 : ℝ≥0) : ℝ) := by push_cast; linarith
+  have hqn : (Fintype.card (Fin (n + 1)) : ℝ) < (n + 3 : ℝ≥0) := by rw [hcard]; push_cast; linarith
+  obtain ⟨α₀, hα₀, -, hDG⟩ :=
     exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence (ι := Fin (n + 1))
-      (mu := volume) (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-      (by exact_mod_cast (show (1 : ℝ) < r by linarith))
-      (by rw [hcard]; linarith) (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+      (mu := volume) (lam := lam) (Lam := Lam)
+  obtain ⟨γ, hγ, hγα₀, hγr, hγq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, -, hDG⟩ := hDG hr hrn hq hqn hγ hγα₀ hγr.le hγq.le
   -- Restrict the equation to the bounded open set `B = S_R`.
   obtain ⟨B, hBdef⟩ : ∃ B : Opens (EuclideanSpace ℝ (Fin (n + 1))),
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) = thickening R S :=
@@ -163,7 +181,8 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
     (hG.mono hB).memLp_top hα hBb B.isOpen.measurableSet subset_rfl
   have hfB : MemLp f q (volume.restrict B) := hf.mono_measure hrestr
   have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hB hint hu
-    (hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+    (c := 0) (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+  simp only [sub_zero] at hw
   have hK : cthickening (R / 4) (thickening (R / 2) S) ⊆
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
     hBdef ▸ (cthickening_thickening_subset (by positivity) _ _).trans
@@ -451,3 +470,66 @@ theorem
 end PDE
 
 end TauCeti
+
+namespace TauCeti.PDE
+
+/-! ### Truncating the coefficient outside a bounded range -/
+
+/-- **Truncating the coefficient.** If `A(x, s)` is, for `s ∈ [-M, M]`, uniformly elliptic with
+constants `λ, Λ` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in
+`s ∈ [-M, M]`, then the truncated coefficient `A(x, max (-M) (min M s))` has these properties for
+every `s`, and is `L`-Lipschitz in `s` on the whole line. -/
+theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι X : Type*}
+    [Fintype ι] [DecidableEq ι] [PseudoEMetricSpace X] {S : Set X} {A : X → ℝ → Matrix ι ι ℝ}
+    {lam Lam M : ℝ} {α Kx L : ℝ≥0} (hM : 0 ≤ M)
+    (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
+    (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
+    (∀ s, UniformlyEllipticOn S (fun x => A x (max (-M) (min M s))) lam Lam) ∧
+      (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) S) ∧
+      ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x (max (-M) (min M s))) :=
+  ⟨fun s => hA _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun s => hAx _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun x hx => by
+      simpa [Function.comp_def, coe_projIcc] using (lipschitzOnWith_iff_restrict.1 (hAs x hx)).comp
+        (LipschitzWith.projIcc (neg_le_self hM))⟩
+
+/-! ### Normalizing the coefficient by its ellipticity constant -/
+
+/-- **Normalizing the coefficient.** If `A(x, s)` is, for `s ∈ T`, uniformly elliptic with
+constants `λ, Λ` on `S`, where `Λ ≤ ratio · λ`, `α`-Hölder in `x ∈ S` with constant `K_x λ` and
+`L λ`-Lipschitz in `s ∈ T`, then `λ⁻¹ A(x, s)` is, for `s ∈ T`, uniformly elliptic with constants
+`1, ratio` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in `s ∈ T`. The
+quasilinear estimates use this with `T = [-M, M]`. -/
+theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul {ι X : Type*}
+    [Fintype ι] [DecidableEq ι] [PseudoMetricSpace X] {S : Set X} {T : Set ℝ}
+    {A : X → ℝ → Matrix ι ι ℝ} {lam : ℝ≥0} {Lam ratio : ℝ} {α Kx L : ℝ≥0}
+    (hratio : Lam ≤ ratio * lam) (hA : ∀ s ∈ T, UniformlyEllipticOn S (fun x => A x s) lam Lam)
+    (hAx : ∀ s ∈ T, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) T) :
+    (∀ s ∈ T, UniformlyEllipticOn S (fun x => (lam : ℝ)⁻¹ • A x s) 1 ratio) ∧
+      (∀ s ∈ T, HolderOnWith Kx α (fun x => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) S) ∧
+      ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) T := by
+  -- Multiplying by `λ⁻¹` multiplies the constants `K λ` by `‖λ⁻¹‖₊ = λ⁻¹`, giving at most `K`.
+  have hK : ∀ K : ℝ≥0, K * lam * ‖(lam : ℝ)⁻¹‖₊ ≤ K := fun K => by
+    rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc]
+    exact mul_le_of_le_one_right' mul_inv_le_one
+  refine ⟨fun s hs => (hA s hs).inv_smul_of_le_mul hratio, fun s hs => ?_, fun x hx => ?_⟩
+  · exact ((hAx s hs).matrixBilinearForm_const_smul (lam : ℝ)⁻¹).mono_const (hK Kx)
+  · exact holderOnWith_one.1
+      (((hAs x hx).holderOnWith.matrixBilinearForm_const_smul (lam : ℝ)⁻¹).mono_const (hK L))
+
+/-- If `|u| ≤ M` almost everywhere on `Ω`, the energy form of the coefficient `A(x, u)` frozen at
+`u` is unchanged when `A` is truncated to `A(x, max (-M) (min M u))`: a weak solution with one of
+these coefficients is a weak solution with the other. -/
+theorem energyFormH1_max_neg_min_eq_of_ae_abs_le {ι : Type*} [Fintype ι]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)}
+    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {u : W1p mu Ω 2} {M : ℝ}
+    (huM : ∀ᵐ x ∂mu.restrict Ω, |W1p.value u x| ≤ M) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (c : EuclideanSpace ℝ ι → ℝ) (v : W1p mu Ω 2) :
+    energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) b c u v =
+      energyFormH1 (fun x => A x (W1p.value u x)) b c u v :=
+  energyFormH1_congr_ae (huM.mono fun x hx => by rw [max_neg_min_eq_self_of_abs_le hx]) .rfl .rfl
+    u v
+
+end TauCeti.PDE

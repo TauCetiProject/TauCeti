@@ -8,14 +8,17 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
+import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.OpenPartialHomeomorph.Composition
 
 /-!
@@ -44,8 +47,10 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 * `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold`: the almost complex structure of a
   complex manifold.
 * `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold_apply`,
-  `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold`: it acts on each tangent
-  space as multiplication by `i`.
+  `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace`,
+  `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold`,
+  `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold_apply`: it acts on each
+  tangent space as multiplication by `i`.
 * `SmoothAlmostComplexStructure.orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold`:
   on a Riemann surface with its canonical orientation, every frame `(e, i e)` is positive.
 * `TauCeti.SmoothAlmostComplexStructure.inTangentCoordinates_ofComplexManifold`: it is
@@ -68,14 +73,21 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 * `TauCeti.isPseudoholomorphic_ofComplexManifold_subtype_val`,
   `TauCeti.isPseudoholomorphic_ofComplexManifold_inclusion`: inclusions of open subsets are
   pseudoholomorphic.
-* `TauCeti.isPseudoholomorphic_equivRealProdCLM`: the identification of `ℂ` with the standard
-  complex line `ℝ × ℝ` is pseudoholomorphic.
+* `TauCeti.isPseudoholomorphic_equivRealProdCLM`,
+  `TauCeti.isPseudoholomorphic_equivRealProdCLM_symm`: the identification of `ℂ` with the
+  standard complex line `ℝ × ℝ` and its inverse are pseudoholomorphic.
+* `TauCeti.isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp`: a map `w` to the
+  standard complex line `ℝ × ℝ` is pseudoholomorphic exactly when `w₁ + i w₂` is holomorphic.
 * `TauCeti.mfderiv_symm_apply_I_of_mem_maximalAtlas`: for a holomorphic chart of a complex curve,
   the coordinate vector `∂ₜ` is `j ∂ₛ`.
 * `TauCeti.mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas`: the inverse of a
   holomorphic chart of a complex curve, read on `ℝ × ℝ`, solves `∂ₜu = j ∂ₛu`.
 * `MDifferentiableAt.mfderiv_ofComplexManifold_apply`: the real differential of a holomorphic map
   commutes with the almost complex structures.
+* `MDifferentiableAt.det_mfderiv_nonneg`: holomorphic maps between Riemann surfaces have
+  nonnegative real Jacobian.
+* `TauCeti.det_mfderiv_nonneg_of_eventuallyEq_extChartAt_symm_comp`: a self-map of a Riemann
+  surface reading in a chart as a plane map of nonnegative Jacobian has nonnegative Jacobian.
 * `TauCeti.mdifferentiableAt_iff_mvfderiv_ofComplexManifold_apply`: a real differentiable complex
   valued function is holomorphic at a point exactly when its real differential is complex linear.
 * `TauCeti.SmoothAlmostComplexStructure.nijenhuis_ofComplexManifold`: the almost complex structure
@@ -125,6 +137,13 @@ space. -/
 @[simp]
 theorem ofComplexManifold_apply (x : M) (v : E) : ofComplexManifold E M x v = Complex.I • v :=
   ofTangentCoordChangeISMul_apply tangentCoordChange_I_smul x v
+
+/-- `ofComplexManifold_apply` for a vector typed as a tangent vector: the tangent space
+`TangentSpace 𝓘(ℝ, E) x` is `E` only by definition, so `ofComplexManifold_apply` does not rewrite
+there. -/
+theorem ofComplexManifold_apply_tangentSpace (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
+    ofComplexManifold E M x v = Complex.I • (show E from v) :=
+  ofComplexManifold_apply (E := E) x v
 
 open Module in
 /-- **A Riemann surface is oriented by its complex frames.** For the canonical orientation of a
@@ -178,6 +197,13 @@ theorem toEndomorphism_ofComplexManifold (x : M) :
       (Complex.I • ContinuousLinearMap.id ℝ E :
         TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x) :=
   ContinuousLinearMap.ext fun v ↦ ofComplexManifold_apply (E := E) x v
+
+/-- The almost complex structure of a complex manifold is multiplication by `i` on every tangent
+space, applied through `toEndomorphism`: the form left by beta-reducing the coercion of
+`ofComplexManifold E M` to a function, where `ofComplexManifold_apply` does not rewrite. -/
+theorem toEndomorphism_ofComplexManifold_apply (x : M) (v : E) :
+    (ofComplexManifold E M).toEndomorphism x v = Complex.I • v :=
+  ofComplexManifold_apply x v
 
 /-- In the tangent coordinates of the chart at any point `x₀`, the almost complex structure of a
 complex manifold is multiplication by `i` on the whole chart domain. -/
@@ -409,6 +435,39 @@ theorem isPseudoholomorphic_equivRealProdCLM :
         ext <;> simp
       exact h₃ v
 
+/-- The identification `(a, b) ↦ a + i b` of `ℝ × ℝ` with `ℂ`, the inverse of
+`Complex.equivRealProdCLM`, is pseudoholomorphic from the standard structure `(a, b) ↦ (-b, a)` of
+`ℝ × ℝ` to the complex structure of `ℂ`. -/
+theorem isPseudoholomorphic_equivRealProdCLM_symm :
+    IsPseudoholomorphic (AlmostComplexStructure.product ℝ).constSmooth (ofComplexManifold ℂ ℂ)
+      Complex.equivRealProdCLM.symm := isPseudoholomorphic_iff.2 fun z ↦
+  isPseudoholomorphicAt_of_hasMFDerivAt
+    (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt fun v ↦ by
+      -- As in `isPseudoholomorphic_equivRealProdCLM`, the structures act on the model spaces
+      -- `ℝ × ℝ` and `ℂ`, and the coordinate identity `h₃` is stated there.
+      have h₁ := AlmostComplexStructure.constSmooth_apply (AlmostComplexStructure.product ℝ) z v
+      have h₂ := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) (M := ℂ)
+        (Complex.equivRealProdCLM.symm z) (Complex.equivRealProdCLM.symm v)
+      beta_reduce at h₁ h₂ ⊢
+      rw [h₁]
+      refine Eq.trans ?_ h₂.symm
+      have h₃ (w : ℝ × ℝ) : Complex.equivRealProdCLM.symm (AlmostComplexStructure.product ℝ w) =
+          Complex.I • Complex.equivRealProdCLM.symm w := by
+        apply Complex.ext <;> simp
+      exact h₃ v
+
+/-- A map `w` from a complex manifold to the plane `ℝ × ℝ` with its standard structure
+`(a, b) ↦ (-b, a)` is pseudoholomorphic exactly when `x ↦ w₁ x + i w₂ x` is holomorphic. -/
+theorem isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp {w : M → ℝ × ℝ} :
+    IsPseudoholomorphic (ofComplexManifold E M) (AlmostComplexStructure.product ℝ).constSmooth w ↔
+      MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (Complex.equivRealProdCLM.symm ∘ w) := by
+  refine ⟨fun hw ↦ isPseudoholomorphic_ofComplexManifold_iff.1
+    (isPseudoholomorphic_equivRealProdCLM_symm.comp hw), fun hw ↦ ?_⟩
+  have h := isPseudoholomorphic_equivRealProdCLM.comp
+    (isPseudoholomorphic_ofComplexManifold_iff.2 hw)
+  rwa [SmoothAlmostComplexStructure.product_eq_constSmooth, ← Function.comp_assoc,
+    ContinuousLinearEquiv.self_comp_symm, Function.id_comp] at h
+
 /-- **Coordinate vectors of a holomorphic chart.** For a holomorphic chart `φ` of a complex curve
 `X` and a point `z` of its target, the coordinate vector `∂ₜ = dφ⁻¹ i` is `j ∂ₛ`, where
 `∂ₛ = dφ⁻¹ 1` and `j` is the almost complex structure of `X`. -/
@@ -463,7 +522,8 @@ theorem mdifferentiableAt_iff_mvfderiv_ofComplexManifold_apply {f : M → ℂ} {
     isPseudoholomorphicAt_iff_mfderiv]
   simp only [hf, true_and]
   refine forall_congr' fun v ↦ ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact Iff.of_eq (congrArg (_ = ·) (ofComplexManifold_apply (E := ℂ) (f x) _))
 
 /-! ### Integrability -/
@@ -563,5 +623,62 @@ theorem SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq (x : M)
   rw [hv] at h'
   have hJv := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) (M := M) x (v : E)
   exact h'.trans (hJv.symm.trans hr.symm)
+
+/-! ### Orientation of derivatives on a Riemann surface -/
+
+/-- **Holomorphic maps preserve orientation.** The real derivative of a map between Riemann
+surfaces which is holomorphic at `x`, read on the tangent planes `ℂ`, commutes with multiplication
+by `i`, so is a complex-linear map and has nonnegative determinant. -/
+theorem _root_.MDifferentiableAt.det_mfderiv_nonneg {M M' : Type*} [TopologicalSpace M]
+    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [TopologicalSpace M'] [ChartedSpace ℂ M']
+    [IsManifold 𝓘(ℂ) ∞ M'] {f : M → M'} {x : M} (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x) :
+    0 ≤ (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x : ℂ →L[ℝ] ℂ).det := by
+  set A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
+  have hI (v : ℂ) : A (Complex.I • v) = Complex.I • A v := by
+    have h := hf.mfderiv_ofComplexManifold_apply v
+    simp only [toEndomorphism_ofComplexManifold_apply] at h
+    exact h.trans (toEndomorphism_ofComplexManifold_apply _ _)
+  have h := LinearMap.det_restrictScalars_nonneg (A.complexOfMapISmul hI : ℂ →ₗ[ℂ] ℂ)
+  rwa [← ContinuousLinearMap.coe_restrictScalars, A.restrictScalars_complexOfMapISmul hI] at h
+
+/-- **Jacobians on a Riemann surface are read in charts.** Let `f` be a self-map of a Riemann
+surface which, near a point `w` of the chart at `x₀`, reads through the chart as a plane map `φ`
+taking the image of `w` into the chart target. If `φ` is differentiable there with nonnegative
+Jacobian determinant, then the real derivative of `f` at `w`, read on the tangent planes `ℂ`, has
+nonnegative determinant. -/
+theorem det_mfderiv_nonneg_of_eventuallyEq_extChartAt_symm_comp {N : Type*} [TopologicalSpace N]
+    [ChartedSpace ℂ N] [IsManifold 𝓘(ℂ) ∞ N] {f : N → N} {φ : ℂ → ℂ}
+    {x₀ w : N} (hw : w ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).source)
+    (hφw : φ (extChartAt 𝓘(ℝ, ℂ) x₀ w) ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).target)
+    (hf : f =ᶠ[𝓝 w] (extChartAt 𝓘(ℝ, ℂ) x₀).symm ∘ φ ∘ extChartAt 𝓘(ℝ, ℂ) x₀)
+    (hφ : DifferentiableAt ℝ φ (extChartAt 𝓘(ℝ, ℂ) x₀ w))
+    (hdet : 0 ≤ (fderiv ℝ φ (extChartAt 𝓘(ℝ, ℂ) x₀ w)).det) :
+    0 ≤ (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f w : ℂ →L[ℝ] ℂ).det := by
+  -- The chart for the real model is the chart for the complex model.
+  have hκℂ : extChartAt 𝓘(ℝ, ℂ) x₀ = extChartAt 𝓘(ℂ) x₀ := by
+    rw [← modelWithCornersSelf_restrictScalars ℝ (𝕜' := ℂ),
+      ModelWithCorners.extChartAt_restrictScalars]
+  set κ := extChartAt 𝓘(ℝ, ℂ) x₀
+  have hw' : w ∈ (chartAt ℂ x₀).source := by rwa [← extChartAt_source 𝓘(ℝ, ℂ)]
+  have hκd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) κ w := hκℂ ▸ mdifferentiableAt_extChartAt hw'
+  have hκsd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) κ.symm (φ (κ w)) := by
+    have h := mdifferentiableWithinAt_extChartAt_symm (I := 𝓘(ℂ)) (x := x₀) (hκℂ ▸ hφw)
+    rwa [ModelWithCorners.range_eq_univ, mdifferentiableWithinAt_univ] at h
+  have hκr : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) κ w :=
+    mdifferentiableAt_extChartAt (I := 𝓘(ℝ, ℂ)) hw'
+  have hκsr : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) κ.symm (φ (κ w)) := by
+    have h := mdifferentiableWithinAt_extChartAt_symm (I := 𝓘(ℝ, ℂ)) (x := x₀) hφw
+    rwa [ModelWithCorners.range_eq_univ, mdifferentiableWithinAt_univ] at h
+  -- By the chain rule, the derivative of `f` is that of `φ` between those of `κ` and `κ⁻¹`.
+  have hder := (hκsr.hasMFDerivAt.comp w
+    (hφ.hasFDerivAt.hasMFDerivAt.comp w hκr.hasMFDerivAt)).congr_of_eventuallyEq_abuse hf
+  -- Read on the tangent planes, which are all `ℂ`, the three determinants multiply.
+  let A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) κ.symm (φ (κ w))
+  let B : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) κ w
+  have hcomp : (A ∘L fderiv ℝ φ (κ w) ∘L B).det = A.det * ((fderiv ℝ φ (κ w)).det * B.det) := by
+    rw [ContinuousLinearMap.det_comp, ContinuousLinearMap.det_comp]
+  rw [hder.mfderiv]
+  exact le_of_le_of_eq (mul_nonneg hκsd.det_mfderiv_nonneg
+    (mul_nonneg hdet hκd.det_mfderiv_nonneg)) hcomp.symm
 
 end TauCeti

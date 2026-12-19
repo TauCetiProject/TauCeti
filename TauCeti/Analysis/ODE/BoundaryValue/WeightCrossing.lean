@@ -61,10 +61,12 @@ The declarations named below are in the namespace `TauCeti.PathSobolev`.
   of the crossed intersection.
 * **Small weights at a degenerate chord.** At a degenerate chord, with `Ψ(1) F₀ ∩ F₁ ≠ 0` for the
   propagator `Ψ` of `S`, the asymptotic operator `B` is not invertible, so the unweighted trivial
-  strip is not covered by the Fredholm theory. The weights `e^(δ |s|)`, with slopes `-δ` at `-∞`
-  and `δ` at `∞`, make the trivial strip Fredholm for all small `δ > 0`, of index
-  `-dim (Ψ(1) F₀ ∩ F₁)`, since the exceptional weights are isolated and the only one crossed
-  between `-δ` and `δ` is `0`:
+  strip is not covered by the Fredholm theory. The exceptional weights are isolated
+  (`exists_pos_forall_disjoint_map_dysonSeriesLeft`). The weights `e^(δ |s|)`, with slopes `-δ` at
+  `-∞` and `δ` at `∞`, make the trivial strip Fredholm of index `-dim (Ψ(1) F₀ ∩ F₁)` as soon as
+  `δ > 0` lies below every nonzero exceptional weight, since the only one crossed between `-δ` and
+  `δ` is then `0` (`index_familyDomainTrajectoryOperator_valueL_sub_smul_eq_neg_finrank`), so for
+  all small `δ > 0`:
   `exists_pos_isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul_and_index_eq_neg_finrank`.
 
 ## References
@@ -248,6 +250,56 @@ theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_eq_finsum_sub_finsu
   rw [key]
   simp only [hk]
 
+/-- **Exceptional weights are isolated.** Let `B = J (d/dt - A)` be the asymptotic operator of a
+chord. There is `δ₀ > 0` such that every weight `c` with `0 < |c| < δ₀` is nonexceptional:
+`Ψ_c(1) F₀` and `F₁` are transverse, for the propagator `Ψ_c` of `w' = (S + c J⁻¹) w`. -/
+theorem exists_pos_forall_disjoint_map_dysonSeriesLeft :
+    ∃ δ₀ > 0, ∀ c : ℝ, c ≠ 0 → |c| < δ₀ →
+      Disjoint (F₀.map (↑(dysonSeriesLeft (fun t ↦ S t + c • J.inverse) 1) : X →ₗ[ℝ] X)) F₁ := by
+  obtain ⟨c₀, hc₀⟩ := exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ
+    hJinv hF₀ hF₁ hdim hA hS hSymm
+  obtain ⟨δ₀, hδ₀, hball⟩ := Metric.eventually_nhds_iff.1 <| eventually_nhdsWithin_iff.1 <|
+    ContinuousLinearMap.eventually_isInvertible_smul_sub
+      (A := (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)) isCompactOperator_valueL hc₀
+      (0 : ℝ)
+  exact ⟨δ₀, hδ₀, fun c hc0 hc ↦
+    (isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff hJinv hdim hA hS c).1 <|
+      ContinuousLinearMap.isInvertible_sub_comm.1 <|
+        hball (by rwa [Real.dist_eq, sub_zero]) hc0⟩
+
+/-- **Weights below the spectral gap at a degenerate chord.** Let `B = J (d/dt - A)` be the
+asymptotic operator of a chord with propagator `Ψ` of `w' = S w`, and let `δ > 0` be such that every
+weight `c ≠ 0` with `|c| ≤ δ` is nonexceptional. For every continuous slope `λ` with limits `-δ` at
+`-∞` and `δ` at `∞`, such as the slope of the weight `e^(δ |s|)` smoothed near `0`, the trajectory
+operator `u ↦ (ι ∘ u)' + (B - λ(s) ι) u` of the weighted trivial strip has index
+`-dim (Ψ(1) F₀ ∩ F₁)`: the only exceptional weight crossed between `-δ` and `δ` is `0`. It is
+Fredholm by `TauCeti.PathSobolev.isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul`. -/
+theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_eq_neg_finrank {δ : ℝ} (hδ : 0 < δ)
+    (hgap : ∀ c ∈ Icc (-δ) δ, c ≠ 0 →
+      Disjoint (F₀.map (↑(dysonSeriesLeft (fun t ↦ S t + c • J.inverse) 1) : X →ₗ[ℝ] X)) F₁)
+    {lam : ℝ → ℝ} (hlam : Continuous lam) (hbot : Tendsto lam atBot (𝓝 (-δ)))
+    (htop : Tendsto lam atTop (𝓝 δ)) (AL : Lp (H1 F₀ F₁ →L[ℝ] Lp X 2 μ₁) ∞ μ₀)
+    (hAL : AL =ᵐ[μ₀] fun s ↦
+      (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A) - lam s • valueL F₀ F₁) :
+    (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).index =
+      -(finrank ℝ ↥(F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ⊓ F₁) : ℤ) := by
+  rw [index_familyDomainTrajectoryOperator_valueL_sub_smul_eq_finsum_sub_finsum hJ hJinv hF₀ hF₁
+      hdim hA hS hSymm hlam hbot htop
+      (hgap _ (left_mem_Icc.2 (neg_le_self hδ.le)) (neg_ne_zero.2 hδ.ne'))
+      (hgap _ (right_mem_Icc.2 (neg_le_self hδ.le)) hδ.ne') AL hAL,
+    Ioo_eq_empty_of_le (neg_le_self hδ.le), finsum_mem_empty, zero_sub,
+    finsum_mem_inter_support_eq' _ _ {0} fun c hc ↦ ⟨fun hcI ↦ ?_, fun h ↦ ?_⟩,
+    finsum_mem_singleton]
+  · have h0 : (fun t ↦ S t + (0 : ℝ) • J.inverse) = S := funext fun t ↦ by simp
+    rw [h0]
+  · -- The other weights in `(-δ, δ)` contribute nothing.
+    by_contra hc0
+    rw [Function.mem_support, (hgap c (Ioo_subset_Icc_self hcI) hc0).eq_bot, finrank_bot,
+      Nat.cast_zero] at hc
+    exact hc rfl
+  · rw [mem_singleton_iff.1 h]
+    exact ⟨neg_lt_zero.2 hδ, hδ⟩
+
 /-- **Small weights at a degenerate chord.** Let `B = J (d/dt - A)` be the asymptotic operator of
 a chord with propagator `Ψ` of `w' = S w`. There is `δ₀ > 0` such that for every `0 < δ < δ₀` and
 every continuous slope `λ` with limits `-δ` at `-∞` and `δ` at `∞`, such as the slope of the weight
@@ -262,39 +314,17 @@ theorem
         (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).IsFredholm ∧
           (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).index =
             -(finrank ℝ ↥(F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ⊓ F₁) : ℤ) := by
-  set B := (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)
-  -- The exceptional weights are isolated.
-  obtain ⟨c₀, hc₀⟩ := exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ
-    hJinv hF₀ hF₁ hdim hA hS hSymm
-  obtain ⟨δ₀, hδ₀, hball⟩ := Metric.eventually_nhds_iff.1 <| eventually_nhdsWithin_iff.1 <|
-    ContinuousLinearMap.eventually_isInvertible_smul_sub (A := B) isCompactOperator_valueL hc₀
-      (0 : ℝ)
+  obtain ⟨δ₀, hδ₀, hgap⟩ := exists_pos_forall_disjoint_map_dysonSeriesLeft hJ hJinv hF₀ hF₁ hdim
+    hA hS hSymm
   refine ⟨δ₀, hδ₀, fun δ hδ lam hlam hbot htop AL hAL ↦ ?_⟩
   -- Every weight in `[-δ, δ]` other than `0` is nonexceptional.
-  have hinv (c : ℝ) (hc : c ∈ Icc (-δ) δ) (hc0 : c ≠ 0) : (B - c • valueL F₀ F₁).IsInvertible :=
-    ContinuousLinearMap.isInvertible_sub_comm.1 <|
-      hball (by rw [Real.dist_eq, sub_zero]; exact (abs_le.2 hc).trans_lt hδ.2) hc0
-  have hdisj (c : ℝ) (hc : c ∈ Icc (-δ) δ) (hc0 : c ≠ 0) :=
-    (isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff hJinv hdim hA hS c).1
-      (hinv c hc hc0)
-  have hbot' := hdisj (-δ) (left_mem_Icc.2 (neg_le_self hδ.1.le)) (neg_ne_zero.2 hδ.1.ne')
-  have htop' := hdisj δ (right_mem_Icc.2 (neg_le_self hδ.1.le)) hδ.1.ne'
-  refine ⟨isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul hJ hJinv hF₀ hF₁ hdim hA hS
-    hSymm hlam hbot htop hbot' htop' hAL, ?_⟩
-  rw [index_familyDomainTrajectoryOperator_valueL_sub_smul_eq_finsum_sub_finsum hJ hJinv hF₀ hF₁
-      hdim hA hS hSymm hlam hbot htop hbot' htop' AL hAL,
-    Ioo_eq_empty_of_le (neg_le_self hδ.1.le), finsum_mem_empty, zero_sub,
-    finsum_mem_inter_support_eq' _ _ {0} fun c hc ↦ ⟨fun hcI ↦ ?_, fun h ↦ ?_⟩,
-    finsum_mem_singleton]
-  · have h0 : (fun t ↦ S t + (0 : ℝ) • J.inverse) = S := funext fun t ↦ by simp
-    rw [h0]
-  · -- The other weights in `(-δ, δ)` contribute nothing.
-    by_contra hc0
-    rw [Function.mem_support, (hdisj c (Ioo_subset_Icc_self hcI) hc0).eq_bot, finrank_bot,
-      Nat.cast_zero] at hc
-    exact hc rfl
-  · rw [mem_singleton_iff.1 h]
-    exact ⟨neg_lt_zero.2 hδ.1, hδ.1⟩
+  have hgap' (c : ℝ) (hc : c ∈ Icc (-δ) δ) (hc0 : c ≠ 0) :=
+    hgap c hc0 ((abs_le.2 hc).trans_lt hδ.2)
+  exact ⟨isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul hJ hJinv hF₀ hF₁ hdim hA hS
+    hSymm hlam hbot htop (hgap' _ (left_mem_Icc.2 (neg_le_self hδ.1.le)) (neg_ne_zero.2 hδ.1.ne'))
+    (hgap' _ (right_mem_Icc.2 (neg_le_self hδ.1.le)) hδ.1.ne') hAL,
+    index_familyDomainTrajectoryOperator_valueL_sub_smul_eq_neg_finrank hJ hJinv hF₀ hF₁ hdim hA hS
+      hSymm hδ.1 hgap' hlam hbot htop AL hAL⟩
 
 end PathSobolev
 

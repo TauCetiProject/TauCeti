@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.Topology.Algebra.Module.BilinearForm
-import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
 # Uniform quadratic bounds for compact positive-definite matrix families
@@ -97,14 +97,6 @@ theorem Matrix.toQuadraticForm'_lineMap_le_max_one_mul_norm_sq {ι : Type*} [Fin
     mul_le_mul_of_nonneg_right (le_max_right _ _) hξ
   nlinarith [mul_le_mul_of_nonneg_left hM₁ (sub_nonneg.2 hs.2),
     mul_le_mul_of_nonneg_left (hA.trans hM₂) hs.1]
-
-/-- The quadratic form of a matrix at a standard basis vector is the corresponding diagonal
-entry. -/
-@[simp]
-theorem Matrix.toQuadraticForm'_single {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι R) (i : ι) :
-    A.toQuadraticForm' (Pi.single i 1) = A i i := by
-  simp [Matrix.toQuadraticForm'_apply]
 
 /-- A matrix whose quadratic form is nonnegative has nonnegative trace: its diagonal entries are
 values of the form. -/

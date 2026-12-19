@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.TestDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -42,6 +44,7 @@ Since an alternating `k`-form on `E` vanishes when `k` exceeds the dimension of 
 * `TauCeti.TestForm.formEquiv`: the identification of test forms with compactly supported smooth
   `k`-forms, as topological vector spaces. It commutes with multiplication by smooth functions
   (`TauCeti.TestForm.formEquiv_smulLeftCLM`).
+* `TauCeti.TestForm.ofFunction`: the test zero-form of a compactly supported smooth function.
 
 ## References
 
@@ -156,6 +159,43 @@ theorem formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
   ext x : 1
   rw [ContinuousLinearEquiv.symm_apply_apply, BundleTest.smulLeftCLM_apply, formEquiv_symm_apply,
     BundleTest.smulLeftCLM_apply, map_smul, formDensityDoubleDualEquiv_formEquiv_apply]
+
+/-- The test zero-form of a compactly supported smooth function `χ`: its zero-form at `x` is the
+constant `χ x`. -/
+def ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) : TestForm I M 0 :=
+  formEquiv.symm <| BundleTest.ofCompactlySupported I _ _
+    ⟨χ • (SmoothForm.ofFunction (I := I) (1 : C^∞⟮I, M; ℝ⟯)).toContMDiffSection,
+      ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport χ hχ _⟩
+
+/-- The zero-form of `TauCeti.TestForm.ofFunction χ` at `x` is the constant `χ x`. -/
+theorem formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M) :
+    formEquiv (ofFunction χ hχ) x =
+      χ x • ContinuousAlternatingMap.constOfIsEmpty ℝ (TangentSpace I x) (Fin 0) (1 : ℝ) := by
+  simp only [ofFunction, ContinuousLinearEquiv.apply_symm_apply,
+    BundleTest.coe_ofCompactlySupported, ContMDiffSection.smul_apply,
+    SmoothForm.toContMDiffSection_apply, SmoothForm.coe_ofFunction,
+    RoughForm.ofFunction_apply_eq_constOfIsEmpty]
+  simp only [ContMDiffMap.coe_one, Pi.one_apply]
+
+/-- The zero-form of `TauCeti.TestForm.ofFunction χ` evaluates to `χ`. -/
+@[simp]
+theorem formEquiv_ofFunction_apply (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M)
+    (v : Fin 0 → TangentSpace I x) : formEquiv (ofFunction χ hχ) x v = χ x := by
+  simp [formEquiv_ofFunction]
+
+/-- The zero-form of `TauCeti.TestForm.ofFunction χ` is the zero-form of the function `χ`. -/
+theorem coe_formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) :
+    ⇑(formEquiv (ofFunction χ hχ)) = RoughForm.ofFunction I χ := by
+  funext x
+  ext v
+  rw [formEquiv_ofFunction_apply, RoughForm.ofFunction_apply]
+
+/-- Two test zero-forms of functions agree at a point where the functions agree. -/
+theorem ofFunction_apply_eq {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ)
+    (hψ : HasCompactSupport ψ) {x : M} (h : χ x = ψ x) :
+    ofFunction χ hχ x = ofFunction ψ hψ x := by
+  rw [← formDensityDoubleDualEquiv_formEquiv_apply, formEquiv_ofFunction, h,
+    ← formEquiv_ofFunction ψ hψ, formDensityDoubleDualEquiv_formEquiv_apply]
 
 end TestForm
 

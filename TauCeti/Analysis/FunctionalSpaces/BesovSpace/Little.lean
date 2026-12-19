@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Delta
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
@@ -42,7 +44,8 @@ equals the closure in `B^s_{p,∞}` of any higher-regularity space `B^{s'}_{p,q}
 (`TauCeti.BesovSpace.littleBesov_eq_closure_range_inclusionOfLT`). At `p = ∞` the `L^∞` closure of
 the Schwartz functions consists of the classes of the continuous functions vanishing at infinity,
 and the second condition is not automatic: the constant function `1` has `Δⱼ 1 = 0` for `j ≥ 1`,
-but its block `Δ₀ 1 = 1` does not vanish at infinity.
+but its block `Δ₀ 1 = 1` does not vanish at infinity, so `1 ∉ c^s` in positive dimension
+(`TauCeti.BesovSpace.one_notMem_littleBesov`).
 
 Because `b^s_{p,∞}` is the closure of compactly supported smooth functions for *all* `1 ≤ p ≤ ∞`
 (including `p = ∞`), any continuous semilinear operator between spaces `B^s_{p,∞}` (possibly over
@@ -106,6 +109,7 @@ particular, across the full range `1 ≤ p ≤ ∞`:
 * `TemperedDistribution.memLittleBesov_delta_zero_iff`, `TauCeti.BesovSpace.littleBesov_ne_top`,
   and `SchwartzMap.not_denseRange_toBesovSpaceCLM_top`: critical non-membership of `δ₀`, properness
   of `b^s_{p,∞}`, and non-density of `𝓢(E, F)` in `B^s_{p,∞}(E, F)`.
+* `TauCeti.BesovSpace.one_notMem_littleBesov`: the constant `1` lies in `𝒞^s` but not in `c^s`.
 
 ## References
 
@@ -791,6 +795,12 @@ theorem MemLittleBesov.sub {u v : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
     (hv : v.MemLittleBesov φ s p) : (u - v).MemLittleBesov φ s p := by
   simpa [sub_eq_add_neg] using hu.add hv.neg
 
+/-- A finite sum of tempered distributions in `b^s_{p,∞}(E, F)` lies in `b^s_{p,∞}(E, F)`. -/
+theorem MemLittleBesov.sum {ι : Type*} {t : Finset ι} {g : ι → 𝓢'(E, F)}
+    (hg : ∀ i ∈ t, (g i).MemLittleBesov φ s p) : (∑ i ∈ t, g i).MemLittleBesov φ s p :=
+  Finset.sum_induction g (MemLittleBesov φ s p) (fun _ _ ↦ MemLittleBesov.add) MemLittleBesov.zero
+    hg
+
 /-- Every dyadic partial sum `∑_{j < N} Δⱼ u` of `u ∈ b^s_{p,∞}(E, F)` (`1 ≤ p ≤ ∞`) lies in
 `b^s_{p,∞}(E, F)`. -/
 theorem MemLittleBesov.sum_littlewoodPaleyBlock {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
@@ -830,6 +840,20 @@ theorem MemLittleBesov.postcomp {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
   exact ⟨_, TauCeti.BesovSpace.postcomp_mem_littleBesov L hv,
     TauCeti.BesovSpace.toDistr_postcomp L v⟩
 
+/-- **Little Besov regularity is tested on coordinates.** For a basis `(e_j)` of a
+finite-dimensional `F` with coordinate functionals `(c_j)`, a tempered distribution `u` with values
+in `F` lies in `b^s_{p,∞}(E, F)` exactly when each coordinate `ψ ↦ c_j (u ψ)` lies in
+`b^s_{p,∞}(E, ℂ)`. -/
+theorem memLittleBesov_iff_forall_postcomp_coord [FiniteDimensional ℂ F] {ι : Type*}
+    (b : Module.Basis ι ℂ F) {u : 𝓢'(E, F)} :
+    u.MemLittleBesov φ s p ↔
+      ∀ j, MemLittleBesov φ s p
+        (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (b.coord j).toContinuousLinearMap u) := by
+  refine ⟨fun hu j ↦ hu.postcomp _, fun h ↦ ?_⟩
+  have := FiniteDimensional.fintypeBasisIndex b
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u]
+  exact MemLittleBesov.sum fun j _ ↦ (h j).postcomp _
+
 /-- Applying a continuous conjugate-linear map `L : F →L⋆[ℂ] G`, for instance complex conjugation,
 to the values of a distribution in `b^s_{p,∞}(E, F)` produces a distribution in `b^s_{p,∞}(E, G)`:
 its blocks are the `Lᵖ` functions `L ∘ Δⱼ u`, which are `Lᵖ` limits of the Schwartz functions
@@ -840,9 +864,10 @@ theorem MemLittleBesov.conjPostcompCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov 
   -- `L` is real-linear, so it maps the Schwartz functions to Schwartz functions.
   let Lℝ : F →L[ℝ] G := (L : F →+ G).toRealLinearMap L.continuous
   have hS (g : 𝓢(E, F)) : L.compLp (g.toLp p) = (SchwartzMap.postcompCLM Lℝ g).toLp p := by
+    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
     refine Lp.ext ?_
-    filter_upwards [L.coeFn_compLp (g.toLp p), g.coeFn_toLp p,
-      (SchwartzMap.postcompCLM Lℝ g).coeFn_toLp p] with x h₁ h₂ h₃
+    filter_upwards [L.coeFn_compLp (g.toLp p), g.coeFn_toLp hp0,
+      (SchwartzMap.postcompCLM Lℝ g).coeFn_toLp hp0] with x h₁ h₂ h₃
     simp [h₁, h₂, h₃, Lℝ]
   -- `L.compLpL` is `L.compLp`, bundled as a continuous map on `Lᵖ`.
   refine memLittleBesov_iff.2 ⟨fun j ↦ L.compLp (f j), fun j ↦ ?_,
@@ -986,6 +1011,18 @@ theorem TemperedDistribution.memLittleBesov_delta_zero_iff [Nontrivial E]
         littlewoodPaleyBlock_delta_zero_eq_toLp φ j p]
 
 namespace TauCeti.BesovSpace
+
+/-- **The constant `1` does not lie in the little Hölder–Zygmund space `c^s`** in positive
+dimension, for every `s : ℝ`, although it lies in `𝒞^s` and its weighted blocks vanish from `j = 1`
+on: its zeroth block `1 ∈ L^∞` does not vanish at infinity, so it is not an `L^∞` limit of
+Schwartz functions. -/
+theorem one_notMem_littleBesov [Nontrivial E] (φ : ContDiffBump (0 : E)) (s : ℝ) :
+    (1 : BesovSpace ℂ φ s ∞ ∞) ∉ littleBesov ℂ φ s ∞ := by
+  intro h
+  have h0 := (mem_littleBesov_iff.1 h).2 0
+  rw [block_one_zero, ← BoundedContinuousFunction.toLpTop_one volume (𝕜 := ℂ),
+    BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff] at h0
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h0)
 
 /-- **The little Besov space is a proper subspace of `B^s_{p,∞}(E, F)`** for every smoothness order
 `s : ℝ` and every `1 ≤ p ≤ ∞` whenever `E` and `F` are nontrivial. -/

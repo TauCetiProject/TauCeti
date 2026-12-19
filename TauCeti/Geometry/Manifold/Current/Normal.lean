@@ -44,6 +44,8 @@ on open subsets of a normed space (`TauCeti/Analysis/Distribution/Mass/Normal.le
   compact support, normality is local normality.
 * `TauCeti.Current.locallyNormalCurrentSubmodule`, `TauCeti.Current.normalCurrentSubmodule`: the
   subspaces of locally normal and normal `k`-currents.
+* `TauCeti.Current.compactlySupportedNormalCurrentSubmodule`: the subspace of compactly supported
+  normal `k`-currents.
 * `TauCeti.Current.isNormal_dirac`: degree-zero point currents are normal.
 
 ## References
@@ -290,6 +292,52 @@ theorem map_boundaryCLM_normalCurrentSubmodule_le :
   exact IsNormal.boundaryCLM hT
 
 end Submodules
+
+section CompactlySupported
+
+variable (I M k)
+
+/-- The real vector space of normal `k`-currents on `M` with compact support. -/
+def compactlySupportedNormalCurrentSubmodule : Submodule ℝ (Current I M k) where
+  carrier := {T | IsNormal T ∧ IsCompact (BundleTest.dsupport T)}
+  add_mem' {T S} hT hS := ⟨hT.1.add hS.1, (hT.2.union hS.2).of_isClosed_subset
+    (BundleTest.isClosed_dsupport _) (BundleTest.dsupport_add_subset T S)⟩
+  zero_mem' := ⟨isNormal_zero, by simp [BundleTest.dsupport_zero]⟩
+  smul_mem' a T hT := ⟨hT.1.smul a, hT.2.of_isClosed_subset (BundleTest.isClosed_dsupport _)
+    (BundleTest.dsupport_smul_subset a T)⟩
+
+variable {I M k} {T : Current I M k}
+
+/-- Membership in `TauCeti.Current.compactlySupportedNormalCurrentSubmodule`. -/
+@[simp]
+theorem mem_compactlySupportedNormalCurrentSubmodule :
+    T ∈ compactlySupportedNormalCurrentSubmodule I M k ↔
+      IsNormal T ∧ IsCompact (BundleTest.dsupport T) :=
+  Iff.rfl
+
+/-- A current with compact support is a compactly supported normal current exactly when it is
+locally normal. -/
+theorem mem_compactlySupportedNormalCurrentSubmodule_iff_isLocallyNormal :
+    T ∈ compactlySupportedNormalCurrentSubmodule I M k ↔
+      IsLocallyNormal T ∧ IsCompact (BundleTest.dsupport T) :=
+  ⟨fun h ↦ ⟨h.1.isLocallyNormal, h.2⟩, fun h ↦ ⟨h.1.isNormal h.2, h.2⟩⟩
+
+/-- Compactly supported normal currents are normal. -/
+theorem compactlySupportedNormalCurrentSubmodule_le_normalCurrentSubmodule :
+    compactlySupportedNormalCurrentSubmodule I M k ≤ normalCurrentSubmodule I M k :=
+  fun _ hT ↦ mem_normalCurrentSubmodule.2 hT.1
+
+/-- The boundary maps compactly supported normal `(k + 1)`-currents into compactly supported
+normal `k`-currents. -/
+theorem map_boundaryCLM_compactlySupportedNormalCurrentSubmodule_le :
+    (compactlySupportedNormalCurrentSubmodule I M (k + 1)).map
+        (boundaryCLM : Current I M (k + 1) →L[ℝ] _).toLinearMap ≤
+      compactlySupportedNormalCurrentSubmodule I M k := by
+  rintro _ ⟨T, hT, rfl⟩
+  exact ⟨hT.1.boundaryCLM, hT.2.of_isClosed_subset (BundleTest.isClosed_dsupport _)
+    (dsupport_boundaryCLM_subset T)⟩
+
+end CompactlySupported
 
 /-- Degree-zero point currents are normal: `δ_x` has mass at most one. -/
 theorem isNormal_dirac (x : M) : IsNormal (dirac (I := I) x) :=

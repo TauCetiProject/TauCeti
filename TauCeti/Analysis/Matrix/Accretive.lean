@@ -8,17 +8,23 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Lyapunov
 
 /-!
 # Strictly accretive complex matrices
 
 A complex square matrix is strictly accretive if `A + Aᴴ` is positive definite. Such a matrix
-is invertible and congruent to a diagonal matrix with entries in the open right half-plane.
+is invertible and congruent to a diagonal matrix with entries in the open right half-plane, and
+its eigenvalues lie in the open right half-plane
+(`Matrix.IsStrictlyAccretive.re_pos_of_mem_spectrum`).
 Conjugate transpose, principal submatrices, congruence by matrices with injective `mulVec`, and
 inversion all preserve strict accretivity; for a finite index type, the strictly accretive matrices
 form an open set in the matrix topology, a matrix is strictly accretive if and only if the real
@@ -26,6 +32,8 @@ spectrum of `A + Aᴴ` is strictly positive (`Matrix.isStrictlyAccretive_iff_spe
 matrix within distance less than `1` of the identity in the `ℓ²` operator norm
 (`Matrix.isStrictlyAccretive_of_l2_opNorm_sub_one_lt`) or the Frobenius norm
 (`Matrix.isStrictlyAccretive_of_frobenius_norm_sub_one_lt`) is strictly accretive.
+Strict accretivity of `k⁻¹ * A` is equivalent to that of `A⁻¹ * k`, and the products of principal
+minors `Matrix.principalMinorProd A w` of a strictly accretive matrix are nonzero.
 
 ## Main results
 
@@ -33,6 +41,7 @@ matrix within distance less than `1` of the identity in the `ℓ²` operator nor
 * `Matrix.IsStrictlyAccretive.det_ne_zero` and
   `Matrix.IsStrictlyAccretive.exists_eq_conjTranspose_mul_diagonal_mul`: invertibility and
   congruence to a diagonal matrix in the open right half-plane.
+* `Matrix.IsStrictlyAccretive.re_pos_of_mem_spectrum`: every eigenvalue has positive real part.
 * `Matrix.isStrictlyAccretive_conjTranspose_iff`, `Matrix.IsStrictlyAccretive.submatrix`,
   `Matrix.IsStrictlyAccretive.conjTranspose_mul_mul_same`, and
   `Matrix.isStrictlyAccretive_inv_iff`: closure under adjoint, principal submatrices, congruence,
@@ -42,18 +51,30 @@ matrix within distance less than `1` of the identity in the `ℓ²` operator nor
 * `Matrix.isStrictlyAccretive_of_l2_opNorm_sub_one_lt` and
   `Matrix.isStrictlyAccretive_of_frobenius_norm_sub_one_lt`: strict accretivity for matrices with
   `‖A - 1‖ < 1` in the `ℓ²` operator norm or Frobenius norm.
-* `TauCeti.isOpen_setOfPred_isStrictlyAccretive`: openness of strictly accretive matrices.
+* `Matrix.isStrictlyAccretive_inv_mul_comm`: `k⁻¹ * A` is strictly accretive if and only if
+  `A⁻¹ * k` is.
+* `Matrix.IsStrictlyAccretive.principalMinorProd_ne_zero`: nonvanishing of the products of
+  principal minors.
+* `TauCeti.isOpen_setOfPred_isStrictlyAccretive`, `Matrix.IsStrictlyAccretive.eventually_nhds`,
+  and `Matrix.IsStrictlyAccretive.eventually_nhds_mul_left`: openness of strictly accretive
+  matrices.
 
 ## Provenance
 
 The definition, invertibility and congruence arguments adapt the formalization in `grh-lean`,
 `src/Lib/General/Analysis/GaussianIntegral.lean` (see
-`TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic` for provenance); the openness,
-congruence, and inversion lemmas adapt `Matrix.IsAccretive.setOf_mem_nhds`,
-`Matrix.IsAccretive.conjTranspose_mul_mul`, and `Matrix.IsAccretive.det_ne_zero_and_inv_mul` from
+`TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic` for provenance); the openness
+(including `Matrix.IsStrictlyAccretive.eventually_nhds`), congruence, and inversion (including
+`Matrix.isStrictlyAccretive_inv_mul_comm`) lemmas adapt `Matrix.IsAccretive.setOf_mem_nhds`,
+`Matrix.IsAccretive.conjTranspose_mul_mul`, and `Matrix.IsAccretive.det_ne_zero_and_inv_mul`, and
+`Matrix.IsStrictlyAccretive.principalMinorProd_ne_zero` adapts
+`Matrix.IsAccretive.weightMinors_ne_zero`, from
 `grh/src/Lib/General/LinearAlgebra/PolarDecomposition.lean`
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/LinearAlgebra/PolarDecomposition.lean)
-of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC); and
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC);
+`Matrix.IsStrictlyAccretive.eventually_nhds_mul_left` adapts `New.eventually_isAccretive_inv_mul`
+from `grh/src/Lib/DiscreteSeries/FlenstedJensen/CasimirEigenfunction.lean` of the same
+repository; and
 `Matrix.isStrictlyAccretive_of_l2_opNorm_sub_one_lt` and
 `Matrix.isStrictlyAccretive_of_frobenius_norm_sub_one_lt` adapt `isAccretive_of_norm_sub_one_lt`
 from [MatricesNearIdentity.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean)
@@ -89,8 +110,7 @@ theorem IsStrictlyAccretive.det_ne_zero [Fintype ι] [DecidableEq ι] (hA : A.Is
   have hpos : 0 < star v ⬝ᵥ (A + Aᴴ) *ᵥ v :=
     (isStrictlyAccretive_iff_posDef.mp hA).dotProduct_mulVec_pos hv_ne
   have hzero : star v ⬝ᵥ (A + Aᴴ) *ᵥ v = 0 := by
-    rw [add_mulVec, dotProduct_add, hv, dotProduct_zero, zero_add, mulVec_conjTranspose,
-      dotProduct_star, ← dotProduct_mulVec, star_star, hv, dotProduct_zero, star_zero]
+    rw [star_dotProduct_add_conjTranspose_mulVec, hv, dotProduct_zero, star_zero, add_zero]
   exact hpos.ne' hzero
 
 /-- A strictly accretive matrix `A` is congruent to a diagonal matrix whose entries have strictly
@@ -121,6 +141,21 @@ theorem IsStrictlyAccretive.exists_eq_conjTranspose_mul_diagonal_mul [Fintype ι
     _ = star (B : Matrix ι ι ℂ) * (U * diagonal d * star U) * B := by
       simp [hd, mul_add, add_mul, h_spectral, U]
     _ = _ := by simp [U, star_eq_conjTranspose, mul_assoc]
+
+/-- Every eigenvalue of a strictly accretive matrix has strictly positive real part: an
+eigenvector `v` with eigenvalue `μ` gives `v* (A + Aᴴ) v = 2 Re μ ‖v‖ ^ 2`. -/
+theorem IsStrictlyAccretive.re_pos_of_mem_spectrum [Fintype ι] [DecidableEq ι]
+    (hA : A.IsStrictlyAccretive) {μ : ℂ} (hμ : μ ∈ spectrum ℂ A) : 0 < μ.re := by
+  obtain ⟨v, hv, hAv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
+  have hpos : 0 < star v ⬝ᵥ (A + Aᴴ) *ᵥ v :=
+    (isStrictlyAccretive_iff_posDef.mp hA).dotProduct_mulVec_pos hv
+  have he : (star v ⬝ᵥ (A + Aᴴ) *ᵥ v).re = 2 * μ.re * (star v ⬝ᵥ v).re := by
+    simpa only [Matrix.mul_one, Matrix.one_mul, one_mulVec, add_comm Aᴴ A,
+      RCLike.re_eq_complex_re] using re_star_dotProduct_lyapunov_mulVec (1 : Matrix ι ι ℂ) hAv
+  have hre := (Complex.pos_iff.mp hpos).1
+  rw [he] at hre
+  have hvpos := (Complex.pos_iff.mp (dotProduct_star_self_pos_iff.mpr hv)).1
+  exact pos_of_mul_pos_right (pos_of_mul_pos_left hre hvpos.le) zero_le_two
 
 /-- The conjugate transpose of a strictly accretive matrix is strictly accretive. -/
 theorem IsStrictlyAccretive.conjTranspose (hA : A.IsStrictlyAccretive) :
@@ -173,6 +208,28 @@ theorem isStrictlyAccretive_inv_iff [Fintype ι] [DecidableEq ι] :
     simp [det_nonsing_inv, h0] at this
   simpa only [nonsing_inv_nonsing_inv A (isUnit_iff_ne_zero.mpr hdet)] using h.inv
 
+/-- `k⁻¹ * A` is strictly accretive if and only if `A⁻¹ * k` is: when either holds, `k` and `A`
+are invertible and the two products are inverse to each other. -/
+theorem isStrictlyAccretive_inv_mul_comm [Fintype ι] [DecidableEq ι] {k : Matrix ι ι ℂ} :
+    (k⁻¹ * A).IsStrictlyAccretive ↔ (A⁻¹ * k).IsStrictlyAccretive := by
+  suffices h : ∀ k z : Matrix ι ι ℂ,
+      (k⁻¹ * z).IsStrictlyAccretive → (z⁻¹ * k).IsStrictlyAccretive from ⟨h k A, h A k⟩
+  intro k z hkz
+  have hk : IsUnit k.det := isUnit_nonsing_inv_det_iff.mp <| isUnit_iff_ne_zero.mpr <|
+    left_ne_zero_of_mul (det_mul k⁻¹ z ▸ hkz.det_ne_zero)
+  simpa only [Matrix.mul_inv_rev, nonsing_inv_nonsing_inv k hk] using hkz.inv
+
+/-- The products of principal minors `Matrix.principalMinorProd A w` of a strictly accretive
+matrix `A` are nonzero, since every principal submatrix of `A` is strictly accretive. -/
+theorem IsStrictlyAccretive.principalMinorProd_ne_zero [Fintype ι] [DecidableEq ι]
+    (hA : A.IsStrictlyAccretive) (w : ι → ℤ) : A.principalMinorProd w ≠ 0 := by
+  rw [principalMinorProd_def]
+  refine Finset.prod_ne_zero_iff.mpr fun t _ ↦ div_ne_zero ?_ ?_
+  · rw [principalMinor_def]
+    exact (hA.submatrix Subtype.val_injective).det_ne_zero
+  · split_ifs
+    exacts [hA.det_ne_zero, one_ne_zero]
+
 /-- A complex square matrix `A` is strictly accretive if and only if the real spectrum of
 `A + Aᴴ` is strictly positive. -/
 theorem isStrictlyAccretive_iff_spectrum_pos [Fintype ι] [DecidableEq ι] :
@@ -220,3 +277,23 @@ theorem isOpen_setOfPred_isStrictlyAccretive {ι : Type*} [Finite ι] :
   exact Matrix.isOpen_setOfPred_posDef_selfAdjoint.preimage hcont
 
 end TauCeti
+
+namespace Matrix
+
+open Filter Topology
+
+variable {ι : Type*} {A : Matrix ι ι ℂ}
+
+/-- Every matrix close enough to a strictly accretive matrix is strictly accretive. -/
+protected theorem IsStrictlyAccretive.eventually_nhds [Finite ι] (hA : A.IsStrictlyAccretive) :
+    ∀ᶠ B in 𝓝 A, B.IsStrictlyAccretive :=
+  TauCeti.isOpen_setOfPred_isStrictlyAccretive.eventually_mem hA
+
+/-- If `b * g` is strictly accretive, then so is `b * x` for every `x` close enough to `g`. The
+factors `b` and `g` may be rectangular; only their product is square. -/
+theorem IsStrictlyAccretive.eventually_nhds_mul_left [Finite ι] {κ : Type*} [Fintype κ]
+    {b : Matrix ι κ ℂ} {g : Matrix κ ι ℂ} (h : (b * g).IsStrictlyAccretive) :
+    ∀ᶠ x in 𝓝 g, (b * x).IsStrictlyAccretive :=
+  ((continuous_const.matrix_mul continuous_id).tendsto g).eventually h.eventually_nhds
+
+end Matrix

@@ -9,12 +9,17 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 public import TauCeti.Geometry.Manifold.Cone
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Instances.Sphere.Stereographic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -45,6 +50,8 @@ charts of the sphere directly.
   (`TauCeti.coe_smul_puncturedSpace`), smoothly when its action on `V` is smooth.
 * `TauCeti.sphereProdRealDiffeomorph`: polar coordinates, the diffeomorphism
   `Sⁿ × ℝ ≃ V ∖ {0}`, `(u, t) ↦ exp t • u`.
+* `TauCeti.sphereProdRealDiffeomorphSphereWithoutPoles`: inverse stereographic projection of
+  scaled polar coordinates identifies the cylinder with the next-dimensional sphere minus two poles.
 * `TauCeti.radialPolarDiffeomorph`: positive-radius coordinates, the diffeomorphism
   `(0, ∞) × Sⁿ ≃ V ∖ {0}`, `(r, u) ↦ r • u`.
 * `TauCeti.radialCylinderEndDiffeomorph`: for `0 ≤ R`, the cylinder end with radius greater
@@ -53,6 +60,8 @@ charts of the sphere directly.
 ## Main results
 
 * `TauCeti.contMDiff_exp_smul_coe_sphere`: polar coordinates `(u, t) ↦ exp t • u` are smooth.
+* `TauCeti.coe_sphereProdRealDiffeomorphSphereWithoutPoles_neg`: negating both cylinder
+  coordinates gives the antipode on the punctured sphere.
 * `TauCeti.isLocalDiffeomorph_polar`: exponential polar coordinates are a local diffeomorphism of
   the cylinder into `V`.
 * `TauCeti.mvfderiv_smul_coe_sphere_apply`: the differential of `(u, t) ↦ f(t) u` sends `(v, a)`
@@ -173,6 +182,94 @@ theorem coe_sphereProdRealDiffeomorph_symm_apply_fst (v : puncturedSpace V) :
 theorem sphereProdRealDiffeomorph_symm_apply_snd (v : puncturedSpace V) :
     (sphereProdRealDiffeomorph (n := n) |>.symm v).2 = Real.log ‖(v : V)‖ :=
   (rfl)
+
+section SphereWithoutPoles
+
+open scoped TauCeti
+
+variable (k : ℕ) {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [Fact (finrank ℝ F = k + 1 + 1)]
+
+local notation "E" => EuclideanSpace ℝ (Fin (k + 1))
+local notation "S" => sphere (0 : E) 1
+local notation "S'" => sphere (0 : F) 1
+
+attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact
+
+/-- The round cylinder is diffeomorphic to the next-dimensional sphere with its two poles
+removed, by inverse stereographic projection of scaled polar coordinates. -/
+def sphereProdRealDiffeomorphSphereWithoutPoles (v : S') :
+    (S × ℝ) ≃ₘ^∞⟮(𝓡 k).prod 𝓘(ℝ), 𝓡 (k + 1)⟯ sphereWithoutPoles v :=
+  (sphereProdRealDiffeomorph.trans
+    (Diffeomorph.smul 𝓘(ℝ) 𝓘(ℝ, E) ∞ (Units.mk0 (2 : ℝ) two_ne_zero))).trans
+    (stereographicPuncturedDiffeomorph v).symm
+
+/-- The punctured-sphere cylinder chart projects its scaled radial coordinate from the pole. -/
+@[simp]
+theorem coe_sphereProdRealDiffeomorphSphereWithoutPoles_apply (v : S') (p : S × ℝ) :
+    (sphereProdRealDiffeomorphSphereWithoutPoles k v p : S') =
+      (stereographic' (k + 1) v).symm ((2 * Real.exp p.2) • (p.1 : E)) := by
+  simp [sphereProdRealDiffeomorphSphereWithoutPoles, Diffeomorph.coe_trans, Diffeomorph.smul_apply,
+    Units.smul_def, smul_smul]
+
+private theorem stereographic'_eq_scaled_cylinder_symm (v : S') (x : sphereWithoutPoles v) :
+    let p := (sphereProdRealDiffeomorphSphereWithoutPoles k v).symm x
+    stereographic' (k + 1) v (x : S') = (2 * Real.exp p.2) • (p.1 : E) := by
+  let p := (sphereProdRealDiffeomorphSphereWithoutPoles k v).symm x
+  have h := coe_sphereProdRealDiffeomorphSphereWithoutPoles_apply k v p
+  simp only [p, Diffeomorph.apply_symm_apply] at h
+  rw [h, (stereographic' (k + 1) v).right_inv (by simp)]
+
+private theorem norm_two_mul_exp_smul_coe_sphere (u : S) (t : ℝ) :
+    ‖(2 * Real.exp t) • (u : E)‖ = 2 * Real.exp t := by
+  rw [norm_smul_of_nonneg (by positivity : 0 ≤ 2 * Real.exp t),
+    norm_eq_of_mem_sphere u, mul_one]
+
+private theorem norm_stereographic'_eq_two_mul_exp_cylinder_symm (v : S')
+    (x : sphereWithoutPoles v) :
+    ‖stereographic' (k + 1) v (x : S')‖ =
+      2 * Real.exp ((sphereProdRealDiffeomorphSphereWithoutPoles k v).symm x).2 := by
+  rw [stereographic'_eq_scaled_cylinder_symm k v x, norm_two_mul_exp_smul_coe_sphere]
+
+/-- The sphere coordinate of the inverse chart is the normalized stereographic coordinate. -/
+@[simp]
+theorem coe_sphereProdRealDiffeomorphSphereWithoutPoles_symm_apply_fst (v : S')
+    (x : sphereWithoutPoles v) :
+    (((sphereProdRealDiffeomorphSphereWithoutPoles k v).symm x).1 : E) =
+      ‖stereographic' (k + 1) v (x : S')‖⁻¹ • stereographic' (k + 1) v (x : S') := by
+  let p := (sphereProdRealDiffeomorphSphereWithoutPoles k v).symm x
+  have hpos : 0 < 2 * Real.exp p.2 := by positivity
+  rw [norm_stereographic'_eq_two_mul_exp_cylinder_symm k v x,
+    stereographic'_eq_scaled_cylinder_symm k v x, smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
+
+/-- The real coordinate of the inverse chart is the logarithm of half the stereographic norm. -/
+@[simp]
+theorem sphereProdRealDiffeomorphSphereWithoutPoles_symm_apply_snd (v : S')
+    (x : sphereWithoutPoles v) :
+    ((sphereProdRealDiffeomorphSphereWithoutPoles k v).symm x).2 =
+      Real.log (‖stereographic' (k + 1) v (x : S')‖ / 2) := by
+  rw [norm_stereographic'_eq_two_mul_exp_cylinder_symm k v x,
+    mul_div_cancel_left₀ _ two_ne_zero, Real.log_exp]
+
+/-- Negating both cylinder coordinates gives the antipode of the corresponding point of the
+punctured sphere. -/
+theorem coe_sphereProdRealDiffeomorphSphereWithoutPoles_neg (v : S') (p : S × ℝ) :
+    (sphereProdRealDiffeomorphSphereWithoutPoles k v (-p.1, -p.2) : S') =
+      -(sphereProdRealDiffeomorphSphereWithoutPoles k v p : S') := by
+  have hpos : 0 < 2 * Real.exp p.2 := by positivity
+  have hscalar : 2 * Real.exp (-p.2) = 4 / (2 * Real.exp p.2) ^ 2 * (2 * Real.exp p.2) := by
+    rw [Real.exp_neg]
+    field_simp [(Real.exp_pos p.2).ne']
+    ring
+  have hcoord : (2 * Real.exp (-p.2)) • ((-p.1 : S) : E) =
+      -(4 / ‖(2 * Real.exp p.2) • (p.1 : E)‖ ^ 2) • ((2 * Real.exp p.2) • (p.1 : E)) := by
+    simp only [coe_neg_sphere, norm_two_mul_exp_smul_coe_sphere, smul_neg, smul_smul,
+      neg_mul, neg_smul, hscalar]
+  simp only [coe_sphereProdRealDiffeomorphSphereWithoutPoles_apply, hcoord]
+  exact stereographic'_symm_neg_inversion v
+    (smul_ne_zero hpos.ne' (ne_zero_of_mem_unit_sphere p.1))
+
+end SphereWithoutPoles
 
 section Exterior
 

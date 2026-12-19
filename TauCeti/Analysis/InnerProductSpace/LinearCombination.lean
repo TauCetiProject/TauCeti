@@ -21,9 +21,16 @@ and hence the same norms. This comparison applies in seminormed inner product sp
 useful for comparing realizations of a positive-definite kernel before constructing an isometry
 between their closed spans.
 
+A weighted sum of values `⟪v, x i⟫ + c` of an affine function is `⟪v, ∑ aᵢ xᵢ⟫ + c ∑ aᵢ`
+(`TauCeti.sum_mul_inner_add`).
+
 In a real inner product space, the squared norm of a linear combination `g = ∑ sᵢ aᵢ` is
 `∑ sᵢ ⟪g, aᵢ⟫` (`Finset.norm_sum_smul_sq`). So for nonnegative coefficients, `g` vanishes as soon
 as `∑ sᵢ ⟪g, aᵢ⟫² = 0` (`Finset.sum_smul_eq_zero_of_sum_mul_inner_sq_eq_zero`).
+
+For real points `p_k` at a common distance `d` from each other, the Gram kernel acts on
+sum-zero coefficient vectors as `d²/2` times the identity
+(`TauCeti.inner_sum_smul_sum_smul_of_norm_sub_eq`).
 -/
 
 public section
@@ -50,6 +57,13 @@ theorem inner_sum_smul_sum_smul (φ : ι → E) (ψ : κ → E) (s : Finset ι) 
       simp only [inner_smul_right, inner_smul_left, starRingEnd_apply]
       ac_rfl
 
+/-- A weighted sum of values of the affine function `z ↦ ⟪v, z⟫ + c`: it is the inner product of
+`v` with the weighted sum of the points, plus `c` times the sum of the weights. -/
+theorem sum_mul_inner_add (s : Finset ι) (a : ι → 𝕜) (x : ι → E) (v : E) (c : 𝕜) :
+    ∑ i ∈ s, a i * (⟪v, x i⟫_𝕜 + c) = ⟪v, ∑ i ∈ s, a i • x i⟫_𝕜 + c * ∑ i ∈ s, a i := by
+  simp only [mul_add, Finset.sum_add_distrib, inner_sum, inner_smul_right, ← Finset.sum_mul,
+    mul_comm c]
+
 /-- The inner product of two `Finsupp.linearCombination`s is a double sum over the coefficient
 supports, with the left coefficients conjugated by `star`. -/
 theorem inner_linearCombination_linearCombination (φ : ι → E) (ψ : κ → E)
@@ -58,6 +72,27 @@ theorem inner_linearCombination_linearCombination (φ : ι → E) (ψ : κ → E
       a.sum (fun i α ↦ b.sum fun j β ↦ star α * β * ⟪φ i, ψ j⟫_𝕜) := by
   simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using
     inner_sum_smul_sum_smul φ ψ a.support b.support a b
+
+/-- **Gram identity for equally spaced points.** If the points `p_k` are at common distance `d`
+from each other, then for coefficient vectors `z`, `w` summing to zero,
+`⟪Σ_k z_k p_k, Σ_l w_l p_l⟫ = (d² / 2) Σ_k z_k w_k`: on sum-zero vectors the Gram matrix
+`⟪p_k, p_l⟫` acts as `d²/2` times the identity. This specialises Mathlib's
+`inner_sum_smul_sum_smul_of_sum_eq_zero`. -/
+theorem inner_sum_smul_sum_smul_of_norm_sub_eq {F ι : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [Fintype ι] {p : ι → F} {d : ℝ}
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) {z w : ι → ℝ} (hz : ∑ k, z k = 0)
+    (hw : ∑ k, w k = 0) :
+    ⟪∑ k, z k • p k, ∑ l, w l • p l⟫_ℝ = d ^ 2 / 2 * ∑ k, z k * w k := by
+  classical
+  have hdist (k l : ι) : ‖p k - p l‖ * ‖p k - p l‖ = d ^ 2 - if k = l then d ^ 2 else 0 := by
+    by_cases hkl : k = l
+    · simp [hkl]
+    · simp [hp k l hkl, hkl, sq]
+  rw [inner_sum_smul_sum_smul_of_sum_eq_zero p hz p hw]
+  simp_rw [hdist, mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  simp_rw [← Finset.sum_mul, ← Finset.sum_mul_sum, hz, zero_mul]
+  ring
 
 end TauCeti
 

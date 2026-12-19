@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Basic
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
 
 /-!
 # The refined grading of the algebra of a matching
@@ -106,6 +106,8 @@ idempotents at the two ends (`TauCeti.MatchedGradingRefinement.grading_eq_mul_gr
   idempotents `I(s)` are homogeneous, products multiply gradings and the differential has degree
   `λ⁻¹`; a strand diagram lies in the part of its own refined grading only
   (`TauCeti.MatchedGradingRefinement.of_mem_gradedPart_iff`).
+* `TauCeti.MatchedGradingRefinement.matchedIdem_mul_mul_matchedIdem_mem_gradedPart`: cutting an
+  element of unrefined grading `g` down to `I(s) x I(t)` gives refined grading `ψ(s) g ψ(t)⁻¹`.
 * `TauCeti.MatchedGradingRefinement.nonempty`: grading refinement data exist.
 
 ## References
@@ -617,6 +619,32 @@ theorem matchedIdem_mem_gradedPart (s : Finset β) :
   refine Submodule.sum_mem _ fun S _ ↦ ?_
   rw [idem_def, ← ψ.grading_idOn S]
   exact ψ.of_mem_gradedPart _
+
+/-- **The idempotents refine the grading.** If `x` has grading `g` for the unrefined grading, then
+`I(s) x I(t)` has refined grading `ψ(s) g ψ(t)⁻¹`: the diagrams surviving the two idempotents start
+at a set of points over `s` and end at a set of points over `t`. -/
+theorem matchedIdem_mul_mul_matchedIdem_mem_gradedPart {g : StrandGradingGroup α}
+    {x : StrandsAlgebra R α} (hx : x ∈ StrandsAlgebra.gradedPart R g) (s t : Finset β) :
+    matchedIdem R M s * x * matchedIdem R M t ∈
+      ψ.gradedPart R (ψ.shift s * g * (ψ.shift t)⁻¹) := by
+  rw [StrandsAlgebra.gradedPart_eq_span] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨φ, rfl : φ.grading = g, rfl⟩ := hx
+    rw [matchedIdem_def, matchedIdem_def, Finset.sum_mul, Finset.sum_mul_sum]
+    refine Submodule.sum_mem _ fun S hS ↦ Submodule.sum_mem _ fun T hT ↦ ?_
+    rw [idem_mul_of]
+    split_ifs with hφS
+    · rw [of_mul_idem]
+      split_ifs with hφT
+      · rw [← (mem_filter.1 hS).2.1, ← (mem_filter.1 hT).2.1, hφS, ← hφT, ← ψ.grading_def]
+        exact ψ.of_mem_gradedPart _
+      · exact zero_mem _
+    · rw [zero_mul]
+      exact zero_mem _
+  | zero => rw [mul_zero, zero_mul]; exact zero_mem _
+  | add x x' _ _ hx hx' => rw [mul_add, add_mul]; exact add_mem hx hx'
+  | smul r x _ hx => rw [mul_smul_comm, smul_mul_assoc]; exact Submodule.smul_mem _ r hx
 
 end GradedPart
 

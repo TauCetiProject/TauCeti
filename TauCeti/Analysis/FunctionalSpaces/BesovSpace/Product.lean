@@ -60,6 +60,8 @@ The time-weighted product estimate lives in
   product is the limit of `S_M u · S_M v` in the tempered distributions, and is characterized by it.
 * `TauCeti.BesovSpace.exists_norm_smulL_apply_le`: the bound `‖u v‖ ≤ C ‖u‖ ‖v‖` with a constant
   depending only on the bump function and the regularities, not on the integrability exponents.
+* `TauCeti.BesovSpace.toDistr_smulL_of_toDistr_eq`: when `u` is an `L^{p₃}` function, `p₃ < ∞`,
+  and `v` an `L^{p₂}` function, the product `u v` is their pointwise product.
 * `TauCeti.BesovSpace.smulL_eq_paraproductNegCLM_add`: identifies `smulL` with
   `T_u^N v + T_v^N u + R_N(u, v)` for any admissible gap `N`.
 * Single-block (`toDistr_smulL_of_block_eq_zero`) and constant-`1` (`smulL_one_left`,
@@ -277,6 +279,30 @@ theorem exists_norm_smulL_apply_le (hα : α < 0) (hαβ : 0 < α + β) :
     fun {p₁ p₂ r q₁ q₂} _ _ _ _ _ _ u v ↦ by
       rw [smulL_apply]
       exact norm_smulAux_le hα hαβ u v⟩
+
+/-- **The product of two functions is their pointwise product.** Let `α < 0 < α + β`, let
+`u ∈ B^α_{p₁,q₁}` be represented by a function `f ∈ L^{p₃}` with `p₃ < ∞`, and let
+`v ∈ B^β_{p₂,q₂}` be represented by `g ∈ L^{p₂}`. If `1/r₀ = 1/p₃ + 1/p₂`, then the product
+`u v ∈ B^α_{r,q₁}` is the tempered distribution of the pointwise product `f g ∈ L^{r₀}`. -/
+theorem toDistr_smulL_of_toDistr_eq (r₀ : ℝ≥0∞) {p₃ : ℝ≥0∞} [Fact (1 ≤ p₃)] [Fact (1 ≤ r₀)]
+    [p₃.HolderTriple p₂ r₀] (hα : α < 0) (hαβ : 0 < α + β) (hp₃ : p₃ ≠ ∞)
+    {u : BesovSpace ℂ φ α p₁ q₁} {v : BesovSpace F φ β p₂ q₂}
+    {f : Lp ℂ p₃ (volume : Measure E)} {g : Lp F p₂ (volume : Measure E)}
+    (hf : u.toDistr = f) (hg : v.toDistr = g) :
+    (smulL r hα hαβ u v).toDistr = ((f • g : Lp F r₀ (volume : Measure E)) : 𝓢'(E, F)) := by
+  have hβ : 0 < β := by linarith
+  set f' := ofLpCLM ℂ φ p₃ f
+  have hlim := ((Lp.toTemperedDistributionCLM F volume r₀).continuous.tendsto _).comp
+    (Lp.tendsto_lpSMul (r := r₀) (tendsto_lowPass_of_toDistr_eq hp₃ (u := f')
+      (toDistr_ofLpCLM f)) (tendsto_lowPass hβ v))
+  have hvg : toLpCLM F φ p₂ q₂ hβ v =ᵐ[volume] g :=
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by rw [coe_toLpCLM, hg]
+  have hfu (M : ℕ) : f'.lowPass M =ᵐ[volume] u.lowPass M :=
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by
+      rw [coe_lowPass, coe_lowPass, toDistr_ofLpCLM, hf]
+  refine tendsto_nhds_unique (tendsto_lowPass_smul_lowPass hα hαβ u v) ?_
+  rw [← Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq (r := r₀) .rfl hvg]
+  exact hlim.congr fun M ↦ Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq (hfu M) .rfl
 
 section BonyDecomposition
 

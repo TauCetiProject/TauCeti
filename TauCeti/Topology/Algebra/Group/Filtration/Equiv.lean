@@ -41,6 +41,12 @@ def IsFiltered (F : GroupFiltration G) (F' : GroupFiltration H) (S : Set ℝ) (e
     Prop :=
   ∀ u ∈ S, (F u).map e.toMulEquiv.toMonoidHom = F' u
 
+/-- An isomorphism is filtered exactly when it maps each specified step onto its
+counterpart. -/
+theorem isFiltered_iff_map_eq {e : G ≃ₜ* H} :
+    IsFiltered F F' S e ↔ ∀ u ∈ S, (F u).map e.toMulEquiv.toMonoidHom = F' u :=
+  Iff.rfl
+
 /-- An isomorphism is filtered exactly when membership in each specified step is preserved
 and reflected. -/
 theorem isFiltered_iff {e : G ≃ₜ* H} :
@@ -137,6 +143,15 @@ def symm (e : FilteredEquiv F F' S) : FilteredEquiv F' F S :=
 theorem coe_symm (e : FilteredEquiv F F' S) : (e.symm : H ≃ₜ* G) = e.val.symm :=
   (rfl)
 
+/-- A composite of filtered isomorphisms carrying `N` onto `N'` and `N'` onto `N''` carries `N`
+onto `N''`. -/
+theorem map_trans_eq {N : Subgroup G} {N' : Subgroup H} {N'' : Subgroup K}
+    (e : FilteredEquiv F F' S) (f : FilteredEquiv F' F'' S)
+    (h : N.map e.val.toMulEquiv.toMonoidHom = N') (h' : N'.map f.val.toMulEquiv.toMonoidHom = N'') :
+    N.map (e.trans f).val.toMulEquiv.toMonoidHom = N'' := by
+  rw [← h', ← h, Subgroup.map_map]
+  exact congrArg (Subgroup.map · N) (MonoidHom.ext fun x ↦ by simp)
+
 /-- Conjugation by an element of the ambient group as a filtered isomorphism. -/
 def conj [SeparatelyContinuousMul G] (F : GroupFiltration G) (S : Set ℝ) (g : G) :
     FilteredEquiv F F S :=
@@ -146,6 +161,12 @@ def conj [SeparatelyContinuousMul G] (F : GroupFiltration G) (S : Set ℝ) (g : 
 theorem coe_conj [SeparatelyContinuousMul G] (g : G) :
     (conj F S g : G ≃ₜ* G) = ContinuousAut.conj g :=
   (rfl)
+
+/-- Conjugation carries every normal subgroup onto itself. -/
+theorem map_conj_eq [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal] (g : G) :
+    N.map (conj F S g).val.toMulEquiv.toMonoidHom = N :=
+  (congrArg (Subgroup.map · N) (MonoidHom.ext fun x ↦ by simp)).trans
+    (Subgroup.Normal.map_conj_eq N g)
 
 /-- Composition of filtered isomorphisms is associative. -/
 theorem trans_assoc (e : FilteredEquiv F F' S) (f : FilteredEquiv F' F'' S)

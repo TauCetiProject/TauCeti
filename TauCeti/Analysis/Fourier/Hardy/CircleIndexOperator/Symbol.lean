@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Hardy.CircleIndexOperator.Basic
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fredholm.FiniteRank
 
@@ -228,7 +228,7 @@ theorem fourierBasis_projection_Ioi_eq_diagonal_circleHardyProjectionSample
   have h := memℓp_circleHardyProjectionSample ρ
   rw [circleHardyProjectionSample_eq_indicator] at h
   rw [HilbertBasis.projection_eq_diagonal _ _ h]
-  exact congrArg _ (Subtype.ext (circleHardyProjectionSample_eq_indicator ρ).symm)
+  exact congrArg _ (lp.ext (circleHardyProjectionSample_eq_indicator ρ).symm)
 
 /-- At angular frequency `2πn` the full index symbol sends the character of index `n` to
 the next character for `n > 0` and fixes it for `n ≤ 0`. -/

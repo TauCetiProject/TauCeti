@@ -25,7 +25,7 @@ is the biproduct analogue of Mathlib's `CategoryTheory.Limits.CokernelCofork.isC
 For functors preserving zero morphisms, biproduct preservation is stable under composition
 and follows from preservation of products and coproducts of the same shape. The short complex
 of a mapped commutative square agrees with the mapped short complex through the canonical
-biproduct comparison.
+biproduct comparison, which is the identity on the first and last terms.
 
 In a category with zero morphisms, a zero object and binary biproducts give all finite biproducts
 (`TauCeti.hasFiniteBiproducts_of_hasBinaryBiproducts`), and a biproduct indexed by
@@ -49,7 +49,10 @@ biproduct over an empty index type is zero (`TauCeti.isZero_biproduct_of_isEmpty
 isomorphism between the points of two limit bicones of one family carries inclusions to inclusions
 (`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`). The point of a bilimit
 bicone is zero exactly when every summand is
-(`CategoryTheory.Limits.Bicone.IsBilimit.isZero_pt_iff`).
+(`CategoryTheory.Limits.Bicone.IsBilimit.isZero_pt_iff`). An object `P` is zero if the
+endomorphisms of `P ⊞ P` commute
+(`CategoryTheory.Limits.isZero_of_hasBinaryBiproduct_of_comp_comm`), since `fst ≫ inr` and
+`snd ≫ inl` commute only then.
 An additive functor which
 kills one summand of a binary biproduct inverts the projection onto the other
 (`CategoryTheory.Functor.isIso_map_biprod_fst_of_isZero`), and its comparison
@@ -112,6 +115,33 @@ noncomputable def shortComplexMapIso
       dsimp only [ShortComplex.map, CommSq.shortComplex, Functor.map_commSq]
       simpa only [Iso.refl_hom, Category.comp_id] using
         (biprod.mapBiprod_hom_desc F X Y h i))
+
+/-! The first and last components of `CommSq.shortComplexMapIso` are identities. -/
+
+section ShortComplexMapIso
+
+variable {C₁ : Type u} {D : Type u'} [Category.{v} C₁] [Preadditive C₁]
+  [Category.{w} D] [Preadditive D] {F : C₁ ⥤ D} [F.Additive]
+  {W X Y Z : C₁} {f : W ⟶ X} {g : W ⟶ Y} {h : X ⟶ Z} {i : Y ⟶ Z}
+  [HasBinaryBiproduct X Y] [HasBinaryBiproduct (F.obj X) (F.obj Y)] (sq : CommSq f g h i)
+
+@[simp]
+lemma shortComplexMapIso_hom_τ₁ : (sq.shortComplexMapIso (F := F)).hom.τ₁ = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMapIso_hom_τ₃ : (sq.shortComplexMapIso (F := F)).hom.τ₃ = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMapIso_inv_τ₁ : (sq.shortComplexMapIso (F := F)).inv.τ₁ = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMapIso_inv_τ₃ : (sq.shortComplexMapIso (F := F)).inv.τ₃ = 𝟙 _ :=
+  (rfl)
+
+end ShortComplexMapIso
 
 end CategoryTheory.CommSq
 
@@ -653,6 +683,16 @@ theorem Bicone.IsBilimit.isZero_pt_iff {J : Type w} {f : J → C} {b : Bicone f}
   ⟨fun h j ↦ (IsZero.iff_id_eq_zero _).2 <| (bicone_ι_π_self b j).symm.trans <| by
       rw [h.eq_of_src (b.π j) 0, comp_zero],
     fun h ↦ (IsZero.iff_id_eq_zero _).2 <| hb.isLimit.hom_ext fun j ↦ (h j.as).eq_of_tgt _ _⟩
+
+/-- If the endomorphisms of `P ⊞ P` commute, then `P` is zero. -/
+theorem isZero_of_hasBinaryBiproduct_of_comp_comm {P : C} [HasBinaryBiproduct P P]
+    (h : ∀ f g : P ⊞ P ⟶ P ⊞ P, f ≫ g = g ≫ f) : IsZero P := by
+  -- Commuting `fst ≫ inr` with `snd ≫ inl` gives `fst ≫ inl = snd ≫ inr`; then compose with
+  -- `inl` on the left and `fst` on the right.
+  have h₁ := h (biprod.fst ≫ biprod.inr) (biprod.snd ≫ biprod.inl)
+  simp only [Category.assoc, biprod.inr_snd_assoc, biprod.inl_fst_assoc] at h₁
+  rw [IsZero.iff_id_eq_zero]
+  simpa using congr(biprod.inl ≫ $h₁ ≫ biprod.fst)
 
 end CategoryTheory.Limits
 

@@ -63,7 +63,7 @@ namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
 
 /-- The generators of Lusztig's integral form: the divided powers `Eᵢ^(m)`, `Fᵢ^(m)` in
@@ -297,7 +297,7 @@ theorem counitAlgHom_toralBinomial_laurentParameter (y : Y) (c : ℤ) {m : ℕ}
       (kUnitsHom D (laurentParameter K) (.ofAdd y)) = 1 :=
     Units.ext (by simp)
   rw [toralBinomial_def, ← AlgHom.comp_apply, comp_laurentEval, hu,
-    laurentEval_one_toralBinomialPolynomial c hm]
+    laurentEval_one_toralBinomialPolynomial_laurentParameter c hm]
 
 /-- The counit maps `U_A` into the image of `ℤ[v, v⁻¹]`. -/
 theorem counitAlgHom_mem_range_of_mem_integralForm

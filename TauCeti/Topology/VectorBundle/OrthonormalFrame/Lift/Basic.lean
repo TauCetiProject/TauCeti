@@ -79,6 +79,9 @@ precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 * `TauCeti.OrthonormalFrameLift.frameAt_smul`: the frame of `p • g` is the frame of `p`
   precomposed with `ρ g`.
 * `TauCeti.OrthonormalFrameLift.Equiv.frameAt_toEquiv`: an equivalence of lifts keeps the frames.
+* `TauCeti.OrthonormalFrameLift.frameAt_pullback`, `TauCeti.OrthonormalFrameLift.frameAt_map`: the
+  frames of the pullback of a lift are its frames at the image point, and those of its transport
+  along `Φ` are its frames composed with `Φ`.
 * `TauCeti.OrthonormalFrameLift.finrank_fiber`, `TauCeti.OrthonormalFrameLift.finrank_model`:
   a bundle whose orthonormal frame bundle of rank `n` has a lift has fibres of dimension `n`.
 * `TauCeti.OrthonormalFrameLift.pullback_map`,
@@ -170,6 +173,14 @@ noncomputable def frameAt (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P
 theorem toFrame_mk (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) :
     s.toFrame ⟨x, p⟩ = ⟨x, s.frameAt p⟩ :=
   (s.exists_toFrame_eq_mk ⟨x, p⟩).choose_spec
+
+/-- A continuous local section `r` of the principal bundle of a lift has continuous frames
+`y ↦ s.frameAt (r y)`. -/
+theorem continuousOn_mk_frameAt (s : OrthonormalFrameLift F E n G ρ) {U : Set X}
+    {r : ∀ y, s.P y} (hr : ContinuousOn (fun y ↦ TotalSpace.mk' G y (r y)) U) :
+    ContinuousOn (fun y ↦
+      (⟨y, s.frameAt (r y)⟩ : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin n)))) U :=
+  (s.continuous_toFrame.comp_continuousOn hr).congr fun y _ ↦ (s.toFrame_mk (r y)).symm
 
 /-- **Equivariance of the frames**: the frame of `p • g` sends `v` to the frame of `p` applied to
 `ρ g v`. -/
@@ -527,6 +538,14 @@ theorem toFrame_pullback_mk (s : OrthonormalFrameLift F E n G ρ) (f : K) (y : Y
   exact Prod.ext ((s.pullback f).proj_toFrame ⟨y, p⟩)
     ((s.pullbackLift_toFrame_pullback f ⟨y, p⟩).trans h)
 
+/-- The frame of `E` at `f y` of a point of `P` is its frame in the pullback of the lift, read in
+the pullback fibre at `y`. -/
+@[simp]
+theorem frameAt_pullback (s : OrthonormalFrameLift F E n G ρ) (f : K) {y : Y} (p : s.P (f y)) :
+    (s.pullback f).frameAt (x := y) p = s.frameAt p :=
+  OrthonormalFrameBundle.mk_eq_mk_iff.1 (((s.pullback f).toFrame_mk (x := y) p).symm.trans
+    (s.toFrame_pullback_mk f y p (s.toFrame_mk p)))
+
 /-- The **pullback of an equivalence** of lifts along a continuous map: equivalences
 commute with pullback. -/
 noncomputable def Equiv.pullback {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (f : K) :
@@ -633,6 +652,17 @@ theorem map_P (s : OrthonormalFrameLift F E n G ρ) : (s.map Φ hΦ).P = s.P :=
 theorem toFrame_map (s : OrthonormalFrameLift F E n G ρ) (p : TotalSpace G s.P) :
     (s.map Φ hΦ).toFrame p = OrthonormalFrameBundle.map Φ (s.toFrame p) :=
   rfl
+
+/-- The frame of `E' x` at a point of the transported lift is its frame of `E x` in `s`, composed
+with `Φ x`. -/
+@[simp]
+theorem frameAt_map (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) :
+    (s.map Φ hΦ).frameAt p = (s.frameAt p).trans (Φ x) :=
+  OrthonormalFrameBundle.mk_eq_mk_iff.1 (by
+    -- Both sides are the frame of `⟨x, p⟩`: in `s.map Φ hΦ`, and in `s` composed with `Φ`.
+    rw [← OrthonormalFrameBundle.map_mk (F := F) (F' := F'), ← s.toFrame_mk,
+      ← toFrame_map (hΦ := hΦ)]
+    exact ((s.map Φ hΦ).toFrame_mk (x := x) p).symm)
 
 /-- Transport along the identity isometries is the identity. -/
 @[simp]

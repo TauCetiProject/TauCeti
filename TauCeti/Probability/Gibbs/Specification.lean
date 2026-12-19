@@ -9,9 +9,15 @@ public import TauCeti.Dynamics.SymbolicDynamics.Subshift
 public import TauCeti.MeasureTheory.Group.ErgodicExtreme
 public import Mathlib.Probability.Kernel.Proper
 public import TauCeti.Probability.Kernel.Invariance
+public import TauCeti.Probability.Gibbs.Quasilocal
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+import TauCeti.Data.Finset.Update
 import TauCeti.Dynamics.Ergodic.Action.Map
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.MarkovRandomField.Brook
+import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
 # Specifications and Gibbs measures on a subshift
@@ -30,6 +36,11 @@ configuration `ω` outside `Λ`. Formally:
 * the family is consistent: `γ_Λ ∘ₖ γ_Δ = γ_Δ` for `Λ ⊆ Δ`, that is, resampling `Δ` and then
   `Λ` is resampling `Δ`.
 
+The finite-region kernels on the full shift are finite sums of point masses
+(`Specification.kernel_eq_sum_updateFinset`). Positive single-site kernels determine the
+specification (`Specification.eq_of_kernel_singleton_eq`, Georgii, Comment (3.2)); this also
+provides the uniqueness step for positive homogeneous Markov specifications.
+
 A measure `μ` is Gibbs for `γ` (`TauCeti.Specification.IsGibbs`) when `μ.bind γ_Λ = μ` for every
 finite `Λ`. These are the DLR equations of statistical mechanics: for probability measures,
 `μ` is Gibbs iff each `γ_Λ (C | ·)` is a version of the conditional probability of `C` given the
@@ -45,10 +56,23 @@ set `TauCeti.MeasureTheory.invariantMeasuresOfMeasureUnivEq` of invariant probab
 An invariant measure on all configurations that is carried by `X` pulls back to an invariant
 measure on `X` of the same mass
 (`TauCeti.Subshift.comap_val_mem_invariantMeasuresOfMeasureUnivEq`).
+The kernels of the specifications built from finite-volume laws `ν ω` on the configurations are
+their pull-backs `ω ↦ (ν ω).comap Subtype.val` to a measurable subshift
+(`TauCeti.Subshift.comapValKernel`). Such a kernel is proper as soon as each `ν ω` is carried by
+the configurations equal to `ω` off `Λ` (`TauCeti.Subshift.isProper_comapValKernel`).
 For an equivariant specification the action of `Γ` preserves the Gibbs measures
 (`TauCeti.Specification.IsGibbs.map_smul`).
 A specification is quasilocal (`TauCeti.Specification.IsQuasilocal`) when the mass
-`γ_Λ (C | ω)` of every cylinder event `C` is a continuous function of `ω`.
+`γ_Λ (C | ω)` of every cylinder event `C` is a continuous function of `ω`. A specification on the
+full shift is uniformly quasilocal (`TauCeti.Specification.IsUniformlyQuasilocal`) when each such
+mass is a quasilocal function of `ω` (`TauCeti.IsQuasilocalFun`): it is determined up to `ε` by
+the spins of `ω` in a finite set. Whether a specification is uniformly quasilocal does not depend
+on the topology of the spin space, which is needed only to form the full shift. Over a discrete
+spin space a uniformly quasilocal specification is quasilocal
+(`TauCeti.Specification.IsUniformlyQuasilocal.isQuasilocal`), and over a finite discrete spin
+space the two notions agree (`TauCeti.Specification.isUniformlyQuasilocal_iff_isQuasilocal`), by
+compactness of the configuration space. This is Georgii's quasilocality of a specification,
+Definition (2.23), read on cylinder events.
 Reweighting a Gibbs measure by a density measurable for every exterior σ-algebra, such as a
 tail-measurable density, gives a Gibbs measure (`TauCeti.Specification.IsGibbs.withDensity`);
 this is the step of the face property of invariant Gibbs measures that involves the
@@ -89,6 +113,73 @@ theorem Subshift.comap_val_mem_invariantMeasuresOfMeasureUnivEq [OpensMeasurable
     exact hinv
   · rw [hemb.comap_apply, image_univ, Subtype.range_coe_subtype, ← huniv]
     exact measure_congr (ae_eq_univ.2 (ae_iff.1 hX))
+
+namespace Subshift
+
+variable {X : Subshift Γ I S}
+
+variable (X) in
+/-- The kernel on a measurable subshift `X` that pulls a family `ν ω` of measures on the
+configurations back to `X`, `ω ↦ (ν ω).comap Subtype.val`, built with `Kernel.comapRight`. It is
+measurable for the exterior σ-algebra of `Λ` as soon as each mass `ν ω (A)` of a measurable set
+is. The kernels of the specifications built from finite-volume laws are of this form. -/
+noncomputable def comapValKernel (hX : MeasurableSet (X : Set (I → S))) (Λ : Set I)
+    (ν : (I → S) → Measure (I → S))
+    (hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A) :
+    Kernel[X.exterior Λ] X X :=
+  Kernel.comapRight (@Kernel.mk _ _ (X.exterior Λ) _ (fun ω ↦ ν ω.val) <|
+    Measure.measurable_of_measurable_coe (mβ := X.exterior Λ) _ hν) (.subtypeVal hX)
+
+variable {hX : MeasurableSet (X : Set (I → S))} {Λ : Set I} {ν : (I → S) → Measure (I → S)}
+  {hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A}
+
+/-- The measure `X.comapValKernel hX Λ ν hν ω` is the pull-back of `ν ω` to `X`. -/
+theorem comapValKernel_apply_eq_comap (ω : X) :
+    X.comapValKernel hX Λ ν hν ω = (ν ω.val).comap Subtype.val :=
+  (rfl)
+
+/-- The kernel `X.comapValKernel hX Λ ν hν` gives a set `C ⊆ X` the `ν ω`-mass of its image. -/
+@[simp]
+theorem comapValKernel_apply (ω : X) (C : Set X) :
+    X.comapValKernel hX Λ ν hν ω C = ν ω.val (Subtype.val '' C) :=
+  (MeasurableEmbedding.subtypeVal hX).comap_apply _ _
+
+/-- If `ν ω` is carried by `X`, pushing the measure `X.comapValKernel hX Λ ν hν ω` forward along
+the inclusion of `X` into the configurations gives `ν ω` back. -/
+theorem map_val_comapValKernel {ω : X} (hω : ∀ᵐ x ∂ν ω.val, x ∈ X) :
+    (X.comapValKernel hX Λ ν hν ω).map Subtype.val = ν ω.val := by
+  have hemb : MeasurableEmbedding (Subtype.val : X → I → S) := .subtypeVal hX
+  rw [comapValKernel_apply_eq_comap, hemb.map_comap, Subtype.range_coe,
+    Measure.restrict_eq_self_of_ae_mem hω]
+
+/-- If `ν ω` is carried by `X`, integrating against `X.comapValKernel hX Λ ν hν ω` is integrating
+against `ν ω`. -/
+theorem lintegral_comapValKernel {ω : X} (hω : ∀ᵐ x ∂ν ω.val, x ∈ X) (f : (I → S) → ℝ≥0∞) :
+    ∫⁻ x, f x.val ∂X.comapValKernel hX Λ ν hν ω = ∫⁻ x, f x ∂ν ω.val := by
+  have hemb : MeasurableEmbedding (Subtype.val : X → I → S) := .subtypeVal hX
+  rw [← map_val_comapValKernel (hX := hX) (hν := hν) hω, hemb.lintegral_map]
+
+/-- **Properness of a pulled-back kernel.** If each `ν ω` is carried by the configurations equal to
+`ω` off `Λ`, the kernel `X.comapValKernel hX Λ ν hν` is proper: an exterior event of `Λ` holds
+`ν ω`-almost surely when it holds for `ω`, and fails `ν ω`-almost surely otherwise. -/
+theorem isProper_comapValKernel (h : ∀ ω : X, ν ω.val {x | ∀ i ∉ Λ, x i = ω.val i}ᶜ = 0) :
+    (X.comapValKernel hX Λ ν hν).IsProper := by
+  refine (Kernel.isProper_iff_inter_eq_indicator_mul (X.exterior_le Λ)).2 fun A _ B hB ω ↦ ?_
+  rw [exterior_def, MeasurableSpace.measurableSet_comap] at hB
+  obtain ⟨B, hB, rfl⟩ := hB
+  have hdep := hB.dependsOn_of_cylinderEvents
+  have hmem {x : I → S} (hx : ∀ i ∉ Λ, x i = ω.val i) : (x ∈ B) = (ω.val ∈ B) :=
+    hdep fun i hi ↦ hx i hi
+  rw [comapValKernel_apply, comapValKernel_apply, image_inter_preimage]
+  by_cases hωB : ω.val ∈ B
+  · rw [indicator_of_mem (mem_preimage.2 hωB), Pi.one_apply, one_mul]
+    have hsub : {x : I → S | ∀ i ∉ Λ, x i = ω.val i} ⊆ B := fun x hx ↦ hmem hx ▸ hωB
+    exact measure_inter_conull (measure_mono_null (compl_subset_compl.2 hsub) (h ω))
+  · rw [indicator_of_notMem (mt mem_preimage.1 hωB), zero_mul]
+    have hsub : B ⊆ {x : I → S | ∀ i ∉ Λ, x i = ω.val i}ᶜ := fun x hxB hx ↦ hωB (hmem hx ▸ hxB)
+    exact measure_mono_null (inter_subset_right.trans hsub) (h ω)
+
+end Subshift
 
 /-- A specification on a subshift `X`: a family, indexed by the finite sets `Λ`, of Markov kernels
 `γ_Λ` measurable for the exterior σ-algebra `𝓕_{Λᶜ}` on the source, each proper, and consistent:
@@ -131,6 +222,18 @@ theorem measurable_kernel_apply (Λ : Finset I) {C : Set X} (hC : MeasurableSet 
     Measurable fun ω => γ.kernel Λ ω C :=
   ((γ.kernel Λ).measurable_coe hC).mono (X.exterior_le Λ) le_rfl
 
+/-- The kernel `γ_Λ (· | ω)` of a specification depends only on the boundary condition `ω` off
+`Λ`. -/
+theorem kernel_eq_of_forall_notMem_eq (Λ : Finset I) {ω ω' : X}
+    (h : ∀ k ∉ Λ, ω.val k = ω'.val k) : γ.kernel Λ ω = γ.kernel Λ ω' := by
+  ext C hC
+  -- Name the event mass before rewriting the source σ-algebra of its measurability proof.
+  let F : X → ℝ≥0∞ := fun x ↦ γ.kernel Λ x C
+  have hm : Measurable[X.exterior (Λ : Set I)] F := (γ.kernel Λ).measurable_coe hC
+  rw [Subshift.exterior_def, TauCeti.MeasureTheory.cylinderEvents_eq_comap_domRestrict,
+    MeasurableSpace.comap_comp] at hm
+  exact hm.factorsThrough (a := ω) (b := ω') (funext fun k ↦ h k.val k.property)
+
 /-- Properness of the kernels of a specification. -/
 theorem kernel_apply_inter (Λ : Finset I) {C B : Set X} (hC : MeasurableSet C)
     (hB : MeasurableSet[X.exterior Λ] B) (ω : X) :
@@ -143,6 +246,162 @@ theorem kernel_apply_of_measurableSet_exterior (Λ : Finset I) {B : Set X}
     (hB : MeasurableSet[X.exterior Λ] B) (ω : X) : γ.kernel Λ ω B = B.indicator 1 ω := by
   simpa using γ.kernel_apply_inter Λ MeasurableSet.univ hB ω
 
+/-- The single-site kernel at `y` gives `{x}` the mass of the spin `x.val i` at `x` if
+`y` agrees with `x` off `i`, and zero otherwise. -/
+theorem kernel_singleton_apply_singleton [Countable I] [MeasurableSingletonClass S] (i : I)
+    (y x : X) :
+    γ.kernel {i} y {x} =
+      {σ : X | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}.indicator
+        (fun _ ↦ γ.kernel {i} x {σ | σ.val i = x.val i}) y := by
+  set B : Set X := {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}
+  have hB : MeasurableSet[X.exterior ({i} : Finset I)] B :=
+    Subshift.measurableSet_exterior_setOf_forall_notMem_eq _ x.val
+  rw [Subshift.singleton_eq_inter_setOf_notMem_eq x i,
+    γ.kernel_apply_inter _ (Subshift.measurableSet_setOf_apply_eq i _) hB]
+  by_cases hy : y ∈ B
+  · rw [indicator_of_mem hy, indicator_of_mem hy, Pi.one_apply, one_mul,
+      γ.kernel_eq_of_forall_notMem_eq {i} hy]
+  · rw [indicator_of_notMem hy, indicator_of_notMem hy, zero_mul]
+
+/-- **The single-site equations of a specification.** For `i ∈ Λ`, consistency gives
+`γ_Λ ({x} | ω) = γ_{{i}} (σ_i = x_i | x) γ_Λ (σ = x off i | ω)`. -/
+theorem kernel_apply_singleton_eq_mul [Countable I] [MeasurableSingletonClass S]
+    {Λ : Finset I} {i : I} (hi : i ∈ Λ) (ω x : X) :
+    γ.kernel Λ ω {x} = γ.kernel {i} x {σ | σ.val i = x.val i} *
+      γ.kernel Λ ω {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
+  have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq (X := X)
+    ({i} : Finset I) x.val
+  simp only [Finset.mem_coe] at hB
+  have hcomp := DFunLike.congr_fun (γ.comp_eq (Finset.singleton_subset_iff.2 hi)) ω
+  conv_lhs => rw [← hcomp, Kernel.comp_apply' _ _ _ (measurableSet_singleton x)]
+  simp only [Kernel.comap_apply, id_eq, γ.kernel_singleton_apply_singleton]
+  rw [lintegral_indicator_const ((Subshift.exterior_le _ _) hB)]
+
+section SingleSite
+
+variable [Countable I] [DiscreteMeasurableSpace S]
+  (γ : Specification (⊤ : Subshift Γ I S))
+
+/-- **A kernel of a specification over a finite spin space.** The kernel `γ_Λ (· | ω)` is
+carried by the finitely many configurations that agree with `ω` off `Λ`. -/
+theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S] (Λ : Finset I)
+    (ω : (⊤ : Subshift Γ I S)) :
+    γ.kernel Λ ω = ∑ ζ : Λ → S,
+      γ.kernel Λ ω {⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩} •
+        Measure.dirac (⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ :
+          (⊤ : Subshift Γ I S)) := by
+  set x : (Λ → S) → (⊤ : Subshift Γ I S) :=
+    fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ with hx
+  set B : Set (⊤ : Subshift Γ I S) := {η | ∀ k ∉ Λ, η.val k = ω.val k}
+  have hB : MeasurableSet[Subshift.exterior (⊤ : Subshift Γ I S) Λ] B :=
+    Subshift.measurableSet_exterior_setOf_forall_notMem_eq _ ω.val
+  have hBx : B = ⋃ ζ, {x ζ} := by
+    ext η
+    simp only [B, mem_ofPred_eq, mem_iUnion, mem_singleton_iff]
+    refine ⟨fun h ↦ ⟨Λ.restrict η.val,
+      Subtype.ext (Function.updateFinset_restrict_of_eqOn_compl h).symm⟩, ?_⟩
+    rintro ⟨ζ, rfl⟩ k hk
+    simp [hx, hk]
+  have hinj : Function.Injective x := fun ζ ζ' h ↦ by
+    simpa [hx, Function.restrict_updateFinset] using
+      congrArg (fun η : (⊤ : Subshift Γ I S) ↦ Λ.restrict η.val) h
+  ext C hC
+  rw [sum_apply]
+  have hκB : γ.kernel Λ ω C = γ.kernel Λ ω (C ∩ B) := by
+    rw [γ.kernel_apply_inter _ hC hB]
+    simp [B]
+  have hdisj : Pairwise (Function.onFun Disjoint fun ζ ↦ C ∩ {x ζ}) := fun ζ ζ' h ↦
+    Disjoint.mono inter_subset_right inter_subset_right
+      (disjoint_singleton.2 fun h' ↦ h (hinj h'))
+  rw [hκB, hBx, inter_iUnion, measure_iUnion hdisj fun ζ ↦ hC.inter (measurableSet_singleton _),
+    tsum_fintype]
+  refine Finset.sum_congr rfl fun ζ _ ↦ ?_
+  rw [smul_apply, Measure.dirac_apply' _ hC, smul_eq_mul]
+  -- The Dirac term still contains the explicit updateFinset configuration; name it `x ζ`.
+  change γ.kernel Λ ω (C ∩ {x ζ}) = γ.kernel Λ ω {x ζ} * C.indicator 1 (x ζ)
+  by_cases hζ : x ζ ∈ C
+  · simp [hζ]
+  · simp [hζ, inter_singleton_eq_empty.2 hζ]
+
+/-- **A positive specification is determined by its single-site kernels.** Over a finite spin
+space, two specifications on the full shift with the same single-site kernels, which give
+positive mass to every event `σ_i = s`, are equal (Georgii, Comment (3.2)). -/
+theorem eq_of_kernel_singleton_eq [Finite S] {γ γ' : Specification (⊤ : Subshift Γ I S)}
+    (h : ∀ i, γ.kernel {i} = γ'.kernel {i})
+    (hpos : ∀ i ω s, γ.kernel {i} ω {σ | σ.val i = s} ≠ 0) : γ = γ' := by
+  classical
+  have := Fintype.ofFinite S
+  ext Λ ω : 2
+  set x : (Λ → S) → (⊤ : Subshift Γ I S) :=
+    fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ with hx
+  set B : Λ → (Λ → S) → Set (⊤ : Subshift Γ I S) :=
+    fun i ζ ↦ {σ | ∀ k ∉ ({i.val} : Finset I), σ.val k = (x ζ).val k}
+  have hB (i : Λ) (ζ : Λ → S) (s : S) : B i (Function.update ζ i s) = B i ζ := by
+    ext σ
+    refine forall₂_congr fun k hk ↦ ?_
+    have hki : k ≠ i.val := by simpa using hk
+    by_cases hkΛ : k ∈ Λ
+    · have : (⟨k, hkΛ⟩ : Λ) ≠ i := fun h ↦ hki (congrArg Subtype.val h)
+      simp [hx, hkΛ, Function.update_of_ne this]
+    · simp [hx, hkΛ]
+  have hsum (ν : Specification (⊤ : Subshift Γ I S)) : ∑ ζ, ν.kernel Λ ω {x ζ} = 1 := by
+    have := congrArg (· univ) (ν.kernel_eq_sum_updateFinset Λ ω)
+    simpa [sum_apply, smul_apply] using this.symm
+  let π (ν : Specification (⊤ : Subshift Γ I S)) (ζ : Λ → S) := (ν.kernel Λ ω {x ζ}).toNNReal
+  have hπ (ν : Specification (⊤ : Subshift Γ I S)) (ζ : Λ → S) :
+      (π ν ζ : ℝ≥0∞) = ν.kernel Λ ω {x ζ} := ENNReal.coe_toNNReal (measure_ne_top _ _)
+  have hmass (ν : Specification (⊤ : Subshift Γ I S)) : ∑' ζ, (π ν ζ : ℝ≥0∞) = 1 := by
+    simp only [tsum_fintype, hπ, hsum]
+  let q (i : Λ) (ζ : Λ → S) := γ.kernel {i.val} (x ζ) {σ | σ.val i = (x ζ).val i}
+  have hcond (ν : Specification (⊤ : Subshift Γ I S)) (he : ∀ i, γ.kernel {i} = ν.kernel {i}) :
+      (∀ ζ, π ν ζ ≠ 0) ∧ ∀ (i : Λ) ζ s,
+        fullConditional (fun _ ↦ Measure.count) (π ν) i ζ s =
+          q i (Function.update ζ i s) / ∑ t, q i (Function.update ζ i t) := by
+    have hw (i : Λ) (ζ : Λ → S) : ν.kernel Λ ω {x ζ} = q i ζ * ν.kernel Λ ω (B i ζ) := by
+      simpa only [q, he] using ν.kernel_apply_singleton_eq_mul i.property ω (x ζ)
+    -- The zero set is invariant under single-site updates, so total mass one makes it empty.
+    have hn (ζ : Λ → S) : ν.kernel Λ ω {x ζ} ≠ 0 := by
+      obtain ⟨η, -, hη⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum ν ▸ one_ne_zero)
+      have hq (i : Λ) (ξ : Λ → S) : q i ξ ≠ 0 := hpos _ _ _
+      have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ξ ↦ ν.kernel Λ ω {x ξ} = 0)
+        (fun ξ i s ↦ by simp only [hw i, mul_eq_zero, hq, false_or, hB]) ζ η
+      -- Transport a zero at ζ to the positive atom η using the equality of propositions.
+      exact fun hz ↦ hη ((iff_of_eq hc).mp hz)
+    refine ⟨fun ζ ↦ ENNReal.coe_ne_zero.mp (by rw [hπ]; exact hn ζ), ?_⟩
+    intro i ζ s
+    have hb := right_ne_zero_of_mul (hw i ζ ▸ hn ζ)
+    simp only [fullConditional_def, siteNormalizer_count, tsum_fintype, hπ, hw i, hB,
+      ← Finset.sum_mul, ENNReal.mul_div_mul_right _ _ hb (measure_ne_top _ _)]
+  obtain ⟨hp, hc⟩ := hcond γ (fun _ ↦ rfl)
+  have hw := eq_of_fullConditional_eq_of_satisfiesPositivity (satisfiesPositivity_of_ne_zero hp)
+    ((hmass γ).trans (hmass γ').symm) (by rw [hmass]; exact ENNReal.one_ne_top)
+    (fun i ζ ↦ funext fun s ↦ (hc i ζ s).trans ((hcond γ' h).2 i ζ s).symm)
+  rw [γ.kernel_eq_sum_updateFinset, γ'.kernel_eq_sum_updateFinset]
+  exact Finset.sum_congr rfl fun ζ _ ↦ by rw [← hπ, ← hπ γ', hw]
+
+/-- **The single-site kernel of a specification on the full shift.** The kernel `γ_{{i}} (· | ω)`
+is the law of the configuration obtained from `ω` by replacing its spin at `i` with a random spin
+`s`, of law `γ_{{i}} (σ_i = s | ω)`. -/
+theorem kernel_singleton_eq_sum [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ : Subshift Γ I S)) :
+    γ.kernel {i} ω = ∑ s : S, γ.kernel {i} ω {η | η.val i = s} •
+      Measure.dirac (⟨Function.update ω.val i s, Subshift.mem_top _⟩ : (⊤ : Subshift Γ I S)) := by
+  conv_lhs => rw [γ.kernel_eq_sum_updateFinset]
+  refine Fintype.sum_equiv (Equiv.funUnique ({i} : Finset I) S) _ _ fun ζ ↦ ?_
+  rw [Function.updateFinset_singleton]
+  have hζ : ζ ⟨i, Finset.mem_singleton_self i⟩ = ζ default :=
+    congrArg ζ (Subsingleton.elim _ _)
+  rw [hζ, Equiv.funUnique_apply]
+  congr 1
+  let x : (⊤ : Subshift Γ I S) := ⟨Function.update ω.val i (ζ default), Subshift.mem_top _⟩
+  have hω : ω ∈ {σ : (⊤ : Subshift Γ I S) | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
+    rw [Set.mem_ofPred_eq]
+    exact fun k hk ↦ (Function.update_of_ne (Finset.notMem_singleton.mp hk) _ _).symm
+  rw [γ.kernel_singleton_apply_singleton, indicator_of_mem hω,
+    ← γ.kernel_eq_of_forall_notMem_eq {i} hω]
+  simp
+
+end SingleSite
+
 /-- Consistency of a specification, for measures: resampling `Δ` and then `Λ ⊆ Δ` is
 resampling `Δ`. -/
 theorem bind_bind_kernel_of_subset {Λ Δ : Finset I} (h : Λ ⊆ Δ) (μ : Measure X) :
@@ -153,6 +412,12 @@ theorem bind_bind_kernel_of_subset {Λ Δ : Finset I} (h : Λ ⊆ Δ) (μ : Meas
   funext ω
   have := DFunLike.congr_fun (γ.comp_eq h) ω
   rwa [Kernel.comp_apply, Kernel.coe_comap, Function.comp_id] at this
+
+/-- Resampling a probability measure by a kernel of a specification gives a probability
+measure. -/
+instance (μ : Measure X) [IsProbabilityMeasure μ] (Λ : Finset I) :
+    IsProbabilityMeasure (μ.bind (γ.kernel Λ)) :=
+  ⟨by simp [Measure.bind_apply MeasurableSet.univ (γ.measurable_kernel Λ).aemeasurable]⟩
 
 /-- A measure `μ` is Gibbs for a specification `γ` when `μ.bind γ_Λ = μ` for every finite `Λ`:
 resampling any finite set according to `γ` leaves `μ` unchanged. -/
@@ -194,6 +459,14 @@ theorem IsGibbs.setLIntegral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {C B :
 theorem IsGibbs.lintegral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {C : Set X}
     (hC : MeasurableSet C) : ∫⁻ ω, γ.kernel Λ ω C ∂μ = μ C := by
   simpa using hμ.setLIntegral_kernel Λ hC (@MeasurableSet.univ _ (X.exterior Λ))
+
+/-- A Gibbs measure is preserved by integrating an integrable function against a kernel of the
+specification: `∫ (∫ h dγ_Λ (· | ω)) dμ(ω) = ∫ h dμ`. -/
+theorem IsGibbs.integral_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ}
+    (hh : Integrable h μ) :
+    ∫ ω, ∫ η, h η ∂(γ.kernel Λ ω) ∂μ = ∫ ω, h ω ∂μ := by
+  rw [← hμ.bind_kernel Λ] at hh
+  rw [← Measure.integral_bind (γ.measurable_kernel Λ).aemeasurable hh, hμ.bind_kernel Λ]
 
 /-- **The DLR equations on cylinder events.** A finite measure is Gibbs for `γ` iff
 `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` for every finite `Λ` and every measurable cylinder `C`. -/
@@ -374,6 +647,51 @@ theorem isQuasilocal_iff :
     γ.IsQuasilocal ↔ ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
       Continuous fun ω : X => γ.kernel Λ ω ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) :=
   Iff.rfl
+
+end Specification
+
+/-! ### Uniform quasilocality on the full shift -/
+
+namespace Specification
+
+variable (γ : Specification (⊤ : Subshift Γ I S))
+
+/-- A specification on the full shift is uniformly quasilocal when the mass `γ_Λ(C | ω)` of every
+measurable cylinder event `C` is a quasilocal function of the boundary condition `ω`. -/
+def IsUniformlyQuasilocal : Prop :=
+  ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
+    IsQuasilocalFun fun ω : I → S ↦
+      (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)).toReal
+
+variable {γ}
+
+theorem isUniformlyQuasilocal_iff :
+    γ.IsUniformlyQuasilocal ↔ ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
+      IsQuasilocalFun fun ω : I → S ↦
+        (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)).toReal :=
+  Iff.rfl
+
+/-- Over a discrete spin space, a uniformly quasilocal specification on the full shift is
+quasilocal: each quasilocal mass `γ_Λ(C | ω)` is continuous in `ω`. -/
+theorem IsUniformlyQuasilocal.isQuasilocal [DiscreteTopology S] (h : γ.IsUniformlyQuasilocal) :
+    γ.IsQuasilocal := by
+  refine isQuasilocal_iff.2 fun Λ s t ht ↦ ?_
+  -- the masses are finite, and `ω ↦ ⟨ω, _⟩` identifies the configurations with the full shift
+  have hc := ((isUniformlyQuasilocal_iff.1 h) Λ s t ht).continuous.comp
+    (continuous_subtypeVal (p := (· ∈ (⊤ : Subshift Γ I S))))
+  exact (ENNReal.continuous_ofReal.comp hc).congr fun ω ↦
+    ENNReal.ofReal_toReal (measure_ne_top _ _)
+
+/-- **Agreement with continuity.** Over a finite discrete spin space, a specification on the full
+shift is uniformly quasilocal if and only if it is quasilocal, that is, the mass `γ_Λ(C | ω)` of
+every measurable cylinder event `C` is continuous in `ω`. -/
+theorem isUniformlyQuasilocal_iff_isQuasilocal [Finite S] [DiscreteTopology S] :
+    γ.IsUniformlyQuasilocal ↔ γ.IsQuasilocal := by
+  refine ⟨IsUniformlyQuasilocal.isQuasilocal, fun h ↦ isUniformlyQuasilocal_iff.2
+    fun Λ s t ht ↦ Continuous.isQuasilocalFun ?_⟩
+  -- the masses are finite, and `ω ↦ ⟨ω, _⟩` identifies the configurations with the full shift
+  exact (ENNReal.continuousOn_toReal.comp_continuous (isQuasilocal_iff.1 h Λ s t ht)
+    fun _ ↦ measure_ne_top _ _).comp (continuous_id.subtype_mk Subshift.mem_top)
 
 end Specification
 

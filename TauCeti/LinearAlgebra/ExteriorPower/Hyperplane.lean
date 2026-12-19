@@ -10,7 +10,7 @@ public import TauCeti.InformationTheory.Coding.EuclideanDual
 public import TauCeti.LinearAlgebra.ExteriorPower.LinearForms
 
 import TauCeti.LinearAlgebra.Dual.Lemmas
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # Normal vectors and Plücker coordinates of hyperplanes

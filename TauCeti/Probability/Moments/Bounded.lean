@@ -6,23 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Basic
-import Mathlib.Analysis.Convex.Integral
+import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
-# Lower moment-generating-function bounds for bounded variables
+# Moment-generating-function bounds for bounded variables
 
-These are lower counterparts of Bernstein's upper MGF bounds. The integrated Taylor
+The first results are lower counterparts of Bernstein's upper MGF bounds. The integrated Taylor
 bound retains the mean and requires square integrability, an almost sure lower bound,
 and integrability of the exponential at a nonnegative tilt. For an almost everywhere
 measurable centred variable with an almost sure absolute bound, the exponential lower
 bound applies at every real tilt. Independence lifts it to finite sums.
+The last result is an upper bound: for a variable with values in `[0, 1]`, the moment generating
+function is at most that of a Bernoulli variable with the same mean.
 
 ## Main results
 
 * `MeasureTheory.MemLp.one_add_mul_le_mgf_of_neg_le`: the integrated Taylor lower bound.
 * `AEMeasurable.exp_le_mgf_of_abs_le`: the exponential lower bound for a centred bounded variable.
 * `ProbabilityTheory.iIndepFun.exp_le_mgf_sum_of_abs_le`: the bound for independent sums.
+* `TauCeti.Probability.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]`
+  under a measure of total mass at most `1`, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real
+  `t`.
 -/
 
 public section
@@ -85,9 +90,7 @@ theorem _root_.AEMeasurable.exp_le_mgf_of_abs_le [IsProbabilityMeasure μ] {X : 
   rcases lt_or_ge 1 (t * b) with htb | htb
   · -- For `1 < t b` the exponent is negative, while `E exp (t X) ≥ 1 + t E X = 1`.
     refine (exp_le_one_iff.2 (by nlinarith [mul_nonneg hv0 (sq_nonneg t)])).trans ?_
-    have hJ := convexOn_exp.map_integral_le continuous_exp.continuousOn isClosed_univ
-      (Filter.Eventually.of_forall fun _ ↦ Set.mem_univ _) (hXi.const_mul t) hexp
-    simpa only [mgf, integral_const_mul, hmean, mul_zero, exp_zero] using hJ
+    simpa only [hmean, mul_zero, exp_zero] using TauCeti.exp_mul_integral_le_mgf hXi hexp
   have hmgf := hL2.one_add_mul_le_mgf_of_neg_le
     (by filter_upwards [hb] with ω hω using (abs_le.1 hω).1) ht hexp
   simp only [hmean, mul_zero, add_zero] at hmgf
@@ -134,3 +137,35 @@ theorem iIndepFun.exp_le_mgf_sum_of_abs_le {ι : Type*} {X : ι → Ω → ℝ}
     fun i hi ↦ (hX i hi).exp_le_mgf_of_abs_le (hmean i hi) (hb i hi)
 
 end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+/-- For a variable `X` with values in `[0, 1]` almost surely under a measure of total mass at
+most `1`, the moment generating function is at most that of a Bernoulli variable with the same
+mean: `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`. No measurability is assumed: if `X` is
+not almost everywhere measurable, then both `E X` and `E exp (t X)` for `t ≠ 0` are `0`. -/
+theorem mgf_le_one_add_integral_mul_of_mem_Icc (hμ : μ Set.univ ≤ 1)
+    {X : Ω → ℝ} (h01 : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
+    mgf X μ t ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+  by_cases hX : AEMeasurable X μ
+  swap
+  · rcases eq_or_ne t 0 with rfl | ht
+    · simpa [mgf_zero'] using hreal
+    rw [mgf_undef fun h ↦ hX (aemeasurable_of_aemeasurable_exp_mul ht h.aemeasurable),
+      integral_undef fun h ↦ hX h.aemeasurable]
+    simp
+  have hint : Integrable X μ := .of_mem_Icc 0 1 hX h01
+  have hint' : Integrable (fun ω ↦ 1 + X ω * (exp t - 1)) μ :=
+    (integrable_const 1).add (hint.mul_const _)
+  calc mgf X μ t ≤ ∫ ω, 1 + X ω * (exp t - 1) ∂μ := by
+        rw [mgf]
+        exact integral_mono_ae (integrable_exp_mul_of_mem_Icc hX h01) hint'
+          (h01.mono fun ω hω ↦ by linarith [exp_mul_le_one_sub_mul hω t])
+    _ ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
+        rw [integral_add (integrable_const 1) (hint.mul_const _), integral_mul_const,
+          integral_const, smul_eq_mul, mul_one]
+        linarith
+
+end TauCeti.Probability

@@ -44,6 +44,7 @@ The measure is sigma-finite for every `α`.
 * `Polynomial.laguerreMeasure_eq_smul_gammaMeasure`: the comparison with the Gamma law.
 * `Polynomial.integral_laguerreMeasure`: integration against the Laguerre measure as a weighted
   integral over `Set.Ioi 0`.
+* `Polynomial.integral_smul_laguerreMeasure`: multiplying by `x` raises `α` by one.
 * `Polynomial.integral_rpow_laguerreMeasure`: the moments `∫ x ^ s = Γ(s + α + 1)`.
 * `Polynomial.laguerreMeasure_univ`: the total mass is `Γ(α + 1)`.
 * `Polynomial.isFiniteMeasure_laguerreMeasure_iff`: the measure is finite iff `-1 < α`.
@@ -93,6 +94,10 @@ theorem ae_pos_laguerreWeight (α : ℝ) :
     ∀ᵐ x ∂(volume.restrict (Ioi (0 : ℝ))), 0 < x ^ α * exp (-x) :=
   ae_restrict_of_forall_mem measurableSet_Ioi fun _ hx => mul_pos (rpow_pos_of_pos hx α) (exp_pos _)
 
+/-- The Laguerre measure is concentrated on `(0, ∞)`. -/
+theorem ae_mem_Ioi_laguerreMeasure (α : ℝ) : ∀ᵐ x ∂laguerreMeasure α, x ∈ Ioi (0 : ℝ) :=
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioi)
+
 /-- On the nonnegative half-line, the square root of the Laguerre weight is the factor
 `x ^ (α / 2) * exp (-x / 2)` used to pass from Laguerre polynomials to Laguerre functions. -/
 theorem sqrt_laguerreWeight {α x : ℝ} (hx : 0 ≤ x) :
@@ -117,6 +122,17 @@ theorem integrable_laguerreMeasure_iff {f : ℝ → E} :
       IntegrableOn (fun x => (x ^ α * exp (-x)) • f x) (Ioi 0) :=
   TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (aemeasurable_laguerreWeight α)
     ((ae_pos_laguerreWeight α).mono fun _ hx => hx.le)
+
+/-- Multiplying the integrand by `x` raises the parameter of the Laguerre measure by one:
+`∫ x • f x ∂(laguerreMeasure α) = ∫ f x ∂(laguerreMeasure (α + 1))`. No integrability is needed,
+since the two weighted integrands agree on `(0, ∞)`. -/
+theorem integral_smul_laguerreMeasure (f : ℝ → E) :
+    ∫ x, x • f x ∂laguerreMeasure α = ∫ x, f x ∂laguerreMeasure (α + 1) := by
+  rw [integral_laguerreMeasure, integral_laguerreMeasure]
+  refine setIntegral_congr_fun measurableSet_Ioi fun x hx => ?_
+  rw [smul_smul, rpow_add_one (mem_Ioi.1 hx).ne']
+  congr 1
+  ring
 
 /-! ### Moments -/
 

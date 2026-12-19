@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Translation
 public import TauCeti.Analysis.Sobolev.W1p.Zero
-public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Mollification on `W^{1,p}(ℝⁿ)`
@@ -104,8 +104,7 @@ theorem Sobolev1JetLp.value_normedBumpLp (hp : p ≠ ∞) (phi : ContDiffBump (0
     (J : Sobolev1JetLp mu ⊤ p) :
     Sobolev1JetLp.value (normedBumpLp hp phi (mu.restrict ((⊤ : Opens E) : Set E)) J) =
       normedBumpLp hp phi (mu.restrict ((⊤ : Opens E) : Set E)) (Sobolev1JetLp.value J) := by
-  rw [← Sobolev1JetLp.valueL_apply, ← Sobolev1JetLp.valueL_apply,
-    Sobolev1JetLp.valueL_eq_compLpL]
+  rw [Sobolev1JetLp.value_eq_compLpL]
   exact compLpL_normedBumpLp hp phi _ J
 
 /-- The gradient component of a mollified whole-space jet is the mollification of its gradient
@@ -114,8 +113,7 @@ theorem Sobolev1JetLp.gradient_normedBumpLp (hp : p ≠ ∞) (phi : ContDiffBump
     (J : Sobolev1JetLp mu ⊤ p) :
     Sobolev1JetLp.gradient (normedBumpLp hp phi (mu.restrict ((⊤ : Opens E) : Set E)) J) =
       normedBumpLp hp phi (mu.restrict ((⊤ : Opens E) : Set E)) (Sobolev1JetLp.gradient J) := by
-  rw [← Sobolev1JetLp.gradientL_apply, ← Sobolev1JetLp.gradientL_apply,
-    Sobolev1JetLp.gradientL_eq_compLpL]
+  rw [Sobolev1JetLp.gradient_eq_compLpL]
   exact compLpL_normedBumpLp hp phi _ J
 
 /-- The value of a mollified Sobolev function is the `Lᵖ` mollification of its value. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Height
+public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Topology.KrullDimension.Local
@@ -13,6 +14,9 @@ public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.RingTheory.Catenary
+import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
+import TauCeti.Order.KrullDimension
 import TauCeti.Topology.KrullDimension.ClosedCover
 
 /-!
@@ -36,14 +40,26 @@ Mathlib's `ringKrullDim_quotient_succ_le_of_nonZeroDivisor`, and the lower-bound
 counts by induction on the number of variables. In a noetherian ring Krull's principal ideal
 theorem gives the reverse inequality, so the height drops by exactly one.
 
-Quotienting by an ideal `q ≤ p` does not increase the height of the prime `p`. If `p` has finite
+In a noetherian Jacobson ring the drop characterizes such ideals: if `I` lies in a minimal prime
+`q`, a maximal ideal over `q` containing no other minimal prime has the same height before and
+after quotienting by `I`. So `I` lies in no minimal prime exactly when `ht (m / I) < ht m` for every
+maximal ideal `m ⊇ I`, the local form of the statement that `V(I)` contains no irreducible
+component of `Spec R`.
+
+Quotienting by an ideal `q ≤ p` does not increase the height of the prime `p`. More generally, for
+a prime `p` containing an ideal `I`, a chain of primes of `R ⧸ I` ending at the image of `p` pulls
+back to a chain of primes containing `I` and ending at `p`, so `ht I + ht (p / I) ≤ ht p`, and
+enlarging `I` does not increase the height of the image of `p`. Both extend to an arbitrary ideal
+`p ⊇ I` through its minimal primes. If `p` has finite
 height, a chain of primes of length `ht p` ending at `p` starts above some minimal prime `q`, and
 it lies in the interval `[q, p]` of `Spec R`, whose dimension is `ht (p ⧸ q)`; so the height of
 `p` is attained on an irreducible component of `Spec R` through `p`.
 
 The spectrum of a ring is pure-dimensional of dimension `d` exactly when every quotient by a
 minimal prime has Krull dimension `d`: the irreducible components are the closed subsets `V(P)`
-for minimal primes `P`. This gives a componentwise criterion using only quotient dimensions.
+for minimal primes `P`. This gives a componentwise criterion using only quotient dimensions. For
+an irreducible spectrum, for instance that of a domain, the criterion says that the ring has
+Krull dimension `d`.
 
 In a noetherian ring `R`, a point `p` of `Spec R` has an open neighbourhood avoiding the finitely
 many irreducible components `V(q)` not through `p`. That neighbourhood is covered by the closed
@@ -62,6 +78,8 @@ many.
   dimension at most that of any subset of `Spec R` containing `V(I) ∩ D(g)`.
 * `TauCeti.isPureDimensional_primeSpectrum_iff`: the spectrum is pure-dimensional exactly when
   every minimal-prime quotient has the prescribed dimension.
+* `TauCeti.isPureDimensional_primeSpectrum_iff_ringKrullDim_eq`: an irreducible spectrum is pure
+  of dimension `d` exactly when the ring has Krull dimension `d`.
 * `TauCeti.ringKrullDim_quotient_nilradical`: reduction preserves Krull dimension.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
@@ -71,10 +89,15 @@ many.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
 * `Ideal.height_map_quotientMk_add_one_le`: quotienting by an ideal contained in no minimal prime
   lowers the height of a prime containing it by at least one.
+* `Ideal.forall_isMaximal_height_map_quotientMk_lt_iff`: in a noetherian Jacobson ring, an ideal
+  `I` lies in no minimal prime exactly when `ht (m / I) < ht m` for every maximal ideal `m ⊇ I`.
 * `Ideal.height_map_quotientMk_span_singleton_add_one`: in a noetherian ring, quotienting by a
   non-zero-divisor in a prime `p` lowers the height of `p` by one.
 * `Ideal.height_map_quotientMk_le`: quotienting by an ideal contained in a prime `p` does not
   increase the height of `p`.
+* `Ideal.height_add_height_map_quotientMk_le`: `ht I + ht (p / I) ≤ ht p` for ideals `I ≤ p`.
+* `Ideal.height_map_quotientMk_le_height_map_quotientMk`: `ht (p / J) ≤ ht (p / I)` for ideals
+  `I ≤ J ≤ p`.
 * `Ideal.exists_mem_minimalPrimes_height_map_quotientMk_eq`: a prime `p` of finite height has the
   height of its image modulo some minimal prime `q ≤ p`.
 * `PrimeSpectrum.coheight_eq_ringKrullDim_quotient`: the coheight of a point `p` of `Spec R` is the
@@ -85,6 +108,8 @@ many.
   local Krull dimension of `Spec R` at `p` is at most the supremum of `dim (R ⧸ q)` over the
   minimal primes `q ≤ p`.
 * `Ideal.height_add_ringKrullDim_quotient_le`: `ht p + dim (R ⧸ p) ≤ dim R` for an ideal `p`.
+* `Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime`: in a unique factorization
+  domain, two relatively prime elements cut out a quotient of codimension at least two.
 * `Ideal.finite_setOf_le_and_mem`: in a noetherian ring, if `R ⧸ q` is a domain of
   dimension at most one, only finitely many primes contain `q` and a given `f ∉ q`.
 -/
@@ -140,6 +165,13 @@ theorem isPureDimensional_primeSpectrum_iff {d : ℕ} :
   simp_rw [isPureDimensional_iff, ← PrimeSpectrum.zeroLocus_minimalPrimes, Set.forall_mem_image,
     Function.comp_apply, Ideal.topologicalKrullDim_zeroLocus]
 
+/-- The spectrum of a domain, and more generally an irreducible spectrum, is pure of dimension `d`
+exactly when the ring has Krull dimension `d`. -/
+theorem isPureDimensional_primeSpectrum_iff_ringKrullDim_eq [IrreducibleSpace (PrimeSpectrum R)]
+    {d : ℕ} : IsPureDimensional d (PrimeSpectrum R) ↔ ringKrullDim R = d := by
+  rw [isPureDimensional_iff_topologicalKrullDim_eq,
+    PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
+
 variable (R)
 
 /-- Passing to the quotient by the nilradical preserves Krull dimension. -/
@@ -150,6 +182,15 @@ theorem ringKrullDim_quotient_nilradical :
   exact Order.krullDim_eq_of_orderIso OrderIso.Set.univ
 
 variable {R}
+
+/-- The Krull dimension of `R ⧸ I` is at most that of `R ⧸ J` whenever `V(I) ⊆ V(J)`, that is,
+whenever `J ≤ √I`. -/
+theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radical) :
+    ringKrullDim (R ⧸ I) ≤ ringKrullDim (R ⧸ J) := by
+  rw [ringKrullDim_quotient, ringKrullDim_quotient]
+  exact Order.krullDim_le_of_strictMono
+    (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h))
+      fun _ _ ↦ (Set.inclusion_lt_inclusion _).mpr
 
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
@@ -188,6 +229,22 @@ theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : 
     (mem_nonZeroDivisors_of_ne_zero ?_) ?_
   · rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   · rwa [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- In a local ring, a closed subset `V(J)` of `Spec R` of dimension less than one lies in the
+closed point: a prime of `V(J)` strictly below the maximal ideal would start a chain of length one
+in `V(J)`. -/
+theorem zeroLocus_subset_singleton_closedPoint_of_ringKrullDim_quotient_lt_one [IsLocalRing R]
+    {J : Ideal R} (h : ringKrullDim (R ⧸ J) < 1) :
+    PrimeSpectrum.zeroLocus (J : Set R) ⊆ {IsLocalRing.closedPoint R} := by
+  intro x hx
+  rw [Set.mem_singleton_iff]
+  refine PrimeSpectrum.ext (by_contra fun hne ↦ h.not_ge ?_)
+  have hlt : x.asIdeal < IsLocalRing.maximalIdeal R :=
+    lt_of_le_of_ne (IsLocalRing.le_maximalIdeal x.isPrime.ne_top) hne
+  exact (le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial).trans
+    ((ringKrullDim_quotient_add_one_le_of_lt hlt).trans
+      (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective
+        ((PrimeSpectrum.mem_zeroLocus _ _).mp hx))))
 
 end TauCeti
 
@@ -315,28 +372,63 @@ theorem height_map_quotientMk_span_singleton_add_one [IsNoetherianRing R] {r : R
   have hrP : r ∈ P := hP.1.2 hrp
   exact (iInf₂_le P hP).trans (height_le_height_add_one_of_mem hrP)
 
-/-- The prime case of `Ideal.height_map_quotientMk_le`: a chain of primes of `R ⧸ q` ending at the
-image of `p` pulls back to a chain ending at `p`. -/
-private theorem height_map_quotientMk_le_of_isPrime {p q : Ideal R} [p.IsPrime] (hqp : q ≤ p) :
-    (p.map (Quotient.mk q)).height ≤ p.height := by
-  have : (p.map (Quotient.mk q)).IsPrime := isPrime_map_quotientMk_of_isPrime hqp
-  let P : PrimeSpectrum (R ⧸ q) := ⟨_, this⟩
-  have hP : PrimeSpectrum.comap (Quotient.mk q) P = (⟨p, ‹_›⟩ : PrimeSpectrum R) :=
-    PrimeSpectrum.ext (comap_map_mk hqp)
-  calc (p.map (Quotient.mk q)).height = Order.height P := P.height_eq_orderHeight
-    _ ≤ Order.height (PrimeSpectrum.comap (Quotient.mk q) P) :=
-        Order.height_le_height_apply_of_strictMono _
-          (RingHom.strictMono_comap_of_surjective Quotient.mk_surjective) P
-    _ = p.height := by rw [hP]; exact (PrimeSpectrum.height_eq_orderHeight _).symm
+/-- The prime case of `Ideal.height_add_height_map_quotientMk_le`: a chain of primes of `R ⧸ I`
+ending at the image of `p` pulls back to a chain of primes containing `I` ending at `p`, whose first
+prime has height at least `ht I`. -/
+private theorem height_add_height_map_quotientMk_le_of_isPrime {I p : Ideal R} [p.IsPrime]
+    (hIp : I ≤ p) : I.height + (p.map (Quotient.mk I)).height ≤ p.height := by
+  have : (p.map (Quotient.mk I)).IsPrime := isPrime_map_quotientMk_of_isPrime hIp
+  let P : PrimeSpectrum (R ⧸ I) := ⟨_, this⟩
+  have hP : PrimeSpectrum.comap (Quotient.mk I) P = (⟨p, ‹_›⟩ : PrimeSpectrum R) :=
+    PrimeSpectrum.ext (comap_map_mk hIp)
+  have hmono : StrictMono (PrimeSpectrum.comap (Quotient.mk I)) :=
+    RingHom.strictMono_comap_of_surjective Quotient.mk_surjective
+  rw [P.height_eq_orderHeight, Order.height_eq_iSup_last_eq,
+    ENat.add_biSup' (p := fun s : LTSeries _ ↦ s.last = P) ⟨RelSeries.singleton _ P, rfl⟩]
+  refine iSup₂_le fun s hs ↦ ?_
+  -- The pulled-back chain `s'` starts at a prime containing `I` and ends at `p`.
+  let s' := s.map _ hmono
+  have hhead : I ≤ s'.head.asIdeal := by
+    simpa only [s', LTSeries.head_map, PrimeSpectrum.comap_asIdeal] using
+      mk_ker.ge.trans (ker_le_comap _)
+  calc I.height + s.length ≤ Order.height s'.head + s'.length := by
+        rw [← PrimeSpectrum.height_eq_orderHeight]
+        exact add_le_add (height_mono hhead) le_rfl
+    _ ≤ Order.height s'.last := Order.height_head_add_length_le_height_last s'
+    _ = p.height := by
+        rw [show s'.last = ⟨p, ‹_›⟩ by simp [s', hs, hP], ← PrimeSpectrum.height_eq_orderHeight]
 
-/-- Passing to the quotient by an ideal `q ≤ p` does not increase the height of the ideal `p`. -/
-theorem height_map_quotientMk_le {p q : Ideal R} (hqp : q ≤ p) :
-    (p.map (Quotient.mk q)).height ≤ p.height := by
+/-- **Heights add up to at most the height**: for ideals `I ≤ p`, `ht I + ht (p / I) ≤ ht p`, where
+`p / I` is the image of `p` in `R ⧸ I`. For a Cohen–Macaulay ring and a proper ideal `I`, equality
+holds for some maximal ideal `p` (`Ideal.exists_isMaximal_height_add_height_map_quotientMk_eq`). -/
+theorem height_add_height_map_quotientMk_le {I p : Ideal R} (hIp : I ≤ p) :
+    I.height + (p.map (Quotient.mk I)).height ≤ p.height := by
   rw [height_eq_inf_minimalPrimes p]
   refine le_iInf₂ fun P hP ↦ ?_
   have := hP.1.1
-  exact (height_mono (map_mono hP.1.2)).trans
-    (height_map_quotientMk_le_of_isPrime (hqp.trans hP.1.2))
+  exact (add_le_add_right (height_mono (map_mono hP.1.2)) _).trans
+    (height_add_height_map_quotientMk_le_of_isPrime (hIp.trans hP.1.2))
+
+/-- Passing to the quotient by an ideal `q ≤ p` does not increase the height of the ideal `p`. -/
+theorem height_map_quotientMk_le {p q : Ideal R} (hqp : q ≤ p) :
+    (p.map (Quotient.mk q)).height ≤ p.height :=
+  le_add_self.trans (height_add_height_map_quotientMk_le hqp)
+
+/-- Passing to the quotient by a larger ideal does not increase heights: for ideals `I ≤ J ≤ p`,
+`ht (p / J) ≤ ht (p / I)`, where `p / I` is the image of `p` in `R ⧸ I`. -/
+theorem height_map_quotientMk_le_height_map_quotientMk {I J p : Ideal R} (hIJ : I ≤ J)
+    (hJp : J ≤ p) : (p.map (Quotient.mk J)).height ≤ (p.map (Quotient.mk I)).height := by
+  -- View `R ⧸ J` as an `R ⧸ I`-algebra through the surjection `Quotient.factor hIJ`.
+  let := (Quotient.factor hIJ).toAlgebra
+  have hmono : StrictMono (PrimeSpectrum.comap (algebraMap (R ⧸ I) (R ⧸ J))) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact RingHom.strictMono_comap_of_surjective (Quotient.factor_surjective hIJ)
+  -- The image of `p` in `R ⧸ J` contracts to the image of `p` in `R ⧸ I`.
+  have hp : (p.map (Quotient.mk J)).under (R ⧸ I) = p.map (Quotient.mk I) := by
+    refine comap_injective_of_surjective _ (Quotient.mk_surjective (I := I)) ?_
+    rw [under_def, RingHom.algebraMap_toAlgebra, comap_comap, Quotient.factor_comp_mk,
+      comap_map_mk hJp, comap_map_mk (hIJ.trans hJp)]
+  exact hp ▸ height_le_height_under_of_strictMono hmono _
 
 /-- If the prime `p` has finite height, then some minimal prime `q ≤ p` satisfies
 `ht (p ⧸ q) = ht p`: the height of `p` is attained on an irreducible component of `Spec R`
@@ -357,6 +449,46 @@ theorem exists_mem_minimalPrimes_height_map_quotientMk_eq (p : Ideal R) [p.IsPri
       fun _ _ hij ↦ Subtype.mk_lt_mk.mpr (l.strictMono hij)
   rw [← hlen, ← WithBot.coe_le_coe, ← PrimeSpectrum.krullDim_Icc hQP]
   exact Order.LTSeries.length_le_krullDim l'
+
+/-- Quotienting by an ideal `I ≤ p` contained in no minimal prime of `R` strictly lowers the
+height of a proper ideal `p` of finite height: `ht (p / I) < ht p`. -/
+theorem height_map_quotientMk_lt {I p : Ideal R} (hp : p ≠ ⊤) [p.FiniteHeight] (hIp : I ≤ p)
+    (hI : ∀ q ∈ minimalPrimes R, ¬I ≤ q) : (p.map (Quotient.mk I)).height < p.height :=
+  (ENat.add_one_le_iff' (height_ne_top hp)).mp (height_map_quotientMk_add_one_le hIp hI)
+
+/-- In a noetherian Jacobson ring, every minimal prime `q` lies in a maximal ideal `m` whose
+height is not lowered by quotienting by any ideal `I ≤ q`: `ht (m / I) = ht m`. Such an `m` is
+any maximal ideal over `q` containing no other minimal prime, so that the height of `m` is attained
+on the irreducible component `V(q)` of `Spec R`. -/
+theorem exists_isMaximal_height_map_quotientMk_eq [IsJacobsonRing R] [IsNoetherianRing R]
+    {I q : Ideal R} (hq : q ∈ minimalPrimes R) (hIq : I ≤ q) :
+    ∃ m : Ideal R, m.IsMaximal ∧ q ≤ m ∧ (m.map (Quotient.mk I)).height = m.height := by
+  -- Some `g ∉ q` lies in every other minimal prime. Since `q` is the intersection of the maximal
+  -- ideals containing it, one of them avoids `g`.
+  obtain ⟨g, hgq, hg⟩ := exists_notMem_forall_le_of_mem_minimalPrimes ⊥
+    (minimalPrimes.finite_of_isNoetherianRing R) hq
+  obtain ⟨m, ⟨hqm, hm⟩, hgm⟩ : ∃ m ∈ {J : Ideal R | q ≤ J ∧ J.IsMaximal}, g ∉ m := by
+    by_contra! h
+    exact hgq ((IsJacobsonRing.out ‹_› hq.1.1.isRadical).le (mem_sInf.mpr h))
+  refine ⟨m, hm, hqm, (height_map_quotientMk_le (hIq.trans hqm)).antisymm ?_⟩
+  -- The height of `m` is attained modulo a minimal prime `q' ≤ m`, and `q ≤ q'` since `g ∉ q'`.
+  obtain ⟨q', hq', hq'm, heq⟩ := exists_mem_minimalPrimes_height_map_quotientMk_eq m
+  rw [← heq]
+  exact height_map_quotientMk_le_height_map_quotientMk
+    (hIq.trans (hg q' hq'.1.1 bot_le fun h ↦ hgm (hq'm h))) hq'm
+
+/-- In a noetherian Jacobson ring, an ideal `I` lies in no minimal prime exactly when quotienting
+by `I` strictly lowers the height of every maximal ideal `m ⊇ I`: `ht (m / I) < ht m`. Since
+`ht m = dim R_m` and `ht (m / I) = dim (R ⧸ I)_m`, this says that `V(I)` contains no irreducible
+component of `Spec R` exactly when, at each of its closed points, the local ring of `V(I)` has
+smaller dimension than that of `Spec R`. -/
+theorem forall_isMaximal_height_map_quotientMk_lt_iff [IsJacobsonRing R] [IsNoetherianRing R]
+    (I : Ideal R) :
+    (∀ m : Ideal R, m.IsMaximal → I ≤ m → (m.map (Quotient.mk I)).height < m.height) ↔
+      ∀ q ∈ minimalPrimes R, ¬I ≤ q := by
+  refine ⟨fun h q hq hIq ↦ ?_, fun h m hm hIm ↦ height_map_quotientMk_lt hm.ne_top hIm h⟩
+  obtain ⟨m, hm, hqm, heq⟩ := exists_isMaximal_height_map_quotientMk_eq hq hIq
+  exact (h m hm (hIq.trans hqm)).ne heq
 
 end Ideal
 
@@ -388,7 +520,7 @@ theorem exists_le_and_le_ringKrullDim_quotient {I : Ideal R} {n : ℕ}
   refine ⟨l.head.val, (mem_zeroLocus _ _).1 l.head.property, ?_⟩
   rw [← coheight_eq_ringKrullDim_quotient]
   exact WithBot.coe_le_coe.2 (Order.length_le_coheight_head.trans
-    (Order.coheight_le_coheight_apply_of_strictMono _ (Subtype.strictMono_coe _) _))
+    (Order.coheight_le_coheight_apply_of_strictMono _ (Subtype.val_strictMono _) _))
 
 open Topology TauCeti in
 /-- In a noetherian ring `R`, the local Krull dimension of `Spec R` at a point `p` is at most the
@@ -455,6 +587,20 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
         have : Nonempty (PrimeSpectrum R) := ⟨P⟩
         rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
         exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
+
+/-- **Two relatively prime elements cut out codimension at least two.** In a unique factorization
+domain `R`, relatively prime `x` and `y` satisfy `dim (R ⧸ (x, y)) + 2 ≤ dim R`. When `(x, y)` is
+the unit ideal the quotient is the zero ring, of dimension `⊥`. -/
+theorem ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime [IsDomain R]
+    [UniqueFactorizationMonoid R] {x y : R} (h : IsRelPrime x y) :
+    ringKrullDim (R ⧸ span {x, y}) + 2 ≤ ringKrullDim R :=
+  calc ringKrullDim (R ⧸ span {x, y}) + 2
+      ≤ ringKrullDim (R ⧸ span {x, y}) + (span {x, y}).height := by
+        gcongr
+        exact WithBot.coe_le_coe.mpr (two_le_height_span_pair_of_isRelPrime h)
+    _ ≤ ringKrullDim R := by
+        rw [add_comm]
+        exact height_add_ringKrullDim_quotient_le _
 
 /-- In a noetherian ring `R`, if `R ⧸ q` is a domain of dimension at most one, only finitely many
 primes contain both `q` and a given element `f ∉ q`: the quotient `R ⧸ (q + (f))` of `R ⧸ q` by a

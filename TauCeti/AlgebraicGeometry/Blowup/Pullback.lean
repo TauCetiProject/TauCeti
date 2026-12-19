@@ -37,7 +37,7 @@ morphism `Bl_{I.comap g} Z ⟶ Bl_I X` is therefore a closed immersion. This clo
 `Bl_I X`, the blowup of `Z` along the inverse image of the centre, is the *strict transform* of
 `Z` (Stacks Project, Definition 080D and Lemma 080E); its description as the scheme-theoretic
 closure of the inverse image of `Z ∖ V(I)` is in
-`TauCeti/AlgebraicGeometry/Blowup/StrictTransform.lean`.
+`TauCeti/AlgebraicGeometry/Blowup/StrictTransform/Basic.lean`.
 
 ## Main definitions
 
@@ -63,10 +63,14 @@ closure of the inverse image of `Z ∖ V(I)` is in
   `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMap`: for an open immersion `g`
   it is an open immersion, onto the preimage of the image of `g`
   (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`).
+* `AlgebraicGeometry.Scheme.IdealSheafData.blowupChartSpec`: the inclusion of the blowup
+  restricted to an affine open `f : Spec R ⟶ X`, expressed in the coordinates `R`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupLift`: an open immersion `g`
   along which the centre pulls back to an effective Cartier divisor lifts to an open immersion
   into `Bl_I X`, onto the preimage of the image of `g`
   (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupLift`).
+* `AlgebraicGeometry.Scheme.IdealSheafData.isClosedImmersion_blowupLift`: a closed immersion
+  along which the centre pulls back to an effective Cartier divisor lifts to a closed immersion.
 
 ## References
 
@@ -78,6 +82,10 @@ closure of the inverse image of `Z ∖ V(I)` is in
 * [The Stacks Project, Lemma 080E](https://stacks.math.columbia.edu/tag/080E): the strict
   transform of a closed subscheme is the blowup of that closed subscheme along the inverse image
   of the centre.
+* The closed-immersion lift comparison and restriction of the exceptional ideal are adapted from
+  [QPainleve, Blowup/StrictTransform/Basic](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Blowup/StrictTransform/Basic.lean)
+  and [Blowup/StrictTransform/RegularCurve](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Blowup/StrictTransform/RegularCurve.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -156,11 +164,12 @@ theorem blowupLift_blowupMap {T : Scheme.{u}} (f : T ⟶ X')
   I.eq_blowupLift hfg
     (by rw [Category.assoc, blowupMap_blowupToBase, blowupLift_blowupToBase_assoc])
 
-/-- The exceptional divisor of `Bl_I X` pulls back along the morphism of blowups to the exceptional
-divisor of `Bl_{I.comap g} X'`. -/
-theorem comap_comap_blowupMap :
-    (I.comap I.blowupToBase).comap (I.blowupMap g) =
-      (I.comap g).comap (I.comap g).blowupToBase := by
+/-- The inverse image of an ideal sheaf `J` of `X` in `Bl_I X` pulls back along the morphism of
+blowups to the inverse image of `J.comap g` in `Bl_{I.comap g} X'`. For `J = I`, the exceptional
+divisor of `Bl_I X` pulls back to the exceptional divisor of `Bl_{I.comap g} X'`. -/
+theorem comap_comap_blowupMap (J : X.IdealSheafData) :
+    (J.comap I.blowupToBase).comap (I.blowupMap g) =
+      (J.comap g).comap (I.comap g).blowupToBase := by
   rw [← comap_comp, blowupMap_blowupToBase, comap_comp]
 
 /-- The **comparison of blowups under base change**: the morphism
@@ -306,6 +315,82 @@ theorem opensRange_blowupMap [IsOpenImmersion g] :
   congr 1
   exact (I.blowupBaseChangeHom_snd g).symm
 
+section SpecChart
+
+variable {R : CommRingCat.{u}}
+  (f : Spec R ⟶ X) [IsOpenImmersion f]
+
+private def blowupChartSpecIso {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    Proj (reesAlgebra.grade J) ≅
+      Proj (reesAlgebra.grade (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩)) := by
+  let J₀ := I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩
+  letI : Algebra Γ(X, f.opensRange) R := f.specChartRingHom.hom.toAlgebra
+  haveI : Module.Flat Γ(X, f.opensRange) R :=
+    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso f.specChartRingHom)
+  haveI : IsIso (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, f.opensRange) R))) := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    infer_instance
+  exact eqToIso (congrArg (fun K : Ideal R ↦ Proj (reesAlgebra.grade K))
+    (I.ideal_map_specChartRingHom f hJ).symm) ≪≫
+      asIso (affineBlowupBaseChangeHom J₀ R) ≪≫ asIso (pullback.fst _ _)
+
+private theorem blowupChartSpecIso_hom_toSpecCoeff {J : Ideal R}
+    (hJ : I.comap f = ofIdealSpec J) :
+    (blowupChartSpecIso I f hJ).hom ≫
+        Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩)) =
+      Proj.toSpecCoeff (reesAlgebra.grade J) ≫ Spec.map f.specChartRingHom := by
+  have hmap := I.ideal_map_specChartRingHom f hJ
+  unfold blowupChartSpecIso
+  simp only [Iso.trans_hom, asIso_hom, eqToIso.hom, Category.assoc,
+    pullback.condition, affineBlowupBaseChangeHom_snd_assoc]
+  have h {K L : Ideal R} (e : K = L) :
+      eqToHom (congrArg (fun A : Ideal R ↦ Proj (reesAlgebra.grade A)) e) ≫
+        Proj.toSpecCoeff (reesAlgebra.grade L) = Proj.toSpecCoeff (reesAlgebra.grade K) := by
+    subst L
+    simp
+  rw [← Category.assoc]
+  exact congrArg (· ≫ Spec.map f.specChartRingHom) (h hmap.symm)
+
+/-- The inclusion of the blowup restricted to the affine open `f : Spec R ⟶ X`, expressed
+in the coordinates `R`. The pullback of the centre is defined by the ideal `J` of `R`. -/
+def blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    Proj (reesAlgebra.grade J) ⟶ I.blowup :=
+  (blowupChartSpecIso I f hJ).hom ≫ I.blowupChart (isAffineOpen_opensRange f)
+
+instance {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    IsOpenImmersion (I.blowupChartSpec f hJ) := by
+  rw [blowupChartSpec]
+  infer_instance
+
+/-- Over the affine open `f : Spec R ⟶ X`, the blowup projection is given by the coefficient map
+from the projective spectrum of the Rees algebra of `J`. -/
+@[reassoc]
+theorem blowupChartSpec_blowupToBase {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    I.blowupChartSpec f hJ ≫ I.blowupToBase = Proj.toSpecCoeff (reesAlgebra.grade J) ≫ f := by
+  rw [blowupChartSpec, Category.assoc, blowupChart_blowupToBase,
+    ← Category.assoc, blowupChartSpecIso_hom_toSpecCoeff, Category.assoc,
+    f.specChartRingHom_fromSpec]
+
+/-- The projective spectrum of the Rees algebra of `J` is the pullback of the blowup along
+the affine open immersion `f`. -/
+theorem isPullback_blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    IsPullback (Proj.toSpecCoeff (reesAlgebra.grade J)) (I.blowupChartSpec f hJ)
+      f I.blowupToBase := by
+  refine (I.isPullback_blowupChart_fromSpec (isAffineOpen_opensRange f)).of_iso'
+    (blowupChartSpecIso I f hJ) (asIso (Spec.map f.specChartRingHom)) (Iso.refl _) (Iso.refl _)
+    (blowupChartSpecIso_hom_toSpecCoeff I f hJ) ?_ ?_ (by simp)
+  · simp [blowupChartSpec]
+  · simpa only [asIso_hom, Iso.refl_hom, Category.comp_id] using f.specChartRingHom_fromSpec
+
+/-- The image of the chart over `f` is the preimage of the image of `f`. -/
+theorem opensRange_blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    (I.blowupChartSpec f hJ).opensRange = I.blowupToBase ⁻¹ᵁ f.opensRange := by
+  exact (Scheme.Hom.opensRange_comp_of_isIso (blowupChartSpecIso I f hJ).hom
+    (I.blowupChart (isAffineOpen_opensRange f))).trans
+      (I.opensRange_blowupChart (isAffineOpen_opensRange f))
+
+end SpecChart
+
 /-- When the centre pulls back to an effective Cartier divisor along `g`, the blowup of `X'` along
 the inverse image of the centre is `X'` itself, and the lift of `g` to `Bl_I X` is the morphism of
 blowups. -/
@@ -318,7 +403,7 @@ theorem blowupLift_eq_inv_blowupToBase_comp_blowupMap
 effective Cartier divisor, is an open immersion. -/
 theorem isOpenImmersion_blowupLift [IsOpenImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
     IsOpenImmersion (I.blowupLift g hg) := by
-  have := ((I.comap g).isIso_blowupToBase_iff).mpr hg
+  have := hg.isIso_blowupToBase
   rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap]
   infer_instance
 
@@ -327,9 +412,24 @@ back to an effective Cartier divisor, is the preimage in `Bl_I X` of the image o
 theorem opensRange_blowupLift [IsOpenImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
     have := I.isOpenImmersion_blowupLift g hg
     (I.blowupLift g hg).opensRange = I.blowupToBase ⁻¹ᵁ g.opensRange := by
-  have := ((I.comap g).isIso_blowupToBase_iff).mpr hg
+  have := hg.isIso_blowupToBase
   simp_rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap, Scheme.Hom.opensRange_comp_of_isIso,
     opensRange_blowupMap]
+
+/-- The lift and the morphism of blowups have the same scheme-theoretic image when the inverse
+image of the centre is effective Cartier. -/
+@[simp]
+theorem ker_blowupLift (hg : (I.comap g).IsEffectiveCartier) :
+    (I.blowupLift g hg).ker = (I.blowupMap g).ker := by
+  have := hg.isIso_blowupToBase
+  rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap, Scheme.Hom.ker_comp_of_isIso]
+
+/-- The exceptional ideal on the blowup restricts along a lift to the inverse image of
+the centre ideal. -/
+@[simp]
+theorem comap_blowupLift_comap_blowupToBase (hg : (I.comap g).IsEffectiveCartier) :
+    (I.comap I.blowupToBase).comap (I.blowupLift g hg) = I.comap g := by
+  rw [← comap_comp, blowupLift_blowupToBase]
 
 /-! ### The comparison is a closed immersion -/
 
@@ -416,6 +516,14 @@ immersion. Its image is the strict transform of `X'` (Stacks Project, Lemma 080E
 instance isClosedImmersion_blowupMap [IsClosedImmersion g] :
     IsClosedImmersion (I.blowupMap g) := by
   rw [← blowupBaseChangeHom_snd]
+  infer_instance
+
+/-- If the centre restricts to an effective Cartier divisor, the lift of a closed immersion
+to the blowup is a closed immersion. -/
+theorem isClosedImmersion_blowupLift [IsClosedImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
+    IsClosedImmersion (I.blowupLift g hg) := by
+  have := hg.isIso_blowupToBase
+  rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap]
   infer_instance
 
 end AlgebraicGeometry.Scheme.IdealSheafData

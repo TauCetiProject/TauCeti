@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Module.Submodule.Range
+public import Mathlib.LinearAlgebra.Quotient.Defs
 
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
@@ -37,6 +40,8 @@ of `T⁻¹`.
   `Polynomial.toLaurent`.
 * `LaurentPolynomial.smul_eq_toLaurent_mul`: polynomials act on Laurent polynomials by
   multiplication.
+* `LaurentPolynomial.invert_toLaurent_expand`: inverting the variable in `p(T ^ k)` gives
+  `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -45,6 +50,10 @@ of `T⁻¹`.
 * `LaurentPolynomial.T_notMem_range_toLaurent`: `Tⁿ` with `n < 0` is not a polynomial.
 * `LaurentPolynomial.T_one_mul_mem_range_toLaurent_iff`: `T f` is a polynomial exactly when
   `f - f₋₁ T⁻¹` is.
+* `LaurentPolynomial.nontrivial_quotient_range_algebraLinearMap`: the quotient of the Laurent
+  polynomials by the polynomials is nontrivial.
+* `LaurentPolynomial.X_smul_eq_zero_iff_exists_eq_C_smul_mk_T_neg_one`: in this quotient, the
+  kernel of multiplication by `X` is spanned by the class of `T⁻¹`.
 -/
 
 public section
@@ -113,6 +122,19 @@ theorem algebraLinearMap_toAddMonoidHom :
       (toLaurent : R[X] →+* R[T;T⁻¹]).toAddMonoidHom :=
   AddMonoidHom.ext algebraMap_eq_toLaurent
 
+/-- Inverting the variable in `p(T ^ k)` gives the reflection `T ^ N p(T ^ (-1))` at `T ^ k`,
+times `T ^ (-k N)`, for `N` at least the degree of `p`. This is the substitution form of
+`LaurentPolynomial.toLaurent_reverse`. -/
+theorem invert_toLaurent_expand {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) (k : ℕ) :
+    invert (toLaurent (expand R k p)) = toLaurent (expand R k (reflect N p)) * T (-k) ^ N := by
+  -- Both sides are evaluations of polynomials, at `T k` and at `T (-k)`.
+  have h₁ (q : R[X]) : toLaurent (expand R k q) = q.eval₂ (algebraMap R R[T;T⁻¹]) (T k) := by
+    simpa using eval_unique ((toLaurentAlg (R := R)).comp (expand R k)) q
+  have h₂ : invert (toLaurent (expand R k p)) = p.eval₂ (algebraMap R R[T;T⁻¹]) (T (-k)) := by
+    simpa using eval_unique
+      ((invert (R := R)).toAlgHom.comp ((toLaurentAlg (R := R)).comp (expand R k))) p
+  rw [h₂, h₁, ← eval₂_reflect_mul_pow _ _ N p hp, invOf_T, neg_neg]
+
 end CommSemiring
 
 /-- Including polynomials into Laurent polynomials commutes with maps of coefficient rings. -/
@@ -166,12 +188,49 @@ theorem T_one_mul_mem_range_toLaurent_iff {f : R[T;T⁻¹]} :
     have hf : f = toLaurent q.divX + C (q.coeff 0) * T (-1) := by
       rw [← toLaurent_mul_T_neg_one, hq, T_mul_mul_T_neg]
     have hcoeff : f.coeff (-1) = q.coeff 0 := by
-      simp [hf, Finsupp.mapDomain_of_notMem_range]
+      simp [hf, -coeff_toLaurent, coeff_toLaurent_eq_zero_of_neg _ neg_one_lt_zero]
     exact ⟨q.divX, by rw [hcoeff, ← hf]⟩
   · rintro ⟨p, hp⟩
     refine ⟨X * p + Polynomial.C (f.coeff (-1)), ?_⟩
     generalize f.coeff (-1) = a at hp ⊢
     rw [← hp, map_add, map_mul, toLaurent_X, toLaurent_C, mul_add, ← mul_assoc,
       T_mul_mul_T_neg]
+
+/-- The quotient `K[T;T⁻¹] ⧸ K[X]` of the Laurent polynomials by the polynomials is nontrivial, as
+the class of `T⁻¹` is nonzero. -/
+instance nontrivial_quotient_range_algebraLinearMap {K : Type*} [CommRing K] [Nontrivial K] :
+    Nontrivial (K[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap K[X] K[T;T⁻¹])) := by
+  refine ⟨⟨Submodule.Quotient.mk (T (-1)), 0, fun h0 => ?_⟩⟩
+  obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h0
+  exact T_notMem_range_toLaurent (n := -1) neg_one_lt_zero
+    ⟨p, by simpa [algebraMap_eq_toLaurent] using hp⟩
+
+/-- **The kernel of `X` on the principal parts `K[T;T⁻¹] ⧸ K[X]` is spanned by the class of
+`T⁻¹`**: a class killed by `X` is the class of `a T⁻¹` for some `a : K`. If `T f` is a polynomial
+then `f` is a polynomial plus `f₋₁ T⁻¹`. -/
+theorem X_smul_eq_zero_iff_exists_eq_C_smul_mk_T_neg_one {K : Type*} [CommRing K]
+    {t : K[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap K[X] K[T;T⁻¹])} :
+    (X : K[X]) • t = 0 ↔ ∃ a : K, t = (Polynomial.C a : K[X]) • Submodule.Quotient.mk (T (-1)) := by
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ t
+  have hmem {g : K[T;T⁻¹]} :
+      g ∈ LinearMap.range (Algebra.linearMap K[X] K[T;T⁻¹]) ↔
+        g ∈ Set.range (toLaurent : K[X] → K[T;T⁻¹]) := by
+    rw [LinearMap.mem_range, coe_algebraLinearMap_eq_toLaurent, Set.mem_range]
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, X_smul_eq_T_one_mul, hmem,
+    T_one_mul_mem_range_toLaurent_iff]
+  constructor
+  · rintro ⟨p, hp⟩
+    refine ⟨f.coeff (-1), ?_⟩
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, smul_eq_toLaurent_mul, toLaurent_C,
+      hmem]
+    exact ⟨p, eq_sub_of_add_eq hp⟩
+  · rintro ⟨a, ha⟩
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, smul_eq_toLaurent_mul, toLaurent_C,
+      hmem] at ha
+    obtain ⟨p, hp⟩ := ha
+    have hcoeff : f.coeff (-1) = a := by
+      simpa [-coeff_toLaurent, coeff_toLaurent_eq_zero_of_neg _ neg_one_lt_zero, sub_eq_zero] using
+        (congrArg (fun g : K[T;T⁻¹] => g.coeff (-1)) hp).symm
+    exact ⟨p, by rw [hcoeff, hp, sub_add_cancel]⟩
 
 end LaurentPolynomial

@@ -35,6 +35,8 @@ addition (Mathlib's `ContinuousLinearMap.coprod_add`), subtraction of coproducts
 * `ContinuousLinearMap.coprod_zero_right`: `f.coprod 0 = f.comp (fst R M₁ M₂)`.
 * `ContinuousLinearMap.coprod_zero_comp`: `(f.coprod 0).comp Q = f.comp ((fst R M₁ M₂).comp Q)`.
 * `ContinuousLinearMap.coprod_zero_comp_prod_zero`: `(f.coprod 0).comp (g.prod 0) = f.comp g`.
+* `ContinuousLinearMap.mem_ker_coprod_zero_iff`: `(x, y)` lies in the kernel of `f.coprod 0`
+  exactly when `x` lies in the kernel of `f`.
 * `ContinuousLinearMap.comp_fst_eq_zero_iff`: a map vanishes once its pullback along the first
   projection does, `f.comp (fst R M₁ M₂) = 0 ↔ f = 0`.
 * `ContinuousLinearMap.coprod_sub`: `(f₁ - g₁).coprod (f₂ - g₂) = f₁.coprod f₂ - g₁.coprod g₂`.
@@ -78,6 +80,23 @@ theorem coprod_zero_comp_prod_zero {N : Type*} [TopologicalSpace N] [AddCommMono
     [Module R N] (f : M₁ →L[R] M) (g : N →L[R] M₁) :
     (f.coprod (0 : M₂ →L[R] M)).comp (g.prod 0) = f.comp g := by
   rw [coprod_zero_comp, fst_comp_prod]
+
+/-- A pair `(x, y)` lies in the kernel of the coproduct of `f` with the zero map on a second factor
+exactly when `x` lies in the kernel of `f`. -/
+theorem mem_ker_coprod_zero_iff {f : M₁ →L[R] M} {x : M₁} {y : M₂} :
+    (x, y) ∈ (f.coprod (0 : M₂ →L[R] M)).ker ↔ x ∈ f.ker := by
+  simp [coprod_zero_right]
+
+/-- The kernel of the composite stabilized by `(g ∘L D₁).coprod D₂` consists of triples
+`(x, (l₁, l₂))` for which `(f x + D₁ l₁, l₂)` lies in the kernel of `g.coprod D₂`. -/
+theorem mem_ker_coprod_comp_iff {F Λ : Type*}
+    [TopologicalSpace F] [AddCommMonoid F] [Module R F]
+    [TopologicalSpace Λ] [AddCommMonoid Λ] [Module R Λ]
+    {f : M₁ →L[R] F} {g : F →L[R] M} {D₁ : Λ →L[R] F} {D₂ : M₂ →L[R] M}
+    {x : M₁} {l₁ : Λ} {l₂ : M₂} :
+    (x, (l₁, l₂)) ∈ ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).ker ↔
+      g (f x + D₁ l₁) + D₂ l₂ = 0 := by
+  simp [map_add, add_assoc]
 
 end Semiring
 

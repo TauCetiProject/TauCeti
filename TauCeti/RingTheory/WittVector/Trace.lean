@@ -117,6 +117,19 @@ theorem galoisTrace_map (σ : L ≃ₐ[K] L) (x : WittVector p L) :
   ext i
   simp [AlgEquiv.mul_apply]
 
+/-- The Witt trace commutes with the Verschiebung. -/
+@[simp]
+theorem galoisTrace_verschiebung (x : WittVector p L) :
+    galoisTrace K L (verschiebung x) = verschiebung (galoisTrace K L x) := by
+  apply map_injective (algebraMap K L) (algebraMap K L).injective
+  simp only [map_galoisTrace, map_verschiebung, map_sum]
+
+/-- The Witt trace commutes with every iterate of the Verschiebung. -/
+@[simp]
+theorem galoisTrace_iterate_verschiebung (x : WittVector p L) (n : ℕ) :
+    galoisTrace K L (verschiebung^[n] x) = verschiebung^[n] (galoisTrace K L x) :=
+  Function.Semiconj.iterate_right (galoisTrace_verschiebung K L) n x
+
 /-- The Witt trace is onto for a finite Galois extension in characteristic `p`.
 No perfectness or prime-to-`p` degree hypothesis is needed. -/
 theorem galoisTrace_surjective [CharP L p] :
@@ -151,8 +164,7 @@ theorem mem_range_map_algebraMap_iff (n : ℕ) (x : TruncatedWittVector p n L) :
       ∀ σ : L ≃ₐ[K] L, map n (σ : L →+* L) x = x := by
   constructor
   · rintro ⟨y, rfl⟩ σ
-    ext i
-    simp
+    exact map_map_algebraMap n σ y
   · intro hx
     have hcoeff (i : Fin n) : x.coeff i ∈ Set.range (algebraMap K L) := by
       apply (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr

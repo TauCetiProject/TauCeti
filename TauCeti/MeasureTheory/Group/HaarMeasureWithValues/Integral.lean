@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Integral
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
+import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Integration against a Haar measure with values in a ring
@@ -33,6 +35,9 @@ under a compact open subgroup `U` integrates to `μ(U)` times its sum over the c
   `∫ f dμ = μ({1}) • ∑_g f(g)`.
 * `TauCeti.HaarMeasureWithValues.integral_eq_smul_sum`: for a compact open subgroup `U` and a
   right `U`-invariant test function, the integral is the coset sum `μ(U) • ∑_{gU} f(g)`.
+* `TauCeti.HaarMeasureWithValues.integral_eq_smul_finsum_of_mul_right_invariant`: the integral of
+  a right `U`-invariant test function is `μ(U)` times the sum over the cosets `G ⧸ U` of its
+  values at the chosen representatives.
 
 ## References
 
@@ -95,5 +100,51 @@ theorem integral_eq_smul_sum_of_discrete [DiscreteTopology G] [Fintype G]
   exact Finset.sum_congr rfl fun g _ ↦ by rw [hK]
 
 end CommSemiring
+
+section Finsum
+
+variable [CommSemiring A] [AddCommMonoid M] [Module A M] (μ : HaarMeasureWithValues A G)
+
+/-- **Integration is a coset sum.** For a compact open subgroup `U` and a test function `F`
+invariant under right translation by `U`, the integral of `F` against `μ` is `μ(U)` times
+the sum of its values at the chosen coset representatives:
+`∫ F dμ = μ(U) • ∑ᶠ q : G ⧸ U, F q.out`. At volume one (`μ(U) = 1`) this is the coset sum
+itself. -/
+theorem integral_eq_smul_finsum_of_mul_right_invariant [IsTopologicalGroup G] (U : OpenSubgroup G)
+    (hU : IsCompact (U : Set G))
+    (F : compactlySupported A G M)
+    (hF : ∀ u ∈ U, ∀ y, (F : LocallyConstant G M) (y * u) = (F : LocallyConstant G M) y) :
+    μ.integral F =
+      μ (U.toCompactOpens hU) • ∑ᶠ q : G ⧸ (U : Subgroup G), (F : LocallyConstant G M) q.out := by
+  classical
+  let F' : compactlySupportedRightInvariant A M (U : Subgroup G) :=
+    ⟨(F : LocallyConstant G M), by
+      rw [LocallyConstant.mem_compactlySupportedRightInvariant]
+      exact ⟨LocallyConstant.mem_compactlySupported.1 F.property,
+        fun u hu y ↦ hF u hu y⟩⟩
+  have hFF : (⟨F', compactlySupportedRightInvariant_le_compactlySupported _ F'.property⟩ :
+      compactlySupported A G M) = F :=
+    Subtype.ext rfl
+  have hφ : ∀ q : G ⧸ (U : Subgroup G),
+      (compactlySupportedRightInvariantEquiv U hU F') q =
+        (F : LocallyConstant G M) q.out := by
+    intro q
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [compactlySupportedRightInvariantEquiv_apply_mk]
+    exact (QuotientGroup.apply_out_mk (fun g k hk ↦ hF k hk g) x).symm
+  have key := μ.integral_eq_smul_sum U hU F'
+  rw [hFF] at key
+  have hsum : (compactlySupportedRightInvariantEquiv U hU F').sum (fun _ m ↦ m) =
+      ∑ q ∈ (compactlySupportedRightInvariantEquiv U hU F').support,
+        (F : LocallyConstant G M) q.out := by
+    rw [Finsupp.sum]
+    exact Finset.sum_congr rfl fun q _ ↦ hφ q
+  rw [key, hsum]
+  exact congrArg (μ (U.toCompactOpens hU) • ·) (finsum_eq_sum_of_support_subset _
+    (fun q hq ↦ by
+      rw [Finset.mem_coe, Finsupp.mem_support_iff, hφ]
+      exact Function.mem_support.1 hq)).symm
+
+end Finsum
 
 end TauCeti.HaarMeasureWithValues

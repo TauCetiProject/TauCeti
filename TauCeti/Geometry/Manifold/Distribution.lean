@@ -55,12 +55,17 @@ while its regularity and involutivity are predicates on that family.
 * `TauCeti.isContMDiffDistribution_bot`: the zero distribution is a `C^n` distribution of rank `0`.
 * `TauCeti.IsInvolutiveDistribution.isInvolutiveDistributionOn`: an involutive distribution is
   involutive on every set.
+* `TauCeti.isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn` and
+  `TauCeti.isInvolutiveDistribution_of_locally_isInvolutiveDistributionOn`: involutivity is a local
+  property.
 * `TauCeti.mlieBracket_sum_smul_mem`: if vector fields differentiable at `x` have values and
   pairwise Lie brackets at `x` in a subspace `D` of the tangent space there, then so does the Lie
   bracket of any two of their combinations with coefficients differentiable at `x`. This is the
   computation behind the frame criterion for involutivity.
 * `TauCeti.isContMDiffDistribution_span_singleton`: a nowhere vanishing `C^n` vector field spans a
-  `C^n` distribution of rank one.
+  `C^n` distribution of rank one. Conversely
+  (`TauCeti.IsContMDiffDistribution.exists_span_singleton_eq`), a `C^n` distribution of rank one is
+  spanned near each point by one `C^n` vector field without zeros there.
 * `TauCeti.isContMDiffDistribution_const` and `TauCeti.isInvolutiveDistribution_const`: a fixed
   finite-dimensional (respectively closed) subspace `S` of a normed space `E`, taken at every
   point, is a `C^n` (respectively involutive) distribution on `E`.
@@ -362,6 +367,17 @@ theorem isContMDiffDistribution_span_singleton {X : Π x : M, TangentSpace I x}
     ⟨fun _ ↦ hX.contMDiffOn, fun _ ↦ linearIndependent_unique_iff.mpr (hX₀ _),
       fun _ ↦ by rw [range_const]⟩
 
+/-- **A line field is locally spanned by one vector field.** A `C^n` distribution of rank one is
+spanned near each point by a single vector field, `C^n` and nonzero there. This is the local
+converse of `TauCeti.isContMDiffDistribution_span_singleton`. -/
+theorem IsContMDiffDistribution.exists_span_singleton_eq (hD : IsContMDiffDistribution I n 1 D)
+    (x : M) : ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∃ X : Π y : M, TangentSpace I y,
+      CMDiff[U] n (T% X) ∧ ∀ y ∈ U, D y = 𝕜 ∙ X y ∧ X y ≠ 0 := by
+  obtain ⟨U, hU, hxU, X, hX⟩ := isContMDiffDistribution_iff.1 hD x
+  refine ⟨U, hU, hxU, X 0, hX.contMDiffOn 0,
+    fun y hy ↦ ⟨?_, (hX.linearIndependent hy).ne_zero 0⟩⟩
+  rw [← hX.span_eq hy, range_unique, Fin.default_eq_zero]
+
 end ContMDiff
 
 section Involutive
@@ -436,6 +452,25 @@ theorem isInvolutiveDistributionOn_univ :
   refine ⟨fun hD U hU V W hV hW hVD hWD ↦
     hD hU (subset_univ U) hV hW hVD hWD, fun hD ↦ ?_⟩
   exact hD.isInvolutiveDistributionOn univ
+
+/-- **Involutivity is local.** A distribution is involutive on `s` if every point of `s` has an
+open neighbourhood `u` such that it is involutive on `s ∩ u`. -/
+theorem isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn {s : Set M}
+    (h : ∀ x ∈ s, ∃ u, IsOpen u ∧ x ∈ u ∧ IsInvolutiveDistributionOn I D (s ∩ u)) :
+    IsInvolutiveDistributionOn I D s := by
+  intro U hU hUs V W hV hW hVD hWD x hx
+  obtain ⟨u, hu, hxu, hDu⟩ := h x (hUs hx)
+  exact hDu (hU.inter hu) (inter_subset_inter_left u hUs) (hV.mono inter_subset_left)
+    (hW.mono inter_subset_left) (fun y hy ↦ hVD y hy.1) (fun y hy ↦ hWD y hy.1) x ⟨hx, hxu⟩
+
+/-- **Involutivity is local.** A distribution is involutive if every point has an open
+neighbourhood on which it is involutive. -/
+theorem isInvolutiveDistribution_of_locally_isInvolutiveDistributionOn
+    (h : ∀ x, ∃ u, IsOpen u ∧ x ∈ u ∧ IsInvolutiveDistributionOn I D u) :
+    IsInvolutiveDistribution I D := by
+  rw [← isInvolutiveDistributionOn_univ]
+  exact isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn fun x _ ↦ by
+    simpa only [univ_inter] using h x
 
 /-- The whole tangent bundle is involutive. -/
 theorem isInvolutiveDistribution_top : IsInvolutiveDistribution I (fun _ : M ↦ ⊤) :=

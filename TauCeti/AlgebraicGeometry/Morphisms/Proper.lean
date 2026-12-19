@@ -34,7 +34,9 @@ composite `X ⟶ S` is universally closed
 
 A separated, locally finite type morphism is proper if its composite with a surjective
 morphism on the source is universally closed
-(`AlgebraicGeometry.IsProper.of_comp_surjective`).
+(`AlgebraicGeometry.IsProper.of_comp_surjective`). For `f : X ⟶ Y` proper and `Z` separated over
+`S`, the morphism `pullback.lift f g hg : X ⟶ Y ×_S Z`, such as the graph of `g : X ⟶ Z`, is proper
+(`AlgebraicGeometry.IsProper.pullback_lift`).
 
 For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral
@@ -43,7 +45,10 @@ For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, th
 over `U`; it holds without finiteness or Noetherian hypotheses.
 
 An open subscheme whose inclusion is a closed immersion is proper over every base over which
-the ambient scheme is proper (`AlgebraicGeometry.Scheme.Opens.isProper_over`).
+the ambient scheme is proper (`AlgebraicGeometry.Scheme.Opens.isProper_over`). More generally,
+a scheme with a proper morphism over `S` to a scheme proper over `S` is proper over `S`
+(`AlgebraicGeometry.Scheme.Hom.isProper_over`). A morphism over `S` from a scheme proper over `S`
+to one separated over `S` is proper (`AlgebraicGeometry.Scheme.Hom.isProper_of_isOver`).
 -/
 
 public section
@@ -70,6 +75,14 @@ theorem IsProper.of_comp_surjective {W X S : Scheme.{u}}
     IsProper p := by
   have := UniversallyClosed.of_comp_surjective a p
   exact ⟨⟩
+
+/-- For `f : X ⟶ Y` proper and `q : Z ⟶ S` separated, the morphism
+`pullback.lift f g hg : X ⟶ Y ×_S Z` is proper. -/
+theorem IsProper.pullback_lift {X Y Z S : Scheme.{u}} {f : X ⟶ Y} {g : X ⟶ Z} {p : Y ⟶ S}
+    {q : Z ⟶ S} [IsProper f] [IsSeparated q] (hg : f ≫ p = g ≫ q) :
+    IsProper (pullback.lift f g hg) := by
+  have : IsProper (pullback.lift f g hg ≫ pullback.fst p q) := by simpa
+  exact .of_comp _ (pullback.fst p q)
 
 /-- A morphism of affine schemes `Spec S ⟶ Spec R` is proper if and only if the ring map
 `R → S` is finite. -/
@@ -144,5 +157,24 @@ instance Scheme.Opens.isProper_over {S X : Scheme} [X.Over S] (U : X.Opens)
     [IsClosedImmersion U.ι] [IsProper (X ↘ S)] : IsProper (U.toScheme ↘ S) := by
   rw [← Scheme.Opens.ι_comp_over]
   infer_instance
+
+/-- A scheme with a proper morphism over `S` to a scheme proper over `S` is proper over `S`. -/
+theorem Scheme.Hom.isProper_over {X Y : Scheme} (S : Scheme) [X.Over S] [Y.Over S] (f : X ⟶ Y)
+    [f.IsOver S] [IsProper f] [IsProper (Y ↘ S)] : IsProper (X ↘ S) := by
+  rw [← comp_over f S]
+  infer_instance
+
+/-- A morphism over `S` from a scheme proper over `S` to a scheme separated over `S` is proper. -/
+theorem Scheme.Hom.isProper_of_isOver {X Y : Scheme} (S : Scheme) [X.Over S] [Y.Over S]
+    (f : X ⟶ Y) [f.IsOver S] [IsProper (X ↘ S)] [IsSeparated (Y ↘ S)] : IsProper f := by
+  have : IsProper (f ≫ Y ↘ S) := by rw [comp_over]; infer_instance
+  exact .of_comp f (Y ↘ S)
+
+/-- A morphism from a proper object to a separated object of the slice over `S` is proper
+as a morphism of schemes. -/
+theorem _root_.CategoryTheory.Over.Hom.isProper_left {S : Scheme.{u}} {X Y : Over S}
+    [IsProper X.hom] [IsSeparated Y.hom] (f : X ⟶ Y) : IsProper f.left := by
+  have : IsProper (f.left ≫ Y.hom) := by rw [Over.w]; infer_instance
+  exact .of_comp _ Y.hom
 
 end AlgebraicGeometry

@@ -464,23 +464,9 @@ theorem W1p.w1p0Submodule_le_ker_frontierTrace (hp : p ≠ (∞ : ℝ≥0∞))
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) :
     (w1p0Submodule volume Ω p : Submodule ℝ (W1p volume Ω p)) ≤
-      LinearMap.ker (W1p.frontierTrace hp hΩ hb).toLinearMap := by
-  -- The kernel is closed, so it suffices to treat test functions supported in `Ω`.
-  intro u hu
-  have hu' : u ∈ closure (range (W1p.ofTestFunctionₗ volume Ω p)) := by
-    rw [← coe_w1p0Submodule]
-    exact hu
-  refine closure_minimal ?_ (W1p.frontierTrace hp hΩ hb).isClosed_ker hu'
-  rintro _ ⟨φ, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-  refine Lp.ext ((W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb φ.continuous.continuousOn
-    (W1p.value_ofTestFunctionₗ_ae φ)).trans ?_)
-  -- A test function supported in the open set `Ω` vanishes on its frontier.
-  filter_upwards [ae_restrict_mem isClosed_frontier.measurableSet,
-    (Lp.coeFn_zero ℝ p _).symm] with x hxF hx0
-  rw [← hx0]
-  exact image_eq_zero_of_notMem_tsupport fun hxs =>
-    (Ω.isOpen.frontier_eq ▸ hxF).2 (φ.tsupport_subset hxs)
+      LinearMap.ker (W1p.frontierTrace hp hΩ hb).toLinearMap :=
+  W1p.w1p0Submodule_le_ker_of_ae_mem_frontier (ae_restrict_mem isClosed_frontier.measurableSet)
+    fun _ _ hf hu => W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb hf hu
 
 /-! ### Localization and the kernel of the trace -/
 

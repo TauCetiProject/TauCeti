@@ -253,6 +253,17 @@ theorem pullback_obj_comp {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z : TopCat.{v
     (pullback (R := R) (g.comp f)).obj L = (pullback f).obj ((pullback g).obj L) :=
   congrArg (· ⋙ L) (FundamentalGroupoid.map_comp g f)
 
+/-- The component of `TauCeti.LocalCoefficientSystem.pullbackCompIso` at `L` is the identification
+along `TauCeti.LocalCoefficientSystem.pullback_obj_comp`. -/
+theorem pullbackCompIso_hom_app_eq_eqToHom {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z : TopCat.{v₃}}
+    (f : C(X, Y)) (g : C(Y, Z)) (L : LocalCoefficientSystem.{u, v₃, w} R Z) :
+    (pullbackCompIso (R := R) f g).hom.app L = eqToHom (pullback_obj_comp f g L) := by
+  ext x : 2
+  rw [pullbackCompIso_hom_app_app, eqToHom_app]
+  -- The two ends of `eqToHom` are fibres of `L` at the same point only up to unfolding the
+  -- pullbacks, so `eqToHom_refl` applies by unification rather than by rewriting.
+  exact (eqToHom_refl _ rfl).symm
+
 /-- Pulling back a constant local coefficient system leaves it constant. -/
 def pullbackConstantIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
     (M : ModuleCat.{w} R) :
@@ -328,6 +339,21 @@ theorem pullbackTensorIso_inv_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C
     (L K : LocalCoefficientSystem.{w, v₂, w} S Y) (x : FundamentalGroupoid X) :
     (pullbackTensorIso f L K).inv.app x = 𝟙 _ := by
   rfl
+
+/-- The pullback `f^* L ⊗ f^* K ⟶ f^* P` of a pairing `μ : L ⊗ K ⟶ P` along `f`, through the
+identification `f^* L ⊗ f^* K ≅ f^* (L ⊗ K)`. -/
+def pullbackPairing {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L K P : LocalCoefficientSystem.{w, v₂, w} S Y} (μ : L ⊗ K ⟶ P) :
+    (pullback f).obj L ⊗ (pullback f).obj K ⟶ (pullback f).obj P :=
+  (pullbackTensorIso f L K).inv ≫ (pullback f).map μ
+
+/-- The pulled-back pairing is the pairing at the image point. -/
+@[simp]
+theorem pullbackPairing_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L K P : LocalCoefficientSystem.{w, v₂, w} S Y} (μ : L ⊗ K ⟶ P) (x : FundamentalGroupoid X) :
+    (pullbackPairing f μ).app x = μ.app ((FundamentalGroupoid.map f).obj x) := by
+  rw [pullbackPairing, NatTrans.comp_app, pullbackTensorIso_inv_app, pullback_map_app]
+  exact Category.id_comp _
 
 /-- The tensor product of the constant system `M` with the pullback of `K` along `f` is the
 pullback of the tensor product of the constant system `M` with `K`. -/

@@ -20,7 +20,8 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 In a one-dimensional vector space over a division ring, a single vector spans exactly when it is
 nonzero (`TauCeti.span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one`), and any two vectors
 satisfy a nontrivial linear relation (`TauCeti.exists_smul_add_smul_eq_zero_of_finrank_eq_one`).
-A nonzero functional on such a space vanishes at no nonzero vector
+Any two nonzero vectors differ by a unit (`TauCeti.exists_units_smul_eq_of_finrank_eq_one`). A
+nonzero functional on such a space vanishes at no nonzero vector
 (`TauCeti.apply_ne_zero_of_finrank_eq_one`).
 
 Over a linearly ordered field, a one-dimensional space is a line with two open half-lines. A
@@ -59,6 +60,17 @@ theorem exists_smul_add_smul_eq_zero_of_finrank_eq_one {K V : Type*} [DivisionRi
   simp only [LinearIndependent.pair_iff, not_forall, not_and_or] at hxy
   obtain ⟨a, b, h, hab⟩ := hxy
   exact ⟨a, b, hab, h⟩
+
+/-- In a one-dimensional vector space, every nonzero vector is a unit multiple of every other
+nonzero vector. -/
+theorem exists_units_smul_eq_of_finrank_eq_one {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] (hV : finrank K V = 1) {x y : V} (hx : x ≠ 0) (hy : y ≠ 0) :
+    ∃ u : Kˣ, u • y = x := by
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one hV hy x
+  have hc₀ : c ≠ 0 := by
+    rintro rfl
+    exact hx (by rw [← hc, zero_smul])
+  exact ⟨Units.mk0 c hc₀, hc⟩
 
 /-- In a one-dimensional vector space, a nonzero functional does not vanish at a nonzero vector. -/
 theorem apply_ne_zero_of_finrank_eq_one {K V : Type*} [Field K] [AddCommGroup V] [Module K V]

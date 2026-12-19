@@ -17,13 +17,17 @@ alternate between scalars at even exponents and scalar multiples of the generato
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
 quadratic algebra.
+An element with zero imaginary part is the image of its real part
+(`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
 The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, and
 `omega_one_pow_three` computes the cube of the generator at `b = 1`.
 
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
-(`QuadraticAlgebra.algHom_apply`).
+(`QuadraticAlgebra.algHom_apply`). The universal lift evaluates on the generator by
+`TauCeti.QuadraticAlgebra.lift_omega`. The base change map agrees with the structure map
+for `QuadraticAlgebra.algebra` by `QuadraticAlgebra.baseChange_apply_eq_algebraMap`.
 
 Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
 the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
@@ -50,6 +54,13 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
     (ω : QuadraticAlgebra R r 0) ^ n = algebraMap R _ (r ^ (n / 2)) := by
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
+
+/-- An element of `QuadraticAlgebra R a b` with zero imaginary part is the image of its real
+part. -/
+theorem algebraMap_re_of_im_eq_zero {R : Type*} [CommSemiring R] {a b : R}
+    {z : QuadraticAlgebra R a b} (h : z.im = 0) :
+    algebraMap R (QuadraticAlgebra R a b) z.re = z :=
+  QuadraticAlgebra.ext (by simp) (by simp [h])
 
 /-- The generator `ω` as a unit of `QuadraticAlgebra R (-1) b`, with inverse `⟨b, -1⟩`. -/
 def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
@@ -94,6 +105,16 @@ theorem algHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {
   conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
   rw [map_add, map_smul, AlgHom.commutes]
 
+attribute [local instance] QuadraticAlgebra.algebra in
+/-- For the algebra structure induced by base change along `R → S`, applying `baseChange`
+agrees definitionally with applying the structure map of the quadratic algebras. -/
+theorem baseChange_apply_eq_algebraMap {R : Type*} (S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] {a b : R} (x : QuadraticAlgebra R a b) :
+    baseChange S a b x =
+      algebraMap (QuadraticAlgebra R a b)
+        (QuadraticAlgebra S (algebraMap R S a) (algebraMap R S b)) x :=
+  rfl
+
 /-- Bundled `R`-linear coordinate equivalence
 `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`, sending `v` to `(k, 0) ↦ (v k).re` and
 `(k, 1) ↦ (v k).im`, with inverse `f ↦ fun k ↦ ⟨f (k, 0), f (k, 1)⟩`. -/
@@ -125,3 +146,17 @@ theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
   simp [famCoords, linearEquivTuple_symm_apply]
 
 end QuadraticAlgebra
+
+namespace TauCeti.QuadraticAlgebra
+
+open _root_.QuadraticAlgebra
+
+/-- The universal map from a quadratic algebra sends `ω` to the chosen root. -/
+@[simp high] -- Prefer the generator formula to the general coordinate formula.
+theorem lift_omega {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {a b : R}
+    (u : {x : A // x * x = a • 1 + b • x}) :
+    lift u (ω : _root_.QuadraticAlgebra R a b) = (u : A) := by
+  rw [lift_apply_apply]
+  simp
+
+end TauCeti.QuadraticAlgebra

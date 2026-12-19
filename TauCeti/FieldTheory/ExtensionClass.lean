@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.RingTheory.Finiteness.Basic
 
@@ -44,6 +45,7 @@ When `F/K` is a normal extension of fields and `L/F` is finite, the stabilizer o
   isomorphism-invariant functions on `Type u` extensions.
 * `TauCeti.FiniteExtensionClass.finrank`, `TauCeti.FiniteExtensionClass.IsSeparable`,
   `TauCeti.FiniteExtensionClass.natCardAut`: degree, separability, and `#Aut_K(L)` of a class.
+* `TauCeti.FiniteExtensionClass.autWeight`: the weight `[L : K] / #Aut_K(L)` of a class.
 * `TauCeti.FiniteExtensionClass.restrictScalars K`: restriction of scalars from
   `FiniteExtensionClass F` to `FiniteExtensionClass K` for `F/K` finite.
 * `TauCeti.FiniteExtensionClass.mapEquiv e`: bijection `FiniteExtensionClass F₁ ≃
@@ -53,6 +55,7 @@ When `F/K` is a normal extension of fields and `L/F` is finite, the stabilizer o
 ## Main results
 
 * `TauCeti.FiniteExtensionClass.mk_eq_mk_iff`: `mk K L₁ = mk K L₂ ↔ Nonempty (L₁ ≃ₐ[K] L₂)`.
+* `TauCeti.FiniteExtensionClass.autWeight_mul_natCardAut`: `w(L) · #Aut_K(L) = [L : K]`.
 * `TauCeti.FiniteExtensionClass.mapEquiv_mk_eq_mk_iff` and
   `TauCeti.FiniteExtensionClass.smul_mk_eq_mk_iff`: transport of structure characterized by
   semilinear ring or `K`-algebra isomorphisms.
@@ -254,6 +257,54 @@ theorem natCardAut_ne_zero (c : FiniteExtensionClass K) : c.natCardAut ≠ 0 :=
 @[simp]
 theorem natCardAut_self : (self K).natCardAut = 1 := by
   rw [self, natCardAut_mk, Nat.card_unique]
+
+/-- The automorphism count of a finite extension class divides its degree. -/
+theorem natCardAut_dvd_finrank (c : FiniteExtensionClass K) : c.natCardAut ∣ c.finrank :=
+  c.induction_on fun L _ _ _ ↦ by
+    rw [natCardAut_mk, finrank_mk]
+    exact natCard_algEquiv_dvd_finrank K L
+
+/-- **The automorphism weight** `w(L) = [L : K] / #Aut_K(L)` of a finite extension class `[L]`.
+The division is exact (`TauCeti.FiniteExtensionClass.autWeight_mul_natCardAut`). -/
+def autWeight (c : FiniteExtensionClass K) : ℕ :=
+  c.finrank / c.natCardAut
+
+/-- The weight of `mk K L` is `[L : K] / #Aut_K(L)`. -/
+@[simp]
+theorem autWeight_mk (L : Type v) [Field L] [Algebra K L] [Module.Finite K L] :
+    (mk K L).autWeight = Module.finrank K L / Nat.card (L ≃ₐ[K] L) := by
+  rw [autWeight, finrank_mk, natCardAut_mk]
+
+/-- The weight times the automorphism count is the degree: `w(L) · #Aut_K(L) = [L : K]`. -/
+theorem autWeight_mul_natCardAut (c : FiniteExtensionClass K) :
+    c.autWeight * c.natCardAut = c.finrank :=
+  Nat.div_mul_cancel c.natCardAut_dvd_finrank
+
+/-- The trivial class `self K` has weight `1`. -/
+@[simp]
+theorem autWeight_self : (self K).autWeight = 1 := by
+  rw [autWeight, finrank_self, natCardAut_self]
+
+/-- Every finite extension class has positive weight. -/
+theorem autWeight_pos (c : FiniteExtensionClass K) : 0 < c.autWeight :=
+  Nat.div_pos (Nat.le_of_dvd c.finrank_pos c.natCardAut_dvd_finrank) c.natCardAut_pos
+
+/-- A class has weight `[L : K]` exactly when `L` has no nontrivial `K`-automorphism. -/
+theorem autWeight_eq_finrank_iff (c : FiniteExtensionClass K) :
+    c.autWeight = c.finrank ↔ c.natCardAut = 1 := by
+  conv_lhs => rw [← autWeight_mul_natCardAut c]
+  exact ⟨fun h ↦ (Nat.mul_eq_left c.autWeight_pos.ne').mp h.symm, fun h ↦ by rw [h, mul_one]⟩
+
+/-- A Galois extension has weight `1`. -/
+theorem autWeight_mk_of_isGalois (L : Type v) [Field L] [Algebra K L] [Module.Finite K L]
+    [IsGalois K L] : (mk K L).autWeight = 1 := by
+  rw [autWeight_mk, IsGalois.card_aut_eq_finrank, Nat.div_self Module.finrank_pos]
+
+/-- A separable quadratic extension is Galois, so it has weight `1`. -/
+theorem autWeight_mk_of_finrank_eq_two (L : Type v) [Field L] [Algebra K L] [Module.Finite K L]
+    [Algebra.IsSeparable K L] (h : Module.finrank K L = 2) : (mk K L).autWeight = 1 :=
+  have : Algebra.IsQuadraticExtension K L := ⟨h⟩
+  autWeight_mk_of_isGalois L
 
 end Invariants
 
@@ -458,6 +509,12 @@ theorem natCardAut_mapEquiv (e : F₁ ≃+* F₂) (c : FiniteExtensionClass F₁
   rw [hL₂, natCardAut_mk, natCardAut_mk]
   exact (Nat.card_congr (e.algAutCongr φ hφ).toEquiv).symm
 
+/-- Transport of structure along a ring equivalence preserves the automorphism weight. -/
+@[simp]
+theorem autWeight_mapEquiv (e : F₁ ≃+* F₂) (c : FiniteExtensionClass F₁) :
+    (mapEquiv e c).autWeight = c.autWeight := by
+  rw [autWeight, autWeight, finrank_mapEquiv, natCardAut_mapEquiv]
+
 end Transport
 
 section MulAction
@@ -497,6 +554,11 @@ theorem isSeparable_smul_iff (τ : F ≃ₐ[R] F) (c : FiniteExtensionClass F) :
 @[simp]
 theorem natCardAut_smul (τ : F ≃ₐ[R] F) (c : FiniteExtensionClass F) :
     (τ • c).natCardAut = c.natCardAut := natCardAut_mapEquiv _ c
+
+/-- The action of `F ≃ₐ[R] F` preserves the automorphism weight. -/
+@[simp]
+theorem autWeight_smul (τ : F ≃ₐ[R] F) (c : FiniteExtensionClass F) :
+    (τ • c).autWeight = c.autWeight := autWeight_mapEquiv _ c
 
 /-- Over an `R`-algebra `F`, `τ • mk F L₁ = mk F L₂` if and only if there is an `R`-algebra
 isomorphism `L₁ ≃ₐ[R] L₂` intertwining the `F`-actions via `τ`. -/
