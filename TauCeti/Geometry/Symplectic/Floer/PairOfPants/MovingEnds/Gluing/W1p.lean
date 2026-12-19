@@ -57,9 +57,6 @@ the end `none`).
 
 ## Main results
 
-* `TauCeti.Floer.tendsto_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight`: the conformal
-  factor of the sphere with moving input ends read along the output end tends to
-  `2π √(|ι| + 1)`.
 * `TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_movingEndsOutputGluing_w1p`:
   operators glued from an operator on the sphere with moving input ends and a cylinder operator at
   the output end have right inverses on `W^{1,p}` bounded independently of the neck length.
@@ -176,78 +173,6 @@ theorem coe_movingEndsOutputFarEndTransferW1p (hc : ∀ i, ‖c i‖ ≤ 2 * exp
   ConformalBandChart.coe_transferW1p _ _ _ _ _ _ _ x
 
 end FarEndTransferW1p
-
-/-! ### The conformal factor far out on the output end -/
-
-/-- Away from `0`, `|w|² ρ(w)` for the cylindrical weight `ρ` of a sphere with moving input ends is
-`∑ i |(1 - c i w⁻¹)⁻¹|² + |w|² / (1 + |w|²)`. -/
-private theorem norm_sq_mul_movingEndsWeight_eq (c : ι → ℂ) {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ 0) :
-    ‖Complex.equivRealProdCLM.symm z‖ ^ 2 * movingEndsWeight c z =
-      (∑ i, ‖(1 - c i * (Complex.equivRealProdCLM.symm z)⁻¹)⁻¹‖ ^ 2) +
-        ‖Complex.equivRealProdCLM.symm z‖ ^ 2 / (1 + ‖Complex.equivRealProdCLM.symm z‖ ^ 2) := by
-  set w := Complex.equivRealProdCLM.symm z
-  rw [movingEndsWeight_apply, mul_add, Finset.mul_sum, div_eq_mul_inv]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- `(1 - c i w⁻¹)⁻¹ = w / (w - c i)`.
-  have h : (1 - c i * w⁻¹)⁻¹ = w / (w - c i) := by
-    have hw : 1 - c i * w⁻¹ = (w - c i) / w := by field_simp
-    rw [hw, inv_div]
-  rw [h, norm_div, div_pow, div_eq_mul_inv]
-
-/-- Along the output end, `|w|² ρ(w)` tends to `|ι| + 1` for `w = φ'_∞(ζ)` and the cylindrical
-weight `ρ` of a sphere with moving input ends. -/
-private theorem tendsto_norm_sq_mul_movingEndsWeight_positiveEndChart (c : ι → ℂ) :
-    Tendsto (fun ζ ↦ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ ^ 2 *
-      movingEndsWeight c (positiveEndChart inf ζ)) (comap Prod.fst atTop)
-        (𝓝 (Fintype.card ι + 1)) := by
-  have hn := tendsto_norm_equivRealProdCLM_symm_positiveEndChart_inf
-  have hw : Tendsto (fun ζ ↦ Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))
-      (comap Prod.fst atTop) (Bornology.cobounded ℂ) :=
-    tendsto_norm_atTop_iff_cobounded.1 hn
-  have hinv := tendsto_inv₀_cobounded.comp hw
-  -- Each term `|(1 - c i w⁻¹)⁻¹|²` tends to `1`.
-  have hsum : Tendsto (fun ζ ↦ ∑ i, ‖(1 - c i *
-      (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))⁻¹)⁻¹‖ ^ 2)
-      (comap Prod.fst atTop) (𝓝 (Fintype.card ι)) := by
-    have h (i : ι) : Tendsto (fun ζ ↦ ‖(1 - c i *
-        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))⁻¹)⁻¹‖ ^ 2)
-        (comap Prod.fst atTop) (𝓝 1) := by
-      have h1 := ((tendsto_const_nhds (x := (1 : ℂ))).sub
-        ((tendsto_const_nhds (x := c i)).mul hinv)).inv₀ (by simp)
-      simpa using (h1.norm.pow 2)
-    simpa using tendsto_finsetSum Finset.univ fun i _ ↦ h i
-  -- The last term `|w|² / (1 + |w|²) = 1 - 1 / (1 + |w|²)` tends to `1`.
-  have hlast : Tendsto (fun ζ ↦ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ ^ 2 /
-      (1 + ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ ^ 2))
-      (comap Prod.fst atTop) (𝓝 1) := by
-    have hsq := (tendsto_pow_atTop (two_ne_zero)).comp hn
-    have h := (tendsto_atTop_add_const_left _ 1 hsq).inv_tendsto_atTop
-    have h' := (tendsto_const_nhds (x := (1 : ℝ))).sub h
-    rw [sub_zero] at h'
-    refine h'.congr fun ζ ↦ ?_
-    simp only [Function.comp_apply, Pi.inv_apply]
-    field_simp
-    ring
-  refine (hsum.add hlast).congr' ?_
-  filter_upwards [hw.eventually (Bornology.eventually_ne_cobounded 0)] with ζ hζ
-  rw [norm_sq_mul_movingEndsWeight_eq c hζ]
-
-/-- **The conformal factor of a sphere with moving input ends at its output end.** Read along the
-output end chart `φ'_∞`, the conformal factor `r √ρ` of the cylindrical metric of a sphere with
-moving input ends tends to `2π √(|ι| + 1)` as the height `s → ∞`: it is `2π √(|w|² ρ(w))` at
-`w = φ'_∞(ζ)`, and `|w|² ρ(w) = ∑ i |w|² / |w - c i|² + |w|² / (1 + |w|²)` tends to `|ι| + 1`. -/
-theorem tendsto_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight (c : ι → ℂ) :
-    Tendsto (fun ζ ↦ (movingEndsOutputBandChart c).scale ζ *
-      √(movingEndsWeight c ((movingEndsOutputBandChart c).chart ζ))) (comap Prod.fst atTop)
-        (𝓝 (2 * π * √(Fintype.card ι + 1))) := by
-  refine (((tendsto_norm_sq_mul_movingEndsWeight_positiveEndChart c).sqrt).const_mul
-    (2 * π)).congr fun ζ ↦ ?_
-  rw [movingEndsOutputBandChart_scale, movingEndsOutputBandChart_chart,
-    positiveEndChartScale_apply, endCenter_inf, sub_zero, Real.sqrt_mul (sq_nonneg _),
-    Real.sqrt_sq (norm_nonneg _)]
-  ring
 
 /-! ### Gluing at the output end on `W^{1,p}` -/
 
