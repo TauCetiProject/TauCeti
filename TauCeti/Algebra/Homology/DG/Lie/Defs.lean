@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GradedFunLike
 public import Mathlib.Algebra.Lie.Basic
 public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.Algebra.CharP.Invertible
@@ -76,10 +77,9 @@ theorem bracket_self_bracket_self_eq_zero [Invertible (3 : R)]
       _ = b x (b x x) - (-b x (b x x) + -b x (b x x)) := by abel
       _ = 0 := sub_eq_zero.mpr hj
   have h3 : (3 : R) • b x (b x x) = 0 := by
-    simpa only [show (3 : R) = 1 + 1 + 1 by norm_num, add_smul, one_smul] using ht
-  calc
-    b x (b x x) = (⅟3 * 3 : R) • b x (b x x) := by rw [invOf_mul_self, one_smul]
-    _ = 0 := by rw [mul_smul, h3, smul_zero]
+    rw [ofNat_smul_eq_nsmul, three'_nsmul]
+    exact ht
+  exact (isUnit_of_invertible (3 : R)).smul_eq_zero.mp h3
 
 /-- The zero bracket satisfies the signed axioms for every family of pieces. -/
 theorem zero (ℒ : ℤ → Submodule R L) : IsSignedGradedLieAlgebra ℒ 0 where
@@ -90,7 +90,7 @@ theorem zero (ℒ : ℤ → Submodule R L) : IsSignedGradedLieAlgebra ℒ 0 wher
 end IsSignedGradedLieAlgebra
 
 /-- A homological differential graded Lie algebra on an internally graded module. -/
-structure IsSignedDGLieAlgebra (ℒ : ℤ → Submodule R L) [DirectSum.Decomposition ℒ]
+structure IsSignedDGLieAlgebra (ℒ : ℤ → Submodule R L)
     (b : L →ₗ[R] L →ₗ[R] L) (d : L →ₗ[R] L) : Prop extends IsSignedGradedLieAlgebra ℒ b where
   /-- The differential lowers degree by one. -/
   map_mem : ∀ {p : ℤ} {x : L}, x ∈ ℒ p → d x ∈ ℒ (p - 1)
@@ -102,8 +102,7 @@ structure IsSignedDGLieAlgebra (ℒ : ℤ → Submodule R L) [DirectSum.Decompos
 
 namespace IsSignedDGLieAlgebra
 
-variable {ℒ : ℤ → Submodule R L} [DirectSum.Decomposition ℒ]
-  {b : L →ₗ[R] L →ₗ[R] L} {d : L →ₗ[R] L}
+variable {ℒ : ℤ → Submodule R L} {b : L →ₗ[R] L →ₗ[R] L} {d : L →ₗ[R] L}
 
 /-- A signed graded Lie algebra with zero differential is a DG Lie algebra. -/
 theorem zero (h : IsSignedGradedLieAlgebra ℒ b) : IsSignedDGLieAlgebra ℒ b 0 where
@@ -128,17 +127,19 @@ end IsSignedDGLieAlgebra
 
 section Morphisms
 
-variable {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+variable {M N Q : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup Q]
+  [Module R M] [Module R N] [Module R Q]
   {ℒ : ℤ → Submodule R L} {ℳ : ℤ → Submodule R M} {𝒩 : ℤ → Submodule R N}
-  [DirectSum.Decomposition ℒ] [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝒩]
+  {𝒬 : ℤ → Submodule R Q}
   {bL : L →ₗ[R] L →ₗ[R] L} {bM : M →ₗ[R] M →ₗ[R] M} {bN : N →ₗ[R] N →ₗ[R] N}
-  {dL : L →ₗ[R] L} {dM : M →ₗ[R] M} {dN : N →ₗ[R] N}
+  {bQ : Q →ₗ[R] Q →ₗ[R] Q}
+  {dL : L →ₗ[R] L} {dM : M →ₗ[R] M} {dN : N →ₗ[R] N} {dQ : Q →ₗ[R] Q}
 
 /-- A degree-zero bracket-preserving linear map commuting with the differentials. -/
 structure SignedDGLieHom (hL : IsSignedDGLieAlgebra ℒ bL dL) (hM : IsSignedDGLieAlgebra ℳ bM dM)
     extends L →ₗ[R] M where
   /-- The map preserves every homogeneous piece. -/
-  map_mem : ∀ {p : ℤ} {x : L}, x ∈ ℒ p → toLinearMap x ∈ ℳ p
+  map_mem' : ∀ {p : ℤ} {x : L}, x ∈ ℒ p → toLinearMap x ∈ ℳ p
   /-- The map preserves the signed bracket. -/
   map_bracket' (x y : L) : toLinearMap (bL x y) = bM (toLinearMap x) (toLinearMap y)
   /-- The map commutes with the differentials. -/
@@ -160,6 +161,22 @@ instance : FunLike (SignedDGLieHom hL hM) L M where
   coe f := f.toLinearMap
   coe_injective _ _ h := toLinearMap_injective <| LinearMap.ext fun x => congrFun h x
 
+instance : GradedFunLike (SignedDGLieHom hL hM) ℒ ℳ where
+  map_mem f := f.map_mem'
+
+instance : LinearMapClass (SignedDGLieHom hL hM) R L M where
+  map_add f := f.toLinearMap.map_add
+  map_smulₛₗ f := f.toLinearMap.map_smul
+
+instance : CoeOut (SignedDGLieHom hL hM) (L →ₗ[R] M) := ⟨toLinearMap⟩
+
+@[simp]
+theorem coe_toLinearMap (f : SignedDGLieHom hL hM) : ⇑f.toLinearMap = f := rfl
+
+@[simp]
+theorem coe_mk (f : L →ₗ[R] M) (hmem) (hb) (hd) :
+    ⇑(SignedDGLieHom.mk f hmem hb hd : SignedDGLieHom hL hM) = f := rfl
+
 /-- Two DG Lie morphisms are equal when they agree on every element. -/
 @[ext]
 theorem ext {f g : SignedDGLieHom hL hM} (h : ∀ x, f x = g x) : f = g :=
@@ -175,43 +192,65 @@ theorem map_bracket (f : SignedDGLieHom hL hM) (x y : L) : f (bL x y) = bM (f x)
 theorem map_d (f : SignedDGLieHom hL hM) (x : L) : dM (f x) = f (dL x) := f.map_d' x
 
 /-- The identity DG Lie morphism. -/
-def id (hL : IsSignedDGLieAlgebra ℒ bL dL) : SignedDGLieHom hL hL where
+protected def id (hL : IsSignedDGLieAlgebra ℒ bL dL) : SignedDGLieHom hL hL where
   toLinearMap := LinearMap.id
-  map_mem hx := hx
+  map_mem' hx := hx
   map_bracket' _ _ := rfl
   map_d' _ := rfl
+
+@[simp]
+theorem id_toLinearMap (hL : IsSignedDGLieAlgebra ℒ bL dL) :
+    (SignedDGLieHom.id hL).toLinearMap = LinearMap.id := (rfl)
+
+@[simp]
+theorem coe_id (hL : IsSignedDGLieAlgebra ℒ bL dL) : ⇑(SignedDGLieHom.id hL) = _root_.id := (rfl)
+
+/-- The identity morphism evaluates to the identity. -/
+@[simp]
+theorem id_apply (hL : IsSignedDGLieAlgebra ℒ bL dL) (x : L) : SignedDGLieHom.id hL x = x :=
+  congrFun (coe_id hL) x
 
 /-- Composition of DG Lie morphisms. -/
 def comp (g : SignedDGLieHom hM hN) (f : SignedDGLieHom hL hM) : SignedDGLieHom hL hN where
   toLinearMap := g.toLinearMap.comp f.toLinearMap
-  map_mem hx := g.map_mem (f.map_mem hx)
+  map_mem' hx := Graded.map_mem g (Graded.map_mem f hx)
   map_bracket' x y := by
     simp only [LinearMap.comp_apply, f.map_bracket', g.map_bracket']
   map_d' x := by
     simp only [LinearMap.comp_apply, g.map_d', f.map_d']
 
-/-- The identity morphism evaluates to the identity. -/
 @[simp]
-theorem id_apply (x : L) : id hL x = x := by
-  -- Normalize the function coercion to the underlying linear map.
-  change (LinearMap.id : L →ₗ[R] L) x = x
-  rfl
+theorem comp_toLinearMap (g : SignedDGLieHom hM hN) (f : SignedDGLieHom hL hM) :
+    (g.comp f).toLinearMap = g.toLinearMap.comp f.toLinearMap := (rfl)
+
+@[simp]
+theorem coe_comp (g : SignedDGLieHom hM hN) (f : SignedDGLieHom hL hM) :
+    ⇑(g.comp f) = g ∘ f := (rfl)
 
 /-- Composition evaluates as composition of functions. -/
 @[simp]
 theorem comp_apply (g : SignedDGLieHom hM hN) (f : SignedDGLieHom hL hM) (x : L) :
-    g.comp f x = g (f x) := by
-  -- Normalize the function coercions before evaluating linear-map composition.
-  change (g.toLinearMap.comp f.toLinearMap) x = g.toLinearMap (f.toLinearMap x)
-  rfl
+    g.comp f x = g (f x) :=
+  congrFun (coe_comp g f) x
 
 /-- The identity is a left identity for composition. -/
 @[simp]
-theorem id_comp (f : SignedDGLieHom hL hM) : (id hM).comp f = f := by ext x; rfl
+theorem id_comp (f : SignedDGLieHom hL hM) : (SignedDGLieHom.id hM).comp f = f := by
+  ext x
+  rw [comp_apply, id_apply]
 
 /-- The identity is a right identity for composition. -/
 @[simp]
-theorem comp_id (f : SignedDGLieHom hL hM) : f.comp (id hL) = f := by ext x; rfl
+theorem comp_id (f : SignedDGLieHom hL hM) : f.comp (SignedDGLieHom.id hL) = f := by
+  ext x
+  rw [comp_apply, id_apply]
+
+/-- Composition of DG Lie morphisms is associative. -/
+theorem comp_assoc {hQ : IsSignedDGLieAlgebra 𝒬 bQ dQ} (h : SignedDGLieHom hN hQ)
+    (g : SignedDGLieHom hM hN) (f : SignedDGLieHom hL hM) :
+    (h.comp g).comp f = h.comp (g.comp f) := by
+  ext x
+  simp
 
 end SignedDGLieHom
 
@@ -225,21 +264,14 @@ variable {A : Type*} [LieRing A] [LieAlgebra R A]
 theorem isSignedGradedLieAlgebra_trivialGrading :
     IsSignedGradedLieAlgebra (trivialGrading R A) (LieAlgebra.ad R A) where
   bracket_mem hx hy := by
-    rcases (mem_trivialGrading_iff R A).mp hx with rfl | rfl
-    · rcases (mem_trivialGrading_iff R A).mp hy with rfl | rfl <;> simp
-    · simp
+    rcases (mem_trivialGrading_iff R A).mp hx with rfl | rfl <;>
+      rcases (mem_trivialGrading_iff R A).mp hy with rfl | rfl <;> simp
   antisymm hx hy := by
-    rcases (mem_trivialGrading_iff R A).mp hx with rfl | rfl
-    · rcases (mem_trivialGrading_iff R A).mp hy with rfl | rfl
-      · simp
-      · simp
-    · simp
+    rcases (mem_trivialGrading_iff R A).mp hx with rfl | rfl <;>
+      rcases (mem_trivialGrading_iff R A).mp hy with rfl | rfl <;> simp
   jacobi hx hy z := by
-    rcases (mem_trivialGrading_iff R A).mp hx with rfl | rfl
-    · rcases (mem_trivialGrading_iff R A).mp hy with rfl | rfl
-      · simp
-      · simp
-    · simp
+    rcases (mem_trivialGrading_iff R A).mp hx with rfl | rfl <;>
+      rcases (mem_trivialGrading_iff R A).mp hy with rfl | rfl <;> simp
 
 /-- An ordinary Lie algebra, concentrated in degree zero with zero differential, is DG Lie. -/
 theorem isSignedDGLieAlgebra_trivialGrading :
