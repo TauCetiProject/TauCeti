@@ -133,6 +133,7 @@ theorem clarkeDirDeriv_comp_add_smul_le (f : E → ℝ) (x w : E) (t s : ℝ) :
 
 /-- The generalized gradient of `-f` is the negative of that of `f`, for every function
 (Clarke, Proposition 10.11, p. 199, for `c = -1`). -/
+@[simp]
 theorem clarkeSubdiff_neg (f : E → ℝ) (x : E) : clarkeSubdiff (-f) x = -clarkeSubdiff f x := by
   ext ζ
   rw [Set.mem_neg, mem_clarkeSubdiff_iff, mem_clarkeSubdiff_iff]
