@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Equiv.RestrictScalars.OfAlgEquiv
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.SuccAbove
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.CyclicPermutation
 public import TauCeti.KnotTheory.Grid.Homology.Commutation.Invariance
 public import TauCeti.KnotTheory.Grid.Homology.ComponentAction.Naturality
