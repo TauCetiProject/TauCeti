@@ -150,6 +150,20 @@ theorem quotientGradingMap_mk (I : HomogeneousIdeal 𝒜) (J : HomogeneousIdeal 
     I.quotientGradingMap J f h (Ideal.Quotient.mk I.toIdeal x) =
       Ideal.Quotient.mk J.toIdeal (f x) := Ideal.quotientMap_mk (H := h)
 
+/-- The underlying ring homomorphism of the descended graded map is the quotient ring map. -/
+@[simp]
+theorem toRingHom_quotientGradingMap (I : HomogeneousIdeal 𝒜) (J : HomogeneousIdeal ℬ)
+    (f : 𝒜 →+*ᵍ ℬ) (h : I.toIdeal ≤ J.toIdeal.comap f.toRingHom) :
+    (I.quotientGradingMap J f h).toRingHom = Ideal.quotientMap J.toIdeal f.toRingHom h := (rfl)
+
+/-- The descended graded homomorphism commutes with the graded quotient homomorphisms. -/
+theorem quotientGradingMap_comp_quotientGradingMk (I : HomogeneousIdeal 𝒜)
+    (J : HomogeneousIdeal ℬ) (f : 𝒜 →+*ᵍ ℬ) (h : I.toIdeal ≤ J.toIdeal.comap f.toRingHom) :
+    (I.quotientGradingMap J f h).comp I.quotientGradingMk = J.quotientGradingMk.comp f := by
+  apply GradedRingHom.ext
+  intro x
+  simp only [GradedRingHom.comp_apply, quotientGradingMk_apply, quotientGradingMap_mk]
+
 end Map
 
 end HomogeneousIdeal

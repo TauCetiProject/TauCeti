@@ -131,10 +131,7 @@ theorem comap_projectiveCoeffMap_ker_projι
     rw [HomogeneousIdeal.projι_def, HomogeneousIdeal.projι_def, projectiveCoeffMap,
       ← Proj.map_comp, ← Proj.map_comp]
     apply Proj.map_congr
-    apply GradedRingHom.ext
-    intro p
-    simp only [GradedRingHom.comp_apply, HomogeneousIdeal.quotientGradingMk_apply, q,
-      HomogeneousIdeal.quotientGradingMap_mk]
+    exact I.quotientGradingMap_comp_quotientGradingMk J (gradedCoeffMap σ K L) hle
   have H : IsPullback π (J.projι ≫ Proj.toSpecCoeff (homogeneousSubmodule σ L))
       (I.projι ≫ Proj.toSpecCoeff (homogeneousSubmodule σ K))
       (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
