@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.EssentialFiniteness
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
