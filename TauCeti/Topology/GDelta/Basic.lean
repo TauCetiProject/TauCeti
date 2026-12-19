@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Maps.Basic
+public import Mathlib.Order.Disjointed
 
 /-!
-# `Gδ` sets under topological embeddings
+# `Gδ` sets under embeddings, disjointification and closed covers
 
 Under a topological embedding `f : X → Y` whose range is a `Gδ` set in `Y`—in particular under any
 open embedding—a subset `s ⊆ X` is a `Gδ` set if and only if its image `f '' s` is a `Gδ` set in
 `Y`.
+
+A set whose complement is `Gδ` is the countable union of closed sets, and disjointifying a sequence
+of sets that are both `Gδ` and have `Gδ` complement keeps every piece's complement `Gδ`.
 
 ## Main results
 
@@ -22,6 +26,10 @@ open embedding—a subset `s ⊆ X` is a `Gδ` set if and only if its image `f '
 * `Topology.IsOpenEmbedding.isGδ_iff_image_isGδ` and `Topology.IsOpenEmbedding.isGδ_image`:
   specialization to open embeddings, complementing
   `Topology.IsOpenEmbedding.isOpen_iff_image_isOpen`.
+* `isGδ_compl_disjointed`: disjointifying a sequence of sets that are `Gδ` with `Gδ` complement
+  leaves every piece with `Gδ` complement.
+* `exists_isClosed_iUnion_eq_of_isGδ_compl`: a set with `Gδ` complement is a countable union of
+  closed sets.
 -/
 
 public section
@@ -55,3 +63,22 @@ theorem IsOpenEmbedding.isGδ_image (hf : IsOpenEmbedding f) {s : Set X} (hs : I
   hf.isGδ_iff_image_isGδ.1 hs
 
 end Topology
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- Disjointifying sets that are both `Gδ` and have `Gδ` complement keeps every complement `Gδ`. -/
+theorem isGδ_compl_disjointed {B : ℕ → Set X} (hB : ∀ i, IsGδ (B i)) (hBc : ∀ i, IsGδ (B i)ᶜ)
+    (i : ℕ) : IsGδ (disjointed B i)ᶜ := by
+  classical
+  have heq : (disjointed B i)ᶜ = (B i)ᶜ ∪ ⋃ j ∈ Finset.range i, B j := by
+    ext x
+    simp [disjointed_eq_inter_compl]
+  rw [heq]
+  exact (hBc i).union (IsGδ.biUnion (Finset.range i).finite_toSet fun j _ ↦ hB j)
+
+/-- A set whose complement is `Gδ` is a countable union of closed sets. -/
+theorem exists_isClosed_iUnion_eq_of_isGδ_compl {F : Set X} (hF : IsGδ Fᶜ) :
+    ∃ K : ℕ → Set X, (∀ i, IsClosed (K i)) ∧ ⋃ i, K i = F := by
+  obtain ⟨U, hU, hFU⟩ := hF.eq_iInter_nat
+  refine ⟨fun i ↦ (U i)ᶜ, fun i ↦ (hU i).isClosed_compl, ?_⟩
+  rw [← compl_iInter, ← hFU, compl_compl]

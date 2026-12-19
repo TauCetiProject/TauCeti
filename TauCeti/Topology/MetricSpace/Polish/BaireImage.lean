@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.CantorScheme
+public import TauCeti.Topology.MetricSpace.FsigmaPartition
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.Separation.GDelta
 public import Mathlib.Topology.GDelta.MetrizableSpace
@@ -30,92 +31,9 @@ open Set Function Filter Topology TopologicalSpace PiNat
 
 namespace TauCeti
 
-section Topology
-
-variable {X : Type*} [TopologicalSpace X]
-
-/-- Disjointifying sets that are both Gδ and Fσ preserves the Fσ property. -/
-private theorem isGδ_compl_disjointed {B : ℕ → Set X}
-    (hB : ∀ i, IsGδ (B i)) (hBc : ∀ i, IsGδ (B i)ᶜ) (i : ℕ) :
-    IsGδ (disjointed B i)ᶜ := by
-  classical
-  have heq : (disjointed B i)ᶜ = (B i)ᶜ ∪ ⋃ j ∈ Finset.range i, B j := by
-    ext x
-    simp [disjointed_eq_inter_compl]
-  rw [heq]
-  exact (hBc i).union (IsGδ.biUnion (Finset.range i).finite_toSet fun j _ ↦ hB j)
-
-/-- The complement of a Gδ set is a countable union of closed sets. -/
-private theorem exists_closed_cover {F : Set X} (hF : IsGδ Fᶜ) :
-    ∃ K : ℕ → Set X, (∀ i, IsClosed (K i)) ∧ ⋃ i, K i = F := by
-  obtain ⟨U, hU, hFU⟩ := hF.eq_iInter_nat
-  refine ⟨fun i ↦ (U i)ᶜ, fun i ↦ (hU i).isClosed_compl, ?_⟩
-  rw [← compl_iInter, ← hFU, compl_compl]
-
-end Topology
-
 section Metric
 
 variable {X : Type*} [MetricSpace X] [SeparableSpace X]
-
-/-- A separable nonempty metric space has a countable cover by small open balls. -/
-private theorem exists_ball_cover [Nonempty X] {ε : ℝ} (hε : 0 < ε) :
-    ∃ u : ℕ → X, ⋃ i, Metric.ball (u i) (ε / 3) = univ := by
-  obtain ⟨u, hu⟩ := exists_dense_seq X
-  refine ⟨u, iUnion_eq_univ_iff.2 fun x ↦ ?_⟩
-  obtain ⟨i, hi⟩ := hu.exists_dist_lt x (by positivity : 0 < ε / 3)
-  exact ⟨i, hi⟩
-
-/-- An Fσ set has a disjoint small-diameter Fσ cover with closures inside that set. -/
-private theorem exists_fs_partition [Nonempty X] {F : Set X} (hF : IsGδ Fᶜ)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ V : ℕ → Set X, (∀ i, IsGδ (V i)ᶜ) ∧ (∀ i, closure (V i) ⊆ F) ∧
-      Pairwise (fun i j ↦ Disjoint (V i) (V j)) ∧ (⋃ i, V i) = F ∧
-      ∀ i x y, x ∈ V i → y ∈ V i → dist x y < ε := by
-  classical
-  obtain ⟨K, hK, hKF⟩ := exists_closed_cover hF
-  obtain ⟨u, hu⟩ := exists_ball_cover (X := X) hε
-  let B : ℕ → Set X := fun i ↦ Metric.ball (u i) (ε / 3)
-  let V : ℕ → Set X := fun i ↦ disjointed K (Nat.unpair i).1 ∩
-    disjointed B (Nat.unpair i).2
-  have hVK i : IsGδ (disjointed K i)ᶜ := isGδ_compl_disjointed
-    (fun j ↦ (hK j).isGδ) (fun j ↦ (hK j).isOpen_compl.isGδ) i
-  have hVB i : IsGδ (disjointed B i)ᶜ := isGδ_compl_disjointed
-    (fun j ↦ Metric.isOpen_ball.isGδ)
-    (fun j ↦ Metric.isOpen_ball.isClosed_compl.isGδ) i
-  have hKsub i : K i ⊆ F := by
-    rw [← hKF]
-    exact subset_iUnion K i
-  refine ⟨V, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i
-    simpa only [V, compl_inter] using (hVK (Nat.unpair i).1).union
-      (hVB (Nat.unpair i).2)
-  · intro i
-    exact (closure_minimal (inter_subset_left.trans
-      (disjointed_subset K (Nat.unpair i).1)) (hK _)).trans (hKsub _)
-  · intro i j hij
-    by_cases h₁ : (Nat.unpair i).1 = (Nat.unpair j).1
-    · have h₂ : (Nat.unpair i).2 ≠ (Nat.unpair j).2 := by
-        intro h₂
-        apply hij
-        simpa using congrArg (fun p : ℕ × ℕ ↦ Nat.pair p.1 p.2) (Prod.ext h₁ h₂)
-      exact (disjoint_disjointed B h₂).mono inter_subset_right inter_subset_right
-    · exact (disjoint_disjointed K h₁).mono inter_subset_left inter_subset_left
-  · ext x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · obtain ⟨i, hi⟩ := mem_iUnion.1 hx
-      exact hKsub _ (disjointed_subset K _ hi.1)
-    · have hxK : x ∈ ⋃ k, disjointed K k := by rwa [iUnion_disjointed, hKF]
-      have hxB : x ∈ ⋃ m, disjointed B m := by rw [iUnion_disjointed, hu]; trivial
-      obtain ⟨k, hk⟩ := mem_iUnion.1 hxK
-      obtain ⟨m, hm⟩ := mem_iUnion.1 hxB
-      exact mem_iUnion.2 ⟨Nat.pair k m, by simpa [V] using And.intro hk hm⟩
-  · intro i x y hx hy
-    have hxB : dist x (u (Nat.unpair i).2) < ε / 3 :=
-      Metric.mem_ball.1 (disjointed_subset B _ hx.2)
-    have hyB : dist (u (Nat.unpair i).2) y < ε / 3 := by
-      simpa only [dist_comm] using Metric.mem_ball.1 (disjointed_subset B _ hy.2)
-    linarith [dist_triangle x (u (Nat.unpair i).2) y]
 
 variable [Nonempty X]
 
@@ -123,7 +41,7 @@ variable [Nonempty X]
 private noncomputable def fsScheme : List ℕ → {F : Set X // IsGδ Fᶜ}
   | [] => ⟨univ, by simp⟩
   | a :: l =>
-    let h := exists_fs_partition (fsScheme l).property
+    let h := exists_pairwise_disjoint_fσ_partition_of_dist_lt (fsScheme l).property
       (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length)
     ⟨Classical.choose h a, (Classical.choose_spec h).1 a⟩
 
@@ -135,7 +53,7 @@ private theorem fsScheme_spec (l : List ℕ) :
       (⋃ a, (fsScheme (X := X) (a :: l)).val) = (fsScheme l).val ∧
       ∀ a x y, x ∈ (fsScheme (X := X) (a :: l)).val →
         y ∈ (fsScheme (a :: l)).val → dist x y < (1 / 2 : ℝ) ^ l.length := by
-  exact (Classical.choose_spec (exists_fs_partition (fsScheme l).property
+  exact (Classical.choose_spec (exists_pairwise_disjoint_fσ_partition_of_dist_lt (fsScheme l).property
     (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length))).2
 
 /-- The geometric diameter bounds make the recursive scheme shrink along every branch. -/
