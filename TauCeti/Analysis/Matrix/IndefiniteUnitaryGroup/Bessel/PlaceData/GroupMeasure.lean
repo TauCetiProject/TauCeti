@@ -83,7 +83,8 @@ theorem partialGroupMeasure_zero (l : ℕ) : F.partialGroupMeasure l 0 = .dirac 
 floor `l`. -/
 theorem partialGroupMeasure_succ (l i : ℕ) :
     F.partialGroupMeasure l (i + 1) =
-      F.partialGroupMeasure (l + 1) i ∗ₘ (P.floorHeisenbergMeasureAt ϱ hT l ∗ₘ F.floorMeasure l) := by
+      F.partialGroupMeasure (l + 1) i ∗ₘ
+        (P.floorHeisenbergMeasureAt ϱ hT l ∗ₘ F.floorMeasure l) := by
   rw [partialGroupMeasure_def, partialGroupMeasure_def, descConv_succ]
 
 /-- The measure `(η_{ϱ+1} ∗ θ_{ϱ+1}) ∗ ⋯ ∗ (η_0 ∗ θ_0)` of the group, the convolution over all
