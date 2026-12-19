@@ -58,8 +58,8 @@ element of `S_ι(ℤ)` is a product of signed unit roots `x_{ij}(±1)`.
 * `TauCeti.WeylSteinbergGroup.range_toGL`,
   `TauCeti.WeylSteinbergGroup.toElementarySubgroup_surjective`: for a finite index type, the image
   of `S_ι(R)` in `GL ι R` is the elementary subgroup.
-* `TauCeti.WeylSteinbergGroup.ofFin_comp_mapIndex_castLE`: the maps into `St(R)` are compatible
-  with the rank-raising maps `S_m(R) →* S_n(R)`.
+* `TauCeti.WeylSteinbergGroup.ofFin_comp_mapIndex_castLE` and `ofFin_mapIndex_castLE`: the maps into
+  `St(R)` are compatible with the rank-raising maps `S_m(R) →* S_n(R)`.
 * `TauCeti.WeylSteinbergGroup.exists_list_prod_map_x_eq`: every element of `S_ι(ℤ)` is a product
   of signed unit roots.
 
@@ -209,10 +209,10 @@ theorem hom_ext {G : Type*} [MulOneClass G] {φ ψ : WeylSteinbergGroup ι R →
     φ = ψ := by
   refine MonoidHom.ext fun y ↦ ?_
   induction y using QuotientGroup.induction_on with | H z =>
-  have hz := DFunLike.congr_fun (IndexedSteinbergGroup.hom_ext
-    (φ := φ.comp (QuotientGroup.mk' (weylNormalClosure ι R)))
-    (ψ := ψ.comp (QuotientGroup.mk' (weylNormalClosure ι R))) fun i j hij a ↦ h hij a) z
-  exact hz
+  simpa only [MonoidHom.comp_apply, QuotientGroup.mk'_apply] using DFunLike.congr_fun
+    (IndexedSteinbergGroup.hom_ext
+      (φ := φ.comp (QuotientGroup.mk' (weylNormalClosure ι R)))
+      (ψ := ψ.comp (QuotientGroup.mk' (weylNormalClosure ι R))) fun i j hij a ↦ h hij a) z
 
 /-- The universal property: a homomorphism out of `St_ι(R)` into a monoid in which the Weyl
 relation holds descends to the Weyl quotient. -/
@@ -221,9 +221,11 @@ def lift {G : Type*} [Monoid G] (φ : IndexedSteinbergGroup ι R →* G)
       φ (w hij u) * φ (x hij.symm a) = φ (x hij (-((u : R) * a * u))) * φ (w hij u)) :
     WeylSteinbergGroup ι R →* G :=
   QuotientGroup.lift _ φ <| weylNormalClosure_le_iff.2 fun i j hij u a ↦ by
+    have hu : φ (w hij u) * φ (w hij u)⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
+    have hx : φ (x hij (-((u : R) * a * u))) * φ (x hij (-((u : R) * a * u)))⁻¹ = 1 := by
+      rw [← map_mul, mul_inv_cancel, map_one]
     rw [MonoidHom.mem_ker, map_mul, map_mul, map_mul, hφ hij u a,
-      mul_assoc (φ (x hij (-((u : R) * a * u)))), ← map_mul φ (w hij u) (w hij u)⁻¹,
-      mul_inv_cancel, map_one, mul_one, ← map_mul, mul_inv_cancel, map_one]
+      mul_assoc (φ (x hij (-((u : R) * a * u)))), hu, mul_one, hx]
 
 @[simp]
 theorem lift_mk {G : Type*} [Monoid G] (φ : IndexedSteinbergGroup ι R →* G)
@@ -342,6 +344,12 @@ theorem ofFin_comp_mapIndex_castLE {m n : ℕ} (h : m ≤ n) :
   QuotientGroup.monoidHom_ext _ <| MonoidHom.ext fun z ↦ by
     simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, mapIndex_mk, ofFin_mk]
     exact DFunLike.congr_fun (SteinbergGroup.ofFin_comp_stabilize h) z
+
+/-- The element-wise form of `ofFin_comp_mapIndex_castLE`. -/
+@[simp]
+theorem ofFin_mapIndex_castLE {m n : ℕ} (h : m ≤ n) (y : WeylSteinbergGroup (Fin m) R) :
+    ofFin R n (mapIndex (Fin.castLEEmb h) y) = ofFin R m y :=
+  DFunLike.congr_fun (ofFin_comp_mapIndex_castLE (R := R) h) y
 
 end Stable
 

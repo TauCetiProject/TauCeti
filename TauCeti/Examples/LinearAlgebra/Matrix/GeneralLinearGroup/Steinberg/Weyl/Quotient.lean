@@ -46,7 +46,7 @@ example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
 example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
     (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) : WeylSteinbergGroup (Fin 2) ℤ) :
       Matrix (Fin 2) (Fin 2) ℤ) = ![1, 2] := by
-  rw [WeylSteinbergGroup.toGL_mk, toGL_w, WeylSteinbergGroup.vecMul_permutationGL_mul_diagGL]
+  rw [WeylSteinbergGroup.toGL_mk, toGL_w, vecMul_permutationGL_mul_diagGL]
   ext k
   fin_cases k <;> simp
 
