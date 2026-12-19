@@ -292,14 +292,7 @@ theorem IsOrthogonal.eval_ne_zero_of_ae_le {p : ℕ → ℝ[X]} (hp : IsOrthogon
     (p n).eval y ≠ 0 := by
   obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
   rw [hpc, eval_mul, eval_C]
-  refine mul_ne_zero hc fun h ↦ ?_
-  have hroot : y ∈ (monic μ n).roots := (mem_roots (monic_ne_zero μ n)).2 h
-  rcases hy with hy | hy
-  · obtain ⟨-, t, ht, hlt⟩ :=
-      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Iic y) hy hroot
-    exact hlt.not_ge ht
-  · obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
-      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici y) hy hroot
-    exact hlt.not_ge ht
+  exact mul_ne_zero hc
+    (eval_monic_ne_zero_of_ae_le hμ.integrable_pow (by simp [hμ.support_infinite.encard_eq]) hy)
 
 end TauCeti.OrthogonalPolynomials

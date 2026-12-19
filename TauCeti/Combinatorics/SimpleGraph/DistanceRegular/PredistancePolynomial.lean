@@ -117,20 +117,11 @@ theorem pairing_adjSpectralMeasure_eq_trace_aeval_mul (p q : ℝ[X]) :
 eigenvalues. -/
 theorem support_adjSpectralMeasure :
     G.adjSpectralMeasure.support = (G.adjSpectrum.toFinset : Set ℝ) := by
-  rw [adjSpectralMeasure, empiricalFiniteMeasure_toMeasure, Measure.support_finset_sum]
+  rw [adjSpectralMeasure, empiricalFiniteMeasure_toMeasure, ← Measure.sum_fintype,
+    Measure.support_sum_smul_dirac _ (fun _ ↦ by simp),
+    (Set.finite_range _).isClosed.closure_eq]
   ext x
-  simp only [Set.mem_iUnion, Finset.mem_univ, exists_prop, true_and, Finset.mem_coe,
-    Multiset.mem_toFinset, adjSpectrum_def, Multiset.mem_map, Finset.mem_val]
-  have hc : (((Fintype.card (Fin (Fintype.card V)) : ℕ) : ℝ≥0∞)⁻¹) ≠ 0 := by
-    simp
-  constructor
-  · rintro ⟨i, hi⟩
-    rw [Measure.support_smul_measure _ _ hc, Measure.support_dirac, closure_singleton] at hi
-    exact ⟨i, hi.symm⟩
-  · rintro ⟨i, rfl⟩
-    exact ⟨i, by
-      rw [Measure.support_smul_measure _ _ hc, Measure.support_dirac, closure_singleton]
-      rfl⟩
+  simp [adjSpectrum_def]
 
 /-- The cardinality of the support of `G.adjSpectralMeasure` is the number of distinct adjacency
 eigenvalues. -/
@@ -195,14 +186,8 @@ theorem pairing_predistancePolynomial_self (k : ℝ) (i : ℕ) :
 theorem pairing_predistancePolynomial_eq_zero_of_ne (k : ℝ) {i j : ℕ} (hij : i ≠ j) :
     pairing G.adjSpectralMeasure (G.predistancePolynomial k i) (G.predistancePolynomial k j) =
       0 := by
-  simp only [predistancePolynomial_def, pairing_C_mul_left, pairing_C_mul_right]
-  have horth : pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure i)
-      (monic G.adjSpectralMeasure j) = 0 := by
-    rcases hij.lt_or_gt with h | h
-    · rw [pairing_comm]
-      exact pairing_monic_monic_eq_zero G.integrable_pow_adjSpectralMeasure h
-    · exact pairing_monic_monic_eq_zero G.integrable_pow_adjSpectralMeasure h
-  rw [horth, mul_zero, mul_zero]
+  simp only [predistancePolynomial_def, pairing_C_mul_left, pairing_C_mul_right,
+    (isOrthogonal_monic G.integrable_pow_adjSpectralMeasure).pairing_eq_zero i j hij, mul_zero]
 
 /-- `p_i` has degree at most `i`. -/
 theorem natDegree_predistancePolynomial_le (k : ℝ) (i : ℕ) :
@@ -287,14 +272,9 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
       (monic G.adjSpectralMeasure d) ≠ 0 :=
     (pairing_monic_self_pos G.integrable_pow_adjSpectralMeasure hd').ne'
   rw [Finset.sum_eq_single_of_mem d (Finset.mem_range.2 hd) fun i _ hid ↦ by
-    rw [predistancePolynomial_def, pairing_C_mul_right]
-    have horth : pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure d)
-        (monic G.adjSpectralMeasure i) = 0 := by
-      rcases hid.lt_or_gt with h | h
-      · exact pairing_monic_monic_eq_zero G.integrable_pow_adjSpectralMeasure h
-      · rw [pairing_comm]
-        exact pairing_monic_monic_eq_zero G.integrable_pow_adjSpectralMeasure h
-    rw [horth, mul_zero]]
+    rw [predistancePolynomial_def, pairing_C_mul_right,
+      (isOrthogonal_monic G.integrable_pow_adjSpectralMeasure).pairing_eq_zero d i hid.symm,
+      mul_zero]]
   simp [predistancePolynomial_def, pairing_C_mul_right, hN]
 
 /-- **The Hoffman polynomial.** For a connected `k`-regular graph with `D + 1` distinct
