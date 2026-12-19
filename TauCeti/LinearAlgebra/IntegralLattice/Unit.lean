@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Level
 public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.LinearAlgebra.IntegralLattice.StandardCoordinates
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The standard unit integral lattice
@@ -33,6 +35,10 @@ the parity and level results below separate empty and nonempty index types.
 * `TauCeti.IntegralLattice.isUnimodular_unitLattice`: `I_ι` is unimodular.
 * `TauCeti.IntegralLattice.isEven_unitLattice_iff`: `I_ι` is even exactly in rank zero.
 * `TauCeti.IntegralLattice.level_unitLattice`: a nonzero-rank `I_ι` has level two.
+* `TauCeti.IntegralLattice.isCharacteristicVector_sum_unitLatticeBasis`: the all-ones vector is a
+  characteristic vector of `I_ι`.
+* `TauCeti.IntegralLattice.integralNorm_sum_unitLatticeBasis`: the all-ones vector of `I_ι` has
+  norm `#ι`.
 
 ## References
 
@@ -111,6 +117,13 @@ theorem gramMatrix_unitLatticeBasis [DecidableEq ι] :
     (unitLattice ι).gramMatrix (unitLatticeBasis ι) = 1 := by
   unfold unitLattice unitLatticeBasis
   convert gramMatrix_ofGramMatrix (Pi.basisFun ℚ ι) 1 Matrix.isSymm_one
+
+/-- The standard integral basis of `I_ι` is orthonormal. -/
+@[simp]
+theorem integralForm_unitLatticeBasis [DecidableEq ι] (i j : ι) :
+    (unitLattice ι).integralForm (unitLatticeBasis ι i) (unitLatticeBasis ι j) =
+      if i = j then 1 else 0 := by
+  rw [← gramMatrix_apply, gramMatrix_unitLatticeBasis, Matrix.one_apply]
 
 /-- The rank of `I_ι` is the cardinality of its index type. -/
 @[simp]
@@ -192,6 +205,23 @@ theorem level_unitLattice_of_isEmpty [IsEmpty ι] : (unitLattice ι).level = 1 :
 theorem level_unitLattice [Nonempty ι] : (unitLattice ι).level = 2 := by
   rw [(isUnimodular_unitLattice ι).level_eq_two_iff]
   exact not_isEven_unitLattice ι
+
+/-- **The all-ones vector is characteristic for `I_ι`:** `∑ i, unitLatticeBasis ι i` pairs with
+every vector of `I_ι` to its norm modulo `2`. -/
+theorem isCharacteristicVector_sum_unitLatticeBasis :
+    (unitLattice ι).IsCharacteristicVector (∑ i, unitLatticeBasis ι i) := by
+  classical
+  rw [isCharacteristicVector_iff_isCharacteristic,
+    (unitLattice ι).isSymm_integralForm.isCharacteristic_iff_forall_basis Int.two_dvd_sq_sub_self
+      (unitLatticeBasis ι)]
+  simp
+
+/-- The all-ones vector of `I_ι` has norm `#ι`. -/
+@[simp]
+theorem integralNorm_sum_unitLatticeBasis :
+    (unitLattice ι).integralNorm (∑ i, unitLatticeBasis ι i) = Fintype.card ι := by
+  classical
+  simp [integralNorm_apply, Finset.card_univ]
 
 end IntegralLattice
 

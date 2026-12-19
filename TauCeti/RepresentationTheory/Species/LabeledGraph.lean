@@ -341,31 +341,6 @@ theorem mem_branchSystem_iff_source {x : V → ℤ} :
     simpa only [Quiver.reflectList_reverse_reflectList, List.reverse_reverse] using
       h.isSinkAdmissible_reverse⟩
 
-/-! ## A changing label -/
-
-/-- The two-vertex graph with Schofield's five-term label on `false → true`. -/
-private def schofield : LabeledGraph Bool where
-  label i j := if i = false ∧ j = true then [1, 2, 2, 1, 3] else [0, 0]
-  isDimensionSequence _ _ := by
-    split
-    · exact schofield_dimensionSequence
-    · exact .base
-
--- The original orientation returns after two sinks, but the incoming coefficient
--- for the third step has changed from one to two.
-example : (schofield.reflectList [true, false]).label false true = [2, 1, 3, 1, 2] := by
-  decide
-
--- The third step sends (1, 2) to (1, 0). Using the original coefficient would give (1, -1).
-example : (fun i => if i then 1 else 3) ∈ schofield.branchSystem := by
-  rw [mem_branchSystem_iff]
-  refine ⟨fun i => by cases i <;> decide, [true, false, true], ?_, false, ?_⟩
-  · simp only [Quiver.isSinkAdmissible_cons, Quiver.isSinkAdmissible_nil,
-      ← toQuiver_reflectAt, isSink_iff]
-    decide
-  · funext i
-    cases i <;> decide
-
 end LabeledGraph
 
 end TauCeti.DimensionSequence

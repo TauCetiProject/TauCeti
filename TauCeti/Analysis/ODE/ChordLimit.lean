@@ -11,6 +11,7 @@ import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.ContinuousMap.Ascoli.Lipschitz
 import TauCeti.Topology.OmegaLimit
@@ -36,9 +37,9 @@ uniformly on `[0, 1]` to a chord
 (`TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). This is the form
 needed along the necks of a sequence of Floer strips.
 
-These are the chord counterparts of the results of `TauCeti.Analysis.ODE.PeriodicOrbitLimit` for
-periodic loops, and share their main step
-(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). By the
+These are the chord counterparts of the results of
+`TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation` for periodic loops, and share their main
+step (`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). By the
 Cauchy–Schwarz inequality the paths with squared defect integral at most `1` share the modulus of
 continuity `B h + √h`, where `B` bounds `X` on `[0, 1] × K`
 (`TauCeti.dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one`), so the Arzelà–Ascoli
@@ -61,7 +62,8 @@ inside the compact set of uniformly Lipschitz paths in `K`
 chords, since paths of small defect pass near each of them, and they form a connected set, so
 isolation leaves a single one. These are the chord counterparts of
 `TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop` and
-`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot`.
+`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot` in
+`TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence`.
 
 The statements are the asymptotic step for Floer strips with Lagrangian boundary conditions: for a
 solution of `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` with `u(s, 0) ∈ L₀` and `u(s, 1) ∈ L₁`, the defect

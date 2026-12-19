@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Continuity
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Green
+public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family.FrameTopology
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Continuity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
 
@@ -23,8 +24,13 @@ frames of the form bundles (`TauCeti.continuous_greenOperatorSection`,
 `TauCeti.continuous_primitiveSelectorSection`). So for every `j` there are `r` and `C` with
 `‖S η‖_{C^j} ≤ C ‖η‖_{C^{j + r}}` in the `C^j` norms of finite chart-frame atlases
 (`TauCeti.exists_finiteAtlasSeminorm_primitiveSelectorSection_le`). Moser's argument needs
-primitives of a family of exact forms depending smoothly on a parameter; applied to the difference
-quotients of the family, these estimates control the difference quotients of its primitives.
+primitives of a family of exact forms depending smoothly on a parameter. For a smooth form `η` on
+`ℝ × M`, representing the family of its slices `η_t`, the difference quotients of the slices
+converge to the slice `(∂_t η)_t` of the time derivative in the `C^∞` topology
+(`TauCeti.SmoothForm.tendsto_slope_toContMDiffSection_mpullback_prodMk`), so by continuity the
+difference quotients of the primitives `S η_u` converge to `S (∂_t η)_t` in the `C^∞` topology
+(`TauCeti.tendsto_slope_primitiveSelectorSection_mpullback_prodMk`). Since `∂_t η` is again a smooth
+form on `ℝ × M`, this applies to it as well, and so on to every order of time derivative.
 
 The complexifications of `G` and `S` are classical pseudodifferential operators of orders `-2` and
 `-1` (`complexifyLinearMap_greenOperatorSection_mem_sectionClassicalPseudodifferentialOperators`
@@ -42,6 +48,9 @@ continuous when its complexification is (`ContMDiffSection.continuous_complexify
   topology.
 * `TauCeti.exists_finiteAtlasSeminorm_primitiveSelectorSection_le`: the primitive selector loses
   finitely many derivatives, `‖S η‖_{C^j} ≤ C ‖η‖_{C^{j + r}}`.
+* `TauCeti.tendsto_slope_primitiveSelectorSection_mpullback_prodMk`: the difference quotients of
+  the primitive selector of a smooth family of forms converge, in the `C^∞` topology, to the
+  primitive selector of the velocity.
 
 ## References
 
@@ -53,8 +62,8 @@ continuous when its complexification is (`ContMDiffSection.continuous_complexify
 
 public noncomputable section
 
-open Bundle TopologicalSpace ContMDiffSection
-open scoped ContDiff Manifold TensorProduct TauCeti.Complexification
+open Bundle Filter TopologicalSpace ContMDiffSection
+open scoped ContDiff Manifold Topology TensorProduct TauCeti.Complexification
 
 namespace TauCeti
 
@@ -140,5 +149,31 @@ theorem exists_finiteAtlasSeminorm_primitiveSelectorSection_le [Fintype ι] [Fin
   exists_finiteAtlasSeminorm_le_of_continuous e U hU hK e' U' hU' c' K' _
     (continuous_primitiveSelectorSection o hkl hkl' e U hU (cover_of_extChartAt_cover hK) e' U' hU'
       (cover_of_extChartAt_cover hK')) j
+
+include hcover' in
+/-- **The primitive selector of a smooth family of forms is differentiable in time.** On a
+compact oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`,
+let `η` be a smooth `(k + 1)`-form on `ℝ × M`, representing the family of its slices `η_u`. Then
+the difference quotients `(S η_u - S η_t) / (u - t)` of the primitive selectors of the slices
+converge, as `u → t`, to the primitive selector `S (∂_t η)_t` of the velocity, in the `C^∞`
+topology of any covering family of frames of `Λᵏ T*M`. -/
+theorem tendsto_slope_primitiveSelectorSection_mpullback_prodMk
+    (η : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ (k + 1)) (t : ℝ) :
+    letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e' U' hU'
+    Tendsto (slope (fun u : ℝ ↦ primitiveSelectorSection o hkl hkl'
+        (SmoothBundleForm.toContMDiffSection
+          (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) η))) t)
+      (𝓝[≠] t)
+      (𝓝 (primitiveSelectorSection o hkl hkl' (SmoothBundleForm.toContMDiffSection
+        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) η.timeDeriv)))) :=
+  let _ := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e' U' hU'
+  -- Any covering family of frames of `Λᵏ⁺¹ T*M` computes the topology of the source; take the
+  -- trivializations of the atlas, each over its base set.
+  let e₀ (x : M) := trivializationAt (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x) x
+  SmoothForm.tendsto_slope_comp_toContMDiffSection_mpullback_prodMk e₀
+    (fun x ↦ ⟨(e₀ x).baseSet, (e₀ x).open_baseSet⟩) (fun _ ↦ subset_rfl) _
+    (continuous_primitiveSelectorSection o hkl hkl' e₀ _ (fun _ ↦ subset_rfl)
+      (fun x ↦ ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩) e' U' hU' hcover') η t
 
 end TauCeti

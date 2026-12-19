@@ -7,10 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.Orientation
 public import TauCeti.Geometry.Manifold.Degree.Basic
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Instances.Stiefel.Rotation
 public import TauCeti.Geometry.Manifold.Orientation.Prod
-public import TauCeti.Geometry.Manifold.Orientation.Sphere
+public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Stiefel
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace

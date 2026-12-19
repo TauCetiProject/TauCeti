@@ -149,7 +149,7 @@ theorem ker_isotropicQuotientMap (L : IntegralLattice V) [L.IsNondegenerate] {δ
     have hx_orth : x ∈ L.integralForm.orthogonal (L.integralForm.orthogonal (ℤ ∙ δ)) :=
       fun z hz ↦ (L.isSymm_integralForm.eq z x).trans (hrad ⟨z, hz⟩)
     obtain ⟨k, hk, hkx⟩ := (L.mem_orthogonal_orthogonal_iff (ℤ ∙ δ) x).mp hx_orth
-    exact hδ.mem_span_of_smul_mem hk hkx
+    exact hδ.mem_span_singleton_of_zsmul_mem hk hkx
   · intro hxd y
     obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp hxd
     have hy := (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) δ (mem_span_singleton_self δ)

@@ -6,7 +6,7 @@ Authors: weiwensangsang
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-import TauCeti.LinearAlgebra.Quotient.Basic
+public import Mathlib.GroupTheory.Index
 
 /-!
 # Saturation of a submodule by a submonoid
@@ -200,27 +200,20 @@ theorem saturation_eq_comap_torsion' (P : Submodule R X) (M : Submonoid R) :
   ext x
   simp [Submodule.Quotient.mk_eq_zero, ← Submodule.Quotient.mk_smul]
 
-/-- The quotient of the saturation by the original submodule identifies with the torsion
-of the quotient for the same multiplicative set. -/
-noncomputable def saturationQuotientEquivTorsion' (P : Submodule R X) (M : Submonoid R) :
-    (saturation M P ⧸ P.submoduleOf (saturation M P)) ≃ₗ[R] torsion' R (X ⧸ P) M :=
-  let S := saturation M P
-  let f := (P.submoduleOf S).mapQ P S.subtype le_rfl
-  have hf : Function.Injective f := (mapQ_injective_iff _ _ _ _).mpr le_rfl
-  have hr : LinearMap.range f = torsion' R (X ⧸ P) M := by
-    refine (range_mapQ (P.submoduleOf S) P S.subtype le_rfl).trans ?_
-    rw [range_subtype, show S = saturation M P from rfl, saturation_eq_comap_torsion',
-      map_comap_eq_of_surjective (mkQ_surjective P)]
-  (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)
-
-/-- The saturation equivalence takes a representative to its class modulo `P`. -/
-@[simp] theorem coe_saturationQuotientEquivTorsion'_mk (P : Submodule R X) (M : Submonoid R)
-    (x : saturation M P) :
-    (P.saturationQuotientEquivTorsion' M (Submodule.Quotient.mk x) : X ⧸ P) = P.mkQ x :=
-  by
-    unfold saturationQuotientEquivTorsion'
-    rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
-    exact Submodule.mapQ_apply (P.submoduleOf _) P _ x
+/-- The index of a submodule in its saturation is the cardinality of the corresponding torsion
+submodule of the quotient. -/
+theorem relIndex_saturation (P : Submodule R X) (M : Submonoid R) :
+    P.toAddSubgroup.relIndex (saturation M P).toAddSubgroup =
+      Nat.card (torsion' R (X ⧸ P) M) := by
+  have hmap : (saturation M P).map P.mkQ = torsion' R (X ⧸ P) M := by
+    rw [saturation_eq_comap_torsion', map_comap_eq_self]
+    rw [range_mkQ]
+    exact le_top
+  have hmap' := congrArg Submodule.toAddSubgroup hmap
+  rw [map_toAddSubgroup] at hmap'
+  have hindex := AddSubgroup.relIndex_ker (saturation M P).toAddSubgroup P.mkQ.toAddMonoidHom
+  rw [← LinearMap.ker_toAddSubgroup, ker_mkQ] at hindex
+  exact hindex.trans (congrArg (fun S : AddSubgroup (X ⧸ P) ↦ Nat.card S) hmap')
 
 end CommRing
 

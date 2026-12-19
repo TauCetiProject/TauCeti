@@ -27,6 +27,7 @@ sends the noncommutative elementary function `E_n` to the elementary symmetric f
 
 * `TauCeti.NoncommSymmetricFunction.toSymmetricFunction_hsymm`: `π(H_n) = h_n`.
 * `TauCeti.NoncommSymmetricFunction.toSymmetricFunction_esymm`: `π(E_n) = e_n`.
+* `TauCeti.NoncommSymmetricFunction.toSymmetricFunction_hsymmComposition`: `π(H_α) = h_α`.
 * `TauCeti.NoncommSymmetricFunction.toSymmetricFunction_surjective`: `π` is surjective.
 
 ## References
@@ -80,6 +81,16 @@ theorem toSymmetricFunction_esymm (n : ℕ) :
     map_mul, map_pow, map_neg, map_one] at h
   simpa only [neg_one_pow_mul_neg_one_pow_mul] using
     congrArg ((-1 : SymmetricFunction R) ^ n * ·) h
+
+/-- **`π(H_α) = h_α`**: the projection sends the ordered product `H_α = H_(α₀) H_(α₁) ⋯` to the
+product `h_α = h_(α₀) h_(α₁) ⋯` of complete homogeneous symmetric functions. -/
+@[simp]
+theorem toSymmetricFunction_hsymmComposition {n : ℕ} (α : Composition n) :
+    toSymmetricFunction R (hsymmComposition R α) =
+      ∏ i, DirectSum.of _ (α.blocksFun i) (stableHsymm R (α.blocksFun i)) := by
+  rw [hsymmComposition_def, map_list_prod, List.map_map, ← α.ofFn_blocksFun, List.map_ofFn,
+    List.prod_ofFn]
+  simp [Function.comp_def]
 
 /-- **The projection `π : NSym → Λ_R` is surjective**, since the `h_n` generate `Λ_R`. -/
 theorem toSymmetricFunction_surjective : Function.Surjective (toSymmetricFunction R) := by

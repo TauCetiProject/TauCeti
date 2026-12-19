@@ -208,10 +208,10 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 
 /-! ### Ends read through affine maps
 
-The readings of solutions along an end read through an affine map
+The chain of levels along an end read through an affine map, from the readings of solutions
+along such ends
 (`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`) are stated for the manifold structure
-`IsManifold I ⊤ M`, so the chain of levels along such ends is stated for it as well. -/
+`TauCeti.SmoothTwoForm.IsNondegenerate`). -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -220,7 +220,7 @@ open TauCeti.Complex (realChart)
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {q : Puncture}
 

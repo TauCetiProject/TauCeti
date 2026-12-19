@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
+import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
 # Equivalence of finite Kontsevich–Soibelman complexes
@@ -16,7 +17,8 @@ complex. At a common cutoff the relation is transitive even when the wall famili
 differ: perturb the vertices to be admissible for all three complexes while preserving
 the original two crossing words. Single admissible segments suffice to test equivalence.
 Equivalent complexes remain equivalent after projecting their labels to a common lower
-cutoff.
+cutoff. Two consistent complexes are equivalent exactly when their transports agree between
+points allowed in both.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/Equivalence.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -153,5 +155,22 @@ theorem Equivalent.truncate {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ 
     (he : D.Equivalent D') (hkl : k ≤ l) : (D.truncate hkl).Equivalent (D'.truncate hkl) := by
   intro x y x' y' p q hpq
   rw [pathProduct_truncate, pathProduct_truncate, he.pathProduct_eq p q hpq]
+
+/-- Two consistent complexes are equivalent exactly when their transports agree between
+any two ambient points allowed in both complexes. -/
+theorem IsConsistent.equivalent_iff_transport_eq (hD : D.IsConsistent) (hD' : D'.IsConsistent) :
+    D.Equivalent D' ↔
+      ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
+        ⦃x' y' : WallComplement (fun P : E.walls => (P : Set V))⦄,
+        x.val = x'.val → y.val = y'.val → hD.transport x y = hD'.transport x' y' := by
+  constructor
+  · intro he x y x' y' hx hy
+    obtain ⟨p, q, hpq⟩ := C.exists_admissiblePLPath_vertices_map_val_eq E hx hy
+    rw [← hD.pathProduct_eq_transport p, ← hD'.pathProduct_eq_transport q,
+      he.pathProduct_eq p q hpq]
+  · intro he
+    rw [equivalent_iff_pathProduct_toPath_eq]
+    intro x y x' y' e f hx hy
+    rw [hD.pathProduct_eq_transport, hD'.pathProduct_eq_transport, he hx hy]
 
 end TauCeti.KSComplex

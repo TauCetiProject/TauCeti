@@ -604,7 +604,7 @@ private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
     exact (L.integralForm.eq_at_zero_and_sum_of_cycle_sq_eq_zero C.integralForm_comp c
       (by rw [hc, hnorm])).2.symm.trans hc
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
-    (C.isPrimitive_nullVector.mem_span_of_smul_mem hk
+    (C.isPrimitive_nullVector.mem_span_singleton_of_zsmul_mem hk
       (Submodule.mem_span_singleton.mpr ⟨c 0, hline⟩))
   rw [← ha]
   exact C.cycleSubmodule.smul_mem a C.nullVector_mem_cycleSubmodule

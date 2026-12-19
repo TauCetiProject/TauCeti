@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors, Wentao Li
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import TauCeti.Algebra.Module.Submodule.Saturation
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Localization
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
@@ -194,6 +197,45 @@ theorem form_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) (x y : �
   exact (L.integralForm.restrict S).liftBaseChange L.form
     (fun s t ↦ (L.integralForm_cast s t).symm) x y
 
+/-- The rational inclusion of two nested submodules agrees with their inclusions in the ambient
+lattice. -/
+@[simp]
+theorem restrictMap_baseChange_inclusion (L : IntegralLattice V) {S T : Submodule ℤ L}
+    (h : S ≤ T) (x : ℚ ⊗[ℤ] S) :
+    L.restrictMap T ((Submodule.inclusion h).baseChange ℚ x) = L.restrictMap S x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul q s => simp
+  | add a b ha hb => simp [ha, hb]
+
+/-- Nested submodules with the same saturation have isometric rational restricted forms.
+The isometry extends the inclusion of the smaller submodule. -/
+noncomputable def restrictIsometryEquivOfLeSaturation (L : IntegralLattice V)
+    {S T : Submodule ℤ L} (h : S ≤ T) (hT : T ≤ Submodule.saturation (nonZeroDivisors ℤ) S) :
+    (L.restrict S).form.IsometryEquiv (L.restrict T).form where
+  toLinearEquiv := LinearEquiv.ofBijective ((Submodule.inclusion h).baseChange ℚ) (by
+    refine ⟨?_, ?_⟩
+    · intro x y hxy
+      apply L.restrictMap_injective S
+      rw [← L.restrictMap_baseChange_inclusion h x, ← L.restrictMap_baseChange_inclusion h y, hxy]
+    · rw [LinearMap.baseChange_surjective_iff_isTorsion_coker, Submodule.range_inclusion]
+      apply (Submodule.isTorsion'_quotient_iff _ (nonZeroDivisors ℤ)).2
+      intro x
+      obtain ⟨k, hk, hx⟩ := Submodule.mem_saturation_iff.mp (hT x.property)
+      exact ⟨k, hk, hx⟩)
+  map_app' x y := by
+    -- Unwrap the inclusion from the linear equivalence used in the isometry.
+    change (L.restrict T).form ((Submodule.inclusion h).baseChange ℚ x)
+      ((Submodule.inclusion h).baseChange ℚ y) = (L.restrict S).form x y
+    rw [← L.form_restrictMap T, ← L.form_restrictMap S,
+      L.restrictMap_baseChange_inclusion h, L.restrictMap_baseChange_inclusion h]
+
+/-- On pure tensors the rational isometry of nested submodules is induced by their inclusion. -/
+@[simp]
+theorem restrictIsometryEquivOfLeSaturation_tmul (L : IntegralLattice V) {S T : Submodule ℤ L}
+    (h : S ≤ T) (hT : T ≤ Submodule.saturation (nonZeroDivisors ℤ) S) (q : ℚ) (x : S) :
+    L.restrictIsometryEquivOfLeSaturation h hT (q ⊗ₜ[ℤ] x) =
+      q ⊗ₜ[ℤ] Submodule.inclusion h x :=
+  LinearMap.baseChange_tmul _ _ _
 /-- The restriction of `L.form` to the rational image of `S` is nondegenerate exactly when
 `L.restrict S` is nondegenerate. -/
 theorem nondegenerate_form_restrict_range_restrictMap_iff (L : IntegralLattice V)

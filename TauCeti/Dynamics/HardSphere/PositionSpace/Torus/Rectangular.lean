@@ -53,10 +53,10 @@ theorem radius_twoZTimesZ :
     FlatPositionSpace.radius 2 (LatticeTorus twoZTimesZ) = ENNReal.ofReal (1 / 2) := by
   rw [LatticeTorus.radius_eq, injectivityRadius_twoZTimesZ]
 
-/-- The covering map of the lattice torus of `2ℤ × ℤ` is injective on the ball `B(0, 1/2)`. -/
-theorem injOn_mk_ball_twoZTimesZ :
-    InjOn (LatticeTorus.mk twoZTimesZ) (ball (0 : E[2]) (1 / 2)) :=
-  LatticeTorus.injOn_mk_ball _ injectivityRadius_twoZTimesZ.ge
+/-- The covering map of the torus of `2ℤ × ℤ` is injective on every open ball of radius `1/2`. -/
+theorem injOn_mk_ball_twoZTimesZ (c : E[2]) :
+    InjOn (LatticeTorus.mk twoZTimesZ) (ball c (1 / 2)) :=
+  LatticeTorus.injOn_mk_ball _ c injectivityRadius_twoZTimesZ.ge
 
 /-- The ball `B(0, 1/4)` of the plane has volume `π/16`. -/
 private theorem volume_ball_quarter :
@@ -71,7 +71,7 @@ theorem volume_image_mk_ball_twoZTimesZ :
     volume (LatticeTorus.mk twoZTimesZ '' ball (0 : E[2]) (1 / 4)) =
       ENNReal.ofReal (π / 16) := by
   rw [LatticeTorus.volume_image_mk _ measurableSet_ball
-    (injOn_mk_ball_twoZTimesZ.mono (ball_subset_ball (by norm_num))), volume_ball_quarter]
+    ((injOn_mk_ball_twoZTimesZ 0).mono (ball_subset_ball (by norm_num))), volume_ball_quarter]
 
 /-- The measure of the lattice torus of `2ℤ × ℤ` normalised to total mass one gives the class of
 the ball `B(0, 1/4)` the mass `π/32`. -/

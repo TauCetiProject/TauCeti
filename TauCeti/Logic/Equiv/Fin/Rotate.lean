@@ -23,6 +23,10 @@ read cyclically are thereby the concatenations of `m` words of length `n`, the l
 word followed by the first letter of the next. The position of `finProdFinEquiv (b, i)` within its
 block, `Fin.modNat`, is `i`. Within a single block `Fin (n + 1)`, away from the last position, the
 rotation `finRotate (n + 1)` is the successor `Fin.succ` read back through `Fin.castSucc`.
+Accordingly the transposition of the two endpoints `0` and `last n` of `Fin (n + 1)` carries the
+successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
+(`Fin.swap_zero_last_succ`), and `Fin.castSucc k` to the successor of the inverse rotation of `k`
+(`Fin.swap_zero_last_castSucc`).
 -/
 
 public section
@@ -83,5 +87,23 @@ first position of the cyclically next block. -/
 theorem finRotate_finProdFinEquiv_last {m n : ℕ} (b : Fin m) :
     finRotate (m * (n + 1)) (finProdFinEquiv (b, last n)) = finProdFinEquiv (finRotate m b, 0) := by
   rw [finRotate_finProdFinEquiv, ite_eq_left (by simp), finRotate_last]
+
+/-- The transposition of the endpoints `0` and `last n` of `Fin (n + 1)` sends the successor of
+`k < n` to the rotation of `k`. -/
+theorem swap_zero_last_succ {n : ℕ} (k : Fin n) :
+    Equiv.swap 0 (last n) k.succ = (finRotate n k).castSucc := by
+  cases n with
+  | zero => exact k.elim0
+  | succ m =>
+    rcases eq_or_ne k (last m) with rfl | hk
+    · rw [succ_last, Equiv.swap_apply_right, finRotate_last, castSucc_zero]
+    · rw [Equiv.swap_apply_of_ne_of_ne k.succ_ne_zero (by rwa [Ne, ← succ_last, succ_inj]),
+        castSucc_finRotate_of_ne_last hk]
+
+/-- The transposition of the endpoints `0` and `last n` of `Fin (n + 1)` sends `k < n` to the
+successor of the inverse rotation of `k`. -/
+theorem swap_zero_last_castSucc {n : ℕ} (k : Fin n) :
+    Equiv.swap 0 (last n) k.castSucc = ((finRotate n).symm k).succ := by
+  rw [Equiv.swap_apply_eq_iff, swap_zero_last_succ, Equiv.apply_symm_apply]
 
 end Fin

@@ -155,7 +155,9 @@ theorem natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion (L : IntegralL
         S.submoduleOf (L.integralForm.orthogonal (L.integralForm.orthogonal S))) =
       Nat.card (Submodule.torsion ℤ (L ⧸ S)) := by
   rw [L.orthogonal_orthogonal_eq_saturation]
-  exact Nat.card_congr (S.saturationQuotientEquivTorsion' (nonZeroDivisors ℤ)).toEquiv
+  have h := S.relIndex_saturation (nonZeroDivisors ℤ)
+  rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at h
+  exact h
 
 /-- For any sublattice `N` of a nondegenerate lattice `L`,
 `disc(L.restrict N^⊥⊥) * #(N^⊥⊥ / N)² = disc(L.restrict N)`. -/
