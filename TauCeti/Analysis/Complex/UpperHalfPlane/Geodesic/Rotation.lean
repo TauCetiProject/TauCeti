@@ -42,37 +42,13 @@ theorem sin_sq_geodesicAngle_one_rotation (φ : ℝ) :
   linarith [Real.sin_sq_add_cos_sq (geodesicAngle 1 ↑(rotation φ)),
     Real.sin_sq_add_cos_sq (2 * φ), congrArg (· ^ 2) hcos]
 
-private theorem coe_rotation_eq_smul_rotation {φ ψ c : ℝ}
-    (hcos : Real.cos φ = c * Real.cos ψ) (hsin : Real.sin φ = c * Real.sin ψ) :
-    (rotation φ : Matrix (Fin 2) (Fin 2) ℝ) = c • (rotation ψ : Matrix (Fin 2) (Fin 2) ℝ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [coe_rotation, hcos, hsin, mul_neg]
-
 /-- A rotation with zero sine of twice its parameter leaves the range of the vertical
 geodesic unchanged. This equality persists in any frame. -/
 theorem range_geodesicLine_mul_rotation_of_sin_two_mul_eq_zero (p : PSL(2, ℝ))
     {φ : ℝ} (hφ : Real.sin (2 * φ) = 0) :
     Set.range (geodesicLine (p * ↑(rotation φ))) = Set.range (geodesicLine p) := by
-  rw [Real.sin_two_mul, mul_assoc, mul_eq_zero, or_iff_right two_ne_zero, mul_eq_zero] at hφ
-  have same {ψ : ℝ} (hcos : Real.cos φ = Real.cos ψ) (hsin : Real.sin φ = Real.sin ψ) :
-      rotation φ = rotation ψ := Subtype.ext (by
-    simpa only [one_smul] using coe_rotation_eq_smul_rotation
-      (c := 1) (by simpa using hcos) (by simpa using hsin))
-  have opp {ψ : ℝ} (hcos : Real.cos φ = -Real.cos ψ) (hsin : Real.sin φ = -Real.sin ψ) :
-      rotation φ = -rotation ψ := Subtype.ext (by
-    simpa only [neg_one_smul, coe_neg] using coe_rotation_eq_smul_rotation
-      (c := -1) (by simpa using hcos) (by simpa using hsin))
-  rcases hφ with hs | hc
-  · rcases Real.sin_eq_zero_iff_cos_eq.mp hs with h | h
-    · rw [same (ψ := 0) (by simpa using h) (by simpa using hs), rotation_zero,
-        QuotientGroup.mk_one, mul_one]
-    · rw [opp (ψ := 0) (by simpa using h) (by simpa using hs), rotation_zero,
-        Matrix.ProjectiveSpecialLinearGroup.mk_neg, QuotientGroup.mk_one, mul_one]
-  · rcases Real.cos_eq_zero_iff_sin_eq.mp hc with h | h
-    · rw [same (ψ := Real.pi / 2) (by simpa using hc) (by simpa using h),
-        pslMk_rotation_pi_div_two, range_geodesicLine_mul_pslS]
-    · rw [opp (ψ := Real.pi / 2) (by simpa using hc) (by simpa using h),
-        Matrix.ProjectiveSpecialLinearGroup.mk_neg, pslMk_rotation_pi_div_two,
-        range_geodesicLine_mul_pslS]
+  rcases pslMk_rotation_eq_one_or_pslS_of_sin_two_mul_eq_zero hφ with h | h
+  · rw [h, mul_one]
+  · rw [h, range_geodesicLine_mul_pslS]
 
 end TauCeti.UpperHalfPlane
