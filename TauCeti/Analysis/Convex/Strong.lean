@@ -35,21 +35,21 @@ negative, in which case the paraboloid opens downwards. In an inner product spac
 by the gradient, this is the inequality that makes the gradient of a strongly convex potential a
 subgradient of its potential energy on the Wasserstein space.
 
-Adding a convex function preserves strong convexity; more generally the signed moduli of a sum
-add, and a nonnegative multiple scales the modulus. Adding a constant or translating the argument
-preserves a uniform concavity modulus, as does taking a nonempty pointwise infimum bounded below
-at each point; dually a nonempty pointwise supremum bounded above preserves a uniform convexity
-modulus. With a nonpositive modulus `-C` these are the closure properties of functions that are
-semiconcave with constant `C`. Rescaling `L` to `x ↦ t L (t⁻¹ • (x - y))` changes its modulus `ψ`
-to `r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. On the whole space, a Lipschitz function cannot have a positive
+Adding a convex function preserves strong convexity; more generally the signed moduli of a sum add,
+and a nonnegative multiple scales the modulus. Adding a constant or translating the argument
+preserves a uniform concavity modulus, as does taking a nonempty pointwise infimum bounded below at
+each point; dually a nonempty pointwise supremum bounded above preserves a uniform convexity
+modulus. With a nonpositive modulus `-C`, the infimum, sum and multiple statements give the closure
+properties of functions semiconcave with constant `C`, and the supremum statement those of functions
+semiconvex with constant `C`. Rescaling `L` to `x ↦ t L (t⁻¹ • (x - y))` changes its modulus `ψ` to
+`r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. On the whole space, a Lipschitz function cannot have a positive
 modulus at any distance between two points. Restriction to an affine line rescales a signed strong
-modulus by the squared direction norm. At a point where the derivative is differentiable,
-strong concavity and convexity bound the diagonal second derivative, so that a convex function has
+modulus by the squared direction norm. At a point where the derivative is differentiable, strong
+concavity and convexity bound the diagonal second derivative, so that a convex function has
 nonnegative second derivative in every direction; differentiability of the original function is
-needed only in a neighbourhood, not continuity of its second derivative. Conversely, a function
-that is twice differentiable on an open convex set and whose second derivative satisfies these
-bounds is strongly concave or convex there, by the one-dimensional second-derivative test along
-each segment.
+needed only in a neighbourhood, not continuity of its second derivative. Conversely, a function that
+is twice differentiable on an open convex set and whose second derivative satisfies these bounds is
+strongly concave or convex there, by the one-dimensional second-derivative test along each segment.
 
 ## References
 
