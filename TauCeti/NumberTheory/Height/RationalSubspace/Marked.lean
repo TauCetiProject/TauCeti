@@ -20,7 +20,7 @@ approximation on manifolds* (1998), Theorem 5.2.
 
 public section
 
-namespace TauCeti.Polynomial
+namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
   {δ ρ : ℝ}
@@ -53,4 +53,4 @@ theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   exact mul_le_of_le_one_right (norm_nonneg _) (by rw [← he _ hW]; exact hF.2.trans hρ)
 
-end TauCeti.Polynomial
+end TauCeti

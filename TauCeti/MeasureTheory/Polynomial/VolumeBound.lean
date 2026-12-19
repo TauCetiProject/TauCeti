@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Polynomial.Height
+public import TauCeti.NumberTheory.Height.RationalSubspace.PolynomialPath
 public import TauCeti.MeasureTheory.Polynomial.Norm
 import TauCeti.NumberTheory.Height.RationalSubspace.Marked
 
@@ -61,8 +61,8 @@ theorem exists_volume_norm_lt_le_of_rationalSubspaceHeight (ι : Type*) [Fintype
     apply (measure_mono _).trans (hh (rationalSubspaces ι) F chainHeight_rationalSubspaces_le
       (fun _ hW ↦ isPolynomialNorm_rationalSubspaceHeight hQ hW) hab hreach')
     rintro t ⟨ht, x, hx, hne, hs⟩
-    exact ⟨ht, fun hm ↦ hs.not_ge (le_norm_of_isMarked (T := Q t) hδ.2.le (min_le_right _ _)
-      hm (fun _ _ ↦ rfl) hx hne)⟩
+    exact ⟨ht, fun hm ↦ hs.not_ge (TauCeti.le_norm_of_isMarked (T := Q t)
+      hδ.2.le (min_le_right _ _) hm (fun _ _ ↦ rfl) hx hne)⟩
   refine (measure_mono (t := Icc a b) ?_).trans ?_
   · exact fun _ ht ↦ ht.1
   rw [Real.volume_Icc, ENNReal.ofReal_of_nonpos (sub_nonpos.mpr (le_of_not_gt hab))]
