@@ -230,6 +230,7 @@ theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective
     {x : L} (hx : x ∈ F) (h0 : Algebra.normalizedTrace E L x = 0) :
     ∃ y ∈ F, Algebra.normalizedTrace E L y = 0 ∧ σ y - y = x := by
   have hle : E.normalizedTraceKer F ≤ F.toSubmodule := inf_le_left
+  -- The coercions of F and F.toSubmodule to types give the same subtype of L.
   have : FiniteDimensional K F.toSubmodule := ‹FiniteDimensional K F›
   have : FiniteDimensional K (E.normalizedTraceKer F) :=
     FiniteDimensional.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
