@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.MeanInequalities
 
 /-!
 # Rademacher type and cotype
@@ -269,18 +270,36 @@ theorem HasType.le_two {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [N
         rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
     _ ≤ ENNReal.ofReal (p⁻¹).toReal := ENNReal.ofReal_le_ofReal key
 
-/-- A nonzero real normed space has no Rademacher cotype `q < 2`: the family of `n` copies of a
-nonzero vector has `ℓ^q` norm `n ^ (1 / q) ‖y‖` but `R₂ = √n ‖y‖`. -/
+omit [Fact (1 ≤ q)] in
+/-- A nonzero real normed space has no Rademacher cotype `q < 2`,
+with no a priori lower bound on `q`. -/
 theorem HasCotype.two_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [Nontrivial G]
     (h : HasCotype G q C) : 2 ≤ q := by
+  rcases eq_or_ne q ∞ with rfl | hqtop
+  · exact le_top
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    obtain ⟨y, hy⟩ := exists_norm_eq G (by positivity : 0 ≤ ((C : ℝ) + 1)⁻¹)
+    have hy0 : ‖y‖ ≠ 0 := hy.trans_ne (by positivity)
+    have h1 := h 1 (Function.const _ y)
+    rw [← Function.const_def, rademacherSecondMoment_const] at h1
+    have h1 : (1 : ℝ) ≤ C * ‖y‖ := by
+      simpa [PiLp.norm_eq_card, Function.const_apply, hy0] using h1
+    rw [hy] at h1
+    nlinarith [inv_pos.mpr (by positivity : 0 < (C : ℝ) + 1),
+      mul_inv_cancel₀ (by positivity : (C : ℝ) + 1 ≠ 0)]
   obtain ⟨y, hy⟩ := exists_ne (0 : G)
   have hy' : 0 < ‖y‖ := norm_pos_iff.2 hy
   have key : (q⁻¹).toReal ≤ 1 / 2 := le_of_forall_rpow_le_mul_rpow (C := C) fun n ↦ by
     have := h (n + 1) (Function.const _ y)
-    rw [PiLp.norm_toLp_const', ← Function.const_def, rademacherSecondMoment_const,
-      ← mul_assoc] at this
+    have hn : ‖WithLp.toLp q (Function.const (Fin (n + 1)) y)‖ =
+        (n + 1 : ℝ) ^ (q⁻¹).toReal * ‖y‖ := by
+      rw [PiLp.norm_eq_sum (ENNReal.toReal_pos hq0 hqtop)]
+      simpa [one_div] using Real.Lp_const_of_nonneg (Finset.univ : Finset (Fin (n + 1)))
+        (norm_nonneg y) (ENNReal.toReal_pos hq0 hqtop).ne'
+    rw [hn, ← Function.const_def, rademacherSecondMoment_const, ← mul_assoc] at this
     simpa [Real.sqrt_eq_rpow] using le_of_mul_le_mul_right this hy'
-  have hq : q⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le Fact.out).ne'
+  have hq : q⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hq0
   rw [← ENNReal.inv_le_inv, ← ENNReal.ofReal_toReal hq]
   calc ENNReal.ofReal (q⁻¹).toReal ≤ ENNReal.ofReal (1 / 2) := ENNReal.ofReal_le_ofReal key
     _ = (2 : ℝ≥0∞)⁻¹ := by rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]

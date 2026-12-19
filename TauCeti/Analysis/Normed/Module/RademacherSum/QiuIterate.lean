@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.PiLp
-public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Sharp restrictions on the type and cotype of iterated mixed norms
@@ -46,15 +46,13 @@ private def finiteBlockIsometry {a : ℝ≥0∞} [Fact (1 ≤ a)] (n : ℕ)
     (Classical.choice (Function.Embedding.nonempty_of_card_le
       (by simpa [Nat.succ_le_iff] using (Nat.lt_two_pow_self (n := n))))))
 
-private def lpInclusion [Fact (1 ≤ r)] (n : ℕ) :
-    QiuIterate p q E n →ₗᵢ[ℝ] lp (QiuIterate p q E) r where
-  toLinearMap := lp.lsingle (𝕜 := ℝ) r n
-  norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ r)) n
-
 /-- A uniform type constant on all binary mixed-norm iterates forces the type exponent
 to be at most `2`, the outer exponent `p` and the inner exponent `q`. -/
-theorem le_min_of_forall_hasType [Fact (1 ≤ t)]
+theorem le_min_of_forall_hasType
     (h : ∀ n : ℕ, HasType (QiuIterate p q E n) t C) : t ≤ min 2 (min p q) := by
+  rcases le_total t 1 with ht | ht
+  · exact le_min (ht.trans one_le_two) (le_min (ht.trans Fact.out) (ht.trans Fact.out))
+  have : Fact (1 ≤ t) := ⟨ht⟩
   refine le_min (h 0).le_two (le_min ?_ ?_)
   · exact le_of_forall_hasType_piLp (C := C) fun n ↦ (h n).of_linearIsometry
       (finiteBlockIsometry n (nonempty_linearIsometry_piLp_outer (p := p) (q := q) ℝ E n))
@@ -63,8 +61,9 @@ theorem le_min_of_forall_hasType [Fact (1 ≤ t)]
 
 /-- A uniform cotype constant on all binary mixed-norm iterates forces the cotype
 exponent to be at least `2`, the outer exponent `p` and the inner exponent `q`. -/
-theorem max_le_of_forall_hasCotype [Fact (1 ≤ s)]
+theorem max_le_of_forall_hasCotype
     (h : ∀ n : ℕ, HasCotype (QiuIterate p q E n) s C) : max 2 (max p q) ≤ s := by
+  have : Fact (1 ≤ s) := ⟨one_le_two.trans (h 0).two_le⟩
   refine max_le (h 0).two_le (max_le ?_ ?_)
   · exact le_of_forall_hasCotype_piLp (C := C) fun n ↦ (h n).of_linearIsometry
       (finiteBlockIsometry n (nonempty_linearIsometry_piLp_outer (p := p) (q := q) ℝ E n))
@@ -73,16 +72,16 @@ theorem max_le_of_forall_hasCotype [Fact (1 ≤ s)]
 
 /-- The type exponent of any ℓ^r sum of all the mixed-norm iterates is at most
 `min 2 (min p q)`, including when the summation exponent is infinity. -/
-theorem le_min_of_hasType_lp [Fact (1 ≤ r)] [Fact (1 ≤ t)]
+theorem le_min_of_hasType_lp [Fact (1 ≤ r)]
     (h : HasType (lp (QiuIterate p q E) r) t C) : t ≤ min 2 (min p q) := by
   refine le_min_of_forall_hasType (E := E) (p := p) (q := q) (C := C) fun n ↦ ?_
-  exact h.of_linearIsometry (lpInclusion (r := r) n)
+  exact h.of_linearIsometry (lp.singleLI ℝ r n)
 
 /-- The cotype exponent of any ℓ^r sum of all the mixed-norm iterates is at least
 `max 2 (max p q)`, including when the summation exponent is infinity. -/
-theorem max_le_of_hasCotype_lp [Fact (1 ≤ r)] [Fact (1 ≤ s)]
+theorem max_le_of_hasCotype_lp [Fact (1 ≤ r)]
     (h : HasCotype (lp (QiuIterate p q E) r) s C) : max 2 (max p q) ≤ s := by
   refine max_le_of_forall_hasCotype (E := E) (p := p) (q := q) (C := C) fun n ↦ ?_
-  exact h.of_linearIsometry (lpInclusion (r := r) n)
+  exact h.of_linearIsometry (lp.singleLI ℝ r n)
 
 end TauCeti.QiuIterate
