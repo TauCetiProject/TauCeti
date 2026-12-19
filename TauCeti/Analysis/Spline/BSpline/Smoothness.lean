@@ -139,7 +139,7 @@ private theorem eval_bSplinePoly_sub_eq_zero (hl : t l < t (l + 1))
         bSplinePoly_eq_zero t (k := k) (i := l + 1) (l := l) (Or.inl (by omega)),
         eval_bSplinePoly_self (fun r hr => hξ r (by omega)) hl',
         show l + (k + 1) = l + 1 + k by omega,
-        eval_bSplinePoly_add_self (fun r hr => knot_eq_of_mem_block hξ (by omega) (by omega))
+        eval_bSplinePoly_self_add (fun r hr => knot_eq_of_mem_block hξ (by omega) (by omega))
           (by rwa [show l + 1 + k + 1 = l + k + 2 by omega])]
       simp only [eval_zero, a, b, h₁, h₂]
       field_simp [sub_ne_zero.2 hl'.symm, sub_ne_zero.2 hr']

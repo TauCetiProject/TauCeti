@@ -61,10 +61,10 @@ For an arbitrary knot sequence:
   `[t l, t (l + 1))` is zero for `l < i` or `i + k < l`.
 * `TauCeti.bSplinePoly_succ_eq_zero_of_eq`: on an empty knot interval the polynomial pieces of
   positive degree vanish.
-* `TauCeti.bSplinePoly_self`, `TauCeti.bSplinePoly_add_self`: the polynomial pieces on the first
+* `TauCeti.bSplinePoly_self`, `TauCeti.bSplinePoly_self_add`: the polynomial pieces on the first
   and on the last knot interval of `bSpline t k i` are multiples of `(X - t i) ^ k` and of
   `(t (i + k + 1) - X) ^ k`; at a knot `t (i + 1) = ⋯ = t (i + k)` of multiplicity `k` they take
-  the value `1` (`TauCeti.eval_bSplinePoly_self`, `TauCeti.eval_bSplinePoly_add_self`).
+  the value `1` (`TauCeti.eval_bSplinePoly_self`, `TauCeti.eval_bSplinePoly_self_add`).
 * `TauCeti.bSpline_comp_add_right`: shifting the knot sequence shifts the index.
 
 ## References
@@ -185,7 +185,7 @@ theorem bSplinePoly_self (t : ℕ → ℝ) (k i : ℕ) :
 `[t (i + k), t (i + k + 1))` is
 `(t (i + k + 1) - X) ^ k / ((t (i + k + 1) - t (i + 1)) ⋯ (t (i + k + 1) - t (i + k)))`, with
 the convention `x / 0 = 0`. -/
-theorem bSplinePoly_add_self (t : ℕ → ℝ) (k i : ℕ) :
+theorem bSplinePoly_self_add (t : ℕ → ℝ) (k i : ℕ) :
     bSplinePoly t k i (i + k) =
       C (∏ r ∈ Finset.range k, (t (i + k + 1) - t (i + 1 + r))⁻¹) *
         (C (t (i + k + 1)) - X) ^ k := by
@@ -211,10 +211,10 @@ theorem eval_bSplinePoly_self {t : ℕ → ℝ} {k i : ℕ} {ξ : ℝ} (hξ : �
 /-- At a knot `ξ = t (i + 1) = ⋯ = t (i + k)` of multiplicity `k` before a last knot
 `t (i + k + 1) ≠ ξ`, the polynomial piece of `bSplinePoly t k i` on the knot interval
 `[t (i + k), t (i + k + 1))` takes the value `1`. -/
-theorem eval_bSplinePoly_add_self {t : ℕ → ℝ} {k i : ℕ} {ξ : ℝ}
+theorem eval_bSplinePoly_self_add {t : ℕ → ℝ} {k i : ℕ} {ξ : ℝ}
     (hξ : ∀ r < k, t (i + 1 + r) = ξ) (hi : t (i + k + 1) ≠ ξ) :
     (bSplinePoly t k i (i + k)).eval ξ = 1 := by
-  rw [bSplinePoly_add_self, Finset.prod_congr rfl fun r hr => by rw [hξ r (Finset.mem_range.1 hr)]]
+  rw [bSplinePoly_self_add, Finset.prod_congr rfl fun r hr => by rw [hξ r (Finset.mem_range.1 hr)]]
   simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_X, Finset.prod_const,
     Finset.card_range, ← mul_pow]
   rw [inv_mul_cancel₀ (sub_ne_zero.2 hi), one_pow]
