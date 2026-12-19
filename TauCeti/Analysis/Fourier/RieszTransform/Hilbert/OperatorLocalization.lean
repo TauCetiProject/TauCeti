@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
 public import TauCeti.Analysis.Fourier.Multiplier.Integral
 public import Mathlib.MeasureTheory.Group.Circle
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Topology.Order.IsLUB
@@ -423,9 +423,8 @@ private theorem fourierInv_affine_operator_cutoff_eq
           ((hm.mono Ioo_subset_Icc_self).aestronglyMeasurable
             measurableSet_Ioo)).apply_continuousLinearMap x
   have hq : QuasiMeasurePreserving (fun ξ : ℝ ↦ c * ξ + d) volume volume := by
-    simpa only [Function.comp_def, smul_eq_mul] using
-      (measurePreserving_add_right (volume : Measure ℝ) d).quasiMeasurePreserving.comp
-        (Measure.quasiMeasurePreserving_smul volume hc)
+    simpa only [smul_eq_mul, add_comm] using
+      Measure.quasiMeasurePreserving_add_smul volume d hc
   have hlocal := (hsym.comp_quasiMeasurePreserving hq).integrable_apply hg
   simp only [Function.comp_def] at hlocal
   have hproj : Integrable (fun ξ ↦ m b (intervalProjectionSymbol X a b (c * ξ + d) (g ξ))) := by
