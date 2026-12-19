@@ -134,6 +134,12 @@ See I. M. Isaacs, *Character Theory of Finite Groups* (1976), Chapter 2 and Lemm
 J.-P. Serre, *Linear Representations of Finite Groups* (1977), Sections 2.5 and 9. The norm-`1`
 test over an arbitrary field of characteristic zero is the argument of Serre, Section 12.3
 (realizability over cyclotomic fields), and of Isaacs, Chapter 10.
+
+The positivity argument in `FDRep.exists_character_eq_of_sub_smul_eq_nsmul` is from
+G. Glauberman, *Correspondences of characters for relatively prime operator groups*,
+Canad. J. Math. 20 (1968), Theorem 4 (a), p. 1478. Its formal proof is adapted from
+[Tau Ceti PR #61651](https://github.com/TauCetiProject/TauCeti/pull/61651),
+by the Tau Ceti contributors.
 -/
 
 public section
@@ -484,9 +490,7 @@ theorem mem_virtualCharacters_iff {f : G → k} :
 
 omit [Invertible (Nat.card G : k)] in
 /-- If a character differs from a signed irreducible character by `n` times a virtual
-character, for `n ≥ 2`, that virtual character is a genuine character. This is the positivity
-argument in Glauberman (1968), Theorem 4 (a), p. 1478. The formal proof is adapted from
-[Tau Ceti PR #61651](https://github.com/TauCetiProject/TauCeti/pull/61651). -/
+character, for `n ≥ 2`, that virtual character is a genuine character. -/
 theorem _root_.FDRep.exists_character_eq_of_sub_smul_eq_nsmul [Finite G] [CharZero k]
     (V : FDRep k G) {θ f : G → k} (hθ : θ ∈ irreducibleCharacters k G)
     (hf : f ∈ virtualCharacters k G) {n : ℕ} (hn : 2 ≤ n) (ε : ℤˣ)
