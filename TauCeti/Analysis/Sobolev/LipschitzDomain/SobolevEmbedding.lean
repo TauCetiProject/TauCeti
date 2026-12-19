@@ -122,7 +122,9 @@ theorem W1p.memLp_value_of_isLipschitzDomainWith (hpstar : pstar ≠ ∞)
     MemLp (W1p.value u) q (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) := by
   obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_isLipschitzDomainWith hpstar hexp hΩ hb hq
   have hfin : C * ‖u‖ₑ < ∞ := by finiteness
-  exact (hC u).trans_lt hfin
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC u).trans_lt hfin)
 
 /-- **The Sobolev inequality on bounded Lipschitz domains for subcritical exponents.** If
 `Ω ⊆ ℝ × E` is a bounded Lipschitz domain of dimension `n` and `1 ≤ p`, then for every finite `s`
@@ -254,7 +256,9 @@ theorem W1p.memLp_value_of_isLipschitzDomain (hpstar : pstar ≠ ∞)
     MemLp (W1p.value u) q (mu.restrict (Ω : Set F)) := by
   obtain ⟨C, hC⟩ :=
     W1p.exists_eLpNorm_value_le_of_isLipschitzDomain (mu := mu) hpstar hexp hΩ hb hq
-  exact (hC u).trans_lt (by finiteness)
+  have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC u).trans_lt (by finiteness))
 
 /-- **The Sobolev inequality on bounded Lipschitz domains of a Euclidean space for subcritical
 exponents.** If `Ω` is a bounded Lipschitz domain in a nontrivial finite-dimensional real inner
@@ -292,7 +296,7 @@ private theorem memLp_value_of_memLp_gradient_of_isLipschitzDomain_aux [Nontrivi
       MemLp (W1p.value u) s (mu.restrict (Ω : Set F)) := by
     obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain
       (mu := mu) hs hps hΩ hb
-    exact (hC u).trans_lt (by finiteness)
+    exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC u).trans_lt (by finiteness))
   induction k with
   | zero =>
     intro p _ u hp _

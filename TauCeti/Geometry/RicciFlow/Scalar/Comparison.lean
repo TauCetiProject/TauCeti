@@ -9,7 +9,7 @@ public import TauCeti.Geometry.RicciFlow.Scalar.Evolution
 public import TauCeti.Geometry.RicciFlow.Scalar.CurvatureComparison
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
-import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
 
 /-!
 # Geometric scalar comparison for Ricci flow
@@ -71,30 +71,11 @@ theorem laplaceBeltrami_add_mul_sq_le_deriv_scalarCurvature_of_mem_interior
         (2 / Module.finrank ℝ E) * (r t).scalarCurvature x ^ 2 ≤
       deriv (fun s ↦ (r s).scalarCurvature x) t := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
-  by_cases hn : Module.finrank ℝ E = 0
-  · simpa only [hn, Nat.cast_zero, div_zero, zero_mul, add_zero] using
-      hflow.laplaceBeltrami_le_deriv_scalarCurvature_of_mem_interior ht x
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  let Q : ℝ := ∑ i, ∑ j, ((r t).ricciTensor x (b i) (b j)) ^ 2
-  have htrace : (r t).scalarCurvature x =
-      ∑ i, (r t).ricciTensor x (b i) (b i) :=
-    (r t).scalarCurvature_eq_sum_ricciTensor x b
-  have hdiag : (∑ i, ((r t).ricciTensor x (b i) (b i)) ^ 2) ≤ Q := by
-    exact Finset.sum_le_sum fun i _ ↦ Finset.single_le_sum
-      (fun j _ ↦ sq_nonneg ((r t).ricciTensor x (b i) (b j)))
-      (Finset.mem_univ i)
-  have hsq : (r t).scalarCurvature x ^ 2 ≤ (Module.finrank ℝ E : ℝ) * Q := by
-    have hs := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
-      (f := fun i ↦ (r t).ricciTensor x (b i) (b i))
-    rw [← htrace] at hs
-    simp only [Finset.card_univ, Fintype.card_fin] at hs
-    exact hs.trans (mul_le_mul_of_nonneg_left hdiag (Nat.cast_nonneg _))
-  have hnpos : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-  have hreaction : (2 / Module.finrank ℝ E) * (r t).scalarCurvature x ^ 2 ≤ 2 * Q := by
-    rw [div_mul_eq_mul_div]
-    exact (div_le_iff₀ hnpos).mpr (by nlinarith)
-  rw [(hflow.hasDerivAt_scalarCurvature_sum ht x).deriv]
-  dsimp only [Q, b] at hreaction
+  have hreaction := (leviCivitaConnection I M).two_div_finrank_mul_scalarCurvature_sq_le x b
+  rw [(r t).scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl,
+    (hflow.hasDerivAt_scalarCurvature_sum ht x).deriv,
+    (r t).ricciTensor_eq_ricciTensor_leviCivitaConnection rfl x]
   linarith
 
 variable [I.Boundaryless]

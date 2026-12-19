@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Topology
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Reading
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Elliptic
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequency
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -50,6 +52,13 @@ the equivariant index is shown to be locally constant along such families
 (`isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassicalPrincipalSymbol_eq` in
 `TauCeti`), where the operators realizing the family must all be equivariant.
 
+For families that are not smooth, ellipticity is read off a margin of invertibility instead: if the
+readings of two positively homogeneous families at unit frequencies, in the charts and frames of a
+partition of unity, are within margins `δᵢ` of those of one family `G` such that every matrix within
+`δᵢ` of a reading of `G` is invertible, then the straight line between them is bijective at every
+nonzero covector
+(`TauCeti.bijective_smul_add_smul_of_dist_lt`).
+
 ## Main results
 
 * `TauCeti.eventually_forall_bijective_of_continuous_chartHomogeneousSymbol`: ellipticity of a
@@ -59,6 +68,9 @@ the equivariant index is shown to be locally constant along such families
 * `TauCeti.eventually_forall_bijective_smul_add_smul_of_isCompact`: over a compact set, the
   straight-line homotopy from an elliptic member of a continuous family to every nearby member is
   elliptic.
+* `TauCeti.bijective_smul_add_smul_of_dist_lt`: convex combinations of two families whose readings
+  in charts and frames (`Bundle.Trivialization.chartFrameReading`) are within a margin of
+  invertibility of an elliptic family are bijective at nonzero covectors.
 
 ## References
 
@@ -190,10 +202,14 @@ private theorem isInvertible_frameReading_coefficient_iff
       Function.Bijective
         ((s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x
           ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x))) := by
-  rw [ContinuousLinearMap.isInvertible_iff_bijective,
-    coe_frameReading_coefficient e he θ t t' σ hσE hσF s hx hxE hxF hθx hσx,
-    (ContinuousLinearEquiv.bijective _).of_comp_iff',
-    Function.Bijective.of_comp_iff _ (ContinuousLinearEquiv.bijective _)]
+  have hA (v : V) : (frameReading e he θ t t' σ hσE hσF s).coefficient (e x, η) v =
+      t'.continuousLinearMapAt ℂ x
+        ((s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x
+          ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x)) (t.symm x v)) := by
+    simp [coe_frameReading_coefficient e he θ t t' σ hσE hσF s hx hxE hxF hθx hσx,
+      t'.coe_continuousLinearEquivAt_eq, t.symm_continuousLinearEquivAt_eq, t.symmL_apply hxE]
+  exact ⟨fun h ↦ t.bijective_of_isInvertible_conj hxE hxF h hA,
+    fun h ↦ t.isInvertible_of_bijective_conj hxE hxF h hA⟩
 
 end Reading
 
@@ -345,5 +361,75 @@ theorem eventually_forall_bijective_smul_add_smul_of_isCompact
     with y hy τ hτ x hx ξ hξ
   rw [← hcoe (y, τ)]
   exact hy (τ, x) ⟨hτ, hx⟩ ξ hξ
+
+/-! ### Bijectivity near an elliptic family -/
+
+section Bijective
+
+open Metric
+open Bundle.Trivialization (chartFrameReading chartFrameReading_apply)
+
+variable {N : ℕ} {c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
+  (T : Fin N → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+  (T' : Fin N → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ W] in
+include hc in
+/-- **Convex combinations near an elliptic family are bijective.** Let `G` be a family of linear
+maps `G(x, ξ) : E_x → F_x` whose readings at unit frequencies over the supports of the chart cutoffs
+`θᵢ` have a margin of invertibility `δᵢ`. If two positively homogeneous families `s`, `s'` of
+degree `m` are within `δᵢ` of `G` there, then every convex combination `(1 - τ) s + τ s'` is
+bijective at every nonzero covector. -/
+theorem bijective_smul_add_smul_of_dist_lt
+    (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
+    (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet)
+    {G s s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    {δ : Fin N → ℝ}
+    (hG : ∀ i, ∀ y ∈ tsupport (θ i), ∀ u : CoordinateSpace n, ‖u‖ = 1 → ∀ B : V →L[ℂ] W,
+      dist B (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i → B.IsInvertible)
+    (hs : ∀ x ξ (r : ℝ), 0 < r → s x (r • ξ) = ((r ^ m : ℝ) : ℂ) • s x ξ)
+    (hs' : ∀ x ξ (r : ℝ), 0 < r → s' x (r • ξ) = ((r ^ m : ℝ) : ℂ) • s' x ξ)
+    (hsG : ∀ i, ∀ y ∈ tsupport (θ i), ∀ u : CoordinateSpace n, ‖u‖ = 1 →
+      dist (chartFrameReading (T i) (T' i) (c i) s (y, u))
+        (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i)
+    (hs'G : ∀ i, ∀ y ∈ tsupport (θ i), ∀ u : CoordinateSpace n, ‖u‖ = 1 →
+      dist (chartFrameReading (T i) (T' i) (c i) s' (y, u))
+        (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i)
+    {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    (hξ : ξ ≠ 0) :
+    Function.Bijective (((1 - τ : ℝ) : ℂ) • s x ξ + (τ : ℂ) • s' x ξ) := by
+  obtain ⟨i, y, hy, rfl, u, hu, r, hr, hξξ₁⟩ :=
+    exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv hc (hθ x) hξ
+  have hxT := hθT i (mem_image_of_mem _ hy)
+  set ξ₁ := (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y))
+  -- The reading at the unit frequency is within `δᵢ` of that of `G`, hence invertible.
+  have h₁ : dist ((T i).frameReading ℂ (T' i) _ (s _ ξ₁))
+      (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i := by
+    have h := hsG i y hy u hu
+    rwa [chartFrameReading_apply (T i) (T' i) s] at h
+  have h₂ : dist ((T i).frameReading ℂ (T' i) _ (s' _ ξ₁))
+      (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i := by
+    have h := hs'G i y hy u hu
+    rwa [chartFrameReading_apply (T i) (T' i) s'] at h
+  have hconv : ((1 - τ : ℝ) : ℂ) • (T i).frameReading ℂ (T' i) _ (s _ ξ₁) +
+      (τ : ℂ) • (T i).frameReading ℂ (T' i) _ (s' _ ξ₁) ∈
+        ball (chartFrameReading (T i) (T' i) (c i) G (y, u)) (δ i) := by
+    rw [Complex.coe_smul, Complex.coe_smul]
+    exact convex_ball _ _ (mem_ball.2 h₁) (mem_ball.2 h₂) (sub_nonneg.2 hτ.2) hτ.1
+      (sub_add_cancel 1 τ)
+  rw [← map_smul, ← map_smul, ← map_add, mem_ball] at hconv
+  have hbij := (T i).bijective_of_isInvertible_conj hxT.1 hxT.2 (hG i y hy u hu _ hconv)
+    fun v ↦ by rw [Bundle.Trivialization.frameReading_apply, (T i).symmL_apply hxT.1]
+  -- Back to the covector `ξ` by homogeneity.
+  have hscale : ((1 - τ : ℝ) : ℂ) • s _ ξ + (τ : ℂ) • s' _ ξ =
+      ((r ^ m : ℝ) : ℂ) • ((((1 - τ : ℝ) : ℂ)) • s _ ξ₁ + (τ : ℂ) • s' _ ξ₁) := by
+    rw [hξξ₁, hs _ ξ₁ _ hr, hs' _ ξ₁ _ hr, smul_add, smul_comm _ (((r ^ m : ℝ) : ℂ)),
+      smul_comm (τ : ℂ) (((r ^ m : ℝ) : ℂ))]
+  rw [hscale, LinearMap.coe_smul]
+  exact (MulAction.bijective₀ (by exact_mod_cast (Real.rpow_pos_of_pos hr m).ne')).comp hbij
+
+end Bijective
 
 end TauCeti

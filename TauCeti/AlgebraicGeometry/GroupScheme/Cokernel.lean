@@ -18,6 +18,10 @@ A quasi-compact faithfully flat homomorphism of group schemes is the categorical
 cokernel of its scheme-theoretic kernel. Thus a homomorphism killing that kernel factors
 uniquely through the quotient. No smoothness or reducedness is required.
 
+The factorization transfers along any fully faithful functor into group schemes, such as the
+inclusions of abelian schemes and of abelian varieties
+(`TauCeti.GroupScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero_of_fullyFaithful`).
+
 The proof uses the kernel-pair translation square and Mathlib's effective-epimorphism
 theorem for fpqc morphisms, via `Grp.isColimitCokernelCoforkOfTorsor`.
 
@@ -66,5 +70,26 @@ noncomputable def isColimitKernelCofork :
     (by simp [MonObj.comp_mul, GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
+
+variable {C : Type*} [Category C] {F : C ⥤ Grp (Over S)} {X Y Z : C}
+
+/-- **Factorization through a faithfully flat homomorphism.** Let `F` be a fully faithful functor
+into group schemes over `S`, and let `f : X ⟶ Y` be such that `F.map f` is quasi-compact and
+faithfully flat. A morphism `g : X ⟶ Z` factors uniquely through `f` if and only if `F.map g`
+vanishes on the scheme-theoretic kernel of `F.map f`. -/
+theorem existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero_of_fullyFaithful (hF : F.FullyFaithful)
+    (f : X ⟶ Y) (g : X ⟶ Z) [QuasiCompact (F.map f).hom.hom.left]
+    [Flat (F.map f).hom.hom.left] [Surjective (F.map f).hom.hom.left] :
+    (∃! h : Y ⟶ Z, f ≫ h = g) ↔ kernel.ι (F.map f) ≫ F.map g = 0 := by
+  constructor
+  · rintro ⟨h, rfl, -⟩
+    rw [F.map_comp, kernel.condition_assoc, zero_comp]
+  intro hg
+  have := hF.faithful
+  refine (hF.homEquiv.existsUnique_congr (q := fun h ↦ F.map f ≫ h = F.map g)
+    fun h ↦ ?_).mpr ?_
+  · rw [Functor.FullyFaithful.homEquiv_apply, ← Functor.map_comp, F.map_injective.eq_iff]
+  · exact Cofork.IsColimit.existsUnique (isColimitKernelCofork (F.map f)) (F.map g)
+      (by rw [hg, zero_comp])
 
 end TauCeti.GroupScheme

@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 public import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Abelian schemes
@@ -239,22 +240,18 @@ lemma toOverHom_comp {A B C : AbelianScheme S} (f : A ⟶ B) (g : B ⟶ C) :
     toOverHom (f ≫ g) = toOverHom f ≫ toOverHom g :=
   toOverFunctor.map_comp f g
 
-/-- A homomorphism of abelian schemes is locally of finite presentation. -/
-instance locallyOfFinitePresentation_toOverHom_left {A B : AbelianScheme S} (f : A ⟶ B) :
-    LocallyOfFinitePresentation (toOverHom f).left := by
-  let g := toOverHom f
-  have : LocallyOfFinitePresentation (g.left ≫ B.toOver.hom) := by
-    rw [Over.w g]
+/-- A morphism over `S` between abelian schemes, in particular a homomorphism, is locally of
+finite presentation. -/
+instance locallyOfFinitePresentation_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) :
+    LocallyOfFinitePresentation f.left := by
+  have : LocallyOfFinitePresentation (f.left ≫ B.toOver.hom) := by
+    rw [Over.w f]
     infer_instance
-  exact locallyOfFinitePresentation_of_comp g.left B.toOver.hom
+  exact locallyOfFinitePresentation_of_comp f.left B.toOver.hom
 
-/-- A homomorphism of abelian schemes is proper. -/
-instance isProper_toOverHom_left {A B : AbelianScheme S} (f : A ⟶ B) :
-    IsProper (toOverHom f).left := by
-  have : IsProper ((toOverHom f).left ≫ B.toOver.hom) := by
-    rw [Over.w]
-    exact A.isProper
-  exact IsProper.of_comp _ B.toOver.hom
+/-- A morphism over `S` between abelian schemes, in particular a homomorphism, is proper. -/
+instance isProper_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) : IsProper f.left := by
+  exact f.isProper_left
 
 /-! The underlying scheme morphism of `toGrpFunctor.map f` is `(toOverHom f).left`
 (`toGrpFunctor_map_hom_hom`); the following instances transfer its properties, so that the

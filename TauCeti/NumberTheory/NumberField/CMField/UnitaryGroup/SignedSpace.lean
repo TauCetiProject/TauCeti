@@ -83,7 +83,7 @@ variable [Fintype ι] [DecidableEq ι]
 /-- The finite frame `diag(ν_1, …, ν_n)` of `signed ν hν s`, invertible with inverse
 `diag(conj ν_i * s_i)`. -/
 private def signedFrame {ν : 𝔸ᶠ[E]} (hν : star ν * ν = -1) (s : ι → ℤˣ) : GL ι 𝔸ᶠ[E] :=
-  diagGL fun i ↦ Units.mkOfMulEqOne (signedEntry ν s i)
+  GeneralLinearGroup.diagonal fun i ↦ Units.mkOfMulEqOne (signedEntry ν s i)
     (star (signedEntry ν s i) * ((s i : ℤ) : 𝔸ᶠ[E]))
     (signedEntry_mul_star_signedEntry_mul hν s i)
 
@@ -101,7 +101,8 @@ def signed (ν : 𝔸ᶠ[E]) (hν : star ν * ν = -1) (s : ι → ℤˣ) : Fram
   star_mul_gram_mul_snd := by
     rw [diagonal_map (map_zero _)]
     simp_rw [map_intCast]
-    rw [← diagonal_one, signedFrame, diagGL_coe, star_eq_conjTranspose, diagonal_conjTranspose,
+    rw [← diagonal_one, signedFrame, GeneralLinearGroup.coe_diagonal_apply,
+        star_eq_conjTranspose, diagonal_conjTranspose,
       diagonal_mul_diagonal, diagonal_mul_diagonal]
     exact congrArg diagonal (funext fun i ↦ star_signedEntry_mul_mul_signedEntry hν s i)
 
@@ -123,7 +124,8 @@ theorem frame_fst_signed (ν : 𝔸ᶠ[E]) (hν : star ν * ν = -1) (s : ι →
 theorem val_frame_snd_signed (ν : 𝔸ᶠ[E]) (hν : star ν * ν = -1) (s : ι → ℤˣ) :
     ((signed E ν hν s).frame.2 : Matrix ι ι 𝔸ᶠ[E]) =
       diagonal fun i ↦ if s i = 1 then 1 else ν := by
-  simp only [signed, signedFrame, diagGL_coe, Units.val_mkOfMulEqOne, signedEntry]
+  simp only [signed, signedFrame, GeneralLinearGroup.coe_diagonal_apply, Units.val_mkOfMulEqOne,
+      signedEntry]
 
 /-- **There is a hermitian space with an adelic frame of every sign vector** over a CM field
 containing a primitive fourth and a primitive seventh root of unity, for instance a primitive

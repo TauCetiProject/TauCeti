@@ -24,7 +24,9 @@ locally spectral spaces. For a locally pro-constructible subset of a product, co
 points of a locally spectral factor remain locally pro-constructible, and each projection is
 locally spectral as soon as the complementary factor is locally spectral. On a locally spectral
 space, the closure of a locally pro-constructible subset is its set of specializations; in
-particular, such a subset is closed exactly when it is stable under specialization.
+particular, such a subset is closed exactly when it is stable under specialization. A discrete
+locally pro-constructible subset of a quasi-compact subset of a locally spectral space is finite;
+this is how the discrete fibres of a quasi-compact locally spectral map are seen to be finite.
 
 A quasi-compact locally spectral map out of a locally spectral space carries locally
 pro-constructible subsets to locally pro-constructible subsets. Here quasi-compactness is
@@ -419,6 +421,26 @@ theorem IsLocallyProConstructible.isClosed_iff_stableUnderSpecialization
   rw [← closure_subset_iff_isClosed, hs.closure_eq_setOfPred_specializes hX]
   rintro y ⟨x, hx, hxy⟩
   exact hstable hxy hx
+
+/-- **A discrete locally pro-constructible subset of a quasi-compact subset is finite.** In a
+locally spectral space, a locally pro-constructible subset `s` contained in a quasi-compact set
+`K` and discrete in its subspace topology is finite: `K` is covered by finitely many spectral
+opens, and the trace of `s` on each of them is a discrete pro-constructible subset of a spectral
+space. -/
+theorem IsLocallyProConstructible.finite (hs : IsLocallyProConstructible s)
+    (hX : IsLocallySpectralSpace X) (hd : IsDiscrete s) {K : Set X} (hK : IsCompact K)
+    (hsK : s ⊆ K) : s.Finite := by
+  choose W hWo hxW hWs using isLocallySpectralSpace_iff.mp hX
+  obtain ⟨T, -, hT⟩ := hK.elim_nhds_subcover W fun x _ ↦ (hWo x).mem_nhds (hxW x)
+  refine (T.finite_toSet.biUnion (t := fun x ↦ W x ∩ s) fun x _ ↦ ?_).subset fun y hy ↦ ?_
+  · -- the trace of `s` on the spectral open `W x`
+    have := hWs x
+    have hfin := (hs.isProConstructible_preimage (hWo x)).finite
+      (hd.preimage continuous_subtypeVal.continuousOn Subtype.val_injective)
+    rw [← Subtype.image_preimage_coe]
+    exact hfin.image Subtype.val
+  · obtain ⟨x, hxT, hyW⟩ := mem_iUnion₂.mp (hT (hsK hy))
+    exact mem_iUnion₂.mpr ⟨x, hxT, hyW, hy⟩
 
 /-- A quasi-compact locally spectral map out of a locally spectral space `X` carries locally
 pro-constructible subsets to locally pro-constructible subsets. Quasi-compactness is expressed by

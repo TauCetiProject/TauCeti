@@ -50,6 +50,8 @@ this says `μ(q, p) = ν_(q ⨯₃ p)`. In the coordinates `T*ℝⁿ ≃ ℝⁿ 
 * `TauCeti.CotangentBundle.fst_modelSpaceDiffeomorph_smul`,
   `TauCeti.CotangentBundle.snd_modelSpaceDiffeomorph_smul_apply`: the cotangent-lifted action of
   `SO(n)` in coordinates.
+* `TauCeti.CotangentBundle.momentMap_specialOrthogonalGroup_surjective`: for `SO(3)` the moment
+  map is onto.
 * `TauCeti.CotangentBundle.cotangentAngularMomentum_smul`: the angular momentum is equivariant.
 
 ## References
@@ -173,6 +175,18 @@ theorem momentMap_specialOrthogonalGroup_eq (z : T*ℝ³) :
   ext ξ
   rw [momentMap_specialOrthogonalGroup_apply_eq_dotProduct_cotangentAngularMomentum,
     specialOrthogonalThreeDualEquiv_apply, dotProduct_comm]
+
+/-- **Every covector is a value of the angular momentum**: the moment map of the cotangent-lifted
+rotations of `ℝ³` is onto the dual of the Lie algebra of `SO(3)`, so each of its levels is
+nonempty. -/
+theorem momentMap_specialOrthogonalGroup_surjective :
+    Function.Surjective
+      (momentMap (Matrix.specialUnitaryGroup.model (Fin 3) ℝ) SO₃ : T*ℝ³ → _) := by
+  intro c
+  obtain ⟨x, hx⟩ := cotangentAngularMomentum_surjective (specialOrthogonalThreeDualEquiv.symm c)
+  refine ⟨(modelSpaceDiffeomorph (Fin 3 → ℝ)).symm x, ?_⟩
+  rw [momentMap_specialOrthogonalGroup_eq, Diffeomorph.apply_symm_apply, hx,
+    LinearEquiv.apply_symm_apply]
 
 /-- **The angular momentum is equivariant**: rotating a covector `p` at `q` by `g ∈ SO(3)` rotates
 its angular momentum, `(g q) ⨯₃ (g p) = g (q ⨯₃ p)`. -/

@@ -57,7 +57,8 @@ theorem rational_comp (h : IsAffinoidSubdomainMap φ U) (hA : IsAffinoidAlgebra 
       ((IsScalarTower.toAlgHom K B (RationalFraction (φ g) (φ ∘ f))).comp φ)
       (U ∩ rationalDomain K g f) := by
   have hfB : Ideal.span (insert (φ g) (Set.range (φ ∘ f))) = ⊤ := by
-    rw [Set.range_comp, ← Set.image_insert_eq, ← Ideal.map_span, hf, Ideal.map_top]
+    rw [Set.range_comp, ← Set.image_insert_eq, ← RingHom.coe_coe φ, ← Ideal.map_span, hf,
+      Ideal.map_top]
   have hc := h.comp hA (RationalFraction.isAffinoidSubdomainMap h.isAffinoidAlgebra hfB)
   rw [← h.isAffinoidAlgebra.preimage_maximalSpectrumComap_rationalDomain,
     Set.image_preimage_eq_inter_range, h.range_maximalSpectrumComap hA, Set.inter_comm] at hc
@@ -158,7 +159,8 @@ theorem interAlgEquiv_ratio (i : Fin n) :
     interAlgEquiv hA hB hf hf' (ratio (φ g') (φ ∘ f') i) =
       algebraMap A _ (f' i) * ↑((isUnit_inter_secondDenominator hf hf').unit⁻¹) := by
   have hfB : Ideal.span (insert (φ g') (Set.range (φ ∘ f'))) = ⊤ := by
-    rw [Set.range_comp, ← Set.image_insert_eq, ← Ideal.map_span, hf', Ideal.map_top]
+    rw [Set.range_comp, ← Set.image_insert_eq, ← RingHom.coe_coe φ, ← Ideal.map_span, hf',
+      Ideal.map_top]
   rw [ratio_eq_algebraMap_mul_inverse hfB, map_mul,
     (isUnit_algebraMap hfB).map_ringInverse]
   simp only [interAlgEquiv_algebraMap, interRestrict_apply, Function.comp_apply]

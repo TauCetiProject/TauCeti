@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FiveLemma
 public import Mathlib.CategoryTheory.Triangulated.Functor
 public import Mathlib.CategoryTheory.Triangulated.Generators
 public import TauCeti.CategoryTheory.Functor.MapBijective
+import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
 # Triangulated functors which are fully faithful on generators
@@ -34,9 +35,10 @@ retracts.  Shifts are handled by the compatibility of `G` with the shift functor
 (`CategoryTheory.Functor.map_bijective_shift_iff`), and extensions
 by the five lemma (`AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective`)
 applied to the long exact sequences of `Hom(-, Y)` and of `Hom(X, -)` along a distinguished
-triangle and its image under `G`.  The theorem then follows in two steps: the objects of the
-generated subcategory lie in `G.leftMapBijective (P.shiftClosure ℤ)`, and then in
-`G.rightMapBijective` of that class.
+triangle and its image under `G` (`CategoryTheory.Pretriangulated.Triangle.exact_leftComp`,
+`CategoryTheory.Pretriangulated.Triangle.exact_rightComp`).  The theorem then follows in two
+steps: the objects of the generated subcategory lie in `G.leftMapBijective (P.shiftClosure ℤ)`,
+and then in `G.rightMapBijective` of that class.
 
 ## Main definitions
 
@@ -47,9 +49,6 @@ generated subcategory lie in `G.leftMapBijective (P.shiftClosure ℤ)`, and then
 
 ## Main results
 
-* `CategoryTheory.Pretriangulated.Triangle.exact_leftComp` and
-  `CategoryTheory.Pretriangulated.Triangle.exact_rightComp`: the long exact sequences of `Hom(-, Y)`
-  and of `Hom(X, -)` at the middle vertex of a distinguished triangle.
 * The instances `ObjectProperty.IsTriangulated` for `G.leftMapBijective Q` and
   `G.rightMapBijective Q` when `Q` is stable under shifts.
 * `CategoryTheory.Functor.map_bijective_of_forall_le` and
@@ -57,37 +56,6 @@ generated subcategory lie in `G.leftMapBijective (P.shiftClosure ℤ)`, and then
 -/
 
 public section
-
-namespace CategoryTheory.Pretriangulated
-
-open Limits Preadditive
-
-variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
-  [∀ n : ℤ, (CategoryTheory.shiftFunctor C n).Additive] [Pretriangulated C]
-
-/-- **The long exact sequence of `Hom(-, Y)`** at the middle vertex of a distinguished triangle
-`T`: precomposition with `T.mor₂` and then with `T.mor₁` is exact. -/
-theorem Triangle.exact_leftComp {T : Triangle C} (hT : T ∈ distTriang C) (Y : C) :
-    Function.Exact (leftComp Y T.mor₂) (leftComp Y T.mor₁) := by
-  intro g
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨f, hf⟩ := Triangle.yoneda_exact₂ T hT g h
-    exact ⟨f, hf.symm⟩
-  · rintro ⟨f, rfl⟩
-    exact (comp_distTriang_mor_zero₁₂_assoc T hT f).trans zero_comp
-
-/-- **The long exact sequence of `Hom(X, -)`** at the middle vertex of a distinguished triangle
-`T`: postcomposition with `T.mor₁` and then with `T.mor₂` is exact. -/
-theorem Triangle.exact_rightComp {T : Triangle C} (hT : T ∈ distTriang C) (X : C) :
-    Function.Exact (rightComp X T.mor₁) (rightComp X T.mor₂) := by
-  intro g
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨f, hf⟩ := Triangle.coyoneda_exact₂ T hT g h
-    exact ⟨f, hf.symm⟩
-  · rintro ⟨f, rfl⟩
-    exact (Category.assoc _ _ _).trans (by rw [comp_distTriang_mor_zero₁₂ T hT, comp_zero])
-
-end CategoryTheory.Pretriangulated
 
 namespace CategoryTheory.Functor
 

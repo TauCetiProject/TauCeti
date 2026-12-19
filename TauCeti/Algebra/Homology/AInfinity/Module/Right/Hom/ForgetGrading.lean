@@ -44,9 +44,10 @@ Homotopies forget in the same way. A homotopy `H` between `f` and `g`
 the unsuspended component `H.component n x a`
 (`TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy`). Its relations are the unsuspended
 homotopy equations `TauCeti.AInfinityRightModuleHom.Homotopy.componentEquation`, in which
-`f - g = f + g` in characteristic two. Forgetting the grading sends the zero homotopy, reversal and
-concatenation to their ungraded counterparts. So homotopic morphisms of the graded theory induce
-homotopic maps of box tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Homotopy`).
+`f - g = f + g` in characteristic two. Forgetting the grading sends the zero homotopy, reversal,
+concatenation and the composites of homotopies with morphisms on either side to their ungraded
+counterparts. So homotopic morphisms of the graded theory induce homotopic maps of box tensor
+products (`TauCeti.LowDimTopology.Bordered.TypeA.Homotopy`).
 
 ## Main definitions
 
@@ -69,6 +70,9 @@ homotopic maps of box tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Ho
   `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_symm` and
   `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_trans`: forgetting the grading
   preserves the zero homotopy, reversal and concatenation.
+* `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_compRight_map` and
+  `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_compLeft_map`: forgetting the
+  grading preserves the composites of homotopies with morphisms.
 
 ## References
 
@@ -123,8 +127,9 @@ variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Deco
 /-- On algebra inputs indexed by `ℕ`, the four terms of the relation of length `n` of an ungraded
 family `F` whose components are the flipped components `φ` (`F k a x = φ k x a`) are the `evalNat`
 sums of the unsuspended equations: the source composites, the target composites, the differential
-terms and the product terms. This is shared by morphisms and homotopies. -/
-private theorem ungradedRelation_eq_sum_evalNat [CharP R 2]
+terms and the product terms. This is shared by morphisms and homotopies, in both directions
+between the graded and the ungraded theories. -/
+theorem ungradedRelation_eq_sum_evalNat [CharP R 2]
     (F : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) (M →ₗ[R] N))
     (φ : (k : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin k => A) N)
     (hF : ∀ k a x, F k a x = φ k x a) (n : ℕ) (x : M) (b : ℕ → A) :
@@ -406,6 +411,82 @@ theorem toUngradedHomotopy_trans {k : AInfinityRightModuleHom MM NN} (H : Homoto
     (H.trans H').toUngradedHomotopy = H.toUngradedHomotopy.trans H'.toUngradedHomotopy := by
   ext n a x
   simp
+
+/-- On homogeneous inputs in characteristic two, the component of a postcomposed homotopy with `n`
+algebra inputs is `∑_{i + j = n} l_{j+1}(h_{i+1}(x, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`. -/
+private theorem evalNat_component_compRight_of_mem (H : Homotopy f g)
+    (l : AInfinityRightModuleHom NN PP) (n : ℕ) {x : M} {e : ℤ} (hx : x ∈ MM.grading.piece e)
+    (deg : ℕ → ℤ) (b : ℕ → A) (hb : ∀ i < n, b i ∈ 𝒜 (deg i)) :
+    evalNat ((H.compRight l).component n x) b = ∑ k ∈ range (n + 1),
+      evalNat (l.component (n - k) (evalNat (H.component k x) b)) fun j => b (k + j) := by
+  have hb' (i : ℕ) (hi : i < n) := h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
+  have hc := (H.compRight l).taylor_tmul_of_tprod_of_mem n hx deg b hb'
+  rw [taylor_compRight, LinearMap.comp_apply, Homotopy.barMap_tmul_of_tprod, map_sum,
+    Finset.sum_congr rfl fun k hk ↦
+      AInfinityRightModule.apply_comp_subword_of_mem
+        (f := fun r ↦ H.component r) (h := fun r ↦ l.component r) H.taylor_tmul_of_tprod
+        (fun r y p hy c dc hc ↦ by
+          simpa only [sub_eq_add_neg, add_comm (-1 : ℤ), add_assoc] using
+            H.component_mem_piece r hy c dc hc)
+        l.taylor_tmul_of_tprod (q := -1) (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx deg b
+        hb'] at hc
+  -- In characteristic two every sign `(-1) ^ k` acts trivially.
+  simpa only [negOnePowCast_smul_eq_self_of_charTwo] using hc.symm
+
+/-- On homogeneous inputs in characteristic two, the component of a precomposed homotopy with `n`
+algebra inputs is `∑_{i + j = n} h_{j+1}(l_{i+1}(x, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`. -/
+private theorem evalNat_component_compLeft_of_mem {L : Type*} [AddCommGroup L] [Module R L]
+    {LL : AInfinityRightModule h.toAInfinityAlgebra L} (H : Homotopy f g)
+    (l : AInfinityRightModuleHom LL MM) (n : ℕ) {x : L} {e : ℤ} (hx : x ∈ LL.grading.piece e)
+    (deg : ℕ → ℤ) (b : ℕ → A) (hb : ∀ i < n, b i ∈ 𝒜 (deg i)) :
+    evalNat ((H.compLeft l).component n x) b = ∑ k ∈ range (n + 1),
+      evalNat (H.component (n - k) (evalNat (l.component k x) b)) fun j => b (k + j) := by
+  have hb' (i : ℕ) (hi : i < n) := h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
+  have hc := (H.compLeft l).taylor_tmul_of_tprod_of_mem n hx deg b hb'
+  rw [taylor_compLeft, LinearMap.comp_apply, AInfinityRightModuleHom.barMap_tmul_of_tprod, map_sum,
+    Finset.sum_congr rfl fun k hk ↦
+      l.apply_taylor_subword_of_mem (h := fun r ↦ H.component r) H.taylor_tmul_of_tprod
+        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx deg b hb'] at hc
+  -- In characteristic two every sign `(-1) ^ k` acts trivially.
+  simpa only [negOnePowCast_smul_eq_self_of_charTwo] using hc.symm
+
+/-- **Forgetting the grading preserves postcomposition of homotopies.** The two homotopies are
+between morphisms which agree by
+`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_comp` but are not the same
+terms, so their components are compared. -/
+theorem toUngradedHomotopy_compRight_map (H : Homotopy f g) (l : AInfinityRightModuleHom NN PP) :
+    (H.compRight l).toUngradedHomotopy.map =
+      (H.toUngradedHomotopy.compRight l.toUngradedAInfinityRightModuleHom).map := by
+  funext n
+  -- Both sides are multilinear in the algebra inputs; compare them on homogeneous inputs.
+  rw [← sub_eq_zero]
+  refine MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) MM.grading
+    fun {x e} hx deg b hb => ?_
+  rw [evalNat_def, _root_.sub_apply, LinearMap.sub_apply, sub_eq_zero, toUngradedHomotopy_map,
+    UngradedAInfinityRightModuleHom.Homotopy.compRight_map_apply, ← evalNat_def,
+    evalNat_component_compRight_of_mem H l n hx deg b hb]
+  simp only [toUngradedHomotopy_map, toUngradedAInfinityRightModuleHom_map]
+  exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => l.component j)
+    (fun k => H.component k x) n b).symm
+
+/-- **Forgetting the grading preserves precomposition of homotopies.** As for postcomposition, the
+components are compared. -/
+theorem toUngradedHomotopy_compLeft_map {L : Type*} [AddCommGroup L] [Module R L]
+    {LL : AInfinityRightModule h.toAInfinityAlgebra L} (H : Homotopy f g)
+    (l : AInfinityRightModuleHom LL MM) :
+    (H.compLeft l).toUngradedHomotopy.map =
+      (H.toUngradedHomotopy.compLeft l.toUngradedAInfinityRightModuleHom).map := by
+  funext n
+  -- Both sides are multilinear in the algebra inputs; compare them on homogeneous inputs.
+  rw [← sub_eq_zero]
+  refine MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) LL.grading
+    fun {x e} hx deg b hb => ?_
+  rw [evalNat_def, _root_.sub_apply, LinearMap.sub_apply, sub_eq_zero, toUngradedHomotopy_map,
+    UngradedAInfinityRightModuleHom.Homotopy.compLeft_map_apply, ← evalNat_def,
+    evalNat_component_compLeft_of_mem H l n hx deg b hb]
+  simp only [toUngradedHomotopy_map, toUngradedAInfinityRightModuleHom_map]
+  exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => H.component j)
+    (fun k => l.component k x) n b).symm
 
 end Homotopy
 

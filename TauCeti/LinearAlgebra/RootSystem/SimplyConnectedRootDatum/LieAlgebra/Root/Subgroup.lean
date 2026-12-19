@@ -250,7 +250,7 @@ theorem commute_chevalleyRootSubgroup_of_lie_eq_zero {α β : Fin t.numRoots}
       (chevalleyRootSubgroup ρ M hM hnil β A (Multiplicative.ofAdd v)) := by
   apply Units.ext
   simpa only [Units.val_mul, chevalleyRootSubgroup_val, toAdd_ofAdd] using
-    (commute_baseChangeExp M (commute_of_lie_eq_zero ρ hαβ)
+    (commute_baseChangeExp_of_lie_eq_zero ρ M hαβ
       (dividedPower_chevalleySystem_smul_mem ρ M hM hnil α)
       (dividedPower_chevalleySystem_smul_mem ρ M hM hnil β) u v).eq
 
@@ -270,7 +270,7 @@ theorem chevalleyRootSubgroup_mul_of_lie_eq {α β γ : Fin t.numRoots} {c : ℤ
   apply Units.ext
   simp only [Units.val_mul, chevalleyRootSubgroup_val, toAdd_ofAdd]
   exact baseChangeExp_mul_baseChangeExp_of_lie_eq ρ M hαβ hαγ hβγ
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil γ)
+    (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil γ)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil α)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil β)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil γ) u v

@@ -72,9 +72,8 @@ theorem hasDerivAt_integral_riemannianVolume_of_ricciFlow_of_isCompact
         (fun p : ℝ × WithMetric (g t₀) ↦ (p.1, p.2.ofWithMetric)) (t₀, x) :=
       contMDiffAt_fst.prodMk
         ((WithMetric.contMDiff_ofWithMetric (g := g t₀)).contMDiffAt.comp _ contMDiffAt_snd)
-    exact ((contMDiffAt_uncurry_relativeVolumeDensity (g₀ := g t₀) (g := g)
-      ((hg x.ofWithMetric hx).comp x.ofWithMetric (contMDiffAt_const.prodMk contMDiffAt_id))
-      (hg x.ofWithMetric hx)).comp (t₀, x) hc).mul ((hu x.ofWithMetric hx).comp (t₀, x) hc)
+    exact (contMDiffAt_uncurry_relativeVolumeDensity_ofWithMetric
+      (g := g) (x := x) (hg x.ofWithMetric hx)).mul ((hu x.ofWithMetric hx).comp (t₀, x) hc)
   have hd (x : WithMetric (g t₀)) :
       deriv (fun t ↦ F t x) t₀ = deriv (fun t ↦ u t x.ofWithMetric) t₀ -
         (g t₀).scalarCurvature x.ofWithMetric * u t₀ x.ofWithMetric := by

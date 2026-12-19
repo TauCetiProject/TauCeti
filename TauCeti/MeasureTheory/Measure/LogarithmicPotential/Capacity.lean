@@ -19,7 +19,7 @@ import Mathlib.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
@@ -52,8 +52,13 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
   shifted lower integral when the kernel is almost surely bounded below.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_integral`: the energy as the integral of
   the kernel when it is integrable.
-* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_top_of_atom`: an atom forces infinite
-  energy.
+* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_top_of_atom` and
+  `MeasureTheory.ProbabilityMeasure.nullSingletonClass_of_logarithmicEnergy_ne_top`: an atom
+  forces infinite energy.
+* `MeasureTheory.ProbabilityMeasure.integrable_log_dist_of_logarithmicEnergy_ne_top`: for a
+  measure carried by a bounded set, finite energy makes `log d` integrable.
+* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_neg_integral_log_abs_sub`: on the real
+  line, the energy of an atomless measure with integrable kernel is `-∫∫ log |x - y|`.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_map_of_edist_eq`: a measurable embedding
   that multiplies distances by `r` lowers the energy by `log r`.
 * `TauCeti.logarithmicCapacity_eq_zero_iff` and `TauCeti.logarithmicCapacity_ne_zero_iff`: a set
@@ -65,7 +70,9 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
   `IsometryEquiv.logarithmicCapacity_image`, `TauCeti.logarithmicCapacity_smul` and
   `TauCeti.logarithmicCapacity_vadd`: behaviour under homeomorphisms scaling all distances by the
   same factor, dilations, isometries, scalings and translations.
-* `TauCeti.logarithmicCapacity_Icc` and `TauCeti.logarithmicCapacity_Icc_pos`: intervals.
+* `TauCeti.logarithmicCapacity_Icc_eq_mul` and `TauCeti.logarithmicCapacity_Icc_pos`: intervals.
+  The closed form `(b - a) / 4` is `TauCeti.logarithmicCapacity_Icc`, in
+  `TauCeti.Probability.Distributions.Arcsine.Capacity`.
 
 ## Implementation notes
 
@@ -161,6 +168,11 @@ theorem logarithmicEnergy_eq_top_of_atom [MeasurableSingletonClass α]
       _ ≤ _ := setLIntegral_le_lintegral _ _
   rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
 
+/-- A probability measure with finite logarithmic energy has no atoms. -/
+theorem nullSingletonClass_of_logarithmicEnergy_ne_top [MeasurableSingletonClass α]
+    (μ : ProbabilityMeasure α) (h : μ.logarithmicEnergy ≠ ⊤) : NullSingletonClass μ.toMeasure :=
+  ⟨fun _ ↦ by_contra fun hx ↦ h (μ.logarithmicEnergy_eq_top_of_atom hx)⟩
+
 /-- A measurable embedding that multiplies all distances by `r ≠ 0` lowers the logarithmic energy
 of a probability measure by `log r`. -/
 theorem logarithmicEnergy_map_of_edist_eq (μ : ProbabilityMeasure α) {f : α → β}
@@ -213,7 +225,63 @@ theorem logarithmicEnergy_eq_integral (μ : ProbabilityMeasure X)
   refine iInf_coe_lintegral_toENNReal_sub_add_eq_integral hint.neg (hne.mono fun z hz ↦ ?_)
   rw [edist_dist, ENNReal.log_ofReal_of_pos (dist_nonneg.lt_of_ne' hz), EReal.coe_neg]
 
+/-- A probability measure carried by a bounded set has finite logarithmic energy only if `log d`
+is integrable for `μ ⊗ μ`: on the set the kernel `log (1 / d)` is bounded below, so a
+non-integrable kernel has infinite energy. -/
+theorem integrable_log_dist_of_logarithmicEnergy_ne_top [OpensMeasurableSpace X]
+    [SecondCountableTopology X] (μ : ProbabilityMeasure X) {s : Set X}
+    (hs : Bornology.IsBounded s) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ s) (h : μ.logarithmicEnergy ≠ ⊤) :
+    Integrable (fun z ↦ Real.log (dist z.1 z.2)) (μ.prod μ).toMeasure := by
+  set c := Metric.diam s
+  have hc : ∀ᵐ z ∂(μ.prod μ).toMeasure, Real.log (dist z.1 z.2) ≤ c := by
+    rw [toMeasure_prod]
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ,
+      Measure.quasiMeasurePreserving_snd.ae hμ] with z h1 h2
+    exact (Real.log_le_self dist_nonneg).trans (Metric.dist_le_diam_of_mem hs h1 h2)
+  have h0 : ∀ᵐ z ∂(μ.prod μ).toMeasure, ((-c : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
+    filter_upwards [hc] with z hz
+    rcases eq_or_ne (dist z.1 z.2) 0 with hz0 | hz0
+    · simp [edist_dist, hz0]
+    rw [edist_dist, ENNReal.log_ofReal_of_pos (dist_nonneg.lt_of_ne' hz0), EReal.coe_neg,
+      EReal.neg_le_neg_iff, EReal.coe_le_coe_iff]
+    exact hz
+  -- The kernel truncated at `-c` dominates `c - log d`, with equality off the diagonal.
+  have hker (z : X × X) : ENNReal.ofReal (c - Real.log (dist z.1 z.2)) ≤
+      (-ENNReal.log (edist z.1 z.2) - ((-c : ℝ) : EReal)).toENNReal := by
+    rcases eq_or_ne (dist z.1 z.2) 0 with hz0 | hz0
+    · simp [edist_dist, hz0]
+    rw [edist_dist, ENNReal.log_ofReal_of_pos (dist_nonneg.lt_of_ne' hz0), ← EReal.coe_neg,
+      ← EReal.coe_sub, EReal.real_coe_toENNReal, neg_sub_neg]
+  have hfin : ∫⁻ z, ENNReal.ofReal (c - Real.log (dist z.1 z.2)) ∂(μ.prod μ).toMeasure ≠ ∞ :=
+    fun htop ↦ h <| by
+      rw [μ.logarithmicEnergy_eq_lintegral_sub_add h0,
+        top_unique (htop.symm.le.trans (lintegral_mono hker)), EReal.coe_ennreal_top,
+        EReal.top_add_coe]
+  have hint := (lintegral_ofReal_ne_top_iff_integrable
+    (by fun_prop : Measurable fun z : X × X ↦ c - Real.log (dist z.1 z.2)).aestronglyMeasurable
+    (hc.mono fun _ hz ↦ sub_nonneg.mpr hz)).mp hfin
+  exact ((integrable_const c).sub hint).congr (ae_of_all _ fun _ ↦ sub_sub_cancel c _)
+
 end PseudoMetric
+
+section Real
+
+/-- On the real line, the logarithmic energy of an atomless probability measure whose logarithmic
+kernel is integrable is `-∫∫ log |x - y|`. -/
+theorem logarithmicEnergy_eq_neg_integral_log_abs_sub (μ : ProbabilityMeasure ℝ)
+    [NullSingletonClass μ.toMeasure]
+    (hint : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.toMeasure.prod μ.toMeasure)) :
+    μ.logarithmicEnergy =
+      ((-∫ z, Real.log |z.1 - z.2| ∂μ.toMeasure.prod μ.toMeasure : ℝ) : EReal) := by
+  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, dist z.1 z.2 ≠ 0 := by
+    rw [toMeasure_prod]
+    filter_upwards [Measure.ae_fst_ne_snd_prod μ.toMeasure μ.toMeasure] with z hz
+    exact dist_ne_zero.mpr hz
+  rw [μ.logarithmicEnergy_eq_integral (by simpa only [toMeasure_prod, Real.dist_eq] using hint) hne,
+    toMeasure_prod, integral_neg]
+  simp only [Real.dist_eq]
+
+end Real
 
 end MeasureTheory.ProbabilityMeasure
 
@@ -417,29 +485,21 @@ theorem logarithmicCapacity_Icc_zero_one_pos : 0 < logarithmicCapacity (Icc (0 :
   have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp [Real.volume_Icc]⟩
   obtain ⟨μ, hμ⟩ : ∃ μ : ProbabilityMeasure ℝ, μ.toMeasure = volume.restrict (Icc 0 1) :=
     ⟨⟨_, this⟩, ProbabilityMeasure.coe_mk _ _⟩
-  have hprod : (μ.prod μ).toMeasure =
-      (volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc 0 1)) := by
-    rw [ProbabilityMeasure.toMeasure_prod, hμ]
   have hcompl : μ.toMeasure (Icc 0 1)ᶜ = 0 := by
     rw [hμ, Measure.restrict_apply' measurableSet_Icc, compl_inter_self, measure_empty]
-  -- Lebesgue measure on the unit interval has finite energy: `log |x - y|` is integrable on the
-  -- square, and the diagonal is null.
-  have hint : Integrable (fun z : ℝ × ℝ ↦ Real.log (dist z.1 z.2)) (μ.prod μ).toMeasure := by
-    simp_rw [hprod, Real.dist_eq]
-    exact integrable_log_abs_sub_restrict_Icc_prod 0 1 0 1
-  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, dist z.1 z.2 ≠ 0 := by
-    rw [hprod]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero measurable_id)]
-      with z hz
-    exact dist_ne_zero.mpr fun h ↦ hz h.symm
+  -- Lebesgue measure on the unit interval has finite energy: it is atomless, and `log |x - y|`
+  -- is integrable on the square.
+  have : NullSingletonClass μ.toMeasure := hμ ▸ inferInstance
+  have hint : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.toMeasure.prod μ.toMeasure) :=
+    hμ ▸ integrable_log_abs_sub_restrict_Icc_prod 0 1 0 1
   refine lt_of_lt_of_le ?_
     (exp_neg_logarithmicEnergy_le_logarithmicCapacity subset_rfl isCompact_Icc hcompl)
-  rw [μ.logarithmicEnergy_eq_integral hint hne, ← EReal.coe_neg, EReal.exp_coe]
+  rw [μ.logarithmicEnergy_eq_neg_integral_log_abs_sub hint, ← EReal.coe_neg, EReal.exp_coe]
   exact ENNReal.ofReal_pos.mpr (Real.exp_pos _)
 
 /-- The capacity of an interval is its length times the capacity of the unit interval. For
 `b ≤ a` both sides vanish. -/
-theorem logarithmicCapacity_Icc (a b : ℝ) :
+theorem logarithmicCapacity_Icc_eq_mul (a b : ℝ) :
     logarithmicCapacity (Icc a b) =
       ENNReal.ofReal (b - a) * logarithmicCapacity (Icc (0 : ℝ) 1) := by
   rcases le_or_gt b a with hba | hab
@@ -454,7 +514,7 @@ theorem logarithmicCapacity_Icc (a b : ℝ) :
 /-- A nondegenerate interval has positive capacity. -/
 theorem logarithmicCapacity_Icc_pos {a b : ℝ} (hab : a < b) :
     0 < logarithmicCapacity (Icc a b) := by
-  rw [logarithmicCapacity_Icc a b]
+  rw [logarithmicCapacity_Icc_eq_mul a b]
   exact ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (sub_pos.mpr hab)).ne'
     logarithmicCapacity_Icc_zero_one_pos.ne'
 

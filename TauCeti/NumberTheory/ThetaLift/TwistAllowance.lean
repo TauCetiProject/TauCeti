@@ -81,13 +81,7 @@ multiplicity vanishes at nonprimes, and the geometric term is at most `2`, since
 `∑ₚ 2⁻ᵖ log p ≤ ∑ₚ p 2⁻ᵖ = 2` over all natural numbers. -/
 theorem sum_twistAllowance_mul_log_le (f r n : ℕ) (S : Finset ℕ) :
     ∑ p ∈ S, twistAllowance f r n p * log p ≤ (4 * (f : ℝ) + 3) * r * log n + 2 := by
-  have hfactor : ∑ p ∈ S, (n.factorization p : ℝ) * log p ≤ log n := by
-    rcases n.eq_zero_or_pos with rfl | hn
-    · simp
-    rw [← Finset.sum_filter_of_ne (p := Nat.Prime) fun p _ h ↦ by_contra fun hp ↦ h (by
-      simp [Nat.factorization_eq_zero_of_not_prime n hp])]
-    exact Nat.sum_mul_log_le_log_of_prime _ hn (fun p hp ↦ (Finset.mem_filter.mp hp).2)
-      fun p _ ↦ Nat.ordProj_dvd n p
+  have hfactor := n.sum_factorization_mul_log_le_log S
   have hgeom : ∑ p ∈ S, (1 / 2 : ℝ) ^ p * log p ≤ 2 := by
     have hhalf : ‖(1 / 2 : ℝ)‖ < 1 := by norm_num
     have hsum : HasSum (fun p : ℕ ↦ (p : ℝ) * (1 / 2 : ℝ) ^ p) 2 := by

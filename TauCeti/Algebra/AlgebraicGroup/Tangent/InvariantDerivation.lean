@@ -64,6 +64,8 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   is invariant under a bialgebra isomorphism.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
   nilpotence of `leftInvariantDerivation`.
+* `TauCeti.Bialgebra.iterate_two_leftInvariantDerivation_smul_eq_zero`: the left-invariant
+  derivation of a square-zero multiple of a tangent vector has square zero.
 * `TauCeti.Bialgebra.leftInvariantDerivation_injective`: a tangent vector is determined by its
   left-invariant derivation.
 * `TauCeti.Bialgebra.commute_leftInvariantDerivation_iff`: two tangent vectors commute exactly
@@ -77,6 +79,9 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent`: when `H`
   is projective over `R`, (local) nilpotence on finite subcomodules of `H` implies local nilpotence
   of `leftInvariantDerivation d`.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_convolutionAction`: if the
+  functionals vanishing at `1` act locally nilpotently on the regular representation, every
+  left-invariant derivation is locally nilpotent.
 * `Derivation.apply_eq_zero_of_isNilpotent`: in characteristic zero, tangent vectors at the
   identity vanish on nilpotent functions.
 * `TauCeti.Bialgebra.nilradical_le_augmentationIdeal_sq`: over a field of characteristic zero,
@@ -227,6 +232,14 @@ theorem exists_iterate_leftInvariantDerivation_smul_eq_zero
     ∀ h, ∃ n, (leftInvariantDerivation (t • d))^[n] h = 0 := by
   simpa only [leftInvariantDerivation_smul] using
     (leftInvariantDerivation d).exists_iterate_smul_eq_zero hd t
+
+/-- **A square-zero multiple of a tangent vector has a square-zero invariant vector field**: for
+a scalar `s` with `s * s = 0`, the left-invariant derivation of `s • d` composed with itself
+vanishes. In particular it is locally nilpotent, whatever `d` is. -/
+theorem iterate_two_leftInvariantDerivation_smul_eq_zero {s : R} (hs : s * s = 0)
+    (d : Derivation R H (CounitAlgebra R H R)) (h : H) :
+    (leftInvariantDerivation (s • d))^[2] h = 0 := by
+  rw [leftInvariantDerivation_smul, Derivation.iterate_smul_apply, pow_two, hs, zero_smul]
 
 /-- **The left-invariant extension is injective**: a tangent vector is recovered from its
 left-invariant derivation as the value `ε ∘ D` at the identity. -/
@@ -425,6 +438,34 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
     (fun N hN ↦ (hd N hN).exists_pow_apply_eq_zero) h
 
 end Converse
+
+section ConvolutionAction
+
+variable {R H : Type*} [CommRing R] [CommRing H] [_root_.Bialgebra R H]
+
+open WithConv Comodule in
+/-- **Left-invariant vector fields are locally nilpotent when the regular representation is
+locally unipotent.** Let `H` be a commutative bialgebra over a commutative ring. If every linear
+functional on `H` vanishing at `1` acts locally nilpotently on the regular representation, then
+the left-invariant derivation of every tangent vector at the identity is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero_of_convolutionAction
+    (hH : ∀ f : WithConv (H →ₗ[R] R), f.ofConv 1 = 0 →
+      ∀ x : H, ∃ n : ℕ, (convolutionAction (R := R) (C := H) (M := H) f ^ n) x = 0)
+    (d : Derivation R H (CounitAlgebra R H R)) (h : H) :
+    ∃ n, (leftInvariantDerivation d)^[n] h = 0 := by
+  -- The left-invariant derivation is the action of the tangent vector on the regular
+  -- representation, and a tangent vector vanishes at `1`.
+  have hd : (leftInvariantDerivation d).toLinearMap =
+      convolutionAction (R := R) (C := H) (M := H)
+        (toConv ((CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap)) :=
+    LinearMap.ext fun x ↦ by simp [leftInvariantDerivation_apply]
+  have hone : (toConv ((CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ
+      d.toLinearMap)).ofConv 1 = 0 := by
+    rw [ofConv_toConv, LinearMap.comp_apply, Derivation.coeFn_coe, d.map_one_eq_zero, map_zero]
+  obtain ⟨n, hn⟩ := hH _ hone h
+  exact ⟨n, by rwa [← hd, pow_apply_eq_iterate] at hn⟩
+
+end ConvolutionAction
 
 end TauCeti.Bialgebra
 

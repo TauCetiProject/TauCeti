@@ -324,6 +324,6 @@ theorem _root_.IsCompact.filledHull_eq_Icc_sInf_sSup {K : Set ℝ} (hK : IsCompa
 theorem filledHull_pair (a b : ℝ) : filledHull ({a, b} : Set ℝ) = uIcc a b := by
   have hK : IsCompact ({a, b} : Set ℝ) := isCompact_singleton.union isCompact_singleton
   have h := hK.filledHull_eq_Icc_sInf_sSup (insert_nonempty a {b})
-  simpa [uIcc, csInf_pair, csSup_pair] using h
+  simpa [uIcc, sInf_pair, sSup_pair] using h
 
 end TauCeti

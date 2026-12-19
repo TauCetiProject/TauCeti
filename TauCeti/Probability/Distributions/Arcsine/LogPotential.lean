@@ -143,7 +143,6 @@ theorem integral_log_abs_sub_prod_le_neg_log_four {μ : Measure ℝ} [IsProbabil
     ∫ z, Real.log |z.1 - z.2| ∂μ.prod μ ≤ -Real.log 4 := by
   have h := integral_log_abs_sub_add_le (by simp) hint
     (integrable_log_abs_sub_prod_arcsineMeasure ae_mem_Icc_arcsineMeasure)
-    (integrable_log_abs_sub_prod_arcsineMeasure hμ)
   rw [integral_log_abs_sub_prod_arcsineMeasure,
     integral_log_abs_sub_prod_arcsineMeasure_of_ae hμ] at h
   linarith
@@ -162,8 +161,8 @@ theorem integral_log_abs_sub_prod_eq_neg_log_four_iff {μ : Measure ℝ} [IsProb
     rintro rfl
     exact absurd (integrable_log_abs_sub_prod_arcsineMeasure ae_mem_Icc_arcsineMeasure) hint
   rw [← integral_log_abs_sub_add_eq_iff (by simp) hint
-    (integrable_log_abs_sub_prod_arcsineMeasure ae_mem_Icc_arcsineMeasure)
-    (integrable_log_abs_sub_prod_arcsineMeasure hμ), integral_log_abs_sub_prod_arcsineMeasure,
+    (integrable_log_abs_sub_prod_arcsineMeasure ae_mem_Icc_arcsineMeasure),
+    integral_log_abs_sub_prod_arcsineMeasure,
     integral_log_abs_sub_prod_arcsineMeasure_of_ae hμ]
   constructor <;> intro h <;> linarith
 

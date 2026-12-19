@@ -90,7 +90,7 @@ def singularCohomologyUnitAddCircleAddEquiv :
       (((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).homology k →+
         UnitAddCircle) :=
   -- `ℝ/ℤ` is divisible, hence an injective `ℤ`-module.
-  haveI := (Module.Baer.of_divisible UnitAddCircle).injective
+  haveI := (Module.Baer.of_isDivisibleBy UnitAddCircle).injective
   haveI := Module.injective_object_of_injective_module ℤ UnitAddCircle
   (smoothSingularCohomologyIso I M (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ UnitAddCircle)
       k).toLinearEquiv.toAddEquiv.trans <|
@@ -108,7 +108,7 @@ theorem singularCohomologyUnitAddCircleAddEquiv_apply
       (ChainComplex.kronecker ℤ _ (ModuleCat.of ℤ UnitAddCircle) k
         ((smoothSingularCohomologyIso I M (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ UnitAddCircle)
           k).hom x)).hom y := by
-  have := (Module.Baer.of_divisible UnitAddCircle).injective
+  have := (Module.Baer.of_isDivisibleBy UnitAddCircle).injective
   have := Module.injective_object_of_injective_module ℤ UnitAddCircle
   simp only [singularCohomologyUnitAddCircleAddEquiv, AddEquiv.trans_apply,
     LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,

@@ -24,7 +24,10 @@ and the product of the factor ranges then constrains only countably many coordin
 
 On measurable equivalences, function-coercion simp lemmas identify `MeasurableEquiv.refl`,
 `MeasurableEquiv.prodCongr`, and `MeasurableEquiv.prodComm` with `id`, `Prod.map`, and `Prod.swap`,
-and `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
+`MeasurableEquiv.piCongrRight e` and its inverse with applying `e i` and `(e i).symm` in each
+coordinate `i`, and the coordinate relabelling
+`MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl β)` with precomposition by `σ`.
+`MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
 Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
 
 ## Main declarations
@@ -34,6 +37,8 @@ Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` an
 * `MeasurableEmbedding.inl` and `MeasurableEmbedding.inr`
 * `MeasurableSpace.comap_piMap` and `MeasurableEmbedding.piMap`
 * `MeasurableEquiv.coe_refl`, `MeasurableEquiv.coe_prodCongr`, and `MeasurableEquiv.coe_prodComm`
+* `MeasurableEquiv.coe_piCongrRight` and `MeasurableEquiv.coe_piCongrRight_symm`
+* `MeasurableEquiv.coe_arrowCongr'_symm_refl`
 * `MeasurableEquiv.boolArrowEquivProd`
 * `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
   `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
@@ -132,6 +137,31 @@ theorem coe_prodCongr {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpac
 theorem coe_prodComm {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
     ⇑(prodComm : α × β ≃ᵐ β × α) = Prod.swap :=
   (rfl)
+
+/-- The coercion of `MeasurableEquiv.piCongrRight e` to a function applies `e i` in each
+coordinate `i`. -/
+@[simp]
+theorem coe_piCongrRight {ι : Type*} {α β : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    [∀ i, MeasurableSpace (β i)] (e : ∀ i, α i ≃ᵐ β i) :
+    ⇑(piCongrRight e) = fun x i ↦ e i (x i) :=
+  (rfl)
+
+/-- The coercion of the inverse of `MeasurableEquiv.piCongrRight e` to a function applies
+`(e i).symm` in each coordinate `i`. -/
+@[simp]
+theorem coe_piCongrRight_symm {ι : Type*} {α β : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    [∀ i, MeasurableSpace (β i)] (e : ∀ i, α i ≃ᵐ β i) :
+    ⇑(piCongrRight e).symm = fun x i ↦ (e i).symm (x i) :=
+  (rfl)
+
+/-- Relabelling the coordinates along `σ`: the coercion of `MeasurableEquiv.arrowCongr' σ.symm`
+with the identity on values is precomposition `x ↦ x ∘ σ`. -/
+@[simp]
+theorem coe_arrowCongr'_symm_refl {α₁ α₂ β : Type*} [MeasurableSpace β] (σ : α₁ ≃ α₂) :
+    ⇑(arrowCongr' σ.symm (refl β)) = fun x ↦ x ∘ σ := by
+  ext x i
+  rw [← coe_toEquiv]
+  exact Equiv.arrowCongr'_apply σ.symm (Equiv.refl β) x i
 
 /-- The function type `Bool → α` is measurably equivalent to `α × α`, sending `f` to
 `(f false, f true)`. Measurable version of `Equiv.boolArrowEquivProd`. -/

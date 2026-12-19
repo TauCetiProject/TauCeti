@@ -10,7 +10,13 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 
 /-!
-# `Lᵖ` membership of a scalar function times a fixed vector
+# Scalar multiplication and `Lᵖ` seminorms
+
+Constant scalar multiplication factors out of the `Lᵖ` seminorm by its extended norm,
+also for extended-seminormed additive monoids (`MeasureTheory.eLpNorm_const_smul'`).
+In particular, dividing a function by a positive real number `c` divides its `Lᵖ` seminorm by `c`
+(`MeasureTheory.eLpNorm_inv_smul_of_pos`), and its real `Lᵖ` norm by `c`
+(`MeasureTheory.toReal_eLpNorm_inv_smul`).
 
 For a scalar function `f` and a nonzero vector `c`, the function `x ↦ f x • c` lies in `Lᵖ(μ)`
 exactly when `f` does (`MeasureTheory.memLp_smul_const_iff`). This is the `Lᵖ` analogue of
@@ -25,7 +31,38 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞}
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+
+/-- A constant scalar factors out of the `Lᵖ` seminorm by its extended norm, including
+for extended-seminormed additive monoids and at every extended exponent. This extends
+Mathlib's `MeasureTheory.eLpNorm_const_smul` beyond normed spaces. -/
+theorem eLpNorm_const_smul' {𝕜 E : Type*} [NormedDivisionRing 𝕜]
+    [TopologicalSpace E] [ESeminormedAddMonoid E] [MulActionWithZero 𝕜 E]
+    [ENormSMulClass 𝕜 E] [ContinuousConstSMul 𝕜 E]
+    (c : 𝕜) (f : α → E) (p : ℝ≥0∞) (μ : Measure α) :
+    eLpNorm (c • f) p μ = ‖c‖ₑ * eLpNorm f p μ := by
+  obtain rfl | hc := eq_or_ne c 0
+  · simp
+  refine le_antisymm eLpNorm_const_smul_le' <| ENNReal.mul_le_of_le_div' ?_
+  simpa [eNorm_inv, hc, ENNReal.div_eq_inv_mul]
+    using (eLpNorm_const_smul_le' (c := c⁻¹) (f := c • f) (p := p) (μ := μ))
+
+/-- Dividing a function by a positive real number `c` divides its `Lᵖ` seminorm by `c`. -/
+theorem eLpNorm_inv_smul_of_pos {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
+    [MulActionWithZero ℝ E] [ENormSMulClass ℝ E] [ContinuousConstSMul ℝ E] {c : ℝ} (hc : 0 < c)
+    (f : α → E) (p : ℝ≥0∞) (μ : Measure α) :
+    eLpNorm (c⁻¹ • f) p μ = eLpNorm f p μ / ENNReal.ofReal c := by
+  rw [eLpNorm_const_smul', Real.eNorm_of_nonneg (inv_nonneg.2 hc.le),
+    ENNReal.ofReal_inv_of_pos hc, div_eq_mul_inv, mul_comm]
+
+/-- Dividing a function by a real `λ > 0` divides its real `Lᵖ` norm by `λ`. -/
+theorem toReal_eLpNorm_inv_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : α → E} {lam : ℝ} (hlam : 0 < lam) :
+    (eLpNorm (lam⁻¹ • f) p μ).toReal = (eLpNorm f p μ).toReal / lam := by
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le]
+  ring
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- **A scalar function times a nonzero vector is in `Lᵖ` exactly when the function is.** This is

@@ -31,9 +31,10 @@ namespace TauCeti.PositiveDegrees
 
 open SignType
 
-variable {N L A : Type*} [AddCommMonoid N] [DecidableEq N] [LieRing L] [LieAlgebra ℚ L]
+variable {N R L A : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [SMul ℚ R]
+  [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   [AddCommMonoid A] [LinearOrder A] [IsOrderedAddMonoid A]
-  (d : PositiveDegrees N) (ℒ : N → Submodule ℚ L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+  (d : PositiveDegrees N) (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
   {θ φ : N →+ A} {k : ℕ}
 
 local notation "G" => BCHGroup (d.truncatedLie ℒ k)

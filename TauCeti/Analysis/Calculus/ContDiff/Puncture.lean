@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.Calculus.MeanValue.Puncture
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
@@ -15,7 +16,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 A function that is `C¹` on a punctured neighbourhood of a point, has a derivative at the point,
 and whose derivative converges to it along the punctured neighbourhoods, is `C¹` at the point
-(`TauCeti.contDiffAt_one_of_tendsto_fderiv`).
+(`TauCeti.contDiffAt_one_of_tendsto_fderiv`). Over `ℝ`, continuity at the puncture suffices in
+place of the derivative hypothesis, in any dimension
+(`TauCeti.contDiffAt_one_of_continuousAt_of_tendsto_fderiv_nhdsNE`).
 
 A map between normed spaces vanishing at `x` which is `O(‖y - x‖ ^ p)` on a punctured
 neighbourhood of `x`, for some `p > 1`, is differentiable at `x` with derivative `0`
@@ -85,5 +88,17 @@ theorem hasFDerivAt_zero_of_norm_rpow_bound {p C : ℝ} (h0 : f x = 0)
     hp
 
 end General
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {f : E → F} {p : E}
+
+/-- A continuous filling of a punctured `C¹` map whose derivatives converge is `C¹` across
+the puncture. -/
+theorem contDiffAt_one_of_continuousAt_of_tendsto_fderiv_nhdsNE {L : E →L[ℝ] F}
+    (hc : ContinuousAt f p) (hd : ∀ᶠ z in 𝓝[≠] p, ContDiffAt ℝ 1 f z)
+    (hlim : Tendsto (fderiv ℝ f) (𝓝[≠] p) (𝓝 L)) : ContDiffAt ℝ 1 f p :=
+  contDiffAt_one_of_tendsto_fderiv hd
+    (hasFDerivAt_of_tendsto_fderiv_nhdsNE hc (hd.mono fun _ h ↦ h.differentiableAt one_ne_zero)
+      hlim) hlim
 
 end TauCeti

@@ -97,6 +97,16 @@ namespace IsExtensionClosed
 
 variable {E : ExactStructure C} {P : ObjectProperty C}
 
+/-- The inverse image of an extension-closed property under a conflation-exact functor is
+extension closed. -/
+theorem inverseImage {D : Type u'} [Category.{v'} D] [Preadditive D]
+    [HasZeroObject D] [HasBinaryBiproducts D] {E' : ExactStructure D}
+    {Q : ObjectProperty D} (hQ : E'.IsExtensionClosed Q) {F : C ⥤ D} [F.Additive]
+    (hF : E.IsConflationExact E' F) : E.IsExtensionClosed (Q.inverseImage F) where
+  prop_X₂ hS h₁ h₃ := by
+    rw [ObjectProperty.prop_inverseImage_iff] at h₁ h₃ ⊢
+    exact hQ.prop_X₂ (hF.map_conflation hS) h₁ h₃
+
 /-- An extension-closed property is closed under binary biproducts, because the biproduct short
 complex is a conflation of every exact structure. -/
 theorem prop_biprod (hP : E.IsExtensionClosed P) {X Y : C} (hX : P X) (hY : P Y) : P (X ⊞ Y) :=
@@ -118,6 +128,32 @@ theorem isClosedUnderIsomorphisms (hP : E.IsExtensionClosed P) [P.ContainsZero] 
     exact hP.prop_X₂ (S := ShortComplex.mk e.hom (0 : Y ⟶ Z) (by simp))
       (E.conflation_of_splitting (ShortComplex.Splitting.ofIsIsoOfIsZero _ inferInstance hZ))
       hX hPZ
+
+/-- An extension-closed class containing a zero object is closed under finite coproducts. -/
+theorem isClosedUnderFiniteCoproducts (hP : E.IsExtensionClosed P) [P.ContainsZero] :
+    P.IsClosedUnderFiniteCoproducts := by
+  have := hP.isClosedUnderIsomorphisms
+  have := hP.isClosedUnderBinaryProducts
+  have : P.IsClosedUnderBinaryCoproducts :=
+    P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι (Discrete WalkingPair)
+  have := hasFiniteCoproducts_of_has_binary_and_initial (C := C)
+  exact .mk'
+
+/-- Given conflations `K ↪ A ↠ M` and `K ↪ X ↠ Z` with `A` and `Z` in an extension-closed
+class `P`, there is a conflation `X ↪ Y ↠ M` with `Y` in `P`. -/
+theorem exists_conflation_of_common_source (hP : E.IsExtensionClosed P)
+    {K A M X Z : C} {i : K ⟶ A} {p : A ⟶ M} {w : i ≫ p = 0}
+    {j : K ⟶ X} {q : X ⟶ Z} {v : j ≫ q = 0}
+    (hS : E.Conflation (ShortComplex.mk i p w)) (hT : E.Conflation (ShortComplex.mk j q v))
+    (hA : P A) (hZ : P Z) :
+    ∃ (Y : C) (a : X ⟶ Y) (b : Y ⟶ M) (hab : a ≫ b = 0),
+      E.Conflation (ShortComplex.mk a b hab) ∧ P Y := by
+  have : HasPushout i j := E.hasPushouts_inflations.hasPushout j (E.isInflation_f hS)
+  have sq := IsPushout.of_hasPushout i j
+  have h := E.conflation_cobaseChange hS sq
+  have h' := E.conflation_cobaseChange hT sq.flip
+  rw [cobaseChange_def] at h h'
+  exact ⟨pushout i j, _, _, _, h, hP.prop_X₂ h' hA hZ⟩
 
 end IsExtensionClosed
 

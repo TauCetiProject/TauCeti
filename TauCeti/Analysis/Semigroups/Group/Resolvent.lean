@@ -22,8 +22,8 @@ The backward formulas use time reversal and the generic negation law for unbound
 
 ## Main results
 
-* `StronglyContinuousGroup.mem_resolventSet_complexGenerator`: resolvent membership outside
-  the growth strip.
+* `StronglyContinuousGroup.mem_continuousResolventSet_complexGenerator`: resolvent membership
+  outside the growth strip.
 * `StronglyContinuousGroup.resolvent_complexGenerator_apply_of_re_gt` and
   `StronglyContinuousGroup.resolvent_complexGenerator_apply_of_re_lt_neg`: the two Laplace
   integral formulas.
@@ -50,24 +50,24 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X
 
 /-- The left half-plane of a two-sided growth bound belongs to the complex generator's
 resolvent set. -/
-theorem mem_resolventSet_complexGenerator_of_re_lt_neg (U : StronglyContinuousGroup X)
+theorem mem_continuousResolventSet_complexGenerator_of_re_lt_neg (U : StronglyContinuousGroup X)
     (hU : U.toSemigroup.IsComplexLinear) (hb : U.HasGrowthBound ω M) (hz : z.re < -ω) :
-    z ∈ LinearPMap.resolventSet (U.toSemigroup.complexGenerator hU) := by
-  have hmem := U.reflect.toSemigroup.mem_resolventSet_complexGenerator
+    z ∈ LinearPMap.continuousResolventSet (U.toSemigroup.complexGenerator hU) := by
+  have hmem := U.reflect.toSemigroup.mem_continuousResolventSet_complexGenerator
     (U.reflect_isComplexLinear hU) hb.reflect.toSemigroup (lambda := -z)
     (by simpa using neg_lt_neg hz)
   rw [U.reflect_complexGenerator hU] at hmem
-  exact LinearPMap.mem_resolventSet_neg_iff.mp hmem
+  exact LinearPMap.mem_continuousResolventSet_neg_iff.mp hmem
 
 /-- Both half-planes outside the vertical strip of a two-sided growth bound belong to the
 complex generator's resolvent set. -/
-theorem mem_resolventSet_complexGenerator (U : StronglyContinuousGroup X)
+theorem mem_continuousResolventSet_complexGenerator (U : StronglyContinuousGroup X)
     (hU : U.toSemigroup.IsComplexLinear) (hb : U.HasGrowthBound ω M) (hz : ω < |z.re|) :
-    z ∈ LinearPMap.resolventSet (U.toSemigroup.complexGenerator hU) := by
+    z ∈ LinearPMap.continuousResolventSet (U.toSemigroup.complexGenerator hU) := by
   rcases le_or_gt 0 z.re with hsign | hsign
-  · exact U.toSemigroup.mem_resolventSet_complexGenerator hU hb.toSemigroup
+  · exact U.toSemigroup.mem_continuousResolventSet_complexGenerator hU hb.toSemigroup
       (by simpa [abs_of_nonneg hsign] using hz)
-  · exact U.mem_resolventSet_complexGenerator_of_re_lt_neg hU hb
+  · exact U.mem_continuousResolventSet_complexGenerator_of_re_lt_neg hU hb
       (by rw [abs_of_neg hsign] at hz; linarith)
 
 /-- On the right half-plane of a growth bound, the complex generator's resolvent is the forward
@@ -86,7 +86,7 @@ theorem resolvent_complexGenerator_apply_of_re_lt_neg (U : StronglyContinuousGro
     (hU : U.toSemigroup.IsComplexLinear) (hb : U.HasGrowthBound ω M) (hz : z.re < -ω) (x : X) :
     LinearPMap.resolvent (U.toSemigroup.complexGenerator hU) z x =
       -(∫ t in Set.Ioi (0 : ℝ), Complex.exp (z * t) • U (-t) x) := by
-  have hmem := U.mem_resolventSet_complexGenerator_of_re_lt_neg hU hb hz
+  have hmem := U.mem_continuousResolventSet_complexGenerator_of_re_lt_neg hU hb hz
   have hneg : LinearPMap.resolvent (U.toSemigroup.complexGenerator hU) z =
       -LinearPMap.resolvent
         (U.reflect.toSemigroup.complexGenerator (U.reflect_isComplexLinear hU)) (-z) := by
@@ -108,7 +108,7 @@ theorem norm_resolvent_complexGenerator_le (U : StronglyContinuousGroup X)
   · simpa only [abs_of_nonneg hsign] using
       U.toSemigroup.norm_resolvent_complexGenerator_le hU hb.toSemigroup
         (by simpa only [abs_of_nonneg hsign] using hz)
-  · have hmem := U.mem_resolventSet_complexGenerator_of_re_lt_neg hU hb
+  · have hmem := U.mem_continuousResolventSet_complexGenerator_of_re_lt_neg hU hb
       (by rw [abs_of_neg hsign] at hz; linarith)
     have hnorm := U.reflect.toSemigroup.norm_resolvent_complexGenerator_le
       (U.reflect_isComplexLinear hU) hb.reflect.toSemigroup (lambda := -z)

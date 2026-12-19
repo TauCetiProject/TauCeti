@@ -235,8 +235,9 @@ theorem length_quotient_stalkIdeal_blowupTransform_lt {p : X}
   have hlen : Module.length Γ(Spec R, ⊤)
         (Γ(Spec R, ⊤) ⧸ (I.comap ψ).ideal ⟨⊤, isAffineOpen_top _⟩) =
       Module.length R (R ⧸ I.stalkIdeal p) := by
-    rw [he, Ideal.length_quotient_map_of_surjective (ψ := e.toRingHom) _ e.surjective,
-      (RingHom.injective_iff_ker_eq_bot e.toRingHom).mp e.injective, sup_bot_eq]
+    rw [he, RingEquiv.toRingHom_eq_coe,
+      Ideal.length_quotient_map_of_surjective (ψ := e) _ e.surjective,
+      (RingHom.injective_iff_ker_eq_bot (RingHomClass.toRingHom e)).mp e.injective, sup_bot_eq]
   -- A point `w` of the blowup of `Spec 𝒪_{X,p}` over `z`.
   obtain ⟨t, -, ht⟩ := Scheme.Pullback.exists_preimage_pullback (f := ψ) (g := P.blowupToBase)
     (closedPoint R) z (by rw [hz]; exact X.fromSpecStalk_closedPoint)

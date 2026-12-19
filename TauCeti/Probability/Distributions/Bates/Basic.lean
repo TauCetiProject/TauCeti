@@ -193,15 +193,15 @@ theorem batesMeasure_eq_withDensity (n : ℕ) :
 /-- A Bates variable has a Lebesgue density, including for the order-zero zero measure. -/
 theorem hasPDF_of_hasLaw_batesMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} {n : ℕ} (hX : HasLaw X (batesMeasure n) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_batesPDF n).aemeasurable
-    (by rwa [batesMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [batesMeasure_eq_withDensity] at hX)
+    (measurable_batesPDF n).aemeasurable
 
 /-- The canonical density of a Bates variable is its named density almost everywhere. -/
 theorem pdf_eq_batesPDF_of_hasLaw_batesMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} {n : ℕ} (hX : HasLaw X (batesMeasure n) P) :
     pdf X P =ᵐ[volume] batesPDF n :=
-  pdf_eq_of_hasLaw_withDensity (measurable_batesPDF n).aemeasurable
-    (by rwa [batesMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [batesMeasure_eq_withDensity] at hX)
+    (measurable_batesPDF n).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Bates law is its named density. -/
 theorem rnDeriv_batesMeasure (n : ℕ) :

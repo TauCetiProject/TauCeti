@@ -73,6 +73,8 @@ at `f x`.
 * `PartialDiffeomorph.mfderiv_trans`: the chain rule for composites of partial diffeomorphisms.
 * `PartialDiffeomorph.mfderiv_trans_symm_apply`: if `Φ₁` and `Φ₂` have the same value and
   differential at `x`, the comparison `Φ₂⁻¹ ∘ Φ₁` has the identity as differential there.
+* `PartialDiffeomorph.isInvertible_mvfderiv`: for a partial diffeomorphism into a normed space, the
+  differential read in that space is a linear equivalence at a point of the source.
 * `PartialDiffeomorph.bijective_mvfderiv`: for a partial diffeomorphism into a normed space, the
   differential read in that space is bijective at a point of the source.
 * `PartialDiffeomorph.hasDerivAt_comp_symm_of_mfderiv_eq_zero`: at a critical point of a map into a
@@ -122,6 +124,13 @@ theorem IsLocalDiffeomorphAt.finrank_eq {f : M → N} {x : M}
     Module.finrank 𝕜 E = Module.finrank 𝕜 F := by
   simpa only [TauCeti.finrank_tangentSpace] using
     (hf.mfderivToContinuousLinearEquiv hn).toLinearEquiv.finrank_eq
+
+/-- A local diffeomorphism of nonzero regularity forces linear coordinates on the two
+model spaces to have the same number of components. -/
+theorem IsLocalDiffeomorphAt.eq_of_linearEquiv_fin {f : M → N} {x : M} {a b : ℕ}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
+    (e : E ≃ₗ[𝕜] Fin a → 𝕜) (e' : F ≃ₗ[𝕜] Fin b → 𝕜) : a = b := by
+  simpa only [e.finrank_eq, e'.finrank_eq, Module.finrank_fin_fun] using hf.finrank_eq hn
 
 /-- The inverse of the differential of a local diffeomorphism undoes the differential:
 `(df_x)⁻¹ (df_x v) = v`. -/
@@ -247,8 +256,9 @@ theorem mvfderiv_eq_fderiv_symm_trans_comp {F' : Type*} [NormedAddCommGroup F']
     rw [ψ₁.right_inv hw'.1]
     exact hΘ.mdifferentiableAt
   ext v
-  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, hev.mfderiv_eq, mfderiv_comp _ hΘ' hψ₁, ψ₁.right_inv hw'.1,
+  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hev.mfderiv_eq, mfderiv_comp _ hΘ' hψ₁,
+    ψ₁.right_inv hw'.1,
     mfderiv_eq_fderiv]
   -- The casts `tangentSpaceCast` and `NormedSpace.fromTangentSpace` inserted by the chain rule
   -- and by `mfderiv_eq_fderiv` act as the identity by definition.
@@ -377,14 +387,21 @@ theorem mfderiv_trans_symm_apply (Φ₁ Φ₂ : PartialDiffeomorph I J M N n) (h
   -- model space, so the inverse law at `Φ₂ x` applies.
   exact Φ₂.mfderiv_symm_apply_mfderiv_apply hn h₂ v
 
+/-- The differential of a partial diffeomorphism into a normed space, read in that space, is a
+linear equivalence at a point of the source. -/
+theorem isInvertible_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn : n ≠ 0) {x : M}
+    (hx : x ∈ Φ.source) : (mvfderiv I Φ x).IsInvertible := by
+  obtain ⟨D, hD⟩ := Φ.isInvertible_mfderiv hn hx
+  -- `D` takes values in the tangent space of the model `F` at `Φ x`, which is `F` itself.
+  refine ⟨D, ContinuousLinearMap.ext fun v ↦ ?_⟩
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← hD]
+  rfl
+
 /-- The differential of a partial diffeomorphism into a normed space, read in that space, is
 bijective at a point of the source. -/
 theorem bijective_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn : n ≠ 0) {x : M}
-    (hx : x ∈ Φ.source) : Function.Bijective (mvfderiv I Φ x) := by
-  have h := Φ.isInvertible_mfderiv hn hx
-  refine ⟨TauCeti.injective_mvfderiv_iff.2 h.injective, fun w ↦ ?_⟩
-  obtain ⟨v, hv⟩ := h.surjective w
-  exact ⟨v, (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans hv⟩
+    (hx : x ∈ Φ.source) : Function.Bijective (mvfderiv I Φ x) :=
+  (Φ.isInvertible_mvfderiv hn hx).bijective
 
 /-- At a critical point `φ⁻¹ (L t₀)` of a map `g` into a normed space, read through a partial
 diffeomorphism `φ` into a normed space, the derivative of `g` along the curve `t ↦ φ⁻¹ (L t)`

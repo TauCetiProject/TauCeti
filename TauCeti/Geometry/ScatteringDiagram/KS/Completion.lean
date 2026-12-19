@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
+public import TauCeti.Geometry.ScatteringDiagram.KS.Equivalence
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
 public import TauCeti.Geometry.ScatteringDiagram.Path.Common
 import TauCeti.Combinatorics.Quiver.Symmetric
@@ -17,7 +18,8 @@ A completed diagram is a sequence of finite KS complexes with compatible product
 common admissible paths at successive cutoffs. The wall complexes can vary with the cutoff.
 The product of an all-order path is the element of the completed BCH group whose projections
 are the finite path products. When every finite complex is consistent, this product defines
-transport between any two points off every wall.
+transport between any two points off every wall. Equivalence and consistency of completed
+diagrams are both imposed at every cutoff.
 
 This follows T. Bridgeland, *Scattering diagrams, Hall algebras and stability conditions*,
 Definition 2.3 and §§2.9–2.11, [arXiv:1603.00416v4](https://arxiv.org/abs/1603.00416v4).
@@ -35,7 +37,7 @@ namespace TauCeti
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
 
@@ -62,8 +64,6 @@ namespace CompletedDiagram
 
 variable {s d ℒ} (D : CompletedDiagram s d ℒ)
 
-local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
-
 /-- An allowed point lies off every wall at every cutoff. The quiver on these points has
 the polygonal paths admissible at all orders. -/
 abbrev Point := CommonWallComplement (fun k => fun P : (D.complex k).walls => (P : Set V))
@@ -82,16 +82,28 @@ def negDegreePoint : D.Point :=
 @[simp]
 theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 
+/-- The projected positive degree point is the positive degree point of the order-`k` complex. -/
+@[simp]
+theorem degreePoint_project (k : ℕ) : D.degreePoint.project k = (D.level k).degreePoint :=
+  WallComplement.ext (by simp)
+
+/-- The projected negative degree point is the negative degree point of the order-`k` complex. -/
+@[simp]
+theorem negDegreePoint_project (k : ℕ) :
+    D.negDegreePoint.project k = (D.level k).negDegreePoint :=
+  WallComplement.ext (by simp)
+
 /-- The projected positive degree point evaluates positively on each retained nonzero degree. -/
 theorem evaluation_degreePoint_project_pos (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
     0 < s.evaluation (D.degreePoint.project k).val n := by
-  simpa only [CommonWallComplement.project_val, degreePoint_val, KSSpace.normal_apply] using
-    s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
+  rw [degreePoint_project, KSComplex.degreePoint_val]
+  exact s.evaluation_degreePoint_pos d k n hn
 
 /-- The projected negative degree point evaluates negatively on each retained nonzero degree. -/
 theorem evaluation_negDegreePoint_project_neg (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
     s.evaluation (D.negDegreePoint.project k).val n < 0 := by
-  simpa using neg_neg_of_pos (D.evaluation_degreePoint_project_pos k n hn)
+  rw [negDegreePoint_project, KSComplex.negDegreePoint_val]
+  exact s.evaluation_neg_degreePoint_neg d k n hn
 
 /-- Any two allowed points are joined by a two-segment path admissible at every cutoff. -/
 theorem exists_path_length_eq_two (x y : D.Point) :
@@ -108,19 +120,19 @@ variable {x y z : D.Point}
 open CommonWallComplement
 
 private theorem truncationMap_pathProduct_project (p : Quiver.Path x y) {k l : ℕ} (hkl : k ≤ l) :
-    BCHGroup.truncationMap d ℒℚ hkl
+    BCHGroup.truncationMap d ℒ hkl
       ((D.level l).pathProduct ((projectPrefunctor l).mapPath p)) =
         (D.level k).pathProduct ((projectPrefunctor k).mapPath p) := by
   induction l, hkl using Nat.le_induction with
   | base => simp
   | succ l hkl ih =>
-    rw [← BCHGroup.truncationMap_comp d ℒℚ hkl (Nat.le_succ l), MonoidHom.comp_apply,
+    rw [← BCHGroup.truncationMap_comp d ℒ hkl (Nat.le_succ l), MonoidHom.comp_apply,
       ← KSComplex.pathProduct_truncate]
     rw [D.compatible l _ _ ((vertices_projectPrefunctor l p).trans
       (vertices_projectPrefunctor (l + 1) p).symm), ih]
 
 /-- The complete path product in the inverse limit of the truncated BCH groups. -/
-def pathProduct (p : Quiver.Path x y) : d.completedBCHGroup ℒℚ :=
+def pathProduct (p : Quiver.Path x y) : d.completedBCHGroup ℒ :=
   ⟨fun k => (D.level k).pathProduct ((projectPrefunctor k).mapPath p),
     (mem_completedGroup_iff _ _).mpr fun k l hkl => by
       rw [PositiveDegrees.bchTower_map]
@@ -169,6 +181,31 @@ def IsConsistent : Prop := ∀ k, (D.level k).IsConsistent
 /-- Consistency can be checked on the finite complexes independently. -/
 theorem isConsistent_iff : D.IsConsistent ↔ ∀ k, (D.level k).IsConsistent := Iff.rfl
 
+/-- Two completed diagrams are equivalent if their finite complexes are equivalent at every
+cutoff. -/
+def Equivalent (E : CompletedDiagram s d ℒ) : Prop := ∀ k, (D.level k).Equivalent (E.level k)
+
+/-- Equivalence can be checked on the finite complexes independently. -/
+theorem equivalent_iff {E : CompletedDiagram s d ℒ} :
+    D.Equivalent E ↔ ∀ k, (D.level k).Equivalent (E.level k) := Iff.rfl
+
+/-- A completed diagram is equivalent to itself. -/
+@[refl]
+theorem Equivalent.refl : D.Equivalent D := fun _ => .refl _
+
+variable {D} in
+/-- Equivalence of completed diagrams is symmetric. -/
+@[symm]
+theorem Equivalent.symm {E : CompletedDiagram s d ℒ} (he : D.Equivalent E) : E.Equivalent D :=
+  fun k => (he k).symm
+
+variable {D} in
+/-- Equivalence of completed diagrams is transitive. -/
+@[trans]
+theorem Equivalent.trans {E F : CompletedDiagram s d ℒ} (h₁ : D.Equivalent E)
+    (h₂ : E.Equivalent F) : D.Equivalent F :=
+  fun k => (h₁ k).trans (h₂ k)
+
 variable {D} in
 /-- In a consistent completed diagram, the complete product depends only on the endpoints. -/
 theorem IsConsistent.pathProduct_eq (hD : D.IsConsistent) (p q : Quiver.Path x y) :
@@ -189,7 +226,7 @@ theorem IsConsistent.existsUnique_pathProduct (x y : D.Point) :
 
 /-- Transport between allowed points of a consistent completed diagram is their common
 all-order path product. -/
-def IsConsistent.transport (x y : D.Point) : d.completedBCHGroup ℒℚ :=
+def IsConsistent.transport (x y : D.Point) : d.completedBCHGroup ℒ :=
   (hD.existsUnique_pathProduct x y).exists.choose
 
 /-- Every all-order path computes transport between its endpoints. -/

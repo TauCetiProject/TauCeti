@@ -71,7 +71,8 @@ def closedBallEuclideanMetric :
       (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ n) x) :=
   inducedRiemannianMetric (n := ω) (Subtype.val : closedBall (0 : E) 1 → E)
     contMDiff_subtypeVal_closedBall fun x _ _ h ↦ injective_mfderiv_subtypeVal_closedBall x
-      (by rwa [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply] at h)
+      (by rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h)
 
 /-- The Euclidean metric evaluates the inner product of `E` on the images of tangent vectors
 under the differential of the inclusion. -/

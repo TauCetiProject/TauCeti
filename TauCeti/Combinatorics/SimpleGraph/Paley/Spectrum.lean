@@ -31,6 +31,10 @@ lemma for Paley graphs.
 * `TauCeti.adjEigenvalues_paleyGraph`: for `q ≡ 1 (mod 4)`, the sorted adjacency eigenvalues of
   the Paley graph are `(q - 1)/2` at index `0`, `(√q - 1)/2` at the indices `1, …, (q - 1)/2`
   and `-(√q + 1)/2` at the remaining `(q - 1)/2` indices.
+* `TauCeti.smallestEigenvalue_paleyGraph`: for `q ≡ 1 (mod 4)`, the smallest adjacency
+  eigenvalue of the Paley graph is `-(√q + 1)/2`.
+* `TauCeti.nontrivialSpectralRadius_paleyGraph`: for `q ≡ 1 (mod 4)`, the nontrivial spectral
+  radius of the Paley graph is `(√q + 1)/2`.
 
 ## References
 
@@ -96,5 +100,28 @@ theorem adjEigenvalues_paleyGraph (hF : Nat.card F % 4 = 1) (i : Fin (Fintype.ca
     push_cast
     ring
   rw [h.adjEigenvalues_eq (by omega) htop i, hf, hr, hs, hk]
+
+/-- For a finite field with `q ≡ 1 (mod 4)` elements, the smallest adjacency eigenvalue of the
+Paley graph is `-(√q + 1)/2`. -/
+theorem smallestEigenvalue_paleyGraph (hF : Nat.card F % 4 = 1) :
+    (paleyGraph F).smallestEigenvalue = -(√(Nat.card F) + 1) / 2 := by
+  have hq1 : 1 < Nat.card F := Finite.one_lt_card
+  have hcard : Fintype.card F = Nat.card F := Nat.card_eq_fintype_card.symm
+  rw [smallestEigenvalue_def, adjEigenvalues_paleyGraph hF, Fin.val_mk, hcard,
+    ite_eq_right (by omega), ite_eq_right (by omega)]
+
+/-- For a finite field with `q ≡ 1 (mod 4)` elements, the nontrivial spectral radius of the Paley
+graph, the largest absolute value of an adjacency eigenvalue after the first, is `(√q + 1)/2`. -/
+theorem nontrivialSpectralRadius_paleyGraph (hF : Nat.card F % 4 = 1) :
+    (paleyGraph F).nontrivialSpectralRadius = (√(Nat.card F) + 1) / 2 := by
+  have hs : 0 ≤ √(Nat.card F : ℝ) := Real.sqrt_nonneg _
+  refine le_antisymm (((paleyGraph F).nontrivialSpectralRadius_le_iff (by positivity)).2
+    fun i hi ↦ ?_) ?_
+  · rw [adjEigenvalues_paleyGraph hF, ite_eq_right hi]
+    split_ifs <;> rw [abs_le] <;> constructor <;> linarith
+  · -- The smallest eigenvalue `-(√q + 1)/2` attains the bound.
+    rw [nontrivialSpectralRadius_eq_max, smallestEigenvalue_paleyGraph hF]
+    refine le_trans ?_ (le_max_right _ _)
+    rw [abs_of_nonpos (by linarith), neg_div, neg_neg]
 
 end TauCeti

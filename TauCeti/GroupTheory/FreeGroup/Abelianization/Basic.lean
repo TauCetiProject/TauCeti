@@ -32,6 +32,10 @@ free group for some `n ≠ 0`, then so does `g`.
 * `FreeGroup.lift_apply_eq_prod_zpow`: a homomorphism from `F_ι` to a commutative group sends `w`
   to the product of the images of the generators raised to their exponent sums in `w`.
 * `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
+* `FreeGroup.isAbelianization_expSum`: for finite `ι`, `expSum` exhibits `ℤ^ι` as the
+  abelianization of `F_ι`.
+* `FreeGroup.expSum_eq_toFinsupp`: exponent sums are the coefficients of the image of a word in
+  Mathlib's free abelian group `FreeAddCommGroup ι`.
 * `TauCeti.instModuleFreeAbelianization`: the abelianization of a free group is a free
   `ℤ`-module.
 * `IsFreeGroup.instHasUniqueRootsAbelianization`: the abelianization of a free group has unique
@@ -133,11 +137,11 @@ theorem expSum_eq_repr (w : FreeGroup ι) :
   | one => simp
   | of j =>
     rw [expSum_of, toAdd_ofAdd, ← FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply,
-      Module.Basis.repr_self, Finsupp.single_eq_pi_single]
+      Module.Basis.repr_self, Finsupp.coe_single]
   | inv_of j ih =>
-    simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, Finsupp.coe_neg]
+    simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, FunLike.coe_neg]
   | mul x y hx hy =>
-    simp only [_root_.map_mul, toAdd_mul, hx, hy, ofMul_mul, _root_.map_add, Finsupp.coe_add]
+    simp only [_root_.map_mul, toAdd_mul, hx, hy, ofMul_mul, _root_.map_add, FunLike.coe_add]
 
 /-- Every vector of `ℤ^ι`, for finite `ι`, is the exponent-sum vector of some word. -/
 theorem expSum_surjective [Finite ι] : Function.Surjective (expSum (ι := ι)) := by
@@ -153,6 +157,30 @@ theorem expSum_surjective [Finite ι] : Function.Surjective (expSum (ι := ι)) 
 theorem ker_expSum : (expSum (ι := ι)).ker = commutator (FreeGroup ι) := by
   ext w
   rw [MonoidHom.mem_ker, ← Group.Abelianization.ker_of, MonoidHom.mem_ker, ← toAdd_eq_zero,
-    expSum_eq_repr, Finsupp.coe_eq_zero, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
+    expSum_eq_repr, FunLike.coe_zero_iff, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
+
+/-- **Exponent sums are the abelianization of a free group of finite rank.** The exponent-sum
+homomorphism is surjective onto `ℤ^ι` with kernel the commutator subgroup, so
+`isAbelianization_expSum.mulEquiv : Abelianization (FreeGroup ι) ≃* Multiplicative (ι → ℤ)`
+identifies the abelianization with `ℤ^ι`, sending the class of `w` to `expSum w`. -/
+theorem isAbelianization_expSum [Finite ι] : Group.IsAbelianization (expSum (ι := ι)) :=
+  ⟨expSum_surjective, ker_expSum⟩
+
+/-- Exponent sums are the coefficients in Mathlib's free abelian group: the exponent sum of `g_i`
+in `w` is the coefficient of `i` in the image of the class of `w` under Mathlib's identification
+`FreeCommGroup.freeCommGroupEquivMultiplicative` of
+`FreeCommGroup ι = Abelianization (FreeGroup ι)` with `Multiplicative (FreeAddCommGroup ι)`. -/
+theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
+    (expSum w).toAdd = ⇑(FreeAddCommGroup.toFinsupp
+      (FreeCommGroup.freeCommGroupEquivMultiplicative (α := ι)
+        (Group.Abelianization.of w)).toAdd) := by
+  rw [expSum_eq_repr, FreeGroupBasis.abelianizationBasis, Module.Basis.map_repr]
+  simp only [FreeGroupBasis.ofFreeGroup, MulEquiv.refl_symm, Group.abelianizationCongr_refl,
+    FreeAddCommGroup.basis, LinearEquiv.trans_apply, AddEquiv.coe_symm_toIntLinearEquiv,
+    AddEquiv.coe_toIntLinearEquiv, FreeAddCommGroup.equivFinsupp_apply, DFunLike.coe_fn_eq]
+  -- The two identifications of `FreeCommGroup ι` with `FreeAddCommGroup ι` agree; the remaining
+  -- equivalence is the identity.
+  exact congrArg FreeAddCommGroup.toFinsupp
+    (FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul _)
 
 end FreeGroup

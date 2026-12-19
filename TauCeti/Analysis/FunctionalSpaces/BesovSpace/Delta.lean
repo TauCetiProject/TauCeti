@@ -60,10 +60,10 @@ variable (φ : ContDiffBump (0 : E))
 
 /-- The `Lᵖ` class of the Schwartz function `𝓕⁻ ψⱼ` is almost everywhere the inverse Fourier
 transform of the function `ψⱼ`. -/
-private theorem toLp_fourierInv_ae_eq (j : ℕ) (p : ℝ≥0∞) :
+private theorem toLp_fourierInv_ae_eq (j : ℕ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     (𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).toLp p (volume : Measure E) =ᵐ[volume]
       𝓕⁻ fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) := by
-  filter_upwards [(𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).coeFn_toLp p] with x hx
+  filter_upwards [(𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).coeFn_toLp hp] with x hx
   rw [hx, φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz]
 
 variable {φ}
@@ -105,15 +105,8 @@ theorem memBesov_delta_zero_iff [Nontrivial E] {s : ℝ} {p q : ℝ≥0∞} [Fac
   rw [memBesov_iff_memℓp (littlewoodPaleyBlock_delta_zero_eq_toLp φ · p),
     ← TauCeti.memℓp_nat_add_iff 1]
   simp_rw [φ.rpow_mul_norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_succ]
-  set m : ℝ := finrank ℝ E * (1 - p.toReal⁻¹)
-  -- The ratio `2^{s + m}` of the geometric sequence is `< 1` or `= 1` according to the sign of
-  -- `s + m`.
-  have hlt : (2 : ℝ) ^ (s + m) < 1 ↔ s < -m := by
-    rw [← Real.rpow_zero 2, Real.rpow_lt_rpow_left_iff one_lt_two, ← lt_neg_iff_add_neg]
-  have heq : (2 : ℝ) ^ (s + m) = 1 ↔ s = -m := by
-    rw [← Real.rpow_zero 2, Real.rpow_right_inj two_pos (by norm_num), ← eq_neg_iff_add_eq_zero]
-  rw [TauCeti.memℓp_const_mul_pow_iff (by positivity) hq, Real.norm_of_nonneg (by positivity), hlt,
-    heq]
+  rw [TauCeti.memℓp_const_mul_two_rpow_pow_iff (by positivity) hq, ← lt_neg_iff_add_neg,
+    ← eq_neg_iff_add_eq_zero]
 
 /-- **The Dirac mass lies in `B^{-n/p'}_{p,∞}`.** On a real inner product space of dimension `n`,
 for `1 ≤ p ≤ ∞` with conjugate exponent `p'`, the Dirac mass lies in `B^{-n/p'}_{p,∞}`, where

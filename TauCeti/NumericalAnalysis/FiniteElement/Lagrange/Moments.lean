@@ -10,6 +10,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.MeasureTheory.Function.L2Space.FiniteDimensionalMoments
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.Combination
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 
 /-!
@@ -151,5 +153,24 @@ theorem exists_polynomial_integral_mul_eq_eval_volume
       (∫ x in K.closedInterior, g x * f x ∂volume) = f a := by
   simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
     K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
+
+/-- At any point of a full-dimensional closed simplex, evaluation of bounded-degree
+polynomials extends to a continuous linear functional on the Lᵖ space of the open
+cell, given by a polynomial moment. -/
+theorem exists_polynomial_cell_moment_functional
+    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) (k : ℕ)
+    {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ K.closedInterior)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ∃ g ∈ polynomialsDegLE (Fin n) k,
+      ∃ L : StrongDual ℝ (Lp ℝ p (volume.restrict (K.cellOpen : Set _))),
+        (∀ u, L u = ∫ x in (K.cellOpen : Set _), g x * u x) ∧
+        ∀ f ∈ polynomialsDegLE (Fin n) k, ∀ u : Lp ℝ p (volume.restrict (K.cellOpen : Set _)),
+          u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → L u = f a := by
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  have hm := K.exists_polynomial_moment_functional k ha _
+    (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p p.conjExponent
+  rw [← Measure.euclideanHausdorffMeasure_def, EuclideanSpace.euclideanHausdorffMeasure_eq_volume,
+    K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen] at hm
+  exact hm
 
 end Affine.Simplex

@@ -24,6 +24,13 @@ decomposition of `{(x, y) | x < y}` in `[0, 1)²`.
 ## Main results
 
 * `TauCeti.floor_pow_mul_eq_div`: `⌊bᵐ x⌋₊ = ⌊b^{m + d} x⌋₊ / bᵈ`.
+* `TauCeti.floor_pow_mul_eq_floor_pow_succ_mul_div`: the one-digit case
+  `⌊bᵐ x⌋₊ = ⌊b^{m + 1} x⌋₊ / b`.
+* `TauCeti.floor_pow_mul_eq_iff_mem_Ico`: `⌊bᵐ x⌋₊ = a` exactly when
+  `x ∈ [a b^{-m}, (a + 1) b^{-m})`.
+* `TauCeti.exists_forall_floor_pow_mul_lt`: points `0 ≤ x < y` have distinct base-`b` digits
+  among the first `m`, for every large `m`.
+* `TauCeti.exists_forall_floor_pow_mul_ne`: the same for any two distinct points `x, y ≥ 0`.
 * `TauCeti.exists_floor_two_pow_mul_eq`: points `0 ≤ x < y < 1` lie in sibling dyadic intervals at
   some level.
 * `TauCeti.eq_of_floor_two_pow_mul_eq`: that level and the common parent are unique.
@@ -48,6 +55,20 @@ theorem floor_pow_mul_eq_div (x : K) {b : ℕ} (hb : b ≠ 0) (m d : ℕ) :
   push_cast
   rw [pow_add]
   field_simp
+
+/-- Dropping the last of the first `m + 1` base-`b` digits of `x`:
+`⌊bᵐ x⌋₊ = ⌊b^{m + 1} x⌋₊ / b`. -/
+theorem floor_pow_mul_eq_floor_pow_succ_mul_div (x : K) {b : ℕ} (hb : b ≠ 0) (m : ℕ) :
+    ⌊(b : K) ^ m * x⌋₊ = ⌊(b : K) ^ (m + 1) * x⌋₊ / b := by
+  simpa using floor_pow_mul_eq_div x hb m 1
+
+/-- The first `m` base-`b` digits of `x ≥ 0` are `a`, that is `⌊bᵐ x⌋₊ = a`, exactly when `x` lies
+in the base-`b` interval `[a b^{-m}, (a + 1) b^{-m})`. -/
+theorem floor_pow_mul_eq_iff_mem_Ico {x : K} (hx : 0 ≤ x) {b : ℕ} (hb : b ≠ 0) (m a : ℕ) :
+    ⌊(b : K) ^ m * x⌋₊ = a ↔ x ∈ Set.Ico ((a : K) / (b : K) ^ m) (((a : K) + 1) / (b : K) ^ m) := by
+  have hbm : (0 : K) < (b : K) ^ m := pow_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hb)) m
+  rw [Nat.floor_eq_iff (mul_nonneg hbm.le hx), Set.mem_Ico, div_le_iff₀ hbm, lt_div_iff₀ hbm,
+    mul_comm]
 
 /-- Two points lie in sibling dyadic intervals at no more than one level, and the common parent
 interval at that level is unique. -/
@@ -125,18 +146,34 @@ end Field
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
   [Archimedean K]
 
+/-- Two points `0 ≤ x < y` lie in distinct base-`b` intervals `[j b^{-m}, (j + 1) b^{-m})` of every
+fine enough level `m`: once `bᵐ (y - x) > 1`, the integer parts of `bᵐ x` and `bᵐ y` differ. -/
+theorem exists_forall_floor_pow_mul_lt {b x y : K} (hb : 1 < b) (hx : 0 ≤ x) (hxy : x < y) :
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ⌊b ^ m * x⌋₊ < ⌊b ^ m * y⌋₊ := by
+  obtain ⟨m₀, hm₀⟩ := pow_unbounded_of_one_lt (y - x)⁻¹ hb
+  refine ⟨m₀, fun m hm ↦ ?_⟩
+  have hgap := (inv_lt_iff_one_lt_mul₀ (sub_pos.2 hxy)).1 hm₀
+  have hpow : b ^ m₀ ≤ b ^ m := pow_le_pow_right₀ hb.le hm
+  rw [Nat.lt_iff_add_one_le, ← Nat.floor_add_one (mul_nonneg (pow_nonneg (by linarith) m) hx)]
+  exact Nat.floor_mono (by nlinarith)
+
+/-- Two distinct points `x, y ≥ 0` lie in distinct base-`b` intervals `[j b^{-m}, (j + 1) b^{-m})`
+of every fine enough level `m`. -/
+theorem exists_forall_floor_pow_mul_ne {b x y : K} (hb : 1 < b) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hxy : x ≠ y) : ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ⌊b ^ m * x⌋₊ ≠ ⌊b ^ m * y⌋₊ := by
+  rcases hxy.lt_or_gt with hlt | hlt
+  · obtain ⟨m₀, hm₀⟩ := exists_forall_floor_pow_mul_lt hb hx hlt
+    exact ⟨m₀, fun m hm ↦ (hm₀ m hm).ne⟩
+  · obtain ⟨m₀, hm₀⟩ := exists_forall_floor_pow_mul_lt hb hy hlt
+    exact ⟨m₀, fun m hm ↦ (hm₀ m hm).ne'⟩
+
 /-- Two points `x < y` of `[0, 1)` lie in sibling dyadic intervals at some level: the first level
 `n + 1` at which their binary digits differ. -/
 theorem exists_floor_two_pow_mul_eq {x y : K} (hx : 0 ≤ x) (hxy : x < y) (hy : y < 1) :
     ∃ n k : ℕ, ⌊2 ^ (n + 1) * x⌋₊ = 2 * k ∧ ⌊2 ^ (n + 1) * y⌋₊ = 2 * k + 1 := by
   have hex : ∃ m : ℕ, ⌊2 ^ m * x⌋₊ ≠ ⌊2 ^ m * y⌋₊ := by
-    obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (y - x)⁻¹ (by norm_num : (1 : K) < 2)
-    have h : ⌊2 ^ m * x⌋₊ + 1 ≤ ⌊2 ^ m * y⌋₊ := by
-      rw [← Nat.floor_add_one (by positivity)]
-      refine Nat.floor_mono ?_
-      have h := (inv_lt_iff_one_lt_mul₀ (sub_pos.2 hxy)).1 hm
-      nlinarith
-    exact ⟨m, by omega⟩
+    obtain ⟨m, hm⟩ := exists_forall_floor_pow_mul_lt one_lt_two hx hxy
+    exact ⟨m, (hm m le_rfl).ne⟩
   classical
   have hzero : ⌊2 ^ 0 * x⌋₊ = ⌊2 ^ 0 * y⌋₊ := by
     rw [pow_zero, one_mul, one_mul, Nat.floor_eq_zero.2 (hxy.trans hy), Nat.floor_eq_zero.2 hy]

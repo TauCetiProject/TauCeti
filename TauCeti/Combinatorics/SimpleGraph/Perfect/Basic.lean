@@ -125,6 +125,12 @@ theorem IsPerfect.of_isIndContained (hG : G.IsPerfect) (h : H ⊴ G) : H.IsPerfe
 theorem IsPerfect.induce (hG : G.IsPerfect) (s : Set V) : (G.induce s).IsPerfect :=
   hG.of_isIndContained (Embedding.induce s).isIndContained
 
+/-- A graph that is not perfect has a finite induced subgraph that is not perfect. -/
+theorem exists_finset_not_isPerfect_induce (hG : ¬G.IsPerfect) :
+    ∃ s : Finset V, ¬(G.induce (s : Set V)).IsPerfect := by
+  obtain ⟨s, hs⟩ := not_forall.1 hG
+  exact ⟨s, fun h ↦ hs h.chromaticNumber_eq_cliqueNum⟩
+
 /-- Perfection is invariant under graph isomorphism. -/
 theorem Iso.isPerfect_iff (e : G ≃g H) : G.IsPerfect ↔ H.IsPerfect :=
   ⟨fun h ↦ h.of_isIndContained e.isIndContained', fun h ↦ h.of_isIndContained e.isIndContained⟩
@@ -145,14 +151,8 @@ theorem IsBipartite.isPerfect (hG : G.IsBipartite) : G.IsPerfect := by
     · rw [cliqueNum_bot]
       exact colorable_one_iff.2 rfl
   · -- otherwise an edge is a clique on two vertices, and two colours suffice
-    classical
     obtain ⟨u, v, huv⟩ := ne_bot_iff_exists_adj.1 hbot
-    have hc : (G.induce (s : Set V)).IsClique (({u, v} : Finset _) : Set _) := by
-      rw [Finset.coe_pair, isClique_pair]
-      exact fun _ ↦ huv
-    have := hc.card_le_cliqueNum
-    rw [Finset.card_pair huv.ne] at this
-    exact (hG.of_hom (Embedding.induce _).toHom).mono this
+    exact (hG.of_hom (Embedding.induce _).toHom).mono huv.two_le_cliqueNum
 
 /-- Graphs without edges are perfect. -/
 @[simp]
@@ -164,10 +164,8 @@ and no triangle. -/
 theorem not_isPerfect_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (hodd : Odd n) :
     ¬(cycleGraph n).IsPerfect := fun h ↦ by
   have hχ := chromaticNumber_cycleGraph_of_odd n (by omega) hodd
-  have hω := (TauCeti.cliqueFree_three_cycleGraph (m := n) (by omega)).cliqueNum_lt
-  rw [h.chromaticNumber_eq_cliqueNum] at hχ
+  rw [h.chromaticNumber_eq_cliqueNum, TauCeti.cliqueNum_cycleGraph, ite_eq_right (by omega)] at hχ
   norm_cast at hχ
-  omega
 
 /-- A cycle graph is perfect exactly when it has an even number of vertices or at most three
 vertices. -/

@@ -241,6 +241,14 @@ instance instSMulCommClassReal : SMulCommClass SpinC ℝ (HalfSpinModel o hQ b �
 instance instContinuousSMul : ContinuousSMul SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
   ⟨(contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε).continuous⟩
 
+open scoped Manifold ContDiff in
+/-- `Spinᶜ(4)` acts smoothly on the model half-spinors, so a connection form on a principal
+`Spinᶜ(4)`-bundle induces a covariant derivative on the half-spinor bundles. -/
+instance instContMDiffSMul :
+    ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ, HalfSpinModel o hQ b ρ hρ ε) ∞
+      SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
+  ⟨contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε⟩
+
 /-- `Spinᶜ(4)` acts unitarily on the model half-spinors. -/
 theorem inner_smul_smul (x : SpinC) (ψ φ : HalfSpinModel o hQ b ρ hρ ε) :
     ⟪x • ψ, x • φ⟫_ℂ = ⟪ψ, φ⟫_ℂ :=
@@ -505,6 +513,18 @@ instance instContinuousSMul :
     ContinuousSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) :=
   ⟨(continuous_subtypeVal.comp ((spinCGroup.continuous_det _ hQn).comp continuous_fst)).mul
     continuous_snd⟩
+
+open scoped _root_.Manifold ContDiff in
+/-- `Spinᶜ(n)` acts smoothly on the determinant model, so a connection form on a principal
+`Spinᶜ(n)`-bundle induces a covariant derivative on the determinant line. -/
+instance instContMDiffSMul :
+    ContMDiffSMul (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) 𝓘(ℝ, DeterminantModel n) ∞
+      (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) where
+  contMDiff_smul := by
+    have := finrank_real_complex_fact'
+    exact (contDiff_fst.mul contDiff_snd).contMDiff.comp
+      (((contMDiff_coe_sphere.comp (spinCGroup.contMDiff_realDet n hQn)).comp
+        contMDiff_fst).prodMk_space contMDiff_snd)
 
 instance instIsIsometricSMul :
     IsIsometricSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) where

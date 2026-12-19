@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -182,7 +183,6 @@ private lemma component_closure_apply [IsLocallyNoetherian X] [IsLocallyNoetheri
     (G.closure k j).component b (j u) = G.component b u := by
   by_cases hu : u ∈ Set.range (G.i b)
   · obtain ⟨v, rfl⟩ := hu
-    have := LocallyOfFiniteType.isLocallyNoetherian (G.i b ≫ j).imageι
     have hv : j (G.i b v) = (G.i b ≫ j).imageι ((G.i b ≫ j).toImage v) := by
       rw [← Scheme.Hom.comp_apply (G.i b ≫ j).toImage, Scheme.Hom.toImage_imageι,
         Scheme.Hom.comp_apply]

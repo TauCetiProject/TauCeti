@@ -106,11 +106,8 @@ theorem cohomologyOnPullback_resolutionClass {n : ℕ} (U : X.Opens)
         ((((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u} _ _).unit.app
           ((toSheaf X).obj (P.cocomplex.X n))).hom.app (op U) s)) =
       g.pullbackSections (P.cocomplex.X n) U s := by
-    have e := ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom.app (op U))
-      (g.toSheafPullbackComparison_unit (P.cocomplex.X n))) s
-    refine Eq.trans ?_ (g.pullbackSections_apply (P.cocomplex.X n) U s).symm
     rw [op_id, CategoryTheory.Functor.map_id]
-    exact e.symm
+    exact g.toSheafPullbackComparison_unit_apply (P.cocomplex.X n) U s
   congr 1
 
 end AlgebraicGeometry.Scheme.Hom

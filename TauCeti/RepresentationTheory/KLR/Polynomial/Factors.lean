@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
+public import TauCeti.RepresentationTheory.KLR.Parameters.Specialization
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Data.Fin.VecNotation
@@ -15,10 +15,10 @@ import Mathlib.Tactic.Ring
 /-!
 # Regular factors for the polynomial representation
 
-For distinct colours, the quiver Hecke parameter polynomial has a unit leading coefficient
-in its first variable. Normalizing by that unit gives a monic polynomial even after
-specializing the second variable. Consequently its substitution at two distinct strand
-variables is regular over every commutative coefficient ring.
+This module imports single-factor monicity and regularity from
+`TauCeti.RepresentationTheory.KLR.Parameters.Specialization` and proves regularity of
+`rename ![a, b] (Q i j)` for distinct colours and strand variables over every commutative
+coefficient ring. It also proves regularity of the ordered crossing factors below.
 
 Ordering the colours gives factors `crossingFactor i j`, equal to `Q i j` when `i < j`
 and to one when `j < i`, with value zero on the diagonal. They are the coefficients of the
@@ -30,7 +30,7 @@ regularity makes these operators injective.
 
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.3, Propositions 3.7–3.8.
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
-  Khovanov–Lauda–Rouquier algebras*, §4, for monicity in the cyclotomic finiteness argument.
+  Khovanov–Lauda–Rouquier algebras*, §4.
 -/
 
 public section
@@ -41,36 +41,6 @@ open MvPolynomial
 
 variable {I k S : Type*} [CommRing k] [CommRing S]
   {A : SymmetrizableDatum I} (P : Parameters A k)
-
-/-- Specializing the second variable and normalizing the leading unit makes `Q` monic.
-This includes disconnected colours, where the result is the constant polynomial one. -/
-theorem monic_normalized_Q {i j : I} (h : i ≠ j) (f : k →+* S) (v : S) :
-    (Polynomial.C (f ((P.t i j h)⁻¹ : kˣ)) *
-      eval₂ (Polynomial.C.comp f) ![Polynomial.X, Polynomial.C v] (P.Q i j)).Monic := by
-  classical
-  by_cases hz : A.cartan i j = 0
-  · simp [Q_of_cartan_eq_zero P h hz, ← map_mul]
-  have hn : 0 < edgeDegree A i j :=
-    Nat.pos_of_ne_zero (fun he => hz ((edgeDegree_eq_zero_iff A h).mp he))
-  rw [Q_of_cartan_ne_zero P h hz]
-  simp only [eval₂_add, eval₂_mul, eval₂_pow, eval₂_sum, eval₂_C, eval₂_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, RingHom.comp_apply]
-  simp only [← Polynomial.C_pow]
-  apply Polynomial.monic_of_degree_le (edgeDegree A i j)
-  · rw [Polynomial.degree_le_iff_coeff_zero]
-    intro m hm
-    have hm' : edgeDegree A i j < m := by exact_mod_cast hm
-    have hpm (p : Fin (edgeDegree A i j)) : m ≠ (p : ℕ) := by omega
-    simp [-map_pow, mul_add, mul_assoc, Polynomial.coeff_C,
-      ne_of_gt hm', (lt_trans hn hm').ne', hpm]
-  · have hpn (p : Fin (edgeDegree A i j)) : edgeDegree A i j ≠ (p : ℕ) := by omega
-    simp [-map_pow, mul_add, mul_assoc, Polynomial.coeff_C, hn.ne', hpn, ← map_mul]
-
-/-- `Q(X,v)` is regular after arbitrary specialization of the coefficient ring and second
-variable, because its leading coefficient is a unit. -/
-theorem isRegular_eval₂_Q {i j : I} (h : i ≠ j) (f : k →+* S) (v : S) :
-    IsRegular (eval₂ (Polynomial.C.comp f) ![Polynomial.X, Polynomial.C v] (P.Q i j)) :=
-  (P.monic_normalized_Q h f v).isRegular.of_mul_right
 
 /-- Substituting distinct strand variables into `Q` preserves regularity, including over
 coefficient rings with zero divisors. -/

@@ -91,8 +91,10 @@ theorem continuous_ringEquiv_mixedSpace_units :
     Continuous fun x : (InfiniteAdeleRing K)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace K x :=
   (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val
 
-/-- Reading an infinite idele in the mixed space `ℝ^{r₁} × ℂ^{r₂}` is an open embedding. -/
-theorem isOpenEmbedding_ringEquiv_mixedSpace_units :
+omit [NumberField K] in
+/-- With finitely many infinite places, reading an infinite idele in the mixed space is an open
+embedding. -/
+theorem isOpenEmbedding_ringEquiv_mixedSpace_units [Finite (InfinitePlace K)] :
     Topology.IsOpenEmbedding fun x : (InfiniteAdeleRing K)ˣ ↦
       InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
   simpa only [Function.comp_def, InfiniteAdeleRing.homeomorphMixedSpace_apply] using

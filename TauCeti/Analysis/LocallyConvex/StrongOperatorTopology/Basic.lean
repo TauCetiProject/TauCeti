@@ -184,7 +184,7 @@ theorem of_tendsto_pointwise {l : Filter ι} [l.NeBot]
     (hP : ∀ᶠ i in l, IsStarProjection (P i))
     (hlim : ∀ x, Tendsto (fun i => P i x) l (𝓝 (P₀ x))) : IsStarProjection P₀ := by
   have hsq := ContinuousLinearMap.tendsto_comp_apply_of_eventually_norm_le hlim hlim
-    (hP.mono fun i hi => hi.norm_le _)
+    (hP.mono fun i hi => hi.norm_le)
   have hidem : IsIdempotentElem P₀ := by
     apply ContinuousLinearMap.ext
     intro x

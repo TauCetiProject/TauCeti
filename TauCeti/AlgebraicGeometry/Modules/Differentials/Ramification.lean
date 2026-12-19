@@ -356,9 +356,9 @@ theorem comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal
       (j.appLE U.val ⊤ ej).hom := by
     rw [← CommRingCat.hom_comp, ← j.appIso_hom']
     ext x
-    rw [RingHom.coe_coe, AlgEquiv.ofCommutes_apply _ hcomm, ← RingEquiv.coe_toRingHom,
+    rw [RingHom.coe_coe, AlgEquiv.ofCommutes_apply _ hcomm, ← RingHom.coe_coe,
       Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.trans_hom]
-  rw [← Ideal.map_coe a, hmap, ← Ideal.map_map] at ha
+  rw [hmap, ← Ideal.map_map] at ha
   have hcancel := congrArg CommRingCat.Hom.hom (Scheme.ΓSpecIso (.of B)).hom_inv_id
   simp only [CommRingCat.hom_comp, CommRingCat.hom_id] at hcancel
   simp only [ofIdealTop_ideal, homOfLE_refl, op_id, (Spec (.of B)).presheaf.map_id,
@@ -438,6 +438,26 @@ theorem comap_ramificationIdealSheaf {R S : Type u} [CommRing R] [CommRing S] [A
     ramificationIdealSheaf_eq_fittingIdeal_cokernel S f',
     ← Scheme.Modules.fittingIdeal_pullback g_X (cokernel (cotangentMap R f)) 0]
   exact Scheme.Modules.fittingIdeal_congr _ (cotangentCokernelBaseChangeIso H_X H_Y w) 0
+
+private theorem isPullback_specMap_self_of_isIso {R : Type u} [CommRing R]
+    {X X' : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+    (e : X' ⟶ X) [IsIso e] [e.IsOver (Spec (.of R))] :
+    IsPullback e (X' ↘ Spec (.of R)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+  exact IsPullback.of_horiz_isIso ⟨by rw [HomIsOver.comp_over, Category.comp_id]⟩
+
+/-- The ramification ideal of a composite with a source isomorphism over the base is the
+pullback of the ramification ideal of the original morphism. -/
+theorem comap_ramificationIdealSheaf_of_comp_eq {R : Type u} [CommRing R]
+    {X X' Y : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] (e : X' ⟶ X) [IsIso e] [e.IsOver (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (g : X' ⟶ Y) [g.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType] [(cokernel (cotangentMap R g)).IsFiniteType]
+    (h : e ≫ f = g) :
+    (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g :=
+  comap_ramificationIdealSheaf (isPullback_specMap_self_of_isIso (R := R) e)
+    (isPullback_specMap_self_of_isIso (R := R) (𝟙 Y)) (h.trans (Category.comp_id g).symm)
 
 end RamificationIdealSheaf
 
@@ -577,11 +597,7 @@ theorem mono_cotangentMap_of_ne_zero [IsIntegral X] (hf : cotangentMap R f ≠ 0
     Mono (cotangentMap R f) := by
   let L₁ := (InvertibleSheaf.pullback f).obj ⟨Y.relativeDifferentials R, inferInstance⟩
   let L₂ : InvertibleSheaf X := ⟨X.relativeDifferentials R, inferInstance⟩
-  let L := InvertibleSheaf.tensorProduct L₁ (InvertibleSheaf.dual L₂)
-  have hne : InvertibleSheaf.twistedToUnit L₁ L₂ (cotangentMap R f) ≠ 0 :=
-    mt (InvertibleSheaf.twistedToUnit_eq_zero_iff L₁ L₂ (cotangentMap R f)).mp hf
-  have := L.mono_of_ne_zero_to_unit _ hne
-  exact (InvertibleSheaf.mono_twistedToUnit_iff L₁ L₂ (cotangentMap R f)).mp this
+  exact L₁.mono_of_ne_zero L₂ hf
 
 /-- For a dominant morphism of integral schemes over `Spec R` with separable function-field
 extension and invertible relative differential sheaves `Ω_{X/R}` and `Ω_{Y/R}`,

@@ -36,6 +36,8 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
   `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
   `Matrix.IsAltMod.apply_mem_of_map`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
+* `Matrix.mul_mul_transpose_apply_self`: congruence `x ↦ h * x * hᵀ` by any matrix `h` keeps the
+  diagonal of an alternating matrix (`xᵀ = -x` with zero diagonal) zero.
 -/
 
 public section
@@ -152,11 +154,11 @@ theorem mono (hIJ : I ≤ J) (hN : IsAltMod I N) : IsAltMod J N :=
 /-- A ring morphism carrying `I` into `J` carries matrices alternating modulo `I` to matrices
 alternating modulo `J`. -/
 theorem map {T F : Type*} [CommSemiring T] [FunLike F S T] [RingHomClass F S T] {J : Ideal T}
-    (hN : IsAltMod I N) (f : F) (hIJ : I.map f ≤ J) : IsAltMod J (N.map f) :=
-  of_mem (fun i => hIJ (Ideal.mem_map_of_mem f (hN.diag_mem i)))
+    (hN : IsAltMod I N) (f : F) (hIJ : I.map (f : S →+* T) ≤ J) : IsAltMod J (N.map f) :=
+  of_mem (fun i => hIJ (Ideal.mem_map_of_mem (f : S →+* T) (hN.diag_mem i)))
     fun i j => by
       rw [Matrix.map_apply, Matrix.map_apply, ← map_add]
-      exact hIJ (Ideal.mem_map_of_mem f (hN.add_transpose_mem i j))
+      exact hIJ (Ideal.mem_map_of_mem (f : S →+* T) (hN.add_transpose_mem i j))
 
 end IsAltMod
 
@@ -211,9 +213,10 @@ theorem IsAltMod.apply_mem_of_map {T F : Type*} [CommSemiring T] [FunLike F S T]
     [RingHomClass F S T] {f : F} {J : Ideal T} {N : Matrix ι ι S} (h : IsAltMod J (N.map f))
     {x : S} (hx : x ∈ N.altRelationSet) : f x ∈ J := by
   -- `N` is alternating modulo the preimage of `J`, which therefore contains every relation.
-  have hcomap : IsAltMod (J.comap f) N :=
+  have hcomap : IsAltMod (J.comap (f : S →+* T)) N :=
     IsAltMod.of_mem (fun i => Ideal.mem_comap.mpr (h.diag_mem i)) fun i j => by
-      simpa only [Ideal.mem_comap, Matrix.map_apply, map_add] using h.add_transpose_mem i j
+      simpa only [Ideal.mem_comap, RingHom.coe_coe, Matrix.map_apply, map_add] using
+        h.add_transpose_mem i j
   exact Ideal.mem_comap.mp (span_altRelationSet_le_iff.mpr hcomap (Ideal.subset_span hx))
 
 end CommSemiring
@@ -249,6 +252,15 @@ theorem isAltMod_iff_forall_dotProduct_mulVec_mem [Fintype ι] {I : Ideal S}
 theorem isAltMod_bot_iff [Fintype ι] (N : Matrix ι ι S) :
     IsAltMod ⊥ N ↔ ∀ x : ι → S, x ⬝ᵥ (N *ᵥ x) = 0 := by
   simp only [isAltMod_iff_forall_dotProduct_mulVec_mem, Ideal.mem_bot]
+
+/-- **Congruence preserves alternating matrices**: if `xᵀ = -x` and `x` has zero diagonal, then
+`h * x * hᵀ` has zero diagonal, for any matrix `h`, square or not. This is the case `⊥` of
+`Matrix.IsAltMod.transpose_mul_mul`. -/
+theorem mul_mul_transpose_apply_self [Fintype ι] (h : Matrix κ ι S) {x : Matrix ι ι S}
+    (hx : xᵀ = -x) (hx₀ : ∀ i, x i i = 0) (k : κ) : (h * x * hᵀ) k k = 0 := by
+  have hx' : IsAltMod ⊥ x := isAltMod_iff.mpr ⟨fun i ↦ by simp [hx₀], fun i j ↦ by
+    simpa [Ideal.mem_bot, add_eq_zero_iff_eq_neg] using congrFun (congrFun hx j) i⟩
+  simpa [Ideal.mem_bot] using (hx'.transpose_mul_mul hᵀ).diag_mem k
 
 end CommRing
 

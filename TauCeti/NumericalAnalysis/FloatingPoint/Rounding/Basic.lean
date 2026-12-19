@@ -39,6 +39,9 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.down_neg`, `IsRounding.up_neg`: `RD (-x) = -RU x` and `RU (-x) = -RD x`.
 * `IsRounding.faithful`: `RD x ≤ x ≤ RU x`, and every rounding function takes the value
   `RD x` or `RU x`.
+* `IsRounding.exists_eq_coe_abs_sub_lt_quantum`: in every mode the
+  rounding of `x` with `|x| ≤ Ω` is a number `r` with `|x - r| < quantum x` and
+  `exponent x ≤ exponent r`.
 * `IsRounding.le_down_of_mem`, `IsRounding.up_le_of_mem`: the maximality of `RD x` and the
   minimality of `RU x` among the numbers of the format.
 * `IsRounding.exists_down_eq_coe`, `IsRounding.exists_up_eq_coe`: within `[-Ω, Ω]` the directed
@@ -191,6 +194,19 @@ theorem unitRoundoff_def (mode : RoundingMode) :
     F.unitRoundoff .nearest = (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) / 2 := by
   simp [unitRoundoff_def]
 
+/-- With at least two digits and radix at least two, the nearest unit roundoff is
+at most one quarter. -/
+theorem unitRoundoff_nearest_le_one_div_four :
+    F.unitRoundoff .nearest ≤ 1 / 4 := by
+  have hpow := zpow_le_zpow_right₀ F.one_le_radix
+    (by have := F.two_le_precision; omega : 1 - (F.precision : ℤ) ≤ -1)
+  rw [zpow_neg_one] at hpow
+  have hinv := one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 2)
+    (by exact_mod_cast F.two_le_radix : (2 : ℝ) ≤ F.radix)
+  rw [one_div] at hinv
+  rw [unitRoundoff_nearest]
+  linarith
+
 /-- The unit roundoff of a directed rounding is `β ^ (1 - p)`. -/
 theorem unitRoundoff_of_ne_nearest {mode : RoundingMode} (h : mode ≠ .nearest) :
     F.unitRoundoff mode = (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) := by
@@ -258,6 +274,13 @@ theorem abs_sub_le (h : F.IsRoundToNearest rnd) (x : ℝ) {t : ℝ} (ht : t ∈ 
     |rnd x - x| ≤ |t - x| :=
   (h x).2 t ht
 
+/-- Rounding one endpoint at most doubles the distance to a representable point. -/
+theorem abs_sub_le_two_mul (h : F.IsRoundToNearest rnd) {a : ℝ} (ha : a ∈ F.numbers) (z : ℝ) :
+    |a - rnd z| ≤ 2 * |a - z| := by
+  refine (_root_.abs_sub_le a z (rnd z)).trans ?_
+  rw [abs_sub_comm z, two_mul]
+  exact add_le_add le_rfl (h.abs_sub_le z ha)
+
 /-- A round-to-nearest function fixes every number of the format. -/
 theorem eq_of_mem (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ∈ F.numbers) : rnd x = x := by
   have h0 : |rnd x - x| ≤ 0 := by simpa only [sub_self, abs_zero] using h.abs_sub_le x hx
@@ -272,6 +295,20 @@ theorem monotone (h : F.IsRoundToNearest rnd) : Monotone rnd := by
   have hx := sq_le_sq.mpr (h.abs_sub_le x (h.mem_numbers y))
   have hy := sq_le_sq.mpr (h.abs_sub_le y (h.mem_numbers x))
   nlinarith only [hx, hy, mul_pos (sub_pos.mpr hab) (sub_pos.mpr hxy)]
+
+/-- Nearest-point rounding saturates at the upper endpoint. -/
+theorem eq_maxFinite_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : F.maxFinite ≤ x) :
+    rnd x = F.maxFinite := by
+  have hr := h.monotone hx
+  rw [h.eq_of_mem F.maxFinite_mem_numbers] at hr
+  exact le_antisymm (F.isGreatest_numbers.2 (h.mem_numbers x)) hr
+
+/-- Nearest-point rounding saturates at the lower endpoint. -/
+theorem eq_neg_maxFinite_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ≤ -F.maxFinite) :
+    rnd x = -F.maxFinite := by
+  have hr := h.monotone hx
+  rw [h.eq_of_mem (F.neg_mem_numbers_iff.2 F.maxFinite_mem_numbers)] at hr
+  exact le_antisymm hr (F.isLeast_numbers.2 (h.mem_numbers x))
 
 /-- A round-to-nearest value not above the input is the greatest extended number not above
 the input. -/
@@ -582,6 +619,135 @@ theorem exists_isRounding (mode : RoundingMode) :
   | down => exact IsRounding.down_unique h₁ h₂
   | up => exact IsRounding.up_unique h₁ h₂
   | towardZero => exact IsRounding.towardZero_unique h₁ h₂
+
+/-! ### Rounding within a quantum -/
+
+variable {F}
+
+/-- A real `y` that is the greatest number not above, or the least number not below, a nonzero
+`x` with `|x| ≤ Ω` has exponent at least that of `x`. -/
+theorem exponent_le_exponent_of_isGreatest_or_isLeast {x y : ℝ} (hx0 : x ≠ 0)
+    (hx : |x| ≤ F.maxFinite)
+    (hxy : IsGreatest {z ∈ F.numbers | z ≤ x} y ∨ IsLeast {z ∈ F.numbers | x ≤ z} y) :
+    F.exponent x ≤ F.exponent y := by
+  rcases (F.emin_le_exponent x).eq_or_lt with hE | hE
+  · exact hE ▸ F.emin_le_exponent y
+  -- above the subnormal range, `β ^ (exponent x) ≤ |x|` is a number
+  have hlog : F.exponent x = Int.log F.radix |x| := by
+    rw [exponent_def] at hE ⊢
+    exact max_eq_right (lt_max_iff.1 hE |>.resolve_left (lt_irrefl _)).le
+  have hβE : (F.radix : ℝ) ^ F.exponent x ≤ |x| :=
+    hlog ▸ Int.zpow_log_le_self F.one_lt_radix_nat (abs_pos.2 hx0)
+  have hmem := F.radix_zpow_mem_numbers_of_spacing_exponent_le
+    (by have := F.two_le_precision; omega) (exponent_le_emax_of_abs_le_maxFinite hx0 hx)
+  suffices h : (F.radix : ℝ) ^ F.exponent x ≤ |y| by
+    have hy0 : 0 < |y| := (zpow_pos F.radix_pos _).trans_le h
+    exact ((Int.zpow_le_iff_le_log F.one_lt_radix_nat hy0).1 h).trans (F.log_le_exponent y)
+  rcases hxy with ⟨⟨-, hyx⟩, hmax⟩ | ⟨⟨-, hxy⟩, hmin⟩ <;> rcases hx0.lt_or_gt with hneg | hpos
+  · rw [abs_of_neg hneg] at hβE
+    rw [abs_of_neg (hyx.trans_lt hneg)]
+    linarith
+  · rw [abs_of_pos hpos] at hβE
+    exact (hmax ⟨hmem, hβE⟩).trans (le_abs_self y)
+  · rw [abs_of_neg hneg] at hβE
+    have := hmin ⟨F.neg_mem_numbers_iff.2 hmem, by linarith⟩
+    linarith [neg_le_abs y]
+  · rw [abs_of_pos hpos] at hβE
+    exact hβE.trans (hxy.trans (le_abs_self y))
+
+namespace IsRounding
+
+/-- **Rounding down is within a quantum.** For `|x| ≤ Ω`, rounding down gives a number `l` with
+`x - l < quantum x`. -/
+theorem exists_down_eq_coe_sub_lt_quantum {rd : ℝ → EReal} (hd : F.IsRounding .down rd) {x : ℝ}
+    (hx : |x| ≤ F.maxFinite) : ∃ l ∈ F.numbers, rd x = l ∧ x - l < F.quantum x := by
+  obtain ⟨l, hl, hlx⟩ := hd.exists_down_eq_coe (abs_le.1 hx).1
+  refine ⟨l, hl, hlx.symm, ?_⟩
+  by_contra! hq
+  have hq0 := F.quantum_pos x
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [hd.eq_coe_of_mem F.zero_mem_numbers, EReal.coe_eq_coe_iff] at hlx
+    linarith
+  -- the multiple `a = ⌊x / q⌋ q` of the quantum lies in `(x - q, x]`
+  set n := ⌊x / F.quantum x⌋
+  have hnx : (n : ℝ) * F.quantum x ≤ x := (le_div_iff₀ hq0).1 (Int.floor_le _)
+  have hxn : x < ((n : ℝ) + 1) * F.quantum x := (div_lt_iff₀ hq0).1 (Int.lt_floor_add_one _)
+  have hlt := abs_lt.1 (F.abs_lt_radix_pow_mul_quantum x)
+  have hn : |n| ≤ (F.radix : ℤ) ^ F.precision := by
+    have hxq : x / F.quantum x < (F.radix : ℝ) ^ F.precision := (div_lt_iff₀ hq0).2 hlt.2
+    refine abs_le.2 ⟨Int.le_floor.2 ?_, Int.floor_le_iff.2 ?_⟩
+    · rw [le_div_iff₀ hq0]
+      push_cast
+      linarith
+    · push_cast
+      linarith
+  rcases intCast_mul_quantum_mem_numbers_or_maxFinite_lt
+    (exponent_le_emax_of_abs_le_maxFinite hx0 hx) hn with ha | ha
+  · -- `a` is a number not above `x`, so `a ≤ l ≤ x - q < a`
+    have := hd.le_down_of_mem ha hnx
+    rw [← hlx, EReal.coe_le_coe_iff] at this
+    linarith
+  · -- `a` overflows, so `l < a < -Ω`
+    have := abs_le.1 (F.abs_le_maxFinite hl)
+    rcases lt_abs.1 ha with h | h <;> linarith [(abs_le.1 hx).2]
+
+/-- **Rounding up is within a quantum.** For `|x| ≤ Ω`, rounding up gives a number `u` with
+`u - x < quantum x`. -/
+theorem exists_up_eq_coe_sub_lt_quantum {ru : ℝ → EReal} (hu : F.IsRounding .up ru) {x : ℝ}
+    (hx : |x| ≤ F.maxFinite) : ∃ u ∈ F.numbers, ru x = u ∧ u - x < F.quantum x := by
+  obtain ⟨rd, hd⟩ := F.exists_isRounding_of_mode .down
+  obtain ⟨l, hl, hlx, hq⟩ := hd.exists_down_eq_coe_sub_lt_quantum (x := -x) (by rwa [abs_neg])
+  refine ⟨-l, F.neg_mem_numbers_iff.2 hl, ?_, ?_⟩
+  · rw [← neg_neg x, up_neg hd hu, hlx, EReal.coe_neg]
+  · rw [quantum_neg] at hq
+    linarith
+
+variable {mode : RoundingMode} {rnd : ℝ → EReal}
+
+/-- **Faithful rounding is within a quantum.** In every mode, the rounding of `x` with
+`|x| ≤ Ω` is a number `r` with `|x - r| < quantum x` and `exponent x ≤ exponent r`. -/
+theorem exists_eq_coe_abs_sub_lt_quantum (h : F.IsRounding mode rnd) {x : ℝ}
+    (hx : |x| ≤ F.maxFinite) :
+    ∃ r ∈ F.numbers, rnd x = r ∧ |x - r| < F.quantum x ∧ F.exponent x ≤ F.exponent r := by
+  obtain rfl | hx0 := eq_or_ne x 0
+  · exact ⟨0, F.zero_mem_numbers, h.eq_coe_of_mem F.zero_mem_numbers, by
+      simpa using F.quantum_pos 0, le_rfl⟩
+  obtain ⟨rd, hd⟩ := F.exists_isRounding_of_mode .down
+  obtain ⟨ru, hu⟩ := F.exists_isRounding_of_mode .up
+  obtain ⟨l, hl, hlx, hql⟩ := hd.exists_down_eq_coe_sub_lt_quantum hx
+  obtain ⟨u, hu', hux, hqu⟩ := hu.exists_up_eq_coe_sub_lt_quantum hx
+  have hlx' : l ≤ x := by simpa [hlx] using hd.down_le x
+  have hxu' : x ≤ u := by simpa [hux] using hu.le_up x
+  rcases (h.faithful hd hu x).2.2 with h' | h'
+  · refine ⟨l, hl, h'.trans hlx, by rwa [abs_of_nonneg (sub_nonneg.2 hlx')], ?_⟩
+    refine exponent_le_exponent_of_isGreatest_or_isLeast hx0 hx
+      (.inl ⟨⟨hl, hlx'⟩, fun z ⟨hz, hzx⟩ ↦ ?_⟩)
+    simpa [hlx] using hd.le_down_of_mem hz hzx
+  · refine ⟨u, hu', h'.trans hux, by rwa [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hxu')], ?_⟩
+    refine exponent_le_exponent_of_isGreatest_or_isLeast hx0 hx
+      (.inr ⟨⟨hu', hxu'⟩, fun z ⟨hz, hxz⟩ ↦ ?_⟩)
+    simpa [hux] using hu.up_le_of_mem hz hxz
+
+end IsRounding
+
+/-- Rounding to nearest preserves a lower bound on the exponent up to the largest
+format exponent. -/
+theorem IsRoundToNearest.min_exponent_emax_le {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd) (x : ℝ) :
+    min (F.exponent x) F.emax ≤ F.exponent (rnd x) := by
+  rcases le_total |x| F.maxFinite with hx | hx
+  · obtain ⟨y, -, hy, -, he⟩ := (F.isRounding_nearest_coe h).exists_eq_coe_abs_sub_lt_quantum hx
+    rw [EReal.coe_eq_coe_iff.mp hy]
+    exact min_le_of_left_le he
+  have hm := F.radix_zpow_mem_numbers_of_spacing_exponent_le (e := F.emax)
+    (by have := F.two_le_precision; have := F.emin_lt_emax; omega) le_rfl
+  refine min_le_of_right_le ((F.log_le_exponent _).trans' ?_)
+  have hr : |rnd x| = F.maxFinite := by
+    rcases le_abs.mp hx with hp | hn
+    · rw [h.eq_maxFinite_of_le hp, abs_of_pos F.maxFinite_pos]
+    · rw [h.eq_neg_maxFinite_of_le (le_neg.mp hn), abs_neg, abs_of_pos F.maxFinite_pos]
+  rw [hr]
+  exact (Int.zpow_le_iff_le_log F.one_lt_radix_nat F.maxFinite_pos).1 (F.isGreatest_numbers.2 hm)
 
 end FloatingPointFormat
 

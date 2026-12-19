@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
+import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!

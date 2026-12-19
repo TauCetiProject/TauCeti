@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.PairCutCapacity
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
@@ -109,9 +109,8 @@ coordinates exchanges them. -/
 @[simp]
 theorem card_edgeBoundary_compl (S : Finset V) :
     #(G.edgeBoundary Sᶜ) = #(G.edgeBoundary S) := by
-  have := G.symm
   rw [edgeBoundary_def, edgeBoundary_def, compl_compl]
-  exact Rel.card_interedges_comm _ _
+  exact G.card_interedges_comm _ _
 
 /-- Adding edges enlarges every edge boundary. -/
 theorem edgeBoundary_mono {H : SimpleGraph V} [DecidableRel H.Adj] (h : G ≤ H) (S : Finset V) :
@@ -454,9 +453,8 @@ theorem isoperimetricConstant_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
           exact_mod_cast hle
   · have := hS.card_pos
     have hne := (card_lt_iff_ne_univ S).1 (by omega)
-    have hconn : (cycleGraph n).Connected := by
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      exact connected_cycleGraph_add_one
+    have : NeZero n := NeZero.of_pos (by omega)
+    have hconn : (cycleGraph n).Connected := connected_cycleGraph
     have h2 := hconn.preconnected.two_le_card_edgeBoundary_of_even_degree (fun v _ ↦ by
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
       rw [cycleGraph_degree_three_le]

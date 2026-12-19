@@ -42,10 +42,10 @@ starting at `(j, i + 1)`. -/
 theorem isHandleSlideArc_heegaardRegionSystem (hn : 2 ≤ n) (j i : Fin n) :
     G.heegaardRegionSystem.IsHandleSlideArc (j, i) (j, finRotate n i) where
   alpha_ne := by
-    have hi : i ∈ (finRotate n).support := by
-      rw [support_finRotate_of_le hn]
+    have hi : i ∈ (finRotate n).supportFinset := by
+      rw [supportFinset_finRotate_of_le hn]
       exact Finset.mem_univ i
-    simpa [eq_comm] using Equiv.Perm.mem_support.1 hi
+    simpa [eq_comm] using Equiv.Perm.mem_supportFinset_iff.1 hi
   alphaRight_eq_alphaLeft := by simp
   isPositiveCrossing_start := by simp [HeegaardRegionSystem.isPositiveCrossing_iff]
   betaNext_alphaNext := by simp

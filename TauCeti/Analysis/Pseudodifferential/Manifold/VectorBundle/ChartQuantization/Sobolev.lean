@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Chart quantizations between vector bundles on the Sobolev scale
@@ -58,6 +59,8 @@ on smooth sections. This is the bundle form of the chart quantization
   classical symbols, when the data defining `H^r(M; E)` form a chart partition and `ρ₀ᵢ`, `χ₀ᵢ`
   equal `1` on the cutoff supports read in the base sets of `sᵢ`, `s'ᵢ`, it is the extension of
   the sum of the chart quantizations.
+* `TauCeti.comp_sectionChartSobolevQuantization_comp_eq_smul_integral`: an integral formula for
+  the scalar entries of symbols passes to their chart quantizations between vector bundles.
 * `TauCeti.sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization`: raising the order of
   the symbols is following the quantization by an inclusion of Sobolev spaces.
 * `TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`,
@@ -80,7 +83,7 @@ public section
 
 noncomputable section
 
-open Bundle Finset Set TopologicalSpace OpenPartialHomeomorph
+open Bundle Finset Set TopologicalSpace OpenPartialHomeomorph MeasureTheory
 open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace
 
 namespace TauCeti
@@ -151,6 +154,66 @@ theorem sectionChartSobolevQuantization_def (T : γ → Symbol n V W m)
         sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
           (b.coord k).toContinuousLinearMap r :=
   (rfl)
+
+/-! ### Integrals of symbols -/
+
+/-- **Integrals pass through the chart quantization between bundles entry by entry.** Let `Aᵢ`
+and `Tᵢ(τ)`, for `τ` in a measure space, be symbols of order `m` with values in `V →L[ℂ] W` and
+compact spatial support, `w` a real weight and `a` a real constant. Suppose that for every chart
+`i` and every scalar entry `ℓ ∘ · ∘ v` the operators `w(τ) Op(ℓ ∘ Tᵢ(τ) ∘ v)` are integrable and
+`Op(ℓ ∘ Aᵢ ∘ v) = a ∫ w(τ) Op(ℓ ∘ Tᵢ(τ) ∘ v) dτ`. Then for bounded operators
+`P : H^{r - m}(M; F) → G` and `Q : G' → H^r(M; E)` the chart quantizations between the bundles
+satisfy
+
+`P Op(A) Q = a ∫ w(τ) P Op(T(τ)) Q dτ`,
+
+a Bochner integral of operators `G' → G`. This is the bundle form of
+`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`, for operators on functions. -/
+theorem comp_sectionChartSobolevQuantization_comp_eq_smul_integral {α : Type*}
+    [MeasurableSpace α] {η : Measure α} {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace G] [NormedAddCommGroup G'] [NormedSpace ℂ G']
+    {A : γ → Symbol n V W m} {hA : ∀ i, (A i).HasCompactSpatialSupport}
+    {T : α → γ → Symbol n V W m} {hT : ∀ τ i, (T τ i).HasCompactSpatialSupport} {a : ℝ}
+    {w : α → ℝ} (r : ℝ)
+    (hint : ∀ i (ℓ : W →L[ℂ] ℂ) (v : V), Integrable (fun τ ↦ w τ •
+      ((T τ i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hT τ i).map _) r) η)
+    (heq : ∀ i (ℓ : W →L[ℂ] ℂ) (v : V),
+      ((A i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hA i).map _) r =
+        a • ∫ τ, w τ • ((T τ i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hT τ i).map _) r ∂η)
+    (P : sectionChartSobolevSpace he' φ t' χ hχ b' (r - m) →L[ℂ] G)
+    (Q : G' →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b r) :
+    P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
+        A hA r ∘L Q =
+      a • ∫ τ, w τ • (P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀
+        s ρ₀ hρ₀ s' χ₀ hχ₀ (T τ) (hT τ) r ∘L Q) ∂η := by
+  -- Both sides are sums over the charts and the entries of the pullbacks through `θᵢ`, the
+  -- operators of the scalar entries and the readings through `ψ₀ᵢ`.
+  simp only [sectionChartSobolevQuantization_def, ContinuousLinearMap.finsetSum_comp,
+    ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.comp_assoc, Finset.smul_sum]
+  -- The pullbacks, the readings, `P` and `Q` are fixed, so they commute with the integrals.
+  have hint' (i : γ) (l : μ) (k : ι) := (hint i (b'.coord l).toContinuousLinearMap (b k)
+    ).clm_comp_comp (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
+      ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m))
+    (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
+      (b.coord k).toContinuousLinearMap r ∘L Q)
+  have hcomp (i : γ) (l : μ) (k : ι) := ContinuousLinearMap.integral_comp_comp
+    (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
+      ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m))
+    (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
+      (b.coord k).toContinuousLinearMap r ∘L Q) (hint i (b'.coord l).toContinuousLinearMap (b k))
+  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.comp_assoc] at hint' hcomp
+  -- Integrate summand by summand.
+  rw [integral_finsetSum univ fun i _ ↦ integrable_finsetSum univ fun l _ ↦
+      integrable_finsetSum univ fun k _ ↦ hint' i l k, Finset.smul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum univ fun l _ ↦ integrable_finsetSum univ fun k _ ↦ hint' i l k,
+    Finset.smul_sum]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [integral_finsetSum univ fun k _ ↦ hint' i l k, Finset.smul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [hcomp, heq]
+  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp]
 
 /-! ### Smooth sections -/
 
@@ -242,6 +305,23 @@ theorem sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension
     sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (Submodule.sum_mem _ fun i _ ↦
       (c i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (hc i) (s i)
         (s' i) (θ i) (ψ₀ i) (hθ i) (hψ₀ i) (a i)) hψ hρψ le_rfl u, LinearMap.sum_apply]
+
+/-- **Changing the Sobolev order.** When the data defining `H^r(M; E)` form a chart partition, the
+chart quantization on the Sobolev scale commutes with the inclusions of Sobolev spaces: for
+`r ≤ r'`, quantizing the inclusion in `H^r(M; E)` of an element of `H^{r'}(M; E)` gives the
+inclusion in `H^{r - m}(M; F)` of its quantization in `H^{r' - m}(M; F)`. -/
+theorem sectionChartSobolevQuantization_comp_sectionChartSobolevInclusion
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (T : γ → Symbol n V W m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) {r r' : ℝ} (h : r ≤ r') :
+    sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ T hT
+        r ∘L sectionChartSobolevInclusion he ψ t ρ hρ b h =
+      sectionChartSobolevInclusion he' φ t' χ hχ b' (sub_le_sub_right h m) ∘L
+        sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
+          T hT r' := by
+  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
+  simp [sectionChartSobolevQuantization_toSectionChartSobolevSpace he t hρ b he' φ t' χ hχ b' hc θ
+    ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ hψ hρψ]
 
 end Smooth
 
