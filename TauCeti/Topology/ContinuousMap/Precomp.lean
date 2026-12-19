@@ -9,7 +9,10 @@ public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
-# Precomposition with a proper surjection
+# Precomposition with compact lifting
+
+Precomposition with `q : A → B` is inducing whenever every compact subset of `B` is exactly
+the image of a compact subset of `A`. This includes proper continuous surjections.
 
 If `q : A → B` is a proper continuous surjection, then precomposition with `q` embeds the space
 `C(B, X)` of continuous maps, with the compact-open topology, in `C(A, X)`. The reason is that the
@@ -23,6 +26,8 @@ with subspaces of mapping spaces out of the cube.
 
 ## Main declarations
 
+* `ContinuousMap.isInducing_precomp_of_compact_lifting`: exact compact images suffice for
+  precomposition to be inducing, with an arbitrary target space.
 * `ContinuousMap.isInducing_precomp_of_surjective`: precomposition with a proper continuous
   surjection `q : A → B` is inducing, on the compact-open topologies.
 * `ContinuousMap.isEmbedding_precomp_of_surjective`: the same, as an embedding.
@@ -39,24 +44,26 @@ namespace ContinuousMap
 
 variable {A B X : Type*} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace X]
 
+/-- Precomposition is inducing if every compact set is the image of a compact set. -/
+theorem isInducing_precomp_of_compact_lifting (q : C(A, B))
+    (hq : ∀ K : Set B, IsCompact K → ∃ L : Set A, IsCompact L ∧ q '' L = K) :
+    IsInducing (fun f : C(B, X) => f.comp q) := by
+  refine ⟨le_antisymm (continuous_iff_le_induced.mp (continuous_precomp q)) ?_⟩
+  refine le_generateFrom ?_
+  rintro _ ⟨K, hK, U, hU, rfl⟩
+  obtain ⟨L, hL, hLK⟩ := hq K hK
+  refine ⟨_, isOpen_setOfPred_mapsTo hL hU, ?_⟩
+  ext f
+  change MapsTo (f ∘ q) L U ↔ MapsTo f K U
+  rw [← mapsTo_image_iff, hLK]
+
 /-- Precomposition with a proper continuous surjection `q` is inducing for the compact-open
 topologies. -/
 theorem isInducing_precomp_of_surjective (q : C(A, B)) (hq : IsProperMap q)
     (hsurj : Function.Surjective q) :
     IsInducing (fun f : C(B, X) => f.comp q) := by
-  refine ⟨le_antisymm (continuous_iff_le_induced.mp (continuous_precomp q)) ?_⟩
-  refine le_generateFrom ?_
-  rintro _ ⟨K, hK, U, hU, rfl⟩
-  have hpre : IsOpen {g : C(A, X) | MapsTo g (q ⁻¹' K) U} :=
-    isOpen_setOfPred_mapsTo (hq.isCompact_preimage hK) hU
-  refine ⟨_, hpre, ?_⟩
-  ext f
-  constructor
-  · intro h b hb
-    obtain ⟨a, rfl⟩ := hsurj b
-    exact h hb
-  · intro h a ha
-    exact h ha
+  exact isInducing_precomp_of_compact_lifting q fun K hK ↦
+    ⟨q ⁻¹' K, hq.isCompact_preimage hK, image_preimage_eq K hsurj⟩
 
 /-- Precomposition with a proper continuous surjection `q` is an embedding. -/
 theorem isEmbedding_precomp_of_surjective (q : C(A, B)) (hq : IsProperMap q)
