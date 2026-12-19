@@ -68,6 +68,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 open Finsupp (linearCombination)
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -108,6 +109,11 @@ theorem IsGaussianFieldLaw.covariance_eval (h : IsGaussianFieldLaw m K μ) (s t 
     cov[fun x : D → ℝ ↦ x s, fun x ↦ x t; μ] = K s t :=
   (isGaussianFieldLaw_iff.mp h).2.2.2 s t
 
+/-- The coordinates of a Gaussian field law have finite moments of every finite order. -/
+theorem IsGaussianFieldLaw.memLp_eval (h : IsGaussianFieldLaw m K μ) (t : D) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun x : D → ℝ ↦ x t) p μ :=
+  (h.isGaussianProcess.hasGaussianLaw_eval t).memLp hp
+
 namespace IsGaussianFieldLaw
 
 /-- Finite linear combinations of the coordinates have a Gaussian law under a Gaussian field
@@ -124,8 +130,7 @@ theorem hasLaw_linearCombination (h : IsGaussianFieldLaw m K μ) (a : D →₀ �
     HasLaw (fun x ↦ linearCombination ℝ x a) (gaussianReal (linearCombination ℝ m a)
       (a.sum fun s c ↦ a.sum fun t d ↦ c * d * K s t).toNNReal) μ := by
   have := h.isProbabilityMeasure
-  have hL (t : D) : MemLp (fun x : D → ℝ ↦ x t) 2 μ :=
-    (h.isGaussianProcess.hasGaussianLaw_eval t).memLp_two
+  have hL (t : D) : MemLp (fun x : D → ℝ ↦ x t) 2 μ := h.memLp_eval t ENNReal.ofNat_ne_top
   have hG := h.hasGaussianLaw_linearCombination a
   convert hG.hasLaw_gaussianReal using 3
   · simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul]
@@ -154,7 +159,7 @@ theorem IsGaussianFieldLaw.posSemidef (h : IsGaussianFieldLaw m K μ) :
     (Matrix.of K).PosSemidef := by
   have := h.isProbabilityMeasure
   have hZ : IsSecondOrderField (fun t (x : D → ℝ) ↦ x t) μ :=
-    isSecondOrderField_iff.mpr fun t ↦ (h.isGaussianProcess.hasGaussianLaw_eval t).memLp_two
+    isSecondOrderField_iff.mpr fun t ↦ h.memLp_eval t ENNReal.ofNat_ne_top
   have hK : (fun s t ↦ cov[fun x : D → ℝ ↦ x s, fun x ↦ x t; μ]) = K :=
     funext₂ h.covariance_eval
   rw [← hK]

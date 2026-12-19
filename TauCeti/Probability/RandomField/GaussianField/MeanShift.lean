@@ -93,8 +93,7 @@ theorem tilted (h : IsGaussianFieldLaw m K μ) {ψ : (D → ℝ) → ℝ}
     (hψ : ∀ a : D →₀ ℝ, HasGaussianLaw (fun x ↦ (linearCombination ℝ x a, ψ x)) μ) :
     IsGaussianFieldLaw (fun t ↦ m t + cov[fun x : D → ℝ ↦ x t, ψ; μ]) K (μ.tilted ψ) := by
   have := h.isProbabilityMeasure
-  have hL (t : D) : MemLp (fun x : D → ℝ ↦ x t) 2 μ :=
-    (h.isGaussianProcess.hasGaussianLaw_eval t).memLp_two
+  have hL (t : D) : MemLp (fun x : D → ℝ ↦ x t) 2 μ := h.memLp_eval t ENNReal.ofNat_ne_top
   -- Compare the tilted measure with the Gaussian field law with the asserted mean.
   have hν := isGaussianFieldLaw_gaussianFieldLaw
     (fun t ↦ m t + cov[fun x : D → ℝ ↦ x t, ψ; μ]) h.posSemidef
@@ -158,7 +157,7 @@ private theorem exists_Lp_eq_sub (h : IsGaussianFieldLaw m K μ) :
     ∃ w : D → Lp ℝ 2 μ, (∀ t, w t =ᵐ[μ] fun x ↦ x t - m t) ∧ ∀ s t, ⟪w s, w t⟫ = K s t := by
   have := h.isProbabilityMeasure
   have hX (t : D) : MemLp (fun x : D → ℝ ↦ x t - m t) 2 μ :=
-    (h.isGaussianProcess.hasGaussianLaw_eval t).memLp_two.sub (memLp_const _)
+    (h.memLp_eval t ENNReal.ofNat_ne_top).sub (memLp_const _)
   refine ⟨fun t ↦ (hX t).toLp _, fun t ↦ (hX t).coeFn_toLp, fun s t ↦ ?_⟩
   rw [← h.covariance_eval, covariance, h.integral_eval, h.integral_eval, L2.inner_def]
   refine integral_congr_ae ?_
@@ -206,7 +205,7 @@ private theorem integral_eq_zero_of_mem (h : IsGaussianFieldLaw m K μ) {w : D �
     rintro _ ⟨t, rfl⟩
     rw [SetLike.mem_coe, mem_orthogonal_singleton_iff_inner_right, L2.inner_const_one,
       integral_congr_ae (hw t), integral_sub
-        (h.isGaussianProcess.hasGaussianLaw_eval t).integrable (integrable_const _),
+        ((h.memLp_eval t ENNReal.ofNat_ne_top).integrable one_le_two) (integrable_const _),
       h.integral_eval]
     simp
   rw [← L2.inner_const_one (𝕜 := ℝ)]
@@ -233,7 +232,8 @@ private theorem exists_eq_tilted {E : Type*} [SeminormedAddCommGroup E] [InnerPr
   let ψ : S := (InnerProductSpace.toDual ℝ S).symm (φ.comp S.subtypeL)
   have hψ (f : Lp ℝ 2 μ₀) (hf : f ∈ S) : ⟪f, (ψ : Lp ℝ 2 μ₀)⟫ = φ f := by
     rw [real_inner_comm]
-    exact InnerProductSpace.toDual_symm_apply (x := ⟨f, hf⟩) (y := φ.comp S.subtypeL)
+    calc ⟪(ψ : Lp ℝ 2 μ₀), f⟫ = ⟪ψ, (⟨f, hf⟩ : S)⟫ := (S.coe_inner ψ ⟨f, hf⟩).symm
+      _ = φ f := InnerProductSpace.toDual_symm_apply (x := ⟨f, hf⟩) (y := φ.comp S.subtypeL)
   have hψ₀ := h₀.integral_eq_zero_of_mem hw ψ.property
   have hwS (a : D →₀ ℝ) : linearCombination ℝ w a ∈ S :=
     le_topologicalClosure _ (Finsupp.mem_span_range_iff_exists_finsupp.2 ⟨a, rfl⟩)
@@ -241,7 +241,8 @@ private theorem exists_eq_tilted {E : Type*} [SeminormedAddCommGroup E] [InnerPr
     simp [Finsupp.linearCombination_apply, Finsupp.sum, hφ]
   have hG := h₀.hasGaussianLaw_prodMk_of_mem hw ψ.property
   refine ⟨ψ, ‖(ψ : Lp ℝ 2 μ₀)‖₊, ?_, ?_, ?_, fun a ↦ ?_⟩
-  · calc ‖ψ‖ = ‖φ.comp S.subtypeL‖ := LinearIsometryEquiv.norm_map _ _
+  · rw [coe_nnNorm, Submodule.norm_coe]
+    calc ‖ψ‖ = ‖φ.comp S.subtypeL‖ := LinearIsometryEquiv.norm_map _ _
       _ ≤ ‖φ‖ := (φ.opNorm_comp_le _).trans
         (mul_le_of_le_one_right (norm_nonneg _) S.norm_subtypeL_le)
       _ ≤ M := hφM
@@ -263,7 +264,7 @@ private theorem exists_eq_tilted {E : Type*} [SeminormedAddCommGroup E] [InnerPr
     convert h₀.tilted hG using 1
     ext t
     simp [hcov]
-  · rw [← hφa, ← hψ _ (hwS a), ← hnorm, mul_comm]
+  · rw [← hφa, ← hψ _ (hwS a), ← hnorm, mul_comm, coe_nnNorm]
     exact norm_inner_le_norm _ _
 
 end IsGaussianFieldLaw
@@ -290,7 +291,8 @@ theorem IsGaussianFieldLaw.exists_eq_withDensity_exp (hH : ∀ s t, RKHS.kernel 
     (by simpa only [conj_trivial] using hm)
   -- The standard deviation of `ψ` is exactly the norm of `h`.
   obtain rfl : h' = h := DFunLike.coe_injective (hcoe.trans hh.symm)
-  obtain rfl : σ = ‖h'‖₊ := le_antisymm hσ hh'
+  obtain rfl : σ = ‖h'‖₊ := le_antisymm (by rwa [← NNReal.coe_le_coe, coe_nnNorm])
+    (by rwa [← NNReal.coe_le_coe, coe_nnNorm])
   refine ⟨ψ, hψ, heq.trans ?_⟩
   rw [Measure.tilted, hψ.hasGaussianLaw.integral_exp, hψ.integral_gaussianReal,
     hψ.variance_gaussianReal]
