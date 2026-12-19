@@ -221,31 +221,6 @@ private theorem encard_setOf_blockSetoid (z : ℕ → Bool) (n : ℕ) :
     simp only [mem_ofPred_eq, blockSetoid_iff, mem_singleton_iff]
     grind
 
-/-- An isomorphism of the relations sends a set bit to a set bit: the block `k` is a class of
-`k + 2` elements, and it is sent to a class of the same size. -/
-private theorem eq_true_of_relIso {z z' : ℕ → Bool} (f : ⇑(blockSetoid z) ≃r ⇑(blockSetoid z'))
-    {k : ℕ} (hk : z k = true) : z' k = true := by
-  obtain ⟨n, hn⟩ : ∃ n, block n = k := ⟨blockEquiv ⟨k, 0⟩, by simp [block]⟩
-  have hf : {m | blockSetoid z' (f n) m} = f '' {m | blockSetoid z n m} := by
-    rw [← f.coe_fn_toEquiv, f.toEquiv.image_eq_preimage_symm]
-    ext m
-    simp only [mem_preimage, mem_ofPred_eq, ← f.map_rel_iff, RelIso.coe_fn_toEquiv]
-    exact iff_of_eq (congrArg _ (f.apply_symm_apply m).symm)
-  have h := congrArg encard hf
-  rw [f.injective.encard_image] at h
-  simp only [encard_setOf_blockSetoid, hn, hk, ↓reduceIte] at h
-  split_ifs at h with h'
-  · have : block (f n) = k := by
-      norm_cast at h
-      omega
-    rwa [this] at h'
-  · norm_cast at h
-    omega
-
-private theorem eq_of_relIso {z z' : ℕ → Bool} (f : ⇑(blockSetoid z) ≃r ⇑(blockSetoid z')) :
-    z = z' :=
-  funext fun _ => Bool.eq_iff_iff.2 ⟨eq_true_of_relIso f, eq_true_of_relIso f.symm⟩
-
 /-- **An explicit Cantor family of equivalence relations.** Split `ℕ` into blocks, the block `k`
 with `k + 2` elements. For `z : ℕ → Bool`, this is the configuration on `ℕ` of the graph of the
 equivalence relation whose classes are the blocks `k` with `z k = true` and the singletons of the
@@ -272,14 +247,6 @@ theorem continuous_equivalenceRelationCantorFamily :
       simpa only [eq_true h, true_and, Bool.decide_eq_true] using
         continuous_apply (A := fun _ : ℕ => Bool) (block u)
     · simpa only [eq_false h, false_and, decide_false] using continuous_const (y := false)
-
-/-- Two members of the family are isomorphic only when their parameters are equal. -/
-@[simp]
-theorem isoSetoid_equivalenceRelationCantorFamily_iff {z z' : ℕ → Bool} :
-    isoSetoid Language.graph ℕ (equivalenceRelationCantorFamily z)
-      (equivalenceRelationCantorFamily z') ↔ z = z' :=
-  isoSetoid_toRelationalConfiguration_fromRel_iff.trans
-    ⟨fun ⟨f⟩ => eq_of_relIso f, fun h => h ▸ ⟨RelIso.refl _⟩⟩
 
 /-- Two members of the family whose parameters differ at `k` are not back-and-forth equivalent
 at depth `k + 3`: the block `k` is a class of `k + 2` elements on one side, and no class has
@@ -314,6 +281,14 @@ theorem bfEquivSetoid_omega0_equivalenceRelationCantorFamily_iff {z z' : ℕ →
   ⟨fun h => funext fun _ => by_contra fun hk => not_bfEquivSetoid_equivalenceRelationCantorFamily
     hk (bfEquivSetoid_anti (Ordinal.natCast_lt_omega0 _).le h),
     fun h => h ▸ (bfEquivSetoid _ _ _).refl _⟩
+
+/-- Two members of the family are isomorphic only when their parameters are equal. -/
+@[simp]
+theorem isoSetoid_equivalenceRelationCantorFamily_iff {z z' : ℕ → Bool} :
+    isoSetoid Language.graph ℕ (equivalenceRelationCantorFamily z)
+      (equivalenceRelationCantorFamily z') ↔ z = z' :=
+  ⟨fun h => bfEquivSetoid_omega0_equivalenceRelationCantorFamily_iff.{0}.1
+    (isoSetoid_le_bfEquivSetoid _ h), fun h => h ▸ (isoSetoid _ _).refl _⟩
 
 /-- The models on `ℕ` of `equivalenceRelationSentence` carry a Cantor antichain for isomorphism:
 the family `equivalenceRelationCantorFamily`. -/
