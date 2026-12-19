@@ -91,6 +91,18 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i))
   (a : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ)))
 
+/-- The symbol `ψ B(z)` of a weakly parametric symbol `B` of order `0` cut off by a test function
+`ψ`, viewed with any order `m' ≥ 0`, has compact spatial support. -/
+theorem hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp
+    {U : Opens (CoordinateSpace n)} {R' : Opens ℂ} {d' m' : ℝ} (hm' : (0 + 0 : ℝ) ≤ m')
+    (ψ : 𝓓(U, ℝ)) (B : WeakParameterSymbol n R' ℂ ℂ d' 0) (z : ℂ) :
+    (Symbol.inclusion hm' (((ofSymbol (Symbol.ofSpatial
+      (fun x ↦ ψ x • ContinuousLinearMap.id ℂ ℂ) (ψ.contDiff.smul contDiff_const))).comp
+        B).eval z)).HasCompactSpatialSupport :=
+  (hasCompactSpatialSupport_eval _ ψ.hasCompactSupport.isCompact (fun _ hx ξ r ↦
+    coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport ψ.contDiff _ hx ξ r)
+      _).inclusion hm'
+
 /-- **Balakrishnan integrals of chart quantizations of expansion parametrices are classical.**
 Let `eᵢ` be finitely many charts with cutoffs `θᵢ`, `φ'ᵢ` and `ψᵢ`, and cutoffs `φᵢ` forming a
 partition of unity on `M`. In each chart let `pᵢ` be a symbol of order `d`, parameter-elliptic on
@@ -136,9 +148,8 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
                   ((ψ i).contDiff.smul contDiff_const))).comp
                     (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
                       (-(t : ℂ)⁻¹)))
-              (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ i).hasCompactSupport.isCompact
-                (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-                  (ψ i).contDiff _ hx ξ r) _).inclusion (by linarith)) s ∘L Q) =
+              (fun i ↦ hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp
+                (by linarith) (ψ i) _ _) s ∘L Q) =
           P ∘L (chartSobolevInclusion he φ (by nlinarith : s - m' ≤ s - (0 - d * σ)) ∘L
               chartSobolevQuantization he φ θ φ' (fun i ↦ (c i).toSymbol) hc s -
             chartSobolevInclusion he φ

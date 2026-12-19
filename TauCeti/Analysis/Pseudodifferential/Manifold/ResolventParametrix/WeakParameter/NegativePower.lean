@@ -105,6 +105,8 @@ modulo an operator `L²(M, μ) → H^{s d}(M)` for `s d < min N K`
 * `exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add` in
   the namespace `TauCeti`: it is a right parametrix of `P - z` on the Sobolev scale, with
   remainders bounded uniformly in all `z ≠ 0` whose reciprocals lie in the parameter sets.
+* `TauCeti.integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix`: Balakrishnan's
+  integrand `t ↦ t ^ (-σ) G_{-t}` of these parametrices is integrable on `(0, ∞)` in operator norm.
 * `TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`: the negative
   powers `A^{-σ}`, `0 < σ < 1`, as Balakrishnan's integral of these parametrices over the whole
   half-line.
@@ -729,6 +731,55 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
       (by linarith : d - 1 < d))
   exact ⟨T, hT, S, hS⟩
 
+/-- **Integrability of Balakrishnan's integrand for the parametrix of an expansion.** Let `P` be
+an elliptic classical pseudodifferential operator of order `d ≥ 0` on a compact manifold, `μ` a
+finite measure with a smooth positive density, and suppose that the realization `A` of `P` in
+`L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has compact resolvent. Let
+the charts, cutoffs and expansions `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ` of the chart symbols of `P` be
+as in `exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add`
+in the namespace `TauCeti`, with each parameter set `Rᵢ` containing the open negative real axis.
+Let `0 < σ < 1`.
+
+Then, with `G_z` the resolvent parametrices of the expansions on the Sobolev scale
+(`TauCeti.chartSobolevExpansionResolventParametrix`) read in `L²(M, μ)`, Balakrishnan's integrand
+`t ↦ t ^ (-σ) G_{-t}` is integrable on `(0, ∞)` in operator norm. -/
+theorem integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix
+    (hPe : IsClassicalElliptic d P)
+    (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
+    (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
+    (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1) {a : ι → Symbol n ℂ ℂ d}
+    (ha : ∀ i (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue (a i).coefficient u y = (e i).complexChartCompression (he i)
+        (θ i) (θ i) P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    {R : ι → Opens ℂ} (hRneg : ∀ i, ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R i) {p : ι → Symbol n ℂ ℂ d}
+    (hp : ∀ i, (p i).IsParameterElliptic (R i))
+    (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))) {N K : ℕ} (hN : N ≠ 0)
+    (hK : K ≠ 0) {q : ι → Symbol n ℂ ℂ (d - ((min N K : ℕ) : ℝ))}
+    (hpa : ∀ i, ∀ y ∈ tsupport (ψ i), ∀ ξ, (p i).coefficient (y, ξ) +
+      ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) + (q i).coefficient (y, ξ) =
+        (a i).coefficient (y, ξ))
+    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hd))
+    (h : (chartSobolevRealization hμ he φ hφ P hd).HasCompactResolvent)
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hd).domain,
+      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hd u) (u : Lp ℂ 2 μ)))
+    (hker : (chartSobolevRealization hμ he φ hφ P hd).ker = ⊥) {σ : ℝ} (hσ : 0 < σ)
+    (hσ1 : σ < 1) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • (chartSobolevToLp μ he φ hμ hφ hd ∘L
+      chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N (-t) ∘L
+        ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) (Ioi 0) := by
+  obtain ⟨V, C, hV⟩ :=
+    exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
+      ψ₁ θ (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφ hφψ hψψ₁
+      hψ₁θ ha hp b hN hK hpa hd
+  -- Every spectral parameter `-t`, `t > 0`, has its reciprocal `-t⁻¹` in every `Rᵢ`.
+  exact hPe.integrableOn_rpow_neg_smul_of_sub_smul_eq_add hA h hpos hker hσ hσ1 le_rfl
+    (by linarith : d - 1 ≤ d)
+    (Nat.cast_pos.2 (by omega))
+    (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
+    (fun t ht ↦ neg_ofReal_ne_zero_and_inv_mem (R := fun i ↦ (R i : Set ℂ)) hRneg ht)
+    (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
+    (continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp
+      b N hφ (by linarith : d - 1 < d))
 
 /-- **Negative powers of a positive elliptic operator from the parametrix of an expansion.** Let
 `P` be an elliptic classical pseudodifferential operator of order `d ≥ 0` on a compact manifold,
@@ -780,12 +831,9 @@ theorem exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub
     exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
       ψ₁ θ hP hφ hφψ hψψ₁ hψ₁θ ha hp b hN hK hpa hd
   -- Every spectral parameter `-t`, `t > 0`, has its reciprocal `-t⁻¹` in every `Rᵢ`.
-  have hΛ (t : ℝ) (ht : 0 < t) : -(t : ℂ) ≠ 0 ∧ ∀ i, (-(t : ℂ))⁻¹ ∈ R i := by
-    refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht.ne'), fun i ↦ ?_⟩
-    rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
-    exact hRneg i _ (neg_neg_iff_pos.2 (inv_pos.2 ht))
   exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hker s hσ hσ1 le_rfl
-    (by linarith : d - 1 ≤ d) hsNK (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i}) hΛ
+    (by linarith : d - 1 ≤ d) hsNK (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
+    (fun t ht ↦ neg_ofReal_ne_zero_and_inv_mem (R := fun i ↦ (R i : Set ℂ)) hRneg ht)
     (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
     (continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp
       b N hφ (by linarith : d - 1 < d))
