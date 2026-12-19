@@ -84,14 +84,14 @@ theorem Equidistributes.of_orbit {u : ℝ → G} {x : X} {L : Subgroup G}
     inferInstance, hs, hi, h⟩
 
 /-- Equidistribution gives a homogeneous orbit closure for the image subgroup. -/
-theorem Equidistributes.hasHomogeneousOrbitClosure {u : ℝ → G} {x : X}
-    (h : Equidistributes u x) (hmul : ∀ s t, u (s + t) = u s * u t) :
-    HasHomogeneousOrbitClosure (TauCeti.oneParameterRange u hmul) x := by
+theorem Equidistributes.hasHomogeneousOrbitClosure {u : AddChar ℝ G} {x : X}
+    (h : Equidistributes u x) :
+    HasHomogeneousOrbitClosure (TauCeti.oneParameterRange u) x := by
   obtain ⟨L, hc, hconn, hu, -, he, ν, hν, hs, hi, -⟩ := equidistributes_iff.mp h
   rw [hasHomogeneousOrbitClosure_iff, TauCeti.orbit_oneParameterRange]
   refine ⟨L, ?_, hc, hconn, he, ν, hν, hs, hi⟩
   intro g hg
-  obtain ⟨t, rfl⟩ := (TauCeti.mem_oneParameterRange u hmul).mp hg
+  obtain ⟨t, rfl⟩ := (TauCeti.mem_oneParameterRange u).mp hg
   exact hu t
 
 end TauCeti

@@ -34,7 +34,7 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   {p : ℝ}
 
-variable {G : Type*} [Group G] [MulAction G X] {u : ℝ → G} {x : X}
+variable {G : Type*} [Group G] [MulAction G X] {u : AddChar ℝ G} {x : X}
 
 variable [TopologicalSpace G] [ContinuousSMul G X]
 
@@ -42,9 +42,9 @@ variable [IsTopologicalGroup G]
 
 /-- A periodic trajectory equidistributes on its own orbit. -/
 theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCountableTopology G]
-    (hu : Continuous u) (hmul : ∀ s t, u (s + t) = u s * u t)
+    (hu : Continuous u)
     (hp : 0 < p) (hx : u p • x = x) : Equidistributes u x := by
-  let H := TauCeti.oneParameterRange u hmul
+  let H := TauCeti.oneParameterRange u
   let L := H.topologicalClosure
   set q := fun t ↦ u t • x with hq_def
   have hq : Continuous q := hu.smul continuous_const
@@ -54,8 +54,8 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
     simp only [L, H, Subgroup.topologicalClosure_coe, TauCeti.coe_oneParameterRange]
     exact (isConnected_range hu).closure
   have hmem (t : ℝ) : u t ∈ L :=
-    H.le_topologicalClosure (TauCeti.mem_oneParameterRange_self u hmul t)
-  have hper := periodic_smul_of_return hmul hx
+    H.le_topologicalClosure (TauCeti.mem_oneParameterRange_self u t)
+  have hper := periodic_smul_of_return u hx
   have hc : IsClosed (range q) := (hper.compact_of_continuous hp.ne' hq).isClosed
   have heq : MulAction.orbit L x = range q := by
     refine Set.Subset.antisymm ?_ fun _ ⟨t, ht⟩ ↦ ⟨⟨u t, hmem t⟩, ht⟩
@@ -69,10 +69,10 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
     exact flowEmpiricalMeasure_compl_eq_zero hq.measurable hc.measurableSet Set.Subset.rfl _
   · have hsub : H ≤ (flowEmpiricalMeasure q p).smulStabilizer G := by
       intro g hg
-      obtain ⟨s, rfl⟩ := (TauCeti.mem_oneParameterRange u hmul).mp hg
+      obtain ⟨s, rfl⟩ := (TauCeti.mem_oneParameterRange u).mp hg
       apply Measure.mem_smulStabilizer.mpr
       exact measurePreserving_flowEmpiricalMeasure_of_periodic hq.measurable hper
-        (measurable_const_smul (u s)) (s := s) fun t ↦ smul_smul_of_oneParameter hmul s t x
+        (measurable_const_smul (u s)) (s := s) fun t ↦ smul_smul_of_oneParameter u s t x
     intro l
     simp only [Subgroup.smul_def]
     exact (Measure.mem_smulStabilizer (g := (l : G))).mp

@@ -87,16 +87,16 @@ end DenseOrbit
 namespace TauCeti
 
 variable [BorelSpace X] [SecondCountableTopology X] [ContinuousConstSMul G X]
-  {u : ℝ → G} (hm : ∀ s t, u (s + t) = u s * u t) [IsFiniteMeasure μ]
+  (u : AddChar ℝ G) [IsFiniteMeasure μ]
 
 /-- Under an ergodic one-parameter action, almost every forward trajectory remains
 dense in the support after any starting time. -/
-theorem ae_support_subset_closure_image_Ici [ErgodicSMul (TauCeti.oneParameterRange u hm) X μ] :
+theorem ae_support_subset_closure_image_Ici [ErgodicSMul (TauCeti.oneParameterRange u) X μ] :
     ∀ᵐ y ∂μ, ∀ T : ℝ, μ.support ⊆ closure ((fun t ↦ u t • y) '' Ici T) := by
-  let U := TauCeti.oneParameterRange u hm
+  let U := TauCeti.oneParameterRange u
   have hp : MeasurePreserving (u 1 • ·) μ μ := by
     simpa only [Subgroup.mk_smul] using
-      measurePreserving_smul (⟨u 1, TauCeti.mem_oneParameterRange_self u hm 1⟩ : U) μ
+      measurePreserving_smul (⟨u 1, TauCeti.mem_oneParameterRange_self u 1⟩ : U) μ
   filter_upwards [MeasureTheory.ae_closure_orbit_eq_support U (μ := μ),
     hp.conservative.ae_frequently_mem_of_mem_nhds] with y hd hr
   intro T
@@ -108,7 +108,7 @@ theorem ae_support_subset_closure_image_Ici [ErgodicSMul (TauCeti.oneParameterRa
   have hv' := (continuous_const_smul (u s)).continuousAt hv
   obtain ⟨n, hn, ht⟩ := ((hr _ hv').and_eventually
     (tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop (T - s)))).exists
-  rw [smul_iterate, oneParameter_one_pow u hm] at hn
-  exact ⟨_, hn, s + n, sub_le_iff_le_add'.mp ht, by simp [hm, mul_smul]⟩
+  rw [smul_iterate, ← u.map_nsmul_eq_pow, nsmul_eq_mul, mul_one] at hn
+  exact ⟨_, hn, s + n, sub_le_iff_le_add'.mp ht, by simp [u.map_add_eq_mul, mul_smul]⟩
 
 end TauCeti

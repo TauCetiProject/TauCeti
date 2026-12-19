@@ -23,10 +23,15 @@ Write a similitude in blocks as `γ = (A B; C D)`. Then `γ` lies in the Borel s
 `A` is upper triangular and `C = 0` (`TauCeti.GSp.mem_borel_iff`). There is no condition on `D`,
 because `A Dᵀ` is then a scalar matrix and `D` is lower triangular.
 
+Over any commutative ring, the orbit of the `j`-th basis vector under the Borel subgroup consists
+of the vectors whose coordinate at `j` is a unit and whose coordinates after `j` in flag order
+vanish (`TauCeti.GSp.exists_mem_borel_mulVec_single_eq_iff`).
+
 ## Main definitions
 
 * `TauCeti.GSp.flagRank`: the ranking of `l ⊕ l` by the flag order.
 * `TauCeti.GSp.borel`: the Borel subgroup of `GSp(l ⊕ l, R)`.
+* `TauCeti.GSp.borelDiag`: the diagonal of its elements, a homomorphism to `l ⊕ l → Rˣ`.
 
 ## Main results
 
@@ -34,7 +39,9 @@ because `A Dᵀ` is then a scalar matrix and `D` is lower triangular.
 * `TauCeti.GSp.borel_le_siegelParabolic`, `TauCeti.GSp.borel_le_klingenParabolic`: the Borel
   subgroup lies in the Siegel parabolic and, over a field, in the Klingen parabolic of the first
   basis vector.
-* `TauCeti.GSp.map_mem_borel`, `TauCeti.GSp.comap_borel`: change of ring.
+* `TauCeti.GSp.map_mem_borel`, `TauCeti.GSp.comap_borel`, `TauCeti.GSp.borelDiag_map`: change of
+  ring.
+* `TauCeti.GSp.exists_mem_borel_mulVec_single_eq_iff`: the orbits of the basis vectors.
 * `TauCeti.GSp.inclusion_mulEquivGLSymplectic_mem_borel_iff`: for `l = Fin m`, a symplectic matrix
   lies in the Borel subgroup exactly when it lies in
   `TauCeti.GLSymplecticFin.IsotropicFlag.matrixSubgroup m`.
@@ -167,6 +174,27 @@ theorem borel_le_klingenParabolic {K : Type*} [Field K] {i : l} (hi : IsBot i) :
   · exact flagRank_inl_lt_inl_iff.2 ((hi k).lt_of_ne fun h ↦ hk (congrArg Sum.inl h.symm))
   · exact flagRank_inl_lt_inr i k
 
+variable (l R) in
+/-- The **diagonal** of the elements of the Borel subgroup, as a homomorphism to `l ⊕ l → Rˣ`. It is
+multiplicative because the matrices in the Borel subgroup are triangular. -/
+def borelDiag : borel l R →* (l ⊕ l → Rˣ) :=
+  MulEquiv.piUnits.toMonoidHom.comp <| MonoidHom.toHomUnits
+    { toFun := fun b ↦ (((b : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).diag
+      map_one' := by simp
+      map_mul' := fun b c ↦ (mem_borel_iff_blockTriangular.1 b.property).diag_mul
+        (flagRank_injective l) (mem_borel_iff_blockTriangular.1 c.property) }
+
+/-- The coordinates of `borelDiag l R b` are the diagonal entries of `b`. -/
+@[simp]
+theorem coe_borelDiag_apply (b : borel l R) (j : l ⊕ l) :
+    (borelDiag l R b j : R) = (((b : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) j j := by
+  simp [borelDiag]
+
+/-- The diagonal entries of an element of the Borel subgroup are units. -/
+theorem isUnit_apply_self_of_mem_borel (hM : M ∈ borel l R) (j : l ⊕ l) :
+    IsUnit (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) j j) :=
+  ⟨borelDiag l R ⟨M, hM⟩ j, coe_borelDiag_apply _ j⟩
+
 section Map
 
 variable {S : Type*} [CommRing S]
@@ -184,9 +212,103 @@ theorem comap_borel {f : R →+* S} (hf : Function.Injective f) :
   rw [Subgroup.mem_comap, mem_borel_iff_blockTriangular] at hM
   exact mem_borel_iff_blockTriangular.2 fun i j hij ↦ hf (by simpa using hM hij)
 
+/-- The diagonal commutes with change of ring. -/
+theorem borelDiag_map (f : R →+* S) (b : borel l R) :
+    borelDiag l S ⟨map l f b, map_mem_borel f b.property⟩ =
+      fun j ↦ Units.map f (borelDiag l R b j) := by
+  ext j
+  simp
+
+/-- Let `f : R →+* S` be injective, and let `χ` be a homomorphism from `l ⊕ l → Sˣ` that is trivial
+on the image of `l ⊕ l → Rˣ`. Then `χ` is trivial on the diagonals of the elements of the Borel
+subgroup that come from `GSp(l ⊕ l, R)`. -/
+theorem map_borelDiag_eq_one_of_mem_range {f : R →+* S} (hf : Function.Injective f) {N : Type*}
+    [Monoid N] {χ : (l ⊕ l → Sˣ) →* N} (hχ : ∀ u : l ⊕ l → Rˣ, χ (fun j ↦ Units.map f (u j)) = 1)
+    {b : borel l S} (hb : (b : GSp l S) ∈ (map l f).range) : χ (borelDiag l S b) = 1 := by
+  obtain ⟨b, hbS⟩ := b
+  obtain ⟨b₀, rfl⟩ := hb
+  have hb₀ : b₀ ∈ borel l R := by rwa [← comap_borel hf, Subgroup.mem_comap]
+  rw [borelDiag_map f ⟨b₀, hb₀⟩, hχ]
+
 end Map
 
 end Borel
+
+/-! ### The orbits of the basis vectors -/
+
+section Orbits
+
+variable {l R : Type*} [Fintype l] [LinearOrder l] [CommRing R] {x : l ⊕ l → R}
+
+/-- The vectors with a unit at `inl a` and zeros after it in flag order are reached from the basis
+vector `e_a`, through the matrix `1` with its `a`-th column replaced. -/
+private theorem exists_mem_borel_mulVec_single_inl_eq {a : l} (ha : IsUnit (x (Sum.inl a)))
+    (hx : ∀ i, flagRank l (Sum.inl a) < flagRank l i → x i = 0) :
+    ∃ b ∈ borel l R,
+      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 = x := by
+  have hA : (updateCol 1 a (x ∘ Sum.inl)).IsUpperTriangular := by
+    intro i c (hci : c < i)
+    obtain rfl | hc := eq_or_ne c a
+    · simpa using hx (Sum.inl i) (by simpa using hci)
+    · simp [hc, Matrix.one_apply_ne' hci.ne]
+  have hdet : IsUnit (updateCol 1 a (x ∘ Sum.inl)).det := by
+    rw [det_of_isUpperTriangular hA]
+    simpa [updateCol_apply, Finset.prod_ite_eq'] using ha
+  refine ⟨blockUpperTriangularOf l R (GeneralLinearGroup.mk'' _ hdet) 0 isSymm_zero,
+    mem_borel_iff.2 ⟨by simpa using hA, by simp⟩, ?_⟩
+  rw [mulVec_single_one]
+  ext (i | i)
+  · simp
+  · simpa using (hx (Sum.inr i) (by simp)).symm
+
+/-- The vectors with a unit at `inr a` and zeros after it in flag order are reached from the basis
+vector `f_a`, through `(B⁻¹, B⁻¹ S; 0, Bᵀ)` for the matrix `B`, which is `1` with its `a`-th row
+replaced by the lower half of `x`, and a symmetric `S` whose `a`-th column gives the upper half. -/
+private theorem exists_mem_borel_mulVec_single_inr_eq {a : l} (ha : IsUnit (x (Sum.inr a)))
+    (hx : ∀ i, flagRank l (Sum.inr a) < flagRank l i → x i = 0) :
+    ∃ b ∈ borel l R,
+      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr a) 1 = x := by
+  have hB : (updateRow 1 a (x ∘ Sum.inr)).IsUpperTriangular := by
+    intro i c (hci : c < i)
+    obtain rfl | hi := eq_or_ne i a
+    · simpa using hx (Sum.inr c) (by simpa using hci)
+    · simp [hi, Matrix.one_apply_ne' hci.ne]
+  have hdet : IsUnit (updateRow 1 a (x ∘ Sum.inr)).det := by
+    rw [det_of_isUpperTriangular hB]
+    simpa [updateRow_apply, Finset.prod_ite_eq'] using ha
+  set B : GL l R := GeneralLinearGroup.mk'' _ hdet with hBx
+  have hB' : B⁻¹ ∈ upperTriangularGroup l R := inv_mem (UpperTriangularGroup.mem_iff.2 hB)
+  set s : l → R := (B : Matrix l l R) *ᵥ (x ∘ Sum.inl) with hs
+  set S : Matrix l l R := of fun i j ↦ if j = a then s i else if i = a then s j else 0 with hSs
+  have hS : S.IsSymm := by
+    ext i j
+    simp only [hSs, transpose_apply, of_apply]
+    split_ifs <;> simp_all
+  have hSa : S.col a = s := by ext i; simp [hSs]
+  have hcol : (((B⁻¹ : GL l R) : Matrix l l R) * S).col a = x ∘ Sum.inl := by
+    rw [col_mul_eq_mulVec_col, hSa, hs, mulVec_mulVec, Units.inv_mul, one_mulVec]
+  refine ⟨blockUpperTriangularOf l R B⁻¹ S hS, mem_borel_iff.2
+    ⟨by simpa using UpperTriangularGroup.mem_iff.1 hB', by simp⟩, ?_⟩
+  rw [mulVec_single_one]
+  ext (i | i)
+  · simpa using congrFun hcol i
+  · simp [hBx]
+
+/-- **The orbits of the basis vectors under the Borel subgroup.** The images of the `j`-th basis
+vector under the Borel subgroup are the vectors whose coordinate at `j` is a unit and whose
+coordinates after `j` in flag order vanish. -/
+theorem exists_mem_borel_mulVec_single_eq_iff {j : l ⊕ l} :
+    (∃ b ∈ borel l R, ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single j 1 = x) ↔
+      IsUnit (x j) ∧ ∀ i, flagRank l j < flagRank l i → x i = 0 := by
+  refine ⟨?_, fun ⟨hj, hx⟩ ↦ ?_⟩
+  · rintro ⟨b, hb, rfl⟩
+    rw [mulVec_single_one]
+    exact ⟨isUnit_apply_self_of_mem_borel hb j, fun i hi ↦ mem_borel_iff_blockTriangular.1 hb hi⟩
+  · rcases j with a | a
+    · exact exists_mem_borel_mulVec_single_inl_eq hj hx
+    · exact exists_mem_borel_mulVec_single_inr_eq hj hx
+
+end Orbits
 
 /-! ### Comparison with the isotropic flag subgroup of the symplectic group -/
 
