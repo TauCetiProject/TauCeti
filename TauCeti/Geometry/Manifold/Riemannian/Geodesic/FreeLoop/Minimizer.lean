@@ -75,15 +75,14 @@ private noncomputable def loopLengths (γ₀ : C(Circle, M)) : Set ℝ≥0∞ :=
   freeLoopLength '' pathComponent γ₀
 
 /-- Given a sequence of closed paths of lengths `l n` in a free homotopy class, there is a
-sequence of closed paths in the same class that are `l n`-Lipschitz, joined to the originals in
-the free loop space, and of total variation at most `l n`. -/
+sequence of closed paths in the same class that are `l n`-Lipschitz and joined to the originals in
+the free loop space. -/
 private lemma exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence
     {γ₀ : C(Circle, M)} {l : ℕ → ℝ≥0}
     (p : ℕ → C(I, M)) (hp : ∀ n, p n 0 = p n 1)
     (hplen : ∀ n, eVariationOn (p n) univ = (l n : ℝ≥0∞))
     (hpmem : ∀ n, mkLoop (p n) (hp n) ∈ pathComponent γ₀) :
     ∃ (q : ℕ → C(I, M)) (hq_closed : ∀ n, q n 0 = q n 1),
-      (∀ n, eVariationOn (q n) univ ≤ (l n : ℝ≥0∞)) ∧
       (∀ n, LipschitzOnWith (l n) (q n) univ) ∧
       (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) := by
   have hpfin : ∀ n, eVariationOn (p n) univ < ⊤ := by
@@ -91,23 +90,21 @@ private lemma exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence
     rw [hplen n]
     exact ENNReal.coe_lt_top
   have hq_exists : ∀ n : ℕ, ∃ q : C(I, M), ∃ hq : q 0 = q 1,
-      eVariationOn q univ ≤ (l n : ℝ≥0∞) ∧
       LipschitzOnWith (l n) q univ ∧
       Joined (mkLoop q hq) (mkLoop (p n) (hp n)) := by
     intro n
-    obtain ⟨q, hq, hlen, hlip, hj⟩ :=
+    obtain ⟨q, hq, -, hlip, hj⟩ :=
       exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top (p := p n) (hp n) (hpfin n)
-    refine ⟨q, hq, ?_, ?_, hj⟩
-    · simpa [hplen n] using hlen
-    · have hto : (eVariationOn (p n) univ).toNNReal = l n := by
-        rw [hplen n, ENNReal.toNNReal_coe]
-      simpa [hto] using hlip
-  choose q hq_closed hq_len hq_lip hq_joined using hq_exists
+    refine ⟨q, hq, ?_, hj⟩
+    have hto : (eVariationOn (p n) univ).toNNReal = l n := by
+      rw [hplen n, ENNReal.toNNReal_coe]
+    simpa [hto] using hlip
+  choose q hq_closed hq_lip hq_joined using hq_exists
   have hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀ := by
     intro n
     rw [mem_pathComponent_iff]
     exact (mem_pathComponent_iff.mp (hpmem n)).trans (hq_joined n).symm
-  exact ⟨q, hq_closed, hq_len, hq_lip, hq_mem⟩
+  exact ⟨q, hq_closed, hq_lip, hq_mem⟩
 
 end MinimalLengths
 
@@ -198,8 +195,10 @@ private lemma exists_limit_loop
       (ENNReal.continuous_coe.tendsto L).comp hlφ
     rwa [hof.liminf_eq] at hle
   · have hlip : LipschitzWith L qlim :=
-      lipschitzWith_of_tendsto (F := atTop) (l := fun k => l (φ k)) (q := fun k => q (φ k))
-        hconv hlφ (fun k => lipschitzOnWith_univ.mp (hq_lip (φ k)))
+      lipschitzWith_of_tendsto (F := atTop) (l := fun k => l (φ k))
+        (q := fun k => q (φ k)) (qlim := qlim)
+        (fun x => ((continuous_eval_const x).tendsto qlim).comp hconv) hlφ
+        (Eventually.of_forall fun k => lipschitzOnWith_univ.mp (hq_lip (φ k)))
     exact lipschitzOnWith_univ.mpr hlip
 
 /-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L : ℝ≥0` of
@@ -254,7 +253,7 @@ private lemma exists_lipschitz_sequence
   have hlen_nn : ∀ n, eVariationOn (p n) univ = ((v n).toNNReal : ℝ≥0∞) := by
     intro n
     rw [hplen n, ENNReal.coe_toNNReal (hv_ne_top n)]
-  obtain ⟨q, hq_closed, -, hq_lip, hq_mem⟩ :=
+  obtain ⟨q, hq_closed, hq_lip, hq_mem⟩ :=
     exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence p hp hlen_nn hpmem
   refine ⟨L, fun n => (v n).toNNReal, q, hq_closed, hl_tendsto, hq_lip, hq_mem, ?_⟩
   intro δ hδmem
