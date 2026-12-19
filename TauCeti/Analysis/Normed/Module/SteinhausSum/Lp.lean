@@ -69,42 +69,60 @@ theorem eLpNorm_sum_circle_smul_eq_ofReal_steinhausMoment {n : ℕ} (x : Fin n �
   rw [steinhausMoment_def]
   exact (ENNReal.ofReal_toReal hm.eLpNorm_lt_top.ne).symm
 
+private theorem eLpNorm_sum_circle_smul_equivFin {ι : Type*} [Fintype ι]
+    (x : ι → X) (p : ℝ) :
+    eLpNorm (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) (ENNReal.ofReal p)
+      (Measure.pi fun _ ↦ ν) =
+      ENNReal.ofReal (steinhausMoment p (fun j ↦ x ((Fintype.equivFin ι).symm j))) := by
+  let e := (Fintype.equivFin ι).symm
+  rw [← eLpNorm_sum_circle_smul_eq_ofReal_steinhausMoment (ν := ν)]
+  have hm := measurePreserving_piCongrLeft (fun _ : ι ↦ ν) e
+  have hc : Continuous (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) := by fun_prop
+  rw [← eLpNorm_comp_measurePreserving hc.aestronglyMeasurable hm]
+  congr 1
+  funext ω
+  simp only [Function.comp_apply]
+  rw [← e.sum_comp]
+  simp only [MeasurableEquiv.piCongrLeft_apply_apply]
+  rfl
+
 /-- A Rademacher bound controls sums with product-circle phases. -/
 theorem RadBound.eLpNorm_sum_le {p : ℝ} {C : ℝ≥0} {s : Set (X →L[ℂ] Y)}
-    (h : RadBound p s C) {n : ℕ} (A : Fin n → X →L[ℂ] Y)
-    (hA : ∀ i, A i ∈ s) (x : Fin n → X) :
-    eLpNorm (fun ω : Fin n → Circle ↦ ∑ i, (ω i : ℂ) • A i (x i)) (ENNReal.ofReal p)
+    (h : RadBound p s C) {ι : Type*} [Fintype ι] (A : ι → X →L[ℂ] Y)
+    (hA : ∀ i, A i ∈ s) (x : ι → X) :
+    eLpNorm (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • A i (x i)) (ENNReal.ofReal p)
       (Measure.pi fun _ ↦ ν) ≤
-      C * eLpNorm (fun ω : Fin n → Circle ↦ ∑ i, (ω i : ℂ) • x i)
+      C * eLpNorm (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i)
         (ENNReal.ofReal p) (Measure.pi fun _ ↦ ν) := by
-  rw [eLpNorm_sum_circle_smul_eq_ofReal_steinhausMoment,
-    eLpNorm_sum_circle_smul_eq_ofReal_steinhausMoment]
+  let e := (Fintype.equivFin ι).symm
+  rw [eLpNorm_sum_circle_smul_equivFin, eLpNorm_sum_circle_smul_equivFin]
   simpa only [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal] using
-    ENNReal.ofReal_le_ofReal (radBound_iff.mp h n A x hA)
+    ENNReal.ofReal_le_ofReal
+      (radBound_iff.mp h _ (fun j ↦ A (e j)) (fun j ↦ x (e j)) (fun j ↦ hA (e j)))
+
+omit [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] in
+private theorem aestronglyMeasurable_sum_circle_smul
+    {ι : Type*} [Fintype ι] [MeasurableSpace S] {σ : Measure S}
+    (g : ι → S → X) (hg : ∀ i, AEStronglyMeasurable (g i) σ) :
+    AEStronglyMeasurable (fun z : S × (ι → Circle) ↦
+      ∑ i, (z.2 i : ℂ) • g i z.1) (σ.prod (Measure.pi fun _ ↦ ν)) := by
+  exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+    (by fun_prop : Continuous (fun ω : ι → Circle ↦ (ω i : ℂ)))
+      |>.aestronglyMeasurable.comp_snd.smul ((hg i).comp_fst)
 
 /-- Rademacher bounds lift to diagonal actions on Bochner functions, with the same
 exponent in the spatial and independent phase variables. No integrability is required. -/
 theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
-    {p : ℝ} {C : ℝ≥0} {s : Set (X →L[ℂ] Y)} (h : RadBound p s C) {n : ℕ}
-    (A : Fin n → X →L[ℂ] Y) (hA : ∀ i, A i ∈ s)
-    (f : Fin n → S → X) (hf : ∀ i, AEStronglyMeasurable (f i) σ) :
-    eLpNorm (fun z : S × (Fin n → Circle) ↦ ∑ i, (z.2 i : ℂ) • A i (f i z.1))
+    {p : ℝ} {C : ℝ≥0} {s : Set (X →L[ℂ] Y)} (h : RadBound p s C) {ι : Type*} [Fintype ι]
+    (A : ι → X →L[ℂ] Y) (hA : ∀ i, A i ∈ s)
+    (f : ι → S → X) (hf : ∀ i, AEStronglyMeasurable (f i) σ) :
+    eLpNorm (fun z : S × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • A i (f i z.1))
       (ENNReal.ofReal p) (σ.prod (Measure.pi fun _ ↦ ν)) ≤
-      C * eLpNorm (fun z : S × (Fin n → Circle) ↦ ∑ i, (z.2 i : ℂ) • f i z.1)
+      C * eLpNorm (fun z : S × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • f i z.1)
         (ENNReal.ofReal p) (σ.prod (Measure.pi fun _ ↦ ν)) := by
-  have hm (g : Fin n → S → Y) (hg : ∀ i, AEStronglyMeasurable (g i) σ) :
-      AEStronglyMeasurable (fun z : S × (Fin n → Circle) ↦
-        ∑ i, (z.2 i : ℂ) • g i z.1) (σ.prod (Measure.pi fun _ ↦ ν)) := by
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (by fun_prop : Continuous (fun ω : Fin n → Circle ↦ (ω i : ℂ)))
-        |>.aestronglyMeasurable.comp_snd.smul ((hg i).comp_fst)
-  have hleft := hm (fun i z ↦ A i (f i z))
+  have hleft := aestronglyMeasurable_sum_circle_smul (ν := ν) (fun i z ↦ A i (f i z))
     (fun i ↦ (A i).continuous.comp_aestronglyMeasurable (hf i))
-  have hright : AEStronglyMeasurable (fun z : S × (Fin n → Circle) ↦
-      ∑ i, (z.2 i : ℂ) • f i z.1) (σ.prod (Measure.pi fun _ ↦ ν)) := by
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (by fun_prop : Continuous (fun ω : Fin n → Circle ↦ (ω i : ℂ)))
-        |>.aestronglyMeasurable.comp_snd.smul ((hf i).comp_fst)
+  have hright := aestronglyMeasurable_sum_circle_smul (ν := ν) f hf
   rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hleft,
     eLpNorm_prod_eq_eLpNorm_eLpNorm hright, ← eLpNorm_const_mul_ennreal hright.eLpNorm_prod_right]
   exact eLpNorm_mono_eNorm_ae hleft.eLpNorm_prod_right
