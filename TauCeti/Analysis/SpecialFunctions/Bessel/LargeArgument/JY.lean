@@ -81,12 +81,6 @@ private theorem sum_pow_mul_hankelCoeff {u : ℂ} (hu : u ^ 2 = -1) (ν z : ℂ)
     congr 1
     exact sum_congr rfl fun k _ ↦ by ring
 
-/-- Euler's formula for the two exponentials `e^{±iω}` of the Hankel expansions. -/
-private theorem cexp_I_mul_and_cexp_neg_I_mul (w : ℂ) :
-    cexp (I * w) = cos w + sin w * I ∧ cexp (-I * w) = cos w - sin w * I := by
-  refine ⟨by rw [mul_comm, exp_mul_I], ?_⟩
-  rw [show -I * w = -w * I by ring, exp_mul_I, cos_neg, sin_neg, neg_mul, sub_eq_add_neg]
-
 /-- The combination of the two Hankel expansions that gives the expansion of `J_ν`. -/
 private theorem besselJ_sub_eq (ν z : ℂ) (N : ℕ) :
     besselJ ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
@@ -100,7 +94,8 @@ private theorem besselJ_sub_eq (ν z : ℂ) (N : ℕ) :
           ∑ k ∈ range N, (-I) ^ k * hankelCoeff ν k / z ^ k)) := by
   have hJ := hankelH1_add_hankelH2 ν z
   rw [sum_pow_mul_hankelCoeff I_sq, sum_pow_mul_hankelCoeff (by rw [neg_sq, I_sq]),
-    (cexp_I_mul_and_cexp_neg_I_mul _).1, (cexp_I_mul_and_cexp_neg_I_mul _).2]
+    mul_comm I, show -I * (z - ν * π / 2 - π / 4) = -(z - ν * π / 2 - π / 4) * I by ring,
+    exp_mul_I, exp_mul_I, cos_neg, sin_neg]
   linear_combination (-(1 : ℂ) / 2) * hJ + (2 / (π * z)) ^ (1 / 2 : ℂ) *
     sin (z - ν * π / 2 - π / 4) *
       (∑ k ∈ range (N / 2), (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)) * I_sq
@@ -118,7 +113,8 @@ private theorem besselY_sub_eq (ν z : ℂ) (N : ℕ) :
           ∑ k ∈ range N, (-I) ^ k * hankelCoeff ν k / z ^ k)) := by
   have hY := hankelH1_sub_hankelH2 ν z
   rw [sum_pow_mul_hankelCoeff I_sq, sum_pow_mul_hankelCoeff (by rw [neg_sq, I_sq]),
-    (cexp_I_mul_and_cexp_neg_I_mul _).1, (cexp_I_mul_and_cexp_neg_I_mul _).2]
+    mul_comm I, show -I * (z - ν * π / 2 - π / 4) = -(z - ν * π / 2 - π / 4) * I by ring,
+    exp_mul_I, exp_mul_I, cos_neg, sin_neg]
   field_simp
   linear_combination (-(1 : ℂ)) * hY
 
