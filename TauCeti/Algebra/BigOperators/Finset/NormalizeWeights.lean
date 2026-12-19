@@ -9,6 +9,9 @@ public import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Weight normalization over a division semiring
+
+Dividing each weight in a finite family by the total gives weights that sum to one when
+the total is nonzero. When the total vanishes, every normalized weight is zero.
 -/
 
 public section
