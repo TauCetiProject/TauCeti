@@ -26,7 +26,7 @@ a `C^m` map `θ_f : R → AddCircle (2π)` (`Diffeomorph.horizontalAngle`): at e
 (`Diffeomorph.horizontalAngle_apply_eq_coe_iff`). So `θ_f` is the angle function of the unit field
 `V_f / |V_f|`. It is the argument of `V_f` read as a complex number
 (`Diffeomorph.horizontalAngle_apply`), which is smooth modulo `2π` away from the origin
-(`Complex.contMDiffAt_coe_arg`).
+(`Complex.puncturedPlaneAngle`).
 
 * **`θ_f` vanishes where `f` is the identity**, since there `V_f = (1, 0)`. So if `f` is the
   identity near the boundary of `R`, then `θ_f` vanishes near the boundary
@@ -98,12 +98,8 @@ noncomputable def horizontalAngle
     (f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d))
     (hmn : m + 1 ≤ n) :
     C^m⟮(𝓡∂ 1).prod (𝓡∂ 1), Icc a b × Icc c d; 𝓘(ℝ), AddCircle (2 * Real.pi)⟯ :=
-  ⟨fun y ↦ (arg (equivRealProdCLM.symm (f.horizontalPushforward hmn y)) : AddCircle (2 * Real.pi)),
-    fun y ↦ ContMDiffAt.comp (f := fun y ↦ equivRealProdCLM.symm (f.horizontalPushforward hmn y)) y
-      (contMDiffAt_coe_arg (equivRealProdCLM.symm.map_ne_zero_iff.2
-        (f.horizontalPushforward_ne_zero hmn y)))
-      (equivRealProdCLM.symm.contDiff.contMDiff.comp
-        (f.horizontalPushforward hmn).contMDiff).contMDiffAt⟩
+  puncturedPlaneAngle.comp ((f.horizontalPushforward hmn).codRestrictOpens (puncturedSpace (ℝ × ℝ))
+    fun y ↦ mem_puncturedSpace.2 (f.horizontalPushforward_ne_zero hmn y))
 
 /-- The angle of `f_* ∂ₓ` at `y` is the argument of the complex number `V₁ + V₂ i`, where
 `(V₁, V₂) = f_* ∂ₓ (y)`. -/
@@ -112,7 +108,8 @@ theorem horizontalAngle_apply
     (hmn : m + 1 ≤ n) (y : Icc a b × Icc c d) :
     f.horizontalAngle hmn y = (arg ((f.horizontalPushforward hmn y).1 +
       (f.horizontalPushforward hmn y).2 * I) : AddCircle (2 * Real.pi)) := by
-  simp only [horizontalAngle, ContMDiffMap.coeFn_mk, equivRealProdCLM_symm_apply]
+  rw [horizontalAngle, ContMDiffMap.comp_apply, puncturedPlaneAngle_apply,
+    coe_codRestrictOpens_apply]
 
 /-- **The angle of `f_* ∂ₓ` is its polar angle**: it is `t` modulo `2π` at `y` exactly when
 `f_* ∂ₓ (y) = r (cos t, sin t)` for some `r > 0`. -/
@@ -127,9 +124,7 @@ theorem horizontalAngle_apply_eq_coe_iff
     exact equivRealProdCLM.symm.map_ne_zero_iff.2 (f.horizontalPushforward_ne_zero hmn y)
   rw [horizontalAngle_apply, coe_arg_eq_coe_iff hne]
   refine exists_congr fun r ↦ and_congr_right fun _ ↦ ?_
-  simp only [Complex.ext_iff, Prod.ext_iff, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im,
-    I_im, mul_one, sub_self, add_zero, add_im, mul_im, zero_add, zero_mul, sub_zero, Prod.smul_fst,
-    Prod.smul_snd, smul_eq_mul, ← ofReal_cos, ← ofReal_sin]
+  simp [Complex.ext_iff, Prod.ext_iff, ← ofReal_cos, ← ofReal_sin]
 
 /-- The angle of `f_* ∂ₓ` vanishes at `y` exactly when `f_* ∂ₓ (y)` is a positive multiple of
 `(1, 0)`. -/
@@ -171,23 +166,14 @@ circle, `m + 1 ≤ n`. -/
 theorem continuous_horizontalAngle (hmn : m + 1 ≤ n) :
     Continuous fun f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯
         (Icc a b × Icc c d) ↦ f.horizontalAngle hmn := by
-  -- The argument modulo `2π`, as a `C^m` map on the punctured plane.
-  let g : C^m⟮𝓘(ℝ, ℝ × ℝ), puncturedSpace (ℝ × ℝ); 𝓘(ℝ), AddCircle (2 * Real.pi)⟯ :=
-    ⟨fun v ↦ (arg (equivRealProdCLM.symm (v : ℝ × ℝ)) : AddCircle (2 * Real.pi)), fun v ↦
-      contMDiffAt_subtype_iff.2 <| (contMDiffAt_coe_arg (equivRealProdCLM.symm.map_ne_zero_iff.2
-        (mem_puncturedSpace.1 v.property))).comp _
-          equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt⟩
-  -- `θ_f` is the superposition of `g` with `f_* ∂ₓ`, which never vanishes.
+  -- `θ_f` is the superposition of the angle on the punctured plane with `f_* ∂ₓ`, which never
+  -- vanishes.
   have hV : ∀ (f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯
       (Icc a b × Icc c d)) y, f.horizontalPushforward hmn y ∈ puncturedSpace (ℝ × ℝ) :=
     fun f y ↦ mem_puncturedSpace.2 (f.horizontalPushforward_ne_zero hmn y)
-  exact ((continuous_comp_codRestrictOpens_manifoldWeakWhitney ((𝓡∂ 1).prod (𝓡∂ 1))
-    (Icc a b × Icc c d) (puncturedSpace (ℝ × ℝ)) g).comp
-      ((continuous_horizontalPushforward hmn).subtype_mk hV)).congr fun f ↦
-        ContMDiffMap.ext fun y ↦ by
-          rw [Function.comp_apply, ContMDiffMap.comp_apply, horizontalAngle_apply]
-          simp only [g, ContMDiffMap.coeFn_mk, coe_codRestrictOpens_apply,
-            equivRealProdCLM_symm_apply]
+  exact (continuous_comp_codRestrictOpens_manifoldWeakWhitney ((𝓡∂ 1).prod (𝓡∂ 1))
+    (Icc a b × Icc c d) (puncturedSpace (ℝ × ℝ)) puncturedPlaneAngle).comp
+      ((continuous_horizontalPushforward hmn).subtype_mk hV)
 
 /-- **Smale's map** on the rectangle `R = [a, b] × [c, d]`: the continuous map sending a `C^n`
 diffeomorphism `f` of `R` equal to the identity near the boundary to the angle of `f_* ∂ₓ`, a `C^m`

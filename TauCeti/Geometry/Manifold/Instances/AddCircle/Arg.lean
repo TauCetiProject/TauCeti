@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Geometry.Manifold.ContMDiffMap
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
@@ -25,8 +27,13 @@ The class `[arg z]` is characterized by the polar form of `z`: for `z ≠ 0`, `[
 when `z = r (cos t + i sin t)` for some `r > 0` (`Complex.coe_arg_eq_coe_iff`).
 
 Read through the coordinates `ℂ ≅ ℝ²`, this is the smooth angle function of the nonzero vectors of
-the plane. For instance, the angle of a nowhere vanishing vector field on a manifold is a smooth map
-into the circle.
+the plane (`Complex.puncturedPlaneAngle`). For instance, the angle of a nowhere vanishing vector
+field on a manifold is a smooth map into the circle.
+
+## Main definitions
+
+* `Complex.puncturedPlaneAngle`: the angle `(v₁, v₂) ↦ [arg (v₁ + v₂ i)]` of a nonzero vector of
+  the plane, a `C^n` map from the punctured plane to `AddCircle (2π)`.
 
 ## Main results
 
@@ -83,5 +90,20 @@ theorem contMDiffAt_coe_arg {z : ℂ} (hz : z ≠ 0) {n : ℕ∞ω} :
   have h : ((arg (-(-w)) : ℝ) : AddCircle (2 * π)) = ((arg (-w) + π : ℝ) : AddCircle (2 * π)) :=
     arg_neg_coe_angle (neg_ne_zero.2 hw)
   rw [Function.comp_apply, ← h, neg_neg]
+
+/-- **The angle of a nonzero vector of the plane**: the `C^n` map sending `(v₁, v₂) ≠ 0` to the
+argument of `v₁ + v₂ i` modulo `2π`, for every `n`. -/
+noncomputable def puncturedPlaneAngle {n : ℕ∞ω} :
+    C^n⟮𝓘(ℝ, ℝ × ℝ), TauCeti.puncturedSpace (ℝ × ℝ); 𝓘(ℝ), AddCircle (2 * π)⟯ :=
+  ⟨fun v ↦ (arg (equivRealProdCLM.symm (v : ℝ × ℝ)) : AddCircle (2 * π)), fun v ↦
+    contMDiffAt_subtype_iff.2 <| (contMDiffAt_coe_arg (equivRealProdCLM.symm.map_ne_zero_iff.2
+      (TauCeti.mem_puncturedSpace.1 v.property))).comp _
+        equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt⟩
+
+/-- The angle of a nonzero vector `(v₁, v₂)` of the plane is the argument of `v₁ + v₂ i`. -/
+theorem puncturedPlaneAngle_apply {n : ℕ∞ω} (v : TauCeti.puncturedSpace (ℝ × ℝ)) :
+    puncturedPlaneAngle (n := n) v =
+      (arg ((v : ℝ × ℝ).1 + (v : ℝ × ℝ).2 * I) : AddCircle (2 * π)) := by
+  simp only [puncturedPlaneAngle, ContMDiffMap.coeFn_mk, equivRealProdCLM_symm_apply]
 
 end Complex
