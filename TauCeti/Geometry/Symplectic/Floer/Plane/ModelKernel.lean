@@ -161,7 +161,7 @@ private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : ‚Ñ
     hamiltonianVectorField_perturbationPullback_mul_norm_sq]
   simp only [Pi.zero_apply]
   rw [hX, hX]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, stdComplexLineImag_snd,
+  simp only [fderiv_fun_const, zero_apply, stdComplexLineImag_snd,
     stdComplexLineReal_snd, zero_mul, mul_zero, ofReal_zero, zero_smul, smul_zero, sub_zero,
     zero_sub, LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply]
   rw [‚Üê Complex.coe_smul]

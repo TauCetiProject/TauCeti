@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Borel
 import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.Algebra.Lie.Weights.Root.String
 public import TauCeti.Algebra.Lie.Weights.Integrality
 
 /-!
@@ -53,6 +54,9 @@ combination of the simple coroots.
 
 * `TauCeti.isHighestWeightVector_iff_forall_rootSpace`: it is enough to check that each *positive
   root space* annihilates `v`, the positive nilradical being spanned by them.
+* `TauCeti.isHighestWeightVector_of_forall_mem_support`: the *simple* root spaces already suffice,
+  since they generate the action of the positive ones
+  (`TauCeti.lie_eq_zero_of_mem_rootSpace_of_forall_mem_support`).
 * `TauCeti.IsHighestWeightVector.unique`: a vector is a highest weight vector for at most one
   weight.
 * `TauCeti.IsHighestWeightVector.map` and `TauCeti.IsHighestWeightVector.congr`: morphisms with
@@ -70,6 +74,9 @@ combination of the simple coroots.
 * `TauCeti.IsDominantIntegral.isIntegralWeight`: every dominant integral weight is integral.
 * `TauCeti.IsHighestWeightVector.isDominantIntegral`: the weight of a highest weight vector in a
   finite-dimensional module is dominant integral.
+* `TauCeti.IsHighestWeightVector.exists_nat_apply_coroot_of_pow_toEnd_eq_zero`: in any module, the
+  weight of a highest weight vector takes a natural value on the coroot of a positive root whose
+  lowering vector has a power annihilating it.
 
 ## Implementation notes
 
@@ -162,6 +169,14 @@ theorem congr (hv : IsHighestWeightVector b lam v) (e : M ≃ₗ⁅K,L⁆ N) :
   hv.map (e : M →ₗ⁅K,L⁆ N) fun h =>
     hv.ne_zero (e.injective (h.trans (map_zero e).symm))
 
+/-- An injective morphism of Lie modules reflects highest weight vectors and their weights. -/
+theorem of_map {f : M →ₗ⁅K,L⁆ N} (hv : IsHighestWeightVector b lam (f v))
+    (hf : Function.Injective f) : IsHighestWeightVector b lam v := by
+  refine isHighestWeightVector_iff.mpr ⟨fun h => hv.ne_zero (by rw [h, map_zero]), fun x => ?_,
+    fun x hx => ?_⟩
+  · exact hf (by rw [f.map_lie, hv.lie_eq_smul x, map_smul])
+  · exact hf (by rw [f.map_lie, hv.lie_eq_zero_of_mem_positiveNilradical hx, map_zero])
+
 /-- **Highest weight vectors lift along a surjection out of a completely reducible module.** If
 the Lie submodules of `M` form a complemented lattice, every highest weight vector of `N` is the
 image, under a surjective morphism `f : M → N`, of a highest weight vector of `M` of the same
@@ -208,15 +223,9 @@ end IsHighestWeightVector
 of the ambient module: both defining conditions are read off the ambient bracket. -/
 @[simp]
 theorem isHighestWeightVector_coe_iff {lam : Dual K H} {P : LieSubmodule K L M} {w : P} :
-    IsHighestWeightVector b lam (w : M) ↔ IsHighestWeightVector b lam w := by
-  constructor
-  · intro h
-    refine isHighestWeightVector_iff.mpr ⟨fun h0 => h.ne_zero (by simp [h0]), fun x => ?_,
-      fun x hx => ?_⟩
-    · exact Subtype.ext (by simpa using h.lie_eq_smul x)
-    · exact Subtype.ext (by simpa using h.lie_eq_zero_of_mem_positiveNilradical hx)
-  · intro h
-    exact h.map P.incl (by simpa using h.ne_zero)
+    IsHighestWeightVector b lam (w : M) ↔ IsHighestWeightVector b lam w :=
+  ⟨fun h => IsHighestWeightVector.of_map (f := P.incl) h P.injective_incl,
+    fun h => h.map P.incl (by simpa using h.ne_zero)⟩
 
 /-- The generator of the Lie submodule spanned by a highest weight vector is a highest weight
 vector of that submodule, of the same weight. -/
@@ -257,6 +266,37 @@ theorem isHighestWeightVector_iff_forall_rootSpace {lam : Dual K H} {v : M} :
           ∀ x ∈ rootSpace H (α : H → K), ⁅x, v⁆ = 0 :=
   ⟨fun hv => ⟨hv.ne_zero, hv.lie_eq_smul, fun _ hα _ hx => hv.lie_eq_zero_of_mem_rootSpace hα hx⟩,
     fun ⟨hv0, hcartan, hpos⟩ => isHighestWeightVector_of_forall_rootSpace hv0 hcartan hpos⟩
+
+omit [Module K M] [LieModule K L M] in
+/-- **Simple root spaces generate the action of the positive ones.** A vector annihilated by the
+root space of every simple root is annihilated by the root space of every positive root. -/
+theorem lie_eq_zero_of_mem_rootSpace_of_forall_mem_support {v : M}
+    (hv : ∀ i ∈ b.support, ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), ⁅x, v⁆ = 0)
+    {k : H.root} (hk : k ∈ posRoots (IsKilling.rootSystem H) b) :
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), ⁅x, v⁆ = 0 := by
+  refine RootPairing.Base.IsPos.induction_on_add (p := fun k : H.root ↦
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), ⁅x, v⁆ = 0)
+    ((mem_posRoots _ b k).mp hk) hv fun i j k hijk hi hj x hx ↦ ?_
+  have hfun : ⇑(k : Weight K H L) = ⇑(i : Weight K H L) + ⇑(j : Weight K H L) := by
+    ext h
+    simpa using LinearMap.congr_fun hijk h
+  -- `x` is the bracket of a fixed root vector of `αᵢ` with a root vector of the simple root `αⱼ`
+  obtain ⟨a, ha, ha0⟩ := (i : Weight K H L).exists_ne_zero
+  rw [hfun] at hx
+  obtain ⟨c, hc, rfl⟩ := exists_mem_rootSpace_lie_eq (H.isNonZero_coe_root i)
+    (H.isNonZero_coe_root j) (by rw [← hfun]; exact H.isNonZero_coe_root k)
+    (by rw [← hfun]; exact (k : Weight K H L).genWeightSpace_ne_bot) ha ha0 hx
+  rw [lie_lie, hi a ha, hv j hj c hc, lie_zero, lie_zero, sub_zero]
+
+omit [LieModule K L M] in
+/-- **Simple root spaces suffice.** A nonzero `H`-eigenvector annihilated by the root space of
+every simple root is a highest weight vector. -/
+theorem isHighestWeightVector_of_forall_mem_support {lam : Dual K H} {v : M} (hv0 : v ≠ 0)
+    (hcartan : ∀ x : H, ⁅(x : L), v⁆ = lam x • v)
+    (hsimple : ∀ i ∈ b.support, ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), ⁅x, v⁆ = 0) :
+    IsHighestWeightVector b lam v :=
+  isHighestWeightVector_of_forall_rootSpace hv0 hcartan fun _ hk ↦
+    lie_eq_zero_of_mem_rootSpace_of_forall_mem_support hsimple hk
 
 /-! ### The weight exhibited by a highest weight vector -/
 
@@ -391,6 +431,24 @@ theorem IsDominantIntegral.isIntegralWeight {lam : Dual K H}
       map_neg] at hn
     push_cast
     linear_combination -hn
+
+/-! ### Integrality from a nilpotent lowering vector -/
+
+/-- **A highest weight vector annihilated by a power of a lowering vector takes a natural value on
+that coroot.** If `v` is a highest weight vector of weight `lam`, `α` is a positive root and a power
+of a nonzero vector `f` of the root space of `-α` annihilates `v`, then `lam(α^∨)` is a natural
+number. This is `TauCeti.exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero` in the direction of
+`α`, whose root space annihilates `v` because `α` is positive. Unlike
+`TauCeti.IsHighestWeightVector.isDominantIntegral`, this asks for no finite-dimensionality. -/
+theorem IsHighestWeightVector.exists_nat_apply_coroot_of_pow_toEnd_eq_zero {lam : Dual K H}
+    {v : M} (hv : IsHighestWeightVector b lam v) {i : H.root}
+    (hi : i ∈ posRoots (IsKilling.rootSystem H) b) {f : L}
+    (hf : f ∈ rootSpace H ((-(i : Weight K H L) : Weight K H L) : H → K)) (hf0 : f ≠ 0) {k : ℕ}
+    (hk : ((toEnd K L M f) ^ k) v = 0) :
+    ∃ n : ℕ, lam ((IsKilling.rootSystem H).coroot i) = (n : K) := by
+  rw [IsKilling.rootSystem_coroot_apply]
+  exact exists_nat_of_lie_coroot_eq_smul_of_pow_toEnd_eq_zero hv.ne_zero (hv.lie_eq_smul _)
+    (fun _ he ↦ hv.lie_eq_zero_of_mem_rootSpace hi he) hf hf0 hk
 
 /-! ### The weight of a highest weight vector is dominant integral -/
 

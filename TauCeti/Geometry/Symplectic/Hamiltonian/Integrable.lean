@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.RegularValue.Open
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
 public import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated

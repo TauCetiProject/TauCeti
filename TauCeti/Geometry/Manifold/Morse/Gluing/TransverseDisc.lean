@@ -32,6 +32,10 @@ this surjection, followed by a slice chart of `W^u(a)`, is the disc
 side is the same argument for `W^s(b)` and `W^u(x)`, the plane `u = 0`, which is the stable set of
 `x` for the reversed field `-X` (`TauCeti.IsAdaptedPseudoGradient.neg`).
 
+When the transverse set has the complementary dimension, the disc is near the point the whole set:
+read in the split coordinates, the set is a Lipschitz graph over the target of the surjection
+(`TauCeti.exists_forall_norm_splitCoord_sub_le`). This is what makes glued trajectories unique.
+
 ## Main results
 
 * `TauCeti.exists_hasStrictFDerivAt_splitCoord`: a set flattened by a chart and
@@ -39,6 +43,8 @@ side is the same argument for `W^s(b)` and `W^u(x)`, the plane `u = 0`, which is
   contains a disc through that point whose derivative, read in the split coordinates, is a section
   of the surjection. The discs below are the cases of `W^u(a)` against `W^s(x)` and of `W^s(b)`
   against `W^u(x)`.
+* `TauCeti.exists_forall_norm_splitCoord_sub_le`: in complementary dimensions, the transverse set
+  is, in the split coordinates, a Lipschitz graph over the target of the surjection.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
@@ -79,14 +85,11 @@ omit [FiniteDimensional ℝ E] in
 /-- If, on the open coordinate cube of radius `ε` of a Morse chart, membership in `s` is read off
 the chart image by a predicate `P`, then it is read off by `P` on a neighbourhood of each point of
 that cube. -/
-private theorem eventually_iff_of_norm_lt {ε : ℝ} {s : Set M} {P : E → Prop}
+theorem eventually_iff_of_norm_lt {ε : ℝ} {s : Set M} {P : E → Prop}
     (h : ∀ y ∈ φ.toChart.source, ‖φ.coord (φ.toChart y)‖ < ε → (y ∈ s ↔ P (φ.toChart y)))
     {y : M} (hy : y ∈ φ.toChart.source) (hyε : ‖φ.coord (φ.toChart y)‖ < ε) :
     ∀ᶠ z in 𝓝 y, z ∈ s ↔ P (φ.toChart z) := by
-  have hc : ContinuousAt (fun z ↦ ‖φ.coord (φ.toChart z)‖) y :=
-    (φ.continuous_coord.continuousAt.comp (φ.toChart.continuousAt hy)).norm
-  filter_upwards [φ.toChart.open_source.mem_nhds hy, hc.eventually_lt continuousAt_const hyε]
-    with z hz hzε
+  filter_upwards [φ.eventually_mem_source_norm_coord_lt_of_mem hy hyε] with z ⟨hz, hzε⟩
   exact h z hz hzε
 
 end MorseChart
@@ -131,6 +134,47 @@ theorem exists_hasStrictFDerivAt_splitCoord {G : Type*} [NormedAddCommGroup G]
   · simp [hψ0]
   · filter_upwards [hψs] with z hz
     simpa [← φ.splitCoordL_symm_apply] using hz
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- **A transverse set of complementary dimension is a Lipschitz graph in split coordinates.** Let
+`φ` be a Morse chart and `pr` a surjection of the split model onto a finite-dimensional space `G`,
+and let `s₂` be, near a point `y` of the chart, the set where `pr` vanishes on the split
+coordinates. If a set `s₁`, flattened onto `L` by a chart `q` near `y`, meets `s₂` transversally at
+`y` and `dim L ≤ dim G`, then near `y` the split coordinates `Φ` of the points of `s₁` are
+determined by their images under `pr`: `‖Φ w - Φ w'‖ ≤ K ‖pr (Φ w) - pr (Φ w')‖`. -/
+theorem exists_forall_norm_splitCoord_sub_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [FiniteDimensional ℝ G] (φ : MorseChart E f x)
+    {pr : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) →L[ℝ] G}
+    (hpr : Function.Surjective pr) {s₁ s₂ : Set M} {y : M}
+    (hs₂ : ∀ᶠ z in 𝓝 y, z ∈ s₂ ↔ pr (φ.splitCoord (φ.coord (φ.toChart z))) = 0)
+    {L : Submodule ℝ E} {q : OpenPartialHomeomorph M E}
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) (hs₁ : IsSliceChart q (L : Set E) s₁)
+    (hyφ : y ∈ φ.toChart.source) (hyq : y ∈ q.source) (hys₁ : y ∈ s₁) (hys₂ : y ∈ s₂)
+    (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s₁ y) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s₂ y) = ⊤)
+    (hdim : Module.finrank ℝ L ≤ Module.finrank ℝ G) :
+    ∃ K : ℝ, ∃ U ∈ 𝓝 y, ∀ w ∈ s₁ ∩ U, ∀ w' ∈ s₁ ∩ U,
+      ‖φ.splitCoord (φ.coord (φ.toChart w)) - φ.splitCoord (φ.coord (φ.toChart w'))‖ ≤
+        K * ‖pr (φ.splitCoord (φ.coord (φ.toChart w))) -
+          pr (φ.splitCoord (φ.coord (φ.toChart w')))‖ := by
+  -- The surjection `pr`, read in the chart; near `y` its kernel is `s₂`.
+  set π := pr ∘L (φ.splitCoordL : E →L[ℝ] _) with hπ
+  have hπs : π.range = ⊤ :=
+    LinearMap.range_eq_top_of_surjective _ (hpr.comp φ.splitCoordL.surjective)
+  have hs₂' : ∀ᶠ z in 𝓝 y, z ∈ s₂ ↔ π (φ.toChart z) = 0 :=
+    hs₂.mono fun z hz ↦ hz.trans (by simp [π])
+  obtain ⟨K, U, hU, hK⟩ := exists_forall_norm_sub_le_mul_norm_sub_of_span_mtangentConeAt_sup_eq_top
+    (by simp) φ.mem_maximalAtlas hq hs₁ hyφ hyq hys₁ hπs hs₂' hys₂
+    htr hdim
+  set S := φ.splitCoordL.toContinuousLinearMap
+  refine ⟨‖S‖ * K, U, hU, fun w hw w' hw' ↦ ?_⟩
+  have hsub : φ.splitCoord (φ.coord (φ.toChart w)) - φ.splitCoord (φ.coord (φ.toChart w')) =
+      S (φ.toChart w - φ.toChart w') := by
+    simp [S, map_sub, φ.splitCoordL_apply]
+  have hπw (v : M) : π (φ.toChart v) = pr (φ.splitCoord (φ.coord (φ.toChart v))) := by
+    simp [π, φ.splitCoordL_apply]
+  rw [hsub, mul_assoc, ← hπw, ← hπw]
+  exact (S.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hK w hw w' hw') (norm_nonneg _))
 
 variable [CompactSpace M] [T2Space M]
 

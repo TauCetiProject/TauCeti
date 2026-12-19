@@ -48,7 +48,8 @@ The compatibility of `ψ_n` with the Hopf structure of `Λ_R` over a commutative
   `ψ_n ∘ ψ_m = ψ_(nm)`.
 * `TauCeti.stableSymmetricAdams_injective`, `TauCeti.SymmetricFunction.adams_injective`: `ψ_n` is
   injective.
-* `TauCeti.SymmetricFunction.adams_of_stablePsum`: `ψ_n(p_m) = p_(nm)` for `m > 0`.
+* `TauCeti.SymmetricFunction.adams_of_stablePsum`: `ψ_n(p_m) = p_(nm)` for `m > 0`, and
+  `TauCeti.SymmetricFunction.adams_of_stablePsum_one`: `ψ_n(p_1) = p_n`.
 * `TauCeti.SymmetricFunction.map_adams`: `ψ_n` commutes with changing the coefficients.
 
 ## References
@@ -184,6 +185,12 @@ theorem adams_of_stablePsum {m : ℕ} (hm : m ≠ 0) :
     adams R n (of _ m (stablePsum R hm)) =
       of _ (n * m) (stablePsum R (mul_ne_zero (NeZero.ne n) hm)) := by
   rw [adams_of, stableSymmetricAdams_stablePsum]
+
+/-- **`ψ_n(p_1) = p_n`**, the case `m = 1` of `TauCeti.SymmetricFunction.adams_of_stablePsum` with
+the degree `n * 1` written as `n`. -/
+theorem adams_of_stablePsum_one :
+    adams R n (of _ 1 (stablePsum R one_ne_zero)) = of _ n (stablePsum R (NeZero.ne n)) :=
+  ext_specialization fun d => by simp [specialization_of, psum]
 
 /-- **The Adams operation commutes with changing the coefficients.** -/
 @[simp]

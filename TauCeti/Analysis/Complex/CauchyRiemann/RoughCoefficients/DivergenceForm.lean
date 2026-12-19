@@ -449,7 +449,7 @@ theorem IsWeakCRSolution.integral_laplacian_smul_eq (h : IsWeakCRSolution q Ω J
   -- the weak equation tested against `(∂_s ψ) v` and against `(∂_t ψ) Jᵀ v`
   obtain ⟨hP₁, -, -, h₁⟩ := h.integral_crPairing_of_contDiff hc hpq (∂_{(1 : ℂ)} ψ) v
     (contDiff_const (c := ContinuousLinearMap.id ℝ V))
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, map_zero,
+  simp only [fderiv_fun_const, zero_apply, map_zero,
     integral_zero, add_zero] at h₁
   obtain ⟨hP₂, hQ₁, hQ₂, h₂⟩ := h.integral_crPairing_coeff hc hJ hpq (∂_{I} ψ) v
   have hae : ∀ᵐ z, z ∈ Ω → J z * J z = -1 := (ae_restrict_iff' Ω.isOpen.measurableSet).1 hJJ

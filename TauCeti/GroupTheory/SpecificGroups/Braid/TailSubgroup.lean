@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+import Mathlib.Data.List.Intervals
 
 /-!
 # Braids on the upper strands and ascending products of elementary braids
@@ -41,10 +42,17 @@ maps are right multiplications by ascending products; see
   subgroup.
 * `TauCeti.BraidGroup.tailSubgroup_le_centralizer_prodSigmaIco`: the tail subgroup at `b + 1`
   commutes with every ascending product ending below `b`.
+* `TauCeti.BraidGroup.prodSigmaIco_eq_prod_filter_finRange`: the ascending product as a product
+  along a filtered `List.finRange`.
 * `TauCeti.BraidGroup.prodSigmaIco_mul_sigma`: `(σ a ⋯ σ (b - 1)) σ c = σ (c + 1) (σ a ⋯ σ (b - 1))`
   for `a ≤ c` and `c + 2 ≤ b`.
 * `TauCeti.BraidGroup.prodSigmaIco_mul_prodSigmaIco`: the corresponding rule for two ascending
   products.
+* `TauCeti.BraidGroup.sigma_mul_prodSigmaIco`: extending an ascending product on the left.
+* `TauCeti.BraidGroup.commute_map_prodSigmaIco` and
+  `TauCeti.BraidGroup.semiconjBy_map_prodSigmaIco`: an element commuting with, or conjugating down
+  by one index, the images of the elementary braids under a homomorphism does the same to the images
+  of ascending products.
 
 ## References
 
@@ -153,6 +161,47 @@ theorem prodSigmaIco_succ {a b : ℕ} (hab : a ≤ b) (hb : b < n - 1) :
     prodSigmaIco a (b + 1) = prodSigmaIco a b * sigma ⟨b, hb⟩ := by
   rw [prodSigmaIco, dite_eq_left_of_eq_true (eq_true ⟨hab, hb⟩)]
 
+/-- The ascending product `σ a ⋯ σ (b - 1)` as the product along the increasing list of the indices
+of the elementary braids lying in `[a, b)`. -/
+theorem prodSigmaIco_eq_prod_filter_finRange (a b : ℕ) :
+    prodSigmaIco (n := n) a b =
+      (((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).map sigma).prod := by
+  have indices (m : ℕ) :
+      ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m).map Fin.val =
+        List.Ico a (min (n - 1) m) := by
+    have hr : (List.finRange (n - 1)).map Fin.val = List.range (n - 1) := by
+      ext i
+      simp
+    rw [← Nat.zero_max a, ← List.Ico.filter_le, ← List.Ico.filter_lt, List.Ico.zero_bot,
+      ← hr, List.filter_filter, List.filter_map]
+    simp [Function.comp_def]
+  have step (m : ℕ) :
+      ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m + 1) =
+        ((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < m) ++
+          if h : a ≤ m ∧ m < n - 1 then [⟨m, h.2⟩] else [] := by
+    apply List.map_injective_iff.mpr Fin.val_injective
+    rw [List.map_append, indices, indices]
+    split_ifs with h
+    · rw [min_eq_right h.2, min_eq_right h.2.le, List.Ico.succ_top h.1]
+      rfl
+    · rcases le_or_gt (n - 1) m with hm | hm
+      · simp [min_eq_left hm, min_eq_left (Nat.le_succ_of_le hm)]
+      · rw [List.Ico.eq_nil_of_le (by omega), List.Ico.eq_nil_of_le (by omega)]
+        rfl
+  induction b with
+  | zero => simp [prodSigmaIco]
+  | succ b ih =>
+    rw [prodSigmaIco, step, ih]
+    split_ifs <;> simp
+
+/-- A monoid homomorphism sends an ascending braid product to the ordered product of the
+images of the elementary braids with indices in `[a, b)`. -/
+theorem map_prodSigmaIco {M : Type*} [Monoid M] (f : BraidGroup n →* M) (a b : ℕ) :
+    f (prodSigmaIco a b) =
+      (((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).map
+        fun j ↦ f (sigma j)).prod := by
+  simp only [prodSigmaIco_eq_prod_filter_finRange, map_list_prod, List.map_map, Function.comp_def]
+
 /-- An elementary braid two or more steps away from every factor of an ascending product commutes
 with it. -/
 theorem commute_sigma_prodSigmaIco {a b : ℕ} {j : Fin (n - 1)}
@@ -207,6 +256,51 @@ theorem prodSigmaIco_mul_prodSigmaIco {a b c d : ℕ} (hac : a ≤ c) (hdb : d <
     · rw [prodSigmaIco_succ hcd (by omega), prodSigmaIco_succ (by omega) (by omega), ← mul_assoc,
         ih (by omega), mul_assoc, prodSigmaIco_mul_sigma (d := ⟨d + 1, by omega⟩) rfl
           (by simp only; omega) (by simp only; omega) hb, ← mul_assoc]
+
+/-- Extending an ascending product by one index on the left multiplies it on the left by the
+elementary braid at that index: `σ c * (σ (c + 1) ⋯ σ (b - 1)) = σ c ⋯ σ (b - 1)` for `c < b`. -/
+theorem sigma_mul_prodSigmaIco {c : Fin (n - 1)} {b : ℕ} (hcb : (c : ℕ) < b) (hb : b ≤ n - 1) :
+    sigma c * prodSigmaIco ((c : ℕ) + 1) b = prodSigmaIco c b := by
+  induction b, hcb using Nat.le_induction with
+  | base => simp [prodSigmaIco_succ le_rfl c.isLt]
+  | succ b hcb ih =>
+    rw [prodSigmaIco_succ (by omega) (by omega), ← mul_assoc, ih (by omega),
+      prodSigmaIco_succ (by omega) (by omega)]
+
+/-- An element commuting with the images of the elementary braids in the range of an ascending
+product commutes with the image of that product. -/
+theorem commute_map_prodSigmaIco {M : Type*} [Monoid M] (f : BraidGroup n →* M) {x : M}
+    {a b : ℕ} (h : ∀ j : Fin (n - 1), a ≤ j → (j : ℕ) < b → Commute x (f (sigma j))) :
+    Commute x (f (prodSigmaIco a b)) := by
+  induction b with
+  | zero => rw [prodSigmaIco, map_one]; exact Commute.one_right x
+  | succ b ih =>
+    rw [prodSigmaIco]
+    split_ifs with hab
+    · rw [map_mul]
+      exact (ih fun j hj hjb ↦ h j hj (by omega)).mul_right (h _ hab.1 (by simp))
+    · exact ih fun j hj hjb ↦ h j hj (by omega)
+
+/-- If `w` conjugates the image of each elementary braid to the image of the one below it, then it
+conjugates the image of each ascending product to the image of the product one step lower:
+`w * f (σ (a + 1) ⋯ σ b) = f (σ a ⋯ σ (b - 1)) * w`. -/
+theorem semiconjBy_map_prodSigmaIco {M : Type*} [Monoid M] (f : BraidGroup n →* M) {w : M}
+    (h : ∀ i j : Fin (n - 1), (i : ℕ) + 1 = j → SemiconjBy w (f (sigma j)) (f (sigma i)))
+    {a b : ℕ} (hb : b + 1 ≤ n - 1) :
+    SemiconjBy w (f (prodSigmaIco (a + 1) (b + 1))) (f (prodSigmaIco a b)) := by
+  induction b with
+  | zero =>
+    rw [prodSigmaIco_eq_one_of_le (by omega : 0 + 1 ≤ a + 1), prodSigmaIco_eq_one_of_le
+      (Nat.zero_le a), map_one]
+    exact SemiconjBy.one_right w
+  | succ b ih =>
+    rcases Nat.lt_or_ge b a with hba | hab
+    · rw [prodSigmaIco_eq_one_of_le (by omega : b + 1 + 1 ≤ a + 1),
+        prodSigmaIco_eq_one_of_le (by omega : b + 1 ≤ a), map_one]
+      exact SemiconjBy.one_right w
+    · rw [prodSigmaIco_succ (by omega) (by omega : b + 1 < n - 1), prodSigmaIco_succ hab (by omega),
+        map_mul, map_mul]
+      exact (ih (by omega)).mul_right (h _ _ rfl)
 
 end BraidGroup
 

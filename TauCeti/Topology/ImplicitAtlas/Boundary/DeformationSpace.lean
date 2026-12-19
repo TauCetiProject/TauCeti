@@ -31,7 +31,10 @@ This file proves the properties of `∂ₓD` that these complexes use.
   `D_(I,J,B) × E_(B' \ B) → D_(I',J',B')` (`TauCeti.ImplicitAtlas.Core.deformationMap`) sends a
   point into `∂ₓD_(I',J',B')` exactly when the point lies in `∂ₓD_(I,J,B)`
   (`TauCeti.ImplicitAtlasWithBoundary.deformationMap_mem_deformationBoundary_iff`), because the
-  footprint maps satisfy `ψ_J'J⁻¹(∂X_J') = Z_J'J ∩ ∂X_J`.
+  footprint maps satisfy `ψ_J'J⁻¹(∂X_J') = Z_J'J ∩ ∂X_J`. So the comparison map
+  `D_(I,J,B) → D_(I',J',B)` restricts to a continuous equivariant map `∂ₓD_(I,J,B) → ∂ₓD_(I',J',B)`
+  (`TauCeti.ImplicitAtlasWithBoundary.deformationBoundaryMap`), along which the absolute partial
+  complexes have their interval arrows.
 * **It is the deformation space of the boundary atlas.** The restriction of `𝒜` to its boundary
   (`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`) is an implicit atlas of virtual dimension
   `d - 1` on `∂X`, with thickenings `∂X_I`. Its deformation space `D^∂_(I,J,B)` consists of
@@ -111,6 +114,56 @@ theorem deformationMap_mem_deformationBoundary_iff {I I' J J' B B' : Finset A} {
       p ∈ 𝒜.deformationBoundary I hJB := by
   rw [mem_deformationBoundary, mem_deformationBoundary, val_deformationMap_snd_snd]
   exact 𝒜.footprintMap_mem_boundary_iff hJ'J _
+
+variable (𝒜) in
+/-- **The comparison map of physical boundary pieces.** For `I ⊆ I' ⊆ J' ⊆ J ⊆ B`, the comparison
+map `D_(I,J,B) → D_(I',J',B)`, `(e, t, x) ↦ (e, t, ψ_J'J(x))`, with no new obstruction coordinates,
+restricted to a continuous map `∂ₓD_(I,J,B) → ∂ₓD_(I',J',B)`
+(`deformationMap_mem_deformationBoundary_iff`). -/
+def deformationBoundaryMap {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    C(𝒜.deformationBoundary I hJB, 𝒜.deformationBoundary I' (hJ'J.trans hJB)) where
+  toFun p := ⟨𝒜.deformationMap hII' (hII'.trans hI'J') hJ'J hJB subset_rfl p.val 0,
+    (deformationMap_mem_deformationBoundary_iff p.val 0).2 p.property⟩
+  continuous_toFun := (continuous_deformationMap.comp
+    (continuous_subtypeVal.prodMk continuous_const)).subtype_mk _
+
+/-- The comparison map of physical boundary pieces is the comparison map of deformation spaces. -/
+@[simp]
+theorem coe_deformationBoundaryMap_apply {I I' J J' B : Finset A} (hII' : I ⊆ I')
+    (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (p : 𝒜.deformationBoundary I hJB) :
+    (𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB p : 𝒜.deformationSpace I' (hJ'J.trans hJB)) =
+      𝒜.deformationMap hII' (hII'.trans hI'J') hJ'J hJB subset_rfl p.val 0 :=
+  (rfl)
+
+/-- The comparison map of physical boundary pieces is equivariant under `Γ_B`
+(`deformationMap_deformationAction`). -/
+theorem deformationBoundaryMap_smul {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (g : (α : B) → Γ α) (p : 𝒜.deformationBoundary I hJB) :
+    𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB (g • p) =
+      g • 𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB p := by
+  have h := 𝒜.deformationMap_deformationAction (hII' := hII') (hIJ' := hII'.trans hI'J')
+    (hJ'J := hJ'J) (hBB' := subset_rfl) g p.val 0
+  simp only [Pi.zero_apply, map_zero] at h
+  exact Subtype.ext h
+
+/-- The comparison map of the physical boundary piece of an interval with itself is the identity
+(`deformationMap_self`). -/
+@[simp]
+theorem deformationBoundaryMap_self {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B) :
+    𝒜.deformationBoundaryMap subset_rfl hIJ subset_rfl hJB = ContinuousMap.id _ :=
+  ContinuousMap.ext fun p ↦ Subtype.ext (deformationMap_self hIJ p.val 0)
+
+/-- Comparison maps of physical boundary pieces compose (`deformationMap_deformationMap`). -/
+@[simp]
+theorem deformationBoundaryMap_comp_deformationBoundaryMap {I I' I'' J J' J'' B : Finset A}
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hI'I'' : I' ⊆ I'') (hI''J'' : I'' ⊆ J'')
+    (hJ''J' : J'' ⊆ J') (hJB : J ⊆ B) :
+    (𝒜.deformationBoundaryMap hI'I'' hI''J'' hJ''J' (hJ'J.trans hJB)).comp
+        (𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB) =
+      𝒜.deformationBoundaryMap (hII'.trans hI'I'') hI''J'' (hJ''J'.trans hJ'J) hJB :=
+  ContinuousMap.ext fun p ↦
+    Subtype.ext (𝒜.deformationMap_deformationMap _ _ _ subset_rfl p.val 0 0 0 rfl rfl)
 
 /-- **Regular charts of dimension `0` have empty boundary**: the physical boundary piece
 `∂ₓD_(I,J,B)` is empty when the expected dimension `d + m_J` is at most `0`, since `D_(I,J,B)`
