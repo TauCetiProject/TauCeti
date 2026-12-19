@@ -30,8 +30,12 @@ power map.
 ambient point group. For a generator in the kernel,
 `kerGeneratorEquivOfDegreeEq_eq_subgroupCongr_trans` identifies this marking with the
 degree marking after transport of roots of unity.
+`coe_kerGeneratorEquivOfDegreeEq_apply_symm_apply` evaluates the inverse marking on
+any dual kernel point as the kernel pairing in `Fˣ`.
 `kerGeneratorEquivOfDegreeEq_eq_iff` characterizes the marking at level `n` by
-`β(e_n(P, T)) = φ(T)` for every `T ∈ W₁[n]`.
+`β(e_n(P, T)) = φ(T)` for every `T ∈ W₁[n]`. Conversely,
+`weilPairing_kerGeneratorEquivOfDegreeEq_symm` evaluates the pairing of the recovered
+generator with `T` as `β⁻¹(φ(T))` at the same level.
 Precomposing `β` with the power map for a unit `a` modulo `n` scales the recovered
 generator by `a⁻¹`.
 
@@ -199,6 +203,16 @@ theorem kerGeneratorEquivOfDegreeEq_eq_subgroupCongr_trans
   refine Additive.toMul.injective (Subtype.ext ?_)
   simp only [MulEquiv.toAdditive_apply_apply, toMul_ofMul, MulEquiv.subgroupCongr_apply]
 
+/-- The inverse level-`n` marking evaluates the kernel character of `P`.
+Comparing in `Fˣ` removes the transport of roots of unity from the degree to `n`. -/
+@[simp]
+theorem coe_kerGeneratorEquivOfDegreeEq_apply_symm_apply
+    (Q : (Hom.ofIsogeny φ.dual).pointMapHom.ker) :
+    ((φ.kerGeneratorEquivOfDegreeEq hd hn P).symm Q).toMul.val =
+      (φ.kerWeilPairing (by rwa [hd]) ⟨P.val, P.property.1⟩ Q).toMul.val := by
+  subst n
+  rw [kerGeneratorEquivOfDegreeEq_rfl, kerGeneratorEquiv_apply_symm_apply]
+
 /-- At the degree itself the inverse recovers the original kernel generator. -/
 @[simp]
 theorem kerGeneratorEquivOfDegreeEq_symm_rfl (h : (φ.degree : F) ≠ 0)
@@ -232,6 +246,28 @@ theorem kerGeneratorEquivOfDegreeEq_weilPairing
       (@weilPairing _ _ _ W₁ _ _ n (NeZero.of_neZero_natCast F (h := ⟨hn⟩)) hn S T)).val =
       (Hom.ofIsogeny φ).pointMap T :=
   (φ.kerGeneratorEquivOfDegreeEq_eq_iff hd hn P _ hS).mp rfl T
+
+-- The first argument displays the recovered point so that simp can infer φ and β
+-- before the reflexive degree rule simplifies it.
+/-- The generator recovered from `β` pairs with every `n`-torsion point `T` to give
+`β⁻¹(φ(T))`. -/
+@[simp↓]
+theorem weilPairing_kerGeneratorEquivOfDegreeEq_symm
+    (β : Additive (rootsOfUnity n F) ≃+ (Hom.ofIsogeny φ.dual).pointMapHom.ker)
+    (T : Submodule.torsionBy ℤ W₁.Point (n : ℤ)) :
+    @weilPairing _ _ _ W₁ _ _ n (NeZero.of_neZero_natCast F (h := ⟨hn⟩)) hn
+      ⟨((φ.kerGeneratorEquivOfDegreeEq hd hn).symm β).val, by
+        rw [Submodule.mem_torsionBy_iff, natCast_zsmul]
+        exact addOrderOf_dvd_iff_nsmul_eq_zero.mp
+          ((φ.kerGeneratorEquivOfDegreeEq hd hn).symm β).property.2.dvd⟩ T =
+      β.symm ⟨(Hom.ofIsogeny φ).pointMap T, by
+        simpa only [coe_torsionToDualKer] using
+          (φ.torsionToDualKer ⟨T.val, by rw [hd]; exact T.property⟩).property⟩ := by
+  rw [AddEquiv.eq_symm_apply]
+  apply Subtype.ext
+  refine (φ.kerGeneratorEquivOfDegreeEq_eq_iff hd hn _ β ?_).mp
+    (Equiv.apply_symm_apply _ _) T
+  exact Subtype.coe_mk _ _
 
 /-- Scaling the generator at a fixed level precomposes the marking with the inverse power. -/
 theorem kerGeneratorEquivOfDegreeEq_units_nsmul (a : (ZMod n)ˣ)

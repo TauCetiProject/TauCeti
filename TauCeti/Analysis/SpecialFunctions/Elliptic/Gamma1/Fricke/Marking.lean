@@ -119,8 +119,7 @@ theorem coe_quotientMarking_symm_apply
     ((z.quotientMarking N).symm Q).toMul.val =
       ((z.quotientIsogeny N).kerWeilPairing (NeZero.ne _)
         (z.quotientKerGenerator N).val Q).toMul.val := by
-  rw [quotientMarking, kerGeneratorEquivOfDegreeEq_eq_subgroupCongr_trans]
-  simp
+  rw [quotientMarking, coe_kerGeneratorEquivOfDegreeEq_apply_symm_apply]
 
 /-- The defining pairing equation for the quotient marking. The first argument is the
 point of `1/N`, in coordinates with respect to the ordered periods `(z, 1)`. -/
