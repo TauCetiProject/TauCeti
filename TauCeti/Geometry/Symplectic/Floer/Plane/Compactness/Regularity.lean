@@ -99,49 +99,13 @@ omit [I.Boundaryless] [CompactSpace M] in
 /-- Each component `z ↦ K_z(w)` of the perturbation of a PSS plane given by a period-one `C³`
 Hamiltonian is `C³` jointly in the point of the plane and the target point, so its Hamiltonian
 vector field read in the chart at any point of `M` is `C²`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_perturbation (hω : ω.IsNondegenerate)
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_perturbation (hω : ω.IsNondegenerate)
     (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
     (w : ℂ) (α : M) :
     ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
       fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
   hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
     (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- **The energy density of a PSS plane with bounded end action is integrable.** Let `ω` be a
-nondegenerate two-form on `M`, let `K` be the perturbation of a PSS plane `p` with end sign `ε`
-given by a period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, and let `J(z, x)` be structures on the
-tangent spaces of `M` tamed by `ω`. Let `u` be a `C¹` solution of `(du - X_K)^{0,1} = 0` on the
-plane for `J(z, u)` whose end loops along the circles `‖w‖ = exp (2πR)`, each capped by the disc
-`u ∘ endDisc R` of the plane that it bounds, have capped actions converging to `a` as `R → ∞`, with
-`ε a ≤ A`. Then the energy density of `u` is integrable over the plane, with integral at most
-`A + B`. -/
-theorem integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le
-    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
-    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
-        (𝓝 a))
-    (hA : p.endSign * a ≤ A) :
-    Integrable (ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u) ∧
-    ∫ z, ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z ≤ A + B := by
-  -- The energy density is continuous and nonnegative, with energy at most `A + B ≥ 0` by the
-  -- energy identity of a PSS plane.
-  have hXc (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs w
-  have hEb := hω.nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hJt hu
-    hfl ha hA
-  have h := ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ subset_rfl
-    hu.contMDiffOn (hXc 1).continuousOn (hXc Complex.I).continuousOn
-    (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl z)) hEb.1
-    ((setLIntegral_univ _).trans_le hEb.2)
-  rwa [integrableOn_univ, setIntegral_univ] at h
 
 /-- **PSS planes in a closed manifold converge in `C¹` off finitely many bubbling points, to a PSS
 plane.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed symplectic

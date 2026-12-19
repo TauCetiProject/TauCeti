@@ -179,10 +179,8 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
   -- One further subsequence carries a bubble tree at every bubbling point.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree hω
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj isOpen_univ hJ
-    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-      (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs 1).contMDiffAt) α)
-    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-      (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I).contMDiffAt) α)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_perturbation p hH hHs 1)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_perturbation p hH hHs Complex.I)
     (fun z _ ↦ hJt z)
     (fun D hD _ ↦ (hcst D hD).imp fun _ h ↦ ⟨h.1, h.2.elim fun _ hL ↦ hL.1⟩)
     (fun D hD _ ↦ (hcst D hD).elim fun _ h ↦ h.2.elim fun L hL ↦ ⟨L, hL.2⟩)
