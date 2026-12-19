@@ -142,14 +142,6 @@ namespace AlgebraicGeometry.Scheme
 
 open IdealSheafData
 
-/-- A codimension-one point is never a point with two-dimensional local ring. -/
-private theorem coe_ne_of_ringKrullDim_stalk_eq_two (X : Scheme.{u}) {p : X}
-    (hdim : ringKrullDim (X.presheaf.stalk p) = 2) (x : CodimensionOnePoint X) : (x : X) ≠ p := by
-  rintro h
-  have hx := x.property
-  rw [h, TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq hdim] at hx
-  norm_num at hx
-
 variable (X : Scheme.{u}) [IsLocallyNoetherian X] {p : X} [IsRegularLocalRing (X.presheaf.stalk p)]
 
 /-- **The prime divisors of a point blowup.** Let `p` be a closed point of a locally Noetherian
@@ -170,9 +162,9 @@ def pointBlowupCodimensionOnePointEquiv (hp : IsClosed ({p} : Set X))
       hdim).exists.choose
     fun x ↦
       have h := (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
-        (coe_ne_of_ringKrullDim_stalk_eq_two X hdim x)).exists.choose_spec
+        (x.coe_ne_of_ringKrullDim_stalk_ne_one (hdim ▸ by decide))).exists.choose_spec
       ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp
-        (by rw [h]; exact coe_ne_of_ringKrullDim_stalk_eq_two X hdim x)).symm.trans
+        (by rw [h]; exact x.coe_ne_of_ringKrullDim_stalk_ne_one (hdim ▸ by decide))).symm.trans
           ((congrArg coheight h).trans x.property)⟩
   left_inv y := by
     by_cases hy : (X.fromSpecResidueField p).ker.blowupToBase y = p
@@ -181,8 +173,9 @@ def pointBlowupCodimensionOnePointEquiv (hp : IsClosed ({p} : Set X))
         hp hdim).unique (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
           hp hdim).exists.choose_spec hy
     · simp only [hy, dite_false, Option.elim_some]
-      have hx := coe_ne_of_ringKrullDim_stalk_eq_two X hdim
+      have hx := CodimensionOnePoint.coe_ne_of_ringKrullDim_stalk_ne_one
         ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp hy).trans y.property⟩
+        (p := p) (hdim ▸ by decide)
       exact Subtype.ext ((existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
         hx).unique (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
           hx).exists.choose_spec rfl)
@@ -193,7 +186,7 @@ def pointBlowupCodimensionOnePointEquiv (hp : IsClosed ({p} : Set X))
         (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
           hp hdim).exists.choose_spec, dite_true]
     | some x =>
-      have hx := coe_ne_of_ringKrullDim_stalk_eq_two X hdim x
+      have hx := x.coe_ne_of_ringKrullDim_stalk_ne_one (p := p) (hdim ▸ by decide)
       simp only [Option.elim_some,
         (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp hx).exists.choose_spec,
         hx, dite_false]
@@ -219,7 +212,7 @@ theorem pointBlowupCodimensionOnePointEquiv_apply_eq_some_iff (hp : IsClosed ({p
       (X.fromSpecResidueField p).ker.blowupToBase y = x := by
   simp only [pointBlowupCodimensionOnePointEquiv, Equiv.coe_fn_mk]
   split_ifs with hy
-  · simpa [hy] using (coe_ne_of_ringKrullDim_stalk_eq_two X hdim x).symm
+  · simpa [hy] using (x.coe_ne_of_ringKrullDim_stalk_ne_one (hdim ▸ by decide)).symm
   · simp [Subtype.ext_iff]
 
 /-- The codimension-one point of the blowup corresponding to `none` is the generic point of the

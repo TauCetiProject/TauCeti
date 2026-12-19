@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Blowup.Point.CodimensionOne
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Divisor
 import TauCeti.AlgebraicGeometry.Blowup.Point.Multiplicity
 import TauCeti.AlgebraicGeometry.Blowup.Regular
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.RingTheory.DiscreteValuationRing.LocalOrder
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -68,25 +67,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
   [IsIntegral X] [IsNoetherian X]
 
-/-- **Multiplicities over the iso locus.** Along a morphism `g : Y ⟶ X` of integral Noetherian
-schemes, a codimension-one point `y` of `Y` lying over the iso locus of `g` has the same
-multiplicity in the divisor of `π` as its image. -/
-theorem specialFiberMultiplicity_comp_of_mem_isoLocus {Y : Scheme.{u}} [IsIntegral Y]
-    [IsNoetherian Y] (g : Y ⟶ X) (π : R) (y : CodimensionOnePoint Y)
-    (hy : g y ∈ g.isoLocus) :
-    (g ≫ toBase).specialFiberMultiplicity π y = toBase.specialFiberMultiplicity π
-      ⟨g y, (g.coheight_apply_of_mem_isoLocus hy).trans y.property⟩ := by
-  have := g.isIso_stalkMap_of_mem_isoLocus hy
-  have := g.le_isoLocus_iff.mp le_rfl
-  -- The iso locus is a nonempty open subset of the irreducible `X` inside the range of `g`.
-  have : IsDominant g := ⟨(g.isoLocus.isOpen.dense ⟨_, hy⟩).mono fun x hx ↦
-    (g.existsUnique_apply_eq_of_isIso_morphismRestrict _ hx).exists⟩
-  apply Nat.cast_injective (R := ℤ)
-  rw [specialFiberMultiplicity_coe, specialFiberMultiplicity_coe, comp_appTop,
-    CommRingCat.comp_apply, ← g.ord_functionFieldMap_of_isIso_stalkMap]
-  exact congrArg (Y.ord · y)
-    (ConcreteCategory.congr_hom (g.germToFunctionField_functionFieldMap ⊤) _).symm
-
 variable {p : X} [IsRegularLocalRing (X.presheaf.stalk p)]
   [IsIntegral (X.fromSpecResidueField p).ker.blowup]
   [IsNoetherian (X.fromSpecResidueField p).ker.blowup]
@@ -129,10 +109,9 @@ theorem natCast_specialFiberMultiplicity_comp_blowupToBase_of_apply_eq [IsLocall
   have key := IdealSheafData.stalkOrder_comap_blowupToBase_subschemeι_genericPoint hp hdim
     (IdealSheafData.ofIdealTop (Ideal.span {g}))
   dsimp only at key hyE
-  rw [← hyE, IdealSheafData.stalkOrder_def, IdealSheafData.stalkOrder_def,
-    IdealSheafData.comap_ofIdealTop, IdealSheafData.stalkIdeal_ofIdealTop,
-    IdealSheafData.stalkIdeal_ofIdealTop, Ideal.map_span, Ideal.map_span, Set.image_singleton,
-    Set.image_singleton, Ideal.map_span, Set.image_singleton] at key
+  rw [← hyE] at key
+  simp only [IdealSheafData.stalkOrder_def, IdealSheafData.comap_ofIdealTop,
+    IdealSheafData.stalkIdeal_ofIdealTop, Ideal.map_span, Set.image_singleton] at key
   have : IsRegularLocalRing ((X.fromSpecResidueField p).ker.blowup.presheaf.stalk y) :=
     IdealSheafData.isRegularLocalRing_stalk_blowup_ker_fromSpecResidueField hdim hy
   have : IsDiscreteValuationRing ((X.fromSpecResidueField p).ker.blowup.presheaf.stalk y) :=
