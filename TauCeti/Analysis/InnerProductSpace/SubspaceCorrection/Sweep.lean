@@ -203,7 +203,7 @@ theorem xzConstant_nonneg (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrth
 section Helpers
 
 /-- Applied to a vector, the defect of the first `i` steps is the sum of the corrections made. -/
-private theorem one_sub_partialSweep_apply (P : Fin n → V →L[𝕜] V) (i : Fin n) (x : V) :
+theorem one_sub_partialSweep_apply (P : Fin n → V →L[𝕜] V) (i : Fin n) (x : V) :
     x - partialSweep P i x = ∑ j ∈ Iio i, P j (partialSweep P j x) := by
   simpa only [sub_apply, one_apply_eq_self, sum_apply, mul_apply_eq_comp] using
     congrArg (fun T : V →L[𝕜] V => T x) (one_sub_partialSweep P i)
