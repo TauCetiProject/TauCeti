@@ -47,10 +47,9 @@ theorem serreBinomialProduct_zero (F G : ℕ → ℍ → ℂ) :
     serreBinomialProduct F G 0 = F 0 * G 0 := by
   simp [serreBinomialProduct]
 
-/-- The Serre derivative with parameter `a + b + 2 * (n : ℂ)` sends the order-`n` binomial
-product jet to the order-`n + 1` jet. The proof uses Mathlib's
-`Derivative.serreDerivative_mul` to differentiate each summand and
-`Finset.sum_choose_succ_mul` to recombine the resulting sums. -/
+/-- If `F` and `G` are Serre jet sequences of respective weights `a` and `b`, and their zeroth
+jets are holomorphic, then the Serre derivative of weight `a + b + 2 * (n : ℂ)` sends their
+order-`n` binomial product to the order-`n + 1` binomial product. -/
 theorem serreBinomialProduct_succ (a b : ℂ) (F G : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
