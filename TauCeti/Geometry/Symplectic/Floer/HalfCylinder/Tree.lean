@@ -185,7 +185,7 @@ theorem exists_pos_forall_exists_isBubbleTree_off_translates_add_Ici
         (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y) +
           ∑ z ∈ Z, m z ≤ E₀ ∧
         ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
-          ∃ η > 0, IsBubbleTree ω (fun _ _ ↦ 0) (fun w ↦ H w.2) J₀ e η
+          ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H w.2) J₀ e η
             (fun n w ↦ u (φ n) (w + (R (φ n), 0))) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
   obtain ⟨δ, hδ, h1⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_translates_add_Ici hω hH
@@ -251,7 +251,7 @@ private def IsTreeLimit (κ E₀ : ℝ) (w : ℕ → ℝ × ℝ → M) (Z : Fins
     (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y) +
       ∑ z ∈ Z, μ z ≤ E₀ ∧
     ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
-      ∃ η > 0, IsBubbleTree ω (fun _ _ ↦ 0) (fun w ↦ H w.2) J₀ e η w (fun _ ↦ 0) (fun _ ↦ 1) z
+      ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H w.2) J₀ e η w (fun _ ↦ 0) (fun _ ↦ 1) z
         (μ z)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
@@ -355,7 +355,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y) +
               ∑ z ∈ Z i, μ i z ≤ E₀ ∧
             (∀ z ∈ Z i, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
-              ∃ η > 0, IsBubbleTree ω (fun _ _ ↦ 0) (fun w ↦ H w.2) J₀ e η
+              ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H w.2) J₀ e η
                 (fun n w ↦ u (φ n) (w + (σ i n, 0))) (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
             TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
             (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
