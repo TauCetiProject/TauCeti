@@ -261,7 +261,7 @@ noncomputable def ContinuousLinearMap.toMatrix'RingHom (𝕜 ι : Type*)
 
 @[simp] theorem ContinuousLinearMap.toMatrix'RingHom_apply {𝕜 ι : Type*}
     [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι] (f : (ι → 𝕜) →L[𝕜] ι → 𝕜) :
-    ContinuousLinearMap.toMatrix'RingHom 𝕜 ι f = LinearMap.toMatrix' f.toLinearMap := rfl
+    ContinuousLinearMap.toMatrix'RingHom 𝕜 ι f = LinearMap.toMatrix' f.toLinearMap := (rfl)
 
 /-- The matrix of the inverse operator is the inverse matrix. -/
 theorem ContinuousLinearMap.toMatrix'_units_inv {𝕜 ι : Type*}
