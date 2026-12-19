@@ -150,6 +150,7 @@ theorem adjSpectrum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
 
 /-- The largest adjacency eigenvalue of the complete bipartite graph `K_{a,b}` (for `a, b ≥ 1`)
 is `√(ab)`. -/
+@[simp]
 theorem largestEigenvalue_completeBipartiteGraph [Nonempty V] [Nonempty W] :
     (completeBipartiteGraph V W).largestEigenvalue =
       √((Fintype.card V : ℝ) * Fintype.card W) := by

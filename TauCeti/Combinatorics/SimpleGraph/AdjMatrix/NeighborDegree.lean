@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
@@ -29,6 +31,7 @@ eigenvalue of Nosal (`SimpleGraph.CliqueFree.largestEigenvalue_le_sqrt`) and of 
 * Z. Stanić, *Inequalities for Graph Eigenvalues*, LMS Lecture Note Series 423, Cambridge
   University Press (2015), proofs of Corollary 2.22, p. 45, and Theorem 2.38, p. 55.
 -/
+
 
 public section
 
@@ -56,5 +59,23 @@ theorem adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le_sum_sq_mul_sum_degree {R
         rw [G.sum_neighborFinset_comm]
         simp_rw [mul_sum]
         exact sum_congr rfl fun v _ ↦ sum_congr rfl fun u _ ↦ Nat.cast_comm _ _
+
+
+/-- The degrees of the neighbours of `v` add up to `2m - n + 1` minus the sum of `d(u) - 1`
+over the vertices `u` outside the closed neighbourhood of `v`. -/
+theorem sum_neighborFinset_degree_add_sum_compl [DecidableEq V] (v : V) :
+    ∑ u ∈ G.neighborFinset v, (G.degree u : ℝ) +
+        ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, ((G.degree u : ℝ) - 1) =
+      2 * #G.edgeFinset - Fintype.card V + 1 := by
+  have hsum : ∑ u, (G.degree u : ℝ) = 2 * #G.edgeFinset := by
+    exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  have hcard : (#(insert v (G.neighborFinset v))ᶜ : ℝ) = Fintype.card V - (G.degree v + 1) := by
+    rw [card_compl, Nat.cast_sub (card_le_univ _),
+      card_insert_of_notMem (G.notMem_neighborFinset_self v), card_neighborFinset_eq_degree,
+      Nat.cast_succ]
+  rw [← sum_add_sum_compl (insert v (G.neighborFinset v)),
+    sum_insert (G.notMem_neighborFinset_self v)] at hsum
+  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one, hcard]
+  linarith
 
 end SimpleGraph
