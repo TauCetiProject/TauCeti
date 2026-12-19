@@ -124,7 +124,7 @@ private theorem exists_jordanDecomposition (g : GeneralLinearGroup K V) :
     apply Commute.units_of_val
     simpa only [hs'_val] using hfs.symm
   refine ⟨⟨s', u'⟩, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
-  · unfold IsSemisimple
+  · rw [isSemisimple_def]
     rw [hs'_val]
     exact hs
   · rw [isUnipotent_def]
@@ -143,7 +143,7 @@ theorem isSemisimple_isUnipotent_unique
     (hs₂ : IsSemisimple s₂) (hu₂ : IsUnipotent u₂) (hc₂ : Commute s₂ u₂)
     (h : s₁ * u₁ = s₂ * u₂) :
     s₁ = s₂ ∧ u₁ = u₂ := by
-  unfold IsSemisimple at hs₁ hs₂
+  rw [isSemisimple_def] at hs₁ hs₂
   have hadd : additiveNilpotentPart s₁ u₁ + (s₁ : End K V) =
       additiveNilpotentPart s₂ u₂ + (s₂ : End K V) := by
     rw [additiveNilpotentPart_add, additiveNilpotentPart_add, h]
@@ -236,7 +236,8 @@ theorem maxGenEigenspace_semisimplePart (g : GeneralLinearGroup K V) (μ : K) :
   have h := Module.End.maxGenEigenspace_mul_of_commute
     ((commute_semisimplePart_unipotentPart g).map (Units.coeHom _))
     (isUnipotent_unipotentPart g).maxGenEigenspace_one_eq_top μ
-  simpa only [← map_mul, semisimplePart_mul_unipotentPart] using h.symm
+  rw [← map_mul, semisimplePart_mul_unipotentPart] at h
+  exact h.symm
 
 /-- The unipotent factor is the product of the inverse semisimple factor with the original
 automorphism. -/

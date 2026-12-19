@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
@@ -104,8 +105,7 @@ standard bases with the standard basis of `m × n → R`. -/
 theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
     toLin (kroneckerHom (g, h)) =
       LinearMap.GeneralLinearGroup.congrLinearEquiv
-        (((Pi.basisFun R m).tensorProduct (Pi.basisFun R n)).equiv (Pi.basisFun R (m × n))
-          (Equiv.refl _))
+        ((Pi.basisFun R m).tensorProduct (Pi.basisFun R n)).equivFun
         (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)) := by
   let b := (Pi.basisFun R m).tensorProduct (Pi.basisFun R n)
   -- Express both factors in standard coordinates to apply the tensor-product matrix formula.
@@ -115,16 +115,17 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
     simpa [b, Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] using
       (Matrix.toLin_kronecker (Pi.basisFun R m) (Pi.basisFun R n)
         (Pi.basisFun R m) (Pi.basisFun R n) (g : Matrix m m R) (h : Matrix n n R)).symm
+  let φ : Module.End R _ := LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)
+  have he := LinearMap.toLin'_toMatrix_comp_equivFun b b φ
+  rw [show φ = _ from ht, LinearMap.toMatrix_toLin] at he
   apply Units.ext
-  refine (Pi.basisFun R (m × n)).ext fun p ↦ ?_
-  -- Convert mulVecLin back to the basis-dependent map to evaluate both sides on basis vectors.
-  rw [coe_toLin, coe_kroneckerHom, ← Matrix.toLin'_apply', ← Matrix.toLin_eq_toLin']
-  simp only [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
-    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.trans_apply, Module.Basis.equiv_symm, Module.Basis.equiv_apply,
-    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, ht]
-  simp only [b, Matrix.toLin_self, map_sum, map_smul, Module.Basis.equiv_apply, Equiv.refl_apply,
-    Equiv.refl_symm]
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨x, rfl⟩ := b.equivFun.surjective v
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.toLin'_apply',
+    coe_toLin, coe_kroneckerHom, LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
+    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv, ht, b]
+    using LinearMap.congr_fun he x
 
 end CommRing
 
