@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-import TauCeti.LinearAlgebra.Matrix.Transpose
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
