@@ -8,6 +8,9 @@ module
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import TauCeti.CategoryTheory.GradedObject
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
@@ -19,10 +22,17 @@ by reindexing via coproducts and by convolution tensor products. In a category w
 coproducts, these coproducts exist for finitely supported objects even when the grading type
 and the fibres of its addition map are infinite.
 
-These results allow convolution of finitely supported graded finite-dimensional vector spaces
-without requiring infinite coproducts in the category of finite-dimensional vector spaces.
+These results allow convolution of finitely supported graded modules with finite (projective)
+components without requiring infinite coproducts in the category of such modules.
 They depend only on the tensor product, not on the choice of associator, and thus also apply
 when the associator is twisted by a cocycle.
+
+Finitely supported graded objects are closed under isomorphisms and, under the corresponding
+existence of zero objects, finite limits or finite colimits in `C`, contain a zero object and are
+closed under subobjects, quotients and finite products in `GradedObject I C`. When `C` is abelian
+they therefore form an abelian full subcategory of the pointwise abelian category, by Mathlib's
+`CategoryTheory.ObjectProperty` closure criterion: for a field `k`, the finitely supported
+`I`-graded finite-dimensional vector spaces are the abelian category `⊕_{i ∈ I} Vec_k`.
 -/
 
 public section
@@ -184,5 +194,59 @@ lemma HasFiniteSupport.hasTensor [HasFiniteCoproducts C] {X Y : GradedObject I C
   (hX.mapBifunctor (curriedTensor C) hY).hasMap _
 
 end Tensor
+
+section Closure
+
+open ZeroObject
+
+/-- Finite support of graded objects is invariant under isomorphism. -/
+instance : ObjectProperty.IsClosedUnderIsomorphisms (C := GradedObject I C) HasFiniteSupport where
+  of_iso e h := (hasFiniteSupport_iff_of_iso e).1 h
+
+/-- The graded object which is zero in every degree is a finitely supported zero object. -/
+instance [HasZeroObject C] [HasZeroMorphisms C] :
+    ObjectProperty.ContainsZero (C := GradedObject I C) HasFiniteSupport where
+  exists_zero := ⟨fun _ ↦ 0, by
+    rw [IsZero.iff_id_eq_zero]
+    funext i
+    exact (isZero_zero C).eq_of_src _ _, by
+    simp [HasFiniteSupport, support, isZero_zero]⟩
+
+/-- A subobject of a finitely supported graded object is finitely supported. -/
+instance [HasZeroMorphisms C] [HasFiniteLimits C] :
+    ObjectProperty.IsClosedUnderSubobjects (C := GradedObject I C) HasFiniteSupport where
+  prop_of_mono f _ hY :=
+    hY.subset fun i hi hYi ↦ hi (hYi.of_mono ((eval i).map f))
+
+/-- A quotient of a finitely supported graded object is finitely supported. -/
+instance [HasZeroMorphisms C] [HasFiniteColimits C] :
+    ObjectProperty.IsClosedUnderQuotients (C := GradedObject I C) HasFiniteSupport where
+  prop_of_epi f _ hX :=
+    hX.subset fun i hi hXi ↦ hi (hXi.of_epi ((eval i).map f))
+
+/-- A binary product of finitely supported graded objects is finitely supported. -/
+instance [HasZeroMorphisms C] [HasFiniteLimits C] :
+    ObjectProperty.IsClosedUnderBinaryProducts (C := GradedObject I C) HasFiniteSupport where
+  limitsOfShape_le := by
+    rintro X ⟨p⟩
+    obtain ⟨s, hs⟩ := (hasFiniteSupport_iff _).1 (p.prop_diag_obj ⟨.left⟩)
+    obtain ⟨t, ht⟩ := (hasFiniteSupport_iff _).1 (p.prop_diag_obj ⟨.right⟩)
+    classical
+    refine (hasFiniteSupport_iff _).2 ⟨s ∪ t, fun i hi ↦ ?_⟩
+    rw [Finset.mem_union, not_or] at hi
+    -- In degree `i` the cone point is a product of two zero objects.
+    have hl := isLimitOfPreserves (eval i) p.isLimit
+    rw [IsZero.iff_id_eq_zero]
+    refine hl.hom_ext fun ⟨j⟩ ↦ ?_
+    cases j
+    · exact (hs i hi.1).eq_of_tgt _ _
+    · exact (ht i hi.2).eq_of_tgt _ _
+
+/-- Finite products of finitely supported graded objects are finitely supported. -/
+instance [HasZeroObject C] [HasZeroMorphisms C] [HasFiniteLimits C] :
+    ObjectProperty.IsClosedUnderFiniteProducts (C := GradedObject I C) HasFiniteSupport :=
+  .mk'
+
+end Closure
 
 end CategoryTheory.GradedObject

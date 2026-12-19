@@ -9,29 +9,47 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Ideal.Colon
+import TauCeti.LinearAlgebra.Exact
 
 /-!
-# Scalar extension of images and powers of submodules
+# Scalar extension of images, products and powers of submodules
+
+For submodules of modules over a commutative algebra, `Submodule.tensorProductMap` compares
+their tensor product over the base ring with the ambient tensor product over the algebra.
+Its range is the bilinear image, using Mathlib's `TensorProduct.mapOfCompatibleSMul`,
+`TensorProduct.mapIncl`, and `TensorProduct.map₂_eq_range_lift_comp_mapIncl`.
 
 Extension of scalars commutes with taking images of submodules under linear maps, and preserves
-powers of submodules of an algebra. The latter applies, in particular, to the homogeneous pieces of
-tensor and exterior algebras, defined as powers of their generators.
+products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
+`Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
+tensor and exterior algebras, defined as powers of their generators. It also commutes with
+multiplication of a submodule by an ideal, extended to the algebra (`Submodule.baseChange_smul`).
+When `A ⊗[R] p → A ⊗[R] M` is injective, `A ⊗[R] p` is isomorphic to the base change
+`p.baseChange A` (`Submodule.baseChangeEquivOfInjective`).
 
 For submodules `p` and `q`, every element of `(p ⊔ q) ⊗[R] M` is the sum of images of elements of
 `p ⊗[R] M` and `q ⊗[R] M` under the maps induced by the inclusions
-(`Submodule.exists_eq_rTensor_inclusion_add`). For an ideal `I` and a submodule `J`, the image of
-`M ⊗[R] (I • J)` in `M ⊗[R] J` is contained in `I • (M ⊗[R] J)`
-(`LinearMap.range_lTensor_inclusion_smul_le`), and likewise on the right
-(`LinearMap.range_rTensor_inclusion_smul_le`).
+(`Submodule.exists_eq_rTensor_inclusion_add`). Equivalences of the factors that preserve the
+underlying vectors do not change the inclusion of `p ⊗[R] q` (`TensorProduct.mapIncl_congr`). For
+an ideal `I` and a submodule `J`, the image of `M ⊗[R] (I • J)` in `M ⊗[R] J` is
+`I • (M ⊗[R] J)` (`LinearMap.range_lTensor_inclusion_smul`), and likewise on the right
+(`LinearMap.range_rTensor_inclusion_smul`).
 
-Multiplication of tensor products of submodules is compatible with multiplication in each
-factor (`Submodule.map₂_tmul_mul_le`). If a scalar extension is finitely generated, some finitely
-generated submodule of the original module already spans that scalar extension
-(`Submodule.exists_fg_baseChange_eq_top`). A linear map of scalar factors carries one scalar
-extension of a submodule into another (`Submodule.map_mem_baseChange`), and for an algebra map
+The product of tensor products of submodules is the tensor product of their products
+(`Submodule.map₂_mk_mul_map₂_mk`). Linear maps `f : A →ₗ[R] B` of scalar factors and
+`g : M →ₗ[R] N` carry `p.baseChange A` into `(p.map g).baseChange B` under `f ⊗ g`
+(`Submodule.map_mem_baseChange`), and for an algebra map
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
 image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `X` spans `M` over
-`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`).
+`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`), and
+consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 ⊗ v` is surjective
+(`LinearMap.surjective_of_one_tmul_mem_range`).
+
+Tensor injectivity of a submodule descends along a surjection under a kernel condition.
+Tensor-kernel elements lift through a smaller submodule if the quotient image inclusion
+stays injective after tensoring.
 -/
 
 public section
@@ -40,67 +58,118 @@ open scoped TensorProduct Pointwise
 
 namespace Submodule
 
-section Congruence
+/-- If the inclusion of the image of `K` in `F ⧸ P` stays injective after tensoring by `M`,
+then every element of `M ⊗[R] K` killed by the inclusion into `F` comes from `M ⊗[R] (K ⊓ P)`.
+The lifted element is also killed by the inclusion into `F`. -/
+theorem exists_lTensor_inclusion_inf_preimage_of_eq_zero {R F M : Type*} [CommRing R]
+    [AddCommGroup F] [Module R F] [AddCommGroup M] [Module R M]
+    (K : Submodule R F) {P : Submodule R F}
+    (hinj : Function.Injective ((K.map P.mkQ).subtype.lTensor M))
+    (z : M ⊗[R] K) (hz : K.subtype.lTensor M z = 0) :
+    ∃ w : M ⊗[R] ↥(K ⊓ P),
+      (Submodule.inclusion (inf_le_left : K ⊓ P ≤ K)).lTensor M w = z ∧
+        (K ⊓ P).subtype.lTensor M w = 0 := by
+  obtain ⟨q, hq, hex, hcomm⟩ := K.exists_exact_codRestrict_mkQ P
+    (f := Submodule.inclusion (inf_le_left : K ⊓ P ≤ K)) fun x ↦ by
+      simp [Submodule.range_inclusion]
+  have hzero : q.lTensor M z = 0 := by
+    apply hinj
+    rw [map_zero, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hcomm,
+      LinearMap.lTensor_comp, LinearMap.comp_apply, hz, map_zero]
+  obtain ⟨w, rfl⟩ := ((_root_.lTensor_exact M hex hq) z).mp hzero
+  refine ⟨w, rfl, ?_⟩
+  rw [← hz, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+    Submodule.subtype_comp_inclusion]
 
-variable {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
+/-- A surjective linear map descends tensor injectivity of a submodule inclusion
+when the restricted map kills the tensor kernel of its inverse image. -/
+theorem _root_.LinearMap.lTensor_subtype_injective_of_surjective
+    {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {F N : Type*} [AddCommGroup F] [Module R F] [AddCommGroup N] [Module R N]
+    (φ : F →ₗ[R] N) (hφ : Function.Surjective φ) (L : Submodule R N)
+    (hmap : ∀ z : M ⊗[R] L.comap φ, (L.comap φ).subtype.lTensor M z = 0 →
+      (φ.submoduleComap L).lTensor M z = 0) :
+    Function.Injective (L.subtype.lTensor M) := by
+  let LF : Submodule R F := L.comap φ
+  let φL := φ.submoduleComap L
+  have hφL : Function.Surjective φL := φ.submoduleComap_surjective_of_surjective L hφ
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective M hφL x
+  have hsq : L.subtype ∘ₗ φL = φ ∘ₗ LF.subtype :=
+    LinearMap.subtype_comp_restrict (fun _ hx ↦ hx)
+  have hz : φ.lTensor M (LF.subtype.lTensor M y) = 0 := by
+    rw [← LinearMap.comp_apply (φ.lTensor M), ← LinearMap.lTensor_comp, ← hsq,
+      LinearMap.lTensor_comp, LinearMap.comp_apply, hx]
+  -- Exactness lifts the image of y into the tensor with the kernel of the surjection.
+  obtain ⟨witness, hw⟩ := ((_root_.lTensor_exact (R := R)
+    (M := ↥(LinearMap.ker φ)) (N := F) (P := N)
+    (f := (LinearMap.ker φ).subtype) (g := φ) M
+    (LinearMap.exact_subtype_ker_map φ) hφ) _).1 hz
+  have hle : LinearMap.ker φ ≤ LF := LinearMap.ker_le_comap φ
+  have hzero : φL ∘ₗ Submodule.inclusion hle = 0 := by
+    ext x; exact congr(($(LinearMap.mem_ker.mp x.property) : N))
+  have hw' : φL.lTensor M ((Submodule.inclusion hle).lTensor M witness) = 0 := by
+    rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hzero]
+    simp
+  -- Subtract the kernel lift before descending to the original element.
+  have hdiff : LF.subtype.lTensor M (y - (Submodule.inclusion hle).lTensor M witness) = 0 := by
+    rw [map_sub, sub_eq_zero, ← hw, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+      Submodule.subtype_comp_inclusion]
+  have := hmap _ hdiff
+  rwa [map_sub, hw', sub_zero] at this
 
-/-- Two endomorphisms agreeing on two submodules have the same twisted co-Leibniz term on
-tensors of elements of those submodules, where an auxiliary twist `τ` acts on the left tensor
-factor before `b` is applied to the right tensor factor. -/
-theorem rTensor_add_lTensor_rTensor_congr
-    {b₁ b₂ τ : A →ₗ[R] A}
-    (P Q : Submodule R A) (hP : ∀ z ∈ P, b₁ z = b₂ z)
-    (hQ : ∀ z ∈ Q, b₁ z = b₂ z) (w : P ⊗[R] Q) :
-    LinearMap.rTensor A b₁ (TensorProduct.mapIncl P Q w) +
-        LinearMap.lTensor A b₁
-          (LinearMap.rTensor A τ (TensorProduct.mapIncl P Q w)) =
-      LinearMap.rTensor A b₂ (TensorProduct.mapIncl P Q w) +
-        LinearMap.lTensor A b₂
-          (LinearMap.rTensor A τ (TensorProduct.mapIncl P Q w)) := by
-  induction w using TensorProduct.inductionOn with
-  | tmul u v =>
-      simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, coe_subtype,
-        LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
-      rw [hP _ u.property, hQ _ v.property]
-  | add u v hu hv =>
-      simp only [map_add]
-      rw [add_add_add_comm, hu, hv, ← add_add_add_comm]
 
-end Congruence
+section TensorProductMap
 
-section Map
+variable {R K V W : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+  [AddCommMonoid V] [Module K V] [Module R V] [IsScalarTower R K V]
+  [AddCommMonoid W] [Module K W] [Module R W] [IsScalarTower R K W]
 
-variable {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+/-- The canonical `R`-linear map from the tensor product of two submodules to the tensor
+product of their ambient modules over a commutative `R`-algebra `K`, with scalars restricted
+to `R` in the codomain. -/
+def tensorProductMap (L : Submodule R V) (M : Submodule R W) :
+    L ⊗[R] M →ₗ[R] V ⊗[K] W :=
+  (TensorProduct.mapOfCompatibleSMul K R R V W).comp (TensorProduct.mapIncl L M)
 
-/-- Extension of scalars commutes with taking the image of a submodule under a linear map. -/
+/-- The tensor map sends a pure submodule tensor to the corresponding ambient tensor. -/
 @[simp]
-theorem baseChange_map (f : M →ₗ[R] N) (p : Submodule R M) :
-    (p.map f).baseChange A = (p.baseChange A).map (f.baseChange A) := by
-  rw [baseChange_eq_span, baseChange_eq_span, map_span, map_coe, map_coe, map_coe,
-    Set.image_image, Set.image_image]
-  simp
+theorem tensorProductMap_tmul (L : Submodule R V) (M : Submodule R W) (x : L) (y : M) :
+    L.tensorProductMap M (x ⊗ₜ[R] y) = (x : V) ⊗ₜ[K] (y : W) := by
+  simp [tensorProductMap, TensorProduct.mapIncl]
 
-/-- Extension of scalars commutes with taking the range of a linear map. -/
+/-- The tensor map has as image the bilinear image of the two submodules. -/
 @[simp]
-theorem _root_.LinearMap.baseChange_range (f : M →ₗ[R] N) :
-    (LinearMap.range f).baseChange A = LinearMap.range (f.baseChange A) := by
-  rw [← map_top, baseChange_map, baseChange_top, map_top]
+theorem range_tensorProductMap (L : Submodule R V) (M : Submodule R W) :
+    LinearMap.range (L.tensorProductMap (K := K) M) =
+      map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M := by
+  have h : TensorProduct.mapOfCompatibleSMul K R R V W =
+      TensorProduct.lift ((TensorProduct.mk K V W).restrictScalars₁₂ R R) := by
+    ext x y
+    simp
+  rw [tensorProductMap, h]
+  exact (TensorProduct.map₂_eq_range_lift_comp_mapIncl _ L M).symm
 
-end Map
+end TensorProductMap
+
+-- Extension of scalars commuting with `Submodule.map` is now Mathlib's `Submodule.baseChange_map`;
+-- TauCeti keeps it a simp lemma, as its own copy was.
+attribute [simp] baseChange_map
 
 section ScalarMap
 
-variable {R M A B : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-  [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+variable {R M N A B : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
 
-/-- A linear map of scalar factors carries the scalar extension of a submodule along `A` into its
-scalar extension along `B`. In particular, a scalar extension along `A` is stable under every
-linear endomorphism of `A`. -/
-theorem map_mem_baseChange (p : Submodule R M) (f : A →ₗ[R] B) {x : A ⊗[R] M}
-    (hx : x ∈ p.baseChange A) : TensorProduct.map f LinearMap.id x ∈ p.baseChange B := by
+/-- Linear maps `f : A →ₗ[R] B` of scalar factors and `g : M →ₗ[R] N` carry, under `f ⊗ g`, the
+scalar extension of a submodule `p` along `A` into the scalar extension of `p.map g` along `B`. In
+particular, a scalar extension along `A` is stable under `f ⊗ id` for every linear endomorphism `f`
+of `A`. -/
+theorem map_mem_baseChange (p : Submodule R M) (f : A →ₗ[R] B) (g : M →ₗ[R] N) {x : A ⊗[R] M}
+    (hx : x ∈ p.baseChange A) : TensorProduct.map f g x ∈ (p.map g).baseChange B := by
   obtain ⟨y, rfl⟩ := hx
-  refine ⟨TensorProduct.map f LinearMap.id y, ?_⟩
+  refine ⟨TensorProduct.map f (g.submoduleMap p) y, ?_⟩
   induction y using TensorProduct.inductionOn with
   | tmul a m => simp
   | add y z hy hz => simp only [map_add, hy, hz]
@@ -122,30 +191,6 @@ theorem span_rTensor_image_span (f : A →ₐ[R] B) (s : Set (A ⊗[R] M)) :
 
 end ScalarMap
 
-section Finiteness
-
-variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-  [AddCommMonoid M] [Module R M]
-
-/-- If a scalar extension is finitely generated, a finitely generated submodule of the original
-module already spans it. No flatness or faithfulness of the scalar extension is required. -/
-theorem exists_fg_baseChange_eq_top [Module.Finite A (A ⊗[R] M)] :
-    ∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤ := by
-  classical
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := A ⊗[R] M)
-  obtain ⟨P, hP, hPs⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
-    (s : Set (A ⊗[R] M)) s.finite_toSet
-  refine ⟨P, Module.Finite.iff_fg.mp hP, top_unique ?_⟩
-  rw [← hs, span_le]
-  intro x hx
-  obtain ⟨y, hy⟩ := hPs hx
-  rw [baseChange, SetLike.mem_coe, LinearMap.mem_range]
-  refine ⟨y, ?_⟩
-  rw [LinearMap.baseChange_eq_lTensor]
-  exact hy
-
-end Finiteness
-
 section Inclusion
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
@@ -165,34 +210,54 @@ theorem exists_eq_rTensor_inclusion_add (p q : Submodule R N) (t : ↥(p ⊔ q) 
     obtain ⟨a₂, b₂, rfl⟩ := h₂
     exact ⟨a₁ + a₂, b₁ + b₂, by rw [map_add, map_add, add_add_add_comm]⟩
 
-/-- The image of `M ⊗[R] (I • J)` in `M ⊗[R] J` is contained in `I • (M ⊗[R] J)`. -/
-theorem _root_.LinearMap.range_lTensor_inclusion_smul_le (I : Ideal R) (J : Submodule R N) :
-    LinearMap.range ((inclusion (smul_le_right : I • J ≤ J)).lTensor M) ≤
+/-- The image of `M ⊗[R] (I • J)` in `M ⊗[R] J` is `I • (M ⊗[R] J)`. -/
+@[simp]
+theorem _root_.LinearMap.range_lTensor_inclusion_smul (I : Ideal R) (J : Submodule R N) :
+    LinearMap.range ((inclusion (smul_le_right : I • J ≤ J)).lTensor M) =
       (I • ⊤ : Submodule R (M ⊗[R] J)) := by
-  rintro _ ⟨u, rfl⟩
-  induction u using TensorProduct.inductionOn with
-  | add u v hu hv => rw [map_add]; exact add_mem hu hv
-  | tmul m y =>
-    -- In `J`, the element `y` of `I • J` lies in `I • ⊤`, since `I • J` is the image of `I • ⊤`.
-    have hy : (y : N) ∈ (I • ⊤ : Submodule R J).map J.subtype := by
-      rw [map_smul'', map_top, range_subtype]
-      exact y.property
-    obtain ⟨z, hz, hzy⟩ := hy
-    have hz' : inclusion smul_le_right y = z := Subtype.ext hzy.symm
-    rw [LinearMap.lTensor_tmul, hz']
-    have := mem_map_of_mem (f := TensorProduct.mk R M J m) hz
-    rw [map_smul''] at this
-    exact smul_mono le_rfl le_top this
+  refine le_antisymm ?_ (smul_le.mpr ?_)
+  · rintro _ ⟨u, rfl⟩
+    induction u using TensorProduct.inductionOn with
+    | add u v hu hv => rw [map_add]; exact add_mem hu hv
+    | tmul m y =>
+      -- In `J`, the element `y` of `I • J` lies in `I • ⊤`, since `I • J` is the image of `I • ⊤`.
+      have hy : (y : N) ∈ (I • ⊤ : Submodule R J).map J.subtype := by
+        rw [map_smul'', map_top, range_subtype]
+        exact y.property
+      obtain ⟨z, hz, hzy⟩ := hy
+      have hz' : inclusion smul_le_right y = z := Subtype.ext hzy.symm
+      rw [LinearMap.lTensor_tmul, hz']
+      have := mem_map_of_mem (f := TensorProduct.mk R M J m) hz
+      rw [map_smul''] at this
+      exact smul_mono le_rfl le_top this
+  · rintro r hr t -
+    induction t using TensorProduct.inductionOn with
+    | add t u ht hu => rw [smul_add]; exact add_mem ht hu
+    | tmul m y =>
+      -- `r • (m ⊗ y) = m ⊗ (r • y)`, and `r • y` lies in `I • J`.
+      refine ⟨m ⊗ₜ ⟨r • (y : N), smul_mem_smul hr y.property⟩, ?_⟩
+      rw [LinearMap.lTensor_tmul, ← TensorProduct.tmul_smul]
+      exact congrArg (m ⊗ₜ[R] ·) (by ext; simp)
 
-/-- The image of `(I • J) ⊗[R] M` in `J ⊗[R] M` is contained in `I • (J ⊗[R] M)`. -/
-theorem _root_.LinearMap.range_rTensor_inclusion_smul_le (I : Ideal R) (J : Submodule R N) :
-    LinearMap.range ((inclusion (smul_le_right : I • J ≤ J)).rTensor M) ≤
+/-- The image of `(I • J) ⊗[R] M` in `J ⊗[R] M` is `I • (J ⊗[R] M)`. -/
+@[simp]
+theorem _root_.LinearMap.range_rTensor_inclusion_smul (I : Ideal R) (J : Submodule R N) :
+    LinearMap.range ((inclusion (smul_le_right : I • J ≤ J)).rTensor M) =
       (I • ⊤ : Submodule R (J ⊗[R] M)) := by
-  rintro _ ⟨u, rfl⟩
   -- Transport the left-hand statement along the symmetry of the tensor product.
-  rw [← (TensorProduct.comm R M _).apply_symm_apply u, LinearMap.rTensor_comm]
-  exact smul_top_le_comap_smul_top I (TensorProduct.comm R M J).toLinearMap
-    (LinearMap.range_lTensor_inclusion_smul_le I J ⟨_, rfl⟩)
+  rw [← LinearMap.comm_comp_lTensor_comp_comm_eq]
+  simp [LinearMap.range_comp]
+
+/-- Linear equivalences `p ≃ p'` and `q ≃ q'` of submodules that preserve the underlying vectors,
+such as the transports `LinearEquiv.ofEq` along equalities of submodules, do not change the
+inclusion of `p ⊗ q` into `M ⊗ N`. -/
+theorem _root_.TensorProduct.mapIncl_congr {p p' : Submodule R M} {q q' : Submodule R N}
+    (e₁ : p ≃ₗ[R] p') (e₂ : q ≃ₗ[R] q') (h₁ : ∀ v, (e₁ v : M) = v) (h₂ : ∀ w, (e₂ w : N) = w)
+    (x : p ⊗[R] q) :
+    TensorProduct.mapIncl p' q' (TensorProduct.congr e₁ e₂ x) = TensorProduct.mapIncl p q x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a b => simp [h₁, h₂]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Inclusion
 
@@ -201,28 +266,42 @@ section Multiplication
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
   [Algebra R A] [Algebra R B]
 
-/-- Products of tensor products of submodules lie in the tensor product of their products. -/
-theorem map₂_tmul_mul_le (P S : Submodule R A) (Q T : Submodule R B) :
-    map₂ (TensorProduct.mk R A B) P Q * map₂ (TensorProduct.mk R A B) S T ≤
+/-- The product of tensor products of submodules is the tensor product of their products. -/
+theorem map₂_mk_mul_map₂_mk (P S : Submodule R A) (Q T : Submodule R B) :
+    map₂ (TensorProduct.mk R A B) P Q * map₂ (TensorProduct.mk R A B) S T =
       map₂ (TensorProduct.mk R A B) (P * S) (Q * T) := by
-  apply mul_le.mpr
-  intro x hx y hy
-  rw [← TensorProduct.range_mapIncl] at hx hy
-  obtain ⟨a, rfl⟩ := hx
-  obtain ⟨b, rfl⟩ := hy
-  induction a with
-  | tmul p q =>
-    induction b with
-    | tmul s t =>
-      simpa using apply_mem_map₂ (TensorProduct.mk R A B)
-        (mul_mem_mul p.property s.property) (mul_mem_mul q.property t.property)
-    | add b c hb hc => simpa [mul_add] using Submodule.add_mem _ hb hc
-  | add a c ha hc => simpa [add_mul] using Submodule.add_mem _ ha hc
+  refine le_antisymm (mul_le.mpr fun x hx y hy ↦ ?_) (map₂_le.mpr fun x hx y hy ↦ ?_)
+  · rw [← TensorProduct.range_mapIncl] at hx hy
+    obtain ⟨a, rfl⟩ := hx
+    obtain ⟨b, rfl⟩ := hy
+    induction a with
+    | tmul p q =>
+      induction b with
+      | tmul s t =>
+        simpa using apply_mem_map₂ (TensorProduct.mk R A B)
+          (mul_mem_mul p.property s.property) (mul_mem_mul q.property t.property)
+      | add b c hb hc => simpa [mul_add] using Submodule.add_mem _ hb hc
+    | add a c ha hc => simpa [add_mul] using Submodule.add_mem _ ha hc
+  · refine Submodule.mul_induction_on hx (fun p hp s hs ↦ ?_) fun x x' hx hx' ↦ ?_
+    · refine Submodule.mul_induction_on hy (fun q hq t ht ↦ ?_) fun y y' hy hy' ↦ ?_
+      · simpa using mul_mem_mul (apply_mem_map₂ (TensorProduct.mk R A B) hp hq)
+          (apply_mem_map₂ (TensorProduct.mk R A B) hs ht)
+      · simpa [TensorProduct.tmul_add] using add_mem hy hy'
+    · simpa [TensorProduct.add_tmul] using add_mem hx hx'
 
 end Multiplication
 
 variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [Semiring B]
 variable [Algebra R A] [Algebra R B]
+
+/-- Extension of scalars preserves products of submodules of an algebra. -/
+@[simp]
+theorem baseChange_mul (p q : Submodule R B) :
+    (p * q).baseChange A = p.baseChange A * q.baseChange A := by
+  conv_lhs => rw [← p.span_eq, ← q.span_eq, span_mul_span, baseChange_span]
+  rw [baseChange_eq_span, baseChange_eq_span, map_coe, map_coe, span_mul_span]
+  exact congrArg (span A)
+    (Set.image_mul (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B))
 
 /-- Extension of scalars preserves powers of submodules of an algebra. -/
 @[simp]
@@ -232,6 +311,58 @@ theorem baseChange_pow (p : Submodule R B) (n : ℕ) :
   rw [baseChange_eq_span, map_coe, span_pow]
   exact congrArg (span A) (Set.image_pow
     (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) (p : Set B) n)
+
+section Smul
+
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid M]
+  [Module R M]
+
+/-- Extension of scalars commutes with multiplication by an ideal: the base change of `I • p` is
+`I A • p A`, where `I A` is the extension of `I` to `A`. -/
+theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
+    (I • p).baseChange A = I.map (algebraMap R A) • p.baseChange A := by
+  -- A scalar `a` of `R` acts on `1 ⊗ x` as its image in `A`.
+  have h (a : R) (x : M) : (1 : A) ⊗ₜ[R] (a • x) = algebraMap R A a • ((1 : A) ⊗ₜ[R] x) := by
+    rw [TensorProduct.tmul_smul, algebraMap_smul]
+  refine le_antisymm ?_ (smul_le.2 fun r hr y hy ↦ mem_colon.1 (?_ : r ∈ _) y hy)
+  · refine baseChange_le_iff_le_comap.2 (smul_le.2 fun a ha x hx ↦ ?_)
+    rw [mem_comap, restrictScalars_mem, TensorProduct.mk_apply, h]
+    exact smul_mem_smul (Ideal.mem_map_of_mem _ ha) (tmul_mem_baseChange_of_mem 1 hx)
+  -- Each `a ∈ I` multiplies `p A` into `(I • p) A`.
+  refine (Ideal.map_le_iff_le_comap.2 fun a ha ↦ ?_) hr
+  rw [Ideal.mem_comap, mem_colon]
+  intro y hy
+  have hle : p.baseChange A ≤ ((I • p).baseChange A).comap (algebraMap R A a • LinearMap.id) := by
+    refine baseChange_le_iff_le_comap.2 fun n hn ↦ ?_
+    rw [mem_comap, restrictScalars_mem, mem_comap, TensorProduct.mk_apply, LinearMap.smul_apply,
+      LinearMap.id_apply, ← h]
+    exact tmul_mem_baseChange_of_mem 1 (smul_mem_smul ha hn)
+  exact hle hy
+
+end Smul
+
+section EquivOfInjective
+
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M]
+  [Module R M]
+
+/-- If `A ⊗[R] p → A ⊗[R] M` is injective, then `Submodule.toBaseChange` identifies `A ⊗[R] p`
+with its image, the `A`-span `p.baseChange A` of `p` in `A ⊗[R] M`. This is the non-flat
+counterpart of Mathlib's `Submodule.toBaseChange.toLinearEquiv`. -/
+noncomputable def baseChangeEquivOfInjective (p : Submodule R M)
+    (hp : Function.Injective (p.subtype.lTensor A)) : A ⊗[R] p ≃ₗ[A] p.baseChange A :=
+  .ofBijective (p.toBaseChange A)
+    ⟨(p.subtype.baseChange A).injective_rangeRestrict_iff.2
+      (by rwa [LinearMap.baseChange_eq_lTensor]), p.toBaseChange_surjective A⟩
+
+/-- `Submodule.baseChangeEquivOfInjective` is Mathlib's `Submodule.toBaseChange`. -/
+@[simp]
+theorem baseChangeEquivOfInjective_apply (p : Submodule R M)
+    (hp : Function.Injective (p.subtype.lTensor A)) (y : A ⊗[R] p) :
+    p.baseChangeEquivOfInjective hp y = p.toBaseChange A y :=
+  LinearEquiv.ofBijective_apply _ y
+
+end EquivOfInjective
 
 end Submodule
 
@@ -246,3 +377,19 @@ theorem span_one_tmul_eq_top {R A M ι : Type*} [CommSemiring R] [Semiring A] [A
   rwa [Submodule.baseChange_span, Submodule.baseChange_top, ← Set.range_comp] at h
 
 end TauCeti
+
+namespace LinearMap
+
+/-- A `B`-linear map into `B ⊗[F] V` whose range contains every pure tensor `1 ⊗ v` is
+surjective. -/
+theorem surjective_of_one_tmul_mem_range {F B V M : Type*} [CommSemiring F]
+    [Semiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [AddCommMonoid M] [Module B M]
+    (f : M →ₗ[B] B ⊗[F] V) (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range f) :
+    Function.Surjective f := by
+  have htop : Submodule.span B (Set.range fun v : V ↦ (1 : B) ⊗ₜ[F] v) = ⊤ :=
+    TauCeti.span_one_tmul_eq_top (R := F) (A := B) (X := (_root_.id : V → V))
+      (by rw [Set.range_id, Submodule.span_univ])
+  rw [← LinearMap.range_eq_top, ← top_le_iff, ← htop]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr h)
+
+end LinearMap

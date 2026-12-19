@@ -59,7 +59,7 @@ noncomputable def piTensorEquiv :
   LinearIsometryEquiv.ofBounds binaryLinearEquiv
     (fun u => by
       simpa only [PiTensorProduct.projectiveSeminormOf_normSeminorm, coe_normSeminorm,
-        Seminorm.comp_apply, LinearEquiv.coe_coe, one_mul] using
+        Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, one_mul] using
         PiTensorProduct.seminorm_le_mul_projectiveSeminormOf
           (fun i => normSeminorm 𝕜 (E i))
           ((normSeminorm 𝕜 (ProjectiveTensor 𝕜 (E (.inl ())) (E (.inr ())))).comp
@@ -68,7 +68,7 @@ noncomputable def piTensorEquiv :
             simpa [binaryLinearEquiv_tprod, norm_def, Fintype.prod_sum_type] using
               TensorProduct.projectiveSeminorm_tmul_le (𝕜 := 𝕜) (x (.inl ())) (x (.inr ()))) u)
     (fun u => by
-      simpa only [one_mul, coe_normSeminorm, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simpa only [one_mul, coe_normSeminorm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         linearEquiv_symm_apply, ← norm_def] using
         TensorProduct.apply_le_mul_projectiveSeminorm
           (p := normSeminorm 𝕜 _)

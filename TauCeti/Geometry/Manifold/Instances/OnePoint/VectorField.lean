@@ -83,7 +83,8 @@ theorem mdifferentiableAt_tangent_coe_iff (X : OnePoint ℂ → ℂ) (z₀ : ℂ
     MDifferentiableAt 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ).tangent
         (fun x ↦ (⟨x, X x⟩ : TangentBundle 𝓘(ℂ, ℂ) (OnePoint ℂ))) (z₀ : OnePoint ℂ) ↔
       DifferentiableAt ℂ (fun z : ℂ ↦ X z) z₀ := by
-  refine (mdifferentiableAt_section (IB := 𝓘(ℂ, ℂ)) (F := ℂ) (E := TangentSpace 𝓘(ℂ, ℂ)) X).trans ?_
+  refine (mdifferentiableAt_section_iff (IB := 𝓘(ℂ, ℂ)) (F := ℂ) (E := TangentSpace 𝓘(ℂ, ℂ))
+    X).trans ?_
   rw [TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm]
   refine Iff.of_eq (congrArg₂ _ (funext fun z ↦ ?_) (by simp [chartAt_coe]))
   have hz : (extChartAt 𝓘(ℂ, ℂ) (z₀ : OnePoint ℂ)).symm z = z := by simp [chartAt_coe]
@@ -114,7 +115,8 @@ theorem mdifferentiableAt_tangent_infty_iff (X : OnePoint ℂ → ℂ) :
     MDifferentiableAt 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ).tangent
         (fun x ↦ (⟨x, X x⟩ : TangentBundle 𝓘(ℂ, ℂ) (OnePoint ℂ))) (∞ : OnePoint ℂ) ↔
       DifferentiableAt ℂ (invChartCoeff X) 0 := by
-  refine (mdifferentiableAt_section (IB := 𝓘(ℂ, ℂ)) (F := ℂ) (E := TangentSpace 𝓘(ℂ, ℂ)) X).trans ?_
+  refine (mdifferentiableAt_section_iff (IB := 𝓘(ℂ, ℂ)) (F := ℂ) (E := TangentSpace 𝓘(ℂ, ℂ))
+    X).trans ?_
   have h0 : extChartAt 𝓘(ℂ, ℂ) (∞ : OnePoint ℂ) ∞ = 0 := by simp [chartAt_infty]
   rw [TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm, h0]
   rfl
@@ -261,6 +263,11 @@ theorem eval_holomorphicVectorFieldsEquiv_apply (X : holomorphicVectorFields) (z
     (holomorphicVectorFieldsEquiv X : ℂ[X]).eval z = (X : OnePoint ℂ → ℂ) z := by
   conv_rhs => rw [← holomorphicVectorFieldsEquiv.symm_apply_apply X]
   rw [coe_holomorphicVectorFieldsEquiv_symm_apply, polynomialVectorField_coe]
+
+/-- The holomorphic vector fields on the Riemann sphere form a finite-dimensional complex vector
+space. -/
+instance : FiniteDimensional ℂ holomorphicVectorFields :=
+  (holomorphicVectorFieldsEquiv.trans (degreeLTEquiv ℂ 3)).symm.finiteDimensional
 
 /-- The holomorphic vector fields on the Riemann sphere form a complex vector space of
 dimension `3`. -/

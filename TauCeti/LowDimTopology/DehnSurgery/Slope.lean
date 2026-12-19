@@ -9,8 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import Mathlib.Topology.Instances.AddCircle.Real
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
 
 /-!
 # Slopes on a framed boundary torus
@@ -44,6 +45,8 @@ the `ℚ ∪ {∞}` bijection through any framing's coordinate isomorphism.
 
 * `TauCeti.IsPrimitive v`: the class `v : M` is primitive, i.e. some `ℤ`-functional sends it to `1`.
 * `TauCeti.Slope M`: primitive classes in `M` modulo the sign action `v ↦ -v` (basis-free).
+* `TauCeti.Slope.lift`: a function of primitive classes invariant under `v ↦ -v`, descended to
+  slopes.
 * `TauCeti.Slope.congr`: transport of `Slope` along a `ℤ`-linear equivalence.
 * `TauCeti.slopeValue v`: the value `p / q ∈ ℚ ∪ {∞}` of a class `v = (p, q) : ℤ × ℤ`, being `∞`
   when `q = 0`.
@@ -61,6 +64,9 @@ the `ℚ ∪ {∞}` bijection through any framing's coordinate isomorphism.
 
 ## Main results
 
+* `TauCeti.smul_slopeValue` / `TauCeti.slopeEquivStd_congr`: slope values are equivariant for
+  `GL₂(ℤ)`, acting on classes `(p, q)` as on column vectors and on `ℚ ∪ {∞}` by Möbius
+  transformations.
 * `TauCeti.FramedBoundaryTorus.value_meridian` / `.value_longitude`: the meridian is `∞` and the
   longitude is `0`, fixing the meridian-longitude convention.
 * `TauCeti.FramedBoundaryTorus.slopeEquiv_symm_coe_ne_meridian`: a slope of finite value is not
@@ -76,7 +82,8 @@ the `ℚ ∪ {∞}` bijection through any framing's coordinate isomorphism.
 `ℚ ∪ {∞}` is Mathlib's one-point extension `OnePoint ℚ` from
 `Mathlib/Topology/Compactification/OnePoint/Basic.lean`; the reduced-fraction bookkeeping reuses
 Mathlib's `Rat` normalisation (`Rat.num_div_den`, `Rat.num_div_eq_of_coprime`,
-`Rat.den_div_eq_of_coprime`).
+`Rat.den_div_eq_of_coprime`). The Möbius action of `GL (Fin 2) ℚ` on `OnePoint ℚ` is Mathlib's
+`OnePoint.instGLAction` from `Mathlib/Topology/Compactification/OnePoint/ProjectiveLine.lean`.
 -/
 
 public section
@@ -147,6 +154,26 @@ primitive. -/
 theorem induction_on {C : Slope M → Prop} (s : Slope M)
     (h : ∀ (v : M) (hv : IsPrimitive v), C (mk v hv)) : C s :=
   Quotient.inductionOn s fun v => h v.val v.property
+
+/-- A function of primitive classes that is invariant under the sign action `v ↦ -v` descends to
+slopes. -/
+def lift {α : Sort*} (f : ∀ v : M, IsPrimitive v → α)
+    (hf : ∀ (v : M) (hv : IsPrimitive v), f (-v) hv.neg = f v hv) : Slope M → α :=
+  Quotient.lift (fun v => f v.val v.property) fun a b h => by
+    obtain ⟨a, ha⟩ := a
+    obtain ⟨b, hb⟩ := b
+    rcases h with h | h
+    · subst h
+      rfl
+    · subst h
+      exact hf b hb
+
+/-- The descended function takes the value of `f` on the slope of a primitive class. -/
+@[simp]
+theorem lift_mk {α : Sort*} (f : ∀ v : M, IsPrimitive v → α)
+    (hf : ∀ (v : M) (hv : IsPrimitive v), f (-v) hv.neg = f v hv) (v : M) (hv : IsPrimitive v) :
+    lift f hf (mk v hv) = f v hv :=
+  (rfl)
 
 variable [Module ℤ M] [Module ℤ N]
 
@@ -323,6 +350,70 @@ theorem slopeEquivStd_apply (s : Slope (ℤ × ℤ)) : slopeEquivStd s = Slope.v
 @[simp]
 theorem slopeEquivStd_symm_apply (x : OnePoint ℚ) : slopeEquivStd.symm x = slopeOfValue x := (rfl)
 
+/-- Two primitive classes of `ℤ × ℤ` have the same value in `ℚ ∪ {∞}` exactly when they agree up
+to sign. -/
+theorem slopeValue_eq_slopeValue_iff {v w : ℤ × ℤ} (hv : IsPrimitive v) (hw : IsPrimitive w) :
+    slopeValue v = slopeValue w ↔ v = w ∨ v = -w := by
+  rw [← Slope.value_mk v hv, ← Slope.value_mk w hw, ← slopeEquivStd_apply, ← slopeEquivStd_apply,
+    slopeEquivStd.apply_eq_iff_eq, Slope.mk_eq_mk_iff]
+
+/-! ### Change of basis
+
+`GL₂(ℤ)` acts on the classes `(p, q)` of `ℤ × ℤ` as on column vectors, and through its image in
+`GL (Fin 2) ℚ` on `ℚ ∪ {∞}` by Möbius transformations. Slope values intertwine the two actions. -/
+
+/-- **Slope values under a change of basis.** For `g = [[a, b], [c, d]]` in `GL₂(ℤ)` and a nonzero
+class `(p, q)`, the Möbius transformation of `g` sends the value `p / q` to the value
+`(a p + b q) / (c p + d q)` of the class `(a p + b q, c p + d q)`. -/
+theorem smul_slopeValue (g : GL (Fin 2) ℤ) {v : ℤ × ℤ} (hv : v ≠ 0) :
+    Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ) g • slopeValue v =
+      slopeValue (g 0 0 * v.1 + g 0 1 * v.2, g 1 0 * v.1 + g 1 1 * v.2) := by
+  obtain ⟨p, q⟩ := v
+  by_cases hq : q = 0
+  · subst hq
+    have hp : p ≠ 0 := by rintro rfl; exact hv rfl
+    rw [slopeValue_of_snd_eq_zero (v := (p, 0)) rfl, OnePoint.smul_infty_eq_ite]
+    dsimp only
+    simp only [mul_zero, add_zero, Matrix.GeneralLinearGroup.map_apply, eq_intCast,
+      Int.cast_eq_zero]
+    by_cases hc : g 1 0 = 0
+    · simp [hc]
+    · simp only [hc, ↓reduceIte]
+      rw [slopeValue_of_snd_ne_zero (mul_ne_zero hc hp)]
+      push_cast
+      congr 1
+      field_simp
+  · rw [slopeValue_of_snd_ne_zero (v := (p, q)) hq, OnePoint.smul_some_eq_ite]
+    dsimp only
+    simp only [Matrix.GeneralLinearGroup.map_apply, eq_intCast]
+    have hq' : (q : ℚ) ≠ 0 := by exact_mod_cast hq
+    have key : (g 1 0 : ℚ) * (p / q) + g 1 1 = ((g 1 0 * p + g 1 1 * q : ℤ) : ℚ) / q := by
+      push_cast; field_simp
+    simp only [key, div_eq_zero_iff, hq', or_false, Int.cast_eq_zero]
+    split_ifs with h
+    · exact (slopeValue_of_snd_eq_zero h).symm
+    · rw [slopeValue_of_snd_ne_zero h]
+      congr 1
+      have h' : ((g 1 0 * p + g 1 1 * q : ℤ) : ℚ) ≠ 0 := by exact_mod_cast h
+      push_cast at h' ⊢
+      field_simp
+
+/-- **The standard slope parametrisation is `GL₂(ℤ)`-equivariant.** Transporting a slope along a
+matrix `g : GL₂(ℤ)`, acting on classes `(p, q)` as on column vectors, moves its value by the
+Möbius transformation of the image of `g` in `GL (Fin 2) ℚ`. Through the coordinates `T.coord` of
+a framed torus, `TauCeti.FramedBoundaryTorus.value_shiftLongitude` corresponds to
+`g = [[1, -n], [0, 1]]`, that is, to `x ↦ x - n`. -/
+theorem slopeEquivStd_congr (g : GL (Fin 2) ℤ) (s : Slope (ℤ × ℤ)) :
+    slopeEquivStd (Slope.congr ((LinearEquiv.finTwoArrow ℤ ℤ).symm ≪≫ₗ
+        LinearMap.GeneralLinearGroup.toLinearEquiv (Matrix.GeneralLinearGroup.toLin g) ≪≫ₗ
+        LinearEquiv.finTwoArrow ℤ ℤ) s) =
+      Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ) g • slopeEquivStd s := by
+  induction s using Slope.induction_on with
+  | h v hv =>
+    rw [Slope.congr_mk, slopeEquivStd_apply, slopeEquivStd_apply, Slope.value_mk, Slope.value_mk,
+      smul_slopeValue g hv.ne_zero]
+    simp [LinearMap.GeneralLinearGroup.coe_toLinearEquiv, LinearEquiv.finTwoArrow_apply]
+
 /-! ### Boundary tori and framings
 
 A framing supplies the coordinate isomorphism `H₁(T; ℤ) ≃ ℤ × ℤ` that turns the basis-free `Slope`
@@ -406,8 +497,14 @@ theorem isPrimitive_basis_one : IsPrimitive (T.basis 1) :=
 /-- The meridian slope `μ = basis 0` of the framing. -/
 noncomputable def meridian : Slope T.H := Slope.mk (T.basis 0) T.isPrimitive_basis_zero
 
+/-- The meridian slope is the slope of the first basis vector `μ` of the framing. -/
+theorem meridian_def : T.meridian = Slope.mk (T.basis 0) T.isPrimitive_basis_zero := (rfl)
+
 /-- The longitude slope `λ = basis 1` of the framing. -/
 noncomputable def longitude : Slope T.H := Slope.mk (T.basis 1) T.isPrimitive_basis_one
+
+/-- The longitude slope is the slope of the second basis vector `λ` of the framing. -/
+theorem longitude_def : T.longitude = Slope.mk (T.basis 1) T.isPrimitive_basis_one := (rfl)
 
 /-- The framing-dependent value `p / q ∈ ℚ ∪ {∞}` of a slope: the ratio of its `(μ, λ)`-coordinates.
 Different framings give different values, which is why this is an operation of the framing rather

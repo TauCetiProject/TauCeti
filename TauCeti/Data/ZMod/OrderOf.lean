@@ -58,9 +58,13 @@ decides which `q ^ k + 1` are divisible by `p`.
   order of `a` modulo `ℓ ^ r` for all large `r`.
 * `ZMod.two_pow_le_mul_succ_of_pow_eq_one`: if `a > 1` and `a ^ n ≡ 1` modulo `2 ^ (s + 1)`
   for `n > 0`, then `2 ^ s ≤ n * (a + 1)`.
+* `ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three`: for `q ≡ 3 mod 4` and `m ≥ 2`, the order
+  of `q` modulo `2 ^ m` is `2 ^ max 1 (m - v₂(q + 1))`.
 * `ZMod.two_dvd_exponent_units`: for `n ≠ 1, 2`, `2` divides the exponent of `(ℤ/n)ˣ`.
 * `ZMod.isUnit_of_orderOf_eq_totient`, `ZMod.zpowers_eq_top_of_orderOf_eq_totient`: a residue of
   order `φ(n)` is a unit, and generates `(ℤ/n)ˣ`.
+* `TauCeti.sum_eq_add_sum_units_pow_val`: a sum over `ZMod p` is the term at zero plus a sum
+  over powers of a unit of order `p - 1`, indexed by `ZMod (p - 1)`.
 * `ZMod.exists_orderOf_natCast_eq_totient`: if `(ℤ/n)ˣ` is cyclic, some natural number has order
   `φ(n)` modulo `n`, that is, is a primitive root modulo `n` when `n ≠ 0`; for `n = 0` the
   witness is the junk value `0`.
@@ -68,6 +72,10 @@ decides which `q ^ k + 1` are divisible by `p`.
   modulo every divisor of `n`.
 * `ZMod.orderOf_natCast_prime_pow_eq_totient`: for odd `p`, a primitive root modulo `p ²` is a
   primitive root modulo every `p ^ e`.
+* `ZMod.natCast_pow_eq_one`: for `0 < n`, the residue of `n` modulo `n ^ k - 1` is a `k`-th root
+  of unity, a specialisation of `ZMod.natCast_self` to the modulus `n ^ k - 1`.
+* `ZMod.addOrderOf_natCast_mul`: cancelling a common factor `n` from the residue and the
+  modulus, `c * n` has additive order `m / gcd (m, c)` modulo `m * n`.
 * `TauCeti.ZMod.orderOf_natCast_pow_sub_one`: for `p > 1`, the order of `p` modulo `p ^ f - 1` is
   `f`.
 * `Nat.Prime.dvd_pow_add_pow_iff_of_orderOf_eq_two_mul`: if `a / b` has order `2 * m ≠ 0` modulo
@@ -226,6 +234,38 @@ private theorem eventually_pow_dvd_orderOf_natCast_of_prime {ℓ : ℕ} (hℓ : 
   have hlt : r < ℓ ^ r := Nat.lt_pow_self hℓ.one_lt
   omega
 
+/-- For `q ≡ 3 mod 4` and `m ≥ 2`, the order of `q` modulo `2^m` is two until `m` reaches
+`v₂(q+1)+1`, and then doubles at each step. -/
+theorem orderOf_natCast_two_pow_of_mod_four_eq_three {q m : ℕ} (hq : q % 4 = 3) (hm : 2 ≤ m) :
+    orderOf (q : ZMod (2 ^ m)) = 2 ^ max 1 (m - multiplicity 2 (q + 1)) := by
+  let v := multiplicity 2 (q + 1)
+  have hq₁ : 1 < q := by omega
+  -- The order is never odd at these levels, so it is the least `2 ^ (k + 1)` with
+  -- `m ≤ v₂(q ^ 2 ^ (k + 1) - 1) = v + k + 1`.
+  have hcriterion (k : ℕ) :
+      orderOf (q : ZMod (2 ^ m)) ∣ 2 ^ (k + 1) ↔ m ≤ v + (k + 1) := by
+    have hn : (2 ^ (k + 1) : ℕ) ≠ 0 := by positivity
+    rw [← dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega : 0 < q),
+      Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1)
+        (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hn hq₁)),
+      Nat.multiplicity_two_pow_two_pow_sub_one_of_mod_four_eq_three hq k]
+  have hne : orderOf (q : ZMod (2 ^ m)) ≠ 1 := by
+    intro h
+    have h4 : 4 ∣ (2 : ℕ) ^ m := Nat.pow_dvd_pow 2 hm
+    have hdiv : 2 ^ m ∣ q - 1 := by
+      simpa only [pow_one] using
+        (dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega : 0 < q) 1).2 (by simp [h])
+    have := h4.trans hdiv
+    omega
+  let k := m - (v + 1)
+  have hdiv := (hcriterion k).mpr (by dsimp [k]; omega)
+  obtain ⟨j, hj, hord⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdiv
+  have hj₀ : j ≠ 0 := fun hj₀ ↦ hne (by simp [hord, hj₀])
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀
+  have hi := (hcriterion i).mp (by rw [hord, Nat.succ_eq_add_one])
+  have heq : i + 1 = max 1 (m - v) := by dsimp [k] at hj; omega
+  rw [hord, Nat.succ_eq_add_one, heq]
+
 /-- For natural numbers `ℓ` and `a ≠ 1`, every power `ℓ ^ j` divides the multiplicative order of
 `a` modulo `ℓ ^ r` for all large `r`. For a prime `ℓ` not dividing `a`, this order is positive, so
 its `ℓ`-adic valuation is unbounded as `r` grows. When `a` and `ℓ` are not coprime (for a prime `ℓ`:
@@ -286,6 +326,41 @@ theorem zpowers_eq_top_of_orderOf_eq_totient {n : ℕ} {u : (ZMod n)ˣ}
   · have : NeZero n := ⟨hn.ne'⟩
     exact (Subgroup.card_eq_iff_eq_top _).mp <| by
       rw [Nat.card_zpowers, h, Nat.card_eq_fintype_card, card_units_eq_totient]
+
+end ZMod
+
+namespace TauCeti
+
+/-- For a unit `g` of `ZMod p` of order `p - 1`, with `p ≠ 0` and `p ≠ 1`, a sum over `ZMod p`
+is the term at `0` plus the sum over the powers `g ^ u`, with `u` modulo `p - 1`: these powers
+run once through the nonzero residues modulo `p` (and `p` is then prime). -/
+theorem sum_eq_add_sum_units_pow_val {p : ℕ} [NeZero p] [NeZero (p - 1)]
+    {M : Type*} [AddCommMonoid M] {g : (ZMod p)ˣ}
+    (hg : orderOf g = p - 1) (f : ZMod p → M) :
+    ∑ j, f j = f 0 + ∑ u : ZMod (p - 1), f ((g ^ u.val : (ZMod p)ˣ) : ZMod p) := by
+  have hp : 1 < p := by
+    have := NeZero.ne (p - 1)
+    omega
+  have : Fact (1 < p) := ⟨hp⟩
+  -- The powers `g ^ u` are pairwise distinct for `u < p - 1`.
+  have hinj : Function.Injective fun u : ZMod (p - 1) ↦ ((g ^ u.val : (ZMod p)ˣ) : ZMod p) :=
+    fun u v huv ↦ ZMod.val_injective _ <| pow_injOn_Iio_orderOf
+      (Set.mem_Iio.mpr ((ZMod.val_lt u).trans_eq hg.symm))
+      (Set.mem_Iio.mpr ((ZMod.val_lt v).trans_eq hg.symm)) (Units.ext huv)
+  -- They are nonzero, and there are `p - 1` of them, so they are all the nonzero residues.
+  have himage : (Finset.univ.image fun u : ZMod (p - 1) ↦ ((g ^ u.val : (ZMod p)ˣ) : ZMod p)) =
+      Finset.univ.erase 0 := by
+    refine Finset.eq_of_subset_of_card_le (fun j hj ↦ ?_) ?_
+    · obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hj
+      exact Finset.mem_erase.mpr ⟨Units.ne_zero _, Finset.mem_univ _⟩
+    · rw [Finset.card_image_of_injective _ hinj, Finset.card_erase_of_mem (Finset.mem_univ _),
+        Finset.card_univ, Finset.card_univ, ZMod.card, ZMod.card]
+  rw [← Finset.add_sum_erase _ f (Finset.mem_univ 0), ← himage,
+    Finset.sum_image fun u _ v _ huv ↦ hinj huv]
+
+end TauCeti
+
+namespace ZMod
 
 /-- If `(ℤ/n)ˣ` is cyclic, some natural number has order `φ(n)` modulo `n`, that is, is a primitive
 root modulo `n` when `n ≠ 0`. For `n = 0` the statement holds with the junk witness `g = 0`, since
@@ -359,6 +434,19 @@ theorem orderOf_natCast_prime_pow_eq_totient {p g : ℕ} (hp : p.Prime) (hp2 : p
       (orderOf_natCast_dvd_orderOf_natCast (pow_dvd_pow p (by omega)) g)
   rw [orderOf_pow_of_dvd hp1 hdvd] at hpow
   rw [Nat.totient_prime_pow_succ hp, ← hpow, Nat.div_mul_cancel hdvd]
+
+/-- For `0 < n`, the residue of `n` modulo `n ^ k - 1` satisfies `n ^ k = 1`. For `1 < n`,
+`TauCeti.ZMod.orderOf_natCast_pow_sub_one` computes the exact order `k`. -/
+theorem natCast_pow_eq_one {n : ℕ} (hn : 0 < n) (k : ℕ) : (n : ZMod (n ^ k - 1)) ^ k = 1 := by
+  have h := natCast_self (n ^ k - 1)
+  rwa [Nat.cast_sub (Nat.one_le_pow k n hn), Nat.cast_pow, Nat.cast_one, sub_eq_zero] at h
+
+/-- Cancelling a common factor `n` from the residue and the modulus in `ZMod.addOrderOf_coe`, the
+residue of `c * n` modulo `m * n` has additive order `m / gcd (m, c)`. -/
+theorem addOrderOf_natCast_mul (c : ℕ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    addOrderOf ((c * n : ℕ) : ZMod (m * n)) = m / m.gcd c := by
+  rw [addOrderOf_coe _ (mul_ne_zero hm hn), Nat.gcd_mul_right,
+    Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero hn)]
 
 end ZMod
 

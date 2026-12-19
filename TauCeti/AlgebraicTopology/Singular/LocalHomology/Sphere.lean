@@ -31,14 +31,19 @@ class whose image under a map `Sⁿ ⟶ Y` computes local degrees.
   generates the local homology `Hₙ(Sⁿ, Sⁿ ∖ {x})`, since `Sⁿ ∖ {x}` is contractible.
 * `TauCeti.singularHomologyToLocalHomology_singularHomologyTopCatSphereGenerator`: for `n ≥ 1`, the
   standard generator of `Hₙ(Sⁿ; k)` maps to this class in the local homology at each point.
+* `TauCeti.bijective_singularHomologyToLocalHomology_topCatSphere`: for `n ≥ 1`, the map from
+  `Hₙ(Sⁿ; N)` to the local homology at any point is bijective.
 * `TauCeti.isFundamentalClass_singularHomologyTopCatSphereGenerator`: consequently the standard
   generator of `Hₙ(Sⁿ; k)`, `n ≥ 1`, is a fundamental class of `Sⁿ` in the sense of
   `TauCeti.IsFundamentalClass`, for every ring `k`.
 * `TauCeti.exists_isFundamentalClass_sphere`: so the unit sphere of every real normed space of
   finite dimension at least `2` has a fundamental class.
+* `TauCeti.HomologicalOrientation.map_intFundamentalClass_eq_or_eq_neg`: a homeomorphism of a
+  compact oriented `n`-manifold with `Sⁿ`, `n ≥ 1`, carries its integral fundamental class to the
+  standard generator or to its negative.
 
-Coefficients are an object `R` of an abelian category with coproducts, except in the last three
-results, which are about `k`-modules.
+Coefficients are an object `R` of an abelian category with coproducts, except in the last five
+results, which are about modules.
 -/
 
 public section
@@ -163,6 +168,18 @@ lemma singularHomologyToLocalHomology_singularHomologyTopCatSphereGenerator (k :
   rw [singularHomologyTopCatSphereGenerator_def, diskBoundaryFundamentalClass_def]
   rfl
 
+/-- In positive dimension the map `Hₙ(Sⁿ; N) → Hₙ(Sⁿ, Sⁿ ∖ {x}; N)` from the homology of the sphere
+to its local homology at any point `x` is bijective: `Sⁿ ∖ {x}` is contractible. -/
+theorem bijective_singularHomologyToLocalHomology_topCatSphere {Λ : Type*} [Ring Λ]
+    (N : ModuleCat.{w} Λ) (d : ℕ) (x : TopCat.sphere.{w} (d + 1)) :
+    Function.Bijective (singularHomologyToLocalHomology N x (d + 1)) := by
+  have : ContractibleSpace (TopPair.ofSubset ({x}ᶜ : Set (TopCat.sphere.{w} (d + 1)))).snd :=
+    contractibleSpace_diskBoundary_compl_singleton x
+  rw [show ⇑(singularHomologyToLocalHomology N x (d + 1)) = _ from
+    funext (singularHomologyToLocalHomology_eq_singularHomologyπ N x)]
+  exact ConcreteCategory.bijective_of_isIso
+    ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.sphere.{w} (d + 1)))).singularHomologyπ N (d + 1))
+
 /-- **The standard generator of `Hₙ(Sⁿ; k)` is a fundamental class.** For every ring `k` and
 `n ≥ 1`, the image of the standard generator `TauCeti.singularHomologyTopCatSphereGenerator` of
 `Hₙ(Sⁿ; k)` in the local homology `Hₙ(Sⁿ, Sⁿ ∖ {x}; k)` generates it, at every point `x`. -/
@@ -191,5 +208,41 @@ theorem exists_isFundamentalClass_sphere {E : Type w} [NormedAddCommGroup E] [No
       (d + 1) : ModuleCat.{w} k), IsFundamentalClass μ :=
   ⟨_, (isFundamentalClass_singularHomologyTopCatSphereGenerator k d).map_homeomorph
     (Homeomorph.ulift.trans (sphereHomeomorphOfFinrankEq (by rw [finrank_euclideanSpace_fin, hd])))⟩
+
+namespace HomologicalOrientation
+
+open AlgebraicTopology MonoidalCategory
+
+variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
+  (o : HomologicalOrientation M E (d + 1)) (hn : Module.finrank ℝ E = d + 1)
+
+/-- **A homeomorphism with the standard sphere carries the fundamental class to `± γ`.** For a
+compact oriented `(d + 1)`-manifold `M` and a homeomorphism `h` of `M` with the standard sphere
+`Sᵈ⁺¹`, the image `h_*[M]_ℤ` of the integral fundamental class is the standard generator `γ` of
+`H_{d+1}(Sᵈ⁺¹; ℤ)` or its negative. -/
+theorem map_intFundamentalClass_eq_or_eq_neg (h : M ≃ₜ TopCat.sphere.{0} (d + 1)) :
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom h.toContinuousMap)).hom (o.intFundamentalClass hn) =
+        singularHomologyTopCatSphereGenerator ℤ d ∨
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom h.toContinuousMap)).hom (o.intFundamentalClass hn) =
+        -singularHomologyTopCatSphereGenerator ℤ d := by
+  have : ConnectedSpace M := h.symm.surjective.connectedSpace h.symm.continuous
+  set H := (singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (𝟙_ (ModuleCat.{0} ℤ))
+  -- `(h⁻¹)_* γ` is a fundamental class of `M`, so it is `± [M]_ℤ`, and `h_* (h⁻¹)_* γ = γ`.
+  have hγ : (H.map (TopCat.ofHom h.toContinuousMap)).hom
+      ((H.map (TopCat.ofHom h.symm.toContinuousMap)).hom
+        (singularHomologyTopCatSphereGenerator ℤ d)) =
+      singularHomologyTopCatSphereGenerator ℤ d :=
+    congrArg (fun φ ↦ φ.hom (singularHomologyTopCatSphereGenerator ℤ d))
+      (H.mapIso (TopCat.isoOfHomeo (X := TopCat.of M) h)).inv_hom_id
+  rcases (o.isFundamentalClass_iff_eq_intFundamentalClass_or_eq_neg hn _).1
+      ((isFundamentalClass_singularHomologyTopCatSphereGenerator ℤ d).map_homeomorph h.symm) with
+    h' | h'
+  · exact Or.inl (by rw [← h']; exact hγ)
+  · exact Or.inr (by rw [← neg_neg (o.intFundamentalClass hn), ← h', map_neg]; exact congrArg _ hγ)
+
+end HomologicalOrientation
 
 end TauCeti

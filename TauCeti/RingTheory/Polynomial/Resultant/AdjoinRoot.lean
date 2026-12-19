@@ -8,8 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Norm.Basic
-public import TauCeti.Algebra.Polynomial.LinearFactor
+public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 public import TauCeti.RingTheory.Polynomial.DegreeLT
+public import TauCeti.RingTheory.Polynomial.DegreeLT.MulMod
 public import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -37,7 +38,8 @@ No signs appear anywhere: `B` is an endomorphism, so the two blocks are never re
 ## Main results
 
 * `Polynomial.mulModByMonic` — multiplication by `p` on `R[X]_(g.natDegree)`, the map that
-  `AdjoinRoot.degreeLTEquiv` turns into multiplication by `mk g p`.
+  `AdjoinRoot.degreeLTEquiv` turns into multiplication by `mk g p`. Over a field it is
+  `Polynomial.mulMod` (`Polynomial.mulModByMonic_eq_mulMod`).
 * `Polynomial.sylvesterEquivOne` — the Sylvester map of `g` and `1` is a linear equivalence,
   inverted by division with remainder.
 * `Polynomial.det_sylvesterBlock` — the block-triangular `B` has the determinant of its
@@ -48,6 +50,8 @@ No signs appear anywhere: `B` is an endomorphism, so the two blocks are never re
   determinant, and then as a resultant.
 * `AdjoinRoot.norm_mk_eq_resultant_of_natDegree_le` — the same resultant read at any degree bound
   for `p`, which `g` being monic makes independent of the bound.
+* `Polynomial.Monic.resultant_dvd_resultant_of_mem_span` — for monic `g`, if `p ∈ (g, q)` then
+  the resultant of `g` and `q` divides that of `g` and `p`.
 * `AdjoinRoot.norm_mk_eq_prod_eval` — when `g = ∏ i, (X - C rᵢ)` splits into linear factors,
   the norm of `mk g p` is the product `∏ i, p rᵢ` of the values of `p` at the roots.
 * `AdjoinRoot.norm_algebraMap_sub_root`, `AdjoinRoot.norm_mk_C_sub_X_add` — the two values that
@@ -97,6 +101,13 @@ theorem mulModByMonic_apply_coe (hg : g.Monic) (p : R[X]) (q : degreeLT R g.natD
     (mulModByMonic hg p q : R[X]) = p * (q : R[X]) %ₘ g :=
   (rfl)
 
+/-- Over a field, `Polynomial.mulModByMonic` is the multiplication modulo `g` of
+`Polynomial.mulMod`, which does not need `g` monic. -/
+theorem mulModByMonic_eq_mulMod {K : Type*} [Field K] {g : K[X]} (hg : g.Monic) (p : K[X]) :
+    mulModByMonic hg p = mulMod hg.ne_zero p := by
+  ext1 q
+  rw [Subtype.ext_iff, mulModByMonic_apply_coe, mulMod_apply_coe, modByMonic_eq_mod _ hg, mul_comm]
+
 /-- For monic `g`, the Sylvester map of `g` and `1`, namely `(u, v) ↦ g * v + u`, is a linear
 equivalence `R[X]_(g.natDegree) × R[X]_n ≃ₗ R[X]_(g.natDegree + n)`. Its inverse is division with
 remainder, `q ↦ (q %ₘ g, q /ₘ g)`. This is the general-monic analogue of Mathlib's
@@ -136,7 +147,7 @@ theorem coe_sylvesterEquivOne_apply (hg : g.Monic) (n : ℕ)
     (w : degreeLT R g.natDegree × degreeLT R n) :
     ((sylvesterEquivOne hg n w : degreeLT R (g.natDegree + n)) : R[X])
       = g * (w.2 : R[X]) + (w.1 : R[X]) := by
-  rw [← LinearEquiv.coe_coe, coe_sylvesterEquivOne, sylvesterMap_apply_coe, one_mul]
+  rw [← LinearEquiv.coe_toLinearMap, coe_sylvesterEquivOne, sylvesterMap_apply_coe, one_mul]
 
 /-- The first coordinate of the inverse of `sylvesterEquivOne` is `· %ₘ g`. -/
 @[simp]
@@ -177,7 +188,7 @@ theorem sylvesterBlock_eq (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
 theorem coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).1 : R[X]) = p * (u : R[X]) %ₘ g := by
-  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_coe, coe_sylvesterEquivOne_symm_fst,
+  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_toLinearMap, coe_sylvesterEquivOne_symm_fst,
     sylvesterMap_apply_coe, hg.modByMonic_mul_add]
 
 /-- The second coordinate of `B (u, v)` is `v + (p * u) /ₘ g`. -/
@@ -185,7 +196,7 @@ theorem coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree
 theorem coe_sylvesterBlock_apply_snd (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).2 : R[X]) = (v : R[X]) + p * (u : R[X]) /ₘ g := by
-  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_coe, coe_sylvesterEquivOne_symm_snd,
+  rw [sylvesterBlock_eq, comp_apply, LinearEquiv.coe_toLinearMap, coe_sylvesterEquivOne_symm_snd,
     sylvesterMap_apply_coe, hg.divByMonic_mul_add]
 
 open Matrix in
@@ -216,7 +227,6 @@ theorem det_sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
     · rw [toMatrix_apply, hinl, Basis.prod_repr_inr, fromBlocks_apply₂₁, of_apply]
     · rw [toMatrix_apply, hinr, hz, Basis.prod_repr_inr, fromBlocks_apply₂₂,
         Basis.repr_self, Matrix.one_apply, Finsupp.single_apply]
-      exact if_congr eq_comm rfl rfl
   rw [hmat, det_fromBlocks_zero₁₂, det_one, mul_one]
 
 end Polynomial
@@ -277,7 +287,7 @@ theorem norm_mk_eq_det_mulModByMonic (hg : g.Monic) (p : R[X]) :
   congr 1
   refine LinearMap.ext fun a ↦ ?_
   obtain ⟨q, rfl⟩ := (degreeLTEquiv hg).surjective a
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   simp only [degreeLTEquiv_apply, mulModByMonic_apply_coe, Algebra.coe_lmul_eq_mul,
     LinearMap.mul_apply']
   rw [← modByMonicHom_mk hg, mk_leftInverse hg, map_mul]
@@ -315,6 +325,16 @@ theorem norm_mk_eq_resultant_of_natDegree_le (hg : g.Monic) {p : R[X]} {n : ℕ}
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hp
   rw [resultant_add_right_deg _ _ _ _ _ le_rfl, hg.coeff_natDegree, one_pow, one_mul,
     norm_mk_eq_resultant hg]
+
+/-- For a monic `g`, if `p` lies in the ideal `(g, q)`, the resultant of `g` and `q` divides the
+resultant of `g` and `p`. -/
+theorem _root_.Polynomial.Monic.resultant_dvd_resultant_of_mem_span (hg : g.Monic) {p q : R[X]}
+    (h : p ∈ Ideal.span {g, q}) : g.resultant q ∣ g.resultant p := by
+  -- Modulo `g`, `p` is a multiple of `q`, and the norm is multiplicative.
+  obtain ⟨a, b, rfl⟩ := Ideal.mem_span_pair.1 h
+  rw [← norm_mk_eq_resultant hg, ← norm_mk_eq_resultant hg]
+  simp only [map_add, map_mul, mk_self, mul_zero, zero_add]
+  exact dvd_mul_left _ _
 
 /-- **The norm on `AdjoinRoot g` for a split `g`.** If `g = ∏ i, (X - C (r i))` is a product of
 linear factors, then the norm of `AdjoinRoot.mk g p` is the product of the values of `p` at the

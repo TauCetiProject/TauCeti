@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: Codex, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -13,6 +13,9 @@ public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
 import Mathlib.RingTheory.Flat.Rank
 import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib.RingTheory.Localization.Free
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Localization.Module
@@ -81,6 +84,54 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
 public section
 
 namespace Module
+
+section SimultaneousFreeness
+
+open scoped TensorProduct
+
+variable {R : Type*} [CommRing R]
+
+/-- Freeness after inverting an element persists after inverting a multiple of it. -/
+theorem free_tensor_away_of_dvd (M : Type*) [AddCommGroup M] [Module R M]
+    {r s : R} (h : r ∣ s)
+    [Module.Free (Localization.Away r) (LocalizedModule.Away r M)] :
+    Module.Free (Localization.Away s) (Localization.Away s ⊗[R] M) := by
+  let A := Localization.Away r
+  let B := Localization.Away s
+  have hu : IsUnit (algebraMap R B r) := IsLocalization.Away.isUnit_of_dvd s h
+  let f : A →+* B := IsLocalization.Away.lift r hu
+  let : Algebra A B := f.toAlgebra
+  let : IsScalarTower R A B := .of_algebraMap_eq' (IsLocalization.Away.lift_comp r hu).symm
+  have : Module.Free A (A ⊗[R] M) :=
+    Module.Free.of_equiv (LocalizedModule.equivTensorProduct (.powers r) M)
+  exact Module.Free.of_equiv (TensorProduct.AlgebraTensorModule.cancelBaseChange R A B B M)
+
+/-- Finitely many finitely presented modules that are free at a prime become free
+after inverting a single element outside that prime. -/
+theorem exists_free_tensor_away {ι : Type*} (s : Finset ι) (M : ι → Type*)
+    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    (p : PrimeSpectrum R)
+    (hM : ∀ i ∈ s, Module.FinitePresentation R (M i) ∧ p ∈ Module.freeLocus R (M i)) :
+    ∃ f ∉ p.asIdeal, ∀ i ∈ s, Module.Free (Localization.Away f)
+      (Localization.Away f ⊗[R] M i) := by
+  classical
+  have hlocal (i : s) : ∃ r ∈ p.asIdeal.primeCompl,
+      Module.Free (Localization.Away r) (LocalizedModule.Away r (M i)) := by
+    have : Module.FinitePresentation R (M i) := (hM i i.property).1
+    have : Module.Free (Localization.AtPrime p.asIdeal)
+        (LocalizedModule p.asIdeal.primeCompl (M i)) := Module.mem_freeLocus.mp (hM i i.property).2
+    obtain ⟨r, hr, hfree, _⟩ := Module.FinitePresentation.exists_free_localizedModule_powers
+      p.asIdeal.primeCompl (LocalizedModule.mkLinearMap p.asIdeal.primeCompl (M i))
+      (Localization.AtPrime p.asIdeal)
+    exact ⟨r, hr, hfree⟩
+  -- The product of the localizing elements is a common multiple outside the prime.
+  choose r hr hfree using hlocal
+  refine ⟨∏ i ∈ s.attach, r i, Submonoid.prod_mem _ (fun i _ ↦ hr i), fun i hi ↦ ?_⟩
+  let j : s := ⟨i, hi⟩
+  let : Module.Free (Localization.Away (r j)) (LocalizedModule.Away (r j) (M i)) := hfree j
+  exact free_tensor_away_of_dvd (M i) (Finset.dvd_prod_of_mem r (Finset.mem_attach s j))
+
+end SimultaneousFreeness
 
 section Reduced
 

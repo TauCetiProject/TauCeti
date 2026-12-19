@@ -113,12 +113,72 @@ theorem basis_repr_algebraMap (r : R) :
   rw [Algebra.algebraMap_eq_smul_one, map_smul, basis_repr_one, Finsupp.smul_single,
     smul_eq_mul, mul_one]
 
+/-- The additive-index torus coefficients are the corresponding twisted-algebra coefficients. -/
+theorem basis_repr_apply (f : QuantumTorus R L u Λ) (a : L) :
+    (basis u Λ).repr f a =
+      (TwistedMonoidAlgebra.basis R (Multiplicative L) (factorSet u Λ)).repr f
+        (Multiplicative.ofAdd a) := by
+  simp only [basis, Module.Basis.repr_reindex_apply, Multiplicative.toAdd_symm_eq]
+
+/-- The coefficient at a free index after right multiplication by a monomial. -/
+@[simp]
+theorem basis_repr_mul_monomial_apply_sub (f : QuantumTorus R L u Λ) (b c : L) :
+    (basis u Λ).repr (f * monomial u Λ b) c =
+      (basis u Λ).repr f (c - b) * (u ^ (Λ (c - b) b) : Rˣ) := by
+  simpa only [basis_repr_apply, monomial_def, factorSet_apply, ← ofAdd_neg,
+    ← ofAdd_add, ← sub_eq_add_neg, toAdd_ofAdd] using
+    TwistedMonoidAlgebra.repr_mul_of_apply_mul_inv (β := factorSet u Λ) f
+      (Multiplicative.ofAdd b) (Multiplicative.ofAdd c)
+
+/-- The coefficient at a free index after left multiplication by a monomial. -/
+@[simp]
+theorem basis_repr_monomial_mul_apply_sub (f : QuantumTorus R L u Λ) (b c : L) :
+    (basis u Λ).repr (monomial u Λ b * f) c =
+      (basis u Λ).repr f (c - b) * (u ^ (Λ b (c - b)) : Rˣ) := by
+  simpa only [basis_repr_apply, monomial_def, factorSet_apply, ← ofAdd_neg,
+    ← ofAdd_add, add_comm (-b) c, ← sub_eq_add_neg, toAdd_ofAdd] using
+    TwistedMonoidAlgebra.repr_of_mul_apply_inv_mul (β := factorSet u Λ) f
+      (Multiplicative.ofAdd b) (Multiplicative.ofAdd c)
+
+open scoped Pointwise in
+/-- The basis support of a product in `QuantumTorus` is contained in the sum of the factor
+supports. -/
+theorem support_basis_repr_mul_subset [DecidableEq L] (f g : QuantumTorus R L u Λ) :
+    ((basis u Λ).repr (f * g)).support ⊆
+      ((basis u Λ).repr f).support + ((basis u Λ).repr g).support := by
+  intro c hc
+  have h1 : Multiplicative.ofAdd c ∈
+      ((TwistedMonoidAlgebra.basis R (Multiplicative L) (factorSet u Λ)).repr (f * g)).support := by
+    simpa only [Finsupp.mem_support_iff, ← basis_repr_apply] using hc
+  have h2 := TwistedMonoidAlgebra.support_repr_mul_subset f g h1
+  rw [Finset.mem_mul] at h2
+  obtain ⟨a, ha, b, hb, hab⟩ := h2
+  rw [Finset.mem_add]
+  refine ⟨a.toAdd, ?_, b.toAdd, ?_, ?_⟩
+  · simpa only [Finsupp.mem_support_iff, basis_repr_apply, ofAdd_toAdd] using ha
+  · simpa only [Finsupp.mem_support_iff, basis_repr_apply, ofAdd_toAdd] using hb
+  · exact congrArg Multiplicative.toAdd hab
+
 /-- A map out of a based quantum torus is determined by its normalized monomials. -/
 @[ext]
 theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B]
     {f g : QuantumTorus R L u Λ →ₐ[R] B}
     (h : ∀ a, f (monomial u Λ a) = g (monomial u Λ a)) : f = g :=
   TwistedMonoidAlgebra.algHom_ext fun a ↦ h a.toAdd
+
+/-- Two ring homomorphisms out of a based quantum torus coincide when they agree on scalars
+and on all normalized monomials. -/
+theorem ringHom_ext {B : Type*} [Semiring B] {f g : QuantumTorus R L u Λ →+* B}
+    (hr : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hm : ∀ a : L, f (monomial u Λ a) = g (monomial u Λ a)) : f = g := by
+  ext x
+  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective x
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add _ _ h1 h2 => simp only [map_add, h1, h2]
+  | single a r =>
+    simp only [Module.Basis.repr_symm_apply, Finsupp.linearCombination_single, basis_apply,
+      Algebra.smul_def, map_mul, hr, hm]
 
 /-- Extend a family satisfying the normalized multiplication rule to an algebra map.
 Uniqueness is `QuantumTorus.algHom_ext`. -/
@@ -239,6 +299,21 @@ theorem monomial_mul_monomial_eq_smul_mul (hΛ : Λ.IsAlt) (a b : L) :
   rw [monomial_mul_monomial, monomial_mul_monomial, smul_smul, ← Units.val_mul,
     ← zpow_add, hexp, add_comm b a]
 
+/-- For an alternating integral form, pairing with a natural multiple of `n` on the right is
+`Λ(p, j • n) = -j * Λ(n, p)`. -/
+theorem _root_.LinearMap.BilinForm.IsAlt.apply_nsmul_eq_neg_mul_swap
+    {Λ : LinearMap.BilinForm ℤ L} (hΛ : Λ.IsAlt) (n p : L) (j : ℕ) :
+    Λ p (j • n) = -(j : ℤ) * Λ n p := by
+  rw [← natCast_zsmul n j, map_smul, smul_eq_mul, ← hΛ.neg_eq n p, mul_neg, neg_mul]
+
+/-- For an alternating form, the commutator of two normalized monomials is
+`z^a z^b - z^b z^a = (u ^ Λ(a, b) - u ^ (-Λ(a, b))) • z^(a + b)`. -/
+theorem monomial_mul_sub_mul_monomial {R : Type*} [CommRing R] {u : Rˣ}
+    {Λ : LinearMap.BilinForm ℤ L} (hΛ : Λ.IsAlt) (a b : L) :
+    monomial u Λ a * monomial u Λ b - monomial u Λ b * monomial u Λ a =
+      (((u ^ Λ a b : Rˣ) : R) - ((u ^ (-Λ a b) : Rˣ) : R)) • monomial u Λ (a + b) := by
+  rw [monomial_mul_monomial, monomial_mul_monomial, hΛ.neg_eq a b, add_comm b a, sub_smul]
+
 /-- When all twist factors are one, the based torus is the ordinary group algebra,
 with its normalized monomial basis preserved. In particular this applies at `u = 1`
 and for the zero form. -/
@@ -264,6 +339,22 @@ theorem untwistedEquiv_symm_single (h : ∀ a b, u ^ (Λ a b) = 1) (a : L) (r : 
   rw [map_smul]
   congr 1
   exact (untwistedEquiv u Λ h).symm_apply_eq.mpr (untwistedEquiv_monomial h a).symm
+
+/-- Untwisting preserves the coefficient at each exponent of the normalized monomial basis. -/
+@[simp]
+theorem coeff_untwistedEquiv (h : ∀ a b, u ^ (Λ a b) = 1)
+    (f : QuantumTorus R L u Λ) (a : L) :
+    (untwistedEquiv u Λ h f).coeff a = (basis u Λ).repr f a := by
+  have he : (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap.comp
+      (untwistedEquiv u Λ h).toLinearMap = (basis u Λ).repr.toLinearMap := by
+    apply (basis u Λ).ext
+    intro b
+    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
+      basis_apply, untwistedEquiv_monomial, AddMonoidAlgebra.coeffLinearEquiv_apply,
+      AddMonoidAlgebra.coeff_single, basis_repr_monomial]
+  simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
+    AddMonoidAlgebra.coeffLinearEquiv_apply] using
+      congrArg (fun c : L →₀ R ↦ c a) (LinearMap.congr_fun he f)
 
 end QuantumTorus
 

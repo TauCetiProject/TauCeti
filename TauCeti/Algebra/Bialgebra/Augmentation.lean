@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Basic
+public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 
 /-!
@@ -18,6 +18,8 @@ group.
 ## Main declarations
 
 * `TauCeti.Bialgebra.augmentationPoint`: the point of the affine spectrum defined by the counit.
+* `BialgHom.comap_augmentationPoint`: a morphism of commutative bialgebras pulls the augmentation
+  point of its target back to that of its source.
 -/
 
 public section
@@ -38,3 +40,19 @@ abbrev augmentationPoint : Spec (CommRingCat.of H) :=
   AlgHom.kernelPoint (_root_.Bialgebra.counitAlgHom k H)
 
 end TauCeti.Bialgebra
+
+namespace BialgHom
+
+variable {k : Type*} [CommRing k] [IsDomain k]
+variable {H K : Type*} [CommRing H] [CommRing K] [Bialgebra k H] [Bialgebra k K]
+
+/-- A morphism of commutative bialgebras pulls the augmentation point of its target back to the
+augmentation point of its source, because it preserves counits. For Hopf algebras over a field,
+a homomorphism of affine groups maps the identity point to the identity point. -/
+theorem comap_augmentationPoint (f : H →ₐc[k] K) :
+    PrimeSpectrum.comap (f : H →+* K) (TauCeti.Bialgebra.augmentationPoint k K) =
+      TauCeti.Bialgebra.augmentationPoint k H :=
+  (AlgHom.comap_kernelPoint (Bialgebra.counitAlgHom k K) (f : H →ₐ[k] K)).trans
+    (congrArg AlgHom.kernelPoint (counitAlgHom_comp f))
+
+end BialgHom

@@ -98,7 +98,7 @@ private def planeAction : CliffordAlgebra (realCliffordForm 2 0) →ₐ[ℝ] Mod
       ext w
       simp only [mul_apply_eq_comp, LinearMap.coe_comp, Function.comp_apply,
         LinearMap.compl₂_apply, LinearMap.mul_apply', AlgEquiv.toLinearMap_apply, conjAe_coe,
-        LinearEquiv.coe_coe, map_mul, conj_conj, Module.algebraMap_end_apply,
+        LinearEquiv.coe_toLinearMap, map_mul, conj_conj, Module.algebraMap_end_apply,
         realCliffordForm_two_apply]
       rw [← mul_assoc, mul_conj, real_smul]⟩
 

@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
-import TauCeti.RingTheory.Polynomial.GaussNorm
+import TauCeti.RingTheory.Polynomial.Gauss.Norm
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -104,7 +104,7 @@ private theorem norm_aeval_trunc_aeval_trunc_sub_le {f g : K⟦X⟧} (hf0 : coef
     refine max_le (hcomp k) ?_
     rw [Polynomial.coeff_X]
     split_ifs with h
-    · simp [← h]
+    · simp [h]
     · simpa using hR.le
 
 /-- **A formal left inverse is a left inverse on a disc.** Let `f` and `g` be power series over an

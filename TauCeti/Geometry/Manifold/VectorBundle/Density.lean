@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # Smooth density line bundles
@@ -131,5 +132,45 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 signed densities on its actual tangent space. -/
 abbrev DensityBundle (M : Type*) [TopologicalSpace M] [ChartedSpace H M] (x : M) :=
   Density (TangentSpace I x) (Module.finrank ℝ E)
+
+variable {I} in
+/-- The base set of the preferred trivialization of the density line of `M` at `x` is the source
+of the chart of `M` at `x`. -/
+@[simp]
+theorem DensityBundle.baseSet_trivializationAt [IsManifold I 1 M] (x : M) :
+    (trivializationAt ℝ (DensityBundle I M) x).baseSet = (chartAt H x).source := by
+  rw [Density.trivializationAt_eq, Trivialization.density_baseSet,
+    TangentBundle.trivializationAt_baseSet]
+
+variable {I} in
+/-- **Change of preferred frame of the density line.** On the overlap of the charts at `α'` and at
+`α`, the change of the preferred frames of the density line of `M` from `α'` to `α` is
+multiplication by the absolute determinant of the tangent coordinate change from the chart at `α`
+to the chart at `α'`. -/
+theorem DensityBundle.coordChangeL_trivializationAt [IsManifold I 1 M] {α α' x : M}
+    (hx : x ∈ (chartAt H α').source ∩ (chartAt H α).source) :
+    ((trivializationAt ℝ (DensityBundle I M) α').coordChangeL ℝ
+        (trivializationAt ℝ (DensityBundle I M) α) x : ℝ →L[ℝ] ℝ) =
+      |(tangentCoordChange I α α' x).det| • ContinuousLinearMap.id ℝ ℝ := by
+  have hxT : x ∈ (trivializationAt E (TangentSpace I : M → Type _) α').baseSet ∩
+      (trivializationAt E (TangentSpace I : M → Type _) α).baseSet := by
+    simpa only [TangentBundle.trivializationAt_baseSet] using hx
+  have hxD : x ∈ (trivializationAt ℝ (DensityBundle I M) α').baseSet ∩
+      (trivializationAt ℝ (DensityBundle I M) α).baseSet := by
+    simpa only [DensityBundle.baseSet_trivializationAt] using hx
+  ext
+  rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hxD,
+    Density.trivializationAt_eq, Density.trivializationAt_eq,
+    ← Trivialization.coordChangeL_apply (R := ℝ) _ _ (by simpa only
+      [Trivialization.density_baseSet] using hxT)]
+  -- The tangent transition is the tangent coordinate change.
+  have hcoord : ((trivializationAt E (TangentSpace I : M → Type _) α).coordChangeL ℝ
+      (trivializationAt E (TangentSpace I : M → Type _) α') x : E →L[ℝ] E) =
+        tangentCoordChange I α α' x :=
+    (tangentBundleCore I M).trivializationAt_coordChangeL ⟨hxT.2, hxT.1⟩
+  have h := congrArg (· 1) (Trivialization.density_coordChangeL _ _ hxT)
+  simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+  simpa only [Trivialization.densityCoordChange_apply, hcoord, ContinuousLinearEquiv.coe_coe]
+    using h
 
 end TauCeti

@@ -167,8 +167,8 @@ theorem mul_crossProductMatrix_mul_transpose_of_mem_orthogonalGroup
   refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
   have h := Matrix.mulVec_cross_mulVec_of_mem_orthogonalGroup hM u (Mᵀ *ᵥ v)
   rw [mulVec_mulVec, hMMt, one_mulVec] at h
-  simp only [toLin'_apply, ← mulVec_mulVec, crossProductMatrix_mulVec, smul_mulVec, h, smul_smul,
-    hdet, one_smul]
+  simp only [toLin'_apply', mulVecLin_apply, ← mulVec_mulVec, crossProductMatrix_mulVec,
+    smul_mulVec, h, smul_smul, hdet, one_smul]
 
 /-- **The hat map is a Lie algebra homomorphism.** The matrix of `u ⨯₃ v` is the commutator of the
 matrices of `u` and `v`; this is the Jacobi identity of the cross product. -/
@@ -176,7 +176,8 @@ theorem crossProductMatrix_cross (u v : Fin 3 → R) :
     crossProductMatrix R (u ⨯₃ v) = crossProductMatrix R u * crossProductMatrix R v -
       crossProductMatrix R v * crossProductMatrix R u := by
   refine Matrix.toLin'.injective (LinearMap.ext fun w ↦ ?_)
-  simp only [toLin'_apply, sub_mulVec, ← mulVec_mulVec, crossProductMatrix_mulVec, cross_cross]
+  simp only [toLin'_apply', mulVecLin_apply, sub_mulVec, ← mulVec_mulVec, crossProductMatrix_mulVec,
+    cross_cross]
 
 /-- **Rotations act on hat matrices by rotating the vector**: `M û Mᵀ = (M u)^` for `M ∈ SO(3)`.
 This is the adjoint action of `SO(3)` on `so(3)` in the coordinates of the hat map. -/

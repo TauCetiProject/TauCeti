@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Orthogonality
 
 -- Non-public: `TauCeti.tmul_ne_zero` is used only inside the proof of injectivity below.
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import Mathlib.LinearAlgebra.DirectSum.Finite
 
 /-!
 # The Young-symmetrizer decomposition of a representation of the symmetric group
@@ -156,7 +157,7 @@ theorem finrank_eq_sum_finrank_spechtModule_mul_finrank_range [FiniteDimensional
   simp_rw [← mul_assoc, ← Finset.sum_mul]
   -- column orthogonality leaves only the identity permutation
   have h (σ : Equiv.Perm (Fin d)) := congrArg (Int.cast : ℤ → k)
-    (sum_finrank_spechtModule_mul_spechtChar σ)
+    (sum_finrank_spechtModule_mul_spechtChar (R := ℚ) σ)
   push_cast at h
   simp_rw [h, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, char_one]
 
@@ -418,7 +419,6 @@ theorem spanYoungSymmetrizerEquivOfFinrankEq_apply_generator
   spanSingletonHomEquivRange_symm_apply_generator ρ _ _ w
 
 /-- The inverse of `Representation.spanYoungSymmetrizerEquivOfFinrankEq` sends `r w` to `r c_μ`. -/
-@[simp]
 theorem spanYoungSymmetrizerEquivOfFinrankEq_symm_apply_asAlgebraHom
     {μ : d.Partition} (hM : finrank k M = finrank ℚ (spechtModule (R := ℚ) μ))
     (w : LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k))) (hw : w ≠ 0)
@@ -492,7 +492,6 @@ theorem spanYoungSymmetrizerEquivSpechtModuleℂ_apply_generator (μ : d.Partiti
 
 /-- The inverse of `Nat.Partition.spanYoungSymmetrizerEquivSpechtModuleℂ` sends `r w` to `r c_μ`,
 for the chosen vector `w` of `c_μ S^μ_ℂ`. -/
-@[simp]
 theorem spanYoungSymmetrizerEquivSpechtModuleℂ_symm_apply_asAlgebraHom (μ : d.Partition)
     (r : MonoidAlgebra ℂ (Equiv.Perm (Fin d))) :
     μ.spanYoungSymmetrizerEquivSpechtModuleℂ.symm

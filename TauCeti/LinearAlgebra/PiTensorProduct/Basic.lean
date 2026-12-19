@@ -10,16 +10,21 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 /-!
 # Basic facts about indexed tensor products
 
-If every element of one factor is its own additive inverse, then so is every element of an
-indexed tensor product. This holds over a ring of characteristic two
-and also, for instance, for a module of `𝔽₂`-valued cochains regarded over `ℤ`; it is how terms
-appearing twice cancel in sign-free constructions on tensor powers. Over a single index, every
-element of a tensor power is a pure tensor.
+A scalar that annihilates one factor annihilates the whole indexed tensor product. For the scalar
+`2`, this says that if every element of one factor is its own additive inverse, then so is every
+element of the indexed tensor product. That holds over a ring of characteristic two and also, for
+instance, for a module of `𝔽₂`-valued cochains regarded over `ℤ`; it is how terms appearing twice
+cancel in sign-free constructions on tensor powers. Over a single index, the tensor product is its
+one factor: factorwise maps are their component there, and every element of a tensor power is a
+pure tensor.
 
 ## Main results
 
-* `PiTensorProduct.add_self_eq_zero`: if every element of one factor is its own additive inverse,
-  so is every element of the indexed tensor product.
+* `PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero`: a scalar that annihilates one factor
+  annihilates every element of the indexed tensor product.
+* `PiTensorProduct.subsingletonEquiv_map`: over a single index, a factorwise map is its component
+  at that index.
+* `PiTensorProduct.reindex_perm_comp`: composing permutation reindexings of a constant family.
 * `TauCeti.PiTensorProduct.exists_eq_tprod_of_subsingleton`: over a single index, every element
   of a tensor power is a pure tensor.
 -/
@@ -33,19 +38,46 @@ universe uι uR uM
 
 namespace PiTensorProduct
 
-variable {ι : Type uι} {R : Type uR} {M : Type uM} [CommSemiring R] [AddCommMonoid M] [Module R M]
+variable {ι : Type uι} {R : Type uR} [CommSemiring R] {M : ι → Type uM}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 
-/-- If every element of the factor at `i` is its own additive inverse, then so is every element
-of the indexed tensor product. No hypothesis is needed on the other factors. -/
-theorem add_self_eq_zero {M : ι → Type uM} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
-    (x : ⨂[R] i, M i) (i : ι) (hM : ∀ m : M i, m + m = 0) : x + x = 0 := by
+/-- If the scalar `r` annihilates the factor at `i`, then it annihilates every element of the
+indexed tensor product. No hypothesis is needed on the other factors. -/
+theorem smul_eq_zero_of_forall_smul_eq_zero (x : ⨂[R] i, M i) (i : ι) {r : R}
+    (hr : ∀ m : M i, r • m = 0) : r • x = 0 := by
   classical
   induction x using PiTensorProduct.induction_on with
-  | smul_tprod r m =>
-    have h := (tprod R).map_update_add m i (m i) (m i)
-    rw [update_eq_self, hM, MultilinearMap.map_update_zero] at h
-    rw [← smul_add, ← h, smul_zero]
-  | add x y hx hy => rw [add_add_add_comm, hx, hy, add_zero]
+  | smul_tprod s m =>
+    have h := (tprod R).map_update_smul m i r (m i)
+    rw [update_eq_self, hr, MultilinearMap.map_update_zero, RingHom.id_apply] at h
+    rw [smul_comm, ← h, smul_zero]
+  | add x y hx hy => rw [smul_add, hx, hy, add_zero]
+
+/-- On a tensor product with a single factor `i₀`, `PiTensorProduct.subsingletonEquiv` turns a
+factorwise map into its component at `i₀`. -/
+theorem subsingletonEquiv_map [Subsingleton ι] (i₀ : ι) {N : ι → Type*}
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)] (f : ∀ i, M i →ₗ[R] N i) (x : ⨂[R] i, M i) :
+    subsingletonEquiv i₀ (map f x) = f i₀ (subsingletonEquiv i₀ x) := by
+  induction x using PiTensorProduct.induction_on with
+  | smul_tprod r m => simp only [map_smul, map_tprod, subsingletonEquiv_apply_tprod]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+section
+
+variable {ι : Type uι} (R : Type uR) [CommSemiring R]
+  (M : Type uM) [AddCommMonoid M] [Module R M]
+
+/-- Composing reindexings of a constant tensor family corresponds to multiplying the
+permutations, with the right permutation applied first. -/
+theorem reindex_perm_comp (a b : Equiv.Perm ι) :
+    (reindex R (fun _ : ι ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ : ι ↦ M) b).toLinearMap =
+      (reindex R (fun _ : ι ↦ M) (a * b)).toLinearMap := by
+  rw [Equiv.Perm.mul_def, ← reindex_trans]
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+
+end
 
 end PiTensorProduct
 

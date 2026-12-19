@@ -30,14 +30,25 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
 * `mem_differentialOperators_iff_forall_list_prod`: order at most `m` means that every
   `(m + 1)`-fold iterated commutator vanishes; the commutators with different elements commute
   (`smulCommutator_comm`).
+* `sum_smulCommutator_smulCommutator_eq_add_sub`: for every finite family `aᵢ`, with
+  `h = ∑ᵢ aᵢ ^ 2`, `∑ᵢ [[D, aᵢ], aᵢ] = D (h • ·) + h • D - 2 • ∑ᵢ aᵢ • D (aᵢ • ·)`.
 * `sum_smulCommutator_smulCommutator_eq`: for `∑ᵢ aᵢ ^ 2 = 1`,
   `∑ᵢ [[D, aᵢ], aᵢ] = 2 • (D - ∑ᵢ aᵢ • D (aᵢ • ·))`, so localizing over a square partition of
   unity changes an operator only by double commutators. When `2` is invertible in `R`, `D` minus
   the operator `x ↦ ∑ᵢ aᵢ • D (aᵢ • x)` is `⅟2 • ∑ᵢ [[D, aᵢ], aᵢ]`
   (`sub_sum_smul_comp_lsmul_eq`).
+* `differentialOperatorsZeroEquiv`: the operators of order at most `0` are the `A`-linear maps,
+  as an `A`-linear equivalence for the `A`-module structure `(g • D) x = g • D x` on
+  `differentialOperators R A M N m`.
 * `differentialOperators_mono` and `comp_mem_differentialOperators`: the orders are increasing
   and add under composition, so the operators on `M` form a filtered ring
   (`SetLike.GradedMonoid`).
+* `lie_mem_differentialOperators_add`: the commutator `⁅P, Q⁆` of operators on `N` of orders at
+  most `m` and `k` has order at most `m + k`, since commutators with multiplication act on it as
+  derivations (`smulCommutator_lie`). For operators on `A` itself it has order at most
+  `m + k - 1` (`lie_mem_differentialOperators`): operators of order zero on `A` are
+  multiplications and commute (`lie_eq_zero_of_mem_differentialOperators_zero`), so the graded
+  ring of the order filtration is commutative.
 * `Derivation.mem_differentialOperators_one` and `differentialOperatorsOneEquiv`: an operator
   `D : A →ₗ[R] M` has order at most one exactly when `D = δ + (· • m)` for a derivation `δ` and
   `m : M`, and this splitting is unique, with `m = D 1`.
@@ -60,6 +71,9 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   multiplication by each `b` with multiplication by some `a` preserves the order, since the
   commutator of `σ ∘ D ∘ ρ` with `b` is `σ ∘ [D, a] ∘ ρ` (`smulCommutator_comp_comp`). This reads
   operators on a manifold in a chart through cutoffs.
+* `differentialOperators.restrictOfAlgebra`: precomposition with an `A`-linear map `M → M'`
+  sends operators of order at most `m` over an `A`-algebra `B` to operators of order at most `m`
+  over `A` (`comp_restrictScalars_mem_differentialOperators`).
 * `restrictScalars_mem_differentialOperators`: for a tower `R → S → A`, restricting the scalars
   of an `S`-linear operator to `R` preserves its order over `A`.
 * `smulCommutator_pow_comp_of_mem`: the top iterated commutators of a composition multiply,
@@ -73,6 +87,12 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   (`Derivation.pow_succ_mem_differentialOperators_iff`).
 * `derivative_comp_derivative_notMem_differentialOperators_one`: the second derivative on
   `R[X]` does not have order one when `2 ≠ 0` in `R`, since `[[∂², X], X] = 2`.
+
+## Implementation notes
+
+The `A`-module structure on `differentialOperators R A M N m`, `differentialOperatorsZeroEquiv`
+and `differentialOperators.restrictOfAlgebra` are adapted from the Tau Ceti pull request #43231
+(closed without being merged), by another contributor.
 
 ## References
 
@@ -115,6 +135,13 @@ theorem smulCommutator_apply_apply (a : A) (D : M →ₗ[R] N) (x : M) :
 associative algebra `Module.End R N`. -/
 theorem smulCommutator_eq_lie (a : A) (D : Module.End R N) :
     smulCommutator R a D = ⁅D, Algebra.lsmul R R N a⁆ := by
+  ext x
+  simp [Ring.lie_def]
+
+/-- For an `R`-linear endomorphism `D` of a commutative `R`-algebra `B`, the commutator
+`smulCommutator R a D = [D, a]` is `-⁅a, D⁆`, for left multiplication `LinearMap.mulLeft R a`. -/
+theorem smulCommutator_eq_neg_lie_mulLeft {B : Type*} [CommRing B] [Algebra R B] (a : B)
+    (D : Module.End R B) : smulCommutator R a D = -⁅LinearMap.mulLeft R a, D⁆ := by
   ext x
   simp [Ring.lie_def]
 
@@ -195,6 +222,24 @@ theorem list_prod_smulCommutator_apply_smul {m : ℕ} (a : Fin m → A) (g : A) 
   | succ m ih =>
     simp only [List.ofFn_succ, List.prod_cons, mul_apply_eq_comp, ih, smulCommutator_apply_smul]
 
+/-- **Double commutators along a finite family.** For every finite family `aᵢ`, with
+`h = ∑ᵢ aᵢ ^ 2`, `∑ᵢ [[D, aᵢ], aᵢ] = D h + h D - 2 ∑ᵢ aᵢ D aᵢ`. -/
+theorem sum_smulCommutator_smulCommutator_eq_add_sub {ι : Type*} (s : Finset ι) (a : ι → A)
+    (D : M →ₗ[R] N) :
+    ∑ i ∈ s, smulCommutator R (a i) (smulCommutator R (a i) D) =
+      D ∘ₗ Algebra.lsmul R R M (∑ i ∈ s, a i ^ 2) + (∑ i ∈ s, a i ^ 2) • D -
+        2 • ∑ i ∈ s, a i • D ∘ₗ Algebra.lsmul R R M (a i) := by
+  ext x
+  -- Pointwise, `[[D, a], a] x = D (a ^ 2 • x) - 2 • a • D (a • x) + a ^ 2 • D x`.
+  have hsq (b : A) : smulCommutator R b (smulCommutator R b D) x =
+      D (b ^ 2 • x) - 2 • b • D (b • x) + b ^ 2 • D x := by
+    simp only [smulCommutator_apply_apply, smul_sub, smul_smul, sq, two_nsmul]
+    abel
+  simp only [LinearMap.sum_apply, hsq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← map_sum,
+    ← Finset.sum_smul, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply,
+    LinearMap.comp_apply, Algebra.lsmul_coe, ← Finset.smul_sum]
+  abel
+
 /-- **Double commutators along a square partition of unity.** If `∑ᵢ aᵢ ^ 2 = 1`, then
 `∑ᵢ [[D, aᵢ], aᵢ] = 2 (D - ∑ᵢ aᵢ D aᵢ)`: the operator `x ↦ ∑ᵢ aᵢ • D (aᵢ • x)` differs from `D`
 by a sum of double commutators. -/
@@ -202,16 +247,8 @@ theorem sum_smulCommutator_smulCommutator_eq {ι : Type*} {s : Finset ι} {a : �
     (ha : ∑ i ∈ s, a i ^ 2 = 1) (D : M →ₗ[R] N) :
     ∑ i ∈ s, smulCommutator R (a i) (smulCommutator R (a i) D) =
       2 • (D - ∑ i ∈ s, a i • D ∘ₗ Algebra.lsmul R R M (a i)) := by
-  ext x
-  -- Pointwise, `[[D, a], a] x = D (a ^ 2 • x) - 2 • a • D (a • x) + a ^ 2 • D x`.
-  have hsq (b : A) : smulCommutator R b (smulCommutator R b D) x =
-      D (b ^ 2 • x) - 2 • b • D (b • x) + b ^ 2 • D x := by
-    simp only [smulCommutator_apply_apply, smul_sub, smul_smul, sq, two_nsmul]
-    abel
-  -- Summing, `∑ᵢ aᵢ ^ 2 = 1` turns the outer terms into `D x`.
-  simp only [LinearMap.sum_apply, hsq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← map_sum,
-    ← Finset.sum_smul, ha, one_smul, LinearMap.smul_apply, LinearMap.sub_apply,
-    LinearMap.comp_apply, Algebra.lsmul_coe, ← Finset.smul_sum]
+  rw [sum_smulCommutator_smulCommutator_eq_add_sub, ha, map_one, Module.End.one_eq_id,
+    LinearMap.comp_id, one_smul, smul_sub, two_nsmul]
   abel
 
 /-- **Square partitions reproduce an operator up to double commutators.** If `2` is invertible in
@@ -319,6 +356,60 @@ theorem smul_mem_differentialOperators (g : A) {D : M →ₗ[R] N} {m : ℕ}
     rw [smulCommutator_apply_smul]
     exact ih (hD a)
 
+/-- The operators of order at most `m` are closed under negation, also when `R` is only a
+semiring. -/
+theorem neg_mem_differentialOperators {D : M →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A M N m) : -D ∈ differentialOperators R A M N m := by
+  induction m generalizing D with
+  | zero =>
+    rw [mem_differentialOperators_zero_iff] at hD ⊢
+    simp [hD]
+  | succ m ih =>
+    rw [mem_differentialOperators_succ_iff] at hD ⊢
+    intro a
+    rw [map_neg]
+    exact ih (hD a)
+
+/-- The operators of order at most `m` form an `A`-module, with `(g • D) x = g • D x`. -/
+instance (m : ℕ) : SMul A (differentialOperators R A M N m) where
+  smul g D := ⟨g • D.val, smul_mem_differentialOperators g D.property⟩
+
+@[simp, norm_cast]
+theorem differentialOperators.coe_smul (g : A) {m : ℕ} (D : differentialOperators R A M N m) :
+    ((g • D : differentialOperators R A M N m) : M →ₗ[R] N) = g • (D : M →ₗ[R] N) :=
+  rfl
+
+instance (m : ℕ) : Module A (differentialOperators R A M N m) :=
+  Subtype.coe_injective.module A (differentialOperators R A M N m).subtype.toAddMonoidHom
+    fun _ _ ↦ rfl
+
+instance (m : ℕ) : IsScalarTower R A (differentialOperators R A M N m) where
+  smul_assoc r a D := Subtype.ext <| smul_assoc r a (D : M →ₗ[R] N)
+
+variable (R A M N) in
+/-- The differential operators `M → N` of order at most `0` are the `A`-linear maps `M →ₗ[A] N`,
+as an `A`-linear equivalence. -/
+def differentialOperatorsZeroEquiv : differentialOperators R A M N 0 ≃ₗ[A] M →ₗ[A] N where
+  toFun D :=
+    { toFun := D.val
+      map_add' := map_add D.val
+      map_smul' := mem_differentialOperators_zero_iff.1 D.property }
+  invFun f := ⟨f.restrictScalars R, f.restrictScalars_mem_differentialOperators_zero⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem differentialOperatorsZeroEquiv_apply_apply (D : differentialOperators R A M N 0) (x : M) :
+    differentialOperatorsZeroEquiv R A M N D x = (D : M →ₗ[R] N) x :=
+  (rfl)
+
+@[simp]
+theorem coe_differentialOperatorsZeroEquiv_symm (f : M →ₗ[A] N) :
+    ((differentialOperatorsZeroEquiv R A M N).symm f : M →ₗ[R] N) = f.restrictScalars R :=
+  (rfl)
+
 /-- A differential operator has order at most `m` exactly when all its `(m + 1)`-fold iterated
 commutators with multiplication by elements of `A` vanish. -/
 theorem mem_differentialOperators_iff_forall_list_prod {D : M →ₗ[R] N} {m : ℕ} :
@@ -399,6 +490,50 @@ instance : SetLike.GradedMonoid (differentialOperators R A N N) where
   one_mem := LinearMap.restrictScalars_mem_differentialOperators_zero (LinearMap.id : N →ₗ[A] N)
   mul_mem _ _ _ _ hP hQ := comp_mem_differentialOperators hP hQ
 
+/-- The commutator with multiplication by `a` is a derivation of the commutator bracket of
+endomorphisms: `[⁅P, Q⁆, a] = ⁅[P, a], Q⁆ + ⁅P, [Q, a]⁆`. -/
+theorem smulCommutator_lie (a : A) (P Q : N →ₗ[R] N) :
+    smulCommutator R a ⁅P, Q⁆ = ⁅smulCommutator R a P, Q⁆ + ⁅P, smulCommutator R a Q⁆ := by
+  ext x
+  simp only [Ring.lie_def, smulCommutator_apply_apply, LinearMap.add_apply, LinearMap.sub_apply,
+    mul_apply_eq_comp, map_sub]
+  abel
+
+/-- The derivation step behind the commutator order bounds: `[⁅P, Q⁆, a]` lies in a submodule
+`S` as soon as `S` contains every commutator `⁅P', Q'⁆` of operators whose orders sum to one less
+than those of `P` and `Q`. A factor of order zero commutes with `a` and contributes nothing. -/
+private theorem smulCommutator_lie_mem_of_lt {P Q : N →ₗ[R] N} {m k : ℕ}
+    {S : Submodule R (N →ₗ[R] N)} (hP : P ∈ differentialOperators R A N N m)
+    (hQ : Q ∈ differentialOperators R A N N k)
+    (hS : ∀ {m' k' : ℕ} {P' Q' : N →ₗ[R] N}, P' ∈ differentialOperators R A N N m' →
+      Q' ∈ differentialOperators R A N N k' → m' + k' + 1 = m + k → ⁅P', Q'⁆ ∈ S) (a : A) :
+    smulCommutator R a ⁅P, Q⁆ ∈ S := by
+  rw [smulCommutator_lie]
+  refine add_mem ?_ ?_
+  · rcases m with _ | m
+    · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a, Ring.lie_def]
+    · exact hS (smulCommutator_mem_differentialOperators hP a) hQ (by omega)
+  · rcases k with _ | k
+    · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hQ a, Ring.lie_def]
+    · exact hS hP (smulCommutator_mem_differentialOperators hQ a) (by omega)
+
+/-- Orders add under commutators: for operators `P` and `Q` on `N` of orders at most `m` and `k`,
+the commutator `⁅P, Q⁆ = P ∘ Q - Q ∘ P` has order at most `m + k`. -/
+theorem lie_mem_differentialOperators_add {P Q : N →ₗ[R] N} {m k : ℕ}
+    (hP : P ∈ differentialOperators R A N N m) (hQ : Q ∈ differentialOperators R A N N k) :
+    ⁅P, Q⁆ ∈ differentialOperators R A N N (m + k) := by
+  -- `R` is only a semiring, so the submodule of operators of order at most `m + k` need not be
+  -- closed under subtraction a priori; argue by induction as for compositions instead.
+  induction h : m + k generalizing m k P Q with
+  | zero =>
+    obtain ⟨rfl, rfl⟩ : m = 0 ∧ k = 0 := by omega
+    rw [mem_differentialOperators_zero_iff] at hP hQ ⊢
+    intro a x
+    simp [Ring.lie_def, hP, hQ, smul_sub]
+  | succ n ih =>
+    rw [mem_differentialOperators_succ_iff]
+    exact smulCommutator_lie_mem_of_lt hP hQ fun hP' hQ' h' ↦ ih hP' hQ' (by omega)
+
 /-- The top iterated commutators of a composition multiply: for `P` of order at most `m` and
 `Q` of order at most `k`, the `(m + k)`-fold commutator of `P ∘ Q` with `a` is
 `(m + k).choose m` times the composition of the `m`-fold commutator of `P` with the `k`-fold
@@ -471,6 +606,23 @@ theorem mem_differentialOperators_of_intertwining {ι : Type*} {B M' N' : ι →
 
 end
 
+section Neg
+
+variable {R A M N : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The commutator with `-a` is the negative of the commutator with `a`. -/
+theorem smulCommutator_neg (a : A) :
+    smulCommutator R (-a) = -(smulCommutator R a : Module.End R (M →ₗ[R] N)) := by
+  ext D x
+  have h : D (-a • x) = -D (a • x) :=
+    eq_neg_of_add_eq_zero_left (by rw [← map_add, ← add_smul, neg_add_cancel, zero_smul, map_zero])
+  simp only [smulCommutator_apply_apply, LinearMap.neg_apply, h, neg_smul]
+  abel
+
+end Neg
+
 /-! ### Sandwiching between intertwining maps -/
 
 section Sandwich
@@ -526,6 +678,56 @@ theorem comp_comp_mem_differentialOperators
 
 end Sandwich
 
+/-! ### Restriction along an algebra map -/
+
+section RestrictOfAlgebra
+
+variable {R A B M M' N : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+  [Algebra R A] [Algebra R B] [Algebra A B]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid M'] [Module A M'] [Module B M'] [Module R M'] [IsScalarTower A B M']
+  [IsScalarTower R B M']
+  [AddCommGroup N] [Module A N] [Module B N] [Module R N] [IsScalarTower A B N]
+  [IsScalarTower R A N] [IsScalarTower R B N]
+
+/-- Precomposing a differential operator `E` of order at most `m` over a commutative `A`-algebra
+`B` with an `A`-linear map `f` gives a differential operator of order at most `m` over `A`. -/
+theorem comp_restrictScalars_mem_differentialOperators [IsScalarTower R A M']
+    {E : M' →ₗ[R] N} {m : ℕ} (hE : E ∈ differentialOperators R B M' N m) (f : M →ₗ[A] M') :
+    E ∘ₗ f.restrictScalars R ∈ differentialOperators R A M N m := by
+  simpa using comp_comp_mem_differentialOperators (σ := LinearMap.id)
+    (fun a ↦ ⟨algebraMap A B a, fun x ↦ by simp [algebraMap_smul], fun y ↦ algebraMap_smul B a y⟩)
+    hE
+
+variable (B) in
+/-- Precomposition with an `A`-linear map `f : M →ₗ[A] M'` sends the differential operators of
+order at most `m` over the `A`-algebra `B` to those over `A`, as an `R`-linear map. -/
+def differentialOperators.restrictOfAlgebra [IsScalarTower R A B] (f : M →ₗ[A] M') (m : ℕ) :
+    differentialOperators R B M' N m →ₗ[R] differentialOperators R A M N m :=
+  have := IsScalarTower.to₁₂₄ R A B M'
+  { toFun E := ⟨(E : M' →ₗ[R] N) ∘ₗ f.restrictScalars R,
+      comp_restrictScalars_mem_differentialOperators E.property f⟩
+    map_add' _ _ := rfl
+    map_smul' _ _ := rfl }
+
+@[simp]
+theorem differentialOperators.restrictOfAlgebra_apply_apply [IsScalarTower R A B]
+    (f : M →ₗ[A] M') {m : ℕ} (E : differentialOperators R B M' N m) (x : M) :
+    (differentialOperators.restrictOfAlgebra B f m E : M →ₗ[R] N) x = (E : M' →ₗ[R] N) (f x) :=
+  (rfl)
+
+/-- Restriction along `A → B` turns multiplication by the image of `a : A` into multiplication
+by `a`. -/
+@[simp]
+theorem differentialOperators.restrictOfAlgebra_algebraMap_smul [IsScalarTower R A B]
+    (f : M →ₗ[A] M') {m : ℕ} (a : A) (E : differentialOperators R B M' N m) :
+    differentialOperators.restrictOfAlgebra B f m (algebraMap A B a • E) =
+      a • differentialOperators.restrictOfAlgebra B f m E := by
+  ext x
+  simp [algebraMap_smul]
+
+end RestrictOfAlgebra
+
 /-! ### Restriction of scalars -/
 
 section RestrictScalars
@@ -544,6 +746,18 @@ theorem smulCommutator_restrictScalars (a : A) (D : M →ₗ[S] N) :
     smulCommutator R a (D.restrictScalars R) = (smulCommutator S a D).restrictScalars R := by
   ext x
   simp
+
+/-- The iterated form of `TauCeti.smulCommutator_restrictScalars`: the `k`-fold commutator with
+multiplication by `a` of an `S`-linear map, viewed as an `R`-linear map, is its `k`-fold commutator
+as an `S`-linear map, viewed as an `R`-linear map. -/
+@[simp]
+theorem smulCommutator_pow_restrictScalars (a : A) (D : M →ₗ[S] N) (k : ℕ) :
+    (smulCommutator R a ^ k) (D.restrictScalars R) =
+      ((smulCommutator S a ^ k) D).restrictScalars R := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [pow_succ', mul_apply_eq_comp, ih, smulCommutator_restrictScalars, pow_succ',
+      mul_apply_eq_comp]
 
 /-- **Restriction of scalars preserves the order.** For a tower `R → S → A`, an `S`-linear
 differential operator of order at most `m` over `A` is also one when viewed as an `R`-linear map.
@@ -578,10 +792,10 @@ every point `x`, it sends `ker (ev x) ^ (m + 1) • M` into `ker (ev x) • N`, 
 `D y` at `x` depends only on the `m`-jet of `y` at `x`. The forward implication is
 `TauCeti.apply_mem_smul_top_of_mem_pow_smul_top` and needs no points. -/
 theorem mem_differentialOperators_iff_forall_apply_mem_smul_top
-    (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N)) → y = 0)
+    (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N)) → y = 0)
     {D : M →ₗ[R] N} {m : ℕ} :
-    D ∈ differentialOperators R A M N m ↔ ∀ x, ∀ y ∈ RingHom.ker (ev x) ^ (m + 1) •
-      (⊤ : Submodule A M), D y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N) := by
+    D ∈ differentialOperators R A M N m ↔ ∀ x, ∀ y ∈ RingHom.ker (ev x : A →+* R) ^ (m + 1) •
+      (⊤ : Submodule A M), D y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N) := by
   refine ⟨fun hD x _ hy ↦ apply_mem_smul_top_of_mem_pow_smul_top hD _ hy, fun hD ↦ ?_⟩
   induction m generalizing D with
   | zero =>
@@ -595,7 +809,7 @@ theorem mem_differentialOperators_iff_forall_apply_mem_smul_top
     refine mem_differentialOperators_succ_iff.2 fun a ↦ ih fun x y hy ↦ ?_
     -- Replacing `a` by `a - ev x a`, which vanishes at `x`, does not change the commutator.
     set a' := a - algebraMap R A (ev x a)
-    have ha' : a' ∈ RingHom.ker (ev x) := (ev x).sub_algebraMap_apply_mem_ker a
+    have ha' : a' ∈ RingHom.ker (ev x : A →+* R) := (ev x).sub_algebraMap_apply_mem_ker a
     have hcomm : smulCommutator R a D y = D (a' • y) - a' • D y := by
       simp only [smulCommutator_apply_apply, a', sub_smul, algebraMap_smul, map_sub, map_smul]
       abel
@@ -700,6 +914,48 @@ theorem mem_differentialOperators_one_iff {D : A →ₗ[R] M} :
   exact this ▸ Subtype.prop _
 
 end FirstOrder
+
+/-! ### Commutators of operators on the algebra -/
+
+section Commutator
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- Operators of order zero on `A` commute: an `A`-linear map `P : A → A` is multiplication by
+`P 1`. -/
+theorem lie_eq_zero_of_mem_differentialOperators_zero {P Q : A →ₗ[R] A}
+    (hP : P ∈ differentialOperators R A A A 0) (hQ : Q ∈ differentialOperators R A A A 0) :
+    ⁅P, Q⁆ = 0 := by
+  rw [mem_differentialOperators_zero_iff] at hP hQ
+  have hP' (y : A) : P y = y * P 1 := by simpa using hP y 1
+  have hQ' (y : A) : Q y = y * Q 1 := by simpa using hQ y 1
+  ext x
+  rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, hP' (Q x),
+    hQ' (P x), hQ' x, hP' x, LinearMap.zero_apply]
+  ring
+
+/-- **Commutators of operators on the algebra lose one order.** For differential operators `P`
+and `Q` on `A` itself, of orders at most `m` and `k`, the commutator `⁅P, Q⁆` has order at most
+`m + k - 1`: the graded ring associated with the order filtration is commutative. For operators
+on an `A`-module this fails, already in order zero, where `A`-linear endomorphisms need not
+commute; see `TauCeti.lie_mem_differentialOperators_add` for the general bound `m + k`. -/
+theorem lie_mem_differentialOperators {P Q : A →ₗ[R] A} {m k : ℕ}
+    (hP : P ∈ differentialOperators R A A A m) (hQ : Q ∈ differentialOperators R A A A k) :
+    ⁅P, Q⁆ ∈ differentialOperators R A A A (m + k - 1) := by
+  -- Induction on `m + k - 1`, through `[⁅P, Q⁆, a] = ⁅[P, a], Q⁆ + ⁅P, [Q, a]⁆`, which lowers the
+  -- order of one factor; when both factors have order zero their commutator vanishes.
+  induction h : m + k - 1 generalizing m k P Q with
+  | zero =>
+    rw [mem_differentialOperators_zero_iff_smulCommutator]
+    refine fun a ↦ (Submodule.mem_bot R).1 (smulCommutator_lie_mem_of_lt hP hQ ?_ a)
+    intro m' k' P' Q' hP' hQ' h'
+    obtain ⟨rfl, rfl⟩ : m' = 0 ∧ k' = 0 := by omega
+    exact (Submodule.mem_bot R).2 (lie_eq_zero_of_mem_differentialOperators_zero hP' hQ')
+  | succ n ih =>
+    rw [mem_differentialOperators_succ_iff]
+    exact smulCommutator_lie_mem_of_lt hP hQ fun hP' hQ' h' ↦ ih hP' hQ' (by omega)
+
+end Commutator
 
 /-! ### Powers of a derivation -/
 

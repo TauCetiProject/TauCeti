@@ -7,15 +7,19 @@ module
 
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.Group.Units
+public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.MetricSpace.Polish
 
 /-!
-# Separation, neighbourhoods, countability and preconnected sets in a group of units
+# Separation, neighbourhoods, σ-compactness, countability and connectedness in a group of units
 
 The units `Mˣ` of a topological monoid `M` carry the topology induced by `u ↦ (u, u⁻¹)`.  This
 file records consequences of that definition.
 
 * The units of a `T₁` monoid form a `T₁` space, without a continuity assumption on multiplication.
+* Inversion on `Mˣ` is continuous for any topology on `M`: its coordinates in `M × Mᵐᵒᵖ` are
+  `u ↦ u⁻¹` and `u ↦ u`. Mathlib obtains this only through `Units.instIsTopologicalGroup`, which
+  needs continuous multiplication on `M`.
 * The neighbourhood filter of a unit `u` is the meet of the pullbacks of the neighbourhood filters
   of `u` and of `u⁻¹` along the coercion and the inverse coercion.  Concretely, a set is a
   neighbourhood of `u` in `Mˣ` exactly when it contains every unit `v` with `v` in a prescribed
@@ -27,12 +31,18 @@ file records consequences of that definition.
 * In a group with zero with continuous inversion away from zero, the coercion `G₀ˣ → G₀` is a
   topological embedding, so a preconnected set of nonzero elements pulls back to a preconnected
   set of units.
+* Whenever `Units.val : Mˣ → M` is a topological embedding onto `{m : M | IsUnit m}`, the set of
+  units is path-connected if and only if the topological group `Mˣ` is.
 * A homomorphism from a group with continuous inversion into `Mˣ` is continuous exactly when its
-  values in `M` are, since its inverses are its values at inverses.
+  values in `M` are, since its inverses are its values at inverses. With `Units.instContinuousInv`
+  this applies to homomorphisms out of `Mˣ` for any topological monoid `M`, for instance out of
+  `GL n R` for a commutative semiring `R` with an arbitrary topology.
+* The isomorphism `ContinuousMulEquiv.piUnits : (Π i, M i)ˣ ≃ₜ* Π i, (M i)ˣ` acts on values.
 
 ## Main results
 
 * `Units.instT1Space`: the `T₁` separation property for units.
+* `Units.instContinuousInv`: inversion on `Mˣ` is continuous.
 * `Units.nhds_eq_comap_inf`: the neighbourhood filter of a unit.
 * `Units.mem_nhds_iff`: the resulting membership criterion for neighbourhoods of a unit.
 * `Units.instSigmaCompactSpace`: the units of a σ-compact monoid are σ-compact.
@@ -41,7 +51,12 @@ file records consequences of that definition.
 * `Units.instPolishSpace`: the units of a Polish monoid with continuous multiplication are Polish.
 * `IsPreconnected.preimage_units_val`: preconnected sets of nonzero elements pull back to
   preconnected sets of units.
-* `MonoidHom.continuous_iff_continuous_val`: continuity of a homomorphism into the units.
+* `Topology.IsEmbedding.isPathConnected_isUnit_iff`: when `Units.val : Mˣ → M` is an embedding,
+  `{m : M | IsUnit m}` is path-connected if and only if `Mˣ` is.
+* `MonoidHom.continuous_iff_continuous_val`, `MonoidHom.continuous_iff_continuous_val_subgroup`:
+  continuity of a homomorphism into the units, or into a subgroup of them.
+* `ContinuousMulEquiv.val_piUnits_apply`, `ContinuousMulEquiv.val_piUnits_symm_apply`: the
+  evaluation lemmas of `ContinuousMulEquiv.piUnits` and its inverse.
 -/
 
 public section
@@ -56,6 +71,13 @@ variable {M : Type*} [Monoid M] [TopologicalSpace M]
 @[to_additive /-- The additive units of a `T₁` additive monoid form a `T₁` space. -/]
 instance instT1Space [T1Space M] : T1Space Mˣ :=
   t1Space_of_injective_of_continuous val_injective continuous_val
+
+/-- **Inversion on the units is continuous**, for any topology on the monoid: the coordinates of
+`u ↦ u⁻¹` in `M × Mᵐᵒᵖ` are `u ↦ u⁻¹` and `u ↦ u`. -/
+@[to_additive /-- **Negation on the additive units is continuous**, for any topology on the
+additive monoid: the coordinates of `u ↦ -u` are `u ↦ -u` and `u ↦ u`. -/]
+instance instContinuousInv : ContinuousInv Mˣ where
+  continuous_inv := Units.continuous_iff.2 ⟨continuous_coe_inv, continuous_val⟩
 
 /-- **The neighbourhood filter of a unit** is the meet of the pullbacks of the neighbourhood
 filters of the unit and of its inverse along the two coercions to `M`. -/
@@ -121,6 +143,12 @@ theorem MonoidHom.continuous_iff_continuous_val {G M : Type*} [Group G] [Topolog
   refine ⟨fun h => Units.continuous_val.comp h, fun h => Units.continuous_iff.2 ⟨h, ?_⟩⟩
   exact (h.comp continuous_inv).congr fun g => by rw [Function.comp_apply, map_inv]
 
+/-- A homomorphism into a subgroup `H ≤ Mˣ` is continuous exactly when its values in `M` are. -/
+theorem MonoidHom.continuous_iff_continuous_val_subgroup {G M : Type*} [Group G]
+    [TopologicalSpace G] [ContinuousInv G] [Monoid M] [TopologicalSpace M] {H : Subgroup Mˣ}
+    (ρ : G →* H) : Continuous ρ ↔ Continuous fun g => ((ρ g : Mˣ) : M) :=
+  continuous_induced_rng.trans (H.subtype.comp ρ).continuous_iff_continuous_val
+
 /-- **Preconnected sets of nonzero elements pull back to preconnected sets of units.**  In a group
 with zero whose inversion is continuous away from zero, the coercion from the units is a
 topological embedding, so the units lying over a preconnected set of nonzero elements form a
@@ -130,3 +158,40 @@ theorem IsPreconnected.preimage_units_val {G₀ : Type*} [GroupWithZero G₀] [T
     IsPreconnected ((Units.val : G₀ˣ → G₀) ⁻¹' s) := by
   rwa [← Units.isEmbedding_val₀.isInducing.isPreconnected_image, Set.image_preimage_eq_of_subset
     fun x hx ↦ ⟨Units.mk0 x (ne_of_mem_of_not_mem hx h0), rfl⟩]
+
+namespace Topology
+
+/-- In a topological monoid `M` whose unit inclusion `Units.val : Mˣ → M` is an embedding (for
+example, a normed ring with summable geometric series or a topological monoid with open units), the
+set `{m : M | IsUnit m}` of invertible elements is path-connected if and only if the topological
+group `Mˣ` is path-connected. -/
+theorem IsEmbedding.isPathConnected_isUnit_iff {M : Type*} [Monoid M] [TopologicalSpace M]
+    (h : IsEmbedding (Units.val : Mˣ → M)) :
+    IsPathConnected {m : M | IsUnit m} ↔ PathConnectedSpace Mˣ := by
+  have hrange : (Units.val : Mˣ → M) '' Set.univ = {m : M | IsUnit m} := by
+    ext m
+    exact ⟨fun ⟨u, _, hu⟩ ↦ hu ▸ u.isUnit, fun hm ↦ ⟨hm.unit, Set.mem_univ _, hm.unit_spec⟩⟩
+  rw [← hrange, ← h.isInducing.isPathConnected_iff, pathConnectedSpace_iff_univ]
+
+end Topology
+
+namespace ContinuousMulEquiv
+
+variable {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] [∀ i, TopologicalSpace (M i)]
+
+/-- The coordinates of `ContinuousMulEquiv.piUnits x` are the coordinates of the unit `x` of the
+product. -/
+@[to_additive (attr := simp) /-- The coordinates of `ContinuousAddEquiv.piAddUnits x` are the
+coordinates of the additive unit `x` of the product. -/]
+theorem val_piUnits_apply (x : (Π i, M i)ˣ) (i : ι) :
+    ((piUnits x i : (M i)ˣ) : M i) = (x : Π i, M i) i :=
+  (rfl)
+
+/-- The inverse of `ContinuousMulEquiv.piUnits` assembles the values of a family of units. -/
+@[to_additive (attr := simp) /-- The inverse of `ContinuousAddEquiv.piAddUnits` assembles the
+values of a family of additive units. -/]
+theorem val_piUnits_symm_apply (y : Π i, (M i)ˣ) :
+    ((piUnits.symm y : (Π i, M i)ˣ) : Π i, M i) = fun i ↦ (y i : M i) :=
+  (rfl)
+
+end ContinuousMulEquiv

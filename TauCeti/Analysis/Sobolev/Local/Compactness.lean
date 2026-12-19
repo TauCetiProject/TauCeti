@@ -109,7 +109,7 @@ private theorem exists_ae_eq_of_restrictL_eq {O : ℕ → Opens ℂ} (hmono : Mo
         exact ha_ae h
       · rw [inter_eq_right.2 (SetLike.coe_subset_coe.2 (hmono h))]
         exact (ha_ae h).symm
-  exact ⟨v, fun n => (hv n).symm⟩
+  exact ⟨v, fun n => Filter.EventuallyEq.symm (hv n)⟩
 
 /-- **Extraction along an exhaustion with compact restrictions.** Let `O n` be an increasing
 sequence of open sets such that restriction from `O (n + 1)` to `O n` forgetting one derivative is

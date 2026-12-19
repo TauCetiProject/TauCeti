@@ -46,9 +46,11 @@ open IsCofiltered
 
 variable {J C : Type*} [Category* J] [Category* C]
 
-/-- A composite of functors sends a morphism to an isomorphism when the first functor does. -/
+/-- A composite of functors `F ⋙ H` sends a morphism `f` to an isomorphism when `H` sends
+`F.map f` to one, for instance when `F.map f` is itself an isomorphism, or when `H` inverts
+every morphism. -/
 instance Functor.isIso_comp_map {D : Type*} [Category* D] (F : J ⥤ C) (H : C ⥤ D) {i j : J}
-    (f : i ⟶ j) [IsIso (F.map f)] : IsIso ((F ⋙ H).map f) :=
+    (f : i ⟶ j) [IsIso (H.map (F.map f))] : IsIso ((F ⋙ H).map f) :=
   inferInstanceAs (IsIso (H.map (F.map f)))
 
 namespace Functor

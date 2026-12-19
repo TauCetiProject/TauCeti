@@ -120,7 +120,8 @@ theorem linearMap_ext_triangular {M : Type*} [AddCommMonoid M] [Module R M]
   have hcomp : g ∘ₗ (triangularMulEquiv hH hP hHP N hNB).toLinearMap =
       g' ∘ₗ (triangularMulEquiv hH hP hHP N hNB).toLinearMap :=
     TensorProduct.ext_threefold' fun n h p => by
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, triangularMulEquiv_tmul] using hg n h p
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          triangularMulEquiv_tmul] using hg n h p
   refine LinearMap.ext fun u => ?_
   obtain ⟨t, rfl⟩ := (triangularMulEquiv hH hP hHP N hNB).surjective u
   exact LinearMap.congr_fun hcomp t

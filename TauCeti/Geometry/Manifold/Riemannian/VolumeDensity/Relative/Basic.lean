@@ -53,10 +53,14 @@ This comparison allows arbitrary, independent choices of the two orientations.
 * `Bundle.ContMDiffRiemannianMetric.contMDiff_relativeVolumeDensity`: `J` is `C^n`.
 * `Bundle.ContMDiffRiemannianMetric.contMDiffAt_uncurry_relativeVolumeDensity`: the relative
   density of a family of metrics is jointly `C^k`.
+* `Bundle.ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric`:
+  transport of the chart volume density to the metric copy.
 * `Bundle.ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric_eq_mul`:
   compatibility with chart volume densities.
 * `Bundle.ContMDiffRiemannianMetric.riemannianVolume_eq_map_withDensity_relativeVolumeDensity`
   and its integral counterpart: `dV_{g'} = J dV_g`.
+* `Bundle.ContMDiffRiemannianMetric.riemannianVolume_real_eq_setIntegral_relativeVolumeDensity`:
+  the real volume of a measurable set for `g'` is the integral of `J` over that set for `g`.
 * `Bundle.ContMDiffRiemannianMetric.riemannianTotalVolume_eq_integral_relativeVolumeDensity`:
   on a compact manifold,
   `Vol(g') = ∫ J dV_g`.
@@ -235,6 +239,19 @@ theorem relativeVolumeDensity_eq_sqrt_div_chartGramMatrix {α x : M}
     ContMDiffRiemannianMetric.chartGramMatrix_toWithMetric]
   simp only [chartLocalFrame_apply_of_mem_chart_source α hx]
 
+/-- The chart volume density on the copy carrying `g` is the chart volume density of `g`
+on the original manifold. -/
+theorem chartVolumeDensity_toWithMetric
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (α x : M) :
+    chartVolumeDensity (I := I) (WithMetric.toWithMetric g α) (WithMetric.toWithMetric g x) =
+      letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+      chartVolumeDensity (I := I) α x := by
+  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  rw [chartVolumeDensity_def, chartVolumeDensity_def, g.chartGramMatrix_toWithMetric]
+  congr 2
+  ext i j
+  exact (chartGramMatrix_apply (I := I) (E := E) α x i j).symm
+
 variable (g g') in
 /-- **Compatibility with chart volume densities.** On the chart source at `α`, the chart volume
 density of `g'` is the relative volume density times the chart volume density of `g`. -/
@@ -395,6 +412,33 @@ theorem contMDiffAt_uncurry_relativeVolumeDensity
     (fun _ ↦ g₀) (fun p ↦ g p.1) (hg₀.comp (t₀, x₀) contMDiffAt_snd).contMDiffWithinAt
     hg.contMDiffWithinAt
 
+/-- The density relative to the base parameter's metric is jointly `C^k` on the copy
+of the manifold carrying that metric. -/
+theorem contMDiffAt_uncurry_relativeVolumeDensity_ofWithMetric
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+    {k : ℕ∞ω} [IsManifold I (k + 1) M]
+    {g : P → ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)}
+    {t₀ : P} {x : WithMetric (g t₀)}
+    (hg : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) k
+      (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.2
+        ((g p.1).inner p.2)) (t₀, x.ofWithMetric)) :
+    ContMDiffAt (IP.prod I) 𝓘(ℝ) k
+      (fun p : P × WithMetric (g t₀) ↦ relativeVolumeDensity (g t₀) (g p.1)
+        p.2.ofWithMetric) (t₀, x) := by
+  have hcoord : ContMDiffAt (IP.prod I) (IP.prod I) k
+      (fun p : P × WithMetric (g t₀) ↦ (p.1, p.2.ofWithMetric)) (t₀, x) :=
+    contMDiffAt_fst.prodMk
+      ((WithMetric.contMDiff_ofWithMetric (g := g t₀)).contMDiffAt.comp _ contMDiffAt_snd)
+  have hdensity : ContMDiffAt (IP.prod I) 𝓘(ℝ) k
+      (fun p : P × M ↦ relativeVolumeDensity (g t₀) (g p.1) p.2) (t₀, x.ofWithMetric) :=
+    contMDiffAt_uncurry_relativeVolumeDensity (g₀ := g t₀) (g := g)
+      (hg.comp x.ofWithMetric (contMDiffAt_const.prodMk contMDiffAt_id)) hg
+  have h := hdensity.comp (t₀, x) hcoord
+  exact h
+
 variable (g g') in
 /-- The relative volume density is `C^k` at every point whenever both metrics are at least
 `C^k`. -/
@@ -512,6 +556,44 @@ theorem integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul {F : Ty
     integral_withDensity_eq_integral_toReal_smul measurable_ofReal_relativeVolumeDensity
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [ENNReal.toReal_ofReal (relativeVolumeDensity_nonneg g g' _)]
+
+variable (g g') in
+/-- The real volume of a measurable set for the metric `g'` is the integral of its relative
+volume density over the set for the reference metric `g`. -/
+theorem riemannianVolume_real_eq_setIntegral_relativeVolumeDensity
+    [MeasurableSpace M] [BorelSpace M] {S : Set M}
+    (hS : MeasurableSet S) :
+    (riemannianVolume I (WithMetric g')).real (WithMetric.ofWithMetric ⁻¹' S) =
+      ∫ x in WithMetric.ofWithMetric ⁻¹' S, relativeVolumeDensity g g' x.ofWithMetric
+        ∂riemannianVolume I (WithMetric g) := by
+  have hS₀ := hS.preimage (WithMetric.measurableEmbedding_ofWithMetric g).measurable
+  have hS₁ := hS.preimage (WithMetric.measurableEmbedding_ofWithMetric g').measurable
+  have hind₁ (x : WithMetric g') :
+      (WithMetric.ofWithMetric ⁻¹' S).indicator (fun _ ↦ (1 : ℝ)) x =
+        S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric :=
+    Set.indicator_comp_right (s := S) (WithMetric.ofWithMetric : WithMetric g' → M)
+      (g := fun _ ↦ (1 : ℝ)) (x := x)
+  have hmul (x : WithMetric g) :
+      relativeVolumeDensity g g' x.ofWithMetric • S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric =
+        (WithMetric.ofWithMetric ⁻¹' S).indicator
+          (fun y ↦ relativeVolumeDensity g g' y.ofWithMetric) x := by
+    have hind₀ : (WithMetric.ofWithMetric ⁻¹' S).indicator (fun _ ↦ (1 : ℝ)) x =
+        S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric :=
+      Set.indicator_comp_right (s := S) (WithMetric.ofWithMetric : WithMetric g → M)
+        (g := fun _ ↦ (1 : ℝ)) (x := x)
+    rw [← hind₀, ← Set.indicator_smul_apply _
+      (fun y : WithMetric g ↦ relativeVolumeDensity g g' y.ofWithMetric) (fun _ ↦ (1 : ℝ)) x]
+    simp only [smul_eq_mul, mul_one]
+  rw [← integral_indicator hS₀]
+  calc
+    _ = ∫ x : WithMetric g', S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric
+        ∂riemannianVolume I (WithMetric g') := by
+      simpa only [hind₁, smul_eq_mul, mul_one] using
+        (integral_indicator_const (μ := riemannianVolume I (WithMetric g')) (1 : ℝ) hS₁).symm
+    _ = _ := by
+      simpa only [hmul] using
+        integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul g g'
+          (S.indicator (fun _ ↦ (1 : ℝ)))
 
 variable (g g') in
 /-- Integrability under a change of metric is integrability after multiplying by its density. -/

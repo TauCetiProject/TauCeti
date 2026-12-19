@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.CircleAverage
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Measures on the circle
@@ -31,9 +31,18 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.integral_circleDensityMeasure`: for a nonnegative measurable density, integration
   against the weighted measure is a circle average.
 * `TauCeti.circleArcLength`: the arclength measure `dθ` on `Circle`, of total mass `2π`.
+* `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
+  Lebesgue measure on any full period to arclength, using `AddCircle.measurePreserving_mk`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
+* `TauCeti.isMulLeftInvariant_circleArcLength`: the arclength measure is invariant under
+  rotations.
+* `TauCeti.lintegral_Ioo_sin_mul_circleExp_mul`: integrating `H(exp(iδ) u) sin δ` over
+  `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`.
 * `TauCeti.circleAverage_sub_zpow`: the circle average of `(z - c) ^ n` is `1` for `n = 0` and
   `0` otherwise, the orthogonality relation of the characters of the circle.
+* `Circle.measurableEmbedding_coe`: the inclusion of the circle in `ℂ` is a measurable embedding.
+* `MeasureTheory.Measure.integrable_coe_pow`: the moments `z ↦ zⁿ` are integrable for every
+  finite measure on `Circle`.
 -/
 
 public section
@@ -41,7 +50,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Metric Real Set Filter
-open scoped ENNReal
+open scoped ENNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -128,6 +137,17 @@ theorem circleArcLength_def :
       Measure.map AddCircle.homeomorphCircle' (volume : Measure (AddCircle (2 * π))) :=
   (rfl)
 
+/-- The angular parametrization sends Lebesgue measure on any half-open interval
+`(a, a + 2 * π]` to arclength on the circle. -/
+theorem measurePreserving_circleExp_restrict_Ioc (a : ℝ) :
+    MeasurePreserving Circle.exp (volume.restrict (Ioc a (a + 2 * π))) circleArcLength := by
+  have hexp : AddCircle.homeomorphCircle' ∘ ((↑) : ℝ → AddCircle (2 * π)) = Circle.exp :=
+    funext AddCircle.homeomorphCircle'_apply_mk
+  have hquot := AddCircle.measurePreserving_mk (2 * π) a
+  rw [← hexp, circleArcLength_def]
+  exact (AddCircle.homeomorphCircle'.continuous.measurable.measurePreserving
+    (volume : Measure (AddCircle (2 * π)))).comp hquot
+
 /-- The arclength measure on `Circle` has total mass `2π`. -/
 @[simp]
 theorem circleArcLength_univ : circleArcLength univ = ENNReal.ofReal (2 * π) := by
@@ -136,6 +156,54 @@ theorem circleArcLength_univ : circleArcLength univ = ENNReal.ofReal (2 * π) :=
 
 instance isFiniteMeasure_circleArcLength : IsFiniteMeasure circleArcLength :=
   ⟨circleArcLength_univ ▸ ENNReal.ofReal_lt_top⟩
+
+/-- **Rotations preserve arclength.** The arclength measure `TauCeti.circleArcLength` is invariant
+under every rotation `e ↦ u * e` of `Circle`. -/
+instance isMulLeftInvariant_circleArcLength : circleArcLength.IsMulLeftInvariant := by
+  refine ⟨fun u => ?_⟩
+  obtain ⟨β, rfl⟩ : ∃ β : ℝ, Circle.exp β = u := ⟨_, Circle.exp_arg u⟩
+  have hh : Measurable AddCircle.homeomorphCircle' :=
+    AddCircle.homeomorphCircle'.continuous.measurable
+  have hadd := measurePreserving_add_left (volume : Measure (AddCircle (2 * π))) (β : AddCircle _)
+  have hcomp : (Circle.exp β * ·) ∘ AddCircle.homeomorphCircle' =
+      AddCircle.homeomorphCircle' ∘ ((β : AddCircle (2 * π)) + ·) := by
+    funext θ
+    induction θ using QuotientAddGroup.induction_on with
+    | H x =>
+      simp only [Function.comp_apply, ← AddCircle.coe_add, AddCircle.homeomorphCircle'_apply_mk,
+        Circle.exp_add]
+  have hmul : Measurable (Circle.exp β * ·) := by fun_prop
+  rw [circleArcLength_def, Measure.map_map hmul hh, hcomp, ← Measure.map_map hh hadd.measurable,
+    hadd.map_eq]
+
+/-- **Arclength of a half circle with the weight `sin`.** Integrating `H(exp(iδ) u) sin δ` over
+`δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`, where
+`u × e = Im (conj u * e) = sin δ` for `e = exp(iδ) u`; the weight vanishes on the half circle to
+the right of `u`. -/
+theorem lintegral_Ioo_sin_mul_circleExp_mul (u : Circle) {H : Circle → ℝ≥0∞} (hH : Measurable H) :
+    ∫⁻ δ in Ioo 0 π, ENNReal.ofReal (Real.sin δ) * H (Circle.exp δ * u) =
+      ∫⁻ e, ENNReal.ofReal (conj (u : ℂ) * e).im * H e ∂circleArcLength := by
+  have hrot := measurePreserving_mul_left circleArcLength u
+  have hG : Measurable fun e : Circle => ENNReal.ofReal (e : ℂ).im * H (u * e) := by fun_prop
+  have hu (e : Circle) : conj (u : ℂ) * (u * e : Circle) = e := by
+    rw [← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel_left]
+  -- Rotate by `u`, then parametrize the circle by `δ ∈ (0, 2π]`.
+  rw [← hrot.lintegral_comp_emb (Homeomorph.mulLeft u).measurableEmbedding]
+  simp_rw [hu]
+  rw [← (measurePreserving_circleExp_restrict_Ioc 0).lintegral_comp hG, zero_add]
+  -- On `(0, 2π]` the integrand vanishes off `(0, π)`, where `sin δ ≤ 0`.
+  have hsub : Ioo 0 π ∩ Ioc 0 (2 * π) = Ioo 0 π :=
+    inter_eq_left.2 (Ioo_subset_Ioc_self.trans (Ioc_subset_Ioc_right (by linarith [pi_pos])))
+  rw [← hsub, ← Measure.restrict_restrict measurableSet_Ioo,
+    ← lintegral_indicator measurableSet_Ioo]
+  refine setLIntegral_congr_fun measurableSet_Ioc fun δ hδ => ?_
+  rw [Circle.coe_exp, exp_ofReal_mul_I_im, mul_comm u]
+  by_cases hδπ : δ ∈ Ioo 0 π
+  · rw [indicator_of_mem hδπ]
+  · rw [indicator_of_notMem hδπ, ENNReal.ofReal_of_nonpos, zero_mul]
+    have hπδ : π ≤ δ := not_lt.1 fun h => hδπ ⟨hδ.1, h⟩
+    rw [← Real.sin_sub_two_pi]
+    exact sin_nonpos_of_nonpos_of_neg_pi_le (by linarith [hδ.2]) (by linarith)
 
 /-- **Orthogonality of the characters of the circle.** The normalized circle average of an
 integer power `(z - c) ^ n` over a circle centred at `c` is `1` for `n = 0` and `0` otherwise. -/
@@ -153,3 +221,17 @@ integer power `(z - c) ^ n` over a circle centred at `c` is `1` for `n = 0` and 
   simp [zpow_sub_one₀ hz, mul_comm]
 
 end TauCeti
+
+/-- The inclusion of the unit circle in `ℂ` is a measurable embedding: it is the inclusion of the
+measurable set `sphere 0 1`. -/
+theorem Circle.measurableEmbedding_coe : MeasurableEmbedding fun z : Circle ↦ (z : ℂ) :=
+  MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet
+
+namespace MeasureTheory.Measure
+
+/-- The moment `z ↦ zⁿ` of a finite measure on the circle is integrable. -/
+theorem integrable_coe_pow (σ : Measure Circle) [IsFiniteMeasure σ] (n : ℕ) :
+    Integrable (fun z : Circle ↦ (z : ℂ) ^ n) σ :=
+  (integrable_const (1 : ℝ)).mono (by fun_prop) (ae_of_all _ fun z ↦ by simp)
+
+end MeasureTheory.Measure

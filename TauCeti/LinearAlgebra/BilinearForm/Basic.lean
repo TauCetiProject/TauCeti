@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Tactic.LinearCombination
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.LinearAlgebra.Center
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -37,6 +39,10 @@ maps valued in an arbitrary module.
 
 ## Main results
 
+* `LinearMap.BilinForm.exists_eq_smul_one_of_commute_smulRight_flip`: commuting with all
+  rank-one operators `z ↦ B z v • v` of a nonzero form forces an endomorphism to be scalar.
+
+* `LinearMap.BilinForm.IsAlt.add_flip_eq_zero`: an alternating form and its flip sum to zero.
 * `TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt`: a symmetric alternating form over a commutative
   semiring in which `2` is regular is zero.
 * `TauCeti.BilinForm.nondegenerate_smul_iff`: scalar multiplication by a regular element
@@ -50,17 +56,31 @@ maps valued in an arbitrary module.
   nondegeneracy without symmetry.
 * `LinearMap.BilinForm.anisotropic_toQuadraticMap_compl₁₂`: injective pullback preserves
   anisotropy of the diagonal.
+* `LinearMap.BilinForm.anisotropic_toQuadraticMap_restrict`: an anisotropic form stays anisotropic
+  on every submodule.
 * `LinearMap.BilinForm.inf_eq_bot_of_forall_apply_self_eq_zero`: a subspace on which the diagonal
   has no nonzero zeros meets every subspace of isotropic vectors trivially.
+* `LinearMap.BilinForm.compLeft_eq_comp`, `LinearMap.BilinForm.flip_eq_linearMap_flip`:
+  `B.compLeft f` and `B.flip` as the corresponding operations on bilinear maps.
+* `LinearMap.BilinForm.exists_transpose`: a nondegenerate form on a finite-dimensional space has
+  a linear automorphism `τ` with `B (τ x) y = B y x`.
 * `IsSMulRegular.isSymm_smul_iff`: rescaling by a scalar acting injectively on `R`
   preserves and reflects symmetry.
 * `LinearMap.BilinForm.exists_smul_eq_of_forall_dvd`: a form all of whose values are divisible
   by a regular element `a` is `a` times a form.
+* `LinearMap.BilinForm.eq_of_smul_eq`: rescaling by a left-regular element determines a bilinear
+  form uniquely.
+* `LinearMap.BilinForm.flip_eq_smul_iff_restrict_of_exists_eq_smul`: a nonzero restriction
+  determines the scalar when the flip of a bilinear form over a field is proportional to it.
 * `LinearMap.BilinForm.IsRefl.compl₁₂`: pullback preserves reflexivity.
 * `LinearMap.BilinForm.IsSymm.compl₁₂`: pullback preserves symmetry.
 * `LinearMap.BilinForm.IsSymm.apply_add_self`: polarization of a symmetric bilinear form.
+* `LinearMap.BilinForm.IsSymm.apply_toDual_symm_comm`: the inverse `V* → V` of a symmetric
+  nondegenerate form is symmetric.
 * `LinearMap.BilinForm.IsAlt.exists_sub_flip_eq`: on a projective module every alternating form
   is `B - B.flip` for some form `B`, in every characteristic.
+* `LinearMap.BilinForm.IsSymm.exists_add_flip_eq`: on a projective module every symmetric form
+  with even diagonal is `B + B.flip` for some form `B`, in every characteristic.
 * `LinearMap.apply_eq_apply_of_isOfFinAddOrder_sub_left`,
   `LinearMap.apply_eq_apply_of_isOfFinAddOrder_sub_right`: a bilinear map with additively
   torsion-free values sees each argument only modulo elements of finite additive order.
@@ -117,6 +137,24 @@ end LinearMap.IsAlt
 
 namespace LinearMap.BilinForm
 
+/-- A vector is orthogonal to its image under the square of a skew-adjoint operator. -/
+theorem IsAlt.apply_apply_apply_eq_zero_of_mem_skewAdjoint {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.IsAlt) {X : Module.End R M}
+    (hX : X ∈ B.skewAdjointSubmodule) (v : M) : B v (X (X v)) = 0 := by
+  have h : B (X v) (X v) = -B v (X (X v)) := by
+    simpa using (mem_skewAdjointSubmodule (B := B) X).mp hX v (X v)
+  rw [hB.self_eq_zero] at h
+  exact neg_eq_zero.mp h.symm
+
+/-- An alternating bilinear form is skew-symmetric, `B + B.flip = 0`, over any commutative
+semiring (Mathlib's `LinearMap.IsAlt.neg` needs additive inverses). -/
+theorem IsAlt.add_flip_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {B : LinearMap.BilinForm R M} (hB : B.IsAlt) : B + B.flip = 0 := by
+  ext x y
+  have := hB (x + y)
+  simp only [map_add, LinearMap.add_apply, hB x, hB y, zero_add, add_zero] at this
+  simpa [add_comm] using this
+
 /-- Restriction to a submodule is pullback along its inclusion in both arguments. -/
 theorem restrict_eq_compl₁₂ {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     (B : LinearMap.BilinForm R M) (W : Submodule R M) :
@@ -145,6 +183,14 @@ theorem anisotropic_toQuadraticMap_compl₁₂ {R M N : Type*} [CommSemiring R]
   rw [LinearMap.BilinMap.toQuadraticMap_comp_same]
   exact hB.comp f hf
 
+/-- An anisotropic form, a positive definite one for instance, stays anisotropic on every
+submodule. -/
+theorem anisotropic_toQuadraticMap_restrict {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] (B : LinearMap.BilinForm R M)
+    (hB : B.toQuadraticMap.Anisotropic) (W : Submodule R M) :
+    (B.restrict W).toQuadraticMap.Anisotropic :=
+  B.anisotropic_toQuadraticMap_compl₁₂ hB _ W.injective_subtype
+
 /-- Restriction to a submodule commutes with scalar multiplication of a bilinear form. -/
 @[simp]
 theorem restrict_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
@@ -159,6 +205,22 @@ theorem forall_dvd_iff_of_smul_eq {R M : Type*} [CommSemiring R] [AddCommMonoid 
     (∀ x, r ∣ C x x) ↔ ∀ x, r * a ∣ B x x := by
   subst B
   simp only [LinearMap.smul_apply, smul_eq_mul, mul_comm r a, ha.dvd_cancel_left]
+
+/-- Divisibility of self-pairings on a submodule `P` by `r * a` is equivalent to divisibility by
+`r` for any `a`-rescaling `C` of `B.restrict P` when `a` is left-regular. -/
+theorem forall_dvd_restrict_iff_of_smul_eq {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] {B : LinearMap.BilinForm R M} {P : Submodule R M} {C : LinearMap.BilinForm R P}
+    {a : R} (ha : IsLeftRegular a) (hC : a • C = B.restrict P) (r : R) :
+    (∀ x : P, r ∣ C x x) ↔ ∀ v ∈ P, r * a ∣ B v v := by
+  rw [forall_dvd_iff_of_smul_eq ha hC r, Subtype.forall]
+  simp [restrict_apply]
+
+/-- Rescaling by a left-regular element determines a bilinear form uniquely. -/
+theorem eq_of_smul_eq {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {a : R} (ha : IsLeftRegular a) {B C₁ C₂ : LinearMap.BilinForm R M}
+    (h₁ : a • C₁ = B) (h₂ : a • C₂ = B) : C₁ = C₂ :=
+  LinearMap.ext₂ fun x y ↦ ha (by
+    simpa using (LinearMap.congr_fun₂ h₁ x y).trans (LinearMap.congr_fun₂ h₂ x y).symm)
 
 /-- Rescaling by a scalar `a` that acts injectively on `R`, such as a regular element of `R`,
 neither creates nor destroys symmetry of a bilinear form. -/
@@ -192,6 +254,27 @@ theorem inf_eq_bot_of_forall_apply_self_eq_zero {R M : Type*} [CommSemiring R] [
   (Submodule.eq_bot_iff _).2 fun x hx ↦ by_contra fun hx0 ↦
     hN x (Submodule.mem_inf.1 hx).1 hx0 (hW x (Submodule.mem_inf.1 hx).2)
 
+/-- `B.compLeft f` is the composition `B ∘ₗ f` of linear maps. -/
+theorem compLeft_eq_comp {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (B : LinearMap.BilinForm R M) (f : M →ₗ[R] M) : B.compLeft f = B ∘ₗ f := by
+  ext x y
+  simp [compLeft_apply]
+
+/-- The transpose `B.flip` of a bilinear form is the transpose `LinearMap.flip B` of the
+underlying bilinear map. -/
+theorem flip_eq_linearMap_flip {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (B : LinearMap.BilinForm R M) : B.flip = LinearMap.flip B := by
+  ext x y
+  simp
+
+/-- For a nondegenerate bilinear form `B` on a finite-dimensional vector space there is a linear
+automorphism `τ` with `B (τ x) y = B y x`: the composite of `B.flip.toDual` with the inverse of
+`B.toDual`. -/
+theorem exists_transpose {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) :
+    ∃ τ : V ≃ₗ[K] V, ∀ x y, B (τ x) y = B y x :=
+  ⟨B.flip.toDual hB.flip ≪≫ₗ (B.toDual hB).symm, fun x y ↦ by simp [toDual_def]⟩
+
 end LinearMap.BilinForm
 
 namespace LinearMap.BilinForm.IsRefl
@@ -221,6 +304,16 @@ theorem apply_add_self {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     B (x + y) (x + y) = B x x + B y y + 2 * B x y := by
   simp only [map_add, LinearMap.add_apply, hB.eq y x]
   ring
+
+/-- **The inverse of a symmetric form is symmetric.** For a symmetric nondegenerate form `B` on a
+finite-dimensional space, the inverse of `x ↦ B x` satisfies `ν (B⁻¹ ν') = ν' (B⁻¹ ν)` for all
+covectors `ν` and `ν'`. -/
+theorem apply_toDual_symm_comm {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {B : LinearMap.BilinForm K V} (hB : B.IsSymm)
+    (hB' : B.Nondegenerate) (ν ν' : Module.Dual K V) :
+    ν ((B.toDual hB').symm ν') = ν' ((B.toDual hB').symm ν) := by
+  rw [← LinearMap.BilinForm.apply_toDual_symm_apply (hB := hB') ν,
+    ← LinearMap.BilinForm.apply_toDual_symm_apply (hB := hB') ν', hB.eq]
 
 end LinearMap.BilinForm.IsSymm
 
@@ -256,14 +349,55 @@ theorem exists_sub_flip_eq {R M : Type*} [CommRing R] [AddCommMonoid M] [Module 
     ∃ B : LinearMap.BilinForm R M, B - B.flip = A := by
   -- `M` is a retract `M → (M →₀ R) → M` of a free module, where the strictly upper triangular
   -- part of the pulled-back form in a well-ordered basis works.
-  obtain ⟨s, hs⟩ := (Module.projective_def' (R := R) (P := M)).mp ‹_›
-  let π := Finsupp.linearCombination R (_root_.id : M → M)
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
   obtain ⟨B, hB⟩ := exists_sub_flip_eq_of_free (A := A.compl₁₂ π π) fun z => hA (π z)
   refine ⟨B.compl₁₂ s s, LinearMap.ext₂ fun x y => ?_⟩
-  have hπ (x : M) : π (s x) = x := LinearMap.congr_fun hs x
-  simpa [hπ] using LinearMap.congr_fun₂ hB (s x) (s y)
+  simpa [hπ x, hπ y] using LinearMap.congr_fun₂ hB (s x) (s y)
 
 end LinearMap.BilinForm.IsAlt
+
+namespace LinearMap.BilinForm.IsSymm
+
+/-- On a free module, a symmetric form with even diagonal is `B + B.flip` for the upper triangular
+form `B` with respect to a well-ordered basis whose diagonal entries are halves of those of the
+given form. -/
+private theorem exists_add_flip_eq_of_free {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Module.Free R M] {A : LinearMap.BilinForm R M} (hA : A.IsSymm)
+    (heven : ∀ x, Even (A x x)) : ∃ B : LinearMap.BilinForm R M, B + B.flip = A := by
+  classical
+  let b := Module.Free.chooseBasis R M
+  let : LinearOrder (Module.Free.ChooseBasisIndex R M) := linearOrderOfSTO WellOrderingRel
+  choose h hh using fun i => heven (b i)
+  let B : LinearMap.BilinForm R M :=
+    b.constr R fun i => b.constr R fun j =>
+      if i = j then h i else if i < j then A (b i) (b j) else 0
+  have key (i j) : B (b i) (b j) =
+      if i = j then h i else if i < j then A (b i) (b j) else 0 := by
+    simp [B, Module.Basis.constr_basis]
+  refine ⟨B, LinearMap.BilinForm.ext_basis b fun i j => ?_⟩
+  simp only [LinearMap.add_apply, LinearMap.BilinForm.flip_apply, key]
+  rcases lt_trichotomy i j with h' | rfl | h'
+  · simp [h', h'.ne, h'.ne', h'.not_gt]
+  · simp [hh]
+  · simp [h'.ne', h'.ne, h', h'.not_gt, hA.eq (b j) (b i)]
+
+/-- **A symmetric form with even diagonal on a projective module is `B + B.flip`** for some
+form `B`, in every characteristic and in any rank. Conversely `B + B.flip` is symmetric
+(`LinearMap.BilinForm.isSymm_add_flip`) and its diagonal `B x x + B x x` is even. -/
+theorem exists_add_flip_eq {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [Module.Projective R M] {A : LinearMap.BilinForm R M} (hA : A.IsSymm)
+    (heven : ∀ x, Even (A x x)) : ∃ B : LinearMap.BilinForm R M, B + B.flip = A := by
+  -- `M` is a retract `M → (M →₀ R) → M` of a free module, where the free case applies to the
+  -- pulled-back form.
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
+  obtain ⟨B, hB⟩ := exists_add_flip_eq_of_free (A := A.compl₁₂ π π) (hA.compl₁₂ π)
+    fun z => heven (π z)
+  refine ⟨B.compl₁₂ s s, LinearMap.ext₂ fun x y => ?_⟩
+  simpa [hπ x, hπ y] using LinearMap.congr_fun₂ hB (s x) (s y)
+
+end LinearMap.BilinForm.IsSymm
 
 namespace LinearMap
 
@@ -364,6 +498,30 @@ end BilinForm
 
 end TauCeti
 
+namespace LinearMap.BilinForm
+
+/-- If the flip of a bilinear form over a field is proportional to the form, its scalar is
+detected on any subspace where the restriction is nonzero. No Lie action, finite-dimensionality
+or nondegeneracy is required. -/
+theorem flip_eq_smul_iff_restrict_of_exists_eq_smul {K M : Type*} [Field K]
+    [AddCommGroup M] [Module K M] {B : LinearMap.BilinForm K M}
+    (hflip : ∃ c : K, B.flip = c • B) (W : Submodule K M) (hW : B.restrict W ≠ 0)
+    (s : K) : B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W := by
+  have restrict (c : K) (h : B.flip = c • B) :
+      (B.restrict W).flip = c • B.restrict W := by
+    ext x y
+    simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.BilinForm.flip_apply,
+      LinearMap.domRestrict_apply, LinearMap.smul_apply] using
+      congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) h
+  refine ⟨restrict s, fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hflip
+  have cancel : Function.Injective (fun c : K ↦ c • B.restrict W) :=
+    smul_left_injective K (m := B.restrict W) hW
+  have hcs : c = s := cancel ((restrict c hc).symm.trans h)
+  exact hcs ▸ hc
+
+end LinearMap.BilinForm
+
 namespace Module.Basis
 
 /-- The basis dual to `b` for a nonzero scalar multiple `c • B` of a nondegenerate bilinear form
@@ -381,3 +539,45 @@ theorem dualBasis_smul_apply {K V ι : Type*} [Field K] [AddCommGroup V]
   simp [LinearMap.BilinForm.apply_dualBasis_left, hc]
 
 end Module.Basis
+
+namespace LinearMap.BilinForm
+
+open LinearMap (BilinForm)
+
+/-- A nonzero bilinear form over a semifield attains the value one. -/
+theorem exists_apply_eq_one_of_ne_zero {K V : Type*} [Semifield K] [AddCommMonoid V]
+    [Module K V]
+    {B : BilinForm K V} (hB : B ≠ 0) : ∃ p q, B p q = 1 := by
+  obtain ⟨p, hp⟩ : ∃ p, B p ≠ 0 := DFunLike.ne_iff.mp hB
+  obtain ⟨q, hq⟩ := (LinearMap.surjective_iff_ne_zero.mpr hp) 1
+  exact ⟨p, q, hq⟩
+
+/-- An endomorphism commuting with all `z ↦ B z v • v` for a nonzero bilinear form is scalar.
+The form may be degenerate and the vector space may be infinite-dimensional. -/
+theorem exists_eq_smul_one_of_commute_smulRight_flip {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] {B : BilinForm K V} (hB : B ≠ 0) (G : Module.End K V)
+    (hG : ∀ v, Commute G ((B.flip v).smulRight v)) : ∃ c : K, G = c • 1 := by
+  obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB
+  have h (z v : V) : B z v • G v = B (G z) v • v := by
+    simpa only [mul_apply_eq_comp, smulRight_apply, flip_apply, map_smul] using
+      LinearMap.congr_fun (hG v).eq z
+  apply LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent
+  intro v
+  suffices ∃ a : K, G v = a • v by
+    obtain ⟨a, ha⟩ := this
+    rw [LinearIndependent.pair_iff]
+    push Not
+    exact ⟨a, -1, by rw [ha, neg_one_smul, add_neg_cancel], by simp⟩
+  by_cases hv : ∃ z, B z v ≠ 0
+  · obtain ⟨z, hz⟩ := hv
+    refine ⟨B (G ((B z v)⁻¹ • z)) v, ?_⟩
+    have he := h ((B z v)⁻¹ • z) v
+    simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul, inv_mul_cancel₀ hz, one_smul]
+      using he
+  · push Not at hv
+    refine ⟨B (G p) q, ?_⟩
+    have hq : G q = B (G p) q • q := by simpa only [hpq, one_smul] using h p q
+    simpa only [map_add, hv, zero_add, hpq, one_smul, smul_add, hq, add_left_inj]
+      using h p (v + q)
+
+end LinearMap.BilinForm

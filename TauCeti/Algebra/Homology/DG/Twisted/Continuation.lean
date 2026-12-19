@@ -42,15 +42,28 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 
 ## Main results
 
-* `TauCeti.continuationMap_mem_twistedTotalGrading`: the continuation map has total degree zero.
+* `TauCeti.continuationMap_mem_twistedTotalGrading`: the continuation map has total degree zero,
+  and `TauCeti.continuationMap_mem_twistedTotalGrading_add`: entries of degree
+  `indQ y - ind x + c` shift the total degree by `c`.
 * `TauCeti.continuationMap_twistedDifferential`: the continuation map is a chain map,
   `Ψ ∘ D_P = D_Q ∘ Ψ`, for a differential graded right module.
 * `TauCeti.continuationMap_kronecker`, `TauCeti.continuationMap_matMul`: the Kronecker matrix
   induces the identity and the matrix product induces the composite.
+* `TauCeti.continuationMap_diagonal`: a diagonal matrix `v` induces `α ⊗ x ↦ (α · v x) ⊗ x`.
+* `TauCeti.continuationMap_self_eq_vecMul`: on functions to `A` itself, the continuation map is
+  the product of row vectors with the matrix.
 * `TauCeti.continuation_kronecker`, `TauCeti.continuation_matMul`: the Kronecker matrix and the
   matrix product satisfy the continuation equation.
 * `TauCeti.continuation_iff_map`: the continuation equation in matrix form,
   `d ν = mP ν - τ(ν) mQ`, where `τ` is the sign twist `Matrix.signTwist`.
+* `TauCeti.ContinuationCocycle.d_ν_eq_zero_of_eq`,
+  `TauCeti.ContinuationCocycle.d_ν_eq_sum_sub_sum_of_eq_add_one`: for a continuation cocycle that
+  does not increase the index, the entries between generators of equal index are cycles of degree
+  zero, and the continuation equation at index difference one.
+* `TauCeti.ContinuationCocycle.comp_ν_eq_zero_of_nonpos`,
+  `TauCeti.ContinuationCocycle.comp_ν_self_of_nonpos`: over a nonpositively graded algebra,
+  vanishing between distinct generators of equal index passes to composites, whose diagonal
+  entries are the products of the diagonal entries.
 
 ## References
 
@@ -173,6 +186,14 @@ theorem continuationMap_kronecker [DecidableEq P] :
   simp only [Matrix.one_apply, apply_ite op, op_one, op_zero, ite_smul, one_smul, zero_smul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
+/-- A diagonal matrix acts on each generator separately: `α ⊗ x ↦ (α · v x) ⊗ x`. -/
+@[simp]
+theorem continuationMap_diagonal [DecidableEq P] (v : P → A) (f : P → M) (y : P) :
+    continuationMap R M (Matrix.diagonal v) f y = op (v y) • f y := by
+  refine (continuationMap_apply _ f y).trans ?_
+  simp only [Matrix.diagonal_apply, apply_ite op, op_zero, ite_smul, zero_smul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
 /-- The matrix product induces the composite of the continuation maps. -/
 theorem continuationMap_matMul (F : Matrix P Q A) (G : Matrix Q S A) :
     continuationMap R M (F * G) = (continuationMap R M G).comp (continuationMap R M F) := by
@@ -183,6 +204,20 @@ theorem continuationMap_matMul (F : Matrix P Q A) (G : Matrix Q S A) :
   exact Finset.sum_comm
 
 end MapMatrix
+
+section Self
+
+variable {R : Type uR} {A : Type uA} [CommSemiring R] [Semiring A] [Module R A]
+  [SMulCommClass R Aᵐᵒᵖ A] {P : Type uP} {Q : Type uQ} [Fintype P]
+
+/-- On functions to the coefficient ring itself, the continuation map of a matrix is the product
+of row vectors with the matrix. -/
+theorem continuationMap_self_eq_vecMul (G : Matrix P Q A) (φ : P → A) :
+    continuationMap R A G φ = Matrix.vecMul φ G :=
+  funext fun q => (continuationMap_apply G φ q).trans <| by
+    simp only [op_smul_eq_mul, Matrix.vecMul, dotProduct]
+
+end Self
 
 section Properties
 
@@ -213,11 +248,12 @@ variable [Algebra R A] {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜]
   {ℳ : ℤ → Submodule R M}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
 
-/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x`
-preserves the total degree. -/
-theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x))
-    {n : ℤ} {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
-    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ n := by
+/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x + c`
+shifts the total degree by `c`. -/
+theorem continuationMap_mem_twistedTotalGrading_add {c : ℤ}
+    (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x + c)) {n : ℤ} {f : P → M}
+    (hf : f ∈ twistedTotalGrading ℳ ind n) :
+    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ (n + c) := by
   rw [mem_twistedTotalGrading_iff] at hf ⊢
   intro y
   rw [continuationMap_apply]
@@ -225,6 +261,13 @@ theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 
   have := op_smul_mem_of_mem_graded (hν x y) (hf x)
   convert this using 2
   ring
+
+/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x`
+preserves the total degree. -/
+theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x))
+    {n : ℤ} {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
+    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ n := by
+  simpa using continuationMap_mem_twistedTotalGrading_add ν (c := 0) (by simpa using hν) hf
 
 end Semiring
 
@@ -462,6 +505,17 @@ theorem ext {ν₁ ν₂ : ContinuationCocycle mP mQ} (h : ∀ x y, ν₁.ν x y
   obtain rfl : ν₁ = ν₂ := funext fun x ↦ funext fun y ↦ h x y
   rfl
 
+/-- The zero matrix is a continuation cocycle between any two twisting cocycles. -/
+instance : Zero (ContinuationCocycle mP mQ) where
+  zero :=
+    { ν := 0
+      mem_graded := fun _ _ ↦ zero_mem _
+      continuation := fun _ _ ↦ by simp }
+
+@[simp]
+theorem zero_ν : (0 : ContinuationCocycle mP mQ).ν = 0 :=
+  (rfl)
+
 /-- Over an algebra concentrated in cohomological degrees `≤ 0`, a continuation cocycle has no
 entries strictly increasing the index: `ν x y` has degree `indQ y - ind x`. -/
 theorem ν_eq_zero_of_lt_of_nonpos (ν : ContinuationCocycle mP mQ) (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
@@ -469,6 +523,57 @@ theorem ν_eq_zero_of_lt_of_nonpos (ν : ContinuationCocycle mP mQ) (h𝒜 : ∀
   have hν := ν.mem_graded x y
   rw [h𝒜 _ (by omega)] at hν
   exact (Submodule.mem_bot R).1 hν
+
+/-- The entries of a continuation cocycle between generators of equal index have degree zero. -/
+theorem ν_mem_zero_of_eq (ν : ContinuationCocycle mP mQ) {x : P} {y : Q}
+    (hxy : ind x = indQ y) : ν.ν x y ∈ 𝒜 0 := by
+  have h := ν.mem_graded x y
+  rwa [show indQ y - ind x = 0 by omega] at h
+
+/-- For a continuation cocycle with no entries strictly increasing the index, the entries between
+generators of equal index are cycles. -/
+theorem d_ν_eq_zero_of_eq (ν : ContinuationCocycle mP mQ)
+    (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) {x : P} {y : Q} (hxy : ind x = indQ y) :
+    d (ν.ν x y) = 0 := by
+  -- In the continuation equation every product passes through a generator whose index is
+  -- strictly between theirs, so it vanishes.
+  have h₁ : ∀ z, mP.m x z * ν.ν z y = 0 := fun z ↦ by
+    rcases le_or_gt (ind x) (ind z) with h | h
+    · rw [mP.one_sided x z h, zero_mul]
+    · rw [hν z y (by omega), mul_zero]
+  have h₂ : ∀ z, ν.ν x z * mQ.m z y = 0 := fun z ↦ by
+    rcases le_or_gt (indQ z) (indQ y) with h | h
+    · rw [mQ.one_sided z y h, mul_zero]
+    · rw [hν x z (by omega), zero_mul]
+  simp [ν.continuation x y, h₁, h₂]
+
+/-- **The continuation equation at index difference one**, for a continuation cocycle with no
+entries strictly increasing the index: between a generator `x` of index `q + 1` and a generator `y`
+of index `q`, the differential of the entry is the difference of the products through the
+generators of index `q` of `P` and through those of index `q + 1` of `Q`. -/
+theorem d_ν_eq_sum_sub_sum_of_eq_add_one (ν : ContinuationCocycle mP mQ)
+    (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) {x : P} {y : Q} (q : ℤ) (hx : ind x = q + 1)
+    (hy : indQ y = q) :
+    d (ν.ν x y) = ∑ z : {z : P // ind z = q}, mP.m x z * ν.ν z y -
+      ∑ z : {z : Q // indQ z = q + 1}, ν.ν x z * mQ.m z y := by
+  rw [ν.continuation x y, sub_eq_add_neg]
+  congr 1
+  · rw [← Finset.sum_subtype (Finset.univ.filter fun z ↦ ind z = q) (by simp)
+      fun z ↦ mP.m x z * ν.ν z y]
+    refine (Finset.sum_filter_of_ne fun z _ hz ↦ ?_).symm
+    by_contra hne
+    rcases le_or_gt (ind x) (ind z) with h | h
+    · exact hz (by rw [mP.one_sided x z h, zero_mul])
+    · exact hz (by rw [hν z y (by omega), mul_zero])
+  · rw [← Finset.sum_neg_distrib, ← Finset.sum_subtype (Finset.univ.filter fun z ↦ indQ z = q + 1)
+      (by simp) fun z ↦ -(ν.ν x z * mQ.m z y), Finset.sum_filter]
+    refine Finset.sum_congr rfl fun z _ ↦ ?_
+    split_ifs with hz
+    · rw [show ind x - indQ z - 1 = -1 by omega]
+      simp
+    · rcases le_or_gt (indQ z) q with h | h
+      · rw [mQ.one_sided z y (by omega), mul_zero, smul_zero]
+      · rw [hν x z (by omega), zero_mul, smul_zero]
 
 variable [GradedAlgebra 𝒜]
 
@@ -546,6 +651,50 @@ theorem comp_ν_eq_zero_of_add_lt {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ
       calc actQ y + δ₂ ≤ actP x + δ₁ + δ₂ := by gcongr; exact not_lt.1 hxy
         _ < actS z := by rwa [add_assoc]
     rw [Matrix.of_apply, Matrix.of_apply, h₂ y z this, mul_zero]
+
+section NonposComp
+
+variable {m₁ m₂ m₃ : TwistingCocycle 𝒜 d P ind} {h : IsDGAlgebra 𝒜 d}
+
+omit [GradedAlgebra 𝒜] in
+/-- Over a nonpositively graded algebra, **a product `ν₁ x z * ν₂ z y` between generators `x` and
+`y` of equal index vanishes through every `z ≠ x`**, when `ν₁` vanishes between distinct
+generators of equal index: if `ind z ≠ ind x`, one of the two factors strictly increases the
+index. -/
+theorem ν_mul_ν_eq_zero_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (ν₁ : ContinuationCocycle m₁ m₂)
+    (ν₂ : ContinuationCocycle m₂ m₃) (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0)
+    {x y z : P} (hxy : ind x = ind y) (hzx : z ≠ x) : ν₁.ν x z * ν₂.ν z y = 0 := by
+  rcases lt_trichotomy (ind x) (ind z) with hxz | hxz | hxz
+  · rw [ν₁.ν_eq_zero_of_lt_of_nonpos h𝒜 hxz, zero_mul]
+  · rw [hν₁ x z hxz (Ne.symm hzx), zero_mul]
+  · rw [ν₂.ν_eq_zero_of_lt_of_nonpos h𝒜 (hxy ▸ hxz), mul_zero]
+
+/-- **The composite of continuation cocycles vanishing between distinct generators of equal index
+vanishes there too**, over a nonpositively graded algebra: a product `ν₁ x z * ν₂ z y` through a
+generator `z` of a different index has a factor that strictly increases the index. -/
+theorem comp_ν_eq_zero_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0)
+    (hν₂ : ∀ x y, ind x = ind y → x ≠ y → ν₂.ν x y = 0) {x y : P} (hxy : ind x = ind y)
+    (hne : x ≠ y) : (ν₁.comp h ν₂).ν x y = 0 := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  by_cases hzx : z = x
+  · rw [hzx, hν₂ x y hxy hne, mul_zero]
+  · exact ν_mul_ν_eq_zero_of_nonpos h𝒜 ν₁ ν₂ hν₁ hxy hzx
+
+/-- **The diagonal of a composite of continuation cocycles is the product of the diagonals**, over a
+nonpositively graded algebra, when the first cocycle vanishes between distinct generators of equal
+index. -/
+theorem comp_ν_self_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0) (x : P) :
+    (ν₁.comp h ν₂).ν x x = ν₁.ν x x * ν₂.ν x x := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
+  exact Finset.sum_eq_single x (fun z _ hzx ↦ ν_mul_ν_eq_zero_of_nonpos h𝒜 ν₁ ν₂ hν₁ rfl hzx)
+    (by simp)
+
+end NonposComp
 
 section AddCommMonoid
 

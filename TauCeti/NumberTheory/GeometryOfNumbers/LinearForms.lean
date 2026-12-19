@@ -58,7 +58,8 @@ theorem exists_ne_zero_int_abs_sum_mul_le [Nonempty ι] (A : Matrix ι ι ℝ) (
   have hconv : Convex ℝ S := hS ▸ (convex_Icc _ _).linear_preimage (toLin' A)
   -- `A` is invertible, so `S` is the preimage of a compact box under a homeomorphism.
   have hcpt : IsCompact S := hS ▸
-    (((toLin' A).equivOfDetNeZero (by rwa [LinearMap.det_toLin'])).toContinuousLinearEquiv
+    (((toLin' A).equivOfDetNeZero
+      (by rwa [Matrix.toLin'_apply', Matrix.det_mulVecLin])).toContinuousLinearEquiv
       |>.toHomeomorph.isCompact_preimage).2 isCompact_Icc
   have hvol : 2 ^ Fintype.card ι ≤ volume S := by
     rw [A.volume_setOf_forall_abs_mulVec_le hA ha, ← ENNReal.ofReal_ofNat 2,

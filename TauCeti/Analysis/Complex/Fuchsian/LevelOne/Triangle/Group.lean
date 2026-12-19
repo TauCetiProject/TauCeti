@@ -70,6 +70,7 @@ public section
 noncomputable section
 
 open MulAction UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open Matrix.ProjectiveSpecialLinearGroup (upperRightHom)
 open TauCeti.UpperHalfPlane
 open scoped MatrixGroups OnePoint Real
@@ -198,7 +199,8 @@ private theorem exists_sideGeodesic_two :
     simpa using triangle.isGeodesicFromTo_sideGeodesic 2
   refine IsGeodesicFromTo.exists_eq_mul_dilation
     (isGeodesicFromTo_mul_pslS_iff.2 (isGeodesicFromTo_inl_inr.2 ⟨?_, ?_⟩)) h
-  · rw [mem_range_geodesicLine_iff, ← AddChar.map_neg_eq_inv, upperRightHom_smul, vadd_re]
+  · rw [mem_range_geodesicLine_iff, ← AddChar.map_neg_eq_inv,
+      TauCeti.UpperHalfPlane.upperRightHom_smul, vadd_re]
     norm_num [UpperHalfPlane.ρ]
   · exact Matrix.ProjectiveSpecialLinearGroup.upperRightHom_smul_infty _
 
@@ -333,6 +335,18 @@ theorem triangleGroupEquiv_y :
 theorem triangleGroupEquiv_z :
     triangleGroupEquiv (TriangleGroup.z 3 2 0) = (_root_.ModularGroup.T : PSL(2, ℤ))⁻¹ :=
   TriangleGroup.lift_z ..
+
+/-- The inverse of `triangleGroupEquiv` sends `S` to `y`. -/
+@[simp]
+theorem triangleGroupEquiv_symm_coe_S :
+    triangleGroupEquiv.symm (_root_.ModularGroup.S : PSL(2, ℤ)) = TriangleGroup.y 3 2 0 :=
+  triangleGroupEquiv.symm_apply_eq.mpr triangleGroupEquiv_y.symm
+
+/-- The inverse of `triangleGroupEquiv` sends `R = S * T` to `x`. -/
+@[simp]
+theorem triangleGroupEquiv_symm_coe_R :
+    triangleGroupEquiv.symm (R : PSL(2, ℤ)) = TriangleGroup.x 3 2 0 :=
+  triangleGroupEquiv.symm_apply_eq.mpr (triangleGroupEquiv_x.trans coe_S_mul_coe_T).symm
 
 /-- The modular triangle homomorphism is bijective, by comparison with the geometric
 presentation precomposed with the mirror automorphism. -/

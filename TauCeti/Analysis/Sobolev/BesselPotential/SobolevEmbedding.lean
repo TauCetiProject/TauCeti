@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Sobolev.BesselPotential.Kernel
+public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 
 /-!
@@ -42,6 +44,9 @@ bounds in `L^q`. Since `J^s u = J^{-δ} (J^{s + δ} u)`, an element of `H^{s + �
   into `L^q` for `1 < p` and `1 / q = 1 / p - δ / n`.
 * `TemperedDistribution.MemSobolev.of_add_of_inv_eq`: the Sobolev embedding for the predicate.
 * `BesselPotentialSpace.sobolevEmbedding`: the Sobolev embedding as a continuous linear map.
+* `SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_lt`: for Schwartz functions and
+  `1 < p < q < ∞`, `‖u‖_{H^{t,q}} ≤ C ‖u‖_{H^{s,p}}` whenever `t + n (1 / p - 1 / q) ≤ s`, in every
+  dimension `n`.
 
 ## References
 
@@ -223,3 +228,61 @@ theorem toDistr_sobolevEmbedding (hδ : 0 < δ) (hp : 1 < p)
   simp [sobolevEmbedding]
 
 end BesselPotentialSpace
+
+namespace SchwartzMap
+
+variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+/-- In dimension `0` all the norms `‖u‖_{H^{s,p}}` are multiples of `‖u 0‖`, so each controls every
+other one. -/
+private theorem exists_norm_toBesselPotentialSpaceCLM_le_of_finrank_eq_zero
+    (hn : Module.finrank ℝ E = 0) (s t : ℝ) :
+    ∃ C, ∀ u : 𝓢(E, F),
+      ‖toBesselPotentialSpaceCLM t q u‖ ≤ C * ‖toBesselPotentialSpaceCLM s p u‖ := by
+  have : Subsingleton E := Module.finrank_zero_iff.1 hn
+  have : IsFiniteMeasure (volume : Measure E) :=
+    ⟨by simp [(isCompact_univ (X := E)).measure_lt_top (μ := volume)]⟩
+  have ha : 0 < ((volume : Measure E) Set.univ ^ (1 / p.toReal)).toReal := ENNReal.toReal_pos
+    (ENNReal.rpow_pos (Measure.measure_univ_pos.2 (NeZero.ne volume))
+      (measure_ne_top _ _)).ne'
+    (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _))
+  refine ⟨((volume : Measure E) Set.univ ^ (1 / q.toReal)).toReal /
+    ((volume : Measure E) Set.univ ^ (1 / p.toReal)).toReal, fun u ↦ le_of_eq ?_⟩
+  rw [norm_toBesselPotentialSpaceCLM_of_subsingleton t,
+    norm_toBesselPotentialSpaceCLM_of_subsingleton s]
+  field_simp
+
+/-- **The Sobolev embedding for Schwartz functions.** For `1 < p < q < ∞` and real orders `s, t`
+with `t + n (1 / p - 1 / q) ≤ s`, where `n` is the dimension of `E`, there is a constant `C` such
+that every Schwartz function `u` satisfies `‖u‖_{H^{t,q}} ≤ C ‖u‖_{H^{s,p}}`. In positive dimension
+this is `BesselPotentialSpace.sobolevEmbedding`; in dimension `0` every `H^{s,p}` norm of `u` is a
+multiple of `‖u 0‖`. -/
+theorem exists_norm_toBesselPotentialSpaceCLM_le_of_lt (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hq_top : q ≠ ∞) (hpq : p < q) {s t : ℝ}
+    (hδ : t + Module.finrank ℝ E * (p.toReal⁻¹ - q.toReal⁻¹) ≤ s) :
+    ∃ C, ∀ u : 𝓢(E, F),
+      ‖toBesselPotentialSpaceCLM t q u‖ ≤ C * ‖toBesselPotentialSpaceCLM s p u‖ := by
+  rcases (Module.finrank ℝ E).eq_zero_or_pos with hn | hn
+  · exact exists_norm_toBesselPotentialSpaceCLM_le_of_finrank_eq_zero hn s t
+  lift p to ℝ≥0 using hp_top
+  lift q to ℝ≥0 using hq_top
+  rw [ENNReal.coe_toReal, ENNReal.coe_toReal] at hδ
+  have hp' : 1 < p := by exact_mod_cast hp
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast zero_lt_one.trans hp'
+  set δ : ℝ := Module.finrank ℝ E * ((p : ℝ)⁻¹ - (q : ℝ)⁻¹)
+  have hδ0 : 0 < δ := mul_pos (by exact_mod_cast hn)
+    (sub_pos.2 (inv_strictAnti₀ hp0 (by exact_mod_cast hpq)))
+  have hpq' : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - δ / Module.finrank ℝ E := by
+    have : (Module.finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+    simp only [δ]
+    field_simp
+    ring
+  set L : H^{s, p}(E, F) →L[ℂ] H^{t, q}(E, F) :=
+    BesselPotentialSpace.sobolevEmbedding E F t hδ0 hp' hpq' ∘L BesselPotentialSpace.inclusion hδ
+  refine ⟨‖L‖, fun u ↦ ?_⟩
+  have hL : L (toBesselPotentialSpaceCLM s p u) = toBesselPotentialSpaceCLM t q u :=
+    BesselPotentialSpace.ext (by simp [L])
+  rw [← hL]
+  exact L.le_opNorm _
+
+end SchwartzMap

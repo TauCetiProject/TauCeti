@@ -178,7 +178,7 @@ theorem isHomogeneous_tensorUnitEquiv_symm :
     LinearMap.IsHomogeneous (tensorUnitEquiv.{v} hA).symm.toLinearMap (tensorUnit.{v} hA).grading
       𝒜 0 :=
   LinearMap.isHomogeneous_def.2 fun q x hx ↦ by
-    simpa only [LinearEquiv.coe_coe, tensorUnitEquiv_symm_apply, add_zero] using
+    simpa only [LinearEquiv.coe_toLinearMap, tensorUnitEquiv_symm_apply, add_zero] using
       (mem_tensorUnit_grading_iff hA q x).1 hx
 
 /-- Lowering intertwines the regular differential with the algebra differential. -/
@@ -225,23 +225,6 @@ variable {B : Type uB} [Ring B] [Algebra R B]
   {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ] {dB : B →ₗ[R] B}
   (hB : IsDGAlgebra ℬ dB)
   (M : DGBimoduleCat.{uR, uA, uB, max v uA} hA hB)
-
-local instance tensorLeftUnitorGradedSMulUnitRight : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition (tensorUnit.{v} hA).grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorLeftUnitorGradedSMulModuleLeft : SetLike.GradedSMul 𝒜
-    (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorLeftUnitorGradedSMulAlgebraRight : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition 𝒜).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
 
 -- Named rather than written inline as `fun _ _ ↦ rfl`: an inline proof is abstracted with the
 -- syntactically different type `refl (a • m) = refl (a • m)`, which blocks the rewrites below.
@@ -327,7 +310,7 @@ private theorem tensorLeftUnitorLinearEquiv_differential (z : tensorObj (tensorU
   have hl := LinearMap.congr_fun (lid_comp_differential hA M.isDGLeftModule)
     (BalancedTensorProduct.map (tensorUnitEquiv.{v} hA).symm.toLinearMap
       (LinearEquiv.refl R M).toLinearMap (tensorUnitEquiv_symm_op_smul hA) (refl_smul hA hB M) z)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc hl
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc hl
   rw [tensorLeftUnitorLinearEquiv_apply, tensorLeftUnitorLinearEquiv_apply, ← hc, hl]
 
 /-- Evaluate the regular left tensor factor by its action on the second factor. -/
@@ -439,22 +422,6 @@ variable {B : Type uB} [Ring B] [Algebra R B]
   (hB : IsDGAlgebra ℬ dB)
   (M : DGBimoduleCat.{uR, uA, uB, max v uB} hA hB)
 
-local instance tensorRightUnitorGradedSMulModuleRight : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition ℬ).opposite.piece
-    (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorRightUnitorGradedSMulUnitLeft : SetLike.GradedSMul ℬ
-    (InternalGrading.ofDecomposition (tensorUnit.{v} hB).grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorRightUnitorGradedSMulAlgebraLeft : SetLike.GradedSMul ℬ
-    (InternalGrading.ofDecomposition ℬ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 -- Named for the same reason as `refl_smul`.
 private theorem refl_op_smul (b : B) (m : M) :
     LinearEquiv.refl R M (op b • m) = op b • LinearEquiv.refl R M m := rfl
@@ -541,7 +508,7 @@ private theorem tensorRightUnitorLinearEquiv_differential (z : tensorObj M (tens
     (BalancedTensorProduct.map (LinearEquiv.refl R M).toLinearMap
       (tensorUnitEquiv.{v} hB).symm.toLinearMap (refl_op_smul hA hB M)
       (tensorUnitEquiv_symm_smul hB) z)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc hr
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc hr
   rw [tensorRightUnitorLinearEquiv_apply, tensorRightUnitorLinearEquiv_apply, ← hc, hr]
 
 /-- Evaluate the regular right tensor factor by its action on the first factor. -/

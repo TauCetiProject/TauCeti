@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.Combinatorics.Graph.Serre.Parallel
-public import TauCeti.GroupTheory.FreeGroup.Nielsen
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 public import TauCeti.GroupTheory.GraphOfGroups.ChangeOfTree
 import TauCeti.GroupTheory.FreeGroup.Primitive
 

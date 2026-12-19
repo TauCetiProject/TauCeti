@@ -115,18 +115,13 @@ theorem free_iff_free_ker_of_surjective_tensorKer_residueField
     (h : Function.Surjective (f.tensorKer (ResidueField R) (ResidueField R))) :
     Module.Free R M ↔ Module.Free R (ker f) := by
   have := projective_range_of_surjective_tensorKer_residueField f h
-  -- The surjection `M → range f` onto a projective module splits, so `M ≅ ker f × range f`.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property f.rangeRestrict LinearMap.id
-    f.surjective_rangeRestrict
-  let e : M ≃ₗ[R] ker f × range f :=
-    ((exact_subtype_rangeRestrict f).splitSurjectiveEquiv (ker f).injective_subtype ⟨s, hs⟩).val
   refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
-  · have : Module.Projective R (ker f) :=
-      .of_split (e.symm.toLinearMap ∘ₗ inl R _ _) (fst R _ _ ∘ₗ e.toLinearMap) (by ext; simp)
-    have : Module.Finite R (ker f) :=
-      .of_surjective (fst R _ _ ∘ₗ e.toLinearMap) fun x ↦ ⟨e.symm (x, 0), by simp⟩
+  · have := (projective_iff_projective_ker_of_projective_range f).mp inferInstance
+    -- `ker f` is a direct summand of the finite module `M`, hence finite.
+    obtain ⟨r, hr⟩ := exists_leftInverse_subtype_ker_of_projective_range f
+    have : Module.Finite R (ker f) := .of_surjective r fun x ↦ ⟨x, LinearMap.congr_fun hr x⟩
     exact Module.free_of_projective_of_isLocalRing
-  · have : Module.Projective R M := .of_equiv e.symm
+  · have := (projective_iff_projective_ker_of_projective_range f).mpr inferInstance
     exact Module.free_of_projective_of_isLocalRing
 
 variable {K₀ K₁ K₂ K₃ : Type*} [AddCommGroup K₀] [Module R K₀] [AddCommGroup K₁] [Module R K₁]

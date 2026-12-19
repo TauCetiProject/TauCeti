@@ -17,12 +17,19 @@ This is the source translation that intertwines a representation's orbit map wit
 linear action on its target. The formula holds on points over every commutative algebra.
 Equivalently, left translation applies the point to the first tensor factor of the
 comultiplication, and it fixes a point valued in an algebra with injective structure map only
-when the translating point is the identity.
+when the translating point is the identity. Over a field this makes the translation by a
+rational point `g ≠ 1` free: the differences `leftTranslationAlgEquiv g a - a` generate the unit
+ideal (`TauCeti.HopfAlgebra.span_range_leftTranslationAlgEquiv_sub_eq_top`).
+
+Right translation and conjugation by the same point are related by
+`(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`
+(`TauCeti.HopfAlgebra.map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom`),
+the identity that transports weight functions of a subgroup to those of a conjugate subgroup.
 
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §§2 and 7.c.
-* Formal precursors: `HopfAlgebra.rightTranslationAlgEquiv` and
+* Formal precursors: `HopfAlgebra.rightTranslationAlgAut` and
   `HopfAlgebra.pointConjugationBialgEquiv`.
 -/
 
@@ -32,11 +39,54 @@ open WithConv
 
 namespace TauCeti.HopfAlgebra
 
+section RightTranslation
+
+variable {R H : Type*} [CommSemiring R] [CommSemiring H] [_root_.HopfAlgebra R H]
+
+/-- **Right translation and conjugation by the same point.** For a point `g`, the right translate
+`ρ_g f` of a function satisfies `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`: conjugating the second
+variable of the comultiplication of `ρ_g f` gives the right translate, in the first variable, of
+the comultiplication of `f`. -/
+theorem map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom
+    (g : WithConv (H →ₐ[R] R)) :
+    (Algebra.TensorProduct.map (AlgHom.id R H) (pointConjugationAlgHom g)).comp
+        ((_root_.Bialgebra.comulAlgHom R H).comp (rightTranslationAlgHom g)) =
+      (Algebra.TensorProduct.map (rightTranslationAlgHom g) (AlgHom.id R H)).comp
+        (_root_.Bialgebra.comulAlgHom R H) := by
+  apply toConv_injective
+  rw [← AlgHom.comp_assoc, comp_rightTranslationAlgHom
+      (x := toConv ((Algebra.TensorProduct.map (AlgHom.id R H) (pointConjugationAlgHom g)).comp
+        (_root_.Bialgebra.comulAlgHom R H))),
+    _root_.AlgHom.toConv_comp_comulAlgHom, _root_.AlgHom.toConv_comp_comulAlgHom]
+  simp only [Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id]
+  rw [comp_pointConjugationAlgHom, comp_rightTranslationAlgHom]
+  -- Both sides are now `x g y` in the convolution group of `H ⊗[R] H`-valued points.
+  simp only [mul_assoc, inv_mul_cancel, mul_one]
+
+/-- The applied form of
+`map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom`: conjugating the
+second tensor factor of the comultiplication of a right translate `ρ_g f` gives the right
+translate, in the first tensor factor, of the comultiplication of `f`. -/
+theorem lTensor_pointConjugationAlgHom_comul_rightTranslationAlgHom (g : WithConv (H →ₐ[R] R))
+    (f : H) :
+    (pointConjugationAlgHom g).toLinearMap.lTensor H
+        (Coalgebra.comul (rightTranslationAlgHom g f)) =
+      (rightTranslationAlgHom g).toLinearMap.rTensor H (Coalgebra.comul f) := by
+  have h := congrArg AlgHom.toLinearMap
+    (map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom g)
+  simp only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id, ← LinearMap.lTensor_def,
+    ← LinearMap.rTensor_def] at h
+  exact LinearMap.congr_fun h f
+
+end RightTranslation
+
 variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
 
 /-- Pullback by left translation by a base-valued point. -/
 noncomputable def leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) : H ≃ₐ[R] H :=
-  (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgEquiv g)
+  (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgAut g)
 
 /-- The coordinate map of left translation is convolution of the constant translating
 point with the universal point. -/
@@ -44,10 +94,10 @@ theorem toConv_leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) :
     toConv (leftTranslationAlgEquiv g).toAlgHom =
       AlgHom.mapValue (Algebra.ofId R H) g * toConv (AlgHom.id R H) := by
   have hcomp : (leftTranslationAlgEquiv g).toAlgHom =
-      (rightTranslationAlgEquiv g).toAlgHom.comp (pointConjugationAlgHom g) := by
-    rw [← pointConjugationBialgEquiv_toAlgHom]
+      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
+    rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
     rfl
-  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgEquiv]
+  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
   simp [mul_assoc]
 
 /-- Left translation evaluates by applying the point to the first tensor factor of the
@@ -61,6 +111,13 @@ theorem leftTranslationAlgEquiv_apply (g : WithConv (H →ₐ[R] R)) (x : H) :
   induction Coalgebra.comul (R := R) x using TensorProduct.inductionOn with
   | tmul a b => simp [Algebra.smul_def]
   | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- Left translation scales a group-like element by its value at the translating point. -/
+theorem leftTranslationAlgEquiv_of_isGroupLikeElem (g : WithConv (H →ₐ[R] R))
+    {x : H} (hx : IsGroupLikeElem R x) :
+    leftTranslationAlgEquiv g x = g.ofConv x • x := by
+  rw [leftTranslationAlgEquiv_apply, hx.comul_eq_tmul_self]
+  simp
 
 /-- Precomposition by left translation multiplies an arbitrary algebra-valued point
 on the left by the constant translating point. -/
@@ -117,5 +174,19 @@ theorem comp_leftTranslationAlgEquiv_eq_self_iff {A : Type*} [CommRing A] [Algeb
   · rw [h, leftTranslationAlgEquiv_one]
     ext a
     simp
+
+/-- Over a field `k`, left translation by a rational point `g ≠ 1` fixes no point valued in a
+residue field of `H`: the differences `leftTranslationAlgEquiv g a - a` generate the unit ideal. -/
+theorem span_range_leftTranslationAlgEquiv_sub_eq_top {k : Type*} [Field k] [_root_.HopfAlgebra k H]
+    {g : WithConv (H →ₐ[k] k)} (hg : g ≠ 1) :
+    Ideal.span (Set.range fun a : H ↦ leftTranslationAlgEquiv g a - a) = ⊤ := by
+  -- Otherwise the differences lie in a maximal ideal `m`, and translation by `g` fixes the
+  -- point `H → H ⧸ m`.
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+  let : Field (H ⧸ m) := Ideal.Quotient.field m
+  refine hg ((comp_leftTranslationAlgEquiv_eq_self_iff (algebraMap k (H ⧸ m)).injective g
+    (Ideal.Quotient.mkₐ k m)).1 (AlgHom.ext fun a ↦ ?_))
+  exact Ideal.Quotient.eq.2 (hle (Ideal.subset_span ⟨a, rfl⟩))
 
 end TauCeti.HopfAlgebra

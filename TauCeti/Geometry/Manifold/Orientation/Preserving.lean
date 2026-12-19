@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ModelWithCorners.ModelHomeomorph
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
@@ -22,7 +23,9 @@ The differential is required to be represented by a continuous linear equivalenc
 orientation must agree with the target orientation (or its opposite). These predicates are the local
 input for pullback orientations and orientation-sensitive integration. A local diffeomorphism at a
 point either preserves or reverses orientations there
-(`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`).
+(`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`), so it fails to
+preserve them exactly when it reverses them
+(`IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff`).
 The inverse of a diffeomorphism preserves orientation wherever the diffeomorphism does
 (`IsOrientationPreservingAt.diffeomorph_symm`), so a diffeomorphism of `M` preserving an
 orientation everywhere has all its integer powers orientation preserving
@@ -354,6 +357,16 @@ theorem not_isOrientationPreservingAt_and_isOrientationReversingAt
   exact Module.Ray.ne_neg_self _
     (h.symm.trans ((isOrientationReversingAt_iff_of_coe_eq o o' f x e he).mp hrev))
 
+/-- A `C^n` local diffeomorphism at `x`, for `n ≠ 0`, fails to preserve orientations at `x` exactly
+when it reverses them there. -/
+theorem _root_.IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff
+    [IsManifold I 1 M] [IsManifold I' 1 M'] {n : WithTop ℕ∞} {f : M → M'} {x : M}
+    (hf : IsLocalDiffeomorphAt I I' n f x) (hn : n ≠ 0) (o : Manifold.Orientation I M ι)
+    (o' : Manifold.Orientation I' M' ι) :
+    ¬IsOrientationPreservingAt o o' f x ↔ IsOrientationReversingAt o o' f x :=
+  ⟨(hf.isOrientationPreservingAt_or_isOrientationReversingAt hn o o').resolve_left,
+    fun h h' ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f x ⟨h', h⟩⟩
+
 /-- A self-map fixing `x` whose derivative at `x` is the identity preserves every manifold
 orientation at `x`. -/
 theorem isOrientationPreservingAt_of_apply_eq_of_mfderiv_eq_id [IsManifold I 1 M]
@@ -433,6 +446,17 @@ theorem IsOrientationPreservingAt.orientationAt_eq [IsManifold I 1 M] [IsManifol
     o'.orientationAt (f x) = o''.orientationAt (f x) := by
   obtain ⟨D, hD, hDo⟩ := h'
   rwa [← hDo, ← isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ D hD]
+
+/-- Two orientations of `M` from which a map preserves orientation at `x`, into the same
+orientation of `M'`, agree at `x`. -/
+theorem IsOrientationPreservingAt.orientationAt_eq_left [IsManifold I 1 M] [IsManifold I' 1 M']
+    {o p : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι} {f : M → M'}
+    {x : M} (h : IsOrientationPreservingAt o o' f x) (h' : IsOrientationPreservingAt p o' f x) :
+    o.orientationAt x = p.orientationAt x := by
+  obtain ⟨D, hD, hDo⟩ := h
+  apply (_root_.Orientation.map ι D.toLinearEquiv).injective
+  rw [hDo]
+  exact ((isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ D hD).1 h').symm
 
 /-- A differentiable map `f` preserves orientations at `x` when `g ∘ f` does and `g` preserves
 orientations at `f x`. -/
@@ -709,6 +733,15 @@ theorem isOrientationReversingAt_of_det_fderiv_neg (o : Manifold.Orientation �
   · rw [orientationAt_eq_orientationAt o (f v) v]
     exact (_root_.Orientation.map_eq_neg_iff_det_neg _ _ o.card_eq).mpr hdet
 
+/-- Negation reverses every manifold orientation of the real line. -/
+theorem isOrientationReversingAt_real_neg
+    (o : Manifold.Orientation 𝓘(ℝ) ℝ ι) (x : ℝ) :
+    IsOrientationReversingAt o o Neg.neg x := by
+  apply isOrientationReversingAt_of_det_fderiv_neg
+  have hneg : (Neg.neg : ℝ → ℝ) = -(id : ℝ → ℝ) := rfl
+  rw [hneg, fderiv_neg, fderiv_id]
+  simp [ContinuousLinearMap.det]
+
 /-- A map `f` of `E` with derivative `R` of negative determinant at `I z`, read in the model `H`
 through `I`, reverses the constant orientation of the model at `z` when `I z` and `f (I z)` lie in
 the interior of the range of `I`. -/
@@ -732,6 +765,18 @@ theorem isOrientationReversingAt_modelWithCorners_symm_comp_comp_of_det_neg
   · exact (hg.mfderiv_eq_fderivWithin_self.trans hR').symm
   · rw [orientationAt_model, orientationAt_model]
     exact (_root_.Orientation.map_eq_neg_iff_det_neg μ R.toLinearEquiv hι).2 hR
+
+/-- A linear symmetry of the model range reverses the constant model orientation at a given
+point exactly when its determinant is negative. This holds also at the boundary. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.isOrientationReversingAt_modelHomeomorph_iff
+    (R : E ≃L[ℝ] E) (hR : R '' Set.range I = Set.range I)
+    (μ : _root_.Orientation ℝ E ι) (hι : Fintype.card ι = Module.finrank ℝ E) (z : H) :
+    IsOrientationReversingAt (model (I := I) μ hι) (model (I := I) μ hι)
+      (R.modelHomeomorph hR) z ↔ LinearMap.det (R : E →ₗ[ℝ] E) < 0 := by
+  rw [isOrientationReversingAt_iff_of_coe_eq _ _ _ _ R (R.mfderiv_modelHomeomorph hR z).symm,
+    orientationAt_model, orientationAt_model]
+  exact _root_.Orientation.map_eq_neg_iff_det_neg μ R.toLinearEquiv hι
 
 /-- Precomposing a map which reverses orientations at `L x` with a continuous linear automorphism
 `L` of `E` of negative determinant gives a map which preserves them at `x`. -/

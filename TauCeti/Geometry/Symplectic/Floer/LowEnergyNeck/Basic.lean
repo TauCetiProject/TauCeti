@@ -26,6 +26,14 @@ less than `δ`, stays uniformly within `ε` of one single `1`-periodic orbit `x`
 (`TauCeti.SymplecticForm.exists_pos_forall_exists_periodic_hasDerivAt_forall_dist_lt_of_floer`).
 The constants do not depend on `u` or on the length `b - a` of the window.
 
+Since nondegenerate orbits are isolated, the orbit is determined by a single point: given a
+`1`-periodic orbit `y` in `K`, for every `ε > 0` there are `δ`, `ρ` and `η > 0` such that a Floer
+cylinder as above, of energy less than `δ` over `(a, b) × [0, 1]`, whose loop at some
+`s₀ ∈ [a + ρ, b - ρ]` passes within `η` of `y(0)` at `t = 0`, stays within `ε` of `y` on
+`[a + ρ, b - ρ] × ℝ`
+(`TauCeti.SymplecticForm.exists_pos_forall_dist_lt_of_floer_of_dist_lt`). This is how the necks
+of a sequence converging to a broken trajectory are located at the breaking orbit.
+
 The proof has three steps.
 
 * Small energy over a window bounds the derivative of `u` away from its two ends, by the
@@ -140,5 +148,52 @@ theorem exists_pos_forall_exists_periodic_hasDerivAt_forall_dist_lt_of_floer
     ((hu.of_le (by norm_num)).mono (prod_mono hsub le_rfl)) (fun s hs ↦ hper s (hsub hs))
     (fun s hs ↦ huK s (hsub hs)) hderiv hdef
   exact ⟨x, hxper, hx, hxK, fun s hs ↦ hxd s (by rwa [add_assoc, sub_sub])⟩
+
+/-- **A Floer cylinder of small energy near a nondegenerate orbit at one point stays near it.**
+Under the hypotheses of `exists_pos_forall_exists_periodic_hasDerivAt_forall_dist_lt_of_floer`,
+let `y` be a `1`-periodic orbit in `K`. Then for every `ε > 0` there are `δ > 0`, `ρ > 0` and
+`η > 0` with the following property. Let `u` be a Floer cylinder on a window `(a, b) × ℝ` with
+`a + ρ ≤ b - ρ`, as in that theorem, of energy less than `δ` over `(a, b) × [0, 1]`. If
+`u(s₀, 0)` is within `η` of `y(0)` for some `s₀ ∈ [a + ρ, b - ρ]`, then `u(s, t)` is within `ε` of
+`y(t)` for all `s ∈ [a + ρ, b - ρ]` and all `t`. The orbit near which the window runs is `y`
+because nondegenerate orbits are isolated
+(`TauCeti.SymplecticForm.exists_pos_forall_eq_of_isNondegenerateFixedPt`). -/
+theorem exists_pos_forall_dist_lt_of_floer_of_dist_lt
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ x : ℝ → V, Periodic x 1 →
+      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    {y : ℝ → V} (hyper : Periodic y 1)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hyK : ∀ t, y t ∈ K)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∃ ρ > 0, ∃ η > 0, ∀ ⦃u : ℝ × ℝ → V⦄ ⦃a b : ℝ⦄, a + ρ ≤ b - ρ →
+      ContDiffOn ℝ 3 u (Ioo a b ×ˢ univ) → (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
+      (∀ s ∈ Ioo a b, ∀ t, u (s, t) ∈ K) →
+      (∀ z ∈ Ioo a b ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z.2 (u z)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) →
+      ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
+          ENNReal.ofReal δ →
+      ∀ s₀ ∈ Icc (a + ρ) (b - ρ), dist (u (s₀, 0)) (y 0) < η →
+        ∀ s ∈ Icc (a + ρ) (b - ρ), ∀ t, dist (u (s, t)) (y t) < ε := by
+  obtain ⟨ε₀, hε₀, hiso⟩ := ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hy
+    (hnd y hyper hy hyK)
+  obtain ⟨δ, hδ, ρ, hρ, hneck⟩ :=
+    exists_pos_forall_exists_periodic_hasDerivAt_forall_dist_lt_of_floer hH hHper hW hJ hJper hK
+      hKW hJt hL hnd (lt_min hε (half_pos hε₀))
+  refine ⟨δ, hδ, ρ, hρ, ε₀ / 2, half_pos hε₀,
+    fun u a b hab hu hper huK hfloer hE s₀ hs₀ h₀ s hs t ↦ ?_⟩
+  obtain ⟨x, hxper, hx, -, hxd⟩ := hneck hab hu hper huK hfloer hE
+  -- The orbit `x` near which the window runs passes within `ε₀` of `y(0)`, so it is `y`.
+  obtain rfl : x = y := hiso x hxper hx <| by
+    calc dist (x 0) (y 0) ≤ dist (u (s₀, 0)) (x 0) + dist (u (s₀, 0)) (y 0) :=
+          dist_triangle_left _ _ _
+      _ < ε₀ / 2 + ε₀ / 2 := add_lt_add ((hxd s₀ hs₀ 0).trans_le (min_le_right _ _)) h₀
+      _ = ε₀ := add_halves ε₀
+  exact (hxd s hs t).trans_le (min_le_left _ _)
 
 end TauCeti.SymplecticForm

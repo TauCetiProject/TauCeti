@@ -458,6 +458,21 @@ theorem variationMeasure_eq_comap_restrict_reducedBoundary (hn : 2 ≤ finrank �
     ← measure_inter_conull hR, ← image_inter_preimage]
   exact variationMeasure_eq_euclideanHausdorffMeasure_image hn fun y hy => hy.2
 
+/-- In dimension `n ≥ 2`, the Hausdorff measure restricted to the reduced boundary,
+evaluated on a measurable ambient set, equals the perimeter measure of its preimage in `Ω`. -/
+theorem restrict_reducedBoundary_apply (hn : 2 ≤ finrank ℝ E) {A : Set E}
+    (hA : MeasurableSet A) :
+    (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) A =
+      variationMeasure volume Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' A) := by
+  have e : MeasurableEmbedding ((↑) : Ω → E) :=
+    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
+  rw [variationMeasure_eq_comap_restrict_reducedBoundary hn, e.comap_apply,
+    image_preimage_eq_inter_range, Subtype.range_coe, Measure.restrict_apply hA,
+    Measure.restrict_apply (hA.inter Ω.isOpen.measurableSet)]
+  congr 1
+  ext y
+  exact ⟨fun h ↦ ⟨⟨h.1, reducedBoundary_subset h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
+
 /-- **The perimeter is the Hausdorff measure of the reduced boundary.** In dimension `n ≥ 2`, a set
 `s` of locally finite perimeter in `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂*s)`. -/
 theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary (hn : 2 ≤ finrank ℝ E)

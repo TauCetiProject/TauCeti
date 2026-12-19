@@ -152,8 +152,8 @@ theorem linearIndependent_frattiniQuotient_of :
 at the generator `x`, for an arbitrary function `f : X → ZMod p`: the universal property applied
 to the finite `p`-group `ℤ/p`, lifted to the universe of `X`. -/
 noncomputable def characterOfFun (f : X → ZMod p) : freeProP p X →ₜ* Multiplicative (ZMod p) :=
-  ((ContinuousMulEquiv.ulift : ULift.{u} (Multiplicative (ZMod p)) ≃ₜ* Multiplicative (ZMod p)) :
-      ULift.{u} (Multiplicative (ZMod p)) →ₜ* Multiplicative (ZMod p)).comp
+  (ContinuousMulEquiv.ulift :
+      ULift.{u} (Multiplicative (ZMod p)) ≃ₜ* Multiplicative (ZMod p)).toContinuousMonoidHom.comp
     (lift ((ZModModule.isPGroup_multiplicative (n := p) (G := ZMod p)).isProP.of_equiv
         ContinuousMulEquiv.ulift.symm)
       fun x ↦ ULift.up (Multiplicative.ofAdd (f x)))
@@ -300,7 +300,7 @@ every character `χ`; it generates topologically, by Burnside's basis theorem, a
 theorem exists_continuousMulEquiv_continuousZModDualMap_eq
     (S : continuousZModDual p (freeProP p X) ≃ₗ[ZMod p] continuousZModDual p (freeProP p X)) :
     ∃ e : freeProP p X ≃ₜ* freeProP p X, ∀ χ : continuousZModDual p (freeProP p X),
-      (e : freeProP p X →ₜ* freeProP p X).continuousZModDualMap χ = S χ := by
+      e.toContinuousMonoidHom.continuousZModDualMap χ = S χ := by
   cases nonempty_fintype X
   obtain ⟨y, -, hgen, hcoord⟩ :=
     (isProP_freeProP p X).exists_tendsto_cofinite_topologicallyGenerates_coord_eq
@@ -314,7 +314,8 @@ theorem exists_continuousMulEquiv_continuousZModDualMap_eq
     exact Multiplicative.toAdd.injective h.symm
   refine ⟨continuousMulEquivOfTopologicallyGenerates y hgen, fun χ ↦ ?_⟩
   refine Additive.toMul.injective (hom_ext fun j ↦ ?_)
-  rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply, ContinuousMonoidHom.coe_coe,
+  rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+    ContinuousMulEquiv.coe_toContinuousMonoidHom,
     continuousMulEquivOfTopologicallyGenerates_of, key]
 
 /-- **A linear automorphism of the dual is the transpose of an automorphism fixing prescribed
@@ -327,7 +328,7 @@ theorem exists_continuousMulEquiv_continuousZModDualMap_eq_and_apply_of_eq_of_fo
       (S χ).toMul (of j) = χ.toMul (of j)) :
     ∃ e : freeProP p X ≃ₜ* freeProP p X,
       (∀ χ : continuousZModDual p (freeProP p X),
-        (e : freeProP p X →ₜ* freeProP p X).continuousZModDualMap χ = S χ) ∧
+        e.toContinuousMonoidHom.continuousZModDualMap χ = S χ) ∧
       ∀ j ∈ T, e (of j) = of j := by
   classical
   -- Some transpose `e₀` of `S` sends each `x_j`, `j ∈ T`, to an element congruent to `x_j` modulo
@@ -345,10 +346,11 @@ theorem exists_continuousMulEquiv_continuousZModDualMap_eq_and_apply_of_eq_of_fo
       have h' := hT j hj (S.symm χ)
       rw [LinearEquiv.apply_symm_apply] at h'
       calc χ.toMul (e₀.symm (of j))
-          = ((e₀ : freeProP p X →ₜ* freeProP p X).continuousZModDualMap (S.symm χ)).toMul
+          = (e₀.toContinuousMonoidHom.continuousZModDualMap (S.symm χ)).toMul
             (e₀.symm (of j)) := by rw [h]
         _ = χ.toMul (of j) := by
-          rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply, ContinuousMonoidHom.coe_coe,
+          rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+            ContinuousMulEquiv.coe_toContinuousMonoidHom,
             e₀.apply_symm_apply, h']
     · rfl
   -- So `y_j ≡ x_j` modulo the Frattini subgroup, and `y` generates topologically.
@@ -366,12 +368,15 @@ theorem exists_continuousMulEquiv_continuousZModDualMap_eq_and_apply_of_eq_of_fo
     exact topologicalClosure_closure_range_of_eq_top p X
   refine ⟨(continuousMulEquivOfTopologicallyGenerates y hgen).trans e₀, fun χ ↦ ?_, fun j hj ↦ ?_⟩
   · refine Additive.toMul.injective (hom_ext fun j ↦ ?_)
-    have h := hy j ((e₀ : freeProP p X →ₜ* freeProP p X).continuousZModDualMap χ)
+    have h := hy j (e₀.toContinuousMonoidHom.continuousZModDualMap χ)
     rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
-      ContinuousMonoidHom.toMul_continuousZModDualMap_apply, ContinuousMonoidHom.coe_coe] at h
-    rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply, ContinuousMonoidHom.coe_coe,
+      ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+        ContinuousMulEquiv.coe_toContinuousMonoidHom] at h
+    rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
       ContinuousMulEquiv.trans_apply, continuousMulEquivOfTopologicallyGenerates_of, ← he₀ χ,
-      ContinuousMonoidHom.toMul_continuousZModDualMap_apply, ContinuousMonoidHom.coe_coe]
+      ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+        ContinuousMulEquiv.coe_toContinuousMonoidHom]
     exact h
   · rw [ContinuousMulEquiv.trans_apply, continuousMulEquivOfTopologicallyGenerates_of]
     simp only [y, ite_eq_left hj, e₀.apply_symm_apply]

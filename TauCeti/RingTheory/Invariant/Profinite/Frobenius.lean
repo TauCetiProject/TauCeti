@@ -111,8 +111,7 @@ theorem Ideal.Quotient.stabilizerHom_topologicalClosure_zpowers_surjective (Q : 
   let R' := FixedPoints.subalgebra R S H
   intro τ
   let τ' : (S ⧸ Q) ≃ₐ[R' ⧸ Q.under R'] (S ⧸ Q) :=
-    { τ with
-      commutes' := by
+    .ofCommutes τ.toRingEquiv <| by
         refine Quotient.ind fun a ↦ ?_
         have hσa : σ • (a : S) = a := a.property ⟨σ, subset_closure (Subgroup.mem_zpowers σ)⟩
         have hfix : Ideal.Quotient.mk Q (a : S) ^ Nat.card (R ⧸ Q.under R) =
@@ -124,7 +123,7 @@ theorem Ideal.Quotient.stabilizerHom_topologicalClosure_zpowers_surjective (Q : 
         -- `τ'` has the underlying function of `τ`, and the algebra map `R' ⧸ Q.under R' → S ⧸ Q`
         -- sends the class of `a` to the class of `(a : S)`, both by definition.
         change τ (Ideal.Quotient.mk Q (a : S)) = Ideal.Quotient.mk Q (a : S)
-        rw [← hr, AlgEquiv.commutes] }
+        rw [← hr, AlgEquiv.commutes]
   obtain ⟨h, hh⟩ := stabilizerHom_surjective_of_profinite (G := H) (Q.under R') Q τ'
   refine ⟨h, AlgEquiv.ext fun x ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective x

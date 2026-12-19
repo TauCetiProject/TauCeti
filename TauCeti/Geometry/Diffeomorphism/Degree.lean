@@ -84,7 +84,8 @@ theorem Manifold.Orientation.isCoveredByDiffeomorphisms_degreeAtRegularValue
     rwa [isRegularValue_transContinuousLinearEquiv_left_iff, heval]
   refine .of_mapFundamentalClass
     (((oP.transContinuousLinearEquiv L).toBoundarylessModel).toHomologicalOrientation hF) hF
-    (φ.comp (BoundarylessModel.homeomorph (I.transContinuousLinearEquiv L) P).symm) ?_
+    (φ.comp
+      (BoundarylessModel.homeomorph (I.transContinuousLinearEquiv L) P).symm.toContinuousMap) ?_
   rw [← ContinuousMap.comp_assoc, HomologicalOrientation.mapFundamentalClass_id,
     Manifold.Orientation.mapFundamentalClass_toBoundarylessModel_eq_degreeAtRegularValue_smul
       hF (oP.transContinuousLinearEquiv L) oM hy',

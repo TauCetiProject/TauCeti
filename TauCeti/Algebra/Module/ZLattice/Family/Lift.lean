@@ -132,8 +132,8 @@ theorem contMDiff_of_torusFamily_mk_eq
   -- The base component `f = p ∘ σ` is `C^n`, since the projection `p` is.
   have hf : f = torusFamilyProjection P ∘ σ := funext fun z ↦ by simp [← h z]
   have hfβ : ContMDiff J (I.prod 𝓘(𝕜, E)) n fun z ↦ (f z, β z) :=
-    ContMDiff.of_comp_isLocalDiffeomorph (isLocalDiffeomorph_torusFamily_mk P hinj hP)
-      (by rw [hf]; exact ((continuous_torusFamilyProjection P).comp hσ.continuous).prodMk hβ)
+    ((isLocalDiffeomorph_torusFamily_mk P hinj hP).comp_contMDiff_iff
+      (by rw [hf]; exact ((continuous_torusFamilyProjection P).comp hσ.continuous).prodMk hβ)).1
       (by rwa [← funext h] at hσ)
   exact contMDiff_snd.comp hfβ
 

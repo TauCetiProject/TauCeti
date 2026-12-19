@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
@@ -80,6 +80,15 @@ variable (X : Scheme.{u})
 abbrev _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree : ObjectProperty X.Modules :=
   _root_.SheafOfModules.isFiniteLocallyFree X.ringCatSheaf
 
+variable {X} in
+/-- A finite locally free `𝒪_X`-module is quasi-coherent. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree
+    (E : X.Modules) (hE : Scheme.Modules.isFiniteLocallyFree X E) : E.IsQuasicoherent :=
+  -- Instance search uses the underlying category of sheaves of modules here.
+  let F : _root_.SheafOfModules X.ringCatSheaf := E
+  have : F.IsLocallyFree := hE.1
+  inferInstanceAs F.IsQuasicoherent
+
 /-- Finite local freeness of `𝒪_X`-modules is invariant under isomorphism. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderIsomorphisms_isFiniteLocallyFree :
     (Scheme.Modules.isFiniteLocallyFree X).IsClosedUnderIsomorphisms :=
@@ -102,6 +111,41 @@ direct sums in `X.Modules`. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderFiniteProducts_isFiniteLocallyFree :
     (Scheme.Modules.isFiniteLocallyFree X).IsClosedUnderFiniteProducts :=
   SheafOfModules.isClosedUnderFiniteProducts_isFiniteLocallyFree (R := X.ringCatSheaf)
+
+variable {X} in
+/-- An `𝒪_X`-module is finite locally free (locally free and finitely presented) if and only if it
+is locally free and of finite type. -/
+theorem
+    _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType
+    (M : X.Modules) :
+    Scheme.Modules.isFiniteLocallyFree X M ↔ M.IsLocallyFree ∧ M.IsFiniteType :=
+  _root_.SheafOfModules.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType (R := X.sheaf) M
+
+/-- The free `𝒪_X`-module on a finite index type is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_free (I : Type u) [Finite I] :
+    Scheme.Modules.isFiniteLocallyFree X (_root_.SheafOfModules.free I) :=
+  SheafOfModules.isFiniteLocallyFree_free (R := X.ringCatSheaf) I
+
+variable {X} in
+/-- Pulling back a finite locally free `𝒪_X`-module along an arbitrary morphism of schemes produces
+a finite locally free sheaf. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback {Y : Scheme.{u}}
+    (f : Y ⟶ X) {M : X.Modules} (hM : Scheme.Modules.isFiniteLocallyFree X M) :
+    Scheme.Modules.isFiniteLocallyFree Y ((Scheme.Modules.pullback f).obj M) :=
+  have := hM.1
+  have := hM.2
+  ⟨Scheme.Modules.isLocallyFree_pullback f M, Scheme.Modules.isFinitePresentation_pullback f M⟩
+
+variable {X} in
+/-- Restricting a finite locally free `𝒪_X`-module along an open immersion produces a finite
+locally free sheaf. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_restrict {U : Scheme.{u}}
+    (j : U ⟶ X) [IsOpenImmersion j] {M : X.Modules}
+    (hM : Scheme.Modules.isFiniteLocallyFree X M) :
+    Scheme.Modules.isFiniteLocallyFree U (M.restrict j) :=
+  (Scheme.Modules.isFiniteLocallyFree U).prop_of_iso
+    ((Scheme.Modules.restrictFunctorIsoPullback j).app M).symm
+    (Scheme.Modules.isFiniteLocallyFree_pullback j hM)
 
 /-- The full category of finite locally free sheaves on a scheme, that is, of locally free and
 finitely presented `𝒪_X`-modules. Its morphisms are morphisms of `𝒪_X`-modules. -/
@@ -127,12 +171,7 @@ instance (E : FiniteLocallyFreeSheaf X) : E.obj.IsFiniteType :=
 
 /-- A finite locally free sheaf is quasi-coherent. -/
 instance (E : FiniteLocallyFreeSheaf X) : E.obj.IsQuasicoherent :=
-  -- Mathlib's instance deriving quasi-coherence from local freeness is stated for sheaves of
-  -- modules, and instance search does not unfold `X.Modules`, so the underlying object is
-  -- rebound with the type of sheaves of modules.
-  let F : _root_.SheafOfModules X.ringCatSheaf := E.obj
-  have : F.IsLocallyFree := E.property.1
-  inferInstanceAs F.IsQuasicoherent
+  E.obj.isQuasicoherent_of_isFiniteLocallyFree E.property
 
 /-- The category of finite locally free sheaves has finite biproducts, computed in
 `X.Modules`; together with its preadditive structure this makes it an additive category. -/
@@ -151,8 +190,8 @@ variable (X)
 /-- The free sheaf on a finite type, as a finite locally free sheaf. -/
 @[expose]
 def free (I : Type u) [Finite I] : FiniteLocallyFreeSheaf X :=
-  ⟨_root_.SheafOfModules.free (R := X.ringCatSheaf) I, inferInstance,
-    SheafOfModules.isFinitePresentation_free I⟩
+  ⟨_root_.SheafOfModules.free (R := X.ringCatSheaf) I,
+    Scheme.Modules.isFiniteLocallyFree_free X I⟩
 
 @[simp]
 lemma free_obj (I : Type u) [Finite I] :
@@ -166,8 +205,7 @@ presented `𝒪_X`-module. -/
 def pullback {Y : Scheme.{u}} (f : X ⟶ Y) : FiniteLocallyFreeSheaf Y ⥤ FiniteLocallyFreeSheaf X :=
   (Scheme.Modules.isFiniteLocallyFree X).lift
     ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-    fun E ↦ ⟨Scheme.Modules.isLocallyFree_pullback f E.obj,
-      Scheme.Modules.isFinitePresentation_pullback f E.obj⟩
+    fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property
 
 variable {X} in
 /-- The underlying sheaf of the pullback of a finite locally free sheaf is its pullback as an
@@ -192,8 +230,7 @@ of finite locally free sheaves. -/
 lemma pullback_def {Y : Scheme.{u}} (f : X ⟶ Y) :
     pullback f = (Scheme.Modules.isFiniteLocallyFree X).lift
       ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-      (fun E ↦ ⟨Scheme.Modules.isLocallyFree_pullback f E.obj,
-        Scheme.Modules.isFinitePresentation_pullback f E.obj⟩) :=
+      (fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property) :=
   (rfl)
 
 variable {X} in

@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.LocalRing.Basic
+import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.IrreducibleMorphism
 
 /-!
@@ -24,6 +26,8 @@ when `F` is full.
 ## Main definitions
 
 * `CategoryTheory.Iso.endRingEquiv`: the ring isomorphism `End X ≃+* End Y` induced by `X ≅ Y`.
+* `CategoryTheory.End.opRingEquiv`: the endomorphism ring of an object in the opposite category
+  is the opposite of its original endomorphism ring.
 * `CategoryTheory.Functor.mapEndRingHom`: the ring homomorphism `End X →+* End (F.obj X)` of an
   additive functor.
 * `IsIdempotentElem.endRingEquivCorner`: for an idempotent `e = p ≫ i` of `X` split through `Y`
@@ -33,6 +37,8 @@ when `F` is full.
 
 * `CategoryTheory.Iso.endRingEquiv_apply_asHom` and
   `CategoryTheory.Functor.mapEndRingHom_apply_asHom`: the underlying morphisms.
+* `CategoryTheory.Functor.coe_mapEndRingHom`: the ring homomorphism has the underlying function
+  of `Functor.mapEnd`.
 * `CategoryTheory.Functor.mapEndRingHom_surjective`: a full additive functor is surjective on
   endomorphism rings.
 * `TauCeti.isSplitEpi_or_isSplitEpi_of_add_eq_id` and
@@ -41,6 +47,33 @@ when `F` is full.
 -/
 
 public section
+
+namespace CategoryTheory.End
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+/-- Taking the opposite of an endomorphism reverses the order of multiplication. -/
+def opRingEquiv (X : C) : (End X)ᵐᵒᵖ ≃+* End (Opposite.op X) where
+  toFun f := End.of f.unop.asHom.op
+  invFun f := MulOpposite.op (End.of f.asHom.unop)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := End.ext op_comp
+  map_add' f g := End.ext (op_add C f.unop.asHom g.unop.asHom)
+
+/-- The opposite ring equivalence takes the opposite of the underlying morphism. -/
+@[simp]
+theorem opRingEquiv_apply_asHom (X : C) (f : (End X)ᵐᵒᵖ) :
+    (opRingEquiv X f).asHom = f.unop.asHom.op :=
+  (rfl)
+
+/-- The inverse of the opposite ring equivalence unopposes the underlying morphism. -/
+@[simp]
+theorem opRingEquiv_symm_apply_unop_asHom (X : C) (f : End (Opposite.op X)) :
+    ((opRingEquiv X).symm f).unop.asHom = f.asHom.unop :=
+  (rfl)
+
+end CategoryTheory.End
 
 namespace CategoryTheory.Iso
 
@@ -76,10 +109,16 @@ theorem mapEndRingHom_apply_asHom (F : C ⥤ D) [F.Additive] (X : C) (f : End X)
     (F.mapEndRingHom X f).asHom = F.map f.asHom := by
   simp [mapEndRingHom, mapEnd]
 
+/-- The ring homomorphism of an additive functor has the same underlying function as the monoid
+homomorphism `Functor.mapEnd`. -/
+theorem coe_mapEndRingHom (F : C ⥤ D) [F.Additive] (X : C) : ⇑(F.mapEndRingHom X) = F.mapEnd X :=
+  (rfl)
+
 /-- A full additive functor induces a surjection on endomorphism rings. -/
 theorem mapEndRingHom_surjective (F : C ⥤ D) [F.Additive] [F.Full] (X : C) :
-    Function.Surjective (F.mapEndRingHom X) := fun f ↦
-  ⟨End.of (F.preimage f.asHom), by ext; simp⟩
+    Function.Surjective (F.mapEndRingHom X) := by
+  rw [coe_mapEndRingHom, mapEnd_surjective_iff]
+  exact F.map_surjective
 
 end CategoryTheory.Functor
 

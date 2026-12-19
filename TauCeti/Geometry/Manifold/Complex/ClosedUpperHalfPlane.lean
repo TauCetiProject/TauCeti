@@ -205,7 +205,6 @@ theorem exists_isOpen_extChartAt_target_inter_preimage {M : Type*} [TopologicalS
   (chartAt ClosedUpperHalfPlane x).exists_isOpen_extend_target_inter_preimage hW
 
 /-- The manifold interior of the model consists exactly of points with positive imaginary part. -/
-@[simp]
 theorem closedUpperHalfPlaneModel_isInteriorPoint_iff (z : ClosedUpperHalfPlane) :
     closedUpperHalfPlaneModel.IsInteriorPoint z ↔ 0 < (z : ℂ).im := by
   simp [ModelWithCorners.IsInteriorPoint, mfld_simps]

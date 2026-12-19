@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecificLimits.CampanatoIteration
 import TauCeti.MeasureTheory.Function.Campanato
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -96,39 +96,6 @@ variable {n : ℕ}
 
 section Comparison
 
-/-- **Extending a function on a half-ball by `u`.** Let `u ∈ H¹(U)` vanish on `U ∖ H`, let
-`ball z r ⊆ U`, and let `w ∈ H¹(B_r ∩ H)` have the boundary values of `u`, that is
-`u - w ∈ H¹₀(B_r ∩ H)`. Then `u` minus the zero extension of `u - w` is a function
-`W ∈ H¹(B_r)` that vanishes on `B_r ∖ H` and restricts to `w` on `B_r ∩ H`. -/
-theorem exists_restrictL_eq_of_sub_mem_w1p0Submodule
-    {U H : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {u : W1p volume U 2}
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {r : ℝ}
-    (hu0 : ∀ᵐ x ∂volume.restrict U, x ∉ H → W1p.value u x = 0) (hball : ball z r ⊆ U)
-    {w : W1p volume ((⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ⊓ H) 2}
-    (hBU : (⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ⊓ H ≤ U)
-    (hsub : W1p.restrictL hBU u - w ∈ w1p0Submodule volume _ 2) :
-    ∃ W : W1p volume (⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2,
-      (∀ᵐ x ∂volume.restrict (ball z r), x ∉ H → W1p.value W x = 0) ∧
-      W1p.restrictL inf_le_left W = w := by
-  have hUb : (⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ U := hball
-  have hBUb : (⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ⊓ H ≤
-      ⟨ball z r, isOpen_ball⟩ := inf_le_left
-  -- The difference `e = u|_{B_r ∩ H} - w` has zero boundary values.
-  let e : W1p0 volume ((⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ⊓ H) 2 :=
-    ⟨W1p.restrictL hBU u - w, (ClosedSubmodule.mem_toSubmodule_iff _ _).2 hsub⟩
-  refine ⟨W1p.restrictL hUb u - (W1p0.extendByZeroL hBUb e : W1p volume _ 2), ?_, ?_⟩
-  · -- `u` vanishes off `H`, and the zero extension of `e` vanishes off `B_r ∩ H`.
-    filter_upwards [W1p.value_sub_ae (W1p.restrictL hUb u)
-        (W1p0.extendByZeroL hBUb e : W1p volume _ 2), W1p.value_restrictL_ae hUb u,
-      W1p0.value_extendByZeroL_ae hBUb e, ae_restrict_of_ae_restrict_of_subset hball hu0]
-      with x h1 h2 h3 h4 hxH
-    have hxB : x ∉ (((⟨ball z r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ⊓ H :
-        Opens (EuclideanSpace ℝ (Fin (n + 1)))) : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
-      fun hx => hxH hx.2
-    rw [h1, Pi.sub_apply, h2, h3, indicator_of_notMem hxB, h4 hxH, sub_zero]
-  · simp only [map_sub, W1p.restrictL_restrictL, W1p0.restrictL_extendByZeroL, e]
-    exact sub_sub_cancel _ _
-
 /-- **The frozen replacement on a half-ball.** Let `u ∈ H¹(U)` vanish on `U ∖ H` and solve
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly on `U ∩ H`, let `ball z r ⊆ U`, let `a(z)` be uniformly elliptic
 with lower constant `λ`, let `a` and `G` be `α`-Hölder on `ball z r` with constants `K_a` and
@@ -180,8 +147,11 @@ private theorem exists_frozen_ball_inter {U H : Opens (EuclideanSpace ℝ (Fin (
     hBΩ
   obtain ⟨w, hsub, hw0, hest⟩ :=
     h.exists_sub_mem_w1p0Submodule_mul_norm_gradient_sub_le hz hα haK hGK hBΩ hBr hu hf
-  rw [W1p.restrictL_restrictL] at hsub
-  obtain ⟨W, hW0, hWB⟩ := exists_restrictL_eq_of_sub_mem_w1p0Submodule hu0 hball _ hsub
+  -- Glue `w` on `B` with zero on `B(z, r) ∖ H`.
+  have hUb : Ub ≤ U := hball
+  rw [W1p.restrictL_restrictL, ← W1p.restrictL_restrictL hUb hBUb] at hsub
+  obtain ⟨W, hWB, hW0⟩ := W1p0.exists_restrictL_eq_and_value_eq_zero
+    (W1p.value_restrictL_ae_eq_zero_of_notMem hUb hu0) hsub
   refine ⟨W, hW0, fun v => ?_, ?_⟩
   · rw [hWB]
     exact hw0 v
@@ -469,7 +439,7 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sq_le_rpow {α : ℝ
     fun _ _ => by positivity).trans hΦR
   exact hit (Φ := fun t => ∫ x in ball z t ∩ H, ‖W1p.gradient u x‖ ^ 2)
     (D := fun r => r ^ (2 * (α : ℝ)) * ((KG : ℝ) ^ 2 * r ^ ((n : ℝ) + 1)) +
-      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.property h.pos.le)
+      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.val_nonneg h.pos.le)
     (by rw [div_mul_eq_mul_div]; exact div_le_div_of_nonneg_right hM h.pos.le)
     (((Lp.memLp _).monotoneOn_setIntegral_ball_inter_norm_sq hball).mono Ioc_subset_Iic_self)
     (fun t _ => setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet)
@@ -531,7 +501,7 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sub_le_rpow {α : �
       (⟪⨍ y in ball z t ∩ H, W1p.gradient u y, ν⟫_ℝ / ‖ν‖ ^ 2) • ν‖ ^ 2)
     (Φ := fun t => ∫ x in ball z t ∩ H, ‖W1p.gradient u x‖ ^ 2)
     (D := fun r => r ^ (2 * (α : ℝ)) * ((KG : ℝ) ^ 2 * r ^ ((n : ℝ) + 1)) +
-      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.property h.pos.le)
+      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.val_nonneg h.pos.le)
     (by rw [div_mul_eq_mul_div]; exact div_le_div_of_nonneg_right hM h.pos.le)
     (fun s _ t ht hst => setIntegral_norm_sub_inner_setAverage_div_smul_sq_le_of_subset
       (inter_subset_inter_left _ (ball_subset_ball hst)) measure_ball_inter_ne_top

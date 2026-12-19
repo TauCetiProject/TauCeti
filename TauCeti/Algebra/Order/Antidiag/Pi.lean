@@ -29,6 +29,8 @@ function of `card ι` variables.
 * `Finset.pairwiseDisjoint_piAntidiag`, `Finset.sum_biUnion_piAntidiag`: the function antidiagonals
   over `s` are pairwise disjoint across target sums, so a sum over a union of antidiagonals is taken
   value by value.
+* `Finset.sum_le_of_mem_biUnion_piAntidiag`: the members of the antidiagonals of sums `≤ T` over
+  `s` have sum `≤ T` over `s`.
 * `Finset.card_biUnion_range_piAntidiag_le`: there are at most `T ^ card ι` multi-indices
   `α : ι → ℕ` of total degree `< T`.
 * `Finset.sigmaPiAntidiagUnivEquiv`: the disjoint union of the antidiagonals
@@ -80,6 +82,13 @@ theorem prod_biUnion_piAntidiag {M : Type*} [CommMonoid M] [DecidableEq (ι → 
     (t : Finset μ) (g : (ι → μ) → M) :
     ∏ f ∈ t.biUnion (piAntidiag s), g f = ∏ k ∈ t, ∏ f ∈ piAntidiag s k, g f :=
   prod_biUnion (pairwiseDisjoint_piAntidiag s (t : Set μ))
+
+/-- A function `α : ι → ℕ` in one of the antidiagonals `piAntidiag s k`, `k ≤ T`, has sum
+`∑ i ∈ s, α i ≤ T`. -/
+theorem sum_le_of_mem_biUnion_piAntidiag [DecidableEq (ι → ℕ)] {T : ℕ} {α : ι → ℕ}
+    (hα : α ∈ (range (T + 1)).biUnion (piAntidiag s)) : ∑ i ∈ s, α i ≤ T := by
+  obtain ⟨k, hk, hαk⟩ := mem_biUnion.1 hα
+  exact (mem_piAntidiag.1 hαk).1.trans_le (Nat.lt_succ_iff.1 (mem_range.1 hk))
 
 /-- There are at most `T ^ card ι` multi-indices `α : ι → ℕ` of total degree `< T`: each of their
 entries is `< T`. -/

@@ -19,7 +19,8 @@ For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRe
 normed space `E` is `ρ x = b ‖x‖ • x`: it moves each point along its ray from the origin,
 to `b r` times its position at radius `r = ‖x‖`. Only the values of `b` on `[0, ∞)` matter.
 The support conditions, the derivative at the origin and non-injectivity hold in any real normed
-space; the derivative away from the origin, smoothness and the Jacobian use an inner product.
+space; the derivative away from the origin, smoothness, the Jacobian and the Lipschitz bound use an
+inner product.
 
 Away from the origin, at a radius where `b` is differentiable, the derivative of `ρ` is
 `b r • id + (b' r / r) • ⟪x, ·⟫ x`: multiplication by `b r` on the orthogonal complement of `x` and
@@ -51,11 +52,15 @@ planes positive for the pulled-back symplectic form.
   away from and at the origin.
 * `TauCeti.contDiff_radialRescale`: smoothness for a profile smooth on `(0, ∞)` and vanishing near
   `0`.
+* `TauCeti.lipschitzWith_radialRescale`: if `r ↦ r * b r` is `K`-Lipschitz on `[0, ∞)`, then so
+  is the rescaling.
 * `TauCeti.det_fderiv_radialRescale`: the Jacobian `b r ^ (n - 1) * (b r + r * b' r)`.
 * `TauCeti.det_fderiv_radialRescale_nonneg`: the Jacobian is nonnegative for a nondecreasing
   profile vanishing near `0`.
 * `TauCeti.exists_radialRescale`: a smooth radial rescaling collapsing a closed ball, fixing the
   complement of a larger ball, preserving balls about the origin, with nonnegative Jacobian.
+* `TauCeti.exists_collapse_closedBall`: its translate collapsing a closed ball about any point.
+* `TauCeti.exists_family_collapse_closedBall`: the straight-line isotopy from the identity to it.
 
 ## References
 
@@ -181,6 +186,44 @@ theorem contDiff_radialRescale {n : WithTop ℕ∞} (hb : ContDiffOn ℝ n b (Io
   · exact contDiffAt_const.congr_of_eventuallyEq (radialRescale_eventuallyEq_zero h0)
   · exact contDiffAt_radialRescale hx (hb.contDiffAt (Ioi_mem_nhds (norm_pos_iff.2 hx)))
 
+open scoped InnerProductSpace in
+/-- **A radial rescaling is as Lipschitz as its radial part.** If `r ↦ r * b r` is `K`-Lipschitz
+on `[0, ∞)`, then the radial rescaling `x ↦ b ‖x‖ • x` is `K`-Lipschitz. -/
+theorem lipschitzWith_radialRescale {K : NNReal}
+    (hb : LipschitzOnWith K (fun r => r * b r) (Ici 0)) :
+    LipschitzWith K (radialRescale (E := E) b) := by
+  -- For `r = ‖x‖` and `s = ‖y‖`, both `‖b r • x - b s • y‖ ^ 2` and `‖x - y‖ ^ 2` split into a
+  -- radial part, `(r * b r - s * b s) ^ 2` and `(r - s) ^ 2`, and the angular part
+  -- `2 (r * s - ⟪x, y⟫) ≥ 0`, weighted by `b r * b s` and by `1`. The hypothesis bounds the radial
+  -- parts, and gives `|b r| ≤ K` for `r > 0`, which bounds the angular ones.
+  have hρ : ∀ r s : ℝ, 0 ≤ r → 0 ≤ s → |r * b r - s * b s| ≤ K * |r - s| := fun r s hr hs => by
+    simpa [Real.dist_eq] using hb.dist_le_mul r (mem_Ici.2 hr) s (mem_Ici.2 hs)
+  have hbK : ∀ r : ℝ, 0 < r → |b r| ≤ K := fun r hr => by
+    have h := hρ r 0 hr.le le_rfl
+    simp only [zero_mul, sub_zero, abs_mul, abs_of_pos hr] at h
+    nlinarith
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  have hcross : b ‖x‖ * b ‖y‖ * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) ≤ K ^ 2 * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) := by
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    refine mul_le_mul_of_nonneg_right ?_ (sub_nonneg.2 (real_inner_le_norm x y))
+    calc b ‖x‖ * b ‖y‖ ≤ |b ‖x‖| * |b ‖y‖| := by rw [← abs_mul]; exact le_abs_self _
+      _ ≤ K * K := mul_le_mul (hbK _ (norm_pos_iff.2 hx)) (hbK _ (norm_pos_iff.2 hy))
+          (abs_nonneg _) K.coe_nonneg
+      _ = K ^ 2 := (sq _).symm
+  have hsq : (‖x‖ * b ‖x‖ - ‖y‖ * b ‖y‖) ^ 2 ≤ K ^ 2 * (‖x‖ - ‖y‖) ^ 2 := by
+    calc _ = |‖x‖ * b ‖x‖ - ‖y‖ * b ‖y‖| ^ 2 := (sq_abs _).symm
+      _ ≤ (K * |‖x‖ - ‖y‖|) ^ 2 :=
+          pow_le_pow_left₀ (abs_nonneg _) (hρ _ _ (norm_nonneg x) (norm_nonneg y)) 2
+      _ = _ := by rw [mul_pow, sq_abs]
+  rw [dist_eq_norm, dist_eq_norm, radialRescale_apply, radialRescale_apply]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  simp only [norm_sub_sq_real, norm_smul, real_inner_smul_left, real_inner_smul_right,
+    Real.norm_eq_abs, mul_pow, sq_abs]
+  nlinarith [hcross, hsq]
+
 /-- The Jacobian determinant of `x ↦ b ‖x‖ • x` away from the origin is
 `b r ^ (n - 1) * (b r + r * b')`, for `r = ‖x‖`, `n = dim E` and `b'` the derivative of `b` at `r`.
 In the plane it is `b r * (b r + r * b')`. -/
@@ -227,13 +270,15 @@ theorem det_fderiv_radialRescale_nonneg [FiniteDimensional ℝ E]
 
 /-- For radii `0 < δ < R` there is a smooth radial rescaling of a finite-dimensional real inner
 product space that collapses the closed ball of radius `δ` to the origin, is the identity outside
-the open ball of radius `R`, maps every open ball about the origin into itself, and has nonnegative
-Jacobian determinant everywhere. Its profile is `r ↦ smoothTransition ((r - δ) / (R - δ))`. -/
+the open ball of radius `R`, maps every open and every closed ball about the origin into itself,
+and has nonnegative Jacobian determinant everywhere. Its profile is
+`r ↦ smoothTransition ((r - δ) / (R - δ))`. -/
 theorem exists_radialRescale [FiniteDimensional ℝ E] {δ R : ℝ} (hδ : 0 < δ) (hδR : δ < R) :
     ∃ b : ℝ → ℝ, ContDiff ℝ ∞ (radialRescale (E := E) b) ∧
       EqOn (radialRescale b) 0 (closedBall (0 : E) δ) ∧
       EqOn (radialRescale b) id (ball (0 : E) R)ᶜ ∧
       (∀ r, MapsTo (radialRescale b) (ball (0 : E) r) (ball 0 r)) ∧
+      (∀ r, MapsTo (radialRescale b) (closedBall (0 : E) r) (closedBall 0 r)) ∧
       ∀ x : E, 0 ≤ (fderiv ℝ (radialRescale b) x).det := by
   have hRδ : 0 < R - δ := sub_pos.2 hδR
   let b : ℝ → ℝ := fun r => Real.smoothTransition ((r - δ) / (R - δ))
@@ -252,9 +297,60 @@ theorem exists_radialRescale [FiniteDimensional ℝ E] {δ R : ℝ} (hδ : 0 < �
       Real.smoothTransition.le_one _⟩
   exact ⟨b, contDiff_radialRescale hb.contDiffOn h0,
     eqOn_radialRescale_closedBall fun r hr => hzero r hr.2, eqOn_radialRescale_compl_ball hone,
-    mapsTo_radialRescale_ball habs,
+    mapsTo_radialRescale_ball habs, mapsTo_radialRescale_closedBall habs,
     det_fderiv_radialRescale_nonneg (hb.differentiable (by simp)).differentiableOn h0
       (hmono.monotoneOn _)⟩
+
+/-- **A radial collapse about a point.** For radii `0 < δ < R` and a point `c` of a
+finite-dimensional real inner product space, there is a smooth map sending the closed ball of
+radius `δ` about `c` to `c`, fixing every point outside the open ball of radius `R` about `c`,
+mapping every open and every closed ball about `c` into itself, and of nonnegative Jacobian
+determinant everywhere. It is constructed as the radial rescaling of
+`TauCeti.exists_radialRescale`, translated to `c`. -/
+theorem exists_collapse_closedBall [FiniteDimensional ℝ E] (c : E) {δ R : ℝ} (hδ : 0 < δ)
+    (hδR : δ < R) :
+    ∃ g : E → E, ContDiff ℝ ∞ g ∧ (∀ x ∈ closedBall c δ, g x = c) ∧
+      (∀ x ∉ ball c R, g x = x) ∧ (∀ r, MapsTo g (ball c r) (ball c r)) ∧
+      (∀ r, MapsTo g (closedBall c r) (closedBall c r)) ∧ ∀ x, 0 ≤ (fderiv ℝ g x).det := by
+  obtain ⟨b, hρ, hρ0, hρ1, hρU, hρB, hρdet⟩ := exists_radialRescale (E := E) hδ hδR
+  set ρ := radialRescale (E := E) b
+  refine ⟨fun x ↦ c + ρ (x - c), contDiff_const.add (hρ.comp (contDiff_id.sub contDiff_const)),
+    fun x hx ↦ ?_, fun x hx ↦ ?_, fun r x hx ↦ ?_, fun r x hx ↦ ?_, fun x ↦ ?_⟩
+  · simp only [hρ0 (mem_closedBall_zero_iff.2 (mem_closedBall_iff_norm.1 hx)), Pi.zero_apply,
+      add_zero]
+  · have h : x - c ∉ ball (0 : E) R := by rwa [mem_ball_zero_iff, ← mem_ball_iff_norm]
+    simp only [hρ1 h, id, add_sub_cancel]
+  · simpa [mem_ball_iff_norm] using hρU r (mem_ball_zero_iff.2 (mem_ball_iff_norm.1 hx))
+  · simpa [mem_closedBall_iff_norm] using
+      hρB r (mem_closedBall_zero_iff.2 (mem_closedBall_iff_norm.1 hx))
+  · rw [fderiv_const_add, fderiv_comp_sub]
+    exact hρdet _
+
+/-- **The straight-line isotopy of a radial collapse.** For radii `0 < δ < R` and a point `c` of
+a finite-dimensional real inner product space, there is a family of maps `Φ t`, jointly smooth in
+`(t, x)`, such that `Φ 0` is the identity, every `Φ t` fixes every point outside the open ball of
+radius `R` about `c`, every `Φ t` with `t ∈ [0, 1]` maps every open and every closed ball about
+`c` into itself, and `Φ 1` sends the closed ball of radius `δ` about `c` to `c` and has
+nonnegative Jacobian determinant everywhere. It is constructed as the straight-line interpolation
+`Φ t x = x + t • (g x - x)` between the identity and the radial collapse `g` of
+`TauCeti.exists_collapse_closedBall`; balls are preserved for `t ∈ [0, 1]` by convexity. -/
+theorem exists_family_collapse_closedBall [FiniteDimensional ℝ E] (c : E) {δ R : ℝ}
+    (hδ : 0 < δ) (hδR : δ < R) :
+    ∃ Φ : ℝ → E → E, ContDiff ℝ ∞ (fun q : ℝ × E ↦ Φ q.1 q.2) ∧ Φ 0 = id ∧
+      (∀ t, ∀ x ∉ ball c R, Φ t x = x) ∧
+      (∀ t ∈ Icc (0 : ℝ) 1, ∀ r, MapsTo (Φ t) (ball c r) (ball c r)) ∧
+      (∀ t ∈ Icc (0 : ℝ) 1, ∀ r, MapsTo (Φ t) (closedBall c r) (closedBall c r)) ∧
+      (∀ x ∈ closedBall c δ, Φ 1 x = c) ∧ ∀ x, 0 ≤ (fderiv ℝ (Φ 1) x).det := by
+  obtain ⟨g, hg, hgD, hgK, hgU, hgB, hgdet⟩ := exists_collapse_closedBall c hδ hδR
+  have hconvex {s : Set E} (hs : Convex ℝ s) (hgs : MapsTo g s s) {t : ℝ} (ht : t ∈ Icc 0 1) :
+      MapsTo (fun x ↦ x + t • (g x - x)) s s := fun x hx ↦ hs.add_smul_sub_mem hx (hgs hx) ht
+  refine ⟨fun t x ↦ x + t • (g x - x),
+    contDiff_snd.add (contDiff_fst.smul ((hg.comp contDiff_snd).sub contDiff_snd)),
+    funext fun x ↦ by simp, fun t x hx ↦ by simp only [hgK x hx, sub_self, smul_zero, add_zero],
+    fun t ht r ↦ hconvex (convex_ball c r) (hgU r) ht,
+    fun t ht r ↦ hconvex (convex_closedBall c r) (hgB r) ht, ?_, ?_⟩
+  · simpa only [one_smul, add_sub_cancel] using hgD
+  · simpa only [one_smul, add_sub_cancel] using hgdet
 
 end InnerProductSpace
 

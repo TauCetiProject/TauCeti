@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -35,7 +38,9 @@ terms. Compatible vertical families therefore give a compatible block structure 
 product two-form. When the vertical family also depends smoothly on a parameter, so does the
 block structure (`TauCeti.SmoothAlmostComplexStructure.contMDiff_prodFamily_family`).
 Equivariance under a product map reduces to equivariance of its two blocks; for a translation
-and a monodromy map this is precisely the vertical seam equation.
+and a monodromy map this is precisely the vertical seam equation. The projection to `P` is
+pseudoholomorphic from a block structure to its horizontal block
+(`TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphic_fst_prodFamily`).
 
 The smooth product `TauCeti.SmoothAlmostComplexStructure.prod` of two smooth almost complex
 structures is the block structure with a vertical block independent of the domain point. It is
@@ -46,6 +51,9 @@ product is pseudoholomorphic for it exactly when both of its components are
 (`TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphicAt_prod_iff`): the two projections are
 pseudoholomorphic, and the differential of a map into a product is the pair of the differentials
 of its components.
+As complex vector bundles, the fibre of `(T(P × M), J × L)` at `(y, z)` is the product of the
+fibres of `(TP, J)` at `y` and of `(TM, L)` at `z`, by the identity of tangent vectors
+(`TauCeti.SmoothAlmostComplexStructure.prodFiberEquiv`).
 
 ## References
 
@@ -365,6 +373,13 @@ theorem prodFamily_apply (p : P × M) (v : TangentSpace (I.prod I') p) :
     toContMDiff_toEndomorphism_apply] using
     ContMDiffAlmostComplexStructure.prodFamily_apply (J.toContMDiff ⊤) K hK p v
 
+/-- The vertical component of a smooth block structure applied to `a` is the vertical block applied
+to the vertical component of `a`. -/
+theorem snd_prodFamily_apply (p : P × M) (a : E × F) :
+    (prodFamily J K hK p a : E × F).2 = K p a.2 := by
+  rw [prodFamily_apply J K hK p a, Manifold.tangentSpaceProdEquiv_symm_apply]
+  exact congrArg (K p) (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply p a))
+
 /-- Viewing the smooth block construction at finite regularity gives the native finite block
 construction. This includes the infinite-order equivalence with the smooth carrier. -/
 @[simp]
@@ -463,6 +478,17 @@ theorem mfderiv_prodMap_prodFamily_iff {F' H'' N : Type*} [NormedAddCommGroup F'
     toContMDiff_toEndomorphism_apply] using
     ContMDiffAlmostComplexStructure.mfderiv_prodMap_prodFamily_iff
       (J.toContMDiff ⊤) K hK K' hK' p hf hg
+
+/-- The first projection `P × M → P` is pseudoholomorphic from a block structure to its
+horizontal block `J`, whatever the vertical family `K`. -/
+theorem isPseudoholomorphic_fst_prodFamily :
+    IsPseudoholomorphic (prodFamily J K hK) J (Prod.fst : P × M → P) :=
+  isPseudoholomorphic_iff.2 fun p ↦
+    isPseudoholomorphicAt_of_hasMFDerivAt (hasMFDerivAt_fst (I := I) (I' := I') p) fun _ ↦ by
+      simp only [prodFamily_apply, Manifold.tangentSpaceProdEquiv_apply,
+        Manifold.tangentSpaceProdEquiv_symm_apply]
+      -- `ContinuousLinearMap.fst` evaluates a pair to its component by definition.
+      rfl
 
 end TauCeti.SmoothAlmostComplexStructure
 
@@ -566,6 +592,52 @@ theorem prod_toContMDiff (n : ℕ∞) :
   ext p v
   simp only [toContMDiff_apply, prod_apply, ContMDiffAlmostComplexStructure.prod_apply]
 
+/-- **The fibres of `J × L`.** The identity of tangent vectors, as a complex-linear isomorphism
+from the product of the tangent spaces of `P` at `y` and of `M` at `z`, with the complex structures
+`J` and `L`, to the tangent space of `P × M` at `(y, z)` with the product structure `J × L`. -/
+def prodFiberEquiv (y : P) (z : M) :
+    ((J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
+      (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) ≃L[ℂ]
+    ((prod J L).toContMDiff ⊤).toContinuousComplexStructure.Fiber (y, z) :=
+  ContinuousLinearEquiv.complexOfMapISmul
+    ((((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y).prodCongr
+      ((L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z)).trans
+      ((Manifold.tangentSpaceProdEquiv (I := I) (J := I') (y, z)).symm.trans
+        (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).symm))
+    fun v ↦ by
+      apply (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).injective
+      apply (Manifold.tangentSpaceProdEquiv (I := I) (J := I') (y, z)).injective
+      simp
+
+/-- The fibre isomorphism `J.prodFiberEquiv L y z` pairs the two tangent vectors. -/
+@[simp]
+theorem prodFiberEquiv_apply (y : P) (z : M)
+    (v : (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber y ×
+      (L.toContMDiff ⊤).toContinuousComplexStructure.Fiber z) :
+    prodFiberEquiv J L y z v =
+      (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z)).symm
+        ((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y v.1,
+          (L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z v.2) := by
+  simp only [prodFiberEquiv, ContinuousLinearEquiv.complexOfMapISmul_apply,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.prodCongr_apply]
+  exact congrArg _ (Manifold.tangentSpaceProdEquiv_symm_apply _ _)
+
+/-- The inverse of the fibre isomorphism `J.prodFiberEquiv L y z` splits a tangent vector of
+`P × M` into its two components. -/
+@[simp]
+theorem prodFiberEquiv_symm_apply (y : P) (z : M)
+    (w : ((prod J L).toContMDiff ⊤).toContinuousComplexStructure.Fiber (y, z)) :
+    (prodFiberEquiv J L y z).symm w =
+      (((J.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv y).symm
+          (Manifold.tangentSpaceProdEquiv (y, z)
+            (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z) w)).1,
+        ((L.toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv z).symm
+          (Manifold.tangentSpaceProdEquiv (y, z)
+            (((prod J L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (y, z) w)).2) := by
+  simp only [prodFiberEquiv, ContinuousLinearEquiv.complexOfMapISmul_symm_apply,
+    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearEquiv.prodCongr_symm, ContinuousLinearEquiv.prodCongr_apply]
+
 variable {J L}
 
 /-- **Products of compatible pairs are compatible.** If `σ` is compatible with `J` and `τ` with
@@ -577,12 +649,7 @@ theorem compatible_prod {σ : SmoothTwoForm I P} {τ : SmoothTwoForm I' M} (hσ 
 /-- The first projection `P × M → P` is pseudoholomorphic from `J × L` to `J`. -/
 theorem isPseudoholomorphic_fst_prod :
     IsPseudoholomorphic (prod J L) J (Prod.fst : P × M → P) :=
-  isPseudoholomorphic_iff.2 fun p ↦
-    isPseudoholomorphicAt_of_hasMFDerivAt (hasMFDerivAt_fst (I := I) (I' := I') p) fun _ ↦ by
-      simp only [prod_apply, Manifold.tangentSpaceProdEquiv_apply,
-        Manifold.tangentSpaceProdEquiv_symm_apply]
-      -- `ContinuousLinearMap.fst` evaluates a pair to its component by definition.
-      rfl
+  isPseudoholomorphic_fst_prodFamily J _ _
 
 /-- The second projection `P × M → M` is pseudoholomorphic from `J × L` to `L`. -/
 theorem isPseudoholomorphic_snd_prod :
@@ -617,5 +684,14 @@ theorem isPseudoholomorphic_prod_iff :
     IsPseudoholomorphic j (prod J L) u ↔
       IsPseudoholomorphic j J (Prod.fst ∘ u) ∧ IsPseudoholomorphic j L (Prod.snd ∘ u) := by
   simp only [isPseudoholomorphic_iff, isPseudoholomorphicAt_prod_iff, forall_and]
+
+/-- **The factor swap exchanges the factors of a product structure.** Pulling `L × J` back along
+the swap `P × M → M × P` gives `J × L`. -/
+@[simp]
+theorem pullback_prodComm_prod :
+    (prod L J).pullback (Diffeomorph.prodComm I I' P M ∞) = prod J L := by
+  refine ((eq_pullback_iff_isPseudoholomorphic _ _).2 ?_).symm
+  rw [isPseudoholomorphic_prod_iff, Diffeomorph.coe_prodComm]
+  exact ⟨isPseudoholomorphic_snd_prod, isPseudoholomorphic_fst_prod⟩
 
 end TauCeti.SmoothAlmostComplexStructure

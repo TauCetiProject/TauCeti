@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Fibration
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
 
@@ -56,9 +57,11 @@ acts by the time-one flow of `v ⬝ᵥ (κ ∘ π)`
 covector `d(v ⬝ᵥ κ)_b`.
 
 These fibrewise lattices are the fibres of the period lattice `Λ ⊆ T*B` of the fibration, whose
-quotient `T*B / Λ` is the torus bundle associated with the fibration; that bundle is not constructed
-here. Its model, for a lattice spanned by global closed one-forms, is
-`TauCeti.CotangentBundle.LatticeQuotient`.
+quotient `T*B / Λ` is the torus bundle associated with the fibration. The period lattice is locally
+spanned by closed one-forms
+(`IsLagrangianTorusFibration.isClosedLatticeFamily_periodLatticeFamily`), and its torus bundle is
+`IsLagrangianTorusFibration.periodTorusBundle`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient`.
 
 ## Main definitions
 
@@ -270,7 +273,8 @@ private theorem mvfderiv_dualCoord_dotProduct_coord (α : F →L[ℝ] ℝ) :
   -- The chain rule for the linear map `φ`, with `d(coord)_b = coordEquiv`.
   refine ContinuousLinearMap.ext fun w ↦
     (φ.mvfderiv_comp_apply (((h.coord_spec b).1 b).mdifferentiableAt (by simp)) w).trans ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, (h.coord_spec b).2.1]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    (h.coord_spec b).2.1]
   exact (φ.comp_apply _ w).symm.trans (DFunLike.congr_fun h2 w)
 
 variable [FiniteDimensional ℝ E]

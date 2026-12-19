@@ -32,7 +32,13 @@ partial-fraction expansion of a rational function with a pole of order `m` at `a
 ## Main results
 
 * `Polynomial.iteratedDeriv`: the iterated derivative of a polynomial function.
+* `Polynomial.iteratedDerivWithin`: the same within a set with unique derivatives.
+* `TauCeti.derivWithin_eq_eval_derivative_of_eqOn`: a function agreeing with a polynomial on a
+  set with unique derivatives has the polynomial derivative there, including at the endpoints of
+  an interval.
 * `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`.
+* `Polynomial.differentiableOn_eval_div_eval`: a polynomial quotient `p / q` is differentiable on
+  any set where `q` does not vanish.
 
 * `Polynomial.iteratedDeriv_eval_zero`: its value at `0` is `n !` times the coefficient of
   degree `n`.
@@ -61,6 +67,14 @@ protected theorem iteratedDeriv (p : 𝕜[X]) (n : ℕ) :
     rw [iteratedDeriv_succ', Function.iterate_succ_apply, ← ih]
     exact congrArg _ (funext fun x ↦ p.deriv)
 
+/-- On a set with unique derivatives, the `n`-th derivative within the set of a polynomial
+function is the function of the `n`-th formal derivative. -/
+protected theorem iteratedDerivWithin (p : 𝕜[X]) (n : ℕ) {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s)
+    {x : 𝕜} (hx : x ∈ s) :
+    iteratedDerivWithin n (fun x ↦ p.eval x) s x = (derivative^[n] p).eval x := by
+  have hp : ContDiff 𝕜 n fun x ↦ p.eval x := by simpa using p.contDiff_aeval (𝕜 := 𝕜) n
+  rw [iteratedDerivWithin_eq_iteratedDeriv hs hp.contDiffAt hx, Polynomial.iteratedDeriv]
+
 /-- The `n`-th derivative of a polynomial function at `x` is `n !` times the Hasse derivative of
 order `n` at `x`. -/
 theorem iteratedDeriv_eq_factorial_mul_eval_hasseDeriv (p : 𝕜[X]) (n : ℕ) (x : 𝕜) :
@@ -76,6 +90,13 @@ theorem hasDerivAt_eval_div_eval {P Q : 𝕜[X]} {a : 𝕜} (hQ : Q.eval a ≠ 0
   rw [wronskian]
   simp only [eval_sub, eval_mul]
   ring
+
+/-- A rational function `p / q` of polynomials is differentiable on any set where `q` does not
+vanish. -/
+theorem differentiableOn_eval_div_eval {p q : 𝕜[X]} {s : Set 𝕜}
+    (hq : ∀ z ∈ s, q.eval z ≠ 0) :
+    DifferentiableOn 𝕜 (fun z ↦ p.eval z / q.eval z) s :=
+  p.differentiable.differentiableOn.div q.differentiable.differentiableOn hq
 
 /-- The `n`-th derivative of a polynomial function at `0` is `n !` times the coefficient of
 degree `n`. -/
@@ -131,3 +152,21 @@ theorem X_sub_C_pow_dvd_sub_sum_iteratedDeriv_mul {P Q : 𝕜[X]} {a : 𝕜} (hQ
   field_simp
 
 end Polynomial
+
+namespace TauCeti
+
+open Polynomial Set
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- If `g` is differentiable within `t` at `y` and agrees with a polynomial `P` on a set `u ⊆ t`
+containing `y` at which `u` has unique derivatives, then its derivative within `t` at `y` is
+`P' y`. -/
+theorem derivWithin_eq_eval_derivative_of_eqOn {u t : Set 𝕜} {y : 𝕜} {g : 𝕜 → 𝕜} {P : 𝕜[X]}
+    (hsub : u ⊆ t) (hu : UniqueDiffWithinAt 𝕜 u y) (hy : y ∈ u)
+    (hg : DifferentiableWithinAt 𝕜 g t y) (hgP : EqOn g (fun z => P.eval z) u) :
+    derivWithin g t y = P.derivative.eval y := by
+  rw [← derivWithin_subset hsub hu hg, derivWithin_congr hgP (hgP hy),
+    P.differentiableAt.derivWithin hu, Polynomial.deriv]
+
+end TauCeti

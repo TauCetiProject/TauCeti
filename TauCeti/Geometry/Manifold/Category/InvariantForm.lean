@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.Category
+public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.Combinatorics.Quiver.Prefunctor
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
 # Invariant forms on smooth presentations
@@ -257,7 +258,7 @@ open TauCeti
 transformation is required, and smoothness of the functors on arrows is unnecessary. -/
 theorem mpullback_eq_of_mem_invariantForms (η : Φ ⟶ Ψ)
     (hΦ : ContMDiff I I' ∞ Φ.obj) (hΨ : ContMDiff I I' ∞ Ψ.obj)
-    (hη : ContMDiff I J' ∞ fun x ↦ (⟨Φ.obj x, Ψ.obj x, η.app x⟩ : Quiver.Total D))
+    (hη : ContMDiff I J' ∞ η.totalApp)
     {φ : SmoothForm I' D V k}
     (hφ : φ ∈ TauCeti.Quiver.invariantForms I' J' hs' ht' V k) :
     SmoothForm.mpullback Φ.obj hΦ φ = SmoothForm.mpullback Ψ.obj hΨ φ :=
@@ -272,7 +273,7 @@ theorem invariantFormsPullback_eq {B L : Type*} [NormedAddCommGroup B] [NormedSp
     (η : Φ ⟶ Ψ) (hΦ : ContMDiff I I' ∞ Φ.obj) (hΨ : ContMDiff I I' ∞ Ψ.obj)
     (hΦ₁ : ContMDiff J J' ∞ Φ.toPrefunctor.mapTotal)
     (hΨ₁ : ContMDiff J J' ∞ Ψ.toPrefunctor.mapTotal)
-    (hη : ContMDiff I J' ∞ fun x ↦ (⟨Φ.obj x, Ψ.obj x, η.app x⟩ : Quiver.Total D)) :
+    (hη : ContMDiff I J' ∞ η.totalApp) :
     Φ.toPrefunctor.invariantFormsPullback (hs := hs) (ht := ht) (hs' := hs') (ht' := ht')
         (V := V) (k := k) hΦ hΦ₁ = Ψ.toPrefunctor.invariantFormsPullback hΨ hΨ₁ := by
   ext φ : 1

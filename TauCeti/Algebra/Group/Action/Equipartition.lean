@@ -16,7 +16,8 @@ Mathlib defines an equidecomposition `f : Equidecomp X G` as a partial bijection
 point of its source by an element of a fixed finite subset of `G`. The more familiar definition
 partitions the source `A` into finitely many pieces `Aᵢ` and moves each piece by one group element
 `gᵢ`, so that the translates `gᵢ • Aᵢ` partition the target `B`. This file proves that the two
-definitions agree.
+definitions agree whenever the action is left-cancellative (`IsLeftCancelSMul G X`), for instance
+for a group action.
 
 An *equipartition* `E : Equidecomp.Equipartition X G` is a finite set of pairs `(Aᵢ, gᵢ)` of a
 nonempty source piece and a group element, whose source pieces `Aᵢ` are pairwise disjoint and whose
@@ -60,6 +61,12 @@ conditions for every `g` without contributing to the source, the target or the e
 Removing such pieces does not change the relation, and it makes the pieces of an equipartition
 determined by its source partition together with the group element of each part.
 
+Only `Equidecomp.Equipartition.toEquidecomp_symm_apply` uses a group action. Elsewhere the action
+need only be left-cancellative: without this, a piece `Aᵢ` on which `gᵢ` is not injective gives no
+bijection onto `gᵢ • Aᵢ`, and the two definitions no longer agree. The partition description
+`Equidecomp.exists_iff_exists_finpartition` also assumes `G` nonempty, since its function
+`γ : Set X → G` must exist even when the partition has no parts.
+
 ## References
 
 * G. Tomkowicz, S. Wagon, *The Banach–Tarski Paradox*, 2nd ed., Chapter 3.
@@ -81,9 +88,10 @@ variable [SMul G X]
 variable (X G) in
 /-- An *equipartition* of `X` for an action of `G`: a finite set of pairs `(Aᵢ, gᵢ)` of a nonempty
 source piece `Aᵢ : Set X` and a group element `gᵢ : G`, such that the source pieces `Aᵢ` are
-pairwise disjoint and the target pieces `gᵢ • Aᵢ` are pairwise disjoint. When `G` is a group
-acting on `X`, moving each `Aᵢ` by `gᵢ` is then an equidecomposition of the union of the `Aᵢ` with
-the union of the `gᵢ • Aᵢ` (see `Equidecomp.Equipartition.toEquidecomp`). -/
+pairwise disjoint and the target pieces `gᵢ • Aᵢ` are pairwise disjoint. When the action is
+left-cancellative, as for a group action, moving each `Aᵢ` by `gᵢ` is then an equidecomposition
+of the union of the `Aᵢ` with the union of the `gᵢ • Aᵢ` (see
+`Equidecomp.Equipartition.toEquidecomp`). -/
 @[ext]
 structure Equipartition where
   /-- The pieces, each a source piece together with the group element moving it. -/
@@ -132,6 +140,12 @@ theorem eq_of_mem_fst (hp : p ∈ E.pieces) (hq : q ∈ E.pieces) (hxp : x ∈ p
 theorem eq_of_mem_smul (hp : p ∈ E.pieces) (hq : q ∈ E.pieces) (hyp : y ∈ p.2 • p.1)
     (hyq : y ∈ q.2 • q.1) : p = q :=
   E.pairwiseDisjoint_smul.elim hp hq <| not_disjoint_iff.2 ⟨y, hyp, hyq⟩
+
+open scoped Classical in
+private theorem dite_mem_fst (hp : p ∈ E.pieces) (hx : x ∈ p.1) :
+    (if h : ∃ q ∈ E.pieces, x ∈ q.1 then h.choose.2 • x else x) = p.2 • x := by
+  have h : ∃ q ∈ E.pieces, x ∈ q.1 := ⟨p, hp, hx⟩
+  rw [dite_eq_left h, E.eq_of_mem_fst h.choose_spec.1 hp h.choose_spec.2 hx]
 
 open scoped Classical in
 /-- The finite partition of the source of an equipartition into its source pieces. -/
@@ -328,33 +342,35 @@ theorem toEquipartition_target (f : Equidecomp X G) : f.toEquipartition.target =
 
 end SMul
 
-section Group
+section IsLeftCancelSMul
 
-variable [Group G] [MulAction G X]
+variable [SMul G X] [IsLeftCancelSMul G X]
 
 namespace Equipartition
 
 variable {E : Equipartition X G} {p : Set X × G} {x y : X}
 
 open scoped Classical in
-private theorem dite_mem_fst (hp : p ∈ E.pieces) (hx : x ∈ p.1) :
-    (if h : ∃ q ∈ E.pieces, x ∈ q.1 then h.choose.2 • x else x) = p.2 • x := by
-  have h : ∃ q ∈ E.pieces, x ∈ q.1 := ⟨p, hp, hx⟩
-  rw [dite_eq_left h, E.eq_of_mem_fst h.choose_spec.1 hp h.choose_spec.2 hx]
-
-open scoped Classical in
-private theorem dite_mem_smul (hp : p ∈ E.pieces) (hy : y ∈ p.2 • p.1) :
-    (if h : ∃ q ∈ E.pieces, y ∈ q.2 • q.1 then h.choose.2⁻¹ • y else y) = p.2⁻¹ • y := by
-  have h : ∃ q ∈ E.pieces, y ∈ q.2 • q.1 := ⟨p, hp, hy⟩
-  rw [dite_eq_left h, E.eq_of_mem_smul h.choose_spec.1 hp h.choose_spec.2 hy]
+private theorem dite_mem_smul (hp : p ∈ E.pieces) (hx : x ∈ p.1) :
+    (if h : ∃ q ∈ E.pieces, p.2 • x ∈ q.2 • q.1 then (mem_smul_set.1 h.choose_spec.2).choose
+      else p.2 • x) = x := by
+  have h : ∃ q ∈ E.pieces, p.2 • x ∈ q.2 • q.1 := ⟨p, hp, smul_mem_smul_set hx⟩
+  rw [dite_eq_left h]
+  -- The chosen preimage lies in the piece of `p`, which `p.2` moves injectively.
+  have hq := E.eq_of_mem_smul h.choose_spec.1 hp h.choose_spec.2 (smul_mem_smul_set hx)
+  exact IsLeftCancelSMul.left_cancel p.2 _ _ <|
+    (congrArg (· • _) (congrArg Prod.snd hq)).symm.trans
+      (mem_smul_set.1 h.choose_spec.2).choose_spec.2
 
 open scoped Classical in
 /-- The equidecomposition of an equipartition: each source piece `Aᵢ` is moved by its group
-element `gᵢ`, giving a bijection from the source onto the target. Points outside the source are
-fixed. -/
+element `gᵢ`, giving a bijection from the source onto the target, whose inverse sends a point of
+`gᵢ • Aᵢ` to its unique preimage in `Aᵢ`. The map fixes the points outside the source, and its
+inverse those outside the target. -/
 noncomputable def toEquidecomp (E : Equipartition X G) : Equidecomp X G where
   toFun x := if h : ∃ p ∈ E.pieces, x ∈ p.1 then h.choose.2 • x else x
-  invFun y := if h : ∃ p ∈ E.pieces, y ∈ p.2 • p.1 then h.choose.2⁻¹ • y else y
+  invFun y := if h : ∃ p ∈ E.pieces, y ∈ p.2 • p.1 then (mem_smul_set.1 h.choose_spec.2).choose
+    else y
   source := E.source
   target := E.target
   map_source' x hx := by
@@ -362,16 +378,15 @@ noncomputable def toEquidecomp (E : Equipartition X G) : Equidecomp X G where
     rw [dite_mem_fst hp hx]
     exact smul_subset_target hp (smul_mem_smul_set hx)
   map_target' y hy := by
-    obtain ⟨p, hp, hy⟩ := mem_target.1 hy
-    rw [dite_mem_smul hp hy]
-    exact fst_subset_source hp (mem_smul_set_iff_inv_smul_mem.1 hy)
+    obtain ⟨p, hp, x, hx, rfl⟩ := mem_target.1 hy
+    rw [dite_mem_smul hp hx]
+    exact fst_subset_source hp hx
   left_inv' x hx := by
     obtain ⟨p, hp, hx⟩ := mem_source.1 hx
-    simp only [dite_mem_fst hp hx, dite_mem_smul hp (smul_mem_smul_set hx), inv_smul_smul]
+    simp only [dite_mem_fst hp hx, dite_mem_smul hp hx]
   right_inv' y hy := by
-    obtain ⟨p, hp, hy⟩ := mem_target.1 hy
-    simp only [dite_mem_smul hp hy, dite_mem_fst hp (mem_smul_set_iff_inv_smul_mem.1 hy),
-      smul_inv_smul]
+    obtain ⟨p, hp, x, hx, rfl⟩ := mem_target.1 hy
+    simp only [dite_mem_smul hp hx, dite_mem_fst hp hx]
   isDecompOn' := by
     refine ⟨E.pieces.image Prod.snd, fun x hx ↦ ?_⟩
     obtain ⟨p, hp, hx⟩ := mem_source.1 hx
@@ -388,12 +403,6 @@ theorem toEquidecomp_target (E : Equipartition X G) : E.toEquidecomp.target = E.
 /-- The equidecomposition of an equipartition moves each source piece by its group element. -/
 theorem toEquidecomp_apply (hp : p ∈ E.pieces) (hx : x ∈ p.1) : E.toEquidecomp x = p.2 • x :=
   dite_mem_fst hp hx
-
-/-- The inverse of the equidecomposition of an equipartition moves each target piece `gᵢ • Aᵢ`
-by `gᵢ⁻¹`. -/
-theorem toEquidecomp_symm_apply (hp : p ∈ E.pieces) (hy : y ∈ p.2 • p.1) :
-    E.toEquidecomp.symm y = p.2⁻¹ • y :=
-  dite_mem_smul hp hy
 
 /-- The equidecomposition of an equipartition only uses the group elements of its pieces. -/
 theorem isDecompOn_toEquidecomp [DecidableEq G] (E : Equipartition X G) :
@@ -422,7 +431,7 @@ theorem exists_iff_exists_equipartition {A B : Set X} :
 /-- **Equidecompositions as partitions.** Two sets `A` and `B` are related by an
 equidecomposition exactly when there are a finite partition of `A` and a group element `γ s` for
 each part `s`, such that the translates `γ s • s` are pairwise disjoint with union `B`. -/
-theorem exists_iff_exists_finpartition {A B : Set X} :
+theorem exists_iff_exists_finpartition [Nonempty G] {A B : Set X} :
     (∃ f : Equidecomp X G, f.source = A ∧ f.target = B) ↔
       ∃ (P : Finpartition A) (γ : Set X → G),
         (P.parts : Set (Set X)).PairwiseDisjoint (fun s ↦ γ s • s) ∧
@@ -433,6 +442,20 @@ theorem exists_iff_exists_finpartition {A B : Set X} :
     exact ⟨E.sourceFinpartition, E.exists_pairwiseDisjoint_smul_sourceFinpartition⟩
   · rintro ⟨P, γ, hγ, rfl⟩
     exact ⟨.ofFinpartition P γ hγ, by simp, by simp⟩
+
+end IsLeftCancelSMul
+
+section Group
+
+variable [Group G] [MulAction G X] {E : Equipartition X G} {p : Set X × G} {y : X}
+
+/-- The inverse of the equidecomposition of an equipartition moves each target piece `gᵢ • Aᵢ`
+by `gᵢ⁻¹`. -/
+theorem Equipartition.toEquidecomp_symm_apply (hp : p ∈ E.pieces) (hy : y ∈ p.2 • p.1) :
+    E.toEquidecomp.symm y = p.2⁻¹ • y := by
+  obtain ⟨x, hx, rfl⟩ := hy
+  rw [inv_smul_smul]
+  exact dite_mem_smul hp hx
 
 end Group
 

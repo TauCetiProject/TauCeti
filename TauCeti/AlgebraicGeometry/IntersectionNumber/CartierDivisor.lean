@@ -93,24 +93,17 @@ variable (k : Type u) [Field k] {C : Scheme.{u}}
   [C.Over (Spec (.of k))] (ι : C ⟶ X) [IsIntegral C] [IsProper (C ↘ Spec (.of k))]
   [RelativeDimensionLE 1 (C ↘ Spec (.of k))]
 
-open _root_.AlgebraicGeometry.Scheme.Modules in
 /-- The **intersection number** `(D · C)` of a Cartier divisor `D` with a proper integral curve `C`
 over `k` mapping to `X` by `ι`, as an additive map `Div(X) →+ ℤ`: the intersection number of the
 class of `𝒪_X(D)`. The curve may be singular, and may lie in the support of `D`. -/
-def intersectionNumberHom : CartierDivisor X →+ ℤ where
-  toFun D := LineBundleClass.intersectionNumber k ι D.toLineBundleClass
-  map_zero' := by rw [toLineBundleClass_zero, LineBundleClass.intersectionNumber_one]
-  map_add' D E := by
-    have hC : topologicalKrullDim C ≤ 1 := (relativeDimensionLE_iff_of_field _).mp ‹_›
-    have := finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hC 0
-    have := finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hC 1
-    rw [toLineBundleClass_add, LineBundleClass.intersectionNumber_mul_of_isIntegral]
+def intersectionNumberHom : CartierDivisor X →+ ℤ :=
+  (LineBundleClass.intersectionNumberHom k ι).comp toLineBundleClassHom
 
 /-- The intersection number of a Cartier divisor is that of the class of its sheaf. -/
 @[simp]
 lemma intersectionNumberHom_apply (D : CartierDivisor X) :
-    intersectionNumberHom k ι D = LineBundleClass.intersectionNumber k ι D.toLineBundleClass :=
-  (rfl)
+    intersectionNumberHom k ι D = LineBundleClass.intersectionNumber k ι D.toLineBundleClass := by
+  simp [intersectionNumberHom]
 
 /-- **Principal divisors pair to zero** with every curve. -/
 theorem intersectionNumberHom_principalCartierDivisor (f : X.functionFieldˣ) :
@@ -334,7 +327,7 @@ def qCartierIntersectionNumber : qCartierSubmodule X →ₗ[ℚ] ℚ :=
 @[simp]
 theorem qCartierIntersectionNumber_qCartierEquiv (E : ℚ ⊗[ℤ] CartierDivisor X) :
     qCartierIntersectionNumber k ι (qCartierEquiv X E) = baseChangeIntersectionNumber ℚ k ι E := by
-  rw [qCartierIntersectionNumber, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [qCartierIntersectionNumber, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
 
 /-- **The pairing of a `ℚ`-Cartier Weil divisor.** If `r D` is the Weil divisor of a Cartier

@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.NonUnitalStarAlgebra
 public import TauCeti.Algebra.Star.TensorProductLift
 public import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
-public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Slice
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Flat.Basic
@@ -408,8 +408,8 @@ theorem mem_minTensor_iff {T : Completion (E ⊗[𝕜] F) →L[𝕜] Completion 
     T ∈ minTensor A B ↔ T ∈ closure (Set.range (spatialTensorHom A B)) := by
   rw [← SetLike.mem_coe, coe_minTensor]
 
-/-- The spatial tensor product is closed. -/
-theorem isClosed_minTensor :
+/-- The spatial tensor product is closed, so over `ℂ` it is a C*-algebra. -/
+instance isClosed_minTensor :
     IsClosed (minTensor A B : Set (Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E ⊗[𝕜] F))) :=
   isClosed_topologicalClosure _
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Data.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.Module
@@ -39,12 +40,18 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
   product of the quadratic maps.
 * `LinearMap.BilinForm.isSymm_prod_iff`, `LinearMap.BilinForm.isAlt_prod_iff`: the product form
   is symmetric (alternating) exactly when both factors are.
+* `LinearMap.BilinForm.isSymm_prod_toBilin'`: the orthogonal sum `⟨c⟩ ⊕ ⟨d⟩` of two rank-one
+  forms is symmetric.
 * `LinearMap.BilinForm.flip_prod`: flipping the product form flips both factors.
 * `LinearMap.BilinForm.separatingLeft_prod_iff`, `LinearMap.BilinForm.separatingRight_prod_iff`:
   the product form is left (right) separating exactly when both factors are.
 * `LinearMap.BilinForm.nondegenerate_prod_iff`: the product form is nondegenerate exactly when
   both factors are.
 * `LinearMap.BilinForm.instIsPerfPairProd`: a product of perfect pairings is a perfect pairing.
+* `LinearMap.compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap`: the form `P x (j y)` of an orthogonal
+  sum of pairings, with `j = j₁ × j₂`, is the product of the two forms `Pᵢ xᵢ (jᵢ yᵢ)`.
+* `LinearMap.BilinForm.eq_prodMap_of_transpose`: the transpose of a left-separating product form
+  is the product of the transposes of the factors.
 * `LinearMap.BilinForm.pi`: the orthogonal sum of a finite family of forms on a product module.
 * `LinearMap.BilinForm.pi_apply_single_left`, `LinearMap.BilinForm.pi_apply_single_right`: a
   vector supported in one factor pairs through the form of that factor.
@@ -120,6 +127,13 @@ theorem isSymm_prod_iff {B : LinearMap.BilinForm R M} {C : LinearMap.BilinForm R
   · simpa using h.eq (0, x) (0, y)
   · simp [hB.eq x.1, hC.eq x.2]
 
+/-- The orthogonal sum `⟨c⟩ ⊕ ⟨d⟩` of two rank-one forms is symmetric. -/
+theorem isSymm_prod_toBilin' (c d : R) :
+    ((Matrix.toBilin' !![c]).prod (Matrix.toBilin' !![d])).IsSymm :=
+  isSymm_prod_iff.mpr
+    ⟨Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm,
+      Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm⟩
+
 /-- A product of bilinear forms is alternating exactly when both factors are. -/
 @[simp]
 theorem isAlt_prod_iff {B : LinearMap.BilinForm R M} {C : LinearMap.BilinForm R N} :
@@ -165,6 +179,19 @@ instance instIsPerfPairProd {B : LinearMap.BilinForm R M} {C : LinearMap.BilinFo
     [B.IsPerfPair] [C.IsPerfPair] : (B.prod C).IsPerfPair :=
   inferInstanceAs (B.compl₁₂ (LinearMap.fst R M N) (LinearMap.fst R M N) +
     C.compl₁₂ (LinearMap.snd R M N) (LinearMap.snd R M N)).IsPerfPair
+
+/-- **The transpose of an orthogonal sum preserves both summands**: if `τ₁`, `τ₂` are transposes
+of `B₁`, `B₂` (`B₁ (τ₁ x) y = B₁ y x`), the transpose of the left-separating form `B₁.prod B₂` is
+`Prod.map τ₁ τ₂`. -/
+theorem eq_prodMap_of_transpose {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {B₁ : LinearMap.BilinForm R M} {B₂ : LinearMap.BilinForm R N}
+    (hB : (B₁.prod B₂).SeparatingLeft) {τ : M × N → M × N} {τ₁ : M → M} {τ₂ : N → N}
+    (hτ : ∀ x y, B₁.prod B₂ (τ x) y = B₁.prod B₂ y x) (hτ₁ : ∀ x y, B₁ (τ₁ x) y = B₁ y x)
+    (hτ₂ : ∀ x y, B₂ (τ₂ x) y = B₂ y x) : τ = Prod.map τ₁ τ₂ := by
+  funext x
+  refine sub_eq_zero.1 (hB _ fun y ↦ ?_)
+  rw [LinearMap.map_sub₂, hτ, sub_eq_zero]
+  simp [hτ₁, hτ₂]
 
 section Pi
 
@@ -297,3 +324,19 @@ theorem nondegenerate_pi_iff {B : ∀ i, LinearMap.BilinForm R (Mᵢ i)} :
 end Pi
 
 end LinearMap.BilinForm
+
+namespace LinearMap
+
+variable {R A₁ A₂ B₁ B₂ : Type*} [CommSemiring R] [AddCommMonoid A₁] [Module R A₁]
+  [AddCommMonoid A₂] [Module R A₂] [AddCommMonoid B₁] [Module R B₁] [AddCommMonoid B₂]
+  [Module R B₂]
+
+/-- The form `P x (j y)` of the orthogonal sum `P₁ x₁ y₁ + P₂ x₂ y₂` of two pairings, with
+`j = j₁ × j₂`, is the product of the forms `P₁ x₁ (j₁ y₁)` and `P₂ x₂ (j₂ y₂)`. -/
+theorem compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap (P₁ : A₁ →ₗ[R] B₁ →ₗ[R] R)
+    (P₂ : A₂ →ₗ[R] B₂ →ₗ[R] R) (j₁ : A₁ →ₗ[R] B₁) (j₂ : A₂ →ₗ[R] B₂) :
+    (P₁.compl₁₂ (fst R A₁ A₂) (fst R B₁ B₂) + P₂.compl₁₂ (snd R A₁ A₂) (snd R B₁ B₂)).compl₂
+      (j₁.prodMap j₂) = BilinForm.prod (P₁.compl₂ j₁) (P₂.compl₂ j₂) := by
+  ext x y <;> simp
+
+end LinearMap

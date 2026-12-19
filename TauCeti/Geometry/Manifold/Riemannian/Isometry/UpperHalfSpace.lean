@@ -233,19 +233,6 @@ theorem inversion_eq_similarity_mul_inversion_mul_similarity (a : E) (R : ℝ) (
 
 section Classification
 
-/-- The point `(0, 1)`, at which an isometry is normalized by its value and differential. -/
-private def basePoint : UpperHalfSpace E :=
-  mk (WithLp.toLp 2 (0, 1)) (by simp)
-
-omit [InnerProductSpace ℝ E] in
-private theorem coe_basePoint :
-    (basePoint : UpperHalfSpace E) = WithLp.toLp 2 ((0 : E), (1 : ℝ)) :=
-  coe_mk _ _
-
-omit [InnerProductSpace ℝ E] in
-private theorem height_basePoint : height (basePoint : UpperHalfSpace E) = 1 := by
-  simp [← snd_coe, coe_basePoint]
-
 /-- The differential of an isometry at `(0, 1)`, read in the model `E × ℝ`. -/
 private def mfderivBase (Φ : Isom 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)) :
     WithLp 2 (E × ℝ) →L[ℝ] WithLp 2 (E × ℝ) :=

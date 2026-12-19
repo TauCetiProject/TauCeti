@@ -17,15 +17,17 @@ import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import TauCeti.Basic.Complex.OfRealSub
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The resolvent transform on the real line
 
 For a finite measure on the real line, the imaginary part of its resolvent transform
-is the integral of the kernel `im z / ((x - re z)² + (im z)²)`.
+is the integral of the kernel `im z / ((x - re z)² + (im z)²) = im z ‖(x - z)⁻¹‖²`.
 This kernel is positive in the upper half-plane, so the imaginary part of the transform
 is strictly positive there for every nonzero finite measure. We also give uniform bounds
-away from the real axis, the continuity of the kernel there, the Lipschitz bound
+away from the real axis, the continuity of the kernel there and its membership in every `Lᵖ`
+space of a finite measure (`MeasureTheory.memLp_resolvent_real`), the Lipschitz bound
 `‖m_μ(z) - m_μ(w)‖ ≤ ‖z - w‖ / (|Im z| |Im w|) · μ(ℝ)` from the resolvent identity, the
 continuity of the transform off the real axis
 (`MeasureTheory.continuousAt_resolventTransform_of_im_ne_zero`), and prove
@@ -66,10 +68,27 @@ namespace Complex
 theorem resolvent_real_eq_inv (z : ℂ) (x : ℝ) : resolvent (R := ℝ) z x = ((x : ℂ) - z)⁻¹ := by
   rw [resolvent, Ring.inverse_eq_inv', coe_algebraMap]
 
+/-- Averaging the resolvent kernel at opposite real arguments gives the kernel at the squared
+argument and parameter, multiplied by the original parameter, away from the poles. -/
+theorem inv_two_mul_add_resolvent_real_neg {z : ℂ} (x : ℝ) (hz : z ^ 2 ≠ (x : ℂ) ^ 2) :
+    (2 : ℂ)⁻¹ * (resolvent z x + resolvent z (-x)) = z * resolvent (z ^ 2) (x ^ 2) := by
+  have hp : (x : ℂ) - z ≠ 0 := sub_ne_zero.mpr fun h ↦ hz (by rw [h])
+  have hm : -(x : ℂ) - z ≠ 0 := sub_ne_zero.mpr fun h ↦ hz (by rw [← h, neg_sq])
+  simp only [resolvent_real_eq_inv, Complex.ofReal_pow, Complex.ofReal_neg]
+  field_simp [hp, hm, sub_ne_zero.mpr hz.symm]
+  ring
+
 /-- The imaginary part of the real resolvent kernel, with sign `(x - z)⁻¹`. -/
 theorem im_resolvent_real (z : ℂ) (x : ℝ) :
     (resolvent z x).im = z.im / ((x - z.re) ^ 2 + z.im ^ 2) := by
   simp [resolvent, Ring.inverse_eq_inv', Complex.inv_im, Complex.normSq_apply, sq]
+
+/-- The imaginary part of the real resolvent kernel is `Im z |x - z|⁻²`. -/
+theorem im_resolvent_real_eq_mul_sq_norm (z : ℂ) (x : ℝ) :
+    (resolvent z x).im = z.im * ‖resolvent z x‖ ^ 2 := by
+  rw [im_resolvent_real, resolvent_real_eq_inv]
+  simp [Complex.sq_norm, normSq_apply]
+  ring
 
 /-- The real resolvent kernel is bounded by the reciprocal distance to the real axis. -/
 theorem norm_resolvent_real_le (z : ℂ) (x : ℝ) (hz : z.im ≠ 0) :
@@ -87,6 +106,23 @@ theorem mem_resolventSet_real {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) : x ∈ reso
 theorem continuous_resolvent_real {z : ℂ} (hz : z.im ≠ 0) : Continuous (resolvent (R := ℝ) z) :=
   continuous_iff_continuousAt.2 fun x ↦
     (spectrum.hasDerivAt_resolvent_const_left (mem_resolventSet_real hz x)).continuousAt
+
+/-- The reciprocal kernel is bounded in a ball around a point off the real axis. -/
+theorem norm_sub_inv_le_of_mem_ball {z w : ℂ}
+    (hw : w ∈ Metric.ball z (|z.im| / 2)) (y : ℝ) :
+    ‖((w - y)⁻¹ : ℂ)‖ ≤ 2 / |z.im| := by
+  have h1 : |z.im| / 2 < |w.im| := by
+    have := abs_im_sub_lt_abs_im_of_mem_ball hw
+    linarith
+  have hradius : 0 < |z.im| / 2 :=
+    (dist_nonneg : 0 ≤ dist w z).trans_lt (Metric.mem_ball.mp hw)
+  have hwne : w.im ≠ 0 := abs_pos.mp (hradius.trans h1)
+  calc
+    ‖((w - y)⁻¹ : ℂ)‖ = ‖resolvent w y‖ := by
+      simp [resolvent, Ring.inverse_eq_inv', norm_inv, norm_sub_rev]
+    _ ≤ |w.im|⁻¹ := norm_resolvent_real_le w y hwne
+    _ ≤ (|z.im| / 2)⁻¹ := inv_anti₀ hradius h1.le
+    _ = 2 / |z.im| := by field_simp
 
 /-- As a function of the real input, the resolvent kernel is Lipschitz with constant
 `|Im z|⁻²`. -/
@@ -191,20 +227,66 @@ theorem integrable_resolvent_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) :
   rintro ⟨x, _, hx⟩
   exact hz (by simpa using (congrArg Complex.im hx).symm)
 
+open scoped ENNReal in
+variable (μ) in
+/-- Off the real axis, the real resolvent kernel is in every `Lᵖ` space of a finite measure, since
+it is bounded by `|Im z|⁻¹`. -/
+theorem memLp_resolvent_real {z : ℂ} (hz : z.im ≠ 0) (p : ℝ≥0∞) :
+    MemLp (resolvent (R := ℝ) z) p μ :=
+  MemLp.of_bound (Complex.continuous_resolvent_real hz).aestronglyMeasurable |z.im|⁻¹
+    (ae_of_all _ fun x ↦ Complex.norm_resolvent_real_le z x hz)
+
+open scoped ComplexOrder ENNReal in
+/-- At a nonreal parameter `z`, the resolvent transform of a finite measure averaged with its
+reflection equals `z` times the transform of its square pushforward at `z²`. -/
+theorem Measure.resolventTransform_smul_add_smul_map_neg (μ : Measure ℝ) [IsFiniteMeasure μ]
+    {z : ℂ} (hz : z.im ≠ 0) :
+    resolventTransform ((2 : ℝ≥0∞)⁻¹ • μ + (2 : ℝ≥0∞)⁻¹ • μ.map (fun x ↦ -x)) z =
+      z * resolventTransform (μ.map (fun x ↦ x ^ 2)) (z ^ 2) := by
+  have hcont : AEStronglyMeasurable (resolvent z) (μ.map (fun x ↦ -x)) :=
+    (Complex.continuous_resolvent_real hz).aestronglyMeasurable
+  have hpos : Integrable (resolvent z) μ := integrable_resolvent_of_im_ne_zero hz
+  have hneg : Integrable (resolvent z) (μ.map (fun x ↦ -x)) :=
+    integrable_resolvent_of_im_ne_zero hz
+  have hneg' : Integrable (fun x : ℝ ↦ resolvent z (-x)) μ :=
+    hneg.comp_measurable measurable_neg
+  have hsquare :
+      AEStronglyMeasurable (resolvent (R := ℝ) (z ^ 2)) (μ.map (fun x ↦ x ^ 2)) := by
+    fun_prop
+  simp only [resolventTransform_apply, ← smul_add, integral_smul_measure,
+    integral_add_measure hpos hneg, integral_map measurable_neg.aemeasurable hcont,
+    integral_map (by fun_prop : AEMeasurable (fun x : ℝ ↦ x ^ 2) μ) hsquare,
+    ENNReal.toReal_inv, ENNReal.toReal_ofNat, Complex.real_smul, Complex.ofReal_inv,
+    Complex.ofReal_ofNat]
+  rw [← integral_add hpos hneg', ← integral_const_mul, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ Complex.inv_two_mul_add_resolvent_real_neg x ?_)
+  intro h
+  apply hz (Complex.sq_nonneg_iff.mp ?_)
+  rw [h, ← Complex.ofReal_pow]
+  exact Complex.zero_le_real.mpr (sq_nonneg x)
+
+omit [IsFiniteMeasure μ] in
+/-- When the resolvent is integrable, the imaginary part of its transform is the integral of
+the imaginary part of the resolvent kernel. -/
+theorem im_resolventTransform_of_integrable {z : ℂ}
+    (h : Integrable (resolvent (R := ℝ) z) μ) :
+    (resolventTransform μ z).im =
+      ∫ x, z.im / ((x - z.re) ^ 2 + z.im ^ 2) ∂μ := by
+  simpa only [resolventTransform_apply, RCLike.im_eq_complex_im, Complex.im_resolvent_real]
+    using (integral_im h).symm
+
 /-- The imaginary part of the transform is the integral of the kernel
 `z.im / ((x - z.re)² + z.im²)`, which is the Poisson kernel without the factor `π⁻¹`
 when `0 < z.im`. -/
 theorem im_resolventTransform {z : ℂ} :
     (resolventTransform μ z).im =
       ∫ x, z.im / ((x - z.re) ^ 2 + z.im ^ 2) ∂μ := by
-  by_cases hz : z.im = 0
-  · by_cases hi : Integrable (resolvent (R := ℝ) z) μ
-    · simpa only [resolventTransform_apply, RCLike.im_eq_complex_im,
-        Complex.im_resolvent_real] using (integral_im hi).symm
-    · simp [resolventTransform_apply, integral_undef hi, hz]
-  · simpa only [resolventTransform_apply, RCLike.im_eq_complex_im,
-      Complex.im_resolvent_real] using
-      (integral_im (integrable_resolvent_of_im_ne_zero (μ := μ) hz)).symm
+  by_cases hi : Integrable (resolvent (R := ℝ) z) μ
+  · exact im_resolventTransform_of_integrable hi
+  · have hz : z.im = 0 := by
+      by_contra hz
+      exact hi (integrable_resolvent_of_im_ne_zero hz)
+    simp [resolventTransform_apply, integral_undef hi, hz]
 
 /-- A uniform bound for the transform of a finite measure away from the real axis. -/
 theorem norm_resolventTransform_le {z : ℂ} (hz : z.im ≠ 0) :

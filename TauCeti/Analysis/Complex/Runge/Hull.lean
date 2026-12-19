@@ -6,16 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import Mathlib.Analysis.Convex.Topology
 public import TauCeti.Analysis.Complex.PolynomialHull.Basic
 public import TauCeti.Analysis.Normed.Module.Exhaustion
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Algebra.MvPolynomial.AevalConstX
-import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Analysis.Normed.Module.HausdorffDistance
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.MetricSpace.HausdorffDistance
@@ -25,10 +22,11 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 In complex analysis on an arbitrary open set `Ω ⊆ ℂ`, a compact subset `K ⊆ Ω` forms a *Runge
 compact pair* `(Ω, K)` (`TauCeti.IsRungeCompactPair Ω K`, in
-`TauCeti.Analysis.Complex.Runge.Operator`) when `K` is filled in `Ω`, i.e. no connected component
+`TauCeti.Analysis.Complex.Runge.CompactPair`) when `K` is filled in `Ω`, i.e. no connected component
 of `Ω \ K` is relatively compact in `Ω`. These are precisely the compact subsets on which every
 function holomorphic in a neighbourhood of `K` can be uniformly approximated by functions
-holomorphic on all of `Ω` (Runge's approximation theorem, in
+holomorphic on all of `Ω` (forward approximation in `TauCeti.Analysis.Complex.Runge.Basic`, and
+the domain-relative equivalence `TauCeti.isRungeCompactPair_iff_approximation` in
 `TauCeti.Analysis.Complex.Runge.Approximation`).
 
 Alongside this topological condition sits the *`Ω`-holomorphic hull* `TauCeti.holomorphicHull Ω K`,
@@ -55,10 +53,6 @@ topological properties of `holomorphicHull Ω K`:
   (`closure (holomorphicHull Ω K) ∩ Ω = holomorphicHull Ω K`) and boundedness via `id`, this shows
   that `holomorphicHull Ω K` is closed whenever `closure K ⊆ Ω` and compact whenever `K` is bounded
   with `closure K ⊆ Ω` (in particular for closed or compact `K ⊆ Ω`).
-* **Convex hull bound**: geometric Hahn–Banach separation combined with complex exponentials
-  `w ↦ exp (l w)` gives `holomorphicHull Ω K ⊆ closedConvexHull ℝ K` unconditionally, hence
-  `holomorphicHull Ω K = K ∩ Ω` for every closed real-convex `K` (`Convex.holomorphicHull_eq_inter`)
-  and `holomorphicHull Ω K ⊆ convexHull ℝ K` for compact `K`.
 * **Maximum-principle inclusion and filledness**: in an open `Ω`, every connected component of
   `Ω \ K` whose closure is compact and contained in `Ω` has frontier in `closure K` and therefore
   lies inside `holomorphicHull Ω K`. Combined with idempotence, `holomorphicHull Ω K` is always
@@ -68,9 +62,14 @@ topological properties of `holomorphicHull Ω K`:
   of `TauCeti.polynomialHull (Function.const ι '' K)` under the diagonal embedding
   `Function.const ι : ℂ → (ι → ℂ)` for any nonempty index type `ι` (in particular for `ι = Fin 1`,
   where `Function.const (Fin 1)` is `⇑(ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm`). The
-  closed unbounded line `ℝ ⊆ ℂ` has `holomorphicHull univ ℝ = ℝ` whereas its univariate polynomial
-  hull is `univ` (`TauCeti.polynomialHull_image_const_range_ofReal`), showing that boundedness is
+  closed unbounded line `ℝ ⊆ ℂ` has univariate polynomial hull `univ`
+  (`TauCeti.polynomialHull_image_const_range_ofReal`), whereas its entire holomorphic hull is
+  itself (proved in `TauCeti.Geometry.Manifold.Complex.Stein.Hull`), showing that boundedness is
   essential.
+
+Comparisons with real convex hulls and the hull computation for the real axis are developed in
+`TauCeti.Geometry.Manifold.Complex.Stein.Hull`, as consequences of the corresponding normed-space
+results.
 
 ## Main declarations
 
@@ -82,9 +81,6 @@ topological properties of `holomorphicHull Ω K`:
 * `TauCeti.biInf_holomorphicHull_edist_compl` and
   `TauCeti.sInf_image_infDist_frontier_holomorphicHull`: preservation of distances to `Ωᶜ` and
   `frontier Ω`.
-* `TauCeti.holomorphicHull_subset_closedConvexHull`, `IsCompact.holomorphicHull_subset_convexHull`,
-  `Convex.holomorphicHull_eq_inter`, and `Convex.holomorphicHull_eq`: comparison with real convex
-  hulls.
 * `IsOpen.connectedComponentIn_sdiff_subset_holomorphicHull`,
   `IsOpen.fillIn_subset_holomorphicHull`, and
   `IsOpen.isFilledIn_holomorphicHull`: maximum-principle inclusion of relatively compact
@@ -253,6 +249,19 @@ theorem exists_differentiableOn_norm_lt_one_lt_of_notMem_holomorphicHull {Ω K :
     linarith [(hfK w hw).trans (le_max_left B (s / 2))]
   · rw [hnorm, one_lt_div (by positivity)]
     linarith
+
+/-- A subset `K ⊆ Ω` equals its `Ω`-holomorphic hull if and only if every point of `Ω \ K` is
+strictly separated from `K` by an `Ω`-holomorphic function of modulus `< 1` on `K` and `> 1` at
+the point. -/
+theorem holomorphicHull_eq_self_iff_forall_mem_sdiff_exists_differentiableOn_norm_lt_one_lt
+    {Ω K : Set ℂ} (hKΩ : K ⊆ Ω) :
+    holomorphicHull Ω K = K ↔
+      ∀ z ∈ Ω \ K, ∃ f : ℂ → ℂ, DifferentiableOn ℂ f Ω ∧ (∀ w ∈ K, ‖f w‖ < 1) ∧ 1 < ‖f z‖ := by
+  refine ⟨fun h z hz ↦ exists_differentiableOn_norm_lt_one_lt_of_notMem_holomorphicHull hz.1
+    (h.symm ▸ hz.2), fun h ↦ Subset.antisymm (fun z hz ↦ by_contra fun hzK ↦ ?_)
+    (subset_holomorphicHull hKΩ)⟩
+  obtain ⟨f, hf, hfK, hfz⟩ := h z ⟨holomorphicHull_subset_left Ω K hz, hzK⟩
+  exact (norm_le_of_mem_holomorphicHull hz hf fun w hw ↦ (hfK w hw).le).not_gt hfz
 
 /-- For compact `K ⊆ Ω`, membership in `holomorphicHull Ω K` is equivalent to the supremum bound
 `‖f z‖ ≤ sSup ((‖f ·‖) '' K)` for every `Ω`-holomorphic `f` (including `K = ∅`, where `sSup ∅ = 0`).
@@ -433,50 +442,6 @@ theorem _root_.IsCompact.holomorphicHull {Ω K : Set ℂ} (hK : IsCompact K) (hK
     IsCompact (TauCeti.holomorphicHull Ω K) :=
   hK.isBounded.isCompact_holomorphicHull_of_closure_subset (hK.isClosed.closure_eq.symm ▸ hKΩ)
 
-/-! ### Convex hull comparison -/
-
-/-- The `Ω`-holomorphic hull of any set lies in its closed real convex hull. -/
-theorem holomorphicHull_subset_closedConvexHull (Ω K : Set ℂ) :
-    holomorphicHull Ω K ⊆ closedConvexHull ℝ K := by
-  -- Separate outside points by the real part of `l : StrongDual ℂ ℂ` and test against `exp (l ·)`.
-  intro z hz
-  by_contra hzK
-  obtain ⟨l, u, hlK, hlz⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := ℂ)
-    convex_closedConvexHull isClosed_closedConvexHull hzK
-  have hf : DifferentiableOn ℂ (fun w ↦ Complex.exp (l w)) Ω :=
-    (Complex.differentiable_exp.comp l.differentiable).differentiableOn
-  have hbound : ∀ w ∈ K, ‖Complex.exp (l w)‖ ≤ Real.exp u := fun w hw ↦ by
-    rw [Complex.norm_exp]
-    exact Real.exp_le_exp.mpr (hlK w (subset_closedConvexHull hw)).le
-  have hle := norm_le_of_mem_holomorphicHull hz hf hbound
-  rw [Complex.norm_exp, Real.exp_le_exp] at hle
-  exact hlz.not_ge hle
-
-/-- For compact `K ⊆ ℂ`, the `Ω`-holomorphic hull of `K` lies in its ordinary convex hull
-`convexHull ℝ K`. -/
-theorem _root_.IsCompact.holomorphicHull_subset_convexHull {Ω K : Set ℂ} (hK : IsCompact K) :
-    holomorphicHull Ω K ⊆ convexHull ℝ K := by
-  have hcl : closedConvexHull ℝ K = convexHull ℝ K := by
-    rw [closedConvexHull_eq_closure_convexHull, (hK.convexHull (𝕜 := ℝ)).isClosed.closure_eq]
-  exact hcl ▸ holomorphicHull_subset_closedConvexHull Ω K
-
-/-- For a closed real-convex set `K ⊆ ℂ`, the `Ω`-holomorphic hull of `K` is `K ∩ Ω`. -/
-theorem _root_.Convex.holomorphicHull_eq_inter {Ω K : Set ℂ} (hconv : Convex ℝ K)
-    (hcl : IsClosed K) :
-    TauCeti.holomorphicHull Ω K = K ∩ Ω :=
-  Subset.antisymm
-    (subset_inter
-      ((holomorphicHull_subset_closedConvexHull Ω K).trans
-        (closedConvexHull_min Subset.rfl hconv hcl))
-      (holomorphicHull_subset_left Ω K))
-    (inter_subset_holomorphicHull Ω K)
-
-/-- For a closed real-convex set `K ⊆ Ω`, the `Ω`-holomorphic hull of `K` is `K` itself. -/
-theorem _root_.Convex.holomorphicHull_eq {Ω K : Set ℂ} (hconv : Convex ℝ K) (hcl : IsClosed K)
-    (hKΩ : K ⊆ Ω) :
-    TauCeti.holomorphicHull Ω K = K := by
-  rw [hconv.holomorphicHull_eq_inter hcl, inter_eq_left.mpr hKΩ]
-
 /-! ### Maximum-principle inclusion and filledness -/
 
 end TauCeti
@@ -515,7 +480,7 @@ theorem connectedComponentIn_sdiff_subset_holomorphicHull {Ω K : Set ℂ}
 /-- For `K ⊆ Ω` with `Ω` open, the fill-in of `K` in `Ω` (`K` together with all relatively compact
 connected components of `Ω \ K` in `Ω`) lies inside `holomorphicHull Ω K`. -/
 theorem fillIn_subset_holomorphicHull {Ω K : Set ℂ} (hΩ : IsOpen Ω) (hKΩ : K ⊆ Ω) :
-    fillIn K Ω ⊆ holomorphicHull Ω K := fun z hz ↦ by
+    fillIn Ω K ⊆ holomorphicHull Ω K := fun z hz ↦ by
   rcases mem_fillIn_iff.mp hz with hzK | ⟨hz, hcpt, hcl⟩
   · exact subset_holomorphicHull hKΩ hzK
   · exact hΩ.connectedComponentIn_sdiff_subset_holomorphicHull hcpt hcl
@@ -614,17 +579,6 @@ theorem _root_.Bornology.IsBounded.holomorphicHull_univ_eq_self_iff_isPolynomial
   · obtain ⟨w, hw, hwz⟩ := h hz
     exact Function.const_injective hwz ▸ hw
   · intro z hz
-    exact subset_polynomialHull _ (mem_image_of_mem _ hz)
-
-/-- The entire holomorphic hull of the real axis `ℝ ⊆ ℂ` is `ℝ` itself. -/
-@[simp]
-theorem holomorphicHull_univ_range_ofReal :
-    holomorphicHull univ (range Complex.ofReal) = range Complex.ofReal := by
-  have hrange : (LinearMap.range Complex.ofRealLI.toLinearMap : Set ℂ) = range Complex.ofReal := by
-    ext z
-    simp
-  exact Convex.holomorphicHull_eq
-    (hrange ▸ (LinearMap.range Complex.ofRealLI.toLinearMap).convex)
-    Complex.isometry_ofReal.isClosedEmbedding.isClosed_range (subset_univ _)
+    exact polynomialHull.le_closure _ (mem_image_of_mem _ hz)
 
 end TauCeti

@@ -22,7 +22,8 @@ Let `J` be an orthogonal almost complex structure on a finite-dimensional real i
 wedge powers `ContinuousAlternatingMap.wedgePow` in the determinant normalization.
 
 For a family `u` of `r` vectors, `TauCeti.AlmostComplexStructure.complexRealFrame J u` is the real
-frame `(u₀, J u₀, u₁, J u₁, …)`. It is orthonormal exactly when `u` is orthonormal for the
+frame `(u₀, J u₀, u₁, J u₁, …)`, defined for any almost complex structure on a real module. It is
+orthonormal exactly when `u` is orthonormal for the
 Hermitian metric of `J`: `u` is orthonormal and `⟪J uᵢ, uⱼ⟫ = 0` for all `i` and `j`. Such frames
 are positively oriented orthonormal frames of complex `r`-planes with their complex orientation
 (every complex `r`-plane has one), and `ω ^ r / r!` takes the value `1` on each of them.
@@ -49,7 +50,6 @@ line `span {x, J x}`.
 ## Main definitions
 
 * `TauCeti.AlmostComplexStructure.kahlerPowerForm J r`: the normalized Kähler power `ω ^ r / r!`.
-* `TauCeti.AlmostComplexStructure.complexRealFrame J u`: the real frame `(u₀, J u₀, u₁, J u₁, …)`.
 
 ## Main results
 
@@ -71,6 +71,9 @@ line `span {x, J x}`.
   family.
 * `TauCeti.AlmostComplexStructure.apply_mem_span_range_of_isCalibratedFrame_kahlerPowerForm`: the
   span of a calibrated frame is a complex subspace.
+* `AlmostComplexStructure.exists_basis_orientation_eq_and_isCalibratedFrame_kahlerPowerForm`:
+  a complex-linear injection from a space of dimension `2r` carries some basis positive for the
+  complex orientation to a frame calibrated by `ω ^ r / r!`.
 * `TauCeti.AlmostComplexStructure.kahlerPowerForm_compContinuousLinearMap`: naturality under
   complex-linear isometries.
 
@@ -96,58 +99,7 @@ namespace TauCeti.AlmostComplexStructure
 
 section ComplexRealFrame
 
-variable (J : AlmostComplexStructure V) {r : ℕ}
-
-/-- The real frame `(u₀, J u₀, u₁, J u₁, …)` of `2r` vectors attached to a family `u` of `r`
-vectors. -/
-def complexRealFrame (u : Fin r → V) : Fin (2 * r) → V :=
-  fun k ↦ (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2)
-    (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k))
-
-/-- The frame of `u` is the family `(i, 0) ↦ u i`, `(i, 1) ↦ J (u i)` on `Fin r × Fin 2`,
-evaluated at `finProdFinEquiv.symm` of the index cast to `Fin (r * 2)`. -/
-theorem complexRealFrame_def (u : Fin r → V) :
-    J.complexRealFrame u = fun k ↦ (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2)
-      (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k)) :=
-  (rfl)
-
-/-- The frame of `u` is the family `(i, 0) ↦ u i`, `(i, 1) ↦ J (u i)` on `Fin r × Fin 2`,
-reindexed by `Fin (2 * r)` through `finProdFinEquiv`. -/
-theorem complexRealFrame_eq_comp (u : Fin r → V) :
-    J.complexRealFrame u = (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2) ∘
-      (finCongr (Nat.mul_comm 2 r)).trans finProdFinEquiv.symm := by
-  funext k
-  simp [complexRealFrame, finCongr_apply]
-
-/-- The even-indexed vectors of the frame of `u` are the vectors of `u`. -/
-@[simp]
-theorem complexRealFrame_apply_two_mul (u : Fin r → V) (i : Fin r) :
-    J.complexRealFrame u ⟨2 * i, by omega⟩ = u i := by
-  have h : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) ⟨2 * i, by omega⟩) = (i, 0) := by
-    rw [Equiv.symm_apply_eq]
-    ext
-    simp [mul_comm]
-  simp only [complexRealFrame, h, Matrix.cons_val_zero]
-
-/-- The odd-indexed vectors of the frame of `u` are their images under `J`. -/
-@[simp]
-theorem complexRealFrame_apply_two_mul_add_one (u : Fin r → V) (i : Fin r) :
-    J.complexRealFrame u ⟨2 * i + 1, by omega⟩ = J (u i) := by
-  have h : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) ⟨2 * i + 1, by omega⟩) = (i, 1) := by
-    rw [Equiv.symm_apply_eq]
-    ext
-    simp [mul_comm, add_comm]
-  simp only [complexRealFrame, h, Matrix.cons_val_one, Matrix.cons_val_zero]
-
-/-- The frame of `u` lies in a submodule containing every `u i` and every `J (u i)`. -/
-theorem complexRealFrame_apply_mem {S : Submodule ℝ V} {u : Fin r → V}
-    (h : ∀ i, u i ∈ S ∧ J (u i) ∈ S) (k : Fin (2 * r)) : J.complexRealFrame u k ∈ S := by
-  simp only [complexRealFrame_def]
-  obtain ⟨i, j⟩ := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k)
-  fin_cases j
-  exacts [(h i).1, (h i).2]
-
-variable {J} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
+variable {J : AlmostComplexStructure V} {r : ℕ} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
 include hJ
 
 /-- **Complex frames are orthonormal**: the frame `(u₀, J u₀, u₁, J u₁, …)` is orthonormal exactly
@@ -202,7 +154,7 @@ theorem kahlerPowerForm_zero_apply (v : Fin (2 * 0) → V) : J.kahlerPowerForm 0
 @[simp]
 theorem kahlerPowerForm_one : J.kahlerPowerForm 1 = alternatingFormEquiv V 2 J.kahlerForm := by
   ext v
-  rw [kahlerPowerForm_def, ContinuousAlternatingMap.smul_apply, wedgePow_succ,
+  rw [kahlerPowerForm_def, smul_apply, wedgePow_succ,
     pairedWedge_apply_zero_left]
   simp
 
@@ -252,7 +204,7 @@ theorem wedgePow_kahlerForm_apply_complexRealFrame {r : ℕ} {u : Fin r → V}
 is orthonormal for the Hermitian metric of `J`. -/
 theorem kahlerPowerForm_apply_complexRealFrame {r : ℕ} {u : Fin r → V} (hu : Orthonormal ℝ u)
     (hJu : ∀ i j, ⟪J (u i), u j⟫ = 0) : J.kahlerPowerForm r (J.complexRealFrame u) = 1 := by
-  rw [kahlerPowerForm_def, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [kahlerPowerForm_def, smul_apply, smul_eq_mul,
     wedgePow_kahlerForm_apply_complexRealFrame hJ hu hJu, inv_mul_cancel₀ (by positivity)]
 
 /-- On a space of dimension `2r`, a form `φ` of top degree is `φ(u₀, J u₀, …) ω ^ r / r!` for the
@@ -266,7 +218,7 @@ theorem eq_smul_kahlerPowerForm {r : ℕ} (hr : finrank ℝ V = 2 * r) {u : Fin 
   have hB : (B : Fin (2 * r) → V) = J.complexRealFrame u :=
     coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
   ext v
-  rw [ContinuousAlternatingMap.smul_apply, apply_eq_det_mul φ B v,
+  rw [smul_apply, apply_eq_det_mul φ B v,
     apply_eq_det_mul (J.kahlerPowerForm r) B v, hB,
     kahlerPowerForm_apply_complexRealFrame hJ hu hJu, smul_eq_mul]
   ring
@@ -306,8 +258,8 @@ theorem kahlerPowerForm_succ_apply_vecCons {r : ℕ} {x : V} (y : V) {q : Fin (2
       ⟪J x, y⟫ * J.kahlerPowerForm r q := by
   have hω (w w' : V) : alternatingFormEquiv V 2 J.kahlerForm ![w, w'] = ⟪J w, w'⟫ := by
     simp [alternatingFormEquiv_kahlerForm_apply hJ]
-  rw [kahlerPowerForm_def, kahlerPowerForm_def, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.smul_apply, wedgePow_succ_apply_vecCons_vecCons _ _ y
+  rw [kahlerPowerForm_def, kahlerPowerForm_def, smul_apply,
+    smul_apply, wedgePow_succ_apply_vecCons_vecCons _ _ y
       fun i ↦ (hω _ _).trans (hq i), hω, smul_eq_mul, smul_eq_mul, Nat.factorial_succ]
   push_cast
   field_simp
@@ -482,6 +434,59 @@ theorem apply_mem_span_range_of_isCalibratedFrame_kahlerPowerForm {r : ℕ} {v :
     (J.complexRealFrame_apply_mem (S := (Submodule.span ℝ (Set.range v)).comap J.toLinearMap)
       hJmem k)
 
+/-- **Complex subspaces carry calibrated frames.** Let `L` be an injective linear map, from a real
+vector space `U` of dimension `2r` with an almost complex structure `j`, intertwining `j` with `J`.
+Some basis of `U` that is positive for the complex orientation of `j` is carried by `L` to a frame
+calibrated by `ω ^ r / r!`. -/
+theorem exists_basis_orientation_eq_and_isCalibratedFrame_kahlerPowerForm {U : Type*}
+    [AddCommGroup U] [Module ℝ U] [FiniteDimensional ℝ U] (j : AlmostComplexStructure U) {r : ℕ}
+    (hr : finrank ℝ U = 2 * r) {L : U →ₗ[ℝ] V} (hL : Function.Injective L)
+    (hLj : ∀ u, L (j u) = J (L u)) :
+    ∃ b : Basis (Fin (2 * r)) ℝ U, b.orientation = j.orientation hr ∧
+      (J.kahlerPowerForm r).IsCalibratedFrame (L ∘ b) := by
+  -- The image `S` of `L` is a `J`-invariant subspace of dimension `2r`; choose a family `w` in
+  -- it that is orthonormal for the Hermitian metric of `J`, and pull it back to `U`.
+  set S := LinearMap.range L
+  have hS : ∀ x ∈ S, J x ∈ S := by
+    rintro _ ⟨u, rfl⟩
+    exact ⟨j u, hLj u⟩
+  have hJS (v w : S) : ⟪J.restrict S hS v, J.restrict S hS w⟫ = ⟪v, w⟫ := by
+    simpa only [Submodule.coe_inner, coe_restrict_apply] using hJ v w
+  obtain ⟨w, hw, hJw⟩ := exists_orthonormal_forall_inner_apply_eq_zero hJS
+    ((LinearMap.finrank_range_of_inj hL).trans hr).ge
+  set e := LinearEquiv.ofInjective L hL
+  set u : Fin r → U := fun i ↦ e.symm (w i)
+  have hLu (i : Fin r) : L (u i) = w i := congrArg Subtype.val (e.apply_symm_apply (w i))
+  -- The frame `(u₀, j u₀, u₁, j u₁, …)` of `U` is carried to the frame of `w`.
+  set ε : Fin (2 * r) ≃ Fin r × Fin 2 := (finCongr (Nat.mul_comm 2 r)).trans finProdFinEquiv.symm
+  set c : Fin (2 * r) → U := (fun p : Fin r × Fin 2 ↦ ![u p.1, j (u p.1)] p.2) ∘ ε
+  have hframe : L ∘ c = J.complexRealFrame fun i ↦ (w i : V) := by
+    rw [complexRealFrame_eq_comp]
+    funext k
+    simp only [Function.comp_apply, c]
+    generalize ε k = p
+    obtain ⟨i, a⟩ := p
+    fin_cases a <;> simp [hLu, hLj]
+  have hcal : (J.kahlerPowerForm r).IsCalibratedFrame (J.complexRealFrame fun i ↦ (w i : V)) :=
+    isCalibratedFrame_kahlerPowerForm_complexRealFrame hJ (hw.comp_linearIsometry S.subtypeₗᵢ)
+      fun i i' ↦ by simpa only [Submodule.coe_inner, coe_restrict_apply] using hJw i i'
+  -- This frame is a basis of `U`, positive since it is adapted to `j`.
+  have hli : LinearIndependent ℝ c :=
+    LinearIndependent.of_comp L (hframe ▸ hcal.orthonormal.linearIndependent)
+  set b := basisOfLinearIndependentOfCardEqFinrank' _ hli (by simp [hr])
+  have hb : ⇑b = c := coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
+  refine ⟨b, ?_, by rwa [hb, hframe]⟩
+  have hB (i : Fin r) : b.reindex ε (i, 1) = j (b.reindex ε (i, 0)) := by
+    simp [hb, c]
+  have hb' : (b.reindex ε).reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm r 2))) = b :=
+    Basis.eq_of_apply_eq fun k ↦ by
+      simp only [Basis.reindex_apply]
+      congr 1
+      ext
+      simp [ε]
+      omega
+  rw [← j.orientation_reindex hB hr (Nat.mul_comm r 2), hb']
+
 /-- **Naturality of the normalized Kähler powers**: a complex-linear isometric equivalence pulls
 the normalized Kähler powers back to the normalized Kähler powers. In particular they are
 invariant under the unitary group of `J`. -/
@@ -496,6 +501,6 @@ theorem kahlerPowerForm_compContinuousLinearMap {V' : Type*} [NormedAddCommGroup
     exact LinearIsometry.alternatingFormEquiv_map f.toLinearIsometry J.kahlerForm
   ext v
   simp only [kahlerPowerForm_def, compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.smul_apply, ← hω, ← wedgePow_compContinuousLinearMap]
+    smul_apply, ← hω, ← wedgePow_compContinuousLinearMap]
 
 end TauCeti.AlmostComplexStructure

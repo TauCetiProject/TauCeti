@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.Topology.ApproximateUnit
 public import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 import Mathlib.Analysis.Normed.Ring.Lemmas
+import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Bounded approximate identities in normed rings
@@ -33,6 +34,8 @@ We prove:
   dense subalgebra to serve in its completion;
 * squaring an eventually bounded two-sided approximate identity gives another two-sided
   approximate identity (`Filter.IsApproximateUnit.map_mul_self`);
+* `TauCeti.tendsto_mul_of_mem_closure`: if `y * c i → L y` for every `y` in `s`, the `c i` are
+  eventually norm bounded and `L` is continuous, then the same holds on the closure of `s`;
 * `IsClosed.mem_of_tendsto_mul`: if an eventually norm-bounded filter of elements `e` is a
   two-sided approximate unit for `x` and `e * x * e` eventually lies in a closed set `s`, then
   `x ∈ s`.
@@ -211,6 +214,28 @@ theorem tendsto_mul_mul_of_isBoundedUnder {ι : Type*} {l : Filter ι} {u v : ι
   have hzero : Tendsto (fun i => u i * (a * v i - a)) l (𝓝 0) :=
     Filter.isBoundedUnder_le_mul_tendsto_zero hu (by simpa using hright.sub_const a)
   simpa only [mul_sub, ← mul_assoc, sub_add_cancel, zero_add] using hzero.add hleft
+
+/-- Right multiplication by an eventually norm-bounded family is equicontinuous, so convergence
+`y * c i → L y` for all `y` in `s` extends to the closure of `s`, for continuous `L`. -/
+theorem tendsto_mul_of_mem_closure {ι : Type*} {l : Filter ι} {c : ι → A}
+    (hc : ∀ᶠ i in l, ‖c i‖ ≤ C) {L : A → A} (hL : Continuous L) {s : Set A}
+    (hs : ∀ y ∈ s, Tendsto (fun i ↦ y * c i) l (𝓝 (L y))) {y : A} (hy : y ∈ closure s) :
+    Tendsto (fun i ↦ y * c i) l (𝓝 (L y)) := by
+  classical
+  -- Truncate `c` to a family bounded by `max C 0` at every index; it agrees with `c` eventually.
+  let c' : ι → A := fun i ↦ if ‖c i‖ ≤ C then c i else 0
+  have hcc' (z : A) : (fun i ↦ z * c' i) =ᶠ[l] fun i ↦ z * c i :=
+    hc.mono fun i hi ↦ by simp [c', hi]
+  have hc' (i : ι) : ‖c' i‖ ≤ max C 0 := by
+    by_cases hi : ‖c i‖ ≤ C <;> simp [c', hi]
+  have hF : EquicontinuousAt (fun i (z : A) ↦ z * c' i) y :=
+    Metric.equicontinuousAt_of_continuity_modulus (fun z ↦ ‖y - z‖ * max C 0)
+      (((continuous_const.sub continuous_id).norm.mul continuous_const).tendsto' y 0 (by simp))
+      _ (Eventually.of_forall fun z i ↦ by
+        rw [dist_eq_norm, ← sub_mul]
+        exact (norm_mul_le _ _).trans (by gcongr; exact hc' i))
+  exact (hF.tendsto_of_mem_closure ((hL.tendsto y).mono_left nhdsWithin_le_nhds)
+    (fun z hz ↦ (hs z hz).congr' (hcc' z).symm) hy).congr' (hcc' y)
 
 end TauCeti
 

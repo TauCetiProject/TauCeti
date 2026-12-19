@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Opposite
 public import Mathlib.Algebra.Homology.SingleHomology
-public import Mathlib.AlgebraicTopology.SimplicialObject.ChainHomotopy
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Cech
 public import TauCeti.AlgebraicTopology.CechNerve
+public import TauCeti.AlgebraicTopology.CosimplicialObject.Homotopy
 public import TauCeti.CategoryTheory.Limits.FormalCoproducts.Cech
 public import TauCeti.CategoryTheory.Sites.IsSheafFor
+import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 
 /-!
 # The augmented Čech complex of a presheaf
@@ -139,6 +139,22 @@ lemma cechXIso_hom_π (n : ℕ) (a : Fin (n + 1) → ι) :
     (cechXIso U P n).hom ≫ Pi.π _ a = (Pi.π _ a : ((cechComplexFunctor U).obj P).X n ⟶ _) :=
   Category.id_comp _
 
+/-- In a concrete category whose forgetful functor preserves the products of the Čech complex, a
+Čech cochain is determined by its product coordinates. -/
+lemma cechComplexFunctor_obj_X_ext {FA : A → A → Type*} {CA : A → Type max w v'}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{max w v'} A FA] {n : ℕ}
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    {x y : ToType (((cechComplexFunctor U).obj P).X n)}
+    (h : ∀ a : Fin (n + 1) → ι,
+      Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a ((cechXIso U P n).hom x) =
+        Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          ((cechXIso U P n).hom y)) :
+    x = y :=
+  (ConcreteCategory.bijective_of_isIso (cechXIso U P n).hom).1 <|
+    (Concrete.productEquiv _).injective <| funext fun a ↦ by
+      rw [Concrete.productEquiv_apply_apply, Concrete.productEquiv_apply_apply, h a]
+
 /-! ### The Čech complex in degrees `0` and `1`
 
 A `0`-cochain is determined by its restrictions `restrict` to the members `U i`. It is killed by
@@ -213,27 +229,14 @@ gives an augmented simplicial object in `Aᵒᵖ`, whose alternating face map co
 passing back to `A`, the Čech complex of `P`. Its augmentation `AlternatingFaceMapComplex.ε`,
 passed back to `A` in the same way (`singleIso`), is the augmentation of the Čech complex. -/
 
-private abbrev cechSimplicial : SimplicialObject Aᵒᵖ :=
-  ((SimplicialObject.whiskering _ _).obj ((FormalCoproduct.evalOp C A).obj P).rightOp).obj
-    (FormalCoproduct.mk _ U).cech
-
 private abbrev augmentedCech : SimplicialObject.Augmented Aᵒᵖ :=
   ((SimplicialObject.Augmented.whiskering _ _).obj ((FormalCoproduct.evalOp C A).obj P).rightOp).obj
     ((FormalCoproduct.mk _ U).cech.augmentOfIsTerminal (FormalCoproduct.isTerminalIncl _ hT))
 
-private lemma unop_d_eq_cechComplexFunctor_obj_d (n : ℕ) :
-    (AlternatingFaceMapComplex.obj (cechSimplicial U P)).unop.d n (n + 1) =
-      ((cechComplexFunctor U).obj P).d n (n + 1) := by
-  rw [HomologicalComplex.unop_d, AlternatingFaceMapComplex.obj_d_eq]
-  -- the unopposite of each face map of `cechSimplicial` is a coface map of the Čech object
-  exact Eq.symm <| (CochainComplex.of_d _ _ n).trans (AlternatingCofaceMapComplex.d_eq_unop_d _ n)
-
-private def unopAlternatingFaceMapComplexIso :
-    ((AlternatingFaceMapComplex.obj (cechSimplicial U P)).unop : CochainComplex A ℕ) ≅
-      (cechComplexFunctor U).obj P :=
-  HomologicalComplex.Hom.isoOfComponents (fun _ ↦ Iso.refl _) fun i _ h ↦
-    h ▸ (Category.id_comp _).trans
-      ((unop_d_eq_cechComplexFunctor_obj_d U P i).symm.trans (Category.comp_id _).symm)
+/-- The Čech cosimplicial object of `P`, whose alternating coface map complex is the Čech complex
+and whose opposite is the simplicial object `augmentedCech U hT P` augments. -/
+private abbrev cechCosimplicial : CosimplicialObject A :=
+  (FormalCoproduct.cosimplicialObjectFunctor (FormalCoproduct.mk _ U).cech).obj P
 
 /-! ### The differential -/
 
@@ -344,6 +347,15 @@ theorem cechComplexMap_f_π (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk 
       Pi.π _ (φ.f ∘ a) ≫ P.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op :=
   Pi.lift_comp_π _ _
 
+/-- `cechComplexMap_f_π` in the product coordinates `cechXIso`. -/
+@[reassoc]
+lemma cechComplexMap_f_comp_cechXIso_hom_π (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
+    (n : ℕ) (a : Fin (n + 1) → ι) :
+    (cechComplexMap P φ).f n ≫ (cechXIso U P n).hom ≫ Pi.π _ a =
+      (cechXIso V P n).hom ≫ Pi.π _ (φ.f ∘ a) ≫ P.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op :=
+  -- `cechXIso` is the identity
+  (_ ≫= Category.id_comp _).trans <| (cechComplexMap_f_π P φ n a).trans (Category.id_comp _).symm
+
 /-- The component `(cechComplexMap P φ).f n` is `P` applied to the map of `(n + 1)`-fold powers of
 formal coproducts induced by `φ`. -/
 private lemma cechComplexMap_f_eq (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (n : ℕ) :
@@ -425,37 +437,28 @@ private lemma cechFunctor_map_eq {X Y : FormalCoproduct.{w} C} (φ : X ⟶ Y) :
   ((Iso.eq_comp_inv _).2 (FormalCoproduct.cechFunctor_map_comp_cechIsoCechNerve_hom _ φ)).trans
     (Category.assoc _ _ _)
 
-/-- `cechComplexMap` read through `unopAlternatingFaceMapComplexIso`, as the map of alternating
-face map complexes of simplicial objects in `Aᵒᵖ`. -/
-private lemma cechComplexMap_eq (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
-    cechComplexMap P φ = (unopAlternatingFaceMapComplexIso V P).inv ≫
-      (HomologicalComplex.unopFunctor _ _).map ((alternatingFaceMapComplex Aᵒᵖ).map
-        (((SimplicialObject.whiskering _ _).obj ((FormalCoproduct.evalOp C A).obj P).rightOp).map
-          (FormalCoproduct.cechFunctor.map φ))).op ≫
-        (unopAlternatingFaceMapComplexIso U P).hom := by
-  ext n : 1
-  -- the components of `unopAlternatingFaceMapComplexIso` are identities
-  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
-
 /-- **Any two morphisms of families induce homotopic maps of Čech complexes.** For morphisms
 `φ ψ` from the family `U` to the family `V`, for instance two refinement maps between open covers,
 the maps `Č(V, P) ⟶ Č(U, P)` they induce are homotopic. -/
 noncomputable def cechComplexMapHomotopy (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     Homotopy (cechComplexMap P φ) (cechComplexMap P ψ) :=
   -- the simplicial homotopy between the maps of Čech nerves, carried to the Čech objects and
-  -- then to simplicial objects in `Aᵒᵖ` by `P`
-  let H := (((Arrow.mapCechNerveHomotopy (cechArrowHom φ) (cechArrowHom ψ) rfl).postcomp
-    ((FormalCoproduct.mk _ V).cechIsoCechNerve terminalIsTerminal).inv).precomp
-      ((FormalCoproduct.mk _ U).cechIsoCechNerve terminalIsTerminal).hom).whiskerRight
-        ((FormalCoproduct.evalOp C A).obj P).rightOp
-  (Homotopy.ofEq (by
-    rw [cechComplexMap_eq, cechFunctor_map_eq]
-    exact (Category.assoc _ _ _).symm)).trans <|
-      ((H.toChainHomotopy.unop.compLeft (unopAlternatingFaceMapComplexIso V P).inv).compRight
-        (unopAlternatingFaceMapComplexIso U P).hom).trans <|
-          Homotopy.ofEq (by
-            rw [cechComplexMap_eq, cechFunctor_map_eq]
-            exact Category.assoc _ _ _)
+  -- then to simplicial objects in `Aᵒᵖ` by `P`, is a simplicial homotopy between the opposites of
+  -- the maps of Čech cosimplicial objects
+  let a (χ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
+      cechCosimplicial V P ⟶ cechCosimplicial U P :=
+    Functor.whiskerRight (NatTrans.rightOp
+      (((FormalCoproduct.mk _ U).cechIsoCechNerve terminalIsTerminal).hom ≫
+        Arrow.mapCechNerve (cechArrowHom χ) ≫
+          ((FormalCoproduct.mk _ V).cechIsoCechNerve terminalIsTerminal).inv))
+      ((FormalCoproduct.evalOp C A).obj P)
+  let H : SimplicialObject.Homotopy (NatTrans.op (a φ)) (NatTrans.op (a ψ)) :=
+    (((Arrow.mapCechNerveHomotopy (cechArrowHom φ) (cechArrowHom ψ) rfl).postcomp
+      ((FormalCoproduct.mk _ V).cechIsoCechNerve terminalIsTerminal).inv).precomp
+        ((FormalCoproduct.mk _ U).cechIsoCechNerve terminalIsTerminal).hom).whiskerRight
+          ((FormalCoproduct.evalOp C A).obj P).rightOp
+  (Homotopy.ofEq (by rw [cechComplexMap, cechFunctor_map_eq]; rfl)).trans <|
+    H.toCochainHomotopy.trans <| Homotopy.ofEq (by rw [cechComplexMap, cechFunctor_map_eq]; rfl)
 
 /-! ### The prism homotopy
 
@@ -552,9 +555,7 @@ private lemma cechComplexMapHomotopy_hom_eq
     refine (Homotopy.trans_hom _ _ _ _).trans ?_
     refine (congrArg (_ + ·) (Homotopy.ofEq_hom _ _ _)).trans ?_
     refine (add_zero _).trans ?_
-    refine (Homotopy.compRight_hom _ _ _ _).trans ?_
-    refine (Homotopy.compLeft_hom _ _ _ _ =≫ _).trans ?_
-    exact (Category.id_comp (obj := A) _ =≫ _).trans (Category.comp_id (obj := A) _)
+    exact SimplicialObject.Homotopy.toCochainHomotopy_hom _ _ _
   rw [key, SimplicialObject.Homotopy.ToChainHomotopy.hom_eq]
   simp only [unop_neg, unop_sum, unop_zsmul]
   refine congrArg Neg.neg (Finset.sum_congr rfl fun k _ ↦ congrArg (_ • ·) ?_)
@@ -743,7 +744,7 @@ def cechAugmentation : (CochainComplex.single₀ A).obj (P.obj (op T)) ⟶
     (cechComplexFunctor U).obj P :=
   (singleIso U hT P).hom ≫ (HomologicalComplex.unopFunctor _ _).map
     (AlternatingFaceMapComplex.ε.app (augmentedCech U hT P)).op ≫
-      (unopAlternatingFaceMapComplexIso U P).hom
+      (alternatingCofaceMapComplexIsoUnop (cechCosimplicial U P)).inv
 
 /-- The degree `0` component of the augmentation, followed by the projection of `Č⁰(U, P)` onto its
 factor indexed by `a : Fin 1 → ι`, is `P` applied to the map from `∏ᶜ fun j ↦ U (a j)` to the
@@ -753,11 +754,14 @@ a one-fold product. -/
 theorem cechAugmentation_f_zero_comp_π (a : Fin 1 → ι) : (cechAugmentation U hT P).f 0 ≫ Pi.π _ a =
     P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op := by
   -- in degree `0`, `cechAugmentation` is `ε` between the identifications made by `singleIso` and
-  -- `unopAlternatingFaceMapComplexIso`, and `ε` is `P` applied to the map to the terminal object
+  -- `alternatingCofaceMapComplexIsoUnop`, and `ε` is `P` applied to the map to the terminal object
   have h : (cechAugmentation U hT P).f 0 = ((HomologicalComplex.singleObjXSelf _ 0 _).hom ≫
       (Pi.lift fun _ ↦ 𝟙 _) ≫ (HomologicalComplex.singleObjXSelf (ComplexShape.down ℕ) 0
         (augmentedCech U hT P).right).hom.unop) ≫
-      ((AlternatingFaceMapComplex.ε.app (augmentedCech U hT P)).f 0).unop ≫ 𝟙 _ := rfl
+      ((AlternatingFaceMapComplex.ε.app (augmentedCech U hT P)).f 0).unop ≫ 𝟙 _ := by
+    rw [cechAugmentation, HomologicalComplex.comp_f]
+    exact _ ≫= (HomologicalComplex.comp_f _ _ 0).trans
+      (_ ≫= alternatingCofaceMapComplexIsoUnop_inv_f _ 0)
   -- the augmentation of `augmentedCech` is `evalOp P` applied to the map to `incl T`
   have hM : ((augmentedCech U hT P).hom.app (op ⦋0⦌)).unop = 𝟙 _ ≫
       ((FormalCoproduct.evalOp C A).obj P).map ((FormalCoproduct.isTerminalIncl _ hT).from _).op :=
@@ -829,54 +833,75 @@ theorem cechAugmentationNatTrans_app (Q : Cᵒᵖ ⥤ A) :
 
 /-! ### The augmentation in degree `0`
 
-The degree `0` component `augmentation₀ : P(T) ⟶ Č⁰(U, P)` of the augmentation restricts along
+The degree `0` component `cechAugmentation₀ : P(T) ⟶ Č⁰(U, P)` restricts along
 the maps to `T`. Since any family of sections over the `U i` defines a `0`-cochain (`lift₀`),
 which is killed by the Čech differential exactly when the family is compatible,
-`comp_d_eq_zero_iff` shows that `augmentation₀` is a kernel of the Čech differential exactly when
+`comp_d_eq_zero_iff` identifies `cechAugmentation₀` as a kernel of the differential exactly when
 `P` satisfies the sheaf condition for the family `U i ⟶ T`
 (`isLimit_kernelFork_iff_isSheafFor`). -/
 
-private def augmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
+/-- The map from sections at the terminal object to degree-zero Čech cochains. -/
+def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
+/-- The degree-zero Čech augmentation commutes with morphisms of presheaves. -/
 @[reassoc]
-private lemma augmentation₀_comp_restrict (a : Fin 1 → ι) :
-    augmentation₀ U hT P ≫ restrict U P a = P.map (hT.from (U (a default))).op :=
+theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
+    cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).map α).f 0 =
+      α.app (op T) ≫ cechAugmentation₀ U hT Q := by
+  simpa [cechAugmentation₀] using
+    congrArg (fun f ↦ f.f 0) (cechAugmentation_naturality U hT P α)
+
+/-- Projecting the degree-zero augmentation to a Čech factor is restriction to that factor. -/
+@[reassoc]
+lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ Pi.π _ a =
+      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op :=
+  (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
+    (Category.id_comp _)
+
+@[reassoc]
+private lemma cechAugmentation₀_comp_restrict (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ restrict U P a = P.map (hT.from (U (a default))).op :=
   -- `singleObjXSelf _ 0 _` and `cechXIso` are identities
   (Category.assoc _ _ _).trans <| (Category.id_comp _).trans <| (_ ≫= Category.id_comp _).trans <|
     (Category.assoc _ _ _).symm.trans <| (cechAugmentation_f_zero_comp_π U hT P a =≫ _).trans <|
       (P.map_comp _ _).symm.trans <| P.congr_map (congrArg Quiver.Hom.op (hT.hom_ext _ _))
 
-private lemma augmentation₀_comp_d :
-    augmentation₀ U hT P ≫ ((cechComplexFunctor U).obj P).d 0 1 = 0 :=
+/-- A global section restricts to a degree-zero Čech cocycle. -/
+lemma cechAugmentation₀_comp_d :
+    cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).obj P).d 0 1 = 0 :=
   (Category.assoc _ _ _).trans <| (_ ≫= (cechAugmentation U hT P).comm 0 1).trans <| by
     simp only [HomologicalComplex.single_obj_d, zero_comp]
     exact comp_zero
 
-private lemma comp_augmentation₀_eq_iff {W : A} (t : W ⟶ P.obj (op T))
-    (y : W ⟶ ((cechComplexFunctor U).obj P).X 0) : t ≫ augmentation₀ U hT P = y ↔
+private lemma comp_cechAugmentation₀_eq_iff {W : A} (t : W ⟶ P.obj (op T))
+    (y : W ⟶ ((cechComplexFunctor U).obj P).X 0) : t ≫ cechAugmentation₀ U hT P = y ↔
       ∀ i, t ≫ P.map (hT.from (U i)).op = y ≫ restrict U P fun _ ↦ i :=
-  ⟨fun h i ↦ by simp [← h, augmentation₀_comp_restrict], fun h ↦
-    cechComplexFunctor_obj_X_zero_hom_ext U P fun i ↦ by simp [augmentation₀_comp_restrict, h]⟩
+  ⟨fun h i ↦ by simp [← h, cechAugmentation₀_comp_restrict], fun h ↦
+    cechComplexFunctor_obj_X_zero_hom_ext U P fun i ↦ by simp [cechAugmentation₀_comp_restrict, h]⟩
 
 private lemma isLimit_kernelFork_iff_isSheafFor :
-    Nonempty (IsLimit (KernelFork.ofι (augmentation₀ U hT P) (augmentation₀_comp_d U hT P))) ↔
+    Nonempty (IsLimit
+      (KernelFork.ofι (cechAugmentation₀ U hT P) (cechAugmentation₀_comp_d U hT P))) ↔
       ∀ E : Aᵒᵖ, (Presieve.ofArrows U fun i ↦ hT.from (U i)).IsSheafFor (P ⋙ coyoneda.obj E) := by
   simp only [op_surjective.forall, Presieve.isSheafFor_arrows_iff,
     Presieve.Arrows.compatible_iff_of_isTerminal hT, Functor.comp_map, Functor.flip_obj_map,
     yoneda_map_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
   refine ⟨fun ⟨hl⟩ W x hx ↦ ?_, fun h ↦ ⟨Fork.IsLimit.ofExistsUnique fun s ↦ ?_⟩⟩
-  · simpa [comp_augmentation₀_eq_iff, lift₀_comp_restrict] using
+  · simpa [comp_cechAugmentation₀_eq_iff, lift₀_comp_restrict] using
       Fork.IsLimit.existsUnique hl (lift₀ U P x) <| by
         simpa [comp_d_eq_zero_iff, lift₀_comp_restrict_assoc] using hx
-  · simpa [comp_augmentation₀_eq_iff] using h s.pt (fun i ↦ s.ι ≫ restrict U P fun _ ↦ i) <| by
+  · simpa [comp_cechAugmentation₀_eq_iff] using h s.pt (fun i ↦ s.ι ≫ restrict U P fun _ ↦ i) <| by
       simpa using (comp_d_eq_zero_iff U P _).1 (KernelFork.condition s)
 
 variable [CategoryWithHomology A]
 
-private lemma quasiIsoAt_cechAugmentation_zero_iff_isLimit :
+/-- The degree-zero augmentation computes cohomology exactly when it is a kernel. -/
+lemma quasiIsoAt_cechAugmentation_zero_iff_isLimit :
     QuasiIsoAt (cechAugmentation U hT P) 0 ↔
-      Nonempty (IsLimit (KernelFork.ofι (augmentation₀ U hT P) (augmentation₀_comp_d U hT P))) := by
+      Nonempty (IsLimit
+      (KernelFork.ofι (cechAugmentation₀ U hT P) (cechAugmentation₀_comp_d U hT P))) := by
   rw [CochainComplex.quasiIsoAt₀_iff]
   refine (ShortComplex.quasiIso_iff_isIso_liftCycles _ rfl rfl rfl).trans <|
     ((ShortComplex.cyclesIsKernel _).nonempty_isLimit_iff_isIso_lift
@@ -925,7 +950,8 @@ theorem quasiIso_cechAugmentation_of_hom {i₀ : ι} (f : T ⟶ U i₀) :
   -- the isomorphisms on either side are quasi-isomorphisms, as homotopy equivalences
   exact quasiIso_comp _ _ (hφ := (HomotopyEquiv.ofIso (singleIso U hT P)).quasiIso_hom)
     (hφ' := quasiIso_comp _ _ (hφ := hε)
-      (hφ' := (HomotopyEquiv.ofIso (unopAlternatingFaceMapComplexIso U P)).quasiIso_hom))
+      (hφ' := (HomotopyEquiv.ofIso
+        (alternatingCofaceMapComplexIsoUnop (cechCosimplicial U P)).symm).quasiIso_hom))
 
 section Map
 

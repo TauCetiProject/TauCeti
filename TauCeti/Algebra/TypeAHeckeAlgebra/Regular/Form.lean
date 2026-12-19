@@ -9,6 +9,8 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.CanonicalTrace
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 public import Mathlib.Analysis.InnerProductSpace.Defs
 
+import TauCeti.RingTheory.TraceFunctional.Star
+
 /-!
 # The positive regular form of the type-A Hecke algebra
 
@@ -75,11 +77,6 @@ theorem canonicalTrace_star_mul [Fintype W] (x y : TypeAHeckeAlgebra R q n) :
 theorem star_canonicalTrace_star_mul (x y : TypeAHeckeAlgebra R q n) :
     star (canonicalTrace cs (star y * x)) = canonicalTrace cs (star x * y) := by
   rw [← canonicalTrace_star, star_mul, star_star]
-
-/-- The adjoint of left multiplication is left multiplication by the involution. -/
-theorem canonicalTrace_star_mul_left (a x y : TypeAHeckeAlgebra R q n) :
-    canonicalTrace cs (star (a * x) * y) = canonicalTrace cs (star x * (star a * y)) := by
-  simp [star_mul, mul_assoc]
 
 /-- The adjoint of right multiplication is right multiplication by the involution. -/
 theorem canonicalTrace_star_mul_right (a x y : TypeAHeckeAlgebra R q n) :
@@ -165,7 +162,8 @@ theorem regularInnerProductCore_inner_T_mul_left [Finite W] (i : Fin (n - 1))
     (x y : TypeAHeckeAlgebra 𝕜 q n) :
     (regularInnerProductCore cs).inner (T q i * x) y =
       (regularInnerProductCore cs).inner x (T q i * y) := by
-  simp only [regularInnerProductCore_inner, canonicalTrace_star_mul_left, star_T]
+  simpa only [regularInnerProductCore_inner, LinearMap.traceSesqForm_apply, star_T] using
+    (canonicalTrace cs).traceSesqForm_mul_left (T q i) x y
 
 /-- Right multiplication by a simple generator is self-adjoint for the regular inner product. -/
 theorem regularInnerProductCore_inner_mul_T_left [Finite W] (i : Fin (n - 1))

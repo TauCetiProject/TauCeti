@@ -23,6 +23,9 @@ of an intertwining map out of a semisimple representation
 `IsSemisimpleModule.of_injective` and `IsSemisimpleModule.of_surjective` for the modules over the
 group algebra.
 
+A trivial representation is semisimple, in every characteristic
+(`Representation.isSemisimpleRepresentation_trivial`): every subspace is invariant.
+
 The dual of a finite-dimensional semisimple representation is semisimple
 (`Representation.isSemisimpleRepresentation_dual`): annihilators exchange the subrepresentations
 of `σ` and of `σ.dual` and carry complements to complements.
@@ -37,8 +40,9 @@ Every subrepresentation `S` of a semisimple representation has an equivariant pr
 A representation spanned by subrepresentations that carry semisimple representations is semisimple
 (`Representation.isSemisimpleRepresentation_of_iSup_eq_top`). This is Mathlib's statement for the
 modules over the group algebra, carried across the supremum by
-`Subrepresentation.mem_iSup_asSubmodule_iff`. Restriction along a surjective homomorphism does not
-change semisimplicity (`MonoidHom.isSemisimpleRepresentation_comp_surjective_iff`).
+`Subrepresentation.mem_iSup_asSubmodule_iff`. Restriction along a homomorphism `f` with
+`ρ ∘ f` and `ρ` having the same image, for instance a surjective one, does not change semisimplicity
+(`MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset`).
 
 ## Main results
 
@@ -48,14 +52,20 @@ change semisimplicity (`MonoidHom.isSemisimpleRepresentation_comp_surjective_iff
   a surjective intertwining map from a semisimple representation is semisimple.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
+* `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
+  preserves and reflects semisimplicity.
+* `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
+  every characteristic.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
   semisimple exactly when it is the sum of its irreducible subrepresentations.
 * `Subrepresentation.exists_equivariant_projection`: a subrepresentation of a semisimple
   representation has an equivariant projection onto it.
-* `MonoidHom.isSemisimpleRepresentation_comp_surjective_iff`: restriction along a surjective
-  homomorphism preserves and reflects semisimplicity.
+* `MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset` and
+  `MonoidHom.isSemisimpleRepresentation_comp_surjective_iff`: restriction along a homomorphism that
+  does not shrink the image of the representation, for instance a surjective one, preserves and
+  reflects semisimplicity.
 * `Representation.isSemisimpleRepresentation_of_iSup_eq_top`: a representation spanned by
   semisimple subrepresentations is semisimple.
 -/
@@ -92,6 +102,20 @@ theorem Representation.IntertwiningMap.isSemisimpleRepresentation_range
     f.range.toRepresentation.IsSemisimpleRepresentation :=
   (f.codRestrict f.range fun w ↦ ⟨w, rfl⟩).isSemisimpleRepresentation_of_surjective
     fun ⟨_, w, hw⟩ ↦ ⟨w, Subtype.ext ((f.codRestrict_apply_coe _ _ w).trans hw)⟩
+
+/-- An equivalence of representations preserves and reflects semisimplicity. -/
+theorem Representation.Equiv.isSemisimpleRepresentation_iff {σ : Representation k G V}
+    (e : σ.Equiv ρ) : σ.IsSemisimpleRepresentation ↔ ρ.IsSemisimpleRepresentation :=
+  ⟨fun _ ↦ e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.surjective,
+    fun _ ↦ e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.symm.surjective⟩
+
+/-- **Trivial representations are semisimple**, over every field: every subspace is invariant, so
+a complementary subspace is an invariant complement. -/
+instance Representation.isSemisimpleRepresentation_trivial :
+    (Representation.trivial k G V).IsSemisimpleRepresentation where
+  exists_isCompl U := by
+    obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
+    exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
 
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
 subrepresentation `S` of `σ.dual` is the annihilator of its coannihilator `S°`, a subrepresentation
@@ -162,6 +186,16 @@ theorem exists_equivariant_projection [ρ.IsSemisimpleRepresentation] (S : Subre
 
 end Subrepresentation
 
+/-- **Semisimplicity depends only on the image of the representation.** If every operator `ρ y`
+is some `ρ (f x)`, then `ρ.comp f` is semisimple if and only if `ρ` is: the two representations have
+the same invariant subspaces. -/
+theorem MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset {H K : Type*} [Monoid H]
+    [Monoid K] (f : H →* K) (ρ : Representation k K W)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) :
+    Representation.IsSemisimpleRepresentation (ρ.comp f) ↔
+      Representation.IsSemisimpleRepresentation ρ :=
+  OrderIso.complementedLattice_iff (f.resSubrepresentationOrderIso ρ hf)
+
 /-- **Restriction along a surjective homomorphism preserves and reflects semisimplicity.** For
 surjective `f`, the representation `ρ.comp f` is semisimple if and only if `ρ` is. -/
 @[simp]
@@ -169,7 +203,7 @@ theorem MonoidHom.isSemisimpleRepresentation_comp_surjective_iff {H K : Type*} [
     [Monoid K] (f : H →* K) (hf : Function.Surjective f) (ρ : Representation k K W) :
     Representation.IsSemisimpleRepresentation (ρ.comp f) ↔
       Representation.IsSemisimpleRepresentation ρ :=
-  OrderIso.complementedLattice_iff (f.resSubrepresentationOrderIso hf ρ)
+  f.isSemisimpleRepresentation_comp_iff_of_range_subset ρ (hf.range_comp ρ).ge
 
 /-- **Semisimplicity from a spanning family.** A representation spanned by a family of
 subrepresentations, each of which carries a semisimple representation, is semisimple. -/

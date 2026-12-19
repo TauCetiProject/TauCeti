@@ -22,8 +22,10 @@ Killing form (`TauCeti.IsLieConjugation.killingForm_realForm`), so
 Hermitian Killing form of `τ`.
 
 This is the construction of the Cartan involution of a real form from a compact real form
-commuting with it. The existence of such a `τ` for an arbitrary real form, by conjugating a given
-compact real form by an inner automorphism, is not proved here.
+commuting with it. Such a `τ` exists for every conjugation of a complex Lie algebra with
+nondegenerate Killing form, by conjugating a given compact conjugation by an automorphism
+(`TauCeti.IsLieConjugation.exists_isCompactConjugation_commute` in
+`TauCeti.Algebra.Lie.CompactRealForm.Commute`).
 
 ## Main declarations
 

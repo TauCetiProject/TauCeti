@@ -276,6 +276,17 @@ theorem continuousOn_pretrivialization_coordChange :
       pretrivialization_apply_mk T.property.2,
     hcv, Pi.smul_apply']
 
+/-- Over the overlap of the base sets of two kernel charts, the transition between them is
+multiplication by the coordinate in the second chart of the point with coordinate `1` in the
+first. -/
+theorem pretrivialization_coordChange_apply
+    (hT : T ∈ (pretrivialization D₂ q).baseSet ∩ (pretrivialization D₃ q₃).baseSet) (v : 𝕜) :
+    (pretrivialization D₃ q₃ ⟨T, (pretrivialization D₂ q).symm T v⟩).2 =
+      v * (pretrivialization D₃ q₃ ⟨T, (pretrivialization D₂ q).symm T 1⟩).2 := by
+  simp only [pretrivialization_symm_apply hT.1, pretrivialization_apply_mk hT.2]
+  conv_lhs => rw [← mul_one v, ← smul_eq_mul, map_smul, map_smul]
+  rw [smul_eq_mul]
+
 /-- The transition between two kernel charts is multiplication by a continuous scalar on the
 overlap of their base sets. -/
 private theorem exists_continuousOn_coordChange :
@@ -286,10 +297,8 @@ private theorem exists_continuousOn_coordChange :
   refine ⟨fun T ↦ (pretrivialization D₃ q₃ ⟨T, (pretrivialization D₂ q).symm T 1⟩).2 •
     ContinuousLinearMap.id 𝕜 𝕜, continuousOn_pretrivialization_coordChange.smul continuousOn_const,
     fun T hT v ↦ ?_⟩
-  simp only [smul_apply, ContinuousLinearMap.id_apply,
-    pretrivialization_symm_apply hT.1, pretrivialization_apply_mk hT.2]
-  conv_rhs => rw [← mul_one v, ← smul_eq_mul, map_smul, map_smul]
-  rw [smul_eq_mul, smul_eq_mul, mul_comm]
+  rw [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_comm]
+  exact (pretrivialization_coordChange_apply hT v).symm
 
 variable (𝕜 E F) [CompleteSpace F]
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Congr
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
-public import TauCeti.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 
 /-!
 # Transporting relative diffeomorphism groups
@@ -93,8 +93,7 @@ theorem map_fixingSubgroup_diffCongr (e : M ≃ₘ^n⟮I, J⟯ N) (s : Set M) :
         _ = e.symm (ψ (e x)) :=
           congrArg (fun y => e.symm (ψ y)) (e.toEquiv.symm_symm_apply x)
         _ = x := by simpa using congrArg e.symm hfix
-    · ext y
-      simp [diffCongr_apply_apply]
+    · simp
 
 /-- Conjugation by `e` maps the subgroup fixing `s` pointwise onto the subgroup fixing a named
 target `t` pointwise, when `t` is the image of `s`. -/

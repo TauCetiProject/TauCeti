@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.Algebra.Homology.ShortComplex.Injective
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Injective
@@ -113,11 +114,13 @@ abbrev cechInjectiveCokernelSequence (F : Sheaf J AddCommGrpCat.{v}) :
       (cechComplexFunctor U)).zero
 
 /-- A morphism `F ⟶ G` induces a morphism of the sequences of Čech complexes of the chosen
-injective cokernel sequences, through `TauCeti.injectiveCokernelSequenceMap`. -/
+injective cokernel sequences, through
+`CategoryTheory.ShortComplex.ShortExact.homOfInjective`. -/
 def cechInjectiveCokernelSequenceMap {F G : Sheaf J AddCommGrpCat.{v}} (f : F ⟶ G) :
     cechInjectiveCokernelSequence U F ⟶ cechInjectiveCokernelSequence U G :=
   (sheafToPresheaf J AddCommGrpCat.{v} ⋙ cechComplexFunctor U).mapShortComplex.map
-    (injectiveCokernelSequenceMap f)
+    ((injectiveCokernelSequence_shortExact F).homOfInjective
+      (T := injectiveCokernelSequence G) f)
 
 /-- On the first term, the map of Čech sequences is induced by the original morphism. -/
 @[simp]
@@ -129,14 +132,18 @@ theorem cechInjectiveCokernelSequenceMap_τ₁ {F G : Sheaf J AddCommGrpCat.{v}}
 @[simp]
 theorem cechInjectiveCokernelSequenceMap_τ₂ {F G : Sheaf J AddCommGrpCat.{v}} (f : F ⟶ G) :
     (cechInjectiveCokernelSequenceMap U f).τ₂ =
-      (cechComplexFunctor U).map (injectiveCokernelSequenceMap f).τ₂.hom :=
+      (cechComplexFunctor U).map
+        ((injectiveCokernelSequence_shortExact F).homOfInjective
+          (T := injectiveCokernelSequence G) f).τ₂.hom :=
   (rfl)
 
 /-- On the quotient term, the map of Čech sequences is induced by the chosen quotient map. -/
 @[simp]
 theorem cechInjectiveCokernelSequenceMap_τ₃ {F G : Sheaf J AddCommGrpCat.{v}} (f : F ⟶ G) :
     (cechInjectiveCokernelSequenceMap U f).τ₃ =
-      (cechComplexFunctor U).map (injectiveCokernelSequenceMap f).τ₃.hom :=
+      (cechComplexFunctor U).map
+        ((injectiveCokernelSequence_shortExact F).homOfInjective
+          (T := injectiveCokernelSequence G) f).τ₃.hom :=
   (rfl)
 
 /-- The sequence of Čech complexes of the chosen injective cokernel sequence is left exact: it is
@@ -329,7 +336,8 @@ private lemma cechIsoAux_naturality (n : ℕ) :
     rw [← cancel_epi ((cechSeq_shortExact hF).δ n (n + 1) rfl)]
     -- `f` extends to a morphism of the chosen injective cokernel sequences, with last component `g`
     let g : cokernel (Injective.ι F) ⟶ cokernel (Injective.ι G) :=
-      (injectiveCokernelSequenceMap f).τ₃
+      ((injectiveCokernelSequence_shortExact F).homOfInjective
+        (T := injectiveCokernelSequence G) f).τ₃
     have hδC : (cechSeq_shortExact hF).δ n (n + 1) rfl ≫
         HomologicalComplex.homologyMap ((cechComplexFunctor U).map f.hom) (n + 1) =
           HomologicalComplex.homologyMap ((cechComplexFunctor U).map g.hom) n ≫
@@ -349,8 +357,9 @@ private lemma cechIsoAux_naturality (n : ℕ) :
         Function.comp_apply]
       have h := _root_.CategoryTheory.Sheaf.H.δ_naturality n (n + 1) rfl
         (injectiveCokernelSequence_shortExact F) (injectiveCokernelSequence_shortExact G)
-        (injectiveCokernelSequenceMap f) x
-      rwa [injectiveCokernelSequenceMap_τ₁] at h
+        ((injectiveCokernelSequence_shortExact F).homOfInjective
+          (T := injectiveCokernelSequence G) f) x
+      rwa [ShortComplex.ShortExact.homOfInjective_τ₁] at h
     rw [reassoc_of% hδC, δ_comp_cechIsoAux_hom,
       reassoc_of% (ih (isLerayProd_cokernel hF) (isLerayProd_cokernel hG) g), hδH,
       ← δ_comp_cechIsoAux_hom_assoc]

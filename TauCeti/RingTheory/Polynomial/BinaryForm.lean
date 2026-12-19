@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 
 import TauCeti.RingTheory.Polynomial.Radical
 
@@ -59,7 +59,7 @@ theorem IsHomogeneous.exists_dvd_isHomogeneous_not_sq_dvd {F : MvPolynomial (Fin
       ∀ a b : L, (a, b) ≠ (0, 0) → ¬(C a * X 0 + C b * X 1) ^ 2 ∣ G.map (Int.castRingHom L) := by
   set f : ℤ[X] := MvPolynomial.aeval ![Polynomial.X, 1] F
   set φ := Int.castRingHom L
-  have hfd : f.natDegree ≤ d := hF.natDegree_aeval_le fun i ↦ by fin_cases i <;> simp
+  have hfd : f.natDegree ≤ d := hF.natDegree_aeval_X_one_le
   have hFf : f.homogenize d = F := homogenize_eq_of_isHomogeneous hF rfl
   -- The radical `g` of `f` in `ℤ[X]` divides `f`, and is separable over `ℚ`, hence over `L`.
   set g : ℤ[X] := radical f
@@ -68,13 +68,10 @@ theorem IsHomogeneous.exists_dvd_isHomogeneous_not_sq_dvd {F : MvPolynomial (Fin
     simpa only [g, φ, algebraMap_int_eq] using separable_map_radical f ℚ L
   have hdeg : (g.map φ).natDegree = g.natDegree :=
     natDegree_map_eq_of_injective (RingHom.injective_int φ) g
-  -- `f` and `g` have the same roots in `L`: for `f ≠ 0`, as `g ∣ f ∣ g ^ n`, and for `f = 0`,
-  -- as `g = 1` and `roots 0 = 0`.
-  have hroots : (g.map φ).roots.toFinset = (f.map φ).roots.toFinset :=
-    roots_toFinset_map_radical f φ
+  -- `f` has exactly `deg g` distinct roots in `L`.
   have hcard : g.natDegree = ((f.map φ).roots.toFinset).card := by
-    rw [← hroots, Multiset.toFinset_card_of_nodup (nodup_roots hsep),
-      IsAlgClosed.card_roots_eq_natDegree, hdeg]
+    simpa only [g, φ, algebraMap_int_eq] using
+      (card_roots_toFinset_map_eq_natDegree_radical f ℚ L (IsAlgClosed.splits _)).symm
   refine ⟨g.homogenize g.natDegree, ?_, hcard ▸ isHomogeneous_homogenize g, fun a b _ ↦ ?_⟩
   · rw [← hFf, homogenize_eq_X_pow_mul_homogenize_natDegree hfd]
     exact (homogenize_dvd hgf).mul_left _

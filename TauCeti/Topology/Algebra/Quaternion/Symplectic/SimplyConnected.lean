@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Quaternion.Symplectic.FirstColumn
 public import TauCeti.Topology.Homotopy.SerreFibration.Connected
 public import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
@@ -95,7 +95,8 @@ instance instSimplyConnectedSpaceUnitaryMatrixQuaternion
     {ι : Type*} [Fintype ι] [DecidableEq ι] :
     SimplyConnectedSpace (unitary (Matrix ι ι ℍ)) := by
   have : PathConnectedSpace (unitary (Matrix ι ι ℍ)) :=
-    (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (1 : unitary (Matrix ι ι ℍ))).2
+    (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0)
+      (1 : unitary (Matrix ι ι ℍ))).2
       (subsingleton_homotopyGroup_unitary_matrix_quaternion (by simp) 1)
   have : Subsingleton (π_ 1 (unitary (Matrix ι ι ℍ)) 1) :=
     subsingleton_homotopyGroup_unitary_matrix_quaternion (by simp) 1

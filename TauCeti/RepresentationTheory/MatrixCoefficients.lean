@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Matrix
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 -- `Representation.tensorPower` occurs in the statements below.
 public import TauCeti.RepresentationTheory.Tensor.Power
+-- `PiTensorProduct.toMatrix_map` computes the entries of a tensor power.
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
 # Matrix coefficients of a representation
@@ -94,7 +96,7 @@ theorem toMatrix_mem_of_toMatrix_mem_of_surjective (A : Subalgebra k (G → k))
         (congr_fun (LinearMap.toMatrix_mulVec_repr b b (ρ g) w) p).symm
     rw [LinearMap.toMatrix_apply, hfg]
     conv_lhs => rw [← b.sum_repr (ρ g w)]
-    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
+    simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul, hexp]
     refine Finset.sum_congr rfl fun p _ => ?_
     rw [Finset.sum_mul]
@@ -121,10 +123,8 @@ theorem toMatrix_tensorPower {ι : Type w} [Fintype ι] [DecidableEq ι] (b : Mo
     LinearMap.toMatrix (Basis.piTensorProduct fun _ : Fin d => b)
         (Basis.piTensorProduct fun _ : Fin d => b) (ρ.tensorPower d g) i j
       = ∏ l : Fin d, LinearMap.toMatrix b b (ρ g) (i l) (j l) := by
-  rw [LinearMap.toMatrix_apply, Basis.piTensorProduct_apply,
-    _root_.Representation.tensorPower_apply, PiTensorProduct.map_tprod,
-    Basis.piTensorProduct_repr_tprod_apply]
-  simp [LinearMap.toMatrix_apply]
+  rw [_root_.Representation.tensorPower_apply, PiTensorProduct.toMatrix_map,
+    Matrix.kroneckerPi_apply]
 
 /-- **The matrix coefficients of a tensor power stay inside any subalgebra of functions**
 containing those of the representation. -/

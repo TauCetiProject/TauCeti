@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Delta
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
@@ -40,7 +44,8 @@ equals the closure in `B^s_{p,∞}` of any higher-regularity space `B^{s'}_{p,q}
 (`TauCeti.BesovSpace.littleBesov_eq_closure_range_inclusionOfLT`). At `p = ∞` the `L^∞` closure of
 the Schwartz functions consists of the classes of the continuous functions vanishing at infinity,
 and the second condition is not automatic: the constant function `1` has `Δⱼ 1 = 0` for `j ≥ 1`,
-but its block `Δ₀ 1 = 1` does not vanish at infinity.
+but its block `Δ₀ 1 = 1` does not vanish at infinity, so `1 ∉ c^s` in positive dimension
+(`TauCeti.BesovSpace.one_notMem_littleBesov`).
 
 Because `b^s_{p,∞}` is the closure of compactly supported smooth functions for *all* `1 ≤ p ≤ ∞`
 (including `p = ∞`), any continuous semilinear operator between spaces `B^s_{p,∞}` (possibly over
@@ -56,8 +61,9 @@ particular, across the full range `1 ≤ p ≤ ∞`:
   (`TauCeti.BesovSpace.littleBesovBumpEquiv`), and is preserved by dyadic partial sums
   (`TauCeti.BesovSpace.partialSumCLM_mem_littleBesov_of_mem`), the Besov and Bernstein inclusions,
   fiberwise continuous linear maps (`TauCeti.BesovSpace.postcomp_mem_littleBesov`,
-  `TauCeti.BesovSpace.littleBesovPostcompEquiv`), Fourier multipliers and Bessel-potential lifting
-  (`TauCeti.BesovSpace.fourierMultiplierCLM_mem_littleBesov`,
+  `TauCeti.BesovSpace.littleBesovPostcompEquiv`) and conjugate-linear maps such as complex
+  conjugation (`TemperedDistribution.MemLittleBesov.conjPostcompCLM`), Fourier multipliers and
+  Bessel-potential lifting (`TauCeti.BesovSpace.fourierMultiplierCLM_mem_littleBesov`,
   `TauCeti.BesovSpace.littleBesovBesselPotentialEquiv`), and multiplication by smooth functions of
   temperate growth with bounded derivatives up to order `⌊|s|⌋₊ + 1`
   (`TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov`);
@@ -79,6 +85,9 @@ particular, across the full range `1 ≤ p ≤ ∞`:
   `BesselPotentialSpace.toBesovSpace_mem_littleBesov`, and
   `TauCeti.BesovSpace.littleBesov_eq_closure_range_inclusionOfLT`: characterizations by blocks,
   dyadic partial sums, Sobolev embeddings, and higher-regularity Besov closures.
+* `TauCeti.BesovSpace.le_norm_sub_of_frequently_le`: if the weighted blocks of `u` are at least
+  `c` infinitely often, `u` is at distance at least `c` from every element whose weighted blocks
+  vanish at high frequency, in particular from `b^s_{p,∞}`.
 * `TauCeti.BesovSpace.mem_littleBesov_of_toDistr_eq`: an `Lᵖ` limit of Schwartz functions whose
   blocks vanish from some index on lies in `b^s_{p,∞}`.
 * `TauCeti.BesovSpace.block_mem_closure_of_mem_closure_range_toBesovSpaceCLM` and
@@ -100,6 +109,7 @@ particular, across the full range `1 ≤ p ≤ ∞`:
 * `TemperedDistribution.memLittleBesov_delta_zero_iff`, `TauCeti.BesovSpace.littleBesov_ne_top`,
   and `SchwartzMap.not_denseRange_toBesovSpaceCLM_top`: critical non-membership of `δ₀`, properness
   of `b^s_{p,∞}`, and non-density of `𝓢(E, F)` in `B^s_{p,∞}(E, F)`.
+* `TauCeti.BesovSpace.one_notMem_littleBesov`: the constant `1` lies in `𝒞^s` but not in `c^s`.
 
 ## References
 
@@ -194,6 +204,18 @@ theorem tendsto_rpow_mul_norm_block_of_mem_littleBesov {u : BesovSpace F φ s p 
   rintro _ ⟨f, rfl⟩
   simpa only [Set.mem_ofPred_eq, block_toBesovSpaceCLM] using
     tendsto_rpow_mul_norm_block ENNReal.one_ne_top (SchwartzMap.toBesovSpaceCLM F φ s p 1 f)
+
+/-- **Weighted blocks that do not vanish keep a fixed distance from those that do.** If the
+weighted blocks `2^{js} ‖Δⱼ v‖_p` of `v ∈ B^s_{p,q}` vanish at high frequency and those of `u` are
+at least `c` for infinitely many `j`, then `‖u - v‖ ≥ c`. In `B^s_{p,∞}` this bounds from below the
+distance from `u` to the little Besov space `b^s_{p,∞}`
+(`TauCeti.BesovSpace.tendsto_rpow_mul_norm_block_of_mem_littleBesov`). -/
+theorem le_norm_sub_of_frequently_le {q : ℝ≥0∞} [Fact (1 ≤ q)] {u v : BesovSpace F φ s p q}
+    {c : ℝ} (hu : ∃ᶠ j : ℕ in atTop, c ≤ 2 ^ (s * j) * ‖u.block j‖)
+    (hv : Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖v.block j‖) atTop (𝓝 0)) : c ≤ ‖u - v‖ := by
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  obtain ⟨j, hcj, hvj⟩ := (hu.and_eventually (hv.eventually (gt_mem_nhds hε))).exists
+  linarith [rpow_mul_norm_block_le_norm_sub_add u v j]
 
 /-- **The blocks of a limit of Schwartz functions in `B^s_{p,q}` are limits of Schwartz functions
 in `Lᵖ`.** -/
@@ -669,14 +691,14 @@ theorem littleBesovBesselPotentialEquiv_symm (t : ℝ) {s' : ℝ} (hs : s' = s -
   ContinuousLinearEquiv.ext <| funext fun _ ↦
     Subtype.ext <| by simp [littleBesovBesselPotentialEquiv]
 
-/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` of
-temperate growth with bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into
-itself for every `1 ≤ p ≤ ∞`. -/
-theorem smulLeftCLM_mem_littleBesov {g : E → ℂ} (hg : g.HasTemperateGrowth)
+/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` with
+bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into itself for every
+`1 ≤ p ≤ ∞`. -/
+theorem smulLeftCLM_mem_littleBesov {g : E → ℂ}
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)
     {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
-    smulLeftCLM F φ s p ∞ g hg hbd u ∈ littleBesov F φ s p :=
-  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hg hbd) (fun f ↦ by simp) hu
+    smulLeftCLM F φ s p ∞ g hbd u ∈ littleBesov F φ s p :=
+  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hbd) (fun f ↦ by simp) hu
 
 end Invariance
 
@@ -773,6 +795,12 @@ theorem MemLittleBesov.sub {u v : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
     (hv : v.MemLittleBesov φ s p) : (u - v).MemLittleBesov φ s p := by
   simpa [sub_eq_add_neg] using hu.add hv.neg
 
+/-- A finite sum of tempered distributions in `b^s_{p,∞}(E, F)` lies in `b^s_{p,∞}(E, F)`. -/
+theorem MemLittleBesov.sum {ι : Type*} {t : Finset ι} {g : ι → 𝓢'(E, F)}
+    (hg : ∀ i ∈ t, (g i).MemLittleBesov φ s p) : (∑ i ∈ t, g i).MemLittleBesov φ s p :=
+  Finset.sum_induction g (MemLittleBesov φ s p) (fun _ _ ↦ MemLittleBesov.add) MemLittleBesov.zero
+    hg
+
 /-- Every dyadic partial sum `∑_{j < N} Δⱼ u` of `u ∈ b^s_{p,∞}(E, F)` (`1 ≤ p ≤ ∞`) lies in
 `b^s_{p,∞}(E, F)`. -/
 theorem MemLittleBesov.sum_littlewoodPaleyBlock {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
@@ -812,6 +840,47 @@ theorem MemLittleBesov.postcomp {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
   exact ⟨_, TauCeti.BesovSpace.postcomp_mem_littleBesov L hv,
     TauCeti.BesovSpace.toDistr_postcomp L v⟩
 
+/-- **Little Besov regularity is tested on coordinates.** For a basis `(e_j)` of a
+finite-dimensional `F` with coordinate functionals `(c_j)`, a tempered distribution `u` with values
+in `F` lies in `b^s_{p,∞}(E, F)` exactly when each coordinate `ψ ↦ c_j (u ψ)` lies in
+`b^s_{p,∞}(E, ℂ)`. -/
+theorem memLittleBesov_iff_forall_postcomp_coord [FiniteDimensional ℂ F] {ι : Type*}
+    (b : Module.Basis ι ℂ F) {u : 𝓢'(E, F)} :
+    u.MemLittleBesov φ s p ↔
+      ∀ j, MemLittleBesov φ s p
+        (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (b.coord j).toContinuousLinearMap u) := by
+  refine ⟨fun hu j ↦ hu.postcomp _, fun h ↦ ?_⟩
+  have := FiniteDimensional.fintypeBasisIndex b
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u]
+  exact MemLittleBesov.sum fun j _ ↦ (h j).postcomp _
+
+/-- Applying a continuous conjugate-linear map `L : F →L⋆[ℂ] G`, for instance complex conjugation,
+to the values of a distribution in `b^s_{p,∞}(E, F)` produces a distribution in `b^s_{p,∞}(E, G)`:
+its blocks are the `Lᵖ` functions `L ∘ Δⱼ u`, which are `Lᵖ` limits of the Schwartz functions
+`L ∘ f`. -/
+theorem MemLittleBesov.conjPostcompCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
+    (L : F →L⋆[ℂ] G) : (conjPostcompCLM L u).MemLittleBesov φ s p := by
+  obtain ⟨f, hf, hdecay, hclos⟩ := memLittleBesov_iff.1 hu
+  -- `L` is real-linear, so it maps the Schwartz functions to Schwartz functions.
+  let Lℝ : F →L[ℝ] G := (L : F →+ G).toRealLinearMap L.continuous
+  have hS (g : 𝓢(E, F)) : L.compLp (g.toLp p) = (SchwartzMap.postcompCLM Lℝ g).toLp p := by
+    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    refine Lp.ext ?_
+    filter_upwards [L.coeFn_compLp (g.toLp p), g.coeFn_toLp hp0,
+      (SchwartzMap.postcompCLM Lℝ g).coeFn_toLp hp0] with x h₁ h₂ h₃
+    simp [h₁, h₂, h₃, Lℝ]
+  -- `L.compLpL` is `L.compLp`, bundled as a continuous map on `Lᵖ`.
+  refine memLittleBesov_iff.2 ⟨fun j ↦ L.compLp (f j), fun j ↦ ?_,
+    squeeze_zero (fun j ↦ by positivity) (fun j ↦ ?_) (by simpa using hdecay.const_mul ‖L‖),
+    fun j ↦ map_mem_closure (L.compLpL p volume).continuous (hclos j) ?_⟩
+  · rw [littlewoodPaleyBlock_conjPostcompCLM, hf j]
+    exact conjPostcompCLM_toTemperedDistribution_eq L (f j)
+  · rw [mul_left_comm]
+    gcongr
+    exact L.norm_compLp_le (f j)
+  · rintro _ ⟨g, rfl⟩
+    exact ⟨_, (hS g).symm⟩
+
 open scoped ContDiff in
 /-- **Unbundled Fourier multiplier theorem on `MemLittleBesov`.** -/
 theorem MemLittleBesov.fourierMultiplierCLM {g : E → ℂ} {m : ℝ} (hg : ContDiff ℝ ∞ g)
@@ -839,12 +908,11 @@ theorem memLittleBesov_besselPotential_iff {u : 𝓢'(E, F)} {t : ℝ} :
 
 /-- **Unbundled smooth multiplier theorem on `MemLittleBesov`.** -/
 theorem MemLittleBesov.smulLeftCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p) {g : E → ℂ}
-    (hg : g.HasTemperateGrowth)
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C) :
     (TemperedDistribution.smulLeftCLM F g u).MemLittleBesov φ s p := by
   obtain ⟨v, hv, rfl⟩ := hu
-  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hg hbd hv,
-    TauCeti.BesovSpace.toDistr_smulLeftCLM hg hbd v⟩
+  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hbd hv,
+    TauCeti.BesovSpace.toDistr_smulLeftCLM hbd v⟩
 
 /-- **For `1 ≤ p < ∞`, `H^{s,p}(E, F) ⊆ b^s_{p,∞}(E, F)` on tempered distributions.** -/
 theorem MemSobolev.memLittleBesov (hp : p ≠ ∞) {u : 𝓢'(E, F)} (hu : u.MemSobolev s p)
@@ -866,6 +934,14 @@ fine index `q` (including `q = ∞`), `B^s_{p,q} ⊆ b^{s'}_{p,∞}`. -/
 theorem MemBesov.memLittleBesov_of_lt (hp : p ≠ ∞) {u : 𝓢'(E, F)} {s' : ℝ} {q : ℝ≥0∞}
     (hu : u.MemBesov φ s p q) (hs : s' < s) : u.MemLittleBesov φ s' p :=
   (hu.of_lt hs one_ne_zero).memLittleBesov_of_ne_top hp ENNReal.one_ne_top
+
+/-- **`B^s_{p,q} ⊆ c^{s - d/p}` for `p, q < ∞`.** For `1 ≤ p < ∞`, every `B^s_{p,q}` with
+`q < ∞` lies in the little Hölder–Zygmund space `b^{s - d/p}_{∞,∞}`, where `d = dim E`: it lies in
+`b^s_{p,∞}`, which the Bernstein embedding sends into `b^{s - d/p}_{∞,∞}`. -/
+theorem MemBesov.memLittleBesov_top (hp : p ≠ ∞) {u : 𝓢'(E, F)} {q : ℝ≥0∞}
+    (hu : u.MemBesov φ s p q) (hq : q ≠ ∞) :
+    u.MemLittleBesov φ (s - Module.finrank ℝ E * p.toReal⁻¹) ∞ := by
+  simpa using (hu.memLittleBesov_of_ne_top hp hq).mono_exponent le_top
 
 end Predicate
 
@@ -935,6 +1011,18 @@ theorem TemperedDistribution.memLittleBesov_delta_zero_iff [Nontrivial E]
         littlewoodPaleyBlock_delta_zero_eq_toLp φ j p]
 
 namespace TauCeti.BesovSpace
+
+/-- **The constant `1` does not lie in the little Hölder–Zygmund space `c^s`** in positive
+dimension, for every `s : ℝ`, although it lies in `𝒞^s` and its weighted blocks vanish from `j = 1`
+on: its zeroth block `1 ∈ L^∞` does not vanish at infinity, so it is not an `L^∞` limit of
+Schwartz functions. -/
+theorem one_notMem_littleBesov [Nontrivial E] (φ : ContDiffBump (0 : E)) (s : ℝ) :
+    (1 : BesovSpace ℂ φ s ∞ ∞) ∉ littleBesov ℂ φ s ∞ := by
+  intro h
+  have h0 := (mem_littleBesov_iff.1 h).2 0
+  rw [block_one_zero, ← BoundedContinuousFunction.toLpTop_one volume (𝕜 := ℂ),
+    BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff] at h0
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h0)
 
 /-- **The little Besov space is a proper subspace of `B^s_{p,∞}(E, F)`** for every smoothness order
 `s : ℝ` and every `1 ≤ p ≤ ∞` whenever `E` and `F` are nontrivial. -/

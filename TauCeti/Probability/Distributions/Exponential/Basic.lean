@@ -14,6 +14,7 @@ public import Mathlib.Probability.ConditionalProbability
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.CharFun
+import TauCeti.Probability.Moments.Basic
 -- Non-public: the finite-extrema CDF formulas are used only inside proofs.
 import TauCeti.Probability.Distributions.Relations
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -44,7 +45,7 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
   integrability and integration against the exponential law, transferred to the real density;
 * `ae_pos_of_hasLaw_expMeasure`, `pos_of_hasLaw_expMeasure` — an exponential random variable is
   almost surely positive, and on a probability space its rate is positive;
-* `integrable_pow_expMeasure` — every moment is integrable, for `0 < r`;
+* `integrable_pow_expMeasure` — every moment is integrable (for `r ≤ 0` the measure is zero);
 * `integral_pow_expMeasure` — the `n`-th moment, `n ! / r ^ n`, for `0 < r`;
 * `integrable_rpow_expMeasure_iff`, `integral_rpow_expMeasure` — the exact real-power moment
   threshold `-1 < q` and formula `Gamma (1 + q) / r ^ q`, for `0 < r`;
@@ -69,13 +70,16 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `memoryless_expMeasure` — the conditional tail is unchanged by elapsed time;
 * `map_sub_cond_expMeasure` — conditional on exceeding a nonnegative threshold, the excess
   has the original exponential law;
+* `setLIntegral_Ioi_comp_sub_expMeasure` — the same statement for integrals of functions of the
+  excess;
 * `map_min_expMeasure` — the minimum map sends a product of exponential laws to the exponential
   law whose rate is the sum of the rates;
 * `hasLaw_min_expMeasure_of_indepFun` — minimum of independent exponentials;
 * `hasLaw_min_iid_expMeasure` — minimum of `d` i.i.d. exponentials of rate `r` is exponential of
   rate `d * r`.
 * `nnrealExpMeasure`, `hasLaw_nnrealExpMeasure_iff` — the exponential measure transported to `ℝ≥0`
-  and its law equivalence with `expMeasure`.
+  and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`;
+  `nnrealExpMeasure_setOf_lt` — its tail probabilities.
 
 ## References
 
@@ -244,10 +248,13 @@ theorem integral_rpow_expMeasure (hr : 0 < r) {q : ℝ} (hq : -1 < q) :
 
 /-- **Every moment of the exponential law is integrable.** This is not implied by the moment
 formula below: Lean's integral is defined for non-integrable functions too, so an integral equality
-alone says nothing about finiteness. -/
+alone says nothing about finiteness. For a nonpositive rate the totalized measure is zero. -/
 @[simp]
-theorem integrable_pow_expMeasure (hr : 0 < r) (n : ℕ) :
+theorem integrable_pow_expMeasure (n : ℕ) :
     Integrable (fun x => x ^ n) (expMeasure r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [expMeasure_of_nonpos hr]
+    exact integrable_zero_measure
   rw [expMeasure]
   exact integrable_pow_gammaMeasure one_pos hr n
 
@@ -360,29 +367,16 @@ theorem mgf_id_expMeasure (hr : 0 < r) (ht : t < r) :
 @[simp]
 theorem integrable_exp_mul_sub_expMeasure_iff (hr : 0 < r) (t c : ℝ) :
     Integrable (fun x : ℝ => exp (t * (x - c))) (expMeasure r) ↔ t < r := by
-  have hfun : (fun x : ℝ => exp (t * (x - c))) =
-      fun x => exp (-(t * c)) * exp (t * x) := by
-    funext x
-    rw [← exp_add]
-    congr 1
-    ring
-  rw [hfun, integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (exp_ne_zero _)),
-    integrable_exp_mul_expMeasure_iff hr]
+  rw [integrable_exp_mul_sub_const_iff, integrable_exp_mul_expMeasure_iff hr]
 
 /-- The MGF of a shifted positive-rate exponential law, on its integrability domain. -/
 @[simp]
 theorem mgf_sub_const_expMeasure (hr : 0 < r) (ht : t < r) (c : ℝ) :
     mgf (fun x : ℝ => x - c) (expMeasure r) t =
       exp (-(t * c)) * (r / (r - t)) := by
-  calc
-    mgf (fun x : ℝ => x - c) (expMeasure r) t =
-        mgf id (expMeasure r) t * exp (t * (-c)) := by
-      simpa only [sub_eq_add_neg, id_eq] using
-        (mgf_add_const (X := id) (μ := expMeasure r) (t := t) (-c))
-    _ = exp (-(t * c)) * (r / (r - t)) := by
-      rw [mgf_id_expMeasure hr ht]
-      simp only [mul_neg]
-      ring
+  have h : mgf (fun x : ℝ => x - c) (expMeasure r) t =
+      exp (-(t * c)) * mgf id (expMeasure r) t := mgf_sub_const c
+  rw [h, mgf_id_expMeasure hr ht]
 
 /-- The cumulant-generating function of an exponential law with positive rate. -/
 @[simp]
@@ -480,6 +474,26 @@ theorem map_sub_cond_expMeasure (hr : 0 < r) (hs : 0 ≤ s) :
       linarith
     rw [measureReal_def, cond_apply measurableSet_Ioi, hinter]
     simp [cdf_expMeasure_eq hr, hx]
+
+/-- The integral form of memorylessness: integrating a function of the excess over a
+nonnegative threshold on the event of exceeding it gives the probability of that event times
+the integral of the function under the original exponential law. -/
+theorem setLIntegral_Ioi_comp_sub_expMeasure (hs : 0 ≤ s) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi s, g (x - s) ∂expMeasure r = expMeasure r (Ioi s) * ∫⁻ x, g x ∂expMeasure r := by
+  -- For a nonpositive rate the law is zero.
+  rcases le_or_gt r 0 with hr | hr
+  · simp [expMeasure_of_nonpos hr]
+  have := isProbabilityMeasure_expMeasure hr
+  have htail : expMeasure r (Ioi s) ≠ 0 := by
+    rw [measure_Ioi_expMeasure hr, ite_eq_left hs]
+    exact (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
+  -- Conditional on `Ioi s`, the excess `x - s` has the law `expMeasure r`.
+  have hcond : ∫⁻ x, g x ∂expMeasure r =
+      (expMeasure r (Ioi s))⁻¹ * ∫⁻ x in Ioi s, g (x - s) ∂expMeasure r := by
+    conv_lhs => rw [← map_sub_cond_expMeasure hr hs]
+    rw [(measurableEmbedding_subRight s).lintegral_map, ProbabilityTheory.cond,
+      lintegral_smul_measure, smul_eq_mul]
+  rw [hcond, ← mul_assoc, ENNReal.mul_inv_cancel htail (measure_ne_top _ _), one_mul]
 
 /-- **The minimum of independent exponential laws is exponential.** Mapping the product of
 positive-rate exponential laws under the pointwise minimum gives the exponential law whose rate
@@ -587,6 +601,31 @@ theorem isProbabilityMeasure_nnrealExpMeasure {r : ℝ} (hr : 0 < r) :
   rw [nnrealExpMeasure_def]
   infer_instance
 
+/-- The exponential measure on `ℝ≥0` is finite for every rate: it is a probability measure for a
+positive rate and the zero measure otherwise. -/
+instance isFiniteMeasure_nnrealExpMeasure (r : ℝ) : IsFiniteMeasure (nnrealExpMeasure r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [nnrealExpMeasure_def, expMeasure_of_nonpos hr, Measure.map_zero]
+    infer_instance
+  · have := isProbabilityMeasure_nnrealExpMeasure hr
+    infer_instance
+
+/-- The mean of the exponential measure of rate `r` on `ℝ≥0` is `r⁻¹`, as an extended nonnegative
+integral. This holds for every rate: for `r ≤ 0` the measure is zero and so is
+`ENNReal.ofReal r⁻¹`. -/
+@[simp]
+theorem lintegral_coe_nnrealExpMeasure (r : ℝ) :
+    ∫⁻ x, (x : ℝ≥0∞) ∂nnrealExpMeasure r = ENNReal.ofReal r⁻¹ := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [nnrealExpMeasure_def, expMeasure_of_nonpos hr,
+      ENNReal.ofReal_of_nonpos (inv_nonpos.2 hr)]
+  have := isProbabilityMeasure_expMeasure hr
+  rw [nnrealExpMeasure_def, lintegral_map (by fun_prop) measurable_real_toNNReal,
+    ← integral_id_expMeasure hr, ofReal_integral_eq_lintegral_ofReal (f := fun x ↦ x)
+      ((memLp_id_expMeasure hr).integrable one_le_two)
+      (by filter_upwards [ae_pos_expMeasure r] with x hx using hx.le)]
+  simp only [ENNReal.ofReal]
+
 /-- Coercing `nnrealExpMeasure r` back to `ℝ` recovers `expMeasure r`, for every rate `r`
 (including nonpositive rates, where both measures are zero). -/
 @[simp]
@@ -599,6 +638,16 @@ theorem nnrealExpMeasure_map_coe (r : ℝ) :
       filter_upwards [ae_pos_expMeasure r] with x hx
       exact Real.coe_toNNReal x hx.le
     _ = expMeasure r := Measure.map_id
+
+/-- The tail probability of the exponential law of positive rate on `ℝ≥0`, above a real
+threshold: it is the tail `measure_Ioi_expMeasure` of the exponential law on `ℝ`. -/
+@[simp]
+theorem nnrealExpMeasure_setOf_lt {r : ℝ} (hr : 0 < r) (t : ℝ) :
+    nnrealExpMeasure r {u | t < (u : ℝ)} =
+      ENNReal.ofReal (if 0 ≤ t then exp (-(r * t)) else 1) := by
+  rw [← measure_Ioi_expMeasure hr, ← nnrealExpMeasure_map_coe,
+    Measure.map_apply measurable_coe_nnreal_real measurableSet_Ioi]
+  simp only [preimage, mem_Ioi]
 
 /-- Coercing `nnrealExpMeasure r` to `ℝ≥0∞` agrees with pushing `expMeasure r` forward by
 `ENNReal.ofReal`, for every rate `r`. -/
@@ -659,10 +708,7 @@ theorem integral_rpow_expMeasure (hX : HasLaw X (expMeasure r) P)
 nonpositive rate, when the totalized exponential measure is zero. -/
 theorem integrable_pow_expMeasure (hX : HasLaw X (expMeasure r) P) (n : ℕ) :
     Integrable (fun ω ↦ X ω ^ n) P := by
-  apply hX.integrable_fun_comp
-  by_cases hr : 0 < r
-  · exact TauCeti.Probability.integrable_pow_expMeasure hr n
-  · simp [ProbabilityTheory.expMeasure_of_nonpos (le_of_not_gt hr)]
+  exact hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_expMeasure n)
 
 /-- The natural raw moments of an exponential random variable. -/
 theorem integral_pow_expMeasure (hX : HasLaw X (expMeasure r) P)

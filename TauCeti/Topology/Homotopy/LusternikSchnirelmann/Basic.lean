@@ -299,7 +299,7 @@ def map {A : Set Y} (c : LSCategoricalCover Y A n) {e : Y → X} (he : IsOpenEmb
     -- `h : U ≃ₜ e '' U` induced by `e`.
     let h := he.isEmbedding.homeomorphImage (c.opens i : Set Y)
     have hfac : subtypeVal (e '' c.opens i) = (⟨e, he.continuous⟩ : C(Y, X)).comp
-        ((subtypeVal _).comp (h.symm : C(e '' (c.opens i : Set Y), c.opens i))) :=
+        ((subtypeVal _).comp h.symm.toContinuousMap) :=
       ContinuousMap.ext fun x ↦ (congrArg Subtype.val (h.apply_symm_apply x)).symm
     exact hfac ▸ ((c.nullhomotopic i).comp_left _).comp_right _
 
@@ -458,10 +458,10 @@ theorem lsCategoryCount_univ_le_one_iff [Nonempty X] :
   -- The inclusion of the whole-space subtype, composed with its canonical inverse,
   -- is the identity of X.
   have hid : (subtypeVal (univ : Set X)).comp
-      ((Homeomorph.Set.univ X).symm : C(X, (univ : Set X))) = ContinuousMap.id X :=
+      (Homeomorph.Set.univ X).symm.toContinuousMap = ContinuousMap.id X :=
     ContinuousMap.ext fun _ ↦ rfl
   exact (contractible_iff_id_nullhomotopic X).mpr
-    (hid ▸ hnull.comp_left ((Homeomorph.Set.univ X).symm : C(X, (univ : Set X))))
+    (hid ▸ hnull.comp_left (Homeomorph.Set.univ X).symm.toContinuousMap)
 
 /-- In a locally contractible space every point has an open neighbourhood of
 Lusternik–Schnirelmann count at most `1`: the interior of a neighbourhood whose inclusion is
@@ -639,10 +639,10 @@ theorem ContinuousMap.HomotopyEquiv.lsCategoryCount_univ_eq {X Y : Type*} [Topol
 theorem Homeomorph.lsCategoryCount_image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) (A : Set X) : TauCeti.lsCategoryCount Y (e '' A) = TauCeti.lsCategoryCount X A :=
   le_antisymm
-    (TauCeti.lsCategoryCount_le_of_mapsTo (e.symm : C(Y, X)) e
+    (TauCeti.lsCategoryCount_le_of_mapsTo e.symm.toContinuousMap e.toContinuousMap
       (e.toContinuousMap_comp_symm ▸ .refl _)
       (by rintro _ ⟨x, hx, rfl⟩; simpa using hx))
-    (TauCeti.lsCategoryCount_le_of_mapsTo (e : C(X, Y)) e.symm
+    (TauCeti.lsCategoryCount_le_of_mapsTo e.toContinuousMap e.symm.toContinuousMap
       (e.symm_comp_toContinuousMap ▸ .refl _) (mapsTo_image _ _))
 
 namespace TauCeti

@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.Moments.ConvolutionPower
 public import TauCeti.Probability.Moments.Mixture
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Absolute moments, means and covariances of compound Poisson laws
@@ -56,7 +56,7 @@ theorem memLp_id_compoundPoissonMeasure {p : ℝ≥0∞} (hp_top : p ≠ ∞)
     exact AEStronglyMeasurable.sum_measure fun n ↦
       (μ.memLp_id_convolutionPower hμ n).aestronglyMeasurable.smul_measure _
   rcases eq_or_ne p 0 with rfl | hp
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hmeas
+  · exact memLp_zero_iff.2 ⟨hmeas, measure_lt_top _ _⟩
   have hp_real : 0 < p.toReal := ENNReal.toReal_pos hp hp_top
   rw [← integrable_norm_rpow_iff hmeas hp hp_top]
   simp only [id_eq]
@@ -69,9 +69,8 @@ theorem memLp_id_compoundPoissonMeasure {p : ℝ≥0∞} (hp_top : p ≠ ∞)
       (μ.memLp_id_convolutionPower hμ n).integrable_norm_rpow'
   · have hmoment : 0 ≤ ∫ x, ‖x‖ ^ p.toReal ∂μ :=
       integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-    apply (((integrable_natCast_rpow_poissonMeasure r (p := p.toReal)
-      hp_real.le).add (by simpa using
-        integrable_natCast_rpow_poissonMeasure r (p := 1) zero_le_one)).mul_const
+    apply (((integrable_natCast_rpow_poissonMeasure r p.toReal).add
+      (by simpa using (integrable_natCast_rpow_poissonMeasure r (1 : ℝ)))).mul_const
       (∫ x, ‖x‖ ^ p.toReal ∂μ)).mono' (by fun_prop)
     filter_upwards [] with n
     rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]

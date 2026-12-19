@@ -11,7 +11,12 @@ public import Mathlib.Algebra.Polynomial.HasseDeriv
 import Mathlib.Data.ZMod.Basic
 
 /-!
-# Hasse derivatives of expanded polynomials in prime characteristic
+# Support and Hasse derivatives of expanded polynomials
+
+`Polynomial.support_expand` identifies the support of a positive expansion by reindexing
+the support of the original polynomial, using Mathlib's coefficient formulas.
+`Polynomial.contractLinearMap` records Mathlib's `Polynomial.contract p`, the left inverse of
+`Polynomial.expand`, as a linear map for `p ≠ 0`.
 
 In exponential characteristic `p`, the Hasse derivatives of `g(X^(p^e))` vanish
 at every order not divisible by `p^e`. Consequently Hasse differentiation of order below
@@ -37,6 +42,39 @@ and `Polynomial.hasseDeriv` throughout.
 public section
 
 namespace Polynomial
+
+/-- Substituting `X ^ m` for `X` with `0 < m` multiplies the support indices by `m`. -/
+theorem support_expand {R : Type*} [CommSemiring R] (P : R[X]) {m : ℕ} (hm : 0 < m) :
+    (expand R m P).support = P.support.map ⟨fun i ↦ m * i, mul_right_injective₀ hm.ne'⟩ := by
+  ext k
+  rcases em (m ∣ k) with ⟨i, rfl⟩ | hk
+  · rw [mem_support_iff, coeff_expand_mul' hm, ← mem_support_iff]
+    exact (Finset.mem_map' _).symm
+  · refine iff_of_false ?_ ?_
+    · rw [mem_support_iff, coeff_expand hm, ite_eq_right hk]
+      exact fun hne ↦ hne rfl
+    · intro hk'
+      obtain ⟨i, -, hi⟩ := Finset.mem_map.mp hk'
+      exact hk ⟨i, hi.symm⟩
+
+/-- For `p ≠ 0`, `Polynomial.contract p`, which sends `∑ aₙ X^(n * p)` to `∑ aₙ X^n`, as a
+linear map. -/
+noncomputable def contractLinearMap {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) :
+    R[X] →ₗ[R] R[X] where
+  toFun := contract p
+  map_add' := contract_add hp
+  map_smul' c f := by ext n; simp [coeff_contract hp]
+
+/-- `Polynomial.contractLinearMap hp` applies `Polynomial.contract p`. -/
+@[simp]
+theorem contractLinearMap_apply {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) (f : R[X]) :
+    contractLinearMap hp f = contract p f :=
+  (rfl)
+
+/-- `Polynomial.contractLinearMap hp` is a left inverse of `Polynomial.expand R p`. -/
+theorem contractLinearMap_comp_expand {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) :
+    contractLinearMap hp ∘ₗ (expand R p).toLinearMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ contract_expand _ hp
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p]
 

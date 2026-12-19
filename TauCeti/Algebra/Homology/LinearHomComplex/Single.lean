@@ -261,7 +261,7 @@ lemma homologyπ_linearHomComplexSingleKronecker (i : ℤ)
         ((linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i φ) =
       K.iCycles (-i) ≫ Cochain.toSingleEquiv (neg_add_cancel i)
         ((linearHomComplex k K ((singleFunctor C 0).obj Y)).iCycles i φ) := by
-  simp only [linearHomComplexSingleKronecker, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [linearHomComplexSingleKronecker, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, homSingleHomologyEquiv_homologyπ, homSingleSign, map_zsmul_unit,
     Linear.homCongr_apply, Iso.refl_hom, Category.comp_id, Linear.comp_units_smul,
     homologyπ_restrictionDownIntUpIntHomologyIso_inv_assoc,

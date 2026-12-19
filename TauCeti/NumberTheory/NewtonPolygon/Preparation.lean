@@ -39,7 +39,9 @@ slopes at most `σ` is the normalised entire preparation of `P * G` at `b ^ σ`.
   `∑ᶠ s ∈ Set.Iic σ, f.newtonSlopeMultiplicity v s`.
 * `TauCeti.PowerSeries.IsEntirePreparation.newtonSlopeMultiplicity_left` and
   `TauCeti.PowerSeries.IsEntirePreparation.newtonSlopeMultiplicity_right`: the slope
-  multiplicities of the two factors of a normalised entire preparation at `b ^ σ`.
+  multiplicities of the two factors of a normalised entire preparation at `b ^ σ`; in particular
+  the slopes of the polynomial factor are at most `σ`
+  (`TauCeti.PowerSeries.IsEntirePreparation.le_of_mem_newtonSlopes`).
 * `PowerSeries.IsEntire.isUnit_iff_forall_newtonSlopeMultiplicity_eq_zero`: units of the ring of
   series restricted at `b ^ σ` are the entire series with no slopes at most `σ`.
 * `PowerSeries.IsEntire.isEntirePreparation_finsum_newtonSlopeMultiplicity`: a slope-separated
@@ -185,6 +187,13 @@ private theorem newtonSlopeMultiplicity_eq_add (h : IsEntirePreparation (b ^ σ)
   exact (isEntire_coe P).newtonSlopeMultiplicity_mul v hb hv h.isEntire h.coe_ne_zero
     h.right_ne_zero s
 
+/-- Every finite slope of the polynomial factor `P` of a normalised entire preparation
+`f = P * G` at `b ^ σ` is at most `σ`. -/
+theorem le_of_mem_newtonSlopes (h : IsEntirePreparation (b ^ σ) d f P G)
+    (hf : IsDistinguished (b ^ σ) d f) {s : ℝ} (hs : s ∈ P.newtonSlopes v) : s ≤ σ :=
+  PowerSeries.le_of_mem_newtonSlopes_of_isUnit_mul v hb hv hf h.isUnit h.natDegree_eq.le
+    (by rw [mul_comm]; exact h.eq_mul.symm) hs
+
 /-- **Slopes of the polynomial factor of a normalised entire preparation.** Let `f` be entire and
 distinguished of degree `d` at `b ^ σ`, with normalised entire preparation `f = P * G` there. Then
 `P` has the slopes of `f` at most `σ`, with the same multiplicities, and no other slopes. -/
@@ -197,8 +206,7 @@ theorem newtonSlopeMultiplicity_left (h : IsEntirePreparation (b ^ σ) d f P G)
       h.isEntire.newtonSlopeMultiplicity_eq_zero_of_isUnit v hb hv h.isUnit hs,
       add_zero]
   · rw [Polynomial.newtonSlopeMultiplicity_coe, Multiset.count_eq_zero]
-    exact fun hmem ↦ hs <| PowerSeries.le_of_mem_newtonSlopes_of_isUnit_mul v hb hv hf h.isUnit
-      h.natDegree_eq.le (by rw [mul_comm]; exact h.eq_mul.symm) hmem
+    exact fun hmem ↦ hs (h.le_of_mem_newtonSlopes v hb hv hf hmem)
 
 /-- **Slopes of the entire factor of a normalised entire preparation.** Let `f` be entire and
 distinguished of degree `d` at `b ^ σ`, with normalised entire preparation `f = P * G` there. Then

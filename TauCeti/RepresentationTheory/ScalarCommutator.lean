@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Charpoly
 
 /-!
 # Representations in which a scalar is a product of commutators
@@ -51,8 +52,7 @@ is a homomorphism to the abelian group `kˣ`, so it is `1` on `z`, while `z` act
 theorem pow_finrank_eq_one_of_mem_commutator (σ : Subrepresentation ρ) {z : G}
     (hz : z ∈ commutator G) {ζ : k} (hzζ : ρ z = ζ • 1) :
     ζ ^ finrank k σ.toSubmodule = 1 := by
-  have hdet := Group.Abelianization.commutator_le_ker
-    (LinearMap.det.comp σ.toRepresentation).toHomUnits hz
+  have hdet := Group.Abelianization.commutator_le_ker σ.toRepresentation.detChar hz
   rw [MonoidHom.mem_ker, Units.ext_iff] at hdet
   have hσ : σ.toRepresentation z = ζ • 1 := by
     ext v

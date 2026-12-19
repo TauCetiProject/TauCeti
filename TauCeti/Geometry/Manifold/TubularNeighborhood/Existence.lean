@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.DeformationRetract
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -26,7 +27,10 @@ complementary-coordinate atlas, both independent of that metric.
 
 Projecting the tubular neighbourhood to the base gives a smooth retraction of an open
 neighbourhood of the image onto the embedded manifold
-(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`).
+(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`). Applied to a Euclidean embedding of a
+neighbourhood of a nonempty compact set, this gives a smooth map `Φ` of the manifold into a
+Euclidean space and a smooth retraction back near the compact set
+(`IsCompact.exists_euclidean_retraction`).
 
 The tubular neighbourhood also supplies `TauCeti.IsTubularNeighborhood` data on the whole normal
 bundle (`TauCeti.SmoothEmbedding.exists_isTubularNeighborhood_subset`). Its straight-line
@@ -167,3 +171,31 @@ theorem exists_homotopyEquiv_subset (f : SmoothEmbedding I J ∞ M N) {O : Set N
   exact hΦO (mem_range_self _)
 
 end TauCeti.SmoothEmbedding
+
+section Euclidean
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+
+/-- **A Euclidean retraction near a compact set.** A nonempty compact subset `K` of a Hausdorff
+boundaryless manifold modelled on a finite-dimensional space has an open neighbourhood `W` and a
+smooth map `Φ` into some Euclidean space, with a map `R` back into `W`, smooth on an open
+neighbourhood `V` of `Φ(W)`, such that `R ∘ Φ` is the identity on `W`. -/
+theorem IsCompact.exists_euclidean_retraction {K : Set M} (hK : IsCompact K) (hKne : K.Nonempty) :
+    ∃ W : Set M, IsOpen W ∧ K ⊆ W ∧ ∃ (n : ℕ) (Φ : M → EuclideanSpace ℝ (Fin n)),
+      ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ Φ ∧ ∃ V : Set (EuclideanSpace ℝ (Fin n)),
+        IsOpen V ∧ Φ '' W ⊆ V ∧ ∃ R : EuclideanSpace ℝ (Fin n) → M,
+          ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I ∞ R V ∧ (∀ y, R y ∈ W) ∧
+            ∀ y ∈ W, R (Φ y) = y := by
+  obtain ⟨W, hKW, -, n, Φ, hΦ, e, he⟩ := hK.exists_opens_smoothEmbedding_euclidean_eq (I := I)
+  have : Nonempty W := ⟨⟨_, hKW hKne.some_mem⟩⟩
+  obtain ⟨V, hVo, heV, -, r, hr, hre⟩ := e.exists_contMDiffOn_retraction isOpen_univ (subset_univ _)
+  refine ⟨W, W.isOpen, hKW, n, Φ, hΦ, V, hVo, ?_, fun y ↦ r y,
+    contMDiff_subtypeVal.comp_contMDiffOn hr, fun y ↦ (r y).property,
+    fun y hy ↦ by simp only [← he ⟨y, hy⟩, hre]⟩
+  rintro _ ⟨y, hy, rfl⟩
+  rw [← he ⟨y, hy⟩]
+  exact heV (mem_range_self _)
+
+end Euclidean

@@ -117,8 +117,8 @@ its associated place. -/
 def _root_.AlgebraicGeometry.Scheme.stalkToPlaceIntegersAlgEquiv (X : Scheme.{u}) [IsIntegral X]
     [X.Over (Spec (.of k))] (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)] :
     X.presheaf.stalk x ≃ₐ[k] (X.toPlace (k := k) x).integers :=
-  AlgEquiv.ofRingEquiv
-    (f := (IsDiscreteValuationRing.equivValuationSubring
+  AlgEquiv.ofCommutes
+    (e := (IsDiscreteValuationRing.equivValuationSubring
       (A := X.presheaf.stalk x) (K := X.functionField)).trans
         (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
           (Scheme.toPlace_integers (k := k) X x).symm))) fun c ↦
@@ -134,7 +134,7 @@ theorem _root_.AlgebraicGeometry.Scheme.coe_stalkToPlaceIntegersAlgEquiv (X : Sc
       algebraMap (X.presheaf.stalk x) X.functionField a := by
   -- Mathlib has no coercion lemma for `IsDiscreteValuationRing.equivValuationSubring`, so it is
   -- unfolded into its constituent equivalences, each of which has one.
-  simp only [Scheme.stalkToPlaceIntegersAlgEquiv, AlgEquiv.ofRingEquiv_apply,
+  simp only [Scheme.stalkToPlaceIntegersAlgEquiv, AlgEquiv.ofCommutes_apply,
     RingEquiv.trans_apply, IsDiscreteValuationRing.equivValuationSubring]
   rw [RingEquiv.coe_subringCongr_apply, RingEquiv.coe_subringCongr_apply,
     Subring.coe_equivMapOfInjective_apply, Subring.topEquiv_symm_apply_coe]
@@ -170,14 +170,14 @@ def _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv (X : Scheme.{u})
   Place.quotientAlgEquivResidueFieldOfPrime k X.functionField
     (IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk x))
 
-/-- The residue-field equivalence sends the residue class of a stalk element to its residue at
-the associated place. -/
+/-- The residue-field equivalence sends the residue at `x` of a germ to its residue at the
+associated place. The scheme residue map `X.residue x` is by definition the quotient map by the
+maximal ideal of the stalk, which is the form the place-side computation is stated in. -/
 @[simp]
-theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_mk (X : Scheme.{u})
+theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_residue (X : Scheme.{u})
     [IsIntegral X] [X.Over (Spec (.of k))] (x : X)
     [IsDiscreteValuationRing (X.presheaf.stalk x)] (a : X.presheaf.stalk x) :
-    X.toPlaceResidueFieldAlgEquiv (k := k) x
-        (Ideal.Quotient.mk (IsLocalRing.maximalIdeal (X.presheaf.stalk x)) a) =
+    X.toPlaceResidueFieldAlgEquiv (k := k) x (X.residue x a) =
       IsLocalRing.residue (X.toPlace (k := k) x).integers
         (X.stalkToPlaceIntegersAlgEquiv (k := k) x a) := by
   have h := Place.quotientAlgEquivResidueFieldOfPrime_mk k X.functionField
@@ -202,8 +202,7 @@ theorem _root_.AlgebraicGeometry.Scheme.toPlace_degree_eq_residueDegree (X : Sch
     [IsIntegral X] [X.Over (Spec (.of k))] (x : X)
     [IsDiscreteValuationRing (X.presheaf.stalk x)] :
     (X.toPlace (k := k) x).degree = (X ↘ Spec (.of k)).residueDegree x := by
-  rw [Scheme.toPlace_degree, Scheme.residueFieldBaseAlgebra_eq_compHom]
-  exact ((X ↘ Spec (.of k)).residueDegree_eq_finrank x).symm
+  rw [Scheme.toPlace_degree, X.residueDegree_over_eq_finrank]
 
 /-- **A point of residue degree one forces exact constants.** If the stalk of `X` at `x` is a
 discrete valuation ring and `x` has residue degree one over `k`, then `k` is integrally closed in

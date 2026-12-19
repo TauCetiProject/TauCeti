@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.PlaneShear
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Matrix.Contraction
 

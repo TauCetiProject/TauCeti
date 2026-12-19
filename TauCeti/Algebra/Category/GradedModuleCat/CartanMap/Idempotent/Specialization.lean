@@ -120,7 +120,7 @@ theorem gradedIdempotentProjectiveForgetK0Equiv_mk_of
         (LaurentSpecialization.mk 1
           (LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) M)) =
       ExactK0.of.{uA} ((gradedFiniteProjectiveModulesForget 𝒜).obj M) := by
-  rw [← LinearEquiv.coe_coe, gradedIdempotentProjectiveForgetK0Equiv_toLinearMap]
+  rw [← LinearEquiv.coe_toLinearMap, gradedIdempotentProjectiveForgetK0Equiv_toLinearMap]
   exact gradedFiniteProjectiveModulesForgetK0_mk_of 𝒜 M
 
 /-- The inverse equivalence sends the class of the underlying module of a finite graded

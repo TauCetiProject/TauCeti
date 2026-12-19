@@ -8,11 +8,14 @@ module
 public import TauCeti.RingTheory.NovikovSeries.Multiplication
 public import TauCeti.RingTheory.NovikovSeries.Topology
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
+import TauCeti.RingTheory.NovikovSeries.Grading
 
 /-!
 # Novikov series form a topological ring, and geometric series
@@ -40,7 +43,10 @@ neighbourhood `U_0`, and the series supported in strictly positive periods form 
 series `a` of the positive ideal lies in `U_C` for some `C > 0`, so it is topologically nilpotent,
 and in the complete nonarchimedean Novikov ring the geometric series `∑ aⁿ` converges to a
 two-sided inverse of `1 - a` in the nonnegative subring. For a monomial `e^g` with `N g > 0` this
-is the expansion `(1 - e^g)⁻¹ = ∑ₖ e^(k • g)`. Such geometric series are the factors in the
+is the expansion `(1 - e^g)⁻¹ = ∑ₖ e^(k • g)`. The direction of completion decides which
+geometric series converges: for `N g < 0` the series `∑ₖ e^(k • g)` diverges over nontrivial
+coefficients, yet `1 - e^g = -(1 - e^(-g)) e^g` is still a unit, with inverse
+`-∑ₖ e^((k + 1) • -g)`. Such geometric series are the factors in the
 product formula for dynamical zeta functions, and they appear in the torsion of circle-valued
 Morse complexes. They also show that the completed ring has no augmentation: a ring homomorphism
 to a nontrivial ring cannot send a monomial `e^g` of nonzero period to `1`, since it would send
@@ -51,6 +57,15 @@ The nonnegative subring is closed, hence complete, and the traces of the subgrou
 ideals of it, so it is linearly topologized. For an `S`-algebra of coefficients it is an
 `S`-algebra. These are the hypotheses of Mathlib's continuous evaluation of power series
 (`PowerSeries.aeval`) at its topologically nilpotent elements, such as those of the positive ideal.
+
+The same geometric series make inversion continuous. If `a` is a unit and `b - a` has periods
+large enough compared with those of `a⁻¹`, then `b = a (1 + a⁻¹ (b - a))` is a unit, the second
+factor being `1` plus a series of strictly positive periods
+(`TauCeti.NovikovSeries.exists_val_eq_and_inv_mem_periodFiltration`), and
+`b⁻¹ - a⁻¹ = b⁻¹ (a - b) a⁻¹` has large periods as well. So the units form an open set and
+`Ring.inverse` is continuous at every unit (`TauCeti.NovikovSeries.continuousAt_ringInverse`):
+the units are an open subspace in the sense of Mathlib's `IsOpenUnits`. In particular a Novikov
+ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousInv₀_of_isField`).
 
 ## Main definitions
 
@@ -83,12 +98,40 @@ ideals of it, so it is linearly topologized. For an `S`-algebra of coefficients 
 * `TauCeti.NovikovSeries.tsum_pow_mem_nonnegSubring` and
   `TauCeti.NovikovSeries.isUnit_one_sub_of_mem_posIdeal`: for `a` in the positive ideal, the
   geometric series `∑ aⁿ` lies in the nonnegative subring and `1 - a` is a unit there.
+* `TauCeti.NovikovSeries.summable_single_nsmul_pow_iff`: the monomial geometric series
+  `∑ₖ rᵏ e^(k • g)` converges exactly when `N g > 0` or `r` is nilpotent.
+* `TauCeti.NovikovSeries.one_sub_single_mul_neg_tsum`,
+  `TauCeti.NovikovSeries.neg_tsum_mul_one_sub_single`,
+  `TauCeti.NovikovSeries.isUnit_one_sub_single_of_neg` and
+  `TauCeti.NovikovSeries.ringInverse_one_sub_single_of_neg`: for `N g < 0` and a unit `u`, the
+  series `1 - u e^g` is a unit, with inverse `-∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g)`.
+* `TauCeti.NovikovSeries.support_coe_sub_one_subset` and
+  `TauCeti.NovikovSeries.support_coe_inv_subset`: subtracting `1` from a nonnegative series and
+  inverting a principal unit preserve support in an additive submonoid or subgroup of the exponent
+  monoid.
+* `TauCeti.NovikovSeries.exists_val_eq_and_inv_mem_periodFiltration`: a perturbation of a unit by
+  a series of large enough periods is a unit.
+* `TauCeti.NovikovSeries.isOpen_setOf_isUnit` and `TauCeti.NovikovSeries.continuousAt_ringInverse`:
+  the units form an open set and inversion is continuous at every unit; the instance
+  `IsOpenUnits` packages both.
 * `TauCeti.NovikovSeries.posIdeal_ne_top`: over nontrivial coefficients the positive ideal is
   proper, so its elements are not units of the nonnegative subring.
-* `TauCeti.NovikovSeries.one_sub_single_mul_tsum` and
-  `TauCeti.NovikovSeries.tsum_mul_one_sub_single`: the two inverse identities of the monomial
-  geometric series `∑ₖ rᵏ e^(k • g)` for `N g > 0`.
-* `TauCeti.NovikovSeries.isUnit_one_sub_single`: `1 - r e^g` is a unit for `N g > 0`.
+* `TauCeti.NovikovSeries.summable_single_nsmul_pow`,
+  `TauCeti.NovikovSeries.one_sub_single_mul_tsum` and
+  `TauCeti.NovikovSeries.tsum_mul_one_sub_single`: the monomial geometric series
+  `∑ₖ rᵏ e^(k • g)` is summable for `N g > 0`, and its two inverse identities.
+* `TauCeti.NovikovSeries.isUnit_one_sub_single` and `TauCeti.NovikovSeries.isUnit_one_add_single`:
+  `1 - r e^g` and `1 + r e^g` are units for `N g > 0`.
+* `TauCeti.NovikovSeries.ringInverse_one_sub_single`,
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_sub_single_nsmul` and
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_sub_single_of_notMem`: for `N g > 0`, the inverse
+  of `1 - r e^g` is `∑ₖ rᵏ e^(k • g)`, with coefficient `rᵏ` at `k • g` and `0` off the
+  multiples of `g`.
+* `TauCeti.NovikovSeries.ringInverse_one_add_single`,
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_add_single_nsmul` and
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_add_single_of_notMem`: for `N g > 0`, the inverse
+  of `1 + r e^g` is `∑ₖ (-r)ᵏ e^(k • g)`, with coefficient `(-r)ᵏ` at `k • g` and `0` off the
+  multiples of `g`.
 * `TauCeti.NovikovSeries.map_single_one_ne_one_of_pos` and
   `TauCeti.NovikovSeries.map_single_one_ne_one`: a ring homomorphism to a nontrivial ring does
   not send a monomial `e^g` of nonzero period to `1`.
@@ -236,6 +279,11 @@ theorem isTopologicallyNilpotent_single {g : H} (hg : 0 < N g) (r : R) :
     IsTopologicallyNilpotent (single g r : NovikovSeries R H N) :=
   isTopologicallyNilpotent_of_mem_periodFiltration hg (single_mem_periodFiltration g r)
 
+/-- The monomial geometric series `∑ₖ rᵏ e^(k • g)` is summable for `N g > 0`. -/
+theorem summable_single_nsmul_pow {g : H} (hg : 0 < N g) (r : R) :
+    Summable fun k : ℕ => (single (k • g) (r ^ k) : NovikovSeries R H N) := by
+  simpa only [single_pow] using (isTopologicallyNilpotent_single hg r).summable_pow
+
 /-- **Geometric series of a monomial**, left inverse identity: for `N g > 0`,
 `(1 - r e^g) * ∑ₖ rᵏ e^(k • g) = 1`. -/
 theorem one_sub_single_mul_tsum {g : H} (hg : 0 < N g) (r : R) :
@@ -247,6 +295,26 @@ theorem one_sub_single_mul_tsum {g : H} (hg : 0 < N g) (r : R) :
 theorem tsum_mul_one_sub_single {g : H} (hg : 0 < N g) (r : R) :
     (∑' k : ℕ, (single (k • g) (r ^ k) : NovikovSeries R H N)) * (1 - single g r) = 1 := by
   simpa using (isTopologicallyNilpotent_single hg r).summable_pow.tsum_pow_mul_one_sub
+
+/-- **The monomial geometric series converges only towards positive periods.** The series
+`∑ₖ rᵏ e^(k • g)` is summable exactly when `N g > 0` or `r` is nilpotent. If `N g ≤ 0`, every
+term with `rᵏ ≠ 0` has period `k N g ≤ 0`, so it lies outside the neighbourhood `U_1` of `0`, and
+the terms do not tend to `0`. So the completion in the direction of positive periods decides which
+of the two geometric series `∑ₖ e^(k • g)` and `∑ₖ e^(k • -g)` converges. -/
+theorem summable_single_nsmul_pow_iff {g : H} {r : R} :
+    (Summable fun k : ℕ => (single (k • g) (r ^ k) : NovikovSeries R H N)) ↔
+      0 < N g ∨ IsNilpotent r := by
+  refine ⟨fun hs => ?_, fun h => h.elim (summable_single_nsmul_pow · r) fun ⟨m, hm⟩ => ?_⟩
+  · refine or_iff_not_imp_left.2 fun hg => ?_
+    -- some term lies in `U_1`, which forces its coefficient `rᵏ` to vanish
+    obtain ⟨k, hk⟩ :=
+      (hs.tendsto_atTop_zero.eventually_mem (periodFiltration_mem_nhds_zero 1)).exists
+    rw [SetLike.mem_coe, single_mem_periodFiltration_iff, map_nsmul, nsmul_eq_mul] at hk
+    exact ⟨k, hk.resolve_right fun h =>
+      (h.trans (mul_nonpos_of_nonneg_of_nonpos k.cast_nonneg (not_lt.1 hg))).not_gt one_pos⟩
+  · refine summable_of_ne_finset_zero (s := Finset.range m) fun k hk => ?_
+    rw [Finset.mem_range, not_lt] at hk
+    rw [pow_eq_zero_of_le hk hm, single_zero]
 
 variable (R N) in
 /-- The subring of Novikov series supported in nonnegative periods. Its underlying additive
@@ -342,6 +410,33 @@ theorem isUnit_one_sub_of_mem_posIdeal {a : nonnegSubring R N} (ha : a ∈ posId
     IsUnit (1 - a) :=
   (unitsOneSub ha).isUnit
 
+/-- Subtracting `1` from a nonnegative series supported in an additive submonoid or subgroup `S`
+keeps it supported in `S`. -/
+theorem support_coe_sub_one_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
+    {u : nonnegSubring R N} (hsupp : (u : NovikovSeries R H N).support ⊆ S) :
+    ((u - 1 : nonnegSubring R N) : NovikovSeries R H N).support ⊆ S := by
+  simpa only [AddSubgroupClass.coe_sub, OneMemClass.coe_one] using support_sub_one_subset hsupp
+
+/-- The inverse of a principal unit supported in an additive submonoid or subgroup `S` is
+supported in `S`: it is the geometric series of a positive series supported in `S`. -/
+theorem support_coe_inv_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
+    {u : (nonnegSubring R N)ˣ} (hu : (u : nonnegSubring R N) - 1 ∈ posIdeal R N)
+    (hsupp : ((u : nonnegSubring R N) : NovikovSeries R H N).support ⊆ S) :
+    ((↑u⁻¹ : nonnegSubring R N) : NovikovSeries R H N).support ⊆ S := by
+  have ha : 1 - (u : nonnegSubring R N) ∈ posIdeal R N := by
+    simpa only [neg_sub] using neg_mem hu
+  have hinv : (↑(unitsOneSub ha)⁻¹ : nonnegSubring R N) = ↑u⁻¹ :=
+    Units.inv_eq_of_mul_eq_one_right (by rw [val_unitsOneSub, sub_sub_cancel, Units.mul_inv])
+  have hmem : ((1 - (u : nonnegSubring R N) : nonnegSubring R N) : NovikovSeries R H N) ∈
+      supportedSubalgebra ℤ R N S := by
+    rw [AddSubgroupClass.coe_sub, OneMemClass.coe_one]
+    exact sub_mem (one_mem _) ((mem_supportedSubalgebra ℤ R N).2 hsupp)
+  rw [← hinv, coe_inv_unitsOneSub]
+  exact (mem_supportedSubalgebra ℤ R N).1 (tsum_mem
+    (s := supportedSubalgebra ℤ R N S)
+    (by simpa only [coe_supportedSubalgebra] using isClosed_setOf_support_subset (S : Set H))
+    fun n => pow_mem hmem n)
+
 /-- A monomial of positive period lies in the positive ideal. -/
 theorem single_mem_posIdeal {g : H} (hg : 0 < N g) (r : R) :
     (⟨single g r, single_mem_nonnegSubring hg.le r⟩ : nonnegSubring R N) ∈ posIdeal R N :=
@@ -388,6 +483,50 @@ theorem unitsOneSubSingle_mem_principalUnitGroup_posIdeal {g : H} (hg : 0 < N g)
 theorem isUnit_one_sub_single {g : H} (hg : 0 < N g) (r : R) :
     IsUnit (1 - single g r : NovikovSeries R H N) := by
   simpa using (unitsOneSubSingle hg r).isUnit.map (nonnegSubring R N).subtype
+
+/-- `1 + r e^g` is a unit for `N g > 0`. -/
+theorem isUnit_one_add_single {g : H} (hg : 0 < N g) (r : R) :
+    IsUnit (1 + single g r : NovikovSeries R H N) := by
+  simpa [single_neg, sub_neg_eq_add] using isUnit_one_sub_single hg (-r)
+
+/-- **The inverse of `1 - r e^g`** is the geometric series `∑ₖ rᵏ e^(k • g)`, for `N g > 0`. -/
+theorem ringInverse_one_sub_single {g : H} (hg : 0 < N g) (r : R) :
+    Ring.inverse (1 - single g r : NovikovSeries R H N) =
+      ∑' k : ℕ, single (k • g) (r ^ k) := by
+  simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 _ (isUnit_one_sub_single hg r)).2
+    (one_sub_single_mul_tsum hg r).symm
+
+/-- The coefficient of `(1 - r e^g)⁻¹` at `k • g` is `rᵏ`. -/
+theorem coeff_ringInverse_one_sub_single_nsmul {g : H} (hg : 0 < N g) (r : R) (k : ℕ) :
+    (Ring.inverse (1 - single g r : NovikovSeries R H N)).coeff (k • g) = r ^ k := by
+  rw [ringInverse_one_sub_single hg]
+  exact coeff_of_hasSum_single (N.nsmul_left_injective_of_map_ne_zero hg.ne')
+    (summable_single_nsmul_pow hg r).hasSum k
+
+/-- The inverse of `1 - r e^g` vanishes at every exponent that is not a multiple of `g`. -/
+theorem coeff_ringInverse_one_sub_single_of_notMem {g : H} (hg : 0 < N g) (r : R) {h : H}
+    (hh : h ∉ Set.range fun k : ℕ => k • g) :
+    (Ring.inverse (1 - single g r : NovikovSeries R H N)).coeff h = 0 := by
+  rw [ringInverse_one_sub_single hg]
+  exact coeff_tsum_eq_zero fun k => coeff_single_of_ne (fun e => hh ⟨k, e.symm⟩) _
+
+/-- **The inverse of `1 + r e^g`** is the geometric series `∑ₖ (-r)ᵏ e^(k • g)`, for `N g > 0`. -/
+theorem ringInverse_one_add_single {g : H} (hg : 0 < N g) (r : R) :
+    Ring.inverse (1 + single g r : NovikovSeries R H N) =
+      ∑' k : ℕ, single (k • g) ((-r) ^ k) := by
+  simpa [single_neg, sub_neg_eq_add] using ringInverse_one_sub_single hg (-r)
+
+/-- The coefficient of `(1 + r e^g)⁻¹` at `k • g` is `(-r)ᵏ`: the expansion
+`(1 + r e^g)⁻¹ = 1 - r e^g + r² e^(2g) - ⋯`. -/
+theorem coeff_ringInverse_one_add_single_nsmul {g : H} (hg : 0 < N g) (r : R) (k : ℕ) :
+    (Ring.inverse (1 + single g r : NovikovSeries R H N)).coeff (k • g) = (-r) ^ k := by
+  simpa [single_neg, sub_neg_eq_add] using coeff_ringInverse_one_sub_single_nsmul hg (-r) k
+
+/-- The inverse of `1 + r e^g` vanishes at every exponent that is not a multiple of `g`. -/
+theorem coeff_ringInverse_one_add_single_of_notMem {g : H} (hg : 0 < N g) (r : R) {h : H}
+    (hh : h ∉ Set.range fun k : ℕ => k • g) :
+    (Ring.inverse (1 + single g r : NovikovSeries R H N)).coeff h = 0 := by
+  simpa [single_neg, sub_neg_eq_add] using coeff_ringInverse_one_sub_single_of_notMem hg (-r) hh
 
 /-- A ring homomorphism out of the Novikov series to a nontrivial ring does not send a
 monomial `e^g` of positive period to `1`: it would send the unit `1 - e^g` to `0`. -/
@@ -496,6 +635,83 @@ theorem coe_aeval_nonnegSubring (a : nonnegSubring R N) (p : Polynomial S) :
 
 end Algebra
 
+/-! ### Perturbations of units and continuity of inversion -/
+
+/-- **Perturbations of a unit are units.** If the inverse of a unit `a` vanishes below the period
+`C`, and `b - a` vanishes below a period `D` with `0 < C + D`, then `b` is a unit whose inverse
+also vanishes below `C`: writing `b = a (1 + a⁻¹ (b - a))`, the second factor is `1` plus a series
+of strictly positive periods, inverted by its geometric series. -/
+theorem exists_val_eq_and_inv_mem_periodFiltration {a : (NovikovSeries R H N)ˣ} {D : ℝ}
+    {b : NovikovSeries R H N} (ha : (↑a⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C)
+    (hb : b - a ∈ periodFiltration R N D) (hCD : 0 < C + D) :
+    ∃ v : (NovikovSeries R H N)ˣ, (v : NovikovSeries R H N) = b ∧
+      (↑v⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C := by
+  obtain ⟨x, hxdef⟩ : ∃ x : NovikovSeries R H N, x = -(↑a⁻¹ * (b - a)) := ⟨_, rfl⟩
+  have hx : x ∈ periodFiltration R N (C + D) := hxdef ▸ neg_mem (mul_mem_periodFiltration ha hb)
+  have hxpos : (⟨x, antitone_periodFiltration hCD.le hx⟩ : nonnegSubring R N) ∈ posIdeal R N :=
+    mem_posIdeal.2 fun h hh => mem_periodFiltration.1 hx h (hh.trans_lt hCD)
+  let u := Units.map (nonnegSubring R N).subtype.toMonoidHom (unitsOneSub hxpos)
+  have hu : (u : NovikovSeries R H N) = 1 - x := by simp [u, val_unitsOneSub]
+  refine ⟨a * u, ?_, ?_⟩
+  · -- `a (1 - x) = a + a a⁻¹ (b - a) = b`.
+    simp [hu, hxdef, mul_sub, ← mul_assoc]
+  · -- The inverse is `(1 - x)⁻¹ a⁻¹`, a series of nonnegative periods times `a⁻¹`.
+    rw [mul_inv_rev, Units.val_mul, ← zero_add C]
+    refine mul_mem_periodFiltration ?_ ha
+    rw [Units.coe_map_inv]
+    exact ((unitsOneSub hxpos)⁻¹ : (nonnegSubring R N)ˣ).val.property
+
+/-- The difference of the inverses of two units `a` and `b` whose inverses vanish below the period
+`C`, and with `b - a` vanishing below `D`, vanishes below `C + D + C`: it is
+`b⁻¹ (a - b) a⁻¹`. -/
+theorem inv_sub_inv_mem_periodFiltration {a b : (NovikovSeries R H N)ˣ} {D : ℝ}
+    (ha : (↑a⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C)
+    (hb : (↑b⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C)
+    (hab : (b : NovikovSeries R H N) - a ∈ periodFiltration R N D) :
+    (↑b⁻¹ : NovikovSeries R H N) - ↑a⁻¹ ∈ periodFiltration R N (C + D + C) := by
+  have h : (↑b⁻¹ : NovikovSeries R H N) - ↑a⁻¹ = ↑b⁻¹ * (a - b) * ↑a⁻¹ := by
+    simpa only [Ring.inverse_unit] using
+      Ring.inverse_sub_inverse (a := (b : NovikovSeries R H N)) (b := (a : NovikovSeries R H N))
+        (by simp)
+  rw [h]
+  exact mul_mem_periodFiltration (mul_mem_periodFiltration hb
+    (by simpa only [neg_sub] using neg_mem hab)) ha
+
+variable (R H N) in
+/-- **The units of a Novikov ring form an open set** in the period topology. -/
+theorem isOpen_setOf_isUnit : IsOpen {a : NovikovSeries R H N | IsUnit a} := by
+  refine isOpen_iff_mem_nhds.2 ?_
+  rintro _ ⟨a, rfl⟩
+  obtain ⟨C, hC⟩ := exists_mem_periodFiltration (↑a⁻¹ : NovikovSeries R H N)
+  refine (hasBasis_nhds (a : NovikovSeries R H N)).mem_iff.2 ⟨1 - C, trivial, fun b hb ↦ ?_⟩
+  obtain ⟨v, rfl, -⟩ := exists_val_eq_and_inv_mem_periodFiltration hC hb (by linarith)
+  exact v.isUnit
+
+/-- **Inversion is continuous at every unit** of a Novikov ring, for the period topology:
+`Ring.inverse` sends a unit to its inverse and every other element to `0`, and near a unit `a`
+every series `b` is a unit with `b⁻¹ - a⁻¹ = b⁻¹ (a - b) a⁻¹` small. -/
+theorem continuousAt_ringInverse {a : NovikovSeries R H N} (ha : IsUnit a) :
+    ContinuousAt Ring.inverse a := by
+  obtain ⟨a, rfl⟩ := ha
+  obtain ⟨C, hC⟩ := exists_mem_periodFiltration (↑a⁻¹ : NovikovSeries R H N)
+  rw [ContinuousAt, (hasBasis_nhds _).tendsto_iff (hasBasis_nhds _)]
+  refine fun E _ ↦ ⟨max (E - C - C) (1 - C), trivial, fun b hb ↦ ?_⟩
+  have hb' : b - a ∈ periodFiltration R N (max (E - C - C) (1 - C)) := hb
+  obtain ⟨v, rfl, hv⟩ := exists_val_eq_and_inv_mem_periodFiltration hC hb'
+    (by linarith [le_max_right (E - C - C) (1 - C)])
+  rw [Set.mem_ofPred_eq, Ring.inverse_unit, Ring.inverse_unit]
+  exact antitone_periodFiltration (by linarith [le_max_left (E - C - C) (1 - C)])
+    (inv_sub_inv_mem_periodFiltration hC hv hb')
+
+/-- **The units of a Novikov ring form an open subspace**: they are open, and inversion is
+continuous on them, so `Units.val` is an open embedding. -/
+instance : IsOpenUnits (NovikovSeries R H N) where
+  isOpenEmbedding_unitsVal :=
+    { toIsEmbedding := Units.isEmbedding_val_mk'
+        (fun _ ⟨u, hu⟩ ↦ hu ▸ (continuousAt_ringInverse u.isUnit).continuousWithinAt)
+        Ring.inverse_unit
+      isOpen_range := isOpen_setOf_isUnit R H N }
+
 end Ring
 
 section FiniteProducts
@@ -563,6 +779,61 @@ theorem map_single_one_ne_one {F A : Type*} [Ring A] [Nontrivial A]
       _ = 1 := by
         rw [← map_mul, single_mul_single, neg_add_cancel, mul_one, single_zero_one, map_one]
   · exact map_single_one_ne_one_of_pos φ hg
+
+/-- Multiplying the geometric series of the monomial `u⁻¹ e^(-g)` by that monomial shifts it by one
+term: `u⁻¹ e^(-g) ∑ₖ u⁻ᵏ e^(k • -g) = ∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g)`, for `N g < 0`. -/
+private theorem single_neg_mul_tsum {g : H} (hg : N g < 0) (u : Rˣ) :
+    single (-g) (↑u⁻¹ : R) * ∑' k : ℕ, (single (k • -g) ((↑u⁻¹ : R) ^ k) : NovikovSeries R H N) =
+      ∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1)) := by
+  rw [← (summable_single_nsmul_pow (by simpa using hg) _).tsum_mul_left]
+  simp only [single_mul_single, succ_nsmul', pow_succ']
+
+/-- For a unit `u`, the series `1 - u e^g` is `-(1 - u⁻¹ e^(-g)) u e^g`. For `N g < 0` both factors
+are units, and together with `single_neg_mul_tsum` this inverts it. -/
+private theorem one_sub_single_eq_of_units (g : H) (u : Rˣ) :
+    (1 - single g (u : R) : NovikovSeries R H N) =
+      -((1 - single (-g) (↑u⁻¹ : R)) * single g (u : R)) := by
+  rw [sub_mul, one_mul, single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one,
+    neg_sub]
+
+/-- **Inverse of `1 - u e^g` for a negative period**, left inverse identity: for `N g < 0` and a
+unit `u`, `(1 - u e^g) * -∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g) = 1`. For `N g > 0` the inverse is instead the
+geometric series `∑ₖ uᵏ e^(k • g)` (`TauCeti.NovikovSeries.one_sub_single_mul_tsum`). -/
+theorem one_sub_single_mul_neg_tsum {g : H} (hg : N g < 0) (u : Rˣ) :
+    (1 - single g (u : R) : NovikovSeries R H N) *
+        -∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1)) = 1 := by
+  have hgu : (single g (u : R) : NovikovSeries R H N) * single (-g) (↑u⁻¹ : R) = 1 := by
+    rw [single_mul_single, add_neg_cancel, Units.mul_inv, single_zero_one]
+  rw [← single_neg_mul_tsum hg, one_sub_single_eq_of_units, neg_mul_neg, mul_assoc,
+    ← mul_assoc (single g _), hgu, one_mul, one_sub_single_mul_tsum (by simpa using hg)]
+
+/-- **Inverse of `1 - u e^g` for a negative period**, right inverse identity: for `N g < 0` and a
+unit `u`, `(-∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g)) * (1 - u e^g) = 1`. For `N g > 0` the inverse is instead
+the geometric series `∑ₖ uᵏ e^(k • g)` (`TauCeti.NovikovSeries.tsum_mul_one_sub_single`). -/
+theorem neg_tsum_mul_one_sub_single {g : H} (hg : N g < 0) (u : Rˣ) :
+    (-∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1))) *
+        (1 - single g (u : R) : NovikovSeries R H N) = 1 := by
+  rw [← single_neg_mul_tsum hg, one_sub_single_eq_of_units, neg_mul_neg, mul_assoc,
+    ← mul_assoc (∑' k : ℕ, _), tsum_mul_one_sub_single (by simpa using hg), one_mul,
+    single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one]
+
+/-- **`1 - u e^g` is a unit also for a negative period.** For `N g < 0` and a unit `u` of nontrivial
+coefficients, the geometric series `∑ₖ uᵏ e^(k • g)` diverges
+(`TauCeti.NovikovSeries.summable_single_nsmul_pow_iff`), but `1 - u e^g` is still invertible,
+through the geometric series of the monomial `u⁻¹ e^(-g)` of positive period. -/
+theorem isUnit_one_sub_single_of_neg {g : H} (hg : N g < 0) (u : Rˣ) :
+    IsUnit (1 - single g (u : R) : NovikovSeries R H N) :=
+  ⟨⟨_, _, one_sub_single_mul_neg_tsum hg u, neg_tsum_mul_one_sub_single hg u⟩, rfl⟩
+
+/-- **The inverse of `1 - u e^g` for a negative period** is
+`-∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g) = -u⁻¹ e^(-g) - u⁻² e^(-2g) - ⋯`, for `N g < 0` and a unit `u`: the
+expansion of `-(u e^g)⁻¹ (1 - u⁻¹ e^(-g))⁻¹`. For `N g > 0` it is instead the geometric series
+`∑ₖ uᵏ e^(k • g)` (`TauCeti.NovikovSeries.ringInverse_one_sub_single`). -/
+theorem ringInverse_one_sub_single_of_neg {g : H} (hg : N g < 0) (u : Rˣ) :
+    Ring.inverse (1 - single g (u : R) : NovikovSeries R H N) =
+      -∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1)) := by
+  simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 _ (isUnit_one_sub_single_of_neg hg u)).2
+    (one_sub_single_mul_neg_tsum hg u).symm
 
 end AddGroup
 

@@ -117,9 +117,6 @@ private theorem isAffine_of_isAffine_pullback {S S' Y : Scheme.{u}} [IsAffine S]
   -- The canonical descent datum on `Y ×_S S'` is effective with an affine descended scheme `Y₀`.
   obtain ⟨Y₀, _, f, _⟩ :=
     TauCeti.DescentDatum.exists_isAffine_baseChange_hom_isIso (TauCeti.DescentDatum.baseChange p X)
-  have : IsIso (TauCeti.DescentDatum.Hom.id (TauCeti.DescentDatum.baseChange p X)).hom := by
-    rw [TauCeti.DescentDatum.Hom.id_hom]
-    infer_instance
   -- By uniqueness of effective descent, `Y₀ ≅ Y` over `S`.
   exact .of_isIso (f.descendIso (TauCeti.DescentDatum.Hom.id _)).inv.left
 
@@ -193,6 +190,24 @@ instance IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentat
   have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
     IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact
   exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
+
+section
+variable {S S' X Y : Scheme.{u}} {p : S' ⟶ S} {π : Y ⟶ X}
+  {f : X ⟶ S} {g : Y ⟶ S'}
+
+/-- An open over an affine base is affine if its structure morphism after an fpqc base
+change is affine. -/
+theorem isAffineOpen_of_isPullback_of_isAffineHom_preimage_ι_comp [IsAffine S] [Surjective p]
+    [Flat p] [QuasiCompact p] (h : IsPullback π g f p) {V : X.Opens}
+    (hV : IsAffineHom ((π ⁻¹ᵁ V).ι ≫ g)) : IsAffineOpen V := by
+  have hsquare := (isPullback_morphismRestrict π V).paste_vert h
+  have : IsAffineHom (V.ι ≫ f) :=
+    MorphismProperty.of_isPullback_of_descendsAlong
+      (P := @IsAffineHom) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      hsquare.flip ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hV
+  exact isAffine_of_isAffineHom (V.ι ≫ f)
+
+end
 
 end AlgebraicGeometry
 

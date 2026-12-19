@@ -214,11 +214,6 @@ theorem _root_.SheafOfModules.isIso_evaluation_dual_of_iso_freePUnit
     (e : free (R := ringCatSheaf R) PUnit ≅ M) :
     IsIso ((ihom.ev M).app (unit (ringCatSheaf R))) := by
   have h := id_tensor_pre_app_comp_ev e.hom (unit (ringCatSheaf R))
-  have hpre : IsIso (pre e.hom) := by
-    unfold pre
-    infer_instance
-  have : IsIso ((pre e.hom).app (unit (ringCatSheaf R))) :=
-    (NatTrans.isIso_iff_isIso_app (pre e.hom)).1 hpre _
   have : IsIso (free (R := ringCatSheaf R) PUnit ◁
       (pre e.hom).app (unit (ringCatSheaf R)) ≫
         (ihom.ev (free (R := ringCatSheaf R) PUnit)).app (unit (ringCatSheaf R))) :=

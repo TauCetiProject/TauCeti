@@ -43,6 +43,8 @@ portmanteau API and is useful when localizing locally finite measures.
 * `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto` — along a weakly
   convergent family of probability measures, the mass outside some ball about a basepoint is
   eventually at most any prescribed `ε > 0`.
+* `MeasureTheory.ProbabilityMeasure.lowerSemicontinuous_apply_of_isOpen` — the mass of an open set
+  is a lower semicontinuous function of a probability measure in the weak topology.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
@@ -195,15 +197,15 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableS
 /-- The mass of the closed region at distance at least `n` from a basepoint tends to `0` as `n`
 tends to infinity. -/
 theorem tendsto_measure_nndist_ge_atTop (μ : Measure X) [IsFiniteMeasure μ] (x : X) :
-    Tendsto (fun n : ℕ ↦ μ {y | (n : ℝ≥0) ≤ nndist x y}) atTop (𝓝 0) := by
+    Tendsto (fun n : ℕ ↦ μ {y | (n : ℝ≥0) ≤ nnDist x y}) atTop (𝓝 0) := by
   have := tendsto_measure_iInter_atTop (μ := μ)
-    (s := fun n : ℕ ↦ {y | (n : ℝ≥0) ≤ nndist x y})
+    (s := fun n : ℕ ↦ {y | (n : ℝ≥0) ≤ nnDist x y})
     (fun n ↦ (isClosed_le continuous_const
-      (continuous_const.nndist continuous_id)).measurableSet.nullMeasurableSet)
+      (continuous_const.nnDist continuous_id)).measurableSet.nullMeasurableSet)
     (fun m n hmn y hy ↦ (Nat.cast_le.2 hmn).trans hy) ⟨0, measure_ne_top _ _⟩
-  have hempty : (⋂ n : ℕ, {y | (n : ℝ≥0) ≤ nndist x y}) = ∅ := by
+  have hempty : (⋂ n : ℕ, {y | (n : ℝ≥0) ≤ nnDist x y}) = ∅ := by
     refine eq_empty_iff_forall_notMem.2 fun y hy ↦ ?_
-    obtain ⟨n, hn⟩ := exists_nat_gt (nndist x y)
+    obtain ⟨n, hn⟩ := exists_nat_gt (nnDist x y)
     exact (not_le.2 hn) (mem_iInter.1 hy n)
   simpa [hempty, Function.comp_def] using this
 
@@ -219,9 +221,9 @@ of probability measures, for every `ε > 0` there is a radius `R` such that even
 outside the ball of radius `R` about a basepoint is at most `ε`. -/
 theorem exists_measure_nndist_ge_le_of_tendsto (h : Tendsto μs L (𝓝 μ)) (x : X) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ᶠ i in L, (μs i : Measure X) {y | R ≤ nndist x y} ≤ ε := by
-  have hS (r : ℝ≥0) : IsClosed {y | r ≤ nndist x y} :=
-    isClosed_le continuous_const (continuous_const.nndist continuous_id)
+    ∃ R : ℝ≥0, ∀ᶠ i in L, (μs i : Measure X) {y | R ≤ nnDist x y} ≤ ε := by
+  have hS (r : ℝ≥0) : IsClosed {y | r ≤ nnDist x y} :=
+    isClosed_le continuous_const (continuous_const.nnDist continuous_id)
   obtain ⟨n, hn⟩ := ((Measure.tendsto_measure_nndist_ge_atTop (μ : Measure X) x).eventually
     (gt_mem_nhds hε)).exists
   refine ⟨n, ?_⟩
@@ -313,6 +315,13 @@ section Support
 variable {Ω ι : Type*} [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω]
   [HasOuterApproxClosed Ω] {L : Filter ι} {μs : ι → ProbabilityMeasure Ω}
   {μ : ProbabilityMeasure Ω}
+
+/-- The mass of an open set is a lower semicontinuous function of a probability measure in the
+topology of weak convergence: this is the open-set half of the portmanteau theorem. In particular
+the probability measures giving positive mass to an open set form an open set. -/
+theorem lowerSemicontinuous_apply_of_isOpen {G : Set Ω} (hG : IsOpen G) :
+    LowerSemicontinuous fun ν : ProbabilityMeasure Ω ↦ (ν : Measure Ω) G :=
+  lowerSemicontinuous_iff_le_liminf.2 fun _ ↦ le_liminf_measure_open_of_tendsto tendsto_id hG
 
 /-- Along a weakly convergent family of probability measures, every neighbourhood of a point of
 the support of the limit eventually has positive mass. -/

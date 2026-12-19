@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.Spf
+public import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # The formal completion of a scheme along a closed subscheme
@@ -33,7 +34,9 @@ For an ideal `J` of a ring `R`, the formal completion of `Spec R` along `V(J)` i
 `spf J` of the affine schemes `Spec (R ⧸ J ^ (n + 1))` (`formalCompletion.specIso`, Stacks,
 Lemma 87.14.6 (0GBA)). When `J` is finitely generated, `R` and its `J`-adic completion `R̂` have the
 same reductions, so this is the formal spectrum `Spf R̂` of the adic ring `R̂`
-(`formalCompletion.specIsoSpfCompletion`).
+(`formalCompletion.specIsoSpfCompletion`). For a ring homomorphism `φ : R →+* S`, the morphism of
+formal completions induced by `Spec S ⟶ Spec R` is, under these identifications, the morphism
+`spfMap φ : spf (J S) ⟶ spf J` given by the maps `R ⧸ J ^ (n + 1) → S ⧸ (J S) ^ (n + 1)`.
 
 ## Main definitions
 
@@ -66,10 +69,14 @@ same reductions, so this is the formal spectrum `Spf R̂` of the adic ring `R̂`
   `J.comap f = I`.
 * `AlgebraicGeometry.Scheme.formalCompletion.isPullback_map_app`: when `J.comap f = I`, the level
   `V(I ^ (n + 1))` is the inverse image of `V(J ^ (n + 1))` under `f`.
+* `AlgebraicGeometry.Scheme.formalCompletion.map_app_isoPullback_hom`: naturality of
+  `(isPullback_map_app _ _ n).isoPullback` on `Over` morphisms.
 * `AlgebraicGeometry.Scheme.formalCompletion.isOpenImmersion_map_app`,
   `AlgebraicGeometry.Scheme.formalCompletion.opensRange_map_app`: for an open immersion `f`, the
   levels of `formalCompletion.map f` are open immersions onto the inverse images of the image
   of `f`.
+* `AlgebraicGeometry.Scheme.formalCompletion.spfMap_specIso_inv`: under `specIso`, the morphism
+  of formal completions induced by `Spec S ⟶ Spec R` is `spfMap`.
 
 ## References
 
@@ -372,6 +379,32 @@ theorem opensRange_map_app (f : X ⟶ Y) [IsOpenImmersion f] (n : ℕ) :
           exact H.isoPullback_hom_snd.symm
     _ = _ := (Scheme.Hom.opensRange_comp_of_isIso _ _).trans (Scheme.Hom.opensRange_pullbackSnd _ _)
 
+/-- Naturality of `(isPullback_map_app _ _ n).isoPullback` with respect to morphisms
+`g : Over.mk p ⟶ Over.mk q` over `Z`. -/
+@[reassoc]
+theorem map_app_isoPullback_hom {p : X ⟶ Z} {q : Y ⟶ Z} (hp : K.comap p = I)
+    (hq : K.comap q = J) (g : Over.mk p ⟶ Over.mk q) (n : ℕ) :
+    (map (I := I) (J := J) g.left
+        (by rw [← hp, ← hq, ← comap_comp, show g.left ≫ q = p from Over.w g])).app n ≫
+      (isPullback_map_app q hq n).isoPullback.hom =
+      (isPullback_map_app p hp n).isoPullback.hom ≫
+        ((Over.pullback (toScheme Z K n)).map g).left := by
+  have hpb : IsPullback (Limits.pullback.fst q (toScheme Z K n))
+      ((Over.pullback (toScheme Z K n)).obj (Over.mk q)).hom q (toScheme Z K n) := by
+    simpa only [Over.pullback_obj_hom, Over.mk_hom] using
+      IsPullback.of_hasPullback q (toScheme Z K n)
+  refine hpb.hom_ext ?_ ?_
+  · have hfst :
+        ((Over.pullback (toScheme Z K n)).map g).left ≫ Limits.pullback.fst q (toScheme Z K n) =
+          Limits.pullback.fst p (toScheme Z K n) ≫ g.left := by
+      simpa only [Over.mk_hom] using (Over.isPullback_pullback_map_left (toScheme Z K n) g).w
+    rw [Category.assoc, Category.assoc, IsPullback.isoPullback_hom_fst, map_app_toScheme,
+      hfst, IsPullback.isoPullback_hom_fst_assoc]
+  · rw [Category.assoc, Category.assoc, Over.w]
+    simp only [Over.pullback_obj_hom, Over.mk_hom, IsPullback.isoPullback_hom_snd]
+    exact congrArg (·.app n) (map_comp_eq (I := I) (J := J) (K := K)
+      (by simpa only [Over.mk_hom] using Over.w g) _ hq.le hp.le)
+
 end formalCompletion
 
 /-! ### Formal completions of affine schemes -/
@@ -432,6 +465,20 @@ theorem specIso_inv_toOfScheme (J : Ideal R) :
     (specIso J).inv ≫ toOfScheme _ _ = AdicThickeningSystem.spfToSpec J := by
   ext n
   exact specIso_inv_app_toScheme J n
+
+/-- Under `specIso`, the morphism of formal completions induced by `Spec S ⟶ Spec R` for a ring
+homomorphism `φ : R →+* S` is the morphism `spfMap φ : spf (J S) ⟶ spf J` given by the maps
+`R ⧸ J ^ (n + 1) → S ⧸ (J S) ^ (n + 1)`. -/
+@[reassoc]
+theorem spfMap_specIso_inv {S : Type u} [CommRing S] (φ : R →+* S) (J : Ideal R) :
+    AdicThickeningSystem.spfMap φ Ideal.le_comap_map ≫ (specIso J).inv =
+      (specIso (J.map φ)).inv ≫ map (Spec.map (CommRingCat.ofHom φ))
+        (comap_ofIdealSpec (CommRingCat.ofHom φ) J).le := by
+  ext n
+  rw [← cancel_mono (toScheme _ _ n), AdicThickeningSystem.comp_app,
+    AdicThickeningSystem.comp_app, Category.assoc, Category.assoc, specIso_inv_app_toScheme,
+    map_app_toScheme, specIso_inv_app_toScheme_assoc]
+  exact congrArg (·.app n) (AdicThickeningSystem.spfMap_spfToSpec φ Ideal.le_comap_map)
 
 /-- For a finitely generated ideal `J` of `R`, the formal completion of `Spec R` along `V(J)` is
 the formal spectrum of the `J`-adic completion `R̂` of `R`, compatibly with the morphisms to

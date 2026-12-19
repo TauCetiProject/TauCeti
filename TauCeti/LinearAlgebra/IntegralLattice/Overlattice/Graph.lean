@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Orthogonal.Graph
+public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.OrthogonalGroup
 public import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.Dual
 
 /-!
@@ -37,6 +38,11 @@ extension. This is the criterion used to decide which pairs of isometries of a p
 sublattice and its orthogonal complement come from an isometry of the ambient even unimodular
 lattice.
 
+When every isometry of the discriminant form of one summand is induced by an integral isometry,
+every isometry of the other summand has a compatible partner, so it extends to the glued lattice.
+A pair whose first member is the identity is compatible exactly when the second member acts
+trivially on the discriminant group.
+
 ## Main declarations
 
 * `TauCeti.IntegralLattice.glueAlongDiscriminant`: the lattice glued along a discriminant
@@ -52,6 +58,13 @@ lattice.
   `TauCeti.IntegralLattice.Isometry.restrictGlueRight` and
   `TauCeti.IntegralLattice.Isometry.glueAlongDiscriminant_restrictGlueLeft_restrictGlueRight`:
   restriction of an isometry preserving both coordinate spaces, inverse to extension.
+* `TauCeti.IntegralLattice.Isometry.exists_discriminantGroupEquiv_intertwine_left` and
+  `TauCeti.IntegralLattice.Isometry.exists_discriminantGroupEquiv_intertwine_right`: if
+  `O(L) → O(q_L)` is surjective, every isometry of `M` has a compatible partner, and vice versa.
+* `TauCeti.IntegralLattice.Isometry.discriminantGroupEquiv_intertwine_refl_left_iff` and
+  `TauCeti.IntegralLattice.Isometry.discriminantGroupEquiv_intertwine_refl_right_iff`: the identity
+  of one summand is compatible with an isometry of the other exactly when the latter lies in the
+  discriminant kernel.
 
 ## References
 
@@ -96,7 +109,7 @@ theorem isLagrangian_discriminantGraph :
           have h : -(M.discriminantQuadraticModule hM).quadratic (e x) =
               (L.discriminantQuadraticModule hL).quadratic x := e.map_app x
           exact neg_eq_iff_eq_neg.mp h)
-  apply (FiniteQuadraticModule.Isometry.isLagrangian_map_iff _ f
+  apply (FiniteQuadraticModule.Isometry.isLagrangian_map_iff f
     (L.discriminantGraph M hL hM e)).mp
   convert hgraph using 1
   ext x
@@ -376,7 +389,7 @@ theorem exists_eq_glueAlongDiscriminant (N : IntegralLattice (V × W))
   have hlag : (S.discriminantQuadraticModule hS).IsLagrangian (S.discriminantSubgroup P) :=
     (S.isLagrangian_discriminantSubgroup_toIntermediateCarrier_iff hS N hform hle).mpr ⟨hNe, hNu⟩
   have hlag' := ((L.discriminantQuadraticIsometryOrthogonalSum M hL hM).isLagrangian_map_iff
-    _ (S.discriminantSubgroup P)).mpr hlag
+    (S.discriminantSubgroup P)).mpr hlag
   rw [discriminantQuadraticIsometryOrthogonalSum_toAddEquiv] at hlag'
   have hmem := L.mk_mem_map_discriminantSubgroup_iff M P
   rw [hPc] at hmem
@@ -758,6 +771,80 @@ theorem restrictGlueRight_glueAlongDiscriminant (g : Isometry L L') (h : Isometr
     (g.glueAlongDiscriminant h hc).restrictGlueRight hF hF' = h := by
   ext w
   simp
+
+/-! ### Compatible partners
+
+The extension criterion asks for pairs `(g, h)` with `e ∘ g_A = h_A ∘ e`. Conjugation by `e`
+identifies the orthogonal groups of `q_L` and of `-q_M`, which is the orthogonal group of `q_M`;
+so when one of `O(L) → O(q_L)` and `O(M) → O(q_M)` is surjective, every isometry of the other
+summand has a compatible partner. -/
+
+/-- **Partners on the first summand.** If every isometry of the discriminant form of `L` is induced
+by an integral isometry of `L`, then every isometry `h` of `M` has a partner `g` of `L` with
+`e ∘ g_A = h_A ∘ e`, so that `(g, h)` extends to the glued lattice. -/
+theorem exists_discriminantGroupEquiv_intertwine_left
+    (hsurj : Function.Surjective (discriminantOrthogonalHom L hL)) (h : Isometry M M) :
+    ∃ g : Isometry L L, ∀ a, e (g.discriminantGroupEquiv a) = h.discriminantGroupEquiv (e a) := by
+  -- `h_A` preserves `q_M`, hence `-q_M` (`orthogonalGroup_neg`); conjugating it by `e` gives an
+  -- isometry of `q_L`.
+  have hh : h.discriminantGroupEquiv ∈
+      FiniteQuadraticModule.orthogonalGroup (M.discriminantQuadraticModule hM).neg := by
+    rw [FiniteQuadraticModule.orthogonalGroup_neg, ← discriminantGroupHom_apply,
+      ← coe_discriminantOrthogonalHom]
+    exact (discriminantOrthogonalHom M hM h).prop
+  obtain ⟨g, hg⟩ := hsurj (e.orthogonalGroupCongr.symm ⟨_, hh⟩)
+  refine ⟨g, fun a ↦ ?_⟩
+  have hga := LinearEquiv.congr_fun (congrArg Subtype.val hg) a
+  rw [coe_discriminantOrthogonalHom, discriminantGroupHom_apply] at hga
+  have hσa := QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_symm_apply e ⟨_, hh⟩ a
+  exact (congrArg e (hga.trans hσa)).trans (e.apply_symm_apply _)
+
+/-- **Partners on the second summand.** If every isometry of the discriminant form of `M` is
+induced by an integral isometry of `M`, then every isometry `g` of `L` has a partner `h` of `M`
+with `e ∘ g_A = h_A ∘ e`, so that `(g, h)` extends to the glued lattice. -/
+theorem exists_discriminantGroupEquiv_intertwine_right
+    (hsurj : Function.Surjective (discriminantOrthogonalHom M hM)) (g : Isometry L L) :
+    ∃ h : Isometry M M, ∀ a, e (g.discriminantGroupEquiv a) = h.discriminantGroupEquiv (e a) := by
+  -- Conjugating `g_A ∈ O(q_L)` by `e` gives an isometry of `-q_M`, hence of `q_M`
+  -- (`orthogonalGroup_neg`).
+  have hσ : (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).val ∈
+      FiniteQuadraticModule.orthogonalGroup (M.discriminantQuadraticModule hM) := by
+    rw [← FiniteQuadraticModule.orthogonalGroup_neg]
+    exact (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).prop
+  obtain ⟨h, hh⟩ := hsurj ⟨_, hσ⟩
+  refine ⟨h, fun a ↦ ?_⟩
+  have hha := LinearEquiv.congr_fun (congrArg Subtype.val hh) (e a)
+  rw [coe_discriminantOrthogonalHom, discriminantGroupHom_apply] at hha
+  have hσa : (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).val (e a) =
+      e (g.discriminantGroupEquiv a) := by
+    rw [QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply, coe_discriminantOrthogonalHom,
+      discriminantGroupHom_apply]
+    -- `rw [e.symm_apply_apply]` fails here: `a : L.DiscriminantGroup` is only definitionally
+    -- an element of the carrier of `A_L`.
+    exact congrArg (fun x ↦ e (g.discriminantGroupEquiv x)) (e.symm_apply_apply a)
+  exact (hha.trans hσa).symm
+
+/-- The identity of `L` is compatible with an isometry `h` of `M` exactly when `h` acts trivially on
+the discriminant group of `M`. -/
+theorem discriminantGroupEquiv_intertwine_refl_left_iff (h : Isometry M M) :
+    (∀ a, e ((refl L).discriminantGroupEquiv a) = h.discriminantGroupEquiv (e a)) ↔
+      h ∈ discriminantKernel M := by
+  rw [← ker_discriminantGroupHom, MonoidHom.mem_ker, discriminantGroupHom_apply,
+    discriminantGroupEquiv_refl, LinearEquiv.one_eq_refl, LinearEquiv.ext_iff]
+  simp only [LinearEquiv.refl_apply]
+  refine ⟨fun hc b ↦ ?_, fun h1 a ↦ (h1 (e a)).symm⟩
+  obtain ⟨a, rfl⟩ := e.surjective b
+  exact (hc a).symm
+
+/-- An isometry `g` of `L` is compatible with the identity of `M` exactly when `g` acts trivially on
+the discriminant group of `L`. -/
+theorem discriminantGroupEquiv_intertwine_refl_right_iff (g : Isometry L L) :
+    (∀ a, e (g.discriminantGroupEquiv a) = (refl M).discriminantGroupEquiv (e a)) ↔
+      g ∈ discriminantKernel L := by
+  rw [← ker_discriminantGroupHom, MonoidHom.mem_ker, discriminantGroupHom_apply,
+    discriminantGroupEquiv_refl, LinearEquiv.one_eq_refl, LinearEquiv.ext_iff]
+  simp only [LinearEquiv.refl_apply]
+  exact forall_congr' fun a ↦ e.injective.eq_iff
 
 end Isometry
 

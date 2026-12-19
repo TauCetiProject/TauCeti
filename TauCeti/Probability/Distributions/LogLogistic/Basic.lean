@@ -37,8 +37,9 @@ every parameter, which is what makes the family measurable in its parameters wit
 
 * `isProbabilityMeasure_logLogisticMeasure` — it is a probability measure for positive
   parameters;
-* `hasLaw_logLogisticMeasure_of_hasLaw_logisticMeasure` and `map_log_logLogisticMeasure` — the
-  exponential of a logistic variable is log-logistic, and conversely its logarithm is logistic;
+* `hasLaw_logLogisticMeasure_of_hasLaw_logisticMeasure`, `map_log_logLogisticMeasure` and
+  `hasLaw_log_logLogisticMeasure` — the exponential of a logistic variable is log-logistic, and
+  conversely its logarithm is logistic;
 * `logLogisticMeasure_eq_withDensity`, `hasPDF_of_hasLaw_logLogisticMeasure`,
   `pdf_eq_logLogisticPDF_of_hasLaw_logLogisticMeasure` and `rnDeriv_logLogisticMeasure` — the
   density;
@@ -133,6 +134,14 @@ theorem map_log_logLogisticMeasure (ha : 0 < a) :
     (logLogisticMeasure a b).map Real.log = logisticMeasure (Real.log a) b⁻¹ := by
   rw [logLogisticMeasure_of_pos ha, Measure.map_map Real.measurable_log Real.measurable_exp]
   simp only [Function.comp_def, Real.log_exp, Measure.map_id']
+
+/-- If `X` is log-logistic with scale `a > 0` and shape `b`, then `log X` is logistic with
+location `log a` and scale `b⁻¹`. For `b ≤ 0` both laws are zero. -/
+theorem hasLaw_log_logLogisticMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → ℝ} (ha : 0 < a) (hX : HasLaw X (logLogisticMeasure a b) P) :
+    HasLaw (fun ω => Real.log (X ω)) (logisticMeasure (Real.log a) b⁻¹) P := by
+  rw [← map_log_logLogisticMeasure ha]
+  exact (hasLaw_map Real.measurable_log.aemeasurable).comp hX
 
 /-- A log-logistic variable is almost surely positive, including vacuously at invalid
 parameters. -/
@@ -295,15 +304,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a log-logistic law has a density. -/
 theorem hasPDF_of_hasLaw_logLogisticMeasure (hX : HasLaw X (logLogisticMeasure a b) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_logLogisticPDF a b).aemeasurable
-    (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+    (measurable_logLogisticPDF a b).aemeasurable
 
 /-- The density of a log-logistic law is `logLogisticPDF`. -/
 theorem pdf_eq_logLogisticPDF_of_hasLaw_logLogisticMeasure
     (hX : HasLaw X (logLogisticMeasure a b) P) :
     pdf X P volume =ᵐ[volume] logLogisticPDF a b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_logLogisticPDF a b).aemeasurable
-    (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+    (measurable_logLogisticPDF a b).aemeasurable
 
 end DensityCorollaries
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.Generator
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import Mathlib.Topology.Algebra.Module.LinearPMap
-public import TauCeti.Analysis.Fourier.LaplacianSymbol
+public import TauCeti.Analysis.Fourier.Laplacian.Symbol
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Smoothing
@@ -31,9 +31,9 @@ the domain of `A` there are test functions `φₙ` with `φₙ → f` and `Δφ�
 The first step treats smooth functions. Let `u` be smooth, with derivatives through order two in
 `Lᵖ`, representing `f` in the domain of `A`. Its Laplacian lies in `Lᵖ` (`‖Δu‖ ≤ dim E ‖D²u‖`), so
 `A f = Δu` (`TauCeti.mem_graph_weakLaplacianLp_of_contDiff`). Compactly supported smooth
-approximations `φₙ` of `u` (`TauCeti.exists_contDiff_hasCompactSupport_approximation`) are test
-functions with `φₙ → u` and `D²φₙ → D²u` in `Lᵖ`, hence `Δφₙ → Δu`. So `(f, A f)` lies in the
-closure of the graph of `A` restricted to test functions.
+approximations `φₙ` of `u` (`TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le`)
+are test functions with `φₙ → u` and `D²φₙ → D²u` in `Lᵖ`, hence `Δφₙ → Δu`. So `(f, A f)` lies
+in the closure of the graph of `A` restricted to test functions.
 
 The second step is heat smoothing. For `f` in the domain of `A` and `t > 0`, `e^{tΔ} f` is
 represented by a smooth function all of whose derivatives lie in `Lᵖ`
@@ -99,8 +99,8 @@ private theorem mem_closure_graph_domRestrict_range_ambientToLp (hp : p ≠ ∞)
         (LinearMap.range (TestFunction.ambientToLp ℝ p (volume : Measure E) :
           𝓓((⊤ : Opens E), F) →L[ℝ] Lp F p (volume : Measure E)).toLinearMap)).graph) := by
   have hD := range_ambientToLp_le_domain_generator_heatSemigroup (E := E) (F := F) hp
-  obtain ⟨g, hg, -, hlim⟩ :=
-    exists_contDiff_hasCompactSupport_approximation hp (m := ⊤) hu 2 (by simp) hmem
+  obtain ⟨g, hg, -, -, hlim, -⟩ :=
+    exists_contDiff_hasCompactSupport_approximation_norm_le hp (m := ⊤) hu 2 (by simp) hmem
   let φ (n : ℕ) : 𝓓((⊤ : Opens E), F) := ⟨g n, (hg n).1, (hg n).2, by simp⟩
   have hφ (n : ℕ) : TestFunction.ambientToLp ℝ p volume (φ n) =ᵐ[volume] g n := by
     simpa [φ] using TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := volume) (φ n)
@@ -179,7 +179,8 @@ theorem generator_heatSemigroup_hasCore_range_ambientToLp (hp : p ≠ ∞) :
   refine mem_closure_graph_domRestrict_range_ambientToLp hp (g t) hu (fun i _ => ?_) hfu
   obtain ⟨C, -, hC⟩ :=
     exists_eLpNorm_iteratedFDeriv_le_of_ae_eq_heatSemigroup (E := E) (F := F) i
-  exact (hC hp ht.ne' f hu.continuous hfu).trans_lt
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
+    (hC hp ht.ne' f hu.continuous hfu).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top _))
 
 /-- **The distributional Laplacian on `Lᵖ` is the closure of the Laplacian on test functions.**
@@ -221,10 +222,11 @@ theorem exists_tendsto_toLp_and_tendsto_toLp_laplacian {ψ χ : Lp G 2 (volume :
     have hφ' : (x : Lp G 2 (volume : Measure E)) =ᵐ[volume] φ' := by
       rw [← hφ, TestFunction.coe_toSchwartzMapCLM]
       exact TestFunction.coeFn_ambientToLp φ
-    refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp 2 volume |>.trans hφ'.symm)) ?_⟩
+    refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp two_ne_zero volume |>.trans hφ'.symm)) ?_⟩
     refine (weakLaplacianLp E G 2).mem_graph_snd_inj
       (mem_graph_weakLaplacianLp_of_contDiff (φ'.smooth 2) hφ'
-        (((Δ φ').coeFn_toLp 2 volume).trans (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
+        (((Δ φ').coeFn_toLp two_ne_zero volume).trans
+          (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
       ((weakLaplacianLp E G 2).mem_graph ⟨x, hx⟩) rfl |>.trans ?_
     exact (LinearPMap.domRestrict_apply rfl).symm
   have hmem := (weakLaplacianLp_hasCore_range_ambientToLp (p := 2)

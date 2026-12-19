@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Basic
 public import TauCeti.MeasureTheory.Measure.NewtonMoments
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -62,12 +63,38 @@ input of that lemma:
   `L = |a| K'`, and the negative mass is `O(a²)`.
 
 The Newton-variance bound, which in Taubes's argument comes from the coupled Seiberg–Witten
-equations, is not proved here.
+equations, is not proved here; its transfer to slices close in `L¹` to a model slice is in
+`TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.NewtonVariance`, which uses the following
+comparisons of slices of two densities `f` and `g`:
+
+* the total variation of the normalized slice is `(2π)⁻¹ ∫_{B_R} |f|`
+  (`TauCeti.SeibergWitten.measureReal_posSliceMeasure_add_measureReal_negSliceMeasure`), and a
+  weight bounded by `C` on the disc integrates against the slice to at most `C` times it
+  (`TauCeti.SeibergWitten.norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le`);
+* integrals against slices are linear in the density
+  (`TauCeti.SeibergWitten.integral_posSliceMeasure_sub_integral_negSliceMeasure_sub`);
+* `μ_f⁺ ≤ μ_g⁺ + μ_{|f - g|}⁺`
+  (`TauCeti.SeibergWitten.posSliceMeasure_le_add_posSliceMeasure_abs_sub`), so a weight
+  `0 ≤ F ≤ C` on the disc integrates against `μ_f⁺` to at most its integral against `μ_g⁺` plus
+  `C (2π)⁻¹ ∫_{B_R} |f - g|`
+  (`TauCeti.SeibergWitten.integral_posSliceMeasure_le_integral_posSliceMeasure_add`); functions
+  continuous on the disc are integrable against the positive and negative slice measures
+  (`TauCeti.SeibergWitten.integrable_posSliceMeasure`,
+  `TauCeti.SeibergWitten.integrable_negSliceMeasure`).
 
 ## Main definitions
 
 * `TauCeti.SeibergWitten.sliceDensity χ b α σ`: the density `(σ^* Θ)(1, i)` of the pullback of
-  the cutoff current by a disc.
+  the cutoff current by a disc. On an affine disc `w ↦ c + L w` it is `Θ_{c + L w}(L 1, L i)`
+  (`TauCeti.SeibergWitten.sliceDensity_const_add_apply`), so it converges locally uniformly
+  when the pairs converge with their first derivatives
+  (`TauCeti.SeibergWitten.tendstoLocallyUniformly_sliceDensity_const_add`), and along the dilated
+  disc `W ↦ σ(ε⁻¹ W)` it is the density along `σ` at `ε⁻¹ W`, divided by `ε²`
+  (`TauCeti.SeibergWitten.sliceDensity_comp_inv_smul`). It is gauge invariant
+  (`TauCeti.SeibergWitten.sliceDensity_sub_phaseForm_mul`) and natural under pullback
+  (`TauCeti.SeibergWitten.sliceDensity_comp`), so a pair blown up about a point has along a disc
+  the slice density of the pair along the blown-up disc
+  (`TauCeti.SeibergWitten.sliceDensity_rescale`).
 * `TauCeti.SeibergWitten.posSliceMeasure f R`, `TauCeti.SeibergWitten.negSliceMeasure f R`: the
   positive and negative parts of the normalized slice `f dλ / 2π` on the closed disc of radius
   `R`.
@@ -88,7 +115,7 @@ open scoped Topology Real ENNReal
 namespace TauCeti.SeibergWitten
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {χ : ℝ → ℝ} {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : E → ℂ} {σ : ℂ → E} {f : ℂ → ℝ} {R : ℝ}
+  {χ : ℝ → ℝ} {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : E → ℂ} {σ : ℂ → E} {f g : ℂ → ℝ} {R : ℝ}
 
 /-! ### The slice density -/
 
@@ -111,6 +138,101 @@ theorem support_sliceDensity_subset (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]�
     Function.support (sliceDensity χ b α σ) ⊆ σ ⁻¹' Function.support (cutoffCurrent χ b α) := by
   intro w hw hΘ
   simp [Function.mem_support, sliceDensity_def, hΘ] at hw
+
+/-- **Gauge invariance of the slice density** under `(b, α) ↦ (b - Im (u⁻¹ du), u α)` for a `C²`
+function `u` of unit modulus: the cutoff current is gauge invariant
+(`TauCeti.SeibergWitten.cutoffCurrent_sub_phaseForm_mul`). -/
+theorem sliceDensity_sub_phaseForm_mul {u : E → ℂ} (hu : ∀ y, ‖u y‖ = 1) (hu₂ : ContDiff ℝ 2 u)
+    (hα : Differentiable ℝ α) (hb : Differentiable ℝ b) (hχ : χ 0 = 0) (σ : ℂ → E) :
+    sliceDensity χ (b - phaseForm u) (u * α) σ = sliceDensity χ b α σ := by
+  funext w
+  rw [sliceDensity_def, sliceDensity_def, cutoffCurrent_sub_phaseForm_mul hu hu₂ hα hb hχ]
+
+/-- **Naturality of the slice density.** The slice density of the pulled-back pair
+`(f^* b, α ∘ f)` along a disc `σ` is the slice density of `(b, α)` along `f ∘ σ`
+(`TauCeti.SeibergWitten.cutoffCurrent_comp`). -/
+theorem sliceDensity_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → E}
+    {σ : ℂ → F} {w : ℂ} (hα : ContDiffAt ℝ 2 α (f (σ w))) (hb : ContDiffAt ℝ 1 b (f (σ w)))
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hf : ContDiffAt ℝ 2 f (σ w))
+    (hσ : DifferentiableAt ℝ σ w) :
+    sliceDensity χ (fun z ↦ (b (f z)).compContinuousLinearMap (fderiv ℝ f z)) (α ∘ f) σ w =
+      sliceDensity χ b α (f ∘ σ) w := by
+  rw [sliceDensity_def, sliceDensity_def, cutoffCurrent_comp hα hb hχ hχ₀ hf,
+    fderiv_comp w (hf.differentiableAt two_ne_zero) hσ,
+    compContinuousLinearMap_compContinuousLinearMap, Function.comp_apply]
+
+/-- On an affine disc `w ↦ c + L w`, the slice density at `w` is the cutoff current at `c + L w`
+on the pair `(L 1, L i)`. -/
+theorem sliceDensity_const_add_apply (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ)
+    (c : E) (L : ℂ →L[ℝ] E) (w : ℂ) :
+    sliceDensity χ b α (fun w ↦ c + L w) w = cutoffCurrent χ b α (c + L w) ![L 1, L I] := by
+  have hfd : fderiv ℝ (fun w ↦ c + L w) w = L := by
+    rw [fderiv_const_add]
+    exact L.fderiv
+  rw [sliceDensity_def, hfd, compContinuousLinearMap_apply]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
+/-- **Convergence of slices along an affine disc.** Under the hypotheses of
+`TauCeti.SeibergWitten.tendstoLocallyUniformly_cutoffCurrent_apply`, the slice densities of the
+cutoff currents along an affine disc `w ↦ c + L w` converge locally uniformly. -/
+theorem tendstoLocallyUniformly_sliceDensity_const_add {ι : Type*} {l : Filter ι}
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → E → ℂ} {b₀ : E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {α₀ : E → ℂ} (hα : ∀ i, ContDiff ℝ 2 (α i))
+    (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀) (hb₀ : ContDiff ℝ 1 b₀)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hαl : TendstoLocallyUniformly α α₀ l)
+    (hdαl : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (α i)) (fderiv ℝ α₀) l)
+    (hbl : TendstoLocallyUniformly b b₀ l)
+    (hdbl : TendstoLocallyUniformly (fun i ↦ extDeriv (b i)) (extDeriv b₀) l) (c : E)
+    (L : ℂ →L[ℝ] E) :
+    TendstoLocallyUniformly (fun i ↦ sliceDensity χ (b i) (α i) fun w ↦ c + L w)
+      (sliceDensity χ b₀ α₀ fun w ↦ c + L w) l := by
+  have h := (tendstoLocallyUniformly_cutoffCurrent_apply hα hb hα₀ hb₀ hχ hχ₀ hαl hdαl hbl hdbl
+    (L 1) (L I)).comp (fun w ↦ c + L w) (continuous_const.add L.continuous)
+  simp only [Function.comp_def, ← sliceDensity_const_add_apply] at h
+  exact h
+
+/-- **The slice density along a dilated disc.** Along the disc `W ↦ σ(ε⁻¹ W)`, the slice density
+at `W` is that along `σ` at `ε⁻¹ W`, divided by `ε²`. -/
+theorem sliceDensity_comp_inv_smul (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ)
+    (ε : ℝ) {W : ℂ} (hσ : DifferentiableAt ℝ σ (ε⁻¹ • W)) :
+    sliceDensity χ b α (fun W ↦ σ (ε⁻¹ • W)) W = sliceDensity χ b α σ (ε⁻¹ • W) / ε ^ 2 := by
+  have hfd : fderiv ℝ (fun W ↦ σ (ε⁻¹ • W)) W =
+      (fderiv ℝ σ (ε⁻¹ • W)).comp (ε⁻¹ • ContinuousLinearMap.id ℝ ℂ) :=
+    (hσ.hasFDerivAt.comp W ((hasFDerivAt_id W).const_smul ε⁻¹)).fderiv
+  rw [sliceDensity_def, sliceDensity_def, hfd, compContinuousLinearMap_apply,
+    compContinuousLinearMap_apply]
+  have h : ⇑((fderiv ℝ σ (ε⁻¹ • W)).comp (ε⁻¹ • ContinuousLinearMap.id ℝ ℂ)) ∘ ![1, I] =
+      fun i ↦ ε⁻¹ • (⇑(fderiv ℝ σ (ε⁻¹ • W)) ∘ ![1, I]) i :=
+    funext fun i ↦ by simp
+  rw [h, ContinuousAlternatingMap.map_smul_univ]
+  simp [Finset.prod_const, div_eq_inv_mul]
+
+/-- **The slice density of a blown-up pair.** The pair blown up by `h` about `x₀`,
+`(z ↦ h • b (x₀ + h • z), z ↦ α (x₀ + h • z))`, has along a disc `σ` the slice density of `(b, α)`
+along the disc `w ↦ x₀ + h • σ w`: the blown-up pair is the pullback of `(b, α)` by
+`z ↦ x₀ + h • z`. -/
+theorem sliceDensity_rescale (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (x₀ : E) (h : ℝ) (hσ : Differentiable ℝ σ) :
+    sliceDensity χ (fun z ↦ h • b (x₀ + h • z)) (fun z ↦ α (x₀ + h • z)) σ =
+      sliceDensity χ b α fun w ↦ x₀ + h • σ w := by
+  have hf : ContDiff ℝ 2 fun z : E ↦ x₀ + h • z := contDiff_const.add (contDiff_const_smul h)
+  have hfd (z : E) : fderiv ℝ (fun z : E ↦ x₀ + h • z) z = h • ContinuousLinearMap.id ℝ E :=
+    (((hasFDerivAt_id z).const_smul h).const_add x₀).fderiv
+  have hpull : (fun z ↦ h • b (x₀ + h • z)) =
+      fun z ↦ (b (x₀ + h • z)).compContinuousLinearMap (fderiv ℝ (fun z : E ↦ x₀ + h • z) z) := by
+    funext z
+    ext v
+    rw [hfd, compContinuousLinearMap_apply]
+    have hv : ⇑(h • ContinuousLinearMap.id ℝ E) ∘ v = fun i ↦ h • v i :=
+      funext fun i ↦ by simp
+    rw [hv, ContinuousAlternatingMap.map_smul_univ]
+    simp
+  funext w
+  rw [hpull]
+  exact sliceDensity_comp (f := fun z : E ↦ x₀ + h • z) hα.contDiffAt hb.contDiffAt hχ hχ₀
+    hf.contDiffAt (hσ w)
 
 /-- The slice density of a `C²` pair on a `C²` disc is continuous, for a `C¹` cutoff vanishing
 near `0`. -/
@@ -178,6 +300,23 @@ theorem isFiniteMeasure_negSliceMeasure (hf : IntegrableOn f (closedBall 0 R)) :
   rw [negSliceMeasure_eq_posSliceMeasure_neg]
   exact isFiniteMeasure_posSliceMeasure hf.neg
 
+/-- A function continuous on the closed disc of radius `R` is integrable against the positive slice
+measure of a density integrable on that disc. -/
+theorem integrable_posSliceMeasure {F : Type*} [NormedAddCommGroup F]
+    (hf : IntegrableOn f (closedBall 0 R)) {h : ℂ → F} (hh : ContinuousOn h (closedBall 0 R)) :
+    Integrable h (posSliceMeasure f R) :=
+  have := isFiniteMeasure_posSliceMeasure hf
+  integrable_of_continuousOn_of_measure_compl_eq_zero (isCompact_closedBall 0 R)
+    posSliceMeasure_compl_closedBall hh
+
+/-- A function continuous on the closed disc of radius `R` is integrable against the negative slice
+measure of a density integrable on that disc. -/
+theorem integrable_negSliceMeasure {F : Type*} [NormedAddCommGroup F]
+    (hf : IntegrableOn f (closedBall 0 R)) {h : ℂ → F} (hh : ContinuousOn h (closedBall 0 R)) :
+    Integrable h (negSliceMeasure f R) := by
+  rw [negSliceMeasure_eq_posSliceMeasure_neg]
+  exact integrable_posSliceMeasure hf.neg hh
+
 /-- **Integrals against the positive slice measure.** Integrating `h` against `μ⁺` is integrating
 `(f⁺ / 2π) h` over the closed disc of radius `R`. -/
 theorem integral_posSliceMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -238,6 +377,106 @@ theorem measureReal_posSliceMeasure_sub_measureReal_negSliceMeasure
   have h := integral_posSliceMeasure_sub_integral_negSliceMeasure hf
     (h := fun _ ↦ (1 : ℝ)) continuousOn_const
   simpa using h
+
+/-- The total variation of the normalized slice: the sum of the masses of the positive and
+negative slice measures is `(2π)⁻¹ ∫_{B_R} |f|`. -/
+theorem measureReal_posSliceMeasure_add_measureReal_negSliceMeasure
+    (hf : IntegrableOn f (closedBall 0 R)) :
+    (posSliceMeasure f R).real univ + (negSliceMeasure f R).real univ =
+      (2 * π)⁻¹ * ∫ w in closedBall 0 R, |f w| := by
+  have hpos : IntegrableOn (fun w ↦ (f w)⁺) (closedBall 0 R) := hf.pos_part
+  have hneg : IntegrableOn (fun w ↦ (f w)⁻) (closedBall 0 R) := hf.neg_part
+  rw [measureReal_posSliceMeasure hf.aemeasurable, measureReal_negSliceMeasure hf.aemeasurable,
+    ← mul_add, ← integral_add hpos hneg]
+  simp_rw [posPart_add_negPart]
+
+/-! ### Integrals against slices -/
+
+/-- **Integrals against slices are linear in the density.** For densities `f` and `g` integrable
+on the closed disc of radius `R` and a weight `h` continuous on it, the integral of `h` against the
+normalized slice of `f - g` is the difference of its integrals against the slices of `f` and
+`g`. -/
+theorem integral_posSliceMeasure_sub_integral_negSliceMeasure_sub {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (hf : IntegrableOn f (closedBall 0 R))
+    (hg : IntegrableOn g (closedBall 0 R)) {h : ℂ → F} (hh : ContinuousOn h (closedBall 0 R)) :
+    ∫ w, h w ∂posSliceMeasure (f - g) R - ∫ w, h w ∂negSliceMeasure (f - g) R =
+      (∫ w, h w ∂posSliceMeasure f R - ∫ w, h w ∂negSliceMeasure f R) -
+        (∫ w, h w ∂posSliceMeasure g R - ∫ w, h w ∂negSliceMeasure g R) := by
+  have hint {u : ℂ → ℝ} (hu : IntegrableOn u (closedBall 0 R)) :
+      IntegrableOn (fun w ↦ u w • h w) (closedBall 0 R) :=
+    hu.smul_continuousOn hh (isCompact_closedBall 0 R)
+  rw [integral_posSliceMeasure_sub_integral_negSliceMeasure hf hh,
+    integral_posSliceMeasure_sub_integral_negSliceMeasure hg hh,
+    integral_posSliceMeasure_sub_integral_negSliceMeasure (hf.sub hg) hh, ← smul_sub,
+    ← integral_sub (hint hf) (hint hg)]
+  simp only [Pi.sub_apply, sub_smul]
+
+/-- **Integrals against a slice are bounded by its total variation.** For a density `f`
+integrable on the closed disc of radius `R` and a weight `h` bounded by `C` on it, the integral
+of `h` against the normalized slice of `f` is at most `C (2π)⁻¹ ∫_{B_R} |f|`. -/
+theorem norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (hf : IntegrableOn f (closedBall 0 R))
+    {h : ℂ → F} {C : ℝ} (hC : ∀ w ∈ closedBall 0 R, ‖h w‖ ≤ C) :
+    ‖∫ w, h w ∂posSliceMeasure f R - ∫ w, h w ∂negSliceMeasure f R‖ ≤
+      C * ((2 * π)⁻¹ * ∫ w in closedBall 0 R, |f w|) := by
+  have := isFiniteMeasure_posSliceMeasure hf
+  have := isFiniteMeasure_negSliceMeasure hf
+  rw [← measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hf, mul_add]
+  exact (norm_sub_le _ _).trans (add_le_add
+    (norm_integral_le_of_measure_compl_eq_zero posSliceMeasure_compl_closedBall hC)
+    (norm_integral_le_of_measure_compl_eq_zero negSliceMeasure_compl_closedBall hC))
+
+/-! ### Domination of the positive slice measure -/
+
+/-- **The positive slice measure is dominated under perturbation.** The positive slice measure of
+`f` is at most that of `g` plus that of `|f - g|`, since `f⁺ ≤ g⁺ + |f - g|`. -/
+theorem posSliceMeasure_le_add_posSliceMeasure_abs_sub
+    (hg : AEMeasurable g (volume.restrict (closedBall 0 R))) :
+    posSliceMeasure f R ≤ posSliceMeasure g R + posSliceMeasure (fun w ↦ |f w - g w|) R := by
+  refine Measure.le_iff.2 fun s hs ↦ ?_
+  simp only [posSliceMeasure_def, FunLike.coe_add, Pi.add_apply, withDensity_apply _ hs]
+  have hgm : AEMeasurable (fun w ↦ ENNReal.ofReal ((g w)⁺ / (2 * π)))
+      ((volume.restrict (closedBall 0 R)).restrict s) :=
+    (((continuous_posPart.measurable.comp_aemeasurable hg).div_const _).ennreal_ofReal).restrict
+  rw [← lintegral_add_left' hgm]
+  refine lintegral_mono fun w ↦ ?_
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← add_div]
+  refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (by positivity))
+  rw [posPart_eq_self.2 (abs_nonneg _)]
+  exact sup_le (by linarith [le_posPart (g w), le_abs_self (f w - g w)]) (by positivity)
+
+/-- **Integrals against the positive slice measure under perturbation.** For densities `f` and `g`
+integrable on the closed disc of radius `R`, and a continuous weight `0 ≤ F ≤ C` on that disc, the
+integral of `F` against the positive slice measure of `f` exceeds that against the positive slice
+measure of `g` by at most `C (2π)⁻¹ ∫_{B_R} |f - g|`. -/
+theorem integral_posSliceMeasure_le_integral_posSliceMeasure_add
+    (hf : IntegrableOn f (closedBall 0 R)) (hg : IntegrableOn g (closedBall 0 R)) {F : ℂ → ℝ}
+    (hF : ContinuousOn F (closedBall 0 R)) (hF₀ : ∀ w ∈ closedBall 0 R, 0 ≤ F w) {C : ℝ}
+    (hC : ∀ w ∈ closedBall 0 R, F w ≤ C) :
+    ∫ w, F w ∂posSliceMeasure f R ≤
+      ∫ w, F w ∂posSliceMeasure g R + C * ((2 * π)⁻¹ * ∫ w in closedBall 0 R, |f w - g w|) := by
+  set d := fun w ↦ |f w - g w|
+  have hd : IntegrableOn d (closedBall 0 R) := (hf.sub hg).abs
+  have := isFiniteMeasure_posSliceMeasure hd
+  have hgF := integrable_posSliceMeasure hg hF
+  have hdF := integrable_posSliceMeasure hd hF
+  refine (integral_mono_measure (posSliceMeasure_le_add_posSliceMeasure_abs_sub hg.aemeasurable)
+    ((show ∀ᵐ w ∂posSliceMeasure g R + posSliceMeasure d R, w ∈ closedBall (0 : ℂ) R from
+      mem_ae_iff.2 (show (posSliceMeasure g R + posSliceMeasure d R) (closedBall 0 R)ᶜ = 0 by
+        simp)).mono hF₀)
+    (hgF.add_measure hdF)).trans ?_
+  rw [integral_add_measure hgF hdF]
+  gcongr
+  -- Against `μ_d⁺`, of mass `(2π)⁻¹ ∫_{B_R} |f - g|`, the weight is at most `C`.
+  have hbd (w : ℂ) (hw : w ∈ closedBall 0 R) : ‖F w‖ ≤ C := by
+    rw [Real.norm_of_nonneg (hF₀ w hw)]
+    exact hC w hw
+  have hmass : (posSliceMeasure d R).real univ = (2 * π)⁻¹ * ∫ w in closedBall 0 R, d w := by
+    rw [measureReal_posSliceMeasure hd.aemeasurable]
+    simp [d]
+  rw [← hmass]
+  exact (Real.le_norm_self _).trans
+    (norm_integral_le_of_measure_compl_eq_zero posSliceMeasure_compl_closedBall hbd)
 
 /-! ### The compact moment lemma for slices -/
 

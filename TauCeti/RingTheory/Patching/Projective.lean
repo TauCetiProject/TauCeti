@@ -382,7 +382,7 @@ private theorem isPatched_of_retraction
     BalancedExtension.map π₂ i₂ ∘ₗ α.toLinearMap ∘ₗ BalancedExtension.map π₁ r₁)
   have hx' (w : _) := LinearMap.congr_fun hx w
   have hy' (w : _) := LinearMap.congr_fun hy w
-  simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearEquiv.coe_coe] at hx' hy'
+  simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx' hy'
   have hψφ (u : _) : whiteheadAutInv x y (whiteheadAut x y u) = u := by
     rw [← mul_apply_eq_comp, whiteheadAutInv_mul_whiteheadAut, one_apply_eq_self]
   have hφψ : whiteheadAut x y ∘ₗ whiteheadAutInv x y = LinearMap.id := by
@@ -397,7 +397,7 @@ private theorem isPatched_of_retraction
   · have := map_snd_commSqEquiv_map_whiteheadAut h α hri₁ hri₂ hx' hy'
       (BalancedExtension.map π₁ (whiteheadAutInv x y) w)
     rw [map_map_of_comp_eq_id hφψ] at this
-    simpa only [BalancedExtension.map_comp, LinearMap.comp_apply, LinearEquiv.coe_coe] using
+    simpa only [BalancedExtension.map_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
       this.symm
   · ext z
     simpa [hψφ] using LinearMap.congr_fun hri₁ z
@@ -463,10 +463,12 @@ private theorem isPatched_of_surjective_left (hπ : Function.Surjective π₁) :
     (i₂ := (piScalarRight p₂ (Fin m)).symm.toLinearMap ∘ₗ g₂)
     (r₂ := f₂ ∘ₗ (piScalarRight p₂ (Fin m)).toLinearMap) hπ ?_ ?_
   · ext z
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply] using
       LinearMap.congr_fun hfg₁ z
   · ext z
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply] using
       LinearMap.congr_fun hfg₂ z
 
 include hD hπ in

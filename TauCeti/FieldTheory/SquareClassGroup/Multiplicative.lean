@@ -37,6 +37,8 @@ may move between the two conventions without choosing representatives.
   presentations.
 * `RingHom.multiplicativeSquareClassMap` and `RingHom.squareClassMap`: pushforward of square
   classes along a field homomorphism, in the two conventions.
+* `RingEquiv.squareClassMap_symm_squareClassMap`, `RingEquiv.squareClassMap_squareClassMap_symm`:
+  pushforward along a field isomorphism and pushforward along its inverse are mutually inverse.
 -/
 
 public section
@@ -233,7 +235,7 @@ theorem squareClassMap_apply (f : K →+* L) (u : Kˣ) :
     apply (elementaryTwoQuotientEquivSquareClassGroup (K := K)).injective
     rw [LinearEquiv.apply_symm_apply, elementaryTwoQuotientEquivSquareClassGroup_mk]
   rw [squareClassMap, LinearMap.comp_apply, LinearMap.comp_apply]
-  simp only [LinearEquiv.coe_coe, hu, elementaryTwoQuotientMap_mk,
+  simp only [LinearEquiv.coe_toLinearMap, hu, elementaryTwoQuotientMap_mk,
     elementaryTwoQuotientEquivSquareClassGroup_mk]
 
 /-- The canonical equivalence between the two square-class conventions commutes with pushforward
@@ -255,7 +257,7 @@ theorem squareClassMap_id : (RingHom.id K).squareClassMap = LinearMap.id := by
       (elementaryTwoQuotientEquivSquareClassGroup (K := K)).symm x :=
     elementaryTwoQuotientMap_id_apply _
   rw [squareClassMap]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, h, LinearMap.id_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, LinearMap.id_apply,
     LinearEquiv.apply_symm_apply]
 
 /-- Pushforward on additive square classes preserves composition of field homomorphisms. -/
@@ -267,7 +269,31 @@ theorem squareClassMap_comp (g : L →+* F) (f : K →+* L) :
     Units.map_comp f.toMonoidHom g.toMonoidHom
   ext x
   rw [squareClassMap, squareClassMap, squareClassMap, hmap]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, elementaryTwoQuotientMap_comp_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, elementaryTwoQuotientMap_comp_apply,
     LinearEquiv.symm_apply_apply]
 
 end RingHom
+
+namespace RingEquiv
+
+open TauCeti
+
+variable {K L : Type*} [Field K] [Field L]
+
+/-- Pushing square classes forward along a field isomorphism and then along its inverse is the
+identity. -/
+@[simp]
+theorem squareClassMap_symm_squareClassMap (e : K ≃+* L) (x : SquareClassGroup K) :
+    (e.symm : L →+* K).squareClassMap ((e : K →+* L).squareClassMap x) = x := by
+  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.symm_comp,
+    RingHom.squareClassMap_id, LinearMap.id_apply]
+
+/-- Pushing square classes forward along the inverse of a field isomorphism and then along the
+isomorphism is the identity. -/
+@[simp]
+theorem squareClassMap_squareClassMap_symm (e : K ≃+* L) (y : SquareClassGroup L) :
+    (e : K →+* L).squareClassMap ((e.symm : L →+* K).squareClassMap y) = y := by
+  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.comp_symm,
+    RingHom.squareClassMap_id, LinearMap.id_apply]
+
+end RingEquiv

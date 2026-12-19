@@ -108,7 +108,7 @@ variable {L : Type v} [CommSemiring L] [Algebra K L]
 semilinear twists cancel, so it is an automorphism of `L`-algebras. -/
 noncomputable def splittingAut (φ : L ⊗[K] A ≃ₐ[L] Matrix n n L) (σ : L ≃ₐ[K] L) :
     Matrix n n L ≃ₐ[L] Matrix n n L :=
-  AlgEquiv.ofRingEquiv (f := (σ.symm.mapMatrix.trans ((φ.restrictScalars K).symm.trans
+  AlgEquiv.ofCommutes (e := (σ.symm.mapMatrix.trans ((φ.restrictScalars K).symm.trans
       ((Algebra.TensorProduct.congr σ .refl).trans (φ.restrictScalars K)))).toRingEquiv)
     fun x ↦ by
       -- the entrywise action of `σ⁻¹` sends the scalar matrix of `x` to that of `σ⁻¹ x`

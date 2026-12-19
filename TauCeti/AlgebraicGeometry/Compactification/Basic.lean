@@ -20,6 +20,9 @@ We realize this category as a full subcategory of Mathlib's `CategoryTheory.Fact
 so its morphisms and category laws are inherited rather than reconstructed.
 As in the Stacks Project's category of compactifications, density is not required.
 These definitions impose no quasi-compactness or quasi-separatedness condition on the base.
+For proper `f`, `Compactification.identity_obj_eq_initial` identifies the underlying
+factorisation of `Compactification.identity` with Mathlib's `Factorisation.initial`.
+
 Being a compactification is invariant under isomorphism of factorizations, and an isomorphism
 of ambient schemes compatible with both maps is an isomorphism of compactifications
 (`Compactification.isoMk`).
@@ -174,9 +177,14 @@ theorem quasiCompact (C : Compactification f) : QuasiCompact f := by
 
 variable (f)
 
-/-- The identity compactification of a proper morphism. -/
+/-- The identity compactification of a proper morphism `f`. -/
 abbrev identity [IsProper f] : Compactification f :=
   ofHom (𝟙 X) f (by simp)
+
+/-- The factorisation underlying `identity f` is Mathlib’s `Factorisation.initial`. -/
+@[simp↓]
+theorem identity_obj_eq_initial [IsProper f] :
+    (identity f).obj = Factorisation.initial := (rfl)
 
 /-- The identity compactification is initial: its map to any compactification is the
 specified open immersion. -/

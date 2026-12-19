@@ -10,22 +10,7 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.FactorSet
 /-!
 # Complements on factor sets
 
-This file complements `Mathlib/RingTheory/UniqueFactorizationDomain/FactorSet.lean` with the count
-in the top factor set (`Associates.count_top`).
+The count in the top factor set, `Associates.count_top`, which this file used to provide, is now in
+`Mathlib/RingTheory/UniqueFactorizationDomain/FactorSet.lean`. This file only re-exports that
+module for its importers.
 -/
-
-public section
-
-namespace Associates
-
-variable {α : Type*} [CommMonoidWithZero α] [DecidableEq (Associates α)]
-  [∀ p : Associates α, Decidable (Irreducible p)]
-
-/-- Counting in the factor set `⊤`, the factor set of `0`, gives `0`: by definition, the count is
-natural-valued and `⊤` is sent to `0`. -/
-@[simp]
-theorem count_top (p : Associates α) : p.count (⊤ : FactorSet α) = 0 := by
-  unfold Associates.count
-  split_ifs <;> rfl
-
-end Associates

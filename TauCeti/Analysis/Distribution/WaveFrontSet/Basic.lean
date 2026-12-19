@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -64,6 +65,8 @@ not microlocally smooth.
   `T` with modified cutoffs.
 * `Distribution.waveFrontSet_smul`, `Distribution.waveFrontSet_conj`: nonzero scalar multiples
   have the same wave front set, and complex conjugation reflects the frequencies.
+* `Distribution.isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq`: a real distribution is
+  microlocally smooth at `(x, -ξ)` exactly when it is at `(x, ξ)`.
 * `Distribution.localFourier_eq_fourier`: where `T` is a locally integrable function `f`, the
   localized Fourier transform is the Fourier transform of `φ f`.
 * `Distribution.isMicrolocallySmoothAt_of_apply_eq_integral`: there is no wave front set over an
@@ -79,12 +82,17 @@ not microlocally smooth.
   along an injective linear map `L` has wave front set the conormal set of `range L`. By uniqueness
   of Haar measure it is a positive multiple of the surface measure of `range L`; this is how a
   measure on a submanifold reads in charts in which the submanifold is a linear subspace.
-* `Distribution.waveFrontSet_compCLMOfContinuousLinearEquiv`: the wave front set is invariant
-  under linear changes of coordinates, with covectors transforming by the transpose. If a linear
-  automorphism `e` identifies `V` with `Ω`, then `(x, ξ)` lies in the wave front set of the
-  pullback `e^* T` exactly when `(e x, (e⁻¹)ᵀ ξ)` lies in that of `T`. The underlying identity
-  `Distribution.localFourier_compCLMOfContinuousLinearEquiv` rescales localized Fourier
-  transforms.
+* `Distribution.waveFrontSet_transportCLM`: the wave front set is invariant under linear changes
+  of coordinates, with covectors transforming by the transpose. If a linear isomorphism
+  `e : E' ≃L[ℝ] E` between possibly different spaces identifies `Ω'` with `Ω`, then `(x, ξ)` lies
+  in the wave front set of the transport `e^* T = φ ↦ T (φ ∘ e⁻¹)` exactly when
+  `(e x, (e⁻¹)ᵀ ξ)` lies in that of `T`. The underlying identity
+  `Distribution.localFourier_transportCLM` moves localized Fourier transforms. For a linear
+  isometry `L`, `(L⁻¹)ᵀ = L`; a typical use is the swap of the factors of a Euclidean product.
+* `Distribution.waveFrontSet_compCLMOfContinuousLinearEquiv`: the same for the pullback along a
+  linear automorphism of `E`, a nonzero multiple of the transport; its localized Fourier
+  transforms are rescaled by `|det e|⁻¹`
+  (`Distribution.localFourier_compCLMOfContinuousLinearEquiv`).
 
 ## Implementation notes
 
@@ -261,9 +269,10 @@ cutoff `g φ`. -/
 @[simp]
 theorem localFourier_smulLeftCLM (T : 𝓓'(Ω, ℂ)) {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (φ : 𝓓(Ω, ℂ)) (η : E) :
-    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM hg φ) η :=
+    (smulLeftCLM Ω ℂ ⊤ g T).localFourier φ η =
+      T.localFourier (TestFunction.smulLeftCLM Ω ℂ ⊤ g φ) η :=
   localFourier_eq_of_complexPairing_eq (complexPairing_smulLeftCLM hg T)
-    (TestFunction.smulLeftCLM_apply hg) φ η
+    (TestFunction.smulLeftCLM_apply_apply hg) φ η
 
 /-- The localized Fourier transform of a multiple `g T`, for `g` smooth on `Ω` only, with cutoff
 `φ` is that of `T` with cutoff `g φ`. -/
@@ -323,6 +332,20 @@ def waveFrontSet (T : 𝓓'(Ω, ℂ)) : Set (E × E) :=
 theorem mem_waveFrontSet_iff {T : 𝓓'(Ω, ℂ)} {x ξ : E} :
     (x, ξ) ∈ T.waveFrontSet ↔ x ∈ Ω ∧ ξ ≠ 0 ∧ ¬ T.IsMicrolocallySmoothAt x ξ :=
   Iff.rfl
+
+/-- A distribution is microlocally smooth at every point `(x, ξ)` of `Ω × (E \ {0})` outside its
+wave front set. -/
+theorem isMicrolocallySmoothAt_of_notMem_waveFrontSet {T : 𝓓'(Ω, ℂ)} {x ξ : E} (hx : x ∈ Ω)
+    (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.waveFrontSet) : T.IsMicrolocallySmoothAt x ξ :=
+  not_not.1 fun hs => h ⟨hx, hξ, hs⟩
+
+/-- Microlocal smoothness passes to a distribution with a smaller wave front set: if
+`WF(S) ⊆ WF(T)` and `T` is microlocally smooth at `(x, ξ)` with `x ∈ Ω` and `ξ ≠ 0`, then so is
+`S`. -/
+theorem IsMicrolocallySmoothAt.of_waveFrontSet_subset {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (hST : S.waveFrontSet ⊆ T.waveFrontSet) (hx : x ∈ Ω) (hξ : ξ ≠ 0)
+    (h : T.IsMicrolocallySmoothAt x ξ) : S.IsMicrolocallySmoothAt x ξ :=
+  isMicrolocallySmoothAt_of_notMem_waveFrontSet hx hξ fun hm ↦ (hST hm).2.2 h
 
 /-- The wave front set lies in `Ω × (E \ {0})`. -/
 theorem waveFrontSet_subset (T : 𝓓'(Ω, ℂ)) :
@@ -399,6 +422,18 @@ theorem IsMicrolocallySmoothAt.smul {T : 𝓓'(Ω, ℂ)} {x ξ : E} (h : T.IsMic
   rw [localFourier_smul, norm_mul, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (hC η hη) (norm_nonneg c)
 
+/-- A real multiple of `T` is microlocally smooth wherever `T` is: `IsMicrolocallySmoothAt.smul`
+for the real scalar action on complex distributions. -/
+theorem IsMicrolocallySmoothAt.real_smul {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySmoothAt x ξ) (r : ℝ) : (r • T).IsMicrolocallySmoothAt x ξ :=
+  Complex.coe_smul r T ▸ h.smul (r : ℂ)
+
+/-- A nonzero scalar multiple of `T` is microlocally smooth exactly where `T` is. -/
+theorem isMicrolocallySmoothAt_smul_iff_of_ne_zero {T : 𝓓'(Ω, ℂ)} {x ξ : E} {c : ℂ}
+    (hc : c ≠ 0) : (c • T).IsMicrolocallySmoothAt x ξ ↔ T.IsMicrolocallySmoothAt x ξ := by
+  refine ⟨fun h => ?_, fun h => h.smul c⟩
+  simpa [smul_smul, inv_mul_cancel₀ hc] using h.smul c⁻¹
+
 /-- A scalar multiple of `T` has wave front set contained in that of `T`. -/
 theorem waveFrontSet_smul_subset (c : ℂ) (T : 𝓓'(Ω, ℂ)) :
     (c • T).waveFrontSet ⊆ T.waveFrontSet :=
@@ -464,6 +499,14 @@ theorem waveFrontSet_conj (T : 𝓓'(Ω, ℂ)) :
   ext ⟨x, ξ⟩
   simp [isMicrolocallySmoothAt_conj_iff]
 
+/-- A real distribution, one fixed by complex conjugation, is microlocally smooth at `(x, -ξ)`
+exactly when it is microlocally smooth at `(x, ξ)`. -/
+theorem isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq {T : 𝓓'(Ω, ℂ)}
+    (hT : mapCLM conjCLE.toContinuousLinearMap T = T) {x ξ : E} :
+    T.IsMicrolocallySmoothAt x (-ξ) ↔ T.IsMicrolocallySmoothAt x ξ := by
+  conv_rhs => rw [← hT]
+  exact isMicrolocallySmoothAt_conj_iff.symm
+
 /-! ### Support, smooth functions and point masses -/
 
 /-- A distribution whose localized Fourier transform, for a cutoff not vanishing at `x`, decays
@@ -522,17 +565,30 @@ theorem localFourier_eq_zero_of_disjoint_dsupport {T : 𝓓'(Ω, ℂ)} {φ : �
     h.subset_compl_left) fun y hy => ?_
   simp [image_eq_zero_of_notMem_tsupport hy]
 
+omit [FiniteDimensional ℝ E] in
+/-- The localized Fourier transform vanishes for a cutoff supported in a set on which the
+distribution vanishes. -/
+theorem localFourier_eq_zero_of_isVanishingOn {T : 𝓓'(Ω, ℂ)} {U : Set E}
+    (h : IsVanishingOn ⇑T U) {φ : 𝓓(Ω, ℂ)} (hφ : tsupport φ ⊆ U) (η : E) :
+    T.localFourier φ η = 0 := by
+  -- The real and imaginary parts of `φ e_η` are supported in `supp φ`.
+  have hsupp (g : ℂ →L[ℝ] ℝ) : tsupport (postcompCLM (𝕜 := ℝ) g
+      (bilinLeftCLM (ContinuousLinearMap.mul ℝ ℂ) (TauCeti.contDiff_fourierAtom η) φ)) ⊆ U := by
+    refine (closure_mono fun x hx ↦ ?_).trans hφ
+    rw [Function.mem_support] at hx ⊢
+    exact fun h0 ↦ hx (by simp [postcompCLM_apply, bilinLeftCLM_apply, h0])
+  rw [localFourier_def, complexPairing_apply, h _ (hsupp _), h _ (hsupp _), mul_zero, add_zero]
+
 /-- A distribution is microlocally smooth in every direction at a point of `Ω` outside its
 support. -/
 theorem isMicrolocallySmoothAt_of_notMem_dsupport {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω)
     (hxT : x ∉ dsupport T) (ξ : E) : T.IsMicrolocallySmoothAt x ξ := by
   obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (isClosed_dsupport.isOpen_compl.mem_nhds hxT) (Ω.isOpen.mem_nhds hx))
-    inter_subset_right (1 : ℂ)
+    (isClosed_dsupport.isOpen_compl.mem_nhds hxT) hx (1 : ℂ)
   refine isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
     (fun N => ⟨0, fun η => ?_⟩) ξ
   simp [localFourier_eq_zero_of_disjoint_dsupport
-    (disjoint_left.2 fun _ hy => (hφ hy).1 : Disjoint (tsupport φ) (dsupport T)) η]
+    (disjoint_left.2 fun _ hy => hφ hy : Disjoint (tsupport φ) (dsupport T)) η]
 
 /-- The zero distribution is microlocally smooth in every direction at every point of `Ω`. -/
 theorem isMicrolocallySmoothAt_zero {x : E} (hx : x ∈ Ω) (ξ : E) :
@@ -553,9 +609,8 @@ theorem exists_tsupport_subset_localFourier_at_zero_ne_zero {T : 𝓓'(Ω, ℂ)}
     ∃ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ U ∧ T.localFourier φ 0 ≠ 0 := by
   obtain ⟨θ, hθ, hTθ⟩ := (mem_dsupport_iff_forall_exists_ne x).1 hx (interior U)
     (mem_interior_iff_mem_nhds.2 hU) isOpen_interior
-  refine ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ, ?_, by simpa using hTθ⟩
-  rw [postcompCLM_apply]
-  exact (tsupport_comp_subset (map_zero ofRealCLM) θ).trans (hθ.trans interior_subset)
+  exact ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ,
+    (tsupport_postcompCLM_subset _ θ).trans (hθ.trans interior_subset), by simpa using hTθ⟩
 
 /-- The zero distribution has empty wave front set. -/
 @[simp]
@@ -572,9 +627,8 @@ theorem waveFrontSet_delta {x₀ : E} (hx₀ : x₀ ∈ Ω) :
   refine ⟨fun ⟨hx, hξ, hT⟩ => ⟨by_contra fun hne => hT ?_, hξ⟩, fun ⟨hx, hξ⟩ => ?_⟩
   · -- Away from `x₀`, a cutoff vanishing at `x₀` kills the localized Fourier transform.
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (isOpen_compl_singleton.mem_nhds hne) (Ω.isOpen.mem_nhds hx)) inter_subset_right
-      (1 : ℂ)
-    have hφx₀ : φ x₀ = 0 := image_eq_zero_of_notMem_tsupport fun h => (hφ h).1 rfl
+      (isOpen_compl_singleton.mem_nhds hne) hx (1 : ℂ)
+    have hφx₀ : φ x₀ = 0 := image_eq_zero_of_notMem_tsupport fun h => hφ h rfl
     exact isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
       (fun N => ⟨0, fun η => by simp [hφx₀]⟩) ξ
   · -- At `x₀` the localized Fourier transform has constant modulus `‖φ x₀‖` on every ray.
@@ -626,9 +680,8 @@ theorem isMicrolocallySmoothAt_of_apply_eq_integral {T : 𝓓'(Ω, ℂ)} {U : Se
     {f : E → ℂ} (hf : ContDiffOn ℝ ∞ f U)
     (hT : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y) {x : E} (hxU : x ∈ U)
     (hxΩ : x ∈ Ω) (ξ : E) : T.IsMicrolocallySmoothAt x ξ := by
-  obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (hU.mem_nhds hxU) (Ω.isOpen.mem_nhds hxΩ)) inter_subset_right (1 : ℂ)
-  have hφU : tsupport φ ⊆ U := hφ.trans inter_subset_left
+  obtain ⟨φ, hφU, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
+    (hU.mem_nhds hxU) hxΩ (1 : ℂ)
   -- The product `φ f` is smooth and compactly supported, so its Fourier transform decays rapidly.
   have hg : ContDiff ℝ ∞ fun y => φ y * f y := by
     refine contDiff_iff_contDiffAt.2 fun y => ?_
@@ -689,11 +742,10 @@ private theorem isMicrolocallySmoothAt_ofFun_one_map_subtype_of_notMem (V : Subm
     {x : E} (hx : x ∈ Ω) (hxV : x ∉ V) (ξ : E) :
     (ofFun Ω 1 (MeasureTheory.volume.map ((↑) : V → E)) ⊤).IsMicrolocallySmoothAt x ξ := by
   obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (V.isClosed_of_finiteDimensional.isOpen_compl.mem_nhds hxV) (Ω.isOpen.mem_nhds hx))
-    inter_subset_right (1 : ℂ)
+    (V.isClosed_of_finiteDimensional.isOpen_compl.mem_nhds hxV) hx (1 : ℂ)
   -- The cutoff vanishes on `V`, so the localized Fourier transform vanishes identically.
   have hg : (fun v : V => φ v) = 0 :=
-    funext fun v => image_eq_zero_of_notMem_tsupport fun h => (hφ h).1 v.property
+    funext fun v => image_eq_zero_of_notMem_tsupport fun h => hφ h v.property
   exact isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
     (fun N => ⟨0, fun η => by simp [hg, Real.fourier_eq]⟩) ξ
 
@@ -703,8 +755,7 @@ smooth: its localized Fourier transform decays rapidly in the open cone of frequ
 private theorem isMicrolocallySmoothAt_ofFun_one_map_subtype_of_notMem_orthogonal
     (V : Submodule ℝ E) {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ∉ Vᗮ) :
     (ofFun Ω 1 (MeasureTheory.volume.map ((↑) : V → E)) ⊤).IsMicrolocallySmoothAt x ξ := by
-  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx)
-    subset_rfl (1 : ℂ)
+  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   set P := V.orthogonalProjectionOnto
   have hPξ : 0 < ‖P ξ‖ :=
     norm_pos_iff.2 <| by rwa [ne_eq, Submodule.orthogonalProjectionOnto_eq_zero_iff]
@@ -836,7 +887,110 @@ section LinearEquiv
 
 open scoped InnerProduct
 
-variable [FiniteDimensional ℝ E] {V : Opens E}
+section Transport
+
+variable {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [CompleteSpace E]
+  [CompleteSpace E'] {Ω' : Opens E'}
+
+/-- **Localized Fourier transforms under transport.** The localized Fourier transform of the
+transport `e^* T = φ ↦ T (φ ∘ e⁻¹)` along `e : E' ≃L[ℝ] E` with cutoff `φ`, at the frequency `η`,
+is that of `T` with the transported cutoff `φ ∘ e⁻¹`, at the frequency `(e⁻¹)ᵀ η`. -/
+theorem localFourier_transportCLM (e : E' ≃L[ℝ] E) (h : MapsTo e Ω' Ω) (T : 𝓓'(Ω, ℂ))
+    (φ : 𝓓(Ω', ℂ)) (η : E') :
+    (transportCLM e h T).localFourier φ η =
+      T.localFourier (e.transportTestFunction ℝ h φ) (((e.symm : E →L[ℝ] E')†) η) := by
+  rw [localFourier_def, complexPairing_transportCLM]
+  refine (localFourier_eq _ _ fun y ↦ ?_).symm
+  simp [bilinLeftCLM_apply, TauCeti.fourierAtom_eq_fourierChar, -TauCeti.fourierAtom_apply,
+    ContinuousLinearMap.adjoint_inner_right]
+
+/-- If `T` is microlocally smooth at `(e x, (e⁻¹)ᵀ ξ)`, then its transport along `e` is
+microlocally smooth at `(x, ξ)`. Here `e` identifies `Ω'` with `Ω`. -/
+theorem IsMicrolocallySmoothAt.transportCLM {T : 𝓓'(Ω, ℂ)} {x ξ : E'} (e : E' ≃L[ℝ] E)
+    (h : MapsTo e Ω' Ω) (h' : MapsTo e.symm Ω Ω')
+    (hT : T.IsMicrolocallySmoothAt (e x) (((e.symm : E →L[ℝ] E')†) ξ)) :
+    (transportCLM e h T).IsMicrolocallySmoothAt x ξ := by
+  obtain ⟨φ, hφ, Γ, hΓ, hξ, hcone, hdecay⟩ := hT
+  set A : E' →L[ℝ] E := (e.symm : E →L[ℝ] E')†
+  -- The cutoff `φ ∘ e` and the cone `A⁻¹ Γ` carry the decay of `T` over to its transport.
+  refine ⟨e.symm.transportTestFunction ℝ h' φ, by simpa using hφ, A ⁻¹' Γ,
+    hΓ.preimage A.continuous, hξ, fun t ht η hη => ?_, fun N => ?_⟩
+  · simpa only [mem_preimage, map_smul] using hcone t ht (A η) hη
+  obtain ⟨C, hC⟩ := hdecay N
+  refine ⟨(1 + ‖(e : E' →L[ℝ] E)‖) ^ N * C, fun η hη => ?_⟩
+  -- Since `eᵀ` inverts `A`, `‖η‖ ≤ ‖eᵀ‖ ‖A η‖ = ‖e‖ ‖A η‖`.
+  have hηe : ‖η‖ ≤ ‖(e : E' →L[ℝ] E)‖ * ‖A η‖ := by
+    have h := e.symm.adjoint_symm_adjoint_apply η
+    rw [ContinuousLinearEquiv.symm_symm] at h
+    calc ‖η‖ = ‖((e : E' →L[ℝ] E)†) (A η)‖ := by rw [h]
+      _ ≤ ‖(e : E' →L[ℝ] E)†‖ * ‖A η‖ := ContinuousLinearMap.le_opNorm _ _
+      _ = ‖(e : E' →L[ℝ] E)‖ * ‖A η‖ := by rw [LinearIsometryEquiv.norm_map]
+  have hηA : 1 + ‖η‖ ≤ (1 + ‖(e : E' →L[ℝ] E)‖) * (1 + ‖A η‖) := by
+    nlinarith [norm_nonneg (A η), norm_nonneg (e : E' →L[ℝ] E)]
+  rw [localFourier_transportCLM,
+    ContinuousLinearEquiv.transportTestFunction_transportTestFunction_symm]
+  calc (1 + ‖η‖) ^ N * ‖T.localFourier φ (A η)‖
+      ≤ ((1 + ‖(e : E' →L[ℝ] E)‖) * (1 + ‖A η‖)) ^ N * ‖T.localFourier φ (A η)‖ := by
+        gcongr
+    _ = (1 + ‖(e : E' →L[ℝ] E)‖) ^ N * ((1 + ‖A η‖) ^ N * ‖T.localFourier φ (A η)‖) := by
+        rw [mul_pow, mul_assoc]
+    _ ≤ (1 + ‖(e : E' →L[ℝ] E)‖) ^ N * C := by
+        gcongr
+        exact hC (A η) hη
+
+/-- **Microlocal smoothness under transport.** When `e : E' ≃L[ℝ] E` identifies `Ω'` with `Ω`,
+the transport `e^* T` is microlocally smooth at `(x, ξ)` exactly when `T` is microlocally smooth
+at `(e x, (e⁻¹)ᵀ ξ)`. -/
+theorem isMicrolocallySmoothAt_transportCLM_iff {T : 𝓓'(Ω, ℂ)} {x ξ : E'} (e : E' ≃L[ℝ] E)
+    (h : MapsTo e Ω' Ω) (h' : MapsTo e.symm Ω Ω') :
+    (transportCLM e h T).IsMicrolocallySmoothAt x ξ ↔
+      T.IsMicrolocallySmoothAt (e x) (((e.symm : E →L[ℝ] E')†) ξ) := by
+  refine ⟨fun hT ↦ ?_, fun hT ↦ hT.transportCLM e h h'⟩
+  -- Transport `e^* T` back along `e⁻¹`, which gives back `T`.
+  have hT' : (transportCLM e h T).IsMicrolocallySmoothAt (e.symm (e x))
+      (((e.symm.symm : E' →L[ℝ] E)†) (((e.symm : E →L[ℝ] E')†) ξ)) := by
+    simpa only [ContinuousLinearEquiv.adjoint_symm_adjoint_apply,
+      ContinuousLinearEquiv.symm_apply_apply] using hT
+  have hT'' := hT'.transportCLM e.symm h' (by simpa using h)
+  rwa [transportCLM_symm_transportCLM] at hT''
+
+/-- **The wave front set under transport.** When `e : E' ≃L[ℝ] E` identifies `Ω'` with `Ω`, the
+wave front set of the transport `e^* T` consists of the `(x, ξ)` with `(e x, (e⁻¹)ᵀ ξ)` in the
+wave front set of `T`: positions move by `e⁻¹` and covectors by the transpose `eᵀ`. For a linear
+isometry `L`, the transpose inverse `(L⁻¹)ᵀ` is `L` itself
+(`LinearIsometryEquiv.adjoint_toContinuousLinearEquiv_symm`), so positions and covectors both
+move by `L⁻¹`. -/
+theorem waveFrontSet_transportCLM (e : E' ≃L[ℝ] E) (h : MapsTo e Ω' Ω)
+    (h' : MapsTo e.symm Ω Ω') (T : 𝓓'(Ω, ℂ)) :
+    (transportCLM e h T).waveFrontSet =
+      Prod.map e ((e.symm : E →L[ℝ] E')†) ⁻¹' T.waveFrontSet := by
+  ext ⟨x, ξ⟩
+  have hx : x ∈ Ω' ↔ e x ∈ Ω := ⟨fun hx => h hx, fun hx => by simpa using h' hx⟩
+  have hξ : ξ ≠ 0 ↔ ((e.symm : E →L[ℝ] E')†) ξ ≠ 0 := by
+    refine ⟨fun hne h0 => hne ?_, fun hne h0 => hne (by simp [h0])⟩
+    rw [← e.symm.adjoint_symm_adjoint_apply ξ, h0, map_zero]
+  simp only [mem_waveFrontSet_iff, mem_preimage, Prod.map_apply, hx, hξ,
+    isMicrolocallySmoothAt_transportCLM_iff e h h']
+
+end Transport
+
+variable {V : Opens E}
+
+/-- The Jacobian factor `|det e|⁻¹` of an automorphism `e` is nonzero. -/
+private theorem ofReal_abs_det_inv_ne_zero (e : E ≃L[ℝ] E) :
+    ((|LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ : ℝ) : ℂ) ≠ 0 := by
+  simpa using LinearEquiv.isUnit_det' e.toLinearEquiv |>.ne_zero
+
+/-- The pullback of a complex-valued distribution along an automorphism `e` is the transport
+along `e`, scaled by the complex number `|det e|⁻¹`. -/
+private theorem compCLMOfContinuousLinearEquiv_apply_eq_smul_transportCLM (e : E ≃L[ℝ] E)
+    (hVO : MapsTo e V Ω) (T : 𝓓'(Ω, ℂ)) :
+    compCLMOfContinuousLinearEquiv e hVO T =
+      ((|LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ : ℝ) : ℂ) • transportCLM e hVO T := by
+  rw [compCLMOfContinuousLinearEquiv_eq_smul_transportCLM, _root_.smul_apply]
+  exact (Complex.coe_smul _ _).symm
+
+variable [FiniteDimensional ℝ E]
 
 /-- **Localized Fourier transforms under a linear change of coordinates.** The localized Fourier
 transform of the pullback `e^* T` with cutoff `φ`, at the frequency `η`, is `|det e|⁻¹` times that
@@ -846,11 +1000,8 @@ theorem localFourier_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (hVO : M
     (compCLMOfContinuousLinearEquiv e hVO T).localFourier φ η =
       (|LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ : ℝ) *
         T.localFourier (e.transportTestFunction ℝ hVO φ) (((e.symm : E →L[ℝ] E)†) η) := by
-  rw [localFourier, complexPairing_compCLMOfContinuousLinearEquiv]
-  congr 1
-  refine (localFourier_eq _ _ fun y => ?_).symm
-  simp [bilinLeftCLM_apply, TauCeti.fourierAtom_eq_fourierChar, -TauCeti.fourierAtom_apply,
-    ContinuousLinearMap.adjoint_inner_right]
+  rw [compCLMOfContinuousLinearEquiv_apply_eq_smul_transportCLM, localFourier_smul,
+    localFourier_transportCLM]
 
 /-- If `T` is microlocally smooth at `(e x, (e⁻¹)ᵀ ξ)`, then its pullback along `e` is
 microlocally smooth at `(x, ξ)`. Here `e` identifies `V` with `Ω`. -/
@@ -858,35 +1009,9 @@ theorem IsMicrolocallySmoothAt.compCLMOfContinuousLinearEquiv {T : 𝓓'(Ω, ℂ
     (e : E ≃L[ℝ] E) (hVO : MapsTo e V Ω) (hOV : MapsTo e.symm Ω V)
     (h : T.IsMicrolocallySmoothAt (e x) (((e.symm : E →L[ℝ] E)†) ξ)) :
     (compCLMOfContinuousLinearEquiv e hVO T).IsMicrolocallySmoothAt x ξ := by
-  obtain ⟨φ, hφ, Γ, hΓ, hξ, hcone, hdecay⟩ := h
-  set A : E →L[ℝ] E := (e.symm : E →L[ℝ] E)†
-  -- The cutoff `φ ∘ e` and the cone `A⁻¹ Γ` carry the decay of `T` over to its pullback.
-  refine ⟨e.symm.transportTestFunction ℝ hOV φ, by simpa using hφ, A ⁻¹' Γ,
-    hΓ.preimage A.continuous, hξ, fun t ht η hη => ?_, fun N => ?_⟩
-  · simpa only [mem_preimage, map_smul] using hcone t ht (A η) hη
-  obtain ⟨C, hC⟩ := hdecay N
-  refine ⟨|LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ * ((1 + ‖(e : E →L[ℝ] E)‖) ^ N * C),
-    fun η hη => ?_⟩
-  -- Since `eᵀ` inverts `A`, `‖η‖ ≤ ‖eᵀ‖ ‖A η‖ = ‖e‖ ‖A η‖`.
-  have hηe : ‖η‖ ≤ ‖(e : E →L[ℝ] E)‖ * ‖A η‖ := by
-    have h := e.symm.adjoint_symm_adjoint_apply η
-    rw [ContinuousLinearEquiv.symm_symm] at h
-    calc ‖η‖ = ‖((e : E →L[ℝ] E)†) (A η)‖ := by rw [h]
-      _ ≤ ‖(e : E →L[ℝ] E)†‖ * ‖A η‖ := ContinuousLinearMap.le_opNorm _ _
-      _ = ‖(e : E →L[ℝ] E)‖ * ‖A η‖ := by rw [LinearIsometryEquiv.norm_map]
-  have hηA : 1 + ‖η‖ ≤ (1 + ‖(e : E →L[ℝ] E)‖) * (1 + ‖A η‖) := by
-    nlinarith [norm_nonneg (A η), norm_nonneg (e : E →L[ℝ] E)]
-  have hC' := hC (A η) hη
-  rw [localFourier_compCLMOfContinuousLinearEquiv,
-    ContinuousLinearEquiv.transportTestFunction_transportTestFunction_symm, norm_mul,
-    Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  calc (1 + ‖η‖) ^ N * ‖T.localFourier φ (A η)‖
-      ≤ ((1 + ‖(e : E →L[ℝ] E)‖) * (1 + ‖A η‖)) ^ N * ‖T.localFourier φ (A η)‖ := by
-        gcongr
-    _ = (1 + ‖(e : E →L[ℝ] E)‖) ^ N * ((1 + ‖A η‖) ^ N * ‖T.localFourier φ (A η)‖) := by
-        rw [mul_pow, mul_assoc]
-    _ ≤ (1 + ‖(e : E →L[ℝ] E)‖) ^ N * C := by gcongr
+  -- The pullback is a scalar multiple of the transport.
+  rw [compCLMOfContinuousLinearEquiv_apply_eq_smul_transportCLM]
+  exact (h.transportCLM e hVO hOV).smul _
 
 /-- **Microlocal smoothness under a linear change of coordinates.** When `e` identifies `V` with
 `Ω`, the pullback `e^* T` is microlocally smooth at `(x, ξ)` exactly when `T` is microlocally
@@ -895,13 +1020,10 @@ theorem isMicrolocallySmoothAt_compCLMOfContinuousLinearEquiv_iff {T : 𝓓'(Ω,
     (e : E ≃L[ℝ] E) (hVO : MapsTo e V Ω) (hOV : MapsTo e.symm Ω V) :
     (compCLMOfContinuousLinearEquiv e hVO T).IsMicrolocallySmoothAt x ξ ↔
       T.IsMicrolocallySmoothAt (e x) (((e.symm : E →L[ℝ] E)†) ξ) := by
-  refine ⟨fun h => ?_, fun h => h.compCLMOfContinuousLinearEquiv e hVO hOV⟩
-  -- Pull `e^* T` back along `e⁻¹`, which gives back `T`.
-  have h' : (compCLMOfContinuousLinearEquiv e hVO T).IsMicrolocallySmoothAt (e.symm (e x))
-      (((e.symm.symm : E →L[ℝ] E)†) (((e.symm : E →L[ℝ] E)†) ξ)) := by
-    simpa only [ContinuousLinearEquiv.adjoint_symm_adjoint_apply,
-      ContinuousLinearEquiv.symm_apply_apply] using h
-  simpa using h'.compCLMOfContinuousLinearEquiv e.symm hOV (by simpa using hVO)
+  -- The pullback is a nonzero scalar multiple of the transport.
+  rw [compCLMOfContinuousLinearEquiv_apply_eq_smul_transportCLM,
+    isMicrolocallySmoothAt_smul_iff_of_ne_zero (ofReal_abs_det_inv_ne_zero e),
+    isMicrolocallySmoothAt_transportCLM_iff e hVO hOV]
 
 /-- **The wave front set under a linear change of coordinates.** When `e` identifies `V` with
 `Ω`, the wave front set of the pullback `e^* T` consists of the `(x, ξ)` with
@@ -911,13 +1033,9 @@ theorem waveFrontSet_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (hVO : M
     (hOV : MapsTo e.symm Ω V) (T : 𝓓'(Ω, ℂ)) :
     (compCLMOfContinuousLinearEquiv e hVO T).waveFrontSet =
       Prod.map e ((e.symm : E →L[ℝ] E)†) ⁻¹' T.waveFrontSet := by
-  ext ⟨x, ξ⟩
-  have hx : x ∈ V ↔ e x ∈ Ω := ⟨fun h => hVO h, fun h => by simpa using hOV h⟩
-  have hξ : ξ ≠ 0 ↔ ((e.symm : E →L[ℝ] E)†) ξ ≠ 0 := by
-    refine ⟨fun h h0 => h ?_, fun h h0 => h (by simp [h0])⟩
-    rw [← e.symm.adjoint_symm_adjoint_apply ξ, h0, map_zero]
-  simp only [mem_waveFrontSet_iff, mem_preimage, Prod.map_apply, hx, hξ,
-    isMicrolocallySmoothAt_compCLMOfContinuousLinearEquiv_iff e hVO hOV]
+  -- The pullback is a nonzero scalar multiple of the transport.
+  rw [compCLMOfContinuousLinearEquiv_apply_eq_smul_transportCLM,
+    waveFrontSet_smul (ofReal_abs_det_inv_ne_zero e), waveFrontSet_transportCLM e hVO hOV]
 
 end LinearEquiv
 

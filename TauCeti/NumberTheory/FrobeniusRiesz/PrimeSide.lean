@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
 import Mathlib.Algebra.Order.BigOperators.Expect
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Frobenius
+import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset.ChangeLevel
 
 /-!
 # The prime side of the Frobenius Riesz expansion
@@ -52,6 +53,13 @@ theorem frobeniusRieszSum_def (f : (ZMod N)ˣ →* G) (S : Finset G) (w : G → 
     f.frobeniusRieszSum S w a = ∑ n ∈ Icc 1 (S.sup fun g ↦ ⌊a / w g⌋₊),
       Λ n * 𝔼 g ∈ f.primePowerFrobeniusCoset n, if g ∈ S then max (a / (n : ℝ) - w g) 0 else 0 :=
   (rfl)
+
+/-- Enlarging the cyclotomic level by pullback leaves the Frobenius-restricted Riesz sum
+unchanged. Neither positivity of the caps nor surjectivity of the map is needed. -/
+@[simp] theorem frobeniusRieszSum_comp_unitsMap {M : ℕ} [NeZero M] (f : (ZMod M)ˣ →* G)
+    (hMN : M ∣ N) (S : Finset G) (w : G → ℝ) (a : ℝ) :
+    (f.comp (ZMod.unitsMap hMN)).frobeniusRieszSum S w a = f.frobeniusRieszSum S w a := by
+  simp only [frobeniusRieszSum_def, primePowerFrobeniusCoset_comp_unitsMap]
 
 open scoped Classical in
 /-- A Frobenius Riesz sum is unchanged when evaluated at any common integer cutoff for all

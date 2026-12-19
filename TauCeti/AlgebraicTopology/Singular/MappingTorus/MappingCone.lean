@@ -69,7 +69,7 @@ variable {F : Type w} [TopologicalSpace F] (φ : F ≃ₜ F)
 private def cylinderMonodromyHomotopy :
     ((ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).symm.invFun.comp
         (⟨φ, φ.continuous⟩ : C(F, F))).Homotopy
-      ((deck φ : C(F × ℝ, F × ℝ)).comp
+      ((deck φ).toContinuousMap.comp
         (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).symm.invFun) where
   toFun p := (φ p.2, p.1)
   continuous_toFun := by fun_prop
@@ -89,7 +89,7 @@ private def cylinderMonodromyTopHomotopy :
       (TopCat.ofHom (⟨φ, φ.continuous⟩ : C(F, F)) ≫
         TopCat.ofHom (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).symm.invFun)
       (TopCat.ofHom (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).symm.invFun ≫
-        TopCat.ofHom (deck φ : C(F × ℝ, F × ℝ))) :=
+        TopCat.ofHom (deck φ).toContinuousMap) :=
   cylinderMonodromyHomotopy φ
 
 section Preadditive
@@ -151,7 +151,7 @@ private def cylinderSingularChainHomotopy :
           TopCat.ofHom (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).symm.invFun))
       (((singularChainComplexFunctor C).obj R).map
         (TopCat.ofHom (ContinuousMap.HomotopyEquiv.prodZeroSection F ℝ).symm.invFun ≫
-          TopCat.ofHom (deck φ : C(F × ℝ, F × ℝ)))) :=
+          TopCat.ofHom (deck φ).toContinuousMap)) :=
   (cylinderMonodromyTopHomotopy φ).singularChainComplexFunctorObjMap R
 
 /-- The chain homotopy on the cylinder from `s ∘ φ` to `τ ∘ s` induced by the lifted monodromy

@@ -89,7 +89,8 @@ theorem map_directionAtInf_bijective (z : puncturedNeighborhoodInf) :
         (⟨infBallHomeomorph, infBallHomeomorph.continuous⟩ :
           C(puncturedNeighborhoodInf, ↥(ball (0 : ℂ) (1 / 2) \ {0}))) z) := by
     funext γ
-    simp
+    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
+    rfl
   exact h.comp (hhome ▸ (FundamentalGroup.homeomorphMulEquiv infBallHomeomorph z).bijective)
 
 /-- Winding number in the coordinate `w = 1/z` identifies `π₁(D∞*, z)` with `ℤ`. -/

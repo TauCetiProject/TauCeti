@@ -8,9 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Cyclotomic
 import TauCeti.Data.Nat.ModEq
-import TauCeti.RingTheory.Ideal.Int
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Quartic residue symbols of rational integers
@@ -59,13 +58,12 @@ private theorem powerResidueSymbolIdeal_natCast_four_of_mod_four_ne_three {n : �
   obtain ⟨σ, hσ, hτ⟩ := TauCeti.exists_gal_apply_eq_pow_three_of_four (K := K)
   let τ := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ
   obtain ⟨β, hβ, hqβ, _⟩ := TauCeti.exists_natCast_eq_mul_of_mod_four_ne_three
-    (σ := (τ : 𝓞 K →+* 𝓞 K)) hτ hq hq3
-  simp only [RingEquiv.coe_toRingHom] at hqβ
+    (σ := τ) hτ hq hq3
   have hcop : IsCoprime (n : 𝓞 K) (τ β * β) := by
     rw [← hqβ, ← Int.cast_natCast]
     exact h.map (Int.castRingHom (𝓞 K))
   have hmapβ : (span {β}).map τ = span {τ β} := by
-    rw [map_span, Set.image_singleton]
+    rw [map_span, Set.image_singleton, RingHom.coe_coe]
   rw [hqβ, ← span_singleton_mul_span_singleton,
     powerResidueSymbolIdeal_mul_right_intCast (by simpa using hβ) (by simpa using hβ), ← hmapβ]
   refine powerResidueSymbolIdeal_map_intCast_mul_eq_one hσ _ ?_

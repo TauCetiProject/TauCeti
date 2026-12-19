@@ -18,7 +18,11 @@ This is the triviality companion of Mathlib's `MonoidHom.cancel_left`.
 
 A bare map from a monoid to an additive monoid that turns products into sums turns powers into
 multiples. This is the unbundled form of `map_pow` for such maps, for use when the map is not
-packaged as a homomorphism into `Multiplicative`.
+packaged as a homomorphism into `Multiplicative`. A multiplicative map that need not preserve `1`
+still preserves positive powers.
+
+For a group endomorphism `φ`, solutions to `φ y = a * y` differ by right multiplication by a
+unique `φ`-fixed element.
 
 ## Main results
 
@@ -26,6 +30,10 @@ packaged as a homomorphism into `Multiplicative`.
 * `MonoidHom.comp_eq_one_iff`: for injective `g`, `g.comp f = 1 ↔ f = 1`.
 * `TauCeti.map_pow_eq_nsmul_of_map_mul_eq_add`: if `u (g * h) = u g + u h` then
   `u (g ^ n) = n • u g`.
+* `TauCeti.map_pow_succ`: for `f` in a `MulHomClass`, `f (a ^ (n + 1)) = f a ^ (n + 1)`.
+* `MonoidHom.map_inv_mul_eq_self_of_map_eq_mul` and
+  `MonoidHom.map_eq_mul_iff_existsUnique_fixed`: transition-element invariance and unique-factor
+  characterization for solutions of `φ y = a * y`.
 -/
 
 public section
@@ -48,6 +56,14 @@ theorem map_pow_eq_nsmul_of_map_mul_eq_add {M A : Type*} [Monoid M] [AddLeftCanc
     exact add_left_cancel (a := u 1) (by rw [add_zero, ← hu, mul_one])
   | succ n ih => rw [pow_succ, hu, ih, succ_nsmul]
 
+/-- A multiplicative map between monoids, not necessarily preserving `1`, preserves positive
+powers. This is the form of `map_pow` for `MulHomClass`. -/
+theorem map_pow_succ {F M N : Type*} [FunLike F M N] [Monoid M] [Monoid N] [MulHomClass F M N]
+    (f : F) (a : M) (n : ℕ) : f (a ^ (n + 1)) = f a ^ (n + 1) := by
+  induction n with
+  | zero => rw [pow_one, pow_one]
+  | succ n ih => rw [pow_succ, map_mul, ih, ← pow_succ]
+
 end TauCeti
 
 /-- Composing with an injective monoid homomorphism detects the trivial homomorphism. -/
@@ -56,3 +72,29 @@ homomorphism. -/]
 theorem MonoidHom.comp_eq_one_iff {M N P : Type*} [MulOne M] [MulOneClass N] [MulOneClass P]
     {g : N →* P} (hg : Function.Injective g) {f : M →* N} : g.comp f = 1 ↔ f = 1 := by
   simpa only [MonoidHom.comp_one] using MonoidHom.cancel_left (f₁ := f) (f₂ := 1) hg
+
+/-- If an endomorphism `φ` of a group satisfies `φ y = a * y` and `φ y' = a * y'`, then `φ` fixes
+the transition element `y⁻¹ * y'`. -/
+@[to_additive
+  /-- If an endomorphism `φ` of an additive group satisfies `φ y = a + y` and `φ y' = a + y'`,
+  then `φ` fixes the difference `-y + y'`. -/]
+theorem MonoidHom.map_inv_mul_eq_self_of_map_eq_mul {G : Type*} [Group G] (φ : G →* G)
+    {a y y' : G} (hy : φ y = a * y) (hy' : φ y' = a * y') :
+    φ (y⁻¹ * y') = y⁻¹ * y' := by
+  rw [map_mul, map_inv, hy, hy', mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+
+/-- Given `φ y = a * y` for a group endomorphism `φ`, another element `y'` satisfies
+`φ y' = a * y'` if and only if `y' = y * p` for a unique `φ`-fixed element `p`. -/
+@[to_additive
+  /-- Given `φ y = a + y` for an additive group endomorphism `φ`, another element `y'`
+  satisfies `φ y' = a + y'` if and only if `y' = y + p` for a unique `φ`-fixed element `p`. -/]
+theorem MonoidHom.map_eq_mul_iff_existsUnique_fixed {G : Type*} [Group G] (φ : G →* G)
+    {a y y' : G} (hy : φ y = a * y) :
+    φ y' = a * y' ↔ ∃! p : G, φ p = p ∧ y' = y * p := by
+  constructor
+  · intro hy'
+    have hmul : y' = y * (y⁻¹ * y') := (mul_inv_cancel_left y y').symm
+    exact ⟨y⁻¹ * y', ⟨φ.map_inv_mul_eq_self_of_map_eq_mul hy hy', hmul⟩,
+      fun p hp ↦ mul_left_cancel (hp.2.symm.trans hmul)⟩
+  · rintro ⟨p, ⟨hp, rfl⟩, _⟩
+    rw [map_mul, hy, hp, mul_assoc]

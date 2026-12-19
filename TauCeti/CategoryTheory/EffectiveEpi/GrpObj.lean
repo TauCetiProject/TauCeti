@@ -53,9 +53,10 @@ hypothesis on `p` for any fpqc or fppf morphism of schemes, so the results are e
 
 public section
 
+open CategoryTheory Limits MonoidalCategory MonObj
+
 namespace TauCeti
 
-open CategoryTheory Limits MonoidalCategory MonObj
 open scoped Obj
 
 attribute [local instance] Over.cartesianMonoidalCategory Over.braidedCategory

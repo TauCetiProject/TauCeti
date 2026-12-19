@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import Mathlib.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
+import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
@@ -42,6 +43,8 @@ root system is reduced and irreducible, and in particular show it does not depen
   root**, `θ - α ∈ Q⁺`.
 * `RootPairing.Base.forall_root_sub_mem_posRootCone_iff`: the highest root is the only root
   lying above every root.
+* `RootPairing.Base.highestRoot_eq_of_support_eq_singleton`: in rank one the highest root is the
+  simple root.
 * `RootPairing.Base.height_lt_height_highestRoot`: every other root has strictly smaller height.
 * `RootPairing.Base.indexEquiv_highestRoot`: an automorphism of the root system permuting the
   simple roots fixes the highest root.
@@ -129,6 +132,27 @@ theorem root_highestRoot_add_root_notMem {k : ι} (hk : k ∈ b.support) :
   have h := b.height_le_height_highestRoot m
   rw [b.height_add hm, height_one_of_mem_support hk] at h
   omega
+
+open TauCeti in
+variable {b} in
+/-- **In rank one the highest root is the simple root**: a positive root is a natural multiple of
+the simple root `α`, hence `α` itself since the root system is reduced. -/
+theorem highestRoot_eq_of_support_eq_singleton [P.IsReduced] {i : ι} (h : b.support = {i}) :
+    b.highestRoot = i := by
+  have hi : i ∈ posRoots P b :=
+    (mem_posRoots P b i).mpr (b.isPos_of_mem_support (h ▸ Finset.mem_singleton_self i))
+  obtain ⟨f, -, hf⟩ :=
+    exists_root_eq_sum_nat_of_mem_posRoots P b ((mem_posRoots P b _).mpr b.isPos_highestRoot)
+  rw [h, Finset.sum_singleton] at hf
+  by_contra hne
+  -- `θ ≠ -α`, since `θ` is positive and `-α` negative.
+  have hneg : P.root b.highestRoot ≠ -P.root i := fun heq ↦ by
+    have hθ : b.highestRoot = P.reflectionPerm i i := P.root.injective (by simp [heq])
+    exact reflectionPerm_self_notMem_posRoots P b hi
+      (hθ ▸ (mem_posRoots P b _).mpr b.isPos_highestRoot)
+  obtain ⟨h1, -⟩ := LinearIndependent.pair_iff.mp (IsReduced.linearIndependent P hne hneg) 1
+    (-(f i : R)) (by rw [hf, one_smul, neg_smul, Nat.cast_smul_eq_nsmul, add_neg_cancel])
+  exact one_ne_zero h1
 
 end HighestRoot
 
@@ -305,7 +329,7 @@ theorem indexEquiv_highestRoot (u : P.Aut)
     (hu : ∀ j ∈ b.support, u.indexEquiv j ∈ b.support) :
     u.indexEquiv b.highestRoot = b.highestRoot := by
   by_contra h
-  exact (b.height_lt_height_highestRoot h).ne (b.height_indexEquiv u hu _)
+  exact (b.height_lt_height_highestRoot h).ne (b.height_indexEquiv hu _)
 
 /-- **Every root other than the negative of the highest root has height strictly greater than
 `-ht(θ)`.** -/

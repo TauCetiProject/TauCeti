@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
 public import Mathlib.NumberTheory.MulChar.Lemmas
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.Order.Interval.Finset.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Periodic
-import TauCeti.NumberTheory.DirichletCharacter.PartialSum
+import Mathlib.NumberTheory.AbelSummation
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Interval sums of Dirichlet characters
@@ -55,6 +61,8 @@ Pólya–Vinogradov inequality*, arXiv:1107.0381, equation (1)).
   with values in an `RCLike` field, `M_χ = 2 max_{0 ≤ N < q} ‖∑_{0 < n ≤ N} χ n‖`;
   `maxIntervalSum_le_two_mul` is the inequality for every nonprincipal character with values in a
   normed field.
+* `DirichletCharacter.integral_Ioc_one_level_sum_mul_eq`: Abel summation against the partial sums
+  of a nonprincipal character over one period, `∫_{(1, N]} S(t) g'(t) dt = -∑_{k=1}^N χ(k) g(k)`.
 -/
 
 public section
@@ -95,6 +103,13 @@ theorem intervalSum_add (M : ℤ) (N N' : ℕ) :
   simp only [intervalSum_def, Nat.cast_add, ← add_assoc]
   rw [← Ioc_union_Ioc_eq_Ioc (b := M + N) (by omega) (by omega),
     sum_union (Ioc_disjoint_Ioc_of_le le_rfl)]
+
+/-- An interval of length `N + h` splits either way round:
+`S_χ(M, N) + S_χ(M + N, h) = S_χ(M, h) + S_χ(M + h, N)`. So shifting `(M, M + N]` by `h` changes
+the sum by the sums over the two short intervals `(M, M + h]` and `(M + N, M + N + h]`. -/
+theorem intervalSum_add_intervalSum_add_comm (M : ℤ) (N h : ℕ) :
+    χ.intervalSum M N + χ.intervalSum (M + N) h = χ.intervalSum M h + χ.intervalSum (M + h) N := by
+  rw [← intervalSum_add, ← intervalSum_add, add_comm]
 
 /-- Extending an interval on the right by one adds the value at the new endpoint. -/
 theorem intervalSum_succ (M : ℤ) (N : ℕ) :
@@ -146,28 +161,19 @@ theorem intervalSum_neg (M : ℤ) (N : ℕ) :
 
 end CommSemiring
 
-section Domain
+section CancelMulZero
 
-variable {R : Type*} [CommRing R] [IsDomain R] {q : ℕ} {χ : DirichletCharacter R q}
+variable {R : Type*} [CommSemiring R] [IsCancelMulZero R] {q : ℕ} {χ : DirichletCharacter R q}
 
 /-- A nonprincipal character has interval sum `0` over every full period. -/
 theorem intervalSum_level_eq_zero (hχ : χ ≠ 1) (M : ℤ) : χ.intervalSum M q = 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
+  obtain rfl | _ := eq_zero_or_neZero q
   · exact χ.intervalSum_zero M
-  have : NeZero q := ⟨hq⟩
-  -- Moving the interval one step to the right drops `χ (M + 1)` and adds `χ (M + q + 1)`, which
-  -- is the same value.
-  have hstep (M : ℤ) : χ.intervalSum (M + 1) q = χ.intervalSum M q := by
-    have h := (χ.intervalSum_succ M q).symm.trans (χ.intervalSum_succ' M q)
-    rw [ZMod.natCast_self, add_zero] at h
-    exact add_left_cancel (h.symm.trans (add_comm _ _))
-  have hconst (M : ℤ) : χ.intervalSum M q = χ.intervalSum (-1) q := by
-    induction M using Int.induction_on with
-    | zero => simpa using hstep (-1)
-    | succ M ih => rw [hstep, ih]
-    | pred M ih => rw [← ih, ← hstep (-M - 1), sub_add_cancel]
-  rw [hconst, intervalSum_eq_sum_range]
-  simpa using χ.sum_range_level_eq_zero hχ
+  rw [intervalSum_eq_sum_range,
+    ← ZMod.sum_val_eq_sum_range (fun k : ℕ ↦ χ ((M : ZMod q) + 1 + k))]
+  simpa only [ZMod.natCast_zmod_val, Equiv.coe_addLeft] using
+    (Equiv.sum_comp (Equiv.addLeft ((M : ZMod q) + 1)) χ).trans
+      (MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ)
 
 /-- For a nonprincipal character, adding a full period to the length does not change an
 interval sum. -/
@@ -182,7 +188,7 @@ theorem intervalSum_mod_level (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
   exact Function.Periodic.map_mod_nat (f := (χ.intervalSum M ·))
     (fun N ↦ intervalSum_add_level hχ M N) N
 
-end Domain
+end CancelMulZero
 
 section NormedField
 
@@ -392,5 +398,45 @@ theorem Even.maxIntervalSum_eq_two_mul_sup' (hχe : χ.Even) (hχ : χ ≠ 1) :
   exact hχe.two_mul_norm_intervalSum_zero_le hχ N
 
 end ParityRCLike
+
+section AbelSummation
+
+/-! ### Abel summation against the partial sums -/
+
+open MeasureTheory
+
+variable {F : Type*} [RCLike F] {N : ℕ} (χ : DirichletCharacter F N)
+
+/-- **Abel summation over one period.** For a nonprincipal character `χ` of level `N` and a
+function `g` with derivative `g'` on `[1, N]`, `g'` integrable there, integrating `g'` against
+the partial sums `S(t) = ∑_{k=1}^{⌊t⌋} χ(k)` over `(1, N]` gives `-∑_{k=1}^N χ(k) g(k)`: Abel's
+summation formula has the boundary term `S(N) g(N)`, which vanishes since `S(N) = 0`
+(`intervalSum_level_eq_zero`). -/
+theorem integral_Ioc_one_level_sum_mul_eq (hχ : χ ≠ 1) {g g' : ℝ → F}
+    (hg : ∀ t ∈ Set.Icc (1 : ℝ) N, HasDerivAt g (g' t) t)
+    (hint : IntegrableOn g' (Set.Icc (1 : ℝ) N)) :
+    ∫ t in Set.Ioc (1 : ℝ) (N : ℝ), (∑ k ∈ Icc 1 ⌊t⌋₊, χ k) * g' t =
+      -∑ k ∈ Icc 1 N, χ k * g (k : ℕ) := by
+  let c : ℕ → F := fun k ↦ if k = 0 then 0 else χ k
+  have hsum (w : ℕ → F) (m : ℕ) : ∑ k ∈ Icc 0 m, w k * c k = ∑ k ∈ Icc 1 m, χ k * w k := by
+    rw [Icc_eq_cons_Ioc (Nat.zero_le m), sum_cons, ← Icc_add_one_left_eq_Ioc]
+    simp only [c, ↓reduceIte, mul_zero, zero_add]
+    refine sum_congr rfl fun k hk ↦ ?_
+    simp [Nat.ne_of_gt (mem_Icc.mp hk).1, mul_comm]
+  have hsum1 (m : ℕ) : ∑ k ∈ Icc 0 m, c k = ∑ k ∈ Icc 1 m, χ k := by
+    simpa using hsum (fun _ ↦ 1) m
+  have hdiff : ∀ t ∈ Set.Icc (1 : ℝ) N, DifferentiableAt ℝ g t :=
+    fun t ht ↦ (hg t ht).differentiableAt
+  have hderiv_eq : Set.EqOn (deriv g) g' (Set.Icc (1 : ℝ) N) :=
+    fun t ht ↦ (hg t ht).deriv
+  have habel := sum_mul_eq_sub_integral_mul₀' c rfl N hdiff
+    (hint.congr_fun hderiv_eq.symm measurableSet_Icc)
+  rw [hsum, hsum1, ← χ.intervalSum_zero_eq_sum_Icc, χ.intervalSum_level_eq_zero hχ, mul_zero,
+    zero_sub] at habel
+  refine (setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_).trans
+    (neg_eq_iff_eq_neg.mp habel.symm)
+  rw [(hg t (Set.Ioc_subset_Icc_self ht)).deriv, hsum1, mul_comm]
+
+end AbelSummation
 
 end DirichletCharacter

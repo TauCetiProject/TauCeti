@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
@@ -17,6 +17,12 @@ of the Borel subgroup `B` in the construction of the standard Tits system of `GL
 when an element of `B` is factored as a product with a transvection at a simple root, and,
 together with their conjugates by permutation matrices, in the proof that `B` and the permutation
 matrices generate `GLₙ(k)`. As elements of the upper-unitriangular group they detect its centre.
+
+Over a commutative ring, `TauCeti.transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff`
+characterizes membership of any transvection `x_{ij}(a)` (`i ≠ j`) in the upper-unitriangular
+congruence subgroup modulo an ideal `I` as `i < j ∨ a ∈ I`; this underlies the pro-`p` Iwahori
+transvection criterion in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`.
 -/
 
 public section
@@ -49,5 +55,23 @@ theorem transvectionUnit_mem_upperUnitriangularGroup [Ring R] {i j : m} (hij : i
   · rw [Matrix.add_apply, Matrix.one_apply_eq,
       Matrix.single_apply_of_ne
         (h := fun h : i = k ∧ j = k ↦ hij.ne (h.1.trans h.2.symm)), add_zero]
+
+/-- A transvection `x_{ij}(a)` (`i ≠ j`) over a commutative ring lies in the upper-unitriangular
+congruence subgroup modulo `I` iff `i < j` or `a ∈ I`. -/
+theorem transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff [CommRing R]
+    {I : Ideal R} {i j : m} (hij : i ≠ j) (a : R) :
+    transvectionUnit hij a ∈ upperUnitriangularCongruenceSubgroup m I ↔ i < j ∨ a ∈ I := by
+  constructor
+  · intro h
+    rcases lt_or_gt_of_ne hij with hlt | hgt
+    · exact Or.inl hlt
+    · exact Or.inr (by
+        simpa [coe_transvectionUnit_apply_same] using
+          (mem_upperUnitriangularCongruenceSubgroup_iff.mp h).1 hgt)
+  · rw [← map_mem_upperUnitriangularGroup_iff, map_transvectionUnit]
+    rintro (hlt | ha)
+    · exact transvectionUnit_mem_upperUnitriangularGroup hlt _
+    · rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, transvectionUnit_zero]
+      exact one_mem _
 
 end TauCeti

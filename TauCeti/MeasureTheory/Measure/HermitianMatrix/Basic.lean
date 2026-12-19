@@ -22,7 +22,7 @@ coordinate map `TauCeti.hermitianCoordinates` (`(A i i).re` at `(i, i)`, `(A i j
 ## Main declarations
 
 * `selfAdjoint.im_coe_apply_self`, `selfAdjoint.inner_eq_re_trace_mul`,
-  `selfAdjoint.norm_sq_eq_re_trace_sq`.
+  `selfAdjoint.norm_sq_eq_re_trace_sq`, `selfAdjoint.im_trace_mul`.
 * `TauCeti.hermitianCoordinates`, `TauCeti.hermitianCoordinatesMeasurableEquiv`,
   `TauCeti.finrank_hermitianMatrix`, `TauCeti.hermitianBasis`, `TauCeti.hermitianFinOneEquiv`.
 * `Matrix.UnitaryGroup.hermitianConj` — unitary conjugation `A ↦ U * A * Uᴴ`.
@@ -40,7 +40,7 @@ section instances
 variable (p : ℕ)
 instance hermitianMatrixNormedAddCommGroup :
     NormedAddCommGroup (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :=
-  selfAdjointMatrixNormedAddCommGroup p ℂ
+  selfAdjointMatrixNormedAddCommGroup (𝕜 := ℂ) (ι := Fin p)
 instance hermitianMatrixInnerProductSpace :
     InnerProductSpace ℝ (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :=
   selfAdjointMatrixInnerProductSpace p ℂ
@@ -81,6 +81,13 @@ theorem norm_sq_eq_re_trace_sq {p : ℕ}
     (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
     ‖A‖ ^ 2 = ((A : Matrix (Fin p) (Fin p) ℂ) ^ 2).trace.re :=
   norm_sq_eq_rclike_re_trace_sq A
+
+/-- The trace of a product of two Hermitian matrices is real. -/
+theorem im_trace_mul {p : ℕ} (S T : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
+    ((S : Matrix (Fin p) (Fin p) ℂ) * T).trace.im = 0 := by
+  refine Complex.conj_eq_iff_im.1 ?_
+  rw [← Complex.star_def, ← Matrix.trace_conjTranspose, Matrix.conjTranspose_mul,
+    conjTranspose_coe, conjTranspose_coe, Matrix.trace_mul_comm]
 
 /-- Reading off an entry of a Hermitian matrix is continuous. -/
 theorem continuous_coe_apply_complex {p : ℕ} (i j : Fin p) :
@@ -141,6 +148,22 @@ def hermitianCoordinates :
     (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) {i j : Fin p} (h : j < i) :
     hermitianCoordinates p A (i, j) = ((A : Matrix (Fin p) (Fin p) ℂ) j i).im :=
   ite_eq_right (not_le.2 h)
+
+variable {p} in
+/-- The coordinates of the diagonal block of a Hermitian matrix along a strictly monotone map of
+indices are coordinates of the matrix. -/
+theorem hermitianCoordinates_submatrix {q : ℕ} {f : Fin p → Fin q} (hf : StrictMono f)
+    (T : selfAdjoint.submodule ℝ (Matrix (Fin q) (Fin q) ℂ)) (ij : Fin p × Fin p) :
+    hermitianCoordinates p ⟨(T : Matrix (Fin q) (Fin q) ℂ).submatrix f f,
+      T.property.isHermitian.submatrix f⟩ ij =
+      hermitianCoordinates q T (f ij.1, f ij.2) := by
+  obtain ⟨i, j⟩ := ij
+  rcases le_or_gt i j with h | h
+  · rw [hermitianCoordinates_apply_of_le _ _ h,
+      hermitianCoordinates_apply_of_le _ _ (hf.monotone h)]
+    simp only [Matrix.submatrix_apply]
+  · rw [hermitianCoordinates_apply_of_gt _ _ h, hermitianCoordinates_apply_of_gt _ _ (hf h)]
+    simp only [Matrix.submatrix_apply]
 
 /-- Reconstructing a Hermitian matrix from real coordinates places `x (i, i)` on the diagonal. -/
 @[simp] theorem coe_hermitianCoordinates_symm_apply_self (x : Fin p × Fin p → ℝ) (i : Fin p) :

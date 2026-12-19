@@ -107,7 +107,7 @@ noncomputable def scaledStandardIsometry :
     have hm : (m : ℚ) ≠ 0 := NeZero.ne _
     rw [integralLattice_form, form_apply, IntegralLattice.smul_form,
       LinearMap.smul_apply, LinearMap.smul_apply, IntegralLattice.unitLattice_form_apply]
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
       LinearEquiv.smulOfNeZero_apply, dotProduct, Pi.smul_apply, smul_eq_mul,
       Int.cast_natCast]
     rw [div_eq_iff hm, Finset.mul_sum, Finset.sum_mul]

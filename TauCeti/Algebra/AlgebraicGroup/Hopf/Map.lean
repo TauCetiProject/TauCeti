@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
 # Functoriality in the coordinate Hopf algebra
@@ -74,6 +75,13 @@ noncomputable def _root_.BialgHom.mapDomain (φ : H₁ →ₐc[R] H₂) :
 lemma _root_.BialgHom.mapDomain_apply (φ : H₁ →ₐc[R] H₂)
     (f : WithConv (H₂ →ₐ[R] A)) :
     mapDomain φ f = toConv (f.ofConv.comp (φ : H₁ →ₐ[R] H₂)) := (rfl)
+
+/-- On underlying homomorphisms, `mapDomain φ` is precomposition with `φ`, as functions. -/
+lemma _root_.BialgHom.ofConv_comp_mapDomain (φ : H₁ →ₐc[R] H₂) :
+    ofConv ∘ mapDomain (A := A) φ =
+      (fun f : H₂ →ₐ[R] A ↦ f.comp (φ : H₁ →ₐ[R] H₂)) ∘ ofConv := by
+  funext f
+  simp only [Function.comp_apply, BialgHom.mapDomain_apply, ofConv_toConv]
 
 /-- Pointwise form of `mapDomain_apply`. -/
 lemma _root_.BialgHom.mapDomain_apply_apply (φ : H₁ →ₐc[R] H₂)
@@ -142,17 +150,17 @@ convolution monoids of points, by pre-composition: the equiv-version of the cont
 functoriality `mapDomain`. -/
 noncomputable def _root_.BialgEquiv.mapDomainMulEquiv (e : H₁ ≃ₐc[R] H₂) :
     WithConv (H₂ →ₐ[R] A) ≃* WithConv (H₁ →ₐ[R] A) where
-  toFun := mapDomain (A := A) (e : H₁ →ₐc[R] H₂)
-  invFun := mapDomain (A := A) (e.symm : H₂ →ₐc[R] H₁)
+  toFun := mapDomain (A := A) e.toBialgHom
+  invFun := mapDomain (A := A) e.symm.toBialgHom
   map_mul' := map_mul _
   left_inv f := by
-    have h : (mapDomain (A := A) (e.symm : H₂ →ₐc[R] H₁)).comp
-        (mapDomain (A := A) (e : H₁ →ₐc[R] H₂)) = MonoidHom.id _ := by
+    have h : (mapDomain (A := A) e.symm.toBialgHom).comp
+        (mapDomain (A := A) e.toBialgHom) = MonoidHom.id _ := by
       rw [← mapDomain_comp, e.comp_symm, mapDomain_id]
     exact DFunLike.congr_fun h f
   right_inv f := by
-    have h : (mapDomain (A := A) (e : H₁ →ₐc[R] H₂)).comp
-        (mapDomain (A := A) (e.symm : H₂ →ₐc[R] H₁)) = MonoidHom.id _ := by
+    have h : (mapDomain (A := A) e.toBialgHom).comp
+        (mapDomain (A := A) e.symm.toBialgHom) = MonoidHom.id _ := by
       rw [← mapDomain_comp, e.symm_comp, mapDomain_id]
     exact DFunLike.congr_fun h f
 
@@ -160,14 +168,14 @@ noncomputable def _root_.BialgEquiv.mapDomainMulEquiv (e : H₁ ≃ₐc[R] H₂)
 @[simp]
 lemma _root_.BialgEquiv.mapDomainMulEquiv_apply (e : H₁ ≃ₐc[R] H₂)
     (f : WithConv (H₂ →ₐ[R] A)) :
-    mapDomainMulEquiv e f = mapDomain (e : H₁ →ₐc[R] H₂) f := (rfl)
+    mapDomainMulEquiv e f = mapDomain e.toBialgHom f := (rfl)
 
 /-- `mapDomainMulEquiv` acts by pre-composition with the inverse bialgebra equivalence in the
 reverse direction. -/
 @[simp]
 lemma _root_.BialgEquiv.mapDomainMulEquiv_symm_apply (e : H₁ ≃ₐc[R] H₂)
     (f : WithConv (H₁ →ₐ[R] A)) :
-    (mapDomainMulEquiv (A := A) e).symm f = mapDomain (e.symm : H₂ →ₐc[R] H₁) f := (rfl)
+    (mapDomainMulEquiv (A := A) e).symm f = mapDomain e.symm.toBialgHom f := (rfl)
 
 end BialgebraEquiv
 
@@ -215,6 +223,26 @@ lemma _root_.BialgHom.mapDomain_inv_apply (φ : H₁ →ₐc[R] H₂) (f : WithC
   exact algHom_inv_apply f (φ h)
 
 end Hopf
+
+section Antipode
+
+variable [CommSemiring H₁] [_root_.HopfAlgebra R H₁] [Coalgebra.IsCocomm R H₁]
+variable [CommSemiring A] [Algebra R A]
+
+/-- Pre-composition with the antipode bialgebra morphism inverts a convolution point. -/
+-- Priority `high`: otherwise the general `@[simp]` lemma `BialgHom.mapDomain_apply` rewrites the
+-- left-hand side first, and the `simpNF` linter rejects this lemma.
+@[simp high]
+lemma _root_.BialgHom.mapDomain_antipodeBialgHom_apply (f : WithConv (H₁ →ₐ[R] A)) :
+    mapDomain (TauCeti.HopfAlgebra.antipodeBialgHom (R := R) (A := H₁)) f = f⁻¹ := by
+  apply WithConv.ofConv_injective
+  refine _root_.AlgHom.ext fun h ↦ ?_
+  rw [mapDomain_apply, ofConv_toConv, _root_.AlgHom.comp_apply,
+    TauCeti.HopfAlgebra.antipodeBialgHom_toAlgHom,
+    _root_.HopfAlgebra.antipodeAlgHom_apply]
+  exact (algHom_inv_apply f h).symm
+
+end Antipode
 
 section HopfMapValue
 

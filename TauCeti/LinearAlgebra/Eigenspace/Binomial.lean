@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Rat
 public import TauCeti.RingTheory.Binomial
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Generalized binomial coefficients of an endomorphism at an eigenvector
@@ -56,19 +57,12 @@ attribute [local instance] TauCeti.moduleNNRat
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
-private theorem pow_apply_of_apply_eq_smul {f : Module.End ℚ V} {v : V} {μ : ℚ}
-    (h : f v = μ • v) : ∀ k : ℕ, (f ^ k) v = μ ^ k • v
-  | 0 => by simp
-  | k + 1 => by
-    rw [pow_succ, mul_apply_eq_comp, h, map_smul, pow_apply_of_apply_eq_smul h k, smul_smul,
-      ← pow_succ']
-
 private theorem smeval_apply_of_apply_eq_smul {f : Module.End ℚ V} {v : V} {μ : ℚ}
     (h : f v = μ • v) (p : ℤ[X]) : (p.smeval f) v = (p.smeval μ) • v := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq => rw [smeval_add, LinearMap.add_apply, hp, hq, smeval_add, add_smul]
   | monomial k z =>
-    rw [smeval_monomial, smeval_monomial, LinearMap.smul_apply, pow_apply_of_apply_eq_smul h,
+    rw [smeval_monomial, smeval_monomial, LinearMap.smul_apply, Module.End.pow_apply_of_eq_smul h,
       smul_assoc]
 
 /-- **A binomial coefficient of an endomorphism acts on an eigenvector through its eigenvalue.**

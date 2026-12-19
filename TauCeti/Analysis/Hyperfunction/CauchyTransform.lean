@@ -251,7 +251,7 @@ private theorem hasDerivAt_cauchyPairing (u : 𝓓'(Ω, ℂ)) (χ : 𝓓(Ω, ℝ
   obtain ⟨g, hgs, hgc, d, hd, hS, hgw, hgd⟩ := exists_contDiff_slice_eq_cauchyKernel χ hz
   have hz' : ‖z - z‖ < d := by simpa using hd
   let K : Compacts ℝ := ⟨tsupport χ, χ.hasCompactSupport.isCompact⟩
-  obtain ⟨N, C, hC, hu⟩ := u.exists_norm_complexPairing_le (K := K) χ.tsupport_subset
+  obtain ⟨N, C, -, -, hu⟩ := u.exists_norm_complexPairing_le (K := K) χ.tsupport_subset
   -- For `z + h` near `z`, the Taylor remainder of the kernels; its pairing with `u` is `o(|h|)`.
   let R (h : ℂ) : 𝓓(Ω, ℂ) := if hzh : z + h ∉ ((↑) : ℝ → ℂ) '' tsupport χ then
     cauchyKernel χ 1 hzh - cauchyKernel χ 1 hz - h • cauchyKernel χ 2 hz else 0
@@ -265,7 +265,7 @@ private theorem hasDerivAt_cauchyPairing (u : 𝓓'(Ω, ℂ)) (χ : 𝓓(Ω, ℝ
     simp only [R, hS _ hhd, not_false_eq_true, ↓reduceDIte]
     simp
   rw [hasDerivAt_iff_isLittleO_nhds_zero]
-  refine (isLittleO_apply_of_norm_iteratedFDeriv_le (R := R) hC hu (.of_forall fun h ↦ ?_)
+  refine (isLittleO_apply_of_norm_iteratedFDeriv_le (R := R) hu (.of_forall fun h ↦ ?_)
     fun i _ ε hε ↦ ?_).congr' ?_ EventuallyEq.rfl
   · refine closure_mono (Function.support_subset_iff'.2 fun t ht ↦ ?_)
     simp only [R]
@@ -444,16 +444,16 @@ private theorem exists_cauchyTransform_eq_and_notMem_tsupport (u : 𝓓'(Ω, ℂ
     Metric.isOpen_iff.1 isClosed_dsupport.isOpen_compl t₀ fun h ↦ ht₀ ⟨h, hχ⟩
   let β : ContDiffBump t₀ := ⟨r / 4, r / 2, by positivity, by linarith⟩
   have hβ : ContDiff ℝ (⊤ : ℕ∞) fun t ↦ 1 - β t := contDiff_const.sub β.contDiff
-  refine ⟨TestFunction.smulLeftCLM hβ χ, cauchyTransform_congr u ?_, ?_⟩
+  refine ⟨TestFunction.smulLeftCLM _ _ _ (fun t ↦ 1 - β t) χ, cauchyTransform_congr u ?_, ?_⟩
   · have hnhds : (closedBall t₀ (r / 2))ᶜ ∈ 𝓝ˢ (dsupport u) :=
       isClosed_closedBall.isOpen_compl.mem_nhdsSet.2 fun t ht htβ ↦
         hball (closedBall_subset_ball (by linarith) htβ) ht
     filter_upwards [hnhds] with t ht
     rw [mem_compl_iff, mem_closedBall, not_le] at ht
-    simp [β.zero_of_le_dist (show β.rOut ≤ dist t t₀ from ht.le)]
+    simp [hβ, β.zero_of_le_dist (show β.rOut ≤ dist t t₀ from ht.le)]
   · rw [notMem_tsupport_iff_eventuallyEq]
     filter_upwards [ball_mem_nhds t₀ (by positivity : 0 < r / 4)] with t ht
-    simp [β.one_of_mem_closedBall (ball_subset_closedBall ht)]
+    simp [hβ, β.one_of_mem_closedBall (ball_subset_closedBall ht)]
 
 /-- **The Cauchy transform extends across the real points off the support.** If an open set
 `V ⊆ ℝ` does not meet `dsupport u ∩ tsupport χ`, the Cauchy transform of `u` with cutoff `χ`

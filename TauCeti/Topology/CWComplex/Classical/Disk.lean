@@ -308,7 +308,7 @@ as a single map out of the base of `TauCeti.sigmaDiskRelCWComplex n`. Gluing the
 of disks to `Z` along it attaches one `n i`-cell to `Z` along each `a i`. -/
 def sigmaDiskAttachingMap (a : ∀ i, C(TopCat.diskBoundary.{u} (n i), Z)) :
     C(univ.sigma fun i ↦ range (TopCat.diskBoundaryInclusion.{u} (n i)), Z) :=
-  (ContinuousMap.sigma a).comp (sigmaDiskBoundaryHomeomorph n)
+  (ContinuousMap.sigma a).comp (sigmaDiskBoundaryHomeomorph n).toContinuousMap
 
 /-- The attaching map of the disjoint union of disks is `a i` on the boundary of the `i`-th
 disk. -/

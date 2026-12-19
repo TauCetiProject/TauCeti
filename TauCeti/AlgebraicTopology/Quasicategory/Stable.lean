@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
-public import TauCeti.AlgebraicTopology.Quasicategory.Limit
+public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
+public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
 
 /-!
@@ -25,7 +27,8 @@ edges of the square (`SSet.square.ι_zero_comp_cospan`, `SSet.square.ι_one_comp
 `SSet.square.ι_two_comp_span`, `SSet.square.ι_one_comp_span`). Every limit cone over a cospan
 `Λ[2, 2] ⟶ X` is a pullback square with that cospan (`SSet.exists_isPullbackSquare_of_isLimit`),
 and every colimit cocone under a span `Λ[2, 0] ⟶ X` a pushout square with that span
-(`SSet.exists_isPushoutSquare_of_isColimit`).
+(`SSet.exists_isPushoutSquare_of_isColimit`). A square with corners `p : ∂Δ[1] ⟶ X` is a cocone
+under its span read as a cone over `p` (`SSet.square.toUnder`).
 
 A quasicategory is *stable* (`SSet.IsStable`) if it is pointed (`SSet.HasZeroVertex`), has
 limits and colimits of all diagrams indexed by finite simplicial sets, and a square in it is a
@@ -34,7 +37,8 @@ stable ∞-categories in *Higher Algebra*, Proposition 1.1.3.4; the conditions o
 (fibres, cofibres, and the agreement of fibre and cofibre sequences) are its special cases with a
 zero corner. In a stable quasicategory every cospan is the cospan of a square that is both a
 pullback and a pushout square (`SSet.IsStable.exists_isPullbackSquare`), and dually every span
-(`SSet.IsStable.exists_isPushoutSquare`). The motivating example, not treated here, is the dg
+(`SSet.IsStable.exists_isPushoutSquare`). A stable quasicategory has a chosen zero vertex
+(`SSet.IsStable.zeroVertex`). The motivating example, not treated here, is the dg
 nerve of cochain complexes, whose suspension and cofibres are the shift and the mapping cone
 (Lurie, *Higher Algebra*, §1.3.2). Its homotopy category is the homotopy category of complexes; the
 derived ∞-category is obtained from it by restricting to fibrant (for instance K-injective)
@@ -203,6 +207,162 @@ lemma isPushoutSquare_of_isTerminal (hX : IsTerminal X) (σ : Δ[1] ⊗ Δ[1] �
     IsPushoutSquare σ :=
   coslice.isColimit_of_isTerminal _ hX _
 
+namespace square
+
+/-! ### Squares as cocones under cones over two points
+
+A square `τ` with corners `p : ∂Δ[1] ⟶ X` is a cocone (`SSet.square.toUnder`) under its span, a
+cone over `p` (`SSet.square.toSlice`), and a colimit cocone exactly when it is a pushout square. -/
+
+section
+
+open slice
+
+variable {C : SSet.{u}}
+
+/-- The base of the span of a square, as a cone `Δ[0] ⋆ ∂Δ[1]`, consists of the corners. -/
+lemma inr_comp_spanIso_hom_comp_span (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
+    join.inr _ _ ≫ spanIso.hom ≫ span τ = corners τ := by
+  rw [span_def, inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom_assoc, corners_def]
+  refine boundary.hom_ext fun j ↦ ?_
+  rw [boundary.ι_descOne_assoc, boundary.ι_descOne]
+  fin_cases j <;> simp [const_comp, vertex_def, yonedaEquiv_comp]
+
+/-- The base of the cospan of a square, as a cocone `∂Δ[1] ⋆ Δ[0]`, consists of the corners. -/
+lemma inl_comp_cospanIso_hom_comp_cospan (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
+    join.inl _ _ ≫ cospanIso.hom ≫ cospan τ = corners τ := by
+  rw [← inr_comp_spanIso_hom_comp_span, span_def, cospan_def]
+  have h := join.inr _ _ ≫= join.inl _ _ ≫= map_spanIso_hom_comp_coconeIso_hom.{u}
+  simp only [join.inl_map_assoc, join.inr_inl_associator_hom_assoc, join.inr_map_assoc] at h
+  simp only [← reassoc_of% h]
+
+variable {p : (∂Δ[1] : SSet.{u}) ⟶ C} {τ : Δ[1] ⊗ Δ[1] ⟶ C} (h : corners τ = p)
+
+/-- The span of a square `τ` with corners `p`, as a cone over `p` with cone point `τ(0, 0)`. -/
+noncomputable def toSlice : (slice p) _⦋0⦌ :=
+  slice.objEquiv.symm ⟨spanIso.hom ≫ span τ, (inr_comp_spanIso_hom_comp_span τ).trans h⟩
+
+/-- The cone `SSet.square.toSlice` is the span, read on `Δ[0] ⋆ ∂Δ[1] ≅ Λ[2, 0]`. -/
+lemma objEquiv_toSlice : (slice.objEquiv (toSlice h)).val = spanIso.hom ≫ span τ :=
+  congrArg Subtype.val (Equiv.apply_symm_apply _ _)
+
+/-- The diagram `Δ[0] ⋆ ∂Δ[1] ⟶ C` given by the cone `SSet.square.toSlice` is the span. -/
+lemma homEquiv_yonedaEquiv_symm_toSlice :
+    (slice.homEquiv (yonedaEquiv.symm (toSlice h))).val = spanIso.hom ≫ span τ :=
+  (congrArg Subtype.val (slice.objEquiv_apply _)).symm.trans (objEquiv_toSlice h)
+
+/-- A square `τ` with corners `p`, as a cocone under the cone over `p` given by its span. -/
+noncomputable def toUnder : (under (yonedaEquiv.symm (toSlice h))) _⦋0⦌ :=
+  (coslice.map spanIso.hom (𝟙 C) (by
+    rw [Category.comp_id, homEquiv_yonedaEquiv_symm_toSlice])).app _ (cocone τ)
+
+/-- The cocone `SSet.square.toUnder` is the square, read on `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]`. -/
+lemma objEquiv_toUnder : (coslice.objEquiv (toUnder h)).val =
+    join.map spanIso.hom (𝟙 _) ≫ coconeIso.hom ≫ τ := by
+  rw [toUnder, coslice.objEquiv_map_app_coe, objEquiv_cocone, Category.comp_id]
+
+/-- The cocone under `p` underlying a square is its cospan, read on `∂Δ[1] ⋆ Δ[0] ≅ Λ[2, 2]`. -/
+lemma objEquiv_π_toUnder : (coslice.objEquiv ((under.π _).app _ (toUnder h))).val =
+    cospanIso.hom ≫ cospan τ := by
+  rw [coslice.objEquiv_apply, ← yonedaEquiv_symm_comp, under.homEquiv_comp_π_coe,
+    ← coslice.objEquiv_apply, objEquiv_toUnder, map_spanIso_hom_comp_coconeIso_hom_assoc,
+    ← join.inr_associator_inv_assoc, Iso.inv_hom_id_assoc, join.inr_map_assoc, cospan_def]
+
+/-- The cocone `SSet.square.toUnder`, read as a cone over a cocone, is the square read on
+`Δ[0] ⋆ (∂Δ[1] ⋆ Δ[0])`. -/
+lemma objEquiv_toOver_toUnder : (slice.objEquiv (under.toOver (toUnder h))).val =
+    join.map (𝟙 _) cospanIso.hom ≫ coneIso.hom ≫ τ := by
+  rw [slice.objEquiv_apply, under.yonedaEquiv_symm_toOver, under.homEquiv_exchange_coe,
+    ← coslice.objEquiv_apply, objEquiv_toUnder, map_spanIso_hom_comp_coconeIso_hom_assoc,
+    Iso.inv_hom_id_assoc]
+
+/-- A square is a pushout square exactly when it is a colimit cocone under its span, seen as a
+cone over the corners. -/
+theorem isInitialVertex_toUnder_iff : IsInitialVertex (toUnder h) ↔ IsPushoutSquare τ :=
+  (coslice.isColimit_iff _).symm.trans
+    ((coslice.isColimit_map_iff_of_isIso _ _ _ _).trans (isPushoutSquare_iff τ).symm)
+
+/-- A square is a pullback square exactly when it is a limit cone over its cospan, seen as a
+cocone under the corners. -/
+theorem isTerminalVertex_toOver_toUnder_iff :
+    IsTerminalVertex (under.toOver (toUnder h)) ↔ IsPullbackSquare τ := by
+  have w : cospanIso.hom ≫ cospan τ ≫ 𝟙 C =
+      (coslice.homEquiv (yonedaEquiv.symm ((under.π _).app _ (toUnder h)))).val := by
+    rw [Category.comp_id, ← coslice.objEquiv_apply, objEquiv_π_toUnder]
+  have key : under.toOver (toUnder h) = (slice.map cospanIso.hom (𝟙 C) w).app _ (cone τ) := by
+    refine slice.objEquiv.injective (Subtype.ext ?_)
+    rw [objEquiv_toOver_toUnder, slice.objEquiv_map_app_coe, objEquiv_cone, Category.comp_id]
+  rw [key]
+  exact (slice.isLimit_iff _).symm.trans
+    ((slice.isLimit_map_iff_of_isIso _ _ _ _).trans (isPullbackSquare_iff τ).symm)
+
+/-- The cone point of the span of `τ` is `τ(0, 0)`. -/
+lemma π_toSlice : (slice.π p).app _ (toSlice h) =
+    vertex τ 0 0 := by
+  have h₀ : vertex τ 0 0 = yonedaEquiv
+      (CartesianMonoidalCategory.lift (stdSimplex.δ 1) (stdSimplex.δ 1) ≫ τ) := vertex_def τ 0 0
+  rw [h₀, slice.π_app, objEquiv_toSlice, span_def, ← inl_comp_coneIso_hom, Category.assoc]
+  have h' := join.inl _ _ ≫= join.inl _ _ ≫= map_spanIso_hom_comp_coconeIso_hom.{u}
+  simp only [join.inl_map_assoc, join.inl_inl_associator_hom_assoc, Category.id_comp] at h'
+  rw [← reassoc_of% h']
+
+/-- The cone point of the cospan of `τ` is `τ(1, 1)`. -/
+lemma π_toUnder : (coslice.π p).app _ ((under.π _).app _ (toUnder h)) =
+    vertex τ 1 1 := by
+  have h₁ : vertex τ 1 1 = yonedaEquiv
+      (CartesianMonoidalCategory.lift (stdSimplex.δ 0) (stdSimplex.δ 0) ≫ τ) := vertex_def τ 1 1
+  rw [h₁, coslice.π_app, objEquiv_π_toUnder, cospan_def, ← inr_comp_coconeIso_hom, Category.assoc]
+  have h' := join.inr _ _ ≫= map_spanIso_hom_comp_coconeIso_hom.{u}
+  simp only [join.inr_map_assoc, join.inr_associator_hom_assoc, Category.id_comp] at h'
+  rw [reassoc_of% h']
+
+/-- The leg of the span of `τ` at the corner `(1, 0)` is the edge from `(0, 0)` to `(1, 0)`. -/
+lemma leg_toSlice_ι_one :
+    (leg (toSlice h) (yonedaEquiv (boundary.ι 1))).edge = (edgeFst τ 0).edge := by
+  rw [leg_edge, Equiv.symm_apply_apply, objEquiv_toSlice, edgeFst_edge, ← ι_two_comp_span]
+  exact congrArg yonedaEquiv (stdSimplexIso_inv_comp_map_ι_comp_spanIso_hom_assoc 1 _)
+
+/-- The leg of the span of `τ` at the corner `(0, 1)` is the edge from `(0, 0)` to `(0, 1)`. -/
+lemma leg_toSlice_ι_zero :
+    (leg (toSlice h) (yonedaEquiv (boundary.ι 0))).edge = (edgeSnd τ 0).edge := by
+  rw [leg_edge, Equiv.symm_apply_apply, objEquiv_toSlice, edgeSnd_edge, ← ι_one_comp_span]
+  exact congrArg yonedaEquiv (stdSimplexIso_inv_comp_map_ι_comp_spanIso_hom_assoc 0 _)
+
+/-- The leg of the cospan of `τ` at the corner `(1, 0)` is the edge from `(1, 0)` to `(1, 1)`. -/
+lemma leg_toUnder_ι_one : (coslice.leg ((under.π _).app _ (toUnder h))
+    (yonedaEquiv (boundary.ι 1))).edge = (edgeSnd τ 1).edge := by
+  rw [coslice.leg_edge, Equiv.symm_apply_apply, objEquiv_π_toUnder, edgeSnd_edge,
+    ← ι_one_comp_cospan]
+  exact congrArg yonedaEquiv (stdSimplexIso_inv_comp_map_ι_comp_cospanIso_hom_assoc 1 _)
+
+/-- The leg of the cospan of `τ` at the corner `(0, 1)` is the edge from `(0, 1)` to `(1, 1)`. -/
+lemma leg_toUnder_ι_zero : (coslice.leg ((under.π _).app _ (toUnder h))
+    (yonedaEquiv (boundary.ι 0))).edge = (edgeFst τ 1).edge := by
+  rw [coslice.leg_edge, Equiv.symm_apply_apply, objEquiv_π_toUnder, edgeFst_edge,
+    ← ι_zero_comp_cospan]
+  exact congrArg yonedaEquiv (stdSimplexIso_inv_comp_map_ι_comp_cospanIso_hom_assoc 0 _)
+
+/-- A square whose span is a given cone `x` over `p` has corners `p` and gives back `x`. -/
+lemma exists_toSlice_eq (x : (slice p) _⦋0⦌) (hτ : span τ = spanIso.inv ≫ (slice.objEquiv x).val) :
+    ∃ h : corners τ = p, toSlice h = x := by
+  have h₁ : spanIso.hom ≫ span τ = (slice.objEquiv x).val := by rw [hτ, Iso.hom_inv_id_assoc]
+  have h : corners τ = p := by
+    rw [← inr_comp_spanIso_hom_comp_span, h₁, (slice.objEquiv x).property]
+  exact ⟨h, slice.objEquiv.injective (Subtype.ext ((objEquiv_toSlice h).trans h₁))⟩
+
+/-- A square whose cospan is a given cocone `z` under `p` has corners `p` and gives back `z`. -/
+lemma exists_π_toUnder_eq (z : (coslice p) _⦋0⦌)
+    (hτ : cospan τ = cospanIso.inv ≫ (coslice.objEquiv z).val) :
+    ∃ h : corners τ = p, (under.π _).app _ (toUnder h) = z := by
+  have h₁ : cospanIso.hom ≫ cospan τ = (coslice.objEquiv z).val := by rw [hτ, Iso.hom_inv_id_assoc]
+  have h : corners τ = p := by
+    rw [← inl_comp_cospanIso_hom_comp_cospan, h₁, (coslice.objEquiv z).property]
+  exact ⟨h, coslice.objEquiv.injective (Subtype.ext ((objEquiv_π_toUnder h).trans h₁))⟩
+
+end
+
+end square
+
 variable (X) in
 /-- A quasicategory `X` is *stable* if it is pointed (has a zero vertex), every diagram in `X`
 indexed by a finite simplicial set has a limit and a colimit, and a square in `X` is a pullback
@@ -237,6 +397,16 @@ theorem exists_isPushoutSquare (q : (Λ[2, 0] : SSet.{u}) ⟶ X) :
   obtain ⟨c, hc⟩ := exists_isColimit q
   obtain ⟨σ, hσ, h⟩ := exists_isPushoutSquare_of_isColimit hc
   exact ⟨σ, hσ, (isPullbackSquare_iff_isPushoutSquare σ).2 h, h⟩
+
+variable (X) in
+/-- A chosen zero vertex of a stable quasicategory. -/
+noncomputable def zeroVertex : X _⦋0⦌ :=
+  ((hasZeroVertex_iff (X := X)).1 hasZeroVertex).choose
+
+variable (X) in
+/-- The chosen zero vertex of a stable quasicategory is a zero vertex. -/
+lemma isZeroVertex_zeroVertex : X.IsZeroVertex (zeroVertex X) :=
+  ((hasZeroVertex_iff (X := X)).1 hasZeroVertex).choose_spec
 
 /-- A stable quasicategory is nonempty: it has a zero vertex. -/
 lemma nonempty : X.Nonempty :=

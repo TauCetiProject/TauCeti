@@ -84,6 +84,13 @@ degree `p + q` of the graded piece of index `q + 1`
 noncomputable abbrev indexSpectralSequence :=
   CochainComplex.spectralSequence (m.indexFiltrationFunctor hM hm)
 
+/-- Below every generator index, the step of the index filtration vanishes. -/
+theorem isZero_indexFiltrationFunctor_obj {p : ℤ} (hp : ∀ x, p < ind x) :
+    IsZero ((m.indexFiltrationFunctor hM hm).obj p) := by
+  rw [CochainComplex.filtrationFunctor_obj, CochainComplex.filtrationEInt_coe,
+    m.indexSubobject_eq_bot hM hm hp]
+  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
+
 /-- The step `p` of `indexFiltrationFunctor` is the subcomplex `F_p`. -/
 noncomputable def indexFiltrationFunctorObjIso (p : ℤ) :
     (m.indexFiltrationFunctor hM hm).obj p ≅ m.indexCochainComplex hM hm p :=
@@ -110,7 +117,8 @@ theorem indexFiltrationFunctor_map_objIso_hom (p : ℤ) :
     (m.indexFiltrationFunctorObjIso hM hm p).hom ≫
       m.indexCochainComplexMap hM hm (Int.le_add_one le_rfl) :=
   CochainComplex.filtrationFunctor_map_comp_objIsoOfEqMk_hom _ _ (m.indexCochainComplexι hM hm)
-    (m.indexSubobject_eq_mk hM hm) p _ (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
+    (m.indexSubobject_eq_mk hM hm) (Int.le_add_one le_rfl : p ≤ p + 1) _
+    (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
 
 /-- The graded piece `F_{p+1} / F_p` of the index filtration, the cokernel of the transition map
 of `indexFiltrationFunctor`, is the complex of families of coefficients on the generators of
@@ -120,7 +128,8 @@ noncomputable def indexCokernelIso (p : ℤ) :
         (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : p = p) rfl))) ≅
       rowFiniteIndexGradedPieceComplex ind hM (p + 1) :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _ (m.indexCochainComplexι hM hm)
-    (m.indexSubobject_eq_mk hM hm) p _ (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
+    (m.indexSubobject_eq_mk hM hm) (Int.le_add_one le_rfl : p ≤ p + 1) _
+    (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
     _ _ (m.indexCochainComplexProjIsCokernel hM hm p)
 
 /-- The graded-piece isomorphism identifies the cokernel projection with restriction to the
@@ -133,7 +142,8 @@ theorem cokernel_π_comp_indexCokernelIso_hom (p : ℤ) :
     (m.indexFiltrationFunctorObjIso hM hm (p + 1)).hom ≫
       m.indexCochainComplexProj hM hm (p + 1) :=
   CochainComplex.π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom _ _ (m.indexCochainComplexι hM hm)
-    (m.indexSubobject_eq_mk hM hm) p _ (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
+    (m.indexSubobject_eq_mk hM hm) (Int.le_add_one le_rfl : p ≤ p + 1) _
+    (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
     _ _ (m.indexCochainComplexProjIsCokernel hM hm p)
 
 /-- **The first page of the index spectral sequence.** Its object at `(p, q)`, on page `2` in
@@ -232,27 +242,12 @@ filtration vanishes in each degree `k` with `0 < k + i + 1`. -/
 theorem isZero_cokernel_indexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {i k : ℤ}
     (hik : 0 < k + (i + 1)) :
     IsZero ((cokernel (Subobject.ofLE (m.indexSubobject hM hm i) (m.indexSubobject hM hm (i + 1))
-      (m.indexSubobject_mono hM hm (Int.le_add_one le_rfl)))).X k) := by
-  -- The generic cokernel comparison is stated for the extension of the filtration to `EInt`,
-  -- whose values at integers agree with the filtration only up to the equation
-  -- `CochainComplex.filtrationEInt_coe`.
-  have key : ∀ (S T : Subobject (m.coefficientCochainComplex hM))
-      (_ : S = m.indexSubobject hM hm i) (_ : T = m.indexSubobject hM hm (i + 1)) (h : S ≤ T),
-      IsZero ((cokernel (Subobject.ofLE S T h)).X k) →
-        IsZero ((cokernel (Subobject.ofLE (m.indexSubobject hM hm i)
-          (m.indexSubobject hM hm (i + 1))
-          (m.indexSubobject_mono hM hm (Int.le_add_one le_rfl)))).X k) := by
-    rintro S T rfl rfl h hST
-    exact hST
-  refine key _ _ (CochainComplex.filtrationEInt_coe _ i)
-    (CochainComplex.filtrationEInt_coe _ (i + 1))
-    (CochainComplex.monotone_filtrationEInt _ (m.indexSubobject_mono hM hm)
-      (leOfHom (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl)))) ?_
-  refine IsZero.of_iso (isZero_rowFiniteIndexGradedPieceComplex_X hM hℳ hik)
+      (m.indexSubobject_mono hM hm (Int.le_add_one le_rfl)))).X k) :=
+  IsZero.of_iso (isZero_rowFiniteIndexGradedPieceComplex_X hM hℳ hik)
     ((HomologicalComplex.eval _ _ k).mapIso
-      ((CochainComplex.cokernelFiltrationFunctorMapIso (m.indexSubobject hM hm)
-        (m.indexSubobject_mono hM hm)
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl))).symm ≪≫
+      ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
+        Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
+          (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
       m.indexCokernelIso hM hm i))
 
 /-- **Strong convergence of the index spectral sequence.** Suppose that the coefficients are

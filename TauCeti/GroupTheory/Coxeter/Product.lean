@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Graph
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.GroupTheory.NoncommPiCoprod
@@ -67,15 +67,9 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 commutes with every element of the standard parabolic subgroup of `Jᶜ`. -/
 theorem commute_of_mem_parabolic_of_mem_parabolic_compl {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, M i j = 2) {u v : W} (hu : u ∈ cs.parabolic J)
-    (hv : v ∈ cs.parabolic Jᶜ) : Commute u v := by
-  -- Each `s i` with `i ∈ J` centralizes the generators of the parabolic subgroup of `Jᶜ`.
-  have hsimple : ∀ i ∈ J, cs.parabolic Jᶜ ≤ Subgroup.centralizer {cs.simple i} := fun i hi ↦
-    (cs.parabolic_le_iff).mpr fun j hj ↦ Subgroup.mem_centralizer_singleton_iff.mpr
-      (cs.commute_simple_of_eq_two (hJ i hi j hj)).eq.symm
-  have hle : cs.parabolic J ≤ Subgroup.centralizer (cs.parabolic Jᶜ) :=
-    (cs.parabolic_le_iff).mpr fun i hi ↦ Subgroup.mem_centralizer_iff.mpr fun _ hv ↦
-      Subgroup.mem_centralizer_singleton_iff.mp (hsimple i hi hv)
-  exact (Subgroup.mem_centralizer_iff.mp (hle hu) v hv).symm
+    (hv : v ∈ cs.parabolic Jᶜ) : Commute u v :=
+  cs.commute_of_mem_parabolic_of_forall_commute
+    (fun i hi j hj ↦ cs.commute_simple_of_eq_two (hJ i hi j hj)) hu hv
 
 variable {J : Set B}
 

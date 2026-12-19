@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.Module.LocalizedModule.Lift
 
 /-!
@@ -54,6 +56,8 @@ latter read off `rank_quotient_add_rank_of_isDomain`.
   rationalizations by a non-zero-divisor is the rationalization of an `A`-linear map.
 * `TauCeti.IsFractionRing.exists_injective_linearMap_of_injective`: an injective `A`-linear map of
   rationalizations of torsion-free modules gives an injective `A`-linear map of the modules.
+* `Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree`: a finite torsion-free module
+  over a domain embeds into a finite free module by clearing denominators in a rational basis.
 * `TauCeti.exists_linearIndependent_smul_mem_span`: a finitely generated module over a domain
   contains a free submodule of full rank with torsion quotient.
 -/
@@ -170,6 +174,26 @@ theorem exists_injective_linearMap_of_injective [Module.Finite A M] [Module.IsTo
   simp only [key, hmm']
 
 end TauCeti.IsFractionRing
+
+open scoped TensorProduct in
+/-- A finite torsion-free module over a domain embeds linearly into a finite power of the
+base ring. This follows by clearing denominators in coordinates over the fraction field. -/
+theorem Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree
+    (R M : Type*) [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
+    [Module.Finite R M] [Module.IsTorsionFree R M] :
+    ∃ r : ℕ, ∃ f : M →ₗ[R] (Fin r → R), Function.Injective f := by
+  classical
+  let K := FractionRing R
+  let V := K ⊗[R] M
+  let r := Module.finrank K V
+  let e : V ≃ₗ[K] (Fin r → K) := (Module.finBasis K V).equivFun
+  let φ : M ⊗[R] K ≃ₗ[R] (Fin r → R) ⊗[R] K :=
+    TensorProduct.comm R M K ≪≫ₗ e.restrictScalars R ≪≫ₗ
+      (Algebra.TensorProduct.piScalarRight R R K (Fin r)).symm.toLinearEquiv ≪≫ₗ
+      TensorProduct.comm R K (Fin r → R)
+  obtain ⟨f, hf⟩ :=
+    TauCeti.IsFractionRing.exists_injective_linearMap_of_injective K φ.toLinearMap φ.injective
+  exact ⟨r, f, hf⟩
 
 namespace TauCeti
 

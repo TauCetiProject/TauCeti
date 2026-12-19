@@ -202,8 +202,9 @@ private theorem exists_eLpNormWkp_one_ball_le_real (hr : 1 < r) (hr_top : r ≠ 
   -- The particular solution `ξ₀ = ½ Re T (1_K (f + I g))`.
   set ξ₀ : ℂ → ℝ := fun w ↦ (2 : ℝ)⁻¹ *
     (cauchyTransform (K.indicator fun z ↦ (f z : ℂ) + I * g z) w).re
-  have hξ₀K : MemLp ξ₀ r (volume.restrict K) := memLp_of_eLpNormWkp_ne_top (ne_top_of_le_ne_top
-    (by finiteness [hfK.eLpNorm_ne_top, hgK.eLpNorm_ne_top]) (hCpb f g hfK hgK))
+  have hξ₀K : MemLp ξ₀ r (volume.restrict K) :=
+    memLp_of_eLpNormWkp_ne_top (zero_lt_one.trans hr).ne' (ne_top_of_le_ne_top
+      (by finiteness [hfK.eLpNorm_ne_top, hgK.eLpNorm_ne_top]) (hCpb f g hfK hgK))
   have hξ₀w : eLpNormWkp r K 1 ξ₀ ≤ Cp * X := (hCpb f g hfK hgK).trans (by
     gcongr
     refine le_trans ?_ le_self_add
@@ -246,9 +247,7 @@ private theorem exists_eLpNormWkp_one_ball_le {V : Type*} [NormedAddCommGroup V]
   let b := Module.finBasis ℝ V
   let L : Fin (Module.finrank ℝ V) → V →L[ℝ] ℝ := fun i ↦ LinearMap.toContinuousLinearMap
     (b.coord i)
-  let S : Fin (Module.finrank ℝ V) → ℝ →L[ℝ] V := fun i ↦
-    ContinuousLinearMap.toSpanSingleton ℝ (b i)
-  refine ⟨(∑ i, ‖S i‖ₑ * ‖L i‖ₑ) * C,
+  refine ⟨(∑ i, ‖b i‖ₑ * ‖L i‖ₑ) * C,
     ENNReal.mul_ne_top (ENNReal.sum_ne_top.2 fun i _ ↦ ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top)
       hC, fun ξ f g hξ hf hg hdiv ↦ ?_⟩
   set X := eLpNorm f r (volume.restrict Ω) + eLpNorm g r (volume.restrict Ω) +
@@ -265,19 +264,13 @@ private theorem exists_eLpNormWkp_one_ball_le {V : Type*} [NormedAddCommGroup V]
           ‖L i‖ₑ * eLpNorm ξ q (volume.restrict Ω) := by
           gcongr <;> exact (L i).eLpNorm_comp_le
       _ = ‖L i‖ₑ * X := by ring
-  have hξsum : ξ = ∑ i, fun z ↦ S i (L i (ξ z)) := by
-    ext z
-    simp only [Finset.sum_apply, S, L, ContinuousLinearMap.toSpanSingleton_apply,
-      LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
-    exact (b.sum_repr (ξ z)).symm
   calc eLpNormWkp r (ball c ρ) 1 ξ
-      ≤ ∑ i, eLpNormWkp r (ball c ρ) 1 (fun z ↦ S i (L i (ξ z))) := by
-        conv_lhs => rw [hξsum]
-        exact eLpNormWkp_sum_le hr.le
-    _ ≤ ∑ i, ‖S i‖ₑ * (C * (‖L i‖ₑ * X)) := by
+      ≤ ∑ i, ‖b i‖ₑ * eLpNormWkp r (ball c ρ) 1 (fun z ↦ L i (ξ z)) :=
+        eLpNormWkp_le_sum_basis_coord b hr.le
+    _ ≤ ∑ i, ‖b i‖ₑ * (C * (‖L i‖ₑ * X)) := by
         gcongr with i
-        exact (eLpNormWkp_clm_comp_le (S i)).trans (by gcongr; exact hcoord i)
-    _ = (∑ i, ‖S i‖ₑ * ‖L i‖ₑ) * C * X := by
+        exact hcoord i
+    _ = (∑ i, ‖b i‖ₑ * ‖L i‖ₑ) * C * X := by
         rw [Finset.sum_mul, Finset.sum_mul]
         exact Finset.sum_congr rfl fun i _ ↦ by ring
 

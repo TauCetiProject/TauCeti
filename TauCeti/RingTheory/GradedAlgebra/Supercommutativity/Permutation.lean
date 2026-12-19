@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import TauCeti.GroupTheory.Perm.KoszulSign
+public import TauCeti.GroupTheory.Perm.Shuffle
 import TauCeti.Algebra.BigOperators.Fin
 
 /-!
@@ -25,6 +25,10 @@ the commutation rule is used: no decomposition of `A` into its pieces is require
   its position `k` from the front of a word costs the sign `∏ i ∈ Iio k, (-1) ^ (d k * d i)`.
 * `TauCeti.list_prod_ofFn_comp_perm_of_mul_eq_uzpow_smul_mul`: the product of the factors listed
   in the order of `σ` is `σ.koszulSign d` times their product in the natural order.
+* `TauCeti.list_prod_ofFn_comp_orderEmbOfFin_mul_of_mul_eq_uzpow_smul_mul`: the product of the
+  factors at a set `s` of positions followed by the product of the others, each in their natural
+  order, is the Koszul sign of the shuffle permutation `s.shufflePerm` times the product of all
+  the factors.
 
 ## References
 
@@ -108,5 +112,23 @@ theorem list_prod_ofFn_comp_perm_of_mul_eq_uzpow_smul_mul
       _ = (Equiv.Perm.consFinEquiv n (j, π)).koszulSign d • (List.ofFn a).prod := by
           rw [Equiv.Perm.consFinEquiv_apply, Equiv.Perm.koszulSign_consFin,
             mul_comm (π.koszulSign _)]
+
+/-- **Splitting a product along a set of positions.** Under Koszul graded commutativity, the
+product of the homogeneous factors at the positions of `s`, followed by the product of the factors
+at the positions of `sᶜ`, each in increasing order of position, is the Koszul sign of the shuffle
+permutation `s.shufflePerm` times the product of all the factors in their natural order. -/
+theorem list_prod_ofFn_comp_orderEmbOfFin_mul_of_mul_eq_uzpow_smul_mul
+    (hcomm : ∀ {p q : ι} {a b : A},
+      a ∈ ℬ p → b ∈ ℬ q → a * b = ((-1 : ℤˣ) ^ (p * q)) • (b * a))
+    {n : ℕ} {d : Fin n → ι} {a : Fin n → A} (ha : ∀ i, a i ∈ ℬ (d i)) (s : Finset (Fin n)) :
+    (List.ofFn (a ∘ s.orderEmbOfFin rfl)).prod * (List.ofFn (a ∘ sᶜ.orderEmbOfFin rfl)).prod =
+      s.shufflePerm.koszulSign d • (List.ofFn a).prod := by
+  rw [← list_prod_ofFn_comp_perm_of_mul_eq_uzpow_smul_mul hcomm ha,
+    List.ofFn_congr (s.card_add_card_compl.trans (Fintype.card_fin n)).symm (a ∘ s.shufflePerm),
+    List.ofFn_add, List.prod_append]
+  simp only [Function.comp_def, shufflePerm_cast_natAdd]
+  -- `List.ofFn_add` enumerates the first block by `Fin.castLE`, which unfolds `Fin.castAdd`.
+  congr 3 with i
+  exact congrArg a (s.shufflePerm_cast_castAdd i).symm
 
 end TauCeti

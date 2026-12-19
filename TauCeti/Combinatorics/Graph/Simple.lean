@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Graph.Delete
 public import Mathlib.Combinatorics.Graph.Lattice
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Subgraph
@@ -29,8 +30,8 @@ For a simple graph `G`, this file also identifies `G.Subgraph` with the graphs b
 pairs as edge identities, while `Graph.toSimpleGraphSubgraph` forgets those redundant identities.
 Together they assemble into an order isomorphism
 `SimpleGraph.subgraphOfSimpleGraphOrderIso : G.Subgraph ≃o Set.Iic (Graph.ofSimpleGraph G)`
-compatible with intersections, compatible multigraph unions, spanning and induced subgraph
-predicates, simplicity, and edge-set finiteness, along with canonical isomorphisms
+compatible with intersections, compatible multigraph unions, vertex and edge deletion, spanning and
+induced subgraph predicates, simplicity, and edge-set finiteness, along with canonical isomorphisms
 `S.toGraph.toSimpleGraph ≃g S.coe` and `Graph.Iso (Graph.ofSimpleGraph S.coe) S.toGraph`.
 
 ## Main declarations
@@ -449,6 +450,30 @@ theorem toGraph_compatible (S T : G.Subgraph) : S.toGraph.Compatible T.toGraph :
 theorem toGraph_sup (S T : G.Subgraph) : (S ⊔ T).toGraph = (S.toGraph_compatible T).union :=
   Graph.ext (by simp) fun _ _ _ ↦ by simp [and_or_left]
 
+/-- Deleting edges commutes with converting a simple subgraph to a multigraph. -/
+@[simp]
+theorem toGraph_deleteEdges (S : G.Subgraph) (F : Set (Sym2 V)) :
+    (S.deleteEdges F).toGraph = S.toGraph.deleteEdges F := by
+  refine Graph.ext (by simp) fun e x y ↦ ?_
+  simp only [toGraph_isLink, deleteEdges_adj, Graph.deleteEdges_isLink]
+  constructor
+  · rintro ⟨rfl, hxy, hF⟩
+    exact ⟨⟨rfl, hxy⟩, hF⟩
+  · rintro ⟨⟨rfl, hxy⟩, hF⟩
+    exact ⟨rfl, hxy, hF⟩
+
+/-- Deleting vertices commutes with converting a simple subgraph to a multigraph. -/
+@[simp]
+theorem toGraph_deleteVerts (S : G.Subgraph) (X : Set V) :
+    (S.deleteVerts X).toGraph = S.toGraph.deleteVerts X := by
+  refine Graph.ext (by simp) fun e x y ↦ ?_
+  simp only [toGraph_isLink, deleteVerts_adj, Graph.deleteVerts_isLink]
+  constructor
+  · rintro ⟨rfl, -, hx, -, hy, hxy⟩
+    exact ⟨⟨rfl, hxy⟩, hx, hy⟩
+  · rintro ⟨⟨rfl, hxy⟩, hx, hy⟩
+    exact ⟨rfl, S.edge_vert hxy, hx, S.edge_vert hxy.symm, hy, hxy⟩
+
 /-- When `S.edgeSet` is finite, `S.toGraph` has finitely many actual edges. -/
 instance instFiniteEdgeSetToGraph (S : G.Subgraph) [Finite S.edgeSet] : Finite E(S.toGraph) := by
   rw [S.edgeSet_toGraph]; infer_instance
@@ -600,6 +625,24 @@ theorem toSimpleGraphSubgraph_union {K L : Graph V (Sym2 V)} (h : K.Compatible L
   apply SimpleGraph.Subgraph.toGraph_injective
   rw [toGraph_toSimpleGraphSubgraph, SimpleGraph.Subgraph.toGraph_sup]
   exact Graph.ext (by simp) fun _ _ _ ↦ by simp
+
+/-- Forgetting the edge identities of a multigraph subgraph commutes with edge deletion. -/
+@[simp]
+theorem toSimpleGraphSubgraph_deleteEdges (K : Graph V (Sym2 V))
+    (hK : K ≤ Graph.ofSimpleGraph G) (F : Set (Sym2 V)) :
+    (K.deleteEdges F).toSimpleGraphSubgraph (K.deleteEdges_le.trans hK) =
+      (K.toSimpleGraphSubgraph hK).deleteEdges F := by
+  apply SimpleGraph.Subgraph.toGraph_injective
+  simp
+
+/-- Forgetting the edge identities of a multigraph subgraph commutes with vertex deletion. -/
+@[simp]
+theorem toSimpleGraphSubgraph_deleteVerts (K : Graph V (Sym2 V))
+    (hK : K ≤ Graph.ofSimpleGraph G) (X : Set V) :
+    (K.deleteVerts X).toSimpleGraphSubgraph (K.deleteVerts_le.trans hK) =
+      (K.toSimpleGraphSubgraph hK).deleteVerts X := by
+  apply SimpleGraph.Subgraph.toGraph_injective
+  simp
 
 /-- When `G.edgeSet` is finite, `Graph.ofSimpleGraph G` has finitely many actual edges. -/
 instance instFiniteEdgeSetOfSimpleGraph (G : SimpleGraph V) [Finite G.edgeSet] :

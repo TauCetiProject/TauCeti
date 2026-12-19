@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Giada Franz, The Tau Ceti contributors
+Authors: Giada Franz, The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Topology.EMetricSpace.Truncated
+import TauCeti.Geometry.Manifold.Riemannian.PathELength
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -37,6 +39,8 @@ is the special case that matters downstream.
   of length at least `c` times the displacement of the curve.
 * `TauCeti.IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le`: the corresponding global
   Lipschitz estimate when both ambient extended distances are Riemannian.
+* `ContMDiffOn.image_eball_subset_of_norm_mfderiv_le`: a differential bound on an open extended
+  ball gives the corresponding bound on its image radius.
 * `TauCeti.Manifold.riemannianEDist_lt_top_iff_mem_connectedComponent`: the Riemannian distance from
   `x` to `y` is finite if and only if `y` lies in the connected component of `x`.
 * `TauCeti.Manifold.riemannianEDist_ne_top`: on a preconnected manifold the Riemannian distance is
@@ -47,6 +51,11 @@ is the special case that matters downstream.
   `IsRiemannianManifold I M`, and `PseudoMetricSpace.ofRiemannianMetric_eq`,
   `MetricSpace.ofRiemannianMetric_eq`, and `MetricSpace.completeSpace_ofRiemannianMetric` compare
   them with an existing ambient `(Pseudo)MetricSpace` satisfying `IsRiemannianManifold I M`.
+* `TauCeti.MetricSpace.ofTruncatedRiemannianMetric`: on a manifold that need not be preconnected,
+  the metric space structure whose distance is the Riemannian distance truncated at `1`, which
+  still induces the topology of the manifold, with
+  `TauCeti.MetricSpace.ofTruncatedRiemannianMetric_dist` and
+  `TauCeti.Manifold.riemannianEDist_lt_ofReal_of_ofTruncatedRiemannianMetric_dist_lt`.
 * `TauCeti.IsRiemannianManifold.edist_le_pathELength` and
   `TauCeti.IsRiemannianManifold.dist_le_toReal_pathELength`: the ambient (extended) distance of a
   Riemannian manifold, read through `IsRiemannianManifold.out`, is bounded by the length of any
@@ -64,6 +73,8 @@ is the special case that matters downstream.
 * `TauCeti.Manifold.le_riemannianEDist_of_forall_le_pathELength`: the extended distance is bounded
   below by any bound valid for the lengths of *all* `C¹` curves joining two points, since it is the
   infimum of those lengths.
+* `TauCeti.Manifold.le_mul_riemannianEDist_of_forall_short_paths`: a scaled lower bound can be
+  checked on curves shorter than any strict upper bound for the extended distance.
 * `TauCeti.Manifold.riemannianEDist_le_of_tendsto_of_forall_pathELength_le` and
   `TauCeti.Manifold.tendsto_of_mapClusterPt_of_forall_pathELength_le`: a convergent `C¹` curve is
   within its tail length of its limit, and a curve whose tail lengths tend to zero converges to each
@@ -78,6 +89,8 @@ Giada Franz’s verified `ForTauCeti` formalization.
 * `Mathlib/Geometry/Manifold/Riemannian/Basic.lean` (S. Gouëzel):
   `PseudoEMetricSpace.ofRiemannianMetric`, `EMetricSpace.ofRiemannianMetric`, and their
   `IsRiemannianManifold` instances, which the (pseudo)metric constructions here adapt.
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -119,6 +132,25 @@ theorem le_riemannianEDist_of_forall_le_pathELength {x y : M} {c : ℝ≥0∞}
   obtain ⟨γ, h0, h1, hγ, hl⟩ := exists_lt_of_riemannianEDist_lt hr1
   exact absurd ((h γ h0 h1 hγ).trans hl.le) (not_le.2 hr2)
 
+/-- A lower bound for the scaled lengths of paths shorter than `B` also bounds the scaled
+Riemannian extended distance from below, provided the distance is strictly less than `B`. -/
+theorem le_mul_riemannianEDist_of_forall_short_paths {x y : M} {B D : ℝ≥0∞}
+    {C : ℝ≥0} (hroom : riemannianEDist I x y < B)
+    (hpath : ∀ γ : ℝ → M, γ 0 = x → γ 1 = y → CMDiff[Icc 0 1] 1 γ →
+      pathELength I γ 0 1 < B → D ≤ C * pathELength I γ 0 1) :
+    D ≤ C * riemannianEDist I x y := by
+  rcases eq_or_ne C 0 with rfl | hC
+  · obtain ⟨γ, h0, h1, hγ, hlen⟩ := exists_lt_of_riemannianEDist_lt hroom
+    simpa only [ENNReal.coe_zero, zero_mul] using hpath γ h0 h1 hγ hlen
+  have hdiv {L : ℝ≥0∞} : D / C ≤ L ↔ D ≤ C * L :=
+    ENNReal.div_le_iff' (ENNReal.coe_ne_zero.2 hC) ENNReal.coe_ne_top
+  have hmin : min B (D / C) ≤ riemannianEDist I x y :=
+    le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ by
+      by_cases hlen : pathELength I γ 0 1 < B
+      · exact (min_le_right _ _).trans (hdiv.mpr (hpath γ h0 h1 hγ hlen))
+      · exact (min_le_left _ _).trans (le_of_not_gt hlen)
+  exact hdiv.mp ((min_le_iff.mp hmin).resolve_left hroom.not_ge)
+
 section Comparison
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -136,14 +168,9 @@ theorem riemannianEDist_le_mul {f : M → N} (hf : ContMDiff I J 1 f) {C : ℝ�
   rw [ENNReal.div_le_iff' (ENNReal.coe_ne_zero.2 hC0) ENNReal.coe_ne_top]
   refine (riemannianEDist_le_pathELength (hf.comp_contMDiffOn hγ)
     (congrArg f h0) (congrArg f h1) zero_le_one).trans ?_
-  rw [pathELength_eq_lintegral_mfderiv_Ioo, pathELength_eq_lintegral_mfderiv_Ioo,
-    ← MeasureTheory.lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  refine MeasureTheory.setLIntegral_mono' measurableSet_Ioo fun t ht ↦ ?_
-  have hdiff := (hγ.contMDiffAt (Icc_mem_nhds ht.1 ht.2)).mdifferentiableAt one_ne_zero
-  rw [mfderiv_comp t ((hf _).mdifferentiableAt one_ne_zero) hdiff, ContinuousLinearMap.comp_apply,
-    ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul C.coe_nonneg]
-  exact ENNReal.ofReal_le_ofReal (hC _ _)
+  exact pathELength_comp_le_mul_of_norm_mfderiv_le
+    ((hγ.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self)
+    (fun _ _ ↦ (hf _).mdifferentiableAt one_ne_zero) fun _ _ ↦ hC _ _
 
 /-- A map from a normed space whose differential stretches every vector by at least the factor
 `c` at the points of a `C¹` curve `y` maps it to a curve whose Riemannian length is at least `c`
@@ -172,6 +199,14 @@ theorem ofReal_mul_eNorm_sub_le_pathELength_comp {φ : F → M} {y : ℝ → F} 
 
 end Comparison
 
+/-- The closed ball about `x` lies in the open ball about `p` if the displacement and the
+closed-ball radius sum to less than the open-ball radius. -/
+theorem setOfPred_riemannianEDist_le_subset_setOfPred_riemannianEDist_lt
+    {p x : M} {r R : ℝ≥0∞} (hbudget : riemannianEDist I p x + R < r) :
+    {y | riemannianEDist I x y ≤ R} ⊆ {y | riemannianEDist I p y < r} :=
+  fun _ hy ↦ (riemannianEDist_triangle (y := x)).trans_lt
+    ((add_le_add_right hy _).trans_lt hbudget)
+
 variable [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 variable (I) in
@@ -186,6 +221,29 @@ theorem isOpen_setOfPred_riemannianEDist_lt (x : M) (r : ℝ≥0∞) :
   filter_upwards [eventually_riemannianEDist_lt I y (ENNReal.coe_pos.2 hδ)] with z hz
   exact (riemannianEDist_triangle (y := y)).trans_lt
     ((ENNReal.add_lt_add_left (ne_top_of_lt hy) hz).trans hδr)
+
+variable (I) in
+/-- A closed Riemannian ball is closed in the manifold topology. -/
+theorem isClosed_setOfPred_riemannianEDist_le (x : M) (r : ℝ≥0∞) :
+    IsClosed {y | riemannianEDist I x y ≤ r} := by
+  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  intro y hy
+  obtain ⟨δ, hδ, hδy⟩ := ENNReal.lt_iff_exists_add_pos_lt.1 (lt_of_not_ge hy)
+  filter_upwards [eventually_riemannianEDist_lt I y (ENNReal.coe_pos.2 hδ)] with z hz hz'
+  have hzy : riemannianEDist I z y ≤ δ := by
+    rw [riemannianEDist_comm]
+    exact hz.le
+  exact hδy.not_ge ((riemannianEDist_triangle (y := z)).trans (add_le_add hz' hzy))
+
+/-- A closed ball contained with strict radius margin in an open ball with compact closure
+is compact. -/
+theorem isCompact_setOfPred_riemannianEDist_le_of_isCompact_closure
+    {p x : M} {r R : ℝ≥0∞} (hcompact : IsCompact (closure {y | riemannianEDist I p y < r}))
+    (hbudget : riemannianEDist I p x + R < r) :
+    IsCompact {y | riemannianEDist I x y ≤ R} :=
+  hcompact.of_isClosed_subset (isClosed_setOfPred_riemannianEDist_le I x R)
+    ((setOfPred_riemannianEDist_le_subset_setOfPred_riemannianEDist_lt hbudget).trans
+      subset_closure)
 
 variable (I) in
 /-- The set of points at finite Riemannian distance from `x` is closed: if `y` is at infinite
@@ -518,6 +576,23 @@ namespace Manifold
 
 section BallContainment
 
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+
+/-- A `C¹` path starting at `p` whose length is less than `r` stays in the open extended
+ball of radius `r` centered at `p`. -/
+theorem mem_eball_of_pathELength_lt {γ : ℝ → M} {p : M} {r : ℝ≥0∞}
+    (hγ : CMDiff[Icc 0 1] 1 γ) (hγ0 : γ 0 = p) (hlen : pathELength I γ 0 1 < r)
+    {t : ℝ} (ht : t ∈ Icc 0 1) : γ t ∈ Metric.eball p r := by
+  rw [Metric.mem_eball', ← hγ0]
+  exact ((TauCeti.IsRiemannianManifold.edist_le_pathELength
+    (hγ.mono (Icc_subset_Icc le_rfl ht.2)) ht.1).trans
+    (pathELength_mono le_rfl ht.2)).trans_lt hlen
+
+end BallContainment
+
+section MetricBallContainment
+
 variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
 
@@ -525,21 +600,48 @@ variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
 theorem mem_ball_of_pathELength_lt {γ : ℝ → M} {p : M} {s : ℝ} (hγ : CMDiff[Icc 0 1] 1 γ)
     (hγ0 : γ 0 = p) (hlen : pathELength I γ 0 1 < ENNReal.ofReal s) {t : ℝ} (ht : t ∈ Icc 0 1) :
     γ t ∈ Metric.ball p s := by
-  have hle : pathELength I γ 0 t ≤ pathELength I γ 0 1 := pathELength_mono le_rfl ht.2
-  have hlt : pathELength I γ 0 t < ENNReal.ofReal s := hle.trans_lt hlen
-  have hd := TauCeti.IsRiemannianManifold.dist_le_toReal_pathELength (I := I)
-    (hγ.mono (Icc_subset_Icc le_rfl ht.2)) hγ0 rfl ht.1 hlt.ne_top
-  rw [Metric.mem_ball, dist_comm]
-  refine hd.trans_lt ?_
-  have hs : 0 < s := by
-    by_contra h
-    simp [ENNReal.ofReal_eq_zero.2 (not_lt.1 h)] at hlt
-  exact (ENNReal.toReal_lt_toReal hlt.ne_top ENNReal.ofReal_ne_top).2 hlt |>.trans_eq
-    (ENNReal.toReal_ofReal hs.le)
+  rw [← Metric.eball_ofReal]
+  exact mem_eball_of_pathELength_lt hγ hγ0 hlen ht
 
-end BallContainment
+end MetricBallContainment
 
 end Manifold
+
+section BallImage
+
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  {N : Type*} [PseudoEMetricSpace N] [ChartedSpace G N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsRiemannianManifold J N]
+
+/-- A `C¹` map on the open source ball of radius `R` whose differential has positive
+norm bound `C` there sends that ball into the open ball of radius `C * R` centered at
+the image of the source center. -/
+theorem _root_.ContMDiffOn.image_eball_subset_of_norm_mfderiv_le
+    {f : M → N} {p : M} {R : ℝ≥0∞} {C : ℝ≥0}
+    (hf : ContMDiffOn I J 1 f (Metric.eball p R)) (hC : C ≠ 0)
+    (hbound : ∀ x ∈ Metric.eball p R, ∀ v : TangentSpace I x,
+      ‖mfderiv I J f x v‖ ≤ C * ‖v‖) :
+    f '' Metric.eball p R ⊆ Metric.eball (f p) ((C : ℝ≥0∞) * R) := by
+  rintro _ ⟨x, hx, rfl⟩
+  rw [Metric.mem_eball', IsRiemannianManifold.out (I := I)] at hx
+  obtain ⟨γ, h0, h1, hγ, hlen⟩ := Manifold.exists_lt_of_riemannianEDist_lt hx
+  have hmaps : MapsTo γ (Icc 0 1) (Metric.eball p R) := fun _ ht ↦
+    Manifold.mem_eball_of_pathELength_lt hγ h0 hlen ht
+  have hlength := Manifold.pathELength_comp_le_mul_of_norm_mfderiv_le
+    ((hγ.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self)
+    (fun t ht ↦ (hf.mdifferentiableOn one_ne_zero).mdifferentiableAt
+      (Metric.isOpen_eball.mem_nhds (hmaps (Ioo_subset_Icc_self ht))))
+    (C := C) (fun t ht ↦ hbound (γ t) (hmaps (Ioo_subset_Icc_self ht)) _)
+  have hd := (IsRiemannianManifold.edist_le_pathELength
+    (hf.comp hγ hmaps) zero_le_one).trans hlength
+  rw [Metric.mem_eball']
+  simp only [Function.comp_apply, h0, h1] at hd
+  exact hd.trans_lt (ENNReal.mul_lt_mul_right (ENNReal.coe_ne_zero.2 hC) ENNReal.coe_ne_top hlen)
+
+end BallImage
 
 section OfRiemannianMetric
 
@@ -597,6 +699,44 @@ instance [T3Space M] [PreconnectedSpace M] :
   -- As above: `EMetricSpace.toMetricSpace` preserves the extended distance definitionally, and the
   -- extended distance of `EMetricSpace.ofRiemannianMetric` is `riemannianEDist I` by construction.
   exact ⟨fun _ _ ↦ rfl⟩
+
+variable (I M) in
+/-- The metric space structure whose distance is the Riemannian distance truncated at `1`,
+`(min (riemannianEDist I x y) 1).toReal`, obtained from `PseudoEMetricSpace.ofRiemannianMetric` by
+`TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace`. As for the extended version, the topology
+is defeq to the original one. Unlike `TauCeti.MetricSpace.ofRiemannianMetric`, it does not need `M`
+to be preconnected, but its distance is not the Riemannian distance, so it does not satisfy
+`IsRiemannianManifold I M`.
+
+This should only be used when constructing data in specific situations, for instance to apply a
+result stated for metric spaces to a manifold, through a metric inducing its topology. -/
+-- The body is exposed for the same reason as that of `MetricSpace.ofRiemannianMetric`: a consumer
+-- must unfold it to see that the topology it induces is the manifold topology.
+@[expose, reducible] def MetricSpace.ofTruncatedRiemannianMetric [T3Space M] : MetricSpace M :=
+  letI : PseudoEMetricSpace M := .ofRiemannianMetric I M
+  letI := PseudoEMetricSpace.truncatedPseudoMetricSpace M
+  MetricSpace.ofT0PseudoMetricSpace M
+
+variable (I) in
+/-- The distance of `MetricSpace.ofTruncatedRiemannianMetric I M` is the Riemannian distance
+truncated at `1`. -/
+theorem MetricSpace.ofTruncatedRiemannianMetric_dist [T3Space M] (x y : M) :
+    @dist M (MetricSpace.ofTruncatedRiemannianMetric I M).toDist x y =
+      (min (Manifold.riemannianEDist I x y) 1).toReal := by
+  let _ : PseudoEMetricSpace M := .ofRiemannianMetric I M
+  rw [← IsRiemannianManifold.out (I := I) x y]
+  -- `MetricSpace.ofT0PseudoMetricSpace` keeps the distance of the pseudometric space it refines.
+  exact PseudoEMetricSpace.truncatedPseudoMetricSpace_dist x y
+
+/-- Points within distance `ε ≤ 1` for `MetricSpace.ofTruncatedRiemannianMetric I M` are within
+Riemannian distance `ε`. -/
+theorem Manifold.riemannianEDist_lt_ofReal_of_ofTruncatedRiemannianMetric_dist_lt [T3Space M]
+    {x y : M} {ε : ℝ} (hε : ε ≤ 1)
+    (h : @dist M (MetricSpace.ofTruncatedRiemannianMetric I M).toDist x y < ε) :
+    Manifold.riemannianEDist I x y < ENNReal.ofReal ε := by
+  let _ : PseudoEMetricSpace M := .ofRiemannianMetric I M
+  rw [← IsRiemannianManifold.out (I := I) x y]
+  exact PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt hε h
 
 end OfRiemannianMetric
 

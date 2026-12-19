@@ -85,7 +85,7 @@ theorem fullyBlockedDifferential_transpose :
     G.transpose.fullyBlockedDifferential ∘ₗ (GridChain.transposeEquiv (ZMod 2) n).toLinearMap =
       (GridChain.transposeEquiv (ZMod 2) n).toLinearMap ∘ₗ G.fullyBlockedDifferential := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lsingle_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsingle_apply,
     GridChain.transposeEquiv_single, fullyBlockedDifferential_single]
   exact G.fullyBlockedDifferentialOnGenerator_transpose x
 

@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import TauCeti.Analysis.Sobolev.Circle.Basic
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Analytic.Constructions
 
 /-!
 # Laurent subspaces of the circle Sobolev spaces and holomorphic extension to the disc
@@ -420,8 +423,7 @@ theorem analyticAt_diskFunction {X : Type*} [NormedAddCommGroup X] [NormedSpace 
     {f : X → CircleSobolev s E} {g : X → ℂ} {x : X}
     (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g x) (hx : ‖g x‖ < 1) :
     AnalyticAt ℂ (fun z ↦ diskFunction (f z) (g z)) x := by
-  have he := ((ContinuousLinearMap.apply ℂ E).analyticAt_bilinear _).comp
-    (hf.prod ((analyticAt_diskFunctionCLM hx).comp hg))
+  have he := ((analyticAt_diskFunctionCLM hx).comp hg).clm_apply hf
   apply he.congr
   filter_upwards [hg.continuousAt.norm.eventually_lt continuousAt_const hx] with z hz
   exact diskFunctionCLM_apply hz (f z)
@@ -478,13 +480,15 @@ negative Fourier coefficients, the continuous function on `AddCircle T` attached
 restriction of the disc function to the unit circle. -/
 theorem toContinuousMap_apply_eq_diskFunction (T : ℝ) [Fact (0 < T)] (hs : 1 / 2 < s)
     {a : CircleSobolev s E} (ha : a ∈ supported s E (Set.Ici 0)) (x : AddCircle T) :
-    toContinuousMap T hs a x = diskFunction a (fourier 1 x) := by
-  have hsupp : Function.support (fun n : ℤ ↦ fourier n x • a.coeff n) ⊆ Set.range Nat.cast :=
+    toContinuousMap T hs a x = diskFunction a (AddCircle.fourier 1 x) := by
+  have hsupp :
+      Function.support (fun n : ℤ ↦ AddCircle.fourier n x • a.coeff n) ⊆ Set.range Nat.cast :=
     fun n hn ↦ ⟨n.toNat, Int.toNat_of_nonneg <| mem_supported.1 ha <|
       Function.support_smul_subset_right _ _ hn⟩
   rw [toContinuousMap_apply, diskFunction, ← Nat.cast_injective.tsum_eq hsupp]
   refine tsum_congr fun n ↦ ?_
-  rw [fourier_one, fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+  rw [AddCircle.fourier_one, AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul,
+      Circle.coe_pow]
 
 end CircleSobolev
 

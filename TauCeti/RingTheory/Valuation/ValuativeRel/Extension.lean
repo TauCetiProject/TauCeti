@@ -13,6 +13,7 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.RingTheory.Valuation.Ideal.Map
 
 /-!
 # Valuation extensions from valuative relations
@@ -44,6 +45,8 @@ the two valuative topologies.
 * `TauCeti.algebraMap_comp_algebraMap_integerRing`: the structure maps of the valuation rings and
   of the fields form a commuting square.
 * `TauCeti.algebraMap_integerRing_dvd_iff`: the map of valuation rings reflects divisibility.
+* `Ideal.comap_map_algebraMap_integerRing`: every ideal of the valuation ring of `K` is the
+  contraction of its extension to the valuation ring of `L`.
 * `TauCeti.aroots_eq_map_roots_integerRing`: the roots in `L` of a monic polynomial over the
   valuation ring of `K` are its roots in the valuation ring of `L`.
 * `ValuativeExtension.valuation_algebraMap_le_one_iff` and
@@ -129,6 +132,15 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
 local notation "𝒪ᵥ[" K "]" => Valuation.integer (valuation K)
 local notation "𝓀ᵥ[" K "]" => IsLocalRing.ResidueField ↥𝒪ᵥ[K]
 
+/-- The canonical algebra structures on the valuation subrings of a compatible algebra tower
+form a scalar tower. -/
+theorem isScalarTower_integerRing (K L M : Type*) [CommRing K] [ValuativeRel K]
+    [CommRing L] [ValuativeRel L] [Ring M] [ValuativeRel M]
+    [Algebra K L] [Algebra L M] [Algebra K M] [IsScalarTower K L M]
+    [ValuativeExtension K L] [ValuativeExtension L M] [ValuativeExtension K M] :
+    IsScalarTower 𝒪ᵥ[K] 𝒪ᵥ[L] 𝒪ᵥ[M] :=
+  IsScalarTower.of_algebraMap_eq fun x ↦ Subtype.ext (IsScalarTower.algebraMap_apply K L M (x : K))
+
 /-- The local map on rings of integers induces the residue-field extension.
 
 This is Mathlib's `IsLocalRing.ResidueField.instAlgebra`, which would also be found directly.
@@ -155,6 +167,15 @@ theorem algebraMap_integerRing_dvd_iff {x y : 𝒪ᵥ[K]} :
     ← RingHom.comp_apply, ← RingHom.comp_apply, ← IsScalarTower.algebraMap_eq]
   simp only [IsScalarTower.algebraMap_apply 𝒪ᵥ[K] K L]
   exact Valuation.HasExtension.val_map_le_iff (vR := valuation K) (vA := valuation L) _ _
+
+/-- **An ideal of `𝒪ᵥ[K]` is the contraction of its extension to `𝒪ᵥ[L]`**: an element of
+`𝒪ᵥ[K]` lying in `I 𝒪ᵥ[L]` lies in `I`. -/
+@[simp]
+theorem _root_.Ideal.comap_map_algebraMap_integerRing (I : Ideal 𝒪ᵥ[K]) :
+    (I.map (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L])).comap (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L]) = I := by
+  refine le_antisymm (fun x hx ↦ ?_) Ideal.le_comap_map
+  obtain ⟨a, ha, hax⟩ := (Ideal.mem_map_iff_exists_dvd _).mp (Ideal.mem_comap.mp hx)
+  exact I.mem_of_dvd (algebraMap_integerRing_dvd_iff.mp hax) ha
 
 open Polynomial in
 variable (L) in
@@ -249,9 +270,8 @@ noncomputable def integerAlgEquivOfMemInteger (σ : L ≃ₐ[K] L)
   right_inv x := Subtype.ext (σ.apply_symm_apply x.val)
   map_mul' x y := Subtype.ext (map_mul σ x.val y.val)
   map_add' x y := Subtype.ext (map_add σ x.val y.val)
-  commutes' r := Subtype.ext (by
-    simp only [Valuation.HasExtension.val_algebraMap]
-    exact σ.commutes (r : K))
+  map_smul' r x := Subtype.ext (by
+    simp [Algebra.smul_def, Valuation.HasExtension.val_algebraMap])
 
 @[simp]
 theorem coe_integerAlgEquivOfMemInteger_apply (σ : L ≃ₐ[K] L)

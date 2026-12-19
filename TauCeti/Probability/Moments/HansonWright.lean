@@ -139,8 +139,8 @@ theorem mgf_dotProduct_mulVec_sub_integral_le (A : Matrix ι ι ℝ) {θ : ℝ}
     exact ⟨hint_i.congr (.of_forall fun ω ↦ by dsimp [D, m]; ring_nf),
       (mgf_const_mul (A i i)).trans_le
         ((mul_comm (A i i) (2 * θ) ▸ hmgf_i).trans_eq (by congr 1; ring))⟩
-  have hD_sum_int := hD_indep.integrable_exp_mul_sum_of_aemeasurable (s := Finset.univ)
-    (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).1
+  have hD_sum_int := hD_indep.integrable_exp_mul_fun_sum (s := Finset.univ)
+    fun i _ ↦ (hD_term i).1
   have hD_bound : mgf (fun ω ↦ ∑ i, D i ω) P (2 * θ) ≤
       exp (1536 * (K : ℝ) ^ 2 * θ ^ 2 * ∑ i, ∑ j, A i j ^ 2) :=
     (hD_indep.mgf_sum_le_exp_sum (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).2).trans
@@ -431,8 +431,8 @@ theorem mgf_re_star_dotProduct_mulVec_sub_integral_le (A : Matrix ι ι ℂ) {θ
       (mgf_const_mul (A i i).re).trans_le (((mul_comm (A i i).re (2 * θ) ▸ hmgf_i).trans_eq
         (by congr 1; ring)).trans
         (exp_le_exp.2 (mul_le_mul_of_nonneg_left hre_sq (by positivity))))⟩
-  have hD_sum_int := hD_indep.integrable_exp_mul_sum_of_aemeasurable (s := Finset.univ)
-    (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).1
+  have hD_sum_int := hD_indep.integrable_exp_mul_fun_sum (s := Finset.univ)
+    fun i _ ↦ (hD_term i).1
   have hD_bound : mgf (fun ω ↦ ∑ i, D i ω) P (2 * θ) ≤
       exp (6144 * (K : ℝ) ^ 2 * θ ^ 2 * ∑ i, ∑ j, ‖A i j‖ ^ 2) :=
     (hD_indep.mgf_sum_le_exp_sum (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).2).trans
@@ -492,16 +492,11 @@ theorem measureReal_norm_star_dotProduct_mulVec_sub_integral_gt_le
       (Complex.reCLM.integral_comp_comm hQ_int).symm
     have him_q : (∫ ω', Q ω' ∂P).im = ∫ ω', (Q ω').im ∂P :=
       (Complex.imCLM.integral_comp_comm hQ_int).symm
-    simp only [Set.mem_union, Set.mem_ofPred_eq, hAI_re]; by_contra! h
-    have hre : ((Q ω - ∫ ω', Q ω' ∂P).re) ^ 2 ≤ (t / 2) ^ 2 := by
-      rw [Complex.sub_re, hre_q, ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h.1 2
-    have him : ((Q ω - ∫ ω', Q ω' ∂P).im) ^ 2 ≤ (t / 2) ^ 2 := by
-      rw [Complex.sub_im, him_q, ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h.2 2
-    have hns : ‖Q ω - ∫ ω', Q ω' ∂P‖ ^ 2 =
-        ((Q ω - ∫ ω', Q ω' ∂P).re) ^ 2 + ((Q ω - ∫ ω', Q ω' ∂P).im) ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]; ring
-    have hω_lt : t < ‖Q ω - ∫ ω', Q ω' ∂P‖ := hω
-    nlinarith [pow_lt_pow_left₀ hω_lt ht (by norm_num : 2 ≠ 0)]
+    simp only [Set.mem_union, Set.mem_ofPred_eq, hAI_re] at hω ⊢; by_contra! h
+    -- The norm is at most the sum of the absolute real and imaginary parts.
+    have hle := Complex.norm_le_abs_re_add_abs_im (Q ω - ∫ ω', Q ω' ∂P)
+    rw [Complex.sub_re, Complex.sub_im, hre_q, him_q] at hle
+    linarith [h.1, h.2, hω]
   set F := (K : ℝ) ^ 2 * ∑ i, ∑ j, ‖A i j‖ ^ 2; set op := (K : ℝ) * ‖A‖
   set m : ℝ := min (t ^ 2 / F) (t / op)
   have hsq_div : (t / 2) ^ 2 / F = (t ^ 2 / F) / 4 := by ring

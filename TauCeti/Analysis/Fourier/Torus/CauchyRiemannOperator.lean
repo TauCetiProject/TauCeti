@@ -261,7 +261,7 @@ private theorem map_range_cauchyRiemannOperatorₗ :
   ext f
   simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearMap.mem_range,
     Submodule.restrictScalars_mem, cauchyRiemannOperatorₗ, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_restrictScalars]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars]
   constructor
   · rintro ⟨σ, hσ⟩
     exact ⟨contMDiffMapEquiv σ, contMDiffMapEquiv.symm.injective hσ⟩

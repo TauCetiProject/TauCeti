@@ -29,6 +29,6 @@ variable {K : Type*} [Field K] {E : Type*} [Field E] [Algebra K E] (L : Intermed
 
 /-- An intermediate field of `E/K` contains the `n`-th roots of unity of `K`. -/
 instance hasEnoughRootsOfUnity [HasEnoughRootsOfUnity K n] : HasEnoughRootsOfUnity L n :=
-  .of_injective (f := (algebraMap K L : K →* L)) (algebraMap K L).injective
+  .of_injective (algebraMap K L).injective
 
 end IntermediateField

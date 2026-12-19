@@ -15,7 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Function.L2Space
 
@@ -391,7 +391,8 @@ private theorem inner_divergenceForm_eq (v : V) (ψ : 𝓓(Ω, ℝ)) (z : ℂ)
   have hsymm : fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w 1) z I =
       fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z 1 := by
     have h := TestFunction.lineDeriv_lineDerivOp_comm ψ 1 I z
-    rwa [TestFunction.lineDeriv_eq_fderiv, TestFunction.lineDeriv_eq_fderiv, hc, hc] at h
+    rwa [TestFunction.lineDeriv_eq_fderiv _ le_top, TestFunction.lineDeriv_eq_fderiv _ le_top,
+      hc, hc] at h
   -- `J (J ξ) = -ξ` wherever the second derivative in `t` does not vanish
   have hJJξ : fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z I * ⟪v, J z (J z (ξ z))⟫_ℝ =
       -(fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z I * ⟪v, ξ z⟫_ℝ) := by
@@ -448,7 +449,7 @@ theorem IsWeakCRSolution.integral_laplacian_smul_eq (h : IsWeakCRSolution q Ω J
   -- the weak equation tested against `(∂_s ψ) v` and against `(∂_t ψ) Jᵀ v`
   obtain ⟨hP₁, -, -, h₁⟩ := h.integral_crPairing_of_contDiff hc hpq (∂_{(1 : ℂ)} ψ) v
     (contDiff_const (c := ContinuousLinearMap.id ℝ V))
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, map_zero,
+  simp only [fderiv_fun_const, zero_apply, map_zero,
     integral_zero, add_zero] at h₁
   obtain ⟨hP₂, hQ₁, hQ₂, h₂⟩ := h.integral_crPairing_coeff hc hJ hpq (∂_{I} ψ) v
   have hae : ∀ᵐ z, z ∈ Ω → J z * J z = -1 := (ae_restrict_iff' Ω.isOpen.measurableSet).1 hJJ

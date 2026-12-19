@@ -101,6 +101,14 @@ theorem _root_.Filter.EventuallyEq.jacobiBracket_eq (α : SmoothForm I M ℝ 1) 
     hg.contactHamiltonianVectorField_eq, hf.eq_of_nhds, hg.eq_of_nhds, hf.mvfderiv_eq,
     hg.mvfderiv_eq]
 
+/-- **The Jacobi bracket is a first-order operator in each argument.** Its value at `x` only
+depends on the values and the differentials at `x` of the two functions. -/
+theorem jacobiBracket_eq_of_jet_eq (α : SmoothForm I M ℝ 1) {f' g' : M → ℝ} (hf : f x = f' x)
+    (hdf : mvfderiv I f x = mvfderiv I f' x) (hg : g x = g' x)
+    (hdg : mvfderiv I g x = mvfderiv I g' x) :
+    α.jacobiBracket f g x = α.jacobiBracket f' g' x := by
+  simp only [jacobiBracket_def, contactHamiltonianVectorField_def, hf, hdf, hg, hdg]
+
 /-- The Jacobi bracket is antisymmetric. -/
 theorem neg_jacobiBracket (α : SmoothForm I M ℝ 1) (f g : M → ℝ) (x : M) :
     -α.jacobiBracket g f x = α.jacobiBracket f g x := by
@@ -240,7 +248,7 @@ private theorem mextDeriv_mlieBracket_apply [CompleteSpace E]
   -- `d(dα)(X, Y, W) = 0`, expanded by the invariant formula.
   have hdd := SmoothForm.mextDeriv_apply_two (φ := mextDerivₗ I 1 α) hXd hYd hW
   simp only [mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero] at hdd
+    FunLike.coe_zero] at hdd
   -- The derivatives of `α(W)` along `X` and `Y`, from `L_X α = (R_α f) α` and `L_Y α = (R_α g) α`.
   have hLX := hX.mvfderiv_apply_sub_apply_mlieBracket hXd hW
   have hLY := hY.mvfderiv_apply_sub_apply_mlieBracket hYd hW

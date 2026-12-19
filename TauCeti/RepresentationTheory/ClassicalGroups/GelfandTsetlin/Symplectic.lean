@@ -115,8 +115,8 @@ def midInterlacingFinset (l : Fin (r + 1) → ℤ) (m : Fin r → ℤ) : Finset 
 `(l, 0) ≻ b ≻ m`. -/
 @[simp]
 theorem mem_midInterlacingFinset {l : Fin (r + 1) → ℤ} {m : Fin r → ℤ} {b : Fin (r + 1) → ℤ} :
-    b ∈ midInterlacingFinset l m ↔ Interlaces (Fin.snoc l 0) b ∧ Interlaces b m := by
-  simp only [midInterlacingFinset, Finset.mem_Icc, Pi.le_def, interlaces_iff, forall_and]
+    b ∈ midInterlacingFinset l m ↔ Interlaces b (Fin.snoc l 0) ∧ Interlaces m b := by
+  simp only [midInterlacingFinset, Finset.mem_Icc, Pi.le_def, interlaces_succ_iff, forall_and]
   rw [Fin.forall_fin_succ' (P := fun j => Fin.snoc (α := fun _ => ℤ) _ 0 j ≤ b j),
     Fin.forall_fin_succ (P := fun j => b j ≤ Fin.cons (α := fun _ => ℤ) _ _ j),
     Fin.forall_fin_succ (P := fun j => b j ≤ Fin.snoc (α := fun _ => ℤ) l 0 j.castSucc),
@@ -330,8 +330,8 @@ theorem snoc_topRow_apply (P : SymplecticGTPattern r) (i : Fin (r + 1)) :
 
 /-- The top intermediate row interlaces the top row padded by a final zero. -/
 theorem interlaces_snoc_topRow_topMidRow (P : SymplecticGTPattern r) :
-    Interlaces (Fin.snoc P.topRow 0) P.topMidRow :=
-  interlaces_iff.mpr fun i => by
+    Interlaces P.topMidRow (Fin.snoc P.topRow 0) :=
+  interlaces_succ_iff.mpr fun i => by
     rw [snoc_topRow_apply, snoc_topRow_apply]
     exact ⟨P.midEntry_le_entry i r, P.entry_succ_le_midEntry i r⟩
 
@@ -384,15 +384,15 @@ theorem topMidRow_truncate (P : SymplecticGTPattern (r + 1)) (i : Fin r) :
 
 /-- The second unprimed row interlaces the top intermediate row. -/
 theorem interlaces_topMidRow_topRow_truncate (P : SymplecticGTPattern (r + 1)) :
-    Interlaces P.topMidRow P.truncate.topRow :=
-  interlaces_iff.mpr fun i => by
+    Interlaces P.truncate.topRow P.topMidRow :=
+  interlaces_succ_iff.mpr fun i => by
     rw [topRow_truncate]
     exact ⟨P.entry_le_midEntry_succ (by omega), P.midEntry_succ_succ_le_entry _ _⟩
 
 /-- Prepend the top row `l` and the intermediate row `b` on top of a pattern of rank `r`, provided
 `b` interlaces `l` padded by a zero and the top row of the pattern interlaces `b`. -/
 def extend (Q : SymplecticGTPattern r) (l b : Fin (r + 1) → ℤ)
-    (hb : Interlaces (Fin.snoc l 0) b) (hQ : Interlaces b Q.topRow) :
+    (hb : Interlaces b (Fin.snoc l 0)) (hQ : Interlaces Q.topRow b) :
     SymplecticGTPattern (r + 1) where
   entry i k := if k = r + 1 then (if hi : i < r + 1 then l ⟨i, hi⟩ else 0) else Q.entry i k
   midEntry i k := if k = r + 1 then (if hi : i < r + 1 then b ⟨i, hi⟩ else 0) else Q.midEntry i k
@@ -438,8 +438,8 @@ def extend (Q : SymplecticGTPattern r) (l b : Fin (r + 1) → ℤ)
 
 section Extend
 
-variable (Q : SymplecticGTPattern r) (l b : Fin (r + 1) → ℤ) (hb : Interlaces (Fin.snoc l 0) b)
-  (hQ : Interlaces b Q.topRow)
+variable (Q : SymplecticGTPattern r) (l b : Fin (r + 1) → ℤ) (hb : Interlaces b (Fin.snoc l 0))
+  (hQ : Interlaces Q.topRow b)
 
 @[simp]
 theorem extend_entry_of_ne {i k : ℕ} (hk : k ≠ r + 1) :
@@ -521,7 +521,7 @@ unprimed rows, each appearing once for every intermediate row `b` between them a
 def truncateEquiv (l : Fin (r + 1) → ℤ) :
     {P : SymplecticGTPattern (r + 1) // P.topRow = l} ≃
       Σ b : interlacingFinset (Fin.snoc l 0),
-        {Q : SymplecticGTPattern r // Interlaces (b : Fin (r + 1) → ℤ) Q.topRow} where
+        {Q : SymplecticGTPattern r // Interlaces Q.topRow (b : Fin (r + 1) → ℤ)} where
   toFun P := ⟨⟨P.val.topMidRow, mem_interlacingFinset.mpr (by
       have h := P.val.interlaces_snoc_topRow_topMidRow
       rwa [P.property] at h)⟩,
@@ -547,7 +547,7 @@ theorem truncateEquiv_apply_snd_coe (l : Fin (r + 1) → ℤ)
 @[simp]
 theorem truncateEquiv_symm_apply_coe (l : Fin (r + 1) → ℤ)
     (x : Σ b : interlacingFinset (Fin.snoc l 0),
-      {Q : SymplecticGTPattern r // Interlaces (b : Fin (r + 1) → ℤ) Q.topRow}) :
+      {Q : SymplecticGTPattern r // Interlaces Q.topRow (b : Fin (r + 1) → ℤ)}) :
     ((truncateEquiv l).symm x).val = x.2.val.extend l x.1 (mem_interlacingFinset.mp x.1.property)
         x.2.property :=
   (rfl)
@@ -766,14 +766,14 @@ theorem nonempty_topRow_eq_iff (l : Fin r → ℤ) :
     rintro ⟨hl, hl₀⟩
     obtain ⟨⟨Q, hQ⟩⟩ := ih (fun i => l i.castSucc)
       ⟨fun _ _ hij => hl (Fin.castSucc_le_castSucc_iff.mpr hij), fun i => hl₀ _⟩
-    have hb : Interlaces (Fin.snoc l 0) l := interlaces_iff.mpr fun i => by
+    have hb : Interlaces l (Fin.snoc l 0) := interlaces_succ_iff.mpr fun i => by
       rw [Fin.snoc_castSucc]
       refine ⟨le_rfl, ?_⟩
       induction i using Fin.lastCases with
       | last => rw [Fin.succ_last, Fin.snoc_last]; exact hl₀ _
       | cast i => rw [Fin.succ_castSucc, Fin.snoc_castSucc]; exact hl i.castSucc_le_succ
-    have hQ' : Interlaces l Q.topRow :=
-      interlaces_iff.mpr fun i => by rw [hQ]; exact ⟨le_rfl, hl i.castSucc_le_succ⟩
+    have hQ' : Interlaces Q.topRow l :=
+      interlaces_succ_iff.mpr fun i => by rw [hQ]; exact ⟨le_rfl, hl i.castSucc_le_succ⟩
     exact ⟨⟨Q.extend l l hb hQ', by simp⟩⟩
 
 /-- **A top row is counted at least once exactly when it is weakly decreasing and nonnegative.** -/

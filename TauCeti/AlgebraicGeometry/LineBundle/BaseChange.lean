@@ -9,9 +9,10 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Fiber
 
 /-!
-# Line-bundle Euler characteristics and degree under extension of the base field
+# Base change of line-bundle Euler characteristics and fibre degrees
 
 The truncated Euler characteristics and the Euler-characteristic degree of a line bundle are
 unchanged by extension of the ground field when the source is quasi-compact and quasi-separated,
@@ -24,9 +25,18 @@ contributes zero. The `Module.finrank` values of coefficient and structure-sheaf
 every degree are preserved by field extension, by flat base change of cohomology
 (`TauCeti.AlgebraicGeometry.finrank_cohomology_pullback_eq_of_isPullback`). In particular,
 pullback preserves and reflects having Euler-characteristic degree zero under extension of the base
-field. Pullback along an isomorphism of schemes over the field preserves degree on every scheme,
-with no quasi-compactness or quasi-separation hypothesis
-(`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback_of_isIso`).
+field. Pullback along an isomorphism of schemes over the field preserves the truncated Euler
+characteristics and the degree on every scheme, with no quasi-compactness or quasi-separation
+hypothesis (`TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_pullback_of_isIso` and
+`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback_of_isIso`).
+
+Across a cartesian square of quasi-compact quasi-separated families, the degree on a fibre
+equals the degree on the corresponding fibre of the pulled-back line bundle.
+
+## Main results
+
+* `CategoryTheory.IsPullback.eulerDegree_fiber_pullback`: fibre degree is preserved under
+  arbitrary base change of a quasi-compact quasi-separated family.
 
 ## References
 
@@ -37,9 +47,9 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
-namespace TauCeti.AlgebraicGeometry
-
 universe u
+
+namespace TauCeti.AlgebraicGeometry
 
 noncomputable section
 
@@ -72,19 +82,28 @@ theorem eulerDegree_pullback [CompactSpace X] [QuasiSeparatedSpace X]
     ← pullback_one g, eulerCharBelow_pullback H, eulerCharBelow_pullback H]
 
 omit [Y.Over (Spec (.of K))] in
+/-- Pullback along an isomorphism of schemes over `k` preserves every truncated Euler
+characteristic of a line-bundle class. Unlike `eulerCharBelow_pullback`, this needs no
+quasi-compactness or quasi-separation: along an isomorphism, cohomology is compared directly
+(`AlgebraicGeometry.Scheme.Hom.eulerCharBelow_pullback_of_isIso`). -/
+@[simp]
+theorem eulerCharBelow_pullback_of_isIso [Y.Over (Spec (.of k))] (e : Y ⟶ X) [IsIso e]
+    [e.IsOver (Spec (.of k))] (a : LineBundleClass X) (n : ℕ) :
+    eulerCharBelow k (pullback e a) n = eulerCharBelow k a n := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  rw [pullback_mk, eulerCharBelow_mk, eulerCharBelow_mk, InvertibleSheaf.pullback_obj_obj,
+    Scheme.Hom.eulerCharBelow_pullback_of_isIso]
+
+omit [Y.Over (Spec (.of K))] in
 /-- Pullback along an isomorphism of schemes over `k` preserves the Euler-characteristic degree
 of a line-bundle class. Unlike `eulerDegree_pullback`, this needs no quasi-compactness or
-quasi-separation: along an isomorphism, cohomology is compared directly
-(`AlgebraicGeometry.Scheme.Hom.eulerCharBelow_pullback_of_isIso`). -/
+quasi-separation (`eulerCharBelow_pullback_of_isIso`). -/
 theorem eulerDegree_pullback_of_isIso [Y.Over (Spec (.of k))] (e : Y ⟶ X) [IsIso e]
     (he : e ≫ (X ↘ Spec (.of k)) = Y ↘ Spec (.of k)) (a : LineBundleClass X) :
     eulerDegree k (pullback e a) = eulerDegree k a := by
   have : e.IsOver (Spec (.of k)) := ⟨he⟩
-  obtain ⟨L, rfl⟩ := mk_surjective a
-  rw [pullback_mk, eulerDegree_mk, eulerDegree_mk, InvertibleSheaf.eulerDegree_def,
-    InvertibleSheaf.eulerDegree_def, InvertibleSheaf.pullback_obj_obj,
-    ← Scheme.Modules.eulerCharBelow_congr k (InvertibleSheaf.pullbackTrivialObjIso e),
-    Scheme.Hom.eulerCharBelow_pullback_of_isIso, Scheme.Hom.eulerCharBelow_pullback_of_isIso]
+  rw [eulerDegree_eq_eulerCharBelow_sub, eulerDegree_eq_eulerCharBelow_sub, ← pullback_one e,
+    eulerCharBelow_pullback_of_isIso, eulerCharBelow_pullback_of_isIso]
 
 end LineBundleClass
 
@@ -105,3 +124,29 @@ end InvertibleSheaf
 end
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AlgebraicGeometry
+
+variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}
+  {g : S' ⟶ S} {g' : X' ⟶ X}
+
+/-- The Euler-characteristic degree of the fibre line bundle is preserved by arbitrary base
+change of a quasi-compact quasi-separated family. -/
+theorem eulerDegree_fiber_pullback [QuasiCompact f] [QuasiSeparated f]
+    (H : IsPullback g' f' f g) (L : InvertibleSheaf X) (s' : S') :
+    letI := f.fiberOverSpecResidueField (g s')
+    letI := f'.fiberOverSpecResidueField s'
+    InvertibleSheaf.eulerDegree (S'.residueField s')
+      ((InvertibleSheaf.pullback (f'.fiberι s')).obj ((InvertibleSheaf.pullback g').obj L)) =
+    ((InvertibleSheaf.pullback (f.fiberι (g s'))).obj L).eulerDegree (S.residueField (g s')) := by
+  let := f.fiberOverSpecResidueField (g s')
+  let := f'.fiberOverSpecResidueField s'
+  let : Algebra (S.residueField (g s')) (S'.residueField s') :=
+    (g.residueFieldMap s').hom.toAlgebra
+  exact (InvertibleSheaf.eulerDegree_congr (S'.residueField s')
+    (H.toCommSq.fiberBaseChangeCoefficientIso L.obj s').symm).trans
+    (InvertibleSheaf.eulerDegree_pullback (H.isPullback_fiberBaseChangeMap s') _)
+
+end CategoryTheory.IsPullback

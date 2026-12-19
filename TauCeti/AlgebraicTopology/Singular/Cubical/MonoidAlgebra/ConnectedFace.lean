@@ -39,11 +39,14 @@ left faces `M x z × N z y` and the right faces `N x w × M' w y` of the spaces 
 trajectories, and of parametrized chain systems
 (`TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_faces_of_connectedComponentIn`), on
 these two kinds of faces and on the two ends `N₀ x y` and `N₁ x y` of the spaces of trajectories of
-a one-parameter family of homotopies. With integral coefficients and oriented interiors, a sign
+a one-parameter family of homotopies, and to the faces `M x y × U y` of cells over a representing
+twisting chain system
+(`TauCeti.CellChainSystem.exists_isRepresenting_of_faces_of_connectedComponentIn`). With integral
+coefficients and oriented interiors, a sign
 convention on the orientations of the compactified trajectory spaces, such as that of Barraud,
 Damian, Humilière and Oancea, therefore needs to be checked at one point of each component of each
 face, for the trajectory spaces of a function, of a homotopy between two functions and of a
-family of such homotopies alike.
+family of such homotopies, and for the compactified unstable manifolds, alike.
 
 ## Main results
 
@@ -55,6 +58,8 @@ family of such homotopies alike.
   same for continuation chain systems between two representing twisting chain systems.
 * `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_faces_of_connectedComponentIn`: the
   same for parametrized chain systems between two representing continuation chain systems.
+* `TauCeti.CellChainSystem.exists_isRepresenting_of_faces_of_connectedComponentIn`: the same for
+  cell chain systems over a representing twisting chain system.
 
 ## References
 
@@ -255,6 +260,67 @@ theorem ContinuationChainSystem.exists_isRepresenting_of_faces_of_connectedCompo
       (map_zsmul_unit _ _ _)
 
 end Continuation
+
+section Cell
+
+variable {U : P → TopCat.{u}} {κ : ∀ x y, C(M x y × U y, U x)} {S : TwistingChainSystem ind ι k}
+  {B : ∀ x, Set (U x)}
+  {ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat}
+
+/-- **Representing cell chain systems from the face condition on one point of each component.**
+Let `S` be a twisting chain system representing classes `μ`, and let `ν x` be classes of
+`H_{ind x}(U x, B x)`. Suppose that the boundaries `B x`, the composition maps `κ` and the
+interiors `V x y` of the faces satisfy the hypotheses of
+`TauCeti.CellChainSystem.exists_isRepresenting_of_faces`, that the face interiors are open in
+`B x`, and that every connected component of each face
+interior contains a point `b` at which the cross product of `μ x y` and `ν y`, pushed forward along
+`κ x y` to the local homology `H(B x, B x ∖ {b})`, is the image of the boundary `∂ ν x`. Then some
+cell chain system over `S` represents the classes `ν`. The coefficients are any commutative
+ring. -/
+theorem CellChainSystem.exists_isRepresenting_of_faces_of_connectedComponentIn
+    (hS : S.IsRepresenting A μ)
+    {E : P → Type u} [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)]
+    [∀ x, FiniteDimensional ℝ (E x)] [∀ x, T2Space (B x)] [∀ x, CompactSpace (B x)]
+    [∀ x, ChartedSpace (E x) (B x)]
+    (hE : ∀ x, 0 < ind x → Module.finrank ℝ (E x) = (ind x - 1).toNat)
+    (hκ : ∀ x y z (a : M x y) (b : M y z) (c : U z),
+      κ x z (ι x y z (a, b), c) = κ x y (a, κ y z (b, c)))
+    (hκB : ∀ x y, 0 ≤ ind y → ind y < ind x → ∀ p, κ x y p ∈ B x)
+    (V : ∀ x, P → Set (U x))
+    (hVo : ∀ x y, IsOpen (Subtype.val ⁻¹' V x y : Set (B x)))
+    (hV : ∀ x, 0 < ind x →
+      Dense {a : B x | ∃ y, 0 ≤ ind y ∧ ind y < ind x ∧ (a : U x) ∈ V x y})
+    (hVκ : ∀ x y y', 0 ≤ ind y' → ind y' < ind x → y' ≠ y →
+      Disjoint (Set.range (κ x y')) (V x y))
+    (hVB : ∀ x y (hy : 0 ≤ ind y) (hyx : ind y < ind x),
+      Set.MapsTo (TopCat.ofHom
+          (X := ↑((TopPair.ofSubset (A x y)).fst ⊗ (TopPair.ofSubset (B y)).fst))
+          ((κ x y).codRestrict (B x) (hκB x y hy hyx)))
+        ((TopPair.ofSubset (A x y)).prodSubspace (TopPair.ofSubset (B y)))
+        (Subtype.val ⁻¹' V x y)ᶜ)
+    (hface : ∀ x y (hy : 0 ≤ ind y) (hyx : ind y < ind x) (a : B x) (_ : (a : U x) ∈ V x y),
+      ∃ b ∈ connectedComponentIn (Subtype.val ⁻¹' V x y) a, ∃ hb : (b : U x) ∈ V x y,
+      (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
+          (TopPair.ofSubsetMap _ ((hVB x y hy hyx).mono_right
+            (Set.compl_subset_compl.2 (Set.singleton_subset_iff.2 hb)))))
+          (ind x - 1).toNat).hom
+        ((HomologicalComplex.homologyMap
+          ((TopPair.ofSubset (A x y)).cubicalChainComplexProdComparison k
+            (TopPair.ofSubset (B y))) (ind x - 1).toNat).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ _ _ _ (by omega) ≫
+            cubicalHomologyKunnethPair k _ _ _).hom (μ x y ⊗ₜ ν y))) =
+        (HomologicalComplex.homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map
+          (TopPair.ofSubset ({b}ᶜ : Set (B x))).map)) (ind x - 1).toNat).hom
+          (((TopPair.ofSubset (B x)).cubicalHomologyδ k _ _).hom (ν x))) :
+    ∃ C : CellChainSystem κ S, C.IsRepresenting B ν := by
+  refine CellChainSystem.exists_isRepresenting_of_faces hS (E := E) hE hκ hκB V hV hVκ hVB
+    fun x y hy hyx a ha ↦ ?_
+  obtain ⟨b, hbC, _, hcond⟩ := hface x y hy hyx a ha
+  exact homologyMap_cubicalChainComplexMap_ofSubsetMap_eq_of_isPreconnected (E := E x)
+    (hVo x y) isPreconnected_connectedComponentIn (connectedComponentIn_subset _ _)
+    (hVB x y hy hyx) _ _ hbC (mem_connectedComponentIn ha) hcond
+
+end Cell
 
 section Parametrized
 

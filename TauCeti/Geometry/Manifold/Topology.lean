@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import TauCeti.Analysis.Convex.SimplyConnected
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
 import TauCeti.AlgebraicTopology.UniversalCover.Countable
+import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 
 /-!
 # Local topology of real manifolds
@@ -74,18 +75,19 @@ theorem semilocallySimplyConnectedSpace (I : ModelWithCorners 𝕜 E H) (M : Typ
   have hs_convex : Convex ℝ s := convex_ball _ _ |>.inter I.convex_range
   have hs_nonempty : s.Nonempty := ⟨c x, ⟨Metric.mem_ball_self hr, hy⟩⟩
   have hs_sc : IsSimplyConnected s := hs_convex.isSimplyConnected hs_nonempty
-  let ce : PartialHomeomorph M E :=
-    PartialHomeomorph.mk c (continuousOn_extChartAt x) (continuousOn_extChartAt_symm x)
+  let ce : PartialHomeomorph M E := TauCeti.extChartAtPartialHomeomorph I x
+  have hce : (ce : M → E) = c := TauCeti.extChartAtPartialHomeomorph_coe I x
+  have hs_sub' : s ⊆ ce.target := (TauCeti.extChartAtPartialHomeomorph_target I x).symm ▸ hs_sub
   let d : Set M := ce.symm '' s
   have hd_sub : d ⊆ ce.source := by
     intro z hz
     obtain ⟨y, hy, rfl⟩ := hz
-    exact ce.map_target (hs_sub hy)
-  have hd_image : ce '' d = s := ce.image_symm_image_of_subset_target hs_sub
+    exact ce.map_target (hs_sub' hy)
+  have hd_image : ce '' d = s := ce.image_symm_image_of_subset_target hs_sub'
   let he : d ≃ₜ s := ce.homeomorphOfImageSubsetSource hd_sub hd_image
   have hd_sc : IsSimplyConnected d := he.toHomotopyEquiv.simplyConnectedSpace_iff.mpr hs_sc
   have hd_nhds : d ∈ 𝓝 x := by
-    have hsource : ce.source ∈ 𝓝 x :=
+    have hsource : ce.source ∈ 𝓝 x := (TauCeti.extChartAtPartialHomeomorph_source I x).symm ▸
       (isOpen_extChartAt_source x).mem_nhds (mem_extChartAt_source x)
     have hpre : c ⁻¹' s ∈ 𝓝 x := by
       apply extChartAt_preimage_mem_nhds_of_mem_nhdsWithin
@@ -96,8 +98,6 @@ theorem semilocallySimplyConnectedSpace (I : ModelWithCorners 𝕜 E H) (M : Typ
     apply Filter.mem_of_superset (Filter.inter_mem hsource hpre)
     rintro z ⟨hzsource, hzc⟩
     dsimp only [d]
-    have hce : (ce : M → E) = c := by
-      exact PartialHomeomorph.coe_mk c _ _
     have hzc' : ce z ∈ s := by
       rw [hce]
       exact hzc

@@ -37,6 +37,8 @@ index, and that `[R^r : M] = ∏ᵢ [R : (A i i)]`
 ## Main declarations
 
 * `Module.submoduleZeta`: the sum of `[N : M]^(-s)` over the submodules of finite index.
+* `Module.countable_of_submoduleZeta_ne_top`: if `ζ_N(s)` is finite, then `N` has only countably
+  many submodules of finite index.
 * `Module.submoduleZeta_le_of_surjective`: a quotient has the smaller zeta function.
 * `Module.submoduleZeta_prod_le`: `ζ_{R × N}(s + 1) ≤ ζ_R(s + 1) ζ_N(s)`.
 * `Module.submoduleZeta_pi_le`: `ζ_{R^r}(r + μ) ≤ ζ_R(μ)^r`.
@@ -109,6 +111,13 @@ theorem submoduleZeta_antitone : Antitone (submoduleZeta R N) := fun _ _ hst ↦
 
 variable {R N} {N' : Type*} [AddCommGroup N'] [Module R N']
 
+/-- If the zeta function of `N` is finite at some exponent, then `N` has only countably many
+submodules of finite index, since each of them contributes a positive term to the sum. -/
+theorem countable_of_submoduleZeta_ne_top {s : ℕ} (h : submoduleZeta R N s ≠ ∞) :
+    Countable {M : Submodule R N // M.cardQuot ≠ 0} :=
+  Set.countable_univ_iff.1 <| (Summable.countable_support_ennreal h).mono fun _ _ ↦
+    pow_ne_zero _ (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _))
+
 /-- If `N` maps onto `N'`, then the zeta function of `N'` is at most that of `N`. -/
 theorem submoduleZeta_le_of_surjective {f : N →ₗ[R] N'} (hf : Function.Surjective f) (s : ℕ) :
     submoduleZeta R N' s ≤ submoduleZeta R N s := by
@@ -134,10 +143,8 @@ theorem submoduleZeta_congr (e : N ≃ₗ[R] N') (s : ℕ) :
 index gives `[N : M]^(-s)`. -/
 private theorem tsum_quotient_cardQuot_inv_pow {M : Submodule R N} (hM : M.cardQuot ≠ 0) (s : ℕ) :
     ∑' _ : N ⧸ M, (M.cardQuot : ℝ≥0∞)⁻¹ ^ (s + 1) = (M.cardQuot : ℝ≥0∞)⁻¹ ^ s := by
-  have : Finite (N ⧸ M) := Nat.finite_of_card_ne_zero (by rwa [← Submodule.cardQuot_apply])
-  have h_card : (ENat.card (N ⧸ M) : ℝ≥0∞) = M.cardQuot := by
-    rw [ENat.card_eq_coe_natCard, Submodule.cardQuot_apply, ENat.toENNReal_coe]
-  rw [ENNReal.tsum_const, h_card, pow_succ', ← mul_assoc,
+  rw [ENNReal.tsum_const, Submodule.enatCard_quotient_eq_cardQuot hM, ENat.toENNReal_coe,
+    pow_succ', ← mul_assoc,
     ENNReal.mul_inv_cancel (Nat.cast_ne_zero.2 hM) (ENNReal.natCast_ne_top _), one_mul]
 
 /-- **The zeta function of `R × N`.** If every left ideal of finite index of `R` is principal,
@@ -257,7 +264,8 @@ private theorem range_mulVecLin_consMatrix (g : R) (n : Fin r → R)
     rfl
   rw [Matrix.range_mulVecLin, Matrix.range_mulVecLin, h_col, Fin.range_cons, span_insert, map_sup,
     map_span, Set.image_singleton, ← map_comp, map_span, ← Set.range_comp]
-  simp only [LinearEquiv.coe_coe, LinearMap.coe_comp, Function.comp_def, LinearMap.inr_apply]
+  simp only [LinearEquiv.coe_toLinearMap, LinearMap.coe_comp, Function.comp_def,
+      LinearMap.inr_apply]
 
 /-- **A triangular basis of a submodule of finite index.** Let `R` be a commutative ring whose
 ideals of finite index are principal, and `M` a submodule of finite index of `R^r`. Then `M` is

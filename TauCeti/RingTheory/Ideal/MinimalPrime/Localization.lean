@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 public import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.RingTheory.Localization.Ideal
 
 /-!
 # Minimal primes and localization
@@ -54,13 +55,10 @@ theorem le_of_mem_minimalPrimes_of_isDomain_localization {A : Type*} [CommSemiri
     {m P q : Ideal A} [m.IsPrime] [q.IsPrime] (S : Type*) [CommSemiring S] [Algebra A S]
     [IsLocalization.AtPrime S m] [IsDomain S]
     (hP : P ∈ minimalPrimes A) (hPm : P ≤ m) (hqm : q ≤ m) : P ≤ q := by
-  -- The kernel of `A → S` lies below every prime contained in `m`.
-  have hker {q' : Ideal A} [q'.IsPrime] (hq' : q' ≤ m) :
-      RingHom.ker (algebraMap A S) ≤ q' := fun a ha ↦ by
-    obtain ⟨⟨s, hs⟩, hsa⟩ := (IsLocalization.map_eq_zero_iff m.primeCompl _ a).mp ha
-    exact (‹q'.IsPrime›.mem_or_mem (hsa ▸ q'.zero_mem)).resolve_left fun h ↦ hs (hq' h)
   have := hP.1.1
-  exact (hP.2 ⟨RingHom.ker_isPrime _, bot_le⟩ (hker hPm)).trans (hker hqm)
+  exact (hP.2 ⟨RingHom.ker_isPrime _, bot_le⟩
+    (IsLocalization.AtPrime.ker_algebraMap_le S hPm)).trans
+    (IsLocalization.AtPrime.ker_algebraMap_le S hqm)
 
 /-- Over a semiring whose localizations at maximal ideals are domains, distinct minimal primes are
 coprime: a maximal ideal containing both would contain two minimal primes of a local domain. -/

@@ -30,6 +30,9 @@ of `μ.comap (↑)`:
   `Set.inclusion hst` to `s` recovers the direct pullback to `s`.
 * Pulling `μ` back to a measurable subtype of `μ`-mass `1` yields a probability measure
   (`MeasureTheory.Measure.isProbabilityMeasure_comap_subtype`).
+* For a measurable set `s` and a map `f` almost everywhere measurable on `s`, pushing
+  `μ.comap ((↑) : s → α)` forward along `s.domRestrict f` agrees with pushing `μ.restrict s`
+  forward along `f`.
 * Local finiteness and finiteness on compact sets pass from `μ` to `μ.comap (Subtype.val)` for
   every subtype `Subtype p`, with no measurability or separation assumptions; in particular, if `s`
   is σ-compact and `μ` is finite on compacts, `μ.comap ((↑) : s → α)` is σ-finite
@@ -38,12 +41,17 @@ of `μ.comap (↑)`:
   from `μ` to `μ.comap ((↑) : s → α)` for every measurable set `s`.
 * `μ.comap ((↑) : s → α)` is finite when `μ s` is, so a locally finite measure pulls back to a
   finite measure on every bounded interval, and a measure charging every nonempty open set pulls
-  back to one on every open interval.
+  back to one on every open interval, on every measurable set in the closure of its interior,
+  and so on every nondegenerate closed interval of a densely ordered space.
 * For a measurable set `s`, `Prod.map id (↑)` carries `μ.prod (ν.comap (↑))` on `α × s` to the
   restriction of `μ.prod ν` to `univ ×ˢ s`.
+* Two functions agreeing off a measurable set `s` agree almost everywhere exactly when their
+  restrictions to `s` agree almost everywhere for `μ.comap (↑)`.
 * On a measurable conull set `s`, `μ.comap (↑)` gives each preimage `(↑) ⁻¹' B` the mass `μ B`, so
   a map between measurable conull sets preserving the pulled-back measures extends to a
   measure-preserving map of the whole spaces.
+* A map between subtypes preserves the pulled-back measures when the ambient map it lifts carries
+  the pushforward of one to the pushforward of the other.
 
 ## Main declarations
 
@@ -56,6 +64,11 @@ of `μ.comap (↑)`:
   subtype of `μ`-mass `1` yields a probability measure.
 * `MeasureTheory.Measure.isFiniteMeasure_comap_subtype_coe`: finiteness of `μ.comap ((↑) : s → α)`
   when `μ s < ∞`.
+* `MeasureTheory.Measure.map_comap_subtype_coe_eq_self` and
+  `MeasureTheory.Measure.map_subtype_coe_compl_eq_zero`: pushing and pulling measures
+  concentrated on a measurable subtype `s`.
+* `MeasureTheory.Measure.map_domRestrict_comap_subtypeVal`: pushing the pullback to a measurable
+  subtype `s` forward along `s.domRestrict f` is pushing `μ.restrict s` forward along `f`.
 * `MeasureTheory.Measure.instIsLocallyFiniteMeasureComapSubtype`,
   `MeasureTheory.Measure.instIsFiniteMeasureOnCompactsComapSubtype`: local finiteness and finiteness
   on compact sets for `μ.comap (Subtype.val)`.
@@ -67,12 +80,24 @@ of `μ.comap (↑)`:
   compactness and `instIsFiniteMeasureOnCompactsComapSubtype`).
 * `MeasureTheory.Measure.instIsOpenPosMeasureComapSubtypeIoo`: the pullback to an open interval of
   a measure charging every nonempty open set charges every nonempty open set.
+* `MeasureTheory.Measure.isOpenPosMeasure_comap_subtype_of_subset_closure_interior`: the same for
+  a measurable set that lies in the closure of its interior, and
+  `MeasureTheory.Measure.isOpenPosMeasure_comap_subtype_Icc` for a closed interval `[a, b]` with
+  `a < b` in a densely ordered space.
 * `MeasureTheory.measurePreserving_prodMap_subtype_coe`: the inclusion `α × s → α × β` is
   measure preserving from `μ.prod (ν.comap (↑))` to `(μ.prod ν).restrict (univ ×ˢ s)`.
+* `MeasureTheory.MeasurePreserving.of_comp_eq_comp`: a map `g` with `ι' ∘ g = F ∘ ι`, for a
+  measurable `ι` and a measurable embedding `ι'` such as a subtype inclusion, carries `μ` to `ν`
+  when `F` carries `μ.map ι` to `ν.map ι'`.
+* `MeasureTheory.ae_eq_iff_comap_subtypeVal_of_eqOn_compl`: functions agreeing off a measurable set
+  `s` agree almost everywhere exactly when their restrictions to the subtype `s` do.
 * `MeasureTheory.comap_subtypeVal_preimage_of_conull`: on a measurable conull set `s`,
   `μ.comap (↑) ((↑) ⁻¹' B) = μ B`.
 * `MeasureTheory.MeasurePreserving.extend_subtypeVal`: extending a map between measurable conull
   sets that preserves the pulled-back measures gives a measure-preserving map of the whole spaces.
+* `MeasureTheory.lintegral_map_of_measurableEmbedding_domRestrict`: pushforward integral along a map
+  that is a measurable embedding on a full-measure carrier, for any nonnegative integrand without
+  measurability assumptions.
 -/
 
 public section
@@ -125,6 +150,29 @@ theorem isFiniteMeasure_comap_subtype_coe (μ : Measure α) {s : Set α} (hs : �
     convert (comap_preimage_le measurable_subtypeVal μ s).trans_lt hs.lt_top
     exact (eq_univ_of_forall Subtype.prop).symm⟩
 
+/-- Pushing the pullback of a measure concentrated on a measurable set `s` back along subtype
+inclusion recovers the ambient measure. -/
+theorem map_comap_subtype_coe_eq_self (μ : Measure α) {s : Set α} (hs : MeasurableSet s)
+    (hμ : μ sᶜ = 0) :
+    (μ.comap ((↑) : s → α)).map (↑) = μ := by
+  rw [map_comap_subtypeVal hs, restrict_eq_self_of_ae_mem (ae_iff.mpr hμ)]
+
+/-- The pushforward of a measure on a measurable subtype assigns measure zero to the complement of
+the subtype. -/
+theorem map_subtype_coe_compl_eq_zero {s : Set α} (ν : Measure s) (hs : MeasurableSet s) :
+    (ν.map ((↑) : s → α)) sᶜ = 0 := by
+  rw [Measure.map_apply measurable_subtypeVal hs.compl]
+  simp
+
+/-- Pushing the pullback of `μ` to a measurable subtype `s` forward along the restriction of `f`
+to `s` agrees with pushing `μ` restricted to `s` forward along `f`. -/
+theorem map_domRestrict_comap_subtypeVal (μ : Measure α) {s : Set α} (hs : MeasurableSet s)
+    {f : α → β} (hf : AEMeasurable f (μ.restrict s)) :
+    (μ.comap ((↑) : s → α)).map (s.domRestrict f) = (μ.restrict s).map f := by
+  rw [Set.domRestrict_eq, ← AEMeasurable.map_map_of_aemeasurable _
+    measurable_subtypeVal.aemeasurable, map_comap_subtypeVal hs]
+  rwa [map_comap_subtypeVal hs]
+
 end Measurable
 
 section Topological
@@ -165,6 +213,19 @@ theorem InnerRegularCompactLTTop.comap_subtype_coe [μ.InnerRegularCompactLTTop]
   rw [← comap_subtypeVal_apply hs]
   exact hU.2
 
+/-- Pulling a measure that charges every nonempty open set back to a measurable set `s` that lies in
+the closure of its interior yields a measure that charges every nonempty open set. -/
+theorem isOpenPosMeasure_comap_subtype_of_subset_closure_interior [IsOpenPosMeasure μ] {s : Set α}
+    (hs : MeasurableSet s) (h : s ⊆ closure (interior s)) :
+    (μ.comap ((↑) : s → α)).IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨x, hx⟩ ↦ ?_⟩
+  obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.1 hU
+  obtain ⟨y, hy⟩ : (V ∩ interior s).Nonempty := mem_closure_iff.1 (h x.property) V hV hx
+  rw [comap_subtypeVal_apply hs]
+  refine ((hV.inter isOpen_interior).measure_pos μ ⟨y, hy⟩).trans_le (measure_mono ?_) |>.ne'
+  rintro z ⟨hzV, hz⟩
+  exact ⟨⟨z, interior_subset hz⟩, hzV, rfl⟩
+
 end Topological
 
 section Interval
@@ -196,6 +257,15 @@ instance instIsOpenPosMeasureComapSubtypeIoo {α : Type*} [MeasurableSpace α] [
     (a b : α) : (μ.comap ((↑) : Ioo a b → α)).IsOpenPosMeasure :=
   .comap μ isOpen_Ioo.isOpenEmbedding_subtypeVal
 
+/-- Pulling a measure that charges every nonempty open set back to a nondegenerate closed interval
+of a densely ordered space yields a measure that charges every nonempty open set. -/
+theorem isOpenPosMeasure_comap_subtype_Icc {α : Type*} [MeasurableSpace α] [TopologicalSpace α]
+    [LinearOrder α] [OrderTopology α] [DenselyOrdered α] [OpensMeasurableSpace α] (μ : Measure α)
+    [IsOpenPosMeasure μ] {a b : α} (hab : a < b) :
+    (μ.comap ((↑) : Icc a b → α)).IsOpenPosMeasure :=
+  isOpenPosMeasure_comap_subtype_of_subset_closure_interior measurableSet_Icc <|
+    (closure_Ioo hab.ne).ge.trans (closure_mono (interior_maximal Ioo_subset_Icc_self isOpen_Ioo))
+
 end Interval
 
 end MeasureTheory.Measure
@@ -211,6 +281,38 @@ theorem measurePreserving_prodMap_subtype_coe {α β : Type*} [MeasurableSpace �
       ((μ.prod ν).restrict (univ ×ˢ s)) := by
   have := (MeasurePreserving.id μ).prod (measurePreserving_subtypeVal (μa := ν) hs)
   rwa [← Measure.prod_restrict, Measure.restrict_univ]
+
+/-- **Measure preservation through measurable embeddings.** Let `ι : α → γ` be measurable and
+`ι' : β → δ` a measurable embedding, such as subtype inclusions. If `g : α → β` lifts `F : γ → δ`
+(`ι' ∘ g = F ∘ ι`) and `F` carries `μ.map ι` to `ν.map ι'`, then `g` carries `μ` to `ν`. -/
+theorem MeasurePreserving.of_comp_eq_comp {α β γ δ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ] {μ : Measure α} {ν : Measure β}
+    {ι : α → γ} {ι' : β → δ} {g : α → β} {F : γ → δ} (hι : Measurable ι)
+    (hι' : MeasurableEmbedding ι') (hF : MeasurePreserving F (μ.map ι) (ν.map ι'))
+    (hcomm : ι' ∘ g = F ∘ ι) : MeasurePreserving g μ ν := by
+  have hg : Measurable g := hι'.measurable_comp_iff.1 (hcomm ▸ hF.measurable.comp hι)
+  refine ⟨hg, ?_⟩
+  rw [← hι'.comap_map (μ.map g), Measure.map_map hι'.measurable hg, hcomm,
+    ← Measure.map_map hF.measurable hι, hF.map_eq, hι'.comap_map]
+
+section AEEq
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
+
+/-- Two functions that agree off a measurable set `s` agree `μ`-almost everywhere if and only if
+their restrictions to the subtype `s` agree `μ.comap (↑)`-almost everywhere. -/
+theorem ae_eq_iff_comap_subtypeVal_of_eqOn_compl {β : Type*} (hs : MeasurableSet s) {f g : α → β}
+    (hfg : Set.EqOn f g sᶜ) :
+    f =ᵐ[μ] g ↔ (fun x : s ↦ f x) =ᵐ[μ.comap ((↑) : s → α)] fun x ↦ g x := by
+  refine ⟨fun h ↦ (ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).1 (ae_restrict_of_ae h),
+    fun h ↦ ?_⟩
+  filter_upwards [(ae_restrict_iff' hs).1 ((ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).2
+    h)] with x hx
+  by_cases hxs : x ∈ s
+  · exact hx hxs
+  · exact hfg hxs
+
+end AEEq
 
 section Conull
 
@@ -241,5 +343,24 @@ theorem MeasurePreserving.extend_subtypeVal {g : s → t}
     comap_subtypeVal_preimage_of_conull ht hνt]
 
 end Conull
+
+/-- **Pushforward integral along a map that is a measurable embedding on a full-measure carrier**,
+for an arbitrary nonnegative integrand `g` without measurability assumptions. -/
+theorem lintegral_map_of_measurableEmbedding_domRestrict
+    {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {ν : Measure α} {s : Set α} (hν : ∀ᵐ x ∂ν, x ∈ s)
+    {f : α → β} (hf : MeasurableEmbedding (s.domRestrict f)) (g : β → ℝ≥0∞) :
+    ∫⁻ y, g y ∂ν.map f = ∫⁻ x, g (f x) ∂ν := by
+  obtain ⟨t, ht, ht_meas, hts⟩ :=
+    Filter.IsMeasurablyGenerated.exists_measurable_subset (Filter.eventually_mem_set.mp hν)
+  have hres : ν.restrict t = ν :=
+    Measure.restrict_eq_self_of_ae_mem (Filter.eventually_mem_set.mpr ht)
+  have ht_emb : MeasurableEmbedding (t.domRestrict f) :=
+    hf.comp (ht_meas.measurableEmbedding_inclusion hts)
+  have hf_ae : AEMeasurable f (ν.restrict t) :=
+    aemeasurable_restrict_of_measurable_subtype ht_meas ht_emb.measurable
+  rw [← hres, ← Measure.map_domRestrict_comap_subtypeVal ν ht_meas hf_ae, ht_emb.lintegral_map]
+  simp only [Set.domRestrict_apply]
+  rw [lintegral_subtype_comap ht_meas (fun x ↦ g (f x)), hres]
 
 end MeasureTheory

@@ -1,0 +1,195 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.CategoryTheory.Functor.Continuous
+public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
+
+/-!
+# Topological essential equivalences
+
+A functor `F : C ⥤ D` between categories whose objects and total arrows carry topologies is a
+topological essential equivalence (`CategoryTheory.Functor.IsTopologicalEssentialEquivalence`), in
+the sense of Moerdijk and Mrčun, when it is
+
+* full in the topological sense (`CategoryTheory.Functor.IsTopologicallyFull`): it is full and
+  continuous on objects, and the total arrows of `C` carry the topology induced by
+  `a ↦ (F a, a.left, a.right)`, so that, when `F` is also faithful, they are the fibre product of
+  the arrows of `D` with `C × C` over `D × D`;
+* essentially surjective in the topological sense
+  (`CategoryTheory.Functor.IsTopologicallyEssSurj`): every object `y` of `D` has a neighbourhood
+  on which an object `c y'` of `C` and an arrow `F (c y') ⟶ y'` of `D` can be chosen continuously
+  at `y`.
+
+Moerdijk and Mrčun also ask `F` to be faithful; this predicate does not include it.
+
+For a Lie groupoid essential equivalence, the second condition comes from the surjective
+submersion `(x, g) ↦ t g` defined on pairs of an object `x` and an arrow `g` out of `F x`.
+When the target map of `D` is a local homeomorphism, as for an étale groupoid, the continuous local
+choices exist as soon as `F` is essentially surjective and its object map is a local
+homeomorphism (`CategoryTheory.Functor.isTopologicallyEssSurj_of_isLocalHomeomorph`).
+
+Topological essential equivalences compose
+(`CategoryTheory.Functor.IsTopologicalEssentialEquivalence.comp`), when the last category is a
+topological groupoid. Topological fullness composes because the arrows of `C` are recorded by
+their images in `D` and their endpoints, and those images by their images in `E` and their
+endpoints (`CategoryTheory.Functor.IsTopologicallyFull.comp`). For essential surjectivity, a local
+choice `F (c₁ y') ⟶ y'` in `D` near `c₂ z`, carried to `E` by the second functor and followed by a
+local choice `G (c₂ z') ⟶ z'` in `E`, is a local choice for `F ⋙ G`, continuous because composition
+is (`CategoryTheory.Functor.IsTopologicallyEssSurj.comp`). A topologically full functor is
+continuous on total arrows (`CategoryTheory.Functor.IsTopologicallyFull.isTopologicallyContinuous`).
+
+## References
+
+* I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Cambridge Stud. Adv.
+  Math. 91, Cambridge University Press (2003), Chapter 5.
+* I. Moerdijk, *Orbifolds as groupoids: an introduction*, Section 2.
+-/
+
+public section
+
+open CategoryTheory Filter Topology
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category C] [Category D] [TopologicalSpace C] [TopologicalSpace D]
+  [TopologicalSpace (Quiver.Total C)] [TopologicalSpace (Quiver.Total D)]
+
+/-- A functor is *topologically full* when it is full and continuous on objects, and the total
+arrows of its source carry the topology induced by `a ↦ (F a, a.left, a.right)`. -/
+structure IsTopologicallyFull (F : C ⥤ D) : Prop where
+  /-- The functor is full. -/
+  full : F.Full
+  /-- Continuity of the object map. -/
+  continuous_obj : Continuous F.obj
+  /-- The arrow topology of the source is induced by the image arrow and the two endpoints. -/
+  isInducing : IsInducing fun a : Quiver.Total C ↦ (F.toPrefunctor.mapTotal a, a.left, a.right)
+
+/-- A functor is *topologically essentially surjective* when near every object `y` of the target
+one can choose an object `c y'` of the source and an arrow `α y' : F (c y') ⟶ y'`, both continuous
+at `y`. -/
+structure IsTopologicallyEssSurj (F : C ⥤ D) : Prop where
+  /-- Continuous local choices of a preimage object and of an arrow from its image. -/
+  exists_local_section : ∀ y : D, ∃ (c : D → C) (α : D → Quiver.Total D), ContinuousAt c y ∧
+    ContinuousAt α y ∧ ∀ᶠ y' in 𝓝 y, (α y').left = F.obj (c y') ∧ (α y').right = y'
+
+/-- A functor is a *topological essential equivalence* when it is topologically full and
+topologically essentially surjective. Faithfulness, which Moerdijk and Mrčun also ask for, is not
+included. -/
+structure IsTopologicalEssentialEquivalence (F : C ⥤ D) : Prop
+    extends F.IsTopologicallyFull, F.IsTopologicallyEssSurj
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- **Essential surjectivity along a local homeomorphism is topological.** Let `D` be a
+topological groupoid whose target map is a local homeomorphism, and `F : C ⥤ D` an essentially
+surjective functor whose object map is a local homeomorphism. Then `F` is topologically
+essentially surjective. -/
+theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
+    [TauCeti.IsTopologicalGroupoid D]
+    (ht : IsLocalHomeomorph (Quiver.Total.right : Quiver.Total D → D)) {F : C ⥤ D} [F.EssSurj]
+    (hFo : IsLocalHomeomorph F.obj) : F.IsTopologicallyEssSurj := by
+  refine ⟨fun y ↦ ?_⟩
+  -- A local inverse `φ.symm` of the target through an arrow `F x ⟶ y` gives arrows into objects
+  -- near `y`; their sources stay near `F x`, where a local inverse `ψ.symm` of `F.obj` lifts them.
+  obtain ⟨φ, hgφ, hφ⟩ := ht ⟨F.obj (F.objPreimage y), y, (F.objObjPreimageIso y).hom⟩
+  obtain ⟨ψ, hxψ, hψ⟩ := hFo (F.objPreimage y)
+  have hy : y ∈ φ.target := by
+    have := φ.map_source hgφ
+    rw [← hφ] at this
+    exact this
+  have hτ : ContinuousAt (fun y' ↦ (φ.symm y').left) y :=
+    TauCeti.IsTopologicalGroupoid.continuous_source.continuousAt.comp (φ.continuousAt_symm hy)
+  have hτy : (φ.symm y).left ∈ ψ.target := by
+    have := φ.left_inv hgφ
+    rw [← hφ] at this
+    rw [this]
+    have := ψ.map_source hxψ
+    rw [← hψ] at this
+    exact this
+  refine ⟨fun y' ↦ ψ.symm (φ.symm y').left, φ.symm,
+    (ψ.continuousAt_symm hτy).comp (f := fun y' ↦ (φ.symm y').left) hτ,
+    φ.continuousAt_symm hy, ?_⟩
+  filter_upwards [hτ.preimage_mem_nhds (ψ.open_target.mem_nhds hτy),
+    φ.open_target.mem_nhds hy] with y' hy'ψ hy'φ
+  refine ⟨?_, ?_⟩
+  · rw [hψ]
+    exact (ψ.right_inv hy'ψ).symm
+  · have := φ.right_inv hy'φ
+    rw [← hφ] at this
+    exact this
+
+section Comp
+
+variable {E : Type*} [Category E] [TopologicalSpace E] [TopologicalSpace (Quiver.Total E)]
+  {F : C ⥤ D} {G : D ⥤ E}
+
+/-- A topologically full functor is continuous on objects and on total arrows: its total arrow
+map is the first component of the inducing map `a ↦ (F a, a.left, a.right)`. -/
+theorem IsTopologicallyFull.isTopologicallyContinuous (hF : F.IsTopologicallyFull) :
+    F.IsTopologicallyContinuous :=
+  ⟨hF.continuous_obj, continuous_fst.comp hF.isInducing.continuous⟩
+
+/-- **Topologically full functors compose.** The arrows of `C` carry the topology induced by
+their images in `D` and their endpoints, and those images carry the topology induced by their
+images in `E` and their endpoints. -/
+theorem IsTopologicallyFull.comp (hF : F.IsTopologicallyFull) (hG : G.IsTopologicallyFull) :
+    (F ⋙ G).IsTopologicallyFull where
+  full := have := hF.full; have := hG.full; inferInstance
+  continuous_obj := hG.continuous_obj.comp hF.continuous_obj
+  isInducing := by
+    -- Recording an arrow `a` of `C` by `(F a, a.left, a.right)` and then `F a` by
+    -- `(G (F a), F a.left, F a.right)` is inducing, and the result is a continuous function of
+    -- `(G (F a), a.left, a.right)`.
+    have hFc := hF.isTopologicallyContinuous
+    refine .of_comp (g := fun p : Quiver.Total E × C × C ↦
+        ((p.1, F.obj p.2.1, F.obj p.2.2), p.2.1, p.2.2)) ?_ ?_
+      ((hG.isInducing.prodMap .id).comp hF.isInducing)
+    · exact (hG.isTopologicallyContinuous.continuous_mapTotal.comp hFc.continuous_mapTotal).prodMk
+        (continuous_snd.comp hF.isInducing.continuous)
+    · exact (continuous_fst.prodMk
+        ((hF.continuous_obj.comp (continuous_fst.comp continuous_snd)).prodMk
+          (hF.continuous_obj.comp (continuous_snd.comp continuous_snd)))).prodMk continuous_snd
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- **Topologically essentially surjective functors compose.** Let `E` be a topological groupoid,
+and let `F : C ⥤ D` and `G : D ⥤ E` be topologically essentially surjective, with `G` continuous on
+total arrows. Then `F ⋙ G` is topologically essentially surjective: near `z : E`, the object
+`c₁ (c₂ z')` and the composite arrow `G (F (c₁ (c₂ z'))) ⟶ G (c₂ z') ⟶ z'` of the local choices
+for `G` and for `F` are a continuous local choice. -/
+theorem IsTopologicallyEssSurj.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoid E]
+    (hF : F.IsTopologicallyEssSurj) (hG : G.IsTopologicallyEssSurj)
+    (hGc : Continuous G.toPrefunctor.mapTotal) : (F ⋙ G).IsTopologicallyEssSurj := by
+  classical
+  refine ⟨fun z ↦ ?_⟩
+  obtain ⟨c₂, α₂, hc₂, hα₂, h₂⟩ := hG.exists_local_section z
+  obtain ⟨c₁, α₁, hc₁, hα₁, h₁⟩ := hF.exists_local_section (c₂ z)
+  -- Near `z`, the image under `G` of the arrow `α₁ (c₂ z')` of `D` ends where `α₂ z'` starts.
+  let u : E → Quiver.Total E := fun z' ↦ G.toPrefunctor.mapTotal (α₁ (c₂ z'))
+  have hu : ContinuousAt u z := hGc.continuousAt.comp (hα₁.comp hc₂)
+  have h₁' := hc₂.eventually h₁
+  have hK : ∀ᶠ z' in 𝓝 z, (u z').right = (α₂ z').left := by
+    filter_upwards [h₁', h₂] with z' h₁z' h₂z'
+    rw [Prefunctor.mapTotal_right, h₁z'.2, h₂z'.1, Functor.toPrefunctor_obj]
+  refine ⟨fun z' ↦ c₁ (c₂ z'),
+    fun z' ↦ if h : (u z').right = (α₂ z').left then (u z').comp (α₂ z') h else α₂ z',
+    hc₁.comp hc₂, ?_, ?_⟩
+  · -- Near `z` the chosen arrow is the composite, continuous because composition is.
+    exact hu.dite_totalComp hα₂ hK
+  · filter_upwards [hK, h₁', h₂] with z' hz' h₁z' h₂z'
+    simp only [hz', ↓reduceDIte]
+    simp [u, h₁z'.1, h₂z'.2]
+
+/-- **Topological essential equivalences compose**, into a topological groupoid. -/
+theorem IsTopologicalEssentialEquivalence.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoid E]
+    (hF : F.IsTopologicalEssentialEquivalence) (hG : G.IsTopologicalEssentialEquivalence) :
+    (F ⋙ G).IsTopologicalEssentialEquivalence :=
+  { hF.toIsTopologicallyFull.comp hG.toIsTopologicallyFull with
+    toIsTopologicallyEssSurj := hF.toIsTopologicallyEssSurj.comp hG.toIsTopologicallyEssSurj
+      hG.toIsTopologicallyFull.isTopologicallyContinuous.continuous_mapTotal }
+
+end Comp
+
+end CategoryTheory.Functor

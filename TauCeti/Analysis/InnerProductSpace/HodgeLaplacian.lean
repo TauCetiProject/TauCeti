@@ -35,6 +35,12 @@ is zero exactly when `ker B = range A`, provided `range A` is closed. Hence
 * `ContinuousLinearMap.exact_iff_isInvertible_hodgeLaplacian`: when `V` is finite-dimensional,
   exactness at `V` is equivalent to invertibility of `Δ`.
 
+For linear maps `a : U → V` and `b : V → W` between finite-dimensional inner product spaces, the
+same statements are phrased with the adjoint `LinearMap.adjoint` and the Laplacian
+`a a† + b† b` (`LinearMap.bijective_comp_adjoint_add_adjoint_comp_of_exact`,
+`LinearMap.exact_iff_bijective_comp_adjoint_add_adjoint_comp`), the form in which they apply to
+linear maps between the fibres of vector bundles.
+
 Applied fibrewise to the principal symbols of a complex of differential operators, the last
 statement says that a complex is elliptic, that is its symbol sequence is exact at every nonzero
 covector, exactly when its Laplacians are elliptic.
@@ -175,6 +181,53 @@ theorem exact_iff_isInvertible_hodgeLaplacian [FiniteDimensional 𝕜 V] (hBA : 
     ← LinearMap.injective_iff_surjective, and_self]
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+variable {𝕜 U V W : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [FiniteDimensional 𝕜 U]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+  [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [FiniteDimensional 𝕜 W]
+  {a : U →ₗ[𝕜] V} {b : V →ₗ[𝕜] W}
+
+/-- The Laplacian `a a† + b† b` of two composable linear maps between finite-dimensional inner
+product spaces is the Laplacian `ContinuousLinearMap.hodgeLaplacian` of the corresponding
+continuous linear maps. -/
+private theorem coe_comp_adjoint_add_adjoint_comp :
+    haveI := FiniteDimensional.completeSpace 𝕜 U
+    haveI := FiniteDimensional.completeSpace 𝕜 V
+    haveI := FiniteDimensional.completeSpace 𝕜 W
+    ⇑(a ∘ₗ a.adjoint + b.adjoint ∘ₗ b) =
+      a.toContinuousLinearMap.hodgeLaplacian b.toContinuousLinearMap := by
+  ext v
+  simp [← adjoint_toContinuousLinearMap]
+
+/-- If two composable linear maps `a : U → V` and `b : V → W` between finite-dimensional inner
+product spaces are exact at `V`, their Laplacian `a a† + b† b` is bijective. -/
+theorem bijective_comp_adjoint_add_adjoint_comp_of_exact (h : Function.Exact a b) :
+    Function.Bijective (a ∘ₗ a.adjoint + b.adjoint ∘ₗ b) := by
+  have := FiniteDimensional.completeSpace 𝕜 U
+  have := FiniteDimensional.completeSpace 𝕜 V
+  have := FiniteDimensional.completeSpace 𝕜 W
+  have hinj : Function.Injective (a ∘ₗ a.adjoint + b.adjoint ∘ₗ b) := by
+    rw [coe_comp_adjoint_add_adjoint_comp]
+    exact ContinuousLinearMap.injective_hodgeLaplacian _ _ h
+  exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
+
+/-- For a complex `U → V → W` of finite-dimensional inner product spaces, given by linear maps `a`
+and `b` with `b a = 0`, exactness at `V` is equivalent to bijectivity of the Laplacian
+`a a† + b† b`. -/
+theorem exact_iff_bijective_comp_adjoint_add_adjoint_comp (hba : b ∘ₗ a = 0) :
+    Function.Exact a b ↔ Function.Bijective (a ∘ₗ a.adjoint + b.adjoint ∘ₗ b) := by
+  have := FiniteDimensional.completeSpace 𝕜 U
+  have := FiniteDimensional.completeSpace 𝕜 V
+  have := FiniteDimensional.completeSpace 𝕜 W
+  refine ⟨bijective_comp_adjoint_add_adjoint_comp_of_exact, fun h ↦ ?_⟩
+  rw [coe_comp_adjoint_add_adjoint_comp] at h
+  exact ContinuousLinearMap.exact_of_surjective_hodgeLaplacian _ _
+    (by ext u; simpa using congr($hba u)) h.2
+
+end LinearMap
 
 namespace ContinuousLinearMap
 

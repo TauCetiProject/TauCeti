@@ -17,7 +17,9 @@ Let `ρ` be a representation of a monoid `G` with a basis `b` whose index set is
 `Σ _ : ι, G`, so that every basis vector is `b ⟨i, h⟩` for a label `i` and a group element `h`. If
 `ρ g` sends `b ⟨i, h⟩` to `b ⟨i, g * h⟩`, then `ρ` is the free representation on `ι`: the
 generator `single i (single h 1)` of `Representation.free k G ι` corresponds to `b ⟨i, h⟩`
-(`Representation.freeEquivOfBasis`).
+(`Representation.freeEquivOfBasis`), so the coefficient of `h` in the `i`-th component of the
+image of a vector is its coordinate at `b ⟨i, h⟩`
+(`Representation.coeff_freeEquivOfBasis_symm_apply`).
 
 When `G` is a group and `ρ g` only sends each `b ⟨i, h⟩` to a scalar multiple of `b ⟨i, g * h⟩`,
 the group laws force those scalars to be units (`Representation.unitOfApplyBasisEqSMul`).
@@ -69,7 +71,8 @@ to `b (e ⟨i, h⟩)`. -/
 def freeEquivOfBasis : (free k G ι).Equiv ρ :=
   .mk ((Finsupp.basis fun _ ↦ MonoidAlgebra.basis G k).equiv b e) fun g ↦
     (Finsupp.basis fun _ ↦ MonoidAlgebra.basis G k).ext fun x ↦ by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, Finsupp.coe_basis,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+        Finsupp.coe_basis,
         MonoidAlgebra.basis_apply, free_single_single, basisEquiv_single, hb]
 
 /-- The generator `single i (single h r)` of the free representation corresponds to
@@ -88,6 +91,21 @@ theorem freeEquivOfBasis_symm_basis (i : ι) (h : G) :
       Finsupp.single i (MonoidAlgebra.single h 1) := by
   rw [← one_smul k (b (e ⟨i, h⟩)), ← freeEquivOfBasis_single ρ b e hb]
   exact (ρ.freeEquivOfBasis b e hb).symm_apply_apply _
+
+/-- The coefficient of `h` in the `i`-th component of the image of a vector `x` in the free
+representation is the coordinate of `x` at the basis vector `b (e ⟨i, h⟩)`. -/
+@[simp]
+theorem coeff_freeEquivOfBasis_symm_apply (x : V) (i : ι) (h : G) :
+    ((ρ.freeEquivOfBasis b e hb).symm x i).coeff h = b.repr x (e ⟨i, h⟩) := by
+  -- In the reindexed generator basis, the coordinates of the image of `x` are those of `x` in `b`.
+  have key : ((Finsupp.basis fun _ ↦ MonoidAlgebra.basis G k).reindex e).repr
+      ((ρ.freeEquivOfBasis b e hb).symm x) = b.repr x :=
+    -- `(freeEquivOfBasis).symm` is `b.equiv _ e.symm`, which is `b.repr` followed by the inverse
+    -- of the coordinates in the reindexed generator basis.
+    LinearEquiv.apply_symm_apply _ _
+  rw [← key, Module.Basis.repr_reindex_apply, e.symm_apply_apply, Finsupp.basis_repr]
+  -- The coordinates in `MonoidAlgebra.basis` are the coefficients, by definition.
+  rfl
 
 end Basis
 

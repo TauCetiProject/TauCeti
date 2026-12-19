@@ -13,18 +13,18 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 /-!
 # Substituting `A * X * B` for the generic matrix
 
-Let `R` be a commutative semiring and `ι` a finite index type. For matrices `A` and `B`, the
-substitution `f ↦ f (A * X * B)` is an algebra endomorphism of the polynomial functions
-`MvPolynomial (ι × ι) R` in the entries of an `ι × ι` matrix. It preserves homogeneous
-components, and composing two substitutions multiplies the outer factors. Hence
-`GL_ι(R) × GL_ι(R)` acts on `MvPolynomial (ι × ι) R` by
+Let `R` be a commutative semiring and `m`, `n` finite index types. For matrices `A : Matrix m m R`
+and `B : Matrix n n R`, the substitution `f ↦ f (A * X * B)` is an algebra endomorphism of the
+polynomial functions `MvPolynomial (m × n) R` in the entries of an `m × n` matrix. It preserves
+homogeneous components, and composing two substitutions multiplies the outer factors. For a finite
+index type `ι` (the case `m = n = ι`), `GL_ι(R) × GL_ι(R)` acts on `MvPolynomial (ι × ι) R` by
 
 `((g₁, g₂) • f)(X) = f (g₁⁻¹ * X * g₂)`.
 
 ## Main definitions
 
 * `Matrix.mvPolynomialSubst A B`: the algebra endomorphism `f ↦ f (A * X * B)` of
-  `MvPolynomial (ι × ι) R`.
+  `MvPolynomial (m × n) R`.
 * `TauCeti.mvPolynomialMatrixRep R ι`: the representation of `GL ι R × GL ι R` on
   `MvPolynomial (ι × ι) R` by `(g₁, g₂) • f = f (g₁⁻¹ * X * g₂)`.
 
@@ -42,31 +42,31 @@ open MvPolynomial
 
 namespace Matrix
 
-variable {R ι : Type*} [CommSemiring R] [Fintype ι]
+variable {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
 
 /-- The substitution of `A * X * B` for the generic matrix `X`: the algebra endomorphism of the
-polynomial functions in the entries of an `ι × ι` matrix sending `f` to `X ↦ f (A * X * B)`. -/
-noncomputable def mvPolynomialSubst (A B : Matrix ι ι R) :
-    MvPolynomial (ι × ι) R →ₐ[R] MvPolynomial (ι × ι) R :=
-  aeval fun p ↦ (A.map C * mvPolynomialX ι ι R * B.map C : Matrix ι ι (MvPolynomial (ι × ι) R))
+polynomial functions in the entries of an `m × n` matrix sending `f` to `X ↦ f (A * X * B)`. -/
+noncomputable def mvPolynomialSubst (A : Matrix m m R) (B : Matrix n n R) :
+    MvPolynomial (m × n) R →ₐ[R] MvPolynomial (m × n) R :=
+  aeval fun p ↦ (A.map C * mvPolynomialX m n R * B.map C : Matrix m n (MvPolynomial (m × n) R))
     p.1 p.2
 
 /-- The defining formula of `Matrix.mvPolynomialSubst`. -/
-theorem mvPolynomialSubst_apply (A B : Matrix ι ι R) (f : MvPolynomial (ι × ι) R) :
+theorem mvPolynomialSubst_apply (A : Matrix m m R) (B : Matrix n n R) (f : MvPolynomial (m × n) R) :
     mvPolynomialSubst A B f = aeval (fun p ↦
-      (A.map C * mvPolynomialX ι ι R * B.map C : Matrix ι ι (MvPolynomial (ι × ι) R)) p.1 p.2)
+      (A.map C * mvPolynomialX m n R * B.map C : Matrix m n (MvPolynomial (m × n) R)) p.1 p.2)
         f := (rfl)
 
 /-- Substitution replaces the variable `X (i, j)` by the `(i, j)` entry of `A * X * B`. -/
 @[simp]
-theorem mvPolynomialSubst_X (A B : Matrix ι ι R) (p : ι × ι) :
+theorem mvPolynomialSubst_X (A : Matrix m m R) (B : Matrix n n R) (p : m × n) :
     mvPolynomialSubst A B (X p) =
-      (A.map C * mvPolynomialX ι ι R * B.map C : Matrix ι ι (MvPolynomial (ι × ι) R)) p.1 p.2 :=
+      (A.map C * mvPolynomialX m n R * B.map C : Matrix m n (MvPolynomial (m × n) R)) p.1 p.2 :=
   aeval_X _ _
 
 /-- Evaluating `f (A * X * B)` at a matrix `Z` evaluates `f` at `A * Z * B`. -/
-theorem aeval_mvPolynomialSubst {S : Type*} [CommSemiring S] [Algebra R S] (A B : Matrix ι ι R)
-    (Z : Matrix ι ι S) (f : MvPolynomial (ι × ι) R) :
+theorem aeval_mvPolynomialSubst {S : Type*} [CommSemiring S] [Algebra R S] (A : Matrix m m R)
+    (B : Matrix n n R) (Z : Matrix m n S) (f : MvPolynomial (m × n) R) :
     aeval (fun p ↦ Z p.1 p.2) (mvPolynomialSubst A B f) =
       aeval (fun p ↦ (A.map (algebraMap R S) * Z * B.map (algebraMap R S)) p.1 p.2) f := by
   rw [mvPolynomialSubst_apply, ← AlgHom.comp_apply, comp_aeval]
@@ -75,8 +75,9 @@ theorem aeval_mvPolynomialSubst {S : Type*} [CommSemiring S] [Algebra R S] (A B 
   simp [Matrix.mul_apply, Finset.sum_mul]
 
 /-- The entries of `A * X * B` are linear forms. -/
-theorem isHomogeneous_map_mul_mvPolynomialX_mul_map_apply (A B : Matrix ι ι R) (i j : ι) :
-    (A.map C * mvPolynomialX ι ι R * B.map C : Matrix ι ι (MvPolynomial (ι × ι) R)) i j
+theorem isHomogeneous_map_mul_mvPolynomialX_mul_map_apply (A : Matrix m m R) (B : Matrix n n R)
+    (i : m) (j : n) :
+    (A.map C * mvPolynomialX m n R * B.map C : Matrix m n (MvPolynomial (m × n) R)) i j
       |>.IsHomogeneous 1 := by
   simp only [Matrix.mul_apply, Matrix.map_apply, mvPolynomialX_apply]
   exact IsHomogeneous.sum _ _ _ fun k _ ↦ by
@@ -85,38 +86,44 @@ theorem isHomogeneous_map_mul_mvPolynomialX_mul_map_apply (A B : Matrix ι ι R)
 
 /-- Substitution sends the generic matrix `X` to `A * X * B`. -/
 @[simp]
-theorem mvPolynomialX_map_mvPolynomialSubst (A B : Matrix ι ι R) :
-    (mvPolynomialX ι ι R).map (mvPolynomialSubst A B) =
-      A.map C * mvPolynomialX ι ι R * B.map C := by
+theorem mvPolynomialX_map_mvPolynomialSubst (A : Matrix m m R) (B : Matrix n n R) :
+    (mvPolynomialX m n R).map (mvPolynomialSubst A B) =
+      A.map C * mvPolynomialX m n R * B.map C := by
   ext i j
   simp only [map_apply, mvPolynomialX_apply, mvPolynomialSubst_X]
 
 /-- Substituting `1 * X * 1` is the identity. -/
 @[simp]
-theorem mvPolynomialSubst_one_one [DecidableEq ι] :
-    mvPolynomialSubst (1 : Matrix ι ι R) 1 = AlgHom.id R (MvPolynomial (ι × ι) R) := by
+theorem mvPolynomialSubst_one_one [DecidableEq m] [DecidableEq n] :
+    mvPolynomialSubst (1 : Matrix m m R) (1 : Matrix n n R) =
+      AlgHom.id R (MvPolynomial (m × n) R) := by
   refine algHom_ext fun p ↦ ?_
-  rw [mvPolynomialSubst_X, ← RingHom.mapMatrix_apply, map_one, Matrix.one_mul, Matrix.mul_one]
+  rw [mvPolynomialSubst_X, ← RingHom.mapMatrix_apply, map_one, ← RingHom.mapMatrix_apply, map_one,
+    Matrix.one_mul, Matrix.mul_one]
   simp
 
+/-- Applying `mvPolynomialSubst A B` entrywise fixes any constant matrix `M.map C`. -/
+theorem map_map_C_mvPolynomialSubst {k l : Type*} (A : Matrix m m R) (B : Matrix n n R)
+    (M : Matrix k l R) :
+    (M.map (C (σ := m × n))).map (mvPolynomialSubst A B) = M.map C :=
+  Matrix.ext fun _ _ ↦ by simp
+
 /-- Substituting `A' * X * B'` and then `A * X * B` substitutes `A' * A * X * B * B'`. -/
-theorem mvPolynomialSubst_comp_mvPolynomialSubst (A B A' B' : Matrix ι ι R) :
+theorem mvPolynomialSubst_comp_mvPolynomialSubst (A : Matrix m m R) (B : Matrix n n R)
+    (A' : Matrix m m R) (B' : Matrix n n R) :
     (mvPolynomialSubst A B).comp (mvPolynomialSubst A' B') =
       mvPolynomialSubst (A' * A) (B * B') := by
-  classical
   refine algHom_ext fun p ↦ ?_
-  have hC (M : Matrix ι ι R) : (mvPolynomialSubst A B).mapMatrix (M.map C) = M.map C := by
-    ext i j
-    simp
-  rw [AlgHom.comp_apply, mvPolynomialSubst_X, mvPolynomialSubst_X]
-  calc mvPolynomialSubst A B
-        ((A'.map C * mvPolynomialX ι ι R * B'.map C : Matrix ι ι (MvPolynomial (ι × ι) R)) p.1 p.2)
-      = (mvPolynomialSubst A B).mapMatrix (A'.map C * mvPolynomialX ι ι R * B'.map C) p.1 p.2 := by
-        rw [AlgHom.mapMatrix_apply, map_apply]
-    _ = _ := by
-      rw [map_mul, map_mul, hC, hC, AlgHom.mapMatrix_apply, mvPolynomialX_map_mvPolynomialSubst,
-        Matrix.map_mul, Matrix.map_mul]
-      simp only [Matrix.mul_assoc]
+  have hmat :
+      (A'.map (C (σ := m × n)) * mvPolynomialX m n R * B'.map (C (σ := m × n))).map
+          (mvPolynomialSubst A B) =
+        (A' * A).map C * mvPolynomialX m n R * (B * B').map C := by
+    rw [← AlgHom.coe_toRingHom, Matrix.map_mul, Matrix.map_mul, AlgHom.coe_toRingHom,
+      map_map_C_mvPolynomialSubst, map_map_C_mvPolynomialSubst,
+      mvPolynomialX_map_mvPolynomialSubst, Matrix.map_mul, Matrix.map_mul]
+    simp only [Matrix.mul_assoc]
+  rw [AlgHom.comp_apply, mvPolynomialSubst_X, mvPolynomialSubst_X,
+    ← Matrix.map_apply (f := mvPolynomialSubst A B), hmat]
 
 end Matrix
 
@@ -124,12 +131,12 @@ namespace MvPolynomial.IsHomogeneous
 
 open Matrix
 
-variable {R ι : Type*} [CommSemiring R] [Fintype ι]
+variable {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
 
 /-- Substitution of `A * X * B` for the generic matrix preserves homogeneous polynomials and
 their degree. -/
-theorem mvPolynomialSubst {f : MvPolynomial (ι × ι) R} {d : ℕ} (hf : f.IsHomogeneous d)
-    (A B : Matrix ι ι R) : (mvPolynomialSubst A B f).IsHomogeneous d := by
+theorem mvPolynomialSubst {f : MvPolynomial (m × n) R} {d : ℕ} (hf : f.IsHomogeneous d)
+    (A : Matrix m m R) (B : Matrix n n R) : (mvPolynomialSubst A B f).IsHomogeneous d := by
   rw [mvPolynomialSubst_apply]
   simpa only [one_mul] using
     hf.aeval _ fun p ↦ isHomogeneous_map_mul_mvPolynomialX_mul_map_apply A B p.1 p.2

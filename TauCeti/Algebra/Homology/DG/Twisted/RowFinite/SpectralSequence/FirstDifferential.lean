@@ -106,7 +106,8 @@ theorem rowFiniteIndexGradedPieceComplexXEquiv_indexGradedPieceD1X_apply (q p n 
         {y // ind y = q} →₀ M) y =
       m.coefficientDifferential hM ((rowFiniteIndexGradedPieceComplexXEquiv hM p n f :
         {x // ind x = p} →₀ M).mapDomain Subtype.val) y := by
-  simp only [indexGradedPieceD1X, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [indexGradedPieceD1X, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Function.comp_apply,
     LinearEquiv.apply_symm_apply]
   -- The remaining equation holds by unfolding the corestriction of the codomain.
   rfl
@@ -123,7 +124,7 @@ theorem coefficientDifferential_mapDomain_apply_eq_zero (q p : ℤ) (hqp : q + 1
       m.coefficientDifferential hM ((rowFiniteIndexGradedPieceComplexXEquiv hM p n f :
         {x // ind x = p} →₀ M).mapDomain Subtype.val) y = 0 := by
   intro y hy
-  have hF := mapDomain_subtypeVal_mem_rowFiniteIndexFiltration (R := R)
+  have hF := mapDomain_mem_rowFiniteIndexFiltration (R := R) ind (fun x ↦ x.property.le)
     (rowFiniteIndexGradedPieceComplexXEquiv hM p n f : {x // ind x = p} →₀ M)
   rcases lt_or_eq_of_le (show p ≤ ind y by omega) with hlt | heq
   · exact (mem_rowFiniteIndexFiltration_iff ind).1
@@ -185,7 +186,7 @@ theorem rowFiniteIndexGradedPieceComplexXEquiv_indexGradedPieceD1X_single_apply 
     rowFiniteIndexGradedPieceComplexXEquiv_rowFiniteIndexGradedPieceSingle_f,
     Finsupp.mapDomain_single,
     m.coefficientDifferential_single hM x.val (shiftedModuleComplexXEquiv hM (b + 1) n α).property]
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hyx, zero_add, Finsupp.smul_apply,
+  rw [add_apply, Finsupp.single_eq_of_ne hyx, zero_add, smul_apply,
     hsum, koszulTwist_one_eq_negOnePow_smul (shiftedModuleComplexXEquiv hM (b + 1) n α).property]
   exact smul_comm _ _ _
 
@@ -204,7 +205,7 @@ theorem indexGradedPieceD1X_single {b : ℤ} (x : {x // ind x = b + 1}) (n : ℤ
   refine (rowFiniteIndexGradedPieceComplexXEquiv hM b (n + 1)).injective
     (Subtype.ext (Finsupp.ext fun y ↦ ?_))
   rw [rowFiniteIndexGradedPieceComplexXEquiv_indexGradedPieceD1X_single_apply, map_sum,
-    Submodule.coe_sum, Finsupp.finsetSum_apply]
+    Submodule.coe_sum, sum_apply]
   simp only [rowFiniteIndexGradedPieceComplexXEquiv_rowFiniteIndexGradedPieceSingle_f,
     shiftedModuleComplexXEquiv_shiftedModuleComplexActX]
   rw [Finset.sum_eq_single y]
@@ -212,7 +213,7 @@ theorem indexGradedPieceD1X_single {b : ℤ} (x : {x // ind x = b + 1}) (n : ℤ
   · intro z _ hz
     simp [Finsupp.single_eq_of_ne' hz]
   · intro hy
-    simp [not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)]
+    simp [m.m_eq_zero_of_notMem_indexRowSupport hy]
 
 /-! ### The first differential of the index spectral sequence -/
 
@@ -258,7 +259,7 @@ private theorem exists_lift_indexGradedPieceD1X (a b : ℤ)
   have hef_mem : ef ∈ rowFiniteIndexGrading ℳ ind (b + 1) (a + b) :=
     mem_rowFiniteIndexGrading_iff.2
       ⟨(mem_rowFiniteIndexFiltration_iff ind).1
-          (mapDomain_subtypeVal_mem_rowFiniteIndexFiltration (R := R) f₀),
+          (mapDomain_mem_rowFiniteIndexFiltration (R := R) ind (fun x ↦ x.property.le) f₀),
         (mem_rowFiniteTotalGrading_iff ℳ ind).1 (mapDomain_subtypeVal_mem_rowFiniteTotalGrading
           (rowFiniteIndexGradedPieceComplexXEquiv hM (b + 1) (a + b) f).property)⟩
   let s' := (m.indexCochainComplexXEquiv hM hm (b + 1) (a + b)).symm ⟨ef, hef_mem⟩

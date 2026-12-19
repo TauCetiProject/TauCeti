@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.RandomWalk
-public import TauCeti.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.Distributions.Poisson.ConvolutionPower
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 
 /-!
@@ -46,15 +46,7 @@ theorem additiveWalk_poissonMeasure_comp (r s : ℝ≥0) :
 /-- The `n`-step kernel of the Poisson random walk has increment law `Poisson(nr)`. -/
 theorem additiveWalk_poissonMeasure_pow (r : ℝ≥0) (n : ℕ) :
     additiveWalk (poissonMeasure r) ^ n = additiveWalk (poissonMeasure (n * r)) := by
-  induction n with
-  | zero =>
-    simp only [pow_zero, Nat.cast_zero, zero_mul, poissonMeasure_zero, additiveWalk_dirac_zero]
-    rfl
-  | succ n ih =>
-    rw [Kernel.pow_add, pow_one, ih, additiveWalk_poissonMeasure_comp]
-    congr 2
-    push_cast
-    ring
+  rw [additiveWalk_pow, poissonMeasure_convolutionPower]
 
 /-- The fixed-grid counts of a nondecreasing process starting at zero with independent
 Poisson increments have the homogeneous Markov-chain path law with transition
@@ -62,7 +54,6 @@ Poisson increments have the homogeneous Markov-chain path law with transition
 Zero rate and a zero mesh are allowed. -/
 theorem hasLaw_markovChainLaw_poissonSkeleton
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : ℝ≥0 → Ω → ℕ}
-    (hN : ∀ t, Measurable (N t))
     (hmono : ∀ᵐ ω ∂P, Monotone (fun t => N t ω))
     (hzero : ∀ᵐ ω ∂P, N 0 ω = 0)
     (hindep : HasIndepIncrements N P) (rate Δ : ℝ≥0)
@@ -71,7 +62,6 @@ theorem hasLaw_markovChainLaw_poissonSkeleton
     HasLaw (fun ω (n : ℕ) => N ((n : ℝ≥0) * Δ) ω)
       (markovChainLaw (Measure.dirac 0) (poissonMeasure (rate * Δ)).additiveWalk) P := by
   let U (n : ℕ) (ω : Ω) := N (((n : ℝ≥0) + 1) * Δ) ω - N (n * Δ) ω
-  have hU : ∀ n, Measurable (U n) := by intro n; fun_prop
   have hi : iIndepFun U P := by
     simpa only [Nat.cast_add, Nat.cast_one] using
       hindep.nat (t := fun n : ℕ => (n : ℝ≥0) * Δ)
@@ -79,7 +69,7 @@ theorem hasLaw_markovChainLaw_poissonSkeleton
   have hUlaw : ∀ n, HasLaw (U n) (poissonMeasure (rate * Δ)) P := by
     intro n
     simpa only [U, add_mul, one_mul] using hlaw (n * Δ)
-  have hsum := hasLaw_markovChainLaw_partialSums hU hi hUlaw 0
+  have hsum := hasLaw_markovChainLaw_partialSums hi hUlaw 0
   apply hsum.congr
   filter_upwards [hmono, hzero] with ω hm hz
   funext n

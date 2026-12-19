@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
 # The quotient of a topological ring by an ideal
@@ -78,10 +79,14 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
   structure comes along with it and needs no transport of its own.
 * `IsOpenQuotientMap.isTopologicalRing`: the target of an open quotient ring homomorphism out of a
   topological ring is a topological ring.
+* `Ideal.closure_le_ker_of_continuous`: the closure of an ideal contained in the kernel of a
+  continuous homomorphism into a `T₁` space stays in the kernel.
 * `Ideal.closure_mul_le`, `Ideal.closure_pow_le`, `Ideal.closure_bot`, `Ideal.closure_pow_eq_bot`:
   products and powers of topological closures of ideals lie inside the closures of products and
   powers, so in a `T₁` topological ring the closure of a nilpotent ideal has the same nilpotency
   exponent.
+* `Ideal.isClosed_span_singleton_of_compactSpace`: in a compact Hausdorff topological semiring with
+  continuous multiplication, every principal left ideal `Ideal.span {d}` is closed.
 * `RingEquiv.isOpen_map_ideal`: a ring equivalence whose inverse is continuous maps open ideals
   to open ideals.
 
@@ -167,7 +172,7 @@ theorem mkA_surjective : Function.Surjective (mkA R I) :=
   Ideal.Quotient.mk_surjective
 
 @[simp]
-theorem ker_mkA : RingHom.ker (mkA R I) = I :=
+theorem ker_mkA : RingHom.ker (mkA R I : A →+* A ⧸ I) = I :=
   Ideal.Quotient.mkₐ_ker R I
 
 variable {R} [Semiring B] [TopologicalSpace B] [Algebra R B]
@@ -215,13 +220,13 @@ theorem continuous_quotientKerAlgEquivOfSurjective (f : A →A[R] B)
     (hf : Function.Surjective f) :
     Continuous (Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[R] B)) hf) := by
   have h : ⇑(Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[R] B)) hf) =
-      ⇑(Ideal.Quotient.liftA (RingHom.ker f) f fun _ ↦ id) := by
+      ⇑(Ideal.Quotient.liftA (RingHom.ker (f : A →+* B)) f fun _ ↦ id) := by
     funext x
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     rw [Ideal.quotientKerAlgEquivOfSurjective_mk]
     exact (Ideal.Quotient.liftA_mk _ f _ a).symm
   rw [h]
-  exact (Ideal.Quotient.liftA (RingHom.ker f) f fun _ ↦ id).continuous
+  exact (Ideal.Quotient.liftA (RingHom.ker (f : A →+* B)) f fun _ ↦ id).continuous
 
 end ContinuousAlgHom
 
@@ -230,8 +235,8 @@ namespace RingHom
 /-- The kernel of a continuous ring homomorphism into a `T₁` semiring is closed. -/
 theorem isClosed_ker {R S F : Type*} [Semiring R] [TopologicalSpace R] [Semiring S]
     [TopologicalSpace S] [T1Space S] [FunLike F R S] [RingHomClass F R S] {f : F}
-    (hf : Continuous f) : IsClosed (ker f : Set R) :=
-  ker_eq f ▸ isClosed_singleton.preimage hf
+    (hf : Continuous f) : IsClosed (ker (f : R →+* S) : Set R) :=
+  ker_eq (f : R →+* S) ▸ isClosed_singleton.preimage hf
 
 /-- A homomorphism with dense range induces a map with dense range on ideal quotients. -/
 theorem denseRange_quotientMap {A B : Type*} [CommRing A] [CommRing B]
@@ -292,22 +297,27 @@ theorem IsOpenQuotientMap.isTopologicalRing {F R B : Type*} [NonUnitalNonAssocRi
     [TopologicalSpace R] [IsTopologicalRing R] [NonUnitalNonAssocRing B] [TopologicalSpace B]
     [FunLike F R B] [NonUnitalRingHomClass F R B] {π : F}
     (hπ : IsOpenQuotientMap π) : IsTopologicalRing B := by
-  have h2 := hπ.prodMap hπ
-  have hadd : Continuous fun p : B × B ↦ p.1 + p.2 := by
-    rw [← h2.continuous_comp_iff]
-    exact hπ.continuous.comp (continuous_fst.add continuous_snd) |>.congr fun p ↦ by simp
   have hmul : Continuous fun p : B × B ↦ p.1 * p.2 := by
-    rw [← h2.continuous_comp_iff]
+    rw [← (hπ.prodMap hπ).continuous_comp_iff]
     exact hπ.continuous.comp (continuous_fst.mul continuous_snd) |>.congr fun p ↦ by simp
-  have hneg : Continuous fun b : B ↦ -b := by
-    rw [← hπ.continuous_comp_iff]
-    exact hπ.continuous.comp continuous_neg |>.congr fun p ↦ by simp
-  have : ContinuousAdd B := ⟨hadd⟩
+  have := hπ.isTopologicalAddGroup
   have : ContinuousMul B := ⟨hmul⟩
-  have : ContinuousNeg B := ⟨hneg⟩
   exact {}
 
 end OpenQuotient
+
+section Closure
+
+/-- If a continuous ring homomorphism into a `T₁` space vanishes on an ideal `I`, then its kernel
+contains `I.closure`. -/
+theorem Ideal.closure_le_ker_of_continuous {R S : Type*} [Ring R] [TopologicalSpace R]
+    [IsTopologicalRing R] [Semiring S] [TopologicalSpace S] [T1Space S]
+    {I : Ideal R} {φ : R →+* S} (hφ : Continuous φ) (hI : I ≤ RingHom.ker φ) :
+    I.closure ≤ RingHom.ker φ := by
+  rw [← SetLike.coe_subset_coe, Ideal.coe_closure]
+  exact closure_minimal (SetLike.coe_subset_coe.mpr hI) (RingHom.isClosed_ker hφ)
+
+end Closure
 
 section ClosureMul
 
@@ -345,6 +355,17 @@ theorem Ideal.closure_pow_eq_bot [T1Space R] {I : Ideal R} {n : ℕ} (hI : I ^ n
   le_bot_iff.mp ((I.closure_pow_le n).trans (by rw [hI, Ideal.closure_bot]))
 
 end ClosureMul
+
+/-- **Every principal left ideal of a compact Hausdorff semiring with continuous multiplication
+is closed.** -/
+theorem Ideal.isClosed_span_singleton_of_compactSpace {R : Type*} [Semiring R]
+    [TopologicalSpace R] [CompactSpace R] [T2Space R] [ContinuousMul R] (d : R) :
+    IsClosed (Ideal.span {d} : Set R) := by
+  have hset : (Ideal.span {d} : Set R) = (fun r : R ↦ r * d) '' Set.univ := by
+    ext y
+    simp [Submodule.mem_span_singleton]
+  rw [hset]
+  exact (isCompact_univ.image (continuous_mul_const d)).isClosed
 
 namespace RingEquiv
 

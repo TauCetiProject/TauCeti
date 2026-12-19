@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 
 /-!
 # Coslices of simplicial sets
@@ -39,7 +39,9 @@ simplicial set on these edges.
   `Δ[n]`.
 * `SSet.coslice.map i g h`: the map of coslices `C_{p/} ⟶ D_{q/}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting along `i` and composing with `g`; it is functorial
-  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`).
+  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`), and depends only on the underlying maps
+  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`). The restriction to a diagram equal
+  to `i ≫ p` has the properties of the restriction to `i ≫ p` (`SSet.coslice.map_mem_iff`).
 * `SSet.coslice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}`, dual to `SSet.slice.restrictionMap`.
 * `SSet.coslice.pullbackConstHomEquiv x y`: maps to the fibre `{x} ×_C C_{y/}` are the maps
@@ -49,6 +51,8 @@ simplicial set on these edges.
 * `SSet.coslice.constEdgeIso x y`: for a strict Segal `C`, this fibre is the discrete simplicial
   set on the edges from `y` to `x`.
 * `SSet.coslice.opSliceIso p`: the identification of `C_{p/}` with `(Cᵒᵖ_{/pᵒᵖ})ᵒᵖ`.
+* `SSet.coslice.edge c k`: for a cocone `c` under `p` and a vertex `k` of `K`, the edge from `p k`
+  to the cone point of `c`.
 
 ## Main results
 
@@ -61,6 +65,8 @@ simplicial set on these edges.
   `X`.
 * `SSet.coslice.isIso_π`: the coslice under the empty diagram is the whole simplicial set.
 * `SSet.coslice.isTerminal`: the coslice of a terminal simplicial set is terminal.
+* `SSet.coslice.opSliceIso_inv_comp_π`: through `SSet.coslice.opSliceIso`, the projection
+  `C_{p/} ⟶ C` is the opposite of the projection `Cᵒᵖ_{/pᵒᵖ} ⟶ Cᵒᵖ`.
 * `SSet.coslice.opSliceIso_inv_comp_map`: through `SSet.coslice.opSliceIso`, a map of coslices
   is the image under the reversal functor `SSet.opFunctor` of a map of slices.
 * `SSet.coslice.opSliceIsoOfEq p hp`: for a diagram `p'` equal to `pᵒᵖ`, the identification of
@@ -81,6 +87,10 @@ simplicial set on these edges.
   `SSet.slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout` by passing to opposites.
   Hence `j` lifts against every relative slice map for `i` exactly when `i` lifts against every
   relative coslice map for `j` (`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff`).
+* `SSet.coslice.forall_hasLiftingProperty_map_id_iff`: the map `i` lifts against
+  `X_{τ/} ⟶ S_{τ ≫ p/}` for every `τ : K ⟶ X` exactly when `K ⋆ i` lifts against `p`.
+* `SSet.coslice.rlp_map_of_rlp_monomorphisms`: postcomposition with a trivial fibration
+  induces a trivial fibration of coslices.
 
 ## References
 
@@ -254,6 +264,31 @@ lemma comp_π (F : X ⟶ coslice p) : F ≫ π p = join.inr K X ≫ (homEquiv F)
   rw [π, ← join.inr_map_assoc (𝟙 K) F, ← homEquiv_comp_coe, Category.comp_id]
 
 variable (p) in
+/-- **The projection of the coslice is opposite to the projection of the slice**: through the
+identification of `C_{p/}` with `(Cᵒᵖ_{/pᵒᵖ})ᵒᵖ` (`SSet.coslice.opSliceIso`), the projection
+`C_{p/} ⟶ C` is the opposite of the projection `Cᵒᵖ_{/pᵒᵖ} ⟶ Cᵒᵖ`, followed by `Cᵒᵖᵒᵖ ≅ C`. -/
+lemma opSliceIso_inv_comp_π :
+    (opSliceIso p).inv ≫ π p =
+      opFunctor.map (slice.π (opFunctor.map p)) ≫ opFunctorCompOpFunctorIso.hom.app C := by
+  have h : opFunctor.map (π p) = opHomEquiv (𝟙 _) ≫ slice.π (opFunctor.map p) := by
+    rw [slice.comp_π, ← opIso_inv_comp_opFunctor_map_homEquiv_coe, π, Functor.map_comp,
+      ← join.opFunctor_map_inr_comp_opIso_hom_assoc, Iso.hom_inv_id_assoc]
+  let adj : opFunctor.{u} ⊣ opFunctor := opEquivalence.toAdjunction
+  have hi : (adj.homEquiv (coslice p) (slice (opFunctor.map p)))
+      (opHomEquiv (𝟙 _)) = (opSliceIso p).hom :=
+    (adj.homEquiv _ _).apply_symm_apply _
+  have h' := congrArg (adj.homEquiv (coslice p) C.op) h
+  rw [adj.homEquiv_naturality_right, hi, Adjunction.homEquiv_unit] at h'
+  have hu : adj.unit = opFunctorCompOpFunctorIso.inv := opEquivalence.toAdjunction_unit
+  rw [hu] at h'
+  apply (Iso.inv_comp_eq _).2
+  -- Naturality moves the unit past the projection; its inverse then cancels it.
+  simpa only [Category.assoc, ← Functor.comp_map,
+    ← opFunctorCompOpFunctorIso.inv.naturality_assoc, Functor.id_map,
+    Iso.inv_hom_id_app, Category.comp_id] using
+    congrArg (· ≫ opFunctorCompOpFunctorIso.hom.app C) h'
+
+variable (p) in
 /-- The coslice under the empty diagram is the whole simplicial set: when `K` is empty, the
 projection `C_{p/} ⟶ C` is an isomorphism. -/
 lemma isIso_π (hK : ¬ K.Nonempty) : IsIso (π p) := by
@@ -291,10 +326,27 @@ lemma homEquiv_comp_map_coe (F : X ⟶ coslice p) (i : L ⟶ K) (g : C ⟶ D) (h
     ← join.map_comp_assoc, ← join.map_comp_assoc]
   simp
 
+/-- The map of coslices induced by `i` and `g` sends a simplex `σ : K ⋆ Δ[n] ⟶ C` to its
+restriction along `i ⋆ Δ[n]`, composed with `g`. -/
+@[simp]
+lemma objEquiv_map_app_coe {n : SimplexCategory} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
+    (σ : (coslice p).obj (op n)) :
+    (objEquiv ((map i g h).app _ σ)).val = join.map i (𝟙 _) ≫ (objEquiv σ).val ≫ g := by
+  rw [objEquiv_apply, ← yonedaEquiv_symm_comp, homEquiv_comp_map_coe, ← objEquiv_apply]
+
 /-- The map of coslices induced by identities is the identity. -/
 @[simp]
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (coslice p) :=
   hom_ext (by rw [← Category.id_comp (map _ _ h), homEquiv_comp_map_coe]; simp)
+
+/-- The restriction of cocones along `i` to a diagram `r` equal to `i ≫ p` is a copy of the
+restriction to `i ≫ p`, so the two have the same properties. -/
+lemma map_mem_iff (W : MorphismProperty SSet.{u}) (i : L ⟶ K) {r : L ⟶ C}
+    (h : i ≫ p ≫ 𝟙 C = r) :
+    W (map i (𝟙 C) h) ↔
+      W (map i (𝟙 C) (by rw [Category.comp_id]) : coslice p ⟶ coslice (i ≫ p)) := by
+  obtain rfl : i ≫ p = r := by simpa using h
+  rfl
 
 /-- Maps of coslices compose by composing the restrictions and the postcompositions. -/
 @[reassoc]
@@ -305,6 +357,22 @@ lemma map_comp {M E : SSet.{u}} {r : M ⟶ E} (i : L ⟶ K) (g : C ⟶ D) (h : i
   rw [← Category.id_comp (map i g h ≫ _), ← Category.assoc, homEquiv_comp_map_coe,
     homEquiv_comp_map_coe, ← Category.id_comp (map (i' ≫ i) _ _), homEquiv_comp_map_coe]
   simp [← join.map_comp_assoc]
+
+/-- Maps of coslices with equal underlying maps are equal. -/
+lemma map_eq_map {i i' : L ⟶ K} {g g' : C ⟶ D} (hi : i = i') (hg : g = g')
+    (h : i ≫ p ≫ g = q) (h' : i' ≫ p ≫ g' = q) :
+    map i g h = map i' g' h' := by
+  subst hi hg
+  rfl
+
+/-- A composite of maps of coslices is the map of coslices induced by any maps equal to the
+composites of the underlying maps. -/
+lemma map_comp_map_eq {M E : SSet.{u}} {r : M ⟶ E} {i : L ⟶ K} {g : C ⟶ D}
+    (h : i ≫ p ≫ g = q) {i' : M ⟶ L} {g' : D ⟶ E} (h' : i' ≫ q ≫ g' = r) {j : M ⟶ K}
+    {k : C ⟶ E} (hj : i' ≫ i = j) (hk : g ≫ g' = k) (hjk : j ≫ p ≫ k = r) :
+    map i g h ≫ map i' g' h' = map j k hjk := by
+  rw [map_comp]
+  exact map_eq_map hj hk _ _
 
 /-- The map of coslices induced by `i` and `g` lies over `g`. -/
 -- Not `@[simp]`: `SSet.coslice.comp_π` rewrites the left-hand side.
@@ -574,6 +642,45 @@ theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) 
   rw [← opFunctor.map_preimage σ, ← hasLiftingProperty_restrictionMap_iff_slice]
   exact H _
 
+/-- **Lifting problems for maps of coslices are lifting problems along a join.** A map `i : A ⟶ B`
+lifts against `X_{τ/} ⟶ S_{τ ≫ p/}` for every diagram `τ : K ⟶ X` exactly when
+`K ⋆ i : K ⋆ A ⟶ K ⋆ B` lifts against `p : X ⟶ S`. -/
+theorem forall_hasLiftingProperty_map_id_iff (i : A ⟶ B) (p : X ⟶ S) :
+    (∀ τ : K ⟶ X, HasLiftingProperty i
+      (map (𝟙 K) p (Category.id_comp _) : coslice τ ⟶ coslice (τ ≫ p))) ↔
+      HasLiftingProperty (join.map (𝟙 K) i) p := by
+  refine ⟨fun H ↦ ⟨fun {t b} sq ↦ ?_⟩, fun H τ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
+  · have hb : join.inl K B ≫ b = (join.inl K A ≫ t) ≫ p := by
+      rw [Category.assoc, sq.w, join.inl_map_assoc, Category.id_comp]
+    have sq' : CommSq (homEquiv.symm ⟨t, rfl⟩) i
+        (map (𝟙 K) p (Category.id_comp _) : coslice (join.inl K A ≫ t) ⟶ _)
+        (homEquiv.symm ⟨b, hb⟩) :=
+      ⟨hom_ext (by simp [sq.w])⟩
+    have := H (join.inl K A ≫ t)
+    exact ⟨⟨⟨(homEquiv sq'.lift).val, by rw [← homEquiv_comp_coe, sq'.fac_left]; simp,
+      by simpa only [homEquiv_comp_map_coe, join.map_id, Category.id_comp, Equiv.apply_symm_apply]
+        using congrArg (fun F ↦ (homEquiv F).val) sq'.fac_right⟩⟩⟩
+  · have sq' : CommSq (homEquiv a).val (join.map (𝟙 K) i) p (homEquiv b).val :=
+      ⟨by simpa using congrArg (fun F ↦ (homEquiv F).val) sq.w⟩
+    refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext (by simp), hom_ext (by simp)⟩⟩⟩
+    calc join.inl K B ≫ sq'.lift = join.inl K A ≫ join.map (𝟙 K) i ≫ sq'.lift := by
+          rw [join.inl_map_assoc, Category.id_comp]
+      _ = τ := by rw [sq'.fac_left, (homEquiv a).property]
+
+open MorphismProperty in
+/-- Postcomposition with a trivial fibration induces a trivial fibration of coslices,
+for arbitrary simplicial sets and any fixed diagram shape. -/
+lemma rlp_map_of_rlp_monomorphisms {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
+    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
+    (monomorphisms SSet.{u}).rlp
+      (map (𝟙 K) f h : coslice p ⟶ coslice q) := by
+  rw [Category.id_comp] at h
+  subst q
+  intro A B i hi
+  have : Mono i := hi
+  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
+    (hf _ (monomorphisms.infer_property _)) p
+
 end coslice
 
 namespace slice
@@ -723,5 +830,38 @@ lemma constEdgeIso_inv_app_zero [L.IsStrictSegal]
   simp
 
 end coslice
+
+section edge
+
+variable {K L C : SSet.{u}} {p : K ⟶ C}
+
+namespace coslice
+
+/-- The edge from `p k` to the cone point of a cocone `c` under a diagram `p : K ⟶ C`, for a vertex
+`k` of `K`. -/
+noncomputable def edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
+    C.Edge (p.app _ k) ((π p).app _ c) :=
+  join.coneEdgeEquiv _ _ ⟨join.map (const k) (𝟙 _) ≫ (objEquiv c).val, by
+    rw [join.inl_map_assoc, (objEquiv c).property, const_comp], by
+    rw [join.inr_map_assoc, Category.id_comp, π_app]
+    exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _)⟩
+
+@[simp]
+lemma edge_edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
+    (edge c k).edge = yonedaEquiv ((join.stdSimplexIso 0 0).inv ≫
+      join.map (const k) (𝟙 _) ≫ (objEquiv c).val) := by
+  rw [edge, join.coneEdgeEquiv_apply_edge]
+
+/-- The edges of a restricted cocone are edges of the cocone: restricting a cocone `c` along
+`i : L ⟶ K` and pushing it forward along `g` sends the edge at `i l` to the edge at `l`. -/
+lemma edge_map_app {D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
+    (c : (coslice p) _⦋0⦌) (l : L _⦋0⦌) :
+    (edge ((map i g h).app _ c) l).edge = g.app _ (edge c (i.app _ l)).edge := by
+  rw [edge_edge, edge_edge, objEquiv_map_app_coe, ← yonedaEquiv_comp, ← join.map_comp_assoc,
+    const_comp, Category.id_comp, Category.assoc, Category.assoc]
+
+end coslice
+
+end edge
 
 end SSet

@@ -194,10 +194,11 @@ private theorem exists_explicitRes2_eq (U : Subgroup (AbsoluteGaloisGroup E)) [U
     ∃ z : Br E,
       explicitRes2 (AbsoluteGaloisGroup E) (UnitsCoeff E) U ((unitsRepH2Equiv E).symm z) = y := by
   have hn : ((U.index : ℕ) : ℤ) ≠ 0 := Int.natCast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero
-  refine ⟨(invMap E).symm (DivisibleBy.div (subgroupInvMap E U hU y) (U.index : ℤ)), ?_⟩
+  obtain ⟨q, hq⟩ := IsDivisibleBy.exists_div (subgroupInvMap E U hU y) hn
+  refine ⟨(invMap E).symm q, ?_⟩
   refine (subgroupInvMap E U hU).injective ?_
   rw [subgroupInvMap_explicitRes2, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply,
-    ← natCast_zsmul, DivisibleBy.div_cancel _ hn]
+    ← natCast_zsmul, hq]
 
 /-- **The local invariant of an open subgroup of `G_E` is that of its image in `G_K`**: for an open
 subgroup `U ≤ G_E` with image `U'` under the embedding `G_E → G_K`, a class of `H²(U, (Eˢ)ˣ)`
@@ -222,8 +223,7 @@ theorem subgroupInvMap_explicitMap2_localFormationHomInv {U : Subgroup (Absolute
       (range_localFormationHom K E iota).le
   have hgrp : (ContinuousMonoidHom.subgroupSubtype U).comp
         (localFormationHomInv K E iota (le_refl (U.map (localFormationHom K E iota)))) =
-      ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm :
-        ↥iota.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup E).comp
+      ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm).toContinuousMonoidHom.comp
         (ContinuousMonoidHom.subgroupInclusion hle) := by
     ext u x
     simp [localFormationHomInv_apply_coe, galoisSubgroupEquiv_symm_apply,
@@ -242,8 +242,8 @@ theorem subgroupInvMap_explicitMap2_localFormationHomInv {U : Subgroup (Absolute
         (ContinuousMonoidHom.subgroupInclusion hle) (AddMonoidHom.id _) continuous_id
         (fun _ _ => rfl)).comp
         (explicitMap2 (AbsoluteGaloisGroup E) (UnitsCoeff E) iota.fieldRange.fixingSubgroup
-          (UnitsCoeff K) ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm :
-            ↥iota.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup E)
+          (UnitsCoeff K)
+              ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm).toContinuousMonoidHom
           (unitsCoeffMapSymm K E iota) continuous_of_discreteTopology
           (unitsCoeffMapSymm_smul K E iota)) := by
     rw [← explicitMap2_comp (G := AbsoluteGaloisGroup E) (M := UnitsCoeff E)

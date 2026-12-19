@@ -190,6 +190,15 @@ theorem stableCharacteristicExponent_im_of_ne_one {α : ℝ} (hα : α ≠ 1) (�
     Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_im, Complex.I_re, hsign]
   ring
 
+/-- At zero skewness the stable exponent is the real number `-|u| ^ α`, for every nonzero
+shape. -/
+theorem stableCharacteristicExponent_zero_skew {α : ℝ} (hα : α ≠ 0) (u : ℝ) :
+    stableCharacteristicExponent α 0 u = ((-|u| ^ α : ℝ) : ℂ) := by
+  apply Complex.ext
+  · simp [hα]
+  · rw [stableCharacteristicExponent_im_eq_mul]
+    simp
+
 /-- At shape two the exponent is the centered Gaussian exponent `-u²`, independently of
 skewness. -/
 @[simp]
@@ -229,8 +238,8 @@ theorem continuousAt_stableCharacteristicExponent_zero {α : ℝ} (hα : 0 < α)
     have hcont : ContinuousAt (fun u : ℝ ↦
         (-|u| : ℂ) - (((2 * β / π) * (u * log |u|) : ℝ) : ℂ) * Complex.I) 0 :=
       by
-        simpa only [ContinuousAt, Pi.mul_apply, Pi.neg_apply, Complex.ofReal_neg] using
-          continuous_abs.continuousAt.neg.ofReal.sub (((hc.mul hmul).ofReal).mul hI)
+        exact continuous_abs.continuousAt.ofReal.fun_neg.fun_sub
+          (((hc.fun_mul hmul).ofReal).fun_mul hI)
     apply hcont.congr_of_eventuallyEq
     apply Filter.Eventually.of_forall
     intro u
@@ -445,7 +454,7 @@ theorem stableCharacteristicExponent_add_location_eq_s1_one (β : ℝ) (s : ℝ�
   have hs0 : (s : ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hs
   by_cases ht : t = 0
   · simp [ht]
-  have hsnonneg : 0 ≤ (s : ℝ) := s.property
+  have hsnonneg : 0 ≤ (s : ℝ) := s.val_nonneg
   have hlog : log |(s : ℝ) * t| = log s + log |t| := by
     rw [abs_mul, abs_of_nonneg hsnonneg, Real.log_mul hs0 (abs_ne_zero.mpr ht)]
   rw [stableCharacteristicExponent_one β (s * t), stableS1Location_one β m]

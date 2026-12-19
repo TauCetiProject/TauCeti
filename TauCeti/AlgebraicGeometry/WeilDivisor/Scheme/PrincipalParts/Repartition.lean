@@ -200,7 +200,7 @@ lemma repartitionToPrincipalParts_principalPartsMul (hF : IsFunctionField k X.fu
   apply DFinsupp.ext
   intro x
   rw [principalPartsMul_app_apply, repartitionToPrincipalParts_apply,
-    repartitionToPrincipalParts_apply, principalPartMapOfMul_mk, coe_repartitionMul_apply,
+    repartitionToPrincipalParts_apply, principalPartMulEquiv_mk, coe_repartitionMul_apply,
     Pi.smul_apply, smul_eq_mul]
 
 /-- The kernel of the repartition-to-principal-parts map is the step of the repartition

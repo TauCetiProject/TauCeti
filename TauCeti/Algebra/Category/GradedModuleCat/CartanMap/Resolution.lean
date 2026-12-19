@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Matrix
+public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Resolving
 public import TauCeti.Algebra.Polynomial.Laurent.Units
 public import TauCeti.CategoryTheory.GrothendieckGroup.Laurent.Resolution
 
@@ -46,8 +47,6 @@ multiplies the determinant by a unit of `ℤ[q,q⁻¹]`.
   of a finite graded-projective resolution of a module to the class of that module.
 * `TauCeti.gradedCartanInverse_of_eq_foldAlternating`: the inverse sends the class of a finite
   graded module to the alternating class of any finite graded-projective resolution.
-* `TauCeti.gradedCartanMap_bijective`: the graded Cartan map is bijective when every finite
-  graded module has a finite graded-projective resolution.
 * `TauCeti.isUnit_det_gradedCartanMatrix_of_le_admitsFiniteResolution`: graded Cartan
   unimodularity, in any two bases indexed by the same finite type.
 * `TauCeti.exists_gradedCartanMatrix_det_eq_T_or_neg_T_of_le_admitsFiniteResolution`: the
@@ -72,23 +71,6 @@ universe uk uA
 
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A) [DirectSum.Decomposition 𝒜]
-
-omit [DirectSum.Decomposition 𝒜] in
-/-- A graded module admitting a finite resolution by finite graded projectives is itself finite.
-Each resolution step presents its target as a quotient of a finite graded module. -/
-theorem gradedAdmitsFiniteProjectiveResolution_le_finiteModules :
-    (gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution
-        (gradedFiniteProjectiveModules 𝒜) ≤ gradedFiniteModules 𝒜 := by
-  intro M hM
-  refine (gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution_induction
-    (gradedFiniteProjectiveModules 𝒜) gradedFiniteProjectiveModules_le_finiteModules
-    (fun {K Q X} hQ {i p zero} hconf _ => ?_) hM
-  rw [gradedModuleCanonicalExactStructure, GradedExactStructure.abelian_toExactStructure,
-    ExactStructure.abelian_conflation] at hconf
-  have : Module.Finite A Q := (gradedFiniteModules_iff.1
-    (gradedFiniteProjectiveModules_le_finiteModules Q hQ))
-  exact gradedFiniteModules_iff.2 <| Module.Finite.of_surjective p.hom
-    ((GradedModuleCat.epi_iff_surjective p).1 hconf.epi_g)
 
 instance : ObjectProperty.EssentiallySmall.{uA}
     ((gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution
@@ -315,7 +297,7 @@ theorem gradedCartanInverse_of_eq_foldAlternating
       r.foldAlternating fun Z hZ =>
         LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) ⟨Z, hZ⟩ := by
   rw [gradedCartanInverse, LinearMap.comp_apply, toGradedFiniteProjectiveResolution_of,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   exact gradedModuleResolutionEquiv_symm_of 𝒜 M (h M hM) r
 
 /-- If every finite graded module admits a finite graded-projective resolution, the graded Cartan
@@ -355,12 +337,6 @@ theorem gradedCartanInverse_gradedCartanMap
   (gradedCartanEquiv 𝒜 h).symm_apply_apply x
 
 include h in
-/-- The graded Cartan map is bijective whenever every finite graded module has a finite
-graded-projective resolution. -/
-theorem gradedCartanMap_bijective : Function.Bijective (gradedCartanMap 𝒜) :=
-  (gradedCartanEquiv 𝒜 h).bijective
-
-include h in
 /-- **Graded Cartan unimodularity**: if every finite graded module has a finite graded-projective
 resolution, the graded Cartan matrix in a projective basis and a module basis indexed by the same
 finite type has determinant a unit of `ℤ[q,q⁻¹]`. -/
@@ -374,7 +350,7 @@ theorem isUnit_det_gradedCartanMatrix_of_le_admitsFiniteResolution {I : Type*} [
   have hC : gradedCartanMatrix 𝒜 bP bM =
       LinearMap.toMatrix bP bM (gradedCartanEquiv 𝒜 h).toLinearMap :=
     Matrix.ext fun i j => by
-      rw [gradedCartanMatrix_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_coe,
+      rw [gradedCartanMatrix_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap,
         gradedCartanEquiv_apply]
   rw [hC]
   exact LinearEquiv.isUnit_det _ bP bM

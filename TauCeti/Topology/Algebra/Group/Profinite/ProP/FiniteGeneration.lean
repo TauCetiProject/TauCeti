@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.Generation
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Burnside
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.TopologicallyFinitelyGenerated
 
@@ -67,6 +67,16 @@ theorem IsTopologicallyFinitelyGenerated.exists_isTopCharacteristic_le_proPFratt
   obtain ⟨N, hN, hle⟩ :=
     hG.exists_isTopCharacteristic_le (U ⊓ ⟨proPFrattini p G, hG.isOpen_proPFrattini p⟩)
   exact ⟨N, hN, fun x hx ↦ (hle hx).2, fun x hx ↦ (hle hx).1⟩
+
+/-- Characteristic open normal subgroups inside the Frattini subgroup are cofinal among
+all open normal subgroups of a topologically finitely generated compact group. -/
+theorem IsTopologicallyFinitelyGenerated.exists_subtype_isTopCharacteristic_le_proPFrattini_le
+    (hG : IsTopologicallyFinitelyGenerated G) (p : ℕ) (M : OpenNormalSubgroup G) :
+    ∃ N : {N : OpenNormalSubgroup G //
+        IsTopCharacteristic G N ∧ (N : Subgroup G) ≤ proPFrattini p G},
+      N.val ≤ M := by
+  obtain ⟨N, hN, hΦ, hle⟩ := hG.exists_isTopCharacteristic_le_proPFrattini p M.toOpenSubgroup
+  exact ⟨⟨N, hN, hΦ⟩, fun _ hx ↦ hle hx⟩
 
 /-- The pro-`p` Frattini subgroup of an open subgroup `U` of a compact topologically finitely
 generated group is open in the ambient group: `U` is again topologically finitely generated and

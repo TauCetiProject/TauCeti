@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.PontryaginMeasure
 public import TauCeti.Topology.Algebra.PontryaginDual
 public import Mathlib.MeasureTheory.Group.Circle
+import TauCeti.Analysis.Fourier.Pontryagin.Uniqueness
 import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.MeasureTheory.Measure.Prokhorov
 
@@ -37,6 +38,11 @@ has total mass `φ 0`, and by the orthogonality of the characters `z ↦ zⁿ` i
 A weak cluster point of the `ν_N`, which exists by Prokhorov's theorem on the compact circle,
 has moments `φ n`.
 
+The representing measure is unique: a finite measure on the circle is determined by its moments
+(`MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq`). Carried to the dual of `ℤ`, the
+moments are the Fourier–Stieltjes transform, which is injective on finite measures on the Polish
+dual.
+
 ## Main declarations
 
 * `TauCeti.exists_isFiniteMeasure_integral_zpow_eq`: **Herglotz's theorem**, a positive-definite
@@ -46,6 +52,9 @@ has moments `φ n`.
 * `MeasureTheory.FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt`: the
   Fourier–Stieltjes transform of a measure carried from the circle to the dual of `ℤ` is its moment
   sequence.
+* `MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq`,
+  `MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq`: a finite measure on the circle is
+  determined by its moments, so the measure in Herglotz's theorem is unique.
 
 ## References
 
@@ -261,6 +270,44 @@ theorem
     integral_map (map_continuous circleEquivPontryaginDualInt).aemeasurable
       (PontryaginDual.continuous_coe_eval_const _).aestronglyMeasurable]
   simp
+
+/-- **Uniqueness in Herglotz's theorem.** Two finite measures on the circle with the same moments
+`∫ zⁿ dμ(z)`, `n : ℤ`, are equal. -/
+theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq {μ ν : Measure Circle}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ n : ℤ, ∫ z : Circle, (z : ℂ) ^ n ∂μ = ∫ z : Circle, (z : ℂ) ^ n ∂ν) : μ = ν := by
+  -- Carry both measures to the dual of `ℤ`, a Polish space since it is homeomorphic to the circle,
+  -- where their Fourier–Stieltjes transforms are their moment sequences.
+  borelize (PontryaginDual (Multiplicative ℤ))
+  have : PolishSpace (PontryaginDual (Multiplicative ℤ)) :=
+    circleEquivPontryaginDualInt.toHomeomorph.symm.isClosedEmbedding.polishSpace
+  have hmap : FiniteMeasure.map ⟨μ, ‹_›⟩ circleEquivPontryaginDualInt =
+      FiniteMeasure.map ⟨ν, ‹_›⟩ circleEquivPontryaginDualInt :=
+    FiniteMeasure.ext_of_forall_pontryaginMeasureTransform_eq fun n ↦
+      (FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt ⟨μ, ‹_›⟩
+        n).trans <| (h n).trans <|
+          (FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt ⟨ν, ‹_›⟩
+            n).symm
+  -- The pushforwards of `μ` and `ν` to the dual agree, and the pushforward is injective.
+  have hμν : μ.map circleEquivPontryaginDualInt = ν.map circleEquivPontryaginDualInt :=
+    (FiniteMeasure.toMeasure_map ⟨μ, ‹_›⟩ _).symm.trans <|
+      (congrArg FiniteMeasure.toMeasure hmap).trans (FiniteMeasure.toMeasure_map ⟨ν, ‹_›⟩ _)
+  apply MeasurableEquiv.map_measurableEquiv_injective
+    circleEquivPontryaginDualInt.toHomeomorph.toMeasurableEquiv
+  rwa [Homeomorph.toMeasurableEquiv_coe]
+
+/-- **Uniqueness in Herglotz's theorem.** Two finite measures on the circle with the same moments
+`∫ zⁿ dμ(z)`, `n : ℕ`, are equal: the moments of negative order are their complex conjugates. -/
+theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq {μ ν : Measure Circle}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ n : ℕ, ∫ z : Circle, (z : ℂ) ^ n ∂μ = ∫ z : Circle, (z : ℂ) ^ n ∂ν) : μ = ν := by
+  have hneg (σ : Measure Circle) (n : ℕ) :
+      ∫ z : Circle, (z : ℂ) ^ (-(n : ℤ)) ∂σ = conj (∫ z : Circle, (z : ℂ) ^ n ∂σ) := by
+    simp [← integral_conj, zpow_neg, ← inv_pow, ← Circle.coe_inv, Circle.coe_inv_eq_conj]
+  refine Measure.ext_of_forall_integral_circle_zpow_eq fun n ↦ ?_
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simpa using h n
+  · rw [hneg, hneg, h]
 
 end Pontryagin
 

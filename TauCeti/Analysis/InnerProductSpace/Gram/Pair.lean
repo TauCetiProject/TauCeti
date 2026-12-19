@@ -25,6 +25,14 @@ determinant `‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiate
 `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²` of a phase-space point `(q, p)`.  Replacing the pair by
 `(a q + b p, c q + d p)` multiplies it by `(a d - b c)²`
 (`TauCeti.sq_sub_inner_sq_smul_add_smul`), so changes with `a d - b c = ±1` preserve it.
+A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on
+linearly independent pairs
+(`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
+
+Over any `RCLike` scalar field `𝕜`, `(Matrix.gram 𝕜 ![u, v]).det` is the real number
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜` (`TauCeti.rclike_det_gram_fin_two`); its real
+part vanishes iff Cauchy–Schwarz is saturated (`TauCeti.re_det_gram_fin_two_eq_zero_iff`)
+(adapted from `naype888-cloud/nava-robertson-schrodinger`, `D1_CauchyGramInequality`).
 -/
 
 public section
@@ -64,6 +72,28 @@ end Matrix
 
 namespace TauCeti
 
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The Gram determinant of a pair in a real or complex inner-product space equals
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜`. -/
+theorem rclike_det_gram_fin_two (u v : E) :
+    (Matrix.gram 𝕜 ![u, v]).det = ((‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
+  have hvu : ⟪v, u⟫_𝕜 = (starRingEnd 𝕜) ⟪u, v⟫_𝕜 := (inner_conj_symm v u).symm
+  rw [Matrix.det_gram_fin_two, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, hvu,
+    RCLike.mul_conj]
+  push_cast
+  ring
+
+/-- Cauchy–Schwarz is saturated iff the real part of the pair Gram determinant vanishes. -/
+theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
+    RCLike.re (Matrix.gram 𝕜 ![u, v]).det = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
+  rw [rclike_det_gram_fin_two, RCLike.ofReal_re, sub_eq_zero, ← mul_pow]
+  exact (sq_eq_sq₀ (by positivity) (norm_nonneg _)).trans eq_comm
+
+end RCLike
+
 section Normed
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -79,6 +109,17 @@ theorem hasStrictFDerivAt_sq_sub_inner_sq (x : V × V) :
   have h12 := (hasStrictFDerivAt_fst (p := x)).inner ℝ (hasStrictFDerivAt_snd (p := x))
   refine ((h1.mul h2).sub (h12.pow 2)).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   simp [real_inner_comm]
+  ring
+
+/-- If a bilinear form is `c` times the inner product, then
+`(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on linearly independent vectors. -/
+theorem apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner
+    {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} {c : ℝ}
+    (hB : ∀ u w, B u w = c * ⟪u, w⟫_ℝ) {u v : V} (huv : LinearIndependent ℝ ![u, v]) :
+    (B u u * B v v - B u v ^ 2) / (Matrix.gram ℝ ![u, v]).det = c ^ 2 := by
+  have hdet := (Matrix.det_gram_ne_zero_iff_linearIndependent (𝕜 := ℝ)).2 huv
+  rw [Matrix.real_det_gram_fin_two] at hdet ⊢
+  rw [hB, hB, hB, div_eq_iff hdet]
   ring
 
 end Normed

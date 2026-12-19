@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.Index.Coatom
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Tactic.Group
@@ -52,6 +54,8 @@ This needs no compactness.
 * `Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact`: an open subgroup has finite index in every
   compact subgroup; `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact` is the same fact as a
   `Subgroup.IsFiniteRelIndex` statement.
+* `Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen`: a compact open subgroup is
+  commensurated by every element of the group.
 * `OpenSubgroup.finiteIndex_comap`: the preimage of an open subgroup of finite index under a
   continuous homomorphism has finite index.
 * `Subgroup.isOpen_normalCore`: the normal core of an open subgroup whose normalizer has finite
@@ -108,6 +112,20 @@ theorem Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact {G : Type*} [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {U U' : Subgroup G}
     (hU' : IsOpen (U' : Set G)) (hU : IsCompact (U : Set G)) : U'.IsFiniteRelIndex U :=
   ⟨relIndex_ne_zero_of_isOpen_of_isCompact hU' hU⟩
+
+open scoped Pointwise in
+/-- **A compact open subgroup is commensurated by every element.** Each conjugate `g U g⁻¹` is
+open, so it has finite index in the compact group `U`. -/
+theorem Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen {G : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {U : Subgroup G} (hc : IsCompact (U : Set G))
+    (ho : IsOpen (U : Set G)) : commensurator U = ⊤ := by
+  refine commensurator_eq_top_iff.mpr fun g ↦ isFiniteRelIndex_of_isOpen_of_isCompact ?_ hc
+  have : ((MulAut.conj g • U : Subgroup G) : Set G) = (fun x ↦ g⁻¹ * x * g) ⁻¹' U := by
+    ext x
+    rw [SetLike.mem_coe, Subgroup.mem_pointwise_smul_iff_inv_smul_mem]
+    simp [MulAut.inv_def]
+  rw [this]
+  exact ho.preimage (by fun_prop)
 
 /-- **The preimage of an open subgroup of finite index has finite index.** Mathlib's instance
 for `Subgroup.comap` does not fire on `OpenSubgroup.comap` directly, since instance search does not

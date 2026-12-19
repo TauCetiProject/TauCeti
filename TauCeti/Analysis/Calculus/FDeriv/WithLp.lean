@@ -9,15 +9,17 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import TauCeti.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Derivatives along coordinate slices of an `L^p` product
@@ -52,11 +54,14 @@ derivative of the graph parametrization `x ↦ (x, φ x)` of `φ : V → W` is t
   `v ↦ (0, dg v)` at every point.
 * `TauCeti.hasFDerivAt_mul_fst_snd`, `TauCeti.contDiff_mul_fst_snd`: a product
   `x ↦ A x.fst * B x.snd` of functions of the two coordinates of `WithLp p (𝕜 × 𝕜)` is
-  differentiable, with partial derivatives `A' B` and `A B'`, and is `Cⁿ` when `A` and `B` are.
+  differentiable, with partial derivatives `A' B` and `A B'`, and a product of `Cⁿ` scalar
+  functions of the two coordinates of `WithLp p (E × F)` is `Cⁿ`.
 * `TauCeti.gradient_eq_toLp`: on the Euclidean plane, a function differentiable at `x` with
   derivative `a • fst + b • snd` (partial derivatives `a` and `b`) has gradient `(a, b)`.
 * `DifferentiableAt.fderiv_withLp_snd`: the derivative of the second component of a map into
   the product is the second component of its derivative.
+* `WithLp.hasFDerivAt_inv_snd`: the derivative of the reciprocal `q ↦ q.snd⁻¹` of the last
+  coordinate of `WithLp p (F × 𝕜)`, away from `q.snd = 0`.
 * `HasFDerivWithinAt.normalGraphEmbedding`, `HasFDerivAt.normalGraphEmbedding`: the derivative
   of a graph parametrization is the graph of the derivative.
 * `DifferentiableAt.fderiv_normalGraphEmbedding`: the Fréchet derivative of a graph
@@ -179,6 +184,13 @@ theorem _root_.DifferentiableAt.fderiv_withLp_snd {g : G → WithLp p (F × E)} 
     fderiv 𝕜 (fun w ↦ (g w).snd) y = (WithLp.sndL p 𝕜 F E).comp (fderiv 𝕜 g y) :=
   ((WithLp.sndL p 𝕜 F E).hasFDerivAt.comp y hg.hasFDerivAt).fderiv
 
+/-- The derivative of the reciprocal `q ↦ q.snd⁻¹` of the last coordinate of `WithLp p (F × 𝕜)`,
+away from `q.snd = 0`. -/
+theorem _root_.WithLp.hasFDerivAt_inv_snd {x : WithLp p (F × 𝕜)} (hx : x.snd ≠ 0) :
+    HasFDerivAt (fun q : WithLp p (F × 𝕜) ↦ q.snd⁻¹) (-(x.snd ^ 2)⁻¹ • WithLp.sndL p 𝕜 F 𝕜) x := by
+  simpa only [Function.comp_def, WithLp.sndL_apply] using
+    (hasDerivAt_inv hx).comp_hasFDerivAt x (WithLp.sndL p 𝕜 F 𝕜).hasFDerivAt
+
 section Separated
 
 open scoped Gradient
@@ -197,11 +209,11 @@ theorem hasFDerivAt_mul_fst_snd {A B : 𝕜 → 𝕜} {A' B' : 𝕜} {x : WithLp
     smul_eq_mul]
   ring
 
-/-- A product `x ↦ A x.fst * B x.snd` of `Cⁿ` functions of the two coordinates of
-`WithLp p (𝕜 × 𝕜)` is `Cⁿ`. -/
-theorem contDiff_mul_fst_snd {n : WithTop ℕ∞} {A B : 𝕜 → 𝕜} (hA : ContDiff 𝕜 n A)
-    (hB : ContDiff 𝕜 n B) : ContDiff 𝕜 n (fun y : WithLp p (𝕜 × 𝕜) ↦ A y.fst * B y.snd) :=
-  (hA.comp (WithLp.fstL p 𝕜 𝕜 𝕜).contDiff).mul (hB.comp (WithLp.sndL p 𝕜 𝕜 𝕜).contDiff)
+/-- A product `x ↦ A x.fst * B x.snd` of `Cⁿ` scalar functions of the two coordinates of
+`WithLp p (E × F)` is `Cⁿ`. -/
+theorem contDiff_mul_fst_snd {n : WithTop ℕ∞} {A : E → 𝕜} {B : F → 𝕜} (hA : ContDiff 𝕜 n A)
+    (hB : ContDiff 𝕜 n B) : ContDiff 𝕜 n (fun y : WithLp p (E × F) ↦ A y.fst * B y.snd) :=
+  (hA.comp (WithLp.fstL p 𝕜 E F).contDiff).mul (hB.comp (WithLp.sndL p 𝕜 E F).contDiff)
 
 /-- On the Euclidean plane `WithLp 2 (ℝ × ℝ)`, a function differentiable at `x` with derivative
 `a • fst + b • snd` (partial derivatives `a` and `b`) has gradient `(a, b)` there. Partial

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 
 /-!
 # Abelian schemes over a field are abelian varieties
@@ -28,11 +29,19 @@ local rings is irreducible.
 * `AbelianScheme.toAbelianVariety`: an abelian scheme over `Spec K` as an abelian variety.
 * `AbelianScheme.equivAbelianVariety`: the two adapters are inverse bijections; both keep the
   underlying group scheme `toOver` and its group law.
+* `AbelianScheme.grpMk_toAbelianVariety_toOver` and
+  `AbelianVariety.grpMk_ofAbelianVariety_toOver`: the adapters preserve the bundled group objects,
+  including their units (the zero sections).
 * `AbelianScheme.ofAbelianVariety_baseChange`: the adapters commute with base change along a field
   extension.
 * `AbelianScheme.fieldEquivalence`: the adapters extend to an equivalence between the category of
   abelian schemes over `Spec K` and the category of abelian varieties over `K`; both categories
   have the homomorphisms of the underlying group schemes as morphisms.
+* `AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero`: the structure
+  morphism of an abelian variety is invertible exactly when its relative dimension at the closed
+  point of `Spec K` is zero.
+* `AbelianScheme.dim_toAbelianVariety_eq_zero_iff`: an abelian scheme over `Spec K` has dimension
+  zero as an abelian variety exactly when its relative dimension vanishes.
 
 ## References
 
@@ -106,6 +115,12 @@ lemma equivAbelianVariety_apply (A : AbelianScheme (Spec (.of K))) :
 @[simp]
 lemma equivAbelianVariety_symm_apply (A : AbelianVariety K) :
     equivAbelianVariety.symm A = ofAbelianVariety A :=
+  (rfl)
+
+/-- The adapter `toAbelianVariety` preserves the bundled group object, including its unit. -/
+@[simp]
+lemma grpMk_toAbelianVariety_toOver (A : AbelianScheme (Spec (.of K))) :
+    Grp.mk A.toAbelianVariety.toOver = Grp.mk A.toOver :=
   (rfl)
 
 /-- The adapter `ofAbelianVariety` commutes with base change along a field extension `L / K`. -/
@@ -226,6 +241,43 @@ lemma fieldEquivalence_inverse : fieldEquivalence.inverse = ofAbelianVarietyFunc
   (rfl)
 
 end
+
+end AbelianScheme
+
+namespace AbelianVariety
+
+variable {K : Type u} [Field K]
+
+/-- The adapter `AbelianScheme.ofAbelianVariety` preserves the bundled group object, including
+its unit. -/
+@[simp]
+lemma grpMk_ofAbelianVariety_toOver (A : AbelianVariety K) :
+    Grp.mk (AbelianScheme.ofAbelianVariety A).toOver = Grp.mk A.toOver :=
+  (rfl)
+
+/-- The structure morphism of an abelian variety `A` is an isomorphism exactly when the
+relative dimension of its associated abelian scheme at the closed point of `Spec K` is zero. -/
+lemma isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero (A : AbelianVariety K) :
+    IsIso A.toOver.hom ↔
+      (AbelianScheme.ofAbelianVariety A).relativeDimension (IsLocalRing.closedPoint K) = 0 := by
+  rw [← AbelianScheme.ofAbelianVariety_toOver A,
+    ← AbelianScheme.isIso_zeroSection_iff_isIso_hom, AbelianScheme.isIso_zeroSection_iff]
+  exact ⟨fun h ↦ h (IsLocalRing.closedPoint K), fun h s ↦
+    (Subsingleton.elim (IsLocalRing.closedPoint K) s) ▸ h⟩
+
+end AbelianVariety
+
+namespace AbelianScheme
+
+variable {K : Type u} [Field K]
+
+/-- An abelian scheme over a field has dimension zero as an abelian variety exactly when its
+relative dimension at the point of the base vanishes. -/
+theorem dim_toAbelianVariety_eq_zero_iff (A : AbelianScheme (Spec (.of K))) (x : Spec (.of K)) :
+    A.toAbelianVariety.dim = 0 ↔ A.relativeDimension x = 0 := by
+  rw [← AbelianVariety.isIso_toOver_hom_iff,
+    AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero,
+    ofAbelianVariety_toAbelianVariety, Subsingleton.elim x (IsLocalRing.closedPoint K)]
 
 end AbelianScheme
 

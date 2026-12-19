@@ -9,7 +9,7 @@ public import Mathlib.Geometry.RingedSpace.OpenImmersion
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 public import TauCeti.Topology.Category.TopCat.Opens
 
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Inclusions between restrictions of a presheafed space to nested opens
@@ -64,7 +64,7 @@ def restrictHomOfLE {V W : Opens X} (h : V ≤ W) :
     { app Q := X.presheaf.map (homOfLE (Opens.functor_obj_map_homOfLE_obj_le h Q.unop)).op
       naturality _ _ i := by
         exact (congrArg (· ≫ _) (X.restrict_presheaf_map W.isOpenEmbedding i)).trans <|
-          (TopCat.Presheaf.map_comp_eq_map_comp X.presheaf _ _ _ _).trans <|
+          (Functor.map_comp_map_eq_map_comp_map X.presheaf _ _ _ _).trans <|
             congrArg (_ ≫ ·) (X.restrict_presheaf_map V.isOpenEmbedding _).symm }
 
 /-- The inclusion `X|_V ⟶ X|_W` followed by the inclusion `X|_W ⟶ X` is the inclusion
@@ -82,7 +82,7 @@ theorem restrictHomOfLE_ofRestrict {V W : Opens X} (h : V ≤ W) :
     ofRestrict_c_app, ofRestrict_c_app, restrictHomOfLE_c_app]
   refine (congrArg₂ (· ≫ ·) (X.presheaf.map_comp _ _).symm
     (X.restrict_presheaf_map V.isOpenEmbedding _)).trans ?_
-  exact TopCat.Presheaf.map_comp_map_eq X.presheaf _ _ _
+  exact Functor.map_comp_map_eq X.presheaf _ _ _
 
 /-- The inclusion of a restriction into itself is the identity. -/
 @[simp]
@@ -181,7 +181,7 @@ is the presheaf restriction `Γ(X, W) ⟶ Γ(X, V)` followed by `restrictTopSect
       X.presheaf.map (homOfLE h).op ≫ (X.restrictTopSectionsIso V).hom := by
   rw [Hom.appLE_def, ofRestrict_c_app, restrictTopSectionsIso_hom]
   exact (congrArg (_ ≫ ·) (X.restrict_presheaf_map V.isOpenEmbedding (homOfLE hle).op)).trans
-    (TopCat.Presheaf.map_comp_eq_map_comp X.presheaf _ _ _ _)
+    (Functor.map_comp_map_eq_map_comp_map X.presheaf _ _ _ _)
 
 /-- Restricting a section over `U` along `X|_U ⟶ X` and then to `⊤` on `X|_U` is
 `restrictTopSectionsIso`. -/
@@ -198,7 +198,7 @@ is the presheaf restriction `Γ(X, W) ⟶ Γ(X, V)` followed by `restrictTopSect
         X.presheaf.obj (op ⊤) ⟶ (X.restrict U.isOpenEmbedding).presheaf.obj (op ⊤)) =
       X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op ≫ (X.restrictTopSectionsIso U).hom := by
   rw [ofRestrict_c_app, restrictTopSectionsIso_hom]
-  exact (TopCat.Presheaf.map_comp_map_eq X.presheaf (homOfLE (le_top : U ≤ ⊤)).op
+  exact (Functor.map_comp_map_eq X.presheaf (homOfLE (le_top : U ≤ ⊤)).op
     (eqToHom (congrArg op U.isOpenEmbedding_obj_top.symm)) _).symm
 
 /-- Under `restrictTopSectionsIso`, the global-section map of `X|_V ⟶ X|_W` is the presheaf
@@ -208,7 +208,7 @@ theorem restrictTopSectionsIso_hom_restrictHomOfLE_c_app_top {V W : Opens X} (h 
     (X.restrictTopSectionsIso W).hom ≫ (X.restrictHomOfLE h).c.app (op ⊤) =
       X.presheaf.map (homOfLE h).op ≫ (X.restrictTopSectionsIso V).hom := by
   rw [restrictTopSectionsIso_hom, restrictHomOfLE_c_app]
-  exact TopCat.Presheaf.map_comp_eq_map_comp X.presheaf _ _ _ _
+  exact Functor.map_comp_map_eq_map_comp_map X.presheaf _ _ _ _
 
 /-- For `k : Z ⟶ X|_U` and opens `U ≤ W`, restricting a section over `W` along
 `k ≫ X.ofRestrict U` and then to `⊤` on `Z` factors as

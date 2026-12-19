@@ -59,7 +59,7 @@ theorem isIsotropic_typeD4 :
 theorem isLagrangian_typeD4 :
     ((typeD4QuaternaryQuadraticModule hF).coordinatePower (Fin 6)).IsLagrangian
       (code ω).toAddSubgroup := by
-  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq _ (isIsotropic_typeD4 hF hω)
+  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq (isIsotropic_typeD4 hF hω)
     ((isNondegenerate_typeD4QuaternaryQuadraticModule hF).coordinatePower (Fin 6))
   have hcard : Nat.card (code ω).toAddSubgroup = Nat.card F ^ 3 := natCard_code ω
   rw [hcard, Nat.card_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin, hF]

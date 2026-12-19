@@ -184,8 +184,7 @@ private theorem tangentToPointDerivation_surjective_model
   rw [mvfderiv, mfderiv_eq_fderiv]
   -- Hadamard's lemma factors `f - f(x)` through the coordinate functions, with smooth factors,
   -- so this identity lives in the algebra on which the derivation acts.
-  obtain ⟨a, hax, ha⟩ := ContMDiffMap.exists_hadamard_coords f' x b
-  have hfactor := TauCeti.sub_algebraMap_eq_sum_mul_sub_algebraMap x f' a c (by simpa [c] using ha)
+  obtain ⟨a, hax, hfactor⟩ := f'.exists_sub_algebraMap_eq_sum_mul_sub_algebraMap x b
   -- `D`'s domain is a type synonym for `C^∞⟮…⟯`, so the sum below lives *syntactically* in the
   -- unpointed type and `rw` cannot use `map_sum` as stated; this restatement supplies the
   -- matching form, and holds by definitional unfolding alone.

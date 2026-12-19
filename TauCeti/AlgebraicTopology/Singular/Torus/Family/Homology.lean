@@ -91,7 +91,7 @@ theorem torusFamilyHomologyMarking_apply (n : ℕ)
       ((LinearEquiv.ofInjective (P y) (hinj y)).symm.exteriorPower n)
         ((LinearMap.range (P y)).orbitRelQuotientHomologyEquiv n
           (ContinuousMap.singularHomologyMap ℤ n
-            ((torusFamilyFiberHomeomorph P y hcont).symm : C(_, _)) c)) := by
+            ((torusFamilyFiberHomeomorph P y hcont).symm).toContinuousMap c)) := by
   rw [torusFamilyHomologyMarking, LinearEquiv.trans_apply]
   refine congrArg _ ((LinearEquiv.trans_apply c).trans (congrArg _ ?_))
   exact congrArg (fun f ↦ ModuleCat.Hom.hom f c)
@@ -103,7 +103,7 @@ maps to `Hₙ(E / range (P y); ℤ)`, and carries the class into the fiber by
 `TauCeti.torusFamilyFiberHomeomorph`. -/
 theorem torusFamilyHomologyMarking_symm_apply (n : ℕ) (w : ⋀[ℤ]^n Λ) :
     (torusFamilyHomologyMarking P hcont hinj y n).symm w =
-      ContinuousMap.singularHomologyMap ℤ n (torusFamilyFiberHomeomorph P y hcont : C(_, _))
+      ContinuousMap.singularHomologyMap ℤ n (torusFamilyFiberHomeomorph P y hcont).toContinuousMap
         (((LinearMap.range (P y)).orbitRelQuotientHomologyEquiv n).symm
           (((LinearEquiv.ofInjective (P y) (hinj y)).exteriorPower n) w)) := by
   rw [torusFamilyHomologyMarking, LinearEquiv.symm_trans_apply, LinearEquiv.exteriorPower_symm,
@@ -122,7 +122,7 @@ theorem torusFamilyHomologyMarking_singularHomologyMap (n : ℕ)
     ((LinearEquiv.ofInjective (P y) (hinj y)).exteriorPower n)
         (torusFamilyHomologyMarking P hcont hinj y n
           (ContinuousMap.singularHomologyMap ℤ n
-            (torusFamilyFiberHomeomorph P y hcont : C(_, _)) c)) =
+            (torusFamilyFiberHomeomorph P y hcont).toContinuousMap c)) =
       (LinearMap.range (P y)).orbitRelQuotientHomologyEquiv n c := by
   let _ := periodAddAction P
   rw [torusFamilyHomologyMarking_apply, ← LinearEquiv.exteriorPower_symm,
@@ -142,7 +142,7 @@ theorem oneEquiv_torusFamilyHomologyMarking
   let _ := periodAddAction P
   let e_symm : C({z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y},
       AddAction.orbitRel.Quotient (LinearMap.range (P y)) E) :=
-    (torusFamilyFiberHomeomorph P y hcont).symm
+    (torusFamilyFiberHomeomorph P y hcont).symm.toContinuousMap
   set d := ContinuousMap.singularHomologyMap ℤ 1 e_symm c
   have hnat :
       (exteriorPower.oneEquiv ℤ Λ).toLinearMap ∘ₗ
@@ -153,7 +153,7 @@ theorem oneEquiv_torusFamilyHomologyMarking
     exact exteriorPower.oneEquiv_naturality _
   have happ := LinearMap.congr_fun hnat
     ((LinearMap.range (P y)).orbitRelQuotientHomologyEquiv 1 d)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at happ
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at happ
   rw [torusFamilyHomologyMarking_apply, torusFamilyMarking_apply, happ]
   exact congrArg _ (Subtype.ext
     (Submodule.coe_oneEquiv_orbitRelQuotientHomologyEquiv (LinearMap.range (P y)) d))
@@ -198,10 +198,10 @@ theorem torusFamilyHomologyMarking_map {Y₀ Y₁ E₀ E₁ : Type}
     exact ⟨α l, (hP l).symm⟩
   let e₀s : C({z : AddAction.orbitRel.Quotient Λ₀ (Y₀ × E₀) | torusFamilyProjection P₀ z = y₀},
       AddAction.orbitRel.Quotient (LinearMap.range (P₀ y₀)) E₀) :=
-    (torusFamilyFiberHomeomorph P₀ y₀ hcont₀).symm
+    (torusFamilyFiberHomeomorph P₀ y₀ hcont₀).symm.toContinuousMap
   let e₁s : C({z : AddAction.orbitRel.Quotient Λ₁ (Y₁ × E₁) | torusFamilyProjection P₁ z = y₁},
       AddAction.orbitRel.Quotient (LinearMap.range (P₁ y₁)) E₁) :=
-    (torusFamilyFiberHomeomorph P₁ y₁ hcont₁).symm
+    (torusFamilyFiberHomeomorph P₁ y₁ hcont₁).symm.toContinuousMap
   have hcomp : e₁s.comp g =
       (ContinuousMap.mk
         ((LinearMap.range (P₀ y₀)).orbitRelQuotientMap (LinearMap.range (P₁ y₁)) φ hφL)
@@ -211,7 +211,7 @@ theorem torusFamilyHomologyMarking_map {Y₀ Y₁ E₀ E₁ : Type}
     obtain ⟨w, rfl⟩ := (torusFamilyFiberHomeomorph P₀ y₀ hcont₀).surjective x
     induction w using Quotient.inductionOn with | h v =>
     simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, e₀s, e₁s,
-      Homeomorph.symm_apply_apply, Submodule.orbitRelQuotientMap_mk]
+      Homeomorph.coe_toContinuousMap, Homeomorph.symm_apply_apply, Submodule.orbitRelQuotientMap_mk]
     refine (Homeomorph.symm_apply_eq (torusFamilyFiberHomeomorph P₁ y₁ hcont₁)).mpr ?_
     apply Subtype.ext
     rw [torusFamilyFiberHomeomorph_mk, coe_torusFamilyFiberHomeomorph, torusFamilyFiberMap_mk]
@@ -240,7 +240,7 @@ theorem torusFamilyHomologyMarking_map {Y₀ Y₁ E₀ E₁ : Type}
   have happ := LinearMap.congr_fun hexterior
     ((LinearMap.range (P₀ y₀)).orbitRelQuotientHomologyEquiv n
       (ContinuousMap.singularHomologyMap ℤ n e₀s c))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at happ
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at happ
   rw [torusFamilyHomologyMarking_apply, torusFamilyHomologyMarking_apply, hhom, happ]
 
 /-- **An affine map of torus fibers is homotopic to its linear part.** If a continuous map `g`

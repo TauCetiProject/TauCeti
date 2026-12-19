@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.MulAction
+import TauCeti.Algebra.GroupAction.Equiv
 
 /-!
 # Forcing the discrete topology on a module
@@ -14,7 +15,7 @@ Galois cohomology takes its coefficients in a *discrete* module on which a profi
 with open point stabilizers. Many coefficient modules come with no topology of their own, and some
 come with a different one that must not be used (the units of an algebraic closure of a `p`-adic
 field carry the `p`-adic topology). This file supplies the wrapper that imposes the discrete
-topology on a bare abelian group `M`:
+topology on a bare additive group `M`:
 
 ```text
 TauCeti.ForcedDiscrete M := M,   with the topology ⊥.
@@ -43,6 +44,7 @@ itself) is a type synonym of `ForcedDiscrete M` carrying that action.
 
 * `TauCeti.ForcedDiscrete`: `M` with the discrete topology imposed.
 * `TauCeti.ForcedDiscrete.addEquiv`: the identification `M ≃+ ForcedDiscrete M`.
+* `TauCeti.ForcedDiscrete.addEquivSymmHom`: its equivariant inverse, for transporting invariants.
 
 ## Main results
 
@@ -64,7 +66,7 @@ namespace TauCeti
 
 universe u
 
-/-- **A bare abelian group `M` with the discrete topology imposed.** It is a type synonym for `M`,
+/-- **A type `M` with the discrete topology imposed.** It is a type synonym for `M`,
 so the topology `⊥` lives on it and no topology on `M` itself is ever used. -/
 @[expose] def ForcedDiscrete (M : Type u) : Type u := M
 
@@ -76,9 +78,11 @@ instance : TopologicalSpace (ForcedDiscrete M) := ⊥
 
 instance : DiscreteTopology (ForcedDiscrete M) := ⟨rfl⟩
 
-variable [AddCommGroup M]
+instance [AddGroup M] : AddGroup (ForcedDiscrete M) := inferInstanceAs (AddGroup M)
 
-instance : AddCommGroup (ForcedDiscrete M) := inferInstanceAs (AddCommGroup M)
+instance [AddCommGroup M] : AddCommGroup (ForcedDiscrete M) := inferInstanceAs (AddCommGroup M)
+
+variable [AddGroup M]
 
 /-- The identification of `M` with `ForcedDiscrete M`. -/
 @[expose] def addEquiv : M ≃+ ForcedDiscrete M := AddEquiv.refl M
@@ -94,6 +98,16 @@ variable {M} in
 @[simp]
 theorem smul_addEquiv (g : G) (x : M) : g • addEquiv M x = addEquiv M (g • x) :=
   (rfl)
+
+/-- The inverse of `addEquiv` as an equivariant additive homomorphism. -/
+def addEquivSymmHom : ForcedDiscrete M →+[G] M where
+  toAddMonoidHom := (addEquiv M).symm.toAddMonoidHom
+  map_smul' := (addEquiv M).symm_map_smul_of_map_smul fun g x ↦ (smul_addEquiv g x).symm
+
+/-- The equivariant inverse acts by the inverse of `addEquiv`. -/
+@[simp]
+theorem addEquivSymmHom_apply (x : ForcedDiscrete M) :
+    addEquivSymmHom (G := G) M x = (addEquiv M).symm x := (rfl)
 
 end Monoid
 

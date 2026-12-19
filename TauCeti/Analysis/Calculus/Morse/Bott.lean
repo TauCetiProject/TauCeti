@@ -331,32 +331,9 @@ theorem exists_morseBott_chart_of_contDiffOn (hW : W ∈ 𝓝 (a, 0))
   have hC2a : ContDiffAt ℝ 2 f (a, 0) := hC2.self_of_nhds
   have hC2b : ∀ᶠ b in 𝓝 a, ContDiffAt ℝ 2 f (b, 0) :=
     (continuous_id.prodMk continuous_const).continuousAt.eventually hC2
-  -- The vertical Hessian is invertible at `a`, hence at every base point near `a`: it is the
-  -- restriction of the Hessian, which is continuous, and invertible maps form an open set.
+  -- The vertical Hessian is invertible at `a`, hence at every base point near `a`.
   have hHa := isInvertible_fderiv_fderiv_slice_right_of_ker_le hC2a hcrit hker
-  have hHb : ∀ᶠ b in 𝓝 a, (fderiv ℝ (fderiv ℝ (fun v ↦ f (b, v))) 0).IsInvertible := by
-    -- Restriction of a bilinear form on `P × F` to the fibre directions.
-    let K : (P × F →L[ℝ] ℝ) →L[ℝ] F →L[ℝ] ℝ :=
-      (ContinuousLinearMap.compL ℝ F (P × F) ℝ).flip (ContinuousLinearMap.inr ℝ P F)
-    let D : P → F →L[ℝ] F →L[ℝ] ℝ := fun b ↦
-      K.comp ((fderiv ℝ (fderiv ℝ f) (b, 0)).comp (ContinuousLinearMap.inr ℝ P F))
-    have hD : ∀ᶠ b in 𝓝 a, D b = fderiv ℝ (fderiv ℝ (fun v ↦ f (b, v))) 0 := by
-      filter_upwards [hC2b] with b hb
-      ext v w
-      exact (fderiv_fderiv_slice_right_apply hb v w).symm
-    have hcont : ContinuousAt D a := by
-      have hpair : ContinuousAt (fun b : P ↦ (b, (0 : F))) a :=
-        continuousAt_id.prodMk continuousAt_const
-      have h := ContinuousAt.comp (g := fderiv ℝ (fderiv ℝ f)) (f := fun b : P ↦ (b, (0 : F)))
-        (x := a) ((hC2a.fderiv_right (m := 1) (by norm_num)).fderiv_right (m := 0)
-          (by norm_num)).continuousAt hpair
-      exact continuousAt_const.clm_comp (h.clm_comp continuousAt_const)
-    have hopen : ∀ᶠ b in 𝓝 a, (D b).IsInvertible := by
-      rw [← hD.self_of_nhds] at hHa
-      obtain ⟨e, he⟩ := hHa
-      exact hcont.eventually ((ContinuousLinearEquiv.isOpen).mem_nhds ⟨e, he⟩)
-    filter_upwards [hD, hopen] with b hb hb'
-    rwa [← hb]
+  have hHb := eventually_isInvertible_fderiv_fderiv_slice_right hC2a hHa
   -- The vertical critical points of the fibre restrictions.
   have hcrit' : ∀ᶠ b in 𝓝 a, fderiv ℝ (fun v ↦ f (b, v)) 0 = 0 := by
     filter_upwards [hcrit, hC2b] with b hb hb2

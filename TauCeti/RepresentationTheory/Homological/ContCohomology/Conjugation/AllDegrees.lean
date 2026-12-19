@@ -209,7 +209,7 @@ theorem conjMap_eq_conjNormalMap [V.Normal] (g : G)
     conjMap V V M g hV n = conjNormalMap V M g n := by
   rw [conjMap_def, conjNormalMap_def]
   have hφ : conjHom V V g hV =
-      ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V) :=
+      ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V) :=
     ContinuousMonoidHom.ext fun v => Subtype.ext (by simp)
   -- Both coefficient maps are the action of `g` on `M`.
   exact map_congr_of_hom_apply hφ _ _

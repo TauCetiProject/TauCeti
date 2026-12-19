@@ -9,15 +9,19 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 public import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
-import TauCeti.Analysis.PDE.HeatKernel.Bounds
+import TauCeti.Analysis.PDE.HeatKernel.Derivatives
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.MeasureTheory.Measure.Mixture.Basic
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 
 /-!
 # The density and score of a law observed through Gaussian noise
@@ -47,7 +51,13 @@ denoising score matching, which express it as a conditional expectation of the n
 
 * `TauCeti.Probability.bind_multivariateGaussian_eq_withDensity_smoothedDensity`: mixing the
   Gaussian laws `N(c • x, s² • 1)` over `x ∼ μ₀` gives Lebesgue measure weighted by `p`.
+* `TauCeti.Probability.bind_gaussianKernel_eq_withDensity_smoothedDensity`: the same density for
+  binding with the Gaussian observation kernel.
+* `TauCeti.Probability.conv_multivariateGaussian_eq_withDensity_smoothedDensity`: for `c = 1`,
+  the convolution `μ₀ ∗ N(0, s² • 1)` is Lebesgue measure weighted by `p`.
 * `TauCeti.Probability.hasLaw_smoothedDensity`: `Y = c • X + s • Z` has density `p`.
+* `TauCeti.Probability.smoothedDensity_map_smul` and `TauCeti.Probability.smoothedDensity_mul_mul`:
+  scaling `X` changes the signal level, and scaling `Y` rescales `p` as a density.
 * `TauCeti.Probability.smoothedDensity_pos` and `TauCeti.Probability.contDiff_smoothedDensity`:
   `p` is positive and `C^∞`.
 * `TauCeti.Probability.iteratedFDeriv_smoothedDensity`: every derivative of `p` is taken under
@@ -56,11 +66,23 @@ denoising score matching, which express it as a conditional expectation of the n
   `TauCeti.Probability.laplacian_smoothedDensity`: the derivative and Laplacian of `p` are the
   mixtures of the heat-kernel derivative and Laplacian.
 * `TauCeti.Probability.hasGradientAt_smoothedDensity`: the gradient formula for `p`.
+* `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
+  its Laplacian when the noise level stays in a window away from zero.
+* `Measurable.smoothedDensity`: `p` is jointly measurable in the signal level, the noise level
+  and the observation.
+* `TauCeti.Probability.measurable_noisyScore`: the score is measurable.
 * `TauCeti.Probability.noisyScore_eq_inv_smul_gradient` and
   `TauCeti.Probability.noisyScore_eq_integral`: the score is `∇p / p`, explicitly
   `-(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`.
 * `TauCeti.Probability.smoothedDensity_dirac` and `TauCeti.Probability.noisyScore_dirac`: for a
   point mass `μ₀ = δ_{x₀}`, `p = φ_{s²}(· - c • x₀)` and the score is `-(y - c • x₀) / s²`.
+* `TauCeti.Probability.smoothedDensity_multivariateGaussian` and
+  `TauCeti.Probability.noisyScore_multivariateGaussian`: for `μ₀ = N(m, S)`, `p` is the density of
+  `N(c • m, c² S + s² • 1)` and the score is `-(c² S + s² • 1)⁻¹ (y - c • m)`.
+* `TauCeti.Probability.integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg` and
+  `TauCeti.Probability.smoothedDensity_smul_dirac_add_dirac_neg`: for the symmetric two-point
+  measure `a • (δ_{x₀} + δ_{-x₀})`, Gaussian-weighted integrals and the smoothed density in closed
+  form.
 
 ## References
 
@@ -72,8 +94,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Real InnerProductSpace Laplacian
-open scoped ENNReal
+open MeasureTheory ProbabilityTheory Real InnerProductSpace Laplacian TauCeti
+open scoped ENNReal Gradient
 
 namespace TauCeti.Probability
 
@@ -100,6 +122,45 @@ theorem smoothedDensity_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : �
     smoothedDensity μ₀ c s y = ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) ∂μ₀ :=
   (rfl)
 
+/-- On the zero-dimensional Euclidean space, the smoothed density is the real mass of the
+data measure. -/
+@[simp]
+theorem smoothedDensity_of_isEmpty [IsEmpty ι]
+    (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c s y = μ₀.real Set.univ := by
+  simp only [smoothedDensity_apply, multivariateGaussianPDFReal_of_isEmpty, integral_const,
+    smul_eq_mul, mul_one]
+
+/-- At noise level `0`, the Gaussian weight is constant, so the smoothed density is the
+real mass times the zero-covariance Gaussian weight at the origin. -/
+@[simp]
+theorem smoothedDensity_zero_noise
+    (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ)
+    (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c 0 y =
+    μ₀.real Set.univ * multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) 0 0 := by
+  have hcov : (0 : Matrix ι ι ℝ) = (0 : ℝ) • 1 := (zero_smul _ _).symm
+  rw [hcov, smoothedDensity_apply, ← smul_eq_mul, ← integral_const]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [multivariateGaussianPDFReal_smul, inv_zero, zero_pow (by decide : 2 ≠ 0),
+    zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
+
+/-- A data measure of infinite mass concentrated in a ball has zero totalized
+`smoothedDensity`. -/
+theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
+    (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (hμ : ¬ IsFiniteMeasure μ₀)
+    (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c s y = 0 := by
+  by_cases hs : s = 0
+  · have hmass : μ₀.real Set.univ = 0 := by
+      rw [Measure.real, not_isFiniteMeasure_iff.mp hμ, ENNReal.toReal_top]
+    rw [hs, smoothedDensity_zero_noise, hmass, zero_mul]
+  rw [smoothedDensity_apply]
+  refine integral_undef fun hi ↦ hμ ?_
+  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_of_norm_le
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos c R 0 y
+  apply (integrable_const_iff_isFiniteMeasure hε.ne').mp
+  exact hi.mono' aestronglyMeasurable_const
+    (hR.mono fun x hx ↦ (Real.norm_of_nonneg hε.le).symm ▸ hle x hx)
+
 /-- The defining formula of the score. -/
 theorem noisyScore_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (y : EuclideanSpace ℝ ι) :
     noisyScore μ₀ c s y = gradient (fun y ↦ Real.log (smoothedDensity μ₀ c s y)) y :=
@@ -123,6 +184,26 @@ theorem smoothedDensity_nonneg (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : 
     (y : EuclideanSpace ℝ ι) : 0 ≤ smoothedDensity μ₀ c s y :=
   integral_nonneg fun _ ↦ multivariateGaussianPDFReal_nonneg _ _ _
 
+/-- The smoothed density is jointly measurable in the signal level, the noise level and the
+observation, for every s-finite data measure: `a ↦ p(a)` is measurable for measurable families
+`c a`, `s a` and `y a`, with `p(a) = smoothedDensity μ₀ (c a) (s a) (y a)`. -/
+@[fun_prop]
+theorem _root_.Measurable.smoothedDensity [SFinite μ₀] {α : Type*} [MeasurableSpace α]
+    {c s : α → ℝ} {y : α → EuclideanSpace ℝ ι} (hc : Measurable c) (hs : Measurable s)
+    (hy : Measurable y) : Measurable fun a ↦ smoothedDensity μ₀ (c a) (s a) (y a) := by
+  simp_rw [smoothedDensity_apply]
+  have h : Measurable fun q : α × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (s q.1 ^ 2 • 1) (y q.1 - c q.1 • q.2) :=
+    (EuclideanSpace.measurable_multivariateGaussianPDFReal_smul 0 1).comp
+      (f := fun q : α × EuclideanSpace ℝ ι ↦ (s q.1 ^ 2, y q.1 - c q.1 • q.2)) (by fun_prop)
+  exact (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+
+/-- The smoothed density is measurable, for every `s`. -/
+@[fun_prop]
+theorem measurable_smoothedDensity (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c s : ℝ) :
+    Measurable (smoothedDensity μ₀ c s) :=
+  measurable_const.smoothedDensity measurable_const measurable_id
+
 /-- The smoothed density of a nonzero finite measure is positive. -/
 theorem smoothedDensity_pos [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
     (y : EuclideanSpace ℝ ι) : 0 < smoothedDensity μ₀ c s y := by
@@ -139,20 +220,71 @@ theorem bind_multivariateGaussian_eq_withDensity_smoothedDensity [IsFiniteMeasur
     μ₀.bind (fun x ↦ multivariateGaussian (c • x) (s ^ 2 • 1)) =
       volume.withDensity fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c s y) := by
   have hs2 : 0 < s ^ 2 := by positivity
-  have hdens (x : EuclideanSpace ℝ ι) : multivariateGaussian (c • x) (s ^ 2 • 1) =
-      volume.withDensity fun y ↦
-        ENNReal.ofReal (multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x)) := by
-    rw [multivariateGaussian_smul_one_eq_withDensity_heatKernel hs2,
-      multivariateGaussianPDFReal_zero_smul_one hs2]
-  simp_rw [hdens]
-  rw [Measure.bind_withDensity μ₀ volume
-    ((measurable_multivariateGaussianPDFReal _ _).comp (by fun_prop)).ennreal_ofReal.aemeasurable]
+  simp_rw [multivariateGaussian_smul_one_eq_withDensity_sub hs2]
+  rw [Measure.bind_withDensity μ₀ volume (by fun_prop)]
   congr 1
   funext y
   rw [smoothedDensity_apply, multivariateGaussianPDFReal_zero_smul_one hs2,
     ofReal_integral_eq_lintegral_ofReal
       (integrable_heatKernel_comp (by positivity) (by fun_prop))
       (.of_forall fun x ↦ (heatKernel_pos (by positivity : 0 < s ^ 2 / 2) _).le)]
+
+/-- The law of the data at a level `(c, s)` with `s ≠ 0` has Lebesgue density
+`smoothedDensity μ₀ c s`. -/
+theorem bind_gaussianKernel_eq_withDensity_smoothedDensity
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀] {c s : ℝ} (hs : s ≠ 0) :
+    μ₀.bind (gaussianKernel c (s ^ 2)) =
+      volume.withDensity fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c s y) := by
+  have h : (gaussianKernel c (s ^ 2) :
+      EuclideanSpace ℝ ι → Measure (EuclideanSpace ℝ ι)) =
+      fun x ↦ multivariateGaussian (c • x) (s ^ 2 • 1) := by
+    funext x
+    exact gaussianKernel_apply c (s ^ 2) x
+  rw [h, bind_multivariateGaussian_eq_withDensity_smoothedDensity hs]
+
+/-- **Gaussian smoothing as a convolution.** For a finite measure `μ₀` and `s ≠ 0`, the
+convolution `μ₀ ∗ N(0, s² • 1)`, which is the law of `X + s • Z`, is Lebesgue measure weighted by
+the smoothed density `smoothedDensity μ₀ 1 s`. -/
+theorem conv_multivariateGaussian_eq_withDensity_smoothedDensity [IsFiniteMeasure μ₀]
+    (hs : s ≠ 0) :
+    μ₀ ∗ multivariateGaussian 0 (s ^ 2 • 1) =
+      volume.withDensity fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ 1 s y) := by
+  have htrans (x : EuclideanSpace ℝ ι) :
+      (multivariateGaussian 0 (s ^ 2 • 1)).map (x + ·) =
+        multivariateGaussian ((1 : ℝ) • x) (s ^ 2 • 1) := by
+    simpa using map_add_smul_multivariateGaussian 0 (Matrix.PosSemidef.one.smul (sq_nonneg s)) x 1
+  rw [← bind_multivariateGaussian_eq_withDensity_smoothedDensity hs, ← funext htrans,
+    Measure.bind_map_add_eq_conv _ _ (f := fun x ↦ x) measurable_id', Measure.map_id']
+
+/-- Smoothing the image of `μ₀` under `x ↦ a • x` at signal level `c` is smoothing `μ₀` at signal
+level `c * a`: both are densities of `c • (a • X) + s • Z`. -/
+@[simp]
+theorem smoothedDensity_map_smul (μ₀ : Measure (EuclideanSpace ℝ ι)) (a c s : ℝ) :
+    smoothedDensity (μ₀.map (a • ·)) c s = smoothedDensity μ₀ (c * a) s := by
+  funext y
+  rw [smoothedDensity_apply, smoothedDensity_apply, integral_map (by fun_prop)
+    (by fun_prop : Measurable fun x ↦
+      multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x)).aestronglyMeasurable]
+  simp_rw [smul_smul]
+
+/-- **Scaling the observation.** Multiplying the signal level and the noise level by `a ≠ 0`
+turns the density of `Y = c • X + s • Z` into the density of `a • Y`:
+`p_{a c, a s}(y) = |a|⁻ⁿ p_{c, s}(a⁻¹ • y)`, with `n` the dimension. -/
+theorem smoothedDensity_mul_mul {a : ℝ} (ha : a ≠ 0) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ (a * c) (a * s) y =
+      |a|⁻¹ ^ Fintype.card ι * smoothedDensity μ₀ c s (a⁻¹ • y) := by
+  rw [smoothedDensity_eq_integral_heatKernel (mul_ne_zero ha hs),
+    smoothedDensity_eq_integral_heatKernel hs, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  dsimp only
+  have hy : a⁻¹ • y - c • x = a⁻¹ • (y - (a * c) • x) := by
+    rw [smul_sub, smul_smul, ← mul_assoc, inv_mul_cancel₀ ha, one_mul]
+  rw [show (a * s) ^ 2 / 2 = a ^ 2 * (s ^ 2 / 2) by ring,
+    heatKernel_mul_eq_mul_heatKernel_smul (sq_nonneg a), Real.sqrt_sq_eq_abs,
+    finrank_euclideanSpace, hy]
+  congr 1
+  refine heatKernel_eq_of_norm_eq _ ?_
+  simp only [norm_smul, norm_inv, Real.norm_eq_abs, abs_abs]
 
 /-- **The density of a Gaussian observation.** If `X` has a finite law `μ₀` and `Z` is a standard
 Gaussian vector independent of `X`, then for `s ≠ 0` the observation `c • X + s • Z` has the
@@ -287,6 +419,48 @@ theorem gradient_smoothedDensity [IsFiniteMeasure μ₀] (hs : s ≠ 0) (y : Euc
       -(s ^ 2)⁻¹ • ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • (y - c • x) ∂μ₀ :=
   (hasGradientAt_smoothedDensity hs y).gradient
 
+/-- The smoothed density, its gradient, and its Laplacian are uniformly bounded in space and
+signal level when the heat-kernel time `s ^ 2 / 2` lies in `(t₀ / 2, 2 * t₀]` for
+`t₀ = s₀ ^ 2 / 2 > 0`. -/
+theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι))
+    [IsFiniteMeasure μ₀] {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
+    ∃ Cp Cgrad Clap, 0 ≤ Cp ∧ 0 ≤ Cgrad ∧ 0 ≤ Clap ∧
+      ∀ {c s : ℝ}, (s₀ ^ 2 / 2) / 2 < s ^ 2 / 2 → s ^ 2 / 2 ≤ 2 * (s₀ ^ 2 / 2) →
+        ∀ x : EuclideanSpace ℝ ι,
+          |smoothedDensity μ₀ c s x| ≤ Cp ∧
+          ‖∇ (smoothedDensity μ₀ c s) x‖ ≤ Cgrad ∧
+          |Δ (smoothedDensity μ₀ c s) x| ≤ Clap := by
+  have ht₀ : 0 < s₀ ^ 2 / 2 := by positivity
+  obtain ⟨B₀, hB₀, h0⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 0
+  obtain ⟨B₁, hB₁, h1⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 1
+  obtain ⟨B₂, hB₂, h2⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 2
+  set M₀ := μ₀.real Set.univ
+  set d := (Fintype.card ι : ℝ)
+  refine ⟨B₀ * M₀, B₁ * M₀, d * B₂ * M₀, by positivity, by positivity, by positivity,
+    fun {c s} hs1 hs2 x ↦ ?_⟩
+  have hsp : s ≠ 0 := fun h ↦ by rw [h, zero_pow two_ne_zero] at hs1; linarith
+  have hp : |smoothedDensity μ₀ c s x| ≤ B₀ * M₀ := by
+    rw [smoothedDensity_eq_integral_heatKernel hsp, ← Real.norm_eq_abs]
+    refine (norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall fun z ↦ by
+      simpa only [norm_iteratedFDeriv_zero] using h0 (s ^ 2 / 2) hs1 hs2 (x - c • z))).trans_eq
+      (by simp [M₀])
+  have hg : ‖∇ (smoothedDensity μ₀ c s) x‖ ≤ B₁ * M₀ := by
+    rw [gradient, LinearIsometryEquiv.norm_map, fderiv_smoothedDensity hsp]
+    simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall fun z ↦ by
+      simpa only [norm_iteratedFDeriv_one] using h1 (s ^ 2 / 2) hs1 hs2 (x - c • z))
+  have hΔ : |Δ (smoothedDensity μ₀ c s) x| ≤ d * B₂ * M₀ := by
+    rw [laplacian_smoothedDensity hsp, ← Real.norm_eq_abs]
+    have hpt : ∀ z : EuclideanSpace ℝ ι,
+        ‖Δ (heatKernel (s ^ 2 / 2) : EuclideanSpace ℝ ι → ℝ) (x - c • z)‖ ≤ d * B₂ := fun z ↦ by
+      refine (norm_laplacian_le_norm_iteratedFDeriv_two _ _).trans ?_
+      rw [finrank_euclideanSpace]
+      exact mul_le_mul_of_nonneg_left (h2 (s ^ 2 / 2) hs1 hs2 (x - c • z)) (by positivity)
+    simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall hpt)
+  exact ⟨hp, hg, hΔ⟩
+
 end Smoothness
 
 /-! ### The score -/
@@ -308,18 +482,55 @@ theorem noisyScore_zero (c s : ℝ) :
   funext y
   simp [noisyScore_apply]
 
+/-- At noise level `0`, the totalized density is constant in the observation, so its score
+vanishes. -/
+@[simp]
+theorem noisyScore_zero_noise
+    (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) :
+    noisyScore μ₀ c 0 = 0 := by
+  funext y
+  simp [noisyScore_apply]
+
+/-- A data measure of infinite mass concentrated in a ball has zero totalized `noisyScore`. -/
+theorem noisyScore_eq_zero_of_not_isFiniteMeasure {R : ℝ}
+    (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (hμ : ¬ IsFiniteMeasure μ₀) :
+    noisyScore μ₀ c s = 0 := by
+  funext y
+  simp [noisyScore_apply, smoothedDensity_eq_zero_of_not_isFiniteMeasure hR hμ]
+
+/-- The score is measurable, for every measure and every signal and noise level. -/
+@[fun_prop]
+theorem measurable_noisyScore (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) :
+    Measurable (noisyScore μ₀ c s) :=
+  measurable_gradient fun y ↦ Real.log (smoothedDensity μ₀ c s y)
+
 /-- **The score is `∇p / p`.** -/
 theorem noisyScore_eq_inv_smul_gradient [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
     (y : EuclideanSpace ℝ ι) :
     noisyScore μ₀ c s y = (smoothedDensity μ₀ c s y)⁻¹ • gradient (smoothedDensity μ₀ c s) y :=
   (hasGradientAt_log_smoothedDensity hs y).gradient
 
+/-- Multiplying the noisy score by the smoothed density recovers the gradient of that density. -/
+theorem smoothedDensity_smul_noisyScore [IsFiniteMeasure μ₀] (hs : s ≠ 0) (x : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c s x • noisyScore μ₀ c s x = gradient (smoothedDensity μ₀ c s) x := by
+  by_cases hμ : μ₀ = 0
+  · subst hμ
+    simp [smoothedDensity_zero, noisyScore_zero, gradient]
+  · have : NeZero μ₀ := ⟨hμ⟩
+    rw [noisyScore_eq_inv_smul_gradient hs, smul_smul,
+      mul_inv_cancel₀ (smoothedDensity_pos hs x).ne', one_smul]
+
 /-- **The score, explicitly:**
-`∇ log p(y) = -(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`. -/
-theorem noisyScore_eq_integral [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
-    (y : EuclideanSpace ℝ ι) :
+`∇ log p(y) = -(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`. This holds for every finite
+measure and every noise level: for `μ₀ = 0` or `s = 0` both sides vanish. -/
+theorem noisyScore_eq_integral [IsFiniteMeasure μ₀] (y : EuclideanSpace ℝ ι) :
     noisyScore μ₀ c s y = -(s ^ 2)⁻¹ • (smoothedDensity μ₀ c s y)⁻¹ •
       ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • (y - c • x) ∂μ₀ := by
+  rcases eq_or_ne μ₀ 0 with rfl | hμ
+  · simp
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
+  have := NeZero.mk hμ
   rw [noisyScore_eq_inv_smul_gradient hs, gradient_smoothedDensity hs, smul_comm]
 
 /-! ### A point mass -/
@@ -334,8 +545,90 @@ theorem smoothedDensity_dirac (x₀ : EuclideanSpace ℝ ι) (c s : ℝ) (y : Eu
 /-- For a point mass `δ_{x₀}` the score is that of `N(c • x₀, s² • 1)`: `-(y - c • x₀) / s²`. -/
 theorem noisyScore_dirac (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
     noisyScore (Measure.dirac x₀) c s y = -(s ^ 2)⁻¹ • (y - c • x₀) := by
-  rw [noisyScore_eq_integral hs, integral_dirac, smoothedDensity_dirac, smul_smul (_ : ℝ)⁻¹,
+  rw [noisyScore_eq_integral, integral_dirac, smoothedDensity_dirac, smul_smul (_ : ℝ)⁻¹,
     inv_mul_cancel₀ (multivariateGaussianPDFReal_pos
       (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne', one_smul]
+
+/-! ### A Gaussian law -/
+
+/-- **Smoothing a Gaussian law.** For a positive semidefinite `S` and `s ≠ 0`, the density of
+`c • X + s • Z` with `X ∼ N(m, S)` is the density of `N(c • m, c² S + s² • 1)`. -/
+theorem smoothedDensity_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hs : s ≠ 0) :
+    smoothedDensity (multivariateGaussian m S) c s =
+      multivariateGaussianPDFReal (c • m) (c ^ 2 • S + s ^ 2 • 1) := by
+  -- Scaling the data by `c` reduces to the signal level `1`, for the law `N(c • m, c² S)`.
+  have hmap :
+      (multivariateGaussian m S).map (c • ·) = multivariateGaussian (c • m) (c ^ 2 • S) := by
+    simpa only [zero_add] using map_add_smul_multivariateGaussian m hS 0 c
+  have hcS : (c ^ 2 • S).PosSemidef := hS.smul (sq_nonneg c)
+  have hS' : (c ^ 2 • S + s ^ 2 • 1).PosDef := hcS.posDef_add_smul_one (by positivity)
+  rw [← one_mul c, ← smoothedDensity_map_smul, hmap, one_mul]
+  have hlaw : (volume.withDensity fun y ↦
+      ENNReal.ofReal (smoothedDensity (multivariateGaussian (c • m) (c ^ 2 • S)) 1 s y)) =
+        volume.withDensity fun y ↦
+          ENNReal.ofReal (multivariateGaussianPDFReal (c • m) (c ^ 2 • S + s ^ 2 • 1) y) := by
+    rw [← conv_multivariateGaussian_eq_withDensity_smoothedDensity hs,
+      multivariateGaussian_conv_multivariateGaussian _ _ hcS
+        (Matrix.PosSemidef.one.smul (sq_nonneg s)), add_zero,
+      multivariateGaussian_eq_withDensity hS', multivariateGaussianPDF_def]
+  -- Both densities are continuous, so their almost everywhere equality is equality.
+  refine ((contDiff_smoothedDensity hs).continuous.ae_eq_iff_eq volume
+    (continuous_multivariateGaussianPDFReal _ _)).1 ?_
+  filter_upwards [(withDensity_eq_iff_of_sigmaFinite (by fun_prop) (by fun_prop)).1 hlaw]
+    with y hy
+  exact (ENNReal.ofReal_eq_ofReal_iff (smoothedDensity_nonneg _ _ _ _)
+    (multivariateGaussianPDFReal_nonneg _ _ _)).1 hy
+
+/-- For `X ∼ N(m, S)` the score of `c • X + s • Z` is that of `N(c • m, c² S + s² • 1)`:
+`-(c² S + s² • 1)⁻¹ (y - c • m)`. -/
+theorem noisyScore_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    noisyScore (multivariateGaussian m S) c s y =
+      -(c ^ 2 • S + s ^ 2 • 1)⁻¹.toEuclideanLin (y - c • m) := by
+  rw [noisyScore_apply, smoothedDensity_multivariateGaussian m hS hs]
+  exact (hasGradientAt_log_multivariateGaussianPDFReal
+    ((hS.smul (sq_nonneg c)).posDef_add_smul_one (by positivity)) (c • m) y).gradient
+
+/-! ### A symmetric two-point law -/
+
+section TwoPoint
+
+open scoped RealInnerProductSpace
+
+/-- Against the symmetric two-point measure `a • (δ_{x₀} + δ_{-x₀})`, an integral weighted by the
+Gaussian kernel `φ_{s²}(y - c • x)` is `a φ_{s²}(y + c • x₀)` times the combination
+`exp (c ⟪x₀, y⟫ / s²)² • f x₀ + f (-x₀)` of the values at the two atoms. -/
+theorem integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (a : ℝ≥0∞)
+    (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) (f : EuclideanSpace ℝ ι → E) :
+    ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • f x
+        ∂(a • (Measure.dirac x₀ + Measure.dirac (-x₀))) =
+      (a.toReal * multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀)) •
+        (Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 • f x₀ + f (-x₀)) := by
+  have hE := multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add
+    (by positivity : 0 < s ^ 2) y (c • x₀)
+  have he : Real.exp (2 * ⟪y, c • x₀⟫ / s ^ 2) = Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 := by
+    rw [← Real.exp_natCast_mul, real_inner_smul_right, real_inner_comm]
+    congr 1
+    push_cast
+    ring
+  simp only [integral_smul_measure, integrable_dirac, eNorm_lt_top, integral_add_measure,
+    integral_dirac]
+  rw [smul_neg, sub_neg_eq_add, hE, he]
+  module
+
+/-- The smoothed density of the symmetric two-point measure `a • (δ_{x₀} + δ_{-x₀})` is
+`a φ_{s²}(y + c • x₀) (exp (c ⟪x₀, y⟫ / s²)² + 1)`. -/
+theorem smoothedDensity_smul_dirac_add_dirac_neg (a : ℝ≥0∞) (x₀ : EuclideanSpace ℝ ι)
+    (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
+      a.toReal * multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀) *
+        (Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 + 1) := by
+  simpa only [smoothedDensity_apply, smul_eq_mul, mul_one] using
+    integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg (c := c) a x₀ hs y
+      fun _ ↦ (1 : ℝ)
+
+end TwoPoint
 
 end TauCeti.Probability

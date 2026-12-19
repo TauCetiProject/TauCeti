@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
@@ -19,13 +20,18 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 `TauCeti.IsDiffSubmersionAt` means that the manifold derivative has a continuous linear right
 inverse. It is meaningful for arbitrary models with corners, without a smoothness hypothesis.
 Over a complete scalar field, for a finite-dimensional target it is equivalent to surjectivity,
-hence to being a regular point.
+hence to being a regular point. Precomposing with a `C^n` submersion (`n ≠ 0`) with boundaryless
+source preserves and reflects regular points
+(`Manifold.IsSubmersionAt.isRegularPoint_comp_iff`), and precomposing with a surjective one
+preserves and reflects regular values (`Manifold.IsSubmersion.isRegularValue_comp_iff`).
 
 For maps between finite-dimensional real or complex manifolds with boundaryless source, a split
 differential and smoothness on a neighbourhood give Mathlib's submersion normal form. The complement
 can be chosen uniformly as `Fin (dim E - dim F) → 𝕜`, even when the source is empty. Consequently
-a smooth map is a submersion exactly when its differentials split, and a smooth map whose composite
-with a smooth surjection is a submersion is itself one. No separation or countability
+a smooth map is a submersion exactly when its differentials split, a composite of submersions is a
+submersion (`Manifold.IsSubmersion.comp`), and a smooth map whose composite with a smooth surjection
+is a submersion is itself one; in particular, a submersion precomposed with a diffeomorphism is a
+submersion. No separation or countability
 hypothesis on either manifold is needed. These comparisons allow constructions using submersion
 charts to be applied to maps specified by their differentials. In particular, a map between
 finite-dimensional normed spaces that is `C¹` with surjective Fréchet derivative at a point has the
@@ -106,6 +112,37 @@ theorem isDiffSubmersionAt_iff_isRegularPoint [CompleteSpace 𝕜] [FiniteDimens
   rw [isDiffSubmersionAt_iff, isRegularPoint_iff]
   exact ⟨ContinuousLinearMap.HasRightInverse.surjective,
     ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional⟩
+
+section Submersion
+
+variable {n : ℕ∞ω}
+
+/-- **Regularity descends along a submersion.** Precomposing with a `C^n` submersion at `x`
+(`n ≠ 0`, boundaryless source) preserves and reflects regularity at `x`. Where `g` is not
+differentiable at `f x`, neither is `g ∘ f`, and both derivatives vanish. -/
+theorem _root_.Manifold.IsSubmersionAt.isRegularPoint_comp_iff [I.Boundaryless] {g : N → M'}
+    (hf : IsSubmersionAt I J n f x) (hn : n ≠ 0) :
+    IsRegularPoint I K (g ∘ f) x ↔ IsRegularPoint J K g (f x) := by
+  by_cases hg : MDifferentiableAt J K g (f x)
+  · rw [isRegularPoint_iff, isRegularPoint_iff,
+      mfderiv_comp x hg (hf.contMDiffAt.mdifferentiableAt hn)]
+    exact (hf.surjective_mfderiv hn).of_comp_iff (mfderiv J K g (f x))
+  · have hcomp : ¬MDifferentiableAt I K (g ∘ f) x :=
+      (hf.mdifferentiableAt_comp_iff hn).not.mpr hg
+    simp [isRegularPoint_iff, mfderiv_zero_of_not_mdifferentiableAt hg,
+      mfderiv_zero_of_not_mdifferentiableAt hcomp, Function.Surjective]
+
+/-- **Regular values descend along a surjective submersion.** Precomposing with a surjective `C^n`
+submersion (`n ≠ 0`, boundaryless source) preserves and reflects regular values. -/
+theorem _root_.Manifold.IsSubmersion.isRegularValue_comp_iff [I.Boundaryless] {g : N → M'}
+    {y : M'} (hf : IsSubmersion I J n f) (hsurj : Surjective f) (hn : n ≠ 0) :
+    IsRegularValue I K (g ∘ f) y ↔ IsRegularValue J K g y := by
+  refine ⟨fun h ↦ isRegularValue_iff.2 fun z hz ↦ ?_, fun h ↦ isRegularValue_iff.2 fun x hx ↦
+    ((hf.isSubmersionAt x).isRegularPoint_comp_iff hn).2 (h.isRegularPoint hx)⟩
+  obtain ⟨x, rfl⟩ := hsurj z
+  exact ((hf.isSubmersionAt x).isRegularPoint_comp_iff hn).1 (h.isRegularPoint hz)
+
+end Submersion
 
 end Differential
 
@@ -222,26 +259,21 @@ theorem _root_.ContMDiffOn.exists_domChart_mem_maximalAtlas_of_surjective_mfderi
     hf.continuousAt.preimage_mem_nhds (chart_source_mem_nhds G (f x))
   let φ₀ := Φ.toOpenPartialHomeomorph.restrOpen V hV
   let φ := φ₀.transHomeomorph I.toHomeomorph.symm
-  have hIsymm : ContMDiff 𝓘(𝕜, E) I n I.symm :=
-    contMDiffOn_univ.1 (I.range_eq_univ ▸ I.contMDiffOn_symm)
-  have hφ : φ ∈ IsManifold.maximalAtlas I n M := by
-    apply OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn
-    · exact hIsymm.comp_contMDiffOn (Φ.contMDiffOn.mono inter_subset_left)
-    · exact (Φ.symm.contMDiffOn.mono inter_subset_left).comp I.contMDiff.contMDiffOn
-        (fun y hy ↦ hy)
+  have hφ : φ ∈ IsManifold.maximalAtlas I n M :=
+    φ₀.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas (Φ.contMDiffOn.mono inter_subset_left)
+      (Φ.symm.contMDiffOn.mono inter_subset_left)
   -- A fixed standard complement lets the pointwise constructions assemble globally.
   let K : D.ker ≃L[𝕜] (Fin (Module.finrank 𝕜 E - Module.finrank 𝕜 F) → 𝕜) :=
     ContinuousLinearEquiv.ofFinrankEq <| by
       rw [D.toLinearMap.finrank_ker_eq_sub_of_surjective hs, Module.finrank_fin_fun]
   refine ⟨φ, L.trans ((ContinuousLinearEquiv.refl 𝕜 F).prodCongr K), ⟨hxΦ, hxV⟩, hφ,
     fun y hy ↦ hVc hy.2, fun v hv ↦ ?_⟩
-  have hIv : I (I.symm v) = v := I.right_inv (I.range_eq_univ.symm ▸ mem_univ v)
-  have hv₀ : v ∈ φ₀.target := by simpa [φ, hIv, I.range_eq_univ] using hv
-  have hgv : g (φ₀.symm v) = v := hlocal.localInverse_right_inv hv₀.1
+  -- Extending `φ` cancels its final `I.symm`, recovering `φ₀`.
+  simp only [φ, OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm] at hv ⊢
+  have hgv : g (φ₀.symm v) = v := hlocal.localInverse_right_inv hv.1
   have hvL := congrArg (fun z ↦ (L z).1) hgv
-  -- Extending `φ` cancels its final `I.symm`, recovering `φ₀`; the first coordinate of `L g`
-  -- is exactly the target-chart expression for `f`.
-  simpa [g, c, extChartAt, φ, hIv] using hvL
+  -- The first coordinate of `L g` is exactly the target-chart expression for `f`.
+  simpa [g, c, extChartAt] using hvL
 
 /-- A map smooth on an open neighbourhood of a regular point has the submersion normal form,
 with the standard vector space of dimension `dim E - dim F` as complement. The source model is
@@ -317,6 +349,45 @@ theorem _root_.Manifold.IsSubmersion.of_comp {E' H' M' : Type*} [NormedAddCommGr
   rw [mfderiv_comp x (hf.mdifferentiableAt hn0) (hπ.mdifferentiableAt hn0),
     ContinuousLinearMap.coe_comp] at hs
   exact hs.of_comp
+
+/-- A submersion precomposed with a diffeomorphism is a submersion. The two manifolds related by
+the diffeomorphism may have different models. -/
+theorem _root_.Manifold.IsSubmersion.comp_diffeomorph {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] {q : M' → N} (hq : IsSubmersion I' J n q) (φ : M ≃ₘ^n⟮I, I'⟯ M')
+    (hn : 1 ≤ n) : IsSubmersion I J n (q ∘ φ) :=
+  IsSubmersion.of_comp (π := φ.symm) (by simpa only [comp_def, φ.apply_symm_apply] using hq)
+    φ.symm.contMDiff φ.symm.surjective (hq.contMDiff.comp φ.contMDiff) hn
+
+omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
+/-- A submersion postcomposed with a diffeomorphism is a submersion: each differential of the
+composite is a surjective differential followed by a linear isomorphism. The two manifolds related
+by the diffeomorphism may have different models. -/
+theorem _root_.Manifold.IsSubmersion.diffeomorph_comp {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E'] [TopologicalSpace H']
+    {J' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    [IsManifold J' n M'] (hf : IsSubmersion I J n f) (Φ : N ≃ₘ^n⟮J, J'⟯ M') (hn : 1 ≤ n) :
+    IsSubmersion I J' n (Φ ∘ f) := by
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  refine ((Φ.contMDiff.comp hf.contMDiff).isSubmersionOfComplement_of_surjective_mfderiv hn
+    fun x ↦ ?_).isSubmersion
+  rw [mfderiv_comp x (Φ.contMDiff.mdifferentiableAt hn0) (hf.contMDiff.mdifferentiableAt hn0),
+    ContinuousLinearMap.coe_comp, ← Φ.mfderivToContinuousLinearEquiv_coe hn0]
+  exact (Φ.mfderivToContinuousLinearEquiv hn0 _).surjective.comp (hf.surjective_mfderiv hn0 x)
+
+omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
+/-- A composite of `C^n` submersions (`1 ≤ n`) is a submersion: each differential of the composite
+is the composite of two split-surjective differentials. The source and final target are
+finite-dimensional and the source is boundaryless; the intermediate model may be any space. -/
+theorem _root_.Manifold.IsSubmersion.comp {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E'] [TopologicalSpace H']
+    {J' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    [IsManifold J' n M'] {g : N → M'} (hg : IsSubmersion J J' n g) (hf : IsSubmersion I J n f)
+    (hn : 1 ≤ n) : IsSubmersion I J' n (g ∘ f) := by
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  exact (submersion_iff_split_mfderiv (hg.contMDiff.comp hf.contMDiff) hn).2 fun x ↦
+    (isDiffSubmersionAt_iff.2 (hg.hasRightInverse_mfderiv hn0 (f x))).comp
+      (isDiffSubmersionAt_iff.2 (hf.hasRightInverse_mfderiv hn0 x))
 
 end NormalForm
 

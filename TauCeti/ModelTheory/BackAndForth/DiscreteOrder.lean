@@ -105,8 +105,8 @@ private theorem succ_iterate_le_iff_of_succ_iterate_eq {P : Type*} [LinearOrder 
       (succ^[e] y ≤ succ^[d] x ↔ succ^[e + c] y ≤ succ^[d] u) := by
   subst hx
   rw [← Function.iterate_add_apply]
-  exact ⟨(succ_iterate_add_le_succ_iterate_add_iff d e c).symm,
-    (succ_iterate_add_le_succ_iterate_add_iff e d c).symm⟩
+  exact ⟨(succ_iterate_add_le_succ_iterate_add_iff d e c fun _ _ => not_isMax _).symm,
+    (succ_iterate_add_le_succ_iterate_add_iff e d c fun _ _ => not_isMax _).symm⟩
 
 variable [NoMaxOrder M] [NoMaxOrder N]
 
@@ -201,14 +201,14 @@ private theorem ShiftAgree.exists_snoc [Nonempty N] (h : ShiftAgree K a b)
     refine ⟨m', h.snoc (by omega) fun j d e hd he => ?_⟩
     rcases (hA j 0 K'.zero_le).lt_or_gt with hj | hj
     · have ha := succ_iterate_lt_succ_iterate_of_succ_iterate_le (hbelow j hj)
-        (by omega : e < K' + 1) d
+        (by omega : e < K' + 1) (not_isMax _) d
       have hb := succ_iterate_lt_succ_iterate_of_succ_iterate_le ((hm' j).1 hj)
-        (by omega : e < K' + 1) d
+        (by omega : e < K' + 1) (not_isMax _) d
       exact ⟨iff_of_false ha.not_ge hb.not_ge, iff_of_true ha.le hb.le⟩
     · have ha := succ_iterate_lt_succ_iterate_of_succ_iterate_le (habove j hj)
-        (by omega : d < K' + 1) e
+        (by omega : d < K' + 1) (not_isMax _) e
       have hb := succ_iterate_lt_succ_iterate_of_succ_iterate_le ((hm' j).2 hj)
-        (by omega : d < K' + 1) e
+        (by omega : d < K' + 1) (not_isMax _) e
       exact ⟨iff_of_true ha.le hb.le, iff_of_false ha.not_ge hb.not_ge⟩
   exact h.exists_far hK hbelow habove
 

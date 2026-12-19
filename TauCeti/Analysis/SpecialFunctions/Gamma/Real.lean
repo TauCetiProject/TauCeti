@@ -5,13 +5,16 @@ Authors: OpenAI Codex
 -/
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 import TauCeti.Data.Nat.Cast.Basic
 
 /-!
@@ -41,6 +44,11 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Real.abs_digamma_sub_log_le`, `Complex.norm_digamma_ofReal_sub_log_le`,
   `Complex.isBigO_digamma_ofReal_sub_log`: for `x > 0`, `|ψ(x) - log x| ≤ 1 / x`, so complex
   digamma differs from the logarithm by `O(1 / x)` on the positive real axis.
+* `Real.tendsto_digamma_sub_log_atTop`, `Real.tendsto_digamma_add_sub_log_atTop`: for every
+  fixed real `c`, `ψ(x) − log x` and `ψ(x + c) − log x` tend to zero at infinity.
+* `TauCeti.contDiffOn_digamma_Ioi`, `TauCeti.iteratedDeriv_digamma_ofReal`: `C^∞` smoothness of
+  `Real.digamma` on `(0, ∞)`, and coercion of higher derivatives from `Complex.digamma` at every
+  real point off the poles.
 
 The positive-axis bounds come from the log-convexity of Gamma (Bohr–Mollerup): `ψ(x)` and
 `ψ(x + 1)` are the derivatives of the convex function `log ∘ Gamma` at the endpoints of
@@ -67,11 +75,6 @@ theorem digamma_def : digamma = logDeriv Gamma := (rfl)
 end Real
 
 namespace Complex
-
-private theorem real_ne_neg_nat_of_pos {x : ℝ} (hx : 0 < x) :
-    ∀ m : ℕ, x ≠ -(m : ℝ) := by
-  intro m
-  linarith
 
 private theorem ofReal_ne_neg_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
     ∀ m : ℕ, (x : ℂ) ≠ -(m : ℂ) := by
@@ -155,27 +158,44 @@ theorem digamma_le_log_le {x : ℝ} (hx : 0 < x) :
     digamma x ≤ log x ∧ log x ≤ digamma (x + 1) := by
   have hu := convexOn_log_Gamma.le_slope_of_hasDerivAt (Set.mem_Ioi.mpr hx)
     (Set.mem_Ioi.mpr (by linarith : 0 < x + 1)) (by linarith)
-    (hasDerivAt_log_Gamma (Complex.real_ne_neg_nat_of_pos hx))
+    (hasDerivAt_log_Gamma (Real.ne_neg_natCast_of_pos hx))
   have hl := convexOn_log_Gamma.slope_le_of_hasDerivAt (Set.mem_Ioi.mpr hx)
     (Set.mem_Ioi.mpr (by linarith : 0 < x + 1)) (by linarith)
-    (hasDerivAt_log_Gamma (Complex.real_ne_neg_nat_of_pos (by linarith : 0 < x + 1)))
+    (hasDerivAt_log_Gamma (Real.ne_neg_natCast_of_pos (by linarith : 0 < x + 1)))
   rw [log_Gamma_slope hx] at hu hl
   exact ⟨hu, hl⟩
 
 /-- The explicit digamma error bound holds on the whole positive real axis. -/
 theorem abs_digamma_sub_log_le {x : ℝ} (hx : 0 < x) : |digamma x - log x| ≤ 1 / x := by
   obtain ⟨hu, hl⟩ := digamma_le_log_le hx
-  rw [digamma_apply_add_one (Complex.real_ne_neg_nat_of_pos hx)] at hl
+  rw [digamma_apply_add_one (Real.ne_neg_natCast_of_pos hx)] at hl
   rw [abs_le]
   constructor <;> linarith
+
+/-- The difference between real digamma and the logarithm tends to zero at infinity. -/
+theorem tendsto_digamma_sub_log_atTop :
+    Tendsto (fun x : ℝ => digamma x - log x) atTop (𝓝 0) := by
+  refine squeeze_zero_norm' ?_ tendsto_inv_atTop_zero
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  simpa [one_div] using abs_digamma_sub_log_le hx
+
+/-- Any fixed real shift of digamma still differs from `log x` by a quantity tending to zero. -/
+theorem tendsto_digamma_add_sub_log_atTop (c : ℝ) :
+    Tendsto (fun x : ℝ => digamma (x + c) - log x) atTop (𝓝 0) := by
+  have h := (tendsto_digamma_sub_log_atTop.comp
+    (tendsto_atTop_add_const_right _ c tendsto_id)).add (tendsto_log_comp_add_sub_log c)
+  rw [add_zero] at h
+  refine h.congr fun x => ?_
+  simp only [Function.comp_apply, id]
+  ring
 
 /-- Real digamma is monotone on the positive real axis. -/
 theorem monotoneOn_digamma : MonotoneOn digamma (Ioi 0) := by
   -- Digamma is the derivative of `log ∘ Gamma`, which is convex by the Bohr–Mollerup theorem.
   have hd : EqOn digamma (deriv (log ∘ Gamma)) (Ioi 0) := fun x hx ↦
-    digamma_eq_deriv_log_Gamma (Complex.real_ne_neg_nat_of_pos hx)
+    digamma_eq_deriv_log_Gamma (Real.ne_neg_natCast_of_pos hx)
   exact (convexOn_log_Gamma.monotoneOn_deriv fun x hx ↦
-    differentiableAt_log_Gamma (Complex.real_ne_neg_nat_of_pos hx)).congr hd.symm
+    differentiableAt_log_Gamma (Real.ne_neg_natCast_of_pos hx)).congr hd.symm
 
 /-- Real digamma is differentiable at every regular real point. -/
 theorem differentiableAt_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
@@ -198,6 +218,15 @@ theorem deriv_digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ
         simp only [Pi.add_apply, Pi.inv_apply, id]
         exact (digamma_apply_add_nat hy n).symm))
   simp only [id, div_eq_mul_inv, neg_one_mul, Finset.sum_neg_distrib] at h
+  linarith
+
+/-- The one-step trigamma recurrence `ψ′(x) = 1/x² + ψ′(x + 1)` at every regular real point. -/
+theorem deriv_digamma_eq_one_div_sq_add_deriv_digamma_add_one {x : ℝ}
+    (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    deriv digamma x = 1 / x ^ 2 + deriv digamma (x + 1) := by
+  have h := deriv_digamma_apply_add_nat hx 1
+  simp only [Nat.cast_one, Finset.sum_range_one, Nat.cast_zero, add_zero] at h
+  rw [one_div]
   linarith
 
 /-- The derivative of real digamma (trigamma) is positive at every regular real point. -/
@@ -230,7 +259,7 @@ theorem digamma_one_half_neg : digamma (1 / 2) < 0 := by
 theorem digamma_three_halves : digamma (3 / 2) = 2 - eulerMascheroniConstant - 2 * log 2 := by
   -- `ψ(1/2 + 1) = ψ(1/2) + 2`.
   have h : (3 / 2 : ℝ) = 1 / 2 + 1 := by norm_num
-  rw [h, digamma_apply_add_one (Complex.real_ne_neg_nat_of_pos one_half_pos), digamma_one_half]
+  rw [h, digamma_apply_add_one (Real.ne_neg_natCast_of_pos one_half_pos), digamma_one_half]
   ring
 
 /-- Euler's constant satisfies `γ + 2 log 2 < 2`. With `γ ≈ 0.57722` the gap is about
@@ -275,3 +304,28 @@ theorem isBigO_digamma_ofReal_sub_log :
     norm_digamma_ofReal_sub_log_le hx
 
 end Complex
+
+namespace TauCeti
+
+open scoped ContDiff
+
+/-- Real digamma is `C^∞` on `(0, ∞)`. -/
+theorem contDiffOn_digamma_Ioi : ContDiffOn ℝ ∞ Real.digamma (Ioi 0) :=
+  differentiableOn_digamma_slitPlane.contDiffOn_ofReal isOpen_slitPlane
+    (fun _ ht ↦ ofReal_mem_slitPlane.mpr ht) fun _ _ ↦ Complex.digamma_ofReal
+
+/-- At every real point off the poles `0, -1, -2, …`, in particular on `(0, ∞)`, every complex
+iterated derivative of `Complex.digamma` is the coercion of the corresponding real iterated
+derivative of `Real.digamma`. -/
+@[simp]
+theorem iteratedDeriv_digamma_ofReal (k : ℕ) {x : ℝ} (hx : ∀ m : ℕ, x ≠ -m) :
+    iteratedDeriv k Complex.digamma (x : ℂ) = ((iteratedDeriv k Real.digamma x : ℝ) : ℂ) := by
+  have hdiff : DifferentiableOn ℂ Complex.digamma {w : ℂ | ∀ m : ℕ, w ≠ -m} :=
+    fun w hw ↦ (Complex.analyticAt_digamma hw).differentiableAt.differentiableWithinAt
+  refine hdiff.iteratedDeriv_ofReal
+    (isOpen_iff_mem_nhds.2 fun w hw ↦ Complex.eventually_ne_neg_natCast hw)
+    (isOpen_iff_mem_nhds.2 fun y hy ↦ Real.eventually_ne_neg_natCast hy) (fun y hy m hm ↦ hy m ?_)
+    (fun _ _ ↦ Complex.digamma_ofReal) k hx
+  exact_mod_cast hm
+
+end TauCeti

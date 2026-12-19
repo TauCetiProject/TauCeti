@@ -87,14 +87,11 @@ attribute [reassoc (attr := simp)] map_comp δ_zero_map δ_succ_map
 
 end DeltaStruct
 
-private lemma val_two {n : ℕ} : ((2 : Fin (n + 3)) : ℕ) = 2 := by
-  simp
-
 private lemma one_ne_two {n : ℕ} : (1 : Fin (n + 3)) ≠ 2 :=
-  Fin.ne_of_val_ne (by rw [val_two]; simp)
+  Fin.ne_of_val_ne (by rw [Fin.val_two]; simp)
 
 private lemma two_ne_zero {n : ℕ} : (2 : Fin (n + 3)) ≠ 0 :=
-  Fin.ne_of_val_ne (by rw [val_two]; simp)
+  Fin.ne_of_val_ne (by rw [Fin.val_two]; simp)
 
 private lemma one_lt {n : ℕ} {j : Fin (n + 2)} (h₀ : j ≠ 0) (h₁ : j ≠ 1) : 1 < j := by
   rcases j with ⟨j, hj⟩
@@ -103,8 +100,8 @@ private lemma one_lt {n : ℕ} {j : Fin (n + 2)} (h₀ : j ≠ 0) (h₁ : j ≠ 
   omega
 
 private lemma two_lt {n : ℕ} {j : Fin (n + 3)} (h₀ : j ≠ 0) (h₁ : j ≠ 1) (h₂ : j ≠ 2) : 2 < j := by
-  simp only [ne_eq, Fin.ext_iff, val_two, Fin.val_zero, Fin.val_one] at h₀ h₁ h₂
-  rw [Fin.lt_def, val_two]
+  simp only [ne_eq, Fin.ext_iff, Fin.val_two, Fin.val_zero, Fin.val_one] at h₀ h₁ h₂
+  rw [Fin.lt_def, Fin.val_two]
   omega
 
 /-- The instance `δ 0 ≫ δ 2 = δ 1 ≫ δ 0` of `stdSimplex.δ_comp_δ_zero`. -/
@@ -215,7 +212,7 @@ private lemma nonempty_relStruct₀ {n : ℕ} {s s' : B.PtSimplex (n + 1) b}
       hΦ _ (Fin.succ_ne_zero _), hf _ _ ?_ ?_]
     · simp
     all_goals exact Fin.ne_of_val_ne (by
-      simp only [Fin.lt_def, Fin.val_succ, Fin.val_zero, val_two, Fin.val_one] at hj ⊢
+      simp only [Fin.lt_def, Fin.val_succ, Fin.val_zero, Fin.val_two, Fin.val_one] at hj ⊢
       omega)
 
 /-- A lift along `p` of the reflexive `RelStruct s s 1` whose faces `0` and `1` are a
@@ -244,7 +241,7 @@ private lemma exists_lift_of_relStruct₀ {n : ℕ} {s : B.PtSimplex (n + 1) b}
     have hk₂ : 2 < k := two_lt (Fin.ne_zero_of_lt hjk) hk₁ hk
     rw [hf k hk (Fin.ne_zero_of_lt hjk) hk₁, comp_const]
     have hk' : 1 < (k.pred (Fin.ne_zero_of_lt hjk)).val := by
-      rw [Fin.lt_def, val_two] at hk₂
+      rw [Fin.lt_def, Fin.val_two] at hk₂
       simp only [Fin.val_pred]
       omega
     by_cases hj₀ : j = 0
@@ -268,7 +265,7 @@ private lemma exists_lift_of_relStruct₀ {n : ℕ} {s : B.PtSimplex (n + 1) b}
     rw [hf j hj hj₀ hj₁, const_comp, he, K.δ_map_of_gt j (by simpa using two_lt hj₀ hj₁ hj)]
   refine ⟨Φ, hΦp, by rw [hΦ 0 two_ne_zero.symm, hf₀], by rw [hΦ 1 one_ne_two, hf₁], fun j hj ↦ ?_⟩
   rw [hΦ j hj.ne', hf j hj.ne' (Fin.ne_zero_of_lt hj) (Fin.ne_of_gt (lt_trans (by
-    rw [Fin.lt_def, val_two]; simp) hj))]
+    rw [Fin.lt_def, Fin.val_two]; simp) hj))]
 
 /-- A `DeltaStruct s t` and a `RelStruct₀ t t'` give a `DeltaStruct s t'`, the face `2` of the
 lift of `exists_lift_of_relStruct₀`. -/
@@ -287,8 +284,8 @@ private lemma nonempty_deltaStruct_of_relStruct₀ {n : ℕ} {s : B.PtSimplex (n
     · rw [Fin.succ_zero_eq_one, δ_one_comp_δ_two_assoc, hΦ₁]
       simpa using h.δ_succ_map 0
     · have := stdSimplex.{u}.δ_comp_δ''_assoc (n := n) (i := 2) (j := j.succ.succ)
-        (by rw [Fin.le_def, val_two]; simp) Φ
-      rw [← this, hΦ _ (by rw [Fin.lt_def, val_two]; simp), comp_const]
+        (by rw [Fin.le_def, Fin.val_two]; simp) Φ
+      rw [← this, hΦ _ (by rw [Fin.lt_def, Fin.val_two]; simp), comp_const]
 
 variable [KanComplex B]
 

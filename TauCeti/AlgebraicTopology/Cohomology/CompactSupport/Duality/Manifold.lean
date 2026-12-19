@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.MayerVietoris
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Euclidean.Duality
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Manifold
+public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 
 import TauCeti.CategoryTheory.Linear.Int
 
@@ -50,6 +52,11 @@ with the orientation restricted from `o`, that its duality map is bijective in e
   isomorphism.
 * `TauCeti.HomologicalOrientation.bijective_singularCapAddHom_fundamentalClass`: for a closed
   oriented manifold, the cap product with the fundamental class is bijective.
+* `TauCeti.IsFundamentalClass.bijective_singularCapAddHom`: the same for an integral fundamental
+  class given without an orientation.
+* `TauCeti.HomologicalOrientation.torsionPoincareDualEquiv`: for a closed oriented manifold,
+  capping with the fundamental class restricts to an isomorphism of the torsion subgroups of
+  integral cohomology and homology in complementary degrees.
 * `TauCeti.HomologicalOrientation.isZero_singularHomology_codim_one_of_isZero`: if first integral
   homology vanishes on a closed oriented manifold, so does its codimension-one homology with
   every abelian coefficient group.
@@ -138,6 +145,28 @@ theorem bijective_singularCapAddHom_fundamentalClass [CompactSpace M] (p q : ℕ
   exact (TopCat.singularCapAddHom_apply ..).trans
     (o.dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv hn L p q h α).symm
 
+/-- **Poincaré duality on torsion subgroups**: for a closed oriented manifold `M` of dimension
+`n = p + q`, capping with the fundamental class `[M]` restricts to an isomorphism
+`Tors Hᵖ(M; ℤ) ≃ Tors H_q(M; ℤ)`. -/
+def torsionPoincareDualEquiv [CompactSpace M] {p q : ℕ} (h : p + q = n) :
+    AddCommGroup.torsion ((TopCat.of M).integralCohomology p) ≃+
+      AddCommGroup.torsion (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
+        (ModuleCat.of ℤ ℤ)).obj (TopCat.of M)) :=
+  let e := AddEquiv.ofBijective _
+    (o.bijective_singularCapAddHom_fundamentalClass hn (ModuleCat.of ℤ ℤ) p q h)
+  (e.addSubgroupMap _).trans (AddEquiv.addSubgroupCongr e.map_torsion)
+
+/-- The Poincaré dual of a torsion class `α` is the cap product `[M] ⌢ α`. -/
+@[simp]
+theorem coe_torsionPoincareDualEquiv_apply [CompactSpace M] {p q : ℕ} (h : p + q = n)
+    (α : AddCommGroup.torsion ((TopCat.of M).integralCohomology p)) :
+    (o.torsionPoincareDualEquiv hn h α :
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
+          (ModuleCat.of ℤ ℤ)).obj (TopCat.of M)) =
+      (TopCat.of M).singularCapAddHom ℤ (ρ_ _).inv (ρ_ (ModuleCat.of ℤ ℤ)).hom h
+        (o.fundamentalClass hn) α :=
+  (rfl)
+
 /-- On a closed oriented manifold with vanishing first integral homology, codimension-one
 homology vanishes with every abelian coefficient group. -/
 theorem isZero_singularHomology_codim_one_of_isZero [CompactSpace M]
@@ -157,5 +186,22 @@ theorem isZero_singularHomology_codim_one_of_isZero [CompactSpace M]
     (o.bijective_singularCapAddHom_fundamentalClass hd L 1 q (Nat.add_comm ..)).2.subsingleton
 
 end HomologicalOrientation
+
+variable {M E : Type} [TopologicalSpace M] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ}
+
+/-- **Poincaré duality for an integral fundamental class.** For a compact Hausdorff manifold `M`
+without boundary of dimension `n` and an integral fundamental class `μ ∈ Hₙ(M; ℤ)`, a class whose
+image in the local homology at every point is a generator, the cap product with `μ` is a bijection
+`Hᵖ(M; L) → H_q(M; L)` for `p + q = n`. No orientation is given: `μ` determines one
+(`TauCeti.HomologicalOrientation.ofIsFundamentalClass`), whose fundamental class it is. -/
+theorem IsFundamentalClass.bijective_singularCapAddHom [T2Space M] [CompactSpace M]
+    (hn : finrank ℝ E = n) (L : ModuleCat.{0} ℤ)
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) n :
+      ModuleCat.{0} ℤ)} (hμ : IsFundamentalClass μ) (p q : ℕ) (h : p + q = n) :
+    Function.Bijective ((TopCat.of M).singularCapAddHom ℤ (ρ_ _).inv (ρ_ L).hom h μ) := by
+  have := (HomologicalOrientation.ofIsFundamentalClass (E := E) hμ
+    ).bijective_singularCapAddHom_fundamentalClass hn L p q h
+  rwa [HomologicalOrientation.fundamentalClass_ofIsFundamentalClass] at this
 
 end TauCeti

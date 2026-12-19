@@ -5,26 +5,42 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Order.Filter.Basic
+public import Mathlib.Topology.Defs.Filter
+import Mathlib.Algebra.Polynomial.FieldDivision
+import Mathlib.Topology.Neighborhoods
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # Multiplicities of labelled roots
 
 If a finite family enumerates a polynomial's roots with multiplicity, the multiplicity
-at each label depends only on which labels coincide. Consequently an eventually constant
+at each label depends only on which labels coincide
+(`TauCeti.rootMultiplicity_eq_of_roots_eq_map`). Consequently an eventually constant
 collision relation gives eventually constant multiplicities, without any continuity or
 splitting assumptions on the polynomial family.
 
 We also count the root zero: it occurs in `f.roots` with multiplicity the order of vanishing
 `f.natTrailingDegree`, so the roots satisfying a predicate that holds at zero number
-`f.natTrailingDegree` plus the nonzero roots satisfying it. Over any integral domain, summing
+`f.natTrailingDegree` plus the nonzero roots satisfying it. Over any ring, zero is a simple
+root, that is `f.natTrailingDegree = 1`, exactly when the constant coefficient vanishes and
+the linear one does not (`Polynomial.natTrailingDegree_eq_one_iff`,
+`Polynomial.rootMultiplicity_zero_eq_one_iff`). More generally, over any commutative ring a root of
+a nonzero polynomial is simple exactly when it is not a root of the derivative
+(`Polynomial.rootMultiplicity_eq_one_iff`). Over an integral domain, a root of
+`(X - c) ^ m` has multiplicity `m`, the degree
+(`Polynomial.rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow`). Over any integral domain, summing
 `f.rootMultiplicity` over any finite set of points never exceeds `f.natDegree`
 (`Polynomial.sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and summing it over the
 distinct roots gives the number of roots counted with multiplicity
 (`Polynomial.sum_rootMultiplicity_roots_toFinset_eq_card_roots`). So if
 `k ≤ f.rootMultiplicity a` for every `a` in a finite set `s`, then `k * #s ≤ f.natDegree`
-(`Polynomial.mul_card_le_natDegree_of_le_rootMultiplicity`).
+(`Polynomial.mul_card_le_natDegree_of_le_rootMultiplicity`). In particular a polynomial of positive
+degree takes a given value at most `natDegree` times
+(`Polynomial.card_le_natDegree_of_forall_eval_eq`), and a monic one that takes the value `c` at
+`natDegree` points is `∏ (X - a) + c` over these points (`Polynomial.Monic.eq_prod_X_sub_C_add_C`).
 
 Over an arbitrary commutative ring, distinct points are not enough (in `ZMod 4`, `2 * X` has the
 simple roots `0` and `2` but degree `1`), but points whose pairwise differences are units are: the
@@ -32,12 +48,58 @@ powers `(X - a) ^ f.rootMultiplicity a` at such points are pairwise coprime, so 
 divides `f` (`Polynomial.sum_rootMultiplicity_le_natDegree_of_pairwise_isUnit_sub`).
 
 Finally, a nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a`
-occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`), the root
+occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`); over a
+domain, `∏_{a ∈ s} (X - a)` for a finite set `s` divides exactly the polynomials vanishing on `s`
+(`Finset.prod_X_sub_C_dvd_iff`). The root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
-its factors (`Polynomial.rootMultiplicity_multiset_prod`), and pushing a factorization
+its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
+nonzero polynomials is the sum of the mapped root sums of the factors
+(`Polynomial.sum_map_roots_prod`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
-`Polynomial.rootMultiplicity_map_eq_sum`.
+`Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
+root of `q` does, the roots of `p * q` satisfying it, in any domain extension, are those of `p`
+(`Polynomial.filter_aroots_mul_eq_aroots_left`). Conversely to
+`TauCeti.rootMultiplicity_eq_of_roots_eq_map`, a bijection of the distinct roots of `f` onto those
+of `g` that preserves multiplicities carries `f.roots` onto `g.roots`
+(`Polynomial.roots_eq_map_of_bijOn`). In characteristic zero the derivative of order
+`p.rootMultiplicity t` of a nonzero `p` does not vanish at `t`
+(`Polynomial.eval_iterate_derivative_rootMultiplicity_ne_zero`). Hence, in a family `F x` of
+polynomials of locally bounded degree with a root `r x` of locally constant positive multiplicity
+`m`, the derivatives of order `m - 1` have the root `r x`, simple at the centre (in the namespace
+`TauCeti.Polynomial`,
+`isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`);
+this reduces the regularity of roots of constant multiplicity to that of simple roots. Also in
+characteristic zero, a nonzero polynomial vanishes at only finitely many natural numbers
+(`Polynomial.eventually_atTop_not_isRoot_natCast`). So `p(k) t(k) = 0` for large `k` forces
+`t(k) = 0` for large `k` when `p ≠ 0`
+(`Polynomial.eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero`), and forces `p = 0` when
+`t(k) ≠ 0` for infinitely many `k` (`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
+
+For a predicate `P` on an integral domain `R` and `p : R[X]`, `Polynomial.rootsFactor P p` is the
+product of the linear factors `X - C a` over the roots `a` of `p` that satisfy `P`, counted with
+multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it divides `p`
+(`Polynomial.rootsFactor_dvd`), its roots are exactly the roots of `p` satisfying `P`
+(`Polynomial.roots_rootsFactor`), and its degree is their number
+(`Polynomial.natDegree_rootsFactor`).
+
+Over a domain of characteristic zero, a nonzero polynomial has roots `β` and `β + N`, `N ∈ ℕ`,
+for only finitely many `N` (`Polynomial.finite_setOf_isRoot_add_natCast`), so if it has a root
+then it has such a pair with `N` largest, where neither `β - 1` nor `β + N + 1` is a root
+(`Polynomial.exists_isRoot_add_natCast_maximal`).
+
+Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
+power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
+homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a nontrivial identity
+`g x ^ d * g' x ^ n = 1` on all nonzero elements (`RingHom.not_forall_map_pow_mul_map_pow_eq_one`),
+and that if `R` has no zero divisors then any subring containing all `a`-th powers (`0 < a`) is
+infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely many elements have
+their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
+The same bound refines finite covers by powered coordinate ratios into covers by ordinary
+coordinate ratios (`Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`).
+
+Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
+the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
 -/
 
 public section
@@ -46,26 +108,54 @@ open Filter Polynomial
 
 namespace TauCeti
 
+/-- If the roots of `P` and of `Q`, counted with multiplicity, are the images of one multiset `s`
+of labels under `f` and `g`, and each label of `s` is sent to `a` by `f` exactly when it is sent to
+`b` by `g`, then `a` and `b` have the same multiplicity as roots of `P` and `Q`. -/
+theorem rootMultiplicity_eq_of_roots_eq_map {K L ι : Type*} [CommRing K] [IsDomain K]
+    [CommRing L] [IsDomain L] {s : Multiset ι} {P : K[X]} {Q : L[X]} {f : ι → K} {g : ι → L}
+    (hP : P.roots = s.map f) (hQ : Q.roots = s.map g) {a : K} {b : L}
+    (hab : ∀ j ∈ s, a = f j ↔ b = g j) :
+    P.rootMultiplicity a = Q.rootMultiplicity b := by
+  classical
+  rw [← count_roots, ← count_roots, hP, hQ, Multiset.count_map, Multiset.count_map]
+  exact congrArg _ (Multiset.filter_congr hab)
+
 /-- A finite enumeration of roots with an eventually constant collision relation has
 eventually constant multiplicity at each label. The parameter filter is arbitrary, and
 the root enumeration at the reference parameter is supplied separately. -/
 theorem eventually_rootMultiplicity_eq_of_roots_eq_map
     {K B ι : Type*} [CommRing K] [IsDomain K]
-    {I : Finset ι} {f : ι → B → K} {Q : B → Polynomial K} {x₀ : B} {l : Filter B}
-    (hroots₀ : (Q x₀).roots = I.val.map (fun i ↦ f i x₀))
-    (hroots : ∀ᶠ x in l, (Q x).roots = I.val.map (fun i ↦ f i x))
-    (hrel : ∀ᶠ x in l, ∀ i ∈ I, ∀ j ∈ I, f i x = f j x ↔ f i x₀ = f j x₀) :
-    ∀ᶠ x in l, ∀ i ∈ I, (Q x).rootMultiplicity (f i x) =
+    {s : Multiset ι} {f : ι → B → K} {Q : B → K[X]} {x₀ : B} {l : Filter B}
+    (hroots₀ : (Q x₀).roots = s.map (fun i ↦ f i x₀))
+    (hroots : ∀ᶠ x in l, (Q x).roots = s.map (fun i ↦ f i x))
+    (hrel : ∀ᶠ x in l, ∀ i ∈ s, ∀ j ∈ s, f i x = f j x ↔ f i x₀ = f j x₀) :
+    ∀ᶠ x in l, ∀ i ∈ s, (Q x).rootMultiplicity (f i x) =
       (Q x₀).rootMultiplicity (f i x₀) := by
-  classical
   filter_upwards [hrel, hroots] with x hx hxroots i hi
-  rw [← count_roots, ← count_roots, hxroots, hroots₀,
-    Multiset.count_map, Multiset.count_map]
-  exact congrArg _ (Multiset.filter_congr fun j hj ↦ hx i hi j (Finset.mem_val.mp hj))
+  exact rootMultiplicity_eq_of_roots_eq_map hxroots hroots₀ (hx i hi)
+
+/-- No positive power sends every nonzero element of an infinite commutative ring to `1`. -/
+theorem not_forall_pow_eq_one {R : Type*} [CommRing R] [Infinite R] {n : ℕ} (hn : n ≠ 0) :
+    ¬ ∀ x : R, x ≠ 0 → x ^ n = 1 := fun h => by
+  have : Nontrivial R := Infinite.instNontrivial R
+  have : IsDomain R := RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one
+    (RingHom.id R) (RingHom.id R) (n := 0) (.inl hn) fun x hx => by simpa using h x hx
+  exact Set.infinite_univ
+    (((Polynomial.nthRootsFinset n (1 : R)).finite_toSet.insert 0).subset fun x _ =>
+      (eq_or_ne x 0).imp_right fun hx => by
+        simpa [Polynomial.mem_nthRootsFinset (Nat.pos_of_ne_zero hn)] using h x hx)
 
 end TauCeti
 
 namespace Polynomial
+
+/-- Under an injective ring homomorphism `ι` of integral domains, the roots of `f` satisfying
+`P ∘ ι` are at most the roots of the image of `f` satisfying `P`, counted with multiplicity. -/
+theorem countP_roots_comp_le {K R : Type*} [CommRing K] [IsDomain K] [CommRing R] [IsDomain R]
+    (f : K[X]) {ι : K →+* R} (hι : Function.Injective ι) (P : R → Prop) [DecidablePred P] :
+    f.roots.countP (fun x => P (ι x)) ≤ (f.map ι).roots.countP P := by
+  rw [Multiset.countP_eq_card_filter, ← Multiset.countP_map]
+  exact Multiset.countP_le_of_le _ (map_roots_le_of_injective f hι)
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
@@ -159,6 +249,14 @@ theorem rootMultiplicity_multiset_prod (a : R) (s : Multiset R[X]) (hs : ∀ p �
   rw [← count_roots, roots_multiset_prod s fun h0 ↦ hs 0 h0 rfl, Multiset.count_bind]
   simp [count_roots]
 
+/-- Over an integral domain, mapping the roots of a finite product of nonzero polynomials into an
+additive monoid and summing splits as the sum of the corresponding sums over the factors. -/
+theorem sum_map_roots_prod {ι M : Type*} [AddCommMonoid M] (s : Finset ι) (f : ι → R[X])
+    (hf : ∀ i ∈ s, f i ≠ 0) (g : R → M) :
+    ((∏ i ∈ s, f i).roots.map g).sum = ∑ i ∈ s, ((f i).roots.map g).sum := by
+  rw [roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf), Multiset.map_bind, Multiset.sum_bind,
+    Finset.sum_eq_multiset_sum]
+
 /-- A nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a` occurs
 at least `k` times in `E`. -/
 theorem X_sub_C_pow_dvd_smul_multiset_prod_iff [DecidableEq R] {E : Multiset R} {a c : R}
@@ -167,7 +265,167 @@ theorem X_sub_C_pow_dvd_smul_multiset_prod_iff [DecidableEq R] {E : Multiset R} 
   rw [← le_rootMultiplicity_iff (smul_ne_zero hc (monic_multisetProd_X_sub_C E).ne_zero),
     ← count_roots, roots_smul_of_ne_zero _ hc, roots_multiset_prod_X_sub_C]
 
+/-- **Separating the roots of a product by a predicate.** If every root of `p` in `S` satisfies
+`P` and no root of `q` in `S` does, then the roots of `p * q` in `S` satisfying `P` are the roots
+of `p`, counted with multiplicity. -/
+theorem filter_aroots_mul_eq_aroots_left {S : Type*} [CommRing S] [IsDomain S] [Algebra R S]
+    [Module.IsTorsionFree R S] {p q : R[X]} (hpq : p * q ≠ 0) {P : S → Prop} [DecidablePred P]
+    (hp : ∀ z ∈ p.aroots S, P z) (hq : ∀ z ∈ q.aroots S, ¬P z) :
+    ((p * q).aroots S).filter P = p.aroots S := by
+  rw [aroots_mul hpq, Multiset.filter_add, Multiset.filter_eq_self.2 hp,
+    Multiset.filter_eq_nil.2 hq, add_zero]
+
+/-- A bijection between the distinct roots of `f` and those of `g` that preserves multiplicities
+carries the roots of `f` onto those of `g`, with multiplicity. This is a converse of
+`TauCeti.rootMultiplicity_eq_of_roots_eq_map`. -/
+theorem roots_eq_map_of_bijOn [DecidableEq R] {f g : R[X]} {e : R → R}
+    (he : Set.BijOn e f.roots.toFinset g.roots.toFinset)
+    (hmult : ∀ z ∈ f.roots, g.rootMultiplicity (e z) = f.rootMultiplicity z) :
+    g.roots = f.roots.map e := by
+  have hinj : Set.InjOn e {z | z ∈ f.roots} := fun z hz z' hz' h =>
+    he.injOn (by simpa using hz) (by simpa using hz') h
+  ext w
+  by_cases hw : w ∈ f.roots.map e
+  · obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hw
+    rw [Multiset.count_map_eq_count e _ hinj z hz, count_roots, count_roots, hmult z hz]
+  · rw [Multiset.count_eq_zero.2 hw, Multiset.count_eq_zero]
+    intro hwg
+    obtain ⟨z, hz, rfl⟩ := he.surjOn (Multiset.mem_toFinset.2 hwg)
+    exact hw (Multiset.mem_map_of_mem e (by simpa using hz))
+
+/-- In characteristic zero, the derivative of order `p.rootMultiplicity t` of a nonzero `p` does
+not vanish at `t`. -/
+theorem eval_iterate_derivative_rootMultiplicity_ne_zero [CharZero R] {p : R[X]} (hp : p ≠ 0)
+    (t : R) : (derivative^[p.rootMultiplicity t] p).eval t ≠ 0 := by
+  rw [eval_iterate_derivative_rootMultiplicity, nsmul_eq_mul]
+  exact mul_ne_zero (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))
+    (eval_divByMonic_pow_rootMultiplicity_ne_zero t hp)
+
+/-- In characteristic zero a nonzero polynomial vanishes at only finitely many natural numbers. -/
+theorem eventually_atTop_not_isRoot_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
+    ∀ᶠ k : ℕ in atTop, ¬p.IsRoot (k : R) := by
+  rw [← Nat.cofinite_eq_atTop]
+  exact Nat.cast_injective.tendsto_cofinite.eventually (eventually_cofinite_not_isRoot hp)
+
+/-- In characteristic zero a nonzero polynomial `p` can be cancelled eventually: if
+`p(k) t(k) = 0` for all large `k : ℕ`, then `t(k) = 0` for all large `k`. -/
+theorem eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]}
+    {t : ℕ → R} (hp : p ≠ 0) (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) * t k = 0) :
+    ∀ᶠ k : ℕ in atTop, t k = 0 := by
+  filter_upwards [eventually_atTop_not_isRoot_natCast hp, h] with k hk hpk
+  exact (mul_eq_zero.1 hpk).resolve_left (mt IsRoot.def.2 hk)
+
+/-- In characteristic zero a polynomial `p` with `p(k) t(k) = 0` for all large `k : ℕ` vanishes
+when `t(k) ≠ 0` for infinitely many `k`. -/
+theorem eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]} {t : ℕ → R}
+    (ht : ∃ᶠ k : ℕ in atTop, t k ≠ 0) (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) * t k = 0) :
+    p = 0 := by
+  by_contra hp
+  obtain ⟨k, htk, hk⟩ :=
+    (ht.and_eventually (eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero hp h)).exists
+  exact htk hk
+
+/-- Over a domain of characteristic zero, a nonzero `p` has roots `β` and `β + N` for only finitely
+many natural numbers `N`. -/
+theorem finite_setOf_isRoot_add_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
+    {N : ℕ | ∃ β, p.IsRoot β ∧ p.IsRoot (β + N)}.Finite := by
+  classical
+  let rts := p.roots.toFinset
+  refine (((rts ×ˢ rts).image fun q ↦ q.2 - q.1).finite_toSet.preimage
+    Nat.cast_injective.injOn).subset ?_
+  rintro N ⟨β, h₁, h₂⟩
+  simp only [Set.mem_preimage, Finset.coe_image, Set.mem_image, Finset.mem_coe,
+    Finset.mem_product, Prod.exists]
+  exact ⟨β, β + N, ⟨by simpa [rts, hp] using h₁, by simpa [rts, hp] using h₂⟩,
+    add_sub_cancel_left β _⟩
+
+/-- **Maximal root shifts.** Over a domain of characteristic zero, a nonzero `p` with a root has
+roots `β` and `β + N`, `N ∈ ℕ`, with `N` largest: neither `β - 1` nor `β + N + 1` is a root. -/
+theorem exists_isRoot_add_natCast_maximal [CharZero R] {p : R[X]} (hp : p ≠ 0) {α : R}
+    (hα : p.IsRoot α) :
+    ∃ (β : R) (N : ℕ), p.IsRoot β ∧ p.IsRoot (β + N) ∧ ¬p.IsRoot (β - 1) ∧
+      ¬p.IsRoot (β + N + 1) := by
+  set S : Set ℕ := {N | ∃ β, p.IsRoot β ∧ p.IsRoot (β + N)}
+  have hS : S.Finite := finite_setOf_isRoot_add_natCast hp
+  have hS₀ : S.Nonempty := ⟨0, α, hα, by simpa using hα⟩
+  -- Take the largest shift `N`.
+  obtain ⟨β, hβ, hβN⟩ := Nat.sSup_mem hS₀ hS.bddAbove
+  have hmax : sSup S + 1 ∉ S := fun hN ↦ by
+    have := le_csSup hS.bddAbove hN
+    omega
+  refine ⟨β, sSup S, hβ, hβN, fun h' ↦ hmax ⟨β - 1, h', ?_⟩, fun h' ↦ hmax ⟨β, hβ, ?_⟩⟩
+  · rwa [Nat.cast_succ, show β - 1 + ((sSup S : ℕ) + 1 : R) = β + sSup S by ring]
+  · rwa [Nat.cast_succ, ← add_assoc]
+
+section RootsFactor
+
+variable (P : R → Prop) [DecidablePred P] (p : R[X])
+
+/-- The monic factor of `p` whose roots are the roots of `p` satisfying `P`, with their
+multiplicities: the product of `X - C a` over these roots `a`. -/
+noncomputable def rootsFactor : R[X] :=
+  ((p.roots.filter P).map fun a ↦ X - C a).prod
+
+theorem rootsFactor_def : rootsFactor P p = ((p.roots.filter P).map fun a ↦ X - C a).prod :=
+  (rfl)
+
+theorem monic_rootsFactor : (rootsFactor P p).Monic :=
+  monic_multiset_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a
+
+theorem rootsFactor_ne_zero : rootsFactor P p ≠ 0 :=
+  (monic_rootsFactor P p).ne_zero
+
+@[simp]
+theorem roots_rootsFactor : (rootsFactor P p).roots = p.roots.filter P :=
+  roots_multiset_prod_X_sub_C _
+
+theorem natDegree_rootsFactor :
+    (rootsFactor P p).natDegree = Multiset.card (p.roots.filter P) :=
+  natDegree_multiset_prod_X_sub_C_eq_card _
+
+theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
+  (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map (Multiset.filter_le _ _))).trans
+    (prod_multiset_X_sub_C_dvd p)
+
+end RootsFactor
+
 end Polynomial
+
+namespace TauCeti.Polynomial
+
+open Topology
+
+/-- **Reduction of a root of constant multiplicity to a simple root.** Let `F x` be polynomials of
+degree at most `d` near `x₀` over a domain of characteristic zero, and let `r x` be a root of
+`F x` of the same positive multiplicity `m` for all `x` near `x₀`. Then `m ≤ d`, and near `x₀` the
+derivative of order `m - 1` of `F x`, whose coefficients are multiples of those of `F x`
+(`Polynomial.coeff_iterate_derivative`), has degree at most `d - (m - 1)` and the root `r x`,
+which is simple at `x₀`. -/
+theorem
+    isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq
+    {R : Type*} [CommRing R] [IsDomain R] [CharZero R] {X : Type*} [TopologicalSpace X]
+    {F : X → R[X]} {r : X → R} {x₀ : X} {d m : ℕ} (hdeg : ∀ᶠ x in 𝓝 x₀, (F x).natDegree ≤ d)
+    (hm : 0 < m) (hmult : ∀ᶠ x in 𝓝 x₀, (F x).rootMultiplicity (r x) = m) :
+    m ≤ d ∧ (∀ᶠ x in 𝓝 x₀, (derivative^[m - 1] (F x)).natDegree ≤ d - (m - 1)) ∧
+      (∀ᶠ x in 𝓝 x₀, (derivative^[m - 1] (F x)).IsRoot (r x)) ∧
+      (derivative (derivative^[m - 1] (F x₀))).eval (r x₀) ≠ 0 := by
+  classical
+  have h₀ := hmult.self_of_nhds
+  have hne : F x₀ ≠ 0 := by
+    rintro h
+    simp [h] at h₀
+    omega
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [← h₀, ← count_roots]
+    exact ((Multiset.count_le_card _ _).trans (card_roots' _)).trans hdeg.self_of_nhds
+  · exact hdeg.mono fun x hx ↦ (natDegree_iterate_derivative _ _).trans (Nat.sub_le_sub_right hx _)
+  · filter_upwards [hmult] with x hx
+    exact isRoot_iterate_derivative_of_lt_rootMultiplicity (by omega)
+  · rw [← Function.iterate_succ_apply' derivative (m - 1), Nat.succ_eq_add_one,
+      Nat.sub_add_cancel hm, ← h₀]
+    exact eval_iterate_derivative_rootMultiplicity_ne_zero hne _
+
+end TauCeti.Polynomial
 
 namespace Polynomial
 
@@ -207,3 +465,197 @@ theorem rootMultiplicity_map_eq_sum {A K : Type*} [CommSemiring A] [CommRing K] 
   simp only [Function.comp_apply, coe_mapRingHom]
 
 end Polynomial
+
+namespace RingHom
+
+private theorem not_forall_map_pow_mul_map_pow_eq_one_of_ne_zero {R S : Type*} [CommRing R]
+    [Infinite R] [CommRing S] [Nontrivial S] (g g' : R →+* S) {d n : ℕ} (hd : d ≠ 0) :
+    ¬ ∀ x : R, x ≠ 0 → g x ^ d * g' x ^ n = 1 := fun h => by
+  have : Nontrivial R := Infinite.instNontrivial R
+  have hginj : Function.Injective g := (injective_iff_map_eq_zero g).mpr fun x hx => by_contra
+    fun hx0 => (zero_ne_one (α := S)) (by simpa [hx, zero_pow hd] using h x hx0)
+  have : IsDomain R := isDomain_of_forall_map_pow_mul_map_pow_eq_one g g' (.inl hd) h
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact TauCeti.not_forall_pow_eq_one hd fun x hx => hginj (by simpa [map_pow] using h x hx)
+  let Q : R[X] := (X ^ n + 1) ^ d * (X ^ d + 1) ^ n - X ^ (d * n)
+  let P : R[X] := X * (X ^ n + 1) * Q
+  refine mul_ne_zero (mul_ne_zero X_ne_zero fun h1 => by simpa [hn] using congrArg (eval 0) h1)
+    (fun h2 => by simpa [Q, hd, hn, Nat.mul_ne_zero hd hn] using congrArg (eval 0) h2)
+    (Polynomial.zero_of_eval_zero P fun c => ?_)
+  simp only [P, Q, eval_mul, eval_sub, eval_pow, eval_add, eval_X, eval_one]
+  by_cases hc0 : c = 0; · simp [hc0]
+  by_cases hcn1 : c ^ n + 1 = 0; · simp [hcn1]
+  -- When `c ≠ 0` and `c ^ n + 1 ≠ 0`, `g c ^ d * g' c ^ n = 1` gives the linking identity
+  -- `g (c ^ d + 1) = g c ^ d * g' (c ^ n + 1)` (`hlink`); substituting this into
+  -- `g ((c ^ n + 1) ^ d * (c ^ d + 1) ^ n)` collapses `g (c ^ n + 1) ^ d * g' (c ^ n + 1) ^ n`
+  -- to `1`, leaving `g (c ^ (d * n))`. Injectivity of `g` then forces `Q.eval c = 0`, so `P`
+  -- vanishes everywhere.
+  have hlink : g c ^ d * g' (c ^ n + 1) = g (c ^ d + 1) := by
+    simp [mul_add, h c hc0, add_comm]
+  have hgeq : g ((c ^ n + 1) ^ d * (c ^ d + 1) ^ n) = g (c ^ (d * n)) := by
+    rw [map_mul, map_pow, map_pow, ← hlink, mul_pow]
+    calc g (c ^ n + 1) ^ d * ((g c ^ d) ^ n * g' (c ^ n + 1) ^ n)
+      _ = (g c ^ d) ^ n * (g (c ^ n + 1) ^ d * g' (c ^ n + 1) ^ n) := by ring
+      _ = g (c ^ (d * n)) := by rw [h _ hcn1, mul_one, ← pow_mul, map_pow]
+  rw [sub_eq_zero.mpr (hginj hgeq), mul_zero]
+
+/-- **No two ring homomorphisms out of an infinite commutative ring into a nontrivial commutative
+ring satisfy a nontrivial negative-exponent power law on nonzero elements.** -/
+theorem not_forall_map_pow_mul_map_pow_eq_one {R S : Type*} [CommRing R] [Infinite R]
+    [CommRing S] [Nontrivial S] (g g' : R →+* S) {d n : ℕ} (hdn : d ≠ 0 ∨ n ≠ 0) :
+    ¬ ∀ x : R, x ≠ 0 → g x ^ d * g' x ^ n = 1 :=
+  hdn.elim (not_forall_map_pow_mul_map_pow_eq_one_of_ne_zero g g') fun hn h =>
+    not_forall_map_pow_mul_map_pow_eq_one_of_ne_zero g' g hn fun x hx => by
+      rw [mul_comm]; exact h x hx
+
+end RingHom
+
+namespace Subring
+
+/-- A subring of an infinite commutative ring without zero divisors containing every `a`-th power
+(`0 < a`) is infinite. -/
+theorem infinite_of_pow_mem {R : Type*} [CommRing R] [NoZeroDivisors R] [Infinite R]
+    (E : Subring R) {a : ℕ} (ha : 0 < a) (hpow : ∀ x : R, x ^ a ∈ E) : Infinite E := by
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  by_contra hfin; rw [not_infinite_iff_finite] at hfin
+  exact Set.infinite_univ (Set.Finite.of_finite_fibers (fun x : R => x ^ a)
+    ((Set.toFinite (E : Set R)).subset (Set.image_subset_iff.mpr fun x _ => hpow x))
+    fun c _ => (Polynomial.nthRootsFinset a c).finite_toSet.subset fun x hx => by
+      simpa [Polynomial.mem_nthRootsFinset ha] using hx.2)
+
+end Subring
+
+namespace Set
+
+/-- Over a domain, only finitely many elements have their `d`-th power in a finite set, for
+`0 < d`: each value has at most `d` roots. -/
+theorem Finite.preimage_pow {R : Type*} [CommRing R] [IsDomain R] {D : Set R} (hD : D.Finite)
+    {d : ℕ} (hd : 0 < d) : ((· ^ d) ⁻¹' D).Finite :=
+  hD.preimage' fun a _ ↦ (Polynomial.nthRootsFinset d a).finite_toSet.subset fun _ hc ↦
+    (Polynomial.mem_nthRootsFinset hd a).2 hc
+
+open Finset in
+/-- For `q > 0`, a cover of `S` by finitely many loci `(x i / x j) ^ q = u` with `i ≠ j` refines
+to a cover by at most `q` times as many loci `x i = b * x j` with `i ≠ j`, since each `u` has at
+most `q` `q`-th roots. -/
+theorem exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover
+    {ι K : Type*} [CommRing K] [IsDomain K] (S : Set (ι → Kˣ)) {q : ℕ}
+    (hq : 0 < q) (B : Finset (ι × ι × Kˣ)) (hne : ∀ t ∈ B, t.1 ≠ t.2.1)
+    (hcov : ∀ x ∈ S, ∃ t ∈ B, (x t.1 / x t.2.1) ^ q = t.2.2) :
+    ∃ C : Finset (ι × ι × K), #C ≤ #B * q ∧ (∀ c ∈ C, c.1 ≠ c.2.1) ∧
+      ∀ x ∈ S, ∃ c ∈ C, (x c.1 : K) = c.2.2 * (x c.2.1 : K) := by
+  classical
+  let roots (t : ι × ι × Kˣ) : Finset (ι × ι × K) :=
+    (Polynomial.nthRootsFinset q (t.2.2 : K)).image fun z ↦ (t.1, t.2.1, z)
+  refine ⟨B.biUnion roots, ?_, ?_, ?_⟩
+  · calc
+      _ ≤ ∑ t ∈ B, #(roots t) := card_biUnion_le
+      _ ≤ ∑ _t ∈ B, q := sum_le_sum fun t _ ↦ card_image_le.trans <| by
+        rw [Polynomial.nthRootsFinset_def]
+        exact (Multiset.toFinset_card_le _).trans (Polynomial.card_nthRoots _ _)
+      _ = #B * q := by simp
+  · intro c hc
+    obtain ⟨t, ht, hct⟩ := Finset.mem_biUnion.mp hc
+    obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hct
+    exact hne t ht
+  · intro x hx
+    obtain ⟨t, ht, hxt⟩ := hcov x hx
+    refine ⟨(t.1, t.2.1, ((x t.1 / x t.2.1 : Kˣ) : K)),
+      Finset.mem_biUnion.mpr ⟨t, ht, Finset.mem_image_of_mem _ ?_⟩, ?_⟩
+    · exact (Polynomial.mem_nthRootsFinset hq _).2 (by rw [← Units.val_pow_eq_pow_val, hxt])
+    · rw [← Units.val_mul, div_mul_cancel]
+
+end Set
+
+namespace Polynomial
+
+/-- The order of vanishing of `p` at `0` is `1` exactly when the constant coefficient of `p`
+vanishes and its linear coefficient does not. -/
+theorem natTrailingDegree_eq_one_iff {R : Type*} [Semiring R] {p : R[X]} :
+    p.natTrailingDegree = 1 ↔ p.coeff 0 = 0 ∧ p.coeff 1 ≠ 0 := by
+  refine ⟨fun h ↦ ⟨coeff_eq_zero_of_lt_natTrailingDegree (by omega), ?_⟩, fun ⟨h0, h1⟩ ↦ ?_⟩
+  · have hp : p ≠ 0 := by
+      rintro rfl
+      simp at h
+    have h_lead : p.trailingCoeff ≠ 0 := mt trailingCoeff_eq_zero.1 hp
+    rwa [trailingCoeff, h] at h_lead
+  · refine le_antisymm (natTrailingDegree_le_of_ne_zero h1) (le_natTrailingDegree ?_ fun m hm ↦ ?_)
+    · rintro rfl
+      exact h1 (coeff_zero 1)
+    · obtain rfl : m = 0 := by omega
+      exact h0
+
+/-- **Simple root at zero.** Over any ring, `0` is a simple root of `p` exactly when the constant
+coefficient of `p` vanishes and its linear coefficient does not. -/
+theorem rootMultiplicity_zero_eq_one_iff {R : Type*} [Ring R] {p : R[X]} :
+    p.rootMultiplicity 0 = 1 ↔ p.coeff 0 = 0 ∧ p.coeff 1 ≠ 0 := by
+  rw [rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_eq_one_iff]
+
+/-- **Simple roots and the derivative.** Over any commutative ring, a root `t` of a nonzero
+polynomial `p` is simple exactly when it is not a root of the derivative of `p`. -/
+theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {t : R} (hp : p ≠ 0)
+    (ht : p.IsRoot t) : p.rootMultiplicity t = 1 ↔ ¬(derivative p).IsRoot t := by
+  have hpos := (rootMultiplicity_pos hp).2 ht
+  rw [← not_iff_not, not_not, ← (one_lt_rootMultiplicity_iff_isRoot hp).trans (and_iff_right ht)]
+  omega
+
+/-- Over an ordered ring, every root of `p` has absolute value less than one more than the sum of
+the absolute values of the distinct roots of `p`. -/
+theorem abs_lt_sum_abs_roots_add_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (p : R[X]) {x : R} (hx : x ∈ p.roots.toFinset) :
+    |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
+  (Finset.single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
+
+/-- Over an integral domain, a root `x` of a power `p = (X - c) ^ m` of a linear polynomial has
+multiplicity the degree of `p`. -/
+theorem rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow {R : Type*} [CommRing R] [IsDomain R]
+    {p : R[X]} {c x : R} {m : ℕ} (hp : p = (X - C c) ^ m) (hx : p.IsRoot x) :
+    p.rootMultiplicity x = p.natDegree := by
+  subst hp
+  rw [IsRoot.def, eval_pow, eval_sub, eval_X, eval_C] at hx
+  rw [eq_of_sub_eq_zero (eq_zero_of_pow_eq_zero hx), rootMultiplicity_X_sub_C_pow, natDegree_pow,
+    natDegree_X_sub_C, mul_one]
+
+section EvalEq
+
+variable {R : Type*} [CommRing R] [IsDomain R] {p : R[X]} {c : R} {s : Finset R}
+
+/-- A polynomial of positive degree over a domain takes a given value at most `natDegree` times. -/
+theorem card_le_natDegree_of_forall_eval_eq (hp : 0 < p.natDegree) (h : ∀ a ∈ s, p.eval a = c) :
+    s.card ≤ p.natDegree := by
+  have h0 : p - C c ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by rwa [natDegree_sub_C])
+  rw [← natDegree_sub_C (a := c)]
+  refine card_le_degree_of_subset_roots fun a ha ↦ ?_
+  rw [mem_roots h0, IsRoot.def, eval_sub, eval_C, h a ha, sub_self]
+
+/-- A monic polynomial of positive degree over a domain that takes the value `c` at each point of a
+set `s` of at least `natDegree` points is `∏_{a ∈ s} (X - a) + c`. -/
+theorem Monic.eq_prod_X_sub_C_add_C (hm : p.Monic) (hp : 0 < p.natDegree)
+    (h : ∀ a ∈ s, p.eval a = c) (hs : p.natDegree ≤ s.card) :
+    p = ∏ a ∈ s, (X - C a) + C c := by
+  have hm' : (p - C c).Monic :=
+    hm.sub_of_left (degree_C_le.trans_lt (natDegree_pos_iff_degree_pos.mp hp))
+  rw [← sub_eq_iff_eq_add]
+  refine eq_of_monic_of_dvd_of_natDegree_le (monic_prod_X_sub_C _ _) hm' ?_ ?_
+  · refine (Multiset.prod_X_sub_C_dvd_iff_le_roots hm'.ne_zero s.val).mpr
+      ((Multiset.le_iff_subset s.nodup).mpr fun a ha ↦ ?_)
+    rw [mem_roots hm'.ne_zero, IsRoot.def, eval_sub, eval_C, h a ha, sub_self]
+  · rwa [natDegree_sub_C, natDegree_finsetProd_X_sub_C_eq_card]
+
+end EvalEq
+
+end Polynomial
+
+namespace Finset
+
+/-- Over a domain, the product of the `X - a` over a finite set `s` divides exactly the polynomials
+vanishing at every point of `s`. -/
+theorem prod_X_sub_C_dvd_iff {R : Type*} [CommRing R] [IsDomain R] {s : Finset R} {f : R[X]} :
+    ∏ a ∈ s, (X - C a) ∣ f ↔ ∀ a ∈ s, f.IsRoot a := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  rw [prod_eq_multiset_prod, Multiset.prod_X_sub_C_dvd_iff_le_roots hf,
+    Multiset.le_iff_subset s.nodup, Multiset.subset_iff]
+  simp [mem_roots hf]
+
+end Finset

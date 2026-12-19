@@ -8,11 +8,15 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
+import TauCeti.RingTheory.MvPowerSeries.Inverse
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The reversed characteristic polynomial `det (1 - X A)` of a square matrix
@@ -34,14 +38,24 @@ the dimension.
 * `Matrix.coeff_charpolyRev`: the `k`-th coefficient is `(-1) ^ k` times the sum of the `k × k`
   principal minors. In particular the constant coefficient is `1` and the coefficient in degree
   `Fintype.card ι` is `(-1) ^ Fintype.card ι * det A`.
+* `Matrix.natDegree_charpolyRev_of_det_ne_zero`: if `det A ≠ 0`, then `det (1 - X A)` has degree
+  exactly `Fintype.card ι`.
 * `Matrix.coeff_charpolyRev_card_sub`: the coefficient in degree `Fintype.card ι - k` is the
   coefficient of `X ^ k` in the characteristic polynomial.
 * `Matrix.coeff_charpolyRev_card_sub_of_mem_unitaryGroup`: for a unitary matrix, the coefficients
   in degrees `Fintype.card ι - k` and `k` are related by `(-1) ^ Fintype.card ι * det A` and `star`.
+* `Matrix.mapMatrix_evalRingHom_one_sub_X_smul`: evaluating the polynomial matrix `1 - X A` at
+  `X = t` gives `1 - t A`.
 * `Matrix.eval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at `X = t` is
   `det (1 - t A)`; at `X = 1` this is `Matrix.eval_one_charpolyRev`.
+* `Matrix.aeval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at an element `t`
+  of an algebra is `det (1 - t A)`.
+* `Matrix.eval_charpoly_eq_pow_mul_eval_charpolyRev`: if `t s = 1`, then
+  `χ_A (t) = t ^ n det (1 - s A)`.
 * `Matrix.charpolyRev_map`, `Matrix.charpolyRev_transpose`, `Matrix.charpolyRev_reindex`:
   functoriality in the coefficient ring and invariance under transposition and relabelling.
+* `Matrix.map_inv_reverse_charpoly`: the power series `det (1 - X A)⁻¹` over a field commutes
+  with ring homomorphisms of the coefficients.
 * `Matrix.charpolyRev_smul`: `det (1 - X (c A))` is `det (1 - X A)` evaluated at `c X`.
 * `Matrix.aeval_charpolyRev_eq_zero_of_mul_eq_one`: if `B A = 1`, then `B` is a root of
   `det (1 - X A)`.
@@ -66,6 +80,8 @@ the dimension.
 * `Matrix.charpolyRev_mul_comm`: `det (1 - X A B) = det (1 - X B A)` for rectangular matrices `A`
   and `B` of transposed shapes. Unlike `Matrix.charpoly_mul_comm'`, no power of `X` corrects for
   the different sizes of `A B` and `B A`.
+* `Matrix.charpolyRev_units_conj`, `Matrix.charpolyRev_units_conj'`: conjugation by an invertible
+  matrix preserves `det (1 - X A)`.
 
 ## References
 
@@ -126,6 +142,14 @@ theorem coeff_charpolyRev_card (A : Matrix ι ι R) :
   simpa [det_eq_sign_charpoly_coeff, ← mul_assoc, ← mul_pow] using
     A.coeff_charpolyRev_card_sub (Nat.zero_le _)
 
+/-- For a matrix with nonzero determinant, `det (1 - X A)` has degree equal to its size. -/
+theorem natDegree_charpolyRev_of_det_ne_zero {A : Matrix ι ι R} (hA : A.det ≠ 0) :
+    A.charpolyRev.natDegree = Fintype.card ι := by
+  apply le_antisymm (natDegree_charpolyRev_le A)
+  apply le_natDegree_of_ne_zero
+  rw [coeff_charpolyRev_card]
+  exact (isUnit_neg_one.pow _).mul_right_eq_zero.not.mpr hA
+
 /-- **Reciprocity for unitary matrices.** For a unitary `A` and `k ≤ Fintype.card ι`, the
 coefficient of `det (1 - X A)` in degree `Fintype.card ι - k` is `(-1) ^ Fintype.card ι * det A`
 times the conjugate of the coefficient in degree `k`: the inverse of `A` is its conjugate
@@ -151,6 +175,12 @@ theorem coeff_charpolyRev_card_sub_of_mem_unitaryGroup [StarRing R] {A : Matrix 
     ← A.coeff_charpolyRev_card_sub hk, starRingEnd_apply] at h
   simpa [mul_comm] using congrArg star h
 
+/-- Evaluating the polynomial matrix `1 - X A` at `t` gives `1 - t A`. -/
+theorem mapMatrix_evalRingHom_one_sub_X_smul (A : Matrix ι ι R) (t : R) :
+    (evalRingHom t).mapMatrix (1 - (X : R[X]) • A.map C) = 1 - t • A := by
+  ext i j
+  simp [Matrix.one_apply, apply_ite, mul_comm (A _ _)]
+
 /-- Evaluating `det (1 - X A)` at `X = t` gives `det (1 - t A)`. -/
 theorem eval_charpolyRev_eq_det_one_sub_smul (A : Matrix ι ι R) (t : R) :
     A.charpolyRev.eval t = (1 - t • A).det := by
@@ -160,6 +190,14 @@ theorem eval_charpolyRev_eq_det_one_sub_smul (A : Matrix ι ι R) (t : R) :
 @[simp]
 theorem eval_one_charpolyRev (A : Matrix ι ι R) : A.charpolyRev.eval 1 = (1 - A).det := by
   rw [eval_charpolyRev_eq_det_one_sub_smul, one_smul]
+
+/-- **Evaluating the characteristic polynomial through `det (1 - X A)`.** If `t * s = 1`, then
+`det (t - A) = t ^ n det (1 - s A)` in dimension `n = Fintype.card ι`. Over a field this is
+`χ_A (t) = t ^ n det (1 - t⁻¹ A)` for `t ≠ 0`. -/
+theorem eval_charpoly_eq_pow_mul_eval_charpolyRev (A : Matrix ι ι R) {t s : R} (h : t * s = 1) :
+    A.charpoly.eval t = t ^ Fintype.card ι * A.charpolyRev.eval s := by
+  rw [eval_charpoly, eval_charpolyRev_eq_det_one_sub_smul, ← det_smul, smul_sub, smul_smul, h,
+    one_smul, smul_one_eq_diagonal, scalar_apply]
 
 /-- **The Fredholm resolvent of a matrix.** The `m`-th coefficient of the adjugate of `1 - X A`
 is `∑ k ∈ range (m + 1), c k • A ^ (m - k)`, where `c k` is the `k`-th coefficient of
@@ -198,6 +236,21 @@ theorem charpolyRev_map (A : Matrix ι ι R) (f : R →+* S) :
   congr 1
   ext i j
   by_cases h : i = j <;> simp [h]
+
+/-- The power series `det (1 - X A)⁻¹` commutes with ring homomorphisms between fields of
+coefficients. -/
+theorem map_inv_reverse_charpoly {k l : Type*} [Field k] [Field l] (A : Matrix ι ι k)
+    (f : k →+* l) :
+    PowerSeries.map f (A.charpoly.reverse : PowerSeries k)⁻¹ =
+      ((A.map f).charpoly.reverse : PowerSeries l)⁻¹ := by
+  rw [PowerSeries.map_inv, ← Polynomial.polynomial_map_coe, reverse_charpoly, reverse_charpoly,
+    charpolyRev_map]
+
+/-- Evaluating `det (1 - X A)` at an element `t` of an `R`-algebra gives `det (1 - t A)`. -/
+theorem aeval_charpolyRev_eq_det_one_sub_smul {T : Type*} [CommRing T] [Algebra R T]
+    (A : Matrix ι ι R) (t : T) :
+    aeval t A.charpolyRev = (1 - t • A.map (algebraMap R T)).det := by
+  rw [aeval_def, eval₂_eq_eval_map, ← charpolyRev_map, eval_charpolyRev_eq_det_one_sub_smul]
 
 /-- Scaling `A` by `c` rescales the variable of `det (1 - X A)`: `det (1 - X (c A))` is
 `det (1 - X A)` evaluated at `c X`. -/
@@ -296,6 +349,19 @@ theorem charpolyRev_mul_comm (A : Matrix ι κ R) (B : Matrix κ ι R) :
   rw [charpolyRev, charpolyRev, Matrix.map_mul, Matrix.map_mul, ← smul_mul,
     det_one_sub_mul_comm, Matrix.mul_smul]
 
+/-- Conjugation by an invertible matrix preserves `det (1 - X A)`. -/
+@[simp]
+theorem charpolyRev_units_conj (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val * N * M.val⁻¹).charpolyRev = N.charpolyRev := by
+  rw [charpolyRev_mul_comm, ← mul_assoc]
+  simp
+
+/-- Conjugation by an invertible matrix preserves `det (1 - X A)`. -/
+@[simp]
+theorem charpolyRev_units_conj' (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val⁻¹ * N * M.val).charpolyRev = N.charpolyRev := by
+  simpa using charpolyRev_units_conj M⁻¹ N
+
 /-- **Block-triangular multiplicativity.** `det (1 - X A)` of a block upper-triangular matrix is the
 product over its diagonal blocks. -/
 @[simp]
@@ -339,16 +405,15 @@ theorem charpolyRev_submatrix_blockDiagonal' {o : Type*} {m : o → Type*}
     invFun x := ⟨x.val.1, ⟨x.val.2, Finset.mem_preimage.mpr x.property⟩⟩
     left_inv _ := rfl
     right_inv _ := rfl }
-  have hmatrix :
-      (blockDiagonal' A).submatrix (Subtype.val : S → Σ i, m i) Subtype.val =
-        reindex e e (blockDiagonal' fun i ↦
-          (A i).submatrix (Subtype.val : fiber i → m i) Subtype.val) := by
-    ext ⟨⟨i, x⟩, hx⟩ ⟨⟨j, y⟩, hy⟩
-    by_cases h : i = j
-    · subst j
-      simp [e, fiber, blockDiagonal'_apply]
-    · simp [e, fiber, blockDiagonal'_apply, h]
-  rw [hmatrix, charpolyRev_reindex, charpolyRev_blockDiagonal']
+  let restrict (i : o) : fiber i → m i := Subtype.val
+  -- Seen through `e`, the inclusion of `S` is the fibrewise inclusion `Sigma.map id restrict`.
+  have he : Subtype.val ∘ ⇑e = Sigma.map id restrict := by
+    funext ⟨_, _⟩
+    rfl
+  rw [← charpolyRev_reindex e.symm, reindex_apply, submatrix_submatrix, Equiv.symm_symm, he,
+    submatrix_blockDiagonal'_sigmaMap A Function.injective_id restrict restrict,
+    charpolyRev_blockDiagonal']
+  simp only [id_eq, restrict, fiber]
 
 omit [Fintype ι] [Fintype κ] in
 /-- Compressing an upper block-triangular matrix to a disjoint sum of finite coordinate sets
@@ -416,6 +481,15 @@ namespace LinearMap
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [Module.Finite R M]
+
+/-- If an endomorphism has nonzero determinant, its reversed characteristic polynomial has
+degree equal to the rank of the module. -/
+theorem natDegree_reverse_charpoly_of_det_ne_zero {f : Module.End R M} (hf : f.det ≠ 0) :
+    f.charpoly.reverse.natDegree = Module.finrank R M := by
+  have : Nontrivial R := ⟨⟨f.det, 0, hf⟩⟩
+  let b := Module.Free.chooseBasis R M
+  rw [← charpoly_toMatrix f b, Matrix.reverse_charpoly, Module.finrank_eq_card_chooseBasisIndex]
+  exact Matrix.natDegree_charpolyRev_of_det_ne_zero (by rwa [det_toMatrix])
 
 /-- The polynomial `det (1 - X f)` of the scalar endomorphism `f = c • id` of a finite free module
 is `(1 - c X) ^ rank`. -/

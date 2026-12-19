@@ -44,17 +44,9 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
 /-- Gelfand numbers are bounded by approximation numbers after any isometric embedding
 of the target. -/
 theorem gelfandNumber_le_singularValue_comp (T : E →L[𝕜] F) (J : F →ₗᵢ[𝕜] G) (n : ℕ) :
-    T.gelfandNumber n ≤ (J.toContinuousLinearMap ∘L T).singularValue n := by
-  refine le_singularValue_iff.mpr fun R hR ↦ ?_
-  have hrank : Module.rank 𝕜 (E ⧸ LinearMap.ker R.toLinearMap) ≤ n := by
-    have h := R.toLinearMap.quotKerEquivRange.lift_rank_eq
-    exact Cardinal.lift_le_nat_iff.mp (h.trans_le (Cardinal.lift_le_nat_iff.mpr hR))
-  refine (T.gelfandNumber_le hrank).trans (opNNNorm_le_bound _ _ fun x ↦ ?_)
-  have hx : R x = 0 := x.property
-  have h : ‖T x‖ ≤ ‖J.toContinuousLinearMap ∘L T - R‖ * ‖x‖ := by
-    simpa [hx, Submodule.norm_coe] using
-      (J.toContinuousLinearMap ∘L T - R).le_opNorm (x : E)
-  exact_mod_cast h
+    T.gelfandNumber n ≤ (J.toContinuousLinearMap ∘L T).singularValue n :=
+  (J.gelfandNumber_toContinuousLinearMap_comp T n).symm.trans_le
+    ((J.toContinuousLinearMap ∘L T).gelfandNumber_le_singularValue n)
 
 end LowerBound
 
@@ -79,8 +71,8 @@ theorem singularValue_dualBallEmbedding_comp (T : E →L[𝕜] F) (n : ℕ) :
   have hR : R.rank ≤ n := by
     let L := M.liftQ R.toLinearMap hker
     have hL : R.toLinearMap = L.comp M.mkQ := (M.liftQ_mkQ R.toLinearMap hker).symm
-    have h : L.rank ≤ n := Cardinal.lift_le_nat_iff.mp
-      ((lift_rank_range_le L).trans (Cardinal.lift_le_nat_iff.mpr hM))
+    have h : L.rank ≤ n := Cardinal.lift_le_natCast_iff.mp
+      ((lift_rank_range_le L).trans (Cardinal.lift_le_natCast_iff.mpr hM))
     rw [hL]
     exact (LinearMap.rank_comp_le_left M.mkQ L).trans h
   calc

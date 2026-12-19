@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 # Rational maps at the generic point
 
 General facts about Mathlib's partial and rational maps from an irreducible scheme `X`, read at
-the generic point of `X`: the domain of a partial map contains the generic point, the morphism
-`Spec K(X) ⟶ Y` of a rational map commutes with postcomposition by a morphism, and for an
-`S`-rational map it is a morphism over `S`. The rational map of a morphism is defined
+the generic point of `X`: the domain of a partial map is nonempty and contains the generic point,
+the morphism `Spec K(X) ⟶ Y` of a rational map commutes with postcomposition by a morphism, and
+for an `S`-rational map it is a morphism over `S`. The rational map of a morphism is defined
 everywhere.
 
 For a reduced source and a separated target, a partial map representing a rational map agrees on
@@ -29,8 +29,9 @@ definition, and a rational map defined everywhere is the rational map of a morph
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.PartialMap.genericPoint_mem_domain`: the domain of a partial map from
-  an irreducible scheme contains the generic point.
+* `AlgebraicGeometry.Scheme.PartialMap.nonempty_domain` and
+  `AlgebraicGeometry.Scheme.PartialMap.genericPoint_mem_domain`: the domain of a partial map from
+  a nonempty scheme is nonempty, and from an irreducible scheme it contains the generic point.
 * `AlgebraicGeometry.Scheme.RationalMap.fromFunctionField_compHom`: postcomposing a rational map
   with a morphism postcomposes its morphism `Spec K(X) ⟶ Y`.
 * `AlgebraicGeometry.Scheme.RationalMap.fromFunctionField_comp_over`: the morphism
@@ -60,11 +61,14 @@ namespace AlgebraicGeometry.Scheme
 
 variable {X Y Z : Scheme.{u}}
 
+/-- The domain of a partial map from a nonempty scheme is nonempty, since it is dense. -/
+instance PartialMap.nonempty_domain [Nonempty X] (f : X.PartialMap Y) : Nonempty f.domain :=
+  f.dense_domain.nonempty.to_subtype
+
 /-- The domain of a partial map from an irreducible scheme contains the generic point, since it
 is a dense open. -/
 theorem PartialMap.genericPoint_mem_domain [IrreducibleSpace X] (f : X.PartialMap Y) :
     genericPoint X ∈ f.domain :=
-  haveI : Nonempty f.domain := f.dense_domain.nonempty.to_subtype
   TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem f.domain
 
 /-- The morphism `Spec K(X) ⟶ Z` of a rational map followed by a morphism `g` is that of the
@@ -108,11 +112,17 @@ theorem PartialMap.hom_eq_homOfLE_comp_toPartialMap [IsReduced X] [Y.IsSeparated
   subst hP
   exact P.toPartialMap_toRationalMap_restrict.symm.trans (PartialMap.restrict_hom _ _ _ _)
 
+/-- The domain of the representative of a rational map lies in its domain of definition. -/
+theorem RationalMap.representative_domain_le_domain (f : X ⤏ Y) :
+    f.representative.domain ≤ f.domain :=
+  f.representative.le_domain_toRationalMap.trans_eq
+    (congrArg RationalMap.domain f.toRationalMap_representative)
+
 /-- The representative of a rational map from a reduced scheme to a separated scheme lies in the
 domain of definition, where it is the restriction of `toPartialMap`. -/
 theorem RationalMap.representative_hom_eq [IsReduced X] [Y.IsSeparated] (f : X ⤏ Y) :
-    f.representative.hom = X.homOfLE (f.representative.le_domain_toRationalMap.trans_eq
-      (by rw [f.toRationalMap_representative, toPartialMap_domain])) ≫ f.toPartialMap.hom :=
+    f.representative.hom = X.homOfLE (f.representative_domain_le_domain.trans_eq
+      f.toPartialMap_domain.symm) ≫ f.toPartialMap.hom :=
   f.representative.hom_eq_homOfLE_comp_toPartialMap f.toRationalMap_representative _
 
 /-! ### Rational maps defined everywhere -/

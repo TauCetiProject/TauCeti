@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # Module reflections
@@ -44,11 +45,26 @@ The iterates of `r₁ r₂` are Mathlib's `Module.reflection_mul_reflection_pow_
 `Module.reflection_mul_reflection_pow_apply_self`, in terms of the Chebyshev polynomials
 `Polynomial.Chebyshev.S`, evaluated here at `c - 2 = -1, 0, 1`. The braid relations of a root
 pairing in `TauCeti.LinearAlgebra.RootSystem.BraidRelation` are derived from these.
+
+Over a field, a reflection along a vector `c` that is orthogonal to the hyperplane `ker f` for a
+bilinear form `B` changes `B (x₀, ·)` by `-f x * f x₀ * B (c, c) / 2`
+(`Module.bilinForm_apply_reflection_right`). This is the height computation behind closed chambers
+of finite reflection groups.
 -/
 
 public section
 
 universe u v
+
+/-- The reflection `y ↦ y - f y • x` is involutive when `f x = 2`.
+This extends `Module.involutive_preReflection` to possibly noncommutative semirings. -/
+theorem LinearMap.involutive_id_sub_smulRight {R M : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M]
+    {f : M →ₗ[R] R} {x : M} (h : f x = 2) :
+    Function.Involutive (LinearMap.id - f.smulRight x : M →ₗ[R] M) := by
+  intro y
+  simp only [LinearMap.sub_apply, LinearMap.id_apply, map_sub]
+  simp [h, two_smul]
 
 namespace Module
 
@@ -80,13 +96,7 @@ theorem det_reflection [Module.Free R M] [Module.Finite R M] :
   change 1 + ∑ i, f (b i) * -(b.repr x i) = -1
   simp_rw [mul_neg, mul_comm (f (b _))]
   rw [Finset.sum_neg_distrib]
-  have hsum : ∑ i, b.repr x i * f (b i) = f x := by
-    calc
-      _ = ∑ i, f ((b.repr x i) • b i) := by
-        simp only [map_smul, smul_eq_mul]
-      _ = f (∑ i, (b.repr x i) • b i) := by rw [map_sum]
-      _ = f x := congrArg f (b.sum_repr x)
-  rw [hsum, h]
+  rw [b.sum_repr_mul_apply f x, h]
   ring
 
 include h in
@@ -319,5 +329,22 @@ theorem orderOf_reflection_mul_reflection_eq_zero [CharZero R]
   linarith [(Nat.cast_nonneg m : (0 : ℤ) ≤ m)]
 
 end Pair
+
+section BilinForm
+
+variable {K : Type u} {M : Type v} [Field K] [NeZero (2 : K)] [AddCommGroup M] [Module K M]
+  {a : Dual K M} {c : M} {B : LinearMap.BilinForm K M}
+
+/-- A reflection `x ↦ x - a x • c` along a vector `c` that is `B`-orthogonal to the hyperplane
+`ker a` changes `B (x₀, ·)` by `-a x * a x₀ * B (c, c) / 2`. -/
+theorem bilinForm_apply_reflection_right (hc : a c = 2) (horth : ∀ x, a x = 0 → B x c = 0)
+    (x₀ x : M) : B x₀ (reflection hc x) = B x₀ x - a x * a x₀ * B c c / 2 := by
+  have h : B x₀ c = a x₀ / 2 * B c c := by
+    simpa [sub_eq_zero] using horth (x₀ - (a x₀ / 2) • c)
+      (by simp [hc, div_mul_cancel₀ _ (two_ne_zero' K)])
+  rw [reflection_apply, map_sub, map_smul, smul_eq_mul, h]
+  ring
+
+end BilinForm
 
 end Module

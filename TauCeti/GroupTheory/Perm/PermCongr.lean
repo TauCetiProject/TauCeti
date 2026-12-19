@@ -19,7 +19,8 @@ An equivalence `e : α ≃ β` induces the group isomorphism `Equiv.permCongrHom
 group written in two numberings of the points. This file records that the invariants of a
 permutation group which do not depend on the numbering are unchanged: containment in the
 alternating group, transitivity, primitivity, and full cycle types.
-(The order is `Subgroup.card_map_of_injective`.)
+(The order is `Subgroup.card_map_of_injective`.) Transport along an order isomorphism also preserves
+being increasing on the fibers of a map.
 
 The same invariants may also be read off the image of a permutation representation instead of
 the acting group: an action of `G` on `α` and the action of the subgroup
@@ -27,9 +28,17 @@ the acting group: an action of `G` on `α` and the action of the subgroup
 
 ## Main results
 
-* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness.
+* `Equiv.permCongr_inv`: transport commutes with inversion.
+* `OrderIso.permCongr_strictMonoOn_fibers_iff`: a permutation transported along an order isomorphism
+  `e` is increasing on the fibers of `f` exactly when the original one is increasing on the fibers
+  of `f ∘ e`.
+* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness, and
+  `Equiv.map_permCongrHom_alternatingGroup`: it carries the alternating group to the alternating
+  group.
 * `Equiv.conj_eq_permCongrHom`: conjugation by a permutation is transport along that
   permutation.
+* `Equiv.permCongrHom_eq_trans_conj`: transports along two equivalences differ by conjugation by
+  the renumbering permutation.
 * `Equiv.isPretransitive_map_permCongrHom_iff`: transport preserves transitivity, and
   `Equiv.isPretransitive_map_conj_iff`: so does conjugation.
 * `Equiv.map_inf_alternatingGroup_permCongrHom`: transport preserves the even part of a subgroup.
@@ -49,6 +58,26 @@ open Equiv MulAction
 namespace Equiv
 
 variable {α β : Type*}
+
+/-- The inverse of a transported permutation, evaluated at a point. -/
+@[simp]
+theorem symm_permCongr_apply (e : α ≃ β) (p : Perm α) (x : β) :
+    (e.permCongr p).symm x = e (p.symm (e.symm x)) :=
+  (rfl)
+
+/-- Transport along an equivalence commutes with inversion. -/
+@[simp]
+theorem permCongr_inv (e : α ≃ β) (p : Perm α) : e.permCongr p⁻¹ = (e.permCongr p)⁻¹ := by
+  simp only [← permCongrHom_coe, map_inv]
+
+/-- **Transport along an order isomorphism `e` preserves being increasing on fibers**: the
+transported permutation `e ∘ w ∘ e⁻¹` is strictly increasing on every fiber of `f` exactly when `w`
+is strictly increasing on every fiber of `f ∘ e`. -/
+theorem _root_.OrderIso.permCongr_strictMonoOn_fibers_iff {ι : Type*} [Preorder α] [Preorder β]
+    (e : α ≃o β) {f : β → ι} {w : Perm α} :
+    (∀ ⦃a b⦄, a < b → f a = f b → e.toEquiv.permCongr w a < e.toEquiv.permCongr w b) ↔
+      ∀ ⦃a b⦄, a < b → (f ∘ e) a = (f ∘ e) b → w a < w b := by
+  simp [← e.toEquiv.forall_congr_right]
 
 /-- Conjugation by a permutation is the transport automorphism induced by that permutation. -/
 theorem conj_eq_permCongrHom (τ : Perm α) : MulAut.conj τ = τ.permCongrHom := by
@@ -81,6 +110,15 @@ theorem isPreprimitive_map_permCongrHom_iff (e : α ≃ β) (G : Subgroup (Perm 
   (isPreprimitive_congr (e.permCongrHom.subgroupMap G).surjective
     (f := permCongrHomMulActionHom e G) e.bijective).symm
 
+/-- **Renumbering conjugates the transport.** Transporting permutations along `e'` is transporting
+them along `e` and then conjugating by the renumbering permutation `e.symm.trans e'`. So the
+transport of a permutation representation along two numberings of its points gives two
+representations that differ by one conjugation. -/
+theorem permCongrHom_eq_trans_conj (e e' : α ≃ β) :
+    e'.permCongrHom = e.permCongrHom.trans (MulAut.conj (e.symm.trans e')) := by
+  ext σ x
+  simp [permCongrHom_coe, MulAut.conj_apply]
+
 /-- **Reading a permutation group through two equivalences differs by exactly one conjugation**,
 by the re-indexing permutation `e.symm.trans e'`. So the transported subgroup is well defined
 only up to conjugacy, while the group itself is canonical. -/
@@ -109,18 +147,23 @@ theorem image_fullCycleType_map_permCongrHom (e : α ≃ β) (G : Subgroup (Perm
   · rintro ⟨σ, hσ, rfl⟩
     exact ⟨e.permCongrHom σ, ⟨σ, hσ, rfl⟩, Perm.fullCycleType_permCongr e σ⟩
 
+/-- Transport along an equivalence carries the alternating group to the alternating group, since
+it preserves the sign of every permutation. -/
+@[simp]
+theorem map_permCongrHom_alternatingGroup (e : α ≃ β) :
+    (alternatingGroup α).map e.permCongrHom = alternatingGroup β := by
+  simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
+
 /-- Transport along an equivalence carries the even part of a permutation subgroup to the
 even part of its transport. -/
 @[simp]
 theorem map_inf_alternatingGroup_permCongrHom (e : α ≃ β) (G : Subgroup (Perm α)) :
     ((G ⊓ alternatingGroup α) : Subgroup (Perm α)).map e.permCongrHom =
       G.map e.permCongrHom ⊓ alternatingGroup β := by
-  have hA : (alternatingGroup α).map e.permCongrHom =
-      alternatingGroup β := by
-    simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
-  simp only [← MulEquiv.toMonoidHom_eq_coe] at hA ⊢
+  simp only [← MulEquiv.toMonoidHom_eq_coe]
   rw [Subgroup.map_inf G (alternatingGroup α)
-    e.permCongrHom.toMonoidHom e.permCongrHom.injective, hA]
+    e.permCongrHom.toMonoidHom e.permCongrHom.injective, MulEquiv.toMonoidHom_eq_coe,
+    map_permCongrHom_alternatingGroup]
 
 /-- Transport along an equivalence preserves transitivity of the intersection of a permutation
 subgroup with the alternating group. -/
@@ -142,7 +185,7 @@ theorem isPretransitive_inf_alternatingGroup_map_permCongrHom_iff (e : α ≃ β
 preserves the sign of every permutation. -/
 theorem map_permCongrHom_le_alternatingGroup_iff (e : α ≃ β) (G : Subgroup (Perm α)) :
     G.map e.permCongrHom.toMonoidHom ≤ alternatingGroup β ↔ G ≤ alternatingGroup α := by
-  simp [IsConcreteLE.le_iff, Perm.mem_alternatingGroup,
+  simp [IsMemLE.le_iff_mem_imp_mem, Perm.mem_alternatingGroup,
     permCongrHom_coe, Perm.sign_permCongr]
 
 end Equiv

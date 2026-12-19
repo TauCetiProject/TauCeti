@@ -36,12 +36,24 @@ For a power integrable at infinity,
 over `[a, b]`, `0 < a ≤ b`, of a function with `‖f s‖ ≤ K * s ^ u`, `u < -1`, by
 `K * ∫_a^∞ s ^ u ds = K * (-a ^ (u + 1) / (u + 1))`, uniformly in `b`.
 
+In the other direction, `TauCeti.intervalIntegral.le_sqrt_integral_sq_of_mul_le_abs_sub`
+integrates a quadratic lower bound: a function with `w²` interval integrable on `[c - R, c + R]`,
+whose increments there satisfy `|w z - w y| ≥ κ (z - y)`, has
+`κ ≤ √(3 ∫_{c-R}^{c+R} w² / (2 R³))`. Folding the interval about `c` reduces this to
+`w (c + s)² + w (c - s)² ≥ 2 κ² s²` integrated over `0 ≤ s ≤ R`.
+
 `TauCeti.norm_intervalIntegral_sub_le_of_sub_le` compares two oriented interval integrals, with
 respect to any measure on `ℝ`, that start at a common endpoint, by splitting both at a common
 point. Each integrand must be interval integrable on its two pieces: from the starting endpoint to
 the split point, and from the split point to its own final endpoint. No ordering of the endpoints
 is assumed. The norm of the difference of the two integrals is then at most a bound for the
 integral of the difference up to the split point plus bounds for the two tails.
+
+`TauCeti.intervalIntegrable_rpow_sub_smul` integrates the endpoint kernel `(x - t)^(μ - 1)`,
+`μ > 0`, against a function integrable near `0` and continuous up to `x`;
+`TauCeti.intervalIntegrable_rpow_sub_smul_of_continuousOn` is the case of a function locally
+integrable on `[0, ∞)` and continuous on `(0, ∞)`. This is the absolute convergence of the
+Riemann–Liouville fractional integral `Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) g(t) dt`.
 -/
 
 public section
@@ -117,6 +129,55 @@ theorem norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one {f : ℝ → E} {a b 
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : a < s)
   exact Real.rpow_nonneg (ha.trans hs).le u
 
+/-- If `w ^ 2` is interval integrable on `[c - R, c + R]`, with `R > 0`, and `w` has increments
+`|w z - w y| ≥ κ (z - y)` for `y ≤ z` in that interval, then
+`κ ≤ √(3 ∫_{c-R}^{c+R} w² / (2 R³))`. Indeed
+`w (c + s)² + w (c - s)² ≥ (w (c + s) - w (c - s))² / 2 ≥ 2 κ² s²`, and integrating over
+`0 ≤ s ≤ R` gives `∫_{c-R}^{c+R} w² ≥ 2 κ² R³ / 3`. -/
+theorem le_sqrt_integral_sq_of_mul_le_abs_sub {w : ℝ → ℝ} {c R κ : ℝ}
+    (hw : IntervalIntegrable (fun t => w t ^ 2) volume (c - R) (c + R)) (hR : 0 < R)
+    (h : ∀ y ∈ Icc (c - R) (c + R), ∀ z ∈ Icc (c - R) (c + R), y ≤ z →
+      κ * (z - y) ≤ |w z - w y|) :
+    κ ≤ √(3 * (∫ t in (c - R)..(c + R), w t ^ 2) / (2 * R ^ 3)) := by
+  rcases lt_or_ge κ 0 with hκ | hκ
+  · exact hκ.le.trans (Real.sqrt_nonneg _)
+  have hc : c ∈ uIcc (c - R) (c + R) := mem_uIcc_of_le (by linarith) (by linarith)
+  have hsub : uIcc 0 R ⊆ uIcc (-R) R :=
+    uIcc_subset_uIcc (mem_uIcc_of_le (by linarith) hR.le) right_mem_uIcc
+  have hp : IntervalIntegrable (fun s => w (c + s) ^ 2) volume 0 R :=
+    (hw.comp_add_left c).mono_set
+      (by rwa [show c - R - c = -R by ring, show c + R - c = R by ring])
+  have hm : IntervalIntegrable (fun s => w (c - s) ^ 2) volume 0 R :=
+    (hw.comp_sub_left c).mono_set
+      (by rwa [show c - (c - R) = R by ring, show c - (c + R) = -R by ring, uIcc_comm R])
+  -- Fold the integral about the centre `c`.
+  have hfold : ∫ t in (c - R)..(c + R), w t ^ 2 =
+      ∫ s in (0 : ℝ)..R, (w (c + s) ^ 2 + w (c - s) ^ 2) := by
+    rw [intervalIntegral.integral_add hp hm,
+      intervalIntegral.integral_comp_add_left (fun t => w t ^ 2),
+      intervalIntegral.integral_comp_sub_left (fun t => w t ^ 2), add_zero, sub_zero]
+    exact (intervalIntegral.integral_add_adjacent_intervals
+      (hw.mono_set (uIcc_subset_uIcc_left hc))
+      (hw.mono_set (uIcc_subset_uIcc_right hc))).symm.trans (add_comm _ _)
+  have hint : 2 * κ ^ 2 * R ^ 3 / 3 ≤ ∫ t in (c - R)..(c + R), w t ^ 2 := by
+    rw [hfold]
+    calc 2 * κ ^ 2 * R ^ 3 / 3 = ∫ s in (0 : ℝ)..R, 2 * κ ^ 2 * s ^ 2 := by
+          simp [integral_pow]
+          ring
+      _ ≤ _ := by
+          refine intervalIntegral.integral_mono_on hR.le
+            ((by fun_prop : Continuous fun s : ℝ => 2 * κ ^ 2 * s ^ 2).intervalIntegrable _ _)
+            (hp.add hm) fun s hs => ?_
+          have hs' := h (c - s) ⟨by linarith [hs.2], by linarith [hs.1]⟩ (c + s)
+            ⟨by linarith [hs.1], by linarith [hs.2]⟩ (by linarith [hs.1])
+          have h2 : (2 * κ * s) ^ 2 ≤ (w (c + s) - w (c - s)) ^ 2 := by
+            rw [← sq_abs (w (c + s) - w (c - s))]
+            exact pow_le_pow_left₀ (by have := hs.1; positivity) (by linarith) 2
+          nlinarith [sq_nonneg (w (c + s) + w (c - s))]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [le_div_iff₀ (by positivity)]
+  linarith
+
 end intervalIntegral
 
 open MeasureTheory Set Real
@@ -156,26 +217,12 @@ theorem norm_intervalIntegral_le_of_rpow_bounds {f : ℝ → F} {a b A B d t : �
       (mul_le_mul_of_nonneg_left (rpow_le_rpow ht htd ha.le) (div_nonneg hA ha.le))
       (by positivity)
   · have hdt : d ≤ t := (lt_of_not_ge htd).le
-    have hp : ∀ r ∈ uIcc d t, r ≠ (0 : ℝ) := by
-      intro r hr
-      rw [uIcc_of_le hdt] at hr
-      exact (hd.trans_le hr.1).ne'
-    have htail : ‖∫ r in d..t, f r‖ ≤ B / b * d ^ (-b) := by
-      calc
-        ‖∫ r in d..t, f r‖ ≤ ∫ r in d..t, B * r ^ (-b - 1) :=
-          intervalIntegral.norm_integral_le_of_norm_le hdt
-            (hfar'.mono fun r hr hrs => hr ⟨hd.trans hrs.1, hrs.2⟩)
-            (((continuousOn_id.rpow_const (fun r hr => Or.inl (hp r hr))).intervalIntegrable)
-              |>.const_mul B)
-        _ = B / b * (d ^ (-b) - t ^ (-b)) := by
-          rw [intervalIntegral.integral_const_mul,
-            integral_rpow (Or.inr ⟨by linarith, fun h => hp 0 h rfl⟩)]
-          simp only [sub_add_cancel]
-          field_simp
-          ring
-        _ ≤ B / b * d ^ (-b) := by
-          exact mul_le_mul_of_nonneg_left (sub_le_self _ (rpow_nonneg ht _))
-            (div_nonneg hB hb.le)
+    -- On `[d, t]`, integrate the second power bound `B * r ^ (-b - 1)`.
+    have htail : ‖∫ r in d..t, f r‖ ≤ B / b * d ^ (-b) :=
+      (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one
+        (f := f) (u := -b - 1) (by linarith) hd hdt hB ((ae_restrict_iff' measurableSet_Ioc).mpr
+          (hfar'.mono fun r hr hrs => hr ⟨hd.trans hrs.1, hrs.2⟩))).trans_eq
+        (by rw [sub_add_cancel, neg_div_neg_eq]; ring)
     have hfd : IntervalIntegrable f volume 0 d := hf.mono_set (by
       rw [uIcc_of_le hd.le, uIcc_of_le ht]
       exact Icc_subset_Icc le_rfl hdt)
@@ -285,5 +332,36 @@ theorem norm_intervalIntegral_sub_le_of_sub_le {V : Type*} [NormedAddCommGroup V
         rw [intervalIntegral.integral_sub hg₁ hg₂]
     _ ≤ D + B₁ + B₂ :=
         (norm_sub_le_of_le (norm_add_le _ _) le_rfl).trans (add_le_add (add_le_add hD h₁) h₂)
+
+section Kernel
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A kernel `(x - t)^(μ - 1)` against a function integrable near `0` and continuous up to `x`. -/
+theorem intervalIntegrable_rpow_sub_smul {h : ℝ → E} {μ x c : ℝ} (hμ : 0 < μ)
+    (hc : 0 < c) (hcx : c < x) (h₀ : IntegrableOn h (Ioc 0 c)) (h₁ : ContinuousOn h (Icc c x)) :
+    IntervalIntegrable (fun t ↦ (x - t) ^ (μ - 1) • h t) volume 0 x := by
+  refine IntervalIntegrable.trans (b := c) ?_ ?_
+  · refine IntervalIntegrable.continuousOn_smul
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hc.le).2 h₀) ?_
+    refine ContinuousOn.rpow_const (continuousOn_const.sub continuousOn_id) fun t ht ↦ Or.inl ?_
+    rw [uIcc_of_le hc.le] at ht
+    exact (sub_pos.mpr (ht.2.trans_lt hcx)).ne'
+  · refine IntervalIntegrable.smul_continuousOn ?_ (by rwa [uIcc_of_le hcx.le])
+    have := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := x - c)
+      (by linarith : -1 < μ - 1)).comp_sub_left x
+    simpa using this.symm
+
+/-- If `g` is locally integrable on `[0, ∞)` and continuous on `(0, ∞)`, then the integral
+defining `I^μ g(x)`, `μ > 0`, `x > 0`, converges absolutely. -/
+theorem intervalIntegrable_rpow_sub_smul_of_continuousOn {μ x : ℝ} (hμ : 0 < μ) (hx : 0 < x)
+    {g : ℝ → E} (hg : LocallyIntegrableOn g (Ici 0)) (hgc : ContinuousOn g (Ioi 0)) :
+    IntervalIntegrable (fun t ↦ (x - t) ^ (μ - 1) • g t) volume 0 x :=
+  intervalIntegrable_rpow_sub_smul hμ (half_pos hx) (by linarith)
+    ((hg.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+      Ioc_subset_Icc_self)
+    (hgc.mono fun _ ht ↦ (half_pos hx).trans_le ht.1)
+
+end Kernel
 
 end TauCeti

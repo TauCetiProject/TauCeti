@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
-import TauCeti.Geometry.Manifold.Morse.Stable.Orientation
+import TauCeti.Geometry.Manifold.Morse.Stable.Orientation.Basic
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -84,6 +84,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.finsum_fundamentalSign_mul_signedMorseBoundaryCoeff`: the boundary coefficients of
   a critical point, weighted by the fundamental signs of their sources, add up to zero.
 * `IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain`: `∂ [M] = 0`.
+* `signEquiv_signedMorseFundamentalChain`: the parity sign acts on `[M]` by `(-1) ^ dim M`.
 * `signedMorseFundamentalChain_eq_morseFundamentalChain`: modulo two, the fundamental chain is the
   mod-two fundamental chain.
 * `signedMorseFundamentalChain_neg`, `signedMorseFundamentalChain_reverse`: reversing the
@@ -512,7 +513,7 @@ private theorem map_stableComparison_eq_neg {q : M} {φ : MorseChart E f q}
     simp only [B, LinearEquiv.trans_apply]
     rw [hsymm, map_smul, ha₂]
   have hdet : LinearMap.det B.toLinearMap < 0 := by
-    rw [LinearMap.det_eq_fst_of_snd_eq _ hB, LinearEquiv.coe_coe, hB₁, Prod.smul_fst,
+    rw [LinearMap.det_eq_fst_of_snd_eq _ hB, LinearEquiv.coe_toLinearMap, hB₁, Prod.smul_fst,
       smul_eq_mul]
     have : a₁ * a₂ < 0 := by nlinarith [mul_pos hab₁ hab₂]
     rw [show a₁⁻¹ * a₂ = a₁ * a₂ / (a₁ * a₁) by field_simp]
@@ -843,6 +844,17 @@ theorem signedMorseFundamentalChain_neg :
   ext p
   simp
 
+/-- **The parity sign acts on the fundamental chain by `(-1) ^ dim M`**, since the fundamental
+chain is supported on the critical points of top index. -/
+theorem signEquiv_signedMorseFundamentalChain :
+    Finsupp.signEquiv (A := R) R (fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p) (hX.signedMorseFundamentalChain 𝔬 oM hf R) =
+      (-1 : R) ^ finrank ℝ E • hX.signedMorseFundamentalChain 𝔬 oM hf R := by
+  ext p
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E
+  · simp [hp]
+  · simp [fundamentalSign_of_morseIndex_ne hp]
+
 /-- **Reversing orientations changes the fundamental chain by the sign reversal** of the chains on
 the reversed set. -/
 theorem signedMorseFundamentalChain_reverse (S : Set (criticalPoints 𝓘(ℝ, E) f))
@@ -881,7 +893,7 @@ theorem IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain (h : hX.IsM
   ext q
   have hsum := h.finsum_fundamentalSign_mul_signedMorseBoundaryCoeff hf 𝔬 oM q
   rw [finsum_eq_sum_of_fintype] at hsum
-  rw [signedMorseBoundary_apply, Finsupp.zero_apply, Finsupp.sum_fintype _ _ (by simp)]
+  rw [signedMorseBoundary_apply, zero_apply, Finsupp.sum_fintype _ _ (by simp)]
   simp only [signedMorseFundamentalChain_apply]
   rw [← Int.cast_zero, ← hsum]
   push_cast

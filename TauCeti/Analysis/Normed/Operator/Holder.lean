@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -19,7 +21,9 @@ A continuous bilinear map sends two bounded Hölder functions of the same expone
 function. The estimate keeps the uniform bounds separate from the Hölder constants, so it also
 applies to restrictions and yields the product estimate for the supremum-plus-Hölder norm. On a
 compact set the uniform bounds are automatic for a positive exponent
-(`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`).
+(`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`), and on a bounded set for every
+exponent (`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded`); both are cases of the
+bounded-image version `ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded_image`.
 
 If one argument vanishes off a set `s`, the other need only be Hölder and bounded on `s`
 (`ContinuousLinearMap.holderWith_comp₂_of_eq_zero`, and `HolderWith.smul_of_eq_zero` for scalar
@@ -93,7 +97,7 @@ theorem holderOnWith_comp₂ (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
   calc
     edist (B (f x) (g x)) (B (f y) (g y)) ≤
         ‖B‖₊ * ‖f x‖₊ * edist (g x) (g y) + ‖B‖₊ * edist (f x) (f y) * ‖g y‖₊ := by
-      simp only [edist_nndist, nnDist_eq_nnNorm]
+      simp only [eDist_nnDist, nnDist_eq_nnNorm]
       exact_mod_cast hle
     _ ≤ ‖B‖₊ * Mf * (Kg * edist x y ^ (α : ℝ)) + ‖B‖₊ * (Kf * edist x y ^ (α : ℝ)) * Mg := by
       gcongr
@@ -105,18 +109,38 @@ theorem holderOnWith_comp₂ (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
       push_cast
       ring
 
+/-- A bilinear map sends two functions that are `α`-Hölder on a set, and have bounded image
+there, to an `α`-Hölder function on that set. -/
+theorem exists_holderOnWith_comp₂_of_isBounded_image (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
+    {α Kf Kg : ℝ≥0} {f : X → E} {g : X → F} {s : Set X} (hf : HolderOnWith Kf α f s)
+    (hg : HolderOnWith Kg α g s) (hfs : Bornology.IsBounded (f '' s))
+    (hgs : Bornology.IsBounded (g '' s)) :
+    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s := by
+  obtain ⟨Mf, hMf⟩ := hfs.exists_nnreal_forall_norm_le
+  obtain ⟨Mg, hMg⟩ := hgs.exists_nnreal_forall_norm_le
+  exact ⟨_, B.holderOnWith_comp₂ hf hg hMf hMg⟩
+
 /-- On a compact set, a bilinear map sends two functions that are `α`-Hölder there, with
 `0 < α`, to an `α`-Hölder function: Hölder functions of positive exponent are continuous, hence
 bounded on the compact set. -/
 theorem exists_holderOnWith_comp₂_of_isCompact (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
     {α Kf Kg : ℝ≥0} {f : X → E} {g : X → F} {s : Set X} (hs : IsCompact s) (hα : 0 < α)
     (hf : HolderOnWith Kf α f s) (hg : HolderOnWith Kg α g s) :
-    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s := by
-  obtain ⟨Mf, hMf⟩ := hs.exists_bound_of_continuousOn (hf.continuousOn hα)
-  obtain ⟨Mg, hMg⟩ := hs.exists_bound_of_continuousOn (hg.continuousOn hα)
-  exact ⟨_, B.holderOnWith_comp₂ hf hg (Mf := Mf.toNNReal) (Mg := Mg.toNNReal)
-    (fun x hx ↦ (hMf x hx).trans (Real.le_coe_toNNReal Mf))
-    (fun x hx ↦ (hMg x hx).trans (Real.le_coe_toNNReal Mg))⟩
+    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s :=
+  B.exists_holderOnWith_comp₂_of_isBounded_image hf hg
+    (hs.image_of_continuousOn (hf.continuousOn hα)).isBounded
+    (hs.image_of_continuousOn (hg.continuousOn hα)).isBounded
+
+/-- On a bounded set, a bilinear map sends two functions that are `α`-Hölder there to an
+`α`-Hölder function: Hölder functions have bounded image on a bounded set
+(`HolderOnWith.isBounded_image`). Unlike `exists_holderOnWith_comp₂_of_isCompact`, no positivity
+of `α` is needed. -/
+theorem exists_holderOnWith_comp₂_of_isBounded {Y : Type*} [PseudoMetricSpace Y]
+    (B : E →SL[σ₁₃] F →SL[σ₂₃] G) {α Kf Kg : ℝ≥0} {f : Y → E} {g : Y → F} {s : Set Y}
+    (hs : Bornology.IsBounded s) (hf : HolderOnWith Kf α f s) (hg : HolderOnWith Kg α g s) :
+    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s :=
+  B.exists_holderOnWith_comp₂_of_isBounded_image hf hg (hf.isBounded_image hs)
+    (hg.isBounded_image hs)
 
 /-- A bilinear map preserves global Hölder continuity for uniformly bounded functions. -/
 theorem holderWith_comp₂ (B : E →SL[σ₁₃] F →SL[σ₂₃] G)
@@ -145,7 +169,7 @@ theorem holderWith_comp₂_of_eq_zero (B : E →SL[σ₁₃] F →SL[σ₂₃] G
       exact B.le_opNorm₂ _ _
     calc
       edist (B (f x) (g x)) (B (f y) (g y)) ≤ ‖B‖₊ * ‖f x‖₊ * edist (g x) (g y) := by
-        simp only [edist_nndist, nnDist_eq_nnNorm]
+        simp only [eDist_nnDist, nnDist_eq_nnNorm]
         exact_mod_cast hle
       _ ≤ ‖B‖₊ * Mf * (Kg * edist x y ^ (α : ℝ)) := by
         gcongr
@@ -165,6 +189,25 @@ theorem holderWith_comp₂_of_eq_zero (B : E →SL[σ₁₃] F →SL[σ₂₃] G
   · simp [hg0 x hx, hg0 y hy]
 
 end ContinuousLinearMap
+
+open Function in
+/-- Multiplication by a compactly supported Lipschitz cutoff makes Lipschitz data on
+`U` globally Lipschitz. The values of the data off `U` do not affect the product. -/
+theorem LipschitzOnWith.exists_lipschitzWith_mul_of_hasCompactSupport {X : Type*}
+    [PseudoMetricSpace X] {f φ : X → ℝ} {U : Set X} {K Kφ : ℝ≥0}
+    (hf : LipschitzOnWith K f U)
+    (hφ : LipschitzWith Kφ φ) (hφc : HasCompactSupport φ) (hφU : tsupport φ ⊆ U) :
+    ∃ L : ℝ≥0, LipschitzWith L (fun x ↦ φ x * f x) := by
+  have hf' := hf.mono hφU
+  obtain ⟨B, hB⟩ := hφc.isCompact.exists_bound_of_continuousOn hf'.continuousOn
+  obtain ⟨M, hM⟩ := hφc.exists_bound_of_continuous hφ.continuous
+  have hprod := (ContinuousLinearMap.mul ℝ ℝ).flip.holderWith_comp₂_of_eq_zero
+    (s := tsupport φ) (Mf := B.toNNReal) (Mg := M.toNNReal)
+    hf'.holderOnWith (holderWith_one.2 hφ)
+    (fun x hx ↦ (hB x hx).trans (Real.le_coe_toNNReal B))
+    (fun x _ ↦ (hM x).trans (Real.le_coe_toNNReal M))
+    (fun _ hx ↦ image_eq_zero_of_notMem_tsupport hx)
+  exact ⟨_, holderWith_one.1 hprod⟩
 
 namespace ContinuousLinearMap
 

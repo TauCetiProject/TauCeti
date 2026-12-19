@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -46,6 +47,10 @@ half-space trace to that region. Since `fderiv ℝ Φ` vanishes where `Φ` is no
 * `TauCeti.W1p.value_compMeasurePreservingL_ae`, `TauCeti.W1p.gradient_compMeasurePreservingL_ae`:
   its value and weak gradient.
 * `TauCeti.W1p.norm_compMeasurePreservingL_le`: the bound `‖u ∘ Φ‖ ≤ max 1 M ‖u‖`.
+* `TauCeti.W1p.value_compMeasurePreservingL_ae_nonneg`: almost-everywhere nonnegativity of the
+  value is preserved.
+* `TauCeti.W1p.restrictL_compMeasurePreservingL`: the operator commutes with restriction to
+  smaller open sets.
 * `TauCeti.W1p.compMeasurePreservingL_mem_w1p0Submodule`: zero boundary values are preserved.
 * `TauCeti.W1p.compMeasurePreservingL_mem_w1p0Submodule_of_contDiff`: the same for smooth proper
   `Φ` and every exponent, without mollification.
@@ -54,13 +59,16 @@ half-space trace to that region. Since `fderiv ℝ Φ` vanishes where `Φ` is no
   part of `g` applied to `∇u (g x)`, so the `Lᵖ` norm of the gradient is unchanged
   (`TauCeti.W1p.norm_gradient_compAffineIsometryEquivL`), and it does not increase the norm. It
   preserves and reflects zero boundary values
-  (`TauCeti.W1p.compAffineIsometryEquivL_mem_w1p0Submodule_iff`).
+  (`TauCeti.W1p.compAffineIsometryEquivL_mem_w1p0Submodule_iff`), and it commutes with restriction
+  to smaller open sets (`TauCeti.W1p.restrictL_compAffineIsometryEquivL`).
 * `TauCeti.W1p.eLpNorm_value_compAffineIsometryEquivL_sub` and
   `TauCeti.W1p.setAverage_value_compAffineIsometryEquivL`: precomposition with an affine isometry
   preserves the `Lᵖ` distance of the value from a constant, and the mean over a subset of the
   domain.
-* `TauCeti.W1p.isCompactOperator_valueL_of_affineIsometryEquiv`: compactness of the value map
+* `TauCeti.W1p.isCompactOperator_value_of_affineIsometryEquiv`: compactness of the value map
   `W^{1,p} → Lᵖ` transfers along an affine isometry.
+* `TauCeti.W1p.eLpNorm_value_le_of_affineIsometryEquiv`: a bound `‖u‖_{Lˢ} ≤ C ‖u‖_{W^{1,p}}`
+  transfers along an affine isometry, with the same constant.
 * `TauCeti.W1p.setIntegral_inner_gradient_compAffineIsometryEquivL`: the Dirichlet pairing
   `∫ ⟪∇u, ∇φ⟫` of `u` against a test function `φ` is invariant under a linear isometric change of
   coordinates.
@@ -142,24 +150,16 @@ private theorem norm_compAux_le (hΦ : MeasurePreserving Φ μ ν)
   rw [← Submodule.norm_coe, ← Submodule.norm_coe u,
     ← Lp.norm_compMeasurePreserving (u : Sobolev1JetLp ν V p) hres]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [W1p.norm_apply_sq_ae (compAux hΦ hUV hΦl hM u),
+  filter_upwards [W1p.coe_ae_eq_toLp_value_gradient (compAux hΦ hUV hΦl hM u),
     value_compAux_ae hΦ hUV hΦl hM u, gradient_compAux_ae hΦ hUV hΦl hM u,
-    hres.quasiMeasurePreserving.ae (W1p.norm_apply_sq_ae u),
+    hres.quasiMeasurePreserving.ae (W1p.coe_ae_eq_toLp_value_gradient u),
     Lp.coeFn_compMeasurePreserving (u : Sobolev1JetLp ν V p) hres,
     ae_restrict_mem U.isOpen.measurableSet] with x h1 h2 h3 h4 h5 hx
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x hx)
-  have hadj : ‖ContinuousLinearMap.adjoint (fderiv ℝ Φ x) (W1p.gradient u (Φ x))‖ ≤
-      M * ‖W1p.gradient u (Φ x)‖ :=
-    ((ContinuousLinearMap.adjoint (fderiv ℝ Φ x)).le_opNorm _).trans <| by
+  rw [h1, h5, Function.comp_apply, h4, h2, h3]
+  exact Sobolev1Jet.norm_toLp_le_max_one_mul _
+    (((ContinuousLinearMap.adjoint (fderiv ℝ Φ x)).le_opNorm _).trans <| by
       rw [LinearIsometryEquiv.norm_map]
-      exact mul_le_mul_of_nonneg_right (hM x hx) (norm_nonneg _)
-  have h1M : 1 ≤ max 1 M := le_max_left _ _
-  have hMM : M ≤ max 1 M := le_max_right _ _
-  rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero, h1, mul_pow, h5,
-    Function.comp_apply, h4, h2, h3]
-  nlinarith [pow_le_pow_left₀ (norm_nonneg _) hadj 2, sq_nonneg ‖W1p.value u (Φ x)‖,
-    sq_nonneg ‖W1p.gradient u (Φ x)‖, mul_le_mul hMM hMM hM0 (by positivity),
-    mul_le_mul h1M h1M zero_le_one (by positivity)]
+      exact mul_le_mul_of_nonneg_right (hM x hx) (norm_nonneg _))
 
 /-- **Precomposition with a measure-preserving Lipschitz map on `W^{1,p}`.** If
 `U = Φ⁻¹(V)` and `Φ` is locally Lipschitz on `U` with `‖fderiv ℝ Φ‖ ≤ M` there, then
@@ -173,18 +173,16 @@ def W1p.compMeasurePreservingL (hΦ : MeasurePreserving Φ μ ν)
   LinearMap.mkContinuous
     { toFun := compAux hΦ hUV hΦl hM
       map_add' u v := W1p.ext_value <| by
-        have h := map_add (W1p.valueL : W1p μ U p →L[ℝ] _) (compAux hΦ hUV hΦl hM u)
+        have h := map_add (W1p.value : W1p μ U p →L[ℝ] _) (compAux hΦ hUV hΦl hM u)
           (compAux hΦ hUV hΦl hM v)
-        simp only [W1p.valueL_apply] at h
         rw [h]
         simp only [compAux, W1p.value_mk]
-        simp only [← W1p.valueL_apply, map_add]
+        simp only [map_add]
       map_smul' c u := W1p.ext_value <| by
-        have h := map_smul (W1p.valueL : W1p μ U p →L[ℝ] _) c (compAux hΦ hUV hΦl hM u)
-        simp only [W1p.valueL_apply] at h
+        have h := map_smul (W1p.value : W1p μ U p →L[ℝ] _) c (compAux hΦ hUV hΦl hM u)
         rw [RingHom.id_apply, h]
         simp only [compAux, W1p.value_mk]
-        rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+        rw [map_smul]
         -- `Lp.compMeasurePreservingₗ` bundles `Lp.compMeasurePreserving` as a linear map.
         exact (Lp.compMeasurePreservingₗ (E := ℝ) (p := p) ℝ Φ
           (hΦ.restrict_of_preimage_eq V.isOpen.measurableSet hUV)).map_smul c _ }
@@ -232,6 +230,38 @@ theorem W1p.compMeasurePreservingL_compMeasurePreservingL {Ψ : E' → E} {M' : 
     ae_restrict_mem U.isOpen.measurableSet] with x h1 h2 hx
   rw [h1, h2, hΨΦ x hx]
 
+/-- Precomposition with `Φ` preserves almost-everywhere nonnegativity of the value: if `u ≥ 0`
+almost everywhere on `V`, then `u ∘ Φ ≥ 0` almost everywhere on `U`. -/
+theorem W1p.value_compMeasurePreservingL_ae_nonneg (hΦ : MeasurePreserving Φ μ ν)
+    (hUV : (U : Set E) = Φ ⁻¹' V) (hΦl : LocallyLipschitzOn U Φ)
+    (hM : ∀ x ∈ (U : Set E), ‖fderiv ℝ Φ x‖ ≤ M) {u : W1p ν V p}
+    (hu : ∀ᵐ y ∂ν.restrict V, 0 ≤ W1p.value u y) :
+    ∀ᵐ x ∂μ.restrict U, 0 ≤ W1p.value (W1p.compMeasurePreservingL hΦ hUV hΦl hM u) x := by
+  have hmp := hΦ.restrict_of_preimage_eq V.isOpen.measurableSet hUV
+  filter_upwards [W1p.value_compMeasurePreservingL_ae hΦ hUV hΦl hM u,
+    hmp.quasiMeasurePreserving.ae hu] with x h1 h2
+  rw [h1]
+  exact h2
+
+/-- Precomposition with `Φ` commutes with restriction: for `U = Φ⁻¹(V)` and `U₀ = Φ⁻¹(V₀)` with
+`U₀ ⊆ U`, `V₀ ⊆ V`, restricting `u ∘ Φ` to `U₀` gives `(u|_{V₀}) ∘ Φ`. -/
+theorem W1p.restrictL_compMeasurePreservingL (hΦ : MeasurePreserving Φ μ ν)
+    (hUV : (U : Set E) = Φ ⁻¹' V) (hΦl : LocallyLipschitzOn U Φ)
+    (hM : ∀ x ∈ (U : Set E), ‖fderiv ℝ Φ x‖ ≤ M) {U₀ : Opens E} {V₀ : Opens E'} (hU₀ : U₀ ≤ U)
+    (hV₀ : V₀ ≤ V) (hUV₀ : (U₀ : Set E) = Φ ⁻¹' V₀) (u : W1p ν V p) :
+    W1p.restrictL hU₀ (W1p.compMeasurePreservingL hΦ hUV hΦl hM u) =
+      W1p.compMeasurePreservingL hΦ hUV₀ (hΦl.mono hU₀) (fun x hx => hM x (hU₀ hx))
+        (W1p.restrictL hV₀ u) := by
+  have hmp := hΦ.restrict_of_preimage_eq V₀.isOpen.measurableSet hUV₀
+  refine W1p.ext_value (Lp.ext ?_)
+  filter_upwards [W1p.value_restrictL_ae hU₀ (W1p.compMeasurePreservingL hΦ hUV hΦl hM u),
+    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU₀)
+      (W1p.value_compMeasurePreservingL_ae hΦ hUV hΦl hM u),
+    W1p.value_compMeasurePreservingL_ae hΦ hUV₀ (hΦl.mono hU₀) (fun x hx => hM x (hU₀ hx))
+      (W1p.restrictL hV₀ u),
+    hmp.quasiMeasurePreserving.ae (W1p.value_restrictL_ae hV₀ u)] with x h1 h2 h3 h4
+  rw [h1, h2, h3, h4]
+
 /-- **Zero boundary values are preserved.** For `p < ∞` and a proper map `Φ`, precomposition
 with `Φ` maps `W^{1,p}_0(V)` into `W^{1,p}_0(U)`. -/
 theorem W1p.compMeasurePreservingL_mem_w1p0Submodule (hp : p ≠ ∞) (hΦp : IsProperMap Φ)
@@ -267,7 +297,7 @@ theorem W1p.compMeasurePreservingL_mem_w1p0Submodule_of_contDiff (hΦc : ContDif
     ((w1p0Submodule μ U p).isClosed.preimage
       (W1p.compMeasurePreservingL hΦ hUV hΦl hM).continuous)
     (fun φ => ?_) hu
-  let ψ : 𝓓(U, ℝ) := φ.compOfIsProperMap hΦc hΦp hUV.ge
+  let ψ : 𝓓(U, ℝ) := φ.compOfIsProperMap hΦc.contDiffOn hΦp hUV.ge
   have heq : W1p.compMeasurePreservingL hΦ hUV hΦl hM (W1p.ofTestFunctionₗ ν V p φ) =
       W1p.ofTestFunctionₗ μ U p ψ := by
     refine W1p.ext_value (Lp.ext ?_)
@@ -276,7 +306,7 @@ theorem W1p.compMeasurePreservingL_mem_w1p0Submodule_of_contDiff (hΦc : ContDif
         (testFunctionLp_apply_ae (mu := ν) p φ),
       testFunctionLp_apply_ae (mu := μ) p ψ] with x h1 h2 h3
     rw [h1, W1p.value_ofTestFunctionₗ, h2, W1p.value_ofTestFunctionₗ, h3,
-      TestFunction.compOfIsProperMap_apply]
+      TestFunction.compOfIsProperMap_apply, Function.comp_apply]
   rw [Set.mem_preimage, heq]
   exact W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ
 
@@ -303,6 +333,14 @@ theorem W1p.value_compAffineIsometryEquivL_ae (g : F ≃ᵃⁱ[ℝ] F') (hUV : (
     W1p.value (W1p.compAffineIsometryEquivL g hUV u) =ᵐ[volume.restrict U]
       fun x => W1p.value u (g x) :=
   W1p.value_compMeasurePreservingL_ae _ _ _ _ u
+
+/-- Precomposition with an affine isometry preserves almost-everywhere nonnegativity of the
+value: if `u ≥ 0` almost everywhere on `V`, then `u ∘ g ≥ 0` almost everywhere on `U`. -/
+theorem W1p.value_compAffineIsometryEquivL_ae_nonneg (g : F ≃ᵃⁱ[ℝ] F')
+    (hUV : (U : Set F) = g ⁻¹' V) {u : W1p volume V p}
+    (hu : ∀ᵐ y ∂volume.restrict V, 0 ≤ W1p.value u y) :
+    ∀ᵐ x ∂volume.restrict U, 0 ≤ W1p.value (W1p.compAffineIsometryEquivL g hUV u) x :=
+  W1p.value_compMeasurePreservingL_ae_nonneg _ _ _ _ hu
 
 /-- The weak gradient of `u ∘ g` is the gradient of `u` at `g x`, pulled back by the inverse of
 the linear part of `g`. -/
@@ -395,6 +433,15 @@ theorem W1p.compAffineIsometryEquivL_mem_w1p0Submodule
   W1p.compMeasurePreservingL_compMeasurePreservingL _ _ _ _ _ _ _ _
     (fun x _ => g.apply_symm_apply x) u
 
+/-- Precomposition with an affine isometry commutes with restriction: for `U = g⁻¹(V)` and
+`U₀ = g⁻¹(V₀)` with `U₀ ⊆ U`, `V₀ ⊆ V`, restricting `u ∘ g` to `U₀` gives `(u|_{V₀}) ∘ g`. -/
+theorem W1p.restrictL_compAffineIsometryEquivL (g : F ≃ᵃⁱ[ℝ] F') (hUV : (U : Set F) = g ⁻¹' V)
+    {U₀ : Opens F} {V₀ : Opens F'} (hU₀ : U₀ ≤ U) (hV₀ : V₀ ≤ V)
+    (hUV₀ : (U₀ : Set F) = g ⁻¹' V₀) (u : W1p volume V p) :
+    W1p.restrictL hU₀ (W1p.compAffineIsometryEquivL g hUV u) =
+      W1p.compAffineIsometryEquivL g hUV₀ (W1p.restrictL hV₀ u) :=
+  W1p.restrictL_compMeasurePreservingL _ _ _ _ hU₀ hV₀ hUV₀ u
+
 /-- **Zero boundary values are invariant under rigid changes of coordinates.** For
 `U = g⁻¹(V)`, the function `u ∘ g` lies in `W^{1,p}_0(U)` exactly when `u` lies in
 `W^{1,p}_0(V)`. -/
@@ -411,10 +458,10 @@ theorem W1p.compAffineIsometryEquivL_mem_w1p0Submodule
 /-- **Rellich compactness is invariant under rigid changes of coordinates.** For `U = g⁻¹(V)`, if
 the value map `W^{1,p}(V) → Lᵖ(V)` is a compact operator, so is `W^{1,p}(U) → Lᵖ(U)`: the value
 of `u` is the value of `u ∘ g⁻¹` composed with `g`. -/
-theorem W1p.isCompactOperator_valueL_of_affineIsometryEquiv (g : F ≃ᵃⁱ[ℝ] F')
+theorem W1p.isCompactOperator_value_of_affineIsometryEquiv (g : F ≃ᵃⁱ[ℝ] F')
     (hUV : (U : Set F) = g ⁻¹' V)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := V) (p := p))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := U) (p := p)) := by
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := V) (p := p))) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := U) (p := p)) := by
   have hVU : (V : Set F') = g.symm ⁻¹' U :=
     hUV ▸ (g.toHomeomorph.toEquiv.symm_preimage_preimage V).symm
   have hmp := g.measurePreserving.restrict_of_preimage_eq V.isOpen.measurableSet hUV
@@ -427,7 +474,7 @@ theorem W1p.isCompactOperator_valueL_of_affineIsometryEquiv (g : F ≃ᵃⁱ[ℝ
     (W1p.value_compAffineIsometryEquivL_ae g.symm hVU u)
   filter_upwards [Lp.coeFn_compMeasurePreserving
     (W1p.value (W1p.compAffineIsometryEquivL g.symm hVU u)) hmp, hv] with x h1 h2
-  simp only [Function.comp_apply, W1p.valueL_apply, C, LinearIsometry.coe_toContinuousLinearMap,
+  simp only [Function.comp_apply, C, LinearIsometry.coe_toContinuousLinearMap,
     Lp.compMeasurePreservingₗᵢ_apply] at h1 h2 ⊢
   rw [h1, h2, AffineIsometryEquiv.symm_apply_apply]
 
@@ -477,6 +524,30 @@ theorem W1p.setIntegral_inner_gradient_compAffineIsometryEquivL_eq_setIntegral_m
   rw [W1p.setIntegral_inner_gradient_compAffineIsometryEquivL, hu,
     ← e.measurePreserving.setIntegral_preimage_emb e.toHomeomorph.measurableEmbedding]
   simp [hUV]
+
+/-- **`Lˢ` bounds on the values are invariant under rigid changes of coordinates.** For
+`U = g⁻¹(V)`, if `‖v‖_{Lˢ(V)} ≤ C ‖v‖_{W^{1,p}(V)}` for every `v ∈ W^{1,p}(V)`, then
+`‖u‖_{Lˢ(U)} ≤ C ‖u‖_{W^{1,p}(U)}` for every `u ∈ W^{1,p}(U)`: the value of `u` is the value of
+`u ∘ g⁻¹` composed with `g`, and precomposition with `g⁻¹` does not increase the norm. -/
+theorem W1p.eLpNorm_value_le_of_affineIsometryEquiv (g : F ≃ᵃⁱ[ℝ] F')
+    (hUV : (U : Set F) = g ⁻¹' V) {s : ℝ≥0∞} {C : ℝ≥0∞}
+    (hC : ∀ v : W1p volume V p, eLpNorm (W1p.value v) s (volume.restrict (V : Set F')) ≤ C * ‖v‖ₑ)
+    (u : W1p volume U p) :
+    eLpNorm (W1p.value u) s (volume.restrict (U : Set F)) ≤ C * ‖u‖ₑ := by
+  have hVU : (V : Set F') = g.symm ⁻¹' U :=
+    hUV ▸ (g.toHomeomorph.toEquiv.symm_preimage_preimage V).symm
+  have hmp := g.symm.measurePreserving.restrict_of_preimage_eq U.isOpen.measurableSet hVU
+  calc eLpNorm (W1p.value u) s (volume.restrict (U : Set F))
+      = eLpNorm (W1p.value u ∘ g.symm) s (volume.restrict (V : Set F')) :=
+        (eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable _) hmp).symm
+    _ = eLpNorm (W1p.value (W1p.compAffineIsometryEquivL g.symm hVU u)) s
+          (volume.restrict (V : Set F')) :=
+        eLpNorm_congr_ae (W1p.value_compAffineIsometryEquivL_ae g.symm hVU u).symm
+    _ ≤ C * ‖W1p.compAffineIsometryEquivL g.symm hVU u‖ₑ := hC _
+    _ ≤ C * ‖u‖ₑ := by
+        gcongr
+        rw [← ofReal_norm, ← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (W1p.norm_compAffineIsometryEquivL_le g.symm hVU u)
 
 end AffineIsometry
 

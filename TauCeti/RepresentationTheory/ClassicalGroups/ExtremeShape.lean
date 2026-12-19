@@ -187,7 +187,7 @@ This runs the direction the construction produces; the public form of the statem
 private noncomputable def symPowerRepEquivWeylRep (t : YoungTableau μ) (h : μ.colLen 0 ≤ 1) :
     (symPowerRep k n μ.card).Equiv (YoungTableau.weylRep k n t) :=
   (symPowerToTensorPower k n μ.card).equivOfRange
-    (SymmetricPower.toTensorPower_injective
+    (SymmetricPower.toTensorPower_injective <| IsUnit.isSMulRegular _
       (by simpa using IsUnit.natCast_factorial_of_algebra (A := k) ℚ μ.card))
     (by
       rw [symPowerToTensorPower_toLinearMap, YoungTableau.weylModule_toSubmodule,
@@ -272,7 +272,8 @@ This runs the direction the construction produces; the public form of the statem
 private noncomputable def extPowerRepEquivWeylRep (t : YoungTableau μ) (h : μ.rowLen 0 ≤ 1) :
     (extPowerRep k n μ.card).Equiv (YoungTableau.weylRep k n t) :=
   (extPowerToTensorPower k n μ.card).equivOfRange
-    (exteriorPower.toTensorPower_injective μ.card (IsUnit.natCast_factorial_of_algebra ℚ μ.card))
+    (exteriorPower.toTensorPower_injective μ.card
+      ((IsUnit.natCast_factorial_of_algebra ℚ μ.card).isSMulRegular _))
     (by
       rw [extPowerToTensorPower_toLinearMap, YoungTableau.weylModule_toSubmodule,
         YoungTableau.permTensorActionAlgHom_youngSymmetrizerOver_of_colSubgroup_eq_top k n t

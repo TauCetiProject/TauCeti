@@ -154,6 +154,19 @@ theorem rowSuperstandard_apply_val (μ : YoungDiagram) (c : ↥μ.cells) :
   rw [rowSuperstandard]
   rfl
 
+/-- Row indices in the row-reading tableau are monotone in the labels. -/
+theorem monotone_rowIndex_rowSuperstandard :
+    Monotone (YoungTableau.rowIndex (rowSuperstandard μ).toTableau) := by
+  intro a b hab
+  obtain ⟨c, rfl⟩ := (rowSuperstandard μ).surjective a
+  obtain ⟨e, rfl⟩ := (rowSuperstandard μ).surjective b
+  simp only [← toTableau_apply, YoungTableau.rowIndex_apply]
+  by_contra h
+  have hlt := YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt e.property (not_le.mp h)
+  have hval := Fin.le_def.mp hab
+  simp only [rowSuperstandard_apply_val] at hval
+  omega
+
 /-- The **column-superstandard tableau** of `μ`: the standard Young tableau numbering the cells of
 `μ` top to bottom down the first column, then top to bottom down the second, and so on.  It is the
 transpose of the row-superstandard tableau of the transposed diagram. -/
@@ -173,6 +186,17 @@ transposed diagram: this is the defining property of `colSuperstandard`. -/
 theorem transpose_colSuperstandard (μ : YoungDiagram) :
     (colSuperstandard μ).transpose = rowSuperstandard μ.transpose := by
   rw [colSuperstandard, ← transposeEquiv_apply, Equiv.apply_symm_apply]
+
+/-- Column indices in the column-reading tableau are monotone in the labels. -/
+theorem monotone_colIndex_colSuperstandard :
+    Monotone (YoungTableau.colIndex (colSuperstandard μ).toTableau) := by
+  intro a b hab
+  have h := monotone_rowIndex_rowSuperstandard (μ := μ.transpose)
+    ((Fin.cast_le_cast _).mpr hab :
+      Fin.cast (YoungDiagram.card_transpose μ).symm a ≤
+        Fin.cast (YoungDiagram.card_transpose μ).symm b)
+  simpa only [← transpose_colSuperstandard μ, transpose_toTableau,
+    YoungTableau.rowIndex_transpose, Fin.cast_cast, Fin.cast_eq_self] using h
 
 /-- Every Young diagram carries a standard Young tableau. -/
 instance instNonempty (μ : YoungDiagram) : Nonempty (StandardYoungTableau μ) :=
@@ -230,6 +254,36 @@ theorem rowSuperstandard_ne_colSuperstandard (hrow : 1 < μ.rowLen 0) (hcol : 1 
     Prod.swap_prod_mk, YoungDiagram.readingIndex_one_zero,
     _root_.YoungDiagram.rowLen_transpose] at hval
   omega
+
+/-- The column-superstandard tableau labels the cells of the first column by their rows. -/
+theorem colSuperstandard_mk_zero_val {r : ℕ} (hr : (r, 0) ∈ μ) :
+    (StandardYoungTableau.colSuperstandard μ ⟨(r, 0), hr⟩ : ℕ) = r := by
+  rw [StandardYoungTableau.colSuperstandard_apply_val]
+  exact YoungDiagram.readingIndex_zero _ _
+
+/-- The row-superstandard tableau labels the cells of the first row by their columns. -/
+theorem rowSuperstandard_zero_mk_val {r : ℕ} (hr : (0, r) ∈ μ) :
+    (StandardYoungTableau.rowSuperstandard μ ⟨(0, r), hr⟩ : ℕ) = r := by
+  rw [StandardYoungTableau.rowSuperstandard_apply_val]
+  exact YoungDiagram.readingIndex_zero _ _
+
+/-- The labels smaller than the length of the first column lie in the first column of the
+column-superstandard tableau. -/
+theorem colIndex_colSuperstandard_eq_zero (k : Fin μ.card) (hk : (k : ℕ) < μ.colLen 0) :
+    YoungTableau.colIndex (StandardYoungTableau.colSuperstandard μ).toTableau k = 0 := by
+  have hmem : ((k : ℕ), 0) ∈ μ := _root_.YoungDiagram.mem_iff_lt_colLen.mpr hk
+  have hk' : k = StandardYoungTableau.colSuperstandard μ ⟨((k : ℕ), 0), hmem⟩ :=
+    Fin.ext (colSuperstandard_mk_zero_val hmem).symm
+  rw [hk', ← StandardYoungTableau.toTableau_apply, YoungTableau.colIndex_apply]
+
+/-- The labels smaller than the length of the first row lie in the first row of the
+row-superstandard tableau. -/
+theorem rowIndex_rowSuperstandard_eq_zero (k : Fin μ.card) (hk : (k : ℕ) < μ.rowLen 0) :
+    YoungTableau.rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau k = 0 := by
+  have hmem : (0, (k : ℕ)) ∈ μ := _root_.YoungDiagram.mem_iff_lt_rowLen.mpr hk
+  have hk' : k = StandardYoungTableau.rowSuperstandard μ ⟨(0, (k : ℕ)), hmem⟩ :=
+    Fin.ext (rowSuperstandard_zero_mk_val hmem).symm
+  rw [hk', ← StandardYoungTableau.toTableau_apply, YoungTableau.rowIndex_apply]
 
 end StandardYoungTableau
 

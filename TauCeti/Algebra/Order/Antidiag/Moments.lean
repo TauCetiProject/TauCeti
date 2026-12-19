@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
 import TauCeti.Algebra.Order.Antidiag.Pi
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Linarith
 
@@ -102,7 +104,7 @@ theorem _root_.TauCeti.mean_normalized_sum_finsuppAntidiag [Fintype ι] [Nonempt
   intro S
   have hne : S.Nonempty := by
     obtain ⟨i⟩ := ‹Nonempty ι›
-    exact ⟨Finsupp.single i d, by simp [S, mem_finsuppAntidiag]⟩
+    exact ⟨Finsupp.single i d, (univ : Finset ι).single_mem_finsuppAntidiag (mem_univ i) d⟩
   rw [Fintype.card_coe, Finset.univ_eq_attach,
     sum_attach S (fun e ↦ (∑ i, (e i : ℝ) * w i) / d)]
   have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
@@ -147,16 +149,10 @@ theorem card_mul_card_add_one_mul_sum_finsuppAntidiag_sq
     {s : Finset ι} {i : ι} (hi : i ∈ s) (N : ℕ) :
     s.card * (s.card + 1) * (∑ f ∈ finsuppAntidiag s N, (f i) ^ 2) =
       N * (2 * N + s.card - 1) * (finsuppAntidiag s N).card := by
-  have hpoint (n : ℕ) : n ^ 2 = 2 * n.choose 2 + n := by
-    have h := Nat.choose_succ_right_eq n 1
-    simp only [Nat.choose_one_right] at h
-    cases n with
-    | zero => simp
-    | succ n => simp only [Nat.add_sub_cancel] at h; nlinarith only [h]
   calc
     _ = 2 * (s.card * (s.card + 1) * ∑ f ∈ finsuppAntidiag s N, (f i).choose 2) +
         (s.card + 1) * (s.card * ∑ f ∈ finsuppAntidiag s N, f i) := by
-      simp_rw [hpoint, sum_add_distrib, ← mul_sum]
+      simp_rw [Nat.sq_eq_add_two_mul_choose_two, sum_add_distrib, ← mul_sum]
       ring
     _ = 2 * (N * (N - 1) * (finsuppAntidiag s N).card) +
         (s.card + 1) * (N * (finsuppAntidiag s N).card) := by

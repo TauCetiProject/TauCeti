@@ -106,8 +106,8 @@ private theorem exists_eventually_cone_schwarzChristoffelPrimitive
   let F : ℂ := schwarzChristoffelPrimitive a e z₀ z
   have hz0 : z ≠ 0 := fun h => by simp [h] at hzH
   have hpow0 : z ^ (β : ℂ) ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hz0)
-  have herror : ‖F - P‖ ≤ η * ‖P‖ := norm_sub_div_le_of_dist_div_le (c := (β : ℂ)) hpow0
-    (by rwa [Complex.norm_real, Real.norm_of_nonneg hβ.le])
+  have herror : ‖F - P‖ ≤ η * ‖P‖ := norm_sub_div_le_of_dist_inv_mul_le (c := (β : ℂ)) hpow0
+    (by rwa [← div_eq_inv_mul, Complex.norm_real, Real.norm_of_nonneg hβ.le])
   have hcone : c * ‖P‖ ≤ (u * P).re := by
     have h : c * ‖z ^ (β : ℂ)‖ ≤ (u * z ^ (β : ℂ)).re :=
       cos_mul_norm_le_re_exp_mul_cpow hβ.le hβhigh.le hzH.le

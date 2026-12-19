@@ -286,7 +286,7 @@ private noncomputable def resolutionCubeHomOfEqRefl :
         (E.smoothingEquiv (E.apply_crossingEquiv_of_eq_refl hE s))
         (E.smoothingEquiv (E.apply_crossingEquiv_of_eq_refl hE t)) (by simp) (by simp) slots
         (by simpa using hslots) hst hc hst hc h h' R x
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe]
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
       exact this.symm)
     (add_zero j).symm
 

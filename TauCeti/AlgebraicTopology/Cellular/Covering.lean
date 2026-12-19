@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicTopology.Cellular.Equivariant
 public import TauCeti.RepresentationTheory.FreeOfBasis
 public import TauCeti.Topology.CWComplex.Classical.Covering
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RepresentationTheory.Rep.Iso
+
+import TauCeti.RepresentationTheory.Rep.Free
 
 /-!
 # The cellular chains of a lifted CW structure are free over the group ring
@@ -33,7 +36,11 @@ complex of `R`-modules is the cellular chain complex of `p ⁻¹' C`
 Over a commutative ring `R`, each of its terms is free over `R[G]`, with basis one chosen lift of
 each cell of `C` (`TauCeti.cellularChainRepIsoFree`): for a choice `s` of lifts, the basis vector of
 the lifted cell `g • s i` corresponds to the generator `single i (single g 1)` of
-`Rep.free R G (cell C n)`.
+`Rep.free R G (cell C n)`. So the coefficient of `g` in the coordinate at `i` of a chain is its
+cellular coefficient on the lifted cell `g • s i`
+(`TauCeti.coeff_cellularChainRepIsoFree_hom_hom_apply`). In each dimension in which `C` has finitely
+many cells, the term is therefore finitely generated over `R[G]`
+(`TauCeti.finite_cellularChainComplexRep_X`).
 
 ## Main definitions
 
@@ -44,6 +51,8 @@ the lifted cell `g • s i` corresponds to the generator `single i (single g 1)`
   complex of the lift.
 * `TauCeti.cellularChainRepIsoFree`: each of its terms is the free representation on the cells
   of `C`.
+* `TauCeti.cellularChainComplexRepXIsoFree`: the same, for the terms of the chain complex of
+  representations, given lifts of the cells in every dimension.
 
 ## References
 
@@ -320,6 +329,75 @@ lemma cellularChainRepIsoFree_hom_hom_cellularChainBasis (i : cell C n) (g : G) 
       Finsupp.single i (MonoidAlgebra.single g 1) := by
   rw [← cellularChainRepIsoFree_inv_hom_single C hG R s hs, Rep.hom_inv_apply]
 
+/-- **The coordinates over the group ring are the cellular coefficients of the lifts**: the
+coefficient of `g` in the coordinate at `i` of the image of a cellular chain `x` in the free
+representation is the coefficient of `x` on the lifted cell `g • s i`. -/
+@[simp]
+lemma coeff_cellularChainRepIsoFree_hom_hom_apply
+    (x : letI := cwComplexPreimage C hG.isCoveringMap
+      haveI := hG.isCoveringMap.t2Space
+      (cellularChainGroup (p ⁻¹' C) (ModuleCat.of R R) n : ModuleCat R)) (i : cell C n) (g : G) :
+    letI := cwComplexPreimage C hG.isCoveringMap
+    letI := cellPreimageMulAction C hG n
+    haveI := hG.isCoveringMap.t2Space
+    ((cellularChainRepIsoFree C hG R s hs).hom.hom x i).coeff g =
+      (cellularChainBasis (p ⁻¹' C) R n).repr x (g • s i) := by
+  let := cwComplexPreimage C hG.isCoveringMap
+  have := hG.isCoveringMap.t2Space
+  let := cellPreimageMulAction C hG n
+  rw [cellularChainRepIsoFree, Iso.symm_hom, Rep.mkIso_inv_hom_apply]
+  exact (Representation.coeff_freeEquivOfBasis_symm_apply _ _ _ _ x i g).trans
+    (by rw [sigmaSMulLiftEquiv_apply])
+
 end Free
+
+section Complex
+
+variable (R : Type w) [CommRing R]
+  (s : ∀ n, cell C n → letI := cwComplexPreimage C hG.isCoveringMap; cell (p ⁻¹' C) n)
+  (hs : ∀ n i, (cellPreimageEquiv C hG.isCoveringMap n (s n i)).1 = i)
+
+/-- The term of degree `n` of the equivariant cellular chain complex, as the free representation
+on the `n`-cells of `C`, the generator at `i` corresponding to the lifted cell `s n i`. -/
+def cellularChainComplexRepXIsoFree (n : ℕ) :
+    (cellularChainComplexRep C hG R).X n ≅ Rep.free R G (cell C n) :=
+  eqToIso (cellularChainComplexRep_X C hG R n) ≪≫ cellularChainRepIsoFree C hG R (s n) (hs n)
+
+/-- `TauCeti.cellularChainComplexRepXIsoFree` is `TauCeti.cellularChainRepIsoFree`, transported
+across `TauCeti.cellularChainComplexRep_X`. -/
+@[simp]
+lemma cellularChainComplexRepXIsoFree_hom (n : ℕ) :
+    (cellularChainComplexRepXIsoFree C hG R s hs n).hom =
+      eqToHom (cellularChainComplexRep_X C hG R n) ≫
+        (cellularChainRepIsoFree C hG R (s n) (hs n)).hom := by
+  simp [cellularChainComplexRepXIsoFree]
+
+/-- The inverse of `TauCeti.cellularChainComplexRepXIsoFree` is that of
+`TauCeti.cellularChainRepIsoFree`, transported across `TauCeti.cellularChainComplexRep_X`. -/
+@[simp]
+lemma cellularChainComplexRepXIsoFree_inv (n : ℕ) :
+    (cellularChainComplexRepXIsoFree C hG R s hs n).inv =
+      (cellularChainRepIsoFree C hG R (s n) (hs n)).inv ≫
+        eqToHom (cellularChainComplexRep_X C hG R n).symm := by
+  simp [cellularChainComplexRepXIsoFree]
+
+end Complex
+
+section Finite
+
+variable (R : Type w) [CommRing R]
+
+/-- The terms of the lifted cellular chain complex in the dimensions in which `C` has finitely many
+cells are finitely generated modules over the group ring: each is free over the group ring, with
+basis one chosen lift of each cell of `C`. -/
+instance finite_cellularChainComplexRep_X (n : ℕ) [Finite (cell C n)] :
+    Module.Finite (MonoidAlgebra R G)
+      (Rep.toModuleMonoidAlgebra.obj ((cellularChainComplexRep C hG R).X n)) := by
+  let := cwComplexPreimage C hG.isCoveringMap
+  choose s hs using fun m i ↦
+    exists_cellPreimageEquiv_fst_eq C hG.isCoveringMap hG.surjective (n := m) i
+  exact .of_basis (Rep.asModuleBasisOfIsoFree (cellularChainComplexRepXIsoFree C hG R s hs n))
+
+end Finite
 
 end TauCeti

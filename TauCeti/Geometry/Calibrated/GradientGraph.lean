@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Geometry.Calibrated.SpecialLagrangian
+public import TauCeti.LinearAlgebra.TotallyReal.Euclidean
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Matrix.Cayley
@@ -19,7 +20,9 @@ import TauCeti.LinearAlgebra.Matrix.OfReal
 
 For a real `n × n` matrix `A`, the graph `{v + i A v | v ∈ ℝⁿ}` of `A` in `ℂⁿ` is the image of
 the real-linear map `Matrix.realGraphMap A`, `v ↦ v + i A v`, whose values `eⱼ + i A eⱼ` on the
-standard basis are the columns of the complex matrix `1 + i A`. The gradient graph
+standard basis are the columns of the complex matrix `1 + i A`; it is the frame
+`Matrix.complexFrame 1 A` read on `EuclideanSpace` (`Matrix.realGraphMap_apply_eq_complexFrame`),
+from which its symplectic form is computed (`Matrix.im_inner_realGraphMap`). The gradient graph
 `x ↦ x + i ∇u(x)` of a function `u : ℝⁿ → ℝ` (`TauCeti.gradientGraph`) is the graph `y = ∇u(x)` in
 the coordinates `z = x + i y` of `ℂⁿ`; when `u` is `C²` at `x`, its derivative there is
 `realGraphMap` of the Hessian matrix `D²u(x)` (`TauCeti.hasFDerivAt_gradientGraph`), the matrix
@@ -103,17 +106,20 @@ theorem realGraphMap_single_apply (A : Matrix ι ι ℝ) (j k : ι) :
   · subst h; simp [mul_comm]
   · simp [h, mul_comm]
 
+/-- The map `v ↦ v + i A v` is the frame `complexFrame 1 A` of `ℂⁿ`, read on `EuclideanSpace`. -/
+theorem realGraphMap_apply_eq_complexFrame (A : Matrix ι ι ℝ) (v : EuclideanSpace ℝ ι) :
+    realGraphMap A v = complexFrame 1 A v.ofLp :=
+  PiLp.ext fun k ↦ Complex.ext (by simp) (by simp)
+
 omit [DecidableEq ι] in
 /-- The symplectic form `Im ⟪·, ·⟫_ℂ` of `ℂⁿ` on the graph of `A`:
 `Im ⟪v + i A v, w + i A w⟫_ℂ = v ⬝ A w - A v ⬝ w`. -/
 theorem im_inner_realGraphMap (A : Matrix ι ι ℝ) (v w : EuclideanSpace ℝ ι) :
     (⟪realGraphMap A v, realGraphMap A w⟫_ℂ).im =
       v.ofLp ⬝ᵥ (A *ᵥ w.ofLp) - (A *ᵥ v.ofLp) ⬝ᵥ w.ofLp := by
-  simp only [PiLp.inner_apply, RCLike.inner_apply, realGraphMap_apply, Complex.im_sum,
-    dotProduct, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp [Complex.mul_im]
-  ring
+  classical
+  simpa only [realGraphMap_apply_eq_complexFrame, one_mulVec] using
+    im_inner_complexFrame 1 A 1 A v.ofLp w.ofLp
 
 omit [DecidableEq ι] in
 /-- The graph `{v + i A v}` of a real symmetric matrix `A` is isotropic for `Im ⟪·, ·⟫_ℂ`. -/
@@ -144,9 +150,9 @@ omit [DecidableEq ι] in
 /-- The real parts of `v + i A v` recover `v`, so the map `v ↦ v + i A v` is injective. -/
 theorem realGraphMap_injective (A : Matrix ι ι ℝ) :
     Function.Injective (realGraphMap A) := by
-  intro v w h
-  ext k
-  simpa using congrArg Complex.re (congrFun (congrArg WithLp.ofLp h) k)
+  classical
+  exact fun v w h ↦ WithLp.ofLp_injective 2 (complexFrame_one_injective A (by
+    simpa only [realGraphMap_apply_eq_complexFrame] using h))
 
 /-- The images `eⱼ + i A eⱼ` of the standard basis vectors are `ℝ`-linearly independent. -/
 theorem linearIndependent_realGraphMap_single (A : Matrix ι ι ℝ) :

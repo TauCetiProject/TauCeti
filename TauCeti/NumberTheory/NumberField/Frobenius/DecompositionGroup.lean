@@ -42,8 +42,13 @@ prime `τ • Q` gives the other.
 
 ## Main results
 
+* `Ideal.orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt`: the order of arithmetic Frobenius
+  in the quotient by normal inertia is the residue degree.
+
 * `Ideal.isUnramifiedAt_iff_inertia_eq_bot`: unramifiedness at `Q` is triviality of the
   inertia subgroup of `Q` in `Gal(L/K)`.
+* `Ideal.inertia_eq_bot_of_isUnramifiedIn`: the same triviality at every prime above an ideal of
+  a smaller base ring, such as a rational prime, that is unramified in `𝓞 L`.
 * `Ideal.ramificationGroup_zero_eq_bot_iff_isUnramifiedAt` and
   `Ideal.ramificationGroup_eq_bot_of_isUnramifiedAt`: equivalently, the ramification group `G_0`
   of `Q` is trivial, and then so is every `G_i`.
@@ -61,6 +66,8 @@ prime `τ • Q` gives the other.
   prime is cyclic.
 * `Ideal.zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt`: at any nonzero prime `Q`, a
   Frobenius element together with the inertia subgroup generates the decomposition group.
+* `Ideal.zpowers_mk_eq_top_of_isArithFrobAt`: the coset of a Frobenius element modulo inertia
+  generates `D(Q) / I(Q)`.
 * `Ideal.stabilizer_le_of_forall_isArithFrobAt_mem`: a subgroup containing every Frobenius
   element at a nonzero prime `Q` contains the decomposition group of `Q`.
 * `Ideal.inertiaDeg_dvd_orderOf_of_isArithFrobAt` and
@@ -113,6 +120,17 @@ theorem isUnramifiedAt_iff_inertia_eq_bot (Q : Ideal (𝓞 L)) [Q.IsPrime] :
   rw [← Ideal.ramificationIdx_eq_one_iff (R := 𝓞 K) (q := Q),
     ← Ideal.card_inertia_eq_ramificationIdx (𝓞 K) (L ≃ₐ[K] L) Q]
   exact ⟨Subgroup.eq_bot_of_card_eq _, fun h ↦ by rw [h]; simp⟩
+
+/-- **Primes unramified over a smaller base have trivial inertia.** Let `R` be a ring below `𝓞 K`
+and `𝔭` an ideal of `R` unramified in `𝓞 L`; for instance `R = ℤ` and `𝔭 = (p)` for a rational
+prime `p` unramified in `L`. Then every prime of `𝓞 L` above `𝔭` has trivial inertia subgroup in
+`Gal(L/K)`. -/
+theorem inertia_eq_bot_of_isUnramifiedIn {R : Type*} [CommRing R] [Algebra R (𝓞 K)]
+    [Algebra R (𝓞 L)] [IsScalarTower R (𝓞 K) (𝓞 L)] {𝔭 : Ideal R}
+    (h : Algebra.IsUnramifiedIn (𝓞 L) 𝔭) (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver 𝔭] :
+    Q.inertia (L ≃ₐ[K] L) = ⊥ :=
+  have : Algebra.IsUnramifiedAt R Q := h Q ‹_› ‹_›
+  (isUnramifiedAt_iff_inertia_eq_bot Q).mp (.of_restrictScalars R Q)
 
 /-- **Unramified means trivial `G_0`.** For a finite Galois extension `L / K` of number fields,
 the ramification group `G_0` of a prime `Q` of `𝓞 L` is trivial exactly when `L / K` is unramified
@@ -227,6 +245,26 @@ theorem orderOf_stabilizerHom_eq_inertiaDeg_of_isArithFrobAt (Q : Ideal (𝓞 L)
     FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic,
     Ideal.inertiaDeg_eq_of_isMaximal (Q.under (𝓞 K)) Q]
 
+/-- If inertia is normal in the ambient Galois group, the image of an arithmetic Frobenius in
+that group's quotient by inertia has order the residue degree.
+
+Adapted from the order formula in Axiom Math's `frobeniusQuotientOrder` in
+*DedekindZetaZeroFree*. -/
+theorem orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
+    [(Q.inertia (L ≃ₐ[K] L)).Normal] {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
+    orderOf (QuotientGroup.mk' (Q.inertia (L ≃ₐ[K] L)) σ) = Q.inertiaDeg (𝓞 K) := by
+  let _ : Q.IsMaximal := (inferInstance : Q.IsPrime).isMaximal hσ.ne_bot
+  let d : MulAction.stabilizer (L ≃ₐ[K] L) Q := ⟨σ, hσ.mem_stabilizer⟩
+  let f := Ideal.Quotient.stabilizerHom Q (Q.under (𝓞 K)) (L ≃ₐ[K] L)
+  calc
+    _ = orderOf (f d) := by
+      apply orderOf_eq_orderOf_iff.mpr
+      intro n
+      rw [← map_pow, ← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
+        ← MonoidHom.mem_ker, Ideal.Quotient.ker_stabilizerHom]
+      simpa only [SubgroupClass.coe_pow] using (Ideal.coe_mem_inertia (σ := d ^ n))
+    _ = _ := orderOf_stabilizerHom_eq_inertiaDeg_of_isArithFrobAt Q hσ
+
 section
 
 variable [IsGalois K L]
@@ -329,6 +367,21 @@ theorem zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt (Q : Ideal (𝓞 L)) 
   rw [Subgroup.map_sup, MonoidHom.map_zpowers, ← Ideal.Quotient.ker_stabilizerHom (P := Q)
     (p := Q.under (𝓞 K)) (G := L ≃ₐ[K] L), Ideal.Quotient.map_ker_stabilizer_subtype,
     ← MonoidHom.range_eq_map, Subgroup.range_subtype] at h
+  exact h
+
+/-- **Frobenius modulo inertia generates `D / I`.** At any prime `Q`, the coset of an arithmetic
+Frobenius `σ` at `Q` generates the quotient `D(Q) / I(Q)` of the decomposition group by the
+inertia subgroup. -/
+theorem zpowers_mk_eq_top_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
+    {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
+    Subgroup.zpowers (QuotientGroup.mk
+      (s := Q.inertia (MulAction.stabilizer (L ≃ₐ[K] L) Q)) ⟨σ, hσ.mem_stabilizer⟩) = ⊤ := by
+  have h := congrArg
+    (Subgroup.map (QuotientGroup.mk' (Q.inertia (MulAction.stabilizer (L ≃ₐ[K] L) Q))))
+    (zpowers_sup_inertia_eq_top_of_isArithFrobAt Q hσ)
+  rw [Subgroup.map_sup, MonoidHom.map_zpowers, QuotientGroup.mk'_apply,
+    Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _),
+    QuotientGroup.map_mk'_self, sup_bot_eq] at h
   exact h
 
 /-- **The orbit of a point fixed by inertia under the decomposition group is its orbit under a

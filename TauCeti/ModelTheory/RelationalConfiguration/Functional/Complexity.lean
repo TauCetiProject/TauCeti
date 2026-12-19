@@ -150,8 +150,7 @@ theorem measurableSet_setOf_realize {α : Type u'} {n : ℕ} (φ : L.BoundedForm
       ((RelationalConfiguration.continuous_eval a).comp continuous_graphCode).measurable
   convert hg (RelationalConfiguration.measurableSet_setOf_realize φ.relationalize v xs) using 1
   ext F
-  rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq, graphCode_def,
-    RelationalConfiguration.toStructure_ofStructure]
+  rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq, toStructure_graphCode]
   let := F.toStructure
   exact (BoundedFormulaInf.realize_relationalize φ v xs).symm
 

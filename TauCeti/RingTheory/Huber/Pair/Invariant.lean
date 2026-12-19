@@ -32,6 +32,7 @@ spectrum by `G`, and of finite quotients of affinoid perfectoid spaces.
 ## Main definitions
 
 * `TauCeti.Huber.invariantPair G P`: the Huber pair `(Aᴳ, A⁺ ∩ Aᴳ)`.
+* `TauCeti.Huber.invariantPair.inclusion`: its inclusion into `(A, A⁺)`.
 * `TauCeti.Huber.invariantPair.map`: the morphism of invariant pairs induced by an equivariant
   morphism of Huber pairs.
 * `TauCeti.Huber.invariantPair.subgroup`: the inclusion `(Aᴳ, A^{+G}) → (Aᴴ, A^{+H})` for a
@@ -45,6 +46,11 @@ spectrum by `G`, and of finite quotients of affinoid perfectoid spaces.
   the fixed subring.
 * `TauCeti.Huber.isTateRing_fixedPoints`: `Aᴳ` is a Tate ring, as an instance.
 * `TauCeti.Huber.powerBoundedSubring_fixedPoints`: `(Aᴳ)° = A° ∩ Aᴳ`.
+* `TauCeti.Huber.isPowerBounded_coe_fixedPoints_iff`,
+  `TauCeti.Huber.mem_powerBoundedSubring_fixedPoints`: elementwise, `x ∈ (Aᴳ)°` iff `x` is
+  power-bounded in `A`.
+* `TauCeti.Huber.dvd_powerBoundedSubring_fixedPoints_iff`: divisibility in `(Aᴳ)°` by a unit of
+  `A` is divisibility by it in `A°`.
 * `TauCeti.Huber.integralClosure_map_invariantPair_plus`: if `G` preserves `A⁺`, then `A⁺` is the
   integral closure of `A^{+G}` in `A`.
 * The `CompleteSpace` instance on `FixedPoints.subring A G` for a complete Hausdorff ring; its
@@ -131,6 +137,39 @@ theorem powerBoundedSubring_fixedPoints :
   have ⟨_, hϖ, hmem⟩ := exists_isPseudoUniformizer_mem_fixedPoints (A := A) G
   (FixedPoints.subring A G).powerBoundedSubring_eq_comap hϖ hmem
 
+variable {G} in
+/-- An invariant element is power-bounded in `Aᴳ` exactly when it is power-bounded in `A`. -/
+@[simp]
+theorem isPowerBounded_coe_fixedPoints_iff {x : FixedPoints.subring A G} :
+    IsPowerBounded x ↔ IsPowerBounded (x : A) :=
+  have ⟨_, hϖ, hmem⟩ := exists_isPseudoUniformizer_mem_fixedPoints (A := A) G
+  ((FixedPoints.subring A G).isPowerBounded_coe_iff hϖ hmem).symm
+
+variable {G} in
+/-- An invariant element lies in `(Aᴳ)°` exactly when it is power-bounded in `A`. -/
+theorem mem_powerBoundedSubring_fixedPoints {x : FixedPoints.subring A G} :
+    x ∈ powerBoundedSubring (FixedPoints.subring A G) ↔ IsPowerBounded (x : A) :=
+  mem_powerBoundedSubring.trans isPowerBounded_coe_fixedPoints_iff
+
+variable {G} in
+/-- **Divisibility by a unit of `A` in `(Aᴳ)°`.** If `a ∈ (Aᴳ)°` is a unit of `A`, then `a ∣ b` in
+`(Aᴳ)°` exactly when `b = a c` for some power-bounded `c ∈ A`: the quotient `c` is automatically
+invariant, because `a` and `b` are. -/
+theorem dvd_powerBoundedSubring_fixedPoints_iff
+    {a b : powerBoundedSubring (FixedPoints.subring A G)}
+    (ha : IsUnit ((a : FixedPoints.subring A G) : A)) :
+    a ∣ b ↔ ∃ c : A, IsPowerBounded c ∧
+      ((b : FixedPoints.subring A G) : A) = (a : FixedPoints.subring A G) * c := by
+  refine ⟨fun ⟨d, hd⟩ ↦ ⟨_, mem_powerBoundedSubring_fixedPoints.mp d.property,
+    by simp [hd]⟩, fun ⟨c, hc, h⟩ ↦ ?_⟩
+  have hcG : c ∈ FixedPoints.subring A G := fun g ↦ ha.mul_left_cancel <|
+    calc ((a : FixedPoints.subring A G) : A) * g • c
+        = g • ((a : FixedPoints.subring A G) * c) := by
+          rw [smul_mul', (a : FixedPoints.subring A G).property g]
+      _ = (b : FixedPoints.subring A G) := by rw [← h, (b : FixedPoints.subring A G).property g]
+      _ = (a : FixedPoints.subring A G) * c := h
+  exact ⟨⟨⟨c, hcG⟩, mem_powerBoundedSubring_fixedPoints.mpr hc⟩, Subtype.ext (Subtype.ext h)⟩
+
 /-- **The invariant Huber pair** `(Aᴳ, A^{+G})` of a finite group acting by continuous ring
 automorphisms on a Tate ring, where `A^{+G} = A⁺ ∩ Aᴳ`. Neither the order of `G` nor stability of
 `A⁺` under `G` is assumed; only `integralClosure_map_invariantPair_plus` assumes that `G`
@@ -168,6 +207,35 @@ theorem integralClosure_map_invariantPair_plus (P : Pair A)
   have := P.isRingOfIntegralElements.isIntegrallyClosedIn
   rw [map_subtype_invariantPair_plus]
   exact P.plus.integralClosure_inf_fixedPoints
+
+section Inclusion
+
+variable (G) in
+/-- The inclusion `(Aᴳ, A^{+G}) → (A, A⁺)` of the invariant pair, a morphism of Huber pairs. It
+induces the restriction `Spa(A, A⁺) → Spa(Aᴳ, A^{+G})`, `v ↦ v|_{Aᴳ}`, of adic spectra. -/
+def invariantPair.inclusion (P : Pair A) : (invariantPair G P).Hom P where
+  toRingHom := algebraMap (FixedPoints.subring A G) A
+  continuous_toRingHom := by
+    rw [Algebra.algebraMap_ofSubring, Subring.coe_subtype]
+    exact continuous_subtypeVal
+  map_mem_plus x hx := by
+    rwa [invariantPair_plus, Subring.mem_comap, ← Algebra.algebraMap_ofSubring] at hx
+
+/-- The underlying ring homomorphism of the inclusion of the invariant pair is the algebra map of
+the fixed subring. -/
+@[simp]
+theorem invariantPair.toRingHom_inclusion (P : Pair A) :
+    (invariantPair.inclusion G P).toRingHom = algebraMap (FixedPoints.subring A G) A :=
+  (rfl)
+
+variable (G) in
+/-- The plus ring `A^{+G}` of the invariant pair is the preimage of `A⁺` under the algebra map of
+the fixed subring, which underlies `invariantPair.inclusion`. -/
+theorem invariantPair.comap_algebraMap_plus (P : Pair A) :
+    P.plus.comap (algebraMap (FixedPoints.subring A G) A) = (invariantPair G P).plus := by
+  rw [invariantPair_plus, Algebra.algebraMap_ofSubring]
+
+end Inclusion
 
 section Functoriality
 
@@ -215,6 +283,15 @@ theorem invariantPair.map_injective {P : Pair A} {Q : Pair B} (f : P.Hom Q)
     Function.Injective (invariantPair.map G f hf).toRingHom :=
   fun _ _ h ↦ Subtype.ext (hinj (by simpa using congr_arg Subtype.val h))
 
+/-- The inclusions of invariant pairs are natural: restricting an equivariant morphism of Huber
+pairs to invariants and then including is the same as including and then applying it. -/
+@[simp]
+theorem invariantPair.inclusion_comp_map {P : Pair A} {Q : Pair B} (f : P.Hom Q)
+    (hf : ∀ (g : G) (a : A), f.toRingHom (g • a) = g • f.toRingHom a) :
+    (invariantPair.inclusion G Q).comp (invariantPair.map G f hf) =
+      f.comp (invariantPair.inclusion G P) :=
+  Pair.Hom.ext (RingHom.ext fun _ ↦ by simp [Algebra.algebraMap_ofSubring])
+
 end Functoriality
 
 section Subgroup
@@ -245,6 +322,14 @@ theorem invariantPair.subgroup_top_bijective (P : Pair A) :
     Function.Bijective (invariantPair.subgroup G ⊤ P).toRingHom :=
   ⟨invariantPair.subgroup_injective ⊤ P, fun y ↦
     ⟨⟨y, fun g ↦ y.property ⟨g, Subgroup.mem_top g⟩⟩, Subtype.ext (by simp)⟩⟩
+
+/-- Including `(Aᴳ, A^{+G})` into `(Aᴴ, A^{+H})` and then into `(A, A⁺)` is the inclusion of the
+invariant pair of `G`. -/
+@[simp]
+theorem invariantPair.inclusion_comp_subgroup (H : Subgroup G) (P : Pair A) :
+    (invariantPair.inclusion H P).comp (invariantPair.subgroup G H P) =
+      invariantPair.inclusion G P :=
+  Pair.Hom.ext (RingHom.ext fun _ ↦ by simp [Algebra.algebraMap_ofSubring])
 
 end Subgroup
 

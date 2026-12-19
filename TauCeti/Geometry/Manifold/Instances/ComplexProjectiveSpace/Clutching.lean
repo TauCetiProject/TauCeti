@@ -139,6 +139,14 @@ theorem lineSquare_apply (y : Fin 2 → I) :
     lineSquare n y = coordinateLine n (riemannSphereSquare y) :=
   (rfl)
 
+/-- The class of the line sphere is the image of the class of the standard sphere of the Riemann
+sphere under the coordinate line. -/
+theorem mk_lineSquare_eq_map :
+    (⟦lineSquare n⟧ : HomotopyGroup (Fin 2) (ComplexProjectiveSpace (n + 1)) (affineParam 1 0)) =
+      HomotopyGroup.map (coordinateLine n) coordinateLine_infty ⟦riemannSphereSquare⟧ := by
+  rw [HomotopyGroup.map_mk]
+  exact congrArg _ (GenLoop.ext _ _ fun y ↦ by simp [lineSquare_apply])
+
 /-- The line sphere sends the boundary of the square to `[0 : 1 : 0 : ⋯ : 0]`. -/
 @[simp]
 theorem lineSquare_apply_of_mem {y : Fin 2 → I} (hy : y ∈ Cube.boundary (Fin 2)) :
@@ -398,11 +406,11 @@ private theorem clutchingFunction_frame {y : Fin 2 → I} (hy : y ∈ Cube.bound
         -((2 * squareCenterOffset y) ^ (n + 2))⁻¹ := by
     have h : (((frame y).trans ((triv n 1).continuousLinearEquivAt ℂ _ hb)).toLinearEquiv :
         (Fin (n + 1) → ℂ) →ₗ[ℂ] (Fin (n + 1) → ℂ)) =
-          Matrix.toLin' (Matrix.diagonal (outerCoeff y)) :=
+          Matrix.mulVecLin (Matrix.diagonal (outerCoeff y)) :=
       LinearMap.ext fun v ↦ by
         ext j
         simp [triv_one_frame hc, Matrix.mulVec_diagonal]
-    rw [h, LinearMap.det_toLin', Matrix.det_diagonal, Fin.prod_univ_succ]
+    rw [h, Matrix.det_mulVecLin, Matrix.det_diagonal, Fin.prod_univ_succ]
     simp only [outerCoeff, Fin.cons_zero, Fin.cons_succ, Finset.prod_const, Finset.card_univ,
       Fintype.card_fin]
     -- Treat `2 c` as an atom, so that `ring` does not split off the numeral `2⁻¹`.
@@ -412,7 +420,6 @@ private theorem clutchingFunction_frame {y : Fin 2 → I} (hy : y ∈ Cube.bound
   have hphase : (-((2 * squareCenterOffset y) ^ (n + 2))⁻¹ /
       (((2 * ‖squareCenterOffset y‖) ^ (n + 2))⁻¹ : ℝ))⁻¹ =
         -(squareCenterOffset y / (‖squareCenterOffset y‖ : ℂ)) ^ (n + 2) := by
-    have hn : ((‖squareCenterOffset y‖ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hc
     push_cast
     simp only [mul_pow, div_pow]
     field_simp

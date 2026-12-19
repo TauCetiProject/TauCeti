@@ -70,7 +70,7 @@ theorem weightInitialForm_eq_zero_iff (p : MvPolynomial σ R) :
   have hdw : weight w d = p.weightedTotalDegree w := he.symm
   have hc := congrArg (fun q : MvPolynomial σ R ↦ q.coeff d) h
   rw [coeff_weightInitialForm, ite_eq_left hdw] at hc
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact mem_support_iff.mp hd hc
 
 theorem isWeightedHomogeneous_weightInitialForm (p : MvPolynomial σ R) :
@@ -168,6 +168,32 @@ theorem weightInitialForm_add_of_eq {p q : MvPolynomial σ R}
     exact hne (hc.symm.trans (weightedHomogeneousComponent_eq_zero _ _ hlt))
   rw [weightInitialForm_def, hdeg, hc]
 
+/-- If the product of two initial forms is nonzero, it equals the initial form of their
+product. -/
+theorem weightInitialForm_mul_of_mul_ne_zero {p q : MvPolynomial σ R}
+    (h0 : weightInitialForm w p * weightInitialForm w q ≠ 0) :
+    weightInitialForm w (p * q) = weightInitialForm w p * weightInitialForm w q := by
+  have hcomp : weightedHomogeneousComponent w
+      (p.weightedTotalDegree w + q.weightedTotalDegree w) (p * q) =
+      weightInitialForm w p * weightInitialForm w q := by
+    rw [weightedHomogeneousComponent_weightedTotalDegree_add,
+      weightInitialForm_def, weightInitialForm_def]
+  have hdeg : (p * q).weightedTotalDegree w =
+      p.weightedTotalDegree w + q.weightedTotalDegree w := by
+    apply le_antisymm (weightedTotalDegree_mul_le w p q)
+    by_contra! hlt
+    exact h0 (hcomp.symm.trans (weightedHomogeneousComponent_eq_zero _ _ hlt))
+  rw [weightInitialForm_def, hdeg, hcomp]
+
+/-- Over an arbitrary commutative semiring, the product of two initial forms is either zero or the
+initial form of their product. -/
+theorem weightInitialForm_mul_eq_zero_or_eq (p q : MvPolynomial σ R) :
+    weightInitialForm w p * weightInitialForm w q = 0 ∨
+      weightInitialForm w p * weightInitialForm w q = weightInitialForm w (p * q) := by
+  by_cases h0 : weightInitialForm w p * weightInitialForm w q = 0
+  · exact Or.inl h0
+  · exact Or.inr (weightInitialForm_mul_of_mul_ne_zero w h0).symm
+
 /-- Over a semiring without zero divisors, initial forms preserve multiplication. -/
 @[simp]
 theorem weightInitialForm_mul [NoZeroDivisors R] (p q : MvPolynomial σ R) :
@@ -176,18 +202,9 @@ theorem weightInitialForm_mul [NoZeroDivisors R] (p q : MvPolynomial σ R) :
   · simp [hp]
   by_cases hq : q = 0
   · simp [hq]
-  have hi : weightedHomogeneousComponent w
-      (p.weightedTotalDegree w + q.weightedTotalDegree w) (p * q) ≠ 0 := by
-    rw [weightedHomogeneousComponent_weightedTotalDegree_add]
-    exact mul_ne_zero ((weightInitialForm_eq_zero_iff w p).not.mpr hp)
+  exact weightInitialForm_mul_of_mul_ne_zero w <|
+    mul_ne_zero ((weightInitialForm_eq_zero_iff w p).not.mpr hp)
       ((weightInitialForm_eq_zero_iff w q).not.mpr hq)
-  have hdeg : (p * q).weightedTotalDegree w =
-      p.weightedTotalDegree w + q.weightedTotalDegree w := by
-    apply le_antisymm (weightedTotalDegree_mul_le w p q)
-    by_contra! hlt
-    exact hi (weightedHomogeneousComponent_eq_zero _ _ hlt)
-  rw [weightInitialForm_def, hdeg, weightedHomogeneousComponent_weightedTotalDegree_add]
-  rfl
 
 section Map
 
@@ -219,7 +236,7 @@ also covers the case where the difference is zero, even in weight zero. -/
 theorem weight_lt_of_mem_support_sub_weightInitialForm (p : MvPolynomial σ A)
     {d : σ →₀ ℕ} (hd : d ∈ (p - weightInitialForm w p).support) :
     weight w d < p.weightedTotalDegree w := by
-  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply,
     coeff_weightInitialForm] at hd
   have hp : p.coeff d ≠ 0 := by
     intro hp
@@ -264,7 +281,7 @@ theorem weightInitialForm_eq_leadingTerm (m : MonomialOrder σ) (w : σ → ℕ)
       intro heq
       by_contra hn
       exact (ne_of_lt (h a (mem_support_iff.2 hn) ha)) heq
-    simp only [Ne.symm ha, ↓reduceIte]
+    simp only [ha, ↓reduceIte]
     split_ifs with heq
     · exact hzero heq
     · rfl

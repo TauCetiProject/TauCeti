@@ -134,7 +134,7 @@ Mangoldt coefficients. -/
 theorem normCoeff_frobeniusVonMangoldtWeight (C : ConjClasses (L ≃ₐ[K] L)) (n : ℕ) :
     normCoeff K (fun I ↦ (frobeniusVonMangoldtWeight K L C I : ℂ)) n =
       (frobeniusVonMangoldtCoeff K L C n : ℂ) := by
-  rw [normCoeff_eq_sum_normFiber, frobeniusVonMangoldtCoeff_apply, Complex.ofReal_sum]
+  rw [normCoeff_eq_sum_absNormFiber, frobeniusVonMangoldtCoeff_apply, Complex.ofReal_sum]
 
 /-- The Frobenius von Mangoldt ideal weight is bounded by the logarithm of the absolute norm. -/
 private theorem norm_frobeniusVonMangoldtWeight_le (C : ConjClasses (L ≃ₐ[K] L))

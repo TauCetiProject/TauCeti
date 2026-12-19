@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Base change of a fibre product
@@ -110,6 +112,33 @@ end Interchange
 end CategoryTheory.IsPullback
 
 namespace CategoryTheory.Limits
+
+section MapSnd
+
+variable {C : Type*} [Category* C] {X Y S : C} (i : X ⟶ Y) (f : Y ⟶ S)
+
+/-- The morphism induced by changing the second factor is the base change of that change
+along the second projection. -/
+theorem isPullback_mapSnd_snd {T : C} (π : T ⟶ S)
+    [HasPullback π f] [HasPullback π (i ≫ f)] :
+    IsPullback (pullback.mapSnd π f (i ≫ f) i rfl) (pullback.snd π (i ≫ f))
+      (pullback.snd π f) i := by
+  refine IsPullback.of_right ?_ (pullback.mapSnd_snd π f (i ≫ f) i rfl)
+    (IsPullback.of_hasPullback π f)
+  simpa only [pullback.mapSnd_fst, Category.assoc] using
+    (IsPullback.of_hasPullback π (i ≫ f))
+
+/-- Changing the first factor over the base gives a pullback square between the
+morphisms induced by changing the second factor. -/
+theorem isPullback_pullbackMap_left_mapSnd [HasPullbacksAlong f] [HasPullbacksAlong (i ≫ f)]
+    {T W : Over S} (a : W ⟶ T) :
+    IsPullback ((Over.pullback (i ≫ f)).map a).left (pullback.mapSnd W.hom f (i ≫ f) i rfl)
+      (pullback.mapSnd T.hom f (i ≫ f) i rfl) ((Over.pullback f).map a).left := by
+  refine (IsPullback.of_bot ?_ ?_ (isPullback_mapSnd_snd i f T.hom)).flip
+  · simpa only [Over.pullback_map_left, pullback.lift_snd] using isPullback_mapSnd_snd i f W.hom
+  · apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+
+end MapSnd
 
 section BaseChange
 

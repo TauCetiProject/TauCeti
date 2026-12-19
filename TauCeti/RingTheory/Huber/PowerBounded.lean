@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.Topology.Algebra.Ring.Ideal
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 
 /-!
@@ -682,6 +683,14 @@ theorem IsPowerBounded.map_of_isOpenMap {F : Type*} [FunLike F M N] [MonoidWithZ
     IsPowerBounded (f a) :=
   ha.map hf fun _ hV ↦ map_zero f ▸ hf₀.image_mem_nhds hV
 
+/-- **Continuous ring automorphisms preserve power-boundedness**: if a group acts on a topological
+semiring by continuous ring automorphisms, then `g • a` is power-bounded whenever `a` is. -/
+theorem IsPowerBounded.smul {G R : Type*} [Group G] [Semiring R] [TopologicalSpace R]
+    [MulSemiringAction G R] [ContinuousConstSMul G R] (g : G) {a : R} (ha : IsPowerBounded a) :
+    IsPowerBounded (g • a) :=
+  ha.map_of_isOpenMap (f := MulSemiringAction.toRingHom G R g)
+    (continuous_const_smul g).continuousAt (isOpenMap_smul g)
+
 /-- The quotient map `R → R ⧸ J` preserves power-boundedness. Only continuity of translations is
 assumed on `R`, so this applies to every commutative topological ring. -/
 theorem IsPowerBounded.quotientMk {R : Type*} [CommRing R] [TopologicalSpace R]
@@ -699,6 +708,19 @@ theorem isPowerBounded_ringEquiv_iff (e : A ≃+* B) (he : Continuous e) (he' : 
       have := e.symm.toEquiv.continuous_symm_iff.mp (by simpa using he)
       simpa using h.map_of_isOpenMap he'.continuousAt this,
     fun h ↦ h.map_of_isOpenMap he.continuousAt (e.toEquiv.continuous_symm_iff.mp he')⟩
+
+/-- A continuous algebra equivalence preserves and reflects power-bounded elements. -/
+@[simp]
+theorem _root_.ContinuousAlgEquiv.isPowerBounded_apply_iff {R : Type*} [CommSemiring R]
+    [Algebra R A] [Algebra R B] (e : A ≃A[R] B) {a : A} :
+    IsPowerBounded (e a) ↔ IsPowerBounded a := by
+  have he : Continuous e.toAlgEquiv.toRingEquiv := by
+    simpa only [AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using e.continuous
+  have heSymm : Continuous e.toAlgEquiv.toRingEquiv.symm := by
+    simpa only [AlgEquiv.toRingEquiv_symm, ← ContinuousAlgEquiv.symm_toAlgEquiv,
+      AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using e.symm.continuous
+  simpa only [AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using
+    isPowerBounded_ringEquiv_iff e.toAlgEquiv.toRingEquiv he heSymm (a := a)
 
 /-- A topological ring isomorphism maps the set of power-bounded elements onto the corresponding
 set in the target. This set-level result applies to semirings, including when the
@@ -729,7 +751,7 @@ bundled form of `TauCeti.Huber.isPowerBounded_ringEquiv_iff`. -/
 theorem map_powerBoundedSubring (e : A ≃+* B) (he : Continuous e) (he' : Continuous e.symm) :
     (powerBoundedSubring A).map (e : A →+* B) = powerBoundedSubring B := by
   apply SetLike.coe_injective
-  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingEquiv.coe_toRingHom] using
+  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingHom.coe_coe] using
     image_ringEquiv_setOf_isPowerBounded e he he'
 
 /-- A topological ring isomorphism restricts to an isomorphism `A° ≃+* B°`. -/

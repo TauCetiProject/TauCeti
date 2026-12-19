@@ -91,7 +91,7 @@ theorem countable_quotient_isoSetoidOn_inf_or_inf_not {ι : Type uι} [Countable
     Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ))) ∨
       Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ.not))) := by
   have h := hφ.countable_isoClasses_inter_modelsOf_or_sdiff θ
-  simp only [isoSetoidOn, Setoid.countable_quotient_comap_val_iff] at h ⊢
-  simpa only [modelsOf_inf, modelsOf_not, sdiff_eq] using h
+  simp only [Setoid.countable_quotient_comap_val_iff] at h
+  exact (countable_quotient_isoSetoidOn_inf_or_inf_not_iff φ θ).2 h
 
 end TauCeti.ConcentratedAtBFLevels

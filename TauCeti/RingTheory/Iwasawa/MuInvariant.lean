@@ -102,6 +102,12 @@ theorem mem_verticalPrime_iff {f : O⟦X⟧} :
     f ∈ (verticalPrime O).asIdeal ↔ ∀ n, coeff n f ∈ maximalIdeal O :=
   mem_map_C_iff_of_fg (IsNoetherian.noetherian _)
 
+/-- The vertical prime is the kernel of reduction modulo the maximal ideal of `O`: a power series
+reduces to zero iff it lies in the vertical prime. -/
+theorem map_mk_eq_zero_iff_mem_verticalPrime {f : O⟦X⟧} :
+    map (Ideal.Quotient.mk (maximalIdeal O)) f = 0 ↔ f ∈ (verticalPrime O).asIdeal := by
+  simp [mem_verticalPrime_iff, PowerSeries.ext_iff, coeff_map, Ideal.Quotient.eq_zero_iff_mem]
+
 /-- A monic polynomial does not lie in the vertical prime: its leading coefficient is `1`. -/
 theorem coe_notMem_verticalPrime_of_monic {F : O[X]} (hF : F.Monic) :
     (F : O⟦X⟧) ∉ (verticalPrime O).asIdeal := fun h ↦ by
@@ -150,13 +156,18 @@ theorem muInvariant_eq_charDivisor (hM : Module.IsTorsion O⟦X⟧ M) :
   rw [muInvariant_def, (LinearEquiv.ofTop _
     (eq_top_iff.mpr fun x _ ↦ (mem_torsion_iff x).mpr (@hM x))).charDivisor_eq]
 
+/-- The `μ`-invariant of `M` is that of its torsion submodule. -/
+@[simp]
+theorem muInvariant_torsion : muInvariant O (torsion O⟦X⟧ M) = muInvariant O M := by
+  rw [muInvariant_eq_charDivisor (M := torsion O⟦X⟧ M) torsion_isTorsion, muInvariant_def]
+
 /-- The `μ`-invariant of a torsion-free module is zero. -/
 @[simp]
 theorem muInvariant_eq_zero_of_isTorsionFree [Module.IsTorsionFree O⟦X⟧ M] :
     muInvariant O M = 0 := by
   have := subsingleton_iff_eq_bot.mpr
     ((isTorsionFree_iff_torsion_eq_bot (R := O⟦X⟧) (M := M)).mp inferInstance)
-  rw [muInvariant_def, charDivisor_of_subsingleton, Finsupp.coe_zero, Pi.zero_apply]
+  rw [muInvariant_def, charDivisor_of_subsingleton, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The `μ`-invariant vanishes when the vertical prime is not in the support of the module. -/
 theorem muInvariant_eq_zero_of_notMem_support (h : verticalPrime O ∉ Module.support O⟦X⟧ M) :
@@ -183,14 +194,14 @@ theorem muInvariant_eq_add_of_exact [Module.Finite O⟦X⟧ N] (hN : Module.IsTo
     (hg : Function.Surjective g) : muInvariant O N = muInvariant O M + muInvariant O P := by
   rw [muInvariant_eq_charDivisor hN, muInvariant_eq_charDivisor (hN.of_injective hf),
     muInvariant_eq_charDivisor (hN.of_surjective hg),
-    charDivisor_eq_add_of_exact hN hfg hf hg, Finsupp.add_apply]
+    charDivisor_eq_add_of_exact hN hfg hf hg, add_apply]
 
 /-- The `μ`-invariant of a product of two finitely generated modules is the sum of their
 `μ`-invariants. -/
 @[simp]
 theorem muInvariant_prod [Module.Finite O⟦X⟧ M] [Module.Finite O⟦X⟧ N] :
     muInvariant O (M × N) = muInvariant O M + muInvariant O N := by
-  rw [muInvariant_def, charDivisor_torsion_prod, Finsupp.add_apply, muInvariant_def,
+  rw [muInvariant_def, charDivisor_torsion_prod, add_apply, muInvariant_def,
     muInvariant_def]
 
 /-- The `μ`-invariant of a finite product of finitely generated modules is the sum of their
@@ -199,7 +210,7 @@ theorem muInvariant_prod [Module.Finite O⟦X⟧ M] [Module.Finite O⟦X⟧ N] :
 theorem muInvariant_pi {ι : Type*} [Fintype ι] (M : ι → Type u) [∀ i, AddCommGroup (M i)]
     [∀ i, Module O⟦X⟧ (M i)] [∀ i, Module.Finite O⟦X⟧ (M i)] :
     muInvariant O (∀ i, M i) = ∑ i, muInvariant O (M i) := by
-  simp only [muInvariant_def, charDivisor_torsion_pi, Finsupp.finsetSum_apply]
+  simp only [muInvariant_def, charDivisor_torsion_pi, sum_apply]
 
 /-- **The `μ`-invariant of a vertical factor.** For a uniformiser `ϖ` of `O`,
 `μ(O⟦X⟧ ⧸ (ϖ ^ m)) = m`. -/
@@ -214,7 +225,7 @@ theorem muInvariant_quotient_span_C_pow {ϖ : O} (hϖ : Irreducible ϖ) (m : ℕ
   rw [muInvariant_eq_charDivisor hM, h]
   have : verticalPrime O = ⟨Ideal.span {C ϖ}, (Ideal.span_singleton_prime hϖ'.ne_zero).mpr hϖ'⟩ :=
     PrimeSpectrum.ext (verticalPrime_asIdeal_eq_span hϖ)
-  rw [this, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+  rw [this, smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 /-- The `μ`-invariant of `O⟦X⟧ ⧸ I` vanishes when `I` is not contained in the vertical prime. -/
 theorem muInvariant_quotient_eq_zero {I : Ideal O⟦X⟧} (hI : ¬I ≤ (verticalPrime O).asIdeal) :

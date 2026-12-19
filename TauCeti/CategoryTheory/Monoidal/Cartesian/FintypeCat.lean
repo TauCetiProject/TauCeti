@@ -12,16 +12,18 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 /-!
 # Finite types form a cartesian monoidal category
 
-A limit of a finite diagram of finite types is finite: it is a set of compatible families, a
-subset of the finite product of the objects of the diagram. So the finite types are closed under
-finite limits in `Type u`, and the full subcategory `FintypeCat` inherits the cartesian monoidal
-structure of `Type u`: the tensor product of two finite types is their product and the unit is
-`PUnit`. Monoid and group objects in `FintypeCat`, and in categories of actions on finite types,
-are taken with respect to this structure.
+A limit of a diagram of finite types indexed by a category with finitely many objects is finite:
+it is a set of compatible families, a subset of the finite product of the objects of the diagram.
+So the finite types are closed under finite limits in `Type u`, and the full subcategory
+`FintypeCat` inherits the cartesian monoidal structure of `Type u`: the tensor product of two
+finite types is their product and the unit is `PUnit`. Monoid and group objects in `FintypeCat`,
+and in categories of actions on finite types, are taken with respect to this structure.
 
 ## Main results
 
-* `TauCeti.isClosedUnderFiniteLimits_finite`: the finite types are closed under finite limits.
+* `TauCeti.isClosedUnderLimitsOfShape_finite`: the finite types are closed under limits over any
+  category with finitely many objects, so in particular under finite limits
+  (`TauCeti.isClosedUnderFiniteLimits_finite`).
 * The instance `CartesianMonoidalCategory FintypeCat`, restricted from `Type u`, and the braiding
   `BraidedCategory FintypeCat` it determines.
 * `FintypeCat.tensorHom_apply`, `FintypeCat.lift_apply` and their companions: the structure
@@ -36,14 +38,20 @@ universe u
 
 namespace TauCeti
 
-/-- **Finite types are closed under finite limits.** The apex of a limit cone over a finite
-diagram of finite types is finite. -/
+/-- **Finite types are closed under limits over categories with finitely many objects.** The apex
+of a limit cone over a diagram of finite types is in bijection with the compatible families, a
+subset of the product of the objects of the diagram, so it is finite as soon as the indexing
+category has finitely many objects; its morphisms need not be finite in number. -/
+instance isClosedUnderLimitsOfShape_finite (J : Type*) [Category* J] [Finite J] :
+    ObjectProperty.IsClosedUnderLimitsOfShape (Finite : ObjectProperty (Type u)) J where
+  limitsOfShape_le X := fun ⟨p⟩ ↦ by
+    have := p.prop_diag_obj
+    exact Finite.of_equiv _ (Types.isLimitEquivSections p.isLimit).symm
+
+/-- **Finite types are closed under finite limits.** This is the case of
+`TauCeti.isClosedUnderLimitsOfShape_finite` for a finite category. -/
 instance isClosedUnderFiniteLimits_finite :
     ObjectProperty.IsClosedUnderFiniteLimits (Finite : ObjectProperty (Type u)) where
-  isClosedUnderLimitsOfShape J _ _ := ⟨fun X ⟨p⟩ ↦ by
-    have := p.prop_diag_obj
-    have : Finite J := inferInstance
-    exact Finite.of_equiv _ (Types.isLimitEquivSections p.isLimit).symm⟩
 
 end TauCeti
 

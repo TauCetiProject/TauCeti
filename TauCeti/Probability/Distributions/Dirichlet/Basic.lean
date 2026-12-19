@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StdSimplex
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.MeasureTheory.Function.NormalizeWeights
 public import TauCeti.Probability.Distributions.Gamma.Pi
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -32,6 +33,8 @@ resulting measure is a probability measure, and it is concentrated on the standa
   one-element coordinate type.
 * `TauCeti.Probability.isProbabilityMeasure_dirichletMeasure_iff` characterizes exactly when this
   totalized measure is a probability measure.
+* `TauCeti.Probability.isFiniteMeasure_dirichletMeasure`: the totalized measure is finite for every
+  parameter.
 * `TauCeti.Probability.ae_pos_sum_pi_gammaMeasure` shows that the zero-denominator locus is null.
 * `TauCeti.Probability.ae_mem_stdSimplex_dirichletMeasure` and
   `TauCeti.Probability.ae_sum_eq_one_dirichletMeasure` give the standard-simplex support.
@@ -61,7 +64,7 @@ variable {ι : Type*} [Fintype ι]
 Lean's division on `ℝ` is totalized, so this map returns the zero vector when the coordinate sum
 vanishes. -/
 def dirichletNormalize (x : ι → ℝ) : EuclideanSpace ℝ ι :=
-  (EuclideanSpace.equiv ι ℝ).symm fun i ↦ x i / ∑ j, x j
+  (EuclideanSpace.equiv ι ℝ).symm (normalizeWeights x)
 
 /-- A coordinate of a normalized vector is the original coordinate divided by the total. -/
 @[simp]
@@ -71,53 +74,29 @@ theorem dirichletNormalize_apply (x : ι → ℝ) (i : ι) :
 
 /-- The coordinate-normalization map is measurable. -/
 @[fun_prop]
-theorem measurable_dirichletNormalize : Measurable (dirichletNormalize (ι := ι)) := by
-  refine (EuclideanSpace.equiv ι ℝ).symm.continuous.measurable.comp
-    (Measurable.of_eval fun i ↦ ?_)
-  exact (measurable_pi_apply i).div
-    (Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)
+theorem measurable_dirichletNormalize : Measurable (dirichletNormalize (ι := ι)) :=
+  (EuclideanSpace.equiv ι ℝ).symm.continuous.measurable.comp measurable_normalizeWeights
 
 /-- Coordinate normalization is continuous wherever the coordinate sum is nonzero. -/
 @[fun_prop]
 theorem continuousAt_dirichletNormalize {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
     ContinuousAt dirichletNormalize x := by
-  exact (EuclideanSpace.equiv ι ℝ).symm.continuous.continuousAt.comp <|
-    continuousAt_pi.mpr fun i ↦ (continuous_apply i).continuousAt.div
-      (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
+  exact (EuclideanSpace.equiv ι ℝ).symm.continuous.continuousAt.comp
+    (continuousAt_normalizeWeights hx)
 
 /-- A vector with zero coordinate sum is normalized to zero. -/
 theorem dirichletNormalize_eq_zero_of_sum_eq_zero {x : ι → ℝ} (hx : ∑ i, x i = 0) :
     dirichletNormalize x = 0 := by
-  apply (EuclideanSpace.equiv ι ℝ).injective
-  ext i
-  simp [dirichletNormalize, hx]
+  calc
+    dirichletNormalize x = (EuclideanSpace.equiv ι ℝ).symm 0 :=
+      congrArg (EuclideanSpace.equiv ι ℝ).symm (normalizeWeights_eq_zero_of_sum_eq_zero hx)
+    _ = 0 := map_zero _
 
 /-- Multiplying every coordinate by the same nonzero scalar leaves normalization unchanged. -/
 @[simp]
 theorem dirichletNormalize_const_mul {c : ℝ} (hc : c ≠ 0) (x : ι → ℝ) :
-    dirichletNormalize (fun i ↦ c * x i) = dirichletNormalize x := by
-  ext i
-  simp only [dirichletNormalize_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
-
-/-- The coordinates of a normalized vector with nonzero total sum to one. -/
-theorem sum_dirichletNormalize {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
-    ∑ i, dirichletNormalize x i = 1 := by
-  simp_rw [dirichletNormalize_apply]
-  rw [← Finset.sum_div, div_self hx]
-
-/-- Normalizing a nonnegative vector with nonzero total gives a point of the standard simplex. -/
-theorem dirichletNormalize_mem_stdSimplex {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i)
-    (hsum : ∑ i, x i ≠ 0) :
-    (EuclideanSpace.equiv ι ℝ) (dirichletNormalize x) ∈
-      Set.range (fun p : StdSimplex ℝ ι ↦ (p.weights : ι → ℝ)) := by
-  rw [StdSimplex.range_toFun_comp_weights]
-  have hsum_nonneg : 0 ≤ ∑ i, x i := Finset.sum_nonneg fun i _ ↦ hx i
-  constructor
-  · simp only [Set.mem_iInter, Set.mem_ofPred_eq]
-    intro i
-    simp only [dirichletNormalize, ContinuousLinearEquiv.apply_symm_apply]
-    exact div_nonneg (hx i) hsum_nonneg
-  · simpa [dirichletNormalize] using sum_dirichletNormalize hsum
+    dirichletNormalize (fun i ↦ c * x i) = dirichletNormalize x :=
+  congrArg (EuclideanSpace.equiv ι ℝ).symm (normalizeWeights_const_mul hc x)
 
 /-! ### The measure and its support -/
 
@@ -194,6 +173,16 @@ theorem isProbabilityMeasure_dirichletMeasure_iff {a : ι → ℝ} :
     let _ : Nonempty ι := hι
     exact isProbabilityMeasure_dirichletMeasure ha
 
+/-- Every Dirichlet law is a finite measure: a probability measure for valid parameters and the
+zero measure otherwise. -/
+instance isFiniteMeasure_dirichletMeasure (a : ι → ℝ) : IsFiniteMeasure (dirichletMeasure a) := by
+  by_cases h : Nonempty ι ∧ ∀ i, 0 < a i
+  · have := h.1
+    have := isProbabilityMeasure_dirichletMeasure h.2
+    infer_instance
+  · rw [dirichletMeasure_eq_zero_of_invalid h]
+    infer_instance
+
 /-- Every coordinate is almost everywhere strictly positive under a Dirichlet law. For concentration
 vectors outside the valid range the law is zero and the statement is vacuous. -/
 theorem ae_pos_dirichletMeasure {a : ι → ℝ} :
@@ -228,7 +217,8 @@ theorem ae_mem_stdSimplex_dirichletMeasure {a : ι → ℝ} :
   rw [ae_map_iff measurable_dirichletNormalize.aemeasurable]
   · filter_upwards [ae_pos_pi_gammaMeasure a (fun _ ↦ 1),
       ae_pos_sum_pi_gammaMeasure a (fun _ ↦ 1)] with x hx hsum
-    exact dirichletNormalize_mem_stdSimplex (fun i ↦ (hx i).le) hsum.ne'
+    rw [dirichletNormalize, ContinuousLinearEquiv.apply_symm_apply, ← simplex_def]
+    exact normalizeWeights_mem_simplex (fun i ↦ (hx i).le) hsum.ne'
   · exact
       (StdSimplex.isClosedEmbedding_toFun_comp_weights ℝ ι).isClosed_range.measurableSet.preimage
         (EuclideanSpace.equiv ι ℝ).continuous.measurable

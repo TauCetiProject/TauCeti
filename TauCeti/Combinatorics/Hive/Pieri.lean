@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Hive.GelfandTsetlin
+public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.FirstColumn
 public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.RowSubset
 
 /-!
-# The direct vertical Pieri rule for hives
+# The direct vertical and horizontal Pieri rules for hives
 
 In the product chart `Vertex.ofChart n i j`, the vertex `(x, y, z)` sits in column `i = z` of row
 `j = y + z`. For an integer hive `h` with boundary `(λ, μ, γ*)`, the steps
@@ -30,11 +31,24 @@ that `γ / λ` is a vertical strip of size `k`. Adding a `0`/`1` vector to `λ` 
 weight exactly when the vector decreases weakly along each block of equal coordinates of `λ`
 (`TauCeti.DominantWeight.antitone_add_iff_of_zero_le_le_one`).
 
+If instead `μ = (k, 0, …, 0)` with `k ≥ 0`, every entry of the pattern outside its first column
+vanishes, and the first entry of row `j` is `(γ - λ)₁ + ⋯ + (γ - λ)ⱼ`. So the hive takes the value
+`λ₁ + ⋯ + λⱼ` in column `0` of row `j` of the product chart and `γ₁ + ⋯ + γⱼ` in every other column
+(`TauCeti.Hive.apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero`). The remaining rhombi at
+the start of each row then read `γᵢ₊₁ ≤ λᵢ`, so the hive `TauCeti.Hive.horizontalPieriHive` exists
+exactly when `γ / λ` is a horizontal strip, `γ₁ ≥ λ₁ ≥ γ₂ ≥ λ₂ ≥ ⋯ ≥ γₙ ≥ λₙ`, and
+`|γ| = |λ| + k`. For partitions `λ` this is the horizontal Pieri rule `s_λ h_k = ∑ s_γ` in `n`
+variables, the sum over the partitions `γ` with at most `n` parts such that `γ / λ` is a horizontal
+strip of size `k`.
+
 ## Main definitions
 
 * `TauCeti.Hive.verticalPieriHive`: for dominant weights `λ`, `γ` with `γ - λ` a `0`/`1` vector,
   the hive of the row-subset pattern of the rows where `γ - λ` is `1`. Its boundary is
   `(λ, μ, γ*)` for every `0`/`1` weight `μ` with `|μ| = |γ| - |λ|`.
+* `TauCeti.Hive.horizontalPieriHive`: for dominant weights `λ`, `γ` with `γ / λ` a horizontal
+  strip, the hive with value `λ₁ + ⋯ + λ_{y+z}` on the side `z = 0` and `γ₁ + ⋯ + γ_{y+z}`
+  elsewhere. Its boundary is `(λ, μ, γ*)` for `μ = (|γ| - |λ|, 0, …, 0)`.
 
 ## Main results
 
@@ -44,13 +58,19 @@ weight exactly when the vector decreases weakly along each block of equal coordi
   `TauCeti.Hive.hiveCount_productBoundary_of_zero_le_le_one`: the direct vertical Pieri rule.
 * `TauCeti.Hive.hiveCount_productBoundary_zero_right`,
   `TauCeti.Hive.hiveCount_productBoundary_zero_shift_one_right`: the cases `k = 0` and `k = n`.
+* `TauCeti.Hive.apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero`,
+  `TauCeti.Hive.le_of_lt_of_productBoundary_of_forall_ne_zero_eq_zero`,
+  `TauCeti.Hive.eq_horizontalPieriHive_of_productBoundary_of_forall_ne_zero_eq_zero`,
+  `TauCeti.Hive.nonempty_fixedIntegerHive_productBoundary_iff_of_forall_ne_zero_eq_zero`,
+  `TauCeti.Hive.hiveCount_productBoundary_of_forall_ne_zero_eq_zero`: the direct horizontal Pieri
+  rule.
 
 ## References
 
 * A. Knutson and T. Tao, *The honeycomb model of GLₙ(ℂ) tensor products I: proof of the saturation
   conjecture*, J. Amer. Math. Soc. **12** (1999), Appendix 2.
 * I. G. Macdonald, *Symmetric functions and Hall polynomials*, 2nd ed., Oxford University Press,
-  1995, Chapter I, (5.17).
+  1995, Chapter I, (5.16) and (5.17).
 -/
 
 public section
@@ -250,17 +270,10 @@ theorem nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one
 theorem hiveCount_productBoundary_of_zero_le_le_one (hμ : ∀ i, 0 ≤ μ.val i ∧ μ.val i ≤ 1) :
     hiveCount (productBoundary lam μ γ) =
       if (∀ i, lam.val i ≤ γ.val i ∧ γ.val i ≤ lam.val i + 1) ∧
-          ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i then 1 else 0 := by
+          ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i then 1 else 0 :=
   have := subsingleton_fixedIntegerHive_productBoundary_of_zero_le_le_one (lam := lam) (γ := γ) hμ
-  split_ifs with hc
-  · rw [← card_fixedIntegerHive]
-    have : Nonempty (FixedIntegerHive (productBoundary lam μ γ)) :=
-      (nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one hμ).mpr hc
-    exact Fintype.card_eq_one_iff_nonempty_unique.mpr
-      ⟨uniqueOfSubsingleton (Classical.choice this)⟩
-  · rw [hiveCount_eq_zero_iff]
-    exact not_nonempty_iff.mp fun hne =>
-      hc ((nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one hμ).mp hne)
+  hiveCount_eq_ite_of_subsingleton
+    (nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one hμ)
 
 /-- **Vertical Pieri with `k = 0`**: the hive count of `(λ, 0, γ*)` is `1` for `γ = λ` and `0`
 otherwise. -/
@@ -287,6 +300,205 @@ theorem hiveCount_productBoundary_zero_shift_one_right (lam γ : DominantWeight 
     simp [DominantWeight.shift_apply, sum_add_distrib]
 
 end VerticalPieri
+
+/-! ### Horizontal Pieri -/
+
+section HorizontalPieri
+
+open Finset
+
+variable {lam μ γ : DominantWeight n}
+
+/-- Over `λ`, a pattern supported on its first column with weight `γ - λ` completes to
+`λ₁ + ⋯ + λⱼ` in column `0` of row `j` of the product chart and to `γ₁ + ⋯ + γⱼ` in every other
+column. -/
+private theorem gtCompletion_eq_ite_of_forall_ne_zero_eq_zero {P : GTPattern n}
+    (hP : ∀ i j, i ≠ 0 → P i j = 0) (hw : P.rowWeight = γ.val - lam.val) (i : ℕ) {j : ℕ}
+    (hj : j ≤ n) :
+    gtCompletion lam P i j = if i = 0 then prefixSum j lam.val else prefixSum j γ.val := by
+  rw [gtCompletion_def, GTPattern.sum_range_eq_ite_of_forall_ne_zero_eq_zero hP,
+    GTPattern.apply_zero_eq_prefixSum_of_forall_ne_zero_eq_zero hP hw hj, prefixSum_sub]
+  split_ifs <;> abel
+
+private theorem isGTCompletable_firstColumn (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
+    IsGTCompletable lam
+      (GTPattern.firstColumn (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i)) := by
+  rw [isGTCompletable_def]
+  intro i j _ hj
+  have hc (i : ℕ) {j : ℕ} (hj : j ≤ n) :=
+    gtCompletion_eq_ite_of_forall_ne_zero_eq_zero (lam := lam) (γ := γ)
+    (P := GTPattern.firstColumn (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i))
+    (GTPattern.firstColumn_apply_of_ne_zero _ _) (GTPattern.rowWeight_firstColumn _ _) i hj
+  rw [hc _ (by omega : j ≤ n), hc _ (by omega : j + 1 ≤ n), hc _ (by omega : j + 1 ≤ n), hc _ hj]
+  have h₁ := prefixSum_succ (k := j) (by omega) lam.val
+  have h₂ : prefixSum (j + 2) γ.val = prefixSum (j + 1) γ.val + γ.val ⟨j + 1, by omega⟩ :=
+    prefixSum_succ (by omega) γ.val
+  have := prefixSum_add_prefixSum_add_two_le γ.antitone hj
+  have := hgap ⟨j, by omega⟩ ⟨j + 1, by omega⟩ (Fin.mk_lt_mk.mpr (by omega))
+  simp only [Nat.add_one_ne_zero, ↓reduceIte]
+  split_ifs <;> omega
+
+/-- The **horizontal Pieri hive** of `λ ⊆ γ`, for `γ / λ` a horizontal strip
+(`λᵢ ≤ γᵢ`, and `γⱼ ≤ λᵢ` for `i < j`). Its value at `(x, y, z)` is `λ₁ + ⋯ + λ_{y+z}` on the side
+`z = 0` and `γ₁ + ⋯ + γ_{y+z}` elsewhere (`TauCeti.Hive.horizontalPieriHive_apply`). Its boundary is
+`(λ, μ, γ*)` for `μ = (|γ| - |λ|, 0, …, 0)` (`TauCeti.Hive.boundary_horizontalPieriHive`). -/
+def horizontalPieriHive (lam γ : DominantWeight n) (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) : IntegerHive n :=
+  ofGTPattern lam _ (isGTCompletable_firstColumn hle hgap)
+
+@[simp] theorem horizontalPieriHive_apply (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) (p : Vertex n) :
+    horizontalPieriHive lam γ hle hgap p =
+      if p.z = 0 then prefixSum (p.y + p.z) lam.val else prefixSum (p.y + p.z) γ.val := by
+  have hp := p.sum_eq
+  rw [horizontalPieriHive, ofGTPattern_apply, gtCompletion_eq_ite_of_forall_ne_zero_eq_zero
+    (GTPattern.firstColumn_apply_of_ne_zero _ _) (GTPattern.rowWeight_firstColumn _ _) _
+    (Nat.sub_le n p.x),
+    show n - p.x = p.y + p.z by omega]
+
+/-- The difference pattern of the horizontal Pieri hive of `λ ⊆ γ` is the first-column pattern
+of `γ - λ`. -/
+@[simp] theorem toGTPattern_horizontalPieriHive (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
+    (horizontalPieriHive lam γ hle hgap).toGTPattern =
+      GTPattern.firstColumn (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i) :=
+  toGTPattern_ofGTPattern ..
+
+/-- The side `A → B` of the horizontal Pieri hive of `λ ⊆ γ` is `λ`. -/
+@[simp] theorem boundary_horizontalPieriHive_zero (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
+    (horizontalPieriHive lam γ hle hgap).boundary 0 = lam.val :=
+  boundary_ofGTPattern_zero _ _ _
+
+/-- The side `B → C` of the horizontal Pieri hive of `λ ⊆ γ` is `(|γ| - |λ|, 0, …, 0)`. -/
+@[simp] theorem boundary_horizontalPieriHive_one (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
+    (horizontalPieriHive lam γ hle hgap).boundary 1 =
+      fun i : Fin n => if (i : ℕ) = 0 then ∑ r, γ.val r - ∑ r, lam.val r else 0 := by
+  rw [horizontalPieriHive, boundary_ofGTPattern_one, GTPattern.topRow_firstColumn]
+  simp only [Pi.sub_apply, sum_sub_distrib]
+
+/-- The side `C → A` of the horizontal Pieri hive of `λ ⊆ γ` is the dual `γ*` of `γ`. -/
+@[simp] theorem boundary_horizontalPieriHive_two (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
+    (horizontalPieriHive lam γ hle hgap).boundary 2 = fun r => -γ.val r.rev := by
+  rw [horizontalPieriHive, boundary_ofGTPattern_two, GTPattern.rowWeight_firstColumn]
+  simp
+
+/-- The horizontal Pieri hive has boundary `(λ, μ, γ*)` for every weight `μ = (k, 0, …, 0)` with
+`|λ| + k = |γ|`. -/
+theorem boundary_horizontalPieriHive (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i)
+    (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0)
+    (hsum : ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i) :
+    (horizontalPieriHive lam γ hle hgap).boundary = productBoundary lam μ γ := by
+  refine boundary_ofGTPattern_eq_productBoundary ?_ (GTPattern.rowWeight_firstColumn _ _) _
+  rw [GTPattern.topRow_firstColumn]
+  funext i
+  split_ifs with hi
+  · rw [sum_eq_single_of_mem i (mem_univ i) fun r _ hr => hμ r (by omega)] at hsum
+    simp only [Pi.sub_apply, sum_sub_distrib]
+    omega
+  · exact (hμ i hi).symm
+
+/-- In the difference pattern of an integer hive with boundary `(λ, μ, γ*)` for `μ = (k, 0, …, 0)`,
+every entry outside the first column vanishes. -/
+private theorem toGTPattern_eq_zero_of_productBoundary {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0)
+    (i j : ℕ) (hi : i ≠ 0) : h.toGTPattern i j = 0 := by
+  by_cases hij : i < j ∧ j ≤ n
+  · have h₁ := h.toGTPattern.entry_le_topRow hij.1 hij.2
+    have h₂ := h.toGTPattern.topRow_le_entry hij.1 hij.2
+    rw [topRow_toGTPattern_of_productBoundary hb, hμ _ hi] at h₁
+    rw [topRow_toGTPattern_of_productBoundary hb, hμ _ (by rw [Fin.val_mk]; omega)] at h₂
+    omega
+  · exact h.toGTPattern.entry_eq_zero (by omega)
+
+/-- **Shape of a horizontal Pieri hive**: an integer hive with boundary `(λ, μ, γ*)` for
+`μ = (k, 0, …, 0)` takes the value `λ₁ + ⋯ + λ_{y+z}` on the side `z = 0` and `γ₁ + ⋯ + γ_{y+z}`
+at every other vertex `(x, y, z)`. -/
+theorem apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0)
+    (p : Vertex n) :
+    h p = if p.z = 0 then prefixSum (p.y + p.z) lam.val else prefixSum (p.y + p.z) γ.val := by
+  have hp := p.sum_eq
+  rw [apply_eq_gtCompletion_of_productBoundary hb, gtCompletion_eq_ite_of_forall_ne_zero_eq_zero
+    (toGTPattern_eq_zero_of_productBoundary hb hμ) (rowWeight_toGTPattern_of_productBoundary hb) _
+    (Nat.sub_le n p.x), show n - p.x = p.y + p.z by omega]
+
+/-- **Horizontal strip condition, interlacing**: if an integer hive has boundary `(λ, μ, γ*)` for
+`μ = (k, 0, …, 0)`, then `γⱼ ≤ λᵢ` whenever `i < j`. -/
+theorem le_of_lt_of_productBoundary_of_forall_ne_zero_eq_zero {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0)
+    {i j : Fin n} (hij : i < j) : γ.val j ≤ lam.val i := by
+  -- The rhombus spanning columns `0` and `1` of rows `i`, `i + 1`, `i + 2` of the product chart
+  -- compares `γᵢ₊₁` with `λᵢ`; antitonicity of `γ` then reaches every `j > i`.
+  have hi : (i : ℕ) + 1 < n := by have := j.isLt; have := Fin.lt_def.mp hij; omega
+  have hr := h.le_of_isRhombus
+    (isRhombus_ofChart_diag_x (i := 0) (j := i) (Nat.zero_le _) (by omega))
+  simp only [apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero hb hμ, Vertex.ofChart_y,
+    Vertex.ofChart_z,
+    Nat.sub_zero, add_zero, zero_add, Nat.add_sub_cancel, show (i : ℕ) + 2 - 1 + 1 = i + 2 by omega,
+    one_ne_zero, ↓reduceIte] at hr
+  have h₁ := prefixSum_succ i.isLt lam.val
+  have h₂ : prefixSum (i + 2) γ.val = prefixSum (i + 1) γ.val + γ.val ⟨i + 1, hi⟩ :=
+    prefixSum_succ hi γ.val
+  have h₃ : γ.val j ≤ γ.val ⟨i + 1, hi⟩ :=
+    γ.antitone (Fin.le_def.mpr (Nat.succ_le_of_lt (Fin.lt_def.mp hij)))
+  simp only [Fin.eta] at h₁
+  omega
+
+/-- **Uniqueness for horizontal Pieri**: an integer hive with boundary `(λ, μ, γ*)` for a polynomial
+weight `μ = (k, 0, …, 0)` is `TauCeti.Hive.horizontalPieriHive λ γ _ _`. -/
+theorem eq_horizontalPieriHive_of_productBoundary_of_forall_ne_zero_eq_zero {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (hμ₀ : μ.IsPolynomial)
+    (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0) :
+    h = horizontalPieriHive lam γ (le_of_productBoundary_of_isPolynomial hb hμ₀)
+      (fun _ _ => le_of_lt_of_productBoundary_of_forall_ne_zero_eq_zero hb hμ) := by
+  ext p
+  rw [apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero hb hμ, horizontalPieriHive_apply]
+
+/-- For a weight `μ = (k, 0, …, 0)`, there is at most one integer hive with boundary
+`(λ, μ, γ*)`. -/
+theorem subsingleton_fixedIntegerHive_productBoundary_of_forall_ne_zero_eq_zero
+    (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0) :
+    Subsingleton (FixedIntegerHive (productBoundary lam μ γ)) :=
+  ⟨fun h₁ h₂ => Subtype.ext <| by
+    ext p
+    rw [apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero h₁.property hμ,
+      apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero h₂.property hμ]⟩
+
+/-- **Direct horizontal Pieri rule for hives**: when `μ = (k, 0, …, 0)` with `k ≥ 0` (the highest
+weight of a symmetric power `Symᵏ ℂⁿ`), the integer hives with boundary `(λ, μ, γ*)` exist exactly
+when `γ / λ` is a horizontal strip (`λᵢ ≤ γᵢ`, and `γⱼ ≤ λᵢ` for `i < j`) with
+`|γ| = |λ| + |μ|`. -/
+theorem nonempty_fixedIntegerHive_productBoundary_iff_of_forall_ne_zero_eq_zero
+    (hμ₀ : μ.IsPolynomial)
+    (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0) :
+    Nonempty (FixedIntegerHive (productBoundary lam μ γ)) ↔
+      (∀ i, lam.val i ≤ γ.val i) ∧ (∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) ∧
+        ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i :=
+  ⟨fun ⟨⟨_, hb⟩⟩ => ⟨le_of_productBoundary_of_isPolynomial hb hμ₀,
+    fun _ _ => le_of_lt_of_productBoundary_of_forall_ne_zero_eq_zero hb hμ,
+    (sum_eq_of_productBoundary hb).symm⟩,
+   fun ⟨hle, hgap, hsum⟩ =>
+    ⟨⟨horizontalPieriHive lam γ hle hgap, boundary_horizontalPieriHive hle hgap hμ hsum⟩⟩⟩
+
+/-- **Horizontal Pieri rule as a hive count**: for `μ = (k, 0, …, 0)` with `k ≥ 0`, the hive count
+of `(λ, μ, γ*)` is `1` when `γ / λ` is a horizontal strip with `|γ| = |λ| + |μ|`, and `0`
+otherwise. -/
+theorem hiveCount_productBoundary_of_forall_ne_zero_eq_zero (hμ₀ : μ.IsPolynomial)
+    (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0) :
+    hiveCount (productBoundary lam μ γ) =
+      if (∀ i, lam.val i ≤ γ.val i) ∧ (∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) ∧
+          ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i then 1 else 0 :=
+  have := subsingleton_fixedIntegerHive_productBoundary_of_forall_ne_zero_eq_zero
+    (lam := lam) (γ := γ) hμ
+  hiveCount_eq_ite_of_subsingleton
+    (nonempty_fixedIntegerHive_productBoundary_iff_of_forall_ne_zero_eq_zero hμ₀ hμ)
+
+end HorizontalPieri
 
 /-! ### Rank-`2` checks -/
 
@@ -316,6 +528,40 @@ theorem hiveCount_two_det_std_two_zero :
     hiveCount
       (productBoundary ⟨![1, 1], by decide⟩ ⟨![1, 0], by decide⟩ ⟨![2, 0], by decide⟩) = 0 := by
   rw [hiveCount_productBoundary_of_zero_le_le_one (by decide)]; decide
+
+/-- Rank-`2` horizontal Pieri check `c^{(2, 0)}_{(0, 0), (2, 0)} = 1`. -/
+theorem hiveCount_two_triv_sym_two_zero :
+    hiveCount
+      (productBoundary ⟨![0, 0], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![2, 0], by decide⟩) = 1 := by
+  rw [hiveCount_productBoundary_of_forall_ne_zero_eq_zero
+    ((DominantWeight.isPolynomial_def _).mpr (by decide)) (by decide)]
+  decide
+
+/-- Rank-`2` horizontal Pieri exclusion `c^{(1, 1)}_{(0, 0), (2, 0)} = 0`: `(1, 1)` contains
+`λ = (0, 0)` and has the right size, but `γ₂ = 1 > λ₁ = 0`, so `(1, 1) / (0, 0)` is not a horizontal
+strip (`Sym² ℂ²` does not contain the determinant). -/
+theorem hiveCount_two_triv_sym_one_one :
+    hiveCount
+      (productBoundary ⟨![0, 0], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![1, 1], by decide⟩) = 0 := by
+  rw [hiveCount_productBoundary_of_forall_ne_zero_eq_zero
+    ((DominantWeight.isPolynomial_def _).mpr (by decide)) (by decide)]
+  decide
+
+/-- Rank-`2` horizontal Pieri check `c^{(2, 1)}_{(1, 0), (2, 0)} = 1`. -/
+theorem hiveCount_two_std_sym_two_one :
+    hiveCount
+      (productBoundary ⟨![1, 0], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![2, 1], by decide⟩) = 1 := by
+  rw [hiveCount_productBoundary_of_forall_ne_zero_eq_zero
+    ((DominantWeight.isPolynomial_def _).mpr (by decide)) (by decide)]
+  decide
+
+/-- Rank-`2` horizontal Pieri check with a negative entry: `c^{(1, 0)}_{(0, -1), (2, 0)} = 1`. -/
+theorem hiveCount_two_dual_sym_one_zero :
+    hiveCount
+      (productBoundary ⟨![0, -1], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![1, 0], by decide⟩) = 1 := by
+  rw [hiveCount_productBoundary_of_forall_ne_zero_eq_zero
+    ((DominantWeight.isPolynomial_def _).mpr (by decide)) (by decide)]
+  decide
 
 /-- For `λ = (1, 1)`, of the two `0`/`1` candidates `λ + (1, 0) = (2, 1)` and `λ + (0, 1) = (1, 2)`
 for `k = 1`, the dominance criterion rejects `(1, 2)`. -/

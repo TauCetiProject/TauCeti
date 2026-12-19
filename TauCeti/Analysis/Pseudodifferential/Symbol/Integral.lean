@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SpatialJets
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 
 /-!
 # Integrals of compact parameter families of symbols
@@ -27,6 +28,11 @@ member of the family is at most `C ≥ 0`, the integral has that seminorm at mos
 coefficient is that pointwise integral (`TauCeti.Symbol.seminorm_le_of_coefficient_eq_integral`).
 For a probability measure, this is an average with seminorm at most `C`
 (`TauCeti.Symbol.seminorm_integral_le_of_probability`).
+
+Such a family need not be continuous into the symbols of order `m`, but it is continuous into the
+symbols of every order `m' > m` (`TauCeti.Symbol.continuous_inclusion_of_continuous_jets`). If all
+its members vanish at positions outside one compact set, so does the integral
+(`TauCeti.Symbol.hasCompactSpatialSupport_integral`).
 
 Integration takes place in the coefficient operator space `V →L[ℂ] W`, with no
 finite-dimensionality assumption on `V` or `W`. The parameter space needs only a topology.
@@ -207,6 +213,44 @@ theorem seminorm_integral_le_of_probability [IsProbabilityMeasure μ]
     Symbol.seminorm K α β (integral μ a hjets hbound) ≤ C := by
   simpa using seminorm_integral_le μ a hjets hbound K α β hC h
 
+omit [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] in
+/-- The coefficients of a family of symbols with jointly continuous jets are jointly continuous in
+the parameter and in `(x, ξ)`: they are the degree-zero jets. -/
+theorem continuous_coefficient_of_continuous_jets :
+    Continuous (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦ (a p.1).coefficient p.2) := by
+  simpa only [iteratedFDeriv_zero_apply] using (hjets 0).eval
+    (continuous_const (y := (0 : Fin 0 → CoordinateSpace n × CoordinateSpace n)))
+
+omit [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] in
+/-- The mixed derivatives of a family of symbols with jointly continuous jets are jointly
+continuous in the parameter, the position and the frequency. -/
+private theorem continuous_mixedDeriv_of_continuous_jets (α β : List (Fin n)) :
+    Continuous (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+      mixedDeriv α β (a p.1).coefficient p.2.1 p.2.2) := by
+  refine ((hjets (mixedDirections α β).length).eval
+    (continuous_const (y := fun i ↦ (mixedDirections α β).get i))).congr fun p ↦ ?_
+  exact (mixedDeriv_eq_iteratedFDeriv α β ((a p.1).contDiff_coefficient.of_le (by simp))
+    p.2.1 p.2.2).symm
+
+omit [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] in
+include hbound in
+/-- **Continuity in larger orders.** A family of symbols of order `m` whose jets are jointly
+continuous in the parameter and in `(x, ξ)`, and whose estimates on each compact set of positions
+hold with constants independent of the parameter, is continuous into the symbols of every order
+`m' > m`. It need not be continuous into the symbols of order `m`. -/
+theorem continuous_inclusion_of_continuous_jets {m' : ℝ} (h : m < m') :
+    Continuous fun y ↦ inclusion h.le (a y) :=
+  continuous_iff_continuousAt.2 fun _ ↦ tendsto_inclusion_of_continuousAt_mixedDeriv h
+    (fun α β _ ↦ (continuous_mixedDeriv_of_continuous_jets a hjets α β).continuousAt)
+    fun K α β ↦ (hbound K K.isCompact α β).imp fun _ hC ↦ Filter.Eventually.of_forall hC.2
+
+/-- The integral of a compact family of symbols that all vanish at positions outside one compact
+set has compact spatial support. -/
+theorem hasCompactSpatialSupport_integral {K : Set (CoordinateSpace n)} (hK : IsCompact K)
+    (haK : ∀ y, ∀ x ∉ K, ∀ ξ, (a y).coefficient (x, ξ) = 0) :
+    (integral μ a hjets hbound).HasCompactSpatialSupport :=
+  hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ ↦ by simp [haK _ x hx ξ]⟩
+
 end ContinuousJets
 
 section IntegralAlgebra
@@ -220,13 +264,8 @@ private theorem continuous_coefficient_family (a : Y → Symbol n V W m)
       (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
         iteratedFDeriv ℝ k (a p.1).coefficient p.2))
     (p : CoordinateSpace n × CoordinateSpace n) :
-    Continuous (fun y ↦ (a y).coefficient p) := by
-  have hc := (hjets 0).comp (continuous_id.prodMk (continuous_const (y := p)))
-  -- Evaluating a degree-zero jet recovers the coefficient itself.
-  have he : Continuous (fun y ↦ (iteratedFDeriv ℝ 0 (a y).coefficient p)
-      (0 : Fin 0 → CoordinateSpace n × CoordinateSpace n)) :=
-    hc.eval continuous_const
-  simpa only [iteratedFDeriv_zero_apply] using he
+    Continuous (fun y ↦ (a y).coefficient p) :=
+  (continuous_coefficient_of_continuous_jets a hjets).comp (continuous_id.prodMk continuous_const)
 
 variable [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
 

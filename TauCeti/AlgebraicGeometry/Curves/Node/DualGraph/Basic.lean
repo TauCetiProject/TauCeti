@@ -45,13 +45,16 @@ one and of the remaining components are closed, cover `X`, and can only meet at 
 reachable component to a remaining one.
 
 The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to `X` is not proved
-here.
+here. Its form `pₐ(X) + #V = Σ_v g_v + 1 + δ` with the `δ`-invariant of `X`, for the vertex set
+`V`, is `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`.
 
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.branchPointEquiv`: the two points over a node, labelled by `Fin 2`.
 * `AlgebraicGeometry.Scheme.blowupComponent`: an irreducible component of the blowup of a
-  prestable curve along its singular subscheme, as an open subscheme.
+  prestable curve along its singular subscheme, as an open subscheme. The components form a
+  clopen partition of the blowup (`AlgebraicGeometry.Scheme.iSup_blowupComponent_eq_top` and
+  `AlgebraicGeometry.Scheme.pairwise_disjoint_blowupComponent`).
 * `AlgebraicGeometry.Scheme.dualGraph`: the dual graph of a prestable curve over a separably
   closed field with markings at smooth points.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv` and `AlgebraicGeometry.Scheme.dualGraphEdgeEquiv`:
@@ -66,6 +69,8 @@ here.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint_eq_iff`: the endpoints of an edge are
   the components carrying the two points over the node.
+* `AlgebraicGeometry.Scheme.map_ends_dualGraph_eq_of_marking`: the dual graphs of a curve with
+  two markings have the same edge ends.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_marking` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_marking_eq_iff`: a marking is attached to the
   component carrying the point over it.
@@ -153,6 +158,21 @@ theorem topologicalKrullDim_blowupComponent_le_one
     ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
   exact
     ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).topologicalKrullDim_le.trans hX
+
+variable (K) in
+/-- The components of the blowup cover it: every point lies on its own irreducible component. -/
+theorem iSup_blowupComponent_eq_top : ⨆ v, X.blowupComponent (K := K) v = ⊤ :=
+  eq_top_iff.mpr fun b _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨irreducibleComponentOf b, mem_irreducibleComponentOf b⟩
+
+variable (K) in
+/-- Distinct components of the blowup are disjoint: each point lies on exactly one of them, as
+the blowup is regular. -/
+theorem pairwise_disjoint_blowupComponent :
+    _root_.Pairwise (Function.onFun Disjoint (X.blowupComponent (K := K))) :=
+  fun _ _ hvw ↦ disjoint_iff.mpr <| eq_bot_iff.mpr fun _ ⟨hv, hw⟩ ↦
+    (hvw <| (irreducibleComponentOf_eq_iff.mpr hv).symm.trans
+      (irreducibleComponentOf_eq_iff.mpr hw)).elim
 
 /-- The cohomology of the structure sheaf of a component of the blowup is finite-dimensional: the
 component is a proper integral scheme of dimension at most one. -/
@@ -357,6 +377,35 @@ theorem dualGraphVertexEquiv_endpoint_eq_iff (e : (X.dualGraph p).Edge) (i : Fin
       (X.branchPointEquiv (X.dualGraphEdgeEquiv p e) i : (X.singularLocus K).blowup) ∈
         (v : Set (X.singularLocus K).blowup) :=
   irreducibleComponentOf_eq_iff
+
+/-- The dual graphs of a curve with two markings `p` and `p'` have the same edge ends: the ends
+of an edge for `p` and of the edge at the same node for `p'` are the same components of the
+blowup. -/
+theorem map_ends_dualGraph_eq_of_marking {ι' : Type*} (p' : ι' → (X ↘ Spec (.of K)).smoothLocus)
+    (e : (X.dualGraph p).Edge) :
+    ((X.dualGraph p).ends e).map (X.dualGraphVertexEquiv p) =
+      ((X.dualGraph p').ends ((X.dualGraphEdgeEquiv p').symm (X.dualGraphEdgeEquiv p e))).map
+        (X.dualGraphVertexEquiv p') := by
+  simp only [DualGraph.ends_def, Sym2.map_mk, dualGraphVertexEquiv_endpoint]
+  rw [Equiv.apply_symm_apply]
+
+/-- If reindexed branch points lie on the corresponding components, the vertex map carries the
+unordered ends of the first edge to those of the second. -/
+theorem ends_eq_map_of_branchPointEquiv {L : Type u} [Field L] [IsSepClosed L]
+    {Y : Scheme.{u}} [Y.Over (Spec (.of L))] [PrestableFamily (Y ↘ Spec (.of L))]
+    {q : ι → (Y ↘ Spec (.of L)).smoothLocus} {e : (X.dualGraph p).Edge}
+    {d : (Y.dualGraph q).Edge} {v : (X.dualGraph p).Vertex → (Y.dualGraph q).Vertex}
+    {j : Fin 2 → Fin 2} (hj : j 0 ≠ j 1)
+    (h : ∀ i, (Y.branchPointEquiv (Y.dualGraphEdgeEquiv q d) (j i) : (Y.singularLocus L).blowup) ∈
+      (Y.dualGraphVertexEquiv q (v ((X.dualGraph p).endpoint e i)) : Set _)) :
+    (Y.dualGraph q).ends d = ((X.dualGraph p).ends e).map v := by
+  have he (i) : (Y.dualGraph q).endpoint d (j i) = v ((X.dualGraph p).endpoint e i) :=
+    (Y.dualGraphVertexEquiv q).injective ((Y.dualGraphVertexEquiv_endpoint_eq_iff q d _ _).2 (h i))
+  have hp : s((0 : Fin 2), 1) = s(j 0, j 1) :=
+    (Sym2.mem_and_mem_iff hj).1
+      ⟨by generalize j 0 = k; fin_cases k <;> simp, by generalize j 1 = k; fin_cases k <;> simp⟩
+  simpa only [DualGraph.ends_def, Sym2.map_mk, he] using
+    congrArg (Sym2.map ((Y.dualGraph q).endpoint d)) hp
 
 /-- A marking is attached to the component of the blowup carrying the point over it. -/
 theorem mem_dualGraph_marking (i : ι) {b : (X.singularLocus K).blowup}

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
+public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.StrandCount
+import Mathlib.LinearAlgebra.PiTensorProduct.Dual
+import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
 
 /-!
 # The occupancy summands of the strands algebra and of the matched subalgebra
@@ -70,8 +72,9 @@ genus-one pointed matched circle this summand is the torus algebra.
   of its summands.
 * `TauCeti.StrandsAlgebra.isUngradedDGAlgebra_matchedSummandDifferential`: over a ring of
   characteristic two, each matched summand is an ungraded differential algebra.
-* `TauCeti.StrandsAlgebra.matchedSummandDifferential_apply_of_le_one`: the differential vanishes
-  on the matched summands with at most one strand.
+* `TauCeti.StrandsAlgebra.matchedSummandDifferential_apply_of_le_one`,
+  `Matrix.map_matchedSummandDifferential_of_le_one`: the differential vanishes on the matched
+  summands with at most one strand, and so entrywise on matrices over them.
 * `TauCeti.StrandsAlgebra.oneStrandIdem_mul_oneStrandIdem`,
   `TauCeti.StrandsAlgebra.sum_oneStrandIdem`: the idempotents `I({p})` are orthogonal and add up
   to the unit of the matched summand with one strand.
@@ -79,6 +82,8 @@ genus-one pointed matched circle this summand is the torus algebra.
   `TauCeti.StrandsAlgebra.oneStrandChord_mul_oneStrandIdem`,
   `TauCeti.StrandsAlgebra.oneStrandChord_mul_oneStrandChord`: the products of chords with the
   idempotents and with each other.
+* `TauCeti.StrandsAlgebra.tprod_ne_zero_of_forall_eq_oneStrandChord`: over a nontrivial ring a
+  tensor product of chords is nonzero.
 * `TauCeti.StrandsAlgebra.matchedSummandAlgEquiv_matchedDifferential`: the decomposition of the
   matched subalgebra into its summands intertwines the differentials.
 
@@ -119,7 +124,7 @@ algebra when `R` is nontrivial and `α` is nonempty. -/
 def strandSummand (k : ℕ) : NonUnitalSubalgebra R (StrandsAlgebra R α) where
   carrier := {x | ∀ φ, (basis R α).repr x φ ≠ 0 → #φ.source = k}
   add_mem' {x y} hx hy φ h := by
-    rw [map_add, Finsupp.add_apply] at h
+    rw [map_add, add_apply] at h
     by_cases hxφ : (basis R α).repr x φ = 0
     · exact hy φ (by simpa [hxφ] using h)
     · exact hx φ hxφ
@@ -142,7 +147,7 @@ theorem of_mem_strandSummand {φ : StrandDiagram α} (h : #φ.source = k) :
     (of φ : StrandsAlgebra R α) ∈ strandSummand R α k := by
   intro ψ hψ
   rw [basis_repr_of, Finsupp.single_apply] at hψ
-  rwa [← (ite_ne_right_iff.1 hψ).1]
+  rwa [(ite_ne_right_iff.1 hψ).1]
 
 /-- Over a nontrivial ring, a strand diagram lies in `A(n, k)` exactly when it has `k` strands. -/
 @[simp]
@@ -256,7 +261,7 @@ theorem mul_eq_zero_of_mem_strandSummand (hx : x ∈ strandSummand R α k)
   have := Fintype.ofFinite (StrandDiagram α)
   refine (basis R α).repr.injective (Finsupp.ext fun χ ↦ ?_)
   by_contra hχ
-  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply] at hχ
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply] at hχ
   exact hkl ((mul_mem_strandSummand_left hx y χ hχ).symm.trans
     (mul_mem_strandSummand_right x hy χ hχ))
 
@@ -536,6 +541,13 @@ theorem matchedSummandDifferential_apply_of_le_one {k : ℕ} (hk : k ≤ 1)
   Subtype.ext <| differential_eq_zero_of_mem_strandCountPart hk <|
     mem_strandCountPart.2 fun φ hφ ↦ x.property.2 φ (Finsupp.mem_support_iff.1 hφ)
 
+/-- The differential vanishes entrywise on matrices over the matched summands with at most one
+strand. -/
+theorem _root_.Matrix.map_matchedSummandDifferential_of_le_one {m n : Type*} {k : ℕ}
+    (A : Matrix m n (matchedSummand R M k)) (hk : k ≤ 1) :
+    A.map (matchedSummandDifferential R M k) = 0 :=
+  Matrix.ext fun _ _ ↦ matchedSummandDifferential_apply_of_le_one hk _
+
 end Differential
 
 /-! ### The idempotents and chords of the matched summand with one strand -/
@@ -592,7 +604,20 @@ theorem oneStrandChordCoord_apply {i j : α} (h : i < j) (x : matchedSummand R M
 @[simp]
 theorem oneStrandChordCoord_oneStrandChord {i j i' j' : α} (h : i < j) (h' : i' < j') :
     oneStrandChordCoord R M h (oneStrandChord R M h') = if i' = i ∧ j' = j then 1 else 0 := by
-  simp [oneStrandChordCoord_apply, basis_repr_of, Finsupp.single_apply, single_inj]
+  simp [oneStrandChordCoord_apply, basis_repr_of, Finsupp.single_apply, single_inj, eq_comm]
+
+/-- **A tensor product of chords is nonzero** over a nontrivial ring, which may have zero divisors:
+the tensor product of the chord coordinates takes the value `1` on it. -/
+theorem tprod_ne_zero_of_forall_eq_oneStrandChord [Nontrivial R] {ι : Type*} [Finite ι]
+    (c : ι → matchedSummand R M 1)
+    (hc : ∀ t, ∃ u v : α, ∃ huv : u < v, c t = oneStrandChord R M huv) :
+    PiTensorProduct.tprod R c ≠ 0 := by
+  have := Fintype.ofFinite ι
+  choose u v huv hc using hc
+  intro h0
+  have := congrArg (PiTensorProduct.dualDistrib (PiTensorProduct.tprod R fun t ↦
+    oneStrandChordCoord R M (huv t))) h0
+  simp [PiTensorProduct.dualDistrib_apply, hc] at this
 
 variable [DecidableEq β]
 
@@ -720,9 +745,10 @@ def matchedSummandAlgEquiv :
     rw [sum_matchedSummandOne_mul y.property] at h
     rw [← mul_assoc, h]
   map_add' x y := funext fun k ↦ Subtype.ext (mul_add _ _ _)
-  commutes' r := funext fun k ↦ Subtype.ext <| by
-    simp [Algebra.algebraMap_eq_smul_one,
-      mul_matchedOne_of_mem_matchedSubalgebra (matchedSummandOne_mem_matchedSummand M k).1]
+  map_smul' r x := funext fun k ↦ Subtype.ext <| by
+    -- `dsimp only` projects the values out of the anonymous constructors above.
+    dsimp only
+    simp
 
 /-- The component of `x` with `k` strands is `matchedSummandOne R M k * x`. -/
 @[simp]

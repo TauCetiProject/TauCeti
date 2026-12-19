@@ -183,7 +183,7 @@ private theorem bijective_oneTmul [Fintype G] [FaithfulSMul A B] [Algebra.IsInva
     induction z using TensorProduct.inductionOn with
     | tmul b m =>
       simp only [Φ, smul_tmul', smul_eq_mul, ← sum_tmul, ← hr, Algebra.algebraMap_eq_smul_one,
-        smul_tmul, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+        smul_tmul, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
         TensorProduct.lid_tmul]
     | add x y hx hy => simp only [smul_add, Finset.sum_add_distrib, hx, hy, map_add, tmul_add]
   refine ⟨fun m m' h ↦ ?_, fun z ↦ ⟨Φ z, Subtype.ext ?_⟩⟩

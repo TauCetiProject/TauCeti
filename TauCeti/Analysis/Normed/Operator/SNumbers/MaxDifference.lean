@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Operator.SNumbers.Hilbert
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -35,8 +35,8 @@ sequence (the approximation numbers `aₙ = singularValue`) and the Hilbert numb
 Together these recursions characterize positivity of `Δₙ₊₁(T)` by `0 < aₙ(T)`
 (`ContinuousLinearMap.detNumber_succ_pos_iff`) and yield the sharp maximal difference bound
 `aₙ(T) ≤ ((n + 1)ⁿ⁺¹ / nⁿ) hₙ(T)`
-(`ContinuousLinearMap.singularValue_le_pow_div_pow_mul_hilbertNumber`), Pietsch's maximal
-difference bound `aₙ(T) ≤ e (n + 1) hₙ(T)`
+(`ContinuousLinearMap.singularValue_le_pow_div_pow_mul_hilbertNumber`), the maximal difference
+bound `aₙ(T) ≤ e (n + 1) hₙ(T)` of Ullrich (arXiv:2608.05024, Theorem 1)
 (`ContinuousLinearMap.singularValue_le_exp_mul_hilbertNumber`), and the vanishing equivalence
 `hₙ(T) = 0 ↔ aₙ(T) = 0` (`ContinuousLinearMap.hilbertNumber_eq_zero_iff`).
 
@@ -68,7 +68,6 @@ difference bound `aₙ(T) ≤ e (n + 1) hₙ(T)`
 * M. Ullrich, *Inequalities between s-numbers*, Adv. Oper. Theory 9 (2024), art. 82.
 * M. Ullrich, *On bounds between all s-numbers and widths of convex sets*, arXiv:2608.05024
   (2026), Theorem 1 and Lemmas 3–4.
-* M. Ullrich, *Formalizing s-numbers of operators in Lean*, arXiv:2603.22592 (2026).
 * M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,
   `SNumbers/MaxDifference.lean` and `BasicResults/Determinant.lean`: an earlier Lean formalization
   of the determinant quantities and maximal difference inequality.
@@ -124,7 +123,7 @@ private theorem mem_upperBounds_range_nnnorm_det_comp_comp (T : E →L[𝕜] F) 
   have hdet : ‖(B ∘L T ∘L A).det‖₊ ≤ ‖B ∘L T ∘L A‖₊ ^ n := by
     simpa only [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_pow, finrank_euclideanSpace_fin] using
       (B ∘L T ∘L A).norm_det_le_opNorm_pow
-  exact hdet.trans (pow_le_pow_left' hnorm n)
+  exact hdet.trans (pow_le_pow_left hnorm n)
 
 /-- For contractions `A : ℓ₂ⁿ → E` and `B : F → ℓ₂ⁿ`, `‖(B ∘L T ∘L A).det‖₊ ≤ Δₙ(T)`. -/
 theorem nnnorm_det_comp_comp_le_detNumber_of_norm_le_one (T : E →L[𝕜] F) {n : ℕ}
@@ -303,7 +302,7 @@ theorem detNumber_id_euclideanSpace (n : ℕ) :
   have hI : ‖I‖ ≤ 1 := norm_id_le
   have hI_nn : ‖I‖₊ ≤ 1 := mod_cast hI
   refine le_antisymm ((I.detNumber_le_pow_nnnorm n).trans
-    ((pow_le_pow_left' hI_nn n).trans_eq (one_pow n))) ?_
+    ((pow_le_pow_left hI_nn n).trans_eq (one_pow n))) ?_
   simpa [I] using I.nnnorm_det_comp_comp_le_detNumber_of_norm_le_one hI hI
 
 end Normalization

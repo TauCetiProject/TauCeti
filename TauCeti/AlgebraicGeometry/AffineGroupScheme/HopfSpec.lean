@@ -10,9 +10,12 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.RingTheory.Flat.Projective
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.CategoryTheory.Monoidal.Grp.Basic
 
 /-!
 # Infrastructure for Hopf spectra
@@ -37,6 +40,12 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
   ordinary spectrum.
 * `TauCeti.hopfSpec_obj_tensor_X_left`: the source of its multiplication.
 * `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
+* `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
+* `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
+  of this map corresponds to injectivity of the Hopf-algebra morphism.
+* `TauCeti.isIso_lift_hopfSpec_map`: if Hopf-algebra morphisms `A ⟶ C` and `B ⟶ C` induce a
+  bijection `A ⊗[R] B → C`, then `Spec C` is the product of `Spec A` and `Spec B` as group
+  schemes over `Spec R`.
 * `TauCeti.hopfSpec_obj_one_left`, `TauCeti.hopfSpec_obj_mul_left`, and
   `TauCeti.hopfSpec_obj_inv_left`: its three group operations.
 * `CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq` and
@@ -182,6 +191,66 @@ lemma algSpec_map_left_ofAlgHom {A B : Type u} [CommRing A] [CommRing B]
         Spec.map (CommRingCat.ofHom f) := by
   rw [AlgebraicGeometry.algSpec_map_left, ← AlgHom.toRingHom_eq_coe]
   rfl
+
+/-- The scheme morphism underlying the `hopfSpec` image of a Hopf-algebra morphism `f` is
+`Spec.map` of its underlying ring homomorphism, over any commutative base ring. -/
+-- Mathlib has no computation lemma for the underlying scheme morphism of `hopfSpec.map`, so the
+-- reduction is definitional and is localized here.
+lemma hopfSpec_map_hom_hom_left {S : CommRingCat.{u}} {A B : _root_.CommHopfAlgCat.{u} S}
+    (f : A ⟶ B) :
+    ((AlgebraicGeometry.hopfSpec S).map f.op).hom.hom.left =
+      Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) :=
+  rfl
+
+/-- The scheme map of `hopfSpec.map f.op` is schematically dominant exactly when the
+Hopf-algebra morphism `f` is injective. -/
+@[simp↓]
+theorem _root_.CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff {S : CommRingCat.{u}}
+    {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
+    IsSchemeTheoreticallyDominant ((hopfSpec S).map f.op).hom.hom.left ↔
+      Function.Injective f.hom := by
+  rw [hopfSpec_map_hom_hom_left]
+  exact (isSchemeTheoreticallyDominant_SpecMap_iff
+    (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)).trans (by simp)
+
+variable {R} in
+/-- **Products of Hopf spectra.** Let `a : A ⟶ C` and `b : B ⟶ C` be morphisms of commutative
+Hopf algebras over `R` such that the induced algebra map `A ⊗[R] B → C` is bijective. Then
+`Spec C`, with the two homomorphisms induced by `a` and `b`, is the product of `Spec A` and
+`Spec B` in group schemes over `Spec R`: the morphism `Spec C ⟶ Spec A ×_{Spec R} Spec B` is an
+isomorphism. -/
+theorem isIso_lift_hopfSpec_map {A B C : _root_.CommHopfAlgCat.{u} R} (a : A ⟶ C) (b : B ⟶ C)
+    (h : Function.Bijective
+      (Algebra.TensorProduct.lift a.hom.toAlgHom b.hom.toAlgHom fun _ _ ↦ .all _ _)) :
+    IsIso (CartesianMonoidalCategory.lift ((hopfSpec (CommRingCat.of R)).map a.op)
+      ((hopfSpec (CommRingCat.of R)).map b.op)) := by
+  -- Instance search does not find Mathlib's `braidedAlgSpec` at the base `CommRingCat.of R`.
+  let : (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
+  -- On underlying schemes over `Spec R`, `hopfSpec` is `algSpec` of the underlying algebra map.
+  have hspec {D : _root_.CommHopfAlgCat.{u} R} (d : D ⟶ C) :
+      ((hopfSpec (CommRingCat.of R)).map d.op).hom.hom =
+        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom d.hom.toAlgHom).op := by
+    ext1
+    rw [hopfSpec_map_hom_hom_left, algSpec_map_left_ofAlgHom, AlgHom.toRingHom_eq_coe]
+  -- In `(CommAlgCat R)ᵒᵖ` the product is the tensor product, and the lift is the bijection.
+  have hlift : CartesianMonoidalCategory.lift (CommAlgCat.ofHom a.hom.toAlgHom).op
+      (CommAlgCat.ofHom b.hom.toAlgHom).op =
+        (CommAlgCat.isoMk (AlgEquiv.ofBijective _ h)).op.hom := by
+    apply Quiver.Hom.unop_inj
+    ext1
+    simp
+  -- `algSpec` is monoidal, so it carries this lift to the lift of the two spectrum maps,
+  -- up to the comparison isomorphism `μ`.
+  have hℓ : IsIso (CartesianMonoidalCategory.lift
+      ((algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom a.hom.toAlgHom).op)
+      ((algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom b.hom.toAlgHom).op)) := by
+    rw [(IsIso.eq_comp_inv _).mpr (Functor.Monoidal.lift_μ _ _ _), hlift]
+    infer_instance
+  -- A homomorphism of group schemes is an isomorphism once its underlying morphism is.
+  suffices IsIso ((Grp.forget _).map (CartesianMonoidalCategory.lift
+      ((hopfSpec (CommRingCat.of R)).map a.op) ((hopfSpec (CommRingCat.of R)).map b.op))) from
+    isIso_of_reflects_iso _ (Grp.forget _)
+  rwa [Grp.forget_map, Grp.lift_hom, Mon.lift_hom, hspec, hspec]
 
 /-- Mathlib's `hopfSpec` object is the group object on the ordinary spectrum.
 

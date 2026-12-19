@@ -32,7 +32,7 @@ arithmetic groups have neat subgroups of finite index (see Milne, Proposition 3.
 The factorization and the enumeration of primitive roots are Mathlib's
 `Polynomial.cyclotomic_eq_prod_X_sub_primitiveRoots` and
 `IsPrimitiveRoot.card_primitiveRoots`; the values at one are Mathlib's
-`Polynomial.eval_one_cyclotomic_prime_pow` and `Polynomial.eval_one_cyclotomic_not_prime_pow`.
+`Polynomial.eval_one_cyclotomic_prime_pow` and `Polynomial.eval_one_cyclotomic_of_not_isPrimePow`.
 
 A square root `i` of `-1` is a fourth root of unity, so it has norm one in any normed ring whose
 norm is multiplicative (`TauCeti.norm_eq_one_of_sq_eq_neg_one`), and in a nonarchimedean normed
@@ -107,11 +107,8 @@ one, since the cyclotomic polynomial of such an order takes the value one at one
 theorem norm_sub_one_eq_one_of_not_isPrimePow (hζ : IsPrimitiveRoot ζ n) (hn1 : n ≠ 1)
     (hn : ¬IsPrimePow n) : ‖ζ - 1‖ = 1 := by
   have h := hζ.norm_sub_one_pow_totient
-  rw [Polynomial.eval_one_cyclotomic_not_prime_pow fun {q} hq k hk ↦ ?_, norm_one] at h
-  · exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (Nat.totient_pos.2 (NeZero.pos n)).ne').1 h
-  · rcases k with _ | k
-    · exact hn1 (by simpa using hk.symm)
-    · exact hn ⟨q, k + 1, hq.prime, k.succ_pos, hk⟩
+  rw [Polynomial.eval_one_cyclotomic_of_not_isPrimePow hn1 hn, norm_one] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (Nat.totient_pos.2 (NeZero.pos n)).ne').1 h
 
 /-- If a prime `p` has norm less than one, a primitive root whose order is not a power of `p`
 lies at distance one from one. This covers both a nontrivial order prime to `p` and an order

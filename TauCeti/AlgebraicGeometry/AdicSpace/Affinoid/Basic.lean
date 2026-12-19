@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.WeaklyFiniteType
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.PairEquiv
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafForEveryPresentation
+public import TauCeti.RingTheory.Huber.Pair.Category
 
 /-!
 # Affinoid adic spaces and their morphisms
@@ -25,6 +26,11 @@ Huber's global-sections correspondence identifies morphisms `Spa(B, B⁺) ⟶ Sp
 `AdicSpace` bijectively with morphisms of Huber pairs `(A, A⁺) → (B, B⁺)`
 (`TauCeti.AdicSpace.ofPresentationHomEquiv`, `TauCeti.AdicSpace.ofPairHomEquiv`).
 
+Categorically, `ofPair` and `comapOfPair` form a contravariant functor from sheafy Huber pairs in
+`TauCeti.HuberPairCat` to `AdicSpace` (`TauCeti.AdicSpace.spaFunctor`), and Huber's bijection says
+that it is fully faithful on complete Hausdorff sheafy Huber pairs
+(`TauCeti.AdicSpace.spaFunctorCompleteSeparated.fullyFaithful`).
+
 ## Main definitions
 
 * `TauCeti.AdicSpace.ofPresentation`, `TauCeti.AdicSpace.comapOfPresentation`: the affinoid adic
@@ -37,9 +43,18 @@ Huber's global-sections correspondence identifies morphisms `Spa(B, B⁺) ⟶ Sp
   `(ofPair S hS).obj ≃ₜ spa S.plus` on underlying topological spaces.
 * `TauCeti.AdicSpace.ofPresentationHomEquiv`, `TauCeti.AdicSpace.ofPairHomEquiv`: Huber's
   bijection `(Spa(B, B⁺) ⟶ Spa(A, A⁺)) ≃ Pair.Hom S T` for complete Hausdorff Huber pairs.
+* `TauCeti.HuberPairCat.isSheafy`: the sheafy Huber pairs, as an `ObjectProperty`.
+* `TauCeti.AdicSpace.spaFunctor`: the adic spectrum as a functor from sheafy Huber pairs to
+  `AdicSpace`, with functor laws `TauCeti.AdicSpace.comapOfPair_id` and
+  `TauCeti.AdicSpace.comapOfPair_comp`.
+* `TauCeti.AdicSpace.spaFunctorCompleteSeparated` and
+  `TauCeti.AdicSpace.spaFunctorCompleteSeparated.fullyFaithful`: its restriction to complete
+  Hausdorff sheafy Huber pairs is fully faithful.
 
 ## Main results
 
+* `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space is an
+  `ofPair` chart on its image.
 * `TauCeti.AdicSpace.isAnalytic_ofPair_iff` and `TauCeti.AdicSpace.IsAnalytic.ofPair`: analyticity
   criterion for `ofPair` and automatic analyticity over Tate rings.
 * `TauCeti.AdicSpace.isOpenImmersion_comapOfPair_toCompletionLocHom` and
@@ -366,6 +381,43 @@ theorem comapOfPair_comp {S : Pair A} {T : Pair B} {U : Pair C}
     comapOfPair hS hU (ψ.comp φ) = comapOfPair hT hU ψ ≫ comapOfPair hS hT φ :=
   comapOfPresentation_comp _ _ _ _ _ _ _ _ _ _ _ _ φ ψ
 
+end OfPair
+
+/-- The sheafy Huber pairs: those whose plus ring satisfies `IsSheafyForEveryPresentation`, so
+that their adic spectrum is an adic space. -/
+abbrev _root_.TauCeti.HuberPairCat.isSheafy : ObjectProperty HuberPairCat.{u} :=
+  fun X ↦ IsSheafyForEveryPresentation X.pair.plus
+
+/-- **The adic spectrum as a functor**: `Spa` is a contravariant functor from sheafy Huber pairs
+to adic spaces, sending `(A, A⁺)` to `ofPair` and a morphism of Huber pairs to `comapOfPair`. Its
+functor laws are `comapOfPair_id` and `comapOfPair_comp`. -/
+@[expose] noncomputable def spaFunctor :
+    HuberPairCat.isSheafy.{u}.FullSubcategoryᵒᵖ ⥤ AdicSpace.{u} where
+  obj X := ofPair X.unop.obj.pair X.unop.property
+  map f := comapOfPair _ _ f.unop.hom.hom
+  map_id _ := by simp
+  map_comp {X Y Z} f g := by
+    simpa using comapOfPair_comp Z.unop.property Y.unop.property X.unop.property g.unop.hom.hom
+      f.unop.hom.hom
+
+/-- `spaFunctor` sends a sheafy Huber pair to `ofPair`. -/
+@[simp]
+theorem spaFunctor_obj (X : HuberPairCat.isSheafy.{u}.FullSubcategoryᵒᵖ) :
+    spaFunctor.obj X = ofPair X.unop.obj.pair X.unop.property :=
+  (rfl)
+
+/-- `spaFunctor` sends a morphism of sheafy Huber pairs to `comapOfPair`. -/
+@[simp]
+theorem spaFunctor_map {X Y : HuberPairCat.isSheafy.{u}.FullSubcategoryᵒᵖ} (f : X ⟶ Y) :
+    spaFunctor.map f = comapOfPair _ _ f.unop.hom.hom :=
+  (rfl)
+
+section OfPair
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  {B : Type u} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  {C : Type u} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+
 /-- On points, `comapOfPair` acts as `Pair.Hom.spaComap` under `ofPairHomeomorph`. -/
 @[simp]
 theorem ofPairHomeomorph_comapOfPair_apply {S : Pair A} {T : Pair B}
@@ -448,6 +500,39 @@ theorem comapOfPresentation_ofPairIsoOfPresentation_inv {S : Pair A} {T : Pair B
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
   exact ofPairIsoOfPresentation_hom_comapOfPresentation hS hT P hP P' hP' φ
 
+/-- An isomorphism-invariant morphism property `W` holds for `comapOfPair` if and only if it holds
+for `comapOfPresentation` with respect to any compatible pairs of definition `P` and `P'`. -/
+theorem comapOfPair_iff_comapOfPresentation (W : MorphismProperty AdicSpace.{u})
+    [W.RespectsIso] {S : Pair A} {T : Pair B}
+    (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
+    (P : PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus)
+    (P' : PairOfDefinition B) (hP' : P'.ringOfDefinition ≤ T.plus) (φ : Pair.Hom S T) :
+    W (comapOfPair hS hT φ) ↔
+      W (comapOfPresentation S P hP (hS.isSheaf P hP) T P' hP' (hT.isSheaf P' hP') φ) := by
+  rw [← MorphismProperty.cancel_right_of_respectsIso W _ (ofPairIsoOfPresentation S hS P hP).hom,
+    ← ofPairIsoOfPresentation_hom_comapOfPresentation hS hT P hP P' hP' φ,
+    MorphismProperty.cancel_left_of_respectsIso W]
+
+/-- **Complete affinoid opens as `ofPair` charts.** A complete affinoid open `Spa(B, B⁺) ⟶ X` of an
+adic space identifies the open subspace of `X` on its image with `ofPair (B, B⁺)`, compatibly with
+the open immersion. -/
+theorem exists_restrict_iso_ofPair {X : AdicSpace.{u}} (C : CompleteAffinoidOpen X.obj) :
+    ∃ e : X.restrict ⟨Set.range C.hom.base, C.hom.isOpenEmbedding.isOpen_range⟩ ≅
+        ofPair C.pair C.isSheafyForEveryPresentation,
+      e.inv ≫ X.ofRestrict _ =
+        (ofPairIsoOfPresentation C.pair C.isSheafyForEveryPresentation C.pairOfDefinition
+          C.le_plus).hom ≫ ObjectProperty.homMk C.hom := by
+  refine ⟨(ObjectProperty.isoMk PreAdicSpace.isAdic
+    (IsOpenImmersion.isoRestrictOfRangeEq C.hom rfl)).symm ≪≫
+      (ofPairIsoOfPresentation C.pair C.isSheafyForEveryPresentation C.pairOfDefinition
+        C.le_plus).symm, ?_⟩
+  rw [Iso.trans_inv, Iso.symm_inv, Iso.symm_inv, Category.assoc]
+  congr 1
+  ext1
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom, ofRestrict_hom,
+    ObjectProperty.homMk_hom]
+  exact IsOpenImmersion.isoRestrictOfRangeEq_hom_ofRestrict C.hom rfl
+
 /-- For complete Hausdorff `B`, `comapOfPair` is adic if and only if the underlying ring
 homomorphism is adic. -/
 theorem isAdic_comapOfPair_iff {B : Type u} [CommRing B] [UniformSpace B]
@@ -469,6 +554,14 @@ theorem locallyOfWeaklyFiniteType_comapOfPair {B : Type u} [CommRing B] [Uniform
     LocallyOfWeaklyFiniteType (comapOfPair hS hT φ) :=
   locallyOfWeaklyFiniteType_comapOfPresentation S _ _ hS.exists_compatible_isSheaf.choose_spec.2
     T _ _ hT.exists_compatible_isSheaf.choose_spec.2 φ hφ
+
+/-- `AdicSpace.ofPair T hT` is locally stably sheafy when its coefficient ring is stably
+sheafy. -/
+theorem isLocallyStablySheafy_ofPair {B : Type u} [CommRing B] [UniformSpace B]
+    [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
+    (hT : IsSheafyForEveryPresentation T.plus) (hB : IsStablySheafyRing.{u, u} B) :
+    (ofPair T hT).IsLocallyStablySheafy :=
+  IsLocallyStablySheafy.spa hB T _ hT.exists_compatible_isSheaf.choose_spec.1
 
 /-- **`AdicSpace.ofPair S hS` is analytic if and only if `spaAnalytic S.plus = spa S.plus`.** -/
 theorem isAnalytic_ofPair_iff (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus) :
@@ -641,5 +734,55 @@ theorem ofPairHomEquiv_comp {S : Pair A} {T : Pair B} {U : Pair C}
     comapOfPair_ofPairHomEquiv, comapOfPair_ofPairHomEquiv]
 
 end OfPairComplete
+
+/-- `spaFunctor` restricted to the Huber pairs which are complete, Hausdorff and sheafy. -/
+noncomputable abbrev spaFunctorCompleteSeparated :
+    (HuberPairCat.isCompleteSeparated.{u} ⊓ HuberPairCat.isSheafy).FullSubcategoryᵒᵖ ⥤
+      AdicSpace.{u} :=
+  (ObjectProperty.ιOfLE inf_le_right).op ⋙ spaFunctor
+
+/-- `spaFunctorCompleteSeparated` sends a morphism of Huber pairs to `comapOfPair`. Not `@[simp]`:
+`spaFunctor_map` and the functor composition lemmas already prove it. -/
+theorem spaFunctorCompleteSeparated_map
+    {X Y : (HuberPairCat.isCompleteSeparated.{u} ⊓ HuberPairCat.isSheafy).FullSubcategoryᵒᵖ}
+    (f : X ⟶ Y) :
+    spaFunctorCompleteSeparated.map f = comapOfPair _ _ f.unop.hom.hom :=
+  (rfl)
+
+section CompleteSeparated
+
+open scoped HuberPairCat
+
+/-- The ring of a complete Hausdorff sheafy Huber pair is complete, as `ofPairHomEquiv` asks. -/
+private theorem completeSpace_obj
+    (X : (HuberPairCat.isCompleteSeparated.{u} ⊓ HuberPairCat.isSheafy).FullSubcategory) :
+    CompleteSpace X.obj :=
+  HuberPairCat.completeSpace_of_isCompleteSeparated X.property.1
+
+/-- The ring of a complete Hausdorff sheafy Huber pair is separated, as `ofPairHomEquiv` asks. -/
+private theorem t0Space_obj
+    (X : (HuberPairCat.isCompleteSeparated.{u} ⊓ HuberPairCat.isSheafy).FullSubcategory) :
+    T0Space X.obj :=
+  HuberPairCat.t0Space_of_isCompleteSeparated X.property.1
+
+attribute [local instance] completeSpace_obj t0Space_obj
+
+/-- **Huber's theorem, categorically**: on complete Hausdorff sheafy Huber pairs, the adic
+spectrum functor is fully faithful, with preimage `ofPairHomEquiv`. -/
+noncomputable def spaFunctorCompleteSeparated.fullyFaithful :
+    spaFunctorCompleteSeparated.{u}.FullyFaithful where
+  preimage {X Y} f := (ObjectProperty.homMk (ConcreteCategory.ofHom (C := HuberPairCat)
+    (ofPairHomEquiv Y.unop.property.2 X.unop.property.2 f))).op
+  -- `spaFunctorCompleteSeparated_map` rewrites the map; `f` keeps its type
+  -- `spaFunctorCompleteSeparated.obj X ⟶ _`, which is `ofPair _ _ ⟶ _` by `spaFunctor_obj`
+  -- (`rfl`), so the round trip applies to it as it stands.
+  map_preimage {X Y} f := by
+    rw [spaFunctorCompleteSeparated_map]
+    exact comapOfPair_ofPairHomEquiv Y.unop.property.2 X.unop.property.2 f
+  preimage_map f := by
+    refine Quiver.Hom.unop_inj (ObjectProperty.hom_ext _ (HuberPairCat.hom_ext ?_))
+    simp
+
+end CompleteSeparated
 
 end TauCeti.AdicSpace

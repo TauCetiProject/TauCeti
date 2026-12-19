@@ -216,7 +216,7 @@ def Equiv.linHomComp {k : Type*} [CommSemiring k] {G H : Type*} [Group G] [Group
   .mk (LinearEquiv.congrLeft W k e.toLinearEquiv) fun h ↦ by
     ext φ x
     simp only [LinearMap.comp_apply, MonoidHom.comp_apply, linHom_apply,
-      LinearEquiv.congrLeft_apply, Equiv.toFun_as_coe, LinearEquiv.coe_coe, ← map_inv]
+      LinearEquiv.congrLeft_apply, Equiv.toFun_as_coe, LinearEquiv.coe_toLinearMap, ← map_inv]
     exact congrArg (σ (f h)) (congrArg φ (e.symm.isIntertwining _ _ h⁻¹ x).symm)
 
 @[simp]

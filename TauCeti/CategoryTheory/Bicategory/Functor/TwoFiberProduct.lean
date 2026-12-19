@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Equivalence
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Pasting
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Symmetry
 
 /-!
 # The 2-fiber product of pseudofunctors
@@ -29,9 +30,11 @@ and it has the 2-universal property of the 2-fiber product: strong transformatio
 induced by pairs of strong transformations into `F` and `G` with an invertible modification
 between their composites to `H` (`twoFiberProduct.lift`), and modifications between them are
 determined by their projections (`twoFiberProduct.homMk`, `twoFiberProduct.hom_ext`). Its fibers
-are groupoids when those of `F` and `G` are (`twoFiberProduct.isGroupoid_obj`), its second
-projection is a fiberwise equivalence when `α` is (`twoFiberProduct.isEquivalence_snd_app`), and
-its first projection is one when `β` is (`twoFiberProduct.isEquivalence_fst_app`). Finally,
+are groupoids when those of `F` and `G` are (`twoFiberProduct.isGroupoid_obj`), and discrete when
+those of `F` and `G` are (`twoFiberProduct.isDiscrete_obj`). Its second projection is a fiberwise
+equivalence when `α` is (`twoFiberProduct.isEquivalence_snd_app`), and its first projection is one
+when `β` is (`twoFiberProduct.isEquivalence_fst_app`); likewise for full and faithful components
+(`twoFiberProduct.full_fst_app` and its variants). Finally,
 2-fiber products paste: for `γ : K ⟶ F` there is a strong transformation
 `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β` whose components are equivalences
 (`twoFiberProduct.pullbackRightPullbackFst`).
@@ -63,9 +66,15 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
   isomorphisms.
 * `TauCeti.Stack.twoFiberProduct.isGroupoid_obj`: the fibers are groupoids when those of `F` and
   `G` are.
+* `TauCeti.Stack.twoFiberProduct.isDiscrete_obj`: the fibers are discrete when those of `F` and
+  `G` are.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_snd_app`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_fst_app`: equivalences are stable under 2-base
   change.
+* `TauCeti.Stack.twoFiberProduct.full_fst_app`, `TauCeti.Stack.twoFiberProduct.faithful_fst_app`,
+  `TauCeti.Stack.twoFiberProduct.full_snd_app`, `TauCeti.Stack.twoFiberProduct.faithful_snd_app`:
+  full and faithful functors are stable under 2-base change.
+* `TauCeti.Stack.twoFiberProduct.swap`: the symmetry comparison with the factors interchanged.
 * `TauCeti.Stack.twoFiberProduct.pullbackRightPullbackFst`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app`: the pasting law
   `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
@@ -224,22 +233,24 @@ pseudofunctors `LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat`: its fiber over `X` is the c
 def twoFiberProduct : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun X ↦ Cat.of (Fiber α β X)) (map α β)
     (mapIdIso α β) (mapCompIso α β)
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' x ↦ by
+    (fun f g h fg gh fgh hfg hgh hfgh x ↦ by
       apply CategoricalPullback.hom_ext
       · exact F.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-          (congrArg Quiver.Hom.toLoc hfgh) (congrArg Quiver.Hom.toLoc hfgh') _
+          (congrArg Quiver.Hom.toLoc hfgh)
+          (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _
       · exact G.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-          (congrArg Quiver.Hom.toLoc hfgh) (congrArg Quiver.Hom.toLoc hfgh') _)
-    (fun f hf x ↦ by
+          (congrArg Quiver.Hom.toLoc hfgh)
+          (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _)
+    (fun f x ↦ by
       apply CategoricalPullback.hom_ext
-      · exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _
-      · exact G.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _)
-    (fun f hf x ↦ by
+      · exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _
+      · exact G.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _)
+    (fun f x ↦ by
       apply CategoricalPullback.hom_ext
-      · exact F.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _
-      · exact G.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _)
+      · exact F.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (by simp) _
+      · exact G.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (by simp) _)
 
 namespace twoFiberProduct
 
@@ -455,6 +466,16 @@ instance isEquivalence_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunct
   -- The fiber over `X` is a categorical pullback only definitionally, so instance search does
   -- not find `CategoricalPullback.isEquivalence_π₁`.
   CategoricalPullback.isEquivalence_π₁ _ _
+
+/-- The component over `X` of the first projection is full when that of `β` is. -/
+instance full_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Full] :
+    ((fst α β).app X).toFunctor.Full :=
+  inferInstanceAs (π₁ (α.app X).toFunctor (β.app X).toFunctor).Full
+
+/-- The component over `X` of the first projection is faithful when that of `β` is. -/
+instance faithful_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Faithful] :
+    ((fst α β).app X).toFunctor.Faithful :=
+  inferInstanceAs (π₁ (α.app X).toFunctor (β.app X).toFunctor).Faithful
 
 /-- The `2`-cell `fst ≫ α ≅ snd ≫ β` of the 2-fiber product, with components the structure
 isomorphisms of the objects of the categorical pullbacks. -/
@@ -854,11 +875,27 @@ instance isGroupoid_obj (X : LocallyDiscrete Cᵒᵖ) [IsGroupoid (F.obj X)]
     [IsGroupoid (G.obj X)] : IsGroupoid ((twoFiberProduct α β).obj X) :=
   inferInstanceAs (IsGroupoid ((α.app X).toFunctor ⊡ (β.app X).toFunctor))
 
+/-- The fibers of the 2-fiber product of transformations between pseudofunctors with discrete
+fibers are discrete. -/
+instance isDiscrete_obj (X : LocallyDiscrete Cᵒᵖ) [IsDiscrete (F.obj X)]
+    [IsDiscrete (G.obj X)] : IsDiscrete ((twoFiberProduct α β).obj X) :=
+  inferInstanceAs (IsDiscrete ((α.app X).toFunctor ⊡ (β.app X).toFunctor))
+
 /-- The second projection of a 2-fiber product along a fiberwise equivalence `α` is a fiberwise
 equivalence: equivalences are stable under 2-base change. -/
 instance isEquivalence_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.IsEquivalence] :
     ((snd α β).app X).toFunctor.IsEquivalence :=
   inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).IsEquivalence
+
+/-- The component over `X` of the second projection is full when that of `α` is. -/
+instance full_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Full] :
+    ((snd α β).app X).toFunctor.Full :=
+  inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).Full
+
+/-- The component over `X` of the second projection is faithful when that of `α` is. -/
+instance faithful_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Faithful] :
+    ((snd α β).app X).toFunctor.Faithful :=
+  inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).Faithful
 
 /-! ### Pasting
 
@@ -928,6 +965,35 @@ instance isEquivalence_pullbackRightPullbackFst_app (X : LocallyDiscrete Cᵒᵖ
       (β.app X).toFunctor (γ.app X).toFunctor).isEquivalence_functor
 
 end pasting
+
+/-- Interchange the factors of a 2-fibre product, inverting the comparison between their
+images in the common target. -/
+def swap : twoFiberProduct α β ⟶ twoFiberProduct β α :=
+  lift β α (snd α β) (fst α β) (iso α β).symm
+
+/-- The first projection from the swapped 2-fibre product is the second projection of the
+original 2-fibre product. -/
+def swapCompFst : swap α β ≫ fst β α ≅ snd α β :=
+  liftCompFst β α (snd α β) (fst α β) (iso α β).symm
+
+/-- The second projection from the swapped 2-fibre product is the first projection of the
+original 2-fibre product. -/
+def swapCompSnd : swap α β ≫ snd β α ≅ fst α β :=
+  liftCompSnd β α (snd α β) (fst α β) (iso α β).symm
+
+/-- The component of the swap is the swap of the categorical pullback of the components. -/
+@[simp]
+lemma swap_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((swap α β).app X).toFunctor =
+      CategoricalPullback.swap (α.app X).toFunctor (β.app X).toFunctor := by
+  refine Functor.hext (fun x ↦ ?_) (fun x y f ↦ ?_)
+  · exact (CategoricalPullback.swap_obj (α.app X).toFunctor (β.app X).toFunctor x).symm
+  · exact (CategoricalPullback.swap_map_heq (α.app X).toFunctor (β.app X).toFunctor f).symm
+
+instance isEquivalence_swap_app (X : LocallyDiscrete Cᵒᵖ) :
+    ((swap α β).app X).toFunctor.IsEquivalence := by
+  rw [swap_app_toFunctor]
+  exact CategoricalPullback.isEquivalence_swap (α.app X).toFunctor (β.app X).toFunctor
 
 end twoFiberProduct
 

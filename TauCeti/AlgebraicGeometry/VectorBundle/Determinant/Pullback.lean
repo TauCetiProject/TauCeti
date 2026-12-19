@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Coherence
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.LocallyConstant
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.LocallyConstantRank
 -- Proof-only: the bodies of the full-subcategory lifts `determinant`, `FixedRank.pullback` and
@@ -18,9 +19,9 @@ import all TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 # Pullback of the determinant of a vector bundle
 
 Let `f : X ⟶ Y` be a morphism of schemes and `E` a finite locally free sheaf of constant rank `r`
-on `Y`. Since `E` is quasicoherent, the canonical exterior-power comparison
+on `Y`. The canonical exterior-power comparison
 `f^* (⋀ʳ E) ⟶ ⋀ʳ (f^* E)` is an isomorphism
-(`TauCeti.AlgebraicGeometry.isIso_pullbackExteriorPowerComparison_app`). It therefore gives an
+(`AlgebraicGeometry.Scheme.Modules.isIso_pullbackExteriorPowerComparison`). It gives an
 isomorphism of invertible sheaves `f^* (det E) ≅ det (f^* E)`, natural in `E`.
 
 These comparisons are coherent: along the identity the comparison is induced by the identity
@@ -31,8 +32,7 @@ fixed-rank sheaves.
 Without a constant rank, the determinant `det E = ⋀^{rank E} E` is the exterior power in the
 locally constant degree `rank E`. Its pullback is compared with `det (f^* E)` through the
 exterior-power comparison `f^* (⋀^{rank E} E) ⟶ ⋀^{rank E ∘ f} (f^* E)`, again an isomorphism
-since `E` is quasicoherent
-(`TauCeti.AlgebraicGeometry.isIso_pullbackLocallyConstantExteriorPowerComparison_app`), and the
+(`TauCeti.AlgebraicGeometry.isIso_pullbackLocallyConstantExteriorPowerComparison`), and the
 identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullback`).
 
 ## Main declarations
@@ -44,7 +44,9 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
 * `FiniteLocallyFreeSheaf.pullbackDeterminantIso_hom_app_comp`: compatibility with the
   composition isomorphisms of pullback;
 * `FiniteLocallyFreeSheaf.pullbackDetIso f E`: the isomorphism `f^* (det E) ≅ det (f^* E)` of
-  invertible sheaves, for `E` of locally constant rank.
+  invertible sheaves, for `E` of locally constant rank;
+* `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant f E hE`: for `f` landing in the locus where
+  `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`.
 
 ## References
 
@@ -71,8 +73,7 @@ variable {X Y Z : Scheme.{u}}
 
 /-- Pulling back the determinant of a finite locally free sheaf of constant rank `r` is naturally
 isomorphic to taking the determinant of its pullback: `f^* (det E) ≅ det (f^* E)`. The forward map
-is the canonical exterior-power comparison `f^* (⋀ʳ E) ⟶ ⋀ʳ (f^* E)`, which is invertible because
-`E` is quasicoherent. -/
+is the canonical exterior-power comparison `f^* (⋀ʳ E) ⟶ ⋀ʳ (f^* E)`. -/
 def pullbackDeterminantIso (f : X ⟶ Y) (r : ℕ) :
     determinant Y r ⋙ InvertibleSheaf.pullback f ≅ FixedRank.pullback f ⋙ determinant X r :=
   NatIso.ofComponents
@@ -151,7 +152,7 @@ theorem pullbackDeterminantIso_hom_app_comp (f : X ⟶ Y) (g : Y ⟶ Z) {r : ℕ
 /-- **Pullback of the determinant in locally constant rank.** For a morphism of schemes
 `f : X ⟶ Y` and a finite locally free sheaf `E` on `Y`, the pullback of `det E = ⋀^{rank E} E`
 is the determinant of `f^* E`. The forward map is the exterior-power comparison
-`f^* (⋀^{rank E} E) ⟶ ⋀^{rank E ∘ f} (f^* E)`, an isomorphism because `E` is quasicoherent,
+`f^* (⋀^{rank E} E) ⟶ ⋀^{rank E ∘ f} (f^* E)`,
 followed by the identification `rank (f^* E) = rank E ∘ f`. -/
 def pullbackDetIso (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
     (InvertibleSheaf.pullback f).obj (det E) ≅ det ((FiniteLocallyFreeSheaf.pullback f).obj E) :=
@@ -183,6 +184,26 @@ theorem pullbackDetIso_inv_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
           rw [det_obj, rank_pullback, FiniteLocallyFreeSheaf.pullback_obj_obj, Functor.comp_obj]) ≫
         inv ((pullbackLocallyConstantExteriorPowerComparison f E.rank).app E.obj) ≫
         eqToHom (by rw [InvertibleSheaf.pullback_obj_obj, det_obj, Functor.comp_obj]) :=
+  (rfl)
+
+/-- **The determinant over a locus of constant rank.** For a morphism `f : X ⟶ Y` such that `E` has
+rank `r` at every point of the image of `f`, the pullback of `det E` is the top exterior power
+`⋀ʳ (f^* E)`: the comparison `pullbackDetIso` of the pulled-back determinant with `det (f^* E)`,
+followed by `detIsoDeterminant` for the fixed-rank pullback `pullbackFixedRank f E hE`. For the
+inclusion of an open `U` on which `E` has constant rank `r`, this is `(det E)|_U ≅ ⋀ʳ (E|_U)`. -/
+def pullbackDetIsoDeterminant (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) {r : ℕ}
+    (hE : ∀ x, E.rank (f x) = r) :
+    (InvertibleSheaf.pullback f).obj (det E) ≅ (determinant X r).obj (pullbackFixedRank f E hE) :=
+  pullbackDetIso f E ≪≫ eqToIso (congrArg det (pullbackFixedRank_obj f E hE).symm) ≪≫
+    detIsoDeterminant (pullbackFixedRank f E hE)
+
+/-- The forward map of `pullbackDetIsoDeterminant` is the comparison `pullbackDetIso` followed,
+through `pullbackFixedRank_obj`, by `detIsoDeterminant`. -/
+theorem pullbackDetIsoDeterminant_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) {r : ℕ}
+    (hE : ∀ x, E.rank (f x) = r) :
+    (pullbackDetIsoDeterminant f E hE).hom =
+      (pullbackDetIso f E).hom ≫ eqToHom (congrArg det (pullbackFixedRank_obj f E hE).symm) ≫
+        (detIsoDeterminant (pullbackFixedRank f E hE)).hom :=
   (rfl)
 
 end FiniteLocallyFreeSheaf

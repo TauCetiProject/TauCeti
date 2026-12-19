@@ -163,11 +163,7 @@ private def ihomForgetRestrictScalarsIdIso (M N : _root_.SheafOfModules.{u}
   (ihom ((forget (ringCatSheaf R) ⋙
     PresheafOfModules.restrictScalars (𝟙 (ringCatSheaf R).obj)).obj M)).mapIso
       (forgetRestrictScalarsIdIso.app N) ≪≫
-    @asIso _ _ _ _ ((pre (forgetRestrictScalarsIdIso.inv.app M)).app
-      ((forget (ringCatSheaf R)).obj N))
-      ((NatTrans.isIso_iff_isIso_app (pre (forgetRestrictScalarsIdIso.inv.app M))).1
-        (MonoidalClosed.pre_isIso (forgetRestrictScalarsIdIso.app M).symm)
-          ((forget (ringCatSheaf R)).obj N))
+    asIso ((pre (forgetRestrictScalarsIdIso.inv.app M)).app ((forget (ringCatSheaf R)).obj N))
 
 private def ihomCompForgetIsoApp (M N : _root_.SheafOfModules.{u} (ringCatSheaf R)) :
     (forget (ringCatSheaf R)).obj ((ihom M).obj N) ≅

@@ -7,11 +7,16 @@ module
 
 public import Mathlib.Algebra.Lie.Quotient
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
 # Quotients of Lie groups by closed normal subgroups
@@ -30,6 +35,15 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
 * **Descent of homomorphisms.** A smooth homomorphism `φ : G → G'` vanishing on `N` factors
   through a smooth homomorphism `G ⧸ N → G'` (`Subgroup.quotientLiftSmoothHom`), and uniquely so
   (`Subgroup.eq_quotientLiftSmoothHom`).
+* **The first isomorphism theorem.** A surjective smooth homomorphism `φ : G → G'` of
+  finite-dimensional Lie groups with surjective Lie map induces a diffeomorphism `G ⧸ ker φ ≃ G'`
+  (`Subgroup.quotientKerDiffeomorph`), since the Lie map of the descended homomorphism is injective
+  (`Subgroup.injective_lieMap_quotientLiftSmoothHom`). Such a homomorphism is a submersion
+  (`ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap`, in
+  `TauCeti.Geometry.Lie.Submersion`), `dim G' + dim N = dim G` for its
+  kernel `N` (`Subgroup.finrank_add_finrank_lieSubalgebraOfSubgroup_of_ker_eq`), and the kernel of
+  its differential at `g` is the tangent space `𝔫 · g` of the coset `N g`
+  (`Subgroup.ker_mfderiv_eq_orbitTangent_of_ker_eq`).
 * **The Lie algebra.** The Lie map of `π`, its differential at the identity read on
   left-invariant derivations, is surjective
   (`Subgroup.surjective_lieMap_quotientMkSmoothHom`), and its kernel is the Lie algebra
@@ -43,8 +57,10 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
   `dπ : 𝔤 → Lie(G ⧸ N)` of the projection form a short exact sequence: `dι` is injective
   (`TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_subtypeVal`), `ker dπ = range dι`
   (`Subgroup.ker_groupLieAlgebraMap_mk'`) and `dπ` is surjective
-  (`Subgroup.surjective_groupLieAlgebraMap_mk'`). Consequently `N` acts trivially on `𝔤 ⧸ 𝔫`:
-  `Ad_n ξ - ξ ∈ 𝔫` for `n ∈ N`
+  (`Subgroup.surjective_groupLieAlgebraMap_mk'`). The same holds for any surjective smooth
+  homomorphism `φ` with surjective Lie map and kernel `N` in place of `π`: `ker dφ = range dι`
+  (`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`). Consequently `N` acts
+  trivially on `𝔤 ⧸ 𝔫`: `Ad_n ξ - ξ ∈ 𝔫` for `n ∈ N`
   (`Subgroup.adjointContinuousLinearMap_sub_self_mem_range_groupLieAlgebraMap_subtype`).
 * **The residual action.** Let `G` act smoothly on a boundaryless manifold `M`, with `N` acting
   freely and properly. By the quotient manifold theorem the orbit space `M ⧸ N` is a smooth
@@ -53,6 +69,11 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
   (`Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed`). As `N` is normal, `G ⧸ N` acts on
   `M ⧸ N` through representatives (`MulAction.orbitRel.Quotient.instMulActionQuotientGroup`), and
   this residual action is smooth (`Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed`).
+* **The faithful quotient of an action.** If `G` acts smoothly on `M` and the kernel `K` of the
+  action is closed, as it is when `M` is Hausdorff (`TauCeti.isClosed_ker_toPermHom`), the
+  quotient Lie group `G ⧸ K` acts smoothly and faithfully on `M` by `[g] • x = g • x`
+  (`TauCeti.contMDiffSMul_quotientKerToPermHom`), with the same orbit directions as `G`
+  (`TauCeti.orbitTangent_fundamental_quotientKerToPermHom`).
 
 These are the groups and actions of symplectic reduction in stages: for a Hamiltonian action of
 `G` and a closed normal subgroup `N`, the residual group `G ⧸ N`, with Lie algebra `𝔤 ⧸ 𝔫`, acts on
@@ -144,6 +165,34 @@ theorem quotientLiftSmoothHom_mk [N.Normal] (hN : IsClosed (N : Set G))
     letI := quotientChartedSpaceOfIsClosed I hN
     quotientLiftSmoothHom hN φ hφ (g : G ⧸ N) = φ g :=
   (rfl)
+
+/-- The descended smooth homomorphism is `QuotientGroup.lift` as a monoid homomorphism. -/
+@[simp]
+theorem toMonoidHom_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : N ≤ φ.toMonoidHom.ker) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    (quotientLiftSmoothHom hN φ hφ).toMonoidHom = QuotientGroup.lift N φ.toMonoidHom hφ :=
+  (rfl)
+
+/-- The descended homomorphism composed with the projection onto `G ⧸ N` is `φ`. -/
+@[simp]
+theorem quotientLiftSmoothHom_comp_quotientMkSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : N ≤ φ.toMonoidHom.ker) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    (quotientLiftSmoothHom hN φ hφ).comp (quotientMkSmoothHom I hN) = φ := by
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  exact DFunLike.ext _ _ fun g ↦ by
+    rw [ContMDiffMonoidMorphism.coe_comp, comp_apply, coe_quotientMkSmoothHom,
+      quotientLiftSmoothHom_mk]
+
+/-- The homomorphism descended from `φ` to the quotient by its kernel is injective. -/
+theorem injective_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    Injective (quotientLiftSmoothHom hN φ hφ.ge) := by
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  rw [← ContMDiffMonoidMorphism.coe_toMonoidHom, toMonoidHom_quotientLiftSmoothHom]
+  exact (QuotientGroup.injective_lift_iff _ _ _).2 hφ.symm
 
 /-- **Uniqueness of the descended homomorphism.** A smooth homomorphism `G ⧸ N → G'` that sends
 the class of every `g` to `φ g` is `Subgroup.quotientLiftSmoothHom`. -/
@@ -285,6 +334,140 @@ theorem quotientLieAlgebraEquiv_apply_mk [N.Normal] (hN : IsClosed (N : Set G))
       lieMap (quotientMkSmoothHom I hN) D :=
   LieHom.quotKerEquivOfSurjective_apply_mk _ _ D
 
+/-! ### The first isomorphism theorem -/
+
+section FirstIsomorphism
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+
+/-- The Lie map of the descended homomorphism sends the image of `D` under the Lie map of the
+projection onto `G ⧸ N` to the image of `D` under the Lie map of `φ`. -/
+@[simp]
+theorem lieMap_quotientLiftSmoothHom_lieMap_quotientMkSmoothHom [N.Normal]
+    (hN : IsClosed (N : Set G)) (φ : ContMDiffMonoidMorphism I I' ∞ G G')
+    (hφ : N ≤ φ.toMonoidHom.ker) (D : LeftInvariantDerivation I G) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    haveI := lieGroup_quotientOfIsClosed (I := I) hN
+    lieMap (quotientLiftSmoothHom hN φ hφ) (lieMap (quotientMkSmoothHom I hN) D) = lieMap φ D := by
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  have := lieGroup_quotientOfIsClosed (I := I) hN
+  rw [← LieHom.comp_apply, ← lieMap_comp, quotientLiftSmoothHom_comp_quotientMkSmoothHom]
+
+/-- **A homomorphism descended to the quotient by its kernel has injective Lie map.** If `N` is
+the kernel of a smooth homomorphism `φ : G → G'`, then the Lie map of the descended homomorphism
+`G ⧸ N → G'` is injective. -/
+theorem injective_lieMap_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    haveI := lieGroup_quotientOfIsClosed (I := I) hN
+    Injective (lieMap (quotientLiftSmoothHom hN φ hφ.ge)) := by
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  have := lieGroup_quotientOfIsClosed (I := I) hN
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : T2Space G' := I'.t2Space_of_lieGroup ∞
+  refine (injective_iff_map_eq_zero _).2 fun X hX ↦ ?_
+  obtain ⟨D, rfl⟩ := surjective_lieMap_quotientMkSmoothHom hN X
+  rw [lieMap_quotientLiftSmoothHom_lieMap_quotientMkSmoothHom] at hX
+  refine (lieMap_quotientMkSmoothHom_eq_zero_iff hN D).2 ?_
+  refine Lie.mem_lieSubalgebraOfSubgroup_of_forall fun t ↦ ?_
+  rw [← hφ, MonoidHom.mem_ker]
+  simp [map_lieExp, hX]
+
+variable (I) in
+/-- **The first isomorphism theorem for Lie groups.** A surjective smooth homomorphism
+`φ : G → G'` of finite-dimensional Lie groups whose Lie map is surjective, that is, which is a
+submersion at the identity, induces a diffeomorphism `G ⧸ N ≃ G'` from the quotient Lie group by its
+kernel `N`, sending the class of `g` to `φ g`. Its underlying map is the descended homomorphism
+`Subgroup.quotientLiftSmoothHom`. -/
+def quotientKerDiffeomorph [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    (G ⧸ N) ≃ₘ⟮𝓘(ℝ, QuotientModelSpace I N), I'⟯ G' :=
+  letI := quotientChartedSpaceOfIsClosed I hN
+  haveI := lieGroup_quotientOfIsClosed (I := I) hN
+  IsLocalDiffeomorph.diffeomorphOfBijective
+    ((quotientLiftSmoothHom hN φ hφ.ge).isLocalDiffeomorph_of_lieMap_bijective
+      ⟨injective_lieMap_quotientLiftSmoothHom hN φ hφ, fun X ↦ by
+        obtain ⟨D, rfl⟩ := hlie X
+        exact ⟨lieMap (quotientMkSmoothHom I hN) D,
+          lieMap_quotientLiftSmoothHom_lieMap_quotientMkSmoothHom hN φ hφ.ge D⟩⟩)
+    ⟨injective_quotientLiftSmoothHom hN φ hφ, fun y ↦ let ⟨g, hg⟩ := hsurj y; ⟨(g : G ⧸ N), hg⟩⟩
+
+/-- The first isomorphism theorem for Lie groups sends the class of `g` to `φ g`. -/
+@[simp]
+theorem quotientKerDiffeomorph_mk [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) (g : G) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    quotientKerDiffeomorph I hN φ hφ hsurj hlie (g : G ⧸ N) = φ g := by
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  exact (congrFun (IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _) (g : G ⧸ N)).trans
+    (quotientLiftSmoothHom_mk hN φ hφ.ge g)
+
+/-- The inverse of the first isomorphism theorem for Lie groups sends `φ g` to the class of `g`. -/
+@[simp]
+theorem quotientKerDiffeomorph_symm_apply [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) (g : G) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    (quotientKerDiffeomorph I hN φ hφ hsurj hlie).symm (φ g) = (g : G ⧸ N) := by
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  rw [← quotientKerDiffeomorph_mk hN φ hφ hsurj hlie, Diffeomorph.symm_apply_apply]
+
+/-- **Dimensions in the first isomorphism theorem.** If `N` is the kernel of a surjective smooth
+homomorphism `φ : G → G'` with surjective Lie map, then `dim G' + dim N = dim G`. -/
+theorem finrank_add_finrank_lieSubalgebraOfSubgroup_of_ker_eq [N.Normal]
+    (hN : IsClosed (N : Set G)) (φ : ContMDiffMonoidMorphism I I' ∞ G G')
+    (hφ : φ.toMonoidHom.ker = N) (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    Module.finrank ℝ E' + Module.finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule =
+      Module.finrank ℝ E := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  -- `G ⧸ N` is diffeomorphic to `G'`, so their models, the tangent spaces, have the same
+  -- dimension.
+  have h : Module.finrank ℝ (QuotientModelSpace I N) = Module.finrank ℝ E' :=
+    ((quotientKerDiffeomorph I hN φ hφ hsurj hlie).mfderivToContinuousLinearEquiv
+    (by simp) 1).toLinearEquiv.finrank_eq
+  rw [← h]
+  exact finrank_quotientModelSpace_add_finrank_lieSubalgebraOfSubgroup I N hN
+
+/-- **The vertical directions of a homomorphism are the directions of its kernel.** If `N` is the
+kernel of a surjective smooth homomorphism `φ : G → G'` with surjective Lie map, then at every `g`
+the kernel of `dφ_g` is the tangent space `𝔫 · g` of the orbit `N g` of left multiplication, for
+the closed-subgroup Lie group structure of `N`. -/
+theorem ker_mfderiv_eq_orbitTangent_of_ker_eq [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) (g : G) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul (I'' := I)
+      (M := G)
+    (mfderiv I I' φ g).ker = (InfinitesimalAction.fundamental
+      𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N I G).orbitTangent g := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := I) (M := G)
+  -- Left multiplication by `N` is free, and `φ` is constant on its orbits.
+  have hstab : MulAction.stabilizer N g = ⊥ := eq_bot_iff.2 fun k hk ↦ by
+    rw [MulAction.mem_stabilizer_iff, smul_def, smul_eq_mul, mul_eq_right] at hk
+    exact mem_bot.2 (OneMemClass.coe_eq_one.1 hk)
+  refine ker_mfderiv_eq_orbitTangent_fundamental (Lie.isotropy_eq_bot_of_stabilizer_eq_bot hstab)
+    (Filter.Eventually.of_forall fun k ↦ ?_) (φ.surjective_mfderiv_of_surjective_lieMap hlie g)
+    (finrank_add_finrank_lieSubalgebraOfSubgroup_of_ker_eq hN φ hφ hsurj hlie)
+  have hk : φ k = 1 := MonoidHom.mem_ker.1 (hφ ▸ k.property)
+  rw [smul_def, smul_eq_mul, map_mul, hk, one_mul]
+
+end FirstIsomorphism
+
 /-! ### The exact sequence of tangent Lie algebras -/
 
 section TangentLieAlgebra
@@ -325,27 +508,60 @@ theorem ker_groupLieAlgebraMap_mk' [N.Normal] (hN : IsClosed (N : Set G))
   let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
     (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, QuotientModelSpace I N)) (n := ∞) (by simp)
       (1 : G ⧸ N))
-  let eN := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, E')) (n := ∞) (by simp) (1 : N))
-  -- Read at the identity, the Lie maps of `π` and of `ι` are the differentials `dπ` and `dι`.
+  -- Read at the identity, the Lie map of `π` is the differential `dπ`.
   have hπ (D : LeftInvariantDerivation I G) :
       e'.symm ((QuotientGroup.mk' N).groupLieAlgebraMap I 𝓘(ℝ, QuotientModelSpace I N) (e D)) =
         lieMap (quotientMkSmoothHom I hN) D := by
     rw [← toMonoidHom_quotientMkSmoothHom (I := I) hN]
     exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap _ D
-  have hι (Y : LeftInvariantDerivation 𝓘(ℝ, E') N) :
-      e.symm (N.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I (eN Y)) = d.lieMapSubtypeVal Y := by
-    rw [← d.toMonoidHom_subtypeVal, d.lieMapSubtypeVal_apply]
-    exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap _ Y
+  have hrange := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hrange
   ext ξ
   obtain ⟨D, rfl⟩ : ∃ D, e D = ξ := e.surjective ξ
-  -- Both sides say that `D` lies in the Lie algebra of `N`, the range of the Lie map of `ι`.
+  -- Both sides say that `D` lies in the Lie algebra of `N`, whose image under `e` is that of `dι`.
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     ← map_eq_zero_iff e'.symm e'.symm.injective, hπ, lieMap_quotientMkSmoothHom_eq_zero_iff hN,
-    ← d.range_lieMapSubtypeVal_eq, LieHom.mem_range, LinearMap.mem_range,
-    ContinuousLinearMap.coe_coe]
-  exact ⟨fun ⟨Y, hY⟩ ↦ ⟨eN Y, e.symm_apply_eq.1 ((hι Y).trans hY)⟩,
-    fun ⟨w, hw⟩ ↦ ⟨eN.symm w, by rw [← hι, eN.apply_symm_apply]; exact e.symm_apply_eq.2 hw⟩⟩
+    hrange, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
+  exact ⟨fun hD ↦ ⟨D, hD, rfl⟩, fun ⟨_, hD, h⟩ ↦ e.injective h ▸ hD⟩
+
+/-- **The kernel of `dφ` is the image of `dι` for the kernel of `φ`.** If `N` is the kernel of a
+surjective smooth homomorphism `φ : G → G'` of finite-dimensional Lie groups with surjective Lie
+map, then the kernel of the differential `dφ : 𝔤 → Lie(G')` at the identity is the image of the
+differential `dι : Lie(N) → 𝔤` of the inclusion of `N`, for any embedded-Lie-subgroup structure
+`d` on `N`. Indeed `φ` factors as the projection `π` onto `G ⧸ N` followed by the diffeomorphism
+`G ⧸ N ≃ G'` of the first isomorphism theorem (`Subgroup.quotientKerDiffeomorph`), so
+`ker dφ = ker dπ`, which is the image of `dι` (`Subgroup.ker_groupLieAlgebraMap_mk'`). -/
+theorem ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype [N.Normal]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) (d : Lie.EmbeddedLieSubgroupData I N E') :
+    letI := d.chartedSpace
+    LinearMap.ker (φ.toMonoidHom.groupLieAlgebraMap I I').toLinearMap =
+      LinearMap.range (N.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).toLinearMap := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have hN := d.isClosed
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  have := lieGroup_quotientOfIsClosed (I := I) hN
+  let Ψ := quotientKerDiffeomorph I hN φ hφ hsurj hlie
+  let ψ := quotientLiftSmoothHom hN φ hφ.ge
+  -- The descended homomorphism `ψ` is the diffeomorphism `Ψ`, and `φ = ψ ∘ π`.
+  have hψ : (ψ.toMonoidHom : G ⧸ N → G') = Ψ := funext fun x ↦ by
+    induction x using QuotientGroup.induction_on with
+    | H g => exact (quotientKerDiffeomorph_mk hN φ hφ hsurj hlie g).symm
+  have hcomp : φ.toMonoidHom = ψ.toMonoidHom.comp (QuotientGroup.mk' N) :=
+    MonoidHom.ext fun g ↦ (quotientLiftSmoothHom_mk hN φ hφ.ge g).symm
+  rw [← ker_groupLieAlgebraMap_mk' hN d, hcomp,
+    MonoidHom.groupLieAlgebraMap_comp _ _ (ψ.contMDiff_toFun.mdifferentiableAt (by simp))
+      ((isSubmersion_quotientMk (I := I) hN).contMDiff.mdifferentiableAt (by simp)),
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp_of_ker_eq_bot]
+  -- `dψ = dΨ` is injective.
+  refine LinearMap.ker_eq_bot.2 fun a b hab ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, MonoidHom.groupLieAlgebraMap_apply,
+    MonoidHom.groupLieAlgebraMap_apply, hψ, ← Ψ.mfderivToContinuousLinearEquiv_coe (by simp),
+    ContinuousLinearEquiv.coe_coe] at hab
+  exact (Ψ.mfderivToContinuousLinearEquiv (by simp) 1).injective hab
 
 /-- **A normal subgroup acts trivially on `𝔤 ⧸ 𝔫`.** For `n ∈ N` and `ξ ∈ 𝔤`, the difference
 `Ad_n ξ - ξ` lies in the image `𝔫` of the differential `dι` of the inclusion of `N`, for any
@@ -406,3 +622,73 @@ theorem contMDiffSMul_orbitRelQuotientOfIsClosed [N.Normal] (hN : IsClosed (N : 
 end Action
 
 end Subgroup
+
+/-! ### The faithful quotient of an action -/
+
+namespace TauCeti
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+
+/-- **The faithful quotient of a smooth action acts smoothly.** If the Lie group `G` acts smoothly
+on `M` and the kernel `K` of the action is closed, the quotient Lie group `G ⧸ K` acts smoothly on
+`M` by `[g] • x = g • x`, and faithfully (`TauCeti.instFaithfulSMulQuotientKerToPermHom`). The
+kernel is closed as soon as `M` is Hausdorff (`TauCeti.isClosed_ker_toPermHom`). -/
+theorem contMDiffSMul_quotientKerToPermHom
+    (hK : IsClosed ((MulAction.toPermHom G M).ker : Set G)) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
+    ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker) I' ∞
+      (G ⧸ (MulAction.toPermHom G M).ker) M := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hK
+  refine ⟨fun p ↦ ?_⟩
+  -- Near `p`, a smooth local section `s` of `G → G ⧸ K` writes the action as `(q, x) ↦ s q • x`.
+  obtain ⟨U, hU, hpU, s, hs, hmks⟩ := (Subgroup.isSubmersion_quotientMk (I := I) hK)
+    |>.exists_contMDiffOn_section_of_surjective QuotientGroup.mk_surjective p.1
+  have hEq : (fun q : (G ⧸ (MulAction.toPermHom G M).ker) × M ↦ s q.1 • q.2) =ᶠ[nhds p]
+      fun q ↦ q.1 • q.2 := by
+    filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds (hU.mem_nhds hpU)] with q hq
+    rw [← quotientKerToPermHom_mk_smul, hmks q.1 hq]
+  refine ContMDiffAt.congr_of_eventuallyEq ?_ hEq.symm
+  exact contMDiff_smul.contMDiffAt.comp p
+    (((hs.contMDiffAt (hU.mem_nhds hpU)).comp p contMDiffAt_fst).prodMk contMDiffAt_snd)
+
+/-- **The orbit directions of an action and of its faithful quotient agree.** For a closed kernel
+`K`, the fundamental vector field of `ξ ∈ Lie(G)` is that of its image in `Lie(G ⧸ K)`, and every
+element of `Lie(G ⧸ K)` is such an image, so `G` and `G ⧸ K` have the same orbit tangent space
+at every point. -/
+theorem orbitTangent_fundamental_quotientKerToPermHom [CompleteSpace E'] [IsManifold I' ∞ M]
+    (hK : IsClosed ((MulAction.toPermHom G M).ker : Set G)) (x : M) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
+    haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+    haveI := contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') hK
+    (InfinitesimalAction.fundamental
+        𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker)
+        (G ⧸ (MulAction.toPermHom G M).ker) I' M).orbitTangent x =
+      (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hK
+  have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+  have := contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') hK
+  have : ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker) I' 1
+      (G ⧸ (MulAction.toPermHom G M).ker) M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
+  set φ := QuotientGroup.mk' (MulAction.toPermHom G M).ker
+  -- The fundamental vector field of `ξ` is that of `dφ ξ`, since `g` acts as its coset `φ g`.
+  have hX : ∀ ξ : GroupLieAlgebra I G,
+      fundamentalVectorField I' (φ.groupLieAlgebraMap I
+          𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker) ξ) x =
+        fundamentalVectorField I' ξ x := fun ξ ↦
+    congrFun (φ.fundamentalVectorField_groupLieAlgebraMap
+      ((Subgroup.isSubmersion_quotientMk (I := I) hK).contMDiff.mdifferentiableAt (by simp))
+      (fun g y ↦ (quotientKerToPermHom_mk_smul G M g y).symm) ξ) x
+  ext v
+  simp only [InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.fundamental_apply]
+  refine ⟨fun ⟨η, hη⟩ ↦ ?_, fun ⟨ξ, hξ⟩ ↦ ⟨_, (hX ξ).trans hξ⟩⟩
+  obtain ⟨ξ, rfl⟩ := Subgroup.surjective_groupLieAlgebraMap_mk' (I := I) hK η
+  exact ⟨ξ, (hX ξ).symm.trans hη⟩
+
+end TauCeti

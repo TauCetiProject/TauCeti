@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.Tuple.Basic
+import Mathlib.Data.List.FinRange
+import Mathlib.Data.List.OfFn
 
 /-!
 # Letter counts, duplicates, and permutations in `List.ofFn`
@@ -19,7 +22,22 @@ The concatenation `List.ofFn f ++ List.ofFn g` of the lists of two tuples has no
 only if the map `Sum.elim f g` out of the sum of their index types is injective
 (`List.nodup_ofFn_append_ofFn`), and similarly for three tuples
 (`List.nodup_ofFn_append_ofFn_append_ofFn`). Inserting an element via `Fin.insertNth` yields a
-permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`).
+permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`). The first `m` elements of
+`Fin (m + n)` followed by the last `n` are all of them in order
+(`List.ofFn_castAdd_append_ofFn_natAdd`).
+
+The list operation `List.contractNth l op`, which combines the entries `l` and `l + 1` of a list
+with `op`, is the list analogue of `Fin.contractNth`: `List.ofFn (Fin.contractNth l op a)` is
+`List.contractNth l op (List.ofFn a)` (`List.ofFn_contractNth`). Contracting shortens the list by
+one when it has an entry `l + 1` (`List.length_contractNth_of_lt`) and leaves it unchanged
+otherwise (`List.contractNth_of_length_le`).
+
+Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
+it (`List.ofFn_update`).
+
+A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
+the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
+(`List.ofFn_eq_iff_prefix_ofFn`).
 -/
 
 public section
@@ -52,6 +70,12 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
 
 variable {α : Type*} {l m n : ℕ}
 
+/-- Reversing the list of a tuple reads the tuple in reverse index order. -/
+theorem reverse_ofFn (f : Fin n → α) : (ofFn f).reverse = ofFn (f ∘ Fin.rev) := by
+  apply ext_getElem (by simp)
+  intro i hi hj
+  simp [getElem_reverse, Fin.rev, Nat.sub_sub, Nat.add_comm]
+
 /-- The concatenation of the lists of two tuples `f` and `g` has no duplicates if and only if the
 map `Sum.elim f g` is injective. -/
 theorem nodup_ofFn_append_ofFn {f : Fin m → α} {g : Fin n → α} :
@@ -65,6 +89,13 @@ theorem nodup_ofFn_append_ofFn_append_ofFn {f : Fin l → α} {g : Fin m → α}
   rw [nodup_append, nodup_ofFn_append_ofFn, nodup_ofFn, Sum.elim_injective]
   simp [mem_ofFn, Sum.forall, or_imp, forall_and]
 
+/-- The first `m` elements of `Fin (m + n)` followed by the last `n` elements list all of
+`Fin (m + n)` in order. -/
+theorem ofFn_castAdd_append_ofFn_natAdd :
+    ofFn (Fin.castAdd n) ++ ofFn (Fin.natAdd m) = finRange (m + n) := by
+  rw [← ofFn_id, ofFn_add]
+  rfl
+
 /-- Inserting `a` at any position `p` of `f : Fin j → α` via `Fin.insertNth` yields a permutation
 of `a :: List.ofFn f`. -/
 theorem ofFn_insertNth_perm :
@@ -76,5 +107,106 @@ theorem ofFn_insertNth_perm :
       conv_rhs => rw [← Fin.cons_self_tail f, ofFn_succ]
       simpa only [Fin.cons_zero, Fin.cons_succ] using
         ((ofFn_insertNth_perm q a (Fin.tail f)).cons (f 0)).trans (Perm.swap a (f 0) _)
+
+/-- Move the entry at `i` to the front of the list of entries of a tuple, leaving the other
+entries in their original order. -/
+theorem ofFn_perm_cons_succAbove {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (n + 1)) :
+    (ofFn f).Perm (f i :: ofFn (f ∘ i.succAbove)) := by
+  have h : i.insertNth (f i) (f ∘ i.succAbove) = f := Fin.insertNth_eq_iff.mpr ⟨rfl, rfl⟩
+  simpa only [h] using ofFn_insertNth_perm i (f i) (f ∘ i.succAbove)
+
+/-- Combine the entries `l` and `l + 1` of a list with `op`, leaving the list unchanged when it has
+no entry `l + 1`. This is the list analogue of `Fin.contractNth`. -/
+def contractNth : ℕ → (α → α → α) → List α → List α
+  | 0, op, x :: y :: L => op x y :: L
+  | l + 1, op, x :: L => x :: contractNth l op L
+  | _, _, L => L
+
+/-- Contracting at position `0` combines the first two entries. -/
+@[simp]
+theorem contractNth_zero_cons_cons (op : α → α → α) (x y : α) (L : List α) :
+    contractNth 0 op (x :: y :: L) = op x y :: L := by
+  rw [contractNth]
+
+/-- Contracting at position `l + 1` keeps the first entry and contracts the tail at `l`. -/
+@[simp]
+theorem contractNth_succ_cons (l : ℕ) (op : α → α → α) (x : α) (L : List α) :
+    contractNth (l + 1) op (x :: L) = x :: contractNth l op L := by
+  rw [contractNth]
+
+/-- Contracting the empty list gives the empty list. -/
+@[simp]
+theorem contractNth_nil (l : ℕ) (op : α → α → α) : contractNth l op [] = [] := by
+  cases l <;> simp [contractNth]
+
+/-- Contracting a list of length one leaves it unchanged. -/
+@[simp]
+theorem contractNth_singleton (l : ℕ) (op : α → α → α) (x : α) : contractNth l op [x] = [x] := by
+  cases l <;> simp [contractNth]
+
+/-- Contracting two entries of a nonempty list leaves it nonempty. -/
+theorem contractNth_cons_ne_nil (l : ℕ) (op : α → α → α) (x : α) (L : List α) :
+    contractNth l op (x :: L) ≠ [] := by
+  cases l <;> cases L <;> simp
+
+/-- Contracting at a position `l` with no entry `l + 1` leaves the list unchanged. -/
+theorem contractNth_of_length_le {l : ℕ} {L : List α} (op : α → α → α) (h : L.length ≤ l + 1) :
+    contractNth l op L = L := by
+  induction L generalizing l with
+  | nil => simp
+  | cons x L ih =>
+    cases l with
+    | zero => cases L <;> simp_all
+    | succ l => simp [ih (l := l) (by simpa using h)]
+
+/-- Contracting at a position `l` with an entry `l + 1` shortens the list by one. -/
+theorem length_contractNth_of_lt {l : ℕ} {L : List α} (op : α → α → α) (h : l + 1 < L.length) :
+    (contractNth l op L).length = L.length - 1 := by
+  induction L generalizing l with
+  | nil => simp at h
+  | cons x L ih =>
+    cases l with
+    | zero =>
+      cases L with
+      | nil => simp at h
+      | cons y L => simp
+    | succ l =>
+      simp only [contractNth_succ_cons, length_cons]
+      rw [ih (by simpa using h)]
+      simp only [length_cons] at h
+      omega
+
+/-- The list of entries of `Fin.contractNth l op a` is `List.contractNth l op` of the list of
+entries of `a`. -/
+theorem ofFn_contractNth {n : ℕ} (op : α → α → α) (a : Fin (n + 1) → α) (l : Fin n) :
+    ofFn (Fin.contractNth l.castSucc op a) = contractNth l op (ofFn a) := by
+  induction n with
+  | zero => exact l.elim0
+  | succ n ih =>
+    cases l using Fin.cases with
+    | zero =>
+      rw [ofFn_succ, ofFn_succ (f := a), ofFn_succ (f := fun i ↦ a i.succ)]
+      simp [Fin.contractNth]
+    | succ l =>
+      rw [ofFn_succ, ofFn_succ (f := a), Fin.val_succ, contractNth_succ_cons, ← ih]
+      congr 2
+      rw [← Fin.succ_castSucc]
+      exact Fin.tail_contractNth_succ _ l.castSucc a
+
+/-- Updating a tuple at `i` replaces the entry `i` of its list, keeping the first `i` entries and
+the entries after `i`. -/
+theorem ofFn_update {α : Type*} {n : ℕ} (f : Fin n → α) (i : Fin n) (a : α) :
+    ofFn (Function.update f i a) = (ofFn f).take i ++ a :: (ofFn f).drop (i + 1) := by
+  rw [ofFn_eq_map, (nodup_finRange n).map_update]
+  simp [set_eq_take_append_cons_drop, ofFn_eq_map]
+
+/-- A list `w` equals `[ω 0, …, ω (w.length - 1)]` exactly when it is a prefix of
+`[ω 0, …, ω (n - 1)]`, for any `n ≥ w.length`. -/
+theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length ≤ n) :
+    ofFn (fun k : Fin w.length ↦ ω k) = w ↔ w <+: ofFn fun k : Fin n ↦ ω k := by
+  refine ⟨fun hw ↦ prefix_iff_eq_take.2 ?_, fun h ↦ ?_⟩
+  · conv_lhs => rw [← hw]
+    exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
+  · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
 
 end List

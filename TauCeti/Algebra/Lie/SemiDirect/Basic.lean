@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.SemiDirect
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Lie.Solvable.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.Normalizer
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -68,6 +69,8 @@ product, and solvable when both factors are, because it is an extension of `L` b
   sum is internally presented by the kernel of `projr` and the range of `inr`, with
   `LieAlgebra.SemiDirectSum.exists_lieEquiv_semiDirectSum_ker_projr` the resulting
   reconstruction.
+* `LieIdeal.projection_lie` and `LieIdeal.projectionOnto_lie`: the projection onto the ideal
+  along the complementary subalgebra is a map of modules over that subalgebra.
 * Instances `Module.Finite R (K ⋊⁅ψ⁆ L)` and `IsSolvable (K ⋊⁅ψ⁆ L)`: an external semidirect
   sum of module-finite, resp. solvable, Lie algebras is module-finite, resp. solvable.
 
@@ -143,18 +146,14 @@ theorem semiDirectSumHom_apply (z : ↥S ⋊⁅(ad S).comp H.incl⁆ ↥H) :
 
 variable {S H}
 
--- `semiDirectSumHom S H` is, as a map of sets, the coproduct of the two inclusions precomposed
--- with `LieAlgebra.SemiDirectSum.toProdl`, so its injectivity and surjectivity are exactly
--- Mathlib's kernel and range computations for `LinearMap.coprod`.
 theorem semiDirectSumHom_injective (h : Disjoint S.toSubmodule H.toSubmodule) :
     Function.Injective (semiDirectSumHom S H) := by
-  have hd : Disjoint (LinearMap.range S.toSubmodule.subtype)
-      (LinearMap.range H.toSubmodule.subtype) := by
-    rwa [Submodule.range_subtype, Submodule.range_subtype]
-  have hcoprod : Function.Injective (S.toSubmodule.subtype.coprod H.toSubmodule.subtype) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range _ _ hd,
-      Submodule.ker_subtype, Submodule.ker_subtype, Submodule.prod_bot]
-  exact hcoprod.comp (LieAlgebra.SemiDirectSum.toProdl ((ad S).comp H.incl)).injective
+  intro z w hzw
+  apply (LieAlgebra.SemiDirectSum.toProdl ((ad S).comp H.incl)).injective
+  apply (S.toSubmodule.prodEquivSupOfDisjoint H.toSubmodule h).injective
+  apply Subtype.val_injective
+  simpa only [Submodule.coe_prodEquivSupOfDisjoint_apply, LieAlgebra.SemiDirectSum.toProdl_coe,
+    LieAlgebra.SemiDirectSum.toProd_apply, semiDirectSumHom_apply] using hzw
 
 theorem semiDirectSumHom_surjective (h : Codisjoint S.toSubmodule H.toSubmodule) :
     Function.Surjective (semiDirectSumHom S H) := by
@@ -250,6 +249,30 @@ theorem exists_lieEquiv_semiDirectSum (h : IsCompl S.toSubmodule H.toSubmodule) 
     ∃ ψ : ↥H →ₗ⁅R⁆ LieDerivation R S S, Nonempty (L ≃ₗ⁅R⁆ (↥S ⋊⁅ψ⁆ ↥H)) :=
   ⟨_, nonempty_lieEquiv_semiDirectSum S H h⟩
 
+variable {S H}
+
+/-- The projection of `L` onto an ideal `S` along a complementary Lie subalgebra `H` commutes with
+the adjoint action of `H`: it is a map of `H`-modules. -/
+theorem projection_lie (h : IsCompl S.toSubmodule H.toSubmodule) (y : H) (x : L) :
+    S.toSubmodule.projection H.toSubmodule h ⁅(y : L), x⁆ =
+      ⁅(y : L), S.toSubmodule.projection H.toSubmodule h x⁆ := by
+  have hS : ⁅(y : L), S.toSubmodule.projection H.toSubmodule h x⁆ ∈ S.toSubmodule :=
+    S.lie_mem (Submodule.projection_apply_mem h x)
+  have hH : ⁅(y : L), H.toSubmodule.projection S.toSubmodule h.symm x⁆ ∈ H.toSubmodule :=
+    H.lie_mem y.property (Submodule.projection_apply_mem h.symm x)
+  conv_lhs => rw [← Submodule.projection_add_projection_eq_self h x, lie_add, map_add,
+    Submodule.projection_apply_of_mem_left h hS, Submodule.projection_apply_of_mem_right h hH,
+    add_zero]
+
+/-- The projection of `L` onto an ideal `S` along a complementary Lie subalgebra `H`, as a map
+`L → S`, commutes with the actions of `H`: it is a map of `H`-modules. -/
+theorem projectionOnto_lie (h : IsCompl S.toSubmodule H.toSubmodule) (y : H) (x : L) :
+    S.toSubmodule.projectionOnto H.toSubmodule h ⁅(y : L), x⁆ =
+      (⁅y, S.toSubmodule.projectionOnto H.toSubmodule h x⁆ : S) :=
+  Subtype.ext <| by
+    simpa only [Submodule.coe_projectionOnto_apply, LieSubalgebra.coe_bracket_of_module,
+      LieSubmodule.coe_bracket] using projection_lie h y x
+
 end Internal
 
 end LieIdeal
@@ -306,6 +329,11 @@ theorem mem_range_inr {z : K ⋊⁅ψ⁆ L} : z ∈ (inr ψ).range ↔ z.left = 
   rw [LieHom.mem_range]
   exact ⟨fun ⟨y, hy⟩ => hy ▸ rfl, fun hz => ⟨z.right, by ext <;> simp [hz]⟩⟩
 
+/-- An element of the semidirect sum lies in the kernel of the projection to `L` exactly when its
+`L`-component vanishes. -/
+theorem mem_ker_projr {x : K ⋊⁅ψ⁆ L} : x ∈ (projr ψ).ker ↔ x.right = 0 := by
+  rw [LieHom.mem_ker, projr_mk]
+
 /-- An external semidirect sum carries the internal data that recognises it: the kernel of the
 projection onto the right factor is an ideal, the range of the inclusion of the right factor is a
 Lie subalgebra, and their underlying submodules are complementary. -/
@@ -317,13 +345,13 @@ theorem isCompl_ker_projr_range_inr :
       Submodule.comap (toProdl ψ : (K ⋊⁅ψ⁆ L) →ₗ[R] K × L)
         (LinearMap.range (LinearMap.inl R K L)) := by
     ext z
-    simp [LinearMap.mem_range, Prod.ext_iff, eq_comm]
+    simp [Prod.ext_iff, eq_comm]
   have hrange : (inr ψ).range.toSubmodule =
       Submodule.comap (toProdl ψ : (K ⋊⁅ψ⁆ L) →ₗ[R] K × L)
         (LinearMap.range (LinearMap.inr R K L)) := by
     ext z
     rw [LieSubalgebra.mem_toSubmodule, mem_range_inr]
-    simp [LinearMap.mem_range, eq_comm]
+    simp [eq_comm]
   rw [hker, hrange]
   exact (Submodule.orderIsoMapComap (toProdl ψ)).symm.isCompl LinearMap.isCompl_range_inl_inr
 

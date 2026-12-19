@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -29,8 +31,9 @@ For an `E`-module `A` with a compatible conjugate-linear involution `star`, such
 over `E` with conjugate transposition, the self-adjoint elements form an `F`-structure on `A`:
 
 * every scalar is `a + b t` with `a b : F` (`TauCeti.exists_algebraMap_add_algebraMap_mul_eq`),
-  so `E` is a quadratic algebra over `F` (`TauCeti.isQuadraticExtension_of_mem_skewAdjoint`)
-  with norm `N c = star c * c` (`TauCeti.algebraMap_norm_eq_star_mul_self`);
+  so `E` is a quadratic algebra over `F` (`TauCeti.isQuadraticExtension_of_mem_skewAdjoint`),
+  hence artinian (`TauCeti.isArtinianRing_of_mem_skewAdjoint`), with norm `N c = star c * c`
+  (`TauCeti.algebraMap_norm_eq_star_mul_self`);
 * multiplication by `t` identifies the skew-adjoint elements of `A` with the self-adjoint ones
   (`TauCeti.skewAdjointEquivSelfAdjoint`);
 * `c ⊗ₜ x ↦ c • x` identifies `E ⊗[F] selfAdjoint A` with `A`
@@ -144,6 +147,16 @@ theorem isQuadraticExtension_of_mem_skewAdjoint [Nontrivial E]
   exact { toFree := .of_basis B
           finrank_eq_two' := by rw [Module.finrank_eq_card_basis B, Fintype.card_fin] }
 
+/-- A quadratic algebra over a field, as in `isQuadraticExtension_of_mem_skewAdjoint`, is
+artinian. -/
+theorem isArtinianRing_of_mem_skewAdjoint [Nontrivial E]
+    (hfix : ∀ c : E, IsSelfAdjoint c → c ∈ Set.range (algebraMap F E))
+    (ht : (t : E) ∈ skewAdjoint E) : IsArtinianRing E := by
+  have := isQuadraticExtension_of_mem_skewAdjoint hfix ht
+  have : Module.Finite F E :=
+    Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two F E)
+  exact IsArtinianRing.of_finite F E
+
 /-- **The norm of a quadratic algebra with involution** is `N c = star c * c`, when `F` is the
 fixed ring of the involution and there is a skew-adjoint unit. -/
 theorem algebraMap_norm_eq_star_mul_self
@@ -154,14 +167,12 @@ theorem algebraMap_norm_eq_star_mul_self
   have := isQuadraticExtension_of_mem_skewAdjoint hfix ht
   have htt := skewAdjoint.mem_iff.mp ht
   obtain ⟨d, hd⟩ := hfix ((t : E) ^ 2) (by rw [IsSelfAdjoint, star_pow, htt, neg_sq])
-  have hF (a : F) : star (algebraMap F E a) = algebraMap F E a := by
-    simp [Algebra.algebraMap_eq_smul_one]
   have hnot : (t : E) ∉ Set.range (algebraMap F E) := by
     rintro ⟨a, ha⟩
-    exact t.ne_zero (IsSelfAdjoint.eq_zero_of_mem_skewAdjoint F (ha ▸ hF a) ht)
+    exact t.ne_zero (IsSelfAdjoint.eq_zero_of_mem_skewAdjoint F (ha ▸ star_algebraMap a) ht)
   obtain ⟨a, b, rfl⟩ := exists_algebraMap_add_algebraMap_mul_eq hfix ht c
   rw [Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul_of_sq_eq hnot hd.symm]
-  simp only [star_add, star_mul, htt, hF, map_sub, map_mul, map_pow, hd]
+  simp only [star_add, star_mul, htt, star_algebraMap, map_sub, map_mul, map_pow, hd]
   ring
 
 variable {A : Type*} [AddCommGroup A] [Module F A] [Module E A] [IsScalarTower F E A]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.LocalProperties.Submodule
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Localization.Module
 
 /-!

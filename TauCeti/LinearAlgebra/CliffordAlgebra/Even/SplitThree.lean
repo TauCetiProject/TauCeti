@@ -234,8 +234,8 @@ private theorem liftHom_comp_symm_comp_splitOddOneEvenToMatrix :
     (EvenHom.ext (LinearMap.ext₂ fun m₁ m₂ ↦ Subtype.ext ?_))
   simp only [EvenHom.compr₂_bilin, LinearMap.compr₂_apply, AlgHom.toLinearMap_apply,
     AlgHom.comp_apply, AlgHom.id_apply, splitOddOneEvenToMatrix_ι,
-    splitOddOneEvenBasis_liftHom_apply, AlgEquiv.toAlgHom_apply,
-    QuaternionAlgebra.zeroOneEquivMatrix_symm_apply]
+    splitOddOneEvenBasis_liftHom_apply, AlgEquiv.toAlgHom_apply]
+  erw [QuaternionAlgebra.zeroOneEquivMatrix_symm_apply]
   conv_rhs => rw [eq_vec R m₁, eq_vec R m₂]
   simp [splitOddOneEvenBasis, Algebra.algebraMap_eq_smul_one, ι_vecE, ι_vecF, ι_vecU, cE_mul_cE,
     cF_mul_cF, cU_mul_cU, cF_mul_cE, cU_mul_cE, cU_mul_cF]
@@ -252,7 +252,7 @@ noncomputable def splitOddOneEvenEquivMatrix :
       rw [← AlgHom.comp_assoc, splitOddOneEvenToMatrix_comp_liftHom]
       ext : 1
       simp)
-    (liftHom_comp_symm_comp_splitOddOneEvenToMatrix R)
+    (by exact liftHom_comp_symm_comp_splitOddOneEvenToMatrix R)
 
 /-- The equivalence `splitOddOneEvenEquivMatrix` sends `ι m₁ ι m₂` to the product of the
 matrices of `m₁` and `m₂`. -/

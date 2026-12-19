@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
-public import TauCeti.Analysis.Matrix.HermitianSignature.Crossing
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Crossing
 import TauCeti.Analysis.Fredholm.Spectral.Crossing
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
@@ -169,7 +169,7 @@ theorem domainCrossingForm_equivalent_crossingForm_shiftedResolventTransform (hc
           rw [sub_apply, smul_apply, inner_sub_left, real_inner_smul_left, hsymm, hAx,
             inner_zero_right, sub_zero]
       _ = ⟪A' x, ι x⟫_ℝ := by rw [h.self_apply_inverse]
-  simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, crossingForm_apply,
+  simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, crossingForm_apply,
     kerEquivKerShiftedResolventTransform_apply, comp_apply, innerSL_apply_apply, smul_apply, hRι,
     map_smul, domainCrossingForm_apply, smul_eq_mul, ← hw]
   field_simp

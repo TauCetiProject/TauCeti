@@ -57,7 +57,7 @@ theorem tensorInducedTransitivityLinearEquiv_slotSum (d : Module.End R M)
         (tensorInducedTransitivityLinearEquiv hVU s z) := by
   rw [tensorInducedTransitivityLinearEquiv_def, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, PiTensorProduct.prodEquiv_slotSum]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
     (LinearMap.congr_fun (PiTensorProduct.slotSum_comp_reindex
       (fun _ ↦ d) (quotientEquivProdOfLE' hVU (leftTransversalRep U s)
         (leftTransversalRep_mk U s)).symm) (PiTensorProduct.prodEquiv z)).symm

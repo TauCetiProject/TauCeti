@@ -102,11 +102,9 @@ theorem isArithFrobAt_int_of_absNorm_eq {p : ℕ}
   rw [hunderK, ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, hnorm] at hx
   let _ : Q.LiesOver (Ideal.span {(p : ℤ)}) :=
     Ideal.LiesOver.trans Q P (Ideal.span {(p : ℤ)})
-  -- Restricting scalars preserves the action on the top ring; expose that action so only the
-  -- two residue-cardinality expressions remain to compare.
-  change σ • x - x ^ Nat.card (ℤ ⧸ Q.under ℤ) ∈ Q
-  rw [Ideal.natCard_quotient_under_of_liesOver (n := p) Q]
-  exact hx
+  rw [MulSemiringAction.toAlgHom_apply, AlgEquiv.restrictScalars_smul_ringOfIntegers,
+    Ideal.natCard_quotient_under_of_liesOver (n := p) Q]
+  simpa only [MulSemiringAction.toAlgHom_apply] using hx
 
 /-- **A Frobenius over `(p)` is a relative Frobenius above an ideal of norm `p`.** This is the
 converse of `NumberField.isArithFrobAt_int_of_absNorm_eq`: if `P` lies above `(p)` with absolute
@@ -123,10 +121,9 @@ theorem isArithFrobAt_of_isArithFrobAt_int_of_absNorm_eq {p : ℕ}
     Ideal.LiesOver.trans Q P (Ideal.span {(p : ℤ)})
   have hunderK : Q.under (𝓞 K) = P := Ideal.LiesOver.over
   rw [hunderK, ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, hnorm]
-  -- As in the forward direction, restricting scalars does not change the action on `𝓞 L`, so the
-  -- hypothesis is the goal once its residue cardinality over `ℤ` is computed.
-  change σ • x - x ^ Nat.card (ℤ ⧸ Q.under ℤ) ∈ Q at hx
-  rwa [Ideal.natCard_quotient_under_of_liesOver (n := p) Q] at hx
+  rw [MulSemiringAction.toAlgHom_apply, AlgEquiv.restrictScalars_smul_ringOfIntegers,
+    Ideal.natCard_quotient_under_of_liesOver (n := p) Q] at hx
+  simpa only [MulSemiringAction.toAlgHom_apply] using hx
 
 end
 
@@ -179,24 +176,16 @@ theorem restrictScalars_eq_pow_inertiaDeg [Algebra.IsUnramifiedAt (𝓞 K) Q]
     have := Ideal.cardQuot_pow_inertiaDeg (R := 𝓞 K) (S := 𝓞 M)
       (Q.under (𝓞 K)) (Q.under (𝓞 M))
     simpa [Submodule.cardQuot_apply] using this.symm
-  have hrestrict (x : 𝓞 L) : (AlgEquiv.restrictScalars K τ) • x = τ • x := by
-    -- No public lemma states this for the induced actions on `𝓞 L`; it is definitional because
-    -- `AlgEquiv.restrictScalars` preserves the underlying ring equivalence.
-    rfl
-  have hrestrictQ : (AlgEquiv.restrictScalars K τ) • Q = τ • Q := by
-    rw [Ideal.pointwise_smul_def, Ideal.pointwise_smul_def]
-    apply congrArg fun f ↦ Q.map f
-    ext x
-    exact congrArg (algebraMap (𝓞 L) L) (hrestrict x)
   have hcong (x : 𝓞 L) :
       (AlgEquiv.restrictScalars K τ) • x -
         (σ ^ (Q.under (𝓞 M)).inertiaDeg (𝓞 K)) • x ∈ Q := by
     have hres : Ideal.Quotient.mk Q (τ • x) =
         Ideal.Quotient.mk Q x ^ Nat.card (𝓞 M ⧸ Q.under (𝓞 M)) := hτ.mk_apply x
-    rw [← Ideal.Quotient.eq, hrestrict, hσ.mk_pow_smul, hres, hcard]
+    rw [← Ideal.Quotient.eq, AlgEquiv.restrictScalars_smul_ringOfIntegers,
+      hσ.mk_pow_smul, hres, hcard]
   have key : Ideal.Quotient.stabilizerHom Q (Q.under (𝓞 K)) (L ≃ₐ[K] L)
       ⟨AlgEquiv.restrictScalars K τ, by
-        rw [MulAction.mem_stabilizer_iff, hrestrictQ]
+        rw [MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalars_smul_ideal]
         exact MulAction.mem_stabilizer_iff.mp hτ.mem_stabilizer⟩ =
       Ideal.Quotient.stabilizerHom Q (Q.under (𝓞 K)) (L ≃ₐ[K] L)
         ⟨σ ^ (Q.under (𝓞 M)).inertiaDeg (𝓞 K), pow_mem hσ.mem_stabilizer _⟩ := by
@@ -326,8 +315,8 @@ theorem isArithFrobAt_restrictScalars_of_inertiaDeg_eq_one
       (Q.under (𝓞 K)) (Q.under (𝓞 M))
     simpa [Submodule.cardQuot_apply, hf] using this.symm
   intro x
-  -- `AlgEquiv.restrictScalars` leaves the action on `𝓞 L` alone, so only the exponents differ.
-  exact hcard ▸ hτ x
+  rw [MulSemiringAction.toAlgHom_apply, AlgEquiv.restrictScalars_smul_ringOfIntegers, ← hcard]
+  simpa only [MulSemiringAction.toAlgHom_apply] using hτ x
 
 end
 

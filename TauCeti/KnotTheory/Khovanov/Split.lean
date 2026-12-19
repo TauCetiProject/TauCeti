@@ -73,7 +73,7 @@ theorem circleDuality_apply_circleBasis (x : CircleTensor R ι) (l : ι → Bool
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
     circleDuality, Module.Basis.equiv_apply, Module.Basis.dualBasis_apply,
     Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul]
-  simp_rw [eq_comm (a := l), he]
+  simp_rw [he]
   simp
 
 /-- On the labelling basis, the circle pairing is the tensor product of the original
@@ -85,7 +85,7 @@ theorem circleDuality_circleBasis (l k : ι → Bool) :
   rw [circleDuality_apply_circleBasis, Module.Basis.repr_self, Finsupp.single_apply]
   have hf (i : ι) :
       Coalgebra.counit (R := R) (labelBasis R (l i) * labelBasis R (k i)) =
-        if l i = !k i then 1 else 0 := by
+        if k i = !l i then 1 else 0 := by
     cases l i <;> cases k i <;> simp
   simp_rw [hf]
   simp [Finset.prod_boole, funext_iff]
@@ -98,8 +98,9 @@ theorem circleDuality_apply_eq_repr_mul (x y : CircleTensor R ι) :
   have := LinearMap.ext_basis (circleBasis R ι) (circleBasis R ι)
     (B := (circleDuality R ι).toLinearMap)
     (B' := (Algebra.lmul R (CircleTensor R ι)).toLinearMap.compr₂
-      ((Finsupp.lapply fun _ ↦ true) ∘ₗ (circleBasis R ι).repr.toLinearMap)) fun l k ↦ by
-    rw [LinearEquiv.coe_coe, circleDuality_circleBasis]
+      ((FunLike.evalLinearMap R ((ι → Bool) →₀ R) fun _ ↦ true) ∘ₗ
+        (circleBasis R ι).repr.toLinearMap)) fun l k ↦ by
+    rw [LinearEquiv.coe_toLinearMap, circleDuality_circleBasis]
     simp [tprod_mul_tprod]
   exact DFunLike.congr_fun (DFunLike.congr_fun this x) y
 
@@ -182,16 +183,17 @@ theorem fiberwiseSplit_equiv (e : σ ≃ τ) :
   refine (circleBasis R τ).ext fun l ↦ (circleBasis R σ).ext_elem fun k ↦ ?_
   rw [circleBasis_repr_fiberwiseSplit_eq_circleDuality, ← AlgHom.toLinearMap_apply,
     toLinearMap_fiberwiseMul_equiv]
-  simp only [LinearEquiv.coe_coe, reindex_circleBasis, circleDuality_apply_circleBasis,
+  simp only [LinearEquiv.coe_toLinearMap, reindex_circleBasis, circleDuality_apply_circleBasis,
     Function.comp_apply, Bool.not_not]
   simp only [Module.Basis.repr_self, Finsupp.single_apply]
-  have he : (l = fun i ↦ k (e.symm i)) ↔ l ∘ e = k := e.eq_comp_symm l k
+  have he : ((fun i ↦ k (e.symm i)) = l) ↔ k = l ∘ e :=
+    eq_comm.trans ((e.eq_comp_symm l k).trans eq_comm)
   simp only [Equiv.symm_symm, he]
 
 /-- Along a bijection the split map sends each circle tensor to its inverse reindexing. -/
 theorem fiberwiseSplit_equiv_apply (e : σ ≃ τ) (x : CircleTensor R τ) :
     fiberwiseSplit (R := R) e x = reindex R (fun _ ↦ R[ε]) e.symm x := by
-  rw [fiberwiseSplit_equiv, LinearEquiv.coe_coe]
+  rw [fiberwiseSplit_equiv, LinearEquiv.coe_toLinearMap]
 
 /-- The split map is natural in the index map: reindexing along bijections of the source and
 target carries the split along `f` to the split along `f'` when the square `eτ ∘ f = f' ∘ eσ`
@@ -209,7 +211,7 @@ theorem reindex_fiberwiseSplit {σ' τ' : Type*} [Fintype σ'] [Fintype τ'] [De
     simpa only [Equiv.symm_symm] using (fiberwiseSplit_equiv (R := R) eσ.symm).symm
   have hτ : (reindex R (fun _ ↦ R[ε]) eτ).toLinearMap = fiberwiseSplit eτ.symm := by
     simpa only [Equiv.symm_symm] using (fiberwiseSplit_equiv (R := R) eτ.symm).symm
-  rw [← LinearEquiv.coe_coe, hσ, ← LinearEquiv.coe_coe, hτ, ← LinearMap.comp_apply,
+  rw [← LinearEquiv.coe_toLinearMap, hσ, ← LinearEquiv.coe_toLinearMap, hτ, ← LinearMap.comp_apply,
     fiberwiseSplit_comp, hcomp, ← fiberwiseSplit_comp, LinearMap.comp_apply]
 
 /-- **The projection formula.** The split map along `f : σ → τ` is linear over the algebra of
@@ -298,7 +300,7 @@ theorem fiberwiseSplit_comp_fiberwiseMul_equiv_comp [Fintype υ] {τ' : Type*} [
   rw [← fiberwiseSplit_comp, ← fiberwiseMul_comp, AlgHom.comp_toLinearMap,
     toLinearMap_fiberwiseMul_equiv, fiberwiseSplit_equiv, ← reindex_symm]
   refine LinearMap.ext fun x ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- Splitting `1` into two circles gives `1 ⊗ X + X ⊗ 1`; splitting `X` gives `X ⊗ X`.
 The two output circles are indexed by `Bool`, and the input by `Unit`. -/
@@ -341,15 +343,15 @@ theorem fiberwiseSplit_circleBasis_of_eq_iff [DecidableEq σ] {f : σ → τ}
     · simp only [mem_filter, mem_univ, true_and] at ha hb
       rcases (hfeq a b).mp (ha.1.trans hb.1.symm) with hab | ⟨rfl | rfl, rfl | rfl⟩ <;> simp_all
   -- The input is `X` exactly when both outputs are, and every other circle keeps its label.
-  have hlabel : (l = fun j ↦ !decide (∃ i, f i = j ∧ (!k i) = true)) ↔
+  have hlabel : ((fun j ↦ !decide (∃ i, f i = j ∧ (!k i) = true)) = l) ↔
       (∀ i, i ≠ p → i ≠ q → l (f i) = k i) ∧ l (f p) = (k p && k q) := by
-    rw [funext_iff, hf.forall, forall_iff_forall_ne_ne_and p q, hfq, and_self]
+    rw [eq_comm, funext_iff, hf.forall, forall_iff_forall_ne_ne_and p q, hfq, and_self]
     refine and_congr (forall_congr' fun i ↦ imp_congr_right fun hip ↦ imp_congr_right fun hiq ↦ ?_)
       ?_
     · simp [hfeq, hip, hiq]
     · simp [hfeq, or_and_right, exists_or]
-  have hk (u : σ → Bool) : u = k ↔ (∀ i, i ≠ p → i ≠ q → u i = k i) ∧ u p = k p ∧ u q = k q := by
-    rw [funext_iff, forall_iff_forall_ne_ne_and p q]
+  have hk (u : σ → Bool) : k = u ↔ (∀ i, i ≠ p → i ≠ q → u i = k i) ∧ u p = k p ∧ u q = k q := by
+    rw [eq_comm, funext_iff, forall_iff_forall_ne_ne_and p q]
   have hupd (r : σ) (hr : r = p ∨ r = q) :
       (∀ i, i ≠ p → i ≠ q → Function.update (fun i ↦ l (f i)) r true i = k i) ↔
         ∀ i, i ≠ p → i ≠ q → l (f i) = k i :=
@@ -358,7 +360,7 @@ theorem fiberwiseSplit_circleBasis_of_eq_iff [DecidableEq σ] {f : σ → τ}
   rw [circleBasis_repr_fiberwiseSplit]
   simp only [hcount, Module.Basis.repr_self, Finsupp.single_apply, hlabel, hk, hupd p (.inl rfl),
     hupd q (.inr rfl), apply_ite (circleBasis R σ).repr,
-    apply_ite (fun x : (σ → Bool) →₀ R ↦ x k), map_add, Finsupp.add_apply,
+    apply_ite (fun x : (σ → Bool) →₀ R ↦ x k), map_add, add_apply,
     Function.update_self, Function.update_of_ne hpq, Function.update_of_ne hpq.symm, hfq]
   -- What remains depends only on the agreement away from `p` and `q` and on three labels.
   by_cases hagree : ∀ i, i ≠ p → i ≠ q → l (f i) = k i
@@ -420,7 +422,7 @@ theorem circlePieceDuality_apply {p : ℤ} (x : (circleQuantumGrading R ι).piec
         (circleDuality R ι).toLinearMap ∘ₗ ((circleQuantumGrading R ι).piece p).subtype from
     DFunLike.congr_fun (LinearMap.congr_fun h x) y
   refine (circlePieceBasis R ι p).ext fun l ↦ (circlePieceBasis R ι (-p)).ext fun k ↦ ?_
-  simp only [circlePieceDuality, LinearEquiv.coe_coe, Module.Basis.equiv_apply,
+  simp only [circlePieceDuality, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply,
     Module.Basis.dualBasis_apply_self, LinearMap.coe_comp, Function.comp_apply,
     Submodule.coe_subtype, LinearMap.dualMap_apply, coe_circlePieceBasis,
     circleDuality_apply_circleBasis, Module.Basis.repr_self, Finsupp.single_apply]

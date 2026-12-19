@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Localization
 public import TauCeti.LinearAlgebra.Matrix.Signature
 import TauCeti.Algebra.Lie.Symplectic.Basic
 import TauCeti.Analysis.Matrix.Exponential.Spectrum
-import TauCeti.Analysis.Matrix.HermitianSignature.Matrix
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Matrix
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Cayley
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Zero
 import TauCeti.Analysis.Matrix.SymplecticGroup.L2OpNorm

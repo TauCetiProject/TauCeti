@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.IntegrabilityGai
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.PDE.Regularity.Hessian.Freezing
-import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.Localization
+import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
@@ -120,8 +120,8 @@ private theorem exists_wkp_normalHalfSpace_value_ae_eq_indicator_mul {a : ℝ}
     rw [hx, image_eq_zero_of_notMem_tsupport fun h => hxK (htsK h), zero_mul]
   obtain ⟨v, hv⟩ := hu0 zeta hzeta hcpt (htsK.trans hKU)
   -- Its extension `W` by zero to `H` has zero boundary values on `∂H`.
-  obtain ⟨W, hW0, hW, hWD⟩ := Wkp.exists_value_ae_eq_indicator_of_inter_eq_normalHalfSpace_inter
-    hΩU hK hKU (Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq v.property (hv.trans hwv.symm)) hwK
+  obtain ⟨W, hW0, hW, hWD⟩ := Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact hΩU hK hKU
+    (Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq v.property (hv.trans hwv.symm)) hwK
   refine ⟨W, hW0, ?_, ?_, Wkp.aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hwv⟩
   · filter_upwards [hW, ae_restrict_of_ae ((ae_restrict_iff' hΩm).1 hwv)] with x h₁ h₂
     by_cases hx : x ∈ (Omega : Set (WithLp 2 (ℝ × E)))
@@ -218,7 +218,8 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_norm
       ((hzetaTop.restrict _).fun_mul huq)).restrict _).ae_eq hWv.symm
   -- The half-space integrability gain for `W`.
   obtain ⟨V, hV, -⟩ := hgain a hlam hA₀ hb.restrict (ae_of_all _ hbδ) W hW0 (hG.restrict _) hWq
-    (ae_traceCLM_add_indicator_sub_comp_eq_indicator htsK A₀
+    (ae_traceCLM_comp_eq_indicator_of_eqOn htsK
+      (fun x hx ↦ by rw [indicator_of_mem hx, add_sub_cancel])
       (ae_restrict_of_ae ((ae_restrict_iff' hΩm).1 htr)) hWD)
   -- On `Ω ∩ B(x₀, ρ) ⊆ H`, where `ζ = 1`, the value of `W` is that of `u`.
   set B : Opens (WithLp 2 (ℝ × E)) := Omega ⊓ ⟨ball x₀ ρ, isOpen_ball⟩

@@ -58,7 +58,7 @@ noncomputable def orbitRelQuotientPullbackDiffeomorph
     -- The second projection of the comparison is exactly the orbit projection.
     simpa only [comp_def, e, Homeomorph.coe_toEquiv, orbitRelQuotientPullbackHomeomorph_apply,
       Pullback.snd, orbitRelQuotientPullback_val] using hq.contMDiff
-  · apply ContMDiff.of_comp_isLocalDiffeomorph hq e.symm.continuous
+  · apply (hq.comp_contMDiff_iff e.symm.continuous).1
     simpa only [comp_def, e, mk_orbitRelQuotientPullbackHomeomorph_symm] using
       hs.isLocalDiffeomorph_chartedSpaceComap.contMDiff (I := I) (n := n)
 

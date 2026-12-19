@@ -80,7 +80,7 @@ two charts and frames. -/
 structure IsInvariantLocalRegularity (P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop) : Prop
     extends IsLocalRegularity P where
   smulLeftCLM {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x : E} {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hT : P Ω T x) : P Ω (smulLeftCLM hg T) x
+    (hT : P Ω T x) : P Ω (smulLeftCLM Ω ℂ ⊤ g T) x
   restrictCLM_iff {Ω Ω' : Opens E} (h : Ω' ≤ Ω) {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω') :
     P Ω' (restrictCLM T) x ↔ P Ω T x
   compCLMOfOpenPartialHomeomorph {e : OpenPartialHomeomorph E E} {U Ω : Opens E}
@@ -124,16 +124,8 @@ regularity `P` near every point of `Ω` outside its support: there it restricts 
 distribution on a neighbourhood. -/
 theorem IsInvariantLocalRegularity.of_notMem_dsupport (hP : IsInvariantLocalRegularity P)
     {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω) (hxT : x ∉ dsupport T) : P Ω T x := by
-  obtain ⟨U, hTU, hU, hxU⟩ := (notMem_dsupport_iff x).1 hxT
-  let Ω' : Opens E := ⟨U, hU⟩ ⊓ Ω
-  have hxΩ' : x ∈ Ω' := ⟨hxU, hx⟩
-  have h0 : (restrictCLM T : 𝓓'(Ω', ℂ)) = 0 := by
-    ext φ
-    rw [restrictCLM_apply, zero_apply]
-    refine hTU _ ?_
-    rw [TestFunction.coe_monoCLM_of_le le_rfl inf_le_right]
-    exact φ.tsupport_subset.trans inf_le_left
-  rw [← hP.restrictCLM_iff inf_le_right hxΩ', h0]
+  obtain ⟨Ω', hΩ', hxΩ', h0⟩ := exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport hx hxT
+  rw [← hP.restrictCLM_iff hΩ' hxΩ', h0]
   exact hP.zero hxΩ'
 
 end Distribution

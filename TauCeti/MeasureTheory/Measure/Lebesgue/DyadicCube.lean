@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Dyadic cubes in `ι → ℝ`
@@ -38,15 +39,23 @@ Mathlib's differentiation theorem along closed balls with moving centres.
 * `TauCeti.dyadicIndex_add_one`, `TauCeti.dyadicCube_subset_dyadicCube`,
   `TauCeti.dyadicCube_subset_or_disjoint`, `TauCeti.disjoint_dyadicCube`: the nesting of the
   dyadic levels.
+* `TauCeti.isPiSystem_dyadicCube`: the dyadic cubes form a π-system. They generate the Borel
+  σ-algebra (`TauCeti.generateFrom_shiftedDyadicCube` with the zero shift).
 * `TauCeti.closure_dyadicCube`: the closure of a dyadic cube is a closed sup-norm ball.
 * `TauCeti.ball_subset_dyadicCube`: a dyadic cube contains the open sup-norm ball of half its side
   length around its centre.
 * `TauCeti.dist_lt_of_mem_dyadicCube`: two points of a cube of level `k` are at sup distance less
   than `2ᵏ`.
+* `Bornology.IsBounded.finite_image_dyadicIndex`,
+  `TauCeti.exists_card_le_ball_subset_biUnion_dyadicCube`: a bounded set meets finitely many cubes
+  of each level, and a sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` of them.
 * `TauCeti.dyadicCube_subset_ball_two_mul`: a ball centred outside the concentric cube of three
   times the side of `Q` that meets `Q` contains `Q` once its radius is doubled.
 * `TauCeti.volume_dyadicCube`, `TauCeti.volume_dyadicCube_add_one`: a cube of level `k` has
   volume `(2ᵏ)ⁿ`, so its parent is `2ⁿ` times larger.
+* `TauCeti.map_volume_floor_div`: more generally, the cells `∏ᵢ [mᵢ r, (mᵢ + 1) r)` of side `r`
+  all have volume `rⁿ`: the map `x ↦ (⌊xᵢ / r⌋)ᵢ` carries Lebesgue measure to `rⁿ` times counting
+  measure.
 * `TauCeti.volume_closedBall_dyadicCube_le`, `TauCeti.volume_ball_dyadicCube_le`: the concentric
   cube of `c` times the side, a sup-norm ball, has at most `cⁿ` times the volume.
 * `TauCeti.exists_forall_lt_of_mul_volume_dyadicCube_lt`: in positive dimension, the dyadic cubes
@@ -108,6 +117,19 @@ theorem dyadicCube_eq_pi (k : ℤ) (m : ι → ℤ) :
   simp only [mem_dyadicCube, funext_iff, dyadicIndex_apply, Int.floor_eq_iff, mem_univ_pi, mem_Ico,
     le_div_iff₀ h2, div_lt_iff₀ h2]
 
+/-- Dyadic dilation preserves a cube's integer position and adds to its scale. -/
+theorem mem_dyadicCube_smul_iff (j k : ℤ) (m : ι → ℤ) (x : ι → ℝ) :
+    (2 : ℝ) ^ j • x ∈ dyadicCube (j + k) m ↔ x ∈ dyadicCube k m := by
+  rw [dyadicCube_eq_pi, dyadicCube_eq_pi]
+  simp only [mem_univ_pi, mem_Ico, Pi.smul_apply, smul_eq_mul,
+    zpow_add₀ (two_ne_zero : (2 : ℝ) ≠ 0)]
+  apply forall_congr'
+  intro i
+  rw [mul_left_comm (m i : ℝ) ((2 : ℝ) ^ j),
+    mul_left_comm ((m i : ℝ) + 1) ((2 : ℝ) ^ j)]
+  simp only [mul_le_mul_iff_right₀ (zpow_pos (two_pos : (0 : ℝ) < 2) j),
+    mul_lt_mul_iff_right₀ (zpow_pos (two_pos : (0 : ℝ) < 2) j)]
+
 /-- Dyadic cubes are measurable. -/
 theorem measurableSet_dyadicCube [Countable ι] (k : ℤ) (m : ι → ℤ) :
     MeasurableSet (dyadicCube k m) := by
@@ -164,6 +186,18 @@ theorem dyadicCube_subset_or_disjoint (hjk : j ≤ k) (m m' : ι → ℤ) :
   rintro ⟨x, hxj, hxk⟩
   rw [← mem_dyadicCube.1 hxk]
   exact dyadicCube_subset_dyadicCube hjk hxj
+
+/-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
+their intersection is one of them. -/
+theorem isPiSystem_dyadicCube : IsPiSystem {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} := by
+  rintro _ ⟨j, m, rfl⟩ _ ⟨k, m', rfl⟩ hne
+  rcases le_total j k with hjk | hkj
+  · rcases dyadicCube_subset_or_disjoint hjk m m' with h | h
+    · exact ⟨j, m, (inter_eq_left.2 h).symm⟩
+    · exact absurd h.inter_eq hne.ne_empty
+  · rcases dyadicCube_subset_or_disjoint hkj m' m with h | h
+    · exact ⟨k, m', (inter_eq_right.2 h).symm⟩
+    · exact absurd (inter_comm _ _ ▸ h.inter_eq) hne.ne_empty
 
 /-- **Maximal dyadic cubes.** In a family `T` of dyadic cubes, recorded by level and position, whose
 levels are bounded above, the cubes maximal for inclusion form a pairwise disjoint subfamily `T'`,
@@ -250,6 +284,48 @@ theorem dist_lt_of_mem_dyadicCube (hx : x ∈ dyadicCube k m) (hy : y ∈ dyadic
   rw [Real.dist_eq, abs_sub_lt_iff]
   constructor <;> nlinarith [hxi.1, hxi.2, hyi.1, hyi.2]
 
+omit [Fintype ι] in
+/-- A bounded set meets only finitely many dyadic cubes of each level. -/
+theorem _root_.Bornology.IsBounded.finite_image_dyadicIndex [Finite ι] {s : Set (ι → ℝ)}
+    (hs : Bornology.IsBounded s) (k : ℤ) : (dyadicIndex k '' s).Finite := by
+  have := Fintype.ofFinite ι
+  obtain ⟨R, hR⟩ := hs.subset_closedBall 0
+  refine (Set.Finite.pi (t := fun _ : ι => Icc ⌊-R / 2 ^ k⌋ ⌊R / 2 ^ k⌋)
+    fun _ => finite_Icc _ _).subset ?_
+  rintro _ ⟨x, hx, rfl⟩ i -
+  have hxi : |x i| ≤ R := by
+    simpa using (norm_le_pi_norm x i).trans (mem_closedBall_zero_iff.1 (hR hx))
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  rw [dyadicIndex_apply]
+  exact ⟨Int.floor_le_floor (div_le_div_of_nonneg_right (neg_le_of_abs_le hxi) h2.le),
+    Int.floor_le_floor (div_le_div_of_nonneg_right (le_of_abs_le hxi) h2.le)⟩
+
+/-- A sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` dyadic cubes of level `k`. -/
+theorem exists_card_le_ball_subset_biUnion_dyadicCube (x : ι → ℝ) {ρ : ℝ} {k : ℤ}
+    (h : 2 * ρ ≤ 2 ^ k) :
+    ∃ Y : Finset (ι → ℤ), Y.card ≤ 2 ^ Fintype.card ι ∧ ball x ρ ⊆ ⋃ y ∈ Y, dyadicCube k y := by
+  classical
+  set a : ι → ℤ := fun i => ⌊(x i - ρ) / 2 ^ k⌋
+  refine ⟨Finset.univ.image fun b : ι → Fin 2 => fun i => a i + b i,
+    Finset.card_image_le.trans (by simp), fun z hz => ?_⟩
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  -- in each coordinate the dyadic index of `z` is `a i` or `a i + 1`, since an open interval of
+  -- length at most `2ᵏ` meets at most two dyadic intervals of length `2ᵏ`
+  have hbd (i : ι) : a i ≤ dyadicIndex k z i ∧ dyadicIndex k z i ≤ a i + 1 := by
+    have hzi := (dist_le_pi_dist z x i).trans_lt (mem_ball.1 hz)
+    rw [Real.dist_eq, abs_sub_lt_iff] at hzi
+    rw [dyadicIndex_apply]
+    refine ⟨Int.floor_le_floor (div_le_div_of_nonneg_right (by linarith) h2.le), ?_⟩
+    rw [← Int.floor_add_one]
+    refine Int.floor_le_floor ?_
+    rw [div_add_one h2.ne', div_le_div_iff_of_pos_right h2]
+    linarith
+  refine mem_iUnion₂.2 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ
+    fun i => if dyadicIndex k z i = a i then 0 else 1), mem_dyadicCube.2 (funext fun i => ?_)⟩
+  obtain ⟨h1, h2⟩ := hbd i
+  split_ifs with hi <;> simp only [Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
+    add_zero] <;> omega
+
 /-- If `x` lies outside the open sup-norm ball of radius `3 · 2ᵏ / 2` about the centre of a
 dyadic cube `Q` of level `k`, the concentric cube of three times its side, and the ball `B(x, ρ)`
 meets `Q`, then `Q ⊆ B(x, 2 ρ)`. -/
@@ -285,6 +361,25 @@ theorem volume_dyadicCube_ne_top (k : ℤ) (m : ι → ℤ) : volume (dyadicCube
 theorem volume_dyadicCube_add_one (k : ℤ) (m m' : ι → ℤ) :
     volume (dyadicCube (k + 1) m') = 2 ^ Fintype.card ι * volume (dyadicCube k m) := by
   simp [volume_dyadicCube, zpow_add_one₀, mul_pow, ENNReal.ofReal_mul, mul_comm]
+
+/-- **The cells of side `r` all have volume `rⁿ`.** For `r > 0`, the map `x ↦ (⌊xᵢ / r⌋)ᵢ`,
+sending a point to the position of the cell `∏ᵢ [mᵢ r, (mᵢ + 1) r)` containing it, carries
+Lebesgue measure on `ι → ℝ` to `rⁿ` times counting measure on `ι → ℤ`. For `r = 2ᵏ` the map is
+`TauCeti.dyadicIndex k`. -/
+theorem map_volume_floor_div {r : ℝ} (hr : 0 < r) :
+    (volume : Measure (ι → ℝ)).map (fun x i ↦ ⌊x i / r⌋) =
+      ENNReal.ofReal (r ^ Fintype.card ι) • Measure.count := by
+  have hmeas : Measurable fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋ :=
+    .of_eval fun i ↦ Int.measurable_floor.comp (by fun_prop)
+  refine Measure.ext_of_singleton fun m ↦ ?_
+  have hpre : (fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋) ⁻¹' {m} =
+      univ.pi fun i ↦ Ico ((m i : ℝ) * r) ((m i + 1) * r) := by
+    ext x
+    simp only [mem_preimage, mem_singleton_iff, funext_iff, mem_univ_pi, mem_Ico,
+      Int.floor_eq_iff, le_div_iff₀ hr, div_lt_iff₀ hr]
+  rw [Measure.map_apply hmeas (measurableSet_singleton m), smul_apply, Measure.count_singleton,
+    smul_eq_mul, mul_one, hpre, Real.volume_pi_Ico]
+  simp [add_one_mul, ENNReal.ofReal_pow hr.le]
 
 /-- The closed sup-norm ball about the centre of a dyadic cube of level `k` whose radius is `c`
 times half the side of the cube, the concentric cube of `c` times its side, has at most `cⁿ` times

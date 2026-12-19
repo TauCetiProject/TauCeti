@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -80,7 +82,7 @@ Wirtinger derivative.
 public section
 
 open Bundle
-open scoped ContDiff Manifold TauCeti.ComplexManifold
+open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 noncomputable section
 
@@ -137,6 +139,11 @@ theorem dbarFunction_eq_zeroOnePart (σ : M → F) (x : M) :
     j.dbarFunction σ x = j.zeroOnePart (V := Bundle.Trivial M F) (mvfderiv I σ x) := by
   rw [dbarFunction]
 
+/-- `∂bar σ` at `x` depends only on the germ of `σ` at `x`. -/
+theorem _root_.Filter.EventuallyEq.dbarFunction_eq {σ₁ σ : M → F} {x : M} (h : σ₁ =ᶠ[𝓝 x] σ) :
+    j.dbarFunction σ₁ x = j.dbarFunction σ x := by
+  rw [dbarFunction_eq_zeroOnePart, dbarFunction_eq_zeroOnePart, h.mvfderiv_eq]
+
 theorem dbarFunction_apply (σ : M → F) (x : M) (v : TangentSpace I x) :
     j.dbarFunction σ x v =
       (2⁻¹ : ℝ) • (mvfderiv I σ x v + Complex.I • mvfderiv I σ x (j x v)) :=
@@ -176,6 +183,13 @@ theorem dbarFunction_eq_zero_iff_isPseudoholomorphicAt {σ : M → F} {x : M}
 @[simp]
 theorem dbarFunction_const (c : F) (x : M) : j.dbarFunction (fun _ ↦ c) x = 0 := by
   rw [dbarFunction, mvfderiv_const, zeroOnePart_zero]
+
+/-- `∂bar` of a constant function vanishes on every tangent vector. Not `@[simp]`: `simp` proves
+it from `dbarFunction_const` and `zero_apply`, but this form also rewrites applications to a vector
+of the model space that is only defeq to the tangent space. -/
+theorem dbarFunction_const_apply (c : F) (x : M) (v : TangentSpace I x) :
+    j.dbarFunction (fun _ ↦ c) x v = 0 := by
+  rw [dbarFunction_const, zero_apply]
 
 /-- `∂bar` vanishes on the zero function. -/
 @[simp]
@@ -313,22 +327,13 @@ theorem antilinearPart_dbarFunction_add_conjSMulForm
 
 /-- `∂bar` on functions is smooth: it sends `C^(n + 1)` functions to `C^n` sections of the bundle
 `Hom(TM, M × F)`. -/
-theorem contMDiffCovariantDerivativeOn_dbarFunction [FiniteDimensional ℝ E] [T2Space M]
+theorem contMDiffCovariantDerivativeOn_dbarFunction
     {n : ℕ∞ω} (hn : n ≤ ∞) :
-    ContMDiffCovariantDerivativeOn F n (V := Bundle.Trivial M F) j.dbarFunction Set.univ where
-  contMDiff {σ} hσ := by
-    have htriv : (CovariantDerivative.trivial (I := I) (M := M) F).ContMDiffCovariantDerivative n :=
-      inferInstance
-    have hd := htriv.contMDiff.contMDiff hσ
-    rw [contMDiffOn_univ] at hd
-    have hdj := hd.clm_bundle_comp (j.toEndomorphism.contMDiff.of_le hn)
-    have h := (hd.add_section (contMDiffOn_univ.1 (Manifold.contMDiffOn_hom_const_smul hn
-      Complex.I hdj.contMDiffOn))).const_smul_section (a := (2⁻¹ : ℝ))
-    refine (h.contMDiffOn (s := Set.univ)).congr fun y _ ↦ ?_
-    congr 1
-    ext v
-    simp only [dbarFunction, zeroOnePart_apply, CovariantDerivative.trivial_apply, Pi.smul_apply,
-      Pi.add_apply, smul_apply, add_apply, ContinuousLinearMap.comp_apply]
+    ContMDiffCovariantDerivativeOn F n (V := Bundle.Trivial M F) j.dbarFunction Set.univ := by
+  rw [dbarFunction_eq_zeroOnePart_trivial]
+  have htriv : (CovariantDerivative.trivial (I := I) (M := M) F).ContMDiffCovariantDerivative n :=
+    inferInstance
+  exact htriv.contMDiff.zeroOnePart j hn
 
 /-- The operator `∂ σ = (dσ)^{1,0} = dσ - ∂bar σ` on functions `σ : M → F` into a complex normed
 space: `∂ σ (v) = ½ (dσ (v) - i • dσ (j v))`
@@ -401,7 +406,7 @@ theorem isComplexLinearOperator_delFunction :
 
 /-- `∂` on functions is smooth: it sends `C^(n + 1)` functions to `C^n` sections of the bundle
 `Hom(TM, M × F)`. -/
-theorem contMDiffCovariantDerivativeOn_delFunction [FiniteDimensional ℝ E] [T2Space M]
+theorem contMDiffCovariantDerivativeOn_delFunction
     {n : ℕ∞ω} (hn : n ≤ ∞) :
     ContMDiffCovariantDerivativeOn F n (V := Bundle.Trivial M F) j.delFunction Set.univ where
   contMDiff {σ} hσ := by
@@ -486,6 +491,48 @@ theorem SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_eq_zero_iff 
     (ofComplexManifold E M).dbarFunction σ x = 0 ↔ MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F) σ x := by
   rw [dbarFunction_eq_zero_iff_isPseudoholomorphicAt _ hσ,
     isPseudoholomorphicAt_ofComplexManifold_iff]
+
+/-- **`∂bar` of a holomorphic family of complex linear maps applied to a function.** On a complex
+manifold, if `A` is a family of continuous complex linear maps `F → F'` which is holomorphic at
+`x`, then `∂bar (z ↦ A z (g z)) = A x ∘ ∂bar g` at `x` for every `g` real differentiable at `x`:
+the variation of `A` is complex linear, so it has no `(0,1)`-part. -/
+theorem SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_clm_apply {E M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace M] [ChartedSpace E M]
+    [IsManifold 𝓘(ℂ, E) ∞ M] {F F' : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [NormedAddCommGroup F'] [NormedSpace ℂ F'] {A : M → F →L[ℂ] F'} {g : M → F} {x : M}
+    (hA : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F →L[ℂ] F') A x)
+    (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g x) :
+    (ofComplexManifold E M).dbarFunction (fun z ↦ A z (g z)) x =
+      ((A x).restrictScalars ℝ).comp ((ofComplexManifold E M).dbarFunction g x) := by
+  set j := ofComplexManifold E M
+  -- Read `A` as a real differentiable family `B` of real linear maps.
+  have hAℝ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F →L[ℂ] F') A x := by
+    simpa only [modelWithCornersSelf_restrictScalars] using hA.restrictScalars ℝ
+  set B : M → F →L[ℝ] F' := fun z ↦ (A z).restrictScalars ℝ
+  have hB : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F →L[ℝ] F') B x :=
+    (ContinuousLinearMap.restrictScalarsL ℂ F F' ℝ ℝ).mdifferentiableAt.comp x hAℝ
+  -- For a fixed vector `w`, the map `z ↦ A z w` is holomorphic, so its `∂bar` vanishes.
+  have hAw (w : F) : j.dbarFunction (fun z ↦ B z w) x = 0 := by
+    have hc : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F') (fun z ↦ A z w) x :=
+      (ContinuousLinearMap.apply ℂ F' w).mdifferentiableAt.comp x hA
+    have hcℝ := hc.restrictScalars ℝ
+    rw [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at hcℝ
+    exact (dbarFunction_ofComplexManifold_eq_zero_iff hcℝ).2 hc
+  ext v
+  have h₁ := mvfderiv_clm_apply hB hg v
+  have h₂ := mvfderiv_clm_apply hB hg (j x v)
+  have h₃ := DFunLike.congr_fun (hAw (g x)) v
+  rw [dbarFunction_apply, mvfderiv_clm_apply_const hB, mvfderiv_clm_apply_const hB] at h₃
+  -- The product rule `mvfderiv_clm_apply` is stated for the real linear family `B`, which agrees
+  -- with `A` pointwise; restate the goal through `B`.
+  change j.dbarFunction (fun z ↦ B z (g z)) x v = _
+  rw [dbarFunction_apply, h₁, h₂, ContinuousLinearMap.comp_apply, dbarFunction_apply,
+    ContinuousLinearMap.coe_restrictScalars', LinearMapClass.map_smul_of_tower (A x), map_add,
+    map_smul]
+  -- The terms carrying the variation of `A` form `∂bar (z ↦ A z (g x))`, which vanishes; `h₃`
+  -- reads its value at `v` as the zero form applied to `v`, which is `0`.
+  rw [zero_apply] at h₃
+  linear_combination (norm := module) h₃
 
 /-! ### Functions on a complex normed space -/
 

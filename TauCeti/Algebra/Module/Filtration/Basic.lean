@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Order.Directed
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Graded pieces and strict maps of filtered modules
@@ -18,9 +19,12 @@ Let `F : ℤ → Submodule R M` and `G : ℤ → Submodule R N` be increasing fi
 This file records two basic notions of the theory of filtered modules, in the conventions of
 Deligne and Saito.
 
-* `TauCeti.GradedPiece F p` is the graded piece `gr^F_p M = F_p M / F_{p-1} M`, and
-  `TauCeti.GradedPiece.map u hu p` is the map `gr^F_p M → gr^G_p N` induced by a filtered linear
-  map `u`.
+* `TauCeti.GradedPiece F p` is the graded piece `gr^F_p M = F_p M / F_{p-1} M`, the subquotient
+  `Submodule.Subquotient (F p) (F (p - 1))`, and
+  `TauCeti.GradedPiece.mapOfLE u h h'` is the map `gr^F_p M → gr^G_q N` induced by a linear map
+  `u` sending `F_p M` into `G_q N` and `F_{p-1} M` into `G_{q-1} N`, with its injectivity and
+  surjectivity criteria; `TauCeti.GradedPiece.map u hu p` is its special case
+  `gr^F_p M → gr^G_p N` for a filtered linear map `u`.
 * `LinearMap.IsStrict u F G` says that a linear map `u : M → N` is *strict*:
   `u (F_p M) = u M ∩ G_p N` for every `p`. This is the image condition of Deligne
   (*Théorie de Hodge II*, §1.1.5) and Saito (*Modules de Hodge polarisables*, §1.1), used in
@@ -44,24 +48,75 @@ namespace TauCeti
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- The graded piece `gr^F_p M = F_p M / F_{p-1} M` of an increasing filtration by
-submodules. -/
+submodules, the subquotient of `F_p M` by `F_{p-1} M`. Whether a class vanishes, or two classes
+agree, is read off with `Submodule.Subquotient.mk_eq_zero_iff` and
+`Submodule.Subquotient.mk_eq_mk_iff`. -/
 abbrev GradedPiece (F : ℤ → Submodule R M) (p : ℤ) : Type _ :=
-  F p ⧸ (F (p - 1)).comap (F p).subtype
-
-/-- The class of an element of `F_p M` in `gr^F_p M` vanishes exactly when the element lies in
-`F_{p-1} M`. -/
-theorem GradedPiece.mk_eq_zero_iff {F : ℤ → Submodule R M} {p : ℤ} (x : F p) :
-    (Submodule.Quotient.mk x : GradedPiece F p) = 0 ↔ (x : M) ∈ F (p - 1) := by
-  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
+  (F p).Subquotient (F (p - 1))
 
 variable {N : Type*} [AddCommGroup N] [Module R N] {F : ℤ → Submodule R M}
   {G : ℤ → Submodule R N}
+
+section mapOfLE
+
+variable (u : M →ₗ[R] N) {p q : ℤ}
+
+/-- The map `gr^F_p M → gr^G_q N` induced by a linear map `u` sending `F_p M` into `G_q N` and
+`F_{p-1} M` into `G_{q-1} N`. -/
+noncomputable def GradedPiece.mapOfLE (h : F p ≤ (G q).comap u)
+    (h' : F (p - 1) ≤ (G (q - 1)).comap u) : GradedPiece F p →ₗ[R] GradedPiece G q :=
+  Submodule.mapQ _ _ (u.restrict fun _ hx ↦ h hx) fun _ hx ↦ h' hx
+
+variable (h : F p ≤ (G q).comap u) (h' : F (p - 1) ≤ (G (q - 1)).comap u)
+
+/-- The induced map sends the class of `x` to the class of `u x`. -/
+@[simp]
+theorem GradedPiece.mapOfLE_mk (x : F p) :
+    GradedPiece.mapOfLE u h h' (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨u x, h x.property⟩ :=
+  (rfl)
+
+/-- The induced map on graded pieces is injective exactly when every element of `F_p M` sent by
+`u` into `G_{q-1} N` already lies in `F_{p-1} M`. -/
+theorem GradedPiece.mapOfLE_injective_iff :
+    Function.Injective (GradedPiece.mapOfLE u h h') ↔ F p ⊓ (G (q - 1)).comap u ≤ F (p - 1) := by
+  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+  constructor
+  · rintro hinj x ⟨hx, hux⟩
+    have := hinj (Submodule.Quotient.mk ⟨x, hx⟩) (by
+      rw [LinearMap.mem_ker, mapOfLE_mk, Submodule.Subquotient.mk_eq_zero_iff]
+      exact hux)
+    rwa [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply] at this
+  · intro hle z hz
+    induction z using Submodule.Quotient.induction_on with | _ x
+    rw [LinearMap.mem_ker, mapOfLE_mk, Submodule.Subquotient.mk_eq_zero_iff] at hz
+    exact (Submodule.Subquotient.mk_eq_zero_iff x).2 (hle ⟨x.property, hz⟩)
+
+/-- The induced map on graded pieces is surjective exactly when `G_q N` is contained in the image
+of `F_p M` plus `G_{q-1} N`. -/
+theorem GradedPiece.mapOfLE_surjective_iff :
+    Function.Surjective (GradedPiece.mapOfLE u h h') ↔ G q ≤ (F p).map u ⊔ G (q - 1) := by
+  constructor
+  · intro hsurj y hy
+    obtain ⟨z, hz⟩ := hsurj (Submodule.Quotient.mk ⟨y, hy⟩)
+    induction z using Submodule.Quotient.induction_on with | _ x
+    rw [mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff] at hz
+    exact Submodule.mem_sup.2 ⟨u x, Submodule.mem_map_of_mem x.property, y - u x, by
+      simpa using neg_mem hz, add_sub_cancel _ _⟩
+  · intro hle z
+    induction z using Submodule.Quotient.induction_on with | _ y
+    obtain ⟨_, ⟨x, hx, rfl⟩, w, hw, hxw⟩ := Submodule.mem_sup.1 (hle y.property)
+    refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
+    rw [mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff, Subtype.coe_mk, ← hxw, sub_add_cancel_left]
+    exact neg_mem hw
+
+end mapOfLE
 
 /-- The map `gr^F_p M → gr^G_p N` induced on graded pieces by a linear map `u` sending each
 `F_p M` into `G_p N`. -/
 noncomputable def GradedPiece.map (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) :
     GradedPiece F p →ₗ[R] GradedPiece G p :=
-  Submodule.mapQ _ _ (u.restrict fun _ hx ↦ hu p hx) fun _ hx ↦ hu (p - 1) hx
+  GradedPiece.mapOfLE u (hu p) (hu (p - 1))
 
 /-- The induced map on graded pieces sends the class of an element to the class of its image. -/
 @[simp]
@@ -84,6 +139,17 @@ theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ 
     (p : ℤ) :
     GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p := by
   ext; rfl
+
+/-- A filtered endomorphism squaring to zero induces endomorphisms of the graded pieces squaring
+to zero. -/
+theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
+    (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 := by
+  refine LinearMap.ext fun q => ?_
+  induction q using Submodule.Quotient.induction_on with
+  | _ x =>
+    rw [LinearMap.comp_apply, map_mk, map_mk, LinearMap.zero_apply,
+      Submodule.Subquotient.mk_eq_zero_iff]
+    simp [← LinearMap.comp_apply, h]
 
 end TauCeti
 

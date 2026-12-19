@@ -10,6 +10,7 @@ import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.Fourier.Torus.Smooth
+import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -430,7 +431,9 @@ theorem bijective_flatLineConjWirtingerDerivₗ_of_irrational (hθ : Irrational 
     Function.Bijective (flatLineConjWirtingerDerivₗ (a * ω₁ + b * ω₂) (c * ω₁ + d * ω₂)
       (j * (a * θ₁ + b * θ₂)) (j * (c * θ₁ + d * θ₂))) :=
   bijective_flatLineConjWirtingerDerivₗ
-    (im_conj_intCast_mul_add_mul_intCast_mul_add_ne_zero hω hdet)
+    (by
+      exact_mod_cast im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero (a := a) (b := b) (c := c)
+        (d := d) hω (by exact_mod_cast hdet))
     (notMem_range_intCast_or_notMem_range_intCast_of_irrational hθ hj hdet)
 
 end TauCeti

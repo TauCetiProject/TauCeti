@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.FieldTheory.Finite.PowNeOne
 
@@ -36,6 +37,8 @@ coordinate types. Generation is reused from
   element whose square is not one.
 * `Matrix.SpecialLinearGroup.commutator_eq_top_of_four_le_natCard`: perfectness over a field with
   at least four elements.
+* `Matrix.SpecialLinearGroup.isPerfect_of_infinite`: perfectness over an infinite field, as an
+  instance.
 * `Matrix.SpecialLinearGroup.commutator_eq_top_of_three_le_card`: perfectness on at least three
   coordinates over every field.
 * `Subgroup.index_specialLinearGroup_ne_two`: absence of index-two subgroups over a field of
@@ -108,6 +111,14 @@ theorem commutator_eq_top_of_four_le_natCard (hF : 4 ≤ Nat.card F) :
     commutator (SpecialLinearGroup ι F) = ⊤ :=
   have ⟨_, ha, hasq⟩ := TauCeti.FiniteField.exists_ne_zero_pow_ne_one two_ne_zero hF
   commutator_eq_top ha hasq
+
+/-- The special linear group over an infinite field is perfect, in every finite rank: an
+infinite field has an element outside `{0, 1, -1}`. -/
+instance isPerfect_of_infinite [Infinite F] : Group.IsPerfect (SpecialLinearGroup ι F) := by
+  classical
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset F)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
+  exact ⟨commutator_eq_top ha.1 (sq_ne_one_iff.mpr ha.2)⟩
 
 /-- A transvection `xᵢⱼ(c)` is a commutator as soon as a third index `k` is available: it is
 `⁅xᵢₖ(c), xₖⱼ(1)⁆`. -/

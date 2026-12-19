@@ -471,7 +471,7 @@ private theorem fMatrix_triangle (a c d : ι) (j l : Fin (N.N a c d)) :
   classical
   rw [fMatrix, Matrix.transpose_apply, Basis.toMatrix_apply, φ.left_unitRight,
     ← φ.associatorBasis_apply hS, Basis.repr_self, Finsupp.single_apply]
-  simp
+  simp [eq_comm]
 
 variable [DecidableEq ι]
 
@@ -494,7 +494,9 @@ def fSymbols : FSymbols R N where
   Finv := φ.fInvMatrix hS
   F_mul_Finv := φ.fMatrix_mul_fInvMatrix hS
   Finv_mul_F := φ.fInvMatrix_mul_fMatrix hS
-  pentagon := φ.fMatrix_pentagon hS
+  pentagon A B C D E := by
+    rw [PreFSymbols.pentagonAt_iff]
+    exact φ.fMatrix_pentagon hS A B C D E
   triangle := φ.fMatrix_triangle hS
 
 private theorem fSymbols_F : (φ.fSymbols hS).F = φ.fMatrix hS := (rfl)

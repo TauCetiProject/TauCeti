@@ -23,8 +23,12 @@ spaces.
 
 * `TemperedDistribution.MemBesov.postcomp`: `L` maps `B^s_{p,q}(E, F)` into `B^s_{p,q}(E, G)` at the
   level of tempered distributions.
+* `TemperedDistribution.memBesov_iff_forall_postcomp_coord`: for finite-dimensional `F`, `u` lies in
+  `B^s_{p,q}(E, F)` exactly when its coordinates in a basis do.
 * `TauCeti.BesovSpace.postcomp`: the induced operator `B^s_{p,q}(E, F) →L[ℂ] B^s_{p,q}(E, G)`, of
   norm at most `‖L‖` (`TauCeti.BesovSpace.norm_postcomp_le`).
+* `TauCeti.BesovSpace.sum_postcomp_toSpanSingleton_coord`: for finite-dimensional `F`, every
+  `u ∈ B^s_{p,q}(E, F)` is the sum of its scalar coordinates in a basis times the basis vectors.
 * `TauCeti.BesovSpace.postcompEquiv`: the isomorphism `B^s_{p,q}(E, F) ≃L[ℂ] B^s_{p,q}(E, G)`
   induced by `F ≃L[ℂ] G`.
 
@@ -61,6 +65,20 @@ theorem MemBesov.postcomp {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0�
   gcongr
   exact L.norm_compLp_le (f j)
 
+/-- **Besov regularity is tested on coordinates.** For a basis `(e_j)` of a finite-dimensional `F`
+with coordinate functionals `(c_j)`, a tempered distribution `u` with values in `F` lies in
+`B^s_{p,q}(E, F)` exactly when each coordinate `ψ ↦ c_j (u ψ)` lies in `B^s_{p,q}(E, ℂ)`. -/
+theorem memBesov_iff_forall_postcomp_coord [FiniteDimensional ℂ F] {ι : Type*}
+    (b : Module.Basis ι ℂ F) {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : 𝓢'(E, F)} :
+    u.MemBesov φ s p q ↔
+      ∀ j, MemBesov φ s p q
+        (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (b.coord j).toContinuousLinearMap u) := by
+  refine ⟨fun hu j ↦ hu.postcomp _, fun h ↦ ?_⟩
+  have := FiniteDimensional.fintypeBasisIndex b
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u]
+  exact MemBesov.sum fun j _ ↦ (h j).postcomp _
+
 end TemperedDistribution
 
 namespace TauCeti.BesovSpace
@@ -74,7 +92,7 @@ variable [CompleteSpace F] [CompleteSpace G] [CompleteSpace H]
 private theorem norm_postcomp_le_aux (L : F →L[ℂ] G) (u : BesovSpace F φ s p q) :
     ‖(u.memBesov_toDistr.postcomp L).toBesovSpace‖ ≤ ‖L‖ * ‖u‖ := by
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_block
-    (F' := G) (φ' := φ) (p' := p) (s' := s) (norm_nonneg L) u
+    (F' := G) (φ' := φ) (p' := p) (s' := s) u
     (w := (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u.toDistr : 𝓢'(E, G)))
     (fun j ↦ L.compLp (u.block j))
     (fun j ↦ littlewoodPaleyBlock_postcomp_eq_compLp L (coe_block u j).symm)
@@ -147,6 +165,18 @@ theorem postcomp_comp (L₁ : G →L[ℂ] H) (L₂ : F →L[ℂ] G) :
 theorem postcomp_postcomp (L₁ : G →L[ℂ] H) (L₂ : F →L[ℂ] G) (u : BesovSpace F φ s p q) :
     postcomp φ s p q L₁ (postcomp φ s p q L₂ u) = postcomp φ s p q (L₁.comp L₂) u := by
   rw [postcomp_comp, ContinuousLinearMap.comp_apply]
+
+/-- **Expansion in a basis of the values.** For a basis `(e_j)` of a finite-dimensional `F` with
+coordinate functionals `(c_j)`, every `u ∈ B^s_{p,q}(E, F)` is the sum `∑ⱼ e_j (c_j u)` of its
+scalar coordinates `c_j u ∈ B^s_{p,q}(E, ℂ)` times the basis vectors. -/
+theorem sum_postcomp_toSpanSingleton_coord [FiniteDimensional ℂ F] {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℂ F) (u : BesovSpace F φ s p q) :
+    ∑ j, postcomp φ s p q (ContinuousLinearMap.toSpanSingleton ℂ (b j))
+      (postcomp φ s p q (b.coord j).toContinuousLinearMap u) = u := by
+  refine ext ?_
+  rw [← toDistrCLM_apply, map_sum]
+  simp only [toDistrCLM_apply, toDistr_postcomp]
+  exact PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u.toDistr
 
 variable (φ s p q) in
 /-- A continuous linear equivalence `e : F ≃L[ℂ] G` on the fiber induces an isomorphism of Besov

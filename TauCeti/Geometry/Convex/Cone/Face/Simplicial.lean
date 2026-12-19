@@ -36,7 +36,8 @@ only face is itself.
 
 * `PointedCone.mem_hull_image_iff_linearCombination`: membership in the cone hull of a subfamily
   is the existence of a nonnegative coefficient family supported on that subfamily. This is the
-  cone analogue of `Finsupp.mem_span_image_iff_linearCombination`.
+  cone analogue of `Finsupp.mem_span_image_iff_linearCombination`;
+  `PointedCone.mem_hull_image_iff_sum` restates it over a finite index type with sums.
 * `PointedCone.salient_hull_range`: the cone hull of a linearly independent family is salient.
 * `PointedCone.isFaceOf_hull_image`: a subfamily of a linearly independent family spans a face of
   the cone it generates.
@@ -76,7 +77,7 @@ theorem mem_hull_image_iff_linearCombination :
   · intro hx
     -- The nonnegative scalars are a semiring, so the span description applies verbatim to them.
     obtain ⟨c, hcA, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination _).1 hx
-    refine ⟨c.mapRange Subtype.val rfl, ?_, fun j ↦ (c j).property, ?_⟩
+    refine ⟨c.mapRange Nonneg.val Nonneg.coe_zero, ?_, fun j ↦ (c j).val_nonneg, ?_⟩
     · exact (Finsupp.mem_supported _ _).2 <| (Finset.coe_subset.2 Finsupp.support_mapRange).trans
         ((Finsupp.mem_supported _ _).1 hcA)
     · rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
@@ -87,6 +88,20 @@ theorem mem_hull_image_iff_linearCombination :
     rw [Finsupp.linearCombination_apply, Finsupp.sum]
     refine Submodule.sum_mem _ fun j hj ↦ smul_mem _ (hc0 j) ?_
     exact subset_hull ⟨j, hcA hj, rfl⟩
+
+/-- Over a finite index type, an element of the cone hull of a subfamily `v '' A` is exactly a sum
+`∑ j, c j • v j` with nonnegative coefficients vanishing outside `A`. -/
+theorem mem_hull_image_iff_sum [Fintype ι] :
+    x ∈ hull R (v '' A) ↔
+      ∃ c : ι → R, (∀ j ∉ A, c j = 0) ∧ (∀ j, 0 ≤ c j) ∧ ∑ j, c j • v j = x := by
+  rw [mem_hull_image_iff_linearCombination]
+  constructor
+  · rintro ⟨c, hcA, hc0, rfl⟩
+    refine ⟨c, (Finsupp.mem_supported' R c).1 hcA, hc0, ?_⟩
+    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+  · rintro ⟨c, hcA, hc0, rfl⟩
+    refine ⟨Finsupp.equivFunOnFinite.symm c, (Finsupp.mem_supported' R _).2 hcA, hc0, ?_⟩
+    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
 
 /-- A member of a linearly independent family lies in the cone spanned by a subfamily exactly
 when it is one of the vectors of that subfamily. -/

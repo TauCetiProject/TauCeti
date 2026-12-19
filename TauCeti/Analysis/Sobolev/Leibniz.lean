@@ -161,7 +161,7 @@ theorem HasWeakLineDerivOn.contDiffOn_smul (h : HasWeakLineDerivOn μ Ω u u' v)
   have hlineΦ : ∀ x, lineDeriv ℝ (Φ : E → ℝ) x v
       = ψ x * lineDeriv ℝ (φ : E → ℝ) x v + (Ψ : E → ℝ) x := fun x => by
     rw [hΦ, hΨ, TestFunction.lineDeriv_fun_smul_of_differentiableOn
-      (hψ.differentiableOn (by simp)) φ x v]
+      (hψ.differentiableOn (by simp)) φ le_top x v]
     simp only [smul_eq_mul]
   have hsplit : ∫ x, (φ : E → ℝ) x • (ψ x • u' x + fderiv ℝ ψ x v • u x) ∂μ
       = ∫ x, (Φ : E → ℝ) x • u' x ∂μ + ∫ x, (Ψ : E → ℝ) x • u x ∂μ := by
@@ -307,21 +307,15 @@ private theorem integral_lineDeriv_smul_lipschitzWith_smul_eq
     h.locallyIntegrableOn φ v
   have hw₂ : Integrable w₂ μ := φ.integrable_smul h.locallyIntegrableOn_deriv
   have hw₃ : Integrable w₃ μ := φ.integrable_smul h.locallyIntegrableOn
-  -- `w₁` and `w₂` vanish off the support of `φ`, so they stay integrable against continuous
-  -- factors.
-  have hw₁c : ∀ f : E → ℝ, Continuous f → Integrable (fun x => f x • w₁ x) μ := fun f hf =>
-    integrable_continuousOn_smul_of_forall_notMem_eq_zero φ.hasCompactSupport.isCompact hw₁
-      (fun x hx => by simp [w₁, lineDeriv_of_notMem_tsupport hx]) hf.continuousOn
+  -- `w₂` vanishes off the support of `φ`, so it stays integrable against continuous factors.
   have hw₂c : ∀ f : E → ℝ, Continuous f → Integrable (fun x => f x • w₂ x) μ := fun f hf =>
     integrable_continuousOn_smul_of_forall_notMem_eq_zero φ.hasCompactSupport.isCompact hw₂
       (fun x hx => by simp [w₂, image_eq_zero_of_notMem_tsupport hx]) hf.continuousOn
   -- Pass to the limit on both sides: uniform convergence for `ψₙ`, dominated convergence for
   -- `∂_v ψₙ`.
   have hlimit := tendsto_nhds_unique
-    (ContDiffBump.tendsto_integral_normed_convolution_smul hψ.uniformContinuous hρ hw₁
-      (hw₁c ψ hψ.continuous))
-    (((ContDiffBump.tendsto_integral_normed_convolution_smul hψ.uniformContinuous hρ hw₂
-      (hw₂c ψ hψ.continuous)).add
+    (ContDiffBump.tendsto_integral_normed_convolution_smul hψ.uniformContinuous hρ hw₁)
+    (((ContDiffBump.tendsto_integral_normed_convolution_smul hψ.uniformContinuous hρ hw₂).add
       (hψ.tendsto_integral_fderiv_normed_convolution_apply_smul hρ h'ρ v hw₃)).neg.congr
         fun n => (integral_lineDeriv_smul_normed_convolution_eq h hψ (ρ n) φ).symm)
   rw [← integral_add (hw₂c ψ hψ.continuous) (hψ.integrable_lineDeriv_smul hw₃)]

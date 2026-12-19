@@ -8,9 +8,12 @@ module
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.Algebra.GroupAction.Prod
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
 # Invariant measures of a scalar multiplication
@@ -24,9 +27,18 @@ passes to every set almost everywhere equal to an almost invariant one
 (`preimage_smul_ae_eq_self_of_ae_eq`); for a transitive isometric action all balls of one radius
 have the same invariant measure (`measure_ball_eq_measure_ball`), and on a finite measure space with
 measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_singleton_ne_zero`).
+Continuous scalar maps that preserve the measure also preserve its support
+(`Measure.orbit_subset_support`). If a subgroup orbit contains the support, each larger
+subgroup of symmetries acts transitively on it (`Measure.orbit_eq_support_of_support_subset_orbit`
+and `Measure.ae_orbit_eq_support_of_support_subset_orbit`).
 For a countable group, pushing forward a measure without atoms to the orbit space gives a measure
 without atoms (`nullSingletonClass_map_quotientMk`). The product of two s-finite invariant
-measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`).
+measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), the
+coordinatewise action of `G × H` on `X × Y` preserves `μ ⊗ ν` when `G` preserves `μ` and `H`
+preserves `ν` (`TauCeti.IndependentProd.measurePreserving_smul`), the diagonal action on a
+product of jointly measurable actions is jointly measurable (`Prod.instMeasurableSMul₂Diagonal`),
+and a scalar action of a countable measurable space with measurable singletons is jointly
+measurable whenever each fixed scalar acts measurably (`measurableSMul₂_of_countable`).
 
 For a monoid `G` carrying a right-invariant probability measure `μ`, such as normalized Haar
 measure on a compact group, the law `μ.map (· • x)` of the orbit map at `x` is the same for all
@@ -36,6 +48,10 @@ s-finite invariant measure `ν` equals `ν univ • μ.map (· • x)`
 (`eq_measure_univ_smul_map_smul_const`), so any invariant probability measure equals this law.
 This identifies, for instance, the uniform law on a sphere, which is invariant under rotations,
 with the law of a Haar-random rotation of a fixed unit vector.
+
+A measurable function on `X` invariant under a group `G` factors through the orbit space
+`MulAction.orbitRel.Quotient G X`, with its quotient σ-algebra, by a measurable function
+(`exists_measurable_quotient_mk_eq`).
 -/
 
 public section
@@ -131,6 +147,55 @@ instance nullSingletonClass_map_quotientMk {G α : Type*} [Group G] [MulAction G
         (measurableSet_quotient.mpr (hpre ▸ hc.measurableSet)), hpre]
       exact hc.measure_zero μ
 
+/-- A measurable function on `X` invariant under a group `H` is `F' ∘ π` for a measurable `F'` on
+the orbit space `π : X → H \ X`, the orbit space carrying the quotient σ-algebra. -/
+theorem exists_measurable_quotient_mk_eq {H X Y : Type*} [Group H] [MulAction H X]
+    [MeasurableSpace X] [MeasurableSpace Y] {F : X → Y} (hF : Measurable F)
+    (hF_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
+    ∃ F' : MulAction.orbitRel.Quotient H X → Y,
+      Measurable F' ∧ ∀ x, F' (Quotient.mk _ x) = F x := by
+  refine ⟨Quotient.lift F fun x y hxy ↦ ?_, measurable_from_quotient.2 hF, fun _ ↦ rfl⟩
+  obtain ⟨h, rfl⟩ := MulAction.orbitRel_apply.1 hxy
+  exact hF_inv h y
+
+open MulAction
+
+variable {G X : Type*} [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X}
+
+/-- Each continuous scalar map that preserves the measure also preserves its support. -/
+@[to_additive addOrbit_subset_support
+  /-- A continuous translation that preserves the measure also preserves its support. -/]
+theorem Measure.orbit_subset_support [SMul G X] [ContinuousConstSMul G X]
+    [SMulInvariantMeasure G X μ] {x : X} (hx : x ∈ μ.support) : orbit G x ⊆ μ.support := by
+  rintro _ ⟨g, rfl⟩
+  refine (Measure.mem_support_iff_forall _).2 fun s hs ↦ ?_
+  have h := (Measure.mem_support_iff_forall x).1 hx _ ((continuous_const_smul g).continuousAt hs)
+  exact h.trans_le (measure_preimage_smul_le μ g s)
+
+variable [Group G] [MulAction G X] {U L : Subgroup G} [ContinuousConstSMul L X]
+  [SMulInvariantMeasure L X μ] {x : X}
+
+/-- If one orbit contains the support, every larger subgroup of symmetries acts
+transitively on the support. -/
+@[to_additive addOrbit_eq_support_of_support_subset_addOrbit
+  /-- If one orbit contains the support, every larger additive subgroup of symmetries acts
+transitively on the support. -/]
+theorem Measure.orbit_eq_support_of_support_subset_orbit (hUL : U ≤ L)
+    (hx : μ.support ⊆ orbit U x) {y : X} (hy : y ∈ μ.support) : orbit L y = μ.support := by
+  refine Subset.antisymm (Measure.orbit_subset_support hy) ?_
+  rw [← orbit_eq_iff.mpr (hx hy)] at hx
+  exact hx.trans (orbit_subgroup_mono hUL y)
+
+/-- On a hereditarily Lindelöf space, if the support lies in a single orbit, almost every
+point has the support as its orbit under any larger subgroup of symmetries. -/
+@[to_additive ae_addOrbit_eq_support_of_support_subset_addOrbit
+  /-- On a hereditarily Lindelöf space, if the support lies in one orbit, almost every point
+has the support as its orbit under any larger additive subgroup of symmetries. -/]
+theorem Measure.ae_orbit_eq_support_of_support_subset_orbit [HereditarilyLindelofSpace X]
+    (hUL : U ≤ L) (hx : μ.support ⊆ orbit U x) : ∀ᵐ y ∂μ, orbit L y = μ.support :=
+  Filter.Eventually.mono Measure.support_mem_ae fun _ hy ↦
+    Measure.orbit_eq_support_of_support_subset_orbit hUL hx hy
+
 end Orbit
 
 section OrbitLaw
@@ -197,6 +262,36 @@ instance Measure.prod.instSMulInvariantMeasure [SFinite μ] [SFinite ν]
     ((measurePreserving_smul c μ).prod (measurePreserving_smul c ν)).measure_preimage
       hs.nullMeasurableSet⟩
 
+/-- The diagonal action on a product of spaces with jointly measurable actions is jointly
+measurable. -/
+@[to_additive _root_.Prod.instMeasurableVAdd₂Diagonal /-- The diagonal additive action on a
+product of spaces with jointly measurable additive actions is jointly measurable. -/]
+instance _root_.Prod.instMeasurableSMul₂Diagonal {M X Y : Type*} [MeasurableSpace M]
+    [MeasurableSpace X] [MeasurableSpace Y] [SMul M X] [SMul M Y] [MeasurableSMul₂ M X]
+    [MeasurableSMul₂ M Y] : MeasurableSMul₂ M (X × Y) where
+  measurable_smul :=
+    (measurable_fst.smul (measurable_fst.comp measurable_snd)).prodMk
+      (measurable_fst.smul (measurable_snd.comp measurable_snd))
+
 end Prod
+
+open scoped TauCeti.IndependentProd in
+/-- **The product action preserves the product measure.** If `G` preserves `μ` and `H` preserves
+`ν`, the coordinatewise action of `G × H` on `X × Y` preserves `μ ⊗ ν`. -/
+theorem _root_.TauCeti.IndependentProd.measurePreserving_smul {G H X Y : Type*} [SMul G X]
+    [SMul H Y] [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ]
+    [SFinite ν] (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν) (g : G × H) :
+    MeasurePreserving (g • ·) (μ.prod ν) (μ.prod ν) :=
+  (hμ g.1).prod (hν g.2)
+
+/-- A scalar action of a countable measurable space with measurable singletons is jointly
+measurable whenever each fixed scalar acts measurably. -/
+@[to_additive measurableVAdd₂_of_countable /-- An additive action of a countable measurable space
+with measurable singletons is jointly measurable whenever each fixed element acts measurably. -/]
+theorem measurableSMul₂_of_countable {M X : Type*} [MeasurableSpace M] [MeasurableSpace X]
+    [Countable M] [MeasurableSingletonClass M] [SMul M X] [MeasurableConstSMul M X] :
+    MeasurableSMul₂ M X :=
+  ⟨measurable_from_prod_countable_right fun m : M ↦ measurable_const_smul m⟩
 
 end MeasureTheory

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.Abelian.Basic
 public import TauCeti.FieldTheory.Galois.Quotient
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
 # The maximal abelian extension
@@ -36,8 +37,15 @@ separable closure of `K` in `Ω`.
   `Ω/K`.
 * `TauCeti.topologicalAbelianizationEquivMaximalAbelianExtension`: for `Ω/K` normal, the
   isomorphism of topological groups `Gal(Ω/K)^{ab} ≃ₜ* Gal(K^{ab}/K)` induced by restriction.
+* `IntermediateField.abelianizationRestrictNormal E`: restriction to an abelian Galois
+  intermediate field `E`, factored through the topological abelianization using
+  `TopologicalAbelianization.lift`.
 
 ## Main results
+
+* `IntermediateField.abelianizationRestrictNormal_mk` and
+  `IntermediateField.abelianizationRestrictNormal_comp_quotientMk`: abelianized restriction
+  recovers ordinary restriction on quotient representatives.
 
 * `TauCeti.isAbelianGalois_maximalAbelianExtension`: `K^{ab}/K` is abelian Galois.
 * `TauCeti.le_maximalAbelianExtension_iff`: an intermediate field lies in `K^{ab}` exactly when
@@ -51,6 +59,8 @@ separable closure of `K` in `Ω`.
   `K^{ab}` is the closed commutator subgroup of `Gal(Ω/K)`.
 * `TauCeti.maximalAbelianExtension_eq_fixedField_inf_separableClosure`: for `Ω/K` normal,
   `K^{ab}` is the separable part of the fixed field of that subgroup.
+* `IntermediateField.isAbelianGalois_fixedField_ker`: for `Ω/K` Galois, the fixed field of the
+  closed kernel of a homomorphism from `Gal(Ω/K)` to a commutative group is abelian Galois.
 
 ## References
 
@@ -62,6 +72,43 @@ separable closure of `K` in `Ω`.
 public section
 
 noncomputable section
+
+namespace IntermediateField
+
+variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
+
+open scoped IsMulCommutative in
+/-- Restriction to an abelian Galois intermediate field `E/K` descends to a continuous
+homomorphism from the topological abelianization of `Gal(Ω/K)`. -/
+def abelianizationRestrictNormal (E : IntermediateField K Ω) [IsAbelianGalois K E] :
+    TopologicalAbelianization Gal(Ω/K) →ₜ* Gal(E/K) :=
+  letI : T2Space Gal(E/K) := krullTopology_t2
+  TopologicalAbelianization.lift
+    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
+
+open scoped IsMulCommutative in
+/-- On the class of `σ`, abelianized restriction to `E` is ordinary Galois restriction. -/
+@[simp]
+theorem abelianizationRestrictNormal_mk (E : IntermediateField K Ω) [IsAbelianGalois K E]
+    (σ : Gal(Ω/K)) :
+    E.abelianizationRestrictNormal (σ : TopologicalAbelianization Gal(Ω/K)) =
+      AlgEquiv.restrictNormalHom E σ := by
+  let : T2Space Gal(E/K) := krullTopology_t2
+  let f : Gal(Ω/K) →ₜ* Gal(E/K) :=
+    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
+  exact TopologicalAbelianization.lift_mk f σ
+
+/-- Precomposing abelianized restriction to `E` with the quotient map recovers Galois
+restriction. -/
+@[simp]
+theorem abelianizationRestrictNormal_comp_quotientMk (E : IntermediateField K Ω)
+    [IsAbelianGalois K E] :
+    (E.abelianizationRestrictNormal : _ →* _).comp
+        (QuotientGroup.mk' (commutator Gal(Ω/K)).topologicalClosure) =
+      AlgEquiv.restrictNormalHom E :=
+  MonoidHom.ext (E.abelianizationRestrictNormal_mk)
+
+end IntermediateField
 
 namespace TauCeti
 
@@ -133,17 +180,7 @@ theorem isAbelianGalois_fixedField_inf_separableClosure :
   -- `M` is normal because the closed commutator subgroup is a normal subgroup, and abelian
   -- because restricting to it kills every commutator.
   have : Algebra.IsSeparable K M := (le_separableClosure_iff K Ω M).mp inf_le_right
-  have : Normal K M := by
-    refine normal_iff_forall_map_le'.mpr fun σ y hy ↦ ?_
-    obtain ⟨x, hx, rfl⟩ := (mem_map (S := M)).mp hy
-    obtain ⟨hxC, hxS⟩ := mem_inf.mp hx
-    refine mem_inf.mpr ⟨(mem_fixedField_iff _ _).mpr fun c hc ↦ ?_, ?_⟩
-    · -- `σ⁻¹ c σ` lies in the normal subgroup `C`, so it fixes `x`.
-      have hfix := (mem_fixedField_iff _ _).mp hxC _
-        ((inferInstance : C.Normal).conj_mem c hc σ⁻¹)
-      simpa only [inv_inv, AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply,
-        AlgEquiv.symm_symm, AlgEquiv.coe_toAlgHom] using congrArg σ hfix
-    · exact (map_mem_separableClosure_iff (σ : Ω →ₐ[K] Ω)).mpr hxS
+  have : Normal K M := normal_inf (F := K) (K := Ω) _ _
   have : IsGalois K M := ⟨⟩
   have hker : C ≤ (AlgEquiv.restrictNormalHom (F := K) (K₁ := Ω) M).ker := by
     rw [IntermediateField.restrictNormalHom_ker, fixingSubgroup_inf_separableClosure,
@@ -190,6 +227,18 @@ theorem maximalAbelianExtension_eq_fixedField_inf_separableClosure :
   refine le_antisymm (le_inf ?_ (maximalAbelianExtension_le_separableClosure K Ω))
     (le_maximalAbelianExtension _)
   rw [le_fixedField_iff_le_fixingSubgroup, fixingSubgroup_maximalAbelianExtension]
+
+/-- **The field cut out by an abelian character is abelian.** For a Galois extension `Ω/K`, not
+necessarily finite, and a homomorphism `ψ` from `Gal(Ω/K)` to a commutative group whose kernel is
+closed in the Krull topology, the fixed field of the kernel is an abelian Galois extension of `K`.
+It lies in `K^{ab}`, since the kernel contains the closed commutator subgroup. -/
+theorem _root_.IntermediateField.isAbelianGalois_fixedField_ker [Algebra.IsSeparable K Ω]
+    {A : Type*} [CommGroup A] (ψ : Gal(Ω/K) →* A) (hψ : IsClosed (ψ.ker : Set Gal(Ω/K))) :
+    IsAbelianGalois K (fixedField ψ.ker) := by
+  rw [← le_maximalAbelianExtension_iff, maximalAbelianExtension_eq_fixedField_inf_separableClosure,
+    (separableClosure.eq_top_iff K Ω).mpr inferInstance, inf_top_eq]
+  exact fixedField_antitone
+    (TopologicalAbelianization.topologicalClosure_commutator_le_ker_of_isClosed ψ hψ)
 
 variable (K Ω) in
 /-- **The Galois group of the maximal abelian extension is the topological abelianization**: for

@@ -195,7 +195,7 @@ theorem gradedCartanMap_comp_gradedFiniteProjectiveModulesLaurentK0Equiv :
     gradedCartanMap ℬ ∘ₗ (e.gradedFiniteProjectiveModulesLaurentK0Equiv σ hproj).toLinearMap =
       (e.gradedFiniteModulesLaurentK0Equiv σ hfin).toLinearMap ∘ₗ gradedCartanMap 𝒜 :=
   LaurentK0.hom_ext _ fun ⟨M, hM⟩ ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       gradedFiniteProjectiveModulesLaurentK0Equiv_of, gradedCartanMap_of hM,
       gradedFiniteModulesLaurentK0Equiv_of]
     -- `gradedCartanMap_of` is stated for `⟨X.obj, X.property⟩`, which is `X` by structure eta.
@@ -267,7 +267,7 @@ algebra isomorphism `e : A ≃ₐ[k] B`, the graded Cartan map of `A` is bijecti
 of `B` is. -/
 theorem gradedCartanMap_bijective_iff_of_algEquiv :
     Function.Bijective (gradedCartanMap 𝒜) ↔ Function.Bijective (gradedCartanMap ℬ) := by
-  have σ := restrictScalarsShiftIso.{u} e.toAlgHom (map_mem_of_algEquiv he)
+  have σ := restrictScalarsShiftIso.{u} e.toAlgHom (map_mem_of_algEquiv he) 1
   rw [← restrictScalarsEquivalenceOfAlgEquiv_functor e he] at σ
   exact ((restrictScalarsEquivalenceOfAlgEquiv e he).gradedCartanMap_bijective_iff σ
     (gradedFiniteModules_inverseImage_restrictScalars e he)

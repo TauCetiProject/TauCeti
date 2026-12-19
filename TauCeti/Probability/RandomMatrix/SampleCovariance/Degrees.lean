@@ -10,8 +10,9 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Moments.CenteredTruncation
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
 
 /-!
 # Uniform row and column norms of truncated sample covariance data
@@ -144,20 +145,16 @@ private theorem ae_eventually_abs_sum_norm_sq_centeredTruncation_sub_le
             (X := fun j : Fin (q n) ↦ x (i, j)) hn hdim.2 hε
             ((hind i).precomp (g := Fin.val) Fin.val_injective) (fun j ↦ hx (i, j)) hunit)
       calc
-        _ ≤ ∑ i : Fin (p n), P.real {ω | ε < err n i ω} := measureReal_iUnion_fintype_le _
         _ ≤ (p n : ℝ) * (2 * exp (-c * (n : ℝ) ^ (1 - 2 * a))) := by
-          simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hrow i
+          simpa using P.measureReal_iUnion_fintype_le_card_mul hrow
         _ ≤ (C * n) * (2 * (n : ℝ) ^ (-3 : ℝ)) :=
           mul_le_mul hdim.1 (mul_le_mul_of_nonneg_left hrate zero_le_two)
             (by positivity) (by positivity)
         _ = _ := by
           rw [(by norm_num : (-2 : ℝ) = 1 + -3), Real.rpow_add hn', Real.rpow_one]
           ring
-    have hb' : ∀ᶠ n in atTop, P (S n) ≤ ENNReal.ofReal (2 * C * (n : ℝ) ^ (-2 : ℝ)) :=
-      hb.mono fun n hn ↦ by simpa using ENNReal.ofReal_le_ofReal hn
     simpa [S, ε, Set.mem_iUnion, not_lt] using
-      (TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
-        hsum.tsum_ofReal_lt_top hb')
+      TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le hsum hb
   filter_upwards [ae_all_iff.2 hbc] with ω hω
   intro ε hε
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε

@@ -19,7 +19,8 @@ dimension less, injective with image the frontier of `W`; for instance the inclu
 level of a defining function.
 
 The Liouville field crosses the boundary outwards, so it is transverse along `ι`
-(`TauCeti.IsLiouvilleDomain.isTransverseAlong`), and by the flow-out theorem
+(`TauCeti.IsLiouvilleDomain.isTransverseAlong`), so the primitive restricts to a contact form
+`ι^* α` on `S` (`TauCeti.IsLiouvilleDomain.isContactForm_mpullback`), and by the flow-out theorem
 (`TauCeti.isLocalDiffeomorph_globalFlow_comp`) the map `Φ (t, s) = ψₜ (ι s)` is a local
 diffeomorphism `ℝ × S → M` (`TauCeti.IsLiouvilleDomain.isLocalDiffeomorph_flowOf_comp`). Distinct
 Liouville trajectories through the boundary are disjoint, so `Φ` is injective
@@ -40,10 +41,14 @@ boundary point it flows out of.
 
 * `TauCeti.IsLiouvilleDomain.isTransverseAlong`: the Liouville field is transverse along every
   differentiable map into the boundary.
+* `TauCeti.IsLiouvilleDomain.isContactForm_mpullback`: the primitive restricts to a contact form
+  on every immersed boundary of one dimension less.
 * `TauCeti.IsLiouvilleDomain.isLocalDiffeomorph_flowOf_comp`: the Liouville flow-out of an
   immersed boundary is a local diffeomorphism.
 * `TauCeti.IsLiouvilleDomain.isOpenEmbedding_flowOf_comp`: the flow-out of an injectively
   immersed boundary is an open embedding of `ℝ × S`.
+* `TauCeti.IsLiouvilleDomain.compactSpace_of_range_eq_frontier`: the boundary parameter space
+  is compact when the injective immersion covers the frontier.
 * `TauCeti.IsLiouvilleCompletion.bijOn_flowOf_comp`: on a completion, the flow-out maps
   `(0, ∞) × S` bijectively onto the complement of `W`.
 * `TauCeti.IsLiouvilleCompletion.cylindricalEndPartialDiffeomorph`: the Liouville flow-out of the
@@ -137,12 +142,27 @@ theorem isTransverseAlong (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interi
   -- `f ∘ ι` is constant, so `df (Z (ι s)) = df (dι w) = d(f ∘ ι) w` vanishes.
   have hfι : f ∘ ι = fun _ ↦ c := funext hιW
   have h0 : mvfderiv I f (ι s) (Z (ι s)) = 0 := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hw, ← mfderiv_comp_apply (I' := I) s
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hw, ← mfderiv_comp_apply (I' := I) s
       (((hfc _ (hιW s)).1).mdifferentiableAt (by simp)) (hι s) w,
       hfι, mfderiv_const]
     -- The zero map applied to `w`, read in the tangent space of `ℝ` at `c`.
     rfl
   exact (hfc _ (hιW s)).2.ne' h0
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **The boundary of a Liouville domain is a contact manifold.** Let `ι : S → M` be a smooth map
+with injective differentials into the boundary of the Liouville domain `W`, from a manifold of one
+dimension less. Then the restriction `ι^* α` of the primitive is a contact form on `S`. The
+Liouville field need not be complete. -/
+theorem isContactForm_mpullback [IsManifold J 2 S] (h : IsLiouvilleDomain ω α W)
+    (hι : ContMDiff J I (⊤ : ℕ∞) ι) (hιW : ∀ s, ι s ∈ frontier W)
+    (hιs : ∀ s, Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    (SmoothForm.mpullback ι hι α).IsContactForm := by
+  obtain ⟨Z, hZs, hZ, -⟩ := h.exists_liouville_outward
+  -- The Liouville field is transverse to the boundary, so `ι` is of restricted contact type.
+  exact (isRestrictedContactType_iff.2 ⟨h.mextDeriv_eq, Z, hZs, hZ,
+    h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW⟩).isContactType
+    |>.isContactForm_mpullback h.isNondegenerate hι hιs hdim
 
 variable [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
 
@@ -171,6 +191,24 @@ theorem isOpenEmbedding_flowOf_comp (h : IsLiouvilleDomain ω α W)
     Topology.IsOpenEmbedding (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) :=
   (h.isLocalDiffeomorph_flowOf_comp hZ hc hι himm hιW hdim).isLocalHomeomorph
     |>.isOpenEmbedding_of_injective (h.injective_flowOf_comp hZ hc hιinj hιW)
+
+omit [FiniteDimensional ℝ E] in
+/-- A boundaryless manifold of codimension one parametrizing the whole boundary of a Liouville
+domain by a smooth injective immersion is compact when the Liouville field is complete.
+The time-zero slice of the flow-out embeds the parameter manifold onto the compact frontier. -/
+theorem compactSpace_of_range_eq_frontier (h : IsLiouvilleDomain ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z)
+    (hι : ContMDiff J I (⊤ : ℕ∞) ι) (himm : ∀ s, Injective (mfderiv J I ι s))
+    (hιinj : Injective ι) (hιW : range ι = frontier W)
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) : CompactSpace S := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
+  have he := h.isOpenEmbedding_flowOf_comp hZ hc hι himm hιinj (hιW ▸ mem_range_self ·) hdim.symm
+  have hi : Topology.IsEmbedding ι := by
+    simpa only [Function.comp_def, flowOf_zero] using
+      he.isEmbedding.comp (isEmbedding_prodMkRight (0 : ℝ) (Y := S))
+  constructor
+  rw [hi.isCompact_iff, image_univ, hιW]
+  exact h.isCompact.closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
 
 end IsLiouvilleDomain
 

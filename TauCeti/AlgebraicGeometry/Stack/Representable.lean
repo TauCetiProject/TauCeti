@@ -33,6 +33,8 @@ stacks in groupoids (`StackInGroupoids.Hom`) are a special case.
 
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpace`: a pseudofunctor on schemes equivalent to the
   stack in setoids of an algebraic space.
+* `TauCeti.AlgebraicGeometry.isRepresentableBySpace_ofSheaf_iff`: the stack in setoids of an fppf
+  sheaf is representable by an algebraic space exactly when the sheaf is an algebraic space.
 * `TauCeti.AlgebraicGeometry.isRepresentableBySpace_iff_of_isEquivalence`: being representable by
   an algebraic space is invariant under strong transformations whose components are equivalences.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces`: morphisms representable by algebraic
@@ -41,6 +43,9 @@ stacks in groupoids (`StackInGroupoids.Hom`) are a special case.
   components are equivalences, in particular an identity, is representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.baseChange`: representability by
   algebraic spaces is stable under base change.
+
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.ofScheme`: morphisms of schemes are
+  representable by algebraic spaces, with scheme pullbacks computing their 2-fibre products.
 
 ## References
 
@@ -84,6 +89,17 @@ lemma isRepresentableBySpace_ofSheaf (F : Sheaf Scheme.fppfTopology.{u} (Type u)
   ⟨F, 𝟙 _, hF, fun _ ↦ by
     rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
     infer_instance⟩
+
+/-- The stack in setoids of an fppf sheaf `F` is representable by an algebraic space exactly when
+`F` is an algebraic space: a strong transformation between stacks in setoids of sheaves with
+equivalence components is induced by an isomorphism of sheaves. -/
+theorem isRepresentableBySpace_ofSheaf_iff (F : Sheaf Scheme.fppfTopology.{u} (Type u)) :
+    IsRepresentableBySpace (StackInGroupoids.ofSheaf F).toSchPseudofunctor ↔
+      Spaces.IsAlgebraicSpace F.obj := by
+  refine ⟨fun ⟨G, φ, hG, hφ⟩ ↦ ?_, isRepresentableBySpace_ofSheaf F⟩
+  obtain ⟨β, rfl⟩ := StackInGroupoids.exists_ofSheafMap_eq φ
+  have := StackInGroupoids.isIso_of_isEquivalence_ofSheafMap_app β
+  exact hG.of_iso ((sheafToPresheaf _ _).mapIso (asIso β))
 
 /-- The stack of a scheme is representable by an algebraic space. -/
 lemma isRepresentableBySpace_ofScheme (T : Scheme.{u}) :
@@ -158,5 +174,31 @@ lemma baseChange {X Y Y' : SchPseudofunctor.{u}} {f : X ⟶ Y}
     (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g f y)).2 (hf (y ≫ g))
 
 end IsRepresentableBySpaces
+
+section Schemes
+
+open Opposite Limits StackInGroupoids
+
+/-- A morphism of schemes induces a morphism representable by algebraic spaces. Over a
+scheme mapping to the target, the representing space is the usual scheme pullback. -/
+theorem IsRepresentableBySpaces.ofScheme {X Y : Scheme.{u}}
+    (f : (ofScheme X).toSchPseudofunctor ⟶ (ofScheme Y).toSchPseudofunctor) :
+    IsRepresentableBySpaces f := by
+  obtain ⟨f, rfl⟩ := exists_ofSheafMap_yoneda_map_eq f
+  intro T y
+  obtain ⟨t, rfl⟩ := exists_ofSheafMap_yoneda_map_eq y
+  have hp := IsPullback.of_hasPullback t f
+  have w : Scheme.fppfTopology.yoneda.map (pullback.fst t f) ≫
+      Scheme.fppfTopology.yoneda.map t = Scheme.fppfTopology.yoneda.map (pullback.snd t f) ≫
+        Scheme.fppfTopology.yoneda.map f := by
+    rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp, hp.w]
+  let e := ofSheafMapCompIsoOfEq w
+  let l := twoFiberProduct.lift.{u + 1, u} _ _ _ _ e
+  have hl (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (l.app S).toFunctor.IsEquivalence :=
+    isEquivalence_lift_ofSheafMap_yoneda_map_app hp e S.as.unop
+  exact @IsRepresentableBySpace.of_isEquivalence _ _ l hl
+    (isRepresentableBySpace_ofScheme (pullback t f))
+
+end Schemes
 
 end TauCeti.AlgebraicGeometry

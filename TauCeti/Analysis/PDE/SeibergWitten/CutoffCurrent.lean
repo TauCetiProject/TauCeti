@@ -14,8 +14,13 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.TwistedDifferential
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
@@ -23,6 +28,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.GroupWithZero.DivId
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The cutoff current of an abelian Higgs pair
@@ -33,7 +39,10 @@ Write `s = |α|²`. Away from the zeros of `α` the pair has the gauge-invariant
 
 `τ = Im (conj α ∇_a α) / s = Im (α⁻¹ dα) + b`,
 
-whose first summand is the differential of a local branch of `arg α`. The modulus is governed by
+whose first summand is the differential of a local branch of `arg α`. So `b - τ` is the connection
+form of the canonical connection of `α`, for which `α / |α|` is parallel; it is flat
+(`extDeriv_sub_covariantPhaseForm`), and `|τ| ≤ |∇_a α| / |α|`
+(`norm_covariantPhaseForm_le_norm_covariantDeriv_div`). The modulus is governed by
 the real part instead: `ds = 2 Re (conj α ∇_a α)`, so `|ds| ≤ 2 |α| |∇_a α|`
 (`fderiv_norm_sq_apply_eq_re_conj_mul_covariantDeriv`,
 `norm_fderiv_norm_sq_le_mul_norm_covariantDeriv`), while `|dα| ≤ |∇_a α| + |b| |α|`
@@ -53,7 +62,8 @@ where `χ` is a cutoff function vanishing near `0` and equal to `1` above a thre
 * `χ(s) τ` and `Θ` are smooth (`contDiff_cutoffPhaseForm`, `contDiff_cutoffCurrent`);
 * `Θ` is closed (`extDeriv_cutoffCurrent`);
 * `Θ` vanishes where `s > c`, because there `dτ = db`; hence its support lies in `{s ≤ c}`
-  (`tsupport_cutoffCurrent_subset`);
+  (`tsupport_cutoffCurrent_subset`), and it has compact support when `s > c` outside a compact
+  set (`hasCompactSupport_cutoffCurrent`);
 * `Θ` and `χ(s) τ` are invariant under gauge transformations
   `(b, α) ↦ (b - Im (u⁻¹ du), u α)` by unit-modulus functions `u`, which is how they are defined
   on a nontrivial line from local trivializations (`cutoffCurrent_sub_phaseForm_mul`);
@@ -74,7 +84,9 @@ Given an almost complex structure `J`, the cutoff phase form also has a modulus 
 
 (`cutoffPhaseForm_eq_twistedDifferential_add`). The primitive with `H(1) = 0` is
 `TauCeti.SeibergWitten.modulusPotential χ` when `χ` is continuous and vanishes near `0`
-(`hasDerivAt_modulusPotential`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
+(`hasDerivAt_modulusPotential`); it is `Cⁿ⁺¹` for a `Cⁿ` cutoff
+(`contDiff_modulusPotential_of_contDiff`), and it is `log s` above a threshold `c < 1` beyond which
+`χ = 1` (`modulusPotential_eq_log`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
 `|H(s)| ≤ |s - 1| / c` and `‖E‖ ≤ (2 / √c) ‖∂bar_a α‖` pointwise
 (`abs_modulusPotential_le`, `norm_cutoffDBarForm_le`). Since `Θ - i F_a = d(χ(s) τ)`, its pairing
 with a test form `ζ` is the pairing of `χ(s) τ = d^c_J H(s) + E` with `dζ`; after an integration
@@ -87,14 +99,20 @@ rule `∂bar_a (h α) = α ∂bar_(a - a') h + h ∂bar_(a') α` for a second co
 (`covariantDBar_mul`), so the quotient of two holomorphic sections is holomorphic for the
 difference of their connections where the denominator does not vanish
 (`covariantDBar_sub_eq_zero_of_mul`), and everywhere if the zeros of the denominator have dense
-complement (`covariantDBar_sub_eq_zero_of_dense`).
+complement (`covariantDBar_sub_eq_zero_of_dense`). The failure of `∇_a α` to intertwine `J` with
+`i` is `∇_a α ∘ J - i ∇_a α = -2 i ∂bar_a α` (`covariantDeriv_comp_sub_I_smul_eq`), so for a
+real-linear map `L` near `J`, `‖∇_a α ∘ L - i ∇_a α‖ ≤ 2 ‖∂bar_a α‖ + ‖∇_a α‖ ‖L - J‖`
+(`norm_covariantDeriv_comp_sub_I_smul_le`).
 
 On a pair of vectors the cutoff current is an explicit combination of the curvature and of the
 covariant derivative: with `s = |α|²` and `χ'` the derivative of `χ`,
 
 `Θ(v, w) = (1 - χ(s)) i F_a(v, w) + 2 χ'(s) Im (conj (∇_v α) ∇_w α)`
 
-(`cutoffCurrent_apply_pair`), at every point, including the zeros of `α`. For `χ = id`, which
+(`cutoffCurrent_apply_pair`), at every point, including the zeros of `α`. So `Θ(v, w)` is a
+continuous function of the one-jet `(α, dα, b, db)`, and pairs converging locally uniformly with
+these derivatives have cutoff currents converging locally uniformly on `(v, w)`
+(`tendstoLocallyUniformly_cutoffCurrent_apply`). For `χ = id`, which
 does not vanish near `0`, the one-form `s τ = Im (conj α ∇_a α)` is still smooth across the zeros
 of `α` (`cutoffPhaseForm_id_apply_eq_im`, `contDiff_cutoffPhaseForm_id`), with
 
@@ -280,13 +298,45 @@ theorem covariantPhaseForm_apply_eq_div (h : α x ≠ 0) (v : E) :
     covariantPhaseForm b α x (fun _ ↦ v) =
       (conj (α x) * covariantDeriv b α x v).im / normSq (α x) := by
   have hn := (normSq_pos.2 h).ne'
-  rw [covariantPhaseForm_apply, ContinuousAlternatingMap.add_apply, phaseForm_apply,
+  rw [covariantPhaseForm_apply, add_apply, phaseForm_apply,
     covariantDeriv_apply]
   simp only [smul_eq_mul, real_smul, add_re, add_im, mul_im, mul_re, conj_re, conj_im, ofReal_re,
     ofReal_im, I_re, I_im, inv_re, inv_im]
   field_simp
   rw [normSq_apply]
   ring
+
+/-- **The covariant phase form is bounded by the covariant derivative**: away from the zeros of
+`α`, `‖τ‖ ≤ ‖∇_a α‖ / |α|`, since `τ(v) = Im (conj α ∇_v α) / |α|²`. The covariant phase form is
+the difference `b - (b - τ)` of the connection form and that of the canonical connection of `α`,
+which makes `α / |α|` parallel. -/
+theorem norm_covariantPhaseForm_le_norm_covariantDeriv_div (h : α x ≠ 0) :
+    ‖covariantPhaseForm b α x‖ ≤ ‖covariantDeriv b α x‖ / ‖α x‖ := by
+  have : 0 < ‖α x‖ := norm_pos_iff.2 h
+  refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  have hv : v = fun _ ↦ v 0 := funext fun i ↦ by rw [Subsingleton.elim i 0]
+  rw [Fin.prod_univ_one, hv, covariantPhaseForm_apply_eq_div h, Real.norm_eq_abs, abs_div,
+    abs_of_pos (normSq_pos.2 h), normSq_eq_norm_sq]
+  calc |(conj (α x) * covariantDeriv b α x (v 0)).im| / ‖α x‖ ^ 2
+      ≤ ‖α x‖ * (‖covariantDeriv b α x‖ * ‖v 0‖) / ‖α x‖ ^ 2 := by
+        gcongr
+        refine (abs_im_le_norm _).trans ?_
+        rw [norm_mul, Complex.norm_conj]
+        gcongr
+        exact (covariantDeriv b α x).le_opNorm _
+    _ = ‖covariantDeriv b α x‖ / ‖α x‖ * ‖v 0‖ := by
+        field_simp
+
+/-- **The canonical connection of a section is flat away from its zeros**: the connection form
+`b - τ = -Im (α⁻¹ dα)` of the canonical connection of `α`, for which `α / |α|` is parallel, is
+closed at every point where `α` is `C²` and nonzero, whatever `b`. -/
+theorem extDeriv_sub_covariantPhaseForm (hα : ContDiffAt ℝ 2 α x) (h : α x ≠ 0) :
+    extDeriv (b - covariantPhaseForm b α) x = 0 := by
+  have hb : b - covariantPhaseForm b α = -phaseForm α := by
+    ext y : 1
+    simp only [Pi.sub_apply, covariantPhaseForm_apply, Pi.neg_apply]
+    abel
+  rw [hb, extDeriv_neg, extDeriv_phaseForm hα h, neg_zero]
 
 /-- The covariant phase form is invariant under gauge transformations
 `(b, α) ↦ (b - Im (u⁻¹ du), u α)` at points where `α` does not vanish. -/
@@ -306,7 +356,7 @@ theorem covariantDeriv_sub_phaseForm_mul (hu : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1
     covariantDeriv (b - phaseForm u) (u * α) x = u x • covariantDeriv b α x := by
   ext v
   simp only [covariantDeriv_apply, fderiv_mul hud hα, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, _root_.add_apply, _root_.smul_apply,
+    sub_apply, _root_.add_apply, _root_.smul_apply,
     smul_eq_mul, Pi.mul_apply, real_smul, ofReal_sub, fderiv_apply_eq_mul_I_mul_phaseForm hu v]
   ring
 
@@ -376,6 +426,12 @@ theorem contDiff_cutoffCurrent {m n : WithTop ℕ∞} (hα : ContDiff ℝ (n + 1
     ContDiff ℝ m (cutoffCurrent χ b α) :=
   (contDiff_extDeriv (contDiff_cutoffPhaseForm hα hb hχ hχ₀) hmn).sub (contDiff_extDeriv hb hmn)
 
+/-- The cutoff current of a `C²` section and a `C¹` connection form is continuous, for a `C¹`
+cutoff vanishing near `0`. -/
+theorem continuous_cutoffCurrent (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) : Continuous (cutoffCurrent χ b α) :=
+  (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ hχ₀ (by norm_num)).continuous
+
 /-- The cutoff current is closed. -/
 theorem extDeriv_cutoffCurrent (hα : ContDiff ℝ 3 α) (hb : ContDiff ℝ 2 b) (hχ : ContDiff ℝ 2 χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0) : extDeriv (cutoffCurrent χ b α) = 0 := by
@@ -416,6 +472,23 @@ theorem tsupport_cutoffCurrent_subset {c : ℝ} (hc : 0 ≤ c) (hα : ContDiff �
     exact hlt.not_ge hc
   exact hx (cutoffCurrent_eq_zero hα.contDiffAt h₀
     (eventuallyEq_of_mem (Ioi_mem_nhds hlt) hχ))
+
+/-- The cutoff current vanishes where `|α|² > c`, if `χ` vanishes near `0` and `χ = 1` on
+`(c, ∞)`. -/
+theorem cutoffCurrent_eq_zero_of_lt (hα : ContDiffAt ℝ 2 α x) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
+    (hχ₁ : EqOn χ 1 (Ioi c)) (hx : c < normSq (α x)) : cutoffCurrent χ b α x = 0 := by
+  refine cutoffCurrent_eq_zero hα (fun h ↦ ?_) (eventuallyEq_of_mem (Ioi_mem_nhds hx) hχ₁)
+  rw [h, normSq_zero] at hx
+  exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hx
+
+/-- **Compact support of the cutoff current.** If `χ` vanishes near `0`, `χ = 1` on `(c, ∞)` and
+`|α|² > c` outside a compact set, the cutoff current has compact support. -/
+theorem hasCompactSupport_cutoffCurrent (hα : ContDiff ℝ 2 α) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
+    (hχ₁ : EqOn χ 1 (Ioi c)) (hvac : ∀ᶠ x in cocompact E, c < normSq (α x)) :
+    HasCompactSupport (cutoffCurrent χ b α) := by
+  obtain ⟨K, hK, hKs⟩ := hasBasis_cocompact.eventually_iff.1 hvac
+  exact HasCompactSupport.intro hK fun x hx ↦
+    cutoffCurrent_eq_zero_of_lt hα.contDiffAt hχ₀ hχ₁ (hKs hx)
 
 /-! ### Gauge invariance -/
 
@@ -496,15 +569,15 @@ theorem covariantDeriv_comp {y : F} (hα : DifferentiableAt ℝ α (f y))
 
 /-- **The covariant derivative under an affine dilation.** Pulling a pair `(b, α)` back along
 `z ↦ x₀ + c • z`, which turns the connection form into `z ↦ c • b (x₀ + c • z)`, multiplies the
-covariant derivative by `c`. No differentiability is needed. -/
-theorem covariantDeriv_comp_add_smul (x₀ : E) (c : ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ)
-    (α : E → ℂ) (y : E) :
+covariant derivative by `c`. The section may take values in any complex normed space, such as a
+spinor module. No differentiability is needed. -/
+theorem covariantDeriv_comp_add_smul {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (x₀ : E) (c : ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → W) (y : E) :
     covariantDeriv (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ α (x₀ + c • z)) y =
       c • covariantDeriv b α (x₀ + c • y) := by
   ext v
-  simp only [covariantDeriv_apply, fderiv_comp_add_smul, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, Complex.real_smul, smul_eq_mul, Complex.ofReal_mul]
-  ring
+  simp only [covariantDeriv_apply, fderiv_comp_add_smul,
+    smul_apply, smul_eq_mul, smul_add, mul_smul]
 
 end Pullback
 
@@ -532,7 +605,7 @@ theorem integral_cutoffCurrent_closedBall {α : ℂ → ℂ} {b : ℂ → ℂ [�
     ((hω.comp (continuous_circleMap z₀ r)).eval
       (continuous_pi fun _ ↦ (continuous_circleMap 0 r).mul continuous_const)).intervalIntegrable
       _ _
-  simp_rw [cutoffCurrent_apply, ContinuousAlternatingMap.sub_apply]
+  simp_rw [cutoffCurrent_apply, sub_apply]
   rw [integral_sub (hint hτ) (hint hb),
     integral_extDeriv_closedBall hr fun z _ ↦ hτ.contDiffAt,
     integral_extDeriv_closedBall hr fun z _ ↦ hb.contDiffAt,
@@ -581,10 +654,10 @@ theorem cutoffCurrent_apply_pair (hα : ContDiffAt ℝ 2 α x) (hb : Differentia
     have hsplit : cutoffPhaseForm χ b α = (fun y ↦ χ (normSq (α y))) • covariantPhaseForm b α :=
       funext fun y ↦ cutoffPhaseForm_apply χ b α y
     rw [cutoffCurrent_apply, hsplit, extDeriv_function_smul hc.differentiableAt hτ, hdτ,
-      hc.fderiv, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.add_apply,
+      hc.fderiv, sub_apply, add_apply,
       alternatizeUncurryFin_apply_pair]
     have hn := (normSq_pos.2 h).ne'
-    simp only [ContinuousAlternatingMap.smul_apply, ContinuousLinearMap.smulRight_apply,
+    simp only [smul_apply, ContinuousLinearMap.smulRight_apply,
       _root_.smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, Complex.inner,
       smul_eq_mul, real_smul, nsmul_eq_mul, Nat.cast_ofNat, covariantPhaseForm_apply_eq_div h,
       covariantDeriv_apply, mul_re, mul_im, add_re, add_im, conj_re, conj_im, ofReal_re,
@@ -592,6 +665,56 @@ theorem cutoffCurrent_apply_pair (hα : ContDiffAt ℝ 2 α x) (hb : Differentia
     field_simp
     rw [normSq_apply]
     ring
+
+/-- **Convergence of cutoff currents.** If `C²` sections `α i` and differentiable connection forms
+`b i` converge locally uniformly to `α₀` and `b₀`, together with the derivatives `dα i` and the
+exterior derivatives `db i`, then their cutoff currents on a fixed pair of vectors converge
+locally uniformly, for a `C¹` cutoff vanishing near `0`. -/
+theorem tendstoLocallyUniformly_cutoffCurrent_apply {ι : Type*} {l : Filter ι}
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → E → ℂ} {b₀ : E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {α₀ : E → ℂ} (hα : ∀ i, ContDiff ℝ 2 (α i))
+    (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀) (hb₀ : ContDiff ℝ 1 b₀)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hαl : TendstoLocallyUniformly α α₀ l)
+    (hdαl : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (α i)) (fderiv ℝ α₀) l)
+    (hbl : TendstoLocallyUniformly b b₀ l)
+    (hdbl : TendstoLocallyUniformly (fun i ↦ extDeriv (b i)) (extDeriv b₀) l) (v w : E) :
+    TendstoLocallyUniformly (fun i y ↦ cutoffCurrent χ (b i) (α i) y ![v, w])
+      (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) l := by
+  -- The cutoff current on `(v, w)` as a function of the one-jet `(α, dα, b, db)`.
+  set Φ : ℂ × (E →L[ℝ] ℂ) × (E [⋀^Fin 1]→L[ℝ] ℝ) × (E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ := fun p ↦
+    -(1 - χ (normSq p.1)) * p.2.2.2 ![v, w] + 2 * deriv χ (normSq p.1) *
+      (conj (p.2.1 v + p.2.2.1 (fun _ ↦ v) • I • p.1) *
+        (p.2.1 w + p.2.2.1 (fun _ ↦ w) • I • p.1)).im
+  have hform {c : E → E [⋀^Fin 1]→L[ℝ] ℝ} {β : E → ℂ} (hβ : ContDiff ℝ 2 β)
+      (hc : Differentiable ℝ c) (y : E) :
+      cutoffCurrent χ c β y ![v, w] = Φ (β y, fderiv ℝ β y, c y, extDeriv c y) := by
+    rw [cutoffCurrent_apply_pair hβ.contDiffAt (hc y) ((hχ.differentiable one_ne_zero) _) hχ₀,
+      covariantDeriv_apply, covariantDeriv_apply]
+  have hΦc : Continuous Φ := by
+    have hχc : Continuous χ := hχ.continuous
+    fun_prop
+  have hcb₀ : Continuous (extDeriv b₀) := (contDiff_extDeriv hb₀ (r := 0) (by simp)).continuous
+  have hcont : Continuous fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
+    hΦc.comp (hα₀.continuous.prodMk ((hα₀.continuous_fderiv (by simp)).prodMk
+      (hb₀.continuous.prodMk hcb₀)))
+  have hlim : (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) =
+      fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
+    funext (hform hα₀ (hb₀.differentiable one_ne_zero))
+  rw [hlim]
+  refine tendstoLocallyUniformlyOn_univ.1
+    ((isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
+      hcont.continuousOn).2 fun x _ ↦ ?_)
+  -- The one-jets converge jointly in the index and the point.
+  refine ((hΦc.tendsto _).comp
+    (((hαl.comp_tendsto tendsto_fst).tendsto_comp hα₀.continuous.continuousAt
+        tendsto_snd).prodMk_nhds
+    (((hdαl.comp_tendsto tendsto_fst).tendsto_comp
+        (hα₀.continuous_fderiv (by simp)).continuousAt tendsto_snd).prodMk_nhds
+      (((hbl.comp_tendsto tendsto_fst).tendsto_comp hb₀.continuous.continuousAt
+          tendsto_snd).prodMk_nhds
+        ((hdbl.comp_tendsto tendsto_fst).tendsto_comp hcb₀.continuousAt tendsto_snd))))).congr
+    fun p ↦ ?_
+  exact (hform (hα p.1) (hb p.1) p.2).symm
 
 /-! ### The phase form weighted by `|α|²` -/
 
@@ -601,7 +724,7 @@ theorem cutoffPhaseForm_id_apply_eq_im (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (�
     cutoffPhaseForm id b α x (fun _ ↦ v) = (conj (α x) * covariantDeriv b α x v).im := by
   by_cases h : α x = 0
   · simp [h]
-  · rw [cutoffPhaseForm_apply, ContinuousAlternatingMap.smul_apply,
+  · rw [cutoffPhaseForm_apply, smul_apply,
       covariantPhaseForm_apply_eq_div h, id, smul_eq_mul]
     field_simp [(normSq_pos.2 h).ne']
 
@@ -614,8 +737,8 @@ private theorem cutoffPhaseForm_id_eq (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α
   ext v
   have hv : v = fun _ ↦ v 0 := funext fun i ↦ by rw [Subsingleton.elim i 0]
   rw [hv, cutoffPhaseForm_id_apply_eq_im]
-  simp only [covariantDeriv_apply, Pi.add_apply, Pi.smul_apply', ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, imOneForm_apply, _root_.smul_apply, smul_eq_mul,
+  simp only [covariantDeriv_apply, Pi.add_apply, Pi.smul_apply', add_apply,
+    smul_apply, imOneForm_apply, _root_.smul_apply, smul_eq_mul,
     Complex.real_smul, normSq_apply, mul_add, add_im, mul_im, mul_re, conj_re, conj_im, I_re, I_im,
     ofReal_re, ofReal_im]
   ring
@@ -667,12 +790,12 @@ theorem extDeriv_cutoffPhaseForm_id_apply_pair (hα : ContDiffAt ℝ 2 α x)
     simp_rw [normSq_eq_norm_sq]
     exact hα₁.hasFDerivAt.norm_sq
   rw [cutoffPhaseForm_id_eq, extDeriv_add h₁.differentiableAt (hs.differentiableAt.smul hb),
-    extDeriv_function_smul hs.differentiableAt hb, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.add_apply, extDeriv_apply_pair, h₁.fderiv, hs.fderiv,
+    extDeriv_function_smul hs.differentiableAt hb, add_apply,
+    add_apply, extDeriv_apply_pair, h₁.fderiv, hs.fderiv,
     alternatizeUncurryFin_apply_pair]
   -- The `conj α d²α` terms cancel by the symmetry of `d²α`.
   simp only [ContinuousLinearMap.comp_apply, _root_.add_apply, imOneForm_apply, _root_.smul_apply,
-    ContinuousLinearMap.smulRight_apply, ContinuousAlternatingMap.smul_apply,
+    ContinuousLinearMap.smulRight_apply, smul_apply,
     ContinuousLinearEquiv.coe_coe, conjCLE_apply, innerSL_apply_apply, Complex.inner, smul_eq_mul,
     Complex.real_smul, nsmul_eq_mul, Nat.cast_ofNat, covariantDeriv_apply, hsymm.eq v w]
   simp only [mul_re, mul_im, add_re, add_im, conj_re, conj_im, I_re, I_im, ofReal_re, ofReal_im,
@@ -700,14 +823,34 @@ theorem hasDerivAt_modulusPotential (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝
   intervalIntegral.integral_hasDerivAt_right (hcont.intervalIntegrable _ _)
     hcont.aestronglyMeasurable.stronglyMeasurableAtFilter hcont.continuousAt
 
+/-- The modulus potential of a `Cⁿ` cutoff vanishing near `0` is `Cⁿ⁺¹`, since its derivative
+`χ(s) / s` is `Cⁿ`. -/
+theorem contDiff_modulusPotential_of_contDiff {n : ℕ∞} (hχ : ContDiff ℝ n χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) : ContDiff ℝ (n + 1) (modulusPotential χ) := by
+  have hH := hasDerivAt_modulusPotential hχ.continuous hχ₀
+  -- `χ(s) / s` vanishes near `0` and is a quotient by a nonvanishing function elsewhere.
+  have hq : ContDiff ℝ n fun t ↦ χ t / t := by
+    refine contDiff_iff_contDiffAt.2 fun t ↦ ?_
+    rcases eq_or_ne t 0 with rfl | ht
+    · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+        (hχ₀.mono fun s hs ↦ by simp [hs.trans (Pi.zero_apply s)])
+    · exact hχ.contDiffAt.div contDiffAt_id ht
+  refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hH t).differentiableAt, by simp, ?_⟩
+  rwa [show deriv (modulusPotential χ) = fun t ↦ χ t / t from funext fun t ↦ (hH t).deriv]
+
 /-- The modulus potential of a continuous cutoff vanishing near `0` is `C¹`. -/
 theorem contDiff_modulusPotential (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
     ContDiff ℝ 1 (modulusPotential χ) := by
-  refine contDiff_one_iff_deriv.2
-    ⟨fun t ↦ (hasDerivAt_modulusPotential hχ hχ₀ t).differentiableAt, ?_⟩
-  rw [show deriv (modulusPotential χ) = fun t ↦ χ t / t from
-    funext fun t ↦ (hasDerivAt_modulusPotential hχ hχ₀ t).deriv]
-  exact hχ.div_id_of_eventuallyEq_zero hχ₀
+  simpa using contDiff_modulusPotential_of_contDiff (n := 0) (contDiff_zero.2 hχ) hχ₀
+
+/-- **The modulus potential above the threshold.** If `c < 1` and `χ = 1` on `(c, ∞)`, then
+`H(s) = log s` for every `s > max c 0`. -/
+theorem modulusPotential_eq_log {c s : ℝ} (hc : c < 1) (hχ : EqOn χ 1 (Ioi c)) (hs : c < s)
+    (hs₀ : 0 < s) : modulusPotential χ s = Real.log s := by
+  -- Every point between `1` and `s` lies above `c`, where `χ = 1`.
+  have h₁ (t : ℝ) (ht : t ∈ uIcc 1 s) : c < t := (lt_min hc hs).trans_le ht.1
+  rw [modulusPotential, intervalIntegral.integral_congr (g := fun t ↦ t⁻¹) fun t ht ↦ by
+    simp [hχ (h₁ t ht)], _root_.integral_inv_of_pos one_pos hs₀, div_one]
 
 /-- The modulus potential is constant near `0`, for a cutoff vanishing near `0`. -/
 theorem modulusPotential_eventuallyEq (hχ₀ : χ =ᶠ[𝓝 0] 0) :
@@ -819,6 +962,35 @@ theorem covariantDBar_eq_zero_iff (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E
   · simp only [covariantDBar_apply, h v, zero_apply]
     linear_combination covariantDeriv b α x v * I_sq / 2
 
+/-- For an almost complex structure `J`, the failure `∇_a α ∘ J - i ∇_a α` of `∇_a α` to intertwine
+`J` with `i` is `-2 i ∂bar_a α`. -/
+theorem covariantDeriv_comp_sub_I_smul_eq (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E) :
+    (covariantDeriv b α x).comp (LinearMap.toContinuousLinearMap J.toLinearMap) -
+        I • covariantDeriv b α x = (-2 * I) • covariantDBar J b α x := by
+  ext v
+  simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap', _root_.smul_apply, smul_eq_mul, covariantDBar_apply]
+  linear_combination covariantDeriv b α x (J v) * I_sq
+
+/-- **The defect of `∇_a α` for a structure near `J`.** For a continuous real-linear map `L` and an
+almost complex structure `J`,
+
+`‖∇_a α ∘ L - i ∇_a α‖ ≤ 2 ‖∂bar_a α‖ + ‖∇_a α‖ ‖L - J‖`. -/
+theorem norm_covariantDeriv_comp_sub_I_smul_le (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E)
+    (L : E →L[ℝ] E) :
+    ‖(covariantDeriv b α x).comp L - I • covariantDeriv b α x‖ ≤
+      2 * ‖covariantDBar J b α x‖ +
+        ‖covariantDeriv b α x‖ * ‖L - LinearMap.toContinuousLinearMap J.toLinearMap‖ := by
+  set Jc := LinearMap.toContinuousLinearMap J.toLinearMap
+  have h : (covariantDeriv b α x).comp L - I • covariantDeriv b α x =
+      ((covariantDeriv b α x).comp Jc - I • covariantDeriv b α x) +
+        (covariantDeriv b α x).comp (L - Jc) := by
+    rw [ContinuousLinearMap.comp_sub]
+    abel
+  rw [h, covariantDeriv_comp_sub_I_smul_eq]
+  refine (norm_add_le _ _).trans (add_le_add ?_ (ContinuousLinearMap.opNorm_comp_le _ _))
+  rw [norm_smul, norm_mul, norm_neg, Complex.norm_two, norm_I, mul_one]
+
 /-- **Naturality of `∂bar_a α`.** If the derivative of `f` at `y` intertwines a structure `J'` on
 `F` with `J`, then `∂bar_a α` of the pulled-back pair `(f^* b, α ∘ f)` at `y` is `∂bar_a α` of
 `(b, α)` at `f y` composed with the derivative of `f`. -/
@@ -853,12 +1025,21 @@ theorem norm_covariantDeriv_sub_covariantDBar_le (hJ : ∀ v, ‖J v‖ = ‖v�
         · exact ((covariantDeriv b α x).le_opNorm (J v)).trans_eq (by rw [hJ])
     _ = ‖covariantDeriv b α x‖ * ‖v‖ := by ring
 
-/-- `∂bar_a α` of a `C¹` section for a continuous connection form is continuous. -/
-theorem continuous_covariantDBar {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α)
-    (hb : Continuous b) : Continuous (covariantDBar J b α) := by
+omit J in
+/-- `∂bar_a α` of a `C¹` section for a continuous connection form, taken at each point `x` for the
+structure `J x` of a continuous family of almost complex structures, is continuous. -/
+theorem continuous_covariantDBar_of_continuous {J : E → AlmostComplexStructure E}
+    (hJ : Continuous fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap)
+    {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α) (hb : Continuous b) :
+    Continuous fun x ↦ covariantDBar (J x) b α x := by
   have h := continuous_covariantDeriv hα hb
   unfold covariantDBar
   fun_prop
+
+/-- `∂bar_a α` of a `C¹` section for a continuous connection form is continuous. -/
+theorem continuous_covariantDBar {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α)
+    (hb : Continuous b) : Continuous (covariantDBar J b α) :=
+  continuous_covariantDBar_of_continuous (J := fun _ ↦ J) continuous_const hα hb
 
 /-- The correction one-form `E = 2 χ(|α|²) Re (α⁻¹ ∂bar_a α) ∘ J`. -/
 def cutoffDBarForm (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E) :
@@ -904,9 +1085,9 @@ theorem cutoffPhaseForm_eq_twistedDifferential_add {H : ℝ → ℝ}
   rw [hc]
   ext v
   obtain ⟨w, rfl⟩ : ∃ w, v = fun _ ↦ w := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
-  simp only [ContinuousAlternatingMap.add_apply, J.twistedDifferential_apply, cutoffDBarForm_apply,
+  simp only [add_apply, J.twistedDifferential_apply, cutoffDBarForm_apply,
     hd.fderiv, covariantDBar_apply, J.apply_apply, map_neg, cutoffPhaseForm_apply,
-    ContinuousAlternatingMap.smul_apply, covariantPhaseForm_apply, phaseForm_apply,
+    smul_apply, covariantPhaseForm_apply, phaseForm_apply,
     _root_.smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, Complex.inner,
     covariantDeriv_apply, smul_eq_mul, real_smul, nsmul_eq_mul, Nat.cast_ofNat]
   by_cases h : α x = 0
@@ -947,7 +1128,7 @@ theorem covariantDBar_mul {h : E → ℂ} (b' : E → E [⋀^Fin 1]→L[ℝ] ℝ
   ext v
   simp only [covariantDBar_apply, covariantDeriv_apply, fderiv_mul hh hα, Pi.mul_apply,
     _root_.add_apply, _root_.smul_apply, smul_eq_mul, real_smul, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, ofReal_sub]
+    sub_apply, ofReal_sub]
   ring
 
 /-- **The quotient of two holomorphic sections is holomorphic.** If `∂bar_a (h α') = 0`,

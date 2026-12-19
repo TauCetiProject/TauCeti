@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.Interior
 public import TauCeti.Topology.Constructions.DoubleAlong.Disc
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The closed unit disc as a Riemann surface with boundary
@@ -28,6 +30,8 @@ The manifold interior is the open unit disc, and the manifold boundary is the un
 the boundary along which `TauCeti.DoubleAlong` doubles the disc to the Riemann sphere. The
 inclusion of the closed disc into `ℂ` is smooth up to the boundary, and the inclusion of the
 interior into `ℂ` is analytic for the complex structure induced on the interior.
+The interior is biholomorphic to the open unit disc `unitBallOpens ℂ` by the identity on complex
+coordinates.
 
 Mathlib's `closedBall (0 : ℂ) 1` already carries the half-space atlas
 `TauCeti.instChartedSpaceClosedBallComplex` modelled on `EuclideanHalfSpace 2`. The Cayley atlas
@@ -50,6 +54,8 @@ structures on separate types.
   to the boundary.
 * `Complex.UnitClosedDisc.contMDiff_coe_borderedInterior`: the inclusion of the interior into
   `ℂ` is analytic for the induced complex structure.
+* `Complex.UnitClosedDisc.borderedInteriorDiffeomorphUnitBall`: the biholomorphism of the
+  interior with the open unit disc.
 
 ## References
 
@@ -191,6 +197,16 @@ def chartCenter (z : 𝕔𝔻) : ℂ :=
 theorem chartCenter_def (z : 𝕔𝔻) : chartCenter z = if 0 ≤ (z : ℂ).re then 1 else -1 :=
   (rfl)
 
+/-- The preferred chart at the centre of the disc is centred at `1`. -/
+@[simp]
+theorem chartCenter_zero : chartCenter 0 = 1 := by
+  simp [chartCenter_def]
+
+/-- The preferred chart at the boundary point `-1` is centred at `-1`. -/
+@[simp]
+theorem chartCenter_neg_one : chartCenter (-1) = -1 := by
+  simp [chartCenter_def, coe_neg]
+
 /-- The center of the preferred chart lies on the unit circle. -/
 @[simp]
 theorem norm_chartCenter (z : 𝕔𝔻) : ‖chartCenter z‖ = 1 := by
@@ -287,6 +303,18 @@ theorem notMem_borderedInterior_iff {z : 𝕔𝔻} : z ∉ borderedInterior 𝕔
   rw [mem_borderedInterior_iff, not_lt]
   exact ⟨fun h ↦ le_antisymm z.norm_le_one h, fun h ↦ h.ge⟩
 
+/-- The centre of the closed unit disc lies in its interior. -/
+theorem zero_mem_borderedInterior : (0 : 𝕔𝔻) ∈ borderedInterior 𝕔𝔻 := by
+  simp
+
+/-- The point `-1` of the closed unit disc lies on its boundary. -/
+theorem neg_one_notMem_borderedInterior : (-1 : 𝕔𝔻) ∉ borderedInterior 𝕔𝔻 :=
+  notMem_borderedInterior_iff.2 (by simp [coe_neg])
+
+/-- The centre and the boundary point `-1` of the closed unit disc are distinct. -/
+theorem zero_ne_neg_one : (0 : 𝕔𝔻) ≠ -1 := fun h ↦
+  neg_one_notMem_borderedInterior (h ▸ zero_mem_borderedInterior)
+
 /-- The complement of the interior of the closed unit disc is the unit circle. -/
 theorem compl_borderedInterior :
     (borderedInterior 𝕔𝔻 : Set 𝕔𝔻)ᶜ = {z : 𝕔𝔻 | ‖(z : ℂ)‖ = 1} := by
@@ -337,5 +365,64 @@ theorem contMDiff_coe_borderedInterior {n : ℕ∞ω} :
     rw [coe_closedUpperHalfPlaneModel_symm_of_im_nonneg hv.2.le]
   exact (contDiffAt_mul_I_sub_div_add_I _
     (add_I_ne_zero_of_im_nonneg hw.2.le)).congr_of_eventuallyEq hev
+
+local notation "U" => unitBallOpens ℂ
+local notation "IntD" => borderedInterior 𝕔𝔻
+
+private def interiorHomeomorph : IntD ≃ₜ U where
+  toFun x := ⟨(x.val : ℂ), mem_unitBallOpens.2 (mem_borderedInterior_iff.1 x.property)⟩
+  invFun z := ⟨mk (z : ℂ) (mem_unitBallOpens.1 z.property).le,
+    mem_borderedInterior_iff.2 (mem_unitBallOpens.1 z.property)⟩
+  left_inv x := Subtype.ext (Complex.UnitClosedDisc.coe_injective rfl)
+  right_inv z := Subtype.ext rfl
+  continuous_toFun := (continuous_coe.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := by
+    have h : Continuous (fun z : U ↦ mk (z : ℂ) (mem_unitBallOpens.1 z.property).le) := by
+      apply isEmbedding_coe.isInducing.continuous_iff.2
+      have hcoe : (UnitClosedDisc.coe ∘
+          (fun z : U ↦ mk (z : ℂ) (mem_unitBallOpens.1 z.property).le)) = Subtype.val :=
+        funext fun z ↦ coe_mk _ _
+      exact hcoe.symm ▸ continuous_subtypeVal
+    exact h.subtype_mk _
+
+private theorem coe_interiorHomeomorph_symm (z : U) :
+    ((interiorHomeomorph.symm z).val : ℂ) = (z : ℂ) :=
+  coe_mk _ (mem_unitBallOpens.1 z.property).le
+
+private theorem extChartAt_comp_interiorHomeomorph_symm (x : IntD) (z : U) :
+    extChartAt 𝓘(ℂ) x (interiorHomeomorph.symm z) =
+      I * (chartCenter x.val - z.val) / (chartCenter x.val + z.val) := by
+  rw [extChartAt_coe, Function.comp_apply, modelWithCornersSelf_coe, id_eq,
+    chartAt_borderedInterior_apply, chartAt_eq, coe_cayleyChart_apply, coe_interiorHomeomorph_symm]
+
+/-- The ordinary open unit disc is biholomorphic to the interior of the bordered unit disc,
+by the identity on the underlying complex coordinates. -/
+def borderedInteriorDiffeomorphUnitBall : IntD ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ U where
+  toEquiv := interiorHomeomorph.toEquiv
+  contMDiff_toFun :=
+    (TauCeti.ContMDiff.subtypeVal_comp_iff (n := ω) U interiorHomeomorph.toEquiv).1
+      (contMDiff_coe_borderedInterior (n := ω))
+  contMDiff_invFun z := by
+    let x : IntD := interiorHomeomorph.symm z
+    refine contMDiffAt_iff_target.2 ⟨interiorHomeomorph.symm.continuous.continuousAt, ?_⟩
+    have hz : chartCenter x.val + (z : ℂ) ≠ 0 := by
+      intro h
+      have h' := congrArg norm (eq_neg_of_add_eq_zero_right h)
+      rw [norm_neg, norm_chartCenter] at h'
+      exact (mem_unitBallOpens.1 z.property).ne h'
+    have h := contDiffAt_I_mul_sub_div_add (n := ω) (chartCenter x.val) hz
+    have ha := (contMDiffAt_iff_contDiffAt.2 h).comp z contMDiff_subtypeVal.contMDiffAt
+    exact ha.congr_of_eventuallyEq
+      (Eventually.of_forall (extChartAt_comp_interiorHomeomorph_symm x))
+
+@[simp]
+theorem coe_borderedInteriorDiffeomorphUnitBall (x : IntD) :
+    (borderedInteriorDiffeomorphUnitBall x : ℂ) = (x.val : ℂ) :=
+  (rfl)
+
+@[simp]
+theorem coe_borderedInteriorDiffeomorphUnitBall_symm (z : U) :
+    ((borderedInteriorDiffeomorphUnitBall.symm z).val : ℂ) = (z : ℂ) :=
+  (rfl)
 
 end Complex.UnitClosedDisc

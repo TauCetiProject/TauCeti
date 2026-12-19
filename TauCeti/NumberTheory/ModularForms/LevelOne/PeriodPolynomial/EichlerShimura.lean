@@ -254,7 +254,7 @@ theorem eisensteinPeriodPolynomial_notMem_range_evenPeriodPolynomial {k : ℤ} {
   have hcoord := congrArg (fun h ↦ (levelOneNewformBasis k).repr h f) heig
   rw [(levelOneNewformBasis k).repr_apply_eq_mul_of_apply_eq_smul _
     (heckeTCuspLevelOne_levelOneNewformBasis k n) g f,
-    map_smul, Finsupp.smul_apply, smul_eq_mul] at hcoord
+    map_smul, _root_.smul_apply, smul_eq_mul] at hcoord
   exact mul_right_cancel₀ hf hcoord
 
 /-- **In positive even degree `w`, `W_w^+` is the internal direct sum of `r^+(S_{w+2})` and
@@ -518,7 +518,7 @@ theorem PeriodRelation.trace_periodAction_restrict {k : ℤ} {w : ℕ}
     refine LinearMap.ext fun P ↦ Subtype.ext ?_
     obtain ⟨fg, rfl⟩ := (periodPolynomialEquiv hk).surjective P
     rw [LinearMap.coe_restrict_apply, LinearEquiv.conj_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       (periodPolynomialEquiv hk).symm_apply_apply]
     exact h.periodAction_periodPolynomialEquiv hk hw n fg
   exact (congrArg (LinearMap.trace ℂ (periodPolynomials ℂ w)) hconj).trans

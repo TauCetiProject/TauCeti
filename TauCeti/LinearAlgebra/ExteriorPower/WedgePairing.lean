@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 -- Private: the exterior algebra basis is used only inside the proof of
 -- `Set.powersetCard.sign_mul_sign_compl`.
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Evaluation formulas for wedge products and pairings
@@ -20,11 +21,13 @@ wedge product of pure exterior products concatenates their vector families. Pair
 trivialisation in a specified top degree gives the wedge pairing by composing the wedge product
 with that trivialisation; the degree transports disappear after identifying the degree with the
 finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments.
-On the exterior-power bases induced by a basis `b`, the wedge pairing of `e_s` and `e_t` is the
-shuffle sign of `s` times the volume of `b` when `s` and `t` are disjoint, and zero otherwise. For
-the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume of `b.topVector` is `1`,
-so `e_s` and `e_t` pair to the shuffle sign of `s` when `s` and `t` are disjoint and zero otherwise
-(`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`).
+In particular, rescaling the trivialisation by `α` rescales the wedge pairing by `α`, and
+exchanging the two arguments multiplies it by the sign `(-1) ^ (k * l)`.
+On the exterior-power bases induced by a basis `b`, Mathlib's
+`exteriorPower.wedgePairing_basis_exteriorPower` evaluates the wedge pairing of `e_s` and `e_t`.
+For the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume of `b.topVector` is
+`1`, so `e_s` and `e_t` pair to the shuffle sign of `s` when `s` and `t` are disjoint and zero
+otherwise (`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`).
 The top exterior product `Module.Basis.topVector` of a basis indexed by `Fin n` is the wedge of
 the basis vectors, and the shuffle signs of a set of `k` indices and of its complement of `l`
 indices multiply to `(-1) ^ (k * l)`. Composing a complementary-degree wedge pairing,
@@ -121,6 +124,38 @@ theorem wedgePairing_apply_eq_of_coe_mul_eq (vol : ⋀[R]^(Module.finrank R M) M
     exact congrArg f (Subtype.ext hw)
   exact key _ _ _ _ (by simpa using h)
 
+/-- In complementary degrees `k + l = finrank R M`, the exterior-algebra product of `x` and `y`
+lies in the top exterior power. -/
+private theorem coe_mul_mem_finrank (hkl : k + l = Module.finrank R M) (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) : (x : ExteriorAlgebra R M) * y ∈ ⋀[R]^(Module.finrank R M) M := by
+  rw [← hkl]
+  exact SetLike.mul_mem_graded x.property y.property
+
+/-- Rescaling the trivialisation rescales the wedge pairing: if `vol' = α • vol`, then the wedge
+pairing for `vol'` is `α` times the wedge pairing for `vol`. -/
+theorem wedgePairing_apply_of_apply_eq_mul {vol vol' : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R}
+    (hkl : k + l = Module.finrank R M) {α : R} (h : ∀ z, vol' z = α * vol z)
+    (x : ⋀[R]^k M) (y : ⋀[R]^l M) :
+    wedgePairing vol' hkl x y = α * wedgePairing vol hkl x y := by
+  -- Both pairings are their trivialisation applied to the product `x * y` in the top degree.
+  have hz := coe_mul_mem_finrank hkl x y
+  rw [wedgePairing_apply_eq_of_coe_mul_eq vol' hkl x y ⟨_, hz⟩ rfl,
+    wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y ⟨_, hz⟩ rfl, h]
+
+/-- **Graded symmetry of the wedge pairing**: exchanging the two arguments of the wedge pairing
+in complementary degrees `k + l` multiplies it by `(-1) ^ (k * l)`. -/
+theorem wedgePairing_comm (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hkl : k + l = Module.finrank R M) (hlk : l + k = Module.finrank R M) (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) :
+    wedgePairing vol hlk y x = (-1) ^ (k * l) * wedgePairing vol hkl x y := by
+  -- Both pairings are `vol` of a product in the top degree, and `y * x = (-1) ^ (k * l) • (x * y)`.
+  have hz := coe_mul_mem_finrank hkl x y
+  rw [wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y ⟨_, hz⟩ rfl,
+    wedgePairing_apply_eq_of_coe_mul_eq vol hlk y x ((-1 : R) ^ (k * l) • ⟨_, hz⟩)
+      (by rw [SetLike.val_smul, TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
+        y.property x.property]),
+    map_smul, smul_eq_mul]
+
 /-- For a free module of finrank `n = k + l` and any linear functional `vol` on `⋀^n M`,
 precomposing `wedge` followed by `vol` with the exterior powers of an endomorphism `f` scales it
 by `det f`. -/
@@ -142,20 +177,6 @@ theorem
   rw [← hkl] at htop
   rw [htop]
   simp only [LinearMap.smul_apply, map_smul, LinearMap.id_apply, smul_eq_mul]
-
-/-- **The wedge pairing on exterior-power basis vectors**: `e_s` and `e_t` pair to the shuffle sign
-of `s` times the volume `vol b.topVector` when `s` and `t` are disjoint, and to zero otherwise.
-This is the entrywise form of Mathlib's `exteriorPower.wedgePairing_eq_apply_topVector_smul`. -/
-theorem wedgePairing_exteriorPower_apply [Nontrivial R] (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
-    (hkl : k + l = Module.finrank R M) {ι : Type*} [LinearOrder ι] [Fintype ι]
-    (b : Module.Basis ι R M) (s : Set.powersetCard ι k) (t : Set.powersetCard ι l) :
-    wedgePairing vol hkl (b.exteriorPower k s) (b.exteriorPower l t) =
-      Set.powersetCard.sign s • vol b.topVector • if Disjoint s.val t.val then 1 else 0 := by
-  have hkl' : k + l = Fintype.card ι := by rw [hkl, Module.finrank_eq_card_basis b]
-  rw [wedgePairing_eq_apply_topVector_smul vol hkl b]
-  simp [-Module.Basis.coe_dualBasis, -coe_basis, Module.Basis.groupSMul_apply,
-    Module.Basis.dualBasis_apply_self, Equiv.eq_symm_apply, eq_comm (b := s),
-    Set.powersetCard.disjoint_iff_eq_compl hkl']
 
 /-- The top exterior product of a basis indexed by `Fin n` is the wedge of the basis vectors in
 their given order, read in the degree `finrank R M = n`. -/
@@ -201,7 +222,7 @@ theorem wedgePairing_exteriorPowerFinrankEquiv_apply
       if Disjoint s.val t.val then Set.powersetCard.sign s • (1 : R) else 0 := by
   rcases subsingleton_or_nontrivial R with _ | _
   · exact Subsingleton.elim _ _
-  · rw [wedgePairing_exteriorPower_apply _ hkl b s t,
+  · rw [wedgePairing_basis_exteriorPower _ hkl b s t,
       b.exteriorPowerFinrankEquiv_apply_topVector, one_smul]
     split_ifs <;> simp
 
@@ -240,7 +261,7 @@ theorem sign_mul_sign_compl {I : Type*} [LinearOrder I] [Fintype I] {k l : ℕ}
   rw [hmul h' s t hst, hmul h t s hst.symm, smul_smul] at hcomm
   -- Comparing the coefficients of `e_univ` gives `sign s = (-1) ^ (l * k) * sign t`.
   have hcoef := congrArg (fun x ↦ b.ExteriorAlgebra.repr x Finset.univ) hcomm
-  simp only [Units.smul_def, map_zsmul, Finsupp.smul_apply, Module.Basis.repr_self,
+  simp only [Units.smul_def, map_zsmul, smul_apply, Module.Basis.repr_self,
     Finsupp.single_eq_same, smul_eq_mul, mul_one] at hcoef
   rw [Units.ext hcoef, mul_assoc, Int.units_mul_self, mul_one, mul_comm]
 

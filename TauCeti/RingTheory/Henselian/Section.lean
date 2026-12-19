@@ -85,8 +85,7 @@ reduction modulo `J` is a bijection from the `S`-algebra maps `A → S` out of a
 theorem comp_bijective :
     Function.Bijective ((Ideal.Quotient.mkₐ S J).comp : (A →ₐ[S] S) → A →ₐ[S] S ⧸ J) := by
   refine ⟨fun _ _ h ↦ Algebra.FormallyUnramified.ext_of_quotient_eq S A J
-    (by simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J))) h,
-    fun ψ ↦ ?_⟩
+    HenselianRing.jac h, fun ψ ↦ ?_⟩
   -- Invert some `g` with `ψ g = 1` that kills the kernel of `ψ` modulo `JA`.
   obtain ⟨g, hψg, hg⟩ := Algebra.FormallyUnramified.exists_mul_mem_map_of_eq_zero J ψ
   let C := Localization.Away g
@@ -108,7 +107,8 @@ theorem comp_bijective :
     · obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
       rw [Henselization.reducedMap_mk, Ideal.Quotient.eq_zero_iff_mem, hJC] at hx
       -- `ψC` kills `J C`, and restricts to the quotient map on `S`.
-      have hle : (J.map (algebraMap S A)).map (algebraMap A C) ≤ RingHom.ker ψC := by
+      have hle : (J.map (algebraMap S A)).map (algebraMap A C) ≤
+          RingHom.ker (ψC : C →+* S ⧸ J) := by
         rw [← hJC, Ideal.map_le_iff_le_comap]
         intro j hj
         simpa [Ideal.Quotient.eq_zero_iff_mem] using hj

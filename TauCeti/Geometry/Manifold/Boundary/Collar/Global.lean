@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Instances.Real.IcoScale
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.NormNum
 import Mathlib.Topology.LocalAtTarget
 
@@ -21,10 +22,14 @@ PL collar theorems can add the corresponding regularity to the same data.
 
 The parameter is the half-open interval `[0,1)`.  Thus a collar is an open embedding of
 `N × Ico 0 1` whose zero slice is the given embedding.  The small API below is the part consumed by
-gluing: restriction along an open subset of the boundary, and the injectivity and zero-slice
-consequences.  Separately, `TauCeti.IsCollared.subtypeVal_range` collars the inclusion of the
-image of a collared map, so that the boundary can be collared as a subset, as for the boundary
-fundamental class.
+gluing: restriction along an open subset of the boundary, shrinking a collar until its part
+above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_forall_mem`), and
+the injectivity and zero-slice consequences, and the density of the complement of the boundary
+(`TauCeti.IsCollared.dense_compl_range`).  Separately, `TauCeti.IsCollared.subtypeVal_range`
+collars the inclusion of the image of a collared map, so that the boundary can be collared as a
+subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
+the collar of a subset along a homeomorphism. Locally, `IsOpen.exists_isCollar_of_homeomorph`
+pulls a collar of a subset of a model back along a chart, as a local collar in Brown's sense.
 
 The collar-neighborhood formulation follows J. Lee, *Introduction to Smooth Manifolds*, 2nd ed.,
 Theorem 9.25; this declaration is its topological abstraction.  The API adapts the existing
@@ -68,6 +73,11 @@ theorem isCollared_prodMkLeft :
 /-- An existential collar is precisely a map together with collar data. -/
 theorem isCollared_iff : IsCollared f ↔ ∃ c, IsCollar f c := Iff.rfl
 
+/-- A map out of an empty space, such as the inclusion of an empty boundary, is collared by the
+empty map. -/
+theorem isCollared_of_isEmpty [IsEmpty N] (f : N → M) : IsCollared f :=
+  ⟨fun p ↦ isEmptyElim p.1, IsOpenEmbedding.of_isEmpty _, fun x ↦ isEmptyElim x⟩
+
 namespace IsCollar
 
 variable (h : IsCollar f c)
@@ -107,6 +117,32 @@ theorem apply_mem_range_iff {p : N × Ico (0 : ℝ) 1} : c p ∈ range f ↔ (p.
   -- `c p ∈ range f` is `p ∈ c ⁻¹' range f` by definition of the preimage.
   (Set.ext_iff.1 h.preimage_range p).trans ⟨fun hp ↦ congrArg Subtype.val hp.2,
     fun hp ↦ ⟨trivial, Subtype.ext hp⟩⟩
+
+/-- **The complement of a collared image is dense.** Every point `f z` is the limit of the points
+`c (z, t)` of the collar as `t → 0`, which lie off `f(N)` for `t > 0`. So the interior of a
+manifold with collared boundary is dense in it. -/
+theorem dense_compl_range : Dense (range f)ᶜ := by
+  open Filter in
+  intro x
+  by_cases hx : x ∈ range f
+  swap
+  · exact subset_closure hx
+  obtain ⟨z, rfl⟩ := hx
+  -- The points `c (z, 1 / (k + 2))` of the collar lie off `range f` and tend to `c (z, 0) = f z`.
+  have ht (k : ℕ) : 1 / ((k : ℝ) + 2) ∈ Ico (0 : ℝ) 1 :=
+    ⟨by positivity, by rw [div_lt_one (by positivity)]; linarith [k.cast_nonneg (α := ℝ)]⟩
+  have hlim : Tendsto (fun k : ℕ ↦ (⟨1 / ((k : ℝ) + 2), ht k⟩ : Ico (0 : ℝ) 1)) atTop
+      (𝓝 ⟨0, by norm_num⟩) := by
+    rw [tendsto_subtype_rng]
+    simp only [one_div]
+    exact tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop)
+  rw [← h.apply_zero z]
+  refine mem_closure_of_tendsto
+    ((h.isOpenEmbedding.continuous.tendsto _).comp (tendsto_const_nhds.prodMk_nhds hlim))
+    (Eventually.of_forall fun k ↦ ?_)
+  simp only [Function.comp_apply, mem_compl_iff, h.apply_mem_range_iff]
+  positivity
 
 /-- **The collar of depth at most `t < 1` is compact** when the boundary parameter space is. -/
 theorem isCompact_image_le [CompactSpace N] {t : ℝ} (ht : t < 1) :
@@ -151,6 +187,23 @@ theorem scale (r : ℝ) (hr : r ∈ Ioc (0 : ℝ) 1) :
   convert hincl.comp (icoScale hr.1).isOpenEmbedding with t
   exact (coe_icoScale hr.1 t).symm
 
+/-- A collar can be shrunk (`TauCeti.IsCollar.scale`) so that the collar above a given point `z`
+lies in a prescribed open neighbourhood `V` of `f z`. -/
+theorem exists_isCollar_forall_mem {V : Set M} (hV : IsOpen V) {z : N} (hz : f z ∈ V) :
+    ∃ c' : N × Ico (0 : ℝ) 1 → M, IsCollar f c' ∧ ∀ t, c' (z, t) ∈ V := by
+  obtain ⟨r, hr, hr₁, hrV⟩ : ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧
+      ∀ t : Ico (0 : ℝ) 1, (t : ℝ) < r → c (z, t) ∈ V := by
+    have hcont : Continuous fun t : Ico (0 : ℝ) 1 ↦ c (z, t) :=
+      h.isOpenEmbedding.continuous.comp (by fun_prop)
+    have h0 : c (z, ⟨0, by norm_num⟩) ∈ V := by rw [h.apply_zero]; exact hz
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1
+      (hcont.continuousAt.preimage_mem_nhds (hV.mem_nhds h0))
+    refine ⟨min ε 1, lt_min hε one_pos, min_le_right _ _, fun t ht ↦ hball ?_⟩
+    rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg t.property.1]
+    exact ht.trans_le (min_le_left _ _)
+  -- Scaling the depth by `r` keeps the collar above `z` below depth `r`.
+  exact ⟨_, h.scale r ⟨hr, hr₁⟩, fun t ↦ hrV _ ((mul_lt_iff_lt_one_right hr).2 t.property.2)⟩
+
 /-- Reparametrizing the boundary of a collar by a homeomorphism preserves it. -/
 theorem comp_homeomorph (e : P ≃ₜ N) :
     IsCollar (f ∘ e) (c ∘ Prod.map e id) :=
@@ -182,6 +235,11 @@ namespace IsCollared
 theorem isEmbedding (h : IsCollared f) : IsEmbedding f :=
   let ⟨_, hc⟩ := h; hc.isEmbedding
 
+/-- The complement of the image of a collared map is dense
+(`TauCeti.IsCollar.dense_compl_range`). -/
+theorem dense_compl_range (h : IsCollared f) : Dense (range f)ᶜ :=
+  let ⟨_, hc⟩ := h; hc.dense_compl_range
+
 /-- Precomposing a collared map with an open embedding preserves the existence of a collar. -/
 theorem comp_isOpenEmbedding (h : IsCollared f) {e : P → N} (he : IsOpenEmbedding e) :
     IsCollared (f ∘ e) :=
@@ -208,6 +266,15 @@ theorem subtypeVal_range (h : IsCollared f) : IsCollared (Subtype.val : range f 
     funext fun y ↦ congrArg Subtype.val (h.isEmbedding.toHomeomorph.apply_symm_apply y)
   exact hf ▸ h.comp_homeomorph h.isEmbedding.toHomeomorph.symm
 
+/-- **A collar of a subset transports along a homeomorphism.** If `Ψ : P ≃ₜ M` carries a subset
+`A` of `P` onto a subset `B` of `M` and the inclusion of `B` is collared, so is the inclusion of
+`A`. -/
+theorem of_homeomorph {A : Set P} {B : Set M} (Ψ : P ≃ₜ M) (hAB : ∀ x, x ∈ A ↔ Ψ x ∈ B)
+    (h : IsCollared (Subtype.val : B → M)) : IsCollared (Subtype.val : A → P) := by
+  convert (h.comp_homeomorph (Ψ.subtype hAB)).isOpenEmbedding_comp Ψ.symm.isOpenEmbedding using 1
+  funext w
+  simp only [Function.comp_apply, Homeomorph.subtype_apply_coe, Homeomorph.symm_apply_apply]
+
 end IsCollared
 
 /-- A map `f : N → M` is **locally collared** if every point of `N` has an open neighbourhood `U`
@@ -232,6 +299,37 @@ theorem IsCollared.isLocallyCollared (h : IsCollared f) : IsLocallyCollared f :=
   obtain ⟨c, hc⟩ := h
   exact fun x => ⟨univ, isOpen_univ, mem_univ x, _, hc.restrict isOpen_univ,
     fun p hp => congrArg Subtype.val (hc.preimage_range.subset hp).2⟩
+
+/-- **A local collar from a chart onto a collared model.** Let `χ` be a homeomorphism from an open
+set `O` of `M` onto a space `P`, carrying the points of `B` in `O` onto a subset `A` of `P`, and
+let `c` be a collar of `A` in `P`. Then the points of `B` in `O` have a collar in `M` whose points
+of positive depth lie outside `B`. -/
+theorem _root_.IsOpen.exists_isCollar_of_homeomorph {B O : Set M} (hO : IsOpen O) (χ : O ≃ₜ P)
+    {A : Set P} (hB : ∀ ρ : O, (ρ : M) ∈ B ↔ χ ρ ∈ A)
+    {c : A × Ico (0 : ℝ) 1 → P} (hc : IsCollar (Subtype.val : A → P) c) :
+    ∃ col : (Subtype.val ⁻¹' O : Set B) × Ico (0 : ℝ) 1 → M,
+      IsCollar ((Subtype.val : B → M) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)) col ∧
+        ∀ q, col q ∈ range (Subtype.val : B → M) → (q.2 : ℝ) = 0 := by
+  -- Inside `O`, the points of `B` are collared: pull `c` back along `χ`.
+  obtain ⟨c', hc'⟩ := IsCollared.of_homeomorph (A := {ρ : O | (ρ : M) ∈ B}) χ hB ⟨c, hc⟩
+  -- The points of `B` in `O`, read as a subset of `O` rather than of `B`.
+  let e : (Subtype.val ⁻¹' O : Set B) ≃ₜ {ρ : O | (ρ : M) ∈ B} :=
+    { toFun u := ⟨⟨u, u.property⟩, u.val.property⟩
+      invFun ρ := ⟨⟨ρ, ρ.property⟩, ρ.val.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
+  have hcol := (hc'.isOpenEmbedding_comp hO.isOpenEmbedding_subtypeVal).comp_homeomorph e
+  -- `e` only repackages subtype proofs, so both inclusions of `B ∩ O` into `M` agree.
+  have hincl : (Subtype.val ∘ Subtype.val) ∘ e =
+      (Subtype.val : B → M) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B) := funext fun _ ↦ rfl
+  refine ⟨_, hincl ▸ hcol, fun q ⟨b, hb⟩ ↦
+    (hc'.apply_mem_range_iff (p := Prod.map e id q)).1 ⟨⟨_, ?_⟩, rfl⟩⟩
+  -- A point of the collar on `B` lies in `B` inside `O`, so it has depth `0`.
+  simp only [Function.comp_apply] at hb
+  rw [mem_ofPred_eq, ← hb]
+  exact b.property
 
 /-- A locally collared map is continuous. -/
 theorem IsLocallyCollared.continuous (h : IsLocallyCollared f) : Continuous f := by

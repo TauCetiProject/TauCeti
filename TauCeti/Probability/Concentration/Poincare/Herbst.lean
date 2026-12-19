@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 public import Mathlib.Probability.Moments.SubGaussian
-import Mathlib.Probability.Moments.MGFAnalytic
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 import TauCeti.Probability.Concentration.SubgaussianTail
 import TauCeti.Probability.Moments.SubGaussian.Basic
 
@@ -42,8 +42,9 @@ concentration of Lipschitz statistics.
 
 For a smooth function `G` with values in `[-M, M]` and `‖∇G‖ ≤ K`, the inequality applied to
 `exp (t G / 2)` gives Herbst's differential inequality
-`t H'(t) - H(t) log H(t) ≤ (C K² t² / 2) H(t)` for `H t = ∫ exp (t G) dμ`. Hence
-`t ↦ log H(t) / t - C K² t / 2` is antitone on `(0, ∞)`, and its limit at `0⁺` is `∫ G dμ`.
+`t H'(t) - H(t) log H(t) ≤ (C K² t² / 2) H(t)` for `H t = ∫ exp (t G) dμ`. Herbst's argument
+for a single random variable (`TauCeti.cgf_le_of_entropy_le`) turns this into
+`log H(t) ≤ t ∫ G dμ + C K² t² / 2` for `t > 0`.
 A general Lipschitz function is a pointwise limit of such functions with the same Lipschitz
 constant; their means stay bounded, and Fatou's lemma passes the bound to the limit, with no
 integrability assumption on `f`.
@@ -108,9 +109,8 @@ private lemma LogSobolevInequality.mul_integral_mul_exp_sub_mgf_mul_log_le
     exact (hGexp.const_mul t).congr (.of_forall fun x ↦ by ring)
   have hent : entropy μ (fun x ↦ u x ^ 2) =
       t * ∫ x, G x * exp (t * G x) ∂μ - mgf G μ t * log (mgf G μ t) := by
-    simp_rw [entropy_def, hu2, log_exp, mgf, ← integral_const_mul]
-    congr 2 with x
-    ring
+    simp_rw [hu2]
+    exact TauCeti.entropy_exp_mul_eq t
   have hgrad : ∫ x, ‖fderiv ℝ u x‖ ^ 2 ∂μ ≤ K ^ 2 * t ^ 2 / 4 * mgf G μ t := by
     rw [mgf, ← integral_const_mul]
     exact integral_mono hdf.integrable_sq (hint.const_mul _) hdu_sq
@@ -127,49 +127,15 @@ private lemma LogSobolevInequality.mgf_le_of_pos (h : LogSobolevInequality μ C)
     (ht : 0 < t) : mgf G μ t ≤ exp (t * ∫ x, G x ∂μ + C * K ^ 2 * t ^ 2 / 2) := by
   have hint (s : ℝ) : Integrable (fun x ↦ exp (s * G x)) μ :=
     integrable_exp_mul_of_mem_Icc hG.continuous.aemeasurable (.of_forall fun x ↦ abs_le.1 (hGM x))
-  have hpos (s : ℝ) : 0 < mgf G μ s := mgf_pos (hint s)
-  have hset : integrableExpSet G μ = univ := eq_univ_of_forall hint
-  have hΛ (s : ℝ) : HasDerivAt (fun r ↦ log (mgf G μ r))
-      ((∫ x, G x * exp (s * G x) ∂μ) / mgf G μ s) s :=
-    (hasDerivAt_mgf (by simp [hset])).log (hpos s).ne'
-  -- The function `φ s = log H(s) / s - C K² s / 2`, with `H = mgf G μ`.
-  let φ : ℝ → ℝ := fun s ↦ log (mgf G μ s) / s - C * K ^ 2 / 2 * s
-  have hφ (s : ℝ) (hs : s ≠ 0) : HasDerivAt φ (((∫ x, G x * exp (s * G x) ∂μ) / mgf G μ s * s -
-      log (mgf G μ s) * 1) / s ^ 2 - C * K ^ 2 / 2 * 1) s :=
-    ((hΛ s).div (hasDerivAt_id' s) hs).sub ((hasDerivAt_id' s).const_mul _)
-  -- Herbst's differential inequality says that `φ` is antitone on `(0, ∞)`.
-  have hanti : AntitoneOn φ (Ioi 0) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Ioi 0)
-      (fun s hs ↦ (hφ s (ne_of_gt hs)).continuousAt.continuousWithinAt) ?_ ?_ <;>
-      rw [interior_Ioi]
-    · exact fun s hs ↦ (hφ s (ne_of_gt hs)).differentiableAt.differentiableWithinAt
-    · intro s (hs : 0 < s)
-      have key := h.mul_integral_mul_exp_sub_mgf_mul_log_le hG hGM hGK s
-      rw [(hφ s hs.ne').deriv]
-      set I := ∫ x, G x * exp (s * G x) ∂μ
-      set m := mgf G μ s
-      rw [mul_one, mul_one, sub_nonpos, div_le_iff₀ (by positivity), div_mul_eq_mul_div,
-        sub_le_iff_le_add, div_le_iff₀ (hpos s)]
-      linear_combination key
-  -- At `0⁺`, `φ` tends to the derivative of `log H` at `0`, which is `∫ G dμ`.
-  have hlim : Tendsto φ (𝓝[>] 0) (𝓝 (∫ x, G x ∂μ)) := by
-    have h0 := (hΛ 0).tendsto_slope_zero_right
-    simp only [zero_add, mgf_zero, log_one, sub_zero, zero_mul, exp_zero, mul_one, div_one,
-      smul_eq_mul] at h0
-    have hlin : Tendsto (fun s : ℝ ↦ C * K ^ 2 / 2 * s) (𝓝[>] 0) (𝓝 0) :=
-      ((continuous_const_mul _).tendsto' 0 0 (mul_zero _)).mono_left nhdsWithin_le_nhds
-    simpa [φ, div_eq_inv_mul] using h0.sub hlin
-  have hle : φ t ≤ ∫ x, G x ∂μ := by
-    refine ge_of_tendsto hlim ?_
-    filter_upwards [Ioo_mem_nhdsGT ht] with s hs
-    exact hanti hs.1 ht hs.2.le
-  have hlog : log (mgf G μ t) ≤ t * ∫ x, G x ∂μ + C * K ^ 2 * t ^ 2 / 2 := by
-    have h1 : log (mgf G μ t) / t ≤ ∫ x, G x ∂μ + C * K ^ 2 / 2 * t := by
-      simp only [φ] at hle; linarith
-    rw [div_le_iff₀ ht] at h1
-    linarith
-  calc mgf G μ t = exp (log (mgf G μ t)) := (exp_log (hpos t)).symm
-    _ ≤ _ := exp_le_exp.2 hlog
+  have hGint : Integrable G μ := .of_bound hG.continuous.aestronglyMeasurable M
+    (.of_forall fun x ↦ by rw [Real.norm_eq_abs]; exact hGM x)
+  -- Herbst's differential inequality is the entropy bound of Herbst's argument.
+  have hcgf := TauCeti.cgf_le_of_entropy_le (v := C * K ^ 2) hGint (fun s _ ↦ hint s)
+    (fun s _ ↦ by
+      rw [TauCeti.entropy_exp_mul_eq]
+      linarith [h.mul_integral_mul_exp_sub_mgf_mul_log_le hG hGM hGK s]) ht
+  rw [← exp_cgf (hint t)]
+  exact exp_le_exp.2 (by linarith)
 
 /-- **Herbst's argument** for a smooth `G` with values in `[-M, M]` and gradient bounded by
 `K`: `∫ exp (t G) dμ ≤ exp (t ∫ G dμ + C K² t² / 2)` for every `t`. -/

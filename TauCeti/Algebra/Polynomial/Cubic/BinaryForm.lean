@@ -7,10 +7,7 @@ module
 
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.Algebra.Polynomial.Homogenize
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.Algebra.Polynomial.Cubic.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The twisted action of `GL₂` on binary cubic forms
@@ -59,6 +56,8 @@ localizations and completions.
   pointwise form `(g • f)(x) = det(g)⁻¹ f(x ᵥ* g)`.
 * `Cubic.homogenize_toPoly_injective` and `Cubic.isHomogeneous_iff_exists_homogenize_toPoly`:
   cubics are exactly the binary cubic forms, as homogeneous polynomials of degree three.
+* `Cubic.totalDegree_homogenize_toPoly`: the binary form of a nonzero cubic has total degree
+  three.
 * `Cubic.homogenize_toPoly_polynomialAction`: on binary forms `Cubic.polynomialAction` is
   `TauCeti.polynomialAction`.
 * `Cubic.polynomialAction_mul`: substitution is a left action of the monoid of `2 × 2` matrices.
@@ -120,6 +119,17 @@ theorem isHomogeneous_iff_exists_homogenize_toPoly {p : MvPolynomial (Fin 2) R} 
       (Polynomial.natDegree_C_mul_X_pow_le (p.coeff m) (m 0)).trans (by omega)
   exact ⟨equiv.symm ⟨_, hdeg⟩, Polynomial.homogenize_eq_of_isHomogeneous hp
     (congrArg Subtype.val (equiv.apply_symm_apply ⟨_, hdeg⟩)).symm⟩
+
+/-- The binary cubic form of a cubic vanishes exactly when the cubic is zero. -/
+@[simp]
+theorem homogenize_toPoly_eq_zero_iff {P : Cubic R} : P.toPoly.homogenize 3 = 0 ↔ P = 0 := by
+  rw [Polynomial.homogenize_eq_zero_iff (p := P.toPoly) Polynomial.natDegree_cubic_le,
+    toPoly_eq_zero_iff]
+
+/-- The binary cubic form of a nonzero cubic has total degree three. -/
+theorem totalDegree_homogenize_toPoly {P : Cubic R} (hP : P ≠ 0) :
+    (P.toPoly.homogenize 3).totalDegree = 3 :=
+  (Polynomial.isHomogeneous_homogenize _).totalDegree (homogenize_toPoly_eq_zero_iff.not.mpr hP)
 
 end BinaryForm
 
@@ -241,6 +251,24 @@ theorem smul_d : (g • P).d = ↑(GeneralLinearGroup.det g)⁻¹ *
     (P.a * g 1 0 ^ 3 + P.b * g 1 0 ^ 2 * g 1 1 + P.c * g 1 0 * g 1 1 ^ 2 + P.d * g 1 1 ^ 3) :=
   rfl
 
+/-- Under the twisted action, scaling the second row by a unit scales the leading
+coefficient by its inverse and preserves the second coefficient. -/
+theorem smul_a_b_of_coe_eq_diagonal {u : Rˣ}
+    (hg : (g : Matrix (Fin 2) (Fin 2) R) = diagonal ![1, (u : R)]) :
+    (g • P).a = ↑u⁻¹ * P.a ∧ (g • P).b = P.b := by
+  have hdet : GeneralLinearGroup.det g = u := by
+    apply Units.ext
+    rw [GeneralLinearGroup.val_det_apply, hg, det_diagonal]
+    simp [Fin.prod_univ_two]
+  rw [smul_a, smul_b, hdet, hg]
+  simp [mul_comm P.b, ← mul_assoc]
+
+/-- Every acting matrix fixes the zero binary cubic. -/
+@[simp] protected theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by
+  -- Mathlib defines the zero cubic as the constructor with four zero coefficients.
+  suffices hfix : g • (⟨0, 0, 0, 0⟩ : Cubic R) = ⟨0, 0, 0, 0⟩ from hfix
+  ext <;> simp only [smul_a, smul_b, smul_c, smul_d, zero_mul, mul_zero, add_zero]
+
 end Coefficients
 
 /-- The twisted substitution `(g • f)(u, v) = det(g)⁻¹ f((u, v) g)` is a left action:
@@ -256,6 +284,11 @@ instance instMulActionGeneralLinearGroup : MulAction (GL (Fin 2) R) (Cubic R) wh
     · simp only [smul_a, smul_b, smul_c, smul_d, hdet, Units.val_mul, Matrix.mul_apply,
         Fin.sum_univ_two]
       ring
+
+/-- A twisted matrix translate of a binary cubic is zero exactly when the original is zero. -/
+@[simp] theorem smul_eq_zero_iff (g : GL (Fin 2) R) {P : Cubic R} : g • P = 0 ↔ P = 0 := by
+  conv_lhs => rw [← Cubic.smul_zero g]
+  exact smul_left_cancel_iff g
 
 section Substitution
 

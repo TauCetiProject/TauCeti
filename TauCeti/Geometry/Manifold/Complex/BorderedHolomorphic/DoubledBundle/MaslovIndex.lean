@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.DoubledBundle
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
+public import TauCeti.Topology.VectorBundle.FiniteRank.DoubleAlong.WhitneySum
 public import TauCeti.Topology.VectorBundle.FiniteRank.FirstChernClass
 
 /-!
@@ -40,6 +41,11 @@ isomorphic to the topological double of `C`, compatibly with the lifted involuti
 The trivial pair `(ℂⁿ, ℝⁿ)` has Maslov index zero (`maslovIndex_trivial`): its double is the
 trivial bundle over `Σ_ℂ` (`TauCeti.FiniteRankBundleCore.doubleAlongTrivialIso`).
 
+The Maslov index is additive under direct sums of bundle pairs (`maslovIndex_whitneySum`):
+`μ(C ⊕ D, F ⊕ F') = μ(C, F) + μ(D, F')`. The double of a Whitney sum is the Whitney sum of the
+doubles (`TauCeti.FiniteRankBundleCore.doubleAlongWhitneySumIso`), and the first Chern class is
+additive under Whitney sums (`TauCeti.FiniteRankBundleCore.firstChernClass_whitneySum`).
+
 ## Main definitions
 
 * `TauCeti.FiniteRankBundleCore.maslovIndex`: the Maslov index `μ(C, F) = c₁(E_F)[Σ_ℂ]` of a
@@ -50,11 +56,14 @@ trivial bundle over `Σ_ℂ` (`TauCeti.FiniteRankBundleCore.doubleAlongTrivialIs
 * `TauCeti.FiniteRankBundleCore.maslovIndex_eq_of_iso`: isomorphic bundle pairs have the same
   Maslov index.
 * `TauCeti.FiniteRankBundleCore.maslovIndex_trivial`: the trivial pair has Maslov index zero.
+* `TauCeti.FiniteRankBundleCore.maslovIndex_whitneySum`: the Maslov index is additive under direct
+  sums.
 
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
-  Appendix C.3 (the boundary Maslov index as `c₁(E_F)[Σ_ℂ]`).
+  Appendix C.3 (the boundary Maslov index as `c₁(E_F)[Σ_ℂ]`, and its direct sum axiom in
+  Theorem C.3.5).
 -/
 
 public section
@@ -107,5 +116,15 @@ theorem maslovIndex_trivial (n : ℕ) :
   rw [maslovIndex_def, SchottkyDouble.doubledBundleCore_eq,
     firstChernClass_eq_of_iso (doubleAlongTrivialIso n), firstChernClass_trivial, map_zero,
     ULift.zero_down]
+
+/-- **Additivity of the Maslov index under direct sums**: `μ(C ⊕ D, F ⊕ F') = μ(C, F) + μ(D, F')`
+for bundle pairs `(C, F)` and `(D, F')` over the same compact Riemann surface with boundary. -/
+theorem maslovIndex_whitneySum {C D : FiniteRankBundleCore ℂ M} (hC : C.IsRealAlong A)
+    (hD : D.IsRealAlong A) :
+    (whitneySum C D).maslovIndex (hC.whitneySum hD) = C.maslovIndex hC + D.maslovIndex hD := by
+  rw [maslovIndex_def, maslovIndex_def, maslovIndex_def, SchottkyDouble.doubledBundleCore_eq,
+    SchottkyDouble.doubledBundleCore_eq, SchottkyDouble.doubledBundleCore_eq,
+    firstChernClass_eq_of_iso (doubleAlongWhitneySumIso hC hD), firstChernClass_whitneySum,
+    map_add, ULift.add_down]
 
 end TauCeti.FiniteRankBundleCore

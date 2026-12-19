@@ -56,6 +56,8 @@ orbit, where products over all orbits converge in the period topology.
   the period neighbourhood `U_(N γ * n)`.
 * `TauCeti.NovikovSeries.ofPowerSeries_mem_nonnegSubring`: the image lies in the nonnegative
   subring.
+* `TauCeti.NovikovSeries.ofPowerSeries_mem_posIdeal`: the image of a series without constant term
+  lies in the positive ideal.
 * `TauCeti.NovikovSeries.mapRingHom_ofPowerSeries`: pushing forward along a coefficient map `ρ`
   and an exponent map `φ` turns the substitution at `e^γ` into the substitution at `e^(φ γ)` of
   the series with coefficients mapped by `ρ`.
@@ -164,7 +166,7 @@ theorem ofPowerSeries_apply (f : R⟦X⟧) :
     ofPowerSeries γ hγ f = map (RingHom.id R : R →+ R) (multiplesHom H γ)
       ⟨N γ, hγ, period_multiplesHom γ⟩ (toPowerSeries.symm f) := by
   rw [ofPowerSeries, RingHom.comp_apply, mapRingHom_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+    RingHom.coe_coe]
 
 /-- The monomial `r Xⁿ` goes to the monomial `r e^(n • γ)`. -/
 @[simp]
@@ -218,7 +220,7 @@ theorem mapRingHom_ofPowerSeries {S : Type*} [Semiring S] {H' : Type*} [AddMonoi
     ext n
     simp [mapRingHom_apply]
   simp only [ofPowerSeries, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+    RingHom.coe_coe]
   rw [hmap,
     ← RingHom.comp_apply (mapRingHom ρ φ hφ), ← RingHom.comp_apply (mapRingHom (RingHom.id S) _ _),
     mapRingHom_comp, mapRingHom_comp]
@@ -268,6 +270,14 @@ theorem ofPowerSeries_mem_periodFiltration {f : R⟦X⟧} {n : ℕ} (hf : X ^ n 
 theorem ofPowerSeries_mem_nonnegSubring (f : R⟦X⟧) :
     ofPowerSeries γ hγ f ∈ nonnegSubring R N := by
   simpa using ofPowerSeries_mem_periodFiltration hγ (n := 0) (f := f) (by simp)
+
+/-- The image of a power series without constant term lies in the positive ideal. -/
+theorem ofPowerSeries_mem_posIdeal {f : R⟦X⟧} (hf : PowerSeries.constantCoeff f = 0) :
+    (⟨ofPowerSeries γ hγ f, ofPowerSeries_mem_nonnegSubring hγ f⟩ : nonnegSubring R N) ∈
+      posIdeal R N :=
+  -- Divisibility by `X` lands the image in `U_(N γ)`, and `N γ > 0`.
+  mem_posIdeal.2 fun h hh ↦ mem_periodFiltration.1 (ofPowerSeries_mem_periodFiltration hγ (n := 1)
+    (by simpa using PowerSeries.X_dvd_iff.2 hf)) h (by simpa using hh.trans_lt hγ)
 
 end Filtration
 

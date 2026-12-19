@@ -37,6 +37,8 @@ traces and dimensions are therefore multiplicative without further hypotheses.
 * `TauCeti.leftTrace_tensorObj`, `TauCeti.rightTrace_tensorObj`, `TauCeti.leftTrace_tensorHom` and
   `TauCeti.rightTrace_tensorHom`: the traces of endomorphisms of `X ⊗ Y` via partial trace, and of
   `f ⊗ₘ g` as nested loops;
+* `TauCeti.leftTrace_whiskerLeft_comp` and `TauCeti.rightTrace_whiskerRight_comp`: tracing out
+  the whiskering factor of `(W ◁ f) ≫ g` or `(f ▷ W) ≫ g`;
 * `TauCeti.leftTrace_tensorHom_eq_comp`, `TauCeti.rightTrace_tensorHom_eq_comp`,
   `TauCeti.leftDim_tensor_eq_comp` and `TauCeti.rightDim_tensor_eq_comp`: multiplicativity of the
   traces and dimensions when the relevant scalar acts in the same way from both sides;
@@ -164,6 +166,30 @@ theorem rightTrace_tensorObj {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
       (pivotalExactPairing X)]
   monoidal
 
+/-- **Tracing out a left whiskering factor.** The left trace of `(W ◁ f) ≫ g` is the left trace of
+`f` followed by the left partial trace of `g` over `W`. -/
+theorem leftTrace_whiskerLeft_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : W ⊗ Y ⟶ W ⊗ X) :
+    leftTrace ((W ◁ f) ≫ g) = leftTrace (f ≫ (λ_ Y).inv ≫
+      @coevaluation C _ _ Wᘁ W (pivotalExactPairing W) ▷ Y ≫ (α_ Wᘁ W Y).hom ≫
+        Wᘁ ◁ g ≫ (α_ Wᘁ W X).inv ≫ ε_ W Wᘁ ▷ X ≫ (λ_ X).hom) := by
+  rw [leftTrace_tensorObj]
+  congr 1
+  simp only [whiskerLeft_comp, Category.assoc]
+  rw [← associator_naturality_right_assoc, ← whisker_exchange_assoc,
+    ← leftUnitor_inv_naturality_assoc]
+
+/-- **Tracing out a right whiskering factor.** The right trace of `(f ▷ W) ≫ g` is the right trace
+of `f` followed by the right partial trace of `g` over `W`. -/
+theorem rightTrace_whiskerRight_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : Y ⊗ W ⟶ X ⊗ W) :
+    rightTrace ((f ▷ W) ≫ g) = rightTrace (f ≫ (ρ_ Y).inv ≫ Y ◁ η_ W Wᘁ ≫ (α_ Y W Wᘁ).inv ≫
+      g ▷ Wᘁ ≫ (α_ X W Wᘁ).hom ≫ X ◁ @evaluation C _ _ Wᘁ W (pivotalExactPairing W) ≫
+        (ρ_ X).hom) := by
+  rw [rightTrace_tensorObj]
+  congr 1
+  simp only [comp_whiskerRight, Category.assoc]
+  rw [← associator_inv_naturality_left_assoc, whisker_exchange_assoc,
+    ← rightUnitor_inv_naturality_assoc]
+
 /-- **The left trace of a tensor product** is a nested loop: the left trace of `f` acts on `Y`
 from the left, inside the left trace of `g`. -/
 theorem leftTrace_tensorHom {X Y : C} (f : X ⟶ X) (g : Y ⟶ Y) :
@@ -171,7 +197,7 @@ theorem leftTrace_tensorHom {X Y : C} (f : X ⟶ X) (g : Y ⟶ Y) :
   -- Replace the dual `(X ⊗ Y)ᘁ` by `Yᘁ ⊗ Xᘁ` with the tensor product pairings.
   rw [leftTrace_def, ← rightDualTensorIso_hom_whiskerRight_evaluation, whisker_exchange_assoc,
     pivotalExactPairing_tensor_coevaluation_assoc]
-  refine (@ExactPairing.coevaluation_whiskerLeft_tensorHom_evaluation C _ _ _ _ _ _
+  refine (@ExactPairing.coevaluation_whiskerLeft_tensorHom_evaluation C _ _ _ _ _ _ _ _
     (pivotalExactPairing X) _ (pivotalExactPairing Y) _ f g).trans ?_
   rw [leftTrace_def, leftTrace_def]
 
@@ -182,7 +208,7 @@ theorem rightTrace_tensorHom {X Y : C} (f : X ⟶ X) (g : Y ⟶ Y) :
   -- Replace the dual `(X ⊗ Y)ᘁ` by `Yᘁ ⊗ Xᘁ` with the tensor product pairings.
   rw [rightTrace_def, pivotalExactPairing_tensor_evaluation, ← whisker_exchange_assoc,
     coevaluation_comp_whiskerLeft_rightDualTensorIso_hom_assoc]
-  refine (@ExactPairing.coevaluation_tensorHom_whiskerRight_evaluation C _ _ _ _ _ _
+  refine (@ExactPairing.coevaluation_tensorHom_whiskerRight_evaluation C _ _ _ _ _ _ _ _
     (pivotalExactPairing X) _ (pivotalExactPairing Y) _ f g).trans ?_
   rw [rightTrace_def, rightTrace_def]
 

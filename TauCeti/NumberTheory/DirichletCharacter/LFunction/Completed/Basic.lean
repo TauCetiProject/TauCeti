@@ -11,7 +11,9 @@ public import TauCeti.Analysis.Meromorphic.Conj
 public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
+import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.NumberTheory.DirichletCharacter.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 
 /-!
 # Completed Dirichlet L-functions
@@ -22,7 +24,12 @@ of Mathlib's Hurwitz decomposition cancel, so the completed function is Mathlib'
 completion `ZMod.completedLFunction₀`. The functions themselves are Mathlib's, without any change
 of representative. The conjugation comparison is asserted only away from the possible poles at zero
 and one. A character and its primitive character have the same gamma factor
-(`DirichletCharacter.gammaFactor_primitiveCharacter`).
+(`DirichletCharacter.gammaFactor_primitiveCharacter`). The reciprocal of the gamma factor is
+entire, so along a differentiable map the gamma factor vanishes only at isolated points,
+provided the composed gamma factor is nonzero at some point
+(`DirichletCharacter.eventually_gammaFactor_comp_ne_zero`). For a primitive nonprincipal character,
+Mathlib's completed functional equation also gives the functional equation of the uncompleted
+`L`-function on `Re s < 1` (`DirichletCharacter.IsPrimitive.LFunction_eq_rootNumber_mul_cpow_mul`).
 
 The analytic input is David Loeffler and Michael Stoll's development in
 `Mathlib.NumberTheory.LSeries.DirichletContinuation`.
@@ -58,6 +65,19 @@ theorem gammaFactor_ne_zero_of_re_pos
     exact Gammaℝ_ne_zero_of_re_pos hs
   · rw [ho.gammaFactor_def]
     exact Gammaℝ_ne_zero_of_re_pos (by simpa using add_pos hs zero_lt_one)
+
+omit [NeZero N] in
+/-- **The archimedean factor along a differentiable map has isolated zeros.** If `e` is
+differentiable on `ℂ` and `χ.gammaFactor (e z₀) ≠ 0` at some point `z₀`, then near every point,
+off that point, `χ.gammaFactor ∘ e` does not vanish. Its zeros occur when `Gammaℝ (e z)` (for even
+`χ`) or `Gammaℝ (e z + 1)` (for odd `χ`) takes Mathlib's total value `0` at a pole. -/
+theorem eventually_gammaFactor_comp_ne_zero {e : ℂ → ℂ} (he : Differentiable ℂ e) {z₀ : ℂ}
+    (hz₀ : χ.gammaFactor (e z₀) ≠ 0) (s : ℂ) : ∀ᶠ z in 𝓝[≠] s, χ.gammaFactor (e z) ≠ 0 := by
+  have hφ : AnalyticOnNhd ℂ (fun z ↦ (χ.gammaFactor (e z))⁻¹) Set.univ := fun z _ ↦
+    ((differentiable_inv_gammaFactor χ).comp he).analyticAt z
+  filter_upwards [hφ.eventually_ne_zero_nhdsNE_of_preconnected isPreconnected_univ
+    (Set.mem_univ z₀) (inv_ne_zero hz₀) (Set.mem_univ s)] with z hz h₀
+  exact hz (by rw [h₀, inv_zero])
 
 omit [NeZero N] in
 /-- The archimedean factor is analytic on the positive half-plane. -/
@@ -163,15 +183,21 @@ theorem gammaFactor_inv_conj (s : ℂ) :
   split_ifs <;> simp [← Complex.Gammaℝ_conj]
 
 omit [NeZero N] in
+/-- Characters, possibly at different levels, with the same value at `-1` have the same
+archimedean gamma factor. -/
+theorem gammaFactor_eq_of_apply_neg_one_eq {M : ℕ} {χ : DirichletCharacter ℂ N}
+    {ψ : DirichletCharacter ℂ M} (h : χ (-1) = ψ (-1)) : χ.gammaFactor = ψ.gammaFactor := by
+  ext s
+  rcases ψ.even_or_odd with hψ | hψ
+  · rw [hψ.gammaFactor_def, Even.gammaFactor_def (h.trans hψ)]
+  · rw [hψ.gammaFactor_def, Odd.gammaFactor_def (h.trans hψ)]
+
+omit [NeZero N] in
 /-- A character and its primitive character have the same gamma factor, since they have the same
 value at `-1`. -/
 @[simp] theorem gammaFactor_primitiveCharacter (s : ℂ) :
-    χ.primitiveCharacter.gammaFactor s = χ.gammaFactor s := by
-  rcases χ.even_or_odd with hχ | hχ
-  · have hp : χ.primitiveCharacter.Even := by rwa [Even, primitiveCharacter_apply_neg_one]
-    rw [hp.gammaFactor_def, hχ.gammaFactor_def]
-  · have hp : χ.primitiveCharacter.Odd := by rwa [Odd, primitiveCharacter_apply_neg_one]
-    rw [hp.gammaFactor_def, hχ.gammaFactor_def]
+    χ.primitiveCharacter.gammaFactor s = χ.gammaFactor s :=
+  congrFun (gammaFactor_eq_of_apply_neg_one_eq (primitiveCharacter_apply_neg_one χ)) s
 
 /-- Conjugating the completed function gives the inverse character, away from its possible
 poles. This compares the actual continued functions, not raw series outside convergence. -/
@@ -211,5 +237,29 @@ theorem rootNumber_inv : χ⁻¹.rootNumber = conj χ.rootNumber := by
     simp [even_inv_iff, he, hneg]
   · have hneg : χ (-1) = -1 := by simpa only [map_one] using Odd.eval_neg χ 1 ho
     simp [even_inv_iff, ho.not_even, hneg]
+
+variable {χ} in
+/-- **Functional equation of the uncompleted `L`-function.** For a primitive nonprincipal
+character `χ` of conductor `N` and `Re s < 1`,
+`L(s, χ) = ε(χ) N ^ (1/2 - s) (γ_{χ⁻¹}(1 - s) / γ_χ(s)) L(1 - s, χ⁻¹)`, with `ε(χ)` the root
+number. At the trivial zeros of `L(s, χ)` both sides vanish, since Mathlib's `Gammaℝ` is `0` at its
+poles. Unlike the record form
+`AnalyticLFunctionData.HasFunctionalEquation.gammaFactor_mul_continuedL_eq`, it needs no condition
+on `γ_χ(s)`. -/
+theorem IsPrimitive.LFunction_eq_rootNumber_mul_cpow_mul (hχ : χ.IsPrimitive) (hne : χ ≠ 1)
+    {s : ℂ} (hs : s.re < 1) :
+    χ.LFunction s = χ.rootNumber * (N : ℂ) ^ ((1 : ℂ) / 2 - s) *
+      (χ⁻¹.gammaFactor (1 - s) / χ.gammaFactor s) * χ⁻¹.LFunction (1 - s) := by
+  have hN : N ≠ 1 := mt hχ.eq_one_iff.mpr hne
+  have hre : 0 < (1 - s).re := by simpa using hs
+  have hΓ : χ⁻¹.gammaFactor (1 - s) ≠ 0 := χ⁻¹.gammaFactor_ne_zero_of_re_pos hre
+  have hfe := hχ.completedLFunction_one_sub (1 - s)
+  rw [sub_sub_cancel] at hfe
+  have hinv : χ⁻¹.completedLFunction (1 - s) =
+      χ⁻¹.gammaFactor (1 - s) * χ⁻¹.LFunction (1 - s) := by
+    rw [LFunction_eq_completed_div_gammaFactor χ⁻¹ (1 - s) (.inr hN), mul_div_cancel₀ _ hΓ]
+  rw [LFunction_eq_completed_div_gammaFactor χ s (.inr hN), hfe, hinv,
+    show (1 : ℂ) - s - 1 / 2 = 1 / 2 - s by ring]
+  ring
 
 end DirichletCharacter

@@ -33,6 +33,8 @@ The algebraic closure `PadicAlgCl p` of `ℚ_p` carries the spectral norm, which
 ## Main results
 
 * `AlgEquiv.norm_apply`: elements of `G_{ℚ_p}` preserve the norm of `PadicAlgCl p`.
+* `PadicAlgCl.instNormal`: `PadicAlgCl p` is normal over every intermediate field `K` between
+  `ℚ_p` and `PadicAlgCl p`.
 * `PadicAlgCl.instIsIsometricSMul`: for every field `K` between `ℚ_p` and `PadicAlgCl p`, the
   `K`-automorphisms of `PadicAlgCl p` act by isometries.
 * `TauCeti.exists_mem_norm_sub_lt_of_mem_adjoin`
@@ -41,8 +43,6 @@ The algebraic closure `PadicAlgCl p` of `ℚ_p` carries the spectral norm, which
   of `K` is the product over the embeddings of `K` that extend to `G_{ℚ_p}`.
 * `TauCeti.norm_algebraNorm_sub_one_lt`
 * `TauCeti.norm_algebraNorm_sub_algebraNorm_lt`
-* `TauCeti.place_ratCast_padicAlgCl`: an embedding into `PadicAlgCl q` restricts to the `q`-adic
-  absolute value on `ℚ`.
 -/
 
 public section
@@ -66,9 +66,13 @@ namespace PadicAlgCl
 variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
-/-- `PadicAlgCl p` is algebraic over every field between `ℚ_p` and `PadicAlgCl p`. -/
+/-- `PadicAlgCl p` is integral over every field between `ℚ_p` and `PadicAlgCl p`. -/
 instance instIsIntegral : Algebra.IsIntegral K (PadicAlgCl p) :=
   Algebra.IsIntegral.tower_top ℚ_[p]
+
+/-- `PadicAlgCl p` is normal over every field between `ℚ_p` and `PadicAlgCl p`. -/
+instance instNormal : Normal K (PadicAlgCl p) :=
+  Normal.tower_top_of_normal ℚ_[p] K (PadicAlgCl p)
 
 /-- The `K`-automorphisms of `PadicAlgCl p` are isometries for its spectral norm. -/
 instance instIsIsometricSMul : IsIsometricSMul (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PadicAlgCl p) :=
@@ -282,14 +286,5 @@ theorem exists_mem_norm_sub_lt_of_mem_adjoin (p : ℕ) [Fact p.Prime]
     · exact subset_closure hx
   obtain ⟨y₀, hy₀, h⟩ := Metric.mem_closure_iff.1 (hle hy') ε hε
   exact ⟨y₀, hy₀, by rwa [← dist_eq_norm]⟩
-
-/-- An embedding into `PadicAlgCl q` restricts on `ℚ` to the `q`-adic absolute value. -/
-theorem place_ratCast_padicAlgCl {K : Type*} [Field K] [Algebra ℚ K] (q : ℕ) [Fact q.Prime]
-    (φ : K →ₐ[ℚ] AlgebraicClosure ℚ_[q]) (r : ℚ) :
-    place φ.toRingHom (r : K) = Rat.AbsoluteValue.padic q r := by
-  rw [place_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_ratCast,
-    Rat.AbsoluteValue.padic_eq_padicNorm, ← Padic.eq_padicNorm, ← PadicAlgCl.norm_extends,
-    map_ratCast]
-
 
 end TauCeti

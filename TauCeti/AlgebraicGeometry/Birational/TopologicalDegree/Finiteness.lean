@@ -33,9 +33,10 @@ For a finite flat dominant morphism `g : X ⟶ Y` of integral schemes, `e(g)` is
   `dim X = dim Y`.
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_eq_zero_iff`: `e(f) = 0` if and only if
   `dim X ≠ dim Y`.
-* `AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_topologicalKrullDim_eq`: a dominant
-  `k`-morphism `g` of integral schemes of the same dimension makes `K(X)` a finite extension of
-  `K(Y)` along `g^*`.
+* `AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_topologicalDegree_ne_zero`: a dominant
+  morphism `g` of integral schemes of nonzero topological degree makes `K(X)` a finite extension of
+  `K(Y)` along `g^*`. Its case of a dominant `k`-morphism of integral schemes of the same
+  dimension is `AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_topologicalKrullDim_eq`.
 
 ## References
 
@@ -58,6 +59,17 @@ integral schemes is its rank `Scheme.Hom.finrank g y` at every point `y` of the 
 theorem Hom.topologicalDegree_toRationalMap_eq_finrank (g : X ⟶ Y) [IsFinite g] [Flat g]
     [IsDominant g] (y : Y) : g.toRationalMap.topologicalDegree = g.finrank y := by
   rw [topologicalDegree_toRationalMap, g.finrank_eq_finrank_fieldRange_functionFieldMap y]
+
+/-- A dominant morphism `g : X ⟶ Y` of integral schemes of nonzero topological degree has finite
+pullback of rational functions `g^* : K(Y) → K(X)`. -/
+theorem Hom.finite_functionFieldMap_of_topologicalDegree_ne_zero (g : X ⟶ Y) [IsDominant g]
+    (h : g.toRationalMap.topologicalDegree ≠ 0) : g.functionFieldMap.hom.Finite := by
+  rw [g.topologicalDegree_toRationalMap] at h
+  have : Module.Finite g.functionFieldMap.hom.fieldRange X.functionField :=
+    Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
+  -- `g^*` is the isomorphism onto its image followed by the inclusion of the image.
+  exact (RingHom.finite_algebraMap.2 this).comp
+    (.of_surjective _ g.functionFieldMap.hom.rangeRestrictField_bijective.2)
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
@@ -137,13 +149,8 @@ theorem RationalMap.topologicalDegree_eq_zero_iff (f : X ⤏ Y) [f.IsDominant]
 function field `K(X)` is finite over `K(Y)` along the pullback of rational functions `g^*`. -/
 theorem Hom.finite_functionFieldMap_of_topologicalKrullDim_eq (g : X ⟶ Y) [IsDominant g]
     [g.IsOver (Spec (.of k))] (h : topologicalKrullDim X = topologicalKrullDim Y) :
-    g.functionFieldMap.hom.Finite := by
-  have hpos := (RationalMap.topologicalDegree_pos_iff k g.toRationalMap).2 h
-  rw [g.topologicalDegree_toRationalMap] at hpos
-  have : Module.Finite g.functionFieldMap.hom.fieldRange X.functionField :=
-    Module.finite_of_finrank_pos hpos
-  -- `g^*` is the isomorphism onto its image followed by the inclusion of the image.
-  exact (RingHom.finite_algebraMap.2 this).comp
-    (.of_surjective _ g.functionFieldMap.hom.rangeRestrictField_bijective.2)
+    g.functionFieldMap.hom.Finite :=
+  g.finite_functionFieldMap_of_topologicalDegree_ne_zero
+    ((RationalMap.topologicalDegree_pos_iff k g.toRationalMap).2 h).ne'
 
 end AlgebraicGeometry.Scheme

@@ -87,15 +87,13 @@ theorem map_ker_singularHomologyMap_deckThomPairMap_sub_one
       (homologyThomMap F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)
         (ModuleCat.of K K) _ p m h (tautologicalOrientation.thomClassOfModel hι ω g)).hom =
     LinearMap.ker ((((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).map
-        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι) : C(VectorBundleOrientationCover F E ι,
-          VectorBundleOrientationCover F E ι)))).hom + 1) := by
+        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι)).toContinuousMap)).hom + 1) := by
   set T := (homologyThomMap F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)
     (ModuleCat.of K K) _ p m h (tautologicalOrientation.thomClassOfModel hι ω g)).hom
   have hc (x) :
       T ((TopPair.singularHomologyMap (deckThomPairMap F E ι) (ModuleCat.of K K) m).hom x) =
       -(((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).map
-        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι) : C(VectorBundleOrientationCover F E ι,
-          VectorBundleOrientationCover F E ι)))).hom (T x) :=
+        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι)).toContinuousMap)).hom (T x) :=
     congr($(singularHomologyMap_deckThomPairMap_comp_homologyThomMap hι ω g
       (ModuleCat.of K K) h).hom x)
   have hT := bijective_homologyThomMap_tautologicalOrientation (E := E) hι ω hg h

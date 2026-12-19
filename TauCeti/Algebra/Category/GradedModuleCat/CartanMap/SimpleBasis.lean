@@ -94,7 +94,7 @@ private theorem exists_laurentK0_of_eq_add (M : (gradedFiniteModules 𝒜).FullS
     obtain ⟨x, hx⟩ := exists_ne (0 : M.obj)
     have hid : 𝟙 M.obj = 0 := hM.eq_of_src _ _
     exact hx (by simpa using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom hid) x)
-  obtain ⟨Y, f, hf, hYfinite, hCfinite, _, hYdim, hCdim⟩ :=
+  obtain ⟨Y, f, hf, hYfinite, hCfinite, _, _, hYdim, hCdim⟩ :=
     M.obj.exists_mono_cokernel_finrank_lt hM hs
   have : Module.Finite k Y := hYfinite
   have : Module.Finite A Y := Module.Finite.of_restrictScalars_finite k A Y
@@ -210,7 +210,27 @@ theorem gradedIdempotentCoordinate_eq_mul_gradedSimpleClassBasisOfNeZero_repr
   split_ifs with hji
   · subst hji
     exact (mul_one _).symm
-  · exact (hne (Ne.symm hji)).trans (mul_zero _).symm
+  · exact (hne hji).trans (mul_zero _).symm
+
+include he he₀ hne hself hS in
+/-- Over a finite-dimensional graded algebra, an exhaustive simple family cut out by degree-zero
+idempotents with nonzero diagonal graded dimensions has a finite index type. -/
+theorem finite_of_smulGradedDimension_ne_zero [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] :
+    Finite I := by
+  let bS := gradedSimpleClassBasisOfNeZero S he he₀ hne hself hS
+  let reg : (gradedFiniteModules 𝒜).FullSubcategory :=
+    ⟨GradedModuleCat.regular (𝒜 := 𝒜), gradedFiniteModules_iff.mpr inferInstance⟩
+  have hmem (i : I) : i ∈ (bS.repr (LaurentK0.of.{uA} _ reg)).support := by
+    rw [Finsupp.mem_support_iff]
+    intro hi
+    have hei : e i ≠ 0 :=
+      fun h0 => hself i (by rw [h0, GradedModuleCat.smulGradedDimension_zero])
+    have hcoord := gradedIdempotentCoordinate_eq_mul_gradedSimpleClassBasisOfNeZero_repr
+      S he he₀ hne hself hS (LaurentK0.of.{uA} _ reg) i
+    rw [gradedIdempotentCoordinate_of, hi, mul_zero] at hcoord
+    exact GradedModuleCat.smulGradedDimension_regular_ne_zero hei hcoord
+  exact Finite.of_injective (fun i => (⟨i, hmem i⟩ : (bS.repr (LaurentK0.of.{uA} _ reg)).support))
+    (fun _ _ h => congrArg Subtype.val h)
 
 end NeZero
 

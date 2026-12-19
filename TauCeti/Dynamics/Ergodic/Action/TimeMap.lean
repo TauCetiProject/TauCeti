@@ -25,14 +25,20 @@ flow is an invertible system: Mathlib's `MeasurableEquiv.vadd t` has inverse
 Conversely, an action in which every element acts as the identity is not ergodic as soon as some
 null-measurable set and its complement both have positive measure
 (`not_ergodicSMul_of_forall_smul_eq`), while an invariant point mass is always ergodic
-(`TauCeti.ergodicSMul_dirac`).
+(`TauCeti.ergodicSMul_dirac`); a point mass at a point fixed by every element is invariant
+(`TauCeti.smulInvariantMeasure_dirac_of_forall_smul_eq`).
 
 ## Main results
 
+* `ErgodicSMul.ergodic_of_zpowers` and `ErgodicVAdd.ergodic_of_zmultiples` give
+  ergodicity of the generator of an ergodic cyclic action.
 * `ErgodicSMul.of_ergodic_smul`, `ErgodicVAdd.of_ergodic_vadd`: an invariant measure for which one
   element of the acting monoid acts ergodically is ergodic for the action.
 * `not_ergodicSMul_of_forall_smul_eq`, `not_ergodicVAdd_of_forall_vadd_eq`: the trivial action on a
   space that is not almost a point is not ergodic.
+* `TauCeti.smulInvariantMeasure_dirac_of_forall_smul_eq`,
+  `TauCeti.vaddInvariantMeasure_dirac_of_forall_vadd_eq`: a point mass at a fixed point is
+  invariant.
 * `TauCeti.ergodicSMul_dirac`, `TauCeti.ergodicVAdd_dirac`: an invariant point mass is ergodic.
 -/
 
@@ -70,6 +76,18 @@ theorem not_ergodicSMul_of_forall_smul_eq (h : ∀ (m : M) (x : X), m • x = x)
 
 namespace TauCeti
 
+/-- **Point masses at fixed points are invariant.** If every `m : M` fixes `x`, the point mass
+`δ_x` is invariant under the action of `M`. -/
+@[to_additive /-- **Point masses at fixed points are invariant.** If every `m : M` fixes `x`, the
+point mass `δ_x` is invariant under the action of `M`. -/]
+theorem smulInvariantMeasure_dirac_of_forall_smul_eq [MeasurableConstSMul M X] {x : X}
+    (h : ∀ m : M, m • x = x) : SMulInvariantMeasure M X (Measure.dirac x) :=
+  ⟨fun m s hs => by
+    rw [Measure.dirac_apply' _ (hs.preimage (measurable_const_smul m)), Measure.dirac_apply' _ hs]
+    by_cases hx : x ∈ s
+    · rw [indicator_of_mem hx, indicator_of_mem (by rwa [mem_preimage, h m])]
+    · rw [indicator_of_notMem hx, indicator_of_notMem (by rwa [mem_preimage, h m])]⟩
+
 /-- **Invariant point masses are ergodic.** Under the point mass `δ_x`, every measurable set has
 measure `0` or `1`, so it is almost empty or almost everything. -/
 @[to_additive /-- **Invariant point masses are ergodic.** Under the point mass `δ_x`, every
@@ -80,3 +98,28 @@ theorem ergodicSMul_dirac (x : X) [SMulInvariantMeasure M X (Measure.dirac x)] :
     eventuallyEmptyOrUniv_ae_dirac hs.nullMeasurableSet
 
 end TauCeti
+
+section Cyclic
+
+variable {H Y : Type*} [Group H] [MeasurableSpace Y] [MulAction H Y]
+  [MeasurableConstSMul H Y] {ν : Measure Y} {b : H}
+
+/-- Ergodicity of a cyclic group action gives ergodicity of its generator. -/
+@[to_additive /-- An ergodic action of the integer multiples gives an ergodic generator. -/]
+theorem ErgodicSMul.ergodic_of_zpowers [ErgodicSMul (Subgroup.zpowers b) Y ν] :
+    Ergodic (b • ·) ν := by
+  let a : Subgroup.zpowers b := ⟨b, Subgroup.mem_zpowers b⟩
+  -- Subgroup.smul_def identifies the action of a with that of its value b
+  -- both in the measure preservation proof and in the preimage of s.
+  refine ⟨measurePreserving_smul a ν, ⟨fun s hs hi ↦ ?_⟩⟩
+  have ha : a⁻¹ ∈ MulAction.aestabilizer (Subgroup.zpowers b) ν s := by
+    rw [MulAction.mem_aestabilizer, ← preimage_smul]
+    exact hi
+  apply MeasureTheory.aeconst_of_forall_preimage_smul_ae_eq (Subgroup.zpowers b) hs
+  intro c
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp c.property
+  have hc : a ^ k = c := Subtype.ext hk
+  rw [preimage_smul, ← MulAction.mem_aestabilizer, ← hc, ← inv_zpow]
+  exact Subgroup.zpow_mem _ ha k
+
+end Cyclic

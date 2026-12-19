@@ -13,6 +13,8 @@ public import TauCeti.Analysis.Calculus.SecondDerivative
 public import TauCeti.LinearAlgebra.Complex.Finrank
 public import TauCeti.LinearAlgebra.Complex.LeviForm
 
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Topology.MetricSpace.ContinuousRadius
 
@@ -84,6 +86,11 @@ function.
 * `TauCeti.hessianQuadraticForm_re`, `TauCeti.leviForm_re_eq_zero`: the real Hessian of the real
   part of a holomorphic function is the real part of its complex Hessian, and its Levi form
   vanishes (it is pluriharmonic).
+* `TauCeti.leviForm_log_norm_sq_eq_zero`: `log ‖g‖²` is pluriharmonic where the holomorphic
+  function `g` does not vanish.
+* `TauCeti.leviForm_comp_apply_of_eventuallyEq_add_log_norm_sq`: a holomorphic map carries the
+  Levi form of `ψ` to that of `φ` when its pullback of `φ` is `ψ + log ‖h‖²` for a holomorphic,
+  nonvanishing `h`.
 * `TauCeti.abs_re_leviForm_apply_self_sub_le`: the Levi diagonal is Lipschitz in the second
   derivative, with constant `‖v‖² / 2`.
 * `IsCompact.exists_pos_mul_sq_norm_le_re_leviForm`: a continuous family of bilinear forms whose
@@ -364,6 +371,39 @@ theorem leviForm_re_eq_zero {g : V → ℂ} (hg : ContDiffAt ℂ 2 g x) :
   intro v w
   simp [fderiv_fderiv_re_apply hg]
 
+/-- **`log ‖g‖²` is pluriharmonic** where the holomorphic function `g` does not vanish: its Levi
+form vanishes. -/
+theorem leviForm_log_norm_sq_eq_zero {g : V → ℂ} (hg : ContDiffAt ℂ 2 g x) (hx : g x ≠ 0) :
+    leviForm (fun z ↦ Real.log (‖g z‖ ^ 2)) x = 0 := by
+  -- Near `x`, `log ‖g‖² = 2 Re (log (g / g x)) + log ‖g x‖²`, and `g / g x` is near `1`.
+  have hlog : ContDiffAt ℂ 2 (fun z ↦ log (g z / g x)) x :=
+    (contDiffAt_log (by simp [hx])).comp x (hg.div_const _)
+  have heq : (fun z ↦ Real.log (‖g z‖ ^ 2)) =ᶠ[𝓝 x]
+      (2 : ℝ) • (fun z ↦ (log (g z / g x)).re) + fun _ ↦ Real.log (‖g x‖ ^ 2) := by
+    filter_upwards [hg.continuousAt.eventually_ne hx] with z hz
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, log_re, norm_div,
+      Real.log_div (norm_ne_zero_iff.2 hz) (norm_ne_zero_iff.2 hx), Real.log_pow]
+    ring
+  have hre : ContDiffAt ℝ 2 ((2 : ℝ) • fun z ↦ (log (g z / g x)).re) x :=
+    ((reCLM.contDiff.contDiffAt.comp x (hlog.restrict_scalars ℝ)).const_smul (2 : ℝ))
+  rw [leviForm_congr_of_eventuallyEq heq, leviForm_add hre contDiffAt_const, leviForm_smul,
+    leviForm_re_eq_zero hlog, leviForm_const]
+  simp
+
+/-- **Potentials differing by a pluriharmonic `log ‖h‖²` have the same Levi form.** If the
+pullback of `φ` along a holomorphic map `g` agrees near `b` with `ψ + log ‖h‖²` for a holomorphic
+`h` with `h b ≠ 0`, then the Levi form of `φ` at `g b`, evaluated on the images of `v` and `w`
+under the derivative of `g` at `b`, is the Levi form of `ψ` at `b` evaluated on `v` and `w`. -/
+theorem leviForm_comp_apply_of_eventuallyEq_add_log_norm_sq {φ : V → ℝ} {g : W → V}
+    {ψ : W → ℝ} {h : W → ℂ} {b : W} (hφ : ContDiffAt ℝ 2 φ (g b)) (hg : ContDiffAt ℂ 2 g b)
+    (hψ : ContDiffAt ℝ 2 ψ b) (hh : ContDiffAt ℂ 2 h b) (hb : h b ≠ 0)
+    (heq : φ ∘ g =ᶠ[𝓝 b] ψ + fun z ↦ Real.log (‖h z‖ ^ 2)) (v w : W) :
+    leviForm φ (g b) (fderiv ℂ g b v) (fderiv ℂ g b w) = leviForm ψ b v w := by
+  have hlog : ContDiffAt ℝ 2 (fun z ↦ Real.log (‖h z‖ ^ 2)) b :=
+    ((hh.restrict_scalars ℝ).norm_sq ℂ).log (by positivity)
+  rw [← leviForm_comp_apply hφ hg, leviForm_congr_of_eventuallyEq heq, leviForm_add hψ hlog,
+    leviForm_log_norm_sq_eq_zero hh hb, add_zero]
+
 /-! ### Perturbations of the Levi form -/
 
 /-- The real part of the Levi diagonal of a continuous real bilinear form `B` is at most
@@ -379,6 +419,16 @@ theorem _root_.ContinuousLinearMap.abs_re_leviForm_toBilinForm_apply_self_le
   simp only [LinearMap.BilinForm.re_leviForm_apply, ContinuousLinearMap.toBilinForm_apply]
   rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
   nlinarith [abs_add_le (B v v) (B (I • v) (I • v))]
+
+/-- The diagonal of the real part of the Levi form, `(B, v) ↦ re (L_B(v, v))`, is jointly continuous
+in the continuous real bilinear form `B` and the vector `v`. -/
+theorem continuous_re_leviForm_toBilinForm_apply_self :
+    Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ (z.1.toBilinForm.leviForm z.2 z.2).re := by
+  simp only [LinearMap.BilinForm.re_leviForm_apply]
+  have hvI : Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ I • z.2 :=
+    continuous_const_smul I |>.comp continuous_snd
+  exact ((continuous_fst.clm_apply continuous_snd).clm_apply continuous_snd).add
+    ((continuous_fst.clm_apply hvI).clm_apply hvI) |>.div_const 4
 
 private theorem re_leviForm_toBilinForm_apply_self_sub (B B' : V →L[ℝ] V →L[ℝ] ℝ) (v : V) :
     (B.toBilinForm.leviForm v v).re - (B'.toBilinForm.leviForm v v).re =
@@ -421,11 +471,8 @@ theorem _root_.IsCompact.exists_pos_mul_sq_norm_le_re_leviForm [FiniteDimensiona
   have hφ : ContinuousOn φ (K ×ˢ sphere (0 : V) 1) := by
     have h₁ : ContinuousOn (fun p : X × V ↦ B p.1) (K ×ˢ sphere (0 : V) 1) :=
       hB.comp continuousOn_fst fun p hp ↦ hp.1
-    simp only [φ, LinearMap.BilinForm.re_leviForm_apply, ContinuousLinearMap.toBilinForm_apply]
-    refine ContinuousOn.div_const (ContinuousOn.add ?_ ?_) _
-    · exact (h₁.clm_apply continuousOn_snd).clm_apply continuousOn_snd
-    · exact (h₁.clm_apply (continuousOn_snd.const_smul I)).clm_apply
-        (continuousOn_snd.const_smul I)
+    exact continuous_re_leviForm_toBilinForm_apply_self.comp_continuousOn
+      (h₁.prodMk continuousOn_snd)
   -- The Levi diagonal is homogeneous of degree two, so a bound on unit vectors suffices.
   have hhom (c : ℝ) (x : X) (h : ∀ u ∈ sphere (0 : V) 1, c ≤ φ (x, u)) (v : V) :
       c * ‖v‖ ^ 2 ≤ ((B x).toBilinForm.leviForm v v).re := by
@@ -435,9 +482,8 @@ theorem _root_.IsCompact.exists_pos_mul_sq_norm_le_re_leviForm [FiniteDimensiona
     have hu : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv'.ne']
     have hsmul : φ (x, ‖v‖⁻¹ • v) = (‖v‖ ^ 2)⁻¹ * ((B x).toBilinForm.leviForm v v).re := by
-      simp only [φ, LinearMap.BilinForm.re_leviForm_apply, ContinuousLinearMap.toBilinForm_apply,
-        map_smul, smul_apply, smul_eq_mul, smul_comm I ‖v‖⁻¹]
-      ring
+      simp only [φ]
+      rw [LinearMap.BilinForm.re_leviForm_smul_smul, inv_pow]
     have := h _ hu
     rw [hsmul, inv_mul_eq_div, le_div_iff₀ (by positivity)] at this
     linarith

@@ -214,7 +214,8 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap n hn A).ho
 /-- The specialized coordinate morphism kills exactly the defining Hopf ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap n hn A).hom = (baseChangeDefiningIdeal n hn A).toIdeal := by
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap n hn A).hom) =
+      (baseChangeDefiningIdeal n hn A).toIdeal := by
   unfold coordinateMap
   exact CommHopfAlgCat.mkQuotient_ker
     (GeneralLinear.coordinateHopfAlgebra A (dimension n)) (baseChangeDefiningIdeal n hn A)
@@ -451,7 +452,7 @@ theorem baseChangeCoordinateIso_hom_comp_rootSubgroupBaseChangeMap
     (baseChangeCoordinateIso n hn A).hom ≫
           CommHopfAlgCat.baseChangeMap (rootSubgroupIntegralCoordinateMap n hn k) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       rootSubgroupToBaseChangeCoordinateMap n hn A k := by
   rw [baseChangeCoordinateIso, rootSubgroupIntegralCoordinateMap,
     rootSubgroupToBaseChangeCoordinateMap]
@@ -627,9 +628,8 @@ theorem baseChangeCoordinateIso_hom_comp_weightTorusBaseChangeMap :
     (baseChangeCoordinateIso n hn A).hom ≫
           CommHopfAlgCat.baseChangeMap (weightTorusIntegralCoordinateMap n hn) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
-            (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-              (G := SplitTorus.characterGroup (Fin n))))) =
+          (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
+            (G := SplitTorus.characterGroup (Fin n))).toBialgHom) =
       weightTorusToBaseChangeCoordinateMap n hn A := by
   rw [baseChangeCoordinateIso, weightTorusIntegralCoordinateMap,
     weightTorusToBaseChangeCoordinateMap]

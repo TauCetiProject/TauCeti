@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Distinct root-orbit sums of a root-pairing automorphism
@@ -38,6 +40,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
 * `RootPairing.orbitIndices`: the distinct indices in the orbit of a root index.
 * `RootPairing.orbitSum`: the sum of the roots in that orbit, each counted once.
 * `RootPairing.foldedIndices`: the set of all orbit sums.
+* `RootPairing.foldedIndicesCongr`: the bijection between the sets of orbit sums induced by
+  an equivalence of root pairings intertwining two automorphisms.
 
 ## Main results
 
@@ -48,9 +52,14 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
 * `RootPairing.sum_range_root_pow_apply_eq_nsmul`: a sum over a period `m` is `m / d` times the
   orbit sum.
 * `RootPairing.weightMap_orbitSum`: an equivalence of root pairings intertwining two automorphisms
-  carries orbit sums to orbit sums; in particular `RootPairing.orbitSum_mem_fixedSubmodule` says
-  each orbit sum is fixed by `σ`, and `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot
-  evaluations on any `σ`-fixed weight are constant along each `σ`-orbit.
+  carries orbit sums to orbit sums, and `RootPairing.weightMap_mem_foldedIndices_iff` says it
+  carries the set of orbit sums of one onto that of the other; in particular
+  `RootPairing.orbitSum_mem_fixedSubmodule` says each orbit sum is fixed by `σ`, and
+  `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot evaluations on any `σ`-fixed weight are
+  constant along each `σ`-orbit; `RootPairing.smul_orbitSum_of_commute` says an automorphism
+  commuting with `σ` carries orbit sums to orbit sums.
+* `RootPairing.reflectionPerm_self_mem_orbitIndices`: the opposites of the roots of an orbit lie
+  in the orbit of the opposite root.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
@@ -62,6 +71,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
 * `RootPairing.orbitSum_mem_posRootCone` and `RootPairing.orbitSum_ne_zero`: for an automorphism
   permuting the simple roots of a base, the orbit sum of a positive root is a natural combination
   of simple roots, and no orbit sum vanishes (`RootPairing.zero_notMem_foldedIndices`).
+* `RootPairing.heightLinearMap_orbitSum`: the height of an orbit sum is the total height of the
+  roots in the orbit.
 
 ## References
 
@@ -103,6 +114,12 @@ theorem indexEquiv_mem_orbitIndices_iff :
     σ.indexEquiv j ∈ P.orbitIndices σ i ↔ j ∈ P.orbitIndices σ i := by
   simp only [mem_orbitIndices, Equiv.Perm.sameCycle_apply_right]
 
+/-- The opposites of the roots of one root orbit lie in the root orbit of the opposite root. -/
+theorem reflectionPerm_self_mem_orbitIndices (h : j ∈ P.orbitIndices σ i) :
+    P.reflectionPerm j j ∈ P.orbitIndices σ (P.reflectionPerm i i) :=
+  mem_orbitIndices.mpr ((mem_orbitIndices.mp h).map (g := fun x ↦ P.reflectionPerm x x)
+    fun x ↦ (σ.toHom.indexEquiv_reflectionPerm x x).symm)
+
 /-- Two indices in one root orbit have the same root orbit. -/
 theorem orbitIndices_eq_of_mem (h : j ∈ P.orbitIndices σ i) :
     P.orbitIndices σ j = P.orbitIndices σ i := by
@@ -119,6 +136,18 @@ theorem orbitIndices_eq_singleton_iff : P.orbitIndices σ i = {i} ↔ σ.indexEq
   · ext j
     rw [mem_orbitIndices, Finset.mem_singleton]
     exact ⟨fun hj ↦ (hj.eq_of_left h).symm, fun hj ↦ hj ▸ Equiv.Perm.SameCycle.refl _ _⟩
+
+/-- A root returning after two iterations has at most two distinct translates. -/
+theorem orbitIndices_eq_pair [DecidableEq ι] (h : σ.indexEquiv (σ.indexEquiv i) = i) :
+    P.orbitIndices σ i = {i, σ.indexEquiv i} := by
+  ext j
+  rw [mem_orbitIndices, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨k, rfl⟩
+    exact Equiv.Perm.zpow_apply_eq_of_apply_apply_eq_self h k
+  · rintro (rfl | rfl)
+    · exact Equiv.Perm.SameCycle.rfl
+    · exact Equiv.Perm.SameCycle.rfl.apply_right
 
 variable (P σ i)
 
@@ -200,6 +229,12 @@ theorem orbitSum_eq_root_of_indexEquiv_eq (h : σ.indexEquiv i = i) :
     P.orbitSum σ i = P.root i := by
   rw [orbitSum, orbitIndices_eq_singleton_iff.mpr h, sum_singleton]
 
+/-- The distinct orbit sum of a root exchanged with a different root. -/
+theorem orbitSum_eq_add (h : σ.indexEquiv (σ.indexEquiv i) = i) (hne : σ.indexEquiv i ≠ i) :
+    P.orbitSum σ i = P.root i + P.root (σ.indexEquiv i) := by
+  classical
+  rw [orbitSum_def, orbitIndices_eq_pair h, sum_pair hne.symm]
+
 /-- **Full-period sums.** If `σᵐ` fixes `i`, then summing the roots `σᵏ αᵢ` over `k < m`
 counts every root of the orbit `m / d` times, where `d` is the size of the orbit. -/
 theorem sum_range_root_pow_apply_eq_nsmul {m : ℕ} (hm : (σ.indexEquiv ^ m) i = i) :
@@ -265,6 +300,14 @@ theorem orbitSum_mem_fixedSubmodule :
     P.orbitSum σ i ∈ LinearMap.fixedSubmodule σ.weightMap :=
   LinearMap.mem_fixedSubmodule_iff.mpr (weightMap_orbitSum_self P σ i)
 
+variable {P σ} in
+/-- An automorphism `g` commuting with `σ` carries each orbit sum of `σ` to the orbit sum at the
+image index. -/
+theorem smul_orbitSum_of_commute {g : P.Aut} (hg : g * σ = σ * g) (t : ι) :
+    g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) := by
+  rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+    weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg)]
+
 variable {P σ i} in
 /-- On a `σ`-fixed weight `x`, the coroot functionals `P.coroot' j` take the same value at every
 member `j` of the `σ`-orbit of `i`. -/
@@ -282,15 +325,11 @@ theorem coroot'_eq_of_mem_orbitIndices (hj : j ∈ P.orbitIndices σ i)
 theorem orbitSum_reflectionPerm_self :
     P.orbitSum σ (P.reflectionPerm i i) = -P.orbitSum σ i := by
   have hneg := reflectionPerm_self_involutive P
-  have hmaps {i j : ι} (hj : j ∈ P.orbitIndices σ i) :
-      P.reflectionPerm j j ∈ P.orbitIndices σ (P.reflectionPerm i i) := by
-    rw [mem_orbitIndices] at hj ⊢
-    exact hj.map (g := fun z ↦ P.reflectionPerm z z) fun z ↦
-      (σ.toHom.indexEquiv_reflectionPerm z z).symm
   rw [orbitSum, orbitSum, ← sum_neg_distrib]
   refine sum_nbij' (fun j ↦ P.reflectionPerm j j) (fun j ↦ P.reflectionPerm j j)
-    (fun j hj ↦ ?_) (fun j hj ↦ hmaps hj) (fun j _ ↦ hneg j) (fun j _ ↦ hneg j) fun j _ ↦ ?_
-  · simpa only [hneg i] using hmaps hj
+    (fun j hj ↦ ?_) (fun j hj ↦ reflectionPerm_self_mem_orbitIndices hj) (fun j _ ↦ hneg j)
+    (fun j _ ↦ hneg j) fun j _ ↦ ?_
+  · simpa only [hneg i] using reflectionPerm_self_mem_orbitIndices hj
   · rw [root_reflectionPerm, reflection_apply_self, neg_neg]
 
 /-! ### Orbit sums and a base -/
@@ -359,6 +398,12 @@ theorem orbitSum_mem_posRootCone (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈
   sum_mem fun j hj ↦ root_mem_posRootCone_of_mem_posRoots P b
     ((mem_posRoots P b j).mpr ((isPos_iff_of_mem_orbitIndices hσ hj).mpr hi))
 
+/-- The height of an orbit sum is the total height of the roots in the orbit. -/
+theorem heightLinearMap_orbitSum [P.IsRootSystem] (i : ι) :
+    heightLinearMap P b (P.orbitSum σ i) = ((∑ j ∈ P.orbitIndices σ i, b.height j : ℤ) : R) := by
+  rw [orbitSum_def, map_sum, Int.cast_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ heightLinearMap_root P b j
+
 /-- For an automorphism permuting the simple roots of a base, no orbit sum vanishes: the roots
 of an orbit are all positive or all negative, so they cannot cancel. -/
 theorem orbitSum_ne_zero (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
@@ -394,6 +439,41 @@ variable {P σ}
 @[simp]
 theorem mem_foldedIndices {x : M} : x ∈ P.foldedIndices σ ↔ ∃ i, P.orbitSum σ i = x :=
   Iff.rfl
+
+section Congr
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {P₂ : RootPairing ι₂ R M₂ N₂} [Finite ι₂] {τ : P₂.Aut}
+
+/-- An equivalence of root pairings intertwining `σ` and `τ` on the root indices carries the orbit
+sums of `σ` exactly onto those of `τ`. -/
+theorem weightMap_mem_foldedIndices_iff (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
+    {x : M} : e.weightMap x ∈ P₂.foldedIndices τ ↔ x ∈ P.foldedIndices σ := by
+  refine ⟨fun ⟨j, hj⟩ ↦ ⟨e.indexEquiv.symm j, e.weightEquiv.injective ?_⟩, fun ⟨i, hi⟩ ↦
+    ⟨e.indexEquiv i, (weightMap_orbitSum e h i).symm.trans (congrArg e.weightMap hi)⟩⟩
+  rw [Equiv.weightEquiv_apply, Equiv.weightEquiv_apply, weightMap_orbitSum e h,
+    Equiv.apply_symm_apply, hj]
+
+/-- An equivalence of root pairings intertwining `σ` and `τ` on the root indices restricts to a
+bijection from the orbit sums of `σ` onto those of `τ`. -/
+noncomputable def foldedIndicesCongr (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j)) :
+    P.foldedIndices σ ≃ P₂.foldedIndices τ :=
+  e.weightEquiv.toEquiv.subtypeEquiv fun _ ↦ (weightMap_mem_foldedIndices_iff e h).symm
+
+@[simp] theorem coe_foldedIndicesCongr_apply (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
+    (u : P.foldedIndices σ) : (foldedIndicesCongr e h u : M₂) = e.weightMap (u : M) := by
+  rfl
+
+@[simp] theorem coe_foldedIndicesCongr_symm_apply (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
+    (v : P₂.foldedIndices τ) :
+    ((foldedIndicesCongr e h).symm v : M) = e.weightEquiv.symm (v : M₂) := by
+  rfl
+
+end Congr
 
 instance : Finite (P.foldedIndices σ) :=
   Set.finite_range _

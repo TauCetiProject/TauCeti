@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 
@@ -17,7 +18,8 @@ The iterated derivative of a slice `x ↦ f (p, x)` is the total iterated deriva
 restricted to directions in the second factor, and likewise for a slice `p ↦ f (p, x)` in the
 first factor. Consequently these partial derivatives vary continuously in both variables when `f`
 is sufficiently differentiable. This gives the joint derivative continuity needed for smooth
-families in function spaces.
+families in function spaces. Likewise, the iterated derivatives of the slices of two maps differ at
+most by their total ones (`ContDiffAt.norm_iteratedFDeriv_prod_right_sub_le`).
 
 The same holds for the iterated derivatives of `x ↦ F (x, p.2)` in the first variable of a `C^n`
 map `F` on an open subset `W` of `E × P`: they are continuous in `p` on `W`
@@ -40,7 +42,9 @@ For a function `g` on a normed space `E` and a normed algebra `A`, the product
 iterated derivative has norm at most `‖z.2‖ ‖D^k g (z.1)‖ + k ‖D^(k-1) g (z.1)‖`
 (`TauCeti.norm_iteratedFDeriv_snd_mul_comp_fst_le`). The fibrewise multiplication
 `z ↦ (z.1, z.2 * g z.1)` therefore has `k`-th iterated derivative of norm at most the maximum of `1`
-and this bound when `1 ≤ k` (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`).
+and this bound when `1 ≤ k` (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`). If
+`‖z.2‖ ≤ Θ` and the derivatives of `g` of order at most `k` are bounded by `C ≥ 1`, this is at most
+`(Θ + k) C` (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le`).
 -/
 
 public section
@@ -94,6 +98,14 @@ theorem continuousOn_iteratedFDerivWithin_prod_right (hf : ContDiffOn 𝕜 n f (
   intro z hz
   exact hf.iteratedFDerivWithin_prod_right hst m hm hz.1 hz.2
 
+/-- When the second variable is a scalar and the product has unique derivatives, the iterated
+derivatives `(p, x) ↦ ∂ₓᵐ f (p, x)` in the second variable vary jointly continuously. -/
+theorem continuousOn_iteratedDerivWithin_prod_right {f : P × 𝕜 → F} {t : Set 𝕜}
+    (hf : ContDiffOn 𝕜 n f (s ×ˢ t)) (hst : UniqueDiffOn 𝕜 (s ×ˢ t)) (m : ℕ) (hm : m ≤ n) :
+    ContinuousOn (fun z : P × 𝕜 ↦ iteratedDerivWithin m (fun y ↦ f (z.1, y)) t z.2) (s ×ˢ t) := by
+  simpa only [iteratedDerivWithin_eq_iteratedFDerivWithin] using
+    (hf.continuousOn_iteratedFDerivWithin_prod_right hst m hm).eval_const fun _ ↦ 1
+
 end ContDiffOn
 
 section
@@ -146,6 +158,23 @@ theorem norm_iteratedFDeriv_prod_right_le (hf : ContDiffAt 𝕜 n f (p, x)) (m :
     ‖iteratedFDeriv 𝕜 m (fun y ↦ f (p, y)) x‖ ≤ ‖iteratedFDeriv 𝕜 m f (p, x)‖ := by
   rw [hf.iteratedFDeriv_prod_right m hm]
   exact (iteratedFDeriv 𝕜 m f (p, x)).norm_compContinuous_linearIsometry_le
+    fun _ ↦ LinearIsometry.inr 𝕜 P E
+
+/-- The iterated derivatives in the second variable of two maps `C^n` at `(p, x)` differ at most by
+their total iterated derivatives: `‖Dᵐ (y ↦ f (p, y)) x - Dᵐ (y ↦ g (p, y)) x‖` is at most
+`‖Dᵐ f (p, x) - Dᵐ g (p, x)‖` for `m ≤ n`. -/
+theorem norm_iteratedFDeriv_prod_right_sub_le {g : P × E → F} (hf : ContDiffAt 𝕜 n f (p, x))
+    (hg : ContDiffAt 𝕜 n g (p, x)) (m : ℕ) (hm : m ≤ n) :
+    ‖iteratedFDeriv 𝕜 m (fun y ↦ f (p, y)) x - iteratedFDeriv 𝕜 m (fun y ↦ g (p, y)) x‖ ≤
+      ‖iteratedFDeriv 𝕜 m f (p, x) - iteratedFDeriv 𝕜 m g (p, x)‖ := by
+  have h : iteratedFDeriv 𝕜 m (fun y ↦ f (p, y)) x - iteratedFDeriv 𝕜 m (fun y ↦ g (p, y)) x =
+      (iteratedFDeriv 𝕜 m f (p, x) - iteratedFDeriv 𝕜 m g (p, x)).compContinuousLinearMap
+        (fun _ ↦ ContinuousLinearMap.inr 𝕜 P E) := by
+    rw [hf.iteratedFDeriv_prod_right m hm, hg.iteratedFDeriv_prod_right m hm]
+    ext v
+    simp
+  rw [h]
+  exact ContinuousMultilinearMap.norm_compContinuous_linearIsometry_le _
     fun _ ↦ LinearIsometry.inr 𝕜 P E
 
 /-- An iterated derivative in the first variable is bounded by the total iterated derivative:
@@ -233,6 +262,25 @@ theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le {g : E → A} {k : �
     ContinuousMultilinearMap.opNorm_prod]
   exact max_le_max (norm_iteratedFDeriv_fst_le_one hk z)
     (norm_iteratedFDeriv_snd_mul_comp_fst_le hg z)
+
+/-- **Derivative bound for a fibrewise multiplication by a bounded function.** For `g : E → A` of
+class `C^k` with `1 ≤ k`, if `‖z.2‖ ≤ Θ` and `‖D^j g (z.1)‖ ≤ C` for all `j ≤ k`, with `1 ≤ C`,
+then the `k`-th iterated derivative of `w ↦ (w.1, w.2 * g w.1)` on `E × A` has norm at most
+`(Θ + k) C` at `z`. -/
+theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le {g : E → A} {k : ℕ}
+    (hg : ContDiff 𝕜 k g) (hk : 1 ≤ k) {z : E × A} {Θ C : ℝ} (hz : ‖z.2‖ ≤ Θ) (hC : 1 ≤ C)
+    (hD : ∀ j, j ≤ k → ‖iteratedFDeriv 𝕜 j g z.1‖ ≤ C) :
+    ‖iteratedFDeriv 𝕜 k (fun w : E × A ↦ (w.1, w.2 * g w.1)) z‖ ≤ (Θ + k) * C := by
+  have hΘ : 0 ≤ Θ := (norm_nonneg _).trans hz
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  refine (norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le hg hk z).trans (max_le ?_ ?_)
+  · nlinarith
+  · calc ‖z.2‖ * ‖iteratedFDeriv 𝕜 k g z.1‖ + (k : ℝ) * ‖iteratedFDeriv 𝕜 (k - 1) g z.1‖
+        ≤ Θ * C + k * C := by
+          gcongr
+          · exact hD k le_rfl
+          · exact hD (k - 1) (Nat.sub_le k 1)
+      _ = (Θ + k) * C := by ring
 
 end Product
 

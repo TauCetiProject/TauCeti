@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Kahler
 public import TauCeti.Geometry.Symplectic.Manifold.Quotient
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Const
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
+import TauCeti.Geometry.Symplectic.Manifold.Kahler.LocalDiffeomorph
 
 /-!
 # The coupling form of a flat normal line over a torus
@@ -45,11 +45,12 @@ two-form on `N` pulling back to `ω_ℂ ⊕ ω_ℂ` along the orbit projection
 (`TauCeti.FlatLine.eq_couplingForm_iff`). It is
 
 * symplectic (`TauCeti.FlatLine.isSymplectic_couplingForm`);
-* compatible with the complex structure of `N`
-  (`TauCeti.FlatLine.compatible_couplingForm`), because the orbit projection is holomorphic and
-  `ω_ℂ ⊕ ω_ℂ` is compatible with multiplication by `i`; compatibility descends along surjective
-  local diffeomorphisms (`TauCeti.SmoothAlmostComplexStructure.compatible_descend_iff`);
-* hence Kähler for that complex structure (`TauCeti.FlatLine.isKahler_couplingForm`).
+* Kähler for the complex structure of `N` (`TauCeti.FlatLine.isKahler_couplingForm`), because the
+  orbit projection is a holomorphic local diffeomorphism, along which a form is Kähler exactly when
+  its pullback is (`IsLocalDiffeomorph.isKahler_mpullback_ofComplexManifold_iff`), and
+  `ω_ℂ ⊕ ω_ℂ` is compatible with multiplication by `i`;
+* in particular compatible with that complex structure
+  (`TauCeti.FlatLine.compatible_couplingForm`).
 
 So `(N, ω_N)` with its complex structure is a Kähler surface: the integrable compatible structure
 near the torus that the normal model provides. The base carries the area form of `ℂ`.
@@ -91,19 +92,21 @@ variable {L : Submodule ℤ ℂ} {ψ : AddChar L Circle}
 
 /-- The real-linear map of `ℂ × ℂ` that fixes the base direction and multiplies the fibre
 direction by the holonomy `ψ γ` of a lattice vector `γ`. -/
-private def holonomyCLM (γ : FlatLineLattice ψ) : ℂ × ℂ →L[ℝ] ℂ × ℂ :=
+def holonomyCLM (γ : FlatLineLattice ψ) : ℂ × ℂ →L[ℝ] ℂ × ℂ :=
   (ContinuousLinearMap.fst ℝ ℂ ℂ).prod
     ((ContinuousLinearMap.mul ℝ ℂ (ψ (FlatLineLattice.toLattice ψ γ))).comp
       (ContinuousLinearMap.snd ℝ ℂ ℂ))
 
+/-- The holonomy map of `γ` fixes the base direction and multiplies the fibre direction by
+`ψ γ`. -/
 @[simp]
-private theorem holonomyCLM_apply (γ : FlatLineLattice ψ) (v : ℂ × ℂ) :
-    holonomyCLM γ v = (v.1, ψ (FlatLineLattice.toLattice ψ γ) * v.2) :=
-  rfl
+theorem holonomyCLM_apply (γ : FlatLineLattice ψ) (v : ℂ × ℂ) :
+    holonomyCLM γ v = (v.1, ψ (FlatLineLattice.toLattice ψ γ) * v.2) := by
+  simp [holonomyCLM]
 
 /-- The differential of the action of a lattice vector `γ` on `ℂ × ℂ` fixes the base direction and
 multiplies the fibre direction by the holonomy `ψ γ`. -/
-private theorem mfderiv_vadd (γ : FlatLineLattice ψ) (p : ℂ × ℂ) :
+theorem mfderiv_vadd (γ : FlatLineLattice ψ) (p : ℂ × ℂ) :
     mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (γ +ᵥ · : ℂ × ℂ → ℂ × ℂ) p = holonomyCLM γ := by
   -- The action is this real-linear map followed by a translation.
   have h : (γ +ᵥ · : ℂ × ℂ → ℂ × ℂ) =
@@ -194,23 +197,17 @@ theorem eval₂_couplingForm_mfderiv_mk_eq_normalCouplingForm {ω₀ : ℂ → �
 theorem isSymplectic_couplingForm : (couplingForm ψ).IsSymplectic :=
   SmoothTwoForm.isSymplectic_addDescend_iff.2 (SymplecticForm.isSymplectic_constSmooth _)
 
-/-- **The coupling form is compatible with the complex structure of the flat line**: it is
-invariant under multiplication by `i` on the tangent spaces and positive on every complex line. -/
-theorem compatible_couplingForm :
-    (couplingForm ψ).Compatible (ofComplexManifold (ℂ × ℂ) (FlatLine ψ)) := by
-  have hq := isLocalDiffeomorph_addQuotientMk (G := FlatLineLattice ψ) (I := 𝓘(ℝ, ℂ × ℂ))
-    (M := ℂ × ℂ) (n := ∞)
-  -- The structure of `ℂ × ℂ` is the pullback of that of the flat line, since the orbit
-  -- projection is holomorphic and so its real differential commutes with `i`.
-  have hJ : ofComplexManifold (ℂ × ℂ) (ℂ × ℂ) =
-      localPullback hq (ofComplexManifold (ℂ × ℂ) (FlatLine ψ)) :=
-    (eq_localPullback_iff hq _ _).2 fun p v ↦
+/-- **The flat line is a Kähler surface**: its coupling form is closed and compatible with its
+complex structure, which is integrable. -/
+theorem isKahler_couplingForm :
+    (couplingForm ψ).IsKahler (ofComplexManifold (ℂ × ℂ) (FlatLine ψ)) := by
+  -- Being Kähler is checked upstairs along the holomorphic orbit projection, against `ω_ℂ ⊕ ω_ℂ`.
+  rw [← isLocalDiffeomorph_addQuotientMk.isKahler_mpullback_ofComplexManifold_iff
+      Quotient.mk_surjective
       ((isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℂ, ℂ × ℂ)) (n := ⊤)).contMDiff.mdifferentiable
-        (by simp) p).mfderiv_ofComplexManifold_apply v
-  -- Compatibility with the descent of that pullback is checked upstairs, against `ω_ℂ ⊕ ω_ℂ`.
-  rw [← descend_localPullback hq (ofComplexManifold (ℂ × ℂ) (FlatLine ψ)) Quotient.mk_surjective,
-    compatible_descend_iff, ← hJ, mpullback_mk_couplingForm, ofComplexManifold_self_eq_constSmooth,
-    SymplecticForm.compatible_constSmooth_iff]
+        (by simp)),
+    mpullback_mk_couplingForm, ofComplexManifold_self_eq_constSmooth,
+    SymplecticForm.isKahler_constSmooth_iff]
   -- On `ℂ × ℂ`, multiplication by `i` is the product of the structures of the factors.
   have h : AlmostComplexStructure.ofComplexModule (ℂ × ℂ) =
       (AlmostComplexStructure.ofComplexModule ℂ).prod (AlmostComplexStructure.ofComplexModule ℂ) :=
@@ -219,12 +216,11 @@ theorem compatible_couplingForm :
   exact SymplecticForm.prod_compatible stdComplexSymplecticForm_compatible
     stdComplexSymplecticForm_compatible
 
-/-- **The flat line is a Kähler surface**: its coupling form is closed and compatible with its
-complex structure, which is integrable. -/
-theorem isKahler_couplingForm :
-    (couplingForm ψ).IsKahler (ofComplexManifold (ℂ × ℂ) (FlatLine ψ)) :=
-  SmoothTwoForm.isKahler_ofComplexManifold_iff.2
-    ⟨isSymplectic_couplingForm.isClosed, compatible_couplingForm⟩
+/-- **The coupling form is compatible with the complex structure of the flat line**: it is
+invariant under multiplication by `i` on the tangent spaces and positive on every complex line. -/
+theorem compatible_couplingForm :
+    (couplingForm ψ).Compatible (ofComplexManifold (ℂ × ℂ) (FlatLine ψ)) :=
+  isKahler_couplingForm.compatible
 
 end FlatLine
 

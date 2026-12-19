@@ -6,20 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
+public import TauCeti.Analysis.Complex.ReImTopology
 public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Sobolev.Local.Locality
+import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Smooth functions on relatively open subsets of the closed upper half-plane
 
 For an open `Ω ⊆ ℂ`, a map that is `Cᵏ` on the relatively open subset `Ω ∩ {z | 0 ≤ z.im}` of the
 closed upper half-plane is in the local Sobolev class `TauCeti.MemWkpLoc p (Ω ∩ {z | 0 ≤ z.im}) k`
-for every exponent, with `Lᵖ` bounds on compact sets reaching the real axis. Near a point of the
-real axis the map extends to a `Cᵏ` map across the axis, by
+for every exponent, with `Lᵖ` bounds on compact sets reaching the real axis, since
+`Ω ∩ {z | 0 ≤ z.im}` is a set of unique differentiability. Near a point of the real axis such a
+map also extends to a `Cᵏ` map across the axis, by
 `TauCeti.HalfSpaceExtension.exists_local_contDiff_extension_halfSpace` read in the coordinates
-`(im z, re z)`, and the pieces are glued by `TauCeti.memWkpLoc_iff_locally`.
+`(im z, re z)`.
 
 ## Main declarations
 
@@ -30,12 +34,17 @@ real axis the map extends to a `Cᵏ` map across the axis, by
   (for instance, for finite-dimensional `E`).
 * `IsOpen.measurableSet_inter_setOf_im_nonneg`: such relatively open sets are measurable.
 * `ContDiffOn.memWkpLoc_inter_setOf_im_nonneg`: `Cᵏ` maps on `Ω ∩ {z | 0 ≤ z.im}` are in the
-  local Sobolev class of order `k` there.
+  local Sobolev class of order `k` there, as maps that are `Cᵏ` on any set of unique
+  differentiability are (`ContDiffOn.memWkpLoc_of_uniqueDiffOn`).
+* `TauCeti.exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le`: bounds on
+  the derivatives of a family of `C¹` maps up to the real axis bound their weak derivatives in
+  `Lᵖ` on upper halves.
 -/
 
 public section
 
-open Set Filter MeasureTheory
+open Set Filter MeasureTheory TopologicalSpace
+open scoped NNReal
 
 noncomputable section
 
@@ -47,22 +56,6 @@ section Product
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
   [NormedSpace ℝ G]
-
-variable (E) in
-/-- The real coordinates `(im z, (re z, y))` of `ℂ × E`, with the normal coordinate first, as used
-by the half-space extension. -/
-private def imReProdEquiv : (ℂ × E) ≃L[ℝ] (ℝ × (ℝ × E)) :=
-  ((Complex.equivRealProdCLM.trans (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ)).prodCongr
-    (ContinuousLinearEquiv.refl ℝ E)).trans (ContinuousLinearEquiv.prodAssoc ℝ ℝ ℝ E)
-
-private theorem imReProdEquiv_apply (q : ℂ × E) :
-    imReProdEquiv E q = (q.1.im, (q.1.re, q.2)) :=
-  rfl
-
-private theorem im_fst_imReProdEquiv_symm (w : ℝ × (ℝ × E)) :
-    ((imReProdEquiv E).symm w).1.im = w.1 := by
-  obtain ⟨q, rfl⟩ := (imReProdEquiv E).surjective w
-  rw [ContinuousLinearEquiv.symm_apply_apply, imReProdEquiv_apply]
 
 /-- Near every point of a relatively open subset `W ∩ {q | 0 ≤ q.1.im}` of `ℂ × E`, a `Cᵏ` map on
 it agrees with a map that is `Cᵏ` on an open neighbourhood of the point. The only hypothesis on `E`
@@ -82,7 +75,7 @@ theorem exists_contDiffOn_eqOn_inter_setOf_fst_im_nonneg [HasContDiffBump (ℝ �
   · have hge : ContDiffOn ℝ k (g ∘ (imReProdEquiv E).symm)
         (HalfSpaceExtension.upperHalfSpace (ℝ × E) ∩ (imReProdEquiv E).symm ⁻¹' W) := by
       refine hg.comp (imReProdEquiv E).symm.contDiff.contDiffOn fun w hw => ⟨hw.2, ?_⟩
-      simpa only [mem_ofPred_eq, im_fst_imReProdEquiv_symm] using
+      simpa only [mem_ofPred_eq, imReProdEquiv_symm_apply] using
         HalfSpaceExtension.mem_upperHalfSpace.1 hw.1
     have hq₀W : ((0 : ℝ), (q₀.1.re, q₀.2)) ∈ (imReProdEquiv E).symm ⁻¹' W := by
       rw [mem_preimage, hzero, ← imReProdEquiv_apply, ContinuousLinearEquiv.symm_apply_apply]
@@ -125,16 +118,42 @@ theorem _root_.IsOpen.measurableSet_inter_setOf_im_nonneg {Ω : Set ℂ} (hΩ : 
 
 /-- A map that is `Cᵏ` on a relatively open subset `Ω ∩ {z | 0 ≤ z.im}` of the closed upper
 half-plane, for an open `Ω`, is in the local Sobolev class of order `k` there, for every
-exponent. The `Lᵖ` bounds reach the real axis: near a boundary point the map extends to a `Cᵏ`
-map across the axis. -/
+exponent, with `Lᵖ` bounds reaching the real axis. This is the case of
+`ContDiffOn.memWkpLoc_of_uniqueDiffOn` for the set `Ω ∩ {z | 0 ≤ z.im}` of unique
+differentiability. -/
 theorem _root_.ContDiffOn.memWkpLoc_inter_setOf_im_nonneg [CompleteSpace F] {f : ℂ → F}
     {Ω : Set ℂ} (hf : ContDiffOn ℝ k f (Ω ∩ {z | 0 ≤ z.im})) (hΩ : IsOpen Ω) :
-    MemWkpLoc p (Ω ∩ {z | 0 ≤ z.im}) k f := by
-  refine memWkpLoc_iff_locally.2 fun x hx ↦ ?_
-  obtain ⟨W, hWo, hxW, g, hg, hgf⟩ := exists_contDiffOn_eqOn_inter_setOf_im_nonneg hΩ hf hx
-  refine ⟨_ ∩ W, inter_mem_nhdsWithin _ (hWo.mem_nhds hxW), ?_⟩
-  exact (hg.memWkpLoc (Ω := ⟨W, hWo⟩) (p := p) inter_subset_right).congr_ae
-    ((ae_restrict_iff' (hΩ.measurableSet_inter_setOf_im_nonneg.inter hWo.measurableSet)).2
-      (Eventually.of_forall hgf))
+    MemWkpLoc p (Ω ∩ {z | 0 ≤ z.im}) k f :=
+  hf.memWkpLoc_of_uniqueDiffOn hΩ.uniqueDiffOn_inter_setOf_im_nonneg
+
+/-- **Gradient bounds up to the real axis bound the weak derivatives in `Lᵖ`.** If the maps `u n`
+are `C¹` on `Ω ∩ {0 ≤ im}`, for an open `Ω`, and their derivatives within `{0 ≤ im}` are bounded
+on each compact subset of `Ω ∩ {0 ≤ im}` uniformly in `n`, then on the upper half `W⁺` of each
+open `W` with compact closure in `Ω` the `u n` have weak derivatives bounded in `Lᵖ(W⁺)`
+uniformly in `n`, namely their classical derivatives. This is the derivative hypothesis of the
+compactness theorems for the Cauchy–Riemann equation up to the real axis. -/
+theorem exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le
+    [CompleteSpace F] {κ : Type*} {Ω : Opens ℂ} {u : κ → ℂ → F}
+    (hu : ∀ n, ContDiffOn ℝ 1 (u n) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
+    (hb : ∀ C, IsCompact C → C ⊆ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} →
+      ∃ M, ∀ n, ∀ y ∈ C, ‖fderivWithin ℝ (u n) {z | 0 ≤ z.im} y‖ ≤ M)
+    (W : Opens ℂ) (hWc : IsCompact (closure (W : Set ℂ))) (hWΩ : closure (W : Set ℂ) ⊆ Ω) :
+    ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W.upperHalf (u n) D ∧
+      eLpNorm D p (volume.restrict W.upperHalf) ≤ c := by
+  obtain ⟨M, hM⟩ := hb (closure (W : Set ℂ) ∩ {z | 0 ≤ z.im})
+    (hWc.inter_right (Complex.isClosed_setOfPred_le_im 0)) (inter_subset_inter_left _ hWΩ)
+  have hW : (W.upperHalf : Set ℂ) ⊆ closure (W : Set ℂ) ∩ {z | 0 ≤ z.im} :=
+    (Opens.coe_upperHalf_subset W).trans (inter_subset_inter_left _ subset_closure)
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := ℂ →L[ℝ] F) (p := p)
+    ((measure_mono (hW.trans inter_subset_left)).trans_lt hWc.measure_lt_top).ne M
+  have huW (n : κ) : ContDiffOn ℝ 1 (u n) W.upperHalf :=
+    (hu n).mono (hW.trans (inter_subset_inter_left _ hWΩ))
+  refine ⟨c, fun n => ⟨fderiv ℝ (u n), (huW n).hasWeakFDerivOn_fderiv, hc _
+    (((huW n).continuousOn_fderiv_of_isOpen W.upperHalf.isOpen le_rfl).aestronglyMeasurable
+      W.upperHalf.isOpen.measurableSet)
+    ((ae_restrict_mem W.upperHalf.isOpen.measurableSet).mono fun z hz => ?_)⟩⟩
+  -- Off the real axis the derivative within the half-plane is the derivative.
+  rw [← fderivWithin_of_mem_nhds (setOfPred_le_im_mem_nhds (Opens.mem_upperHalf.1 hz).2)]
+  exact hM n z (hW hz)
 
 end TauCeti

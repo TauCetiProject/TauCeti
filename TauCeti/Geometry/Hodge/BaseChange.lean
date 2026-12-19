@@ -384,13 +384,23 @@ variable [AddCommGroup V'ℚ] [Module ℚ V'ℚ]
 variable [AddCommGroup V'ℂ] [Module ℂ V'ℂ]
 variable {ι'ℚ : V'ℤ →ₗ[ℤ] V'ℚ} {ι'ℂ : V'ℤ →ₗ[ℤ] V'ℂ}
 
-/-- The complexification of a rational linear map between abstract rational and complex
-base-change models. -/
+/-- The complexification of rational linear maps between abstract rational and complex
+base-change models, bundled as a map that is linear along `ℚ → ℂ`, so that `map_add`, `map_sub`,
+`map_zsmul` and `map_smulₛₗ` (with the rational scalar acting through `ℚ → ℂ`) apply to it. -/
 noncomputable def rationalMapToComplex (hℚ : IsBaseChange ℚ ιℚ)
     (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) (f : Vℚ →ₗ[ℚ] V'ℚ) : Vℂ →ₗ[ℂ] V'ℂ :=
-  (rationalToComplexLinearEquiv h'ℚ h'ℂ).toLinearMap ∘ₗ
+    (h'ℂ : IsBaseChange ℂ ι'ℂ) :
+    (Vℚ →ₗ[ℚ] V'ℚ) →ₛₗ[algebraMap ℚ ℂ] (Vℂ →ₗ[ℂ] V'ℂ) where
+  toFun f := (rationalToComplexLinearEquiv h'ℚ h'ℂ).toLinearMap ∘ₗ
     f.baseChange ℂ ∘ₗ (rationalToComplexLinearEquiv hℚ hℂ).symm.toLinearMap
+  map_add' f g := by
+    ext x
+    simp [LinearMap.baseChange_add]
+  map_smul' q f := by
+    ext x
+    simp only [LinearMap.baseChange_smul, LinearMap.coe_comp, Function.comp_apply,
+      LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
+    rw [← algebraMap_smul ℂ q, map_smul]
 
 /-- Complexification of a rational map sends the image of the pure tensor `z ⊗ₜ x` to the image
 of `z ⊗ₜ f x`. -/
@@ -424,101 +434,6 @@ theorem rationalMapToComplex_id (hℚ : IsBaseChange ℚ ιℚ)
     rationalMapToComplex hℚ hℂ hℚ hℂ (LinearMap.id : Vℚ →ₗ[ℚ] Vℚ) = LinearMap.id := by
   ext x
   simp [rationalMapToComplex]
-
-attribute [local instance low] moduleRatOfComplex
-attribute [local instance] ratComplexScalarTower
-
-/-- Complexification of rational linear maps, bundled as a rational linear map. -/
-noncomputable def rationalMapToComplexHom (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ) :
-    (Vℚ →ₗ[ℚ] V'ℚ) →ₗ[ℚ] (Vℂ →ₗ[ℂ] V'ℂ) :=
-  (isBaseChange_rationalToComplexMap hℚ hℂ).linearMapLeftRightHom
-    (rationalToComplexMap h'ℚ ι'ℂ)
-
-/-- The bundled complexification sends a rational vector to the image of that vector. -/
-@[simp]
-theorem rationalMapToComplexHom_rationalToComplexMap (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ) (f : Vℚ →ₗ[ℚ] V'ℚ) (x : Vℚ) :
-    rationalMapToComplexHom (ι'ℂ := ι'ℂ) hℚ hℂ h'ℚ f (rationalToComplexMap hℚ ιℂ x) =
-      rationalToComplexMap h'ℚ ι'ℂ (f x) :=
-  IsBaseChange.linearMapLeftRightHom_comp_apply _ _ _ _
-
-/-- The generic base-change hom agrees with the Hodge-facing complexification map. -/
-theorem rationalMapToComplexHom_apply (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ) (h'ℂ : IsBaseChange ℂ ι'ℂ)
-    (f : Vℚ →ₗ[ℚ] V'ℚ) :
-    rationalMapToComplexHom (ι'ℂ := ι'ℂ) hℚ hℂ h'ℚ f = rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f := by
-  apply (isBaseChange_rationalToComplexMap hℚ hℂ).algHom_ext
-  intro x
-  rw [rationalMapToComplex_rationalToComplexMap]
-  exact rationalMapToComplexHom_rationalToComplexMap hℚ hℂ h'ℚ f x
-
-/-- Complexification sends the zero rational map to the zero complex map. -/
-@[simp]
-theorem rationalMapToComplex_zero (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) :
-    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (0 : Vℚ →ₗ[ℚ] V'ℚ) = 0 := by
-  rw [← rationalMapToComplexHom_apply hℚ hℂ h'ℚ h'ℂ]
-  exact map_zero _
-
-/-- Complexification preserves addition of rational linear maps. -/
-@[simp]
-theorem rationalMapToComplex_add (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) (f g : Vℚ →ₗ[ℚ] V'ℚ) :
-    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (f + g) =
-      rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f +
-        rationalMapToComplex hℚ hℂ h'ℚ h'ℂ g := by
-  simp only [← rationalMapToComplexHom_apply hℚ hℂ h'ℚ h'ℂ, map_add]
-
-/-- Complexification preserves negation of rational linear maps. -/
-@[simp]
-theorem rationalMapToComplex_neg (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) (f : Vℚ →ₗ[ℚ] V'ℚ) :
-    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (-f) = -rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f := by
-  simpa only [rationalMapToComplexHom_apply hℚ hℂ h'ℚ h'ℂ] using
-    map_neg (rationalMapToComplexHom (ι'ℂ := ι'ℂ) hℚ hℂ h'ℚ) f
-
-/-- Complexification preserves subtraction of rational linear maps. -/
-@[simp]
-theorem rationalMapToComplex_sub (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) (f g : Vℚ →ₗ[ℚ] V'ℚ) :
-    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (f - g) =
-      rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f - rationalMapToComplex hℚ hℂ h'ℚ h'ℂ g := by
-  simpa only [rationalMapToComplexHom_apply hℚ hℂ h'ℚ h'ℂ] using
-    map_sub (rationalMapToComplexHom (ι'ℂ := ι'ℂ) hℚ hℂ h'ℚ) f g
-
-/-- Complexification preserves natural-number multiples of rational linear maps. -/
-@[simp]
-theorem rationalMapToComplex_nsmul (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) (k : ℕ) (f : Vℚ →ₗ[ℚ] V'ℚ) :
-    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (k • f) = k • rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f := by
-  simpa only [rationalMapToComplexHom_apply hℚ hℂ h'ℚ h'ℂ] using
-    map_nsmul (rationalMapToComplexHom (ι'ℂ := ι'ℂ) hℚ hℂ h'ℚ) k f
-
-/-- Complexification preserves integer multiples of rational linear maps. -/
-@[simp]
-theorem rationalMapToComplex_zsmul (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) (k : ℤ) (f : Vℚ →ₗ[ℚ] V'ℚ) :
-    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (k • f) = k • rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f := by
-  simpa only [rationalMapToComplexHom_apply hℚ hℂ h'ℚ h'ℂ] using
-    map_zsmul (rationalMapToComplexHom (ι'ℂ := ι'ℂ) hℚ hℂ h'ℚ) k f
-
-/-- Complexification preserves rational multiples of rational linear maps, the rational scalar
-acting on the complexification through `ℚ → ℂ`. -/
-@[simp]
-theorem rationalMapToComplex_smul (hℚ : IsBaseChange ℚ ιℚ)
-    (hℂ : IsBaseChange ℂ ιℂ) (h'ℚ : IsBaseChange ℚ ι'ℚ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) (q : ℚ) (f : Vℚ →ₗ[ℚ] V'ℚ) :
-    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (q • f) =
-      (q : ℂ) • rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f := by
-  simp only [← rationalMapToComplexHom_apply hℚ hℂ h'ℚ h'ℂ, map_smul]
-  exact (algebraMap_smul ℂ q _).symm
 
 /-- **The complexification of a rational map commutes with lattice conjugation.** The abstract
 base-change interface makes this a statement about arbitrary complex models, not only about the
@@ -639,7 +554,7 @@ theorem ker_rationalMapToComplex (hℚ : IsBaseChange ℚ ιℚ)
       simp [hgx]
     intro x hx
     have hfix : rationalMapToComplex hℚ hℂ hℚ hℂ (LinearMap.id - g ∘ₗ f) x = x := by
-      rw [rationalMapToComplex_sub, rationalMapToComplex_id,
+      rw [map_sub, rationalMapToComplex_id,
         rationalMapToComplex_comp hℚ hℂ h'ℚ h'ℂ hℚ hℂ f g]
       simp [LinearMap.mem_ker.1 hx]
     refine rationalToComplexSubmodule_mono hℚ hℂ hrange ?_

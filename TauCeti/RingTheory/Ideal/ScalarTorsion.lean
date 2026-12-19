@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Data.Nat.Cast.Prime
 
 /-!
 # The scalar-torsion ideal of an algebra
@@ -14,6 +15,12 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 The elements of an algebra killed by a regular scalar form an ideal. Its underlying scalar
 submodule is Mathlib's torsion submodule, and its quotient is torsion-free over a domain.
 This ideal is useful for constructing flat closures of affine group schemes over Dedekind domains.
+
+Over `ℤ`, the ideal `scalarTorsionIdeal ℤ A` of a ring `A` consists of the elements of finite
+additive order, and `A ⧸ scalarTorsionIdeal ℤ A` is the torsion-free quotient of `A`. It is
+additively torsion-free, and it is the zero ring exactly when `A` has positive characteristic.
+If every prime other than `p` is invertible in `A`, each of its elements of finite additive order
+is killed by a power of `p`.
 
 The construction uses `Submodule.torsion` and the quotient-torsion argument from
 `Mathlib.Algebra.Module.Torsion.Basic`.
@@ -62,5 +69,54 @@ instance isTorsionFree_quotient_scalarTorsionIdeal :
   let e := (Submodule.Quotient.restrictScalarsEquiv R (scalarTorsionIdeal R A)).trans
     (Submodule.quotEquivOfEq _ _ (restrictScalars_scalarTorsionIdeal R A))
   exact e.injective.moduleIsTorsionFree e e.map_smul
+
+section Int
+
+variable {A} in
+/-- Over `ℤ`, the scalar-torsion ideal consists of the elements of finite additive order. -/
+theorem mem_scalarTorsionIdeal_int_iff {x : A} :
+    x ∈ scalarTorsionIdeal ℤ A ↔ IsOfFinAddOrder x := by
+  simp [isOfFinAddOrder_iff_zsmul_eq_zero, mem_nonZeroDivisors_iff_ne_zero]
+
+/-- The torsion-free quotient `A ⧸ scalarTorsionIdeal ℤ A` is additively torsion-free. -/
+instance hasUniqueDiv_quotient_scalarTorsionIdeal_int :
+    HasUniqueDiv (A ⧸ scalarTorsionIdeal ℤ A) :=
+  .of_isTorsionFree ℤ _
+
+/-- The torsion-free quotient `A ⧸ scalarTorsionIdeal ℤ A` is the zero ring exactly when `A` has
+positive characteristic. -/
+theorem scalarTorsionIdeal_int_eq_top_iff : scalarTorsionIdeal ℤ A = ⊤ ↔ ringChar A ≠ 0 := by
+  -- `A` has characteristic `addOrderOf 1`, and `1` has finite order iff `addOrderOf 1 ≠ 0`.
+  rw [ringChar.eq_iff.mpr (CharP.addOrderOf_one A), Ideal.eq_top_iff_one,
+    mem_scalarTorsionIdeal_int_iff]
+  simp
+
+variable {A} in
+/-- If every prime other than `p` is invertible in `A`, then every element of finite additive
+order is killed by a power of `p`. -/
+theorem exists_natCast_pow_mul_eq_zero_of_mem_scalarTorsionIdeal {p : ℕ}
+    (hA : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : A)) {x : A} (hx : x ∈ scalarTorsionIdeal ℤ A) :
+    ∃ d : ℕ, (p : A) ^ d * x = 0 := by
+  obtain ⟨n, hn, hnx⟩ :=
+    isOfFinAddOrder_iff_nsmul_eq_zero.mp (mem_scalarTorsionIdeal_int_iff.mp hx)
+  rcases eq_or_ne p 1 with rfl | hp1
+  · -- Every prime is invertible, hence so is `n`, and `x = 0`.
+    have hn' : IsUnit (n : A) :=
+      isUnit_natCast_of_forall_prime_dvd hn.ne' fun q hq _ ↦ hA q hq hq.ne_one
+    refine ⟨0, hn'.mul_left_cancel ?_⟩
+    rw [pow_zero, one_mul, ← nsmul_eq_mul, hnx, mul_zero]
+  -- Write `n = p ^ d * m` with `p ∤ m`; then `m` is invertible.
+  obtain ⟨d, m, hpm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp1
+  refine ⟨d, ?_⟩
+  have hm : IsUnit (m : A) := by
+    have := isUnit_intCast_of_dvd_imp hA (m := m)
+      (by exact_mod_cast right_ne_zero_of_mul hn.ne') fun h ↦
+        (hpm (Int.natCast_dvd_natCast.mp h)).elim
+    exact_mod_cast this
+  refine hm.mul_left_cancel ?_
+  rw [nsmul_eq_mul, Nat.cast_mul, Nat.cast_comm] at hnx
+  rw [mul_zero, ← mul_assoc, ← Nat.cast_pow, hnx]
+
+end Int
 
 end TauCeti

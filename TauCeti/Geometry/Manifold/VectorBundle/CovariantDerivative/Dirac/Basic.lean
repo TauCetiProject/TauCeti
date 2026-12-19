@@ -19,12 +19,20 @@ Let `V` be a vector bundle over a Riemannian manifold `M`, with a connection `�
 
 `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ`,
 
-for any orthonormal basis `eᵢ` of the tangent space (`CovariantDerivative.diracOperator_eq_sum`).
+for any orthonormal basis `eᵢ` of the tangent space (`CovariantDerivative.diracOperator_eq_sum`),
+or `∑ᵢ c₀(eᵢ) κ (∇_{τ⁻¹ eᵢ} σ)` when read through a frame `(τ, κ)` carrying `c` to a model
+multiplication `c₀` (`CovariantDerivative.map_diracOperator_eq_sum`).
 The contraction is the metric trace `LinearMap.BilinMap.metricTrace`, against the canonical
 covariant tensor `InnerProductSpace.canonicalCovariantTensor`, so the definition involves no
 choice of frame. As a function of `∇σ` at `x` it is the linear contraction
 `LinearMap.metricTraceCompl₂` of `c x` (`CovariantDerivative.diracOperator_def`), so its algebraic
 laws are those of that linear map.
+
+The definition and the first-order calculus below allow the multiplication to land in a second
+bundle `V'`, `c x : T_x M → Hom (V x, V' x)`. This covers the chiral pieces `D⁺ : V⁺ → V⁻` and
+`D⁻ : V⁻ → V⁺` of the Dirac operator of a graded Clifford module, on which Clifford
+multiplication exchanges the summands
+(`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Prod`).
 
 When `V` is a Hermitian Clifford module, so that `c(v)² = -‖v‖²` and each `c(v)` is
 skew-adjoint, and `∇` is compatible with `c` and the Levi-Civita connection, this is the Dirac
@@ -97,18 +105,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V]
+  {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+  [∀ x, TopologicalSpace (V' x)] [∀ x, IsTopologicalAddGroup (V' x)]
+  [∀ x, ContinuousSMul ℝ (V' x)]
   (cov : _root_.CovariantDerivative I F V)
-  (c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x)
   {σ τ : Π y : M, V y}
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+section Hom
+
+variable (c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x)
 
 /-- The **Dirac operator** `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ` of a connection `∇` and a Clifford
 multiplication `c` at `x`: the metric contraction `LinearMap.metricTraceCompl₂` of `c x` against
 `∇σ x` (`diracOperator_def`), that is the metric trace of the bilinear map `(u, w) ↦ c(u) (∇_w σ)`
 on the tangent space. In an orthonormal basis it is the sum `∑ᵢ c(eᵢ) ∇_{eᵢ} σ`
 (`diracOperator_eq_sum`). -/
-def diracOperator (σ : Π y : M, V y) (x : M) : V x :=
+def diracOperator (σ : Π y : M, V y) (x : M) : V' x :=
   (ContinuousLinearMap.toLinearMap₁₂ (c x)).metricTraceCompl₂ (cov σ x).toLinearMap
 
 /-- The Dirac operator at `x` is the metric contraction of `c x` against `∇σ x`, a linear map in
@@ -180,23 +194,6 @@ theorem diracOperator_sub [VectorBundle ℝ F V] {x : M} (hσ : MDiffAt (T% σ) 
   rw [sub_eq_add_neg, cov.diracOperator_add c hσ (mdifferentiableAt_neg_section hτ),
     cov.diracOperator_neg c hτ, sub_eq_add_neg]
 
-/-- **Naturality of the Dirac operator.** Let `g` be an endomorphism of the fibre at `x` which
-commutes with Clifford multiplication. If a second connection `∇'` differentiates `τ` at `x` as
-`g` applied to the covariant derivative of `σ`, `∇' τ = g ∘ ∇ σ`, then `D' τ = g (D σ)` at `x`.
-For a gauge transformation `u` commuting with `c` and the transformed connection
-`∇^u = u ∘ ∇ ∘ u⁻¹`, applied to `τ = u σ`, this is the gauge covariance
-`D_{∇^u} (u σ) = u (D_∇ σ)`. -/
-theorem diracOperator_eq_apply_of_eq_comp (cov' : _root_.CovariantDerivative I F V) {x : M}
-    (g : V x →L[ℝ] V x) (hg : ∀ v, g ∘L c x v = c x v ∘L g) (h : cov' τ x = g ∘L cov σ x) :
-    cov'.diracOperator c τ x = g (cov.diracOperator c σ x) := by
-  rw [diracOperator_def, diracOperator_def, h,
-    ContinuousLinearMap.toLinearMap_comp]
-  exact LinearMap.metricTraceCompl₂_comp (ContinuousLinearMap.toLinearMap₁₂ (c x))
-    (ContinuousLinearMap.toLinearMap₁₂ (c x)) (g : V x →ₗ[ℝ] V x) g (fun u s ↦ by
-      simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-        ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
-        using (DFunLike.congr_fun (hg u) s).symm) _
-
 /-! ### The Leibniz rule and the principal symbol -/
 
 section Leibniz
@@ -237,10 +234,12 @@ theorem diracOperator_smul_smul_sub [VectorBundle ℝ F V] {x : M} (hf : MDiffAt
   module
 
 /-- **Ellipticity of the Dirac operator.** If the Clifford multiplication satisfies the Clifford
-relation `c(v) c(v) = -⟪v, v⟫` at `x` and `df ≠ 0` at `x`, then the commutator `[D, f] σ` vanishes
-at `x` only if `σ` does: the principal symbol `c(grad f)` is injective. -/
+relation `c'(v) c(v) = -⟪v, v⟫` at `x` for some multiplication `c'` back from `V'` to `V`, such as
+`c' = c` when `V' = V`, and `df ≠ 0` at `x`, then the commutator `[D, f] σ` vanishes at `x` only if
+`σ` does: the principal symbol `c(grad f)` is injective. -/
 theorem eq_zero_of_diracOperator_smul_sub_eq_zero {x : M}
-    (hc : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
+    {c' : TangentSpace I x →L[ℝ] V' x →L[ℝ] V x}
+    (hc : ∀ (v : TangentSpace I x) (s : V x), c' v (c x v s) = -⟪v, v⟫ • s)
     (hf : MDiffAt f x) (hσ : MDiffAt (T% σ) x) (hdf : TauCeti.Manifold.mgradient I f x ≠ 0)
     (h : cov.diracOperator c (f • σ) x - f x • cov.diracOperator c σ x = 0) :
     σ x = 0 := by
@@ -296,6 +295,44 @@ theorem diracOperator_addOneForm_of_forall_apply_eq [IsManifold I 1 M]
       cov.diracOperator c σ x + c x (Riemannian.Tensor.rieszDual x θ) v :=
   cov.diracOperator_addOneForm_of_apply_eq_inner_smul c A fun w ↦ by
     rw [hA, Riemannian.Tensor.inner_rieszDual]
+
+end Hom
+
+section End
+
+variable (c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x)
+
+/-- **The Dirac operator read through a frame.** Let `τ` be a linear isometry from the tangent
+space at `x` onto an inner product space `U`, and `κ` an additive map from the fibre at `x` to `W`
+carrying the Clifford multiplication `c` to a multiplication `c₀` on `W`,
+`κ (c(v) s) = c₀(τ v) (κ s)`. Then for every orthonormal basis `eᵢ` of `U`,
+`κ (D σ) = ∑ᵢ c₀(eᵢ) κ (∇_{τ⁻¹ eᵢ} σ)` at `x`. For a Clifford frame `(τ, κ)` at `x` this reads the
+Dirac operator in a model Clifford module. -/
+theorem map_diracOperator_eq_sum {x : M} {U : Type*} [NormedAddCommGroup U]
+    [InnerProductSpace ℝ U] {W : Type*} [AddCommMonoid W] {G : Type*} [FunLike G (V x) W]
+    [AddMonoidHomClass G (V x) W] (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : G) (c₀ : U → W → W)
+    (hκc : ∀ v s, κ (c x v s) = c₀ (τ v) (κ s)) (σ : Π y : M, V y) {ι : Type*} [Fintype ι]
+    (e : OrthonormalBasis ι ℝ U) :
+    κ (cov.diracOperator c σ x) = ∑ i, c₀ (e i) (κ (cov σ x (τ.symm (e i)))) := by
+  rw [diracOperator_eq_sum cov c σ x (e.map τ.symm), map_sum]
+  simp [hκc]
+
+/-- **Naturality of the Dirac operator.** Let `g` be an endomorphism of the fibre at `x` which
+commutes with Clifford multiplication. If a second connection `∇'` differentiates `τ` at `x` as
+`g` applied to the covariant derivative of `σ`, `∇' τ = g ∘ ∇ σ`, then `D' τ = g (D σ)` at `x`.
+For a gauge transformation `u` commuting with `c` and the transformed connection
+`∇^u = u ∘ ∇ ∘ u⁻¹`, applied to `τ = u σ`, this is the gauge covariance
+`D_{∇^u} (u σ) = u (D_∇ σ)`. -/
+theorem diracOperator_eq_apply_of_eq_comp (cov' : _root_.CovariantDerivative I F V) {x : M}
+    (g : V x →L[ℝ] V x) (hg : ∀ v, g ∘L c x v = c x v ∘L g) (h : cov' τ x = g ∘L cov σ x) :
+    cov'.diracOperator c τ x = g (cov.diracOperator c σ x) := by
+  rw [diracOperator_def, diracOperator_def, h,
+    ContinuousLinearMap.toLinearMap_comp]
+  exact LinearMap.metricTraceCompl₂_comp (ContinuousLinearMap.toLinearMap₁₂ (c x))
+    (ContinuousLinearMap.toLinearMap₁₂ (c x)) (g : V x →ₗ[ℝ] V x) g (fun u s ↦ by
+      simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+        ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
+        using (DFunLike.congr_fun (hg u) s).symm) _
 
 /-! ### Gradings -/
 
@@ -376,5 +413,7 @@ theorem diracOperator_linearMap_apply_eq_neg {x : M}
       neg_neg]) _
 
 end Naturality
+
+end End
 
 end CovariantDerivative

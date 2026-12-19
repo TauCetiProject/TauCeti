@@ -140,7 +140,7 @@ theorem stationaryCylinderAdjoint_eq_stationaryCylinderOperator_comp (η : ℝ �
     stationaryCylinderAdjoint J S η z =
       stationaryCylinderOperator J S (fun w ↦ η (-w.1, w.2)) (-z.1, z.2) := by
   simp only [stationaryCylinderAdjoint_def, stationaryCylinderOperator_def, stdComplexLineReal,
-    stdComplexLineImag, fderiv_comp_neg_fst_apply_one_zero, fderiv_comp_neg_fst_apply_zero_one,
+    stdComplexLineImag, fderiv_comp_neg_fst_apply_mk_zero, fderiv_comp_neg_fst_apply_zero_mk,
     neg_neg]
 
 /-- The formal adjoint at `z` depends only on the germ of the map at `z`. -/
@@ -529,7 +529,7 @@ theorem eq_zero_of_stationaryCylinderAdjoint_eq_zero (hJ : ∀ t, ω.Compatible 
   have hρ (z : ℝ × ℝ) : ρ z = (-z.1, z.2) := LinearIsometryEquiv.negFst_apply ℝ ℝ ℝ z
   have hfd (z : ℝ × ℝ) :
       fderiv ℝ (η ∘ ρ) z stdComplexLineImag = fderiv ℝ η (ρ z) stdComplexLineImag := by
-    simp only [Function.comp_def, hρ, stdComplexLineImag, fderiv_comp_neg_fst_apply_zero_one]
+    simp only [Function.comp_def, hρ, stdComplexLineImag, fderiv_comp_neg_fst_apply_zero_mk]
   have hρF : Tendsto ρ (comap Prod.fst (cocompact ℝ)) (comap Prod.fst (cocompact ℝ)) := by
     rw [tendsto_comap_iff]
     simpa [Function.comp_def, hρ] using

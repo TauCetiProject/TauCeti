@@ -94,7 +94,8 @@ representative of its image in `W^{1,p}(V)` takes its boundary values in `L`. -/
 theorem mem_higherWithBoundaryIn_iff {hp : 2 < p} {L : ∀ x, Submodule ℝ (V x)} {k : ℕ}
     {w : BorderedSobolevSection A p (1 + k)} :
     w ∈ higherWithBoundaryIn A hp L k ↔ ∀ x ∉ borderedInterior M,
-      toSection hp (A.halfSectionChartData.lowerOrdersL volume p 1 k w) x ∈ L x := by
+      toSection (two_lt_natCast_one_mul hp) (A.halfSectionChartData.lowerOrdersL volume p 1 k w) x ∈
+        L x := by
   rw [mem_higherWithBoundaryIn_iff_lowerOrdersL, mem_withBoundaryIn_iff]
 
 /-- At order one, `W^{1+0,p}_L(V)` is `W^{1,p}_L(V)`; the order `1 + 0` is `1` by definition, so
@@ -127,19 +128,6 @@ instance instCompleteSpaceHigherWithBoundaryIn (hp : 2 < p) (L : ∀ x, Submodul
     (k : ℕ) : CompleteSpace (higherWithBoundaryIn A hp L k) :=
   (isClosed_higherWithBoundaryIn hp L k).completeSpace_coe
 
-/-- The continuous representative of the image in `W^{1,p}(V)` of the element of `W^{1+k,p}(V)`
-given by a `C^{1+k}` section is the section itself. -/
-@[simp]
-theorem toSection_lowerOrdersL_ofContMDiffSection {k : ℕ}
-    [IsManifold closedUpperHalfPlaneModel (1 + k : ℕ) M]
-    [ContMDiffVectorBundle (1 + k : ℕ) F V closedUpperHalfPlaneModel] (hp : 2 < p)
-    (s : Cₛ^(1 + k : ℕ)⟮closedUpperHalfPlaneModel; F, V⟯) :
-    toSection hp (A.halfSectionChartData.lowerOrdersL volume p 1 k
-      (ofContMDiffSection A p (1 + k) s)) = s :=
-  (eq_toSection hp s.contMDiff.continuous fun i ↦ by
-    rw [SectionChartData.chartValueL_lowerOrdersL]
-    exact chartValueL_ofContMDiffSection_ae A p (1 + k) s i).symm
-
 /-- A `C^{1+k}` section lies in `W^{1+k,p}_L(V)` exactly when its values at the boundary points lie
 in `L`. -/
 theorem ofContMDiffSection_mem_higherWithBoundaryIn_iff {k : ℕ}
@@ -148,7 +136,8 @@ theorem ofContMDiffSection_mem_higherWithBoundaryIn_iff {k : ℕ}
     {L : ∀ x, Submodule ℝ (V x)} {s : Cₛ^(1 + k : ℕ)⟮closedUpperHalfPlaneModel; F, V⟯} :
     ofContMDiffSection A p (1 + k) s ∈ higherWithBoundaryIn A hp L k ↔
       ∀ x ∉ borderedInterior M, s x ∈ L x := by
-  rw [mem_higherWithBoundaryIn_iff, toSection_lowerOrdersL_ofContMDiffSection]
+  rw [mem_higherWithBoundaryIn_iff]
+  simp
 
 /-- A `C^{1+k}` section is the continuous representative of the image in `W^{1,p}(V)` of an
 element of `W^{1+k,p}_L(V)` exactly when its values at the boundary points lie in `L`. -/
@@ -157,10 +146,11 @@ theorem exists_mem_higherWithBoundaryIn_toSection_eq_iff {k : ℕ}
     [ContMDiffVectorBundle (1 + k : ℕ) F V closedUpperHalfPlaneModel] {hp : 2 < p}
     {L : ∀ x, Submodule ℝ (V x)} {s : Cₛ^(1 + k : ℕ)⟮closedUpperHalfPlaneModel; F, V⟯} :
     (∃ w ∈ higherWithBoundaryIn A hp L k,
-      toSection hp (A.halfSectionChartData.lowerOrdersL volume p 1 k w) = s) ↔
+      toSection (two_lt_natCast_one_mul hp)
+        (A.halfSectionChartData.lowerOrdersL volume p 1 k w) = s) ↔
       ∀ x ∉ borderedInterior M, s x ∈ L x := by
   refine ⟨fun ⟨w, hw, hws⟩ ↦ ?_, fun h ↦ ⟨_, ofContMDiffSection_mem_higherWithBoundaryIn_iff.2 h,
-    toSection_lowerOrdersL_ofContMDiffSection hp s⟩⟩
+    by simp⟩⟩
   rw [← hws]
   exact mem_higherWithBoundaryIn_iff.1 hw
 

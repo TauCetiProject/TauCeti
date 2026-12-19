@@ -165,7 +165,7 @@ theorem exists_continuousMulEquiv_preserving {ι K : Type*}
       (∀ k, C.bond k (s (k + 1)) = s k) ∧
         (∀ k g, (e g : G ⧸ pLowerCentralSeries p G k) =
           C.map k (s k) (g : G ⧸ pLowerCentralSeries p G k)) ∧
-        (∀ i, e (a i) = b i) ∧ ψ.comp (e : G →ₜ* G) = χ := by
+        (∀ i, e (a i) = b i) ∧ ψ.comp e.toContinuousMonoidHom = χ := by
   obtain ⟨s, φ, hs, hφs, hφ⟩ := C.exists_continuous_surjective hG hp
   let e := hfg.continuousMulEquivOfSurjective φ.continuous hφs
   have he (g : G) : e g = φ g :=

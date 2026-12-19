@@ -49,7 +49,8 @@ theorem simple_indFDRep_of_mackeyDisjoint_doubleCoset (A : FDRep k H) [Simple A]
       D ≠ DoubleCoset.mk H H 1 → MackeyDisjoint A D.out) :
     Simple (indFDRep A) := by
   have : NeZero (Nat.card G : k) := ⟨hG.ne_zero⟩
-  exact simple_of_ringEquiv_end (indFDRep A) (A.indEndAlgEquiv h).toRingEquiv
+  exact simple_of_mulEquiv_end (indFDRep A)
+    (fun _ f _ => .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩) (A.indEndAlgEquiv h).toMulEquiv
 
 /-- Elementwise Mackey sufficiency over an arbitrary field: it is enough to check
 disjointness at each group element outside the inducing subgroup. -/

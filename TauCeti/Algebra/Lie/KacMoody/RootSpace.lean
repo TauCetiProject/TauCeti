@@ -86,6 +86,7 @@ The root-space grading and bracket-word spanning arguments adapt those for Serre
   `TauCeti.KacMoody.rootSpace_nsmul_root_eq_bot`,
   `TauCeti.KacMoody.finrank_rootSpace_root`,
   `TauCeti.KacMoody.finiteDimensional_rootSpace_of_ne_zero`,
+  `TauCeti.KacMoody.exists_basis_negativeSubalgebra_mem_rootSpace`,
   `TauCeti.KacMoody.center_toSubmodule_eq_map_cartanCenter`,
   `TauCeti.KacMoody.cartanElement_cartanCenterEquiv_symm`.
 
@@ -143,8 +144,10 @@ theorem iSupIndep_rootSpace_rootLattice :
 
 /-- The Lie bracket adds root weights: `⁅𝔤_α, 𝔤_β⁆ ⊆ 𝔤_{α + β}`. -/
 theorem lie_mem_rootSpace {α β : Module.Dual K H} {y z : PresentedLieAlgebra R}
-    (hy : y ∈ rootSpace R α) (hz : z ∈ rootSpace R β) : ⁅y, z⁆ ∈ rootSpace R (α + β) :=
-  lie_mem_iInf_eigenspace_ad hy hz
+    (hy : y ∈ rootSpace R α) (hz : z ∈ rootSpace R β) : ⁅y, z⁆ ∈ rootSpace R (α + β) := by
+  rw [rootSpace_def] at hy hz ⊢
+  rw [ad_eq_toEnd] at hz ⊢
+  exact lie_mem_iInf_eigenspace_toEnd_add hy hz
 
 instance : SetLike.GradedBracket (rootSpace R) (rootSpace R) where
   bracket_mem _ _ _ _ hy hz := lie_mem_rootSpace R hy hz
@@ -596,6 +599,36 @@ instance finiteDimensional_rootSpace [FiniteDimensional K H] (α : Module.Dual K
       LinearMap.range_eq_map]
     exact Module.Finite.fg_top.map (cartanElement R)
   · exact finiteDimensional_rootSpace_of_ne_zero R hα
+
+/-- **A basis of `n⁻` made of root vectors.** Over a field of characteristic zero, the negative
+subalgebra has a basis indexed by the pairs of a nonzero element `α` of the positive root cone `Q₊`
+and an index `j < dim 𝔤_{-α}`, whose vector of index `(α, j)` lies in the root space `𝔤_{-α}`. -/
+theorem exists_basis_negativeSubalgebra_mem_rootSpace :
+    ∃ B : Module.Basis (Σ α : {α : Module.Dual K H // α ∈ R.posRootCone ∧ α ≠ 0},
+        Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) K
+        (negativeSubalgebra R),
+      ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (-(i.1 : Module.Dual K H)) := by
+  classical
+  let s : Set (Module.Dual K H) := {α | α ∈ R.posRootCone ∧ α ≠ 0}
+  let N (α : Module.Dual K H) := rootSpace R (-α)
+  have _ (α : s) : FiniteDimensional K (N α) :=
+    finiteDimensional_rootSpace_of_ne_zero R (neg_ne_zero.mpr α.property.2)
+  -- The root spaces of distinct weights are independent, so their sum is an internal direct sum.
+  have hint := DirectSum.isInternal_biSup_submodule_of_iSupIndep (A := N) s
+    ((iSupIndep_rootSpace R).comp (neg_injective.comp Subtype.val_injective))
+  -- That sum is `n⁻`, the sum of the root spaces of the negatives of nonzero elements of `Q₊`.
+  have heq : ⨆ α ∈ s, N α = (negativeSubalgebra R).toSubmodule := by
+    rw [negativeSubalgebra_toSubmodule_eq_biSup_rootSpace]
+    refine le_antisymm (iSup₂_le fun α hα => ?_) (iSup₂_le fun β hβ => ?_)
+    · exact le_iSup₂_of_le (f := fun β (_ : β ∈ {α : Module.Dual K H |
+        -α ∈ R.posRootCone ∧ α ≠ 0}) => rootSpace R β) (-α)
+        ⟨by simpa using hα.1, neg_ne_zero.mpr hα.2⟩ le_rfl
+    · exact le_iSup₂_of_le (f := fun α (_ : α ∈ s) => N α) (-β)
+        ⟨hβ.1, neg_ne_zero.mpr hβ.2⟩ (by simp only [N, neg_neg, le_rfl])
+  refine ⟨(hint.collectedBasis fun α => (Module.finBasis K (N α)).map
+    (Submodule.comapSubtypeEquivOfLe (le_biSup N α.property)).symm).map
+      (LinearEquiv.ofEq _ _ heq), fun i => ?_⟩
+  exact hint.collectedBasis_mem _ i
 
 /-! ### Simple multiplicities and center when `cartanElement` is injective -/
 

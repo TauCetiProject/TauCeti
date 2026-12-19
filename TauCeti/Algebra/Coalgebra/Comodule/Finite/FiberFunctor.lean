@@ -38,6 +38,8 @@ vector spaces, as a neutral Tannakian category with a fibre functor.
 * `TauCeti.FGComoduleCat.hasForgetToFGModuleCat`: the forgetful functor to `FGModuleCat R`.
 * `TauCeti.FGComoduleCat.forget₂_fgModuleCat_obj` and `forget₂_fgModuleCat_map`: its values on
   objects and morphisms.
+* `TauCeti.FGComoduleCat.moduleFiberFunctor`: the fibre functor followed by the inclusion into
+  `ModuleCat R`.
 * `TauCeti.FGComoduleCat.instMonoidalForget₂FGModuleCat` and
   `TauCeti.FGComoduleCat.instBraidedForget₂FGModuleCat`: the monoidal and braided structures of
   the forgetful functor.
@@ -88,6 +90,14 @@ theorem forget₂_fgModuleCat_map {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶
     ((forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)).map f).hom =
       (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).map f :=
   (rfl)
+
+variable (R C) in
+/-- The fibre functor of finite comodules with values in `ModuleCat R`: the forgetful functor to
+`FGModuleCat R` followed by the inclusion into `ModuleCat R`. Over a bialgebra it is monoidal, as a
+composite of monoidal functors. -/
+noncomputable abbrev moduleFiberFunctor : FGComoduleCat.{u, v, w} R C ⥤ ModuleCat.{w} R :=
+  forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R) ⋙
+    forget₂ (FGModuleCat.{w} R) (ModuleCat.{w} R)
 
 instance : (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)).Faithful :=
   inferInstanceAs ((ModuleCat.isFG R).lift _ _).Faithful

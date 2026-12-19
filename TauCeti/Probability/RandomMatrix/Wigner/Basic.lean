@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 public import Mathlib.Probability.IdentDistribIndep
 public import Mathlib.Probability.Independence.InfinitePi
-public import TauCeti.MeasureTheory.MeasurableSpace.Pi
+public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
@@ -236,6 +236,23 @@ theorem measurable_wignerMatrixOfCoordinates {n : ℕ} :
   unfold wignerMatrixOfCoordinates
   fun_prop
 
+/-- Independent Wigner coordinates have the product of their coordinate laws as joint law. The
+hypotheses allow a separate law on the real diagonal; independence is required across both the
+upper-triangular and diagonal coordinates. -/
+theorem hasLaw_wignerCoordinates_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} (ξ : StrictUpper → Ω → ℂ) (η : ℕ → Ω → ℝ) (n : ℕ)
+    (μ : FinStrictUpper n → Measure ℂ) (ν : Fin n → Measure ℝ)
+    (hξ : ∀ u, HasLaw (fun ω => ξ u.toStrictUpper ω) (μ u) P)
+    (hη : ∀ i, HasLaw (fun ω => η i.val ω) (ν i) P)
+    (hind : iIndepFun (fun k ω => wignerCoordinates ξ η n ω k) P) :
+    HasLaw (fun ω k => wignerCoordinates ξ η n ω k)
+      (Measure.pi (wignerCoordinateMeasures μ ν)) P := by
+  apply hind.hasLaw_pi
+  intro k
+  cases k with
+  | inl u => exact hξ u
+  | inr i => exact hη i
+
 /-- The law of a fixed-size Wigner matrix is the pushforward of the product of its coordinate
 laws. The hypotheses allow a separate law on the real diagonal; independence is required across
 both the upper-triangular and diagonal coordinates. -/
@@ -247,14 +264,7 @@ theorem hasLaw_wignerMatrix_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω]
     (hind : iIndepFun (fun k ω => wignerCoordinates ξ η n ω k) P) :
     HasLaw (fun ω => wignerMatrix ξ η n ω)
       (Measure.map wignerMatrixOfCoordinates (Measure.pi (wignerCoordinateMeasures μ ν))) P := by
-  have hcoordinates :
-      HasLaw (fun ω k => wignerCoordinates ξ η n ω k)
-        (Measure.pi (wignerCoordinateMeasures μ ν)) P := by
-    apply hind.hasLaw_pi
-    intro k
-    cases k with
-    | inl u => exact hξ u
-    | inr i => exact hη i
+  have hcoordinates := hasLaw_wignerCoordinates_of_iIndepFun ξ η n μ ν hξ hη hind
   have hmatrix :
       HasLaw (wignerMatrixOfCoordinates (n := n))
         (Measure.map (wignerMatrixOfCoordinates (n := n))
@@ -751,6 +761,33 @@ theorem iIndepFun_sumElim_ofReal_subtype_lt {n : ℕ}
         Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P := by
   simpa only [Function.comp_def, Sum.elim_map] using
     hindep.precomp (Subtype.val_injective.sumMap Subtype.val_injective)
+
+/-- The corner entries of a family of infinite Wigner arrays inherit joint independence. -/
+theorem iIndepFun_prod_sumElim_ofReal_subtype_lt {κ : Type*} {n : ℕ}
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+    (hindep : iIndepFun
+      (fun r : κ × (StrictUpper ⊕ ℕ) ↦ Sum.elim (ξ r.1) (fun i ω ↦ (η r.1 i ω : ℂ)) r.2) P) :
+    iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P := by
+  have hinj : Function.Injective
+      (Prod.map id (Sum.map Subtype.val Subtype.val) :
+        κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) → κ × (StrictUpper ⊕ ℕ)) :=
+    Function.injective_id.prodMap (Subtype.val_injective.sumMap Subtype.val_injective)
+  refine (hindep.precomp hinj).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
+/-- View independent corner entries of one Wigner array as a family indexed by `Unit`. -/
+theorem iIndepFun_unit_family_of_iIndepFun {n : ℕ}
+    (hindep : iIndepFun
+      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
+        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P) :
+    iIndepFun
+      (fun r : Unit × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ (fun _ : Unit ↦ ξ) r.1 ij.val)
+          (fun i ω ↦ ((fun _ : Unit ↦ η) r.1 i.val ω : ℂ)) r.2) P := by
+  refine (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h)).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
 
 end Independence
 

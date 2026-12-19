@@ -218,7 +218,7 @@ theorem weightedIndex_ne_top {r : σ → ℕ} (hr : ∀ j, r j ≠ 0) (a : σ �
   rw [Finsupp.weight_apply, Finsupp.sum]
   exact ENNReal.sum_ne_top.mpr fun j _ ↦ by
     simpa [nsmul_eq_mul, ← div_eq_mul_inv] using
-      ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (by simpa using hr j)
+      ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (Nat.cast_ne_zero.mpr (hr j))
 
 /-- With positive weights, infinite index characterizes the zero polynomial. -/
 @[simp]
@@ -299,8 +299,8 @@ theorem weightedIndex_monomial_zero (r : σ → ℕ) (d : σ →₀ ℕ) {c : R}
     intro e he
     rw [← coeff_taylor, taylor_zero, coeff_monomial, ite_eq_right]
     rintro rfl
-    have he' : d.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) <
-        d.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) := by
+    have he' : e.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) <
+        e.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) := by
       simpa only [Finsupp.weight_apply, Finsupp.sum, nsmul_eq_mul, div_eq_mul_inv] using he
     exact lt_irrefl _ he'
 

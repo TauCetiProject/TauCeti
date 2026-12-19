@@ -10,9 +10,8 @@ public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Comap
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.FiniteHolomorphicMap
-import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Degree
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Integral
@@ -95,6 +94,7 @@ value of a root of `Q`. Since `j : Y(1) → ℂ` is surjective, the functions on
 public noncomputable section
 
 open Function MulAction OnePoint Polynomial UpperHalfPlane TauCeti.RiemannSurface
+open _root_.UpperHalfPlane (I)
 open _root_.Subgroup.CompactifiedQuotient
 open scoped MatrixGroups
 
@@ -132,9 +132,9 @@ theorem finitePart_jMeromorphicFunction_ofQuotient_mk (τ : ℍ) :
 
 /-- Pulling back along `jSphere` is a bijection from the meromorphic functions on the Riemann sphere
 onto those on `X(1)`, with inverse the pullback along the inverse of `jBiholomorph`. -/
-private theorem bijective_comapₐ_jSphere :
-    Bijective (comapₐ jSphere mdifferentiable_jSphere exists_jSphere_ne) := by
-  refine ⟨comapₐ_injective _ _ _, fun F ↦ ⟨comap jBiholomorph.symm
+private theorem bijective_comap_jSphere :
+    Bijective (comap jSphere mdifferentiable_jSphere exists_jSphere_ne) := by
+  refine ⟨comap_injective _ _ _, fun F ↦ ⟨comap jBiholomorph.symm
     (jBiholomorph.symm.mdifferentiable (by simp)) exists_jBiholomorph_symm_ne F, ext fun x ↦ ?_⟩⟩
   simp [← coe_jBiholomorph]
 
@@ -143,7 +143,7 @@ level-one modular curve is a unique rational function of `j`: evaluation at `j` 
 of `ℂ`-algebras from the rational functions over `ℂ`. -/
 def jRatFuncEquiv :
     RatFunc ℂ ≃ₐ[ℂ] MeromorphicFunction psl2zToPSL2R.range.CompactifiedQuotient :=
-  ratFuncEquiv.trans <| AlgEquiv.ofBijective _ bijective_comapₐ_jSphere
+  ratFuncEquiv.trans <| AlgEquiv.ofBijective _ bijective_comap_jSphere
 
 /-- On polynomials, `jRatFuncEquiv` is evaluation at `j`. -/
 @[simp]
@@ -317,7 +317,6 @@ theorem _root_.Subgroup.exists_compactifiedQuotientComap_eq_iff (H : _root_.Subg
       _root_.Subgroup.compactifiedQuotientMap_ofQuotient]
     refine congrArg (G ∘ ofQuotient) (Quotient.sound (orbitRel_apply.2 ?_))
     exact ⟨⟨sl2zToPSL2R γ, γ, psl2zToPSL2R_mk γ⟩, UpperHalfPlane.sl2zToPSL2R_smul γ τ⟩
-  have := (_root_.Subgroup.isCofinite_map_sl2zToPSL2R H).compactSpace_compactifiedQuotient
   set β := jFiniteHolomorphicMap.comp (Fuchsian.compactifiedQuotientFiniteHolomorphicMap h)
   -- Over a finite point of the sphere, the fibre of `β` consists of the orbits of the
   -- `SL(2, ℤ)`-translates of one point of the upper half-plane, where `F` takes one value.
@@ -356,10 +355,9 @@ theorem _root_.Subgroup.isIntegral_adjoin_jMeromorphicFunction_iff (H : _root_.S
       {_root_.Subgroup.compactifiedQuotientComap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R
         jMeromorphicFunction}) F ↔
       ∀ τ : ℍ, F (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-  have := (_root_.Subgroup.isCofinite_map_sl2zToPSL2R H).compactSpace_compactifiedQuotient
   let β := jFiniteHolomorphicMap.comp
     (Fuchsian.compactifiedQuotientFiniteHolomorphicMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
-  have hj : comapₐ β β.holomorphic β.nonconstant coordinate =
+  have hj : comap β β.holomorphic β.nonconstant coordinate =
       _root_.Subgroup.compactifiedQuotientComap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R
         jMeromorphicFunction := by
     ext x

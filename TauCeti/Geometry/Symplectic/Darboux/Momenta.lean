@@ -90,9 +90,9 @@ private theorem apply_inl_eq (hham : ∀ p ∈ O, ∀ i v, μ p ![(Pi.single i 1
     {p : (ι → ℝ) × (ι → ℝ)} (hp : p ∈ O) (τ : ι → ℝ) (v : (ι → ℝ) × (ι → ℝ)) :
     μ p ![(τ, 0), v] = ∑ i, τ i * v.2 i := by
   rw [prod_mk_zero_eq_sum, ← (μ p).curryLeft_apply_apply, map_sum,
-    ContinuousAlternatingMap.sum_apply]
+    sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, ContinuousAlternatingMap.smul_apply, (μ p).curryLeft_apply_apply, hham p hp,
+  rw [map_smul, smul_apply, (μ p).curryLeft_apply_apply, hham p hp,
     smul_eq_mul]
 
 /-- **A two-form with constant contractions along the `t`-directions is independent of `t`.** If

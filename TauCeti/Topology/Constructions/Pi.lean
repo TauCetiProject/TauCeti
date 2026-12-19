@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Order.Filter.AtTopBot.Finset
 
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Data.Finset.Pi
+public import TauCeti.Data.Finset.Update
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sigma
 
@@ -28,12 +31,18 @@ basic move in Baire category constructions of perfect sets of independent points
 proof of Mycielski's theorem.
 
 In a Hausdorff space the injective tuples indexed by a finite type form an open subset of the
-product, such as the ordered triples of distinct points of the Riemann sphere.
+product, such as the ordered triples of distinct points of the Riemann sphere. The tuples
+`(z₁, …, zₙ)` of pairwise distinct points form the open set `TauCeti.injectiveTupleOpens X n`.
 
-Repeating the first entry of a finite tuple, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding.
+Repeating the first entry of a finite tuple, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding,
+and contracting two adjacent entries of a tuple by a jointly continuous binary operation
+(`Fin.contractNth`) is continuous.
 
 Density in a product only has to be checked on finitely many coordinates at a time, which is how
-approximation theorems at finitely many places give density in a product of completions.
+approximation theorems at finitely many places give density in a product of completions. The
+finitely supported functions are dense in `ι → M`, whatever the index type `ι`.
+In an infinite product of noncompact spaces, such as Baire space `ℕ → ℕ`, compact sets have empty
+interior.
 
 ## Main results
 
@@ -43,11 +52,28 @@ approximation theorems at finitely many places give density in a product of comp
   injective tuples for finitely many dense open sets at once.
 * `TauCeti.isOpen_setOf_injective`: in a Hausdorff space, the injective finite tuples form an open
   set.
+* `TauCeti.injectiveTupleOpens`, `TauCeti.mem_injectiveTupleOpens`,
+  `TauCeti.coe_injectiveTupleOpens`: the open set of tuples of pairwise distinct points.
 * `TauCeti.continuous_extend_subtypeVal`: extending functions on a subset along `Subtype.val`,
   with a fixed fallback, is continuous.
+* `TauCeti.continuous_updateFinset_left`: overwriting a function on a finite set by fixed values
+  (`Function.updateFinset`) is continuous.
 * `TauCeti.isEmbedding_cons_apply_zero`: repeating the first entry of a tuple is an embedding.
+* `Continuous.finContractNth`: contracting two adjacent entries of a continuous tuple-valued
+  function by a jointly continuous binary operation (`Fin.contractNth`) gives a continuous
+  function.
 * `TauCeti.denseRange_pi_subtype_of_forall_finset`: a map into a product over a set `T` has dense
   range if it hits finitely many nonempty open sets at finitely many coordinates in `T`.
+* `IsOpen.exists_isOpen_fin_preimage_subset`: an open set of sequences contains, around each of
+  its points, an open cylinder over a finite prefix.
+* `TauCeti.exists_finset_forall_mem_of_mem_nhds`: for a neighbourhood of a point of a product,
+  there is a finite set of indices such that the neighbourhood contains every point agreeing with
+  the given one there.
+* `IsCompact.interior_eq_empty_pi`: in an infinite product of noncompact spaces, every compact
+  set has empty interior.
+* `TauCeti.exists_finset_forall_exists_mem_set_pi`: finitely many basic open cylinders, each
+  around its own point, cover a compact product.
+* `TauCeti.dense_setOf_support_finite`: the finitely supported functions are dense in a product.
 * `Finset.continuous_extendByZero₂`: extension by zero of dependent functions on a finite set
   `s` to a finite set `t` is continuous.
 -/
@@ -77,6 +103,18 @@ theorem continuous_extend_subtypeVal {ι : Type*} {s : Set ι} (e : ι → X) :
   · exact (continuous_apply _).congr fun g ↦ (extend_val_apply (g := g) (j := e) hj).symm
   · exact continuous_const.congr fun g ↦ (extend_val_apply' (g := g) (j := e) hj).symm
 
+/-- Overwriting a function on a finite set `s` by fixed values `y` is continuous for the product
+topology: each coordinate of `Function.updateFinset x s y` is either constant or a coordinate of
+`x`. -/
+theorem continuous_updateFinset_left {ι : Type*} {π : ι → Type*} [∀ i, TopologicalSpace (π i)]
+    [DecidableEq ι] {s : Finset ι} {y : ∀ i : s, π i} : Continuous (updateFinset · s y) :=
+  continuous_pi fun i ↦ by
+    by_cases hi : i ∈ s
+    · simp only [updateFinset_apply_of_mem hi]
+      exact continuous_const
+    · simp only [updateFinset_apply_of_notMem hi]
+      exact continuous_apply i
+
 /-- In a Hausdorff space, the injective tuples indexed by a finite type form an open subset of the
 product: injectivity asks finitely many pairs of coordinates to differ. -/
 theorem isOpen_setOf_injective [T2Space X] {κ : Type*} [Finite κ] :
@@ -88,6 +126,23 @@ theorem isOpen_setOf_injective [T2Space X] {κ : Type*} [Finite κ] :
   rw [this]
   exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
     isOpen_iInter_of_finite fun _ ↦ isOpen_ne_fun (continuous_apply i) (continuous_apply j)
+
+/-- The open set of tuples `(z₁, …, zₙ)` of pairwise distinct points of a Hausdorff space `X`. -/
+def injectiveTupleOpens (X : Type*) [TopologicalSpace X] [T2Space X] (n : ℕ) :
+    TopologicalSpace.Opens (Fin n → X) :=
+  ⟨{p | Injective p}, isOpen_setOf_injective⟩
+
+/-- A tuple lies in `injectiveTupleOpens X n` exactly when its points are pairwise distinct. -/
+@[simp]
+theorem mem_injectiveTupleOpens [T2Space X] {n : ℕ} {p : Fin n → X} :
+    p ∈ injectiveTupleOpens X n ↔ Injective p :=
+  Iff.rfl
+
+/-- The underlying set of `injectiveTupleOpens X n` is the set of injective tuples. -/
+@[simp]
+theorem coe_injectiveTupleOpens [T2Space X] (n : ℕ) :
+    (injectiveTupleOpens X n : Set (Fin n → X)) = {p | Injective p} :=
+  (rfl)
 
 /-- Repeating the first entry, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding of tuples:
 forgetting the first entry is a continuous left inverse. -/
@@ -196,7 +251,86 @@ theorem denseRange_pi_subtype_of_forall_finset {ι α : Type*} {Y : ι → Type*
   refine ⟨f x, hIU fun i hi ↦ ?_, x, rfl⟩
   simpa only [i.property, ↓reduceDIte] using hx i ((hI i).2 ⟨i.property, hi⟩)
 
+/-- For a neighbourhood `U` of a point `x` of an indexed product, there is a finite set `s` of
+indices such that `U` contains every point agreeing with `x` on `s`. Unlike
+`exists_finset_piecewise_mem_of_mem_nhds`, the finite set does not depend on the point. -/
+theorem exists_finset_forall_mem_of_mem_nhds {ι : Type*} {Y : ι → Type*}
+    [∀ i, TopologicalSpace (Y i)] {x : ∀ i, Y i} {U : Set (∀ i, Y i)} (hU : U ∈ 𝓝 x) :
+    ∃ s : Finset ι, ∀ y : ∀ i, Y i, (∀ i ∈ s, y i = x i) → y ∈ U := by
+  rw [nhds_pi] at hU
+  obtain ⟨s, V, hV, hs⟩ := Filter.mem_pi'.1 hU
+  exact ⟨s, fun y hy ↦ hs fun i hi ↦ (hy i hi).symm ▸ mem_of_mem_nhds (hV i)⟩
+
+/-- In an infinite product of noncompact spaces, such as Baire space `ℕ → ℕ`, every compact set
+has empty interior: a neighbourhood of a point leaves some coordinate free, so its image under that
+coordinate is a whole noncompact factor. -/
+theorem _root_.IsCompact.interior_eq_empty_pi {ι : Type*} {Y : ι → Type*}
+    [∀ i, TopologicalSpace (Y i)] [Infinite ι] [∀ i, NoncompactSpace (Y i)]
+    {K : Set (∀ i, Y i)} (hK : IsCompact K) : interior K = ∅ := by
+  classical
+  refine eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_
+  obtain ⟨s, hs⟩ := exists_finset_forall_mem_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)
+  obtain ⟨j, hj⟩ := Infinite.exists_notMem_finset s
+  have himage : (fun z : ∀ i, Y i ↦ z j) '' K = univ := eq_univ_of_forall fun y ↦ by
+    refine ⟨Function.update x j y, hs _ fun i hi ↦ ?_, Function.update_self ..⟩
+    exact Function.update_of_ne (by rintro rfl; exact hj hi) _ _
+  exact noncompact_univ (Y j) (himage ▸ hK.image (continuous_apply j))
+
+/-- On a compact product, finitely many basic open cylinders `(Δ x).pi (u x)`, each around its
+own point `x`, cover the product. -/
+theorem exists_finset_forall_exists_mem_set_pi {ι : Type*} {Y : ι → Type*}
+    [∀ i, TopologicalSpace (Y i)] [CompactSpace (∀ i, Y i)] (Δ : (∀ i, Y i) → Finset ι)
+    (u : (∀ i, Y i) → ∀ i, Set (Y i)) (hu : ∀ x, ∀ i ∈ Δ x, IsOpen (u x i) ∧ x i ∈ u x i) :
+    ∃ F : Finset (∀ i, Y i), ∀ y, ∃ x ∈ F, y ∈ (Δ x : Set ι).pi (u x) := by
+  obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (Δ x : Set ι).pi (u x))
+    (fun x ↦ isOpen_set_pi (Δ x).finite_toSet fun i hi ↦ (hu x i hi).1)
+    fun x _ ↦ mem_iUnion.2 ⟨x, fun i hi ↦ (hu x i hi).2⟩
+  refine ⟨F, fun y ↦ ?_⟩
+  obtain ⟨x, hx, hy⟩ := mem_iUnion₂.1 (hF (mem_univ y))
+  exact ⟨x, hx, hy⟩
+
+/-- The finitely supported functions are dense in `ι → M` with the product topology. -/
+theorem dense_setOf_support_finite {ι M : Type*} [Zero M] [TopologicalSpace M] :
+    Dense {x : ι → M | x.support.Finite} := by
+  classical
+  intro x
+  -- `x` is the limit of its truncations to the finite sets `s`, along `Filter.atTop`.
+  refine mem_closure_of_tendsto (f := fun (s : Finset ι) i ↦ if i ∈ s then x i else 0)
+    (b := Filter.atTop) (tendsto_pi_nhds.2 fun i ↦ tendsto_nhds_of_eventually_eq ?_)
+    (Filter.Eventually.of_forall fun s ↦ s.finite_toSet.subset fun i hi ↦ ?_)
+  · filter_upwards [Filter.eventually_ge_atTop {i}] with s hs
+    simp [Finset.singleton_subset_iff.1 hs]
+  · by_contra h
+    simp_all
+
 end TauCeti
+
+/-- An open set of sequences contains, around each of its points, the cylinder over an open set
+of the first `k` coordinates for some `k`. -/
+theorem IsOpen.exists_isOpen_fin_preimage_subset {S : ℕ → Type*}
+    [∀ i, TopologicalSpace (S i)] {G : Set (∀ i, S i)} (hG : IsOpen G)
+    {x : ∀ i, S i} (hx : x ∈ G) :
+    ∃ k, ∃ V : Set (∀ i : Fin k, S i), IsOpen V ∧ (fun i : Fin k ↦ x i) ∈ V ∧
+      (fun y : ∀ i, S i ↦ fun i : Fin k ↦ y i) ⁻¹' V ⊆ G := by
+  obtain ⟨s, u, hu, hsub⟩ := isOpen_pi_iff.1 hG x hx
+  refine ⟨s.sup id + 1, (({i | (i : ℕ) ∈ s} : Set (Fin (s.sup id + 1))).pi fun i ↦ u i),
+    isOpen_set_pi (Set.toFinite _) fun i hi ↦ (hu _ hi).1, fun i hi ↦ (hu _ hi).2,
+    fun y hy ↦ hsub fun i hi ↦ ?_⟩
+  exact hy ⟨i, Nat.lt_succ_of_le (s.le_sup (f := id) hi)⟩ hi
+
+/-- **Contracting adjacent entries of a continuous tuple is continuous.** Combining the entries
+`j` and `j + 1` of a continuous tuple-valued function by a jointly continuous binary operation
+`op`, as `Fin.contractNth j op` does, gives a continuous function. -/
+theorem Continuous.finContractNth {Y M : Type*} [TopologicalSpace Y] [TopologicalSpace M] {n : ℕ}
+    {f : Y → Fin (n + 1) → M} (hf : Continuous f) {op : M → M → M}
+    (hop : Continuous fun p : M × M ↦ op p.1 p.2) (j : Fin (n + 1)) :
+    Continuous fun y ↦ Fin.contractNth j op (f y) := by
+  refine continuous_pi fun i ↦ ?_
+  simp only [Fin.contractNth]
+  split_ifs
+  · fun_prop
+  · exact hop.comp (((continuous_apply _).comp hf).prodMk ((continuous_apply _).comp hf))
+  · fun_prop
 
 /-- Extension by zero of dependent functions on a finite set `s` to a finite set `t` is continuous
 for the product topologies. -/

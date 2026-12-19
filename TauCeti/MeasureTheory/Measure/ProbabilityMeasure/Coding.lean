@@ -102,6 +102,13 @@ theorem measurableSpace_probabilityMeasure_eq_comap_probabilityMeasureCode :
     hmeasure.subtype_mk
   simpa only [MeasurableSpace.comap_id] using hid.comap_le
 
+/-- The Giry space of probability measures on a countably generated space is countably
+generated. -/
+instance countablyGenerated_probabilityMeasure : CountablyGenerated (ProbabilityMeasure α) := by
+  have h := measurableSpace_probabilityMeasure_eq_comap_probabilityMeasureCode (α := α)
+  exact Eq.mp (congrArg (@CountablyGenerated (ProbabilityMeasure α)) h.symm)
+    (CountablyGenerated.comap (probabilityMeasureCode (α := α)))
+
 /-- A measurable function of a probability measure into a nonempty standard Borel space factors
 measurably through its canonical code. The extension away from codes of actual probability
 measures is not specified. -/
@@ -114,13 +121,20 @@ theorem _root_.Measurable.exists_eq_measurable_comp_probabilityMeasureCode
   (hF.mono measurableSpace_probabilityMeasure_eq_comap_probabilityMeasureCode.le
     le_rfl).exists_eq_measurable_comp
 
-/-- The evaluation code determines a probability measure on a countably generated space. -/
-theorem probabilityMeasureCode_injective :
-    Function.Injective (probabilityMeasureCode (α := α)) := fun P Q hPQ =>
-  ProbabilityMeasure.toMeasure_injective <| ext_of_generate_finite _
+/-- A finite measure is determined by its values on the countable generating algebra. -/
+theorem _root_.MeasureTheory.Measure.ext_of_probabilityMeasureCodeIndex
+    {μ ν : Measure α} [IsFiniteMeasure μ]
+    (h : ∀ s : ProbabilityMeasureCodeIndex α, μ s.val = ν s.val) : μ = ν :=
+  ext_of_generate_finite _
     (generateFrom_generateSetAlgebra_eq.trans generateFrom_countableGeneratingSet).symm
     isSetAlgebra_generateSetAlgebra.isSetRing.isSetSemiring.isPiSystem
-    (fun s hs => congrFun hPQ ⟨s, hs⟩) (by simp)
+    (fun s hs ↦ h ⟨s, hs⟩) (h ⟨Set.univ, isSetAlgebra_generateSetAlgebra.univ_mem⟩)
+
+/-- The evaluation code determines a probability measure on a countably generated space. -/
+theorem probabilityMeasureCode_injective :
+    Function.Injective (probabilityMeasureCode (α := α)) := fun _ _ hPQ =>
+  ProbabilityMeasure.toMeasure_injective <|
+    Measure.ext_of_probabilityMeasureCodeIndex fun s ↦ congrFun hPQ s
 
 end MeasureTheory
 

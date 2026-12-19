@@ -12,15 +12,22 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 
 This file supplements `Mathlib.Combinatorics.SimpleGraph.Basic` with round-trip identities for
 `SimpleGraph.fromRel` and characterizations of adjacency and edge sets for the symmetric difference
-`G₁ ∆ G₂` of two simple graphs.
+`G₁ ∆ G₂` of two simple graphs. It also identifies complete-graph edges with two-element
+finite sets.
 
 ## Main results
+
+* `SimpleGraph.topEdgeSetEquivFinsetCardTwo`: complete-graph edges correspond to two-element
+  finite sets.
 
 * `SimpleGraph.fromRel_adj_self` and `SimpleGraph.fromRel_ite_ne_one`: recovering a simple graph
   from its own adjacency relation or from a `{1, t}` edge indicator (`t ≠ 1`) via
   `SimpleGraph.fromRel`.
 * `SimpleGraph.symmDiff_adj` and `SimpleGraph.edgeSet_symmDiff`: adjacency in `G₁ ∆ G₂` is given by
   `Xor`, and `(G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet`.
+* `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
+  a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
+  `SimpleGraph.image_inter_neighborTraces`.
 -/
 
 public section
@@ -30,6 +37,38 @@ open scoped symmDiff
 namespace SimpleGraph
 
 variable {V : Type*}
+
+/-- Edges of the complete graph correspond to two-element finite sets of vertices. -/
+noncomputable def topEdgeSetEquivFinsetCardTwo (V : Type*) [DecidableEq V] :
+    (⊤ : SimpleGraph V).edgeSet ≃ {t : Finset V // t.card = 2} :=
+  Equiv.ofBijective (fun e ↦ ⟨e.val.toFinset,
+    Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet
+      e.property)⟩) (by
+    constructor
+    · intro e e' h
+      apply Subtype.ext
+      exact Sym2.ext fun a ↦ by
+        rw [← Sym2.mem_toFinset, Subtype.mk.inj h, Sym2.mem_toFinset]
+    · intro t
+      obtain ⟨x, y, hxy, ht⟩ := Finset.card_eq_two.mp t.property
+      exact ⟨⟨s(x, y), hxy⟩, Subtype.ext (by simp [ht, Sym2.toFinset_mk_eq])⟩)
+
+@[simp]
+theorem coe_topEdgeSetEquivFinsetCardTwo_apply [DecidableEq V]
+    (e : (⊤ : SimpleGraph V).edgeSet) :
+    (topEdgeSetEquivFinsetCardTwo V e : Finset V) = e.val.toFinset :=
+  (rfl)
+
+@[simp]
+theorem topEdgeSetEquivFinsetCardTwo_apply_mk [DecidableEq V] {x y : V} (hxy : x ≠ y) :
+    topEdgeSetEquivFinsetCardTwo V ⟨s(x, y), hxy⟩ = ⟨{x, y}, Finset.card_pair hxy⟩ := by
+  apply Subtype.ext
+  simp [Sym2.toFinset_mk_eq]
+
+@[simp]
+theorem topEdgeSetEquivFinsetCardTwo_symm_apply_pair [DecidableEq V] {x y : V} (hxy : x ≠ y) :
+    (topEdgeSetEquivFinsetCardTwo V).symm ⟨{x, y}, Finset.card_pair hxy⟩ = ⟨s(x, y), hxy⟩ := by
+  rw [Equiv.symm_apply_eq, topEdgeSetEquivFinsetCardTwo_apply_mk]
 
 /-- Constructing a simple graph via `SimpleGraph.fromRel` from its own adjacency relation recovers
 the graph. -/
@@ -57,5 +96,61 @@ theorem symmDiff_adj (G₁ G₂ : SimpleGraph V) (u v : V) :
 theorem edgeSet_symmDiff (G₁ G₂ : SimpleGraph V) :
     (G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet := by
   simp only [symmDiff_def, edgeSet_sup, edgeSet_sdiff]
+
+/-! ### Neighbourhood traces -/
+
+section NeighborTraces
+
+variable (G : SimpleGraph V)
+
+open scoped Classical in
+/-- The neighbourhood traces on a finite set `A`: the subsets of `A` of the form
+`{a ∈ A | G.Adj b a}` for a vertex `b` of the whole graph. The family is finite for every vertex
+type. -/
+noncomputable def neighborTraces (A : Finset V) : Finset (Finset V) :=
+  A.powerset.filter fun T ↦ ∃ b, (T : Set V) = (A : Set V) ∩ G.neighborSet b
+
+variable {G}
+
+/-- A finite set `T` is a neighbourhood trace on `A` exactly when, for some vertex `b`, the
+members of `T` are the members of `A` adjacent to `b`. -/
+@[simp]
+theorem mem_neighborTraces {A T : Finset V} :
+    T ∈ G.neighborTraces A ↔ ∃ b, ∀ a, a ∈ T ↔ a ∈ A ∧ G.Adj b a := by
+  classical
+  simp only [neighborTraces, Finset.mem_filter, Finset.mem_powerset, Set.ext_iff, Finset.mem_coe,
+    Set.mem_inter_iff, mem_neighborSet]
+  exact ⟨fun ⟨_, h⟩ ↦ h, fun ⟨b, hb⟩ ↦ ⟨fun a ha ↦ ((hb a).1 ha).1, b, hb⟩⟩
+
+/-- Each neighbourhood trace on `A` is a subset of `A`. -/
+theorem subset_of_mem_neighborTraces {A T : Finset V} (hT : T ∈ G.neighborTraces A) : T ⊆ A := by
+  obtain ⟨b, hb⟩ := mem_neighborTraces.1 hT
+  exact fun a ha ↦ ((hb a).1 ha).1
+
+/-- The trace `{a ∈ A | G.Adj b a}` of a vertex `b` is a neighbourhood trace on `A`. -/
+theorem filter_adj_mem_neighborTraces [DecidableRel G.Adj] (A : Finset V) (b : V) :
+    A.filter (G.Adj b ·) ∈ G.neighborTraces A :=
+  mem_neighborTraces.2 ⟨b, fun _ ↦ Finset.mem_filter⟩
+
+/-- For `s ⊆ A`, the neighbourhood traces on `s` are the intersections of `s` with the
+neighbourhood traces on `A`. -/
+theorem image_inter_neighborTraces [DecidableEq V] {A s : Finset V} (hs : s ⊆ A) :
+    (G.neighborTraces A).image (s ∩ ·) = G.neighborTraces s := by
+  classical
+  ext T
+  simp only [Finset.mem_image, mem_neighborTraces]
+  have key : ∀ (b : V) (U : Finset V), (∀ a, a ∈ U ↔ a ∈ A ∧ G.Adj b a) →
+      ∀ a, a ∈ s ∩ U ↔ a ∈ s ∧ G.Adj b a := fun b U hU a ↦ by
+    rw [Finset.mem_inter, hU]
+    exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hs h.1, h.2⟩⟩
+  constructor
+  · rintro ⟨U, ⟨b, hb⟩, rfl⟩
+    exact ⟨b, key b U hb⟩
+  · rintro ⟨b, hb⟩
+    refine ⟨A.filter (G.Adj b ·), mem_neighborTraces.1 (filter_adj_mem_neighborTraces A b),
+      Finset.ext fun a ↦ ?_⟩
+    rw [key b _ (fun a ↦ Finset.mem_filter), hb]
+
+end NeighborTraces
 
 end SimpleGraph

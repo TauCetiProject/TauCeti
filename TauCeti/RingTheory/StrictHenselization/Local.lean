@@ -76,13 +76,8 @@ instance isLocalHom_toTarget : IsLocalHom (toTarget R Ω) where
 /-- The kernel of `toTarget` lies in the Jacobson radical of the colimit of pointed étale
 neighbourhoods. -/
 theorem ker_toTarget_le_jacobson :
-    RingHom.ker (toTarget R Ω).toRingHom ≤ Ideal.jacobson ⊥ := by
-  -- If `toTarget x = 0`, then `toTarget (1 + x * y) = 1` for every `y`, so `1 + x * y` is a unit.
-  intro x hx
-  have hx0 : toTarget R Ω x = 0 := RingHom.mem_ker.mp hx
-  rw [Ideal.jacobson_bot]
-  refine Ring.mem_jacobson_iff.mpr fun y ↦ (isUnit_iff_isUnit_toTarget R Ω _).mpr ?_
-  simp [hx0]
+    RingHom.ker (toTarget R Ω).toRingHom ≤ Ring.jacobson (algebra R Ω) :=
+  RingHom.ker_le_jacobson_of_isLocalHom (toTarget R Ω : algebra R Ω →+* Ω)
 
 /-- The colimit of pointed étale neighbourhoods is a local ring when the target is local. -/
 @[stacks 04GP "(2), local"]

@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The character lattice of the Serre torus of a CM field
@@ -55,7 +56,9 @@ satisfying the Serre relation.
   `X^*(S^L)` is the whole permutation lattice `ℤ[E]`, the character lattice of `Res_{L/ℚ} 𝔾ₘ`.
 * `TauCeti.SerreTorus.universalCocharacter_add_dual_eq_weight`: `μ^L + τ μ^L` is the weight.
 * `TauCeti.SerreTorus.universalCocharacter_comp_lift` and `TauCeti.SerreTorus.eq_lift`: the
-  universal property of `μ^L`; `TauCeti.SerreTorus.dual_universalCocharacter_comp_of_smul_eq` and
+  universal property of `μ^L`; `TauCeti.SerreTorus.eq_of_universalCocharacter_comp_eq` is its
+  uniqueness half, with no hypothesis on the cocharacter;
+  `TauCeti.SerreTorus.dual_universalCocharacter_comp_of_smul_eq` and
   `TauCeti.SerreTorus.dual_universalCocharacter_comp_add_dual` show that its hypotheses are
   necessary.
 
@@ -138,7 +141,7 @@ noncomputable def characterSubrep :
     { carrier := {χ | ∃ w : ℤ, ∀ φ, χ.coeff φ + χ.coeff (conjEmbedding L φ) = w}
       add_mem' := by
         rintro χ ψ ⟨v, hv⟩ ⟨w, hw⟩
-        exact ⟨v + w, fun φ ↦ by simp only [coeff_add, Finsupp.add_apply, ← hv φ, ← hw φ]; ring⟩
+        exact ⟨v + w, fun φ ↦ by simp only [coeff_add, add_apply, ← hv φ, ← hw φ]; ring⟩
       zero_mem' := ⟨0, fun φ ↦ by simp⟩
       smul_mem' := by
         rintro n χ ⟨w, hw⟩
@@ -166,7 +169,7 @@ theorem mem_characterSubrep_iff_forall_smul {χ : ℤ[L →ₐ[ℚ] AlgebraicClo
   constructor
   · rintro ⟨w, hw⟩ σ
     ext φ
-    simp only [Representation.coeff_ofMulAction, coeff_add, coeff_conj, Finsupp.add_apply,
+    simp only [Representation.coeff_ofMulAction, coeff_add, coeff_conj, add_apply,
       hw]
   · intro h
     obtain ⟨φ₀⟩ := (inferInstance : Nonempty (L →ₐ[ℚ] AlgebraicClosure ℚ))
@@ -206,7 +209,8 @@ theorem characterLattice_obj :
 /-- **The weight** of a character of `S^L`: the common value of the sums `χ(φ) + χ(φ ∘ c)`. -/
 noncomputable def weight : (characterSubrep L).toSubmodule →ₗ[ℤ] ℤ :=
   let φ₀ := Classical.arbitrary (L →ₐ[ℚ] AlgebraicClosure ℚ)
-  (Finsupp.lapply φ₀ + Finsupp.lapply (conjEmbedding L φ₀)) ∘ₗ
+  (FunLike.evalLinearMap ℤ ((L →ₐ[ℚ] AlgebraicClosure ℚ) →₀ ℤ) φ₀ +
+      FunLike.evalLinearMap ℤ ((L →ₐ[ℚ] AlgebraicClosure ℚ) →₀ ℤ) (conjEmbedding L φ₀)) ∘ₗ
     (coeffLinearEquiv ℤ).toLinearMap ∘ₗ (characterSubrep L).toSubmodule.subtype
 
 variable {L}
@@ -257,8 +261,8 @@ variable (L) in
 functional `χ ↦ χ(ι₀)` on the character lattice. -/
 noncomputable def universalCocharacter (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
     Module.Dual ℤ (characterSubrep L).toSubmodule :=
-  Finsupp.lapply ι₀ ∘ₗ (coeffLinearEquiv ℤ).toLinearMap ∘ₗ
-    (characterSubrep L).toSubmodule.subtype
+  FunLike.evalLinearMap ℤ ((L →ₐ[ℚ] AlgebraicClosure ℚ) →₀ ℤ) ι₀ ∘ₗ
+    (coeffLinearEquiv ℤ).toLinearMap ∘ₗ (characterSubrep L).toSubmodule.subtype
 
 @[simp]
 theorem universalCocharacter_apply (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ)
@@ -306,10 +310,9 @@ variable {M : Type*} [AddCommGroup M] [Module ℤ M]
 `μ`, whose coefficient at `σ • ι₀` is `μ(σ⁻¹ m)` for a choice of such `σ`. -/
 private noncomputable def liftAux (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ) (μ : Module.Dual ℤ M) :
     M →ₗ[ℤ] ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ] :=
-  (coeffLinearEquiv ℤ).symm.toLinearMap ∘ₗ
-    (Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm.toLinearMap ∘ₗ
-      LinearMap.pi fun φ ↦
-        μ ∘ₗ ρ (MulAction.exists_smul_eq (Field.absoluteGaloisGroup ℚ) ι₀ φ).choose⁻¹
+  (coeffFunLinearEquiv ℤ).symm.toLinearMap ∘ₗ
+    LinearMap.pi fun φ ↦
+      μ ∘ₗ ρ (MulAction.exists_smul_eq (Field.absoluteGaloisGroup ℚ) ι₀ φ).choose⁻¹
 
 omit [IsCMField L] in
 /-- The coefficient of `liftAux` at `φ`, in terms of the chosen element carrying `ι₀` to `φ`. -/
@@ -384,14 +387,24 @@ theorem universalCocharacter_comp_lift :
   simpa using coeff_lift ρ hτ hstab hrel 1 m
 
 /-- **The universal property, uniqueness.** An equivariant map to the Serre character lattice is
-determined by its composite with the universal cocharacter. -/
-theorem eq_lift (f : ρ.IntertwiningMap (characterSubrep L).toRepresentation)
-    (hf : universalCocharacter L ι₀ ∘ₗ f.toLinearMap = μ) :
-    f = lift ρ ι₀ τ μ hτ hstab hrel := by
+determined by its composite with the universal cocharacter, since `Gal(ℚ^al/ℚ)` acts transitively
+on the embeddings. -/
+theorem eq_of_universalCocharacter_comp_eq
+    {f g : ρ.IntertwiningMap (characterSubrep L).toRepresentation}
+    (h : universalCocharacter L ι₀ ∘ₗ f.toLinearMap = universalCocharacter L ι₀ ∘ₗ g.toLinearMap) :
+    f = g := by
   refine Representation.IntertwiningMap.ext (LinearMap.ext fun m ↦ Subtype.ext ?_)
   ext φ
   obtain ⟨σ, rfl⟩ := MulAction.exists_smul_eq (Field.absoluteGaloisGroup ℚ) ι₀ φ
-  simp [coeff_lift, ← hf, Representation.IntertwiningMap.isIntertwining]
+  simpa [Representation.IntertwiningMap.isIntertwining] using LinearMap.congr_fun h (ρ σ⁻¹ m)
+
+/-- The equivariant map `lift` is the only one whose composite with the universal cocharacter is
+`μ`. -/
+theorem eq_lift (f : ρ.IntertwiningMap (characterSubrep L).toRepresentation)
+    (hf : universalCocharacter L ι₀ ∘ₗ f.toLinearMap = μ) :
+    f = lift ρ ι₀ τ μ hτ hstab hrel :=
+  eq_of_universalCocharacter_comp_eq ρ <|
+    hf.trans (universalCocharacter_comp_lift ρ hτ hstab hrel).symm
 
 /-- **The universal property, necessity.** The composite of the universal cocharacter with an
 equivariant map is fixed by the stabilizer of `ι₀`. -/

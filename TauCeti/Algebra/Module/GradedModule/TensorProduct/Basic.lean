@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Tensor products of internally graded modules
@@ -90,7 +91,7 @@ theorem piTensorProduct_ext (G : ∀ i, InternalGrading R (M i) ℤ)
   apply PiTensorProduct.ext_of_span_eq_top
     (g := fun i (q : Σ d : ℤ, (G i).piece d) ↦ (q.2 : M i))
   · intro i
-    convert (G i).span_setOf_exists_mem_piece_eq_top R using 2
+    convert TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R (G i).piece using 2
     ext x
     simp
   · exact h
@@ -194,27 +195,55 @@ theorem tensorProduct_piece_le {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
   rw [tensorProduct_piece_eq_iSup]
   exact iSup_le fun p ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h p x hx y hy
 
+/-- Tensor products of gradings bounded below are bounded below by the sum of the bounds. -/
+theorem tensorProduct_piece_eq_bot_of_lt {ι : Type*} [LinearOrder ι] [Add ι]
+    [AddLeftMono ι] [AddRightMono ι] (G : InternalGrading R M ι)
+    (H : InternalGrading R N ι) {a b d : ι}
+    (hG : ∀ p < a, G.piece p = ⊥) (hH : ∀ q < b, H.piece q = ⊥)
+    (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
+  apply le_bot_iff.mp
+  refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
+  rcases lt_or_lt_of_add_lt_add (hpq.trans_lt hd) with hp | hq
+  · rw [hG p hp, Submodule.mem_bot] at hx
+    simp [hx]
+  · rw [hH q hq, Submodule.mem_bot] at hy
+    simp [hy]
+
+/-- Shifting both factors shifts the tensor product grading by the sum of the shifts. -/
+theorem shift_tensorProduct_shift_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
+    (G : InternalGrading R M ι) (H : InternalGrading R N ι) (c d : ι) :
+    ((G.shift c).tensorProduct (H.shift d)).piece =
+      ((G.tensorProduct H).shift (c + d)).piece := by
+  funext e
+  refine le_antisymm ((G.shift c).tensorProduct_piece_le (H.shift d) fun p x hx y hy ↦ ?_) ?_
+  · rw [shift_piece] at hx hy ⊢
+    have hdeg : p + c + (e - p + d) = e + (c + d) := by abel
+    simpa only [hdeg] using G.tmul_mem_tensorProduct H hx hy
+  · rw [shift_piece]
+    refine G.tensorProduct_piece_le H fun p x hx y hy ↦ ?_
+    have hx' : x ∈ (G.shift c).piece (p - c) := by
+      simpa using hx
+    have hy' : y ∈ (H.shift d).piece (e - (p - c)) := by
+      have hdeg : e - (p - c) + d = (e + (c + d)) - p := by abel
+      rwa [InternalGrading.shift_piece, hdeg]
+    simpa using (G.shift c).tmul_mem_tensorProduct (H.shift d) hx' hy'
+
 /-- Shifting the grading of the first factor by `c` shifts the total grading of the tensor product
 by `c`. -/
-theorem shift_tensorProduct_piece (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ) (c : ℤ) :
+theorem shift_tensorProduct_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
+    (G : InternalGrading R M ι) (H : InternalGrading R N ι) (c : ι) :
     ((G.shift c).tensorProduct H).piece = ((G.tensorProduct H).shift c).piece := by
-  funext d
-  refine le_antisymm (tensorProduct_piece_le _ _ fun p x hx y hy ↦ ?_) ?_
-  · rw [shift_piece] at hx ⊢
-    simpa [show p + c + (d - p) = d + c by ring] using tmul_mem_tensorProduct G H hx hy
-  · rw [shift_piece]
-    refine tensorProduct_piece_le _ _ fun p x hx y hy ↦ ?_
-    have hx' : x ∈ (G.shift c).piece (p - c) := by
-      rwa [shift_piece, sub_add_cancel]
-    simpa [show p - c + (d + c - p) = d by ring] using tmul_mem_tensorProduct (G.shift c) H hx' hy
+  simpa using shift_tensorProduct_shift_piece G H c 0
 
 /-- Pure tensors of homogeneous elements span the tensor product of internally graded modules. -/
 theorem span_range_tmul_piece_eq_top (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ) :
     Submodule.span R (Set.range fun z : Σ pq : ℤ × ℤ, G.piece pq.1 × H.piece pq.2 ↦
       (z.2.1 : M) ⊗ₜ[R] (z.2.2 : N)) = ⊤ := by
   refine top_unique ?_
-  rw [← TensorProduct.map₂_mk_top_top_eq_top, ← G.span_setOf_exists_mem_piece_eq_top R,
-    ← H.span_setOf_exists_mem_piece_eq_top R, Submodule.map₂_span_span, Submodule.span_le]
+  rw [← TensorProduct.map₂_mk_top_top_eq_top,
+    ← TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R G.piece,
+    ← TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R H.piece, Submodule.map₂_span_span,
+    Submodule.span_le]
   rintro _ ⟨x, ⟨p, hx⟩, y, ⟨q, hy⟩, rfl⟩
   exact Submodule.subset_span ⟨⟨(p, q), ⟨x, hx⟩, ⟨y, hy⟩⟩, rfl⟩
 
@@ -234,7 +263,8 @@ theorem isHomogeneous_assoc_symm {ι : Type*} [DecidableEq ι] [AddMonoid ι]
     (C := (((G.tensorProduct H).tensorProduct K).piece (n + 0)).comap
       ((TensorProduct.assoc R M N P).symm.toLinearMap ∘ₗ TensorProduct.mk R M (N ⊗[R] P) x))
     (fun r u hru y hy v hv ↦ ?_) ht
-  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply,
+      LinearEquiv.coe_toLinearMap,
     TensorProduct.assoc_symm_tmul]
   have hdeg : n + 0 = p + r + u := by rw [add_zero, ← hps, ← hru, add_assoc]
   rw [hdeg]
@@ -269,7 +299,8 @@ theorem isHomogeneous_tensorTensorTensorComm {M' : Type v'} {N' : Type w'}
         (C := target.comap ((TensorProduct.tensorTensorTensorComm R M M' N N').toLinearMap ∘ₗ
           TensorProduct.mk R (M ⊗[R] M') (N ⊗[R] N') (x₁ ⊗ₜ[R] x₂)))
         (fun r y₁ hy₁ y₂ hy₂ ↦ ?_) ht₂) ht₁) hz
-  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply,
+      LinearEquiv.coe_toLinearMap,
     TensorProduct.tensorTensorTensorComm_tmul]
   have hdeg : n + 0 = (q + r) + ((p - q) + (n - p - r)) := by ring
   rw [htarget, hdeg]

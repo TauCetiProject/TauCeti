@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Geometry.Symplectic.Hamiltonian.Transport
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Rectangle
@@ -90,6 +91,11 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   that are not rectangles.
 * `SymplecticForm.isComplexLinearMap_perturbedFDeriv_iff`: the coordinate form of the Floer
   equation.
+* `SymplecticForm.IsSymplectomorphism.perturbedFDeriv_comp`,
+  `SymplecticForm.IsSymplectomorphism.isComplexLinearMap_perturbedFDeriv_comp_iff`: a continuous
+  linear symplectomorphism `e` carries the perturbed derivative of `u` for `K` to that of `e ∘ u`
+  for `K ∘ e⁻¹`, and so carries solutions of the Floer equation for `J` to solutions for the
+  transported complex structure.
 * `SymplecticForm.hamiltonianCurvature_zero_left`,
   `SymplecticForm.hamiltonianCurvature_cylindrical`,
   `SymplecticForm.hamiltonianCurvature_homotopy`,
@@ -447,6 +453,43 @@ theorem perturbedFDeriv_congr (ω : SymplecticForm V) {Ks Kt Ks' Kt' : ℝ × �
     ω.perturbedFDeriv Ks Kt u z = ω.perturbedFDeriv Ks' Kt' u z := by
   refine ContinuousLinearMap.ext fun a ↦ ?_
   simp only [perturbedFDeriv_apply, hs, ht]
+
+section Transport
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  {ω₁ : SymplecticForm V} {ω₂ : SymplecticForm W} {e : V ≃L[ℝ] W}
+
+/-- **Linear symplectomorphisms carry perturbed derivatives.** If `e : (V, ω₁) → (W, ω₂)` is a
+continuous linear symplectomorphism, the perturbed derivative of `e ∘ u` for the perturbation
+`K ∘ e⁻¹` is `e` composed with the perturbed derivative of `u` for `K`. -/
+theorem IsSymplectomorphism.perturbedFDeriv_comp
+    (he : IsSymplectomorphism ω₁ ω₂ e.toLinearEquiv) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
+    (z : ℝ × ℝ) :
+    ω₂.perturbedFDeriv (fun w ↦ Ks w ∘ e.symm) (fun w ↦ Kt w ∘ e.symm) (e ∘ u) z =
+      (e : V →L[ℝ] W).comp (ω₁.perturbedFDeriv Ks Kt u z) := by
+  have hX (K : V → ℝ) : ω₂.hamiltonianVectorField (K ∘ e.symm) (e (u z)) =
+      e (ω₁.hamiltonianVectorField K (u z)) :=
+    (he.map_hamiltonianVectorField K (u z)).symm
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp [perturbedFDeriv_apply, e.comp_fderiv, hX]
+
+/-- **Linear symplectomorphisms carry Floer solutions.** If `e : (V, ω₁) → (W, ω₂)` is a
+continuous linear symplectomorphism, then `u` solves the Floer equation for `J` and `K` at `z`
+exactly when `e ∘ u` solves it for the transported complex structure and `K ∘ e⁻¹`. -/
+theorem IsSymplectomorphism.isComplexLinearMap_perturbedFDeriv_comp_iff
+    (he : IsSymplectomorphism ω₁ ω₂ e.toLinearEquiv) (J : AlmostComplexStructure V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J.transport e.toLinearEquiv)
+        (ω₂.perturbedFDeriv (fun w ↦ Ks w ∘ e.symm) (fun w ↦ Kt w ∘ e.symm) (e ∘ u) z :
+          ℝ × ℝ →ₗ[ℝ] W) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω₁.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V) := by
+  rw [he.perturbedFDeriv_comp, ← e.toLinearEquiv.symm_symm,
+    LinearEquiv.isComplexLinearMap_transport_symm_iff]
+  convert Iff.rfl using 2
+  ext <;> simp
+
+end Transport
 
 end Differential
 
@@ -817,6 +860,14 @@ theorem continuousOn_floerEnergyDensity (ω : SymplecticForm V) {U : Set (ℝ ×
   simp only [floerEnergyDensity_def, perturbedFDeriv_apply_stdComplexLineReal,
     perturbedFDeriv_apply_stdComplexLineImag, Pi.sub_apply]
 
+/-- For a map and perturbation data that are `C¹` over an open set `U` of the domain, the Floer
+energy density is integrable over every compact subset of `U`. -/
+theorem integrableOn_floerEnergyDensity (ω : SymplecticForm V) {U K : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) (hK : IsCompact K) (hKU : K ⊆ U) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt u) K :=
+  ((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono hKU).integrableOn_compact hK
+
 /-- **The energy-density pairing is continuous.** The Floer energy density is the pairing
 `ω((L - X) e₁, (L - X) e₂)` with `L = du(z)` and `X = X_K(z, u z)`. If `L` and `X` depend on a
 parameter continuously at `y`, then so does this pairing. -/
@@ -1062,8 +1113,8 @@ theorem exists_mem_Icc_mul_setIntegral_floerEnergyDensity_le (ω : SymplecticFor
     ∃ σ ∈ Icc s (s + h), h * ∫ t in Icc (0 : ℝ) 1, ω.floerEnergyDensity Ks Kt u (σ, t) ≤
       ∫ z in Icc s (s + h) ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z := by
   simpa only [add_sub_cancel_left] using exists_mem_Icc_mul_setIntegral_slice_le_setIntegral_rect
-    (lt_add_of_pos_right s hh) (((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono
-      hR).integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
+    (lt_add_of_pos_right s hh)
+    (ω.integrableOn_floerEnergyDensity hU hu hKs hKt (isCompact_Icc.prod isCompact_Icc) hR)
 
 end Integral
 

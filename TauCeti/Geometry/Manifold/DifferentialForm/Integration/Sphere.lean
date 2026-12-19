@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 public import TauCeti.Topology.Homotopy.HomotopyGroup.FundamentalGroupAction
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
 import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
+import TauCeti.Geometry.Manifold.Instances.Icc.CubeCollar
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import Mathlib.Topology.Order.ProjIcc
@@ -616,23 +617,13 @@ private theorem genLoop_homotopic_comp_flatten {w : ℝ × ℝ → M} {p : Ω^ (
     (hp : ∀ y, p y = w ((y 0 : ℝ), (y 1 : ℝ)))
     (hv : IsSmoothSphere I x (w ∘ Prod.map collaredSmoothTransition collaredSmoothTransition)) :
     GenLoop.Homotopic hv.genLoop p := by
-  refine GenLoop.Homotopic.symm ⟨{
-    toFun := fun q ↦ p fun i ↦ collaredSmoothTransitionLineMapUnit q.1 (q.2 i)
-    continuous_toFun := p.val.continuous.comp (continuous_pi fun i ↦
-      continuous_collaredSmoothTransitionLineMapUnit.comp
-        (by fun_prop : Continuous fun q : unitInterval × (Fin 2 → unitInterval) ↦ (q.1, q.2 i)))
-    map_zero_left := fun y ↦ by simp
-    map_one_left := fun y ↦ by
-      simp only [collaredSmoothTransitionLineMapUnit_one_left, hp]
-      congr 2 <;> simp [cubeToPlane_apply, collaredSmoothTransition_def]
-    prop' := fun t y hy ↦ ?_ }⟩
-  obtain ⟨i, hi⟩ := hy
-  simp only [ContinuousMap.coe_mk]
-  rw [p.property y ⟨i, hi⟩]
-  refine p.property _ ⟨i, ?_⟩
-  rcases hi with hi | hi
-  · exact Or.inl (by simp only [hi, collaredSmoothTransitionLineMapUnit_zero_right])
-  · exact Or.inr (by simp only [hi, collaredSmoothTransitionLineMapUnit_one_right])
+  have h : p.val.comp (cubeCollar (Fin 2)) = hv.genLoop.val := by
+    ext y
+    -- Compare the two restrictions pointwise as generalized loops.
+    change p (cubeCollar (Fin 2) y) = hv.genLoop y
+    rw [hp, IsSmoothSphere.genLoop_apply]
+    simp [collaredSmoothTransition_def, Function.comp_apply, Prod.map]
+  exact GenLoop.Homotopic.symm ⟨h ▸ cubeCollarHomotopyRel p.val x p.property⟩
 
 /-- Flattening a smooth map of the plane that sends the boundary of the unit square to `x` does
 not change the integral of a closed `C¹` form over the unit square along it: the straight-line
@@ -792,17 +783,9 @@ theorem sphereIntegral_neg (φ : RoughForm I M F 2) (a : π_ 2 M x) :
 @[simp]
 theorem sphereIntegral_add {ψ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
     (hψ : IsSmoothForm I 0 ψ) (a : π_ 2 M x) :
-    sphereIntegral (φ + ψ) x a = sphereIntegral φ x a + sphereIntegral ψ x a := by
-  have hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (exists_isSmoothSphere (I := I) a).choose :=
-    (exists_isSmoothSphere (I := I) a).choose_spec.1.contMDiff.of_le (by simp)
-  have hint {θ : RoughForm I M F 2} (hθ : IsSmoothForm I 0 θ) (s : ℝ) :
-      IntervalIntegrable (fun t ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I (exists_isSmoothSphere (I := I) a).choose
-        θ (s, t) ![(1, 0), (0, 1)]) MeasureTheory.volume 0 1 :=
-    ((hθ.continuous_mpullback_apply hv ![(1, 0), (0, 1)]).comp
-      (Continuous.prodMk_right s)).intervalIntegrable 0 1
-  exact rectangleIntegral_add (a := (0, 0)) (b := (1, 1)) (fun s _ ↦ hint hφ s)
-    (fun s _ ↦ hint hψ s) ((continuous_integral_mpullback hφ hv 0 1).intervalIntegrable 0 1)
-    ((continuous_integral_mpullback hψ hv 0 1).intervalIntegrable 0 1)
+    sphereIntegral (φ + ψ) x a = sphereIntegral φ x a + sphereIntegral ψ x a :=
+  rectangleIntegral_add_of_isSmoothForm hφ hψ
+    ((exists_isSmoothSphere (I := I) a).choose_spec.1.contMDiff.of_le (by simp)) _ _
 
 /-- The integral over a class of `π₂(M, x)` is linear in the form: differences of continuous
 forms. -/

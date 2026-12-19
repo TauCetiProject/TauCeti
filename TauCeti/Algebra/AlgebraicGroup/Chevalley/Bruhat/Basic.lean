@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.TitsSystem.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Multiplication
 import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 
 /-!
 # Bruhat cells and the Bruhat decomposition of a Chevalley datum
@@ -39,6 +39,8 @@ elementary subgroup `D.extendedElementarySubgroup K`. Left multiplication by a s
 * `ChevalleyDatum.bruhatCell_ofIdx_mul_eq_of_mem_posRoots` and
   `ChevalleyDatum.bruhatCell_ofIdx_mul_eq_union_of_mem_negRoots`: root-positivity rules for
   simple Bruhat-cell multiplication.
+* `ChevalleyDatum.extendedElementarySubgroup_inf_normalizer_positivePoints`: over every field,
+  the normalizer of `U(K)` in `D.extendedElementarySubgroup K` is `B(K)`.
 
 ## References
 
@@ -84,6 +86,17 @@ theorem bruhatCell_weylProjection (n : D.weylSubgroup K) :
     D.bruhatCell K (D.weylProjection K n) =
       DoubleCoset.doubleCoset (n : D.points K) (D.borelSubgroup K) (D.borelSubgroup K) :=
   D.bruhatCell_eq_doubleCoset_of_weylProjection_eq K rfl
+
+variable {K} in
+/-- Extension of scalars sends each Bruhat cell into the cell with the same Weyl index. -/
+theorem map_mem_bruhatCell {L : Type*} [Field L] (f : K →+* L) {g : D.points K}
+    {w : (t.simplyConnectedRootDatum ht).weylGroup} (hg : g ∈ D.bruhatCell K w) :
+    (D.pointsPresentation K).map (D.pointsPresentation L) f g ∈ D.bruhatCell L w := by
+  obtain ⟨n, rfl⟩ := D.weylProjection_surjective K w
+  rw [bruhatCell_weylProjection] at hg
+  rw [← D.weylProjection_weylSubgroupMap K f n, bruhatCell_weylProjection, coe_weylSubgroupMap]
+  have hB := Subgroup.map_le_iff_le_comap.mp (D.map_borelSubgroup_le K f)
+  exact DoubleCoset.map_mem_doubleCoset _ (fun _ hx => hB hx) (fun _ hx => hB hx) hg
 
 /-- Every Weyl lift `n : D.weylSubgroup K` belongs to the Bruhat cell of `D.weylProjection K n`.
 -/
@@ -302,5 +315,71 @@ theorem bruhatCell_ofIdx_mul_eq_union_of_mem_negRoots
         rw [← mul_assoc, hself]
     _ = D.bruhatCell K (s * w) ∪ D.bruhatCell K w := by
         rw [Set.union_mul, habsorb, hstep]
+
+/-- Any point in a Bruhat cell `B n B` whose conjugation preserves `D.positivePoints K` forces
+the Weyl projection `D.weylProjection K n` to be `1` (so the point lies in `D.borelSubgroup K`).
+-/
+private theorem weylProjection_eq_one_of_mem_bruhatCell_of_conj_positivePoints
+    {g : D.points K} {n : D.weylSubgroup K}
+    (hg : g ∈ D.bruhatCell K (D.weylProjection K n))
+    (hconj : ∀ y ∈ D.positivePoints K, g * y * g⁻¹ ∈ D.positivePoints K) :
+    D.weylProjection K n = 1 := by
+  let _ := t.isReduced_simplyConnectedRootDatum ht
+  rw [D.bruhatCell_weylProjection K n] at hg
+  obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
+  have hnU : ∀ x ∈ D.positivePoints K,
+      (n : D.points K) * x * (n : D.points K)⁻¹ ∈ D.positivePoints K := by
+    intro x hx
+    have hb₂x : b₂⁻¹ * x * b₂ ∈ D.positivePoints K :=
+      (Subgroup.mem_normalizer_iff''.mp
+        (D.borelSubgroup_le_normalizer_positivePoints K hb₂) x).mp hx
+    have hnx_eq : (n : D.points K) * x * (n : D.points K)⁻¹ =
+        b₁⁻¹ * ((b₁ * (n : D.points K) * b₂) * (b₂⁻¹ * x * b₂) *
+          (b₁ * (n : D.points K) * b₂)⁻¹) * b₁ := by
+      group
+    rw [hnx_eq]
+    exact (Subgroup.mem_normalizer_iff''.mp
+      (D.borelSubgroup_le_normalizer_positivePoints K hb₁) _).mp (hconj _ hb₂x)
+  by_contra hw
+  obtain ⟨γ, hγ⟩ := inversions_nonempty_of_ne_one
+    (P := t.simplyConnectedRootDatum ht) (b := t.simplyConnectedBase ht) hw
+  have hγpos : γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+    rw [t.posRoots_rationalRootSystem ht]
+    exact inversions_subset_posRoots _ _ _ hγ
+  set δ := (t.simplyConnectedRootDatum ht).weylGroupToPerm (D.weylProjection K n) γ
+  have hδneg : δ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+    rw [t.negRoots_rationalRootSystem ht]
+    exact mapsTo_inversions_negRoots _ _ _ hγ
+  have hδmem : D.rootSubgroupPoints δ K (Multiplicative.ofAdd 1) ∈
+      (D.rootSubgroupPoints γ K).range.map (MulAut.conj (n : D.points K)).toMonoidHom := by
+    rw [D.map_range_rootSubgroupPoints_conj K n γ]
+    exact ⟨Multiplicative.ofAdd 1, rfl⟩
+  obtain ⟨_, ⟨u, rfl⟩, hconj_u⟩ := Subgroup.mem_map.mp hδmem
+  have hδU : D.rootSubgroupPoints δ K (Multiplicative.ofAdd 1) ∈ D.positivePoints K := by
+    rw [← hconj_u]
+    exact hnU _ (D.rootSubgroupPoints_mem_positivePoints K hγpos u)
+  exact D.rootSubgroupPoints_ofAdd_one_ne_one K δ
+    ((D.rootSubgroupPoints_mem_borelSubgroup_iff_of_mem_negRoots K hδneg _).mp
+      (D.positivePoints_le_borelSubgroup K hδU))
+
+/-- Over any field, the elements of `D.extendedElementarySubgroup K` normalizing the positive
+unipotent subgroup `D.positivePoints K` form `D.borelSubgroup K`. -/
+@[simp]
+theorem extendedElementarySubgroup_inf_normalizer_positivePoints :
+    D.extendedElementarySubgroup K ⊓
+        Subgroup.normalizer (D.positivePoints K : Set (D.points K)) =
+      D.borelSubgroup K := by
+  apply le_antisymm
+  · rintro g ⟨hgE, hgN⟩
+    obtain ⟨w, hwcell, _⟩ := D.existsUnique_mem_bruhatCell_of_mem_extendedElementarySubgroup K hgE
+    obtain ⟨n, rfl⟩ := D.weylProjection_surjective K w
+    have hconj : ∀ y ∈ D.positivePoints K, g * y * g⁻¹ ∈ D.positivePoints K := fun y hy =>
+      (Subgroup.mem_normalizer_iff.mp hgN y).mp hy
+    have hproj1 :=
+      D.weylProjection_eq_one_of_mem_bruhatCell_of_conj_positivePoints K hwcell hconj
+    rw [hproj1, D.bruhatCell_one] at hwcell
+    exact hwcell
+  · exact le_inf (D.borelSubgroup_le_extendedElementarySubgroup K)
+      (D.borelSubgroup_le_normalizer_positivePoints K)
 
 end TauCeti.DynkinType.ChevalleyDatum

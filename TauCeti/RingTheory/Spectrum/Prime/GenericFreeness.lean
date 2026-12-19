@@ -59,6 +59,8 @@ the kernel of `M' → M` is torsion, it vanishes wherever `M'` is free.
   dense open subset of its spectrum.
 * `Module.freeLocus_mem_nhds_bot`, `Module.dense_interior_freeLocus_of_finiteType_of_isDomain`:
   the same over a domain, which need not be Noetherian, near its generic point `⊥`.
+* `Module.exists_flat_localizedModule_away_of_finiteType`: over a domain, such a module
+  becomes flat over the localized base on a nonempty principal open.
 
 ## References
 
@@ -303,6 +305,27 @@ theorem freeLocus_mem_nhds_bot [IsDomain A]
   refine freeLocus_mem_nhds_of_surjective f hf (fun N _ _ _ _ _ q hq ↦ ?_) M ⊥ hbot
   obtain rfl : q = ⊥ := by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using hq
   exact freeLocus_mem_nhds_bot_mvPolynomial (σ := Fin n) N
+
+/-- Over a domain, a finite module over a finite-type algebra becomes flat over the base
+after inverting a nonzero base element. -/
+theorem exists_flat_localizedModule_away_of_finiteType [IsDomain A]
+    {B : Type*} [CommRing B] [Algebra A B] [Algebra.FiniteType A B]
+    (M : Type uM) [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
+    [Module.Finite B M] :
+    ∃ a : A, a ≠ 0 ∧ Flat (Localization.Away a) (LocalizedModule.Away a M) := by
+  obtain ⟨_, ⟨a, rfl⟩, ha, hfree⟩ :=
+    (PrimeSpectrum.isTopologicalBasis_basic_opens (R := A)).mem_nhds_iff.mp
+      (freeLocus_mem_nhds_bot (B := B) M)
+  refine ⟨a, by simpa using ha, ?_⟩
+  apply flat_of_localized_maximal
+  intro m _
+  have hm : (⟨m, inferInstance⟩ : PrimeSpectrum (Localization.Away a)) ∈
+      freeLocus (Localization.Away a) (LocalizedModule.Away a M) := by
+    rw [freeLocus_localization, Set.mem_preimage]
+    exact hfree ((PrimeSpectrum.localization_away_comap_range (Localization.Away a) a).le
+      (Set.mem_range_self (⟨m, inferInstance⟩ : PrimeSpectrum (Localization.Away a))))
+  have := mem_freeLocus.mp hm
+  exact (flat_iff_of_isLocalization (Localization.AtPrime m) m.primeCompl _).mp inferInstance
 
 /-- **Generic freeness over a domain.** Let `A` be a domain, `B` a finitely generated `A`-algebra
 and `M` a finite `B`-module. Then `M` is free over `A` on a dense open subset of `Spec A`. -/

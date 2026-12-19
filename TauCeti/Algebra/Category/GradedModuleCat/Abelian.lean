@@ -64,8 +64,14 @@ graded abelian category, whose canonical exact structure is
   forgetful functor `TauCeti.GradedModuleCat.toModuleCat`.
 * `TauCeti.GradedModuleCat.exact_iff`: a short complex of graded modules is exact exactly when its
   underlying linear maps are exact.
+* `TauCeti.GradedModuleCat.shortExact_kernelι`: the inclusion of the kernel of a surjective map
+  and the map itself form a short exact sequence.
 * `TauCeti.GradedModuleCat.shortExact_cokernelπ`: a monomorphism and the projection onto its
   cokernel form a short exact sequence.
+* `TauCeti.GradedModuleCat.map_exact_of_compToModuleCatIso` and
+  `TauCeti.GradedModuleCat.preservesFiniteLimitsAndColimits_of_compToModuleCatIso`: a functor of
+  graded module categories that agrees, after forgetting gradings, with an exact functor of module
+  categories is exact, and so (when additive) preserves finite limits and colimits.
 -/
 
 public section
@@ -86,9 +92,7 @@ the grading of the source. -/
 noncomputable abbrev kernelObj : GradedModuleCat.{v} 𝒜 where
   carrier := LinearMap.ker f.hom
   grading := M.grading.ker f.isHomogeneous
-  gradedSMul := ⟨fun {_ _} _ _ ha hz ↦ by
-    rw [InternalGrading.mem_ker_piece] at hz ⊢
-    exact SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hz⟩
+  gradedSMul := inferInstance
 
 /-- The inclusion of the kernel of a morphism of graded modules. -/
 @[expose]
@@ -359,11 +363,42 @@ theorem exact_iff {S : ShortComplex (GradedModuleCat.{v} 𝒜)} :
     ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   rfl
 
+/-- The kernel inclusion of a surjective morphism of graded modules followed by that morphism
+is a short exact sequence. -/
+theorem shortExact_kernelι (hf : Function.Surjective f.hom) :
+    (ShortComplex.mk (kernelι f) f (kernelι_comp f)).ShortExact := by
+  let S := ShortComplex.mk (kernelι f) f (kernelι_comp f)
+  have hK : IsLimit (KernelFork.ofι S.f S.zero) := kernelIsLimit f
+  exact ShortComplex.ShortExact.mk' (S.exact_of_f_is_kernel hK)
+    (mono_of_isLimit_fork hK) ((epi_iff_surjective f).2 hf)
+
 /-- A monomorphism of graded modules followed by the projection onto its cokernel is a short
 exact sequence. -/
 theorem shortExact_cokernelπ [Mono f] :
     (ShortComplex.mk f (cokernelπ f) (comp_cokernelπ f)).ShortExact where
   exact := exact_iff.mpr (LinearMap.exact_map_mkQ_range f.hom)
   epi_g := (epi_iff_surjective _).mpr (Submodule.mkQ_surjective _)
+
+/-- A functor of graded module categories preserves exact sequences when, after forgetting the
+gradings, it agrees with an exact functor of module categories. -/
+theorem map_exact_of_compToModuleCatIso {B : Type*} [Ring B] [Algebra k B]
+    {ℬ : ℤ → Submodule k B} {F : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{w} ℬ}
+    [F.PreservesZeroMorphisms] {G : ModuleCat.{v} A ⥤ ModuleCat.{w} B}
+    [G.PreservesZeroMorphisms] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (e : F ⋙ toModuleCat ≅ toModuleCat ⋙ G) {S : ShortComplex (GradedModuleCat.{v} 𝒜)}
+    (hS : S.Exact) : (S.map F).Exact := by
+  rw [← (S.map F).exact_map_iff_of_faithful toModuleCat]
+  exact (ShortComplex.exact_iff_of_iso (S.mapNatIso e)).2 ((hS.map toModuleCat).map G)
+
+/-- A graded additive functor preserves finite limits and colimits if, after forgetting
+gradings, it agrees with an exact functor of module categories. -/
+theorem preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    {B : Type*} [Ring B] [Algebra k B]
+    {ℬ : ℤ → Submodule k B} {F : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{w} ℬ}
+    [F.Additive] {G : ModuleCat.{v} A ⥤ ModuleCat.{w} B}
+    [G.PreservesZeroMorphisms] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (e : F ⋙ toModuleCat ≅ toModuleCat ⋙ G) :
+    PreservesFiniteLimits F ∧ PreservesFiniteColimits F :=
+  ((Functor.exact_tfae F).out 2 4).mp fun _ hS ↦ map_exact_of_compToModuleCatIso e hS
 
 end TauCeti.GradedModuleCat

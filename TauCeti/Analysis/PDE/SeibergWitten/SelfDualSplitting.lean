@@ -69,7 +69,9 @@ imaginary form `i q(ψ)`, so `q(u₀) = ω / 4` is the identity `q(u₀) = i ω 
 * `coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self`,
   `coe_quadraticTwoForm_of_cliffordProjection_apply_eq_zero`: `q(ψ) = (‖ψ‖² / 4) ω` on the range
   of `P_α` and `q(ψ) = -(‖ψ‖² / 4) ω` on its kernel.
-* `inner_quadraticTwoForm`: `⟪q(ψ), ω⟫ = (‖P_α ψ‖² - ‖P_β ψ‖²) / 2`.
+* `inner_quadraticTwoForm`: `⟪q(ψ), ω⟫ = (‖P_α ψ‖² - ‖P_β ψ‖²) / 2`, so
+  `⟪q(√r (φ + β)), ω⟫ = (r / 2) (‖φ‖² - ‖β‖²)` for `P_α φ = φ` and `P_α β = 0`
+  (`inner_quadraticTwoForm_sqrt_smul_add`).
 * `coe_quadraticTwoForm_add_of_cliffordProjection`: for `P_α φ = φ` and `P_α β = 0`,
   `q(φ + β) = ((‖φ‖² - ‖β‖²) / 4) ω + q'(φ, β)`, with `⟪q'(φ, β), ω⟫ = 0`
   (`inner_quadraticTwoFormPolar_of_cliffordProjection`).
@@ -173,11 +175,8 @@ variable {ω} in
 `C(iω) ψ = 2 ψ`. -/
 theorem cliffordProjection_apply_eq_self_iff {ψ : positiveHalfSpinors o ρ} :
     cliffordProjection o ρ ω ψ = ψ ↔ cliffordRestriction o ρ ω ψ = (2 : ℂ) • ψ := by
-  rw [cliffordRestriction_eq_cliffordProjection, sub_apply, smul_apply, smul_apply,
-    one_apply_eq_self]
-  constructor <;> intro h
-  · linear_combination (norm := module) (4 : ℂ) • h
-  · linear_combination (norm := module) (4⁻¹ : ℂ) • h
+  rw [cliffordProjection_def, ← ContinuousLinearMap.smul_def, halfOneAdd_smul_eq_self_iff,
+    ContinuousLinearMap.smul_def, smul_apply, inv_smul_eq_iff₀ two_ne_zero]
 
 variable {o ρ ω} in
 /-- **The `P_β`-component of a solution of the differentiated eigenvalue equation**: if
@@ -223,11 +222,8 @@ variable {ω} in
 `C(iω) ψ = -2 ψ`. -/
 theorem cliffordProjection_apply_eq_zero_iff {ψ : positiveHalfSpinors o ρ} :
     cliffordProjection o ρ ω ψ = 0 ↔ cliffordRestriction o ρ ω ψ = (-2 : ℂ) • ψ := by
-  rw [cliffordRestriction_eq_cliffordProjection, sub_apply, smul_apply, smul_apply,
-    one_apply_eq_self]
-  constructor <;> intro h
-  · linear_combination (norm := module) (4 : ℂ) • h
-  · linear_combination (norm := module) (4⁻¹ : ℂ) • h
+  rw [cliffordProjection_def, ← ContinuousLinearMap.smul_def, halfOneAdd_smul_eq_zero_iff,
+    ContinuousLinearMap.smul_def, smul_apply, inv_smul_eq_iff₀ two_ne_zero, smul_neg, neg_smul]
 
 variable {ω} in
 /-- On the kernel of `P_α`, the Clifford action of `ω` is multiplication by `2i`: it consists of
@@ -260,13 +256,9 @@ variable {ρ} in
 /-- If the generators act skew-adjointly, `P_α` is self-adjoint. -/
 theorem isSelfAdjoint_cliffordProjection
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) :
-    IsSelfAdjoint (cliffordProjection o ρ ω) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-  intro ψ φ
-  have h := (isSelfAdjoint_cliffordRestriction o hρ ω).isSymmetric ψ φ
-  simp only [ContinuousLinearMap.coe_coe] at h
-  simp [cliffordProjection_eq_smul, inner_add_left, inner_add_right, inner_smul_left,
-    inner_smul_right, h, map_ofNat]
+    IsSelfAdjoint (cliffordProjection o ρ ω) :=
+  isSelfAdjoint_halfOneAdd ℂ (A := positiveHalfSpinors o ρ →L[ℂ] positiveHalfSpinors o ρ)
+    (((IsSelfAdjoint.ofNat 2).inv₀ (R := ℂ)).smul (isSelfAdjoint_cliffordRestriction o hρ ω))
 
 variable {ω} in
 /-- On `φ + β` with `P_α φ = φ` and `P_α β = 0`, the Clifford action of `ω` is
@@ -539,6 +531,20 @@ theorem inner_quadraticTwoForm (ψ : positiveHalfSpinors o ρ) :
   norm_num [Complex.mul_re]
   ring
 
+/-- **The `ω`-component of `q(√r (φ + β))`**: for `P_α φ = φ` and `P_α β = 0`,
+`⟪q(√r (φ + β)), ω⟫ = (r / 2) (‖φ‖² - ‖β‖²)`. -/
+theorem inner_quadraticTwoForm_sqrt_smul_add {φ β : positiveHalfSpinors o ρ}
+    (hφ : cliffordProjection o ρ ω φ = φ) (hβ : cliffordProjection o ρ ω β = 0) {r : ℝ}
+    (hr : 0 ≤ r) :
+    ⟪(quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V), ω⟫ =
+      r / 2 * (‖φ‖ ^ 2 - ‖β‖ ^ 2) := by
+  have hPφ : cliffordProjection o ρ ω (φ + β) = φ := by rw [map_add, hφ, hβ, add_zero]
+  have hPβ : cliffordProjection o ρ (-ω) (φ + β) = β := by
+    rw [cliffordProjection_neg_apply, hPφ, add_sub_cancel_left]
+  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul, real_inner_smul_left,
+    inner_quadraticTwoForm o hQ hkl, hPφ, hPβ]
+  ring
+
 section SelfDualSkewAdjoint
 
 variable (hω : o.hodgeStar hkl ω = ω)
@@ -620,11 +626,7 @@ theorem inner_quadraticTwoForm_sqrt_smul_add_sub_smul {φ β : positiveHalfSpino
     (hr : 0 ≤ r) :
     ⟪(quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - (r / 4) • ω, ω⟫ =
       r / 2 * (‖φ‖ ^ 2 - ‖β‖ ^ 2 - 1) := by
-  have hPφ : cliffordProjection o ρ ω (φ + β) = φ := by rw [map_add, hφ, hβ, add_zero]
-  have hPβ : cliffordProjection o ρ (-ω) (φ + β) = β := by
-    rw [cliffordProjection_neg_apply, hPφ, add_sub_cancel_left]
-  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul, inner_sub_left,
-    real_inner_smul_left, real_inner_smul_left, inner_quadraticTwoForm o hQ hkl, hPφ, hPβ,
+  rw [inner_sub_left, inner_quadraticTwoForm_sqrt_smul_add o hQ hkl hφ hβ hr, real_inner_smul_left,
     real_inner_self_eq_norm_sq, hω₂]
   ring
 

@@ -108,15 +108,15 @@ theorem hasSum_mul_sq_fourierCoeffOn_signedArea (hab : a < b)
     (hγ : AbsolutelyContinuousOnInterval γ a b)
     (hγ' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt γ (γ' t) t) (hγab : γ a = γ b)
     (hL2 : MemLp γ' 2 (volume.restrict (Ioc a b))) :
-    HasSum (fun n : ℤ ↦ π * n * ‖fourierCoeffOn hab γ n‖ ^ 2) (signedArea γ a b) := by
+    HasSum (fun n : ℤ ↦ π * n * ‖AddCircle.fourierCoeffOn hab γ n‖ ^ 2) (signedArea γ a b) := by
   set k : ℝ := 2 * π / (b - a) with hk
   have hγL2 : MemLp γ 2 (volume.restrict (Ioc a b)) :=
     (hγ.continuousOn.memLp_top_restrict_of_subset_isCompact isCompact_uIcc measurableSet_Ioc
       (Ioc_subset_Icc_self.trans Icc_subset_uIcc)).mono_exponent le_top
   -- Combine Parseval's identity for `γ'`, `γ` and `γ' - i k γ`.
   have hsum := (((hasSum_sq_frequency_mul_sq_fourierCoeffOn hab hγ hγ' hγab hL2).add
-    ((hasSum_sq_fourierCoeffOn hab hγL2).mul_left (k ^ 2))).sub
-    (hasSum_sq_fourierCoeffOn hab (f := fun t ↦ γ' t - (k * I) * γ t)
+    ((AddCircle.hasSum_sq_fourierCoeffOn hab hγL2).mul_left (k ^ 2))).sub
+    (AddCircle.hasSum_sq_fourierCoeffOn hab (f := fun t ↦ γ' t - (k * I) * γ t)
       (hL2.sub (hγL2.const_mul _)))).mul_left ((b - a) ^ 2 / (8 * π))
   simp only [fourierCoeffOn_sub_mul_I_mul hab hγ hγ' hγab, norm_mul, norm_I, mul_one,
     Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs, smul_eq_mul] at hsum
@@ -136,7 +136,7 @@ private theorem hasSum_energy_sub_signedArea (hab : a < b)
     (hγ : AbsolutelyContinuousOnInterval γ a b)
     (hγ' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt γ (γ' t) t) (hγab : γ a = γ b)
     (hL2 : MemLp γ' 2 (volume.restrict (Ioc a b))) (s : ℝ) :
-    HasSum (fun n : ℤ ↦ 4 * π ^ 2 * ((n : ℝ) ^ 2 - s * n) * ‖fourierCoeffOn hab γ n‖ ^ 2)
+    HasSum (fun n : ℤ ↦ 4 * π ^ 2 * ((n : ℝ) ^ 2 - s * n) * ‖AddCircle.fourierCoeffOn hab γ n‖ ^ 2)
       ((b - a) * (∫ t in a..b, ‖γ' t‖ ^ 2) - s * (4 * π * signedArea γ a b)) := by
   have hE := (hasSum_sq_frequency_mul_sq_fourierCoeffOn hab hγ hγ' hγab hL2).mul_left
     ((b - a) ^ 2)
@@ -164,15 +164,15 @@ private theorem mul_integral_norm_sq_eq_iff (hab : a < b)
     (hγ' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt γ (γ' t) t) (hγab : γ a = γ b)
     (hL2 : MemLp γ' 2 (volume.restrict (Ioc a b))) {s : ℤ} (hs : s = 1 ∨ s = -1) :
     (b - a) * (∫ t in a..b, ‖γ' t‖ ^ 2) = s * (4 * π * signedArea γ a b) ↔
-      ∃ c w : ℂ, ∀ t ∈ Icc a b, γ t = c + w * fourier s (t : AddCircle (b - a)) := by
+      ∃ c w : ℂ, ∀ t ∈ Icc a b, γ t = c + w * AddCircle.fourier s (t : AddCircle (b - a)) := by
   have hsum := hasSum_energy_sub_signedArea hab hγ hγ' hγab hL2 s
   -- The energy deficit vanishes exactly when every term of its series does, since the terms are
   -- nonnegative; the term at `n` vanishes exactly when `n = 0`, `n = s` or `c n = 0`.
   calc _ ↔ HasSum (fun n : ℤ ↦
-        4 * π ^ 2 * ((n : ℝ) ^ 2 - s * n) * ‖fourierCoeffOn hab γ n‖ ^ 2) 0 := by
+        4 * π ^ 2 * ((n : ℝ) ^ 2 - s * n) * ‖AddCircle.fourierCoeffOn hab γ n‖ ^ 2) 0 := by
         rw [← sub_eq_zero]
         exact ⟨fun h ↦ h ▸ hsum, hsum.unique⟩
-    _ ↔ ∀ n, n ≠ 0 → n ≠ s → fourierCoeffOn hab γ n = 0 := by
+    _ ↔ ∀ n, n ≠ 0 → n ≠ s → AddCircle.fourierCoeffOn hab γ n = 0 := by
         rw [hasSum_zero_iff_of_nonneg fun n ↦ energy_sub_signedArea_term_nonneg hs n _, funext_iff]
         refine forall_congr' fun n ↦ ?_
         rw [show (n : ℝ) ^ 2 - s * n = n * (n - s) by ring]
@@ -207,7 +207,7 @@ theorem mul_integral_norm_sq_eq_four_pi_mul_signedArea_iff (hab : a < b)
     (b - a) * (∫ t in a..b, ‖γ' t‖ ^ 2) = 4 * π * signedArea γ a b ↔
       ∃ c w : ℂ, ∀ t ∈ Icc a b, γ t = c + w * exp (2 * π * I * t / (b - a)) := by
   have h := mul_integral_norm_sq_eq_iff hab hγ hγ' hγab hL2 (s := 1) (Or.inl rfl)
-  simp only [fourier_coe_apply, Int.cast_one, mul_one, one_mul, ofReal_sub] at h
+  simp only [AddCircle.fourier_coe_apply, Int.cast_one, mul_one, one_mul, ofReal_sub] at h
   exact_mod_cast h
 
 /-- **Equality in the area–energy inequality, negative orientation.** For an absolutely
@@ -221,7 +221,8 @@ theorem mul_integral_norm_sq_eq_neg_four_pi_mul_signedArea_iff (hab : a < b)
     (b - a) * (∫ t in a..b, ‖γ' t‖ ^ 2) = -(4 * π * signedArea γ a b) ↔
       ∃ c w : ℂ, ∀ t ∈ Icc a b, γ t = c + w * exp (-(2 * π * I * t / (b - a))) := by
   have h := mul_integral_norm_sq_eq_iff hab hγ hγ' hγab hL2 (s := -1) (Or.inr rfl)
-  simp only [fourier_coe_apply, Int.cast_neg, Int.cast_one, mul_neg, mul_one, neg_mul, neg_div,
+  simp only [AddCircle.fourier_coe_apply, Int.cast_neg, Int.cast_one, mul_neg, mul_one, neg_mul,
+      neg_div,
     one_mul, ofReal_sub] at h
   exact_mod_cast h
 

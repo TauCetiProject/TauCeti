@@ -9,7 +9,9 @@ public import Mathlib.Topology.Bornology.Basic
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Compactness.LocallyCompact
+public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.Separation.Hausdorff
+import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Frontier
@@ -73,7 +75,12 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   changes nothing.
 * `IsClosed.isOpen_filledHull_sdiff`, `IsClosed.isClosed_filledHull`, and
   `IsClosed.frontier_filledHull_sdiff_subset` — for a closed set in a locally connected space,
-  the bounded complementary components form an open set whose frontier lies in that set.
+  the bounded complementary components form an open set whose frontier lies in that set;
+  `frontier_filledHull_subset_frontier` and `IsClosed.frontier_filledHull_subset` locate the
+  frontier of the filled hull inside the frontier (resp. the set itself) without assuming
+  closedness for the first statement;
+  `IsClosed.isOpen_filledHull_sdiff_biUnion` keeps openness after removing finitely many
+  closed filled hulls.
 * `TauCeti.filledHull_eq_self_of_isPreconnected_frontier` — an open set with preconnected frontier
   and unbounded complement has no holes: filling it changes nothing.
 * `IsPreconnected.subset_filledHull` — a preconnected set disjoint from `K` that meets the
@@ -87,6 +94,9 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
 * `TauCeti.exists_isCompact_finite_connectedComponents_compl` — in a preconnected, locally
   connected, locally compact Hausdorff space, every compact set has a compact neighbourhood whose
   complement has finitely many components, none of them with compact closure.
+* `Homeomorph.image_filledHull`, `Homeomorph.image_filledHull_sdiff`, and
+  `Homeomorph.image_subset_filledHull_sdiff_iff`: a boundedness-preserving homeomorphism commutes
+  with `TauCeti.filledHull` and preserves nesting inside `filledHull K \ K`.
 -/
 
 public section
@@ -148,6 +158,15 @@ theorem _root_.IsClosed.isClosed_filledHull [LocallyConnectedSpace E] (hK : IsCl
     ((hK.isOpen_compl.connectedComponentIn).mem_nhds (mem_connectedComponentIn hxK)) ?_
   exact fun y hy hyH => hx ((mem_filledHull_iff_of_mem_connectedComponentIn hy).mp hyH)
 
+/-- Removing the filled hulls of finitely many closed sets from the bounded complementary
+components of a closed set produces an open set in a locally connected space. -/
+theorem _root_.IsClosed.isOpen_filledHull_sdiff_biUnion [LocallyConnectedSpace E]
+    (hK : IsClosed K) {ι : Type*} (s : Finset ι) {C : ι → Set E}
+    (hC : ∀ i ∈ s, IsClosed (C i)) :
+    IsOpen ((filledHull K \ K) \ ⋃ i ∈ s, filledHull (C i)) :=
+  hK.isOpen_filledHull_sdiff.sdiff <|
+    s.finite_toSet.isClosed_biUnion fun i hi ↦ (hC i hi).isClosed_filledHull
+
 /-- The frontier of the bounded complementary components of a closed set lies in the set
 itself. In particular, filling introduces no new boundary points. -/
 theorem _root_.IsClosed.frontier_filledHull_sdiff_subset
@@ -188,6 +207,38 @@ theorem _root_.IsPreconnected.subset_filledHull (hS : IsPreconnected S) (hSK : D
   have hScomp : S ⊆ connectedComponentIn Kᶜ x := hS.subset_connectedComponentIn hxS hScompl
   exact fun y hy => (mem_filledHull_iff_of_mem_connectedComponentIn (hScomp hy)).mpr hxH
 
+/-- In a locally connected space, the frontier of the filled hull is contained in the frontier of
+the original set. -/
+theorem frontier_filledHull_subset_frontier [LocallyConnectedSpace E] :
+    frontier (filledHull K) ⊆ frontier K := by
+  intro x hx
+  refine ⟨?_, ?_⟩
+  · by_contra hxK
+    have hxKc : x ∈ interior Kᶜ := by
+      have hx' : x ∈ (closure K)ᶜ := hxK
+      simpa [interior_compl] using hx'
+    let W := connectedComponentIn (interior Kᶜ) x
+    have hWopen : IsOpen W := isOpen_interior.connectedComponentIn
+    have hWpre : IsPreconnected W := isPreconnected_connectedComponentIn
+    have hxW : x ∈ W := mem_connectedComponentIn hxKc
+    have hWsubKc : W ⊆ Kᶜ :=
+      (connectedComponentIn_subset (interior Kᶜ) x).trans interior_subset
+    have hWdisj : Disjoint W K :=
+      Set.disjoint_left.mpr fun y hyW hyK => hWsubKc hyW hyK
+    have hmeet : (W ∩ filledHull K).Nonempty :=
+      (mem_closure_iff.mp hx.1) W hWopen hxW
+    have hWsub : W ⊆ filledHull K :=
+      IsPreconnected.subset_filledHull hWpre hWdisj hmeet
+    exact hx.2 (interior_maximal hWsub hWopen hxW)
+  · intro hxint
+    exact hx.2 (interior_mono subset_filledHull hxint)
+
+/-- In a locally connected space, the frontier of the filled hull of a closed set is contained in
+the set itself. -/
+theorem _root_.IsClosed.frontier_filledHull_subset [LocallyConnectedSpace E]
+    (hK : IsClosed K) : frontier (filledHull K) ⊆ K :=
+  (frontier_filledHull_subset_frontier (K := K)).trans hK.frontier_subset
+
 /-- **A bounded set whose frontier lies in `K` is cut off from infinity by `K`.** A point of
 `S \ K` lies in `interior S`, since every non-interior point of `S` lies on `frontier S ⊆ K`. Its
 connected component in `Kᶜ` cannot leave `interior S`: were it to, it would meet
@@ -213,6 +264,34 @@ theorem subset_filledHull_of_frontier_subset (hSb : IsBounded S) (hfr : frontier
       ⟨x, mem_connectedComponentIn hxKc, hxi⟩ ⟨y, hy, hyi⟩
     exact connectedComponentIn_subset _ _ hz (hfr (frontier_interior_subset hzf))
   exact mem_filledHull_iff.mpr (hSb.subset (hcomp.trans interior_subset))
+
+/-- A homeomorphism preserving boundedness commutes with taking filled hulls. -/
+theorem _root_.Homeomorph.image_filledHull {F : Type*} [TopologicalSpace F] [Bornology F]
+    (e : E ≃ₜ F) (he : ∀ s : Set E, IsBounded (e '' s) ↔ IsBounded s) (K : Set E) :
+    e '' filledHull K = filledHull (e '' K) := by
+  ext y
+  obtain ⟨x, rfl⟩ := e.surjective y
+  rw [e.injective.mem_set_image, mem_filledHull_iff, mem_filledHull_iff]
+  by_cases hx : x ∈ K
+  · have h1 : e x ∉ (e '' K)ᶜ := fun h => h (mem_image_of_mem e hx)
+    have h2 : x ∉ Kᶜ := fun h => h hx
+    simp [connectedComponentIn_eq_empty h1, connectedComponentIn_eq_empty h2]
+  · have hxc : x ∈ Kᶜ := hx
+    rw [← e.image_compl, ← e.image_connectedComponentIn hxc, he]
+
+/-- A homeomorphism preserving boundedness commutes with taking the bounded complementary
+components `filledHull K \ K`. -/
+theorem _root_.Homeomorph.image_filledHull_sdiff {F : Type*} [TopologicalSpace F] [Bornology F]
+    (e : E ≃ₜ F) (he : ∀ s : Set E, IsBounded (e '' s) ↔ IsBounded s) (K : Set E) :
+    e '' (filledHull K \ K) = filledHull (e '' K) \ e '' K := by
+  rw [Set.image_sdiff e.injective, e.image_filledHull he]
+
+/-- Nesting inside `filledHull K \ K` is invariant under a boundedness-preserving homeomorphism. -/
+theorem _root_.Homeomorph.image_subset_filledHull_sdiff_iff {F : Type*} [TopologicalSpace F]
+    [Bornology F] (e : E ≃ₜ F) (he : ∀ s : Set E, IsBounded (e '' s) ↔ IsBounded s)
+    (S K : Set E) :
+    e '' S ⊆ filledHull (e '' K) \ e '' K ↔ S ⊆ filledHull K \ K := by
+  rw [← e.image_filledHull_sdiff he, Set.image_subset_image_iff e.injective]
 
 end TauCeti
 

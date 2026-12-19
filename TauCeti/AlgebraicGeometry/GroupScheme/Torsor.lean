@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+public import TauCeti.AlgebraicGeometry.Descent.Proper
 public import TauCeti.AlgebraicGeometry.Descent.Representable
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 public import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
@@ -51,8 +52,8 @@ and no flatness of `G` is needed.
   locally of finite presentation over `S` is a torsor.
 * `CategoryTheory.MorphismProperty.of_isTorsor`: a property of the structure morphism of `G`
   which is stable under base change and descends along fppf coverings passes to every `G`-torsor;
-  in particular `flat_of_isTorsor`, `surjective_of_isTorsor` and
-  `locallyOfFinitePresentation_of_isTorsor`.
+  in particular `flat_of_isTorsor`, `surjective_of_isTorsor`,
+  `locallyOfFinitePresentation_of_isTorsor`, `isProper_of_isTorsor` and `smooth_of_isTorsor`.
 * `TauCeti.GroupScheme.isTorsor_iff`: for `G` flat and locally of finite presentation, the
   torsors are the flat, surjective pseudo-torsors locally of finite presentation over `S`.
 * `TauCeti.GroupScheme.isTorsor_pullback_obj`: the base change of a torsor is a torsor under the
@@ -63,6 +64,8 @@ and no flatness of `G` is needed.
   torsor.
 * `TauCeti.GroupScheme.exists_isTorsor_nonempty_toTorsor_iso`: for `G` affine over `S`, every
   torsor under the sheaf of points of `G` is the torsor of points of a `G`-torsor affine over `S`.
+* `TauCeti.GroupScheme.isAffineHom_of_isTorsor`: for `G` affine over `S`, every `G`-torsor is
+  affine over `S`.
 * `TauCeti.GroupScheme.isEquivalence_toTorsorFunctor`: for `G` affine over `S`, the functor of
   points is an equivalence from `G`-torsors to torsors under the sheaf of points of `G`.
 
@@ -111,7 +114,6 @@ private lemma exists_mem_fppfPrecoverage
     (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
     ∃ R ∈ Scheme.fppfPrecoverage S, ∀ ⦃Z : Scheme.{u}⦄ (f : Z ⟶ S), R f →
       ∃ x : Z ⟶ X.left, x ≫ X.hom = f := by
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   obtain ⟨R, hR, hRS⟩ := Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition.1
     ((Scheme.fppfTopology.coversTop_over_iff X).1 h.coversTop)
   refine ⟨R, hR, fun Z f hf ↦ ?_⟩
@@ -215,6 +217,22 @@ theorem locallyOfFinitePresentation_of_isTorsor
     @LocallyOfFinitePresentation.{u}
   exact MorphismProperty.of_isTorsor @LocallyOfFinitePresentation ‹_› h
 
+/-- A torsor under a proper group scheme is proper over the base. -/
+theorem isProper_of_isTorsor [IsProper G.X.hom] (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    IsProper X.hom := by
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @IsProper.{u}
+  exact MorphismProperty.of_isTorsor @IsProper ‹_› h
+
+/-- A torsor under a smooth group scheme is smooth over the base. -/
+theorem smooth_of_isTorsor [Smooth G.X.hom] (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    Smooth X.hom := by
+  have : IsZariskiLocalAtTarget @Smooth.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @Smooth.{u} (Q := @RingHom.Smooth)
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @Smooth.{u}
+  exact MorphismProperty.of_isTorsor @Smooth ‹_› h
+
 /-- For a group scheme `G` flat and locally of finite presentation over `S`, a scheme `X` over `S`
 with an action of `G` is a `G`-torsor for the fppf topology if and only if
 `(g, x) ↦ (g • x, x)` is an isomorphism `G ×_S X ≅ X ×_S X` and `X` is flat, surjective and
@@ -269,6 +287,24 @@ theorem exists_isTorsor_nonempty_toTorsor_iso
     (GrothendieckTopology.uliftYonedaGrpObjRepresentableBy G)
   exact ⟨X, P.modObjOfRepresentableBy e, P.isTorsor_of_representableBy e, hX,
     ⟨P.toTorsorIsoOfRepresentableBy e⟩⟩
+
+/-- A torsor under a group scheme affine over `S` is affine over `S`: its torsor of points is
+represented by a scheme affine over `S`, which is then isomorphic to it. -/
+theorem isAffineHom_of_isTorsor (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    IsAffineHom X.hom := by
+  obtain ⟨X₀, _, ⟨e⟩⟩ := (h.toTorsor.{u}).exists_isAffineHom_nonempty_representableBy
+    (GrothendieckTopology.uliftYonedaGrpObjRepresentableBy G)
+  let e' : (h.toTorsor.{u}).sheaf.obj.RepresentableBy X :=
+    (Functor.RepresentableBy.equivUliftYonedaIso _ X).symm
+      ((sheafToPresheaf _ _).mapIso (eqToIso h.toTorsor_sheaf.symm))
+  rw [← Over.w (e'.uniqueUpToIso e).hom]
+  infer_instance
+
+/-- An object of the category of `G`-torsors, for `G` affine over `S`, is affine over `S`. -/
+instance isAffineHom_torsorProperty
+    (X : ((Scheme.fppfTopology.over S).torsorProperty G).FullSubcategory) :
+    IsAffineHom X.obj.X.hom :=
+  isAffineHom_of_isTorsor X.property
 
 /-- For a group scheme `G` affine over `S`, the functor of points from `G`-torsors to torsors under
 the sheaf of points of `G` on the big fppf site of `S` is essentially surjective. -/

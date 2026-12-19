@@ -166,7 +166,7 @@ def classicalTwistedCochainComplexIso :
         (isDGRightModule_fiber_groupAlgebra L) (i + 1)).injective
       apply Subtype.ext
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [twistedCochainComplexXEquiv_classicalTwistedCochainComplexXEquiv,
         twistedCochainComplexXEquiv_d, twistedCochainComplexXEquiv_d,
         twistedCochainComplexXEquiv_classicalTwistedCochainComplexXEquiv, hm,
@@ -179,7 +179,7 @@ theorem classicalTwistedCochainComplexIso_hom_f_apply (n : ℤ)
     ((classicalTwistedCochainComplexIso L m).hom.f n).hom g =
       classicalTwistedCochainComplexXEquiv L m n g := by
   simp only [classicalTwistedCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 /-- The inverse isomorphism of twisted complexes is the inverse degreewise identification. -/
 @[simp]
@@ -189,7 +189,7 @@ theorem classicalTwistedCochainComplexIso_inv_f_apply (n : ℤ)
     ((classicalTwistedCochainComplexIso L m).inv.f n).hom g =
       (classicalTwistedCochainComplexXEquiv L m n).symm g := by
   simp only [classicalTwistedCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
-    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 /-- The homology of the twisted complex of a classical local system is the homology of the
 twisted complex of its fiber over the group ring with the truncated cocycle. -/

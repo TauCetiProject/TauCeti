@@ -50,6 +50,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
   homomorphism of monoids is trivial; in particular `Rep.res f A` is trivial when `A` is.
 * `Representation.invariants_le_invariants_comp`: an invariant vector remains invariant under
   restriction along any homomorphism of groups.
+* `Representation.isIntertwiningMap_conj`: the action of a group element intertwines the
+  representation with its conjugate.
 * `Representation.IsIntertwiningMap.trans` and `Representation.IsIntertwiningMap.symm`:
   intertwining maps along homomorphisms of monoids compose, and invert along an isomorphism when
   their linear part is an equivalence.
@@ -65,6 +67,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
   along the identity isomorphism of its monoid.
 * `Rep.isIntertwiningMap_res`: the identity map is intertwining along `f` between a restricted
   representation and the representation it restricts.
+* `Rep.isIntertwiningMap_hom_res`: the linear part of a morphism `M ⟶ Res(f)(N)` is intertwining
+  along `f`, the converse of `Representation.IsIntertwiningMap.toRes`.
 * `Rep.isIntertwiningMap_res_res` and `Rep.isIntertwiningMap_res_res_toRes_naturality`: the identity
   map is intertwining between the restrictions along two factorisations of one homomorphism,
   naturally in the representation.
@@ -157,6 +161,17 @@ theorem IsIntertwiningMap.comp_norm {ρ : Representation R G V} {σ : Representa
 
 end Norm
 
+/-- The action of `g` intertwines `ρ` with its pullback along inner conjugation by `g`. -/
+theorem isIntertwiningMap_conj {R G V : Type*} [Semiring R] [Group G]
+    [AddCommMonoid V] [Module R V] (ρ : Representation R G V) (g : G) :
+    ρ.IsIntertwiningMap (ρ.comp (MulAut.conj g : G →* G)) (ρ g) := by
+  refine ⟨fun h v ↦ ?_⟩
+  have he : g * h = MulAut.conj g h * g := by
+    rw [MulAut.conj_apply, mul_assoc (g * h), inv_mul_cancel, mul_one]
+  have he' : g * h = (MulAut.conj g : G →* G) h * g := he
+  simpa only [MonoidHom.comp_apply, map_mul, mul_apply_eq_comp] using
+    congrArg (fun x : G ↦ ρ x v) he'
+
 end Representation
 
 section RepMorphisms
@@ -224,6 +239,13 @@ def ofRes {e : G ≃* H} (hφ : M.ρ.IsIntertwiningMap (N.ρ.comp (e : G →* H)
 end IsIntertwiningMap
 
 end Representation
+
+open CategoryTheory in
+/-- The linear part of a morphism `M ⟶ Res(f)(N)` is an intertwining map along `f`. This is the
+converse of `Representation.IsIntertwiningMap.toRes`. -/
+theorem Rep.isIntertwiningMap_hom_res {f : G →* H} (φ : M ⟶ Rep.res f N) :
+    M.ρ.IsIntertwiningMap (N.ρ.comp f) φ.hom.toLinearMap :=
+  ⟨fun g v ↦ Rep.hom_comm_apply φ g v⟩
 
 open CategoryTheory in
 /-- The comparison morphisms `(isIntertwiningMap_res_res N hfg).toRes` from `Res(f₁)(Res(f₂)(N))`

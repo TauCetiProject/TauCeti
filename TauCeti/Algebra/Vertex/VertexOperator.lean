@@ -49,6 +49,9 @@ larger order (`VertexOperator.IsLocalOfOrder.mono`), and it is symmetric in `A` 
   `v` and `A` is local with `B`, then they kill every `B₍ₘ₎ v`.
 * `VertexOperator.isLocalOfOrder_idField`: the identity field is local of order `0` with every
   field.
+* `VertexOperator.eq_of_ncoeff_apply_vacuum_eq`: for a creating family `F`, fields `A` and `B`
+  that are each local with every `F a` and agree in all integer vacuum coefficients are equal;
+  no preassembled formal vertex algebra or translation premise is required.
 
 ## References
 
@@ -86,6 +89,13 @@ theorem exists_forall_ncoeff_apply_eq_zero (A : VertexOperator R V) (v : V) :
   refine ⟨(-((HahnModule.of R).symm (A v)).order + 1).toNat, fun n hn ↦ ?_⟩
   apply ncoeff_eq_zero_of_lt_order
   omega
+
+/-- Every vector is killed by all sufficiently high shifted normalized coefficients `A[[s + i]]`
+(`i : ℕ`) of a field. -/
+theorem exists_forall_ncoeff_add_apply_eq_zero (A : VertexOperator R V) (v : V) (s : ℤ) :
+    ∃ K : ℕ, ∀ i : ℕ, K ≤ i → (A[[s + i]]) v = 0 :=
+  let ⟨P, hP⟩ := A.exists_forall_ncoeff_apply_eq_zero v
+  ⟨(P - s).toNat, fun i hi ↦ hP (s + i) (by omega)⟩
 
 /-- `A` and `B` are **mutually local of order at most `N`**: `(z - w)ᴺ [A(z), B(w)] = 0`. In
 normalized coefficients, for all integers `m` and `n`,
@@ -254,5 +264,34 @@ theorem exists_isLocalOfOrder_of_mem_span {s t : Set (VertexOperator R V)}
       ⟨max N N', (hN.mono (le_max_left N N')).add_right (hN'.mono (le_max_right N N'))⟩)
     (fun r _ _ _ _ ⟨N, hN⟩ ↦ ⟨N, hN.smul_left r⟩) (fun r _ _ _ _ ⟨N, hN⟩ ↦ ⟨N, hN.smul_right r⟩)
     hA hB
+
+/-- For a family `F` with creation `(F a)[[-1]] vac = a`, two fields each local with every
+`F a` and agreeing in all vacuum coefficients are equal.
+No translation assumption is needed when the entire vacuum series is compared. -/
+theorem eq_of_ncoeff_apply_vacuum_eq
+    (F : V → VertexOperator R V) (vac : V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (A B : VertexOperator R V)
+    (hA : ∀ a : V, ∃ N : ℕ, A.IsLocalOfOrder (F a) N)
+    (hB : ∀ a : V, ∃ N : ℕ, B.IsLocalOfOrder (F a) N)
+    (hv : ∀ n : ℤ, (A[[n]]) vac = (B[[n]]) vac) : A = B := by
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro a
+  obtain ⟨NA, hNA⟩ := hA a
+  obtain ⟨NB, hNB⟩ := hB a
+  have hl : (A - B).IsLocalOfOrder (F a) (max NA NB) := by
+    have hh := (hNA.mono (le_max_left NA NB)).add_left
+      ((hNB.mono (le_max_right NA NB)).smul_left (-1 : R))
+    rw [neg_one_smul R B] at hh
+    simpa only [sub_eq_add_neg] using hh
+  have hz : ∀ m : ℤ, ((A - B)[[m]]) vac = 0 := by
+    intro m
+    simp only [map_sub, Pi.sub_apply, LinearMap.sub_apply, hv m, sub_self]
+  have e := hl.ncoeff_apply_ncoeff_apply_eq_zero hz n (-1)
+  rw [hc] at e
+  simpa only [map_sub, Pi.sub_apply, LinearMap.sub_apply, sub_eq_zero] using e
+
 
 end VertexOperator

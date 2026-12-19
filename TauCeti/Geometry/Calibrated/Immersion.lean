@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Volume
 
 /-!
@@ -219,8 +220,9 @@ theorem IsCalibratedImmersion.integralTopForm_mpullback_eq_immersionVolume {k : 
     {hinj : ∀ x, Function.Injective (mfderiv I' I f x)}
     {o : Manifold.Orientation I' N (Fin k)}
     (hcal : IsCalibratedImmersion g φ f hf hinj o) :
-    integralTopForm o (mpullback I' I f φ) = immersionVolume g f hf hinj o := by
-  rw [immersionVolume_def]
+    integralTopForm o (mpullback I' I f φ) =
+      immersionVolume g f (hf.of_le (by simp)) hinj o := by
+  rw [immersionVolume_eq_integralTopForm_pullback g f _ (by simpa using hf)]
   exact congrArg (integralTopForm o) ((isCalibratedImmersion_iff g φ f hf hinj o).1 hcal)
 
 /-- On a compact source `N`, the integral of `f^* φ` along an immersion calibrated by `φ` equals the
@@ -234,7 +236,7 @@ theorem IsCalibratedImmersion.integralTopForm_mpullback_eq_riemannianTotalVolume
     integralTopForm o (mpullback I' I f φ) =
       riemannianTotalVolume I' (WithMetric (g.pullback f hf hinj)) :=
   hcal.integralTopForm_mpullback_eq_immersionVolume.trans
-    (immersionVolume_eq_riemannianTotalVolume g f hf hinj o)
+    (immersionVolume_eq_riemannianTotalVolume g f (hf.of_le (by simp)) (by simpa using hf) hinj o)
 
 section Transport
 
@@ -280,7 +282,7 @@ theorem IsCalibratedImmersion.comp_diffeomorph_of_isOrientationPreservingAt {k :
     (Φ : N' ≃ₘ^∞⟮I'', I'⟯ N) (o' : Manifold.Orientation I'' N' (Fin k))
     (ho : ∀ x, o'.IsOrientationPreservingAt o Φ x) :
     IsCalibratedImmersion g φ (f ∘ Φ) (hf.comp Φ.contMDiff)
-      (fun x ↦ (Φ.mfderiv_comp_diffeomorph_injective_iff (by simp)).2 (hinj (Φ x))) o' :=
+      (fun x ↦ ((Φ.isLocalDiffeomorph x).injective_mfderiv_comp_iff (by simp)).2 (hinj (Φ x))) o' :=
   (isCalibratedImmersion_congr rfl).1
     (hcal.comp_of_isOrientationPreservingAt Φ.contMDiff o' ho)
 
@@ -294,7 +296,8 @@ theorem isCalibratedImmersion_comp_diffeomorph_iff_of_isOrientationPreservingAt 
     (Φ : N' ≃ₘ^∞⟮I'', I'⟯ N) (o' : Manifold.Orientation I'' N' (Fin k))
     (ho : ∀ x, o'.IsOrientationPreservingAt o Φ x) :
     IsCalibratedImmersion g φ (f ∘ Φ) (hf.comp Φ.contMDiff)
-        (fun x ↦ (Φ.mfderiv_comp_diffeomorph_injective_iff (by simp)).2 (hinj (Φ x))) o' ↔
+        (fun x ↦ ((Φ.isLocalDiffeomorph x).injective_mfderiv_comp_iff (by simp)).2 (hinj (Φ x)))
+          o' ↔
       IsCalibratedImmersion g φ f hf hinj o :=
   ⟨fun h ↦ (isCalibratedImmersion_congr (funext fun y ↦ congrArg f (Φ.apply_symm_apply y))).1
     (h.comp_diffeomorph_of_isOrientationPreservingAt Φ.symm o

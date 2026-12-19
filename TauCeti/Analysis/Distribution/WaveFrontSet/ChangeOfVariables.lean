@@ -282,11 +282,10 @@ theorem IsMicrolocallySmoothAt.compCLMOfOpenPartialHomeomorph {T : 𝓓'(Ω, ℂ
     exact inter_mem (inter_mem hK₁ hσe) (hσc.mono fun y hy ↦ by simpa [dist_eq_norm] using hy)
   -- A cutoff `φ` at `x` whose pushforward `ψ` is supported in `S`.
   obtain ⟨φ, hφs, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := U)
-    (inter_mem (U.isOpen.mem_nhds hx) ((e.continuousAt hxs).preimage_mem_nhds hS))
-    inter_subset_left (1 : ℂ)
+    ((e.continuousAt hxs).preimage_mem_nhds hS) hx (1 : ℂ)
   set ψ : 𝓓(Ω, ℂ) := pushforwardCLM e he he' hU hUΩ φ
   have hψS : tsupport ψ ⊆ S :=
-    (tsupport_pushforwardCLM_subset φ).trans (image_subset_iff.2 (hφs.trans inter_subset_right))
+    (tsupport_pushforwardCLM_subset φ).trans (image_subset_iff.2 hφs)
   -- The cutoffs `G ζ = ψ 𝐞(⟪·, Bᵀ ζ⟫ - ⟪σ ·, ζ⟫)`, supported in `K`.
   have hGc (ζ : E) : ContDiff ℝ ∞ fun y ↦ ψ y * 𝐞 (⟪y, (B†) ζ⟫ - ⟪σ y, ζ⟫) :=
     ψ.contDiff.mul
@@ -298,7 +297,7 @@ theorem IsMicrolocallySmoothAt.compCLMOfOpenPartialHomeomorph {T : 𝓓'(Ω, ℂ
     ContDiffMapSupportedIn.coe_of_support_subset _ _ y
   -- On the support of `φ ∘ e⁻¹`, `σ = e⁻¹`.
   have hσφ : ∀ y ∈ e.target, φ (e.symm y) ≠ 0 → σ y = e.symm y := fun y hy hφy ↦ by
-    simpa [e.right_inv hy] using ((hφs (subset_tsupport _ hφy)).2).1.2
+    simpa [e.right_inv hy] using (hφs (subset_tsupport _ hφy)).1.2
   refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], (B†) ⁻¹' Γ',
     hΓ'o.preimage (B†).continuous, hΓ'ξ,
     fun t ht ζ hζ ↦ by simpa [map_smul] using hΓ'c t ht _ hζ, fun N ↦ ?_⟩
@@ -368,12 +367,10 @@ zero covectors, since the transposed derivative of `e` is injective. -/
 theorem ne_zero_of_mem_covectorPullback (e : OpenPartialHomeomorph E E)
     (he : ContDiffOn ℝ (⊤ : ℕ∞) e e.source) (he' : ContDiffOn ℝ (⊤ : ℕ∞) e.symm e.target)
     {U : Set E} (hU : U ⊆ e.source) {Γ : Set (E × E)} (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0) {p : E × E}
-    (hp : p ∈ TauCeti.covectorPullback e U Γ) : p.2 ≠ 0 := by
-  obtain ⟨hx, η, hη, hηp⟩ := TauCeti.mem_covectorPullback.1 hp
-  intro h0
-  refine hΓ0 _ hη ?_
-  rw [← e.adjoint_fderiv_symm_apply_adjoint_fderiv_apply_of_contDiffOn he he' (by simp) (hU hx) η,
-    hηp, h0, map_zero]
+    (hp : p ∈ TauCeti.covectorPullback e U Γ) : p.2 ≠ 0 :=
+  TauCeti.ne_zero_of_mem_covectorPullback (fun x hx ↦ LeftInverse.injective
+    (e.adjoint_fderiv_symm_apply_adjoint_fderiv_apply_of_contDiffOn he he' (by simp) (hU hx)))
+    hΓ0 hp
 
 /-- **The pullback of a closed cone is closed.** If `Γ` is closed in `Ω × (E \ {0})`, then the
 pullback `e^* Γ` along a change of variables is closed in `U × (E \ {0})`: over `U` it is the
@@ -382,31 +379,15 @@ theorem isOpen_prod_compl_sdiff_covectorPullback (e : OpenPartialHomeomorph E E)
     (he : ContDiffOn ℝ (⊤ : ℕ∞) e e.source) (he' : ContDiffOn ℝ (⊤ : ℕ∞) e.symm e.target)
     {U Ω : Set E} (hUo : IsOpen U) (hU : U ⊆ e.source) (hUΩ : MapsTo e U Ω) {Γ : Set (E × E)}
     (hΓ : IsOpen ((Ω ×ˢ {0}ᶜ) \ Γ)) :
-    IsOpen ((U ×ˢ {0}ᶜ) \ TauCeti.covectorPullback e U Γ) := by
-  set Φ : E × E → E × E := fun p ↦ (e p.1, ((fderiv ℝ e.symm (e p.1))†) p.2)
-  have hset : (U ×ˢ {0}ᶜ) \ TauCeti.covectorPullback e U Γ =
-      (U ×ˢ {0}ᶜ) ∩ Φ ⁻¹' ((Ω ×ˢ {0}ᶜ) \ Γ) := by
-    ext ⟨x, ξ⟩
-    simp only [Set.mem_sdiff, mem_prod, mem_compl_iff, mem_singleton_iff, mem_inter_iff,
-      mem_preimage, e.mem_covectorPullback_iff he he' hU, Φ]
-    constructor
-    · rintro ⟨⟨hx, hξ⟩, hn⟩
-      refine ⟨⟨hx, hξ⟩, ⟨hUΩ hx, fun h0 ↦ hξ ?_⟩, fun hΓξ ↦ hn ⟨hx, hΓξ⟩⟩
-      rw [← e.adjoint_fderiv_apply_adjoint_fderiv_symm_apply_of_contDiffOn he he' (by simp)
-        (hU hx) ξ, h0, map_zero]
-    · rintro ⟨⟨hx, hξ⟩, -, hn⟩
-      exact ⟨⟨hx, hξ⟩, fun h ↦ hn h.2⟩
-  rw [hset]
-  have hcont : ContinuousOn Φ (U ×ˢ univ) := by
-    have he1 : ContinuousOn (fun p : E × E ↦ e p.1) (U ×ˢ univ) :=
-      (e.continuousOn.mono hU).comp continuousOn_fst fun p hp ↦ hp.1
-    have hD : ContinuousOn (fun p : E × E ↦ (fderiv ℝ e.symm (e p.1))†) (U ×ˢ univ) :=
-      (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).continuous.comp_continuousOn
-        ((he'.continuousOn_fderiv_of_isOpen e.open_target (by simp)).comp he1
-          fun p hp ↦ e.map_source (hU hp.1))
-    exact he1.prodMk (hD.clm_apply continuousOn_snd)
-  exact (hcont.mono (prod_mono subset_rfl (subset_univ _))).isOpen_inter_preimage
-    (hUo.prod isOpen_compl_singleton) hΓ
+    IsOpen ((U ×ˢ {0}ᶜ) \ TauCeti.covectorPullback e U Γ) :=
+  TauCeti.isOpen_diff_covectorPullback_of_leftInverse hUo hUΩ (e.continuousOn.mono hU)
+    ((he.continuousOn_fderiv_of_isOpen e.open_source (by simp)).mono hU)
+    (fun x ↦ (fderiv ℝ e.symm (e x))†)
+    ((ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).continuous.comp_continuousOn
+      ((he'.continuousOn_fderiv_of_isOpen e.open_target (by simp)).comp
+        (e.continuousOn.mono hU) fun _ hx ↦ e.map_source (hU hx)))
+    (fun x hx ↦ e.adjoint_fderiv_symm_apply_adjoint_fderiv_apply_of_contDiffOn he he' (by simp)
+      (hU hx)) hΓ
 
 end OpenPartialHomeomorph
 

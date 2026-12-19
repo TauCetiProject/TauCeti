@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.SlashActions
+public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.WeightedSubst
 
 /-!
@@ -50,6 +51,8 @@ and `j γ` is built from a character evaluated on `c z + d`; the Möbius case is
   `Mᵐᵒᵖ →* (R⟨X⟩ →L[R] R⟨X⟩)` by the slash operators `f ↦ j γ · f(w γ)`.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.instSlashAction`: the same operators as a
   `SlashAction` indexed by the automorphy factors.
+* `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.slashRep`: the same operators as a
+  `ContRepresentation` of `Mᵐᵒᵖ`.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.twist`: the twist of an automorphy factor by
   a character `χ : M →* R`, whose slash operators are scaled by `χ`
   (`TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.twist_slash_apply`).
@@ -182,6 +185,10 @@ theorem slash_apply (γ : M) (f : IsRestricted.subring (R := R) fun _ : Fin k �
     A.slash (op γ) f = A.factor γ * restrictedAnalyticSubst (A.subst γ) (A.norm_subst_le γ) f := by
   rw [slash_op, restrictedWeightedSubstCLM_apply]
 
+/-- Slashing the constant function `1` gives the factor: `1|γ = j γ`. -/
+theorem slash_apply_one (γ : M) : A.slash (op γ) 1 = A.factor γ := by
+  rw [slash_apply, map_one, mul_one]
+
 /-- The identity acts trivially: `f|1 = f`. -/
 theorem slash_one_apply (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
     A.slash (op 1) f = f := by
@@ -225,6 +232,17 @@ theorem twist_slash_apply (χ : M →* R) (γ : M)
 /-- The slash action of a pullback is the slash action through the homomorphism:
 `f|_{A.comp φ} γ = f|_A (φ γ)`. -/
 theorem comp_slash (φ : M' →* M) (γ : M') : (A.comp φ).slash (op γ) = A.slash (op (φ γ)) :=
+  (rfl)
+
+/-- The slash action as a continuous representation of `Mᵐᵒᵖ` on the unit Tate algebra: `γ` acts
+by `f ↦ f|γ`. Its underlying `Representation` (`ContRepresentation.toRepresentation`) is the form
+in which equivariant maps of coefficient modules (`Representation.IntertwiningMap`) are stated. -/
+noncomputable def slashRep :
+    ContRepresentation R Mᵐᵒᵖ (IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :=
+  .ofMonoidHom A.slash
+
+@[simp]
+theorem slashRep_apply (γ : Mᵐᵒᵖ) : A.slashRep γ = A.slash γ :=
   (rfl)
 
 end RestrictedAutomorphyFactor

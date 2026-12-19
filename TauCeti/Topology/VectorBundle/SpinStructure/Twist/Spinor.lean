@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # The determinant line and the half-spinors of a twisted `Spinᶜ` structure
@@ -58,13 +59,19 @@ they form the tensor product vector bundles of `TauCeti.Topology.VectorBundle.Te
 * `TauCeti.SpinCStructure.continuous_twist_associatedBundleMk_fst_smul`,
   `TauCeti.SpinCStructure.continuous_twist_associatedBundleMk_snd_one`: on
   `((P ×_X Q) × Spinᶜ(n)) × M`, the classes `[p, h w]` and `[q, 1]` form continuous families.
+* `TauCeti.SpinCStructure.vectorFrame_twist_inl`: in rank four, the vector frame of `[(p, q), 1]`
+  is that of `p`.
 * `TauCeti.SpinCStructure.determinantLineTwistEquiv_mk`,
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_mk`: the formulas in frames, and
   `TauCeti.SpinCStructure.determinantLineTwistEquiv_symm_tmul`,
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_symm_tmul` for their inverses.
+* `TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`: the comparison of
+  half-spinor bundles is isometric on pure tensors, `‖φ ⊗ e‖ = ‖φ‖ ‖e‖`.
 * `TauCeti.SpinCStructure.continuous_determinantLineTwistEquiv`,
   `TauCeti.SpinCStructure.continuous_halfSpinorBundleTwistEquiv`: the forward comparisons are
   continuous on total spaces.
+* `TauCeti.SpinCStructure.continuous_halfSpinorBundleTwistEquiv_symm_tmul`: pure tensors of
+  continuous sections of `W^ε(s)` and `E` are continuous half-spinor fields of the twist.
 
 ## References
 
@@ -315,6 +322,17 @@ local notation "SpinC₄" => spinCGroup (realCliffordForm 4 0) hpos
 local notation "μ₄" => spinCGroup.mulCircle (realCliffordForm 4 0) hpos
 local notation "hμ₄" => spinCGroup.continuous_mulCircle (realCliffordForm 4 0) hpos
 
+omit [Fact (Module.finrank ℝ U = 4)] in
+variable {b} in
+/-- **The vector frame of `[(p, q), 1]`** in the twist of a `Spinᶜ` structure by `Q` is the
+vector frame of `p`. -/
+@[simp]
+theorem vectorFrame_twist_inl (s : SpinCStructure F V 4) {x : X} (p : s.P x) (q : Q x) :
+    (s.twist Q).vectorFrame b (Extend.inl μ₄ hμ₄ (FiberProd.mk p q)) = s.vectorFrame b p := by
+  have h := ((s.twist Q).toFrame_mk (Extend.inl μ₄ hμ₄ (FiberProd.mk p q))).symm.trans
+    ((OrthonormalFrameLift.toFrame_twist_inl s (Q := Q) _ _ _ _ _ x p q).trans (s.toFrame_mk p))
+  exact vectorFrame_eq_of_frameAt_eq (OrthonormalFrameBundle.mk_eq_mk_iff.1 h)
+
 /-- The comparison of half-spinor bundles read in the frames `[(p₀, q₀), 1]`, `p₀` and `q₀`:
 `[[(p₀, q₀), 1], ψ] ↦ [p₀, ψ] ⊗ [q₀, 1]`. -/
 private def halfSpinorBundleTwistLinearEquiv (s : SpinCStructure F V 4) {x : X} (p₀ : s.P x)
@@ -412,6 +430,20 @@ theorem halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4) {x : X} 
   rw [AssociatedBundle.mk_smul_scalar, TensorProduct.smul_tmul,
     ← AssociatedBundle.mk_eq_smul_mk_one]
 
+/-- **The comparison of half-spinor bundles is isometric on pure tensors**: under
+`W^ε(s.twist Q)_x ≃ W^ε(s)_x ⊗ E_x`, `‖φ ⊗ e‖ = ‖φ‖ ‖e‖`. -/
+@[simp]
+theorem norm_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4) {x : X}
+    (φ : s.halfSpinorBundle o hqf b ρ hρ ε x) (e : AssociatedBundle Circle Q ℂ x) :
+    ‖(s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x).symm (φ ⊗ₜ[ℂ] e)‖ = ‖φ‖ * ‖e‖ := by
+  obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
+  obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk e
+  rw [halfSpinorBundleTwistEquiv_symm_tmul]
+  -- The half-spinor bundles are associated bundles, whose frames are isometries.
+  exact (AssociatedBundle.norm_mk (G := SpinC₄) _ (a • φ)).trans <| by
+    rw [norm_smul, mul_comm]
+    exact congrArg₂ (· * ·) (AssociatedBundle.norm_mk _ _).symm (AssociatedBundle.norm_mk _ _).symm
+
 /-- **The comparison of half-spinor bundles is continuous** on total spaces. -/
 theorem continuous_halfSpinorBundleTwistEquiv (s : SpinCStructure F V 4) :
     Continuous fun v : TotalSpace (o.HalfSpinModel hqf b ρ hρ ε)
@@ -431,6 +463,19 @@ theorem continuous_halfSpinorBundleTwistEquiv (s : SpinCStructure F V 4) :
     (continuous_twist_associatedBundleMk_fst_smul Q s).tmul_section
       (continuous_twist_associatedBundleMk_snd_one Q s)
   exact hc.congr fun _ ↦ congrArg (TotalSpace.mk _) (halfSpinorBundleTwistEquiv_mk ..).symm
+
+/-- **Pure tensors of continuous sections are continuous half-spinor fields of the twist**: for a
+continuous section `φ` of `W^ε(s)` and a continuous section `σ` of `E`, the section of
+`W^ε(s.twist Q)` corresponding to `x ↦ φ x ⊗ σ x` under `W^ε(s.twist Q)_x ≃ W^ε(s)_x ⊗ E_x` is
+continuous. The inverse comparison is continuous because the fibres are finite-dimensional. -/
+theorem continuous_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4)
+    {φ : ∀ x, s.halfSpinorBundle o hqf b ρ hρ ε x} {σ : ∀ x, AssociatedBundle Circle Q ℂ x}
+    (hφ : Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hqf b ρ hρ ε) x (φ x))
+    (hσ : Continuous fun x ↦ TotalSpace.mk' ℂ (E := AssociatedBundle Circle Q ℂ) x (σ x)) :
+    Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hqf b ρ hρ ε) x
+      ((s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x).symm (φ x ⊗ₜ[ℂ] σ x)) :=
+  continuous_totalSpaceMk_bundle_symm _ (s.continuous_halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε)
+    (hφ.tmul_section hσ)
 
 end HalfSpinor
 

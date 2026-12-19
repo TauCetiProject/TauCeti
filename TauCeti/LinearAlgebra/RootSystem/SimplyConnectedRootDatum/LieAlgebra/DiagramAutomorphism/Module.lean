@@ -98,7 +98,7 @@ private theorem fundamentalWeight_cartanBasis_equiv (i : Fin t.rank)
     (t.cartanBasis ht).ext fun k => by
       have hb (j : Fin t.rank) : t.cartanBasis ht j = (t.lieBasis ht).h' j :=
         Subtype.ext (t.coe_cartanBasis ht j)
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.equiv_apply, hb, hb,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply, hb, hb,
         fundamentalWeight_apply_h', fundamentalWeight_apply_h']
       simp only [σ.injective.eq_iff]
   exact congr($h x)
@@ -202,11 +202,11 @@ private theorem fundamentalModuleDiagramEquiv_representation (hσ : σ ∈ t.dia
     simp only [LieHom.coe_comp, Function.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply,
       UniversalEnvelopingAlgebra.map_ι, AlgEquiv.coe_toAlgHom, LinearEquiv.conjAlgEquiv_apply,
       LinearMap.comp_apply,
-      UniversalEnvelopingAlgebra.representation_ι_apply, LinearEquiv.coe_coe,
+      UniversalEnvelopingAlgebra.representation_ι_apply, LinearEquiv.coe_toLinearMap,
       fundamentalModuleDiagramEquiv_lie, LinearEquiv.apply_symm_apply, LieEquiv.coe_toLieHom]
   have hu := congr($h u (t.fundamentalModuleDiagramEquiv ht hσ i m))
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, LinearEquiv.conjAlgEquiv_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at hu
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at hu
   exact hu
 
 /-- `θ_{σ,i}` carries the fundamental lattice of `L(ϖᵢ)` into that of `L(ϖ_{σ i})`. -/
@@ -217,7 +217,7 @@ private theorem fundamentalModuleDiagramEquiv_mem_fundamentalLattice (hσ : σ �
       ((t.fundamentalModuleDiagramEquiv ht hσ i).toLinearMap.restrictScalars ℤ) := by
     rw [t.fundamentalLattice_def ht i, Subring.orbitOfRep_le_iff]
     rintro u hu _ rfl
-    simp only [Submodule.mem_comap, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_comap, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
       fundamentalModuleDiagramEquiv_representation,
       fundamentalModuleDiagramEquiv_fundamentalModuleGenerator]
     exact t.representation_mem_fundamentalLattice ht
@@ -256,7 +256,7 @@ theorem fundamentalModuleDiagramEquiv_mem_fundamentalLattice_iff (hσ : σ ∈ t
       UniversalEnvelopingAlgebra.map_id, AlgHom.id_apply]
   refine ⟨_, t.representation_mem_fundamentalLattice ht hu'
     (t.fundamentalModuleGenerator_mem_fundamentalLattice ht i), ?_⟩
-  simp only [LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
     fundamentalModuleDiagramEquiv_representation,
     fundamentalModuleDiagramEquiv_fundamentalModuleGenerator, hΘ]
 

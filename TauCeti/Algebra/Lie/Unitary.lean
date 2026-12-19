@@ -102,6 +102,12 @@ skew-Hermitian matrices, `Xᴴ = -X`. It is the Lie algebra of the unitary group
 def unitaryLieAlgebra : LieSubalgebra ℝ (Matrix ι ι ℂ) :=
   skewAdjoint.lieSubalgebra ℝ (Matrix ι ι ℂ)
 
+/-- The unitary Lie algebra `𝔲(n)` is the Lie subalgebra of skew-adjoint elements of the star
+algebra `Matrix ι ι ℂ`. -/
+theorem unitaryLieAlgebra_eq_skewAdjoint_lieSubalgebra :
+    unitaryLieAlgebra ι = skewAdjoint.lieSubalgebra ℝ (Matrix ι ι ℂ) :=
+  (rfl)
+
 variable {ι}
 
 @[simp]
@@ -120,6 +126,14 @@ theorem coe_unitaryLieAlgebra_apply_swap (X : unitaryLieAlgebra ι) (a b : ι) :
   have h := congr_fun (congr_fun (conjTranspose_coe_unitaryLieAlgebra X) a) b
   rw [conjTranspose_apply, Matrix.neg_apply] at h
   rw [← map_neg, ← h, star_def, conj_conj]
+
+/-- The diagonal entries of a skew-Hermitian matrix are imaginary. -/
+@[simp]
+theorem re_coe_unitaryLieAlgebra_apply_self (X : unitaryLieAlgebra ι) (a : ι) :
+    ((X : Matrix ι ι ℂ) a a).re = 0 := by
+  have h := congrArg re (coe_unitaryLieAlgebra_apply_swap X a a)
+  rw [neg_re, conj_re] at h
+  linarith
 
 /-- The trace of a skew-Hermitian matrix is imaginary. -/
 @[simp]

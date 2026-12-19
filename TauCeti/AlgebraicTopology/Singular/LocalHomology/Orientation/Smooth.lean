@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Derivative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
@@ -77,8 +79,9 @@ preserves them.
   `localOrientationOfManifoldOrientation_eq_localOrientationOfOrientedChart_transHomeomorph` and
   `localOrientationOfManifoldOrientation_eq`.
 * `TauCeti.Manifold.Orientation.toHomologicalOrientation`: the homological orientation of a smooth
-  orientation, with `toHomologicalOrientation_apply`, `toHomologicalOrientation_neg` and
-  `toHomologicalOrientation_injective`.
+  orientation, with `toHomologicalOrientation_apply`, `toHomologicalOrientation_neg`,
+  `toHomologicalOrientation_injective` and, for the constant orientation of a real inner product
+  space, `toHomologicalOrientation_model_zero`.
 
 ## References
 
@@ -393,7 +396,7 @@ end Transport
 section ChartChange
 
 variable {M N : Type w} [TopologicalSpace M] [T1Space M] [TopologicalSpace N] [T1Space N]
-  {E : Type w} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
+  {E : Type w} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   (ω : Orientation ℝ E (Fin (n + 1))) (hE : finrank ℝ E = n + 1)
 
 /-- **Oriented charts and maps with invertible derivative.** Let `f : M → N` be continuous, `φ` a
@@ -414,6 +417,7 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_restrict_localOrientationO
         ((hUo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨a, haU⟩ (n + 1)).symm
           (φ.localOrientationOfOrientedChart haφ ω hE)).val =
       (SignType.sign f'.det : ℤ) • (χ.localOrientationOfOrientedChart haχ ω hE).val := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   set Z := ModuleCat.of ℤ (ULift.{w} ℤ)
   set s : ℤ := (SignType.sign f'.det : ℤ)
   have hs : s * s = 1 := coe_sign_mul_coe_sign_of_ne_zero hdet
@@ -807,10 +811,7 @@ private theorem localOrientationOfNormedChart_chartAt_eq [I.Boundaryless]
     intro h
     rw [h, sign_zero, SignType.coe_zero] at hs
     exact (Units.ne_zero _) hs
-  have hdiff : DifferentiableAt ℝ f (φx a) := by
-    by_contra hnd
-    rw [fderiv_zero_of_not_differentiableAt hnd] at hdet
-    exact hdet (by simp [ContinuousLinearMap.det, hE])
+  have hdiff : DifferentiableAt ℝ f (φx a) := differentiableAt_of_det_fderiv_ne_zero hdet
   have hModel : finrank ℝ (NormedModel.{w} n) = n + 1 := finrank_euclideanSpace_ulift_fin (n + 1)
   let L : E ≃L[ℝ] NormedModel.{w} n :=
     ContinuousLinearEquiv.ofFinrankEq (hE.trans hModel.symm)
@@ -971,25 +972,10 @@ private theorem localOrientationTransport_chartAt {H : Type v} [TopologicalSpace
     rw [hzc, hzd]
     exact localOrientationTransport_localOrientationOfNormedChart hE (φ b) _
       (convex_closedBall _ _) (isCompact_closedBall _ _) (hrφ b) γ hγK hc hd
-  -- The path classes along which transport carries `z` to `z` form a subgroupoid.
-  let S : Subgroupoid (FundamentalGroupoid M) :=
-    { arrows c d := {g | localOrientationTransport M E (n + 1) g (z c.as) = z d.as}
-      inv {c d g} hg := by
-        rw [Set.mem_ofPred_eq, ← hg, ← Equiv.trans_apply, ← localOrientationTransport_comp]
-        simp
-      mul {c d e g} hg {g'} hg' := by
-        rw [Set.mem_ofPred_eq, localOrientationTransport_comp, Equiv.trans_apply, hg, hg'] }
-  -- It contains the classes of paths in the sets `U b`, so it is everything.
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top (U := U)
-      fun b ↦ ⟨b, hU b⟩]
-    refine iSup_le fun b ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨⟨c⟩, ⟨d⟩, g⟩ -
-    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-    exact hpath b (γ.map continuous_subtypeVal) fun t ↦ (γ t).property
-  have hf : f ∈ S.arrows x y := hS ▸ trivial
-  exact hf
+  -- Transport is locally invariant, so `z` is the family of a homological orientation.
+  have h := HomologicalOrientation.localOrientationTransport_apply
+    (HomologicalOrientation.ofLocal z fun b ↦ ⟨U b, hU b, hpath b⟩) f
+  rwa [HomologicalOrientation.ofLocal_apply, HomologicalOrientation.ofLocal_apply] at h
 
 end ManifoldTransport
 
@@ -1048,6 +1034,20 @@ theorem toHomologicalOrientation_injective :
         exact absurd (congrArg Subtype.val hx) (IsLocalOrientation.neg_ne
           (singularHomologyComplSingletonIsoOfFinrankEq _ (chartAt E x) (mem_chart_source E x) hE)
           (localOrientationOfNormedChart _ _ _ hE).property)
+
+/-- On a real inner product space `V`, the constant manifold orientation of `ω` selects at the
+origin the local orientation of `V` selected by `ω`. -/
+theorem toHomologicalOrientation_model_zero {V : Type w} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
+    (ω : _root_.Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1) :
+    (Manifold.Orientation.model (I := 𝓘(ℝ, V)) ω (by simp [hV])).toHomologicalOrientation hV 0 =
+      ω.localOrientation hV := by
+  rw [toHomologicalOrientation_apply, localOrientationOfManifoldOrientation_eq,
+    orientationAt_model,
+    _root_.Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl]
+  -- The preferred chart of the model space `V` at `0` is the identity chart; `simp` rewrites it
+  -- inside the dependent membership proof, where `rw` cannot.
+  simp only [chartAt_self_eq]
 
 end Manifold.Orientation
 

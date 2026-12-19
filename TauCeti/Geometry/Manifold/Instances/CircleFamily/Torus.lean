@@ -35,20 +35,28 @@ a point is determined by its coordinates.
 
 Base change along `f : B' → B` is the map `(b', x) ↦ (f b', x)` from the family of the periods
 `p i ∘ f`; in normalized coordinates it is `f × id`, so it is smooth, a local diffeomorphism or an
-open embedding when `f` is. Base change along the inclusion of an open subset restricts the family
-to the part over that subset. For two families of period functions `p` and `q`, the fiberwise
-rescaling `(b, x) ↦ (b, (D_(p i b, q i b) (x i))ᵢ)` is a smooth diffeomorphism of families
-preserving the normalized angles, with the identity, inverse and composition laws, compatible with
-the coordinates and with base change.
+open embedding when `f` is. Along a continuous, or `C^n`, map `f` the family of `p i ∘ f` is the
+fiber product of `f` and the base projection of the family of `p`. Base change along the inclusion
+of an open subset restricts the family to the part over that subset. For two families of period
+functions `p` and `q`, the fiberwise rescaling `(b, x) ↦ (b, (D_(p i b, q i b) (x i))ᵢ)` is a
+smooth diffeomorphism of families preserving the normalized angles, with the identity, inverse and
+composition laws, compatible with the coordinates and with base change. As maps, the normalizations
+and the rescalings do not depend on the smoothness index with which they are bundled, so they are
+differentiable for every index (`TauCeti.TorusFamily.mdifferentiable_normalization`,
+`TauCeti.TorusFamily.mdifferentiable_rescale`).
 
 The **real representative map** `Q(b, t) = (b, ([t i]_(p i b))ᵢ)` from `B × (ι → ℝ)`
-(`TauCeti.TorusFamily.representative`) is surjective, and its fibres are exactly the orbits of the
-deck translations `(b, t) ↦ (b, t + (k i * p i b)ᵢ)` for `k : ι → ℤ`
+(`TauCeti.TorusFamily.representative`) is surjective, with a representative of each point over `b`
+in the fundamental window `0 ≤ t i < p i b`
+(`TauCeti.TorusFamily.exists_forall_mem_Ico_and_representative_eq`), hence in every window `‖t‖ ≤ R`
+with `p i b ≤ R` (`TauCeti.TorusFamily.exists_norm_le_and_representative_eq`), and its fibres are
+exactly the orbits of the deck translations `(b, t) ↦ (b, t + (k i * p i b)ᵢ)` for `k : ι → ℤ`
 (`TauCeti.TorusFamily.representative_eq_representative_iff`). After the real normalization
 `(b, t) ↦ (b, (t i / p i b)ᵢ)`, a homeomorphism for continuous periods and a diffeomorphism for
-smooth ones, it is the product of the identity of `B` with the covering map `(ι → ℝ) → (ι → ℝ / ℤ)`
-of the unit torus. Hence `Q` is a covering map for continuous periods, with finitely many factors,
-and a local diffeomorphism for `C^n` periods.
+smooth ones, it is the product of the identity of `B` with the covering map
+`(ι → ℝ) → (ι → ℝ / ℤ)` of the unit torus. Hence `Q` is a covering map for continuous periods, with
+finitely many factors, and a local diffeomorphism for `C^n` periods. It is differentiable at every
+point over which the periods are (`TauCeti.TorusFamily.mdifferentiableAt_representative`).
 
 ## Main definitions
 
@@ -77,6 +85,8 @@ and a local diffeomorphism for `C^n` periods.
   its base and its coordinates are.
 * `TauCeti.TorusFamily.contMDiffWithinAt_comap`, `TauCeti.TorusFamily.isLocalDiffeomorphAt_comap`,
   `TauCeti.TorusFamily.opensHomeomorph`: smooth base change and open restriction.
+* `TauCeti.TorusFamily.comapFiberProductHomeomorph`, `TauCeti.TorusFamily.contMDiff_iff_comap`:
+  base change is a fiber product, topologically and smoothly.
 * `TauCeti.TorusFamily.rescale_mk`, `TauCeti.TorusFamily.rescale_trans`,
   `TauCeti.TorusFamily.coord_rescale`: the fiberwise rescalings.
 * `TauCeti.TorusFamily.representative_add_intCast_mul`,
@@ -85,6 +95,8 @@ and a local diffeomorphism for `C^n` periods.
 * `TauCeti.TorusFamily.isCoveringMap_representative`,
   `TauCeti.TorusFamily.isLocalDiffeomorph_representative`: the real representative map is a
   covering map and a local diffeomorphism.
+* `TauCeti.TorusFamily.mdifferentiableAt_representative`: the real representative map is
+  differentiable over every point at which the periods are.
 
 ## References
 
@@ -432,6 +444,57 @@ theorem coe_opensHomeomorph (U : TopologicalSpace.Opens B)
     (z : TorusFamily fun i ↦ p i ∘ ((↑) : U → B)) :
     (opensHomeomorph p U z : TorusFamily p) = comap p ((↑) : U → B) z := (rfl)
 
+/-- **Base change is a fiber product.** For continuous `f : B' → B`, the map
+`z ↦ (z.base, comap p f z)` is a homeomorphism from the family of the periods `p i ∘ f` onto the
+pairs `(b', w)` of a point of `B'` and a point of the family of `p` over `f b'`. -/
+def comapFiberProductHomeomorph (hf : Continuous f) :
+    TorusFamily (fun i ↦ p i ∘ f) ≃ₜ {w : B' × TorusFamily p // f w.1 = w.2.base} where
+  toFun z := ⟨(z.base, comap p f z), (base_comap p f z).symm⟩
+  invFun w := ⟨w.val.1, retraction p (f w.val.1) w.val.2⟩
+  left_inv z := by
+    rcases z with ⟨b', x⟩
+    dsimp only
+    rw [comap_mk, retraction_mk]
+  right_inv w := by
+    obtain ⟨⟨b', ⟨b, x⟩⟩, rfl : f b' = b⟩ := w
+    refine Subtype.ext (Prod.ext rfl ?_)
+    dsimp only
+    rw [retraction_mk, comap_mk]
+  continuous_toFun := ((continuous_base _).prodMk (continuous_comap p f hf)).subtype_mk _
+  continuous_invFun := by
+    rw [← (normalizationHomeomorph _).comp_continuous_iff]
+    -- In normalized coordinates the inverse keeps the point of `B'` and the normalized angles of
+    -- the point of the family of `p`, which lies over its image under `f`.
+    have h : normalizationHomeomorph (fun i ↦ p i ∘ f) ∘
+        (fun w : {w : B' × TorusFamily p // f w.1 = w.2.base} ↦
+          (⟨w.val.1, retraction p (f w.val.1) w.val.2⟩ : TorusFamily fun i ↦ p i ∘ f)) =
+        fun w ↦ (w.val.1, (normalizationHomeomorph p w.val.2).2) := by
+      funext w
+      obtain ⟨⟨b', ⟨b, x⟩⟩, rfl : f b' = b⟩ := w
+      rw [Function.comp_apply, retraction_mk, normalizationHomeomorph_apply,
+        normalizationHomeomorph_apply]
+      -- Both sides rescale `x i` from the period `(p i ∘ f) b' = p i (f b')`, which agree by
+      -- unfolding `Function.comp`.
+      rfl
+    rw [h]
+    exact (continuous_fst.comp continuous_subtypeVal).prodMk
+      (continuous_snd.comp ((normalizationHomeomorph p).continuous.comp
+        (continuous_snd.comp continuous_subtypeVal)))
+
+/-- The fiber-product homeomorphism of base change records the base point and the image under base
+change. -/
+@[simp]
+theorem coe_comapFiberProductHomeomorph (hf : Continuous f) (z : TorusFamily fun i ↦ p i ∘ f) :
+    (comapFiberProductHomeomorph p f hf z).val = (z.base, comap p f z) := (rfl)
+
+/-- The inverse fiber-product homeomorphism of base change keeps the point of `B'` and the point of
+the torus. -/
+@[simp]
+theorem comapFiberProductHomeomorph_symm_apply (hf : Continuous f)
+    (w : {w : B' × TorusFamily p // f w.1 = w.2.base}) :
+    (comapFiberProductHomeomorph p f hf).symm w = ⟨w.val.1, retraction p (f w.val.1) w.val.2⟩ :=
+  (rfl)
+
 end Topology
 
 section Manifold
@@ -664,6 +727,25 @@ theorem contMDiff_comap (hf : ContMDiff IB' IB n f) :
       (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) n (comap p f) :=
   fun _ ↦ contMDiffAt_comap p f IB (hf _)
 
+/-- **Base change is a smooth fiber product.** Along a `C^n` map `f`, a map into the family of the
+periods `p i ∘ f` is `C^n` exactly when its base and its image under base change are. -/
+theorem contMDiff_iff_comap {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX]
+    [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+    {g : X → TorusFamily fun i ↦ p i ∘ f} (hf : ContMDiff IB' IB n f) :
+    ContMDiff IX (IB'.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) n g ↔
+      ContMDiff IX IB' n (base ∘ g) ∧
+        ContMDiff IX (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) n (comap p f ∘ g) := by
+  refine ⟨fun hg ↦ ⟨(contMDiff_base _ IB' n).comp hg, (contMDiff_comap p f IB hf).comp hg⟩,
+    fun ⟨hb, hc⟩ ↦ ?_⟩
+  -- In normalized coordinates the map keeps the base and the normalized angles of its image under
+  -- base change.
+  have h : normalization _ IB' n ∘ g =
+      fun x ↦ ((base ∘ g) x, (normalization p IB n ((comap p f ∘ g) x)).2) := by
+    funext x
+    ext <;> simp
+  rw [← (normalization _ IB' n).contMDiff_diffeomorph_comp_iff le_rfl, h]
+  exact hb.prodMk (contMDiff_snd.comp ((normalization p IB n).contMDiff.comp hc))
+
 /-- Base change is a `C^n` local diffeomorphism at a point over which `f` is one. -/
 theorem isLocalDiffeomorphAt_comap {z : TorusFamily fun i ↦ p i ∘ f}
     (hf : IsLocalDiffeomorphAt IB' IB n f z.base) :
@@ -759,6 +841,26 @@ theorem comap_rescale (n : ℕ∞ω) (z : TorusFamily fun i ↦ p i ∘ f) :
   rw [rescale_mk, comap_mk, comap_mk, rescale_mk]
   rfl
 
+/-- The normalization of the family is differentiable, whatever the smoothness index `n` with which
+it is bundled: as a map it does not depend on `n`. -/
+theorem mdifferentiable_normalization (n : ℕ∞ω) :
+    MDifferentiable (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+      (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) (normalization p IB n) := by
+  have h : ⇑(normalization p IB n) = normalization p IB 1 :=
+    (coe_normalization p IB n).trans (coe_normalization p IB 1).symm
+  rw [h]
+  exact (normalization p IB 1).mdifferentiable one_ne_zero
+
+/-- The fiberwise rescaling is differentiable, whatever the smoothness index `n` with which it is
+bundled: as a map it does not depend on `n`. -/
+theorem mdifferentiable_rescale (n : ℕ∞ω) :
+    MDifferentiable (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+      (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) (rescale p IB q n) := by
+  have h : ⇑(rescale p IB q n) = rescale p IB q 1 :=
+    funext fun z ↦ by rcases z with ⟨b, x⟩; rw [rescale_mk, rescale_mk]
+  rw [h]
+  exact (rescale p IB q 1).mdifferentiable one_ne_zero
+
 end Manifold
 
 /-! ### The real representative map -/
@@ -794,6 +896,26 @@ theorem representative_surjective : Function.Surjective (representative p) := by
   rintro ⟨b, x⟩
   choose t ht using fun i ↦ QuotientAddGroup.mk_surjective (x i)
   exact ⟨(b, t), congrArg (mk b) (funext ht)⟩
+
+/-- **Real representatives in a fundamental window.** Every point `z` of the family over `b` has a
+real representative `(b, t)` with `0 ≤ t i < p i b` for every `i`. -/
+theorem exists_forall_mem_Ico_and_representative_eq (z : TorusFamily p) :
+    ∃ t : ι → ℝ, (∀ i, t i ∈ Set.Ico 0 (p i z.base : ℝ)) ∧ representative p (z.base, t) = z := by
+  rcases z with ⟨b, x⟩
+  refine ⟨fun i ↦ AddCircle.equivIco (p i b : ℝ) 0 (x i), fun i ↦ ?_,
+    congrArg (mk b) (funext fun i ↦ AddCircle.coe_equivIco)⟩
+  simpa only [zero_add] using (AddCircle.equivIco (p i b : ℝ) 0 (x i)).property
+
+/-- **Every point has a real representative in the window.** If `p i b ≤ R` for every `i`, with
+`0 ≤ R`, then every point of the family over `b` has a real representative `(b, t)` with
+`‖t‖ ≤ R` for the supremum norm. -/
+theorem exists_norm_le_and_representative_eq [Fintype ι] (z : TorusFamily p) {R : ℝ} (hR : 0 ≤ R)
+    (hpR : ∀ i, p i z.base ≤ R) :
+    ∃ t : ι → ℝ, ‖t‖ ≤ R ∧ representative p (z.base, t) = z := by
+  obtain ⟨t, ht, hz⟩ := exists_forall_mem_Ico_and_representative_eq p z
+  refine ⟨t, (pi_norm_le_iff_of_nonneg hR).2 fun i ↦ ?_, hz⟩
+  rw [Real.norm_eq_abs, abs_of_nonneg (ht i).1]
+  exact (ht i).2.le.trans (hpR i)
 
 /-- The real representative map is invariant under the deck translations
 `t ↦ t + (k i * p i b)ᵢ`, for `k : ι → ℤ`. -/
@@ -933,7 +1055,7 @@ theorem isLocalDiffeomorph_representative (hp : ∀ i, ContMDiff IB 𝓘(ℝ) n 
   -- The diffeomorphisms have `(normalizationEquiv p).symm` and the division by the periods as their
   -- underlying functions by definition.
   have h := (Diffeomorph.refl IB B n).isLocalDiffeomorph.prodMap
-    (AddCircle.isLocalDiffeomorph_coe_pi (ι := ι) 1 n)
+    (AddCircle.isLocalDiffeomorph_coe_pi (fun _ : ι ↦ 1) n)
   exact ((realNormalization p IB hp).isLocalDiffeomorph z).comp _ _
     ((h _).comp _ _ ((normalization p IB n).symm.isLocalDiffeomorph _))
 
@@ -942,6 +1064,32 @@ theorem contMDiff_representative (hp : ∀ i, ContMDiff IB 𝓘(ℝ) n (p i)) :
     ContMDiff (IB.prod 𝓘(ℝ, ι → ℝ)) (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) n
       (representative p) :=
   (isLocalDiffeomorph_representative p IB hp).contMDiff
+
+variable {p} in
+/-- The real representative map `(b, t) ↦ (b, ([t i]_(p i b))ᵢ)` is differentiable at every point
+over which the periods are. -/
+theorem mdifferentiableAt_representative {z : B × (ι → ℝ)}
+    (hp : ∀ i, MDifferentiableAt IB 𝓘(ℝ) (p i) z.1) :
+    MDifferentiableAt (IB.prod 𝓘(ℝ, ι → ℝ)) (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+      (representative p) z := by
+  -- In normalized coordinates the representative of `(b, t)` is `(b, ([t i / p i b]_1)ᵢ)`.
+  have hcomp : representative p = (normalization p IB 1).symm ∘
+      fun z : B × (ι → ℝ) ↦ (z.1, fun i ↦ ((z.2 i / (p i z.1 : ℝ) : ℝ) : AddCircle (1 : ℝ))) :=
+    funext fun z ↦ by
+      rw [Function.comp_apply, ← normalization_representative p IB 1 z,
+        Diffeomorph.symm_apply_apply]
+  have hper : ∀ i, MDifferentiableAt (IB.prod 𝓘(ℝ, ι → ℝ)) 𝓘(ℝ)
+      (fun z : B × (ι → ℝ) ↦ (p i z.1 : ℝ)) z := fun i ↦
+    ((contMDiff_subtypeVal (n := 1) _).mdifferentiableAt one_ne_zero).comp z
+      ((hp i).comp z mdifferentiableAt_fst)
+  have htime : ∀ i, MDifferentiableAt (IB.prod 𝓘(ℝ, ι → ℝ)) 𝓘(ℝ)
+      (fun z : B × (ι → ℝ) ↦ z.2 i / (p i z.1 : ℝ)) z := fun i ↦
+    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).mdifferentiableAt.comp z
+      mdifferentiableAt_snd).div (hper i) (p i z.1).property.ne'
+  rw [hcomp]
+  exact ((normalization p IB 1).symm.mdifferentiable one_ne_zero _).comp z
+    (mdifferentiableAt_fst.prodMk (mdifferentiableAt_pi_iff.2 fun i ↦
+      (((AddCircle.contMDiff_coe 1 1) _).mdifferentiableAt one_ne_zero).comp z (htime i)))
 
 end RealCoverManifold
 

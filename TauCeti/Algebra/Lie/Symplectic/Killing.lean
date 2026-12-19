@@ -9,13 +9,13 @@ public import Mathlib.Algebra.Lie.CartanCriterion
 public import Mathlib.Algebra.Lie.Matrix
 public import Mathlib.Algebra.Lie.Semisimple.Lemmas
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
-public import TauCeti.Algebra.Lie.Symplectic.Cartan
+public import TauCeti.Algebra.Lie.Symplectic.Cartan.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 import TauCeti.Algebra.Lie.BaseChange.Radical
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.SkewAdjoint.BaseChange
 import TauCeti.Algebra.Lie.SkewAdjoint.Killing
-import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
@@ -211,7 +211,8 @@ theorem killingForm_apply (X Y : sp l K) :
     killingForm K (sp l K) X Y =
       (2 * Fintype.card l + 2) * ((X : Matrix (l ⊕ l) (l ⊕ l) K) * Y).trace := by
   have := TauCeti.killingForm_skewAdjointMatricesLieSubalgebra_apply (J := J l K) (ε := -1)
-    (by rw [J_transpose, neg_one_smul]) (isUnit_of_mul_self_eq_neg_one (J_squared l K)) X Y
+    (by rw [J_transpose, neg_one_smul])
+    (isUnit_mul_self_iff.mp ((J_squared l K).symm ▸ isUnit_neg_one)) X Y
   refine this.trans ?_
   rw [Fintype.card_sum]
   push_cast
@@ -225,6 +226,14 @@ theorem killingForm_cartanInvolution_apply (X Y : sp l K) :
         ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (Y : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace) := by
   rw [killingForm_apply, coe_cartanInvolution, mul_neg, trace_neg, mul_neg]
 
+/-- **The Cartan metric of `sp l K`**: the twisted Killing form `-κ(X, θ Y)` of the involution
+`θ Y = -Yᵀ` is `(2 n + 2) trace (X * Yᵀ)`. -/
+theorem twistedKillingForm_cartanInvolution_apply (X Y : sp l K) :
+    (cartanInvolution l K).twistedKillingForm X Y =
+      (2 * Fintype.card l + 2) *
+        ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (Y : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace := by
+  rw [LieEquiv.twistedKillingForm_apply, killingForm_cartanInvolution_apply, neg_neg]
+
 end Field
 
 /-- Over an ordered field, `κ(X, θ X) < 0` for every nonzero `X ∈ sp l K`, where `θ X = -Xᵀ`,
@@ -233,14 +242,8 @@ theorem killingForm_cartanInvolution_self_neg {K : Type*} [Field K] [LinearOrder
     [IsStrictOrderedRing K] {X : sp l K} (hX : X ≠ 0) :
     killingForm K (sp l K) X (cartanInvolution l K X) < 0 := by
   rw [killingForm_cartanInvolution_apply, neg_lt_zero]
-  obtain ⟨i, j, hij⟩ : ∃ i j, (X : Matrix (l ⊕ l) (l ⊕ l) K) i j ≠ 0 := by
-    by_contra! h
-    exact hX (Subtype.ext (Matrix.ext h))
-  have htrace : 0 < ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (X : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace := by
-    simp only [Matrix.trace, diag_apply, Matrix.mul_apply, Matrix.transpose_apply]
-    exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _)
-      ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ mul_self_nonneg _)
-        ⟨j, Finset.mem_univ _, mul_self_pos.mpr hij⟩⟩
+  have htrace : 0 < ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (X : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace :=
+    Matrix.trace_mul_transpose_pos (fun h ↦ hX (Subtype.ext h))
   positivity
 
 /-- **`θ X = -Xᵀ` is a Cartan involution of `sp l K`** over an ordered field. -/

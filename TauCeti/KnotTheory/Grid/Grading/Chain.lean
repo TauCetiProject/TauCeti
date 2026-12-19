@@ -153,7 +153,7 @@ theorem bigradedChainInclusion_apply (R : Type*) [Semiring R] (g : ℤ × ℤ)
     G.bigradedChainInclusion R g c x =
       if h : G.bidegree x = g then c ⟨x, h⟩ else 0 := by
   classical
-  simp only [bigradedChainInclusion, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [bigradedChainInclusion, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     bigradedChainEquiv_symm_apply_apply, DirectSum.lof_eq_of]
   split_ifs with h
   · subst g
@@ -233,7 +233,7 @@ theorem map_bigradedChainInclusion_bigradedChainProjection_of_injective {m : ℕ
       (hy : G'.bidegree y ≠ φ (G.bidegree x)) : f (Finsupp.single x a) y = 0 := by
     have ha : Finsupp.single x a = a • Finsupp.single x 1 := by
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [ha, map_smul, Finsupp.smul_apply, hf x y hy, smul_zero]
+    rw [ha, map_smul, smul_apply, hf x y hy, smul_zero]
   have key : f ∘ₗ (G.bigradedChainInclusion R g ∘ₗ G.bigradedChainProjection R g) =
       (G'.bigradedChainInclusion R (φ g) ∘ₗ G'.bigradedChainProjection R (φ g)) ∘ₗ f := by
     refine Finsupp.lhom_ext fun x a => ?_

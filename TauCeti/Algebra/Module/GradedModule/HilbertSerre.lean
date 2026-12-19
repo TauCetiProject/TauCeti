@@ -16,13 +16,15 @@ import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Module.GradedModule.Finite
 import TauCeti.Algebra.Module.GradedModule.Generated
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 import TauCeti.Algebra.Module.GradedModule.Length
 import TauCeti.Algebra.Module.MvPolynomial
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -52,7 +54,9 @@ annihilator quotient `A ⧸ Module.annihilator A (ℳ N₁)` is Artinian
 (`TauCeti.isArtinianRing_quotient_annihilator`), reducing the tail to the Artinian case, while if
 every sufficiently high piece has infinite length then all sufficiently high `ENat.toNat`
 coefficients are zero. This series coincides with the genuine length Hilbert series whenever every
-piece has finite length (for instance when `A` is Artinian).
+piece has finite length (for instance when `A` is Artinian). For an `ℕ`-graded module, regrading by
+the integers with vanishing pieces in negative degrees gives the same statement for the series
+starting in degree zero (`TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow_nat`).
 
 Translating Mathlib's `Polynomial.hilbertPoly` by `d₀` then supplies the eventual rational Hilbert
 polynomial `P : ℚ[X]` of degree strictly less than `e` agreeing with `Module.length A (ℳ d)` for
@@ -82,6 +86,8 @@ polynomial.
 * `TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow`: rational form `h / (1 - X)ᵉ` in
   `ℤ⟦X⟧` of the shifted series of `ENat.toNat` length coefficients over any commutative ring and
   from any starting degree.
+* `TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow_nat`: the same for an `ℕ`-graded
+  module, starting in degree zero.
 * `TauCeti.GradedModule.hilbertSerre`: the Hilbert–Serre theorem for finitely generated `ℤ`-graded
   modules over `MvPolynomial σ A` for an Artinian ring `A`.
 * `TauCeti.GradedModule.exists_int_eval_of_eventually_eval_length`: degree bound and integer values
@@ -239,7 +245,9 @@ theorem exists_degree_lt_and_eval_eq_length
       ∃ N : ℤ, ∀ d, N ≤ d → P.eval (d : ℚ) = ((Module.length A (ℳ d)).toNat : ℚ) := by
   let := MvPolynomial.gradedAlgebra (σ := σ) (R := A)
   obtain ⟨d₀, hd₀⟩ :=
-    TauCeti.GradedModule.exists_forall_lt_piece_eq_bot (homogeneousSubmodule σ A) ℳ hℳ
+    TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero (homogeneousSubmodule σ A) ℳ
+      (↑) (fun i hi ↦ absurd hi (by omega)) hℳ
+  replace hd₀ : ∀ d < d₀, ℳ d = ⊥ := fun d hd ↦ (Submodule.eq_bot_iff _).mpr (hd₀ d hd)
   obtain ⟨h, hh⟩ := exists_mk_length_mul_one_sub_X_pow_eq hℳ hd₀
   let q := h.map (Int.castRingHom ℚ)
   -- Over `ℚ`, the shifted Hilbert series is `q / (1 - T) ^ e`.
@@ -465,6 +473,32 @@ theorem exists_hilbertSeries_mul_one_sub_X_pow {A : Type u} [CommRing A]
     rw [← hser]
     simp
 
+/-- **Rational Hilbert–Serre series**, for an `ℕ`-graded module. For any commutative ring `A` and
+any finitely generated `ℕ`-graded module `M` over `MvPolynomial σ A` (with `σ` finite), the series
+of `ENat.toNat` length coefficients `(Module.length A (ℳ n)).toNat` multiplied by
+`(1 - X) ^ Fintype.card σ` is a polynomial in `ℤ[X]`. As in
+`TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow`, infinite-length pieces
+contribute `0`. -/
+theorem exists_hilbertSeries_mul_one_sub_X_pow_nat {A : Type u} [CommRing A]
+    {σ : Type v} [Fintype σ] {M : Type w} [AddCommGroup M] [Module A M]
+    [Module (MvPolynomial σ A) M] [IsScalarTower A (MvPolynomial σ A) M]
+    [Module.Finite (MvPolynomial σ A) M]
+    (ℳ : ℕ → Submodule A M) [DirectSum.Decomposition ℳ]
+    (hgraded : ∀ (i j : ℕ) (p : MvPolynomial σ A),
+      p ∈ MvPolynomial.homogeneousSubmodule σ A i → ∀ m ∈ ℳ j, p • m ∈ ℳ (j + i)) :
+    ∃ h : Polynomial ℤ,
+      (PowerSeries.mk fun n : ℕ ↦ ((Module.length A (ℳ n)).toNat : ℤ)) *
+        (1 - PowerSeries.X) ^ Fintype.card σ = h.toPowerSeries := by
+  -- Regrade by the integers, coarsening along `ℕ → ℤ`.
+  let ℳ' := coarsenGrading ℳ (Nat.castAddMonoidHom ℤ)
+  have hnat (n : ℕ) : ℳ' n = ℳ n := coarsenGrading_apply_of_injective ℳ Nat.cast_injective n
+  obtain ⟨h, hh⟩ := exists_hilbertSeries_mul_one_sub_X_pow (σ := σ) ℳ'
+    (fun i _ p hp _ hm ↦ smul_mem_coarsenGrading (fun j m ↦ hgraded i j p hp m) _ hm) 0
+  refine ⟨h, ?_⟩
+  rw [← hh]
+  congr 2 with n
+  rw [zero_add, hnat]
+
 end RationalSeries
 
 /-! ### The Hilbert–Serre theorem and specializations -/
@@ -498,8 +532,9 @@ theorem hilbertSerre (A : Type u) [CommRing A] [IsArtinianRing A]
         (fun i ↦ TauCeti.homogeneousSubmodule_moduleFinite i) ℳ hgraded d,
       length_piece_ne_top (MvPolynomial.homogeneousSubmodule σ A)
         (fun i ↦ TauCeti.homogeneousSubmodule_moduleFinite i) ℳ hgraded d⟩
-  obtain ⟨d₀, hd₀⟩ := exists_forall_lt_piece_eq_bot
-    (MvPolynomial.homogeneousSubmodule σ A) ℳ hgraded
+  obtain ⟨d₀, hd₀⟩ := exists_forall_lt_forall_mem_piece_eq_zero
+    (MvPolynomial.homogeneousSubmodule σ A) ℳ (↑) (fun i hi ↦ absurd hi (by omega)) hgraded
+  replace hd₀ : ∀ d < d₀, ℳ d = ⊥ := fun d hd ↦ (Submodule.eq_bot_iff _).mpr (hd₀ d hd)
   obtain ⟨h, hh⟩ := TauCeti.MvPolynomial.exists_mk_length_mul_one_sub_X_pow_eq hgraded hd₀
   obtain ⟨P, hdeg, N, hP⟩ := TauCeti.MvPolynomial.exists_degree_lt_and_eval_eq_length hgraded
   exact ⟨hfin, d₀, h, P, N, hd₀, hh, hdeg, hP⟩

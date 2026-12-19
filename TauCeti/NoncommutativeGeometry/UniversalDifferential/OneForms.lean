@@ -300,8 +300,8 @@ private def liftLinear (D : BimoduleDerivation k (Unitization k A) M) :
 variable [IsScalarTower k (Unitization k A)ᵐᵒᵖ M]
   [SMulCommClass (Unitization k A) (Unitization k A)ᵐᵒᵖ M]
 
-/-- The bimodule map induced by a derivation from the forced unitization. -/
-def lift (D : BimoduleDerivation k (Unitization k A) M) :
+/-- The bimodule map induced by a derivation; the forward map of `lift`. -/
+private def liftAux (D : BimoduleDerivation k (Unitization k A) M) :
     UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M :=
   TauCeti.Algebra.TensorProduct.linearMapOfFactors (UniversalOneForms k A) (liftLinear k A D)
     (fun a ω ↦ by
@@ -313,15 +313,13 @@ def lift (D : BimoduleDerivation k (Unitization k A) M) :
       rw [tensorLift_rightAction, (mem_universalOneForms k A).1 ω.property, zero_smul, add_zero,
         op_unop])
 
-private theorem lift_apply (D : BimoduleDerivation k (Unitization k A) M)
-    (ω : UniversalOneForms k A) : lift k A D ω = tensorLift k A D ω.val := by
-  simp [lift, liftLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply]
+private theorem liftAux_apply (D : BimoduleDerivation k (Unitization k A) M)
+    (ω : UniversalOneForms k A) : liftAux k A D ω = tensorLift k A D ω.val := by
+  simp [liftAux, liftLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply]
 
-/-- The induced bimodule map factors the derivation through the universal derivation. -/
-@[simp]
-theorem lift_derivation (D : BimoduleDerivation k (Unitization k A) M)
-    (a : Unitization k A) : lift k A D ((derivation k A) a) = D a := by
-  simp only [lift_apply, coe_derivation, map_sub, tensorLift_tmul, one_smul]
+private theorem liftAux_derivation (D : BimoduleDerivation k (Unitization k A) M)
+    (a : Unitization k A) : liftAux k A D ((derivation k A) a) = D a := by
+  simp only [liftAux_apply, coe_derivation, map_sub, tensorLift_tmul, one_smul]
   rw [D.map_one_eq_zero, smul_zero, sub_zero]
 
 private theorem coe_tensorLift_derivation (t : Unitization k A ⊗[k] Unitization k A) :
@@ -342,31 +340,70 @@ theorem tensorLift_derivation_coe (ω : UniversalOneForms k A) :
   apply Subtype.ext
   rw [coe_tensorLift_derivation, (mem_universalOneForms k A).1 ω.property, zero_tmul, sub_zero]
 
-/-- A bimodule map out of universal one-forms is determined by its values on differentials. -/
-theorem lift_unique (D : BimoduleDerivation k (Unitization k A) M)
+private theorem map_smul_left
     (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
-    (hf : ∀ a, f ((derivation k A) a) = D a) : f = lift k A D := by
-  apply LinearMap.ext
-  intro ω
-  calc
-    f ω = f (tensorLift k A (derivation k A) ω.val) :=
-      congrArg f (tensorLift_derivation_coe k A ω).symm
-    _ = tensorLift k A D ω.val := by
-      induction ω.val using TensorProduct.inductionOn with
-      | tmul x y =>
-          simp only [tensorLift_tmul]
-          rw [← hf y]
-          have h :=
-            f.map_smul (x ⊗ₜ[k] (1 : (Unitization k A)ᵐᵒᵖ)) ((derivation k A) y)
-          simpa only [TensorProduct.Algebra.smul_def, one_smul] using h
-      | add x y hx hy => simp only [map_add, hx, hy]
-    _ = lift k A D ω := (lift_apply k A D ω).symm
+    (a : Unitization k A) (ω : UniversalOneForms k A) : f (a • ω) = a • f ω := by
+  simpa only [TauCeti.Algebra.TensorProduct.smul_moduleLeft, TensorProduct.Algebra.smul_def,
+    one_smul] using f.map_smul_moduleLeft a ω
 
-/-- Universal one-forms represent derivations into any bimodule over the forced unitization. -/
-theorem existsUnique_lift (D : BimoduleDerivation k (Unitization k A) M) :
-    ∃! f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M,
-      ∀ a, f ((derivation k A) a) = D a := by
-  exact ⟨lift k A D, lift_derivation k A D, fun f hf ↦ lift_unique k A D f hf⟩
+private theorem map_smul_right
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
+    (b : (Unitization k A)ᵐᵒᵖ) (ω : UniversalOneForms k A) : f (b • ω) = b • f ω := by
+  simpa only [TauCeti.Algebra.TensorProduct.smul_moduleRight, TensorProduct.Algebra.smul_def,
+    one_smul] using f.map_smul_moduleRight b ω
+
+/-- The derivation induced by a bimodule map; the inverse map of `lift`. -/
+private def liftSymmAux
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M) :
+    BimoduleDerivation k (Unitization k A) M where
+  toFun a := f ((derivation k A) a)
+  map_add' a b := by simp only [map_add]
+  map_smul' r a := by
+    rw [BimoduleDerivation.map_smul, RingHom.id_apply, ← algebraMap_smul (Unitization k A) r,
+      map_smul_left, algebraMap_smul]
+  map_one_eq_zero' := by simp
+  leibniz' a b := by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk]
+    rw [BimoduleDerivation.leibniz, map_add, map_smul_left, map_smul_right]
+
+private theorem liftSymmAux_apply
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
+    (a : Unitization k A) : liftSymmAux k A f a = f ((derivation k A) a) := (rfl)
+
+/-- Universal one-forms represent derivations into any bimodule over the forced unitization:
+bimodule derivations correspond to bimodule maps out of `UniversalOneForms k A`, a derivation
+`D` corresponding to the unique map sending `derivation k A a` to `D a`.  This is the
+noncommutative analogue of Mathlib's `KaehlerDifferential.linearMapEquivDerivation`. -/
+def lift : BimoduleDerivation k (Unitization k A) M ≃
+    (UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M) where
+  toFun := liftAux k A
+  invFun := liftSymmAux k A
+  left_inv D := BimoduleDerivation.ext fun a ↦ liftAux_derivation k A D a
+  right_inv f := by
+    refine LinearMap.ext fun ω ↦ ?_
+    rw [liftAux_apply]
+    conv_rhs => rw [← tensorLift_derivation_coe k A ω]
+    induction ω.val using TensorProduct.inductionOn with
+    | tmul x y => rw [tensorLift_tmul, tensorLift_tmul, map_smul_left, liftSymmAux_apply]
+    | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The induced bimodule map applies the tensor lift to the underlying tensor of a one-form. -/
+theorem lift_apply (D : BimoduleDerivation k (Unitization k A) M) (ω : UniversalOneForms k A) :
+    lift k A D ω = tensorLift k A D ω.val :=
+  liftAux_apply k A D ω
+
+/-- The induced bimodule map factors the derivation through the universal derivation. -/
+@[simp]
+theorem lift_derivation (D : BimoduleDerivation k (Unitization k A) M)
+    (a : Unitization k A) : lift k A D ((derivation k A) a) = D a :=
+  liftAux_derivation k A D a
+
+/-- The derivation corresponding to a bimodule map is its composite with the universal
+derivation. -/
+@[simp]
+theorem lift_symm_apply
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
+    (a : Unitization k A) : (lift k A).symm f a = f ((derivation k A) a) := (rfl)
 
 /-- Universal one-forms represent derivations of the original nonunital algebra into a bimodule
 over its forced unitization. -/
@@ -376,10 +413,10 @@ theorem existsUnique_lift_d (D : A →ₗ[k] M)
     ∃! f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M,
       ∀ a, f (d k A a) = D a := by
   let Dext := BimoduleDerivation.ofUnitization D hD
-  refine ⟨lift k A Dext, fun a ↦ ?_, fun f hf ↦ ?_⟩
+  refine ⟨lift k A Dext, fun a ↦ ?_, fun f hf ↦ (lift k A).symm_apply_eq.mp ?_⟩
   · rw [d_apply, lift_derivation, BimoduleDerivation.ofUnitization_inr]
-  · apply lift_unique k A Dext f
-    intro x
+  · ext x
+    rw [lift_symm_apply]
     induction x with
     | inl_add_inr r a =>
       rw [map_add, map_add, map_add, ← Unitization.algebraMap_eq_inl,

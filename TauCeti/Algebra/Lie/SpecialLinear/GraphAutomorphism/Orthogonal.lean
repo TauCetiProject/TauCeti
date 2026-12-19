@@ -284,7 +284,8 @@ split orthogonal Lie algebra in dimension `2 * k + 1`. -/
 noncomputable def typeASpecialLinearFixedOrthogonalEquiv :
     (typeASpecialLinearGraphAutomorphism (2 * k) A).toLieHom.fixedSubalgebra ≃ₗ⁅A⁆
       LieAlgebra.Orthogonal.typeB (Fin k) A :=
-  (typeASpecialLinearFixedSkewAdjointEquiv (2 * k) A).trans
+  (typeASpecialLinearFixedSkewAdjointEquiv (2 * k) A
+      (.inr (isUnit_of_invertible (2 : A)).mem_nonZeroDivisors)).trans
     (typeAGraphSkewAdjointOrthogonalEquiv k A)
 
 /-- The fixed-algebra comparison is the specified reindexing and diagonal conjugation. -/

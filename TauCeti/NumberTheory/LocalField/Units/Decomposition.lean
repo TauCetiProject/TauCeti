@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
@@ -38,6 +39,8 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
 
 * `TauCeti.ker_normalizedValuation` and `TauCeti.continuous_normalizedValuation`: the normalized
   valuation is a continuous homomorphism with kernel `U(K,0)`.
+* `TauCeti.isLocallyConstant_normalizedAbsoluteValue_units`: consequently, the normalized
+  absolute value is locally constant on `Kˣ`.
 * `TauCeti.normalizedValuation_comp_zpowersHom`: a uniformizer splits the normalized valuation.
 * `TauCeti.instSigmaCompactSpaceUnits`: `Kˣ` is σ-compact.
 * `TauCeti.existsUnique_eq_zpow_mul`: every `x : Kˣ` is uniquely `ϖ ^ n * u` with `u ∈ U(K,0)`.
@@ -50,6 +53,7 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
   `U(K,i)`, and its index in `Kˣ` is `[U(K,0) : U(K,i)]`.
 * `TauCeti.rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd_apply_fst`:
   the root-of-unity component of `u ∈ U(K,0)` has the same residue class as `u`.
+* `TauCeti.unitFiltrationZeroEquivProd_apply_inclusion`: a principal unit splits as `(1, u)`.
 * `Valuation.coe_unitPart_eq_unitsEquivIntProd_snd`: the uniformizer splitting's unit component
   agrees with the unit part of any integer-valued valuation with the same normalized order.
 
@@ -92,6 +96,16 @@ theorem continuous_normalizedValuation : Continuous (normalizedValuation K) :=
     mem_of_superset (unitFiltration_mem_nhds_one 0) fun x hx ↦
       (((ker_normalizedValuation K).ge hx : x ∈ (normalizedValuation K).ker).trans
         (normalizedValuation K).map_one.symm).symm
+
+/-- The normalized absolute value `x ↦ |x|` is locally constant on `Kˣ`: it is a function of the
+continuous normalized valuation, which takes values in the discrete group `ℤ`. -/
+theorem isLocallyConstant_normalizedAbsoluteValue_units :
+    IsLocallyConstant fun x : Kˣ ↦ normalizedAbsoluteValue K (x : K) := by
+  have hv : IsLocallyConstant (normalizedValuation K) :=
+    (IsLocallyConstant.iff_continuous (normalizedValuation K : Kˣ → Multiplicative ℤ)).2
+      (continuous_normalizedValuation K)
+  simpa only [Function.comp_def, normalizedAbsoluteValue_coe] using
+    hv.comp fun n : Multiplicative ℤ ↦ (Nat.card 𝓀[K] : ℚ≥0) ^ (-n.toAdd)
 
 /-- The normalized valuation vanishes on `U(K,0)`. -/
 @[simp]
@@ -442,6 +456,17 @@ theorem coe_unitFiltrationZeroEquivProd_symm_apply
     (p : rootsOfUnity (Nat.card 𝓀[K] - 1) K × unitFiltration K 1) :
     ((unitFiltrationZeroEquivProd K).symm p : Kˣ) = p.1 * p.2 :=
   (rfl)
+
+/-- In the Teichmüller splitting, a principal unit has trivial root-of-unity component. -/
+@[simp]
+theorem unitFiltrationZeroEquivProd_apply_inclusion (u : unitFiltration K 1) :
+    unitFiltrationZeroEquivProd K (Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1)) u) =
+      (1, u) := by
+  have h : (unitFiltrationZeroEquivProd K).symm (1, u) =
+      Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1)) u := by
+    apply Subtype.ext
+    simp
+  rw [← h, ContinuousMulEquiv.apply_symm_apply]
 
 end Teichmuller
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
+public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import TauCeti.CategoryTheory.Sites.Over.Basic
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Basic
 
 /-!
 # The multiplicative group as a sheaf of groups on a big site
@@ -56,6 +56,12 @@ variable {S} {hJ : J ≤ fpqcTopology}
 noncomputable def GmGrpObjEquiv (T : Over S) : Γ(T.left, ⊤)ˣ ≃* (GmGrp S J hJ).obj.obj (op T) :=
   (MulEquiv.multiplicativeAdditive _).symm.trans
     (abelianSheafToGrpSheafObjEquiv ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T))
+
+/-- The global unit represents the corresponding section of the underlying group sheaf. -/
+theorem GmGrpObjEquiv_apply (T : Over S) (r : Γ(T.left, ⊤)ˣ) :
+    GmGrpObjEquiv (hJ := hJ) T r =
+      abelianSheafToGrpSheafObjEquiv ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T)
+        (.ofAdd (.ofMul r)) := (rfl)
 
 /-- The restriction maps of `𝔾_m` are the maps of units induced by pullback of functions. -/
 @[simp]

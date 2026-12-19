@@ -44,10 +44,7 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
 
 /-- In a braided monoidal category, the maps `B ⟶ (A ⟶[C] X)` correspond to the maps
 `A ⟶ (B ⟶[C] X)`, for closed objects `A` and `B`: both are curried forms of maps `A ⊗ B ⟶ X`, up
-to the braiding.
-
-This packages the transposition `curry ((β_ _ _).hom ≫ uncurry _)` used inline earlier in the
-proof of `SSet.Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt`. -/
+to the braiding. -/
 noncomputable def ihomSwapEquiv (A B X : C) [Closed A] [Closed B] :
     (B ⟶ (ihom A).obj X) ≃ (A ⟶ (ihom B).obj X) :=
   ((ihom.adjunction A).homEquiv B X).symm.trans <|
@@ -94,6 +91,13 @@ lemma ihomSwapEquiv_symm (A B X : C) [Closed A] [Closed B] :
   ext g
   rw [ihomSwapEquiv_symm_apply, ihomSwapEquiv_apply,
     ← SymmetricCategory.braiding_swap_eq_inv_braiding]
+
+/-- A lift after swapping the source and exponent gives a lift before swapping. -/
+lemma comp_ihomSwapEquiv_eq_of_comp_pre {A A' B X : C} [Closed A] [Closed A'] [Closed B]
+    (f : A' ⟶ A) {l : B ⟶ (ihom A).obj X} {g : A' ⟶ (ihom B).obj X}
+    (hl : l ≫ (pre f).app X = ihomSwapEquiv _ _ _ g) :
+    f ≫ ihomSwapEquiv _ _ _ l = g := by
+  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
 
 end Symmetric
 

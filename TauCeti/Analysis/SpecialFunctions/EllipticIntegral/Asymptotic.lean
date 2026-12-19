@@ -10,8 +10,10 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!
 # The complete elliptic integrals near modulus one
@@ -87,25 +89,15 @@ private theorem tendsto_integral_one_sub_mul_sin_mul_legendreF_integrand :
       (𝓝[<] 1) (𝓝 (log 2)) := by
   have hmem : Ioo (0 : ℝ) 1 ∈ 𝓝[<] 1 := Ioo_mem_nhdsLT one_pos
   have hpi : (0 : ℝ) ≤ π / 2 := by positivity
-  -- on `Ι 0 (π / 2)` we have `0 ≤ sin θ ≤ 1` and `0 ≤ cos θ`
-  have hsin : ∀ θ ∈ Ι (0 : ℝ) (π / 2), 0 ≤ sin θ ∧ sin θ ≤ 1 ∧ 0 ≤ cos θ := by
+  -- on `Ι 0 (π / 2)` we have `0 ≤ sin θ` and `0 ≤ cos θ`
+  have hsin : ∀ θ ∈ Ι (0 : ℝ) (π / 2), 0 ≤ sin θ ∧ 0 ≤ cos θ := by
     intro θ hθ
     rw [uIoc_of_le hpi] at hθ
-    exact ⟨sin_nonneg_of_nonneg_of_le_pi hθ.1.le (by linarith [hθ.2, pi_pos]), sin_le_one θ,
+    exact ⟨sin_nonneg_of_nonneg_of_le_pi hθ.1.le (by linarith [hθ.2, pi_pos]),
       cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2⟩⟩
-  -- the limiting integrand `cos θ / (1 + sin θ)` has antiderivative `log (1 + sin θ)`
-  have hlog2 : ∫ θ in (0 : ℝ)..π / 2, cos θ / (1 + sin θ) = log 2 := by
-    have hpos : ∀ θ ∈ uIcc 0 (π / 2), 0 < 1 + sin θ := fun θ hθ ↦ by
-      rw [uIcc_of_le hpi] at hθ
-      linarith [sin_nonneg_of_nonneg_of_le_pi hθ.1 (by linarith [hθ.2, pi_pos])]
-    rw [integral_eq_sub_of_hasDerivAt (f := fun θ ↦ log (1 + sin θ))
-      (f' := fun θ ↦ cos θ / (1 + sin θ))
-      (fun θ hθ ↦ by simpa using ((hasDerivAt_sin θ).const_add 1).log (hpos θ hθ).ne')
-      (ContinuousOn.intervalIntegrable (continuous_cos.continuousOn.div
-        (continuous_const.add continuous_sin).continuousOn fun θ hθ ↦ (hpos θ hθ).ne'))]
-    norm_num
-  -- dominated convergence, with the integrand `√(1 - k sin θ) / √(1 + k sin θ)` bounded by `1`
-  rw [← hlog2]
+  -- dominated convergence, with the integrand `√(1 - k sin θ) / √(1 + k sin θ)` bounded by `1`,
+  -- towards `cos θ / (1 + sin θ)`
+  rw [← integral_cos_div_one_add_sin]
   refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1) ?_ ?_
     intervalIntegrable_const ?_
   · filter_upwards [hmem] with k hk
@@ -114,27 +106,17 @@ private theorem tendsto_integral_one_sub_mul_sin_mul_legendreF_integrand :
       (continuous_legendreF_integrand hk2)).aestronglyMeasurable
   · filter_upwards [hmem] with k hk
     refine ae_of_all _ fun θ hθ ↦ ?_
-    obtain ⟨hs0, -, -⟩ := hsin θ hθ
+    obtain ⟨hs0, -⟩ := hsin θ hθ
     have hks0 : 0 ≤ k * sin θ := mul_nonneg hk.1.le hs0
     rw [← mul_pow, one_sub_mul_one_sub_sq_rpow_neg_one_div_two, norm_of_nonneg (by positivity),
       div_le_one (sqrt_pos.2 (by linarith))]
     exact sqrt_le_sqrt (by linarith)
   · refine ae_of_all _ fun θ hθ ↦ ?_
-    obtain ⟨hs0, hs1, hc0⟩ := hsin θ hθ
-    -- the limit `√(1 - sin θ) / √(1 + sin θ)` is `cos θ / (1 + sin θ)`
-    have hlim : √(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ) := by
-      have hc : cos θ = √(1 - sin θ) * √(1 + sin θ) := by
-        rw [← sqrt_mul (by linarith), show (1 - sin θ) * (1 + sin θ) = cos θ ^ 2 by
-          nlinarith [sin_sq_add_cos_sq θ], sqrt_sq hc0]
-      have := sq_sqrt (show (0 : ℝ) ≤ 1 + sin θ by linarith)
-      have := sqrt_pos.2 (show (0 : ℝ) < 1 + sin θ by linarith)
-      rw [hc]
-      field_simp
-      nlinarith
+    obtain ⟨hs0, hc0⟩ := hsin θ hθ
     have hcont : ContinuousAt (fun k : ℝ ↦ √(1 - k * sin θ) / √(1 + k * sin θ)) 1 :=
       ContinuousAt.div (by fun_prop) (by fun_prop) (sqrt_pos.2 (by linarith)).ne'
     have h := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Iio 1))
-    simp only [one_mul, hlim] at h
+    simp only [one_mul, sqrt_one_sub_sin_div_sqrt_one_add_sin hc0] at h
     refine h.congr' ?_
     filter_upwards with k
     rw [← mul_pow, one_sub_mul_one_sub_sq_rpow_neg_one_div_two]

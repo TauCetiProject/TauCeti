@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Real.Sqrt
 
@@ -29,6 +31,7 @@ completion of smooth functions, with no larger energy than `u`.
 * `TauCeti.contDiff_smoothAbs`: its smoothness for `η ≠ 0`.
 * `TauCeti.hasDerivAt_smoothAbs`, `TauCeti.deriv_smoothAbs`: its derivative wherever
   `t ^ 2 + η ^ 2 ≠ 0`, and the unconditional `deriv` formula.
+* `TauCeti.deriv_deriv_smoothAbs_nonneg`: its second derivative is nonnegative.
 * `TauCeti.abs_deriv_smoothAbs_le_one`, `TauCeti.lipschitzWith_smoothAbs`: derivative and
   Lipschitz bounds by `1`.
 * `TauCeti.abs_smoothAbs_sub_abs_le`: `smoothAbs η` is within `η` of the absolute value for `η ≥ 0`.
@@ -81,6 +84,34 @@ theorem deriv_smoothAbs (η t : ℝ) :
     rw [h0, zero_div]
     exact deriv_abs_zero
   · exact (hasDerivAt_smoothAbs η t h).deriv
+
+/-- The second derivative of `smoothAbs η` is nonnegative for every `η`. At `t = η = 0`, where
+`deriv (smoothAbs 0)` is the sign function, this is the nonnegative derivative of a monotone
+function. -/
+theorem deriv_deriv_smoothAbs_nonneg (η t : ℝ) : 0 ≤ deriv (deriv (smoothAbs η)) t := by
+  rcases eq_or_ne (t ^ 2 + η ^ 2) 0 with h | h
+  · obtain rfl : η = 0 := pow_eq_zero_iff two_ne_zero |>.1 <| le_antisymm
+      (by nlinarith [sq_nonneg t]) (sq_nonneg η)
+    refine Monotone.deriv_nonneg fun a b hab ↦ ?_
+    simp only [deriv_smoothAbs, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero,
+      Real.sqrt_sq_eq_abs]
+    rcases lt_or_ge a 0 with ha | ha
+    · rw [abs_of_neg ha, div_neg, div_self ha.ne]
+      exact neg_le_of_abs_le (by rw [abs_div, abs_abs]; exact div_self_le_one _)
+    · rw [abs_of_nonneg ha, abs_of_nonneg (ha.trans hab)]
+      rcases ha.eq_or_lt with rfl | ha
+      · rw [zero_div]
+        exact div_nonneg hab hab
+      · rw [div_self ha.ne', div_self (ha.trans_le hab).ne']
+  · rw [funext (deriv_smoothAbs η)]
+    have hpos : 0 < √(t ^ 2 + η ^ 2) := Real.sqrt_pos.2 (lt_of_le_of_ne (by positivity) h.symm)
+    have hd : HasDerivAt (fun x : ℝ ↦ x / √(x ^ 2 + η ^ 2)) _ t :=
+      (hasDerivAt_id t).div (Real.hasDerivAt_sqrt_sq_add (p := η ^ 2) t h) hpos.ne'
+    rw [hd.deriv]
+    refine div_nonneg (sub_nonneg.2 ?_) (sq_nonneg _)
+    simp only [id, one_mul]
+    rw [mul_comm t (t / _), div_mul_eq_mul_div, div_le_iff₀ hpos]
+    nlinarith [Real.sq_sqrt (by positivity : 0 ≤ t ^ 2 + η ^ 2)]
 
 /-- For every parameter, `smoothAbs η` is continuous, including at parameter zero. -/
 @[fun_prop]

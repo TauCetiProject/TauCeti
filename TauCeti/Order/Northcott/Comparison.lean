@@ -13,12 +13,16 @@ public import Mathlib.Order.Northcott
 
 A function `h : α → β` is Northcott (Mathlib's `Northcott`) when each sublevel set
 `{a | h a ≤ b}` is finite. This file records how the property moves between two functions that
-are compared up to an additive constant.
+are compared up to an additive constant, and that it is preserved by pointwise minima.
 
 * `Northcott.of_le_add`: if `h ≤ g + C` and `h` is Northcott, then so is `g`, because each
   sublevel set of `g` lies in a sublevel set of `h`.
 * `northcott_iff_of_abs_sub_le`: two functions at uniformly bounded distance are Northcott
   together.
+* `northcott_iff_finite_setOf_lt`: into a linear order without maximum, Northcott functions are
+  equally characterized by finiteness of the strict sublevel sets `{a | h a < b}`.
+* `Northcott.inf`: the pointwise minimum of two Northcott functions into a linear order is
+  Northcott.
 
 Heights attached to the same object are typically only defined up to a bounded function, and these
 lemmas are what make finiteness of bounded-height sets independent of that choice.
@@ -43,9 +47,21 @@ theorem of_le_add [Preorder β] [Add β] [AddRightMono β] {h g : α → β} [No
   finite_le b := (finite_le (h := h) (b + C)).subset fun a (ha : g a ≤ b) ↦
     (hle a).trans (add_le_add_left ha C)
 
+/-- The pointwise minimum of two Northcott functions into a linear order is Northcott: its
+sublevel set at `b` is the union of the sublevel sets of `h` and `g` at `b`. -/
+theorem inf [LinearOrder β] (h g : α → β) [Northcott h] [Northcott g] : Northcott (h ⊓ g) where
+  finite_le b := ((finite_le (h := h) b).union (finite_le (h := g) b)).subset fun _ ha ↦
+    inf_le_iff.1 ha
+
 end Northcott
 
 namespace TauCeti
+
+/-- Into a linear order without maximum, a function is Northcott exactly when its strict sublevel
+sets `{a | h a < b}` are finite. This is `northcott_iff_tendsto` with the limit unfolded. -/
+theorem northcott_iff_finite_setOf_lt [LinearOrder β] [NoMaxOrder β] (h : α → β) :
+    Northcott h ↔ ∀ b, {a | h a < b}.Finite := by
+  simp_rw [northcott_iff_tendsto, Filter.tendsto_atTop, Filter.eventually_cofinite, not_le]
 
 /-- **Functions at bounded distance are Northcott together.** If `|h a - g a| ≤ C` for every
 `a`, then `h` is Northcott exactly when `g` is. -/

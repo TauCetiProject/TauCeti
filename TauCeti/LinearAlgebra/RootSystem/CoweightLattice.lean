@@ -316,6 +316,13 @@ def coweightLattice : Submodule ℤ N where
 theorem mem_coweightLattice {x : N} : x ∈ P.coweightLattice ↔ ∀ i, ∃ z : ℤ, P.root' i x = z :=
   Iff.rfl
 
+variable (P : RootPairing ι ℤ M N) in
+/-- Every cocharacter takes integer values on the roots: the coweight lattice of a root datum is
+its cocharacter lattice. -/
+@[simp]
+theorem coweightLattice_eq_top : P.coweightLattice = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ P.mem_coweightLattice.mpr fun i ↦ ⟨P.root' i x, by simp⟩
+
 /-- A coroot lies in the coweight lattice of a crystallographic pairing. -/
 theorem coroot_mem_coweightLattice [P.IsCrystallographic] (i : ι) :
     P.coroot i ∈ P.coweightLattice := fun j ↦

@@ -16,10 +16,20 @@ basis. It is unchanged when the orientation and the basis are transported along 
 equivalence (`Orientation.signBasis_map`). Empty index types are included, so both
 zero-dimensional orientations retain their sign. Two orientations are equal exactly when they
 agree on whether they are the orientation of a fixed basis
-(`Module.Basis.eq_iff_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
-opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), and two one-vector bases
-define the same orientation exactly when their vectors lie on the same ray
-(`Module.Basis.orientation_eq_iff_sameRay`).
+(`Module.Basis.eq_iff_eq_orientation_iff`), and opposite when they disagree on it
+(`Module.Basis.eq_neg_of_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
+opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), so a nonzero vector or its
+opposite is positive for any orientation (`TauCeti.exists_basis_orientation_eq_or_neg`), and two
+one-vector bases define the same orientation exactly when their vectors lie on the same ray
+(`Module.Basis.orientation_eq_iff_sameRay`). If a module has a basis indexed by a nonempty type,
+every orientation is that of one of its bases (`Orientation.exists_basis_orientation_eq`). Over
+`ℤ`, bases with the same orientation have the same determinant form
+(`Module.Basis.det_eq_of_orientation_eq`), the change of basis being a positive unit. A basis
+`(t)` of the line `R` itself gives `u` times the standard orientation exactly when `u t > 0`
+(`Module.Basis.orientation_eq_units_smul_singleton_iff`). Moving the vector at position `i` of a
+basis indexed by `Fin (n + 1)` to the front, or the first vector to position `i`, multiplies its
+orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
+`Module.Basis.orientation_reindex_cycleRange_symm`).
 -/
 
 public section
@@ -38,6 +48,16 @@ theorem orientation_eq_neg_iff_det_neg (b c : Basis ι R E) :
     not_lt, le_iff_lt_or_eq]
   simp only [(b.isUnit_det c).ne_zero, or_false]
 
+/-- Two bases of a `ℤ`-module with the same orientation have the same determinant form: the change
+of basis has positive unit determinant, which is `1` in `ℤ`. -/
+theorem det_eq_of_orientation_eq {N : Type*} [AddCommGroup N] [Module ℤ N] {b c : Basis ι ℤ N}
+    (h : b.orientation = c.orientation) : c.det = b.det := by
+  refine det_eq_det_of_det_eq_one ?_
+  rcases Int.isUnit_iff.1 (b.isUnit_det c) with h1 | h1
+  · exact h1
+  · have := (b.orientation_eq_iff_det_pos c).1 h
+    omega
+
 /-- Two orientations are equal exactly when they agree on whether they are the orientation of a
 fixed basis `e`, since every orientation is that of `e` or its opposite. -/
 theorem eq_iff_eq_orientation_iff (e : Basis ι R E) (x y : Orientation R E ι) :
@@ -48,6 +68,14 @@ theorem eq_iff_eq_orientation_iff (e : Basis ι R E) (x y : Orientation R E ι) 
   · rcases e.orientation_eq_or_eq_neg y with hy | hy
     · exact absurd (h.2 hy) (hx ▸ (Module.Ray.ne_neg_self _).symm)
     · rw [hx, hy]
+
+/-- Two orientations are opposite when one is the orientation of a fixed basis `e` exactly when a
+proposition `p` holds, and the other exactly when `p` fails. -/
+theorem eq_neg_of_eq_orientation_iff (e : Basis ι R E) {x y : Orientation R E ι} {p : Prop}
+    (hx : x = e.orientation ↔ p) (hy : y = e.orientation ↔ ¬p) : x = -y := by
+  rcases e.orientation_eq_or_eq_neg x with h | h
+  · rw [h, (e.orientation_ne_iff_eq_neg y).1 fun h' ↦ hy.1 h' (hx.1 h), neg_neg e.orientation]
+  · rw [h, hy.2 fun hp ↦ Module.Ray.ne_neg_self e.orientation (h ▸ hx.2 hp).symm]
 
 section Unique
 
@@ -63,6 +91,22 @@ theorem orientation_eq_iff_sameRay (b b' : Basis ι R E) :
 
 end Unique
 
+/-- Moving the vector at position `i` of a basis to the front multiplies its orientation by
+`(-1) ^ i`. -/
+theorem orientation_reindex_cycleRange {n : ℕ} (B : Basis (Fin (n + 1)) R E) (i : Fin (n + 1)) :
+    (B.reindex i.cycleRange).orientation = (-1 : Rˣ) ^ (i : ℕ) • B.orientation := by
+  rw [Basis.orientation_reindex, Orientation.reindex_perm, Fin.sign_cycleRange]
+  simp
+
+/-- Moving the first vector of a basis to position `i` multiplies its orientation by
+`(-1) ^ i`. -/
+theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) R E)
+    (i : Fin (n + 1)) :
+    (B.reindex i.cycleRange.symm).orientation = (-1 : Rˣ) ^ (i : ℕ) • B.orientation := by
+  rw [Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
+    Fin.sign_cycleRange]
+  simp
+
 end Module.Basis
 
 namespace Orientation
@@ -76,6 +120,12 @@ variable {R E ι : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 def signBasis (o : Orientation R E ι) (b : Module.Basis ι R E) : ℤˣ := by
   classical
   exact if o = b.orientation then 1 else -1
+
+/-- If a module has a basis indexed by a nonempty type `ι`, then every orientation is the
+orientation of one of its bases, obtained by `Module.Basis.adjustToOrientation`. -/
+theorem exists_basis_orientation_eq [Nonempty ι] (o : Orientation R E ι)
+    (h : Nonempty (Module.Basis ι R E)) : ∃ e : Module.Basis ι R E, e.orientation = o :=
+  ⟨h.some.adjustToOrientation o, h.some.orientation_adjustToOrientation o⟩
 
 /-- A basis giving the chosen orientation has positive relative sign. -/
 @[simp]
@@ -111,6 +161,12 @@ theorem signBasis_cast_mul_self (o : Orientation R E ι) (b : Module.Basis ι R 
     (signBasis o b : R) * signBasis o b = 1 := by
   exact_mod_cast Int.isUnit_mul_self (signBasis o b).isUnit
 
+/-- The relative sign depends on the basis only through its orientation. -/
+theorem signBasis_eq_of_orientation_eq (o : Orientation R E ι) (b b' : Module.Basis ι R E)
+    (h : b'.orientation = b.orientation) : signBasis o b' = signBasis o b := by
+  simp only [signBasis]
+  rw [h]
+
 /-- Reversing the basis orientation reverses its relative sign. -/
 theorem signBasis_eq_neg_of_orientation_eq_neg (o : Orientation R E ι)
     (b b' : Module.Basis ι R E) (h : b'.orientation = -b.orientation) :
@@ -141,8 +197,8 @@ theorem signBasis_mul_det_mul_pos (o : Orientation R E ι)
       mul_neg, mul_right_comm (signBasis o b : R) (b.det b') _, hsign, one_mul]
     exact neg_pos.mpr hneg
   · have h : b.orientation = b'.orientation := (b.orientation_eq_iff_det_pos b').mpr hpos
-    have hs : signBasis o b' = signBasis o b := by simp only [signBasis]; rw [h]
-    rw [hs, mul_right_comm (signBasis o b : R) (b.det b') _, hsign, one_mul]
+    rw [signBasis_eq_of_orientation_eq o b b' h.symm,
+      mul_right_comm (signBasis o b : R) (b.det b') _, hsign, one_mul]
     exact hpos
 
 /-- A top-degree alternating form evaluated on a basis and weighted by that basis's sign relative
@@ -233,6 +289,20 @@ theorem TauCeti.orientation_basisSingleton_neg {R V ι : Type*} [Field R] [Linea
   rw [Module.Basis.unitsSMul_apply, Unique.eq_default i, Function.update_self]
   simp [FiniteDimensional.basisSingleton_apply]
 
+/-- In a line, a nonzero vector `w` or its opposite is the vector of a one-vector basis of any
+given orientation. -/
+theorem TauCeti.exists_basis_orientation_eq_or_neg {R V ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup V] [Module R V] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (hV : Module.finrank R V = 1) (o : Orientation R V ι) {w : V} (hw : w ≠ 0) :
+    (∃ β : Module.Basis ι R V, β default = w ∧ β.orientation = o) ∨
+      ∃ β : Module.Basis ι R V, β default = -w ∧ β.orientation = o := by
+  let β := FiniteDimensional.basisSingleton ι hV w hw
+  rcases β.orientation_eq_or_eq_neg o with h | h
+  · exact .inl ⟨β, FiniteDimensional.basisSingleton_apply .., h.symm⟩
+  · refine .inr ⟨FiniteDimensional.basisSingleton ι hV (-w) (neg_ne_zero.2 hw),
+      FiniteDimensional.basisSingleton_apply .., ?_⟩
+    rw [orientation_basisSingleton_neg, h]
+
 /-- In a line, the basis `(c • v)` for a positive scalar `c` gives the same orientation as the
 basis `(v)`. -/
 @[simp]
@@ -249,3 +319,20 @@ theorem TauCeti.orientation_basisSingleton_smul_of_pos {R V ι : Type*} [Field R
       simp only [FiniteDimensional.basisSingleton_apply, Module.Basis.isUnitSMul_apply]
   rw [hβ, Module.Basis.isUnitSMul, Module.Basis.orientation_unitsSMul, Fintype.prod_unique]
   exact Module.Ray.units_smul_of_pos _ (by simpa using hc) _
+
+/-- **Orientations of the line `R`.** A basis `(t)` of `R` gives `u` times the orientation of the
+standard basis `(1)` exactly when `u t > 0`. -/
+theorem Module.Basis.orientation_eq_units_smul_singleton_iff {R ι : Type*} [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R R) (u : Rˣ) :
+    b.orientation = u • (Module.Basis.singleton ι R).orientation ↔
+      0 < (u : R) * b default := by
+  -- The basis `(t)` is the standard basis `(1)` rescaled by the unit `t`.
+  have ht : b default ≠ 0 := b.ne_zero default
+  have hb : b = (Module.Basis.singleton ι R).unitsSMul fun _ ↦ Units.mk0 _ ht :=
+    Module.Basis.eq_of_apply_eq fun i ↦ by
+      simp [Unique.eq_default i, Module.Basis.unitsSMul_apply, Module.Basis.singleton_apply]
+  -- So its orientation is `t⁻¹` times the standard one, which is `u` times it iff `u t > 0`.
+  conv_lhs => rw [hb, Module.Basis.orientation_unitsSMul, Fintype.prod_unique, inv_smul_eq_iff,
+    smul_smul, eq_comm, units_smul_eq_self_iff]
+  simp [mul_comm]

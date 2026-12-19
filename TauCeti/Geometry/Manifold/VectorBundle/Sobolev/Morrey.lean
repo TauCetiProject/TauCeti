@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.AEEq
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Exponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Sobolev.Local.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -171,6 +172,12 @@ def HasContinuousRepresentatives (A : FiniteBundleAtlas E M F V) (μ : Measure E
     [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ) : Prop :=
   ∀ w : SobolevSection A μ p k, ∃ s : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
     ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+
+theorem hasContinuousRepresentatives_iff : HasContinuousRepresentatives A μ p k ↔
+    ∀ w : SobolevSection A μ p k, ∃ s : ∀ x, V x,
+      Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
+        ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s :=
+  Iff.rfl
 
 /-- The continuous representative of an element of `W^{k,p}(V)`: a continuous section whose chart
 expressions agree almost everywhere with the chart data, whenever there is one. It is then unique
@@ -371,11 +378,11 @@ private def coordRestrictₗ (h : HasContinuousRepresentatives A μ p k) (i : Fi
     ((A.continuousOn_coord (continuous_toSection h w) i).mono hLi).domRestrict⟩
   map_add' w v := by
     ext y
-    simp only [toSection_add h, ContinuousMap.add_apply, ContinuousMap.coe_mk]
+    simp only [toSection_add h, add_apply, ContinuousMap.coe_mk]
     exact A.coord_add i _ _ (hLi y.property)
   map_smul' c w := by
     ext y
-    simp only [toSection_smul h, ContinuousMap.smul_apply, ContinuousMap.coe_mk]
+    simp only [toSection_smul h, smul_apply, ContinuousMap.coe_mk]
     exact A.coord_smul i _ _ (hLi y.property)
 
 private theorem coordRestrictₗ_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)

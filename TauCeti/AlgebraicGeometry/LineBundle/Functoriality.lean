@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
@@ -12,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Functorial pullback of line bundles
@@ -31,9 +33,12 @@ comparison `δ` is the field `Functor.OplaxMonoidal.δ` of Mathlib's oplax monoi
 Tau Ceti's oplax monoidal structure `Scheme.Modules.pullbackOplaxMonoidal` on module pullback; it
 is invertible for arbitrary module sheaves (`Scheme.Modules.isIso_pullback_δ`). So pullback is a
 homomorphism of Picard groups (`LineBundleClass.pullbackHom`), as needed for the Picard functor
-`T ↦ Pic(X_T)`, and an isomorphism of schemes induces an equivalence of categories of line bundles
-(`InvertibleSheaf.pullbackEquiv`) and a group isomorphism of Picard groups
-(`LineBundleClass.pullbackEquiv`).
+`T ↦ Pic(X_T)`, a `ℤ`-linear map on the additively written Picard groups
+(`AlgebraicGeometry.Scheme.Hom.picardPullbackLinearMap`), and an isomorphism of schemes induces
+an equivalence of categories of line bundles (`InvertibleSheaf.pullbackEquiv`) and a group
+isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`). A class that is trivial on every
+residue fibre of a morphism is trivial on every field-valued fibre
+(`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`).
 
 The identity and composition comparisons are restrictions of Mathlib's
 `Scheme.Modules.pullbackId` and `Scheme.Modules.pullbackComp`. The tensor comparison is natural
@@ -55,6 +60,13 @@ pullback (`InvertibleSheaf.pullback_δ_hom`, `InvertibleSheaf.pullback_η_hom` a
 The identity and composition comparisons `pullbackId` and `pullbackComp` are monoidal natural
 isomorphisms (`InvertibleSheaf.isMonoidal_pullbackId_hom` and
 `InvertibleSheaf.isMonoidal_pullbackComp_hom`).
+
+These comparisons are coherent (`InvertibleSheaf.pullbackComp_assoc`,
+`InvertibleSheaf.pullbackComp_comp_id` and `InvertibleSheaf.pullbackComp_id_comp`, from the
+coherence of module pullback). `InvertibleSheaf.pullbackCompIsoOfEq` is the composition comparison
+along a commutative triangle `f ≫ g = h`, for which coherence needs no transport along equalities of
+morphisms. The comparison `InvertibleSheaf.pullbackTrivialIso : f^* 𝒪_Y ≅ 𝒪_X` is compatible with
+identities and composites.
 -/
 
 public section
@@ -73,7 +85,7 @@ noncomputable section
 
 namespace InvertibleSheaf
 
-variable {X Y Z : Scheme.{u}}
+variable {W X Y Z : Scheme.{u}}
 
 /-- Pullback of a line bundle along the identity morphism is naturally isomorphic to the
 original line bundle. -/
@@ -136,25 +148,141 @@ def pullbackComp (f : X ⟶ Y) (g : Y ⟶ Z) :
     rw [h]
     simp only [Category.assoc])
 
-/-- On underlying modules, the composition comparison is Mathlib's pullback composition
-comparison. -/
+/-- The composition comparison on underlying modules is Mathlib's module pullback comparison. -/
 @[simp]
-theorem pullbackComp_hom_app_hom (f : X ⟶ Y) (g : Y ⟶ Z) (L : InvertibleSheaf Z) :
-    ((pullbackComp f g).hom.app L).hom =
-      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
-        (Scheme.Modules.pullbackComp f g).hom.app L.obj ≫
-        eqToHom (pullback_obj_obj (f ≫ g) L).symm := by
+theorem pullbackComp_hom_app_hom (f : X ⟶ Y) (g : Y ⟶ Z)
+    (L : InvertibleSheaf Z) :
+    ((pullbackComp f g).hom.app L).hom = (Scheme.Modules.pullbackComp f g).hom.app L.obj := by
   simp only [pullbackComp, NatIso.ofComponents_hom_app, ObjectProperty.isoMk_hom,
     Iso.trans_hom, eqToIso.hom, ObjectProperty.homMk_hom, Iso.app_hom]
+  let k := (Scheme.Modules.pullbackComp f g).hom.app L.obj
+  -- Full-subcategory pullback retains the ambient objects, so both transports are identities.
+  change 𝟙 _ ≫ k ≫ 𝟙 _ = k
+  simp
 
 /-- The inverse composition comparison on underlying modules is Mathlib's inverse comparison. -/
 @[simp]
-theorem pullbackComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z) (L : InvertibleSheaf Z) :
-    ((pullbackComp f g).inv.app L).hom =
-      eqToHom (pullback_obj_obj (f ≫ g) L) ≫ (Scheme.Modules.pullbackComp f g).inv.app L.obj ≫
-        eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+theorem pullbackComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z)
+    (L : InvertibleSheaf Z) :
+    ((pullbackComp f g).inv.app L).hom = (Scheme.Modules.pullbackComp f g).inv.app L.obj := by
   simp only [pullbackComp, NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv,
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv, Category.assoc]
+  let k := (Scheme.Modules.pullbackComp f g).inv.app L.obj
+  -- Full-subcategory pullback retains the ambient objects, so both transports are identities.
+  change 𝟙 _ ≫ k ≫ 𝟙 _ = k
+  simp
+
+-- Expose `pullback_obj_obj` so the three underlying module pullbacks associate without transports.
+attribute [local implicit_reducible] pullback in
+/-- Pullback of line bundles is associative: the two ways of comparing the pullback along a
+triple composite with the successive pullbacks agree, up to the equality `f ≫ g ≫ h = (f ≫ g) ≫ h`.
+On underlying modules this is Mathlib's `Scheme.Modules.pseudofunctor_associativity`. -/
+@[reassoc]
+theorem pullbackComp_assoc (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z) (L : InvertibleSheaf Z) :
+    (pullbackComp f (g ≫ h)).inv.app L ≫ (pullback f).map ((pullbackComp g h).inv.app L) ≫
+      (pullbackComp f g).hom.app ((pullback h).obj L) ≫ (pullbackComp (f ≫ g) h).hom.app L =
+    eqToHom (by simp) := by
+  apply ObjectProperty.hom_ext
+  have H := congrArg (fun t ↦ t.app L.obj) (Scheme.Modules.pseudofunctor_associativity f g h)
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.associator_hom_app,
+    Functor.whiskerLeft_app, Category.id_comp, eqToHom_app] at H
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackComp_hom_app_hom,
+    pullbackComp_inv_app_hom, pullback_map, ObjectProperty.eqToHom_hom]
+  simp only [Category.assoc, eqToHom_refl, Category.id_comp]
+  exact H
+
+-- Expose `pullback_obj_obj` to match the source of the module left unitality comparison.
+attribute [local implicit_reducible] pullback in
+/-- Pullback of line bundles along `f ≫ 𝟙 Y`: the composition comparison followed by the identity
+comparison of the inner pullback is the identity, up to the equality `f ≫ 𝟙 Y = f`. -/
+@[reassoc]
+theorem pullbackComp_comp_id (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    (pullbackComp f (𝟙 Y)).inv.app L ≫ (pullback f).map ((pullbackId Y).hom.app L) =
+      eqToHom (by simp) := by
+  apply ObjectProperty.hom_ext
+  have H := congrArg (fun t ↦ t.app L.obj) (Scheme.Modules.pseudofunctor_left_unitality f)
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
+    eqToHom_app] at H
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackComp_inv_app_hom,
+    pullback_map, pullbackId_hom_app_hom, ObjectProperty.eqToHom_hom]
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans H
+
+-- Expose `pullback_obj_obj` to match the source of the module right unitality comparison.
+attribute [local implicit_reducible] pullback in
+/-- Pullback of line bundles along `𝟙 X ≫ f`: the composition comparison followed by the identity
+comparison of the outer pullback is the identity, up to the equality `𝟙 X ≫ f = f`. -/
+@[reassoc]
+theorem pullbackComp_id_comp (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    (pullbackComp (𝟙 X) f).inv.app L ≫ (pullbackId X).hom.app ((pullback f).obj L) =
+      eqToHom (by simp) := by
+  apply ObjectProperty.hom_ext
+  have H := congrArg (fun t ↦ t.app L.obj) (Scheme.Modules.pseudofunctor_right_unitality f)
+  simp only [NatTrans.comp_app, Functor.rightUnitor_hom_app, Functor.whiskerLeft_app,
+    eqToHom_app] at H
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackComp_inv_app_hom,
+    pullbackId_hom_app_hom, ObjectProperty.eqToHom_hom]
+  simp only [eqToHom_refl, Category.id_comp]
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans H
+
+/-- The composition comparison of pullback of line bundles along a commutative triangle
+`f ≫ g = h`. -/
+def pullbackCompIsoOfEq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h) :
+    pullback g ⋙ pullback f ≅ pullback h :=
+  pullbackComp f g ≪≫ eqToIso (congrArg pullback w)
+
+/-- Defining formula of `pullbackCompIsoOfEq`. -/
+theorem pullbackCompIsoOfEq_def {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h) :
+    pullbackCompIsoOfEq w = pullbackComp f g ≪≫ eqToIso (congrArg pullback w) :=
+  (rfl)
+
+/-- The components of `pullbackCompIsoOfEq` are those of `pullbackComp`, followed by the transport
+along `f ≫ g = h`. -/
+@[simp]
+theorem pullbackCompIsoOfEq_hom_app {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (L : InvertibleSheaf Z) :
+    (pullbackCompIsoOfEq w).hom.app L =
+      (pullbackComp f g).hom.app L ≫ eqToHom (by rw [w]) := by
+  simp [pullbackCompIsoOfEq_def, eqToHom_app]
+
+/-- The inverse components of `pullbackCompIsoOfEq` are the transport along `f ≫ g = h`, followed
+by those of the inverse of `pullbackComp`. -/
+@[simp]
+theorem pullbackCompIsoOfEq_inv_app {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (L : InvertibleSheaf Z) :
+    (pullbackCompIsoOfEq w).inv.app L =
+      eqToHom (by rw [w]) ≫ (pullbackComp f g).inv.app L := by
+  simp [pullbackCompIsoOfEq_def, eqToHom_app]
+
+/-- For the triangle `f ≫ g = f ≫ g`, the comparison `pullbackCompIsoOfEq` is `pullbackComp`. -/
+@[simp]
+theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
+    pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
+  simp [pullbackCompIsoOfEq_def]
+
+/-- For the triangle `𝟙 X ≫ g = g`, the comparison `pullbackCompIsoOfEq` is the identity
+comparison `pullbackId`. -/
+@[simp]
+theorem pullbackCompIsoOfEq_id (g : X ⟶ Y) (L : InvertibleSheaf Y) :
+    (pullbackCompIsoOfEq (Category.id_comp g)).app L = (pullbackId X).app ((pullback g).obj L) := by
+  ext1
+  rw [← cancel_epi ((pullbackComp (𝟙 X) g).inv.app L), Iso.app_hom, Iso.app_hom,
+    pullbackComp_id_comp]
+  simp
+
+/-- The comparisons `pullbackCompIsoOfEq` of two adjacent commutative triangles compose: comparing
+`f^*g^*h^*L` with the pullback along the composite `l` in two steps through `k = g ≫ h` agrees with
+comparing in two steps through `f ≫ g`. -/
+theorem pullbackCompIsoOfEq_comp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {k : X ⟶ Z} {l : W ⟶ Z}
+    (w : g ≫ h = k) (w' : f ≫ k = l) (L : InvertibleSheaf Z) :
+    (pullback f).mapIso ((pullbackCompIsoOfEq w).app L) ≪≫ (pullbackCompIsoOfEq w').app L =
+      (pullbackComp f g).app ((pullback h).obj L) ≪≫
+        (pullbackCompIsoOfEq (by rw [Category.assoc, w, w'] : (f ≫ g) ≫ h = l)).app L := by
+  subst w w'
+  ext1
+  simp [← cancel_epi ((pullback f).map ((pullbackComp g h).inv.app L)),
+    ← cancel_epi ((pullbackComp f (g ≫ h)).inv.app L), pullbackComp_assoc_assoc,
+    ← Functor.map_comp_assoc]
 
 /-- **Pullback commutes with tensor products of line bundles**: `f^*(L ⊗ K) ≅ f^*L ⊗ f^*K`. On
 underlying sheaves it is the oplax tensor comparison `δ` of module pullback, which is invertible
@@ -273,6 +401,8 @@ lemma pullbackTensorProductIso_id (L K : InvertibleSheaf X) :
   rw [Functor.id_map] at h
   rw [h, Category.assoc]
 
+-- Expose `pullback_obj_obj` to compose the tensor comparisons on the underlying modules.
+attribute [local implicit_reducible] pullback in
 /-- `pullbackTensorProductIso` is compatible with composition: the comparison for `g` pulled
 back along `f`, followed by the comparison for `f` and the composition comparisons `pullbackComp`
 on both factors, is the composition comparison of the tensor product followed by the comparison
@@ -295,16 +425,16 @@ lemma pullbackTensorProductIso_comp (f : X ⟶ Y) (g : Y ⟶ Z)
     tensorProductCongrLeft_hom_hom_comp_tensorProductObjIso_hom_assoc,
     pullbackTensorProductIso_hom_hom_comp_tensorProductObjIso_hom_assoc,
     pullbackTensorProductIso_hom_hom_comp_tensorProductObjIso_hom]
-  simp only [pullback_map, pullbackTensorProductIso_hom_hom, Functor.map_comp, Category.assoc,
-    eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id_map_assoc,
-    Iso.app_hom, pullbackComp_hom_app_hom, ← tensorHom_def, tensorHom_comp_tensorHom]
+  simp only [pullback_map, pullbackTensorProductIso_hom_hom, Iso.app_hom, pullbackComp_hom_app_hom]
+  simp only [Functor.map_comp, Category.assoc, eqToHom_refl, Category.id_comp, Category.comp_id,
+    Iso.inv_hom_id_map_assoc, tensorHom_id, ← tensorHom_def, id_whiskerRight]
   -- Move the composition comparison past the tensor comparisons of `f^*`, `g^*` and `(f ≫ g)^*`.
   have h := (Scheme.Modules.pullbackComp f g).hom.naturality (tensorProductObjIso L K).hom
   simp only [Functor.comp_map] at h
-  rw [← reassoc_of% h, pullbackComp_hom_app_comp_δ_assoc,
-    ← Functor.OplaxMonoidal.δ_natural_assoc]
-  simp only [eqToHom_map, tensorHom_comp_tensorHom, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
+  rw [← reassoc_of% h, pullbackComp_hom_app_comp_δ]
+  -- Both sides now use the same module tensor comparison: the line-bundle pullback object
+  -- reduces to the module pullback by `pullback_obj_obj`.
+  rfl
 
 /-- An isomorphism of schemes induces an equivalence between their categories of line bundles,
 with forward functor `pullback e.hom` and inverse functor `pullback e.inv`. -/
@@ -451,6 +581,8 @@ private lemma pullbackComp_hom_app_comp_δ (f : X ⟶ Y) (g : Y ⟶ Z) (L K : In
   simp only [Functor.map_comp, Category.assoc, Iso.hom_inv_id_map_assoc,
     tensorProductCongr_hom_comp_tensorProductIsoTensor_hom, Iso.app_hom]
 
+-- Expose `pullback_obj_obj` to match the unit comparisons for module pullback.
+attribute [local implicit_reducible] pullback in
 /-- The composition comparison `pullbackComp f g` commutes with the inverse unit
 comparisons. -/
 private lemma pullbackComp_hom_app_comp_η (f : X ⟶ Y) (g : Y ⟶ Z) :
@@ -458,8 +590,9 @@ private lemma pullbackComp_hom_app_comp_η (f : X ⟶ Y) (g : Y ⟶ Z) :
   apply ObjectProperty.hom_ext
   rw [Functor.OplaxMonoidal.comp_η]
   simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_η_hom, pullback_map,
-    pullbackComp_hom_app_hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-    ← Scheme.Modules.pullbackObjUnitIso_comp, Functor.map_comp, eqToHom_map]
+    pullbackComp_hom_app_hom]
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id,
+    ← Scheme.Modules.pullbackObjUnitIso_comp]
   -- The unit of `InvertibleSheaf Z` has underlying module `𝟙_ Z.Modules`.
   erw [Iso.hom_inv_id_app_assoc]
 
@@ -476,6 +609,52 @@ instance isMonoidal_pullbackComp_hom (f : X ⟶ Y) (g : Y ⟶ Z) :
     simp only [Category.assoc, Functor.Monoidal.δ_μ_assoc, Functor.Monoidal.μ_δ,
       Category.comp_id]
     exact pullbackComp_hom_app_comp_δ f g L K
+
+/-- The pullback of the trivial line bundle is the trivial line bundle: the unit comparison of the
+monoidal functor `pullback f`, read through `trivialIsoTensorUnit`. On underlying sheaves it is
+`pullbackTrivialObjIso`. -/
+def pullbackTrivialIso (f : X ⟶ Y) : (pullback f).obj (trivial Y) ≅ trivial X :=
+  (pullback f).mapIso (trivialIsoTensorUnit Y) ≪≫ (Functor.Monoidal.εIso (pullback f)).symm ≪≫
+    (trivialIsoTensorUnit X).symm
+
+/-- Defining formula of `pullbackTrivialIso`. -/
+theorem pullbackTrivialIso_def (f : X ⟶ Y) :
+    pullbackTrivialIso f = (pullback f).mapIso (trivialIsoTensorUnit Y) ≪≫
+      (Functor.Monoidal.εIso (pullback f)).symm ≪≫ (trivialIsoTensorUnit X).symm :=
+  (rfl)
+
+/-- On underlying sheaves, `pullbackTrivialIso f` is the comparison `pullbackTrivialObjIso f`. -/
+@[simp]
+theorem pullbackTrivialIso_hom_hom (f : X ⟶ Y) :
+    (pullbackTrivialIso f).hom.hom =
+      eqToHom (pullback_obj_obj f (trivial Y)) ≫ (pullbackTrivialObjIso f).hom := by
+  simp only [pullbackTrivialIso, pullbackTrivialObjIso_def, pullback_map, Iso.trans_hom,
+    Functor.mapIso_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
+    ObjectProperty.FullSubcategory.comp_hom, trivialIsoTensorUnit_hom_hom, Category.assoc,
+    pullback_η_hom, trivialIsoTensorUnit_inv_hom, eqToHom_trans_assoc]
+  -- The unit of `InvertibleSheaf Y` has underlying module `𝟙_ Y.Modules`.
+  congr 2
+
+/-- Along the identity, `pullbackTrivialIso` is the identity comparison `pullbackId`. -/
+@[simp]
+theorem pullbackTrivialIso_id (X : Scheme.{u}) :
+    pullbackTrivialIso (𝟙 X) = (pullbackId X).app (trivial X) := by
+  have h : η (pullback (𝟙 X)) = (pullbackId X).hom.app (𝟙_ _) := by
+    rw [← cancel_epi (ε (pullback (𝟙 X))), NatTrans.IsMonoidal.unit (τ := (pullbackId X).hom)]
+    simp
+  ext1
+  simp [pullbackTrivialIso, h]
+
+/-- `pullbackTrivialIso` is compatible with the composition comparison `pullbackComp`. -/
+theorem pullbackComp_app_trivial_trans_pullbackTrivialIso (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (pullbackComp f g).app (trivial Z) ≪≫ pullbackTrivialIso (f ≫ g) =
+      (pullback f).mapIso (pullbackTrivialIso g) ≪≫ pullbackTrivialIso f := by
+  have h := pullbackComp_hom_app_comp_η f g
+  rw [Functor.OplaxMonoidal.comp_η] at h
+  ext1
+  have N := (pullbackComp f g).hom.naturality (trivialIsoTensorUnit Z).hom
+  rw [Functor.comp_map] at N
+  simp [pullbackTrivialIso, ← reassoc_of% h, reassoc_of% N]
 
 end Monoidal
 
@@ -499,6 +678,13 @@ lemma pullback_mk (f : X ⟶ Y) (L : InvertibleSheaf Y) :
     pullback f (mk L) = mk ((InvertibleSheaf.pullback f).obj L) :=
   lift_mk L
 
+/-- Line bundles with the same class have isomorphic underlying sheaves after pullback. -/
+lemma nonempty_iso_pullback_obj_of_mk_eq (f : X ⟶ Y) {L L' : InvertibleSheaf Y}
+    (h : mk L = mk L') :
+    Nonempty
+      (((InvertibleSheaf.pullback f).obj L).obj ≅ ((InvertibleSheaf.pullback f).obj L').obj) := by
+  rw [← mk_eq_mk_iff, ← pullback_mk, ← pullback_mk, h]
+
 /-- Pullback by the identity acts identically on line-bundle classes. -/
 @[simp]
 lemma pullback_id (a : LineBundleClass X) : pullback (𝟙 X) a = a := by
@@ -516,6 +702,24 @@ lemma pullback_comp (f : X ⟶ Y) (g : Y ⟶ Z) (a : LineBundleClass Z) :
   exact mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible X).ι.mapIso
     ((InvertibleSheaf.pullbackComp f g).app L)⟩
 
+/-- Pullback along a morphism followed by pullback along its section recovers the original
+line-bundle class. -/
+@[simp↓]
+lemma pullback_pullback_of_comp_eq_id {s : X ⟶ Y} {p : Y ⟶ X} (h : s ≫ p = 𝟙 X)
+    (a : LineBundleClass X) :
+    pullback s (pullback p a) = a := by
+  rw [pullback_comp, h, pullback_id]
+
+/-- Pullback along the identification `Limits.pullback.congrHom` of the fibre products of `f`
+along two equal morphisms `g₁ = g₂` is transport along that equality: any function of the
+morphism and of a line-bundle class on its fibre product takes the same value on both sides. -/
+lemma apply_pullback_congrHom_hom {f : X ⟶ Z} {g₁ g₂ : Y ⟶ Z} (h : g₁ = g₂) {α : Sort*}
+    (F : ∀ g : Y ⟶ Z, LineBundleClass (Limits.pullback g f) → α)
+    (a : LineBundleClass (Limits.pullback g₂ f)) :
+    F g₁ (pullback (Limits.pullback.congrHom h rfl).hom a) = F g₂ a := by
+  subst h
+  rw [Limits.pullback.congrHom_hom, Limits.pullback.map_id, pullback_id]
+
 /-- Pullback preserves the class of the trivial line bundle. -/
 @[simp]
 lemma pullback_one (f : X ⟶ Y) : pullback f 1 = 1 := by
@@ -523,6 +727,27 @@ lemma pullback_one (f : X ⟶ Y) : pullback f 1 = 1 := by
   exact ⟨(Scheme.Modules.pullback f).mapIso
     (InvertibleSheaf.trivialObjIsoUnit Y) ≪≫
       Scheme.Modules.pullbackObjUnitIso f⟩
+
+/-- A trivialization of a line bundle over an open subset makes its pullback class trivial
+along the open inclusion. -/
+lemma pullback_ι_mk_eq_one {V : X.Opens} {L : InvertibleSheaf X}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V) :
+    pullback V.ι (mk L) = 1 := by
+  rw [pullback_mk, mk_eq_one_iff]
+  exact ⟨((Scheme.Modules.restrictFunctorIsoPullback V.ι).app L.obj).symm ≪≫
+    (TauCeti.SheafOfModules.LocalTrivializations.unitIsoRestrict e).symm⟩
+
+/-- If a scheme morphism has image contained in a single point, it pulls every line-bundle
+class back to the identity. -/
+theorem pullback_eq_one_of_constant (f : X ⟶ Y)
+    (y : Y) (hf : ∀ x, f x = y) (a : LineBundleClass Y) : pullback f a = 1 := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  obtain ⟨V, e, hy⟩ := Scheme.Modules.exists_mem_trivialization L.obj y
+  have hr : Set.range f ⊆ Set.range V.ι := by
+    rw [Scheme.Opens.range_ι]
+    rintro _ ⟨x, rfl⟩
+    exact hf x ▸ hy
+  rw [← IsOpenImmersion.lift_fac V.ι f hr, ← pullback_comp, pullback_ι_mk_eq_one e, pullback_one]
 
 /-- Pullback of line-bundle classes is compatible with tensor product:
 `[f^*(L ⊗ K)] = [f^*L] [f^*K]`. -/
@@ -533,6 +758,27 @@ lemma pullback_mul (f : X ⟶ Y) (a b : LineBundleClass Y) :
   obtain ⟨K, rfl⟩ := mk_surjective b
   simp only [← mk_tensorProduct, pullback_mk, mk_eq_mk_iff]
   exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (InvertibleSheaf.pullbackTensorProductIso f L K)⟩
+
+section ResidueFiber
+
+variable {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
+
+/-- The class of the residue fibre of a tensor product is the product of the fibre classes. -/
+@[simp]
+lemma mk_residueFiber_tensorProduct (L K : InvertibleSheaf X) (p : PrimeSpectrum R) :
+    mk ((L.tensorProduct K).residueFiber p) = mk (L.residueFiber p) * mk (K.residueFiber p) := by
+  simp only [InvertibleSheaf.residueFiber_def, ← pullback_mk, mk_tensorProduct, pullback_mul]
+
+/-- Taking the residue fibre of a pulled-back line bundle pulls its class back along the
+composite of the fibre projection and the original morphism. -/
+@[simp]
+lemma mk_residueFiber_pullback (g : X ⟶ Y) (L : InvertibleSheaf Y) (p : PrimeSpectrum R) :
+    mk (((InvertibleSheaf.pullback g).obj L).residueFiber p) =
+      pullback (Limits.pullback.fst (X ↘ Spec (.of R))
+        (Spec.algebraMap R p.asIdeal.ResidueField) ≫ g) (mk L) := by
+  simp only [InvertibleSheaf.residueFiber_def, ← pullback_mk, pullback_comp]
+
+end ResidueFiber
 
 /-- Pullback of line-bundle classes along a scheme morphism, as a homomorphism of Picard
 groups. -/
@@ -548,6 +794,17 @@ lemma pullbackHom_apply (f : X ⟶ Y) (a : LineBundleClass Y) : pullbackHom f a 
 @[simp]
 lemma pullback_inv (f : X ⟶ Y) (a : LineBundleClass Y) : pullback f a⁻¹ = (pullback f a)⁻¹ := by
   simpa only [pullbackHom_apply] using map_inv (pullbackHom f) a
+
+/-- Pullback of line-bundle classes preserves division. -/
+@[simp↓]
+lemma pullback_div (f : X ⟶ Y) (a b : LineBundleClass Y) :
+    pullback f (a / b) = pullback f a / pullback f b := by
+  simpa only [pullbackHom_apply] using map_div (pullbackHom f) a b
+
+/-- For a section `e` of `π`, the quotient of a class `c` by `π^* e^* c` is trivial along `e`. -/
+theorem pullback_div_pullback_pullback_eq_one {π : X ⟶ Y} {e : Y ⟶ X} (he : e ≫ π = 𝟙 Y)
+    (c : LineBundleClass X) : pullback e (c / pullback π (pullback e c)) = 1 := by
+  rw [pullback_div, pullback_pullback_of_comp_eq_id he, div_self']
 
 /-- Pullback of line-bundle classes is compatible with natural powers: `[f^*(L^n)] = [f^*L]^n`. -/
 @[simp]
@@ -611,6 +868,19 @@ lemma pullbackEquiv_trans (e : X ≅ Y) (f : Y ≅ Z) :
     pullbackEquiv (e ≪≫ f) = (pullbackEquiv f).trans (pullbackEquiv e) :=
   MulEquiv.ext fun a ↦ (pullback_comp e.hom f.hom a).symm
 
+/-- Triviality on all residue fibres implies triviality on every field-valued fibre: the fibre over
+`b : Spec K ⟶ S` maps to the residue fibre over the image of the closed point. -/
+theorem pullback_eq_one_of_fiberwise_trivial (c : LineBundleClass X) (f : X ⟶ Y)
+    (hc : ∀ t, pullback (f.fiberι t) c = 1) {K : Type u} [Field K] (b : Spec (.of K) ⟶ Y) :
+    pullback (Limits.pullback.fst f b) c = 1 := by
+  let t := b (IsLocalRing.closedPoint K)
+  let k := Spec.map (Y.descResidueField (Scheme.stalkClosedPointTo b))
+  have hk : k ≫ Y.fromSpecResidueField t = b :=
+    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K Y b
+  let q : Limits.pullback f b ⟶ f.fiber t := Limits.pullback.mapSnd f _ b k hk
+  have hq : q ≫ f.fiberι t = Limits.pullback.fst f b := Limits.pullback.mapSnd_fst _ _ _ _ _
+  rw [← hq, ← pullback_comp, hc t, pullback_one]
+
 end LineBundleClass
 
 end
@@ -618,3 +888,49 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry (LineBundleClass)
+
+universe u
+
+variable {X Y Z : Scheme.{u}}
+
+/-- Pullback of line-bundle classes along a scheme morphism `f : X ⟶ Y`, packaged as a `ℤ`-linear
+map on the additively written Picard groups. -/
+noncomputable def picardPullbackLinearMap (f : X ⟶ Y) :
+    Additive (LineBundleClass Y) →ₗ[ℤ] Additive (LineBundleClass X) :=
+  (MonoidHom.toAdditive (LineBundleClass.pullbackHom f)).toIntLinearMap
+
+/-- `picardPullbackLinearMap f` acts on underlying multiplicative classes by
+`LineBundleClass.pullback`. -/
+@[simp]
+lemma toMul_picardPullbackLinearMap_apply (f : X ⟶ Y) (a : Additive (LineBundleClass Y)) :
+    (f.picardPullbackLinearMap a).toMul = LineBundleClass.pullback f a.toMul := by
+  simp [picardPullbackLinearMap]
+
+/-- `picardPullbackLinearMap f` sends `Additive.ofMul a` to
+`Additive.ofMul (LineBundleClass.pullback f a)`. -/
+@[simp]
+lemma picardPullbackLinearMap_ofMul (f : X ⟶ Y) (a : LineBundleClass Y) :
+    f.picardPullbackLinearMap (Additive.ofMul a) =
+      Additive.ofMul (LineBundleClass.pullback f a) := by
+  simp [picardPullbackLinearMap]
+
+/-- Pullback along the identity morphism is the identity `ℤ`-linear map. -/
+@[simp]
+lemma picardPullbackLinearMap_id (X : Scheme.{u}) :
+    picardPullbackLinearMap (𝟙 X) = LinearMap.id := by
+  ext a
+  simp
+
+/-- `picardPullbackLinearMap` is contravariantly functorial under composition of scheme
+morphisms. -/
+@[simp]
+lemma picardPullbackLinearMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    picardPullbackLinearMap (f ≫ g) = f.picardPullbackLinearMap ∘ₗ g.picardPullbackLinearMap := by
+  ext a
+  simp [LineBundleClass.pullback_comp]
+
+end AlgebraicGeometry.Scheme.Hom

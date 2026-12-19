@@ -80,8 +80,8 @@ theorem TauCeti.Perfectoid.IsIntegralPerfectoid.of_ringEquiv [IsIntegralPerfecto
   exists_adic_element := by
     obtain ⟨π, hπ, hc⟩ := IsIntegralPerfectoid.exists_adic_element (p := p) (A := A)
     refine ⟨e π, by simpa using map_dvd e hπ, ?_⟩
-    rw [← Set.image_singleton, ← map_span]
-    exact (IsAdicComplete.congr_ringEquiv _ e).mpr hc
+    have := (IsAdicComplete.congr_ringEquiv _ e).mpr hc
+    rwa [map_span, Set.image_singleton] at this
   frobenius_surjective x := by
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨y, hy⟩ := IsIntegralPerfectoid.frobenius_surjective (p := p)
@@ -172,10 +172,7 @@ theorem map_surjective {f : A →+* B} (hf : Function.Surjective f) :
   -- Lift `y♯` to `a ∈ A` and `a` modulo `p` to `x ∈ A♭`; then `f♭ x ≡ y` modulo `f♭ g₀`, as the
   -- sharp map identifies `B♭ ⧸ (f♭ g₀)` with `B ⧸ ((f♭ g₀)♯)` and `(f♭ g₀)♯ ∣ p`.
   obtain ⟨a, ha⟩ := hf y.untilt
-  obtain ⟨x, hx⟩ :=
-    IsIntegralPerfectoid.coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) a)
-  have hpx : (p : A) ∣ x.untilt - a := by
-    rw [← mem_span_singleton, ← Ideal.Quotient.eq, mk_untilt_eq_coeff_zero, hx]
+  obtain ⟨x, hpx⟩ := IsIntegralPerfectoid.exists_natCast_dvd_sub_untilt (p := p) a
   have hdvdA := (IsIntegralPerfectoid.associated_untilt_coeff_zero hg).dvd
   have hdvd : (map p f (g.coeff 0)).untilt ∣ (p : B) := by
     simpa [untilt_natural] using map_dvd f hdvdA
@@ -184,7 +181,7 @@ theorem map_surjective {f : A →+* B} (hf : Function.Surjective f) :
   refine (quotientSpanEquiv hdvd).injective ?_
   rw [quotientSpanEquiv_mk, quotientSpanEquiv_mk, Ideal.Quotient.eq, mem_span_singleton,
     untilt_natural, untilt_natural, ← ha, ← map_sub]
-  exact map_dvd f (hdvdA.trans hpx)
+  exact map_dvd f (hdvdA.trans (dvd_sub_comm.mp hpx))
 
 end PreTilt
 

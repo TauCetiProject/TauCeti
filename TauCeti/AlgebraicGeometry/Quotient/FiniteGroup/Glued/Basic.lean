@@ -50,7 +50,8 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
 * `TauCeti.InvariantQuotient.chartDiagram σ`: the diagram of affine invariant quotients.
 * `TauCeti.InvariantQuotient.quotient σ`: the quotient `X/G`, the colimit of the chart diagram, with
   the open immersions `TauCeti.InvariantQuotient.chartι σ U : Spec Γ(X, U)ᴳ ⟶ X/G`.
-* `TauCeti.InvariantQuotient.HasInvariantAffineCover σ`: the invariant affine opens cover `X`.
+* `TauCeti.InvariantQuotient.HasInvariantAffineCover σ`: the invariant affine opens cover `X`
+  (`TauCeti.InvariantQuotient.hasInvariantAffineCover_iff`).
 * `TauCeti.InvariantQuotient.projection σ hσ`: the quotient projection `X ⟶ X/G`.
 * `TauCeti.InvariantQuotient.desc σ f hf`: the morphism `X/G ⟶ Z` induced by a `G`-invariant
   morphism `f : X ⟶ Z`.
@@ -298,9 +299,8 @@ theorem isLocalization_resFixedPoints {U V : X.Opens} (hU : IsAffineOpen U)
   let := Scheme.sectionsMulSemiringAction σ hVσ
   let := (resFixedPoints hUσ hVσ h).toAlgebra
   let := (X.presheaf.map (homOfLE h).op).hom.toAlgebra
-  have : IsLocalization (Algebra.algebraMapSubmonoid Γ(X, U) (.powers r)) Γ(X, V) := by
-    rw [Algebra.algebraMapSubmonoid_powers]
-    exact hU.isLocalization_of_eq_basicOpen _ (homOfLE h) hV
+  have : IsLocalization.Away (algebraMap _ Γ(X, U) r) Γ(X, V) :=
+    hU.isLocalization_of_eq_basicOpen _ (homOfLE h) hV
   -- The images of the invariant sections are the sections fixed by every `g`.
   have hfix {W : X.Opens} (hW : W.IsInvariant σ) (a : Γ(X, W)) :
       letI := Scheme.sectionsMulSemiringAction σ hW
@@ -475,6 +475,12 @@ quotient `quotient σ`; it holds when `X` is affine (`hasInvariantAffineCover_of
 (`hasInvariantAffineCover_of_isAffineHom`). -/
 def HasInvariantAffineCover : Prop :=
   ∀ x : X, ∃ U : InvariantAffineOpens σ, x ∈ U.val
+
+omit [Finite G] in
+/-- The invariant affine opens cover `X` exactly when every point lies in one of them. -/
+lemma hasInvariantAffineCover_iff :
+    HasInvariantAffineCover σ ↔ ∀ x : X, ∃ U : InvariantAffineOpens σ, x ∈ U.val :=
+  Iff.rfl
 
 omit [Finite G] in
 /-- An affine scheme has an invariant affine cover, by the open `⊤`. -/

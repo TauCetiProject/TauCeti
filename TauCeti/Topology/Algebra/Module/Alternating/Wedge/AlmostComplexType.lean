@@ -82,7 +82,7 @@ theorem alternatingDerivation_pairedWedge (J : V →L[ℝ] V) (μ : F₁ →L[�
       ContinuousAlternatingMap.pairedWedge μ hμ (J.alternatingDerivation φ) ψ +
         ContinuousAlternatingMap.pairedWedge μ hμ φ (J.alternatingDerivation ψ) := by
   ext v
-  rw [alternatingDerivation_apply, ContinuousAlternatingMap.add_apply]
+  rw [alternatingDerivation_apply, add_apply]
   simp only [ContinuousAlternatingMap.pairedWedge_apply, ← smul_add, ← Finset.sum_add_distrib]
   rw [← Finset.smul_sum, Finset.sum_comm]
   refine congrArg _ (Finset.sum_congr rfl fun σ _ ↦ ?_)

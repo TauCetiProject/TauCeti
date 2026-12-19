@@ -169,7 +169,7 @@ private theorem exists_range_levelNorm_le_of_pow_mem {W : OpenSubgroup (Absolute
       right_inv _ := rfl
       map_mul' _ _ := rfl
       map_add' _ _ := rfl
-      commutes' _ := rfl }
+      map_smul' _ _ := rfl }
   have : Module.Finite E L := .of_restrictScalars_finite ℚ E L
   have : Module.Finite E L' := .equiv f.toLinearEquiv
   have : Module.Finite K L' := .trans E L'

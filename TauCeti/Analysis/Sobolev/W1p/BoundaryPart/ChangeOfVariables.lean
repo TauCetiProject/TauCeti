@@ -29,7 +29,10 @@ determinant bounded away from zero on `U`, and `u ∈ W^{1,p}_Γ(V)`, then
 With an inverse change of variables this is an equivalence. For an affine change of variables
 `x ↦ A x + b`, with `A` a continuous linear equivalence, it gives the invariance of `W^{1,p}_Γ`
 under the rigid motions and the dilations of the pair `(Ω, Γ)`, for finite `p`
-(`TauCeti.W1p.compL_affine_mem_w1pVanishingOnSubmodule_iff`). For smooth proper measure-preserving
+(`TauCeti.W1p.compL_affine_mem_w1pVanishingOnSubmodule_iff`). Precomposition with a linear
+automorphism needs no density argument, so it preserves `W^{1,p}_Γ` for every exponent
+(`TauCeti.W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule`), dilations at `p = ∞`
+included. For smooth proper measure-preserving
 changes of variables, in particular rigid motions, the transport also holds at `p = ∞`
 (`TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule`), and for rigid motions it is an
 equivalence (`TauCeti.W1p.compAffineIsometryEquivL_mem_w1pVanishingOnSubmodule_iff`).
@@ -79,13 +82,14 @@ Under the dilation by `r ≠ 0`, the dilate `u (r • ·)` of `u ∈ W^{1,p}_{r 
 * `TauCeti.W1p.compMeasurePreservingL_graphFlattening_mem_w1pVanishingOnSubmodule_iff`: for
   `p < ∞`, invariance of `W^{1,p}_Γ` under the shears flattening Lipschitz graphs.
 * `TauCeti.W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule`: precomposition with a
-  linear automorphism `e` maps `W^{1,p}_Γ(V)` into `W^{1,p}_{e⁻¹(Γ)}(e⁻¹(V))`, for `p < ∞`.
+  linear automorphism `e` maps `W^{1,p}_Γ(V)` into `W^{1,p}_{e⁻¹(Γ)}(e⁻¹(V))`, for every exponent
+  `1 ≤ p ≤ ∞`.
 * `W1p.norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_continuousLinearEquiv`,
   in the namespace `TauCeti`: a Poincaré–Friedrichs inequality `‖u‖_p ≤ C ‖∇u‖_p` on
   `W^{1,p}_{e⁻¹(Γ)}(e⁻¹(V))` gives one with constant `‖e‖ C` on `W^{1,p}_Γ(V)`, for a linear
   automorphism `e`.
 * `TauCeti.W1p.forall_norm_value_le_mul_norm_gradient_iff_of_eq_smul`: the Poincaré–Friedrichs
-  constant of `(r V, r Γ)` is `|r|` times that of `(V, Γ)`, for `1 ≤ p < ∞`.
+  constant of `(r V, r Γ)` is `|r|` times that of `(V, Γ)`, for every exponent `1 ≤ p ≤ ∞`.
 
 ## References
 
@@ -117,7 +121,7 @@ private theorem map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap {D D' : Typ
     (hT : ∀ φ : 𝓓((⊤ : Opens D'), ℝ),
       T (W1p.restrictL (le_top : V ≤ ⊤) (W1p.ofTestFunctionₗ nu ⊤ p φ)) =
         W1p.restrictL (le_top : U ≤ ⊤)
-          (W1p.ofTestFunctionₗ mu ⊤ p (φ.compOfIsProperMap hΦc hΦp (subset_univ _))))
+          (W1p.ofTestFunctionₗ mu ⊤ p (φ.compOfIsProperMap hΦc.contDiffOn hΦp (subset_univ _))))
     {Γ : Set D'} {u : W1p nu V p} (hu : u ∈ w1pVanishingOnSubmodule nu V p Γ) :
     T u ∈ w1pVanishingOnSubmodule mu U p (Φ ⁻¹' Γ) := by
   refine w1pVanishingOnSubmodule_subset_of_isClosed
@@ -125,8 +129,9 @@ private theorem map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap {D D' : Typ
     (fun φ hφ => ?_) hu
   rw [mem_preimage, hT]
   exact W1p.restrictL_ofTestFunctionₗ_mem_w1pVanishingOnSubmodule
-    (((hφ.preimage Φ).mono_left (φ.tsupport_compOfIsProperMap_subset hΦc hΦp _)).mono_right
-      (hΦp.continuous.closure_preimage_subset Γ))
+    (((hφ.preimage Φ).mono_left
+      (φ.tsupport_compOfIsProperMap_subset hΦc.contDiffOn hΦp _)).mono_right
+        (hΦp.continuous.closure_preimage_subset Γ))
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -154,7 +159,7 @@ theorem W1p.compL_mem_w1pVanishingOnSubmodule (hΦc : ContDiff ℝ ∞ Φ) (hΦp
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : V ≤ ⊤) φ),
     W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
     with x h1 h2 h3
-  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply]
+  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply, Function.comp_apply]
 
 /-- **Invariance of `W^{1,p}_Γ` under changes of variables.** Let `p < ∞`. If `Φ` and `Ψ` are
 smooth and proper, `Φ` maps `U` injectively into `V`, `Ψ` maps `V` into `U`, both have bounded
@@ -211,15 +216,22 @@ theorem W1p.compL_affine_mem_w1pVanishingOnSubmodule_iff {L c : ℝ} (hp : p ≠
 
 /-! ### Poincaré–Friedrichs constants under linear changes of variables -/
 
-/-- **Linear changes of variables preserve vanishing on a boundary part.** For `p < ∞`, a linear
-automorphism `e` of `E` and `U = e⁻¹(V)`, precomposition with `e` maps `W^{1,p}_Γ(V)` into
-`W^{1,p}_{e⁻¹(Γ)}(U)`. -/
-theorem W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule (hp : p ≠ ⊤) (e : E ≃L[ℝ] E)
+/-- **Linear changes of variables preserve vanishing on a boundary part.** For every exponent
+`1 ≤ p ≤ ∞`, a linear automorphism `e` of `E` and `U = e⁻¹(V)`, precomposition with `e` maps
+`W^{1,p}_Γ(V)` into `W^{1,p}_{e⁻¹(Γ)}(U)`. -/
+theorem W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule (e : E ≃L[ℝ] E)
     (hUV : (U : Set E) = e ⁻¹' V) {u : W1p mu V p} (hu : u ∈ w1pVanishingOnSubmodule mu V p Γ) :
-    W1p.compContinuousLinearEquivL hp e hUV u ∈ w1pVanishingOnSubmodule mu U p (e ⁻¹' Γ) := by
-  rw [W1p.compContinuousLinearEquivL_eq_compL]
-  exact W1p.compL_mem_w1pVanishingOnSubmodule e hp _ _ _ _ _ _ e.contDiff
-    e.toHomeomorph.isProperMap hu
+    W1p.compContinuousLinearEquivL e hUV u ∈ w1pVanishingOnSubmodule mu U p (e ⁻¹' Γ) := by
+  refine map_mem_w1pVanishingOnSubmodule_of_compOfIsProperMap (Φ := e) e.contDiff
+    e.toHomeomorph.isProperMap _ (fun φ => ?_) hu
+  refine W1p.ext_value (Lp.ext ?_)
+  filter_upwards [W1p.value_compContinuousLinearEquivL_ae (p := p) e hUV _,
+    (e.quasiMeasurePreserving_restrict mu (hUV ▸ mapsTo_preimage e V)).ae
+      (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : V ≤ ⊤) φ),
+    W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
+    with x h1 h2 h3
+  rw [h1, h2, h3]
+  exact (congrFun (TestFunction.compOfIsProperMap_apply _ _ _ _) x).symm
 
 /-- A bound `‖u‖_p ≤ b` with `b ≤ 0` forces `u = 0`, so `u` satisfies every bound of
 Poincaré type. -/
@@ -227,24 +239,24 @@ private theorem W1p.norm_value_le_mul_norm_gradient_of_norm_value_le_of_nonpos {
     {b : ℝ} (h : ‖W1p.value u‖ ≤ b) (hb : b ≤ 0) (a : ℝ) :
     ‖W1p.value u‖ ≤ a * ‖W1p.gradient u‖ := by
   obtain rfl : u = 0 :=
-    W1p.ext_value (by rw [W1p.value_zero]; exact norm_le_zero_iff.1 (h.trans hb))
-  simp [W1p.value_zero, W1p.gradient_zero]
+    W1p.ext_value (by rw [map_zero]; exact norm_le_zero_iff.1 (h.trans hb))
+  simp
 
-/-- **Poincaré–Friedrichs constants under linear changes of variables.** Let `1 ≤ p < ∞`, let
+/-- **Poincaré–Friedrichs constants under linear changes of variables.** Let `1 ≤ p ≤ ∞`, let
 `e` be a linear automorphism of `E`, and let `U = e⁻¹(V)`. If `‖w‖_{Lᵖ(U)} ≤ C ‖∇w‖_{Lᵖ(U)}` for
 every `w ∈ W^{1,p}_{e⁻¹(Γ)}(U)`, then `‖u‖_{Lᵖ(V)} ≤ ‖e‖ C ‖∇u‖_{Lᵖ(V)}` for every
 `u ∈ W^{1,p}_Γ(V)`. For a linear isometry the constant is unchanged. -/
 theorem W1p.norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_continuousLinearEquiv
-    (hp : p ≠ ⊤) (e : E ≃L[ℝ] E) (hUV : (U : Set E) = e ⁻¹' V) {C : ℝ}
+    (e : E ≃L[ℝ] E) (hUV : (U : Set E) = e ⁻¹' V) {C : ℝ}
     (hC : ∀ w ∈ w1pVanishingOnSubmodule mu U p (e ⁻¹' Γ),
       ‖W1p.value w‖ ≤ C * ‖W1p.gradient w‖)
     {u : W1p mu V p} (hu : u ∈ w1pVanishingOnSubmodule mu V p Γ) :
     ‖W1p.value u‖ ≤ ‖(e : E →L[ℝ] E)‖ * C * ‖W1p.gradient u‖ := by
   -- With `w = u ∘ e` and `K = |det e| ^ (-1/p)`: `‖w‖ = K ‖u‖` and `‖∇w‖ ≤ ‖e‖ K ‖∇u‖`.
-  set w := W1p.compContinuousLinearEquivL (mu := mu) hp e hUV u
-  have hgrad := W1p.norm_gradient_compContinuousLinearEquivL_le hp e hUV u
-  have h := hC w (W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule hp e hUV hu)
-  rw [W1p.norm_value_compContinuousLinearEquivL hp e hUV u] at h
+  set w := W1p.compContinuousLinearEquivL (mu := mu) e hUV u
+  have hgrad := W1p.norm_gradient_compContinuousLinearEquivL_le e hUV u
+  have h := hC w (W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule e hUV hu)
+  rw [W1p.norm_value_compContinuousLinearEquivL e hUV u] at h
   set K := |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal
   have hK : 0 < K := Real.rpow_pos_of_pos
     (abs_pos.2 (inv_ne_zero (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero)) _
@@ -280,7 +292,7 @@ theorem W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule (hΦc : ContDiff 
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := nu) (p := p) (le_top : V ≤ ⊤) φ),
     W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
     with x h1 h2 h3
-  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply]
+  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply, Function.comp_apply]
 
 /-- **Lipschitz measure-preserving changes of variables preserve vanishing on a boundary part.**
 Let `1 ≤ p < ∞`, let `Φ` be locally Lipschitz, proper and measure-preserving, and let
@@ -414,10 +426,10 @@ section Dilation
 
 open scoped Pointwise
 
-/-- **The dilate of a Sobolev function.** Let `1 ≤ p < ∞`, `r ≠ 0` and `U = r V`. For
+/-- **The dilate of a Sobolev function.** Let `1 ≤ p ≤ ∞`, `r ≠ 0` and `U = r V`. For
 `u ∈ W^{1,p}(U)`, the dilate `v = u (r • ·) ∈ W^{1,p}(V)` lies in `W^{1,p}_Γ(V)` when `u` lies in
 `W^{1,p}_{r Γ}(U)`, and `‖v‖_p = d ‖u‖_p`, `‖∇v‖_p = |r| d ‖∇u‖_p` for `d = |r|^{-n/p} > 0`. -/
-private theorem exists_pos_dilate (hp : p ≠ ⊤) {r : ℝ} (hr : r ≠ 0)
+private theorem exists_pos_dilate {r : ℝ} (hr : r ≠ 0)
     (hUV : (U : Set E) = r • (V : Set E)) (Γ : Set E) (u : W1p mu U p) :
     ∃ d > 0, ∃ v : W1p mu V p,
       (u ∈ w1pVanishingOnSubmodule mu U p (r • Γ) → v ∈ w1pVanishingOnSubmodule mu V p Γ) ∧
@@ -433,58 +445,48 @@ private theorem exists_pos_dilate (hp : p ≠ ⊤) {r : ℝ} (hr : r ≠ 0)
   have hVU : (V : Set E) = e ⁻¹' U := by rw [hUV, hpre]
   have hdet : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 :=
     (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
-  set v := W1p.compL e hp e.differentiable.differentiableOn e.injective.injOn
-    (fun x hx => by rwa [hVU] at hx) (L := ‖(e : E →L[ℝ] E)‖)
-    (fun x _ => (congrArg norm e.fderiv).le) (abs_pos.2 hdet)
-    (fun x _ => (congrArg (fun A : E →L[ℝ] E => |A.det|) e.fderiv).ge) u
-  have hvae : W1p.value v =ᵐ[mu.restrict V] fun x => W1p.value u (e x) :=
-    W1p.value_compL_ae _ _ _ _ _ _ _ _ u
-  have hgae' : W1p.gradient v =ᵐ[mu.restrict V]
-      fun x => (fderiv ℝ e x).adjoint (W1p.gradient u (e x)) :=
-    W1p.gradient_compL_ae _ _ _ _ _ _ _ _ u
-  -- The adjoint of `D e = r • id` is `r • id`.
+  set v := W1p.compContinuousLinearEquivL e hVU u
+  -- The adjoint of `e = r • id` is `r • id`.
   have hgae : W1p.gradient v =ᵐ[mu.restrict V] r • (W1p.gradient u ∘ e) := by
-    filter_upwards [hgae'] with x hx
-    rw [hx, e.fderiv, he', map_smul, ContinuousLinearMap.adjoint_id]
+    filter_upwards [W1p.gradient_compContinuousLinearEquivL_ae e hVU u] with x hx
+    rw [hx, he', map_smul, ContinuousLinearMap.adjoint_id]
     simp
   -- Both norms are those on `U` scaled by `d = |det e|^{-1/p}`, by the change of variables `e`.
-  refine ⟨(ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal).toReal,
-    ENNReal.toReal_pos (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero hdet)))
-      ENNReal.ofReal_ne_top).ne' (by finiteness), v, fun hu => ?_, ?_, ?_⟩
-  · simpa [hpre] using W1p.compL_mem_w1pVanishingOnSubmodule _ hp _ _ _ _ _ _ e.contDiff
-      e.toHomeomorph.isProperMap hu
-  · rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hvae, ← Function.comp_def, hVU,
-      Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage, ENNReal.toReal_mul]
+  refine ⟨|(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal,
+    Real.rpow_pos_of_pos (abs_pos.2 (inv_ne_zero hdet)) _, v, fun hu => ?_,
+    W1p.norm_value_compContinuousLinearEquivL e hVU u, ?_⟩
+  · simpa [hpre] using W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule e hVU hu
   · rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hgae, eLpNorm_const_smul, hVU,
       Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage, ENNReal.toReal_mul,
-      ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs]
+      ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs, ← ENNReal.toReal_rpow,
+      ENNReal.toReal_ofReal (abs_nonneg _)]
 
 /-- One direction of `TauCeti.W1p.forall_norm_value_le_mul_norm_gradient_iff_of_eq_smul`: a
 Poincaré–Friedrichs inequality with constant `C` on `W^{1,p}_Γ(V)` gives one with constant `|r| C`
 on `W^{1,p}_{r Γ}(r V)`, by testing it on dilates. -/
-private theorem norm_value_le_mul_norm_gradient_of_eq_smul (hp : p ≠ ⊤) {r C : ℝ} (hr : r ≠ 0)
+private theorem norm_value_le_mul_norm_gradient_of_eq_smul {r C : ℝ} (hr : r ≠ 0)
     (hUV : (U : Set E) = r • (V : Set E))
     (h : ∀ v ∈ w1pVanishingOnSubmodule mu V p Γ, ‖W1p.value v‖ ≤ C * ‖W1p.gradient v‖)
     {u : W1p mu U p} (hu : u ∈ w1pVanishingOnSubmodule mu U p (r • Γ)) :
     ‖W1p.value u‖ ≤ |r| * C * ‖W1p.gradient u‖ := by
-  obtain ⟨d, hd, v, hv, hval, hgrad⟩ := exists_pos_dilate hp hr hUV Γ u
+  obtain ⟨d, hd, v, hv, hval, hgrad⟩ := exists_pos_dilate hr hUV Γ u
   have hvu := h v (hv hu)
   rw [hval, hgrad] at hvu
   refine le_of_mul_le_mul_left ?_ hd
   linarith
 
-/-- **The Poincaré–Friedrichs constant scales linearly under dilation.** Let `1 ≤ p < ∞`, `r ≠ 0`
+/-- **The Poincaré–Friedrichs constant scales linearly under dilation.** Let `1 ≤ p ≤ ∞`, `r ≠ 0`
 and `U = r V`. Then `‖u‖_{Lᵖ} ≤ |r| C ‖∇u‖_{Lᵖ}` for every `u ∈ W^{1,p}_{r Γ}(U)` exactly when
 `‖v‖_{Lᵖ} ≤ C ‖∇v‖_{Lᵖ}` for every `v ∈ W^{1,p}_Γ(V)`: the best constant for the pair
 `(r V, r Γ)` is `|r|` times the best constant for `(V, Γ)`. -/
-theorem W1p.forall_norm_value_le_mul_norm_gradient_iff_of_eq_smul (hp : p ≠ ⊤) {r C : ℝ}
-    (hr : r ≠ 0) (hUV : (U : Set E) = r • (V : Set E)) :
+theorem W1p.forall_norm_value_le_mul_norm_gradient_iff_of_eq_smul {r C : ℝ} (hr : r ≠ 0)
+    (hUV : (U : Set E) = r • (V : Set E)) :
     (∀ u ∈ w1pVanishingOnSubmodule mu U p (r • Γ), ‖W1p.value u‖ ≤ |r| * C * ‖W1p.gradient u‖) ↔
       ∀ v ∈ w1pVanishingOnSubmodule mu V p Γ, ‖W1p.value v‖ ≤ C * ‖W1p.gradient v‖ := by
-  refine ⟨fun h v hv => ?_, fun h u hu => norm_value_le_mul_norm_gradient_of_eq_smul hp hr hUV h hu⟩
+  refine ⟨fun h v hv => ?_, fun h u hu => norm_value_le_mul_norm_gradient_of_eq_smul hr hUV h hu⟩
   -- Dilate back by `r⁻¹`: `V = r⁻¹ U` and `Γ = r⁻¹ (r Γ)`.
   have hVU : (V : Set E) = r⁻¹ • (U : Set E) := by rw [hUV, inv_smul_smul₀ hr]
-  have h' := norm_value_le_mul_norm_gradient_of_eq_smul hp (inv_ne_zero hr) hVU h
+  have h' := norm_value_le_mul_norm_gradient_of_eq_smul (inv_ne_zero hr) hVU h
     (by rwa [inv_smul_smul₀ hr])
   rwa [← mul_assoc, abs_inv, inv_mul_cancel₀ (abs_ne_zero.2 hr), one_mul] at h'
 

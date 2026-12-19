@@ -27,11 +27,13 @@ the reversal `CosimplicialObject.Augmented.opFunctor` of augmented cosimplicial 
 involution (`CosimplicialObject.Augmented.opFunctorCompOpFunctorIso`). Reversal commutes with
 passing from an (augmented) simplicial object to the opposite (augmented) cosimplicial object
 (`SimplicialObject.opFunctorObjRightOpIso`, `SimplicialObject.Augmented.opFunctorObjRightOpIso`),
-so a reversed extra degeneracy can be moved to the cosimplicial side. Reversal turns a family of
-maps splitting the *last* cofaces into one splitting the zeroth ones; when the reversed family,
-together with a retraction of the augmentation, satisfies all the identities of an extra
-codegeneracy of the reversal, that extra codegeneracy contracts the alternating coface map complex
-onto the augmentation.
+so a reversed extra degeneracy can be moved to the cosimplicial side. It also commutes with
+applying a functor (`CosimplicialObject.Augmented.whiskeringObjObjOpFunctorObjIso`), so an extra
+codegeneracy of a reversal stays one after applying a functor such as a `Hom` functor. Reversal
+turns a family of maps splitting the *last* cofaces into one splitting the zeroth ones; when the
+reversed family, together with a retraction of the augmentation, satisfies all the identities of
+an extra codegeneracy of the reversal, that extra codegeneracy contracts the alternating coface
+map complex onto the augmentation.
 -/
 
 public section
@@ -180,6 +182,54 @@ lemma opFunctorCompOpFunctorIso_inv_app_left (X : Augmented C) :
 lemma opFunctorCompOpFunctorIso_inv_app_right (X : Augmented C) :
     (opFunctorCompOpFunctorIso.inv.app X).right =
       CosimplicialObject.opFunctorCompOpFunctorIso.inv.app X.right := (rfl)
+
+section whiskering
+
+variable {D : Type*} [Category* D]
+
+/-- Reversing an augmented cosimplicial object and then applying a functor `F` agrees with
+applying `F` and then reversing. Both components are identities. -/
+def whiskeringObjObjOpFunctorObjIso (F : C ⥤ D) (X : Augmented C) :
+    ((whiskering C D).obj F).obj (opFunctor.obj X) ≅
+      opFunctor.obj (((whiskering C D).obj F).obj X) :=
+  Comma.isoMk (Iso.refl _) (Iso.refl _) (by
+    ext n
+    -- The square is stated for `Comma`, so `simp` cannot see its components; we restate it. Both
+    -- augmentations are `F` applied to that of `X`, up to identities.
+    change 𝟙 (F.obj X.left) ≫ (𝟙 _ ≫ F.map (X.hom.app n)) ≫ 𝟙 _ =
+      (𝟙 _ ≫ F.map (X.hom.app n ≫ 𝟙 _)) ≫ 𝟙 _
+    simp)
+
+@[simp]
+lemma whiskeringObjObjOpFunctorObjIso_hom_left (F : C ⥤ D) (X : Augmented C) :
+    (whiskeringObjObjOpFunctorObjIso F X).hom.left = 𝟙 _ := (rfl)
+
+@[simp]
+lemma whiskeringObjObjOpFunctorObjIso_inv_left (F : C ⥤ D) (X : Augmented C) :
+    (whiskeringObjObjOpFunctorObjIso F X).inv.left = 𝟙 _ := (rfl)
+
+/-- On cosimplicial parts, the comparison is `F` applied to `opObjIso`, followed by `opObjIso`. -/
+@[simp]
+lemma whiskeringObjObjOpFunctorObjIso_hom_right_app (F : C ⥤ D) (X : Augmented C)
+    (n : SimplexCategory) :
+    (whiskeringObjObjOpFunctorObjIso F X).hom.right.app n =
+      F.map opObjIso.hom ≫ (opObjIso (X := (((whiskering C D).obj F).obj X).right)).inv := by
+  -- Both sides are identities, since `opObjIso` is.
+  change 𝟙 _ = F.map (𝟙 _) ≫ 𝟙 _
+  simp
+
+/-- On cosimplicial parts, the inverse comparison is `opObjIso`, followed by `F` applied to
+`opObjIso`. -/
+@[simp]
+lemma whiskeringObjObjOpFunctorObjIso_inv_right_app (F : C ⥤ D) (X : Augmented C)
+    (n : SimplexCategory) :
+    (whiskeringObjObjOpFunctorObjIso F X).inv.right.app n =
+      (opObjIso (X := (((whiskering C D).obj F).obj X).right)).hom ≫ F.map opObjIso.inv := by
+  -- Both sides are identities, since `opObjIso` is.
+  change 𝟙 _ = 𝟙 _ ≫ F.map (𝟙 _)
+  simp
+
+end whiskering
 
 end Augmented
 

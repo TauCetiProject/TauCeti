@@ -109,17 +109,10 @@ theorem exists_horizontal_face_outwardFirst {a b c d : ℝ} [Fact (a < b)] [Fact
       NormedSpace.fromTangentSpace (𝕜 := ℝ) (⟨x, y⟩ : ℂ)
         (mfderiv (𝓡∂ 1) 𝓘(ℝ, ℂ) (fun t : Icc a b ↦ (⟨t, y⟩ : ℂ)) x w) =
           (subtypeValIccTangentEquiv x w : ℂ) := by
-    have h := mfderiv_interval_affine_apply ((y : ℂ) * Complex.I) Complex.ofRealCLM x w
-    have he : (fun t : Icc a b ↦ (y : ℂ) * Complex.I + Complex.ofRealCLM t) =
-        (fun t : Icc a b ↦ (⟨t, y⟩ : ℂ)) := by
-      funext t
-      apply Complex.ext <;> simp
-    -- Expose the affine map as a single function so its equality rewrites the dependent base point.
-    change NormedSpace.fromTangentSpace (𝕜 := ℝ)
-      ((fun t : Icc a b ↦ (y : ℂ) * Complex.I + Complex.ofRealCLM t) x)
-      (mfderiv (𝓡∂ 1) 𝓘(ℝ, ℂ) _ x w) = _ at h
-    rw [he] at h
-    exact h
+    have hf : HasFDerivAt (fun t : ℝ ↦ (⟨t, y⟩ : ℂ)) Complex.ofRealCLM (x : ℝ) :=
+      (Complex.ofRealCLM.hasFDerivAt.const_add ((y : ℂ) * Complex.I)).congr_of_eventuallyEq
+        (.of_forall fun t ↦ Complex.ext (by simp) (by simp))
+    exact hf.hasFDerivWithinAt.mfderiv_comp_subtypeVal_Icc_apply w
   cases upper <;> dsimp only [Bool.false_eq_true, Bool.true_eq, ↓reduceIte]
   · refine ⟨B, hB, ?_, ?_, one_ne_zero, ?_⟩
     · rw [hd]
@@ -165,17 +158,10 @@ theorem exists_vertical_face_outwardFirst {a b c d : ℝ} [Fact (a < b)] [Fact (
       NormedSpace.fromTangentSpace (𝕜 := ℝ) (⟨x, y⟩ : ℂ)
         (mfderiv (𝓡∂ 1) 𝓘(ℝ, ℂ) (fun t : Icc c d ↦ (⟨x, t⟩ : ℂ)) y w) =
           (subtypeValIccTangentEquiv y w : ℂ) * Complex.I := by
-    have h := mfderiv_interval_affine_apply (x : ℂ)
-      (Complex.I • Complex.ofRealCLM) y w
-    have he : (fun t : Icc c d ↦ (x : ℂ) + (Complex.I • Complex.ofRealCLM) t) =
-        (fun t : Icc c d ↦ (⟨x, t⟩ : ℂ)) := by
-      funext t
-      apply Complex.ext <;> simp
-    -- Expose the affine map as a single function so its equality rewrites the dependent base point.
-    change NormedSpace.fromTangentSpace (𝕜 := ℝ)
-      ((fun t : Icc c d ↦ (x : ℂ) + (Complex.I • Complex.ofRealCLM) t) y)
-      (mfderiv (𝓡∂ 1) 𝓘(ℝ, ℂ) _ y w) = _ at h
-    rw [he] at h
+    have hf : HasFDerivAt (fun t : ℝ ↦ (⟨x, t⟩ : ℂ)) (Complex.I • Complex.ofRealCLM) (y : ℝ) :=
+      ((Complex.I • Complex.ofRealCLM).hasFDerivAt.const_add (x : ℂ)).congr_of_eventuallyEq
+        (.of_forall fun t ↦ Complex.ext (by simp) (by simp))
+    have h := hf.hasFDerivWithinAt.mfderiv_comp_subtypeVal_Icc_apply w
     -- Evaluate the scalar multiple of ofRealCLM before commuting the complex factors.
     change _ = Complex.I * (subtypeValIccTangentEquiv y w : ℂ) at h
     exact h.trans (mul_comm _ _)

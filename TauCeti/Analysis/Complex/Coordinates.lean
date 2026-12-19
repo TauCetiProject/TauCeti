@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.LinearAlgebra.Complex.Determinant
+import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.Complex.Module
@@ -32,13 +33,18 @@ basis `1, I` as `L 1 • re ⊗ w + L I • im ⊗ w`
 (`ContinuousLinearMap.smulRight_eq_re_add_im`). A real-linear map `D` on `ℂ`
 precomposed with multiplication by `c = a + b i`, tested in the Cauchy–Riemann combination with an
 operator `A`, is `D (c * 1) + A D (c * I) = a (D 1 + A D i) + b (D i - A D 1)`
-(`ContinuousLinearMap.apply_mul_one_add_apply_mul_I`).
+(`ContinuousLinearMap.apply_mul_one_add_apply_mul_I`). For a real functional `c` this is
+`c (a·1) + i c (a·i) = conj a (c 1 + i c i)`
+(`ContinuousLinearMap.ofReal_apply_mul_one_add_I_mul_ofReal_apply_mul_I`). The Euclidean pairing
+`A 1 · conj (B 1) + A i · conj (B i)` of two such maps scales by `|c|²` when both are precomposed
+with multiplication by `c` (`ContinuousLinearMap.apply_mul_conj_add_apply_mul_conj_comp_mul`).
 
 If two complex numbers `ω₁`, `ω₂` span a parallelogram of nonzero oriented area
 `Im (conj ω₁ ω₂)`, so that they are linearly independent over `ℝ`
 (`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`), the real coordinates
 `p ↦ p₀ ω₁ + p₁ ω₂` in the basis `ω₁`, `ω₂` are a real-linear equivalence
-`TauCeti.periodCoordEquiv` of `Fin 2 → ℝ` with `ℂ`.
+`TauCeti.periodCoordEquiv` of `Fin 2 → ℝ` with `ℂ`. The standard basis `1`, `i` satisfies this
+hypothesis (`TauCeti.im_conj_one_mul_I_ne_zero`).
 -/
 
 public section
@@ -135,6 +141,45 @@ theorem dist_mul_sub_mul_I (v : ℂ) (s h : ℝ) : dist (v * (s - h * I)) (v * s
   have := dist_mul_add_mul_I v s (-h)
   rwa [ofReal_neg, neg_mul, ← sub_eq_add_neg, abs_neg] at this
 
+open Metric NormedSpace in
+/-- For two distinct lines through the origin, the distance to the nearer line is at most
+a fixed fraction of the distance to the origin. The lines are `ℝ` and `u ℝ`. -/
+theorem exists_min_abs_im_le_mul_norm {u : ℂ} (hu : u.im ≠ 0) :
+    ∃ q : ℝ, 0 ≤ q ∧ q < 1 ∧ ∀ z : ℂ, min |z.im| (‖u‖ * |(z / u).im|) ≤ q * ‖z‖ := by
+  have hu₀ : u ≠ 0 := fun h => hu (by simp [h])
+  let d (z : ℂ) := min |z.im| (‖u‖ * |(z / u).im|)
+  have hc : Continuous d := by unfold d; fun_prop
+  obtain ⟨w, hw, hmax⟩ := (isCompact_sphere (0 : ℂ) 1).exists_isMaxOn
+    ⟨1, by simp⟩ hc.continuousOn
+  rw [mem_sphere_zero_iff_norm] at hw
+  refine ⟨d w, by unfold d; positivity, ?_, ?_⟩
+  · rcases eq_or_ne w.re 0 with h | h
+    · have hwu : (w / u).re ≠ 0 := by
+        intro he
+        have hi : (w / u).im = 0 := by
+          have hr := congrArg re (div_mul_cancel₀ w hu₀)
+          rw [mul_re, he, h, zero_mul, zero_sub, neg_eq_zero, mul_eq_zero] at hr
+          exact hr.resolve_right hu
+        have hz : w / u = 0 := Complex.ext he hi
+        have hw₀ := (div_eq_zero_iff.mp hz).resolve_right hu₀
+        simp [hw₀] at hw
+      refine (min_le_right _ _).trans_lt ?_
+      calc
+        _ < ‖u‖ * ‖w / u‖ := mul_lt_mul_of_pos_left (abs_im_lt_norm.mpr hwu)
+          (norm_pos_iff.mpr hu₀)
+        _ = 1 := by rw [← norm_mul, mul_div_cancel₀ _ hu₀, hw]
+    · exact (min_le_left _ _).trans_lt ((abs_im_lt_norm.mpr h).trans_eq hw)
+  · intro z
+    rcases eq_or_ne z 0 with rfl | hz
+    · simp
+    have h := hmax (mem_sphere_zero_iff_norm.mpr (norm_normalize hz))
+    have hs : d (‖z‖ • NormedSpace.normalize z) = d (NormedSpace.normalize z) * ‖z‖ := by
+      simp only [d, real_smul, mul_div_assoc, im_ofReal_mul, abs_mul, abs_norm,
+        min_mul_of_nonneg _ _ (norm_nonneg z)]
+      ring_nf
+    rw [norm_smul_normalize] at hs
+    exact hs.le.trans (mul_le_mul_of_nonneg_right h (norm_nonneg z))
+
 /-- The negative imaginary part of the inverse square in Cartesian coordinates. -/
 theorem neg_im_one_div_sq (z : ℂ) :
     -((1 : ℂ) / z ^ 2).im = 2 * z.re * z.im / Complex.normSq z ^ 2 := by
@@ -190,6 +235,11 @@ open Complex ComplexConjugate
 
 variable {ω₁ ω₂ : ℂ}
 
+/-- The basis `1`, `i` of `ℂ` spans a parallelogram of nonzero oriented area `Im (conj 1 · i)`,
+so it satisfies the hypothesis of `TauCeti.periodCoordEquiv`. -/
+theorem im_conj_one_mul_I_ne_zero : (conj (1 : ℂ) * I).im ≠ 0 := by
+  simp
+
 /-- The real coordinates `p ↦ p₀ ω₁ + p₁ ω₂` in the basis `ω₁`, `ω₂` of `ℂ` over `ℝ`, a
 real-linear equivalence when `ω₁` and `ω₂` are linearly independent. -/
 noncomputable def periodCoordEquiv (hω : (conj ω₁ * ω₂).im ≠ 0) : (Fin 2 → ℝ) ≃L[ℝ] ℂ :=
@@ -243,5 +293,40 @@ theorem apply_mul_one_add_apply_mul_I {F : Type*} [AddCommGroup F] [Module ℝ F
   rw [h1, h2]
   simp only [map_add, map_sub, map_smul, smul_add, smul_sub]
   abel
+
+open scoped ComplexConjugate in
+/-- The Euclidean pairing `A 1 · conj (B 1) + A i · conj (B i)` of two `ℝ`-linear maps
+`A, B : ℂ → ℂ` scales by `|c|²` when both are precomposed with multiplication by `c`. -/
+theorem apply_mul_conj_add_apply_mul_conj_comp_mul (A B : ℂ →L[ℝ] ℂ) (c : ℂ) :
+    A c * conj (B c) + A (Complex.I * c) * conj (B (Complex.I * c)) =
+      (Complex.normSq c : ℂ) * (A 1 * conj (B 1) + A Complex.I * conj (B Complex.I)) := by
+  obtain ⟨a, b, rfl⟩ : ∃ a b : ℝ, c = a • (1 : ℂ) + b • Complex.I :=
+    ⟨c.re, c.im, by apply Complex.ext <;> simp⟩
+  have hIc : Complex.I * (a • (1 : ℂ) + b • Complex.I) = (-b) • (1 : ℂ) + a • Complex.I := by
+    apply Complex.ext <;> simp
+  have hn : (Complex.normSq (a • (1 : ℂ) + b • Complex.I) : ℂ) = (a : ℂ) ^ 2 + (b : ℂ) ^ 2 := by
+    rw [Complex.normSq_apply]
+    simp only [Complex.add_re, Complex.add_im, Complex.smul_re, Complex.smul_im, Complex.one_re,
+      Complex.one_im, Complex.I_re, Complex.I_im, smul_eq_mul]
+    push_cast
+    ring
+  rw [hIc, hn]
+  simp only [map_add, map_smul]
+  simp only [Complex.real_smul, map_mul, Complex.conj_ofReal]
+  push_cast
+  ring
+
+open ComplexConjugate in
+/-- A real functional `c` on `ℂ`, precomposed with multiplication by `a`, in the complex
+combination `c 1 + i c i`: `c (a·1) + i c (a·i) = conj a (c 1 + i c i)`. -/
+theorem ofReal_apply_mul_one_add_I_mul_ofReal_apply_mul_I (c : ℂ →L[ℝ] ℝ) (a : ℂ) :
+    (c (a * 1) : ℂ) + Complex.I * c (a * Complex.I) =
+      conj a * (c 1 + Complex.I * c Complex.I) := by
+  have h := (Complex.ofRealCLM.comp c).apply_mul_one_add_apply_mul_I
+    (Complex.I • ContinuousLinearMap.id ℝ ℂ) a
+  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply, id_apply, Complex.ofRealCLM_apply,
+    smul_eq_mul, Complex.real_smul] at h
+  rw [h]
+  apply Complex.ext <;> simp
 
 end ContinuousLinearMap

@@ -53,7 +53,8 @@ polynomial `TauCeti.newtonMvPolynomial ℤ d k` in `a_1, …, a_d`.
   `a_d = (-1)^d det g`, and `a_i = 0` beyond the degree.
 * `TauCeti.SatoTate.coeff_eq_neg_one_pow_mul_esymm`: `a_i = (-1)^i e_i` of the eigenvalues.
 * `TauCeti.SatoTate.continuous_coeff`, `TauCeti.SatoTate.continuous_coeffVec`: continuity.
-* `TauCeti.SatoTate.coeff_eq_of_isConj`: the coefficients are class functions.
+* `TauCeti.SatoTate.charpolyRev_conj`, `TauCeti.SatoTate.coeff_eq_of_isConj`: `det (1 - T g)`
+  and its coefficients are class functions.
 * `TauCeti.SatoTate.coeff_dim_sub`: `a_(d-i) = (-1)^d det(g) conj(a_i)` for `i ≤ d` on
   `U(d)`.
 * `TauCeti.SatoTate.coeff_dim_sub_of_mem_USp`, `TauCeti.SatoTate.conj_coeff_of_mem_USp`: on
@@ -150,6 +151,13 @@ theorem continuous_coeff (i : ℕ) : Continuous fun g : U d ↦ coeff g i :=
 /-- `a_i(gh) = a_i(hg)`. -/
 theorem coeff_mul_comm (g h : U d) (i : ℕ) : coeff (g * h) i = coeff (h * g) i := by
   rw [coeff_def, coeff_def, Submonoid.coe_mul, Submonoid.coe_mul, charpolyRev_mul_comm]
+
+/-- Conjugate elements of `U(d)` have the same reversed characteristic polynomial. -/
+theorem charpolyRev_conj (h x : U d) :
+    ((h * x * h⁻¹ : U d) : Matrix (Fin d) (Fin d) ℂ).charpolyRev =
+      (x : Matrix (Fin d) (Fin d) ℂ).charpolyRev := by
+  simpa [inv_eq_left_inv (Unitary.coe_star_mul_self h)] using
+    charpolyRev_units_conj (Unitary.toUnits h) x
 
 /-- The coefficients are class functions on `U(d)`. -/
 theorem coeff_eq_of_isConj {g h : U d} (hgh : IsConj g h) (i : ℕ) : coeff g i = coeff h i := by

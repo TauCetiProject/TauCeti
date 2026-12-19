@@ -38,7 +38,9 @@ the other.
 * `OnePoint.affineChart_one_equivProjectivization` and
   `OnePoint.affineChart_zero_equivProjectivization`: the two affine charts of `ℙ 𝕜 (Fin 2 → 𝕜)`
   are the affine and inverted coordinates of `OnePoint 𝕜`.
-* `OnePoint.contMDiff_equivProjectivization` and `OnePoint.contMDiff_equivProjectivization_symm`:
+* `OnePoint.contMDiff_equivProjectivization` and `OnePoint.contMDiff_equivProjectivization_symm`
+  (with their continuous forms `OnePoint.continuous_equivProjectivization` and
+  `OnePoint.continuous_equivProjectivization_symm`):
   the identification and its inverse are analytic.
 * `OnePoint.exists_contMDiffAt_eventually_equivProjectivization_eq_mk`: a map to `OnePoint 𝕜` that
   is `C^n` at a point has `C^n` nonzero homogeneous coordinates near that point.
@@ -130,6 +132,17 @@ theorem contMDiff_equivProjectivization_symm :
     rw [equivProjectivization_mem_affineOpen_one_iff] at hq
     obtain ⟨z, rfl⟩ := ne_infty_iff_exists.1 hq
     simp
+
+/-- The identification `OnePoint.equivProjectivization` of the projective line with
+`ℙ 𝕜 (Fin 2 → 𝕜)` is continuous. -/
+@[fun_prop]
+theorem continuous_equivProjectivization : Continuous (equivProjectivization 𝕜) :=
+  contMDiff_equivProjectivization.continuous
+
+/-- The inverse of the identification `OnePoint.equivProjectivization` is continuous. -/
+@[fun_prop]
+theorem continuous_equivProjectivization_symm : Continuous (equivProjectivization 𝕜).symm :=
+  contMDiff_equivProjectivization_symm.continuous
 
 /-- **Local homogeneous coordinates of a `C^n` map to the projective line.** A map to `OnePoint 𝕜`
 that is `C^n` at `x₀` has, near `x₀`, nonzero homogeneous coordinates that are `C^n` at `x₀`. -/

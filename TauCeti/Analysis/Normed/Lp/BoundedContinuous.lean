@@ -134,10 +134,10 @@ def bcfPairing : lp (fun _ : α ↦ 𝕜) 1 →L[𝕜] (α →ᵇ E) →L[𝕜] 
   LinearMap.mkContinuous₂
     (LinearMap.mk₂ 𝕜 (fun u f ↦ ∑' x, u x • f x)
       (fun u₁ u₂ f ↦ by
-        simp_rw [lp.coeFn_add, Pi.add_apply, add_smul]
+        simp_rw [FunLike.coe_add, Pi.add_apply, add_smul]
         exact (summable_smul_bcf u₁ f).tsum_add (summable_smul_bcf u₂ f))
       (fun c u f ↦ by
-        simp_rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
+        simp_rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
         exact tsum_const_smul'' c)
       (fun u f₁ f₂ ↦ by
         simp_rw [FunLike.coe_add, Pi.add_apply, smul_add]
@@ -175,7 +175,7 @@ theorem bcfPairing_single [DecidableEq α] (x : α) (c : 𝕜) (f : α →ᵇ E)
 
 @[simp]
 theorem bcfPairing_finsupp_toLp (w : α →₀ 𝕜) (f : α →ᵇ E) :
-    bcfPairing 𝕜 α E (w.toLp 1) f = w.sum fun x c ↦ c • f x := by
+    bcfPairing 𝕜 α E (Finsupp.toLp 1 w) f = w.sum fun x c ↦ c • f x := by
   rw [bcfPairing_apply, Finsupp.sum]
   simp_rw [Finsupp.coeFn_toLp]
   exact tsum_eq_sum fun x hx ↦ by simp [Finsupp.notMem_support_iff.mp hx]

@@ -53,7 +53,7 @@ noncomputable def baseChange : CartanRealization (A.map (algebraMap K L)) (L ⊗
     have h := (Flat.linearIndependent_one_tmul (S := L) R.root_linearIndependent).map'
       e.toLinearMap e.ker
     dsimp only [e] at h
-    simpa only [LinearEquiv.coe_coe, Function.comp_def,
+    simpa only [LinearEquiv.coe_toLinearMap, Function.comp_def,
       TauCeti.Module.Dual.baseChangeEvaluationEquiv_apply,
       TauCeti.Module.Dual.baseChangeEvaluation_one_tmul] using h
   root_coroot i j := by simp [Algebra.smul_def]

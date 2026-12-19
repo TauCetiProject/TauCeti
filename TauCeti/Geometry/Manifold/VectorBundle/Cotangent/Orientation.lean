@@ -29,8 +29,11 @@ form an isomorphism of vector bundles `T*M ≃ TM`.
 An orientation of `M`, that is, of its tangent bundle, therefore transports to an orientation of
 the cotangent bundle (`TauCeti.CotangentBundle.orientation`, through
 `TauCeti.VectorBundleOrientation.comap`): the cotangent space at `x` is oriented so that `p ↦ p♯`
-carries its orientation to that of `TₓM` (`TauCeti.CotangentBundle.map_orientation_apply`). An
-oriented cotangent bundle has a Thom class, and so a Thom isomorphism with integral coefficients.
+carries its orientation to that of `TₓM` (`TauCeti.CotangentBundle.map_orientation_apply`).
+Conversely an orientation of the cotangent bundle transports along the metric duals to one of the
+tangent bundle, so the cotangent bundle is orientable exactly when `M` is
+(`TauCeti.CotangentBundle.nonempty_vectorBundleOrientation_iff`). An oriented cotangent bundle has a
+Thom class, and so a Thom isomorphism with integral coefficients.
 
 Whether or not `M` is orientable, the Riesz isomorphisms identify the orientation local system
 `o(TM)` of the tangent bundle with the orientation local system `o(T*M)` of the cotangent bundle
@@ -53,6 +56,8 @@ twisted by `o(TM)`.
   continuous on total spaces.
 * `TauCeti.CotangentBundle.map_orientation_apply`: the Riesz isomorphism carries the orientation of
   `T*ₓM` to that of `TₓM`.
+* `TauCeti.CotangentBundle.nonempty_vectorBundleOrientation_iff`: the cotangent bundle is
+  orientable exactly when the tangent bundle is.
 
 ## References
 
@@ -136,6 +141,18 @@ theorem map_orientation_apply (hι : Fintype.card ι = finrank ℝ E)
   VectorBundleOrientation.map_comap_apply (g := ContinuousMap.id M)
     (φ := fun x ↦ (Riemannian.Tensor.rieszDual (I := I) x).toContinuousLinearEquiv) _ o
     continuous_rieszDual x
+
+/-- **The cotangent bundle is orientable exactly when the tangent bundle is.** The Riesz
+isomorphisms `p ↦ p♯` of the metric carry orientations of the tangent bundle to orientations of
+the cotangent bundle (`TauCeti.CotangentBundle.orientation`), and their inverses, the metric duals
+`v ↦ v♭`, carry orientations of the cotangent bundle back. -/
+theorem nonempty_vectorBundleOrientation_iff (hι : Fintype.card ι = finrank ℝ E) :
+    Nonempty (VectorBundleOrientation (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ι) ↔
+      Nonempty (VectorBundleOrientation E (TangentSpace I : M → Type _) ι) :=
+  ⟨fun ⟨o⟩ ↦ ⟨o.comap (g := ContinuousMap.id M)
+      (φ := fun x ↦ (Riemannian.Tensor.rieszDual (I := I) x).symm.toContinuousLinearEquiv) hι
+      continuous_rieszDual_symm⟩,
+    fun ⟨o⟩ ↦ ⟨orientation I hι o⟩⟩
 
 variable (I) in
 /-- **The orientation local systems of `TM` and `T*M` agree.** The Riesz isomorphisms `p ↦ p♯`

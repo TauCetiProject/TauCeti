@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import TauCeti.Order.SupClosed
 
 /-!
@@ -484,6 +485,7 @@ theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type} [TopologicalSpa
     rw [Function.comp_apply, ← hj'.isEmbedding.toHomeomorph_apply_coe]
     simp [e, Homeomorph.setCongr]
   let f : C(U, U') := ⟨e, e.continuous⟩
+  have hf : e.toContinuousMap = f := rfl
   have key := (o.comap hj').compactSupportCohomologyExtend_dualityMap hn L (j := f)
     e.isOpenEmbedding p q h
   rw [o.comap_comap_of_comp_eq hj' e.isOpenEmbedding hj he] at key
@@ -498,7 +500,7 @@ theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type} [TopologicalSpa
   refine iff_of_eq (congrArg _ (funext fun x ↦ ?_))
   simpa only [ConcreteCategory.comp_apply, Function.comp_apply,
     TopCat.compactSupportCohomologyIsoOfHomeomorph_hom, Functor.mapIso_hom,
-    TopCat.isoOfHomeo_hom] using (ConcreteCategory.congr_hom key x).symm
+    TopCat.isoOfHomeo_hom, hf] using (ConcreteCategory.congr_hom key x).symm
 
 /-- The duality maps of open subsets `U ≤ V` of `M` commute with the extension
 `Hᵖ_c(U; L) ⟶ Hᵖ_c(V; L)` and the pushforward `H_q(U; L) ⟶ H_q(V; L)`. -/
@@ -540,7 +542,8 @@ theorem bijective_dualityMap_of_disjoint {U V : Opens M} (hUV : U ⊔ V = ⊤) (
   have hFh : IsIso Fh := TopCat.isIso_biprodDesc_singularHomologyFunctor_map_of_disjoint
     (X := TopCat.of M) L U.isOpen V.isOpen (by rw [← Opens.coe_sup, hUV, Opens.coe_top])
     (Opens.coe_disjoint.2 hd) q
-  have := (ConcreteCategory.isIso_iff_bijective _).2 (ModuleCat.bijective_biprod_map _ _ hU hV)
+  have := (ConcreteCategory.isIso_iff_bijective _).2
+    ((Concrete.biprod_map_bijective_iff _ _).2 ⟨hU, hV⟩)
   -- The duality maps commute with them, by naturality along the inclusions.
   have hsq : Fc ≫ o.dualityMap hn L p q h =
       biprod.map ((o.comap U.isOpenEmbedding').dualityMap hn L p q h)

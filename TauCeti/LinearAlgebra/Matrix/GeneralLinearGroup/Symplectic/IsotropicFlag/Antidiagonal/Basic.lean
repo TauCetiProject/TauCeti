@@ -68,6 +68,8 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
   matrix preserves `Q` exactly when its reindexing lies in `Matrix.symplecticGroup`.
 * `TauCeti.GLSymplecticFin.mem_iff_JAntidiag`: membership in `GLSymplecticFin` is preservation of
   `Q` after the flag-order reindexing.
+* `TauCeti.diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff`: a diagonal matrix scales `Q` by `c`
+  exactly when its entries at `u_i` and `f_i` multiply to `c` for every `i`.
 * `TauCeti.neg_J_submatrix_isotropicBlockEquiv` and
   `TauCeti.toMatrix_mul_JAntidiag_mul_transpose_isotropicBlockEquiv`: the Gram matrix of the
   reordered basis is `J_(r,s)`, in sum coordinates and as `Cᵀ Q C` in `Fin (m + m)` coordinates.
@@ -217,6 +219,22 @@ theorem JAntidiag_map {S F : Type*} [CommRing S] [FunLike F R S] [AddMonoidHomCl
   rw [JAntidiag_eq_submatrix, JAntidiag_eq_submatrix, ← submatrix_map,
     Matrix.map_neg _ (map_neg f), map_J]
 
+variable {R} in
+/-- The `u_i`-coordinate of `Q y` is the `f_i`-coordinate of `y`. -/
+@[simp]
+theorem JAntidiag_mulVec_castAdd (y : Fin (m + m) → R) (i : Fin m) :
+    (JAntidiag m R *ᵥ y) (i.castAdd m) = y (i.rev.addNat m) := by
+  simp [mulVec, dotProduct, Fin.sum_univ_add, Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
+
+variable {R} in
+/-- The `(i.addNat m)`-coordinate of `Q y` is minus the `(i.rev.castAdd m)`-coordinate of `y`.
+With `u_j = j.castAdd m` and `f_j = (rev j).addNat m`, the `f_(rev i)`-coordinate of `Q y` is
+minus the `u_(rev i)`-coordinate of `y`. -/
+@[simp]
+theorem JAntidiag_mulVec_addNat (y : Fin (m + m) → R) (i : Fin m) :
+    (JAntidiag m R *ᵥ y) (i.addNat m) = -y (i.rev.castAdd m) := by
+  simp [mulVec, dotProduct, Fin.sum_univ_add, Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
+
 /-! ### Comparison of the symplectic groups -/
 
 variable {R}
@@ -259,6 +277,38 @@ theorem GLSymplecticFin.mem_iff_JAntidiag {M : GL (Fin (m + m)) R} :
   have h : (flagOrder m ∘ antidiagEquiv m) = finSumFinEquiv := funext flagOrder_antidiagEquiv
   rw [h, GLSymplecticFin.mem_iff]
   exact ⟨submatrix_mem_symplecticGroup, mul_JFin_mul_transpose_of_submatrix_mem_symplecticGroup⟩
+
+/-! ### Diagonal matrices scaling the form -/
+
+/-- **A diagonal matrix scales the antidiagonal form by `c`** exactly when its entries at `u_i`
+and `f_i` multiply to `c` for every `i`: `diag(x) Q diag(x)ᵀ = c Q` if and only if
+`x(u_i) x(f_i) = c`. The entries `x` and the scalar `c` need not be units. For `m = 2`,
+`diag(x₁, x₂, x₃, x₄)` scales `Q` by `c` exactly when `x₁x₄ = x₂x₃ = c`. -/
+theorem diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff {x : Fin (m + m) → R} {c : R} :
+    diagonal x * JAntidiag m R * (diagonal x)ᵀ = c • JAntidiag m R ↔
+      ∀ i : Fin m, x (i.castAdd m) * x (i.rev.addNat m) = c := by
+  simp only [diagonal_transpose, ← Matrix.ext_iff, mul_diagonal, diagonal_mul, Matrix.smul_apply,
+    smul_eq_mul]
+  refine ⟨fun h i ↦ by simpa using h (i.castAdd m) (i.rev.addNat m), fun h i j ↦ ?_⟩
+  induction i using Fin.addCases with
+  | left i =>
+    induction j using Fin.addCases with
+    | left j => simp
+    | right j =>
+      rw [Fin.natAdd_eq_addNat, JAntidiag_castAdd_addNat]
+      split_ifs with hij
+      · rw [hij, ← h j.rev, Fin.rev_rev]
+        ring
+      · simp
+  | right i =>
+    induction j using Fin.addCases with
+    | left j =>
+      rw [Fin.natAdd_eq_addNat, JAntidiag_addNat_castAdd]
+      split_ifs with hij
+      · rw [← h j, ← hij]
+        ring
+      · simp
+    | right j => simp [Fin.natAdd_eq_addNat]
 
 /-! ### The basis adapted to an isotropic subspace -/
 

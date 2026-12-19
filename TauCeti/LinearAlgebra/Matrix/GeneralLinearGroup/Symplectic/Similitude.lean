@@ -25,9 +25,8 @@ read through the reindexing along `finSumFinEquiv` that defines `Jₘ`.
   is one in the column form `Mᵀ Jₘ M = r Jₘ`.
 * `TauCeti.mul_JFin_mul_transpose_eq_smul_iff`: the similitude condition read in
   `Fin m ⊕ Fin m` coordinates.
-* `TauCeti.mul_JFin_one_mul_transpose_eq_smul_iff` and
-  `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`: in rank two, `M J₁ Mᵀ = d J₁` exactly when
-  `det M = d`.
+* `TauCeti.mul_JFin_one_mul_transpose_eq_smul_iff`: in rank two, `M J₁ Mᵀ = d J₁` exactly when
+  `det M = d`; the case `d = det M` is `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`.
 -/
 
 public section
@@ -64,11 +63,5 @@ theorem mul_JFin_one_mul_transpose_eq_smul_iff
     M * JFin 1 R * Mᵀ = d • JFin 1 R ↔ M.det = d := by
   rw [mul_JFin_mul_transpose_eq_smul_iff, Matrix.transpose_mul_J_mul_eq_smul_iff,
     Matrix.det_submatrix_equiv_self, Matrix.det_transpose]
-
-/-- For a `2 × 2` matrix, `M J₁ Mᵀ = det(M) J₁`. -/
-theorem _root_.Matrix.mul_JFin_one_mul_transpose_eq_det_smul
-    (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
-    M * JFin 1 R * Mᵀ = M.det • JFin 1 R :=
-  mul_JFin_one_mul_transpose_eq_smul_iff.mpr rfl
 
 end TauCeti

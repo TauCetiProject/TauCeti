@@ -6,22 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Data.Nat.GCD.Prime
 
 /-!
 # Finite sets of primes: ordered prime factorizations and smallest prime factors
 
 By unique factorization, a natural number `s` has at most two ordered factorizations `s = p * q`
-into two primes, namely `(p, q)` and `(q, p)`. Also, the smallest prime factor of any `1 < n ≤ N`
-is a prime in `[1, N]`.
+into two primes, namely `(p, q)` and `(q, p)`, and at most one with a prime `p` and `0 < q ≤ p`.
+Also, the smallest prime factor of any `1 < n ≤ N`
+is a prime in `[1, N]`. The prime factors of the least common multiple of two nonzero natural
+numbers are exactly those of its two inputs, so for any predicate at most the two filtered counts
+add up.
 
 ## Main results
 
 * `Nat.card_le_two_of_forall_prime_mul_eq`: a finite set of ordered pairs of primes with a fixed
   product `s` has at most two elements.
+* `Nat.injOn_mul_of_prime_of_le`: the map `(p, q) ↦ p * q` is injective on pairs with `p` prime
+  and `0 < q ≤ p`.
 * `Nat.minFac_mem_filter_prime_Icc`: for `1 < n ≤ N`, `n.minFac` is a prime in `Finset.Icc 1 N`.
+* `Nat.primeFactors_lcm`: the prime factors of `m.lcm n` are those of `m` or `n`.
 -/
 
 public section
@@ -49,11 +55,47 @@ theorem card_le_two_of_forall_prime_mul_eq {T : Finset (ℕ × ℕ)} {s : ℕ}
       mul_left_cancel₀ hp.ne_zero (hmul'.trans (hmul.symm.trans (mul_comm _ _)))
     simp
 
+/-- The product map `(p, q) ↦ p * q` is injective on the pairs of natural numbers with `p` prime
+and `0 < q ≤ p`. In particular it is injective on pairs of primes `q < p`. -/
+theorem injOn_mul_of_prime_of_le :
+    Set.InjOn (fun pq : ℕ × ℕ ↦ pq.1 * pq.2) {pq | pq.1.Prime ∧ 0 < pq.2 ∧ pq.2 ≤ pq.1} := by
+  -- the prime `p` divides `p' * q'`, so it divides `p'` or `q'`, and both are at most `p'`
+  have key {p q p' q' : ℕ} (hp : p.Prime) (hq' : 0 < q') (hqp' : q' ≤ p')
+      (h : p * q = p' * q') : p ≤ p' := by
+    rcases hp.dvd_mul.mp (⟨q, h.symm⟩ : p ∣ p' * q') with hd | hd
+    · exact Nat.le_of_dvd (hq'.trans_le hqp') hd
+    · exact (Nat.le_of_dvd hq' hd).trans hqp'
+  rintro ⟨p, q⟩ ⟨hp, hq, hqp⟩ ⟨p', q'⟩ ⟨hp', hq', hqp'⟩ h
+  dsimp only at h hp hq hqp hp' hq' hqp'
+  obtain rfl := (key hp hq' hqp' h).antisymm (key hp' hq hqp h.symm)
+  rw [Nat.eq_of_mul_eq_mul_left hp.pos h]
+
 /-- For `1 < n ≤ N`, the smallest prime factor `n.minFac` is a prime in `Finset.Icc 1 N`. -/
 theorem minFac_mem_filter_prime_Icc {n N : ℕ} (hn : 1 < n) (hnN : n ≤ N) :
     n.minFac ∈ (Finset.Icc 1 N).filter Nat.Prime := by
   have hp := minFac_prime hn.ne'
   exact Finset.mem_filter.mpr
     ⟨Finset.mem_Icc.mpr ⟨hp.one_le, (minFac_le (zero_lt_one.trans hn)).trans hnN⟩, hp⟩
+
+/-- The prime factors of the least common multiple of two nonzero naturals form the union
+of their sets of prime factors. -/
+theorem primeFactors_lcm {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    (m.lcm n).primeFactors = m.primeFactors ∪ n.primeFactors := by
+  ext p
+  by_cases hp : p.Prime
+  · simp [mem_primeFactors, hp, hm, hn, lcm_ne_zero hm hn, hp.dvd_lcm]
+  · simp [mem_primeFactors, hp]
+
+/-- For any predicate `P`, the prime factors of `m.lcm n` satisfying `P` number at most those of
+`m` plus those of `n`. -/
+theorem card_filter_primeFactors_lcm_le (m n : ℕ) (P : ℕ → Prop) [DecidablePred P] :
+    ((m.lcm n).primeFactors.filter P).card ≤
+      (m.primeFactors.filter P).card + (n.primeFactors.filter P).card := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [primeFactors_lcm hm hn, Finset.filter_union]
+  exact Finset.card_union_le _ _
 
 end Nat

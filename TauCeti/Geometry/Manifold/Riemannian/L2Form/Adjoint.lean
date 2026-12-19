@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
@@ -74,6 +76,18 @@ theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
   rw [inner_toL2Form, integralTopForm_smul_riemannianVolumeForm o
     (α.val.isSmoothForm.contMDiff_alternatingFormInner β.val.isSmoothForm).continuous
     (hasCompactSupport_of_compactlySupportedForms α fun x h ↦ by simp [h])]
+
+/-- On a compact oriented manifold, the integral of the top form `|α|² vol` is the squared `L²` norm
+of the class of a smooth form `α`. -/
+theorem integralTopForm_inner_self_smul_riemannianVolumeForm_eq_norm_toL2Form_sq [CompactSpace M]
+    (o : Manifold.Orientation I M (Fin m)) (α : SmoothForm I M ℝ k) :
+    integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) • riemannianVolumeForm o x) =
+      ‖toL2Form I M k (ofCompactSpace I M k α)‖ ^ 2 := by
+  have h := integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o
+    (ofCompactSpace I M k α) (ofCompactSpace I M k α)
+  simp only [coe_ofCompactSpace, real_inner_self_eq_norm_sq] at h
+  exact h
 
 variable [BoundarylessManifold I M] [T2Space M]
 

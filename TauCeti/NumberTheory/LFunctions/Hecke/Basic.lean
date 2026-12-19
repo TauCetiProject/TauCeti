@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Continuation
-public import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Weight
+public import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection.Basic
 
 /-!
 # Presented Hecke L-functions of ray class characters
@@ -85,6 +84,11 @@ theorem heckeLFunctionC_def (χ : RayClassCharacter 𝔪) :
 theorem meromorphicNFOn_heckeLFunctionC (χ : RayClassCharacter 𝔪) :
     MeromorphicNFOn (heckeLFunctionC χ) univ :=
   meromorphicNFOn_meromorphicContinuation _ _
+
+/-- The presented Hecke L-function is meromorphic on the plane. -/
+theorem meromorphic_heckeLFunctionC (χ : RayClassCharacter 𝔪) :
+    Meromorphic (heckeLFunctionC χ) :=
+  meromorphicOn_univ.mp (meromorphicNFOn_heckeLFunctionC χ).meromorphicOn
 
 /-- The presented Hecke L-function is holomorphic on `Re s > 1`. -/
 theorem analyticOnNhd_heckeLFunctionC (χ : RayClassCharacter 𝔪) :

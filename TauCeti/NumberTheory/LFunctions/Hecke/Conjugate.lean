@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Meromorphic.ZeroFree
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.Meromorphic.Continuation.Conjugate
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Regroup
 
 /-!
 # Conjugation of presented Hecke L-functions
@@ -35,16 +34,8 @@ variable {K : Type*} [Field K] [NumberField K] {𝔪 : Modulus K}
 one. The equality includes the canonical values at poles. -/
 theorem heckeLFunctionC_inv (χ : RayClassCharacter 𝔪) :
     heckeLFunctionC χ⁻¹ = conj ∘ heckeLFunctionC χ ∘ conj := by
-  have hseries :
-      LSeries (normCoeff K χ⁻¹.toUnitaryIdealWeight.toIdealArithmeticFunction) =
-        conj ∘ LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction) ∘ conj := by
-    funext s
-    simp only [RayClassCharacter.toUnitaryIdealWeight_inv,
-      UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, UnitaryIdealWeight.val_conj,
-      MultiplicativeIdealWeight.toIdealArithmeticFunction_conj]
-    simpa [Complex.star_def] using
-      LSeries_normCoeff_star K χ.toUnitaryIdealWeight.val.toIdealArithmeticFunction (conj s)
-  simp only [heckeLFunctionC_def, hseries, meromorphicContinuation_conj_conj]
+  simp only [heckeLFunctionC_def, RayClassCharacter.toUnitaryIdealWeight_inv,
+    UnitaryIdealWeight.LSeries_normCoeff_conj, meromorphicContinuation_conj_conj]
 
 /-- Inversion and reflection of the argument conjugate the continued Hecke L-value. -/
 @[simp]

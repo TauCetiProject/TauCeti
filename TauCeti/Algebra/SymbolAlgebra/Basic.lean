@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -130,6 +131,18 @@ def x : SymbolAlgebra n ζ a b :=
 /-- The generator `y` of the symbol algebra, with `y ^ n = b`. -/
 def y : SymbolAlgebra n ζ a b :=
   mkAlgHom n ζ a b (FreeAlgebra.ι R 1)
+
+/-- Transport along an equality of parameter triples preserves the generator `x`. -/
+theorem cast_x {i j : R × R × R} (h : i = j) :
+    AlgEquiv.cast (R := R) (A := fun p => SymbolAlgebra n p.1 p.2.1 p.2.2) h x = x := by
+  cases h
+  rfl
+
+/-- Transport along an equality of parameter triples preserves the generator `y`. -/
+theorem cast_y {i j : R × R × R} (h : i = j) :
+    AlgEquiv.cast (R := R) (A := fun p => SymbolAlgebra n p.1 p.2.1 p.2.2) h y = y := by
+  cases h
+  rfl
 
 variable (n ζ a b) in
 /-- The quotient map from the free algebra, as a function of the generators `x` and `y`. -/
@@ -249,6 +262,38 @@ theorem algHom_ext {F G : SymbolAlgebra n ζ a b →ₐ[R] A} (hx : F x = G x) (
 
 end Lift
 
+section DegreeOne
+
+variable (a b)
+
+/-- A degree-one symbol algebra with `ζ = 1` is the base semiring, with no nonzero
+assumption on either `a` or `b`. -/
+def algEquivOfDegreeOne : SymbolAlgebra 1 1 a b ≃ₐ[R] R :=
+  AlgEquiv.ofAlgHom
+    (lift a b (by simp) (by simp) (by simp [mul_comm]))
+    (Algebra.ofId R (SymbolAlgebra 1 1 a b))
+    (by ext)
+    (by
+      apply algHom_ext
+      · simp only [AlgHom.comp_apply, lift_x, Algebra.ofId_apply, AlgHom.id_apply]
+        simpa only [pow_one] using
+          (x_pow (n := 1) (ζ := (1 : R)) (a := a) (b := b)).symm
+      · simp only [AlgHom.comp_apply, lift_y, Algebra.ofId_apply, AlgHom.id_apply]
+        simpa only [pow_one] using
+          (y_pow (n := 1) (ζ := (1 : R)) (a := a) (b := b)).symm)
+
+/-- The degree-one equivalence sends `x` to its defining scalar. -/
+@[simp]
+theorem algEquivOfDegreeOne_x : algEquivOfDegreeOne a b x = a := by
+  exact lift_x _ _ _ _ _
+
+/-- The degree-one equivalence sends `y` to its defining scalar. -/
+@[simp]
+theorem algEquivOfDegreeOne_y : algEquivOfDegreeOne a b y = b := by
+  exact lift_y _ _ _ _ _
+
+end DegreeOne
+
 /-- The generators generate. -/
 theorem adjoin_x_y : Algebra.adjoin R {(x : SymbolAlgebra n ζ a b), y} = ⊤ := by
   have hrange : ({x, y} : Set (SymbolAlgebra n ζ a b))
@@ -258,8 +303,9 @@ theorem adjoin_x_y : Algebra.adjoin R {(x : SymbolAlgebra n ζ a b), y} = ⊤ :=
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_range, Function.comp_apply,
       mkAlgHom_ι, Fin.exists_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     tauto
-  rw [hrange, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
-  exact (AlgHom.range_eq_top _).2 (RingQuot.mkAlgHom_surjective R _)
+  rw [hrange, Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι R _),
+    AlgHom.range_eq_top]
+  exact RingQuot.mkAlgHom_surjective R _
 
 /-- Induction on elements of the symbol algebra using the generators, scalars, addition and
 multiplication. -/

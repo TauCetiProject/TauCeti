@@ -8,12 +8,15 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AddOneForm
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Twisting a connection by a scalar one-form
@@ -40,7 +43,12 @@ then
 cancel because `J` commutes with itself, and the covariant exterior derivative of `θ ⊗ J` is
 `dθ ⊗ J` because `J` is parallel. For a complex line this is the additivity of curvature under
 tensor products, `F_(∇ ⊗ (d + iθ)) = F_∇ + i dθ`. The identity holds at a point, under
-differentiability hypotheses there only.
+differentiability hypotheses there only. For a smooth `J`, the same identity holds for the
+pointwise curvature tensors, `R^(∇ + θ ⊗ J)(u, v) σ = R^∇(u, v) σ + dθ(u, v) J σ`, at a point
+where `J` is parallel along `σ`
+(`CovariantDerivative.curvatureTensor_addOneForm_smulRightOneForm`), and so for every fibre vector
+at a point where `J` is parallel
+(`CovariantDerivative.curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero`).
 
 The twisted connection keeps the regularity of `∇` when `J` is smooth
 (`CovariantDerivative.contMDiffCovariantDerivative_addOneForm_smulRightOneForm`), and it is metric
@@ -55,6 +63,10 @@ for a Hermitian metric.
   `∇ + θ ⊗ J` for a parallel `J`.
 * `CovariantDerivative.contMDiffCovariantDerivative_addOneForm_smulRightOneForm`: smoothness of
   `∇ + θ ⊗ J`.
+* `CovariantDerivative.curvatureTensor_addOneForm_smulRightOneForm`: the pointwise curvature
+  tensor of `∇ + θ ⊗ J`.
+* `CovariantDerivative.curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero`: the same on
+  every fibre vector, at a point where `J` is parallel.
 * `CovariantDerivative.IsMetricCompatible.addOneForm_smulRightOneForm`: metric compatibility of
   `∇ + θ ⊗ J`.
 
@@ -108,6 +120,16 @@ theorem addOneForm_smulRightOneForm_apply [FiberBundle F V] (cov : _root_.Covari
     (v : TangentSpace I x) :
     cov.addOneForm (smulRightOneForm θ J) σ x v = cov σ x v + θ.val x ![v] • J x (σ x) := by
   simp [addOneForm_apply]
+
+/-- **The twisted connection commutes with `J` wherever `∇` does.** If `∇_v (J σ) = J ∇_v σ` at
+`x`, then `(∇ + θ ⊗ J)_v (J σ) = J (∇ + θ ⊗ J)_v σ` there. -/
+theorem addOneForm_smulRightOneForm_apply_comm [FiberBundle F V]
+    (cov : _root_.CovariantDerivative I F V) (θ : SmoothForm I M ℝ 1)
+    (J : Π x : M, V x →L[ℝ] V x) {σ : Π x : M, V x} {x : M} {v : TangentSpace I x}
+    (h : cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v)) :
+    cov.addOneForm (smulRightOneForm θ J) (fun y ↦ J y (σ y)) x v =
+      J x (cov.addOneForm (smulRightOneForm θ J) σ x v) := by
+  rw [addOneForm_smulRightOneForm_apply, addOneForm_smulRightOneForm_apply, h, map_add, map_smul]
 
 /-- **Curvature of a connection twisted by a scalar one-form.** Let `J` be a field of
 endomorphisms of `V` and `θ` a smooth real one-form. If `J σ` is differentiable at `x` with
@@ -179,6 +201,60 @@ theorem contMDiffCovariantDerivative_addOneForm_smulRightOneForm {n : WithTop �
   rw [hA]
   exact ContMDiff.clm_bundle_flip (V₁ := fun x : M ↦ TangentSpace I x) (V₂ := V) (V₃ := V)
     fun x ↦ (hθ x).clm_bundle_smulRight (hJ x)
+
+/-- **The curvature tensor of a connection twisted by a scalar one-form.** Let `∇` be a smooth
+connection, `J` a smooth field of endomorphisms and `θ` a smooth real one-form. If `J` is parallel
+along a smooth section `σ` at `x`, `∇_v (J σ) = J ∇_v σ`, then the pointwise curvature tensor of the
+smooth connection `∇ + θ ⊗ J` is
+
+`R^(∇ + θ ⊗ J)(u, v) σ = R^∇(u, v) σ + dθ(u, v) J σ`
+
+at `x`, for all tangent vectors `u` and `v` at `x`. -/
+theorem curvatureTensor_addOneForm_smulRightOneForm [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+    [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+    (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+    (θ : SmoothForm I M ℝ 1) {J : Π x : M, V x →L[ℝ] V x}
+    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
+    {σ : Π x : M, V x} (hσ : CMDiff ∞ (T% σ)) {x : M}
+    (hJ : ∀ v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v)) (u v : TangentSpace I x) :
+    haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+      (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+    (cov.addOneForm (smulRightOneForm θ J)).curvatureTensor x u v (σ x) =
+      cov.curvatureTensor x u v (σ x) + mextDeriv θ.val x ![u, v] • J x (σ x) := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u
+  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
+  have hσ' : CMDiff (∞ + 1) (T% σ) := by simpa using hσ
+  rw [curvatureTensor_apply _ x hX hY hσ, curvatureTensor_apply _ x hX hY hσ,
+    curvatureOperator_addOneForm_smulRightOneForm cov θ J (hX.mdifferentiableAt (by simp))
+      (hY.mdifferentiableAt (by simp)) ((cov.contMDiff_apply hX hσ').mdifferentiableAt (by simp))
+      ((cov.contMDiff_apply hY hσ').mdifferentiableAt (by simp))
+      ((hJs.clm_bundle_apply hσ).mdifferentiableAt (by simp)) hJ]
+
+/-- **The curvature tensor of a connection twisted along a parallel field.** Let `∇` be a smooth
+connection, `θ` a smooth real one-form and `J` a smooth field of endomorphisms which is parallel
+at `x`, `(∇J)(x) = 0`. Then the pointwise curvature tensor of `∇ + θ ⊗ J` at `x` is
+
+`R^(∇ + θ ⊗ J)(u, v) s = R^∇(u, v) s + dθ(u, v) J s`
+
+for all tangent vectors `u`, `v` and every fibre vector `s` at `x`. -/
+theorem curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero [FiniteDimensional ℝ E]
+    [IsManifold I ∞ M] [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+    (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+    (θ : SmoothForm I M ℝ 1) {J : Π x : M, V x →L[ℝ] V x}
+    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
+    (x : M) (hJp : cov.hom cov J x = 0) (u v : TangentSpace I x) (s : V x) :
+    haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+      (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+    (cov.addOneForm (smulRightOneForm θ J)).curvatureTensor x u v s =
+      cov.curvatureTensor x u v s + mextDeriv θ.val x ![u, v] • J x s := by
+  obtain ⟨σ, hσ, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I F ∞ s
+  exact curvatureTensor_addOneForm_smulRightOneForm cov θ hJs hσ
+    (covariantDerivative_clm_apply_of_hom_eq_zero cov cov ((hJs x).mdifferentiableAt (by simp))
+      ((hσ x).mdifferentiableAt (by simp)) hJp) u v
 
 end Smooth
 

@@ -17,9 +17,9 @@ import TauCeti.RepresentationTheory.SU2.NormalSubgroup
 The special unitary subgroup `TauCeti.GLSpecialUnitary (Fin 2) ℂ` of the real Lie group
 `GL(2, ℂ)` is closed, so the closed-subgroup theorem makes it a Lie group modelled on its Lie
 algebra `𝔰𝔲(2)` (`TauCeti.SU2.lieAlgebra`), with smooth inclusion into `GL(2, ℂ)`
-(`TauCeti.SU2.embeddedLieSubgroupData`). This file records the facts about this Lie group that
-are needed to integrate Lie-algebra homomorphisms out of `𝔰𝔲(2)` and to read the result as a map
-out of the three-sphere.
+(`TauCeti.GLSpecialUnitary.embeddedLieSubgroupData`, for all special unitary groups). This file
+records the facts about this Lie group that are needed to integrate Lie-algebra homomorphisms out
+of `𝔰𝔲(2)` and to read the result as a map out of the three-sphere.
 
 As a topological group the subgroup of `GL(2, ℂ)` is the matrix special unitary group
 (`TauCeti.GLSpecialUnitary.continuousMulEquiv`), which is compact and is the group of unit
@@ -27,7 +27,8 @@ quaternions. So `SU(2)` is homeomorphic to the unit sphere of `ℝ⁴`
 (`TauCeti.SU2.homeomorphSphere`), and it is simply connected
 (`TauCeti.SU2.instSimplyConnectedSpace`). Its native Lie algebra, made of its own left-invariant
 derivations, is identified with `𝔰𝔲(2)` by the differential of the inclusion
-(`TauCeti.SU2.nativeLieEquiv`), and `𝔰𝔲(2)` is three-dimensional.
+(`TauCeti.SU2.nativeLieEquiv`), and `𝔰𝔲(2)` is three-dimensional. Composing with
+`TauCeti.suTwoLieEquivSoThree` identifies it with `so(3)` (`TauCeti.SU2.nativeLieEquivSoThree`).
 
 The element `diag(i, -i)` of the native Lie algebra (`TauCeti.SU2.torusGenerator`) generates the
 diagonal torus `diag(e^{is}, e^{-is})` of `SU(2)`. So a smooth homomorphism `φ` out of `SU(2)`
@@ -44,8 +45,8 @@ for the entrywise topology first and then used under the operator-norm instances
 
 * `TauCeti.SU2.homeomorphSphere`: `SU(2)` is homeomorphic to the unit sphere of `ℝ⁴`, with
   `coe_homeomorphSphere_apply` and `coe_homeomorphSphere_symm_apply` giving its coordinates.
-* `TauCeti.SU2.embeddedLieSubgroupData`: the Lie group structure of `SU(2)`, modelled on `𝔰𝔲(2)`.
 * `TauCeti.SU2.nativeLieEquiv`: the native Lie algebra of `SU(2)` is `𝔰𝔲(2)`.
+* `TauCeti.SU2.nativeLieEquivSoThree`: the native Lie algebra of `SU(2)` is `so(3)`.
 * `TauCeti.SU2.torusGenerator`: the element `diag(i, -i)` of the native Lie algebra of `SU(2)`.
 
 ## Main results
@@ -106,7 +107,7 @@ quaternion with those coordinates. -/
 theorem coe_homeomorphSphere_symm_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     ((homeomorphSphere.symm x : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) =
       Quaternion.toComplexMatrix (Quaternion.linearIsometryEquivTuple.symm x) := by
-  simp [homeomorphSphere, ContinuousMulEquiv.toHomeomorph_eq_coe,
+  simp [homeomorphSphere,
     Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup_apply,
     Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply]
 
@@ -122,36 +123,15 @@ attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContin
 
 open scoped Matrix.Norms.Operator
 
-/-- **`SU(2)` is a Lie group.** The structure of embedded Lie subgroup of `GL(2, ℂ)` that the
-closed-subgroup theorem gives the closed subgroup `SU(2)`, with model space its Lie algebra
-`𝔰𝔲(2)`. -/
-def embeddedLieSubgroupData :
-    Lie.EmbeddedLieSubgroupData 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ) (GLSpecialUnitary (Fin 2) ℂ)
-      lieAlgebra.toSubmodule :=
-  Lie.EmbeddedLieSubgroupData.ofIsClosed (isClosed_GLSpecialUnitary (Fin 2) ℂ)
-
-instance : ChartedSpace lieAlgebra.toSubmodule (GLSpecialUnitary (Fin 2) ℂ) :=
-  embeddedLieSubgroupData.chartedSpace
-
-instance : LieGroup 𝓘(ℝ, lieAlgebra.toSubmodule) ∞ (GLSpecialUnitary (Fin 2) ℂ) :=
-  embeddedLieSubgroupData.lieGroup
-
-/-! The instances above for the entrywise topology of matrices, restated for the operator-norm
-topology. The two topologies agree by definition (`Matrix.linftyOpTopologicalSpace_eq`), but not
-up to instance reducibility, so instance search does not transfer them. -/
-
-/-- `SU(2)` is compact, for the operator-norm topology. -/
-instance instCompactSpaceOperatorNorm : CompactSpace (GLSpecialUnitary (Fin 2) ℂ) :=
-  GLSpecialUnitary.instCompactSpace
+/-! `SU(2)` is a Lie group, modelled on `𝔰𝔲(2)`, through the closed-subgroup structure
+`TauCeti.GLSpecialUnitary.embeddedLieSubgroupData` of the special unitary groups. Its instances are
+stated there, for the operator-norm topology; simple connectedness is restated here for it. The two
+topologies agree by definition (`Matrix.linftyOpTopologicalSpace_eq`), but not up to instance
+reducibility, so instance search does not transfer them. -/
 
 /-- `SU(2)` is simply connected, for the operator-norm topology. -/
 instance instSimplyConnectedSpaceOperatorNorm : SimplyConnectedSpace (GLSpecialUnitary (Fin 2) ℂ) :=
   instSimplyConnectedSpace
-
-/-- `SU(2)` is second countable, for the operator-norm topology. -/
-instance instSecondCountableTopologyOperatorNorm :
-    SecondCountableTopology (GLSpecialUnitary (Fin 2) ℂ) :=
-  GLSpecialUnitary.instSecondCountableTopology
 
 /-- **The native Lie algebra of `SU(2)` is `𝔰𝔲(2)`.** The differential of the inclusion of
 `SU(2)` into `GL(2, ℂ)` identifies the left-invariant derivations of the Lie group `SU(2)` with
@@ -159,7 +139,7 @@ instance instSecondCountableTopologyOperatorNorm :
 def nativeLieEquiv :
     LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ) ≃ₗ⁅ℝ⁆
       lieAlgebra :=
-  embeddedLieSubgroupData.lieEquivLieSubalgebraOfSubgroup
+  (GLSpecialUnitary.embeddedLieSubgroupData (Fin 2) ℂ).lieEquivLieSubalgebraOfSubgroup
 
 /-- The identification `TauCeti.SU2.nativeLieEquiv` is the differential of the inclusion of
 `SU(2)` into `GL(2, ℂ)`. -/
@@ -168,8 +148,8 @@ theorem coe_nativeLieEquiv_apply
     (X : LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ)) :
     (nativeLieEquiv X : LeftInvariantDerivation 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ)
         (Matrix (Fin 2) (Fin 2) ℂ)ˣ) =
-      embeddedLieSubgroupData.lieMapSubtypeVal X :=
-  embeddedLieSubgroupData.lieEquivLieSubalgebraOfSubgroup_apply X
+      (GLSpecialUnitary.embeddedLieSubgroupData (Fin 2) ℂ).lieMapSubtypeVal X :=
+  (GLSpecialUnitary.embeddedLieSubgroupData (Fin 2) ℂ).lieEquivLieSubalgebraOfSubgroup_apply X
 
 /-- **The native Lie algebra of `SU(2)` is not abelian**, since it is `𝔰𝔲(2)`
 (`TauCeti.SU2.nativeLieEquiv`, `TauCeti.SU2.not_isLieAbelian_lieAlgebra`). -/
@@ -177,6 +157,36 @@ theorem not_isLieAbelian_leftInvariantDerivation :
     ¬IsLieAbelian
       (LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ)) :=
   fun h ↦ not_isLieAbelian_lieAlgebra (nativeLieEquiv.symm.injective.isLieAbelian h)
+
+/-- **The native Lie algebra of `SU(2)` is `so(3)`**: the composite of
+`TauCeti.SU2.nativeLieEquiv` with `TauCeti.suTwoLieEquivSoThree`, sending the images of `-iσₐ/2`
+to the infinitesimal rotations `êₐ`. -/
+def nativeLieEquivSoThree :
+    LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ) ≃ₗ⁅ℝ⁆
+      LieAlgebra.Orthogonal.so (Fin 3) ℝ :=
+  nativeLieEquiv.trans suTwoLieEquivSoThree
+
+/-- `TauCeti.SU2.nativeLieEquivSoThree` is `TauCeti.SU2.nativeLieEquiv` followed by
+`TauCeti.suTwoLieEquivSoThree`. -/
+theorem nativeLieEquivSoThree_apply
+    (X : LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ)) :
+    nativeLieEquivSoThree X = suTwoLieEquivSoThree (nativeLieEquiv X) := by
+  rw [nativeLieEquivSoThree, LieEquiv.trans_apply]
+
+/-- The inverse of `TauCeti.SU2.nativeLieEquivSoThree` sends `êₐ` to the image of `-iσₐ/2`, for
+every coordinate vector. -/
+@[simp]
+theorem nativeLieEquivSoThree_symm_soThreeEquiv (x : Fin 3 → ℝ) :
+    nativeLieEquivSoThree.symm (soThreeEquiv ℝ x) = nativeLieEquiv.symm (suTwoEquiv x) := by
+  rw [LieEquiv.symm_apply_eq, nativeLieEquivSoThree_apply, LieEquiv.apply_symm_apply,
+    suTwoLieEquivSoThree_suTwoEquiv]
+
+/-- `TauCeti.SU2.nativeLieEquivSoThree` sends the image of `-iσₐ/2` to `êₐ`, for every coordinate
+vector. -/
+@[simp]
+theorem nativeLieEquivSoThree_nativeLieEquiv_symm_suTwoEquiv (x : Fin 3 → ℝ) :
+    nativeLieEquivSoThree (nativeLieEquiv.symm (suTwoEquiv x)) = soThreeEquiv ℝ x := by
+  rw [nativeLieEquivSoThree_apply, LieEquiv.apply_symm_apply, suTwoLieEquivSoThree_suTwoEquiv]
 
 /-! ### The generator of the diagonal torus -/
 
@@ -198,12 +208,27 @@ theorem nativeLieEquiv_torusGenerator :
     nativeLieEquiv torusGenerator = (-2 : ℝ) • suTwoEquiv (Pi.single 2 1) :=
   LieEquiv.apply_symm_apply _ _
 
+/-- The identification `TauCeti.SU2.nativeLieEquivSoThree` sends `TauCeti.SU2.torusGenerator`
+to `-2` times the infinitesimal rotation `ê₂` about the third axis. -/
+@[simp]
+theorem nativeLieEquivSoThree_torusGenerator :
+    nativeLieEquivSoThree torusGenerator = (-2 : ℝ) • soThreeEquiv ℝ (Pi.single 2 1) := by
+  rw [nativeLieEquivSoThree_apply, nativeLieEquiv_torusGenerator, map_smul,
+    suTwoLieEquivSoThree_suTwoEquiv]
+
 /-- The matrix of `TauCeti.SU2.torusGenerator` is `diag(i, -i)`. -/
 theorem toMatrix_nativeLieEquiv_torusGenerator :
     toMatrix (nativeLieEquiv torusGenerator) = Matrix.diagonal ![Complex.I, -Complex.I] := by
   rw [nativeLieEquiv_torusGenerator, map_smul, toMatrix_suTwoEquiv_single_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- `TauCeti.SU2.torusGenerator`, the element `diag(i, -i)`, is nonzero. -/
+theorem torusGenerator_ne_zero : torusGenerator ≠ 0 := by
+  intro h
+  have h' := toMatrix_nativeLieEquiv_torusGenerator
+  rw [h, map_zero, map_zero] at h'
+  exact Complex.I_ne_zero (by simpa using (congrFun (congrFun h' 0) 0).symm)
 
 /-- **The one-parameter subgroup of `diag(i, -i)` is the diagonal torus of `SU(2)`**:
 `exp(s diag(i, -i)) = diag(e^{is}, e^{-is})`. -/
@@ -212,14 +237,16 @@ theorem lieExp_smul_torusGenerator (s : ℝ) :
       (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).symm (torusExp s) := by
   apply Subtype.ext
   apply Units.ext
-  have hmap := map_lieExp embeddedLieSubgroupData.subtypeVal (s • torusGenerator)
+  have hmap := map_lieExp (GLSpecialUnitary.embeddedLieSubgroupData (Fin 2) ℂ).subtypeVal
+    (s • torusGenerator)
   dsimp only at hmap
-  have hsub : (embeddedLieSubgroupData.subtypeVal (lieExp (s • torusGenerator)) :
-      (Matrix (Fin 2) (Fin 2) ℂ)ˣ) =
+  have hsub : ((GLSpecialUnitary.embeddedLieSubgroupData (Fin 2) ℂ).subtypeVal
+        (lieExp (s • torusGenerator)) : (Matrix (Fin 2) (Fin 2) ℂ)ˣ) =
       ((lieExp (s • torusGenerator) : GLSpecialUnitary (Fin 2) ℂ) : (Matrix (Fin 2) (Fin 2) ℂ)ˣ) :=
-    embeddedLieSubgroupData.subtypeVal_apply _
-  have hY : (lieMap embeddedLieSubgroupData.subtypeVal (s • torusGenerator) :
-      LeftInvariantDerivation 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ) (Matrix (Fin 2) (Fin 2) ℂ)ˣ) =
+    (GLSpecialUnitary.embeddedLieSubgroupData (Fin 2) ℂ).subtypeVal_apply _
+  have hY : (lieMap (GLSpecialUnitary.embeddedLieSubgroupData (Fin 2) ℂ).subtypeVal
+        (s • torusGenerator) :
+        LeftInvariantDerivation 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ) (Matrix (Fin 2) (Fin 2) ℂ)ˣ) =
       (((s * -2) • suTwoEquiv (Pi.single 2 1) : lieAlgebra) :
         LeftInvariantDerivation 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ) (Matrix (Fin 2) (Fin 2) ℂ)ˣ) := by
     rw [← Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_apply, ← coe_nativeLieEquiv_apply,

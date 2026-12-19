@@ -26,6 +26,10 @@ When `f` and `g : β → α` are mutually inverse and both have dominated pushfo
 precompositions are mutually inverse, giving a continuous linear equivalence
 `Lᵖ(ν) ≃L Lᵖ(μ)`.
 
+On `L^∞` no bound on the density is needed: precomposition with any quasi-measure-preserving `f`
+is a continuous linear map `L^∞(ν) → L^∞(μ)` of norm at most `1`, and it preserves the essential
+supremum when `μ.map f = C • ν` with `C ≠ 0`, also for `C = ∞`.
+
 ## Main declarations
 
 * `MeasureTheory.AEEqFun.compQuasiMeasurePreserving_mem_Lp`: precomposition with a map of
@@ -45,6 +49,11 @@ precompositions are mutually inverse, giving a continuous linear equivalence
 * `MeasureTheory.Lp.compOfMapLeSmul_comp`: precomposition is contravariant in `f`.
 * `MeasureTheory.Lp.compEquivOfMapLeSmul`: the continuous linear equivalence attached to a pair of
   mutually inverse maps with dominated pushforwards.
+* `MeasureTheory.AEEqFun.compQuasiMeasurePreserving_mem_Lp_top` and
+  `MeasureTheory.Lp.compQuasiMeasurePreservingTop`: precomposition with a quasi-measure-preserving
+  map on `L^∞`, with `MeasureTheory.Lp.coeFn_compQuasiMeasurePreservingTop`,
+  `MeasureTheory.Lp.norm_compQuasiMeasurePreservingTop_le` and
+  `MeasureTheory.Lp.norm_compQuasiMeasurePreservingTop`.
 -/
 
 public section
@@ -65,36 +74,49 @@ membership in `Lᵖ`, for every exponent `p`. This generalizes Mathlib's
 theorem AEEqFun.compQuasiMeasurePreserving_mem_Lp {g : β →ₘ[ν] E} (hg : g ∈ Lp E p ν)
     (hf : QuasiMeasurePreserving f μ ν) (hC : C ≠ ∞) (hmap : μ.map f ≤ C • ν) :
     g.compQuasiMeasurePreserving f hf ∈ Lp E p μ := by
-  rw [Lp.mem_Lp_iff_eLpNorm_lt_top] at hg ⊢
-  rw [eLpNorm_congr_ae (AEEqFun.coeFn_compQuasiMeasurePreserving g hf)]
-  exact (eLpNorm_comp_le_of_map_le_smul hf.aemeasurable hmap p).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hC) hg)
+  rw [Lp.mem_Lp_iff_memLp] at hg ⊢
+  have h := (memLp_map_measure_iff (hg.aestronglyMeasurable.mono_ac hf.absolutelyContinuous)
+    hf.aemeasurable).1 (hg.of_measure_le_smul hC hmap)
+  exact h.ae_eq (AEEqFun.coeFn_compQuasiMeasurePreserving g hf).symm
+
+/-- Precomposition with a quasi-measure-preserving map preserves membership in `L^∞`, with no
+bound on the density of the pushforward. -/
+theorem AEEqFun.compQuasiMeasurePreserving_mem_Lp_top {g : β →ₘ[ν] E} (hg : g ∈ Lp E ∞ ν)
+    (hf : QuasiMeasurePreserving f μ ν) : g.compQuasiMeasurePreserving f hf ∈ Lp E ∞ μ := by
+  rw [Lp.mem_Lp_iff_memLp] at hg ⊢
+  exact (hg.comp_quasiMeasurePreserving_top hf).ae_eq
+    (AEEqFun.coeFn_compQuasiMeasurePreserving g hf).symm
 
 namespace Lp
 
 variable (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 E]
 
+/-- Precomposition with a quasi-measure-preserving map `f`, as a linear map `Lᵖ(ν) → Lᵖ(μ)`, given
+that it preserves membership in `Lᵖ`. -/
+private def compQuasiMeasurePreservingₗ (hf : QuasiMeasurePreserving f μ ν)
+    (hmem : ∀ g : Lp E p ν, (g : β →ₘ[ν] E).compQuasiMeasurePreserving f hf ∈ Lp E p μ) :
+    Lp E p ν →ₗ[𝕜] Lp E p μ where
+  toFun g := ⟨_, hmem g⟩
+  map_add' g h := by
+    refine Lp.ext <| (AEEqFun.coeFn_compQuasiMeasurePreserving _ hf).trans <|
+      .trans ?_ (Lp.coeFn_add _ _).symm
+    filter_upwards [hf.ae_eq_comp (Lp.coeFn_add g h),
+      AEEqFun.coeFn_compQuasiMeasurePreserving (g : β →ₘ[ν] E) hf,
+      AEEqFun.coeFn_compQuasiMeasurePreserving (h : β →ₘ[ν] E) hf] with x hx hgx hhx
+    exact hx.trans (congr_arg₂ (· + ·) hgx.symm hhx.symm)
+  map_smul' c g := by
+    refine Lp.ext <| (AEEqFun.coeFn_compQuasiMeasurePreserving _ hf).trans <|
+      .trans ?_ (Lp.coeFn_smul _ _).symm
+    filter_upwards [hf.ae_eq_comp (Lp.coeFn_smul c g),
+      AEEqFun.coeFn_compQuasiMeasurePreserving (g : β →ₘ[ν] E) hf] with x hx hgx
+    exact hx.trans (congr_arg (c • ·) hgx.symm)
+
 /-- Precomposition with `f`, as a linear map `Lᵖ(ν) → Lᵖ(μ)`, when `f` pushes `μ` forward to at
 most `C • ν` with `C` finite. -/
 private def compOfMapLeSmulₗ (hf : AEMeasurable f μ) (hC : C ≠ ∞) (hmap : μ.map f ≤ C • ν) :
-    Lp E p ν →ₗ[𝕜] Lp E p μ where
-  toFun g := ⟨_, AEEqFun.compQuasiMeasurePreserving_mem_Lp g.property
-    (QuasiMeasurePreserving.of_map_le_smul hf hmap) hC hmap⟩
-  map_add' g h := by
-    have hqmp := QuasiMeasurePreserving.of_map_le_smul hf hmap
-    refine Lp.ext <| (AEEqFun.coeFn_compQuasiMeasurePreserving _ hqmp).trans <|
-      .trans ?_ (Lp.coeFn_add _ _).symm
-    filter_upwards [hqmp.ae_eq_comp (Lp.coeFn_add g h),
-      AEEqFun.coeFn_compQuasiMeasurePreserving (g : β →ₘ[ν] E) hqmp,
-      AEEqFun.coeFn_compQuasiMeasurePreserving (h : β →ₘ[ν] E) hqmp] with x hx hgx hhx
-    exact hx.trans (congr_arg₂ (· + ·) hgx.symm hhx.symm)
-  map_smul' c g := by
-    have hqmp := QuasiMeasurePreserving.of_map_le_smul hf hmap
-    refine Lp.ext <| (AEEqFun.coeFn_compQuasiMeasurePreserving _ hqmp).trans <|
-      .trans ?_ (Lp.coeFn_smul _ _).symm
-    filter_upwards [hqmp.ae_eq_comp (Lp.coeFn_smul c g),
-      AEEqFun.coeFn_compQuasiMeasurePreserving (g : β →ₘ[ν] E) hqmp] with x hx hgx
-    exact hx.trans (congr_arg (c • ·) hgx.symm)
+    Lp E p ν →ₗ[𝕜] Lp E p μ :=
+  compQuasiMeasurePreservingₗ 𝕜 (.of_map_le_smul hf hmap) fun g ↦
+    AEEqFun.compQuasiMeasurePreserving_mem_Lp g.property _ hC hmap
 
 private theorem coeFn_compOfMapLeSmulₗ (hf : AEMeasurable f μ) (hC : C ≠ ∞)
     (hmap : μ.map f ≤ C • ν) (g : Lp E p ν) :
@@ -168,15 +190,14 @@ theorem mem_range_compOfMapLeSmul_iff (hf : AEMeasurable f μ) (hC : C ≠ ∞)
   · rw [zero_smul, Measure.map_eq_zero_iff hf] at hmap
     subst hmap
     exact ⟨0, Lp.ext (by simp [Filter.EventuallyEq])⟩
-  -- `‖u ∘ f‖_{Lᵖ(μ)} = C ^ (1/p) ‖u‖_{Lᵖ(ν)}`, and the left side is the finite norm of `h`.
-  have hnorm : eLpNorm (u ∘ f) p μ = C ^ (1 / p).toReal * eLpNorm u p ν := by
-    rw [← eLpNorm_map_measure (by rw [hmap]; exact hu.aestronglyMeasurable) hf, hmap,
-      eLpNorm_smul_measure_of_ne_zero hC₀, smul_eq_mul]
+  -- `u ∘ f` is in `Lᵖ(μ)` as a representative of `h`, so `u` is in `Lᵖ(μ.map f) = Lᵖ(C • ν)`.
   have hu' : MemLp u p ν := by
-    refine ENNReal.lt_top_of_mul_ne_top_right (a := C ^ (1 / p).toReal) ?_
-      (ENNReal.rpow_pos (pos_iff_ne_zero.2 hC₀) hC).ne'
-    rw [← hnorm, ← eLpNorm_congr_ae hh]
-    exact Lp.eLpNorm_ne_top h
+    have h₂ : MemLp u p (C • ν) := by
+      rw [← hmap]
+      exact (memLp_map_measure_iff (by rw [hmap]; exact hu.aestronglyMeasurable) hf).2
+        ((Lp.memLp h).ae_eq hh)
+    refine h₂.of_measure_le_smul (c := C⁻¹) (ENNReal.inv_ne_top.2 hC₀) ?_
+    rw [smul_smul, ENNReal.inv_mul_cancel hC₀ hC, one_smul]
   refine ⟨hu'.toLp u, Lp.ext ((coeFn_compOfMapLeSmul hf hC hmap.le _).trans ?_)⟩
   exact ((QuasiMeasurePreserving.of_map_le_smul hf hmap.le).ae_eq_comp hu'.coeFn_toLp).trans hh.symm
 
@@ -299,6 +320,61 @@ theorem compEquivOfMapLeSmul_symm_apply (h : Lp E p μ) :
   (rfl)
 
 end Equiv
+
+/-! ### Precomposition on `L^∞` -/
+
+section Top
+
+variable (𝕜)
+
+/-- Precomposition with a quasi-measure-preserving map, as a linear map `L^∞(ν) → L^∞(μ)`. -/
+private def compQuasiMeasurePreservingTopₗ (hf : QuasiMeasurePreserving f μ ν) :
+    Lp E ∞ ν →ₗ[𝕜] Lp E ∞ μ :=
+  compQuasiMeasurePreservingₗ 𝕜 hf fun g ↦
+    AEEqFun.compQuasiMeasurePreserving_mem_Lp_top g.property hf
+
+private theorem norm_compQuasiMeasurePreservingTopₗ_le (hf : QuasiMeasurePreserving f μ ν)
+    (g : Lp E ∞ ν) : ‖compQuasiMeasurePreservingTopₗ 𝕜 hf g‖ ≤ 1 * ‖g‖ := by
+  have h : compQuasiMeasurePreservingTopₗ 𝕜 hf g =ᵐ[μ] g ∘ f :=
+    AEEqFun.coeFn_compQuasiMeasurePreserving (g : β →ₘ[ν] E) hf
+  rw [one_mul, Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae h]
+  refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top g) ?_
+  rw [eLpNorm_exponent_top ((Lp.aestronglyMeasurable g).comp_quasiMeasurePreserving hf),
+    eLpNorm_exponent_top (Lp.aestronglyMeasurable g)]
+  exact eLpNormEssSup_le_of_ae_eNorm_bound (hf.ae ae_le_eLpNormEssSup)
+
+/-- **Precomposition on `L^∞` with a quasi-measure-preserving map.** If `f` is
+quasi-measure-preserving from `μ` to `ν`, then `g ↦ g ∘ f` is a continuous linear map
+`L^∞(ν) → L^∞(μ)` of norm at most `1`. Unlike `MeasureTheory.Lp.compOfMapLeSmul`, this needs no
+finite bound on the density of `μ.map f` with respect to `ν`. -/
+def compQuasiMeasurePreservingTop (hf : QuasiMeasurePreserving f μ ν) :
+    Lp E ∞ ν →L[𝕜] Lp E ∞ μ :=
+  (compQuasiMeasurePreservingTopₗ 𝕜 hf).mkContinuous 1
+    (norm_compQuasiMeasurePreservingTopₗ_le 𝕜 hf)
+
+variable {𝕜}
+
+/-- Precomposition on `L^∞` with `f` is `g ↦ g ∘ f` almost everywhere. -/
+theorem coeFn_compQuasiMeasurePreservingTop (hf : QuasiMeasurePreserving f μ ν)
+    (g : Lp E ∞ ν) : compQuasiMeasurePreservingTop 𝕜 hf g =ᵐ[μ] g ∘ f :=
+  AEEqFun.coeFn_compQuasiMeasurePreserving (g : β →ₘ[ν] E) hf
+
+/-- Precomposition on `L^∞` with a quasi-measure-preserving map does not increase the norm. -/
+theorem norm_compQuasiMeasurePreservingTop_le (hf : QuasiMeasurePreserving f μ ν)
+    (g : Lp E ∞ ν) : ‖compQuasiMeasurePreservingTop 𝕜 hf g‖ ≤ ‖g‖ :=
+  (norm_compQuasiMeasurePreservingTopₗ_le 𝕜 hf g).trans_eq (one_mul _)
+
+/-- If `μ.map f = C • ν` with `C ≠ 0`, possibly `C = ∞`, then precomposition on `L^∞` with `f`
+preserves the norm. -/
+theorem norm_compQuasiMeasurePreservingTop (hf : QuasiMeasurePreserving f μ ν) (hC₀ : C ≠ 0)
+    (hmap : μ.map f = C • ν) (g : Lp E ∞ ν) : ‖compQuasiMeasurePreservingTop 𝕜 hf g‖ = ‖g‖ := by
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_compQuasiMeasurePreservingTop hf g),
+    ← eLpNorm_map_measure (by rw [hmap]; exact (Lp.aestronglyMeasurable g).smul_measure _)
+      hf.aemeasurable, hmap,
+    eLpNorm_exponent_top ((Lp.aestronglyMeasurable g).smul_measure C),
+    eLpNorm_exponent_top (Lp.aestronglyMeasurable g), eLpNormEssSup_ennreal_smul_measure hC₀]
+
+end Top
 
 end Lp
 

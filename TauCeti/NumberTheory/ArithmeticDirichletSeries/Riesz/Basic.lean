@@ -59,6 +59,17 @@ theorem rieszSum_add (a b : ℕ → ℂ) (y : ℝ) :
     rieszSum (a + b) y = rieszSum a y + rieszSum b y := by
   simp only [rieszSum_def, Pi.add_apply, add_mul, Finset.sum_add_distrib]
 
+/-- The first Riesz sum respects subtraction of coefficient sequences. -/
+theorem rieszSum_sub (a b : ℕ → ℂ) (y : ℝ) :
+    rieszSum (a - b) y = rieszSum a y - rieszSum b y := by
+  simp only [rieszSum_def, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+
+/-- The first Riesz sum commutes with finite sums of coefficient sequences. -/
+theorem rieszSum_sum {ι : Type*} (s : Finset ι) (a : ι → ℕ → ℂ) (y : ℝ) :
+    rieszSum (∑ i ∈ s, a i) y = ∑ i ∈ s, rieszSum (a i) y := by
+  simp only [rieszSum_def, Finset.sum_apply, Finset.sum_mul]
+  exact Finset.sum_comm
+
 /-- Scalar homogeneity of the first Riesz sum in the coefficient sequence. -/
 theorem rieszSum_smul (c : ℂ) (a : ℕ → ℂ) (y : ℝ) :
     rieszSum (c • a) y = c * rieszSum a y := by

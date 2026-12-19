@@ -207,8 +207,9 @@ variable {R'' M'' : Type u} [CommRing R''] [Algebra R' R''] [Algebra R R'']
 /-- **Composition of `grassmannianSchemeHom`.** For base changes `f : M → M'` along `R → R'` and
 `g : M' → M''` along `R' → R''`, the composite of the morphisms `G(k, M'') ⟶ G(k, M')` and
 `G(k, M') ⟶ G(k, M)` is the morphism of the composite base change `g ∘ f` along `R → R''`. -/
-theorem grassmannianSchemeHom_comp (hgf : IsBaseChange R'' (g.restrictScalars R ∘ₗ f)) :
-    grassmannianSchemeHom hg k ≫ grassmannianSchemeHom hf k = grassmannianSchemeHom hgf k := by
+theorem grassmannianSchemeHom_comp :
+    grassmannianSchemeHom hg k ≫ grassmannianSchemeHom hf k =
+      grassmannianSchemeHom (hf.comp hg) k := by
   refine Scheme.hom_ext_of_forall_spec fun B a ↦ affinePoint_induction (R₀ := R')
     (fun A _ _ _ _ N ↦ ?_) a
   -- make `A` an `R`-algebra through `R'`
@@ -224,9 +225,19 @@ theorem grassmannianSchemeHom_comp (hgf : IsBaseChange R'' (g.restrictScalars R 
   ext : 1
   rw [toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv,
     ← Submodule.map_comp, ← LinearEquiv.coe_trans,
-    cancelBaseChange_trans_cancelBaseChange hf hg hgf]
+    cancelBaseChange_trans_cancelBaseChange hf hg (hf.comp hg) A A]
 
 end Comp
+
+variable (k) in
+-- Simplify before `LinearEquiv.refl_toLinearMap` changes the implicit linear map.
+/-- The identity linear equivalence induces the identity on the Grassmannian scheme. -/
+@[simp↓]
+theorem grassmannianSchemeHom_refl :
+    (ofEquiv (LinearEquiv.refl R M)).grassmannianSchemeHom k = 𝟙 _ := by
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  rw [toSchemeHom_comp_grassmannianSchemeHom, grassmannianEquiv_apply, cancelBaseChange_ofEquiv]
+  simp
 
 end Scheme
 
@@ -246,6 +257,12 @@ morphism of `G(k, R' ⊗[R] M)`, it exhibits `G(k, R' ⊗[R] M)` as the base cha
 `Spec R'` (`Module.Grassmannian.isPullback_baseChangeHom`). -/
 noncomputable def baseChangeHom : scheme R' (R' ⊗[R] M) k ⟶ scheme R M k :=
   (TensorProduct.isBaseChange R M R').grassmannianSchemeHom k
+
+/-- `baseChangeHom` is `IsBaseChange.grassmannianSchemeHom` for the base change `m ↦ 1 ⊗ m`, so
+the results about the latter apply to it. -/
+theorem baseChangeHom_eq_grassmannianSchemeHom :
+    baseChangeHom R R' M k = (TensorProduct.isBaseChange R M R').grassmannianSchemeHom k :=
+  (rfl)
 
 variable {R R' M k}
 

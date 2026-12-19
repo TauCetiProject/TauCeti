@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.TemperedDistribution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.PDE.HeatKernel.FrequencyLocalized
+import TauCeti.Topology.Order.Squeeze
 
 /-!
 # The heat semigroup on Besov spaces
@@ -44,7 +45,23 @@ exactly when the weighted blocks vanish at high frequency, `2^{js} ‖Δⱼ u‖
 `p = ∞` this is the little Hölder–Zygmund space `c^s`, on which the heat semigroup is strongly
 continuous although it is not on `𝒞^s`. For instance `e^{tΔ} δ₀` does not tend to `δ₀` in
 `B^{-n/p'}_{p,∞}`, which is `𝒞^{-n}` at `p = ∞`
-(`TauCeti.BesovSpace.not_tendsto_heatSemigroup_delta_zero`).
+(`TauCeti.BesovSpace.not_tendsto_heatSemigroup_delta_zero`). At `p = ∞` the characterization
+fails: the heat flow of the constant `1` tends to `1`
+(`TauCeti.BesovSpace.tendsto_heatSemigroup_one`), but `1 ∉ c^s`.
+
+The heat semigroup maps `b^s_{p,∞}` into itself for every `1 ≤ p ≤ ∞`
+(`TauCeti.BesovSpace.heatSemigroup_mem_littleBesov_of_mem`), since it maps Schwartz functions to
+Schwartz functions (`SchwartzMap.heatSemigroup_toBesovSpaceCLM`) and `b^s_{p,∞}` is their closure.
+So it restricts to a strongly continuous contraction semigroup on `b^s_{p,∞}`, in particular on
+`c^s` (`TauCeti.BesovSpace.heatLittleContractionSemigroup`).
+
+Where strong continuity fails, it fails uniformly in time. For `t > 0` the weighted blocks of
+`e^{tΔ} u` vanish at high frequency
+(`TauCeti.BesovSpace.tendsto_rpow_mul_norm_block_heatSemigroup`), so if those of `u` are at least
+`c` for infinitely many `j`, then `‖e^{tΔ} u - u‖ ≥ c` for every `t > 0`
+(`TauCeti.BesovSpace.le_norm_heatSemigroup_sub_of_frequently_le`). Hence on `B^s_{p,∞}` the heat
+flow of `u` either tends to `u` or stays a fixed distance away from it at all positive times
+(`TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub`).
 
 ## The argument
 
@@ -92,6 +109,17 @@ heat flow `e^{tΔ} u` lies in `B^{s+1}_{p,∞} ⊆ B^s_{p,1}`, so its weighted b
   and, for `p < ∞`, `TauCeti.BesovSpace.tendsto_heatSemigroup_iff_mem_littleBesov`.
 * `TauCeti.BesovSpace.not_tendsto_heatSemigroup_delta_zero`: no strong continuity at `δ₀` in
   `B^{-n/p'}_{p,∞}`.
+* `TauCeti.BesovSpace.tendsto_heatSemigroup_one`: strong continuity at `1 ∉ c^s`, so at `p = ∞`
+  strong continuity does not characterize `c^s`.
+* `TauCeti.BesovSpace.heatSemigroup_mem_littleBesov_of_mem`,
+  `TemperedDistribution.MemLittleBesov.heatSemigroup` and
+  `TauCeti.BesovSpace.heatLittleContractionSemigroup`: `e^{tΔ}` preserves `b^s_{p,∞}` and is a
+  strongly continuous contraction semigroup there, for every `1 ≤ p ≤ ∞`.
+* `TauCeti.BesovSpace.tendsto_rpow_mul_norm_block_heatSemigroup`: for `t > 0` the weighted blocks
+  of `e^{tΔ} u` vanish at high frequency.
+* `TauCeti.BesovSpace.le_norm_heatSemigroup_sub_of_frequently_le` and
+  `TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub`: where the heat flow of `u` does
+  not tend to `u`, it stays a fixed distance away from `u` at all positive times.
 
 ## References
 
@@ -183,7 +211,7 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le {σ : ℝ} (hσ : 0 
     exists_littlewoodPaleyBlock_heatSemigroup_eq_and_rpow_mul_norm_le (F := F) hσ φ
   refine ⟨C, hC0, fun {s s' p q} _ _ hs' t ht u ↦ ?_⟩
   choose g hg hgn using fun j ↦ hC hs' t ht j u.toDistr (u.block j) (coe_block u j).symm
-  exact exists_toDistr_eq_and_norm_le_of_block (by positivity) u g hg hgn
+  exact exists_toDistr_eq_and_norm_le_of_block u g hg hgn
 
 variable [Fact (1 ≤ q)]
 
@@ -195,7 +223,7 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le_self (t : ℝ≥0)
       v.toDistr = TemperedDistribution.heatSemigroup E F t u.toDistr ∧ ‖v‖ ≤ ‖u‖ := by
   choose g hg hgn using fun j ↦ exists_heatSemigroup_eq_and_norm_le t (u.block j)
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_block (s' := s)
-    (w := TemperedDistribution.heatSemigroup E F t u.toDistr) zero_le_one u g
+    (w := TemperedDistribution.heatSemigroup E F t u.toDistr) u g
     (fun j ↦ by rw [littlewoodPaleyBlock_heatSemigroup_comm, ← coe_block, hg j])
     (fun j ↦ by rw [one_mul]; exact mul_le_mul_of_nonneg_left (hgn j) (by positivity))
   exact ⟨v, hv, hvn.trans_eq (one_mul _)⟩
@@ -393,21 +421,29 @@ theorem tendsto_heatSemigroup (hq : q ≠ ⊤) (u : BesovSpace F φ s p q) :
     (((hasSum_norm hq u).summable.mul_left (2 ^ q.toReal)).congr fun j ↦ ?_)
   rw [Real.mul_rpow zero_le_two (by positivity)]
 
+/-- **The heat flow at a positive time has vanishing weighted blocks.** For `t > 0` and
+`u ∈ B^s_{p,q}`, `2^{js} ‖Δⱼ e^{tΔ} u‖_p → 0`, since `e^{tΔ} u` lies in
+`B^{s+1}_{p,q} ⊆ B^s_{p,1}`. At `p = ∞` the heat flow lies in the closed subspace of `𝒞^s` on which
+the heat semigroup is strongly continuous (`TauCeti.BesovSpace.tendsto_heatSemigroup_iff`). -/
+theorem tendsto_rpow_mul_norm_block_heatSemigroup {t : ℝ≥0} (ht : t ≠ 0)
+    (u : BesovSpace F φ s p q) :
+    Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖(heatSemigroup F φ s p q t u).block j‖) atTop (𝓝 0) := by
+  set w := heatSemigroupOfNeZero F φ s p q (s + 1) ht u
+  have h := tendsto_rpow_mul_norm_block ENNReal.one_ne_top
+    (inclusionOfLT F φ p q 1 (lt_add_one s) w)
+  simp only [block_inclusionOfLT] at h
+  exact h.congr fun j ↦ by
+    rw [block_eq_of_toDistr_eq (u := heatSemigroup F φ s p q t u) (v := w) (by simp [w]) j]
+
 /-- If the heat flow of `u ∈ B^s_{p,∞}` tends to `u`, the weighted blocks of `u` vanish at high
 frequency, because those of `e^{tΔ} u`, `t > 0`, do and this is a closed condition. -/
 private theorem tendsto_rpow_mul_norm_block_of_tendsto_heatSemigroup {u : BesovSpace F φ s p ∞}
     (hu : Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u)) :
-    Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
-  refine isClosed_setOf_tendsto_rpow_mul_norm_block.mem_of_tendsto
+    Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) :=
+  isClosed_setOf_tendsto_rpow_mul_norm_block.mem_of_tendsto
     (hu.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
-    (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ?_)
-  -- At `t > 0`, `e^{tΔ} u` lies in `B^{s+1}_{p,∞} ⊆ B^s_{p,1}`, with the same blocks.
-  set w := heatSemigroupOfNeZero F φ s p ∞ (s + 1) (ne_of_gt ht) u
-  have h := tendsto_rpow_mul_norm_block ENNReal.one_ne_top
-    (inclusionOfLT F φ p ∞ 1 (lt_add_one s) w)
-  simp only [block_inclusionOfLT] at h
-  exact h.congr fun j ↦ by
-    rw [block_eq_of_toDistr_eq (u := heatSemigroup F φ s p ∞ t u) (v := w) (by simp [w]) j]
+    (eventually_nhdsWithin_of_forall fun _ (ht : 0 < _) ↦
+      tendsto_rpow_mul_norm_block_heatSemigroup (ne_of_gt ht) u)
 
 /-- If the weighted blocks of `u ∈ B^s_{p,∞}` vanish at high frequency, the heat flow of `u`
 tends to `u`: the high blocks are small uniformly in time, and each low block converges. -/
@@ -444,6 +480,18 @@ theorem tendsto_heatSemigroup_iff_mem_littleBesov (hp : p ≠ ⊤) (u : BesovSpa
     Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u) ↔ u ∈ littleBesov F φ s p := by
   rw [tendsto_heatSemigroup_iff, mem_littleBesov_iff_tendsto hp]
 
+/-- **At `p = ∞` strong continuity does not characterize the little space.** The heat flow of the
+constant `1` tends to `1` in the Hölder–Zygmund space `𝒞^s`, since the weighted blocks of `1`
+vanish from `j = 1` on; but in positive dimension `1` does not lie in `c^s`
+(`TauCeti.BesovSpace.one_notMem_littleBesov`). So the restriction to `p < ∞` in
+`TauCeti.BesovSpace.tendsto_heatSemigroup_iff_mem_littleBesov` cannot be dropped. -/
+theorem tendsto_heatSemigroup_one :
+    Tendsto (fun t ↦ heatSemigroup ℂ φ s ∞ ∞ t 1) (𝓝 0) (𝓝 1) := by
+  rw [tendsto_heatSemigroup_iff]
+  refine tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun j hj ↦ ?_⟩)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  simp
+
 variable (φ p) in
 /-- **The heat semigroup is not strongly continuous on `B^{-n/p'}_{p,∞}`.** On a real inner
 product space of dimension `n ≥ 1`, for `1 ≤ p ≤ ∞`, `e^{tΔ} δ₀` does not tend to the Dirac mass
@@ -476,7 +524,90 @@ theorem heatContractionSemigroup_apply (hq : q ≠ ⊤) (t : ℝ≥0) (u : Besov
     heatContractionSemigroup F φ s p q hq t u = heatSemigroup F φ s p q t u :=
   (rfl)
 
+/-- The heat flow of a Schwartz function is the Schwartz function whose Fourier transform is
+multiplied by the heat symbol `exp(-4π² t ‖ξ‖²)`. -/
+@[simp]
+theorem _root_.SchwartzMap.heatSemigroup_toBesovSpaceCLM (t : ℝ≥0) (f : 𝓢(E, F)) :
+    heatSemigroup F φ s p q t (SchwartzMap.toBesovSpaceCLM F φ s p q f) =
+      SchwartzMap.toBesovSpaceCLM F φ s p q (SchwartzMap.fourierMultiplierCLM F
+        (fun ξ : E ↦ ((rexp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) : ℝ) : ℂ)) f) :=
+  ext (by
+    rw [toDistr_heatSemigroup, SchwartzMap.toDistr_toBesovSpaceCLM,
+      SchwartzMap.toDistr_toBesovSpaceCLM,
+      TemperedDistribution.heatSemigroup_eq_fourierMultiplierCLM]
+    exact fourierMultiplierCLM_toTemperedDistributionCLM_eq (hasTemperateGrowth_heatSymbol t) f)
+
+/-- **The heat semigroup preserves the little Besov space.** For every `1 ≤ p ≤ ∞` and `t ≥ 0`,
+`e^{tΔ}` maps `b^s_{p,∞}` into itself; at `p = ∞` it maps the little Hölder–Zygmund space `c^s`
+into itself. -/
+theorem heatSemigroup_mem_littleBesov_of_mem {u : BesovSpace F φ s p ∞}
+    (hu : u ∈ littleBesov F φ s p) (t : ℝ≥0) : heatSemigroup F φ s p ∞ t u ∈ littleBesov F φ s p :=
+  map_mem_littleBesov_of_toBesovSpaceCLM (heatSemigroup F φ s p ∞ t)
+    (fun f ↦ by simp) hu
+
+/-- **The heat flow preserves little Besov membership.** If `u ∈ b^s_{p,∞}`, then
+`e^{tΔ} u ∈ b^s_{p,∞}` for every `t ≥ 0`. -/
+theorem _root_.TemperedDistribution.MemLittleBesov.heatSemigroup {u : 𝓢'(E, F)}
+    (hu : u.MemLittleBesov φ s p) (t : ℝ≥0) :
+    (TemperedDistribution.heatSemigroup E F t u).MemLittleBesov φ s p := by
+  obtain ⟨v, rfl⟩ : ∃ v : BesovSpace F φ s p ∞, v.toDistr = u :=
+    ⟨_, hu.memBesov.toDistr_toBesovSpace⟩
+  rw [memLittleBesov_toDistr_iff] at hu
+  rw [← toDistr_heatSemigroup, memLittleBesov_toDistr_iff]
+  exact heatSemigroup_mem_littleBesov_of_mem hu t
+
+variable (F φ s p) in
+/-- **The heat semigroup on the little Besov space `b^s_{p,∞}` as a strongly continuous
+contraction semigroup**, for every `1 ≤ p ≤ ∞`; at `p = ∞` this is the heat semigroup on the
+little Hölder–Zygmund space `c^s`, on which it is strongly continuous although it is not on `𝒞^s`.
+Its operators are the restrictions of those of `TauCeti.BesovSpace.heatSemigroup` on
+`B^s_{p,∞}`, viewed as real-linear maps. -/
+def heatLittleContractionSemigroup :
+    Semigroups.ContractionSemigroup (littleBesov F φ s p) where
+  toFun t := (((heatSemigroup F φ s p ∞ t).comp (littleBesov F φ s p).subtypeL).codRestrict _
+    fun u ↦ by simpa using heatSemigroup_mem_littleBesov_of_mem u.property t).restrictScalars ℝ
+  map_zero' := by ext1 u; ext1; simp
+  map_add' t₁ t₂ := by ext1 u; ext1; simp [add_comm t₁ t₂]
+  continuousAt_zero' u := by
+    rw [ContinuousAt, Topology.IsInducing.subtypeVal.tendsto_nhds_iff]
+    simpa [Function.comp_def] using tendsto_heatSemigroup_of_mem_littleBesov u.property
+  contracting t := by
+    rw [ContinuousLinearMap.norm_restrictScalars]
+    exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
+      rw [one_mul]; exact norm_heatSemigroup_le t u.val
+
+@[simp]
+theorem coe_heatLittleContractionSemigroup_apply (t : ℝ≥0) (u : littleBesov F φ s p) :
+    (heatLittleContractionSemigroup F φ s p t u : BesovSpace F φ s p ∞) =
+      heatSemigroup F φ s p ∞ t u :=
+  (rfl)
+
 end StrongContinuity
+
+section UniformFailure
+
+/-- **The heat flow stays away from weighted blocks that do not vanish.** If the weighted blocks
+`2^{js} ‖Δⱼ u‖_p` of `u ∈ B^s_{p,q}` are at least `c` for infinitely many `j`, then
+`‖e^{tΔ} u - u‖ ≥ c` for every `t > 0`, with `c` independent of `t`. -/
+theorem le_norm_heatSemigroup_sub_of_frequently_le {u : BesovSpace F φ s p q} {c : ℝ}
+    (hu : ∃ᶠ j : ℕ in atTop, c ≤ 2 ^ (s * j) * ‖u.block j‖) {t : ℝ≥0} (ht : t ≠ 0) :
+    c ≤ ‖heatSemigroup F φ s p q t u - u‖ := by
+  rw [← norm_neg, neg_sub]
+  exact le_norm_sub_of_frequently_le hu (tendsto_rpow_mul_norm_block_heatSemigroup ht u)
+
+/-- **Strong continuity of the heat semigroup on `B^s_{p,∞}` fails uniformly in time.** If
+`e^{tΔ} u` does not tend to `u ∈ B^s_{p,∞}` as `t → 0`, there is `c > 0` with
+`‖e^{tΔ} u - u‖ ≥ c` for every `t > 0`. So at each `u` the heat semigroup is either strongly
+continuous or bounded away from `u` at all positive times. -/
+theorem exists_pos_forall_le_norm_heatSemigroup_sub {u : BesovSpace F φ s p ∞}
+    (hu : ¬Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u)) :
+    ∃ c > 0, ∀ t : ℝ≥0, t ≠ 0 → c ≤ ‖heatSemigroup F φ s p ∞ t u - u‖ := by
+  rw [tendsto_heatSemigroup_iff] at hu
+  obtain ⟨c, hc, hcu⟩ := exists_gt_frequently_le_of_not_tendsto
+    (.of_forall fun j ↦ by positivity) hu
+  exact ⟨c, hc, fun t ht ↦ le_norm_heatSemigroup_sub_of_frequently_le hcu ht⟩
+
+end UniformFailure
 
 end BesovSpace
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.HeisenbergModel.SelfDualLattice
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.MeasureTheory.Integral.Prod
@@ -13,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Analysis.Complex.Basic
 
 /-!
-# Orthogonal sums and transport of reproducing models
+# Orthogonal sums of reproducing models
 
 An *orthogonal sum* of Heisenberg data with vacua is an isomorphism of topological groups
 `φ : W₁ × W₂ ≃ W` under which the Heisenberg datum and the vacuum of `W` are the products of those
@@ -21,22 +22,28 @@ of `W₁` and `W₂`. Then `e` is a vacuum for the image of `μ₁ × μ₂`, wh
 which `e` is a vacuum, and the tensor product `(v ⊗ w) (φ (x₁, x₂)) = v x₁ * w x₂` is a bounded
 bilinear map `M(β₁, e₁) × M(β₂, e₂) → M(β, e)`, multiplicative for norms and for `⟨·, ·⟩`,
 compatible with the Heisenberg operators and with the Weil representations of product actions.
+For a product action, the cocycle of a multiplier that is the product of multipliers of the two
+summands is the product of their cocycles.
 
-Along an isomorphism `φ : W' ≃ W` that matches the vacua and, up to the identity or complex
-conjugation `σ`, the Heisenberg data, `v ↦ σ ∘ v ∘ φ` is a norm-preserving `σ`-semilinear map of
-reproducing models (`TauCeti.ReproducingModel.transport`).
+The product `β₁ ⊠ β₂` of two Heisenberg data (`TauCeti.HeisenbergDatum.prod`), with the product
+vacuum, is their orthogonal sum along the identity.
 
 ## Main definitions
 
 * `TauCeti.HeisenbergDatum.OrthogonalSum`: an orthogonal sum of Heisenberg data with vacua.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.prod`: the orthogonal sum structure of the product of two
+  Heisenberg data.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul`: the tensor product of model vectors.
-* `TauCeti.ReproducingModel.transport`: transport of the model along an isomorphism.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction`: the restriction of a model vector to
+  the second summand.
 
 ## Main results
 
 * `TauCeti.HeisenbergDatum.OrthogonalSum.isVacuum`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.measurePreserving_equiv`: the product vacuum and its
   measure.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.cocycle_eq_mul`: the cocycle of a product multiplier
+  is the product of the cocycles of the factors.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul_apply`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.norm_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.innerSL_tmul`,
@@ -44,7 +51,12 @@ reproducing models (`TauCeti.ReproducingModel.transport`).
   `TauCeti.HeisenbergDatum.OrthogonalSum.heisenbergRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`: the tensor product.
-* `TauCeti.ReproducingModel.norm_transport`: transport preserves norms.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.isSelfDualLattice`: if `Λ = S.equiv (Λ₁ × Λ₂)` with
+  `Λ₁`, `Λ₂` self-dual lattices, then `Λ` is self-dual.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_tmul`: the restriction to the second
+  summand.
 
 ## Provenance
 
@@ -52,8 +64,7 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyrigh
 Anthropic, PBC), file `src/Lib/Weil/Construction/WeilOperators.lean`
 (`New.Heisenberg.OrthogonalSum` with `isVacuum`, `measurePreserving_equiv`, `tmul`, `tmul_apply`,
 `modelInner_tmul`, `norm_tmul`, `weilRep_tmul`, `tmul_vacElem`, `heisenbergOp_tmul`,
-`exists_restriction`, `New.Heisenberg.Rep.integrated_tmul`, `New.Heisenberg.IsVacuum.transport`,
-`New.Heisenberg.IsVacuum.norm_transport`). The Haar normalisation step
+`exists_restriction`, `New.Heisenberg.Rep.integrated_tmul`). The Haar normalisation step
 (`New.addHaar_eq_of_integral_eq_one` in `src/Lib/General/Measure/HaarNormalisation.lean`) is
 `MeasureTheory.Measure.eq_addHaar_of_integral_eq` in
 `TauCeti/MeasureTheory/Measure/Haar/IntegralUnique.lean`.
@@ -80,6 +91,65 @@ structure OrthogonalSum (β : HeisenbergDatum W) (β₁ : HeisenbergDatum W₁)
   equiv : W₁ × W₂ ≃ₜ+ W
   apply_equiv_equiv (x y : W₁ × W₂) : β (equiv x) (equiv y) = β₁ x.1 y.1 * β₂ x.2 y.2
   vacuum_equiv (x : W₁ × W₂) : e (equiv x) = e₁ x.1 * e₂ x.2
+
+/-- The product of two Heisenberg data, with the product vacuum, is their orthogonal sum along the
+identity of `W₁ × W₂`. -/
+def OrthogonalSum.prod (β₁ : HeisenbergDatum W₁) (β₂ : HeisenbergDatum W₂) (e₁ : W₁ → ℂ)
+    (e₂ : W₂ → ℂ) :
+    (β₁.prod β₂).OrthogonalSum β₁ β₂ (fun x ↦ e₁ x.1 * e₂ x.2) e₁ e₂ where
+  equiv := ContinuousAddEquiv.refl (W₁ × W₂)
+  apply_equiv_equiv x y := prod_apply β₁ β₂ x y
+  vacuum_equiv _ := (rfl)
+
+@[simp]
+theorem OrthogonalSum.prod_equiv (β₁ : HeisenbergDatum W₁) (β₂ : HeisenbergDatum W₂)
+    (e₁ : W₁ → ℂ) (e₂ : W₂ → ℂ) :
+    (OrthogonalSum.prod β₁ β₂ e₁ e₂).equiv = ContinuousAddEquiv.refl (W₁ × W₂) :=
+  (rfl)
+
+section SelfDualLattice
+
+variable {β : HeisenbergDatum W} {β₁ : HeisenbergDatum W₁} {β₂ : HeisenbergDatum W₂}
+  {e : W → ℂ} {e₁ : W₁ → ℂ} {e₂ : W₂ → ℂ} {I I₁ I₂ : Type*} [AddCommGroup I] [AddCommGroup I₁]
+  [AddCommGroup I₂] {φ : I →+ W} {φ₁ : I₁ →+ W₁} {φ₂ : I₂ →+ W₂}
+
+/-- **Orthogonal sums of self-dual lattices are self-dual.** If `ψ : I₁ × I₂ ≃ I` reads the
+lattice `Λ = φ(I)` as `S.equiv (Λ₁ × Λ₂)`, and `Λ₁`, `Λ₂` are self-dual, then so is `Λ`. -/
+theorem OrthogonalSum.isSelfDualLattice (S : β.OrthogonalSum β₁ β₂ e e₁ e₂)
+    (hφ₁ : β₁.IsSelfDualLattice φ₁) (hφ₂ : β₂.IsSelfDualLattice φ₂) (ψ : I₁ × I₂ ≃ I)
+    (hψ : ∀ p, φ (ψ p) = S.equiv (φ₁ p.1, φ₂ p.2)) : β.IsSelfDualLattice φ := by
+  have hψ₀ : ψ 0 = 0 := by
+    obtain ⟨q, hq⟩ := ψ.surjective 0
+    have h : S.equiv (φ₁ q.1, φ₂ q.2) = S.equiv 0 := by rw [← hψ, hq, map_zero, map_zero]
+    obtain ⟨h₁, h₂⟩ := Prod.mk_eq_zero.1 (S.equiv.injective h)
+    have hq₀ : q = 0 := Prod.ext (hφ₁.eq_zero_of_forall _ fun _ ↦ by simp [h₁])
+      (hφ₂.eq_zero_of_forall _ fun _ ↦ by simp [h₂])
+    rwa [hq₀] at hq
+  refine ⟨fun a b ↦ ?_, fun x hx ↦ ?_, fun γ hγ ↦ ?_, fun K hK ↦ ?_⟩
+  · rw [← ψ.apply_symm_apply a, ← ψ.apply_symm_apply b, hψ, hψ, S.apply_equiv_equiv,
+      hφ₁.apply_eq_one, hφ₂.apply_eq_one, one_mul]
+  · obtain ⟨⟨x₁, x₂⟩, rfl⟩ := S.equiv.surjective x
+    obtain ⟨a, rfl⟩ := hφ₁.mem_range_of_forall x₁ fun γ ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hx (ψ (γ, 0))
+    obtain ⟨b, rfl⟩ := hφ₂.mem_range_of_forall x₂ fun γ ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hx (ψ (0, γ))
+    exact ⟨ψ (a, b), hψ _⟩
+  · obtain ⟨⟨a, b⟩, rfl⟩ := ψ.surjective γ
+    have ha := hφ₁.eq_zero_of_forall a fun x ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hγ (S.equiv (x, 0))
+    have hb := hφ₂.eq_zero_of_forall b fun x ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hγ (S.equiv (0, x))
+    rw [ha, hb, ← hψ₀, Prod.mk_zero_zero]
+  · -- `φ⁻¹(K)` lies in the image under `ψ` of the product of the preimages of the projections.
+    have hK' := hK.image S.equiv.symm.continuous
+    refine (((hφ₁.finite_preimage _ (hK'.image continuous_fst)).prod
+      (hφ₂.finite_preimage _ (hK'.image continuous_snd))).image ψ).subset fun γ hγ ↦ ?_
+    have h := hψ (ψ.symm γ)
+    rw [ψ.apply_symm_apply] at h
+    exact ⟨ψ.symm γ, ⟨⟨_, ⟨_, hγ, rfl⟩, by simp [h]⟩, ⟨_, ⟨_, hγ, rfl⟩, by simp [h]⟩⟩,
+      ψ.apply_symm_apply γ⟩
+
+end SelfDualLattice
 
 namespace Representation
 
@@ -173,6 +243,40 @@ theorem integral_eq_integral_prod [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁]
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (f : W → X) :
     ∫ x, f x ∂μ = ∫ x : W₁ × W₂, f (S.equiv x) ∂μ₁.prod μ₂ :=
   (S.measurePreserving_equiv.integral_comp' (f := S.equiv.toMeasurableEquiv) f).symm
+
+/-- The cocycle of a multiplier that is a product along an orthogonal sum is the product of the
+cocycles of the factors: if `g` acts on `W` as `(π₁ g, π₂ g)` on `W₁ × W₂` and
+`Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g)`, then `c g h = c₁ (π₁ g) (π₁ h) * c₂ (π₂ g) (π₂ h)`. -/
+theorem cocycle_eq_mul [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁] [β₂.IsVacuum μ₂ e₂]
+    {G G₁ G₂ : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G W] [Group G₁]
+    [TopologicalSpace G₁] [DistribMulAction G₁ W₁] [Group G₂] [TopologicalSpace G₂]
+    [DistribMulAction G₂ W₂] (Δ : β.Multiplier μ G) (Δ₁ : β₁.Multiplier μ₁ G₁)
+    (Δ₂ : β₂.Multiplier μ₂ G₂) (π₁ : G →* G₁) (π₂ : G →* G₂)
+    (hΔ : ∀ g, Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g))
+    (h_smul : ∀ (g : G) (x : W₁ × W₂), g • S.equiv x = S.equiv (π₁ g • x.1, π₂ g • x.2))
+    (g h : G) :
+    Δ.cocycle e g h = Δ₁.cocycle e₁ (π₁ g) (π₁ h) * Δ₂.cocycle e₂ (π₂ g) (π₂ h) := by
+  let F₁ (a c : W₁) : ℂ :=
+    e₁ (π₁ h • a) * e₁ ((π₁ g * π₁ h) • c) * β₁ a c * e₁ (a + c)
+  let F₂ (b d : W₂) : ℂ :=
+    e₂ (π₂ h • b) * e₂ ((π₂ g * π₂ h) • d) * β₂ b d * e₂ (b + d)
+  have h_split (x y : W₁ × W₂) :
+      e (h • S.equiv x) * e ((g * h) • S.equiv y) * β (S.equiv x) (S.equiv y) *
+        e (S.equiv x + S.equiv y) = F₁ x.1 y.1 * F₂ x.2 y.2 := by
+    simp only [F₁, F₂, h_smul, ← map_add, S.vacuum_equiv, S.apply_equiv_equiv, map_mul,
+      Prod.fst_add, Prod.snd_add]
+    ring
+  -- Both integrals over `W` become integrals over `W₁ × W₂` of products, which split.
+  have h_int : ∫ x, ∫ y, e (h • x) * e ((g * h) • y) * β x y * e (x + y) ∂μ ∂μ =
+      (∫ a, ∫ c, F₁ a c ∂μ₁ ∂μ₁) * ∫ b, ∫ d, F₂ b d ∂μ₂ ∂μ₂ := by
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    exact integral_congr_ae (.of_forall fun y ↦ h_split x y)
+  rw [Multiplier.cocycle_def, Multiplier.cocycle_def, Multiplier.cocycle_def, h_int, hΔ g, hΔ h,
+    hΔ (g * h)⁻¹, map_inv, map_inv, map_mul, map_mul]
+  ring
 
 end Haar
 
@@ -314,6 +418,35 @@ theorem exists_restriction :
     map_smul, _root_.smul_apply] at h
   exact h.symm
 
+/-- The *restriction* of a model vector to the second summand of an orthogonal sum: the
+bounded map `r` with `r u b = u (φ (0, b))`, whose existence is
+`TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`. -/
+def restriction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
+  (S.exists_restriction (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂)).choose
+
+/-- The restriction of a model vector to the second summand is evaluation along the second
+summand: `(r u) b = u (φ (0, b))`. -/
+@[simp]
+theorem restriction_apply (u : ReproducingModel β μ e) (b : W₂) :
+    S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) :=
+  S.exists_restriction.choose_spec.1 u b
+
+/-- The integrated action of the first summand on a model vector is the tensor product of
+the integrated vector with the restriction of the vector to the second summand:
+`∫ v y • ϱ (φ (y, 0)) u dμ₁(y) = v ⊗ r u`. -/
+theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
+    ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
+      S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) :=
+  S.exists_restriction.choose_spec.2 v u
+
+/-- The restriction of a tensor product to the second summand is the second factor scaled by
+the value of the first factor at `0`: `r (v ⊗ w) = v 0 • w`. -/
+@[simp]
+theorem restriction_tmul : S.restriction (μ₁ := μ₁) (μ₂ := μ₂) (S.tmul μ v w) = v 0 • w := by
+  ext b
+  rw [restriction_apply, tmul_apply, S.equiv.symm_apply_apply,
+    ReproducingModel.smul_apply]
+
 variable [LocallyCompactSpace W] [LocallyCompactSpace W₁] [LocallyCompactSpace W₂]
 
 /-- The norm of a tensor product is the product of the norms. -/
@@ -368,99 +501,5 @@ end TensorProduct
 end OrthogonalSum
 
 end HeisenbergDatum
-
-/-! ### Transport along isomorphisms -/
-
-namespace ReproducingModel
-
-/-- An isometric ring endomorphism of `ℂ` (the identity or complex conjugation) fixes the values
-of a vacuum. -/
-private theorem map_vacuum_comp {W W' : Type*} [AddCommGroup W'] [TopologicalSpace W']
-    [MeasurableSpace W'] {β' : HeisenbergDatum W'} {μ' : Measure W'} {e : W → ℂ} {e' : W' → ℂ}
-    (he' : β'.IsVacuum μ' e') {σ : ℂ →+* ℂ} [RingHomIsometric σ] {φ : W' → W}
-    (hφ : ∀ x, e (φ x) = e' x) (x : W') : σ (e (φ x)) = e' x := by
-  rcases Complex.ringHom_eq_id_or_conj_of_continuous σ.isometry.continuous with rfl | rfl
-  · simp [hφ]
-  · simp [hφ, he'.conj_apply]
-
-variable {W W' : Type*} [AddCommGroup W] [TopologicalSpace W] [MeasurableSpace W]
-  [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W] [LocallyCompactSpace W]
-  [AddCommGroup W'] [TopologicalSpace W'] [MeasurableSpace W'] [IsTopologicalAddGroup W']
-  [BorelSpace W'] {β : HeisenbergDatum W} {μ : Measure W} {e : W → ℂ} {β' : HeisenbergDatum W'}
-  {μ' : Measure W'} {e' : W' → ℂ} [μ.IsAddHaarMeasure] [μ'.IsAddHaarMeasure]
-  [he : β.IsVacuum μ e] [he' : β'.IsVacuum μ' e'] {σ : ℂ →+* ℂ} [RingHomIsometric σ]
-  {φ : W' ≃ₜ+ W}
-
-variable (μ μ') in
-include he he' in
-/-- An isomorphism of topological groups that matches two vacua carries the Haar measure of the
-second to that of the first: both give `‖e‖ ^ 2` the integral `1`. -/
-theorem measurePreserving_of_vacuum (hφ : ∀ x, e (φ x) = e' x) : MeasurePreserving φ μ' μ := by
-  have h_cont := he.continuous
-  have h_one : ∫ x, ‖e x‖ ^ 2 ∂(map φ μ') = 1 := by
-    rw [integral_map (by fun_prop) (by fun_prop)]
-    simp_rw [hφ]
-    exact he'.integral_norm_sq_eq_one
-  exact ⟨by fun_prop, eq_addHaar_of_integral_eq (h_one.trans he.integral_norm_sq_eq_one.symm)
-    (by rw [he.integral_norm_sq_eq_one]; exact one_ne_zero)⟩
-
-variable (μ μ') in
-/-- The function `σ ∘ v ∘ φ` transported along an isomorphism lies in the model. -/
-private def transportFun (hβ : ∀ x y, σ (β (φ x) (φ y)) = β' x y) (hφ : ∀ x, e (φ x) = e' x)
-    (v : ReproducingModel β μ e) : ReproducingModel β' μ' e' :=
-  mk (fun x ↦ σ (v (φ x)))
-    (by
-      have h_int := (measurePreserving_of_vacuum (β := β) (β' := β') μ μ'
-        hφ).integrable_comp_of_integrable v.integrable
-      exact h_int.norm.mono' (σ.isometry.continuous.comp_aestronglyMeasurable h_int.1)
-        (.of_forall fun x ↦ by simp [RingHomIsometric.norm_map]))
-    fun x ↦ by
-      -- Apply `σ` to the reproducing identity of `v` at `φ x` and substitute `φ`.
-      have h_pt (y : W') : σ (v (φ y) * (β (φ y) (φ x) * e (φ x - φ y))) =
-          σ (v (φ y)) * (β' y x * e' (x - y)) := by
-        rw [map_mul, map_mul, hβ, ← map_sub, map_vacuum_comp he' hφ]
-      simp_rw [← h_pt]
-      rw [← v.integral_mul_kernel (φ x), ← (measurePreserving_of_vacuum (β := β) (β' := β') μ μ'
-        hφ).integral_comp φ.toHomeomorph.measurableEmbedding]
-      rcases Complex.ringHom_eq_id_or_conj_of_continuous σ.isometry.continuous with rfl | rfl
-      · simp
-      · exact integral_conj
-
-private theorem transportFun_apply (hβ : ∀ x y, σ (β (φ x) (φ y)) = β' x y)
-    (hφ : ∀ x, e (φ x) = e' x) (v : ReproducingModel β μ e) (x : W') :
-    transportFun μ μ' hβ hφ v x = σ (v (φ x)) := by
-  rw [transportFun, mk_apply]
-
-variable (μ μ') in
-/-- *Transport* of the model along an isomorphism `φ : W' ≃ W` of topological groups with
-`σ (β (φ x) (φ y)) = β' x y` and `e (φ x) = e' x`, where `σ` is the identity or complex
-conjugation: the norm-preserving `σ`-semilinear map `v ↦ σ ∘ v ∘ φ`. -/
-def transport (hβ : ∀ x y, σ (β (φ x) (φ y)) = β' x y) (hφ : ∀ x, e (φ x) = e' x) :
-    ReproducingModel β μ e →SL[σ] ReproducingModel β' μ' e' :=
-  LinearMap.mkContinuous
-    { toFun := transportFun μ μ' hβ hφ
-      map_add' v w := ext fun x ↦ by simp [transportFun_apply]
-      map_smul' c v := ext fun x ↦ by simp [transportFun_apply] }
-    1 fun v ↦ by
-      refine le_of_eq ?_
-      rw [one_mul, norm_eq_integral_norm, norm_eq_integral_norm,
-        ← (measurePreserving_of_vacuum (β := β) (β' := β') μ μ' hφ).integral_comp
-          φ.toHomeomorph.measurableEmbedding]
-      simp [transportFun_apply, RingHomIsometric.norm_map]
-
-@[simp]
-theorem transport_apply (hβ : ∀ x y, σ (β (φ x) (φ y)) = β' x y) (hφ : ∀ x, e (φ x) = e' x)
-    (v : ReproducingModel β μ e) (x : W') : transport μ μ' hβ hφ v x = σ (v (φ x)) :=
-  transportFun_apply hβ hφ v x
-
-/-- Transport preserves the norm. -/
-theorem norm_transport (hβ : ∀ x y, σ (β (φ x) (φ y)) = β' x y) (hφ : ∀ x, e (φ x) = e' x)
-    (v : ReproducingModel β μ e) : ‖transport μ μ' hβ hφ v‖ = ‖v‖ := by
-  rw [norm_eq_integral_norm, norm_eq_integral_norm,
-    ← (measurePreserving_of_vacuum (β := β) (β' := β') μ μ' hφ).integral_comp
-      φ.toHomeomorph.measurableEmbedding]
-  simp [RingHomIsometric.norm_map]
-
-end ReproducingModel
 
 end TauCeti

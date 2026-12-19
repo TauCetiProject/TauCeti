@@ -114,7 +114,7 @@ theorem closedConvexHull_eq_stateSpace_iff {S : Set (WeakDual ℂ A)} (hS : S �
     h ▸ closedConvexHull_min
       (fun σ hσ => mem_closedBall_zero_iff.2 (le_ciSup hbdd ⟨σ, hσ⟩))
       ((convex_closedBall (0 : ℂ) M).is_linear_preimage ⟨fun _ _ => rfl, fun _ _ => rfl⟩)
-      (Metric.isClosed_closedBall.preimage (eval_continuous a))
+      (Metric.isClosed_closedBall.preimage (WeakDual.continuous_eval continuous_id a))
   -- a state attaining `‖a‖` lies in `T`
   have := nontrivial_of_mem_stateSpace (hS hS0.some.property)
   have := ha.isStarNormal

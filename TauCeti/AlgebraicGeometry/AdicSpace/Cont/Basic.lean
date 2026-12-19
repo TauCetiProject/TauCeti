@@ -56,6 +56,8 @@ So `IsContinuous` is defined here by testing the *canonical* valuation of the po
   set-level lemma is kept for it, since that would be this one after unfolding.
 * `TauCeti.ValuationSpectrum.IsContinuous.quotientLift` : continuity descends to the canonical
   lift through a quotient.
+* `TauCeti.ValuationSpectrum.isContinuous_of_isOpen_supp` : a point with open support is
+  continuous.
 * `TauCeti.ValuationSpectrum.IsContinuous.isClosed_supp` : the support of a continuous point is
   closed.
 * `TauCeti.ValuationSpectrum.IsContinuous.of_specializes_of_supp_eq` : a specialization of a
@@ -199,13 +201,18 @@ theorem cont_eq_empty_of_one_mem_closure_zero (h : (1 : A) ∈ closure ({0} : Se
   exact (inferInstance : v.supp.IsPrime).ne_top ((Ideal.eq_top_iff_one _).mpr
     (closure_zero_subset_supp_of_isContinuous hv h))
 
+/-- **A point with open support is continuous**, by `Valuation.isContinuous_of_isOpen_supp` applied
+to its canonical valuation. -/
+theorem isContinuous_of_isOpen_supp {v : Spv A} (hv : IsOpen (v.supp : Set A)) :
+    v.IsContinuous :=
+  (isContinuous_def v).mpr (Valuation.isContinuous_of_isOpen_supp (supp_eq_valuation_supp v ▸ hv))
+
 /-- **Same-support specializations of continuous points are continuous.** If `x` is continuous
 and specializes to `x'` with the same support, then `x'` refines `x`: `x(a) < x(b)` forces
 `x'(a) < x'(b)`. So `x'` is continuous by `Valuation.IsContinuous.of_lt_imp_lt`. -/
 theorem IsContinuous.of_specializes_of_supp_eq {x x' : Spv A} (hx : x.IsContinuous)
     (h : x ⤳ x') (hs : x'.supp = x.supp) : x'.IsContinuous := by
-  have h0 (b : A) : x'.valuation b = 0 ↔ x.valuation b = 0 := by
-    simpa only [supp_eq_valuation_supp, Valuation.mem_supp_iff] using SetLike.ext_iff.mp hs b
+  have h0 := valuation_eq_zero_iff_of_supp_eq hs
   refine (isContinuous_def x').mpr <| ((isContinuous_def x).mp hx).of_lt_imp_lt
     (fun b hb ↦ (h0 b).mpr hb) fun a b hab ↦ (valuation_lt_iff _ _ _).mpr <|
       vlt_of_specializes h ((valuation_lt_iff _ _ _).mp hab) (.inr fun hb ↦ ?_)

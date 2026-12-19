@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Asymptotics.Theta
 public import TauCeti.Analysis.Fredholm.FiniteRank
 public import TauCeti.Analysis.Sobolev.Circle.Laurent
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
 /-!
 # Fourier multipliers on the circle Sobolev spaces and their elliptic theory
@@ -40,6 +42,15 @@ symbol of order `m` and `s + m = t`:
   kernel, the lower-order term can be dropped, and when `P` has a nonzero kernel it cannot be
   dropped on all of `H^t`.
 
+Compactness is decided by the symbol alone. For finite-dimensional nonzero `E` and any symbol `p`
+of order `m` with `s + m ≤ t`, the multiplier `P : H^t → H^s` is **compact exactly when
+`p = o((1 + |n|) ^ (t - s))`**. This is the model case of the characterization of compact
+pseudodifferential operators on a compact manifold: at the critical order `s + m = t` the compact
+multipliers of order `m` are those whose symbol is negligible against `(1 + |n|) ^ m`, every
+multiplier of order `m < t - s` is compact, and an elliptic multiplier, such as the identity, is
+never compact at the critical order. For instance, the multiplier `(1 + n²) ^ (-1/2)`, which is
+`(1 - ∂²) ^ (-1/2)` on the circle of length `2π`, is compact `H^s → H^s`.
+
 ## Main definitions
 
 * `TauCeti.CircleSobolev.fourierMultiplier p hp h`: the multiplier `H^t → H^s` with symbol `p`
@@ -62,6 +73,17 @@ symbol of order `m` and `s + m = t`:
   `TauCeti.CircleSobolev.exists_norm_le_of_mem_orthogonal_ker`: the estimate without it on the
   elements supported off the zero modes, that is on the orthogonal complement of the kernel, and
   `TauCeti.CircleSobolev.not_exists_norm_le_of_eq_zero`: its failure on a nonzero kernel.
+* `TauCeti.CircleSobolev.isCompactOperator_fourierMultiplier_iff`: a multiplier `H^t → H^s` is
+  compact if and only if its symbol is `o((1 + |n|) ^ (t - s))`.
+* `TauCeti.CircleSobolev.isCompactOperator_fourierMultiplier_of_lt`: multipliers of order
+  `m < t - s` are compact `H^t → H^s`, and
+  `TauCeti.CircleSobolev.isCompactOperator_fourierMultiplier_one_add_sq_rpow`: in particular the
+  multipliers `(1 + n²) ^ r`, of order `2 * r` by
+  `TauCeti.CircleSobolev.isTheta_one_add_sq_rpow` (the case `c = 1` of the bound
+  `TauCeti.CircleSobolev.isTheta_one_add_mul_sq_rpow` for `(1 + (c n)²) ^ r`, `c ≠ 0`), are
+  compact `H^t → H^s` for `s + 2 * r < t`, and so on `H^s` for `r < 0`.
+* `TauCeti.CircleSobolev.not_isCompactOperator_fourierMultiplier`: elliptic multipliers are not
+  compact at the critical order.
 
 ## References
 
@@ -69,6 +91,9 @@ symbol of order `m` and `s + m = t`:
   Fourier series) and Chapter 5, §1 (elliptic regularity and Fredholm properties).
 * M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
   Lecture I, (4.1)–(4.11) (parametrices and elliptic regularity).
+* M. F. Atiyah and I. M. Singer, *The index of elliptic operators I*, Ann. of Math. 87 (1968),
+  (5.2) (on a compact manifold, the operators of order `m` with vanishing principal symbol are the
+  compact ones `H^s → H^{s - m}`).
 -/
 
 public section
@@ -76,6 +101,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -124,6 +150,51 @@ theorem isBigO_of_forall_notMem_eq_zero {F : Finset ℤ} (hF : ∀ n ∉ F, q n 
     q =O[cofinite] weight m :=
   IsBigO.of_bound 0 (F.finite_toSet.eventually_cofinite_notMem.mono fun n hn ↦ by
     simp [hF n hn])
+
+/-- The weights are ordered asymptotically: `(1 + |n|) ^ r` is negligible against
+`(1 + |n|) ^ r'` for `r < r'`. -/
+theorem isLittleO_weight_of_lt {r r' : ℝ} (h : r < r') : weight r =o[cofinite] weight r' := by
+  have hlim : Tendsto (weight (r - r')) cofinite (𝓝 0) := by
+    have habs : Tendsto (fun n : ℤ ↦ 1 + |(n : ℝ)|) cofinite atTop :=
+      tendsto_atTop_add_const_left _ 1 <| by
+        simpa [Real.norm_eq_abs, Function.comp_def] using
+          tendsto_norm_cocompact_atTop.comp Int.tendsto_coe_cofinite
+    refine ((tendsto_rpow_neg_atTop (sub_pos.2 h)).comp habs).congr fun n ↦ ?_
+    rw [Function.comp_apply, weight_def, neg_sub]
+  have heq : weight r = fun n ↦ weight (r - r') n * weight r' n :=
+    funext fun n ↦ by rw [← weight_add, sub_add_cancel]
+  rw [heq]
+  simpa using ((isLittleO_one_iff ℝ).2 hlim).mul_isBigO (isBigO_refl (weight r') cofinite)
+
+/-- For `c ≠ 0`, the symbol `(1 + (c n)²) ^ r` is elliptic of order `2 * r`: on the integers
+`1 + (c n)²` is comparable to `1 + n²`, and `(1 + |n|) ^ 2 ≤ 2 * (1 + n²)` and
+`1 + n² ≤ (1 + |n|) ^ 2`. -/
+theorem isTheta_one_add_mul_sq_rpow {c : ℝ} (hc : c ≠ 0) (r : ℝ) :
+    (fun n : ℤ ↦ (((1 + (c * n) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+  have h1 : (fun n : ℤ ↦ 1 + (c * n) ^ 2) =Θ[cofinite] fun n : ℤ ↦ 1 + (n : ℝ) ^ 2 := by
+    refine ⟨IsBigO.of_bound (1 + c ^ 2) (Eventually.of_forall fun n ↦ ?_),
+      IsBigO.of_bound (1 + c⁻¹ ^ 2) (Eventually.of_forall fun n ↦ ?_)⟩ <;>
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+    · nlinarith [sq_nonneg c, sq_nonneg (c * n)]
+    · have hn : c⁻¹ ^ 2 * (c * n) ^ 2 = (n : ℝ) ^ 2 := by
+        rw [← mul_pow, ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+      nlinarith [sq_nonneg c⁻¹, sq_nonneg (c * n)]
+  have h2 : (fun n : ℤ ↦ 1 + (n : ℝ) ^ 2) =Θ[cofinite] fun n ↦ (1 + |(n : ℝ)|) ^ (2 : ℝ) := by
+    refine ⟨IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ ?_),
+      IsBigO.of_bound 2 (Eventually.of_forall fun n ↦ ?_)⟩ <;>
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), Real.rpow_two] <;>
+    nlinarith [abs_nonneg (n : ℝ), sq_abs (n : ℝ), sq_nonneg (|(n : ℝ)| - 1)]
+  refine (IsTheta.of_norm_eventuallyEq_norm (Eventually.of_forall fun n ↦ ?_)).trans
+    (((h1.trans h2).rpow (r := r) (Eventually.of_forall fun n ↦ by positivity)
+      (Eventually.of_forall fun n ↦ by positivity)).trans_eventuallyEq
+      (Eventually.of_forall fun n ↦ ?_))
+  · exact (Complex.norm_real _).trans (Real.norm_eq_abs _)
+  · rw [weight_def, Real.rpow_mul (by positivity)]
+
+/-- The symbol `(1 + n²) ^ r` is elliptic of order `2 * r`. -/
+theorem isTheta_one_add_sq_rpow (r : ℝ) :
+    (fun n : ℤ ↦ (((1 + (n : ℝ) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+  simpa using isTheta_one_add_mul_sq_rpow one_ne_zero r
 
 /-! ### The multiplier -/
 
@@ -491,6 +562,133 @@ theorem index_fourierMultiplier_eq_zero [FiniteDimensional ℂ E] (hp : p =Θ[co
     ContinuousLinearMap.index_add_of_hasFiniteRange (ContinuousLinearEquiv.isFredholm _)
       (hasFiniteRange_neg_comp_indicator hp _),
     ContinuousLinearEquiv.index_eq_zero]
+
+/-! ### Compactness -/
+
+/-- A Fourier multiplier `H^t → H^s` whose symbol is negligible against `(1 + |n|) ^ (t - s)` is
+compact when `E` is finite-dimensional. -/
+theorem isCompactOperator_fourierMultiplier [FiniteDimensional ℂ E]
+    (hp : p =O[cofinite] weight m) (h : s + m ≤ t) (ho : p =o[cofinite] weight (t - s)) :
+    IsCompactOperator (fourierMultiplier p hp h : CircleSobolev t E →L[ℂ] CircleSobolev s E) := by
+  classical
+  -- The multiplier is the operator-norm limit of the finite-rank multipliers `T S` with the
+  -- symbol truncated to the finite sets of frequencies `S`.
+  set T : Finset ℤ → CircleSobolev t E →L[ℂ] CircleSobolev s E := fun S ↦
+    fourierMultiplier (fun n ↦ if n ∈ S then p n else 0)
+      (isBigO_of_forall_notMem_eq_zero (F := S) (fun _ hn ↦ by simp [hn]) m) h with hT
+  refine isCompactOperator_of_tendsto (l := atTop) (F := T) ?_ (Eventually.of_forall fun S ↦
+    (hasFiniteRange_fourierMultiplier (F := S) _ h fun _ hn ↦ by simp [hn]).isCompactOperator)
+  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+  have hfin : {n | ¬‖p n‖ ≤ ε / 2 * ‖weight (t - s) n‖}.Finite :=
+    eventually_cofinite.1 (ho.def (half_pos hε))
+  refine ⟨hfin.toFinset, fun S hS ↦ ?_⟩
+  rw [dist_eq_norm']
+  refine (ContinuousLinearMap.opNorm_le_bound _ (half_pos hε).le fun a ↦ ?_).trans_lt
+    (half_lt_self hε)
+  refine norm_le_of_forall_le fun n ↦ ?_
+  by_cases hn : n ∈ S
+  · simp only [hT, sub_apply, coeff_sub, coeff_fourierMultiplier, hn, ite_true, Pi.sub_apply,
+      sub_self, norm_zero, mul_zero]
+    positivity [weight_nonneg t n]
+  · have hpn : ‖p n‖ ≤ ε / 2 * weight (t - s) n := by
+      by_contra hc
+      exact hn (hS (hfin.mem_toFinset.2 (by simpa [abs_of_pos (weight_pos _ _)] using hc)))
+    simp only [hT, sub_apply, coeff_sub, coeff_fourierMultiplier, hn, ite_false, Pi.sub_apply,
+      zero_smul, sub_zero, norm_smul]
+    calc weight s n * (‖p n‖ * ‖a.coeff n‖)
+        ≤ weight s n * (ε / 2 * weight (t - s) n * ‖a.coeff n‖) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hpn (norm_nonneg _))
+            (weight_nonneg s n)
+      _ = ε / 2 * ((weight s n * weight (t - s) n) * ‖a.coeff n‖) := by ring
+      _ = ε / 2 * (weight t n * ‖a.coeff n‖) := by rw [← weight_add, add_sub_cancel]
+
+/-- A compact Fourier multiplier `H^t → H^s` has a symbol negligible against
+`(1 + |n|) ^ (t - s)`, for any nonzero `E`. -/
+theorem isLittleO_of_isCompactOperator_fourierMultiplier [Nontrivial E]
+    (hp : p =O[cofinite] weight m) (h : s + m ≤ t)
+    (hc : IsCompactOperator
+      (fourierMultiplier p hp h : CircleSobolev t E →L[ℂ] CircleSobolev s E)) :
+    p =o[cofinite] weight (t - s) := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : E)
+  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
+  refine IsLittleO.of_bound fun δ hδ ↦ eventually_cofinite.2 ?_
+  by_contra hinf
+  -- Infinitely many frequencies `e k` at which `p` is large give vectors `u k` of norm `‖x‖`
+  -- concentrated at these frequencies, whose images stay `δ ‖x‖` apart, which compactness
+  -- forbids.
+  let e := Set.Infinite.natEmbedding _ hinf
+  let u : ℕ → CircleSobolev t E := fun k ↦ single (e k) ((weight (-t) (e k) : ℂ) • x)
+  have hu (k : ℕ) : ‖u k‖ ≤ ‖x‖ := by
+    simp only [u, norm_single, norm_smul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (weight_pos _ _), ← mul_assoc, weight_mul_weight_neg, one_mul, le_refl]
+  obtain ⟨i, j, hij, hlt⟩ := hc.exists_dist_lt_of_norm_le hu (mul_pos hδ hx')
+  have hne : (e i : ℤ) ≠ e j := fun hij' ↦ hij.ne (e.injective (Subtype.ext hij'))
+  have hbig : δ * weight (t - s) (e i) < ‖p (e i)‖ := by
+    simpa [abs_of_pos (weight_pos _ _)] using (e i).property
+  refine hlt.not_ge ?_
+  rw [dist_eq_norm]
+  set a := fourierMultiplier p hp h (u i) - fourierMultiplier p hp h (u j)
+  have hcoeff : a.coeff (e i) = p (e i) • (weight (-t) (e i) : ℂ) • x := by
+    simp only [a, u, coeff_sub, coeff_fourierMultiplier, coeff_single, Pi.sub_apply,
+      Pi.single_eq_same, Pi.single_eq_of_ne hne, smul_zero, sub_zero]
+  have hle : weight s (e i) * ‖a.coeff (e i)‖ ≤ ‖a‖ := by
+    have := mul_le_mul_of_nonneg_left (norm_coeff_le a (e i)) (weight_nonneg s (e i))
+    rwa [← mul_assoc, weight_mul_weight_neg, one_mul] at this
+  have hw : weight (s - t) (e i) * weight (t - s) (e i) = 1 := by
+    rw [← weight_add, sub_add_sub_cancel, sub_self, weight_zero_left]
+  calc δ * ‖x‖ = weight (s - t) (e i) * (δ * weight (t - s) (e i)) * ‖x‖ := by
+        rw [mul_left_comm, hw, mul_one]
+    _ ≤ weight (s - t) (e i) * ‖p (e i)‖ * ‖x‖ := by
+        gcongr
+        exact weight_nonneg _ _
+    _ = weight s (e i) * ‖a.coeff (e i)‖ := by
+        rw [hcoeff, norm_smul, norm_smul, Complex.norm_real,
+          Real.norm_of_nonneg (weight_nonneg _ _), sub_eq_add_neg, weight_add]
+        ring
+    _ ≤ ‖a‖ := hle
+
+/-- **Compact Fourier multipliers.** For finite-dimensional nonzero `E`, a Fourier multiplier
+`H^t → H^s` with symbol `p` is compact if and only if `p` is negligible against
+`(1 + |n|) ^ (t - s)`. At the critical order `s + m = t`, a multiplier of order `m` is thus
+compact exactly when its symbol is `o((1 + |n|) ^ m)`. -/
+theorem isCompactOperator_fourierMultiplier_iff [FiniteDimensional ℂ E] [Nontrivial E]
+    (hp : p =O[cofinite] weight m) (h : s + m ≤ t) :
+    IsCompactOperator (fourierMultiplier p hp h : CircleSobolev t E →L[ℂ] CircleSobolev s E) ↔
+      p =o[cofinite] weight (t - s) :=
+  ⟨isLittleO_of_isCompactOperator_fourierMultiplier hp h, isCompactOperator_fourierMultiplier hp h⟩
+
+/-- A Fourier multiplier `H^t → H^s` of order `m < t - s` is compact when `E` is
+finite-dimensional. -/
+theorem isCompactOperator_fourierMultiplier_of_lt [FiniteDimensional ℂ E]
+    (hp : p =O[cofinite] weight m) (h : s + m < t) :
+    IsCompactOperator
+      (fourierMultiplier p hp h.le : CircleSobolev t E →L[ℂ] CircleSobolev s E) :=
+  isCompactOperator_fourierMultiplier hp h.le <|
+    hp.trans_isLittleO (isLittleO_weight_of_lt (by linarith))
+
+/-- A Fourier multiplier with an elliptic symbol of order `m` is never compact `H^t → H^s` at the
+critical order `s + m = t`, for nonzero `E`. For instance, the identity of `H^s` is the multiplier
+with the constant symbol `1`, elliptic of order `0`. -/
+theorem not_isCompactOperator_fourierMultiplier [Nontrivial E] (hp : p =Θ[cofinite] weight m)
+    (h : s + m = t) :
+    ¬IsCompactOperator
+      (fourierMultiplier p hp.1 h.le : CircleSobolev t E →L[ℂ] CircleSobolev s E) := by
+  intro hc
+  have ho := isLittleO_of_isCompactOperator_fourierMultiplier hp.1 h.le hc
+  rw [show t - s = m by linarith] at ho
+  refine isLittleO_irrefl' ?_ (hp.2.trans_isLittleO ho)
+  exact Frequently.of_forall fun n ↦ by simp [(weight_pos m n).ne']
+
+/-- The Fourier multiplier `(1 + n²) ^ r` of order `2 * r` is compact `H^t → H^s` whenever
+`s + 2 * r < t` and `E` is finite-dimensional. In particular, for `r < 0` it is compact
+`H^s → H^s`; for `r = -1/2` this is the operator `(1 - ∂²) ^ (-1/2)` on the circle of length `2π`.
+By contrast the identity, the multiplier with symbol `1`, is not compact
+(`TauCeti.CircleSobolev.not_isCompactOperator_fourierMultiplier`). -/
+theorem isCompactOperator_fourierMultiplier_one_add_sq_rpow [FiniteDimensional ℂ E] {r : ℝ}
+    (h : s + 2 * r < t) :
+    IsCompactOperator (fourierMultiplier _ (isTheta_one_add_sq_rpow r).1 h.le :
+      CircleSobolev t E →L[ℂ] CircleSobolev s E) :=
+  isCompactOperator_fourierMultiplier_of_lt _ h
 
 end CircleSobolev
 

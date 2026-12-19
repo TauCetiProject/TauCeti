@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ProdIcc
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Icc
 
 /-!
 # Restrictions of Riemannian metrics
@@ -150,6 +150,16 @@ theorem restrictOpenTangentSpace_inner
       g.inner (x : M) (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x v)
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x w) := by
   exact Bundle.RiemannianMetric.restrictOpenTangentSpace_inner g.toRiemannianMetric U x v w
+
+/-- The restricted smooth metric evaluates the ambient metric along the differential of the
+open-submanifold inclusion. -/
+theorem restrictOpenTangentSpace_inner_mfderiv_subtype_val
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (U : Opens M)
+    (x : U) (v w : TangentSpace I x) :
+    (g.restrictOpenTangentSpace U).inner x v w =
+      g.inner (x : M) (mfderiv I I (Subtype.val : U → M) x v)
+        (mfderiv I I (Subtype.val : U → M) x w) :=
+  g.toRiemannianMetric.restrictOpenTangentSpace_inner_mfderiv_subtype_val U x v w
 
 /-- Restriction to an open submanifold is pullback along its inclusion. -/
 theorem restrictOpenTangentSpace_eq_pullback [FiniteDimensional ℝ E]
@@ -316,6 +326,17 @@ theorem inner_tangentSpace_open_vectorSpace
   -- The native model-space metric is the inner product transported along
   -- `NormedSpace.fromTangentSpace`.
   rfl
+
+/-- On an open subset of Euclidean space, the tangent inner product inherited from the ambient
+space is the dot product of the coordinates. -/
+theorem inner_tangentSpace_open_euclideanSpace {ι : Type*} [Fintype ι]
+    (U : Opens (EuclideanSpace ℝ ι)) (y : U)
+    (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ ι) y) :
+    letI := instRiemannianBundleOpen (I := 𝓘(ℝ, EuclideanSpace ℝ ι)) U
+    inner ℝ v w = (v : EuclideanSpace ℝ ι).ofLp ⬝ᵥ (w : EuclideanSpace ℝ ι).ofLp := by
+  rw [inner_tangentSpace_open_vectorSpace, mvfderiv_subtype_val_apply, mvfderiv_subtype_val_apply]
+  refine (EuclideanSpace.inner_eq_star_dotProduct (v : EuclideanSpace ℝ ι) w).trans ?_
+  rw [star_trivial, dotProduct_comm]
 
 /-- The norm installed on an open submanifold is the ambient Riemannian norm under the canonical
 tangent-space identification. -/

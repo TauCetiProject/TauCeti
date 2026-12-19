@@ -35,12 +35,25 @@ its degree. It also computes the norms of the real iterated derivatives of the p
 
 On an open set `U`, the iterated derivatives over any field below `ℂ`, such as `ℝ`, of a map
 holomorphic on `U` are the restrictions of scalars of its complex iterated derivatives
-(`DifferentiableOn.iteratedFDeriv_eq_restrictScalars`). Weierstrass's theorem upgrades locally
+(`DifferentiableOn.iteratedFDeriv_eq_restrictScalars`). Moreover, a function holomorphic on an
+open subset `U ⊆ ℂ` that agrees with `(g · : ℂ)` on a real subset restricts to a `C^n` real
+function `g` whose real iterated derivatives coerce to its complex iterated derivatives
+(`DifferentiableOn.contDiffOn_ofReal`, `DifferentiableOn.iteratedDeriv_comp_ofReal`,
+`DifferentiableOn.iteratedDeriv_ofReal`). At a real point where `F` is analytic, the restriction
+`x ↦ F x` has first and second derivatives `F′`, `F′′`
+(`AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal`). For any real function `g`, the iterated
+derivatives within a set of `t ↦ (g t : ℂ)` are the coercions of those of `g`
+(`TauCeti.iteratedDerivWithin_ofReal_comp`). Weierstrass's theorem upgrades locally
 uniform convergence of holomorphic maps on `U` to locally uniform convergence of all iterated
 derivatives (`TendstoLocallyUniformlyOn.iteratedDeriv`), and hence of all real iterated derivatives
 (`TendstoLocallyUniformlyOn.iteratedFDeriv`). It also records the resulting Weierstrass M-test
 formulas for differentiating holomorphic series (`Complex.hasDerivAt_tsum_of_summable_norm`,
 `Complex.hasSum_iteratedDeriv_of_summable_norm`).
+
+An entire solution of `z w'' + b w' + c z w = 0` vanishing at `0` vanishes identically when `b` is
+not a nonpositive integer (`Complex.eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul`): differentiating
+the equation `n` times and setting `z = 0` gives `(b + n) w⁽ⁿ⁺¹⁾(0) + c n w⁽ⁿ⁻¹⁾(0) = 0`, so every
+Taylor coefficient of `w` at `0` vanishes.
 
 For a family `f t` of maps holomorphic on `U`, depending on a real variable `t` with derivative
 `f' t` in `t`, Weierstrass's theorem applied to the difference quotients
@@ -54,6 +67,8 @@ complex variable is assumed.
 -/
 
 public section
+
+open scoped ContDiff Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
@@ -160,6 +175,74 @@ theorem TendstoLocallyUniformlyOn.iteratedFDeriv (𝕜 : Type*) [NontriviallyNor
   · exact (hn.iteratedFDeriv_eq_restrictScalars 𝕜 hU k hz).symm
   · exact (hf'.iteratedFDeriv_eq_restrictScalars 𝕜 hU k hz).symm
 
+/-- A function holomorphic on an open set `U ⊆ ℂ` that agrees with `(g · : ℂ)` on a real subset
+`s` with `(↑) '' s ⊆ U` restricts to a `C^n` real function `g` on `s`. -/
+theorem DifferentiableOn.contDiffOn_ofReal {f : ℂ → ℂ} {g : ℝ → ℝ} {U : Set ℂ} {s : Set ℝ}
+    {n : WithTop ℕ∞} (hf : DifferentiableOn ℂ f U) (hU : IsOpen U)
+    (hmaps : Set.MapsTo ((↑) : ℝ → ℂ) s U) (hfg : ∀ x ∈ s, f (x : ℂ) = (g x : ℂ)) :
+    ContDiffOn ℝ n g s := by
+  have hf_cd : ContDiffOn ℝ n f U := (hf.contDiffOn hU).restrict_scalars ℝ
+  have hcomp : ContDiffOn ℝ n (fun x : ℝ ↦ Complex.reCLM (f (Complex.ofRealCLM x))) s :=
+    Complex.reCLM.contDiff.contDiffOn.comp
+      (hf_cd.comp Complex.ofRealCLM.contDiff.contDiffOn hmaps) (Set.mapsTo_univ _ _)
+  exact hcomp.congr fun x hx ↦ by
+    simp only [Complex.reCLM_apply, Complex.ofRealCLM_apply, hfg x hx, Complex.ofReal_re]
+
+/-- If `f : ℂ → E` is holomorphic on an open set `U ⊆ ℂ` and `(x : ℂ) ∈ U`, then the real
+iterated derivative of `t ↦ f (t : ℂ)` at `x` equals the complex iterated derivative of `f` at
+`x`. -/
+theorem DifferentiableOn.iteratedDeriv_comp_ofReal {f : ℂ → E} {U : Set ℂ}
+    (hf : DifferentiableOn ℂ f U) (hU : IsOpen U) (k : ℕ) {x : ℝ} (hx : (x : ℂ) ∈ U) :
+    iteratedDeriv k (fun t : ℝ ↦ f (t : ℂ)) x = iteratedDeriv k f (x : ℂ) := by
+  have hpre : IsOpen (Complex.ofRealCLM ⁻¹' U) := hU.preimage Complex.ofRealCLM.continuous
+  have hcomp := Complex.ofRealCLM.iteratedFDerivWithin_comp_right
+    ((hf.contDiffOn (n := k) hU).restrict_scalars ℝ) hU.uniqueDiffOn hpre.uniqueDiffOn
+    (by simpa using hx) le_rfl (i := k)
+  have h1 := congrArg (fun M : ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ ℝ) E ↦ M fun _ ↦ 1) hcomp
+  simp only [← iteratedDerivWithin_eq_iteratedFDerivWithin, iteratedDerivWithin_of_isOpen hpre hx,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply,
+    iteratedFDerivWithin_of_isOpen k hU hx,
+    hf.iteratedFDeriv_eq_restrictScalars ℝ hU k hx,
+    ContinuousMultilinearMap.coe_restrictScalars, Complex.ofRealCLM_apply,
+    Complex.ofReal_one] at h1
+  simpa [ContinuousMultilinearMap.piFieldEquiv, Function.comp_def] using h1
+
+/-- **Restriction to the real axis.** If `F : ℂ → E` is analytic at a real point `u`, the real
+function `x ↦ F x` has derivative `F′(u)` at `u`, and its derivative has derivative `F′′(u)`
+there. -/
+theorem AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal {F : ℂ → E} {u : ℝ}
+    (hF : AnalyticAt ℂ F u) :
+    HasDerivAt (fun x : ℝ ↦ F x) (deriv F u) u ∧
+      HasDerivAt (deriv fun x : ℝ ↦ F x) (deriv (deriv F) u) u := by
+  have h₁ {x : ℝ} (hx : AnalyticAt ℂ F x) : HasDerivAt (fun x : ℝ ↦ F x) (deriv F x) x := by
+    simpa only [Complex.ofRealCLM_apply, Complex.ofReal_one, one_smul, Function.comp_def] using
+      hx.differentiableAt.hasDerivAt.scomp x Complex.ofRealCLM.hasDerivAt
+  refine ⟨h₁ hF, ?_⟩
+  have he : (deriv fun x : ℝ ↦ F x) =ᶠ[𝓝 u] fun x : ℝ ↦ deriv F x :=
+    (Complex.continuous_ofReal.continuousAt.eventually hF.eventually_analyticAt).mono
+      fun x hx ↦ (h₁ hx).deriv
+  simpa only [Complex.ofRealCLM_apply, Complex.ofReal_one, one_smul, Function.comp_def] using
+    (hF.deriv.differentiableAt.hasDerivAt.scomp u Complex.ofRealCLM.hasDerivAt
+      ).congr_of_eventuallyEq he
+
+/-- If `f : ℂ → ℂ` is holomorphic on an open set `U ⊆ ℂ` and agrees with `(g · : ℂ)` on an open
+real set `s` mapped into `U`, then every complex iterated derivative of `f` on `s` is the coercion
+of the real iterated derivative of `g`. -/
+theorem DifferentiableOn.iteratedDeriv_ofReal {f : ℂ → ℂ} {g : ℝ → ℝ} {U : Set ℂ} {s : Set ℝ}
+    (hf : DifferentiableOn ℂ f U) (hU : IsOpen U) (hs : IsOpen s)
+    (hmaps : Set.MapsTo ((↑) : ℝ → ℂ) s U) (hfg : ∀ x ∈ s, f (x : ℂ) = (g x : ℂ))
+    (k : ℕ) {x : ℝ} (hx : x ∈ s) :
+    iteratedDeriv k f (x : ℂ) = ((iteratedDeriv k g x : ℝ) : ℂ) := by
+  have hev : (fun t : ℝ ↦ f (t : ℂ)) =ᶠ[𝓝 x] Complex.ofRealCLM ∘ g :=
+    Filter.eventually_of_mem (hs.mem_nhds hx) fun t ht ↦ hfg t ht
+  have hcomp := Complex.ofRealCLM.iteratedFDeriv_comp_left
+    ((hf.contDiffOn_ofReal hU hmaps hfg).contDiffAt (hs.mem_nhds hx)) le_rfl (i := k)
+  have h1 := congrArg (fun M : ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ ℝ) ℂ ↦ M fun _ ↦ 1) hcomp
+  rw [← iteratedDeriv_eq_iteratedFDeriv, ← hev.iteratedDeriv_eq,
+    hf.iteratedDeriv_comp_ofReal hU k (hmaps hx)] at h1
+  simpa only [ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
+    Complex.ofRealCLM_apply, ← iteratedDeriv_eq_iteratedFDeriv] using h1
+
 namespace Complex
 
 /-- If holomorphic functions `F i` on an open set `U ⊆ ℂ` satisfy a uniform summable norm bound
@@ -185,9 +268,88 @@ theorem hasSum_iteratedDeriv_of_summable_norm {ι : Type*} {F : ι → ℂ → E
     DifferentiableOn.fun_sum fun i _ => hF i) hU k).tendsto_at hz).congr fun s => ?_
   exact iteratedDeriv_fun_sum fun i _ => ((hF i).analyticOnNhd hU z hz).contDiffAt
 
+/-- An entire solution of `z w'' + b w' + c z w = 0` that vanishes at `0` vanishes identically,
+when `b` is not a nonpositive integer. The derivatives are given as `w'` and `w''`. -/
+theorem eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul {w w' w'' : ℂ → ℂ} {b c : ℂ}
+    (hb : ∀ n : ℕ, b + n ≠ 0) (hw : ∀ z, HasDerivAt w (w' z) z)
+    (hw' : ∀ z, HasDerivAt w' (w'' z) z) (hode : ∀ z, z * w'' z + b * w' z + c * z * w z = 0)
+    (h0 : w 0 = 0) : w = 0 := by
+  have hd : Differentiable ℂ w := fun z => (hw z).differentiableAt
+  have hD (n : ℕ) (z : ℂ) :
+      HasDerivAt (iteratedDeriv n w) (iteratedDeriv (n + 1) w z) z := by
+    rw [iteratedDeriv_succ]
+    exact (hd.iteratedDeriv n z).hasDerivAt
+  have hD1 : iteratedDeriv 1 w = w' := by
+    rw [iteratedDeriv_one]
+    exact funext fun z => (hw z).deriv
+  have hD2 : iteratedDeriv 2 w = w'' := by
+    rw [iteratedDeriv_succ, hD1]
+    exact funext fun z => (hw' z).deriv
+  -- The equation differentiated `n` times.
+  have hE (n : ℕ) (z : ℂ) : z * iteratedDeriv (n + 2) w z + (b + n) * iteratedDeriv (n + 1) w z +
+      c * z * iteratedDeriv n w z + c * n * iteratedDeriv (n - 1) w z = 0 := by
+    induction n generalizing z with
+    | zero => simpa [hD1, hD2] using hode z
+    | succ n ih =>
+      have h := ((((hasDerivAt_id' z).mul (hD (n + 2) z)).add
+        ((hD (n + 1) z).const_mul (b + n))).add
+          (((hasDerivAt_id' z).const_mul c).mul (hD n z))).add ((hD (n - 1) z).const_mul (c * n))
+      have h0 := h.unique ((hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall ih))
+      have hn : (n : ℂ) * iteratedDeriv (n - 1 + 1) w z = n * iteratedDeriv n w z := by
+        rcases n with _ | n <;> simp
+      rw [Nat.add_sub_cancel]
+      push_cast
+      linear_combination h0 - c * hn
+  have hzero (n : ℕ) : iteratedDeriv n w 0 = 0 ∧ iteratedDeriv (n + 1) w 0 = 0 := by
+    induction n with
+    | zero =>
+      refine ⟨by simpa using h0, ?_⟩
+      have h := hE 0 0
+      simp only [zero_mul, Nat.cast_zero, add_zero, mul_zero, zero_add] at h
+      exact (mul_eq_zero.mp h).resolve_left (by simpa using hb 0)
+    | succ n ih =>
+      refine ⟨ih.2, ?_⟩
+      have h := hE (n + 1) 0
+      simp only [zero_mul, Nat.add_sub_cancel, ih.1, mul_zero, add_zero, zero_add] at h
+      exact (mul_eq_zero.mp h).resolve_left (hb (n + 1))
+  funext z
+  rw [Pi.zero_apply, ← taylorSeries_eq_of_entire' 0 z hd]
+  simp [fun n => (hzero n).1]
+
 end Complex
 
 namespace TauCeti
+
+/-! ### Real functions viewed as complex functions -/
+
+/-- For a real function `f`, the derivative within `s` of `t ↦ (f t : ℂ)` is the coercion of that
+of `f`. No hypothesis is needed: `f` is differentiable within `s` exactly when its coercion is,
+and where `s` lacks unique derivatives both derivatives are `0`. -/
+@[simp]
+theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
+    derivWithin (fun t ↦ (f t : ℂ)) s x = derivWithin f s x := by
+  by_cases hs : UniqueDiffWithinAt ℝ s x
+  · by_cases hf : DifferentiableWithinAt ℝ f s x
+    · exact hf.hasDerivWithinAt.ofReal_comp.derivWithin hs
+    · have hf' : ¬DifferentiableWithinAt ℝ (fun t ↦ (f t : ℂ)) s x := fun h ↦
+        hf (by simpa [Function.comp_def] using
+          Complex.reCLM.differentiableAt.comp_differentiableWithinAt x h)
+      rw [derivWithin_zero_of_not_differentiableWithinAt hf,
+        derivWithin_zero_of_not_differentiableWithinAt hf', Complex.ofReal_zero]
+  · rw [derivWithin_zero_of_not_uniqueDiffWithinAt hs,
+      derivWithin_zero_of_not_uniqueDiffWithinAt hs, Complex.ofReal_zero]
+
+/-- For a real function `f`, the iterated derivatives within `s` of `t ↦ (f t : ℂ)` are the
+coercions of those of `f`. -/
+@[simp]
+theorem iteratedDerivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (n : ℕ) (x : ℝ) :
+    iteratedDerivWithin n (fun t ↦ (f t : ℂ)) s x = iteratedDerivWithin n f s x := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ, funext ih]
+    exact derivWithin_ofReal_comp _ s x
 
 /-! ### Holomorphic families depending on a real variable -/
 

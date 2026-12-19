@@ -328,7 +328,7 @@ def baseChangeIsoBaseChangeAlongAlgebraMap :
   .ofEquiv (.mk (TensorAlong.algebraMapEquiv A B M) fun g => LinearMap.ext fun x => by
     induction x using TensorProduct.inductionOn with
     | tmul b m =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toRepresentation,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toRepresentation,
         baseChange_apply, LinearMap.baseChange_tmul, TensorAlong.algebraMapEquiv_tmul,
         baseChangeAlong_apply_tmul]
     | add x y hx hy => rw [map_add, map_add, hx, hy])
@@ -668,7 +668,7 @@ theorem baseChangeAlongCoeffTwistIso_symm_tmul (h : ∀ a, f (σ a) = τ (f a)) 
       TensorAlong (τ : B →+* B) (TensorAlong f M)) =
         TensorAlong.tmul ((τ : B →+* B) b * c) (TensorAlong.tmul 1 m) := by
     rw [← TensorAlong.tmul_smul, TensorAlong.smul_tmul', mul_one]
-  rw [key, RingEquiv.coe_toRingHom,
+  rw [key, RingHom.coe_coe,
     ← Iso.symm_apply_apply (ρ.baseChangeAlongCoeffTwistIso σ hσ f hf τ hτ h)
       (TensorAlong.tmul (τ b * c) (TensorAlong.tmul 1 m)),
     baseChangeAlongCoeffTwistIso_tmul, map_one, one_mul]
@@ -717,7 +717,7 @@ theorem baseChangeCoeffTwistIso_symm_tmul
   have key : (TensorAlong.tmul c (d ⊗ₜ[A] m) : TensorAlong (τ : B →+* B) (B ⊗[A] M)) =
       TensorAlong.tmul ((τ : B →+* B) d * c) (1 ⊗ₜ[A] m) := by
     rw [← TensorAlong.tmul_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [key, RingEquiv.coe_toRingHom,
+  rw [key, RingHom.coe_coe,
     ← Iso.symm_apply_apply (ρ.baseChangeCoeffTwistIso σ hσ τ hτ h) ((τ d * c) ⊗ₜ _),
     baseChangeCoeffTwistIso_tmul, map_one, one_mul]
 
@@ -772,7 +772,7 @@ is the twist of `red ρ` by it. -/
 def reductionCoeffTwistMapEquivIso (hσ' : Continuous (ResidueField.mapEquiv σ)) :
     Iso (ρ.coeffTwist σ hσ).reduction (ρ.reduction.coeffTwist (ResidueField.mapEquiv σ) hσ') :=
   ρ.reductionCoeffTwistIso σ hσ _ hσ' fun a => by
-    rw [ResidueField.mapEquiv_apply, ResidueField.map_residue, RingEquiv.coe_toRingHom]
+    rw [ResidueField.mapEquiv_apply, ResidueField.map_residue, RingHom.coe_coe]
 
 /-- `reductionCoeffTwistMapEquivIso` sends `c ⊗ (a ⊗ m)` to `(ā c) ⊗ (1 ⊗ m)`. -/
 @[simp]

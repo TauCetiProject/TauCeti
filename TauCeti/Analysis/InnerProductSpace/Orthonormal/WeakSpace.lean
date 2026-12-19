@@ -5,23 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.Analysis.InnerProductSpace.Completion
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
-import Mathlib.Topology.Algebra.LinearMapCompletion
+public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Analysis.InnerProductSpace.Parseval
 
 /-!
 # Orthonormal families converge weakly to zero
 
 Let `v` be an orthonormal family in an inner product space `E`. By Bessel's inequality the
 coefficients `⟪v i, x⟫` are square summable, so they tend to `0` along the cofinite filter
-(`Orthonormal.tendsto_inner_cofinite`). Every continuous linear functional extends to the
-completion of `E`, where it is `⟪y, ·⟫` for some `y` (Riesz), so `v` tends to `0` in the weak
-topology (`Orthonormal.tendsto_toWeakSpace_cofinite`); for a sequence this is `eₙ ⇀ 0`
-(`Orthonormal.tendsto_toWeakSpace_atTop`). Since `‖eₙ‖ = 1`, the convergence is not in norm: the
-unit sphere of an infinite-dimensional inner product space is not weakly sequentially closed,
-and the norm is not weakly continuous.
+(`Orthonormal.tendsto_inner_cofinite`). Bessel's inequality for functionals
+(`Orthonormal.summable_norm_apply_sq`) gives the same convergence for every continuous linear
+functional, so `v` tends to `0` in the weak topology (`Orthonormal.tendsto_toWeakSpace_cofinite`);
+for a sequence this is `eₙ ⇀ 0` (`Orthonormal.tendsto_toWeakSpace_atTop`). Since `‖eₙ‖ = 1`, the
+convergence is not in norm: the unit sphere of an infinite-dimensional inner product space is
+not weakly sequentially closed, and the norm is not weakly continuous.
 
 ## Main results
 
@@ -37,7 +35,7 @@ open scoped InnerProductSpace Topology
 
 namespace Orthonormal
 
-variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {v : ι → E}
 
 /-- **The coefficients of a vector along an orthonormal family tend to zero.** By Bessel's
@@ -50,25 +48,16 @@ theorem tendsto_inner_cofinite (hv : Orthonormal 𝕜 v) (x : E) :
     simpa using Real.continuous_sqrt.tendsto 0
   exact (h2.comp h).congr fun i ↦ by simp [Real.sqrt_sq (norm_nonneg _)]
 
-/-- **An orthonormal family tends weakly to zero.** An orthonormal family in an inner product space
-(not necessarily complete) satisfies `v i ⇀ 0` along the cofinite filter. -/
+/-- **An orthonormal family tends weakly to zero.** An orthonormal family in a seminormed inner
+product space satisfies `v i ⇀ 0` along the cofinite filter. -/
 theorem tendsto_toWeakSpace_cofinite (hv : Orthonormal 𝕜 v) :
     Tendsto (fun i ↦ toWeakSpace 𝕜 E (v i)) cofinite (𝓝 (toWeakSpace 𝕜 E 0)) := by
-  open UniformSpace in
   refine TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun f ↦ ?_
-  let ι : E →L[𝕜] Completion E := Completion.toComplL
-  let F : StrongDual 𝕜 (Completion E) := f.extend ι
-  have hF (x : E) : F (ι x) = f x :=
-    f.extend_eq (e := ι) Completion.denseRange_coe (Completion.isUniformInducing_coe E) x
-  have hw := hv.comp_linearIsometry (Completion.toComplₗᵢ (𝕜 := 𝕜))
-  have h := (hw.tendsto_inner_cofinite ((InnerProductSpace.toDual 𝕜 (Completion E)).symm F)).star
-  rw [star_zero] at h
-  rw [map_zero]
-  refine h.congr fun i ↦ ?_
-  simp [← hF, ι, inner_conj_symm]
+  rw [map_zero, tendsto_zero_iff_norm_tendsto_zero]
+  simpa using (hv.summable_norm_apply_sq f).tendsto_cofinite_zero.sqrt
 
-/-- **An orthonormal sequence tends weakly to zero.** An orthonormal sequence `eₙ` in an inner
-product space satisfies `eₙ ⇀ 0`. -/
+/-- **An orthonormal sequence tends weakly to zero.** An orthonormal sequence `eₙ` in a seminormed
+inner product space satisfies `eₙ ⇀ 0`. -/
 theorem tendsto_toWeakSpace_atTop {e : ℕ → E} (he : Orthonormal 𝕜 e) :
     Tendsto (fun n ↦ toWeakSpace 𝕜 E (e n)) atTop (𝓝 (toWeakSpace 𝕜 E 0)) :=
   Nat.cofinite_eq_atTop ▸ he.tendsto_toWeakSpace_cofinite

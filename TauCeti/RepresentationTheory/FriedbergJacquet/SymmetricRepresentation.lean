@@ -133,6 +133,12 @@ theorem offDiagonalBlock_apply (X : V₂ →ₗ[K] V₁) (v : V₁ × V₂) :
     offDiagonalBlock H₁ H₂ X v = (X v.2, -signedHermitianHomAdjoint H₂ H₁ X v.1) :=
   (rfl)
 
+/-- `δ(X)` is the two-block endomorphism `(v₁, v₂) ↦ (X v₂, (-X^τ) v₁)` of `W₁ × W₂`. -/
+theorem offDiagonalBlock_eq_prod (X : V₂ →ₗ[K] V₁) :
+    offDiagonalBlock H₁ H₂ X = (X ∘ₗ LinearMap.snd K V₁ V₂).prod
+      ((-signedHermitianHomAdjoint H₂ H₁ X) ∘ₗ LinearMap.fst K V₁ V₂) := by
+  rw [offDiagonalBlock, LinearMap.neg_comp]
+
 /-- The top-right block of `δ(X)` is `X`. -/
 @[simp]
 theorem fst_comp_offDiagonalBlock_comp_inr (X : V₂ →ₗ[K] V₁) :
@@ -199,6 +205,13 @@ theorem leftContraction_zero : leftContraction H₁ H₂ 0 = 0 := by
 @[simp]
 theorem rightContraction_zero : rightContraction H₁ H₂ 0 = 0 := by
   simp [rightContraction_def]
+
+/-- The off-diagonal block squares to the block-diagonal endomorphism of the two contractions:
+`δ(X) ^ 2 = diag(r₁(X), r₂(X))`. -/
+theorem offDiagonalBlock_sq (X : V₂ →ₗ[K] V₁) :
+    offDiagonalBlock H₁ H₂ X ^ 2 =
+      (leftContraction H₁ H₂ X).prodMap (rightContraction H₁ H₂ X) := by
+  ext v <;> simp [sq]
 
 /-! ### The adjoint and the block embedding as equivariant maps -/
 
@@ -403,8 +416,9 @@ theorem leftContraction_standard_toLin' [RingHomInvPair σ σ] {m n : Type*} [Fi
     [DecidableEq m] [Fintype n] [DecidableEq n] (A : Matrix m n K) :
     leftContraction (SignedHermitianSpace.standard σ m) (SignedHermitianSpace.standard σ n)
         (Matrix.toLin' A) = Matrix.toLin' (-(A * (A.map σ).transpose)) := by
-  rw [leftContraction_def, signedHermitianHomAdjoint_standard_toLin', ← Matrix.toLin'_mul,
-    map_neg]
+  rw [leftContraction_def, signedHermitianHomAdjoint_standard_toLin', Matrix.toLin'_apply',
+    Matrix.toLin'_apply', Matrix.toLin'_apply', ← Matrix.mulVecLin_mul, ← Matrix.toLin'_apply',
+    ← Matrix.toLin'_apply', map_neg]
 
 /-- Between standard hermitian spaces the second contraction of a matrix `A` is `-Aᴴ A`, where
 `Aᴴ` is the transpose of `A` with `σ` applied to each entry. -/
@@ -412,7 +426,8 @@ theorem rightContraction_standard_toLin' [RingHomInvPair σ σ] {m n : Type*} [F
     [DecidableEq m] [Fintype n] [DecidableEq n] (A : Matrix m n K) :
     rightContraction (SignedHermitianSpace.standard σ m) (SignedHermitianSpace.standard σ n)
         (Matrix.toLin' A) = Matrix.toLin' (-((A.map σ).transpose * A)) := by
-  rw [rightContraction_def, signedHermitianHomAdjoint_standard_toLin', ← Matrix.toLin'_mul,
-    map_neg]
+  rw [rightContraction_def, signedHermitianHomAdjoint_standard_toLin', Matrix.toLin'_apply',
+    Matrix.toLin'_apply', Matrix.toLin'_apply', ← Matrix.mulVecLin_mul, ← Matrix.toLin'_apply',
+    ← Matrix.toLin'_apply', map_neg]
 
 end TauCeti.FriedbergJacquet

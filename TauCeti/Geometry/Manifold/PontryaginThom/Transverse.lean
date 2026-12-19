@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.PontryaginThom.Degree
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The Pontryagin–Thom collapse along a transverse map
@@ -102,16 +103,8 @@ theorem surjective_mfderiv_snd_comp_of_transverse (h : IsFramedTube f τ) {y : S
     rw [((hτD.comp x hgd.hasMFDerivAt).congr_of_eventuallyEq_abuse hg.symm).mfderiv]
     rfl
   -- The differential of `f` is that of `τ` along the zero section.
-  have hfd (v : ES) : mfderiv IS IQ f y v = dτ (v, 0) := by
-    have hz : HasMFDerivAt IS (IS.prod 𝓘(𝕂, V)) (fun s ↦ (s, (0 : V))) y
-        (ContinuousLinearMap.inl 𝕂 ES V) :=
-      (hasMFDerivAt_id y).prodMk (hasMFDerivAt_const (0 : V) y)
-    have : mfderiv IS IQ f y = dτ.comp (ContinuousLinearMap.inl 𝕂 ES V) :=
-      ((hτd.hasMFDerivAt.comp y hz).congr_of_eventuallyEq_abuse
-        (Eventually.of_forall fun s ↦ (h.apply_zero s).symm)).mfderiv
-    -- `dτ ∘ inl` applied to `v` is `dτ (v, 0)` by definition, as above.
-    rw [this]
-    rfl
+  have hfd (v : ES) : mfderiv IS IQ f y v = dτ (v, 0) :=
+    (hτd.mfderiv_apply_inl_eq_of_eventuallyEq (.of_forall h.apply_zero) v).symm
   -- The differential of the normal coordinate sends `u` to `(dg u).2`, again by definition.
   have hνd (u : EM) : mfderiv IM 𝓘(𝕂, V) (Prod.snd ∘ g) x u = (dg u).2 := by
     rw [((hasMFDerivAt_snd _).comp x hgd.hasMFDerivAt).mfderiv]

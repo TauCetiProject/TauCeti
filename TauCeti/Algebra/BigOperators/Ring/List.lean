@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Algebra.Module.Basic
+import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # Varying and permuting the factors of a list product in a ring
@@ -25,6 +26,9 @@ product with the factor `f k` replaced by `δ (f k)`. The rule covers both a der
 commutative ring and the inner derivation `⁅a, -⁆` of an associative ring, which is how the
 commutator with a Lie generator acts on a word in a universal enveloping algebra.
 
+Expanding the `n`-th power of a finite sum in a noncommutative semiring gives one ordered
+product for every word of length `n` in the summands.
+
 A ring homomorphism sending each scalar `c i • 1` to `d i • 1` carries the ordered product
 `(M₀ - c₀ • 1) ⋯ (M_{m-1} - c_{m-1} • 1)` to the ordered product of the images, as for a change
 of coefficients of matrices.
@@ -32,7 +36,8 @@ of coefficients of matrices.
 If the factors of an ordered product `x 0 * ⋯ * x (n - 1)` pairwise anticommute, permuting them
 multiplies the product by the sign of the permutation. The factors need not square to zero, so this
 covers graded-commutative rings such as Milnor K-theory, where a product with a repeated factor can
-be nonzero.
+be nonzero. A factor that anticommutes with all the others and does square to zero, such as a
+generator of an exterior algebra, kills every product in which it occurs twice.
 
 ## Main results
 
@@ -45,6 +50,14 @@ be nonzero.
   negates the product.
 * `List.prod_ofFn_comp_perm`: for pairwise anticommuting factors,
   `(ofFn (x ∘ σ)).prod = sign σ • (ofFn x).prod`.
+* `List.mul_prod_ofFn_comp_succAbove`: for pairwise anticommuting factors, moving `x j` from the
+  front of the product of the others to its position `j` costs the sign `(-1) ^ j`.
+* `List.prod_mul_eq_neg_one_pow_length_smul_mul`: moving a factor `y` that anticommutes with every
+  member of `l` past the product of `l` costs the sign `(-1) ^ l.length`.
+* `List.prod_mul_eq_zero_of_mem`, `List.prod_mul_prod_eq_zero_of_mem`: a square-zero factor `y`
+  anticommuting with the others and occurring twice kills the product.
+* `TauCeti.sum_pow_eq_sum_prod_ofFn`: in a noncommutative semiring, `(∑ i, f i) ^ n` is the sum
+  over all words `w : Fin n → ι` of the ordered products `f (w 0) * ⋯ * f (w (n - 1))`.
 -/
 
 public section
@@ -114,6 +127,53 @@ theorem prod_ofFn_comp_perm {n : ℕ} {x : Fin n → A}
       rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, hτ hxσ, hσ hx, Equiv.Perm.sign_mul,
         mul_comm, mul_smul]
 
+/-- **Moving a factor into place.** If the members of a tuple `x 0, …, x m` in a ring pairwise
+anticommute, then moving `x j` from the front of the ordered product of the others to its position
+`j` gives the sign `(-1) ^ j`. -/
+theorem mul_prod_ofFn_comp_succAbove {m : ℕ} {x : Fin (m + 1) → A}
+    (hx : ∀ i j, i ≠ j → x i * x j = -(x j * x i)) (j : Fin (m + 1)) :
+    x j * (ofFn (x ∘ j.succAbove)).prod = (-1 : ℤ) ^ (j : ℕ) • (ofFn x).prod := by
+  have h := prod_ofFn_comp_perm hx j.cycleRange.symm
+  rw [Equiv.Perm.sign_symm, Fin.sign_cycleRange, ofFn_succ, prod_cons] at h
+  simpa [Fin.cycleRange_symm_succ, Function.comp_def, Units.smul_def] using h
+
+/-- **Moving a factor past a product.** If `y` anticommutes with every member of a list `l` in a
+ring, then moving `y` from the right of the product of `l` to its left gives the sign
+`(-1) ^ l.length`. -/
+theorem prod_mul_eq_neg_one_pow_length_smul_mul {l : List A} {y : A}
+    (hl : ∀ a ∈ l, a * y = -(y * a)) : l.prod * y = (-1 : ℤ) ^ l.length • (y * l.prod) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [prod_cons, mul_assoc, ih fun b hb ↦ hl b (mem_cons_of_mem a hb), mul_smul_comm,
+      ← mul_assoc, hl a mem_cons_self, length_cons, pow_succ, mul_comm, mul_smul]
+    simp [mul_assoc]
+
+/-- **A repeated square-zero factor kills a product.** If `y * y = 0` and `y` anticommutes with
+every member of a list `l` containing it, then the product of `l` followed by `y` vanishes. -/
+theorem prod_mul_eq_zero_of_mem {l : List A} {y : A} (hy : y * y = 0)
+    (hl : ∀ a ∈ l, a * y = -(y * a)) (hyl : y ∈ l) : l.prod * y = 0 := by
+  induction l with
+  | nil => simp at hyl
+  | cons a l ih =>
+    rw [prod_cons, mul_assoc]
+    rcases mem_cons.1 hyl with rfl | hyl
+    · rw [prod_mul_eq_neg_one_pow_length_smul_mul fun b hb ↦ hl b (mem_cons_of_mem _ hb),
+        mul_smul_comm, ← mul_assoc, hy, zero_mul, smul_zero]
+    · rw [ih (fun b hb ↦ hl b (mem_cons_of_mem a hb)) hyl, mul_zero]
+
+/-- **A square-zero factor common to two products kills their product.** If `y * y = 0`, `y`
+anticommutes with every member of `l₁` and `l₂`, and `y` occurs in both lists, then
+`l₁.prod * l₂.prod = 0`. -/
+theorem prod_mul_prod_eq_zero_of_mem {l₁ l₂ : List A} {y : A} (hy : y * y = 0)
+    (hl : ∀ a ∈ l₁ ++ l₂, a * y = -(y * a)) (h₁ : y ∈ l₁) (h₂ : y ∈ l₂) :
+    l₁.prod * l₂.prod = 0 := by
+  obtain ⟨s, t, rfl⟩ := append_of_mem h₂
+  rw [prod_append, prod_cons, ← mul_assoc, ← mul_assoc, ← prod_append,
+    prod_mul_eq_zero_of_mem hy (fun a ha ↦ hl a ?_) (mem_append_left s h₁), zero_mul]
+  rcases mem_append.1 ha with ha | ha
+  exacts [mem_append_left _ ha, mem_append_right _ (mem_append_left _ ha)]
+
 end Anticommute
 
 end List
@@ -151,5 +211,17 @@ theorem map_list_prod_ofFn_sub_smul_one {R S B C Φ : Type*} [Ring R] [Ring S] [
     {c : Fin m → B} {d : Fin m → C} (hφ : ∀ i, φ (c i • 1) = d i • 1) :
     φ (List.ofFn fun i ↦ M i - c i • 1).prod = (List.ofFn fun i ↦ φ (M i) - d i • 1).prod := by
   simp only [map_list_prod, List.map_ofFn, Function.comp_def, map_sub, hφ]
+
+/-- **Noncommutative multinomial expansion.** In a possibly noncommutative semiring, the `n`-th
+power of a finite sum `∑ i, f i` is the sum, over all words `w : Fin n → ι`, of the ordered
+products `f (w 0) * ⋯ * f (w (n - 1))`. -/
+theorem sum_pow_eq_sum_prod_ofFn {ι R : Type*} [Fintype ι] [Semiring R] (f : ι → R) (n : ℕ) :
+    (∑ i, f i) ^ n = ∑ w : Fin n → ι, (List.ofFn fun j ↦ f (w j)).prod := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', ih, ← (Fin.consEquiv fun _ ↦ ι).sum_comp, Fintype.sum_prod_type,
+      Finset.sum_mul_sum]
+    simp [Fin.consEquiv, List.ofFn_succ]
 
 end TauCeti

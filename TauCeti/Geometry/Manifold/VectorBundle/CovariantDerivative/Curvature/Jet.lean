@@ -92,6 +92,8 @@ J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (20
   the curvature coefficients of a Levi-Civita connection in a chart.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_eq_scalarCurvatureOfJet`: the scalar curvature
   of a smooth Riemannian metric in a chart.
+* `Module.Basis.tendsto_scalarCurvature_of_tendsto_chartMetric`: scalar curvature
+  convergence from jet convergence at moving interior chart points.
 * `TauCeti.Manifold.continuousAt_scalarCurvature_of_continuousAt_chartMetric`: joint continuity
   of scalar curvature along a `C²`-continuous family of metrics.
 * `TauCeti.Manifold.isBigO_scalarCurvatureOfJet_sub`: the scalar curvature of a jet near the
@@ -545,7 +547,8 @@ theorem IsLeviCivitaConnection.mvfderiv_christoffelSymbol_eq_christoffelDerivOfJ
     eventually_of_mem htarget fun z hz ↦ by
       simp only [Function.comp_apply, (extChartAt I x₀).right_inv hz]
   rw [Filter.EventuallyEq.mvfderiv_eq (h.christoffelSymbol_eventuallyEq b hy hint i j k),
-    hfun, mvfderiv_apply_eq_mfderiv_apply, TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy
+    hfun, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy
       ((hasFDerivAt_repr_christoffelSecondKind b hG hnd i j k).differentiableAt
         |>.congr_of_eventuallyEq hloc)]
   -- The tangent space of the model is `E` itself, which the generic rewrites cannot see.
@@ -597,6 +600,68 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
   {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℝ E) {x₀ y : M}
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The tangent frame Gram matrix is the chart metric matrix in the model basis. -/
+theorem gram_basisAt_eq_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    let e := trivializationAt E (TangentSpace I) x₀
+    let hbase : y ∈ e.baseSet := by simpa [e] using hy
+    Matrix.gram ℝ (e.basisAt b hbase) = LinearMap.toMatrix₂ b b
+      (g.toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ y)).toBilinForm := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let e := trivializationAt E (TangentSpace I) x₀
+  have hbase : y ∈ e.baseSet := by simpa [e] using hy
+  ext i j
+  simp only [Matrix.gram_apply, LinearMap.toMatrix₂_apply, ContinuousLinearMap.toBilinForm_apply,
+    ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply_basis _ b hy,
+    toNondegenerateMetric_apply, inner_riemannianBundle]
+  have hframe (k : ι) : e.basisAt b hbase k = e.localFrame b k y :=
+    (e.localFrame_apply_of_mem_baseSet b hbase).symm
+  exact congrArg₂ (fun u v ↦ g.inner y u v) (hframe i) (hframe j)
+
+/-- The Levi-Civita curvature coefficients in the tangent frame are the curvature of the
+second-order chart metric jet. -/
+theorem curvatureTensor_basisAt_repr_eq_riemannOfJet (hy : y ∈ (extChartAt I x₀).source)
+    (hint : extChartAt I x₀ y ∈ interior (range I)) (i j k l : ι) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    let e := trivializationAt E (TangentSpace I) x₀
+    let hbase : y ∈ e.baseSet := by simpa [e] using hy
+    let B := e.basisAt b hbase
+    let z := extChartAt I x₀ y
+    let m := g.toNondegenerateMetric.chartMetric x₀
+    B.repr ((CovariantDerivative.leviCivitaConnection I M).curvatureTensor y
+        (B i) (B j) (B k)) l =
+      riemannOfJet (LinearMap.toMatrix₂ b b (m z).toBilinForm)
+        (fun k i j ↦ fderiv ℝ (fun p ↦ m p (b i) (b j)) z (b k))
+        (fun l k i j ↦ fderiv ℝ (fun p ↦ fderiv ℝ (fun p' ↦ m p' (b i) (b j)) p (b k))
+          z (b l)) i j k l := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let e := trivializationAt E (TangentSpace I) x₀
+  have hbase : y ∈ e.baseSet := by simpa [e] using hy
+  let B := e.basisAt b hbase
+  let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : ContMDiffCovariantDerivativeOn E 1 (CovariantDerivative.leviCivitaConnection I M).toFun
+      e.baseSet :=
+    CovariantDerivative.contMDiffCovariantDerivativeOn_leviCivitaConnection (m := ∞) (k := ∞)
+      e.open_baseSet (WithTop.coe_le_coe.2 le_top) (WithTop.coe_le_coe.2 le_top)
+  have hlc : g.toNondegenerateMetric.IsLeviCivitaConnection
+      (CovariantDerivative.leviCivitaConnection I M) :=
+    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
+      fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
+        (g.inner_riemannianBundle x v w).symm).2
+      (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+  have hB (i : ι) : B i = e.localFrame b i y := (e.localFrame_apply_of_mem_baseSet b hbase).symm
+  have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  have : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  have hframe (a : ι) : CMDiff[e.baseSet] ∞ (T% (e.localFrame b a)) :=
+    e.contMDiffOn_localFrame_baseSet ∞ b a
+  dsimp only
+  rw [hB, hB, hB, CovariantDerivative.curvatureTensor_apply_of_contMDiffOn _ y e.open_baseSet
+    hbase (hframe i) (hframe j) (hframe k),
+    ← e.localFrameCoeff_apply_of_mem_baseSet (I := I) b hbase]
+  exact hlc.localFrameCoeff_curvatureOperator_eq_riemannOfJet b hy hint i j k l
+
 /-- **Scalar curvature as a second-order expression in the metric.** At a point `y` of the chart
 domain at `x₀` whose chart image `z` is interior, the scalar curvature of a smooth Riemannian
 metric `g` is `scalarCurvatureOfJet` of the coordinate jet of the chart metric `G` of `g` at `z`,
@@ -616,43 +681,18 @@ theorem scalarCurvature_eq_scalarCurvatureOfJet (hy : y ∈ (extChartAt I x₀).
   set e := trivializationAt E (TangentSpace I) x₀
   have hbase : y ∈ e.baseSet := by simpa [e] using hy
   let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have : ContMDiffCovariantDerivativeOn E 1 (CovariantDerivative.leviCivitaConnection I M).toFun
-      e.baseSet :=
-    CovariantDerivative.contMDiffCovariantDerivativeOn_leviCivitaConnection (m := ∞) (k := ∞)
-      e.open_baseSet (WithTop.coe_le_coe.2 le_top) (WithTop.coe_le_coe.2 le_top)
-  have hlc : g.toNondegenerateMetric.IsLeviCivitaConnection
-      (CovariantDerivative.leviCivitaConnection I M) :=
-    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
-      fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
-        (g.inner_riemannianBundle x v w).symm).2
-      (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
   -- Compute the trace in the basis of `T_y M` given by the frame of `b`.
   set B := e.basisAt b hbase
-  have hB (i : ι) : B i = e.localFrame b i y := (e.localFrame_apply_of_mem_baseSet b hbase).symm
   have hgram : Matrix.gram ℝ B = LinearMap.toMatrix₂ b b
-      (g.toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ y)).toBilinForm := by
-    ext i j
-    simp only [Matrix.gram_apply, LinearMap.toMatrix₂_apply, ContinuousLinearMap.toBilinForm_apply,
-      ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply_basis _ b hy, hB,
-      toNondegenerateMetric_apply, inner_riemannianBundle]
-    -- The local `RiemannianBundle` instance is `⟨g.toRiemannianMetric⟩`, so its inner product on
-    -- `T_y M` is `g.toRiemannianMetric` applied to the two vectors, by definition.
-    rfl
+      (g.toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ y)).toBilinForm :=
+    g.gram_basisAt_eq_chartMetric b hy
   rw [scalarCurvature_def, CovariantDerivative.scalarCurvature_apply,
     LinearMap.BilinMap.metricTrace_eq_sum_inv_gram _ B, hgram, scalarCurvatureOfJet]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   rw [smul_eq_mul, CovariantDerivative.ricciTensor_eq_sum _ y B]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  have : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  have hframe (a : ι) : CMDiff[e.baseSet] ∞ (T% (e.localFrame b a)) :=
-    e.contMDiffOn_localFrame_baseSet ∞ b a
-  rw [hB, hB, hB, CovariantDerivative.curvatureTensor_apply_of_contMDiffOn _ y e.open_baseSet
-    hbase (hframe i) (hframe j) (hframe k),
-    ← e.localFrameCoeff_apply_of_mem_baseSet (I := I) b hbase,
-    hlc.localFrameCoeff_curvatureOperator_eq_riemannOfJet b hy hint]
+  exact g.curvatureTensor_basisAt_repr_eq_riemannOfJet b hy hint i j k i
 
 end Bundle.ContMDiffRiemannianMetric
 
@@ -664,6 +704,42 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
   {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℝ E)
+
+/-- If the second chart-metric jets at moving interior chart points converge to the jet
+of a metric at an interior chart point, the scalar curvatures converge along the same filter. -/
+theorem _root_.Module.Basis.tendsto_scalarCurvature_of_tendsto_chartMetric
+    {A : Type*} {l : Filter A}
+    (g : A → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (g₀ : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    {x : A → M} {a y : M} (hy : y ∈ (extChartAt I a).source)
+    (hint : extChartAt I a y ∈ interior (range I))
+    (hx : ∀ᶠ t in l, x t ∈ (extChartAt I a).source)
+    (hxi : ∀ᶠ t in l, extChartAt I a (x t) ∈ interior (range I))
+    (h₀ : Tendsto (fun t ↦ LinearMap.toMatrix₂ b b
+      ((g t).toNondegenerateMetric.chartMetric a (extChartAt I a (x t))).toBilinForm) l
+      (𝓝 (LinearMap.toMatrix₂ b b
+        (g₀.toNondegenerateMetric.chartMetric a (extChartAt I a y)).toBilinForm)))
+    (h₁ : Tendsto (fun t k i j ↦ fderiv ℝ (fun z ↦
+      (g t).toNondegenerateMetric.chartMetric a z (b i) (b j)) (extChartAt I a (x t)) (b k)) l
+      (𝓝 (fun k i j ↦ fderiv ℝ (fun z ↦ g₀.toNondegenerateMetric.chartMetric a z (b i) (b j))
+        (extChartAt I a y) (b k))))
+    (h₂ : Tendsto (fun t m k i j ↦ fderiv ℝ (fun z ↦ fderiv ℝ
+      (fun z' ↦ (g t).toNondegenerateMetric.chartMetric a z' (b i) (b j)) z (b k))
+      (extChartAt I a (x t)) (b m)) l
+      (𝓝 (fun m k i j ↦ fderiv ℝ (fun z ↦ fderiv ℝ
+        (fun z' ↦ g₀.toNondegenerateMetric.chartMetric a z' (b i) (b j)) z (b k))
+        (extChartAt I a y) (b m)))) :
+    Tendsto (fun t ↦ (g t).scalarCurvature (x t)) l (𝓝 (g₀.scalarCurvature y)) := by
+  have hdet := g₀.toNondegenerateMetric.det_toMatrix₂_chartMetric_ne_zero b
+    ((extChartAt I a).mapsTo hy)
+  rw [g₀.scalarCurvature_eq_scalarCurvatureOfJet b hy hint]
+  have h := (continuousAt_fst.scalarCurvatureOfJet hdet
+    (continuous_fst.comp continuous_snd).continuousAt
+    (continuous_snd.comp continuous_snd).continuousAt).tendsto.comp
+      (h₀.prodMk_nhds (h₁.prodMk_nhds h₂))
+  refine h.congr' ?_
+  filter_upwards [hx, hxi] with t ht hti
+  exact ((g t).scalarCurvature_eq_scalarCurvatureOfJet b ht hti).symm
 
 /-- **Scalar curvature is continuous along `C²`-continuous families of metrics.** Let `g p` be a
 family of smooth Riemannian metrics indexed by a topological space `P`, and `y₀` a point whose
@@ -684,19 +760,18 @@ theorem continuousAt_scalarCurvature_of_continuousAt_chartMetric {P : Type*} [To
     ContinuousAt (fun q : P × M ↦ (g q.1).scalarCurvature q.2) (p₀, y₀) := by
   have hchart : ContinuousAt (fun q : P × M ↦ extChartAt I y₀ q.2) (p₀, y₀) :=
     ContinuousAt.comp (f := Prod.snd) (continuousAt_extChartAt y₀) continuousAt_snd
-  have hφ : ContinuousAt (fun q : P × M ↦ (q.1, extChartAt I y₀ q.2)) (p₀, y₀) :=
-    continuousAt_fst.prodMk hchart
-  have hdet : (LinearMap.toMatrix₂ b b
-      ((g p₀).toNondegenerateMetric.chartMetric y₀ (extChartAt I y₀ y₀)).toBilinForm).det ≠ 0 :=
-    (LinearMap.nondegenerate_iff_det_ne_zero b).1
-      ((g p₀).toNondegenerateMetric.nondegenerate_chartMetric (mem_extChartAt_target y₀))
-  set φ := fun q : P × M ↦ (q.1, extChartAt I y₀ q.2)
-  have hJ₀ := h₀.comp (f := φ) hφ
-  refine (hJ₀.scalarCurvatureOfJet hdet (h₁.comp (f := φ) hφ) (h₂.comp (f := φ) hφ)).congr ?_
-  -- Near `(p₀, y₀)`, the point stays in the chart domain with interior chart image.
-  filter_upwards [continuousAt_snd.preimage_mem_nhds
-      ((isOpen_extChartAt_source (I := I) y₀).mem_nhds (mem_extChartAt_source y₀)),
-    hchart.preimage_mem_nhds (isOpen_interior.mem_nhds hint)] with q hq hq'
-  exact ((g q.1).scalarCurvature_eq_scalarCurvatureOfJet b hq hq').symm
+  let φ : P × M → P × E := fun q ↦ (q.1, extChartAt I y₀ q.2)
+  have hφ : ContinuousAt φ (p₀, y₀) := continuousAt_fst.prodMk hchart
+  have hy := mem_extChartAt_source (I := I) y₀
+  have hx : ∀ᶠ q : P × M in 𝓝 (p₀, y₀), q.2 ∈ (extChartAt I y₀).source :=
+    continuousAt_snd.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) y₀).mem_nhds hy)
+  have hxi : ∀ᶠ q : P × M in 𝓝 (p₀, y₀), extChartAt I y₀ q.2 ∈ interior (range I) :=
+    hchart.preimage_mem_nhds (isOpen_interior.mem_nhds hint)
+  refine b.tendsto_scalarCurvature_of_tendsto_chartMetric (l := 𝓝 (p₀, y₀))
+    (g ∘ Prod.fst) (g p₀) (x := Prod.snd) hy hint hx hxi
+    ?_ ?_ ?_
+  · simpa only [Function.comp_def, φ] using h₀.tendsto.comp hφ.tendsto
+  · simpa only [Function.comp_def, φ] using h₁.tendsto.comp hφ.tendsto
+  · simpa only [Function.comp_def, φ] using h₂.tendsto.comp hφ.tendsto
 
 end TauCeti.Manifold

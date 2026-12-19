@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
-import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.RingTheory.PowerSeries.Adic.Hom
 
 /-!
 # Bounded homomorphisms out of power series
@@ -31,23 +31,12 @@ theorem ext_powerSeries_of_bounded {R K : Type*} [Semiring R] [NormedRing K]
     (hX : φ X = ψ X) (hq : ‖φ X‖ < 1) : φ = ψ := by
   obtain ⟨M, hM⟩ := hφ
   obtain ⟨N, hN⟩ := hψ
-  have hp (p : Polynomial R) : φ (p : R⟦X⟧) = ψ (p : R⟦X⟧) := by
-    have h := Polynomial.ringHom_ext (f := φ.comp Polynomial.coeToPowerSeries.ringHom)
-      (g := ψ.comp Polynomial.coeToPowerSeries.ringHom)
-      (fun r ↦ by simpa using hC r) (by simpa using hX)
-    exact RingHom.congr_fun h p
   ext f
   have hbound (n : ℕ) : ‖φ f - ψ f‖ ≤ ‖φ X‖ ^ (n + 1) * (M + N) := by
-    conv_lhs => rw [f.eq_X_pow_mul_shift_add_trunc (n + 1)]
-    simp only [map_add, map_mul, map_pow, hp, ← hX]
-    calc
-      _ = ‖φ X ^ (n + 1) * (φ (PowerSeries.mk fun i ↦ coeff (i + (n + 1)) f) -
-          ψ (PowerSeries.mk fun i ↦ coeff (i + (n + 1)) f))‖ := by
-        rw [add_sub_add_right_eq_sub, mul_sub]
-      _ ≤ ‖φ X‖ ^ (n + 1) * (M + N) := by
-        exact (norm_mul_le _ _).trans (mul_le_mul
-          (norm_pow_le' _ (Nat.succ_pos n)) ((norm_sub_le _ _).trans (add_le_add (hM _) (hN _)))
-          (norm_nonneg _) (pow_nonneg (norm_nonneg _) _))
+    rw [powerSeries_sub_eq_pow_mul_shift hC hX f (n + 1)]
+    exact (norm_mul_le _ _).trans (mul_le_mul
+      (norm_pow_le' _ (Nat.succ_pos n)) ((norm_sub_le _ _).trans (add_le_add (hM _) (hN _)))
+      (norm_nonneg _) (pow_nonneg (norm_nonneg _) _))
   have hz := squeeze_zero (fun _ ↦ norm_nonneg (φ f - ψ f)) hbound
     (by simpa using
       ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) hq).comp

@@ -6,8 +6,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 
 /-!
@@ -28,7 +30,7 @@ The normalization results are adapted from the formalizations in
 public section
 
 open Bundle
-open scoped ContDiff Manifold TensorProduct
+open scoped ContDiff Kronecker Manifold TensorProduct
 
 noncomputable section
 
@@ -79,6 +81,27 @@ theorem riemannCurvatureNorm_sq_eq_sum {ι : Type*} [Fintype ι] (x : M)
   simpa only [riemannCurvatureNorm, Fintype.sum_prod_type, e,
     OrthonormalBasis.tensorProduct_apply, LinearMap.coe_toContinuousLinearMap',
     riemannTensorLinear_tmul] using e.norm_dual (cov.riemannTensorLinear x).toContinuousLinearMap
+
+/-- The squared full curvature norm in an arbitrary tangent basis is the contraction of
+two copies of the lowered curvature tensor with four copies of the inverse Gram matrix. -/
+theorem riemannCurvatureNorm_sq_eq_sum_inv_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : M) (b : Module.Basis ι ℝ (TangentSpace I x)) :
+    let G := (Matrix.gram ℝ b)⁻¹
+    let G₄ := (G ⊗ₖ G) ⊗ₖ (G ⊗ₖ G)
+    let R (p : (ι × ι) × (ι × ι)) :=
+      cov.riemannCurvatureTensor x (b p.1.1) (b p.1.2) (b p.2.1) (b p.2.2)
+    cov.riemannCurvatureNorm x ^ 2 = ∑ p, ∑ q, G₄ p q * (R p * R q) := by
+  let e := (b.tensorProduct b).tensorProduct (b.tensorProduct b)
+  have hgram : (Matrix.gram ℝ e)⁻¹ =
+      ((Matrix.gram ℝ b)⁻¹ ⊗ₖ (Matrix.gram ℝ b)⁻¹) ⊗ₖ
+        ((Matrix.gram ℝ b)⁻¹ ⊗ₖ (Matrix.gram ℝ b)⁻¹) := by
+    simp only [e, Module.Basis.gram_tensorProduct, Matrix.inv_kronecker]
+  have h := Module.Basis.norm_dual_sq_eq_sum_inv_gram
+    (V := (TangentSpace I x ⊗[ℝ] TangentSpace I x) ⊗[ℝ] (TangentSpace I x ⊗[ℝ] TangentSpace I x))
+    e (cov.riemannTensorLinear x).toContinuousLinearMap
+  rw [hgram] at h
+  simpa only [riemannCurvatureNorm, e, Module.Basis.tensorProduct_apply',
+    LinearMap.coe_toContinuousLinearMap', riemannTensorLinear_tmul] using h
 
 /-- The full Riemann curvature norm controls every four-vector evaluation. -/
 theorem abs_riemannCurvatureTensor_le (x : M) (u v w z : TangentSpace I x) :
@@ -132,6 +155,29 @@ theorem riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le
       _ = C := by simp only [b.orthonormal.1, mul_one]
   simpa only [Fintype.card_fin, VectorBundle.finrank_eq ℝ E (TangentSpace I) x] using
     cov.riemannCurvatureNorm_le_of_bound x b hcoeff
+
+variable {cov} in
+/-- In dimension at least two, the full curvature norm bounds the absolute value of a
+prescribed sectional curvature at the point. -/
+theorem HasSectionalCurvatureAt.abs_le_riemannCurvatureNorm
+    [IsContMDiffRiemannianBundle I 2 E (TangentSpace I : M → Type _)]
+    {hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov}
+    {x : M} {k : ℝ}
+    (h : cov.HasSectionalCurvatureAt hcov x k)
+    (hd : 2 ≤ Module.finrank ℝ E) : |k| ≤ cov.riemannCurvatureNorm x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hdim : 2 ≤ Module.finrank ℝ (TangentSpace I x) := by
+    rwa [VectorBundle.finrank_eq ℝ E (TangentSpace I) x]
+  let i : Fin (Module.finrank ℝ (TangentSpace I x)) := Fin.castLE hdim 0
+  let j : Fin (Module.finrank ℝ (TangentSpace I x)) := Fin.castLE hdim 1
+  have hb : Orthonormal ℝ ![b i, b j] := by
+    convert b.orthonormal.comp (Fin.castLE hdim) (Fin.castLE_injective hdim) using 1
+    funext a
+    fin_cases a <;> rfl
+  have hk := h.sectionalCurvature_eq (b i) (b j) hb.linearIndependent
+  rw [cov.sectionalCurvature_eq_of_orthonormal hcov x (b i) (b j) hb] at hk
+  simpa only [riemannCurvatureTensor_apply, hk, b.norm_eq_one, mul_one] using
+    cov.abs_riemannCurvatureTensor_le x (b i) (b j) (b j) (b i)
 
 variable [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
 

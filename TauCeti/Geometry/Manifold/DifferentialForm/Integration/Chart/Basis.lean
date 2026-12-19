@@ -46,8 +46,8 @@ private theorem signedChartExpression_apply (φ : RoughForm I M ℝ k) (α : M)
   classical
   rw [signedInChartAt_apply]
   dsimp only [signedChartExpression]
-  split_ifs <;> simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-    ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  split_ifs <;> simp only [smul_apply, smul_eq_mul,
+    FunLike.coe_zero, Pi.zero_apply]
 
 /-- The actual signed chart integral does not depend on the chosen basis, even if neither
 basis is positively oriented for the model orientation. -/

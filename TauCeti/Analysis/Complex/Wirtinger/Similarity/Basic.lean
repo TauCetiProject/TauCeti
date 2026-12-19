@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Complex.ContinuousLog.ArgumentPrinciple
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # The scalar similarity principle
@@ -21,11 +22,14 @@ nowhere-zero `Cᵏ` integrating factor depending on the point. On a preconnected
 a nonzero solution has isolated zeros and factors near each point as a nonnegative
 integral power of the complex coordinate times a factor `Cᵏ` at the point and nonzero
 there. The exponent of such a factorization is unique, already among factors that are only
-continuous at the point (`TauCeti.eq_of_eventually_sub_pow_mul_eq` in
-`TauCeti.Analysis.Analytic.Order`). For a solution on the plane that is nonzero outside a compact
-set, the zero set is finite, by the general finiteness criterion for local power factorizations
-`TauCeti.finite_setOfPred_eq_zero_of_eventually_eq_pow_mul`. No curvature equation or
-analyticity of the coefficient is needed.
+continuous at the point (`ContinuousAt.eq_of_eventually_sub_pow_smul_eq` in
+`TauCeti.Topology.Algebra.Module.LocalFactorization`), so a factorization whose factor is only
+continuous at the point has a `Cᵏ` factor with the same exponent
+(`TauCeti.exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul_of_continuousAt`).
+For a solution on the plane that is nonzero outside a compact set, the zero set is finite, by the
+general finiteness criterion for local power factorizations
+`TauCeti.finite_setOfPred_eq_zero_of_eventually_eq_pow_mul`. No curvature equation or analyticity
+of the coefficient is needed.
 
 Every solution `g` of `bar∂ g = a` is an integrating factor: `exp (-g) f` is holomorphic
 (`TauCeti.differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul`). Locally such a
@@ -47,6 +51,20 @@ namespace TauCeti
 
 variable {k : ℕ∞} {U : Set ℂ}
 
+/-- The conjugate Wirtinger derivative of `exp (-g) f` is
+`exp (-g) (bar∂ f - (bar∂ g) f)`. -/
+theorem conjWirtingerDeriv_exp_neg_mul_apply_one {f g : ℂ → ℂ} {z : ℂ}
+    (hg : DifferentiableAt ℝ g z) (hf : DifferentiableAt ℝ f z) :
+    conjWirtingerDeriv (fun w ↦ exp (-g w) * f w) z 1 =
+      exp (-g z) * (conjWirtingerDeriv f z 1 - conjWirtingerDeriv g z 1 * f z) := by
+  have hd : HasFDerivAt (fun w ↦ exp (-g w) * f w)
+      (exp (-g z) • fderiv ℝ f z + f z • (exp (-g z) • -fderiv ℝ g z)) z :=
+    hg.hasFDerivAt.neg.cexp.mul hf.hasFDerivAt
+  simp only [conjWirtingerDeriv_apply, smul_eq_mul]
+  rw [hd.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul, neg_apply]
+  ring
+
 /-- **The integrating factor of a scalar Cauchy–Riemann equation.** If `bar∂ f = a f` and
 `bar∂ g = a` at a point `w`, then `exp (-g) f` is complex differentiable at `w`. -/
 theorem differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f g : ℂ → ℂ}
@@ -54,13 +72,8 @@ theorem differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f
     (hgeq : conjWirtingerDeriv g w 1 = a w) (heq : conjWirtingerDeriv f w 1 = a w * f w) :
     DifferentiableAt ℂ (fun w ↦ exp (-g w) * f w) w := by
   refine (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
-    ((hg.neg.cexp).mul hf)).mpr ?_
-  have hG := congrArg (fun c : ℂ ↦ 2 * c) hgeq
-  have hF := congrArg (fun c : ℂ ↦ 2 * c) heq
-  simp only [conjWirtingerDeriv_apply, smul_eq_mul, mul_one] at hG hF ⊢
-  rw [hg.hasFDerivAt.neg.cexp.mul hf.hasFDerivAt |>.fderiv]
-  simp only [add_apply, smul_apply, smul_eq_mul, neg_apply]
-  linear_combination exp (-g w) / 2 * (hF - f w * hG)
+    (f := fun w ↦ exp (-g w) * f w) ((hg.neg.cexp).mul hf)).mpr ?_
+  rw [conjWirtingerDeriv_exp_neg_mul_apply_one hg hf, hgeq, heq, sub_self, mul_zero]
 
 /-- A `Cᵏ` integrating factor makes a solution of `bar∂ f = a f` holomorphic locally. -/
 theorem exists_contDiff_analyticAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f : ℂ → ℂ}
@@ -149,6 +162,31 @@ theorem exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f : 
   have := congrArg (fun c : ℂ ↦ exp (g w) * c) hw
   rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul] at this
   simpa only [smul_eq_mul, mul_assoc, mul_comm, mul_left_comm] using this
+
+/-- **`Cᵏ` factors with a prescribed exponent.** For a solution of `bar∂ f = a f` with `Cᵏ`
+coefficient, `k ≥ 1`, a local factorization `f w = (w - z) ^ n * v w` whose factor is only
+continuous at `z` and nonzero there can be replaced by one with the same exponent and a factor
+`Cᵏ` at `z`: the exponent of such a factorization is unique
+(`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`). -/
+theorem exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul_of_continuousAt
+    {a f : ℂ → ℂ} (hn : 1 ≤ k) (hU : IsOpen U) (ha : ContDiffOn ℝ k a U)
+    (hf : DifferentiableOn ℝ f U)
+    (heq : ∀ w ∈ U, conjWirtingerDeriv f w 1 = a w * f w) {z : ℂ} (hz : z ∈ U) {n : ℕ}
+    (hfac : ∃ v : ℂ → ℂ, ContinuousAt v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, f w = (w - z) ^ n * v w) :
+    ∃ v : ℂ → ℂ, ContDiffAt ℝ k v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, f w = (w - z) ^ n * v w := by
+  obtain ⟨v, hv, hv₀, hfv⟩ := hfac
+  -- The factorization makes `f` nonzero at points near `z` other than `z`.
+  have hne : ¬ ∀ᶠ w in 𝓝 z, f w = 0 := fun h0 ↦ by
+    obtain ⟨w, ⟨⟨hw0, hw⟩, hvw⟩, hwz⟩ := ((((h0.and hfv).and (hv.eventually_ne hv₀)).filter_mono
+      nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := {z}ᶜ))).exists
+    exact mul_ne_zero (pow_ne_zero n (sub_ne_zero.2 hwz)) hvw (hw ▸ hw0)
+  obtain ⟨m, V, hV, hV₀, hfV⟩ :=
+    exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul hn hU ha hf heq hz hne
+  obtain rfl : m = n :=
+    hV.continuousAt.eq_of_eventually_sub_pow_smul_eq hV₀ hv hv₀ <| nhdsWithin_le_nhds <| by
+      filter_upwards [hfv, hfV] with w hw hwV
+      rw [smul_eq_mul, smul_eq_mul, ← hwV, ← hw]
+  exact ⟨V, hV, hV₀, hfV⟩
 
 /-- A solution of `bar∂ f = a f` with `Cᵏ` coefficient, `k ≥ 1`, that is nonzero outside a compact
 set has finitely many zeros. -/

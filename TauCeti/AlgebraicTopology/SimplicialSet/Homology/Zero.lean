@@ -7,12 +7,16 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.HomologyZero
 
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+
 /-!
 # Vertex classes and the augmentation in degree zero
 
 Vertex classes generate zeroth simplicial homology and commute with induced maps. In particular,
 the augmentation is natural. These facts let the augmentation kernels form a functor and let a
-chosen vertex split the augmentation.
+chosen vertex split the augmentation. Vertex classes and the augmentation are also natural in the
+coefficient object (`SSet.ιHomology₀_coefficient_naturality`,
+`SSet.homology₀ε_coefficient_naturality`).
 
 The construction uses Mathlib's `SSet.homology₀ε` and `SSet.homology₀Iso`.
 The mathematical convention is that of Hatcher, *Algebraic Topology*, Section 2.1.
@@ -86,6 +90,31 @@ lemma ιHomology₀_homology₀ε (x : X _⦋0⦌) :
 lemma homologyMap_homology₀ε (f : X ⟶ Y) :
     SSet.homologyMap f R 0 ≫ Y.homology₀ε R = X.homology₀ε R := by
   ext
+  simp
+
+end SSet
+
+namespace SSet
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
+  [CategoryWithHomology C] {R R' : C} (φ : R ⟶ R')
+
+/-- The class of a vertex in zeroth homology is natural in the coefficients. -/
+@[reassoc (attr := simp)]
+lemma ιHomology₀_coefficient_naturality (X : SSet.{w}) (x : X _⦋0⦌) :
+    ιHomology₀ R x ≫ HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X) 0 =
+      φ ≫ ιHomology₀ R' x := by
+  simp only [ιHomology₀_def, Category.assoc, HomologicalComplex.homologyπ_naturality,
+    HomologicalComplex.liftCycles_comp_cyclesMap_assoc, ιChainComplex_chainComplexFunctor_map_app_f]
+  rw [← Category.assoc, HomologicalComplex.comp_liftCycles]
+
+/-- The augmentation of zeroth homology is natural in the coefficients. -/
+@[reassoc]
+lemma homology₀ε_coefficient_naturality (X : SSet.{w}) :
+    HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X) 0 ≫
+        X.homology₀ε R' =
+      X.homology₀ε R ≫ φ := by
+  ext x
   simp
 
 end SSet

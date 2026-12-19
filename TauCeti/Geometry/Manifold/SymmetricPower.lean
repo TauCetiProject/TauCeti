@@ -55,7 +55,8 @@ attaching curves are locally parametrized.
 * `TauCeti.symChartedSpace`: a charted-space structure on `Sym α n` over `Fin n → K`.
 * `TauCeti.symChartedSpace_chartAt` and `TauCeti.symChartedSpace_atlas`: its preferred charts and
   atlas.
-* `TauCeti.mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero` and
+* `TauCeti.mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero`,
+  `TauCeti.mem_iff_sum_smul_proj_symOpenPartialHomeomorph_eq_neg_pow` and
   `TauCeti.exists_continuousLinearMap_ne_zero_mem_iff_symChartAt`: the unordered tuples
   through a fixed point `z` are cut out by one affine equation, with nonzero linear part, in every
   chart that they meet. For a basepoint `z` of a Heegaard surface this is the divisor
@@ -132,6 +133,19 @@ theorem symOpenPartialHomeomorph_apply {ι : Type*} [Fintype ι]
   rw [symOpenPartialHomeomorph, OpenPartialHomeomorph.trans_apply,
     IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
   rfl
+
+/-- The coordinate of an elementary-symmetric chart at the position `e ⟨i, k⟩` of a concatenated
+tuple is the `k`-th elementary-symmetric coefficient of its `i`-th part, read in `φ i`. -/
+theorem symOpenPartialHomeomorph_sumSubtype_apply_sigma {ι : Type*} [Fintype ι]
+    (φ : ι → OpenPartialHomeomorph α K) (V : ι → Set α)
+    (m : ι → ℕ) (hm : ∑ i, m i = n) (hVo : ∀ i, IsOpen (V i))
+    (hVsub : ∀ i, V i ⊆ (φ i).source)
+    (hVdisj : Pairwise (Function.onFun Disjoint V)) (e : (Σ i, Fin (m i)) ≃ Fin n)
+    (hp : Nonempty (∀ i, Sym ↥(V i) (m i))) (p : ∀ i, Sym ↥(V i) (m i)) (i : ι)
+    (k : Fin (m i)) :
+    symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp (Sym.sumSubtype V m hm p) (e ⟨i, k⟩) =
+      Sym.coeffEquiv K (m i) (Sym.map (fun x : ↥(V i) => φ i (x : α)) (p i)) k := by
+  rw [symOpenPartialHomeomorph_apply, piSigmaConstHomeomorph_apply, e.symm_apply_apply]
 
 /-- The inverse elementary-symmetric chart sends the regrouped coefficient vectors back to the
 corresponding concatenated tuple. -/
@@ -233,11 +247,7 @@ theorem mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero {ι : Type*
   rw [symOpenPartialHomeomorph_source] at hs
   obtain ⟨p, rfl⟩ := hs
   -- the coordinates of the `j`-th block are the elementary-symmetric coordinates of the `j`-th part
-  have hblock (k : Fin (m j)) :
-      symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp (Sym.sumSubtype V m hm p) (e ⟨j, k⟩) =
-        Sym.coeffEquiv K (m j) (Sym.map (fun x : ↥(V j) => φ j (x : α)) (p j)) k := by
-    rw [symOpenPartialHomeomorph_apply, piSigmaConstHomeomorph_apply, e.symm_apply_apply]
-  simp only [hblock, Sym.mem_basepointDivisor]
+  simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma, Sym.mem_basepointDivisor]
   rw [← Sym.mem_iff_pow_add_sum_coeffEquiv_mul_pow_eq_zero,
     Sym.mem_sumSubtype_iff (fun i hij hz' => Set.disjoint_left.1 (hVdisj hij) hz' hz) hz,
     Sym.mem_basepointDivisor, _root_.Sym.mem_map]
@@ -245,6 +255,25 @@ theorem mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero {ι : Type*
   rintro ⟨x, hx, hxz⟩
   obtain rfl : x = ⟨z, hz⟩ := Subtype.ext ((φ j).injOn (hVsub j x.property) (hVsub j hz) hxz)
   exact hx
+
+/-- **The affine equation of the unordered tuples through a point, with its linear part.** If `z`
+lies in the `j`-th coordinate patch `V j`, a tuple `s` of the source of the chart contains `z`
+exactly when the continuous linear functional weighting the `j`-th block of coordinates by the
+powers of `φ j z` takes the value `-φ j z ^ m j` at `s`. -/
+theorem mem_iff_sum_smul_proj_symOpenPartialHomeomorph_eq_neg_pow {ι : Type*} [Fintype ι]
+    (φ : ι → OpenPartialHomeomorph α K) (V : ι → Set α)
+    (m : ι → ℕ) (hm : ∑ i, m i = n) (hVo : ∀ i, IsOpen (V i))
+    (hVsub : ∀ i, V i ⊆ (φ i).source)
+    (hVdisj : Pairwise (Function.onFun Disjoint V)) (e : (Σ i, Fin (m i)) ≃ Fin n)
+    (hp : Nonempty (∀ i, Sym ↥(V i) (m i))) {j : ι} {z : α} (hz : z ∈ V j) {s : Sym α n}
+    (hs : s ∈ (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp).source) :
+    s ∈ Sym.basepointDivisor z ↔
+      (∑ k : Fin (m j), φ j z ^ (k : ℕ) • ContinuousLinearMap.proj (e ⟨j, k⟩) :
+        (Fin n → K) →L[K] K) (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp s) =
+        -φ j z ^ m j := by
+  rw [mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero φ V m hm hVo hVsub hVdisj e hp
+    hz hs, add_comm, add_eq_zero_iff_eq_neg]
+  simp [mul_comm]
 
 /-- **The unordered tuples through a point form an affine hyperplane in every elementary-symmetric
 chart that they meet.** If some tuple of the source of the chart contains `z`, then there are a
@@ -276,9 +305,8 @@ theorem exists_continuousLinearMap_ne_zero_mem_iff_symOpenPartialHomeomorph {ι 
   have hiff : ∀ s ∈ (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp).source,
       s ∈ Sym.basepointDivisor z ↔
         ℓ (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp s) = -φ j z ^ m j :=
-    fun s hs => by
-      rw [mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero φ V m hm hVo hVsub hVdisj
-        e hp hj hs, hℓ, add_comm, add_eq_zero_iff_eq_neg]
+    fun _ hs => mem_iff_sum_smul_proj_symOpenPartialHomeomorph_eq_neg_pow φ V m hm hVo hVsub
+      hVdisj e hp hj hs
   refine ⟨ℓ, -φ j z ^ m j, fun hℓ0 => ?_, hiff⟩
   -- the block of `z` is nonempty, and `ℓ` takes the value `1` on its constant coordinate
   have hpos : 0 < m j := by

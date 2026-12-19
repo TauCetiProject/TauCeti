@@ -41,6 +41,8 @@ tag 01M1).
 * `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraDegreeOneIso`: the natural isomorphism between
   the degree-one component of `Sym F` and `F`, and its component
   `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraXOneIso` as an isomorphism of module sheaves;
+* `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraXOneIso_inv_naturality`: naturality of the
+  identification of `F` with the degree-one component of `Sym F`;
 * `TauCeti.AlgebraicGeometry.isIso_one_gradedSymmetricAlgebra` and
   `TauCeti.AlgebraicGeometry.epi_mul_gradedSymmetricAlgebra`: the unit and the multiplications of
   `Sym F` are respectively an isomorphism and epimorphisms;
@@ -51,6 +53,8 @@ tag 01M1).
 * `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebra_map_degreeOne`: a graded algebra morphism
   `Sym F ⟶ Sym G` is the graded symmetric algebra of its degree-one component, and
   `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebra_preimage` computes its preimage accordingly;
+* `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.epi_gradedSymmetricAlgebra_map_one`:
+  the symmetric algebra map of an epimorphism is an epimorphism in degree one.;
 * the instances `(gradedSymmetricAlgebra X).Faithful` and `(gradedSymmetricAlgebra X).Full`.
 -/
 
@@ -290,6 +294,23 @@ theorem gradedSymmetricAlgebraXOneIso_inv (F : QuasicoherentSheaf X) :
         eqToHom (gradedSymmetricAlgebra_obj_obj_X F 1).symm :=
   (rfl)
 
+/-- The identification `F ≅ Sym¹ F` is natural: it intertwines a morphism `φ : F ⟶ G` with the
+degree-one component of the induced morphism of graded symmetric algebras. -/
+theorem gradedSymmetricAlgebraXOneIso_inv_naturality {F G : QuasicoherentSheaf X} (φ : F ⟶ G) :
+    (gradedSymmetricAlgebraXOneIso F).inv ≫ ((gradedSymmetricAlgebra X).map φ).hom.hom.hom 1 =
+      φ.hom ≫ (gradedSymmetricAlgebraXOneIso G).inv := by
+  rw [gradedSymmetricAlgebraXOneIso_inv, gradedSymmetricAlgebraXOneIso_inv,
+    gradedSymmetricAlgebra_map_hom_hom_hom]
+  have h := (SheafOfModules.symmetricPowerOneIso X.sheaf).inv.naturality φ.hom
+  -- The two transports between `Sym¹ F` and the degree-one component cancel. The transports are
+  -- typed in `X.Modules` and the other factors in `SheafOfModules X.ringCatSheaf`; the two
+  -- category instances agree only up to unfolding, so `simp` cannot reassociate the composite
+  -- and the steps are spelled out.
+  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (eqToHom_trans_assoc _ _ _)).trans ?_)
+  refine (congrArg (_ ≫ ·) ((congrArg (· ≫ _) (eqToHom_refl _ _)).trans
+    (Category.id_comp _))).trans ?_
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h.symm).trans (Category.assoc _ _ _))
+
 /-- The graded symmetric algebra functor is faithful: a morphism of quasicoherent sheaves is
 recovered from its action in degree one. -/
 instance : (gradedSymmetricAlgebra X).Faithful :=
@@ -351,6 +372,21 @@ theorem gradedSymmetricAlgebra_map_degreeOne {F G : QuasicoherentSheaf X}
   refine gradedSymmetricAlgebra_hom_ext ?_
   rw [← cancel_mono ((gradedSymmetricAlgebraDegreeOneIso X).hom.app G)]
   exact ((gradedSymmetricAlgebraDegreeOneIso X).hom.naturality _).trans (by simp)
+
+/-- The symmetric algebra map of an epimorphism of quasi-coherent modules is epic in degree one. -/
+theorem QuasicoherentSheaf.epi_gradedSymmetricAlgebra_map_one
+    (F : QuasicoherentSheaf X) {G : QuasicoherentSheaf X} (q : F.obj ⟶ G.obj) [Epi q] :
+    Epi (((gradedSymmetricAlgebra X).map (ObjectProperty.homMk q)).hom.hom.hom 1) := by
+  apply GradedQuasicoherentAlgebra.epi_hom_hom_of_epi_degree_map _ 1
+  let e := gradedSymmetricAlgebraDegreeOneIso X
+  have h :
+      ((degree 1).map ((gradedSymmetricAlgebra X).map (ObjectProperty.homMk q))).hom ≫
+          (ObjectProperty.ι _).map (e.hom.app G) =
+        (ObjectProperty.ι _).map (e.hom.app F) ≫ q :=
+    (ObjectProperty.ι _).congr_map (e.hom.naturality (ObjectProperty.homMk q))
+  have he : Epi ((ObjectProperty.ι _).map (e.hom.app F) ≫ q) := inferInstance
+  rw [← h] at he
+  exact (epi_comp_iff_of_isIso _ ((ObjectProperty.ι _).map (e.hom.app G))).mp he
 
 /-- The graded symmetric algebra functor is full: a morphism of graded algebras `Sym F ⟶ Sym G`
 is the graded symmetric algebra of its degree-one component

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Node.Flat
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 
 /-!
@@ -86,7 +87,11 @@ theorem coord_mem_originIdeal (π a : R) (i : Fin 2) : coord a i ∈ originIdeal
 
 section Range
 
-variable {b c : R} {S : Type*} [CommRing S] [Algebra R S] [Algebra (NodeAlgebra R c) S]
+variable {b c : R} {S : Type*}
+
+section Semiring
+
+variable [Semiring S] [Algebra R S] [Algebra (NodeAlgebra R c) S]
   [IsScalarTower R (NodeAlgebra R c) S]
 
 /-- The range of an `R`-algebra map `φ` out of a node lies in a subalgebra containing the images
@@ -94,7 +99,7 @@ of both coordinates. -/
 private theorem range_le_restrictScalars (φ : NodeAlgebra R b →ₐ[R] S)
     {E : Subalgebra (NodeAlgebra R c) S} (hφ : ∀ j, φ (coord b j) ∈ E) :
     φ.range ≤ E.restrictScalars R := by
-  rw [← Algebra.map_top, ← adjoin_range_coord, AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+  rw [← Algebra.adjoin_image_eq_range φ (adjoin_range_coord b), Algebra.adjoin_le_iff]
   rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
   exact hφ j
 
@@ -115,6 +120,9 @@ private theorem adjoin_le_range (φ : NodeAlgebra R b →ₐ[R] S) {T : Set S} (
     { φ.range.toSubsemiring with algebraMap_mem' := hA }
   exact Algebra.adjoin_le (S := F) hT
 
+end Semiring
+
+variable [CommRing S] [Algebra R S] in
 /-- **An injectivity criterion.** Let `S` be a localization of an `R`-algebra `A` away from `s`,
 let `B = R[x, y] ⧸ (xy - b)` and let `φ : B → S`. Suppose that an `R`-algebra map `β : A → B`
 sends `s` to a nonzerodivisor and that, for each coordinate `xⱼ` of `B`, the element `s · φ(xⱼ)`

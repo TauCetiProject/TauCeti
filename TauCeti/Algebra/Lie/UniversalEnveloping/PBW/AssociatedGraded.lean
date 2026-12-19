@@ -36,6 +36,16 @@ here.
 
 * `TauCeti.UniversalEnvelopingAlgebra.PBWGradedPiece`: the successive quotient in PBW degree
   `k`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk`: the canonical linear projection from
+  `pbwFiltration R L k` to `PBWGradedPiece R L k`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_eq_zero_iff`: a filtered element maps to
+  zero in `PBWGradedPiece R L k` iff it lies in `pbwFiltrationPrevious R L k`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_eq_iff`: two filtered elements map to the
+  same class in `PBWGradedPiece R L k` iff their difference lies in `pbwFiltrationPrevious R L k`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_surjective`: every class in
+  `PBWGradedPiece R L k` is represented by an element of `pbwFiltration R L k`.
+* `TauCeti.UniversalEnvelopingAlgebra.gradedMul_pbwGradedPieceMk`: the graded product of two
+  projected PBW filtration representatives is the projection of their filtered product.
 * `TauCeti.UniversalEnvelopingAlgebra.PBWAssociatedGraded`: the direct sum of the PBW graded
   pieces.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwGradedGenerator`: the degree-one class of the canonical
@@ -79,6 +89,55 @@ abbrev PBWGradedPiece (R : Type u) (L : Type v) [CommRing R] [LieRing L]
   GradedPiece
     (_root_.UniversalEnvelopingAlgebra.ι R :
       L →ₗ⁅R⁆ _root_.UniversalEnvelopingAlgebra R L).toLinearMap k
+
+/-- The canonical linear projection from the `k`-th PBW filtration step to the degree-`k` PBW
+graded piece. -/
+noncomputable def pbwGradedPieceMk (k : ℕ) :
+    pbwFiltration R L k →ₗ[R] PBWGradedPiece R L k :=
+  (Submodule.mkQ
+    (previousRestricted
+      (_root_.UniversalEnvelopingAlgebra.ι R : L →ₗ⁅R⁆ U).toLinearMap k)).comp
+    (LinearEquiv.ofEq (pbwFiltration R L k) _ (pbwFiltration_def R L k)).toLinearMap
+
+/-- The canonical PBW projection sends a filtered element to its quotient class in
+`PBWGradedPiece`. -/
+theorem pbwGradedPieceMk_apply {k : ℕ} (x : pbwFiltration R L k) :
+    pbwGradedPieceMk R L k x =
+      Submodule.Quotient.mk
+        (⟨(x : U), pbwFiltration_def R L k ▸ x.property⟩ :
+          wordFiltration
+            (_root_.UniversalEnvelopingAlgebra.ι R : L →ₗ⁅R⁆ U).toLinearMap k) :=
+  by rfl
+
+/-- A filtered element's image in the degree-`k` PBW graded piece vanishes exactly when the
+element lies in the preceding PBW filtration step. -/
+theorem pbwGradedPieceMk_eq_zero_iff {k : ℕ} (x : pbwFiltration R L k) :
+    pbwGradedPieceMk R L k x = 0 ↔ (x : U) ∈ pbwFiltrationPrevious R L k := by
+  rw [pbwGradedPieceMk_apply, gradedPiece_mk_eq_zero_iff, pbwFiltrationPrevious_def]
+
+/-- Two filtered elements map to the same class in the degree-`k` PBW graded piece exactly when
+their difference lies in the preceding PBW filtration step. -/
+theorem pbwGradedPieceMk_eq_iff {k : ℕ} (x y : pbwFiltration R L k) :
+    pbwGradedPieceMk R L k x = pbwGradedPieceMk R L k y ↔
+      (x : U) - (y : U) ∈ pbwFiltrationPrevious R L k := by
+  rw [← sub_eq_zero, ← map_sub, pbwGradedPieceMk_eq_zero_iff, AddSubgroupClass.coe_sub]
+
+/-- Every degree-`k` PBW graded class is represented by an element of the `k`-th PBW filtration
+step. -/
+theorem pbwGradedPieceMk_surjective (k : ℕ) :
+    Function.Surjective (pbwGradedPieceMk R L k) :=
+  (Submodule.mkQ_surjective _).comp (LinearEquiv.surjective _)
+
+/-- The graded product of two projected PBW filtration representatives is the projection of their
+filtered product. -/
+@[simp]
+theorem gradedMul_pbwGradedPieceMk {i j : ℕ} (x : pbwFiltration R L i)
+    (y : pbwFiltration R L j) :
+    gradedMul (_root_.UniversalEnvelopingAlgebra.ι R : L →ₗ⁅R⁆ U).toLinearMap i j
+        (pbwGradedPieceMk R L i x) (pbwGradedPieceMk R L j y) =
+      pbwGradedPieceMk R L (i + j)
+        ⟨(x : U) * (y : U), mul_mem_pbwFiltration R L x.property y.property⟩ := by
+  rw [pbwGradedPieceMk_apply, pbwGradedPieceMk_apply, pbwGradedPieceMk_apply, gradedMul_apply_mk]
 
 /-- The associated graded of the PBW filtration of `U(L)`. -/
 abbrev PBWAssociatedGraded (R : Type u) (L : Type v) [CommRing R] [LieRing L]

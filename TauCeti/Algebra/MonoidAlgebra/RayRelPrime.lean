@@ -174,7 +174,7 @@ theorem coeff_zero_prod_one_add_single {R L κ : Type*} [CommSemiring R] [AddCom
   | empty => simp [one_def]
   | insert r s hr ih =>
     set P : R[L] := ∏ t ∈ s, (1 + single a (c t))
-    rw [Finset.prod_insert hr, add_mul, one_mul, coeff_add, Finsupp.add_apply, ih]
+    rw [Finset.prod_insert hr, add_mul, one_mul, coeff_add, add_apply, ih]
     have hneg : P.coeff (-a) = 0 := by_contra fun hne ↦ by
       obtain ⟨n, hn⟩ :=
         support_prod_one_add_single_subset_nsmul s a c (Finsupp.mem_support_iff.mpr hne)

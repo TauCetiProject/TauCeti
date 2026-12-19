@@ -449,7 +449,7 @@ theorem SmoothTwoForm.liouvilleMeasure_const_continuousDet {b : Basis (Fin 2) �
     have h := ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv (α.val x) (m := 1)
       (fun p ↦ b p.2) (fun _ _ ↦ ?_) (fun i j ↦ ?_)
     · rw [SmoothTwoForm.volumeForm_apply]
-      refine (ContinuousAlternatingMap.smul_apply _ _ _).trans ?_
+      refine (_root_.smul_apply _ _ _).trans ?_
       rw [hb, h, Nat.factorial_one, Nat.cast_one, inv_one, one_smul]
     · -- The goal's vector reduces to `![b 0, b 0]` by beta and `Prod.snd` reduction, and its
       -- entries `0` and `1` both unfold to `b 0`, so they agree by `rfl`.

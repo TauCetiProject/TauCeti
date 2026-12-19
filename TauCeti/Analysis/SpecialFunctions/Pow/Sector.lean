@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Principal complex powers on a sector
@@ -37,6 +39,12 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   `0 ≤ β < 1`.
 * `TauCeti.cos_mul_norm_rpow_le_re_cpow` bounds the real part of `z ^ y` below by
   `cos (y π) ‖z‖ ^ y` on the whole plane, for `|y| ≤ 1`.
+* `TauCeti.mul_exp_mul_I_cpow_of_arg_eq`: `(z e^{iφ})^s = e^{iφs} z^s` when the principal phase
+  of `z e^{iφ}` is `arg z + φ`.
+* `TauCeti.neg_cpow_of_arg_nonpos`, `TauCeti.neg_cpow_of_arg_pos`: `(-z)^s = e^{±iπs} z^s`, with
+  the upper sign for `arg z ≤ 0` and the lower sign for `0 < arg z`.
+* `Complex.norm_one_add_cpow_le_of_abs_arg_le`: on the sector `|arg u| ≤ π - δ` the power
+  `(1 + u) ^ c` grows at most like `(1 + ‖u‖) ^ max 0 c.re`.
 -/
 
 public section
@@ -169,6 +177,65 @@ theorem cos_mul_norm_rpow_le_re_cpow {z : ℂ} {y : ℝ} (hy : |y| ≤ 1) :
   rw [← abs_of_pos Real.pi_pos, ← abs_mul, Real.cos_abs] at h
   simpa using h
 
+/-- Rotating `z` by the angle `φ` multiplies its principal powers by `e^{iφs}`:
+`(z e^{iφ})^s = e^{iφs} z^s`, provided the principal phase of `z e^{iφ}` is `arg z + φ` (for
+`z = 0` this forces `φ = 0`). -/
+theorem mul_exp_mul_I_cpow_of_arg_eq {z : ℂ} {φ : ℝ} (h : arg (z * exp (φ * I)) = arg z + φ)
+    (s : ℂ) : (z * exp (φ * I)) ^ s = exp (φ * I * s) * z ^ s := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp only [zero_mul, arg_zero, zero_add] at h
+    simp [← h]
+  have hzφ : z * exp (φ * I) ≠ 0 := mul_ne_zero hz (exp_ne_zero _)
+  have hlog : log (z * exp (φ * I)) = log z + φ * I := by
+    apply Complex.ext
+    · simp [log_re, norm_exp_ofReal_mul_I]
+    · simp [log_im, h]
+  rw [cpow_def_of_ne_zero hzφ, cpow_def_of_ne_zero hz, hlog, ← exp_add]
+  congr 1
+  ring
+
+/-- `(-z)^s = e^{iπs} z^s` for `arg z ≤ 0`. For `z ≠ 0`, `-z` has the principal argument
+`arg z + π`. The formula also holds at `z = 0`. -/
+theorem neg_cpow_of_arg_nonpos {z : ℂ} (hz : arg z ≤ 0) (s : ℂ) :
+    (-z) ^ s = exp (s * Real.pi * I) * z ^ s := by
+  have harg : arg (-1) + arg z ∈ Ioc (-Real.pi) Real.pi := by
+    rw [arg_neg_one]
+    constructor <;> linarith [neg_pi_lt_arg z]
+  rw [← neg_one_mul, mul_cpow harg, cpow_def_of_ne_zero (by norm_num), log_neg_one]
+  congr 2
+  ring
+
+/-- `(-z)^s = e^{-iπs} z^s` for `0 < arg z`, so that `-z` has the principal argument
+`arg z - π`. -/
+theorem neg_cpow_of_arg_pos {z : ℂ} (hz : 0 < arg z) (s : ℂ) :
+    (-z) ^ s = exp (-(s * Real.pi * I)) * z ^ s := by
+  have hneg : arg (-z) = arg z - Real.pi := arg_neg_eq_arg_sub_pi_iff.2 <| by
+    rcases (arg_nonneg_iff.1 hz.le).lt_or_eq with h | h
+    · exact Or.inl h
+    · exact Or.inr ⟨h.symm, lt_of_not_ge fun hre ↦ hz.ne' (arg_eq_zero_iff.2 ⟨hre, h.symm⟩)⟩
+  have h := neg_cpow_of_arg_nonpos (z := -z) (by rw [hneg]; linarith [arg_le_pi z]) s
+  rw [neg_neg] at h
+  rw [h, ← mul_assoc, ← exp_add, neg_add_cancel, exp_zero, one_mul]
+
 end TauCeti
+
+namespace Complex
+
+/-- On the sector `|arg u| ≤ π - δ`, `δ > 0`, the power `(1 + u) ^ c` grows at most like
+`(1 + ‖u‖) ^ max 0 c.re`. On the right half-plane `Complex.norm_one_add_cpow_le` gives the same
+growth without the factor depending on `δ`. -/
+theorem norm_one_add_cpow_le_of_abs_arg_le {u : ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (hu : |arg u| ≤ Real.pi - δ) (c : ℂ) :
+    ‖(1 + u) ^ c‖ ≤ Real.exp (Real.pi * |c.im|) * Real.sin (δ / 2) ^ min 0 c.re *
+      (1 + ‖u‖) ^ max 0 c.re := by
+  have h := norm_one_add_ofReal_mul_exp_mul_I_cpow_le (θ := arg u) (by linarith)
+    (norm_nonneg u) c
+  rw [norm_mul_exp_arg_mul_I] at h
+  refine h.trans ?_
+  gcongr ?_ * ?_ * _
+  exact Real.rpow_le_rpow_of_nonpos (TauCeti.sin_half_pos_of_abs_arg_le hδ hu)
+    (sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hu) (min_le_left _ _)
+
+end Complex
 
 end

@@ -174,7 +174,7 @@ theorem reverse (hLK : ContinuousAmbientIsotopic L K) :
     ContinuousAmbientIsotopic L.reverse K.reverse := by
   let r : C((Σ _ : Fin n, Circle), (Σ _ : Fin n, Circle)) :=
     ContinuousMap.sigma fun i ↦
-      (ContinuousMap.sigmaMk i).comp (circleReflection.toHomeomorph : C(Circle, Circle))
+      (ContinuousMap.sigmaMk i).comp circleReflection.toHomeomorph.toContinuousMap
   have hL : L.reverse.toContinuousMap = L.toContinuousMap.comp r := by
     ext ⟨i, x⟩
     simp [r]
@@ -202,11 +202,11 @@ equivalence. -/
 theorem transDiffeomorph (hLK : ContinuousAmbientIsotopic L K) (e : M ≃ₘ⟮I, I⟯ Q) :
     ContinuousAmbientIsotopic (L.transDiffeomorph e) (K.transDiffeomorph e) := by
   have hL : (L.transDiffeomorph e).toContinuousMap =
-      (e.toHomeomorph : C(M, Q)).comp L.toContinuousMap := by
+      e.toHomeomorph.toContinuousMap.comp L.toContinuousMap := by
     ext ⟨i, x⟩
     simp
   have hK : (K.transDiffeomorph e).toContinuousMap =
-      (e.toHomeomorph : C(M, Q)).comp K.toContinuousMap := by
+      e.toHomeomorph.toContinuousMap.comp K.toContinuousMap := by
     ext ⟨i, x⟩
     simp
   rw [ContinuousAmbientIsotopic, hL, hK]

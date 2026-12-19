@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SymplecticVectorField
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -126,7 +127,7 @@ theorem mvfderiv_eval₂ (hσ : σ.IsClosed) (hX : σ.IsHamiltonianVectorField f
   rw [(SmoothForm.isClosed_def σ).1 hσ, hYW, hXW, hXWY, hYWX,
     mvfderiv_mlieBracket hg h2 hX' hW, mvfderiv_mlieBracket hf h2 hY' hW, hgX, hfY,
     mvfderiv_fun_neg, hWx] at h
-  simp only [Pi.zero_apply, ContinuousAlternatingMap.coe_zero, neg_apply,
+  simp only [Pi.zero_apply, FunLike.coe_zero, neg_apply,
     SmoothBundleForm.eval₂_apply] at h ⊢
   linear_combination h
 

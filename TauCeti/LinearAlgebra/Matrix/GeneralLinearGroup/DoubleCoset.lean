@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 /-!
-# Determinants and negation along a double coset of `GL ι R`
+# Determinants, negation and reindexing along a double coset of `GL ι R`
 
 The determinant is constant on a double coset `s * {g} * t` as soon as every coefficient has
 determinant one, and negating a matrix leaves its `(H, t)`-double coset unchanged whenever `-1`
@@ -25,6 +25,9 @@ specialise these in `TauCeti.NumberTheory.HeckeRing.GLn.Basic`.
   double coset whose coefficient sets have determinant one.
 * `DoubleCoset.doubleCoset_neg_of_neg_one_mem_left`: negating a matrix leaves its `(H, t)`-double
   coset unchanged when `-1 ∈ H`.
+* `Matrix.GeneralLinearGroup.reindex_mem_doubleCoset_map_range`: reindexing along `e : m ≃ n`
+  carries the double coset of `x` under the image of `GL_m(R) → GL_m(S)` into the double coset of
+  the reindexed `x` under the image of `GL_n(R) → GL_n(S)`.
 -/
 
 public section
@@ -60,3 +63,20 @@ lemma doubleCoset_neg_of_neg_one_mem_left {ι : Type*} [Fintype ι] [DecidableEq
     Subgroup.subgroup_mul_singleton hneg, ← doubleCoset]
 
 end DoubleCoset
+
+namespace Matrix.GeneralLinearGroup
+
+open DoubleCoset
+
+/-- Reindexing along `e : m ≃ n` carries the double coset of `x` under the image of a ring
+homomorphism `f : R →+* S` on `GL_m` into the double coset of `reindex S e x` under the image of
+`f` on `GL_n`. -/
+theorem reindex_mem_doubleCoset_map_range {m n R S : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] (e : m ≃ n) (f : R →+* S)
+    {g x : GL m S} (hg : g ∈ doubleCoset x (map (n := m) f).range (map (n := m) f).range) :
+    reindex S e g ∈ doubleCoset (reindex S e x) (map (n := n) f).range (map (n := n) f).range := by
+  obtain ⟨_, ⟨y, rfl⟩, _, ⟨z, rfl⟩, rfl⟩ := mem_doubleCoset.mp hg
+  exact mem_doubleCoset.mpr ⟨_, ⟨reindex R e y, rfl⟩, _, ⟨reindex R e z, rfl⟩, by
+    rw [map_mul, map_mul, reindex_map, reindex_map]⟩
+
+end Matrix.GeneralLinearGroup

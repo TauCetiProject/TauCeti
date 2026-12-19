@@ -119,7 +119,7 @@ private theorem norm_jetLp_le {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM :
     {C T : ℝ} (hest : HasSemiFredholmEstimate F₀ F₁ M C T) (ξ : testSection F₀ F₁) :
     ‖jetLp 2 (testSection F₀ F₁) ξ‖ ≤
       √(max C 0) * (‖jetOperator 2 stripMeasure M (jetLp 2 (testSection F₀ F₁) ξ)‖ +
-        ‖restrictValue T (jetLp 2 (testSection F₀ F₁) ξ)‖) := by
+        ‖restrictValue 2 T (jetLp 2 (testSection F₀ F₁) ξ)‖) := by
   obtain ⟨hξ, hξ₀, hξ₁, R, hR⟩ := mem_testSection_iff.1 ξ.property
   have hR₀ : ∀ s t, max R 0 ≤ |s| → (ξ : ℝ × ℝ → V) (s, t) = 0 := fun s t hs ↦
     hR s t ((le_max_left R 0).trans hs)

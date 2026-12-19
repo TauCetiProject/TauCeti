@@ -24,6 +24,15 @@ values of a function: some `t ⊆ s` with `n` elements has no value above a valu
 A point `t` outside a finite set `Z` lies strictly between its neighbours in `Z`, taken in
 `WithBot` and `WithTop` so that a missing neighbour is `⊥` or `⊤`; no point of `Z` lies between
 `t` and any point of that gap (`Finset.exists_lt_lt_forall_notMem_uIcc`).
+
+On a nonempty finite set `s`, a supremum over the elements of `s` lying below its maximum is the
+supremum over `s` (`Finset.iSup_le_max'_eq`). This identifies a running supremum up to the last
+time of `s`, over the times of `s`, with the maximum over `s`, as in Doob's inequality over a finite
+set of times (`TauCeti.eLpNorm_iSup_mem_condLExp_le`).
+
+If every value of `f` on a finite set `s` is at most every value of `g` on a finite set `t`, then
+some element lies between `f '' s` and `g '' t` (`TauCeti.exists_between_image_of_forall_le`),
+which is used to separate the two sides of a bipartition in signed-sum gap estimates.
 -/
 
 public section
@@ -95,4 +104,30 @@ theorem exists_lt_lt_forall_notMem_uIcc {α : Type*} [LinearOrder α] {Z : Finse
     · exact Set.notMem_uIcc_of_gt hzt
         (WithTop.coe_lt_coe.1 (hub.trans_le (min_le (mem_filter.2 ⟨hz, hzt⟩))))
 
+/-- On a nonempty finite set `s` of a linear order, the supremum over the elements of `s`, viewed
+as a subtype, that lie below the maximum `s.max'` of `s` is the supremum over `s`: every element
+of `s` lies below the maximum. -/
+theorem iSup_le_max'_eq {ι α : Type*} [LinearOrder ι] [CompleteLattice α] (s : Finset ι)
+    (hs : s.Nonempty) (f : ι → α) :
+    ⨆ (j : s) (_ : j ≤ ⟨s.max' hs, s.max'_mem hs⟩), f j = ⨆ i ∈ s, f i :=
+  (iSup_congr fun j ↦ iSup_pos (s.le_max' _ j.property)).trans
+    (iSup_subtype' (p := (· ∈ s)) (f := fun i _ ↦ f i)).symm
+
 end Finset
+
+namespace TauCeti
+
+/-- **Finite separator.** If two finite sets `s`, `t` and functions `f`, `g` into a nonempty
+linearly ordered type satisfy `f i ≤ g j` for every `i ∈ s` and `j ∈ t`, then there is a
+separator `A` with `f i ≤ A` on `s` and `A ≤ g j` on `t`. -/
+theorem exists_between_image_of_forall_le {ι α : Type*} [LinearOrder α] [Nonempty α]
+    {s t : Finset ι} {f g : ι → α} (hfg : ∀ i ∈ s, ∀ j ∈ t, f i ≤ g j) :
+    ∃ A : α, (∀ i ∈ s, f i ≤ A) ∧ ∀ j ∈ t, A ≤ g j := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · rcases t.eq_empty_or_nonempty with rfl | ht
+    · exact ⟨Classical.arbitrary α, by simp, by simp⟩
+    · exact ⟨t.inf' ht g, by simp, fun j hj ↦ Finset.inf'_le g hj⟩
+  · obtain ⟨m, hm, hmax⟩ := s.exists_max_image f hs
+    exact ⟨f m, fun i hi ↦ hmax i hi, fun j hj ↦ hfg m hm j hj⟩
+
+end TauCeti

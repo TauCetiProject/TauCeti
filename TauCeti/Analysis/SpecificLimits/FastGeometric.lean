@@ -36,6 +36,8 @@ The general statement `TauCeti.le_geom_of_le_mul_pow_mul_rpow` only asks for a r
 
 * `TauCeti.le_geom_of_le_mul_pow_mul_rpow`: geometric bound `Y n ≤ q ^ n * Y 0` for a
   superlinear recurrence from a small start.
+* `TauCeti.eq_zero_of_le_mul_rpow_of_eq_zero`: a nonnegative sequence with
+  `Y (n + 1) ≤ c n * Y n ^ p`, `0 < p`, stays zero once it vanishes.
 * `TauCeti.mul_rpow_neg_inv_rpow_le_one`,
   `TauCeti.mul_rpow_le_rpow_neg_inv_of_le_rpow_neg_inv_mul_rpow`: at the classical
   threshold, the ratio `b ^ (-α⁻¹)` satisfies the two scalar conditions of the general bound.
@@ -66,6 +68,42 @@ namespace TauCeti
 
 open Filter Topology
 
+/-- A nonnegative sequence with `Y (n + 1) ≤ c n * Y n ^ p` for some `0 < p` stays zero once it
+vanishes. -/
+theorem eq_zero_of_le_mul_rpow_of_eq_zero {Y c : ℕ → ℝ} {p : ℝ} (hY : ∀ n, 0 ≤ Y n)
+    (hp : 0 < p) (hrec : ∀ n, Y (n + 1) ≤ c n * Y n ^ p) (m : ℕ) (hm : Y m = 0) (k : ℕ) :
+    Y (m + k) = 0 := by
+  induction k with
+  | zero => exact hm
+  | succ k ih =>
+    rw [← add_assoc]
+    exact le_antisymm (by simpa [ih, Real.zero_rpow hp.ne'] using hrec (m + k)) (hY _)
+
+/-- The geometric bound of `le_geom_of_le_mul_pow_mul_rpow` when `b`, `C` and `q` are
+nonnegative, by induction: inserting `Y n ≤ q ^ n * Y 0` into the recurrence and using
+`b * q ^ α ≤ 1` and `C * Y 0 ^ α ≤ q` gives `Y (n + 1) ≤ q ^ (n + 1) * Y 0`. -/
+private theorem le_geom_of_le_mul_pow_mul_rpow_of_nonneg {Y : ℕ → ℝ} {C b q α : ℝ}
+    (hY : ∀ n, 0 ≤ Y n) (hα : 0 < 1 + α) (hbq : b * q ^ α ≤ 1) (h0 : C * Y 0 ^ α ≤ q)
+    (hrec : ∀ n, Y (n + 1) ≤ C * b ^ n * Y n ^ (1 + α)) (hb : 0 ≤ b) (hC : 0 ≤ C) (hq : 0 ≤ q)
+    (n : ℕ) : Y n ≤ q ^ n * Y 0 := by
+  have hY0 := hY 0
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    refine (hrec n).trans ?_
+    have hYn := hY n
+    -- Insert the inductive bound and regroup the powers of `q`.
+    calc C * b ^ n * Y n ^ (1 + α)
+        ≤ C * b ^ n * (q ^ n * Y 0) ^ (1 + α) := by gcongr
+      _ = (C * Y 0 ^ α) * (b * q ^ α) ^ n * (q ^ n * Y 0) := by
+          rw [Real.rpow_one_add' (by positivity) hα.ne', Real.mul_rpow (by positivity) hY0,
+            ← Real.rpow_pow_comm hq, mul_pow]
+          ring
+      _ ≤ q * 1 * (q ^ n * Y 0) := by
+          gcongr
+          exact pow_le_one₀ (by positivity) hbq
+      _ = q ^ (n + 1) * Y 0 := by ring
+
 /-- **Geometric bound.** Let `Y` be a nonnegative sequence with
 
 `Y (n + 1) ≤ C * b ^ n * Y n ^ (1 + α)`
@@ -82,12 +120,7 @@ theorem le_geom_of_le_mul_pow_mul_rpow {Y : ℕ → ℝ} {C b q α : ℝ} (hY : 
   have hα' : 0 < 1 + α := by linarith
   have hY0 := hY 0
   -- Once the sequence vanishes it stays zero (the recurrence bounds the next term by `0`).
-  have hzero : ∀ m, Y m = 0 → ∀ k, Y (m + k) = 0 := fun m hm k ↦ by
-    induction k with
-    | zero => exact hm
-    | succ k ih =>
-      rw [← add_assoc]
-      exact le_antisymm (by simpa [ih, Real.zero_rpow hα'.ne'] using hrec (m + k)) (hY _)
+  have hzero := eq_zero_of_le_mul_rpow_of_eq_zero (c := fun n ↦ C * b ^ n) hY hα' hrec
   rcases hY0.eq_or_lt with h | hY0pos
   · -- `Y 0 = 0`: the whole sequence vanishes.
     have hn := hzero 0 h.symm n
@@ -110,22 +143,7 @@ theorem le_geom_of_le_mul_pow_mul_rpow {Y : ℕ → ℝ} {C b q α : ℝ} (hY : 
           ring
       _ ≤ q * Y 0 := by gcongr
   rcases le_or_gt 0 b with hb | hb
-  · induction n with
-    | zero => simp
-    | succ n ih =>
-      refine (hrec n).trans ?_
-      have hYn := hY n
-      -- Insert the inductive bound and regroup the powers of `q`.
-      calc C * b ^ n * Y n ^ (1 + α)
-          ≤ C * b ^ n * (q ^ n * Y 0) ^ (1 + α) := by gcongr
-        _ = (C * Y 0 ^ α) * (b * q ^ α) ^ n * (q ^ n * Y 0) := by
-            rw [Real.rpow_one_add' (by positivity) hα'.ne', Real.mul_rpow (by positivity) hY0,
-              ← Real.rpow_pow_comm hq, mul_pow]
-            ring
-        _ ≤ q * 1 * (q ^ n * Y 0) := by
-            gcongr
-            exact pow_le_one₀ (by positivity) hbq
-        _ = q ^ (n + 1) * Y 0 := by ring
+  · exact le_geom_of_le_mul_pow_mul_rpow_of_nonneg hY hα' hbq h0 hrec hb hC hq n
   · -- For negative `b`, the recurrence forces `Y n = 0` from the third term on.
     have hY2 : Y 2 = 0 := by
       refine le_antisymm ((hrec 1).trans ?_) (hY 2)

@@ -5,12 +5,17 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 public import Mathlib.Combinatorics.SimpleGraph.Sum
+
+import Mathlib.Data.Fin.VecNotation
+import TauCeti.Combinatorics.SimpleGraph.Subgraph
 
 /-!
 # Disjoint sums of graphs
 
-Four gaps in Mathlib's `SimpleGraph.sum` API.
+Gaps in Mathlib's `SimpleGraph.sum` API, and the decidability of adjacency in Mathlib's complete
+bipartite graph, the other graph on `V ⊕ W`.
 
 `SimpleGraph.sum` has no `DecidableRel` instance in Mathlib. Consequently, even when adjacency in
 both summands is decidable, `(G ⊕g H).edgeFinset` is not expressible without supplying an
@@ -31,14 +36,36 @@ no evaluation lemmas. `SimpleGraph.coe_edgeSetSumEquiv_symm_inl` and
 its image under the corresponding inclusion, which is how a product over the edges of `G ⊕g H`
 splits into products over the edges of `G` and of `H`.
 
+Nor does Mathlib describe the subgraphs of a disjoint sum: `SimpleGraph.subgraphSumEquiv` says they
+are the pairs of subgraphs of `G` and `H`, and `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm`
+that the edge counts of such a pair add up.
+
+The supremum of graphs mapped by `Function.Embedding.sigmaMk` gives an indexed disjoint
+union. Its adjacency is the original adjacency within each fiber, and there are no edges
+between different fibers. This form supports decompositions such as deletion of a path-tree root.
+
+Adjacency in Mathlib's complete bipartite graph `completeBipartiteGraph V W` is decidable by
+`SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj`, so its degrees and adjacency matrix are
+defined without further instances. The supremum of the two graphs is the join of `G` and `H`.
+
 ## Main results
 
 * `TauCeti.instDecidableRelSumAdj` — adjacency in a disjoint sum is decidable;
+* `SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj` — adjacency in a complete bipartite graph
+  is decidable;
 * `SimpleGraph.sum_le_iff` — a graph contains a disjoint sum exactly when its two sides contain the
   summands;
 * `TauCeti.sum_bot_bot` — a disjoint sum of edgeless graphs is edgeless;
 * `SimpleGraph.coe_edgeSetSumEquiv_symm_inl`, `SimpleGraph.coe_edgeSetSumEquiv_symm_inr` — the
-  edges of the two summands sit in the disjoint sum through the two inclusions.
+  edges of the two summands sit in the disjoint sum through the two inclusions;
+* `SimpleGraph.subgraphSumEquiv`, `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm` — subgraphs of
+  `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
+* `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
+  disjoint sum is its degree in its summand.
+* `SimpleGraph.Iso.sumInduceCompl`, `SimpleGraph.Iso.sumEmpty`,
+  `SimpleGraph.nonempty_iso_top_sum_induce_of_adj` — a graph splits as a disjoint sum along a
+  vertex set with no edges leaving it, an empty summand can be dropped, and an edge whose ends
+  have no other neighbours splits off as a copy of `K₂`.
 -/
 
 public section
@@ -57,6 +84,12 @@ instance instDecidableRelSumAdj (G : SimpleGraph V) (H : SimpleGraph W)
   | .inr u, .inr v => ‹DecidableRel H.Adj› u v
   | .inl _, .inr _ => isFalse (by simp)
   | .inr _, .inl _ => isFalse (by simp)
+
+/-- Adjacency in the complete bipartite graph `completeBipartiteGraph V W` is decidable: two
+vertices are adjacent when one lies in `V` and the other in `W`. -/
+instance _root_.SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj :
+    DecidableRel (completeBipartiteGraph V W).Adj := fun v w ↦
+  inferInstanceAs (Decidable (v.isLeft ∧ w.isRight ∨ v.isRight ∧ w.isLeft))
 
 /-- A graph on `V ⊕ W` contains the disjoint sum `G ⊕g H` exactly when its restrictions to the two
 sides contain `G` and `H`: the sum has no edges across the sides. -/
@@ -97,3 +130,169 @@ theorem _root_.SimpleGraph.coe_edgeSetSumEquiv_symm_inr (e : H.edgeSet) :
   rfl
 
 end TauCeti
+
+namespace SimpleGraph
+
+variable {V W : Type*}
+
+/-- Subgraphs of the disjoint sum `G ⊕g H` correspond to pairs of subgraphs of `G` and `H`: a
+subgraph is sent to its preimages along the two inclusions, and a pair to the union of its
+images. -/
+@[expose, simps]
+def subgraphSumEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
+    (G ⊕g H).Subgraph ≃ G.Subgraph × H.Subgraph where
+  toFun M := (M.comap Embedding.sumInl.toHom, M.comap Embedding.sumInr.toHom)
+  invFun A := A.1.map Embedding.sumInl.toHom ⊔ A.2.map Embedding.sumInr.toHom
+  left_inv M := by
+    ext x
+    · cases x <;> simp
+    · rename_i y
+      have := @M.adj_sub x y
+      cases x <;> cases y <;> simp_all [Relation.Map]
+  right_inv A := by
+    obtain ⟨A, B⟩ := A
+    ext x
+    · simp
+    · simpa [Relation.Map] using @A.adj_sub x
+    · simp
+    · simpa [Relation.Map] using @B.adj_sub x
+
+/-- The number of edges of the subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of
+`H` with finitely many edges is the sum of their numbers of edges. -/
+theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W}
+    {A : G.Subgraph} {B : H.Subgraph} (hA : A.edgeSet.Finite) (hB : B.edgeSet.Finite) :
+    ((G.subgraphSumEquiv H).symm (A, B)).edgeSet.ncard = A.edgeSet.ncard + B.edgeSet.ncard := by
+  have hA' : (A.map (Embedding.sumInl (H := H)).toHom).edgeSet.Finite := by
+    rw [Subgraph.edgeSet_map]
+    exact hA.image _
+  have hB' : (B.map (Embedding.sumInr (G := G)).toHom).edgeSet.Finite := by
+    rw [Subgraph.edgeSet_map]
+    exact hB.image _
+  rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.ncard_union_eq ?_ hA' hB',
+    Subgraph.ncard_edgeSet_map _ _ Sum.inl_injective.injOn,
+    Subgraph.ncard_edgeSet_map _ _ Sum.inr_injective.injOn]
+  rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map, Set.disjoint_left]
+  rintro _ ⟨e, -, rfl⟩ ⟨f, -, h⟩
+  induction e using Sym2.ind
+  induction f using Sym2.ind
+  simp at h
+
+/-- Within one fiber, the supremum of graphs mapped into a sigma type has exactly the
+adjacency of that fiber. -/
+@[simp↓]
+theorem iSup_map_sigmaMk_adj {ι : Type*} {V : ι → Type*} (G : ∀ i, SimpleGraph (V i))
+    (i : ι) (u v : V i) :
+    (⨆ j, (G j).map (Function.Embedding.sigmaMk j)).Adj ⟨i, u⟩ ⟨i, v⟩ ↔ (G i).Adj u v := by
+  constructor
+  · intro h
+    obtain ⟨j, h⟩ := iSup_adj.1 h
+    obtain ⟨u', v', huv, hu, hv⟩ := (map_adj _ _ _ _).1 h
+    cases hu
+    cases hv
+    exact huv
+  · intro h
+    exact iSup_adj.2 ⟨i, (map_adj _ _ _ _).2 ⟨u, v, h, rfl, rfl⟩⟩
+
+/-- The supremum of graphs mapped into separate sigma fibers has no edge between
+vertices with different indices. -/
+@[simp↓]
+theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
+    (G : ∀ i, SimpleGraph (V i)) {p q : Σ i, V i} (h : p.1 ≠ q.1) :
+    ¬ (⨆ i, (G i).map (Function.Embedding.sigmaMk i)).Adj p q := by
+  intro hpq
+  obtain ⟨i, hi⟩ := iSup_adj.1 hpq
+  obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
+  exact h rfl
+
+/-- The degree of a vertex of the left summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (v : V)
+    [Fintype (G.neighborSet v)] [Fintype ((G ⊕g H).neighborSet (.inl v))] :
+    (G ⊕g H).degree (.inl v) = G.degree v := by
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInl (G := G) (H := H) v)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inl v)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInl (G := G) (H := H)) (v := v) ?_
+  rw [Embedding.sumInl_apply, neighborSet_sum_inl]
+  exact Set.image_subset_range _ _
+
+/-- The degree of a vertex of the right summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
+    [Fintype (H.neighborSet w)] [Fintype ((G ⊕g H).neighborSet (.inr w))] :
+    (G ⊕g H).degree (.inr w) = H.degree w := by
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInr (G := G) (H := H) w)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inr w)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInr (G := G) (H := H)) (v := w) ?_
+  rw [Embedding.sumInr_apply, neighborSet_sum_inr]
+  exact Set.image_subset_range _ _
+
+/-- A graph with no edge between `s` and `sᶜ` is the disjoint union of the subgraphs induced on
+`s` and on `sᶜ`. -/
+def Iso.sumInduceCompl (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) : G.induce s ⊕g G.induce sᶜ ≃g G :=
+  ⟨Equiv.Set.sumCompl s, by
+    rintro (⟨x, hx⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩)
+    · simp
+    · simpa using h x hx y hy
+    · simpa using fun hxy ↦ h y hy x hx hxy.symm
+    · simp⟩
+
+@[simp]
+theorem Iso.sumInduceCompl_apply (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) (x : s ⊕ (sᶜ : Set V)) :
+    Iso.sumInduceCompl G s h x = Equiv.Set.sumCompl s x :=
+  by
+  rfl
+
+@[simp]
+theorem Iso.sumInduceCompl_symm_apply (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) (x : V) :
+    (Iso.sumInduceCompl G s h).symm x = (Equiv.Set.sumCompl s).symm x :=
+  by
+  rfl
+
+/-- A disjoint union with a graph on an empty vertex type is isomorphic to the first graph. -/
+def Iso.sumEmpty [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) : G ⊕g H ≃g G :=
+  ⟨Equiv.sumEmpty V W, by
+    rintro (a | a) (b | b)
+    · simp
+    all_goals exact isEmptyElim ‹W›⟩
+
+@[simp]
+theorem Iso.sumEmpty_apply [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) (x : V ⊕ W) :
+    Iso.sumEmpty G H x = Equiv.sumEmpty V W x :=
+  by
+  rfl
+
+@[simp]
+theorem Iso.sumEmpty_symm_apply [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) (x : V) :
+    (Iso.sumEmpty G H).symm x = (Equiv.sumEmpty V W).symm x :=
+  by
+  rfl
+
+/-- If `a` and `b` are adjacent and have no other neighbours, then `G` is the disjoint union of
+the edge `⊤` on `Fin 2` and the subgraph induced on the other vertices. -/
+theorem nonempty_iso_top_sum_induce_of_adj {G : SimpleGraph V} {a b : V} (hab : G.Adj a b)
+    (ha : ∀ x, G.Adj a x → x = b) (hb : ∀ x, G.Adj b x → x = a) :
+    Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2)) ⊕g G.induce ({a, b}ᶜ : Set V)) := by
+  classical
+  let e := Iso.sumInduceCompl G {a, b} (by
+    rintro x (rfl | rfl) y hy hxy
+    · exact hy (.inr (ha y hxy))
+    · exact hy (.inl (hb y hxy)))
+  have hne := hab.ne
+  let f : Fin 2 → ({a, b} : Set V) := ![⟨a, .inl rfl⟩, ⟨b, .inr rfl⟩]
+  have hf : Function.Bijective f := by
+    refine ⟨fun i j hij ↦ ?_, ?_⟩
+    · fin_cases i <;> fin_cases j <;> simp_all [f, Subtype.ext_iff]
+    · rintro ⟨x, rfl | rfl⟩
+      exacts [⟨0, rfl⟩, ⟨1, rfl⟩]
+  let g : (⊤ : SimpleGraph (Fin 2)) ≃g G.induce ({a, b} : Set V) :=
+    ⟨Equiv.ofBijective f hf, by
+      intro i j
+      fin_cases i <;> fin_cases j <;> simp [f, hab, hab.symm]⟩
+  exact ⟨e.symm.trans (g.symm.sumCongr .refl)⟩
+
+end SimpleGraph

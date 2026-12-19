@@ -144,14 +144,7 @@ theorem mem_starSubdivisionCone_iff [Fintype (ToricRay τ)] {S : Set (Option (To
     {x : V} :
     x ∈ starSubdivisionCone hi A hτ S ↔ ∃ c : Option (ToricRay τ) → ℝ, (∀ k ∉ S, c k = 0) ∧
       (∀ k, 0 ≤ c k) ∧ ∑ k, c k • i (starSubdivisionGenerator hi A hτ k) = x := by
-  rw [starSubdivisionCone_eq_hull, PointedCone.mem_hull_image_iff_linearCombination]
-  constructor
-  · rintro ⟨c, hcS, hc0, rfl⟩
-    refine ⟨c, (Finsupp.mem_supported' ℝ c).1 hcS, hc0, ?_⟩
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
-  · rintro ⟨c, hcS, hc0, rfl⟩
-    refine ⟨Finsupp.equivFunOnFinite.symm c, (Finsupp.mem_supported' ℝ _).2 hcS, hc0, ?_⟩
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+  rw [starSubdivisionCone_eq_hull, PointedCone.mem_hull_image_iff_sum]
 
 theorem starSubdivisionCone_mono {S T : Set (Option (ToricRay τ))} (h : S ⊆ T) :
     starSubdivisionCone hi A hτ S ≤ starSubdivisionCone hi A hτ T :=
@@ -306,7 +299,7 @@ theorem isRegularCone_starSubdivisionCone {S : Set (Option (ToricRay τ))}
   have hce (k : ToricRay τ ⊕ Fin l) :
       b.map (LinearEquiv.transvection hcw) k = b k + (if k = Sum.inl ρ₀ then w else 0) := by
     rw [Module.Basis.map_apply, LinearEquiv.transvection.apply]
-    simp [Finsupp.single_apply]
+    simp [Finsupp.single_apply, eq_comm]
   -- The generators indexed by `S` are vectors of the new basis.
   let f : Option (ToricRay τ) → ToricRay τ ⊕ Fin l := fun k ↦ k.elim (Sum.inl ρ₀) Sum.inl
   have himage : starSubdivisionGenerator hi A hτ.toIsToricCone '' S =

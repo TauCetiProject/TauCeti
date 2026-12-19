@@ -183,7 +183,8 @@ theorem linearCombination_sub_weightedHomogeneousComponent_add_sum_lt
   classical
   have hsyn (u : ι →₀ ℕ) :
       Finsupp.weight (m.toSyn ∘ a) u = m.toSyn (Finsupp.linearCombination ℕ a u) :=
-    Finsupp.weight_comp_eq_apply_linearCombination m.toSyn.toAddMonoidHom a u
+    (Finsupp.weight_comp m.toSyn.toAddMonoidHom a u).trans
+      (congrArg m.toSyn (Finsupp.weight_eq_linearCombination a u))
   have hwhc : weightedHomogeneousComponent a δ P =
       weightedHomogeneousComponent (m.toSyn ∘ a) (m.toSyn δ) P := by
     ext u

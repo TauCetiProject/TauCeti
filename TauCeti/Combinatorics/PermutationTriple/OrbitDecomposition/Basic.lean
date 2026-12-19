@@ -87,6 +87,15 @@ variable (t : PermutationTriple n) (O : MonodromyOrbit t)
     t.orbitActionHom O ⟨t.σ1, t.σ1_mem_monodromyGroup⟩ :=
   t.mapMonodromy_σ1 _
 
+/-- Restricting the edge permutation to a component preserves its involutivity. -/
+theorem involutive_σ1_restrictToOrbit (hι : Function.Involutive t.σ1) :
+    Function.Involutive (t.restrictToOrbit O).σ1 := by
+  have hs : (⟨t.σ1, t.σ1_mem_monodromyGroup⟩ : t.monodromyGroup) *
+      ⟨t.σ1, t.σ1_mem_monodromyGroup⟩ = 1 := Subtype.ext (Equiv.ext hι)
+  have hm := congrArg (t.orbitActionHom O) hs
+  rw [map_mul, map_one, ← restrictToOrbit_σ1] at hm
+  exact fun i ↦ congrArg (fun p : Perm _ ↦ p i) hm
+
 @[simp] theorem restrictToOrbit_σinf : (t.restrictToOrbit O).σinf =
     t.orbitActionHom O ⟨t.σinf, t.σinf_mem_monodromyGroup⟩ :=
   t.mapMonodromy_σinf _

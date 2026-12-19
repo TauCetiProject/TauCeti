@@ -30,6 +30,8 @@ totalised to `0 : K` by field division.
 * `TauCeti.crossRatio_eq_zero_iff` and `TauCeti.crossRatio_eq_one_iff`: exact characterizations of
   when `crossRatio` equals `0` or `1`, with corollaries `TauCeti.crossRatio_ne_zero` and
   `TauCeti.crossRatio_ne_one`.
+* `TauCeti.sub_sub_crossRatio_mul_sub`, `TauCeti.crossRatio_first_inverse`: the cross-ratio is
+  a Möbius function of its first point, with an explicit inverse.
 * `TauCeti.crossRatio_swap_first_second` and its five transposition companions: the anharmonic
   transformations `r ↦ r⁻¹`, `r ↦ 1 - r`, and `r ↦ r / (r - 1)` under permutations of four points
   under sharp non-degeneracy hypotheses.
@@ -148,6 +150,32 @@ theorem crossRatio_ne_zero {a b c d : K} (hac : a ≠ c) (hbd : b ≠ d) (had : 
 theorem crossRatio_ne_one {a b c d : K} (hab : a ≠ b) (hcd : c ≠ d) :
     crossRatio a b c d ≠ 1 := by
   simp [hab, hcd]
+
+/-- The denominator of the inverse of the cross-ratio in its first point: for `a ≠ d` and `b ≠ c`,
+`(b - d) - crossRatio a b c d * (b - c) = (b - d) * (c - d) / (a - d)`. -/
+theorem sub_sub_crossRatio_mul_sub {a b c d : K} (had : a ≠ d) (hbc : b ≠ c) :
+    b - d - crossRatio a b c d * (b - c) = (b - d) * (c - d) / (a - d) := by
+  have had' : a - d ≠ 0 := sub_ne_zero.mpr had
+  have hbc' : b - c ≠ 0 := sub_ne_zero.mpr hbc
+  rw [crossRatio_def]
+  field_simp
+  ring
+
+/-- **Inverse of the cross-ratio in its first point.** For `a ≠ d` and distinct `b, c, d`, the
+point `a` is recovered from `r = crossRatio a b c d` as `(c (b - d) - r d (b - c)) / ((b - d) -
+r (b - c))`. -/
+theorem crossRatio_first_inverse {a b c d : K} (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d)
+    (hcd : c ≠ d) :
+    (c * (b - d) - crossRatio a b c d * d * (b - c)) / (b - d - crossRatio a b c d * (b - c)) =
+      a := by
+  have had' : a - d ≠ 0 := sub_ne_zero.mpr had
+  have hbc' : b - c ≠ 0 := sub_ne_zero.mpr hbc
+  have hbd' : b - d ≠ 0 := sub_ne_zero.mpr hbd
+  have hcd' : c - d ≠ 0 := sub_ne_zero.mpr hcd
+  rw [sub_sub_crossRatio_mul_sub had hbc, div_eq_iff (div_ne_zero (mul_ne_zero hbd' hcd') had'),
+    crossRatio_def]
+  field_simp
+  ring
 
 /-- On `(a, 0, 1, z)`, `crossRatio a 0 1 z = z * (a - 1) / (a - z)` for all `a, z : K` (including
 the pole `a = z`, where both sides equal `0`). -/

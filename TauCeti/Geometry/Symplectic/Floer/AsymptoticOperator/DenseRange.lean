@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.Slice.Basic
+import TauCeti.Analysis.Sobolev.Strip.ProductSection
 
 /-!
 # The stationary cylinder operator at a nondegenerate orbit has dense range
@@ -26,17 +27,21 @@ class `C¹`, infinitesimally symplectic for `ω₀ = Im ⟪·, ·⟫` and nondeg
 (`TauCeti.Floer.stationaryCylinderOperator` for the constant structure
 `AlmostComplexStructure.ofComplexModule F`) is the linearized Floer operator along the stationary
 cylinder over a nondegenerate orbit, written in a unitary trivialization. This file proves that
-its image is dense in `L²` of the cylinder: a square integrable section `η` with
-`∫ Re ⟪D ξ, η⟫ = 0` for every test section `ξ` vanishes almost everywhere
-(`TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`).
-Together with the a priori estimate of `TauCeti.Geometry.Symplectic.Floer.SpectralGap`, which makes
-`D` injective with closed range on the Sobolev completion, this is the surjectivity half of the
-invertibility of `D`, the invertible block of a stationary cylinder.
+the image of the test sections under `D` has trivial annihilator in `Lᵠ` of the cylinder for every
+`1 ≤ q ≤ ∞`: a section `η ∈ Lᵠ` with `∫ Re ⟪D ξ, η⟫ = 0` for every test section `ξ` vanishes
+almost everywhere
+(`TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`). For
+`q = 2` this says that the image is dense in `L²`; for the conjugate exponent `q` of `1 < p < ∞`,
+by duality, that it is dense in `Lᵖ`. Together with the a priori estimates of
+`TauCeti.Geometry.Symplectic.Floer.SpectralGap` and
+`TauCeti.Analysis.Sobolev.Cylinder.LpEstimate`, which make `D` injective with closed range on the
+Sobolev completions, this is the surjectivity half of the invertibility of `D` on `W^{1,2}` and on
+`W^{1,p}`, `p > 2`, the invertible block of a stationary cylinder.
 
 The proof uses the eigenbasis of the asymptotic operator `A = J₀ (d/dt - S_t)`
-(`TauCeti.CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul`): a Hilbert basis of
-`H⁰ = L²(S¹, F)` of eigenfunctions `e` with real eigenvalues `λ ≠ 0`. It does not use any
-regularity theory for weak solutions of the adjoint equation.
+(`TauCeti.CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul`): eigenfunctions `e` of
+class `H¹`, with real eigenvalues `λ ≠ 0`, forming a Hilbert basis of `H⁰ = L²(S¹, F)`. It does not
+use any regularity theory for weak solutions of the adjoint equation.
 
 * **Eigenmodes.** An eigenfunction solves `e' = S_t e - λ J₀ e`, so it is of class `C²` when `S`
   is `C¹`. On the product section `φ(s) e(t)`, `D` acts as the scalar operator
@@ -46,13 +51,14 @@ regularity theory for weak solutions of the adjoint equation.
   every bounded interval, by the du Bois-Reymond lemma
   (`LocallyIntegrableOn.exists_ae_eq_exp_smul_Ioo_of_integral_deriv_add_mul_smul_eq_zero`, in the
   namespace `MeasureTheory`).
-  The integrals of `|A|` over unit intervals are bounded by `‖e‖² + ‖η‖²_{L²}`, while those of
-  `e^{λ s}` are not, so `c = 0`.
-* **All loops.** For a test function `φ`, the functional `ψ ↦ ∫ φ(s) ∫₀¹ Re ⟪ψ, η(s, ·)⟫` on
-  continuous loops is bounded by `‖φ‖_{L²} ‖η‖_{L²} ‖ψ‖_{H⁰}`, by Cauchy–Schwarz on the strip and
-  Parseval's identity, and vanishes on the eigenfunctions, which span a dense subspace of `H⁰`.
-  So the slice pairing of `η` with every continuous loop vanishes almost everywhere
-  (`TauCeti.CylinderSobolev.slice_re_inner_ae_eq_zero_of_hilbertBasis`).
+  The integrals of `|A|` over unit intervals are bounded by `‖e‖_∞ ‖η‖_{Lᵠ}`, since the windows
+  `[n, n + 1] × [0, 1]` have measure one, while those of `e^{λ s}` are not, so `c = 0`.
+* **All loops.** Since `A` is invertible from `H¹` onto `H⁰`, the eigenfunctions span a dense
+  subspace of `H¹` (`TauCeti.CircleSobolev.dense_span_of_I_smul_loopOperator_eq_smul`). For a
+  test function `φ`, the functional `ψ ↦ ∫ φ(s) ∫₀¹ Re ⟪ψ, η(s, ·)⟫` is continuous for the uniform
+  norm, hence on `H¹`, and it vanishes on the eigenfunctions; so the slice pairing of `η` with
+  every continuous loop vanishes almost everywhere
+  (`TauCeti.CylinderSobolev.slice_re_inner_ae_eq_zero_of_dense_span`).
 * **Slices.** By separability of the space of loops, for almost every `s` the slice pairing
   vanishes for all loops at once; testing against loops `g(t) v` with `g` supported in `(0, 1)`
   shows that the slice `η(s, ·)` vanishes, and Fubini's theorem gives `η = 0`
@@ -61,7 +67,7 @@ regularity theory for weak solutions of the adjoint equation.
 ## Main results
 
 * `TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`: a
-  square integrable section orthogonal to the image of the test sections under the stationary
+  section in `Lᵠ`, `1 ≤ q ≤ ∞`, annihilating the image of the test sections under the stationary
   cylinder operator at a nondegenerate orbit vanishes.
 
 ## References
@@ -78,7 +84,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Topology Complex
-open scoped ContDiff
+open scoped ContDiff ENNReal
 
 namespace TauCeti.Floer
 
@@ -89,14 +95,15 @@ open StripSobolev (stripMeasure)
 
 omit [FiniteDimensional ℂ F] in
 /-- **The slice pairing with an eigenmode vanishes.** If `e` solves `e' = S_t e - λ J₀ e` with
-`λ ≠ 0` and `η` is orthogonal to the image of the test sections under `D`, then the slice pairing
+`λ ≠ 0` and `η` annihilates the image of the test sections under `D`, then the slice pairing
 `A(s) = ∫₀¹ Re ⟪e, η(s, ·)⟫` vanishes almost everywhere: on product sections `φ(s) e(t)` the
 orthogonality says that `A` solves `A' = λ A` weakly, and `A` has uniformly bounded integrals
-over unit intervals. -/
+over unit intervals, since `η` does on the windows `[n, n + 1] × [0, 1]`. -/
 private theorem slice_re_inner_ae_eq_zero_of_hasDerivAt {S : ℝ → F →L[ℝ] F}
     (hS₁ : ContDiff ℝ 1 S) {e : C(AddCircle (1 : ℝ), F)} {lam : ℝ} (hlam : lam ≠ 0)
     (he : ∀ y : ℝ, HasDerivAt (fun y : ℝ ↦ e y) (S y (e y) - lam • I • e y) y)
-    {η : ℝ × ℝ → F} (hη : MemLp η 2 stripMeasure)
+    {η : ℝ × ℝ → F} (hη : LocallyIntegrable η stripMeasure) {M : ℝ}
+    (hM : ∀ a : ℝ, ∫ z in Icc a (a + 1) ×ˢ Icc (0 : ℝ) 1, ‖η z‖ ∂stripMeasure ≤ M)
     (h : ∀ ξ ∈ testSection F, ∫ z, (inner ℂ (stationaryCylinderOperator
       (fun _ ↦ AlmostComplexStructure.ofComplexModule F) S ξ z) (η z)).re ∂stripMeasure = 0) :
     (fun s ↦ ∫ t in Icc (0 : ℝ) 1, (inner ℂ (e t) (η (s, t))).re) =ᵐ[volume] 0 := by
@@ -110,11 +117,11 @@ private theorem slice_re_inner_ae_eq_zero_of_hasDerivAt {S : ℝ → F →L[ℝ]
       fun y ↦ by simpa using he y
   have hbd (t : ℝ) : ‖e t‖ ≤ ‖e‖ := e.norm_coe_le_norm _
   have he' : Continuous fun t : ℝ ↦ e t := e.continuous.comp (AddCircle.continuous_mk' 1)
-  refine (locallyIntegrable_slice_re_inner hη e).ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero
-    hlam (M := (‖e‖ ^ 2 + ∫ z, ‖η z‖ ^ 2 ∂stripMeasure) / 2)
-    (fun n ↦ by
-      simpa [Real.norm_eq_abs] using integral_abs_slice_re_inner_le hη he' hbd
-        (a := n) (b := n + 1) (by linarith))
+  refine (StripSobolev.locallyIntegrable_slice_re_inner (𝕜 := ℂ) hη
+    he').ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero hlam (M := ‖e‖ * M)
+    (fun a ↦ by
+      simpa [Real.norm_eq_abs] using (StripSobolev.integral_abs_slice_re_inner_le (𝕜 := ℂ) hη he'
+        (fun t _ ↦ hbd t) a (a + 1)).trans (mul_le_mul_of_nonneg_left (hM a) (norm_nonneg e)))
     fun φ hφ hφc ↦ ?_
   -- Test the orthogonality against the product section `φ(s) e(t)`.
   obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
@@ -127,41 +134,45 @@ private theorem slice_re_inner_ae_eq_zero_of_hasDerivAt {S : ℝ → F →L[ℝ]
   have h0 := h _ hξ
   simp_rw [stationaryCylinderOperator_smul_of_hasDerivAt heJ (hφ.differentiable (by simp))] at h0
   simp_rw [smul_eq_mul]
-  rw [← integral_re_inner_smul_eq_integral_mul_slice hη (φ := fun s ↦ deriv φ s + lam * φ s)
+  exact (StripSobolev.integral_re_inner_smul_eq_integral_mul_slice (𝕜 := ℂ) hη
+    (φ := fun s ↦ deriv φ s + lam * φ s)
     ((hφ.continuous_deriv (by simp)).add (continuous_const.mul hφ.continuous))
-    (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) he']
-  exact h0
+    (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) he').symm.trans h0
 
 /-- **The stationary cylinder operator at a nondegenerate orbit has dense range.** Let `S` be a
 loop of real-linear maps of `F`, of class `C¹` and infinitesimally symplectic for
-`ω₀ = Im ⟪·, ·⟫`, such that `ζ' = S_t ζ` has no nonzero periodic solution. If a square integrable
-section `η` of the cylinder is `L²`-orthogonal to `D ξ = ∂s ξ + J₀ (∂t ξ - S_t ξ)` for every test
-section `ξ`, where `J₀ = i`, then `η = 0` almost everywhere. -/
+`ω₀ = Im ⟪·, ·⟫`, such that `ζ' = S_t ζ` has no nonzero periodic solution, and let `1 ≤ q ≤ ∞`.
+If a section `η ∈ Lᵠ` of the cylinder annihilates `D ξ = ∂s ξ + J₀ (∂t ξ - S_t ξ)` for every
+test section `ξ`, in the sense that `∫ Re ⟪D ξ, η⟫ = 0`, where `J₀ = i`, then `η = 0` almost
+everywhere. -/
 theorem ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero
     {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hS₁ : ContDiff ℝ 1 fun t : ℝ ↦ S t)
     (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
     (hnd : ∀ ζ : C(AddCircle (1 : ℝ), F),
       (∀ x : ℝ, HasDerivAt (fun y : ℝ ↦ ζ y) (S x (ζ x)) x) → ζ = 0)
-    {η : ℝ × ℝ → F} (hη : MemLp η 2 stripMeasure)
+    {q : ℝ≥0∞} (hq : 1 ≤ q) {η : ℝ × ℝ → F} (hη : MemLp η q stripMeasure)
     (h : ∀ ξ ∈ testSection F, ∫ z, (inner ℂ (stationaryCylinderOperator
       (fun _ ↦ AlmostComplexStructure.ofComplexModule F) (fun t ↦ S t) ξ z) (η z)).re
         ∂stripMeasure = 0) :
     η =ᵐ[stripMeasure] 0 := by
-  -- The eigenbasis `e i` of the asymptotic operator, with eigenvalues `λ i ≠ 0`.
+  have hL := (CircleSobolev.isInvertible_loopOperator_iff 1 S).2 hnd
+  -- The eigenfunctions `a i` of the asymptotic operator, with eigenvalues `λ i ≠ 0`, and the
+  -- Hilbert basis `b i` of `H⁰` they form.
   obtain ⟨ι, b, a, lam, c, hc, hab⟩ :=
-    CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul 1 S hS
-      ((CircleSobolev.isInvertible_loopOperator_iff 1 S).2 hnd)
-  set e : ι → C(AddCircle (1 : ℝ), F) :=
-    fun i ↦ CircleSobolev.toContinuousMap 1 (by norm_num) (a i)
-  have hb (i : ι) : b i = CircleSobolev.ofContinuousMap 1 (e i) := by
-    rw [← (hab i).1, CircleSobolev.ofContinuousMap_toContinuousMap]
-  refine ae_eq_zero_of_forall_slice_re_inner_ae_eq_zero hη
-    (slice_re_inner_ae_eq_zero_of_hilbertBasis hη b e hb fun i ↦ ?_)
-  refine slice_re_inner_ae_eq_zero_of_hasDerivAt hS₁ (fun h0 ↦ ?_)
+    CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul 1 S hS hL
+  have hlam (i : ι) : lam i ≠ 0 := fun h0 ↦ by
+    have := (hab i).2.1
+    rw [h0, abs_zero] at this
+    linarith
+  -- They span a dense subspace of `H¹`.
+  have ha := CircleSobolev.dense_span_of_I_smul_loopOperator_eq_smul 1 S hL b a lam hlam
+    fun i ↦ (hab i).2.2
+  have hηl := hη.locallyIntegrable hq
+  refine ae_eq_zero_of_forall_slice_re_inner_ae_eq_zero hηl
+    (slice_re_inner_ae_eq_zero_of_dense_span hηl a ha fun i ↦ ?_)
+  exact slice_re_inner_ae_eq_zero_of_hasDerivAt hS₁ (hlam i)
     ((CircleSobolev.I_smul_loopOperator_eq_smul_iff 1 S (a i) (lam i)).1
-      (by rw [(hab i).2.2, (hab i).1])) hη h
-  have := (hab i).2.1
-  rw [h0, abs_zero] at this
-  linarith
+      (by rw [(hab i).2.2, (hab i).1])) hηl
+    (StripSobolev.setIntegral_norm_Icc_prod_Icc_le_toReal_eLpNorm hq hη) h
 
 end TauCeti.Floer

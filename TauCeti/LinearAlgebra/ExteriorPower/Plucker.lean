@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 
+import TauCeti.Order.Hom.PowersetCard
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.Laplace
 import TauCeti.LinearAlgebra.Matrix.Determinant.SumElim
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -59,6 +61,7 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 * `TauCeti.plucker_sum_smul`: replacing the family by its product with a square matrix
   multiplies the Plücker coordinates by the determinant of that matrix.
 * `TauCeti.det_mul_transpose_eq_sum_plucker_mul`: the Cauchy–Binet formula.
+* `Matrix.det_submatrix_mul_eq_sum`: its form for a minor of a product of matrices.
 * `Matrix.det_mul_transpose_eq_sum_plucker_sq`: its Gram-determinant form for a matrix.
 * `Matrix.det_mul_transpose_nonneg` and `Matrix.det_mul_transpose_pos_iff`: over a commutative
   ring with a compatible linear order, the Gram determinant of a matrix is nonnegative; over a
@@ -136,11 +139,7 @@ theorem plucker_fin_zero (x : Fin 0 → ι → R) (s : powersetCard ι 0) : pluc
 /-- The Plücker coordinate of a single vector at the singleton `{i}` is its `i`-th coordinate. -/
 @[simp]
 theorem plucker_ofSingleton (x : Fin 1 → ι → R) (i : ι) : plucker x (ofSingleton i) = x 0 i := by
-  -- The only element of the singleton `{i}`, listed in increasing order, is `i`.
-  have hi : ofFinEmbEquiv.symm (ofSingleton i) 0 = i :=
-    Finset.mem_singleton.1 <| mem_coe_iff.2 <|
-      (mem_range_ofFinEmbEquiv_symm_iff_mem (ofSingleton i) _).1 ⟨0, rfl⟩
-  simp [plucker_apply, Matrix.det_unique, hi]
+  simp only [plucker_apply, Matrix.det_fin_one, Matrix.of_apply, ofFinEmbEquiv_symm_ofSingleton]
 
 /-- Plücker coordinates commute with ring homomorphisms applied to all coordinates. -/
 theorem plucker_map (f : R →+* S) (x : Fin p → ι → R) (s : powersetCard ι p) :
@@ -251,6 +250,27 @@ theorem det_mul_transpose_eq_sum_plucker_mul [Fintype ι] (x y : Fin p → ι �
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [map_smul, pairingDual_ιMulti_exteriorPower_basisFun, ← plucker_eq_repr_ιMulti, smul_eq_mul]
 
+/-- **The Cauchy–Binet formula for a minor of a product**: the minor of `A * B` on the rows `row`
+and the columns `col` is the sum, over the `r`-subsets `T` of the middle index type listed in
+increasing order, of the minor of `A` on the rows `row` and the columns `T` times the minor of `B`
+on the rows `T` and the columns `col`. -/
+theorem _root_.Matrix.det_submatrix_mul_eq_sum {α β : Type*} [Fintype ι] (A : Matrix α ι R)
+    (B : Matrix ι β R) {r : ℕ} (row : Fin r → α) (col : Fin r → β) :
+    ((A * B).submatrix row col).det = ∑ T : powersetCard ι r,
+      (A.submatrix row (ofFinEmbEquiv.symm T)).det *
+        (B.submatrix (ofFinEmbEquiv.symm T) col).det := by
+  -- The slices `A.submatrix row id` and `B.submatrix id col` are the families `x` and `yᵀ`.
+  let x : Fin r → ι → R := fun i k ↦ A (row i) k
+  let y : Fin r → ι → R := fun j k ↦ B k (col j)
+  have hAB : (A * B).submatrix row col = Matrix.of x * (Matrix.of y).transpose :=
+    Matrix.submatrix_mul A B row id col Function.bijective_id
+  rw [hAB, det_mul_transpose_eq_sum_plucker_mul]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  -- Both factors are the minors by definition, the second after transposing.
+  rw [plucker_apply, plucker_apply,
+    ← Matrix.det_transpose (Matrix.of fun j i ↦ y j (ofFinEmbEquiv.symm T i))]
+  rfl
+
 /-- **The Cauchy–Binet formula for a Gram determinant.** The determinant of `A Aᵀ` is the sum of
 the squares of the maximal minors of `A`, the Plücker coordinates of its rows. -/
 theorem _root_.Matrix.det_mul_transpose_eq_sum_plucker_sq [Fintype ι] (A : Matrix (Fin p) ι R) :
@@ -343,27 +363,23 @@ private theorem exists_det_sumElim_single_eq (hm : p + q = Fintype.card ι)
     have h₁ := (mem_range_ofFinEmbEquiv_symm_iff_mem (compl hm t) (f i)).1 ⟨i, rfl⟩
     have h₂ := (mem_range_ofFinEmbEquiv_symm_iff_mem t (g j)).1 ⟨j, rfl⟩
     exact mem_compl.1 h₁ (h ▸ h₂)
-  have hσ : Function.Bijective (Sum.elim f g) :=
+  have hσ : Function.Bijective (Sum.elim g f) :=
     (Fintype.bijective_iff_injective_and_card _).2
-      ⟨f.injective.sumElim g.injective hfg, by simp [hm]⟩
-  set σ := Equiv.ofBijective _ hσ
-  -- Listing the columns as the complement of `t` followed by `t` gives a block triangular matrix.
-  have hN : (Matrix.of fun a b ↦ Sum.elim x (fun j ↦ Pi.single (g j) (1 : K)) a (σ b)) =
-      Matrix.fromBlocks (Matrix.of fun i j ↦ x i (f j)) (Matrix.of fun i j ↦ x i (g j)) 0 1 := by
-    ext a b
-    rcases a with i | j <;> rcases b with i' | j'
-    · simp [σ]
-    · simp [σ]
-    · simp [σ, (hfg i' j).symm]
-    · simp [σ, Pi.single_apply, Matrix.one_apply, g.injective.eq_iff, eq_comm]
-  refine ⟨Equiv.Perm.sign (e.trans σ.symm), ?_⟩
+      ⟨g.injective.sumElim f.injective fun j i h ↦ hfg i j h.symm, by simp [hm, add_comm]⟩
+  -- Transposing and listing the unit columns first puts this in the shape of the
+  -- complementary-minor formula for block-column determinants.
+  refine ⟨Equiv.Perm.sign ((Equiv.ofBijective _ hσ).symm.trans
+    (e.symm.trans (Equiv.sumComm _ _)).symm), ?_⟩
   have h : (Matrix.of fun a b ↦ Sum.elim x (fun j ↦ Pi.single (g j) (1 : K)) a (e b)) =
-      (Matrix.of fun a b ↦ Sum.elim x (fun j ↦ Pi.single (g j) (1 : K)) a (σ b)).submatrix id
-        (e.trans σ.symm) := by
+      (((Matrix.fromCols ((1 : Matrix ι ι K).submatrix id g) (Matrix.of x).transpose).submatrix
+        id (e.symm.trans (Equiv.sumComm _ _))).submatrix e e).transpose := by
     ext a b
-    simp
-  rw [h, Matrix.det_permute', hN, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one,
-    plucker_apply]
+    rcases a with i | j <;> simp [Pi.single_apply, Matrix.one_apply]
+  rw [h, Matrix.det_transpose, Matrix.det_submatrix_equiv_self,
+    Matrix.det_fromCols_one_submatrix_eq_sign_smul_det_submatrix _ hσ, Units.smul_def,
+    zsmul_eq_mul, plucker_apply, ← Matrix.det_transpose]
+  refine congrArg (_ * ·) (congrArg Matrix.det (Matrix.ext fun i j ↦ ?_))
+  simp [f]
 
 /-- **Complementary minors.** Let `x` and `y` be linearly independent families of `p` and `q`
 vectors in `K^ι`, with `p + q = #ι`, such that every `x i` has dot product zero with every `y j`;

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.DualNumbers
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 
 /-!
 # The Cartan matrix of the dual numbers
@@ -58,40 +58,6 @@ universe u
 variable (k : Type u) [Field k]
 
 /-! ### The composition factors of `k[ε]` -/
-
-/-- The inclusion `k[ε]/(ε) ⟶ k[ε]`, `x ↦ x ε`, onto the maximal ideal. -/
-private noncomputable def dualNumberResidueToFree :
-    dualNumberResidue k →ₗ[DualNumber k] DualNumber k where
-  toFun x := inr (dualNumberResidueEquiv k x)
-  map_add' _ _ := by rw [map_add, inr_add]
-  map_smul' a x := by
-    rw [dualNumberResidueEquiv_smul]
-    ext <;> simp [-dualNumberResidueEquiv_apply]
-
-private theorem dualNumberResidueToFree_apply (x : dualNumberResidue k) :
-    dualNumberResidueToFree k x = inr (dualNumberResidueEquiv k x) :=
-  (rfl)
-
-private theorem dualNumberResidueToFree_injective :
-    Function.Injective (dualNumberResidueToFree k) :=
-  fun x y h ↦ (dualNumberResidueEquiv k).injective <| inr_injective <| by
-    rwa [dualNumberResidueToFree_apply, dualNumberResidueToFree_apply] at h
-
-private theorem exact_dualNumberResidueToFree_dualNumberProj :
-    Function.Exact (dualNumberResidueToFree k) (dualNumberProj k).hom := by
-  intro y
-  rw [dualNumberProj_apply]
-  refine ⟨fun hy ↦ ⟨(dualNumberResidueEquiv k).symm (snd y), ?_⟩, ?_⟩
-  · rw [dualNumberResidueToFree_apply, LinearEquiv.apply_symm_apply]
-    ext
-    · rw [fst_inr, hy]
-      -- as in `ker_dualNumberProj`, the two zeros agree after unfolding restriction of scalars
-      rfl
-    · rw [snd_inr]
-  · rintro ⟨x, rfl⟩
-    rw [dualNumberResidueToFree_apply, fst_inr]
-    -- as in `ker_dualNumberProj`, the two zeros agree after unfolding restriction of scalars
-    rfl
 
 /-- **`k[ε]` has two composition factors isomorphic to its residue field**:
 `[k[ε] : k[ε]/(ε)] = 2`, read off the short exact sequence `0 ⟶ S --ε--> A ⟶ S ⟶ 0`. -/

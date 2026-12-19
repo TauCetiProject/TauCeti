@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Base
 public import TauCeti.LinearAlgebra.RootSystem.CentralExtension
 public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.RootDatum
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # The based root data of the general spin and similitude groups
@@ -57,6 +58,15 @@ the dual of `TauCeti.Symplectic.diagonalRootBase`, those of `GSpin_{2n}` and `GS
 * `TauCeti.gspinOddRootDatum_toLinearMap_root_inr` and
   `TauCeti.gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coroot`: `ε₀∨` is central and `Υ` is
   orthogonal to the coroots, with their counterparts for `GSpin_{2n}`.
+* `TauCeti.gspinOddRootDatum_coreflection_fst` and `TauCeti.gspinEvenRootDatum_coreflection_fst`:
+  on the first factor, the coreflections of `GSpin` are those of `SO`.
+* `TauCeti.gspRootDatum_reflection_fst` and `TauCeti.gsoRootDatum_reflection_fst`: on the first
+  factor, the reflections of `GSp₂ₙ` and `GSO₂ₙ` are those of `Sp₂ₙ` and `SO_{2n}`, and the
+  reflections of `GSp₂ₙ` permute the roots as those of `Sp₂ₙ` do
+  (`TauCeti.gspRootDatum_reflectionPerm`, `TauCeti.gspRootDatum_reflectionPerm_eq_iff`).
+* `TauCeti.instIsReducedGspRootDatum`: the root datum of `GSp₂ₙ` is reduced.
+* `TauCeti.gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection` and its counterpart for
+  `GSpin_{2n}`: the coreflections preserve the pairing with `Υ`.
 
 ## References
 
@@ -95,13 +105,48 @@ theorem negCharacterSum_apply (x : ULift.{u} (Fin n) →₀ ℤ) :
 
 /-- The `ε₀`-coordinate of the roots of `GSp₂ₙ`, and the `ε₀∨`-coordinate of the coroots of
 `GSpin_{2n+1}`: minus half the coordinate sum of the corresponding root of `Sp₂ₙ`. -/
-@[simp]
 def multiplierCoordinate {n : ℕ} : GLSymplecticFin.RootSubgroupIndex n → ℤ
   | .positiveLong _ => -1
   | .negativeLong _ => 1
   | .difference _ _ _ => 0
   | .positiveSum _ _ _ => -1
   | .negativeSum _ _ _ => 1
+
+section MultiplierCoordinate
+
+variable {n}
+
+/-- The root `2ε_{i+1} - ε₀` of `GSp₂ₙ` has `ε₀`-coordinate `-1`. -/
+@[simp]
+theorem multiplierCoordinate_positiveLong (i : Fin n) :
+    multiplierCoordinate (.positiveLong i : GLSymplecticFin.RootSubgroupIndex n) = -1 :=
+  (rfl)
+
+/-- The root `ε₀ - 2ε_{i+1}` of `GSp₂ₙ` has `ε₀`-coordinate `1`. -/
+@[simp]
+theorem multiplierCoordinate_negativeLong (i : Fin n) :
+    multiplierCoordinate (.negativeLong i : GLSymplecticFin.RootSubgroupIndex n) = 1 :=
+  (rfl)
+
+/-- The root `ε_{i+1} - ε_{j+1}` of `GSp₂ₙ` has `ε₀`-coordinate `0`. -/
+@[simp]
+theorem multiplierCoordinate_difference {i j : Fin n} (hij : i ≠ j) :
+    multiplierCoordinate (.difference i j hij : GLSymplecticFin.RootSubgroupIndex n) = 0 :=
+  (rfl)
+
+/-- The root `ε_{i+1} + ε_{j+1} - ε₀` of `GSp₂ₙ` has `ε₀`-coordinate `-1`. -/
+@[simp]
+theorem multiplierCoordinate_positiveSum {i j : Fin n} (hij : i < j) :
+    multiplierCoordinate (.positiveSum i j hij : GLSymplecticFin.RootSubgroupIndex n) = -1 :=
+  (rfl)
+
+/-- The root `ε₀ - ε_{i+1} - ε_{j+1}` of `GSp₂ₙ` has `ε₀`-coordinate `1`. -/
+@[simp]
+theorem multiplierCoordinate_negativeSum {i j : Fin n} (hij : i < j) :
+    multiplierCoordinate (.negativeSum i j hij : GLSymplecticFin.RootSubgroupIndex n) = 1 :=
+  (rfl)
+
+end MultiplierCoordinate
 
 theorem two_mul_multiplierCoordinate (i : GLSymplecticFin.RootSubgroupIndex n) :
     2 * multiplierCoordinate i =
@@ -242,7 +287,14 @@ theorem gspRootDatum_root_positiveLong (i : Fin n) :
 theorem gspRootDatum_root_difference {i j : Fin n} (hij : i ≠ j) :
     (gspRootDatum.{u} n).root (.difference i j hij) =
       (Finsupp.single (ULift.up i) 1 - Finsupp.single (ULift.up j) 1, 0) := by
-  rw [gspRootDatum_root, Symplectic.diagonalRootDatum_root_difference, multiplierCoordinate]
+  rw [gspRootDatum_root, Symplectic.diagonalRootDatum_root_difference,
+    multiplierCoordinate_difference]
+
+/-- The long root `ε₀ - 2ε_{i+1}` of `GSp₂ₙ`. -/
+theorem gspRootDatum_root_negativeLong (i : Fin n) :
+    (gspRootDatum.{u} n).root (.negativeLong i) = (-Finsupp.single (ULift.up i) 2, 1) := by
+  rw [gspRootDatum_root, Symplectic.diagonalRootDatum_root_negativeLong,
+    multiplierCoordinate_negativeLong]
 
 /-- For `i < j`, the root `ε_{i+1} + ε_{j+1} - ε₀` of `GSp₂ₙ`. -/
 theorem gspRootDatum_root_positiveSum {i j : Fin n} (hij : i < j) :
@@ -273,6 +325,64 @@ theorem gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coroot
 theorem gspinOddRootDatum_toLinearMap_gspinOddUpsilon_inr :
     (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n) (0, 1) = 2 :=
   RootPairing.extendCoroot_toLinearMap_inr _ _ _ _ _
+
+/-- `Υ` pairs with a cocharacter `(y, m)` of `GSpin_{2n+1}` to `y₁ + ⋯ + yₙ + 2m`. -/
+theorem gspinOddRootDatum_toLinearMap_gspinOddUpsilon (x : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
+    (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n) x = ∑ a, x.1 a + 2 * x.2 := by
+  rw [gspinOddRootDatum_toLinearMap_apply, gspinOddUpsilon_fst, gspinOddUpsilon_snd,
+    SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
+  simp
+
+/-- On the first factor, the coreflections of `GSpin_{2n+1}` are those of `SO_{2n+1}`. -/
+@[simp]
+theorem gspinOddRootDatum_coreflection_fst (i : GLSymplecticFin.RootSubgroupIndex n)
+    (y : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
+    ((gspinOddRootDatum.{u} n).coreflection i y).1 =
+      (soOddRootDatum.{u} n).coreflection i y.1 := by
+  rw [gspinOddRootDatum, RootPairing.extendCoroot_coreflection_fst]
+
+/-- On the first factor, the reflections of `GSp₂ₙ` are those of `Sp₂ₙ`. -/
+@[simp]
+theorem gspRootDatum_reflection_fst (i : GLSymplecticFin.RootSubgroupIndex n)
+    (x : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
+    ((gspRootDatum.{u} n).reflection i x).1 =
+      (Symplectic.diagonalRootDatum.{u} n).reflection i x.1 := by
+  rw [← flip_gspinOddRootDatum, ← RootPairing.coreflection_eq_flip_reflection,
+    gspinOddRootDatum_coreflection_fst, RootPairing.coreflection_eq_flip_reflection,
+    flip_soOddRootDatum]
+
+/-- The reflections of `GSp₂ₙ` permute the roots as those of `Sp₂ₙ` do. -/
+@[simp]
+theorem gspRootDatum_reflectionPerm (i : GLSymplecticFin.RootSubgroupIndex n) :
+    (gspRootDatum.{u} n).reflectionPerm i =
+      (Symplectic.diagonalRootDatum.{u} n).reflectionPerm i := by
+  rw [gspRootDatum_eq_extendRoot, RootPairing.extendRoot_reflectionPerm]
+
+/-- The reflection of `GSp₂ₙ` in the root `p` sends the root `q` to the root `r` exactly when the
+reflection of `Sp₂ₙ` in `p` sends the root `q` of `Sp₂ₙ` to its root `r`. -/
+theorem gspRootDatum_reflectionPerm_eq_iff {p q r : GLSymplecticFin.RootSubgroupIndex n} :
+    (gspRootDatum.{u} n).reflectionPerm p q = r ↔
+      (Symplectic.diagonalRootDatum.{u} n).root r =
+        (Symplectic.diagonalRootDatum.{u} n).reflection p
+          ((Symplectic.diagonalRootDatum.{u} n).root q) := by
+  rw [gspRootDatum_reflectionPerm, Symplectic.diagonalRootDatum_reflectionPerm,
+    Symplectic.diagonalReflectionIndex_eq_iff]
+
+/-- **The root datum of `GSp₂ₙ` is reduced**, as the extension on the roots of the reduced root
+datum of `Sp₂ₙ`. -/
+instance instIsReducedGspRootDatum : (gspRootDatum.{u} n).IsReduced := by
+  rw [gspRootDatum_eq_extendRoot]
+  infer_instance
+
+/-- The coreflections of `GSpin_{2n+1}` preserve the pairing with `Υ`, which is orthogonal to the
+coroots. -/
+theorem gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection
+    (i : GLSymplecticFin.RootSubgroupIndex n) (y : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
+    (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n)
+        ((gspinOddRootDatum.{u} n).coreflection i y) =
+      (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n) y :=
+  RootPairing.toLinearMap_coreflection_of_mem_corootKer
+    (RootPairing.mem_corootKer.2 (gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coroot n)) i y
 
 /-- **The base of `GSpin_{2n+1}`**: simple roots `εᵢ - εᵢ₊₁` and `εₙ`, with simple coroots
 `εᵢ∨ - εᵢ₊₁∨` and `2εₙ∨ - ε₀∨`: the extension of the base `TauCeti.soOddBase` of `SO_{2n+1}`. -/
@@ -432,6 +542,38 @@ theorem gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_inr :
     (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n) (0, 1) = 2 :=
   RootPairing.extendCoroot_toLinearMap_inr _ _ _ _ _
 
+/-- `Υ` pairs with a cocharacter `(y, m)` of `GSpin_{2n}` to `y₁ + ⋯ + yₙ + 2m`. -/
+theorem gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon (x : (Fin n → ℤ) × ℤ) :
+    (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n) x = ∑ a, x.1 a + 2 * x.2 := by
+  rw [gspinEvenRootDatum_toLinearMap_apply, gspinEvenUpsilon_fst, gspinEvenUpsilon_snd,
+    one_dotProduct]
+
+/-- On the first factor, the coreflections of `GSpin_{2n}` are those of `SO_{2n}`. -/
+@[simp]
+theorem gspinEvenRootDatum_coreflection_fst (x : TypeDRoot n) (y : (Fin n → ℤ) × ℤ) :
+    ((gspinEvenRootDatum n).coreflection x y).1 =
+      (typeDClassicalRootDatum n).coreflection x y.1 := by
+  rw [gspinEvenRootDatum, RootPairing.extendCoroot_coreflection_fst]
+
+/-- On the first factor, the reflections of `GSO₂ₙ` are those of `SO_{2n}`. -/
+@[simp]
+theorem gsoRootDatum_reflection_fst (x : TypeDRoot n) (y : (Fin n → ℤ) × ℤ) :
+    ((gsoRootDatum n).reflection x y).1 =
+      (typeDClassicalRootDatum n).reflection x y.1 := by
+  rw [← flip_gspinEvenRootDatum, ← RootPairing.coreflection_eq_flip_reflection,
+    gspinEvenRootDatum_coreflection_fst, RootPairing.coreflection_eq_flip_reflection,
+    flip_typeDClassicalRootDatum]
+
+/-- The coreflections of `GSpin_{2n}` preserve the pairing with `Υ`, which is orthogonal to the
+coroots. -/
+theorem gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_coreflection (x : TypeDRoot n)
+    (y : (Fin n → ℤ) × ℤ) :
+    (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n)
+        ((gspinEvenRootDatum n).coreflection x y) =
+      (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n) y :=
+  RootPairing.toLinearMap_coreflection_of_mem_corootKer
+    (RootPairing.mem_corootKer.2 (gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_coroot n)) x y
+
 variable {n} (hn : 2 ≤ n)
 
 /-- **The base of `GSpin_{2n}`**, for `2 ≤ n`: simple roots `εᵢ - εᵢ₊₁` and `εₙ₋₁ + εₙ`, with
@@ -443,27 +585,28 @@ noncomputable def gspinEvenBase : (gspinEvenRootDatum n).Base :=
 noncomputable def gsoBase : (gsoRootDatum n).Base :=
   (typeDClassicalBase hn).extendRoot _ _ _
 
-/-- The simple roots of `GSpin_{2n}` are the Bourbaki simple roots of type `Dₙ`. -/
+/-- The simple roots of `GSpin_{2n}` are the simple roots of type `Dₙ`. -/
 theorem mem_gspinEvenBase_support {x : TypeDRoot n} :
     x ∈ (gspinEvenBase hn).support ↔ ∃ i, typeDClassicalSimpleIndex hn i = x := by
   rw [gspinEvenBase, RootPairing.Base.extendCoroot_support]
   exact mem_typeDClassicalBase_support hn
 
-/-- The simple roots of `GSO₂ₙ` are the Bourbaki simple roots of type `Dₙ`. -/
+/-- The simple roots of `GSO₂ₙ` are the simple roots of type `Dₙ`. -/
 theorem mem_gsoBase_support {x : TypeDRoot n} :
     x ∈ (gsoBase hn).support ↔ ∃ i, typeDClassicalSimpleIndex hn i = x := by
   rw [gsoBase, RootPairing.Base.extendRoot_support]
   exact mem_typeDClassicalBase_support hn
 
-/-- The coroot of the last simple root `εₙ₋₁ + εₙ` of `GSpin_{2n}` is `εₙ₋₁∨ + εₙ∨ - ε₀∨`. -/
-theorem gspinEvenRootDatum_coroot_typeDClassicalSimpleIndex_last :
-    (gspinEvenRootDatum n).coroot (typeDClassicalSimpleIndex hn ⟨n - 1, by omega⟩) =
+/-- The coroot of the fork simple root `εₙ₋₁ + εₙ` of `GSpin_{2n}`, at node `0` in the numbering
+of `CartanMatrix.D`, is `εₙ₋₁∨ + εₙ∨ - ε₀∨`. -/
+theorem gspinEvenRootDatum_coroot_typeDClassicalSimpleIndex_zero :
+    (gspinEvenRootDatum n).coroot (typeDClassicalSimpleIndex hn ⟨0, by omega⟩) =
       (Pi.single ⟨n - 2, by omega⟩ 1 + Pi.single ⟨n - 1, by omega⟩ 1, -1) := by
   rw [gspinEvenRootDatum_coroot, typeDClassicalSimpleIndex_val,
-    typeDSimpleRoot_of_not_add_one_lt hn (by simp; omega)]
+    typeDSimpleRoot_zero hn]
   congr 1
   rw [halfNegCoordinateSum, typeDClassicalSimpleIndex_val,
-    typeDSimpleRoot_of_not_add_one_lt hn (by simp; omega)]
+    typeDSimpleRoot_zero hn]
   simp [Finset.sum_add_distrib]
 
 end Even

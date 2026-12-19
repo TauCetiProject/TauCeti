@@ -156,15 +156,14 @@ def ofSection (hD : IsRealCauchyRiemannOperator F
   isHolomorphic := hσ.congr hD U.isOpen fun _ hx ↦ ite_eq_left hx
 
 omit [T2Space M] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
+  [VectorBundle ℂ F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
+
 @[simp]
 theorem ofSection_domain (hD : IsRealCauchyRiemannOperator F
     (SmoothAlmostComplexStructure.ofComplexManifold ℂ M) D)
     (U : TopologicalSpace.Opens M) (σ : Π x, V x)
     (hσ : IsNonvanishingHolomorphicOn F D σ U) : (ofSection hD U σ hσ).domain = U := (rfl)
 
-omit [T2Space M] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
 @[simp]
 theorem ofSection_apply (hD : IsRealCauchyRiemannOperator F
     (SmoothAlmostComplexStructure.ofComplexManifold ℂ M) D)

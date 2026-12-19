@@ -64,16 +64,16 @@ def corootCocharacter (i : Fin n) :
     (GeneralLinear.coordinateHopfAlgebra ℤ (dimension n) ⧸ (definingIdeal n hn).toIdeal)
       →ₐc[ℤ] LaurentPolynomial ℤ :=
   (weightTorusIntegralCoordinateMap n hn).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin n →₀ ℤ) i).toMultiplicative
 
 /-- The coroot cocharacter is induced by the coordinate evaluation character of the lattice. -/
 theorem corootCocharacter_def (i : Fin n) :
     corootCocharacter n hn i =
       (weightTorusIntegralCoordinateMap n hn).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin n →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
-/-- These cocharacters are the Bourbaki-numbered simple coroots of the named simply connected
+/-- These cocharacters are the numbered simple coroots of the named simply connected
 type-D root datum, rather than the coroots of an adjoint or half-spin form. -/
 theorem corootCocharacter_eq_cocharacter_coroot_simpleIndex (i : Fin n) :
     corootCocharacter n hn i =

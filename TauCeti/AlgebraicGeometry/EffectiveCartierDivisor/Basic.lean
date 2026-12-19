@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.NonZeroDivisors
 import TauCeti.Algebra.Regular.SMul
 
@@ -45,13 +47,18 @@ nonzerodivisor on every affine open is a global equation of an effective Cartier
 nonzerodivisor along a flat morphism to an affine scheme
 (`Scheme.Hom.isEffectiveCartier_ofIdealTop_span_appTop`).
 
-The empty closed subscheme is an effective Cartier divisor, with equation `1`. Equations
-need not generate proper ideals; a zero equation is permitted only on the empty scheme.
+The empty closed subscheme is an effective Cartier divisor, with equation `1`, and so is the
+pullback of an ideal sheaf along any morphism whose image avoids its support
+(`isEffectiveCartier_comap_of_range_subset`). Equations need not generate proper ideals; a zero
+equation is permitted only on the empty scheme.
 Pullback along an arbitrary morphism `f : X ⟶ Y` from an integral scheme also preserves effective
 Cartier divisors, provided the generic point of `X` does not map into the divisor
 (`IsEffectiveCartier.comap_of_isIntegral`): the pulled-back local equation is then a nonzero
-element of a domain. In particular an effective Cartier divisor not containing a point `η` meets
-the closure of `η`, with its reduced induced structure, properly
+element of a domain. This holds along every dominant morphism of integral schemes
+(`IsEffectiveCartier.comap_of_isDominant`), because the generic point is not on a
+divisor (`IsEffectiveCartier.genericPoint_notMem_support`). In particular an effective Cartier
+divisor not containing a point `η` meets the closure of `η`, with its reduced induced structure,
+properly
 (`IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton`).
 
 Sums, nonnegative multiples, and finite sums are effective Cartier, and conversely any factor of an
@@ -104,6 +111,19 @@ theorem IsEffectiveCartier.exists_eq_span_singleton_le {I : X.IdealSheafData}
     U.property.isSMulRegular_map hVU' ha, ?_⟩
   exact I.ideal_eq_span_singleton_of_le hVU' hUa
 
+/-- Any principal generator of an effective Cartier ideal on an affine open is regular. -/
+theorem IsEffectiveCartier.isSMulRegular_of_ideal_eq_span_singleton
+    {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) {U : X.affineOpens} {a : Γ(X, U)}
+    (ha : I.ideal U = Ideal.span {a}) : IsSMulRegular Γ(X, U) a := by
+  intro b c hbc
+  refine X.IsSheaf.section_ext fun x hx ↦ ?_
+  obtain ⟨V, hVU, hxV, t, ht, hVt⟩ := hI.exists_eq_span_singleton_le U.val hx
+  let φ := X.presheaf.map (homOfLE hVU).op
+  have hs := I.ideal_eq_span_singleton_of_le hVU ha
+  have hz : IsSMulRegular Γ(X, V) (φ a) := ht.of_span_singleton_le (hVt.symm.trans hs).le
+  refine ⟨V.val, hVU, hxV, hz ?_⟩
+  simpa only [smul_eq_mul, map_mul] using congrArg φ hbc
+
 /-- An effective Cartier ideal is locally principal, without retaining its regularity data. -/
 theorem IsEffectiveCartier.locallyPrincipal {I : X.IdealSheafData}
     (hI : I.IsEffectiveCartier) :
@@ -133,6 +153,13 @@ theorem isEffectiveCartier_top (X : Scheme.{u}) :
   obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
   exact ⟨⟨U, hU⟩, hxU, 1, IsSMulRegular.one Γ(X, U), by simp⟩
+
+/-- If the image of a morphism `f` avoids the support of an ideal sheaf `I`, then the inverse image
+of `I` along `f` is an effective Cartier divisor: it is the unit ideal. -/
+theorem isEffectiveCartier_comap_of_range_subset {I : Y.IdealSheafData} (f : X ⟶ Y)
+    (hI : Set.range f ⊆ (I.support.compl : Set Y)) : (I.comap f).IsEffectiveCartier := by
+  rw [(comap_eq_top_iff _ _).mpr (eq_top_iff.mpr fun x _ ↦ hI ⟨x, rfl⟩)]
+  exact isEffectiveCartier_top X
 
 /-- A global function whose restriction to every affine open is a nonzerodivisor cuts out an
 effective Cartier divisor, with global equation `a`. The equation may be a unit, in which case
@@ -297,6 +324,29 @@ theorem IsEffectiveCartier.comap_of_isIntegral {I : Y.IdealSheafData} (hI : I.Is
     simp
   rwa [support_comap, ← SetLike.mem_coe, Closeds.coe_preimage] at h
 
+/-- **The generic point is not on a divisor.** On an integral scheme, the support of an effective
+Cartier divisor does not contain the generic point: a local equation is a nonzero function, so it
+does not vanish on a dense open set. -/
+theorem IsEffectiveCartier.genericPoint_notMem_support [IsIntegral X] {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) : genericPoint X ∉ I.support := by
+  obtain ⟨U, hξU, a, ha, hUa⟩ := (isEffectiveCartier_iff I).mp hI (genericPoint X)
+  have : Nonempty U.val := ⟨⟨_, hξU⟩⟩
+  have ha₀ : a ≠ 0 := fun h ↦ one_ne_zero (ha (show a • (1 : Γ(X, U)) = a • 0 by simp [h]))
+  rw [← mem_supportSet_iff_mem_support, mem_supportSet_iff_of_mem hξU, hUa,
+    Scheme.mem_zeroLocus_iff]
+  intro h
+  obtain ⟨y, hy⟩ := (Opens.ne_bot_iff_nonempty _).mp
+    fun h' : X.basicOpen a = ⊥ ↦ ha₀ ((basicOpen_eq_bot_iff a).mp h')
+  exact h a (Ideal.mem_span_singleton_self a) <|
+    ((genericPoint_spec X).mem_open_set_iff (X.basicOpen a).isOpen).mpr ⟨y, trivial, hy⟩
+
+/-- **Pullback along a dominant morphism.** The inverse image of an effective Cartier divisor
+along a dominant morphism of integral schemes is an effective Cartier divisor. -/
+theorem IsEffectiveCartier.comap_of_isDominant [IsIntegral X] [IsIntegral Y]
+    {I : Y.IdealSheafData} (hI : I.IsEffectiveCartier) (f : X ⟶ Y) [IsDominant f] :
+    (I.comap f).IsEffectiveCartier :=
+  hI.comap_of_isIntegral f (f.genericPoint_eq_of_isDominant ▸ hI.genericPoint_notMem_support)
+
 /-- **Meeting the closure of a point properly.** An effective Cartier divisor `I` whose support does
 not contain a point `η` pulls back to an effective Cartier divisor on the closure of `η`, with its
 reduced induced closed subscheme structure. -/
@@ -311,6 +361,14 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ofIdealTop_span_a
     (f : X ⟶ Y) [Flat f] {b : Γ(Y, ⊤)} (hb : IsSMulRegular Γ(Y, ⊤) b) :
     (ofIdealTop (Ideal.span {f.appTop b})).IsEffectiveCartier :=
   isEffectiveCartier_ofIdealTop_span_singleton _ (f.isSMulRegular_map_appTop hb)
+
+/-- On `Spec R`, a nonzerodivisor `a : R` defines a principal effective Cartier divisor. -/
+theorem isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv {R : Type u} [CommRing R] {a : R}
+    (ha : IsSMulRegular R a) :
+    (ofIdealTop (Ideal.span {(Scheme.ΓSpecIso (.of R)).inv a})).IsEffectiveCartier := by
+  have h := Scheme.Hom.isEffectiveCartier_ofIdealTop_span_appTop (𝟙 (Spec (.of R)))
+    (Scheme.isSMulRegular_ΓSpecIso_inv ha)
+  rwa [Scheme.Hom.id_appTop] at h
 
 /-- **Effective Cartier divisors are cancellative**: if `D + E = D + E'` for an effective Cartier
 divisor `D`, with sums represented by products of ideal sheaves, then `E = E'`. The ideal
@@ -383,7 +441,7 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme.{u}}
 

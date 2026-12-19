@@ -16,11 +16,11 @@ import TauCeti.Algebra.GroupWithZero.Range
 
 Mathlib's `Valuation.IsEquiv.orderMonoidIso` transports value groups along an equivalence
 of valuations. This file records its functoriality, using the corresponding results for
-`Valuation.IsEquiv.orderMonoidIso₀` on value groups with zero adjoined, and its rigidity for
-cyclic value groups: two equivalent valuations into a linearly ordered commutative group with
-zero whose value groups are the same cyclic subgroup of the units of the target are equal. That
-the value groups are isomorphic as ordered groups is not enough: equivalence always provides such
-an isomorphism.
+`Valuation.IsEquiv.orderMonoidIso₀` on value groups with zero adjoined, its compatibility with
+restricting a valuation along a ring homomorphism, and its rigidity for cyclic value groups: two
+equivalent valuations into a linearly ordered commutative group with zero whose value groups are
+the same cyclic subgroup of the units of the target are equal. That the value groups are
+isomorphic as ordered groups is not enough: equivalence always provides such an isomorphism.
 
 ## Main results
 
@@ -28,6 +28,11 @@ an isomorphism.
   `Valuation.IsEquiv.orderMonoidIso_self` and
   `Valuation.IsEquiv.orderMonoidIso_trans_eq` : the transport respects inverses, identities
   and composition.
+* `Valuation.valueMonoid_comap_le`, `Valuation.valueGroup_comap_le`,
+  `Valuation.valueGroup_comap_eq_of_surjective`, `Valuation.val_valueGroup_mk_comap`, and
+  `Valuation.IsEquiv.map_orderMonoidIso_subgroupOf_valueGroup_comap` : restriction of value
+  monoids and value groups along ring homomorphisms, and transport of restricted value subgroups
+  under valuation equivalence.
 * `Valuation.eq_of_isEquiv_of_valueGroup_eq`: two equivalent valuations into a linearly ordered
   commutative group with zero `Γ₀` whose value groups are equal and cyclic, as subgroups of `Γ₀ˣ`,
   are equal.
@@ -39,6 +44,36 @@ public section
 namespace Valuation
 
 open MonoidWithZeroHom LinearOrderedCommGroup
+
+section MonoidWithZero
+
+variable {R S Γ : Type*} [LinearOrderedCommMonoidWithZero Γ]
+
+/-- Restricting a valuation along a ring homomorphism shrinks its value monoid. -/
+theorem valueMonoid_comap_le [Ring R] [Ring S] (w : Valuation S Γ) (f : R →+* S) :
+    (w.comap f).valueMonoid ≤ w.valueMonoid := by
+  intro γ hγ
+  simp only [mem_valueMonoid_iff, Set.mem_preimage, Set.mem_range,
+    _root_.Valuation.coe_toMonoidWithZeroHom] at hγ ⊢
+  obtain ⟨r, hr⟩ := hγ
+  exact ⟨f r, by simpa only [comap_apply] using hr⟩
+
+/-- Restricting a valuation along a ring homomorphism shrinks its value group. -/
+theorem valueGroup_comap_le [Ring R] [Ring S] (w : Valuation S Γ) (f : R →+* S) :
+    (w.comap f).valueGroup ≤ w.valueGroup :=
+  Subgroup.closure_mono (w.valueMonoid_comap_le f)
+
+/-- Restricting a valuation along a surjective ring homomorphism preserves its value group. -/
+theorem valueGroup_comap_eq_of_surjective [Ring R] [Ring S] (w : Valuation S Γ) {f : R →+* S}
+    (hf : Function.Surjective f) : (w.comap f).valueGroup = w.valueGroup := by
+  refine le_antisymm (w.valueGroup_comap_le f) (Subgroup.closure_mono fun γ hγ ↦ ?_)
+  simp only [SetLike.mem_coe, mem_valueMonoid_iff, Set.mem_preimage, Set.mem_range,
+    _root_.Valuation.coe_toMonoidWithZeroHom] at hγ ⊢
+  obtain ⟨s, hs⟩ := hγ
+  obtain ⟨r, rfl⟩ := hf s
+  exact ⟨r, by simpa only [comap_apply] using hs⟩
+
+end MonoidWithZero
 
 variable {A : Type*} [Ring A] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
   {Γ₀' : Type*} [LinearOrderedCommGroupWithZero Γ₀']
@@ -71,6 +106,53 @@ theorem IsEquiv.orderMonoidIso_trans_eq {Γ₀'' : Type*}
   apply WithZero.coe_injective
   simpa only [OrderMonoidIso.trans_apply, Valuation.IsEquiv.orderMonoidIso₀_coe] using
     congrArg (fun e : v.ValueGroup₀ ≃*o u.ValueGroup₀ ↦ e γ) (h.orderMonoidIso₀_trans h')
+
+/-- An element `valueGroup.mk (w.comap f) r s` of `(w.comap f).valueGroup` has the same
+underlying unit as `valueGroup.mk w (f r) (f s)` in `w.valueGroup`. -/
+theorem val_valueGroup_mk_comap {R L Γ₁ : Type*} [Ring R] [Ring L]
+    [LinearOrderedCommGroupWithZero Γ₁] (w : Valuation L Γ₁) (f : R →+* L)
+    {r s : R} (hr : (w.comap f : R →*₀ Γ₁) r ≠ 0) (hs : (w.comap f : R →*₀ Γ₁) s ≠ 0) :
+    (valueGroup.mk (w.comap f : R →*₀ Γ₁) r s hr hs : Γ₁ˣ) =
+      (valueGroup.mk (w : L →*₀ Γ₁) (f r) (f s)
+        (by simpa only [coe_toMonoidWithZeroHom, comap_apply] using hr)
+        (by simpa only [coe_toMonoidWithZeroHom, comap_apply] using hs) : Γ₁ˣ) :=
+  Units.ext <| by simp only [valueGroup.mk_eq_div, coe_toMonoidWithZeroHom, comap_apply]
+
+private theorem map_orderMonoidIso_subgroupOf_valueGroup_comap_le {R L Γ₁ Γ₂ : Type*}
+    [Ring R] [Ring L] [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₂]
+    {w₁ : Valuation L Γ₁} {w₂ : Valuation L Γ₂} (h : w₁.IsEquiv w₂) (f : R →+* L) :
+    Subgroup.map (h.orderMonoidIso.toMulEquiv : w₁.valueGroup →* w₂.valueGroup)
+        (((w₁.comap f).valueGroup).subgroupOf w₁.valueGroup) ≤
+      ((w₂.comap f).valueGroup).subgroupOf w₂.valueGroup := by
+  rintro _ ⟨γ, hγ, rfl⟩
+  rw [SetLike.mem_coe, Subgroup.mem_subgroupOf] at hγ
+  obtain ⟨r, s, hr, hs, hmk⟩ := (mem_valueGroup_iff_exists_mk_of_comm (w₁.comap f : R →*₀ Γ₁)).mp hγ
+  have hrL : w₁ (f r) ≠ 0 := by simpa only [coe_toMonoidWithZeroHom, comap_apply] using hr
+  have hsL : w₁ (f s) ≠ 0 := by simpa only [coe_toMonoidWithZeroHom, comap_apply] using hs
+  have hγ' : γ = valueGroup.mk (w₁ : L →*₀ Γ₁) (f r) (f s) hrL hsL :=
+    Subtype.ext (hmk.trans (val_valueGroup_mk_comap w₁ f hr hs))
+  have hmap : (h.orderMonoidIso.toMulEquiv : w₁.valueGroup →* w₂.valueGroup) γ =
+      valueGroup.mk (w₂ : L →*₀ Γ₂) (f r) (f s) (h.eq_zero.ne.mp hrL) (h.eq_zero.ne.mp hsL) :=
+    hγ' ▸ h.orderMonoidIso_spec hrL hsL
+  rw [Subgroup.mem_subgroupOf, hmap]
+  have hr₂ : (w₂.comap f : R →*₀ Γ₂) r ≠ 0 := by
+    simpa only [coe_toMonoidWithZeroHom, comap_apply] using h.eq_zero.ne.mp hrL
+  have hs₂ : (w₂.comap f : R →*₀ Γ₂) s ≠ 0 := by
+    simpa only [coe_toMonoidWithZeroHom, comap_apply] using h.eq_zero.ne.mp hsL
+  exact (mem_valueGroup_iff_exists_mk_of_comm (w₂.comap f : R →*₀ Γ₂)).mpr
+    ⟨r, s, hr₂, hs₂, (val_valueGroup_mk_comap w₂ f hr₂ hs₂).symm⟩
+
+/-- The value-group isomorphism induced by an equivalence of valuations carries the restricted
+value subgroup of a ring homomorphism to the corresponding restricted value subgroup. -/
+theorem IsEquiv.map_orderMonoidIso_subgroupOf_valueGroup_comap {R L Γ₁ Γ₂ : Type*}
+    [Ring R] [Ring L] [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₂]
+    {w₁ : Valuation L Γ₁} {w₂ : Valuation L Γ₂} (h : w₁.IsEquiv w₂) (f : R →+* L) :
+    Subgroup.map (h.orderMonoidIso.toMulEquiv : w₁.valueGroup →* w₂.valueGroup)
+        (((w₁.comap f).valueGroup).subgroupOf w₁.valueGroup) =
+      ((w₂.comap f).valueGroup).subgroupOf w₂.valueGroup := by
+  refine le_antisymm (map_orderMonoidIso_subgroupOf_valueGroup_comap_le h f) fun γ hγ ↦ ?_
+  exact ⟨_, map_orderMonoidIso_subgroupOf_valueGroup_comap_le h.symm f ⟨γ, hγ, rfl⟩,
+    h.orderMonoidIso.apply_symm_apply γ⟩
 
 /-- **Equivalent valuations with equal cyclic value groups are equal**, for valuations into a
 linearly ordered commutative group with zero `Γ₀`. The value groups must be equal as subgroups of

@@ -445,8 +445,9 @@ private theorem tendsto_integral_abelPlanaUpper_sub_zero {f : ℂ → ℂ} {S : 
     (ContinuousOn.div
       (hcont.comp (continuous_const.add hγ).continuousOn fun t ht => (hsegε t ht).2.2)
       (by fun_prop) fun t ht => sub_ne_zero.mpr
-        (Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_norm_lt_one k
-          (hε.trans_le (hsegε t ht).1) ((hsegε t ht).2.1.trans_lt (by linarith))))
+        (Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one k
+          (norm_pos_iff.mp (hε.trans_le (hsegε t ht).1))
+          ((Complex.abs_re_le_norm _).trans_lt ((hsegε t ht).2.1.trans_lt (by linarith)))))
       |>.intervalIntegrable_of_Icc hab
   have hint2 : IntervalIntegrable (fun t : ℝ => f k / (-2 * π * I * γ ε t))
       volume (a₀ ε) (b₀ ε) :=

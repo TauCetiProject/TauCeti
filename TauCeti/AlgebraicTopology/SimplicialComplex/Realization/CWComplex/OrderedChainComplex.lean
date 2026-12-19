@@ -38,8 +38,7 @@ homology of `|K|` (`TauCeti.orderedSimplicialHomologyIsoSingularHomology`).
 * `TauCeti.orderedSimplicialHomologyIsoSingularHomology`: ordered simplicial homology is
   singular homology of the realization, characterized by
   `TauCeti.orderedSimplicialHomologyIsoSingularHomology_hom`. It is natural in simplicial maps
-  (`PreAbstractSimplicialComplex.SimplicialMap.`
-  `orderedSimplicialHomologyIsoSingularHomology_hom_naturality`, in
+  (`TauCeti.OrderedSimplicialComplexCat.homologyIsoSingularHomology`, in
   `TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Naturality`).
 
 ## References
@@ -155,7 +154,7 @@ def cellularChainComplexRealizationIso :
       refine ModuleCat.hom_ext ((cellularChainBasis _ R (n + 1)).ext fun i ↦ ?_)
       obtain ⟨c, rfl⟩ := (realizationCellEquiv K (n + 1)).symm.surjective i
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [cellularChainRealizationLinearEquiv_cellularChainBasis,
         OrderedSimplicialChain.boundary_single, cellularDifferential_realization_cellularChainBasis,
         map_sum]
@@ -205,7 +204,7 @@ theorem boundary_cellularChainRealizationLinearEquiv (n : ℕ)
   rw [cancel_epi, ← Category.assoc, ← Category.assoc, cancel_mono] at h
   have hx := congrArg (fun φ ↦ φ.hom x) h
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe] at hx
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap] at hx
   exact hx
 
 /-- **Simplicial homology is singular homology.** The homology of the ordered simplicial chain

@@ -22,10 +22,14 @@ satisfies `[r] ∘ V_n = V_n ∘ [r^n]` and `f_n ∘ [r] = [r^n] ∘ f_n`.
 * `FormalGroup.homothetyCurve`: Cartier's homothety operator `[r] : γ(T) ↦ γ(r T)` on `F.Curve`.
 * `FormalGroup.homothetyCurve_homothetyCurve`, `FormalGroup.map_homothetyCurve`,
   `TauCeti.FormalGroupHom.mapCurve_homothetyCurve`: multiplicativity and naturality of `[r]`.
-* `FormalGroup.monomialCurve_eq_verschiebungCurve_homothetyCurve`: expression of a monomial
-  curve using Verschiebung and homothety.
+* `FormalGroup.monomialCurve_eq_verschiebungCurve_homothetyCurve`,
+  `FormalGroup.homothetyCurve_monomialCurve`: a monomial curve is a Verschiebung of a homothety of
+  the tautological curve, and homotheties act on monomial curves through their coefficients.
 * `FormalGroup.homothetyCurve_verschiebungCurve`, `FormalGroup.frobeniusCurve_homothetyCurve`:
   Cartier's commutation relations `[r] ∘ V_n = V_n ∘ [r^n]` and `f_n ∘ [r] = [r^n] ∘ f_n`.
+* `FormalGroup.coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum` and
+  `FormalGroup.coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum`: substituting monomials
+  `c X ^ d` into curves known through finite formal-group expansions `∑^F s_i X ^ (e_i)`.
 
 ## References
 
@@ -68,6 +72,13 @@ theorem monomialCurve_eq_verschiebungCurve_homothetyCurve (F : FormalGroup R)
       F.verschiebungCurve n hn (F.homothetyCurve c F.tautologicalCurve) := by
   apply Curve.ext
   simp [PowerSeries.rescale_X, PowerSeries.expand_C, PowerSeries.smul_eq_C_mul]
+
+/-- Homothety by `r` sends a monomial curve `c Tⁿ` to `(c rⁿ) Tⁿ`. -/
+@[simp]
+theorem homothetyCurve_monomialCurve (F : FormalGroup R) (r : R) (n : ℕ) (hn : n ≠ 0) (c : R) :
+    F.homothetyCurve r (F.monomialCurve n hn c) = F.monomialCurve n hn (c * r ^ n) :=
+  Curve.ext <| PowerSeries.ext fun k ↦ by
+    by_cases hk : k = n <;> simp [PowerSeries.coeff_rescale, PowerSeries.coeff_X_pow, hk, mul_comm]
 
 /-- Homothety by `1` is the identity on curves. -/
 @[simp]
@@ -149,5 +160,51 @@ theorem frobeniusCurve_homothetyCurve (F : FormalGroup R) [F.IsComm] (r : R) {n 
   have hπX : πP Polynomial.X = r := Polynomial.eval₂_X _ _
   simpa only [F₁.map_frobeniusCurve, F₁.map_homothetyCurve, map_pow, hπX] using
     congrArg (Curve.map πP) h₁
+
+
+/-! ### Substituting monomials into finite expansions -/
+
+section Substitution
+
+variable {F : FormalGroup R} [F.IsComm]
+
+/-- Substituting `c X ^ d` into a curve which agrees below degree `N` with
+`∑^F_{i ∈ I} s_i X ^ (e_i)` gives a curve which agrees below degree `N * d` with
+`∑^F_{i ∈ I} s_i c ^ (e_i) X ^ (e_i * d)`. -/
+theorem coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum {ι : Type*} (I : Finset ι)
+    (e : ι → ℕ) (he : ∀ i, e i ≠ 0) (s : ι → R) {γ : F.Curve} {N : ℕ}
+    (hγ : ∀ k < N, PowerSeries.coeff k γ.toPowerSeries = PowerSeries.coeff k
+      (∑ i ∈ I, F.monomialCurve (e i) (he i) (s i)).toPowerSeries)
+    (c : R) {d : ℕ} (hd : d ≠ 0) {k : ℕ} (hk : k < N * d) :
+    PowerSeries.coeff k (F.verschiebungCurve d hd (F.homothetyCurve c γ)).toPowerSeries =
+      PowerSeries.coeff k (∑ i ∈ I, F.monomialCurve (e i * d) (mul_ne_zero (he i) hd)
+        (s i * c ^ e i)).toPowerSeries := by
+  have hsum : ∑ i ∈ I, F.monomialCurve (e i * d) (mul_ne_zero (he i) hd) (s i * c ^ e i) =
+      F.verschiebungCurve d hd (F.homothetyCurve c
+        (∑ i ∈ I, F.monomialCurve (e i) (he i) (s i))) := by
+    simp only [map_sum, homothetyCurve_monomialCurve, verschiebungCurve_monomialCurve]
+  have hkd : k / d < N := Nat.div_lt_of_lt_mul (by rwa [mul_comm])
+  rw [hsum]
+  refine F.coeff_verschiebungCurve_congr _ _ fun i hi ↦ ?_
+  simp only [toPowerSeries_homothetyCurve, PowerSeries.coeff_rescale, hγ i (hi.trans_lt hkd)]
+
+/-- If each curve `δ_j` agrees below degree `N_j` with `∑^F_{i ∈ I_j} s_(j, i) X ^ (e_i)`, then
+`∑^F_{j ∈ J} δ_j(c_j X ^ (d_j))` agrees in every degree `k < N_j * d_j` (for all `j ∈ J`) with
+`∑^F_{j ∈ J} ∑^F_{i ∈ I_j} s_(j, i) c_j ^ (e_i) X ^ (e_i * d_j)`. -/
+theorem coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum {ι κ : Type*} (J : Finset κ)
+    (I : κ → Finset ι) (e : ι → ℕ) (he : ∀ i, e i ≠ 0) (d : κ → ℕ) (hd : ∀ j, d j ≠ 0)
+    (δ : κ → F.Curve) (s : κ → ι → R) (N : κ → ℕ)
+    (hδ : ∀ j ∈ J, ∀ k < N j, PowerSeries.coeff k (δ j).toPowerSeries = PowerSeries.coeff k
+      (∑ i ∈ I j, F.monomialCurve (e i) (he i) (s j i)).toPowerSeries)
+    (c : κ → R) {k : ℕ} (hk : ∀ j ∈ J, k < N j * d j) :
+    PowerSeries.coeff k (∑ j ∈ J, F.verschiebungCurve (d j) (hd j)
+        (F.homothetyCurve (c j) (δ j))).toPowerSeries =
+      PowerSeries.coeff k (∑ j ∈ J, ∑ i ∈ I j, F.monomialCurve (e i * d j)
+        (mul_ne_zero (he i) (hd j)) (s j i * c j ^ e i)).toPowerSeries :=
+  Curve.coeff_sum_congr _ fun j hj _ hi ↦
+    coeff_verschiebungCurve_homothetyCurve_eq_coeff_sum (I j) e he (s j) (hδ j hj) (c j) (hd j)
+      (hi.trans_lt (hk j hj))
+
+end Substitution
 
 end FormalGroup

@@ -161,7 +161,7 @@ theorem isHomogeneous_cohomologyEquiv (h : 𝒜.IsMinimal) :
       𝒜.cohomologyGrading.piece 0 := by
   rw [LinearMap.isHomogeneous_def]
   intro p x hx
-  rw [add_zero, LinearEquiv.coe_coe, cohomologyEquiv_apply]
+  rw [add_zero, LinearEquiv.coe_toLinearMap, cohomologyEquiv_apply]
   exact 𝒜.cohomologyClass_mem_cohomologyGrading_piece _ hx
 
 end IsMinimal

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.SpinCarrier.Generated.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Arbitrary scalar extension of the generated type-D spin subgroup
@@ -69,7 +70,7 @@ private theorem baseChange_generatedDefiningIdeal_le_ker :
     (HopfIdeal.mem_map_of_mem
       (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K (dimension n)).hom.hom hx)
   have hker : (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K (dimension n)).hom.hom x ∈
-      RingHom.ker (generatedCoordinateMap n hn K).hom := by
+      RingHom.ker (RingHomClass.toRingHom (generatedCoordinateMap n hn K).hom) := by
     rwa [generatedCoordinateMap_ker]
   rw [RingHom.mem_ker]
   simpa [_root_.CommHopfAlgCat.hom_comp] using RingHom.mem_ker.mp hker

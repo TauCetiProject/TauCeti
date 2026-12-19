@@ -217,11 +217,10 @@ central, hence fixed by conjugation. -/
 private lemma neg_one_mem_inf_comap_conjAct {Γ Γ' : Subgroup SL(2, ℤ)} (a : GL (Fin 2) ℝ)
     (h : (-1 : SL(2, ℤ)) ∈ Γ) (h' : (-1 : SL(2, ℤ)) ∈ Γ') :
     (-1 : SL(2, ℤ)) ∈ Γ ⊓ (ConjAct.toConjAct a • Γ'.map (mapGL ℝ)).comap (mapGL ℝ) := by
-  have hc : (-1 : GL (Fin 2) ℝ) ∈ Subgroup.center (GL (Fin 2) ℝ) :=
-    Subgroup.mem_center_iff.mpr fun g ↦ by rw [mul_neg_one, neg_one_mul]
   refine Subgroup.mem_inf.mpr ⟨h, ?_⟩
-  rw [Subgroup.mem_comap, mapGL_neg_one]
-  exact Subgroup.mem_conjAct_smul_of_mem_center hc _ ⟨-1, h', mapGL_neg_one⟩
+  rw [Subgroup.mem_comap, mapGL_neg_one,
+    Subgroup.mem_conjAct_smul_iff_of_commute (Commute.neg_one_right a)]
+  exact ⟨-1, h', mapGL_neg_one⟩
 
 /-- `α` conjugates the intermediate level `Γ₁ ∩ α Γ₂ α⁻¹` onto `α⁻¹ Γ₁ α ∩ Γ₂`, because
 `α⁻¹ (α^ι)⁻¹` is a scalar. -/

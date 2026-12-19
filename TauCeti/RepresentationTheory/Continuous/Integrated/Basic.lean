@@ -51,6 +51,8 @@ theorem (Folland, Chapter 4).
 
 ## Main statements
 
+* `ContRepresentation.integral_comp_comm`: an action operator `π g` of a group representation
+  commutes with every Bochner integral.
 * `ContRepresentation.integratedOperatorL1_apply`, `ContRepresentation.integratedOperatorL1_toL1`:
   the pointwise formula `π(f) v = ∫ g, f g • π g v ∂μ`.
 * `ContRepresentation.norm_integratedOperatorL1_le`: `‖π(f)‖ ≤ C * ‖f‖₁` when `‖π g‖ ≤ C`.
@@ -104,6 +106,19 @@ open scoped InnerProductSpace Topology
 
 namespace TauCeti
 
+section Action
+
+variable {𝕜 G E X : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedSpace ℝ E] [MeasurableSpace X]
+
+/-- Every action operator of a group representation commutes with the Bochner integral. No
+integrability is needed, because `π g` is invertible with inverse `π g⁻¹`. -/
+theorem _root_.ContRepresentation.integral_comp_comm (π : ContRepresentation 𝕜 G E) (g : G)
+    {μ : Measure X} (φ : X → E) : ∫ x, π g (φ x) ∂μ = π g (∫ x, φ x ∂μ) :=
+  (ContinuousLinearEquiv.unitsEquiv 𝕜 E (π.toMonoidHom.toHomUnits g)).integral_comp_comm φ
+
+end Action
+
 section Normed
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddMonoid G] [TopologicalSpace G]
@@ -116,7 +131,7 @@ omit [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] in
 private theorem integrable_smul_apply (hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v)
     {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C) {f : G → 𝕜} (hf : Integrable f μ) (v : E) :
     Integrable (fun g ↦ f g • π (.ofAdd g) v) μ :=
-  hf.smul_bdd_of_continuous (C * ‖v‖) (hcont v) fun _ ↦ (π _).le_of_opNorm_le (hC _) v
+  hf.smul_bdd_of_continuous (C * ‖v‖) (hcont v) (.of_forall fun _ ↦ (π _).le_of_opNorm_le (hC _) v)
 
 omit [TopologicalSpace G] [R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]
   [SMulCommClass ℝ 𝕜 E] in

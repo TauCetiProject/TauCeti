@@ -7,7 +7,7 @@ module
 
 -- `Matrix.transvection` and its product law are the subject of this file.
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
--- `TauCeti.diagGL` occurs in the conjugation statement below.
+-- `Matrix.GeneralLinearGroup.diagonal` occurs in the conjugation statement below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.permutationGL` occurs in the permutation-conjugation statement below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
@@ -16,8 +16,9 @@ public import Mathlib.GroupTheory.NoncommCoprod
 -- `Matrix.GeneralLinearGroup.transvection` occurs in the bridge statement below.
 public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 -- Non-public: the diagonal-matrix-unit product law is used only in a proof below.
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
 # Transvections in the general linear group
@@ -84,7 +85,10 @@ the elementary matrices against the diagonal torus.
   transvection at the relabelled pair of indices.
 * `TauCeti.det_transvectionUnit` and `TauCeti.transvectionUnit_injective`: a transvection has
   determinant `1`, and distinct parameters give distinct transvections.
+* `TauCeti.transvectionUnit_pow`: the `m`-th power of `xᵢⱼ(c)` is `xᵢⱼ(mc)`.
 * `TauCeti.diagGL_mul_transvectionUnit_mul_inv`: conjugation by an invertible diagonal matrix.
+* `TauCeti.transvectionUnit_mul_diagGL`: moving a transvection past an invertible diagonal
+  matrix.
 * `TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL`: conjugation by a
   permutation matrix relabels the two indices.
 * `TauCeti.map_transvectionUnit` and `TauCeti.map_transvectionWeylElement`: transvections and their
@@ -131,25 +135,6 @@ universe u v
 
 variable {n : Type*} [DecidableEq n] {A : Type u} {i j k l : n}
 
-section Products
-
-variable [Fintype n]
-
-variable [CommRing A]
-
-/-- Conjugating a transvection by a diagonal matrix rescales its parameter by the two
-corresponding diagonal entries. The hypothesis says that the two diagonals are inverse to one
-another. -/
-theorem diagonal_mul_transvection_mul_diagonal {v w : n → A} (hvw : ∀ a, v a * w a = 1) (c : A) :
-    diagonal v * transvection i j c * diagonal w = transvection i j (v i * c * w j) := by
-  have hd : diagonal v * diagonal w = (1 : Matrix n n A) := by
-    rw [Matrix.diagonal_mul_diagonal]
-    exact Matrix.diagonal_eq_one.2 (by ext a; exact hvw a)
-  simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hd,
-    diagonal_mul_single_mul_diagonal]
-
-end Products
-
 /-! ## Transvections as invertible matrices -/
 
 section Ring
@@ -175,6 +160,13 @@ theorem coe_transvectionUnit_eq_one_add_single (hij : i ≠ j) (c : A) :
     (transvectionUnit hij c : Matrix n n A) = 1 + single i j c :=
   (rfl)
 
+
+/-- Multiplying a matrix in `GL n A` on the right by the transvection `x_{ab}(c)` adds `g i a * c`
+to column `b` and leaves all other columns unchanged. -/
+theorem coe_mul_transvectionUnit_apply (g : GL n A) {a b : n} (hab : a ≠ b) (c : A) (i j : n) :
+    ((g * transvectionUnit hab c : GL n A) : Matrix n n A) i j =
+      g i j + if j = b then g i a * c else 0 := by
+  rw [Units.val_mul, coe_transvectionUnit_eq_one_add_single, Matrix.mul_one_add_single_apply]
 /-- A transvection acts on column vectors by the elementary row operation adding `c` times the
 `j`-th coordinate to the `i`-th one. -/
 theorem transvectionUnit_mulVec (hij : i ≠ j) (c : A) (v : n → A) :
@@ -215,12 +207,30 @@ theorem transvectionHom_apply (hij : i ≠ j) (c : Multiplicative A) :
     transvectionHom hij c = transvectionUnit hij (Multiplicative.toAdd c) :=
   (rfl)
 
+/-- The `m`-th power of a transvection is the transvection with `m` times the parameter. -/
+@[simp]
+theorem transvectionUnit_pow (hij : i ≠ j) (c : A) (m : ℕ) :
+    transvectionUnit hij c ^ m = transvectionUnit hij ((m : A) * c) := by
+  simpa [nsmul_eq_mul] using (map_pow (transvectionHom hij) (Multiplicative.ofAdd c) m).symm
+
+/-- Transvections with equal index pairs are equal. -/
+theorem transvectionUnit_congr {i' j' : n} (hij : i ≠ j) (hij' : i' ≠ j') (hi : i = i')
+    (hj : j = j') (c : A) : transvectionUnit hij c = transvectionUnit hij' c := by
+  subst hi hj
+  rfl
+
+/-- The `(i, j)` entry of the transvection `1 + c Eᵢⱼ` is `c`. -/
+@[simp]
+theorem coe_transvectionUnit_apply_same (hij : i ≠ j) (c : A) :
+    (transvectionUnit hij c : Matrix n n A) i j = c := by
+  rw [coe_transvectionUnit_eq_one_add_single, Matrix.one_add_single_apply_same hij]
+
 /-- Distinct parameters give distinct transvections: the parameter is the `(i, j)` entry. So the
 root subgroup is a copy of the additive group of `A` inside `GL n A`, not a quotient of it. -/
 theorem transvectionUnit_injective (hij : i ≠ j) :
     Function.Injective fun c : A => transvectionUnit hij c := by
   intro c d h
-  simpa [coe_transvectionUnit_eq_one_add_single, hij] using
+  simpa [coe_transvectionUnit_apply_same] using
     congrArg (fun u : GL n A => (u : Matrix n n A) i j) h
 
 /-- The bundled root subgroup homomorphism is injective. -/
@@ -365,9 +375,10 @@ private theorem coe_transvectionWeylElement_mul_apply (hij : i ≠ j) (M : Matri
 `j` and `1` elsewhere: on the plane of the coordinates `i` and `j` it is `-1`. -/
 theorem transvectionWeylElement_mul_self (hij : i ≠ j) :
     transvectionWeylElement (A := A) hij * transvectionWeylElement hij =
-      diagGL (Pi.mulSingle i (-1) * Pi.mulSingle j (-1)) := by
+      GeneralLinearGroup.diagonal (Pi.mulSingle i (-1) * Pi.mulSingle j (-1)) := by
   ext a b
-  rw [Units.val_mul, coe_transvectionWeylElement_mul_apply, diagGL_apply]
+  rw [Units.val_mul, coe_transvectionWeylElement_mul_apply,
+      GeneralLinearGroup.coe_diagonal_apply_apply]
   by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hbi : b = i <;>
     by_cases hbj : b = j <;> subst_vars <;>
     simp_all [coe_transvectionWeylElement_apply, Matrix.one_apply, eq_comm]
@@ -376,9 +387,10 @@ theorem transvectionWeylElement_mul_self (hij : i ≠ j) :
 transposition of `i` and `j`, with its `j`-th row negated. -/
 theorem transvectionWeylElement_eq_diagGL_mul_permutationGL (hij : i ≠ j) :
     transvectionWeylElement (A := A) hij =
-      diagGL (Pi.mulSingle j (-1)) * permutationGL (Equiv.swap i j) := by
+      GeneralLinearGroup.diagonal (Pi.mulSingle j (-1)) * permutationGL (Equiv.swap i j) := by
   ext a b
-  rw [coe_transvectionWeylElement_apply, Units.val_mul, diagGL_coe, permutationGL_coe,
+  rw [coe_transvectionWeylElement_apply, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
+      permutationGL_coe,
     Matrix.diagonal_mul]
   by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hbi : b = i <;>
     by_cases hbj : b = j <;> subst_vars <;>
@@ -421,19 +433,32 @@ theorem transvectionWeylElement_fin_two_mul_self :
 the value at `t` of the root `εᵢ - εⱼ`. This is the equation pinning the root subgroup against the
 diagonal torus. -/
 theorem diagGL_mul_transvectionUnit_mul_inv (hij : i ≠ j) (t : n → Aˣ) (c : A) :
-    diagGL t * transvectionUnit hij c * (diagGL t)⁻¹ =
+    GeneralLinearGroup.diagonal t * transvectionUnit hij c * (GeneralLinearGroup.diagonal t)⁻¹ =
       transvectionUnit hij ((t i : A) * c * ((t j)⁻¹ : Aˣ)) := by
-  have hval : ((((diagGL t)⁻¹ : GL n A)) : Matrix n n A) =
+  have hval : ((((GeneralLinearGroup.diagonal t)⁻¹ : GL n A)) : Matrix n n A) =
       diagonal fun a => (((t a)⁻¹ : Aˣ) : A) := by
-    rw [← map_inv diagGL t, diagGL_coe]
+    rw [← map_inv GeneralLinearGroup.diagonal t, GeneralLinearGroup.coe_diagonal_apply]
     simp
   have hd : diagonal (fun a => (t a : A)) * diagonal (fun a => (((t a)⁻¹ : Aˣ) : A)) = 1 := by
     rw [diagonal_mul_diagonal]
     exact diagonal_eq_one.2 (funext fun a => (t a).mul_inv)
   refine Units.ext ?_
   -- `t (1 + c Eᵢⱼ) t⁻¹ = t t⁻¹ + tᵢ c tⱼ⁻¹ Eᵢⱼ`
-  simp only [Units.val_mul, coe_transvectionUnit_eq_one_add_single, diagGL_coe, hval,
+  simp only [Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+      GeneralLinearGroup.coe_diagonal_apply, hval,
     Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hd, diagonal_mul_single_mul_diagonal]
+
+/-- Moving a transvection past `GeneralLinearGroup.diagonal t` rescales its entry by
+`(t i)⁻¹ * c * t j`. -/
+theorem transvectionUnit_mul_diagGL (hij : i ≠ j) (t : n → Aˣ) (c : A) :
+    transvectionUnit hij c * GeneralLinearGroup.diagonal t =
+      GeneralLinearGroup.diagonal t * transvectionUnit hij ((((t i)⁻¹ : Aˣ) : A) * c *
+          (t j : A)) := by
+  have h := diagGL_mul_transvectionUnit_mul_inv hij t ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A))
+  have harg : (t i : A) * ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A)) * ((t j)⁻¹ : Aˣ) = c := by
+    simp [mul_assoc]
+  rw [harg] at h
+  exact eq_mul_inv_iff_mul_eq.mp h.symm
 
 end Ring
 
@@ -648,18 +673,6 @@ theorem transvectionUnit_mem_of_adjacent {m : ℕ}
       simpa using commutatorElement_transvectionUnit hij hjk hik a 1)
     hadjacent hij c
 
-/-- Conjugating the transvection `xᵢⱼ(c)` by the permutation matrix of `σ` gives the transvection
-`x_{σ⁻¹ i, σ⁻¹ j}(c)`. -/
-@[simp]
-theorem permutationGL_inv_mul_transvectionUnit_mul_permutationGL (σ : Equiv.Perm n)
-    (hij : i ≠ j) (c : A) :
-    (permutationGL (k := A) σ)⁻¹ * transvectionUnit hij c * permutationGL (k := A) σ =
-      transvectionUnit (σ.symm.injective.ne hij) c := by
-  ext a b
-  rw [coe_permutationGL_inv_mul_mul_permutationGL_apply, coe_transvectionUnit,
-    coe_transvectionUnit]
-  simp [Matrix.transvection, Matrix.one_apply, Matrix.single_apply, Equiv.symm_apply_eq]
-
 end Unit
 
 /-! ## Naturality in the base ring -/
@@ -696,15 +709,38 @@ variable {N : ℕ} {i j : Fin N}
 exchanges its `i`-th and `j`-th diagonal entries. -/
 @[simp]
 theorem transvectionWeylElement_mul_diagGL_mul_inv (hij : i ≠ j) (t : Fin N → Aˣ) :
-    transvectionWeylElement hij * diagGL t * transvectionWeylElement hij.symm =
-      diagGL (t ∘ Equiv.swap i j) := by
+    transvectionWeylElement hij * GeneralLinearGroup.diagonal t * transvectionWeylElement hij.symm =
+      GeneralLinearGroup.diagonal (t ∘ Equiv.swap i j) := by
   apply Units.ext
   ext a b
-  simp only [Units.val_mul, diagGL_coe]
+  simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply]
   rw [coe_transvectionWeylElement_conj_apply]
   by_cases hai : a = i <;> by_cases haj : a = j <;>
     by_cases hbi : b = i <;> by_cases hbj : b = j <;>
       subst_vars <;> simp_all [Matrix.diagonal_apply, Equiv.swap_apply_def, eq_comm]
+
+/-- The matrix factorisation
+`s * x_{ab}(u) = x_{ab}(u⁻¹) * diag(-u⁻¹, u) * x_{ba}(u⁻¹)` for the transposition `s = swap a b`,
+distinct indices `a ≠ b`, and a unit `u : Aˣ` of any ring `A`.
+Adapted from grh-lean (`src/Lib/LocalGL/Iwahori/QuadraticRelation.lean`,
+`New.swap_mul_transvectionGL`, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem permutationGL_swap_mul_transvectionUnit {A : Type*} [Ring A] {m : Type*} [DecidableEq m]
+    [Fintype m] {a b : m} (h : a ≠ b) (u : Aˣ) :
+    permutationGL (Equiv.swap a b) * transvectionUnit h (u : A) =
+      transvectionUnit h ((u⁻¹ : Aˣ) : A) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
+        transvectionUnit h.symm ((u⁻¹ : Aˣ) : A) := by
+  ext i j
+  by_cases hia : i = a <;> by_cases hib : i = b <;>
+    by_cases hja : j = a <;> by_cases hjb : j = b <;>
+      subst_vars <;>
+      (first
+        | exact absurd rfl h
+        | simp_all [Units.val_mul, permutationGL_coe, PEquiv.toMatrix_mul_apply,
+            coe_transvectionUnit_eq_one_add_single,
+                GeneralLinearGroup.coe_diagonal_apply, mul_add, add_mul,
+            Matrix.single_apply, Matrix.one_apply, Matrix.diagonal_apply, apply_ite Units.val,
+            Pi.mulSingle_apply, Equiv.swap_apply_def, eq_comm])
 
 end Torus
 
@@ -726,6 +762,65 @@ theorem reindexGL_transvectionUnit (e : n ≃ m) (hij : i ≠ j) (a : A) :
     submatrix_one_equiv]
 
 end Equiv
+
+namespace TauCeti
+
+section Permutation
+
+variable {n : Type*} [DecidableEq n]
+
+/-- Conjugating the transvection `xᵢⱼ(c)` by the permutation matrix of `σ` gives the transvection
+`x_{σ⁻¹ i, σ⁻¹ j}(c)`. -/
+@[simp]
+theorem permutationGL_inv_mul_transvectionUnit_mul_permutationGL {A : Type*} [Ring A] [Fintype n]
+    (σ : Equiv.Perm n) {i j : n} (hij : i ≠ j) (c : A) :
+    (permutationGL (k := A) σ)⁻¹ * transvectionUnit hij c * permutationGL (k := A) σ =
+      transvectionUnit (σ.symm.injective.ne hij) c := by
+  simpa only [← map_inv, inv_inv, Equiv.Perm.inv_def, Equiv.symm_symm] using
+    (permutationGL_mul_mul_inv (k := A) σ⁻¹ (transvectionUnit hij c)).trans
+      (σ.symm.reindexGL_transvectionUnit hij c)
+
+/-- Conjugating the transvection at `(a, b)` by the transposition of `a` and `b` gives the
+transvection at `(b, a)`. -/
+@[simp]
+theorem permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap {A : Type*} [Ring A]
+    [Fintype n] {a b : n} (hab : a ≠ b) (c : A) :
+    permutationGL (k := A) (Equiv.swap a b) * transvectionUnit hab c *
+        permutationGL (k := A) (Equiv.swap a b) = transvectionUnit hab.symm c := by
+  simpa only [permutationGL_swap_inv, Equiv.symm_swap, Equiv.swap_apply_left,
+    Equiv.swap_apply_right] using
+    permutationGL_inv_mul_transvectionUnit_mul_permutationGL (A := A) (Equiv.swap a b) hab c
+
+/-- Moving the transposition `permutationGL (Equiv.swap a b)` past `x_{ab}(c)` turns it into
+`x_{ba}(c)`. -/
+theorem permutationGL_swap_mul_transvectionUnit_eq_transvectionUnit_mul_permutationGL_swap
+    {A : Type*} [Ring A] [Fintype n] {a b : n} (hab : a ≠ b) (c : A) :
+    permutationGL (k := A) (Equiv.swap a b) * transvectionUnit hab c =
+      transvectionUnit hab.symm c * permutationGL (k := A) (Equiv.swap a b) := by
+  rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hab c,
+    mul_assoc, permutationGL_swap_mul_self, mul_one]
+
+/-- Moving the transvection `xᵢⱼ(c)` past the permutation matrix of `σ` relabels its indices to
+`(σ⁻¹ i, σ⁻¹ j)`. -/
+theorem transvectionUnit_mul_permutationGL {A : Type*} [Ring A] [Fintype n]
+    (σ : Equiv.Perm n) {i j : n} (hij : i ≠ j) (c : A) :
+    transvectionUnit hij c * permutationGL (k := A) σ =
+      permutationGL (k := A) σ * transvectionUnit (σ.symm.injective.ne hij) c := by
+  rw [← permutationGL_inv_mul_transvectionUnit_mul_permutationGL σ hij c,
+    ← mul_assoc, mul_inv_cancel_left]
+
+/-- Moving the transvection `xᵢⱼ(c)` past the inverse permutation matrix `permutationGL σ⁻¹`
+relabels its indices to `(σ i, σ j)`. -/
+theorem transvectionUnit_mul_permutationGL_inv {A : Type*} [Ring A] [Fintype n]
+    (σ : Equiv.Perm n) {i j : n} (hij : i ≠ j) (c : A) :
+    transvectionUnit hij c * permutationGL (k := A) σ⁻¹ =
+      permutationGL (k := A) σ⁻¹ * transvectionUnit (σ.injective.ne hij) c := by
+  simpa only [Equiv.Perm.inv_def, Equiv.symm_symm] using
+    transvectionUnit_mul_permutationGL (A := A) σ⁻¹ hij c
+
+end Permutation
+
+end TauCeti
 
 namespace RingHom
 
