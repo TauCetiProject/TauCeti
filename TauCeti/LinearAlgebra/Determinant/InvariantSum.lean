@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.Submodule.Compl
@@ -27,10 +28,15 @@ variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
 the product of the two restricted determinants. The ambient module may be infinite. -/
 theorem det_restrict_eq_mul [Module.Free K A] [Module.Finite K A]
     [Module.Free K B] [Module.Finite K B]
-    (ha : ∀ x ∈ A, F x ∈ A) (hb : ∀ x ∈ B, F x ∈ B) (hd : ∀ x ∈ D, F x ∈ D)
+    (ha : ∀ x ∈ A, F x ∈ A) (hb : ∀ x ∈ B, F x ∈ B)
     (hi : Disjoint A B) (hs : A ⊔ B = D) :
-    LinearMap.det (F.restrict hd) =
+    LinearMap.det (F.restrict (p := D) (q := D) (by
+      rw [← hs]
+      exact Module.End.invtSubmodule.sup_mem (f := F) (p := A) (q := B) ha hb)) =
       LinearMap.det (F.restrict ha) * LinearMap.det (F.restrict hb) := by
+  have hd : ∀ x ∈ D, F x ∈ D := by
+    rw [← hs]
+    exact Module.End.invtSubmodule.sup_mem (f := F) (p := A) (q := B) ha hb
   have hA : A ≤ D := hs ▸ le_sup_left
   have hB : B ≤ D := hs ▸ le_sup_right
   have h : IsCompl (A.comap D.subtype) (B.comap D.subtype) := by

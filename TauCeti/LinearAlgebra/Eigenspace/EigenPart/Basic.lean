@@ -12,18 +12,19 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Order.SupIndep
 
 /-!
-# Diagonal actions and positive eigenbases
+# Parts of a subspace selected by eigenvalues
 
 `Module.End.eigenPart` intersects a subspace with the sum of the eigenspaces
 for a chosen set of eigenvalues. This construction works for every endomorphism.
 
 When the eigenspaces span a finite-dimensional space, each partition of the
-eigenvalues splits every invariant subspace. A `Module.End.Eigenbasis` gives
-the spanning hypothesis. A `Module.End.PositiveEigenbasis` also requires each
-eigenvalue on the basis to be positive.
+eigenvalues splits every invariant subspace. For a map diagonal in a basis,
+`Module.Basis.iSup_eigenspace_eq_top` gives the spanning hypothesis.
+`Module.Basis.mem_eigenPart_iff` tests membership using coordinates.
 
-The equivariant retraction for the transverse return argument follows by applying
-`Module.End.IsSemisimple.exists_equivariant_retraction` to `C.isSemisimple`.
+For the transverse return argument, apply
+`TauCeti.isSemisimple_of_iSup_eigenspace_eq_top` to the spanning identity.
+Then apply `Module.End.IsSemisimple.exists_equivariant_retraction`.
 
 ## References
 
@@ -36,7 +37,7 @@ public noncomputable section
 
 namespace Module.End
 
-variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   {F : End K V} {D : Submodule K V}
 
 /-- The part of `D` in the sum of the eigenspaces whose eigenvalues satisfy `p`. -/
@@ -80,7 +81,7 @@ theorem mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x : V} (hx : x
   ⟨hx, Submodule.mem_iSup_of_mem r (Submodule.mem_iSup_of_mem hr he)⟩
 
 /-- The part for one weight is the intersection with its eigenspace. -/
-@[simp] theorem eigenPart_eq_inf_eigenspace (F : End K V) (D : Submodule K V) (r : K) :
+theorem eigenPart_eq_inf_eigenspace (F : End K V) (D : Submodule K V) (r : K) :
     F.eigenPart D (· = r) = D ⊓ F.eigenspace r := by
   simp [eigenPart]
 
@@ -151,72 +152,56 @@ theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Pr
 
 end Spanning
 
-/-- A basis of eigenvectors with their eigenvalues. -/
-structure Eigenbasis (F : End K V) (ι : Type*) where
-  /-- The eigenvectors. -/
-  b : Basis ι K V
-  /-- The eigenvalue of each basis vector. -/
-  eigenvalue : ι → K
-  /-- Each basis vector is an eigenvector with the specified eigenvalue. -/
-  apply_basis : ∀ i, F (b i) = eigenvalue i • b i
+end Module.End
 
-namespace Eigenbasis
+namespace Module.Basis
 
-variable (C : Eigenbasis F ι)
+variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+  {F : Module.End K V} {D : Submodule K V}
+  (b : Module.Basis ι K V) {a : ι → K} (hf : ∀ i, F (b i) = a i • b i)
 
-include C
+include hf
 
 /-- The eigenspaces of `F` span `V`. -/
 theorem iSup_eigenspace_eq_top : (⨆ r : K, F.eigenspace r) = ⊤ :=
-  (Submodule.eq_top_iff_forall_basis_mem C.b).mpr fun i ↦
-    Submodule.mem_iSup_of_mem (C.eigenvalue i) (Module.End.mem_eigenspace_iff.mpr (C.apply_basis i))
-
-/-- The eigenspaces span the space, so the endomorphism is semisimple. -/
-theorem isSemisimple : F.IsSemisimple :=
-  TauCeti.isSemisimple_of_iSup_eigenspace_eq_top C.iSup_eigenspace_eq_top
+  (Submodule.eq_top_iff_forall_basis_mem b).mpr fun i ↦
+    Submodule.mem_iSup_of_mem (a i) (Module.End.mem_eigenspace_iff.mpr (hf i))
 
 /-- A vector lies in a part if it lies in `D` and its other coordinates vanish. -/
 theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
-    x ∈ F.eigenPart D p ↔ x ∈ D ∧ ∀ i, ¬p (C.eigenvalue i) → C.b.repr x i = 0 := by
-  have hu : (⋃ r : K, ⋃ _ : p r, {i | C.eigenvalue i = r}) = {i | p (C.eigenvalue i)} := by
+    x ∈ F.eigenPart D p ↔ x ∈ D ∧ ∀ i, ¬p (a i) → b.repr x i = 0 := by
+  have hu : (⋃ r : K, ⋃ _ : p r, {i | a i = r}) = {i | p (a i)} := by
     ext i
     simp
   rw [Module.End.mem_eigenPart_iff]
-  simp_rw [C.b.eigenspace_eq_span_image C.apply_basis, ← Submodule.span_iUnion,
+  simp_rw [b.eigenspace_eq_span_image hf, ← Submodule.span_iUnion,
     ← Set.image_iUnion]
-  rw [hu, C.b.mem_span_image]
+  rw [hu, b.mem_span_image]
   exact and_congr_right fun _ ↦ by simp [Set.subset_def, not_imp_comm]
 
 /-- A vector belongs to a single eigenspace if all other coordinates vanish. -/
-theorem mem_eigenspace_iff {r : K} {x : V} :
-    x ∈ F.eigenspace r ↔ ∀ i, C.eigenvalue i ≠ r → C.b.repr x i = 0 := by
-  simpa only [eigenPart_eq_inf_eigenspace, top_inf_eq, Submodule.mem_top, true_and] using
-    C.mem_eigenPart_iff (D := ⊤) (p := (· = r)) (x := x)
+theorem mem_eigenspace_iff_of_apply_eq_smul {r : K} {x : V} :
+    x ∈ F.eigenspace r ↔ ∀ i, a i ≠ r → b.repr x i = 0 := by
+  simpa only [Module.End.eigenPart_eq_inf_eigenspace, top_inf_eq, Submodule.mem_top, true_and] using
+    b.mem_eigenPart_iff hf (D := ⊤) (p := (· = r)) (x := x)
 
 /-- The coordinate test for containment of an invariant subspace. -/
 theorem le_of_forall_repr_eq_zero [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
-    (he : ∀ r : K, ∀ x ∈ D, (∀ i, C.eigenvalue i ≠ r → C.b.repr x i = 0) → x ∈ U) : D ≤ U := by
-  have := Module.Finite.of_basis C.b
-  exact le_of_forall_mem_eigenspace C.iSup_eigenspace_eq_top hd fun r x hx hy ↦
-    he r x hx (C.mem_eigenspace_iff.mp hy)
-
-end Eigenbasis
-
-/-- An eigenbasis with positive eigenvalues. -/
-structure PositiveEigenbasis [LinearOrder K] (F : End K V) (ι : Type*)
-    extends Eigenbasis F ι where
-  /-- Each basis vector has positive weight. -/
-  eigenvalue_pos : ∀ i, 0 < eigenvalue i
+    (he : ∀ r : K, ∀ x ∈ D, (∀ i, a i ≠ r → b.repr x i = 0) → x ∈ U) : D ≤ U := by
+  have := Module.Finite.of_basis b
+  exact Module.End.le_of_forall_mem_eigenspace (b.iSup_eigenspace_eq_top hf) hd fun r x hx hy ↦
+    he r x hx ((b.mem_eigenspace_iff_of_apply_eq_smul hf).mp hy)
 
 /-- If each basis vector has positive weight, every eigenvalue is positive. -/
-theorem PositiveEigenbasis.pos_of_hasEigenvalue [LinearOrder K] (C : PositiveEigenbasis F ι)
+theorem pos_of_hasEigenvalue [LT K] (hpos : ∀ i, 0 < a i)
     (r : K) (hr : F.HasEigenvalue r) : 0 < r := by
   obtain ⟨x, hx⟩ := hr.exists_hasEigenvector
-  obtain ⟨he, hne⟩ := hasEigenvector_iff.mp hx
+  obtain ⟨he, hne⟩ := Module.End.hasEigenvector_iff.mp hx
   by_contra h
   apply hne
-  refine C.b.forall_coord_eq_zero_iff.mp fun i ↦ C.mem_eigenspace_iff.mp he i ?_
+  refine b.forall_coord_eq_zero_iff.mp fun i ↦ ?_
+  apply (b.mem_eigenspace_iff_of_apply_eq_smul hf).mp he i
   intro hi
-  exact h (hi ▸ C.eigenvalue_pos i)
+  exact h (hi ▸ hpos i)
 
-end Module.End
+end Module.Basis

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis.Weights
+public import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Weights
 public import TauCeti.LinearAlgebra.Determinant.InvariantSum
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.End.Restrict
@@ -35,7 +35,7 @@ open Module LinearMap
 
 namespace Module.End
 
-variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   {F : Module.End K V} {D : Submodule K V}
 
 section Spanning
@@ -50,7 +50,7 @@ theorem det_restrict_eq_mul_of_partition (hd : ∀ x ∈ D, F x ∈ D)
     LinearMap.det (F.restrict hd) =
       LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd p)) *
         LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd q)) :=
-  det_restrict_eq_mul _ _ hd (F.disjoint_eigenPart D hi) (eigenPart_sup_eigenPart_eq h hd hs)
+  det_restrict_eq_mul _ _ (F.disjoint_eigenPart D hi) (eigenPart_sup_eigenPart_eq h hd hs)
 
 /-- The parts with weights below and above one account for the full determinant.
 The part of weight one contributes a factor of one. -/
@@ -134,26 +134,21 @@ theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensio
     intro hsr
     exact hne (eq_zero_of_mem_eigenPart_of_mem_eigenspace hx he (not_not.mpr hsr))
 
-/-- A finite positive eigenbasis supplies the spanning and positivity hypotheses. -/
-theorem PositiveEigenbasis.det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [Finite ι]
-    (C : PositiveEigenbasis F ι) (hd : ∀ x ∈ D, F x ∈ D) :
-    0 < LinearMap.det (F.restrict hd) := by
-  have := Module.Finite.of_basis C.b
-  exact Module.End.det_restrict_pos C.iSup_eigenspace_eq_top C.pos_of_hasEigenvalue hd
-
 /-- Let `F` fix `T` pointwise. If its determinant on the sum of `T` and the part of `S`
 of nonnegative weight `r ≠ 1` is one, that part vanishes. -/
 theorem eigenPart_eq_bot_of_det_restrict_eq_one [LinearOrder K] [IsStrictOrderedRing K]
     [FiniteDimensional K V] {S T : Submodule K V} {r : K}
     (hf : ∀ v ∈ T, F v = v) (hr : r ≠ 1) (hr0 : 0 ≤ r)
-    (hd : ∀ v ∈ T ⊔ F.eigenPart S (· = r), F v ∈ T ⊔ F.eigenPart S (· = r))
-    (he : LinearMap.det (F.restrict hd) = 1) : F.eigenPart S (· = r) = ⊥ := by
+    (he : LinearMap.det (F.restrict (invtSubmodule.sup_mem (f := F) (p := T)
+      (fun v hv ↦ show F v ∈ T from (hf v hv).symm ▸ hv)
+      (F.eigenPart_single_mem_invtSubmodule S r))) = 1) :
+    F.eigenPart S (· = r) = ⊥ := by
   have hat : ∀ v ∈ T, F v ∈ T := fun v hv ↦ (hf v hv).symm ▸ hv
   have hp := F.eigenPart_single_mem_invtSubmodule S r
   have hi : Disjoint T (F.eigenPart S (· = r)) := by
     rw [eigenPart_eq_inf_eigenspace]
     exact (disjoint_eigenspace_of_forall_apply_eq hf hr).mono_right inf_le_right
-  rw [det_restrict_eq_mul hat hp hd hi rfl] at he
+  rw [det_restrict_eq_mul hat hp hi rfl] at he
   simp only [restrict_eq_one_of_forall_apply_eq hf, restrict_eigenPart_eq_smul_one hp,
     LinearMap.det_smul, map_one, one_mul, mul_one] at he
   by_contra hne

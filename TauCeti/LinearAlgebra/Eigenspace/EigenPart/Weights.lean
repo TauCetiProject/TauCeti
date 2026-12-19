@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis.Basic
+public import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
 import TauCeti.LinearAlgebra.FixedSubmodule
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
