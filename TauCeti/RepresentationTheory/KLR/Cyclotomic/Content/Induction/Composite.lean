@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Composite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Decomposition
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
+public import Mathlib.CategoryTheory.Adjunction.Unique
 
 /-!
 # Transitivity of graded cyclotomic induction
@@ -42,6 +43,35 @@ variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k
   (β ν μ : I →₀ ℕ) {ρ : I →₀ ℕ} (hρ : ν + μ = ρ)
   (hνμ : ∀ j : Fin (ν.degree + μ.degree) → I, content j = ν + μ →
     content (fun r : Fin ν.degree ↦ j (Fin.castAdd μ.degree r)) = ν)
+
+/-- Graded induction along a zero content is transport to the equal target content algebra. -/
+def gradedInductionIsoOfEqZero {ν : I →₀ ℕ} (hν : ν = 0) :
+    gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β ν ≅
+      contentCastFunctor P Λ (by rw [hν, map_zero, add_zero]) (by rw [hν, add_zero]) := by
+  have hn : β.degree + ν.degree = β.degree := by rw [hν, map_zero, add_zero]
+  have hβ : β + ν = β := by rw [hν, add_zero]
+  let e := contentCastEquivalence.{max u₁ u₂ v} P Λ hn hβ
+  apply Adjunction.leftAdjointUniq
+    ((gradedInductionAdjunction P Λ β ν).ofNatIsoRight
+      (gradedRestrictionIsoOfEqZero P Λ β hν))
+  exact (e.symm.toAdjunction.ofNatIsoLeft
+    (eqToIso (contentCastEquivalence_inverse P Λ hn hβ))).ofNatIsoRight
+      (eqToIso (contentCastEquivalence_functor P Λ hn hβ))
+
+/-- The zero-content comparison is the unique comparison of the induction adjunction
+with the inverse transport adjunction. Mathlib's `Adjunction.leftAdjointUniq` equations
+therefore characterize its components through the units and counits. -/
+theorem gradedInductionIsoOfEqZero_def {ν : I →₀ ℕ} (hν : ν = 0) :
+    gradedInductionIsoOfEqZero.{u₁, u₂, v} P Λ β hν =
+      (let hn : β.degree + ν.degree = β.degree := by rw [hν, map_zero, add_zero]
+       let hβ : β + ν = β := by rw [hν, add_zero]
+       let e := contentCastEquivalence.{max u₁ u₂ v} P Λ hn hβ
+       Adjunction.leftAdjointUniq
+         ((gradedInductionAdjunction P Λ β ν).ofNatIsoRight
+           (gradedRestrictionIsoOfEqZero P Λ β hν))
+         ((e.symm.toAdjunction.ofNatIsoLeft
+           (eqToIso (contentCastEquivalence_inverse P Λ hn hβ))).ofNatIsoRight
+             (eqToIso (contentCastEquivalence_functor P Λ hn hβ)))) := (rfl)
 
 private def firstInductionAdjunction :=
   (gradedInductionAdjunction.{u₁, u₂, v} P Λ β ν).comp
