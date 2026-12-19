@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Classification
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
@@ -33,10 +33,9 @@ invertible in `Ω`, including `n = 2` and `n = 3`.
 
 ## Main results
 
-* `WeierstrassCurve.surjective_torsionGaloisAction_smul_iff`: surjectivity of the Galois action
-  on `n`-torsion is invariant under isomorphism over `K`.
-* `WeierstrassCurve.surjective_torsionGaloisAction_quadraticTwist_iff`: it is invariant under
-  quadratic twist by a separable quadratic extension.
+* `WeierstrassCurve.surjective_torsionGaloisAction_quadraticTwist_iff`: surjectivity of the
+  Galois action on `n`-torsion is invariant under quadratic twist by a separable quadratic
+  extension.
 * `WeierstrassCurve.surjective_torsionGaloisAction_iff_of_j_eq`: two elliptic curves over `K`
   with the same `j`-invariant `j ≠ 0, 1728` have surjective Galois actions on their `n`-torsion
   simultaneously.
@@ -56,21 +55,6 @@ open Subgroup Algebra.IsQuadraticExtension
 namespace WeierstrassCurve
 
 variable {K : Type*} [Field K] (Ω : Type*) [Field Ω] [Algebra K Ω] [DecidableEq Ω]
-
-/-- **Surjectivity of the Galois action on torsion is invariant under isomorphism over `K`.** The
-change of variables `C` is defined over `K`, so the isomorphism `(C • W)(Ω) ≃ W(Ω)` it induces
-commutes with every `K`-automorphism of `Ω`. -/
-theorem surjective_torsionGaloisAction_smul_iff (W : WeierstrassCurve K) (C : VariableChange K)
-    (n : ℤ) :
-    Function.Surjective ((C • W).torsionGaloisAction (K := Ω) n) ↔
-      Function.Surjective (W.torsionGaloisAction (K := Ω) n) := by
-  set e :=
-    AddEquiv.toMultiplicative (AddAut.congr ((W.pointEquivVariableChange Ω C).torsionByCongr n))
-  have he : W.torsionGaloisAction (K := Ω) n =
-      e.toMonoidHom.comp ((C • W).torsionGaloisAction (K := Ω) n) := by
-    ext σ P
-    simp [e, AddAut.congr_apply]
-  rw [he, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, EquivLike.comp_surjective]
 
 /-- **Surjectivity of the Galois action on torsion is invariant under quadratic twist.** For a
 separable quadratic extension `L/K` inside the separably closed field `Ω`, and `n` invertible in
@@ -94,7 +78,10 @@ theorem surjective_torsionGaloisAction_quadraticTwist_iff [IsSepClosed Ω] (E : 
       quadraticTwistPointEquiv_map_eq_quadraticCharacter_smul_map]
   -- `E[n] ≅ ℤ/nℤ × ℤ/nℤ`, so negation is a central commutator of its additive automorphisms
   obtain ⟨eB⟩ : Nonempty (AddSubgroup.torsionBy (E⁄Ω).toAffine.Point n ≃+ ZMod n × ZMod n) := by
-    convert (E⁄Ω).torsion_addEquiv_prod n hn
+    -- `torsion_addEquiv_prod` is stated with the classical `DecidableEq Ω`, on which `Point`
+    -- addition depends; replace it by the ambient instance, which is equal to it
+    obtain rfl : ‹DecidableEq Ω› = Classical.decEq Ω := Subsingleton.elim _ _
+    exact (E⁄Ω).torsion_addEquiv_prod n hn
   rw [← EquivLike.comp_surjective _ e, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.coe_comp]
   refine (MonoidHom.surjective_iff_of_inv_mul_mem_center_inf_commutator (f := f) (f' := f')
     fun σ ↦ ?_).symm
