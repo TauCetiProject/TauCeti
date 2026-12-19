@@ -89,8 +89,7 @@ noncomputable def isotropicQuotientMap (L : IntegralLattice V) (δ : L) :
       (ℚ ⊗[ℤ] L.integralForm.orthogonal (ℤ ∙ δ)) ⧸
         (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radical) =
       Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
-  rw [isotropicQuotientMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_apply, coe_restrictCarrierEquiv_apply]
+  simp [isotropicQuotientMap]
 
 theorem isotropicQuotientMap_surjective (L : IntegralLattice V) (δ : L) :
     Function.Surjective (L.isotropicQuotientMap δ) :=
@@ -102,8 +101,7 @@ theorem isotropicQuotientMap_surjective (L : IntegralLattice V) (δ : L) :
     (L.isotropicQuotient δ).integralForm
         (L.isotropicQuotientMap δ x) (L.isotropicQuotientMap δ y) =
       L.integralForm x y := by
-  rw [isotropicQuotientMap, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, integralForm_radicalQuotientMap, integralForm_restrictCarrierEquiv]
+  simp [isotropicQuotientMap]
 
 @[simp] theorem integralNorm_isotropicQuotientMap (L : IntegralLattice V) (δ : L)
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
@@ -115,8 +113,7 @@ theorem isotropicQuotientMap_eq_zero_iff_forall_integralForm (L : IntegralLattic
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientMap δ x = 0 ↔
       ∀ y : L.integralForm.orthogonal (ℤ ∙ δ), L.integralForm x y = 0 := by
-  rw [isotropicQuotientMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_eq_zero_iff, mem_radical_iff_forall_integralForm]
+  simp [isotropicQuotientMap]
   refine ((L.restrictCarrierEquiv _).toEquiv.forall_congr fun y ↦ ?_).symm
   simp only [LinearEquiv.coe_toEquiv, integralForm_restrictCarrierEquiv]
 
@@ -394,7 +391,8 @@ theorem natCard_torsion_quotient_isotropicQuotient (L : IntegralLattice V) [L.Is
         (M.submoduleOf (L.integralForm.orthogonal (ℤ ∙ δ))).map (L.isotropicQuotientMap δ))) =
       Nat.card (Submodule.torsion ℤ (L ⧸ M)) := by
   let e1 := L.isotropicQuotientQuotEquiv hδ M hδM
-  exact ((Nat.card_congr (L.torsionQuotientOrthogonalEquiv (ℤ ∙ δ) M hM).toEquiv).trans
+  let e := (L.integralForm.orthogonal (ℤ ∙ δ)).torsionQuotientEquivOfIsTorsionFree M hM
+  exact ((Nat.card_congr e.toEquiv).trans
     ((Nat.card_congr (e1.submoduleMap _).toEquiv).trans
       (congrArg (fun S : Submodule ℤ _ ↦ Nat.card S) e1.map_torsion))).symm
 

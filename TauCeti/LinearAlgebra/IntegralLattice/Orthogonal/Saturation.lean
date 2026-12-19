@@ -33,8 +33,6 @@ inside `S^⊥ / M`. When `L` is nondegenerate:
 ## Main results
 
 * `TauCeti.IntegralLattice.range_restrictMap_orthogonal`: rational span of `S^⊥` equals `(ℚ ⊗ S)^⊥`.
-* `TauCeti.IntegralLattice.torsionQuotientOrthogonalEquiv`: `Tor(L / M) ≃ₗ[ℤ] Tor(S^⊥ / M)`
-  for `M ≤ S^⊥`.
 * `TauCeti.IntegralLattice.isNondegenerate_restrict_orthogonal_iff`: `S^⊥` is nondegenerate iff
   `S` is nondegenerate.
 * `TauCeti.IntegralLattice.disjoint_orthogonal_of_restrict_isNondegenerate`: a nondegenerate
@@ -88,27 +86,6 @@ theorem range_restrictMap_orthogonal (L : IntegralLattice V) (S : Submodule ℤ 
     refine ⟨(k : ℚ)⁻¹ ⊗ₜ[ℤ] ⟨⟨(k : ℤ) • v, hkv⟩, hkvR⟩, ?_⟩
     rw [restrictMap_tmul, Submodule.coe_mk, ← Int.cast_smul_eq_zsmul ℚ,
       inv_smul_smul₀ (Int.cast_ne_zero.mpr hk)]
-
-/-- For submodules `S` and `M ≤ S^⊥`, the torsion submodule of `L / M` is
-linearly equivalent to the torsion submodule of `S^⊥ / M`. -/
-noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V)
-    (S M : Submodule ℤ L) (hM : M ≤ L.integralForm.orthogonal S) :
-    Submodule.torsion ℤ (L ⧸ M) ≃ₗ[ℤ]
-      Submodule.torsion ℤ
-        (L.integralForm.orthogonal S ⧸
-          M.submoduleOf (L.integralForm.orthogonal S)) := by
-  exact (L.integralForm.orthogonal S).torsionQuotientEquivOfIsTorsionFree M hM
-
-/-- The inverse torsion equivalence sends a class in `S^⊥ / M` to the same class in `L / M`. -/
-@[simp] theorem coe_torsionQuotientOrthogonalEquiv_symm_apply (L : IntegralLattice V)
-    (S M : Submodule ℤ L) (hM : M ≤ L.integralForm.orthogonal S)
-    (x : Submodule.torsion ℤ
-      (L.integralForm.orthogonal S ⧸ M.submoduleOf (L.integralForm.orthogonal S))) :
-    ((L.torsionQuotientOrthogonalEquiv S M hM).symm x : L ⧸ M) =
-      (M.comap (L.integralForm.orthogonal S).subtype).mapQ M
-        (L.integralForm.orthogonal S).subtype le_rfl
-        (x : L.integralForm.orthogonal S ⧸ M.submoduleOf _) := by
-  rw [torsionQuotientOrthogonalEquiv, Submodule.coe_torsionQuotientEquivOfIsTorsionFree_symm_apply]
 
 /-- When `L` is nondegenerate, `S^⊥` has nondegenerate restriction if and only if `S` does. -/
 theorem isNondegenerate_restrict_orthogonal_iff (L : IntegralLattice V) [L.IsNondegenerate]

@@ -205,10 +205,10 @@ of the quotient for the same multiplicative set. -/
 noncomputable def saturationQuotientEquivTorsion' (P : Submodule R X) (M : Submonoid R) :
     (saturation M P ⧸ P.submoduleOf (saturation M P)) ≃ₗ[R] torsion' R (X ⧸ P) M :=
   let S := saturation M P
-  let f := (P.comap S.subtype).mapQ P S.subtype le_rfl
+  let f := (P.submoduleOf S).mapQ P S.subtype le_rfl
   have hf : Function.Injective f := (mapQ_injective_iff _ _ _ _).mpr le_rfl
   have hr : LinearMap.range f = torsion' R (X ⧸ P) M := by
-    dsimp only [f, S]
+    dsimp only [f, S, Submodule.submoduleOf]
     rw [range_mapQ, range_subtype, saturation_eq_comap_torsion',
       map_comap_eq_of_surjective (mkQ_surjective P)]
   (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)
@@ -219,8 +219,7 @@ noncomputable def saturationQuotientEquivTorsion' (P : Submodule R X) (M : Submo
     (P.saturationQuotientEquivTorsion' M (Submodule.Quotient.mk x) : X ⧸ P) = P.mkQ x :=
   by
     unfold saturationQuotientEquivTorsion'
-    -- The inclusion uses comap, definitionally the submoduleOf in the source quotient.
-    erw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
       Submodule.mapQ_apply]
 
 end CommRing

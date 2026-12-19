@@ -492,10 +492,10 @@ between the torsion of `M ⧸ N` and the torsion of `P ⧸ N.submoduleOf P`. -/
 noncomputable def torsionQuotientEquivOfIsTorsionFree (P N : Submodule R M) (hNP : N ≤ P)
     [Module.IsTorsionFree R (M ⧸ P)] :
     torsion R (M ⧸ N) ≃ₗ[R] torsion R (P ⧸ N.submoduleOf P) :=
-  let f := (N.comap P.subtype).mapQ N P.subtype le_rfl
+  let f := (N.submoduleOf P).mapQ N P.subtype le_rfl
   have hf : Function.Injective f := (mapQ_injective_iff _ _ _ _).mpr le_rfl
   have hrange : LinearMap.range f = LinearMap.ker (factor hNP) := by
-    dsimp only [f]
+    dsimp only [f, Submodule.submoduleOf]
     rw [range_mapQ, range_subtype, ker_mapQ, comap_id]
   have htor : torsion R (M ⧸ N) ≤ LinearMap.range f := by
     rw [hrange]
@@ -507,10 +507,9 @@ noncomputable def torsionQuotientEquivOfIsTorsionFree (P N : Submodule R M) (hNP
     (P N : Submodule R M) (hNP : N ≤ P) [Module.IsTorsionFree R (M ⧸ P)]
     (x : torsion R (P ⧸ N.submoduleOf P)) :
     ((P.torsionQuotientEquivOfIsTorsionFree N hNP).symm x : M ⧸ N) =
-      (N.comap P.subtype).mapQ N P.subtype le_rfl (x : P ⧸ N.submoduleOf P) := by
+      (N.submoduleOf P).mapQ N P.subtype le_rfl (x : P ⧸ N.submoduleOf P) := by
   unfold torsionQuotientEquivOfIsTorsionFree
-  -- The quotient uses submoduleOf in the statement and comap in the inclusion map.
-  erw [LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply]
+  rw [LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply]
 
 end Submodule
 

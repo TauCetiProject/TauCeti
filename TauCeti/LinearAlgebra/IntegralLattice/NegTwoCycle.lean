@@ -638,8 +638,8 @@ theorem natCard_torsion_dvd_saturationIndex :
     exact (Submodule.Quotient.mk_eq_zero M).mpr (C.mem_cycleSubmodule_of_torsion_mk x htor hzero)
   rw [saturationIndex_def, saturation, C.quotientOrthogonal_eq_orthogonal,
     C.quotientLattice.natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion,
-    Nat.card_congr (L.torsionQuotientOrthogonalEquiv (ℤ ∙ C.nullVector) C.cycleSubmodule
-      C.cycleSubmodule_le_nullOrthogonal).toEquiv]
+    Nat.card_congr ((L.integralForm.orthogonal (ℤ ∙ C.nullVector)).torsionQuotientEquivOfIsTorsionFree
+      C.cycleSubmodule C.cycleSubmodule_le_nullOrthogonal).toEquiv]
   exact AddSubgroup.card_dvd_of_injective g.toAddMonoidHom hg
 
 /-- **`disc(Mbar^sat) · s² = n`.** The discriminant of the saturation of the projected cycle,

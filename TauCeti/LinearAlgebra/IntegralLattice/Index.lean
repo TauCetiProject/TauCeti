@@ -112,14 +112,11 @@ private theorem injective_restrictSubmoduleEmb (L : IntegralLattice V) (S : Subm
 private theorem isFullLattice_map_restrictSubmoduleEmb (L : IntegralLattice V)
     {N S : Submodule ℤ L} (htor : ∀ s ∈ S, ∃ k : ℤ, k ≠ 0 ∧ k • s ∈ N) :
     ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ := by
-  let Lsat := L.restrict S
   let Nemb := (N.submoduleOf S).map (L.restrictSubmoduleEmb S)
   have hspan : Submodule.span ℚ (Nemb : Set (ℚ ⊗[ℤ] S)) = ⊤ := by
     rw [eq_top_iff']
     intro x
-    obtain ⟨k, hk, hkx⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ
-      Lsat.carrier Submodule.IsFullLattice.span_eq_top x
-    obtain ⟨w, hw⟩ := (mem_restrict_carrier_iff _ _ _).mp hkx
+    obtain ⟨k, hk, w, hw⟩ := L.exists_ne_zero_smul_eq_one_tmul S x
     obtain ⟨l, hl, hlw⟩ := htor w.val w.property
     have heq : ((l * k : ℤ) : ℚ) • x =
         L.restrictSubmoduleEmb S (l • w) := by
@@ -159,11 +156,7 @@ private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : 
         (L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)) hN_le) :
         ℚ ⊗[ℤ] S) =
       (L.restrictCarrierEquiv S) ⟨z.val, hNS z.property⟩ := by
-  -- Rewrite the nested equivalences before simplifying the underlying subtype coercions.
-  rw [restrictSubmoduleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.coe_ofEq_apply,
-    Submodule.coe_equivMapOfInjective_apply]
-  simp [Submodule.submoduleOfEquivOfLe]
+  simp [restrictSubmoduleEquiv, Submodule.submoduleOfEquivOfLe]
 
 private noncomputable def isometry_restrictSubmoduleEquiv (L : IntegralLattice V)
     {N S : Submodule ℤ L} (hNS : N ≤ S)
@@ -204,6 +197,7 @@ theorem discriminant_restrict_mul_natCard_quotient_sq (L : IntegralLattice V) {N
     rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card]
     let e_sat := (L.restrictCarrierEquiv S).symm
     have hmap := L.map_restrictFull_submoduleOf_eq hN_le
+    -- The additive quotient by addSubgroupOf is the same quotient type as for submoduleOf.
     exact Nat.card_congr (Submodule.Quotient.equiv _ _ e_sat hmap).toEquiv
   rw [← (L.isometry_restrictSubmoduleEquiv hNS hN_le).discriminant_eq, hidx] at hdisc
   exact hdisc.symm

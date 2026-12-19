@@ -168,14 +168,21 @@ theorem range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
   rw [restrictMap, LinearMap.range_liftBaseChange, LinearMap.range_comp,
     Submodule.range_subtype]
 
+/-- Clearing denominators expresses an integral multiple as a pure tensor. -/
+theorem exists_ne_zero_smul_eq_one_tmul (L : IntegralLattice V) (S : Submodule ℤ L)
+    (a : ℚ ⊗[ℤ] S) :
+    ∃ k : ℤ, k ≠ 0 ∧ ∃ s : S, 1 ⊗ₜ[ℤ] s = k • a := by
+  obtain ⟨k, hk, hka⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ
+    (L.restrict S).carrier Submodule.IsFullLattice.span_eq_top a
+  obtain ⟨s, hs⟩ := (mem_restrict_carrier_iff L S _).mp hka
+  exact ⟨k, hk, s, hs⟩
+
 /-- Clearing denominators in a restricted lattice: every vector in `ℚ ⊗[ℤ] S` has a nonzero
 integer multiple whose image under `restrictMap` comes from `S`. -/
 theorem exists_ne_zero_smul_restrictMap_eq (L : IntegralLattice V) (S : Submodule ℤ L)
     (a : ℚ ⊗[ℤ] S) :
     ∃ k : ℤ, k ≠ 0 ∧ ∃ s : S, (k : ℚ) • L.restrictMap S a = ((s : L) : V) := by
-  obtain ⟨k, hk, hka⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ
-    (L.restrict S).carrier Submodule.IsFullLattice.span_eq_top a
-  obtain ⟨s, hs⟩ := (mem_restrict_carrier_iff L S _).mp hka
+  obtain ⟨k, hk, s, hs⟩ := L.exists_ne_zero_smul_eq_one_tmul S a
   exact ⟨k, hk, s, by
     rw [← LinearMap.map_smul, Int.cast_smul_eq_zsmul, ← hs, restrictMap_tmul, one_smul]⟩
 
