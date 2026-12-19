@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Triple
-public import Mathlib.CategoryTheory.Limits.Preorder
 public import Mathlib.CategoryTheory.Sites.CoverLifting
-public import TauCeti.CategoryTheory.Comma.Over.KanExtension
-public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
+public import Mathlib.CategoryTheory.Sites.Over
+public import Mathlib.CategoryTheory.Sites.Pullback
 
 /-!
 # Restricting an extension by zero
@@ -24,7 +23,8 @@ so extension by zero is fully faithful.
 For example, let the site be a preordered set with binary infima, such as the open subsets
 of a topological space. The left adjoint exists when the coefficients have an initial object
 and admit sheafification on the ambient site. The right Kan extension at `V` is evaluation
-at `V ⊓ U` (see `TauCeti.CategoryTheory.hasPointwiseRightKanExtension_overForget_op`).
+at `V ⊓ U`. For these instances see `TauCeti.CategoryTheory.Comma.Over.KanExtension` and
+`TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic`.
 
 ## References
 

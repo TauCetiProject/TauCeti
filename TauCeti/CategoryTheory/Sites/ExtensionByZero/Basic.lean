@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.Pullback
+public import TauCeti.CategoryTheory.Comma.Over.KanExtension
 public import TauCeti.CategoryTheory.Comma.Over.Preorder
 import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 
@@ -22,8 +23,9 @@ import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 
 Let `U` be a subterminal object, so the forgetful functor `Over.forget U` is full.
 Restriction of presheaves to `Over U` has a left adjoint when the coefficient category has
-an initial object. With sheafification on the ambient site, restriction of sheaves also
-has a left adjoint. This applies in particular to sheaves of sets.
+an initial object (see `TauCeti.CategoryTheory.hasPointwiseLeftKanExtension_overForget_op`).
+With sheafification on the ambient site, restriction of sheaves also has a left adjoint.
+This applies in particular to sheaves of sets.
 
 Every object of a preordered set `P` is subterminal. For coefficients with a zero object and
 zero morphisms we also give an explicit presheaf model, assigning zero outside the lower
@@ -36,8 +38,6 @@ of the restricted sheaf in `TauCeti.CategoryTheory.Sites.SheafCohomology.Over`.
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.hasPointwiseLeftKanExtension_overForget_op`: pointwise extension
-  from the slice over a subterminal object.
 * `TauCeti.CategoryTheory.PresheafExtensionByZero.functor`: extension by zero of presheaves.
 * `TauCeti.CategoryTheory.PresheafExtensionByZero.adjunction`: its adjunction to restriction.
 * `TauCeti.CategoryTheory.SheafExtensionByZero.sheafPullbackIsoSheafify`: Mathlib's canonical
@@ -61,32 +61,14 @@ universe u v w
 
 noncomputable section
 
-section Slice
-
-variable {C : Type*} [Category* C] (X : C) {D : Type v} [Category.{w} D]
-
-private lemma essImage_overForget_of_hom {Y : C} {Z : Over X}
-    (f : Y ⟶ (Over.forget X).obj Z) : (Over.forget X).essImage Y :=
-  ⟨Over.mk (f ≫ Z.hom), ⟨Iso.refl _⟩⟩
-
-variable [(Over.forget X).Full]
-
-/-- Presheaves on the slice over a subterminal object have pointwise left Kan extensions
-along the opposite forgetful functor if the coefficients have an initial object. -/
-instance hasPointwiseLeftKanExtension_overForget_op [HasInitial D] (F : (Over X)ᵒᵖ ⥤ D) :
-    (Over.forget X).op.HasPointwiseLeftKanExtension F :=
-  _root_.CategoryTheory.Functor.hasPointwiseLeftKanExtension_op_of_fullyFaithful
-    (.ofFullyFaithful (Over.forget X)) (fun _ _ f ↦ essImage_overForget_of_hom X f) F
-
 /-- Extension by zero from the slice over a subterminal object preserves finite limits.
 In particular, this applies to extension from a lower interval on a preorder site. -/
-instance SheafExtensionByZero.preservesFiniteLimits_sheafPullback [HasZeroObject D]
+instance SheafExtensionByZero.preservesFiniteLimits_sheafPullback {C : Type*} [Category* C]
+    (X : C) [(Over.forget X).Full] {D : Type v} [Category.{w} D] [HasZeroObject D]
     (J : GrothendieckTopology C) [HasSheafify J D] [HasFiniteLimits D] :
     PreservesFiniteLimits ((Over.forget X).sheafPullback D (J.over X) J) :=
   _root_.CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful
-    (.ofFullyFaithful (Over.forget X)) (fun _ _ f ↦ essImage_overForget_of_hom X f) (J.over X) J
-
-end Slice
+    (.ofFullyFaithful (Over.forget X)) (overForget_essImage_of_hom X) (J.over X) J
 
 variable {P : Type u} [Preorder P] (U : P)
 
