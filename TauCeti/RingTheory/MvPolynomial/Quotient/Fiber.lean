@@ -79,11 +79,10 @@ end
 
 /-- A polynomial ideal is the unit ideal exactly when its image over the residue
 field at every prime of the coefficient ring is the unit ideal. -/
-theorem eq_top_iff_forall_map_residueField_eq_top {R ι : Type*} [CommRing R]
+theorem eq_top_iff_forall_fiberIdeal_eq_top {R ι : Type*} [CommRing R]
     (I : Ideal (MvPolynomial ι R)) :
-    I = ⊤ ↔ ∀ p : PrimeSpectrum R,
-      I.map (MvPolynomial.map (algebraMap R p.asIdeal.ResidueField)) = ⊤ := by
-  refine ⟨fun h p ↦ by rw [h, Ideal.map_top], fun h ↦ ?_⟩
+    I = ⊤ ↔ ∀ p : PrimeSpectrum R, I.fiberIdeal p = ⊤ := by
+  refine ⟨fun h p ↦ by rw [h, fiberIdeal_top], fun h ↦ ?_⟩
   by_contra hI
   let S := MvPolynomial ι R ⧸ I
   have : Nontrivial S := Ideal.Quotient.nontrivial_iff.mpr hI
