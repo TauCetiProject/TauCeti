@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
@@ -93,12 +92,5 @@ instance (q : ℂˣ) : HasDuals (isRegularSingular q) where
     rw [← isFG_eq_isFiniteProjective]
     exact isFG_iff.mpr inferInstance
   prop_dual _ _ _ hM := IsRegularSingular.dual hM
-
-/-- A short complex of regular singular `q`-difference modules is short exact precisely when its
-image in all `q`-difference modules is short exact. -/
-theorem shortExact_map_ι_isRegularSingular_iff (q : ℂˣ)
-    (S : ShortComplex (isRegularSingular q).FullSubcategory) :
-    (S.map (isRegularSingular q).ι).ShortExact ↔ S.ShortExact :=
-  ShortExact.shortExact_map_iff (isRegularSingular q).ι
 
 end TauCeti.FrobeniusModuleCat
