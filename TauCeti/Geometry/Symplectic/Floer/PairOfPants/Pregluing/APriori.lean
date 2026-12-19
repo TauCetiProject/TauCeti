@@ -55,7 +55,9 @@ same namespace,
 the constants of the two being merged by `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`.
 Nothing is assumed on the ends outside `E` and `q`, so with `q = 1` and `E = {∞}` the same theorem
 bounds maps on the capped surface `ℂ ∖ {1}` (`TauCeti.Floer.cappedDomain`), which has no end at
-`0`, near a capped surface broken at its input end at `1`.
+`0`, near a capped surface broken at its input end at `1`. There the bound on the end `∞` is read
+in the plain chart `φ'_∞`, which is the output-end chart `c + φ'_∞` of the capped surface
+(`TauCeti.Floer.cappedEndChart`) only for `c = 0`.
 
 Each of these bounds is a bound along a cylindrical end of
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori` (in the same namespace,
@@ -315,7 +317,9 @@ Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t 
 Nothing is assumed on the ends outside `insert q E`. For a pair of pants `E` consists of the two
 ends other than `q`. For `q = 1` and `E = {∞}` the theorem bounds maps on the capped surface
 `ℂ ∖ {1}` (`TauCeti.Floer.cappedDomain`), restricted to `S`, broken at their input end at `1`; the
-end at `0` is filled in there. -/
+end at `0` is filled in there. The bound on the end `∞` is then read in the plain chart `φ'_∞`,
+which is the output-end chart `c + φ'_∞` of the capped surface (`TauCeti.Floer.cappedEndChart`)
+only for `c = 0`. -/
 theorem
     exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin
     {ι : Type*} {l : Filter ι} {H : Puncture → ℝ → V → ℝ}
