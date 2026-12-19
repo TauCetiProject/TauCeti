@@ -25,9 +25,9 @@ plane `u` broken at an orbit `x` into a Floer cylinder `v` from `x` to `x₊`, w
   of `v` to `A_H(x)` and `A_H(x₊)`, and for all large `k` those of `w_k` to `A_H(x₊)`.
 
 This file proves that the neck and the end of such a sequence are thin, and hence that it satisfies
-the uniform exponential bounds on the neck and on the end behind the gluing theorem (in the
-namespace `TauCeti.Floer.PSSPlane`,
-`exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`): with
+uniform exponential bounds on the neck and on the end, proved here as (in the namespace
+`TauCeti.Floer.PSSPlane`)
+`exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`: with
 constants `C`, `κ > 0` and `ρ ≥ 0` independent of `k`, for all large `k` the readings of `w_k` in
 `φ` are within `C e^{-κ (R_k - |s - R_k|)}` of the stationary cylinder over `x` on the neck
 `|s - R_k| ≤ R_k - ρ`, and within `C e^{-κ (s - 2 R_k)}` of that over `x₊` for `s ≥ 2 R_k + ρ`.
@@ -38,7 +38,9 @@ rather than assumed, as for pairs of pants (in the namespace `TauCeti.Symplectic
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 They are, after `X_{H_t}(y(t)) = y'(t)`, the hypotheses on `w_k` of the convergence of the
 orthonormal jets of `w_k - w_{R_k}`
-(`TauCeti.Floer.PSSPlane.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`).
+(`TauCeti.Floer.PSSPlane.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`),
+through which they feed the surjectivity argument for gluing of `Plane/Pregluing/Surjectivity.lean`;
+this file does not prove gluing itself.
 
 The readings `w_k ∘ φ` are Floer half-cylinders beyond the height `R₁`, of period one in `t`. Their
 necks and ends are thin by the energy accounting and the isolation of nondegenerate orbits for
@@ -50,7 +52,7 @@ for the convergence of the loops of the readings at `t = 0` and in action. On th
 follows from the convergence on the plane read through `φ`
 (`TauCeti.SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`),
 and on the side of `v` from the convergence of the translates
-(`TauCeti.SymplecticForm.tendsto_add_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformly`).
+(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_add`).
 
 ## References
 
@@ -154,13 +156,13 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
       Tendsto (fun k ↦ (w k ∘ φ) (s, 0)) l (𝓝 ((u ∘ φ) (s, 0))) ∧
       Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ (w k ∘ φ) (s, t))) l
         (𝓝 (ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t)))) :=
-    .of_forall fun s ↦ tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
+    .of_forall fun s ↦ ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
       hH.continuous isOpen_univ hu.contDiffOn (fun k ↦ ((hw k).of_le (by norm_num)).contDiffOn)
       (tendstoLocallyUniformlyOn_univ.2 hwu) (tendstoLocallyUniformlyOn_univ.2 hdwu)
       (hφ.of_le (by norm_num)) (a₀ := s - 1) (mapsTo_univ _ _) (sub_one_lt s)
   have hR2 : Tendsto (fun k ↦ 2 * R k) l atTop := hR.const_mul_atTop two_pos
-  have hvslice := tendsto_add_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformly (ω := ω)
-    hH.continuous hR2 (fun k ↦ (hrC k).of_le (by norm_num)) hv hwv hdwv
+  have hAv (s : ℝ) := ω.tendsto_hamiltonianAction_comp_add hH.continuous (s := s)
+    (.of_forall fun k ↦ (((hw k).comp hφ).of_le (by norm_num)).contDiffOn) hv hwv hdwv
   -- The return maps at the asymptotic orbits fix no nonzero vector.
   have hdy {y : ℝ → V} (hyper : Periodic y 1)
       (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hyK : ∀ t, y t ∈ K)
@@ -176,12 +178,14 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
   · exact eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck hH hHper hW
       hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAux hAvx hR2 hrC hrper
       (fun k s hs t ↦ hwK k (s, t) (le_of_lt hs)) (fun k z hz ↦ hwF k z (le_of_lt hz.1))
-      (hslice.mono fun _ h ↦ h.1) (hslice.mono fun _ h ↦ h.2) (.of_forall fun s ↦ (hvslice s).2)
+      (hslice.mono fun _ h ↦ h.1) (hslice.mono fun _ h ↦ h.2) (.of_forall hAv)
   -- The end beyond the neck is thin.
   · exact eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end hH
       hHper hW hJ hJper hK hKW hJt hL hnd hxpper hxp hxpK hvxp hAvxp
       (hR2.eventually_ge_atTop 0) hrC hrper (fun k s hs t ↦ hwK k (s, t) (le_of_lt hs))
-      (fun k z hz ↦ hwF k z (le_of_lt hz.1)) hAwxp (.of_forall fun s ↦ (hvslice s).1)
-      (.of_forall fun s ↦ (hvslice s).2)
+      (fun k z hz ↦ hwF k z (le_of_lt hz.1)) hAwxp
+      (.of_forall fun s ↦ by simpa only [Prod.mk_add_mk, add_zero] using
+        (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
+      (.of_forall hAv)
 
 end TauCeti.Floer.PSSPlane

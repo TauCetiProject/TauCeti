@@ -53,7 +53,7 @@ which ask only for the convergence of the loops of `w_k` at `t = 0` and in actio
 `u` these follow from the `C¹` convergence on `S` read through the end chart
 (`TauCeti.SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`),
 and on the side of `v` from the locally uniform convergence of the translates
-(`TauCeti.SymplecticForm.tendsto_add_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformly`).
+(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_add`).
 
 ## References
 
@@ -194,13 +194,15 @@ theorem
   -- The loops of the readings of `w_k` converge to those of `u` near the first level, and to
   -- those of `v` near the broken-off level.
   have hslice (r : Puncture) := (eventually_gt_atTop (0 : ℝ)).mono fun _ hs ↦
-    tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn (ω := ω)
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
       (hH r).continuous isOpen_thricePuncturedSphereReal hu (fun k ↦ (hw k).of_le (by norm_num))
       hwu hdwu (contDiff_positiveEndChart r 1)
       (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz.1) hs
   have hR2 : Tendsto (fun k ↦ 2 * R k) l atTop := hR.const_mul_atTop two_pos
-  have hvslice := tendsto_add_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformly (ω := ω)
-    (hH q).continuous hR2 (fun k ↦ (hrC q k).of_le (by norm_num)) hv hwv hdwv
+  -- Once `2 R_k ≥ max R₁ 0 - s + 1`, the readings are `C¹` near the loop at `s + 2 R_k`.
+  have hAv (s : ℝ) := ω.tendsto_hamiltonianAction_comp_add (hH q).continuous (s := s)
+    ((hR2.eventually_ge_atTop (max R₁ 0 - s + 1)).mono fun k hk ↦ ((hrC q k).of_le
+      (by norm_num)).mono (prod_mono (Ioi_subset_Ioi (by linarith)) subset_rfl)) hv hwv hdwv
   -- The return maps at the asymptotic orbits fix no nonzero vector.
   have hdy (r : Puncture) {z : ℝ → V} (hzper : Periodic z 1)
       (hz : ∀ t, HasDerivAt z (ω.hamiltonianVectorField (H r t) (z t)) t) (hzK : ∀ t, z t ∈ K)
@@ -219,12 +221,14 @@ theorem
   · exact eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck (hH q)
       (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxper hx hxK hux hAux hAvx hR2
       (hrC q) (hrper q) (hrK q) (hrF q) ((hslice q).mono fun _ h ↦ h.1)
-      ((hslice q).mono fun _ h ↦ h.2) (.of_forall fun s ↦ (hvslice s).2)
+      ((hslice q).mono fun _ h ↦ h.2) (.of_forall hAv)
   -- The end `q` beyond the neck is thin.
   · exact eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end (hH q)
       (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxpper hxp hxpK hvxp hAvxp
       (hR2.eventually_ge_atTop 0) (hrC q) (hrper q) (hrK q) (hrF q) hAwxp
-      (.of_forall fun s ↦ (hvslice s).1) (.of_forall fun s ↦ (hvslice s).2)
+      (.of_forall fun s ↦ by simpa only [Prod.mk_add_mk, add_zero] using
+        (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
+      (.of_forall hAv)
   -- The ends `r ≠ q`, which do not break, are thin.
   · have h := eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end
       (hH r) (hHper r) hW (hJ r) (hJper r) hK hKW (hJt r) (hL r) (hnd r) (hyper r hr) (hy r hr)
