@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Matrix.ConfluentVandermonde
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The Dumitriu–Edelman spectral Jacobian and Lebesgue change of variables
@@ -213,7 +214,7 @@ private theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → 
     rw [spectralMomentMap_apply]
     have hindex : spectralCoordIndexEquiv n (.inr j₀) = c := by
       apply Fin.ext
-      simp [spectralCoordIndexEquiv_inr, spectralCoordWeightIndex, j₀]
+      simp [spectralCoordIndexEquiv_inr, spectralCoordWeightIndex_val, j₀]
       omega
     have hcoords :
         (spectralCoordEquiv n).symm (Function.update y c t) =
@@ -331,24 +332,6 @@ private def spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) → ℝ) :
     Fin (2 * n + 2) → ℝ :=
   fun c => if h : c.val < n + 1 then q ⟨c.val, h⟩ else 1
 
-/-- The first-row cofactor expansion deletes the constant-moment row and last column. -/
-private theorem abs_det_eq_abs_det_succ_last_minor {N : ℕ}
-    (A : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ) (M : Matrix (Fin N) (Fin N) ℝ)
-    (hMsub : A.submatrix Fin.succ (Fin.last N).succAbove = M)
-    (hzero : ∀ c : Fin (N + 1), c ≠ Fin.last N → A 0 c = 0)
-    (hlast : A 0 (Fin.last N) = 1) : |A.det| = |M.det| := by
-  rw [Matrix.det_succ_row_zero]
-  have hrow0 : ∀ c : Fin (N + 1),
-      (-1 : ℝ) ^ c.val * A 0 c * (A.submatrix Fin.succ c.succAbove).det =
-        if c = Fin.last N then (-1 : ℝ) ^ N * 1 * M.det else 0 := by
-    intro c
-    by_cases hc : c = Fin.last N
-    · subst c
-      rw [ite_eq_left rfl, hMsub, hlast, Fin.val_last]
-    · rw [ite_eq_right hc, hzero _ hc, mul_zero, zero_mul]
-  simp only [hrow0, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_one, abs_mul,
-    abs_pow, abs_neg, abs_one, one_pow, one_mul]
-
 /-- Product of augmented Jacobian column weights is the product of the spectral weights. -/
 private theorem prod_spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) → ℝ) :
     ∏ c : Fin (2 * n + 2), spectralJacobianColumnWeight n q c = ∏ k : Fin (n + 1), q k := by
@@ -365,21 +348,6 @@ private theorem prod_spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) →
     (fun c hc => by
       dsimp only [w, spectralJacobianColumnWeight]
       rw [dite_eq_left (Finset.mem_filter.mp hc).2])
-
-/-- Determinant of the confluent Vandermonde for multiplicity two, in absolute value. -/
-private theorem abs_det_confluentVandermonde_two (n : ℕ) (lam : Fin (n + 1) → ℝ) :
-    |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
-      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
-  rw [Matrix.det_confluentVandermonde]
-  have h4 : ∏ i : Fin (n + 1), ∏ j : Fin (n + 1),
-      (if i < j then (lam j - lam i) ^ (2 * 2) else (1 : ℝ)) =
-      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
-    refine Finset.prod_congr rfl fun i _ => ?_
-    rw [← Finset.prod_filter]
-    refine Finset.prod_congr (by ext j; simp) fun j _ => ?_
-    ring
-  rw [h4, abs_of_nonneg]
-  exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
 
 /-- Factor the augmented spectral Jacobian into a confluent Vandermonde and column weights. -/
 private theorem augmentedSpectralJacobianMatrix_eq_confluentVandermonde (n : ℕ)
@@ -462,7 +430,7 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
         Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt) fun h => hc (Fin.ext h)
       rw [dite_eq_right h1, dite_eq_left h2]
       simp
-  have hAdet := abs_det_eq_abs_det_succ_last_minor A M hMsub hAzero hAlast
+  have hAdet := Matrix.abs_det_eq_abs_det_succ_last_minor A M hMsub hAzero hAlast
   -- Add the last column to the difference columns without changing the determinant.
   let B := augmentedSpectralJacobianMatrix n lam q
   let colRange : Finset (Fin (2 * n + 2)) :=
@@ -481,11 +449,12 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
   -- The resulting matrix is a permuted confluent Vandermonde times a diagonal weight matrix.
   have hBfac := augmentedSpectralJacobianMatrix_eq_confluentVandermonde n lam q
   have hprodw := prod_spectralJacobianColumnWeight n q
-  have hcv := abs_det_confluentVandermonde_two n lam
+  have hcv := Matrix.abs_det_confluentVandermonde_two n lam
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']
   -- The determinant statement is now expressed for the matrix of the derivative.
   change |M.det| = _
   rw [← hAdet, ← hBdet]
+  -- Unfold `B` to use its confluent-Vandermonde factorization.
   change |(augmentedSpectralJacobianMatrix n lam q).det| = _
   rw [hBfac, Matrix.det_mul, abs_mul,
     Matrix.abs_det_submatrix_equiv_equiv, Matrix.det_transpose,

@@ -161,6 +161,7 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
       rw [map_sub, diagMul_spectralVandermondeVec]
     have h0 : ⟪e k.succ, w k.succ - T (gramSchmidt ℝ w k.castSucc)⟫ = 0 := by
       rw [hdiff]
+      -- Expose the normalized Gram-Schmidt vector named by `e`.
       change ⟪gramSchmidtNormed ℝ w k.succ, _⟫ = 0
       rw [gramSchmidtNormed, inner_smul_left,
         Submodule.inner_left_of_mem_orthogonal hTrem
@@ -215,6 +216,70 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin
         · rw [symmJacobi_apply_of_add_one_lt_left _ _ (by omega)]
           exact gramSchmidt_inner_diagMul_eq_zero_of_gap j i (by omega)
 
+/-- The matrix of Gram-Schmidt vectors has orthonormal columns. -/
+private theorem spectralGramSchmidtMatrix_orthogonal {lam q : Fin (n + 1) → ℝ}
+    (hw_li : LinearIndependent ℝ (spectralVandermondeVec lam q)) :
+    let e := gramSchmidtNormed ℝ (spectralVandermondeVec lam q)
+    let Q : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun k i => e i k
+    Qᵀ * Q = 1 := by
+  let w := spectralVandermondeVec lam q
+  let e := gramSchmidtNormed ℝ w
+  let eB : OrthonormalBasis (Fin (n + 1)) ℝ (EuclideanSpace ℝ (Fin (n + 1))) :=
+    gramSchmidtOrthonormalBasis (finrank_euclideanSpace (𝕜 := ℝ) (ι := Fin (n + 1))) w
+  have he (i) : eB i = e i :=
+    gramSchmidtOrthonormalBasis_apply _ (by
+      exact (gramSchmidtNormed_orthonormal hw_li).ne_zero i)
+  have hQ_basisMatrix :
+      (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix eB =
+        Matrix.of (fun k i => e i k) := by
+    ext k i
+    simp only [Module.Basis.toMatrix_apply, Matrix.of_apply]
+    exact congrArg (fun v : EuclideanSpace ℝ (Fin (n + 1)) => v k) (he i)
+  have h := OrthonormalBasis.toMatrix_orthonormalBasis_conjTranspose_mul_self
+    (EuclideanSpace.basisFun (Fin (n + 1)) ℝ) eB
+  rw [hQ_basisMatrix, Matrix.conjTranspose_eq_transpose_of_trivial] at h
+  exact h
+
+/-- In the Gram-Schmidt basis, the diagonal multiplication operator is Jacobi tridiagonal. -/
+private theorem symmJacobi_eq_gramSchmidt_conjugate (lam q : Fin (n + 1) → ℝ) :
+    let e := gramSchmidtNormed ℝ (spectralVandermondeVec lam q)
+    let T := (Matrix.diagonal lam).toEuclideanLin
+    let Q : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun k i => e i k
+    symmJacobi (fun i => ⟪e i, T (e i)⟫)
+      (fun k => ⟪e k.succ, T (e k.castSucc)⟫) = Qᵀ * Matrix.diagonal lam * Q := by
+  ext i j
+  rw [← gramSchmidt_tridiagonal i j, Matrix.mul_apply]
+  simp only [Matrix.mul_diagonal, transpose_apply, of_apply,
+    EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Matrix.toLpLin_apply,
+    Matrix.mulVec_diagonal, star_trivial]
+  refine Finset.sum_congr rfl fun k _ => by ring
+
+/-- A column of the transpose of an orthogonal real matrix has unit norm. -/
+private theorem norm_toLp_transpose_col_eq_one
+    (Q : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (hQ : Q * Qᵀ = 1)
+    (k : Fin (n + 1)) :
+    ‖(WithLp.toLp 2 ((Qᵀ).col k) : EuclideanSpace ℝ (Fin (n + 1)))‖ = 1 := by
+  have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
+    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQ
+  have hnorm := Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self horth (Pi.single k (1 : ℝ))
+  simpa [Matrix.mulVec_single_one, PiLp.toLp_single, PiLp.norm_single] using hnorm
+
+/-- The first normalized Vandermonde vector is unchanged when the weights sum to one. -/
+private theorem gramSchmidtNormed_spectralVandermondeVec_zero
+    {lam q : Fin (n + 1) → ℝ} (hq : ∀ k, 0 ≤ q k) (hsum : ∑ k, q k = 1) :
+    gramSchmidtNormed ℝ (spectralVandermondeVec lam q) 0 = spectralVandermondeVec lam q 0 := by
+  let w := spectralVandermondeVec lam q
+  have hnorm0 : ‖w 0‖ = 1 := by
+    have hsq : ‖w 0‖ ^ 2 = 1 := by
+      rw [EuclideanSpace.norm_sq_eq]
+      simp only [w, spectralVandermondeVec, WithLp.ofLp_toLp, Real.norm_eq_abs, sq_abs,
+        Fin.val_zero, pow_zero, mul_one]
+      simp_rw [Real.sq_sqrt (hq _)]
+      exact hsum
+    exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
+  exact gramSchmidtNormed_eq_self_of_inner_eq_zero
+    (fun j hj => (not_lt_of_ge (Fin.zero_le j) hj).elim) hnorm0
+
 /-- **Spectral reconstruction for Jacobi matrices**: every strictly decreasing tuple of eigenvalues
 `lam` and positive spectral weight vector `q` summing to `1` are realized by a Jacobi matrix with
 strictly positive subdiagonal entries. -/
@@ -232,31 +297,11 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
   let a : Fin (n + 1) → ℝ := fun i => ⟪e i, T (e i)⟫
   let b : Fin n → ℝ := fun k => ⟪e k.succ, T (e k.castSucc)⟫
   have hb_pos : ∀ k, 0 < b k := subdiagonal_pos_gramSchmidt hw_li
-  let eB : OrthonormalBasis (Fin (n + 1)) ℝ (EuclideanSpace ℝ (Fin (n + 1))) :=
-    gramSchmidtOrthonormalBasis (finrank_euclideanSpace (𝕜 := ℝ) (ι := Fin (n + 1))) w
-  have he (i) : eB i = e i :=
-    gramSchmidtOrthonormalBasis_apply _ (by
-      exact (gramSchmidtNormed_orthonormal hw_li).ne_zero i)
   let Q : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun k i => e i k
-  have hQ_basisMatrix :
-      (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix eB =
-        Matrix.of (fun k i => e i k) := by
-    ext k i
-    simp only [Module.Basis.toMatrix_apply, Matrix.of_apply]
-    exact congrArg (fun v : EuclideanSpace ℝ (Fin (n + 1)) => v k) (he i)
-  have hQTQ : Qᵀ * Q = 1 := by
-    have h := OrthonormalBasis.toMatrix_orthonormalBasis_conjTranspose_mul_self
-      (EuclideanSpace.basisFun (Fin (n + 1)) ℝ) eB
-    rw [hQ_basisMatrix, Matrix.conjTranspose_eq_transpose_of_trivial] at h
-    simpa [Q] using h
+  have hQTQ : Qᵀ * Q = 1 := spectralGramSchmidtMatrix_orthogonal hw_li
   have hQQT : Q * Qᵀ = 1 := mul_eq_one_comm.mp hQTQ
-  have hJeq : symmJacobi a b = Qᵀ * Matrix.diagonal lam * Q := by
-    ext i j
-    rw [← gramSchmidt_tridiagonal i j, Matrix.mul_apply]
-    simp only [Matrix.mul_diagonal, Q, transpose_apply, of_apply,
-      EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Matrix.toLpLin_apply,
-      Matrix.mulVec_diagonal, star_trivial]
-    refine Finset.sum_congr rfl fun k _ => by ring
+  have hJeq : symmJacobi a b = Qᵀ * Matrix.diagonal lam * Q :=
+    symmJacobi_eq_gramSchmidt_conjugate lam q
   have hlam_eq : jacobiEigenvalues a b = lam := by
     refine jacobiEigenvalues_eq_of_charpoly_eq hlam.antitone ?_
     rw [hJeq, Matrix.charpoly_mul_comm, ← mul_assoc, hQQT, one_mul, Matrix.charpoly_diagonal]
@@ -270,14 +315,10 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
     ext i
     simp [Matrix.col_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
   have hvk_norm : ‖vk‖ = 1 := by
-    have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
-      simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQQT
-    have hvk_eq : WithLp.toLp 2 (Qᵀ *ᵥ Pi.single k (1 : ℝ)) = vk := by
+    have hvk_eq : WithLp.toLp 2 ((Qᵀ).col k) = vk := by
       ext i
-      simp [Matrix.mulVec, dotProduct, Pi.single_apply, vk, Q]
-    have hnorm := Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self horth (Pi.single k (1 : ℝ))
-    rw [hvk_eq, PiLp.toLp_single, PiLp.norm_single, norm_one] at hnorm
-    exact hnorm
+      exact (congrFun hvk_col i).symm
+    simpa only [hvk_eq] using norm_toLp_transpose_col_eq_one Q hQQT k
   have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
     rw [← mulVec_mulVec, hQvk, ← mulVec_mulVec, Matrix.diagonal_mulVec_single, mul_one]
@@ -287,17 +328,8 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
   have hv0 : vk 0 = Real.sqrt (q k) := by
     -- Expose the underlying Pi coordinate of the EuclideanSpace vector.
     change (gramSchmidtNormed ℝ (spectralVandermondeVec lam q) 0).ofLp k = _
-    have hnorm0 : ‖w 0‖ = 1 := by
-      have hsq : ‖w 0‖ ^ 2 = 1 := by
-        rw [EuclideanSpace.norm_sq_eq]
-        simp only [w, spectralVandermondeVec, WithLp.ofLp_toLp, Real.norm_eq_abs, sq_abs,
-          Fin.val_zero, pow_zero, mul_one]
-        simp_rw [Real.sq_sqrt (hq _).le]
-        exact hsum
-      exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
-    rw [gramSchmidtNormed_eq_self_of_inner_eq_zero
-      (fun j hj => (not_lt_of_ge (Fin.zero_le j) hj).elim) hnorm0]
-    simp only [w, spectralVandermondeVec, WithLp.ofLp_toLp, Fin.val_zero, pow_zero, mul_one]
+    rw [gramSchmidtNormed_spectralVandermondeVec_zero (fun k => (hq k).le) hsum]
+    simp only [spectralVandermondeVec, WithLp.ofLp_toLp, Fin.val_zero, pow_zero, mul_one]
   rw [hv0, Real.sq_sqrt (hq k).le]
 
 end TauCeti

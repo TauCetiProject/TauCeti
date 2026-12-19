@@ -83,6 +83,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `|p'(x i) q(x i)|`.
 * `Lagrange.basis_eq_zero_iff`: over a field, `basis s v i = 0` exactly when some `j ∈ s`,
   `j ≠ i`, has `v j = v i`.
+* `Lagrange.basisDivisor_smul` and `Lagrange.basis_smul`: scaling the nodes composes the
+  divisor or basis polynomial with inverse scaling.
 * `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
@@ -141,6 +143,45 @@ noncomputable section
 open Finset Polynomial
 
 namespace Lagrange
+
+/-- Scaling both nodes of a Lagrange divisor composes it with the inverse scaling. -/
+theorem basisDivisor_smul {K : Type*} [Field K] {s x y : K} (hs : s ≠ 0) :
+    basisDivisor (s * x) (s * y) =
+      (basisDivisor x y).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
+  rw [basisDivisor, basisDivisor, Polynomial.mul_comp,
+    Polynomial.sub_comp, Polynomial.C_comp, Polynomial.X_comp]
+  rw [show s * x - s * y = s * (x - y) by ring]
+  have hcoeff : (s * (x - y))⁻¹ = (x - y)⁻¹ * s⁻¹ := by
+    rw [mul_inv]
+    ring
+  rw [hcoeff]
+  have hinside : Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
+      Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by
+    calc
+      Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
+          Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C s⁻¹ * Polynomial.C (s * y) := by
+            congr 1
+            calc
+              Polynomial.C y = Polynomial.C (s⁻¹ * (s * y)) := by
+                congr 1
+                rw [← mul_assoc, inv_mul_cancel₀ hs, one_mul]
+              _ = Polynomial.C s⁻¹ * Polynomial.C (s * y) := by rw [Polynomial.C_mul]
+      _ = Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by rw [mul_sub]
+  rw [Polynomial.C_comp]
+  calc
+    Polynomial.C ((x - y)⁻¹ * s⁻¹) * (Polynomial.X - Polynomial.C (s * y)) =
+        Polynomial.C (x - y)⁻¹ *
+          (Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y) := by
+            rw [hinside, ← mul_assoc, Polynomial.C_mul]
+
+/-- Scaling Lagrange nodes composes the basis polynomial with the inverse scaling. -/
+theorem basis_smul {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
+    {s : K} (hs : s ≠ 0) (lam : ι → K) (k : ι) :
+    Lagrange.basis Finset.univ (s • lam) k =
+      (Lagrange.basis Finset.univ lam k).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
+  simp only [Lagrange.basis, Pi.smul_apply, smul_eq_mul]
+  rw [Polynomial.prod_comp]
+  exact Finset.prod_congr rfl fun j _ => basisDivisor_smul hs
 
 section Ring
 

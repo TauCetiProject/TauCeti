@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.LinearAlgebra.Lagrange
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
@@ -585,6 +586,10 @@ private theorem aeval_symmJacobi_zero_zero (a : Fin (n + 1) → ℝ) (b : Fin n 
   let e : Fin (n + 1) ≃ Fin (n + 1) :=
     (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin (n + 1))))).symm.trans
       (finCongr (Fintype.card_fin (n + 1)))
+  have hval (i : Fin (n + 1)) : jacobiEigenvalues a b (e i) = hJ.eigenvalues i := by
+    simp [e, jacobiEigenvalues, Matrix.IsHermitian.eigenvalues]
+  have hvec (i : Fin (n + 1)) : jacobiEigenvectorBasis a b (e i) = hJ.eigenvectorBasis i := by
+    simp [e, jacobiEigenvectorBasis]
   calc
     _ = ∫ x, p.eval x ∂hJ.vectorSpectralMeasure (Pi.single 0 1) := by
       simpa [Matrix.mulVec_single_one, Matrix.col_apply] using
@@ -594,8 +599,8 @@ private theorem aeval_symmJacobi_zero_zero (a : Fin (n + 1) → ℝ) (b : Fin n 
       simpa only [smul_eq_mul] using hJ.integral_vectorSpectralMeasure (Pi.single 0 1) p.eval
     _ = _ := by
       refine Fintype.sum_equiv e _ _ fun i => ?_
-      simp [e, jacobiEigenvectorBasis, jacobiEigenvalues, Matrix.IsHermitian.eigenvalues,
-        OrthonormalBasis.repr_apply_apply, EuclideanSpace.inner_single_right, Real.norm_eq_abs]
+      simp [hval, hvec, OrthonormalBasis.repr_apply_apply, EuclideanSpace.inner_single_right,
+        Real.norm_eq_abs]
 
 /-- The canonical spectral weight associated to the `k`-th decreasing eigenvalue of
 `symmJacobi a b`, defined by the Lagrange interpolation ratio in the matrix and its ordered
@@ -755,45 +760,6 @@ theorem symmJacobi_pow_apply_zero_zero {a : Fin (n + 1) → ℝ} {b : Fin n → 
   simp_rw [jacobiSpectralWeight_eq_sq_basis hb]
   simpa using aeval_symmJacobi_zero_zero a b (Polynomial.X ^ r)
 
-private theorem lagrangeBasisDivisor_smul {s x y : ℝ} (hs : s ≠ 0) :
-    Lagrange.basisDivisor (s * x) (s * y) =
-      (Lagrange.basisDivisor x y).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
-  rw [Lagrange.basisDivisor, Lagrange.basisDivisor, Polynomial.mul_comp,
-    Polynomial.sub_comp, Polynomial.C_comp, Polynomial.X_comp]
-  rw [show s * x - s * y = s * (x - y) by ring]
-  have hcoeff : (s * (x - y))⁻¹ = (x - y)⁻¹ * s⁻¹ := by
-    rw [mul_inv]
-    ring
-  rw [hcoeff]
-  have hinside : Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
-      Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by
-    calc
-      Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
-          Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C s⁻¹ * Polynomial.C (s * y) := by
-            congr 1
-            calc
-              Polynomial.C y = Polynomial.C (s⁻¹ * (s * y)) := by
-                congr 1
-                rw [← mul_assoc, inv_mul_cancel₀ hs, one_mul]
-              _ = Polynomial.C s⁻¹ * Polynomial.C (s * y) := by rw [Polynomial.C_mul]
-      _ = Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by rw [mul_sub]
-  rw [Polynomial.C_comp]
-  calc
-    Polynomial.C ((x - y)⁻¹ * s⁻¹) * (Polynomial.X - Polynomial.C (s * y)) =
-        Polynomial.C (x - y)⁻¹ *
-          (Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y) := by
-            rw [hinside, ← mul_assoc, Polynomial.C_mul]
-
-private theorem lagrangeBasis_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {s : ℝ} (hs : s ≠ 0) (lam : ι → ℝ) (k : ι) :
-    Lagrange.basis Finset.univ (s • lam) k =
-      (Lagrange.basis Finset.univ lam k).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
-  change (∏ j ∈ Finset.univ.erase k, Lagrange.basisDivisor (s * lam k) (s * lam j)) =
-    (∏ j ∈ Finset.univ.erase k, Lagrange.basisDivisor (lam k) (lam j)).comp
-      (Polynomial.C s⁻¹ * Polynomial.X)
-  rw [Polynomial.prod_comp]
-  exact Finset.prod_congr rfl fun j _ => lagrangeBasisDivisor_smul hs
-
 /-- Positive scaling of a Jacobi matrix leaves its spectral weights unchanged. -/
 theorem jacobiSpectralWeight_smul {s : ℝ} (hs : 0 < s) {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} :
     jacobiSpectralWeight (s • a) (s • b) = jacobiSpectralWeight a b := by
@@ -803,7 +769,7 @@ theorem jacobiSpectralWeight_smul {s : ℝ} (hs : 0 < s) {a : Fin (n + 1) → �
   ext k
   rw [jacobiSpectralWeight, jacobiSpectralWeight]
   rw [symmJacobi_smul, jacobiEigenvalues_smul hs.le]
-  rw [lagrangeBasis_smul hs.ne' (jacobiEigenvalues a b) k]
+  rw [Lagrange.basis_smul hs.ne' (jacobiEigenvalues a b) k]
   rw [Polynomial.aeval_comp, hscale]
 
 private theorem continuous_jacobiSpectralWeight_num (k : Fin (n + 1)) :

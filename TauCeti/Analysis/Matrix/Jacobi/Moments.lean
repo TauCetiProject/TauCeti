@@ -74,7 +74,7 @@ def spectralCoordIndexEquiv (n : ℕ) :
     (finSumFinEquiv.trans (finCongr (by omega)))
 
 /-- Coordinate index of a nonterminal Dirichlet weight in `spectralCoordEquiv n`. -/
-@[expose] def spectralCoordWeightIndex (n : ℕ)
+def spectralCoordWeightIndex (n : ℕ)
     (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
     Fin (2 * n + 1) :=
   ⟨n + 1 + j.val.val, by
@@ -508,16 +508,16 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
           ext j
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
           omega
-        have hself : (symmJacobi a b ^ (k.val + 1)) k.succ 0 =
-            b k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j := by
-          have h1 := symmJacobi_pow_apply_zero_self a b k.succ
+        have hself_aux (a₀ : Fin (n + 1) → ℝ) (b₀ : Fin n → ℝ) :
+            (symmJacobi a₀ b₀ ^ (k.val + 1)) k.succ 0 =
+              b₀ k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b₀ j := by
+          have h1 := symmJacobi_pow_apply_zero_self a₀ b₀ k.succ
           simp only [Fin.val_succ] at h1
           rw [h1, hset, Finset.prod_insert (by simp)]
+        have hself := hself_aux a b
         have hself' : (symmJacobi a' b' ^ (k.val + 1)) k.succ 0 =
             b' k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j := by
-          have h1 := symmJacobi_pow_apply_zero_self a' b' k.succ
-          simp only [Fin.val_succ] at h1
-          rw [h1, hset, Finset.prod_insert (by simp)]
+          rw [hself_aux a' b']
           congr 1
           exact Finset.prod_congr rfl fun j hj => (hb j (Finset.mem_filter.mp hj).2).symm
         have hemp : Finset.univ.filter (fun j : Fin n => i.val ≤ j.val ∧ j.val < k.val) = ∅ := by
@@ -570,6 +570,18 @@ private theorem jacobiMomentMap_sub_odd {n : ℕ} {x x' : Fin (2 * n + 1) → �
 theorem injOn_jacobiMomentMap (n : ℕ) :
     InjOn (jacobiMomentMap n) (jacobiCoordEquiv n '' jacobiDomain n) := by
   rintro x ⟨p, hp, rfl⟩ x' ⟨p', hp', rfl⟩ hΦ
+  have hzero (c : Fin (2 * n + 1)) :
+      jacobiMomentMap n (jacobiCoordEquiv n p') c -
+        jacobiMomentMap n (jacobiCoordEquiv n p) c = 0 := by
+    rw [congrFun hΦ c]
+    ring
+  have hcancel (k : ℕ) {u v : ℝ}
+      (h : 0 = (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k), p.2 j) ^ 2 *
+        (u - v)) : u = v := by
+    have hprod :
+        (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k), p.2 j) ^ 2 ≠ 0 :=
+      pow_ne_zero 2 (Finset.prod_ne_zero_iff.mpr fun j _ => (hp j).ne')
+    exact sub_eq_zero.mp ((mul_eq_zero.mp h.symm).resolve_left hprod)
   have hcoord : ∀ r : ℕ, ∀ hr : r < 2 * n + 1,
       jacobiCoordEquiv n p ⟨r, hr⟩ = jacobiCoordEquiv n p' ⟨r, hr⟩ := by
     intro r
@@ -584,28 +596,18 @@ theorem injOn_jacobiMomentMap (n : ℕ) :
             Fin.ext (by simp [k]; omega)
           have hsub := jacobiMomentMap_sub_even (x := jacobiCoordEquiv n p)
             (x' := jacobiCoordEquiv n p') k (fun c hc => hlt c (by simp [k] at hc; omega))
-          have hzero : jacobiMomentMap n (jacobiCoordEquiv n p') ⟨2 * k.val, by omega⟩ -
-              jacobiMomentMap n (jacobiCoordEquiv n p) ⟨2 * k.val, by omega⟩ = 0 := by
-            rw [congrFun hΦ _]; ring
           rw [hzero, MeasurableEquiv.symm_apply_apply] at hsub
-          have hprod : (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), p.2 j) ^ 2 ≠ 0 :=
-            pow_ne_zero 2 (Finset.prod_ne_zero_iff.mpr fun j _ => (hp j).ne')
           rw [hrk]
-          linarith [(mul_eq_zero.mp hsub.symm).resolve_left hprod]
+          exact (hcancel k.val hsub).symm
         · let k : Fin n := ⟨r / 2, by omega⟩
           have hrk : (⟨r, hr⟩ : Fin (2 * n + 1)) = ⟨2 * k.val + 1, by omega⟩ :=
             Fin.ext (by simp [k]; omega)
           have hsub := jacobiMomentMap_sub_odd (x := jacobiCoordEquiv n p)
             (x' := jacobiCoordEquiv n p') k (fun c hc => hlt c (by simp [k] at hc; omega))
-          have hzero : jacobiMomentMap n (jacobiCoordEquiv n p') ⟨2 * k.val + 1, by omega⟩ -
-              jacobiMomentMap n (jacobiCoordEquiv n p) ⟨2 * k.val + 1, by omega⟩ = 0 := by
-            rw [congrFun hΦ _]; ring
           rw [hzero, MeasurableEquiv.symm_apply_apply] at hsub
-          have hprod : (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), p.2 j) ^ 2 ≠ 0 :=
-            pow_ne_zero 2 (Finset.prod_ne_zero_iff.mpr fun j _ => (hp j).ne')
           have hsq : jacobiCoordEquiv n p' ⟨2 * k.val + 1, by omega⟩ ^ 2 =
               jacobiCoordEquiv n p ⟨2 * k.val + 1, by omega⟩ ^ 2 := by
-            linarith [(mul_eq_zero.mp hsub.symm).resolve_left hprod]
+            exact hcancel k.val hsub
           rw [jacobiCoordEquiv_apply_odd, jacobiCoordEquiv_apply_odd] at hsq
           rw [hrk, jacobiCoordEquiv_apply_odd, jacobiCoordEquiv_apply_odd]
           exact ((sq_eq_sq₀ (hp' k).le (hp k).le).mp hsq).symm
@@ -725,8 +727,7 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_odd (n : ℕ) (a : Fin (n + 1) �
   simp only [x, jacobiCoordEquiv_apply_odd]
   ring
 
-/-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
-Fréchet derivative is lower triangular with determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
+/-- Combine the products of the even and odd diagonal entries. -/
 private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
     (b : Fin n → M) :
     (∏ k : Fin (n + 1), (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
@@ -752,6 +753,8 @@ private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
         congr 1
         omega
 
+/-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
+Fréchet derivative is lower triangular with determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
 theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b))).det =
       2 ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.HasseDeriv
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Algebra.Polynomial.Eval.SMul
@@ -40,6 +41,8 @@ upper unitriangular, and the jet matrix of the new basis is lower triangular wit
 
 * `Matrix.det_confluentVandermonde`: `det (confluentVandermonde a m) = ∏_{i < j} (a j - a i) ^
   (m i * m j)`; for `a = (1, 0)` and `m = (1, 1)` it is `-1`, which pins the sign.
+* `Matrix.abs_det_confluentVandermonde_two`: the real absolute determinant when every node has
+  multiplicity two.
 * `Matrix.confluentVandermonde_map` and `Matrix.confluentVandermonde_mul`: functoriality under
   semiring homomorphisms, and expressing the jet matrix of a family of polynomials of degree below
   `M` as the confluent Vandermonde matrix times their coefficient matrix.
@@ -276,6 +279,21 @@ theorem det_confluentVandermonde (a : Fin r → R) (m : Fin r → ℕ) :
   rw [prod_comm]
   refine prod_congr rfl fun j _ => ?_
   rw [prod_filter]
+
+/-- The absolute confluent Vandermonde determinant at nodes of multiplicity two. -/
+theorem abs_det_confluentVandermonde_two (n : ℕ) (lam : Fin (n + 1) → ℝ) :
+    |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
+      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+  rw [Matrix.det_confluentVandermonde]
+  have h4 : ∏ i : Fin (n + 1), ∏ j : Fin (n + 1),
+      (if i < j then (lam j - lam i) ^ (2 * 2) else (1 : ℝ)) =
+      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+    refine Finset.prod_congr rfl fun i _ => ?_
+    rw [← Finset.prod_filter]
+    refine Finset.prod_congr (by ext j; simp) fun j _ => ?_
+    ring
+  rw [h4, abs_of_nonneg]
+  exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
 
 /-- The confluent Vandermonde matrix with ordinary derivatives `D^k (X ^ j) (a i)` in place of
 Hasse derivatives: row `⟨i, k⟩` is `k !` times that of `confluentVandermonde a m`. -/
