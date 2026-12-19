@@ -78,82 +78,6 @@ open Finset OrderDual
 
 namespace TauCeti
 
-namespace StrandDiagram
-
-variable {α : Type*} [LinearOrder α] [Fintype α]
-
-/-! ### Resolving a crossing of a chord with a horizontal strand -/
-
-section ChordHorizontal
-
-variable {i j : α} (h : i < j) {U : Finset α}
-
-variable {u : α} (hu : u ∈ U) (hiu : i < u) (huj : u < j)
-include h hu hiu huj
-
-/-- Resolving the crossing of the chord `i ↦ j` with the horizontal strand at `u` gives the strands
-`i ↦ u` and `u ↦ j`, keeping the other horizontal strands. -/
-private theorem mem_resolve_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) {k l : α} :
-    l ∈ ((single i j h.le).addHorizontal U).resolve (i, u) k ↔
-      k = i ∧ l = u ∨ k = u ∧ l = j ∨ k ∈ U.erase u ∧ l = k := by
-  have hp : (i, u) ∈ ((single i j h.le).addHorizontal U).inversions := by
-    rw [inversions_single_addHorizontal h.le hiU hjU]
-    exact mem_image_of_mem _ (mem_filter.2 ⟨hu, hiu, huj⟩)
-  rw [Option.mem_def, resolve_apply hp, ← Option.mem_def, mem_single_addHorizontal h.le hiU hjU,
-    Equiv.swap_apply_def, mem_erase]
-  split_ifs <;> grind
-
-/-- The resolution of the crossing of the chord `i ↦ j` with the horizontal strand at `u` is the
-pair of abutting chords `i ↦ u` and `u ↦ j`, completed by the other horizontal strands. -/
-private theorem resolve_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) :
-    ((single i j h.le).addHorizontal U).resolve (i, u) =
-      (((single u j huj.le).addHorizontal {i}).trans
-        ((single i u hiu.le).addHorizontal {j})).addHorizontal (U.erase u) := by
-  refine ext fun k ↦ Option.ext fun l ↦ ?_
-  rw [← Option.mem_def, ← Option.mem_def, mem_resolve_single_addHorizontal h hu hiu huj hiU hjU,
-    mem_addHorizontal, mem_addHorizontal_single_trans hiu.ne' (hiu.trans huj).ne' huj.ne']
-  grind
-
-/-- **Each crossing of a chord with a horizontal strand is resolvable**: the resolution has exactly
-one crossing fewer, since every other horizontal strand strictly between `i` and `j` crosses
-exactly one of the strands `i ↦ u` and `u ↦ j`. -/
-private theorem inversionCount_resolve_single_addHorizontal_add_one (hiU : i ∉ U) (hjU : j ∉ U) :
-    (((single i j h.le).addHorizontal U).resolve (i, u)).inversionCount + 1 =
-      ((single i j h.le).addHorizontal U).inversionCount := by
-  set A : Finset α := {v ∈ U | i < v ∧ v < u}
-  set B : Finset α := {v ∈ U | u < v ∧ v < j}
-  have hinv : (((single i j h.le).addHorizontal U).resolve (i, u)).inversions =
-      A.image (Prod.mk i) ∪ B.image (Prod.mk u) := by
-    ext ⟨p, q⟩
-    simp only [StrandDiagram.mem_inversions, mem_resolve_single_addHorizontal h hu hiu huj hiU hjU,
-      mem_union, mem_image, mem_filter, A, B, mem_erase, Prod.mk.injEq]
-    constructor
-    · rintro ⟨hpq, a, ha, b, hb, hba⟩
-      grind
-    · rintro (⟨v, ⟨hv, h₁, h₂⟩, rfl, rfl⟩ | ⟨v, ⟨hv, h₁, h₂⟩, rfl, rfl⟩)
-      · exact ⟨h₁, u, .inl ⟨rfl, rfl⟩, v, .inr (.inr ⟨⟨h₂.ne, hv⟩, rfl⟩), h₂⟩
-      · exact ⟨h₁, j, .inr (.inl ⟨rfl, rfl⟩), v, .inr (.inr ⟨⟨h₁.ne', hv⟩, rfl⟩), h₂⟩
-  have hdisj : Disjoint (A.image (Prod.mk i)) (B.image (Prod.mk u)) := by
-    simp only [disjoint_left, mem_image]
-    rintro _ ⟨v, -, rfl⟩ ⟨v', -, he⟩
-    exact hiu.ne' (congrArg Prod.fst he)
-  have hsplit : ({v ∈ U | i < v ∧ v < j} : Finset α) = insert u (A ∪ B) := by
-    ext v
-    simp only [mem_filter, mem_insert, mem_union, A, B]
-    grind
-  have huAB : u ∉ A ∪ B := by simp [A, B]
-  have hAB : Disjoint A B := by
-    simp only [disjoint_left, mem_filter, A, B]
-    exact fun _ h₁ h₂ ↦ lt_asymm h₁.2.2 h₂.2.1
-  rw [inversionCount_single_addHorizontal h.le hiU hjU, inversionCount_def, hinv,
-    card_union_of_disjoint hdisj, card_image_of_injective _ (Prod.mk_right_injective i),
-    card_image_of_injective _ (Prod.mk_right_injective u), hsplit, card_insert_of_notMem huAB,
-    card_union_of_disjoint hAB]
-
-end ChordHorizontal
-
-end StrandDiagram
-
 namespace StrandsAlgebra
 
 open StrandDiagram
@@ -258,21 +182,6 @@ theorem differential_horizontalCompletion_single {i j : α} (h : i < j) {k : Fin
   rw [hL, hR, sum_matchedChoices_sum_filter]
 
 /-! ### A chord after an idempotent -/
-
-omit [Fintype β] in
-/-- A chord `i ↦ j` with horizontal strands over a set `k` of pairs indexes a generator when the
-pairs of its ends are not in `k`. -/
-theorem isMatchedGenerator_single {i j : α} (h : i < j) {k : Finset β} (hi : M i ∉ k)
-    (hj : M j ∉ k) : IsMatchedGenerator M (single i j h.le) k :=
-  (isMatchedGenerator_single_empty M h).of_disjoint <| by
-    simpa [source_single, target_single, disjoint_insert_left] using ⟨hi, hj⟩
-
-omit [Fintype β] in
-/-- A chord `i ↦ j` with horizontal strands over the pairs of `s` other than that of `i` indexes a
-generator when the pair of `j` is not among them. -/
-theorem isMatchedGenerator_single_erase {i j : α} (h : i < j) {s : Finset β}
-    (hj : M j ∉ s.erase (M i)) : IsMatchedGenerator M (single i j h.le) (s.erase (M i)) :=
-  isMatchedGenerator_single h (notMem_erase _ _) hj
 
 /-- **A chord after an idempotent.** The product `I(s) a(i ↦ j)` is the generator of the chord with
 horizontal strands over the pairs of `s` other than that of `i`, when the chord starts at a pair of
@@ -397,8 +306,9 @@ theorem matchedIdem_mul_differential_chordElement_single [CharP R 2] (s : Finset
       ∑ w : {w // i < w ∧ w < j}, matchedIdem R M s *
         chordElement R M (single w.val j w.prop.2.le) *
           chordElement R M (single i w.val w.prop.1.le) := by
-  rw [← zero_add (matchedIdem R M s * _), ← zero_mul (chordElement R M (single i j h.le)),
-    ← differential_matchedIdem M s, ← differential_mul, matchedIdem_mul_chordElement_single s h]
+  have hd := differential_mul (matchedIdem R M s) (chordElement R M (single i j h.le))
+  rw [differential_matchedIdem, zero_mul, zero_add] at hd
+  rw [← hd, matchedIdem_mul_chordElement_single s h]
   by_cases hv : M i ∈ s ∧ M j ∉ s.erase (M i)
   · rw [ite_eq_left hv, differential_horizontalCompletion_single h (notMem_erase _ _) hv.2]
     refine Fintype.sum_congr _ _ fun w ↦ ?_
@@ -426,7 +336,7 @@ end Semiring
 
 section Subalgebra
 
-variable (R : Type*) {α β : Type*} [CommRing R] [LinearOrder α] [Fintype α] [DecidableEq β]
+variable (R : Type*) {α β : Type*} [CommSemiring R] [LinearOrder α] [Fintype α] [DecidableEq β]
   [Fintype β] (M : α → β)
 
 /-- The element `a(i ↦ j)` of a chord from `i` up to `j`, as an element of the algebra of the
@@ -447,6 +357,14 @@ theorem coe_matchedChord_of_lt {i j : α} (h : i < j) :
 /-- There is no chord from `i` up to `j` unless `i < j`. -/
 theorem matchedChord_of_not_lt {i j : α} (h : ¬i < j) : matchedChord R M i j = 0 := by
   rw [matchedChord, dite_eq_right h]
+
+/-- The product of the chords from `i` up to `j` and from `i'` up to `j'` vanishes unless `i < j`
+and `i' < j'`. -/
+theorem matchedChord_mul_matchedChord_eq_zero {i j i' j' : α} (h : ¬(i < j ∧ i' < j')) :
+    matchedChord R M i j * matchedChord R M i' j' = 0 := by
+  rcases not_and_or.1 h with h | h
+  · rw [matchedChord_of_not_lt h, zero_mul]
+  · rw [matchedChord_of_not_lt h, mul_zero]
 
 /-- The chord from `j` up to `i` of the reversed order is the rotation `-ξ = ξ.reverse` of the
 chord `ξ` from `i` up to `j`, as in `TauCeti.StrandsAlgebra.isBoundaryMonotoneStep_reverse_iff`. -/
@@ -506,7 +424,7 @@ theorem matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord (s : Finset β) 
       coe_matchedChord_of_lt (hiw.trans hwj)] using this
 
 /-- Two chords `i ↦ j` and `i' ↦ j'` with `j ≠ i'` after an idempotent. -/
-theorem coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord (s : Finset β)
+theorem coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_of_ne (s : Finset β)
     {i j i' j' : α} (h : i < j) (h' : i' < j') (hji : j ≠ i') :
     ((matchedSubalgebraIdem R M s * matchedChord R M i j * matchedChord R M i' j' :
         matchedSubalgebra R M) : StrandsAlgebra R α) =
@@ -529,7 +447,7 @@ theorem matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_eq_zero (s : Fin
   by_cases h : i < j
   · by_cases h' : i < j'
     · refine Subtype.ext ?_
-      rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord s h h' h.ne',
+      rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_of_ne s h h' h.ne',
         ite_eq_right (by simp), ZeroMemClass.coe_zero]
     · rw [matchedChord_of_not_lt h', mul_zero]
   · rw [matchedChord_of_not_lt h, mul_zero, zero_mul]
@@ -541,15 +459,6 @@ theorem matchedSubalgebraIdem_mul_matchedDifferential_matchedChord [CharP R 2] {
     {i j : α} (h : ¬(M i ∈ s ∧ M j = M i)) :
     matchedSubalgebraIdem R M s * matchedDifferential R M (matchedChord R M i j) =
       ∑ w, matchedSubalgebraIdem R M s * matchedChord R M w j * matchedChord R M i w := by
-  by_cases hij : i < j
-  swap
-  · rw [matchedChord_of_not_lt hij, map_zero, mul_zero]
-    refine (sum_eq_zero fun w _ ↦ ?_).symm
-    by_cases hw : i < w ∧ w < j
-    · exact absurd (hw.1.trans hw.2) hij
-    · rcases not_and_or.1 hw with hw | hw
-      · rw [matchedChord_of_not_lt hw, mul_zero]
-      · rw [matchedChord_of_not_lt hw, mul_zero, zero_mul]
   -- The sum runs over the points strictly between `i` and `j`.
   have hsum : ∑ w, matchedSubalgebraIdem R M s * matchedChord R M w j * matchedChord R M i w =
       ∑ w : {w // i < w ∧ w < j},
@@ -560,26 +469,26 @@ theorem matchedSubalgebraIdem_mul_matchedDifferential_matchedChord [CharP R 2] {
     refine sum_congr rfl fun w _ ↦ ?_
     split_ifs with hw
     · rfl
-    rcases not_and_or.1 hw with hw | hw
-    · rw [matchedChord_of_not_lt hw, mul_zero]
-    · rw [matchedChord_of_not_lt hw, mul_zero, zero_mul]
+    rw [mul_assoc, matchedChord_mul_matchedChord_eq_zero fun h' ↦ hw ⟨h'.2, h'.1⟩, mul_zero]
   rw [hsum]
+  by_cases hij : i < j
+  swap
+  · have : IsEmpty {w // i < w ∧ w < j} := ⟨fun w ↦ hij (w.prop.1.trans w.prop.2)⟩
+    rw [matchedChord_of_not_lt hij, map_zero, mul_zero, Fintype.sum_empty]
+  refine Subtype.ext ?_
+  rw [MulMemClass.coe_mul, coe_matchedSubalgebraIdem, coe_matchedDifferential,
+    coe_matchedChord_of_lt hij, AddSubmonoidClass.coe_finsetSum]
   by_cases hM : M i = M j
   · -- The chord does not start at a pair of `s`, so both sides vanish.
     have hi : M i ∉ s := fun hi ↦ h ⟨hi, hM.symm⟩
-    have h₀ : matchedSubalgebraIdem R M s * matchedChord R M i j = 0 :=
-      matchedSubalgebraIdem_mul_matchedChord_eq_zero fun h' ↦ hi h'.2.1
-    have hd := (isUngradedDGAlgebra_matchedDifferential (R := R) (M := M)).map_mul
-      (matchedSubalgebraIdem R M s) (matchedChord R M i j)
-    rw [h₀, map_zero, matchedDifferential_matchedSubalgebraIdem, zero_mul, zero_add] at hd
+    have hd := differential_mul (matchedIdem R M s) (chordElement R M (single i j hij.le))
+    rw [differential_matchedIdem, zero_mul, zero_add, matchedIdem_mul_chordElement_single s hij,
+      ite_eq_right fun hc ↦ hi hc.1, map_zero] at hd
     rw [← hd]
-    refine (sum_eq_zero fun w _ ↦ Subtype.ext ?_).symm
-    rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord s w.prop.2 w.prop.1 hij.ne',
-      ite_eq_right fun hc ↦ hi (mem_of_mem_erase hc.2.2.1), ZeroMemClass.coe_zero]
-  · refine Subtype.ext ?_
-    rw [MulMemClass.coe_mul, coe_matchedSubalgebraIdem, coe_matchedDifferential,
-      coe_matchedChord_of_lt hij, matchedIdem_mul_differential_chordElement_single s hij hM,
-      AddSubmonoidClass.coe_finsetSum]
+    refine (sum_eq_zero fun w _ ↦ ?_).symm
+    rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_of_ne s w.prop.2 w.prop.1
+      hij.ne', ite_eq_right fun hc ↦ hi (mem_of_mem_erase hc.2.2.1)]
+  · rw [matchedIdem_mul_differential_chordElement_single s hij hM]
     refine Fintype.sum_congr _ _ fun w ↦ ?_
     rw [MulMemClass.coe_mul, MulMemClass.coe_mul, coe_matchedSubalgebraIdem,
       coe_matchedChord_of_lt w.prop.2, coe_matchedChord_of_lt w.prop.1]
