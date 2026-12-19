@@ -80,7 +80,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 section Point
 
-variable {f : M → ℝ} {x : M}
+variable {f g : M → ℝ} {x : M}
 
 variable (I) in
 /-- A **birth–death point** of a function `f : M → ℝ` on a manifold: a birth–death point
@@ -124,7 +124,20 @@ theorem not_isManifoldNondegenerateCriticalPoint (h : IsManifoldBirthDeathPoint 
   (isManifoldBirthDeathPoint_iff.mp h).not_isNondegenerateCriticalPoint
     ((isManifoldNondegenerateCriticalPoint_iff I).mp hnd)
 
+/-- **Locality.** Being a birth–death point depends only on the germ of the function. -/
+theorem congr_of_eventuallyEq (h : IsManifoldBirthDeathPoint I f x) (hfg : f =ᶠ[𝓝 x] g) :
+    IsManifoldBirthDeathPoint I g x := by
+  rw [isManifoldBirthDeathPoint_iff] at h ⊢
+  have ht := (continuousAt_extChartAt_symm (I := I) x).tendsto
+  rw [extChartAt_to_inv] at ht
+  exact h.congr_of_eventuallyEq (hfg.comp_tendsto ht)
+
 end IsManifoldBirthDeathPoint
+
+/-- Whether `x` is a birth–death point depends only on the germ of the function at `x`. -/
+theorem _root_.Filter.EventuallyEq.isManifoldBirthDeathPoint_iff (hfg : f =ᶠ[𝓝 x] g) :
+    IsManifoldBirthDeathPoint I f x ↔ IsManifoldBirthDeathPoint I g x :=
+  ⟨fun h ↦ h.congr_of_eventuallyEq hfg, fun h ↦ h.congr_of_eventuallyEq hfg.symm⟩
 
 /-- **A birth–death point may be read in any chart.** On a boundaryless manifold, let `e` be a
 chart of the `C³` maximal atlas whose source contains `x`. Then `x` is a birth–death point of `f`
