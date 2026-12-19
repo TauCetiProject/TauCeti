@@ -78,19 +78,13 @@ theorem planeAngle_zero : planeAngle T 0 = 0 := by
 
 variable {T}
 
-/-- The complex number `v₁ + v₂ i` of a nonzero point `v` of the plane is nonzero. -/
-private theorem equivRealProd_symm_ne_zero {v : ℝ × ℝ} (hv : v ≠ 0) : equivRealProd.symm v ≠ 0 :=
-  fun h ↦ hv <| by
-    have h' := congrArg equivRealProd h
-    rwa [Equiv.apply_symm_apply, equivRealProd_apply, zero_re, zero_im, Prod.mk_zero_zero] at h'
-
 /-- **The plane angle is the direction of `v` on the unit circle**: for `T ≠ 0` and `v ≠ 0`, the
 point `exp (2π i θ / T)` of the plane angle `θ` of `v` is `z / |z|`, for `z = v₁ + v₂ i`. -/
 theorem toCircle_planeAngle (hT : T ≠ 0) {v : ℝ × ℝ} (hv : v ≠ 0) :
     (AddCircle.toCircle (planeAngle T v) : ℂ) =
       equivRealProd.symm v / (‖equivRealProd.symm v‖ : ℂ) := by
   have hz : (‖equivRealProd.symm v‖ : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (norm_ne_zero_iff.2 (equivRealProd_symm_ne_zero hv))
+    ofReal_ne_zero.2 (norm_ne_zero_iff.2 (equivRealProdLm.symm.map_ne_zero_iff.2 hv))
   have harg : ((2 * π / T * (T / (2 * π) * arg (equivRealProd.symm v)) : ℝ) : ℂ) =
       arg (equivRealProd.symm v) := by
     congr 1
@@ -112,14 +106,14 @@ and `v ≠ 0`, the plane angle of `v` is `0` exactly when `v` is a positive mult
 theorem planeAngle_eq_zero_iff (hT : T ≠ 0) {v : ℝ × ℝ} (hv : v ≠ 0) :
     planeAngle T v = 0 ↔ v.2 = 0 ∧ 0 < v.1 := by
   have hz : (‖equivRealProd.symm v‖ : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (norm_ne_zero_iff.2 (equivRealProd_symm_ne_zero hv))
+    ofReal_ne_zero.2 (norm_ne_zero_iff.2 (equivRealProdLm.symm.map_ne_zero_iff.2 hv))
   have hre : (equivRealProd.symm v).re = v.1 := by simp
   have him : (equivRealProd.symm v).im = v.2 := by simp
   rw [planeAngle_eq_iff hT hv, AddCircle.toCircle_zero, Circle.coe_one, eq_comm,
     div_eq_one_iff_eq hz, Complex.ext_iff, ofReal_re, ofReal_im, hre, him]
   constructor
   · rintro ⟨h1, h2⟩
-    exact ⟨h2, h1 ▸ norm_pos_iff.2 (equivRealProd_symm_ne_zero hv)⟩
+    exact ⟨h2, h1 ▸ norm_pos_iff.2 (equivRealProdLm.symm.map_ne_zero_iff.2 hv)⟩
   · rintro ⟨h2, h1⟩
     refine ⟨?_, h2⟩
     rw [← (abs_re_eq_norm.2 (him.trans h2)), hre, abs_of_pos h1]
@@ -168,7 +162,7 @@ theorem contMDiffOn_planeAngle (n : ℕ∞ω) :
   have h1 : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ) n (fun z ↦ planeAngle T (equivRealProd z))
       (equivRealProd.symm v) :=
     (contMDiffAt_subtype_iff (U := puncturedSpace ℂ)
-      (x := ⟨_, mem_puncturedSpace.mpr (equivRealProd_symm_ne_zero hv)⟩)).mp (hC _)
+      (x := ⟨_, mem_puncturedSpace.mpr (equivRealProdLm.symm.map_ne_zero_iff.2 hv)⟩)).mp (hC _)
   have h2 : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) n (fun v ↦ equivRealProdCLM.symm v) v :=
     equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt
   have h3 := h1.comp v h2
