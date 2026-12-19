@@ -72,6 +72,18 @@ representative of the external product of the symbols of `P` and `Q`.
   the segment from `A_{χ₀}` to `A_{χ₁}` consists of bijective symbols at nonzero covectors
   (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`), and the index of a
   quantization of `A_χ` does not depend on `χ`.
+* **Invariance.** Let `h₁`, `h₂` be diffeomorphisms of `M₁`, `M₂`, read on each of the four
+  bundles through fibre maps over `h₁⁻¹`, respectively `h₂⁻¹`, and its inverse direction, which
+  compose to the identity. If `q₁`, `q₂` and the four entries are invariant, then so is `A_χ`
+  under `h = (h₁, h₂)`, with the fibre maps `A₁ ⊗ C₀ ⊕ A₀ ⊗ C₁` and `B₀ ⊗ D₀ ⊕ B₁ ⊗ D₁` on the
+  direct sums
+  (`TauCeti.prodMap_sectionExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean`). For
+  Hermitian bundles and fibre maps adjoint to each other, as for unitary actions, the invariance
+  of `a` and `b` suffices, since the fibrewise adjoints of invariant symbols are invariant
+  (`TauCeti.prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`).
+  For group actions this is the invariance of a principal symbol that Haar averaging needs to
+  produce an equivariant operator
+  (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq`).
 * **Quantization.** On a compact product, `A_χ` is then the principal symbol of an elliptic
   classical pseudodifferential operator of order `m` between the direct sums of external tensor
   products
@@ -103,11 +115,16 @@ scalars (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChar
   nonzero covectors.
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol`: on a
   compact product, `A_χ` is the principal symbol of an elliptic operator.
+* `TauCeti.prodMap_sectionExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean`: `A_χ` of
+  invariant entries is invariant under products of diffeomorphisms.
 * `TauCeti.bijective_sectionExternalProductCotangentSymbol_adjoint`: for Hermitian
   bundles, `A_χ(a, a†, b, b†)` is bijective at nonzero covectors when `a` and `b` are.
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol_adjoint`:
   on a compact product, `A_χ(a, a†, b, b†)` for elliptic `a`, `b` is the principal symbol of an
   elliptic operator.
+* `TauCeti.prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`:
+  for Hermitian bundles and fibre maps adjoint to each other, `A_χ(a, a†, b, b†)` is invariant
+  under products of diffeomorphisms when `a` and `b` are.
 
 ## References
 
@@ -372,6 +389,104 @@ theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol
   exact bijective_sectionExternalProductCotangentSymbol _ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos ha ha' hb
     hb' hζ
 
+/-! ### Invariance under products of diffeomorphisms -/
+
+section Invariance
+
+variable (h₁ : M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 𝓘(ℝ, CoordinateSpace n₁)⟯ M₁)
+  (h₂ : M₂ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₂), 𝓘(ℝ, CoordinateSpace n₂)⟯ M₂)
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
+/-- **Invariance of the cut-off external product.** Let `h₁` and `h₂` be diffeomorphisms of `M₁`
+and `M₂`, read on the fibres of each bundle `X ∈ {E₀, E₁}` through linear maps
+`A_X x : X (h₁⁻¹ x) → X x` and `B_X x : X x → X (h₁⁻¹ x)` with `A_X x ∘ B_X x = 1`, and likewise
+on `F₀`, `F₁` through `C_Y y`, `D_Y y` over `h₂`. Suppose the four entries are invariant,
+
+`A₁ ∘ a(h₁⁻¹ x, ξ ∘ dh₁) ∘ B₀ = a(x, ξ)`, `A₀ ∘ a'(h₁⁻¹ x, ξ ∘ dh₁) ∘ B₁ = a'(x, ξ)`,
+`C₁ ∘ b(h₂⁻¹ y, η ∘ dh₂) ∘ D₀ = b(y, η)`, `C₀ ∘ b'(h₂⁻¹ y, η ∘ dh₂) ∘ D₁ = b'(y, η)`,
+
+and that `q₁`, `q₂` are invariant under `h₁`, `h₂`. Then `A_χ(a, a', b, b')` is invariant under
+`h = (h₁, h₂)`, with the fibre maps `A₁ ⊗ C₀ ⊕ A₀ ⊗ C₁` on `E₁ ⊠ F₀ ×ᵇ E₀ ⊠ F₁` and
+`B₀ ⊗ D₀ ⊕ B₁ ⊗ D₁` on `E₀ ⊠ F₀ ×ᵇ E₁ ⊠ F₁`:
+`(A₁ ⊗ C₀ ⊕ A₀ ⊗ C₁) ∘ A_χ(h⁻¹ p, ζ ∘ dh) ∘ (B₀ ⊗ D₀ ⊕ B₁ ⊗ D₁) = A_χ(p, ζ)`.
+
+For actions of groups `G₁` on `M₁` and `G₂` on `M₂`, combined by
+`Diffeomorph.prodCongrProdEuclideanHom`, this is the invariance under `G₁ × G₂` that
+`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq` asks of a principal symbol before
+quantizing it to an equivariant operator. -/
+theorem prodMap_sectionExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean
+    (A₀ : ∀ x, E₀ (h₁.symm x) →ₗ[ℂ] E₀ x) (B₀ : ∀ x, E₀ x →ₗ[ℂ] E₀ (h₁.symm x))
+    (A₁ : ∀ x, E₁ (h₁.symm x) →ₗ[ℂ] E₁ x) (B₁ : ∀ x, E₁ x →ₗ[ℂ] E₁ (h₁.symm x))
+    (C₀ : ∀ y, F₀ (h₂.symm y) →ₗ[ℂ] F₀ y) (D₀ : ∀ y, F₀ y →ₗ[ℂ] F₀ (h₂.symm y))
+    (C₁ : ∀ y, F₁ (h₂.symm y) →ₗ[ℂ] F₁ y) (D₁ : ∀ y, F₁ y →ₗ[ℂ] F₁ (h₂.symm y))
+    (hAB₀ : ∀ x u, A₀ x (B₀ x u) = u) (hAB₁ : ∀ x u, A₁ x (B₁ x u) = u)
+    (hCD₀ : ∀ y w, C₀ y (D₀ y w) = w) (hCD₁ : ∀ y w, C₁ y (D₁ y w) = w)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) u,
+      A₁ x (a (h₁.symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
+        (B₀ x u)) = a x ξ u)
+    (ha' : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) u,
+      A₀ x (a' (h₁.symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
+        (B₁ x u)) = a' x ξ u)
+    (hb : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) w,
+      C₁ y (b (h₂.symm y)
+        (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
+        (D₀ y w)) = b y η w)
+    (hb' : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) w,
+      C₀ y (b' (h₂.symm y)
+        (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
+        (D₁ y w)) = b' y η w)
+    (hq₁ : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ), q₁ (h₁.symm x)
+      (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x))) =
+        q₁ x ξ)
+    (hq₂ : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ), q₂ (h₂.symm y)
+      (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y))) =
+        q₂ y η)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    (w : (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p) :
+    LinearMap.prodMap
+        (TensorProduct.map (A₁ p.1) (C₀ p.2) :
+          ExternalTensor ℂ E₁ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₁ F₀ p)
+        (TensorProduct.map (A₀ p.1) (C₁ p.2) :
+          ExternalTensor ℂ E₀ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₀ F₁ p)
+        (sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b'
+          ((h₁.prodCongrProdEuclidean h₂).symm p)
+          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+            (h₁.prodCongrProdEuclidean h₂) ((h₁.prodCongrProdEuclidean h₂).symm p)))
+          (LinearMap.prodMap
+            (TensorProduct.map (B₀ p.1) (D₀ p.2) : ExternalTensor ℂ E₀ F₀ p →ₗ[ℂ]
+              ExternalTensor ℂ E₀ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p))
+            (TensorProduct.map (B₁ p.1) (D₁ p.2) : ExternalTensor ℂ E₁ F₁ p →ₗ[ℂ]
+              ExternalTensor ℂ E₁ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p)) w)) =
+      sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ w := by
+  obtain ⟨w₀, w₁⟩ := w
+  simp only [sectionExternalProductCotangentSymbol_apply, LinearMap.prodMap_apply, map_sub,
+    map_add]
+  -- Each entry is invariant on its own. The fibres of `E ⊠ F` at `h⁻¹ p` are those of `E` and `F`
+  -- at `h₁⁻¹ p.1` and `h₂⁻¹ p.2` only up to unfolding, so the entries are combined by `exact`
+  -- rather than rewritten.
+  exact congrArg₂ Prod.mk
+    (congrArg₂ (· - ·)
+      (map_sectionConicCutoffFstCotangentSymbol_map_prodCongrProdEuclidean χ q₁ q₂ h₁ h₂ A₁ B₀ C₀
+        D₀ hCD₀ a ha hq₁ hq₂ p ζ w₀)
+      (map_sectionConicCutoffSndCotangentSymbol_map_prodCongrProdEuclidean χ q₁ q₂ h₁ h₂ A₁ B₁ C₀
+        D₁ hAB₁ b' hb' hq₁ hq₂ p ζ w₁))
+    (congrArg₂ (· + ·)
+      (map_sectionConicCutoffSndCotangentSymbol_map_prodCongrProdEuclidean χ q₁ q₂ h₁ h₂ A₀ B₀ C₁
+        D₀ hAB₀ b hb hq₁ hq₂ p ζ w₀)
+      (map_sectionConicCutoffFstCotangentSymbol_map_prodCongrProdEuclidean χ q₁ q₂ h₁ h₂ A₀ B₁ C₁
+        D₁ hCD₁ a' ha' hq₁ hq₂ p ζ w₁))
+
+end Invariance
+
 section Symbol
 
 variable [T2Space M₁] [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
@@ -603,6 +718,74 @@ theorem bijective_sectionExternalProductCotangentSymbol_adjoint
     rw [sectionExternalProductCotangentSymbol_adjoint_of_ge χ q₁ q₂ a b
       (hq₂pos _ _ hη) hq₁nonneg hle]
     exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_right _ (hb _ _ hη)
+
+/-- **Invariance of the cut-off external product between Hermitian bundles.** Let `h₁`, `h₂` and
+the fibre maps `A_X`, `B_X`, `C_Y`, `D_Y` be as in
+`TauCeti.prodMap_sectionExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean`, with
+moreover `A_X x = (B_X x)†` and `C_Y y = (D_Y y)†`, as for an action by fibrewise unitary maps. If
+`a` and `b` are invariant,
+`A₁ ∘ a(h₁⁻¹ x, ξ ∘ dh₁) ∘ B₀ = a(x, ξ)` and `C₁ ∘ b(h₂⁻¹ y, η ∘ dh₂) ∘ D₀ = b(y, η)`,
+and `q₁`, `q₂` are invariant under `h₁`, `h₂`, then so are the fibrewise adjoints `a†`, `b†`
+(`TauCeti.apply_sectionSymbolAdjoint_apply`), and `A_χ(a, a†, b, b†)` is invariant under
+`h = (h₁, h₂)`:
+`(A₁ ⊗ C₀ ⊕ A₀ ⊗ C₁) ∘ A_χ(h⁻¹ p, ζ ∘ dh) ∘ (B₀ ⊗ D₀ ⊕ B₁ ⊗ D₁) = A_χ(p, ζ)`. -/
+theorem prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean
+    (h₁ : M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 𝓘(ℝ, CoordinateSpace n₁)⟯ M₁)
+    (h₂ : M₂ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₂), 𝓘(ℝ, CoordinateSpace n₂)⟯ M₂)
+    (A₀ : ∀ x, E₀ (h₁.symm x) →ₗ[ℂ] E₀ x) (B₀ : ∀ x, E₀ x →ₗ[ℂ] E₀ (h₁.symm x))
+    (A₁ : ∀ x, E₁ (h₁.symm x) →ₗ[ℂ] E₁ x) (B₁ : ∀ x, E₁ x →ₗ[ℂ] E₁ (h₁.symm x))
+    (C₀ : ∀ y, F₀ (h₂.symm y) →ₗ[ℂ] F₀ y) (D₀ : ∀ y, F₀ y →ₗ[ℂ] F₀ (h₂.symm y))
+    (C₁ : ∀ y, F₁ (h₂.symm y) →ₗ[ℂ] F₁ y) (D₁ : ∀ y, F₁ y →ₗ[ℂ] F₁ (h₂.symm y))
+    (hAB₀ : ∀ x u, A₀ x (B₀ x u) = u) (hAB₁ : ∀ x u, A₁ x (B₁ x u) = u)
+    (hCD₀ : ∀ y w, C₀ y (D₀ y w) = w) (hCD₁ : ∀ y w, C₁ y (D₁ y w) = w)
+    (hA₀ : ∀ x u v, inner ℂ (A₀ x u) v = inner ℂ u (B₀ x v))
+    (hA₁ : ∀ x u v, inner ℂ (A₁ x u) v = inner ℂ u (B₁ x v))
+    (hC₀ : ∀ y u v, inner ℂ (C₀ y u) v = inner ℂ u (D₀ y v))
+    (hC₁ : ∀ y u v, inner ℂ (C₁ y u) v = inner ℂ u (D₁ y v))
+    (ha : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) u,
+      A₁ x (a (h₁.symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
+        (B₀ x u)) = a x ξ u)
+    (hb : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) w,
+      C₁ y (b (h₂.symm y)
+        (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
+        (D₀ y w)) = b y η w)
+    (hq₁ : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ), q₁ (h₁.symm x)
+      (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x))) =
+        q₁ x ξ)
+    (hq₂ : ∀ y (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ), q₂ (h₂.symm y)
+      (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y))) =
+        q₂ y η)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    (w : (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p) :
+    LinearMap.prodMap
+        (TensorProduct.map (A₁ p.1) (C₀ p.2) :
+          ExternalTensor ℂ E₁ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₁ F₀ p)
+        (TensorProduct.map (A₀ p.1) (C₁ p.2) :
+          ExternalTensor ℂ E₀ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p) →ₗ[ℂ]
+            ExternalTensor ℂ E₀ F₁ p)
+        (sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+          (sectionSymbolAdjoint W₀ W₁ b) ((h₁.prodCongrProdEuclidean h₂).symm p)
+          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+            (h₁.prodCongrProdEuclidean h₂) ((h₁.prodCongrProdEuclidean h₂).symm p)))
+          (LinearMap.prodMap
+            (TensorProduct.map (B₀ p.1) (D₀ p.2) : ExternalTensor ℂ E₀ F₀ p →ₗ[ℂ]
+              ExternalTensor ℂ E₀ F₀ ((h₁.prodCongrProdEuclidean h₂).symm p))
+            (TensorProduct.map (B₁ p.1) (D₁ p.2) : ExternalTensor ℂ E₁ F₁ p →ₗ[ℂ]
+              ExternalTensor ℂ E₁ F₁ ((h₁.prodCongrProdEuclidean h₂).symm p)) w)) =
+      sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+        (sectionSymbolAdjoint W₀ W₁ b) p ζ w :=
+  -- The adjoints are transported by `A₀ = B₀†` and `B₁ = A₁†`, respectively `C₀ = D₀†` and
+  -- `D₁ = C₁†`; the second relation is the first one for `A₁`, `C₁` read through `conj`.
+  prodMap_sectionExternalProductCotangentSymbol_prodMap_prodCongrProdEuclidean χ q₁ q₂ h₁ h₂ A₀ B₀
+    A₁ B₁ C₀ D₀ C₁ D₁ hAB₀ hAB₁ hCD₀ hCD₁ ha
+    (fun x _ u ↦ apply_sectionSymbolAdjoint_apply _ _ _ _ (hA₀ x)
+      (fun w z ↦ by rw [← inner_conj_symm, ← hA₁, inner_conj_symm]) (ha x _) u)
+    hb
+    (fun y _ w ↦ apply_sectionSymbolAdjoint_apply _ _ _ _ (hC₀ y)
+      (fun w z ↦ by rw [← inner_conj_symm, ← hC₁, inner_conj_symm]) (hb y _) w)
+    hq₁ hq₂ p ζ w
 
 section Smooth
 
