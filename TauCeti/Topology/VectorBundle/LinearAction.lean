@@ -37,6 +37,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
 
 * `TauCeti.LinearBundleAction`: an action of a group on a vector bundle by fibrewise linear
   isomorphisms covering an action on the base, with `(g, v) ↦ g⁻¹ • v` continuous.
+* `TauCeti.LinearBundleAction.totalSpaceMulAction`: the induced action of the group on the total
+  space, sending a vector `u` over `g⁻¹ • y` to `Φ g y u` over `y`.
 
 ## Main results
 
@@ -54,6 +56,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
   continuous.
 * `TauCeti.LinearBundleAction.continuousSMul`: when inversion on `G` is continuous, so is the action
   on the base.
+* `TauCeti.LinearBundleAction.continuousSMul_totalSpaceMulAction`: when inversion on `G` is
+  continuous, so is the action on the total space.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
   in charts.
 
@@ -211,6 +215,77 @@ theorem totalSpaceMk_apply_congr (g : G) {a b : M} (hab : a = b) {u : E (g⁻¹ 
     TotalSpace.mk' F a (Φ g a u) = TotalSpace.mk' F b (Φ g b v) := by
   subst hab
   rw [TotalSpace.mk_inj.1 huv]
+
+/-- The **action on the total space** induced by `Φ`: `g` sends a vector `v` over `y` to the
+vector `(Φ g⁻¹ y)⁻¹ v` over `g⁻¹⁻¹ • y = g • y`. So `g⁻¹` acts by `v ↦ (Φ g y)⁻¹ v`
+(`TauCeti.LinearBundleAction.inv_smul_totalSpace`), and `g` sends a vector `u` over `g⁻¹ • y` to
+`Φ g y u` (`TauCeti.LinearBundleAction.smul_totalSpaceMk`). It covers the action on the base
+(`TauCeti.LinearBundleAction.proj_smul_totalSpace`). Install it with `letI`. -/
+@[instance_reducible]
+def totalSpaceMulAction : MulAction G (TotalSpace F E) where
+  smul g v := TotalSpace.mk' F (g⁻¹⁻¹ • v.proj) ((Φ g⁻¹ v.proj).symm v.snd)
+  one_smul v := by
+    -- Unfold the action being defined, which `rw` cannot see through.
+    change TotalSpace.mk' F ((1 : G)⁻¹⁻¹ • v.proj) ((Φ 1⁻¹ v.proj).symm v.snd) = v
+    rw [inv_one]
+    exact Φ.totalSpaceMk_symm_one v.proj v.snd
+  mul_smul g h v := by
+    -- Unfold the action being defined, which `rw` cannot see through.
+    change TotalSpace.mk' F ((g * h)⁻¹⁻¹ • v.proj) ((Φ (g * h)⁻¹ v.proj).symm v.snd) =
+      TotalSpace.mk' F (g⁻¹⁻¹ • h⁻¹⁻¹ • v.proj)
+        ((Φ g⁻¹ (h⁻¹⁻¹ • v.proj)).symm ((Φ h⁻¹ v.proj).symm v.snd))
+    rw [mul_inv_rev]
+    exact Φ.totalSpaceMk_symm_mul h⁻¹ g⁻¹ v.proj v.snd
+
+/-- On the total space, `g` sends a vector `v` over `y` to `(Φ g⁻¹ y)⁻¹ v` over `g⁻¹⁻¹ • y`. -/
+theorem totalSpaceMulAction_smul_def (g : G) (v : TotalSpace F E) :
+    letI := Φ.totalSpaceMulAction
+    g • v = TotalSpace.mk' F (g⁻¹⁻¹ • v.proj) ((Φ g⁻¹ v.proj).symm v.snd) :=
+  (rfl)
+
+/-- On the total space, `g⁻¹` acts by the inverse fibre maps of `g`: it sends a vector `v` over `y`
+to `(Φ g y)⁻¹ v` over `g⁻¹ • y`. -/
+theorem inv_smul_totalSpace (g : G) (v : TotalSpace F E) :
+    letI := Φ.totalSpaceMulAction
+    g⁻¹ • v = TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd) := by
+  rw [totalSpaceMulAction_smul_def, inv_inv g]
+
+/-- On the total space, `g` sends a vector `u` over `g⁻¹ • y` to `Φ g y u` over `y`. -/
+@[simp]
+theorem smul_totalSpaceMk (g : G) (y : M) (u : E (g⁻¹ • y)) :
+    letI := Φ.totalSpaceMulAction
+    g • TotalSpace.mk' F (g⁻¹ • y) u = TotalSpace.mk' F y (Φ g y u) :=
+  (Φ.totalSpaceMk_apply g y u).symm
+
+/-- The action on the total space covers the action on the base. -/
+@[simp]
+theorem proj_smul_totalSpace (g : G) (v : TotalSpace F E) :
+    letI := Φ.totalSpaceMulAction
+    (g • v).proj = g • v.proj := by
+  rw [totalSpaceMulAction_smul_def]
+  exact congrArg (· • v.proj) (inv_inv g)
+
+/-- The action on the total space sends the zero vector over `y` to the zero vector over
+`g • y`. -/
+@[simp]
+theorem smul_zeroSection (g : G) (y : M) :
+    letI := Φ.totalSpaceMulAction
+    g • zeroSection F E y = zeroSection F E (g • y) := by
+  rw [totalSpaceMulAction_smul_def]
+  -- The fibre depends on the base point, so `zeroSection_proj` and `zeroSection_snd` cannot be
+  -- rewritten; state the moved vector over `g⁻¹⁻¹ • y` directly.
+  change TotalSpace.mk' F (g⁻¹⁻¹ • y) ((Φ g⁻¹ y).symm 0) = _
+  rw [map_zero]
+  exact congrArg (zeroSection F E) (congrArg (· • y) (inv_inv g))
+
+/-- When inversion on `G` is continuous, the action on the total space is continuous: it is the
+continuous map `(g, v) ↦ g⁻¹ • v` precomposed with inversion. -/
+theorem continuousSMul_totalSpaceMulAction [ContinuousInv G] :
+    letI := Φ.totalSpaceMulAction
+    ContinuousSMul G (TotalSpace F E) :=
+  letI := Φ.totalSpaceMulAction
+  ⟨(Φ.continuous_symm.comp (continuous_fst.inv.prodMk continuous_snd)).congr fun q ↦
+    (Φ.totalSpaceMulAction_smul_def q.1 q.2).symm⟩
 
 variable [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
