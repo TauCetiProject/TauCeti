@@ -219,7 +219,7 @@ noncomputable def saturationQuotientEquivTorsion' (P : Submodule R X) (M : Submo
     (P.saturationQuotientEquivTorsion' M (Submodule.Quotient.mk x) : X ⧸ P) = P.mkQ x :=
   by
     dsimp only [saturationQuotientEquivTorsion']
-    rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    erw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
       Submodule.mapQ_apply, Submodule.mkQ_apply]
 
 end CommRing

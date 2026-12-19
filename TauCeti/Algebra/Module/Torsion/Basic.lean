@@ -509,7 +509,7 @@ noncomputable def torsionQuotientEquivOfIsTorsionFree (P N : Submodule R M) (hNP
     ((P.torsionQuotientEquivOfIsTorsionFree N hNP).symm x : M ⧸ N) =
       (N.comap P.subtype).mapQ N P.subtype le_rfl (x : P ⧸ N.submoduleOf P) := by
   dsimp only [torsionQuotientEquivOfIsTorsionFree]
-  rw [LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply]
+  erw [LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply]
 
 end Submodule
 
