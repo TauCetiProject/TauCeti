@@ -245,28 +245,23 @@ theorem directSumMap_hom_apply (f : ∀ j, M j ⟶ N j) (x : directSumObj M) (j 
     (directSumMap f).hom x j = (f j).hom (x j) :=
   (rfl)
 
+/-- The direct sum of identity maps is the identity. -/
+@[simp]
+theorem directSumMap_id : directSumMap (fun j ↦ 𝟙 (M j)) = 𝟙 (directSumObj M) :=
+  hom_ext (DirectSum.lmap_id (R := A) (M := fun j ↦ M j))
+
+/-- Direct sums preserve composition of families of maps. -/
+theorem directSumMap_comp {L : J → GradedModuleCat.{v} 𝒜}
+    (f : ∀ j, M j ⟶ N j) (g : ∀ j, N j ⟶ L j) :
+    directSumMap f ≫ directSumMap g = directSumMap (fun j ↦ f j ≫ g j) :=
+  hom_ext (DirectSum.lmap_comp (fun j ↦ (f j).hom) (fun j ↦ (g j).hom)).symm
+
 /-- A family of graded isomorphisms induces an isomorphism of direct sums. -/
 noncomputable def directSumIso (e : ∀ j, M j ≅ N j) : directSumObj M ≅ directSumObj N where
   hom := directSumMap fun j ↦ (e j).hom
   inv := directSumMap fun j ↦ (e j).inv
-  hom_inv_id := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro x
-    apply DFinsupp.ext
-    intro j
-    simp only [hom_comp, LinearMap.comp_apply, hom_id,
-      LinearMap.id_apply]
-    exact LinearMap.congr_fun (congrArg Hom.hom (e j).hom_inv_id) (x j)
-  inv_hom_id := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro x
-    apply DFinsupp.ext
-    intro j
-    simp only [hom_comp, LinearMap.comp_apply, hom_id,
-      LinearMap.id_apply]
-    exact LinearMap.congr_fun (congrArg Hom.hom (e j).inv_hom_id) (x j)
+  hom_inv_id := (directSumMap_comp _ _).trans (by simp only [Iso.hom_inv_id, directSumMap_id])
+  inv_hom_id := (directSumMap_comp _ _).trans (by simp only [Iso.inv_hom_id, directSumMap_id])
 
 /-- The forward direct-sum isomorphism acts componentwise. -/
 @[simp]
@@ -290,22 +285,32 @@ The maps act independently on each summand. -/
 noncomputable def directSumFunctor : C ⥤ GradedModuleCat.{max w v} 𝒜 where
   obj X := directSumObj fun j ↦ (F j).obj X
   map u := directSumMap fun j ↦ (F j).map u
-  map_id X := by
+  map_id X := by simp only [CategoryTheory.Functor.map_id, directSumMap_id]
+  map_comp u v := by simp only [CategoryTheory.Functor.map_comp, ← directSumMap_comp]
+
+/-- A pointwise direct sum of additive functors is additive. -/
+instance [Preadditive C] [∀ j, (F j).Additive] : (directSumFunctor F).Additive where
+  map_add := by
+    intro X Y f g
+    dsimp only [directSumFunctor]
     apply hom_ext
-    have h : (fun j ↦ ((F j).map (𝟙 X)).hom) =
-        (fun j ↦ LinearMap.id (R := A) (M := (F j).obj X)) := by
-      funext j
-      rw [CategoryTheory.Functor.map_id, hom_id]
-    simpa only [directSumMap, hom_ofHom, hom_id, h] using
-      (DirectSum.lmap_id (R := A) (M := fun j ↦ (F j).obj X))
-  map_comp u v := by
-    apply hom_ext
-    have h : (fun j ↦ ((F j).map (u ≫ v)).hom) =
-        (fun j ↦ ((F j).map v).hom ∘ₗ ((F j).map u).hom) := by
-      funext j
-      rw [CategoryTheory.Functor.map_comp, hom_comp]
-    simpa only [directSumMap, hom_ofHom, hom_comp, h] using
-      (DirectSum.lmap_comp (fun j ↦ ((F j).map u).hom) (fun j ↦ ((F j).map v).hom))
+    apply LinearMap.ext
+    intro x
+    apply DFinsupp.ext
+    intro j
+    simp only [directSumMap, hom_ofHom, CategoryTheory.Functor.map_add,
+      hom_add, LinearMap.add_apply, DirectSum.lmap_apply, DirectSum.add_apply]
+
+/-- An element of a pointwise direct sum has degree `p` exactly when each component does. -/
+@[simp]
+theorem mem_directSumFunctor_obj_piece_iff (X : C) (p : ℤ)
+    (x : (directSumFunctor F).obj X) :
+    x ∈ ((directSumFunctor F).obj X).grading.piece p ↔
+      ∀ j, DirectSum.component A J (fun j ↦ (F j).obj X) j x ∈
+        ((F j).obj X).grading.piece p := by
+  have h := InternalGrading.mem_directSumPiece_iff (fun j ↦ ((F j).obj X).grading) p x
+  rw [← InternalGrading.directSum_piece] at h
+  exact h
 
 /-- A component of the pointwise direct-sum map is the corresponding functor map. -/
 @[simp]
@@ -346,16 +351,18 @@ theorem directSumFunctorFinTwoObjIso_hom_apply_one
 @[simp]
 theorem directSumFunctorFinTwoObjIso_inv_apply_zero
     (y : directSumObj ![F.obj X, G.obj X]) :
-    DFunLike.coe (F := DirectSum (Fin 2) fun r ↦ (![F, G] r).obj X)
-      ((directSumFunctorFinTwoObjIso F G X).inv.hom y) 0 = y 0 :=
+    DFunLike.coe (F := _ →ₗ[A] F.obj X)
+      (DirectSum.component A (Fin 2) (fun r ↦ (![F, G] r).obj X) 0)
+      ((directSumFunctorFinTwoObjIso F G X).inv.hom y) = y 0 :=
   (rfl)
 
 /-- The inverse comparison leaves the second coordinate unchanged. -/
 @[simp]
 theorem directSumFunctorFinTwoObjIso_inv_apply_one
     (y : directSumObj ![F.obj X, G.obj X]) :
-    DFunLike.coe (F := DirectSum (Fin 2) fun r ↦ (![F, G] r).obj X)
-      ((directSumFunctorFinTwoObjIso F G X).inv.hom y) 1 = y 1 :=
+    DFunLike.coe (F := _ →ₗ[A] G.obj X)
+      (DirectSum.component A (Fin 2) (fun r ↦ (![F, G] r).obj X) 1)
+      ((directSumFunctorFinTwoObjIso F G X).inv.hom y) = y 1 :=
   (rfl)
 
 end DirectSum

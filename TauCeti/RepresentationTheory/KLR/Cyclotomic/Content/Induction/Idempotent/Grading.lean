@@ -271,6 +271,23 @@ def gradedSerreInductionFunctor (r : Fin 3) :
     (serreIdempotent_mem_gradedPiece i j r) ⋙
       shiftFunctor (if r = 1 then 0 else (A.symmetrizer i : ℤ))
 
+/-- The normalized Serre functor is idempotent induction followed by its grading shift. -/
+theorem gradedSerreInductionFunctor_def (r : Fin 3) :
+    gradedSerreInductionFunctor P Λ β ν i j r =
+      gradedIdempotentInductionFunctor P Λ β ν (isIdempotentElem_serreIdempotent i j r)
+        (serreIdempotent_mem_gradedPiece i j r) ⋙
+          shiftFunctor (if r = 1 then 0 else (A.symmetrizer i : ℤ)) :=
+  (rfl)
+
+/-- The normalized Serre object is the induction object with its projective grading shift. -/
+theorem gradedSerreInductionFunctor_obj (r : Fin 3)
+    (N : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β)) :
+    (gradedSerreInductionFunctor P Λ β ν i j r).obj N =
+      ((gradedIdempotentInductionFunctor P Λ β ν (isIdempotentElem_serreIdempotent i j r)
+        (serreIdempotent_mem_gradedPiece i j r)).obj N).shiftObj
+          (if r = 1 then 0 else (A.symmetrizer i : ℤ)) :=
+  (rfl)
+
 /-- Membership in a normalized Serre induction piece includes its projective shift. -/
 @[simp]
 theorem mem_gradedSerreInductionFunctor_obj_piece_iff (r : Fin 3)
@@ -436,8 +453,7 @@ theorem serreGradedInductionNatIso_hom_app :
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
     Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
     Functor.rightUnitor_inv_app,
-    idempotentGradedInductionNatIso_hom_app]
-  simp only [Category.assoc, Category.id_comp]
+    idempotentGradedInductionNatIso_hom_app, Category.assoc, Category.id_comp]
   -- Only evaluation of the normalized functors and proof-irrelevant idempotence witnesses remain.
   rfl
 
@@ -453,9 +469,9 @@ theorem serreGradedInductionNatIso_inv_app :
   simp only [Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
     Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
     Functor.rightUnitor_hom_app,
-    idempotentGradedInductionNatIso_inv_app]
-  simp only [Category.assoc]
-  -- Only evaluation of the normalized functors and proof-irrelevant idempotence witnesses remain.
+    idempotentGradedInductionNatIso_inv_app, Category.assoc]
+  -- Identity compositions compute in GradedModuleCat (id_comp is unused by simp here).
+  -- The remaining equality evaluates normalized functors and proof-irrelevant witnesses.
   rfl
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

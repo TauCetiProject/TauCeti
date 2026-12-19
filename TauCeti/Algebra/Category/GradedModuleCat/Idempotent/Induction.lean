@@ -644,10 +644,9 @@ def gradedInductionProdNatIso :
     apply GradedModuleCat.hom_ext
     apply LinearMap.ext
     intro x
-    simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [Iso.trans_hom, Iso.trans_hom]
-    simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply]
+    simp only [Iso.trans_hom, GradedModuleCat.hom_comp, LinearMap.comp_apply]
     rw [gradedInductionProdIso_hom_apply, gradedInductionProdIso_hom_apply]
+    -- These carrier-sensitive rules match with rw's transparency; simp does not match them.
     rw [directSumFunctorFinTwoObjIso_hom_apply_zero,
       directSumFunctorFinTwoObjIso_hom_apply_one, directSumFunctorFinTwoObjIso_hom_apply_zero,
       directSumFunctorFinTwoObjIso_hom_apply_one, directSumFunctor_map_hom_apply,
