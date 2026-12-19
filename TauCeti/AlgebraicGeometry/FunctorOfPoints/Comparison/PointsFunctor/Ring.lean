@@ -58,7 +58,7 @@ variable {X : Scheme.{u}} {R : CommRingCat.{u}} (s : X ⟶ Spec R)
 
 /-- The structure maps of the points of `X` over `R`: a point `x : Spec A ⟶ X` goes to the ring
 map `R ⟶ A` whose spectrum is `x ≫ s`. -/
-@[expose] noncomputable def ringPointsToBase : X.ringPoints ⟶ uliftCoyoneda.{0}.obj (op R) where
+noncomputable def ringPointsToBase : X.ringPoints ⟶ uliftCoyoneda.{0}.obj (op R) where
   app A := ↾fun x : Spec A ⟶ X ↦ ULift.up (Spec.preimage (x ≫ s))
   naturality A B f := by
     ext (x : Spec A ⟶ X)
@@ -71,7 +71,7 @@ map `R ⟶ A` whose spectrum is `x ≫ s`. -/
 @[simp]
 lemma ringPointsToBase_app_down {A : CommRingCat.{u}} (x : Spec A ⟶ X) :
     (s.ringPointsToBase.app A x).down = Spec.preimage (x ≫ s) :=
-  rfl
+  (rfl)
 
 /-- The spectrum of the structure map of a point `x` is `x ≫ s`. -/
 lemma specMap_ringPointsToBase_app_down {A : CommRingCat.{u}} (x : Spec A ⟶ X) :
