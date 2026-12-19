@@ -26,8 +26,9 @@ identity
 `hⁿ = n! vol(Δ) pt`
 
 for every Delzant polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`), with `vol` the
-lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dualMeasure`). Read on `M_Δ`, it says
-that the symplectic volume `∫ ωⁿ / n! = [ω]ⁿ / n!` is `(2π)ⁿ vol(Δ)`. For the Hirzebruch
+lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dualMeasure`). It is the facet-ring
+counterpart of `∫ ωⁿ / n! = (2π)ⁿ vol(Δ)` on `M_Δ`; that equation follows once the facet classes
+are compared with de Rham cohomology, which is not done here. For the Hirzebruch
 trapezoids the identity is also computed in an explicit presentation of the facet ring
 (`TauCeti.Toric.sq_smul_add_smul_hirzebruch`), and for polygons the facet step is computed from
 the edge lengths in `TauCeti.Geometry.Toric.Delzant.FacetRing.Polygon`.
@@ -64,6 +65,8 @@ In rank zero the polytope is a point, of volume one, and its point class is `1`.
   every Delzant polytope.
 * `TauCeti.Toric.IsDelzant.mk_X_mul_mk_neg_supportClass_pow`: the facet step
   `D j hⁿ⁻¹ = (n - 1)! vol(F j) pt`.
+* `TauCeti.Toric.volume_image_facetFace_eq_dualMeasure`: the Lebesgue measure of `F j` in the
+  coordinates `⟨·, b (k + 1)⟩` of its hyperplane is its lattice-normalized volume in `N ⧸ ℤ u j`.
 
 ## References
 
@@ -237,10 +240,13 @@ private theorem X_mul_rename_activeMonomial_face [Finite ι] (hfg : ∀ n, g (i 
   simp
 
 omit [Fintype ι] in
-/-- **The volume of a facet.** Read in the coordinates `⟨·, b (k + 1)⟩` of its hyperplane, the
-facet `F j` has the lattice-normalized volume of its quotient presentation, when the integral
-basis `b'` of the quotient lattice is the image of the last vectors of `b`. -/
-private theorem volume_image_facetFace_eq_dualMeasure [Finite ι] [FiniteDimensional ℝ V']
+/-- **The volume of a facet.** Present the facet `F j` in a quotient lattice `i' : N' →+ V'` as in
+`TauCeti.Toric.facetFace_eq_image_facetPolyhedron`, with `f (u j) = 0`, `g ∘ i = i' ∘ f` and a
+point `x₀` on `F j`. Let `b` be an integral basis of `N` indexed by `Fin (n + 1)` whose last
+vectors `b (k + 1)` map under `f` to an integral basis `b'` of `N'`. Read in the coordinates
+`⟨·, b (k + 1)⟩` of its hyperplane, `F j` has Lebesgue measure equal to the lattice-normalized
+volume of its quotient presentation. -/
+theorem volume_image_facetFace_eq_dualMeasure [Finite ι] [FiniteDimensional ℝ V']
     [MeasurableSpace (StrongDual ℝ V')] [BorelSpace (StrongDual ℝ V')] {n : ℕ}
     (hi' : IsIntegralLattice i') (b : Basis (Fin (n + 1)) ℤ N) (b' : Basis (Fin n) ℤ N')
     (hb' : ∀ k, b' k = f (b k.succ)) (hfg : ∀ n, g (i n) = i' (f n)) (hf : f (u j) = 0)
@@ -536,8 +542,9 @@ include hΔ hi
 /-- **The volume identity for a Delzant polytope.** For a Delzant polytope `Δ` in an integral
 lattice of rank `n`, the class `-∑ j, c j D j` of the facet ring satisfies
 `(-∑ j, c j D j) ^ n = n! vol(Δ) pt`, for the lattice-normalized measure and the point class `pt`.
-On the symplectic toric manifold of `Δ`, where `-2π ∑ j, c j D j` is the class of the symplectic
-form, this says that its symplectic volume `∫ ωⁿ / n!` is `(2π)ⁿ vol(Δ)`. -/
+Once the facet ring is identified with the cohomology of the symplectic toric manifold of `Δ`,
+with `-2π ∑ j, c j D j` the class of the symplectic form, this is expected to read as
+`∫ ωⁿ / n! = (2π)ⁿ vol(Δ)`; that comparison is not proved here. -/
 theorem IsDelzant.mk_neg_supportClass_pow [MeasurableSpace (StrongDual ℝ V)]
     [BorelSpace (StrongDual ℝ V)] :
     Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ finrank ℝ V =
@@ -550,8 +557,7 @@ integral lattice of rank `n + 1`, and `b` an integral basis whose first vector i
 `u j` of the facet `F j`. In the facet ring, `D j (-∑ l, c l D l) ^ n = n! vol(F j) pt`, where
 `vol(F j)` is the Lebesgue measure of the facet read in the coordinates `⟨·, b (k + 1)⟩` of its
 hyperplane, the lattice-normalized volume of `F j` as a Delzant polytope of the quotient lattice
-`N ⧸ ℤ u j`. On the symplectic toric manifold of `Δ` this says that the divisor over `F j` has
-symplectic volume `(2π)ⁿ vol(F j)`. -/
+`N ⧸ ℤ u j` (`TauCeti.Toric.volume_image_facetFace_eq_dualMeasure`). -/
 theorem IsDelzant.mk_X_mul_mk_neg_supportClass_pow {n : ℕ} (b : Basis (Fin (n + 1)) ℤ N) {j : ι}
     (hb : b 0 = u j) :
     Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) *
