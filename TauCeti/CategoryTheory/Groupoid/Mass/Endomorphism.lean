@@ -215,10 +215,21 @@ def mk (x : C) (θ : End x) (hθ : IsNilpotent θ) : NilpotentPair C :=
 
 /-- An isomorphism `e : x ≅ y` conjugating the nilpotent endomorphism `θ` into `θ'` is an
 isomorphism of nilpotent pairs `(x, θ) ≅ (y, θ')`. -/
-@[expose, simps!]
 def isoMk {x y : C} (e : x ≅ y) {θ : End x} {θ' : End y} (hθ : IsNilpotent θ)
     (hθ' : IsNilpotent θ') (h : e.conj θ = θ') : mk x θ hθ ≅ mk y θ' hθ' :=
   ObjectProperty.isoMk _ (Endofunctor.Algebra.ofEndIsoMk e h)
+
+/-- The forward map of `TauCeti.NilpotentPair.isoMk` on carriers is `e.hom`. -/
+@[simp]
+theorem isoMk_hom_hom_f {x y : C} (e : x ≅ y) {θ : End x} {θ' : End y} (hθ : IsNilpotent θ)
+    (hθ' : IsNilpotent θ') (h : e.conj θ = θ') : (isoMk e hθ hθ' h).hom.hom.f = e.hom :=
+  Endofunctor.Algebra.ofEndIsoMk_hom_f e h
+
+/-- The inverse map of `TauCeti.NilpotentPair.isoMk` on carriers is `e.inv`. -/
+@[simp]
+theorem isoMk_inv_hom_f {x y : C} (e : x ≅ y) {θ : End x} {θ' : End y} (hθ : IsNilpotent θ)
+    (hθ' : IsNilpotent θ') (h : e.conj θ = θ') : (isoMk e hθ hθ' h).inv.hom.f = e.inv :=
+  Endofunctor.Algebra.ofEndIsoMk_inv_f e h
 
 variable (C) in
 /-- The functor from nilpotent pairs to `C` forgetting the endomorphism. -/
