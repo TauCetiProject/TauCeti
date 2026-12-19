@@ -118,6 +118,27 @@ theorem neg_one_le_circleCos (x : AddCircle (2 * π)) : -1 ≤ circleCos x := by
   induction x using QuotientAddGroup.induction_on with
   | H t => rw [circleCos_coe]; exact neg_one_le_cos t
 
+/-- The cosine on the circle is at most `1`. -/
+theorem circleCos_le_one (x : AddCircle (2 * π)) : circleCos x ≤ 1 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H t => rw [circleCos_coe]; exact cos_le_one t
+
+/-- The cosine on the circle takes its maximum `1` only at `0`. -/
+theorem circleCos_eq_one_iff {x : AddCircle (2 * π)} : circleCos x = 1 ↔ x = 0 := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ circleCos_zero⟩
+  rcases eq_or_eq_neg_arccos_of_circleCos_eq hx (by norm_num) le_rfl with h | h <;>
+    simpa [arccos_one] using h
+
+/-- The cosine on the circle takes its minimum `-1` only at `π`. -/
+theorem circleCos_eq_neg_one_iff {x : AddCircle (2 * π)} : circleCos x = -1 ↔ x = (π : ℝ) := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ circleCos_pi⟩
+  rcases eq_or_eq_neg_arccos_of_circleCos_eq hx le_rfl (by norm_num) with h | h
+  · rwa [arccos_neg_one] at h
+  · -- `-π` and `π` differ by the period `2π`.
+    rw [h, arccos_neg_one, ← AddCircle.coe_add_period (2 * π) (-π)]
+    congr 1
+    ring
+
 /-- **The critical points of the cosine on the circle** are its maximum `0` and its minimum `π`. -/
 theorem mem_criticalPoints_circleCos_iff {x : AddCircle (2 * π)} :
     x ∈ criticalPoints 𝓘(ℝ) circleCos ↔ x = 0 ∨ x = (π : ℝ) := by
