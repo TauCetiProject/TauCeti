@@ -57,13 +57,18 @@ theorem det_dysonSeriesLeft_eq_one {S : ℝ → ℂ →L[ℝ] ℂ} (hS : Continu
       (Complex.orientation.areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff
         (S r : ℂ →ₗ[ℝ] ℂ)).2 (hsym r) v w
   have hpres := apply_dysonSeriesLeft_apply_dysonSeriesLeft hM Complex.orientation.areaForm'
-    (fun r v w ↦ by simpa using hskew r v w) t 1 I
+    (fun r v w ↦ by
+      simpa only [Orientation.areaForm'_apply, LinearMap.coe_toContinuousLinearMap',
+        ContinuousLinearMap.comp_apply, smul_apply,
+        ContinuousLinearMap.id_apply] using hskew r v w) t 1 I
   have hdet := Complex.orientation.areaForm_comp_eq_det_mul
     ((dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) t : ℂ →L[ℝ] ℂ) :
       ℂ →ₗ[ℝ] ℂ) 1 I
+  -- `ω 1 i = 1 ≠ 0`, so preserving `ω` on `(1, i)` forces the determinant to be one.
+  have hω : Complex.orientation.areaForm 1 I = 1 := by
+    rw [Complex.areaForm, map_one, one_mul, I_im]
   simp only [Orientation.areaForm'_apply, LinearMap.coe_toContinuousLinearMap'] at hpres
   rw [ContinuousLinearMap.coe_coe] at hdet
-  rw [hdet, Complex.areaForm] at hpres
-  simpa using hpres
+  rwa [hdet, hω, mul_one] at hpres
 
 end TauCeti

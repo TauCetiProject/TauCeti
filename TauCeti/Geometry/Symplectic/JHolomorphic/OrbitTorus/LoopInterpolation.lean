@@ -98,6 +98,11 @@ private def segmentFrame (S₀ S₁ : ℝ → ℂ →L[ℝ] ℂ) (p : ℝ × ℝ
 
 variable {n : ℕ∞} {S S₀ S₁ : ℝ → ℂ →L[ℝ] ℂ} {d : ℝ}
 
+private theorem segmentPropagator_apply (τ t : ℝ) :
+    segmentPropagator S₀ S₁ (τ, t) =
+      loopPropagator S₀ t + τ • (loopPropagator S₁ t - loopPropagator S₀ t) :=
+  rfl
+
 private theorem loopPropagator_add_of_periodic (hS : Continuous S) (hper : Periodic S d) (t : ℝ) :
     loopPropagator S (t + d) = loopPropagator S t * loopPropagator S d :=
   dysonSeriesLeft_add_of_periodic (continuous_const.clm_comp hS) (fun t ↦ by simp only [hper t]) t
@@ -110,6 +115,16 @@ private theorem segmentPropagator_add_of_periodic (hS₀ : Continuous S₀) (hS�
   ext v
   simp [segmentPropagator, loopPropagator_add_of_periodic hS₀ hper₀,
     loopPropagator_add_of_periodic hS₁ hper₁, hret, mul_apply_eq_comp]
+
+/-- The determinant of the segment is `d`-periodic in time, since the return map has
+determinant one. -/
+private theorem det_segmentPropagator_add_of_periodic (hS₀ : Continuous S₀) (hS₁ : Continuous S₁)
+    (hper₀ : Periodic S₀ d) (hper₁ : Periodic S₁ d)
+    (hsym₀ : ∀ t v w, ⟪S₀ t v, w⟫ = ⟪v, S₀ t w⟫)
+    (hret : loopPropagator S₁ d = loopPropagator S₀ d) (τ t : ℝ) :
+    (segmentPropagator S₀ S₁ (τ, t + d)).det = (segmentPropagator S₀ S₁ (τ, t)).det := by
+  rw [segmentPropagator_add_of_periodic hS₀ hS₁ hper₀ hper₁ hret, ContinuousLinearMap.det_mul,
+    det_dysonSeriesLeft_eq_one hS₀ hsym₀, mul_one]
 
 private theorem segmentPropagator_zero (t : ℝ) :
     segmentPropagator S₀ S₁ (0, t) = loopPropagator S₀ t := by
@@ -159,9 +174,8 @@ private theorem det_segmentPropagator_pos (hd : 0 < d) (hS₀ : Continuous S₀)
     (hseg : ∀ τ ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc 0 d, IsUnit (segmentPropagator S₀ S₁ (τ, t)))
     {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) (t : ℝ) :
     0 < (segmentPropagator S₀ S₁ (τ, t)).det := by
-  have hperdet : Periodic (fun t ↦ (segmentPropagator S₀ S₁ (τ, t)).det) d := fun t ↦ by
-    simp only [segmentPropagator_add_of_periodic hS₀ hS₁ hper₀ hper₁ hret,
-      ContinuousLinearMap.det_mul, det_dysonSeriesLeft_eq_one hS₀ hsym₀, mul_one]
+  have hperdet : Periodic (fun t ↦ (segmentPropagator S₀ S₁ (τ, t)).det) d :=
+    det_segmentPropagator_add_of_periodic hS₀ hS₁ hper₀ hper₁ hsym₀ hret τ
   obtain ⟨t', ht', heq⟩ := hperdet.exists_mem_Ico₀ hd t
   rw [heq]
   have hcont : Continuous fun σ ↦ (segmentPropagator S₀ S₁ (σ, t')).det :=
@@ -205,11 +219,8 @@ private theorem normalizedSegment_add_of_periodic (hS₀ : Continuous S₀) (hS�
     (hsym₀ : ∀ t v w, ⟪S₀ t v, w⟫ = ⟪v, S₀ t w⟫)
     (hret : loopPropagator S₁ d = loopPropagator S₀ d) (τ t : ℝ) :
     normalizedSegment S₀ S₁ (τ, t + d) = normalizedSegment S₀ S₁ (τ, t) * loopPropagator S₀ d := by
-  have hdet :
-      (segmentPropagator S₀ S₁ (τ, t + d)).det = (segmentPropagator S₀ S₁ (τ, t)).det := by
-    rw [segmentPropagator_add_of_periodic hS₀ hS₁ hper₀ hper₁ hret, ContinuousLinearMap.det_mul,
-      det_dysonSeriesLeft_eq_one hS₀ hsym₀, mul_one]
-  rw [normalizedSegment, normalizedSegment, hdet,
+  rw [normalizedSegment, normalizedSegment,
+    det_segmentPropagator_add_of_periodic hS₀ hS₁ hper₀ hper₁ hsym₀ hret,
     segmentPropagator_add_of_periodic hS₀ hS₁ hper₀ hper₁ hret]
   ext v
   simp only [smul_apply, mul_apply_eq_comp]
@@ -300,15 +311,9 @@ the frame is as smooth as the loops. -/
 private theorem contDiff_frameConnection_segmentFrame (hS₀ : ContDiff ℝ n S₀)
     (hS₁ : ContDiff ℝ n S₁) {τ : ℝ} (hpos : ∀ t, 0 < (segmentPropagator S₀ S₁ (τ, t)).det) :
     ContDiff ℝ n
-      (frameConnection (I • ContinuousLinearMap.id ℝ ℂ) fun t ↦ segmentFrame S₀ S₁ (τ, t)) := by
-  have hΦ := contDiff_segmentFrame_time hS₀ hS₁ hpos
-  have hinv (t : ℝ) := isInvertible_segmentFrame (hpos t)
-  induction n with
-  | top =>
-    exact contDiff_infty.2 fun k ↦
-      contDiff_frameConnection (by exact_mod_cast contDiff_infty.1 (hΦ.of_le le_self_add) (k + 1))
-        hinv
-  | coe k => exact_mod_cast contDiff_frameConnection (m := k) (by exact_mod_cast hΦ) hinv
+      (frameConnection (I • ContinuousLinearMap.id ℝ ℂ) fun t ↦ segmentFrame S₀ S₁ (τ, t)) :=
+  contDiff_frameConnection (contDiff_segmentFrame_time hS₀ hS₁ hpos)
+    fun t ↦ isInvertible_segmentFrame (hpos t)
 
 /-- The propagator of the connection of the frame `Φ_τ` is the normalized segment `Ψ_τ`. -/
 private theorem dysonSeriesLeft_frameConnection_segmentFrame (hS₀ : ContDiff ℝ n S₀)
@@ -420,8 +425,8 @@ theorem exists_loops_dysonSeriesLeft_eq_of_forall_isUnit {n : ℕ∞} {S₀ S₁
   rcases hd.eq_or_lt with rfl | hd
   · exact exists_loops_of_period_zero hS₀ hS₁ hsym₀ hsym₁
   have hpos (τ : unitInterval) (t : ℝ) : 0 < (segmentPropagator S₀ S₁ (τ, t)).det :=
-    det_segmentPropagator_pos hd hS₀.continuous hS₁.continuous hper₀ hper₁ hsym₀ hret hseg
-      τ.property t
+    det_segmentPropagator_pos hd hS₀.continuous hS₁.continuous hper₀ hper₁ hsym₀ hret
+      (fun σ hσ s hs ↦ by rw [segmentPropagator_apply]; exact hseg σ hσ s hs) τ.property t
   refine ⟨fun τ ↦
       frameConnection (I • ContinuousLinearMap.id ℝ ℂ) fun t ↦ segmentFrame S₀ S₁ (τ, t),
     ?_, ?_, ?_, fun τ ↦ ⟨contDiff_frameConnection_segmentFrame hS₀ hS₁ (hpos τ), ?_,
