@@ -264,26 +264,26 @@ theorem map_signedGaussianBinomial {S F : Type*} [CommRing S] [FunLike F R S] [R
     rw [Int.negSucc_eq, signedGaussianBinomial_neg_succ, signedGaussianBinomial_neg_succ]
     simp [← map_zpow]
 
-/-- The factors of the product formula at a negative upper index: `1 - t^(-b)` is `-t^(-b)` times
-`1 - t^b`, and the powers of `t` multiply to the power in the reflection formula. -/
+/-- The product formula at a negative upper index: the inverse-parameter formula
+`TauCeti.qPochhammer_inv` at `x = t^(a+1)`, with the power of `t` from the reflection formula. -/
 private theorem prod_one_sub_zpow_neg (t : Rˣ) (a k : ℕ) :
     ∏ i ∈ range k, (1 - ((t ^ (-((a : ℤ) + 1) - i) : Rˣ) : R)) =
       (-1) ^ k * ↑(t ^ (-((a + 1) * k + k.choose 2 : ℤ))) *
         ∏ i ∈ range k, (1 - (t : R) ^ (a + 1 + i)) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hexp : (-((a + 1) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ)) =
-        -((a + 1) * k + k.choose 2 : ℤ) + (-((a : ℤ) + 1) - k) := by
-      rw [Nat.succ_choose_two]
-      push_cast
-      ring
-    have hinv : ((t ^ (-((a : ℤ) + 1) - k) : Rˣ) : R) * (t : R) ^ (a + 1 + k) = 1 := by
-      rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← zpow_add]
-      simp
-    rw [prod_range_succ, prod_range_succ, ih, hexp, zpow_add, Units.val_mul, pow_succ]
-    linear_combination (-(-1 : R) ^ k * ↑(t ^ (-((a + 1) * k + k.choose 2 : ℤ))) *
-      ∏ i ∈ range k, (1 - (t : R) ^ (a + 1 + i))) * hinv
+  have hfactor (i : ℕ) : t ^ (-((a : ℤ) + 1) - i) = (t ^ (a + 1))⁻¹ * t⁻¹ ^ i := by
+    rw [inv_pow, ← mul_inv, ← pow_add, ← zpow_natCast, ← zpow_neg]
+    congr 1
+    push_cast
+    ring
+  have hscalar : (t ^ (a + 1))⁻¹ ^ k * t⁻¹ ^ (k * (k - 1) / 2) =
+      t ^ (-((a + 1) * k + k.choose 2 : ℤ)) := by
+    rw [← Nat.choose_two_right, inv_pow, inv_pow, ← mul_inv, ← pow_mul, ← pow_add, ← zpow_natCast,
+      ← zpow_neg]
+    congr 1
+  have h := qPochhammer_inv (t ^ (a + 1)) t k
+  rw [mul_assoc ((-1 : R) ^ k), ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val t⁻¹,
+    ← Units.val_mul, hscalar, qPochhammer_def, qPochhammer_def] at h
+  simpa only [hfactor, Units.val_mul, Units.val_pow_eq_pow_val, ← pow_add] using h
 
 /-- **The product formula for an integer upper index**: `[n k]_t (t;t)_k = ∏_{i<k} (1 - t^(n-i))`
 for every integer `n`. -/
