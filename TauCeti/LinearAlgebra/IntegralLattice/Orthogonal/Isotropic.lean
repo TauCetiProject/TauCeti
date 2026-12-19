@@ -192,6 +192,14 @@ private theorem mem_span_singleton_of_coe_eq_smul
   exact hprim.mem_span_singleton_of_zsmul_mem (Int.natCast_ne_zero.mpr q.den_nz)
     (mem_span_singleton.mpr ⟨q.num, hclear.symm⟩)
 
+/-- A vector in the restricted radical pairs trivially with the image of the restriction. -/
+theorem form_restrictMap_eq_zero_of_mem_radical (L : IntegralLattice V)
+    {S : Submodule ℤ L} {x : S} (hx : (L.restrictCarrierEquiv S x : ℚ ⊗[ℤ] S) ∈
+      (L.restrict S).radical) (z : ℚ ⊗[ℤ] S) :
+    L.form ((x : L) : V) (L.restrictMap S z) = 0 := by
+  simpa only [← L.form_restrictMap, coe_restrictCarrierEquiv_apply, restrictMap_tmul, one_smul]
+    using ((L.restrict S).mem_radical_iff _).mp hx z
+
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
 radical-quotient projection on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
 theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
@@ -204,9 +212,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
       intro u hu
       rw [← L.range_restrictMap_orthogonal_singleton v, LinearMap.mem_range] at hu
       obtain ⟨z, rfl⟩ := hu
-      rw [LinearMap.mem_ker, ← one_smul ℚ ((x : L) : V), ← L.restrictMap_tmul _ 1 x,
-        L.form_restrictMap, ← L.coe_restrictCarrierEquiv_apply,
-        ((L.restrict _).mem_radical_iff _).mp hx z]
+      exact L.form_restrictMap_eq_zero_of_mem_radical hx z
     obtain ⟨q, hq⟩ :=
       Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
     have hxq : (x : V) = q • (v : V) := sub_eq_zero.mp (L.form_nondegenerate.1 _ fun w ↦ by
