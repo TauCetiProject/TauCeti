@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
-import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
 /-!
@@ -52,8 +51,6 @@ ambient manifold.
 
 ## Main results
 
-* `TauCeti.cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`:
-  naturality of the linearization under a pseudoholomorphic map, read in charts.
 * `TauCeti.SmoothEmbedding.normalClass_normalChartLinearization_normalMap`: naturality of the chart
   linearizations.
 * `TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_normalMap`: naturality of the
@@ -73,58 +70,6 @@ noncomputable section
 
 open Bundle Set Module Filter
 open scoped Manifold ContDiff Topology
-
-namespace TauCeti
-
-variable {E V V' H' H'' X X' : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup V'] [NormedSpace ℝ V']
-  [TopologicalSpace H'] [TopologicalSpace H'']
-  {I' : ModelWithCorners ℝ V H'} {I'' : ModelWithCorners ℝ V' H''}
-  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X] [I'.Boundaryless]
-  [TopologicalSpace X'] [ChartedSpace H'' X'] [IsManifold I'' ∞ X'] [I''.Boundaryless]
-  {v : X → X'} {J : SmoothAlmostComplexStructure I' X} {K : SmoothAlmostComplexStructure I'' X'}
-
-/-- **Naturality of the linearization under a pseudoholomorphic map, in charts.** Let `v` be `C²` at
-`p` and pseudoholomorphic near `p`, with coordinate expression `Ψ` in the charts at `p` and `v p`.
-If `u` takes the point `c` to the chart image of `p` and solves the Cauchy–Riemann equation at `c`
-for the structure read in the chart at `p`, then the linearization of `Ψ ∘ u` at `c` in the
-direction `z ↦ dΨ (u z) (ξ z)`, for the structure read in the chart at `v p`, is `dΨ (u c)`
-composed with the linearization of `u` at `c` in the direction `ξ`. -/
-theorem cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero
-    {p : X} (hv : ContMDiffAt I' I'' 2 v p) (hvJ : ∀ᶠ y in 𝓝 p, IsPseudoholomorphicAt J K v y)
-    (j₀ : E →L[ℝ] E) {u ξ : E → V} {c : E} (huc : u c = extChartAt I' p p)
-    (hu : DifferentiableAt ℝ u c) (hξ : DifferentiableAt ℝ ξ c)
-    (hhol : cauchyRiemannOperator j₀ (J.inChart p) u c = 0) :
-    cauchyRiemannLinearization j₀ (K.inChart (v p)) (writtenInExtChartAt I' I'' p v ∘ u)
-        (fun z ↦ fderiv ℝ (writtenInExtChartAt I' I'' p v) (u z) (ξ z)) c =
-      (fderiv ℝ (writtenInExtChartAt I' I'' p v) (u c)).comp
-        (cauchyRiemannLinearization j₀ (J.inChart p) u ξ c) := by
-  set Ψ := writtenInExtChartAt I' I'' p v
-  have hΨ : ContDiffAt ℝ 2 Ψ (u c) := by
-    rw [huc]
-    exact hv.contDiffAt_writtenInExtChartAt
-  -- `dΨ` intertwines the structures read in the charts at `p` and `v p`.
-  have hJK : ∀ᶠ y in 𝓝 (u c), (fderiv ℝ Ψ y).comp (J.inChart p y) =
-      (K.inChart (v p) (Ψ y)).comp (fderiv ℝ Ψ y) := by
-    rw [huc]
-    filter_upwards [eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hvJ] with y hy
-    exact ContinuousLinearMap.ext fun w ↦ fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero hy w
-  have hJ : DifferentiableAt ℝ (J.inChart p) (u c) := by
-    rw [huc]
-    exact ((J.contDiffOn_inChart p).contDiffAt
-      (extChartAt_target_mem_nhds p)).differentiableAt (by simp)
-  have hK : DifferentiableAt ℝ (K.inChart (v p)) (Ψ (u c)) := by
-    have hΨc : Ψ (extChartAt I' p p) = extChartAt I'' (v p) (v p) :=
-      writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source p)
-    rw [huc, hΨc]
-    exact ((K.contDiffOn_inChart (v p)).contDiffAt
-      (extChartAt_target_mem_nhds (v p))).differentiableAt (by simp)
-  exact cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero j₀ (J.inChart p)
-    (K.inChart (v p)) u ξ Ψ c hu hξ hΨ hJ hK hJK hhol
-
-end TauCeti
 
 namespace TauCeti.SmoothEmbedding
 

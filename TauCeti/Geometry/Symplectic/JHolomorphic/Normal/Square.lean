@@ -11,7 +11,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.AmbientMap
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
 /-!
