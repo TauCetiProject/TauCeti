@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.FractionalMoment
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.BetaGas.PartitionFunction
@@ -160,8 +159,44 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
     betaGasPartitionFunction_two_quadratic_eq hβ]
   have hGamma : 0 < Real.Gamma (1 + β / 2) :=
     Real.Gamma_pos_of_pos (by linarith)
+  have hGamma1 : 0 < Real.Gamma (1 + β) :=
+    Real.Gamma_pos_of_pos (by linarith)
   have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hratio := Real.Gamma_add_one_div_Gamma_div_two_add_one hGamma.ne'
+  have hratio : Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
+      2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
+    have hdup := Real.two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one
+      (q := β) (Real.Gamma_pos_of_pos (by linarith : 0 < β + 1)).ne'
+    rw [show (β + 1 : ℝ) = 1 + β by ring,
+      show β / 2 + 1 = 1 + β / 2 by ring] at hdup
+    field_simp [hGamma1.ne', hGamma.ne', hpi.ne'] at hdup
+    rw [show (1 + β) / 2 = (β + 1) / 2 by ring,
+      show (2 + β) / 2 = 1 + β / 2 by ring,
+      show -(β / 2 : ℝ) = -β / 2 by ring] at hdup
+    have hdup' :
+        2 ^ (β / 2) * Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2) =
+          2 ^ (-β / 2) * Real.sqrt Real.pi * Real.Gamma (1 + β) := by
+      simpa [mul_assoc, mul_comm, mul_left_comm] using hdup
+    have hpow : (2 : ℝ) ^ (β / 2) * 2 ^ (β / 2) = 2 ^ β := by
+      rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
+      congr 1
+      ring
+    have hpow' : (2 : ℝ) ^ (β / 2) * 2 ^ (-β / 2) = 1 := by
+      rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2),
+        show β / 2 + -β / 2 = 0 by ring, Real.rpow_zero]
+    have hscaled :
+        2 ^ β * Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2) =
+          Real.sqrt Real.pi * Real.Gamma (1 + β) := by
+      calc
+        _ = (2 ^ (β / 2) * 2 ^ (β / 2)) *
+            Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2) := by rw [hpow]
+        _ = 2 ^ (β / 2) *
+            (2 ^ (β / 2) * Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2)) := by ring
+        _ = 2 ^ (β / 2) *
+            (2 ^ (-β / 2) * Real.sqrt Real.pi * Real.Gamma (1 + β)) := by rw [hdup']
+        _ = (2 ^ (β / 2) * 2 ^ (-β / 2)) * Real.sqrt Real.pi * Real.Gamma (1 + β) := by ring
+        _ = Real.sqrt Real.pi * Real.Gamma (1 + β) := by rw [hpow']; ring
+    apply (div_eq_div_iff hGamma.ne' hpi.ne').2
+    simpa [mul_assoc, mul_comm, mul_left_comm] using hscaled.symm
   have hselberg :
       hermiteBetaSelbergConst β β 2 =
         β ^ (-(1 + β / 2)) * (2 * Real.pi) *
@@ -178,13 +213,6 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
   rw [Real.rpow_add (by norm_num : (0 : ℝ) < 2) β 1, Real.rpow_one]
   field_simp [hpi.ne']
   rw [hπsq]
-
-/-- Specialization of the two-particle Mehta–Selberg identity to the GOE case `β = 1`. -/
-theorem hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_two :
-    hermiteBetaPartition 1 2 = hermiteBetaSelbergConst 1 1 2 := by
-  exact hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst
-    (β := 1) (by norm_num)
-
 
 end Probability
 
