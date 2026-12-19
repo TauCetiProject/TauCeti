@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivativ
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Framed
 
 /-!
-# The dimension of the framed deformation space of a flat connection
+# The dimension of the framed deformation space through the holonomy representation
 
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, with Lie algebra `𝔤`, and fix a point `x₀` of the total
@@ -19,31 +19,24 @@ space over `b`. Its framed deformation space
 framed moduli of flat connections at `A`, and it sits in the short exact sequence
 `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0`, where `ev(H⁰_A)` is the space of values at `x₀` of the
 parallel sections of the adjoint bundle
-(`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_map_eq`). This file
-identifies `ev(H⁰_A)` in the dimension count of this sequence, for finite-dimensional
-`H¹_A(B; ad P)`.
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_map_eq`). Over a connected
+base `ev(H⁰_A)` is a copy of `H⁰_A`, so `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq`),
+for finite-dimensional `H¹_A(B; ad P)`. This file writes the dimension count in terms of the
+holonomy representation.
 
-* **The dimension in terms of `H⁰_A`.** Over a connected base a parallel section is determined by
-  its value at `x₀` (`TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_injective`),
-  so `ev(H⁰_A)` is a copy of `H⁰_A` and
-  `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤`
-  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq`),
-  that is, `dim T_fr = dim H¹_A + dim 𝔤 - dim H⁰_A`, for finite-dimensional `H¹_A`.
-* **The dimension in terms of the holonomy representation.** The values at `x₀` of the parallel
-  sections are the invariants `𝔤^(Ad ρ)` of the adjoint action of the holonomy representation
-  `ρ : π₁(B, b) →* G` based at `x₀`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.range_evalKerAdCovariantDeriv_eq_invariants`), so
-  `dim T_fr + dim 𝔤^(Ad ρ) = dim H¹_A + dim 𝔤`
-  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_invariants_eq`). Here
-  `𝔤 / 𝔤^(Ad ρ)` is the space of group coboundaries `B¹(π₁(B, b); 𝔤_(Ad ρ))`, the image of
-  `v ↦ (γ ↦ Ad(ρ(γ)) v - v)`, so this count has the same form as the dimension count of the
-  sequence `0 → 𝔤 / H⁰ → Z¹ → H¹ → 0` of group cohomology. The identification of `T_fr` with the
-  group cocycles `Z¹(π₁(B, b); 𝔤_(Ad ρ))` is not proved here.
+The values at `x₀` of the parallel sections are the invariants `𝔤^(Ad ρ)` of the adjoint action of
+the holonomy representation `ρ : π₁(B, b) →* G` based at `x₀`
+(`TauCeti.PrincipalBundle.IsConnectionForm.range_evalKerAdCovariantDeriv_eq_invariants`), so
+`dim T_fr + dim 𝔤^(Ad ρ) = dim H¹_A + dim 𝔤`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_invariants_eq`), for
+finite-dimensional `H¹_A`. Here `𝔤 / 𝔤^(Ad ρ)` is the space of group coboundaries
+`B¹(π₁(B, b); 𝔤_(Ad ρ))`, the image of `v ↦ (γ ↦ Ad(ρ(γ)) v - v)`, so this count has the same form
+as the dimension count of the sequence `0 → 𝔤 / H⁰ → Z¹ → H¹ → 0` of group cohomology. The
+identification of `T_fr` with the group cocycles `Z¹(π₁(B, b); 𝔤_(Ad ρ))` is not proved here.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq`:
-  `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤` for finite-dimensional `H¹_A`.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_invariants_eq`:
   `dim T_fr + dim 𝔤^(Ad ρ) = dim H¹_A + dim 𝔤` for finite-dimensional `H¹_A`.
 
@@ -80,20 +73,6 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
   (x₀ : ManifoldTotalSpace G P) (hF : gaugeCurvature β A = 0)
-
-include hF in
-/-- **The dimension of the framed deformation space of a flat connection**, over a connected
-base and for finite-dimensional `H¹_A(B; ad P)`: `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤`, where
-`H⁰_A` is the space of parallel sections of the adjoint bundle. So
-`dim T_fr = dim H¹_A + dim 𝔤 - dim H⁰_A`. -/
-theorem finrank_add_finrank_ker_adCovariantDeriv_eq
-    [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
-    Module.finrank ℝ (adFramedDeformationSpace hβ hA x₀) +
-        Module.finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) =
-      Module.finrank ℝ (adCohomologyOne hβ hA) + Module.finrank ℝ EG := by
-  have h := finrank_add_finrank_map_eq hβ hA x₀ hF
-  rw [hA.map_evalAdTensorialForms_ker_adCovariantDeriv hβ x₀] at h
-  rwa [hA.finrank_ker_adCovariantDeriv_eq hβ x₀]
 
 include hF in
 /-- **The dimension of the framed deformation space through the holonomy representation**, over a
