@@ -332,9 +332,7 @@ private theorem exists_periodic_velocity_arc (hn : 1 ≤ n) (hγ : ContDiff ℝ 
       ∀ t r, HasDerivAt (fun s ↦ γ (Real.smoothTransition s, r))
         (Y t (γ (Real.smoothTransition t, r))) t := by
   obtain ⟨X, hX, hXv⟩ := exists_velocity_arc hγ hends
-    (fun s hs r r' h ↦ htrans s hs r r' 0 (by
-      rw [Int.cast_zero, Prod.mk_zero_zero, add_zero]
-      exact h)) himm
+    (fun s hs r r' h ↦ htrans s hs r r' 0 (by simpa [Prod.mk_zero_zero] using h)) himm
   obtain ⟨χ, ε, B, hε, hχ, hχs, hχ1, hχ0⟩ :=
     exists_cutoff_arc (n := n) hγ.continuous hδ hstrip htrans
   obtain ⟨Y, hYc, hYper, hYne, hYarc⟩ := exists_periodize_arc hX hχ hχs hχ0
@@ -410,8 +408,7 @@ theorem exists_diffeomorph_apply_eq_of_arc_isotopy (hn : 1 ≤ n) (hγ : ContDif
     fun t p ↦ by simp [timeDependentFlow_add_const Y hS hYper], fun t p hp ↦ ?_, fun t r ↦ ?_⟩
   · -- The field vanishes on the collars, so their points are stationary.
     rw [coe_timeDependentFlowDiffeomorphOfLipschitz]
-    exact (eq_timeDependentFlow Y hS (y := fun _ ↦ p)
-      (fun s ↦ by simpa only [hYzero s p hp] using hasDerivAt_const s p) 0 t).symm
+    exact timeDependentFlow_eq_self_of_forall_eq_zero Y hS (fun s ↦ hYzero s p hp) 0 t
   · -- The arcs move along the field, starting from the segment.
     have h := eq_timeDependentFlow Y hS (y := fun s ↦ γ (Real.smoothTransition s, r))
       (fun s ↦ hYv s r) 0 t

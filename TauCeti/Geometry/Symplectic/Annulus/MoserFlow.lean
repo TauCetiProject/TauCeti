@@ -369,9 +369,7 @@ theorem exists_stripMoserFlow_family {r : ℕ∞} (hr : 1 ≤ r) (hg : ContDiff 
     fun u hu t p ↦ ?_, fun u t p ↦ timeDependentFlow_add_const (Y u) (hS u) (hYper u) 0 t p,
     fun u t x ↦ timeDependentFlow_snd_eq_of_snd_eq (hS u) (h₀ u) 0 t rfl, fun u hu ↦ ?_⟩
   · -- A zero field has constant orbits.
-    have h := eq_timeDependentFlow (Y u) (hS u) (y := fun _ ↦ p)
-      (fun τ ↦ by simpa only [hY0 u hu τ p] using hasDerivAt_const τ p) 0 t
-    exact h.symm
+    exact timeDependentFlow_eq_self_of_forall_eq_zero (Y u) (hS u) (fun τ ↦ hY0 u hu τ p) 0 t
   obtain ⟨h₁, hYX⟩ := hYu u hu
   obtain ⟨horbit, hbij, hdet⟩ := timeDependentFlow_of_eventuallyEq_stripMoserVectorField hr
     (hg.comp ((contDiff_const (c := u)).prodMk contDiff_id)) (hpos u hu) (hS u) (hYs u) (h₀ u) h₁
