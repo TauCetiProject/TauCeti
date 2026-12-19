@@ -62,15 +62,16 @@ contain higher points of `{u = k}`, which is absurd.
   open sets.
 * `TauCeti.eqOn_sphere_of_mul_le_erealIntegral_toSphere`: the equality case of the
   sub-mean-value inequality against a harmonic majorant on a sphere.
-* `TauCeti.lt_of_lt_sphere_of_frequently_mul_le_erealIntegral_toSphere` and
-  `TauCeti.le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere`: the strict maximum
-  principle and the comparison principle on a ball, for an upper semicontinuous function with the
-  sub-mean-value inequality on small spheres and a harmonic majorant;
+* `UpperSemicontinuousOn.lt_of_lt_sphere_of_frequently_mul_le_erealIntegral_toSphere` and
+  `UpperSemicontinuousOn.le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere`: the strict
+  maximum principle and the comparison principle on a ball, for an upper semicontinuous function
+  with the sub-mean-value inequality on small spheres and a harmonic majorant;
   `TauCeti.ESubharmonicOn.le_of_le_sphere` is the comparison principle for a subharmonic function.
-* `TauCeti.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere`: the sub-mean-value
-  inequality on the spheres of arbitrarily small radius about each interior point suffices for
-  subharmonicity, and `TauCeti.eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere`
-  characterizes subharmonicity on open sets this way.
+* `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere`: the
+  sub-mean-value inequality on the spheres of arbitrarily small radius about each interior point
+  suffices for subharmonicity, and
+  `TauCeti.eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere` characterizes
+  subharmonicity on open sets this way.
 
 ## References
 
@@ -213,8 +214,8 @@ spheres.** Let `u : E → EReal` be upper semicontinuous on `closedBall c r` and
 point `y` of the open ball, `u` satisfies the sub-mean-value inequality on the spheres about `y` of
 arbitrarily small radius. If `k` is harmonic on `ball c r`, continuous on `closedBall c r`, `u ≤ k`
 on the closed ball and `u < k` on `sphere c r`, then `u < k` on the closed ball. -/
-theorem lt_of_lt_sphere_of_frequently_mul_le_erealIntegral_toSphere [Nontrivial E] {c : E}
-    {r : ℝ} (hu : UpperSemicontinuousOn u (closedBall c r))
+theorem _root_.UpperSemicontinuousOn.lt_of_lt_sphere_of_frequently_mul_le_erealIntegral_toSphere
+    [Nontrivial E] {c : E} {r : ℝ} (hu : UpperSemicontinuousOn u (closedBall c r))
     (hmean : ∀ y ∈ ball c r, ∃ᶠ ρ : ℝ in 𝓝[>] 0,
       ((volume : Measure E).toSphere.real univ : EReal) * u y ≤
         erealIntegral (volume : Measure E).toSphere fun θ ↦ u (y + ρ • (θ : E)))
@@ -256,8 +257,8 @@ Let `u : E → EReal` be upper semicontinuous on `closedBall c r` and never `⊤
 that at every point `y` of the open ball, `u` satisfies the sub-mean-value inequality on the
 spheres about `y` of arbitrarily small radius. Then `u` lies below every function harmonic on
 `ball c r` and continuous on `closedBall c r` that dominates it on `sphere c r`. -/
-theorem le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere [Nontrivial E] {c : E}
-    {r : ℝ} (hu : UpperSemicontinuousOn u (closedBall c r))
+theorem _root_.UpperSemicontinuousOn.le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere
+    [Nontrivial E] {c : E} {r : ℝ} (hu : UpperSemicontinuousOn u (closedBall c r))
     (htop : ∀ y ∈ closedBall c r, u y ≠ ⊤)
     (hmean : ∀ y ∈ ball c r, ∃ᶠ ρ : ℝ in 𝓝[>] 0,
       ((volume : Measure E).toSphere.real univ : EReal) * u y ≤
@@ -283,7 +284,7 @@ theorem le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere [Nontrivial 
     exact hm.ge
   -- So `u ≤ m + h` on the closed ball, with strict inequality on the sphere. By the strict
   -- maximum principle `u < m + h` on the closed ball, which fails at `z₀`.
-  refine (lt_of_lt_sphere_of_frequently_mul_le_erealIntegral_toSphere hu hmean
+  refine (hu.lt_of_lt_sphere_of_frequently_mul_le_erealIntegral_toSphere hmean
     (k := fun z ↦ m + h z) ((harmonicOnNhd_const m).add hh) (continuousOn_const.add hhc)
     (fun z hz ↦ (hsub z).1 (hm ▸ hmax hz)) (fun z hz ↦ (hle z hz).trans_lt ?_) z₀ hz₀).not_ge hz₀m
   exact EReal.coe_lt_coe_iff.2 (by linarith [EReal.coe_pos.1 (hm ▸ hpos)])
@@ -305,8 +306,8 @@ theorem ESubharmonicOn.le_of_le_sphere [Nontrivial E] (hu : ESubharmonicOn u U) 
     (hcr : closedBall c r ⊆ U) {h : E → ℝ} (hh : HarmonicOnNhd h (ball c r))
     (hhc : ContinuousOn h (closedBall c r)) (hle : ∀ y ∈ sphere c r, u y ≤ h y) :
     ∀ y ∈ closedBall c r, u y ≤ h y :=
-  le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere
-    (hu.upperSemicontinuousOn.mono hcr) (fun y hy ↦ hu.ne_top y (hcr hy))
+  (hu.upperSemicontinuousOn.mono hcr).le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere
+    (fun y hy ↦ hu.ne_top y (hcr hy))
     (fun _ hy ↦ (hu.eventually_mul_le_erealIntegral_toSphere (mem_of_superset
       (isOpen_ball.mem_nhds hy) (ball_subset_closedBall.trans hcr))).frequently) hh hhc hle
 
@@ -314,7 +315,7 @@ theorem ESubharmonicOn.le_of_le_sphere [Nontrivial E] (hu : ESubharmonicOn u U) 
 `u : E → EReal`, never `⊤` on `U`, that satisfies at every interior point `x` of `U` the
 sub-mean-value inequality on the spheres about `x` of arbitrarily small radius, is subharmonic on
 `U`. -/
-theorem eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere
+theorem _root_.UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere
     (hu : UpperSemicontinuousOn u U) (htop : ∀ x ∈ U, u x ≠ ⊤)
     (hmean : ∀ x ∈ interior U, ∃ᶠ r : ℝ in 𝓝[>] 0,
       ((volume : Measure E).toSphere.real univ : EReal) * u x ≤
@@ -341,7 +342,7 @@ theorem eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere
       ContinuousMap.restrict_apply]
   -- Since `u ≤ h` on the sphere, `u x ≤ h x`, and `σ h x` is the integral of `g`.
   have hux : u x ≤ h x := by
-    refine le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere (hu.mono hxr)
+    refine (hu.mono hxr).le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere
       (fun y hy ↦ htop y (hxr hy))
       (fun y hy ↦ hmean y (interior_maximal (ball_subset_closedBall.trans hxr) isOpen_ball hy))
       hh hhc (fun z hz ↦ ?_) x (mem_closedBall_self hr.le)
@@ -369,7 +370,7 @@ theorem eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere (hU : IsOpen
         erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)) :=
   ⟨fun hu ↦ ⟨hu.upperSemicontinuousOn, hu.ne_top, fun _ hx ↦
       (hu.eventually_mul_le_erealIntegral_toSphere (hU.mem_nhds hx)).frequently⟩,
-    fun ⟨hu, htop, hmean⟩ ↦ eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere hu htop
+    fun ⟨hu, htop, hmean⟩ ↦ hu.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere htop
       fun x hx ↦ hmean x (interior_subset hx)⟩
 
 end TauCeti
