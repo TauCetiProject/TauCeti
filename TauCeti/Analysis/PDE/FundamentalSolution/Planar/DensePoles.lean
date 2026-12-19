@@ -31,7 +31,8 @@ on a dense subset of `D` for every `k`
 the example showing that in Hartogs' lemma for a sequence of superharmonic functions bounded
 below, `s(y) ≤ liminf s_k(y)` for the `L¹_loc` limit `s` (here `s = 0`) can be strict on a dense
 set: convergence in `L¹_loc` does not give pointwise convergence. In the sign convention of
-subharmonic functions it is the sequence `u_k = -s_k`, with `v = Σ 2^{-m} log (‖y - qₘ‖ / 2)`.
+subharmonic functions it is the sequence `u_k = -s_k = v / (k + 1)`, with
+`v = Σ_{m ≥ 0} 2^{-(m+1)} log (‖y - qₘ‖ / 2)`.
 
 The kernel `log (2 / ‖y - q‖)` is `TauCeti.logPoleKernel q`, a continuous function with values in
 `[0, ⊤]` and value `⊤` at its pole. Its super-mean-value inequality on discs
