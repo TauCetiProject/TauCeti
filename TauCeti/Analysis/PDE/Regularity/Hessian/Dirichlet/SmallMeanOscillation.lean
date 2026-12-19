@@ -308,7 +308,8 @@ theorem
     hsp hp_top hδs (by rwa [finrank_euclideanSpace_fin])
   -- The error `e(δ)` of the mollification in `L^N(Ω)`.
   obtain ⟨e, he, he0, hAe⟩ := φ.exists_tendsto_forall_eLpNorm_normed_convolution_sub_le
-    (μ := volume) (F := E →L[ℝ] E) hφ2 Λ hΩ hN0
+    (μ := volume) (F := E →L[ℝ] E) hφ2 Λ hΩ (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN0)
+    (ENNReal.natCast_ne_top N)
   -- The constant of the Hölder inequality from `Lᵖ(Ω)` to `Lˢ(Ω)`.
   set V : ℝ := (volume (Omega : Set E) ^ (1 / s.toReal - 1 / p.toReal)).toReal
   set D : ℝ := max C₁ 0 * (|S| * (max Cs 0 * (n + 1 : ℕ)))
@@ -339,7 +340,7 @@ theorem
       (firstOrder_ofExponentLEL_mem_w1p0Submodule hsp hu0) hg).trans
       (mul_le_mul_of_nonneg_right (le_max_left Cs 0) (norm_nonneg _))
     calc ‖value 2 u‖ ≤ |S| * (max Cs 0 * (V * ‖f‖ + (n + 1 : ℕ) * e δ * ‖u‖)) := by
-          refine (hS u hu0).trans ((mul_le_mul_of_nonneg_right (le_abs_self S)
+          refine (hS 1 u hu0).trans ((mul_le_mul_of_nonneg_right (le_abs_self S)
             (norm_nonneg _)).trans (mul_le_mul_of_nonneg_left (h2.trans
               (mul_le_mul_of_nonneg_left (hgf.trans ?_) (le_max_right _ _))) (abs_nonneg S)))
           have := he0 δ

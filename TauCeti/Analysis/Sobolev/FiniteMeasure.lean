@@ -46,8 +46,8 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
 * `TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt`: the bound on
   `W^{1,p}_0(Ω)`.
 * `TauCeti.Wkp.exists_norm_value_le_mul_norm_ofExponentLEL`: the `Lᵖ(Ω)` norm of
-  `u ∈ W^{2,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` is bounded by its `W^{2,s}(Ω)` norm for
-  `1/s - 1/p < 1/n`.
+  `u ∈ W^{k+1,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` is bounded by its `W^{k+1,s}(Ω)` norm
+  for `1/s - 1/p < 1/n`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the scale-invariant form
   on a ball `B(x₀, R)`, with constant a multiple of `R ^ (1 - n δ)`.
 * `TauCeti.W1p.exists_forall_eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the same
@@ -196,14 +196,15 @@ theorem W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
       (by rwa [ENNReal.coe_toNNReal_eq_toReal]) hδn
 
 /-- **The Sobolev inequality across exponents.** Let `n` be the dimension, let `Ω` have finite
-measure, and let `s ≤ p < ∞` with `1/s - 1/p < 1/n`. Then the `Lᵖ(Ω)` norm of every
-`u ∈ W^{2,p}(Ω)` whose first-order part lies in `W^{1,p}_0(Ω)` is bounded by a fixed multiple of
-the `W^{2,s}(Ω)` norm of `u`. -/
+measure, and let `s ≤ p < ∞` with `1/s - 1/p < 1/n`. Then for every `k` the `Lᵖ(Ω)` norm of every
+`u ∈ W^{k+1,p}(Ω)` whose first-order part lies in `W^{1,p}_0(Ω)` is bounded by a fixed multiple of
+the `W^{k+1,s}(Ω)` norm of `u`. -/
 theorem Wkp.exists_norm_value_le_mul_norm_ofExponentLEL {s : ℝ≥0∞} [Fact (1 ≤ s)] (hsp : s ≤ p)
     (hp_top : p ≠ ∞) [IsFiniteMeasure (mu.restrict (Omega : Set E))] {δ : ℝ}
     (hδ : s.toReal⁻¹ - p.toReal⁻¹ = δ) (hδn : δ < (finrank ℝ E : ℝ)⁻¹) :
-    ∃ S : ℝ, ∀ u : Wkp mu Omega p 2, Wkp.firstOrder 1 u ∈ w1p0Submodule mu Omega p →
-      ‖Wkp.value 2 u‖ ≤ S * ‖Wkp.ofExponentLEL hsp 2 u‖ := by
+    ∃ S : ℝ, ∀ (k : ℕ) (u : Wkp mu Omega p (k + 1)),
+      Wkp.firstOrder k u ∈ w1p0Submodule mu Omega p →
+        ‖Wkp.value (k + 1) u‖ ≤ S * ‖Wkp.ofExponentLEL hsp (k + 1) u‖ := by
   have hΩ : mu Omega ≠ ∞ := by
     simpa using measure_ne_top (mu.restrict (Omega : Set E)) univ
   have hpq : s ≤ ((p.toNNReal : ℝ≥0) : ℝ≥0∞) := by rwa [ENNReal.coe_toNNReal hp_top]
@@ -215,23 +216,30 @@ theorem Wkp.exists_norm_value_le_mul_norm_ofExponentLEL {s : ℝ≥0∞} [Fact (
     mu Omega ^ ((finrank ℝ E : ℝ)⁻¹ - δ)
   have hS : S ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hδn.le) hΩ)
-  refine ⟨S.toReal, fun u hu0 => ?_⟩
+  refine ⟨S.toReal, fun k u hu0 => ?_⟩
   have h := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt hΩ hpq hδ' hδn
     (Wkp.firstOrder_ofExponentLEL_mem_w1p0Submodule hsp hu0)
-  have hval : eLpNorm (W1p.value (Wkp.firstOrder 1 (Wkp.ofExponentLEL hsp 2 u)) : E → ℝ) p
-      (mu.restrict Omega) = eLpNorm (Wkp.value 2 u : E → ℝ) p (mu.restrict Omega) :=
-    eLpNorm_congr_ae (by rw [Wkp.value_firstOrder]; exact Wkp.value_ofExponentLEL_ae hsp 2 u)
+  have hval : eLpNorm (W1p.value (Wkp.firstOrder k (Wkp.ofExponentLEL hsp (k + 1) u)) : E → ℝ) p
+      (mu.restrict Omega) = eLpNorm (Wkp.value (k + 1) u : E → ℝ) p (mu.restrict Omega) :=
+    eLpNorm_congr_ae (by
+      rw [Wkp.value_firstOrder]; exact Wkp.value_ofExponentLEL_ae hsp (k + 1) u)
+  -- The first-order part of a Sobolev function of any order has at most its norm.
+  have hfirst (j : ℕ) (v : Wkp mu Omega s (j + 1)) : ‖Wkp.firstOrder j v‖ ≤ ‖v‖ := by
+    induction j with
+    | zero => exact (congrArg norm (Wkp.firstOrder_zero v)).le
+    | succ j ih =>
+        rw [Wkp.firstOrder_succ]
+        exact (ih _).trans (Wkp.norm_lowerOrder_le (j + 1) v)
   rw [ENNReal.coe_toNNReal hp_top, hval] at h
   rw [Lp.norm_def]
-  calc (eLpNorm (Wkp.value 2 u) p (mu.restrict Omega)).toReal
-      ≤ (S * ‖W1p.gradient (Wkp.firstOrder 1 (Wkp.ofExponentLEL hsp 2 u))‖ₑ).toReal :=
+  calc (eLpNorm (Wkp.value (k + 1) u) p (mu.restrict Omega)).toReal
+      ≤ (S * ‖W1p.gradient (Wkp.firstOrder k (Wkp.ofExponentLEL hsp (k + 1) u))‖ₑ).toReal :=
         ENNReal.toReal_mono (ENNReal.mul_ne_top hS eNorm_ne_top) h
-    _ = S.toReal * ‖W1p.gradient (Wkp.firstOrder 1 (Wkp.ofExponentLEL hsp 2 u))‖ := by
+    _ = S.toReal * ‖W1p.gradient (Wkp.firstOrder k (Wkp.ofExponentLEL hsp (k + 1) u))‖ := by
         rw [ENNReal.toReal_mul, toReal_eNorm]
-    _ ≤ S.toReal * ‖Wkp.ofExponentLEL hsp 2 u‖ := by
-        refine mul_le_mul_of_nonneg_left ((W1p.norm_gradient_le _).trans ?_) ENNReal.toReal_nonneg
-        rw [Wkp.firstOrder_one]
-        exact Wkp.norm_lowerOrder_le 1 _
+    _ ≤ S.toReal * ‖Wkp.ofExponentLEL hsp (k + 1) u‖ :=
+        mul_le_mul_of_nonneg_left ((W1p.norm_gradient_le _).trans (hfirst k _))
+          ENNReal.toReal_nonneg
 
 /-- **The Sobolev inequality on `W^{1,p}_0` of a ball.** Let `n` be the dimension and
 `ω = μ(B(0, 1))`, and let `p ≤ q < ∞` with `δ = 1/p - 1/q < 1/n`. If `Ω = B(x₀, R)`, then every
