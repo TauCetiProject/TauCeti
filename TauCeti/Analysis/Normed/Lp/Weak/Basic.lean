@@ -407,9 +407,11 @@ theorem exists_norm_le_one_norm_eval_eq_weakLpNorm {𝕜 E ι : Type*} [RCLike �
     ⟨0, by simp⟩ hΨ.continuousOn
   have hg1 : ‖WeakDual.toStrongDual g‖ ≤ 1 := by simpa using hg
   refine ⟨WeakDual.toStrongDual g, hg1, le_antisymm ?_ ?_⟩
-  · exact (norm_eval_le_weakLpNorm p x _).trans (mul_le_of_le_one_right (by positivity) hg1)
+  · exact (norm_eval_le_weakLpNorm p x (WeakDual.toStrongDual g)).trans
+      (mul_le_of_le_one_right (by positivity) hg1)
   · refine (weakLpNorm_le_iff_unitBall p x).2 fun f hf ↦ ?_
-    exact hmax (a := StrongDual.toWeakDual f) (by simpa using hf)
+    -- `toWeakDual_apply` and `toStrongDual_apply` identify both evaluations with `Ψ`.
+    simpa [Ψ] using hmax (a := StrongDual.toWeakDual f) (by simpa using hf)
 
 /-- The weak `Lᵖ` seminorm separates finite families over real or complex scalars. -/
 @[simp]
