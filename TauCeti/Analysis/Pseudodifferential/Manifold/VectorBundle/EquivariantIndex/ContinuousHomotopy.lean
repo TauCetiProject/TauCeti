@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAver
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
@@ -138,20 +137,6 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpa
   {κF : ∀ (g : G) (x : M), F ((α g).symm x) →L[ℂ] F x}
   {κE : ∀ (g : G) (y : M), E y →L[ℂ] E ((α g).symm y)}
   {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-omit [FiniteDimensional ℂ W] [CompactSpace M] [NeZero n] [TopologicalSpace G] [T2Space G]
-  [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] in
-/-- The fibre maps `κF g x`, which act on sections as the isometries `Ψ g x`, preserve the
-Hermitian norms. -/
-private theorem norm_apply_eq_of_forall_apply_eq [MulAction G M]
-    (hαG : ∀ g x, (α g).symm x = g⁻¹ • x) (Ψ : IsometricBundleAction ℂ W F G)
-    (hκFΨ : ∀ g (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) x,
-      κF g x (s ((α g).symm x)) = Ψ g x (s (g⁻¹ • x)))
-    (g : G) (x : M) (f : F ((α g).symm x)) : ‖κF g x f‖ = ‖f‖ := by
-  obtain ⟨s, hs, hsf⟩ := FiberBundle.exists_contMDiff_section_eq 𝓘(ℝ, CoordinateSpace n) W ∞ f
-  have h := hκFΨ g ⟨s, hs⟩ x
-  simp only [ContMDiffSection.coeFn_mk] at h
-  rw [← hsf, h, LinearIsometry.norm_map, hαG]
 
 /-- **Equivariant operators positive relative to an invariant homotopy.** Let a compact group `G`
 act as in `TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`, the
