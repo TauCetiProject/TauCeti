@@ -46,7 +46,6 @@ namespace TauCeti.HeisenbergFockSpace
 variable {R H ι : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
 /-- The creation generator of a basis vector is its variable in the existing Sigma chart. -/
-@[simp]
 theorem equivMvPolynomial_ι_single_basis (b : Module.Basis ι R H) (j : ℕ) (a : ι) :
     SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
       (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j (b a))) = MvPolynomial.X ⟨j, a⟩ := by
