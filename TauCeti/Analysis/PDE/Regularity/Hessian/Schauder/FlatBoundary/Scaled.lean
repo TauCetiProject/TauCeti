@@ -153,14 +153,12 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
   set x₁ : E := (δ : ℝ)⁻¹ • x₀
   set c₂ : ℝ := c₀ / δ
   have hx₁ : e x₁ = x₀ := by rw [he, smul_inv_smul₀ hδ'.ne']
-  have hdist : ∀ y z, dist (e y) (e z) = δ * dist y z := fun y z => by
-    rw [he, he, dist_smul₀, Real.norm_of_nonneg δ.coe_nonneg]
+  have hdist := dist_dilation he
   have hinner : ∀ y, ⟪e y, ν⟫_ℝ = δ * ⟪y, ν⟫_ℝ := fun y => by rw [he, real_inner_smul_left]
   have hle : ∀ y, c₀ ≤ ⟪e y, ν⟫_ℝ ↔ c₂ ≤ ⟪y, ν⟫_ℝ := fun y => by
     rw [hinner, div_le_iff₀' hδ']
   have hlt : ∀ y, c₀ < ⟪e y, ν⟫_ℝ ↔ c₂ < ⟪y, ν⟫_ℝ := fun y => by
     rw [hinner, div_lt_iff₀' hδ']
-  have hlip : LipschitzWith δ e := LipschitzWith.of_dist_le_mul fun y z => (hdist y z).le
   have hmB : ∀ {ρ : ℝ} {y : E}, y ∈ ball x₁ ρ → e y ∈ ball x₀ (δ * ρ) := fun {ρ y} hy => by
     rw [mem_ball, ← hx₁, hdist]
     rw [mem_ball] at hy
@@ -177,42 +175,25 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
     nlinarith
   have hpre : e ⁻¹' (closedBall x₀ (δ / 2) ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) =
       closedBall x₁ (1 / 2) ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ} := by
-    ext y
-    simp only [mem_preimage, mem_inter_iff, mem_closedBall, mem_ofPred_eq, ← hx₁, hdist, hle y]
-    constructor <;> rintro ⟨h, h'⟩ <;> refine ⟨?_, h'⟩ <;> nlinarith
+    rw [preimage_inter, preimage_closedBall_dilation hδ he, div_right_comm, div_self hδ'.ne']
+    exact congrArg (closedBall x₁ (1 / 2) ∩ ·) (ext hle)
   -- The bounds for `v = u ∘ e`, which scale with `δ`.
   obtain ⟨hb0, hb1, hb2, hVv⟩ := hV.norm_le_and_iteratedFDeriv_two_comp_dilation he hmBle
     (fun x hx => (Real.norm_eq_abs _).trans_le (hN₀ x hx)) hN₁ hN₂
   -- The dilated coefficients `b ∘ e` scaled by `δ` and `c ∘ e` scaled by `δ²`.
-  have hδn : ‖(δ : ℝ)‖ = δ := Real.norm_of_nonneg δ.coe_nonneg
-  have hδ2n : ‖(δ : ℝ) ^ 2‖ = (δ : ℝ) ^ 2 := Real.norm_of_nonneg (by positivity)
   have hbv : HolderOnWith M α (fun y => (δ : ℝ) • b (e y)) (ball x₁ 1 ∩ {y | c₂ < ⟪y, ν⟫_ℝ}) := by
-    have h := (hb.comp (hlip.holderWith.holderOnWith _) hmBlt).smul (δ : ℝ)
-    rw [mul_one] at h
-    refine h.mono_const ?_
-    rw [← NNReal.coe_le_coe]
-    have hKbM' : (Kb : ℝ) * δ ^ (1 + (α : ℝ)) ≤ M := by exact_mod_cast hKbM
-    push_cast
-    rw [hδn, Real.rpow_add hδ', Real.rpow_one] at *
-    linarith [hKbM']
+    simpa only [pow_one] using hb.pow_smul_comp_dilation (k := 1) he hmBlt (by simpa using hKbM)
   have hcv : HolderOnWith M α (fun y => (δ : ℝ) ^ 2 * c (e y))
       (ball x₁ 1 ∩ {y | c₂ < ⟪y, ν⟫_ℝ}) := by
-    have h := (hc.comp (hlip.holderWith.holderOnWith _) hmBlt).smul ((δ : ℝ) ^ 2)
-    rw [mul_one] at h
-    refine h.mono_const ?_
-    rw [← NNReal.coe_le_coe]
-    have hKcM' : (Kc : ℝ) * δ ^ (2 + (α : ℝ)) ≤ M := by exact_mod_cast hKcM
-    push_cast
-    rw [hδ2n]
-    rw [Real.rpow_add hδ', Real.rpow_two] at hKcM'
-    linarith [hKcM']
+    simpa only [smul_eq_mul] using hc.pow_smul_comp_dilation (k := 2) he hmBlt (by simpa using hKcM)
+  have hδn : ‖(δ : ℝ)‖ = δ := Real.norm_of_nonneg δ.coe_nonneg
   -- The operator applied to `v` is `δ²` times the operator applied to `u`, at `e y`.
   have hKv := holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation he hmBlt hK
   have hres := hC₁ (a := fun y => a (e y)) (b := fun y => (δ : ℝ) • b (e y))
     (c := fun y => (δ : ℝ) ^ 2 * c (e y)) (x₀ := x₁) (ν := ν) (c₀ := c₂) hν
     (by rw [← hle, hx₁]; exact hx₀) (by simpa only [hx₁] using hlo) (by simpa only [hx₁] using hup)
     (fun i j => by
-      have h := (hhol i j).comp (hlip.holderWith.holderOnWith _) hmC
+      have h := (hhol i j).comp ((lipschitzWith_dilation he).holderWith.holderOnWith _) hmC
       rw [mul_one] at h
       exact h.mono_const hKa)
     (fun y hy i j => (hent (e y) (hmBlt hy) i j).trans (Real.le_coe_toNNReal _))

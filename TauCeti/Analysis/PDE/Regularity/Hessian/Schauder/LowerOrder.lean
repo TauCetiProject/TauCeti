@@ -252,10 +252,8 @@ theorem holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation {e 
   rw [sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation e he,
     sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation e he, Real.dist_eq, ← mul_sub,
     abs_mul, abs_of_nonneg (by positivity), ← Real.dist_eq]
-  have hd : dist (e y) (e z) = δ * dist y z := by
-    rw [he, he, dist_smul₀, Real.norm_of_nonneg δ.coe_nonneg]
   have h := hK.dist_le (hst hy) (hst hz)
-  rw [hd, Real.mul_rpow δ.coe_nonneg dist_nonneg] at h
+  rw [dist_dilation he, Real.mul_rpow δ.coe_nonneg dist_nonneg] at h
   push_cast
   calc (δ : ℝ) ^ 2 * dist _ _ ≤ δ ^ 2 * (K * (δ ^ (α : ℝ) * dist y z ^ (α : ℝ))) := by gcongr
     _ = _ := by ring

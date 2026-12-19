@@ -36,11 +36,16 @@ its norm is `‖a‖ ^ i` times that of the `i`-th derivative of `f` at `x + a �
 derivative of `f` transfers to the rescaled map on any set that rescaling maps into `t`
 (`HolderOnWith.iteratedFDeriv_comp_const_smul`).
 
-For a dilation `e z = δ z` with `δ ≥ 0`, bounds on `‖f‖`, `‖Df‖` and `‖D²f‖` and a Hölder bound for
-`D²f` on a set `t` give bounds `N₀ + δ N₁ + δ² N₂` and a Hölder bound for `D²(f ∘ e)` on any set
-that `e` maps into `t` (`HolderOnWith.norm_le_and_iteratedFDeriv_two_comp_dilation`), and a Hölder
-bound for an iterated derivative of `f ∘ e` on `e ⁻¹' s` gives one for that of `f` on `s`, at the
-cost of `δ⁻ⁱ δ⁻ʳ` (`HolderOnWith.iteratedFDeriv_of_comp_dilation`).
+A dilation `e z = δ z` multiplies distances by `δ` (`TauCeti.dist_dilation`), and for `δ > 0` it
+pulls `closedBall x ρ` back to `closedBall (δ⁻¹ x) (ρ / δ)`
+(`TauCeti.preimage_closedBall_dilation`). If `g` is `r`-Hölder on `t` with constant `C`, then
+`y ↦ δ^k g (e y)` is `r`-Hölder with constant `C δ^{k+r}` on any set that `e` maps into `t`
+(`HolderOnWith.pow_smul_comp_dilation`). For a dilation `e z = δ z` with `δ ≥ 0`, bounds on
+`‖f‖`, `‖Df‖` and `‖D²f‖` and a Hölder bound for `D²f` on a set `t` give bounds
+`N₀ + δ N₁ + δ² N₂` and a Hölder bound for `D²(f ∘ e)` on any set that `e` maps into `t`
+(`HolderOnWith.norm_le_and_iteratedFDeriv_two_comp_dilation`), and a Hölder bound for an iterated
+derivative of `f ∘ e` on `e ⁻¹' s` gives one for that of `f` on `s`, at the cost of `δ⁻ⁱ δ⁻ʳ`
+(`HolderOnWith.iteratedFDeriv_of_comp_dilation`).
 -/
 
 public section
@@ -240,7 +245,48 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 open scoped NNReal
 
+namespace TauCeti
+
+/-- **Distances under a dilation.** If `e z = δ z` with `δ ≥ 0`, then `e` multiplies distances
+by `δ`. -/
+theorem dist_dilation {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z) (y z : E) :
+    dist (e y) (e z) = δ * dist y z := by
+  rw [he, he, dist_smul₀, Real.norm_of_nonneg δ.coe_nonneg]
+
+/-- A dilation `e z = δ z` with `δ ≥ 0` is `δ`-Lipschitz. -/
+theorem lipschitzWith_dilation {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z) :
+    LipschitzWith δ e :=
+  LipschitzWith.of_dist_le_mul fun y z ↦ (dist_dilation he y z).le
+
+/-- A dilation `e z = δ z` with `δ > 0` pulls `closedBall x ρ` back to
+`closedBall (δ⁻¹ x) (ρ / δ)`. -/
+theorem preimage_closedBall_dilation {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
+    (he : ∀ z, e z = (δ : ℝ) • z) (x : E) (ρ : ℝ) :
+    e ⁻¹' Metric.closedBall x ρ = Metric.closedBall ((δ : ℝ)⁻¹ • x) (ρ / δ) := by
+  have hδ' : (0 : ℝ) < δ := hδ
+  have hx : e ((δ : ℝ)⁻¹ • x) = x := by rw [he, smul_inv_smul₀ hδ'.ne']
+  ext y
+  rw [Set.mem_preimage, Metric.mem_closedBall, Metric.mem_closedBall, le_div_iff₀ hδ', mul_comm,
+    ← dist_dilation he, hx]
+
+end TauCeti
+
 namespace HolderOnWith
+
+/-- **Rescaled coefficients under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If
+`g` is `r`-Hölder on `t` with constant `C` and `C δ^{k+r} ≤ M`, then `y ↦ δ^k g (e y)` is
+`r`-Hölder on `s` with constant `M`. -/
+theorem pow_smul_comp_dilation {g : E → F} {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z)
+    {s t : Set E} (hst : Set.MapsTo e s t) {C r M : ℝ≥0} {k : ℕ} (hg : HolderOnWith C r g t)
+    (hM : C * δ ^ ((k : ℝ) + r) ≤ M) :
+    HolderOnWith M r (fun y ↦ (δ : ℝ) ^ k • g (e y)) s := by
+  have h := (hg.comp ((TauCeti.lipschitzWith_dilation he).holderWith.holderOnWith s) hst).smul
+    ((δ : ℝ) ^ k)
+  rw [mul_one] at h
+  refine h.mono_const (le_of_eq_of_le ?_ hM)
+  rw [nnNorm_pow, NNReal.nnNorm_eq, NNReal.rpow_add_of_nonneg _ (Nat.cast_nonneg k) r.coe_nonneg,
+    NNReal.rpow_natCast]
+  ring
 
 /-- **Bounds under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If `‖f‖ ≤ N₀`,
 `‖Df‖ ≤ N₁` and `‖D²f‖ ≤ N₂` on `t` and `D²f` is `r`-Hölder on `t` with constant `C`, then
