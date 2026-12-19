@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Symbol.JordanSplitting
 public import TauCeti.NumberTheory.IntegralLattice.JordanSplitting
@@ -241,7 +242,8 @@ theorem oddPadicExcess_rankOne_three : (rankOne 3).oddPadicExcess 3 = 2 := by
 and contributes the correction of four. -/
 theorem oddPadicExcess_rankOne_six_at_three : (rankOne 6).oddPadicExcess 3 = 6 := by
   have h := oddPadicExcess_rankOne_pow_mul (p := 3) (by decide) 1 (u := 2) (by norm_num)
-  norm_num [legendreSym] at h
+  rw [legendreSym.at_two (by decide), ZMod.χ₈_nat_eq_if_mod_eight] at h
+  norm_num at h
   exact h
 
 /-- **The genus symbol determines the genus.** Let `L` and `M` be integral lattices of the same
