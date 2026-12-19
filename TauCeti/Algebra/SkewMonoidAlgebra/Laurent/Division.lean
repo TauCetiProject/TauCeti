@@ -143,10 +143,9 @@ public theorem eq_of_mul_add_eq_mul_add_of_isRightRegular {P : D} {n : ℕ} {b :
   · rw [hQ, zero_mul, eq_comm, sub_eq_zero] at hd
     exact ⟨sub_eq_zero.mp hQ, hd.symm⟩
   exfalso
-  obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hQ
   set l := Q.lowestExponent
   set u := Q.highestExponent
-  have hlu : l ≤ u := hl.2 hu.1
+  have hlu : l ≤ u := Q.lowestExponent_le_highestExponent
   obtain ⟨hbot, htop⟩ := coeff_mul_extremes_of_window (Q := Q) hP
   rw [add_zero] at hbot
   have htop_ne : (Q * P).coeff (ofAdd (u + (n : ℤ))) ≠ 0 :=
@@ -177,7 +176,7 @@ public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_highestExponen
   obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
   set l := P.lowestExponent
   set u₀ := P.highestExponent
-  have hlu : l ≤ u₀ := hl.2 hu.1
+  have hlu : l ≤ u₀ := P.lowestExponent_le_highestExponent
   have hlead' : IsUnit (ofAdd (-l) • P.coeff (ofAdd u₀)) :=
     hlead.map (MulSemiringAction.toRingHom _ S (ofAdd (-l)))
   set c : S := ↑hlead'.unit⁻¹

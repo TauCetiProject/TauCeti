@@ -166,6 +166,21 @@ theorem isLeast_lowestExponent_and_isGreatest_highestExponent
   exact ⟨hs.isLeast_csInf hf, hs.isGreatest_csSup hf⟩
 
 
+theorem lowestExponent_eq_of_isLeast {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l : ℤ}
+    (h : IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ))) l) :
+    P.lowestExponent = l := h.csInf_eq
+
+theorem highestExponent_eq_of_isGreatest {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {u : ℤ}
+    (h : IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ))) u) :
+    P.highestExponent = u := h.csSup_eq
+
+theorem lowestExponent_le_highestExponent (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.lowestExponent ≤ P.highestExponent := by
+  by_cases h : P = 0
+  · simp [h]
+  obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent h
+  exact hl.2 hu.1
+
 theorem coeff_lowestExponent_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
     P.coeff (ofAdd P.lowestExponent) ≠ 0 :=
   mem_toAdd_image_support_iff.mp (isLeast_lowestExponent_and_isGreatest_highestExponent hP).1.1
@@ -201,7 +216,8 @@ theorem supportWidth_eq_of_isLeast_of_isGreatest
     (hl : IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ))) l)
     (hu : IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ))) u) :
     P.supportWidth = (u - l).toNat := by
-  rw [supportWidth, highestExponent, lowestExponent, hu.csSup_eq, hl.csInf_eq]
+  rw [supportWidth_eq_toNat_sub, highestExponent_eq_of_isGreatest hu,
+    lowestExponent_eq_of_isLeast hl]
 
 /-- Two nonzero coefficients at exponents `a` and `b` bound the support width below by
 `(b - a).toNat`. -/
@@ -213,6 +229,13 @@ theorem toNat_sub_le_supportWidth {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
   have hu := (lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero hb).2
   omega
 
+/-- A support exponent lies in any window outside which the coefficients vanish. -/
+theorem le_and_le_of_mem_support_of_window {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {l u k : ℤ} (hP : ∀ i : ℤ, i < l ∨ u < i → P.coeff (ofAdd i) = 0)
+    (hk : k ∈ toAdd '' (P.support : Set (Multiplicative ℤ))) : l ≤ k ∧ k ≤ u := by
+  by_contra h
+  exact mem_toAdd_image_support_iff.mp hk (hP k (by omega))
+
 /-- An operator supported in `[l, u]` has support width at most `(u - l).toNat`. -/
 theorem supportWidth_le_of_window {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l u : ℤ}
     (hP : ∀ i : ℤ, i < l ∨ u < i → P.coeff (ofAdd i) = 0) :
@@ -221,12 +244,8 @@ theorem supportWidth_le_of_window {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
   · simp [h0]
   obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent h0
   rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu]
-  have hmem {k : ℤ} (hk : k ∈ toAdd '' (P.support : Set (Multiplicative ℤ))) :
-      l ≤ k ∧ k ≤ u := by
-    by_contra! hnot
-    exact mem_toAdd_image_support_iff.mp hk (hP k (by omega))
-  have hl' := hmem hl.1
-  have hu' := hmem hu.1
+  have hl' := le_and_le_of_mem_support_of_window hP hl.1
+  have hu' := le_and_le_of_mem_support_of_window hP hu.1
   omega
 
 /-- For `0 < n`, any operator supported in `[0, n)` has support width less than `n`. -/
@@ -321,14 +340,10 @@ theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative 
       Q.coeff (ofAdd Q.lowestExponent) * ofAdd Q.lowestExponent • P.coeff (ofAdd l) ∧
     (Q * P).coeff (ofAdd (Q.highestExponent + u)) =
       Q.coeff (ofAdd Q.highestExponent) * ofAdd Q.highestExponent • P.coeff (ofAdd u) := by
-  have bounds {m : ℤ} (hm : m ∈ toAdd '' (P.support : Set (Multiplicative ℤ))) :
-      l ≤ m ∧ m ≤ u := by
-    by_contra h
-    exact mem_toAdd_image_support_iff.mp hm (hP m (by omega))
   constructor <;> apply coeff_mul_ofAdd_add_of_unique <;> intro k hk m hm hsum <;>
     have := lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero
       (mem_toAdd_image_support_iff.mp hk) <;>
-    have := bounds hm <;> omega
+    have := le_and_le_of_mem_support_of_window hP hm <;> omega
 
 end Semiring
 
@@ -349,10 +364,10 @@ theorem isLeast_add_and_isGreatest_add_support_mul
   classical
   have hbound : ∀ k ∈ toAdd '' ((P * Q).support : Set (Multiplicative ℤ)),
       lP + lQ ≤ k ∧ k ≤ uP + uQ := by
-    have : P.lowestExponent = lP := hlP.csInf_eq
-    have : P.highestExponent = uP := huP.csSup_eq
-    have : Q.lowestExponent = lQ := hlQ.csInf_eq
-    have : Q.highestExponent = uQ := huQ.csSup_eq
+    have : P.lowestExponent = lP := lowestExponent_eq_of_isLeast hlP
+    have : P.highestExponent = uP := highestExponent_eq_of_isGreatest huP
+    have : Q.lowestExponent = lQ := lowestExponent_eq_of_isLeast hlQ
+    have : Q.highestExponent = uQ := highestExponent_eq_of_isGreatest huQ
     intro k hk
     by_contra h
     exact mem_toAdd_image_support_iff.mp hk (coeff_mul_eq_zero_outside
@@ -380,14 +395,16 @@ theorem lowestExponent_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (P * Q).lowestExponent = P.lowestExponent + Q.lowestExponent := by
   obtain ⟨hlP, huP⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
   obtain ⟨hlQ, huQ⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hQ
-  exact (isLeast_add_and_isGreatest_add_support_mul hlP huP hlQ huQ).1.csInf_eq
+  exact lowestExponent_eq_of_isLeast
+    (isLeast_add_and_isGreatest_add_support_mul hlP huP hlQ huQ).1
 
 theorem highestExponent_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (hP : P ≠ 0) (hQ : Q ≠ 0) :
     (P * Q).highestExponent = P.highestExponent + Q.highestExponent := by
   obtain ⟨hlP, huP⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
   obtain ⟨hlQ, huQ⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hQ
-  exact (isLeast_add_and_isGreatest_add_support_mul hlP huP hlQ huQ).2.csSup_eq
+  exact highestExponent_eq_of_isGreatest
+    (isLeast_add_and_isGreatest_add_support_mul hlP huP hlQ huQ).2
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem supportWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :
@@ -398,8 +415,8 @@ theorem supportWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : 
   rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu,
     supportWidth_eq_of_isLeast_of_isGreatest hlP huP,
     supportWidth_eq_of_isLeast_of_isGreatest hlQ huQ]
-  have := hlP.2 huP.1
-  have := hlQ.2 huQ.1
+  have := P.lowestExponent_le_highestExponent
+  have := Q.lowestExponent_le_highestExponent
   omega
 
 /-- A unit of a skew Laurent operator ring over a semiring without zero divisors has support

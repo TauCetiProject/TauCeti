@@ -57,7 +57,7 @@ instance instNoZeroDivisors {G R : Type*} [Mul G] [Semiring R] [NoZeroDivisors R
       (Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp h.1))
       (Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp h.2))
     have hcoeff := coeff_mul_mul_of_uniqueMul huniq
-    simp [hPQ, mem_support_iff.mp ha] at hcoeff
+    have hcoeff : a • Q.coeff b = 0 := by simpa [hPQ, mem_support_iff.mp ha] using hcoeff
     exact mem_support_iff.mp hb
       (IsLeftCancelSMul.left_cancel a _ _ (hcoeff.trans (smul_zero a).symm))
 
