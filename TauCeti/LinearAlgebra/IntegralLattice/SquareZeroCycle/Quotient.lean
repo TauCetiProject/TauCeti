@@ -43,15 +43,9 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
 local notation "P" => L.integralForm.orthogonal (ℤ ∙ C.nullClass)
 local notation "E" => L.isotropicQuotient C.nullClass
 
-theorem spanSubmodule_le_orthogonal_nullClass : C.spanSubmodule ≤ P :=
-  C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal
-
-theorem comp_mem_orthogonal_nullClass (i : ZMod n) : C.comp i ∈ P :=
-  C.spanSubmodule_le_orthogonal_nullClass (C.comp_mem_spanSubmodule i)
-
 /-- The component vector in the domain of the isotropic quotient projection. -/
 noncomputable def compInP (i : ZMod n) : P :=
-  ⟨C.comp i, C.comp_mem_orthogonal_nullClass i⟩
+  ⟨C.comp i, C.nullOrthogonal_def ▸ C.comp_mem_nullOrthogonal i⟩
 
 @[simp] theorem coe_compInP (i : ZMod n) : (C.compInP i : L) = C.comp i := (rfl)
 
@@ -106,7 +100,7 @@ theorem isotropicQuotientCycle_eq_map :
         C.compInP i) := by
     apply Submodule.map_injective_of_injective (P).injective_subtype
     rw [Submodule.map_comap_subtype, inf_eq_right.mpr
-      C.spanSubmodule_le_orthogonal_nullClass,
+      (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal),
       Submodule.map_span, ← Set.range_comp]
     exact C.spanSubmodule_def
   rw [hspan, Submodule.map_span, ← Set.range_comp]
@@ -209,7 +203,7 @@ theorem natCard_torsion_isotropicQuotientCycle [L.IsNondegenerate] :
       C.saturationIndex := by
   rw [C.isotropicQuotientCycle_eq_map, C.saturationIndex_def]
   exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_nullClass C.spanSubmodule
-    C.nullClass_mem_spanSubmodule C.spanSubmodule_le_orthogonal_nullClass
+    C.nullClass_mem_spanSubmodule (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
 
 end SquareZeroCycle
 
