@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinorClifford
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Clifford
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Translate
 
@@ -233,8 +233,10 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff (hε : ε' = -ε)
     rw [covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle s hs
       (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' θ ψ w,
       Riemannian.Tensor.inner_rieszDual, SmoothForm.degreeOneEquiv_apply_apply,
-      Matrix.vec_single_eq_const, RCLike.real_smul_eq_coe_smul (K := ℂ),
-      RCLike.ofReal_eq_complex_ofReal, smul_smul, div_mul_eq_mul_div, mul_div_assoc]
+      RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul]
+    congr 2
+    simp [Matrix.vec_single_eq_const]
+    ring
   rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
     CovariantDerivative.diracOperator_eq_add_of_forall_apply_eq _ _ _ key,
     cliffordMulL_apply_apply, _root_.map_smul]
@@ -320,13 +322,13 @@ theorem spinorDiracOperator_apply
       (s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov (neg_neg (1 : ℂ)).symm hcov
           (fun y ↦ (ψ y).2) x,
         s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov (ε := 1) rfl hcov (fun y ↦ (ψ y).1) x) := by
-  -- `D_A` and its chiral pieces are the frame sums of Clifford multiplication against the
-  -- covariant derivatives, and Clifford multiplication on `W` exchanges the summands.
-  let e := stdOrthonormalBasis ℝ (TangentSpace IB x)
-  rw [spinorDiracOperator_eq_sum s hs A' cov hcov ψ x e,
-    halfSpinorDiracOperator_eq_sum s hs A' cov _ hcov _ x e,
-    halfSpinorDiracOperator_eq_sum s hs A' cov _ hcov _ x e]
-  simp only [spinorCovariantDerivative_apply, spinorCliffordMul_apply]
-  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+  -- Clifford multiplication on `W` exchanges the summands.
+  rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
+    ← CovariantDerivative.diracOperator_prod_apply (fun _ _ _ ↦ by
+      rw [spinorCliffordMul_apply, cliffordMulL_apply_apply, cliffordMulL_apply_apply]),
+    spinorDiracOperator_def]
+  -- The `Spinᶜ` connection on `W` is the direct sum of those on `W⁺` and `W⁻`.
+  congr 1
+  ext ψ y v <;> rw [spinorCovariantDerivative_apply, CovariantDerivative.prod_apply]
 
 end TauCeti.SpinCStructure
