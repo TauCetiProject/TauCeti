@@ -13,8 +13,6 @@ public import TauCeti.RingTheory.Binomial.Convolution
 The subset-weighted Vandermonde identity contracts a double finite sum whose
 values depend only on the chosen subset size. Integer weights act by repeated
 addition, so the value group needs no binomial ring or rational scalar action.
-The fixed-depth mode Leibniz identity uses this contraction before applying
-any vertex-specific identities.
 -/
 
 public section
