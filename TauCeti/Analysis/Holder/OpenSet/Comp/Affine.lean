@@ -62,8 +62,9 @@ private theorem holderOnWith_affine (f : CkHolderSpaceOn k α Ω F) :
     H.congr (fun x hx ↦ (iteratedFDeriv_affine e c hmap f le_rfl ⟨x, hx⟩).symm)
 
 private def affineComp (f : CkHolderSpaceOn k α Ω F) : CkHolderSpaceOn k α Ω' F := by
+  have hcontDiff : ContDiff ℝ k (fun x ↦ c + e x) := by fun_prop
   refine ofContDiffOn (fun x ↦ f.extend (c + e x))
-    (f.contDiffOn_extend.comp (show ContDiff ℝ k (fun x ↦ c + e x) by fun_prop).contDiffOn hmap)
+    (f.contDiffOn_extend.comp hcontDiff.contDiffOn hmap)
     (fun j hj ↦ ?_) ?_
   · refine ⟨‖pullbackJet (F := F) e j‖ * ‖f‖, fun x ↦ ?_⟩
     rw [iteratedFDeriv_affine e c hmap f hj x]
@@ -135,10 +136,14 @@ into the target open set. -/
 def compAffineL : CkHolderSpaceOn k α Ω F →L[ℝ] CkHolderSpaceOn k α Ω' F :=
   (affineCompLinear e c hmap).mkContinuous _ (norm_affineComp_le e c hmap)
 
+private theorem compAffineL_apply_eq_affineComp (f : CkHolderSpaceOn k α Ω F) :
+    compAffineL e c hmap f = affineComp e c hmap f := (rfl)
+
 /-- Affine pullback evaluates at the image point in the target domain. -/
 @[simp]
 theorem compAffineL_apply (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
-    compAffineL e c hmap f x = f ⟨c + e x, hmap x.property⟩ := affineComp_apply e c hmap f x
+    compAffineL e c hmap f x = f ⟨c + e x, hmap x.property⟩ := by
+  rw [compAffineL_apply_eq_affineComp, affineComp_apply]
 
 /-- The function underlying affine pullback is precomposition with the induced domain map. -/
 @[simp]
@@ -152,15 +157,24 @@ theorem iteratedFDeriv_compAffineL (f : CkHolderSpaceOn k α Ω F)
     (i : Fin (k + 1)) (x : Ω') :
     (compAffineL e c hmap f).iteratedFDeriv i x =
       (f.iteratedFDeriv i ⟨c + e x, hmap x.property⟩).compContinuousLinearMap (fun _ ↦ e) := by
-  simpa only [compAffineL, LinearMap.mkContinuous_apply, affineCompLinear, LinearMap.coe_mk,
-    AddHom.coe_mk, pullbackJet, ContinuousMultilinearMap.compContinuousLinearMapL_apply] using
-    iteratedFDeriv_affineComp e c hmap f i x
+  rw [compAffineL_apply_eq_affineComp, iteratedFDeriv_affineComp]
+  simp only [pullbackJet, ContinuousMultilinearMap.compContinuousLinearMapL_apply]
 
 /-- An explicit operator-norm bound, independent of the translation and the domains. -/
 theorem norm_compAffineL_le :
     ‖compAffineL (k := k) (α := α) (F := F) e c hmap‖ ≤
       (∑ i : Fin (k + 1), ‖e‖ ^ (i : ℕ)) + ‖e‖ ^ k * ‖e‖ ^ (α : ℝ) :=
   LinearMap.mkContinuous_norm_le _ (by positivity) _
+
+/-- Pullback by the identity affine map fixes every bounded Hölder function. -/
+@[simp]
+theorem compAffineL_id
+    (hmap : MapsTo (fun x : E ↦ (0 : E) + ContinuousLinearMap.id ℝ E x) Ω Ω)
+    (f : CkHolderSpaceOn k α Ω F) : compAffineL (.id ℝ E) 0 hmap f = f := by
+  apply ext
+  intro x
+  rw [compAffineL_apply]
+  simp
 
 /-- Successive affine pullbacks are pullback by the composite affine map. -/
 @[simp]
@@ -217,8 +231,10 @@ theorem compAffineCLE_apply (e : E' ≃L[ℝ] E) (c : E)
     (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
     (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω')
     (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
-    compAffineCLE e c hmap hinv f x = f ⟨c + e x, hmap x.property⟩ :=
-  compAffineL_apply _ _ _ _ _
+    compAffineCLE e c hmap hinv f x = f ⟨c + e x, hmap x.property⟩ := by
+  rw [← ContinuousLinearEquiv.coe_coe (compAffineCLE e c hmap hinv),
+    toContinuousLinearMap_compAffineCLE, compAffineL_apply]
+  simp only [ContinuousLinearEquiv.coe_coe]
 
 /-- The inverse pullback acts by precomposition with the inverse affine map. -/
 @[simp]
@@ -226,8 +242,10 @@ theorem compAffineCLE_symm_apply (e : E' ≃L[ℝ] E) (c : E)
     (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
     (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω')
     (f : CkHolderSpaceOn k α Ω' F) (x : Ω) :
-    (compAffineCLE e c hmap hinv).symm f x = f ⟨-e.symm c + e.symm x, hinv x.property⟩ :=
-  compAffineL_apply _ _ _ _ _
+    (compAffineCLE e c hmap hinv).symm f x = f ⟨-e.symm c + e.symm x, hinv x.property⟩ := by
+  rw [← ContinuousLinearEquiv.coe_coe (compAffineCLE e c hmap hinv).symm,
+    toContinuousLinearMap_compAffineCLE_symm, compAffineL_apply]
+  simp only [ContinuousLinearEquiv.coe_coe]
 
 variable [CompleteSpace F]
 
