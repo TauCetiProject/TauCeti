@@ -24,6 +24,11 @@ extends uniquely by continuity to a linear isometry `E →ₗᵢ[𝕜] F` (`line
 via Mathlib's `LinearMap.extendOfIsometry`. No completeness of the source or countability of the
 index type is needed.
 
+For a complete source and a complete target, composing that isometry on the closed span of the
+first family with the orthogonal projection onto this closed span gives a continuous linear map on
+the whole source that sends the first family to the second and vanishes on the orthogonal
+complement of the first family (`exists_continuousLinearMap_of_inner_eq`).
+
 For families in a common finite-dimensional inner-product space, the span isometry extends
 to an ambient isometry. Thus equality of Gram matrices characterizes equivalence under an
 ambient linear isometric equivalence, including dependent families and zero vectors.
@@ -159,6 +164,36 @@ theorem eq_linearIsometryOfInnerEq [CompleteSpace F] {v : ι → E} {w : ι → 
     (e := Finsupp.linearCombination 𝕜 v) _ _ L ?_
   ext i
   simpa using hL i
+
+/-- Equal pairwise inner products give a continuous linear map between complete spaces that sends
+each vector of the first family to its partner in the second and vanishes on the orthogonal
+complement of the first family. It is the isometry `linearIsometryOfInnerEq` on the closed span of
+the first family, composed with the orthogonal projection onto that closed span. -/
+theorem exists_continuousLinearMap_of_inner_eq [CompleteSpace E] [CompleteSpace F] {v : ι → E}
+    {w : ι → F} (h : ∀ i j, ⟪v i, v j⟫_𝕜 = ⟪w i, w j⟫_𝕜) :
+    ∃ L : E →L[𝕜] F, (∀ i, L (v i) = w i) ∧
+      ∀ x ∈ (Submodule.span 𝕜 (Set.range v))ᗮ, L x = 0 := by
+  set K := (Submodule.span 𝕜 (Set.range v)).topologicalClosure
+  have : CompleteSpace K := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
+  have hvK (i : ι) : v i ∈ K := Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩)
+  let v' : ι → K := fun i ↦ ⟨v i, hvK i⟩
+  have hv' : (Submodule.span 𝕜 (Set.range v')).topologicalClosure = ⊤ := by
+    rw [← Submodule.dense_iff_topologicalClosure_eq_top, Subtype.dense_iff]
+    intro z hz
+    rw [Submodule.topologicalClosure_coe] at hz
+    refine closure_mono (fun x hx ↦ ?_) hz
+    have hx' : x ∈ (Submodule.span 𝕜 (Set.range v')).map K.subtype := by
+      rwa [Submodule.map_span, ← Set.range_comp]
+    obtain ⟨y, hy, rfl⟩ := hx'
+    exact ⟨y, hy, rfl⟩
+  refine ⟨(linearIsometryOfInnerEq hv' h).toContinuousLinearMap ∘L K.orthogonalProjectionOnto,
+    fun i ↦ ?_, fun x hx ↦ ?_⟩
+  · have hi : K.orthogonalProjectionOnto (v i) = v' i :=
+      K.orthogonalProjectionOnto_mem_subspace_eq_self (v' i)
+    rw [ContinuousLinearMap.comp_apply, hi, LinearIsometry.coe_toContinuousLinearMap]
+    exact linearIsometryOfInnerEq_apply hv' h i
+  · rw [ContinuousLinearMap.comp_apply, K.orthogonalProjectionOnto_eq_zero_iff.2
+      (by rwa [Submodule.orthogonal_closure]), map_zero]
 
 /-- Equal Gram data for two families in a finite-dimensional space can be realized by an
 ambient linear isometric equivalence. The indexing type need not be finite. -/

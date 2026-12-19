@@ -1,0 +1,282 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Malliavin.Chaos
+public import TauCeti.Probability.Malliavin.Kernel
+import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
+import TauCeti.Analysis.InnerProductSpace.L2.Pi
+
+/-!
+# Multiple Wiener–Itô integrals
+
+For a σ-finite measure space `(T, μ)` and an isonormal Gaussian process `W` indexed by
+`H = L²(T, μ)`, the multiple Wiener–Itô integral of order `q` is a continuous linear map
+`I_q : L²(μ^q) → L²(P)` on the kernels of order `q`. Here it is characterised by its values on
+the tensor powers `h^{⊗q}(t) = ∏ᵢ h(tᵢ)`, which go to the Wick powers `:W(h)^q:`, and by
+vanishing on the kernels orthogonal to the symmetric kernels, the closed span of the tensor
+powers. This characterisation needs no atomlessness of `μ`.
+
+Since `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q` and `E[:W(h)^q: :W(g)^q:] = q! ⟪h, g⟫^q`, the assignment
+`h^{⊗q} ↦ :W(h)^q: / √q!` preserves inner products, so it extends to an isometry on the symmetric
+kernels (`TauCeti.exists_continuousLinearMap_of_inner_eq`), and the integrals exist. They are
+unique because the symmetric kernels are the closed span of the tensor powers. On symmetric
+kernels `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`, integrals of different orders are orthogonal, and `I_q`
+maps the symmetric kernels onto the Wiener chaos of order `q`.
+
+## Main definitions
+
+* `TauCeti.kernelTensorPow μ h q`: the tensor power `h^{⊗q}` in `L²(μ^q)`.
+* `TauCeti.symmetricKernels μ q`: the symmetric kernels of order `q`, the closed span of the
+  tensor powers.
+* `TauCeti.IsMultipleWienerIntegral μ W P I`: the family `I` of continuous linear maps sends
+  `h^{⊗q}` to `:W(h)^q:` and vanishes on the orthogonal complement of the symmetric kernels.
+
+## Main results
+
+* `TauCeti.inner_kernelTensorPow`: `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q`.
+* `TauCeti.IsIsonormal.existsUnique_isMultipleWienerIntegral`: the multiple Wiener–Itô integrals
+  exist and are unique.
+* `TauCeti.IsMultipleWienerIntegral.inner_apply_apply`: the isometry
+  `E[I_q(f) I_q(g)] = q! ⟪f, g⟫` on symmetric kernels.
+* `TauCeti.IsMultipleWienerIntegral.inner_apply_apply_of_ne`: integrals of different orders are
+  orthogonal.
+* `TauCeti.IsMultipleWienerIntegral.inner_eq`: both statements together.
+* `TauCeti.IsMultipleWienerIntegral.map_symmetricKernels`: `I_q` maps the symmetric kernels onto
+  the Wiener chaos of order `q`.
+
+## References
+
+* D. Nualart, *The Malliavin Calculus and Related Topics*, 2nd ed., Springer, 2006, p. 8 (the
+  kernels), property (iii), p. 9 (the isometry), and Proposition 1.1.4 and (1.15), p. 13 (the
+  integral on tensor powers, its range).
+* I. Nourdin and G. Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge University
+  Press, 2012, Definition 2.7.1, p. 36, Proposition 2.7.5, p. 37, and Theorem 2.7.7, p. 39.
+-/
+
+public section
+
+open MeasureTheory
+open scoped RealInnerProductSpace Nat
+
+namespace TauCeti
+
+variable {T : Type*} [MeasurableSpace T] (μ : Measure T)
+
+/-- The tensor power `h^{⊗q}(t) = ∏ᵢ h(tᵢ)` of `h ∈ L²(μ)`, as a kernel of order `q` in
+`L²(μ^q)`. For σ-finite `μ` it is represented by that product (`TauCeti.coeFn_kernelTensorPow`). -/
+noncomputable def kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : Lp ℝ 2 (kernelMeasure μ q) :=
+  toL2 _ fun t ↦ ∏ i, h (t i)
+
+theorem kernelTensorPow_def (h : Lp ℝ 2 μ) (q : ℕ) :
+    kernelTensorPow μ h q = toL2 _ fun t ↦ ∏ i, h (t i) :=
+  (rfl)
+
+/-- The symmetric kernels of order `q`: the closed linear span of the tensor powers `h^{⊗q}`. -/
+noncomputable def symmetricKernels (q : ℕ) : Submodule ℝ (Lp ℝ 2 (kernelMeasure μ q)) :=
+  (Submodule.span ℝ (Set.range fun h : Lp ℝ 2 μ ↦ kernelTensorPow μ h q)).topologicalClosure
+
+theorem symmetricKernels_def (q : ℕ) :
+    symmetricKernels μ q =
+      (Submodule.span ℝ (Set.range fun h : Lp ℝ 2 μ ↦ kernelTensorPow μ h q)).topologicalClosure :=
+  (rfl)
+
+/-- The symmetric kernels form a closed subspace. -/
+theorem isClosed_symmetricKernels (q : ℕ) :
+    IsClosed (symmetricKernels μ q : Set (Lp ℝ 2 (kernelMeasure μ q))) :=
+  Submodule.isClosed_topologicalClosure _
+
+/-- Every tensor power is a symmetric kernel. -/
+theorem kernelTensorPow_mem_symmetricKernels (h : Lp ℝ 2 μ) (q : ℕ) :
+    kernelTensorPow μ h q ∈ symmetricKernels μ q :=
+  Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨h, rfl⟩)
+
+variable {μ} in
+/-- A closed subspace contains the symmetric kernels of order `q` as soon as it contains the
+tensor powers of order `q`. -/
+theorem symmetricKernels_le {q : ℕ} {K : Submodule ℝ (Lp ℝ 2 (kernelMeasure μ q))}
+    (hK : IsClosed (K : Set (Lp ℝ 2 (kernelMeasure μ q))))
+    (h : ∀ h : Lp ℝ 2 μ, kernelTensorPow μ h q ∈ K) : symmetricKernels μ q ≤ K :=
+  Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr (Set.range_subset_iff.mpr h)) hK
+
+/-- The symmetric kernels have an orthogonal projection, being a closed subspace of a Hilbert
+space. -/
+instance hasOrthogonalProjection_symmetricKernels (q : ℕ) :
+    (symmetricKernels μ q).HasOrthogonalProjection := by
+  have := (isClosed_symmetricKernels μ q).completeSpace_coe
+  exact Submodule.HasOrthogonalProjection.ofCompleteSpace _
+
+section SigmaFinite
+
+variable [SigmaFinite μ]
+
+/-- The product `t ↦ ∏ᵢ h(tᵢ)` of an `L²(μ)` function is square integrable for `μ^q`. -/
+private theorem memLp_prod (h : Lp ℝ 2 μ) (q : ℕ) :
+    MemLp (fun t : Fin q → T ↦ ∏ i, h (t i)) 2 (kernelMeasure μ q) := by
+  rw [kernelMeasure_def]
+  exact memLp_pi_prod fun _ ↦ Lp.memLp h
+
+/-- For σ-finite `μ`, the tensor power `h^{⊗q}` is represented by `t ↦ ∏ᵢ h(tᵢ)`. -/
+theorem coeFn_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) :
+    kernelTensorPow μ h q =ᵐ[kernelMeasure μ q] fun t ↦ ∏ i, h (t i) := by
+  rw [kernelTensorPow_def]
+  exact (memLp_prod μ h q).coeFn_toL2
+
+/-- **Inner product of tensor powers.** `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q`. -/
+theorem inner_kernelTensorPow (h g : Lp ℝ 2 μ) (q : ℕ) :
+    ⟪kernelTensorPow μ h q, kernelTensorPow μ g q⟫ = ⟪h, g⟫ ^ q := by
+  rw [kernelTensorPow_def, kernelTensorPow_def, (memLp_prod μ h q).inner_toL2 (memLp_prod μ g q),
+    kernelMeasure_def, L2.inner_def]
+  simp only [RCLike.inner_apply, conj_trivial, ← Finset.prod_mul_distrib]
+  rw [integral_fintype_prod_eq_pow (fun x ↦ g x * h x), Fintype.card_fin]
+
+/-- The norm of a tensor power: `‖h^{⊗q}‖ = ‖h‖^q`. -/
+theorem norm_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : ‖kernelTensorPow μ h q‖ = ‖h‖ ^ q := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), ← real_inner_self_eq_norm_sq,
+    inner_kernelTensorPow, real_inner_self_eq_norm_sq, ← pow_mul, ← pow_mul, mul_comm]
+
+end SigmaFinite
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
+
+/-- A family `I` of continuous linear maps on the kernels is the family of **multiple Wiener–Itô
+integrals** of `W` if `I q` sends each tensor power `h^{⊗q}` to the class of the Wick power
+`:W(h)^q:` and vanishes on the kernels orthogonal to every symmetric kernel. -/
+structure IsMultipleWienerIntegral (W : Lp ℝ 2 μ → Ω → ℝ) (P : Measure Ω)
+    (I : (q : ℕ) → Lp ℝ 2 (kernelMeasure μ q) →L[ℝ] Lp ℝ 2 P) : Prop where
+  /-- Tensor powers go to Wick powers. -/
+  apply_kernelTensorPow : ∀ q h, I q (kernelTensorPow μ h q) = toL2 P (wickPower W q h)
+  /-- The integral only sees the symmetric part of a kernel. -/
+  apply_eq_zero : ∀ q f, f ∈ (symmetricKernels μ q)ᗮ → I q f = 0
+
+namespace IsMultipleWienerIntegral
+
+variable {μ} {P : Measure Ω} {W : Lp ℝ 2 μ → Ω → ℝ}
+  {I : (q : ℕ) → Lp ℝ 2 (kernelMeasure μ q) →L[ℝ] Lp ℝ 2 P}
+
+/-- A multiple integral only depends on the orthogonal projection of the kernel onto the
+symmetric kernels. -/
+theorem apply_starProjection (hI : IsMultipleWienerIntegral μ W P I) (q : ℕ)
+    (f : Lp ℝ 2 (kernelMeasure μ q)) : I q ((symmetricKernels μ q).starProjection f) = I q f := by
+  have h := hI.apply_eq_zero q _ (Submodule.sub_starProjection_mem_orthogonal f)
+  rw [map_sub, sub_eq_zero] at h
+  exact h.symm
+
+/-- Every multiple integral of order `q` lies in the Wiener chaos of order `q`. -/
+theorem apply_mem_wienerChaos (hI : IsMultipleWienerIntegral μ W P I) (q : ℕ)
+    (f : Lp ℝ 2 (kernelMeasure μ q)) : I q f ∈ wienerChaos W P q := by
+  rw [← hI.apply_starProjection]
+  refine symmetricKernels_le (K := (wienerChaos W P q).comap (I q).toLinearMap)
+    ((isClosed_wienerChaos W P q).preimage (I q).continuous) (fun h ↦ ?_)
+    (Submodule.starProjection_apply_mem _ f)
+  rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, hI.apply_kernelTensorPow]
+  exact toL2_wickPower_mem_wienerChaos W P q h
+
+/-- **Uniqueness of the multiple integrals.** Two families of multiple Wiener–Itô integrals of
+the same process coincide. -/
+theorem unique {J : (q : ℕ) → Lp ℝ 2 (kernelMeasure μ q) →L[ℝ] Lp ℝ 2 P}
+    (hI : IsMultipleWienerIntegral μ W P I) (hJ : IsMultipleWienerIntegral μ W P J) : I = J := by
+  funext q
+  ext1 f
+  rw [← hI.apply_starProjection, ← hJ.apply_starProjection, ← sub_eq_zero]
+  have hmem :=
+    symmetricKernels_le (I q - J q).isClosed_ker (fun h ↦ by
+      simp [hI.apply_kernelTensorPow, hJ.apply_kernelTensorPow])
+      (Submodule.starProjection_apply_mem _ f)
+  simpa using hmem
+
+/-- **Orthogonality across orders.** Multiple integrals of different orders are orthogonal. -/
+theorem inner_apply_apply_of_ne (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
+    {p q : ℕ} (hpq : p ≠ q) (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
+    ⟪I p f, I q g⟫ = 0 :=
+  (hW.isOrtho_wienerChaos hpq).inner_eq (hI.apply_mem_wienerChaos p f)
+    (hI.apply_mem_wienerChaos q g)
+
+variable [SigmaFinite μ]
+
+/-- **The isometry property.** On symmetric kernels, `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`. -/
+theorem inner_apply_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
+    {q : ℕ} {f g : Lp ℝ 2 (kernelMeasure μ q)} (hf : f ∈ symmetricKernels μ q)
+    (hg : g ∈ symmetricKernels μ q) : ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫ := by
+  -- For a fixed `g`, the identity holds on the symmetric kernels once it holds on tensor powers.
+  have key (g : Lp ℝ 2 (kernelMeasure μ q))
+      (hg : ∀ h, ⟪I q (kernelTensorPow μ h q), I q g⟫ = q ! * ⟪kernelTensorPow μ h q, g⟫)
+      {f : Lp ℝ 2 (kernelMeasure μ q)} (hf : f ∈ symmetricKernels μ q) :
+      ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫ := by
+    let L := (innerSL ℝ (I q g)).comp (I q) - (q ! : ℝ) • innerSL ℝ g
+    have hL (f : Lp ℝ 2 (kernelMeasure μ q)) : L f = ⟪I q f, I q g⟫ - q ! * ⟪f, g⟫ := by
+      simp [L, real_inner_comm]
+    have hmem := symmetricKernels_le L.isClosed_ker
+      (fun h ↦ by rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hL, hg h, sub_self]) hf
+    rwa [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hL, sub_eq_zero] at hmem
+  have hgen (h k : Lp ℝ 2 μ) : ⟪I q (kernelTensorPow μ h q), I q (kernelTensorPow μ k q)⟫ =
+      q ! * ⟪kernelTensorPow μ h q, kernelTensorPow μ k q⟫ := by
+    rw [hI.apply_kernelTensorPow, hI.apply_kernelTensorPow, hW.inner_toL2_wickPower,
+      ite_eq_left rfl, inner_kernelTensorPow]
+  refine key g (fun h ↦ ?_) hf
+  rw [real_inner_comm (I q g), real_inner_comm g]
+  exact key _ (hgen · h) hg
+
+/-- **The isometry and orthogonality relations.** On symmetric kernels
+`E[I_q(f) I_q(g)] = q! ⟪f, g⟫`, and multiple integrals of different orders are orthogonal. -/
+theorem inner_eq (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I) :
+    (∀ q (f g : Lp ℝ 2 (kernelMeasure μ q)), f ∈ symmetricKernels μ q →
+      g ∈ symmetricKernels μ q → ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫) ∧
+    ∀ p q (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)), p ≠ q →
+      ⟪I p f, I q g⟫ = 0 :=
+  ⟨fun _ _ _ hf hg ↦ hI.inner_apply_apply hW hf hg,
+    fun _ _ f g hpq ↦ hI.inner_apply_apply_of_ne hW hpq f g⟩
+
+/-- On symmetric kernels, `‖I_q(f)‖² = q! ‖f‖²`. -/
+theorem norm_apply_sq (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I) {q : ℕ}
+    {f : Lp ℝ 2 (kernelMeasure μ q)} (hf : f ∈ symmetricKernels μ q) :
+    ‖I q f‖ ^ 2 = q ! * ‖f‖ ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hI.inner_apply_apply hW hf hf]
+
+/-- **The range of the multiple integral.** `I_q` maps the symmetric kernels of order `q` onto the
+Wiener chaos of order `q`. -/
+theorem map_symmetricKernels (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
+    (q : ℕ) : (symmetricKernels μ q).map (I q).toLinearMap = wienerChaos W P q := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun f _ ↦ hI.apply_mem_wienerChaos q f) ?_
+  set K := symmetricKernels μ q
+  have : CompleteSpace K := (isClosed_symmetricKernels μ q).completeSpace_coe
+  -- On `K`, the integral scales norms by `√q! ≥ 1`, so its image is closed.
+  let J : K →L[ℝ] Lp ℝ 2 P := I q ∘L K.subtypeL
+  have hJ : AntilipschitzWith 1 J := J.antilipschitz_of_bound fun f ↦ by
+    rw [NNReal.coe_one, one_mul, ← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
+      two_ne_zero, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+      hI.norm_apply_sq hW f.property, Submodule.norm_coe]
+    exact le_mul_of_one_le_left (by positivity) (mod_cast q.factorial_pos)
+  have hrange : (K.map (I q).toLinearMap : Set (Lp ℝ 2 P)) = Set.range J := by
+    ext x
+    simp [J]
+  refine wienerChaos_le ?_ fun h ↦
+    ⟨kernelTensorPow μ h q, kernelTensorPow_mem_symmetricKernels μ h q,
+      hI.apply_kernelTensorPow q h⟩
+  rw [hrange]
+  exact (hJ.isClosedEmbedding J.uniformContinuous).isClosed_range
+
+end IsMultipleWienerIntegral
+
+/-- **Existence and uniqueness of the multiple Wiener–Itô integrals** of an isonormal process
+indexed by `L²(μ)`, for σ-finite `μ`. -/
+theorem IsIsonormal.existsUnique_isMultipleWienerIntegral [SigmaFinite μ] {P : Measure Ω}
+    {W : Lp ℝ 2 μ → Ω → ℝ} (hW : IsIsonormal W P) : ∃! I, IsMultipleWienerIntegral μ W P I := by
+  refine existsUnique_of_exists_of_unique ?_ fun I J hI hJ ↦ hI.unique hJ
+  -- `h^{⊗q} ↦ :W(h)^q: / √q!` preserves inner products.
+  have hgram (q : ℕ) (h k : Lp ℝ 2 μ) : ⟪kernelTensorPow μ h q, kernelTensorPow μ k q⟫ =
+      ⟪(√(q ! : ℝ))⁻¹ • toL2 P (wickPower W q h), (√(q ! : ℝ))⁻¹ • toL2 P (wickPower W q k)⟫ := by
+    rw [real_inner_smul_left, real_inner_smul_right, hW.inner_toL2_wickPower, ite_eq_left rfl,
+      inner_kernelTensorPow, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _),
+      inv_mul_cancel_left₀ (mod_cast q.factorial_ne_zero)]
+  choose L hL using fun q ↦ exists_continuousLinearMap_of_inner_eq (hgram q)
+  refine ⟨fun q ↦ √(q ! : ℝ) • L q, ⟨fun q h ↦ ?_, fun q f hf ↦ ?_⟩⟩
+  · rw [smul_apply, (hL q).1 h, smul_inv_smul₀
+      (Real.sqrt_ne_zero'.2 (mod_cast q.factorial_pos))]
+  · rw [symmetricKernels_def, Submodule.orthogonal_closure] at hf
+    rw [smul_apply, (hL q).2 f hf, smul_zero]
+
+end TauCeti
