@@ -22,11 +22,12 @@ independent fair real signs have been inserted. It is defined by first taking th
 seminorm on the original space and then on the finite sign cube. For a.e. strongly measurable
 summands and an s-finite original measure, this is exactly the seminorm on the product measure.
 
-Fixed sign changes preserve this quantity. Uniform upper bounds on the signed sums,
-and, for `p ≠ 0`, uniform lower bounds in multiplied form, pass to the randomized seminorm. These
-facts compare deterministic and randomized martingale transform tests without changing
-their one-sided constants. Extending a family by zero along any finite coordinate embedding
-preserves the randomized seminorm. In a real seminormed space (`[NormedSpace ℝ E]`),
+Fixed sign changes preserve this quantity, and so does multiplying each summand, pulled back
+to the product with the sign cube, by its own coordinate sign. Uniform upper bounds on the
+signed sums, and, for `p ≠ 0`, uniform lower bounds in multiplied form, pass to the randomized
+seminorm. These facts compare deterministic and randomized martingale transform tests without
+changing their one-sided constants. Extending a family by zero along any finite coordinate
+embedding preserves the randomized seminorm. In a real seminormed space (`[NormedSpace ℝ E]`),
 restricting to any embedded subfamily decreases it for `1 ≤ p`.
 
 The sign-cube construction extends `TauCeti.rademacherMoment` to function families and
@@ -223,6 +224,27 @@ theorem rademacherELpNorm_eq_of_ae_eq_or_eq_neg {d' : ι → Ω → E}
     rcases hω i with hi | hi <;> simp [δ, hi]
   simp_rw [he]
   exact eLpNorm_sum_units_smul_units_smul p δ id (fun i ↦ d i ω)
+
+/-- Pulling a family back to the product with the uniform sign cube and multiplying each summand
+by its own coordinate sign preserves the randomized seminorm: at each point of the product the
+signs only flip summands, and the pullback along the second projection preserves the measure. -/
+theorem rademacherELpNorm_units_smul_prod [SFinite μ] (hd : ∀ i, AEStronglyMeasurable (d i) μ) :
+    rademacherELpNorm (fun i (z : (ι → ℤˣ) × Ω) ↦ z.1 i • d i z.2) p
+      ((uniformOn Set.univ).prod μ) = rademacherELpNorm d p μ := by
+  have hsnd := measurePreserving_snd (μ := uniformOn (Set.univ : Set (ι → ℤˣ))) (ν := μ)
+  have hd' (i : ι) : AEStronglyMeasurable (fun z : (ι → ℤˣ) × Ω ↦ d i z.2)
+      ((uniformOn Set.univ).prod μ) :=
+    (hd i).comp_quasiMeasurePreserving hsnd.quasiMeasurePreserving
+  rw [rademacherELpNorm_eq_of_ae_eq_or_eq_neg (fun i (z : (ι → ℤˣ) × Ω) ↦ d i z.2) p _
+    (d' := fun i (z : (ι → ℤˣ) × Ω) ↦ z.1 i • d i z.2) hd'
+    (fun i ↦ ((StronglyMeasurable.of_discrete (f := fun ε : ι → ℤˣ ↦ ε i)).comp_measurable
+      measurable_fst).aestronglyMeasurable.smul (hd' i))
+    (.of_forall fun z i ↦ by rcases Int.units_eq_one_or (z.1 i) with h | h <;> simp [h])]
+  simp only [rademacherELpNorm_def]
+  congr 1
+  funext ε
+  exact eLpNorm_comp_measurePreserving (Finset.aestronglyMeasurable_fun_sum _
+    fun i _ ↦ (hd i).const_smul (ε i)) hsnd
 
 /-- Extending a finite family by zero along a coordinate embedding preserves its randomized
 seminorm, at every extended exponent. -/

@@ -43,8 +43,12 @@ local system, by the criterion for continuation cocycles with unit diagonal
 (`TauCeti.ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra`), and so
 is the direct map of the identity. This is the identity law of the direct maps `φ_*` of Barraud,
 Damian, Humilière and Oancea at the level of isomorphism classes: in DG Morse homology, `id_*` is an
-isomorphism. That `id_*` is the identity map of DG Morse homology is a stronger statement, which
-compares `T` with the identity cocycle through a parametrized chain system; it is not proved here.
+isomorphism. That `id_*` is the identity map of DG Morse homology is a stronger statement, proved
+in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id` over a
+coefficient ring whose only unit is `1`, such as `ZMod 2`, for continuation and cell chain systems
+representing fundamental classes, when the DG Morse complex with coefficients in the loop chains
+is a Brown model (the hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Over
+general rings, with orientations, it remains open.
 
 The same holds for the cochain pullback `id^* : C^*(M; 𝓕) → C^*(M; g^* 𝓕)` of DG Morse cochain
 complexes (`TauCeti.IsAdaptedPseudoGradient.dgMorseCochainPullbackHom`), the map from which the
