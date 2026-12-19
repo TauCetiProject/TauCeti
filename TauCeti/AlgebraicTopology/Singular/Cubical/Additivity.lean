@@ -205,9 +205,8 @@ private theorem exists_mem_range_map_subtypeVal {n : ℕ} (x : NormalizedCubical
   have hmono {i j : J} (hij : i ≤ j) :
       LinearMap.range (NormalizedCubicalChain.map R (ContinuousMap.subtypeVal (S i)) n) ≤
         LinearMap.range (NormalizedCubicalChain.map R (ContinuousMap.subtypeVal (S j)) n) := by
-    rw [show ContinuousMap.subtypeVal (S i) =
-        (ContinuousMap.subtypeVal (S j)).comp (ContinuousMap.inclusion (hS hij)) from rfl,
-      NormalizedCubicalChain.map_comp, LinearMap.range_comp]
+    rw [← ContinuousMap.subtypeVal_comp_inclusion (hS hij), NormalizedCubicalChain.map_comp,
+      LinearMap.range_comp]
     exact LinearMap.map_le_range
   induction x using NormalizedCubicalChain.induction_on with
   | zero => exact ⟨Classical.arbitrary J, zero_mem _⟩

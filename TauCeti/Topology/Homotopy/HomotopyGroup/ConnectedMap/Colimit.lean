@@ -29,6 +29,8 @@ coherent approximation `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`), a
 
 * `TauCeti.TopCat.isNConnected_map_homOfLE`: the maps `F N → F m` of the sequence are
   `n`-connected when its one-step maps from `F N` on are.
+* `TauCeti.TopCat.map_homOfLE_apply_eq_of_succ`: points carried to one another by the one-step
+  maps of a sequence are carried to one another by all its maps.
 * `TauCeti.TopCat.isNConnected_ι_app_of_isColimit`: the map from a stage to the colimit is
   `n`-connected when the one-step maps of the sequence from that stage on are.
 
@@ -65,6 +67,19 @@ theorem isNConnected_map_homOfLE
         Subsingleton.elim _ _,
       F.map_comp, TopCat.hom_comp]
     exact (hF m hNm).comp ih
+
+/-- **Points carried along the one-step maps of a sequence are carried along all its maps.** If
+the one-step maps `F i → F (i + 1)` carry `b i` to `b (i + 1)`, then the maps `F i → F j` for
+`i ≤ j` carry `b i` to `b j`. -/
+theorem map_homOfLE_apply_eq_of_succ {b : ∀ i, F.obj i}
+    (hb : ∀ i, F.map (homOfLE (i.le_add_right 1)) (b i) = b (i + 1)) {i j : ℕ} (hij : i ≤ j) :
+    F.map (homOfLE hij) (b i) = b j := by
+  induction j, hij using Nat.le_induction with
+  | base =>
+    rw [Subsingleton.elim (homOfLE _ : i ⟶ i) (𝟙 i), F.map_id, TopCat.id_app]
+  | succ j hij ih =>
+    rw [Subsingleton.elim (homOfLE _ : i ⟶ j + 1) (homOfLE hij ≫ homOfLE (j.le_add_right 1)),
+      F.map_comp, TopCat.comp_app, ih, hb]
 
 /-- **The stages of a sequential colimit are as connected as the maps after them.** Let `c` be a
 colimit of a sequence `F` of `T1` spaces whose maps from the stages to the colimit are embeddings.

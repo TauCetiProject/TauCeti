@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CompactApproximation
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
+import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Colimit
 
 /-!
 # Brown's fibration theorem as a direct limit over approximations
@@ -135,11 +136,11 @@ theorem pullbackDirectSystemMap_def (n : ℕ) :
   rw [pullbackDirectSystemMap]
 
 /-- The **direct system of Brown models of the stages**: the homologies in degree `-k` of the
-stages `Fₙ` of a sequence of path-connected spaces, with coefficients in the pullbacks
-`dₙ^* C_*(F'_q)` of the DG local system of `q : E → X` along the legs of a cocone `d` with apex `X`,
-computed by Brown models `Mₙ`, along the direct maps of continuation cocycles lifting the stage
-maps (`TauCeti.BrownModel.pullbackDirectSystemMap`). Its objects and successor maps are read off
-definitionally, as for `CategoryTheory.Functor.ofSequence`. -/
+stages `Fₙ` of a sequence of spaces, with coefficients in the pullbacks `dₙ^* C_*(F'_q)` of the DG
+local system of `q : E → X` along the legs of a cocone `d` with apex `X`, computed by Brown models
+`Mₙ` at base points `bₙ` carried to one another, along the direct maps of continuation cocycles
+lifting the stage maps (`TauCeti.BrownModel.pullbackDirectSystemMap`). Its objects and successor
+maps are read off definitionally, as for `CategoryTheory.Functor.ofSequence`. -/
 @[expose] def pullbackDirectSystem : ℕ ⥤ ModuleCat R :=
   Functor.ofSequence (pullbackDirectSystemMap d q hb hx R M ν k)
 
@@ -273,18 +274,6 @@ theorem pullbackDirectSystemCocone_ι_app (n : ℕ) :
   (rfl)
 
 include hb in
-/-- The base points of the stages are carried to one another by every map of the sequence. -/
-private theorem map_homOfLE_basePoint {n m : ℕ} (hnm : n ≤ m) :
-    F.map (homOfLE hnm) (b n) = b m := by
-  induction m, hnm using Nat.le_induction with
-  | base =>
-    rw [Subsingleton.elim (homOfLE _ : n ⟶ n) (𝟙 n), CategoryTheory.Functor.map_id]
-    rfl
-  | succ m hnm ih =>
-    rw [Subsingleton.elim (homOfLE _ : n ⟶ m + 1) (homOfLE hnm ≫ homOfLE (m.le_add_right 1)),
-      CategoryTheory.Functor.map_comp, TopCat.comp_app, ih, hb]
-
-include hb in
 /-- Over a path-connected apex, the cubical homology of a base change `Fₙ ×_X E'_q` is exhausted,
 along the sequence, by the parts over the path components of the base points: every class of
 `H_k(Fₙ ×_X E'_q)` is carried, at a later stage `Fₘ`, into the homology of the part of
@@ -316,7 +305,7 @@ private theorem exists_homologyMap_pullbackFunctor_map_eq {c : Cocone F} (hc : I
     rw [ContinuousMap.comp_const, ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff]
       at hm
     obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hnm
-    rw [map_homOfLE_basePoint hb hnm] at hm
+    rw [TopCat.map_homOfLE_apply_eq_of_succ hb hnm] at hm
     exact ⟨l, mem_pathComponent_iff.2 hm.symm⟩
   -- The parts `Sₗ` of `Fₙ ×_X E'_q` whose points are joined to the base point at the stage
   -- `n + l` increase with `l`, are unions of path components and cover `Fₙ ×_X E'_q`.
@@ -327,8 +316,8 @@ private theorem exists_homologyMap_pullbackFunctor_map_eq {c : Cocone F} (hc : I
     have : F.map (homOfLE (n.le_add_right l')) p.val.1 =
         F.map (homOfLE hle) (F.map (homOfLE (n.le_add_right l)) p.val.1) := by
       rw [← TopCat.comp_app, ← CategoryTheory.Functor.map_comp, homOfLE_comp]
-    change F.map (homOfLE (n.le_add_right l')) p.val.1 ∈ pathComponent (b (n + l'))
-    rw [this, ← map_homOfLE_basePoint hb hle]
+    simp only [S, Set.mem_ofPred_eq] at hp ⊢
+    rw [this, ← TopCat.map_homOfLE_apply_eq_of_succ hb hle]
     exact (Joined.map (mem_pathComponent_iff.1 hp) (F.map (homOfLE hle)).hom.continuous)
   have hjoined (l : ℕ) ⦃p p'⦄ (hpp' : Joined p p') (hp : p ∈ S l) : p' ∈ S l :=
     Joined.mem_pathComponent (hpp'.map ((F.map (homOfLE (n.le_add_right l))).hom.continuous.comp
@@ -365,13 +354,8 @@ map `colim Fₙ → X` is a weak homotopy equivalence; the stages need not be pa
 `q : E → X` be any map, `Mₙ` Brown models at points `bₙ` of the stages carried to one another by
 the stage maps, and `νₙ` continuation cocycles lifting the stage maps, with their homotopies. Then
 `H_k(E)` is the colimit of the homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k` along the direct
-maps of the `νₙ`, through the fibration comparison on each stage.
-
-A Brown model at `bₙ` only sees the path component of `bₙ`: its homology with these coefficients is
-that of the part of `Fₙ ×_X E'_q` over that path component
-(`TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent`). Since `X`, and so the
-colimit of the stages, is path connected, every point of a stage is joined to the base point at a
-later stage, so these parts exhaust the homology of the base changes along the sequence. -/
+maps of the `νₙ`, through the fibration comparison on each stage, although each stage contributes
+only the part of `Fₙ ×_X E'_q` over the path component of `bₙ`. -/
 def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
     [∀ n, T1Space (F.obj n)] (hι : ∀ n, IsEmbedding (c.ι.app n))
     (hd : (hc.desc d).hom.IsWeakHomotopyEquivalence) [PathConnectedSpace d.pt] :
