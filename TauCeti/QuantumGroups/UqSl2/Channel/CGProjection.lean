@@ -9,6 +9,13 @@ public import TauCeti.QuantumGroups.UqSl2.Channel.ClebschGordan
 public import TauCeti.QuantumGroups.UqSl2.Channel.Trivial.Basic
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Projection
 
+/-!
+# The actual native cap kernel and its generic ladder coordinates
+
+The named zero-channel projection reconstructs the cap kernel and gives a
+quantum-group-linear equivalence with the highest-weight-two ladder module.
+-/
+
 public noncomputable section
 
 namespace TauCeti.UqSl2

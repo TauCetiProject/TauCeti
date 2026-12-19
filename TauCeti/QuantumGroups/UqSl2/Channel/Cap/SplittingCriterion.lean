@@ -104,7 +104,7 @@ theorem nativeChannelCapMap_has_section_iff :
 theorem nativeChannel_not_isSemisimpleModule (hq : q ^ 2 = -1) :
     ¬ IsSemisimpleModule (UqSl2 q) (NativeChannelTensor q) := by
   intro h
-  letI := h
+  let := h
   obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property (nativeChannelCapMap q)
     (nativeChannelCapMap_surjective q) (LinearMap.id :
       Trivial ℂ (UqSl2 q) →ₗ[UqSl2 q] Trivial ℂ (UqSl2 q))
