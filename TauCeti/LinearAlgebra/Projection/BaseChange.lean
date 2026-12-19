@@ -9,6 +9,10 @@ public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.End.Idempotent
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Scalar extension of a decomposition into complementary submodules
@@ -21,8 +25,22 @@ base change of the projection onto `p` is the identity on `p_A` and zero on `q_A
 `M_A` with coordinates `(a, z)` in the base change of the basis `(u₁, u₂)` of `M` is the sum of the
 points of `p_A` and `q_A` with coordinates `a` and `z`.
 
+For an idempotent endomorphism `e` of a module over a commutative semiring, scalar extension of the
+range of `e` is the range of the scalar extension of `e`. This needs neither flatness nor finite
+generation.
+
+## Main definitions
+
+* `LinearMap.idempotentRangeBaseChangeEquiv`: the equivalence
+  `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)` for an idempotent `e`.
+
 ## Main results
 
+* `IsIdempotentElem.rangeRestrict_comp_subtype`: the corestriction of an idempotent endomorphism to
+  its range is a retraction of the inclusion of the range.
+* `LinearMap.idempotentRangeBaseChangeEquiv_apply` and
+  `LinearMap.idempotentRangeBaseChangeEquiv_symm_apply`: the two maps of that equivalence are the
+  scalar extensions of the inclusion of `range e` and of `e.rangeRestrict`.
 * `Submodule.baseChange_projectionOnto_baseChange_subtype`,
   `Submodule.baseChange_projectionOnto_baseChange_subtype_eq_zero`: the base change of the
   projection onto `p` along `q` is the identity on `p_A` and zero on `q_A` (simp lemmas, the base
@@ -34,6 +52,51 @@ points of `p_A` and `q_A` with coordinates `a` and `z`.
 -/
 
 public section
+
+namespace LinearMap
+
+open scoped TensorProduct
+
+variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+  (e : M →ₗ[A] M) (B : Type*) [Semiring B] [Algebra A B]
+
+variable {e} in
+/-- For an idempotent endomorphism `e`, the corestriction of `e` to its range is a retraction of the
+inclusion of the range. -/
+theorem _root_.IsIdempotentElem.rangeRestrict_comp_subtype (he : IsIdempotentElem e) :
+    e.rangeRestrict ∘ₗ (range e).subtype = id :=
+  ext fun y ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe he y
+
+/-- For an idempotent endomorphism `e`, scalar extension to an `A`-algebra `B` gives the
+`B`-linear equivalence `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)`. The forward map is
+induced by the inclusion of `range e`. The inverse map is induced by `e.rangeRestrict`. -/
+noncomputable def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
+    B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) :=
+  ((range e).baseChangeEquivOfInjective <| by
+    rw [← baseChange_eq_lTensor]
+    exact (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype).injective).trans <|
+      LinearEquiv.ofEq _ _ (range_baseChange e).symm
+
+/-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of the
+inclusion of `range e`. -/
+@[simp]
+theorem idempotentRangeBaseChangeEquiv_apply (he : IsIdempotentElem e) (x : B ⊗[A] range e) :
+    (idempotentRangeBaseChangeEquiv e B he x : B ⊗[A] M) = (range e).subtype.baseChange B x := by
+  induction x with
+  | tmul b y => simp [idempotentRangeBaseChangeEquiv]
+  | add x y hx hy => simp [hx, hy]
+
+/-- The inverse map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of
+`e.rangeRestrict`. -/
+@[simp]
+theorem idempotentRangeBaseChangeEquiv_symm_apply (he : IsIdempotentElem e)
+    (x : range (e.baseChange B)) :
+    (idempotentRangeBaseChangeEquiv e B he).symm x = e.rangeRestrict.baseChange B x := by
+  obtain ⟨y, rfl⟩ := (idempotentRangeBaseChangeEquiv e B he).surjective x
+  rw [LinearEquiv.symm_apply_apply, idempotentRangeBaseChangeEquiv_apply]
+  exact (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype y).symm
+
+end LinearMap
 
 open Module TensorProduct
 
