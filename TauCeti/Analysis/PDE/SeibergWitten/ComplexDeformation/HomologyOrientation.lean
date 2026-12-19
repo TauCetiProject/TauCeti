@@ -30,10 +30,12 @@ elliptic regularity an element of `H^s` that the realization maps to a smooth se
 `exists_toSectionChartRealSobolevSpace_eq_of_deformationHomotopyRealSobolev_eq`).
 So `δ₀` on smooth sections and its realization form a regularity square, and the canonical
 orientation is read on the determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹)))^*` of
-`δ₀` on smooth sections (`TauCeti.SeibergWitten.asdDeformationSmoothOrientation`, through
-`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity`), as the orientation that
-the identification of the square carries to the canonical orientation of the realization
-(`TauCeti.SeibergWitten.asdDeformationSmoothOrientation_def`).
+`δ₀` on smooth sections (`TauCeti.SeibergWitten.asdDeformationSmoothOrientation`, which unfolds
+to `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity` by
+`TauCeti.SeibergWitten.asdDeformationSmoothOrientation_def`). So it is the orientation that the
+identification of the square carries to the canonical orientation of the realization
+(`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity`),
+and the only one (`TauCeti.IsComplexLinearMap.eq_canonicalDetLineOrientationOfRegularity_iff`).
 
 **Smooth forms.** Sections of `Λ¹ T*M` and of `Λ⁰ T*M ⊕ Λ⁺` are smooth forms
 (`TauCeti.SmoothBundleForm.toContMDiffSectionEquiv`,
@@ -57,14 +59,17 @@ the target. It has the same kernel, and `ℋ⁰ ⊕ ℋ⁺` complements its rang
 canonical orientation of `δ₀` to `T` (`TauCeti.SeibergWitten.asdDeformationDetLineEquiv`) and
 reading it through the same complement gives the same orientation of
 `det ℋ¹ ⊗ (det (ℋ⁰ ⊕ ℋ⁺))^*`
-(`TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_asdDeformationHomologyOrientation`):
+(`TauCeti.SeibergWitten.`
+`map_detLineEquivOfIsCompl_asdDeformationDetLineEquiv_asdDeformationSmoothOrientation`):
 the rescaling does not change the homology orientation.
 
 These orientations are built from a choice of Sobolev index `s` and of the data of the Sobolev
-spaces. That they do not depend on these choices reduces, by
-`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`, to the inclusions
-of real Sobolev spaces of higher into lower regularity forming regularity squares for the
-realizations of the whole path `δ_t`, which is not done here.
+spaces. By `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`, their
+independence of these choices reduces to the following properties of the inclusions of real
+Sobolev spaces of higher into lower regularity, none of which is proved here: they commute with the
+realizations of `δ_t` and have the regularity property for every operator of the path `δ_t`, they
+intertwine the almost complex structures of `J₁` on the domains and of `J′` on the targets, and
+the composite of the inclusion of smooth sections with the inclusion of targets has dense range.
 
 ## Main definitions
 
@@ -77,13 +82,10 @@ realizations of the whole path `δ_t`, which is not done here.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.deformationHomotopyRealSobolev_toSectionChartRealSobolevSpace`,
-  `TauCeti.SeibergWitten.`
-  `exists_toSectionChartRealSobolevSpace_eq_of_deformationHomotopyRealSobolev_eq`:
-  the realizations of `δ_t` and `δ_t` on smooth sections form regularity squares.
 * `TauCeti.SeibergWitten.asdDeformationSmoothOrientation_def`: the canonical orientation on smooth
-  sections is that of the realization, read through the regularity square.
-* `TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_asdDeformationHomologyOrientation`:
+  sections unfolds to that of the realization, read through the regularity square.
+* `TauCeti.SeibergWitten.`
+  `map_detLineEquivOfIsCompl_asdDeformationDetLineEquiv_asdDeformationSmoothOrientation`:
   the canonical homology orientations of `δ₀` and of `T` agree.
 
 ## References
@@ -150,6 +152,18 @@ def asdDeformationSectionDetLineEquiv :
     (deformationTargetSectionEquiv o)
     (deformationHomotopyCoordSection_zero_comp_toContMDiffSectionEquiv o J hJo)
 
+/-- `TauCeti.SeibergWitten.asdDeformationSectionDetLineEquiv` is the identification of determinant
+lines (`LinearMap.detLineCongr`) along the identifications of smooth forms with sections. -/
+theorem asdDeformationSectionDetLineEquiv_def :
+    asdDeformationSectionDetLineEquiv o J hJo =
+      ((asdDeformationOperator o).detLineCongr
+        (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) 1)
+        (deformationTargetSectionEquiv o)
+        (deformationHomotopyCoordSection_zero_comp_toContMDiffSectionEquiv o J hJo) :
+          (asdDeformationOperator o).detLine ≃ₗ[ℝ]
+            (deformationHomotopyCoordSection o J hJo 0).detLine) :=
+  (rfl)
+
 variable [T2Space M]
 variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
   {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -178,39 +192,7 @@ variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintyp
   (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
   (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
 
-/-! ### The regularity squares of `δ_t` -/
-
-/-- **The realization of `δ_t` agrees with `δ_t` on smooth sections.** -/
-@[simp]
-theorem deformationHomotopyRealSobolev_toSectionChartRealSobolevSpace (t s : ℝ) (u : Γ¹) :
-    deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s
-        (toSectionChartRealSobolevSpace he ψ τ ρ hρ b hb s u) =
-      toSectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1)
-        (deformationHomotopyCoordSection o J hJo t u) := by
-  apply Subtype.ext
-  rw [coe_deformationHomotopyRealSobolev_apply, coe_toSectionChartRealSobolevSpace_apply,
-    coe_toSectionChartRealSobolevSpace_apply,
-    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem
-      (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ (le_refl (s - 1)),
-    complexifyLinearMap_oneTmulLinearMap]
-
 variable [CompactSpace M]
-
-include hφ hχφ in
-/-- **Elliptic regularity for the realization of `δ_t`.** An element of `H^s(M; Λ¹ T*M)` that the
-realization of `δ_t` maps to a smooth section of `Λ⁰ T*M ⊕ Λ⁺` is a smooth section. -/
-theorem exists_toSectionChartRealSobolevSpace_eq_of_deformationHomotopyRealSobolev_eq (t s : ℝ)
-    (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s) (f : Γ⁰⁺)
-    (h : deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s x =
-      toSectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1) f) :
-    ∃ u, toSectionChartRealSobolevSpace he ψ τ ρ hρ b hb s u = x :=
-  (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
-      t).exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ τ ρ hρ b hb he' φ τ' χ hχ b'
-      hb' (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ hφ hχφ s x f
-      (Subtype.ext (by
-        rw [coe_sectionChartRealSobolevExtension_apply,
-          ← coe_deformationHomotopyRealSobolev_apply o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
-            hψ hρψ, h]))
 
 /-! ### The canonical orientation on smooth sections -/
 
@@ -236,13 +218,9 @@ def asdDeformationSmoothOrientation (s : ℝ) :
     (exists_toSectionChartRealSobolevSpace_eq_of_deformationHomotopyRealSobolev_eq o J hJo he ψ τ ρ
       hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ 0 s)
 
-/-- `TauCeti.SeibergWitten.asdDeformationSmoothOrientation` is the canonical orientation of the
-realization of `δ₀` read through the regularity square of `δ₀` on smooth sections. So the
-identification of that square carries it to
-`TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`
-(`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity`),
-and it is the only orientation that the identification carries there
-(`TauCeti.IsComplexLinearMap.eq_canonicalDetLineOrientationOfRegularity_iff`). -/
+/-- `TauCeti.SeibergWitten.asdDeformationSmoothOrientation` unfolds to the canonical orientation
+of the realization of `δ₀` read through the regularity square of `δ₀` on smooth sections
+(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity`). -/
 theorem asdDeformationSmoothOrientation_def (s : ℝ) :
     asdDeformationSmoothOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ s =
       (isComplexLinearMap_deformationHomotopyRealSobolev_one o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ
@@ -296,7 +274,7 @@ Seiberg–Witten equations along the positive rescaling of the target
 (`TauCeti.SeibergWitten.asdDeformationDetLineEquiv`), and read it through the complement `ℋ⁰ ⊕ ℋ⁺`
 of the range of `T`. The result is the canonical homology orientation
 `TauCeti.SeibergWitten.asdDeformationHomologyOrientation`, through the identity `ker T = ker δ₀`. -/
-theorem map_detLineEquivOfIsCompl_asdDeformationHomologyOrientation
+theorem map_detLineEquivOfIsCompl_asdDeformationDetLineEquiv_asdDeformationSmoothOrientation
     (s : ℝ) :
     Module.Ray.map (((asdDeformationSectionDetLineEquiv o J hJo).symm.trans
         (asdDeformationDetLineEquiv o)).trans (detLineEquivOfIsCompl
