@@ -130,6 +130,12 @@ lemma determinantCore_obj (E : Core (FiniteLocallyFreeSheaf X)) :
     (determinantCore X).obj E = det E.of :=
   (rfl)
 
+/-- An isomorphism of finite locally free sheaves induces an isomorphism of their determinants. -/
+def detCongr {E F : FiniteLocallyFreeSheaf X} (e : E ≅ F) : det E ≅ det F :=
+  eqToIso (determinantCore_obj (Core.mk E)).symm ≪≫
+    (determinantCore X).mapIso (Core.isoMk e) ≪≫
+    eqToIso (determinantCore_obj (Core.mk F))
+
 /-- The determinant acts on an isomorphism `E ≅ F` through `⋀^{rank E}`, followed by the
 identification `⋀^{rank E} F = ⋀^{rank F} F` given by `rank E = rank F`. -/
 @[simp]
