@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -18,7 +21,9 @@ act directly on gradients. `HasFDerivAt.classicalGradMatrix_eq` computes the mat
 a known derivative. For a constant map it is zero. The support and topological support lie in
 the topological support of the map, so the gradient preserves compact support. We give
 rules for addition, negation, subtraction and scaling by constants or functions, and prove
-continuity on open sets for `Cⁿ` maps with finitely many components and `1 ≤ n`.
+continuity on open sets for `Cⁿ` maps with finitely many components and `1 ≤ n`, so that a
+continuous function vanishing at `0` of the gradient of a compactly supported such map is
+integrable.
 At a point of differentiability, `DifferentiableAt.classicalGradMatrix_apply` expresses
 each entry as a partial derivative of the corresponding component.
 -/
@@ -152,5 +157,16 @@ theorem _root_.ContDiff.continuous_classicalGradMatrix [Fintype κ] {n : WithTop
     (hu : ContDiff 𝕜 n u) (hn : n ≠ 0) : Continuous (classicalGradMatrix u) :=
   continuousOn_univ.mp (hu.contDiffOn.continuousOn_classicalGradMatrix_of_isOpen isOpen_univ
     (ENat.one_le_iff_ne_zero_withTop.mpr hn))
+
+open MeasureTheory in
+/-- A continuous function, vanishing at `0`, of the classical gradient of a compactly supported
+continuously differentiable map is integrable. -/
+theorem _root_.ContDiff.integrable_comp_classicalGradMatrix [Fintype κ] {n : WithTop ℕ∞}
+    {F : Type*} [NormedAddCommGroup F] {μ : Measure (EuclideanSpace 𝕜 ι)}
+    [IsFiniteMeasureOnCompacts μ] (hu : ContDiff 𝕜 n u) (hn : n ≠ 0) (hc : HasCompactSupport u)
+    {g : (κ × ι → 𝕜) → F} (hg : Continuous g) (hg0 : g 0 = 0) :
+    Integrable (fun x ↦ g (classicalGradMatrix u x)) μ :=
+  (hg.comp (hu.continuous_classicalGradMatrix hn)).integrable_of_hasCompactSupport
+    (hc.classicalGradMatrix.comp_left hg0)
 
 end TauCeti
