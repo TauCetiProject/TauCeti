@@ -190,8 +190,9 @@ theorem quotientOrthogonal_eq_orthogonal :
 @[simp] theorem mem_quotientOrthogonal_iff (w : C.quotientLattice) :
     w ∈ C.quotientOrthogonal ↔
       ∀ i : ZMod n, C.quotientLattice.integralForm (C.quotientComp i) w = 0 := by
-  simp [C.quotientOrthogonal_eq_orthogonal, quotientCycle, LinearMap.BilinForm.orthogonal,
+  rw [C.quotientOrthogonal_eq_orthogonal, quotientCycle, LinearMap.BilinForm.orthogonal,
     Submodule.mem_orthogonalBilin_span]
+  simp
 
 /-- `Mbar` and `R` are disjoint in `E` because `Mbar` is negative definite. -/
 theorem disjoint_quotientCycle_quotientOrthogonal :
@@ -239,7 +240,7 @@ noncomputable def doubleHyperbolicPlaneCycle :
     integralForm_comp i j := by
       rcases i.eq_zero_or_eq_one with rfl | rfl <;>
         rcases j.eq_zero_or_eq_one with rfl | rfl <;>
-        simp [v0, v1, e, f, integralForm_orthogonalSum, ZMod.add_one_eq_iff_ne] <;> decide
+        simp [v0, v1, e, f, integralForm_orthogonalSum] <;> decide
     isPrimitive_sum := by
       have hsum : (∑ i : ZMod 2, if i = 0 then v0 else v1) =
           orthogonalSumInl hyperbolicPlane hyperbolicPlane e := by
