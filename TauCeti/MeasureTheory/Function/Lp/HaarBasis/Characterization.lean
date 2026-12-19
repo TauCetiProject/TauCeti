@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Convergence
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Multiplier
 import TauCeti.MeasureTheory.Function.Lp.HaarBasis.PaleyWalsh
-import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # UMD characterized by the unconditional Haar decomposition
