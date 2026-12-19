@@ -46,6 +46,8 @@ and hence also its opposite group.
 * `TauCeti.ModularGroup.coe_tPrime_sq`, `TauCeti.ModularGroup.tPrime_sq_eq`: the matrix
   `T′² = (1 0; 2 1)` and `T′² = S T⁻² S⁻¹`.
 * `TauCeti.ModularGroup.closure_T_tPrime`: `T` and `T′` generate `SL(2, ℤ)`.
+* `TauCeti.ModularGroup.hom_ext_S_T`: homomorphisms out of `SL(2, ℤ)` agreeing on `S` and `T`
+  are equal.
 * `TauCeti.ModularGroup.hom_ext_T_tPrime`: homomorphisms out of `SL(2, ℤ)` agreeing on `T` and
   `T′` are equal.
 * `TauCeti.ModularGroup.existsUnique_comp_eq_iff_exists_map_T_tPrime`: a homomorphism out of
@@ -210,6 +212,14 @@ theorem closure_T_tPrime : Subgroup.closure {T, tPrime} = (⊤ : Subgroup SL(2, 
   have hT' : tPrime ∈ Subgroup.closure {T, tPrime} := Subgroup.subset_closure (by simp)
   have hS : S = (T * tPrime⁻¹ * T)⁻¹ := by decide +kernel
   exact Set.pair_subset (hS ▸ inv_mem (mul_mem (mul_mem hT (inv_mem hT')) hT)) hT
+
+/-- Two homomorphisms from `SL(2, ℤ)` are equal when they agree on `S` and `T`. -/
+theorem hom_ext_S_T {G : Type*} [Monoid G] {f g : SL(2, ℤ) →* G}
+    (hS : f S = g S) (hT : f T = g T) : f = g :=
+  MonoidHom.eq_of_eqOn_dense SpecialLinearGroup.SL2Z_generators (by
+    rintro x (rfl | rfl)
+    · exact hS
+    · exact hT)
 
 /-- Homomorphisms out of `SL(2, ℤ)` that agree on `T` and on `T′ = !![1, 0; 1, 1]` are equal. -/
 theorem hom_ext_T_tPrime {G : Type*} [Monoid G] {f g : SL(2, ℤ) →* G} (hT : f T = g T)

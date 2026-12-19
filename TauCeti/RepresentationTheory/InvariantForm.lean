@@ -214,6 +214,34 @@ end Representation
 
 namespace TauCeti
 
+namespace Representation
+
+/-- Any function of two vectors which is invariant under the action of a generating set is
+invariant under the action of the whole group. -/
+theorem apply_apply_eq_of_closure_eq_top
+    {G R V α : Type*} [Group G] [Semiring R]
+    [AddCommMonoid V] [Module R V]
+    (ρ : G →* (V ≃ₗ[R] V)) (s : Set G)
+    (hs : Subgroup.closure s = ⊤) (Q : V → V → α)
+    (hQ : ∀ g ∈ s, ∀ v w, Q (ρ g v) (ρ g w) = Q v w) :
+    ∀ g v w, Q (ρ g v) (ρ g w) = Q v w := by
+  let H : Subgroup G := {
+    carrier := {g | ∀ v w, Q (ρ g v) (ρ g w) = Q v w}
+    one_mem' := by simp
+    mul_mem' := by
+      intro g h hg hh v w
+      simpa using (hg (ρ h v) (ρ h w)).trans (hh v w)
+    inv_mem' := by
+      intro g hg v w
+      simpa using (hg (ρ (g⁻¹) v) (ρ (g⁻¹) w)).symm
+  }
+  have hclosure : Subgroup.closure s ≤ H :=
+    (Subgroup.closure_le H).2 fun g hg ↦ hQ g hg
+  intro g v w
+  exact hclosure (hs.ge (Subgroup.mem_top g)) v w
+
+end Representation
+
 open LinearMap (BilinForm)
 
 namespace Representation

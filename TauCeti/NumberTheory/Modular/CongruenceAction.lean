@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Modular.Level
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Principal
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Combinatorics.PermutationTriple.Decidable
+import TauCeti.NumberTheory.Modular.Relations
 
 /-!
 # Congruence subgroups through their coset actions
@@ -38,6 +39,8 @@ its index `8` divides the order `192` of `Q_8` and the order obstruction is sile
 
 ## Main results
 
+* `TauCeti.ModularGroup.Gamma_le_ker_of_map_S_eq_of_map_T_eq`: agreement on `S` and `T` with a
+  homomorphism through reduction modulo `L` puts `Γ(L)` in the kernel.
 * `TauCeti.ModularGroup.isCongruenceSubgroup_iff_existsUnique_comp_map_eq`,
   `TauCeti.ModularGroup.isCongruenceSubgroup_iff_exists_map_T_tPrime`: `Γ ≤ SL(2, ℤ)` is a
   congruence subgroup iff its coset action factors through `SL(2, ℤ/M)`, for `M` a nonzero
@@ -71,6 +74,20 @@ public section
 namespace TauCeti.ModularGroup
 
 open _root_.ModularGroup _root_.CongruenceSubgroup _root_.Matrix.SpecialLinearGroup Equiv
+
+/-- If a homomorphism from `SL(2, ℤ)` agrees on `S` and `T` with one factoring through
+`SL(2, ZMod L)`, then `Γ(L)` is contained in its kernel. This includes `L = 0`, when reduction
+is the map to `SL(2, ℤ)`. -/
+theorem Gamma_le_ker_of_map_S_eq_of_map_T_eq
+    {G : Type*} [Monoid G] (L : ℕ)
+    (ρ : SL(2, ℤ) →* G) (ρbar : SL(2, ZMod L) →* G)
+    (hS : ρ S = ρbar (map (Int.castRingHom (ZMod L)) S))
+    (hT : ρ T = ρbar (map (Int.castRingHom (ZMod L)) T)) :
+    Gamma L ≤ ρ.ker := by
+  let red : SL(2, ℤ) →* SL(2, ZMod L) := map (Int.castRingHom (ZMod L))
+  have hρ : ρ = ρbar.comp red := hom_ext_S_T hS hT
+  rw [hρ, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap red ρbar.ker
 
 variable {n M : ℕ} [NeZero M]
 

@@ -163,6 +163,22 @@ namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommSemiring R]
 
+/-- If each `h' l` is a finite coefficient-ring linear combination of the `h j` shifted by
+`X ^ (m l j)`, then its `n`-th coefficient is the corresponding sum of shifted coefficients. -/
+theorem coeff_eq_sum_mul_coeff_sub_of_eq_sum_smul_single_mul
+    {ι κ : Type*} [Fintype ι]
+    (P : κ → ι → R) (m : κ → ι → ℤ)
+    (h : ι → LaurentSeries R) (h' : κ → LaurentSeries R)
+    (htransport : ∀ l, h' l = ∑ j, P l j • ((HahnSeries.single (m l j) 1) * h j)) :
+    ∀ l n, (h' l).coeff n = ∑ j, P l j * (h j).coeff (n - m l j) := by
+  classical
+  intro l n
+  rw [htransport l, HahnSeries.coeff_sum]
+  apply Finset.sum_congr rfl
+  intro j _hj
+  rw [HahnSeries.coeff_smul, HahnSeries.coeff_single_mul]
+  simp
+
 /-- The scalar map into Laurent series is the composite of the coefficient map and the
 constant-series embedding. -/
 theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :

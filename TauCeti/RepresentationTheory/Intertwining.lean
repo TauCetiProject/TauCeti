@@ -92,6 +92,8 @@ taking invariants under it.
   says that conjugation by `ρ g` scales `f` by `c`.
 * `Representation.isIntertwiningMap_iff_of_closure_eq_top`: equivariance may be tested on a
   generating set of the group.
+* `TauCeti.Representation.map_apply_eq_apply_map_of_closure_eq_top`: an unbundled linear map
+  intertwining two actions on generators intertwines them on the whole group.
 * `Representation.exists_unit_smul_of_intertwines`: if the equivariant endomorphisms of a
   nonzero representation are scalar, two invertible intertwiners out of it to the same target
   differ by a unit scalar.
@@ -826,6 +828,25 @@ theorem isIntertwiningMap_iff_of_closure_eq_top {A G V W : Type*} [Semiring A] [
     intro v
     calc f (ρ g⁻¹ v) = σ g⁻¹ (σ g (f (ρ g⁻¹ v))) := (σ.inv_self_apply g _).symm
       _ = σ g⁻¹ (f v) := by rw [← hg, ρ.self_inv_apply]
+
+/-- A linear map intertwining two actions on a generating set intertwines them on the whole group;
+the map need not be invertible. -/
+theorem _root_.TauCeti.Representation.map_apply_eq_apply_map_of_closure_eq_top
+    {G R V W : Type*} [Group G] [Semiring R]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    (ρ : G →* (V ≃ₗ[R] V)) (σ : G →* (W ≃ₗ[R] W))
+    (s : Set G) (hs : Subgroup.closure s = ⊤) (P : V →ₗ[R] W)
+    (hP : ∀ g ∈ s, ∀ v, P (ρ g v) = σ g (P v)) :
+    ∀ g v, P (ρ g v) = σ g (P v) := by
+  let ρ' : Representation R G V :=
+    LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp ρ
+  let σ' : Representation R G W :=
+    LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp σ
+  have hP' : IsIntertwiningMap ρ' σ' P :=
+    (isIntertwiningMap_iff_of_closure_eq_top ρ' σ' hs P).2 (by
+      simpa [ρ', σ'] using hP)
+  intro g v
+  simpa [ρ', σ'] using hP'.isIntertwining g v
 
 /-- If the equivariant endomorphisms of a nonzero representation `ρ` are scalar, two invertible
 intertwiners from `ρ` to the same target `σ` differ by a unit scalar. Neither an algebraic closure
