@@ -29,9 +29,9 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [Algebra ℚ R]
 
 /-- The coefficients of the exponential are bounded by the powers of
 the norm of the generator. -/
-theorem coeffBound_expPath (h1 : ‖(1 : R)‖ ≤ 1) {x : R} (hx : IsNilpotent x) :
-    CoeffBound (expPath x) ‖x‖ := by
-  apply coeffBound_iff.mpr
+theorem geometricCoeffBound_expPath (h1 : ‖(1 : R)‖ ≤ 1) {x : R} (hx : IsNilpotent x) :
+    GeometricCoeffBound (expPath x) ‖x‖ := by
+  apply geometricCoeffBound_iff.mpr
   intro i
   have hp : ‖x ^ i‖ ≤ ‖x‖ ^ i := by
     cases i with
@@ -43,15 +43,15 @@ theorem coeffBound_expPath (h1 : ‖(1 : R)‖ ≤ 1) {x : R} (hx : IsNilpotent 
 
 /-- For a bounded set of generators the norm bound at order `i` grows
 at most as the `i`-th power of the length. -/
-theorem WordBound.coeffBound (h1 : ‖(1 : R)‖ ≤ 1) (hn : ∀ x ∈ A, IsNilpotent x)
-    {l : List A} {M : ℝ} (hl : WordBound l M) : CoeffBound (word l) (l.length * M) := by
+theorem WordBound.geometricCoeffBound (h1 : ‖(1 : R)‖ ≤ 1) (hn : ∀ x ∈ A, IsNilpotent x)
+    {l : List A} {M : ℝ} (hl : WordBound l M) : GeometricCoeffBound (word l) (l.length * M) := by
   induction l with
-  | nil => simpa using coeffBound_one_zero h1
+  | nil => simpa using geometricCoeffBound_one_zero h1
   | cons x l ih =>
     have he : ((x :: l).length : ℝ) * M = M + l.length * M := by
       rw [List.length_cons, Nat.cast_add, Nat.cast_one, add_mul, one_mul, add_comm]
     rw [he, word_cons]
     obtain ⟨hx, hl⟩ := wordBound_cons_iff.mp hl
-    exact ((coeffBound_expPath h1 (hn _ x.property)).mono hx).mul (ih hl)
+    exact ((geometricCoeffBound_expPath h1 (hn _ x.property)).mono hx).mul (ih hl)
 
 end TauCeti.ExpWord

@@ -29,6 +29,8 @@ derived categories; the following comparisons identify iterated restrictions wit
 * `Scheme.Hom.restrictIsoDerivedRestrict`: an isomorphism `P ≅ E|_Y` of a complex with a derived
   restriction restricts along `X ⟶ Y` to an isomorphism `P|_X ≅ E|_X`.
 * `Scheme.derivedRestrictId X`: derived restriction along the identity of `X` is the identity.
+* `Scheme.derivedRestrictIdObjQObjIsoStandard`: identity restriction into the standard derived
+  category gives the standard localization of the same complex.
 * `Scheme.Hom.derivedRestrictComp_associativity`: for three composable open immersions the two
   comparisons of the threefold restriction with the restriction along the composite agree;
   `TauCeti.AlgebraicGeometry.Coherent.derivedRestrictComp_homOfLE_associativity` is the case of
@@ -239,6 +241,23 @@ lemma derivedRestrictId_hom_app_Q_obj (K : CochainComplex X.Modules ℤ) :
           (Functor.mapHomologicalComplexIdIso _ _).hom.app K) := by
   simp [derivedRestrictId, NatTrans.mapDerivedCategory_app_Q_obj,
     Functor.mapDerivedCategoryIdIso_hom_app]
+
+/-- Restricting a localized complex along the identity into the standard derived category gives
+the localization of the same complex in that model. The source can use any derived category
+model. -/
+noncomputable def derivedRestrictIdObjQObjIsoStandard (K : CochainComplex X.Modules ℤ) :
+    (@Hom.derivedRestrict X X (HasDerivedCategory.standard X.Modules)
+      ‹HasDerivedCategory.{w} X.Modules› (𝟙 X) inferInstance).obj (Q.obj K) ≅
+      (@Q _ _ _ (HasDerivedCategory.standard X.Modules)).obj K := by
+  let h := ‹HasDerivedCategory.{w} X.Modules›
+  letI := HasDerivedCategory.standard X.Modules
+  -- The module categories agree, so explicitly retain the original source localization `h`
+  -- when the target localization is the standard model. The localization parameters are unnamed.
+  exact (@Functor.mapDerivedCategoryFactors X.Modules _ _ h X.Modules _ _
+    (HasDerivedCategory.standard X.Modules) (Modules.restrictFunctor (𝟙 X)) _ _ _).app K ≪≫
+    (@Q _ _ _ (HasDerivedCategory.standard X.Modules)).mapIso
+      ((NatIso.mapHomologicalComplex restrictFunctorId (.up ℤ) ≪≫
+      Functor.mapHomologicalComplexIdIso _ _).app K)
 
 /-- On a module sheaf `M` placed in degree `n`, `derivedRestrictId` is the identification of
 `M|_X` with `M` for the identity of `X`, placed in degree `n`. -/

@@ -76,7 +76,7 @@ private theorem exists_word_of_sum {ι : Type*} (b : Basis ι ℝ (leadingSpace 
     · rw [List.length_append, hm, length_rescaleLeading]
     · rw [word_append]
       exact hr.mul hq
-    · rw [word_append, coeff_word_mul_of_vanishesBelow hn hj hr, coeff_rescaleLeading hn hj hl,
+    · rw [word_append, coeff_word_mul_of_vanishesBelow hn hj hr, coeff_word_rescaleLeading hn hj hl,
         he, hmj, Finset.sum_insert hi]
 
 /-- A fixed number of generators suffices for every possible leading

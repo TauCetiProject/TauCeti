@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.Bases
 
@@ -14,11 +15,15 @@ public import Mathlib.Topology.Bases
 Two stochastic processes on a separable topological index space taking values in a Hausdorff space
 that are modifications of each other and have almost surely continuous sample paths are
 indistinguishable. Neither finiteness of the measure nor measurability of the processes is needed.
+Indistinguishable processes agree almost everywhere as functions of time and outcome, for any
+measure on the time axis.
 
 ## Main results
 
 * `TauCeti.indist_of_ae_continuous`: almost surely continuous modifications on a separable index
   space into a `T₂` space are indistinguishable.
+* `ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod`: indistinguishable processes agree
+  `(μ × P)`-almost everywhere.
 -/
 
 public section
@@ -41,3 +46,11 @@ theorem indist_of_ae_continuous {ι Ω E : Type*} [TopologicalSpace ι] [Separab
   exact fun t ↦ congr_fun (Continuous.ext_on hDd hXω hYω hDω) t
 
 end TauCeti
+
+/-- Indistinguishable processes agree almost everywhere as functions of time and outcome, for any
+measure on the time axis. -/
+theorem ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod {ι Ω E : Type*}
+    [MeasurableSpace ι] {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E}
+    (h : X ≡ᵐ[P] Y) (μ : Measure ι) :
+    Function.uncurry X =ᵐ[μ.prod P] Function.uncurry Y :=
+  (Measure.quasiMeasurePreserving_snd.ae h).mono fun p hp ↦ hp p.1

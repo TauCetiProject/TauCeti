@@ -43,6 +43,9 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
   (`TauCeti.FramedHermitianSpace.homScaling`, a point of `GL_{n′ × p}(𝔸)`) are the Kronecker
   products of the identity with the transposed coordinates of the adelic frames of `D`, except for
   the archimedean `k` block (the `lCoordᵀ` block), which is `diag(s′) ⊗ lCoord_∞ᵀ`.
+* `TauCeti.IsotropicSplitting.adelicFramesAt_homSource_one_homScaling_snd_map_mulVec`: read
+  through a ring map `π` to a commutative ring, these finite frames take `(z, w, y)` to the matrix
+  `z kCoord + y ιCoord + w lCoord` of the coordinates of the finite frames of `D`.
 * `TauCeti.IsotropicSplitting.isAdapted_homSource`: if `D` is base-adapted, the induced splitting
   is adapted at the point `1` to `t`.
 * `TauCeti.IsotropicSplitting.onHom_smul_homSource_kVec`,
@@ -232,6 +235,26 @@ theorem adelicFramesAt_homSource_one_homScaling :
     conjTranspose_kronecker, star_eq_conjTranspose, conjTranspose_conjTranspose,
     conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul, coe_units_inv, Matrix.mul_assoc,
     nonsing_inv_mul _ (isUnits_det_units _), hC_inf, hC_fin]
+
+/-- The finite frames of the induced splitting of `Hom(V, T)`, seen from `1`, scaled by
+`(x_T*)⁻¹ ⊗ 1` and read through a ring map `π` to a commutative ring, take `(z, w, y)` to the
+`n′ × n` matrix `z kCoord + y ιCoord + w lCoord` of the coordinates of the finite frames of `D`. -/
+theorem adelicFramesAt_homSource_one_homScaling_snd_map_mulVec {R : Type*} [CommRing R]
+    {π : 𝔸ᶠ[E] →+* R} (z w : n' × p → R) (y : n' × n₀ → R) :
+    ((D.homSource T).adelicFramesAt 1 (T.homScaling p)).2.map π *ᵥ Sum.elim (Sum.elim z w) y =
+      fun q ↦ (of (fun i c ↦ z (i, c)) * D.finiteSplitting.kCoord.map π +
+        of (fun i d ↦ y (i, d)) * D.finiteSplitting.ιCoord.map π +
+          of (fun i c ↦ w (i, c)) * D.finiteSplitting.lCoord.map π) q.1 q.2 := by
+  rw [adelicFramesAt_homSource_one_homScaling]
+  ext ⟨i, j⟩
+  simp only [mulVec, dotProduct, map_apply, Fintype.sum_sum_type, fromCols_apply_inl,
+    Sum.elim_inl, kroneckerMap_apply, Matrix.one_apply, transpose_apply, ite_mul, one_mul,
+    zero_mul, apply_ite π, map_zero, Fintype.sum_prod_type, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, fromCols_apply_inr,
+    Sum.elim_inr, Matrix.add_apply, Matrix.mul_apply, of_apply]
+  -- Both sides are now the same three sums, with the factors in the opposite order.
+  simp only [mul_comm (π _)]
+  abel
 
 /-- **The induced splitting of a base-adapted splitting is adapted**: if `D` is base-adapted, the
 point `1` is adapted to the scaling `t = (x_T*)⁻¹ ⊗ 1` for the induced splitting of `Hom(V, T)`

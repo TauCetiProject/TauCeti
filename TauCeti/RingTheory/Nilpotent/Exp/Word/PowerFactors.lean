@@ -134,9 +134,9 @@ theorem exists_powerProduct_of_mem_pow {B : Set U} {M : ℝ}
 
 /-- For a compact set of generators, each element of the word ball of radius
 `n` has a representative at time `n` with a coefficient bound independent of `n`. -/
-theorem exists_coeffBound_of_isCompact {B : Set U} (hB : IsCompact B) :
+theorem exists_geometricCoeffBound_of_isCompact {B : Set U} (hB : IsCompact B) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ n : ℕ, 0 < n → ∀ u ∈ B ^ n,
-      ∃ l : List c.lie, c.powerProduct n l = u ∧ CoeffBound (word l) M := by
+      ∃ l : List c.lie, c.powerProduct n l = u ∧ GeometricCoeffBound (word l) M := by
   obtain ⟨M, hM⟩ := hB.exists_bound_of_continuousOn c.continuous_log.continuousOn
   refine ⟨max M 0, le_max_right _ _, fun n hn u hu ↦ ?_⟩
   obtain ⟨l, hl, hb, he⟩ := c.exists_powerProduct_of_mem_pow
@@ -144,7 +144,7 @@ theorem exists_coeffBound_of_isCompact {B : Set U} (hB : IsCompact B) :
   refine ⟨l, he, ?_⟩
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   simpa only [hl, mul_inv_cancel_left₀ hn'] using
-    hb.coeffBound c.norm_one_le c.isNilpotent
+    hb.geometricCoeffBound c.norm_one_le c.isNilpotent
 
 include c in
 /-- The number of powers required is uniform over all compact sets.
@@ -156,7 +156,7 @@ theorem exists_power_factors [FiniteDimensional ℝ R] :
   obtain ⟨_, hd⟩ := c.exists_degree_bound
   obtain ⟨k, hk, hb⟩ := exists_bounded_length c.norm_one_le c.isNilpotent hd
   refine ⟨k, hk, fun B hB ↦ ?_⟩
-  obtain ⟨M, hM, h⟩ := c.exists_coeffBound_of_isCompact hB
+  obtain ⟨M, hM, h⟩ := c.exists_geometricCoeffBound_of_isCompact hB
   obtain ⟨D, _, hc⟩ := hb M hM
   refine ⟨c.exp '' Metric.closedBall 0 D,
     (isCompact_closedBall _ _).image c.continuous_exp, fun n hn g hg ↦ ?_⟩

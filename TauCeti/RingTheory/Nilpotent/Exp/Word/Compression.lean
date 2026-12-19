@@ -31,7 +31,7 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [Algebra ℚ R]
 
 private def BoundedLengthAt (A : Submodule ℝ R) (j : ℕ) : Prop :=
   ∃ k : ℕ, 0 < k ∧ ∀ M : ℝ, 0 ≤ M → ∃ B : ℝ, 0 ≤ B ∧
-    ∀ l : List A, VanishesBelow j (word l) → CoeffBound (word l) M →
+    ∀ l : List A, VanishesBelow j (word l) → GeometricCoeffBound (word l) M →
     ∃ b : List A, b.length = k ∧ WordBound b B ∧ word b = word l
 
 include hn hd in
@@ -67,9 +67,9 @@ private theorem boundedLengthAt_step {j : ℕ} (hj : 0 < j)
     rcases (Nat.lt_succ_iff.mp hij).eq_or_lt with rfl | hij'
     · rw [coeff_word_mul_of_vanishesBelow hn hj hl, he, add_neg_cancel]
     exact vanishesBelow_iff.mp (hl.mul hq) _ hi hij'
-  have hbound : CoeffBound (word (l ++ m)) (M + r * B) := by
+  have hbound : GeometricCoeffBound (word (l ++ m)) (M + r * B) := by
     rw [word_append, ← hm]
-    exact hL.mul (hm'.coeffBound h1 hn)
+    exact hL.mul (hm'.geometricCoeffBound h1 hn)
   obtain ⟨b, hb, hb', he'⟩ := hc _ hlow hbound
   refine ⟨b ++ reverseNeg m, ?_, hb'.append hm'.reverseNeg, ?_⟩
   · rw [List.length_append, hb, length_reverseNeg, hm]
@@ -80,7 +80,7 @@ include h1 hn hd in
 coefficient bounds give uniform bounds on the new generators. -/
 theorem exists_bounded_length :
     ∃ k : ℕ, 0 < k ∧ ∀ M : ℝ, 0 ≤ M → ∃ B : ℝ, 0 ≤ B ∧
-      ∀ l : List A, CoeffBound (word l) M →
+      ∀ l : List A, GeometricCoeffBound (word l) M →
       ∃ b : List A, b.length = k ∧ WordBound b B ∧ word b = word l := by
   have h : BoundedLengthAt A 1 :=
     Nat.decreasingInduction' (motive := BoundedLengthAt A)

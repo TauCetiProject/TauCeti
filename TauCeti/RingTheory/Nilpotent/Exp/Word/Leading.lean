@@ -37,7 +37,7 @@ theorem coeff_word_mul_of_vanishesBelow {l m : List A} (hj : 0 < j)
     (word l * word m).coeff j = (word l).coeff j + (word m).coeff j :=
   coeff_mul_of_vanishesBelow hj (coeff_zero_word hn _) (coeff_zero_word hn _) hl
 
-theorem coeff_reverseNeg {l : List A} (hj : 0 < j) (hl : VanishesBelow j (word l)) :
+theorem coeff_word_reverseNeg {l : List A} (hj : 0 < j) (hl : VanishesBelow j (word l)) :
     (word (reverseNeg l)).coeff j = -(word l).coeff j := by
   have he := coeff_word_mul_of_vanishesBelow hn (m := reverseNeg l) hj hl
   simp only [word_mul_reverseNeg hn, coeff_one, hj.ne', ite_false] at he
@@ -48,7 +48,7 @@ theorem _root_.Polynomial.VanishesBelow.reverseNeg {l : List A}
     VanishesBelow j (word (TauCeti.ExpWord.reverseNeg l)) := by
   apply vanishesBelow_iff.mpr
   intro i hi hij
-  rw [coeff_reverseNeg hn hi (hl.mono hij.le), vanishesBelow_iff.mp hl i hi hij, neg_zero]
+  rw [coeff_word_reverseNeg hn hi (hl.mono hij.le), vanishesBelow_iff.mp hl i hi hij, neg_zero]
 
 omit hn [Algebra ℚ R] in
 /-- A scalar multiple of an order-`j` term uses both the word and its
@@ -73,7 +73,7 @@ theorem _root_.Polynomial.VanishesBelow.rescaleLeading {l : List A}
   rw [rescaleLeading_def, word_append, ← rescale_word hn, ← rescale_word hn]
   exact (hl.rescale _).mul ((hl.reverseNeg hn).rescale _)
 
-theorem coeff_rescaleLeading {l : List A} (hj : 0 < j)
+theorem coeff_word_rescaleLeading {l : List A} (hj : 0 < j)
     (hl : VanishesBelow j (word l)) (c : ℝ) :
     (word (rescaleLeading j c l)).coeff j = c • (word l).coeff j := by
   rw [rescaleLeading_def, word_append]
@@ -83,8 +83,8 @@ theorem coeff_rescaleLeading {l : List A} (hj : 0 < j)
   rw [coeff_word_mul_of_vanishesBelow hn hj h, ← rescale_word hn, ← rescale_word hn]
   have hpow (a : ℝ) : ((max a 0) ^ (j : ℝ)⁻¹) ^ j = max a 0 :=
     Real.rpow_inv_natCast_pow (le_max_right _ _) hj.ne'
-  simp only [coeff_rescale, coeff_reverseNeg hn hj hl, hpow, smul_neg, ← sub_eq_add_neg, ← sub_smul,
-    max_zero_sub_max_neg_zero_eq_self]
+  simp only [coeff_rescale, coeff_word_reverseNeg hn hj hl, hpow, smul_neg, ← sub_eq_add_neg,
+    ← sub_smul, max_zero_sub_max_neg_zero_eq_self]
 
 /-- All possible leading coefficients of order `j`. -/
 def leadingSpace (hn : ∀ x ∈ A, IsNilpotent x) (hj : 0 < j) :
@@ -99,7 +99,7 @@ def leadingSpace (hn : ∀ x ∈ A, IsNilpotent x) (hj : 0 < j) :
     · rw [word_append, coeff_word_mul_of_vanishesBelow hn hj hl]
   smul_mem' := by
     rintro c _ ⟨l, hl, rfl⟩
-    exact ⟨rescaleLeading j c l, hl.rescaleLeading hn c, coeff_rescaleLeading hn hj hl c⟩
+    exact ⟨rescaleLeading j c l, hl.rescaleLeading hn c, coeff_word_rescaleLeading hn hj hl c⟩
 
 @[simp] theorem mem_leadingSpace {x : R} {hj : 0 < j} :
     x ∈ leadingSpace hn hj ↔ ∃ l : List A, VanishesBelow j (word l) ∧ (word l).coeff j = x :=
