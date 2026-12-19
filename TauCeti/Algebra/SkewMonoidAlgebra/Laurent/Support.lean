@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
+public import TauCeti.RingTheory.GradedAlgebra.Degree.Width
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 
@@ -43,6 +44,72 @@ public noncomputable section
 open Multiplicative
 
 namespace SkewMonoidAlgebra
+section Grading
+
+open DirectSum
+
+variable (R : Type*) [AddCommMonoid R]
+
+/-- The additive submonoid of Laurent operators concentrated in exponent `i`. -/
+def laurentGrade (i : ℤ) : AddSubmonoid (SkewMonoidAlgebra R (Multiplicative ℤ)) where
+  carrier := Set.range (single (ofAdd i))
+  zero_mem' := ⟨0, single_zero _⟩
+  add_mem' := by
+    rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
+    exact ⟨a + b, single_add _ _ _⟩
+
+theorem mem_laurentGrade_iff {i : ℤ} {P : SkewMonoidAlgebra R (Multiplicative ℤ)} :
+    P ∈ laurentGrade R i ↔ ∃ c, single (ofAdd i) c = P := Iff.rfl
+
+/-- The degree-i monomial with a given coefficient. -/
+def laurentSingle (i : ℤ) : R →+ laurentGrade R i where
+  toFun c := ⟨single (ofAdd i) c, ⟨c, rfl⟩⟩
+  map_zero' := Subtype.ext (single_zero _)
+  map_add' a b := Subtype.ext (single_add _ a b)
+
+/-- Splitting a Laurent operator into its monomials gives a direct sum decomposition. -/
+instance : Decomposition (laurentGrade R) := by
+  let f (g : Multiplicative ℤ) :=
+    (DirectSum.of (fun i ↦ ↥(laurentGrade R i)) g.toAdd).comp (laurentSingle R g.toAdd)
+  let d := (Finsupp.liftAddHom f).comp
+    (coeffAddEquiv (k := R) (G := Multiplicative ℤ)).toAddMonoidHom
+  have hd (g : Multiplicative ℤ) (c : R) : d (single g c) = f g c :=
+    Finsupp.liftAddHom_apply_single f g c
+  refine Decomposition.ofAddHom _ d (SkewMonoidAlgebra.addHom_ext ?_) (DirectSum.addHom_ext ?_)
+  · intro g c
+    rw [AddMonoidHom.comp_apply, hd, AddMonoidHom.id_apply]
+    exact DirectSum.coeAddMonoidHom_of (laurentGrade R) g.toAdd (laurentSingle R g.toAdd c)
+  · rintro i ⟨P, hP⟩
+    obtain ⟨c, rfl⟩ := (mem_laurentGrade_iff R).mp hP
+    rw [AddMonoidHom.comp_apply, coeAddMonoidHom_of, AddMonoidHom.id_apply]
+    exact hd (ofAdd i) c
+
+theorem coe_decompose_laurentGrade (P : SkewMonoidAlgebra R (Multiplicative ℤ)) (i : ℤ) :
+    (decompose (laurentGrade R) P i : SkewMonoidAlgebra R (Multiplicative ℤ)) =
+      single (ofAdd i) (P.coeff (ofAdd i)) := by
+  induction P using induction_on with
+  | zero => simp
+  | add P Q hp hq => simp [hp, hq, single_add]
+  | single g c =>
+    have hg : single g c ∈ laurentGrade R g.toAdd := ⟨c, rfl⟩
+    by_cases h : g.toAdd = i
+    · subst i
+      rw [decompose_of_mem_same _ hg]
+      simp
+    · rw [decompose_of_mem_ne _ hg h]
+      have hne : g ≠ ofAdd i := fun e ↦ h (congrArg toAdd e)
+      simp [Ne.symm hne]
+
+instance {S : Type*} [Semiring S] [MulSemiringAction (Multiplicative ℤ) S] :
+    GradedRing (laurentGrade S) where
+  one_mem := (mem_laurentGrade_iff S).mpr ⟨1, single_one_one⟩
+  mul_mem i j x y hx hy := by
+    obtain ⟨a, rfl⟩ := (mem_laurentGrade_iff S).mp hx
+    obtain ⟨b, rfl⟩ := (mem_laurentGrade_iff S).mp hy
+    exact (mem_laurentGrade_iff S).mpr ⟨_, single_mul_single.symm⟩
+
+end Grading
+
 
 section MonomialProducts
 
