@@ -63,7 +63,7 @@ not treated in this file.
   a torus is charting if it is Zariski-locally everything; hence `h_R` is charting in itself for an
   algebra `R` étale over a torus, for instance the torus
   (`TauCeti.FunctorOfPoints.isChartingSubfunctor_top_yoneda_obj_away_prod_X`).
-* `TauCeti.FunctorOfPoints.EtaleChart.ofIso`: a chart carried along an isomorphism of presheaves;
+* `TauCeti.FunctorOfPoints.EtaleChart.map`: a chart pushed forward along an open immersion;
   and `TauCeti.FunctorOfPoints.EtaleChart.isChartingSubfunctor_top`: a presheaf with a chart étale
   over a torus whose locus is everything is charting in itself.
 
@@ -352,48 +352,52 @@ theorem EtaleChart.isChartingSubfunctor_top {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ 
       (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (Set.mem_univ _))
   rwa [h] at this
 
-/-- An étale chart carried along an isomorphism of presheaves `F ≅ G`: the same algebra and
-coordinates, with the point moved along the isomorphism. -/
-@[expose] noncomputable def EtaleChart.ofIso {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
-    (c : EtaleChart F d) (e : F ≅ G) : EtaleChart G d where
+/-- An étale chart pushed forward along an open immersion `p : F ⟶ G`: the same algebra and
+coordinates, with the point moved along `p`. -/
+@[expose] noncomputable def EtaleChart.map {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) : EtaleChart G d where
   R := c.R
   coord := c.coord
   etale_aeval := c.etale_aeval
-  pt := e.hom.app _ c.pt
+  pt := p.app _ c.pt
   isOpenImmersion := by
     rw [← yonedaEquiv_symm_naturality_right]
-    exact c.isOpenImmersion.comp (.of_isIso _)
+    exact c.isOpenImmersion.comp hp
 
-/-- Carrying a chart along an isomorphism keeps its algebra. -/
+/-- Pushing a chart forward keeps its algebra. -/
 @[simp]
-lemma EtaleChart.ofIso_R {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
-    (c : EtaleChart F d) (e : F ≅ G) : (c.ofIso e).R = c.R :=
+lemma EtaleChart.map_R {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) : (c.map p hp).R = c.R :=
   rfl
 
-/-- Carrying a chart along an isomorphism keeps its coordinates. -/
+/-- Pushing a chart forward keeps its coordinates. -/
 @[simp]
-lemma EtaleChart.ofIso_coord {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
-    (c : EtaleChart F d) (e : F ≅ G) : (c.ofIso e).coord = c.coord :=
+lemma EtaleChart.map_coord {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) : (c.map p hp).coord = c.coord :=
   rfl
 
-/-- Carrying a chart along an isomorphism moves its point along the isomorphism. -/
+/-- Pushing a chart forward moves its point along the open immersion. -/
 @[simp]
-lemma EtaleChart.ofIso_pt {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
-    (c : EtaleChart F d) (e : F ≅ G) : (c.ofIso e).pt = e.hom.app _ c.pt :=
+lemma EtaleChart.map_pt {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) :
+    (c.map p hp).pt = p.app _ c.pt :=
   rfl
 
-/-- The locus of a chart carried along an isomorphism is the image of its locus. -/
-lemma EtaleChart.locus_ofIso {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
-    (c : EtaleChart F d) (e : F ≅ G) : (c.ofIso e).locus = c.locus.image e.hom := by
+/-- The locus of a chart pushed forward along `p` is the image of its locus under `p`. -/
+@[simp]
+lemma EtaleChart.locus_map {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) :
+    (c.map p hp).locus = c.locus.image p := by
   rw [locus_eq_range, locus_eq_range, ← Subfunctor.range_comp,
     yonedaEquiv_symm_naturality_right]
   rfl
 
-/-- A chart whose locus is everything still covers everything when carried along an
-isomorphism. -/
-lemma EtaleChart.locus_ofIso_eq_top {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
-    (c : EtaleChart F d) (e : F ≅ G) (h : c.locus = ⊤) : (c.ofIso e).locus = ⊤ := by
-  rw [c.locus_ofIso, h, Subfunctor.image_top, Subfunctor.range_eq_top]
+/-- A chart whose locus is everything still covers everything when pushed forward along a
+surjective open immersion, for instance an isomorphism. -/
+lemma EtaleChart.locus_map_eq_top {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) [Epi p] (h : c.locus = ⊤) :
+    (c.map p hp).locus = ⊤ := by
+  simp [h, Subfunctor.image_top, Subfunctor.range_eq_top]
 
 /-! ### Charts of affine schemes -/
 

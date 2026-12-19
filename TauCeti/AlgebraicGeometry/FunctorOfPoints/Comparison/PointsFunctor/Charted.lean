@@ -162,8 +162,8 @@ theorem isCharted_algSpec {R : Type u} [CommRing R] (A : _root_.CommAlgCat.{u} R
     (hu : ∀ i, IsUnit (x i)) : IsCharted ((algSpec (CommRingCat.of R)).obj (op A)) R := by
   let e := (CommAlgCat.algPointsFunctorSelfIso R).app ((algSpec (CommRingCat.of R)).obj (op A)) ≪≫
     (CommAlgCat.pointsFunctorAlgSpecIso R).app (op A)
-  exact ⟨⊤, ((EtaleChart.ofEtale A x hx).ofIso e.symm).isChartingSubfunctor_top hu
-    (EtaleChart.locus_ofIso_eq_top _ _ (EtaleChart.locus_ofEtale A x hx))⟩
+  exact ⟨⊤, ((EtaleChart.ofEtale A x hx).map e.inv (.of_isIso _)).isChartingSubfunctor_top hu
+    (EtaleChart.locus_map_eq_top _ _ _ (EtaleChart.locus_ofEtale A x hx))⟩
 
 /-- The torus `Spec R[X₁, …, X_d][1/(X₁ ⋯ X_d)]` of dimension `d` over `R` is charted over `R`. -/
 theorem isCharted_algSpec_away_prod_X (R : Type u) [CommRing R] (d : ℕ) :
