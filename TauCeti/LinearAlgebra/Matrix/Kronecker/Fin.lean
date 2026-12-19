@@ -70,12 +70,13 @@ theorem reindex_finProdFinEquiv_kroneckerMap_singleton_left {α β γ : Type*}
     Equiv.symm_apply_apply, kroneckerMap_apply, map_apply]
 
 /-- A singleton identity on the left leaves the matrix unchanged. -/
-theorem reindex_finProdFinEquiv_one_kronecker {α : Type*} [MulZeroOneClass α]
+theorem reindex_finProdFinEquiv_one_kronecker {α : Type*} [Mul α] [One α] [Zero α]
+    [Std.LawfulLeftIdentity (· * · : α → α → α) 1]
     {n n' : ℕ} (B : Matrix (Fin n) (Fin n') α) :
     reindex (finCongr (Nat.one_mul n)) (finCongr (Nat.one_mul n'))
       (reindex finProdFinEquiv finProdFinEquiv ((1 : Matrix (Fin 1) (Fin 1) α) ⊗ₖ B)) = B := by
   rw [reindex_finProdFinEquiv_kroneckerMap_singleton_left, one_apply_eq]
-  exact Matrix.ext fun i j ↦ one_mul (B i j)
+  exact Matrix.ext fun i j ↦ Std.LawfulLeftIdentity.left_id (B i j)
 
 /-- A singleton right factor acts entrywise by fixing its argument in `f`. -/
 theorem reindex_finProdFinEquiv_kroneckerMap_singleton_right {α β γ : Type*}
@@ -88,12 +89,13 @@ theorem reindex_finProdFinEquiv_kroneckerMap_singleton_right {α β γ : Type*}
     Equiv.symm_apply_apply, kroneckerMap_apply, map_apply]
 
 /-- A singleton identity on the right leaves the matrix unchanged. -/
-theorem reindex_finProdFinEquiv_kronecker_one {α : Type*} [MulZeroOneClass α]
+theorem reindex_finProdFinEquiv_kronecker_one {α : Type*} [Mul α] [One α] [Zero α]
+    [Std.LawfulRightIdentity (· * · : α → α → α) 1]
     {n n' : ℕ} (A : Matrix (Fin n) (Fin n') α) :
     reindex (finCongr (Nat.mul_one n)) (finCongr (Nat.mul_one n'))
       (reindex finProdFinEquiv finProdFinEquiv (A ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) α))) = A := by
   rw [reindex_finProdFinEquiv_kroneckerMap_singleton_right, one_apply_eq]
-  exact Matrix.ext fun i j ↦ mul_one (A i j)
+  exact Matrix.ext fun i j ↦ Std.LawfulRightIdentity.right_id (A i j)
 
 /-- Swapping index pairs reverses the arguments of the entry map. -/
 theorem reindex_finProdFinEquiv_kroneckerMap_swap {α β γ : Type*} {m n m' n' : ℕ}
