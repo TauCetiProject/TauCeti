@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.Combination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Convex.Combination
 
 /-!
 # Correlated equilibria of no-regret play
@@ -100,13 +101,12 @@ theorem empiricalDistribution_mem_simplex [∀ i, Finite (A i)] {σ : ℕ → �
     (hσ : ∀ t < T, ∀ i, σ t i ∈ simplex (A i)) (hT : T ≠ 0) :
     empiricalDistribution σ T ∈ simplex (∀ i, A i) := by
   have h : empiricalDistribution σ T =
-      ∑ t ∈ range T, (1 / (T : ℝ)) • fun a : ∀ i, A i ↦ ∏ j, σ t j (a j) := by
+      (T : ℝ)⁻¹ • ∑ t ∈ range T, fun a : ∀ i, A i ↦ ∏ j, σ t j (a j) := by
     funext a
-    simp only [empiricalDistribution_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum]
+    simp only [empiricalDistribution_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+      one_div]
   rw [h]
-  refine (convex_simplex _).sum_mem (fun _ _ ↦ by positivity) ?_
-    fun t ht ↦ prod_mem_simplex (hσ t (mem_range.1 ht))
-  rw [sum_const, card_range, nsmul_eq_mul, mul_one_div_cancel (Nat.cast_ne_zero.2 hT)]
+  exact (convex_simplex _).inv_smul_sum_range_mem hT fun t ht ↦ prod_mem_simplex (hσ t ht)
 
 end Empirical
 

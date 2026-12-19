@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.LocalCoefficient
 public import TauCeti.CategoryTheory.Groupoid.SingleObj
 public import TauCeti.CategoryTheory.Groupoid.ConnectedFunctor
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -120,6 +121,18 @@ the chosen paths `pathFromBase x y` and `pathFromBase x z`. -/
 theorem ofRepresentation_obj (ρ : Representation R (FundamentalGroup X x) V)
     (y : FundamentalGroupoid X) : (ofRepresentation x ρ).obj y = ModuleCat.of R V :=
   (rfl)
+
+/-- Every fiber of the local system of a representation on a projective module is that module, so
+it is projective. -/
+-- Stated for `TopCat.of Y` rather than for a bundled space: instance search for the binder
+-- `∀ y, Projective (L.obj y)` of twisted cohomology does not unify a point of `↑?X` with a point of
+-- a space `Y` bundled as `TopCat.of Y`, while this form also applies to a bundled space `X`, which
+-- is `TopCat.of X` up to eta.
+instance projective_ofRepresentation_obj [Module.Projective R V] {Y : Type v}
+    [TopologicalSpace Y] [PathConnectedSpace Y] (y : Y)
+    (ρ : Representation R (FundamentalGroup Y y) V) (z : FundamentalGroupoid (TopCat.of Y)) :
+    Projective ((ofRepresentation (X := TopCat.of Y) y ρ).obj z) :=
+  inferInstanceAs (Projective (ModuleCat.of R V))
 
 /-- A path class acts on the fibers, all equal to `V`, by `ρ` of the loop at the basepoint
 closed up by the chosen paths. -/
