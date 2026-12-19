@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
@@ -214,11 +215,6 @@ theorem hasDerivAt_foldReferenceGerm_amplitude :
 
 /-! ### The residual of the fold reference germ -/
 
-/-- Shifting the variable does not change the order of `s⁻ᵏ` at `+∞`. -/
-private lemma isTheta_inv_sub_pow (s₁ : ℝ) (k : ℕ) :
-    (fun s : ℝ ↦ ((s - s₁) ^ k)⁻¹) =Θ[atTop] fun s ↦ (s ^ k)⁻¹ :=
-  ((IsEquivalent.refl.sub_isLittleO (isLittleO_const_id_atTop s₁)).pow k).inv.isTheta
-
 section GermResidual
 
 variable {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {n : E → F} {Q : E →L[ℝ] E →L[ℝ] F} {κ : ℝ}
@@ -304,15 +300,11 @@ theorem isBigO_residual_foldReferenceGerm_iff (hAe : A e = 0) (hAh : A h + Q e e
       rw [norm_smul, norm_div, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs]
       generalize a * (κ * a - 1) = c at hc₀ ⊢
       field_simp
-    have hsmall : (fun s : ℝ ↦ (s ^ 3)⁻¹) =o[atTop] fun s ↦ (s ^ 2)⁻¹ := by
-      refine (((isLittleO_one_iff ℝ).2 tendsto_inv_atTop_zero).mul_isBigO
-        (isBigO_refl (fun s : ℝ ↦ (s ^ 2)⁻¹) atTop)).congr' ?_ ?_
-      · filter_upwards [eventually_ne_atTop 0] with s hs
-        field_simp
-      · exact Eventually.of_forall fun s ↦ one_mul _
+    have hsmall : (fun s : ℝ ↦ (s ^ 3)⁻¹) =o[atTop] fun s ↦ (s ^ 2)⁻¹ :=
+      isAsymptoticScale_inv_pow_atTop.isLittleO 2
     -- `s⁻²` is of the order of `(s - s₁)⁻²`, so it would be `O(s⁻³)` as well.
     have hsq : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ (s ^ 3)⁻¹ :=
-      (isTheta_inv_sub_pow s₁ 2).2.trans hscalar
+      (isTheta_inv_sub_pow_atTop s₁ 2).2.trans hscalar
     exact isLittleO_irrefl (Eventually.frequently ((eventually_ne_atTop 0).mono
       fun s hs ↦ inv_ne_zero (pow_ne_zero 2 hs))) (l := atTop) (hsq.trans_isLittleO hsmall)
   · have : a * (κ * a - 1) = 0 := by
@@ -411,7 +403,7 @@ theorem not_memLp_sqrt_tailWeight_smul_deriv_foldReferenceGerm_amplitude {γ : �
         fun _ ↦ (sub_eq_add_neg _ _).symm)
     simpa using tendsto_const_nhds.add (this.smul_const h)
   have h₁ : (fun s : ℝ ↦ s⁻¹) =O[atTop] fun s ↦ (s - s₁)⁻¹ := by
-    simpa using (isTheta_inv_sub_pow s₁ 1).2
+    simpa using (isTheta_inv_sub_pow_atTop s₁ 1).2
   refine h₁.trans ((hw.isTheta_smul he).2.congr_right fun s ↦ ?_)
   rw [smul_add, smul_smul]
   congr 2
