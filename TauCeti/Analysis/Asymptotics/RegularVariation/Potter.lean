@@ -33,7 +33,7 @@ theorem exists_abs_sub_le_of_tendsto_add_sub {f : ℝ → ℝ} (hf : Measurable 
     (hlim : ∀ u, Tendsto (fun y ↦ f (y + u) - f y) atTop (𝓝 0))
     {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
     ∃ T : ℝ, ∀ x y : ℝ, T ≤ x → T ≤ y → |f y - f x| ≤ δ + ε * |y - x| := by
-  have hu := tendstoUniformlyOn_add_sub_of_tendsto hf hlim 0 1
+  have hu := tendstoUniformlyOn_add_sub_of_tendsto hf.aemeasurable hlim 0 1
   obtain ⟨T, hT⟩ := eventually_atTop.1
     (Metric.tendstoUniformlyOn_iff.mp hu _ (lt_min hε hδ))
   have step (x u : ℝ) (hx : T ≤ x) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
