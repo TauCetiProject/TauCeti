@@ -117,9 +117,7 @@ theorem cartierTransitionUnit_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray → �
         (cartierTransitionUnit R hm hk) := by
   ext1
   apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
-  have hmul := AddMonoidAlgebra.mapDomain_mul (dualSemigroup Φ.lattice δ.val).subtype (R := R)
-  simp only [AddSubmonoid.coe_subtype] at hmul
-  simp [hmul, AlgHom.toMonoidHom']
+  simp [AlgHom.toMonoidHom']
 
 /-- On an overlap cone `δ ≤ σ ⊓ τ`, passing between restricted Cartier frames multiplies by the
 transition unit `χ^{m - n}`. -/
