@@ -49,6 +49,10 @@ diffeomorphisms of glued smooth manifolds.
 * `TauCeti.BoundaryPushout.t2Space_iff`, `TauCeti.BoundaryPushout.compactSpace_iff` and
   `TauCeti.BoundaryPushout.secondCountableTopology_iff`: the pushout is Hausdorff, compact or
   second countable exactly when both pieces are; the corresponding instances are registered.
+* `TauCeti.BoundaryPushout.range_inl_union_range_inr`, `TauCeti.BoundaryPushout.inl_eq_inr_iff`:
+  the two pieces cover the pushout, and a point of one equals a point of the other exactly when
+  they are identified along the seam.
+* The `IsEmpty` instance: gluing empty pieces gives an empty space.
 * The `ConnectedSpace` instance: gluing connected pieces along nonempty boundaries gives a
   connected space.
 -/
@@ -216,6 +220,33 @@ theorem secondCountableTopology_iff :
       SecondCountableTopology M ∧ SecondCountableTopology N :=
   ⟨fun _ ↦ ⟨(isClosedEmbedding_inl e).isEmbedding.secondCountableTopology,
     (isClosedEmbedding_inr e).isEmbedding.secondCountableTopology⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
+
+/-- The two pieces cover the boundary pushout. -/
+theorem range_inl_union_range_inr :
+    range (pushout.inl (seamInl M) (seamInr e)) ∪ range (pushout.inr (seamInl M) (seamInr e)) =
+      univ :=
+  TauCeti.TopCat.range_union_range_of_isPushout (IsPushout.of_hasPushout (seamInl M) (seamInr e))
+
+/-- A point of the first piece equals a point of the second piece exactly when the first point
+lies on the boundary of `M` and the seam map `e` sends it to the second point. -/
+theorem inl_eq_inr_iff {x : M} {y : N} :
+    pushout.inl (seamInl M) (seamInr e) x = pushout.inr (seamInl M) (seamInr e) y ↔
+      ∃ h : x ∈ (𝓡∂ (n + 1)).boundary M, (e ⟨x, h⟩ : N) = y := by
+  rw [TauCeti.TopCat.inl_eq_inr_iff_of_isPushout (IsPushout.of_hasPushout (seamInl M) (seamInr e))
+    isClosedEmbedding_seamInl.injective]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    rw [seamInl_apply] at hz
+    subst hz
+    exact ⟨z.property, (seamInr_apply e z).symm⟩
+  · rintro ⟨h, rfl⟩
+    exact ⟨⟨x, h⟩, seamInl_apply _, seamInr_apply e _⟩
+
+/-- Gluing two empty manifolds gives an empty space. -/
+instance [IsEmpty M] [IsEmpty N] : IsEmpty (BoundaryPushout e) := by
+  refine ⟨fun z ↦ ?_⟩
+  obtain ⟨x, -⟩ | ⟨x, -⟩ := (range_inl_union_range_inr e).symm ▸ mem_univ z
+  exacts [IsEmpty.false x, IsEmpty.false x]
 
 /-- Gluing two connected manifolds along nonempty boundaries gives a connected space. -/
 instance [Nonempty ((𝓡∂ (n + 1)).boundary M)] [PreconnectedSpace M] [PreconnectedSpace N] :

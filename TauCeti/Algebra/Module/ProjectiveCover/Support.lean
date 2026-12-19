@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Module.ProjectiveCover.CompositionFactor
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
+public import TauCeti.CategoryTheory.Injective.Envelope
+import Mathlib.Algebra.Category.ModuleCat.Images
+import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 
 /-!
 # Support on a set of simple labels
@@ -97,6 +100,16 @@ theorem supportedOn_simple_iff (s : Set I) (i : I) : D.supportedOn s (D.L i) ↔
   by_contra hf
   have hji := D.distinct j i ((D.nonempty_iso_simple_iff_exists_ne_zero j _).2 ⟨f, hf⟩)
   exact hj (hji.symm ▸ hi)
+
+/-- If the image of a nonzero morphism is supported on `s`, then `s` contains the label
+of any essential simple socle of its target. -/
+theorem mem_of_supportedOn_range {M X : ModuleCat.{v} R} {i : I} {s : Set I}
+    {ι : D.L i ⟶ M} (hι : IsEssentialMono ι) {f : X ⟶ M} (hf : f ≠ 0)
+    (h : D.supportedOn s (ModuleCat.of R (LinearMap.range f.hom))) : i ∈ s := by
+  obtain ⟨p, -, hp⟩ := hι.exists_comp_eq_of_mono _ (Limits.image_ne_zero_of_ne_zero hf)
+  have := hp.mono
+  exact (D.supportedOn_simple_iff s i).1
+    ((D.supportedOn s).prop_of_mono (p ≫ (ModuleCat.imageIsoRange f).hom) h)
 
 /-- The ordering of the support subcategories recovers inclusion of sets of labels. -/
 @[simp]
