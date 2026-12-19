@@ -166,25 +166,17 @@ theorem projection_mem_graph_gradedTensorSum (C : ℝ) {u v : Completion (E ⊗[
         (b.tensorProduct c).projection {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ C} v) ∈
       (b.gradedTensorSum c lam mu Γ).graph := by
   set Pr := (b.tensorProduct c).projection {p | lam p.1 ^ 2 + mu p.2 ^ 2 ≤ C}
-  -- `Pr` is diagonal in the product basis, so it preserves the graphs of `S ⊗ 1` and `1 ⊗ T`.
-  have hPr (e : ι × κ → 𝕜) {x y : Completion (E ⊗[𝕜] F)}
-      (hxy : (x, y) ∈ ((b.tensorProduct c).diagonalPMap e).graph) :
-      (Pr x, Pr y) ∈ ((b.tensorProduct c).diagonalPMap e).graph := by
-    refine (b.tensorProduct c).map_mem_graph_diagonalPMap Pr (fun q p h ↦ ?_) hxy
-    simp only [Pr, projection_apply_self, Set.indicator_apply] at h
-    split_ifs at h
-    · obtain rfl : q = p :=
-        by_contra fun hqp ↦ h ((b.tensorProduct c).orthonormal.inner_eq_zero hqp)
-      rfl
-    · simp at h
   have hu : u ∈ (b.gradedTensorSum c lam mu Γ).domain := mem_domain_of_mem_graph huv
   rw [(image_iff hu).2 huv, gradedTensorSum_apply, _root_.map_add,
     ← ContinuousLinearMap.comp_apply Pr (Γ.rTensorCompletion F),
     projection_comp_rTensorCompletion (fun i k h ↦ by rw [hΓb i k h, neg_sq]),
     ContinuousLinearMap.comp_apply]
+  -- `Pr` is diagonal in the product basis, so it preserves the graphs of `S ⊗ 1` and `1 ⊗ T`.
   exact b.mem_graph_gradedTensorSum c lam mu Γ
-    (hPr _ (mem_graph _ ⟨u, mem_diagonalPMap_fst_domain_of_mem_gradedTensorSum_domain hu⟩))
-    (hPr _ (mem_graph _ ⟨u, mem_diagonalPMap_snd_domain_of_mem_gradedTensorSum_domain hu⟩))
+    ((b.tensorProduct c).projection_mem_graph_diagonalPMap _
+      (mem_graph _ ⟨u, mem_diagonalPMap_fst_domain_of_mem_gradedTensorSum_domain hu⟩))
+    ((b.tensorProduct c).projection_mem_graph_diagonalPMap _
+      (mem_graph _ ⟨u, mem_diagonalPMap_snd_domain_of_mem_gradedTensorSum_domain hu⟩))
 
 include hΓ hΓ2 hΓb
 
