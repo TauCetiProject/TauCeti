@@ -845,7 +845,7 @@ theorem flagF_eq_card_descSubset (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     flagF P T = Nat.card {cc : Fin (grade ℕ (⊤ : P) + 1) → P // IsMaxChainFun cc ∧
       (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} := by
-  rw [flagF]
+  rw [flagF_eq_natCard]
   refine Nat.card_congr ?_
   refine
     { toFun := fun C => ⟨refineChain hlab C.property.1 hT C.property.2,
@@ -873,7 +873,7 @@ theorem card_descSubset_eq_sum [Finite P] (lab : P → P → ℤ) {T : Finset �
   rw [card_eq_sum_card_fiberwise (f := fun cc => (descentSet (chainLabels lab cc)).image (· + 1))
     (t := T.powerset) ?_]
   · refine sum_congr rfl fun U hU => ?_
-    rw [numChainsWithDescents, Nat.card_eq_fintype_card, Fintype.card_subtype]
+    rw [numChainsWithDescents_eq_natCard, Nat.card_eq_fintype_card, Fintype.card_subtype]
     congr 1
     ext cc
     simp only [mem_filter, mem_univ, true_and, mem_powerset] at hU ⊢
@@ -914,7 +914,7 @@ theorem flagH_eq_numChainsWithDescents {lab : P → P → ℤ} (hlab : IsRLabeli
   have hg : ∀ T ⊆ S, g T = flagF P T := fun T hT => by
     rw [flagF_eq_sum_numChainsWithDescents hlab (hT.trans hS)]
     simpa [g, f, Finset.Iic_eq_powerset] using
-      Finset.sum_congr rfl fun U hU => if_pos ((mem_powerset.1 hU).trans hT)
+      Finset.sum_congr rfl fun U hU => ite_eq_left ((mem_powerset.1 hU).trans hT)
   have hinv := ((IncidenceAlgebra.sum_Iic_eq_iff f g).1 (fun _ => rfl) S).symm
   rw [Finset.Iic_eq_powerset] at hinv
   rw [flagH_def]
@@ -924,7 +924,7 @@ theorem flagH_eq_numChainsWithDescents {lab : P → P → ℤ} (hlab : IsRLabeli
         refine Finset.sum_congr rfl fun T hT => ?_
         rw [Finset.mu_eq_neg_one_pow_card_sdiff (mem_powerset.1 hT), hg T (mem_powerset.1 hT)]
     _ = f S := hinv
-    _ = numChainsWithDescents P lab S := if_pos Subset.rfl
+    _ = numChainsWithDescents P lab S := ite_eq_left Subset.rfl
 
 end RLabelingTheorem
 
