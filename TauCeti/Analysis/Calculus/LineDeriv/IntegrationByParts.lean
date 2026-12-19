@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
@@ -162,6 +164,85 @@ theorem integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport {V' : Ty
     (integrable_bilinear_of_forall_notMem_tsupport_eq_zero B hsupp hF.continuous hg.continuous
       hg0)
     (fun x _ ↦ hF.differentiable one_ne_zero x) fun x _ ↦ hg.differentiable one_ne_zero x
+
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- A squared cutoff times a field is supported on the cutoff. Its derivative in any
+direction is given by the product rule, including off the open set containing the support. -/
+private theorem cutoff_sq_test {s : Set E} (hs : IsOpen s) {f φ : E → ℝ}
+    (hf : ContDiffOn ℝ 1 f s) (hφ : ContDiff ℝ 1 φ) (hφs : tsupport φ ⊆ s) :
+    tsupport (fun x ↦ φ x ^ 2 * f x) ⊆ tsupport φ ∧
+    ContDiff ℝ 1 (fun x ↦ φ x ^ 2 * f x) ∧
+    ∀ x v, fderiv ℝ (fun y ↦ φ y ^ 2 * f y) x v =
+      φ x ^ 2 * fderiv ℝ f x v + 2 * φ x * fderiv ℝ φ x v * f x := by
+  let test : E → ℝ := fun x ↦ φ x ^ 2 * f x
+  have hsquare : tsupport (fun x ↦ φ x ^ 2) ⊆ tsupport φ :=
+    tsupport_comp_subset (g := fun r : ℝ ↦ r ^ 2) (by simp) φ
+  have htest_s : tsupport test ⊆ tsupport φ := tsupport_mul_subset_left.trans hsquare
+  refine ⟨htest_s, ?_, fun x v ↦ ?_⟩
+  · simpa only [smul_eq_mul] using
+      hf.contDiff_smul_of_tsupport_subset hs (hφ.pow 2).contDiffOn (hsquare.trans hφs)
+  · by_cases hx : x ∈ s
+    · have hf' := (hf.contDiffAt (hs.mem_nhds hx)).differentiableAt one_ne_zero
+      have hφ' := hφ.differentiable one_ne_zero x
+      -- The derivative rules express products and powers using pointwise instances.
+      change fderiv ℝ (φ ^ 2 * f) x v = _
+      rw [fderiv_mul (hφ'.pow 2) hf', fderiv_pow 2 hφ']
+      simp [Pi.pow_apply]
+      ring
+    · have hxφ : x ∉ tsupport φ := fun h ↦ hx (hφs h)
+      have hxt : x ∉ tsupport test := fun h ↦ hxφ (htest_s h)
+      -- Use the named test function to apply the support lemma to its derivative.
+      change fderiv ℝ test x v = _
+      simp [fderiv_of_notMem_tsupport ℝ hxt,
+        image_eq_zero_of_notMem_tsupport hxφ]
+
+/-- Integration by parts for a finite family of directional fluxes against a squared cutoff.
+The fields need to be `C¹` only on an open set containing the support of the cutoff. Both
+summed integrands are integrable, and the derivative of the test function is expanded. -/
+theorem integral_sq_mul_sum_fderiv_eq_neg {ι : Type*} [Fintype ι]
+    {s : Set E} (hs : IsOpen s) {f φ : E → ℝ} (hf : ContDiffOn ℝ 1 f s)
+    (q : ι → E → ℝ) (hq : ∀ i, ContDiffOn ℝ 1 (q i) s)
+    (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ s)
+    (v : ι → E) :
+    Integrable (fun x ↦ φ x ^ 2 * f x * ∑ i, fderiv ℝ (q i) x (v i)) μ ∧
+    Integrable (fun x ↦ ∑ i, (φ x ^ 2 * fderiv ℝ f x (v i) +
+      2 * φ x * fderiv ℝ φ x (v i) * f x) * q i x) μ ∧
+    (∫ x, φ x ^ 2 * f x * ∑ i, fderiv ℝ (q i) x (v i) ∂μ) =
+      -(∫ x, ∑ i, (φ x ^ 2 * fderiv ℝ f x (v i) +
+        2 * φ x * fderiv ℝ φ x (v i) * f x) * q i x ∂μ) := by
+  classical
+  let test : E → ℝ := fun x ↦ φ x ^ 2 * f x
+  obtain ⟨htest_s, htest, hderiv⟩ := cutoff_sq_test hs hf hφ hφs
+  let L (i : ι) (x : E) := test x * fderiv ℝ (q i) x (v i)
+  let R (i : ι) (x : E) := fderiv ℝ test x (v i) * q i x
+  have hD (x w : E) : fderiv ℝ test x w =
+      φ x ^ 2 * fderiv ℝ f x w + 2 * φ x * fderiv ℝ φ x w * f x := hderiv x w
+  have hLi (i : ι) : Integrable (L i) μ :=
+    (ContinuousOn.integrableOn_compact hφc
+      ((htest.continuous.continuousOn.mul <|
+        ((hq i).continuousOn_fderiv_of_isOpen hs le_rfl).clm_apply
+          continuousOn_const).mono hφs)).integrable_of_forall_notMem_eq_zero
+      (fun x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx])
+  have hRi (i : ι) : Integrable (R i) μ :=
+    (ContinuousOn.integrableOn_compact hφc
+      ((((htest.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn.mul
+        (hq i).continuousOn).mono hφs)).integrable_of_forall_notMem_eq_zero
+      (fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ (fun hx' ↦ hx (htest_s hx'))])
+  have hibp (i : ι) : (∫ x, L i x ∂μ) = -(∫ x, R i x ∂μ) := by
+    have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport
+      (μ := μ) (ContinuousLinearMap.mul ℝ ℝ)
+      (fun x hx ↦ (hq i).contDiffAt (hs.mem_nhds (hφs (htest_s hx))))
+      htest (hφc.of_isClosed_subset (isClosed_tsupport test) htest_s) (v i)
+    have hn := congrArg Neg.neg h.symm
+    simp only [neg_neg, ContinuousLinearMap.mul_apply'] at hn
+    simpa only [L, R, mul_comm (test _) _, mul_comm (fderiv ℝ test _ _) _] using hn
+  have hsum : (∫ x, ∑ i, L i x ∂μ) = -(∫ x, ∑ i, R i x ∂μ) := by
+    rw [integral_finsetSum _ (fun i _ ↦ hLi i), integral_finsetSum _ (fun i _ ↦ hRi i)]
+    simp only [hibp, Finset.sum_neg_distrib]
+  exact ⟨by simpa only [L, test, Finset.mul_sum] using
+      integrable_finsetSum Finset.univ (fun i _ ↦ hLi i),
+    by simpa only [R, hD] using integrable_finsetSum Finset.univ (fun i _ ↦ hRi i),
+    by simpa only [R, hD, L, test, Finset.mul_sum] using hsum⟩
 
 /-- **Integration by parts against a directional derivative.** For a continuous bilinear map `B`,
 a compactly supported `C¹` map `g` and a map `f` that is `C²` at every point of the support of
