@@ -103,7 +103,8 @@ theorem quotientComp_def (i : ZMod n) :
 
 @[simp] theorem integralForm_quotientComp (i j : ZMod n) :
     C.quotientLattice.integralForm (C.quotientComp i) (C.quotientComp j) =
-      L.integralForm (C.comp i) (C.comp j) := L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal _ _
+      L.integralForm (C.comp i) (C.comp j) :=
+  L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal _ _
 
 /-- The sublattice `Mbar = ∑ ℤ Dbar_i` inside `E`. -/
 noncomputable def quotientCycle : Submodule ℤ C.quotientLattice :=
@@ -165,7 +166,7 @@ instance instIsNondegenerateRestrictQuotientCycle :
   have hm : w.val ∈ C.quotientCycle := w.property
   rw [C.quotientCycle_eq_map] at hm
   obtain ⟨x, hx, he⟩ := hm
-  rw [← he, L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal] at hw
+  erw [← he, L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal] at hw
   exact he.symm.trans (C.quotientMap_eq_zero_of_self_pairing hx hw)
 
 /-- The image `R` of `K = M^⊥` in `E`. When `L` is nondegenerate, `R` identifies with `K / ℤδ`. -/
@@ -184,13 +185,15 @@ theorem quotientOrthogonal_eq_orthogonal :
   ext w; rw [C.quotientOrthogonal_eq_map, LinearMap.BilinForm.mem_orthogonal_iff]; constructor
   · rintro ⟨⟨x, hx⟩, hxk, rfl⟩ m hm
     rw [quotientCycle_eq_map] at hm; obtain ⟨⟨y, hy⟩, hym, rfl⟩ := hm
-    rw [C.quotientLattice.isSymm_integralForm.eq, L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal]
+    erw [C.quotientLattice.isSymm_integralForm.eq,
+      L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal]
     have hxk' : x ∈ C.cycleOrthogonal := hxk
     rw [C.cycleOrthogonal_def] at hxk'
     exact (L.isSymm_integralForm.eq x y).trans (hxk' y hym)
   · intro hw; obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictRadicalQuotientMap_surjective C.nullOrthogonal w
     refine ⟨⟨x, hx⟩, (C.mem_cycleOrthogonal_iff x).mpr fun i ↦ ?_, rfl⟩
-    rw [← L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ ⟨x, hx⟩]
+    rw [← L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal
+      ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ ⟨x, hx⟩]
     exact hw (C.quotientComp i) (C.quotientComp_mem_quotientCycle i)
 
 @[simp] theorem mem_quotientOrthogonal_iff (w : C.quotientLattice) :
