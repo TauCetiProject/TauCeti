@@ -10,6 +10,7 @@ import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.NormalOrient
 public import TauCeti.Geometry.Manifold.Morse.Bott.MappingTorus.NegativeOrientation
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 import TauCeti.Geometry.Manifold.Morse.Prod
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
 import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
@@ -81,6 +82,14 @@ orientable along every critical circle
   `TauCeti.manifoldMorseIndex_sphereCircleTorusHeight_neg_self_one`,
   `TauCeti.manifoldMorseIndex_sphereCircleTorusHeight_neg_self_neg_one`: its Morse indices `3`,
   `2`, `1` and `0` along the four critical circles.
+* `TauCeti.sphereCircleTorusHeight_eq_of_mem_range_sphereCircleCriticalCircle`,
+  `TauCeti.eventually_mem_range_sphereCircleCriticalCircle_of_mfderiv_eq_zero`: the induced
+  function is constant on each critical circle, and the critical points near a critical circle lie
+  on it.
+* `manifoldMorseIndex_neg_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_self_one`,
+  `manifoldMorseIndex_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_neg_self_neg_one`:
+  the Morse indices `0` of its negation along the maximum circle and of itself along the minimum
+  circle, for the charts `TauCeti.sphereCircleTorusChartedSpace`.
 * `TauCeti.isEmpty_vectorBundleOrientation_negativeNormalSpace_sphereCircleCriticalCircle`:
   the negative normal bundle of the circle `(N, π)` is not orientable.
 * `TauCeti.nonempty_vectorBundleOrientation_normalSpace_sphereCircleCriticalCircle`: the whole
@@ -148,6 +157,14 @@ theorem sphereHeight_one_snd_sphereCircleReflection (x : sphere (0 : E) 1 × sph
       (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) x := by
   simp [sphereHeight_apply, Complex.inner, coe_sphereCircleReflection_apply_snd]
 
+/-- The height `⟪p, u⟫` of the sphere factor is invariant under `τ` when `u` is orthogonal to `v`:
+the reflection across `v^⊥` fixes `u`. -/
+theorem sphereHeight_fst_sphereCircleReflection (huv : ⟪v, (u : E)⟫_ℝ = 0)
+    (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
+    (sphereHeight u ∘ Prod.fst) (sphereCircleReflection v x) = (sphereHeight u ∘ Prod.fst) x := by
+  rw [comp_apply, comp_apply, coe_sphereCircleReflection, Prod.map_fst]
+  exact sphereHeight_unitSphereEquiv (reflection_orthogonal_singleton_eq_self_iff.2 huv) x.1
+
 /-- A space of dimension `2 + 1` is finite-dimensional, so its unit sphere is compact. -/
 local instance instFiniteDimensionalOfFinrankEqThree : FiniteDimensional ℝ E :=
   .of_fact_finrank_eq_succ 2
@@ -185,6 +202,28 @@ theorem mem_criticalPoints_sphereCircleHeight_iff (u : sphere (0 : E) 1) {ε : �
     mem_criticalPoints_scalar_comp_iff ((contMDiff_sphereHeight (m := 1) 1 x.2).mdifferentiableAt
       one_ne_zero) (hφ x.2), mem_criticalPoints, mem_criticalPoints,
     mvfderiv_sphereHeight_eq_zero_iff, mvfderiv_sphereHeight_eq_zero_iff]
+
+/-- Among the four critical points `(±u, ±1)` of `(p, w) ↦ ⟪p, u⟫ + ε Re w`, if `b` lies below `a`
+in both heights, then `a = b`, or `a` is the maximum `(u, 1)`, or `b` is the minimum `(-u, -1)`. -/
+theorem eq_or_eq_or_eq_of_sphereHeight_le_of_mem_criticalPoints_sphereCircleHeight {ε : ℝ}
+    (hε : ε ≠ 0) {a b : sphere (0 : E) 1 × sphere (0 : ℂ) 1}
+    (ha : a ∈ criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
+    (hb : b ∈ criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
+    (h₁ : sphereHeight u b.1 ≤ sphereHeight u a.1)
+    (h₂ : sphereHeight (1 : sphere (0 : ℂ) 1) b.2 ≤ sphereHeight 1 a.2) :
+    a = b ∨ a = (u, 1) ∨ b = (-u, -1) := by
+  rw [mem_criticalPoints_sphereCircleHeight_iff u hε] at ha hb
+  obtain ⟨p, w⟩ := a
+  obtain ⟨q, w'⟩ := b
+  obtain ⟨hp | hp, hw | hw⟩ := ha <;> obtain ⟨hq | hq, hw' | hw'⟩ := hb <;>
+    simp only at hp hw hq hw' h₁ h₂ <;>
+    first
+    | (left; rw [hp, hw, hq, hw']; done)
+    | (right; left; rw [hp, hw]; done)
+    | (right; right; rw [hq, hw']; done)
+    | (exfalso
+       simp only [hp, hw, hq, hw', sphereHeight_self, sphereHeight_neg_self] at h₁ h₂
+       linarith)
 
 /-- The critical points of the function are fixed by `τ`, when `u` is orthogonal to `v` and
 `ε ≠ 0`. -/
@@ -303,6 +342,18 @@ theorem sphereCircleCriticalCircle_coe (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : �
   rw [sphereCircleCriticalCircle, SmoothMappingTorus.coe_closedOrbitEmbedding,
     SmoothMappingTorus.closedOrbit_coe]
 
+/-- The function on the mapping torus is constant on each critical circle `t ↦ [t, x]`, with the
+value of `TauCeti.sphereCircleHeight u ε` at `x`. -/
+theorem sphereCircleTorusHeight_eq_of_mem_range_sphereCircleCriticalCircle
+    (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ} (hε : ε ≠ 0)
+    (x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
+    {p : SmoothMappingTorus (sphereCircleReflection v)}
+    (hp : p ∈ range (sphereCircleCriticalCircle huv hε x)) :
+    sphereCircleTorusHeight huv ε p = sphereCircleHeight u ε x := by
+  obtain ⟨s, rfl⟩ := hp
+  induction s using QuotientAddGroup.induction_on with | H t => ?_
+  rw [sphereCircleCriticalCircle_coe, sphereCircleTorusHeight_mk]
+
 /-- **The function on the mapping torus is Morse–Bott** for `ε ≠ 0`: the closed orbits
 `t ↦ [t, ±u, ±1]` of the suspension flow through the four critical points of
 `TauCeti.sphereCircleHeight u ε` are its critical circles. -/
@@ -372,6 +423,65 @@ theorem manifoldMorseIndex_sphereCircleTorusHeight_neg_self_neg_one (huv : ⟪v,
       (SmoothMappingTorus.mk _ t (-u, -1)) = 0 := by
   rw [manifoldMorseIndex_sphereCircleTorusHeight huv hε t (.inr rfl) (.inr rfl),
     manifoldMorseIndex_sphereHeight_neg, manifoldMorseIndex_sphereHeight_neg]
+
+/-! ### The critical circles in the charts with values in a normed space -/
+
+section NormedCharts
+
+open Filter Topology
+
+attribute [local instance] sphereCircleTorusChartedSpace
+
+/-- Every critical point of the function on the mapping torus close enough to a critical circle
+lies on it, stated for the charts `TauCeti.sphereCircleTorusChartedSpace`. -/
+theorem eventually_mem_range_sphereCircleCriticalCircle_of_mfderiv_eq_zero
+    (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ} (hε : ε ≠ 0)
+    (x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
+    {p : SmoothMappingTorus (sphereCircleReflection v)}
+    (hp : p ∈ range (sphereCircleCriticalCircle huv hε x)) :
+    ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1))) 𝓘(ℝ)
+      (sphereCircleTorusHeight huv ε) q = 0 → q ∈ range (sphereCircleCriticalCircle huv hε x) := by
+  obtain ⟨s, rfl⟩ := hp
+  have hi := (isMorseBottFamily_sphereCircleTorusHeight huv hε).isNondegenerateCriticalSubmanifold x
+  filter_upwards [hi.eventually_mem_range_of_mem_criticalPoints (by simp) s] with q hq hd
+  rw [modelWithCornersSelf_real_prod_euclideanSpace_prod] at hd
+  exact hq (mem_criticalPoints_iff_mfderiv_eq_zero.2 hd)
+
+/-- The Morse index of the negated function on the mapping torus is `0` along the critical circle
+through `(u, 1)`, the maximum circle `(N, 0)`: the index `3` of the function there, the index of its
+negation and the dimension `1` of the circle add up to the dimension `4` of the mapping torus. -/
+theorem manifoldMorseIndex_neg_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_self_one
+    (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ} (hε : 0 < ε)
+    {x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)}
+    (hx : (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (u, 1)) (s : AddCircle ((1 : ℕ) : ℝ)) :
+    manifoldMorseIndex 𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1)))
+      (-sphereCircleTorusHeight huv ε) (sphereCircleCriticalCircle huv hε.ne' x s) = 0 := by
+  have hi :=
+    (isMorseBottFamily_sphereCircleTorusHeight huv hε.ne').isNondegenerateCriticalSubmanifold x
+  have hsum := hi.manifoldMorseIndex_add_manifoldMorseIndex_neg_add_finrank (by simp) s
+  have hidx : manifoldMorseIndex (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) (sphereCircleTorusHeight huv ε)
+      (sphereCircleCriticalCircle huv hε.ne' x s) = 3 := by
+    induction s using QuotientAddGroup.induction_on with | H t => ?_
+    rw [sphereCircleCriticalCircle_coe, hx]
+    exact manifoldMorseIndex_sphereCircleTorusHeight_self_one huv hε t
+  simp [hidx] at hsum
+  rw [modelWithCornersSelf_real_prod_euclideanSpace_prod]
+  omega
+
+/-- The Morse index of the function on the mapping torus is `0` along the critical circle through
+`(-u, -1)`, the minimum circle `(S, π)`, stated for the charts
+`TauCeti.sphereCircleTorusChartedSpace`. -/
+theorem manifoldMorseIndex_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_neg_self_neg_one
+    (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ} (hε : 0 < ε)
+    {x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)}
+    (hx : (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (-u, -1)) (s : AddCircle ((1 : ℕ) : ℝ)) :
+    manifoldMorseIndex 𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1)))
+      (sphereCircleTorusHeight huv ε) (sphereCircleCriticalCircle huv hε.ne' x s) = 0 := by
+  induction s using QuotientAddGroup.induction_on with | H t => ?_
+  rw [sphereCircleCriticalCircle_coe, hx, modelWithCornersSelf_real_prod_euclideanSpace_prod]
+  exact manifoldMorseIndex_sphereCircleTorusHeight_neg_self_neg_one huv hε t
+
+end NormedCharts
 
 /-! ### The negative normal plane of the circle `(N, π)` -/
 
