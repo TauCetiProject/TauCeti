@@ -27,11 +27,12 @@ localizations away from a function and its inverse, a valuation ring contains th
 function or of its inverse, so it suffices to extend the `K`-points at which the chosen function
 on the chart takes a value in `R`.
 
-Without any separatedness, the existence part of the valuative criterion is local on the source:
-a `K`-point is a single point, so it factors through any open subscheme containing its image, and
-an `R`-point of that open subscheme is one of the whole scheme. Hence a quasi-compact morphism is
-universally closed as soon as its restrictions to the members of an open cover are, for instance
-the structure morphism of a scheme glued from two universally closed pieces.
+Without any separatedness, the existence part of the valuative criterion can be checked on an
+open cover of the source: a `K`-point is a single point, so it factors through any open subscheme
+containing its image, and an `R`-point of that open subscheme is one of the whole scheme. Hence a
+quasi-compact morphism is universally closed as soon as its restrictions to the members of an
+open cover are, for instance the structure morphism of a scheme glued from two universally
+closed pieces.
 
 ## Main results
 
@@ -196,10 +197,10 @@ namespace AlgebraicGeometry
 
 universe u
 
-/-- **The existence part of the valuative criterion is local on the source**: if the restriction
-of `f : X ⟶ Y` to each member of an open cover of `X` satisfies the existence part of the
-valuative criterion, so does `f`. The `K`-point of a valuative square is a single point, so it
-factors through a member of the cover, where it lifts. -/
+/-- **The existence part of the valuative criterion can be checked on an open cover of the
+source**: if the restriction of `f : X ⟶ Y` to each member of an open cover of `X` satisfies the
+existence part of the valuative criterion, so does `f`. The `K`-point of a valuative square is a
+single point, so it factors through a member of the cover, where it lifts. -/
 theorem ValuativeCriterion.Existence.of_openCover {X Y : Scheme.{u}} {f : X ⟶ Y}
     (𝒰 : X.OpenCover) (h : ∀ i, ValuativeCriterion.Existence (𝒰.f i ≫ f)) :
     ValuativeCriterion.Existence f := by
@@ -216,16 +217,25 @@ theorem ValuativeCriterion.Existence.of_openCover {X Y : Scheme.{u}} {f : X ⟶ 
     ⟨by rw [← Category.assoc, hl, S.commSq.w]⟩⟩).exists_lift
   exact ⟨⟨⟨l ≫ 𝒰.f i, by rw [reassoc_of% hl₁, hl], by rwa [Category.assoc]⟩⟩⟩
 
-/-- **Universal closedness is local on the source for quasi-compact morphisms**: a quasi-compact
-morphism `f : X ⟶ Y` is universally closed if its restriction to each member of an open cover of
-`X` is. Quasi-compactness cannot be dropped, since universally closed morphisms are quasi-compact:
+/-- A universally closed morphism satisfies the existence part of the valuative criterion. -/
+theorem UniversallyClosed.valuativeCriterion_existence {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [UniversallyClosed f] : ValuativeCriterion.Existence f := by
+  have h : UniversallyClosed f := inferInstance
+  rw [UniversallyClosed.eq_valuativeCriterion] at h
+  exact h.1
+
+/-- A quasi-compact morphism `f : X ⟶ Y` is universally closed if its restriction to each member
+of an open cover of `X` is. The converse fails: an open subscheme of a universally closed scheme
+need not be universally closed over the base.
+Quasi-compactness cannot be dropped, since universally closed morphisms are quasi-compact:
 the disjoint union of infinitely many copies of a point is not universally closed over that
 point. -/
 theorem UniversallyClosed.of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f]
     (𝒰 : X.OpenCover) (h : ∀ i, UniversallyClosed (𝒰.f i ≫ f)) : UniversallyClosed f := by
-  refine UniversallyClosed.of_valuativeCriterion f
-    (ValuativeCriterion.Existence.of_openCover 𝒰 fun i ↦ ?_)
-  have := UniversallyClosed.eq_valuativeCriterion ▸ h i
-  exact this.1
+  apply UniversallyClosed.of_valuativeCriterion f
+  apply ValuativeCriterion.Existence.of_openCover 𝒰
+  intro i
+  let := h i
+  exact UniversallyClosed.valuativeCriterion_existence _
 
 end AlgebraicGeometry
