@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Harmonic.Poisson
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
@@ -20,8 +21,10 @@ boundary data, it converges to the prescribed value as the interior point approa
 Together these facts solve the planar Dirichlet problem on a disk: extended by the data on the
 circle, the Poisson integral is continuous on the closed disk
 (`TauCeti.continuousOn_piecewise_planarPoissonIntegral`), so the boundary values are recovered
-uniformly (`TauCeti.exists_dist_planarPoissonIntegral_lt`). At the center the Poisson integral is
-the circle average of the data (`TauCeti.planarPoissonIntegral_self`).
+uniformly (`TauCeti.exists_dist_planarPoissonIntegral_lt`), in particular along a uniform radial
+dilation of the circle (`TauCeti.exists_dist_planarPoissonIntegral_add_smul_sub_lt`). At the
+center the Poisson integral is the circle average of the data
+(`TauCeti.planarPoissonIntegral_self`).
 
 The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz integral, on a circle
 of any center
@@ -93,9 +96,7 @@ theorem planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul {g : 
     {R : ℝ} (hg : CircleIntegrable g c R) (hw : w ∉ sphere c |R|) :
     planarPoissonIntegral g c R w =
       (circleAverage (fun ζ ↦ herglotzRieszKernel c w ζ • (g ζ : ℂ)) c R).re := by
-  have hgc : CircleIntegrable (fun ζ ↦ (g ζ : ℂ)) c R := by
-    simp only [CircleIntegrable, intervalIntegrable_iff] at hg ⊢
-    exact Complex.ofRealCLM.integrable_comp hg
+  have hgc : CircleIntegrable (fun ζ ↦ (g ζ : ℂ)) c R := hg.ofReal
   have hK : CircleIntegrable (fun ζ ↦ herglotzRieszKernel c w ζ • (g ζ : ℂ)) c R :=
     hgc.continuousOn_smul (continuousOn_herglotzRieszKernel_sphere hw)
   rw [← Complex.reCLM_apply, ← Complex.reCLM.circleAverage_comp_comm hK, planarPoissonIntegral_def]
@@ -108,9 +109,7 @@ in particular throughout the open disk. -/
 theorem harmonicOnNhd_planarPoissonIntegral {g : ℂ → ℝ} {c : ℂ} {R : ℝ}
     (hg : CircleIntegrable g c R) :
     HarmonicOnNhd (planarPoissonIntegral g c R) (sphere c |R|)ᶜ := by
-  have hgc : CircleIntegrable (fun ζ ↦ (g ζ : ℂ)) c R := by
-    simp only [CircleIntegrable, intervalIntegrable_iff] at hg ⊢
-    exact Complex.ofRealCLM.integrable_comp hg
+  have hgc : CircleIntegrable (fun ζ ↦ (g ζ : ℂ)) c R := hg.ofReal
   have hU : IsOpen (sphere c |R|)ᶜ := isClosed_sphere.isOpen_compl
   have hF : DifferentiableOn ℂ
       (fun w ↦ circleAverage (fun ζ ↦ herglotzRieszKernel c w ζ • (g ζ : ℂ)) c R)
@@ -319,6 +318,31 @@ theorem exists_dist_planarPoissonIntegral_lt {g : ℂ → ℝ} {c : ℂ} {R : �
   have h := hδε w (ball_subset_closedBall hw) ζ (sphere_subset_closedBall hζ) hwζ
   rwa [Set.piecewise_eq_of_mem _ _ _ hw,
     Set.piecewise_eq_of_notMem _ _ _ (Set.disjoint_left.mp sphere_disjoint_ball hζ)] at h
+
+/-- **Uniform radial boundary recovery.** For continuous boundary data `g` on a circle of nonzero
+radius, some dilation factor `r < 1` makes the Poisson integral at `c + r • (ζ - c)` uniformly
+close to `g ζ` for every point `ζ` of the circle. -/
+theorem exists_dist_planarPoissonIntegral_add_smul_sub_lt {g : ℂ → ℝ} {c : ℂ} {R : ℝ}
+    (hR : R ≠ 0) (hg : ContinuousOn g (sphere c |R|)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r ∈ Ioo (0 : ℝ) 1, ∀ ζ ∈ sphere c |R|,
+      dist (planarPoissonIntegral g c R (c + r • (ζ - c))) (g ζ) < ε := by
+  obtain ⟨δ, hδ, hδε⟩ := exists_dist_planarPoissonIntegral_lt hg hε
+  have hR' : 0 < |R| := abs_pos.2 hR
+  set r := max (1 / 2) (1 - δ / (2 * |R|))
+  have hr0 : 0 < r := lt_max_of_lt_left one_half_pos
+  have hr1 : r < 1 := max_lt (by norm_num) (by have := div_pos hδ (mul_pos two_pos hR'); linarith)
+  refine ⟨r, ⟨hr0, hr1⟩, fun ζ hζ ↦ ?_⟩
+  have hζc : ‖ζ - c‖ = |R| := mem_sphere_iff_norm.1 hζ
+  refine hδε _ ?_ ζ hζ ?_
+  · rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr0.le, hζc]
+    exact mul_lt_of_lt_one_left hR' hr1
+  · have hsub : c + r • (ζ - c) - ζ = -((1 - r) • (ζ - c)) := by
+      rw [sub_smul, one_smul]
+      abel
+    rw [dist_eq_norm, hsub, norm_neg, norm_smul, Real.norm_of_nonneg (by linarith), hζc]
+    have hle : 1 - δ / (2 * |R|) ≤ r := le_max_right _ _
+    have hδR : δ / (2 * |R|) * |R| = δ / 2 := by field_simp
+    nlinarith
 
 end TauCeti
 

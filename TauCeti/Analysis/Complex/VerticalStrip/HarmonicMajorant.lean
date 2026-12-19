@@ -30,8 +30,9 @@ The multiplier is `exp (-H (r • stripToDisk θ z))`, where `H` is the Herglotz
 `differentiableOn_circleAverage_herglotzRieszKernel_smul`), whose real part is the Poisson
 integral of `φ` (`TauCeti.planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul`).
 The dilation `r < 1` keeps `H` away from the circle, where the harmonic conjugate of continuous
-data need not extend continuously; uniform boundary recovery of the Poisson integral
-(`TauCeti.exists_dist_planarPoissonIntegral_lt`) lets `r → 1` cost at most `η` on the boundary.
+data need not extend continuously; uniform radial boundary recovery of the Poisson integral
+(`TauCeti.exists_dist_planarPoissonIntegral_add_smul_sub_lt`) chooses `r` so that the dilation
+costs at most `η` on the boundary.
 
 ## References
 
@@ -50,28 +51,6 @@ namespace TauCeti.Complex.HadamardThreeLines
 
 variable {θ : ℝ}
 
-/-- For continuous data `φ` on the unit circle, some radius `r < 1` makes the Poisson integral of
-`φ` at `r • ζ` uniformly `η`-close to `φ ζ` for `ζ` on the unit circle. -/
-private theorem exists_dist_planarPoissonIntegral_smul_lt {φ : ℂ → ℝ}
-    (hφ : ContinuousOn φ (sphere 0 |1|)) {η : ℝ} (hη : 0 < η) :
-    ∃ r ∈ Ioo (0 : ℝ) 1, ∀ ζ ∈ sphere (0 : ℂ) 1,
-      dist (TauCeti.planarPoissonIntegral φ 0 1 (r • ζ)) (φ ζ) < η := by
-  obtain ⟨δ, hδ, hδη⟩ := TauCeti.exists_dist_planarPoissonIntegral_lt hφ hη
-  set r := max (1 / 2) (1 - δ / 2)
-  have hr0 : 0 < r := lt_max_of_lt_left one_half_pos
-  have hr1 : r < 1 := max_lt (by norm_num) (by linarith)
-  refine ⟨r, ⟨hr0, hr1⟩, fun ζ hζ ↦ ?_⟩
-  have hζ1 : ‖ζ‖ = 1 := mem_sphere_zero_iff_norm.1 hζ
-  refine hδη _ ?_ ζ (by simpa using hζ) ?_
-  · rw [abs_one, mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hr0.le, hζ1, mul_one]
-    exact hr1
-  · have hsub : r • ζ - ζ = -((1 - r) • ζ) := by
-      rw [sub_smul, one_smul]
-      abel
-    rw [dist_eq_norm, hsub, norm_neg, norm_smul, Real.norm_of_nonneg (by linarith), hζ1, mul_one]
-    have : 1 - δ / 2 ≤ r := le_max_right _ _
-    linarith
-
 /-- **Multipliers with prescribed boundary modulus.** Let `0 < θ < 1`, let `φ` be continuous on the
 unit circle and `η > 0`. There is a function `m`, holomorphic on the open strip `0 < re z < 1`,
 continuous and bounded on its closure, with `‖m z‖ ≤ exp (η - φ (stripToDisk θ z))` on the two
@@ -88,7 +67,8 @@ theorem exists_diffContOnCl_norm_le_exp_sub_stripToDisk (hθ : θ ∈ Ioo 0 1) {
   have hφc : CircleIntegrable (fun ζ ↦ (φ ζ : ℂ)) 0 1 :=
     (continuous_ofReal.comp_continuousOn hφ').circleIntegrable'
   set H : ℂ → ℂ := fun w ↦ Real.circleAverage (fun ζ ↦ herglotzRieszKernel 0 w ζ • (φ ζ : ℂ)) 0 1
-  obtain ⟨r, ⟨hr0, hr1⟩, hr⟩ := exists_dist_planarPoissonIntegral_smul_lt hφ' hη
+  obtain ⟨r, ⟨hr0, hr1⟩, hr⟩ :=
+    TauCeti.exists_dist_planarPoissonIntegral_add_smul_sub_lt one_ne_zero hφ' hη
   obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn hφ
   -- The dilated point `r • stripToDisk θ z` stays in the open disc.
   have hball (z : ℂ) (hz : z ∈ verticalClosedStrip 0 1) :
@@ -110,7 +90,8 @@ theorem exists_diffContOnCl_norm_le_exp_sub_stripToDisk (hθ : θ ∈ Ioo 0 1) {
   have hline (z : ℂ) (hz : z ∈ verticalClosedStrip 0 1) (hz1 : ‖stripToDisk θ z‖ = 1) :
       ‖exp (-H (r • stripToDisk θ z))‖ ≤ Real.exp (η - φ (stripToDisk θ z)) := by
     rw [hnorm z hz, Real.exp_le_exp]
-    have := hr _ (mem_sphere_zero_iff_norm.2 hz1)
+    have := hr _ (by simpa using hz1)
+    rw [zero_add, sub_zero] at this
     rw [Real.dist_eq, abs_lt] at this
     linarith
   refine ⟨fun z ↦ exp (-H (r • stripToDisk θ z)), ?_, ⟨Real.exp C, fun z hz ↦ ?_⟩,
