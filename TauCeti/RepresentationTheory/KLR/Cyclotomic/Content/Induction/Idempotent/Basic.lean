@@ -105,7 +105,6 @@ principal left ideals, given by right multiplication by `a₀`, `a₁` with cont
 `a₀E₁ = a₀`, `b₁E₁ = b₁`, `a₀b₀ = E₀`, `b₁a₁ = E₂`, `b₀a₀ + a₁b₁ = E₁`,
 `a₀a₁ = 0` and `b₁b₀ = 0`. In tensor formulas, `IsIdempotentElem.Induction.tmul`
 projects its first argument onto the target principal left ideal. -/
-@[expose]
 def idempotentInductionProdEquiv
     (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
@@ -125,6 +124,22 @@ def idempotentInductionProdEquiv
       ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
     (val_idempotentInductionMap_mul_blockConcat Λ _ _
       ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm))
+
+/-- The defining split-complex equivalence underlying cyclotomic induction. -/
+theorem idempotentInductionProdEquiv_eq
+    (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
+    idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb N =
+  IsIdempotentElem.Induction.prodEquiv (N := N)
+    (a₀ := blockConcat P Λ β ν a₀) (b₀ := blockConcat P Λ β ν b₀)
+    (a₁ := blockConcat P Λ β ν a₁) (b₁ := blockConcat P Λ β ν b₁)
+    (by rw [← map_mul, h₀]) (by rw [← map_mul, h₂]) (by rw [← map_mul, ← map_mul, ← map_add, h₁])
+    (by rw [← map_mul, ha, map_zero]) (by rw [← map_mul, hb, map_zero])
+    (val_idempotentInductionMap_mul_blockConcat Λ _ _
+      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
+    (val_idempotentInductionMap_mul_blockConcat Λ _ _
+      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm)) :=
+  (rfl)
 
 include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- The additivity equivalence sends `(b ⊗ n, b' ⊗ n')` to
@@ -224,7 +239,6 @@ idempotents `E₀ = e(j i⁽²⁾)`, `E₁ = e(iji)` and `E₂ = e(i⁽²⁾ j)`
 decomposition `P(j i⁽²⁾) ⊕ P(i⁽²⁾ j) ≅ P(iji)` (`TauCeti.KLR.QuiverHeckeAlgebra.serreEquiv`).
 The content `ν` of the final block is arbitrary; all three modules vanish unless
 `ν = 2αᵢ + αⱼ`. Its tensor values and naturality are recorded below. -/
-@[expose]
 def serreInductionEquiv (ha : A.cartan i j = -1)
     (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
@@ -237,6 +251,15 @@ def serreInductionEquiv (ha : A.cartan i j = -1)
         (isIdempotentElem_serreIdempotent (P := P) i j 1)).obj N :=
   let ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
   idempotentInductionProdEquiv Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη N
+
+/-- The defining split-complex equivalence underlying the Serre specialization. -/
+theorem serreInductionEquiv_eq (ha : A.cartan i j = -1)
+    (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
+    serreInductionEquiv P Λ β ν ha N =
+  let ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
+  idempotentInductionProdEquiv Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη N :=
+  (rfl)
 
 section Serre
 

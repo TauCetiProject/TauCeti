@@ -558,7 +558,6 @@ variable {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : B}
 /-- A homogeneous split complex gives a graded direct-sum decomposition of induction.
 The outer summands are shifted by the degrees of the two forward intertwiners.
 The inverse intertwiners need no separate homogeneity assumption. -/
-@[expose]
 def gradedInductionProdIso :
     directSumObj ![(he₀.gradedInductionObj he₀₀ φ₀ hφ₀ N).shiftObj s₀,
       (he₂.gradedInductionObj he₂₀ φ₂ hφ₂ N).shiftObj s₂] ≅
