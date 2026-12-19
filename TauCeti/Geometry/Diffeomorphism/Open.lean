@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Family
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 public import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 
 /-!
 # Diffeomorphisms form an open set of maps
@@ -53,6 +54,9 @@ bijective local diffeomorphism is a diffeomorphism (`IsLocalDiffeomorph.diffeomo
   Whitney topology are diffeomorphisms.
 * `Diffeomorph.isOpen_range_toContMDiffMap`: the diffeomorphisms form an open subset of the
   `C^n` maps.
+* `Diffeomorph.eventually_exists_diffeomorph_eq_comp_of_continuousAt`: maps read through a fixed
+  map on an open set, and close to a diffeomorphism at one parameter, stay diffeomorphisms at
+  nearby parameters.
 
 ## References
 
@@ -381,5 +385,34 @@ theorem isOpen_range_toContMDiffMap (hn : 1 ≤ n) :
   rintro _ ⟨f₀, rfl⟩
   filter_upwards [eventually_exists_diffeomorph_coe_eq f₀ hn] with g ⟨f, hf⟩
   exact ⟨f, ContMDiffMap.ext fun x ↦ by simp [hf]⟩
+
+/-- **Diffeomorphisms persist near a map read through an open set.** Let `M` be a compact
+boundaryless manifold modelled on a finite-dimensional space over `ℝ` or `ℂ`, let `N` be Hausdorff
+and `1 ≤ n`. Let `F q`, for `q` in a topological space, be `C^n` maps from `M` to a manifold `X`,
+continuous at `q₀` for the weak Whitney topology, with `F q₀` taking values in an open set `O`, and
+let `ψ : O → N` be a `C^n` map such that `x ↦ ψ (F q₀ x)` is a diffeomorphism `f₀`. Then for every
+`q` near `q₀` the map `F q` takes values in `O`, and `x ↦ ψ (F q x)` is a diffeomorphism. -/
+theorem eventually_exists_diffeomorph_eq_comp_of_continuousAt {EX HX X : Type*}
+    [NormedAddCommGroup EX] [NormedSpace 𝕜 EX] [TopologicalSpace HX]
+    {IX : ModelWithCorners 𝕜 EX HX} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold IX n X]
+    {O : TopologicalSpace.Opens X} {Q : Type*} [TopologicalSpace Q] {F : Q → C^n⟮I, M; IX, X⟯}
+    {q₀ : Q} (hF : ContinuousAt F q₀) (ψ : C^n⟮IX, O; J, N⟯) (hn : 1 ≤ n)
+    (hO₀ : ∀ x, F q₀ x ∈ O) (f₀ : M ≃ₘ^n⟮I, J⟯ N) (hψ₀ : ∀ x, ψ ⟨F q₀ x, hO₀ x⟩ = f₀ x) :
+    ∀ᶠ q in 𝓝 q₀, ∃ (hO : ∀ x, F q x ∈ O) (f : M ≃ₘ^n⟮I, J⟯ N), ∀ x, f x = ψ ⟨F q x, hO x⟩ := by
+  classical
+  have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
+  -- Postcomposition with `ψ` on the maps with values in `O`, extended by `f₀` to the other maps.
+  let s : C^n⟮I, M; IX, X⟯ → C^n⟮I, M; J, N⟯ := fun g ↦
+    if h : ∀ x, g x ∈ O then ψ.comp (g.codRestrictOpens O h) else f₀.toContMDiffMap
+  have hs (g : C^n⟮I, M; IX, X⟯) (hg : ∀ x, g x ∈ O) (x : M) : s g x = ψ ⟨g x, hg x⟩ := by
+    simp only [s, dite_eq_left hg, ContMDiffMap.comp_apply]
+    exact congrArg ψ (Subtype.ext (ContMDiffMap.coe_codRestrictOpens_apply g O hg x))
+  have hs₀ : s (F q₀) = f₀.toContMDiffMap :=
+    ContMDiffMap.ext fun x ↦ (hs _ hO₀ x).trans (hψ₀ x)
+  have hst : Tendsto (fun q ↦ s (F q)) (𝓝 q₀) (𝓝 f₀.toContMDiffMap) :=
+    hs₀ ▸ (ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq O ψ hs hO₀).tendsto.comp hF
+  filter_upwards [hst.eventually (eventually_exists_diffeomorph_coe_eq f₀ hn),
+    hF.eventually ((ContMDiffMap.isOpen_setOf_forall_mem O).mem_nhds hO₀)] with q ⟨f, hf⟩ hqO
+  exact ⟨hqO, f, fun x ↦ by rw [hf]; exact hs _ hqO x⟩
 
 end Diffeomorph

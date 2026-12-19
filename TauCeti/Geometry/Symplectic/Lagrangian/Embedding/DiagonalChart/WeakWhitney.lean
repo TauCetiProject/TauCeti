@@ -262,24 +262,13 @@ private theorem eventually_exists_diffeomorph_eq_comp_symm
   have hZ (x : M) : (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x ∈ V := by
     rw [ContMDiffSection.toContMDiffMap_apply]
     exact hV₀ x
-  have hpr' {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯} (hS : ∀ x, S x ∈ V)
-      (x : M) : (symmImageMap φ pr).compOpens ContMDiffMap.id S x = pr (φ.symm ⟨S x, hS x⟩) :=
-    ContMDiffMap.compOpens_apply _ _ hS x
-  have hZ₀ : (symmImageMap φ pr).compOpens ContMDiffMap.id
-      (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap =
-        (Diffeomorph.refl I M ∞).toContMDiffMap :=
-    ContMDiffMap.ext fun x ↦ by
-      rw [hpr' hZ, coe_toContMDiffMap, coe_refl, id_eq]
-      refine (congrArg pr ?_).trans (hpr x)
-      exact (congrArg (fun v : V ↦ (φ.symm v : M × M)) (Subtype.ext
-        (ContMDiffSection.toContMDiffMap_apply _ x))).trans (hsymm₀ x)
-  have ht := hZ₀ ▸ (ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney (symmImageMap φ pr)
-    ContMDiffMap.id hZ).tendsto
-  filter_upwards [ContMDiffMap.eventually_mapsTo isCompact_univ V.isOpen fun x _ ↦ hZ x,
-    ht.eventually (eventually_exists_diffeomorph_coe_eq (Diffeomorph.refl I M ∞) (by simp))]
-    with S hSV ⟨f, hf⟩
-  refine ⟨fun x ↦ hSV (mem_univ x), f, fun x ↦ ?_⟩
-  rw [hf, hpr' fun x ↦ hSV (mem_univ x)]
+  -- The family `S ↦ S` is continuous, and at the zero section `pr ∘ φ⁻¹` is the identity.
+  filter_upwards [eventually_exists_diffeomorph_eq_comp_of_continuousAt continuousAt_id
+    (symmImageMap φ pr) (by simp) hZ (Diffeomorph.refl I M ∞) fun x ↦
+      (congrArg pr ((congrArg (fun v : V ↦ (φ.symm v : M × M)) (Subtype.ext
+        (ContMDiffSection.toContMDiffMap_apply _ x))).trans (hsymm₀ x))).trans (hpr x)]
+    with S ⟨hS, f, hf⟩
+  exact ⟨hS, f, hf⟩
 
 /-- For a `C^∞` map `S : M → T*M` close enough to the zero section in the weak Whitney topology,
 `S` has values in `V` and its image under `φ⁻¹` is the graph of a diffeomorphism. -/
