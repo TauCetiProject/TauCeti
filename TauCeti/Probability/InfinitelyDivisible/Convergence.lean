@@ -619,13 +619,10 @@ theorem tendsto_iff_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : P
     have hκ := LevyTriplet.tendsto_sincFiniteMeasure_of_tendstoLocallyUniformly hψ
     obtain ⟨hν, hv⟩ := (LevyTriplet.tendsto_sincFiniteMeasure_iff h1).1 hκ
     refine ⟨hν, hv, ?_⟩
-    have hlim : (T₀.exponent 1 - ∫ x, sincLevyKernel 1 x ∂T₀.sincMeasure).im =
-        T₀.drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂T₀.levyMeasure := by
-      simp only [LevyTriplet.exponent_eq_integral_sincLevyKernel, add_sub_cancel_right,
-        ofReal_one, mul_one, mul_I_im, add_re, ofReal_re]
     have hb := (LevyTriplet.tendsto_drift_add_of_tendstoLocallyUniformly hψ hκ).sub
       (LevyTriplet.tendsto_integral_max_neg_min_sub_truncate_one hν h1)
-    simpa only [LevyTriplet.toMeasure_sincFiniteMeasure, hlim, add_sub_cancel_right] using hb
+    simpa only [LevyTriplet.toMeasure_sincFiniteMeasure,
+      LevyTriplet.im_exponent_one_sub_integral_sincLevyKernel, add_sub_cancel_right] using hb
   · rintro ⟨hν, hv, hb⟩
     have hκ := (LevyTriplet.tendsto_sincFiniteMeasure_iff h1).2 ⟨hν, hv⟩
     refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
