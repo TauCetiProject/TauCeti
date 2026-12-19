@@ -9,18 +9,19 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Attachment
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 
 /-!
-# A level of a bubble tree is attached to its parent at its bubbling point
+# A level of a bubble tree is attached to its parent at its bubbling point, under small neck energy
 
 Let `uₙ` be Floer solutions in a closed manifold `M`, for fixed data `K = K_s ds + K_t dt` and
 `J(z, x)`, and let `w ↦ uₙ(sₙ + εₙ w)` be rescalings of them. A level of a bubble tree at a point
 `w₀` of the rescaled plane (`TauCeti.SmoothTwoForm.IsBubbleLevel`) has composed centres
 `cₙ = sₙ + εₙ s'ₙ`, composed scales `κₙ = εₙ ε'ₙ`, bubbling points `Z` and a sphere `v`, to which
-the maps `z ↦ uₙ(cₙ + κₙ z)` converge off `Z`. A level at a bubbling point `z ∈ Z`, for the
-rescalings at these composed centres and scales, is a child of it in the bubble tree
-(`TauCeti.SmoothTwoForm.IsBubbleTree`), with sphere `v''` and limit `q''` at infinity. The bubble
-tree records the spheres and the masses of the levels, but not how they fit together. This file
-proves that they do: under the soft rescaling hypotheses on the neck between the two levels, the
-child is attached to its parent at the bubbling point, `v z = q''`
+the maps `z ↦ uₙ(cₙ + κₙ z)` converge off `Z`. Take a second level, of the rescalings at these
+composed centres and scales, at any point `z`, with sphere `v''` and limit `q''` at infinity. When
+`z ∈ Z` is a bubbling point of the parent, this is the configuration of a child level of the bubble
+tree (`TauCeti.SmoothTwoForm.IsBubbleTree`), though the theorem asks for neither the tree nor
+`z ∈ Z`. The bubble tree records the spheres and the masses of the levels, but not how they fit
+together. This file proves that they do: under the soft rescaling hypotheses on the neck between
+the two levels, the child is attached to its parent at the bubbling point, `v z = q''`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`).
 
 The neck between the two levels is the annulus `R κₙ ε''ₙ ≤ |w - σₙ| ≤ r κₙ` of the domain of the
@@ -37,7 +38,8 @@ the child tend to `z`, and the ratio `ε''ₙ` of the two scales tends to `0⁺`
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`: a child level of
-  a bubble tree is attached to its parent at its bubbling point.
+  a bubble tree is attached to its parent at its bubbling point, under the soft-rescaling
+  hypotheses of small energy on the neck between them.
 
 ## References
 
@@ -64,7 +66,8 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {J₀ : SmoothAlmostComplexStructure I M}
 
-/-- **A child level of a bubble tree is attached to its parent at its bubbling point.** Under the
+/-- **A child level of a bubble tree is attached to its parent at its bubbling point, under small
+neck energy.** Under the
 hypotheses on the data of
 `IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_floer`, there is `δ > 0`
 with the following property. Let `uₙ` be eventually `C³` solutions of the Floer equation on open

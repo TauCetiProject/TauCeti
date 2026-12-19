@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Neck
 import TauCeti.Analysis.MarkCollision
+import TauCeti.Topology.Algebra.Order.Field.Ratio
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
@@ -117,14 +118,15 @@ and the conclusions are the same:
 
 * `IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_floer_nested`: no energy
   is lost in the neck;
-* `IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_floer_nested`: the neck maps
-  close to `p`;
+* `IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer_nested`:
+  the neck maps close to `p`;
 * `IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale_of_floer_nested`: the bubble is attached
   at `p`.
 
 The bubble of the solutions themselves is the case `c'ₙ = 0`, `κₙ = 1`. The general case is the
 configuration of two consecutive levels of a bubble tree, which are therefore attached to each
-other (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`, in
+other under the soft-rescaling hypotheses on the neck between them
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`, in
 `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`). The statements are made for the
 solutions in their own domain, where the data are fixed, since the rescaled maps solve Floer
 equations whose data change with `n`.
@@ -153,12 +155,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} [I.Boundaryless]
 
-/-- If the scales `εₙ` tend to `0` from above, then `K εₙ` is eventually at most any given
-`r > 0`. -/
-private theorem eventually_mul_le_of_tendsto_nhdsGT {ι : Type*} {l : Filter ι} {ε : ι → ℝ}
-    (hε : Tendsto ε l (𝓝[>] 0)) (K : ℝ) {r : ℝ} (hr : 0 < r) : ∀ᶠ n in l, K * ε n ≤ r :=
-  ((tendsto_nhds_of_tendsto_nhdsWithin hε).const_mul K).eventually_le_const (by rwa [mul_zero])
-
 /-- The points `z₀ + r / 2` tend to `z₀` from outside as `r → 0⁺`. -/
 private theorem tendsto_add_ofReal_div_two_nhdsNE (z₀ : ℂ) :
     Tendsto (fun r : ℝ ↦ z₀ + ((r / 2 : ℝ) : ℂ)) (𝓝[>] 0) (𝓝[≠] z₀) := by
@@ -167,11 +163,6 @@ private theorem tendsto_add_ofReal_div_two_nhdsNE (z₀ : ℂ) :
     simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
     simpa using hr.ne'
-
-/-- For small `r > 0`, `r ^ 2` is less than any given `a > 0`. -/
-private theorem eventually_sq_lt_nhdsGT {a : ℝ} (ha : 0 < a) : ∀ᶠ r in 𝓝[>] 0, r ^ 2 < a :=
-  (((continuous_pow 2).tendsto' 0 0 (zero_pow two_ne_zero)).mono_left
-    nhdsWithin_le_nhds).eventually (gt_mem_nhds ha)
 
 /-- If the centre `s` is within `r / 4` of `z₀` and `2a ≤ r / 4`, the point `z₀ + r / 2` lies in
 the annulus `2a ≤ |w - s| ≤ 3r / 4`. -/
@@ -186,146 +177,53 @@ private theorem le_norm_add_ofReal_div_two_sub_and_le {z₀ s : ℂ} {r a : ℝ}
   rw [heq]
   constructor <;> linarith
 
-/-- **The middles of the necks map close to the bubbling point, from their diameters.** Let the
-scales `εₙ` tend to `0` from above and the centres `sₙ` to `z₀`, let `uₙ(z) → f(z)` for every
-`z ≠ z₀` near `z₀`, and let `f(z) → p` as `z → z₀`. If for every `ε > 0`, for all large `R` and then
-all small `r > 0`, the middles `2 R εₙ ≤ |w - sₙ| ≤ 3r / 4` eventually have images of diameter less
-than `ε` through `e`, then they are eventually mapped into the `ε`-neighbourhood of `p`: their
-outer ends contain the points `z₀ + r / 2`, whose images converge to `f(z₀ + r / 2)`, close to
-`p`. -/
-private theorem forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt
-    [MetricSpace F] {e : M → F} (he : Continuous e) {ι : Type*} {l : Filter ι}
-    {u : ι → ℝ × ℝ → M} {s : ι → ℂ} {ε : ι → ℝ} {z₀ : ℂ} {f : ℂ → M} {p : M}
-    (hε : Tendsto ε l (𝓝[>] 0)) (hs : Tendsto s l (𝓝 z₀))
-    (hf : ∀ᶠ z in 𝓝[≠] z₀, Tendsto (fun n ↦ u n (equivRealProdCLM z)) l (𝓝 (f z)))
-    (hp : Tendsto f (𝓝[≠] z₀) (𝓝 p))
-    (hdiam : ∀ ε' > 0, ∀ᶠ R in atTop, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
-      ∀ w₁ ∈ {w : ℂ | 2 * (R * ε n) ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 4},
-      ∀ w₂ ∈ {w : ℂ | 2 * (R * ε n) ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 4},
-        dist (e (u n (equivRealProdCLM w₁))) (e (u n (equivRealProdCLM w₂))) < ε') :
-    ∀ ε' > 0, ∀ᶠ R in atTop, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
-      ∀ w ∈ {w : ℂ | 2 * (R * ε n) ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 4},
-        dist (e (u n (equivRealProdCLM w))) (e p) < ε' := by
-  intro ε' hε'
-  -- For small `r`, the point `z = z₀ + r / 2` has `f z` close to `p`, and `uₙ z → f z`.
-  have hfp := (tendsto_add_ofReal_div_two_nhdsNE z₀).eventually
-    ((((he.tendsto p).comp hp).eventually
-      (ball_mem_nhds (e p) (by positivity : 0 < ε' / 3))).and hf)
-  filter_upwards [hdiam (ε' / 3) (by positivity)] with R hR
-  filter_upwards [hR, hfp, self_mem_nhdsWithin] with r hr ⟨hfr, hlim⟩ (hr0 : 0 < r)
-  set z := z₀ + ((r / 2 : ℝ) : ℂ)
-  have hzn := ((he.tendsto (f z)).comp hlim).eventually
-    (ball_mem_nhds (e (f z)) (by positivity : 0 < ε' / 3))
-  have hsz : ∀ᶠ n in l, ‖s n - z₀‖ < r / 4 :=
-    (tendsto_iff_norm_sub_tendsto_zero.1 hs).eventually (gt_mem_nhds (by positivity))
-  have hRε : ∀ᶠ n in l, 2 * (R * ε n) ≤ r / 4 :=
-    (eventually_mul_le_of_tendsto_nhdsGT hε (2 * R) (by positivity : 0 < r / 4)).mono fun n hn ↦ by
-      rwa [← mul_assoc]
-  filter_upwards [hr, hzn, hsz, hRε] with n hn hzn hszn hRεn w hw
-  -- The point `z` lies in the middle of the neck, whose image has diameter less than `ε' / 3`.
-  have hwz := hn w hw z (le_norm_add_ofReal_div_two_sub_and_le hr0.le hszn hRεn)
-  have hzn' : dist (e (u n (equivRealProdCLM z))) (e (f z)) < ε' / 3 := mem_ball.1 hzn
-  have hfr' : dist (e (f z)) (e p) < ε' / 3 := mem_ball.1 hfr
-  linarith [dist_triangle4 (e (u n (equivRealProdCLM w))) (e (u n (equivRealProdCLM z)))
-    (e (f z)) (e p)]
-
-/-- **A bubble is attached where the middles of the necks accumulate.** Let the scales `εₙ` tend to
-`0` from above along a nontrivial filter, and suppose that for every `ε > 0`, for all large `R` and
-then all small `r > 0`, the middles `2 R εₙ ≤ |w - sₙ| ≤ 3r / 4` are eventually mapped into the
-`ε`-neighbourhood of `p` through an injective continuous `e`. If the rescaled maps
-`w ↦ uₙ(sₙ + εₙ w)` converge pointwise near infinity to `g` and `g(w) → q` as `w → ∞`, then
-`p = q`: the inner ends of the middles contain the points `sₙ + εₙ · 2R`, whose images converge to
-`g(2R)`, close to `q`. -/
-private theorem eq_of_forall_eventually_dist_lt_annulus [MetricSpace F] {e : M → F}
-    (he : Continuous e) (he_inj : Injective e) {ι : Type*} {l : Filter ι} [l.NeBot]
-    {u : ι → ℝ × ℝ → M} {s : ι → ℂ} {ε : ι → ℝ} {p : M} {g : ℂ → M} {q : M}
-    (hε : Tendsto ε l (𝓝[>] 0))
-    (hneck : ∀ ε' > 0, ∀ᶠ R in atTop, ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l,
-      ∀ w ∈ {w : ℂ | 2 * (R * ε n) ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 4},
-        dist (e (u n (equivRealProdCLM w))) (e p) < ε')
-    (hg : ∀ᶠ w in cocompact ℂ,
-      Tendsto (fun n ↦ u n (equivRealProdCLM (s n + ε n • w))) l (𝓝 (g w)))
-    (hq : Tendsto g (cocompact ℂ) (𝓝 q)) : p = q := by
-  by_contra hpq
-  set d := dist (e p) (e q)
-  have hd : 0 < d := dist_pos.2 (he_inj.ne hpq)
-  -- The points `2R` of the rescaled plane tend to infinity.
-  have hray : Tendsto (fun R : ℝ ↦ ((2 * R : ℝ) : ℂ)) atTop (cocompact ℂ) := by
-    refine tendsto_cocompact_of_tendsto_dist_comp_atTop 0 ?_
-    simp only [dist_zero_right, Complex.norm_real, Real.norm_eq_abs]
-    exact tendsto_abs_atTop_atTop.comp (tendsto_id.const_mul_atTop two_pos)
-  have hgq := ((he.tendsto q).comp hq).eventually (ball_mem_nhds (e q) (by positivity : 0 < d / 3))
-  obtain ⟨R, hRneck, ⟨hRg, hRq⟩, hR0⟩ :=
-    ((hneck (d / 3) (by positivity)).and
-      ((hray.eventually (hg.and hgq)).and (eventually_gt_atTop 0))).exists
-  obtain ⟨r, hr, hr0 : 0 < r⟩ := (hRneck.and self_mem_nhdsWithin).exists
-  have hconv := ((he.tendsto _).comp hRg).eventually (ball_mem_nhds _ (by positivity : 0 < d / 3))
-  obtain ⟨n, hn, hcn, hεn, hεpos : 0 < ε n⟩ :=
-    (hr.and (hconv.and ((eventually_mul_le_of_tendsto_nhdsGT hε (2 * R)
-      (by positivity : 0 < 3 * r / 4)).and (hε self_mem_nhdsWithin)))).exists
-  -- The point `sₙ + εₙ · 2R` lies at the inner end of the middle of the neck.
-  have hw : ‖s n + ε n • ((2 * R : ℝ) : ℂ) - s n‖ = 2 * R * ε n := by
-    rw [add_sub_cancel_left, norm_smul, Complex.norm_real, Real.norm_of_nonneg hεpos.le,
-      Real.norm_of_nonneg (by positivity), mul_comm]
-  have h1 := hn (s n + ε n • ((2 * R : ℝ) : ℂ)) ⟨by rw [hw]; linarith, by rw [hw]; exact hεn⟩
-  have h2 : dist (e (u n (equivRealProdCLM (s n + ε n • ((2 * R : ℝ) : ℂ)))))
-      (e (g ((2 * R : ℝ) : ℂ))) < d / 3 := mem_ball.1 hcn
-  have h3 : dist (e (g ((2 * R : ℝ) : ℂ))) (e q) < d / 3 := mem_ball.1 hRq
-  have h4 := dist_triangle4 (e p) (e (u n (equivRealProdCLM (s n + ε n • ((2 * R : ℝ) : ℂ)))))
-    (e (g ((2 * R : ℝ) : ℂ))) (e q)
-  rw [dist_comm (e p) (e (u n _))] at h4
-  linarith
-
-/-- If `εₙ / κₙ` tends to `0` from above and `κₙ` is eventually positive, then `K εₙ` is
-eventually at most `r κₙ`, for any given `r > 0`. -/
-private theorem eventually_mul_le_mul_of_tendsto_div {ι : Type*} {l : Filter ι} {ε κ : ι → ℝ}
-    (hεκ : Tendsto (fun n ↦ ε n / κ n) l (𝓝[>] 0)) (hκ : ∀ᶠ n in l, 0 < κ n) (K : ℝ) {r : ℝ}
-    (hr : 0 < r) : ∀ᶠ n in l, K * ε n ≤ r * κ n := by
-  filter_upwards [eventually_mul_le_of_tendsto_nhdsGT hεκ K hr, hκ] with n hn hκn
-  calc K * ε n = K * (ε n / κ n) * κ n := by field_simp
-    _ ≤ r * κ n := mul_le_mul_of_nonneg_right hn hκn.le
-
-/-- For small `r > 0`, `(r K) ^ 2` is less than any given `a > 0`. -/
-private theorem eventually_mul_sq_lt_nhdsGT (K : ℝ) {a : ℝ} (ha : 0 < a) :
-    ∀ᶠ r in 𝓝[>] 0, (r * K) ^ 2 < a :=
-  (((by fun_prop : Continuous fun r : ℝ ↦ (r * K) ^ 2).tendsto 0).mono_left
-    nhdsWithin_le_nhds).eventually (gt_mem_nhds (by simpa using ha))
-
 /-- If the annuli `εₙ / 4 ≤ |w - sₙ| ≤ 2ρ κₙ`, `ρ > 0`, eventually lie in a bounded set `D`,
-with `κₙ > 0` and `εₙ / κₙ → 0⁺`, then the outer scales `κₙ` are eventually bounded above: the
-annuli contain the points `sₙ ± 2ρ κₙ`, at distance `4ρ κₙ` from each other. -/
-private theorem exists_eventually_le_of_annulus_subset {ι : Type*} {l : Filter ι}
+with `κₙ > 0` and `εₙ / κₙ → 0⁺`, then for small `r > 0` the squares `(r κₙ) ^ 2` are eventually
+less than any given `a > 0`. The outer scales `κₙ` are eventually bounded above: the annuli contain
+the points `sₙ ± 2ρ κₙ`, at distance `4ρ κₙ` from each other. -/
+private theorem eventually_eventually_mul_sq_lt_of_annulus_subset {ι : Type*} {l : Filter ι}
     {Ω : ι → Set (ℝ × ℝ)} {D : Set (ℝ × ℝ)} (hD : IsBounded D) {s : ι → ℂ} {ε κ : ι → ℝ}
     {ρ : ℝ} (hρ : 0 < ρ) (hεκ : Tendsto (fun n ↦ ε n / κ n) l (𝓝[>] 0))
     (hκ : ∀ᶠ n in l, 0 < κ n) (hΩD : ∀ᶠ n in l, Ω n ⊆ D)
     (hAΩ : ∀ᶠ n in l, ∀ w ∈ {w : ℂ | ε n / 4 ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 2 * (ρ * κ n)},
-      equivRealProdCLM w ∈ Ω n) :
-    ∃ K, ∀ᶠ n in l, κ n ≤ K := by
+      equivRealProdCLM w ∈ Ω n) {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l, (r * κ n) ^ 2 < a := by
   obtain ⟨C, hC⟩ := hD.subset_closedBall 0
-  refine ⟨C / (2 * ρ), ?_⟩
-  filter_upwards [hκ, hΩD, hAΩ, eventually_mul_le_mul_of_tendsto_div hεκ hκ 1
-    (by positivity : 0 < 8 * ρ)] with n hκn hΩDn hAΩn hεn
-  -- The points `sₙ ± 2ρ κₙ` of the annulus lie in `D`, so their real parts are at most `C`.
-  have hre (x : ℝ) (hx : |x| = 2 * (ρ * κ n)) : |(s n + x).re| ≤ C := by
-    have hx' : ‖s n + x - s n‖ = 2 * (ρ * κ n) := by
-      rw [add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs, hx]
-    have hmem := hC (hΩDn (hAΩn (s n + x) ⟨by rw [hx']; linarith, hx'.le⟩))
-    rw [mem_closedBall_zero_iff] at hmem
-    exact (norm_fst_le _).trans hmem
-  have h₁ := hre (2 * (ρ * κ n)) (abs_of_pos (by positivity))
-  have h₂ := hre (-(2 * (ρ * κ n))) (by rw [abs_neg, abs_of_pos (by positivity)])
-  simp only [Complex.add_re, Complex.ofReal_re] at h₁ h₂
-  rw [le_div_iff₀ (by positivity)]
-  have := abs_le.1 h₁
-  have := abs_le.1 h₂
-  nlinarith
+  have hK : ∀ᶠ n in l, κ n ≤ C / (2 * ρ) := by
+    filter_upwards [hκ, hΩD, hAΩ, eventually_mul_le_mul_of_tendsto_div hεκ hκ 1
+      (by positivity : 0 < 8 * ρ)] with n hκn hΩDn hAΩn hεn
+    -- The points `sₙ ± 2ρ κₙ` of the annulus lie in `D`, so their real parts are at most `C`.
+    have hre (x : ℝ) (hx : |x| = 2 * (ρ * κ n)) : |(s n + x).re| ≤ C := by
+      have hx' : ‖s n + x - s n‖ = 2 * (ρ * κ n) := by
+        rw [add_sub_cancel_left, Complex.norm_real, Real.norm_eq_abs, hx]
+      have hmem := hC (hΩDn (hAΩn (s n + x) ⟨by rw [hx']; linarith, hx'.le⟩))
+      rw [mem_closedBall_zero_iff] at hmem
+      exact (norm_fst_le _).trans hmem
+    have h₁ := hre (2 * (ρ * κ n)) (abs_of_pos (by positivity))
+    have h₂ := hre (-(2 * (ρ * κ n))) (by rw [abs_neg, abs_of_pos (by positivity)])
+    simp only [Complex.add_re, Complex.ofReal_re] at h₁ h₂
+    rw [le_div_iff₀ (by positivity)]
+    have := abs_le.1 h₁
+    have := abs_le.1 h₂
+    nlinarith
+  -- For small `r`, `(r K) ^ 2 < a` for the bound `K` of the outer scales.
+  have hsq : ∀ᶠ r in 𝓝[>] 0, (r * (C / (2 * ρ))) ^ 2 < a :=
+    (((by fun_prop : Continuous fun r : ℝ ↦ (r * (C / (2 * ρ))) ^ 2).tendsto 0).mono_left
+      nhdsWithin_le_nhds).eventually (gt_mem_nhds (by simpa using ha))
+  filter_upwards [hsq, self_mem_nhdsWithin] with r hr (hr0 : 0 < r)
+  filter_upwards [hκ, hK] with n hκn hKn
+  exact (pow_le_pow_left₀ (mul_nonneg hr0.le hκn.le) (mul_le_mul_of_nonneg_left hKn hr0.le)
+    2).trans_lt hr
 
-/-- **The middles of the necks map close to the bubbling point of an outer rescaling.** This is
-`forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt` with the limit `f` taken of the
-maps rescaled at centres `c'ₙ` by scales `κₙ > 0`, `z ↦ uₙ(c'ₙ + κₙ z)`, converging through `e` to
-`f(z)` for `z ≠ z₀` near `z₀`, and with the outer ends of the necks at `r κₙ`. The centres `sₙ`,
-read in the outer rescaling, tend to `z₀`, and `εₙ / κₙ → 0⁺`. The outer ends of the middles then
-contain the points `c'ₙ + κₙ (z₀ + r / 2)`. -/
+/-- **The middles of the necks map close to the bubbling point, from their diameters.** Let the
+maps rescaled at centres `c'ₙ` by scales `κₙ > 0`, `z ↦ uₙ(c'ₙ + κₙ z)`, converge through `e` to
+`f(z)` for every `z ≠ z₀` near `z₀`, let `f(z) → p` as `z → z₀`, and let the centres `sₙ`, read in
+the outer rescaling, tend to `z₀`, with `εₙ / κₙ → 0⁺`. If for every `ε > 0`, for all large `R` and
+then all small `r > 0`, the middles `2 R εₙ ≤ |w - sₙ| ≤ 3 r κₙ / 4` eventually have images of
+diameter less than `ε` through `e`, then they are eventually mapped into the `ε`-neighbourhood of
+`p`: their outer ends contain the points `c'ₙ + κₙ (z₀ + r / 2)`, whose images converge to
+`f(z₀ + r / 2)`, close to `p`. With `c'ₙ = 0` and `κₙ = 1` this is the case of the limit of the
+maps themselves. -/
 private theorem forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt_nested
     [MetricSpace F] {e : M → F} (he : Continuous e) {ι : Type*} {l : Filter ι}
     {u : ι → ℝ × ℝ → M} {s c' : ι → ℂ} {ε κ : ι → ℝ} {z₀ : ℂ} {f : ℂ → M} {p : M}
@@ -375,10 +273,13 @@ private theorem forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt_n
   linarith [dist_triangle4 (e (u n (equivRealProdCLM w)))
     (e (u n (equivRealProdCLM (c' n + κ n • z)))) (e (f z)) (e p), mem_ball.1 hzn]
 
-/-- **A bubble is attached where the middles of the necks of an outer rescaling accumulate.** This
-is `eq_of_forall_eventually_dist_lt_annulus` with the outer ends of the necks at `r κₙ`, for
-`κₙ > 0` and `εₙ / κₙ → 0⁺`, and with the rescaled maps `w ↦ uₙ(sₙ + εₙ w)` converging to `g`
-through `e`. -/
+/-- **A bubble is attached where the middles of the necks accumulate.** Let `κₙ > 0` and
+`εₙ / κₙ → 0⁺` along a nontrivial filter, and suppose that for every `ε > 0`, for all large `R` and
+then all small `r > 0`, the middles `2 R εₙ ≤ |w - sₙ| ≤ 3 r κₙ / 4` are eventually mapped into the
+`ε`-neighbourhood of `p` through an injective continuous `e`. If the rescaled maps
+`w ↦ uₙ(sₙ + εₙ w)` converge through `e` near infinity to `g` and `g(w) → q` as `w → ∞`, then
+`p = q`: the inner ends of the middles contain the points `sₙ + εₙ · 2R`, whose images converge to
+`g(2R)`, close to `q`. -/
 private theorem eq_of_forall_eventually_dist_lt_annulus_nested [MetricSpace F] {e : M → F}
     (he : Continuous e) (he_inj : Injective e) {ι : Type*} {l : Filter ι} [l.NeBot]
     {u : ι → ℝ × ℝ → M} {s : ι → ℂ} {ε κ : ι → ℝ} {p : M} {g : ℂ → M} {q : M}
@@ -495,7 +396,8 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt
   filter_upwards [hin η' hη'0, eventually_ge_atTop 1] with R hR hR1
   filter_upwards [hout η' hη'0, Ioo_mem_nhdsGT hρ] with r hr hrρ
   filter_upwards [hR, hr, hU, hu, hhol, hAU, hE, hε self_mem_nhdsWithin,
-    eventually_mul_le_of_tendsto_nhdsGT hε R hrρ.1]
+    ((tendsto_nhds_of_tendsto_nhdsWithin hε).const_mul R).eventually_le_const
+      (by simpa using hrρ.1 : R * 0 < r)]
     with n hRn hrn hUn hun hholn hAUn hEn (hεn : 0 < ε n) hRrn
   have hRε : ε n ≤ R * ε n := le_mul_of_one_le_left hεn.le hR1
   -- The annulus `R εₙ / 4 ≤ |w - sₙ| ≤ 2r` around the neck lies in the soft rescaling annulus.
@@ -557,9 +459,14 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_
           dist (e (u n (equivRealProdCLM w))) (e p) < ε' := by
   obtain ⟨δ, hδ, hneck⟩ :=
     hω.exists_pos_forall_eventually_setIntegral_annulus_lt J₀ hJ₀ he he_inj hc hJc
-  refine ⟨δ, hδ, fun ι l u U s ε ρ z₀ f p hε hρ hU hu hhol hAU hE hin hout hs hf hp ↦
-    forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt
-      (MDifferentiable.continuous he) hε hs hf hp fun ε' hε' ↦ ?_⟩
+  refine ⟨δ, hδ, fun ι l u U s ε ρ z₀ f p hε hρ hU hu hhol hAU hE hin hout hs hf hp ↦ ?_⟩
+  have he' := MDifferentiable.continuous he
+  -- This is the case `c'ₙ = 0`, `κₙ = 1` of the point-set argument for an outer rescaling.
+  have h := forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt_nested
+    (c' := fun _ ↦ 0) (κ := fun _ ↦ 1) he' (by simpa using hε) (by simp) (by simpa using hs)
+    (hf.mono fun z hz ↦ by simpa [Function.comp_def] using (he'.tendsto _).comp hz) hp ?_
+  · simpa using h
+  intro ε' hε'
   obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus J₀ hJ₀ he he_inj hc hJc hε'
   filter_upwards [hneck hε hρ hU hu hhol hAU hE hin hout δ₁ hδ₁, eventually_ge_atTop 1]
     with R hR hR1
@@ -612,10 +519,11 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale
       Tendsto g (cocompact ℂ) (𝓝 q) → p = q := by
   obtain ⟨δ, hδ, hneck⟩ :=
     hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE J₀ hJ₀ he he_inj hc hJc
+  have he' := MDifferentiable.continuous he
   exact ⟨δ, hδ, fun ι l _ u U s ε ρ z₀ f p g q hε hρ hU hu hhol hAU hE hin hout hs hf hp hg hq ↦
-    eq_of_forall_eventually_dist_lt_annulus
-      (MDifferentiable.continuous he) he_inj hε
-      (hneck hε hρ hU hu hhol hAU hE hin hout hs hf hp) hg hq⟩
+    eq_of_forall_eventually_dist_lt_annulus_nested (κ := fun _ ↦ 1) he' he_inj
+      (by simpa using hε) (by simp) (by simpa using hneck hε hρ hU hu hhol hAU hE hin hout hs hf hp)
+      (hg.mono fun w hw ↦ (he'.tendsto _).comp hw) hq⟩
 
 /-- **A mark in the neck converges to the node.** Under the hypotheses of
 `IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE`, with the same
@@ -784,7 +692,6 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
   obtain ⟨δ, hδ, C, hC⟩ := hω.exists_pos_exists_forall_setIntegral_annulus_le_add_sq he he_inj
     hV hD hDV hJ hXs hXt hJt hc hJc hBs hBt
   refine ⟨δ, hδ, fun ι l u Ω s ε κ ρ hεκ hκ hρ hΩ hΩD hu hfl hAΩ hE hin hout η hη ↦ ?_⟩
-  obtain ⟨K, hκK⟩ := exists_eventually_le_of_annulus_subset hD.isBounded hρ hεκ hκ hΩD hAΩ
   -- Collars of energy less than `η'` and `(r κₙ)² < η'` give a neck of energy at most
   -- `3 |C| η' < η`.
   set η' := η / (3 * (|C| + 1)) with hη'
@@ -796,11 +703,11 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
       field_simp
     nlinarith
   filter_upwards [hin η' hη'0, eventually_ge_atTop 1] with R hR hR1
-  filter_upwards [hout η' hη'0, Ioo_mem_nhdsGT hρ, eventually_mul_sq_lt_nhdsGT K (lt_min hη'0 hδ)]
-    with r hr hrρ hr2
-  filter_upwards [hR, hr, hΩ, hΩD, hu, hfl, hAΩ, hE, hκ, hκK, hεκ self_mem_nhdsWithin,
+  filter_upwards [hout η' hη'0, Ioo_mem_nhdsGT hρ, eventually_eventually_mul_sq_lt_of_annulus_subset
+    hD.isBounded hρ hεκ hκ hΩD hAΩ (lt_min hη'0 hδ)] with r hr hrρ hr2
+  filter_upwards [hR, hr, hΩ, hΩD, hu, hfl, hAΩ, hE, hκ, hr2, hεκ self_mem_nhdsWithin,
     eventually_mul_le_mul_of_tendsto_div hεκ hκ R hrρ.1]
-    with n hRn hrn hΩn hΩDn hun hfln hAΩn hEn hκn hκKn (hεκn : 0 < ε n / κ n) hRrn
+    with n hRn hrn hΩn hΩDn hun hfln hAΩn hEn hκn hb2 (hεκn : 0 < ε n / κ n) hRrn
   have hεn : 0 < ε n := (div_pos_iff_of_pos_right hκn).1 hεκn
   have hR0 : 0 < R * ε n := mul_pos (by linarith) hεn
   have hRε : ε n ≤ R * ε n := le_mul_of_one_le_left hεn.le hR1
@@ -814,9 +721,6 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
     (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩn (hΩDn.trans hDV)
     (hun.of_le (by norm_num)) hAΩn
   have hJ' (y) (hy : y ∈ Ω n) := hJt y (hDV (hΩDn hy)) (u n y)
-  have hb2 : (r * κ n) ^ 2 < min η' δ :=
-    (pow_le_pow_left₀ (mul_nonneg hrρ.1.le hκn.le) (mul_le_mul_of_nonneg_left hκKn hrρ.1.le)
-      2).trans_lt hr2
   have hneck := hC hR0 hRrn hΩn hΩDn hun hfln hAΩ'
     ((hω.setIntegral_annulus_le_setIntegral_annulus hfln hJ' hAΩn hi
       (setOf_le_norm_sub_le_subset (by linarith) (by linarith))).trans_lt hEn)
@@ -840,7 +744,8 @@ tend to `z₀`, `κₙ⁻¹ (sₙ - c'ₙ) → z₀`, that the outer rescalings 
 for every `ε > 0`, for all large `R` and then all small `r > 0`, the middles
 `2 R εₙ ≤ |w - sₙ| ≤ 3 r κₙ / 4` of the necks are eventually mapped into the `ε`-neighbourhood of
 `p`, measured through `e`. -/
-theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_floer_nested
+theorem
+    IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer_nested
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) {V D : Set (ℝ × ℝ)} (hV : IsOpen V) (hD : IsCompact D) (hDV : D ⊆ V)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) (V ×ˢ (extChartAt I α).target))
@@ -882,23 +787,19 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_floer_ne
   refine ⟨δ, hδ, fun ι l u Ω s c' ε κ ρ z₀ f p hεκ hκ hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp ↦
     forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt_nested
       (MDifferentiable.continuous he) hεκ hκ hs hf hp fun ε' hε' ↦ ?_⟩
-  obtain ⟨K, hκK⟩ := exists_eventually_le_of_annulus_subset hD.isBounded hρ hεκ hκ hΩD hAΩ
   obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus_of_sq_lt he he_inj hV hD hDV
     hJ hXs hXt hJt hc hJc hBs hBt hε'
   filter_upwards [hneck hεκ hκ hρ hΩ hΩD hu hfl hAΩ hE hin hout δ₁ hδ₁,
     eventually_ge_atTop 1] with R hR hR1
-  filter_upwards [hR, Ioo_mem_nhdsGT hρ,
-    eventually_mul_sq_lt_nhdsGT K (by positivity : 0 < 4 * δ₁)] with r hr hrρ hr2
-  filter_upwards [hr, hΩ, hΩD, hu, hfl, hAΩ, hκ, hκK, hεκ self_mem_nhdsWithin]
-    with n hn hΩn hΩDn hun hfln hAΩn hκn hκKn (hεκn : 0 < ε n / κ n) w₁ hw₁ w₂ hw₂
+  filter_upwards [hR, Ioo_mem_nhdsGT hρ, eventually_eventually_mul_sq_lt_of_annulus_subset
+    hD.isBounded hρ hεκ hκ hΩD hAΩ (by positivity : 0 < 4 * δ₁)] with r hr hrρ hr2
+  filter_upwards [hr, hΩ, hΩD, hu, hfl, hAΩ, hκ, hr2, hεκ self_mem_nhdsWithin]
+    with n hn hΩn hΩDn hun hfln hAΩn hκn hr2n (hεκn : 0 < ε n / κ n) w₁ hw₁ w₂ hw₂
   have hεn : 0 < ε n := (div_pos_iff_of_pos_right hκn).1 hεκn
   have hR0 : 0 < R * ε n := mul_pos (by linarith) hεn
   have hRε : ε n ≤ R * ε n := le_mul_of_one_le_left hεn.le hR1
   have hrκ : r * κ n ≤ ρ * κ n := mul_le_mul_of_nonneg_right hrρ.2.le hκn.le
-  have hb2 : (r * κ n / 2) ^ 2 < δ₁ := by
-    have h := pow_le_pow_left₀ (mul_nonneg hrρ.1.le hκn.le)
-      (mul_le_mul_of_nonneg_left hκKn hrρ.1.le) 2
-    nlinarith
+  have hb2 : (r * κ n / 2) ^ 2 < δ₁ := by linarith [div_pow (r * κ n) 2 2]
   -- The neck `R εₙ ≤ |w - sₙ| ≤ r κₙ` is the annulus `a / 4 ≤ |w - sₙ| ≤ 2b` for `a = 4 R εₙ`
   -- and `b = r κₙ / 2`, whose middle `a / 2 ≤ |w - sₙ| ≤ 3b / 2` has image of diameter less
   -- than `ε'`.
@@ -910,12 +811,13 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_floer_ne
 
 /-- **A bubble of Floer solutions is attached at its bubbling point in an outer rescaling.** Under
 the hypotheses of
-`IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_floer_nested`,
+`IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer_nested`,
 with the same threshold `δ` and a nontrivial filter `l`, suppose moreover that the rescaled maps
 `w ↦ uₙ(sₙ + εₙ w)` converge through `e` near infinity to a map `g`, and that `g(w) → q` as
 `w → ∞`. Then `q = p`: the limit at infinity of the bubble is the value at the bubbling point `z₀`
 of the limit of the outer rescaling. For two consecutive levels of a bubble tree, the child level
-is attached to its parent at the bubbling point. -/
+is attached to its parent at the bubbling point when the neck between them satisfies these
+hypotheses. -/
 theorem IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale_of_floer_nested
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) {V D : Set (ℝ × ℝ)} (hV : IsOpen V) (hD : IsCompact D) (hDV : D ⊆ V)
@@ -953,7 +855,7 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale_of_floer_nested
         Tendsto (fun n ↦ e (u n (equivRealProdCLM (s n + ε n • w)))) l (𝓝 (e (g w)))) →
       Tendsto g (cocompact ℂ) (𝓝 q) → p = q := by
   obtain ⟨δ, hδ, hneck⟩ :=
-    hω.exists_pos_forall_eventually_dist_lt_annulus_of_floer_nested he he_inj hV
+    hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer_nested he he_inj hV
       hD hDV hJ hXs hXt hJt hc hJc hBs hBt
   exact ⟨δ, hδ, fun ι l _ u Ω s c' ε κ ρ z₀ f p g q hεκ hκ hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf
     hp hg hq ↦ eq_of_forall_eventually_dist_lt_annulus_nested
@@ -1057,7 +959,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_
         ∀ w ∈ {w : ℂ | 2 * (R * ε n) ≤ ‖w - s n‖ ∧ ‖w - s n‖ ≤ 3 * r / 4},
           dist (e (u n (equivRealProdCLM w))) (e p) < ε' := by
   obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_eventually_dist_lt_annulus_of_floer_nested he he_inj hV
+    hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE_of_floer_nested he he_inj hV
       hD hDV hJ hXs hXt hJt hc hJc hBs hBt
   refine ⟨δ, hδ, fun ι l u Ω s ε ρ z₀ f p hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp ↦ ?_⟩
   simpa using h (c' := fun _ ↦ 0) (κ := fun _ ↦ 1) (by simpa using hε) (by simp) hρ hΩ hΩD hu
