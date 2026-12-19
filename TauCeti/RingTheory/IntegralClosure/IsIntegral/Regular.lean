@@ -15,7 +15,6 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.Quotient.SpanSingleton

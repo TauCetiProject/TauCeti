@@ -103,10 +103,8 @@ end Module.IsTorsion
 
 namespace Module
 
-/-- **A finite module over an infinite domain is torsion.** For each `m`, the map `r ↦ r • m`
-from the infinite ring to the finite module identifies two distinct scalars, and their difference
-kills `m`. -/
-theorem isTorsion_of_finite {R M : Type*} [CommRing R] [IsDomain R] [Infinite R]
+/-- **A finite module over an infinite domain is torsion.** -/
+theorem isTorsion_of_finite {R M : Type*} [Ring R] [IsDomain R] [Infinite R]
     [AddCommGroup M] [Module R M] [Finite M] : Module.IsTorsion R M := by
   intro m
   obtain ⟨r, s, hrs, h⟩ := Finite.exists_ne_map_eq_of_infinite fun r : R ↦ r • m

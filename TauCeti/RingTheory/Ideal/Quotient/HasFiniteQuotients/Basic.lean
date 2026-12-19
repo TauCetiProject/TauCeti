@@ -29,13 +29,11 @@ public section
 namespace Ring.HasFiniteQuotients
 
 /-- **Finite quotients pass to quotient rings.** If `R` has finite quotients and `f : R →+* S` is
-surjective, then `S` has finite quotients: for a nonzero ideal `I` of `S`, the pullback of `I` is
-nonzero and `S ⧸ I` is a quotient of `R` by it. -/
+surjective, then `S` has finite quotients. -/
 theorem of_surjective {R S : Type*} [CommRing R] [CommRing S] [Ring.HasFiniteQuotients R]
     (f : R →+* S) (hf : Function.Surjective f) : Ring.HasFiniteQuotients S where
   finiteQuotient {I} hI := by
-    have hI' : I.comap f ≠ ⊥ := fun h ↦ hI <| by
-      rw [← Ideal.map_comap_of_surjective f hf I, h, Ideal.map_bot]
+    have hI' : I.comap f ≠ ⊥ := (Ideal.eq_bot_of_comap_eq_bot' hf).mt hI
     have := finiteQuotient hI'
     exact Finite.of_surjective _ (Ideal.quotientMap_surjective (H := le_rfl) hf)
 

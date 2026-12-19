@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Iwasawa.CompletedCoordinate
 public import TauCeti.Topology.Algebra.Group.Profinite.CentralPadicInt
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CosetBasis
 import Mathlib.RingTheory.AdicCompletion.Noetherian
-import Mathlib.RingTheory.PowerSeries.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 
 /-!
@@ -267,9 +266,7 @@ private theorem exists_le_center_hasFiniteQuotients (e : G ⧸ H ≃ₜ* Multipl
   have : IsMulCommutative P.toSubgroup :=
     .of_setLike_mul_comm fun a _ b hb ↦ (Subgroup.mem_center_iff.mp (hc hb) a)
   have hp : (p : k) ∈ maximalIdeal k := by simp
-  let φ := (Iwasawa.completedCoordinateEquiv hp).trans (domCongr k e')
-  exact ⟨P, hc, this, isDomain_of_continuousMulEquiv hp e',
-    .of_injective _ (φ.injective.comp (Polynomial.coe_injective k)),
+  exact ⟨P, hc, this, isDomain_of_continuousMulEquiv hp e', infinite_of_continuousMulEquiv hp e',
     hasFiniteQuotients_of_continuousMulEquiv e'⟩
 
 /-- **Finite cyclic quotients of `Ω(G ⧸ J)`, on the left.** Let `G` be a profinite group, `H` a
