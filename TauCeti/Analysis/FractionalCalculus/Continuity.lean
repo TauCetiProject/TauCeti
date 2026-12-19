@@ -52,7 +52,7 @@ theorem fractionalIntegral_eq_rpow_smul_integral (μ : ℝ) (f : ℝ → E) (x :
   rcases eq_or_ne x 0 with rfl | hx
   · -- at `x = 0` both sides vanish: through `0 ^ μ = 0` for `μ ≠ 0`, through `Γ(0)⁻¹ = 0` else
     rcases eq_or_ne μ 0 with rfl | hμ
-    · simp [fractionalIntegral_def]
+    · simp
     · simp [fractionalIntegral_def, Real.zero_rpow hμ]
   have hsub : ∫ t in (0 : ℝ)..x, (x - t) ^ (μ - 1) • f t =
       x • ∫ v in (0 : ℝ)..1, (x * v) ^ (μ - 1) • f (x - x * v) := by
@@ -92,8 +92,8 @@ theorem norm_fractionalIntegral_le {μ x M : ℝ} (hμ : 0 < μ) (hx : 0 ≤ x) 
           · nlinarith
           · nlinarith [hv.1]
       _ = M / μ := by
-          rw [intervalIntegral.integral_mul_const, integral_rpow (Or.inl (by linarith)),
-            sub_add_cancel, Real.one_rpow, Real.zero_rpow hμ.ne', sub_zero, one_div_mul_eq_div]
+          rw [intervalIntegral.integral_mul_const, integral_rpow (Or.inl (by linarith))]
+          simp [Real.zero_rpow hμ.ne', div_eq_inv_mul]
   have hΓ := Real.Gamma_pos_of_pos hμ
   rw [fractionalIntegral_eq_rpow_smul_integral μ f x, norm_smul_of_nonneg
     (Real.rpow_nonneg hx.le _), norm_smul_of_nonneg (inv_nonneg.2 hΓ.le), Real.Gamma_add_one hμ.ne']
@@ -107,8 +107,7 @@ on `[0, T]`. For `μ = 0` this holds because `I^0 f` vanishes identically, throu
 theorem continuousOn_fractionalIntegral {μ T : ℝ} (hμ : 0 ≤ μ) {f : ℝ → E}
     (hf : ContinuousOn f (Icc 0 T)) : ContinuousOn (fractionalIntegral μ f) (Icc 0 T) := by
   rcases hμ.eq_or_lt with rfl | hμ
-  · exact (continuousOn_const (c := (0 : E))).congr fun x _ ↦ by
-      simp only [fractionalIntegral_def, Real.Gamma_zero, inv_zero, zero_smul]
+  · exact (continuousOn_const (c := (0 : E))).congr fun x _ ↦ fractionalIntegral_zero f x
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
   -- `x - x v` stays in `[0, T]` for `x ∈ [0, T]` and `v ∈ [0, 1]`
   have hmem : ∀ x ∈ Icc 0 T, MapsTo (fun v : ℝ ↦ x - x * v) (Icc 0 1) (Icc 0 T) :=
