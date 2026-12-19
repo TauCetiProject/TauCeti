@@ -19,8 +19,7 @@ in `R`. It suffices for the operator algebra to contain the good prime operators
 
 This common-kernel computation is the q-expansion step in the description of the top
 de Rham filtration in Diamond, Flach and Guo, *Adjoint motives of modular forms and the
-Tamagawa number conjecture*, §§5.3–5.4 (arXiv:2512.02348v2). The identification of
-`Fil^{k-1}` with cusp forms having q-expansions in `O_S[[q]]` remains to be proved.
+Tamagawa number conjecture*, §§5.3–5.4 (arXiv:2512.02348v2).
 -/
 
 public section
