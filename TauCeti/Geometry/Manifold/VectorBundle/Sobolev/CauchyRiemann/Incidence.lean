@@ -937,15 +937,7 @@ complex bundle isomorphism and `σ ↦ Φ ∘ D (Φ⁻¹ σ)` the transport of `
 (`TauCeti.sectionTransport`), realized on any finite bundle atlas `B` of `W`, `1 < p < ∞`. Then
 the incidence signs of `D` and of its transport at any points agree. So the sign with which a
 curve through the points is counted does not depend on the bundle on which its normal operator is
-read: a trivialization, or another model of the normal bundle, gives the same sign.
-
-The isomorphisms of Sobolev sections and of Sobolev `(0,1)`-forms induced by `Φ` carry the
-canonical orientation of `D` to that of its transport
-(`TauCeti.IsRealCauchyRiemannOperator.`
-`map_detLineCongr_canonicalDetLineOrientation_sectionTransport`),
-and they turn the evaluation at the points into the evaluation followed by the complex-linear
-isomorphism `Π i, Φ (x i)` of the fibres (`TauCeti.SobolevSection.evalL_bundleMapL`), which does
-not change the complex sign (`Module.Ray.complexAugmentationSign_restrictScalars_comp`). -/
+read: a trivialization, or another model of the normal bundle, gives the same sign. -/
 theorem incidenceSign_sectionTransport (B : FiniteBundleAtlas ℂ M G W) (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
     (hcB : SobolevSection.HasContinuousRepresentatives B volume p 1) {ι : Type*} [Finite ι]
@@ -970,7 +962,10 @@ theorem incidenceSign_sectionTransport (B : FiniteBundleAtlas ℂ M G W) (hp : 1
     hD.incidenceSign_eq_of_atlas A₀ hDs A hp hp_top hc₀ hc x, incidenceSign_def,
     incidenceSign_def,
     ← hD.map_detLineCongr_canonicalDetLineOrientation_sectionTransport A₀ hDs hΦ h₀ hp hp_top]
-  -- The fibres at the points are identified by the complex-linear isomorphism `Π i, Φ (x i)`.
+  -- The isomorphisms induced by `Φ` carry the canonical orientation of `D` to that of its
+  -- transport. They turn the evaluation at the points into the evaluation followed by the
+  -- complex-linear isomorphism `Π i, Φ (x i)` of the fibres (`toSection_bundleMapL`), which
+  -- does not change the complex sign (`complexAugmentationSign_restrictScalars_comp`).
   let ψ : (Π i, V (x i)) ≃ₗ[ℂ] Π i, W (x i) :=
     LinearEquiv.piCongrRight fun i ↦ (Φ (x i)).toLinearEquiv
   refine (Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _

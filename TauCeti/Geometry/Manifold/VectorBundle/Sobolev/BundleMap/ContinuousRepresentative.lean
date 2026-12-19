@@ -17,8 +17,8 @@ finite bundle atlas `A` of `V` to the space `W^{k,p}(W)` of the atlas `A.ofBaseS
 the elements of `W^{k,p}(V)` have continuous representatives
 (`TauCeti.SobolevSection.HasContinuousRepresentatives`), the image of `w` has the continuous
 representative `x ↦ Φ x (w x)`: applying `Φ` commutes with taking continuous representatives
-(`TauCeti.SobolevSection.toSection_bundleMapL`), hence with evaluation at points
-(`TauCeti.SobolevSection.evalL_bundleMapL`).
+(`TauCeti.SobolevSection.toSection_bundleMapL`), hence, through
+`TauCeti.SobolevSection.evalL_apply`, with evaluation at points.
 
 This is what makes quantities defined by evaluating Sobolev sections at points, such as the
 incidence sign of a real Cauchy–Riemann operator, invariant under bundle isomorphisms.
@@ -68,16 +68,6 @@ theorem toSection_bundleMapL (hc : HasContinuousRepresentatives A μ p k)
   (eq_toSection (w := bundleMapL A h hΦ μ p k w)
     (hΦ.continuous.clm_bundle_apply (continuous_toSection hc w))
     (chartValueL_bundleMapL_ae_coord (chartValueL_ae_eq_coord_toSection hc w))).symm
-
-include hΦ in
-/-- **Bundle maps commute with point evaluation.** When the elements of `W^{k,p}(V)` and of
-`W^{k,p}(W)` have continuous representatives, evaluating the image of `w` under the smooth bundle
-morphism `Φ` at `x` gives `Φ x` applied to the value of `w` at `x`. -/
-theorem evalL_bundleMapL (hc : HasContinuousRepresentatives A μ p k)
-    (hc' : HasContinuousRepresentatives (A.ofBaseSet h) μ p k) (x : M)
-    (w : SobolevSection A μ p k) :
-    evalL hc' x (bundleMapL A h hΦ μ p k w) = Φ x (evalL hc x w) := by
-  rw [evalL_apply, evalL_apply, toSection_bundleMapL hΦ hc]
 
 end Map
 
