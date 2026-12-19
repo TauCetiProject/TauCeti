@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.MinimalImperfect
 
-import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
@@ -16,14 +15,13 @@ import TauCeti.Combinatorics.SimpleGraph.Maps
 A graph `G` is perfect if and only if every finite set `s` of vertices satisfies
 `#s ≤ α(G[s]) · ω(G[s])`, where `α` is the independence number and `ω` is the clique number.
 
-Necessity holds since an `ω`-colouring of a perfect graph splits it into `ω` independent sets.
+Necessity is `SimpleGraph.IsPerfect.natCard_le_indepNum_mul_cliqueNum`: an `ω`-colouring of a
+perfect graph splits it into `ω` independent sets.
 Sufficiency reduces, by deleting one vertex at a time, to Gasparian's bound
 `SimpleGraph.IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard` on minimal imperfect graphs.
 
 ## Main statements
 
-* `SimpleGraph.IsPerfect.natCard_le_indepNum_mul_cliqueNum`: a perfect graph satisfies
-  `Nat.card V ≤ α(G) · ω(G)`.
 * `SimpleGraph.isPerfect_iff_card_le_indepNum_mul_cliqueNum`,
   `SimpleGraph.isPerfect_iff_forall_natCard_le_indepNum_mul_cliqueNum`: Lovász's characterization.
 
@@ -42,16 +40,6 @@ open Finset
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-- A perfect graph satisfies `Nat.card V ≤ α(G) · ω(G)` (trivially when `V` is infinite, since
-then `Nat.card V = 0`). -/
-theorem IsPerfect.natCard_le_indepNum_mul_cliqueNum (hG : G.IsPerfect) :
-    Nat.card V ≤ G.indepNum * G.cliqueNum := by
-  cases finite_or_infinite V
-  · have := Fintype.ofFinite V
-    rw [Nat.card_eq_fintype_card, mul_comm]
-    exact hG.colorable_cliqueNum.card_le_mul_indepNum
-  · simp
 
 /-- **Lovász's characterization of perfect graphs**: `G` is perfect if and only if every finite
 set `s` of vertices satisfies `#s ≤ α(G[s]) · ω(G[s])`. -/

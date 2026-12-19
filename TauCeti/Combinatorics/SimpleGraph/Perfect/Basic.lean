@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -45,6 +46,8 @@ perfect exactly when it is even or has at most three vertices.
   every induced subgraph has chromatic number equal to its clique number.
 * `SimpleGraph.IsPerfect.chromaticNumber_eq_cliqueNum`: a finite perfect graph has chromatic
   number equal to its clique number.
+* `SimpleGraph.IsPerfect.natCard_le_indepNum_mul_cliqueNum`: a perfect graph satisfies
+  `Nat.card V ≤ α(G) · ω(G)`.
 * `SimpleGraph.IsPerfect.of_isIndContained`, `SimpleGraph.IsPerfect.induce`,
   `SimpleGraph.Iso.isPerfect_iff`: perfection passes to induced subgraphs and is invariant under
   isomorphism.
@@ -111,6 +114,16 @@ theorem IsPerfect.chromaticNumber_eq_cliqueNum [Finite V] (hG : G.IsPerfect) :
 /-- A finite perfect graph can be coloured with as many colours as its clique number. -/
 theorem IsPerfect.colorable_cliqueNum [Finite V] (hG : G.IsPerfect) : G.Colorable G.cliqueNum :=
   chromaticNumber_le_iff_colorable.1 hG.chromaticNumber_eq_cliqueNum.le
+
+/-- A perfect graph satisfies `Nat.card V ≤ α(G) · ω(G)` (trivially when `V` is infinite, since
+then `Nat.card V = 0`). -/
+theorem IsPerfect.natCard_le_indepNum_mul_cliqueNum (hG : G.IsPerfect) :
+    Nat.card V ≤ G.indepNum * G.cliqueNum := by
+  cases finite_or_infinite V
+  · have := Fintype.ofFinite V
+    rw [Nat.card_eq_fintype_card, mul_comm]
+    exact hG.colorable_cliqueNum.card_le_mul_indepNum
+  · simp
 
 /-- A graph contained as an induced subgraph in a perfect graph is perfect. -/
 theorem IsPerfect.of_isIndContained (hG : G.IsPerfect) (h : H ⊴ G) : H.IsPerfect := by
