@@ -62,16 +62,14 @@ def laurentGrade (i : ℤ) : AddSubmonoid (SkewMonoidAlgebra R (Multiplicative �
 theorem mem_laurentGrade_iff {i : ℤ} {P : SkewMonoidAlgebra R (Multiplicative ℤ)} :
     P ∈ laurentGrade R i ↔ ∃ c, single (ofAdd i) c = P := Iff.rfl
 
-/-- The degree-i monomial with a given coefficient. -/
-private def laurentSingle (i : ℤ) : R →+ laurentGrade R i where
-  toFun c := ⟨single (ofAdd i) c, (mem_laurentGrade_iff R).mpr ⟨c, rfl⟩⟩
-  map_zero' := Subtype.ext (single_zero _)
-  map_add' a b := Subtype.ext (single_add _ a b)
-
 /-- Splitting a Laurent operator into its monomials gives a direct sum decomposition. -/
 instance : Decomposition (laurentGrade R) := by
+  let mono (i : ℤ) : R →+ laurentGrade R i :=
+    { toFun := fun c ↦ ⟨single (ofAdd i) c, (mem_laurentGrade_iff R).mpr ⟨c, rfl⟩⟩
+      map_zero' := Subtype.ext (single_zero _)
+      map_add' := fun a b ↦ Subtype.ext (single_add _ a b) }
   let f (g : Multiplicative ℤ) :=
-    (DirectSum.of (fun i ↦ ↥(laurentGrade R i)) g.toAdd).comp (laurentSingle R g.toAdd)
+    (DirectSum.of (fun i ↦ ↥(laurentGrade R i)) g.toAdd).comp (mono g.toAdd)
   let d := (Finsupp.liftAddHom f).comp
     (coeffAddEquiv (k := R) (G := Multiplicative ℤ)).toAddMonoidHom
   have hd (g : Multiplicative ℤ) (c : R) : d (single g c) = f g c :=
@@ -79,7 +77,7 @@ instance : Decomposition (laurentGrade R) := by
   refine Decomposition.ofAddHom _ d (SkewMonoidAlgebra.addHom_ext ?_) (DirectSum.addHom_ext ?_)
   · intro g c
     rw [AddMonoidHom.comp_apply, hd, AddMonoidHom.id_apply]
-    exact DirectSum.coeAddMonoidHom_of (laurentGrade R) g.toAdd (laurentSingle R g.toAdd c)
+    exact DirectSum.coeAddMonoidHom_of (laurentGrade R) g.toAdd (mono g.toAdd c)
   · rintro i ⟨P, hP⟩
     obtain ⟨c, rfl⟩ := (mem_laurentGrade_iff R).mp hP
     rw [AddMonoidHom.comp_apply, coeAddMonoidHom_of, AddMonoidHom.id_apply]
