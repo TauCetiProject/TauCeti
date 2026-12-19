@@ -134,6 +134,9 @@ structure BasepointDisc where
 
 namespace BasepointDisc
 
+attribute [simp] alphaLeft_discPoint_zero alphaRight_discPoint_zero alphaLeft_discPoint_one
+  alphaRight_discPoint_one betaLeft_discPoint_zero basepoint_discBasepoint
+
 variable {H} (d : H.BasepointDisc)
 
 /-- The points of the diagram off the two circles of a basepoint disc. -/
@@ -183,14 +186,10 @@ private theorem apply_discPoint_eq {f : Equiv.Perm Point}
   fin_cases k <;> fin_cases m <;> simp_all
 
 private theorem isCycleOn_alphaNext : H.alphaNext.IsCycleOn (Set.range d.discPoint) := by
-  rw [show Set.range d.discPoint = {p | H.alpha p = Fin.last n} from
-    Set.ext fun p => (d.alpha_eq_last_iff p).symm]
-  exact H.alphaNext_isCycleOn (Fin.last n)
+  simpa only [d.alpha_eq_last_iff, Set.ofPred_mem_eq] using H.alphaNext_isCycleOn (Fin.last n)
 
 private theorem isCycleOn_betaNext : H.betaNext.IsCycleOn (Set.range d.discPoint) := by
-  rw [show Set.range d.discPoint = {p | H.beta p = Fin.last n} from
-    Set.ext fun p => (d.beta_eq_last_iff p).symm]
-  exact H.betaNext_isCycleOn (Fin.last n)
+  simpa only [d.beta_eq_last_iff, Set.ofPred_mem_eq] using H.betaNext_isCycleOn (Fin.last n)
 
 /-- The second point of the disc follows the first along the `α`-circle. -/
 @[simp]
@@ -492,34 +491,23 @@ section Iso
 /-- The points of the diagram are those off the two circles together with the two points of the
 disc. -/
 noncomputable def pointEquiv : d.RemainingPoint ⊕ Fin 2 ≃ Point :=
-  Equiv.ofBijective (Sum.elim Subtype.val d.discPoint)
-    ⟨Subtype.val_injective.sumElim d.discPoint.injective fun p k h => p.property k h.symm,
-      fun p => by
-        by_cases hp : ∀ k, d.discPoint k ≠ p
-        · exact ⟨Sum.inl ⟨p, hp⟩, rfl⟩
-        · obtain ⟨k, rfl⟩ := not_forall_not.1 hp
-          exact ⟨Sum.inr k, rfl⟩⟩
+  letI := Classical.decPred (· ∈ Set.range d.discPoint)
+  (Equiv.sumComm _ _).trans <| (Equiv.sumCongr (Equiv.ofInjective _ d.discPoint.injective)
+    (Equiv.subtypeEquivRight fun _ => not_exists.symm)).trans (Equiv.sumCompl _)
 
 /-- The regions of the diagram are those other than the regions of the disc together with the
 three regions of the disc. -/
 noncomputable def regionEquiv : d.RemainingRegion ⊕ Fin 3 ≃ Region :=
-  Equiv.ofBijective (Sum.elim Subtype.val d.discRegion)
-    ⟨Subtype.val_injective.sumElim d.discRegion.injective fun r k h => r.property k h.symm,
-      fun r => by
-        by_cases hr : ∀ k, d.discRegion k ≠ r
-        · exact ⟨Sum.inl ⟨r, hr⟩, rfl⟩
-        · obtain ⟨k, rfl⟩ := not_forall_not.1 hr
-          exact ⟨Sum.inr k, rfl⟩⟩
+  letI := Classical.decPred (· ∈ Set.range d.discRegion)
+  (Equiv.sumComm _ _).trans <| (Equiv.sumCongr (Equiv.ofInjective _ d.discRegion.injective)
+    (Equiv.subtypeEquivRight fun _ => not_exists.symm)).trans (Equiv.sumCompl _)
 
 /-- The basepoints of the diagram are those other than the one in the lens together with that
 one. -/
 noncomputable def basepointEquiv : d.RemainingBasepoint ⊕ Unit ≃ Basepoint :=
-  Equiv.ofBijective (Sum.elim Subtype.val fun _ => d.discBasepoint)
-    ⟨Subtype.val_injective.sumElim (fun _ _ _ => rfl) fun z _ h => z.property h,
-      fun z => by
-        by_cases hz : z = d.discBasepoint
-        · exact ⟨Sum.inr (), hz.symm⟩
-        · exact ⟨Sum.inl ⟨z, hz⟩, rfl⟩⟩
+  letI := Classical.decPred (· = d.discBasepoint)
+  (Equiv.sumComm _ _).trans <|
+    (Equiv.sumCongr (Equiv.ofUnique _ _) (Equiv.refl _)).trans (Equiv.sumCompl _)
 
 /-- The old points are sent to themselves. -/
 @[simp]
@@ -571,15 +559,15 @@ noncomputable def iso : (d.removeBasepoint.addBasepoint d.remainingOuter).Iso H 
   alphaLeft_pointEquiv p := by
     rcases p with p | k
     · simp
-    · fin_cases k <;> simp [d.alphaLeft_discPoint_zero, d.alphaLeft_discPoint_one]
+    · fin_cases k <;> simp
   alphaRight_pointEquiv p := by
     rcases p with p | k
     · simp
-    · fin_cases k <;> simp [d.alphaRight_discPoint_zero, d.alphaRight_discPoint_one]
+    · fin_cases k <;> simp
   betaLeft_pointEquiv p := by
     rcases p with p | k
     · simp
-    · fin_cases k <;> simp [d.betaLeft_discPoint_zero]
+    · fin_cases k <;> simp
   betaRight_pointEquiv p := by
     rcases p with p | k
     · simp
@@ -587,7 +575,7 @@ noncomputable def iso : (d.removeBasepoint.addBasepoint d.remainingOuter).Iso H 
   basepoint_basepointEquiv z := by
     rcases z with z | u
     · simp
-    · simp [d.basepoint_discBasepoint]
+    · simp
 
 /-- The bijection of points of `TauCeti.HeegaardRegionSystem.BasepointDisc.iso`. -/
 @[simp]
@@ -651,7 +639,7 @@ theorem addBasepointEuler_removeBasepointEuler {χ : Region → ℤ}
   · simp
   · simp [hχ]
 
-variable [Fintype Point] [DecidableEq Point] [Fintype Region]
+variable [Fintype Point] [Fintype d.RemainingPoint] [Fintype Region]
 
 /-- If the region surrounding a basepoint disc contains another basepoint and the three regions of
 the disc are discs, the hat differential of the diagram is `∂ ⊗ 1` on `CF̂ ⊗ W`, where `∂` is the
@@ -743,35 +731,16 @@ theorem addBasepointDisc_discBasepoint : (H.addBasepointDisc r₀).discBasepoint
   (rfl)
 
 /-- The old points are the points off the two circles. -/
-private noncomputable def remainingPointEquiv : Point ≃ (H.addBasepointDisc r₀).RemainingPoint :=
-  Equiv.ofBijective
-    (fun p => ⟨Sum.inl p, fun k h =>
-      Sum.inr_ne_inl ((addBasepointDisc_discPoint H r₀ k).symm.trans h)⟩)
-    ⟨Function.Injective.of_comp (f := Subtype.val) Sum.inl_injective, fun p => by
-      rcases p with ⟨p | k, hp⟩
-      · exact ⟨p, rfl⟩
-      · exact absurd (addBasepointDisc_discPoint H r₀ k) (hp k)⟩
+private def remainingPointEquiv : Point ≃ (H.addBasepointDisc r₀).RemainingPoint :=
+  Equiv.sumIsLeft.symm.trans <| Equiv.subtypeEquivRight fun p => by cases p <;> simp
 
 /-- The old regions are the regions other than the three new ones. -/
-private noncomputable def remainingRegionEquiv :
-    Region ≃ (H.addBasepointDisc r₀).RemainingRegion :=
-  Equiv.ofBijective
-    (fun r => ⟨Sum.inl r, fun k h =>
-      Sum.inr_ne_inl ((addBasepointDisc_discRegion H r₀ k).symm.trans h)⟩)
-    ⟨Function.Injective.of_comp (f := Subtype.val) Sum.inl_injective, fun r => by
-      rcases r with ⟨r | k, hr⟩
-      · exact ⟨r, rfl⟩
-      · exact absurd (addBasepointDisc_discRegion H r₀ k) (hr k)⟩
+private def remainingRegionEquiv : Region ≃ (H.addBasepointDisc r₀).RemainingRegion :=
+  Equiv.sumIsLeft.symm.trans <| Equiv.subtypeEquivRight fun r => by cases r <;> simp
 
 /-- The old basepoints are the basepoints other than the new one. -/
-private noncomputable def remainingBasepointEquiv :
-    Basepoint ≃ (H.addBasepointDisc r₀).RemainingBasepoint :=
-  Equiv.ofBijective
-    (fun z => ⟨Sum.inl z, fun h => Sum.inl_ne_inr (h.trans (addBasepointDisc_discBasepoint H r₀))⟩)
-    ⟨Function.Injective.of_comp (f := Subtype.val) Sum.inl_injective, fun z => by
-      rcases z with ⟨z | u, hz⟩
-      · exact ⟨z, rfl⟩
-      · exact absurd (addBasepointDisc_discBasepoint H r₀).symm hz⟩
+private def remainingBasepointEquiv : Basepoint ≃ (H.addBasepointDisc r₀).RemainingBasepoint :=
+  Equiv.sumIsLeft.symm.trans <| Equiv.subtypeEquivRight fun z => by cases z <;> simp
 
 private theorem coe_remainingPointEquiv (p : Point) :
     (remainingPointEquiv H r₀ p : Point ⊕ Fin 2) = Sum.inl p :=

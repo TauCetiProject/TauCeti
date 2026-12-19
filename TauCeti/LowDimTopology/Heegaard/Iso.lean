@@ -32,7 +32,9 @@ intertwines the two hat differentials
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.Iso`: an isomorphism of Heegaard region systems.
+* `TauCeti.HeegaardRegionSystem.Iso`: an isomorphism of Heegaard region systems, with its
+  identity `TauCeti.HeegaardRegionSystem.Iso.refl`, inverse `TauCeti.HeegaardRegionSystem.Iso.symm`
+  and composite `TauCeti.HeegaardRegionSystem.Iso.trans`.
 * `TauCeti.HeegaardRegionSystem.Iso.generatorEquiv`: the induced bijection of generators.
 * `TauCeti.HeegaardRegionSystem.Iso.chainEquiv`: the induced identification of hat chain groups.
 
@@ -51,10 +53,11 @@ namespace TauCeti
 
 namespace HeegaardRegionSystem
 
-universe u v w u' v' w'
+universe u v w u' v' w' u'' v'' w''
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {Point' : Type u'} {Region' : Type v'} {Basepoint' : Type w'}
+  {Point'' : Type u''} {Region'' : Type v''} {Basepoint'' : Type w''}
 
 variable (H : HeegaardRegionSystem n Point Region Basepoint)
   (H' : HeegaardRegionSystem n Point' Region' Basepoint')
@@ -112,6 +115,112 @@ theorem alpha_pointEquiv_symm (p' : Point') :
 theorem beta_pointEquiv_symm (p' : Point') :
     H.beta (e.pointEquiv.symm p') = H'.beta p' := by
   rw [← e.beta_pointEquiv, Equiv.apply_symm_apply]
+
+section Group
+
+variable (H) in
+/-- The identity isomorphism of a region system. -/
+def refl : H.Iso H where
+  pointEquiv := Equiv.refl Point
+  regionEquiv := Equiv.refl Region
+  basepointEquiv := Equiv.refl Basepoint
+  alpha_pointEquiv _ := rfl
+  beta_pointEquiv _ := rfl
+  alphaNext_pointEquiv _ := rfl
+  betaNext_pointEquiv _ := rfl
+  alphaLeft_pointEquiv _ := rfl
+  alphaRight_pointEquiv _ := rfl
+  betaLeft_pointEquiv _ := rfl
+  betaRight_pointEquiv _ := rfl
+  basepoint_basepointEquiv _ := rfl
+
+/-- The inverse of an isomorphism. -/
+def symm : H'.Iso H where
+  pointEquiv := e.pointEquiv.symm
+  regionEquiv := e.regionEquiv.symm
+  basepointEquiv := e.basepointEquiv.symm
+  alpha_pointEquiv := e.alpha_pointEquiv_symm
+  beta_pointEquiv := e.beta_pointEquiv_symm
+  alphaNext_pointEquiv p := by
+    rw [Equiv.eq_symm_apply, ← alphaNext_pointEquiv, Equiv.apply_symm_apply]
+  betaNext_pointEquiv p := by
+    rw [Equiv.eq_symm_apply, ← betaNext_pointEquiv, Equiv.apply_symm_apply]
+  alphaLeft_pointEquiv p := by
+    rw [Equiv.eq_symm_apply, ← alphaLeft_pointEquiv, Equiv.apply_symm_apply]
+  alphaRight_pointEquiv p := by
+    rw [Equiv.eq_symm_apply, ← alphaRight_pointEquiv, Equiv.apply_symm_apply]
+  betaLeft_pointEquiv p := by
+    rw [Equiv.eq_symm_apply, ← betaLeft_pointEquiv, Equiv.apply_symm_apply]
+  betaRight_pointEquiv p := by
+    rw [Equiv.eq_symm_apply, ← betaRight_pointEquiv, Equiv.apply_symm_apply]
+  basepoint_basepointEquiv z := by
+    rw [Equiv.eq_symm_apply, ← basepoint_basepointEquiv, Equiv.apply_symm_apply]
+
+/-- The composite of two isomorphisms. -/
+def trans {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint''} (e' : H'.Iso H'') :
+    H.Iso H'' where
+  pointEquiv := e.pointEquiv.trans e'.pointEquiv
+  regionEquiv := e.regionEquiv.trans e'.regionEquiv
+  basepointEquiv := e.basepointEquiv.trans e'.basepointEquiv
+  alpha_pointEquiv _ := by simp
+  beta_pointEquiv _ := by simp
+  alphaNext_pointEquiv _ := by simp
+  betaNext_pointEquiv _ := by simp
+  alphaLeft_pointEquiv _ := by simp
+  alphaRight_pointEquiv _ := by simp
+  betaLeft_pointEquiv _ := by simp
+  betaRight_pointEquiv _ := by simp
+  basepoint_basepointEquiv _ := by simp
+
+/-- The bijection of points of the identity isomorphism is the identity. -/
+@[simp]
+theorem refl_pointEquiv : (refl H).pointEquiv = Equiv.refl Point :=
+  (rfl)
+
+/-- The bijection of regions of the identity isomorphism is the identity. -/
+@[simp]
+theorem refl_regionEquiv : (refl H).regionEquiv = Equiv.refl Region :=
+  (rfl)
+
+/-- The bijection of basepoints of the identity isomorphism is the identity. -/
+@[simp]
+theorem refl_basepointEquiv : (refl H).basepointEquiv = Equiv.refl Basepoint :=
+  (rfl)
+
+/-- The bijection of points of the inverse is the inverse bijection. -/
+@[simp]
+theorem symm_pointEquiv : e.symm.pointEquiv = e.pointEquiv.symm :=
+  (rfl)
+
+/-- The bijection of regions of the inverse is the inverse bijection. -/
+@[simp]
+theorem symm_regionEquiv : e.symm.regionEquiv = e.regionEquiv.symm :=
+  (rfl)
+
+/-- The bijection of basepoints of the inverse is the inverse bijection. -/
+@[simp]
+theorem symm_basepointEquiv : e.symm.basepointEquiv = e.basepointEquiv.symm :=
+  (rfl)
+
+/-- The bijection of points of a composite is the composite of the bijections. -/
+@[simp]
+theorem trans_pointEquiv {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint''}
+    (e' : H'.Iso H'') : (e.trans e').pointEquiv = e.pointEquiv.trans e'.pointEquiv :=
+  (rfl)
+
+/-- The bijection of regions of a composite is the composite of the bijections. -/
+@[simp]
+theorem trans_regionEquiv {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint''}
+    (e' : H'.Iso H'') : (e.trans e').regionEquiv = e.regionEquiv.trans e'.regionEquiv :=
+  (rfl)
+
+/-- The bijection of basepoints of a composite is the composite of the bijections. -/
+@[simp]
+theorem trans_basepointEquiv {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint''}
+    (e' : H'.Iso H'') : (e.trans e').basepointEquiv = e.basepointEquiv.trans e'.basepointEquiv :=
+  (rfl)
+
+end Group
 
 section Generator
 
