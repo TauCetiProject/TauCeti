@@ -20,6 +20,9 @@ hull (`ContinuousLinearMap.norm_le_of_mem_closure_convexHull`).
 If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` to `q` lies in the
 closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`).
 
+The image of a subset of a ball under a homothety centred in the same ball has a radius bound
+in terms of the original radius and the ratio (`AffineMap.image_homothety_subset_ball`).
+
 A set that is star-convex with respect to every point of `ball x r` sends every point `y` of its
 closure into its interior along the segment toward `x`: the ball of radius `(1 - t) * r` about
 `x + t • (y - x)` lies in `interior s` for every `0 ≤ t ≤ 1`
@@ -231,6 +234,20 @@ theorem ContinuousLinearMap.norm_le_of_mem_closure_convexHull
         ((convex_closedBall (0 : F) r).linear_preimage _))
       (Metric.isClosed_closedBall.preimage T.continuous)
   simpa using hsub hx
+
+/-- If `S` and `z` lie in a ball of radius `ρ`, the homothetic image of `S` about `z` lies in any
+ball about `z` of radius greater than `‖t‖ * (2 * ρ)`, where `t` is the ratio. -/
+theorem _root_.AffineMap.image_homothety_subset_ball {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Set E} {ξ z : E} {ρ δ t : ℝ} (hS : S ⊆ Metric.ball ξ ρ)
+    (hz : z ∈ Metric.ball ξ ρ) (hr : ‖t‖ * (2 * ρ) < δ) :
+    AffineMap.homothety z t '' S ⊆ Metric.ball z δ := by
+  rintro _ ⟨y, hy, rfl⟩
+  rw [Metric.mem_ball, dist_homothety_center]
+  have hdist : dist z y ≤ 2 * ρ := by
+    have h := dist_triangle z ξ y
+    rw [dist_comm ξ y] at h
+    linarith [Metric.mem_ball.1 (hS hy), Metric.mem_ball.1 hz]
+  exact (mul_le_mul_of_nonneg_left hdist (norm_nonneg t)).trans_lt hr
 
 /-- A convex set containing the ball `ball x r` and a point `y` contains the ball of radius
 `(1 - t) * r` about `x + t • (y - x)` for every `0 ≤ t ≤ 1`. -/

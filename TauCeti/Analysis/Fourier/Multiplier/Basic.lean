@@ -22,7 +22,8 @@ integrable frequency datum to another integrable datum.
 transforms of integrable frequency data, when those inverse transforms belong to `Lᵖ`.
 Its sum and composition rules retain this entire core; in particular composition does not
 require the intermediate physical-space function to be integrable. Constant symbols give the
-usual fibrewise continuous linear maps. Symbols and bounds depend only on
+usual fibrewise continuous linear maps, and a symbol strongly continuous and bounded off one point
+is a symbol for every measure vanishing on singletons. Symbols and bounds depend only on
 almost-everywhere equality.
 
 Multiplier bounds require complex Banach fibres. The symbol predicate is defined for complex
@@ -106,6 +107,16 @@ theorem IsFourierSymbol.congr (hm : IsFourierSymbol μ m) (hmn : m =ᵐ[μ] n) :
     ((isFourierSymbol_iff.mp hm).2 x).congr (hmn.mono fun ξ hξ ↦ congrArg (fun T ↦ T x) hξ)⟩
   obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
   exact ⟨B, hB.congr (hmn.mono fun ξ hξ ↦ by rw [hξ])⟩
+
+/-- A symbol strongly continuous off a point `a` and bounded there is a Fourier symbol for every
+measure vanishing on singletons of a second-countable frequency space. -/
+theorem isFourierSymbol_of_continuousOn [TopologicalSpace V] [SecondCountableTopology V]
+    [OpensMeasurableSpace V] [MeasurableSingletonClass V] [NullSingletonClass μ] {a : V}
+    (hm : ∀ x, ContinuousOn (fun ξ ↦ m ξ x) {a}ᶜ) {C : ℝ} (hb : ∀ ξ ≠ a, ‖m ξ‖ ≤ C) :
+    IsFourierSymbol μ m :=
+  isFourierSymbol_iff.mpr ⟨⟨C, (Measure.ae_ne μ a).mono hb⟩, fun x ↦ by
+    simpa only [restrict_compl_singleton] using
+      (hm x).aestronglyMeasurable (μ := μ) (measurableSet_singleton a).compl⟩
 
 /-- Every constant operator field is a Fourier symbol. -/
 @[simp]

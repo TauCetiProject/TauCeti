@@ -153,7 +153,8 @@ theorem galoisAverageOverlap_induced [Algebra ℚ E₀] [FiniteDimensional ℚ E
   ext g
   obtain ⟨σ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective_of_isAlgClosed (Ω := ℂ) g
   simp only [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, Submodule.coe_smul_of_tower,
-    Pi.smul_apply, galoisAverageOverlap_restrictNormal, averageOverlap_induced hf, nsmul_eq_mul]
+    Pi.smul_apply, galoisAverageOverlap_restrictNormal, averageOverlap_induced hf,
+    nsmul_eq_mul (α := ℚ)]
 
 /-- For number fields `F ⊆ K`, the overlap character of the type induced from `Φ` on the
 absolute Galois group of `ℚ` is `[K : F]` times that of `Φ`. -/
