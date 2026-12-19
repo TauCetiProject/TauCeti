@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.Cerf.BirthDeathPoint
+public import TauCeti.Analysis.Calculus.Morse.Cerf.BirthDeath.Point
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.Morse.OneDimensional

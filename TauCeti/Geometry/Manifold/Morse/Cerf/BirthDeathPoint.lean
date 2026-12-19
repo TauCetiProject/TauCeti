@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.Cerf.BirthDeathPoint
+public import TauCeti.Analysis.Calculus.Morse.Cerf.BirthDeath.Point
 public import TauCeti.Geometry.Manifold.Morse.Cerf.Generic
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 -- Private: used only inside proofs.
