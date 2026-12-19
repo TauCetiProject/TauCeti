@@ -280,23 +280,12 @@ theorem integral_eval_eq_sum_interpWeight_lobattoNode_mul (hμ : IsOrthogonality
 
 /-! ### Positivity of the weights -/
 
-/-- The Radau weights are positive: the weight of a node is the integral of the square of its
-Lagrange basis polynomial, which has degree `2n`. -/
+/-- If `μ` is concentrated on `[a, ∞)`, every Radau weight is positive. -/
 theorem interpWeight_radauNode_pos (hμ : IsOrthogonalityMeasure μ) (ha : ∀ᵐ x ∂μ, a ≤ x)
-    (n : ℕ) (i : Fin (n + 1)) : 0 < interpWeight μ (radauNode μ a n) i := by
-  have hx := radauNode_injective hμ ha n
-  set ℓ := Lagrange.basis univ (radauNode μ a n) i
-  have hℓ : ℓ.natDegree = n := by
-    rw [Lagrange.natDegree_basis hx.injOn (mem_univ i), card_univ, Fintype.card_fin,
-      Nat.add_sub_cancel]
-  have h := integral_eval_eq_sum_interpWeight_radauNode_mul hμ ha (n := n) (q := ℓ * ℓ)
-    (natDegree_mul_le.trans (by omega))
-  rw [sum_eq_single i (fun j _ hji ↦ by
-      rw [eval_mul, Lagrange.eval_basis_of_ne hji.symm (mem_univ j), zero_mul, mul_zero])
-    (by simp), eval_mul, Lagrange.eval_basis_self hx.injOn (mem_univ i), mul_one, mul_one] at h
-  rw [← h]
-  simpa only [pairing_def, eval_mul] using
-    hμ.pairing_self_pos (Lagrange.basis_ne_zero hx.injOn (mem_univ i))
+    (n : ℕ) (i : Fin (n + 1)) : 0 < interpWeight μ (radauNode μ a n) i :=
+  interpWeight_pos (radauNode_injective hμ ha n)
+    (fun p hp _ ↦ by simpa only [pairing_def] using hμ.pairing_self_pos hp)
+    (fun _ hq ↦ integral_eval_eq_sum_interpWeight_radauNode_mul hμ ha (by simpa using hq)) i
 
 /-- A test polynomial of degree at most `2n + 1` with positive integral, on which the Lobatto rule
 reduces to `w_j c` with `c > 0`, shows that the Lobatto weight `w_j` is positive. -/
@@ -383,10 +372,7 @@ private theorem interpWeight_lobattoNode_succ_castSucc_pos (hμ : IsOrthogonalit
       simp [ρ, z, hμab.eval_monic_divByMonic_zeros_of_ne n hki]) (by simp)]
     simp [z]
 
-/-- The Lobatto weights are positive. The weight at `a` is detected by `(b − x) π_n²`, the weight
-at `b` by `(x − a) π_n²`, and the weight at an interior node `x_i` by
-`(x − a)(b − x) (π_n / (x − x_i))²`, for `π_n = π_n(·; μ_{a,b})`: each has degree at most
-`2n + 1`, is nonnegative on `[a, b]`, and vanishes at every other node. -/
+/-- If `μ` is concentrated on `[a, b]`, every Lobatto weight is positive. -/
 theorem interpWeight_lobattoNode_pos (hμ : IsOrthogonalityMeasure μ)
     (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) (n : ℕ) (j : Fin (n + 2)) :
     0 < interpWeight μ (lobattoNode μ a b n) j := by

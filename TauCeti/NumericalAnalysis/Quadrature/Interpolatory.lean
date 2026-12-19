@@ -35,6 +35,8 @@ Gauss–Lobatto rules, which prescribe one or both endpoints as nodes, are obtai
   of degree less than the number of nodes.
 * `TauCeti.interpWeight_eq_of_forall_integral_eq_sum`: the interpolatory weights are the only
   weights with this exactness.
+* `TauCeti.interpWeight_pos`: the interpolatory weights are positive when the rule is exact in
+  degree `2(m − 1)` and `∫ p² dμ > 0` for nonzero polynomials `p` of degree less than `m`.
 * `TauCeti.forall_integral_eval_eq_sum_interpWeight_mul_iff`: the rule is exact on polynomials of
   degree less than `m + k` iff the node polynomial is orthogonal to the polynomials of degree less
   than `k`.
@@ -115,6 +117,27 @@ theorem integral_eval_eq_sum_interpWeight_mul
     ∫ t, q.eval t ∂μ = ∑ i, interpWeight μ x i * q.eval (x i) :=
   integral_eval_eq_sum_interpWeight_mul_of_degree_lt hint hx
     (degree_le_natDegree.trans_lt (by exact_mod_cast hq))
+
+/-- **Positivity of interpolatory weights.** If `∫ p² dμ > 0` for every nonzero polynomial `p` of
+degree less than the number `m` of nodes, and the interpolatory rule at distinct nodes is exact
+for every polynomial of degree at most `2(m − 1)`, then all of its weights are positive. -/
+theorem interpWeight_pos (hx : Function.Injective x)
+    (hpos : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < Fintype.card ι →
+      0 < ∫ t, p.eval t * p.eval t ∂μ)
+    (hex : ∀ q : ℝ[X], q.natDegree ≤ 2 * (Fintype.card ι - 1) →
+      ∫ t, q.eval t ∂μ = ∑ j, interpWeight μ x j * q.eval (x j)) (i : ι) :
+    0 < interpWeight μ x i := by
+  -- the rule applied to `ℓ_i²` returns the weight of `x i`
+  set ℓ := Lagrange.basis univ x i
+  have hℓ : ℓ.natDegree = Fintype.card ι - 1 := by
+    rw [Lagrange.natDegree_basis hx.injOn (mem_univ i), card_univ]
+  have hm := Fintype.card_pos_iff.2 ⟨i⟩
+  have h := hex (ℓ * ℓ) (natDegree_mul_le.trans (by omega))
+  rw [sum_eq_single i (fun j _ hji ↦ by
+      rw [eval_mul, Lagrange.eval_basis_of_ne hji.symm (mem_univ j), zero_mul, mul_zero])
+    (by simp), eval_mul, Lagrange.eval_basis_self hx.injOn (mem_univ i), mul_one, mul_one] at h
+  rw [← h]
+  simpa only [eval_mul] using hpos ℓ (Lagrange.basis_ne_zero hx.injOn (mem_univ i)) (by omega)
 
 /-- **Jacobi's theorem on interpolatory quadrature** (Gautschi, Theorem 1.45). For `m` distinct
 nodes with node polynomial `ω = ∏_i (X − x_i)` and a measure whose moments of order less than
