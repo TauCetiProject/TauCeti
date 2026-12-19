@@ -38,6 +38,37 @@ section Mean
 variable [TopologicalSpace M] [LindelofSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
   [IsManifold I n M]
 
+/-- Almost every level is regular on the given set and has nonzero side derivatives at
+all intersections with the prescribed countable family of side restrictions. The derivatives
+are taken within the side parameter sets, including their endpoints. -/
+theorem ae_regularLevel_transverse
+    (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
+    (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s) :
+    ∀ᵐ t, (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
+      ∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0 := by
+  let C := f '' {x ∈ D | ¬ IsRegularPoint I 𝓘(ℝ) f x}
+  let C' (i : J) := (f ∘ γ i) '' {s ∈ S i | γ' i s = 0}
+  have hC : volume C = 0 := by
+    apply (isNullSet_modelWithCornersSelf_iff volume).mp
+    refine isNullSet_image_of_not_isRegularPoint_of_contMDiffAt ?_
+      (fun x hx ↦ hf x hx.1) (fun _ hx ↦ hx.2)
+    simpa only [Module.finrank_self] using hn
+  have hC' (i : J) : volume (C' i) = 0 :=
+    volume_image_eq_zero_of_ae_deriv_eq_zero
+      (fun s hs ↦ (hγ i s hs.1).mono (fun _ hx ↦ hx.1))
+      (ae_of_all _ fun _ hs ↦ hs.2)
+  let N := C ∪ ⋃ i, C' i
+  have hN : volume N = 0 :=
+    measure_union_null hC (measure_iUnion_null_iff.mpr hC')
+  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hN] with t htN
+  constructor
+  · intro x hx hxt
+    exact Classical.byContradiction fun hxC ↦ htN (Or.inl ⟨x, ⟨hx, hxC⟩, hxt⟩)
+  · intro i s hs hst hsC
+    exact htN (Or.inr (mem_iUnion.mpr ⟨i, s, ⟨hs, hsC⟩, hst⟩))
+
 /-- A regular level outside a countable set can be chosen so that an a.e.-measurable cost
 is at most its interval mean. At every intersection with a prescribed side, the given
 derivative of the side restriction within its parameter set is nonzero. -/
@@ -51,21 +82,6 @@ theorem exists_regularLevel_le_setLAverage {g : ℝ → ℝ≥0∞} {a b : ℝ} 
     ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
       (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
       g t ≤ ⨍⁻ y in Ioo a b, g y := by
-  let C := f '' {x ∈ D | ¬ IsRegularPoint I 𝓘(ℝ) f x}
-  let C' (i : J) := (f ∘ γ i) '' {s ∈ S i | γ' i s = 0}
-  have hC : volume C = 0 := by
-    apply (isNullSet_modelWithCornersSelf_iff volume).mp
-    refine isNullSet_image_of_not_isRegularPoint_of_contMDiffAt ?_
-      (fun x hx ↦ hf x hx.1) (fun _ hx ↦ hx.2)
-    simpa only [Module.finrank_self] using hn
-  have hC' (i : J) : volume (C' i) = 0 :=
-    volume_image_eq_zero_of_ae_deriv_eq_zero
-      (fun s hs ↦ (hγ i s hs.1).mono (fun _ hx ↦ hx.1))
-      (ae_of_all _ fun _ hs ↦ hs.2)
-  let N := B ∪ C ∪ ⋃ i, C' i
-  have hN : volume N = 0 :=
-    measure_union_null (measure_union_null (hB.measure_zero _) hC)
-      (measure_iUnion_null_iff.mpr hC')
   have hv : volume (Ioo a b) ≠ 0 := by
     rw [Real.volume_Ioo]
     exact (ENNReal.ofReal_pos.mpr (sub_pos.mpr hab)).ne'
@@ -74,17 +90,14 @@ theorem exists_regularLevel_le_setLAverage {g : ℝ → ℝ≥0∞} {a b : ℝ} 
     exact ENNReal.ofReal_ne_top
   let T := {t ∈ Ioo a b | g t ≤ ⨍⁻ y in Ioo a b, g y}
   have hT : 0 < volume T := measure_le_setLAverage_pos hv hfinite hg
-  obtain ⟨t, ⟨ht, htlen⟩, htN⟩ := nonempty_of_measure_ne_zero
-    (by simpa only [measure_sdiff_null hN] using hT.ne' : volume (T \ N) ≠ 0)
-  refine ⟨t, ht, fun htB ↦ htN (Or.inl (Or.inl htB)), ?_, ?_, htlen⟩
-  · intro x hx hxt
-    exact Classical.byContradiction fun hxC ↦ htN (Or.inl (Or.inr ⟨x, ⟨hx, hxC⟩, hxt⟩))
-  · intro i s hs hst hsC
-    exact htN (Or.inr (mem_iUnion.mpr ⟨i, s, ⟨hs, hsC⟩, hst⟩))
+  obtain ⟨t, ⟨ht, htlen⟩, htB, htreg, htγ⟩ :=
+    Measure.exists_mem_of_measure_ne_zero_of_ae hT.ne'
+      (ae_restrict_of_ae ((hB.ae_notMem volume).and (ae_regularLevel_transverse hn hf γ S hγ)))
+  exact ⟨t, ht, htB, htreg, htγ, htlen⟩
 
 end Mean
 
-variable [MetricSpace M] [LindelofSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
+variable [EMetricSpace M] [LindelofSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
   [IsManifold I n M] [MeasurableSpace M] [BorelSpace M]
 
 /-- An integral bound on actual level lengths gives a short regular level while also excluding
