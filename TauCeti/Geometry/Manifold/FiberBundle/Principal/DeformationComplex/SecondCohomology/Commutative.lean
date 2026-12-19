@@ -32,8 +32,12 @@ On a closed connected oriented surface `H²_dR(B)` is a line
 (`TauCeti.PrincipalBundle.finrank_adCohomologyTwo_eq_finrank_of_isMulCommutative`), which is also
 the dimension of the space `H⁰_A` of parallel sections of `ad P`
 (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_of_isMulCommutative`): `dim H² = dim H⁰`,
-as Poincaré duality for the trivial flat bundle `ad P = B × 𝔤` predicts. For `G = U(1)` both are
-lines (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`,
+as Poincaré duality for the trivial flat bundle `ad P = B × 𝔤` predicts. Over a surface of genus
+`g` the Euler characteristic of the deformation complex is
+`dim H⁰_A - dim H¹_A + dim H²_A = (2 - 2g) dim 𝔤 = χ(B) dim 𝔤`
+(`finrank_ker_sub_finrank_adCohomologyOne_add_finrank_adCohomologyTwo_of_isMulCommutative`, in the
+namespace `TauCeti.PrincipalBundle`). For `G = U(1)`, `H⁰_A` and `H²_A` are lines
+(`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`,
 `TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`), for every principal `U(1)`-bundle over
 a closed connected oriented surface, of any degree. So the full second cohomology of the
 deformation complex does not vanish, even at the flat connections of the degree-zero bundles; it
@@ -54,6 +58,9 @@ in `TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology`).
   `dim H²_A = dim 𝔤` over a closed connected oriented surface.
 * `finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace
   `TauCeti.PrincipalBundle`: `dim H²_A = dim H⁰_A` over a closed connected oriented surface.
+* `finrank_ker_sub_finrank_adCohomologyOne_add_finrank_adCohomologyTwo_of_isMulCommutative`, in
+  the namespace `TauCeti.PrincipalBundle`: the Euler characteristic
+  `dim H⁰_A - dim H¹_A + dim H²_A = (2 - 2g) dim 𝔤` over a closed surface of genus `g`.
 * `TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`: `H²_A = ℝ`, like `H⁰_A`
   (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`), for every connection on a
   principal `U(1)`-bundle over a closed connected oriented surface.
@@ -176,8 +183,7 @@ commutative structure group is finite-dimensional. -/
 theorem finiteDimensional_adCohomologyTwo_of_isMulCommutative
     (o : Manifold.Orientation IB B (Fin 2)) (hA : IsConnectionForm A) :
     FiniteDimensional ℝ (adCohomologyTwo hβ hA) :=
-  have : FiniteDimensional ℝ (deRhamCohomology IB B 2) :=
-    Module.finite_of_finrank_eq_succ (finrank_deRhamCohomology_top o)
+  have := finiteDimensional_deRhamCohomology_top o
   (adCohomologyTwoEquivPi hβ (Module.finBasis ℝ EG)
     (o.card_eq.symm.trans_le (by rw [Fintype.card_fin])) hA).symm.finiteDimensional
 
@@ -203,6 +209,42 @@ theorem finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutat
     finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA]
 
 end Surface
+
+/-! ### The Euler characteristic over a closed surface of genus `g` -/
+
+section Genus
+
+variable {B : Type} {G : Type*} {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  [FiniteDimensional ℝ EB] [TopologicalSpace B] [ChartedSpace EB B] [T2Space B] [CompactSpace B]
+  [ConnectedSpace B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+  [IsManifold 𝓘(ℝ, EB) ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, EB) IG]
+  [PrincipalBundle G P] [IG.Boundaryless] [FiniteDimensional ℝ EG] [IsMulCommutative G]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+  {A : SmoothForm (𝓘(ℝ, EB).prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- **The Euler characteristic of the deformation complex**: for a connection form `A` on a
+principal bundle with commutative structure group over a closed connected oriented surface `B` of
+genus `g`, `dim H⁰_A - dim H¹_A + dim H²_A = χ(B) dim 𝔤 = (2 - 2g) dim 𝔤`. -/
+theorem finrank_ker_sub_finrank_adCohomologyOne_add_finrank_adCohomologyTwo_of_isMulCommutative
+    (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hn : finrank ℝ EB = 2)
+    (hA : IsConnectionForm A) :
+    haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, EB)
+    (finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) : ℤ) -
+        finrank ℝ (adCohomologyOne hβ hA) + finrank ℝ (adCohomologyTwo hβ hA) =
+      (2 - 2 * RiemannSurface.genus B) * finrank ℝ EG := by
+  have := IG.t2Space_of_lieGroup (G := G) ∞
+  rw [finrank_adCohomologyOne_eq_two_mul_genus_mul_of_isMulCommutative hβ o hn hA,
+    finrank_adCohomologyTwo_eq_finrank_of_isMulCommutative hβ o hA,
+    finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA]
+  push_cast
+  ring
+
+end Genus
 
 /-! ### Principal `U(1)`-bundles -/
 

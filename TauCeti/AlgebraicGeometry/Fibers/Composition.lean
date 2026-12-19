@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.CategoryTheory.Comma.Over
@@ -21,10 +22,10 @@ scheme-theoretic fibre `(j ≫ f)⁻¹(s) = Y ×_S Spec κ(s)` maps to the fibre
 fibre. Hence a closed immersion `j` induces closed immersions of fibres. This is how properties
 tested on the fibres of `f` restrict to closed subschemes of `X`.
 
-The file also records that the fibres of a proper morphism are proper over their residue fields,
-that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one, and that it is a
-closed immersion when `s` is a closed point. Finally, it compares fibre ideals: over a closed point
-the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
+The file also records that properness and smoothness of a given relative dimension
+pass to the fibres, and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one
+and a closed immersion when `s` is a closed point. Finally, it compares fibre ideals: over a closed
+point the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
 `f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
 `y` when the two fibres have the same underlying set.
 
@@ -40,8 +41,9 @@ pass from the fibres over `S` to the fibres over `Y`.
   (`Scheme.Hom.fiberCompMap_fiberToSpecResidueField`);
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
-* `AlgebraicGeometry.Scheme.Hom.isProper_fiberToSpecResidueField`: the fibres of a proper morphism
-  are proper over the residue fields.
+* `AlgebraicGeometry.Scheme.Hom.isProper_fiberToSpecResidueField` and
+  `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField`: properness
+  and smoothness of a given relative dimension pass to the residue-field fibres.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
 * `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
@@ -76,7 +78,16 @@ variable {X Y S : Scheme.{u}}
 /-- The fibres of a proper morphism are proper over the residue fields. -/
 instance isProper_fiberToSpecResidueField (f : X ⟶ S) [IsProper f] (s : S) :
     IsProper (f.fiberToSpecResidueField s) :=
-  inferInstanceAs (IsProper (pullback.snd _ _))
+  -- The residue-field structure map is definitionally the second pullback projection.
+  inferInstanceAs (IsProper (pullback.snd f (S.fromSpecResidueField s)))
+
+/-- A morphism smooth of relative dimension `n` has fibres smooth of relative dimension `n`
+over their residue fields. -/
+instance smoothOfRelativeDimension_fiberToSpecResidueField (n : ℕ) (f : X ⟶ S)
+    [SmoothOfRelativeDimension n f] (s : S) :
+    SmoothOfRelativeDimension n (f.fiberToSpecResidueField s) :=
+  -- Use the second projection instance for the defining pullback of the fibre.
+  inferInstanceAs (SmoothOfRelativeDimension n (pullback.snd f (S.fromSpecResidueField s)))
 
 /-- The fibres of a universally closed morphism are universally closed over the residue fields:
 `f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/

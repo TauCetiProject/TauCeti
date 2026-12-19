@@ -109,6 +109,7 @@ theorem exists_tendsto_measure_symmDiff_of_isSeparable [IsSeparable μ]
   have : SeparableSpace Y := isSeparable_iff_separableSpace_measuredSets_measure_ne_top.mp ‹_›
   let f : ι → Y := fun t ↦
     ⟨⟨toMeasurable μ (A t), measurableSet_toMeasurable _ _⟩, by
+      -- The coercion from MeasuredSets to sets returns the chosen measurable representative.
       change μ (toMeasurable μ (A t)) ≠ ∞
       rw [measure_toMeasurable]
       exact hfin t⟩
@@ -122,7 +123,12 @@ theorem exists_tendsto_measure_symmDiff_of_isSeparable [IsSeparable μ]
   have he := (tendsto_const_nhds (x := f i)).edist (tendsto_subtype_rng.mp ht)
   simp only [edist_self] at he
   have eq (n : ℕ) : (v n).val = f (u (k n)) := by rw [← hk, hu]
-  simp_rw [eq] at he
+  have hd (j : ι) : edist (f i) (f j) =
+      μ (toMeasurable μ (A i) ∆ toMeasurable μ (A j)) := by
+    rw [Subtype.edist_eq (f i) (f j), MeasuredSets.edist_def]
+    -- Both subtype projections in f recover the chosen measurable representative.
+    rfl
+  simp_rw [eq, hd] at he
   have hm (n : ℕ) : μ (A i ∆ A ((u ∘ k) n)) =
       μ (toMeasurable μ (A i) ∆ toMeasurable μ (A ((u ∘ k) n))) :=
     measure_congr (ae_eq_set_symmDiff (hA i).toMeasurable_ae_eq.symm
