@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.SkewTableau.Interlacing
+public import TauCeti.Combinatorics.Young.SkewTableau.Kostka
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 
 /-!
@@ -41,6 +42,8 @@ and skew Schur functions.
 
 ## Main results
 
+* `TauCeti.coeff_skewSchurPoly_eq_skewKostkaNumber`: the coefficient of `x^d` is the skew Kostka
+  number of `d`, the number of semistandard tableaux of shape `outer / inner` and content `d`.
 * `TauCeti.skewSchurPoly_add_eq_sum`: the skew Schur polynomial in the letters `Fin (d + e)` as a
   sum of products of skew Schur polynomials in the first `d` and the last `e` letters.
 * `TauCeti.rename_finSumFinEquiv_symm_skewSchurPoly`,
@@ -112,6 +115,31 @@ theorem weight_botEquiv (T : BoundedSkewSSYT n ⊥ outer) :
   simp only [BoundedSSYT.weight_apply, weight_apply,
     SemistandardYoungTableau.content_apply, SkewSemistandardYoungTableau.content_apply,
     botEquiv_apply, YoungDiagram.cells_bot, Finset.sdiff_empty]
+
+/-- **The number of bounded skew tableaux of a given weight is a skew Kostka number**: that of the
+weight extended by zero. Boundedness is no extra condition on a tableau of that content, since the
+letter on a skew cell occurs in the content, where the extension by zero vanishes outside the
+alphabet. -/
+theorem card_weight_eq (d : Fin n →₀ ℕ) :
+    Nat.card {T : BoundedSkewSSYT n inner outer // T.weight = d} =
+      skewKostkaNumber inner outer (Finsupp.mapDomain Fin.val d) := by
+  have hlt (T : SkewSemistandardYoungTableau inner outer)
+      (hT : ⇑T.content = ⇑(Finsupp.mapDomain Fin.val d)) (i j : ℕ)
+      (hc : (i, j) ∈ outer.cells \ inner.cells) : T i j < n := by
+    by_contra hn
+    have hpos := T.content_apply_pos hc
+    rw [hT, Finsupp.mapDomain_of_notMem_range _ _ fun ⟨k, hk⟩ => hn (hk ▸ k.isLt)] at hpos
+    exact hpos.false
+  have hw (T : BoundedSkewSSYT n inner outer)
+      (hT : ⇑T.val.content = ⇑(Finsupp.mapDomain Fin.val d)) : T.weight = d := by
+    ext k
+    rw [weight_apply, hT, Finsupp.mapDomain_apply_of_injective Fin.val_injective]
+  refine (Nat.card_congr ?_).trans (skewKostkaNumber_def _ _ _).symm
+  exact
+    { toFun T := ⟨T.val.val, by rw [← mapDomain_weight, T.property]⟩
+      invFun T := ⟨⟨T.val, hlt T.val T.property⟩, hw _ T.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
 
 /-- The weight monomial of a bounded skew tableau is the product of the variables given by its
 entries on the skew cells. -/
@@ -190,6 +218,14 @@ theorem coeff_skewSchurPoly (d : Fin n →₀ ℕ) :
   classical
   simp [skewSchurPoly_eq_sum, coeff_monomial, Nat.card_eq_fintype_card,
     Fintype.card_subtype, Finset.sum_boole, eq_comm]
+
+/-- **The coefficients of a skew Schur polynomial are skew Kostka numbers**: the coefficient of
+`x^d` is the number of semistandard tableaux of shape `outer / inner` whose content is `d`
+extended by zero. -/
+theorem coeff_skewSchurPoly_eq_skewKostkaNumber (d : Fin n →₀ ℕ) :
+    (skewSchurPoly n R inner outer).coeff d =
+      (skewKostkaNumber inner outer (Finsupp.mapDomain Fin.val d) : R) := by
+  rw [coeff_skewSchurPoly, BoundedSkewSSYT.card_weight_eq]
 
 /-- Skew Schur polynomials are homogeneous of degree the number of skew cells. -/
 theorem isHomogeneous_skewSchurPoly :

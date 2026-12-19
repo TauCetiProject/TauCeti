@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.GluedSolution
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 
 /-!
 # Pairs of pants converging to a broken pair of pants are glued solutions
@@ -64,11 +65,14 @@ as for the local surjectivity it rests on. The pair of pants is the case of data
 
 Of the pre-glued pairs of pants `w_R` the argument uses only that they are of class `C²` on `S`
 and satisfy the uniform inputs of the Newton iteration. It is therefore the statement for any such
-family of approximate solutions on `S`
+family of approximate solutions on an open set with finite complement on which `C²` maps with `Lᵖ`
+orthonormal jets lie in `W^{1,p}_0`
 (`TauCeti.SymplecticForm.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub`,
-in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family`), applied to `w_R`. The
-maps pre-glued at the recentred output end of the input-exchange family are another such family
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Surjectivity`).
+in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family`), applied on `S` to `w_R`.
+The maps pre-glued at the recentred output end of the input-exchange family are another such family
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Surjectivity`), and so are the
+capped surfaces pre-glued at their input end, on `ℂ ∖ {1}`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.InputEnd.Surjectivity`).
 
 This argument adapts the surjectivity of the gluing construction for Floer cylinders
 (`TauCeti.SymplecticForm.`
@@ -242,9 +246,11 @@ exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglu
   obtain ⟨CF, hCF⟩ := hF
   obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx hxp
     (hu.differentiableOn two_ne_zero) (hv.differentiable two_ne_zero) hvp hκ.le huB hvB hux hdux hvx
-  exact ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub hκ
-    ((eventually_ge_atTop 1).mono fun _ hR1 ↦ contDiffOn_preglueEnd hx₂ hxp hu hv hvp hR1) hB'
-    hp hpt hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwj hwlim
+  exact ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
+    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hκ
+    ((eventually_ge_atTop 1).mono fun _ hR1 ↦ contDiffOn_preglueEnd hx₂ hxp hu hv hvp hR1) hB' hCF
+    hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwj hwlim
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions.** Let
 `2 < p < ∞`. Under the hypotheses of `TauCeti.SymplecticForm.`

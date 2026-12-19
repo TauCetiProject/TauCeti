@@ -60,6 +60,8 @@ affine-chart description above to the tuples containing the point at infinity.
   binary forms.
 * `Sym.binaryForm`: the point of `ℙⁿ` of the binary form of an unordered `n`-tuple of points of
   `ℙ¹`, computed from any homogeneous coordinates of the points by `Sym.binaryForm_ofFn_mk`.
+* `Sym.binaryForm_replicate_append_ofFn_mk`: the binary form of `k` copies of `[u]` together with
+  the points `[vᵢ]` has the coefficients of `(u₁ X - u₀) ^ k ∏ᵢ (vᵢ₁ X - vᵢ₀)`.
 * `Sym.binaryForm_injective`: over any field, an unordered tuple is determined by its binary form.
 * `Sym.binaryForm_surjective`: over an algebraically closed field, every point of `ℙⁿ` is the
   binary form of an unordered tuple.
@@ -352,6 +354,32 @@ theorem binaryForm_ofFn_mk (v : Fin n → Fin 2 → K) (hv : ∀ i, v i ≠ 0) :
   rw [binaryForm_def]
   exact (mk_eq_mk_iff' K _ _ _ _).2 ⟨∏ i, (a i : K), hvec.symm⟩
 
+/-- **The binary form with a repeated point.** The binary form of `k` copies of `[u]` together
+with the points `[vᵢ]` has the coefficients of `(u₁ X - u₀) ^ k ∏ᵢ (vᵢ₁ X - vᵢ₀)`. -/
+theorem binaryForm_replicate_append_ofFn_mk {m : ℕ} (k : ℕ) {u : Fin 2 → K} (hu : u ≠ 0)
+    {v : Fin m → Fin 2 → K} (hv : ∀ i, v i ≠ 0) :
+    ∃ h, binaryForm ((Sym.replicate k (Projectivization.mk K u hu)).append
+        (ofFn fun i => Projectivization.mk K (v i) (hv i))) =
+      Projectivization.mk K (fun j : Fin (k + m + 1) =>
+        ((C (u 1) * X - C (u 0)) ^ k * ∏ i, (C (v i 1) * X - C (v i 0))).coeff j) h := by
+  set V : Fin (k + m) → Fin 2 → K := Fin.append (fun _ => u) v
+  have hV : ∀ i, V i ≠ 0 :=
+    Fin.addCases (fun _ => by simpa [V] using hu) fun i => by simpa [V] using hv i
+  have htuple : (Sym.replicate k (Projectivization.mk K u hu)).append
+      (ofFn fun i => Projectivization.mk K (v i) (hv i)) =
+      ofFn fun i => Projectivization.mk K (V i) (hV i) := by
+    rw [← ofFn_const, ← ofFn_fin_append]
+    congr 1
+    funext i
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp [V]
+  have hcoeff : binaryFormCoeff V = fun j : Fin (k + m + 1) =>
+      ((C (u 1) * X - C (u 0)) ^ k * ∏ i, (C (v i 1) * X - C (v i 0))).coeff j := by
+    funext j
+    simp [binaryFormCoeff_apply, Fin.prod_univ_add, V]
+  refine ⟨hcoeff ▸ binaryFormCoeff_ne_zero hV, ?_⟩
+  rw [htuple, binaryForm_ofFn_mk]
+  simp_rw [hcoeff]
+
 /-- **An unordered tuple of points of the projective line is determined by its binary form**, over
 any field: the finite points are the roots of the dehomogenized form, and the remaining points are
 at infinity. -/
@@ -493,11 +521,7 @@ coefficient of `X ^ 0`. -/
 theorem binaryForm_replicate_infinity :
     binaryForm (Sym.replicate n (Projectivization.mk K ![1, 0] (by simp))) =
       Projectivization.mk K (Pi.single 0 1) (by simp) := by
-  have hrep : Sym.replicate n (Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp)) =
-      ofFn fun _ => Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp) :=
-    Sym.coe_injective (by simp [Sym.coe_ofFn, List.ofFn_const, Sym.coe_replicate,
-      Multiset.coe_replicate])
-  rw [hrep]
+  rw [← ofFn_const]
   refine (binaryForm_ofFn_mk (fun _ => ![1, 0]) fun _ => by simp).trans
     ((mk_eq_mk_iff' K _ _ _ _).2 ⟨(-1) ^ n, funext fun k => ?_⟩)
   have hprod : ∏ _i : Fin n, (C ((![1, 0] : Fin 2 → K) 1) * X - C ((![1, 0] : Fin 2 → K) 0)) =
