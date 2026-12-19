@@ -25,9 +25,11 @@ This file extracts `LadderModule.schurScalar` from the highest coordinate of an 
 The scalar formula `apply_eq_schurScalar_smul` only needs the source degree's condition, and
 `schurScalar_comp` only needs the middle degree’s finite condition.
 
-In degree one these formulas apply when `q² ≠ 1`, including the primitive fourth roots
-`q = ±i`. The opposite-sign theorem `hom_eq_zero_of_sign_ne_degreeOne` holds for every nonzero
-parameter, including `q = ±1`. On simple endomorphism modules, the scalar agrees with
+The opposite-sign theorem `hom_eq_zero_of_sign_ne` uses the finite condition at every degree.
+At `q² = 1`, `hom_eq_zero_of_sign_ne_of_sq_eq_one` needs no finite condition. In degree one,
+`hom_eq_zero_of_sign_ne_degreeOne` combines the two cases for every nonzero parameter,
+including `q = ±1` and the primitive fourth roots `q = ±i`. On simple endomorphism modules, the
+scalar agrees with
 `TauCeti.endAlgEquivSelfOfIsSimpleModule`.
 
 ## References
@@ -48,9 +50,9 @@ highest weights or signs vanishes. -/
 theorem hom_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ n ∨ ε ≠ δ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : f = 0 := by
   have := isSimpleModule (m := m) (ε := ε)
-    (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
+    (hq.quantumInteger_ne_zero_of_le m)
   have := isSimpleModule (m := n) (ε := δ)
-    (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
+    (hq.quantumInteger_ne_zero_of_le n)
   exact hom_eq_zero_of_isEmpty_linearEquiv (isEmpty_linearEquiv_of_ne hq h) f
 
 /-- Each positive coordinate is read from the preceding coordinate after applying E. -/
@@ -94,56 +96,59 @@ private theorem highest_line
 
 
 private theorem apply_basis_zero_eq_zero_of_sign_ne
-    (hq : ∀ r : ℤ, 0 < r → r ≤ 1 → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
-    (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) :
-    φ (basis q 1 ε 0) = 0 := by
-  have hex := highest_line hq (φ (basis q 1 ε 0)) (by
+    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
+    (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) :
+    φ (basis q m ε 0) = 0 := by
+  have hex := highest_line hq (φ (basis q m ε 0)) (by
     rw [← φ.map_smul]
     simp)
-  have hk := φ.map_smul (k q) (basis q 1 ε 0)
+  have hk := φ.map_smul (k q) (basis q m ε 0)
   rw [k_smul_basis, φ.map_smul_of_tower, hex, smul_comm (k q), k_smul_basis,
     smul_smul] at hk
-  simp only [Fin.val_zero, Nat.cast_zero, Nat.cast_one, mul_zero, sub_zero, zpow_one] at hk
-  have hc := congrArg (fun v => (basis q 1 δ).repr v 0) hk
+  simp only [Fin.val_zero, Nat.cast_zero, mul_zero, sub_zero, zpow_natCast] at hk
+  have hc := congrArg (fun v => (basis q m δ).repr v 0) hk
   simp only [map_smul, smul_apply, Basis.repr_self, Finsupp.single_eq_same,
     smul_eq_mul, mul_one] at hc
-  rw [mul_comm ((basis q 1 δ).repr (φ (basis q 1 ε 0)) 0)] at hc
-  have ha : (basis q 1 δ).repr (φ (basis q 1 ε 0)) 0 = 0 := by
+  rw [mul_comm ((basis q m δ).repr (φ (basis q m ε 0)) 0)] at hc
+  have ha : (basis q m δ).repr (φ (basis q m ε 0)) 0 = 0 := by
     by_contra ha
-    have hs := mul_right_cancel₀ (Fact.out : q ≠ 0) (mul_right_cancel₀ ha hc)
+    have hs := mul_right_cancel₀ (pow_ne_zero m (Fact.out : q ≠ 0)) (mul_right_cancel₀ ha hc)
     exact hε (Units.ext (by exact_mod_cast hs))
   simpa only [ha, zero_smul] using hex
 
-/-- Away from q² = 1, opposite degree-one signs have no intertwiners. -/
-private theorem hom_eq_zero_of_sign_ne_degreeOne_of_sq_ne (hq : q ^ 2 ≠ 1) (hε : ε ≠ δ)
-    (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) : φ = 0 := by
-  have hd := (not_congr (sub_inv_eq_zero_iff (Fact.out : q ≠ 0))).mpr hq
-  have hqm (r : ℤ) (hr : 0 < r) (hm : r ≤ 1) : quantumInteger q r ≠ 0 := by
-    obtain rfl : r = 1 := by omega
-    rw [quantumInteger_one hd]
-    exact one_ne_zero
-  apply hom_ext hqm
-  have hv := vec_coe (q := q) (ε := ε) (0 : Fin 2)
+/-- Finite quantum-integer nonvanishing makes opposite signed ladders of any equal degree
+have no intertwiners. -/
+theorem hom_eq_zero_of_sign_ne
+    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
+    (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) : φ = 0 := by
+  apply hom_ext hq
+  have hv := vec_coe (q := q) (ε := ε) (0 : Fin (m + 1))
   simp only [Fin.val_zero, Nat.cast_zero] at hv
   simpa only [hv, LinearMap.zero_apply] using
-    apply_basis_zero_eq_zero_of_sign_ne hqm hε φ
+    apply_basis_zero_eq_zero_of_sign_ne hq hε φ
+
+/-- At q² = 1, opposite signed ladders of every degree have no intertwiners,
+without quantum-integer nonvanishing conditions. -/
+theorem hom_eq_zero_of_sign_ne_of_sq_eq_one (hq : q ^ 2 = 1) (hε : ε ≠ δ)
+    (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) : φ = 0 := by
+  ext x
+  have h := φ.map_smul (k q) x
+  rw [k_smul_of_sq_eq_one q m ε hq, φ.map_smul_of_tower,
+    k_smul_of_sq_eq_one q m δ hq] at h
+  have hc : (((ε : ℂ) - (δ : ℂ)) * q ^ m) • φ x = 0 := by
+    rw [sub_mul, sub_smul, h, sub_self]
+  have hs : (ε : ℂ) ≠ (δ : ℂ) := fun h => hε (Units.ext (by exact_mod_cast h))
+  exact (smul_eq_zero.mp hc).resolve_left
+    (mul_ne_zero (sub_ne_zero.mpr hs) (pow_ne_zero m (Fact.out : q ≠ 0)))
 
 /-- Every actual intertwiner between different signed degree-one ladders vanishes for all
 nonzero parameters, including q = ±1 and the coincident-spectrum parameters q² = −1. -/
 theorem hom_eq_zero_of_sign_ne_degreeOne (hε : ε ≠ δ)
     (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) : φ = 0 := by
   by_cases hq : q ^ 2 = 1
-  · ext x
-    have h := φ.map_smul (k q) x
-    rw [k_smul_of_sq_eq_one q 1 ε hq, φ.map_smul_of_tower,
-      k_smul_of_sq_eq_one q 1 δ hq] at h
-    simp only [pow_one] at h
-    have hc : (((ε : ℂ) - (δ : ℂ)) * q) • φ x = 0 := by
-      rw [sub_mul, sub_smul, h, sub_self]
-    have hs : (ε : ℂ) ≠ (δ : ℂ) := fun h => hε (Units.ext (by exact_mod_cast h))
-    exact (smul_eq_zero.mp hc).resolve_left
-      (mul_ne_zero (sub_ne_zero.mpr hs) (Fact.out : q ≠ 0))
-  · exact hom_eq_zero_of_sign_ne_degreeOne_of_sq_ne hq hε φ
+  · exact hom_eq_zero_of_sign_ne_of_sq_eq_one hq hε φ
+  · exact hom_eq_zero_of_sign_ne
+      (quantumInteger_ne_zero_of_le_one_of_sq_ne_one hq) hε φ
 
 /-- The scalar attached to a `UqSl2 q`-linear map `L_m^ε → L_n^δ`, extracted as the `v₀`
 coordinate of the image of `v₀`. -/

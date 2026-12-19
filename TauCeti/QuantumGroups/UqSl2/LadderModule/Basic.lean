@@ -546,6 +546,16 @@ theorem homOfVec_apply (φ : LadderModule q m ε →ₗ[ℂ] V)
     (x : LadderModule q m ε) : homOfVec φ he hf hk x = φ x :=
   (rfl)
 
+/-- A nonzero parameter with q² ≠ 1 satisfies the finite quantum-integer condition in degree one. -/
+theorem quantumInteger_ne_zero_of_le_one_of_sq_ne_one (hq : q ^ 2 ≠ 1) :
+    ∀ r : ℤ, 0 < r → r ≤ 1 → quantumInteger q r ≠ 0 := by
+  intro r hr hm
+  have hdiff : q - q⁻¹ ≠ 0 := fun h =>
+    hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
+  have hr1 : r = 1 := by omega
+  rw [hr1, quantumInteger_one hdiff]
+  exact one_ne_zero
+
 section DegreeOne
 
 variable (q ε)
@@ -553,31 +563,6 @@ variable (q ε)
 section SharedLadderActions
 
 variable (q : ℂ) [Fact (q ≠ 0)] (m : ℕ) (ε : ℤˣ)
-
-omit [Fact (q ≠ 0)] in
-/-- Every degree-one vector is the sum of its two basis components. -/
-theorem basis_one_expansion (x : LadderModule q 1 ε) :
-    x = (basis q 1 ε).repr x 0 • basis q 1 ε 0 +
-      (basis q 1 ε).repr x 1 • basis q 1 ε 1 := by
-  rw [← Fin.sum_univ_two (fun i : Fin 2 =>
-    (basis q 1 ε).repr x i • basis q 1 ε i)]
-  exact ((basis q 1 ε).sum_repr x).symm
-
-/-- F sends the highest basis vector of the degree-one ladder to its lower vector. -/
-theorem f_smul_basis_zero_one (hd : q - q⁻¹ ≠ 0) :
-    f q • basis q 1 ε 0 = basis q 1 ε 1 := by
-  rw [f_smul_basis]
-  norm_num only [Fin.val_zero, Int.cast_zero, zero_add]
-  rw [quantumInteger_one hd, one_smul]
-  exact vec_coe (1 : Fin 2)
-
-/-- E sends the lower degree-one basis vector to ε times the highest vector. -/
-theorem e_smul_basis_one_one (hd : q - q⁻¹ ≠ 0) :
-    e q • basis q 1 ε 1 = (ε : ℂ) • basis q 1 ε 0 := by
-  rw [e_smul_basis]
-  norm_num only [Fin.val_one, Nat.cast_one, Int.cast_one, sub_self, zero_add]
-  rw [quantumInteger_one hd, mul_one,
-    (show vec q 1 ε 0 = basis q 1 ε 0 from vec_coe (0 : Fin 2))]
 
 private theorem endpoint_quantumInteger_zero (hq : q ^ 2 = 1) (r : ℤ) :
     quantumInteger q r = 0 := by
@@ -678,13 +663,8 @@ theorem isSimpleModule_one_iff :
   · intro hs hq
     exact not_isSimpleModule_one q ε hq hs
   · intro hq
-    apply isSimpleModule (m := 1) (ε := ε)
-    intro r hr hm
-    have hdiff : q - q⁻¹ ≠ 0 := fun h =>
-      hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
-    have hr1 : r = 1 := by omega
-    rw [hr1, quantumInteger_one hdiff]
-    exact one_ne_zero
+    exact isSimpleModule (m := 1) (ε := ε)
+      (quantumInteger_ne_zero_of_le_one_of_sq_ne_one hq)
 
 end DegreeOne
 
@@ -724,7 +704,7 @@ include hq in
 /-- The map induced by a nonzero vector is injective. -/
 theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :=
   have := isSimpleModule (m := m) (ε := ε)
-    (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
+    (hq.quantumInteger_ne_zero_of_le _)
   LinearMap.injective_of_ne_zero fun h0 => hv0 <| by
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
 

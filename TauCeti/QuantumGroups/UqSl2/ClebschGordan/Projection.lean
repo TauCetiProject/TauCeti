@@ -248,8 +248,8 @@ theorem tensorMap_clebschGordanInclusion_vec (hq : IsGenericQuantumParameter q)
   rcases eq_and_eq_or_tensorMap_eq_zero hq f g with ⟨⟨rfl, rfl⟩, rfl, rfl⟩ | ⟨h0, hs0⟩
   · obtain rfl := Fin.ext hj
     exact tensorMap_apply_eq_schurScalar_smul
-      (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
-      (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr)) f g _
+      (hq.quantumInteger_ne_zero_of_le _)
+      (hq.quantumInteger_ne_zero_of_le _) f g _
   · simp [h0, hs0]
 
 /-- Naturality of the channel spectral projections
@@ -283,8 +283,8 @@ theorem clebschGordanProjection_tensorMap_inclusion_vec (hq : IsGenericQuantumPa
       (if (j : ℕ) = (j' : ℕ) then schurScalar f * schurScalar g else 0) • vec q _ _ l := by
   rcases eq_and_eq_or_tensorMap_eq_zero hq f g with ⟨⟨rfl, rfl⟩, rfl, rfl⟩ | ⟨h0, hs0⟩
   · rw [tensorMap_apply_eq_schurScalar_smul
-      (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr))
-      (fun r hr _ => quantumInteger_ne_zero hq (ne_of_gt hr)) f g,
+      (hq.quantumInteger_ne_zero_of_le _)
+      (hq.quantumInteger_ne_zero_of_le _) f g,
       LinearMap.map_smul_of_tower]
     by_cases hj : j = j'
     · subst hj; simp
