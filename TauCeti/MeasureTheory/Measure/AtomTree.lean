@@ -169,9 +169,16 @@ theorem monotone_comap_cellIndex :
 
 /-- A function `f` is **constant on the children** of the cell `i` if it is constant on each cell
 of the next level contained in the cell `i`. -/
-@[expose]
 def ConstOnChildren {E : Type*} (i : ι) (f : Ω → E) : Prop :=
   ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i → Function.IsConstOn f (A.cell j)
+
+/-- Unfolding `TauCeti.AtomTree.ConstOnChildren`. -/
+theorem constOnChildren_iff {E : Type*} {f : Ω → E} :
+    A.ConstOnChildren i f ↔
+      ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i → Function.IsConstOn f (A.cell j) :=
+  -- `(Iff.rfl)` rather than `Iff.rfl`: this lemma is the supported unfolding interface, so the
+  -- body of `ConstOnChildren` need not be exposed.
+  (Iff.rfl)
 
 variable {A} in
 /-- Composing on the left with any map preserves being constant on the children of a cell. -/
