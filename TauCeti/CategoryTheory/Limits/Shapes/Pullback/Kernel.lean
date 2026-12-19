@@ -30,16 +30,9 @@ open Limits ZeroObject
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
 
-/-- The kernel of `f : X ⟶ Y` is the pullback of `f` along `0 ⟶ Y`: the square exhibits
-`kernel f ⟶ 0` as the base change of `f`, with `kernel.ι f` as its projection to `X`. -/
-lemma kernel_ι {X Y : C} (f : X ⟶ Y) [HasKernel f] :
-    IsPullback (kernel.ι f) (0 : kernel f ⟶ 0) f (0 : 0 ⟶ Y) :=
-  ⟨⟨by simp⟩, ⟨PullbackCone.IsLimit.mk _ (fun s ↦ kernel.lift f s.fst (by simp [s.condition]))
-    (fun s ↦ by simp) (fun s ↦ (isZero_zero C).eq_of_tgt _ _) (fun s m hm _ ↦ by ext; simp [hm])⟩⟩
-
 /-- A limit kernel fork of `f : X ⟶ Y` exhibits its point as the pullback of `f` along `0 ⟶ Y`,
-with the inclusion of the fork as its projection to `X`. This is `kernel_ι` for an arbitrary
-kernel of `f`. -/
+with the inclusion of the fork as its projection to `X`. `kernel_ι` is the case of the chosen
+kernel `kernel f`. -/
 lemma of_isLimit_kernelFork {X Y : C} {f : X ⟶ Y} {c : KernelFork f} (hc : IsLimit c) :
     IsPullback c.ι (0 : c.pt ⟶ 0) f (0 : 0 ⟶ Y) :=
   ⟨⟨by simp⟩, ⟨PullbackCone.IsLimit.mk _
@@ -47,6 +40,12 @@ lemma of_isLimit_kernelFork {X Y : C} {f : X ⟶ Y} {c : KernelFork f} (hc : IsL
     (fun _ ↦ Fork.IsLimit.lift_ι hc) (fun _ ↦ (isZero_zero C).eq_of_tgt _ _)
     (fun s _ hm _ ↦ Fork.IsLimit.hom_ext hc
       (hm.trans (Fork.IsLimit.lift_ι (t := KernelFork.ofι s.fst _) hc).symm))⟩⟩
+
+/-- The kernel of `f : X ⟶ Y` is the pullback of `f` along `0 ⟶ Y`: the square exhibits
+`kernel f ⟶ 0` as the base change of `f`, with `kernel.ι f` as its projection to `X`. -/
+lemma kernel_ι {X Y : C} (f : X ⟶ Y) [HasKernel f] :
+    IsPullback (kernel.ι f) (0 : kernel f ⟶ 0) f (0 : 0 ⟶ Y) :=
+  (of_isLimit_kernelFork (kernelIsKernel f) :)
 
 omit [HasZeroObject C] in
 /-- A pullback of `f : X ⟶ Z` along a morphism out of a zero object `Y` is a kernel of `f`: the
