@@ -191,6 +191,13 @@ theorem positiveEndChart_add_one (q : Puncture) (s t : ℝ) :
   · exact endChart_add_one q s t
   · rw [← endChart_add_one q (-s) (-(t + 1)), neg_add, neg_add_cancel_right]
 
+/-- A loop `J_t` which far out on the end `q` is the value of `J` in the positive end chart,
+`J(φ'_q(s, t)) = J_t` for `s ≥ R`, has period one, as the end chart does. -/
+theorem periodic_of_forall_positiveEndChart_eq {β : Type*} {J : ℝ × ℝ → β} {Je : ℝ → β}
+    (q : Puncture) {R : ℝ} (hJ : ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    Periodic Je 1 := fun t ↦ by
+  rw [← hJ (R, t + 1) le_rfl, ← hJ (R, t) le_rfl, positiveEndChart_add_one]
+
 /-- A loop `J_t` of structures which far out on the end `q` are the values of `J` in the positive
 end chart translated by `v`, `J(φ'_q(s, t) + v) = J_t` for `s ≥ R`, has period one, and so has the
 loop `J_t(x(t))` along a loop `x` of period one. -/
@@ -198,9 +205,7 @@ theorem periodic_apply_of_forall_positiveEndChart_add_eq {α β : Type*} {J : �
     {Je : ℝ → α → β} (q : Puncture) (v : ℝ × ℝ) {R : ℝ}
     (hJ : ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → J (positiveEndChart q ζ + v) = Je ζ.2) {x : ℝ → α}
     (hx : Periodic x 1) : Periodic (fun t ↦ Je t (x t)) 1 := fun t ↦ by
-  have h := hJ (R, t + 1) le_rfl
-  rw [positiveEndChart_add_one, hJ (R, t) le_rfl] at h
-  simp only [hx t, ← h]
+  simp only [hx t, periodic_of_forall_positiveEndChart_eq q (J := fun z ↦ J (z + v)) hJ t]
 
 /-- The derivative of the positive end chart is the derivative of the end chart at the reflected
 point, composed with the reflection `v ↦ ±v`. -/

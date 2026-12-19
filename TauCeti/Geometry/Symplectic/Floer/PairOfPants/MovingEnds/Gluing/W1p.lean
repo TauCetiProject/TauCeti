@@ -280,9 +280,7 @@ theorem tendsto_movingEndBandChart_none_scale_mul_sqrt_movingEndsWeight
     tendsto_norm_equivRealProdCLM_symm_positiveEndChart_inf
   have h := ((tendsto_norm_sq_mul_movingEndsWeight_cobounded c).comp hw).sqrt.const_mul (2 * π)
   refine h.congr fun ζ ↦ ?_
-  rw [movingEndBandChart_scale, movingEndBandChart_chart, movingEndCenter_none, sub_zero,
-    movingEndChart_none, comp_apply, ContinuousLinearEquiv.apply_symm_apply,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
+  simp [movingEndBandChart_scale, movingEndBandChart_chart, movingEndChart_none, Real.sqrt_mul]
   ring
 
 end Limit

@@ -174,14 +174,14 @@ theorem
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
-  -- `H'(t, y) = -Hout(-t, y)`, and beyond the height `2` the family is that datum.
+  -- `H'(t, y) = -Hout(-t, y)`, and beyond the height `3` the family is that datum.
   have hE := positiveEndHamiltonian_single_inf Hout
   have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :=
     associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H) (G := G)
       (G' := G') (L := L) (by linarith) τ hHout (ζ := ζ) (by linarith)
   -- The structures on the output end have period one, as the end chart does.
-  have hJoutp : Periodic Jout 1 := fun t ↦ by
-    rw [← hJoutq (3, t + 1) (by norm_num), ← hJoutq (3, t) (by norm_num), positiveEndChart_add_one]
+  have hJoutp : Periodic Jout 1 :=
+    periodic_of_forall_positiveEndChart_eq inf (R := 3) fun ζ hζ ↦ hJoutq ζ (by linarith)
   exact
     exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds ω
     (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout hJoutp ha
@@ -291,14 +291,13 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
-  -- `H'(t, y) = -Hout(-t, y)`, and beyond the height `2` the family is that datum.
+  -- `H'(t, y) = -Hout(-t, y)`, and beyond the height `3` the family is that datum.
   have hE := positiveEndHamiltonian_single_inf Hout
   have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :=
     associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H) (G := G)
       (G' := G') (L := L) (by linarith) τ hHout (ζ := ζ) (by linarith)
   -- The structures on the output end have period one, as the end chart does.
-  have hJoutp : Periodic Jout 1 := fun t ↦ by
-    rw [← hJoutq (T₀, t + 1) le_rfl, ← hJoutq (T₀, t) le_rfl, positiveEndChart_add_one]
+  have hJoutp : Periodic Jout 1 := periodic_of_forall_positiveEndChart_eq inf hJoutq
   exact
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_movingEnds ω
     (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout hJoutp ha
