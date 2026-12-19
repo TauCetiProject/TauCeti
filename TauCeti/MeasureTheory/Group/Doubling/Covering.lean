@@ -27,7 +27,7 @@ in the translate of the square of the larger neighborhood.
   Basic Lemma 7.5, pp. 372–376.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped Pointwise ENNReal Topology
@@ -75,26 +75,27 @@ theorem locallyCompactSpace : LocallyCompactSpace H :=
 
 variable [SigmaCompactSpace H] [m.IsMulRightInvariant]
 
-/-- Maximal inequality for translates with bounded index. Every center
-in `S` has a translate that contains at least the fraction `r` of its
-volume in the target set `A`. Then `r * m S ≤ D * m A`. -/
-theorem maximal_ineq_translate_of_le {A S : Set H} (hA : MeasurableSet A) {N : ℕ} {r : ℝ≥0∞}
-    (hs : ∀ x ∈ S, ∃ n, 0 < n ∧ n ≤ N ∧ r * m (F n) ≤ m (((· * x) '' F n) ∩ A)) :
-    r * m S ≤ D * m A := by
+/-- A finite Vitali bound. Each center has a translate inside the test set A
+on which the integral of f is at least r times the volume of the window. -/
+theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f : H → ℝ≥0∞)
+    (hs : ∀ x ∈ S, ∃ n, 0 < n ∧ n ≤ N ∧ (· * x) '' F n ⊆ A ∧
+      r * m (F n) ≤ ∫⁻ u in (· * x) '' F n, f u ∂m) :
+    r * m S ≤ D * ∫⁻ u in A, f u ∂m := by
   let B : H × ℕ → Set H := fun p ↦ (· * p.1) '' F p.2
   let E : H × ℕ → Set H := fun p ↦ (· * p.1) '' (F p.2 * F p.2)
-  let t : Set (H × ℕ) := {p | 0 < p.2 ∧ p.2 ≤ N ∧ r * m (F p.2) ≤ m (B p ∩ A)}
+  let t : Set (H × ℕ) :=
+    {p | 0 < p.2 ∧ p.2 ≤ N ∧ B p ⊆ A ∧ r * m (F p.2) ≤ ∫⁻ u in B p, f u ∂m}
   obtain ⟨s, hst, hd, hc⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement B t
     (fun p ↦ (3 : ℝ) ^ p.2) 2 (by norm_num) (fun _ _ ↦ by positivity) (3 ^ N)
     (fun _ hp ↦ pow_le_pow_right₀ (by norm_num) hp.2.1)
     (fun p hp ↦ (h.interior_translate hp.1 p.1).mono interior_subset)
   have := h.locallyCompactSpace
+  have hB (p : s) : MeasurableSet (B p) :=
+    ((h.compact _ (hst p.property).1).image (continuous_mul_const _)).measurableSet
   -- Haar measure counts the disjoint translates even if the given measure vanishes.
   have : Countable s := by
     rw [← countable_univ_iff]
-    have hm (p : s) : MeasurableSet (B p) :=
-      ((h.compact _ (hst p.property).1).image (continuous_mul_const _)).measurableSet
-    refine (Measure.countable_meas_pos_of_disjoint_iUnion (μ := Measure.haar) hm hd.subtype).mono ?_
+    refine (Measure.countable_meas_pos_of_disjoint_iUnion (μ := Measure.haar) hB hd.subtype).mono ?_
     exact fun p _ ↦ Measure.measure_pos_of_nonempty_interior _
       (h.interior_translate (hst p.property).1 p.val.1)
   have hcover : S ⊆ ⋃ p : s, E p := by
@@ -105,23 +106,21 @@ theorem maximal_ineq_translate_of_le {A S : Set H} (hA : MeasurableSet A) {N : �
     refine Set.mul_subset_mul ?_ Subset.rfl (Set.mul_inv_mem_inv_mul_of_inter_nonempty hi)
     intro u hu
     exact h.mono hn (hst hp).1 (radius_le hle) (by simpa using h.symm _ hn u⁻¹ hu)
-  have hdis : Pairwise (Function.onFun Disjoint fun p : s ↦ B p ∩ A) :=
-    (hd.mono (g := fun p ↦ B p ∩ A) (fun _ ↦ inter_subset_left)).subtype
-  have hm (p : s) : MeasurableSet (B p ∩ A) :=
-    ((h.compact _ (hst p.property).1).image (continuous_mul_const _)).measurableSet.inter hA
   calc
     r * m S ≤ r * ∑' p : s, m (E p) :=
       mul_le_mul_right ((measure_mono hcover).trans (measure_iUnion_le _)) _
     _ = ∑' p : s, r * m (E p) := ENNReal.tsum_mul_left.symm
-    _ ≤ ∑' p : s, D * m (B p ∩ A) := by
+    _ ≤ ∑' p : s, D * ∫⁻ u in B p, f u ∂m := by
       apply tsum_le_tsum
       intro p
-      obtain ⟨hpos, _, hle⟩ := hst p.property
+      obtain ⟨hpos, _, _, hle⟩ := hst p.property
       simp only [E, image_mul_right, measure_preimage_mul_right]
       exact (mul_le_mul_right (h.bound _ hpos) r).trans
         (by rw [mul_left_comm]; exact mul_le_mul_right hle _)
-    _ = D * m (⋃ p : s, B p ∩ A) := by rw [ENNReal.tsum_mul_left, measure_iUnion hdis hm]
-    _ ≤ D * m A := mul_le_mul_right (measure_mono (iUnion_subset fun _ ↦ inter_subset_right)) _
+    _ = D * ∫⁻ u in ⋃ p : s, B p, f u ∂m := by
+      rw [ENNReal.tsum_mul_left, lintegral_iUnion hB hd.subtype]
+    _ ≤ D * ∫⁻ u in A, f u ∂m :=
+      mul_le_mul_right (lintegral_mono_set (iUnion_subset fun p ↦ (hst p.property).2.2.1)) _
 
 end DoublingFamily
 

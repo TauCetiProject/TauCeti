@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Group.Action
 
 /-!
 # Fiber bounds for measure-preserving actions
@@ -48,6 +49,40 @@ theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [Measurab
   by_cases hz : z ∈ D
   · simpa [hz, Set.preimage] using (hμ z).measure_preimage hs.nullMeasurableSet
   · simp [hz]
+
+/-- For a measurable action the measure of visits to S in a window D is measurable. -/
+theorem measurable_measure_inter_preimage_smul {G X : Type*} [MeasurableSpace G]
+    [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X] (m : Measure G) [SFinite m]
+    {S : Set X} {D : Set G} (hs : MeasurableSet S) (hd : MeasurableSet D) :
+    Measurable fun x : X ↦ m (D ∩ (· • x) ⁻¹' S) :=
+  measurable_measure_smul_mem m (f := id) (measurable_smul hs) hd
+
+/-- The integral of the visit measure for an invariant measure is the product of the
+measure of the window and the measure of the target. -/
+theorem lintegral_measure_inter_preimage_smul {G X : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableSpace X] [MulAction G X] [MeasurableSMul₂ G X] (m : Measure G) [SFinite m]
+    (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ]
+    {S : Set X} {D : Set G} (hs : MeasurableSet S) (hd : MeasurableSet D) :
+    (∫⁻ x, m (D ∩ (· • x) ⁻¹' S) ∂μ) = m D * μ S :=
+  (lintegral_measure_smul_mem m (f := id) (measurable_smul hs)
+    (fun u ↦ measurePreserving_smul u μ) hs hd).trans (mul_comm _ _)
+
+/-- For an invariant measure, a change on a null set preserves almost every orbit
+function up to equality almost everywhere in the group parameter. -/
+theorem ae_ae_smul_of_ae {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
+    [MulAction H X] [MeasurableSMul₂ H X] (m : Measure H) [SFinite m] {μ : Measure X} [SFinite μ]
+    [SMulInvariantMeasure H X μ] {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
+    ∀ᵐ x ∂μ, ∀ᵐ u ∂m, p (u • x) := by
+  let S := toMeasurable μ {x | ¬p x}
+  have hs : MeasurableSet S := measurableSet_toMeasurable _ _
+  have h0 : μ S = 0 := (measure_toMeasurable _).trans (ae_iff.mp hp)
+  have hl := lintegral_measure_inter_preimage_smul m μ hs MeasurableSet.univ
+  rw [h0, mul_zero, lintegral_eq_zero_iff (measurable_measure_inter_preimage_smul
+    m hs MeasurableSet.univ)] at hl
+  filter_upwards [hl] with x hx
+  have hx' : m (univ ∩ (· • x) ⁻¹' S) = 0 := hx
+  refine ae_iff.mpr (measure_mono_null ?_ hx')
+  exact fun u hu ↦ ⟨mem_univ u, subset_toMeasurable μ _ hu⟩
 
 /-- Suppose `μ S * ν D < δ * μ univ`. On a measurable set of positive `μ`-measure,
 the parameters in `D` that send `x` into `S` have `ν`-measure at most `δ`. -/

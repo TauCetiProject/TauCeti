@@ -131,7 +131,7 @@ theorem exists_uniform_visits (hc : IsCompact C) {ε : ℝ≥0∞} (hε : ε ≠
   let W : {n : ℕ // 0 < n} → Set H := fun i ↦ F i.val
   have hm {A : Set X} (ha : MeasurableSet A) (r : ℝ≥0∞) :
       r * μ {x | ∃ i, r * m (W i) < m (W i ∩ (· • x) ⁻¹' A)} ≤ D * D * μ A := by
-    simpa only [W, Subtype.exists, exists_prop] using h.maximal_ineq (μ := μ) ha r
+    simpa only [W, Subtype.exists, exists_prop] using h.maximal_ineq μ ha r
   obtain ⟨Q, hQ, hl, hV⟩ := exists_uniform_visits_of_maximal_ineq
     (ENNReal.mul_ne_top h.finite h.finite) hm hc hε
   refine ⟨Q, hQ, hl, fun r hr ↦ ?_⟩
