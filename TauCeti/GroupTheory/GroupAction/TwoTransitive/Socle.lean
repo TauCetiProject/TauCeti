@@ -9,10 +9,12 @@ public import Mathlib.GroupTheory.Solvable
 public import TauCeti.GroupTheory.AlmostSimple
 public import TauCeti.GroupTheory.GroupAction.Regular.Affine
 import TauCeti.Algebra.Group.Action.Faithful
+import TauCeti.GroupTheory.GroupAction.AlmostSimple
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.GroupAction.Primitive.MultipleTransitivity
 import TauCeti.GroupTheory.GroupAction.Regular.MultipleTransitivity
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # The two cases of Burnside's theorem on doubly transitive groups
@@ -37,7 +39,9 @@ regularly. This file turns the two alternatives into the two classes of doubly t
   so conjugation embeds `G` in the automorphism group of its socle
   (`TauCeti.IsAlmostSimple.conjNormal_injective`). The socle acts primitively and, not being
   commutative, not freely (`Subgroup.isCancelSMul_iff_isMulCommutative_of_normal`), and so does
-  every nontrivial normal subgroup of `G`.
+  every nontrivial normal subgroup of `G`. In `Equiv.Perm Ω`, the image of `G` normalizes the image
+  of the socle (`Subgroup.normal_subgroupOf_map_range`), and conjugation embeds the normalizer of
+  the image of the socle in the automorphism group of that image.
 
 The two cases exclude one another, since the socle of an almost simple group is not commutative:
 `G` is almost simple exactly when its socle is not commutative.
@@ -54,6 +58,9 @@ The two cases exclude one another, since the socle of an almost simple group is 
   almost simple exactly when its socle is not commutative.
 * `Subgroup.isPreprimitive_of_normal_of_not_isMulCommutative_socle`: in the almost simple case,
   every nontrivial normal subgroup, the socle in particular, acts primitively.
+* `Subgroup.normalizerMonoidHom_map_toPermHom_socle_injective`: in the almost simple case,
+  conjugation embeds the normalizer in `Equiv.Perm Ω` of the image of the socle in the automorphism
+  group of that image.
 
 ## References
 
@@ -202,6 +209,19 @@ theorem isPreprimitive_of_normal_of_not_isMulCommutative_socle
     IsPreprimitive M Ω :=
   have := isPreprimitive_socle_of_not_isMulCommutative (Ω := Ω) h
   .of_le (socle_le_of_normal_of_isMultiplyPretransitive_two Ω M hM)
+
+/-- **The normalizer of the socle in the symmetric group.** Let a finite group `G` act faithfully
+and doubly transitively on `Ω`. If the socle of `G` is not commutative, conjugation embeds the
+normalizer in `Equiv.Perm Ω` of the image of the socle in the automorphism group of that image:
+the image acts primitively and not freely, so its centralizer in `Equiv.Perm Ω` is trivial. -/
+theorem normalizerMonoidHom_map_toPermHom_socle_injective (h : ¬IsMulCommutative (socle G)) :
+    Function.Injective ((socle G).map (toPermHom G Ω)).normalizerMonoidHom := by
+  have := isPreprimitive_socle_of_not_isMulCommutative (Ω := Ω) h
+  have : IsPreprimitive ((socle G).map (toPermHom G Ω)) Ω := by
+    rwa [map_toPermHom_eq_range, isPreprimitive_range_toPermHom_iff]
+  refine normalizerMonoidHom_injective_of_isPreprimitive (Ω := Ω) _ ?_
+  rwa [map_toPermHom_eq_range, isCancelSMul_range_toPermHom_iff,
+    isCancelSMul_iff_isMulCommutative_of_normal (G := G)]
 
 end Subgroup
 
