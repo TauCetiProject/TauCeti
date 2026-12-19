@@ -127,34 +127,14 @@ private theorem contDiff_graphCorrection_apply {X : Type*} [NormedAddCommGroup X
     have hv' : ∀ x, ContDiff ℂ ω fun y ↦ v y x := fun x ↦ contDiff_pi.1 hv x
     exact ((hv' _).mul (hA' _ _)).add ((hv' _).mul (hA' _ _))
 
+/-- Adding a multiple of a correction does not change the correction, since corrections vanish in
+the pivot coordinates. -/
+private theorem graphCorrection_add_smul_graphCorrection (A : Fin 2 → Fin q → ℂ)
+    (v w : Fin (n + 2) → ℂ) (c : ℂ) :
+    graphCorrection σ A (v + c • graphCorrection σ A w) = graphCorrection σ A v :=
+  graphCorrection_congr σ _ fun i ↦ by simp [graphCorrection_castAdd]
+
 end Correction
-
-private theorem contDiff_insertNth_one_apply {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] {m : ℕ} {z : X → Fin m → ℂ} (hz : ContDiff ℂ ω z) (κ x : Fin (m + 1)) :
-    ContDiff ℂ ω fun y ↦ Fin.insertNth (α := fun _ ↦ ℂ) κ 1 (z y) x := by
-  induction x using Fin.succAboveCases κ with
-  | x => simpa using contDiff_const
-  | p i => simpa using contDiff_pi.1 hz i
-
-/-- Inserting `a` at a position `κ` after subtracting from `z` the coordinates of a vector `d` that
-vanishes at `κ` is subtracting `d` after inserting `a`. -/
-private theorem insertNth_sub_removeNth {m : ℕ} {κ : Fin (m + 1)} {d : Fin (m + 1) → ℂ}
-    (hd : d κ = 0) (a : ℂ) (z : Fin m → ℂ) :
-    Fin.insertNth (α := fun _ ↦ ℂ) κ a (z - Fin.removeNth κ d) =
-      Fin.insertNth (α := fun _ ↦ ℂ) κ a z - d := by
-  rw [Fin.insertNth_eq_iff]
-  refine ⟨by simp [hd], ?_⟩
-  funext i
-  simp [Fin.removeNth]
-
-private theorem insertNth_add_removeNth {m : ℕ} {κ : Fin (m + 1)} {d : Fin (m + 1) → ℂ}
-    (hd : d κ = 0) (a : ℂ) (z : Fin m → ℂ) :
-    Fin.insertNth (α := fun _ ↦ ℂ) κ a (z + Fin.removeNth κ d) =
-      Fin.insertNth (α := fun _ ↦ ℂ) κ a z + d := by
-  rw [Fin.insertNth_eq_iff]
-  refine ⟨by simp [hd], ?_⟩
-  funext i
-  simp [Fin.removeNth]
 
 /-! ### The shear straightening the incidence correspondence -/
 
@@ -162,80 +142,59 @@ section Shear
 
 variable {L : Type*} {q : ℕ} (σ : Fin (2 + q) ≃ Fin (n + 2)) (k : L → Fin 2)
 
-/-- The shear of the chart coordinates `(A, z)`: from the affine coordinates `z l` of the point
-labelled `l`, in the chart normalizing its pivot coordinate `σ (Fin.castAdd q (k l))`, it
-subtracts the correction for the plane of `A`. -/
-private noncomputable def shear (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
-    (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ) :=
-  (w.1, fun l ↦ w.2 l - Fin.removeNth (σ (Fin.castAdd q (k l)))
-    (graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l))))
-
-/-- The inverse of `shear`, adding the correction back. -/
-private noncomputable def shearInv (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
+/-- The shear by `s` of the chart coordinates `(A, z)`: to the affine coordinates `z l` of the
+point labelled `l`, in the chart normalizing its pivot coordinate `σ (Fin.castAdd q (k l))`, it
+adds `s` times the correction for the plane of `A`. The shears by `-1` and `1` are inverse to each
+other. -/
+private noncomputable def shearBy (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
     (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ) :=
   (w.1, fun l ↦ w.2 l + Fin.removeNth (σ (Fin.castAdd q (k l)))
-    (graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l))))
+    (s • graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1
+      (w.2 l))))
 
-private theorem shear_fst (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
-    (shear σ k w).1 = w.1 := (rfl)
-
-private theorem shearInv_fst (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
-    (shearInv σ k w).1 = w.1 := (rfl)
-
-private theorem insertNth_shear (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) (l : L) :
-    Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 ((shear σ k w).2 l) =
-      Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l) -
-        graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1
-          (w.2 l)) :=
-  insertNth_sub_removeNth (graphCorrection_castAdd σ _ _ _) _ _
-
-private theorem insertNth_shearInv (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) (l : L) :
-    Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 ((shearInv σ k w).2 l) =
+private theorem insertNth_shearBy (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ))
+    (l : L) :
+    Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 ((shearBy σ k s w).2 l) =
       Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l) +
-        graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1
-          (w.2 l)) :=
-  insertNth_add_removeNth (graphCorrection_castAdd σ _ _ _) _ _
+        s • graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1
+          (w.2 l)) := by
+  have hd : (s • graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ)
+      (σ (Fin.castAdd q (k l))) 1 (w.2 l))) (σ (Fin.castAdd q (k l))) = 0 := by
+    simp [graphCorrection_castAdd]
+  dsimp only [shearBy]
+  conv_rhs => rw [← Fin.insertNth_self_removeNth (σ (Fin.castAdd q (k l))) (s • _), hd,
+    ← Fin.insertNth_add, add_zero]
 
-private theorem contDiff_shear [Fintype L] : ContDiff ℂ ω (shear (L := L) σ k) := by
+private theorem shearBy_shearBy_neg (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
+    shearBy σ k s (shearBy σ k (-s) w) = w := by
+  refine Prod.ext rfl (funext fun l ↦ ?_)
+  rw [shearBy.eq_1 σ k s]
+  dsimp only
+  rw [show (shearBy σ k (-s) w).1 = w.1 from rfl, insertNth_shearBy,
+    graphCorrection_add_smul_graphCorrection]
+  ext i
+  simp [shearBy, Fin.removeNth]
+
+private theorem contDiff_shearBy [Fintype L] (s : ℂ) :
+    ContDiff ℂ ω (shearBy (L := L) σ k s) := by
   refine contDiff_fst.prodMk (contDiff_pi.2 fun l ↦ contDiff_pi.2 fun i ↦ ?_)
-  simp only [Pi.sub_apply, Fin.removeNth]
-  exact (contDiff_pi.1 (contDiff_pi.1 contDiff_snd l) i).sub
+  simp only [Pi.add_apply, Fin.removeNth, Pi.smul_apply, smul_eq_mul]
+  exact (contDiff_pi.1 (contDiff_pi.1 contDiff_snd l) i).add (contDiff_const.mul
     (contDiff_graphCorrection_apply σ contDiff_fst
-      (contDiff_pi.2 fun x ↦ contDiff_insertNth_one_apply
-        (contDiff_pi.1 contDiff_snd l) _ x) _)
+      (contDiff_const.finInsertNth (F := fun _ ↦ ℂ) _ (contDiff_pi.1 contDiff_snd l)) _))
 
-private theorem contDiff_shearInv [Fintype L] : ContDiff ℂ ω (shearInv (L := L) σ k) := by
-  refine contDiff_fst.prodMk (contDiff_pi.2 fun l ↦ contDiff_pi.2 fun i ↦ ?_)
-  simp only [Pi.add_apply, Fin.removeNth]
-  exact (contDiff_pi.1 (contDiff_pi.1 contDiff_snd l) i).add
-    (contDiff_graphCorrection_apply σ contDiff_fst
-      (contDiff_pi.2 fun x ↦ contDiff_insertNth_one_apply
-        (contDiff_pi.1 contDiff_snd l) _ x) _)
-
-/-- The shear as a homeomorphism of the chart coordinates; it and its inverse are polynomial. -/
+/-- The shear by `-1` as a homeomorphism of the chart coordinates, with inverse the shear by `1`;
+both are polynomial. -/
+@[simps]
 private noncomputable def shearHomeomorph [Fintype L] :
     ((Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) ≃ₜ
       ((Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) where
-  toFun := shear σ k
-  invFun := shearInv σ k
-  left_inv w := by
-    refine Prod.ext rfl (funext fun l ↦ ?_)
-    set v := Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l)
-    have hD : graphCorrection σ w.1 (v - graphCorrection σ w.1 v) = graphCorrection σ w.1 v :=
-      graphCorrection_congr σ _ fun i ↦ by simp [graphCorrection_castAdd]
-    simp only [shearInv, shear_fst]
-    rw [insertNth_shear, hD]
-    simp [shear, v]
-  right_inv w := by
-    refine Prod.ext rfl (funext fun l ↦ ?_)
-    set v := Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l)
-    have hD : graphCorrection σ w.1 (v + graphCorrection σ w.1 v) = graphCorrection σ w.1 v :=
-      graphCorrection_congr σ _ fun i ↦ by simp [graphCorrection_castAdd]
-    simp only [shear, shearInv_fst]
-    rw [insertNth_shearInv, hD]
-    simp [shearInv, v]
-  continuous_toFun := (contDiff_shear σ k).continuous
-  continuous_invFun := (contDiff_shearInv σ k).continuous
+  toFun := shearBy σ k (-1)
+  invFun := shearBy σ k 1
+  left_inv w := by simpa using shearBy_shearBy_neg σ k 1 w
+  right_inv w := by simpa using shearBy_shearBy_neg σ k (-1) w
+  continuous_toFun := (contDiff_shearBy σ k _).continuous
+  continuous_invFun := (contDiff_shearBy σ k _).continuous
 
 end Shear
 
@@ -270,8 +229,8 @@ private noncomputable def graphCoordinates :
     LinearMap.snd ℂ _ _
 
 private theorem graphCoordinates_apply (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ))
-    (l : L) (j : Fin q) : graphCoordinates σ k w l j = w.2 l (graphIndex σ k l j) :=
-  (rfl)
+    (l : L) (j : Fin q) : graphCoordinates σ k w l j = w.2 l (graphIndex σ k l j) := by
+  simp [graphCoordinates, LinearMap.funLeft_apply]
 
 private theorem graphCoordinates_surjective : Surjective (graphCoordinates σ k) := fun t ↦ by
   choose z hz using fun l ↦
@@ -295,13 +254,15 @@ private theorem finrank_ker_graphCoordinates [Fintype L] :
 /-- The chart coordinates of the incidence correspondence are the preimage under the shear of the
 kernel of the remaining coordinates. -/
 private theorem mem_shear_preimage_ker_iff (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
-    w ∈ shear σ k ⁻¹' LinearMap.ker (graphCoordinates σ k) ↔
+    w ∈ shearBy σ k (-1) ⁻¹' LinearMap.ker (graphCoordinates σ k) ↔
       ∀ l, Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l) ∈
         (finiteGrassmannian.orderedGraph σ (Matrix.of w.1)).val := by
   simp only [mem_preimage, SetLike.mem_coe, LinearMap.mem_ker, funext_iff, graphCoordinates_apply,
     Pi.zero_apply]
   refine forall_congr' fun l ↦ ?_
-  rw [mem_orderedGraph_iff_sub_graphCorrection, ← insertNth_shear]
+  have h := insertNth_shearBy σ k (-1) w l
+  rw [neg_one_smul, ← sub_eq_add_neg] at h
+  rw [mem_orderedGraph_iff_sub_graphCorrection, ← h]
   refine forall_congr' fun j ↦ ?_
   rw [← succAbove_graphIndex σ k l j, Fin.insertNth_apply_succAbove]
 
@@ -314,23 +275,21 @@ private theorem isAnalyticSubmanifold_image_setOf_mem_orderedGraph [Fintype L] {
         (finiteGrassmannian.orderedGraph σ (Matrix.of w.1)).val}) := by
   set K := LinearMap.ker (graphCoordinates σ k)
   have hK : {w | ∀ l, Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 (w.2 l) ∈
-      (finiteGrassmannian.orderedGraph σ (Matrix.of w.1)).val} = shear σ k ⁻¹' K := by
+      (finiteGrassmannian.orderedGraph σ (Matrix.of w.1)).val} = shearBy σ k (-1) ⁻¹' K := by
     ext w
     exact (mem_shear_preimage_ker_iff σ k w).symm
   let Ψ : (Fin m → ℂ) ≃ₜ (Fin m → ℂ) :=
     e.symm.toHomeomorph.trans ((shearHomeomorph σ k).trans e.toHomeomorph)
-  have himage : e '' (shear σ k ⁻¹' K) =
+  have himage : e '' (shearBy σ k (-1) ⁻¹' K) =
       Ψ ⁻¹' (K.map (e.toLinearEquiv : _ →ₗ[ℂ] Fin m → ℂ)) := by
     ext y
-    simp [Ψ, ContinuousLinearEquiv.image_eq_preimage_symm, shearHomeomorph]
-  have hΨ : ContDiff ℂ ω fun y ↦ e (shear σ k (e.symm y)) :=
-    e.contDiff.comp ((contDiff_shear σ k).comp e.symm.contDiff)
-  have hΨ' : ContDiff ℂ ω fun y ↦ e (shearInv σ k (e.symm y)) :=
-    e.contDiff.comp ((contDiff_shearInv σ k).comp e.symm.contDiff)
+    simp [Ψ, ContinuousLinearEquiv.image_eq_preimage_symm]
+  have hΨ (s : ℂ) : ContDiff ℂ ω fun y ↦ e (shearBy σ k s (e.symm y)) :=
+    e.contDiff.comp ((contDiff_shearBy σ k s).comp e.symm.contDiff)
   rw [hK, himage, ← finrank_ker_graphCoordinates σ k,
     ← LinearEquiv.finrank_map_eq e.toLinearEquiv K]
   exact (K.map (e.toLinearEquiv : _ →ₗ[ℂ] Fin m → ℂ)).isAnalyticSubmanifold.preimage Ψ
-    hΨ.analyticOnNhd hΨ'.analyticOnNhd
+    (hΨ _).analyticOnNhd (hΨ _).analyticOnNhd
 
 end Kernel
 
