@@ -186,36 +186,27 @@ theorem integral_comp_telegraphPosition_eq_of_continuous (hT : ∀ n, Measurable
           ∫ ω, f (x + c * s + telegraphPosition (-c) (fun _ ↦ 1) T (t - s) ω) ∂P := by
   -- Replace `f` by the bounded function `f ∘ clamp`, equal to `f` on `[-R, R]`.
   set R := |x| + |c| * t
-  have hR : 0 ≤ R := by positivity
-  let clamp : ℝ → ℝ := fun y ↦ max (-R) (min R y)
+  have hR : -R ≤ R := by linarith [show 0 ≤ R by positivity]
+  let clamp : ℝ → ℝ := fun y ↦ projIcc (-R) R hR y
   have hclamp (y : ℝ) (hy : |y| ≤ R) : f (clamp y) = f y := by
-    rw [abs_le] at hy
-    simp only [clamp, min_eq_right hy.2, max_eq_right hy.1]
+    simp only [clamp, projIcc_of_mem hR (abs_le.1 hy)]
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ) R).exists_bound_of_continuousOn hf.continuousOn
   have hbound (y : ℝ) : |f (clamp y)| ≤ M :=
-    hM _ (mem_closedBall_zero_iff.2 (abs_le.2 ⟨le_max_left _ _, max_le (by linarith)
-      (min_le_left _ _)⟩))
-  have hfc : Continuous (f ∘ clamp) := hf.comp (by fun_prop)
+    hM _ (mem_closedBall_zero_iff.2 (abs_le.2 (projIcc (-R) R hR y).property))
+  have hfc : Continuous (f ∘ clamp) := hf.comp (continuous_subtypeVal.comp continuous_projIcc)
   -- The positions stay in `[-R, R]`.
-  have hX (c' s : ℝ) (ω : Ω) : |telegraphPosition c' (fun _ ↦ 1) T s ω| ≤ |c'| * |s| := by
-    simpa using abs_telegraphPosition_le c' (fun _ ↦ 1) T s ω
   have h₁ (ω : Ω) : |x + telegraphPosition c (fun _ ↦ 1) T t ω| ≤ R := by
-    have := hX c t ω
-    rw [abs_of_nonneg ht] at this
-    exact (abs_add_le _ _).trans (by linarith)
+    simpa [abs_of_nonneg ht] using abs_add_telegraphPosition_le c (fun _ ↦ 1) T x t ω
   have h₂ : |x + c * t| ≤ R := by
-    have := abs_mul c t
-    rw [abs_of_nonneg ht] at this
-    exact (abs_add_le _ _).trans (by linarith)
+    simpa [abs_mul, abs_of_nonneg ht] using abs_add_le x (c * t)
   have h₃ (s : ℝ) (hs : s ∈ Set.uIcc 0 t) (ω : Ω) :
       |x + c * s + telegraphPosition (-c) (fun _ ↦ 1) T (t - s) ω| ≤ R := by
     rw [Set.uIcc_of_le ht] at hs
-    have h := hX (-c) (t - s) ω
-    rw [abs_neg, abs_of_nonneg (sub_nonneg.2 hs.2)] at h
-    have hcs : |c * s| = |c| * s := by rw [abs_mul, abs_of_nonneg hs.1]
-    calc _ ≤ |x| + |c * s| + |telegraphPosition (-c) (fun _ ↦ 1) T (t - s) ω| :=
-          (abs_add_le _ _).trans (by linarith [abs_add_le x (c * s)])
-      _ ≤ R := by rw [hcs]; nlinarith
+    have h := abs_add_telegraphPosition_le (-c) (fun _ ↦ 1) T (x + c * s) (t - s) ω
+    rw [mul_one, abs_neg, abs_of_nonneg (sub_nonneg.2 hs.2)] at h
+    have hcs : |x + c * s| ≤ |x| + |c| * s := by
+      simpa [abs_mul, abs_of_nonneg hs.1] using abs_add_le x (c * s)
+    nlinarith [abs_nonneg c]
   have key := integral_comp_telegraphPosition_eq hT hindep hlaw hfc.measurable
     ⟨M, hbound⟩ c x t ht
   simp only [Function.comp_apply] at key

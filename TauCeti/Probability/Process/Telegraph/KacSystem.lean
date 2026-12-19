@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Telegraph.FirstSwitch
+import TauCeti.Analysis.Calculus.FDeriv.AlongCurve
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -73,11 +73,18 @@ private theorem exists_bound_comp_add_telegraphPosition {g : ℝ → ℝ} (hg : 
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ) (R + |c| * R)).exists_bound_of_continuousOn
     hg.continuousOn
   refine ⟨M, fun y s ω hy hs ↦ hM _ (mem_closedBall_zero_iff.2 ?_)⟩
-  have hX : |telegraphPosition c (fun _ ↦ 1) T s ω| ≤ |c| * |s| := by
-    simpa using abs_telegraphPosition_le c (fun _ ↦ 1) T s ω
   rw [Real.norm_eq_abs]
-  exact (abs_add_le _ _).trans
-    (add_le_add hy (hX.trans (mul_le_mul_of_nonneg_left hs (abs_nonneg c))))
+  refine (abs_add_telegraphPosition_le c (fun _ ↦ 1) T y s ω).trans ?_
+  rw [mul_one]
+  exact add_le_add hy (mul_le_mul_of_nonneg_left hs (abs_nonneg c))
+
+/-- For measurable holding times and a measurable `g`, the map `ω ↦ g (y + X^c_s ω)` is almost
+everywhere strongly measurable. -/
+private theorem aestronglyMeasurable_comp_add_telegraphPosition (hT : ∀ n, Measurable (T n))
+    {g : ℝ → ℝ} (hg : Measurable g) (c s y : ℝ) :
+    AEStronglyMeasurable (fun ω ↦ g (y + telegraphPosition c (fun _ ↦ 1) T s ω)) P :=
+  (hg.comp (measurable_const.add
+    (measurable_telegraphPosition hT measurable_const s))).aestronglyMeasurable
 
 /-- For a finite measure, measurable holding times and a continuous `g`, the expectation
 `E g(y + X^c_s)` is jointly continuous in the time `s` and the starting point `y`. -/
@@ -88,8 +95,7 @@ theorem continuous_integral_comp_telegraphPosition [IsFiniteMeasure P]
   obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hg T c (|p₀.1| + |p₀.2| + 1)
   refine continuousAt_of_dominated (bound := fun _ ↦ M) (Eventually.of_forall fun p ↦ ?_) ?_
     (integrable_const M) (ae_of_all _ fun ω ↦ ?_)
-  · exact (hg.measurable.comp (measurable_const.add
-      (measurable_telegraphPosition hT measurable_const p.1))).aestronglyMeasurable
+  · exact aestronglyMeasurable_comp_add_telegraphPosition hT hg.measurable c p.1 p.2
   · filter_upwards [Metric.ball_mem_nhds p₀ one_pos] with p hp
     rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq] at hp
     refine ae_of_all _ fun ω ↦ ?_
@@ -106,10 +112,8 @@ theorem hasDerivAt_integral_comp_add_telegraphPosition [IsFiniteMeasure P]
     (hT : ∀ n, Measurable (T n)) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) (c s y : ℝ) :
     HasDerivAt (fun y ↦ ∫ ω, f (y + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P)
       (∫ ω, deriv f (y + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P) y := by
-  have hmeas (g : ℝ → ℝ) (hg : Continuous g) (z : ℝ) :
-      AEStronglyMeasurable (fun ω ↦ g (z + telegraphPosition c (fun _ ↦ 1) T s ω)) P :=
-    (hg.measurable.comp (measurable_const.add
-      (measurable_telegraphPosition hT measurable_const s))).aestronglyMeasurable
+  have hmeas (g : ℝ → ℝ) (hg : Continuous g) (z : ℝ) :=
+    aestronglyMeasurable_comp_add_telegraphPosition (P := P) hT hg.measurable c s z
   have hf' := hf.continuous_deriv le_rfl
   obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hf' T c (|y| + |s| + 1)
   obtain ⟨M₀, hM₀⟩ := exists_bound_comp_add_telegraphPosition hf.continuous T c (|y| + |s|)
@@ -126,51 +130,6 @@ theorem hasDerivAt_integral_comp_add_telegraphPosition [IsFiniteMeasure P]
     exact hM _ _ ω (by linarith [abs_sub_abs_le_abs_sub z y, abs_nonneg s])
       (by linarith [abs_nonneg y])
   · exact ((hf.differentiable one_ne_zero).differentiableAt.hasDerivAt).comp_add_const _ _
-
-/-- If `u s` has derivative `D s y` at every point `y` and `D` is jointly continuous at `(t, x)`,
-then `s ↦ u s x - u s (x - c (s - t))` has derivative `c D t x` at `t`: the spatial increment
-`c (s - t)` changes `u s` by `c (s - t) D t x` up to `o(s - t)`. -/
-private theorem hasDerivAt_sub_comp_sub_mul {u D : ℝ → ℝ → ℝ}
-    (hu : ∀ s y, HasDerivAt (u s) (D s y) y) {t x : ℝ}
-    (hD : ContinuousAt (Function.uncurry D) (t, x)) (c : ℝ) :
-    HasDerivAt (fun s ↦ u s x - u s (x - c * (s - t))) (c * D t x) t := by
-  rw [hasDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
-  intro ε hε
-  have hc : 0 < |c| + 1 := by positivity
-  obtain ⟨δ, hδ, hD'⟩ := Metric.continuousAt_iff.1 hD (ε / (|c| + 1)) (div_pos hε hc)
-  filter_upwards [Metric.ball_mem_nhds t (div_pos hδ hc)] with s hs
-  rw [Metric.mem_ball, Real.dist_eq] at hs
-  have hst : |s - t| < δ := hs.trans_le (div_le_self hδ.le (by linarith [abs_nonneg c]))
-  have hcst : |c * (s - t)| < δ := by
-    rw [abs_mul]
-    calc |c| * |s - t| ≤ (|c| + 1) * |s - t| := by nlinarith [abs_nonneg (s - t)]
-      _ < (|c| + 1) * (δ / (|c| + 1)) := mul_lt_mul_of_pos_left hs hc
-      _ = δ := mul_div_cancel₀ _ hc.ne'
-  -- The mean value inequality for `ξ ↦ u s ξ - ξ D t x` on the ball of radius `δ` around `x`.
-  have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun ξ ↦ u s ξ - ξ * D t x) (f' := fun ξ ↦ D s ξ - D t x) (C := ε / (|c| + 1))
-    (fun ξ _ ↦ ((hu s ξ).sub (hasDerivAt_mul_const (D t x))).hasDerivWithinAt)
-    (fun ξ hξ ↦ by
-      rw [Metric.mem_ball, Real.dist_eq] at hξ
-      rw [← dist_eq_norm]
-      exact (hD' (x := (s, ξ)) (by
-        rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq]
-        exact ⟨hst, hξ⟩)).le)
-    (convex_ball x δ) (x := x - c * (s - t)) (y := x)
-    (by rw [Metric.mem_ball, Real.dist_eq, sub_sub_cancel_left, abs_neg]; exact hcst)
-    (Metric.mem_ball_self hδ)
-  rw [sub_sub_cancel, Real.norm_eq_abs, Real.norm_eq_abs] at hmvt
-  rw [sub_self, mul_zero, sub_zero, sub_self, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs,
-    smul_eq_mul]
-  calc |u s x - u s (x - c * (s - t)) - (s - t) * (c * D t x)|
-      = |u s x - x * D t x - (u s (x - c * (s - t)) - (x - c * (s - t)) * D t x)| := by
-        ring_nf
-    _ ≤ ε / (|c| + 1) * |c * (s - t)| := hmvt
-    _ ≤ ε * |s - t| := by
-      rw [abs_mul, ← mul_assoc]
-      refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-      rw [div_mul_eq_mul_div, div_le_iff₀ hc]
-      nlinarith
 
 /-- **Kac's equation along the characteristics.** For independent exponential holding times of
 rate `a` and a continuous `f`, along the line `y = x - c (s - t)` the function
@@ -207,7 +166,8 @@ private theorem hasDerivWithinAt_integral_comp_sub_mul_add_telegraphPosition
     refine intervalIntegral.integral_congr fun r _ ↦ ?_
     have hexp : Real.exp (-(a * s)) * Real.exp (a * (s - r)) = Real.exp (-(a * r)) := by
       rw [← Real.exp_add]
-      ring_nf
+      congr 1
+      ring
     simp only [hk_def, show x + c * t - c * (s - r) = x - c * (s - t) + c * r by ring]
     rw [← hexp]
     ring
@@ -236,14 +196,25 @@ theorem hasDerivWithinAt_integral_comp_telegraphPosition (hT : ∀ n, Measurable
         a * (∫ ω, f (x + telegraphPosition (-c) (fun _ ↦ 1) T t ω) ∂P -
           ∫ ω, f (x + telegraphPosition c (fun _ ↦ 1) T t ω) ∂P)) (Ici 0) t := by
   have := hindep.isProbabilityMeasure
-  -- Split `u_c(s, x)` into the change across space at time `s` and the change along the line.
-  have hA := hasDerivAt_sub_comp_sub_mul
-    (u := fun s y ↦ ∫ ω, f (y + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P)
-    (fun s y ↦ hasDerivAt_integral_comp_add_telegraphPosition hT hf c s y) (t := t) (x := x)
-    (continuous_integral_comp_telegraphPosition hT (hf.continuous_deriv le_rfl) c).continuousAt c
-  have hB := hasDerivWithinAt_integral_comp_sub_mul_add_telegraphPosition hT hindep hlaw
+  -- Read `u_c(s, x)` as `u_c(s, y - c (s - t))` on the curve `y = x + c (s - t)`: the chain rule
+  -- along that curve adds the derivative along the line to the transport term.
+  have hD := continuous_integral_comp_telegraphPosition (P := P) hT (hf.continuous_deriv le_rfl) c
+  have hcurve : HasDerivWithinAt (fun s ↦ x + c * (s - t)) (c * 1) (Ici 0) t :=
+    (((hasDerivAt_id t).sub_const t).const_mul c).const_add x |>.hasDerivWithinAt
+  have hline := hasDerivWithinAt_integral_comp_sub_mul_add_telegraphPosition hT hindep hlaw
     hf.continuous c x ht
-  convert hA.hasDerivWithinAt.add hB using 1
-  exact funext fun s ↦ (sub_add_cancel _ _).symm
+  have h := hasDerivWithinAt_comp_curve_of_continuousWithinAt
+    (f := fun s y ↦ ∫ ω, f (y - c * (s - t) + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P)
+    (f' := fun s y ↦ ContinuousLinearMap.toSpanSingleton ℝ
+      (∫ ω, deriv f (y - c * (s - t) + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P))
+    hcurve (by simpa only [sub_self, mul_zero, add_zero] using hline)
+    (Eventually.of_forall fun p ↦ ((hasDerivAt_integral_comp_add_telegraphPosition hT hf c p.1
+      (p.2 - c * (p.1 - t))).comp_sub_const p.2 (c * (p.1 - t))).hasFDerivAt)
+    (((ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).continuous.comp (hD.comp
+      (continuous_fst.prodMk (continuous_snd.sub
+        (continuous_const.mul (continuous_fst.sub continuous_const)))))).continuousWithinAt)
+  simp only [add_sub_cancel_right, sub_self, mul_zero, add_zero, sub_zero, mul_one,
+    ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul] at h
+  exact h.congr_deriv (add_comm _ _)
 
 end TauCeti.Probability

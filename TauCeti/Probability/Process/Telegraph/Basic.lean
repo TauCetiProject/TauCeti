@@ -151,6 +151,11 @@ theorem abs_telegraphPosition_le (t : ℝ) (ω : Ω) :
     |telegraphPosition c σ T t ω| ≤ |c * σ ω| * |t| := by
   simpa using abs_telegraphPosition_sub_le c σ T 0 t ω
 
+/-- The particle started at `y` stays within distance `|y| + |c σ| |t|` of `0`. -/
+theorem abs_add_telegraphPosition_le (y t : ℝ) (ω : Ω) :
+    |y + telegraphPosition c σ T t ω| ≤ |y| + |c * σ ω| * |t| :=
+  (abs_add_le _ _).trans (add_le_add_right (abs_telegraphPosition_le c σ T t ω) _)
+
 /-- For a fixed sample point the position is continuous in time. -/
 theorem continuous_telegraphPosition (ω : Ω) : Continuous fun t ↦ telegraphPosition c σ T t ω :=
   (LipschitzWith.of_dist_le_mul (K := ‖c * σ ω‖₊) fun t s ↦ by
