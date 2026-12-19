@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.BigOperators.Pi
 
@@ -30,16 +30,6 @@ open Finset
 namespace IncidenceAlgebra
 
 variable {R α : Type*}
-
-section Sum
-
-variable [LE α]
-
-instance [Zero R] : IsZeroApply (IncidenceAlgebra R α) := {}
-
-instance [AddZeroClass R] : IsAddApply (IncidenceAlgebra R α) := {}
-
-end Sum
 
 variable [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
 
