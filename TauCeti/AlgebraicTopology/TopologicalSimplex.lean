@@ -390,6 +390,13 @@ variable {X Y : TopCat.{u}} {m n : SimplexCategoryᵒᵖ}
 noncomputable def simplexMap (σ : (TopCat.toSSet.obj X).obj n) :
     C(SimplexCategory.toTop.{u}.obj n.unop, X) := σ.down.hom
 
+/-- Bundling a continuous map into a singular simplex preserves its underlying map. -/
+@[simp]
+lemma simplexMap_up_ofHom {Z : Type u} [TopologicalSpace Z]
+    (f : C(SimplexCategory.toTop.{u}.obj n.unop, Z)) :
+    simplexMap (X := TopCat.of Z) (n := n) (ULift.up (TopCat.ofHom f)) = f :=
+  TopCat.hom_ofHom f
+
 /-- A singular simplex is determined by its underlying continuous map. -/
 lemma simplexMap_injective :
     Function.Injective (simplexMap : (TopCat.toSSet.obj X).obj n → _) := by
@@ -429,6 +436,15 @@ lemma simplexMap_μ_apply (a : (TopCat.toSSet.obj X).obj n) (b : (TopCat.toSSet.
       ((simplexMap a p, simplexMap b p) : X × Y) :=
   Prod.ext congr(simplexMap $(congr($(Functor.Monoidal.μ_fst TopCat.toSSet X Y).app n ⟨a, b⟩)) p)
     congr(simplexMap $(congr($(Functor.Monoidal.μ_snd TopCat.toSSet X Y).app n ⟨a, b⟩)) p)
+
+open MonoidalCategory in
+/-- A continuous binary operation on singular simplices acts pointwise. -/
+lemma simplexMap_μ_comp_apply {Z : TopCat.{u}} (f : X ⊗ Y ⟶ Z)
+    (a : (TopCat.toSSet.obj X).obj n) (b : (TopCat.toSSet.obj Y).obj n)
+    (p : SimplexCategory.toTop.{u}.obj n.unop) :
+    simplexMap ((Functor.LaxMonoidal.μ TopCat.toSSet X Y ≫ TopCat.toSSet.map f).app n
+      (a, b)) p = f (simplexMap a p, simplexMap b p) := by
+  rw [NatTrans.comp_app_apply, simplexMap_app, ContinuousMap.comp_apply, simplexMap_μ_apply]
 
 /-- The singular `0`-simplex corresponding to a point is the constant map at that point. -/
 @[simp]
