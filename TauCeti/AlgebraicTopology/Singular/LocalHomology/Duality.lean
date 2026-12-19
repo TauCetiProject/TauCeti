@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Closed
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.PureKSheaf
+public import TauCeti.Topology.Compactification.OnePoint.Compacts
 public import TauCeti.Topology.Sheaves.KSheaf.Pure.Cech
 
 /-!
@@ -50,7 +50,6 @@ Pardon's duality `H_(n - •)(M, M ∖ Z) ≅ H^•_c(Z; o_(M rel ∂)|_Z)` (Lem
 
 ## Main definitions
 
-* `TauCeti.onePointPreimage`: the trace `K ↦ K ∩ Z` in `M` of the compact subsets of `Z⁺`.
 * `TauCeti.localHomologyIsoCompactCoverCechCohomology`: local homology along a closed set is
   compact-cover Čech cohomology on its one-point compactification.
 
@@ -79,61 +78,7 @@ universe w v u
 
 namespace TauCeti
 
-variable {M : Type w} [TopologicalSpace M]
-
-/-- The trace `K ∩ Z` in `M` of a compact subset `K` of the one-point compactification `Z⁺` of a
-subset `Z ⊆ M`: the points of `Z` that lie in `K`. -/
-def onePointPreimage (Z : Set M) : Compacts (OnePoint Z) →o Set M where
-  toFun K := {x | ∃ h : x ∈ Z, ((⟨x, h⟩ : Z) : OnePoint Z) ∈ K}
-  monotone' _ _ h _ := fun ⟨hx, hK⟩ ↦ ⟨hx, h hK⟩
-
-variable {Z : Set M}
-
-@[simp]
-lemma mem_onePointPreimage {K : Compacts (OnePoint Z)} {x : M} :
-    x ∈ onePointPreimage Z K ↔ ∃ h : x ∈ Z, ((⟨x, h⟩ : Z) : OnePoint Z) ∈ K :=
-  Iff.rfl
-
-/-- The trace `K ∩ Z` is the image in `M` of the preimage of `K` in `Z`. -/
-lemma onePointPreimage_eq_image (K : Compacts (OnePoint Z)) :
-    onePointPreimage Z K = Subtype.val '' (((↑) : Z → OnePoint Z) ⁻¹' (K : Set (OnePoint Z))) := by
-  ext; simp
-
-@[simp]
-lemma onePointPreimage_bot : onePointPreimage Z ⊥ = ∅ := by
-  ext; simp [← SetLike.mem_coe]
-
-@[simp]
-lemma onePointPreimage_top : onePointPreimage Z ⊤ = Z := by
-  ext; simp [← SetLike.mem_coe]
-
-@[simp]
-lemma onePointPreimage_sup (K L : Compacts (OnePoint Z)) :
-    onePointPreimage Z (K ⊔ L) = onePointPreimage Z K ∪ onePointPreimage Z L := by
-  ext; simp [← SetLike.mem_coe, exists_or]
-
-@[simp]
-lemma onePointPreimage_inf [T2Space (OnePoint Z)] (K L : Compacts (OnePoint Z)) :
-    onePointPreimage Z (K ⊓ L) = onePointPreimage Z K ∩ onePointPreimage Z L := by
-  ext
-  simp only [mem_onePointPreimage, ← SetLike.mem_coe, Compacts.coe_inf, mem_inter_iff]
-  exact ⟨fun ⟨h, hK, hL⟩ ↦ ⟨⟨h, hK⟩, h, hL⟩, fun ⟨⟨h, hK⟩, _, hL⟩ ↦ ⟨h, hK, hL⟩⟩
-
-@[simp]
-lemma onePointPreimage_singleton_coe (z : Z) :
-    onePointPreimage Z {(z : OnePoint Z)} = {(z : M)} := by
-  ext; simp [← SetLike.mem_coe]
-
-@[simp]
-lemma onePointPreimage_singleton_infty :
-    onePointPreimage Z {(OnePoint.infty : OnePoint Z)} = ∅ := by
-  ext; simp [← SetLike.mem_coe]
-
-/-- The trace `K ∩ Z` of a compact subset of `Z⁺` is closed in `M` when `Z` is. -/
-lemma isClosed_onePointPreimage [T2Space (OnePoint Z)] (hZ : IsClosed Z)
-    (K : Compacts (OnePoint Z)) : IsClosed (onePointPreimage Z K) :=
-  onePointPreimage_eq_image K ▸ hZ.isClosedEmbedding_subtypeVal.isClosedMap _
-    (K.isCompact.isClosed.preimage OnePoint.continuous_coe)
+variable {M : Type w} [TopologicalSpace M] {Z : Set M}
 
 section HomotopyKSheaf
 
