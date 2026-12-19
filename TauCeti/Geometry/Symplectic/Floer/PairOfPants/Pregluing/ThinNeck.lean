@@ -286,10 +286,12 @@ theorem
       (hnd r z hzper hz hzK) hξ
   refine
     exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    hH hHper hW hJ hJper hK hKW hJt q hx (by simpa using hxper 0) (hdy q hxper hx hxK)
+    (E := {r | r ≠ q}) (fun r _ ↦ hH r) (fun r _ ↦ hHper r) hW (fun r _ ↦ hJ r)
+    (fun r _ ↦ hJper r) hK hKW (fun r _ ↦ hJt r) hx (by simpa using hxper 0) (hdy q hxper hx hxK)
     hxp (by simpa using hxpper 0) (hdy q hxpper hxp hxpK) hy
     (fun r hr ↦ by simpa using hyper r hr 0)
-    (fun r hr ↦ hdy r (hyper r hr) (hy r hr) (hyK r hr)) (hR.eventually_ge_atTop 0) hw hwK hwF
+    (fun r hr ↦ hdy r (hyper r hr) (hy r hr) (hyK r hr)) (hR.eventually_ge_atTop 0) hw
+    (fun r _ ↦ hwK r) (fun r _ ↦ hwF r)
     ?_ ?_ fun r hr ↦ ?_
   -- The neck of the end `q` is thin.
   · exact eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck (hH q)
