@@ -170,7 +170,7 @@ private theorem adjOne_pow_apply_pos :
     have h1 := hammingDist_update_eq_one x i hi
     have h2 := hammingDist_update_add_one hi
     rw [pow_succ', Matrix.mul_apply]
-    have hnonneg : ∀ i j, 0 ≤ adjOne (α := α) i j := fun i j ↦ by
+    have hnonneg : ∀ i j : ι → α, 0 ≤ adjOne i j := fun i j ↦ by
       simp only [adjOne, Matrix.of_apply]; positivity
     refine lt_of_lt_of_le ?_ (single_le_sum (fun z _ ↦ mul_nonneg (hnonneg x z)
       (Matrix.pow_apply_nonneg hnonneg m z y)) (mem_univ (Function.update x i (y i))))
