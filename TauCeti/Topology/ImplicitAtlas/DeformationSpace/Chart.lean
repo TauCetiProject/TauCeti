@@ -53,8 +53,8 @@ subsets, such as the relative chains of the pairs `(D_(I,J,B), D_(I,J,B) \ Z_K)`
 Since the dimension of a chart is a natural number, `D_(I,J,B)` is empty when `d + m_B + |I|` is
 negative (`TauCeti.ImplicitAtlasWithBoundary.isEmpty_deformationSpace_of_neg`). An implicit atlas is
 an implicit atlas with empty boundary (`TauCeti.ImplicitAtlas.toImplicitAtlasWithBoundary`), so
-both facts hold for implicit atlases (`TauCeti.ImplicitAtlas.locallyCompactSpace_deformationSpace`,
-`TauCeti.ImplicitAtlas.isEmpty_deformationSpace_of_neg`).
+both facts hold for implicit atlases; the instance
+`TauCeti.ImplicitAtlas.locallyCompactSpace_deformationSpace` records local compactness for them.
 
 The hypothesis `I ⊆ J` of the chart cannot be dropped: for `J = B = ∅` and `I = {α}` the
 deformation space is `D_(∅,∅,∅) = X_∅^reg`, of dimension `d` rather than `d + 1`.
@@ -67,8 +67,7 @@ deformation space is `D_(∅,∅,∅) = X_∅^reg`, of dimension `d` rather than
 * `TauCeti.ImplicitAtlasWithBoundary.exists_homeomorph_deformationSpace`: the corner charts of
   `D_(I,J,B)` for an implicit atlas with boundary.
 * `TauCeti.ImplicitAtlas.Core.deformationSpace_inter_left`: `D_(I ∩ J,J,B) = D_(I,J,B)`.
-* `TauCeti.ImplicitAtlasWithBoundary.isEmpty_deformationSpace_of_neg`,
-  `TauCeti.ImplicitAtlas.isEmpty_deformationSpace_of_neg`: `D_(I,J,B)` is empty when
+* `TauCeti.ImplicitAtlasWithBoundary.isEmpty_deformationSpace_of_neg`: `D_(I,J,B)` is empty when
   `d + m_B + |I| < 0`.
 * `TauCeti.ImplicitAtlasWithBoundary.locallyCompactSpace_deformationSpace`,
   `TauCeti.ImplicitAtlas.locallyCompactSpace_deformationSpace`: `D_(I,J,B)` is locally compact.
@@ -474,16 +473,6 @@ variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] 
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ} {𝒜 : ImplicitAtlas Γ E ρ T act X d}
   {I J B : Finset A}
-
-/-- **A deformation space of negative dimension is empty.** If `d + m_B + |I| < 0`, the deformation
-space `D_(I,J,B)` has no points: this is the case of an implicit atlas with empty boundary of
-`TauCeti.ImplicitAtlasWithBoundary.isEmpty_deformationSpace_of_neg`. -/
-theorem isEmpty_deformationSpace_of_neg (hJB : J ⊆ B)
-    (h : d + ∑ α ∈ B, (Module.finrank ℝ (E α) : ℤ) + I.card < 0) :
-    IsEmpty (𝒜.deformationSpace I hJB) := by
-  have := ImplicitAtlasWithBoundary.isEmpty_deformationSpace_of_neg
-    (𝒜 := 𝒜.toImplicitAtlasWithBoundary) hJB h
-  rwa [toCore_toImplicitAtlasWithBoundary] at this
 
 /-- **Deformation spaces are locally compact**: the case of an implicit atlas with empty boundary of
 `TauCeti.ImplicitAtlasWithBoundary.locallyCompactSpace_deformationSpace`. -/
