@@ -184,10 +184,9 @@ private theorem centerCoeff_integrand_add (T : Matrix p p E) (g : adelicUnitaryG
     (hh : h ∈ principalMatrixProdSubgroup E p p) :
     (adeleAddChar E (matrixProdTracePairing T (M + h)) : ℂ) * f (D.adelicCenter (M + h) * g) =
       adeleAddChar E (matrixProdTracePairing T M) * f (D.adelicCenter M * g) := by
+  rw [adeleAddChar_matrixProdTracePairing_add_of_mem T M hh]
   obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hh
-  rw [map_add, AddChar.map_add_eq_mul,
-    (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar _).mp hh T, mul_one, add_comm,
-    adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
+  rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
 
 /-- **Translation by the centre.** `f_{D,T}(z_D(N) g) = ψ(-T, N) f_{D,T}(g)`. -/
 theorem centerCoeff_adelicCenter_mul (T : Matrix p p E)
@@ -210,12 +209,12 @@ theorem centerCoeff_adelicCenter_mul (T : Matrix p p E)
 /-- **Rational points commuting with the centre.** For a rational point `γ` commuting with every
 `z_D(M)`, `f_{D,T}(γ g) = f_{D,T}(g)`. -/
 theorem centerCoeff_mul_of_mem_rationalPoints {γ : adelicUnitaryGroup E s}
-    (hγ : γ ∈ V.rationalPoints) (hcomm : ∀ M, D.adelicCenter M * γ = γ * D.adelicCenter M)
+    (hγ : γ ∈ V.rationalPoints) (hcomm : ∀ M, Commute (D.adelicCenter M) γ)
     (T : Matrix p p E) (g : adelicUnitaryGroup E s) :
     D.centerCoeff T f (γ * g) = D.centerCoeff T f g := by
   rw [centerCoeff_def, centerCoeff_def]
   congr with M
-  rw [← mul_assoc, hcomm, mul_assoc, hΓ γ hγ]
+  rw [← mul_assoc, (hcomm M).eq, mul_assoc, hΓ γ hγ]
 
 /-- A line shift by a row over `E` does not change the coefficient:
 `f_{D,T}(n_v(r) g) = f_{D,T}(g)`. -/
@@ -224,7 +223,7 @@ theorem centerCoeff_adelicLineShift_mul (v : Matrix n₀ Unit E) (r : Matrix Uni
     D.centerCoeff T f (D.adelicLineShift hj v (r.map (algebraMap E _), r.map (algebraMap E _)) *
       g) = D.centerCoeff T f g :=
   D.centerCoeff_mul_of_mem_rationalPoints hΓ (D.adelicLineShift_mem_rationalPoints hj v r)
-    (fun M ↦ by rw [adelicLineShift_def, (D.commute_adelicCenter_adelicUnipotent hj ..).eq]) T g
+    (fun M ↦ by rw [adelicLineShift_def]; exact D.commute_adelicCenter_adelicUnipotent hj ..) T g
 
 variable (hf : Continuous f)
 include hf
@@ -234,8 +233,7 @@ theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T 
   refine (AddSubgroup.continuous_quotientMean _
     (F := fun g M ↦ (adeleAddChar E (matrixProdTracePairing T M) : ℂ) * f (D.adelicCenter M * g))
     (fun g ↦ D.centerCoeff_integrand_add hΓ T g) ?_).congr fun g ↦ ?_
-  · exact (continuous_subtypeVal.comp (continuous_adeleAddChar.comp
-      ((continuous_matrixProdTracePairing T).comp continuous_snd))).mul
+  · exact ((continuous_coe_adeleAddChar_matrixProdTracePairing T).comp continuous_snd).mul
       (hf.comp ((D.continuous_adelicCenter.comp continuous_snd).mul continuous_fst))
   · simp only [centerCoeff_def, matrixProdTracePairing_apply]
 
@@ -314,19 +312,17 @@ theorem centerCoeff_eq_mul_of_shiftedMean_eq_smul {T : Matrix p p E} (hT : T.det
       ∀ b, ∀ h ∈ principalMatrixProdSubgroup E Unit p,
         (adeleAddChar E (matrixProdTracePairing R (b + h)) : ℂ) * F x (b + h) =
           adeleAddChar E (matrixProdTracePairing R b) * F x b := fun b h hh ↦ by
-    rw [hper x b h hh, map_add, AddChar.map_add_eq_mul,
-      (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar h).mp hh R, mul_one]
+    rw [hper x b h hh, adeleAddChar_matrixProdTracePairing_add_of_mem R b hh]
   have hχcont (R : Matrix p Unit E) (x : adelicUnitaryGroup E s) :
-      Continuous fun b ↦ (adeleAddChar E (matrixProdTracePairing R b) : ℂ) * F x b := by
-    exact (continuous_subtypeVal.comp (continuous_adeleAddChar.comp
-      (continuous_matrixProdTracePairing R))).mul (hcont x)
+      Continuous fun b ↦ (adeleAddChar E (matrixProdTracePairing R b) : ℂ) * F x b :=
+    (continuous_coe_adeleAddChar_matrixProdTracePairing R).mul (hcont x)
   -- all Fourier coefficients of `F g' - c F g` vanish, since `T` is invertible
-  have hzero := eq_zero_of_forall_quotientMean_adeleAddChar_trace_mul_eq_zero
+  have hzero := eq_zero_of_forall_quotientMean_adeleAddChar_trace_smul_eq_zero
     (F := fun b ↦ F g' b - c * F g b) ((hcont g').sub (continuous_const.mul (hcont g)))
     (fun b h hh ↦ by rw [hper _ b h hh, hper _ b h hh]) fun R ↦ by
       obtain ⟨r, rfl⟩ : ∃ r : Matrix Unit p E, -(T * rᴴ) = R :=
         ⟨-(T⁻¹ * R)ᴴ, by simp [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hT.isUnit]⟩
-      have hsplit : (fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) *
+      have hsplit : (fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) •
             (F g' b - c * F g b)) =
           (fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) * F g' b) -
             c • fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) * F g b := by
@@ -336,7 +332,8 @@ theorem centerCoeff_eq_mul_of_shiftedMean_eq_smul {T : Matrix p p E} (hT : T.det
       have hsub := AddSubgroup.quotientMean_sub_of_continuous
         (principalMatrixProdSubgroup E Unit p) (hχper (-(T * rᴴ)) g')
         (F₂ := c • fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) * F g b)
-        (fun b h hh ↦ congrArg (c • ·) (hχper _ g b h hh)) (hχcont _ g')
+        (fun b h hh ↦ by simp only [Pi.smul_apply]; exact congrArg (c • ·) (hχper _ g b h hh))
+        (hχcont _ g')
         (continuous_const.smul (hχcont _ g))
       rw [hsplit, hsub, AddSubgroup.quotientMean_smul,
         ← D.shiftedMean_rat_add hj hΓ hu hv huv, ← D.shiftedMean_rat_add hj hΓ hu hv huv, h,
@@ -358,8 +355,8 @@ theorem shiftedMean_symm_eq_smul {T : Matrix p p E} (hT : T.det ≠ 0)
     simp only [mul_assoc, D.centerCoeff_adelicCenter_mul hΓ,
       D.centerCoeff_eq_mul_of_shiftedMean_eq_smul hj hΓ hf hu hv huv hT h, mul_left_comm c]
   simp only [shiftedMean_def, partialMean_def, Pi.smul_apply, hpoint]
-  exact AddSubgroup.quotientMean_smul _ c fun a ↦
-    D.centerCoeff T f (D.adelicLineShift hj v a * (D.adelicLineShift hj u b * g))
+  rw [← AddSubgroup.quotientMean_smul, Pi.smul_def]
+  simp only [smul_eq_mul]
 
 /-- If `det T ≠ 0` and `φ⁺_g = 0`, then `f_{D,T}(g) = 0`. -/
 theorem centerCoeff_eq_zero_of_shiftedMean_eq_zero {T : Matrix p p E} (hT : T.det ≠ 0)

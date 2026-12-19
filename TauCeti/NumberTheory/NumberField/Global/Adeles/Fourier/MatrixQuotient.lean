@@ -24,7 +24,7 @@ at a given label keeps only terms indexed by that label. In a theta expansion th
 are square Gram matrices, so this retains all frames with the specified Gram matrix.
 
 For adelic matrices written by their archimedean and finite components,
-`TauCeti.GlobalNumberFields.eq_zero_of_forall_quotientMean_adeleAddChar_trace_mul_eq_zero` is
+`TauCeti.GlobalNumberFields.eq_zero_of_forall_quotientMean_adeleAddChar_trace_smul_eq_zero` is
 Fourier uniqueness: a continuous function, invariant under the rational matrices, all of whose
 Fourier coefficients `mean over x of ψ(tr(R x)) F(x)` vanish, is zero.
 
@@ -170,7 +170,7 @@ theorem matrixProdTracePairing_map_algebraMap (R : Matrix n m K) (q : Matrix m n
 
 /-- The rational matrices are the adelic matrices on which every trace pairing with a rational
 matrix is trivial under `ψ`. -/
-theorem mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar
+theorem mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one
     (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
     x ∈ principalMatrixProdSubgroup K m n ↔
       ∀ R : Matrix n m K, adeleAddChar K (matrixProdTracePairing R x) = 1 := by
@@ -193,6 +193,22 @@ theorem mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar
   · simpa [AdeleRing.algebraMap_fst_def, X] using congrArg Prod.fst (hq i j)
   · simpa [AdeleRing.algebraMap_snd_def, X] using congrArg Prod.snd (hq i j)
 
+/-- Translating by a rational matrix does not change `ψ(tr(R x))`. -/
+theorem adeleAddChar_matrixProdTracePairing_add_of_mem (R : Matrix n m K)
+    (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K])
+    {h : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]}
+    (hh : h ∈ principalMatrixProdSubgroup K m n) :
+    adeleAddChar K (matrixProdTracePairing R (x + h)) =
+      adeleAddChar K (matrixProdTracePairing R x) := by
+  rw [map_add, AddChar.map_add_eq_mul,
+    (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one h).mp hh R, mul_one]
+
+/-- `x ↦ ψ(tr(R x))`, as a complex-valued function, is continuous. -/
+@[fun_prop]
+theorem continuous_coe_adeleAddChar_matrixProdTracePairing (R : Matrix n m K) :
+    Continuous fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) :=
+  continuous_subtypeVal.comp (continuous_adeleAddChar.comp (continuous_matrixProdTracePairing R))
+
 variable (K m n) in
 /-- The trace characters of the quotient of adelic matrices by the rational matrices, labelled
 by the rational matrices of the transposed shape. -/
@@ -203,7 +219,7 @@ noncomputable def matrixProdQuotientChar :
   toFun R := ((adeleAddChar K).compAddMonoidHom (matrixProdTracePairing R)).quotientLift _
     fun x hx ↦ by
       rw [AddChar.compAddMonoidHom_apply]
-      exact (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar x).mp hx R
+      exact (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one x).mp hx R
   map_zero_eq_one' := by
     refine DFunLike.ext _ _ fun q ↦ ?_
     induction q using QuotientAddGroup.induction_on with | H x => ?_
@@ -237,11 +253,12 @@ theorem continuous_matrixProdQuotientChar (R : Matrix n m K) :
 /-- **Fourier uniqueness on the quotient of adelic matrices by rational matrices.** A continuous
 function `F` of adelic `m × n` matrices, invariant under the rational matrices, all of whose
 Fourier coefficients `mean over x of ψ(tr(R x)) F(x)`, for `R ∈ M_{n×m}(K)`, vanish, is zero. -/
-theorem eq_zero_of_forall_quotientMean_adeleAddChar_trace_mul_eq_zero
-    {F : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K] → ℂ} (hF : Continuous F)
+theorem eq_zero_of_forall_quotientMean_adeleAddChar_trace_smul_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {F : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K] → E} (hF : Continuous F)
     (hper : ∀ x, ∀ h ∈ principalMatrixProdSubgroup K m n, F (x + h) = F x)
     (hmean : ∀ R : Matrix n m K, (principalMatrixProdSubgroup K m n).quotientMean
-      (fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) * F x) = 0) :
+      (fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F x) = 0) :
     F = 0 := by
   set H := principalMatrixProdSubgroup K m n
   let : MeasurableSpace (_ ⧸ H) := borel _
@@ -249,21 +266,20 @@ theorem eq_zero_of_forall_quotientMean_adeleAddChar_trace_mul_eq_zero
   have hsep (q : _ ⧸ H) (hq : ∀ R, matrixProdQuotientChar K m n R q = 1) : q = 0 := by
     induction q using QuotientAddGroup.induction_on with | H x => ?_
     refine (QuotientAddGroup.eq_zero_iff x).mpr
-      ((mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar x).mpr fun R ↦ ?_)
+      ((mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one x).mpr fun R ↦ ?_)
     have h := hq R
     rwa [matrixProdQuotientChar_mk] at h
-  have hzero : H.quotientLift F hper = 0 :=
+  have hzero : QuotientAddGroup.liftPeriodic H F hper = 0 :=
     AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero (matrixProdQuotientChar K m n)
-      (addHaarMeasure ⊤) continuous_matrixProdQuotientChar hsep (H.continuous_quotientLift hper hF)
-      fun R _ ↦ by
+      (addHaarMeasure ⊤) continuous_matrixProdQuotientChar hsep
+      (QuotientAddGroup.continuous_liftPeriodic hF hper) fun R _ ↦ by
       rw [← hmean R, AddSubgroup.quotientMean_eq_integral_lift H (addHaarMeasure ⊤)]
       · congr with q
         induction q using QuotientAddGroup.induction_on with | H x => ?_
-        rw [matrixProdQuotientChar_mk, smul_eq_mul, AddSubgroup.quotientLift_mk,
-          AddSubgroup.quotientLift_mk]
+        rw [matrixProdQuotientChar_mk, QuotientAddGroup.liftPeriodic_mk,
+          QuotientAddGroup.liftPeriodic_mk]
       · intro x h hh
-        rw [hper x h hh, map_add, AddChar.map_add_eq_mul,
-          (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar h).mp hh R, mul_one]
+        rw [hper x h hh, adeleAddChar_matrixProdTracePairing_add_of_mem R x hh]
   funext x
   simpa using congrFun hzero (x : _ ⧸ H)
 
