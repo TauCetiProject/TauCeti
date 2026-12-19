@@ -5,7 +5,7 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Grading
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
