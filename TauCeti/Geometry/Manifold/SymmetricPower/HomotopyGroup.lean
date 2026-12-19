@@ -35,7 +35,7 @@ whose coefficients of `z ^ k` are those of `(-1) ^ k Q`, the binary form of `k �
 sphere is a polynomial sphere of degree `k` in `CPᵏ⁺ᵐ`, whose class is `k` times the generator
 (`TauCeti.ComplexProjectiveSpace.pi2MulEquivInt_map_riemannSphereSquare_of_polynomial`).
 
-In particular the sphere of a single moving point, `z ↦ z + s`, generates `π₂(Sym^(m+1)(S²)) ≅ ℤ`
+In particular the sphere of a single moving point, `z ↦ z ::ₛ s`, generates `π₂(Sym^(m+1)(S²)) ≅ ℤ`
 (`Sym.pi2MulEquivInt_symm_ofAdd_one`), and the diagonal sphere `z ↦ n • z` is `n` times the
 generator. For a Heegaard diagram on the sphere with `m + 2` basepoints, whose symmetric product is
 `Sym^(m+1)(S²)`, the sphere of one moving point is the sphere class of Heegaard Floer homology.
@@ -48,7 +48,7 @@ generator. For a Heegaard diagram on the sphere with `m + 2` basepoints, whose s
 * `Sym.pi2MulEquivInt`: `π₂(Sym^n(S²)) ≃* ℤ` for `n ≥ 1`.
 * `Sym.pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate`: the sphere `z ↦ k • z + s` is
   sent to `k`.
-* `Sym.pi2MulEquivInt_symm_ofAdd_one`: the sphere `z ↦ z + s` generates `π₂`.
+* `Sym.pi2MulEquivInt_symm_ofAdd_one`: the sphere `z ↦ z ::ₛ s` generates `π₂`.
 * `Sym.pi2MulEquivInt_map_riemannSphereSquare_replicate`: the diagonal sphere `z ↦ n • z` is sent
   to `n`.
 
@@ -153,17 +153,28 @@ theorem pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate {k m : ℕ} (
       (funext fun j => by simp)) v hv
 
 /-- **The sphere of one moving point generates `π₂`.** Let `s` be an unordered tuple of `m` points
-of the Riemann sphere and `w` the sphere `z ↦ z + s` of `Sym (OnePoint ℂ) (1 + m)`. Read through the
-standard sphere of the Riemann sphere and based at `w ∞ = ∞ + s`, its class is the generator of
-`π₂(Sym^(1+m)(S²)) ≃* ℤ`. -/
+of the Riemann sphere and `w` the sphere `z ↦ z ::ₛ s` of `Sym (OnePoint ℂ) (m + 1)`. Read through
+the standard sphere of the Riemann sphere and based at `w ∞ = ∞ ::ₛ s`, its class is the generator
+of `π₂(Sym^(m+1)(S²)) ≃* ℤ`. -/
 theorem pi2MulEquivInt_symm_ofAdd_one {m : ℕ} (s : Sym (OnePoint ℂ) m)
-    {w : C(OnePoint ℂ, Sym (OnePoint ℂ) (1 + m))} (hw : ∀ z, w z = (replicate 1 z).append s)
-    (v : sphere (0 : EuclideanSpace ℂ (Fin (1 + m + 1))) 1)
-    (hv : homeomorphComplexProjectiveSpace (w ∞) = ComplexProjectiveSpace.mk (1 + m) v) :
-    (pi2MulEquivInt v (by omega) hv).symm (Multiplicative.ofAdd 1) =
-      HomotopyGroup.map w rfl ⟦riemannSphereSquare⟧ :=
-  (MulEquiv.symm_apply_eq _).2
-    (pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate (by omega) s hw v hv).symm
+    {w : C(OnePoint ℂ, Sym (OnePoint ℂ) (m + 1))} (hw : ∀ z, w z = z ::ₛ s)
+    (v : sphere (0 : EuclideanSpace ℂ (Fin (m + 1 + 1))) 1)
+    (hv : homeomorphComplexProjectiveSpace (w ∞) = ComplexProjectiveSpace.mk (m + 1) v) :
+    (pi2MulEquivInt v m.succ_ne_zero hv).symm (Multiplicative.ofAdd 1) =
+      HomotopyGroup.map w rfl ⟦riemannSphereSquare⟧ := by
+  -- Transport the case `k = 1` of the append/replicate theorem along `1 + m = m + 1`.
+  suffices ∀ {n : ℕ} (h : 1 + m = n) (hn : n ≠ 0) {w : C(OnePoint ℂ, Sym (OnePoint ℂ) n)}
+      (_ : ∀ z, w z = Sym.cast h ((replicate 1 z).append s))
+      (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
+      (hv : homeomorphComplexProjectiveSpace (w ∞) = ComplexProjectiveSpace.mk n v),
+      (pi2MulEquivInt v hn hv).symm (Multiplicative.ofAdd 1) =
+        HomotopyGroup.map w rfl ⟦riemannSphereSquare⟧ from
+    this (Nat.add_comm 1 m) _ (fun z => (hw z).trans <| Sym.coe_injective <| by
+      simp [Sym.coe_cons, Sym.coe_cast, Sym.coe_append, Sym.coe_replicate]) v hv
+  rintro n rfl hn w hw v hv
+  exact (MulEquiv.symm_apply_eq _).2
+    (pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate hn s
+      (fun z => (hw z).trans Sym.cast_rfl) v hv).symm
 
 /-- **The diagonal sphere is `n` times the generator.** The sphere `z ↦ n • z` of the `n`-th
 symmetric power of the Riemann sphere, `n ≥ 1`, read through the standard sphere of the Riemann
