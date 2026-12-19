@@ -18,6 +18,7 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
 
 /-!
 # Newton slopes of a decent basis
@@ -336,14 +337,9 @@ theorem HasNewtonSlopes.exists_int_card_mul_eq [v.IsRankOneDiscrete] (hv : ∀ x
   set d := ((e.toMatrix (Φ ∘ e)).submatrix
     (Subtype.val : {j // a j = a i} → ι) Subtype.val).det
   have hd := twistedNorm_det_submatrix hv hπ0 hvπ hσπ he (a i)
-  rw [MonoidHom.twistedNorm_eq_prod_iterate, MonoidHom.coe_ofClass] at hd
   -- Valuations: `v d ^ r = v π ^ (a i * m)`.
   have hvd : v d ^ r = v π ^ (a i * m) := by
-    have := congrArg v hd
-    rw [map_prod, map_zpow₀] at this
-    rw [← this]
-    calc v d ^ r = ∏ _n ∈ Finset.range r, v d := by rw [prod_const, card_range]
-      _ = _ := prod_congr rfl fun n _ => (congrFun (iterate_invariant (funext hv) n) d).symm
+    rw [← v.map_twistedNorm (σ := (σ : L →* L)) hv, hd, map_zpow₀]
   have hd0 : v d ≠ 0 := by
     intro h0
     rw [h0, zero_pow hr.ne'] at hvd
