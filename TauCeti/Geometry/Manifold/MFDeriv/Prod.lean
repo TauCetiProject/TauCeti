@@ -104,6 +104,8 @@ fields on a product manifold.
   differential of a coordinate of a map into a product.
 * `MDifferentiableAt.mfderiv_snd_eq_mfderiv_fst_of_fiberProduct`: the derivative of a
   fibre-product condition `(f y).2 = (g y).1`.
+* `MDifferentiableAt.snd_mfderiv_apply_of_forall_snd_eq`: the differential of a map of products
+  preserving the second coordinate preserves the second component of tangent vectors.
 * `MDifferentiableAt.mfderiv_prodMk_fst_snd_comp_apply`: the differential of
   `y ↦ ((φ (a y)).1, (ψ (b y)).2)`.
 * `MDifferentiableAt.mfderiv_snd_eq_mfderiv_fst_of_fiberProduct_comp`: the derivative of a
@@ -841,6 +843,16 @@ theorem MDifferentiableAt.mfderiv_snd_eq_mfderiv_fst_of_fiberProduct {g : M → 
   -- spaces of `N'` at `(f x).2` and `(g x).1` are both `F'`.
   exact congrArg (fun φ : M → N' ↦ (mfderiv I J' φ x v : F')) (funext hfg)
 
+/-- The differential of a map of products preserving the second coordinate preserves the second
+component of tangent vectors: if `(f q).2 = q.2` for every `q`, then `(df_p w).2 = w.2`. In
+particular `df_p` sends the horizontal vectors `(v, 0)` to vectors with vanishing second
+component. -/
+theorem MDifferentiableAt.snd_mfderiv_apply_of_forall_snd_eq {f : M × N' → N × N'} {p : M × N'}
+    (hf : MDifferentiableAt (I.prod J') (J.prod J') f p) (hsnd : ∀ q, (f q).2 = q.2)
+    (w : TangentSpace (I.prod J') p) :
+    (mfderiv (I.prod J') (J.prod J') f p w).2 = w.2 := by
+  rw [← hf.mfderiv_snd_apply, show (fun q ↦ (f q).2) = Prod.snd from funext hsnd]
+  exact TauCeti.mfderiv_snd_apply p w
 
 section Comp
 

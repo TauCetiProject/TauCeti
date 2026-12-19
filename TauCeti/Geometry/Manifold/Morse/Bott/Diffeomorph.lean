@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Count
 public import TauCeti.Geometry.Manifold.Morse.Bott.Naturality
-public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
+public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedBettiNumber
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Map
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
