@@ -55,8 +55,8 @@ theorem sinCircle_coe (t : ℝ) : sinCircle (t : AddCircle (2 * π)) = sin t :=
 theorem sinCircle_comp_coe : sinCircle ∘ ((↑) : ℝ → AddCircle (2 * π)) = sin :=
   funext sinCircle_coe
 
-/-- The coordinate derivatives of `sin θ` in every chart of the circle are the derivatives of
-`sin`, read through the identification of `m`-linear maps on `ℝ` with their values at `1`. -/
+/-- The norms of the coordinate derivatives of `sin θ` in every chart of the circle are the
+absolute values of the derivatives of `sin`. -/
 theorem norm_chartIteratedFDeriv_sinCircle (x : AddCircle (2 * π)) (m : ℕ)
     (y : (extChartAt 𝓘(ℝ) x).target) :
     ‖ContMDiffMap.chartIteratedFDeriv sinCircle x m (by exact_mod_cast le_top) y‖ =
@@ -86,9 +86,8 @@ private theorem abs_iteratedDeriv_sin_eq_one (m : ℕ) {t : ℝ}
   · have hodd : ¬Even (2 * j + 1) := Nat.not_even_iff_odd.2 (odd_two_mul_add_one j)
     simp only [hodd, ↓reduceIte] at ht
     have hcos : cos t = 1 := by
-      have h := congrArg cos_periodic.lift ht
-      rwa [Function.Periodic.lift_coe, ← QuotientAddGroup.mk_zero, Function.Periodic.lift_coe,
-        cos_zero] at h
+      obtain ⟨k, hk⟩ := (AddCircle.coe_eq_zero_iff (2 * π)).1 ht
+      rw [← hk, zsmul_eq_mul, cos_int_mul_two_pi]
     simp [hcos]
 
 /-- **Each derivative seminorm of `sin θ` over a covering atlas is `1`.** For a finite atlas of the

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Geometry.Manifold.Riemannian.Circle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.FixedLocus
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # Checks of the metric cone and of prescribed values on the circle
@@ -23,8 +24,8 @@ the circle, the conformal rescalings `a • g` of its round metric `g = dθ²`
   (`Bundle.ContMDiffRiemannianMetric.rescale_one`), while `a = 0` gives no metric: no Riemannian
   metric of the circle has the vanishing form `0 • g` at any point
   (`TauCeti.Examples.CircleMetric.inner_ne_zero_smul_roundMetricCircleSmooth`).
-* **Positivity is open in `C⁰`.** A smooth factor with `‖a - 1‖ < 1` in the supremum norm is
-  positive everywhere, so `a • g` is a metric
+* **A `C⁰` neighbourhood of `a = 1` gives metrics.** A smooth factor with `‖a - 1‖ < 1` in the
+  supremum norm is positive everywhere, so `a • g` is a metric
   (`TauCeti.Examples.CircleMetric.exists_inner_eq_smul_of_norm_sub_one_lt`). Only the values of
   `a` enter, not its derivatives.
 * **Prescribed values on a closed arc.** On the closed quarter arc `A` of the points with
@@ -48,13 +49,14 @@ namespace TauCeti.Examples.CircleMetric
 parts. -/
 def quarterArc : Set Circle := {z | 0 ≤ (z : ℂ).re ∧ 0 ≤ (z : ℂ).im}
 
-/-- The tangent lines of the circle are nonzero. -/
-private theorem nontrivial_tangentSpace (x : Circle) : Nontrivial (TangentSpace (𝓡 1) x) :=
-  inferInstanceAs (Nontrivial (EuclideanSpace ℝ (Fin 1)))
+/-- A point lies on the quarter arc exactly when its real and imaginary parts are nonnegative. -/
+@[simp]
+theorem mem_quarterArc {z : Circle} : z ∈ quarterArc ↔ 0 ≤ (z : ℂ).re ∧ 0 ≤ (z : ℂ).im :=
+  Iff.rfl
 
 /-- The point `1` lies on the quarter arc. -/
 theorem one_mem_quarterArc : (1 : Circle) ∈ quarterArc := by
-  simp [quarterArc]
+  simp
 
 /-- The quarter arc is closed. -/
 theorem isClosed_quarterArc : IsClosed quarterArc :=
@@ -68,15 +70,14 @@ theorem inner_ne_zero_smul_roundMetricCircleSmooth {n : ℕ∞ω}
       (fun x : Circle ↦ TangentSpace (𝓡 1) x)) (x : Circle) :
     h.inner x ≠ (0 : ℝ) • roundMetricCircleSmooth.inner x := by
   intro hx
-  have := nontrivial_tangentSpace x
   obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace (𝓡 1) x)
   have hpos := h.pos x v hv
   rw [hx] at hpos
   simp at hpos
 
-/-- **Positivity is open in `C⁰`.** A smooth factor `a` on the circle with `‖a - 1‖ < 1` in the
-supremum norm is positive everywhere, so `a(θ) dθ²` is a smooth Riemannian metric of the circle.
-Only the values of `a` enter, not its derivatives. -/
+/-- **A `C⁰` neighbourhood of `a = 1` gives metrics.** A smooth factor `a` on the circle with
+`‖a - 1‖ < 1` in the supremum norm is positive everywhere, so `a(θ) dθ²` is a smooth Riemannian
+metric of the circle. Only the values of `a` enter, not its derivatives. -/
 theorem exists_inner_eq_smul_of_norm_sub_one_lt (a : C(Circle, ℝ))
     (ha : ContMDiff (𝓡 1) 𝓘(ℝ) ∞ a) (h1 : ‖a - 1‖ < 1) :
     ∃ h : ContMDiffRiemannianMetric (𝓡 1) ∞ (EuclideanSpace ℝ (Fin 1))
@@ -101,8 +102,8 @@ theorem rescale_mem_fixedOn_quarterArc_of_tendsto {ι : Type*} {l : Filter ι} [
     (hlim : ∀ x, Tendsto (fun i ↦ a i x) l (𝓝 (b x))) :
     roundMetricCircleSmooth.rescale b hb hb_pos ∈
       ContMDiffRiemannianMetric.fixedOn roundMetricCircleSmooth quarterArc := by
-  simp only [ContMDiffRiemannianMetric.rescale_mem_fixedOn_iff _
-    fun x _ ↦ nontrivial_tangentSpace x] at hfix ⊢
+  simp only [ContMDiffRiemannianMetric.rescale_mem_fixedOn_iff _ fun _ _ ↦ inferInstance]
+    at hfix ⊢
   intro x hx
   exact tendsto_nhds_unique (hlim x)
     (tendsto_const_nhds.congr fun i ↦ (hfix i x hx).symm)
@@ -112,10 +113,7 @@ does not have the prescribed values `g` there. -/
 theorem rescale_two_notMem_fixedOn_quarterArc :
     roundMetricCircleSmooth.rescale (fun _ ↦ 2) contMDiff_const (fun _ ↦ two_pos) ∉
       ContMDiffRiemannianMetric.fixedOn roundMetricCircleSmooth quarterArc := by
-  rw [ContMDiffRiemannianMetric.rescale_mem_fixedOn_iff _
-    fun x _ ↦ nontrivial_tangentSpace x]
-  intro h
-  norm_num at h
-  exact h 1 one_mem_quarterArc
+  rw [ContMDiffRiemannianMetric.rescale_mem_fixedOn_iff _ fun _ _ ↦ inferInstance]
+  exact fun h ↦ absurd (h 1 one_mem_quarterArc) (by norm_num)
 
 end TauCeti.Examples.CircleMetric
