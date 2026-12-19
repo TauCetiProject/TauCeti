@@ -64,10 +64,8 @@ theorem integrable_exp_mul_norm_sq_gaussianSumCLM_iff (x : ι → Y) (δ : ℝ) 
   simp only [Function.comp_def, gaussianSumCLM_apply]
   constructor
   · intro hint
-    rcases le_or_gt δ 0 with hδ | hδ
-    · nlinarith [sq_nonneg (weakLpNorm (𝕜 := ℝ) 2 x)]
     obtain ⟨f, hf, hfW⟩ := exists_norm_le_one_norm_eval_eq_weakLpNorm (𝕜 := ℝ) 2 x
-    have hlt := Probability.two_mul_mul_sum_sq_lt_one_of_integrable hδ.le hint
+    have hlt := Probability.two_mul_mul_sum_sq_lt_one_of_integrable hint
         (fun i ↦ f (x i)) fun u ↦ by
       have heq : ∑ i, f (x i) * u i = f (∑ i, u i • x i) := by
         simp [map_sum, mul_comm]
@@ -78,7 +76,8 @@ theorem integrable_exp_mul_norm_sq_gaussianSumCLM_iff (x : ι → Y) (δ : ℝ) 
     simpa using hlt
   · intro hW
     refine Probability.integrable_exp_mul_pi_gaussianReal_of_le (c := weakLpNorm (𝕜 := ℝ) 2 x ^ 2)
-      (by fun_prop) (fun _ ↦ by positivity) (fun u ↦ ?_) (by linarith)
+      (by fun_prop : Continuous _).aestronglyMeasurable (fun _ ↦ by positivity) (fun u ↦ ?_)
+      (by linarith)
     calc ‖∑ i, u i • x i‖ ^ 2 ≤ (weakLpNorm (𝕜 := ℝ) 2 x * ‖WithLp.toLp 2 u‖) ^ 2 := by
           gcongr
           exact norm_sum_smul_le_weakLpNorm_two_mul x u

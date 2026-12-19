@@ -224,14 +224,16 @@ theorem mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff (b : ι → ℝ) (t 
     exact hi
   rw [key, mem_integrableExpSet_mul_sq_gaussianReal_iff]
 
-/-- A nonnegative continuous function `h` of independent standard Gaussian coordinates that is
-dominated by `c` times their squared Euclidean norm has `exp (δ * h)` integrable when
-`2 * δ * c < 1`. -/
-theorem integrable_exp_mul_pi_gaussianReal_of_le {h : (ι → ℝ) → ℝ} (hh : Continuous h)
+/-- A nonnegative almost everywhere strongly measurable function `h` of independent standard
+Gaussian coordinates that is dominated by `c` times their squared Euclidean norm has
+`exp (δ * h)` integrable when `2 * δ * c < 1`. -/
+theorem integrable_exp_mul_pi_gaussianReal_of_le {h : (ι → ℝ) → ℝ}
+    (hh : AEStronglyMeasurable h (Measure.pi fun _ : ι ↦ gaussianReal 0 1))
     (h0 : ∀ u, 0 ≤ h u) {c δ : ℝ} (hb : ∀ u, h u ≤ c * ∑ j, u j ^ 2) (hc : 2 * δ * c < 1) :
     Integrable (fun u ↦ exp (δ * h u)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
   have hm : AEStronglyMeasurable (fun u ↦ exp (δ * h u))
-      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by fun_prop
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
+    continuous_exp.comp_aestronglyMeasurable (hh.const_mul δ)
   rcases le_or_gt δ 0 with hδ | hδ
   · refine Integrable.of_bound hm 1 (.of_forall fun u ↦ ?_)
     rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_one_iff]
@@ -243,18 +245,20 @@ theorem integrable_exp_mul_pi_gaussianReal_of_le {h : (ι → ℝ) → ℝ} (hh 
     rw [Real.norm_of_nonneg (exp_pos _).le, ← Finset.mul_sum]
     exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hb u) hδ.le)
 
-/-- If `exp (δ * h)` is integrable for independent standard Gaussian coordinates, `δ ≥ 0`, and
-`h` dominates the square of the linear form with coefficients `b`, then
+/-- If `exp (δ * h)` is integrable for independent standard Gaussian coordinates and `h`
+dominates the square of the linear form with coefficients `b`, then
 `2 * δ * ∑ j, b j ^ 2 < 1`. -/
-theorem two_mul_mul_sum_sq_lt_one_of_integrable {h : (ι → ℝ) → ℝ} {δ : ℝ} (hδ : 0 ≤ δ)
+theorem two_mul_mul_sum_sq_lt_one_of_integrable {h : (ι → ℝ) → ℝ} {δ : ℝ}
     (hint : Integrable (fun u ↦ exp (δ * h u)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1))
     (b : ι → ℝ) (hb : ∀ u, (∑ j, b j * u j) ^ 2 ≤ h u) :
     2 * δ * ∑ j, b j ^ 2 < 1 := by
+  rcases le_or_gt δ 0 with hδ | hδ
+  · nlinarith [Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ sq_nonneg (b j)]
   refine (mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff b δ).1 ?_
   refine hint.mono (by fun_prop : Continuous fun u : ι → ℝ ↦
     exp (δ * (∑ j, b j * u j) ^ 2)).aestronglyMeasurable (.of_forall fun u ↦ ?_)
   rw [Real.norm_of_nonneg (exp_pos _).le, Real.norm_of_nonneg (exp_pos _).le]
-  exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hb u) hδ)
+  exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hb u) hδ.le)
 
 /-- The moment-generating function of the weighted sum of squares `∑ j, w j * c j ^ 2` of
 independent standard Gaussian coordinates is `∏ j, (1 - 2 * t * w j) ^ (-1 / 2)` on its
