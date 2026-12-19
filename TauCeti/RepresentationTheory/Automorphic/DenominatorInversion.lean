@@ -80,6 +80,34 @@ theorem arthurInvTheta_eq_div_prod (h : I ⊆ J) :
     ← Finset.prod_coe_sort (J \ I)]
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_relativeBasis_apply]
 
+/-- Remove the last coroot factors from a relative reciprocal denominator. Only the
+removed factors need to be nonzero. They are evaluated after projection off `I`,
+whereas their lattice covolume uses projection off `M`. -/
+theorem arthurInvTheta_mul_prod_div_covolume (h' : M ⊆ J)
+    (hx : ∀ i ∈ J \ M, ξ ((span ℝ (b '' (I : Set ι)))ᗮ.starProjection (b i)) ≠ 0) :
+    b.arthurInvTheta ξ I J * ((∏ i ∈ J \ M,
+        ξ ((span ℝ (b '' (I : Set ι)))ᗮ.starProjection (b i))) /
+      algebraMap ℝ K (covolume (span ℤ (Set.range (b.relativeBasis h'))))) =
+        b.arthurInvTheta ξ I M := by
+  by_cases hIJ : I ⊆ J
+  case neg =>
+    rw [IncidenceAlgebra.apply_eq_zero_of_not_le hIJ, zero_mul,
+      IncidenceAlgebra.apply_eq_zero_of_not_le (fun hIM ↦ hIJ (hIM.trans h'))]
+  have h : I ⊆ M := by
+    intro i hi
+    by_contra hiM
+    have hmem : b i ∈ span ℝ (b '' (I : Set ι)) := subset_span (Set.mem_image_of_mem b hi)
+    exact hx i (mem_sdiff.mpr ⟨hIJ hi, hiM⟩)
+      (by rw [starProjection_orthogonal_apply_eq_zero hmem, map_zero])
+  have hs : M \ I ⊆ J \ I := sdiff_subset_sdiff h' Subset.rfl
+  have hd : (J \ I) \ (M \ I) = J \ M := sdiff_sdiff_sdiff_cancel_right h
+  have hv : algebraMap ℝ K (covolume (span ℤ (Set.range (b.relativeBasis h')))) ≠ 0 :=
+    (map_ne_zero _).mpr (covolume_ne_zero _ _)
+  rw [arthurInvTheta_eq_div_prod _ _ (h.trans h'), arthurInvTheta_eq_div_prod _ _ h,
+    ← covolume_relativeBasis_mul b h h', map_mul, ← prod_sdiff hs, hd]
+  field_simp
+  rw [mul_comm _ (∏ i ∈ J \ M, _), mul_div_mul_left _ _ (prod_ne_zero_iff.mpr hx)]
+
 /-- Duality inverts the lattice covolume in the reciprocal denominator. -/
 theorem signedArthurInvHatTheta_eq_div_prod (h : I ⊆ J) :
     b.signedArthurInvHatTheta ξ I J =
@@ -238,6 +266,53 @@ theorem signedArthurInvHatTheta_ne_zero_iff_forall_erase (h : I ⊆ J) :
   rw [b.coe_dualBasis_relativeBasis_eq h h₁ hi hi', ← b.coe_relativeBasis_apply h₁ j]
   simp only [LinearMap.comp_apply, Submodule.subtype_apply] at he
   rw [← he, smul_ne_zero_iff, and_iff_right hp]
+
+/-- Invert the triangular relations on the interval `[I, J]`. It suffices to avoid
+the coroot walls of the intervals ending at `J`, since these include the dual walls
+of every subinterval. The values can lie in any module over the coefficient field. -/
+theorem eq_sum_signedArthurInvHatTheta_smul {V : Type*} [AddCommMonoid V] [Module K V]
+    {f g : Finset ι → V} (h : I ⊆ J)
+    (hx : ∀ M ∈ Icc I J, b.arthurInvTheta ξ M J ≠ 0)
+    (he : ∀ M ∈ Icc I J, f M = ∑ L ∈ Icc M J, b.arthurInvTheta ξ M L • g L) :
+    g I = ∑ M ∈ Icc I J, b.signedArthurInvHatTheta ξ I M • f M := by
+  -- Convolve with the signed dual reciprocals, then use the unit diagonal to
+  -- identify the resulting column with g, starting at the top of the interval.
+  let F : IncidenceAlgebra V (Finset ι) :=
+    ⟨fun L N ↦ if L ⊆ N then f L else 0, fun _ _ hLN ↦ ite_eq_right hLN⟩
+  let r := b.signedArthurInvHatTheta ξ • F
+  have hr (M : Finset ι) : r M J = ∑ L ∈ Icc M J, b.signedArthurInvHatTheta ξ M L • f L := by
+    rw [IncidenceAlgebra.smul_apply]
+    exact sum_congr rfl fun L hL ↦ by simp [F, (mem_Icc.mp hL).2]
+  rw [← hr]
+  refine strongDownwardInductionOn (p := fun M ↦ M ⊆ J → I ⊆ M → g M = r M J)
+    I ?_ (card_le_card h) h Subset.rfl
+  intro M ih _ hMJ hIM
+  have hn (L N : Finset ι) (hML : M ⊆ L) (hLN : L ⊆ N) (hNJ : N ⊆ J) :
+      b.arthurInvTheta ξ L N ≠ 0 :=
+    (b.arthurInvTheta_ne_zero_iff ξ hLN).mpr fun i hi ↦
+      (b.arthurInvTheta_ne_zero_iff ξ (hLN.trans hNJ)).mp
+        (hx L (mem_Icc.mpr ⟨hIM.trans hML, hLN.trans hNJ⟩)) i
+          (sdiff_subset_sdiff hNJ Subset.rfl hi)
+  have hu : (b.arthurInvTheta ξ • r) M J = f M := by
+    rw [← smul_assoc, IncidenceAlgebra.smul_apply]
+    refine (sum_eq_single_of_mem M (mem_Icc.mpr ⟨le_rfl, hMJ⟩) ?_).trans ?_
+    · intro L hL hne
+      obtain ⟨hML, hLJ⟩ := mem_Icc.mp hL
+      have hy := (b.signedArthurInvHatTheta_ne_zero_iff_forall_erase ξ hML).mpr
+        fun i hi ↦ hn _ _ (subset_erase.mpr ⟨hML, (mem_sdiff.mp hi).2⟩) (erase_subset i L) hLJ
+      rw [smul_eq_mul, b.arthurInvTheta_mul_signedArthurInvHatTheta_apply ξ
+        (hn M L Subset.rfl hML hLJ) hy, ite_eq_right (Ne.symm hne), zero_smul]
+    · simp [F, hMJ]
+  rw [he M (mem_Icc.mpr ⟨hIM, hMJ⟩), IncidenceAlgebra.smul_apply, Icc_eq_cons_Ioc hMJ,
+    sum_cons, sum_cons, arthurInvTheta_self, one_smul, one_smul] at hu
+  have ht : ∑ L ∈ Ioc M J, b.arthurInvTheta ξ M L • r L J =
+      ∑ L ∈ Ioc M J, b.arthurInvTheta ξ M L • g L := by
+    refine sum_congr rfl fun L hL ↦ ?_
+    obtain ⟨hML, hLJ⟩ := mem_Ioc.mp hL
+    rw [ih (card_le_card hLJ) hML hLJ (hIM.trans hML.le)]
+  rw [ht] at hu
+  let := Module.addCommMonoidToAddCommGroup K (M := V)
+  exact (add_right_cancel hu).symm
 
 /-- **Arthur's inversion identity** for a parameter regular on all relative coroots. -/
 theorem arthurInvTheta_mul_signedArthurInvHatTheta
