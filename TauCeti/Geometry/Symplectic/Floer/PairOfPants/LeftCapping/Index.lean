@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Cylinder
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Geometry.Symplectic.Hamiltonian.OrbitRotation
 
 /-!
 # The index at the end member of the input-exchange family capped at `0`
@@ -40,6 +42,15 @@ structures cylindrical in the reading through `φ'_1`:
   of the two orbits
   (`index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderIndex_sub`, in the
   same namespace).
+
+Read through `φ'_1`, the output end is rotated by half a period, so the orbit `x₋` is the rotation
+`t ↦ y(t + 1/2)` of an orbit `y` of `H_∞` itself. Rotating the time origin changes neither the
+nondegeneracy nor the Conley–Zehnder index of an orbit
+(`TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right`,
+`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_add_right`), so the index is also
+`CZ(H_1, x₊) - CZ(H_∞, y)`, in terms of the orbits of the end Hamiltonians themselves, by
+`index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderIndex_sub_of_rotation`
+in the same namespace.
 
 These follow by reading the operator on the cylinder through `φ'_1`
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_cappedCylindricalWeight_eq`), where
@@ -285,6 +296,55 @@ theorem index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZeh
   rw [(isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu hJB
     hud hF).2, h, ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_zero H) rfl,
     ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_inf H) rfl]
+
+include hω hH hHs hHone hL hXp hxp hxpper hndp hJ hJc hJRp hJRm hu huxp hδp hM hJu hJB hud hF in
+/-- **The index at the end member of the input-exchange family capped at `0`, in terms of the orbit
+of `H_∞`.** Under the hypotheses of
+`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_cappedExchange_one` on the input
+end, let `H_∞` be jointly `C³` with a globally Lipschitz suspended vector field, and let `y` be a
+one-periodic orbit of `H_∞` starting at a nondegenerate fixed point of its time-one map. Suppose
+that, read through `φ'_1`, the loops of `u` converge uniformly at `-∞` to the rotation
+`t ↦ y(t + 1/2)` of `y` by half a period, with slice defects for `H_∞(t + 1/2)` tending uniformly to
+zero. Then the realization `D_u : W^{1,2}_0(ℂ ∖ {1}, F) → L²(ℂ ∖ {1}, F)` of the linearized Floer
+operator of `(J, K_1)` has index `CZ(H_1, xp) - CZ(H_∞, y)`. -/
+theorem
+index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderIndex_sub_of_rotation
+    (hH₃ : ContDiff ℝ 3 (uncurry (H inf))) {Ky : ℝ≥0}
+    (hXy : LipschitzWith Ky (ω.timeDependentHamiltonianSuspension (H inf))) {y : ℝ → F}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H inf t) (y t)) t) (hyper : Periodic y 1)
+    (hndy : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (H inf) hXy 0 1) (y 0))
+    (huy : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart one (s, t))) (fun t ↦ y (t + 1 / 2))
+      atBot (Icc 0 1))
+    (hδy : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H inf (t + 1 / 2))) (u ∘ positiveEndChart one) (s, t)) 0
+        atBot (Icc 0 1)) :
+    ((ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u).index : ℝ) =
+      ω.orbitConleyZehnderIndex (hHone.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
+        ω.orbitConleyZehnderIndex (hH₃.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
+  -- The rotated orbit `t ↦ y(t + 1/2)` of `H_∞(t + 1/2)` is nondegenerate.
+  have hXm := ω.lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right hXy (1 / 2)
+  have hxm (t : ℝ) : HasDerivAt (fun t ↦ y (t + 1 / 2))
+      (ω.hamiltonianVectorField (H inf (t + 1 / 2)) (y (t + 1 / 2))) t :=
+    (hy (t + 1 / 2)).comp_add_const t (1 / 2)
+  have hndm : IsNondegenerateFixedPt 𝓘(ℝ, F)
+      (ω.timeDependentHamiltonianFlow (fun t ↦ H inf (t + 1 / 2)) hXm 0 1) (y (0 + 1 / 2)) := by
+    rw [zero_add]
+    exact ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right hXy hXm
+      (hH₃.of_le (by norm_num)) (hH inf) hyper hy hndy
+  rw [index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderIndex_sub ω hω hH
+    hHs (hH₃.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)) hHone hL hXm hXp hxm
+    (hyper.add_const (1 / 2)) hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huy hδy huxp hδp hM hJu hJB
+    hud hF]
+  -- Rotating the time origin by half a period does not change the index of the orbit.
+  congr 1
+  exact ω.orbitConleyZehnderIndex_comp_add_right (hH₃.of_le (by norm_num)) (hH inf)
+    (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) hyper (1 / 2)
 
 end SymplecticForm
 
