@@ -25,8 +25,6 @@ The hypothesis `Re ν ≥ -1/2` is needed: for `Re ν < -1/2` and `ν` not a neg
 
 ## Main results
 
-* `ContinuousAt.besselJ`: `J_ν ∘ g` is continuous where `g` is continuous with values in the slit
-  plane.
 * `Complex.exists_norm_besselJ_ofReal_le_mul_rpow`: `|J_ν(x)| ≤ C x^{Re ν}` on `[0, T]`.
 * `Complex.exists_sqrt_mul_norm_besselJ_le`: `x^{1/2} |J_ν(x)| ≤ A` for all `x > 0`, when
   `Re ν ≥ -1/2`.
@@ -44,13 +42,6 @@ public section
 
 open Asymptotics Filter Set
 open scoped Real
-
-/-- If `g` is continuous at `x` and `g x` lies in the slit plane, then `y ↦ J_ν(g y)` is
-continuous at `x`. -/
-theorem ContinuousAt.besselJ {X : Type*} [TopologicalSpace X] {g : X → ℂ} {x : X}
-    (hg : ContinuousAt g x) (ν : ℂ) (hx : g x ∈ Complex.slitPlane) :
-    ContinuousAt (fun y ↦ Complex.besselJ ν (g y)) x :=
-  (Complex.analyticAt_besselJ ν hx).continuousAt.comp hg
 
 namespace Complex
 
