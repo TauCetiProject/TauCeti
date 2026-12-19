@@ -139,15 +139,6 @@ end Kernel
 
 /-! ### The quotient character -/
 
-/-- **The quotient of `E(Kˢ)[n]` by a subgroup of order `n` has order `n`**, for `W` elliptic and
-`n` invertible in `K`, since `E(Kˢ)[n]` has `n²` points. -/
-theorem natCard_quotient_torsionCoeff [W.IsElliptic] {n : ℕ} (C : AddSubgroup (W.TorsionCoeff n))
-    (hn : IsUnit (n : K)) (hCn : Nat.card C = n) : Nat.card (W.TorsionCoeff n ⧸ C) = n := by
-  have hn0 : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hn
-  have h := C.card_eq_card_quotient_mul_card_addSubgroup
-  rw [W.natCard_torsionCoeff hn, hCn, sq] at h
-  exact (Nat.eq_of_mul_eq_mul_right hn0 h).symm
-
 section Quotient
 
 variable [W.IsElliptic] (C : AddSubgroup (W.TorsionCoeff p))
