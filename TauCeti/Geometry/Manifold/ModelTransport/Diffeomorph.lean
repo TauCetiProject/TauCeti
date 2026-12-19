@@ -321,7 +321,9 @@ namespace Diffeomorph
 `I.prod J`, at any regularity `r ≤ n`.
 
 The body is exposed so that charted spaces built by `Homeomorph.chartedSpaceComp` along it unfold
-to it in other modules, as `isManifold_*` instances for those charted spaces need. -/
+to it in other modules. The `isManifold_*` instances for those charted spaces could instead
+rewrite the charted space, but diffeomorphisms defined out of them (such as
+`TauCeti.prodHalfSpaceDiffeomorph`) are data and need the definitional unfolding. -/
 @[expose] def toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
     ModelProd H G ≃ₘ^r⟮I.prod J, I'⟯ X where
   toEquiv := Φ.toEquiv
@@ -351,6 +353,12 @@ theorem coe_toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤
 @[simp]
 theorem coe_toModelProd_symm (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
     ⇑(Φ.toModelProd hr).symm = Φ.symm :=
+  (rfl)
+
+/-- `Diffeomorph.toModelProd` has the same underlying homeomorphism. -/
+@[simp]
+theorem toHomeomorph_toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
+    (Φ.toModelProd hr).toHomeomorph = Φ.toHomeomorph :=
   (rfl)
 
 end Diffeomorph
