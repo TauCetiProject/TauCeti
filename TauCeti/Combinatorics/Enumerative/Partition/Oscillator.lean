@@ -55,7 +55,8 @@ theorem weight_oscillatorMultiplicity {n : ℕ} (p : Nat.Partition n) :
   calc
     _ = (ofOscillatorMultiplicity (oscillatorMultiplicity p)).parts.sum :=
       (ofOscillatorMultiplicity _).parts_sum.symm
-    _ = p.parts.sum := congrArg Multiset.sum (ofOscillatorMultiplicity_oscillatorMultiplicity_parts p)
+    _ = p.parts.sum :=
+      congrArg Multiset.sum (ofOscillatorMultiplicity_oscillatorMultiplicity_parts p)
     _ = n := p.parts_sum
 
 /-- All oscillator multiplicities are genuinely equivalent to native size-indexed partitions. -/

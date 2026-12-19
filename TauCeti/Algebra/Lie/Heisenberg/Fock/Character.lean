@@ -18,9 +18,11 @@ The existing weightPieceEquiv gives a true partition-indexed basis in every degr
 and the full dimension series is the corresponding power of the native partition series.
 Its convergent inverse Euler product has no finite cutoff. The series and product
 formulas need no finite-index assumption; for infinite bases positive pieces have
-infinite monomial bases and finrank zero. The coefficient topology needs no separation. These underlying graded-space
+infinite monomial bases and finrank zero. The coefficient topology needs no separation.
+These underlying graded-space
 statements use no bilinear form, so include degenerate forms and zero levels.
-This supplies the Fock clause of VertexOperatorAlgebrasAndTensorCategories 0.3d and AffineLieAlgebras A7.1;
+This supplies the Fock clause of VertexOperatorAlgebrasAndTensorCategories 0.3d
+and AffineLieAlgebras A7.1;
 no affine PBW independence, lattice shell identity, or conformal structure is claimed.
 Contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
 -/
@@ -213,7 +215,8 @@ variable [Nontrivial R]
 
 omit [Fintype I] [Nontrivial R] in
 /-- The zero piece has genuine finrank one for every basis index type. -/
-private theorem finrank_piece_zero (b : Module.Basis I R H) : Module.finrank R (weightPiece b 0) = 1 := by
+private theorem finrank_piece_zero (b : Module.Basis I R H) :
+    Module.finrank R (weightPiece b 0) = 1 := by
   rcases subsingleton_or_nontrivial R with h | h
   · let _ := h
     exact Module.finrank_subsingleton
@@ -246,7 +249,8 @@ private theorem finrank_piece_positive (b : Module.Basis I R H) [Infinite I] (n 
   exact Nat.card_eq_zero_of_infinite
 omit [Fintype I] in
 /-- The finrank series of an infinite-basis carrier is the vacuum series. -/
-private theorem dimensionSeries_of_infinite (b : Module.Basis I R H) [Infinite I] : dimensionSeries R b = 1 := by
+private theorem dimensionSeries_of_infinite (b : Module.Basis I R H) [Infinite I] :
+    dimensionSeries R b = 1 := by
   ext n
   rw [coeff_dimensionSeries]
   by_cases hn : n = 0
@@ -297,7 +301,8 @@ omit [Fintype I] in
 private theorem hasProd_dimensionSeries_int {H : Type*} (R : Type*)
     [CommRing R] [Nontrivial R] [AddCommGroup H] [Module R H]
     (b : Module.Basis I R H) :
-    let _ : TopologicalSpace ℤ := ⊥; HasProd (fun m : ℕ => ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) ^
+    let _ : TopologicalSpace ℤ := ⊥;
+    HasProd (fun m : ℕ => ((1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) ^
         Module.finrank R H) ((dimensionSeries R b).map (Nat.castRingHom ℤ)) := by
   let : TopologicalSpace ℤ := ⊥
   let : DiscreteTopology ℤ := ⟨rfl⟩
@@ -318,10 +323,12 @@ private theorem hasProd_dimensionSeries_int {H : Type*} (R : Type*)
     calc
       _ = (∑' j : ℕ, (PowerSeries.X ^ (m + 1) : PowerSeries ℤ) ^ j) * 1 := (mul_one _).symm
       _ = (∑' j : ℕ, (PowerSeries.X ^ (m + 1) : PowerSeries ℤ) ^ j) *
-          ((1 - PowerSeries.X ^ (m + 1)) * (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) :=
+          ((1 - PowerSeries.X ^ (m + 1)) *
+            (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1) :=
         congrArg _ (PowerSeries.mul_invOfUnit _ 1 hc).symm
       _ = ((∑' j : ℕ, (PowerSeries.X ^ (m + 1) : PowerSeries ℤ) ^ j) *
-          (1 - PowerSeries.X ^ (m + 1))) * (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1 :=
+          (1 - PowerSeries.X ^ (m + 1))) *
+            (1 - PowerSeries.X ^ (m + 1) : PowerSeries ℤ).invOfUnit 1 :=
         (mul_assoc _ _ _).symm
       _ = _ := by
         rw [PowerSeries.WithPiTopology.tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h0, one_mul]
