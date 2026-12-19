@@ -62,8 +62,9 @@ theorem toEuclideanLin_of_apply [DecidableEq k] (w : ι → EuclideanSpace ℝ k
 `w`. -/
 theorem of_mul_transpose_of_eq_gram (w : ι → EuclideanSpace ℝ k) :
     (of fun p j ↦ w p j) * (of fun p j ↦ w p j)ᵀ = gram ℝ w := by
-  ext p q
-  simp [Matrix.mul_apply, Matrix.gram_apply, PiLp.inner_apply, mul_comm]
+  rw [Matrix.gram_eq_conjTranspose_mul (EuclideanSpace.basisFun k ℝ) w,
+    Matrix.conjTranspose_eq_transpose_of_trivial]
+  rfl
 
 /-- The matrix whose rows are the products `vₚ ⊗ uₚ`, times its transpose, is the entrywise
 product of the Gram matrices of `u` and of `v`. -/
