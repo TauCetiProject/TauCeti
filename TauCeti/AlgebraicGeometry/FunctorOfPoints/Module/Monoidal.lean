@@ -324,11 +324,13 @@ instance pullbackMonoidal : (pullback α).Monoidal :=
       simp only [comp_app, whiskerRight_app, pullback_map_app,
         leftUnitor_hom_app']
       erw [id_tensorHom_id, Category.id_comp, Category.id_comp]
+      -- Both left unitors act on (pullbackObj α M).obj x, which reduces to M.obj (α.app _ x).
       rfl
     right_unitality := fun M ↦ hom_ext fun x ↦ by
       simp only [comp_app, whiskerLeft_app, pullback_map_app,
         rightUnitor_hom_app']
       erw [id_tensorHom_id, Category.id_comp, Category.id_comp]
+      -- Both right unitors act on (pullbackObj α M).obj x, which reduces to M.obj (α.app _ x).
       rfl }
 
 variable {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))

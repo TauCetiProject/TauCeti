@@ -110,16 +110,17 @@ lemma moduleCorepresentableEquiv_inverse_ε_app :
     moduleCorepresentableEquiv_functor_η, CategoryTheory.Functor.map_id, Category.comp_id,
     moduleCorepresentableEquiv_unitIso_hom_app_app]
   rw [universalBaseChange_eq]
+  -- The tensor unit is the structure sheaf, whose base change is the inverse of εIso.
   rfl
 
 @[simp↓]
 lemma moduleCorepresentableEquiv_inverse_η_app :
     (η (moduleCorepresentableEquiv B).inverse).app x =
       η (ModuleCat.extendScalars.{u, u, u} (x.unop.hom : B →+* A)) := by
-  erw [← cancel_epi (ε (ModuleCat.extendScalars.{u, u, u} (x.unop.hom : B →+* A))),
-    Functor.Monoidal.ε_η, ← moduleCorepresentableEquiv_inverse_ε_app x,
-    ← comp_app, Functor.Monoidal.ε_η, id_app]
-  rfl
+  rw [← Functor.Monoidal.inv_ε, ← Functor.Monoidal.inv_ε]
+  refine ((evalAt x).map_inv (ε (moduleCorepresentableEquiv B).inverse)).trans ?_
+  congr 1
+  exact moduleCorepresentableEquiv_inverse_ε_app x
 
 @[simp↓]
 lemma moduleCorepresentableEquiv_inverse_μ_app (M N : ModuleCat.{u} B) :
@@ -138,16 +139,18 @@ lemma moduleCorepresentableEquiv_inverse_μ_app (M N : ModuleCat.{u} B) :
     rw [← universalBaseChange_eq, ← moduleCorepresentableEquiv_unitIso_inv_app_app]
     exact congrArg (fun f ↦ f.app x) (e.unitInv_app_inverse P)
   erw [h, h, Category.assoc, μ_natural, Functor.Monoidal.δ_μ_assoc]
+  -- Both sides map the tensor of the counits under L: evaluating the inverse at x
+  -- unfolds to extension of scalars along x.unop.hom.
   rfl
 
 @[simp↓]
 lemma moduleCorepresentableEquiv_inverse_δ_app (M N : ModuleCat.{u} B) :
     (δ (moduleCorepresentableEquiv B).inverse M N).app x =
       δ (ModuleCat.extendScalars (x.unop.hom : B →+* A)) M N := by
-  erw [← cancel_epi (μ (ModuleCat.extendScalars (x.unop.hom : B →+* A)) M N),
-    Functor.Monoidal.μ_δ, ← moduleCorepresentableEquiv_inverse_μ_app x,
-    ← comp_app, Functor.Monoidal.μ_δ, id_app]
-  rfl
+  rw [← Functor.Monoidal.inv_μ, ← Functor.Monoidal.inv_μ]
+  refine ((evalAt x).map_inv (μ (moduleCorepresentableEquiv B).inverse M N)).trans ?_
+  congr 1
+  exact moduleCorepresentableEquiv_inverse_μ_app x M N
 
 variable {B' : CommAlgCat.{u} R} (g : B ⟶ B')
 
