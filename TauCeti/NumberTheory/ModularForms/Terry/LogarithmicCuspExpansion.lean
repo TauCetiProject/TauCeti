@@ -13,8 +13,7 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
 This file treats one fixed cusp monodromy whose logarithm is supplied as a scalar matrix plus a
 nilpotent matrix. After the exponential gauge removes the monodromy, the existing scalar Laurent
-construction is applied coordinate by coordinate. No Jordan classification or new automorphic
-carrier is introduced.
+construction is applied coordinate by coordinate.
 
 This is the supplied scalar-plus-nilpotent-block specialization of the holomorphic logarithmic
 expansion construction in Knopp–Mason §2.2.
@@ -110,9 +109,8 @@ private theorem mdifferentiableAt_logarithmicCuspGauge_entry
   refine hsum.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
   simp only [term, Finset.sum_apply]
 
-/-- Holomorphy of the original vector-valued function implies holomorphy of its logarithmic
-gauge. Under the decomposition, only the nilpotent exponential truncates; a scalar exponential
-times the resulting finite matrix polynomial acts on `F`. -/
+/-- Given `A = r • 1 + N` with `N ^ ell = 0`, eventual holomorphy at `atImInfty` of every
+coordinate of `F` implies eventual holomorphy of every logarithmic gauge coordinate. -/
 theorem eventually_mdifferentiableAt_logarithmicCuspGauge_of_mdifferentiableAt
     (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ)
     (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0)
@@ -321,8 +319,7 @@ private theorem exists_isBigO_exp_logarithmicCuspGauge_scalar
     (Real.exp_le_exp.mpr (by simpa [c, Real.norm_of_nonneg z.im_pos.le] using hz))
 
 /-- A uniform exponential bound for the original function on canonical period-strip
-representatives implies exponential growth of every gauge coordinate.  Thus growth is not an
-extra hypothesis on the gauge. -/
+representatives implies exponential growth of every gauge coordinate. -/
 theorem isBigO_logarithmicCuspGauge_of_isBigO_periodStripRepresentative
     (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hw : 0 < w)
@@ -384,7 +381,8 @@ theorem isBigO_logarithmicCuspGauge_of_isBigO_periodStripRepresentative
   intro j _hj
   simp [Rat.smul_def]
 
-/-- Exponential growth of every gauge coordinate gives a genuine meromorphic cusp function. -/
+/-- For positive `w`, a periodic gauge coordinate that is holomorphic near the cusp and has
+exponential growth has a cusp function that is meromorphic at `0`. -/
 theorem meromorphicAt_cuspFunction_logarithmicCuspGauge
     (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ)
     (hw : 0 < w)
@@ -397,7 +395,7 @@ theorem meromorphicAt_cuspFunction_logarithmicCuspGauge
   obtain ⟨C, hC⟩ := hgrowth i
   exact UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp hw (hper i) (hhol i) hC
 
-/-- Actual exponential growth yields meromorphy together with one finite lower cutoff valid in
+/-- Exponential growth yields meromorphy together with one finite lower cutoff valid in
 all coordinates. -/
 theorem exists_logarithmicCuspLaurent_cutoff (w : ℝ) (A : Matrix ι ι ℂ)
     (F : ℍ → ι → ℂ) (hw : 0 < w)
@@ -662,8 +660,8 @@ theorem logarithmicCuspLaurent_eq_of_eventuallyEq (w : ℝ) (A : Matrix ι ι �
     (hFH.mono fun _ h ↦ congrFun h i)
 
 /-- A supplied decomposition `A = r I + N` and nilpotence exponent give the finite logarithmic
-polynomial multiplying the native coordinate Laurent expansions.  The equality holds on the same
-sufficiently high half-plane on which all coordinate Laurent series converge. -/
+polynomial multiplying the native coordinate Laurent expansions. The equality holds eventually as
+`Im z → ∞`. -/
 theorem eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
     (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hw : 0 < w)
@@ -719,11 +717,9 @@ private theorem exists_cutoff_and_logarithmicCuspExpansion_of_gauge
     eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
       w A N r ell F hw hA hN hper hmer⟩
 
-/-- Original-function endpoint: monodromy, coordinate holomorphy, and one uniform exponential
-bound on canonical period-strip representatives imply the common Laurent cutoff, coordinate
-meromorphy, and finite nilpotent reconstruction. Gauge holomorphy and growth used here are derived
-separately by `eventually_mdifferentiableAt_logarithmicCuspGauge_of_mdifferentiableAt` and
-`isBigO_logarithmicCuspGauge_of_isBigO_periodStripRepresentative`. -/
+/-- Monodromy, coordinate holomorphy, and one uniform exponential bound on canonical period-strip
+representatives imply the common Laurent cutoff, coordinate meromorphy, and finite nilpotent
+reconstruction. -/
 theorem exists_cutoff_and_eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
     (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hw : 0 < w)
