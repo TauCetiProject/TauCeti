@@ -45,6 +45,24 @@ namespace TauCeti.HeisenbergFockSpace
 
 variable {R H ι : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
+/-- The creation generator of a basis vector is its variable in the existing Sigma chart. -/
+@[simp]
+theorem equivMvPolynomial_ι_single_basis (b : Module.Basis ι R H) (j : ℕ) (a : ι) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j (b a))) = MvPolynomial.X ⟨j, a⟩ := by
+  simpa only [Finsupp.coe_basis] using
+    SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩
+
+/-- A creation generator is the coordinate linear polynomial in the existing Sigma chart. -/
+theorem equivMvPolynomial_ι_single [Fintype ι] (b : Module.Basis ι R H) (j : ℕ) (h : H) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
+        ∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩ := by
+  conv_lhs => rw [← b.sum_repr h, Finsupp.single_finsetSum, map_sum, map_sum]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [← Finsupp.smul_single, map_smul, map_smul, equivMvPolynomial_ι_single_basis]
+
 /-- The creation-weight piece determined by a basis of the Heisenberg module. -/
 def weightPiece (b : Module.Basis ι R H) (w : ℕ) :
     Submodule R (TauCeti.HeisenbergFockSpace R H) :=
@@ -123,12 +141,7 @@ instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
 private theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i : ι) :
     SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i)) ∈ weightPiece b (n + 1) := by
   rw [mem_weightPiece]
-  have he :
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b))
-        (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i))) = MvPolynomial.X ⟨n, i⟩ := by
-    simpa only [Finsupp.coe_basis] using
-      SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨n, i⟩
-  rw [he]
+  rw [equivMvPolynomial_ι_single_basis]
   exact MvPolynomial.isWeightedHomogeneous_X (R := R) (fun p : Σ _ : ℕ, ι => p.1 + 1) ⟨n, i⟩
 
 /-- With finitely many basis vectors, each creation-weight piece is finitely generated. -/

@@ -5,7 +5,7 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Grading
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
@@ -88,21 +88,21 @@ theorem polynomialModeOperator_natCast_add_one_apply (b : Module.Basis I R H)
   simp
 
 private theorem annihilation_eq_sum (b : Module.Basis I R H)
-    (B : LinearMap.BilinForm R H) (c : Module.Basis (Σ _ : ℕ, I) R (ℕ →₀ H))
-    (hc : ∀ j a, c ⟨j, a⟩ = Finsupp.single j (b a)) (j : ℕ) (h : H) :
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
     annihilation B j h =
-      ((j : R) + 1) • ∑ a, B h (b a) • SymmetricAlgebra.pderiv (c.coord ⟨j, a⟩) := by
+      ((j : R) + 1) • ∑ a, B h (b a) •
+        SymmetricAlgebra.pderiv ((Finsupp.basis fun _ : ℕ => b).coord ⟨j, a⟩) := by
   classical
   apply SymmetricAlgebra.derivation_ext
   have key :
       (annihilation B j h).toLinearMap ∘ₗ SymmetricAlgebra.ι R (ℕ →₀ H) =
         (((j : R) + 1) • ∑ a, B h (b a) •
-          SymmetricAlgebra.pderiv (c.coord ⟨j, a⟩)).toLinearMap ∘ₗ
+          SymmetricAlgebra.pderiv ((Finsupp.basis fun _ : ℕ => b).coord ⟨j, a⟩)).toLinearMap ∘ₗ
             SymmetricAlgebra.ι R (ℕ →₀ H) := by
-    apply c.ext
+    apply (Finsupp.basis fun _ : ℕ => b).ext
     rintro ⟨l, a⟩
     simp only [LinearMap.comp_apply, Derivation.coeFn_coe]
-    conv_lhs => rw [hc l a, annihilation_ι_single]
+    conv_lhs => rw [Finsupp.coe_basis, annihilation_ι_single]
     by_cases hl : l = j
     · subst l
       simp [SymmetricAlgebra.pderiv_ι, Module.Basis.coord_apply,
@@ -110,18 +110,6 @@ private theorem annihilation_eq_sum (b : Module.Basis I R H)
     · simp [SymmetricAlgebra.pderiv_ι, Module.Basis.coord_apply,
         Algebra.smul_def, hl, Ne.symm hl]
   exact LinearMap.congr_fun key
-
-private theorem equivMvPolynomial_ι_single (b : Module.Basis I R H)
-    (c : Module.Basis (Σ _ : ℕ, I) R (ℕ →₀ H))
-    (hc : ∀ j a, c ⟨j, a⟩ = Finsupp.single j (b a)) (j : ℕ) (h : H) :
-    SymmetricAlgebra.equivMvPolynomial c
-        (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
-      ∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩ := by
-  conv_lhs => rw [← b.sum_repr h, Finsupp.single_finsetSum, map_sum, map_sum]
-  apply Finset.sum_congr rfl
-  intro a _ha
-  rw [← Finsupp.smul_single, map_smul, map_smul, ← hc j a,
-    SymmetricAlgebra.equivMvPolynomial_ι_apply]
 
 /-- The symmetric-algebra equivalence for the basis assembled from b intertwines every
 Fock mode with the polynomial oscillator for the arbitrary form B. -/
@@ -138,8 +126,7 @@ theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
     cases j with
     | zero => simp
     | succ j =>
-      rw [modeOperator_ofNat_succ, annihilation_eq_sum b B (Finsupp.basis fun _ : ℕ => b)
-          (fun j a => by simp only [Finsupp.coe_basis]),
+      rw [modeOperator_ofNat_succ, annihilation_eq_sum b B,
         polynomialModeOperator_ofNat_succ]
       simp only [Derivation.coe_smul_linearMap, Derivation.coe_sum_linearMap,
         LinearMap.smul_apply, LinearMap.sum_apply, map_smul, map_sum, Derivation.coeFn_coe]
@@ -150,8 +137,7 @@ theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
         (SymmetricAlgebra.equivMvPolynomial_pderiv_coord (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩ p)
   | negSucc j =>
     rw [modeOperator_negSucc, LinearMap.mulLeft_apply, map_mul,
-      equivMvPolynomial_ι_single b (Finsupp.basis fun _ : ℕ => b)
-        (fun j a => by simp only [Finsupp.coe_basis]),
+      equivMvPolynomial_ι_single b,
       polynomialModeOperator_negSucc, LinearMap.mulLeft_apply]
 
 /-- The inverse equivalence carries each polynomial oscillator back to the Fock mode. -/
@@ -201,12 +187,8 @@ theorem equivMvPolynomial_translation (b : Module.Basis I R H)
     apply (Finsupp.basis fun _ : ℕ => b).ext
     rintro ⟨j, a⟩
     simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply]
-    have he (l : ℕ) : e (SymmetricAlgebra.ι R (ℕ →₀ H)
-        (Finsupp.single l (b a))) = MvPolynomial.X ⟨l, a⟩ := by
-      simpa only [Finsupp.coe_basis] using
-        SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨l, a⟩
-    rw [Finsupp.coe_basis, translation_ι_single, map_smul, he, he,
-      polynomialTranslation_X]
+    rw [Finsupp.coe_basis, translation_ι_single, map_smul]
+    simp only [e, equivMvPolynomial_ι_single_basis, polynomialTranslation_X]
   induction p using SymmetricAlgebra.induction with
   | algebraMap r => simp
   | ι v => exact LinearMap.congr_fun key v
