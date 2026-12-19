@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Basic
+public import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
@@ -40,17 +41,25 @@ theorem subsingleton_setOf_mem_and_apply_eq_of_rank_le_one (f : V →ₗ[K] W)
     exact hb (by simpa [h] using hfx.symm)
   exact congrArg (· • v) (smul_left_injective K hv₀ (hfx.trans hfy.symm))
 
+/-- The size of a subset of a nonzero fiber is bounded by the number of lines covering it.
+The bound in extended cardinals does not require either set to be finite. -/
+theorem encard_le_of_submodule_cover_of_apply_eq (f : V →ₗ[K] W) {b : W} (hb : b ≠ 0)
+    {A : Set V} (hA : ∀ x ∈ A, f x = b) {T : Set (Submodule K V)}
+    (hrank : ∀ L ∈ T, Module.rank K L ≤ 1) (hcover : ∀ x ∈ A, ∃ L ∈ T, x ∈ L) :
+    A.encard ≤ T.encard := by
+  classical
+  choose! L hL hx using hcover
+  refine Set.encard_le_encard_of_injOn (f := L) (fun _ h ↦ hL _ h) ?_
+  intro x h y k he
+  exact f.subsingleton_setOf_mem_and_apply_eq_of_rank_le_one (hrank _ (hL x h)) hb
+    ⟨hx x h, hA x h⟩ ⟨he.symm ▸ hx y k, hA y k⟩
+
 /-- A subset of a nonzero fiber covered by finitely many subspaces of dimension at most one
 is finite. -/
 theorem finite_of_submodule_cover_of_apply_eq (f : V →ₗ[K] W) {b : W} (hb : b ≠ 0)
     {A : Set V} (hA : ∀ x ∈ A, f x = b) {T : Set (Submodule K V)} (hT : T.Finite)
     (hrank : ∀ L ∈ T, Module.rank K L ≤ 1) (hcover : ∀ x ∈ A, ∃ L ∈ T, x ∈ L) :
-    A.Finite := by
-  have hfinite : (⋃ L ∈ T, {x : V | x ∈ L ∧ f x = b}).Finite :=
-    hT.biUnion fun L hL ↦
-      (f.subsingleton_setOf_mem_and_apply_eq_of_rank_le_one (hrank L hL) hb).finite
-  refine hfinite.subset fun x hx ↦ ?_
-  obtain ⟨L, hL, hxL⟩ := hcover x hx
-  exact Set.mem_iUnion₂.mpr ⟨L, hL, hxL, hA x hx⟩
+    A.Finite :=
+  hT.finite_of_encard_le (f.encard_le_of_submodule_cover_of_apply_eq hb hA hrank hcover)
 
 end LinearMap
