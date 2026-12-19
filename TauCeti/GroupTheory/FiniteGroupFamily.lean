@@ -132,9 +132,13 @@ noncomputable instance (B : ℕ) : Finite (BoundedGroupIsoClass B) := by
   let T : GroupTable B :=
     ⟨⟨Nat.card C.Carrier, Nat.lt_succ_of_le C.card_le⟩,
       (Finite.equivFin C.Carrier).symm.group⟩
-  let : Group T.Carrier := T.2
-  have hTG : @Nonempty (@MulEquiv T.Carrier C.Carrier T.2.toMul inferInstance) :=
-    IsoClass.nonempty_mulEquiv_fin_card C.Carrier
+  let : Group T.Carrier := groupTableGroup T
+  -- Unfolding `T` identifies its carrier with `Fin (Nat.card C.Carrier)` and
+  -- `groupTableGroup T` with the group transported by `(Finite.equivFin C.Carrier).symm`.
+  -- The explicit multiplication selects the transported group, rather than `Fin.instMul`.
+  have hTG : @Nonempty (@MulEquiv T.Carrier C.Carrier
+      (groupTableGroup T).toMul inferInstance) :=
+    ⟨(Finite.equivFin C.Carrier).symm.mulEquiv⟩
   refine ⟨T, Subtype.ext ?_⟩
   exact (BoundedGroupIsoClass.val_mk T.Carrier T.card_le).trans
     ((IsoClass.mk_eq_mk_iff.mpr hTG).trans C.mk_representative)
