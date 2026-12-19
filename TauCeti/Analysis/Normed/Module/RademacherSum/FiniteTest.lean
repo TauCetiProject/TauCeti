@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.FiniteType
 import TauCeti.Analysis.Normed.Module.RademacherSum.CotypeProduct
 import TauCeti.Analysis.Normed.Module.RademacherSum.PowerGrowth
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
@@ -45,34 +46,32 @@ namespace TauCeti
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- Length reduction shared by the type and cotype finite tests: every positive length `n` is at
+most some power `N ^ (k + 1)`, and the bound `(N ^ a) ^ (k + 1)` propagated by submultiplicativity
+to that power is at most `N ^ a * n ^ a`. -/
+private theorem exists_le_pow_succ_rpow_pow_le {N : ℕ} (hN : 1 < N) {a : ℝ} (ha : 0 ≤ a)
+    {n : ℕ} (hn : 0 < n) :
+    ∃ k : ℕ, n ≤ N ^ (k + 1) ∧ ((N : ℝ) ^ a) ^ (k + 1) ≤ (N : ℝ) ^ a * (n : ℝ) ^ a := by
+  obtain ⟨k, hk, hk'⟩ := exists_nat_pow_near (by exact_mod_cast hn : (1 : ℝ) ≤ n)
+    (by exact_mod_cast hN : (1 : ℝ) < N)
+  refine ⟨k, by exact_mod_cast hk'.le, ?_⟩
+  calc
+    ((N : ℝ) ^ a) ^ (k + 1) = (N : ℝ) ^ a * ((N : ℝ) ^ k) ^ a := by
+      rw [pow_succ, Real.rpow_pow_comm (Nat.cast_nonneg N)]
+      ring
+    _ ≤ (N : ℝ) ^ a * (n : ℝ) ^ a := by gcongr
+
 private theorem typeConstant_power_bound {N : ℕ} (hN : 1 < N) {a : ℝ} (ha : 0 ≤ a)
     (h : rademacherTypeConstant E N ≤ (N : ℝ) ^ a) {n : ℕ} (hn : 0 < n) :
     rademacherTypeConstant E n ≤ (N : ℝ) ^ a * (n : ℝ) ^ a := by
-  obtain ⟨k, hk, hk'⟩ := exists_nat_pow_near (by exact_mod_cast hn : (1 : ℝ) ≤ n)
-    (by exact_mod_cast hN : (1 : ℝ) < N)
-  have hnk : n ≤ N ^ (k + 1) := by exact_mod_cast hk'.le
+  obtain ⟨k, hnk, hpow⟩ := exists_le_pow_succ_rpow_pow_le hN ha hn
   calc
     rademacherTypeConstant E n ≤ rademacherTypeConstant E (N ^ (k + 1)) :=
       rademacherTypeConstant_monotone hnk
     _ ≤ rademacherTypeConstant E N ^ (k + 1) := rademacherTypeConstant_pow_le N (k + 1)
     _ ≤ ((N : ℝ) ^ a) ^ (k + 1) :=
       pow_le_pow_left₀ (rademacherTypeConstant_nonneg N) h _
-    _ = (N : ℝ) ^ a * ((N : ℝ) ^ k) ^ a := by
-      rw [pow_succ, Real.rpow_pow_comm (Nat.cast_nonneg N)]
-      ring
-    _ ≤ (N : ℝ) ^ a * (n : ℝ) ^ a := by gcongr
-
-/-- A number below `√N`, for `1 < N`, is at most `N ^ a` for some exponent `0 < a < 1 / 2`. -/
-private theorem exists_rpow_exponent_of_lt_sqrt {N : ℕ} (hN : 1 < N) {A : ℝ}
-    (h : A < Real.sqrt N) : ∃ a : ℝ, 0 < a ∧ a < 1 / 2 ∧ A ≤ (N : ℝ) ^ a := by
-  have hN0 : (N : ℝ) ≠ 0 := by positivity
-  have hev : ∀ᶠ a : ℝ in 𝓝 (1 / 2), A < (N : ℝ) ^ a :=
-    (Real.continuousAt_const_rpow hN0).eventually
-      (lt_mem_nhds (by simpa only [Real.sqrt_eq_rpow] using h))
-  obtain ⟨l, u, hlu, hsub⟩ := hev.exists_Ioo_subset
-  obtain ⟨a, ha, ha'⟩ := exists_between (max_lt hlu.1 (by norm_num : (0 : ℝ) < 1 / 2))
-  exact ⟨a, (le_max_right l 0).trans_lt ha, ha',
-    (hsub ⟨(le_max_left l 0).trans_lt ha, ha'.trans hlu.2⟩).le⟩
+    _ ≤ (N : ℝ) ^ a * (n : ℝ) ^ a := hpow
 
 /-- A strict gain over the square-root bound at one length greater than one gives
 Rademacher type strictly above one. The type exponent can be chosen at most two,
@@ -80,7 +79,7 @@ and neither completeness nor separation is required. -/
 theorem exists_nontrivialType_of_typeConstant_lt_sqrt {N : ℕ} (hN : 1 < N)
     (h : rademacherTypeConstant E N < Real.sqrt N) :
     ∃ s : ℝ, 1 < s ∧ s ≤ 2 ∧ ∃ T : ℝ≥0, HasType E (.ofReal s) T := by
-  obtain ⟨a, ha, ha', hbound⟩ := exists_rpow_exponent_of_lt_sqrt hN h
+  obtain ⟨a, ha, ha', hbound⟩ := Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt h
   apply exists_nontrivialType_of_power_growth (C := (N : ℝ) ^ a) (γ := a + 1 / 2)
     (by linarith) (by linarith)
   intro n x hx
@@ -152,17 +151,10 @@ private theorem cotype_power_bound {N : ℕ} (hN : 1 < N) {a : ℝ} (ha : 0 ≤ 
     (h : ∀ x : Fin N → E, ‖WithLp.toLp 2 x‖ ≤ (N : ℝ) ^ a * rademacherSecondMoment x)
     {n : ℕ} (hn : 0 < n) (x : Fin n → E) :
     ‖WithLp.toLp 2 x‖ ≤ (N : ℝ) ^ a * (n : ℝ) ^ a * rademacherSecondMoment x := by
-  obtain ⟨k, hk, hk'⟩ := exists_nat_pow_near (by exact_mod_cast hn : (1 : ℝ) ≤ n)
-    (by exact_mod_cast hN : (1 : ℝ) < N)
-  have hnk : n ≤ N ^ (k + 1) := by exact_mod_cast hk'.le
+  obtain ⟨k, hnk, hpow⟩ := exists_le_pow_succ_rpow_pow_le hN ha hn
   have hbound := norm_toLp_two_le_mul_rademacherSecondMoment_of_embedding (Fin.castLEEmb hnk)
     (norm_toLp_two_le_pow_mul_rademacherSecondMoment (by positivity) h (k + 1)) x
-  refine hbound.trans (mul_le_mul_of_nonneg_right ?_ (rademacherSecondMoment_nonneg x))
-  calc
-    ((N : ℝ) ^ a) ^ (k + 1) = (N : ℝ) ^ a * ((N : ℝ) ^ k) ^ a := by
-      rw [pow_succ, Real.rpow_pow_comm (Nat.cast_nonneg N)]
-      ring
-    _ ≤ (N : ℝ) ^ a * (n : ℝ) ^ a := by gcongr
+  exact hbound.trans (mul_le_mul_of_nonneg_right hpow (rademacherSecondMoment_nonneg x))
 
 /-- A strict gain over the square-root bound in the cotype-two inequality at one length
 greater than one gives Rademacher cotype `q` for some finite `q ≥ 2`. Neither
@@ -171,7 +163,7 @@ theorem exists_hasCotype_of_norm_toLp_two_le_mul {N : ℕ} (hN : 1 < N) {A : ℝ
     (hA : A < Real.sqrt N)
     (h : ∀ x : Fin N → E, ‖WithLp.toLp 2 x‖ ≤ A * rademacherSecondMoment x) :
     ∃ q : ℝ, 2 ≤ q ∧ ∃ K : ℝ≥0, HasCotype E (.ofReal q) K := by
-  obtain ⟨a, ha, ha', hAa⟩ := exists_rpow_exponent_of_lt_sqrt hN hA
+  obtain ⟨a, ha, ha', hAa⟩ := Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt hA
   have hδ : 0 < 1 / 2 - a := by linarith
   have h' (x : Fin N → E) : ‖WithLp.toLp 2 x‖ ≤ (N : ℝ) ^ a * rademacherSecondMoment x :=
     (h x).trans (mul_le_mul_of_nonneg_right hAa (rademacherSecondMoment_nonneg x))
