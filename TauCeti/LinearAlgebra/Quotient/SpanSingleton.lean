@@ -46,8 +46,8 @@ of `δ` on `V`.
 * `Submodule.quotSpanSingletonMulRight_mk`: the map sends the class of `a` to the class of `a * g`.
 * `Submodule.exact_quotSpanSingletonMulRight_factor`: the sequence
   `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g` is exact.
-* `Submodule.quotSpanSingletonEquivOfMulEq_mk`: `quotSpanSingletonEquivOfMulEq` sends the class of `x` to
-  the class of `x * q`.
+* `Submodule.quotSpanSingletonEquivOfMulEq_mk`: `quotSpanSingletonEquivOfMulEq` sends
+  the class of `x` to the class of `x * q`.
 * `LinearEquiv.eq_zero_of_quotient_span_zero_equiv`: in a Dedekind-finite ring,
   `A ⧸ A 0 ≃ A ⧸ A q` forces `q = 0`.
 -/
