@@ -39,7 +39,8 @@ evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f
 polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` with `g`
 (`Polynomial.aeval_eq_map_algebraMap_comp`). Evaluating a polynomial `F : R[X]` at the image of an
 integer `m` in an `R`-algebra is the image of its value at `m`
-(`Polynomial.aeval_intCast_eq_algebraMap_eval`).
+(`Polynomial.aeval_intCast_eq_algebraMap_eval`); for an integer polynomial this is the integer cast
+of its value (`Polynomial.aeval_intCast_eq_intCast_eval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -112,6 +113,12 @@ theorem aeval_intCast_eq_algebraMap_eval {R A : Type*} [CommRing R] [Ring A] [Al
     (F : R[X]) (m : ℤ) :
     aeval (m : A) F = algebraMap R A (F.eval (m : R)) := by
   rw [← eval_map_algebraMap, eval_intCast_map]
+
+/-- Evaluating an integer polynomial `F` at the image of an integer `m` in a ring `A` is the image
+of the integer `F(m)`. -/
+theorem aeval_intCast_eq_intCast_eval {A : Type*} [Ring A] (F : ℤ[X]) (m : ℤ) :
+    aeval (m : A) F = ((F.eval m : ℤ) : A) := by
+  rw [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id]
 
 /-- If `(x - c) e` lies in an ideal `K`, then so does `(p(x) - p(c)) e` for every polynomial `p`,
 since `x - c` divides `p(x) - p(c)`. -/
