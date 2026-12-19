@@ -34,8 +34,8 @@ vertices fixes the only edge.
 
 ## Main results
 
-* `SimpleGraph.coe_lineGraphAutHom_apply_apply`: the image of `φ` sends the edge `e` to
-  `Sym2.map φ e`.
+* `SimpleGraph.lineGraphAutHom_apply`: the image of `φ` is `SimpleGraph.Iso.lineGraph φ`, which
+  sends the edge `e` to `Sym2.map φ e` (`SimpleGraph.Iso.coe_lineGraph_apply`).
 * `SimpleGraph.lineGraphAutHom_eq_one_iff`: the kernel consists of the automorphisms fixing every
   edge.
 * `SimpleGraph.injective_lineGraphAutHom`: for a connected graph not isomorphic to `K₂` the
@@ -70,11 +70,6 @@ variable {G}
 /-- The image of `φ` under `SimpleGraph.lineGraphAutHom` is `SimpleGraph.Iso.lineGraph φ`. -/
 @[simp]
 theorem lineGraphAutHom_apply (φ : G ≃g G) : G.lineGraphAutHom φ = φ.lineGraph := (rfl)
-
-/-- The automorphism of `L(G)` induced by `φ` sends the edge `e` to `Sym2.map φ e`. -/
-theorem coe_lineGraphAutHom_apply_apply (φ : G ≃g G) (e : G.edgeSet) :
-    (G.lineGraphAutHom φ e : Sym2 V) = (e : Sym2 V).map φ := by
-  simp
 
 /-- An automorphism induces the identity of the line graph exactly when it fixes every edge. -/
 theorem lineGraphAutHom_eq_one_iff {φ : G ≃g G} :
