@@ -131,9 +131,10 @@ theorem exists_continuousLinearEquiv_normalizedTraceCompletion_ker (hEF : E ≤ 
     rw [← hj x, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
       ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.completion_apply_coe, hj]
   · intro y
-    -- The inverse conjugate acts by the isometric identification j and its inverse.
-    -- Unfold the function coercions of J and of the composed equivalences definitionally.
-    change ‖j (e.completion.symm (j.symm y))‖ ≤ C * ‖y‖
+    have hJ : ⇑J = ⇑j := LinearIsometryEquiv.coe_toContinuousLinearEquiv j
+    have hJ_symm : ⇑J.symm = ⇑j.symm := LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv j
+    rw [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_trans_apply,
+      ContinuousLinearEquiv.symm_symm, hJ_symm, hJ, LinearIsometryEquiv.norm_map]
     simpa only [LinearIsometryEquiv.norm_map] using e.norm_completion_symm_apply_le hinv (j.symm y)
 
 end Completion
