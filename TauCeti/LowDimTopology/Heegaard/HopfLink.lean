@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SquareZero.Exact
+public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -197,13 +198,24 @@ theorem hopfLinkGenerator_snd_zero (x : (hopfLink b).Generator) :
 
 /-- The generators of `hopfLink b` correspond to the intersection points `x₀`, `x₁`, `x₂`,
 `x₃`. -/
-@[expose, simps apply symm_apply]
 def hopfLinkGeneratorEquiv (b : B → Fin 6) : Fin 4 ≃ (hopfLink b).Generator where
   toFun := hopfLinkGenerator b
   invFun x := x.2 0
   left_inv a := by
     simpa only [HeegaardIntersectionSystem.point_apply] using hopfLinkGenerator_point (b := b) a 0
   right_inv := hopfLinkGenerator_snd_zero
+
+/-- `hopfLinkGeneratorEquiv b` sends `a` to the generator at `x_a`. -/
+@[simp]
+theorem hopfLinkGeneratorEquiv_apply (a : Fin 4) :
+    hopfLinkGeneratorEquiv b a = hopfLinkGenerator b a :=
+  (rfl)
+
+/-- The inverse of `hopfLinkGeneratorEquiv b` sends a generator to its intersection point. -/
+@[simp]
+theorem hopfLinkGeneratorEquiv_symm_apply (x : (hopfLink b).Generator) :
+    (hopfLinkGeneratorEquiv b).symm x = x.2 0 :=
+  (rfl)
 
 /-- Distinct intersection points give distinct generators. -/
 theorem hopfLinkGenerator_injective : Function.Injective (hopfLinkGenerator b) :=
@@ -546,16 +558,20 @@ of Alexander grading `0` to one of Alexander grading `1` on it. -/
 private theorem pow_toNat_one_add_max_sub_max {M : Type*} [Monoid M] (x : M) (s : ℤ) :
     x ^ (1 + max (-s) 0 - max (1 - s) 0).toNat = if 1 ≤ s then x else 1 := by
   split_ifs with h
-  · rw [show (1 + max (-s) 0 - max (1 - s) 0).toNat = 1 by omega, pow_one]
-  · rw [show (1 + max (-s) 0 - max (1 - s) 0).toNat = 0 by omega, pow_zero]
+  · have hpow : (1 + max (-s) 0 - max (1 - s) 0).toNat = 1 := by omega
+    simp [hpow]
+  · have hpow : (1 + max (-s) 0 - max (1 - s) 0).toNat = 0 := by omega
+    simp [hpow]
 
 /-- The power of `U_q` along a bigon containing the `z` of the component `q`, from a generator
 of Alexander grading `1` to one of Alexander grading `0` on it. -/
 private theorem pow_toNat_max_sub_max {M : Type*} [Monoid M] (x : M) (s : ℤ) :
     x ^ (max (1 - s) 0 - max (-s) 0).toNat = if 1 ≤ s then 1 else x := by
   split_ifs with h
-  · rw [show (max (1 - s) 0 - max (-s) 0).toNat = 0 by omega, pow_zero]
-  · rw [show (max (1 - s) 0 - max (-s) 0).toNat = 1 by omega, pow_one]
+  · have hpow : (max (1 - s) 0 - max (-s) 0).toNat = 0 := by omega
+    simp [hpow]
+  · have hpow : (max (1 - s) 0 - max (-s) 0).toNat = 1 := by omega
+    simp [hpow]
 
 /-- **The generalized Floer coefficients of the Hopf link.** The differential of `A⁻(H, s)` sends
 `x₀` to `U₁^{e₁} x₁ + U₂^{e₂} x₃` and `x₂` to `U₂^{1 - e₂} x₁ + U₁^{1 - e₁} x₃`, where `e_q` is
@@ -616,22 +632,19 @@ theorem mem_ker_linkSurgeryDifferential_hopfLink_iff (s : Fin 2 → ℤ)
     have h3 := congr($h (hopfLinkGenerator _ 3))
     simp only [linkSurgeryDifferential_hopfLink_apply, FunLike.coe_zero, Pi.zero_apply,
       Matrix.cons_val] at h1 h3
-    -- The determinant `U₁ - U₂` kills both coefficients.
-    have key : c (hopfLinkGenerator _ 0) * (X 0 - X 1) = 0 ∧
-        c (hopfLinkGenerator _ 2) * (X 0 - X 1) = 0 := by
-      by_cases h0 : 1 ≤ s 0 <;> by_cases h1' : 1 ≤ s 1 <;>
-        simp only [h0, h1', ↓reduceIte, mul_one] at h1 h3 <;>
-        constructor
-      · linear_combination h1 - h3
-      · linear_combination X 0 * h3 - X 1 * h1
-      · linear_combination h1 - X 1 * h3
-      · linear_combination X 0 * h3 - h1
-      · linear_combination X 0 * h1 - h3
-      · linear_combination h3 - X 1 * h1
-      · linear_combination X 0 * h1 - X 1 * h3
-      · linear_combination h3 - h1
-    exact ⟨(mul_eq_zero.mp key.1).resolve_right X_zero_sub_X_one_ne_zero,
-      (mul_eq_zero.mp key.2).resolve_right X_zero_sub_X_one_ne_zero⟩
+    -- The two components form the matrix `M` applied to `(c₀, c₂)`, and `det M = U₁ - U₂`.
+    have hv := Matrix.eq_zero_of_mulVec_eq_zero (v := ![c (hopfLinkGenerator _ 0),
+        c (hopfLinkGenerator _ 2)])
+      (M := !![if 1 ≤ s 0 then X 0 else 1, if 1 ≤ s 1 then 1 else X 1;
+        if 1 ≤ s 1 then X 1 else 1, if 1 ≤ s 0 then 1 else X 0]) (by
+        rw [Matrix.det_fin_two_of]
+        convert X_zero_sub_X_one_ne_zero using 1
+        split_ifs <;> ring) (by
+        funext i
+        fin_cases i
+        · simpa [mul_comm] using h1
+        · simpa [mul_comm] using h3)
+    exact ⟨congr_fun hv 0, congr_fun hv 1⟩
   · rintro ⟨h0, h2⟩
     refine Finsupp.ext fun y => ?_
     obtain ⟨e, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective y
@@ -753,6 +766,25 @@ noncomputable def hopfLinkLinkSurgeryHomologyEquiv (s : Fin 2 → ℤ) :
     (hopfLinkHomologyClass_linkSurgeryDifferential s)
     (fun _ hd hz => exists_linkSurgeryDifferential_hopfLink_eq s hd hz)
     (exists_linkSurgeryDifferential_hopfLink_eq_zero_hopfLinkHomologyClass_eq s)
+
+/-- `hopfLinkLinkSurgeryHomologyEquiv s` sends the class of a cycle `c₁ x₁ + c₃ x₃` of `A⁻(H, s)`
+to the class of `u c₁ - v c₃`, with `(u, v) = (U₁^{1 - e₁}, U₂^{1 - e₂})` when `s₁ ≥ 1` or
+`s₂ ≥ 1`, and `(u, v) = (1, 1)` otherwise. -/
+@[simp]
+theorem hopfLinkLinkSurgeryHomologyEquiv_mk (s : Fin 2 → ℤ)
+    (z : LinearMap.ker ((hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
+      hopfLinkAlexanderGrading s)) :
+    hopfLinkLinkSurgeryHomologyEquiv s (Submodule.Quotient.mk z) = Submodule.Quotient.mk
+      ((if 1 ≤ s 0 ∨ 1 ≤ s 1 then (if 1 ≤ s 0 then 1 else X 0) else 1) *
+          (z : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+            (hopfLinkGenerator _ 1) -
+        (if 1 ≤ s 0 ∨ 1 ≤ s 1 then (if 1 ≤ s 1 then 1 else X 1) else 1) *
+          (z : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+            (hopfLinkGenerator _ 3)) := by
+  rw [hopfLinkLinkSurgeryHomologyEquiv, LinearMap.homologyEquivOfExact_mk,
+    hopfLinkHomologyClass_apply, hopfLinkHomologyWeight]
+  congr 1
+  split_ifs <;> ring
 
 end HeegaardRegionSystem
 
