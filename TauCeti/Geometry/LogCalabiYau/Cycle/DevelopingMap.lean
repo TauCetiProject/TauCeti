@@ -113,16 +113,39 @@ theorem devMatrixInt_add {n : ℕ} (d : ZMod n → ℤ) (a b : ℤ) :
     rw [← add_sub_assoc, devMatrixInt_sub_one, ih, devMatrixInt_sub_one, hw, add_sub_assoc,
       mul_assoc]
 
+/-- A whole number of turns gives the corresponding power of monodromy. -/
+theorem devMatrixInt_mul_length {n : ℕ} (d : ZMod n → ℤ) (k : ℤ) :
+    devMatrixInt d (n * k) = monodromy d ^ k := by
+  have step (z : ℤ) : devMatrixInt d (z + n) = monodromy d * devMatrixInt d z := by
+    rw [add_comm, devMatrixInt_add]
+    simp [monodromy_def]
+  induction k using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    rw [mul_add, mul_one, step, ih, add_comm, _root_.zpow_add, zpow_one]
+  | pred k ih =>
+    rw [mul_sub, mul_one]
+    apply mul_left_cancel (a := monodromy d)
+    rw [← step, sub_add_cancel, ih]
+    have hp := _root_.zpow_add (monodromy d) 1 (-(k : ℤ) - 1)
+    rw [zpow_one, show (1 : ℤ) + (-(k : ℤ) - 1) = -(k : ℤ) by omega] at hp
+    exact hp
+
+/-- Translating the lift by any number of turns acts by a power of monodromy. -/
+theorem devMatrixInt_add_mul_length {n : ℕ} (d : ZMod n → ℤ) (z k : ℤ) :
+    devMatrixInt d (z + n * k) = monodromy d ^ k * devMatrixInt d z := by
+  rw [add_comm, devMatrixInt_add, devMatrixInt_mul_length]
+  simp
+
 /-- Deck translation by `n` acts by the monodromy of the cycle. -/
 theorem devMatrixInt_add_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devMatrixInt d (z + n) = monodromy d * devMatrixInt d z := by
-  rw [add_comm, devMatrixInt_add]
-  simp [monodromy_def]
+  simpa using devMatrixInt_add_mul_length d z 1
 
 /-- A negative turn acts by inverse monodromy. -/
 theorem devMatrixInt_sub_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devMatrixInt d (z - n) = (monodromy d)⁻¹ * devMatrixInt d z := by
-  rw [eq_inv_mul_iff_mul_eq, ← devMatrixInt_add_length, sub_add_cancel]
+  simpa [sub_eq_add_neg] using devMatrixInt_add_mul_length d z (-1)
 
 /-- The `z`-th developing ray `(devMatrixInt d z) *ᵥ ![0, 1]` in `ℤ^2` on the lift. -/
 def devRayInt {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) : Fin 2 → ℤ :=
@@ -153,18 +176,22 @@ theorem devRayInt_add_one_eq {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devRayInt d 1 = ![-1, -affineWeight d 0] := by
   simpa using devRayInt_add_one_eq d 0
 
+/-- Whole turns act on developing rays by powers of monodromy. -/
+theorem devRayInt_add_mul_length {n : ℕ} (d : ZMod n → ℤ) (z k : ℤ) :
+    devRayInt d (z + n * k) = ↑(monodromy d ^ k : SL(2, ℤ)) *ᵥ devRayInt d z := by
+  simp only [devRayInt, devMatrixInt_add_mul_length, Matrix.SpecialLinearGroup.coe_mul,
+    Matrix.mulVec_mulVec]
+
 /-- Deck translation by `n` acts on `devRayInt` via `monodromy d`. -/
 theorem devRayInt_add_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devRayInt d (z + n) = (monodromy d : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ devRayInt d z := by
-  simp only [devRayInt, devMatrixInt_add_length, Matrix.SpecialLinearGroup.coe_mul,
-    Matrix.mulVec_mulVec]
+  simpa using devRayInt_add_mul_length d z 1
 
 /-- A negative turn on a developing ray acts by inverse monodromy. -/
 theorem devRayInt_sub_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devRayInt d (z - n) =
       ↑((monodromy d)⁻¹ : SL(2, ℤ)) *ᵥ devRayInt d z := by
-  simp only [devRayInt, devMatrixInt_sub_length, Matrix.SpecialLinearGroup.coe_mul,
-    Matrix.mulVec_mulVec]
+  simpa [sub_eq_add_neg] using devRayInt_add_mul_length d z (-1)
 
 /-- The wall relation for three consecutive developing rays on the integer lift. -/
 theorem devRayInt_add_devRayInt {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
@@ -221,13 +248,6 @@ def deck (n : ℕ) : Equiv.Perm (LiftedConePoint R) where
 @[simp] theorem deck_symm_interior (n : ℕ) (z : ℤ) (a b : {x : R // 0 < x}) :
     (deck n).symm (interior z a b) = interior (z - n) a b := (rfl)
 
-@[simp] theorem proj_deck (n : ℕ) (p : LiftedConePoint R) :
-    (deck n p).proj n = p.proj n := by cases p <;> simp
-
-@[simp] theorem proj_deck_symm (n : ℕ) (p : LiftedConePoint R) :
-    ((deck n).symm p).proj n = p.proj n := by
-  cases p <;> simp
-
 @[simp] theorem proj_ne_origin (n : ℕ) (p : LiftedConePoint R) :
     p.proj n ≠ .origin := by
   cases p <;> simp
@@ -271,6 +291,18 @@ private theorem deck_zpow_apply (n : ℕ) (f : ℤ → LiftedConePoint R)
     (deck n ^ k) (interior z a b) = interior (z + n * k) a b :=
   deck_zpow_apply n (fun i ↦ interior i a b) (fun i ↦ deck_interior n i a b) k z
 
+@[simp] theorem proj_deck_zpow (n : ℕ) (k : ℤ) (p : LiftedConePoint R) :
+    ((deck n ^ k) p).proj n = p.proj n := by
+  cases p <;> simp
+
+@[simp] theorem proj_deck (n : ℕ) (p : LiftedConePoint R) :
+    (deck n p).proj n = p.proj n := by
+  simpa using proj_deck_zpow n 1 p
+
+@[simp] theorem proj_deck_symm (n : ℕ) (p : LiftedConePoint R) :
+    ((deck n).symm p).proj n = p.proj n := by
+  simpa [Equiv.Perm.inv_def] using proj_deck_zpow n (-1) p
+
 /-- Two lifts project to the same point precisely when they differ by whole turns. -/
 theorem proj_eq_proj_iff (n : ℕ) (p q : LiftedConePoint R) :
     p.proj n = q.proj n ↔ ∃ k : ℤ, (deck n ^ k) p = q := by
@@ -284,7 +316,7 @@ theorem proj_eq_proj_iff (n : ℕ) (p q : LiftedConePoint R) :
     · rintro ⟨⟨k, hk⟩, rfl, rfl⟩
       exact ⟨k, by rw [deck_zpow_interior, ← hk, add_sub_cancel]⟩
   · rintro ⟨k, rfl⟩
-    cases p <;> simp
+    exact (proj_deck_zpow n k p).symm
 
 /-- The lifted open star around ray `z : ℤ`. -/
 def openStar (z : ℤ) : Set (LiftedConePoint R) :=
@@ -318,9 +350,13 @@ theorem bijOn_proj_openStar {n : ℕ} (hn : n ≠ 1) (z : ℤ) :
     · exact ⟨interior (z - 1) a b, Or.inr (Or.inl ⟨a, b, rfl⟩), by simp⟩
     · exact ⟨interior z a b, Or.inr (Or.inr ⟨a, b, rfl⟩), rfl⟩
 
+theorem deck_zpow_mem_openStar_iff (n : ℕ) (k : ℤ) (p : LiftedConePoint R) (z : ℤ) :
+    (deck n ^ k) p ∈ openStar z ↔ p ∈ openStar (z - n * k) := by
+  cases p <;> simp [eq_sub_iff_add_eq, add_right_comm]
+
 theorem deck_mem_openStar_iff (n : ℕ) (p : LiftedConePoint R) (z : ℤ) :
     deck n p ∈ openStar z ↔ p ∈ openStar (z - n) := by
-  cases p <;> simp [eq_sub_iff_add_eq, add_right_comm]
+  simpa using deck_zpow_mem_openStar_iff n 1 p z
 
 end Lifted
 
@@ -387,29 +423,35 @@ theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRi
   · ext t
     fin_cases t <;> simp [chart_interior_self hn, hray_self, hray_succ] <;> ring
 
+/-- The developing map intertwines deck transformations with powers of monodromy. -/
+theorem developingMap_deck_zpow {n : ℕ} {R : Type*} [CommRing R] [LT R]
+    (d : ZMod n → ℤ) (k : ℤ) (p : LiftedConePoint R) :
+    developingMap d ((LiftedConePoint.deck n ^ k) p) =
+      ↑((monodromy d : SL(2, R)) ^ k : SL(2, R)) *ᵥ developingMap d p := by
+  have hvec (z : ℤ) : (fun t => (devRayInt d (z + n * k) t : R)) =
+      ↑((monodromy d : SL(2, R)) ^ k : SL(2, R)) *ᵥ
+        (fun t => (devRayInt d z t : R)) := by
+    rw [devRayInt_add_mul_length, cast_mulVec]
+    rw [map_zpow (Matrix.SpecialLinearGroup.map (Int.castRingHom R))]
+  cases p with
+  | ray z r => simp [hvec, Matrix.mulVec_smul]
+  | interior z a b =>
+    simp [add_right_comm z (n * k) 1,
+      hvec, Matrix.mulVec_add, Matrix.mulVec_smul]
+
 /-- Deck translation by `n` acts equivariantly on `developingMap d` via `monodromy d`. -/
 theorem developingMap_deck {n : ℕ} {R : Type*} [CommRing R] [LT R]
     (d : ZMod n → ℤ) (p : LiftedConePoint R) :
     developingMap d (LiftedConePoint.deck n p) =
       ((monodromy d : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ developingMap d p := by
-  have hvec (z : ℤ) : (fun t => (devRayInt d (z + n) t : R)) =
-      ((monodromy d : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ
-        (fun t => (devRayInt d z t : R)) := by
-    rw [devRayInt_add_length, cast_mulVec]
-  cases p with
-  | ray z r => simp [hvec, Matrix.mulVec_smul]
-  | interior z a b =>
-    simp [add_right_comm z (n : ℤ) 1,
-      hvec, Matrix.mulVec_add, Matrix.mulVec_smul]
+  simpa using developingMap_deck_zpow d 1 p
 
 /-- The inverse deck translation acts by the inverse monodromy on the developing map. -/
 theorem developingMap_deck_symm {n : ℕ} {R : Type*} [CommRing R] [LT R]
     (d : ZMod n → ℤ) (p : LiftedConePoint R) :
     developingMap d ((LiftedConePoint.deck n).symm p) =
       ↑((monodromy d : SL(2, R))⁻¹ : SL(2, R)) *ᵥ developingMap d p := by
-  obtain ⟨q, rfl⟩ := (LiftedConePoint.deck n).surjective p
-  rw [Equiv.symm_apply_apply, developingMap_deck, Matrix.mulVec_mulVec,
-    Matrix.SpecialLinearGroup.coe_inv_mul_coe, Matrix.one_mulVec]
+  simpa [Equiv.Perm.inv_def] using developingMap_deck_zpow d (-1) p
 
 end Developing
 
