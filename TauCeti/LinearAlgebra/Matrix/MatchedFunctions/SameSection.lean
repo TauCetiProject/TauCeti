@@ -141,15 +141,18 @@ theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ
       right_inv := fun y ↦ by simp [← Matrix.mul_assoc]
       continuous_toFun := continuous_const.matrix_mul continuous_id
       continuous_invFun := continuous_const.matrix_mul continuous_id }
+  -- By definition, `eΦ` and `eΨ` coerce to the multiplications they are built from.
+  have heΦ : Φ ∘ eΦ = fun x ↦ Φ (x * g.val) := rfl
+  have heΨ : Ψ ∘ eΨ = fun y ↦ Ψ (g⁻¹.val * y) := rfl
   -- `(c • ·) ∘ f` is `c • f`.
   refine mem_sameSectionPairs_iff.mpr
-    ⟨(hΦl.comp_continuous eΦ.continuous).comp (χ g.val.det • ·),
-    (hΦc.comp_homeomorph eΦ).mono (Function.support_const_smul_subset _ _), fun x hx ↦ ?_,
-    hΨl.comp_continuous eΨ.continuous, hΨc.comp_homeomorph eΨ, fun y hy ↦ ?_, fun k ↦ ?_⟩
+    ⟨(hΦl.comp_continuous (continuous_id.matrix_mul continuous_const)).comp (χ g.val.det • ·),
+    (heΦ ▸ hΦc.comp_homeomorph eΦ).mono (Function.support_const_smul_subset _ _), fun x hx ↦ ?_,
+    hΨl.comp_continuous (continuous_const.matrix_mul continuous_id), heΨ ▸ hΨc.comp_homeomorph eΨ,
+    fun y hy ↦ ?_, fun k ↦ ?_⟩
   · -- A left inverse `L` of `(x g)ᵀ` gives the left inverse `L gᵀ` of `xᵀ`.
     simp only [Pi.smul_apply] at hx
-    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp
-      (hΦs _ (right_ne_zero_of_smul hx))
+    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp (hΦs _ (right_ne_zero_of_smul hx))
     refine mem_unimodularFrames_iff.mpr ⟨L * g.valᵀ, ?_⟩
     rwa [transpose_mul, ← Matrix.mul_assoc] at hL
   · -- `y = g (g⁻¹ y)`, and left multiplication by `g` preserves frames.
