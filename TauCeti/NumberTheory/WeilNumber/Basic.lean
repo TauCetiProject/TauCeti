@@ -76,6 +76,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   and `q` to `α ^ r` and `q ^ r`.
 * `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
   real and `t² ≤ 4 q` has absolute value `√q`.
+* `TauCeti.norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero`,
+  `TauCeti.exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt`: the cases `|t| = q + 1`, `|t| > 2 √q`.
 * `TauCeti.norm_eq_sqrt_of_im_add_div_eq_zero`: for `0 ≤ q` and `z ≠ 0`, if `z + q / z` is a real
   number in `[-2 √q, 2 √q]`, then `‖z‖ = √q`.
 * `TauCeti.im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt`: conversely, if every complex root of
@@ -472,6 +474,40 @@ theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 �
       subst hx
       linear_combination -hre
   rw [Complex.norm_def, hnorm]
+
+/-- A complex root of `X² - t X + q` with `0 ≤ q` and `|t| = q + 1` has absolute value `1`
+or `q`. -/
+theorem norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero (hq : 0 ≤ q) {z : ℂ} {t : ℝ}
+    (ht : |t| = q + 1) (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = 1 ∨ ‖z‖ = q := by
+  -- `X² ∓ (q + 1) X + q = (X ∓ 1) (X ∓ q)`
+  rcases eq_or_eq_neg_of_abs_eq ht with rfl | rfl
+  · have h : (z - 1) * (z - q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h
+    exacts [.inl (by simp [sub_eq_zero.1 h]), .inr (by simp [sub_eq_zero.1 h, abs_of_nonneg hq])]
+  · have h : (z + 1) * (z + q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h
+    exacts [.inl (by simp [eq_neg_of_add_eq_zero_left h]),
+      .inr (by simp [eq_neg_of_add_eq_zero_left h, abs_of_nonneg hq])]
+
+/-- If `1 < q` and `2 √q < |t| < q + 1`, then `X² - t X + q` has a real root `z` with
+`√q < |z| < q`. -/
+theorem exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt (hq : 1 < q) {t : ℝ}
+    (hlo : 2 * √q < |t|) (hhi : |t| < q + 1) :
+    ∃ z : ℝ, z ^ 2 - t * z + q = 0 ∧ √q < |z| ∧ |z| < q := by
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  -- the larger root `(|t| + √(t² - 4 q)) / 2` of `X² - |t| X + q` lies in `(√q, q)`
+  have key : ∃ z : ℝ, z ^ 2 - |t| * z + q = 0 ∧ √q < z ∧ z < q := by
+    have hd := Real.sq_sqrt (by nlinarith [Real.sq_sqrt hq0.le, Real.sqrt_nonneg q] :
+      0 ≤ |t| ^ 2 - 4 * q)
+    have hlt : √(|t| ^ 2 - 4 * q) < 2 * q - |t| :=
+      (Real.sqrt_lt' (by linarith)).2 (by nlinarith [mul_pos hq0 (sub_pos.2 hhi)])
+    exact ⟨(|t| + √(|t| ^ 2 - 4 * q)) / 2, by linear_combination hd / 4,
+      by linarith [Real.sqrt_nonneg (|t| ^ 2 - 4 * q)], by linarith⟩
+  obtain ⟨z, hz, hlo', hhi'⟩ := key
+  have hz0 : |z| = z := abs_of_pos ((Real.sqrt_nonneg q).trans_lt hlo')
+  rcases abs_choice t with ht | ht
+  · refine ⟨z, by rwa [ht] at hz, ?_, ?_⟩ <;> rwa [hz0]
+  · refine ⟨-z, by rw [ht] at hz; linear_combination hz, ?_, ?_⟩ <;> rwa [abs_neg, hz0]
 
 /-- A nonzero complex number `z` such that `z + q / z` is a real number in `[-2 √q, 2 √q]` has
 absolute value `√q`, for `0 ≤ q`. -/
