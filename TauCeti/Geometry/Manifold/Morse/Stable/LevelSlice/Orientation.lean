@@ -92,7 +92,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `orientationAt_levelSliceOrientation_eq_iff`: the positive bases of the oriented slice.
 * `levelSliceOrientation_neg_left`, `levelSliceOrientation_neg_right`: reversing an orientation of
   an unstable manifold reverses the orientation of the slice.
-* `IsMorseSmale.exists_linearSliceCharts_level`: the level slices have linear-slice charts.
 
 ## References
 
@@ -185,10 +184,8 @@ private theorem exists_continuousLinearEquiv_prod_trajectoryComparison {F : Type
       Module.finrank ℝ (F × (ℝ × ({i // φq.weight i < 0} → ℝ))) := by
     rw [Module.finrank_prod, φq.finrank_prod_negativeWeight_fun, φp.finrank_negativeWeight_fun,
       hF, hk]
-  have hinj := injective_prod_trajectoryComparison A G hG
-  have hbij : Bijective (A.prod (hX.trajectoryComparison φp φq y)).toLinearMap :=
-    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩
-  exact ⟨(LinearEquiv.ofBijective _ hbij).toContinuousLinearEquiv, rfl⟩
+  exact ⟨(LinearMap.linearEquivOfInjective _ (injective_prod_trajectoryComparison A G hG)
+    hdim).toContinuousLinearEquiv, rfl⟩
 
 omit hφp hφq in
 /-- In the situation of `exists_continuousLinearEquiv_prod_trajectoryComparison`, the inverse of
@@ -303,13 +300,11 @@ theorem exists_mfderiv_subtypeVal_levelSlice_eq
   have hle :=
     ((hval y).mdifferentiableAt one_ne_zero).hasMFDerivAt.range_le_span_mtangentConeAt_range
   rw [Subtype.range_coe] at hle
-  -- The derivative of the inclusion, as a linear map into the model space `E`.
-  let D : F →ₗ[ℝ] E :=
-    { toFun := fun u ↦ mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) Subtype.val y u
-      map_add' := (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) Subtype.val y).map_add
-      map_smul' := (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) Subtype.val y).map_smul }
-  have hDinj : Injective D :=
-    injective_mfderiv_subtypeVal_linearSliceChartedSpace e he hs hi one_ne_zero hcover y
+  -- The derivative of the inclusion, read in the model space `E` of the tangent space of `M`.
+  let D : F →ₗ[ℝ] E := (tangentSpaceCastModel 𝓘(ℝ, E) (y : M)).toLinearMap ∘ₗ
+    (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) Subtype.val y).toLinearMap
+  have hDinj : Injective D := (tangentSpaceCastModel 𝓘(ℝ, E) (y : M)).injective.comp
+    (injective_mfderiv_subtypeVal_linearSliceChartedSpace e he hs hi one_ne_zero hcover y)
   have hDle : LinearMap.range D ≤ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
       (hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}) y) := by
     rintro _ ⟨u, rfl⟩
@@ -344,22 +339,20 @@ theorem exists_linearEquiv_ker_trajectoryComparison_levelSlice
         LinearMap.range (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) Subtype.val y).toLinearMap := fun v ↦
     exists_mfderiv_subtypeVal_levelSlice_eq (he := he) (hcover := hcover) hs hi hMS hf hpq hk y
       ((mem_span_mtangentConeAt_level_iff hφp hφq hMS hf hpq y.property _).2 ⟨v, v.property, rfl⟩)
+  -- The unstable frame on the kernel, as a map into the range of the derivative of the inclusion.
+  let ι := LinearMap.codRestrict _ ((hX.unstableFrame φp y).toLinearMap ∘ₗ
+    (LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap).subtype) hmem
   let ψ : LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap →ₗ[ℝ]
       TangentSpace 𝓘(ℝ, F) y :=
-    (LinearEquiv.ofInjective _ hinj).symm.toLinearMap ∘ₗ LinearMap.codRestrict _
-      ((hX.unstableFrame φp y).toLinearMap ∘ₗ
-        (LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap).subtype) hmem
+    (LinearEquiv.ofInjective _ hinj).symm.toLinearMap ∘ₗ ι
   have hψ : ∀ v, mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) Subtype.val y (ψ v) = hX.unstableFrame φp y v :=
-    fun v ↦ congrArg Subtype.val ((LinearEquiv.ofInjective _ hinj).apply_symm_apply
-      (LinearMap.codRestrict _ ((hX.unstableFrame φp y).toLinearMap ∘ₗ
-        (LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap).subtype) hmem v))
+    fun v ↦ congrArg Subtype.val ((LinearEquiv.ofInjective _ hinj).apply_symm_apply (ι v))
   have hψinj : Injective ψ := fun v w h ↦ Subtype.ext
     (injective_unstableFrame_of_mem hφp hf y.property.1.1 (by rw [← hψ, ← hψ, h]))
   have hC := surjective_trajectoryComparison hφp hφq hMS hf hpq y.property.1
   have hdim : Module.finrank ℝ (LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap) =
       Module.finrank ℝ (TangentSpace 𝓘(ℝ, F) y) := finrank_ker_trajectoryComparison hC hk
-  exact ⟨LinearEquiv.ofBijective ψ
-    ⟨hψinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hψinj⟩, hψ⟩
+  exact ⟨ψ.linearEquivOfInjective hψinj hdim, hψ⟩
 
 variable (hs : ∀ x, ∀ z ∈ (e x).source, ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F × N) 1 (e x) z)
   (hi : ∀ x, ∀ z ∈ (e x).target, ContMDiffAt 𝓘(ℝ, F × N) 𝓘(ℝ, E) 1 (e x).symm z)
@@ -430,15 +423,15 @@ private theorem trans_apply_eq_mvfderiv_comp_unstableFrame
   rw [linearSliceChartedSpace_chartAt] at hL
   have h₁ := DFunLike.congr_fun
     (hL.trans (mfderiv_linearSliceChart e he hs hi one_ne_zero hcover y₀ y hy)) (G v)
+  -- `mvfderiv` into the model space `F` is `mfderiv` read through `fromTangentSpace`.
+  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   exact h₁.trans (congrArg (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (fun z ↦ (e y₀ z).1) y) (hG v))
 
 variable (e he hcover) in
 /-- **The tangent orientations of the level slice vary continuously**: as a map from the slice to
-its orientation double cover, `y ↦ (y, o y)` is continuous. Read in the chart of the linear-slice
-structure at `y₀`, whose derivative is that of the tangential coordinate `g` of the ambient chart
-composed with that of the inclusion, the orientation at `y` is the orientation of the space of
-trajectories carried by `dg_y ∘ Fp`, which is locally constant
-(`TauCeti.IsAdaptedPseudoGradient.eventually_map_trajectorySpaceOrientation_eq`). -/
+its orientation double cover, `y ↦ (y, o y)` is continuous, where `o y` is
+`TauCeti.IsAdaptedPseudoGradient.levelSliceTangentOrientation`. -/
 theorem continuous_mk_levelSliceTangentOrientation :
     letI := linearSliceChartedSpace e he hcover
     haveI := isManifold_linearSliceChartedSpace e he hs hi hcover
@@ -584,45 +577,6 @@ theorem levelSliceOrientation_neg_right :
     levelSliceTangentOrientation, trajectorySpaceOrientation_neg_right, Orientation.map_neg]
 
 end LinearSlice
-
-omit hφp hφq in
-/-- **Linear-slice charts of a level slice.** Under the Morse–Smale condition, a nonempty level
-slice `W^u(p) ∩ W^s(q) ∩ {f = c}` of trajectories between distinct critical points is flattened
-near each of its points, by smooth charts of `M` with values in `L × N`, onto `L × {0}`, for a
-subspace `L` of `E` of dimension `ind p - ind q - 1` and a closed complement `N`. -/
-theorem IsMorseSmale.exists_linearSliceCharts_level (hMS : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) (hpq : p ≠ q)
-    (hne : (hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}).Nonempty) :
-    ∃ L N : Submodule ℝ E, Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f q + 1 =
-        manifoldMorseIndex 𝓘(ℝ, E) f p ∧
-      ∃ e : ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}) →
-          OpenPartialHomeomorph M (L × N),
-        (∀ y, IsSliceChart (e y) ((univ : Set L) ×ˢ ({0} : Set N))
-          (hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c})) ∧
-        (∀ y, (y : M) ∈ (e y).source) ∧
-        (∀ y, ∀ z ∈ (e y).source, ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, L × N) ∞ (e y) z) ∧
-        ∀ y, ∀ z ∈ (e y).target, ContMDiffAt 𝓘(ℝ, L × N) 𝓘(ℝ, E) ∞ (e y).symm z := by
-  obtain ⟨y₀, hy₀, hy₀c⟩ := hne
-  have hdim₀ :=
-    hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
-      hpq hy₀ (hMS.span_mtangentConeAt_sup_eq_top hy₀) hy₀c
-  -- Every tangent space of the slice has the dimension of the one at `y₀`, which models it.
-  obtain ⟨N, hcompl, hcharts⟩ := exists_linearSubspaceCharts_of_finrankSubspaceCharts
-    (L := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-      (hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}) y₀))
-    (s := hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c})
-    (I := 𝓘(ℝ, E)) (n := ∞) fun y hy ↦ by
-      obtain ⟨hyab, hyc⟩ := hy
-      have htry := hMS.span_mtangentConeAt_sup_eq_top hyab
-      obtain ⟨χ, hyχ, hχ, hsl⟩ :=
-        hX.exists_unstableSet_inter_stableSet_level_chart hf hpq hyab htry hyc
-      have hdim :=
-        hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
-          hpq hyab htry hyc
-      rw [hX.span_mtangentConeAt_unstableSet_inter_stableSet_level hf hpq hyab htry hyc] at hdim
-      exact ⟨χ, _, hyχ, fun z hz ↦ contMDiffAt_of_mem_maximalAtlas hχ hz,
-        fun z hz ↦ contMDiffAt_symm_of_mem_maximalAtlas hχ hz, isSliceChart_iff.1 hsl, by omega⟩
-  exact ⟨_, N, hdim₀, exists_linearSliceCharts_of_linearSubspaceCharts hcompl hcharts⟩
 
 end IsAdaptedPseudoGradient
 end TauCeti

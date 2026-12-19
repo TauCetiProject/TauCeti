@@ -196,9 +196,7 @@ theorem mfderiv_linearSliceChart (hn : n ≠ 0) (hcover : ∀ x : s, (x : M) ∈
   rw [hfun, mfderiv_comp y (hfst.mdifferentiableAt hn) (hval.mdifferentiableAt hn)]
 
 /-- **The derivative of the inclusion is injective.** For `n ≠ 0`, the derivative of the inclusion
-of the subset, with its linear-slice structure, is injective at every point: composed with the
-derivative of the tangential coordinate of the ambient chart, it is the invertible derivative of
-the induced chart (`TauCeti.mfderiv_linearSliceChart`). -/
+of the subset, with its linear-slice structure, is injective at every point. -/
 theorem injective_mfderiv_subtypeVal_linearSliceChartedSpace (hn : n ≠ 0)
     (hcover : ∀ x : s, (x : M) ∈ (e x).source) (y : s) :
     letI := linearSliceChartedSpace e he hcover
