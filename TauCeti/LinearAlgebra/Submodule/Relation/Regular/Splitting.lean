@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Basic
 public import Mathlib.Algebra.Module.Projective
-public import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.LinearAlgebra.LinearMap.Comp
 import Mathlib.Tactic.Abel
 
 /-!
@@ -37,16 +37,6 @@ section Lifting
 
 variable {R P M N : Type*} [Semiring R] [AddCommMonoid P] [Module R P]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-
-/-- A finitely generated family of vectors reachable from zero admits a common
-bound on the number of steps. -/
-theorem exists_le_iterate_relImage_bot (C : Submodule R (M × M)) {U : Submodule R M}
-    (hU : U.FG) (h : U ≤ C.relFiniteChain) : ∃ n : ℕ, U ≤ C.relImage^[n] ⊥ := by
-  rw [relFiniteChain_eq_iSup] at h
-  have hd := (C.relImage_mono.monotone_iterate_of_le_map bot_le).directed_le
-  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := (isCompactElement_iff_le_of_directed_sSup_le U).mp
-    ((fg_iff_compact U).mp hU) _ (Set.range_nonempty _) hd.directedOn_range h
-  exact ⟨n, hn⟩
 
 variable [Module.Projective R P]
 
@@ -194,28 +184,6 @@ theorem exists_relRegular_section [Module.Projective R C.RelRegular]
         ((s x).val, (s (C.relRegularEquiv x)).val) ∈ C :=
   C.exists_relRegular_lift C.relRegularEquiv LinearMap.id (fun _ ↦ rfl)
 
-/-- Any section of the quotient map gives a complement of C♭ in C♯,
-viewed in the original module. -/
-theorem relFlat_disjoint_range_and_sup_eq_relSharp (s : C.RelRegular →ₗ[R] C.relSharp)
-    (hs : ∀ x, (C.relFlat.submoduleOf C.relSharp).mkQ (s x) = x) :
-    Disjoint C.relFlat (C.relSharp.subtype ∘ₗ s).range ∧
-      C.relFlat ⊔ (C.relSharp.subtype ∘ₗ s).range = C.relSharp := by
-  constructor
-  · rw [disjoint_def]
-    rintro _ h ⟨x, rfl⟩
-    have hx : x = 0 := (hs x).symm.trans ((Quotient.mk_eq_zero _).mpr h)
-    simp [hx]
-  · refine le_antisymm (sup_le C.relFlat_le_relSharp ?_) ?_
-    · rintro _ ⟨x, rfl⟩
-      exact (s x).property
-    intro x hx
-    let y : C.relSharp := ⟨x, hx⟩
-    let z := (C.relFlat.submoduleOf C.relSharp).mkQ y
-    have h : y - s z ∈ C.relFlat.submoduleOf C.relSharp :=
-      (Quotient.eq _).mp (hs z).symm
-    exact mem_sup.mpr ⟨x - (s z).val, mem_submoduleOf.mp h, (s z).val,
-      ⟨z, rfl⟩, sub_add_cancel _ _⟩
-
 /-- On the representatives of a compatible section, the relation detects exactly
 the pairs given by the regular automorphism. -/
 theorem mem_iff_relRegularEquiv_eq (s : C.RelRegular →ₗ[R] C.relSharp)
@@ -243,13 +211,19 @@ theorem exists_relRegular_complement [Module.Projective R C.RelRegular]
         ((e.symm.trans C.relRegularEquiv).trans e).toLinearMap.graph := by
   obtain ⟨s, hs⟩ := C.exists_relRegular_section
   let f := C.relSharp.subtype ∘ₗ s
-  have hi : Function.Injective f :=
-    C.relSharp.subtype_injective.comp
-      (Function.LeftInverse.injective (g := (C.relFlat.submoduleOf C.relSharp).mkQ)
-        (fun x ↦ (hs x).1))
-  let e := LinearEquiv.ofInjective f hi
-  obtain ⟨hd, he⟩ := C.relFlat_disjoint_range_and_sup_eq_relSharp s (fun x ↦ (hs x).1)
-  refine ⟨f.range, e, hd, he, fun x ↦ ⟨s x, rfl, (hs x).1⟩, ?_⟩
+  have hl : Function.LeftInverse (C.relFlat.submoduleOf C.relSharp).mkQ s :=
+    fun x ↦ (hs x).1
+  let e := LinearEquiv.ofInjective f (C.relSharp.subtype_injective.comp hl.injective)
+  have hc := (LinearMap.isCompl_range_ker_of_leftInverse
+    (f := s) (g := (C.relFlat.submoduleOf C.relSharp).mkQ) hl).symm
+  rw [ker_mkQ] at hc
+  have hm : (C.relFlat.submoduleOf C.relSharp).map C.relSharp.subtype = C.relFlat := by
+    rw [submoduleOf, map_comap_subtype, inf_eq_right.mpr C.relFlat_le_relSharp]
+  refine ⟨f.range, e, ?_, ?_, fun x ↦ ⟨s x, rfl, (hs x).1⟩, ?_⟩
+  · simpa only [f, LinearMap.range_comp, hm] using
+      Submodule.disjoint_map C.relSharp.subtype_injective hc.disjoint
+  · simpa only [f, LinearMap.range_comp, Submodule.map_sup, hm, map_subtype_top] using
+      congrArg (Submodule.map C.relSharp.subtype) hc.sup_eq_top
   ext ⟨u, v⟩
   obtain ⟨x, rfl⟩ := e.surjective u
   obtain ⟨y, rfl⟩ := e.surjective v
