@@ -96,32 +96,53 @@ variable {P β ν} {E₀ E₁ E₂ a₀ b₀ a₁ b₁ : QuiverHeckeAlgebra P m}
   (h₀ : a₀ * b₀ = E₀) (h₂ : b₁ * a₁ = E₂) (h₁ : b₀ * a₀ + a₁ * b₁ = E₁)
   (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
 
-/-- Block concatenation transports the split-complex identities and the two
-intertwining identities for cyclotomic induction. -/
-theorem blockConcat_splitting :
+/-- The transported splitting and intertwining identities for cyclotomic induction. -/
+structure BlockConcatSplitting
+    (ha₀ : a₀ * E₁ = a₀) (hb₁ : b₁ * E₁ = b₁)
+    (h₀ : a₀ * b₀ = E₀) (h₂ : b₁ * a₁ = E₂) (h₁ : b₀ * a₀ + a₁ * b₁ = E₁)
+    (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0) : Prop where
+  /-- The left splitting identity after block concatenation. -/
+  left_split :
     blockConcat (n := β.degree) P Λ β ν a₀ * blockConcat (n := β.degree) P Λ β ν b₀ =
-      blockConcat (n := β.degree) P Λ β ν E₀ ∧
+      blockConcat (n := β.degree) P Λ β ν E₀
+  /-- The right splitting identity after block concatenation. -/
+  right_split :
     blockConcat (n := β.degree) P Λ β ν b₁ * blockConcat (n := β.degree) P Λ β ν a₁ =
-      blockConcat (n := β.degree) P Λ β ν E₂ ∧
+      blockConcat (n := β.degree) P Λ β ν E₂
+  /-- The middle splitting identity after block concatenation. -/
+  middle_split :
     blockConcat (n := β.degree) P Λ β ν b₀ * blockConcat (n := β.degree) P Λ β ν a₀ +
       blockConcat (n := β.degree) P Λ β ν a₁ * blockConcat (n := β.degree) P Λ β ν b₁ =
-        blockConcat (n := β.degree) P Λ β ν E₁ ∧
-    blockConcat (n := β.degree) P Λ β ν a₀ * blockConcat (n := β.degree) P Λ β ν a₁ = 0 ∧
-    blockConcat (n := β.degree) P Λ β ν b₁ * blockConcat (n := β.degree) P Λ β ν b₀ = 0 ∧
-    (∀ x : (isIdempotentElem_mkAlgHom_contentIdempotent
+        blockConcat (n := β.degree) P Λ β ν E₁
+  /-- The two transported differentials compose to zero. -/
+  differential_sq :
+    blockConcat (n := β.degree) P Λ β ν a₀ * blockConcat (n := β.degree) P Λ β ν a₁ = 0
+  /-- The two transported homotopies compose to zero. -/
+  homotopy_sq :
+    blockConcat (n := β.degree) P Λ β ν b₁ * blockConcat (n := β.degree) P Λ β ν b₀ = 0
+  /-- The left differential intertwines the induction maps. -/
+  left_intertwining :
+    ∀ x : (isIdempotentElem_mkAlgHom_contentIdempotent
         (P := P) (n := β.degree) (Λ := Λ) β).Corner,
       (idempotentInductionMap P Λ β ν
         (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha) x).val *
       blockConcat (n := β.degree) P Λ β ν a₀ = blockConcat (n := β.degree) P Λ β ν a₀ *
         (idempotentInductionMap P Λ β ν
-          (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) x).val) ∧
-    (∀ x : (isIdempotentElem_mkAlgHom_contentIdempotent
+          (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) x).val
+  /-- The right homotopy intertwines the induction maps. -/
+  right_intertwining :
+    ∀ x : (isIdempotentElem_mkAlgHom_contentIdempotent
         (P := P) (n := β.degree) (Λ := Λ) β).Corner,
       (idempotentInductionMap P Λ β ν
         (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb) x).val *
       blockConcat (n := β.degree) P Λ β ν b₁ = blockConcat (n := β.degree) P Λ β ν b₁ *
         (idempotentInductionMap P Λ β ν
-          (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) x).val) := by
+          (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) x).val
+
+/-- Block concatenation transports the split-complex identities and the two
+intertwining identities for cyclotomic induction. -/
+theorem blockConcat_splitting :
+    BlockConcatSplitting (Λ := Λ) (β := β) (ν := ν) ha₀ hb₁ h₀ h₂ h₁ ha hb := by
   exact ⟨by rw [← map_mul, h₀], by rw [← map_mul, h₂],
     by rw [← map_mul, ← map_mul, ← map_add, h₁],
     by rw [← map_mul, ha, map_zero], by rw [← map_mul, hb, map_zero],
@@ -152,13 +173,13 @@ def idempotentInductionProdEquiv
   IsIdempotentElem.Induction.prodEquiv (N := N)
     (a₀ := blockConcat P Λ β ν a₀) (b₀ := blockConcat P Λ β ν b₀)
     (a₁ := blockConcat P Λ β ν a₁) (b₁ := blockConcat P Λ β ν b₁)
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).middle_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).differential_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).homotopy_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_intertwining
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_intertwining
 
 /-- The defining split-complex equivalence underlying cyclotomic induction. -/
 theorem idempotentInductionProdEquiv_eq
@@ -168,13 +189,13 @@ theorem idempotentInductionProdEquiv_eq
   IsIdempotentElem.Induction.prodEquiv (N := N)
     (a₀ := blockConcat P Λ β ν a₀) (b₀ := blockConcat P Λ β ν b₀)
     (a₁ := blockConcat P Λ β ν a₁) (b₁ := blockConcat P Λ β ν b₁)
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2 :=
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).middle_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).differential_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).homotopy_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_intertwining
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_intertwining :=
   (rfl)
 
 include ha₀ hb₁ h₀ h₂ h₁ ha hb in

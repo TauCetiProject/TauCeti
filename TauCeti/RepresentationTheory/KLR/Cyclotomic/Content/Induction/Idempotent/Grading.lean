@@ -138,13 +138,13 @@ def idempotentGradedInductionIso :
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hL hE₀ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hM hE₁ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hR hE₂ hx)
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).middle_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).differential_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).homotopy_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_intertwining
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_intertwining
     (blockConcat_mem_contentGradedPiece P Λ β ν ha₀s)
     (blockConcat_mem_contentGradedPiece P Λ β ν hb₁s) N
 
@@ -219,13 +219,13 @@ def idempotentGradedInductionNatIso :
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hL hE₀ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hM hE₁ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hR hE₂ hx)
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
-    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).middle_split
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).differential_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).homotopy_sq
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).left_intertwining
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).right_intertwining
     (blockConcat_mem_contentGradedPiece P Λ β ν ha₀s)
     (blockConcat_mem_contentGradedPiece P Λ β ν hb₁s)
 

@@ -251,6 +251,7 @@ theorem directSumMap_id : directSumMap (fun j ↦ 𝟙 (M j)) = 𝟙 (directSumO
   hom_ext (DirectSum.lmap_id (R := A) (M := fun j ↦ M j))
 
 /-- Direct sums preserve composition of families of maps. -/
+@[reassoc (attr := simp)]
 theorem directSumMap_comp {L : J → GradedModuleCat.{v} 𝒜}
     (f : ∀ j, M j ⟶ N j) (g : ∀ j, N j ⟶ L j) :
     directSumMap f ≫ directSumMap g = directSumMap (fun j ↦ f j ≫ g j) :=
@@ -260,8 +261,8 @@ theorem directSumMap_comp {L : J → GradedModuleCat.{v} 𝒜}
 noncomputable def directSumIso (e : ∀ j, M j ≅ N j) : directSumObj M ≅ directSumObj N where
   hom := directSumMap fun j ↦ (e j).hom
   inv := directSumMap fun j ↦ (e j).inv
-  hom_inv_id := (directSumMap_comp _ _).trans (by simp only [Iso.hom_inv_id, directSumMap_id])
-  inv_hom_id := (directSumMap_comp _ _).trans (by simp only [Iso.inv_hom_id, directSumMap_id])
+  hom_inv_id := by simp
+  inv_hom_id := by simp
 
 /-- The forward direct-sum isomorphism acts componentwise. -/
 @[simp]
