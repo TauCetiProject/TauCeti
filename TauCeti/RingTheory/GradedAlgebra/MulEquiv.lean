@@ -25,7 +25,8 @@ the multiplication map is an isomorphism for every `h`, with inverse `z ↦ ∑ 
 
 ## Main results
 
-* `TauCeti.neg_mul_mem_graded`: multiplication by an element of degree `-g` sends the degree `g + h`
+* `TauCeti.mul_mem_graded_of_mem_neg_of_mem_add`:
+  multiplication by an element of degree `-g` sends the degree `g + h`
   to the degree `h`.
 * `TauCeti.gradedMulMap_comp_gradedMulInv`: `gradedMulInv` is a section of the multiplication map,
   without a hypothesis on `𝒜 0`.
@@ -54,7 +55,7 @@ theorem coe_gradedMulMap_tmul {g h : G} (x : 𝒜 g) (y : 𝒜 h) :
   simp [gradedMulMap, Submodule.val_mulMap'_tmul]
 
 /-- Left multiplication by an element of degree `-g` sends the degree `g + h` to the degree `h`. -/
-theorem neg_mul_mem_graded {g h : G} (x : 𝒜 (-g)) {z : A} (hz : z ∈ 𝒜 (g + h)) :
+theorem mul_mem_graded_of_mem_neg_of_mem_add {g h : G} (x : 𝒜 (-g)) {z : A} (hz : z ∈ 𝒜 (g + h)) :
     (x : A) * z ∈ 𝒜 h := by
   simpa only [neg_add_cancel_left] using SetLike.mul_mem_graded x.property hz
 
@@ -65,13 +66,14 @@ degree `g` and `f j` of degree `-g`. -/
 noncomputable def gradedMulInv (h : G) : 𝒜 (g + h) →ₗ[R] 𝒜 g ⊗[R] 𝒜 h :=
   ∑ j, TensorProduct.mk R (𝒜 g) (𝒜 h) (e j) ∘ₗ
     (LinearMap.mulLeft R (f j : A)).restrict fun _ hz ↦ by
-      simpa only [LinearMap.mulLeft_apply] using neg_mul_mem_graded 𝒜 (f j) hz
+      simpa only [LinearMap.mulLeft_apply] using mul_mem_graded_of_mem_neg_of_mem_add 𝒜 (f j) hz
 
 /-- The value of `TauCeti.gradedMulInv`. -/
 @[simp]
 theorem gradedMulInv_apply {h : G} (z : 𝒜 (g + h)) :
     gradedMulInv 𝒜 e f h z =
-      ∑ j, e j ⊗ₜ[R] (⟨f j * z, neg_mul_mem_graded 𝒜 (f j) z.property⟩ : 𝒜 h) := by
+      ∑ j, e j ⊗ₜ[R]
+        (⟨f j * z, mul_mem_graded_of_mem_neg_of_mem_add 𝒜 (f j) z.property⟩ : 𝒜 h) := by
   simp only [gradedMulInv, LinearMap.sum_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
     LinearMap.restrict_apply, LinearMap.mulLeft_apply]
 
@@ -91,7 +93,7 @@ theorem gradedMulInv_comp_gradedMulMap (h₀ : 𝒜 0 ≤ 1) (hef : ∑ j, (e j 
   refine TensorProduct.ext' fun x y ↦ ?_
   -- The products `f j * x` have degree zero, so they are scalars `r j`.
   have hfx (j : κ) : (f j : A) * x ∈ 𝒜 0 :=
-    neg_mul_mem_graded 𝒜 (f j) ((add_zero g).symm ▸ x.property)
+    mul_mem_graded_of_mem_neg_of_mem_add 𝒜 (f j) ((add_zero g).symm ▸ x.property)
   choose r hr using fun j ↦ Submodule.mem_one.1 (h₀ (hfx j))
   have hx : ∑ j, r j • e j = x := Subtype.ext <| by
     -- The scalars `r j` are central, which moves `f j * x` to the right of `e j`.
