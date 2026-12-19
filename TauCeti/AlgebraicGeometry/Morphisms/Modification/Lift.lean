@@ -93,9 +93,13 @@ theorem hom_ext [IsIntegral X] {h₁ h₂ : X ⟶ Y'} [IsDominant (h₁ ≫ p)] 
     rw [← cancel_epi p.functionFieldMap, ← Scheme.Hom.functionFieldMap_comp,
       ← Scheme.Hom.functionFieldMap_comp]
     congr 1
-  refine ext_of_isDominant_of_isSeparated p e (X.fromSpecStalk (genericPoint X)) ?_
-  rw [← Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
-    ← Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, hff]
+  -- view `h₁` and `h₂` as morphisms over `Y`, where `Y' ↘ Y` is `p` by definition
+  let : Y'.Over Y := ⟨p⟩
+  let : X.Over Y := ⟨h₁ ≫ p⟩
+  have : IsSeparated (Y' ↘ Y) := inferInstanceAs (IsSeparated p)
+  have : h₁.IsOver Y := ⟨rfl⟩
+  have : h₂.IsOver Y := ⟨e.symm⟩
+  exact Scheme.Hom.ext_of_functionFieldMap_eq Y hff
 
 section Lift
 
