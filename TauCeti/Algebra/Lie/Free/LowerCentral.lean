@@ -20,6 +20,8 @@ This identifies lower central quotients with word-length truncations, so their
 elements can be studied through the homogeneous pieces of the free Lie algebra. In the language
 of degree tails, `TauCeti.FreeLieAlgebra.degreeTail_eq_lowerCentralSeries` states that the degree
 tail of word length at least `c + 1` is the `c`-th term of the lower central series.
+Thus two representatives give the same class exactly when their components agree through
+degree `c` (`TauCeti.FreeLieAlgebra.mk_eq_mk_iff_forall_decompose_eq`).
 
 On the free Lie algebra on two generators, evaluation at a pair `(x, y)` whose bracket `⁅x, y⁆`
 commutes with `x` and `y` kills the second term of the lower central series
@@ -126,6 +128,18 @@ theorem degreeTail_eq_lowerCentralSeries (c : ℕ) :
   refine iSup_congr fun n => iSup_congr_Prop ?_ fun _ => rfl
   simp only [Nat.coe_castAddMonoidHom]
   omega
+
+/-- Two elements have the same image in the free nilpotent quotient of class at most `c`
+exactly when their homogeneous components agree in every degree at most `c`. -/
+theorem mk_eq_mk_iff_forall_decompose_eq {c : ℕ} {z w : F} :
+    (LieSubmodule.Quotient.mk z : F ⧸ LieModule.lowerCentralSeries R F F c) =
+      LieSubmodule.Quotient.mk w ↔
+    ∀ n ≤ c, DirectSum.decompose (homogeneousSubmodule R S) z n =
+      DirectSum.decompose (homogeneousSubmodule R S) w n := by
+  refine (Submodule.Quotient.eq _).trans ?_
+  rw [← degreeTail_eq_lowerCentralSeries, DirectSum.mem_degreeTail_iff]
+  simp only [Nat.coe_castAddMonoidHom, Int.ofNat_lt, Nat.lt_succ_iff, DirectSum.decompose_sub,
+    DirectSum.sub_apply, Submodule.coe_sub, sub_eq_zero, Subtype.val_inj]
 
 section ClassTwo
 

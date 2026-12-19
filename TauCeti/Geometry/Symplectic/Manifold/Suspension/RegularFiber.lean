@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Leaf
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Flow
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
+public import TauCeti.Dynamics.Flow.Generator
+import TauCeti.Dynamics.Flow.Conjugacy
+import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
 /-!
 # Circle fibres of horizontal surfaces in a symplectic suspension
@@ -29,6 +34,17 @@ primitive closed orbit, with its least period. The orbit-torus factorization of
 regular-fibre atlas on the actual level set in `C`. Translation in the independent circle
 recovers the entire surface from any one fibre and lifts uniquely to a smooth free
 circle action on the source.
+
+The suspension flow restricts to each such fibre. Its **time flow**
+(`TauCeti.SmoothMappingTorus.horizontalFiberFlow`) is the unique flow `ψ` on the fibre for which
+`y (ψ τ z)` is the time-`τ` image of `y z` under the suspension flow. It is jointly smooth, and it
+is the flow of the **time field** of the fibre
+(`TauCeti.SmoothMappingTorus.horizontalFiberTimeVectorField`), which `y` carries to the suspension
+field `T` and which therefore vanishes nowhere. In a circle coordinate `e` of the fibre in which `y`
+reads as the primitive closed orbit, the time flow is translation: `e (ψ τ z) = e z + τ`. A point
+returns under the time flow exactly at the periods of its image under the suspension flow, so the
+least period of the time flow is positive and is the least period `d` of the periodic points of
+`φ` on the closed orbit.
 
 ## References
 
@@ -191,6 +207,14 @@ private theorem finrank_eq_two_of_horizontal (c : C) : finrank ℝ E' = 2 := by
 
 variable [I'.Boundaryless] [IsManifold I' ∞ C] [CompactSpace C] [ConnectedSpace C]
 
+include hu hH hinj in
+/-- The orbit of the mapping torus component of a compact connected immersed horizontal surface
+is closed. -/
+private theorem minimalPeriod_pos_of_snd_eq (hc : (u c).2 = mk φ t x) : 0 < minimalPeriod φ x :=
+  minimalPeriod_pos_of_mfderiv_mem_suspensionHorizontalSubspace
+    (finrank_eq_two_of_horizontal hH hinj c).ge (hu.mdifferentiable (by simp))
+    (mfderiv_mem_suspensionHorizontalSubspace_of_range_eq hH) hinj hc
+
 variable [I.Boundaryless] [FiniteDimensional ℝ E]
 
 include hu hH hinj hu₁
@@ -257,11 +281,7 @@ theorem existsUnique_diffeomorph_prod_regularFiber_of_range_mfderiv_eq_suspensio
       ∀ s z, u (Ψ (s, z)) = (s, (u z.val).2) := by
   obtain ⟨c⟩ := ‹ConnectedSpace C›.toNonempty
   obtain ⟨⟨t, x⟩, hc⟩ := uncurry_mk_surjective φ (u c).2
-  have hp := minimalPeriod_pos_of_mfderiv_mem_suspensionHorizontalSubspace
-    (finrank_eq_two_of_horizontal hH hinj c).ge
-    (hu.mdifferentiable (by simp))
-    (mfderiv_mem_suspensionHorizontalSubspace_of_range_eq hH)
-    hinj (x := x) (t := t) hc.symm
+  have hp := minimalPeriod_pos_of_snd_eq hu hH hinj hc.symm
   have : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hp⟩
   obtain ⟨Φ, hΦ, -⟩ :=
     existsUnique_diffeomorph_orbitTorus_comp_eq_of_range_mfderiv_eq_suspensionHorizontalSubspace
@@ -314,5 +334,210 @@ theorem existsUnique_addAction_of_range_mfderiv_eq_suspensionHorizontalSubspace 
   · exact AddAction.ext (funext₂ fun s c ↦ hu₁ ((hρ'.2.2 s c).trans (hA s c).symm))
 
 end Embedded
+
+/-! ### The time flow on a regular fibre -/
+
+section FiberFlow
+
+variable (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u)
+  (hH : ∀ c, (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c).range =
+    suspensionHorizontalSubspace φ (u c))
+  (hinj : ∀ c, Injective (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c))
+  (hu₁ : Injective u) {a : UnitAddCircle} {t : ℝ} {x : M} {d : ℕ}
+
+omit [T2Space M] [LocallyCompactSpace M] [TopologicalSpace C] [IsManifold I ∞ M] in
+/-- The mapping torus component is injective on each fibre of the independent circle
+coordinate of an injective map. -/
+private theorem injective_snd_regularFiber (hu₁ : Injective u) (a : UnitAddCircle) :
+    Injective fun z : {z : C // (u z).1 = a} ↦ (u z.val).2 :=
+  fun z z' h ↦ Subtype.ext (hu₁ (Prod.ext (z.property.trans z'.property.symm) h))
+
+variable [I'.Boundaryless] [IsManifold I' ∞ C] [CompactSpace C] [ConnectedSpace C]
+  [I.Boundaryless] [FiniteDimensional ℝ E]
+
+include hu hH hinj hu₁
+
+/-- Each fibre has a circle coordinate `e` in which the mapping torus component is the primitive
+closed orbit through a point `x` of positive least period. -/
+private theorem exists_diffeomorph_regularFiber_closedOrbit [FiniteDimensional ℝ E']
+    (a : UnitAddCircle) :
+    letI := horizontalFiberChartedSpace hH hu a
+    ∃ (x : M) (hx : 0 < minimalPeriod φ x),
+      letI : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hx⟩
+      ∃ e : {z : C // (u z).1 = a} ≃ₘ⟮𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ), 𝓘(ℝ)⟯
+          AddCircle (minimalPeriod φ x : ℝ),
+        ∀ z, closedOrbit φ (isPeriodicPt_minimalPeriod φ x) (e z) = (u z.val).2 := by
+  obtain ⟨c⟩ := ‹ConnectedSpace C›.toNonempty
+  obtain ⟨⟨t, x⟩, hc⟩ := uncurry_mk_surjective φ (u c).2
+  have hx := minimalPeriod_pos_of_snd_eq hu hH hinj hc.symm
+  have : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hx⟩
+  obtain ⟨e, he, -⟩ := existsUnique_diffeomorph_regularFiber_closedOrbit hu hH hinj hu₁
+    (isPeriodicPt_minimalPeriod φ x) (t := t) hc.symm rfl a
+  exact ⟨x, hx, e, he⟩
+
+private theorem existsUnique_flow_snd_regularFiber (a : UnitAddCircle) :
+    ∃! ψ : Flow ℝ {z : C // (u z).1 = a}, ∀ τ z, (u (ψ τ z).val).2 = flow φ τ (u z.val).2 := by
+  have : FiniteDimensional ℝ E' := .of_finrank_eq_succ
+    (finrank_eq_two_of_horizontal hH hinj (Classical.arbitrary C))
+  let := horizontalFiberChartedSpace hH hu a
+  obtain ⟨x, hx, e, he⟩ := exists_diffeomorph_regularFiber_closedOrbit hu hH hinj hu₁ a
+  have : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hx⟩
+  -- Translation of the circle coordinate `e` is the suspension flow on the closed orbit.
+  let ψ := e.toHomeomorph.symm.conjFlow (AddCircle.translationFlow _)
+  have hψ (τ : ℝ) (z : {z : C // (u z).1 = a}) : (u (ψ τ z).val).2 = flow φ τ (u z.val).2 := by
+    rw [← he, ← he z, flow_closedOrbit]
+    simp [ψ]
+  exact ⟨ψ, hψ, fun ψ' hψ' ↦ Flow.ext fun τ z ↦
+    injective_snd_regularFiber hu₁ a ((hψ' τ z).trans (hψ τ z).symm)⟩
+
+/-- **The time flow on a regular fibre.** Let `u = (s, y)` be a compact connected embedded
+surface in `(ℝ / ℤ) × Y_φ` with horizontal tangent planes. The suspension flow preserves the image
+of `y` on the fibre `s⁻¹(a)`, and this is the flow `ψ` on that fibre with `y (ψ τ z)` the time-`τ`
+image of `y z` (`TauCeti.SmoothMappingTorus.snd_horizontalFiberFlow_apply`); it is the only such
+flow (`TauCeti.SmoothMappingTorus.eq_horizontalFiberFlow`). -/
+def horizontalFiberFlow (a : UnitAddCircle) : Flow ℝ {z : C // (u z).1 = a} :=
+  (existsUnique_flow_snd_regularFiber hu hH hinj hu₁ a).exists.choose
+
+/-- The mapping torus component intertwines the time flow on a regular fibre with the suspension
+flow. -/
+@[simp]
+theorem snd_horizontalFiberFlow_apply (τ : ℝ) (z : {z : C // (u z).1 = a}) :
+    (u (horizontalFiberFlow hu hH hinj hu₁ a τ z).val).2 = flow φ τ (u z.val).2 :=
+  (existsUnique_flow_snd_regularFiber hu hH hinj hu₁ a).exists.choose_spec τ z
+
+/-- The time flow on a regular fibre is the only flow on the fibre that the mapping torus
+component intertwines with the suspension flow. -/
+theorem eq_horizontalFiberFlow {ψ : Flow ℝ {z : C // (u z).1 = a}}
+    (hψ : ∀ τ z, (u (ψ τ z).val).2 = flow φ τ (u z.val).2) :
+    ψ = horizontalFiberFlow hu hH hinj hu₁ a :=
+  (existsUnique_flow_snd_regularFiber hu hH hinj hu₁ a).unique hψ
+    (snd_horizontalFiberFlow_apply hu hH hinj hu₁)
+
+/-- **The time flow is translation in the circle coordinates of the fibre.** If `e` identifies the
+fibre with the circle `ℝ / dℤ` so that the primitive closed orbit `γ` of least period `d` reads
+`γ (e z) = (u z).2`, as the diffeomorphism of
+`TauCeti.SmoothMappingTorus.existsUnique_diffeomorph_regularFiber_closedOrbit` does, then
+`e (ψ τ z) = e z + τ`. -/
+theorem apply_horizontalFiberFlow_eq_add (hx : IsPeriodicPt φ d x) (hd : minimalPeriod φ x = d)
+    {e : {z : C // (u z).1 = a} → AddCircle (d : ℝ)}
+    (he : ∀ z, closedOrbit φ hx (e z) = (u z.val).2) (τ : ℝ) (z : {z : C // (u z).1 = a}) :
+    e (horizontalFiberFlow hu hH hinj hu₁ a τ z) = e z + τ :=
+  (injective_closedOrbit_iff hx).2 hd (by
+    rw [he, snd_horizontalFiberFlow_apply, ← he z, flow_closedOrbit])
+
+/-- A point of a regular fibre returns under the time flow exactly at the periods of its image
+under the suspension flow. These are the integer multiples of the least period of `x` when
+`(u z).2 = [t, x]` (`TauCeti.SmoothMappingTorus.periods_flow_mk`). -/
+@[simp]
+theorem periods_horizontalFiberFlow (z : {z : C // (u z).1 = a}) :
+    (horizontalFiberFlow hu hH hinj hu₁ a).periods z = (flow φ).periods (u z.val).2 :=
+  Flow.periods_eq_of_injective_semiconj _ (injective_snd_regularFiber hu₁ a)
+    (snd_horizontalFiberFlow_apply hu hH hinj hu₁) z
+
+/-- The least period of a point of a regular fibre under the time flow is that of its image under
+the suspension flow, the least period of `x` when `(u z).2 = [t, x]`
+(`TauCeti.SmoothMappingTorus.minimalPeriod_flow_mk`). -/
+@[simp]
+theorem minimalPeriod_horizontalFiberFlow (z : {z : C // (u z).1 = a}) :
+    (horizontalFiberFlow hu hH hinj hu₁ a).minimalPeriod z =
+      (flow φ).minimalPeriod (u z.val).2 :=
+  Flow.minimalPeriod_eq_of_injective_semiconj _ (injective_snd_regularFiber hu₁ a)
+    (snd_horizontalFiberFlow_apply hu hH hinj hu₁) z
+
+/-- **The time flow on a regular fibre has a positive least period**, a positive integer by
+`TauCeti.SmoothMappingTorus.minimalPeriod_horizontalFiberFlow` and
+`TauCeti.SmoothMappingTorus.minimalPeriod_flow_mk`. -/
+theorem minimalPeriod_horizontalFiberFlow_pos (z : {z : C // (u z).1 = a}) :
+    0 < (horizontalFiberFlow hu hH hinj hu₁ a).minimalPeriod z := by
+  obtain ⟨⟨t, x⟩, hz⟩ := uncurry_mk_surjective φ (u z.val).2
+  rw [minimalPeriod_horizontalFiberFlow, ← hz, uncurry_apply_pair, minimalPeriod_flow_mk]
+  exact Nat.cast_pos.2 (minimalPeriod_pos_of_snd_eq hu hH hinj hz.symm)
+
+variable [FiniteDimensional ℝ E']
+
+/-- The time flow on a regular fibre is jointly smooth in time and point, for the regular-fibre
+atlas of the fibre. -/
+theorem contMDiff_horizontalFiberFlow (a : UnitAddCircle) :
+    letI := horizontalFiberChartedSpace hH hu a
+    ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ))
+      𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) ∞
+      (uncurry (horizontalFiberFlow hu hH hinj hu₁ a)) := by
+  let := horizontalFiberChartedSpace hH hu a
+  obtain ⟨x, hx, e, he⟩ := exists_diffeomorph_regularFiber_closedOrbit hu hH hinj hu₁ a
+  have : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hx⟩
+  refine Flow.contMDiff_uncurry_of_semiconj e.symm (fun τ ↦ ?_)
+    (AddCircle.contMDiff_translationFlow _)
+  refine Function.Semiconj.inverse_left (f := e) (fun z ↦ ?_) e.symm_apply_apply
+    e.apply_symm_apply
+  rw [AddCircle.translationFlow_apply]
+  exact apply_horizontalFiberFlow_eq_add hu hH hinj hu₁ _ rfl he τ z
+
+/-- **The time field on a regular fibre**: the generator of the time flow on the fibre, its
+velocity at time zero, for the regular-fibre atlas. The mapping torus component carries it to the
+suspension field `T` (`TauCeti.SmoothMappingTorus.mfderiv_snd_horizontalFiberTimeVectorField`), and
+the time flow is its flow (`TauCeti.SmoothMappingTorus.isMIntegralCurve_horizontalFiberFlow`). -/
+def horizontalFiberTimeVectorField (a : UnitAddCircle) :
+    letI := horizontalFiberChartedSpace hH hu a
+    (z : {z : C // (u z).1 = a}) → TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) z :=
+  letI := horizontalFiberChartedSpace hH hu a
+  (horizontalFiberFlow hu hH hinj hu₁ a).generator 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ)
+
+/-- The time field on a regular fibre is the generator of the time flow on the fibre. -/
+theorem horizontalFiberTimeVectorField_eq_generator (a : UnitAddCircle) :
+    letI := horizontalFiberChartedSpace hH hu a
+    horizontalFiberTimeVectorField hu hH hinj hu₁ a =
+      (horizontalFiberFlow hu hH hinj hu₁ a).generator
+        𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) :=
+  (rfl)
+
+/-- The time field on a regular fibre is a smooth tangent section, for the regular-fibre atlas. -/
+theorem contMDiff_horizontalFiberTimeVectorField (a : UnitAddCircle) :
+    letI := horizontalFiberChartedSpace hH hu a
+    haveI := isManifold_regularFiber (by simp) hu.fst BoundarylessManifold.isInteriorPoint
+      (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ).tangent ∞
+      (fun z ↦ (⟨z, horizontalFiberTimeVectorField hu hH hinj hu₁ a z⟩ :
+        TangentBundle 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) {z : C // (u z).1 = a})) :=
+  letI := horizontalFiberChartedSpace hH hu a
+  haveI := isManifold_regularFiber (by simp) hu.fst BoundarylessManifold.isInteriorPoint
+    (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+  Flow.contMDiff_generator (contMDiff_horizontalFiberFlow hu hH hinj hu₁ a) (by simp)
+
+/-- The mapping torus component carries the time field on a regular fibre to the suspension field
+`T`. -/
+@[simp]
+theorem mfderiv_snd_horizontalFiberTimeVectorField (z : {z : C // (u z).1 = a}) :
+    letI := horizontalFiberChartedSpace hH hu a
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) (𝓘(ℝ).prod I) (fun z ↦ (u z.val).2) z
+        (horizontalFiberTimeVectorField hu hH hinj hu₁ a z) =
+      timeVectorField φ (u z.val).2 := by
+  let := horizontalFiberChartedSpace hH hu a
+  have hi := isSmoothEmbedding_coe_regularFiber (by simp) hu.fst
+    BoundarylessManifold.isInteriorPoint
+    (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+  rw [horizontalFiberTimeVectorField,
+    Flow.mfderiv_generator_of_semiconj (f := fun z : {z : C // (u z).1 = a} ↦ (u z.val).2)
+    ((contMDiff_horizontalFiberFlow hu hH hinj hu₁ a).mdifferentiable (by simp))
+    ((hu.snd.comp hi.contMDiff).mdifferentiableAt (by simp))
+    (snd_horizontalFiberFlow_apply hu hH hinj hu₁), Flow.generator_def, timeVectorField_def]
+
+/-- The time field on a regular fibre vanishes nowhere. -/
+theorem horizontalFiberTimeVectorField_ne_zero (z : {z : C // (u z).1 = a}) :
+    horizontalFiberTimeVectorField hu hH hinj hu₁ a z ≠ 0 := fun h ↦
+  timeVectorField_ne_zero φ (u z.val).2 (by
+    rw [← mfderiv_snd_horizontalFiberTimeVectorField hu hH hinj hu₁ z, h, map_zero])
+
+/-- **The time flow on a regular fibre is the flow of the time field**: its orbits are integral
+curves of `TauCeti.SmoothMappingTorus.horizontalFiberTimeVectorField`, defined for all time. -/
+theorem isMIntegralCurve_horizontalFiberFlow (z : {z : C // (u z).1 = a}) :
+    letI := horizontalFiberChartedSpace hH hu a
+    IsMIntegralCurve (fun τ ↦ horizontalFiberFlow hu hH hinj hu₁ a τ z)
+      (horizontalFiberTimeVectorField hu hH hinj hu₁ a) :=
+  letI := horizontalFiberChartedSpace hH hu a
+  Flow.isMIntegralCurve_orbit ((contMDiff_horizontalFiberFlow hu hH hinj hu₁ a).mdifferentiable
+    (by simp)) z
+
+end FiberFlow
 
 end TauCeti.SmoothMappingTorus
