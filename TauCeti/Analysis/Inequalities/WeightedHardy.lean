@@ -268,7 +268,7 @@ theorem muckenhouptConst_le {u v : ℝ → ℝ≥0∞} (hu : AEMeasurable u) (hv
 operator `T f`, for every `u` and `f`. -/
 theorem aemeasurable_weightedHardyOp {μ : Measure ℝ} {u v f : ℝ → ℝ≥0∞} (hv : AEMeasurable v μ) :
     AEMeasurable (weightedHardyOp u v f) μ :=
-  hv.mul (measurable_setLIntegral_Iic volume fun t ↦ u t * f t).aemeasurable
+  hv.mul (volume.measurable_setLIntegral_Iic fun t ↦ u t * f t).aemeasurable
 
 /-- For almost every `t`, `u t ‖1_{(t, ∞)} v‖_q` is at most the Muckenhoupt constant with the
 exponent `∞` on `u`. -/
@@ -326,7 +326,7 @@ private theorem eLpNorm_weightedHardyOp_le_of_forall_aemeasurable {u v f : ℝ �
     exact le_top
   set S : Set ℝ := {x | ∫⁻ t in Iic x, u t * f t ≠ 0}
   have hS : MeasurableSet S :=
-    measurable_setLIntegral_Iic volume (fun t ↦ u t * f t) (measurableSet_singleton 0).compl
+    volume.measurable_setLIntegral_Iic (fun t ↦ u t * f t) (measurableSet_singleton 0).compl
   have hT : weightedHardyOp u v f = weightedHardyOp u (S.indicator v) f := by
     funext x
     by_cases hx : x ∈ S
@@ -487,7 +487,7 @@ private theorem setLIntegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞
     exact setLIntegral_mul_le_eLpNorm_indicator_mul u f measurableSet_Ioc Ioc_subset_Iic_self
   have hV := (hv.indicator (measurableSet_Ioi (a := x₁))).aestronglyMeasurable
   have hEm : MeasurableSet (E (k + 1)) :=
-    measurable_setLIntegral_Iic volume (fun t ↦ u t * f t) measurableSet_Ioc
+    volume.measurable_setLIntegral_Iic (fun t ↦ u t * f t) measurableSet_Ioc
   calc ∫⁻ x in E (k + 1), weightedHardyOp u v f x ^ q.toReal
       ≤ ∫⁻ x in E (k + 1), (4 * 2 ^ k * (Ioi x₁).indicator v x) ^ q.toReal := by
         refine setLIntegral_mono' hEm fun x hx ↦ ?_
@@ -531,7 +531,7 @@ private theorem lintegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞} (
   have hstep := setLIntegral_weightedHardyOp_rpow_le (u := u) (f := f) (p := p) (p' := p') hv hq0 hq
   have hsum := tsum_eLpNorm_indicator_rpow_le hp0 (ne_top_of_le_ne_top hq hpq)
     (ENNReal.toReal_mono hq hpq)
-    (fun k : ℤ ↦ measurable_setLIntegral_Iic volume (fun t ↦ u t * f t)
+    (fun k : ℤ ↦ volume.measurable_setLIntegral_Iic (fun t ↦ u t * f t)
       (measurableSet_Ioc (a := (2 : ℝ≥0∞) ^ k) (b := 2 ^ (k + 1))))
     (pairwise_disjoint_preimage_Ioc_two_zpow _) f (μ := volume)
   refine hcut.trans ((tsum_le_tsum hstep).trans ?_)

@@ -36,8 +36,8 @@ value of it, and there is a last point where it does
 (`TauCeti.exists_setLIntegral_Iic_eq_and_forall_le_iff`).
 
 The cumulative lower integral of any integrand is measurable, being monotone
-(`TauCeti.measurable_setLIntegral_Iic`). On `ℝ`, for an atomless measure, a value exceeded by
-`∫_{(-∞, x]} g` is already exceeded at some rational point `s < x`
+(`MeasureTheory.Measure.measurable_setLIntegral_Iic`). On `ℝ`, for an atomless measure,
+a value exceeded by `∫_{(-∞, x]} g` is already exceeded at some rational point `s < x`
 (`TauCeti.exists_rat_lt_lt_setLIntegral_Iic`).
 -/
 
@@ -191,7 +191,8 @@ theorem exists_setLIntegral_Iic_eq_and_forall_le_iff {ι : Type*}
 
 /-- The cumulative lower integral `x ↦ ∫_{(-∞, x]} g` is measurable, for every `g`, since it is
 monotone. -/
-theorem measurable_setLIntegral_Iic {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+theorem _root_.MeasureTheory.Measure.measurable_setLIntegral_Iic
+    {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
     [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] (μ : Measure ι)
     (g : ι → ℝ≥0∞) : Measurable fun x ↦ ∫⁻ t in Iic x, g t ∂μ :=
   (monotone_setLIntegral_Iic g).measurable
