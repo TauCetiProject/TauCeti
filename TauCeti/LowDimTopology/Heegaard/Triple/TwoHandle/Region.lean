@@ -48,7 +48,7 @@ pairwise disjoint (`TauCeti.pairwise_disjoint_twoHandleTorusRegion`) and cover t
 (`TauCeti.connectedComponentIn_eq_twoHandleTorusRegion`), and `r ↦ R_r` is a bijection from
 `Fin (p + 2)` onto the components (`TauCeti.twoHandleTorusRegionEquiv`). Each region is the
 homeomorphic image of a bounded convex open set of `ℝ²`, so it is an open disc
-(`TauCeti.nonempty_twoHandleTorusRegion_homeomorph_ball`). This is the topology behind the Euler
+(`TauCeti.nonempty_homeomorph_twoHandleTorusRegion_ball`). This is the topology behind the Euler
 measure assigned to every region of `twoHandleTriple p`, all of whose regions are discs.
 
 **Incidences.** The labels of `twoHandleTriple p` are those of the torus. Along `α`, oriented by
@@ -77,7 +77,7 @@ arcs of `γ`.
   regions partition the complement of `α ∪ β ∪ γ`.
 * `TauCeti.connectedComponentIn_eq_twoHandleTorusRegion`: the regions are the connected components
   of the complement of `α ∪ β ∪ γ`.
-* `TauCeti.nonempty_twoHandleTorusRegion_homeomorph_ball`: every region is an open disc.
+* `TauCeti.nonempty_homeomorph_twoHandleTorusRegion_ball`: every region is an open disc.
 * `TauCeti.HeegaardTripleRegionSystem.eventually_mem_twoHandleTorusRegion_alphaLeft_inl` and its
   eleven companions: the regions of `twoHandleTriple p` to either side of its arcs are those of the
   torus.
@@ -412,7 +412,7 @@ homeomorphic to the open unit ball of `ℝ²` for the sup norm: its piece of the
 bounded convex open set, hence homeomorphic to that ball
 (`exists_homeomorph_image_interior_closure_frontier_eq_unitBall`), and the quotient map to the
 torus is injective on it. -/
-theorem nonempty_twoHandleTorusRegion_homeomorph_ball [NeZero p] (r : Fin (p + 2)) :
+theorem nonempty_homeomorph_twoHandleTorusRegion_ball [NeZero p] (r : Fin (p + 2)) :
     Nonempty (twoHandleTorusRegion p r ≃ₜ Metric.ball (0 : Fin 2 → ℝ) 1) := by
   have hopen := isOpen_twoHandleCell (p := p) r
   obtain ⟨-, v, hv, -⟩ := twoHandleTorusRegion_nonempty r
