@@ -214,10 +214,9 @@ theorem regularizedHGFun_one_half_div_Gamma (a z : ℂ) :
     parabolicCylinderOdd_neg_right]
   rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero), parabolicCylinderEven_def,
     Gamma_one_half_eq_sqrt, add_comm (3 / 4) (a / 2)]
-  set M := regularizedHGFun {a / 2 + 1 / 4} {1 / 2} (z ^ 2 / 2) / Gamma (a / 2 + 3 / 4) with hM
+  set M := regularizedHGFun {a / 2 + 1 / 4} {1 / 2} (z ^ 2 / 2) / Gamma (a / 2 + 3 / 4)
   have hE := exp_sq_div_four_mul_exp_neg_sq_div_four z
   have hπ := mul_self_ofReal_sqrt Real.pi_pos.le
-  simp only [hM]
   -- The right side is `2 (2^{a/2−¾} 2^{−(a/2+¼)}) (e^{z²/4} e^{−z²/4}) (√π √π) M`: `e`, `hE` and
   -- `hπ` turn the three factors into `½`, `1` and `π`.
   linear_combination -(2 * M * (exp (z ^ 2 / 4) * exp (-z ^ 2 / 4)) * (√π * √π)) * e -
@@ -237,10 +236,9 @@ theorem mul_regularizedHGFun_three_halves_div_Gamma (a z : ℂ) :
     parabolicCylinderOdd_neg_right]
   rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero), parabolicCylinderOdd_def,
     Gamma_three_halves, add_comm (1 / 4) (a / 2)]
-  set M := z * regularizedHGFun {a / 2 + 3 / 4} {3 / 2} (z ^ 2 / 2) / Gamma (a / 2 + 1 / 4) with hM
+  set M := z * regularizedHGFun {a / 2 + 3 / 4} {3 / 2} (z ^ 2 / 2) / Gamma (a / 2 + 1 / 4)
   have hE := exp_sq_div_four_mul_exp_neg_sq_div_four z
   have hπ := mul_self_ofReal_sqrt Real.pi_pos.le
-  simp only [hM]
   -- The right side is `(2^{a/2−¼} 2^{−(a/2−¼)}) (e^{z²/4} e^{−z²/4}) (√π √π) M`: `e`, `hE` and `hπ`
   -- turn the three factors into `1`, `1` and `π`.
   linear_combination -(M * (exp (z ^ 2 / 4) * exp (-z ^ 2 / 4)) * (√π * √π)) * e -
