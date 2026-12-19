@@ -32,7 +32,7 @@ on `[0, 2π]`. These are absolutely summable and do not vanish for `|k| < n'`. F
 `(|u| / (1 - |u|))^{2m} / r²` (`Real.sinc_pi_mul_add_intCast_pow_le`), so the sum of these ratios
 over `r ≠ 0` is at most `(π² / 3) (|u| / (1 - |u|))^{2m} ≤ 4 (|k| / (n' - |k|))^{2m}`. With the
 aliasing error of a general window (`TauCeti.norm_sub_nfftApprox_le`) this gives the error bound of
-the window method with the B-spline window: for `2n ≤ n'`, a trigonometric polynomial `f` on the
+the window method with the B-spline window: for `n < n'`, a trigonometric polynomial `f` on the
 band `-n ≤ k < n` and every real `x`,
 
 `|f(x) - s(x)| ≤ 4 (n / (n' - n))^{2m} ∑ₖ |f̂ₖ|`,
@@ -256,13 +256,13 @@ theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hm
     _ ≤ A * 4 := mul_le_mul_of_nonneg_left hpi ((even_two_mul m).pow_nonneg _)
     _ = 4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) := by rw [mul_comm, hA]
 
-/-- **Error of the window method with the B-spline window.** For `2n ≤ n'` and `m ≥ 1`, the
+/-- **Error of the window method with the B-spline window.** For `n < n'` and `m ≥ 1`, the
 approximation `s` of the window method with the periodized B-spline window
 `φ(x) = M_{2m}(n' x / (2π))` differs from the trigonometric polynomial
 `f(x) = ∑ₖ aₖ e^{ikx}`, `aₖ = fh k`, on the band `-n ≤ k < n` by at most
 `4 (n / (n' - n))^{2m} ∑ₖ ‖aₖ‖`, at every real `x`. In terms of the oversampling factor
 `σ = n' / (2n)` the bound is `4 / (2σ - 1)^{2m} ∑ₖ ‖aₖ‖`. -/
-theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : 2 * n ≤ n') (hm : 1 ≤ m)
+theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 1 ≤ m)
     (fh : ℤ → ℂ) (x : ℝ) :
     ‖bandTrigPoly n fh x -
         nfftApprox n n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) fh x‖ ≤
@@ -270,10 +270,7 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : 2 * n ≤ n') 
   rcases Nat.eq_zero_or_pos n with rfl | hn0
   · simp [bandTrigPoly_def]
   have hn' : n' ≠ 0 := by omega
-  have hnn : (0 : ℝ) < n' - n := by
-    have : (2 * n : ℝ) ≤ n' := by exact_mod_cast hn
-    have : (0 : ℝ) < n := by exact_mod_cast hn0
-    linarith
+  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
   -- every frequency of the band satisfies `|k| ≤ n`, hence `|k| < n'`
   have hband {k : ℤ} (hk : k ∈ band n) : |k| ≤ n := by
     rw [mem_band] at hk

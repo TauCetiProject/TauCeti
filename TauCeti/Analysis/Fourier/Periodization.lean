@@ -175,8 +175,9 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 /-- **Unfolding over the period intervals.** For `T > 0` and an integrable `g`, the integrals over
 `[0, T]` of the translates `x ↦ g (x + r * T)` sum to the integral of `g` over `ℝ`. This is the
 period-`T` version of Mathlib's `MeasureTheory.Integrable.hasSum_intervalIntegral_comp_add_int`. -/
-theorem hasSum_intervalIntegral_comp_add_mul {g : ℝ → F} (hg : Integrable g) {T : ℝ}
-    (hT : 0 < T) : HasSum (fun r : ℤ ↦ ∫ x in 0..T, g (x + r * T)) (∫ x, g x) := by
+theorem _root_.MeasureTheory.Integrable.hasSum_intervalIntegral_comp_add_mul {g : ℝ → F}
+    (hg : Integrable g) {T : ℝ} (hT : 0 < T) :
+    HasSum (fun r : ℤ ↦ ∫ x in 0..T, g (x + r * T)) (∫ x, g x) := by
   -- apply the period-`1` version to the rescaled function `x ↦ T • g (T * x)`
   have h := ((hg.comp_mul_left' hT.ne').smul T).hasSum_intervalIntegral_comp_add_int
   simp only [Pi.smul_apply, integral_smul, Measure.integral_comp_mul_left,
@@ -192,10 +193,10 @@ theorem intervalIntegral_periodize {g : ℝ → F} (hg : Integrable g) {T : ℝ}
     ∫ x in 0..T, periodize T g x = ∫ x, g x := by
   simp only [periodize_def]
   rw [intervalIntegral.integral_of_le hT.le, ← integral_tsum_of_summable_integral_norm,
-    ← (hasSum_intervalIntegral_comp_add_mul hg hT).tsum_eq]
+    ← (hg.hasSum_intervalIntegral_comp_add_mul hT).tsum_eq]
   · exact tsum_congr fun r ↦ (intervalIntegral.integral_of_le hT.le).symm
   · exact fun r ↦ (hg.comp_add_right (r * T)).integrableOn
-  · exact (hasSum_intervalIntegral_comp_add_mul hg.norm hT).summable.congr fun r ↦
+  · exact (hg.norm.hasSum_intervalIntegral_comp_add_mul hT).summable.congr fun r ↦
       intervalIntegral.integral_of_le hT.le
 
 end Integral
