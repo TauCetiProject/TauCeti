@@ -96,16 +96,9 @@ theorem tensorComponent_evalAlgEquiv_ofFiniteAlgebraModule_coact (x : A) (m : M)
 theorem ofFiniteAlgebraModule_coact_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι R A)
     (m : M) :
     (ofFiniteAlgebraModule (R := R) (A := A) (M := M)).coact m =
-      ∑ i, (b i • m) ⊗ₜ[R] toConv (b.coord i) := by
-  apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
-  intro φ
-  obtain ⟨x, rfl⟩ : ∃ x, (ConvolutionDual.evalAlgEquiv R A x).ofConv = φ :=
-    ⟨(ConvolutionDual.evalAlgEquiv R A).symm (toConv φ), by simp⟩
-  have hx : ∀ i, (ConvolutionDual.evalAlgEquiv R A x).ofConv (toConv (b.coord i)) = b.coord i x :=
-    fun i ↦ ConvolutionDual.evalAlgEquiv_apply_apply R A x _
-  rw [tensorComponent_evalAlgEquiv_ofFiniteAlgebraModule_coact, map_sum]
-  simp only [LinearMap.tensorComponent_tmul, hx, Module.Basis.coord_apply, ← smul_assoc,
-    ← Finset.sum_smul, b.sum_repr]
+      ∑ i, (b i • m) ⊗ₜ[R] toConv (b.coord i) :=
+  coact_ofAlgebraAction_eq_sum b (fun i ↦ toConv (b.coord i))
+    (fun a ↦ by simp [Module.Basis.coord_apply]) _ m
 
 end OfModule
 
@@ -155,20 +148,11 @@ theorem ofFiniteAlgebraModule_finiteAlgebraModule :
   rw [tensorComponent_ofFiniteAlgebraModule_coact, finiteAlgebraModule_smul,
     AlgEquiv.apply_symm_apply, ofConv_toConv]
 
-/-- A comodule morphism commutes with contracting the coaction against evaluation at `x`. -/
-private theorem Hom.map_tensorComponent_evalAlgEquiv (f : Hom R (ConvolutionDual R A) M N) (x : A)
-    (m : M) :
-    f (LinearMap.tensorComponent (ConvolutionDual.evalAlgEquiv R A x).ofConv
-        (coact (R := R) (C := ConvolutionDual R A) m)) =
-      LinearMap.tensorComponent (ConvolutionDual.evalAlgEquiv R A x).ofConv
-        (coact (R := R) (C := ConvolutionDual R A) (f m)) := by
-  rw [← convolutionAction_apply, ← convolutionAction_apply, Hom.map_convolutionAction]
-
 /-- A comodule morphism is `A`-linear for the attached module structures. -/
 theorem Hom.map_finiteAlgebraModule_smul (f : Hom R (ConvolutionDual R A) M N) (x : A) (m : M) :
     f (letI := finiteAlgebraModule R A M; x • m) =
-      (letI := finiteAlgebraModule R A N; x • f m) := by
-  rw [finiteAlgebraModule_smul, finiteAlgebraModule_smul, Hom.map_tensorComponent_evalAlgEquiv]
+      (letI := finiteAlgebraModule R A N; x • f m) :=
+  Hom.map_algebraAction f x m
 
 end ToModule
 
@@ -225,7 +209,7 @@ def Hom.toFiniteAlgebraLinearMap (f : Hom R (ConvolutionDual R A) M N) : M →�
     rw [RingHom.id_apply,
       ← tensorComponent_evalAlgEquiv_ofFiniteAlgebraModule_coact (R := R) x m,
       ← tensorComponent_evalAlgEquiv_ofFiniteAlgebraModule_coact (R := R) x (f m),
-      Hom.map_tensorComponent_evalAlgEquiv]
+      ← algebraAction_apply, ← algebraAction_apply, Hom.map_algebraAction]
 
 /-- The `A`-linear map attached to a comodule morphism has the same values. -/
 @[simp]
