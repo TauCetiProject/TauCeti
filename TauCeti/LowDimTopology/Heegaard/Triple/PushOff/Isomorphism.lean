@@ -31,11 +31,11 @@ Maslov gradings.
   (`TauCeti.HeegaardRegionSystem.hatTriangleCoefficient_pushOffTriple_pushOffTheta_zero`).
 * **Triangle domains with two common corners.** Two triangle domains of the push-off triple with
   corners `x`, `y`, `w` and `x`, `y`, `w'` differ by a domain of `(α, γ)` from `w'` to `w` plus a
-  sum of thin annuli between the `β`- and the `γ`-curves
+  periodic domain of `(β, γ)`
   (`exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple`):
-  the `β`-boundary of their difference is a sum of whole `β`-curves, and the thin annulus along
-  `βⱼ` has boundary `βⱼ - γⱼ`
-  (`pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon`).
+  the `β`-boundary of their difference is a sum of whole `β`-curves, which a sum of thin annuli
+  between the `β`- and the `γ`-curves removes, since the thin annulus along `βⱼ` has boundary
+  `βⱼ - γⱼ` (`pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon`).
 * **Gradings.** Comparing with the small triangle, of Maslov index zero, this shows that for
   Maslov gradings `gr` of `(β, γ)` and of `(α, γ)` every triangle domain `E` with corners `x`, `Θ`,
   `w` has `μ(E) - 2 n_z(E) = gr(x') - gr(w)`
@@ -56,9 +56,9 @@ In the namespace `TauCeti.HeegaardRegionSystem`:
 * `bijective_hatTriangleMap_pushOffTriple_pushOffTheta_zero`: the hat triangle map of the push-off
   triple at `Θ` is an isomorphism.
 * `exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple`: two triangle domains with
-  the same corners `x` and `y` differ by a domain of `(α, γ)` up to thin annuli.
-* `maslovIndex_sub_two_mul_eq_of_isTriangleDomain_pushOffTriple`: the Maslov index and basepoint
-  multiplicity of a triangle domain at `Θ` are fixed by the gradings of its corners.
+  the same corners `x` and `y` differ by a domain of `(α, γ)` up to a periodic domain of `(β, γ)`.
+* `maslovIndex_sub_two_mul_eq_of_isTriangleDomain_pushOffTriple`: the quantity `μ(E) - 2 n_z(E)`
+  of a triangle domain `E` at `Θ` is fixed by the gradings of its corners.
 * `eq_of_hatTriangleCoefficient_pushOffTriple_pushOffTheta_zero_ne_zero`: the hat triangle map at
   `Θ` sends `x` to terms of the grading of `x'`.
 
@@ -83,16 +83,6 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} {p : Fin n → Point}
   {hp : ∀ j, H.beta (p j) = j}
-
-/-- The copy `x'` of a generator `x` of `(α, β)`, as a generator of `(α, γ)`, has the copies of the
-points of `x`. -/
-private theorem point_pushOffAlphaGammaGeneratorEquiv_symm_pushOffAlphaBetaGeneratorEquiv
-    (x : (H.pushOffTriple p hp).alphaBeta.Generator) :
-    (H.pushOffTriple p hp).alphaGamma.point
-        (pushOffAlphaGammaGeneratorEquiv.symm (pushOffAlphaBetaGeneratorEquiv x)) =
-      (H.pushOffTriple p hp).alphaBeta.point x :=
-  funext fun i => (point_pushOffAlphaGammaGeneratorEquiv_symm _ i).trans
-    (point_pushOffAlphaBetaGeneratorEquiv x i)
 
 /-! ### The isomorphism -/
 
@@ -125,8 +115,7 @@ variable {x : (H.pushOffTriple p hp).alphaBeta.Generator}
 
 /-- **Triangle domains with the same corners `x` and `y`.** If `E` and `E'` are triangle domains of
 the push-off triple with corners `x`, `y`, `w` and `x`, `y`, `w'`, then `E - E'` is a domain `D` of
-`(α, γ)` from `w'` to `w` plus a sum of thin annuli between the `β`- and the `γ`-curves, a periodic
-domain of `(β, γ)`. -/
+`(α, γ)` from `w'` to `w` plus a periodic domain of `(β, γ)`. -/
 theorem exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple
     (hE : (H.pushOffTriple p hp).IsTriangleDomain x y w E)
     (hE' : (H.pushOffTriple p hp).IsTriangleDomain x y w' E') :
