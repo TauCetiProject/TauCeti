@@ -144,26 +144,38 @@ theorem isUnimodular_restrict_perp (hL : L.IsUnimodular) : (L.restrict S.perp).I
   L.isUnimodular_restrict_orthogonal_span_pair
     C.integralForm_nullClass_self S.integralForm_delta_e hL
 
+private theorem ambientMap_eq_zero_iff [L.IsNondegenerate] :
+    ∀ x : C.nullOrthogonal, L.restrictRadicalQuotientMap C.nullOrthogonal x = 0 ↔
+      (x : L) ∈ ℤ ∙ C.nullClass := by
+  rw [C.nullOrthogonal_def]
+  exact L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff C.isPrimitive_nullClass
+
 /-- The canonical isometry from the radical quotient of `δ^⊥` onto `Eₑ` induced by
 a splitting `e · δ = 1` when `L` is nondegenerate. -/
 noncomputable def ambientIsometry [L.IsNondegenerate] :
     Isometry (L.restrict C.nullOrthogonal).radicalQuotient (L.restrict S.perp) :=
-  L.isotropicRadicalQuotientIsometry C.integralForm_nullClass_self S.integralForm_delta_e
+  restrictRadicalQuotientIsometry S.perp_le_nullOrthogonal
+    (L.isCompl_comap_ker_restrictRadicalQuotientMap
+      (C.spanSubmodule_le_nullOrthogonal C.nullClass_mem_spanSubmodule)
+      (ambientMap_eq_zero_iff (C := C)) S.perp (L.integralForm S.e) S.integralForm_e_delta
+      (fun _ hx ↦ LinearMap.mem_ker.mpr (S.mem_perp_iff.mp hx).2)
+      (fun u ↦ S.projPerp_of_mem_nullOrthogonal u ▸ (S.projPerp u).property))
 
 @[simp]
 theorem ambientIsometry_carrierEquiv_symm_apply [L.IsNondegenerate] (y : S.perp) :
     (S.ambientIsometry).carrierEquiv.symm (L.restrictCarrierEquiv S.perp y) =
       L.restrictRadicalQuotientMap C.nullOrthogonal ⟨y, S.perp_le_nullOrthogonal y.property⟩ := by
-  exact L.isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply
-    C.integralForm_nullClass_self S.integralForm_delta_e y
+  rw [ambientIsometry, restrictRadicalQuotientIsometry_carrierEquiv_symm_apply]
+  exact congrArg _ (Subtype.ext (Submodule.coe_inclusion _ _))
 
 @[simp]
 theorem ambientIsometry_carrierEquiv_toAmbientQuot [L.IsNondegenerate] (x : C.nullOrthogonal) :
     (S.ambientIsometry).carrierEquiv (L.restrictRadicalQuotientMap C.nullOrthogonal x) =
       L.restrictCarrierEquiv S.perp (S.projPerp x) := by
-  rw [projPerp_def]
-  exact L.isotropicRadicalQuotientIsometry_carrierEquiv_apply
-    C.integralForm_nullClass_self S.integralForm_delta_e x
+  rw [← LinearEquiv.eq_symm_apply, ambientIsometry_carrierEquiv_symm_apply,
+    ← sub_eq_zero, ← map_sub, ambientMap_eq_zero_iff]
+  refine Submodule.mem_span_singleton.mpr ⟨L.integralForm S.e x, ?_⟩
+  rw [Submodule.coe_sub, S.projPerp_of_mem_nullOrthogonal, sub_sub_cancel]
 
 /-- The intersection `M₀ = M ∩ Eₑ` inside `Eₑ`. -/
 noncomputable def spanPerp : Submodule ℤ S.perp :=
@@ -175,6 +187,15 @@ theorem spanPerp_def : S.spanPerp = C.spanSubmodule.comap S.perp.subtype := (rfl
 @[simp]
 theorem mem_spanPerp_iff {x : S.perp} : x ∈ S.spanPerp ↔ (x : L) ∈ C.spanSubmodule :=
   Iff.rfl
+
+/-- The image of the perpendicular part is the intersection with the cycle span. -/
+theorem map_subtype_spanPerp_eq_inf :
+    S.spanPerp.map S.perp.subtype = C.spanSubmodule ⊓ S.perp := by
+  rw [spanPerp_def, Submodule.map_comap_subtype]
+
+/-- The perpendicular part maps into the cycle span. -/
+theorem map_subtype_spanPerp_le : S.spanPerp.map S.perp.subtype ≤ C.spanSubmodule :=
+  S.map_subtype_spanPerp_eq_inf.le.trans inf_le_left
 
 /-- Projecting a vector of the cycle span `M` onto `Eₑ` lands in `M₀ = M ∩ Eₑ`. -/
 theorem projPerp_mem_spanPerp {u : L} (hu : u ∈ C.spanSubmodule) : S.projPerp u ∈ S.spanPerp := by
@@ -277,7 +298,7 @@ private theorem integralForm_delta_prodEquiv_symm_snd (x : L) :
 @[simp]
 theorem quotEquivProd_mk (x : L) :
     S.quotEquivProd (Submodule.Quotient.mk x) =
-      (S.spanPerp.mkQ (S.projPerp x), L.integralForm C.nullClass x) := by
+      (Submodule.Quotient.mk (S.projPerp x), L.integralForm C.nullClass x) := by
   have h1 : (S.prodEquiv.symm x).1 = S.projPerp x := by
     simpa only [prodEquiv, projPerp] using
       congrArg Prod.fst (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_perp.symm x)
@@ -329,23 +350,25 @@ theorem saturationIndex_eq_relIndex :
 /-- The canonical isometry `M / ℤδ ≅ M₀ = M ∩ Eₑ`. -/
 noncomputable def spanPerpIsometry :
     Isometry C.cycleQuotientLattice (L.restrict (S.spanPerp.map S.perp.subtype)) :=
-  restrictRadicalQuotientIsometry (Submodule.map_le_iff_le_comap.mpr le_rfl)
+  restrictRadicalQuotientIsometry S.map_subtype_spanPerp_le
     (L.isCompl_comap_ker_restrictRadicalQuotientMap C.nullClass_mem_spanSubmodule
       (fun x ↦ by
-        change C.toCycleQuotient x = 0 ↔ _
-        rw [← LinearMap.mem_ker, C.ker_toCycleQuotient]
-        exact Iff.rfl)
+        have hker := C.ker_toCycleQuotient
+        rw [toCycleQuotient] at hker
+        rw [← LinearMap.mem_ker, hker, Submodule.mem_comap, Submodule.coe_subtype])
       (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
-      S.integralForm_e_delta (fun _ ⟨y, _, hyx⟩ ↦ hyx ▸ (S.mem_perp_iff.mp y.property).2)
+      S.integralForm_e_delta (fun _ hx ↦ by
+        obtain ⟨y, _, rfl⟩ := Submodule.mem_map.mp hx
+        rw [LinearMap.mem_ker, Submodule.subtype_apply]
+        exact (S.mem_perp_iff.mp y.property).2)
       (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
         S.projPerp_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩⟩))
 
 @[simp]
-theorem spanPerpIsometry_carrierEquiv_symm_apply (y : S.spanPerp) :
-    S.spanPerpIsometry.carrierEquiv.symm
-        (L.restrictCarrierEquiv (S.spanPerp.map S.perp.subtype)
-          ⟨(y : L), Submodule.mem_map_of_mem y.property⟩) =
-      C.toCycleQuotient ⟨(y : L), S.mem_spanPerp_iff.mp y.property⟩ := by
+theorem spanPerpIsometry_carrierEquiv_symm_apply
+    (y : S.spanPerp.map S.perp.subtype) :
+    S.spanPerpIsometry.carrierEquiv.symm (L.restrictCarrierEquiv _ y) =
+      C.toCycleQuotient ⟨(y : L), S.map_subtype_spanPerp_le y.property⟩ := by
   rw [spanPerpIsometry, restrictRadicalQuotientIsometry_carrierEquiv_symm_apply, toCycleQuotient]
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion _ _))
 
@@ -353,17 +376,17 @@ theorem spanPerpIsometry_carrierEquiv_symm_apply (y : S.spanPerp) :
 theorem spanPerpIsometry_carrierEquiv_toSpanQuot (u : C.spanSubmodule) :
     S.spanPerpIsometry.carrierEquiv (C.toCycleQuotient u) =
       L.restrictCarrierEquiv (S.spanPerp.map S.perp.subtype)
-        ⟨(S.projPerp u : L), S.projPerp u, S.projPerp_mem_spanPerp u.property, rfl⟩ := by
-  have hu_span : (S.projPerp u : L) ∈ C.spanSubmodule := S.projPerp_mem_spanPerp u.property
+        ⟨(S.projPerp u : L), Submodule.mem_map_of_mem (S.projPerp_mem_spanPerp u.property)⟩ := by
+  have hu_span : (S.projPerp u : L) ∈ C.spanSubmodule :=
+    S.mem_spanPerp_iff.mp (S.projPerp_mem_spanPerp u.property)
   have huv : (⟨(S.projPerp u : L), hu_span⟩ : C.spanSubmodule) =
       u - L.integralForm S.e u • ⟨C.nullClass, C.nullClass_mem_spanSubmodule⟩ :=
     Subtype.ext (S.projPerp_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩)
   have hclass : C.toCycleQuotient u = C.toCycleQuotient ⟨(S.projPerp u : L), hu_span⟩ := by
     rw [huv, map_sub, map_zsmul, C.toCycleQuotient_nullClass, smul_zero, sub_zero]
-  rw [hclass, spanPerpIsometry, toCycleQuotient]
-  exact restrictRadicalQuotientIsometry_carrierEquiv_apply
-    (L := L) (S := C.spanSubmodule) (P := S.spanPerp.map S.perp.subtype) _ _
-    ⟨(S.projPerp u : L), S.projPerp u, S.projPerp_mem_spanPerp u.property, rfl⟩
+  rw [hclass, ← S.spanPerpIsometry_carrierEquiv_symm_apply
+    ⟨(S.projPerp u : L), Submodule.mem_map_of_mem (S.projPerp_mem_spanPerp u.property)⟩,
+    LinearEquiv.apply_symm_apply]
 
 end Splitting
 
