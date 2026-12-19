@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.ScalarSquare
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
@@ -65,6 +66,7 @@ eigenvalue equals `c`. Dually, `A - c I` is positive semidefinite exactly when e
 eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the full spectrum
 by Cauchy interlacing for principal submatrices; in particular an induced subgraph has largest
 eigenvalue at most that of the ambient graph.
+`SimpleGraph.IsRamanujan` is the Ramanujan property: `|λ| ≤ 2 √q` unless `|λ| = q + 1`.
 
 ## References
 
@@ -74,6 +76,8 @@ eigenvalue at most that of the ambient graph.
   Student Texts 75, Cambridge University Press, 2010, Theorem 8.1.25, p. 240 (Hofmeister's bound).
 * Z. Stanić, *Inequalities for Graph Eigenvalues*, LMS Lecture Note Series 423, Cambridge
   University Press, 2015, (2.4), pp. 31-32 (Hofmeister's bound).
+* A. Terras, *A Stroll Through the Garden of Graph Zeta Functions*, draft of 29 December 2009,
+  Definition 4 (p. 10): Ramanujan graphs.
 -/
 
 public section
@@ -529,6 +533,40 @@ theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
     simpa only [adjMatrix_apply] using (G.degree_eq_sum_if_adj (R := ℝ) v).symm
   rw [mem_closedBall_iff_norm, hdiag, sub_zero, hrow, Real.norm_eq_abs] at hv
   exact hv.trans (by exact_mod_cast G.degree_le_maxDegree v)
+
+variable {G} in
+/-- Every adjacency eigenvalue of a `d`-regular graph has absolute value at most `d`. -/
+theorem abs_eigenvalues_le_of_isRegularOfDegree {d : ℕ} (hG : G.IsRegularOfDegree d) (v : V) :
+    |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ d := by
+  have : Nonempty V := ⟨v⟩
+  rw [← IsHermitian.eigenvalues₀_equivOfCardEq_symm, ← G.adjEigenvalues_def, ← hG.maxDegree_eq]
+  exact G.abs_adjEigenvalues_le_maxDegree _
+
+variable {G} in
+/-- Every adjacency eigenvalue of a `1`-regular graph has absolute value `1`. -/
+theorem abs_eigenvalues_eq_one_of_isRegularOfDegree_one (hG : G.IsRegularOfDegree 1) (v : V) :
+    |(G.isHermitian_adjMatrix ℝ).eigenvalues v| = 1 := by
+  -- the unique neighbour `z` of `x` has `x` as its unique neighbour, so `A * A = 1`
+  have hsq : G.adjMatrix ℝ * G.adjMatrix ℝ = (1 : ℝ) • 1 := by
+    ext x y
+    obtain ⟨z, hz⟩ := card_eq_one.1 ((G.card_neighborFinset_eq_degree x).trans (hG x))
+    have hxz : G.Adj x z := by rw [← mem_neighborFinset, hz]; exact mem_singleton_self z
+    rw [adjMatrix_mul_apply, hz, sum_singleton, one_smul, adjMatrix_apply, Matrix.one_apply]
+    refine if_congr ⟨fun hzy ↦ ?_, fun hxy ↦ by subst hxy; exact hxz.symm⟩ rfl rfl
+    exact ((degree_eq_one_iff_existsUnique_adj.1 (hG z)).unique hzy hxz.symm).symm
+  rw [← Real.sqrt_sq_eq_abs, ← IsHermitian.eigenvalues₀_equivOfCardEq_symm,
+    (G.isHermitian_adjMatrix ℝ).eigenvalues₀_sq_eq_of_mul_self_eq_smul_one hsq, Real.sqrt_one]
+
+/-- **The Ramanujan property** for the parameter `q` (Terras, Definition 4): every adjacency
+eigenvalue `λ` with `|λ| ≠ q + 1` (so both `±(q + 1)` are exempt) satisfies `|λ| ≤ 2 √q`. -/
+def IsRamanujan (q : ℕ) : Prop :=
+  ∀ v, |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
+    |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q
+
+/-- Unfolding lemma for `SimpleGraph.IsRamanujan`. -/
+theorem isRamanujan_def (q : ℕ) : G.IsRamanujan q ↔ ∀ v,
+    |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
+      |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q := (Iff.rfl)
 
 /-- The largest adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem largestEigenvalue_le_maxDegree [Nonempty V] : G.largestEigenvalue ≤ G.maxDegree := by
