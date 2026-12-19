@@ -89,3 +89,38 @@ theorem modNat_finMulMulMulCommEquiv (x : Fin (m * n * (m' * n'))) :
   simp [finMulMulMulCommEquiv]
 
 end Fin
+
+namespace Fin
+
+/-- The inverse associativity cast takes a right-grouped triple to left-grouped coordinates. -/
+@[simp] theorem cast_mul_assoc_symm_finProdFinEquiv {m n l : ℕ} (a : Fin m) (b : Fin n)
+    (c : Fin l) :
+    Fin.cast (Nat.mul_assoc m n l).symm (finProdFinEquiv (a, finProdFinEquiv (b, c))) =
+      finProdFinEquiv (finProdFinEquiv (a, b), c) := by
+  ext
+  simp only [Fin.val_cast, finProdFinEquiv_apply_val]
+  ring
+
+/-- The inverse left unit cast inserts the unique coordinate of `Fin 1` on the left. -/
+@[simp] theorem cast_one_mul_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.one_mul n).symm a = finProdFinEquiv ((0 : Fin 1), a) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+/-- The inverse right unit cast inserts the unique coordinate of `Fin 1` on the right. -/
+@[simp] theorem cast_mul_one_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.mul_one n).symm a = finProdFinEquiv (a, (0 : Fin 1)) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+/-- Unflattening a triple commutes with regrouping the three index sets. -/
+theorem prodAssoc_symm_finProdFinEquiv_symm {m n l : ℕ} (i : Fin (m * (n * l))) :
+    (Equiv.prodAssoc _ _ _).symm
+        (Prod.map id finProdFinEquiv.symm (finProdFinEquiv.symm i)) =
+      Prod.map finProdFinEquiv.symm id
+        (finProdFinEquiv.symm ((finCongr (Nat.mul_assoc m n l)).symm i)) := by
+  obtain ⟨⟨a, bc⟩, rfl⟩ := finProdFinEquiv.surjective i
+  obtain ⟨⟨b, c⟩, rfl⟩ := finProdFinEquiv.surjective bc
+  simp [finCongr_symm]
+
+end Fin
