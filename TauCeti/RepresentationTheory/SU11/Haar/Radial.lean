@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
