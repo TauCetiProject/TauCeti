@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Reproducing
 public import TauCeti.Statistics.Spatial.Kriging.Universal
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Dual kriging and minimal-norm interpolation
@@ -89,8 +89,7 @@ theorem dualKriging [DecidableEq ι] (K : T → T → ℝ) (f : T → Fin p → 
       (Matrix.of fun i j ↦ K (y i) (y j)) *ᵥ (fun i ↦ (B⁻¹ *ᵥ Sum.elim u v) (Sum.inl i)) +
           F *ᵥ (fun l ↦ (B⁻¹ *ᵥ Sum.elim u v) (Sum.inr l)) = u ∧
         Fᵀ *ᵥ (fun i ↦ (B⁻¹ *ᵥ Sum.elim u v) (Sum.inl i)) = v := by
-    have h : B *ᵥ (B⁻¹ *ᵥ Sum.elim u v) = Sum.elim u v := by
-      rw [mulVec_mulVec, mul_nonsing_inv B hB.isUnit, one_mulVec]
+    have h := mulVec_nonsing_inv_mulVec hB.isUnit (Sum.elim u v)
     rw [fromBlocks_mulVec, zero_mulVec, add_zero] at h
     exact ⟨funext fun i ↦ congrFun h (Sum.inl i), funext fun l ↦ congrFun h (Sum.inr l)⟩
   obtain ⟨hb, hFb⟩ := hsol z 0
@@ -139,8 +138,7 @@ theorem dualKriging_isMinOn_norm {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGr
     rw [← RKHS.eval_apply, map_sum]
     simp only [map_smul, RKHS.eval_apply, smul_eq_mul]
   have hgz (i : ι) : g (y i) = z i := by
-    have h : Kx *ᵥ (Kx⁻¹ *ᵥ z) = z := by rw [mulVec_mulVec, mul_nonsing_inv Kx hK, one_mulVec]
-    rw [hg, ← congrFun h i]
+    rw [hg, ← congrFun (mulVec_nonsing_inv_mulVec hK z) i]
     simp only [mulVec, dotProduct, Kx, of_apply, mul_comm]
   -- `g` as a combination of kernel vectors `K_{xᵢ} bᵢ`
   have hgb : g = ∑ i, RKHS.kerFun H (y i) ((Kx⁻¹ *ᵥ z) i) := by
@@ -165,10 +163,9 @@ theorem IsBestAffinePredictor.add_dotProduct_eq_sum_kerFun {H Ω : Type*} [Norme
     c + w ⬝ᵥ z = (∑ i, ((obsCov P Z x)⁻¹ *ᵥ z) i • RKHS.kerFun H (x i) 1 : H) x₀ := by
   obtain ⟨hKw, hcw⟩ := (isBestAffinePredictor_iff x x₀ hZ c w).1 hw
   have hc0 : c = 0 := by simp [hcw, hc, dotProduct]
-  have hz : obsCov P Z x *ᵥ ((obsCov P Z x)⁻¹ *ᵥ z) = z := by
-    rw [mulVec_mulVec, mul_nonsing_inv _ hK, one_mulVec]
   have hdual : w ⬝ᵥ z = ((obsCov P Z x)⁻¹ *ᵥ z) ⬝ᵥ crossCov P Z x x₀ := by
-    rw [← hKw, IsSymm.dotProduct_mulVec_comm (obsCov_transpose P Z x), hz]
+    rw [← hKw, IsSymm.dotProduct_mulVec_comm (obsCov_transpose P Z x),
+      mulVec_nonsing_inv_mulVec hK]
   rw [hc0, zero_add, hdual, ← RKHS.eval_apply, map_sum]
   simp only [dotProduct, crossCov_apply, covariance_comm (Z (x _)), hcov, map_smul,
     RKHS.eval_apply, smul_eq_mul]

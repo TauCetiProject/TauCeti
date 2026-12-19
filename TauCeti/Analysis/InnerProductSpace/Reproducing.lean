@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
-# Scalar reproducing kernels
+# Scalar reproducing kernels and minimal-norm interpolation
 
 The scalar reproducing kernel `RKHS.kernel H x y 1` of a real or complex RKHS is conjugate
 symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the
@@ -24,7 +24,8 @@ integrable, every function of the space is integrable (`RKHS.integrable_apply`),
 its inner product with the integral of the kernel vectors (`RKHS.inner_integral_kerFun`), and that
 integral is the function `y ↦ ∫ K(y, x) dx` (`RKHS.integral_kerFun_apply`).
 
-Among the functions of an RKHS with prescribed values at finitely many points, a combination
+For an RKHS `H` of functions `X → V` with values in any Hilbert space `V`, among the functions of
+`H` with prescribed values at finitely many points, a combination
 `∑ᵢ K_{xᵢ} bᵢ` of kernel vectors at these points has the least norm, and it is the only one of that
 norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
 -/
