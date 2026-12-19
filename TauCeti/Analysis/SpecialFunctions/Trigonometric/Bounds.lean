@@ -24,7 +24,9 @@ on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
-(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Cosine is positive strictly between two
+(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Mathlib's form `1 - (2 / π) |y| ≤ cos y` of
+Jordan's inequality (`Real.one_sub_mul_le_cos`) gives `L / 2 ≤ ∑ k < L, cos (k x)` for
+`|x| * L ≤ π / 2` (`Real.div_two_le_sum_range_cos_mul`). Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
@@ -75,6 +77,40 @@ theorem Real.abs_cos_sub_cos_le_two (a b : ℝ) : |cos a - cos b| ≤ 2 :=
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
 theorem Real.pos_of_fact_two_pi_mul_pos {R : ℝ} [Fact (0 < 2 * Real.pi * R)] : 0 < R :=
   pos_of_mul_pos_right (Fact.out : 0 < 2 * Real.pi * R) Real.two_pi_pos.le
+
+open Finset in
+/-- For `|x| * L ≤ π / 2`, the sum of `cos (k x)` over `k < L` is at least `L / 2`. -/
+theorem Real.div_two_le_sum_range_cos_mul {x : ℝ} {L : ℕ} (hx : |x| * L ≤ π / 2) :
+    (L : ℝ) / 2 ≤ ∑ k ∈ range L, Real.cos (k * x) := by
+  rcases Nat.eq_zero_or_pos L with rfl | hL
+  · simp
+  have hLpos : (0 : ℝ) < L := by exact_mod_cast hL
+  have hterm : ∀ k ∈ range L, 1 - (k : ℝ) / L ≤ Real.cos (k * x) := by
+    intro k hk
+    have hk : (k : ℝ) + 1 ≤ L := by exact_mod_cast mem_range.1 hk
+    have hk0 : (0 : ℝ) ≤ k := k.cast_nonneg
+    have hkx : |(k : ℝ) * x| ≤ π / 2 := by
+      rw [abs_mul, Nat.abs_cast]
+      nlinarith [abs_nonneg x, hk0]
+    have hcos := Real.one_sub_mul_le_cos (abs_nonneg _) hkx
+    rw [Real.cos_abs] at hcos
+    have h2 : 2 / π * |(k : ℝ) * x| ≤ k / L := by
+      rw [abs_mul, Nat.abs_cast, div_mul_eq_mul_div, div_le_div_iff₀ Real.pi_pos hLpos]
+      nlinarith [abs_nonneg x, hk0]
+    linarith
+  have hsum : (∑ k ∈ range L, (k : ℝ)) / L ≤ L / 2 := by
+    have h' : (∑ i ∈ range L, i) * 2 ≤ L * L :=
+      (sum_range_id_mul_two L).trans_le (Nat.mul_le_mul_left L (Nat.sub_le L 1))
+    have h'' : (∑ i ∈ range L, (i : ℝ)) * 2 ≤ L * L := by
+      have := (Nat.cast_le (α := ℝ)).2 h'
+      push_cast at this
+      exact this
+    rw [div_le_iff₀ hLpos]
+    linarith
+  calc (L : ℝ) / 2 ≤ ∑ k ∈ range L, (1 - (k : ℝ) / L) := by
+        rw [sum_sub_distrib, ← sum_div, sum_const, card_range, nsmul_eq_mul, mul_one]
+        linarith
+    _ ≤ _ := sum_le_sum hterm
 
 namespace TauCeti
 
