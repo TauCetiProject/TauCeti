@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagona
 import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.Algebra.Module.Submodule.LinearEquiv
 import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!

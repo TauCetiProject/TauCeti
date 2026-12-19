@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
-public import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Coordinate subspaces of a basis
