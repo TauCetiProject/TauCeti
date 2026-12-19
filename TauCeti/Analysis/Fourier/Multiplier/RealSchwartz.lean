@@ -231,7 +231,6 @@ theorem enorm_eq_fourierMultiplierNorm_of_real_schwartz
     (A : Lp X p (volume : Measure V) →L[ℝ] Lp X p (volume : Measure V))
     (hm : IsFourierSymbol volume
       (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (GaussianComplexification p X)))
-    (hs : ∀ᵐ ξ ∂volume, m (-ξ) = star (m ξ))
     (hA : ∀ g : 𝓢(V, X),
       ((gaussianReal (p := p)).compLpₗᵢ p volume (A (g.toLp p volume)) :
         V → GaussianComplexification p X) =ᵐ[volume]
@@ -241,13 +240,29 @@ theorem enorm_eq_fourierMultiplierNorm_of_real_schwartz
   refine le_antisymm (le_fourierMultiplierNorm_iff.mpr fun C hC ↦ ?_)
     (by simpa only [eNorm_eq_nnNorm] using
       (A.fourierMultiplierBound_of_real_schwartz hm hA).norm_le)
-  obtain ⟨B, hnorm, hB⟩ := (fourierMultiplierBound_iff_exists_real_schwartz hm hs).mp hC
-  have heq : A = B := by
+  obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension (Fact.out : p ≠ ∞)
+    (fun _ ha _ ↦ hC.isFourierSymbol.integrable_apply ha)
+    (fun _ ha hap ↦ (hC.memLp_and_eLpNorm_le ha hap).2)
+  let i := (gaussianReal (p := p) (X := X)).compLpₗᵢ p (volume : Measure V)
+  have heq : i.toContinuousLinearMap.comp A =
+      (T.restrictScalars ℝ).comp i.toContinuousLinearMap := by
     apply ext_schwartzMap_toLp (Fact.out : p ≠ ∞)
     intro g
-    apply ((gaussianReal (p := p)).compLpₗᵢ p volume).injective
-    exact Lp.ext ((hA g).trans (hB g).symm)
-  rw [← heq] at hnorm
-  simpa only [ofReal_norm, ENNReal.ofReal_coe_nnreal] using ENNReal.ofReal_le_ofReal hnorm
+    let f := g.postcompCLM (gaussianReal (p := p)).toContinuousLinearMap
+    have hTf := fourierMultiplier_apply_schwartz_of_frequency hT f
+    rw [SchwartzMap.toLp_postcompCLM, LinearIsometry.toContinuousLinearMap_compLp] at hTf
+    simp only [comp_apply, coe_restrictScalars', LinearIsometry.coe_toContinuousLinearMap, i]
+    apply Lp.ext
+    exact (hA g).trans (by
+      simpa only [smul_apply, id_apply, f, SchwartzMap.coe_postcompCLM,
+        Function.comp_def, LinearIsometry.coe_toContinuousLinearMap] using hTf.symm)
+  have hnormA : ‖A‖ ≤ C := by
+    apply A.opNorm_le_bound C.val_nonneg
+    intro f
+    calc
+      ‖A f‖ = ‖i (A f)‖ := (i.norm_map _).symm
+      _ = ‖T (i f)‖ := congrArg norm (congrArg (fun S ↦ S f) heq)
+      _ ≤ C * ‖f‖ := by simpa only [i.norm_map] using T.le_of_opNorm_le hnorm (i f)
+  simpa only [ofReal_norm, ENNReal.ofReal_coe_nnreal] using ENNReal.ofReal_le_ofReal hnormA
 
 end ContinuousLinearMap
