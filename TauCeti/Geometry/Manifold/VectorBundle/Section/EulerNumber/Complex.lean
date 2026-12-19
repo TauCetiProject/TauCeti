@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.EulerNumber
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
-import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Orientation.Basic
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
 # The Euler number of a complex bundle as a count of complex transverse zeros
@@ -100,20 +100,17 @@ theorem evalFundamentalClass_complexEulerClass_eq_card [CompactSpace Y] {r : ℕ
   obtain ⟨Λ, hΛ⟩ := exists_continuousLinearEquiv_eq_sectionLinearization_of_surjective
     (by rw [finrank_real_of_complex, finrank_real_eq_two_mul_finrank_complex, hG, hF])
     (hreg y hy0)
-  -- The tangent space `T_y Y` is the model `G`, on which `Λ` commutes with `I`, so `Λ` is a
-  -- complex-linear isomorphism `G ≃ E_y`.
-  let u : G →ₗ[ℝ] E y :=
-    { toFun := fun v ↦ Λ v
-      map_add' := Λ.map_add
-      map_smul' := Λ.map_smul }
-  have hu (v : G) : u (Complex.I • v) = Complex.I • u v := by
+  -- The tangent space `T_y Y` is the model `G` by definition, but only `G` carries the complex
+  -- action, so read `Λ` on `G` as `Λ'`. There `Λ'` commutes with `I` (`hJ`, rewritten along `hΛ`),
+  -- so it is a complex-linear isomorphism `G ≃ E_y`.
+  let Λ' : G ≃L[ℝ] E y := Λ
+  have hu (v : G) : Λ' (Complex.I • v) = Complex.I • Λ' v := by
     have h := hJ y hy0 v
     rw [← hΛ] at h
     exact h
-  let Λℂ : G ≃ₗ[ℂ] E y := LinearEquiv.ofBijective (u.complexOfMapISmul hu)
-    (by rw [LinearMap.coe_complexOfMapISmul]; exact Λ.bijective)
+  let Λℂ : G ≃ₗ[ℂ] E y := (Λ'.complexOfMapISmul hu).toLinearEquiv
   have hres : Λℂ.restrictScalars ℝ = (Λ.toLinearEquiv : G ≃ₗ[ℝ] E y) :=
-    LinearEquiv.ext fun v ↦ congrFun (LinearMap.coe_complexOfMapISmul u hu) v
+    LinearEquiv.ext fun v ↦ Λ'.complexOfMapISmul_apply hu v
   refine ⟨Λ, hΛ, ?_⟩
   -- A complex-linear isomorphism carries the complex orientation of `G`, which is that of `Y` at
   -- `y`, to the complex orientation of `E_y`.
