@@ -48,16 +48,16 @@ namespace Matrix.PosDef
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℝ}
 
-/-- The exponent `-xᵀHx/2 + cᵀx` at `x = U y`, for a real matrix `U` with `Uᵀ H U` diagonal. -/
-private theorem exponent_mulVec_eq {U : Matrix ι ι ℝ} {d : ι → ℝ}
-    (hD : Uᵀ * H * U = diagonal d) (c : ι → ℂ) (y : ι → ℝ) :
-    -(((U *ᵥ y) ⬝ᵥ (H *ᵥ (U *ᵥ y)) : ℝ) : ℂ) / 2 + ∑ i, c i * ((U *ᵥ y) i : ℂ) =
-      -∑ i, ((d i / 2 : ℝ) : ℂ) * (y i : ℂ) ^ 2 +
-        ∑ i, ((U.map ((↑) : ℝ → ℂ))ᵀ *ᵥ c) i * y i := by
-  have hq : (U *ᵥ y) ⬝ᵥ (H *ᵥ (U *ᵥ y)) = ∑ i, d i * y i ^ 2 := by
-    rw [Matrix.mulVec_mulVec, ← Matrix.vecMul_transpose, ← Matrix.dotProduct_mulVec,
-      Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hD, dotProduct]
-    simp [Matrix.mulVec_diagonal, sq, mul_left_comm]
+/-- The exponent `-xᵀHx/2 + cᵀx` at `x = U y`, for the eigenvector matrix `U` of a real
+symmetric `H`. -/
+private theorem exponent_mulVec_eq (hH : H.IsHermitian) (c : ι → ℂ) (y : ι → ℝ) :
+    -((((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) ⬝ᵥ
+        (H *ᵥ ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y)) : ℝ) : ℂ) / 2 +
+        ∑ i, c i * (((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) i : ℂ) =
+      -∑ i, ((hH.eigenvalues i / 2 : ℝ) : ℂ) * (y i : ℂ) ^ 2 +
+        ∑ i, (((hH.eigenvectorUnitary : Matrix ι ι ℝ).map ((↑) : ℝ → ℂ))ᵀ *ᵥ c) i * y i := by
+  have hq := hH.eigenvectorUnitary_mulVec_dotProduct_mulVec y
+  set U : Matrix ι ι ℝ := ↑hH.eigenvectorUnitary
   have hl : ∑ i, c i * ((U *ᵥ y) i : ℂ) = ∑ i, ((U.map ((↑) : ℝ → ℂ))ᵀ *ᵥ c) i * y i := by
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.map_apply,
       Complex.ofReal_sum, Complex.ofReal_mul, Finset.mul_sum, Finset.sum_mul]
@@ -71,13 +71,6 @@ private theorem exponent_mulVec_eq {U : Matrix ι ι ℝ} {d : ι → ℝ}
   push_cast
   ring
 
-/-- The orthogonal eigenvector matrix `U` of a real symmetric `H` gives `Uᵀ H U` diagonal. -/
-private theorem transpose_eigenvectorUnitary_mul_mul (hH : H.IsHermitian) :
-    (hH.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ * H * hH.eigenvectorUnitary =
-      diagonal hH.eigenvalues := by
-  simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-    hH.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary
-
 /-- In the eigenbasis `U` of a real symmetric `H`, the Gaussian integrand becomes a product of
 one-dimensional Gaussians, and `y ↦ U y` preserves Lebesgue measure. -/
 private theorem map_eigenvectorUnitary (hH : H.IsHermitian) (c : ι → ℂ) :
@@ -87,7 +80,7 @@ private theorem map_eigenvectorUnitary (hH : H.IsHermitian) (c : ι → ℂ) :
           ∑ i, c i * (((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) i : ℂ)) =
         cexp (-∑ i, ((hH.eigenvalues i / 2 : ℝ) : ℂ) * (y i : ℂ) ^ 2 +
           ∑ i, (((hH.eigenvectorUnitary : Matrix ι ι ℝ).map ((↑) : ℝ → ℂ))ᵀ *ᵥ c) i * y i) := by
-  refine ⟨?_, fun y ↦ by rw [exponent_mulVec_eq (transpose_eigenvectorUnitary_mul_mul hH)]⟩
+  refine ⟨?_, fun y ↦ by rw [exponent_mulVec_eq hH]⟩
   have h := measurePreserving_mulVecLin_of_mem_orthogonalGroup hH.eigenvectorUnitary.property
   rwa [Matrix.coe_mulVecLin] at h
 
@@ -116,20 +109,25 @@ private theorem dotProduct_inv_map_mulVec (hH : H.IsHermitian) (hd : ∀ i, hH.e
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
       Unitary.coe_mul_star_self hH.eigenvectorUnitary
   have hHU : H * U = U * diagonal hH.eigenvalues := by
-    rw [← transpose_eigenvectorUnitary_mul_mul hH, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hUU,
+    rw [← hH.transpose_eigenvectorUnitary_mul_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hUU,
       Matrix.one_mul]
+  -- Complexification is a ring homomorphism of matrices.
+  have hmul (A B : Matrix ι ι ℝ) : (A * B).map ((↑) : ℝ → ℂ) = A.map (↑) * B.map (↑) :=
+    Complex.ofRealHom.mapMatrix.map_mul A B
+  have hVV : V * Vᵀ = 1 := by
+    rw [← Matrix.transpose_map, ← hmul, hUU]
+    exact Complex.ofRealHom.mapMatrix.map_one
+  have hHV : H.map ((↑) : ℝ → ℂ) * V = V * diagonal (fun i ↦ (hH.eigenvalues i : ℂ)) := by
+    rw [← hmul, hHU, hmul, Matrix.diagonal_map Complex.ofReal_zero]
+  -- `H V = V Λ`, so `H (V Λ⁻¹ Vᵀ) = V (Λ Λ⁻¹) Vᵀ = V Vᵀ = 1`.
   have hinv : (H.map ((↑) : ℝ → ℂ))⁻¹ = V * diagonal (fun i ↦ ((hH.eigenvalues i : ℂ))⁻¹) * Vᵀ := by
     refine Matrix.inv_eq_right_inv ?_
-    have hmul (A B : Matrix ι ι ℝ) : (A * B).map ((↑) : ℝ → ℂ) = A.map (↑) * B.map (↑) := by
-      rw [← funext Complex.ofRealHom_eq_coe]
-      exact Matrix.map_mul
-    have hHV : H.map ((↑) : ℝ → ℂ) * V = V * diagonal (fun i ↦ (hH.eigenvalues i : ℂ)) := by
-      rw [← hmul, hHU, hmul, Matrix.diagonal_map Complex.ofReal_zero]
-    have hdd : (fun i ↦ (hH.eigenvalues i : ℂ) * (hH.eigenvalues i : ℂ)⁻¹) = 1 :=
-      funext fun i ↦ mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr (hd i))
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hHV, Matrix.mul_assoc V, diagonal_mul_diagonal,
-      hdd, diagonal_one', Matrix.mul_one, ← Matrix.transpose_map, ← hmul, hUU,
-      Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one]
+    calc H.map ((↑) : ℝ → ℂ) * (V * diagonal (fun i ↦ ((hH.eigenvalues i : ℂ))⁻¹) * Vᵀ)
+        = V * (diagonal (fun i ↦ (hH.eigenvalues i : ℂ)) *
+            diagonal (fun i ↦ ((hH.eigenvalues i : ℂ))⁻¹)) * Vᵀ := by
+          simp only [← Matrix.mul_assoc, hHV]
+      _ = V * Vᵀ := by simp [diagonal_mul_diagonal, hd]
+      _ = 1 := hVV
   rw [hinv, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
     ← Matrix.mulVec_transpose, dotProduct]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
