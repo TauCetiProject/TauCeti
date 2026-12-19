@@ -26,9 +26,10 @@ that this node polynomial is orthogonal for `μ` to every polynomial of degree l
 Jacobi's theorem the Radau rule is therefore exact in degree `2n`. In the same way, if `μ` is
 concentrated on `[a, b]`, the Lobatto measure is `(x − a)(b − x) dμ(x)` and the Lobatto rule is
 exact in degree `2n + 1`. All weights are positive: a Radau weight is the integral of the square
-of its Lagrange basis polynomial, which has degree `2n`; a Lobatto weight is the integral of a
-polynomial of degree at most `2n + 1` that is nonnegative on `[a, b]` and vanishes at every other
-node, namely `(b − x) π_n²`, `(x − a) π_n²`, or `(x − a)(b − x) (π_n / (x − x_i))²`.
+of its Lagrange basis polynomial, which has degree `2n`; the Lobatto weight at a node `x_j` is
+`∫ q dμ / q(x_j)` for a polynomial `q` of degree at most `2n + 1` that is nonnegative on `[a, b]`,
+positive at `x_j` and zero at every other node, namely `(b − x) π_n²`, `(x − a) π_n²`, or
+`(x − a)(b − x) (π_n / (x − x_j))²`.
 
 ## Main definitions
 
@@ -251,8 +252,9 @@ theorem integral_eval_eq_sum_interpWeight_radauNode_mul (hμ : IsOrthogonalityMe
     (ha : ∀ᵐ x ∂μ, a ≤ x) {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ 2 * n) :
     ∫ x, q.eval x ∂μ =
       ∑ i, interpWeight μ (radauNode μ a n) i * q.eval (radauNode μ a n i) := by
-  refine (forall_integral_eval_eq_sum_interpWeight_mul_iff hμ.integrable_pow
-    (radauNode_injective hμ ha n) n).2 (fun s hs ↦ ?_) q (by simp; omega)
+  refine (forall_integral_eval_eq_sum_interpWeight_mul_iff n
+    (fun j _ ↦ hμ.integrable_pow j) (radauNode_injective hμ ha n)).2 (fun s hs ↦ ?_) q
+    (by simp; omega)
   -- the node polynomial `(X − a) π_n(·; μ_a)` is orthogonal to `s` because `π_n(·; μ_a)` is
   simp_rw [nodal_radauNode hμ, eval_mul, eval_sub, eval_X, eval_C, mul_assoc]
   rw [← pairing_radauMeasure ha]
@@ -265,8 +267,9 @@ theorem integral_eval_eq_sum_interpWeight_lobattoNode_mul (hμ : IsOrthogonality
     (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ 2 * n + 1) :
     ∫ x, q.eval x ∂μ =
       ∑ i, interpWeight μ (lobattoNode μ a b n) i * q.eval (lobattoNode μ a b n i) := by
-  refine (forall_integral_eval_eq_sum_interpWeight_mul_iff hμ.integrable_pow
-    (lobattoNode_injective hμ hab n) n).2 (fun s hs ↦ ?_) q (by simp; omega)
+  refine (forall_integral_eval_eq_sum_interpWeight_mul_iff n
+    (fun j _ ↦ hμ.integrable_pow j) (lobattoNode_injective hμ hab n)).2 (fun s hs ↦ ?_) q
+    (by simp; omega)
   -- `(x − a)(x − b) = −(x − a)(b − x)`, and `π_n(·; μ_{a,b})` is orthogonal to `s`
   have h := pairing_monic_eq_zero (isOrthogonalityMeasure_lobattoMeasure hμ a b).integrable_pow hs
   rw [pairing_lobattoMeasure hab] at h

@@ -7,22 +7,23 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # Interpolatory quadrature rules for a measure
 
-For distinct nodes `x_i`, `i ∈ ι`, and a measure `μ` on `ℝ` with finite moments, the
-*interpolatory weights* are `w_i = ∫ ℓ_i dμ`, where `ℓ_i` is the Lagrange basis polynomial of the
-node `x_i` (`TauCeti.interpWeight`). The rule `∑_i w_i f(x_i)` integrates every polynomial of
-degree less than the number `m` of nodes exactly, and its weights are the only ones that do.
+For distinct nodes `x_i`, `i ∈ ι`, and a measure `μ` on `ℝ`, the *interpolatory weights* are
+`w_i = ∫ ℓ_i dμ`, where `ℓ_i` is the Lagrange basis polynomial of the node `x_i`
+(`TauCeti.interpWeight`). If the moments of `μ` of order less than the number `m` of
+nodes are finite, the rule `∑_i w_i f(x_i)` integrates every polynomial of degree less than `m`
+exactly, and its weights are the only ones that do.
 
 The rule can be exact in higher degree. With `ω = ∏_i (X − x_i)` the node polynomial, it is exact
 for every polynomial of degree less than `m + k` iff `∫ ω s dμ = 0` for every polynomial `s` of
-degree less than `k` (Jacobi; Gautschi, Theorem 1.45). The Gauss rule is the case `k = m`, and
-the Gauss–Radau and Gauss–Lobatto rules, which prescribe one or both endpoints as nodes, are
-obtained from it with `k = m − 1` and `k = m − 2`.
+degree less than `k`, provided the moments of order less than `m + k` are finite (Jacobi;
+Gautschi, Theorem 1.45). The Gauss rule is the case `k = m`, and the Gauss–Radau and
+Gauss–Lobatto rules, which prescribe one or both endpoints as nodes, are obtained from it with
+`k = m − 1` and `k = m − 2`.
 
 ## Main definitions
 
@@ -80,37 +81,48 @@ theorem interpWeight_eq_of_forall_integral_eq_sum (hx : Function.Injective x) {w
     (fun j _ hji ↦ by rw [Lagrange.eval_basis_of_ne hji.symm (mem_univ j), mul_zero])
     (by simp), Lagrange.eval_basis_self hx.injOn (mem_univ i), mul_one]
 
-variable (hint : ∀ k : ℕ, Integrable (fun t : ℝ ↦ t ^ k) μ)
-include hint
+/-- A polynomial of degree less than `N` is integrable for a measure whose moments of order less
+than `N` are finite. -/
+private theorem integrable_eval_of_degree_lt {N : ℕ}
+    (hint : ∀ j < N, Integrable (fun t : ℝ ↦ t ^ j) μ) {p : ℝ[X]} (hp : p.degree < N) :
+    Integrable (fun t ↦ p.eval t) μ :=
+  integrable_eval_of_forall_mem_support (g := id) fun j hj ↦
+    hint j (by exact_mod_cast (le_degree_of_mem_supp j hj).trans_lt hp)
 
 omit [DecidableEq ι] in
 /-- The degree form of `TauCeti.integral_eval_eq_sum_interpWeight_mul`, which also covers `q = 0`
 for an empty set of nodes. -/
 private theorem integral_eval_eq_sum_interpWeight_mul_of_degree_lt [DecidableEq ι]
+    (hint : ∀ j < Fintype.card ι, Integrable (fun t : ℝ ↦ t ^ j) μ)
     (hx : Function.Injective x) {q : ℝ[X]} (hq : q.degree < Fintype.card ι) :
     ∫ t, q.eval t ∂μ = ∑ i, interpWeight μ x i * q.eval (x i) := by
+  have hie (i : ι) : Integrable (fun t ↦ (Lagrange.basis univ x i).eval t) μ :=
+    integrable_eval_of_degree_lt hint <| degree_le_natDegree.trans_lt <| by
+      rw [Lagrange.natDegree_basis hx.injOn (mem_univ i), card_univ]
+      exact_mod_cast Nat.sub_lt (Fintype.card_pos_iff.2 ⟨i⟩) one_pos
   rw [← card_univ] at hq
   conv_lhs => rw [Lagrange.eq_interpolate hx.injOn hq]
   simp_rw [Lagrange.interpolate_apply, eval_finsetSum, eval_mul, eval_C]
-  have hie (p : ℝ[X]) : Integrable (fun t ↦ p.eval t) μ :=
-    integrable_eval_of_forall_integrable_pow (g := id) hint p
-  rw [integral_finsetSum _ fun i _ ↦ (hie _).const_mul _]
+  rw [integral_finsetSum _ fun i _ ↦ (hie i).const_mul _]
   simp_rw [integral_const_mul, interpWeight_def, mul_comm]
 
-/-- **Exactness of interpolatory quadrature.** For a measure with finite moments and distinct
-nodes, the interpolatory rule integrates every polynomial of degree less than the number of nodes
-exactly. -/
-theorem integral_eval_eq_sum_interpWeight_mul (hx : Function.Injective x) {q : ℝ[X]}
-    (hq : q.natDegree < Fintype.card ι) :
+/-- **Exactness of interpolatory quadrature.** For distinct nodes and a measure whose moments of
+order less than the number of nodes are finite, the interpolatory rule integrates every polynomial
+of degree less than the number of nodes exactly. -/
+theorem integral_eval_eq_sum_interpWeight_mul
+    (hint : ∀ j < Fintype.card ι, Integrable (fun t : ℝ ↦ t ^ j) μ)
+    (hx : Function.Injective x) {q : ℝ[X]} (hq : q.natDegree < Fintype.card ι) :
     ∫ t, q.eval t ∂μ = ∑ i, interpWeight μ x i * q.eval (x i) :=
   integral_eval_eq_sum_interpWeight_mul_of_degree_lt hint hx
     (degree_le_natDegree.trans_lt (by exact_mod_cast hq))
 
-/-- **Jacobi's theorem on interpolatory quadrature** (Gautschi, Theorem 1.45). For a measure with
-finite moments and `m` distinct nodes with node polynomial `ω = ∏_i (X − x_i)`, the interpolatory
-rule integrates every polynomial of degree less than `m + k` exactly iff `∫ ω s dμ = 0` for every
-polynomial `s` of degree less than `k`. -/
-theorem forall_integral_eval_eq_sum_interpWeight_mul_iff (hx : Function.Injective x) (k : ℕ) :
+/-- **Jacobi's theorem on interpolatory quadrature** (Gautschi, Theorem 1.45). For `m` distinct
+nodes with node polynomial `ω = ∏_i (X − x_i)` and a measure whose moments of order less than
+`m + k` are finite, the interpolatory rule integrates every polynomial of degree less than `m + k`
+exactly iff `∫ ω s dμ = 0` for every polynomial `s` of degree less than `k`. -/
+theorem forall_integral_eval_eq_sum_interpWeight_mul_iff (k : ℕ)
+    (hint : ∀ j < Fintype.card ι + k, Integrable (fun t : ℝ ↦ t ^ j) μ)
+    (hx : Function.Injective x) :
     (∀ q : ℝ[X], q.natDegree < Fintype.card ι + k →
       ∫ t, q.eval t ∂μ = ∑ i, interpWeight μ x i * q.eval (x i)) ↔
       ∀ s : ℝ[X], s.natDegree < k →
@@ -135,17 +147,25 @@ theorem forall_integral_eval_eq_sum_interpWeight_mul_iff (hx : Function.Injectiv
       have : Fintype.card ι ≤ q.natDegree := hω ▸ natDegree_le_natDegree
         (not_lt.1 <| (divByMonic_eq_zero_iff Lagrange.nodal_monic).not.1 hq0)
       omega
-    have hrem := integral_eval_eq_sum_interpWeight_mul_of_degree_lt hint hx (q := q %ₘ ω)
-      ((degree_modByMonic_lt _ Lagrange.nodal_monic).trans_eq (by
-        rw [Lagrange.degree_nodal, card_univ]))
+    have hdeg : (q %ₘ ω).degree < Fintype.card ι :=
+      (degree_modByMonic_lt _ Lagrange.nodal_monic).trans_eq (by
+        rw [Lagrange.degree_nodal, card_univ])
+    have hrem := integral_eval_eq_sum_interpWeight_mul_of_degree_lt
+      (fun j hj ↦ hint j (by omega)) hx hdeg
     have hval (i : ι) : q.eval (x i) = (q %ₘ ω).eval (x i) := by
       conv_lhs => rw [← modByMonic_add_div q ω]
       rw [eval_add, eval_mul, hnode, zero_mul, add_zero]
     conv_lhs => rw [← modByMonic_add_div q ω]
     simp_rw [eval_add, eval_mul]
-    have hie (p : ℝ[X]) : Integrable (fun t ↦ p.eval t) μ :=
-      integrable_eval_of_forall_integrable_pow (g := id) hint p
-    rw [integral_add (hie _) (by simpa using hie (ω * (q /ₘ ω))), hdiv, add_zero, hrem]
+    have hq' : q.degree < ↑(Fintype.card ι + k) :=
+      degree_le_natDegree.trans_lt (by exact_mod_cast hq)
+    have hrem' : (q %ₘ ω).degree < ↑(Fintype.card ι + k) :=
+      hdeg.trans_le (by exact_mod_cast Nat.le_add_right _ _)
+    have hdiv' : (ω * (q /ₘ ω)).degree < ↑(Fintype.card ι + k) := by
+      rw [eq_sub_of_add_eq' (modByMonic_add_div q ω)]
+      exact (degree_sub_le _ _).trans_lt (max_lt hq' hrem')
+    rw [integral_add (integrable_eval_of_degree_lt hint hrem')
+      (by simpa using integrable_eval_of_degree_lt hint hdiv'), hdiv, add_zero, hrem]
     simp_rw [hval]
 
 end TauCeti
