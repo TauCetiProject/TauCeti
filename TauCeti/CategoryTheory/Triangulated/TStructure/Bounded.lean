@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
+public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 
 /-!
@@ -37,6 +38,8 @@ by orthogonality (`CategoryTheory.Triangulated.TStructure.isLE_iff_orthogonal` a
 * `CategoryTheory.Triangulated.TStructure.eq_of_heart_le`: a bounded t-structure whose heart is
   contained in the heart of `t'` is equal to `t'`; in particular, two bounded t-structures with
   the same heart are equal.
+* `CategoryTheory.Triangulated.TStructure.onBounded_bounded`: the t-structure `t.onBounded` induced
+  on the bounded objects of `t` is bounded.
 
 ## References
 
@@ -161,5 +164,13 @@ theorem eq_of_heart_le (ht : ∀ X, t.bounded X) (h : t.heart ≤ t'.heart) : t 
     intro Y f hY
     exact t'.zero_of_isLE_of_isGE f (n - 1) n (by omega)
       ⟨hle (n - 1) Y ((t.le_iff_isLE Y _).2 hY)⟩ ⟨hX⟩
+
+/-- The t-structure `t.onBounded` induced by `t` on its full subcategory of bounded objects is
+bounded: the t-bounds of an object for `t` are its t-bounds there. -/
+lemma onBounded_bounded [IsTriangulated C] (X : t.bounded.FullSubcategory) :
+    t.onBounded.bounded X := by
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := X.property
+  exact ⟨⟨a, (t.bounded.tStructure_isGE_iff t X a).2 ha⟩,
+    ⟨b, (t.bounded.tStructure_isLE_iff t X b).2 hb⟩⟩
 
 end CategoryTheory.Triangulated.TStructure
