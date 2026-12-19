@@ -189,8 +189,8 @@ theorem _root_.ContinuousLinearMap.compLpL_translateLp {G : Type*} [NormedAddCom
 
 /-- Translation commutes with scalar multiplication on the target space. -/
 @[simp]
-theorem translateLp_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
-    (mu : Measure E) [mu.IsAddRightInvariant] (h : E) (c : 𝕜) (f : Lp F p mu) :
+theorem translateLp_smul {R : Type*} [NormedRing R] [Module R F] [IsBoundedSMul R F]
+    (mu : Measure E) [mu.IsAddRightInvariant] (h : E) (c : R) (f : Lp F p mu) :
     translateLp mu p h (c • f) = c • translateLp mu p h f := by
   simp only [translateLp, Lp.compMeasurePreservingₗᵢEquiv_apply, Lp.compMeasurePreserving_smul]
 
