@@ -16,7 +16,7 @@ import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 /-!
 # Hermite beta Selberg normalization constant
 
-The Mehta–Selberg formula evaluates the integral of the weight
+For `c > 0` and `β ≥ 0`, the Mehta–Selberg formula evaluates the integral of the weight
 `∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)` on `Fin n → ℝ`. The Lean definition is the
 explicit Gamma-product expression for arbitrary real inputs `β` and `c`; this file proves its
 identity with the existing partition function for `β = 2` at every particle count, for `n = 1`
@@ -64,10 +64,9 @@ theorem hermiteBetaSelbergConst_def (β c : ℝ) (n : ℕ) :
     hermiteBetaSelbergConst β c n =
       c ^ (-((n : ℝ) / 2 + β * n * ((n : ℝ) - 1) / 4)) * (2 * Real.pi) ^ ((n : ℝ) / 2) *
         ∏ j ∈ Finset.Icc 1 n,
-          (Real.Gamma (1 + (j : ℝ) * β / 2) / Real.Gamma (1 + β / 2)) :=
-  by
-    unfold hermiteBetaSelbergConst
-    rfl
+          (Real.Gamma (1 + (j : ℝ) * β / 2) / Real.Gamma (1 + β / 2)) := by
+  unfold hermiteBetaSelbergConst
+  rfl
 
 /-- The Mehta–Selberg constant is strictly positive for `0 ≤ β` and `c > 0`. -/
 theorem hermiteBetaSelbergConst_pos {β c : ℝ} (hβ : 0 ≤ β) (hc : 0 < c) (n : ℕ) :
@@ -97,9 +96,8 @@ theorem hermiteBetaSelbergConst_one {β c : ℝ} (hβ : -2 < β) :
   · have hcneg : c < 0 := lt_of_not_ge hc
     rw [Real.rpow_def_of_neg hcneg, Real.sqrt_eq_zero'.2
       (div_nonpos_of_nonneg_of_nonpos (by positivity) hcneg.le)]
-    have hcos : Real.cos (-(1 / 2) * Real.pi) = 0 := by
-      rw [show -(1 / 2) * Real.pi = -(Real.pi / 2) by ring, Real.cos_neg,
-        Real.cos_pi_div_two]
+    have hcos : Real.cos (-(1 / 2) * Real.pi) = 0 :=
+      Real.cos_eq_zero_iff.mpr ⟨-1, by ring⟩
     rw [hcos]
     ring
 
@@ -138,8 +136,8 @@ theorem hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst (n : ℕ) :
     rw [hexp, hprod, hpi, hpow]
     field_simp [hsqrt]
 
-/-- For every real `β`, the one-particle Mehta–Selberg value agrees with the partition function
-at the Hermite scaling `c = β / 2`. -/
+/-- For every real `β`, the one-particle partition function equals the explicit Gamma-product
+expression at `c = β / 2`. For `β > 0`, this is the classical one-particle normalization. -/
 theorem hermiteBetaPartition_one_eq_hermiteBetaSelbergConst (β : ℝ) :
     hermiteBetaPartition β 1 = hermiteBetaSelbergConst β (β / 2) 1 := by
   by_cases hβ : 0 < β
@@ -171,10 +169,9 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
     simp only [hermiteBetaSelbergConst,
       show Finset.Icc 1 (2 : ℕ) = {1, 2} by decide,
       Finset.prod_pair (by decide : (1 : ℕ) ≠ 2), Nat.cast_one, Nat.cast_ofNat]
+    rw [show -((2 : ℝ) / 2 + β * 2 * (2 - 1) / 4) = -(1 + β / 2) by ring]
     field_simp [hGamma.ne']
-    rw [show (4 + 2 * β * (2 - 1)) / 4 = (2 + β) / 2 by ring]
     rw [Real.rpow_one]
-    ac_rfl
   have hπsq : (Real.sqrt Real.pi) ^ 2 = Real.pi := Real.sq_sqrt Real.pi_pos.le
   rw [hselberg, hratio]
   rw [show -(1 + β / 2) = -((β + 2) / 2) by ring]
