@@ -60,6 +60,9 @@ endomorphisms as the image of the endomorphism ring of `D`.
 
 ## Main results
 
+* `TauCeti.semilinearCentralizer.toSubmonoid_le_of_iterate`: the multiplicative centralizer
+  inclusion under a semilinear iteration equation, with its concrete semilinear-iterate form
+  `TauCeti.semilinearCentralizer_subset_semilinearCentralizer_iterate`.
 * `TauCeti.rank_semilinearCentralizer_le_rank_semilinearCentralizer_iterate`: for a surjection,
   comparison of the two ranks when the coefficient semiring changes along an iterate.
 * `TauCeti.rank_semilinearCentralizer_iterate_eq_rank_centralizer_linearIterate`: the
@@ -258,7 +261,9 @@ theorem semilinearCentralizer_subset_semilinearCentralizer_iterate
   intro f hf
   change f ∈ (semilinearCentralizer F σ hσ φ).toSubmonoid at hf
   change f ∈ (semilinearCentralizer M τ hτ (φ.semilinearIterate hn)).toSubmonoid
-  exact semilinearCentralizer.toSubmonoid_le_of_iterate (φ.coe_semilinearIterate hn) hf
+  exact semilinearCentralizer.toSubmonoid_le_of_iterate
+    (K := M) (hσ := hσ) (hτ := hτ) (φ := φ) (ψ := φ.semilinearIterate hn)
+    (φ.coe_semilinearIterate hn) hf
 
 /-- Endomorphisms commuting with a semilinear map commute with each linear iterate. -/
 theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}

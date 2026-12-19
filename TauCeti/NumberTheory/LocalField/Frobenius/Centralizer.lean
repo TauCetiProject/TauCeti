@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Frobenius.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Factorization
-public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
+public import TauCeti.LinearAlgebra.End.SemilinearCentralizer.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Module.LinearMap.CompHom
 
