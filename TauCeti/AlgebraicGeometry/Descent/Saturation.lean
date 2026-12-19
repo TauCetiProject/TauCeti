@@ -32,6 +32,25 @@ local notation "A" => pullback p (X.hom ≫ p)
 local notation "a" => D.act
 local notation "r" => pullback.snd p (X.hom ≫ p)
 
+/-- Every point is joined to itself by an arrow of the descent relation. -/
+theorem exists_orbit_arrow_refl (x : X.left) :
+    ∃ z : (A : Scheme.{u}), r z = x ∧ a z = x := by
+  have h₁ := congrArg (fun g : X.left ⟶ X.left ↦ g x) D.isEquivalenceRelation.reflexivity₁
+  have h₂ := congrArg (fun g : X.left ⟶ X.left ↦ g x) D.isEquivalenceRelation.reflexivity₂
+  simp only [Scheme.Hom.comp_apply, Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
+    at h₁ h₂
+  exact ⟨D.isEquivalenceRelation.refl x, h₂, h₁⟩
+
+/-- Composable arrows of the descent relation join the source of the first to the target
+of the second. -/
+theorem exists_orbit_arrow_trans (z w : (A : Scheme.{u})) (h : r w = a z) :
+    ∃ v : (A : Scheme.{u}), r v = r z ∧ a v = a w := by
+  obtain ⟨t, ht₁, ht₂⟩ := Scheme.Pullback.exists_preimage_pullback w z h
+  have h₁ := congrArg (fun g ↦ g t) D.isEquivalenceRelation.transitivity₁
+  have h₂ := congrArg (fun g ↦ g t) D.isEquivalenceRelation.transitivity₂
+  simp only [Scheme.Hom.comp_apply, ht₁, ht₂] at h₁ h₂
+  exact ⟨D.isEquivalenceRelation.trans t, h₂, h₁⟩
+
 /-- The action map of a descent datum is open if the change of base is universally open. -/
 theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap D.act := by
   rw [← D.isEquivalenceRelation.symmetry₂]
@@ -43,23 +62,16 @@ arrows whose source lies in `U`, and it is the smallest stable open containing `
 noncomputable def saturation (ha : IsOpenMap D.act) : ClosureOperator X.left.Opens :=
   .ofPred (fun U ↦ ha.functor.obj (r ⁻¹ᵁ U)) D.IsStable
     (fun U x hx ↦ by
-      have h₁ := congrArg (fun f : X.left ⟶ X.left ↦ f x) D.isEquivalenceRelation.reflexivity₁
-      have h₂ := congrArg (fun f : X.left ⟶ X.left ↦ f x) D.isEquivalenceRelation.reflexivity₂
-      simp only [Scheme.Hom.comp_apply, Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
-        at h₁ h₂
+      obtain ⟨z, hz, ha⟩ := D.exists_orbit_arrow_refl x
       rw [← SetLike.mem_coe, IsOpenMap.coe_functor_obj, Scheme.Hom.coe_preimage]
-      exact ⟨D.isEquivalenceRelation.refl x, by simpa [h₂] using hx, h₁⟩)
+      exact ⟨z, by simpa [hz] using hx, ha⟩)
     (fun U ↦ by
       apply isStable_of_forall_mem
       intro z hz
       rw [← SetLike.mem_coe, IsOpenMap.coe_functor_obj, Scheme.Hom.coe_preimage] at hz ⊢
-      rw [← Set.mem_preimage, ← Scheme.image_preimage_eq_of_isPullback
-        (IsPullback.of_hasPullback r a).flip] at hz
-      obtain ⟨w, hw, rfl⟩ := hz
-      have h₁ := congrArg (fun f ↦ f w) D.isEquivalenceRelation.transitivity₁
-      have h₂ := congrArg (fun f ↦ f w) D.isEquivalenceRelation.transitivity₂
-      simp only [Scheme.Hom.comp_apply] at h₁ h₂
-      exact ⟨D.isEquivalenceRelation.trans w, by simpa [Set.mem_preimage, h₂] using hw, h₁⟩)
+      obtain ⟨w, hw, hwz⟩ := hz
+      obtain ⟨v, hv, hav⟩ := D.exists_orbit_arrow_trans w z hwz.symm
+      exact ⟨v, by simpa [Set.mem_preimage, hv] using hw, hav⟩)
     (fun U V h hV ↦ by
       rw [← SetLike.coe_subset_coe, IsOpenMap.coe_functor_obj, Scheme.Hom.coe_preimage]
       exact Set.image_subset_iff.mpr fun z hz ↦ (isStable_iff.mp hV z).mpr (h hz))
