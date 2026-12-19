@@ -596,6 +596,11 @@ theorem ker_toCycleQuotient :
     (Int.natCast_ne_zero.mpr q.den_nz)
     (hmul.symm ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
 
+/-- The projection kills precisely the multiples of the null class. -/
+theorem toCycleQuotient_eq_zero_iff (x : C.spanSubmodule) :
+    C.toCycleQuotient x = 0 ↔ (x : L) ∈ ℤ ∙ C.nullClass := by
+  rw [← LinearMap.mem_ker, C.ker_toCycleQuotient, Submodule.mem_comap, Submodule.coe_subtype]
+
 private noncomputable def cycleToSaturatedIsometry :
     C.cycleQuotientLattice.form.IsometryEquiv C.saturatedCycleQuotientLattice.form :=
   (L.restrict C.spanSubmodule).radicalQuotientIsometryEquiv

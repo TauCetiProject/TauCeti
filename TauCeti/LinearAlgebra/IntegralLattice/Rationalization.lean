@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import TauCeti.Algebra.Module.Lattice
+public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.IntegralLattice.Basic
 
@@ -61,6 +62,18 @@ namespace TauCeti
 universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℚ V]
+
+/-- A lattice vector proportional over ℚ to a primitive vector is an integral multiple. -/
+theorem IsPrimitive.mem_span_singleton_of_coe_eq_smul
+    {L : IntegralLattice V} {v x : L}
+    (hprim : IsPrimitive v) {q : ℚ} (hxq : (x : V) = q • (v : V)) : x ∈ ℤ ∙ v := by
+  have hclear : (q.den : ℤ) • (x : L) = q.num • v := Subtype.ext <| by
+    rw [Submodule.coe_smul, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
+      ← Int.cast_smul_eq_zsmul ℚ, hxq, smul_smul]
+    congr 1
+    rw [Int.cast_natCast, mul_comm, Rat.mul_den_eq_num]
+  exact hprim.mem_span_singleton_of_zsmul_mem (Int.natCast_ne_zero.mpr q.den_nz)
+    (Submodule.mem_span_singleton.mpr ⟨q.num, hclear.symm⟩)
 
 namespace IntegralLattice
 

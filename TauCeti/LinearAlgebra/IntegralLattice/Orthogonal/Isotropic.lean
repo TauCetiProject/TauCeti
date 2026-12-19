@@ -180,26 +180,6 @@ end IsotropicPair
 
 section RadicalQuotient
 
-/-- A lattice vector proportional over ℚ to a primitive vector is an integral multiple. -/
-private theorem mem_span_singleton_of_coe_eq_smul
-    {L : IntegralLattice V} {v x : L}
-    (hprim : IsPrimitive v) {q : ℚ} (hxq : (x : V) = q • (v : V)) : x ∈ ℤ ∙ v := by
-  have hclear : (q.den : ℤ) • (x : L) = q.num • v := Subtype.ext <| by
-    rw [Submodule.coe_smul, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
-      ← Int.cast_smul_eq_zsmul ℚ, hxq, smul_smul]
-    congr 1
-    rw [Int.cast_natCast, mul_comm, Rat.mul_den_eq_num]
-  exact hprim.mem_span_singleton_of_zsmul_mem (Int.natCast_ne_zero.mpr q.den_nz)
-    (mem_span_singleton.mpr ⟨q.num, hclear.symm⟩)
-
-/-- A vector in the restricted radical pairs trivially with the image of the restriction. -/
-theorem form_restrictMap_eq_zero_of_mem_radical (L : IntegralLattice V)
-    {S : Submodule ℤ L} {x : S} (hx : (L.restrictCarrierEquiv S x : ℚ ⊗[ℤ] S) ∈
-      (L.restrict S).radical) (z : ℚ ⊗[ℤ] S) :
-    L.form ((x : L) : V) (L.restrictMap S z) = 0 := by
-  simpa only [← L.form_restrictMap, coe_restrictCarrierEquiv_apply, restrictMap_tmul, one_smul]
-    using ((L.restrict S).mem_radical_iff _).mp hx z
-
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
 radical-quotient projection on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
 theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
@@ -217,7 +197,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
       Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
     have hxq : (x : V) = q • (v : V) := sub_eq_zero.mp (L.form_nondegenerate.1 _ fun w ↦ by
       simpa [map_sub, map_smul, sub_eq_zero] using (DFunLike.congr_fun hq w).symm)
-    exact mem_span_singleton_of_coe_eq_smul hprim (x := (x : L)) hxq
+    exact hprim.mem_span_singleton_of_coe_eq_smul (x := (x : L)) hxq
   · intro hx
     obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
     rw [coe_restrictCarrierEquiv_apply, one_tmul_mem_radical_restrict_iff]
