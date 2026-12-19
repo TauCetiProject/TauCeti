@@ -23,10 +23,10 @@ the points `g` of height `ht_V(g) ≤ R` lie in `Γ_V C` for one compact set `C`
 
 If a matrix `Y` in a subgroup `H ≤ GL_n(E)` is a bounded rational frame of the moved space
 `V · g`, the Gram matrices `Y* J Y` take finitely many values, so two such points differ by a
-rational isometry in `H`, up to a compact set. The lattice of `V · g` has a basis of vectors of
-length at most a constant times `ht_V(g)`
-(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le`), and such a basis is a
-bounded rational frame.
+rational isometry in `H`, up to a compact set. The lattice of `V · g` contains a basis of `E^n`
+over `E` of vectors of length at most a constant times `ht_V(g)`
+(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le_mul_height`), and such a
+basis is a bounded rational frame.
 
 ## Main results
 
@@ -34,7 +34,8 @@ bounded rational frame.
   the points `g` with a bounded rational frame from `H` lie in `x⁻¹ (U_J(E) ∩ H) x · C`,
   `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem`: the
-  points `g` whose moved lattice has a basis of bounded length lie in `Γ_V C`, `C` compact.
+  points `g` whose moved lattice contains a basis of `E^n` over `E` of bounded length lie in
+  `Γ_V C`, `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_setOf_height_le_subset_rationalPoints_mul`:
   Mahler's criterion, for any signs.
 
@@ -174,20 +175,12 @@ theorem exists_isCompact_setOf_height_le_subset_rationalPoints_mul
     (V : FramedHermitianSpace E s) (R : ℝ) :
     ∃ C : Set (adelicUnitaryGroup E s), IsCompact C ∧
       {g | V.height g ≤ R} ⊆ (V.rationalPoints : Set (adelicUnitaryGroup E s)) * C := by
-  -- `N = |N(𝔇)|` is a positive integer in the different `𝔇`.
-  set N := Ideal.absNorm (differentIdeal ℤ (𝓞 E))
-  have hN : N ≠ 0 := Ideal.absNorm_eq_zero_iff.not.2 differentIdeal_ne_bot
-  set c : ℝ := finrank ℚ E * Fintype.card ι * N / 2
-  obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem (c * R)
+  obtain ⟨K, hK, h_basis⟩ := V.exists_basis_mem_lattice_vectorLength_le_mul_height
+  obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem (K * R)
   refine ⟨C, hC, fun g hg ↦ ?_⟩
-  obtain ⟨b, hb⟩ := (MulOpposite.op g • V).exists_basis_mem_lattice_vectorLength_le hN
-    (Ideal.absNorm_mem _)
-  -- the bound is `c · ht_V(g) ≤ c R`
-  have hbound : finrank ℚ E * Fintype.card ι * N / (2 * (MulOpposite.op g • V).firstMinimum) ≤
-      c * R :=
-    calc _ = c * V.height g := by rw [height_def]; ring
-      _ ≤ c * R := by gcongr; exact hg
-  obtain ⟨γ, hγ, hγg⟩ := hmem g b fun j ↦ ⟨(hb j).1, (hb j).2.trans hbound⟩
+  obtain ⟨b, hb⟩ := h_basis g
+  obtain ⟨γ, hγ, hγg⟩ := hmem g b fun j ↦
+    ⟨(hb j).1, (hb j).2.trans (mul_le_mul_of_nonneg_left hg hK)⟩
   exact ⟨γ⁻¹, inv_mem hγ, γ * g, hγg, inv_mul_cancel_left _ _⟩
 
 end TauCeti.FramedHermitianSpace

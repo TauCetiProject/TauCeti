@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
 /-!
 # The Hermitian fibre metric of the complex bundle of a complex structure
@@ -56,6 +57,8 @@ metric here, where `V` and `J` are only continuous and the metric is needed as a
 
 ## Main results
 
+* `TauCeti.Bundle.ContinuousComplexStructure.inner_almostComplexStructureAt_apply`: agreement
+  with a linear isometry on a fibre gives orthogonality for its original inner product.
 * `TauCeti.Bundle.ContinuousComplexStructure.inner_def`: the inner product of `J.Fiber`.
 * `TauCeti.Bundle.ContinuousComplexStructure.inner_I_smul_I_smul`: multiplication by `i` is
   orthogonal.
@@ -86,7 +89,20 @@ namespace TauCeti.Bundle.ContinuousComplexStructure
 
 variable {B : Type*} [TopologicalSpace B]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+
+/-- If the complex structure agrees with a linear isometry on one fibre, its almost complex
+structure preserves the original real inner product on that fibre. -/
+theorem inner_almostComplexStructureAt_apply {V : B → Type*}
+    [∀ b, SeminormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+    [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+    (J : ContinuousComplexStructure F V) {b : B} {A : Type*}
+    [FunLike A (V b) (V b)] [LinearIsometryClass A ℝ (V b) (V b)] {T : A}
+    (hJ : ∀ v, J b v = T v) (u v : V b) :
+    inner ℝ (J.almostComplexStructureAt b u) (J.almostComplexStructureAt b v) = inner ℝ u v :=
+  AlmostComplexStructure.inner_apply_apply_of_norm_apply (fun w ↦ by
+    rw [almostComplexStructureAt_apply, hJ, SemilinearIsometryClass.norm_map]) u v
+
+variable {V : B → Type*} [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
   (J : ContinuousComplexStructure F V)
 

@@ -87,7 +87,7 @@ theorem leftMulMatrix_baseChangeTensorAlgebra_basis_tmul {ι : Type*} [Fintype �
     simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom',
       Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at this
     rw [show y ⊗ₜ[F] r = (1 ⊗ₜ[F] r : C ⊗[F] R) • (y ⊗ₜ[F] (1 : R)) by
-      simp [Algebra.smul_def], map_smul, Finsupp.smul_apply, this, smul_eq_mul,
+      simp [Algebra.smul_def], map_smul, smul_apply, this, smul_eq_mul,
       Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
   simp [Algebra.leftMulMatrix_eq_repr_mul, IsBaseChange.basis_apply, hrepr]
 

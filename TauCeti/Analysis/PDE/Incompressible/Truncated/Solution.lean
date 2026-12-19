@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Analysis.ODE.Gronwall.Power
 import TauCeti.Analysis.ODE.Nonautonomous
 import TauCeti.Analysis.ODE.ScalarComparison
+import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation.BandLimited
 import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation.Complexification
 
 /-!
@@ -129,6 +130,19 @@ theorem truncatedSolenoidalRealProjectionCLM_eq_self_iff {N : ℝ} {u : H^{s}(E,
     simp only [truncatedSolenoidalRealProjectionCLM_apply, ← truncationCLM_complexRealPartCLM,
       ← lerayProjectionCLM_complexRealPartCLM, complexRealPartCLM_complexRealPartCLM]
   · rw [truncatedSolenoidalRealProjectionCLM_apply, complexRealPartCLM_eq_self_iff.2 hc, hP, hN]
+
+/-- On real solenoidal fields the projection `S_N` is the truncation `P_N`. -/
+theorem truncatedSolenoidalRealProjectionCLM_eq_truncationCLM {N : ℝ} {u : H^{s}(E, E_ℂ)}
+    (hP : lerayProjectionCLM s u = u) (hc : complexConjCLM E s u = u) :
+    truncatedSolenoidalRealProjectionCLM N s u = truncationCLM N s s u := by
+  rw [truncatedSolenoidalRealProjectionCLM_apply, complexRealPartCLM_eq_self_iff.2 hc, hP]
+
+/-- A band-limited real solenoidal field at level `M` is one at every level `N ≥ M`. -/
+theorem truncatedSolenoidalRealProjectionCLM_eq_of_le {M N : ℝ} (h : M ≤ N)
+    {u : H^{s}(E, E_ℂ)} (hu : truncatedSolenoidalRealProjectionCLM M s u = u) :
+    truncatedSolenoidalRealProjectionCLM N s u = u := by
+  obtain ⟨hM, hP, hc⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hu
+  exact truncatedSolenoidalRealProjectionCLM_eq_self_iff.2 ⟨truncationCLM_eq_of_le h hM, hP, hc⟩
 
 /-- For `s, r > d / 2`, the lift `P_N u ∈ Hʳ` of a band-limited real solenoidal field `u ∈ Hˢ`
 has the real continuous representative of `u`. -/

@@ -21,14 +21,16 @@ orbit of `q`. Every point `φ^[i] q` of the orbit is fixed by `φ^[n]`, and `det
 the same at every point of the orbit: this is the normed-space form of
 `TauCeti.det_id_sub_fixedPointDerivative_apply_iterate`. This is why a periodic orbit, not just a
 periodic point, has a well-defined sign `sign det (1 - d(φ^[n]))`. Over `ℝ`, the signs of the `n`
-points of an orbit of least period `n` therefore sum to `n` times the sign at one of them.
+points of an orbit of least period `n` therefore sum to `n` times the sign at one of them, and so
+do the signs `sign det (1 - d(φ^[N]))` of the same points for every multiple `N` of `n`, which
+the fixed-point indices of the iterates `φ^[N]` near the orbit (its covers) count.
 
 ## Main results
 
 * `TauCeti.det_one_sub_fderiv_iterate_iterate_apply`: `det (1 - d(φ^[n]))` is the same at all
   points of a periodic orbit.
-* `TauCeti.sum_sign_det_one_sub_fderiv_iterate_orbit`: the signs `sign det (1 - d(φ^[n]))` summed
-  over an orbit of least period `n`.
+* `TauCeti.sum_sign_det_one_sub_fderiv_iterate_orbit`: the signs `sign det (1 - d(φ^[N]))` summed
+  over an orbit of least period `n`, for a multiple `N` of `n`.
 -/
 
 public section
@@ -58,16 +60,16 @@ section Real
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- **The signs `sign det (1 - d(φ^[n]))` summed over a periodic orbit.** If `q` has least period
-`n` under a map `φ` differentiable along the orbit of `q`, and `Q` is the derivative of `φ^[n]` at
-`q`, then the signs `sign det (1 - d(φ^[n]))` at the `n` points of the orbit sum to
-`n * sign det (1 - Q)`. -/
-theorem sum_sign_det_one_sub_fderiv_iterate_orbit [DecidableEq F] {φ : F → F} {q : F} {n : ℕ}
-    (hm : minimalPeriod φ q = n) {Q : F →L[ℝ] F} (hQ : HasFDerivAt φ^[n] Q q)
+/-- **The signs `sign det (1 - d(φ^[N]))` summed over a periodic orbit.** If `q` has least period
+`n` under a map `φ` differentiable along the orbit of `q`, `n` divides `N`, and `Q` is the
+derivative of `φ^[N]` at `q`, then the signs `sign det (1 - d(φ^[N]))` at the `n` points of the
+orbit sum to `n * sign det (1 - Q)`. -/
+theorem sum_sign_det_one_sub_fderiv_iterate_orbit [DecidableEq F] {φ : F → F} {q : F} {n N : ℕ}
+    (hm : minimalPeriod φ q = n) (hN : n ∣ N) {Q : F →L[ℝ] F} (hQ : HasFDerivAt φ^[N] Q q)
     (hd : ∀ i, DifferentiableAt ℝ φ (φ^[i] q)) :
-    ∑ z ∈ (Finset.range n).image (φ^[·] q), (SignType.sign (1 - fderiv ℝ φ^[n] z).det : ℤ) =
+    ∑ z ∈ (Finset.range n).image (φ^[·] q), (SignType.sign (1 - fderiv ℝ φ^[N] z).det : ℤ) =
       n * SignType.sign (1 - Q).det := by
-  have hq : φ^[n] q = q := hm ▸ iterate_minimalPeriod
+  have hq : φ^[N] q = q := (isPeriodicPt_iff_minimalPeriod_dvd.2 (hm ▸ hN)).eq
   rw [Finset.sum_image fun i hi j hj h ↦
       iterate_injOn_Iio_minimalPeriod (f := φ) (x := q) (by simpa [hm] using hi)
         (by simpa [hm] using hj) h,

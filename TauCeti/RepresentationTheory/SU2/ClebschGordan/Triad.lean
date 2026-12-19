@@ -33,6 +33,9 @@ highest weight of the representation of spin `j`.
 
 * `TauCeti.SU2.isTriad_iff`: the admissible triples are those satisfying the triangle
   inequalities `|j₁ - j₂| ≤ j ≤ j₁ + j₂` with `j₁ + j₂ + j` an integer [Edmonds, (3.1.5)].
+* `TauCeti.SU2.isTriad_iff_mod_two`: the same with the parity as a remainder, for `omega`.
+* `TauCeti.SU2.IsTriad.exists_eq_add`, `TauCeti.SU2.isTriad_add_add`: the admissible triples are
+  the triples `(x + y, x + z, y + z)` of natural numbers (triangle coordinates).
 * `TauCeti.SU2.isTriad_comm`, `TauCeti.SU2.isTriad_rotate`: admissibility is invariant under
   permutations of the three spins.
 * `TauCeti.SU2.sum_fin_sub_two_mul_eq_sum_range`: a sum over the indices `k ≤ min d₁ d₂` as a
@@ -82,6 +85,23 @@ theorem isTriad_iff {d₁ d₂ d : ℕ} :
   · rintro ⟨_, _, _, _⟩
     exact ⟨⟨(d₁ + d₂ - d) / 2, by omega⟩, by dsimp only; omega⟩
 
+/-- The characterization `isTriad_iff` with the parity written as a remainder, the form in which
+`omega` uses it. -/
+theorem isTriad_iff_mod_two {d₁ d₂ d : ℕ} :
+    IsTriad d₁ d₂ d ↔ d ≤ d₁ + d₂ ∧ d₁ ≤ d₂ + d ∧ d₂ ≤ d₁ + d ∧ (d₁ + d₂ + d) % 2 = 0 := by
+  rw [isTriad_iff, Nat.even_iff]
+
+/-- Every triple `(x + y, x + z, y + z)` is admissible. -/
+theorem isTriad_add_add (x y z : ℕ) : IsTriad (x + y) (x + z) (y + z) :=
+  isTriad_iff_mod_two.2 ⟨by omega, by omega, by omega, by omega⟩
+
+/-- **Triangle coordinates**: an admissible triple of doubled spins is `(x + y, x + z, y + z)`,
+with `x = j₁ + j₂ - j`, `y = j₁ - j₂ + j` and `z = -j₁ + j₂ + j`. -/
+theorem IsTriad.exists_eq_add {a b e : ℕ} (h : IsTriad a b e) :
+    ∃ x y z, a = x + y ∧ b = x + z ∧ e = y + z := by
+  have := isTriad_iff_mod_two.1 h
+  exact ⟨(a + b - e) / 2, (a + e - b) / 2, (b + e - a) / 2, by omega, by omega, by omega⟩
+
 /-- Admissibility is symmetric in the first two spins. -/
 theorem isTriad_comm (d₁ d₂ d : ℕ) : IsTriad d₁ d₂ d ↔ IsTriad d₂ d₁ d := by
   simp only [isTriad_iff, Nat.even_iff]
@@ -96,6 +116,24 @@ theorem isTriad_rotate (d₁ d₂ d : ℕ) : IsTriad d₁ d₂ d ↔ IsTriad d�
 theorem IsTriad.le_add {d₁ d₂ d : ℕ} (h : IsTriad d₁ d₂ d) : d ≤ d₁ + d₂ := by
   rcases h with ⟨_, rfl⟩
   omega
+
+/-- Raising an inadmissible spin by `1` keeps it inadmissible, except across the lower end of the
+range `|j₁ - j₂| ≤ j`, where the next spin is `|j₁ - j₂|`. -/
+theorem not_isTriad_add_two_or_eq_of_not_isTriad {d₁ d₂ d : ℕ} (h : ¬IsTriad d₁ d₂ d) :
+    ¬IsTriad d₁ d₂ (d + 2) ∨ d₂ = d₁ + d + 2 ∨ d₁ = d₂ + d + 2 := by
+  simp only [isTriad_iff_mod_two, not_and_or, not_le] at h ⊢
+  omega
+
+/-- Lowering an inadmissible spin by `1` keeps it inadmissible, except across the upper end of the
+range `j ≤ j₁ + j₂`, where the next spin is `j₁ + j₂`. -/
+theorem not_isTriad_or_eq_add_of_not_isTriad_add_two {d₁ d₂ d : ℕ} (h : ¬IsTriad d₁ d₂ (d + 2)) :
+    ¬IsTriad d₁ d₂ d ∨ d = d₁ + d₂ := by
+  simp only [isTriad_iff_mod_two, not_and_or, not_le] at h ⊢
+  omega
+
+/-- The sum of the spins of an admissible triple is an integer. -/
+theorem IsTriad.even {d₁ d₂ d : ℕ} (h : IsTriad d₁ d₂ d) : Even (d₁ + d₂ + d) :=
+  (isTriad_iff.1 h).2.2.2
 
 /-- The index `k ≤ min d₁ d₂` with `d = d₁ + d₂ - 2k` of an admissible triple, computed
 explicitly as `(d₁ + d₂ - d) / 2`. -/

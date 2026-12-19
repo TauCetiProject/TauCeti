@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Analysis.Calculus.DifferentialForm.Relative.FirstJet
+import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # Primitives from a homotopy on an open set
@@ -71,9 +72,9 @@ private theorem exists_isOpen_cylinderChart_mem_extChartAt_source {S : M × Icc 
       S ((extChartAt I x₀).symm p.1, projIcc 0 1 zero_le_one p.2) :=
     congrArg S (cylinderChart_apply x₀ p)
   -- The chart target is a neighbourhood of the chart point, an interior point of the model.
-  have hT : T ∈ 𝓝 (extChartAt I x₀ x₀) := by
-    have h := extChartAt_target_mem_nhdsWithin (I := I) x₀
-    rwa [nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hint)] at h
+  have hT : T ∈ 𝓝 (extChartAt I x₀ x₀) :=
+    TauCeti.extChartAt_target_mem_nhds_of_mem_interior
+      ((extChartAt I x₀).map_source (mem_extChartAt_source x₀)) hint
   have hc : ContinuousOn (fun p ↦ S (cylinderChart I x₀ p)) (interior T ×ˢ univ) := by
     refine ContinuousOn.congr ?_ fun p _ ↦ hcyl p
     exact hS.comp_continuousOn ((((continuousOn_extChartAt_symm x₀).mono
@@ -212,6 +213,6 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
     refine mpullback_homotopyOperator_mpullback_of_comp_eq (hS.mdifferentiable (by simp))
       ((η.isSmoothForm.mpullback hS).of_le (by simp)) ((g.subtype hgW).mdifferentiable (by simp))
       ((g.subtype hgW).mdifferentiable (by simp)) ?_ hgS
-    rw [hηv, mpullback_subtype_mpullback_subtype_val g (by simp) hgW, hgΔ]
+    rw [hηv, mpullback_subtype_mpullback_subtype_val g hgW, hgΔ]
 
 end TauCeti

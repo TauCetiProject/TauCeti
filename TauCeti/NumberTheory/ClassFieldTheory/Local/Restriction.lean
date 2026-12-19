@@ -194,10 +194,11 @@ private theorem exists_explicitRes2_eq (U : Subgroup (AbsoluteGaloisGroup E)) [U
     ∃ z : Br E,
       explicitRes2 (AbsoluteGaloisGroup E) (UnitsCoeff E) U ((unitsRepH2Equiv E).symm z) = y := by
   have hn : ((U.index : ℕ) : ℤ) ≠ 0 := Int.natCast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero
-  refine ⟨(invMap E).symm (DivisibleBy.div (subgroupInvMap E U hU y) (U.index : ℤ)), ?_⟩
+  obtain ⟨q, hq⟩ := IsDivisibleBy.exists_div (subgroupInvMap E U hU y) hn
+  refine ⟨(invMap E).symm q, ?_⟩
   refine (subgroupInvMap E U hU).injective ?_
   rw [subgroupInvMap_explicitRes2, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply,
-    ← natCast_zsmul, DivisibleBy.div_cancel _ hn]
+    ← natCast_zsmul, hq]
 
 /-- **The local invariant of an open subgroup of `G_E` is that of its image in `G_K`**: for an open
 subgroup `U ≤ G_E` with image `U'` under the embedding `G_E → G_K`, a class of `H²(U, (Eˢ)ˣ)`

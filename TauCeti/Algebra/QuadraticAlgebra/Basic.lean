@@ -16,7 +16,10 @@ For the quadratic algebra `R[√r]` over any commutative semiring, powers of the
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
-quadratic algebra.
+quadratic algebra, and a quadratic algebra over a finite type is a `Fintype` through its
+coordinates.
+An element with zero imaginary part is the image of its real part
+(`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
 The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, and
 `omega_one_pow_three` computes the cube of the generator at `b = 1`.
@@ -24,7 +27,8 @@ The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, a
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
 (`QuadraticAlgebra.algHom_apply`). The universal lift evaluates on the generator by
-`TauCeti.QuadraticAlgebra.lift_omega`.
+`TauCeti.QuadraticAlgebra.lift_omega`. The base change map agrees with the structure map
+for `QuadraticAlgebra.algebra` by `QuadraticAlgebra.baseChange_apply_eq_algebraMap`.
 
 Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
 the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
@@ -39,6 +43,12 @@ instance {R : Type*} [AddCommMonoidWithOne R] [NeZero (2 : R)] (a b : R) :
     NeZero (2 : QuadraticAlgebra R a b) :=
   ⟨fun h => NeZero.ne (2 : R) (by simpa using congrArg re h)⟩
 
+/-- A quadratic algebra over a finite type is finite, enumerated through its two coordinates.
+This is computable, so equalities in a quadratic algebra over a finite base can be decided by
+evaluation. -/
+instance instFintype {R : Type*} [Fintype R] (a b : R) : Fintype (QuadraticAlgebra R a b) :=
+  Fintype.ofEquiv _ (equivProd a b).symm
+
 /-- For odd `n`, the `n`-th power of the generator of `R[√r]` is `r ^ (n / 2) • ω`. -/
 theorem omega_pow_of_odd {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : Odd n) :
     (ω : QuadraticAlgebra R r 0) ^ n = r ^ (n / 2) • ω := by
@@ -51,6 +61,13 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
     (ω : QuadraticAlgebra R r 0) ^ n = algebraMap R _ (r ^ (n / 2)) := by
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
+
+/-- An element of `QuadraticAlgebra R a b` with zero imaginary part is the image of its real
+part. -/
+theorem algebraMap_re_of_im_eq_zero {R : Type*} [CommSemiring R] {a b : R}
+    {z : QuadraticAlgebra R a b} (h : z.im = 0) :
+    algebraMap R (QuadraticAlgebra R a b) z.re = z :=
+  QuadraticAlgebra.ext (by simp) (by simp [h])
 
 /-- The generator `ω` as a unit of `QuadraticAlgebra R (-1) b`, with inverse `⟨b, -1⟩`. -/
 def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
@@ -94,6 +111,16 @@ theorem algHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {
     σ z = algebraMap R A z.re + z.im • σ ω := by
   conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
   rw [map_add, map_smul, AlgHom.commutes]
+
+attribute [local instance] QuadraticAlgebra.algebra in
+/-- For the algebra structure induced by base change along `R → S`, applying `baseChange`
+agrees definitionally with applying the structure map of the quadratic algebras. -/
+theorem baseChange_apply_eq_algebraMap {R : Type*} (S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] {a b : R} (x : QuadraticAlgebra R a b) :
+    baseChange S a b x =
+      algebraMap (QuadraticAlgebra R a b)
+        (QuadraticAlgebra S (algebraMap R S a) (algebraMap R S b)) x :=
+  rfl
 
 /-- Bundled `R`-linear coordinate equivalence
 `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`, sending `v` to `(k, 0) ↦ (v k).re` and

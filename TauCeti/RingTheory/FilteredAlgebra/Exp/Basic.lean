@@ -118,6 +118,10 @@ theorem coe_completedExpEquiv_symm
     (u : {u : F.completion // u - 1 ∈ F.completionIdeal 1}) :
     (F.completedExpEquiv.symm u : F.completion) = F.completedLog u := (rfl)
 
+/-- The completed exponential is injective on the first completion ideal. -/
+theorem completedExp_injective : Function.Injective F.completedExp :=
+  fun _ _ h => F.completedExpEquiv.injective (Subtype.ext h)
+
 /-- The completed exponential of zero is one. -/
 @[simp]
 theorem completedExp_zero : F.completedExp 0 = 1 := by

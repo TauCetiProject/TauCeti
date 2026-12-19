@@ -63,7 +63,7 @@ theorem apply_apply_eq_finsuppSum_mul (f : (ι →₀ R) →ₛₗ[σ] (κ →�
 a generator `i` is `σ r` times the coefficient of `j` in the image of `i`. -/
 theorem apply_single_apply_eq_mul (f : (ι →₀ R) →ₛₗ[σ] (κ →₀ S)) (i : ι) (r : R) (j : κ) :
     f (Finsupp.single i r) j = σ r * f (Finsupp.single i 1) j := by
-  rw [← Finsupp.smul_single_one, map_smulₛₗ, Finsupp.smul_apply, smul_eq_mul]
+  rw [← Finsupp.smul_single_one, map_smulₛₗ, smul_apply, smul_eq_mul]
 
 end LinearMap
 

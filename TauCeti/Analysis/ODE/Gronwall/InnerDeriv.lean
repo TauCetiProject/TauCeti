@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -29,6 +30,10 @@ nothing is assumed of the tangential part of `f'`. This is the step of the energ
 turns `d/dt ‖θ‖² ≤ 2 ‖η‖ ‖θ‖` for the error `θ` of an evolution equation with defect `η` into
 `‖θ t‖ ≤ ‖θ 0‖ + ∫₀ᵗ ‖η‖`, with no square root of an integral, and the integrated form of the
 inequality is Ou-Iang's sharp bound `TauCeti.sq_add_le_add_integral_sq_of_sq_add_le`.
+
+Applied through a norming functional, it bounds the increment of a curve in a real seminormed
+space by the integral of the norm of its derivative, `‖φ b - φ a‖ ≤ ∫ₐᵇ ‖φ'‖`
+(`TauCeti.enorm_sub_le_lintegral_of_hasDerivWithinAt`).
 
 The statement is in `ℝ≥0∞` with a lower Lebesgue integral, so `g` need be neither measurable nor
 integrable: the bound is trivial when the integral is infinite.
@@ -131,5 +136,35 @@ theorem enorm_le_enorm_add_lintegral_of_inner_deriv_right_le {f f' : ℝ → H} 
   have ha : √(‖f a‖ ^ 2 + ε ^ 2) ≤ ‖f a‖ + ε :=
     Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [norm_nonneg (f a)]⟩
   linarith
+
+/-- The increment of a curve in a real seminormed space, continuous on `[a, b]` with right
+derivative `φ'` on `(a, b)`, is bounded by `∫⁻_{[a, b]} ‖φ'‖`. -/
+theorem enorm_sub_le_lintegral_of_hasDerivWithinAt {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {φ φ' : ℝ → E} {a b : ℝ} (hab : a ≤ b) (hc : ContinuousOn φ (Icc a b))
+    (hd : ∀ x ∈ Ioo a b, HasDerivWithinAt φ (φ' x) (Ioi x) x) :
+    ‖φ b - φ a‖ₑ ≤ ∫⁻ x in Icc a b, ‖φ' x‖ₑ := by
+  -- Test the increment with a functional `g` of norm at most `1` that attains its norm.
+  obtain ⟨g, hg, hgv⟩ := exists_dual_vector'' ℝ (φ b - φ a)
+  have h := enorm_le_enorm_add_lintegral_of_inner_deriv_right_le
+    (f := fun x ↦ g (φ x) - g (φ a)) (f' := fun x ↦ g (φ' x)) (g := fun x ↦ ‖φ' x‖ₑ) hab
+    ((g.continuous.comp_continuousOn hc).sub continuousOn_const)
+    (fun x hx ↦ by
+      -- The chain rule for the continuous linear map `g`, valid in a seminormed space.
+      have h' : HasDerivWithinAt (fun y ↦ g (φ y)) (g (φ' x)) (Ioi x) x := by
+        have e : g.comp (ContinuousLinearMap.toSpanSingleton ℝ (φ' x)) =
+            ContinuousLinearMap.toSpanSingleton ℝ (g (φ' x)) :=
+          ContinuousLinearMap.ext_ring (by simp)
+        have h := g.comp_hasFDerivWithinAt (hd x hx).hasFDerivWithinAt
+        rw [e] at h
+        exact hasDerivWithinAt_iff_hasFDerivWithinAt.2 h
+      exact h'.sub_const _)
+    (fun x _ ↦ by
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+      refine ENNReal.ofReal_le_ofReal ((real_inner_le_norm _ _).trans ?_)
+      gcongr
+      exact (g.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hg))
+  have hgv' : g (φ b) - g (φ a) = ‖φ b - φ a‖ := by
+    rw [← map_sub, hgv, RCLike.ofReal_real_eq_id, id]
+  simpa [hgv'] using h
 
 end TauCeti

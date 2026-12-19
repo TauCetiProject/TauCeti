@@ -289,10 +289,11 @@ theorem memBesov_add_one_iff {c : (d → ℤ) → ℂ} :
       by_contra h0
       rw [Set.mem_singleton_iff] at h0
       exact hj (by simp [b, h0]))).of_exponent_ge bot_le
-  -- A finite sum of `ℓ^q` sequences is an `ℓ^q` sequence, since `ℓ^q` is an additive subgroup.
+  -- A finite sum of `ℓ^q` sequences is an `ℓ^q` sequence: it is the coercion of a sum in `ℓ^q`.
   have hsum : Memℓp (∑ i, fun j : ℕ ↦
-      2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j (partialDeriv i c)‖) q :=
-    AddSubgroup.sum_mem (lp (fun _ : ℕ ↦ ℝ) q) fun i _ ↦ memBesov_def.1 (hc i)
+      2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j (partialDeriv i c)‖) q := by
+    simpa only [FunLike.coe_sum, lp.coe_mk] using
+      (∑ i, (⟨_, memBesov_def.1 (hc i)⟩ : lp (fun _ : ℕ ↦ ℝ) q)).memℓp
   refine memBesov_def.2 ((hb.add (hsum.const_mul C)).mono fun j ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity)]
   simpa only [b, Pi.add_apply, Finset.sum_apply] using h s p j c
@@ -348,21 +349,21 @@ theorem exists_norm_le_norm_littlewoodPaleyBlockLp_zero_add_mul_sum :
   -- The majorant of the weighted blocks of `u`, as an element of `ℓ^q`.
   set e : lp (fun _ : ℕ ↦ ℝ) q := lp.single q 0 (1 : ℝ)
   set B : lp (fun _ : ℕ ↦ ℝ) q := ‖littlewoodPaleyBlockLp φ p 0 u.coeff‖ • e +
-    C • ∑ i, lp.normSeq (partialDerivCLM φ s p q i u).weightedBlocks
+    C • ∑ i, lp.toNorm (partialDerivCLM φ s p q i u).weightedBlocks
   have he : ‖e‖ = 1 := by rw [lp.norm_single (zero_lt_one.trans_le Fact.out), norm_one]
   rw [← norm_weightedBlocks]
   calc ‖u.weightedBlocks‖ ≤ ‖B‖ := lp.norm_mono hq fun j ↦ ?_
     _ ≤ ‖‖littlewoodPaleyBlockLp φ p 0 u.coeff‖ • e‖ +
-          ‖C • ∑ i, lp.normSeq (partialDerivCLM φ s p q i u).weightedBlocks‖ := norm_add_le _ _
+          ‖C • ∑ i, lp.toNorm (partialDerivCLM φ s p q i u).weightedBlocks‖ := norm_add_le _ _
     _ ≤ _ := by
         rw [norm_smul, norm_smul, he, mul_one, norm_norm, Real.norm_of_nonneg hC]
         gcongr
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-        rw [lp.norm_normSeq, norm_weightedBlocks]
+        rw [lp.norm_toNorm, norm_weightedBlocks]
   rw [norm_weightedBlocks_apply]
   refine le_trans ?_ (Real.le_norm_self _)
-  simp only [B, e, lp.coeFn_add, lp.coeFn_smul, lp.coeFn_sum, Pi.add_apply, Pi.smul_apply,
-    Finset.sum_apply, smul_eq_mul, lp.single_apply, Pi.single_apply, lp.normSeq_apply,
+  simp only [B, e, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sum, Pi.add_apply, Pi.smul_apply,
+    Finset.sum_apply, smul_eq_mul, lp.single_apply, Pi.single_apply, lp.coe_toNorm,
     norm_weightedBlocks_apply, coeff_partialDerivCLM, mul_ite, mul_one, mul_zero]
   exact h s p j u.coeff
 

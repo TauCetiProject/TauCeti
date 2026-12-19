@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Order.Filter.Extr
-import Mathlib.Algebra.QuadraticDiscriminant
+import TauCeti.Analysis.Matrix.EqualityConstrained
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -40,6 +40,9 @@ The proofs are adapted from `isBLUP_iff`, `exists_krigingSystem`,
 `MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), where they are stated for covariance matrices.
 
+The first-order condition follows from `Matrix.isMinOn_dotProduct_mulVec_sub_iff`, the criterion
+for an arbitrary square matrix, by symmetry and positive semidefiniteness.
+
 ## References
 
 * M. L. Stein, *Interpolation of Spatial Data: Some Theory for Kriging*, Springer Series in
@@ -69,40 +72,23 @@ theorem isMinOn_dotProduct_mulVec_sub_iff (hK : K.PosSemidef) (F : Matrix ι κ 
     IsMinOn (fun v ↦ v ⬝ᵥ K *ᵥ v - 2 * (v ⬝ᵥ k)) {v | Fᵀ *ᵥ v = f₀} w ↔
       ∃ μ, K *ᵥ w + F *ᵥ μ = k := by
   have hKt : Kᵀ = K := hK.isHermitian.isSymm.eq
-  -- the increment of the quadratic along a direction `d`
-  have hexp (d : ι → ℝ) : (w + d) ⬝ᵥ K *ᵥ (w + d) - 2 * ((w + d) ⬝ᵥ k) -
-      (w ⬝ᵥ K *ᵥ w - 2 * (w ⬝ᵥ k)) = d ⬝ᵥ K *ᵥ d - 2 * (d ⬝ᵥ (k - K *ᵥ w)) := by
-    have hsym : w ⬝ᵥ K *ᵥ d = d ⬝ᵥ K *ᵥ w := by rw [← dotProduct_transpose_mulVec, hKt]
-    simp only [mulVec_add, add_dotProduct, dotProduct_add, dotProduct_sub, hsym]
-    ring
-  rw [isMinOn_iff]
+  rw [_root_.Matrix.isMinOn_dotProduct_mulVec_sub_iff K F k hw, hKt]
   constructor
-  · intro hmin
-    have horth (d : ι → ℝ) (hd : Fᵀ *ᵥ d = 0) : d ⬝ᵥ (k - K *ᵥ w) = 0 := by
-      -- the increment along `t • d` is a nonnegative quadratic polynomial in `t`
-      have hq (t : ℝ) : 0 ≤ d ⬝ᵥ K *ᵥ d * (t * t) + -2 * (d ⬝ᵥ (k - K *ᵥ w)) * t + 0 := by
-        have hle := hmin (w + t • d) (by
-          rw [Set.mem_ofPred_eq, mulVec_add, mulVec_smul, hd, smul_zero, add_zero, hw])
-        have ht := hexp (t • d)
-        simp only [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul] at ht
+  · intro h
+    -- the residual `k - K w` is orthogonal to each direction of the affine set
+    obtain ⟨μ, hμ⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero F (k - K *ᵥ w)).2
+      fun d hd ↦ by
+        have h₁ := (h d (by rwa [mulVec_transpose])).1
+        rw [add_mulVec, dotProduct_add] at h₁
+        rw [dotProduct_sub]
         linarith
-      have hdisc := discrim_le_zero hq
-      rw [discrim, mul_zero, sub_zero] at hdisc
-      exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
-    obtain ⟨μ, hμ⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero F _).2
-      fun d hd ↦ horth d (by rwa [mulVec_transpose])
     rw [mulVecLin_apply] at hμ
     exact ⟨μ, by rw [hμ, add_sub_cancel]⟩
-  · rintro ⟨μ, hμ⟩ v hv
-    rw [Set.mem_ofPred_eq] at hv
-    have hd : Fᵀ *ᵥ (v - w) = 0 := by rw [mulVec_sub, hv, hw, sub_self]
-    have hr : (v - w) ⬝ᵥ (k - K *ᵥ w) = 0 := by
-      rw [← hμ, add_sub_cancel_left, ← dotProduct_transpose_mulVec, hd, dotProduct_zero]
-    have h := hexp (v - w)
-    rw [add_sub_cancel, hr] at h
-    have hnn : 0 ≤ (v - w) ⬝ᵥ K *ᵥ (v - w) := by
-      simpa only [star_trivial] using hK.dotProduct_mulVec_nonneg (v - w)
-    linarith
+  · rintro ⟨μ, hμ⟩ d hd
+    have hF : d ⬝ᵥ F *ᵥ μ = 0 := by rw [← dotProduct_transpose_mulVec, hd, dotProduct_zero]
+    refine ⟨?_, by simpa only [star_trivial] using hK.dotProduct_mulVec_nonneg d⟩
+    rw [add_mulVec, dotProduct_add, ← hμ, dotProduct_add, hF]
+    ring
 
 /-- The kernel of a symmetric bordered matrix with positive semidefinite leading block
 consists of vectors whose components are annihilated separately by `K`, `F` and `Fᵀ`. -/

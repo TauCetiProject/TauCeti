@@ -76,6 +76,13 @@ def subsetDiagram (hU : Monotone U) : J ⥤ TopCat.{w} where
   map_id _ := by ext; rfl
   map_comp _ _ := by ext; rfl
 
+/-- Reindexing the diagram of subspaces of a monotone family `U` along a monotone map `g` gives
+the diagram of subspaces of `U ∘ g`. -/
+theorem _root_.Monotone.functor_comp_subsetDiagram {I : Type*} [Preorder I] {g : I → J}
+    (hg : Monotone g) (hU : Monotone U) :
+    hg.functor ⋙ subsetDiagram hU = subsetDiagram (hU.comp hg) :=
+  (rfl)
+
 /-- The cocone of inclusions `U j ⟶ X` over `TauCeti.subsetDiagram`. -/
 -- Exposed so `pt` computes definitionally in leg types and `@[simps]` elaborates.
 @[expose, simps]

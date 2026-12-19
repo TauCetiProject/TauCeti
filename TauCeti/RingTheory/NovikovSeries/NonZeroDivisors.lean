@@ -142,7 +142,7 @@ theorem ofAddMonoidAlgebra_mem_nonZeroDivisors_of_finiteIndex
   refine ((injective_iff_map_eq_zero' ι).1 ofAddMonoidAlgebra_injective _).not.2 hdet ?_
   rw [RingHom.map_det, ← hA, ← Matrix.exists_mulVec_eq_zero_iff]
   exact ⟨b.repr x, by simpa using hx0,
-    by rw [Algebra.leftMulMatrix_mulVec_repr, hx, map_zero, Finsupp.coe_zero]⟩
+    by rw [Algebra.leftMulMatrix_mulVec_repr, hx, map_zero, FunLike.coe_zero]⟩
 
 end FiniteIndex
 

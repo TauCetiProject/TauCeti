@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 
 /-!
 # The affine quotient `X // G` of an affine scheme by an affine group action
@@ -28,7 +30,11 @@ geometric-invariant-theory quotient of Seshadri. Its finite generation over `k` 
 finitely generated over `k`), the description of its geometric points by closed orbits, and the
 universal property for non-affine targets use reductivity and are not proved here. For `H`
 linearly reductive over a field `k` and `A` finitely generated over `k`, finite generation of
-`A^{co H}` over `k` is `TauCeti.ComoduleAlgebra.finiteType_coinvariants`.
+`A^{co H}` over `k` is `TauCeti.ComoduleAlgebra.finiteType_coinvariants`. For `H` linearly
+reductive over a field, the projection is surjective
+(`TauCeti.ComoduleAlgebra.AffineQuotient.surjective_projection_of_isLinearlyReductive`); the
+images of closed stable subsets and the lifting of algebraically closed points are in
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal`.
 
 The construction and the proof of the universal property follow the affine invariant quotient of
 a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
@@ -208,5 +214,21 @@ theorem isFinite_projection_of_finiteType [Algebra.FiniteType R A] :
     IsFinite (projection R H A) :=
   have : Algebra.FiniteType (coinvariants R H A) A := .of_restrictScalars_finiteType R _ _
   isFinite_projection R H A
+
+end TauCeti.ComoduleAlgebra.AffineQuotient
+
+namespace TauCeti.ComoduleAlgebra.AffineQuotient
+
+universe v
+
+variable {k : Type v} [Field k] {H A : Type u} [CommRing H] [Bialgebra k H]
+  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
+
+/-- **The affine quotient by a linearly reductive group is surjective**: every point of
+`X // G` lifts to `X`, without a freeness or finiteness hypothesis. -/
+theorem surjective_projection_of_isLinearlyReductive
+    (hH : Coalgebra.IsLinearlyReductive.{v, u, v} k H) : Surjective (projection k H A) := by
+  rw [projection_def]
+  exact ⟨comap_surjective_coinvariants hH⟩
 
 end TauCeti.ComoduleAlgebra.AffineQuotient

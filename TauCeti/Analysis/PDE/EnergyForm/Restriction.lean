@@ -670,7 +670,7 @@ theorem inner_toLp_gradient_ofTestFunctionₗ {B : Opens (EuclideanSpace ℝ ι)
       (locallyIntegrableOn_const (1 : ℝ) (μ := mu) (s := B)) φ c).integrableOn
   have hc : ∫ x in B, ⟪c, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu = 0 := by
     rw [φ.setIntegral_inner_gradient_eq_integral_inner_gradient _ φ.tsupport_subset]
-    simpa only [hpt] using TestFunction.integral_lineDeriv_eq_zero (μ := mu) φ c
+    simpa only [hpt] using TestFunction.integral_lineDeriv_eq_zero (μ := mu) φ le_top c
   have hGint : IntegrableOn (fun x => ⟪G x - c, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ) B mu := by
     refine (L2.integrable_inner hGc.toLp
       (gradientTestFunctionLp (mu := mu) (Omega := B) 2 φ)).congr ?_

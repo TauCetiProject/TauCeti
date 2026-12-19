@@ -36,6 +36,21 @@ variable [CommSemiring k] [Semiring A] [Algebra k A]
     {ι : Type*} [AddMonoid ι] [DecidableEq ι]
     (G : InternalGrading k A ι) [SetLike.GradedMonoid G.piece]
 
+/-- Algebra grading data obtained from the multiplication grading and the decomposition
+already chosen by the internal grading. -/
+local instance gradedAlgebra : GradedAlgebra G.piece :=
+  G.isInternal.gradedAlgebra
+
+/-- The ground action agrees with the regular left action on the degree-zero algebra. -/
+local instance gradeZeroLeftTower : IsScalarTower k (G.piece 0) (G.piece 0) :=
+  inferInstanceAs (IsScalarTower k (SetLike.GradeZero.subalgebra G.piece)
+    (SetLike.GradeZero.subalgebra G.piece))
+
+/-- The ground action agrees with the regular right action on the degree-zero algebra. -/
+local instance gradeZeroRightTower : IsScalarTower k (G.piece 0)ᵐᵒᵖ (G.piece 0) :=
+  inferInstanceAs (IsScalarTower k (SetLike.GradeZero.subalgebra G.piece)ᵐᵒᵖ
+    (SetLike.GradeZero.subalgebra G.piece))
+
 /-- The degree-zero semiring acts on each piece by multiplication on the left. -/
 local instance pieceLeftModule (p : ι) : Module (G.piece 0) (G.piece p) := by
   letI : Module (G.piece 0) A :=

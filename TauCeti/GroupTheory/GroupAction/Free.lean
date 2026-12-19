@@ -73,6 +73,8 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
   free action evaluated at `(q, g)` is `g • q.out`.
 * `MulAction.sigmaSMulEquiv`: parametrization of a free `G`-set from a family of orbit
   representatives.
+* `MulAction.smul_left_injective_of_stabilizer_eq_bot`: the orbit map of a point with trivial
+  stabilizer is injective.
 * `MulAction.injOn_smul_univ_prod_iff`: injectivity of `(g, s) ↦ g • σ s` on a tube `G × U`.
 * `MulAction.orbitRel.Quotient.stabilizer_mk_eq_bot_of_stabilizer_eq_bot`,
   `MulAction.orbitRel.Quotient.stabilizer_eq_bot_of_stabilizer_mk_eq_bot`: freeness in stages.
@@ -181,6 +183,17 @@ theorem _root_.MulActionHom.isCancelSMul {H K X Y : Type*} [SMul H X] [IsLeftCan
 
 variable {G X : Type*} [Group G] [MulAction G X]
 
+/-- **Trivial stabilizers give injective orbit maps.** If the stabilizer of `x` is trivial, then
+`g ↦ g • x` is injective: `g • x = g' • x` puts `g'⁻¹ * g` in the stabilizer. -/
+@[to_additive /-- **Trivial stabilizers give injective orbit maps.** If the stabilizer of `x` is
+trivial, then `g ↦ g +ᵥ x` is injective: `g +ᵥ x = g' +ᵥ x` puts `-g' + g` in the
+stabilizer. -/]
+theorem smul_left_injective_of_stabilizer_eq_bot {x : X} (hx : stabilizer G x = ⊥) :
+    Function.Injective fun g : G ↦ g • x := fun g g' (h : g • x = g' • x) ↦ by
+  have hmem : g'⁻¹ * g ∈ stabilizer G x := by
+    rw [mem_stabilizer_iff, mul_smul, h, inv_smul_smul]
+  rwa [hx, Subgroup.mem_bot, inv_mul_eq_one, eq_comm] at hmem
+
 /-- **The order of a group acting freely divides the number of points**: every orbit of a free
 action of `G` is a copy of `G`. No finiteness is needed, as `Nat.card` vanishes on infinite types,
 and a free action on a nonempty finite type is by a finite group. -/
@@ -273,9 +286,7 @@ theorem injOn_smul_univ_prod_iff {S : Type*} {σ : S → X} {U : Set S} :
     have hmove : (g'⁻¹ * g) • σ s = σ s' := by rw [mul_smul, hgg', inv_smul_smul]
     have hrel : orbitRel G X (σ s') (σ s) := orbitRel_apply.mpr ⟨g'⁻¹ * g, hmove⟩
     obtain rfl : s = s' := hinj hs hs' (Quotient.sound hrel).symm
-    have hmem : g'⁻¹ * g ∈ stabilizer G (σ s) := mem_stabilizer_iff.mpr hmove
-    rw [hstab s hs, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-    rw [hmem]
+    rw [smul_left_injective_of_stabilizer_eq_bot (hstab s hs) hgg']
 
 
 namespace orbitRel.Quotient

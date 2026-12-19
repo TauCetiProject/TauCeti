@@ -60,9 +60,7 @@ reference kinetic density integrable and gives a curvature-corrected reference-e
 theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_comparison
     {α : ℝ → M} {a b T K Q : ℝ}
     (hab : a ≤ b) (hQ : 0 ≤ Q)
-    (hL : IntervalIntegrable (fun s ↦ (g (T - s ^ 2)).inner (α s)
-      (curveVelocity I α s) (curveVelocity I α s) / 2 +
-      2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)) volume a b)
+    (hL : IntervalIntegrable (regularizedReducedActionDensity g T α) volume a b)
     (hR : ∀ᵐ s ∂(volume.restrict (Ioo a b)), -K ≤ (g (T - s ^ 2)).scalarCurvature (α s))
     (hcompare : ∀ᵐ s ∂(volume.restrict (Ioo a b)), ‖curveVelocity I α s‖ ^ 2 ≤
       Q * (g (T - s ^ 2)).inner (α s) (curveVelocity I α s)
@@ -72,22 +70,19 @@ theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_compar
     IntervalIntegrable (fun s ↦ ‖curveVelocity I α s‖ ^ 2) volume a b ∧
       energy I α a b ≤ Q *
         (regularizedReducedAction I g T α a b + 2 * K * (b ^ 3 - a ^ 3) / 3) := by
-  let L : ℝ → ℝ := fun s ↦ (g (T - s ^ 2)).inner (α s)
-    (curveVelocity I α s) (curveVelocity I α s) / 2 +
-    2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)
   let P (s : ℝ) := 2 * (-K) * s ^ 2
-  have hLint : IntervalIntegrable L volume a b := hL
   have hP : IntervalIntegrable P volume a b :=
     (intervalIntegral.intervalIntegrable_pow 2).const_mul _
-  have hmajor : IntervalIntegrable (fun s ↦ (2 * Q) * (L s - P s)) volume a b :=
-    (hLint.sub hP).const_mul _
+  have hmajor : IntervalIntegrable
+      (fun s ↦ (2 * Q) * (regularizedReducedActionDensity g T α s - P s)) volume a b :=
+    (hL.sub hP).const_mul _
   have hbound : ∀ᵐ s ∂(volume.restrict (Ioo a b)),
-      ‖curveVelocity I α s‖ ^ 2 ≤ (2 * Q) * (L s - P s) := by
+      ‖curveVelocity I α s‖ ^ 2 ≤ (2 * Q) * (regularizedReducedActionDensity g T α s - P s) := by
     filter_upwards [hR, hcompare] with s hRs hcomp
     have hpot := mul_le_mul_of_nonneg_left hRs (by positivity : 0 ≤ 2 * s ^ 2)
     have hnonneg : 0 ≤ 2 * Q := by positivity
     have hscaled := mul_le_mul_of_nonneg_left hpot hnonneg
-    dsimp only [L, P]
+    simp only [regularizedReducedActionDensity_def, P]
     nlinarith only [hcomp, hscaled]
   have hE : IntervalIntegrable (fun s ↦ ‖curveVelocity I α s‖ ^ 2) volume a b := by
     apply hmajor.mono_fun' hmeas
@@ -96,10 +91,8 @@ theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_compar
     simpa only [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ‖curveVelocity I α s‖)] using hs
   have href := intervalIntegral.integral_mono_ae_restrict hab hE hmajor
     (by rwa [← restrict_Ioo_eq_restrict_Icc])
-  have haction : regularizedReducedAction I g T α a b = ∫ s in a..b, L s :=
-    regularizedReducedAction_def I g T α a b
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub hLint hP,
-    ← haction] at href
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub hL hP,
+    ← regularizedReducedAction_def] at href
   norm_num only [P, intervalIntegral.integral_const_mul, integral_pow, mul_div_assoc] at href
   refine ⟨hE, ?_⟩
   rw [energy_def]
@@ -109,9 +102,7 @@ theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_compar
 comparison gives a square-root Hölder bound on the closed interval. -/
 theorem holderOnWith_of_regularizedReducedAction_le {α : ℝ → M} {a b T K Q A : ℝ}
     (hα : ContinuousOn α (Icc a b)) (hreg : ContMDiffOn 𝓘(ℝ, ℝ) I 1 α (Ioo a b))
-    (hL : IntervalIntegrable (fun s ↦ (g (T - s ^ 2)).inner (α s)
-      (curveVelocity I α s) (curveVelocity I α s) / 2 +
-      2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)) volume a b)
+    (hL : IntervalIntegrable (regularizedReducedActionDensity g T α) volume a b)
     (hR : ∀ᵐ s ∂(volume.restrict (Ioo a b)), -K ≤ (g (T - s ^ 2)).scalarCurvature (α s))
     (hcompare : ∀ᵐ s ∂(volume.restrict (Ioo a b)), ‖curveVelocity I α s‖ ^ 2 ≤
       Q * (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s))
@@ -167,9 +158,7 @@ theorem exists_tendstoUniformlyOn_subseq_of_regularizedReducedAction_le
     {α : ℕ → ℝ → M} {a b T K Q A : ℝ} (hab : a ≤ b) (p q : M)
     (hα : ∀ n, ContinuousOn (α n) (Icc a b))
     (hreg : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ) I 1 (α n) (Ioo a b))
-    (hL : ∀ n, IntervalIntegrable (fun s ↦ (g (T - s ^ 2)).inner (α n s)
-      (curveVelocity I (α n) s) (curveVelocity I (α n) s) / 2 +
-      2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α n s)) volume a b)
+    (hL : ∀ n, IntervalIntegrable (regularizedReducedActionDensity g T (α n)) volume a b)
     (hR : ∀ n, ∀ᵐ s ∂(volume.restrict (Ioo a b)), -K ≤ (g (T - s ^ 2)).scalarCurvature (α n s))
     (hcompare : ∀ n, ∀ᵐ s ∂(volume.restrict (Ioo a b)), ‖curveVelocity I (α n) s‖ ^ 2 ≤
       Q * (g (T - s ^ 2)).inner (α n s) (curveVelocity I (α n) s) (curveVelocity I (α n) s))

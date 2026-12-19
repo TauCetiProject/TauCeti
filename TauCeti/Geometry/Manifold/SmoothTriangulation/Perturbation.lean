@@ -150,8 +150,8 @@ theorem exists_pos_forall_isStarImmersion_and_injective_edgewiseSubdivision [Lin
     have hsupp : x.val ∈ Finsupp.supported ℝ ℝ (↑ρ.val : Set (K.EdgewiseVertex k)) :=
       (Finsupp.mem_supported ℝ x.val).mpr (StandardSimplex.support_subset x)
     simp only [p, edgewiseSubdivisionRealizationMap_val, faceInclusion_val,
-      Finsupp.linearCombination_apply_of_mem_supported ℝ hsupp, Finsupp.coe_finsetSum,
-      Finsupp.coe_smul, vertex_val, Finsupp.linearCombination_single, one_smul]
+      Finsupp.linearCombination_apply_of_mem_supported ℝ hsupp, FunLike.coe_sum,
+      FunLike.coe_smul, vertex_val, Finsupp.linearCombination_single, one_smul]
     exact (Finset.sum_coe_sort ρ.val fun u => x.val u • ⇑(edgewisePoint u.val)).symm
   have hpinj : Injective p := fun x y hxy =>
     edgewiseSubdivisionRealizationMap_injective (Subtype.ext (DFunLike.coe_injective hxy))

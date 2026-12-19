@@ -30,6 +30,9 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
   submodule `W` on which the restricted form is left-separating.
 * `TauCeti.SignedHermitianSpace.IsometryEquiv.ofSurjective`: a surjective form-preserving linear
   map, as an isometric equivalence.
+* `TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr f`: the isomorphism
+  `U(H₁) ≃* U(H₂)` given by conjugating by an isometric equivalence `f : H₁ ≅ H₂`, the case of
+  `LinearMap.isometryGroupCongr`.
 * `TauCeti.SignedHermitianSpace.isometryEquivStandard H b hb`: over a field, an orthonormal basis
   `b` of a hermitian space `H` gives an isometry with the standard hermitian space.
 
@@ -187,6 +190,33 @@ unitary group of the space. -/
 theorem toLinearEquiv_mem_isometryGroup (f : IsometryEquiv H H) :
     f.toLinearEquiv ∈ H.form.isometryGroup :=
   LinearMap.mem_isometryGroup_iff.2 f.map_app
+
+/-- Isometric signed hermitian spaces have isomorphic unitary groups: an isometric equivalence
+`f : H₁ ≅ H₂` conjugates `U(H₁)` onto `U(H₂)`, sending `g` to `f ∘ g ∘ f⁻¹`. -/
+def isometryGroupCongr (f : IsometryEquiv H₁ H₂) :
+    H₁.form.isometryGroup ≃* H₂.form.isometryGroup :=
+  LinearMap.isometryGroupCongr f.toLinearEquiv f.map_app
+
+/-- The conjugate of `g` by `f` sends `x` to `f (g (f⁻¹ x))`. -/
+@[simp]
+theorem coe_isometryGroupCongr_apply (f : IsometryEquiv H₁ H₂) (g : H₁.form.isometryGroup)
+    (x : V₂) : (f.isometryGroupCongr g : V₂ ≃ₗ[K] V₂) x = f ((g : V₁ ≃ₗ[K] V₁) (f.symm x)) := by
+  simp [isometryGroupCongr]
+
+/-- The inverse conjugation sends `g` to `x ↦ f⁻¹ (g (f x))`. -/
+@[simp]
+theorem coe_isometryGroupCongr_symm_apply (f : IsometryEquiv H₁ H₂) (g : H₂.form.isometryGroup)
+    (x : V₁) :
+    ((f.isometryGroupCongr).symm g : V₁ ≃ₗ[K] V₁) x = f.symm ((g : V₂ ≃ₗ[K] V₂) (f x)) := by
+  simp [isometryGroupCongr]
+
+/-- Two isometries of `H₂` are equal exactly when their conjugates back to `H₁` are equal as
+linear equivalences. -/
+theorem eq_iff_coe_isometryGroupCongr_symm_eq (f : IsometryEquiv H₁ H₂)
+    {g g' : H₂.form.isometryGroup} :
+    g = g' ↔ ((f.isometryGroupCongr.symm g : H₁.form.isometryGroup) : V₁ ≃ₗ[K] V₁) =
+      (f.isometryGroupCongr.symm g' : H₁.form.isometryGroup) :=
+  ⟨by rintro rfl; rfl, fun h ↦ f.isometryGroupCongr.symm.injective (Subtype.ext h)⟩
 
 end IsometryEquiv
 

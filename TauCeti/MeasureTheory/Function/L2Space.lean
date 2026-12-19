@@ -51,7 +51,9 @@ value by the product of their L² norms (`ContinuousMap.abs_integral_mul_le_norm
 More generally, the L² pairing of an L² function with the class of any square-integrable
 function is the integral of their pointwise inner product (`MeasureTheory.L2.inner_toLp`), also
 in the other order for an L² function given by an almost-everywhere representative
-(`MeasureTheory.L2.toLp_inner_of_ae_eq`). Integration against a square-integrable real function
+(`MeasureTheory.L2.toLp_inner_of_ae_eq`), and it is bounded by the `L¹` seminorm of any function
+dominating the product of the pointwise norms (`MeasureTheory.L2.enorm_inner_le_eLpNorm_of_ae_le`).
+Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
 constant class `c` with `f` is `⟪c, ∫ f⟫` (`MeasureTheory.L2.inner_const_left`), in the other
@@ -361,6 +363,18 @@ theorem L2.toLp_inner_of_ae_eq {g : α → E} (hg : MemLp g 2 μ) {f : Lp E 2 μ
   refine integral_congr_ae ?_
   filter_upwards [hg.coeFn_toLp, hfw] with x hx hx'
   rw [hx, hx']
+
+/-- The L² inner product of `u₁` and `u₂` is bounded by the `L¹` seminorm of any function `g`
+dominating almost everywhere the product `‖f₁‖ ‖f₂‖` of the norms of their representatives. -/
+theorem L2.enorm_inner_le_eLpNorm_of_ae_le {u₁ u₂ : Lp E 2 μ} {f₁ f₂ : α → E} {g : α → ℝ}
+    (h₁ : u₁ =ᵐ[μ] f₁) (h₂ : u₂ =ᵐ[μ] f₂) (hgm : AEStronglyMeasurable g μ)
+    (hg : ∀ᵐ x ∂μ, ‖f₁ x‖ * ‖f₂ x‖ ≤ g x) :
+    ‖⟪u₁, u₂⟫_𝕜‖ₑ ≤ eLpNorm g 1 μ := by
+  rw [L2.inner_def, eLpNorm_one_eq_lintegral_eNorm hgm]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
+  filter_upwards [h₁, h₂, hg] with x hx₁ hx₂ hx
+  rw [hx₁, hx₂, eNorm_le_iff_norm_le]
+  exact (norm_inner_le_norm _ _).trans (hx.trans (le_abs_self _))
 
 /-- For a square-integrable real function `h`, integration against `h` is Lipschitz on
 `Lp ℝ 2 μ`, with constant the `L²` norm of `h`: it is the inner product with `h`. -/

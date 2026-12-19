@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.ThreeJ.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Factorial
 
 /-!
 # The Regge symmetries of the 3-j symbol
@@ -40,10 +41,11 @@ arguments.
 ## Implementation notes
 
 Racah's sum (`TauCeti.SU2.threeJ_eq_racahSum`) is rewritten as a sum over all integers `s` of
-`(-1)^s / Π_r (x_r - s)! Π_r (s - y_r)!`, with reciprocal factorials vanishing at negative
-arguments. Its prefactor is the square root of the product of the factorials of the nine entries
-of the Regge square over `(J + 1)!`. Under each Regge symmetry the nine entries are permuted, and
-the sum is unchanged up to a permutation of its arguments and an integer shift of `s`.
+`(-1)^s / Π_r (x_r - s)! Π_r (s - y_r)!`, with reciprocal factorials (`Real.invFactorial`)
+vanishing at negative arguments. Its prefactor is the square root of the product of the
+factorials of the nine entries of the Regge square over `(J + 1)!`. Under each Regge symmetry the
+nine entries are permuted, and the sum is unchanged up to a permutation of its arguments and an
+integer shift of `s`.
 
 The statements and the route through the symmetric form of Racah's sum follow
 `DLMF/WignerSymbols/ThreeJ.lean` (`wigner3j_regge₁`, `wigner3j_regge₂`) and
@@ -64,20 +66,15 @@ noncomputable section
 namespace TauCeti.SU2
 
 open Finset
+open Real (invFactorial invFactorial_intCast_eq_zero_of_neg invFactorial_natCast)
 
 /-! ### Racah's sum over all integers -/
 
-/-- The reciprocal factorial `1 / n!` of an integer `n`, and `0` for `n < 0`. -/
-private def invFactorial (n : ℤ) : ℝ :=
-  if 0 ≤ n then ((n.toNat.factorial : ℕ) : ℝ)⁻¹ else 0
-
-private theorem invFactorial_natCast (n : ℕ) : invFactorial n = ((n.factorial : ℕ) : ℝ)⁻¹ := by
-  simp only [invFactorial, Nat.cast_nonneg, ite_true, Int.toNat_natCast]
-
 /-- The summand `(-1)^s / Π_r (x_r - s)! Π_r (s - y_r)!` of Racah's sum in symmetric form. -/
 private def symmetricRacahTerm (x₁ x₂ x₃ y₁ y₂ y₃ s : ℤ) : ℝ :=
-  (-1 : ℝ) ^ s * (invFactorial (x₁ - s) * invFactorial (x₂ - s) * invFactorial (x₃ - s) *
-    (invFactorial (s - y₁) * invFactorial (s - y₂) * invFactorial (s - y₃)))
+  (-1 : ℝ) ^ s * (invFactorial ((x₁ - s : ℤ) : ℝ) * invFactorial ((x₂ - s : ℤ) : ℝ) *
+    invFactorial ((x₃ - s : ℤ) : ℝ) * (invFactorial ((s - y₁ : ℤ) : ℝ) *
+      invFactorial ((s - y₂ : ℤ) : ℝ) * invFactorial ((s - y₃ : ℤ) : ℝ)))
 
 /-- Racah's sum in symmetric form, over all integers `s`; finitely many terms are nonzero. -/
 private def symmetricRacahSum (x₁ x₂ x₃ y₁ y₂ y₃ : ℤ) : ℝ :=
@@ -87,8 +84,8 @@ private theorem symmetricRacahTerm_ne_zero {x₁ x₂ x₃ y₁ y₂ y₃ s : �
     (h : symmetricRacahTerm x₁ x₂ x₃ y₁ y₂ y₃ s ≠ 0) :
     0 ≤ x₁ - s ∧ 0 ≤ x₂ - s ∧ 0 ≤ x₃ - s ∧ 0 ≤ s - y₁ ∧ 0 ≤ s - y₂ ∧ 0 ≤ s - y₃ := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> by_contra hn <;>
-    simp only [symmetricRacahTerm, invFactorial, hn, ite_false, mul_zero, zero_mul, ne_eq,
-      not_true_eq_false] at h
+    simp only [symmetricRacahTerm, invFactorial_intCast_eq_zero_of_neg (not_le.1 hn), mul_zero,
+      zero_mul, ne_eq, not_true_eq_false] at h
 
 /-- Shifting all arguments by an integer `t` multiplies the sum by `(-1)^t`. -/
 private theorem symmetricRacahSum_add (x₁ x₂ x₃ y₁ y₂ y₃ t : ℤ) :
@@ -122,7 +119,8 @@ private theorem sum_clebschGordanTerm_eq_symmetricRacahSum {d₁ d₂ d₃ i₁ 
           ((z + i₁ - (d₁ + d₂ - d₃) / 2 : ℕ) : ℤ) by omega,
         show (z : ℤ) - ((((d₁ + d₂ - d₃) / 2 : ℕ) : ℤ) - ((d₂ : ℤ) - i₂)) =
           ((z + (d₂ - i₂) - (d₁ + d₂ - d₃) / 2 : ℕ) : ℤ) by omega]
-      simp only [invFactorial_natCast, zpow_natCast, Nat.cast_mul, div_eq_mul_inv, mul_inv]
+      simp only [Int.cast_natCast, invFactorial_natCast, zpow_natCast, Nat.cast_mul,
+        div_eq_mul_inv, mul_inv]
       ring
     · rw [clebschGordanTerm_eq_zero hc]
       by_contra hne

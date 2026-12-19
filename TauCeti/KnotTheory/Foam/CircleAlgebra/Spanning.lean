@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Grading
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Nonequivariant
-import TauCeti.Algebra.Module.GradedModule.Nakayama
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.Algebra.Module.GradedModule.Span
 
 /-!
@@ -25,7 +25,7 @@ questions.
 
 The Chern presentation and rectangular Schur classes follow H. Wu, *Equivariant colored
 sl(N)-homology for links*, arXiv:1002.2662v2, §2.3. The lifting argument uses the bounded-below
-graded Nakayama theorem in `TauCeti.Algebra.Module.GradedModule.Nakayama`.
+graded Nakayama theorem in `TauCeti.Algebra.Module.GradedModule.Nakayama.Basic`.
 -/
 
 public section

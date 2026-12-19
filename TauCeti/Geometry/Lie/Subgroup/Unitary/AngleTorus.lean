@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Manifold.Algebra.Pi
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.Instances.Unitary
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.LinearAlgebra.Projectivization.Signs
 import TauCeti.Algebra.AddCircle
 
 /-!
@@ -30,6 +32,13 @@ sends `θ ∈ ℝ^ι`, the Lie algebra of the angle torus, to the diagonal skew-
 `i diag(θ)` (`TauCeti.unitaryLieAlgebraEquiv_groupLieAlgebraMap_unitaryAngleTorusHom`), the matrix
 `TauCeti.unitaryTorusLieMap ι θ`.
 
+Acting on the projective space `ℙ(ℂ^ι)` through `Matrix.UnitaryGroup.toGL`, the diagonal torus
+fixes exactly the coordinate points `[eᵢ]`
+(`TauCeti.toGL_unitaryAngleTorusHom_smul_mk_single`,
+`TauCeti.forall_toGL_unitaryAngleTorusHom_smul_eq_iff`): the class of `π eₖ` acts as the
+reflection negating the `k`-th coordinate, whose only fixed point off the hyperplane `vₖ = 0` is
+`[eₖ]` (`TauCeti.eq_mk_single_of_mulSingle_neg_one_smul_eq`).
+
 So an action of `U(ι)` with moment map `μ : M → 𝔲(ι)*`, restricted to the angle torus along this
 homomorphism (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.comp_monoidHom`), has the moment map
 `x ↦ (θ ↦ μ(x)(i diag(θ)))`, whose coordinates are the diagonal of the Hermitian matrix of `μ(x)`
@@ -42,6 +51,8 @@ homomorphism (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.comp_monoidHom`), ha
 * `TauCeti.contMDiff_unitaryAngleTorusHom`: it is smooth.
 * `TauCeti.unitaryLieAlgebraEquiv_groupLieAlgebraMap_unitaryAngleTorusHom`: its differential at
   the identity is `θ ↦ i diag(θ)`.
+* `TauCeti.forall_toGL_unitaryAngleTorusHom_smul_eq_iff`: the points of `ℙ(ℂ^ι)` fixed by the
+  diagonal torus are the coordinate points.
 -/
 
 public section
@@ -49,7 +60,7 @@ public section
 noncomputable section
 
 open Complex Matrix Manifold
-open scoped Matrix.Norms.L2Operator ContDiff Manifold Real
+open scoped Matrix.Norms.L2Operator ContDiff Manifold Real LinearAlgebra.Projectivization
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
@@ -188,5 +199,42 @@ theorem unitaryLieAlgebraEquiv_groupLieAlgebraMap_unitaryAngleTorusHom (θ : ι 
   rw [← map_one φ]
   exact (mfderiv_comp_apply (1 : Multiplicative (ι → AddCircle (2 * π))) hval hφ θ).symm.trans
     ((congrArg (· θ) hasMFDerivAt_val_comp_unitaryAngleTorusHom.mfderiv).trans hL)
+
+/-! ### Fixed points on projective space -/
+
+/-- **The diagonal torus fixes the coordinate points.** Every diagonal unitary matrix
+`diag(e^{iθₖ})` fixes the coordinate point `[eᵢ]` of `ℙ(ℂ^ι)`. -/
+theorem toGL_unitaryAngleTorusHom_smul_mk_single (θ : Multiplicative (ι → AddCircle (2 * π)))
+    (i : ι) :
+    UnitaryGroup.toGL (unitaryAngleTorusHom ι θ) •
+        Projectivization.mk ℂ (Pi.single i 1 : ι → ℂ) (by simp) =
+      Projectivization.mk ℂ (Pi.single i 1 : ι → ℂ) (by simp) := by
+  rw [Projectivization.smul_mk, Projectivization.mk_eq_mk_iff']
+  refine ⟨((θ.toAdd i).toCircle : ℂ), funext fun j ↦ ?_⟩
+  rw [UnitaryGroup.toGL_smul, coe_unitaryAngleTorusHom, mulVec_diagonal]
+  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+
+/-- **The fixed points of the diagonal torus on `ℙ(ℂ^ι)` are the coordinate points.** A point of
+`ℙ(ℂ^ι)` is fixed by every diagonal unitary matrix `diag(e^{iθₖ})` exactly when it is a coordinate
+point `[eᵢ]`. -/
+theorem forall_toGL_unitaryAngleTorusHom_smul_eq_iff {p : ℙ ℂ (ι → ℂ)} :
+    (∀ θ, UnitaryGroup.toGL (unitaryAngleTorusHom ι θ) • p = p) ↔
+      ∃ i, p = Projectivization.mk ℂ (Pi.single i 1 : ι → ℂ) (by simp) := by
+  refine ⟨fun hp ↦ ?_, fun ⟨i, hi⟩ θ ↦ hi ▸ toGL_unitaryAngleTorusHom_smul_mk_single θ i⟩
+  -- The matrix `diag(-1 at k, 1 elsewhere)`, the class of `π eₖ`, acts as the reflection
+  -- negating the `k`-th coordinate.
+  have hrefl (k : ι) (q : ℙ ℂ (ι → ℂ)) :
+      UnitaryGroup.toGL (unitaryAngleTorusHom ι
+          (Multiplicative.ofAdd fun l ↦ ((Pi.single k π : ι → ℝ) l : AddCircle (2 * π)))) • q =
+        (Pi.mulSingle k (-1) : ι → ℤˣ) • q := by
+    induction q using Projectivization.ind with | h v hv => ?_
+    rw [Projectivization.smul_mk, Projectivization.smul_mk]
+    congr 1
+    funext j
+    rw [UnitaryGroup.toGL_smul, coe_unitaryAngleTorusHom_ofAdd_coe, mulVec_diagonal]
+    rcases eq_or_ne j k with rfl | hj <;>
+      simp [*, Pi.mulSingle_eq_of_ne, Units.smul_def, exp_pi_mul_I]
+  obtain ⟨k, hk⟩ := Projectivization.exists_mem_affineOpen p
+  exact ⟨k, eq_mk_single_of_mulSingle_neg_one_smul_eq ((hrefl k p).symm.trans (hp _)) hk⟩
 
 end TauCeti

@@ -324,8 +324,8 @@ private theorem sum_mul_eq_zero_of_forall_units {M : Type*} [CommMonoid M] [NoZe
         Finset.sum_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, ← mul_add]
       exact hf x
     have hρ := congrArg (fun u : MulChar M R →₀ R ↦ u ρ) hv
-    simpa only [v, Finset.sum_apply', Finsupp.add_apply, Finsupp.single_apply, Finsupp.zero_apply,
-      mul_add, mul_ite, mul_one, mul_zero] using hρ
+    simpa only [v, sum_apply, add_apply, Finsupp.single_apply, zero_apply,
+      mul_add, mul_ite, mul_one, mul_zero, @eq_comm _ ρ] using hρ
   have hfirst (y : Mˣ) :
       ∑ i ∈ s, (g i * ((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0)) *
         (psi i y + phi i y) = 0 := by

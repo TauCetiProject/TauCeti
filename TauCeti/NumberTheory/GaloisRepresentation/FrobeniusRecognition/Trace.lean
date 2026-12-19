@@ -10,9 +10,11 @@ public import TauCeti.NumberTheory.GaloisRepresentation.FrobeniusRecognition
 /-!
 # Recognition of global Galois representations by Frobenius traces
 
-Let `F` be a number field and `ρ` a continuous representation of `G_F` on a finite free module.
+Let `F` be a number field and `ρ` a continuous representation of `G_F` over a commutative ring.
 If `ρ` is unramified at a finite place `v`, all arithmetic Frobenius lifts above `v` have the same
-trace under `ρ` (`TauCeti.ContinuousRep.IsUnramifiedAt.trace_apply_eq`).
+trace under `ρ` (`TauCeti.ContinuousRep.IsUnramifiedAt.trace_apply_eq`). Equivalently, the character
+is constant on the Frobenius set of the singleton `{v}`
+(`IsUnramifiedAt.character_eq_of_mem_frobeniusSet`).
 
 Frobenius lifts above a set `Pl` of places of Dirichlet density one are dense in `G_F`, so the trace
 form of recognition on a dense subset
@@ -51,10 +53,22 @@ variable {F : Type*} [Field F]
 
 section Spread
 
-variable [PerfectField F] {A₁ A₂ B M₁ M₂ : Type*} [CommRing A₁] [CommRing A₂] [CommRing B]
+/-- The character of an unramified representation is constant on the set of
+arithmetic Frobenius lifts at the given place. -/
+theorem IsUnramifiedAt.character_eq_of_mem_frobeniusSet
+    {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V] [TopologicalSpace V]
+    {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A V}
+    {v : HeightOneSpectrum (𝓞 F)} (h : ρ.IsUnramifiedAt v) {f g : Field.absoluteGaloisGroup F}
+    (hf : f ∈ GaloisRep.frobeniusSet {v}) (hg : g ∈ GaloisRep.frobeniusSet {v}) :
+    ρ.toRepresentation.character f = ρ.toRepresentation.character g := by
+  obtain ⟨_, rfl, Q, hQ, hv, h₁⟩ := GaloisRep.mem_frobeniusSet.mp hf
+  obtain ⟨_, rfl, Q', hQ', hv', h₂⟩ := GaloisRep.mem_frobeniusSet.mp hg
+  exact h.trace_apply_eq hQ' hQ hv' hv h₂ h₁
+
+variable {A₁ A₂ B M₁ M₂ : Type*} [CommRing A₁] [CommRing A₂] [CommRing B]
   [Algebra A₁ B] [Algebra A₂ B]
-  [AddCommGroup M₁] [Module A₁ M₁] [TopologicalSpace M₁] [Module.Free A₁ M₁] [Module.Finite A₁ M₁]
-  [AddCommGroup M₂] [Module A₂ M₂] [TopologicalSpace M₂] [Module.Free A₂ M₂] [Module.Finite A₂ M₂]
+  [AddCommGroup M₁] [Module A₁ M₁] [TopologicalSpace M₁]
+  [AddCommGroup M₂] [Module A₂ M₂] [TopologicalSpace M₂]
   {ρ₁ : ContinuousRep (Field.absoluteGaloisGroup F) A₁ M₁}
   {ρ₂ : ContinuousRep (Field.absoluteGaloisGroup F) A₂ M₂}
   {Pl : Set (HeightOneSpectrum (𝓞 F))}
@@ -79,10 +93,10 @@ end Spread
 
 section Character
 
-variable [PerfectField F] {E₁ E₂ E V₁ V₂ : Type*} [Field E₁] [Field E₂] [Field E]
+variable {E₁ E₂ E V₁ V₂ : Type*} [Field E₁] [Field E₂] [Field E]
   [Algebra E₁ E] [Algebra E₂ E]
-  [AddCommGroup V₁] [Module E₁ V₁] [TopologicalSpace V₁] [FiniteDimensional E₁ V₁]
-  [AddCommGroup V₂] [Module E₂ V₂] [TopologicalSpace V₂] [FiniteDimensional E₂ V₂]
+  [AddCommGroup V₁] [Module E₁ V₁] [TopologicalSpace V₁]
+  [AddCommGroup V₂] [Module E₂ V₂] [TopologicalSpace V₂]
   {ρ₁ : ContinuousRep (Field.absoluteGaloisGroup F) E₁ V₁}
   {ρ₂ : ContinuousRep (Field.absoluteGaloisGroup F) E₂ V₂}
   {Pl : Set (HeightOneSpectrum (𝓞 F))}

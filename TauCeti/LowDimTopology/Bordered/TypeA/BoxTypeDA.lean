@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Crossing
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
 import TauCeti.LinearAlgebra.Multilinear.Family

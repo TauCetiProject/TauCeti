@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.Order.LeftRightLim
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -40,6 +41,8 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
   ray, the cdf of a probability law, is jointly measurable in a finite measure and the endpoint;
 * `MeasureTheory.Measure.integrable_cdf_of_aemeasurable` shows that the cdf at a point of an
   a.e. measurable family of real probability laws is integrable in the parameter;
+* `ProbabilityTheory.dense_setOf_continuousAt_cdf` shows that the continuity points of the
+  cdf of any real measure are dense;
 * `ProbabilityTheory.cdf_zero` computes the cdf of the zero measure, and
   `ProbabilityTheory.continuousOn_cdf_zero` shows that it is continuous away from zero;
 * `MeasureTheory.Measure.nonempty_setOf_le_cdf` and `MeasureTheory.Measure.nonempty_setOf_lt_cdf`
@@ -146,6 +149,11 @@ open Filter Function MeasureTheory ProbabilityTheory Set Topology
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
+
+/-- The continuity points of the cumulative distribution function of a real measure are dense. -/
+theorem dense_setOf_continuousAt_cdf (μ : Measure ℝ) : Dense {x | ContinuousAt (cdf μ) x} := by
+  simpa only [Set.compl_ofPred, not_not] using
+    (cdf μ).mono.countable_not_continuousAt.dense_compl ℝ
 
 /-- The cdf of the zero measure is the default step cdf at zero. -/
 @[simp]

@@ -246,7 +246,7 @@ theorem gauge_id :
     (ContinuousLinearMap.id 𝕜 H).gauge = 1 - vacuumProj := by
   ext x (_ | n)
   · simp
-  · rw [gauge_apply_succ_eq_stepGauge, sub_apply, one_apply_eq_self, lp.coeFn_sub, Pi.sub_apply,
+  · rw [gauge_apply_succ_eq_stepGauge, sub_apply, one_apply_eq_self, FunLike.coe_sub, Pi.sub_apply,
       vacuumProj_apply_succ, sub_zero]
     exact DFunLike.congr_fun (stepGauge_id (𝕜 := 𝕜) (H := H) n) (x (n + 1))
 

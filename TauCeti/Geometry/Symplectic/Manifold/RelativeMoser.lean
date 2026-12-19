@@ -734,7 +734,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
       (fun x s hs ↦ by
         rw [← map_sub, ← map_smul, ← map_add]
         exact (nondegenerate_bilinFormAt_mpullback_subtype_val_iff x).2 (hnd x x.property s hs))
-  let Φ := Ψ.liftOpens hW hW
+  let Φ := Ψ.liftOpens hW
   have hsrc {x : M} : x ∈ Φ.source ↔ ∃ y ∈ Ψ.source, (y : M) = x := by
     rw [PartialDiffeomorph.liftOpens_source, Set.mem_image]
   -- A diffeomorphism of `M` preserving the data restricts to one of `W` preserving the
@@ -742,7 +742,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
   have hresg (g : M ≃ₘ⟮I, I⟯ M) (hgW : ∀ x, x ∈ W ↔ g x ∈ W) (σ : SmoothTwoForm I M)
       (hg : mpullback I I g σ.val = σ.val) :
       mpullback I I (g.subtype hgW) (res σ).val = (res σ).val := by
-    rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val g (by simp) hgW, hg]
+    rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val g hgW, hg]
   refine ⟨Φ, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ⟨?_, ?_, ?_⟩, fun x hx ↦ ?_,
     fun x hx hjet ↦ ?_, fun g hgW hg₀ hg₁ hgβ x hx ↦ ?_⟩
   · obtain ⟨y, -, rfl⟩ := hsrc.1 hx
@@ -753,16 +753,16 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
   · exact hsrc.2 ⟨x, (hΨK x hx).1, rfl⟩
   · rw [PartialDiffeomorph.liftOpens_target]
     exact ⟨x, (hΨK x hx).2.1, rfl⟩
-  · exact (Ψ.liftOpens_apply_coe hW hW x).trans (congrArg Subtype.val (hΨK x hx).2.2)
+  · exact (Ψ.liftOpens_apply_coe x).trans (congrArg Subtype.val (hΨK x hx).2.2)
   · obtain ⟨y, hy, rfl⟩ := hsrc.1 hx
-    rw [mpullback_liftOpens_apply_coe Ψ (by simp) hW hW σ₁.val hy,
+    rw [mpullback_liftOpens_apply_coe Ψ σ₁.val y,
       ← SmoothForm.coe_mpullback _ contMDiff_subtypeVal, hΨ y hy, hres]
-  · exact ContinuousLinearMap.ext fun v ↦ (Ψ.mfderiv_liftOpens_apply_coe hW hW x v).trans
+  · exact ContinuousLinearMap.ext fun v ↦ (Ψ.mfderiv_liftOpens_apply_coe x v).trans
       (DFunLike.congr_fun (hΨ1 x hx hjet) v)
   · obtain ⟨y, hy, rfl⟩ := hsrc.1 hx
     obtain ⟨hgy, hΨgy⟩ := hΨg (g.subtype hgW) (hresg g hgW σ₀ hg₀) (hresg g hgW σ₁ hg₁) hgβ y hy
     refine ⟨hsrc.2 ⟨_, hgy, g.subtype_apply_coe hgW y⟩, ?_⟩
-    rw [← g.subtype_apply_coe hgW y, Ψ.liftOpens_apply_coe hW hW, Ψ.liftOpens_apply_coe hW hW,
+    rw [← g.subtype_apply_coe hgW y, Ψ.liftOpens_apply_coe, Ψ.liftOpens_apply_coe,
       hΨgy, g.subtype_apply_coe hgW]
 
 /-- **A primitive of `σ₁ - σ₀` near a submanifold along which the pullbacks agree.** Let `σ₀`,

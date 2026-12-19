@@ -45,7 +45,7 @@ instance [NoZeroDivisors k] [UniqueProds G] :
     have : Nontrivial k := ⟨⟨(basis k G α).repr f a, 0, Finsupp.mem_support_iff.mp ha⟩⟩
     intro heq
     have hc := repr_mul_apply_of_uniqueMul hab
-    rw [heq, map_zero, Finsupp.zero_apply] at hc
+    rw [heq, map_zero, zero_apply] at hc
     exact (mul_ne_zero (mul_ne_zero (Finsupp.mem_support_iff.mp ha)
       (Finsupp.mem_support_iff.mp hb)) (α a b).ne_zero) hc.symm
 

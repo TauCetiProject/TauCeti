@@ -130,7 +130,7 @@ theorem basisTw_repr_additiveJucysMurphy (k : Fin n) (w : Equiv.Perm (Fin n)) :
         then (↑q⁻¹ : R) else 0 := by
   classical
   rw [additiveJucysMurphy_eq_smul_sum_Tw_swap, map_smul, map_sum]
-  simp only [Finsupp.smul_apply, Finsupp.coe_finsetSum, Finset.sum_apply, smul_eq_mul,
+  simp only [smul_apply, FunLike.coe_sum, Finset.sum_apply, smul_eq_mul,
     ← coe_basisTw, Module.Basis.repr_self_apply]
   split_ifs with hw
   · obtain ⟨j, rfl⟩ := hw
@@ -156,7 +156,7 @@ theorem basisTw_repr_jucysMurphy (k : Fin n) (w : Equiv.Perm (Fin n)) :
           then (q : R) - ↑q⁻¹ else 0 := by
   classical
   rw [jucysMurphy_eq_one_add_smul_additiveJucysMurphy, map_add, map_smul]
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, basisTw_repr_additiveJucysMurphy,
+  simp only [add_apply, smul_apply, basisTw_repr_additiveJucysMurphy,
     smul_eq_mul]
   have hcoeff : (basisTw q (permCoxeterSystem n)).repr 1 w = if w = 1 then 1 else 0 := by
     rw [← Tw_one (permCoxeterSystem n), ← coe_basisTw, Module.Basis.repr_self_apply]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import Mathlib.Algebra.Squarefree.Basic
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.SquarefreePolynomial
 import TauCeti.RingTheory.Polynomial.DegreeLT

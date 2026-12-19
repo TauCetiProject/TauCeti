@@ -40,6 +40,10 @@ morphisms (`q = 0`).
   differential expanded after an arbitrary linear map on a module tensor factor.
 * `TauCeti.AInfinityRightModule.apply_algebra_splice_of_mem`: the suspension sign when an algebra
   operation is inserted into the algebra inputs.
+* `TauCeti.AInfinityRightModule.linearMap_ext_of_mem`: linear maps on `M ⊗ Tᶜ(A)` agree once they
+  agree on homogeneous pure words.
+* `TauCeti.AInfinityRightModule.isHomogeneous_of_apply_tmul_of_tprod`: a Taylor map evaluating a
+  family of maps of the right degrees on Koszul-twisted inputs is homogeneous.
 
 ## References
 
@@ -343,6 +347,73 @@ theorem apply_algebra_splice_of_mem
   rw [AInfinity.suspExp_replaceDeg]
   push_cast
   ring
+
+/-- Two linear maps on `M ⊗ Tᶜ(A)` agree as soon as they agree on the pure words with a homogeneous
+module input and homogeneous algebra inputs `a 0, …, a (n - 1)`, indexed by `ℕ` as in the
+unsuspended equations. -/
+theorem linearMap_ext_of_mem {GM : InternalGrading R M ℤ} {GA : InternalGrading R A ℤ}
+    {F F' : (M ⊗[R] TensorWords R A) →ₗ[R] N}
+    (h : ∀ (n : ℕ) {x : M} {e : ℤ}, x ∈ GM.piece e → ∀ (d : ℕ → ℤ) (a : ℕ → A),
+      (∀ i < n, a i ∈ GA.piece (d i)) →
+        F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i)) =
+          F' (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i))) :
+    F = F' := by
+  refine TensorProduct.ext (GM.linearMap_ext fun e x hx ↦ DirectSum.linearMap_ext R fun n ↦
+    InternalGrading.piTensorProduct_ext (fun _ ↦ GA) fun q ↦ ?_)
+  let d : ℕ → ℤ := fun i ↦ if h : i < n then (q ⟨i, h⟩).1 else 0
+  let a : ℕ → A := fun i ↦ if h : i < n then (q ⟨i, h⟩).2 else 0
+  have ha : ∀ i < n, a i ∈ GA.piece (d i) := by
+    intro i hi
+    simp only [a, d, hi, dite_true]
+    exact (q ⟨i, hi⟩).2.property
+  have haq : (fun i : Fin n ↦ ((q i).2 : A)) = fun i : Fin n ↦ a i :=
+    funext fun i ↦ by simp only [a, i.isLt, dite_true]
+  simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply, ← of_def]
+  rw [haq]
+  exact h n hx d a ha
+
+/-- A Taylor map evaluating, on Koszul-twisted inputs, a family `f` of maps of degree `q - n` on
+`n` algebra inputs is homogeneous of degree `q` from the bar grading to the suspended grading of the
+target.  Module operations have `q = 1` and module morphisms `q = 0`. -/
+theorem isHomogeneous_of_apply_tmul_of_tprod
+    {GM : InternalGrading R M ℤ} {GN : InternalGrading R N ℤ}
+    {F : (M ⊗[R] TensorWords R A) →ₗ[R] N}
+    {f : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N} {q : ℤ}
+    (hFf : ∀ (n : ℕ) (x : M) (a : Fin n → A),
+      F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+        f n (GM.koszulTwist n x)
+          fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
+    (hf : ∀ (n : ℕ) {x : M} {p : ℤ}, x ∈ GM.piece p → ∀ (a : Fin n → A) (d : Fin n → ℤ),
+      (∀ i, a i ∈ AA.grading.piece (d i)) → f n x a ∈ GN.piece (p + ∑ i, d i + (q - n))) :
+    LinearMap.IsHomogeneous F (barGrading AA GM).piece (GN.shift 1).piece q := by
+  rw [LinearMap.isHomogeneous_def]
+  intro p z hz
+  rw [barGrading_piece, InternalGrading.tensorProduct_piece_eq_iSup] at hz
+  refine (iSup_le fun r ↦ Submodule.map₂_le.2 fun x hx w hw ↦ ?_ :
+    _ ≤ ((GN.shift 1).piece (p + q)).comap F) hz
+  rw [TensorProduct.mk_apply, Submodule.mem_comap]
+  rw [InternalGrading.shift_piece] at hx
+  rw [TensorWords.grading_piece] at hw
+  refine gradedPiece_induction (motive := fun w ↦ F (x ⊗ₜ[R] w) ∈ (GN.shift 1).piece (p + q)) hw
+    ?_ (by rw [TensorProduct.tmul_zero, map_zero]; exact zero_mem _) ?_ ?_
+  · intro n 𝒟 a ha hsum
+    have ha' : ∀ i, AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i) ∈
+        AA.grading.piece (𝒟 i + 1) := fun i ↦
+      AA.grading.koszulTwist_mem_piece (by simpa only [InternalGrading.shift_piece] using ha i) _
+    have h := hf n (GM.koszulTwist_mem_piece hx n) _ _ ha'
+    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, mul_one, hsum] at h
+    -- The inputs have total degree `(r + 1) + ((p - r) + n)` in the unsuspended gradings, and
+    -- the map with `n` algebra inputs changes it by `q - n`.
+    have hdeg : p + q + 1 = r + 1 + (p - r + n) + (q - n) := by ring
+    rw [hFf, InternalGrading.shift_piece, hdeg]
+    exact h
+  · intro u v _ _ hu hv
+    rw [TensorProduct.tmul_add, map_add]
+    exact add_mem hu hv
+  · intro c u _ hu
+    rw [TensorProduct.tmul_smul, map_smul]
+    exact Submodule.smul_mem _ c hu
 
 end AInfinityRightModule
 end TauCeti

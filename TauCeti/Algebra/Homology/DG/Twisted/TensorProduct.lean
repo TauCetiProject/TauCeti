@@ -114,8 +114,6 @@ theorem piRight_differential (hM : IsDGRightModule hA ℳ dM)
 
 section Grading
 
-attribute [local instance] tensorGradedRight tensorGradedLeft
-
 variable [Fintype P]
 
 /-- The total-degree grading of `M ⊗_A K_m`, with `K_m` graded by `twistedTotalGrading 𝒜 ind`. -/

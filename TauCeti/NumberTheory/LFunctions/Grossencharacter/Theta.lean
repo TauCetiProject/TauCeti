@@ -48,6 +48,8 @@ All names are in the namespace `TauCeti.LFunctions.Grossencharacter`.
 ## Main results
 
 * `finiteCharacter_mul_harmonicFactor_unit`: `χ_f(u) N(u ^ p) = ∏_w |u_w| ^ P_w` on a unit.
+* `heckeEpsilon_eq_primitive_residueCharacter_zero_mul_harmonicFactor_zero`:
+  `ε(χ) = χ_f(0 mod 𝔣) N(0 ^ p)`, with the residue character of the primitive presentation.
 * `summable_finiteCharacterField_mul_harmonicFactor_mul_archGaussian`: the series converges
   absolutely at positive parameters.
 * `archWeight_mul_heckeTheta_unitScale`: Neukirch VII (8.2).
@@ -110,6 +112,39 @@ theorem heckeTheta_def (χ : Grossencharacter K 𝔪) (I : (FractionalIdeal (�
       χ.primitive.finiteCharacterField a * χ.harmonicFactor (mixedEmbedding K a) *
         archGaussian y (mixedEmbedding K a) :=
   (rfl)
+
+/-- **The theta constant is the residue character at `0` times the harmonic polynomial at `0`**:
+`ε(χ) = χ_f(0 mod 𝔣) N(0 ^ p)`, with `χ_f` the residue character of the primitive presentation.
+The class of `0` is a unit of `𝓞 K ⧸ 𝔣` exactly when `𝔣 = 𝓞 K`, and the polynomial is nonzero at
+`0` exactly when it is constant. -/
+theorem heckeEpsilon_eq_primitive_residueCharacter_zero_mul_harmonicFactor_zero
+    (χ : Grossencharacter K 𝔪) :
+    χ.heckeEpsilon = χ.primitive.residueCharacter 0 * χ.harmonicFactor 0 := by
+  rw [heckeEpsilon_def, harmonicFactor_zero_right]
+  by_cases h : χ.conductor.finitePart = ⊤
+  · have : Subsingleton (𝓞 K ⧸ χ.conductor.finitePart) := Ideal.Quotient.subsingleton_iff.mpr h
+    rw [Subsingleton.elim (0 : 𝓞 K ⧸ χ.conductor.finitePart) 1, map_one, one_mul]
+    simp_all
+  · have : Nontrivial (𝓞 K ⧸ χ.conductor.finitePart) := Ideal.Quotient.nontrivial_iff.mpr h
+    rw [MulChar.map_nonunit _ not_isUnit_zero, zero_mul]
+    simp_all
+
+/-- On an algebraic integer `a`, the coefficient of the twisted theta series, completed by the
+theta constant at `a = 0`, is the residue character of `a` (that of the primitive presentation)
+times the harmonic polynomial. -/
+theorem primitive_finiteCharacterField_mul_harmonicFactor_add_ite (χ : Grossencharacter K 𝔪)
+    (a : 𝓞 K) [Decidable (a = 0)] :
+    χ.primitive.finiteCharacterField (algebraMap (𝓞 K) K a) *
+        χ.harmonicFactor (mixedEmbedding K (algebraMap (𝓞 K) K a)) +
+      (if a = 0 then χ.heckeEpsilon else 0) =
+      χ.primitive.residueCharacter (Ideal.Quotient.mk χ.conductor.finitePart a) *
+        χ.harmonicFactor (mixedEmbedding K (algebraMap (𝓞 K) K a)) := by
+  by_cases ha : a = 0
+  · subst ha
+    rw [heckeEpsilon_eq_primitive_residueCharacter_zero_mul_harmonicFactor_zero]
+    simp
+  · rw [ite_eq_right ha, add_zero, finiteCharacterField_algebraMap,
+      χ.primitive.finiteCharacter_eq_residueCharacter ha]
 
 /-- **The twisted theta series converges absolutely** at every parameter with positive
 coordinates: its terms are dominated by the harmonic Gaussian on the ideal lattice, since the

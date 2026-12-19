@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.Algebra.Quaternion.Split
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # The real Clifford algebras `Cliff(p, q)` and the base entries of the Bott table
@@ -703,9 +704,7 @@ theorem realCliffordBlockSwapIsometry_append (p q : ℕ) (u : Fin p → ℝ) (v 
 @[simp]
 theorem realCliffordBlockSwapIsometry_symm (p q : ℕ) :
     (realCliffordBlockSwapIsometry p q).symm = realCliffordBlockSwapIsometry q p := by
-  have hflip : (finAddFlip : Fin (q + p) ≃ Fin (p + q)).symm = finAddFlip := by
-    ext i; simp [finAddFlip]
-  rw [realCliffordBlockSwapIsometry, realCliffordFormZeroReindex_symm, hflip,
+  rw [realCliffordBlockSwapIsometry, realCliffordFormZeroReindex_symm, finAddFlip_symm,
     realCliffordBlockSwapIsometry]
 
 /-- The nested coordinate isometry splitting `ℝ^((a + b) + (c + d))` into

@@ -170,13 +170,18 @@ theorem comp_mem_morseBrokenTrajectoryRecords_comp_iff {κ : Type*} {p r : M} {c
       w ∈ hX.morseBrokenTrajectoryRecords p r c := by
   simp only [mem_morseBrokenTrajectoryRecords, Function.comp_apply, hσ.forall]
 
-/-- The points of a record of a trajectory from `p` to `r` lie in the stable set of `r`. -/
-theorem apply_mem_stableSet_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
-    (hw : w ∈ hX.morseTrajectoryRecords p r c) (i : ι) : w i ∈ hX.flow.stableSet r := by
+/-- The points of a record of a trajectory from `p` to `r` lie on a trajectory from `p` to `r`. -/
+theorem apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords {p r : M}
+    {c : ι → ℝ} {w : ι → M} (hw : w ∈ hX.morseTrajectoryRecords p r c) (i : ι) :
+    w i ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r := by
   obtain ⟨y, hy, hwy⟩ := hX.mem_morseTrajectoryRecords.1 hw
   obtain ⟨-, t, ht⟩ := hwy i
-  rw [← ht, Flow.apply_mem_stableSet_iff]
-  exact hy.2
+  exact ht ▸ Flow.isInvariant_unstableSet_inter_stableSet hX.flow p r t hy
+
+/-- The points of a record of a trajectory from `p` to `r` lie in the stable set of `r`. -/
+theorem apply_mem_stableSet_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
+    (hw : w ∈ hX.morseTrajectoryRecords p r c) (i : ι) : w i ∈ hX.flow.stableSet r :=
+  (hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords hw i).2
 
 /-- **`f` decreases along a chain joined by trajectories.** If each `x j` is joined to `x (j + 1)`
 by a trajectory, then `f (x (j + 1)) ≤ f (x j)` for all `j`. -/

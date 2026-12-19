@@ -6,10 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Etale.JacobianOpen
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Coordinate algebras of Frobenius-fixed vectors and bases
@@ -47,9 +54,15 @@ hence finite étale over `R` (`Matrix.FrobeniusFixedBasisAlgebra.finite`).
 The algebra of fixed bases represents the fixed bases of the free Frobenius module with matrix `A`,
 and over it the module acquires the tautological fixed basis, the columns of
 `Matrix.FrobeniusFixedBasisAlgebra.universalMatrix`. In characteristic `p` with `q = p ^ a`, `a ≥ 1`
-and `A` invertible, it is expected to be the coordinate algebra of the `GL_ι(𝔽_q)`-torsor of fixed
-bases; the torsor structure and faithful flatness are not proved in this file. Here the scalar ring
-is `R` itself, the case `n = 1` of modules over the truncated Witt vectors `W_n(R)`.
+and `A` invertible, it is moreover faithfully flat over `R`
+(`Matrix.FrobeniusFixedBasisAlgebra.faithfullyFlat`). Being étale, it is flat, and every geometric
+fiber is nonempty: over an algebraically closed field the free Frobenius module with matrix `A` has
+a basis of fixed vectors, by Lang's theorem for the general linear group
+(`Matrix.exists_isUnit_mul_map_iterateFrobenius_eq`). So the free Frobenius module is trivialized
+by a faithfully flat finite étale `R`-algebra. The algebra of fixed bases is expected to be the
+coordinate algebra of the `GL_ι(𝔽_q)`-torsor of fixed bases; the torsor structure is not proved in
+this file. Here the scalar ring is `R` itself, the case `n = 1` of modules over the truncated Witt
+vectors `W_n(R)`.
 
 ## Main definitions
 
@@ -72,6 +85,10 @@ is `R` itself, the case `n = 1` of modules over the truncated Witt vectors `W_n(
 * `Matrix.FrobeniusFixedBasisAlgebra.algebraMap_surjective`,
   `Matrix.FrobeniusFixedBasisAlgebra.finite`: in characteristic `p` with `q = p ^ a`, `a ≠ 0`, and
   `A` invertible, the algebra of fixed bases is a quotient of the algebra of tuples, hence finite.
+* `Matrix.FrobeniusFixedBasisAlgebra.nonempty_algHom_of_isAlgClosed`: under the same hypotheses,
+  the algebra of fixed bases has a point with values in every algebraically closed field over `R`.
+* `Matrix.FrobeniusFixedBasisAlgebra.faithfullyFlat`: under the same hypotheses, the algebra of
+  fixed bases is faithfully flat over `R`.
 
 ## References
 
@@ -522,6 +539,38 @@ theorem finite (ha : a ≠ 0) (hA : IsUnit A.det) :
   exact Module.Finite.of_surjective
     (IsScalarTower.toAlgHom R (A.FrobeniusFixedTupleAlgebra (p ^ a) ι) _).toLinearMap
     (algebraMap_surjective p a ha)
+
+/-- In characteristic `p`, with `q = p ^ a`, `a ≠ 0` and `A` invertible, the algebra of fixed bases
+has a point with values in every algebraically closed field `K` over `R`, that is, an invertible
+matrix over `K` whose columns are fixed vectors of the free Frobenius module with matrix `A`. -/
+theorem nonempty_algHom_of_isAlgClosed (ha : a ≠ 0) (hA : IsUnit A.det) (K : Type*) [Field K]
+    [IsAlgClosed K] [Algebra R K] :
+    Nonempty (A.FrobeniusFixedBasisAlgebra (p ^ a) →ₐ[R] K) := by
+  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 <| by
+    rw [← map_natCast (algebraMap R K), CharP.cast_eq_zero, map_zero]
+  have hAK : IsUnit (A.map (algebraMap R K)) := by
+    rw [isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact hA.map _
+  obtain ⟨Y, hY, hAY⟩ := exists_isUnit_mul_map_iterateFrobenius_eq (p := p) ha hAK
+  have hmap : Y.map (· ^ p ^ a) = Y.map (iterateFrobenius K p a) := by
+    ext
+    simp [iterateFrobenius_def]
+  exact ⟨lift Y (by rw [frobeniusMul_def, hmap, hAY]) ((isUnit_iff_isUnit_det Y).1 hY)⟩
+
+/-- In characteristic `p`, with `q = p ^ a`, `a ≠ 0` and `A` invertible, the algebra of fixed bases
+is faithfully flat over `R`. With `Matrix.FrobeniusFixedBasisAlgebra.etale` and
+`Matrix.FrobeniusFixedBasisAlgebra.finite`, it is a faithfully flat finite étale `R`-algebra over
+which the free Frobenius module with matrix `A` acquires a basis of fixed vectors, the columns of
+`Matrix.FrobeniusFixedBasisAlgebra.universalMatrix`. -/
+theorem faithfullyFlat (ha : a ≠ 0) (hA : IsUnit A.det) :
+    Module.FaithfullyFlat R (A.FrobeniusFixedBasisAlgebra (p ^ a)) := by
+  have := etale (A := A) (q := p ^ a) (by simp [ha])
+  refine .of_comap_surjective fun P ↦ ?_
+  obtain ⟨f⟩ := nonempty_algHom_of_isAlgClosed p a ha hA
+    (AlgebraicClosure P.asIdeal.ResidueField)
+  have := RingHom.ker_isPrime
+    (f : A.FrobeniusFixedBasisAlgebra (p ^ a) →+* AlgebraicClosure P.asIdeal.ResidueField)
+  exact ⟨⟨_, this⟩, PrimeSpectrum.ext f.comap_ker_eq_of_residueField⟩
 
 end CharP
 

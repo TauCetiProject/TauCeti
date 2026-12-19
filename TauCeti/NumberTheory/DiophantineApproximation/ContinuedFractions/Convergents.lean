@@ -24,7 +24,8 @@ The errors alternate in sign: before the expansion terminates, `qₙ ξ - pₙ` 
 for even `n`. From the alternation and the determinant identity, every error is controlled by its
 neighbours:
 
-* `|qₙ ξ - pₙ| qₙ₊₁ + |qₙ₊₁ ξ - pₙ₊₁| qₙ = 1`, hence `|qₙ ξ - pₙ| < 1 / qₙ₊₁`;
+* `|qₙ ξ - pₙ| qₙ₊₁ + |qₙ₊₁ ξ - pₙ₊₁| qₙ = 1`, hence `|qₙ ξ - pₙ| < 1 / qₙ₊₁` if the expansion
+  has not terminated at `n + 1`;
 * `|qₙ ξ - pₙ| = aₙ₊₂ |qₙ₊₁ ξ - pₙ₊₁| + |qₙ₊₂ ξ - pₙ₊₂|`, hence the errors strictly decrease in
   absolute value.
 
@@ -58,7 +59,8 @@ non-strictly; the strict bound needs the next error to be nonzero.
 * `Real.neg_one_pow_mul_convErr_pos`, `Real.convErr_eq_zero_iff`: before termination the error
   `qₙ ξ - pₙ` has sign `(-1) ^ n`; it vanishes exactly after termination.
 * `Real.convErr_pos_iff`: the errors alternate in sign.
-* `Real.abs_convErr_lt_inv_convDen_succ`: `|qₙ ξ - pₙ| < 1 / qₙ₊₁`.
+* `Real.abs_convErr_lt_inv_convDen_succ`, `Real.abs_convErr_le_inv_convDen_succ`:
+  `|qₙ ξ - pₙ| < 1 / qₙ₊₁` if the expansion has not terminated at `n + 1`, and `≤` always.
 * `Real.abs_convErr_succ_lt`, `Real.strictAnti_abs_convErr`: the errors strictly decrease in
   absolute value.
 
@@ -360,6 +362,18 @@ theorem abs_convErr_lt_inv_convDen_succ (h : ¬(of ξ).TerminatedAt (n + 1)) :
     mul_pos (abs_convErr_pos h) (cast_convDen_pos ξ n)
   rw [lt_div_iff₀ (cast_convDen_pos ξ (n + 1))]
   linarith
+
+/-- `|qₙ ξ - pₙ| ≤ 1 / qₙ₊₁` for every real number. The inequality is strict as long as the
+expansion has not terminated at `n + 1`, by `Real.abs_convErr_lt_inv_convDen_succ`. -/
+theorem abs_convErr_le_inv_convDen_succ (ξ : ℝ) (n : ℕ) :
+    |ξ.convErr n| ≤ 1 / ξ.convDen (n + 1) := by
+  have hq := cast_convDen_pos ξ n
+  have h := abs_sub_convergent_le ξ n
+  simp only [← convDen_def] at h
+  rw [convErr_eq_convDen_mul_sub_convergent, abs_mul, abs_of_pos hq]
+  calc ξ.convDen n * |ξ - ξ.convergent n|
+      ≤ ξ.convDen n * (1 / (ξ.convDen n * ξ.convDen (n + 1))) := by gcongr
+    _ = 1 / ξ.convDen (n + 1) := by field_simp
 
 /-- `|qₙ ξ - pₙ| = aₙ₊₂ |qₙ₊₁ ξ - pₙ₊₁| + |qₙ₊₂ ξ - pₙ₊₂|`, where `aₙ₊₂` is the partial
 denominator `(of ξ).partDens.get? (n + 1)`. -/

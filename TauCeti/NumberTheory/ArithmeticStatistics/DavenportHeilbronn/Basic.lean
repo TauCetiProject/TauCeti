@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 import TauCeti.Algebra.Polynomial.Cubic.Basic
+import TauCeti.Algebra.Polynomial.Cubic.ZMod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
@@ -46,16 +47,6 @@ coefficients divisible by `p²` and `p`, respectively. -/
 def davenportHeilbronnSet (p : ℕ) : Set (Cubic ℤ) :=
   {P | P.map (Int.castRingHom (ZMod p)) ≠ 0 ∧
     ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b)}
-
-/-- An integral cubic reduces to zero modulo `p` exactly when `p` divides each coefficient. -/
-theorem _root_.Cubic.map_intCast_zmod_eq_zero_iff (P : Cubic ℤ) (p : ℕ) :
-    P.map (Int.castRingHom (ZMod p)) = 0 ↔
-      (p : ℤ) ∣ P.a ∧ (p : ℤ) ∣ P.b ∧ (p : ℤ) ∣ P.c ∧ (p : ℤ) ∣ P.d := by
-  rw [Cubic.ext_iff]
-  exact (ZMod.intCast_zmod_eq_zero_iff_dvd P.a p).and
-    ((ZMod.intCast_zmod_eq_zero_iff_dvd P.b p).and
-      ((ZMod.intCast_zmod_eq_zero_iff_dvd P.c p).and
-        (ZMod.intCast_zmod_eq_zero_iff_dvd P.d p)))
 
 /-- Membership in `davenportHeilbronnSet p` excludes simultaneous divisibility of the
 four coefficients by `p`, and the two leading-coefficient divisibilities on every translate.
@@ -175,6 +166,17 @@ integral `GL₂` matrix. -/
     g • davenportHeilbronnSet p = davenportHeilbronnSet p := by
   ext P
   simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_davenportHeilbronnSet_iff]
+
+/-- The zero form is not in the Davenport–Heilbronn set at any `p`. -/
+@[simp]
+theorem zero_notMem_davenportHeilbronnSet (p : ℕ) : (0 : Cubic ℤ) ∉ davenportHeilbronnSet p :=
+  fun h ↦ (mem_davenportHeilbronnSet_iff.mp h).1 ⟨dvd_zero _, dvd_zero _, dvd_zero _, dvd_zero _⟩
+
+/-- A form with `p² ∣ a` and `p ∣ b` is not in the Davenport–Heilbronn set at `p`: the identity
+matrix is a witness. -/
+theorem notMem_davenportHeilbronnSet_of_sq_dvd_a_of_dvd_b {p : ℕ} {P : Cubic ℤ}
+    (ha : (p : ℤ) ^ 2 ∣ P.a) (hb : (p : ℤ) ∣ P.b) : P ∉ davenportHeilbronnSet p := fun h ↦
+  (mem_davenportHeilbronnSet_iff.mp h).2 1 (by rw [one_smul]; exact ⟨ha, hb⟩)
 
 /-- An integral cubic `P` lies in `davenportHeilbronnSet p` if `p²` does not divide its
 discriminant. No primality assumption on `p` is needed. -/

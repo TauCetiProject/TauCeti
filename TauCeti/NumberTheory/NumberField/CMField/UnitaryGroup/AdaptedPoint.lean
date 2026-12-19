@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.FrameScaling
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MaxCompact
 import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.Analysis.Matrix.Hermitian.Signature.Sign
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
@@ -33,6 +34,9 @@ frames are orthonormal at the infinite places and integral at the finite places
   `TauCeti.IsotropicSplitting.adelicFramesAt_mul_right`: seen from `g h`, the frames are those seen
   from `g` moved by `h⁻¹`; scaled by `t u`, they are those scaled by `t` and then by
   `diag((u⁻¹)*, u, 1)`.
+* `TauCeti.IsotropicSplitting.IsAdapted.mul_of_mem_maxCompact`: adapted points stay adapted under
+  right multiplication by the standard compact subgroup `K_max`, since the elements of `K_max` are
+  orthonormal and integral (`TauCeti.adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral`).
 * `TauCeti.IsotropicSplitting.conjTranspose_mul_mul_adelicFramesAt_fst`,
   `TauCeti.IsotropicSplitting.conjTranspose_mul_adelicFramesAt_snd`: the frames seen from any `g`
   and scaled by any `t` have the Gram matrix `diag((0 1; 1 0), diag(s₀))` at the infinite places
@@ -53,6 +57,11 @@ Ported from `New.Space.Splitting.frameAt`, `New.Space.Splitting.gram_frameAt`,
 `src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (Apache 2.0; descended from https://github.com/lsernau/grh-lean), where the adele
 ring is a single ring; here the archimedean and finite components are treated separately.
+`TauCeti.IsotropicSplitting.IsAdapted.mul_of_mem_maxCompact` is ported from
+`New.Space.Splitting.IsAdapted.mul_of_mem_maxCompact` in
+`src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC), with the same separation of components.
 -/
 
 public section
@@ -147,6 +156,16 @@ theorem adelicFramesAt_mul_right (g : adelicUnitaryGroup E s)
 @[simp]
 theorem isAdapted_one_one_iff : D.IsAdapted 1 1 ↔ IsBaseAdapted V V₀ D := by
   rw [isAdapted_iff, adelicFramesAt_one_one, isBaseAdapted_iff]
+
+variable {D} in
+/-- A point adapted to `D` and `t` stays adapted to `D` and `t` after right multiplication by an
+element of the standard compact subgroup `K_max`. -/
+theorem IsAdapted.mul_of_mem_maxCompact {g κ : adelicUnitaryGroup E s}
+    {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} (hg : D.IsAdapted g t)
+    (hκ : κ ∈ adelicUnitaryGroup.maxCompact E s) : D.IsAdapted (g * κ) t := by
+  rw [isAdapted_iff, adelicFramesAt_mul_left]
+  exact (adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral.mp (inv_mem hκ)).mul
+    (isAdapted_iff.mp hg)
 
 /-- At the infinite places, the frames of `D` seen from any `g` and scaled by any `t` have the Gram
 matrix `diag((0 1; 1 0), diag(s₀))` for the form `diag(s)`. -/

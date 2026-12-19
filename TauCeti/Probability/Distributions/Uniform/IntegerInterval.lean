@@ -13,8 +13,8 @@ public import TauCeti.Probability.Distributions.Uniform.Finite.Moments
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Quantile.Discrete
 import Mathlib.Algebra.Field.GeomSum
-import Mathlib.NumberTheory.Bernoulli
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Algebra.BigOperators.Field
 
 /-!
 # The uniform distribution on an integer interval
@@ -139,14 +139,9 @@ private theorem integral_uniformOn_Icc_int_eq_sum_range {E : Type*} [NormedAddCo
 theorem integral_intCast_uniformOn_Icc {a b : ℤ} (h : a ≤ b) :
     ∫ k : ℤ, (k : ℝ) ∂uniformOn (Icc a b : Set ℤ) = (a + b) / 2 := by
   have hN : (((b + 1 - a).toNat : ℕ) : ℝ) = b - a + 1 := by norm_cast; omega
-  have hsum_id (N : ℕ) : ∑ j ∈ Finset.range N, (j : ℝ) = N * (N - 1) / 2 := by
-    have := congrArg (Rat.cast : ℚ → ℝ) (sum_range_pow N 1)
-    norm_num [Finset.sum_range_succ] at this
-    rw [this]
-    ring
   rw [integral_uniformOn_Icc_int_eq_sum_range]
   simp only [Int.cast_add, Int.cast_natCast, Finset.sum_add_distrib, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul, hsum_id, smul_eq_mul, hN]
+    Finset.card_range, nsmul_eq_mul, Finset.sum_range_natCast, smul_eq_mul, hN]
   have hpos : (b - a + 1 : ℝ) ≠ 0 := by
     have : (a : ℝ) ≤ b := by exact_mod_cast h
     positivity
@@ -162,17 +157,6 @@ theorem variance_intCast_uniformOn_Icc {a b : ℤ} (h : a ≤ b) :
   rw [variance_eq_integral (by fun_prop), integral_intCast_uniformOn_Icc h,
     integral_uniformOn_Icc_int_eq_sum_range]
   have hN : (((b + 1 - a).toNat : ℕ) : ℝ) = b - a + 1 := by norm_cast; omega
-  have hsum_id (N : ℕ) : ∑ j ∈ Finset.range N, (j : ℝ) = N * (N - 1) / 2 := by
-    have := congrArg (Rat.cast : ℚ → ℝ) (sum_range_pow N 1)
-    norm_num [Finset.sum_range_succ] at this
-    rw [this]
-    ring
-  have hsum_sq (N : ℕ) :
-      ∑ j ∈ Finset.range N, (j : ℝ) ^ 2 = N * (N - 1) * (2 * N - 1) / 6 := by
-    have := congrArg (Rat.cast : ℚ → ℝ) (sum_range_pow N 2)
-    norm_num [Finset.sum_range_succ] at this
-    rw [this]
-    ring
   set N := (b + 1 - a).toNat
   have hsum : ∑ j ∈ Finset.range N, (((a + j : ℤ) : ℝ) - (a + b) / 2) ^ 2 =
       ∑ j ∈ Finset.range N, ((j : ℝ) ^ 2 - (b - a) * j + (b - a) ^ 2 / 4) := by
@@ -180,8 +164,8 @@ theorem variance_intCast_uniformOn_Icc {a b : ℤ} (h : a ≤ b) :
     push_cast
     ring
   rw [hsum, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    hsum_sq, hsum_id, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-    hN, smul_eq_mul]
+    Finset.sum_range_natCast_sq, Finset.sum_range_natCast, Finset.sum_const, Finset.card_range,
+    nsmul_eq_mul, hN, smul_eq_mul]
   have hpos : (b - a + 1 : ℝ) ≠ 0 := by
     have : (a : ℝ) ≤ b := by exact_mod_cast h
     positivity

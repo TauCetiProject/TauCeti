@@ -155,11 +155,11 @@ private theorem exists_prod_cutoff {p : WithLp 2 (E × D)} (hp : p ∈ W) {U₁ 
   have hpV : p.fst ∈ Ω ∧ p.snd ∈ O := by simpa [hV] using hW hp
   obtain ⟨B₁, hB₁, B₂, hB₂, hprod⟩ := exists_nhds_prod_cutoff (Ω := Ω) (O := O) hp
   obtain ⟨φ, hφ, hφp⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (inter_mem hU₁ hB₁) (Ω.isOpen.mem_nhds hpV.1)) inter_subset_right (1 : ℂ)
+    (inter_mem hU₁ hB₁) hpV.1 (1 : ℂ)
   obtain ⟨ψ, hψ, hψp⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (inter_mem hU₂ hB₂) (O.isOpen.mem_nhds hpV.2)) inter_subset_right (1 : ℂ)
-  obtain ⟨χ, hχ, -⟩ := hprod φ ψ (fun _ hx ↦ (hφ hx).1.2) fun _ hy ↦ (hψ hy).1.2
-  exact ⟨φ, ψ, χ, fun _ hx ↦ (hφ hx).1.1, fun _ hy ↦ (hψ hy).1.1,
+    (inter_mem hU₂ hB₂) hpV.2 (1 : ℂ)
+  obtain ⟨χ, hχ, -⟩ := hprod φ ψ (fun _ hx ↦ (hφ hx).2) fun _ hy ↦ (hψ hy).2
+  exact ⟨φ, ψ, χ, fun _ hx ↦ (hφ hx).1, fun _ hy ↦ (hψ hy).1,
     by simp [hχ, hφp, hψp], localFourier_transportCLM_tensorProduct S T hV hW hχ⟩
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ D] in
@@ -265,9 +265,8 @@ theorem IsMicrolocallySmoothAt.of_transportCLM_tensorProduct_left {p ζ : WithLp
   -- A product cutoff `φ ⊗ ψ` supported in `U`, with `φ (x) ≠ 0` and `T ψ ≠ 0`.
   obtain ⟨φ, ψ, χ, hφp, hTψ, hχU, hprod⟩ := exists_prod_cutoff_subset S T hV hW hp hU
     (P := fun φ ↦ φ p.fst ≠ 0) (Q := fun ψ ↦ T.localFourier ψ 0 ≠ 0)
-    (fun U₁ hU₁ ↦ (exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem hU₁ (Ω.isOpen.mem_nhds hpΩ)) inter_subset_right (1 : ℂ)).imp
-        fun _ hφ ↦ ⟨hφ.1.trans inter_subset_left, by simp [hφ.2]⟩)
+    (fun U₁ hU₁ ↦ (exists_tsupport_subset_apply_eq (n := ⊤) hU₁ hpΩ (1 : ℂ)).imp
+      fun _ hφ ↦ ⟨hφ.1, by simp [hφ.2]⟩)
     fun _ hU₂ ↦ exists_tsupport_subset_localFourier_at_zero_ne_zero hy hU₂
   -- Along the frequencies `(ξ', 0)` the localized Fourier transform of `S ⊗ T` with cutoff `χ` is
   -- that of `S` with cutoff `φ`, times the nonzero constant `T ψ`.
@@ -299,9 +298,8 @@ theorem IsMicrolocallySmoothAt.of_transportCLM_tensorProduct_right {p ζ : WithL
   obtain ⟨φ, ψ, χ, hSφ, hψp, hχU, hprod⟩ := exists_prod_cutoff_subset S T hV hW hp hU
     (P := fun φ ↦ S.localFourier φ 0 ≠ 0) (Q := fun ψ ↦ ψ p.snd ≠ 0)
     (fun _ hU₁ ↦ exists_tsupport_subset_localFourier_at_zero_ne_zero hx hU₁)
-    fun U₂ hU₂ ↦ (exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem hU₂ (O.isOpen.mem_nhds hpO)) inter_subset_right (1 : ℂ)).imp
-        fun _ hψ ↦ ⟨hψ.1.trans inter_subset_left, by simp [hψ.2]⟩
+    fun U₂ hU₂ ↦ (exists_tsupport_subset_apply_eq (n := ⊤) hU₂ hpO (1 : ℂ)).imp
+      fun _ hψ ↦ ⟨hψ.1, by simp [hψ.2]⟩
   -- Along the frequencies `(0, η')` the localized Fourier transform of `S ⊗ T` with cutoff `χ` is
   -- that of `T` with cutoff `ψ`, times the nonzero constant `S φ`.
   have hζ : toLp 2 ((0 : E), ζ.snd) = ζ := (WithLp.ext_iff 2).2 (Prod.ext (by simp [hξ]) (by simp))

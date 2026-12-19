@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Sites.Pullback
 
 /-!
 # Direct and inverse images of sheaves on big sites
@@ -24,6 +25,8 @@ adjoint to the direct image (`f.bigAdjunction J A`) since `Over.map f ⊣ Over.p
   morphism of schemes.
 * `AlgebraicGeometry.Scheme.Hom.bigAdjunction`: the inverse image
   `GrothendieckTopology.overMapPullback` is left adjoint to the direct image.
+* `AlgebraicGeometry.Scheme.Hom.bigPullbackConstantSheafIso`: inverse image preserves constant
+  sheaves whenever the sites admit weak sheafification.
 -/
 
 public section
@@ -49,5 +52,32 @@ via `f`), is left adjoint to the direct image, as `Over.map f` is left adjoint t
 `Over.pullback f`. -/
 noncomputable abbrev Hom.bigAdjunction : J.overMapPullback A f ⊣ f.bigPushforward J A :=
   (Over.mapPullbackAdj f).sheafPushforwardContinuous (J.over Y) (J.over X)
+
+instance bigPushforward_isRightAdjoint : (f.bigPushforward J A).IsRightAdjoint :=
+  (f.bigAdjunction J A).isRightAdjoint
+
+instance overMapPullback_isLeftAdjoint : (J.overMapPullback A f).IsLeftAdjoint :=
+  (f.bigAdjunction J A).isLeftAdjoint
+
+variable [HasWeakSheafify (J.over X) A] [HasWeakSheafify (J.over Y) A]
+
+/-- The constant sheaf on `Y` with value `M` is the inverse image of the constant sheaf on `X`
+with the same value. -/
+noncomputable def Hom.bigPullbackConstantSheafIso (M : A) :
+    (constantSheaf (J.over Y) A).obj M ≅
+      (J.overMapPullback A f).obj ((constantSheaf (J.over X) A).obj M) := by
+  let : (Over.pullback f).Final := final_of_representablyFlat _
+  exact ((Over.pullback f).sheafPullbackConstantSheafIso A (J.over X) (J.over Y) M).symm ≪≫
+    ((Over.mapPullbackAdj f).sheafPullbackIso A (J.over Y) (J.over X)).app _
+
+/-- The big-site comparison uses the constant-sheaf comparison for base change followed by the
+comparison between the two inverse-image functors. -/
+theorem Hom.bigPullbackConstantSheafIso_eq (M : A) :
+    letI : (Over.pullback f).Final := final_of_representablyFlat _
+    f.bigPullbackConstantSheafIso J A M =
+      ((Over.pullback f).sheafPullbackConstantSheafIso A (J.over X) (J.over Y) M).symm ≪≫
+        ((Over.mapPullbackAdj f).sheafPullbackIso A (J.over Y) (J.over X)).app _ := by
+  unfold Hom.bigPullbackConstantSheafIso
+  rfl
 
 end AlgebraicGeometry.Scheme

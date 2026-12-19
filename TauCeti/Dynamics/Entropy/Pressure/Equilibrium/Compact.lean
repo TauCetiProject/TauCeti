@@ -63,7 +63,7 @@ theorem upperSemicontinuousOn_measureEntropy_add_integral (φ : C(X, ℝ))
       (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X)))
       (invariantProbabilities T) := by
   have hcont := continuous_coe_real_ereal.comp
-    (ProbabilityMeasure.continuous_integral_continuousMap φ)
+    (ProbabilityMeasure.continuous_integral_of_compactSpace φ)
   exact husc.add' (hcont.upperSemicontinuous.upperSemicontinuousOn _) fun _ _ ↦
     EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
 

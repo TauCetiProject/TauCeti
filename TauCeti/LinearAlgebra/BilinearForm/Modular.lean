@@ -356,11 +356,8 @@ theorem IsModular.isCompl_orthogonal (ha : a ∈ nonZeroDivisors R)
     exact forall₂_congr fun n _ ↦ by
       rw [mul_comm, mul_right_mem_nonZeroDivisors_eq_zero_iff ha]
   rw [horth]
-  have hflip : B'.flip.restrict S = C.flip := by
-    rw [hCB]
-    ext x y
-    simp [restrict_apply]
-  exact B'.isCompl_orthogonal_of_flip_restrict_bijective S (hflip ▸ hCp.bijective_right)
+  rw [hCB] at hCp
+  exact B'.isCompl_orthogonal_of_flip_restrict_bijective S hCp.bijective_right
 
 /-- **A Gram matrix `a` times a matrix of unit determinant gives a modular form.** If the Gram
 matrix of `B` in a finite basis is `a` times a matrix of unit determinant, then `B` is
@@ -376,6 +373,13 @@ theorem _root_.Module.Basis.isModular_of_isUnit_det {ι : Type*} [Fintype ι] [D
   have hC : C (b i) (b j) = G i j := by
     simpa [LinearMap.toMatrix₂_apply] using congrFun (congrFun hCG i) j
   simp [LinearMap.toMatrix₂_apply, hC, hG]
+
+/-- **A rank-one form is modular.** The form `⟨a * u⟩` on `R¹`, with `u` a unit, is
+`a`-modular. -/
+theorem isModular_toBilin'_mul {u : R} (hu : IsUnit u) :
+    (Matrix.toBilin' !![a * u]).IsModular a :=
+  (Pi.basisFun R (Fin 1)).isModular_of_isUnit_det (G := !![u])
+    (fun i j ↦ by fin_cases i; fin_cases j; simp [Matrix.toBilin'_apply']) (by simpa using hu)
 
 /-- **A Gram block of unit determinant spans a modular submodule.** If the Gram matrix of a finite
 family `v` is `a` times a matrix of unit determinant, with `a` a non-zero-divisor, then the

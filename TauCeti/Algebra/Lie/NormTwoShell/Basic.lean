@@ -335,7 +335,7 @@ theorem equivProd_cartan_lie_snd (h : I → ℤ) (x : ShellLieAlgebra B)
     (equivProd B ⁅cartan B h, x⁆).2 a =
       (h ⬝ᵥ B *ᵥ (a : I → ℤ)) * (equivProd B x).2 a := by
   let c : ShellLieAlgebra B →ₗ[ℤ] ℤ :=
-    (Finsupp.lapply a).comp ((LinearMap.snd ℤ _ _).comp (equivProd B).toLinearMap)
+    (FunLike.evalLinearMap _ _ a).comp ((LinearMap.snd ℤ _ _).comp (equivProd B).toLinearMap)
   have key : c.comp (bracketBilin B (cartan B h)) =
       (h ⬝ᵥ B *ᵥ (a : I → ℤ)) • c := by
     apply (basis B).ext

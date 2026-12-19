@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Order.Interval.Finset.Fin
@@ -317,6 +318,28 @@ theorem twoRhoPairing_sub (ν ν' : Fin n → M) :
 theorem twoRhoPairing_smul {R : Type*} [Monoid R] [DistribMulAction R M] (c : R)
     (ν : Fin n → M) : twoRhoPairing (c • ν) = c • twoRhoPairing ν := by
   simp only [twoRhoPairing_def, Pi.smul_apply, ← smul_sub, smul_sum]
+
+section Average
+
+open scoped BigOperators NNRat
+
+variable {W G : Type*} [Fintype W] [Fintype G] [Module ℚ≥0 M]
+
+/-- Pairing with the sum of the positive roots of `GL n` commutes with finite averages. -/
+theorem twoRhoPairing_expect (μ : G → Fin n → M) :
+    twoRhoPairing (fun i ↦ 𝔼 g, μ g i) = 𝔼 g, twoRhoPairing (μ g) := by
+  simp only [twoRhoPairing_def, Finset.expect_sum_comm, Finset.expect_sub_distrib]
+
+/-- Averaging over permutations of the factors preserves the total pairing with `2ρ`. -/
+theorem sum_twoRhoPairing_expect_perm [Nonempty G] (σ : G → Equiv.Perm W)
+    (μ : W → Fin n → M) :
+    ∑ w, twoRhoPairing (fun i ↦ 𝔼 g, μ (σ g w) i) = ∑ w, twoRhoPairing (μ w) := by
+  simp_rw [twoRhoPairing_expect]
+  rw [← Finset.expect_sum_comm]
+  exact (Finset.expect_congr rfl fun g _ ↦
+    Equiv.sum_comp (σ g) (fun w ↦ twoRhoPairing (μ w))).trans (Fintype.expect_const _)
+
+end Average
 
 /-- **The coordinates of `2ρ`.** `⟨2ρ, ν⟩ = ∑ᵢ (n - 1 - 2i) νᵢ`. These coefficients are the
 coordinates of the root-datum vector `2ρ` of the diagonal torus, computed for `GL_(n+1)` in

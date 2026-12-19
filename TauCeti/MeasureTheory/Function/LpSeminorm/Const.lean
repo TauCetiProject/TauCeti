@@ -18,6 +18,9 @@ with respect to a nonzero measure `μ` and `u` has finite `Lᵖ(μ)` seminorm, t
 seminorms of both sides gives `t ≤ μ(X)^{-1/p} ‖u‖_{Lᵖ(μ)}`
 (`MeasureTheory.le_toReal_eLpNorm_div_of_ae_le`).
 
+Under a probability measure the factor `μ(X)^{1/p}` is `1`, so a constant `c` has `Lᵖ(μ)`
+seminorm `‖c‖` (`MeasureTheory.eLpNorm_const_of_isProbabilityMeasure`).
+
 Applied to `‖c‖ - A`, this is the averaging step that turns an almost-everywhere oscillation bound
 `dist c (u y) ≤ A` with respect to a nonzero measure `μ` into a bound on `‖c‖`: if `u` has finite
 `Lᵖ(μ)` seminorm, then `‖c‖ ≤ A + ‖u‖_{Lᵖ(μ)} / μ(X)^{1/p}`
@@ -41,6 +44,13 @@ open scoped ENNReal NNReal
 namespace MeasureTheory
 
 variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [SeminormedAddCommGroup F] {p : ℝ≥0∞}
+
+/-- **A constant under a probability measure.** For `p ≠ 0`, a constant function has `Lᵖ(μ)`
+seminorm equal to the norm of its value when `μ` is a probability measure. -/
+@[simp]
+theorem eLpNorm_const_of_isProbabilityMeasure {E : Type*} [TopologicalSpace E] [ENorm E]
+    [IsProbabilityMeasure μ] (c : E) (hp : p ≠ 0) : eLpNorm (fun _ : X ↦ c) p μ = ‖c‖ₑ := by
+  rw [eLpNorm_const c hp (IsProbabilityMeasure.ne_zero μ), measure_univ, ENNReal.one_rpow, mul_one]
 
 /-- **A constant bounded by `‖u‖` almost everywhere.** Let `p ≠ 0`, let `μ` be a nonzero
 measure and let `u` have finite `Lᵖ(μ)` seminorm. If `t ≤ ‖u y‖` for almost every `y`, then

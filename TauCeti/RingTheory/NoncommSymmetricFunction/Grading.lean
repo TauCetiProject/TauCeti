@@ -120,12 +120,10 @@ private theorem lift_of_hsymm (n : ℕ) :
     lift (fun r => DirectSum.of (fun i => homogeneousSubmodule R i) (r + 1)
         ⟨hsymm R (r + 1), hsymm_mem_homogeneousSubmodule R (r + 1)⟩) (hsymm R n) =
       DirectSum.of (fun i => homogeneousSubmodule R i) n
-        ⟨hsymm R n, hsymm_mem_homogeneousSubmodule R n⟩ := by
-  cases n with
-  | zero =>
-    simp only [hsymm_zero, map_one]
-    exact (DirectSum.of_zero_one _).symm
-  | succ r => exact lift_hsymm_succ _ r
+        ⟨hsymm R n, hsymm_mem_homogeneousSubmodule R n⟩ :=
+  lift_hsymm (fun n => DirectSum.of (fun i => homogeneousSubmodule R i) n
+    ⟨hsymm R n, hsymm_mem_homogeneousSubmodule R n⟩)
+    (by simp only [hsymm_zero]; exact DirectSum.of_zero_one _) n
 
 /-- **The grading of `NSym`** with `H_n` in degree `n`: the degree `n` component is
 `TauCeti.NoncommSymmetricFunction.homogeneousSubmodule R n`. -/

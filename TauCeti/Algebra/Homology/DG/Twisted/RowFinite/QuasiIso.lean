@@ -137,7 +137,7 @@ private theorem exists_cutExpand {s : Multiset P} (hs : s ≠ 0) {g : P →₀ M
   -- The coefficients at `x` are a relative cycle of `f`; bound them.
   have hgx : dM (g x) = 0 := by
     rw [← m.coefficientDifferential_apply_of_forall_m_eq_zero hM
-      (hcol (fun z hz ↦ (hgk₀ z hz).1)), hg, Finsupp.zero_apply]
+      (hcol (fun z hz ↦ (hgk₀ z hz).1)), hg, zero_apply]
   have hkx : f (g x) = dN (k x) := by
     rw [← m.coefficientDifferential_apply_of_forall_m_eq_zero hN
       (hcol (fun z hz ↦ (hgk₀ z hz).2)), ← hgk]
@@ -149,14 +149,14 @@ private theorem exists_cutExpand {s : Multiset P} (hs : s ≠ 0) {g : P →₀ M
       [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℬ]
       {dB : B →ₗ[R] B} (hB : IsDGRightModule hA ℬ dB) (β : B) {z : P} (hz : m.m x z = 0) :
       m.coefficientDifferential hB (Finsupp.single x β) z = Finsupp.single x (dB β) z := by
-    rw [← sub_eq_zero, ← Finsupp.sub_apply]
+    rw [← sub_eq_zero, ← sub_apply]
     exact m.coefficientDifferential_single_sub_apply_of_m_eq_zero hB x β hz
   refine ⟨s.erase x + (m.m x).support.val, Finsupp.single x u₀, Finsupp.single x v₀,
     ⟨(m.m x).support.val, x, fun _ h ↦ Finset.mem_val.mp h, ?_⟩, fun z hz ↦ ?_⟩
   · rw [add_right_comm, add_comm (s.erase x), Multiset.singleton_add, Multiset.cons_erase hxs]
   have hzx : m.m x z = 0 := Finsupp.notMem_support_iff.mp fun h ↦
     hz (Multiset.mem_add.mpr (Or.inr (Finset.mem_val.mpr h)))
-  rw [Finsupp.sub_apply, Finsupp.sub_apply, Finsupp.sub_apply, hD hM u₀ hzx, hD hN v₀ hzx]
+  rw [sub_apply, sub_apply, sub_apply, hD hM u₀ hzx, hD hN v₀ hzx]
   by_cases hzx' : z = x
   · subst hzx'
     simp [hu₀, ← huv₀]

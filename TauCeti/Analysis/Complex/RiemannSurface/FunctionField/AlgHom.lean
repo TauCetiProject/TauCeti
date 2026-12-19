@@ -95,10 +95,10 @@ private theorem map_inv_sub_algebraMap_apply_eq_infty {g : MeromorphicFunction Y
   exact sub_algebraMap_apply_eq_zero hc
 
 /-- If the valuation ring of the place at `y` consists of the meromorphic functions `g` on `Y` for
-which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. A value `c`
-of `g` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to the pole of
-`(σ g - c)⁻¹`. -/
-private theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
+which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. If `g`
+is not constantly `c`, the value `c` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to
+the pole of `(σ g - c)⁻¹`. -/
+theorem _root_.AlgHom.apply_eq_of_integers_place_eq {x : X} {y : Y}
     (h : (place y).integers = (place x).integers.comap σ.toRingHom) (g : MeromorphicFunction Y) :
     g y = σ g x := by
   have hinf : ∀ g : MeromorphicFunction Y, g y = ∞ ↔ σ g x = ∞ := fun g ↦ by
@@ -141,7 +141,7 @@ theorem exists_forall_apply_eq (x : X) : ∃ y : Y, ∀ g : MeromorphicFunction 
     exact hmem _ (map_inv_sub_algebraMap_apply_eq_infty σ hc.symm hne)
   obtain ⟨Q, hQ, -⟩ := Place.existsUnique_integers_eq isFunctionField hk hA
   exact ⟨placeEquiv.symm Q,
-    apply_eq_of_integers_place_eq σ (by rw [place_placeEquiv_symm, hQ])⟩
+    σ.apply_eq_of_integers_place_eq (by rw [place_placeEquiv_symm, hQ])⟩
 
 /-- **The map of points induced by an algebra map of function fields.** For a homomorphism of
 `ℂ`-algebras `σ : M(Y) →ₐ[ℂ] M(X)`, the point `pointMap σ x` of `Y` is the unique point at which

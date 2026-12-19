@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.StoppingNorm
+public import TauCeti.Probability.Martingale.OnCover.TwoSidedStopping
 public import TauCeti.Probability.Process.Filtration.BackwardLimit
-import TauCeti.Probability.Martingale.OnCover
 
 /-!
 # Martingales stopped at times that may equal `−∞`
@@ -17,7 +16,7 @@ two-sided stopping time, which may take the value `−∞` (`TauCeti.IsTwoSidedS
 Stopping at `τ` needs a value on `{τ = ⊥}`; we use a supplied `u` to which `f j` converges as
 `j → −∞`, almost everywhere on `{τ = ⊥}`, and stop as in `TauCeti.stoppedPath`. Under this
 condition the stopped, started and started stopped paths obey the `Lᵖ` bounds of
-`MeasureTheory.Martingale.eLpNorm_stoppedPath_le` and its corollaries in
+`TauCeti.MartingaleOnCover.eLpNorm_stoppedPath_le` and its corollaries in
 `TauCeti.Probability.Martingale.StoppingNorm`, and this file shows that the stopped path is a
 martingale when `u` is tail-measurable, and that in general these paths have martingale versions.
 
@@ -31,9 +30,8 @@ martingale when `u` is tail-measurable, and that in general these paths have mar
   paths have martingale versions. They replace `u` by the tail-measurable backward limit
   `limUnder atBot (f · ω)` (`MeasureTheory.Martingale.stoppedPath_limUnder_atBot`).
 
-The martingale property follows from the increment formula
-`TauCeti.stoppedPath_sub_stoppedPath_of_covBy`: each increment of the stopped path is an
-increment of `f` restricted to an event known one step earlier.
+`TauCeti.MartingaleOnCover.stoppedPath` gives the relative martingale property. The `L¹` bound
+makes every stopped level integrable, so `TauCeti.martingaleOnCover_iff` applies.
 
 ## References
 
@@ -63,15 +61,9 @@ protected theorem Martingale.stoppedPath (hf : Martingale f ℱ μ)
     (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) :
     Martingale (stoppedPath τ u f) ℱ μ := by
   have hint (k : ℤ) : Integrable (stoppedPath τ u f k) μ :=
-    memLp_one_iff_integrable.1 (hf.memLp_stoppedPath hτ hu le_rfl le_rfl
+    memLp_one_iff_integrable.1 (hf.martingaleOnCover.memLp_stoppedPath hτ hu le_rfl le_rfl
       (memLp_one_iff_integrable.2 (hf.integrable k)))
-  -- Each increment is the increment of `f` on an event known one step earlier.
-  refine (martingaleOnCover_iff hint).1 (MartingaleOnCover.of_succ_sub
-    (hf.stronglyAdapted.stoppedPath hτ (to_countable _) hum)
-    (fun _ j _ ↦ (hint j).sigmaIntegrable) fun i ↦ ?_)
-  rw [stoppedPath_sub_stoppedPath_of_covBy (Order.covBy_succ i)]
-  simpa using (hf.martingaleOnCover.isRelativeCondExp_sub (Order.le_succ i)).indicator
-    (hτ.measurableSet_ge_of_covBy (Order.covBy_succ i))
+  exact (martingaleOnCover_iff hint).1 (hf.martingaleOnCover.stoppedPath hτ hum)
 
 /-- An integer-indexed martingale stopped at a two-sided stopping time, using its backward limit
 `limUnder atBot (f · ω)` as the value on `{τ = ⊥}`, is a martingale, provided that limit exists

@@ -116,40 +116,27 @@ theorem laurentQExpansion_frickeMeromorphicFunction_coeff_mem {K : Subfield ℂ}
     (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (a : Fin 2 → ZMod N) (n : ℤ) :
     (laurentQExpansion (cuspDatumInftyGamma N) (frickeMeromorphicFunction a)).coeff n ∈ K := by
   classical
-  let L : Subfield (LaurentSeries ℂ) := (HahnSeries.mapRingHom K.subtype).fieldRange
-  have hL (F : LaurentSeries ℂ) : F ∈ L ↔ ∀ j, F.coeff j ∈ K := by
-    simp only [L, RingHom.mem_fieldRange, ← RingHom.mem_rangeS, HahnSeries.mem_map_rangeS]
-    simp
   have hGcoeff (j : ℕ) :
       (qExpansion N (EisensteinSeries.weightedG2MF (Pi.single a (1 : ℂ)))).coeff j /
         (2 * π * I) ^ 2 ∈ K :=
     EisensteinSeries.qExpansion_weightedG2MF_coeff_div_mem hK
       (fun b ↦ by simp only [Pi.single_apply]; split_ifs <;> simp) j
   have hEL {k : ℕ} (hk : 3 ≤ k) :
-      (qExpansion N (ModularForm.E hk) : LaurentSeries ℂ) ∈ L := by
-    refine (hL _).mpr fun j ↦ ?_
-    rw [PowerSeries.coeff_coe]
-    split_ifs
-    · exact K.zero_mem
-    · exact ModularForm.qExpansion_natCast_E_coeff_mem (N := N) hk _
-  have hΔL : (qExpansion N _root_.ModularForm.discriminant : LaurentSeries ℂ) ∈ L := by
-    refine (hL _).mpr fun j ↦ ?_
-    rw [PowerSeries.coeff_coe]
-    split_ifs
-    · exact K.zero_mem
-    · exact ModularForm.qExpansion_natCast_discriminant_coeff_mem
-        (N := N) (R := K.toSubring) _
+      (qExpansion N (ModularForm.E hk) : LaurentSeries ℂ) ∈ LaurentSeries.coeffSubfield K :=
+    LaurentSeries.coe_mem_coeffSubfield.mpr (ModularForm.qExpansion_natCast_E_coeff_mem hk)
+  have hΔL : (qExpansion N _root_.ModularForm.discriminant : LaurentSeries ℂ) ∈
+      LaurentSeries.coeffSubfield K :=
+    LaurentSeries.coe_mem_coeffSubfield.mpr
+      (ModularForm.qExpansion_natCast_discriminant_coeff_mem (R := K.toSubring))
   have hGL : ((2 * π * I : ℂ) ^ 2)⁻¹ •
       (qExpansion N (EisensteinSeries.weightedG2MF (Pi.single a (1 : ℂ))) :
-        LaurentSeries ℂ) ∈ L := by
-    refine (hL _).mpr fun j ↦ ?_
-    rw [HahnSeries.coeff_smul, PowerSeries.coeff_coe]
-    split_ifs
-    · simp
-    · simpa only [smul_eq_mul, div_eq_mul_inv, mul_comm] using hGcoeff j.natAbs
+        LaurentSeries ℂ) ∈ LaurentSeries.coeffSubfield K := by
+    rw [← PowerSeries.coe_smul, LaurentSeries.coe_mem_coeffSubfield]
+    intro j
+    simpa only [PowerSeries.coeff_smul, smul_eq_mul, div_eq_mul_inv, mul_comm] using hGcoeff j
   rw [laurentQExpansion_frickeMeromorphicFunction]
-  exact (hL _).mp (L.mul_mem (L.div_mem
-    (L.mul_mem (hEL (by norm_num : 3 ≤ 4)) (hEL (by norm_num : 3 ≤ 6))) hΔL) hGL) n
+  exact LaurentSeries.mem_coeffSubfield.mp (mul_mem (div_mem
+    (mul_mem (hEL (by norm_num : 3 ≤ 4)) (hEL (by norm_num : 3 ≤ 6))) hΔL) hGL) n
 
 /-- If `K` contains the `N`-th roots of unity, every Fricke function has Laurent
 coefficients in `K`. -/

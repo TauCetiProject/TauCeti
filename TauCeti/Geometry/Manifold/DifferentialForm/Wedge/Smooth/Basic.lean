@@ -298,11 +298,6 @@ theorem wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l) (x : 
   simpa only [wedge, coe_wedgeWith, RoughForm.wedge_def] using
     RoughForm.wedge_comm (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) x v
 
-/-- Real-valued smooth forms of the same even degree commute. -/
-theorem wedge_comm_of_even (hk : Even k) (φ ψ : SmoothForm I M ℝ k) :
-    wedge φ ψ = wedge ψ φ := by
-  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-  rw [wedge_comm, (hk.mul_right k).neg_one_pow, one_smul, Fin.cast_refl, Function.comp_id]
 /-- Bundled graded commutativity of the smooth real-valued wedge: `φ ∧ ψ` equals `(-1) ^ (k * l)`
 times the degree transport of `ψ ∧ φ`. -/
 theorem wedge_eq_smul_cast_wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l) :
@@ -315,12 +310,33 @@ theorem wedge_eq_smul_cast_wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothFo
   rw [wedge_comm, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
     cast_apply]
 
+/-- Graded commutativity of the smooth real-valued wedge of two forms of the same degree:
+`φ ∧ ψ = (-1) ^ (k * k) • ψ ∧ φ`. -/
+theorem wedge_eq_neg_one_pow_smul_wedge_comm (φ ψ : SmoothForm I M ℝ k) :
+    wedge φ ψ = (-1 : ℝ) ^ (k * k) • wedge ψ φ := by
+  rw [wedge_eq_smul_cast_wedge_comm, LinearEquiv.cast_apply, cast_eq]
+
+/-- Real-valued smooth forms of the same even degree commute. -/
+theorem wedge_comm_of_even (hk : Even k) (φ ψ : SmoothForm I M ℝ k) :
+    wedge φ ψ = wedge ψ φ := by
+  rw [wedge_eq_neg_one_pow_smul_wedge_comm, (hk.mul_right k).neg_one_pow, one_smul]
+
 /-- The paired wedge commutes with transport of its right factor across an equality of
 degrees. -/
 theorem wedgeWith_cast_right (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : SmoothForm I M F₁ k) {n m : ℕ}
     (h : n = m) (ψ : SmoothForm I M F₂ n) :
     wedgeWith μ φ (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₂ q) h ψ) =
       LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₃ q) (congrArg (k + ·) h)
+        (wedgeWith μ φ ψ) := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
+/-- The paired wedge commutes with transport of its left factor across an equality of
+degrees. -/
+theorem wedgeWith_cast_left (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {n m : ℕ} (h : n = m)
+    (φ : SmoothForm I M F₁ n) (ψ : SmoothForm I M F₂ l) :
+    wedgeWith μ (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₁ q) h φ) ψ =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₃ q) (congrArg (· + l) h)
         (wedgeWith μ φ ψ) := by
   subst h
   simp only [LinearEquiv.cast_apply, cast_eq]

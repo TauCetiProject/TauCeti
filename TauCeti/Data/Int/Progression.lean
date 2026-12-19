@@ -45,6 +45,8 @@ primes and short character sums*, Proposition 12.3.
 * `Int.progressionTerm`: the term at a nonnegative index.
 * `Int.progressionTerm_add_progressionTerm_of_add_eq`: index pairs with equal sums give term
   pairs with equal sums.
+* `Int.progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq`:
+  for such pairs, `tᵢ tₕ - tⱼ tₗ = (i h - j l) d²`.
 * `Int.sub_mul_progressionTerm_add_sub_mul_progressionTerm_add_sub_mul_progressionTerm_eq_zero`:
   the linear relation `(h - j) tᵢ + (i - h) tⱼ + (j - i) tₕ = 0` between any three terms.
 * `Int.exists_nat_add_mul_pos_odd`: a positive odd term at a nonnegative index.
@@ -97,6 +99,17 @@ theorem progressionTerm_add_progressionTerm_of_add_eq_two_mul (n d : ℤ) {i j h
     n.progressionTerm d i + n.progressionTerm d h = 2 * n.progressionTerm d j := by
   rw [two_mul]
   exact progressionTerm_add_progressionTerm_of_add_eq n d (hs.trans (two_mul j))
+
+/-- Index pairs with equal sums give term products differing by the product difference of the
+indices times the square of the step: `tᵢ tₕ - tⱼ tₗ = (i h - j l) d²` when `i + h = j + l`. -/
+theorem progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq
+    (n d : ℤ) {i j h l : ℕ} (hs : i + h = j + l) :
+    n.progressionTerm d i * n.progressionTerm d h -
+        n.progressionTerm d j * n.progressionTerm d l =
+      ((i : ℤ) * h - j * l) * d ^ 2 := by
+  have hs' : (i : ℤ) + h = j + l := by exact_mod_cast hs
+  simp only [progressionTerm_def]
+  linear_combination n * d * hs'
 
 /-- Any three terms satisfy the linear relation `(h - j) tᵢ + (i - h) tⱼ + (j - i) tₕ = 0`. -/
 theorem sub_mul_progressionTerm_add_sub_mul_progressionTerm_add_sub_mul_progressionTerm_eq_zero

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.Deriv.ZPow
+import TauCeti.Analysis.Calculus.Deriv.InvPow
 
 /-!
 # Principal polylogarithms of integer weight
@@ -23,9 +24,9 @@ select the lower boundary convention.
 This file gives the defining identities, vanishing at zero, the nonpositive-weight Euler
 recursion, the action of the Euler differential operator `z ↦ z * deriv · z` on nonpositive
 weights composed with monomials `w ↦ c * w ^ k` and on finite sums of linear rescalings
-`w ↦ c * w`, and analyticity of nonpositive weights away from their pole. The explicit
-weight-minus-one formula and the value of weight one at 3 check the Euler operator and logarithm
-conventions. No regularity at a pole is asserted for the totalised values.
+`w ↦ c * w`, and analyticity of nonpositive weights away from their pole. The value of weight one
+at 3 checks the logarithm convention. The inversion identity `mul_deriv_polylog_neg_nat_comp_inv`
+holds at the totalised pole `z = 1` too.
 
 ## References
 
@@ -184,14 +185,16 @@ theorem mul_deriv_sum_polylog_neg_nat_comp_const_mul {ι : Type*} (r : ℕ) (s :
   rw [deriv_fun_sum hdiff, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ mul_deriv_polylog_neg_nat_comp_const_mul r (c j) z
 
-/-- The Euler differential operator anticommutes with `w ↦ w⁻¹` away from the pole `z = 1`
-(including at `z = 0`, where both sides vanish). -/
-theorem mul_deriv_polylog_neg_nat_comp_inv (r : ℕ) {z : ℂ} (hz : z ≠ 1) :
+/-- On nonpositive weights, inversion `w ↦ w⁻¹` turns the Euler derivative of weight `-r` into
+minus weight `-(r + 1)` at the inverse point, with no exclusion at `z = 0` or at the totalised pole
+`z = 1`. -/
+theorem mul_deriv_polylog_neg_nat_comp_inv (r : ℕ) (z : ℂ) :
     z * deriv (fun w => polylog (-(r : ℤ)) w⁻¹) z =
       -polylog (-((r + 1 : ℕ) : ℤ)) z⁻¹ := by
-  have hinv : (1 : ℂ) * z ^ (-1 : ℤ) ≠ 1 := by
-    simpa [inv_ne_one] using hz
-  simpa using mul_deriv_polylog_neg_nat_comp_const_mul_zpow r (-1) 1 hinv
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · rw [deriv_comp_inv _ hz, polylog_neg_nat_succ, smul_eq_mul]
+    field_simp
 
 /-- The derivative of weight zero away from its pole. -/
 theorem hasDerivAt_polylog_zero_weight {z : ℂ} (hz : z ≠ 1) :
@@ -204,13 +207,6 @@ theorem hasDerivAt_polylog_zero_weight {z : ℂ} (hz : z ≠ 1) :
   · dsimp
     ring
 
-/-- The first Euler derivative has numerator `z`, not `1`. -/
-theorem polylog_neg_one {z : ℂ} (hz : z ≠ 1) :
-    polylog (-1) z = z / (1 - z) ^ 2 := by
-  have h : polylog (-1) z = z * deriv (polylog 0) z := polylog_neg_nat_succ 0 z
-  rw [h, (hasDerivAt_polylog_zero_weight hz).deriv]
-  ring
-
 /-- Weight one agrees with Mathlib's logarithm Taylor series on the open disc. -/
 theorem hasSum_polylog_one {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun k : ℕ => z ^ (k + 1) / (k + 1)) (polylog 1 z) := by
@@ -218,16 +214,6 @@ theorem hasSum_polylog_one {z : ℂ} (hz : ‖z‖ < 1) :
 
 /-- The weight-zero value at one half checks its numerator normalization. -/
 theorem polylog_zero_weight_half : polylog 0 (1 / 2) = 1 := by
-  norm_num
-
-/-- The first negative weight at one half agrees with its Euler derivative. -/
-theorem polylog_neg_one_half : polylog (-1) (1 / 2) = 2 := by
-  rw [polylog_neg_one (by norm_num)]
-  norm_num
-
-/-- A signed rational value of the first negative weight. -/
-theorem polylog_neg_one_neg_one : polylog (-1) (-1) = -(1 / 4) := by
-  rw [polylog_neg_one (by norm_num)]
   norm_num
 
 /-- On the cut, weight one uses the lower boundary value: its imaginary part

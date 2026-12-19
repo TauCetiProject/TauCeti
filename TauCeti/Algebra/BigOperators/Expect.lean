@@ -21,6 +21,8 @@ the real numbers, or completeness:
   expectation of the products over choice functions (the normalized forms of Mathlib's
   `Finset.prod_sum` and `Fintype.prod_sum`).
 * `TauCeti.expect_prod_type`: the expectation over `α × β` is the iterated expectation.
+* `TauCeti.expect_eq_expect_expect_funSplitAt`: the expectation over functions `α → β` is the
+  iterated expectation over the restrictions to `{j // j ≠ i}` and the values at `i`.
 * `TauCeti.expect_apply`: pointwise evaluation commutes with `Finset.expect` for arbitrary
   `ℚ≥0`-module-valued functions (generalizing Mathlib's `Finset.expect_apply`, which requires a
   `CommSemiring`).
@@ -48,6 +50,15 @@ namespace TauCeti
 theorem expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [AddCommMonoid N]
     [Module ℚ≥0 N] (f : α × β → N) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
   rw [← Finset.univ_product_univ, Finset.expect_product]
+
+/-- The expectation over functions `α → β` is the iterated expectation over their restrictions
+to the points other than `i` and over their values at `i`. -/
+theorem expect_eq_expect_expect_funSplitAt {α β N : Type*} [Fintype α] [DecidableEq α]
+    [Fintype β] [AddCommMonoid N] [Module ℚ≥0 N] (i : α) (F : (α → β) → N) :
+    𝔼 x, F x = 𝔼 y : {j // j ≠ i} → β, 𝔼 b : β, F ((Equiv.funSplitAt i β).symm (b, y)) := by
+  rw [Fintype.expect_equiv (Equiv.funSplitAt i β) F (fun z ↦ F ((Equiv.funSplitAt i β).symm z))
+    (fun x ↦ congrArg F ((Equiv.funSplitAt i β).symm_apply_apply x).symm), expect_prod_type,
+    Finset.expect_comm]
 
 /-- Pointwise evaluation commutes with `Finset.expect` for any family of functions valued in
 `ℚ≥0`-modules. This generalizes Mathlib's `Finset.expect_apply`, which requires a `CommSemiring`

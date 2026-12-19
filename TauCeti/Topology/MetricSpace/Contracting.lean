@@ -12,6 +12,9 @@ import Mathlib.Topology.Instances.Real.Lemmas
 /-!
 # Fixed points of families of contractions
 
+For a uniformly contracting family on a nonempty complete metric space,
+`TauCeti.fixedPointMap` sends each parameter to the unique fixed point of its slice.
+
 Let `T r`, for `r` in a set `S` of a pseudometric space, be maps sending a complete nonempty set
 `s` into itself, contracting on `s` with a common constant `K < 1`, and depending
 Lipschitz-continuously on `r` with constant `C`, uniformly on `s`. By the Banach fixed-point theorem
@@ -33,6 +36,35 @@ open Filter Set Topology
 open scoped NNReal
 
 namespace TauCeti
+
+section FixedPointMap
+
+variable {P X : Type*} [MetricSpace X] [Nonempty X] [CompleteSpace X]
+  (Φ : P × X → X) {q : ℝ≥0} (hc : ∀ t, ContractingWith q fun x ↦ Φ (t, x))
+
+/-- The solution map of a family of contractions, sending each parameter to the unique fixed
+point of the corresponding slice. -/
+noncomputable def fixedPointMap (t : P) : X :=
+  ContractingWith.fixedPoint (fun x ↦ Φ (t, x)) (hc t)
+
+/-- Evaluation of the solution map in terms of the Banach fixed point. -/
+theorem fixedPointMap_apply (t : P) :
+    fixedPointMap Φ hc t = ContractingWith.fixedPoint (fun x ↦ Φ (t, x)) (hc t) :=
+  (rfl)
+
+/-- The solution map satisfies the fixed-point equation at each parameter. -/
+theorem apply_fixedPointMap (t : P) : Φ (t, fixedPointMap Φ hc t) = fixedPointMap Φ hc t := by
+  rw [fixedPointMap_apply]
+  exact (hc t).fixedPoint_isFixedPt.eq
+
+/-- A point is the value of the solution map exactly when it solves the fixed-point equation. -/
+theorem eq_fixedPointMap_iff {t : P} {x : X} :
+    x = fixedPointMap Φ hc t ↔ Φ (t, x) = x := by
+  refine ⟨fun h ↦ h.symm ▸ apply_fixedPointMap Φ hc t, fun h ↦ ?_⟩
+  rw [fixedPointMap_apply]
+  exact (hc t).fixedPoint_unique h
+
+end FixedPointMap
 
 /-- **Fixed points of a Lipschitz family of contractions.** Let `T r`, for `r ∈ S`, send a complete
 nonempty set `s` into itself, with `dist (T r x) (T r y) ≤ K * dist x y` on `s` for a common

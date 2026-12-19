@@ -51,7 +51,8 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
 ## Main declarations
 
 * `TauCeti.BundleTest.sectionPseudodifferentialCLM`: the action of `P` on bundle tests, as a
-  continuous linear map, with `TauCeti.BundleTest.sectionPseudodifferentialCLM_apply`, the
+  continuous linear map, with `TauCeti.BundleTest.sectionPseudodifferentialCLM_apply` and, on a
+  compact manifold, `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofCompactSpace`, the
   identity, linearity and composition rules `TauCeti.BundleTest.sectionPseudodifferentialCLM_id`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_add`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_sub`,
@@ -343,6 +344,15 @@ theorem sectionPseudodifferentialCLM_apply (hP : P ∈ sectionClassicalPseudodif
     sectionPseudodifferentialCLM P hP Φ x = P ((ofCompactlySupported _ V E).symm Φ).val x := by
   exact congrArg (fun s ↦ s x)
     (val_symm_testLinearMap (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 Φ)
+
+/-- On a compact manifold, a pseudodifferential operator acts on the bundle test of a smooth
+section as it acts on the section. -/
+@[simp]
+theorem sectionPseudodifferentialCLM_ofCompactSpace [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    sectionPseudodifferentialCLM P hP (ofCompactSpace _ V E s) = ofCompactSpace _ W F (P s) :=
+  BundleTest.ext fun x ↦ by simp
 
 /-- For a local operator, such as a differential operator, the action on bundle tests is the
 action of local operators, `TauCeti.BundleTest.localOperatorCLM`. -/

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -28,7 +29,9 @@ of the product measure (`TauCeti.map_update_prod_pi`).
 * `TauCeti.memLp_comp_eval`: a function of one coordinate is in `Lᵖ` of a product of σ-finite
   measures, finite off that coordinate, when it is in `Lᵖ` of that coordinate's factor.
 * `TauCeti.memLp_integral_update`: for `1 ≤ p`, the partial integral of a function in `Lᵖ`, as a
-  function of the remaining coordinate, is in `Lᵖ`.
+  function of the remaining coordinate, is in `Lᵖ`; `TauCeti.memLp_integral_finCons` is the form
+  for the zeroth coordinate written with `Fin.cons`, adapted from B. Braams, `lean-CKSD`
+  (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Asymptotics/UStatistics/Projection.lean`.
 -/
 
 public section
@@ -83,5 +86,20 @@ theorem memLp_integral_update {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   filter_upwards [Measure.ae_aestronglyMeasurable_bind hK.aemeasurable
     hTb.aestronglyMeasurable] with a ha
   exact integral_map (hga a).aemeasurable ha
+
+/-- For `1 ≤ p`, the partial integral `a ↦ ∫ w, T (Fin.cons a w)` over all coordinates but the
+zeroth of a function `T` in `Lᵖ` of a product of finite measures is in `Lᵖ` of the zeroth
+factor. -/
+theorem memLp_integral_finCons {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)] (P : ∀ i, Measure (α i))
+    [∀ i, IsFiniteMeasure (P i)] {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {T : (∀ i, α i) → E} (hT : MemLp T p (Measure.pi P)) :
+    MemLp (fun a ↦ ∫ w, T (Fin.cons a w) ∂(Measure.pi fun i : Fin n ↦ P i.succ)) p (P 0) := by
+  rcases eq_zero_or_neZero (P 0) with h0 | _
+  · simp [h0]
+  have hc : (P 0).real Set.univ ≠ 0 := measureReal_univ_ne_zero
+  have h := (memLp_integral_update P hp hT 0).const_smul ((P 0).real Set.univ)⁻¹
+  simp_rw [integral_update_zero_eq_smul_integral_finCons P T] at h
+  simpa [Pi.smul_def, inv_smul_smul₀ hc] using h
 
 end TauCeti

@@ -71,7 +71,8 @@ relations, for instance the rationalisation of a module over an integral group r
 ## Main results
 
 * `IsBaseChange.quotient_iff`: scalar change to `R ⧸ I` is equivalent to surjectivity with
-  kernel `I • M`.
+  kernel `I • M`; in particular `M → M ⧸ I M` is the base change to `R ⧸ I`
+  (`Ideal.isBaseChange_mkQ_smul_top`).
 * `TensorProduct.quotientScalarEquiv`: compare tensor products over `R / I` and `R` when
   both factors carry the quotient action, with pure-tensor and naturality laws.
 * `TensorProduct.quotient_tensor_bijective` and `TensorProduct.quotient_map_tensor_bijective`:
@@ -96,6 +97,8 @@ relations, for instance the rationalisation of a module over an integral group r
   to any quotient of `R` by `(r)`, such as the residue field of a discrete valuation ring.
 * `LinearMap.exact_comp_baseChange_quotient_span_singleton`: under the same hypotheses, with `r`
   regular on `R` and `N` projective, the `R ⧸ (r)`-duals of these reductions form an exact pair.
+* `LinearMap.baseChange_quotient_eq_zero_iff`: the base change of a linear map to `R ⧸ J`
+  vanishes exactly when its range lies in `J` times its target.
 * `TensorProduct.AlgebraTensorModule.ker_rTensor_mkQ`: the kernel of the tensored
   quotient map `mkQ ⊗ 𝟙 N` is the range of `f ⊗ 𝟙 N`.
 * `TensorProduct.AlgebraTensorModule.rTensor_mkQ_surjective`: the tensored quotient map
@@ -393,6 +396,23 @@ theorem exact_comp_baseChange_quotient_span_singleton {R M N : Type*} [CommRing 
     refine TensorProduct.AlgebraTensorModule.ext fun s x ↦ ?_
     have hx : b (a x) = r • x := by simpa using LinearMap.congr_fun hba x
     simp [hx, Algebra.smul_def]
+
+/-- The base change of a linear map `g : N → P` to `R ⧸ J` vanishes exactly when the range of `g`
+lies in `J • P`. -/
+theorem baseChange_quotient_eq_zero_iff {R N P : Type*} [CommRing R] {J : Ideal R}
+    [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P] (g : N →ₗ[R] P) :
+    g.baseChange (R ⧸ J) = 0 ↔ LinearMap.range g ≤ J • (⊤ : Submodule R P) := by
+  -- Under `(R ⧸ J) ⊗ P ≃ P ⧸ J • P`, the element `1 ⊗ g n = (g.baseChange _) (1 ⊗ n)` is the class
+  -- of `g n`.
+  have key (n : N) : g.baseChange (R ⧸ J) (1 ⊗ₜ n) = 0 ↔ g n ∈ J • (⊤ : Submodule R P) := by
+    rw [LinearMap.baseChange_tmul, ← (TensorProduct.quotTensorEquivQuotSMul P J).map_eq_zero_iff,
+      TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul, Submodule.Quotient.mk_eq_zero]
+  refine ⟨fun h ↦ ?_, fun h ↦ TensorProduct.AlgebraTensorModule.ext fun s n ↦ ?_⟩
+  · rintro _ ⟨n, rfl⟩
+    rw [← key, h, LinearMap.zero_apply]
+  · obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective s
+    rw [← mul_one (Ideal.Quotient.mk J r), ← smul_eq_mul, ← TensorProduct.smul_tmul',
+      LinearMap.map_smul, (key n).2 (h ⟨n, rfl⟩), smul_zero, LinearMap.zero_apply]
 
 end LinearMap
 
@@ -912,6 +932,16 @@ theorem quotient_iff :
     simp [ts, t, e]
 
 end IsBaseChange
+
+namespace Ideal
+
+variable {R : Type*} [CommRing R] (I : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
+
+/-- The quotient map `M → M ⧸ I M` exhibits `M ⧸ I M` as the base change of `M` to `R ⧸ I`. -/
+theorem isBaseChange_mkQ_smul_top : IsBaseChange (R ⧸ I) (I • (⊤ : Submodule R M)).mkQ :=
+  (IsBaseChange.quotient_iff I _).mpr ⟨Submodule.mkQ_surjective _, Submodule.ker_mkQ _⟩
+
+end Ideal
 
 namespace Submodule
 

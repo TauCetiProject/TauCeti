@@ -12,7 +12,8 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullbac
 /-!
 # Twisting sheaves on the charts of a base-changed relative `Proj`
 
-If the degree-one standard opens cover an affine chart of a relative `Proj`, the pullback
+If the degree-one standard opens cover a chart of a relative `Proj` over an affine open
+of the base, the pullback
 of a twist to a chart of its base change is the twist of the same degree there. The comparison
 uses the base change of the ordinary projective spectrum and the restriction isomorphisms
 for the source and target relative twisting sheaves.
@@ -48,14 +49,10 @@ noncomputable def relativeProjPullbackTwistingSheafChartIso
       ⟨A.relativeProjCover_f_relativeProjPullbackHom g V U hV⟩).app _ ≪≫
     (Scheme.Modules.pullback (Proj.map (A.pullbackGradedSectionsGradedHom g hV)
       (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property))).mapIso
-      ((Scheme.Modules.restrictFunctorIsoPullback (A.obj.relativeProjCover.f U)).symm.app
-        (A.obj.relativeProjTwistingSheaf n) ≪≫ A.obj.restrictRelativeProjTwistingSheafIso n U) ≪≫
+      (A.obj.pullbackRelativeProjTwistingSheafIso n U) ≪≫
     Proj.pullbackTwistingSheafIso _ _
       (fun b : A.obj.gradedSectionsGrading U.toOpens 1 ↦ b.val) Subtype.property hU n ≪≫
-    (((Scheme.Modules.restrictFunctorIsoPullback
-      (((pullback g).obj A).obj.relativeProjCover.f V)).symm.app
-        (((pullback g).obj A).obj.relativeProjTwistingSheaf n)) ≪≫
-      ((pullback g).obj A).obj.restrictRelativeProjTwistingSheafIso n V).symm
+    (((pullback g).obj A).obj.pullbackRelativeProjTwistingSheafIso n V).symm
 
 /-- The chart isomorphism `relativeProjPullbackTwistingSheafChartIso` is the composite of the
 commutative-square comparison of pullbacks, the restriction isomorphism on the chart over `U`,
@@ -71,15 +68,10 @@ theorem relativeProjPullbackTwistingSheafChartIso_hom
           ⟨A.relativeProjCover_f_relativeProjPullbackHom g V U hV⟩).hom.app _ ≫
         (Scheme.Modules.pullback (Proj.map (A.pullbackGradedSectionsGradedHom g hV)
           (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property))).map
-          ((Scheme.Modules.restrictFunctorIsoPullback (A.obj.relativeProjCover.f U)).inv.app
-            (A.obj.relativeProjTwistingSheaf n) ≫
-            (A.obj.restrictRelativeProjTwistingSheafIso n U).hom) ≫
+          (A.obj.pullbackRelativeProjTwistingSheafIso n U).hom ≫
         Proj.pullbackTwistingSheafMap (A.pullbackGradedSectionsGradedHom g hV)
           (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property) n ≫
-        (((pullback g).obj A).obj.restrictRelativeProjTwistingSheafIso n V).inv ≫
-        (Scheme.Modules.restrictFunctorIsoPullback
-          (((pullback g).obj A).obj.relativeProjCover.f V)).hom.app
-          (((pullback g).obj A).obj.relativeProjTwistingSheaf n) := by
+        (((pullback g).obj A).obj.pullbackRelativeProjTwistingSheafIso n V).inv := by
   rw [← Proj.pullbackTwistingSheafIso_hom _ _
     (fun b : A.obj.gradedSectionsGrading U.toOpens 1 ↦ b.val) Subtype.property hU]
   rfl

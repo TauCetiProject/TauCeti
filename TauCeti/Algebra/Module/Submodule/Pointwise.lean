@@ -53,6 +53,8 @@ this file to restate both.
 
 * `Submodule.mem_pointwise_smul_iff_inv_smul_mem`: membership in `g • N` is equivalent to
   membership of `g⁻¹ • x` in `N`.
+* `Submodule.mem_units_smul_iff_inv_mul_mem`: membership in the translate `u N` of a submodule of
+  an algebra by a unit `u` is membership of `u⁻¹ x` in `N`.
 * `Submodule.smul_mem_pointwise_smul_iff₀`: for `a ≠ 0` in a group with zero,
   `a • x ∈ a • S ↔ x ∈ S`.
 * `Submodule.comap_restrictScalars_units_smul`: pulling back along a `K`-linear map commutes with
@@ -108,6 +110,12 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {R M G : Type*} [Semiring R] [AddCom
     [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
     {N : Submodule R M} {g : G} {x : M} : x ∈ g • N ↔ g⁻¹ • x ∈ N := by
   rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
+
+/-- Membership in the translate `u N` of a submodule of an algebra by a unit `u` of the algebra:
+`x ∈ u N ↔ u⁻¹ x ∈ N`, with the action of `u⁻¹` written as multiplication. -/
+theorem mem_units_smul_iff_inv_mul_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {N : Submodule R A} {u : Aˣ} {x : A} : x ∈ u • N ↔ ↑u⁻¹ * x ∈ N :=
+  mem_pointwise_smul_iff_inv_smul_mem
 
 /-- Translating by a nonzero element of a group with zero preserves and reflects membership:
 `a • x ∈ a • S ↔ x ∈ S`. This is the submodule form of

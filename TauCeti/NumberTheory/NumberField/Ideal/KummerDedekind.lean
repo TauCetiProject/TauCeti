@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Ideal.KummerDedekind
 public import TauCeti.RingTheory.Polynomial.FactorDegrees
+import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Factorization
 import TauCeti.NumberTheory.NumberField.Index.Exponent
 
@@ -47,6 +48,8 @@ generator is automatically odd, since `X² + X + c` is separable over `𝔽₂`.
   `if 2 ∣ c then 2 else 1`.
 * `NumberField.not_two_dvd_exponent_of_minpoly_eq_X_sq_sub_X_add`: a generator of `K` with
   minimal polynomial `X² - X + c` has odd conductor exponent.
+* `NumberField.Ideal.absNorm_span_sub_intCast`: for `p ∤ exponent θ` and a root `a` of
+  `minpoly ℤ θ` modulo `p`, the prime `(p, θ - a)` has absolute norm `p`.
 
 ## References
 
@@ -193,3 +196,20 @@ theorem ncard_primesOver_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ
   rw [h, card_monicFactorsMod_two_of_minpoly_eq_X_sq_sub_X_add hmin]
 
 end NumberField
+
+namespace NumberField.Ideal
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- If `p` does not divide the conductor exponent of `θ` and `a` is a root of `minpoly ℤ θ`
+modulo `p`, then the prime `(p, θ - a)` of residue degree one has absolute norm `p`. -/
+theorem absNorm_span_sub_intCast {θ : 𝓞 K} {p : ℕ} [Fact p.Prime]
+    (hp : ¬ p ∣ NumberField.RingOfIntegers.exponent θ) {a : ℤ}
+    (ha : ((minpoly ℤ θ).map (Int.castRingHom (ZMod p))).IsRoot a) :
+    absNorm (span {(p : 𝓞 K), θ - a}) = p := by
+  have h := span_sub_intCast_mem_primesOver hp ha
+  have := h.1
+  have := h.2
+  rw [← pow_inertiaDeg p, inertiaDeg_span_sub_intCast hp ha, pow_one]
+
+end NumberField.Ideal

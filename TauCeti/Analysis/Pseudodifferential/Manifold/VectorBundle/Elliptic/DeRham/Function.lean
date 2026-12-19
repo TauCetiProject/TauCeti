@@ -151,14 +151,8 @@ theorem toLp_mem_graph_adjointComp_weakExtDeriv
       (weakExtDeriv o hl).adjointComp.graph := by
   have h := toL2Form_mem_graph_adjointComp_weakExtDeriv_zero o hl hl'
     (compactlySupportedForms.ofCompactSpace I₀ M 0 (SmoothBundleForm.ofContMDiffSection s))
-  have hΔ : compactlySupportedForms.hodgeLaplacian o hl'
-      (compactlySupportedForms.ofCompactSpace I₀ M 0 (SmoothBundleForm.ofContMDiffSection s)) =
-      compactlySupportedForms.ofCompactSpace I₀ M 0
-        (SmoothBundleForm.ofContMDiffSection (hodgeLaplacianSection o hl' s)) :=
-    Subtype.ext (by rw [compactlySupportedForms.coe_hodgeLaplacian,
-      compactlySupportedForms.coe_ofCompactSpace, compactlySupportedForms.coe_ofCompactSpace,
-      ofContMDiffSection_hodgeLaplacianSection])
-  rwa [hΔ, compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection,
+  rwa [compactlySupportedForms.hodgeLaplacian_ofCompactSpace_ofContMDiffSection,
+    compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection,
     compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection] at h
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]

@@ -292,8 +292,8 @@ private theorem latticeMap_injective : Function.Injective (latticeMap p L hi) :=
     -- Read the `k`-th coordinate of `hz` in the basis `b`.
     have h := congrArg (fun x : (𝓂[L] ^ i : Ideal 𝒪[L]) ↦ (integerBasis p L).repr x k) hz
     simp only [Submodule.coe_smul_of_tower, Submodule.coe_sum, map_nsmul, map_sum,
-      integerBasis_repr_deepLatticeVector, Finsupp.smul_apply, Finsupp.coe_finsetSum,
-      Finset.sum_apply, Finsupp.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq',
+      integerBasis_repr_deepLatticeVector, smul_apply, FunLike.coe_sum,
+      Finset.sum_apply, Finsupp.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq,
       Finset.mem_univ, ite_true] at h
     simp only [nsmul_eq_mul] at h
     have h' := congrArg (Padic.integerRingEquiv p) h

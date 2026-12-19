@@ -273,6 +273,19 @@ theorem unop_reverseOpEquiv_blockMap (z : QuiverHeckeAlgebra P n) :
       (fun r ↦ by simp)
   exact congrArg MulOpposite.unop (AlgHom.congr_fun hcomp z)
 
+/-- A block sequence idempotent, cut down on the right by a sequence idempotent of the larger
+algebra, survives exactly when the larger sequence reads the smaller one on the block. -/
+@[simp]
+theorem blockMap_e_mul_e (i : Fin n → I) (l : Fin m → I) :
+    blockMap P a n m h (e i) * e l =
+      if (fun r : Fin n ↦ l ⟨a + r, by omega⟩) = i then e l else 0 := by
+  apply (reverseOpEquiv P m).injective
+  apply MulOpposite.unop_injective
+  simp only [map_mul, MulOpposite.unop_mul, reverseOpEquiv_e, MulOpposite.unop_op,
+    unop_reverseOpEquiv_blockMap, e_mul_blockMap_e, apply_ite, map_zero,
+    MulOpposite.unop_zero]
+  split_ifs <;> simp_all
+
 end Block
 
 section Small
