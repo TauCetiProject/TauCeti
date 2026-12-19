@@ -88,4 +88,21 @@ theorem isotypicProjector_externalTensor_tmul
     rw [mul_comm]
   · rfl
 
+/-- Operator form of the previous lemma: on a compact product group the normalized character
+operator of an external tensor product is the tensor product of the two factor operators. The
+pure-tensor identity determines both sides, which are linear, so this is the callable form for
+consumers that need the whole operator rather than its values. -/
+theorem toContinuousLinearMap_isotypicProjector_externalTensor
+    (hρ : Continuous ρ) (hη : Continuous η) (hσ : Continuous σ) (hτ : Continuous τ) :
+    (isotypicProjector (ρ.externalTensor η) (continuous_externalTensor ρ η hρ hη)
+          (σ.externalTensor τ)
+          (continuous_externalTensor σ τ hσ hτ)).toContinuousLinearMap.toLinearMap
+      = TensorProduct.map
+          (isotypicProjector ρ hρ σ hσ).toContinuousLinearMap.toLinearMap
+          (isotypicProjector η hη τ hτ).toContinuousLinearMap.toLinearMap := by
+  refine TensorProduct.ext' fun v w ↦ ?_
+  simpa only [TensorProduct.map_tmul, ContinuousLinearMap.coe_coe,
+    ContIntertwiningMap.toContinuousLinearMap_apply] using
+    isotypicProjector_externalTensor_tmul ρ η σ τ hρ hη hσ hτ v w
+
 end ContRepresentation
