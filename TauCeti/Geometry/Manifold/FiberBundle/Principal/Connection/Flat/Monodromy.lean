@@ -425,17 +425,20 @@ covering map of the right action for the leaf topology, such as a flat connectio
 `x₀` of the fibre over `b`: the homomorphism `ρ : π₁(B, b) →* G` such that the monodromy of `x₀`
 along a loop `γ` is `x₀ · ρ(γ)`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.coe_monodromyPerm_eq_op_holonomyHom_smul`).
-It is `IsQuotientCoveringMap.fundamentalGroupToMulOpposite` with the two opposites of `G` removed.
-On the class of a `C²` loop it is the based holonomy of `A` along the loop
+It is `IsQuotientCoveringMap.fundamentalGroupToMulOpposite` with the two opposites of `G` removed
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.op_holonomyHom`). On the class of a `C²`
+loop it is the based holonomy of `A` along the loop
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomyHom_fromPath_mk`). -/
 def holonomyHom {b : B} (x₀ : (proj ⁻¹' {b} : Set (WithHorizontalLeafTopology A))) :
     FundamentalGroup B b →* G :=
   (MulEquiv.opOp G).symm.toMonoidHom.comp (hq.fundamentalGroupToMulOpposite x₀)
 
 omit [PrincipalBundle G P] [IB.Boundaryless] in
-private theorem op_holonomyHom {b : B} (x₀ : (proj ⁻¹' {b} : Set (WithHorizontalLeafTopology A)))
+/-- The holonomy representation is `IsQuotientCoveringMap.fundamentalGroupToMulOpposite` with the
+two opposites of `G` removed, so that Mathlib's results on the latter apply to it. -/
+theorem op_holonomyHom {b : B} (x₀ : (proj ⁻¹' {b} : Set (WithHorizontalLeafTopology A)))
     (γ : FundamentalGroup B b) :
-    op (holonomyHom hq x₀ γ) = (hq.fundamentalGroupToMulOpposite x₀ γ).unop := rfl
+    op (holonomyHom hq x₀ γ) = (hq.fundamentalGroupToMulOpposite x₀ γ).unop := (rfl)
 
 omit [PrincipalBundle G P] [IB.Boundaryless] in
 /-- The monodromy of `x₀` along a loop `γ` at its base point is `x₀ · ρ(γ)`, for the holonomy
@@ -505,11 +508,10 @@ theorem holonomyHom_fromPath_mk (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
   have hΓ (t : I) : proj (⟨horizontalLift A γ 0 p₀ t⟩ : WithHorizontalLeafTopology A) = γ' t := by
     rw [hγ' t]
     exact hA.proj_horizontalLift hγ h₀ t
-  refine holonomyHom_eq_of_coe_monodromyPerm_eq hq ?_
-  simp only [IsCoveringMap.coe_monodromyPerm]
-  rw [hq.isCoveringMap.monodromy_eq_apply_one (Γ := ⟨fun t : I ↦ ⟨horizontalLift A γ 0 p₀ t⟩,
-      hlift.comp continuous_subtypeVal⟩) (funext hΓ) hΓ₀]
-  exact ext (hA.horizontalLift_eq_op_holonomy_smul hγ h₀ h₁)
+  refine op_injective ((op_holonomyHom hq x₀ _).trans ?_)
+  rw [hq.fundamentalGroupToMulOpposite_apply_mk_eq (Γ := ⟨fun t : I ↦ ⟨horizontalLift A γ 0 p₀ t⟩,
+      hlift.comp continuous_subtypeVal⟩) (funext hΓ) hΓ₀
+      (ext (hA.horizontalLift_eq_op_holonomy_smul hγ h₀ h₁)), unop_op, Icc.coe_one]
 
 end Holonomy
 
