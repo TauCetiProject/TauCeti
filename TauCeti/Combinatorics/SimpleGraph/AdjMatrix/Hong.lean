@@ -188,19 +188,15 @@ private theorem largestEigenvalue_sq_eq_of_iso [Nontrivial V]
   have hn : 1 < Fintype.card V := Fintype.one_lt_card
   have : Nonempty (Fin (Fintype.card V - 1)) := ⟨⟨0, by omega⟩⟩
   have hspec := φ.adjSpectrum_eq.trans adjSpectrum_completeBipartiteGraph
+  have hθ : G.largestEigenvalue =
+      √((Fintype.card Unit : ℝ) * Fintype.card (Fin (Fintype.card V - 1))) :=
+    (largestEigenvalue_eq_of_adjSpectrum_eq φ.adjSpectrum_eq).trans
+      largestEigenvalue_completeBipartiteGraph
   generalize hs : √((Fintype.card Unit : ℝ) * Fintype.card (Fin (Fintype.card V - 1))) = s
-    at hspec
-  have hs0 : 0 ≤ s := hs ▸ Real.sqrt_nonneg _
+    at hspec hθ
   have hs2 : s ^ 2 = Fintype.card V - 1 := by
     rw [← hs, Real.sq_sqrt (by positivity), Fintype.card_unit, Fintype.card_fin,
       Nat.cast_pred Fintype.card_pos, Nat.cast_one, one_mul]
-  have hθ : G.largestEigenvalue = s := by
-    have hmem := G.largestEigenvalue_mem_adjSpectrum
-    have hle := G.le_largestEigenvalue_of_mem_adjSpectrum (θ := s)
-      (hspec ▸ Multiset.mem_cons_self _ _)
-    rw [hspec] at hmem
-    simp only [Multiset.mem_cons, Multiset.mem_replicate] at hmem
-    rcases hmem with h | h | ⟨-, h⟩ <;> linarith
   -- `2m = s² + (-s)²`
   have hm : 2 * (#G.edgeFinset : ℝ) = s ^ 2 + s ^ 2 := by
     rw [← G.sum_map_sq_adjSpectrum, hspec]
