@@ -101,8 +101,7 @@ private theorem c_ne_one (k : ℤ) : F.c k ≠ 1 := by
   apply F.comm_m_ne
   have hmul := congrArg (fun g => g * F.a m * F.a 0) h0
   simp only [c, zero_add, one_mul, mul_assoc] at hmul
-  rw [← mul_assoc (F.a m) (F.a m), F.sq m, one_mul,
-      ← mul_assoc (F.a 0) (F.a 0), F.sq 0, mul_one] at hmul
+  rw [← mul_assoc (F.a m) (F.a m), F.sq m, one_mul, F.sq 0, mul_one] at hmul
   exact hmul
 
 private theorem comm_closure {l r : ℤ} {x : Γ}
@@ -281,14 +280,16 @@ private theorem not_mem_word_of_comm {l r k q : ℤ} (hlr : r - l < m)
     · exact absurd hq_in hnot
   have hk_w : F.a k * (L'.map F.a).prod = (L'.map F.a).prod * F.a k := by
     have hw : (L'.map F.a).prod ∈ Subgroup.closure (F.a '' {i | i ∈ L ∧ i ≠ q}) := by
-      clear hcomm hne
-      induction L' with
+      suffices ∀ M : List ℤ, (∀ i ∈ M, i ∈ L ∧ i ≠ q) →
+          (M.map F.a).prod ∈ Subgroup.closure (F.a '' {i | i ∈ L ∧ i ≠ q}) from this L' hL'_m
+      intro M hM
+      induction M with
       | nil => simp
       | cons x xs ih =>
         simp only [List.map_cons, List.prod_cons]
         exact Subgroup.mul_mem _
-          (Subgroup.subset_closure ⟨x, hL'_m x (List.mem_cons_self ..), rfl⟩)
-          (ih (fun i hi => hL'_m i (List.mem_cons_of_mem x hi)))
+          (Subgroup.subset_closure ⟨x, hM x (List.mem_cons_self ..), rfl⟩)
+          (ih (fun i hi => hM i (List.mem_cons_of_mem x hi)))
     refine Subgroup.closure_induction (p := fun g _ => F.a k * g = g * F.a k) ?_ ?_ ?_ ?_ hw
     · rintro _ ⟨i, ⟨hiL, hneq⟩, rfl⟩; exact F.comm_lt _ _ (hother i hiL hneq)
     · simp
@@ -340,15 +341,17 @@ private theorem comm_zero_m_add_one_mem :
       _ = d := hd_inv
   obtain ⟨L, hLp, hLm, hd_eq⟩ := F.exists_word_of_mem_closure (l := 1) (r := m) (by omega) hd_mem
   have hm_not : (m : ℤ) ∉ L := F.not_mem_word_of_comm (by omega) hLp hLm ⟨by omega, le_rfl⟩
-    (hd_eq ▸ hcomm_0d) (fun i hi hne => by rw [abs_lt]; have := hLm i hi; omega) F.comm_m_ne
+    (hd_eq ▸ hcomm_0d) (fun i hi hne => by
+      rw [abs_lt]; obtain ⟨h1, h2⟩ := hLm i hi; omega) F.comm_m_ne
   have h1_not : (1 : ℤ) ∉ L := F.not_mem_word_of_comm (by omega) hLp hLm ⟨le_rfl, by omega⟩
     (hd_eq ▸ hcomm_md)
     (fun i hi hne => by
-      rw [abs_lt]; have := hLm i hi; have hnem : i ≠ m := fun h => hm_not (h ▸ hi); omega)
+      rw [abs_lt]; obtain ⟨h1, h2⟩ := hLm i hi
+      have hnem : i ≠ m := fun h => hm_not (h ▸ hi); omega)
     (fun h => F.comm_k_ne 1 (by simpa [add_comm] using h.symm))
   rw [hd_eq]
   refine F.prod_mem_closure fun i hi => ?_
-  have := hLm i hi
+  obtain ⟨h1, h2⟩ := hLm i hi
   exact ⟨by have : i ≠ 1 := fun h => h1_not (h ▸ hi); omega,
          by have : i ≠ m := fun h => hm_not (h ▸ hi); omega⟩
 
@@ -365,8 +368,7 @@ private theorem conj_c_by_comm_inv {k : ℤ} (hcomm_km : F.a k * F.a m = F.a m *
     rw [← h1]
     calc F.a k * F.a 0 * F.a k * (F.a k * F.a 0 * F.a k)
         = F.a k * F.a 0 * (F.a k * F.a k) * F.a 0 * F.a k := by group
-      _ = 1 := by rw [F.sq, mul_one, mul_assoc (F.a k) (F.a 0), ← mul_assoc (F.a 0), F.sq,
-          one_mul, F.sq]
+      _ = 1 := by rw [F.sq, mul_one, mul_assoc (F.a k) (F.a 0), F.sq, mul_one, F.sq]
   have h1_inv : F.a 0 * d = d⁻¹ * F.a 0 := by
     have := inv_eq_of_mul_eq_one_right h1_sq
     rw [mul_inv_rev, F.inv_a] at this
@@ -375,7 +377,7 @@ private theorem conj_c_by_comm_inv {k : ℤ} (hcomm_km : F.a k * F.a m = F.a m *
   calc F.a k * F.c 0 * F.a k
       = (F.a k * F.a 0 * F.a k) * (F.a k * F.a m * F.a k) *
         (F.a k * F.a 0 * F.a k) * (F.a k * F.a m * F.a k) := by
-          simp only [c, mul_assoc, F.sq, mul_one, ← mul_assoc]; simp [mul_assoc, F.sq]
+          simp [c, mul_assoc, F.sq]
     _ = (F.a 0 * d) * F.a m * (F.a 0 * d) * F.a m := by rw [h1, h2]
     _ = (d⁻¹ * F.a 0) * F.a m * (F.a 0 * d) * F.a m := by rw [h1_inv]
     _ = d⁻¹ * F.a 0 * F.a m * F.a 0 * (d * F.a m) := by group
@@ -404,7 +406,8 @@ private theorem c_zero_mem_inner :
   obtain ⟨L, hLp, hLm, hc0_eq⟩ := F.exists_word_of_mem_closure (l := 1) (r := m - 1)
     (by omega) hc0_mem
   have h1_not : (1 : ℤ) ∉ L := F.not_mem_word_of_comm (by omega) hLp hLm ⟨le_rfl, by omega⟩
-    (hc0_eq ▸ hcomm_m1_c0) (fun i hi hne => by rw [abs_lt]; have := hLm i hi; omega)
+    (hc0_eq ▸ hcomm_m1_c0) (fun i hi hne => by
+      rw [abs_lt]; obtain ⟨h1, h2⟩ := hLm i hi; omega)
     (fun h => F.comm_k_ne 1 (by simpa [add_comm] using h.symm))
   have hcomm_0_c1 : F.a 0 * F.c 1 = F.c 1 * F.a 0 := by
     have hconj := F.zpow_h_conj (-1)
@@ -426,7 +429,7 @@ private theorem c_zero_mem_inner :
     calc F.a 0 * F.c 1 * F.a 0
         = (F.a 0 * F.a 1 * F.a 0) * (F.a 0 * F.a (m + 1) * F.a 0) *
           (F.a 0 * F.a 1 * F.a 0) * (F.a 0 * F.a (m + 1) * F.a 0) := by
-            simp only [c, heq, mul_assoc, F.sq, mul_one, ← mul_assoc]; simp [mul_assoc, F.sq]
+            simp [c, heq, mul_assoc, F.sq]
       _ = F.a 1 * (d * F.a (m + 1)) * F.a 1 * (d * F.a (m + 1)) := by rw [h_0_1, h_0_m1]
       _ = F.a 1 * (F.a (m + 1) * d) * F.a 1 * (F.a (m + 1) * d) := by rw [hd_m1]
       _ = F.a 1 * F.a (m + 1) * (d * F.a 1) * F.a (m + 1) * d := by group
@@ -447,11 +450,12 @@ private theorem c_zero_mem_inner :
       _ = F.h ^ (-1 : ℤ) * (F.c 1 * F.a 0) * (F.h ^ (-1 : ℤ))⁻¹ := h1
       _ = F.c 0 * F.a (-1) := by rw [← ha0, ← hc1]; group
   have hm1_not : ((m : ℤ) - 1) ∉ L := F.not_mem_word_of_comm (by omega) hLp hLm ⟨by omega, le_rfl⟩
-    (hc0_eq ▸ hcomm_neg1_c0) (fun i hi hne => by rw [abs_lt]; have := hLm i hi; omega)
+    (hc0_eq ▸ hcomm_neg1_c0) (fun i hi hne => by
+      rw [abs_lt]; obtain ⟨h1, h2⟩ := hLm i hi; omega)
     (fun h => F.comm_k_ne (-1) (by simpa [sub_eq_add_neg, add_comm] using h))
   rw [hc0_eq]
   refine F.prod_mem_closure fun i hi => ?_
-  have := hLm i hi
+  obtain ⟨h1, h2⟩ := hLm i hi
   exact ⟨by have : i ≠ 1 := fun h => h1_not (h ▸ hi); omega,
          by have : i ≠ m - 1 := fun h => hm1_not (h ▸ hi); omega⟩
 
@@ -465,6 +469,7 @@ theorem comm_zero_m_eq : 2 * m = s + 1 ∧ F.c 0 = F.a (m - 2) := by
   | nil => exact absurd (by simpa using hc0_eq) (F.c_ne_one 0)
   | cons p rest =>
     have hp : p ∈ Set.Icc (2 : ℤ) (m - 2) := hLm p (List.mem_cons_self ..)
+    obtain ⟨hp1, hp2⟩ := hp
     have hrest_m : ∀ i ∈ rest, i ∈ Set.Icc (p + 1) (m - 2) := fun i hi => by
       have hlt := (List.pairwise_cons.1 hLp).1 i hi
       exact ⟨by omega, (hLm i (List.mem_cons_of_mem p hi)).2⟩
@@ -478,34 +483,34 @@ theorem comm_zero_m_eq : 2 * m = s + 1 ∧ F.c 0 = F.a (m - 2) := by
       have hd_m : F.a m * (F.a 0 * F.a (p + m) * F.a 0 * F.a (p + m)) =
           (F.a 0 * F.a (p + m) * F.a 0 * F.a (p + m)) * F.a m :=
         F.comm_closure (fun i hi => F.comm_lt _ _ (by
-          rw [abs_lt]; have := hi.1; have := hi.2; have := hp.1; have := hp.2; omega)) hd_mem
+          rw [abs_lt]; obtain ⟨hi1, hi2⟩ := hi; omega)) hd_mem
       have hd_c0 : F.c 0 * (F.a 0 * F.a (p + m) * F.a 0 * F.a (p + m)) =
           (F.a 0 * F.a (p + m) * F.a 0 * F.a (p + m)) * F.c 0 := by
         have hc0_p : F.c 0 ∈ Subgroup.closure (F.a '' Set.Icc p (m - 2)) := by
           rw [hc0_eq]; exact F.prod_mem_closure fun i hi => by
             rcases List.mem_cons.1 hi with rfl | hi'
-            · exact ⟨le_rfl, hp.2⟩
-            · have := hrest_m i hi'; exact ⟨by omega, this.2⟩
+            · exact ⟨le_rfl, hp2⟩
+            · obtain ⟨hr1, hr2⟩ := hrest_m i hi'; exact ⟨by omega, hr2⟩
         refine F.comm_closure (fun i hi => ?_) hd_mem
         exact (F.comm_closure (fun k hk => F.comm_lt _ _ (by
-          rw [abs_lt]; have := hi.1; have := hi.2; have := hk.1; have := hk.2; omega)) hc0_p).symm
+          rw [abs_lt]; obtain ⟨hi1, hi2⟩ := hi; obtain ⟨hk1, hk2⟩ := hk; omega)) hc0_p).symm
       have hcomm_pm_c0 : F.a (p + m) * F.c 0 = F.c 0 * F.a (p + m) :=
         F.comm_conj_by_a <| F.conj_c_by_comm_inv
-          (F.comm_lt _ _ (by rw [abs_lt]; have := hp.1; have := hp.2; omega)) hd_m hd_c0
+          (F.comm_lt _ _ (by rw [abs_lt]; omega)) hd_m hd_c0
       have hp_not : p ∉ p :: rest := F.not_mem_word_of_comm (by omega) hLp hLm hp
         (hc0_eq ▸ hcomm_pm_c0)
         (fun i hi hne => by
           rcases List.mem_cons.1 hi with rfl | hi'
           · exact absurd rfl hne
-          · rw [abs_lt]; have := hrest_m i hi'; omega)
+          · rw [abs_lt]; obtain ⟨hr1, hr2⟩ := hrest_m i hi'; omega)
         (fun h => F.comm_k_ne p h.symm)
       exact hp_not (List.mem_cons_self ..)
-    · have hp_eq : p = m - 2 := by have := hp.2; have := F.h2m; omega
-      have h2m_eq : 2 * m = s + 1 := by have := hp.2; have := F.h2m; omega
+    · have hp_eq : p = m - 2 := by omega
+      have h2m_eq : 2 * m = s + 1 := by omega
       have hrest_nil : rest = [] := by
         cases rest with
         | nil => rfl
-        | cons q _ => have := hrest_m q (List.mem_cons_self ..); omega
+        | cons q _ => obtain ⟨hr1, hr2⟩ := hrest_m q (List.mem_cons_self ..); omega
       refine ⟨h2m_eq, ?_⟩
       rw [hc0_eq, hrest_nil, hp_eq]; simp
 

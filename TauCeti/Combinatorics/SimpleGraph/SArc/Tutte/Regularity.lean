@@ -337,7 +337,9 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
     have hφv : φ v = v := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hb hφb (hbu.symm ▸ huv)
     refine ⟨fun i => Fin.snoc (α := fun _ => V) b v i.succ, hv_ext.tail,
       by simp [Fin.succ_last, Fin.snoc_last], fun i => ?_⟩
-    refine Fin.lastCases (by simp [hφv]) (fun j => by simp [hφb]) i.succ
+    refine Fin.lastCases
+      (motive := fun k => φ (Fin.snoc (α := fun _ => V) b v k) = Fin.snoc (α := fun _ => V) b v k)
+      (by simp [hφv]) (fun j => by simp [hφb]) i.succ
 
 /-- A connected cubic `s`-arc-transitive graph that is not `(s + 1)`-arc-transitive is
 `s`-arc-regular. -/
