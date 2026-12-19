@@ -172,11 +172,13 @@ private theorem fourthDual_trace_of_projection {X S : C} [Simple S]
   let d : (((Sᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ S :=
     (traceBalancedFourthDualNatIso k (C := C)).inv.app S
   let b : (Xᘁ : C)ᘁ ⟶ X := fᘁᘁ ≫ c
+  -- Fold the typed inverse component c into the trace before using naturality.
   change doubleDualTrace (((p ≫ s ≫ f)ᘁᘁ ≫ c)ᘁ) = doubleDualTrace (p ≫ s ≫ f)
   have hn : pᘁᘁᘁᘁ ≫ d = c ≫ p :=
     (traceBalancedFourthDualNatIso k (C := C)).inv.naturality p
   have hl : (p ≫ s ≫ f)ᘁᘁ ≫ c = pᘁᘁ ≫ sᘁᘁ ≫ b := by
     simp only [comp_rightAdjointMate, Category.assoc]
+    -- The remaining equation expands the typed abbreviation b for the inverse component.
     rfl
   have hr : (s ≫ f ≫ pᘁᘁ)ᘁᘁ ≫ d = sᘁᘁ ≫ b ≫ p := by
     simp only [comp_rightAdjointMate, Category.assoc]
@@ -339,6 +341,7 @@ theorem eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace
   -- The natural inverse uses composite functor objects; the pairing uses iterated duals.
   let c : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ X :=
     (traceBalancedFourthDualNatIso k (C := C)).inv.app X
+  -- The typed map c is the inverse natural component at the concrete fourth dual.
   change a = c
   apply rightAdjointMate_injective
   apply eq_of_forall_doubleDualTrace_comp_eq_left k
@@ -354,16 +357,12 @@ theorem eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace
     exact congrArg (fun z ↦ z.unmop.unop) hh
   let f : X ⟶ (Xᘁ : C)ᘁ :=
     (doubleRightDualFunctor C).preimage (X := X) (Y := (Xᘁ : C)ᘁ) u
-  have hf : fᘁᘁ = u := by
-    have hh := (doubleRightDualFunctor C).map_preimage (X := X) (Y := (Xᘁ : C)ᘁ) u
-    rw [doubleRightDualFunctor_map] at hh
-    -- Its composite-functor objects are written as iterated right duals in the trace.
-    change fᘁᘁ = u at hh
-    exact hh
+  have hf : fᘁᘁ = u := doubleRightDualFunctor_map_preimage u
   rw [← hu, ← hf, ← comp_rightAdjointMate, ← comp_rightAdjointMate]
   have hc :=
     doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app
       k X f
+  -- Fold the inverse component into c; the preceding trace theorem uses functor aliases.
   change doubleDualTrace ((fᘁᘁ ≫ c)ᘁ) = doubleDualTrace f at hc
   exact (ha f).trans hc.symm
 
@@ -405,6 +404,7 @@ theorem doubleDualTrace_traceBalancedFourthDualNatIso_hom_app_comp_rightAdjointM
   have ht : t = rᘁᘁ :=
     fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual (normalizedDoubleDualNatIso k) X
   have hn := (traceBalancedFourthDualNatIso k (C := C)).hom.naturality g
+  -- Naturality has these concrete fourth-dual endpoints after unfolding r and t.
   change g ≫ r = t ≫ gᘁᘁᘁᘁ at hn
   have hrs : r ≫ s = 𝟙 X :=
     (traceBalancedFourthDualNatIso k (C := C)).hom_inv_id_app X
@@ -414,6 +414,7 @@ theorem doubleDualTrace_traceBalancedFourthDualNatIso_hom_app_comp_rightAdjointM
   have he :=
     doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app
       k X (r ≫ gᘁᘁ)
+  -- The typed inverse s is the natural component in the all-object trace equation.
   change doubleDualTrace (((r ≫ gᘁᘁ)ᘁᘁ ≫ s)ᘁ) = doubleDualTrace (r ≫ gᘁᘁ) at he
   rw [h] at he
   exact he.symm

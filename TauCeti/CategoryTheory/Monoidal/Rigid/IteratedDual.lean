@@ -30,6 +30,12 @@ of a strand whose endpoints have consecutive levels. The level shifts are exactl
 between duals that these pairings determine (`TauCeti.iteratedDualRightDualIso_eq_rightDualIso`,
 `TauCeti.iteratedDualLeftDualIso_eq_leftDualIso`).
 
+A natural double-dual comparison induces a natural fourth-dual comparison by composing it
+with the mate of its inverse at the right dual. The resulting comparison commutes with
+right duality and with taking the double right dual, without a monoidality hypothesis.
+The concrete double-dual preimage formula identifies the fully faithful functor's preimage
+with its iterated right-adjoint mate, so trace arguments can reuse the same identification.
+
 The integer-level convention is that of Joyal and Street, *Planar diagrams and tensor
 algebra*, §2: the right dual of an object at level `n` is at level `n + 1`.
 -/
@@ -248,6 +254,16 @@ with inverse right-adjoint mates. Only right rigidity is required; monoidality i
 
 namespace TauCeti
 
+/-- Taking two right-adjoint mates of a full double-dual preimage recovers the original map. -/
+theorem doubleRightDualFunctor_map_preimage
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
+    {X Y : C} (f : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ) :
+    ((doubleRightDualFunctor C).preimage (X := X) (Y := Y) f)ᘁᘁ = f := by
+  have h := (doubleRightDualFunctor C).map_preimage (X := X) (Y := Y) f
+  rw [doubleRightDualFunctor_map] at h
+  -- The full functor's object aliases reduce to the two iterated right duals in f.
+  exact h
+
 /-- A natural double-dual comparison induces a natural fourth-dual comparison by taking
 inverse right-adjoint mates at right duals. No monoidality hypothesis is used. -/
 noncomputable def fourthDualNatIsoOfDoubleDual
@@ -285,6 +301,7 @@ theorem fourthDualNatIsoOfDoubleDual_app
       (a.app X : X ≅ (Xᘁ : C)ᘁ) ≪≫
         Iso.rightAdjointMate (X := (((Xᘁ : C)ᘁ : C)ᘁ)) (Y := (Xᘁ : C))
         (a.app (Xᘁ : C)).symm := by
+  -- NatIso.ofComponents returns the displayed component isomorphism by definition.
   rfl
 
 /-- The forward component is the double-dual component followed by the inverse dual mate. -/
@@ -296,6 +313,7 @@ theorem fourthDualNatIsoOfDoubleDual_app
   rw [← Iso.app_hom, fourthDualNatIsoOfDoubleDual_app]
   -- The mate's object arguments use dual-functor aliases, so implicit rewriting fails.
   erw [Iso.trans_hom, Iso.rightAdjointMate_hom, Iso.symm_hom]
+  -- The residual equality only unfolds the double-dual functor component carriers.
   rfl
 
 /-- The inverse component reverses the two comparisons. -/
@@ -307,6 +325,7 @@ theorem fourthDualNatIsoOfDoubleDual_app
   rw [← Iso.app_inv, fourthDualNatIsoOfDoubleDual_app]
   -- As in the forward component, explicitly unfold the dual-functor object aliases.
   erw [Iso.trans_inv, Iso.rightAdjointMate_inv, Iso.symm_inv]
+  -- The residual equality only unfolds the same component carriers in the inverse direction.
   rfl
 
 /-- Naturality of a double-dual comparison makes its component at the double dual
@@ -317,6 +336,7 @@ theorem doubleRightDualComparison_hom_app_doubleRightDual
     a.hom.app ((Xᘁ : C)ᘁ) = (a.hom.app X)ᘁᘁ := by
   let x : X ⟶ (Xᘁ : C)ᘁ := a.hom.app X
   have hx : IsIso x := by
+    -- Unfold x to recover the isomorphism instance of the natural component.
     change IsIso (a.hom.app X)
     infer_instance
   have h := a.hom.naturality x
@@ -356,6 +376,7 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_rightDual
   have hz : w = zᘁᘁ :=
     doubleRightDualComparison_inv_app_doubleRightDual a X
   have hn := a.hom.naturality (rightAdjointMate z)
+  -- Naturality at the typed map z has these concrete triple-dual endpoints.
   change rightAdjointMate z ≫ a.hom.app ((((Xᘁ : C)ᘁ : C)ᘁ)) =
     y ≫ rightAdjointMate (rightAdjointMate (rightAdjointMate z)) at hn
   rw [hy] at hn
@@ -382,6 +403,7 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual
   change a.hom.app ((Xᘁ : C)ᘁ) ≫ (a.inv.app ((((Xᘁ : C)ᘁ : C)ᘁ)))ᘁ = (x ≫ yᘁ)ᘁᘁ
   rw [hx, hy]
   simp only [comp_rightAdjointMate]
+  -- Expand the typed local maps x and y after distributing the right-adjoint mates.
   rfl
 
 end TauCeti

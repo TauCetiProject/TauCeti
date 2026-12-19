@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
+public import TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
@@ -87,7 +88,8 @@ is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_con
   by the normalized evaluations, summed over the simple classes, give `globalDim C`.
 * `TauCeti.eq_zero_of_forall_doubleDualTrace_comp_eq_zero` and its left-argument analogue:
   the double-dual trace pairing is nondegenerate on arbitrary objects in the finite semisimple
-  setting with simple unit and finite-dimensional simple endomorphisms.
+  setting over an algebraically closed field, with simple unit and finite-dimensional
+  simple endomorphism spaces.
 
 ## References
 
@@ -594,7 +596,8 @@ variable [Abelian C] [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
 include k
 
 /-- The double-dual trace pairing is nondegenerate in its second argument, on arbitrary
-objects of a finite semisimple rigid category with simple unit. -/
+objects of a finite semisimple rigid linear monoidal category over an algebraically closed
+field, with simple unit and finite-dimensional simple endomorphism spaces. -/
 theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
     (b : Y ⟶ (Xᘁ : C)ᘁ) (hb : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = 0) : b = 0 := by
   classical
@@ -604,13 +607,7 @@ theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
   let r : (Xᘁ : C)ᘁ ⟶ S := retraction (s ≫ b)
   obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
   let t : X ⟶ S := (doubleRightDualFunctor C).preimage (X := X) (Y := S) (r ≫ a.hom)
-  have ht : tᘁᘁ = r ≫ a.hom := by
-    have hh :=
-      (doubleRightDualFunctor C).map_preimage (X := X) (Y := S) (r ≫ a.hom)
-    rw [doubleRightDualFunctor_map] at hh
-    -- The full functor uses opaque object aliases; the trace uses iterated right duals.
-    change tᘁᘁ = r ≫ a.hom at hh
-    exact hh
+  have ht : tᘁᘁ = r ≫ a.hom := doubleRightDualFunctor_map_preimage (r ≫ a.hom)
   have hz : doubleDualTrace a.hom = 0 := by
     have hh := hb (t ≫ s)
     rw [Category.assoc, doubleDualTrace_comm, ht, ← Category.assoc,
@@ -619,7 +616,8 @@ theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
   exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
 
 /-- The double-dual trace pairing is nondegenerate in its first argument, on arbitrary
-objects of a finite semisimple rigid category with simple unit. -/
+objects of a finite semisimple rigid linear monoidal category over an algebraically closed
+field, with simple unit and finite-dimensional simple endomorphism spaces. -/
 theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left {X Y : C}
     (f : X ⟶ Y) (hf : ∀ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) = 0) : f = 0 := by
   classical

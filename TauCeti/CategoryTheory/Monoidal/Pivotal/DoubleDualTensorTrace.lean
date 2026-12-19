@@ -20,6 +20,9 @@ category whose unit endomorphisms are scalars.
 For inverse double-dual morphisms, closing the left factor gives the corresponding left
 partial trace on the right factor. Their tensor traces are multiplicative under the analogous
 unit-action condition, in particular when the unit endomorphisms are scalars.
+For arbitrary tensor morphisms, the double-dual map transports through the fourth-dual
+inverse tensor comparison. Applying arbitrary fourth-dual comparison morphisms on the factors
+then gives the corresponding left partial-trace identity; tensor factors need not be simple.
 -/
 
 public section
@@ -107,8 +110,10 @@ theorem doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_δ_comp {X Y : C
     δ (doubleRightDualFunctor C) X Y
   have hd : d = (rightDualTensorIso X Y).invᘁ ≫ (rightDualTensorIso Yᘁ Xᘁ).hom := by
     have hh := doubleRightDualFunctor_δ C X Y
+    -- Fold the chosen inverse tensor comparison into the typed local map d.
     change d = (rightDualTensorIso X Y).invᘁ ≫ (rightDualTensorIso Yᘁ Xᘁ).hom at hh
     exact hh
+  -- Unfold d only at the trace argument, fixing its concrete double-right-dual source.
   change doubleDualTrace ((d ≫ h)ᘁ) = _
   rw [hd, doubleDualTrace_rightAdjointMate]
   simp only [whiskerLeft_comp, Category.assoc]
@@ -189,12 +194,14 @@ theorem doubleDualTrace_rightAdjointMate_comp_fourthDual_δ {X Y : C}
       Category.comp_id]
   -- Rewrite the functor maps before identifying their concrete iterated dual objects.
   erw [doubleRightDualFunctor_map, doubleRightDualFunctor_map] at ht
+  -- The two expanded maps have precisely the concrete iterated-dual endpoints of h.
   change (h ≫ μ D X Y)ᘁᘁ ≫ δ (D ⋙ D) X Y =
     hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) at ht
   have he : (h ≫ μ D X Y)ᘁᘁ ≫ δ (D ⋙ D) X Y ≫ (a ⊗ₘ b) =
       hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b) := by
     -- The tensor comparison retains functor-object aliases in this concrete equation.
     erw [← Category.assoc, ht, Category.assoc]
+    -- Only the local abbreviation D and its nested functor objects remain to unfold.
     rfl
   exact congrArg (fun z : ((X ⊗ Y)ᘁ : C)ᘁ ⟶ X ⊗ Y ↦
     doubleDualTrace (rightAdjointMate z)) he
@@ -221,6 +228,7 @@ theorem doubleDualTrace_rightAdjointMate_fourthDual_tensorObj {X Y : C}
     dsimp only [q]
     -- The comparison uses opaque functor objects rather than concrete iterated duals.
     erw [Functor.Monoidal.δ_μ_assoc]
+    -- Only the local abbreviation D and its nested functor objects remain to unfold.
     rfl
   rw [doubleDualTrace_rightAdjointMate_comp_fourthDual_δ]
   -- Fold q into the partial-trace expression; its explicit type identifies the
