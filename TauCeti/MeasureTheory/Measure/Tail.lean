@@ -15,7 +15,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 
 * `TauCeti.measureReal_le_abs_le_add`: the tail event of an absolute value is the union of the
   upper and lower tails, so its measure is at most the sum of their measures.
-* `TauCeti.tendsto_measure_setOf_le_norm_atTop`: the norm tails `{z | r ≤ ‖z‖}` of a finite
+* `TauCeti.tendsto_measure_norm_ge_atTop`: the norm tails `{z | r ≤ ‖z‖}` of a finite
   measure on a seminormed group tend to zero as `r → ∞`.
 -/
 
@@ -51,7 +51,7 @@ theorem measureReal_le_abs_le_add {f : Ω → ℝ} {ε : ℝ} :
 `r → ∞`: they decrease to the empty set. No tightness of the measure is needed, and unlike
 `MeasureTheory.tendsto_measure_dist_ge_atTop` applied to the identity, no strong measurability
 either, so this applies on non-separable spaces such as `ℓ^∞(T)`. -/
-theorem tendsto_measure_setOf_le_norm_atTop {E : Type*} [SeminormedAddCommGroup E]
+theorem tendsto_measure_norm_ge_atTop {E : Type*} [SeminormedAddCommGroup E]
     [MeasurableSpace E] [OpensMeasurableSpace E] (L : Measure E) [IsFiniteMeasure L] :
     Tendsto (fun r : ℝ ↦ L {z | r ≤ ‖z‖}) atTop (𝓝 0) := by
   have hlim := tendsto_measure_iInter_atTop (μ := L) (s := fun r : ℝ ↦ {z : E | r ≤ ‖z‖})

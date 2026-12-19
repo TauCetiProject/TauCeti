@@ -422,7 +422,7 @@ theorem TendstoInOuterDistribution.isBoundedInProbabilityAlong [SeminormedAddCom
   obtain ⟨C, hC1, hC⟩ : ∃ C : ℝ, 1 ≤ C ∧
       limsup (fun i ↦ μ i (X i ⁻¹' {z | C ≤ ‖z‖})) l < ENNReal.ofReal ε := by
     by_cases hL : IsFiniteMeasure L
-    · obtain ⟨C, hC, hC1⟩ := (((tendsto_measure_setOf_le_norm_atTop L).eventually
+    · obtain ⟨C, hC, hC1⟩ := (((tendsto_measure_norm_ge_atTop L).eventually
         (gt_mem_nhds hε')).and (eventually_ge_atTop 1)).exists
       exact ⟨C, hC1, (h.limsup_measure_preimage_le
         (isClosed_le continuous_const continuous_norm)).trans_lt hC⟩
