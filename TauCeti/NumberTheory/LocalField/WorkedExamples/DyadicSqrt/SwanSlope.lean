@@ -26,8 +26,6 @@ LMFDB for this field.
 public section
 noncomputable section
 
-open ValuativeRel
-
 namespace TauCeti.DyadicSqrtTwo
 
 open LocalFieldsRamification
@@ -50,12 +48,9 @@ theorem upperJump_iff_eq_two (u : RamificationIndexDomain) :
 
 /-- The Swan slopes of `ℚ₂(√2)/ℚ₂` are the single slope two. -/
 theorem swanSlopes_eq_singleton : swanSlopes ℚ_[2] DyadicSqrtTwo DyadicSqrtTwo = {2} := by
-  let _ := Fintype.ofFinite 𝓀[ℚ_[2]]
-  have hchar : ringChar 𝓀[ℚ_[2]] = 2 := FiniteField.even_card_iff_char_two.mpr (by
-    simp only [← Nat.card_eq_fintype_card, _root_.Padic.natCard_residueField, Nat.mod_self])
   have hcard : Multiset.card (swanSlopes ℚ_[2] DyadicSqrtTwo DyadicSqrtTwo) = 1 := by
-    rw [card_swanSlopes, wildRamificationExponent_def, ramificationIndex_eq_two, hchar,
-      Nat.prime_two.factorization_self]
+    rw [card_swanSlopes, wildRamificationExponent_def, ramificationIndex_eq_two,
+      _root_.Padic.ringChar_residueField, Nat.prime_two.factorization_self]
   obtain ⟨a, ha⟩ := Multiset.card_eq_one.1 hcard
   have hmem : a ∈ swanSlopes ℚ_[2] DyadicSqrtTwo DyadicSqrtTwo :=
     ha ▸ Multiset.mem_singleton_self a
