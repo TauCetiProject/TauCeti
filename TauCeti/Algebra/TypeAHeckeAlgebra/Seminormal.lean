@@ -122,13 +122,15 @@ theorem seminormalOffDiag_def (Q : K) (d : ℤ) : seminormalOffDiag Q d =
 
 /-- The diagonal coefficient of the seminormal form commutes with field homomorphisms. -/
 @[simp]
-theorem _root_.RingHom.map_seminormalDiag {L : Type*} [Field L] (f : K →+* L) (Q : K) (d : ℤ) :
+theorem map_seminormalDiag {L F : Type*} [Field L] [FunLike F K L] [RingHomClass F K L]
+    (f : F) (Q : K) (d : ℤ) :
     f (seminormalDiag Q d) = seminormalDiag (f Q) d := by
   simp [seminormalDiag_def]
 
 /-- The off-diagonal coefficient of the seminormal form commutes with field homomorphisms. -/
 @[simp]
-theorem _root_.RingHom.map_seminormalOffDiag {L : Type*} [Field L] (f : K →+* L) (Q : K) (d : ℤ) :
+theorem map_seminormalOffDiag {L F : Type*} [Field L] [FunLike F K L] [RingHomClass F K L]
+    (f : F) (Q : K) (d : ℤ) :
     f (seminormalOffDiag Q d) = seminormalOffDiag (f Q) d := by
   simp only [seminormalOffDiag_def]
   split_ifs <;> simp
