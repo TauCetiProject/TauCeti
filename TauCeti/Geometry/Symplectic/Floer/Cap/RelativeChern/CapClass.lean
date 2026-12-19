@@ -64,9 +64,10 @@ combinations is not proved here.
 
 The right-hand sides do not depend on the choice of cap classes: recapping an end by `B ∈ Γ`
 lowers its index by `2 c₁(B)` (`TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_vadd`) and moves
-the class `A` by `± B` (`TauCeti.Floer.productClass_vadd_out`,
-`TauCeti.Floer.productClass_vadd_fst`, `TauCeti.Floer.productClass_vadd_snd`), and the two changes
-cancel.
+the class `A` by `± B` (for the pair of pants `TauCeti.Floer.productClass_vadd_out`,
+`TauCeti.Floer.productClass_vadd_fst`, `TauCeti.Floer.productClass_vadd_snd`; for the cylinder
+`TauCeti.Floer.cylinderClass_vadd_out`, `TauCeti.Floer.cylinderClass_vadd_in`), and the two
+changes cancel.
 
 ## References
 
