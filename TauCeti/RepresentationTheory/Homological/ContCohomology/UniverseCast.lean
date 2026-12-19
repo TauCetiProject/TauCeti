@@ -556,15 +556,6 @@ theorem universeCast_inv_degreeZeroClass (X : TopRep.{max v w} R G) (x : X.V)
 
 /-! ### Compatibility with functoriality -/
 
-/-- In each successor degree, the map of a compatible pair on the coinduced resolutions is the
-coinduction along `φ` of the map one degree down. -/
-private theorem resolutionResMap_succ_eq (φ : H →ₜ* G)
-    {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
-    (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    resolutionResMap φ f (n + 1) =
-      ofHom (ContRepresentation.coind₁ResMap φ (resolutionResMap φ f n).hom) :=
-  rfl
-
 /-- Every degree of `TauCeti.ContinuousCohomology.resolutionResMap` is heterogeneously independent
 of the extra universe parameter `w`. -/
 theorem resolutionMap_max_universe_heq (φ : H →ₜ* G)
@@ -574,7 +565,7 @@ theorem resolutionMap_max_universe_heq (φ : H →ₜ* G)
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [resolutionResMap_succ_eq, resolutionResMap_succ_eq]
+    rw [resolutionResMap_succ, resolutionResMap_succ]
     exact congr_arg_heq
       (fun p : Σ AB : TopRep.{max v w} R G × TopRep.{max v w} R H,
           TopRep.res (φ : H →* G) AB.1 ⟶ AB.2 ↦
@@ -590,16 +581,6 @@ theorem resolutionMap_universe_heq (φ : H →ₜ* G)
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
     resolutionResMap.{u, v, v} φ f n ≍ resolutionResMap.{u, v, 0} φ f n :=
   resolutionMap_max_universe_heq.{0} φ f n
-
-/-- Each component of the compatible-pair chain map is the map on invariants of the map
-`TauCeti.ContinuousCohomology.resolutionResMap` on the coinduced resolutions. -/
-private theorem cochainsResMap_f_eq (φ : H →ₜ* G)
-    {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
-    (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    (_root_.ContinuousCohomology.cochainsResMap φ f).f n =
-      invariantsResMap (φ : H →* G) (resolutionResMap φ f (n + 1)) := by
-  rw [_root_.ContinuousCohomology.cochainsResMap_f, homogeneousCochainsXRes,
-    resolutionResMap, invariantsResMap_comp]
 
 /-- The compatible-pair chain map `ContinuousCohomology.cochainsResMap` is heterogeneously
 independent of the extra universe parameter `w`. -/

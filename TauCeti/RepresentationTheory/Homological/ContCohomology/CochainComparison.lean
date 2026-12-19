@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functorial
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Homogeneous
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 
 /-!
 # Inhomogeneous coordinates on continuous homogeneous cochains
@@ -369,9 +370,7 @@ theorem cochainEquiv0_naturality (m : M) :
         (cochainEquiv0 G M m) = cochainEquiv0 H N (f m) := by
   apply Subtype.ext
   ext h
-  -- The cochain map evaluates the cochain at the image points and then applies the coefficient map.
-  change (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m)).hom
-    ((cochainEquiv0 G M m).val (φ h)) = _
+  rw [TauCeti.ContinuousCohomology.cochainsMap_f_zero_apply]
   simp only [cochainEquiv0_apply]
   exact (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap
     (fun h m ↦ hf h m) (φ h • m)).trans (hf h m)
@@ -387,9 +386,7 @@ theorem cochainEquiv1_naturality (c : C1 G M) :
           (mem_C1_iff.mp c.property))⟩ := by
   apply Subtype.ext
   ext h k
-  -- The cochain map evaluates the cochain at the image points and then applies the coefficient map.
-  change (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m)).hom
-    ((cochainEquiv1 G M c).val (φ h) (φ k)) = _
+  rw [TauCeti.ContinuousCohomology.cochainsMap_f_one_apply]
   simp only [cochainEquiv1_apply]
   refine (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap
     (fun h m ↦ hf h m) _).trans ?_
@@ -408,9 +405,11 @@ theorem cochainEquiv2_naturality [LocallyCompactSpace H] (c : C2 G M) :
           (mem_C2_iff.mp c.property))⟩ := by
   apply Subtype.ext
   ext h k l
-  -- The cochain map evaluates the cochain at the image points and then applies the coefficient map.
-  change (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap (fun h m ↦ hf h m)).hom
-    ((cochainEquiv2 G M c).val (φ h) (φ k) (φ l)) = _
+  rw [TauCeti.ContinuousCohomology.coe_cochainsMap_f_apply,
+    TauCeti.ContinuousCohomology.resolutionMap_succ_apply,
+    TauCeti.ContinuousCohomology.resolutionMap_succ_apply,
+    TauCeti.ContinuousCohomology.resolutionMap_succ_apply,
+    TauCeti.ContinuousCohomology.resolutionResMap_zero]
   simp only [cochainEquiv2_apply]
   refine (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap
     (fun h m ↦ hf h m) _).trans ?_

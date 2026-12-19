@@ -275,12 +275,7 @@ theorem resolutionEval_cochainsMap_coindEvalOne_apply (n : ℕ)
     resolutionEval X (n + 1)
       (((_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)).f n) F).val j =
       (resolutionEval (TopRep.coind φ X) (n + 1) F.val (φ ∘ j)).val 1 := by
-  have hf : (_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)).f n =
-      invariantsResMap (φ : J →* H) (resolutionResMap φ (TopRep.coindEvalOne φ X) (n + 1)) := by
-    rw [_root_.ContinuousCohomology.cochainsResMap_f,
-      _root_.ContinuousCohomology.homogeneousCochainsXRes, resolutionResMap,
-      invariantsResMap_comp]
-  rw [hf]
+  rw [cochainsResMap_f_eq]
   dsimp only [invariantsResMap]
   rw [ConcreteCategory.hom_ofHom, ContIntertwiningMap.mapInvariantsOfRes_apply,
     resolutionEval_resolutionMap, TopRep.coindEvalOne_apply, Function.comp_def]

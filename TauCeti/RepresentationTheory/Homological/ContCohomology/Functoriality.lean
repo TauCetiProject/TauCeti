@@ -41,7 +41,9 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
 * `TauCeti.ContinuousCohomology.continuousCohomologyFunctor`: `Hⁿ(G, -)` as a functor.
 * `TauCeti.ContinuousCohomology.resNatTrans`, `TauCeti.ContinuousCohomology.inflNatTrans`.
 * `TauCeti.ContinuousCohomology.resolutionResMap`: the map `F ↦ f ∘ F ∘ φ` of a compatible pair
-  on the coinduced resolutions.
+  on the coinduced resolutions, with `resolutionResMap_zero`, `resolutionResMap_succ`,
+  `resolutionResMap_id_eq`, `resolutionResMap_id`, `resolutionResMap_comp` and
+  `cochainsResMap_f_eq`.
 * `TauCeti.ContinuousCohomology.shiftedResolutionMap`: the chain map of shifted coinduced
   resolutions induced by a coefficient morphism.
 * `TauCeti.ContinuousCohomology.shiftedResolutionResMap`: the chain map from the restricted
@@ -129,6 +131,56 @@ theorem resolutionResMap_comp_d (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : �
   rw [resolutionResMap, resolutionResMap, Category.assoc,
     _root_.ContinuousCohomology.resolutionMap_comp_d, ← Category.assoc,
     resolutionXRes_comp_d, Category.assoc]
+
+/-- In each successor degree, the map of a compatible pair on the coinduced resolutions is the
+coinduction along `φ` of the map one degree down. -/
+theorem resolutionResMap_succ (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
+    resolutionResMap φ f (n + 1) =
+      ofHom (ContRepresentation.coind₁ResMap φ (resolutionResMap φ f n).hom) :=
+  rfl
+
+/-- At the identity of `G`, the map of a compatible pair on the coinduced resolutions is Mathlib's
+coefficient map `ContinuousCohomology.resolutionMap`. -/
+@[simp]
+theorem resolutionResMap_id_eq {X' Y' : TopRep.{max v w} R G} (a : X' ⟶ Y') (n : ℕ) :
+    resolutionResMap (ContinuousMonoidHom.id G) a n =
+      _root_.ContinuousCohomology.resolutionMap a n := by
+  simp only [resolutionResMap, TopRep.resolutionXRes_id]
+  exact Category.id_comp _
+
+/-- At the identity of `G` and of the coefficients, the map of a compatible pair on the coinduced
+resolutions is the identity. -/
+theorem resolutionResMap_id {X' : TopRep.{max v w} R G} (n : ℕ) :
+    resolutionResMap (ContinuousMonoidHom.id G) (𝟙 X') n = 𝟙 (resolutionX X' n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    refine (resolutionResMap_succ (ContinuousMonoidHom.id G) (𝟙 X') n).trans ?_
+    rw [ih]
+    ext
+    rfl
+
+/-- The maps of compatible pairs on the coinduced resolutions compose. -/
+theorem resolutionResMap_comp {K : Type v} [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
+    (ψ : K →ₜ* H) {Z : TopRep.{max v w} R K}
+    (f : TopRep.res (φ : H →* G) X ⟶ Y) (g : TopRep.res (ψ : K →* H) Y ⟶ Z) (n : ℕ) :
+    resolutionResMap (φ.comp ψ) ((TopRep.resFunctor (ψ : K →* H)).map f ≫ g) n =
+      (TopRep.resFunctor (ψ : K →* H)).map (resolutionResMap φ f n) ≫
+        resolutionResMap ψ g n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [resolutionResMap_succ, resolutionResMap_succ, resolutionResMap_succ, ih]
+    ext
+    rfl
+
+/-- Each component of Mathlib's compatible-pair cochain map `ContinuousCohomology.cochainsResMap`
+is the map on invariants of `resolutionResMap` on the coinduced resolutions. -/
+theorem cochainsResMap_f_eq (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
+    (_root_.ContinuousCohomology.cochainsResMap φ f).f n =
+      invariantsResMap (φ : H →* G) (resolutionResMap φ f (n + 1)) := by
+  rw [_root_.ContinuousCohomology.cochainsResMap_f, homogeneousCochainsXRes,
+    resolutionResMap, invariantsResMap_comp]
 
 /-- The map of a compatible pair on the coinduced resolutions commutes with their differentials,
 on elements. -/

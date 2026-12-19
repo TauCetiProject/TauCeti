@@ -88,13 +88,6 @@ section Descent
 variable {J : Type w'} [Category.{w} J] {X : J ⥤ SmoothDiscreteTopRep.{v, u, u} k G}
   {c : Cocone X}
 
-/-- At the identity of `G`, the map of a compatible pair on the coinduced resolutions is the map
-`ContinuousCohomology.resolutionMap` of the coefficient morphism. -/
-private theorem resolutionResMap_id_eq {Y Z : TopRep.{u} k G} (a : Y ⟶ Z) (m : ℕ) :
-    resolutionResMap (ContinuousMonoidHom.id G) a m = resolutionMap a m := by
-  simp only [resolutionResMap, TopRep.resolutionXRes_id]
-  exact Category.id_comp _
-
 /-- The transition maps of the diagram followed by the legs of the cocone are the legs, on the
 coinduced resolutions. -/
 private theorem resolutionMap_ι_app_map_apply {i j : J} (f : i ⟶ j) (m : ℕ)
