@@ -108,19 +108,14 @@ theorem isSemisimple_derivedSeries_one_of_anisotropic (B : LinearMap.BilinForm F
     LieAlgebra.IsSemisimple F (derivedSeries F L 1) := by
   let D := derivedSeries F L 1
   let BD : LinearMap.BilinForm F D := B.compl₁₂ D.incl.toLinearMap D.incl.toLinearMap
-  have hreflD : BD.IsRefl := hrefl.compl₁₂ D.incl.toLinearMap
   have haniD : BD.toQuadraticMap.Anisotropic :=
     B.anisotropic_toQuadraticMap_compl₁₂ hani D.incl.toLinearMap D.incl_injective
-  have hinvD := hinv.compl₁₂ D.incl
-  apply LieAlgebra.InvariantForm.isSemisimple_of_nondegenerate BD
-    (nondegenerate_of_anisotropic BD haniD) hinvD hreflD
-  intro I hI habel
-  -- Install the abelian-ideal hypothesis for the centrality criterion.
-  let _ := habel
-  have hle := le_center_of_isLieAbelian_of_anisotropic BD haniD hinvD I
-  rw [D.center_eq_bot_of_isCompl_center
-    (B.isCompl_center_derivedSeries_one_of_anisotropic hrefl hani hinv)] at hle
-  exact hI.1 (le_antisymm hle bot_le)
+  have htriv := B.hasTrivialRadical_derivedSeries_one_of_adjointClosed hrefl hani
+    fun x ↦ ⟨-x, hinv.isAdjointPair_toEnd_neg x⟩
+  exact LieAlgebra.InvariantForm.isSemisimple_of_nondegenerate BD
+    (nondegenerate_of_anisotropic BD haniD) (hinv.compl₁₂ D.incl)
+    (hrefl.compl₁₂ D.incl.toLinearMap) fun I hI habel ↦
+      hI.1 ((hasTrivialRadical_iff_no_abelian_ideals F D).mp htriv I habel)
 
 /-- A finite-dimensional Lie algebra with a reflexive invariant form with anisotropic diagonal has
 radical equal to its centre. This is the case `x' = -x` of
