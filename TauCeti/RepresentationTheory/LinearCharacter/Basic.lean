@@ -199,8 +199,8 @@ theorem ofLinearCharacter_unitsMap_intCastRingHom [CommRing k] :
 theorem char_ofLinearCharacter [CommRing k] [Monoid G] (χ : G →* kˣ) (g : G) :
     (ofLinearCharacter χ).character g = (χ g : k) := by
   have h : ofLinearCharacter χ g = LinearMap.id.smulRight (χ g : k) :=
-    LinearMap.ext fun x ↦ mul_comm (χ g : k) x
-  rw [character, h, LinearMap.trace_smulRight, LinearMap.id_apply]
+    LinearMap.ext fun x ↦ by simp [mul_comm]
+  simp [character, h]
 
 /-- **The characteristic polynomial of a one-dimensional representation.** The element `g` acts
 on the line `k` with characteristic polynomial `X - χ g`. -/

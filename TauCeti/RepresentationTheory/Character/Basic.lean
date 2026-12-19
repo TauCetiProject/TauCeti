@@ -181,8 +181,8 @@ sides are zero. -/
 theorem character_eq_finrank_mul_of_apply_eq_smul {k G V : Type*} [CommRing k] [Monoid G]
     [AddCommGroup V] [Module k V] [Module.Free k V] (ρ : Representation k G V) {g : G} {c : k}
     (h : ∀ v, ρ g v = c • v) : ρ.character g = Module.finrank k V * c := by
-  have hg : ρ g = c • LinearMap.id := LinearMap.ext h
-  rw [character, hg, map_smul, LinearMap.trace_id_eq_finrank, smul_eq_mul, mul_comm]
+  have hg : ρ g = c • LinearMap.id := LinearMap.ext fun v ↦ by simp [h v]
+  simp [character, hg, mul_comm]
 
 /-- **A commutator acting by a nontrivial scalar kills the character.** If the commutator
 `g x g⁻¹ x⁻¹` acts on `V` as multiplication by a scalar `a ≠ 1`, then the character of `ρ`

@@ -126,8 +126,8 @@ element acts as the identity, whose trace is zero in infinite rank. -/
 @[simp]
 theorem char_trivial {k : Type u} {G : Type v} {V : Type w} [CommRing k] [Monoid G]
     [AddCommGroup V] [Module k V] [Module.Free k V] (g : G) :
-    (trivial k G V).character g = Module.finrank k V :=
-  LinearMap.trace_id_eq_finrank
+    (trivial k G V).character g = Module.finrank k V := by
+  rw [character, isTrivial_def, LinearMap.trace_id_eq_finrank]
 
 /-- **The character is additive on products of representations.** This is the unbundled counterpart
 of `FDRep.char_biprod`, and it is what reads a splitting `ρ ≃ ρ₁ × ρ₂` -- the shape
