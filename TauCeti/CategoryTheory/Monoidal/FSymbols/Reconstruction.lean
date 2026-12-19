@@ -486,15 +486,6 @@ theorem tensorator_comp_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
 def unitComparisonIso : 𝟙_ C ≅ (functor P S).obj (𝟙_ (Model P)) :=
   φ.unitIso ≪≫ (simpleIso P S N.unit).symm
 
-/-- The forward map of the chosen unit identification. -/
-def unitComparison : 𝟙_ C ⟶ (functor P S).obj (𝟙_ (Model P)) :=
-  (unitComparisonIso P S φ).hom
-
-omit [MonoidalPreadditive C] in
-/-- The unit isomorphism has the declared forward comparison. -/
-@[simp] theorem unitComparisonIso_hom :
-    (unitComparisonIso P S φ).hom = unitComparison P S φ := (rfl)
-
 /-- The left normalized channel compares the actual model and family unitors. -/
 theorem tensorator_simple_unitLeft (a : ι) :
     tensorator P S φ (Model.simple P N.unit) (Model.simple P a) ≫
@@ -589,7 +580,7 @@ theorem tensoratorSimpleHomEquiv_apply (a b c : ι)
 
 include hS
 /-- A split simple family makes the actual simple-pair tensorator an isomorphism. -/
-theorem tensorator_simple_isIso (a b : ι) : IsIso (tensorator P S φ
+theorem isIso_tensorator_simple (a b : ι) : IsIso (tensorator P S φ
        (Model.simple P a) (Model.simple P b)) := by
   classical
   let U := (functor P S).obj (Model.simple P a) ⊗ (functor P S).obj (Model.simple P b)
@@ -621,6 +612,14 @@ theorem tensorator_simple_isIso (a b : ι) : IsIso (tensorator P S φ
         simp only [Preadditive.comp_sum, ← Category.assoc, hc]
       _ = 𝟙 V := hpq'
   exact ⟨g, hleft, hright⟩
+
+/-- The canonical simple-pair comparison with its two-sided inverse. -/
+@[expose, simps! hom]
+def tensoratorSimpleIso (a b : ι) :
+    (functor P S).obj (Model.simple P a) ⊗ (functor P S).obj (Model.simple P b) ≅
+      (functor P S).obj (Model.tensorObj (Model.simple P a) (Model.simple P b)) := by
+  letI := isIso_tensorator_simple P S φ hS a b
+  exact asIso (tensorator P S φ (Model.simple P a) (Model.simple P b))
 
 end TauCeti.FSymbols.Reconstruction
 
@@ -753,51 +752,38 @@ omit [MonoidalLinear R C] in
 /-- The actual inverse comparison uses native summands and the simple-pair inverses. -/
 def tensoratorInv (X Y : Model P) :
     (functor P S).obj (Model.tensorObj X Y) ⟶ (functor P S).obj X ⊗ (functor P S).obj Y :=
-  have (a b : ι) : IsIso (tensorator P S φ (Model.simple P a) (Model.simple P b)) :=
-    tensorator_simple_isIso P S φ hS a b
   ∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
     (functor P S).map (Model.proj X p ⊗ₘ Model.proj Y q) ≫
-      inv (tensorator P S φ (Model.simple P p.1) (Model.simple P q.1)) ≫
+      (tensoratorSimpleIso P S φ hS p.1 q.1).inv ≫
         ((functor P S).map (Model.incl X p) ⊗ₘ (functor P S).map (Model.incl Y q))
-
-omit [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear R C] in
-/-- Realization sends the native model summand identity to its own identity. -/
-theorem functor_sum_proj_comp_incl (X : Model P) :
-    ∑ p : Σ a, X.basis a,
-      (functor P S).map (Model.proj X p) ≫ (functor P S).map (Model.incl X p) =
-        𝟙 ((functor P S).obj X) := by
-  classical
-  calc
-    _ = (functor P S).map (∑ p : Σ a, X.basis a, Model.proj X p ≫ Model.incl X p) := by
-      simp only [Functor.map_sum, Functor.map_comp]
-    _ = _ := by rw [Model.sum_proj_comp_incl, (functor P S).map_id]
 
 /-- The comparison followed by its native-summand inverse is the identity. -/
 theorem tensorator_comp_tensoratorInv (X Y : Model P) :
     tensorator P S φ X Y ≫ tensoratorInv P S φ hS X Y =
       𝟙 ((functor P S).obj X ⊗ (functor P S).obj Y) := by
   classical
-  have (a b : ι) : IsIso (tensorator P S φ (Model.simple P a) (Model.simple P b)) :=
-    tensorator_simple_isIso P S φ hS a b
   dsimp only [tensoratorInv]
   simp only [Preadditive.comp_sum, ← Category.assoc]
   simp_rw [← tensorator_naturality P S φ]
-  simp only [Category.assoc, IsIso.hom_inv_id_assoc, tensorHom_comp_tensorHom]
-  simp_rw [← tensor_sum, functor_sum_proj_comp_incl]
-  rw [← sum_tensor, functor_sum_proj_comp_incl,
-    tensorHom_id, id_whiskerRight]
+  simp only [Category.assoc, ← tensoratorSimpleIso_hom P S φ hS,
+    Iso.hom_inv_id_assoc, tensorHom_comp_tensorHom]
+  simp_rw [← tensor_sum]
+  simp only [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_sum,
+    Model.sum_proj_comp_incl, CategoryTheory.Functor.map_id]
+  rw [← sum_tensor]
+  simp only [← CategoryTheory.Functor.map_sum, Model.sum_proj_comp_incl,
+    CategoryTheory.Functor.map_id, tensorHom_id, id_whiskerRight]
 
 /-- The native-summand inverse followed by the comparison is the identity. -/
 theorem tensoratorInv_comp_tensorator (X Y : Model P) :
     tensoratorInv P S φ hS X Y ≫ tensorator P S φ X Y =
       𝟙 ((functor P S).obj (Model.tensorObj X Y)) := by
   classical
-  have (a b : ι) : IsIso (tensorator P S φ (Model.simple P a) (Model.simple P b)) :=
-    tensorator_simple_isIso P S φ hS a b
   dsimp only [tensoratorInv]
   simp only [Preadditive.sum_comp, Category.assoc]
   simp_rw [tensorator_naturality P S φ]
-  simp only [IsIso.inv_hom_id_assoc, ← Functor.map_comp]
+  simp only [← tensoratorSimpleIso_hom P S φ hS, Iso.inv_hom_id_assoc,
+    ← Functor.map_comp]
   conv_rhs =>
     rw [← (functor P S).map_id (Model.tensorObj X Y),
       ← Model.sum_tensorHom_proj_comp_tensorHom_incl (P := P) X Y]
@@ -1022,15 +1008,15 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 /-- The unit comparison realizes the chosen simple-family unit isomorphism. -/
 @[reassoc]
 theorem unitComparison_comp_simpleIso :
-    unitComparison P S φ ≫ (simpleIso P S N.unit).hom = φ.unitIso.hom := by
-  simp only [unitComparison, unitComparisonIso, Iso.trans_hom, Iso.symm_hom,
+    (unitComparisonIso P S φ).hom ≫ (simpleIso P S N.unit).hom = φ.unitIso.hom := by
+  simp only [unitComparisonIso, Iso.trans_hom, Iso.symm_hom,
     Category.assoc, Iso.inv_hom_id, Category.comp_id]
 variable [MonoidalPreadditive C]
 
 /-- The actual left unit axiom on a simple model object. -/
 @[reassoc (attr := simp)]
 theorem tensorator_simple_left_unitality (a : ι) :
-    (unitComparison P S φ ▷ (functor P S).obj (Model.simple P a)) ≫
+    ((unitComparisonIso P S φ).hom ▷ (functor P S).obj (Model.simple P a)) ≫
       tensorator P S φ (Model.simple P N.unit) (Model.simple P a) ≫
        (functor P S).map (λ_ (Model.simple P a)).hom =
         (λ_ ((functor P S).obj (Model.simple P a))).hom := by
@@ -1045,7 +1031,7 @@ theorem tensorator_simple_left_unitality (a : ι) :
 /-- The actual right unit axiom on a simple model object. -/
 @[reassoc (attr := simp)]
 theorem tensorator_simple_right_unitality (a : ι) :
-    ((functor P S).obj (Model.simple P a) ◁ unitComparison P S φ) ≫
+    ((functor P S).obj (Model.simple P a) ◁ (unitComparisonIso P S φ).hom) ≫
       tensorator P S φ (Model.simple P a) (Model.simple P N.unit) ≫
        (functor P S).map (ρ_ (Model.simple P a)).hom =
         (ρ_ ((functor P S).obj (Model.simple P a))).hom := by
@@ -1053,11 +1039,13 @@ theorem tensorator_simple_right_unitality (a : ι) :
   simp only [Category.assoc]
   rw [tensorator_simple_unitRight]
   simp only [tensorHom_def, Category.assoc]
+  -- The monoidal instance defines 𝟙_ (Model P) as Model.simple P N.unit
+  -- (Model.tensorUnit_eq); the show makes this carrier conversion explicit.
   rw [← Category.assoc,
-    (show ((functor P S).obj (Model.simple P a) ◁ unitComparison P S φ) ≫
+    (show ((functor P S).obj (Model.simple P a) ◁ (unitComparisonIso P S φ).hom) ≫
         ((simpleIso P S a).hom ▷ (functor P S).obj (Model.simple P N.unit)) =
-      ((simpleIso P S a).hom ▷ 𝟙_ C) ≫ (S a ◁ unitComparison P S φ) from
-        whisker_exchange (simpleIso P S a).hom (unitComparison P S φ)),
+      ((simpleIso P S a).hom ▷ 𝟙_ C) ≫ (S a ◁ (unitComparisonIso P S φ).hom) from
+        whisker_exchange (simpleIso P S a).hom ((unitComparisonIso P S φ).hom)),
     Category.assoc, ← whiskerLeft_comp_assoc, unitComparison_comp_simpleIso,
     ← whiskerLeft_comp_assoc, Iso.hom_inv_id]
   simpa only [whiskerLeft_id, Category.id_comp] using
@@ -1098,9 +1086,9 @@ variable [MonoidalPreadditive C] [MonoidalLinear R C]
 @[reassoc]
 theorem tensorator_left_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
     (𝟙_ C ◁ (functor P S).map f) ≫
-      (unitComparison P S φ ▷ (functor P S).obj Y) ≫
+      ((unitComparisonIso P S φ).hom ▷ (functor P S).obj Y) ≫
       tensorator P S φ (𝟙_ (Model P)) Y ≫ (functor P S).map (λ_ Y).hom =
-    (unitComparison P S φ ▷ (functor P S).obj X) ≫
+    ((unitComparisonIso P S φ).hom ▷ (functor P S).obj X) ≫
       tensorator P S φ (𝟙_ (Model P)) X ≫ (functor P S).map (λ_ X).hom ≫
         (functor P S).map f := by
   have hn := tensorator_naturality P S φ (𝟙 (𝟙_ (Model P))) f
@@ -1112,10 +1100,10 @@ theorem tensorator_left_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
         (functor P S).map (𝟙 (𝟙_ (Model P)) ⊗ₘ f) := by
     simpa only [(functor P S).map_id, id_tensorHom] using hn
   have hex : (𝟙_ C ◁ (functor P S).map f) ≫
-      (unitComparison P S φ ▷ (functor P S).obj Y) =
-      (unitComparison P S φ ▷ (functor P S).obj X) ≫
+      ((unitComparisonIso P S φ).hom ▷ (functor P S).obj Y) =
+      ((unitComparisonIso P S φ).hom ▷ (functor P S).obj X) ≫
         ((functor P S).obj (𝟙_ (Model P)) ◁ (functor P S).map f) :=
-    whisker_exchange (unitComparison P S φ) ((functor P S).map f)
+    whisker_exchange ((unitComparisonIso P S φ).hom) ((functor P S).map f)
   rw [← Category.assoc, ← Category.assoc, hex]
   simp only [Category.assoc]
   rw [← Category.assoc _ _ ((functor P S).map (λ_ Y).hom), hn',
@@ -1123,16 +1111,18 @@ theorem tensorator_left_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
 /-- The actual left unit axiom holds on every native model object. -/
 @[reassoc (attr := simp)]
 theorem tensorator_left_unitality (X : Model P) :
-    (unitComparison P S φ ▷ (functor P S).obj X) ≫
+    ((unitComparisonIso P S φ).hom ▷ (functor P S).obj X) ≫
       tensorator P S φ (𝟙_ (Model P)) X ≫ (functor P S).map (λ_ X).hom =
         (λ_ ((functor P S).obj X)).hom := by
   apply (cancel_epi (λ_ ((functor P S).obj X)).inv).mp
   apply functor_incl_hom_ext P S
   intro p
+  -- The simple unit law uses Model.simple P N.unit, definitionally 𝟙_ (Model P)
+  -- (Model.tensorUnit_eq); the show below only specifies this object conversion.
   rw [leftUnitor_inv_naturality_assoc,
     (tensorator_left_unit_naturality P S φ (Model.incl X p)).trans
       (by simpa only [Category.assoc] using
-        (show (unitComparison P S φ ▷ (functor P S).obj (Model.simple P p.1)) ≫
+        (show ((unitComparisonIso P S φ).hom ▷ (functor P S).obj (Model.simple P p.1)) ≫
             tensorator P S φ (𝟙_ (Model P)) (Model.simple P p.1) ≫
               (functor P S).map (λ_ (Model.simple P p.1)).hom =
                 (λ_ ((functor P S).obj (Model.simple P p.1))).hom from
@@ -1143,9 +1133,9 @@ theorem tensorator_left_unitality (X : Model P) :
 @[reassoc]
 theorem tensorator_right_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
     ((functor P S).map f ▷ 𝟙_ C) ≫
-      ((functor P S).obj Y ◁ unitComparison P S φ) ≫
+      ((functor P S).obj Y ◁ (unitComparisonIso P S φ).hom) ≫
       tensorator P S φ Y (𝟙_ (Model P)) ≫ (functor P S).map (ρ_ Y).hom =
-    ((functor P S).obj X ◁ unitComparison P S φ) ≫
+    ((functor P S).obj X ◁ (unitComparisonIso P S φ).hom) ≫
       tensorator P S φ X (𝟙_ (Model P)) ≫ (functor P S).map (ρ_ X).hom ≫
         (functor P S).map f := by
   have hn := tensorator_naturality P S φ f (𝟙 (𝟙_ (Model P)))
@@ -1157,10 +1147,10 @@ theorem tensorator_right_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
         (functor P S).map (f ⊗ₘ 𝟙 (𝟙_ (Model P))) := by
     simpa only [(functor P S).map_id, tensorHom_id] using hn
   have hex : ((functor P S).map f ▷ 𝟙_ C) ≫
-      ((functor P S).obj Y ◁ unitComparison P S φ) =
-      ((functor P S).obj X ◁ unitComparison P S φ) ≫
+      ((functor P S).obj Y ◁ (unitComparisonIso P S φ).hom) =
+      ((functor P S).obj X ◁ (unitComparisonIso P S φ).hom) ≫
         ((functor P S).map f ▷ (functor P S).obj (𝟙_ (Model P))) :=
-    (whisker_exchange ((functor P S).map f) (unitComparison P S φ)).symm
+    (whisker_exchange ((functor P S).map f) ((unitComparisonIso P S φ).hom)).symm
   rw [← Category.assoc, ← Category.assoc, hex]
   simp only [Category.assoc]
   rw [← Category.assoc _ _ ((functor P S).map (ρ_ Y).hom), hn',
@@ -1168,16 +1158,18 @@ theorem tensorator_right_unit_naturality {X Y : Model P} (f : X ⟶ Y) :
 /-- The actual right unit axiom holds on every native model object. -/
 @[reassoc (attr := simp)]
 theorem tensorator_right_unitality (X : Model P) :
-    ((functor P S).obj X ◁ unitComparison P S φ) ≫
+    ((functor P S).obj X ◁ (unitComparisonIso P S φ).hom) ≫
       tensorator P S φ X (𝟙_ (Model P)) ≫ (functor P S).map (ρ_ X).hom =
         (ρ_ ((functor P S).obj X)).hom := by
   apply (cancel_epi (ρ_ ((functor P S).obj X)).inv).mp
   apply functor_incl_hom_ext P S
   intro p
+  -- The simple unit law uses Model.simple P N.unit, definitionally 𝟙_ (Model P)
+  -- (Model.tensorUnit_eq); the show below only specifies this object conversion.
   rw [rightUnitor_inv_naturality_assoc,
     (tensorator_right_unit_naturality P S φ (Model.incl X p)).trans
       (by simpa only [Category.assoc] using
-        (show ((functor P S).obj (Model.simple P p.1) ◁ unitComparison P S φ) ≫
+        (show ((functor P S).obj (Model.simple P p.1) ◁ (unitComparisonIso P S φ).hom) ≫
             tensorator P S φ (Model.simple P p.1) (𝟙_ (Model P)) ≫
               (functor P S).map (ρ_ (Model.simple P p.1)).hom =
                 (ρ_ ((functor P S).obj (Model.simple P p.1))).hom from
@@ -1214,10 +1206,10 @@ def extractedCoreMonoidal : (functor (φ.fSymbols hS).toPreFSymbols S).CoreMonoi
     simp only [tensoratorIso_hom]
     exact tensorator_associativity S φ hS X Y Z
   left_unitality X := by
-    simp only [unitComparisonIso_hom, tensoratorIso_hom]
+    simp only [tensoratorIso_hom]
     exact (tensorator_left_unitality _ S φ X).symm
   right_unitality X := by
-    simp only [unitComparisonIso_hom, tensoratorIso_hom]
+    simp only [tensoratorIso_hom]
     exact (tensorator_right_unitality _ S φ X).symm
 /-- Realization of the actual extracted datum has a proved monoidal structure. -/
 @[instance_reducible]
@@ -1228,9 +1220,9 @@ def extractedMonoidal : (functor (φ.fSymbols hS).toPreFSymbols S).Monoidal :=
 theorem extractedMonoidal_ε :
     letI := extractedMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.ε (functor (φ.fSymbols hS).toPreFSymbols S) =
-      unitComparison (φ.fSymbols hS).toPreFSymbols S φ := by
+      (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).hom := by
   simp only [CategoryTheory.Functor.CoreMonoidal.toLaxMonoidal_ε]
-  exact unitComparisonIso_hom _ S φ
+  rfl
 /-- The native monoidal tensor map is the proved general reconstruction tensorator. -/
 @[simp]
 theorem extractedMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
@@ -1239,6 +1231,22 @@ theorem extractedMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
       tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y := by
   simp only [CategoryTheory.Functor.CoreMonoidal.toLaxMonoidal_μ]
   exact tensoratorIso_hom _ S φ hS X Y
+/-- The native oplax unit map is the inverse reconstruction unit comparison. -/
+@[simp]
+theorem extractedMonoidal_η :
+    letI := extractedMonoidal S φ hS
+    CategoryTheory.Functor.OplaxMonoidal.η (functor (φ.fSymbols hS).toPreFSymbols S) =
+      (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).inv := by
+  simp only [CategoryTheory.Functor.CoreMonoidal.toOplaxMonoidal_η]
+  rfl
+/-- The native oplax tensor map is the inverse general reconstruction tensorator. -/
+@[simp]
+theorem extractedMonoidal_δ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
+    letI := extractedMonoidal S φ hS
+    CategoryTheory.Functor.OplaxMonoidal.δ (functor (φ.fSymbols hS).toPreFSymbols S) X Y =
+      tensoratorInv (φ.fSymbols hS).toPreFSymbols S φ hS X Y := by
+  simp only [CategoryTheory.Functor.CoreMonoidal.toOplaxMonoidal_δ]
+  exact tensoratorIso_inv _ S φ hS X Y
 end TauCeti.FSymbols.Reconstruction
 
 namespace TauCeti.FSymbols.Reconstruction
@@ -1266,7 +1274,7 @@ theorem extractedEquivalenceMonoidal_ε :
     letI := extractedEquivalenceMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.ε
       (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor =
-        unitComparison (φ.fSymbols hS).toPreFSymbols S φ ≫
+        (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).hom ≫
           eqToHom (congrArg (fun F => F.obj (𝟙_ (Model (φ.fSymbols hS).toPreFSymbols)))
             (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm := by
   let := extractedMonoidal S φ hS
@@ -1288,6 +1296,36 @@ theorem extractedEquivalenceMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymb
               (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm := by
   let := extractedMonoidal S φ hS
   rw [CategoryTheory.Functor.Monoidal.transport_μ, extractedMonoidal_μ]
+  simp only [eqToIso.hom, eqToIso.inv, eqToHom_app]
+
+/-- The equivalence's oplax unit map is the inverse comparison with its explicit object cast. -/
+@[simp]
+theorem extractedEquivalenceMonoidal_η :
+    letI := extractedEquivalenceMonoidal S φ hS
+    CategoryTheory.Functor.OplaxMonoidal.η
+      (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor =
+        eqToHom (congrArg (fun F => F.obj (𝟙_ (Model (φ.fSymbols hS).toPreFSymbols)))
+          (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)) ≫
+            (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).inv := by
+  let := extractedMonoidal S φ hS
+  rw [CategoryTheory.Functor.Monoidal.transport_η, extractedMonoidal_η]
+  simp only [eqToIso.inv, eqToHom_app]
+
+/-- The equivalence's oplax tensor map retains the inverse tensorator and all object casts. -/
+@[simp]
+theorem extractedEquivalenceMonoidal_δ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
+    letI := extractedEquivalenceMonoidal S φ hS
+    CategoryTheory.Functor.OplaxMonoidal.δ
+      (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor X Y =
+        eqToHom (congrArg (fun F => F.obj (X ⊗ Y))
+          (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)) ≫
+            tensoratorInv (φ.fSymbols hS).toPreFSymbols S φ hS X Y ≫
+              (eqToHom (congrArg (fun F => F.obj X)
+                (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm ⊗ₘ
+                eqToHom (congrArg (fun F => F.obj Y)
+                  (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm) := by
+  let := extractedMonoidal S φ hS
+  rw [CategoryTheory.Functor.Monoidal.transport_δ, extractedMonoidal_δ]
   simp only [eqToIso.hom, eqToIso.inv, eqToHom_app]
 
 end TauCeti.FSymbols.Reconstruction
