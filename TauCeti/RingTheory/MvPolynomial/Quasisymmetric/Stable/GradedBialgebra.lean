@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.GradedBialgebra
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Bialgebra
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The map from a connected graded bialgebra with a character to the quasisymmetric functions
@@ -243,23 +244,12 @@ theorem eq_toQuasisymmetricFunctionBialgHom (Φ : B →ₐc[R] QuasisymmetricFun
     obtain ⟨f, hf⟩ := DirectSum.mem_summand.mp (hΦ n b hb)
     rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, ← hf, QuasisymmetricFunction.specialization_of]
     exact isHomogeneous_stableQuasisymmetricProj d f
-  · -- `Φ` commutes with the comultiplications, which split the alphabet. Mathlib's
-    -- `AlgHom.convMul_comp_bialgHom_distrib` assumes a commutative source, and `B` need not be
-    -- commutative, so the precomposition with `Φ` goes through the convolution of the underlying
-    -- linear maps, where `LinearMap.convMul_comp_coalgHom_distrib` needs no commutativity.
+  · -- `Φ` commutes with the comultiplications, which split the alphabet; `B` need not be
+    -- commutative, so the precomposition with `Φ` uses `AlgHom.convMul_comp_bialgHom_distrib'`.
     intro d
-    have h := congr(WithConv.toConv (WithConv.ofConv
-      $(QuasisymmetricFunction.toConv_specialization_add R d 1)).toLinearMap)
-    rw [AlgHom.toLinearMap_convMul] at h
-    have key := congr(WithConv.toConv ((WithConv.ofConv $h).comp Φ.toCoalgHom.toLinearMap))
-    have hlin : Φ.toCoalgHom.toLinearMap = (Φ : B →ₐ[R] QuasisymmetricFunction R).toLinearMap :=
-      LinearMap.ext fun b => by
-        rw [CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom, AlgHom.toLinearMap_apply,
-          BialgHom.coe_toAlgHom]
-    rw [LinearMap.convMul_comp_coalgHom_distrib, hlin] at key
-    refine WithConv.ext <| AlgHom.toLinearMap_injective <| WithConv.toConv_injective ?_
-    simpa only [AlgHom.toLinearMap_convMul, WithConv.ofConv_toConv, WithConv.toConv_ofConv,
-      AlgHom.comp_toLinearMap, LinearMap.comp_assoc] using key
+    rw [← WithConv.ofConv_toConv (QuasisymmetricFunction.specialization R (d + 1)),
+      QuasisymmetricFunction.toConv_specialization_add, convMul_comp_bialgHom_distrib']
+    simp only [WithConv.toConv_ofConv, AlgHom.comp_assoc]
   · intro b
     have hsingle : (Pi.single 0 1 : Fin 1 → R) = 1 :=
       funext fun i => by rw [Subsingleton.elim i 0, Pi.single_eq_same, Pi.one_apply]
