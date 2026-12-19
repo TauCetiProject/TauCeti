@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
+public import TauCeti.Data.Finset.Ceil
 public import TauCeti.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
@@ -24,7 +25,9 @@ either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_
 For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 `{τ ≤ t}` at a natural time `t` are known at time `t`
 (`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
-`P(τ > t) = 1 - P(τ ≤ t)`.
+`P(τ > t) = 1 - P(τ ≤ t)`. Rounding a stopping time up to a finite set of times `D` gives a
+stopping time `D.ceil ∘ τ` (`MeasureTheory.IsStoppingTime.ceil`) on any linearly ordered time set;
+its range is finite by `Finset.finite_range_ceil_comp`.
 
 Stopping preserves path continuity, right continuity at each time, and the càdlàg property globally
 (`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
@@ -54,6 +57,13 @@ bound `T : ℝ≥0` yields an integrable finite approximation
 the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
 `𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
 first exceed the threshold is predictable.
+
+## Provenance
+
+`MeasureTheory.IsStoppingTime.ceil` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Auxiliary/DenseCountable.lean` by Rémy Degenne.
 -/
 
 public section
@@ -141,6 +151,18 @@ theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ 
   rcases h with h | h
   · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
   · exact Or.inl (Set.eq_univ_iff_forall.1 h)
+
+/-- The ceiling of a stopping time in a finite set of times is a stopping time: rounding up to `D`
+gives `{D.ceil ∘ τ ≤ t} = ⋃ {τ ≤ u}` over the points `u ≤ t` of `D`. -/
+theorem ceil {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (D : Finset ι) :
+    IsStoppingTime ℱ (D.ceil ∘ τ) := by
+  intro t
+  have h_eq : {ω | (D.ceil ∘ τ) ω ≤ t} = ⋃ u ∈ {u ∈ D | u ≤ t}, {ω | τ ω ≤ u} := by
+    ext ω
+    simp [Finset.ceil_le_coe_iff, and_assoc]
+  rw [h_eq]
+  exact Finset.measurableSet_biUnion _ fun u hu ↦ ℱ.mono (Finset.mem_filter.1 hu).2 _ (hτ u)
 
 end IsStoppingTime
 
