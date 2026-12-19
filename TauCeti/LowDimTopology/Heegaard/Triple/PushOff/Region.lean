@@ -13,7 +13,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 import Mathlib.Analysis.Convex.GaugeRescale
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Algebra.AddCircle
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosTwoPiMul
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoPiMul
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Homeomorph.RegionBetween
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -159,6 +159,11 @@ the base of the bands below. -/
 private def pushOffTorusMk (q : ℝ × ℝ) : UnitAddTorus (Fin 2) :=
   UnitAddTorus.ofProd q.swap
 
+/-- The point `pushOffTorusMk (y, x)` is `([x], [y])`. -/
+private theorem pushOffTorusMk_mk (y x : ℝ) :
+    pushOffTorusMk (y, x) = ![(x : UnitAddCircle), (y : UnitAddCircle)] :=
+  UnitAddTorus.ofProd_def (x, y)
+
 /-- The lower graphs of the bands, as functions of `y`. -/
 private def pushOffLower (ε : ℝ) : Fin 4 → ℝ → ℝ :=
   ![fun y ↦ max (ε * cos (2 * π * y)) 0, 0, 0, fun y ↦ ε * cos (2 * π * y)]
@@ -215,7 +220,8 @@ theorem mem_torusPushOffRegion_zero_iff {p : UnitAddTorus (Fin 2)} :
     p ∈ torusPushOffRegion ε 0 ↔
       ∃ x y : ℝ, ![(x : UnitAddCircle), (y : UnitAddCircle)] = p ∧ y ∈ Ioo (0 : ℝ) 1 ∧
         max (ε * cos (2 * π * y)) 0 < x ∧ x < 1 + min (ε * cos (2 * π * y)) 0 :=
-  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, hp, h⟩, fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, hp⟩⟩
+  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, (pushOffTorusMk_mk y x).symm.trans hp, h⟩,
+    fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, (pushOffTorusMk_mk y x).trans hp⟩⟩
 
 /-- A point lies in the small triangle `R₁` exactly when it has a lift `(x, y) ∈ ℝ²` with
 `0 < y < 1 / 4` and `0 < x < ε cos (2π y)`. -/
@@ -223,7 +229,8 @@ theorem mem_torusPushOffRegion_one_iff {p : UnitAddTorus (Fin 2)} :
     p ∈ torusPushOffRegion ε 1 ↔
       ∃ x y : ℝ, ![(x : UnitAddCircle), (y : UnitAddCircle)] = p ∧ y ∈ Ioo (0 : ℝ) (1 / 4) ∧
         0 < x ∧ x < ε * cos (2 * π * y) :=
-  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, hp, h⟩, fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, hp⟩⟩
+  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, (pushOffTorusMk_mk y x).symm.trans hp, h⟩,
+    fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, (pushOffTorusMk_mk y x).trans hp⟩⟩
 
 /-- A point lies in the triangle `R₂` exactly when it has a lift `(x, y) ∈ ℝ²` with
 `3 / 4 < y < 1` and `0 < x < ε cos (2π y)`. -/
@@ -231,7 +238,8 @@ theorem mem_torusPushOffRegion_two_iff {p : UnitAddTorus (Fin 2)} :
     p ∈ torusPushOffRegion ε 2 ↔
       ∃ x y : ℝ, ![(x : UnitAddCircle), (y : UnitAddCircle)] = p ∧ y ∈ Ioo (3 / 4 : ℝ) 1 ∧
         0 < x ∧ x < ε * cos (2 * π * y) :=
-  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, hp, h⟩, fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, hp⟩⟩
+  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, (pushOffTorusMk_mk y x).symm.trans hp, h⟩,
+    fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, (pushOffTorusMk_mk y x).trans hp⟩⟩
 
 /-- A point lies in the bigon `R₃` exactly when it has a lift `(x, y) ∈ ℝ²` with
 `1 / 4 < y < 3 / 4` and `ε cos (2π y) < x < 0`. -/
@@ -239,7 +247,8 @@ theorem mem_torusPushOffRegion_three_iff {p : UnitAddTorus (Fin 2)} :
     p ∈ torusPushOffRegion ε 3 ↔
       ∃ x y : ℝ, ![(x : UnitAddCircle), (y : UnitAddCircle)] = p ∧ y ∈ Ioo (1 / 4 : ℝ) (3 / 4) ∧
         ε * cos (2 * π * y) < x ∧ x < 0 :=
-  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, hp, h⟩, fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, hp⟩⟩
+  ⟨fun ⟨⟨y, x⟩, h, hp⟩ ↦ ⟨x, y, (pushOffTorusMk_mk y x).symm.trans hp, h⟩,
+    fun ⟨x, y, hp, h⟩ ↦ ⟨(y, x), h, (pushOffTorusMk_mk y x).trans hp⟩⟩
 
 /-! ### The height of `γ` -/
 
@@ -267,12 +276,8 @@ private theorem abs_pushOffHeight_lt_one (hε : 0 < ε) (hε₁ : ε < 1) (y : �
 /-- For `0 < ε < 1` the band of the disc `H` has fibres of positive length. -/
 private theorem max_pushOffHeight_lt_one_add_min (hε : 0 < ε) (hε₁ : ε < 1) (y : ℝ) :
     max (ε * cos (2 * π * y)) 0 < 1 + min (ε * cos (2 * π * y)) 0 := by
-  have h := abs_pushOffHeight_lt_one hε hε₁ y
-  rcases le_total (ε * cos (2 * π * y)) 0 with hle | hle
-  · rw [max_eq_right hle, min_eq_left hle]
-    linarith
-  · rw [max_eq_left hle, min_eq_right hle]
-    linarith
+  rw [← sub_lt_iff_lt_add, max_sub_min_eq_abs', sub_zero]
+  exact abs_lt.2 (abs_pushOffHeight_lt_one hε hε₁ y)
 
 /-- Over `0 < y < 1`, the height of `γ` is positive only over `0 < y < 1 / 4` and
 `3 / 4 < y < 1`, and negative only over `1 / 4 < y < 3 / 4`. -/
@@ -309,7 +314,7 @@ private theorem continuous_pushOffTorusMk : Continuous pushOffTorusMk :=
 /-- Every point of the torus is `([x], [y])` for some `0 ≤ y < 1` and `0 ≤ x < 1`. -/
 private theorem exists_pushOffTorusMk_eq (p : UnitAddTorus (Fin 2)) :
     ∃ y ∈ Ico (0 : ℝ) 1, ∃ x ∈ Ico (0 : ℝ) 1, pushOffTorusMk (y, x) = p := by
-  obtain ⟨x, hx, y, hy, h⟩ := UnitAddTorus.exists_ofProd_eq p
+  obtain ⟨⟨x, y⟩, ⟨hx, hy⟩, h⟩ := UnitAddTorus.surjOn_ofProd_Ico_prod_Ico (mem_univ p)
   exact ⟨y, hy, x, hx, h⟩
 
 /-- The point `([x], [y])` lies on `α ∪ β ∪ γ` exactly when `[y] = 0`, `[x] = 0` or
@@ -317,19 +322,22 @@ private theorem exists_pushOffTorusMk_eq (p : UnitAddTorus (Fin 2)) :
 private theorem pushOffTorusMk_mem_curves_iff {q : ℝ × ℝ} :
     pushOffTorusMk q ∈ torusPushOffCurves ε ↔ (q.1 : UnitAddCircle) = 0 ∨
       (q.2 : UnitAddCircle) = 0 ∨
-        (q.2 : UnitAddCircle) = ((ε * cos (2 * π * q.1) : ℝ) : UnitAddCircle) :=
-  coe_mem_torusPushOffCurves_iff q.2 q.1
+        (q.2 : UnitAddCircle) = ((ε * cos (2 * π * q.1) : ℝ) : UnitAddCircle) := by
+  obtain ⟨y, x⟩ := q
+  rw [pushOffTorusMk_mk]
+  exact coe_mem_torusPushOffCurves_iff x y
 
 /-- The point `(a, b)` of the torus lies in `R_r` when it has a lift `(x, y)` with `(y, x)` in the
 band of `r`. -/
 private theorem mem_torusPushOffRegion_of_lift {a b x y : ℝ} {r : Fin 4} (hx : ∃ m : ℤ, x - a = m)
     (hy : ∃ n : ℤ, y - b = n) (h : (y, x) ∈ pushOffBand ε r) :
     ![(a : UnitAddCircle), (b : UnitAddCircle)] ∈ torusPushOffRegion ε r := by
+  obtain ⟨m, hm⟩ := hx
+  obtain ⟨n, hn⟩ := hy
   refine ⟨(y, x), h, ?_⟩
-  ext i
-  fin_cases i
-  · exact UnitAddCircle.coe_eq_coe_iff.2 hx
-  · exact UnitAddCircle.coe_eq_coe_iff.2 hy
+  have hxy : (y, x).swap = (a, b) + ((m : ℝ), (n : ℝ)) := by
+    ext <;> simp <;> linarith
+  rw [pushOffTorusMk, hxy, UnitAddTorus.ofProd_add_intCast, UnitAddTorus.ofProd_def]
 
 /-- Each base lies in `0 < y < 1`. -/
 private theorem pushOffBase_subset (r : Fin 4) : pushOffBase r ⊆ Ioo 0 1 := by
@@ -394,6 +402,7 @@ private theorem eq_and_exists_int_of_pushOffTorusMk_eq {j k : Fin 4} {y x y' x' 
     (h : pushOffTorusMk (y, x) = pushOffTorusMk (y', x')) : y = y' ∧ ∃ n : ℤ, x - x' = n := by
   have hy₀ := pushOffBase_subset j hy
   have hy₀' := pushOffBase_subset k hy'
+  rw [pushOffTorusMk_mk, pushOffTorusMk_mk] at h
   exact ⟨AddCircle.eq_of_coe_eq_of_abs_sub_lt (congrFun h 1)
       (abs_lt.2 ⟨by linarith [hy₀.1, hy₀'.2], by linarith [hy₀.2, hy₀'.1]⟩),
     UnitAddCircle.coe_eq_coe_iff.1 (congrFun h 0)⟩
@@ -465,8 +474,8 @@ private theorem torusPushOffRegion_subset_compl (hε : 0 < ε) (hε₁ : ε < 1)
   have hy := pushOffBase_subset r hp.1
   have hc := abs_pushOffHeight_lt_one hε hε₁ y
   -- Two reals less than `1` apart have distinct images in the circle.
-  have hne {a b : ℝ} (h₁ : a < b) (h₂ : b < a + 1) : (a : UnitAddCircle) ≠ b := fun h ↦
-    h₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h (abs_lt.2 ⟨by linarith, by linarith⟩))
+  have hne {a b : ℝ} (h₁ : a < b) (h₂ : b < a + 1) : (a : UnitAddCircle) ≠ b :=
+    AddCircle.coe_ne_coe_of_lt_of_lt_add h₁ h₂
   refine not_or.2 ⟨(hne hy.1 (by linarith [hy.2])).symm, ?_⟩
   fin_cases r
   · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_pushOffBand_zero.1 hp
@@ -513,6 +522,7 @@ theorem iUnion_torusPushOffRegion (hε : 0 < ε) (hε₁ : ε < 1) :
       rw [hc_def, max_eq_right hneg.le, min_eq_left hneg.le]
       exact ⟨⟨hy₀, hy.2⟩, hx₀, hlt⟩
     · refine ⟨3, ?_⟩
+      rw [pushOffTorusMk_mk]
       exact mem_torusPushOffRegion_of_lift (a := x) (b := y) (x := x - 1)
         ⟨-1, by push_cast; ring⟩ ⟨0, by simp⟩
         (mk_mem_pushOffBand_three.2 ⟨hsign.2 hneg, by rw [hc_def]; linarith, by linarith [hx.2]⟩)

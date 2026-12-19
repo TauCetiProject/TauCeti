@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.FlatTorus
 
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosTwoPiMul
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoPiMul
 
 /-!
 # Examples: the Green operator and the primitive selector of a Fourier mode on the flat torus
@@ -73,10 +73,6 @@ namespace TauCeti
 local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
 
 namespace FlatTorus
-
-/-- `t ↦ sin(2πt)` has period one. -/
-private theorem sin_two_pi_mul_add_one (t : ℝ) : sin (2 * π * (t + 1)) = sin (2 * π * t) := by
-  simp [mul_add]
 
 /-- The Fourier mode `η = cos(2πx₀) dx₀ ∧ dx₁` on the flat torus. -/
 def cosVolumeForm : SmoothForm 𝓘(ℝ, ℝ^2) (FlatTorus 2) ℝ 2 :=
