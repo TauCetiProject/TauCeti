@@ -39,11 +39,12 @@ derivative of `f` transfers to the rescaled map on any set that rescaling maps i
 
 For a dilation `e z = δ z` with `δ ≥ 0`, if `g` is `r`-Hölder on `t` with constant `C`, then
 `y ↦ δ^k g (e y)` is `r`-Hölder with constant `C δ^{k+r}` on any set that `e` maps into `t`
-(`HolderOnWith.pow_smul_comp_dilation`). For a dilation `e z = δ z` with `δ ≥ 0`, bounds on
-`‖f‖`, `‖Df‖` and `‖D²f‖` and a Hölder bound for `D²f` on a set `t` give bounds
-`N₀ + δ N₁ + δ² N₂` and a Hölder bound for `D²(f ∘ e)` on any set that `e` maps into `t`
-(`HolderOnWith.norm_le_and_iteratedFDeriv_two_comp_dilation`), and a Hölder bound for an iterated
-derivative of `f ∘ e` on `e ⁻¹' s` gives one for that of `f` on `s`, at the cost of `δ⁻ⁱ δ⁻ʳ`
+(`HolderOnWith.pow_smul_comp_dilation`). A bound `N` for `‖Dⁱf‖` on `t` gives the bound `δ^i N`
+for `‖Dⁱ(f ∘ e)‖` (`TauCeti.norm_iteratedFDeriv_comp_dilation_le`), and a Hölder bound with
+constant `C` for `Dⁱf` on `t` gives one with constant `δ^i C δ^r` for `Dⁱ(f ∘ e)`
+(`HolderOnWith.iteratedFDeriv_comp_dilation`), on any set that `e` maps into `t`. Conversely, a
+Hölder bound for an iterated derivative of `f ∘ e` on `e ⁻¹' s` gives one for that of `f` on `s`,
+at the cost of `δ⁻ⁱ δ⁻ʳ`
 (`HolderOnWith.iteratedFDeriv_of_comp_dilation`).
 -/
 
@@ -244,6 +245,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 open scoped NNReal
 
+/-- **Bounds under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If the `i`-th
+derivative of `f` has norm at most `N` on `t`, then the `i`-th derivative of `f ∘ e` has norm at
+most `δ^i N` on `s`. No differentiability of `f` is needed. -/
+theorem TauCeti.norm_iteratedFDeriv_comp_dilation_le {f : E → F} {e : E → E} {δ : ℝ≥0}
+    (he : ∀ z, e z = (δ : ℝ) • z) {s t : Set E} (hst : Set.MapsTo e s t) {i : ℕ} {N : ℝ}
+    (hN : ∀ x ∈ t, ‖iteratedFDeriv ℝ i f x‖ ≤ N) (z : E) (hz : z ∈ s) :
+    ‖iteratedFDeriv ℝ i (f ∘ e) z‖ ≤ δ ^ i * N := by
+  have hfe : f ∘ e = fun z ↦ f ((δ : ℝ) • z) := funext fun z ↦ by simp [he]
+  rw [hfe, TauCeti.norm_iteratedFDeriv_comp_const_smul, Real.norm_of_nonneg δ.coe_nonneg]
+  gcongr
+  simpa [he] using hN _ (hst hz)
+
 namespace HolderOnWith
 
 /-- **Rescaled coefficients under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If
@@ -261,37 +274,17 @@ theorem pow_smul_comp_dilation {g : E → F} {e : E → E} {δ : ℝ≥0} (he : 
     NNReal.rpow_natCast]
   ring
 
-/-- **Bounds under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If `‖f‖ ≤ N₀`,
-`‖Df‖ ≤ N₁` and `‖D²f‖ ≤ N₂` on `t` and `D²f` is `r`-Hölder on `t` with constant `C`, then
-`‖f ∘ e‖`, `‖D(f ∘ e)‖` and `‖D²(f ∘ e)‖` are at most `N₀ + δ N₁ + δ² N₂` on `s`, and
-`D²(f ∘ e)` is `r`-Hölder on `s` with constant `δ² C δ^r`. No differentiability of `f` is
-needed. -/
-theorem norm_le_and_iteratedFDeriv_two_comp_dilation {f : E → F} {e : E → E} {δ : ℝ≥0}
-    (he : ∀ z, e z = (δ : ℝ) • z) {s t : Set E} (hst : Set.MapsTo e s t) {N₀ N₁ N₂ C r : ℝ≥0}
-    (hC : HolderOnWith C r (iteratedFDeriv ℝ 2 f) t) (hN₀ : ∀ x ∈ t, ‖f x‖ ≤ N₀)
-    (hN₁ : ∀ x ∈ t, ‖fderiv ℝ f x‖ ≤ N₁) (hN₂ : ∀ x ∈ t, ‖iteratedFDeriv ℝ 2 f x‖ ≤ N₂) :
-    (∀ z ∈ s, ‖(f ∘ e) z‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0)) ∧
-      (∀ z ∈ s, ‖fderiv ℝ (f ∘ e) z‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0)) ∧
-      (∀ z ∈ s, ‖iteratedFDeriv ℝ 2 (f ∘ e) z‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0)) ∧
-      HolderOnWith (δ ^ 2 * (C * δ ^ (r : ℝ))) r (iteratedFDeriv ℝ 2 (f ∘ e)) s := by
+/-- **Hölder derivatives under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If the
+`i`-th derivative of `f` is `r`-Hölder on `t` with constant `C`, then the `i`-th derivative of
+`f ∘ e` is `r`-Hölder on `s` with constant `δ^i C δ^r`. No differentiability of `f` is needed. -/
+theorem iteratedFDeriv_comp_dilation {f : E → F} {e : E → E} {δ : ℝ≥0}
+    (he : ∀ z, e z = (δ : ℝ) • z) {s t : Set E} (hst : Set.MapsTo e s t) {C r : ℝ≥0} {i : ℕ}
+    (hf : HolderOnWith C r (iteratedFDeriv ℝ i f) t) :
+    HolderOnWith (δ ^ i * (C * δ ^ (r : ℝ))) r (iteratedFDeriv ℝ i (f ∘ e)) s := by
   have hfe : f ∘ e = fun z ↦ f ((δ : ℝ) • z) := funext fun z ↦ by simp [he]
   have hst' : Set.MapsTo ((δ : ℝ) • ·) s t := fun z hz ↦ by simpa [he] using hst hz
-  have hδ : ‖(δ : ℝ)‖ = δ := Real.norm_of_nonneg δ.coe_nonneg
-  have h₀ : (0 : ℝ) ≤ N₀ := N₀.coe_nonneg
-  have h₁ : (0 : ℝ) ≤ δ * N₁ := by positivity
-  have h₂ : (0 : ℝ) ≤ δ ^ 2 * N₂ := by positivity
   rw [hfe]
-  refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, ?_⟩
-  · push_cast
-    linarith [hN₀ _ (hst' hz)]
-  · rw [← norm_iteratedFDeriv_one, TauCeti.norm_iteratedFDeriv_comp_const_smul, pow_one,
-      norm_iteratedFDeriv_one, hδ]
-    push_cast
-    linarith [mul_le_mul_of_nonneg_left (hN₁ _ (hst' hz)) δ.coe_nonneg]
-  · rw [TauCeti.norm_iteratedFDeriv_comp_const_smul, hδ]
-    push_cast
-    linarith [mul_le_mul_of_nonneg_left (hN₂ _ (hst' hz)) (sq_nonneg (δ : ℝ))]
-  · simpa only [NNReal.nnNorm_eq] using hC.iteratedFDeriv_comp_const_smul (δ : ℝ) hst'
+  simpa only [NNReal.nnNorm_eq] using hf.iteratedFDeriv_comp_const_smul (δ : ℝ) hst'
 
 /-- **Undoing a dilation.** Let `e z = δ z` with `δ > 0`. If the `i`-th derivative of `f ∘ e` is
 `r`-Hölder with constant `C` on `e ⁻¹' s`, then the `i`-th derivative of `f` is `r`-Hölder on `s`

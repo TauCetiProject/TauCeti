@@ -173,9 +173,20 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
       closedBall x₁ (1 / 2) ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ} := by
     rw [preimage_inter, preimage_closedBall_dilation hδ he, div_right_comm, div_self hδ'.ne']
     exact congrArg (closedBall x₁ (1 / 2) ∩ ·) (ext hle)
-  -- The bounds for `v = u ∘ e`, which scale with `δ`.
-  obtain ⟨hb0, hb1, hb2, hVv⟩ := hV.norm_le_and_iteratedFDeriv_two_comp_dilation he hmBle
-    (fun x hx => (Real.norm_eq_abs _).trans_le (hN₀ x hx)) hN₁ hN₂
+  -- The bounds for `v = u ∘ e`, which scale with `δ`; the estimate takes their sum
+  -- `N₀ + δ N₁ + δ² N₂` as one bound.
+  have hb1 : ∀ y ∈ ball x₁ 1 ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ},
+      ‖fderiv ℝ (u ∘ e) y‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0) := fun y hy => by
+    rw [← norm_iteratedFDeriv_one]
+    refine (norm_iteratedFDeriv_comp_dilation_le he hmBle
+      (fun x hx => by rw [norm_iteratedFDeriv_one]; exact hN₁ x hx) y hy).trans ?_
+    rw [pow_one]
+    exact_mod_cast le_add_right (le_add_left le_rfl)
+  have hb2 : ∀ y ∈ ball x₁ 1 ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ},
+      ‖iteratedFDeriv ℝ 2 (u ∘ e) y‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0) :=
+    fun y hy => (norm_iteratedFDeriv_comp_dilation_le he hmBle hN₂ y hy).trans
+      (by exact_mod_cast le_add_left le_rfl)
+  have hVv := hV.iteratedFDeriv_comp_dilation he hmBle
   -- The dilated coefficients `b ∘ e` scaled by `δ` and `c ∘ e` scaled by `δ²`.
   have hbv : HolderOnWith M α (fun y => (δ : ℝ) • b (e y)) (ball x₁ 1 ∩ {y | c₂ < ⟪y, ν⟫_ℝ}) := by
     simpa only [pow_one] using hb.pow_smul_comp_dilation (k := 1) he hmBlt (by simpa using hKbM)
@@ -209,7 +220,9 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
     (fun y hy => hBU (hmBle hy)) (hu.comp e.contDiff.contDiffOn (mapsTo_preimage e U))
     (fun y hy hyν => hu0 (e y) (hmB hy)
       (by rw [hinner, hyν]; simp only [c₂]; field_simp))
-    (fun y hy => (Real.norm_eq_abs _).symm.trans_le (hb0 y hy)) hb1 hb2 hVv hKv
+    (fun y hy => (hN₀ (e y) (hmBle hy)).trans
+      (by exact_mod_cast le_add_right (le_add_right le_rfl)))
+    hb1 hb2 hVv hKv
   -- Back to `u`: precompose with `e⁻¹`, which costs `δ^{-2-α}`.
   exact HolderOnWith.iteratedFDeriv_of_comp_dilation hδ he (by rw [hpre]; exact hres)
 

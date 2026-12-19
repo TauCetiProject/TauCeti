@@ -51,7 +51,7 @@ the ratio `Λ / λ` and a bound `M` for the dimensionless coefficient quantities
 ## The argument
 
 Dilating the estimate on small balls by `y ↦ δ y`
-(`HolderOnWith.norm_le_and_iteratedFDeriv_two_comp_dilation`,
+(`TauCeti.norm_iteratedFDeriv_comp_dilation_le`, `HolderOnWith.iteratedFDeriv_comp_dilation`,
 `TauCeti.PDE.holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation`,
 `HolderOnWith.iteratedFDeriv_of_comp_dilation`) gives it on every ball `B(y, δ)` with
 `[a]_α δ^α` below a threshold depending only on `n`, `α`, `λ` and `Λ`: there `[D²u]_α` on
@@ -155,9 +155,19 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_of_mul_rp
   have hpre : e ⁻¹' closedBall x₀ (δ / 2) = closedBall x₁ (1 / 2) := by
     rw [preimage_closedBall_dilation hδ he, div_right_comm, div_self hδ'.ne']
   -- The bounds for `v = u ∘ e`, which scale with `δ`, and the operator applied to `v`, which is
-  -- `δ²` times the operator applied to `u` at `e y`.
-  obtain ⟨hb0, hb1, hb2, hVv⟩ := hV.norm_le_and_iteratedFDeriv_two_comp_dilation he hmB
-    (fun x hx => (Real.norm_eq_abs _).trans_le (hN₀ x hx)) hN₁ hN₂
+  -- `δ²` times the operator applied to `u` at `e y`. The estimate takes the sum
+  -- `N₀ + δ N₁ + δ² N₂` of the bounds as one bound.
+  have hb1 : ∀ y ∈ ball x₁ 1, ‖fderiv ℝ (u ∘ e) y‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0) :=
+    fun y hy => by
+      rw [← norm_iteratedFDeriv_one]
+      refine (norm_iteratedFDeriv_comp_dilation_le he hmB
+        (fun x hx => by rw [norm_iteratedFDeriv_one]; exact hN₁ x hx) y hy).trans ?_
+      rw [pow_one]
+      exact_mod_cast le_add_right (le_add_left le_rfl)
+  have hb2 : ∀ y ∈ ball x₁ 1, ‖iteratedFDeriv ℝ 2 (u ∘ e) y‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0) :=
+    fun y hy => (norm_iteratedFDeriv_comp_dilation_le he hmB hN₂ y hy).trans
+      (by exact_mod_cast le_add_left le_rfl)
+  have hVv := hV.iteratedFDeriv_comp_dilation he hmB
   have hKv := holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation he hmB
     (b := 0) (c := 0) (by simpa only [Pi.zero_apply, map_zero, zero_mul, add_zero] using hK)
   simp only [Pi.zero_apply, smul_zero, map_zero, mul_zero, zero_mul, add_zero] at hKv
@@ -169,7 +179,9 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_of_mul_rp
       exact h.mono_const hKa)
     (fun y hy i j => (hent (e y) (hmC hy) i j).trans (Real.le_coe_toNNReal _))
     (u := u ∘ e) (hu.comp e.contDiff.contDiffOn hmB)
-    (fun y hy => (Real.norm_eq_abs _).symm.trans_le (hb0 y hy)) hb1 hb2 hVv hKv
+    (fun y hy => (hN₀ (e y) (hmB hy)).trans
+      (by exact_mod_cast le_add_right (le_add_right le_rfl)))
+    hb1 hb2 hVv hKv
   -- Back to `u`: precompose with `e⁻¹`, which costs `δ^{-2-α}`.
   exact HolderOnWith.iteratedFDeriv_of_comp_dilation hδ he (by rw [hpre]; exact hres)
 
