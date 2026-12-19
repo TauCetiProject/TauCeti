@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+import Mathlib.Combinatorics.Hall.Finite
 public import Mathlib.Data.Fintype.Pi
 
 /-!
@@ -37,6 +38,18 @@ theorem mem_restrictedSumset {A : σ → Finset R} {a : R} :
     a ∈ restrictedSumset A ↔
       ∃ x : σ → R, (∀ i, x i ∈ A i) ∧ Function.Injective x ∧ ∑ i, x i = a := by
   simp only [restrictedSumset_def, mem_image, mem_filter, Fintype.mem_piFinset, and_assoc]
+
+/-- A restricted sum exists exactly when every subfamily contains at least as many
+distinct elements in its union as it has indices. -/
+theorem restrictedSumset_nonempty_iff (A : σ → Finset R) :
+    (restrictedSumset A).Nonempty ↔ ∀ s : Finset σ, #s ≤ #(s.biUnion A) := by
+  rw [Finset.all_card_le_biUnion_card_iff_existsInjective']
+  constructor
+  · rintro ⟨a, ha⟩
+    obtain ⟨x, hx, hi, _⟩ := mem_restrictedSumset.mp ha
+    exact ⟨x, hi, hx⟩
+  · rintro ⟨x, hi, hx⟩
+    exact ⟨_, mem_restrictedSumset.mpr ⟨x, hx, hi, rfl⟩⟩
 
 /-- Enlarging the sets preserves all sums of distinct representatives. -/
 theorem restrictedSumset_mono {A B : σ → Finset R} (h : ∀ i, A i ⊆ B i) :
