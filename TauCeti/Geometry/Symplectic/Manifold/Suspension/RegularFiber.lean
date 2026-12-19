@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Leaf
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Flow
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
+public import TauCeti.Dynamics.Flow.Generator
 import TauCeti.Dynamics.Flow.Conjugacy
-import TauCeti.Dynamics.Flow.Generator
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -482,6 +482,28 @@ def horizontalFiberTimeVectorField (a : UnitAddCircle) :
     (z : {z : C // (u z).1 = a}) → TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) z :=
   letI := horizontalFiberChartedSpace hH hu a
   (horizontalFiberFlow hu hH hinj hu₁ a).generator 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ)
+
+/-- The time field on a regular fibre is the generator of the time flow on the fibre. -/
+theorem horizontalFiberTimeVectorField_eq_generator (a : UnitAddCircle) :
+    letI := horizontalFiberChartedSpace hH hu a
+    horizontalFiberTimeVectorField hu hH hinj hu₁ a =
+      (horizontalFiberFlow hu hH hinj hu₁ a).generator
+        𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) :=
+  (rfl)
+
+/-- The time field on a regular fibre is a smooth tangent section, for the regular-fibre atlas. -/
+theorem contMDiff_horizontalFiberTimeVectorField (a : UnitAddCircle) :
+    letI := horizontalFiberChartedSpace hH hu a
+    haveI := isManifold_regularFiber (by simp) hu.fst BoundarylessManifold.isInteriorPoint
+      (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ).tangent ∞
+      (fun z ↦ (⟨z, horizontalFiberTimeVectorField hu hH hinj hu₁ a z⟩ :
+        TangentBundle 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ ℝ) → ℝ) {z : C // (u z).1 = a})) :=
+  letI := horizontalFiberChartedSpace hH hu a
+  haveI := isManifold_regularFiber (by simp) hu.fst BoundarylessManifold.isInteriorPoint
+    (isRegularValue_fst_of_range_mfderiv_eq_suspensionHorizontalSubspace hH a)
+  Flow.contMDiff_generator (contMDiff_horizontalFiberFlow hu hH hinj hu₁ a) (by simp)
 
 /-- The mapping torus component carries the time field on a regular fibre to the suspension field
 `T`. -/
