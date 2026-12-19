@@ -486,7 +486,7 @@ theorem pairing_monic_of_natDegree_le {n : ℕ} (hq : q.natDegree ≤ n) :
       · simp [(monic_monic μ n).coeff_natDegree, natDegree_monic]
       · simp [coeff_eq_zero_of_natDegree_lt (hq.trans_lt hgt),
           coeff_eq_zero_of_natDegree_lt ((natDegree_monic μ n).symm ▸ hgt)]
-  have hqeq : q = C (q.coeff n) * monic μ n + r := by simp [r]
+  have hqeq : q = C (q.coeff n) * monic μ n + r := by dsimp [r]; ring
   conv_lhs => rw [hqeq]
   rw [pairing_add_right hint, hr, add_zero, pairing_C_mul_right]
 
