@@ -15,6 +15,11 @@ Starting with a normed space `E`, `QiuIterate p q E n` applies the operation
 this space with a finite ℓᵖ sum, for norm exponents at least one, with distortion at most
 `2 ^ (n * |1 / p.toReal - 1 / q.toReal|)`.
 
+Selecting one inner coordinate at every step gives an isometric binary ℓᵖ block;
+selecting one outer coordinate instead gives an isometric binary ℓ^q block. Their
+dimensions grow with the iteration depth, detecting restrictions on uniform type and
+cotype estimates.
+
 ## References
 
 * Y. Qiu, *On the UMD constants for a class of iterated L^p(L^q) spaces*,
@@ -230,6 +235,46 @@ theorem diagonalIsometry_symm_zero_apply (x : PiLp p (fun _ : Index 0 ↦ E)) :
   rw [LinearIsometryEquiv.apply_symm_apply]
   ext k
   rw [← diagonalIsometry_succ_apply, LinearIsometryEquiv.apply_symm_apply]
+
+private theorem nonempty_linearIsometry_piLp_of_step {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (step : ∀ n : ℕ, (PiLp r fun _ : Fin 2 ↦ QiuIterate p q E n) →ₗᵢ[𝕜]
+      QiuIterate p q E (n + 1)) (n : ℕ) :
+    Nonempty ((PiLp r fun _ : Fin n → Fin 2 ↦ E) →ₗᵢ[𝕜] QiuIterate p q E n) := by
+  induction n with
+  | zero =>
+    exact ⟨{ toLinearMap := (PiLp.proj r (fun _ : Fin 0 → Fin 2 ↦ E) default).toLinearMap
+             norm_map' x := by
+               simpa using
+                 PiLp.norm_apply_eq_norm (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' x default }⟩
+  | succ n ih =>
+    obtain ⟨T⟩ := ih
+    let S : (PiLp r fun _ : Fin 2 ↦ PiLp r fun _ : Fin n → Fin 2 ↦ E) →ₗᵢ[𝕜]
+        (PiLp r fun _ : Fin 2 ↦ QiuIterate p q E n) :=
+      { toLinearMap := (PiLp.piMap r fun _ : Fin 2 ↦ T.toContinuousLinearMap).toLinearMap
+        norm_map' x := PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp }
+    let e : (Fin (n + 1) → Fin 2) ≃ (Σ _ : Fin 2, Fin n → Fin 2) :=
+      (Fin.consEquiv (fun _ : Fin (n + 1) ↦ Fin 2)).symm.trans
+        (Equiv.sigmaEquivProd (Fin 2) (Fin n → Fin 2)).symm
+    exact ⟨(step n).comp (S.comp ((LinearIsometryEquiv.piLpCurry 𝕜 r
+      (fun _ : Fin 2 ↦ fun _ : Fin n → Fin 2 ↦ E)).toLinearIsometry.comp
+        (LinearIsometryEquiv.piLpCongrLeft r 𝕜 E e).toLinearIsometry))⟩
+
+/-- The outer coordinates contain an isometric copy of the binary ℓᵖ sum of depth `n`.
+Only the zeroth inner coordinate is used at each step. -/
+theorem nonempty_linearIsometry_piLp_outer (n : ℕ) :
+    Nonempty ((PiLp p fun _ : Fin n → Fin 2 ↦ E) →ₗᵢ[𝕜] QiuIterate p q E n) := by
+  refine nonempty_linearIsometry_piLp_of_step 𝕜 E (fun k ↦ ?_) n
+  exact
+    { toLinearMap := (PiLp.piMap p fun _ : Fin 2 ↦
+        (PiLp.singleLI q (fun _ : Fin 2 ↦ QiuIterate p q E k) 0).toContinuousLinearMap).toLinearMap
+      norm_map' x := PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp }
+
+/-- The inner coordinates contain an isometric copy of the binary ℓ^q sum of depth `n`.
+Only the zeroth outer coordinate is used at each step. -/
+theorem nonempty_linearIsometry_piLp_inner (n : ℕ) :
+    Nonempty ((PiLp q fun _ : Fin n → Fin 2 ↦ E) →ₗᵢ[𝕜] QiuIterate p q E n) :=
+  nonempty_linearIsometry_piLp_of_step 𝕜 E (fun k ↦
+    PiLp.singleLI p (fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E k) 0) n
 
 end QiuIterate
 end TauCeti

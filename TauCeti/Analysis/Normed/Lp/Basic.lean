@@ -92,6 +92,8 @@ separable fibres and countably many nontrivial fibres suffice for separability
 characterization `lp.separableSpace_iff` (and `lp.separableSpace_iff_countable` when every fibre is
 nontrivial and separable).
 
+For `1 ≤ p`, `lp.singleLI 𝕜 p i` bundles the single-coordinate inclusion as a linear
+isometry and evaluates as `lp.single` (`lp.singleLI_apply`).
 The single-coordinate embedding `lp.single p i` is injective at every exponent
 (`lp.single_injective`), so `lp E p` is nontrivial whenever at least one summand is
 (`lp.nontrivial_at`, `lp.nontrivial_iff`, `lp.instNontrivial`, `lp.instNontrivialOfNonempty`).
@@ -281,6 +283,17 @@ theorem sum_norm_mul_norm_le {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)
 section Single
 
 variable [DecidableEq ι]
+
+variable (𝕜 p) in
+/-- Coordinate inclusion `v ↦ lp.single p i v` into `lp E p` as a linear isometry. -/
+noncomputable def singleLI [Fact (1 ≤ p)] (i : ι) : E i →ₗᵢ[𝕜] lp E p where
+  toLinearMap := lp.lsingle p i
+  norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) i
+
+/-- `lp.singleLI` evaluates as `lp.single`. -/
+@[simp]
+theorem singleLI_apply [Fact (1 ≤ p)] (i : ι) (v : E i) :
+    singleLI 𝕜 p i v = lp.single p i v := (rfl)
 
 /-- The scalar coordinate vectors in `lp` are linearly independent. -/
 theorem linearIndependent_single_one :
