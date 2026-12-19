@@ -88,6 +88,13 @@ theorem continuousOn_rotation_comp (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s)
   ((ContinuousLinearMap.mul ℝ ℂ).continuous.comp_continuousOn hg).congr fun _ _ ↦
     ContinuousLinearMap.ext fun _ ↦ by simp
 
+/-- The pointwise inverse of a field of unit complex numbers is continuous on `s` when the field
+is. -/
+theorem continuousOn_coe_inv (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) :
+    ContinuousOn (fun p ↦ ((g⁻¹ p : Circle) : ℂ)) s := by
+  simp only [Pi.inv_apply, Circle.coe_inv]
+  exact hg.inv₀ fun p _ ↦ Circle.coe_ne_zero _
+
 /-- The **normal rotation** of the tube `s ×ˢ ball 0 ε` by a field `g` of unit complex numbers,
 continuous on the open set `s`: the open partial homeomorphism `(p, w) ↦ (p, g(p) w)` of the tube
 onto itself, with inverse `(p, w) ↦ (p, g(p)⁻¹ w)`. It is the restriction to the tube of the
@@ -96,13 +103,10 @@ given by the rotations `rotation (g p)`, which preserves the tube because `|g(p)
 Precomposing a tube chart with it changes the normal frame `ξ₀` of the chart to `g ξ₀`. -/
 def normalRotation (g : E → Circle) (hs : IsOpen s) (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s)
     (ε : ℝ) : OpenPartialHomeomorph (E × ℂ) (E × ℂ) :=
-  have hgi : ContinuousOn (fun p ↦ ((g⁻¹ p : Circle) : ℂ)) s := by
-    simp only [Pi.inv_apply, Circle.coe_inv]
-    exact hg.inv₀ fun p _ ↦ Circle.coe_ne_zero _
   OpenPartialHomeomorph.IsImage.restr
     (e := FiberwiseLinear.openPartialHomeomorph (fun p ↦ (rotation (g p)).toContinuousLinearEquiv)
       hs (continuousOn_rotation_comp hg)
-      ((continuousOn_rotation_comp hgi).congr fun _ _ ↦ by
+      ((continuousOn_rotation_comp (continuousOn_coe_inv hg)).congr fun _ _ ↦ by
         simp only [Pi.inv_apply, ← rotation_symm,
           LinearIsometryEquiv.toContinuousLinearEquiv_symm]))
     (s := univ ×ˢ ball 0 ε) (t := univ ×ˢ ball 0 ε)
@@ -140,6 +144,13 @@ theorem mapsTo_normalRotation :
 variable {F : Type*} [TopologicalSpace F] {g' : E → Circle}
   (hg' : ContinuousOn (fun p ↦ (g' p : ℂ)) s) {e : OpenPartialHomeomorph (E × ℂ) F}
 
+variable {ε} in
+/-- Precomposing a chart on the tube `s ×ˢ ball 0 ε` with a normal rotation keeps its source. -/
+theorem normalRotation_trans_source (he : e.source = s ×ˢ ball 0 ε) :
+    ((normalRotation g hs hg ε).trans e).source = s ×ˢ ball 0 ε := by
+  rw [OpenPartialHomeomorph.trans_source, normalRotation_source, he]
+  exact inter_eq_left.2 (mapsTo_normalRotation hs hg ε).subset_preimage
+
 /-- The normal rotation by `g` followed by the normal rotation by `g'` is the normal rotation by
 `g' g`. -/
 theorem normalRotation_trans_normalRotation :
@@ -148,29 +159,19 @@ theorem normalRotation_trans_normalRotation :
         (by simp only [Pi.mul_apply, Circle.coe_mul]; exact hg'.mul hg) ε := by
   refine OpenPartialHomeomorph.ext _ _ (fun q ↦ by simp [mul_assoc])
     (fun q ↦ by simp [← mul_assoc]) ?_
-  rw [OpenPartialHomeomorph.trans_source, normalRotation_source, normalRotation_source,
-    normalRotation_source]
-  exact inter_eq_left.2 (mapsTo_normalRotation hs hg ε).subset_preimage
+  rw [normalRotation_trans_source hs hg (normalRotation_source hs hg' ε), normalRotation_source]
 
 /-- The inverse of the normal rotation by `g` is the normal rotation by `g⁻¹`. -/
 theorem normalRotation_symm :
     (normalRotation g hs hg ε).symm =
-      normalRotation g⁻¹ hs
-        (by simp only [Pi.inv_apply, Circle.coe_inv]; exact hg.inv₀ fun p _ ↦ Circle.coe_ne_zero _)
-        ε :=
+      normalRotation g⁻¹ hs (continuousOn_coe_inv hg) ε :=
   OpenPartialHomeomorph.ext _ _ (fun q ↦ by simp) (fun q ↦ by simp) (by simp)
 
 theorem normalRotation_trans_apply (q : E × ℂ) :
-    (normalRotation g hs hg ε).trans e q = e (q.1, g q.1 * q.2) :=
-  (rfl)
+    (normalRotation g hs hg ε).trans e q = e (q.1, g q.1 * q.2) := by
+  rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, normalRotation_apply]
 
 variable {ε}
-
-/-- Precomposing a chart on the tube `s ×ˢ ball 0 ε` with a normal rotation keeps its source. -/
-theorem normalRotation_trans_source (he : e.source = s ×ˢ ball 0 ε) :
-    ((normalRotation g hs hg ε).trans e).source = s ×ˢ ball 0 ε := by
-  rw [OpenPartialHomeomorph.trans_source, normalRotation_source, he]
-  exact inter_eq_left.2 (mapsTo_normalRotation hs hg ε).subset_preimage
 
 /-- Precomposing a chart on the tube `s ×ˢ ball 0 ε` with a normal rotation keeps its target. -/
 theorem normalRotation_trans_target (he : e.source = s ×ˢ ball 0 ε) :
