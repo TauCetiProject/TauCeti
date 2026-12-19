@@ -43,7 +43,7 @@ namespace MeasureTheory.Lp
 /-- On the line, even-order Bessel membership of a Banach-valued `Lᵖ` function is
 equivalent to existence of all its iterated weak derivatives up to that order in `Lᵖ`.
 This includes `p = 1` and `p = ∞`. -/
-theorem memWkp_two_mul_iff_memSobolev (f : Lp X p (volume : Measure ℝ)) (ℓ : ℕ) :
+theorem memWkp_two_mul_iff_memSobolev_line (f : Lp X p (volume : Measure ℝ)) (ℓ : ℕ) :
     TauCeti.MemWkp (2 * ℓ) p ⊤ f ↔ MemSobolev (2 * ℓ) p (f : 𝓢'(ℝ, X)) := by
   refine ⟨TauCeti.MemWkp.memSobolev_two_mul, fun hf ↦ ?_⟩
   refine TauCeti.memWkp_iff.mpr ⟨by simpa using Lp.memLp f, fun n hn v ↦ ?_⟩
@@ -59,9 +59,9 @@ namespace BesselPotentialSpace
 
 /-- The `Lᵖ` representative of an even-order Bessel potential on the line has all weak
 derivatives up to that order in `Lᵖ`, for every complex Banach target. -/
-theorem memWkp_inclusionLp_two_mul (ℓ : ℕ) (u : H^{2 * ℓ, p}(ℝ, X)) :
+theorem memWkp_inclusionLp_two_mul_line (ℓ : ℕ) (u : H^{2 * ℓ, p}(ℝ, X)) :
     TauCeti.MemWkp (2 * ℓ) p ⊤ (inclusionLp (by positivity) u) := by
-  rw [Lp.memWkp_two_mul_iff_memSobolev, toTemperedDistribution_inclusionLp]
+  rw [Lp.memWkp_two_mul_iff_memSobolev_line, toTemperedDistribution_inclusionLp]
   exact u.memSobolev_toDistr
 
 end BesselPotentialSpace
@@ -79,7 +79,7 @@ theorem sobolevGraphToBesselPotentialSpaceL_surjective_line (ℓ : ℕ) :
   have hgf : (g : ℝ → X) =ᵐ[volume] f :=
     .of_forall fun x ↦ coeFn_castLpₗᵢ _ f x
   have hg : MemWkp (2 * ℓ) p ⊤ g :=
-    (u.memWkp_inclusionLp_two_mul ℓ).congr_ae (by simpa using hgf.symm)
+    (u.memWkp_inclusionLp_two_mul_line ℓ).congr_ae (by simpa using hgf.symm)
   obtain ⟨w, hw, -⟩ := (memWkp_iff_existsUnique_sobolevGraph_value_eq g).mp hg
   refine ⟨w, sobolevGraphToBesselPotentialSpaceL_eq_iff.mpr ?_⟩
   rw [hw]
