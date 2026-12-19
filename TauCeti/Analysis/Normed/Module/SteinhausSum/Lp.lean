@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
 import TauCeti.Probability.Distributions.Steinhaus.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -50,13 +50,8 @@ theorem eLpNorm_sum_circle_smul_eq_ofReal_steinhausMoment {n : ℕ} (x : Fin n �
   have : ρ.IsMulLeftInvariant := ⟨fun a ↦ by
     rw [Measure.map_map (measurable_const_mul a) hq]
     exact (independentPhases_addCircle (ι := Fin n)).map_mul_eq a⟩
-  have : IsHaarMeasure ρ := isHaarMeasure_of_isCompact_nonempty_interior ρ univ
-    isCompact_univ (by simp) (by simp) (by simp)
-  have : IsHaarMeasure (Measure.pi fun _ : Fin n ↦ ν) :=
-    isHaarMeasure_of_isCompact_nonempty_interior _ univ isCompact_univ
-      (by simp) (by simp) (by simp)
   have hρ : ρ = Measure.pi fun _ : Fin n ↦ ν :=
-    isHaarMeasure_eq_of_isProbabilityMeasure _ _
+    isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
   have hc : Continuous (fun ω : Fin n → Circle ↦ ∑ i, (ω i : ℂ) • x i) := by fun_prop
   rw [← hρ, eLpNorm_map_measure hc.aestronglyMeasurable hq.aemeasurable]
   simp only [Function.comp_def, q, ← AddCircle.fourier_one]
@@ -83,8 +78,7 @@ private theorem eLpNorm_sum_circle_smul_equivFin {ι : Type*} [Fintype ι]
   funext ω
   simp only [Function.comp_apply]
   rw [← e.sum_comp]
-  simp only [MeasurableEquiv.piCongrLeft_apply_apply]
-  rfl
+  simp [e, MeasurableEquiv.piCongrLeft_apply_apply]
 
 /-- A Rademacher bound controls sums with product-circle phases. -/
 theorem RadBound.eLpNorm_sum_le {p : ℝ} {C : ℝ≥0} {s : Set (X →L[ℂ] Y)}

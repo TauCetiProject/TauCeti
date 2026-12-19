@@ -191,21 +191,27 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le
       ((‖φ b‖₊ + D) * C : ℝ≥0) * R := by
     push_cast
     ring
-  have hlocal (_i : ι) : ∃ D, FourierMultiplierBound p ((Ioo a b).indicator
-      (fun t ↦ φ t • ContinuousLinearMap.id ℂ X)) D :=
-    ⟨_, FourierMultiplierBound.localized
-      (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hφ hd hi⟩
-  have hproj' := mul_le_mul_right hproj (‖φ b‖₊ : ℝ≥0∞)
+  have hlocal := FourierMultiplierBound.localized
+    (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hφ hd hi
+  have heq : (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
+      𝓕⁻ (fun ξ ↦ (φ b • ContinuousLinearMap.id ℂ X)
+        (intervalProjectionSymbol X a b (c i * ξ + d i) (g i ξ))) z.1) =
+      φ b • (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
+        𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X (l i b) (u i b) ξ (g i ξ)) z.1) := by
+    ext z
+    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
+      Real.fourierInv_const_smul, htransport, smul_comm _ (φ b), ← Finset.smul_sum,
+      ← Pi.smul_def]
   have hbound := eLpNorm_sum_fourierInv_affine_cutoff_le_of_bounds hp
     (fun _ t ↦ φ t • ContinuousLinearMap.id ℂ X)
     (fun _ t ↦ deriv φ t • ContinuousLinearMap.id ℂ X)
     (fun _ ↦ hφ.smul continuousOn_const)
     (fun _ t ht ↦ (hd t ht).hasDerivAt.smul_const (ContinuousLinearMap.id ℂ X))
-    (fun _ ↦ hi.smul_const (ContinuousLinearMap.id ℂ X)) hlocal c d hc g hg
+    (fun _ ↦ hi.smul_const (ContinuousLinearMap.id ℂ X)) (fun _ ↦ ⟨_, hlocal⟩) c d hc g hg
     (by
-      simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
-        Real.fourierInv_const_smul, htransport, smul_comm _ (φ b), ← Finset.smul_sum,
-        ← Pi.smul_def, eLpNorm_const_smul, eNorm_eq_nnNorm] using hproj')
+      calc
+        _ = (‖φ b‖₊ : ℝ≥0∞) * _ := by rw [heq, eLpNorm_const_smul, eNorm_eq_nnNorm]
+        _ ≤ _ := mul_le_mul_right hproj _)
     (by simpa only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
       htransport] using havg)
   exact hbound.trans_eq (hconst _)
