@@ -427,9 +427,10 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
   exact stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase
     (S.blowupToBase_next_center hV)
 
-/-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
-`t ∈ stalkSubringOver S.tower.toBase S.center` dividing all nonunits inside `S.next`. -/
-theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+/-- **Blowup division property.** Some nonzero `t` in the center stalk of `S` is a nonunit
+of `V` and satisfies `b / t` in the center stalk of `S.next` for every `b` in the center stalk of
+`S` that is a nonunit of `V`. -/
+theorem hasDivisionStep_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     V.HasDivisionStep S.stalkSubringOver_le
       (stalkSubringOver (S.next hV).tower.toBase (S.next hV).center) := by
   rw [S.stalkSubringOver_next hV, (S.next hV).center_eq, S.next_lift hV]
@@ -516,7 +517,7 @@ theorem iSup_stalkSubringOver_zariskiStage [IsDiscreteValuationRing V] :
       exact exists_eq_div_stalkSubringOver (𝟙 X) _ x)
     (fun n _ hx hunit ↦
       (zariskiStage X V hV l₀ hl₀ n).inv_mem_stalkSubringOver_of_isUnit hx hunit)
-    fun n ↦ (zariskiStage X V hV l₀ hl₀ n).exists_div_mem_stalkSubringOver_next hV
+    fun n ↦ (zariskiStage X V hV l₀ hl₀ n).hasDivisionStep_stalkSubringOver_next hV
 
 end ZariskiTower
 
@@ -549,7 +550,7 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
     ⟨s, hsV.trans (Set.range_subset_iff.mpr hB_le_fun),
       hsB.trans (Subring.closure_mono (Set.union_subset_union_left _ (by
         rw [stalkSubringOver_zariskiStage_zero, divisorialCenterLift_closedPoint])))⟩
-    (exists_div_mem_range_of_isAffineOpen_divisorialValuationSubring f hW hηW)
+    (exists_eq_div_sectionToBaseFunctionField_of_mem_divisorialValuationSubring f hW hηW)
 
 /-- **Zariski's lemma (Kollár–Mori, Lemma 2.45).** For a dominant locally of finite type birational
 `f : Y ⟶ X` of integral schemes with `X` locally Noetherian, and a DVR stalk `η : Y`, iteratively

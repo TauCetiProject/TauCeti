@@ -172,8 +172,9 @@ theorem coe_stalkEquivDivisorialValuationSubring_germ {η : Y}
   rw [coe_stalkEquivDivisorialValuationSubring, ← stalkToBaseFunctionField_apply,
     stalkToBaseFunctionField_germ]
 
-/-- The divisorial valuation ring is a localization of any affine chart around its center. -/
-theorem exists_div_mem_range_of_isAffineOpen_divisorialValuationSubring {η : Y}
+/-- Every element of the divisorial valuation ring is `b / t`, with `b` and `t` from sections
+on an affine open of `Y` containing `η` and `t` a unit of the valuation ring. -/
+theorem exists_eq_div_sectionToBaseFunctionField_of_mem_divisorialValuationSubring {η : Y}
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] {W : Y.Opens} (hW : IsAffineOpen W)
     (hηW : η ∈ W) :
     let V := divisorialValuationSubring f η

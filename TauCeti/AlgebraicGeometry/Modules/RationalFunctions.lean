@@ -35,8 +35,6 @@ condition and the `𝒪_X`-module structure automatic.
 * `TauCeti.AlgebraicGeometry.Scheme.germ_smul_functionField`, which says that a function on a
   nonempty open subset of an irreducible scheme acts on the function field through its germ at
   any of its points;
-* `AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage`: the generic point morphism
-  defined in `Morphisms/Dominant.lean` pulls every nonempty open subset back to everything;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsRing`, the sheaf `𝒦_X` as a sheaf of
   commutative rings, `TauCeti.AlgebraicGeometry.Scheme.rationalFunctions`, its underlying
   `𝒪_X`-module sheaf, and `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsSectionsEquiv`,
@@ -99,7 +97,7 @@ public section
 
 open CategoryTheory Limits TopologicalSpace AlgebraicGeometry Opposite
 
-open _root_.AlgebraicGeometry.Scheme (fromSpecFunctionField fromSpecFunctionField_def)
+open _root_.AlgebraicGeometry.Scheme (fromSpecFunctionField fromSpecFunctionField_preimage)
 
 namespace TauCeti
 
@@ -176,29 +174,6 @@ theorem rationalFunctionsSectionsEquiv_map {U V : X.Opens} (i : U ⟶ V)
   by
     unfold rationalFunctionsSectionsEquiv rationalFunctions rationalFunctionsRing
     rfl
-
-/-- On a nonempty open subset, the morphism `Spec K(X) ⟶ X` acts on sections by the germ map to
-the function field. -/
-theorem _root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
-    (fromSpecFunctionField X).app U =
-      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv ≫
-        (Spec X.functionField).presheaf.map (homOfLE le_top).op := by
-  rw [fromSpecFunctionField_def]
-  exact Scheme.fromSpecStalk_app (genericPoint_mem U)
-
-/-- The morphism `Spec K(X) ⟶ X` pulls every nonempty open subset back to the whole of
-`Spec K(X)`, its source having a single point, which maps to the generic point. -/
-@[simp]
-theorem _root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
-    (fromSpecFunctionField X) ⁻¹ᵁ U = ⊤ := by
-  apply top_unique
-  intro p _
-  apply TopologicalSpace.Opens.mem_map.mpr
-  rw [Subsingleton.elim p (IsLocalRing.closedPoint X.functionField),
-    fromSpecFunctionField_def, Scheme.fromSpecStalk_closedPoint]
-  exact genericPoint_mem U
-
-open _root_.AlgebraicGeometry.Scheme (fromSpecFunctionField_preimage)
 
 private def functionFieldSectionsIso (U : X.Opens) [Nonempty U] :
     Γ(Spec X.functionField, (fromSpecFunctionField X) ⁻¹ᵁ U) ≅ X.functionField :=

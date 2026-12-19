@@ -16,7 +16,9 @@ import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 Along a dominant morphism `p : Y ⟶ X` inducing an isomorphism on generic stalks,
 `stalkToBaseFunctionField` maps a stalk of `Y` to the generic stalk of `X`. Its image is
 `stalkSubringOver`. The map is injective when `Y` is integral. The image subrings compare under
-composition and under lifts from the spectrum of a valuation ring.
+composition and under lifts from the spectrum of a local subring of the function field.
+We transport sections to the base function field, represent stalk elements as fractions
+of sections, and give finite generation bounds for locally finite type morphisms.
 -/
 
 public section

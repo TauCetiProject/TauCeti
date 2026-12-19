@@ -39,7 +39,13 @@ the generic point, and a dominant one by its pullback of rational functions.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldEquiv`: the ring isomorphism `K(Y) ≃+* K(X)` when
   that pullback is an isomorphism.
 
+* `AlgebraicGeometry.Scheme.Hom.fromBaseFunctionField`: a dominant morphism inducing an
+  isomorphism on generic stalks gives a map from the spectrum of the base's generic stalk.
+
 ## Main results
+
+* `Scheme.fromSpecFunctionField_app` computes the germ map on nonempty opens, and
+  `Scheme.fromSpecFunctionField_preimage` identifies their preimage with the whole spectrum.
 
 * `AlgebraicGeometry.IsDominant.of_isPullback_of_isOpenMap` and
   `AlgebraicGeometry.IsDominant.pullback_fst_of_isOpenMap`: base change of a dominant morphism
@@ -103,8 +109,6 @@ the generic point, and a dominant one by its pullback of rational functions.
   agree.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isOpenImmersion`: along a dominant open
   immersion of irreducible schemes, `functionFieldMap` is an isomorphism.
-* `AlgebraicGeometry.Scheme.Hom.fromBaseFunctionField`: a dominant morphism inducing an
-  isomorphism on generic stalks gives a map from the spectrum of the base's generic stalk.
 * `AlgebraicGeometry.Scheme.Hom.stalkClosedPointTo_comp_of_specMap_eq` and
   `AlgebraicGeometry.Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq`:
   along a morphism from the spectrum of a local ring compatible with the generic-point pullback of
@@ -138,6 +142,29 @@ noncomputable def fromSpecFunctionField (X : Scheme.{u}) [IrreducibleSpace X] :
 /-- The canonical generic point map is the stalk morphism at the generic point. -/
 theorem fromSpecFunctionField_def (X : Scheme.{u}) [IrreducibleSpace X] :
     fromSpecFunctionField X = X.fromSpecStalk (genericPoint X) := (rfl)
+
+variable (X : Scheme.{u}) [IrreducibleSpace X]
+
+/-- On a nonempty open subset, the morphism `Spec K(X) ⟶ X` acts on sections by the germ map to
+the function field. -/
+theorem fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
+    (fromSpecFunctionField X).app U =
+      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv ≫
+        (Spec X.functionField).presheaf.map (homOfLE le_top).op := by
+  rw [fromSpecFunctionField_def]
+  exact Scheme.fromSpecStalk_app (genericPoint_mem U)
+
+/-- The morphism `Spec K(X) ⟶ X` pulls every nonempty open subset back to the whole of
+`Spec K(X)`, its source having a single point, which maps to the generic point. -/
+@[simp]
+theorem fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
+    (fromSpecFunctionField X) ⁻¹ᵁ U = ⊤ := by
+  apply top_unique
+  intro p _
+  apply TopologicalSpace.Opens.mem_map.mpr
+  rw [Subsingleton.elim p (IsLocalRing.closedPoint X.functionField),
+    fromSpecFunctionField_def, Scheme.fromSpecStalk_closedPoint]
+  exact genericPoint_mem U
 
 end AlgebraicGeometry.Scheme
 
