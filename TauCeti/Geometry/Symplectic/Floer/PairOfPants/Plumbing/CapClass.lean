@@ -79,11 +79,6 @@ namespace TauCeti.Floer
 
 /-! ### The loops along the outer ends -/
 
-/-- A map read in an end chart is `1`-periodic in the time. -/
-private theorem comp_endChart_add_one {X : Type*} (f : ℝ × ℝ → X) (p : Puncture) (s t : ℝ) :
-    (f ∘ endChart p) (s, t + 1) = (f ∘ endChart p) (s, t) := by
-  simp only [Function.comp_apply, endChart_add_one]
-
 /-- **The loops of the sphere plumbed at the input `0` along its outer ends.** If the loops of `u`
 along the inputs of the inserted pair of pants and along the input `1` and the output of the
 receiving one converge to `γ₁`, `γ₂`, `γ₃` and `γ`, then along each of these ends, at every time
@@ -110,22 +105,22 @@ private theorem tendsto_plumbedSphere_zero_loops {M : Type*} [TopologicalSpace M
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₁.tendsto_apply_extend_fract
-          (comp_endChart_add_one (u ∘ realChart (zero.plumbingMap L)) zero) hγ₁ tendsto_id t
+          (periodic_comp_endChart zero (u ∘ realChart (zero.plumbingMap L))) hγ₁ tendsto_id t
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₂.tendsto_apply_extend_fract
-          (comp_endChart_add_one (u ∘ realChart (zero.plumbingMap L)) one) hγ₂ tendsto_id t
+          (periodic_comp_endChart one (u ∘ realChart (zero.plumbingMap L))) hγ₂ tendsto_id t
     · exact absurd rfl hp
   · cases p
     · exact absurd rfl hp
     · simpa only [Function.comp_apply, endChart_mk, endSign_one, endSign_inf, one_mul, neg_one_mul,
         id] using
         γ₃.tendsto_apply_extend_fract
-          (comp_endChart_add_one u one) hγ₃ tendsto_id t
+          (periodic_comp_endChart one u) hγ₃ tendsto_id t
     · simpa only [Function.comp_apply, endChart_mk, endSign_one, endSign_inf, one_mul, neg_one_mul,
         id] using
         γ.tendsto_apply_extend_fract
-          (comp_endChart_add_one u inf) hγ
+          (periodic_comp_endChart inf u) hγ
           tendsto_neg_atTop_atBot t
 
 /-- **The loops of the sphere plumbed at the input `1` along its outer ends.** If the loops of `u`
@@ -154,22 +149,22 @@ private theorem tendsto_plumbedSphere_one_loops {M : Type*} [TopologicalSpace M]
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₂.tendsto_apply_extend_fract
-          (comp_endChart_add_one (u ∘ realChart (one.plumbingMap L)) zero) hγ₂ tendsto_id t
+          (periodic_comp_endChart zero (u ∘ realChart (one.plumbingMap L))) hγ₂ tendsto_id t
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₃.tendsto_apply_extend_fract
-          (comp_endChart_add_one (u ∘ realChart (one.plumbingMap L)) one) hγ₃ tendsto_id t
+          (periodic_comp_endChart one (u ∘ realChart (one.plumbingMap L))) hγ₃ tendsto_id t
     · exact absurd rfl hp
   · cases p
     · simpa only [Function.comp_apply, endChart_mk, endSign_zero, endSign_inf, one_mul,
         neg_one_mul, id] using
         γ₁.tendsto_apply_extend_fract
-          (comp_endChart_add_one u zero) hγ₁ tendsto_id t
+          (periodic_comp_endChart zero u) hγ₁ tendsto_id t
     · exact absurd rfl hp
     · simpa only [Function.comp_apply, endChart_mk, endSign_one, endSign_inf, one_mul, neg_one_mul,
         id] using
         γ.tendsto_apply_extend_fract
-          (comp_endChart_add_one u inf) hγ
+          (periodic_comp_endChart inf u) hγ
           tendsto_neg_atTop_atBot t
 
 end TauCeti.Floer
