@@ -288,11 +288,11 @@ theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
             map (algebraMap R K) x⁻¹ := by
               rw [hg, _root_.mul_inv_rev, _root_.mul_inv_rev, map_inv, map_inv, mul_assoc]
       _ = _ := by
-            rw [hdinv, ← permutationGL_conj_diagonal Fin.revPerm (fun j ↦ π ^ (-a j)),
-              map_mul, map_mul]
-            simp only [P, map_inv, map_permutationGL, Function.comp_def, mul_assoc]
-            -- Fin.revPerm acts on each index by Fin.rev by definition.
-            rfl
+            have hrev := permutationGL_mul_diagGL_mul_inv Fin.revPerm (fun j ↦ π ^ (-a j.rev))
+            have hinv : (Fin.revPerm (n := n))⁻¹ = Fin.revPerm := Fin.revPerm_symm
+            simp only [hinv, Fin.revPerm_apply, Fin.rev_rev] at hrev
+            rw [hdinv, ← hrev, map_mul, map_mul]
+            simp only [P, map_inv, map_permutationGL, mul_assoc]
   exact congrFun hvec i
 
 /-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/
