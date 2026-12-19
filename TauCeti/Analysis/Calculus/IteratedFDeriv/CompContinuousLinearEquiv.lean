@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -36,9 +37,7 @@ its norm is `‖a‖ ^ i` times that of the `i`-th derivative of `f` at `x + a �
 derivative of `f` transfers to the rescaled map on any set that rescaling maps into `t`
 (`HolderOnWith.iteratedFDeriv_comp_const_smul`).
 
-A dilation `e z = δ z` multiplies distances by `δ` (`TauCeti.dist_dilation`), and for `δ > 0` it
-pulls `closedBall x ρ` back to `closedBall (δ⁻¹ x) (ρ / δ)`
-(`TauCeti.preimage_closedBall_dilation`). If `g` is `r`-Hölder on `t` with constant `C`, then
+For a dilation `e z = δ z` with `δ ≥ 0`, if `g` is `r`-Hölder on `t` with constant `C`, then
 `y ↦ δ^k g (e y)` is `r`-Hölder with constant `C δ^{k+r}` on any set that `e` maps into `t`
 (`HolderOnWith.pow_smul_comp_dilation`). For a dilation `e z = δ z` with `δ ≥ 0`, bounds on
 `‖f‖`, `‖Df‖` and `‖D²f‖` and a Hölder bound for `D²f` on a set `t` give bounds
@@ -244,42 +243,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 open scoped NNReal
-
-namespace TauCeti
-
-/-- **Distances under a dilation.** If `e z = δ z` with `δ ≥ 0`, then `e` multiplies distances
-by `δ`. -/
-theorem dist_dilation {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z) (y z : E) :
-    dist (e y) (e z) = δ * dist y z := by
-  rw [he, he, dist_smul₀, Real.norm_of_nonneg δ.coe_nonneg]
-
-/-- A dilation `e z = δ z` with `δ ≥ 0` is `δ`-Lipschitz. -/
-theorem lipschitzWith_dilation {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z) :
-    LipschitzWith δ e :=
-  LipschitzWith.of_dist_le_mul fun y z ↦ (dist_dilation he y z).le
-
-/-- A dilation `e z = δ z` with `δ > 0` pulls `closedBall x ρ` back to
-`closedBall (δ⁻¹ x) (ρ / δ)`. -/
-theorem preimage_closedBall_dilation {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
-    (he : ∀ z, e z = (δ : ℝ) • z) (x : E) (ρ : ℝ) :
-    e ⁻¹' Metric.closedBall x ρ = Metric.closedBall ((δ : ℝ)⁻¹ • x) (ρ / δ) := by
-  have hδ' : (0 : ℝ) < δ := hδ
-  have hx : e ((δ : ℝ)⁻¹ • x) = x := by rw [he, smul_inv_smul₀ hδ'.ne']
-  ext y
-  rw [Set.mem_preimage, Metric.mem_closedBall, Metric.mem_closedBall, le_div_iff₀ hδ', mul_comm,
-    ← dist_dilation he, hx]
-
-/-- A dilation `e z = δ z` with `δ > 0` pulls `ball x ρ` back to `ball (δ⁻¹ x) (ρ / δ)`. -/
-theorem preimage_ball_dilation {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
-    (he : ∀ z, e z = (δ : ℝ) • z) (x : E) (ρ : ℝ) :
-    e ⁻¹' Metric.ball x ρ = Metric.ball ((δ : ℝ)⁻¹ • x) (ρ / δ) := by
-  have hδ' : (0 : ℝ) < δ := hδ
-  have hx : e ((δ : ℝ)⁻¹ • x) = x := by rw [he, smul_inv_smul₀ hδ'.ne']
-  ext y
-  rw [Set.mem_preimage, Metric.mem_ball, Metric.mem_ball, lt_div_iff₀ hδ', mul_comm,
-    ← dist_dilation he, hx]
-
-end TauCeti
 
 namespace HolderOnWith
 

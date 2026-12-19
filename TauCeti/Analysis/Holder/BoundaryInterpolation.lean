@@ -202,7 +202,7 @@ theorem norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_halfSpace [NormedAddCom
     rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
     field_simp
   refine hH.norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_closedBall_subset hU hu hsU hα1 hM
-    hε (fun w hw => hs ⟨?_, ?_⟩) hxy
+    hε (fun w hw => hs ⟨?_, ?_⟩) hxy.le
   · have hw' : dist w y ≤ 2 * ε := Metric.mem_closedBall.1 hw
     rw [Metric.mem_closedBall]
     linarith [dist_triangle w y x, dist_comm x y]

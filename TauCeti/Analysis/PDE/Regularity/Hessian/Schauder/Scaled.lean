@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Regularity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.LowerOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecificLimits.Absorption
@@ -69,8 +70,7 @@ interpolation inequalities `‖Du‖ ≤ M_u / ε + H ε^{1+α}` and `‖D²u‖
 with a small fixed `κ`, bound the first and second derivatives on `closedBall x₀ (s + δ)` by
 `sup |u|` and a small multiple of the Hölder constant `Φ(t)` of `D²u` on `closedBall x₀ t`.
 Covering `closedBall x₀ s` by the balls `closedBall y (δ / 2)`
-(`TauCeti.PDE.nnHolderNorm_domRestrict_le_of_schauder_covering`, with the arithmetic of
-`TauCeti.PDE.schauder_covering_step_le`) then gives
+(`TauCeti.PDE.nnHolderNorm_domRestrict_le_of_schauder_covering`) then gives
 
 `Φ(s) ≤ Φ(t) / 2 + A (t - s)^{-2-α} + C [L u]_α`
 
@@ -273,7 +273,7 @@ estimate on a ball of radius `δ`, where `N₁ = p₁ M_u / ε + p₂ H ε^{1+α
 `ε = κ δ`, `0 < κ ≤ 1`. Adding the contribution `2 N₂ (δ / 2)^{-α}` of points at distance at least
 `δ / 2` gives at most
 `C₁ K + ((p₁ + 3) C₁ + 8) κ⁻² δ^{-2-α} M_u + ((p₂ + p₃) C₁ + 4 p₃) κ^α H`. -/
-theorem schauder_covering_step_le {C₁ K Mu H δ κ α p₁ p₂ p₃ : ℝ} (hC₁ : 0 ≤ C₁)
+private theorem schauder_covering_step_le {C₁ K Mu H δ κ α p₁ p₂ p₃ : ℝ} (hC₁ : 0 ≤ C₁)
     (hMu : 0 ≤ Mu) (hH : 0 ≤ H) (hδ : 0 < δ) (hκ : 0 < κ) (hκ1 : κ ≤ 1) (hα0 : 0 ≤ α)
     (hα1 : α ≤ 1) (hp₁ : 0 ≤ p₁) (hp₂ : 0 ≤ p₂) (hp₃ : 0 ≤ p₃) :
     C₁ * (δ ^ 2 * (K * δ ^ α) + (Mu + δ * (p₁ * Mu / (κ * δ) + p₂ * H * (κ * δ) ^ (1 + α)) +
@@ -329,7 +329,7 @@ Let `s < t` and `δ = (t - s) / 2`, and let `N₁ = p₁ M_u / ε + p₂ H ε^{1
 `f` on `S` is at most `H / 2 + ((p₁ + 3) C₁ + 8) κ⁻² 2^{2+α} M_u (t - s)^{-2-α} + C₁ K`.
 
 Points of `S` at distance at least `δ / 2` are compared through the bound on `‖f‖`
-(`HolderOnWith.of_dist_lt_of_dist_le`), and the arithmetic is `schauder_covering_step_le`. -/
+(`HolderOnWith.of_dist_lt_of_dist_le`), and the rest is arithmetic. -/
 theorem nnHolderNorm_domRestrict_le_of_schauder_covering {X Y : Type*} [MetricSpace X]
     [NormedAddCommGroup Y] {f : X → Y} {S : Set X} {α : ℝ≥0} (hα1 : α ≤ 1)
     {C₁ K Mu H δ N₁ N₂ : ℝ≥0} {κ s t p₁ p₂ p₃ : ℝ} (hδ : (δ : ℝ) = (t - s) / 2) (hst : s < t)
