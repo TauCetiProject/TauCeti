@@ -13,8 +13,7 @@ import TauCeti.RingTheory.KrullDimension.Integral
 # Systems of parameters along integral local extensions
 
 For an injective integral extension of local rings, a list in the smaller ring
-is a system of parameters exactly when its image is one. In particular one can
-recognize parameters of the smaller ring from a parameter system chosen upstairs.
+is a system of parameters exactly when its image is one.
 -/
 
 public section

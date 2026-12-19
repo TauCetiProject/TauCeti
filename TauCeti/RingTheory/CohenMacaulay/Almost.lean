@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.CohenMacaulay.ModificationCriterion
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.CohenMacaulay.Denominators
 import TauCeti.RingTheory.Ideal.CompatibleRoots
 import TauCeti.RingTheory.LocalRing.Integral
@@ -33,13 +34,15 @@ open IsLocalRing RingTheory.Sequence
 namespace TauCeti
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] {D : Type v} [CommRing D] [Algebra R D]
-  {p : ℕ} [Fact p.Prime] [CharP (ResidueField R) p] {xs : List R} {r : ℕ → D}
+  {p : ℕ} [Fact p.Prime] {xs : List R} {r : ℕ → D}
 
 /-- An algebra is almost Cohen–Macaulay for the parameters `xs` and the specified
 `p`-power roots `r` of the nonzerodivisor `r 0` if their ideal survives modulo the
-maximal ideal and annihilates each successive parameter colon quotient. -/
+maximal ideal and annihilates each successive parameter colon quotient, and the
+residue field has characteristic `p`. -/
 structure IsAlmostCohenMacaulay (xs : List R) (p : ℕ) [Fact p.Prime]
-    [CharP (ResidueField R) p] (r : ℕ → D) : Prop where
+    (r : ℕ → D) : Prop where
+  residueChar : CharP (ResidueField R) p
   isSystemOfParameters : IsSystemOfParameters R xs
   root_pow : ∀ n, r (n + 1) ^ p = r n
   mem_nonZeroDivisors : r 0 ∈ nonZeroDivisors D
@@ -73,42 +76,50 @@ theorem exists_root_notMem (h : IsAlmostCohenMacaulay xs p r) :
   by_contra! hall
   exact h.not_le (Ideal.span_le.mpr (Set.range_subset_iff.mpr hall))
 
-/-- Weak regularity suffices when some root survives modulo the maximal ideal. -/
-theorem of_isWeaklyRegular (hxs : IsSystemOfParameters R xs)
+omit [IsLocalRing R] in
+private theorem isWeaklyRegular_iff_mul_mem_map :
+    IsWeaklyRegular D xs ↔ ∀ k (hk : k < xs.length) (y : D),
+      algebraMap R D xs[k] * y ∈ (Ideal.ofList (xs.take k)).map (algebraMap R D) →
+      y ∈ (Ideal.ofList (xs.take k)).map (algebraMap R D) := by
+  rw [isWeaklyRegular_iff]
+  refine forall_congr' fun k ↦ forall_congr' fun hk ↦ ?_
+  rw [Ideal.smul_top_eq_map, isSMulRegular_quotient_iff_mem_of_smul_mem]
+  simp only [Submodule.restrictScalars_mem, Algebra.smul_def]
+
+/-- In residue characteristic `p`, weak regularity suffices when some root survives
+modulo the maximal ideal. -/
+theorem of_isWeaklyRegular [CharP (ResidueField R) p] (hxs : IsSystemOfParameters R xs)
     (hr : ∀ n, r (n + 1) ^ p = r n) (hreg : r 0 ∈ nonZeroDivisors D)
     (hs : ∃ n, r n ∉ (maximalIdeal R).map (algebraMap R D))
     (hw : IsWeaklyRegular D xs) : IsAlmostCohenMacaulay xs p r := by
   obtain ⟨n, hn⟩ := hs
-  refine ⟨hxs, hr, hreg, fun h ↦ hn (h Ideal.mem_span_range_self), ?_⟩
+  refine ⟨inferInstance, hxs, hr, hreg, fun h ↦ hn (h Ideal.mem_span_range_self), ?_⟩
   intro k hk y hy z _
-  have H := hw.regular_mod_prev k hk
-  rw [Ideal.smul_top_eq_map] at H
-  apply Ideal.mul_mem_left
-  apply mem_of_isSMulRegular_quotient_of_smul_mem H
-  rwa [Submodule.restrictScalars_mem, Algebra.smul_def]
+  exact Ideal.mul_mem_left _ _ (isWeaklyRegular_iff_mul_mem_map.mp hw k hk y hy)
 
 /-- When the root ideal is the unit ideal, almost Cohen–Macaulayness gives an
 ordinary regular sequence on the same algebra. -/
 theorem isRegular (h : IsAlmostCohenMacaulay xs p r) (ht : Ideal.span (Set.range r) = ⊤) :
     IsRegular D xs := by
-  rw [isRegular_iff, Ideal.smul_top_eq_map, ne_comm, Ne,
-    Submodule.restrictScalars_eq_top_iff]
-  refine ⟨⟨fun k hk ↦ ?_⟩, fun he ↦ h.not_le <| le_trans (he ▸ le_top)
-    (Ideal.map_mono h.isSystemOfParameters.ofList_le_maximalIdeal)⟩
-  rw [Ideal.smul_top_eq_map, isSMulRegular_quotient_iff_mem_of_smul_mem]
-  intro y hy
-  rw [Submodule.restrictScalars_mem, Algebra.smul_def] at hy
-  simpa only [one_mul, Submodule.restrictScalars_mem] using
-    h.mul_mem k hk y hy 1 (by rw [ht]; exact Submodule.mem_top)
+  refine ⟨isWeaklyRegular_iff_mul_mem_map.mpr ?_, fun he ↦ ?_⟩
+  · intro k hk y hy
+    simpa only [one_mul] using h.mul_mem k hk y hy 1 (by rw [ht]; exact Submodule.mem_top)
+  · rw [Ideal.smul_top_eq_map] at he
+    have htop := (Submodule.restrictScalars_eq_top_iff R D D).mp he.symm
+    apply h.not_le
+    refine le_trans ?_ (Ideal.map_mono h.isSystemOfParameters.ofList_le_maximalIdeal)
+    rw [htop]
+    exact le_top
 
 variable [IsNoetherianRing R]
 
-/-- Rootwise test using only the parameter ideal instead of the maximal ideal.
-The two survival tests agree because a power of the maximal ideal lies in the
-parameter ideal and each root is divisible by arbitrarily high powers of later roots. -/
+/-- For parameters of a Noetherian local ring of residue characteristic `p`, almost
+Cohen–Macaulayness for compatible roots of a nonzerodivisor is equivalent to each root
+killing the successive colon quotients and some root surviving modulo the parameter
+ideal `Ideal.ofList xs`. -/
 theorem _root_.TauCeti.isAlmostCohenMacaulay_iff (hxs : IsSystemOfParameters R xs) :
     IsAlmostCohenMacaulay xs p r ↔
-      (∀ n, r (n + 1) ^ p = r n) ∧ r 0 ∈ nonZeroDivisors D ∧
+      CharP (ResidueField R) p ∧ (∀ n, r (n + 1) ^ p = r n) ∧ r 0 ∈ nonZeroDivisors D ∧
       (∃ n, r n ∉ (Ideal.ofList xs).map (algebraMap R D)) ∧
       ∀ n k (hk : k < xs.length) (y : D),
         algebraMap R D xs[k] * y ∈ (Ideal.ofList (xs.take k)).map (algebraMap R D) →
@@ -116,10 +127,10 @@ theorem _root_.TauCeti.isAlmostCohenMacaulay_iff (hxs : IsSystemOfParameters R x
   constructor
   · intro h
     obtain ⟨n, hn⟩ := h.exists_root_notMem
-    exact ⟨h.root_pow, h.mem_nonZeroDivisors,
+    exact ⟨h.residueChar, h.root_pow, h.mem_nonZeroDivisors,
       ⟨n, fun hm ↦ hn (Ideal.map_mono hxs.ofList_le_maximalIdeal hm)⟩, h.root_mul_mem⟩
-  rintro ⟨hr, hreg, ⟨n, hn⟩, hcolon⟩
-  refine ⟨hxs, hr, hreg, ?_, ?_⟩
+  rintro ⟨hc, hr, hreg, ⟨n, hn⟩, hcolon⟩
+  refine ⟨hc, hxs, hr, hreg, ?_, ?_⟩
   · intro hle
     obtain ⟨a, ha⟩ := hxs.exists_pow_le
     obtain ⟨m, hm⟩ := exists_pow_dvd_of_mem_span_range_compatible_roots
@@ -134,14 +145,20 @@ theorem _root_.TauCeti.isAlmostCohenMacaulay_iff (hxs : IsSystemOfParameters R x
     exact Ideal.mem_of_dvd _ (mul_dvd_mul_right hm y) (hcolon m k hk y hy)
 
 /-- Almost Cohen–Macaulayness is unchanged along a tower when the same list is
-a system of parameters on both bases. Only the images in the final algebra matter. -/
+a system of parameters on both bases. The induced residue field map preserves characteristic. -/
 theorem _root_.TauCeti.isAlmostCohenMacaulay_map_iff {S : Type w} [CommRing S]
-    [IsLocalRing S] [IsNoetherianRing S] [CharP (ResidueField S) p]
+    [IsLocalRing S] [IsNoetherianRing S]
     [Algebra R S] [Algebra S D] [IsScalarTower R S D]
     (hxs : IsSystemOfParameters R xs)
     (hmap : IsSystemOfParameters S (xs.map (algebraMap R S))) :
     IsAlmostCohenMacaulay (xs.map (algebraMap R S)) p r ↔ IsAlmostCohenMacaulay xs p r := by
-  rw [isAlmostCohenMacaulay_iff hmap, isAlmostCohenMacaulay_iff hxs]
+  have : IsLocalHom (algebraMap R S) := by
+    apply ((local_hom_tfae _).out 1 4).mpr
+    rw [← hxs.radical_ofList_eq, ← hmap.radical_ofList_eq, ← Ideal.map_ofList,
+      Ideal.comap_radical]
+    exact Ideal.radical_mono Ideal.le_comap_map
+  rw [isAlmostCohenMacaulay_iff hmap, isAlmostCohenMacaulay_iff hxs,
+    (ResidueField.map (algebraMap R S)).charP_iff_charP p]
   simp only [List.length_map, List.getElem_map, ← List.map_take, ← Ideal.map_ofList,
     Ideal.map_map, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
 
@@ -149,7 +166,7 @@ theorem _root_.TauCeti.isAlmostCohenMacaulay_map_iff {S : Type w} [CommRing S]
 extensions of Noetherian local rings, in particular along finite inclusions.
 The smaller ring need not be Cohen–Macaulay. -/
 theorem _root_.TauCeti.isAlmostCohenMacaulay_map_iff_of_isIntegral {S : Type w}
-    [CommRing S] [IsLocalRing S] [IsNoetherianRing S] [CharP (ResidueField S) p]
+    [CommRing S] [IsLocalRing S] [IsNoetherianRing S]
     [Algebra R S] [Algebra.IsIntegral R S] [FaithfulSMul R S]
     [Algebra S D] [IsScalarTower R S D] :
     IsAlmostCohenMacaulay (xs.map (algebraMap R S)) p r ↔ IsAlmostCohenMacaulay xs p r := by
@@ -170,9 +187,10 @@ theorem exists_algHom_isRegular (h : IsAlmostCohenMacaulay xs p r)
 /-- An almost Cohen–Macaulay algebra yields a big Cohen–Macaulay algebra in
 the universe of the base ring, regardless of the universe of the original algebra. -/
 theorem exists_isBigCohenMacaulay (h : IsAlmostCohenMacaulay xs p r) :
-    ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B), Module.IsBigCohenMacaulay R B := by
-  obtain ⟨B, _, _, -, hB⟩ := h.exists_algHom_isRegular (Algebra.ofId R D)
-  exact ⟨B, inferInstance, inferInstance, .of_isRegular h.isSystemOfParameters hB⟩
+    ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B), Module.IsBigCohenMacaulay R B :=
+  h.isSystemOfParameters.exists_isBigCohenMacaulay fun _ _ _ _ hf ↦
+    hf.map_ne_top_of_compatible_roots (Algebra.ofId R D) (Fact.out : p.Prime).two_le
+      h.root_pow h.mem_nonZeroDivisors h.root_mul_mem h.not_le
 
 end IsAlmostCohenMacaulay
 
