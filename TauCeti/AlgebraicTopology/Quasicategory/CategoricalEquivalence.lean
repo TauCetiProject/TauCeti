@@ -303,6 +303,25 @@ lemma of_comp_right {f : X ⟶ Y} {g : Y ⟶ Z} (hg : IsCategoricalEquivalence g
     Bicategory.rightUnitor f)
     (hfg.comp ((isCategoricalEquivalence_iff_exists_equivalence _).2 ⟨e.symm, rfl⟩))
 
+/-- Two out of six for categorical equivalences, in its middle-map form. -/
+lemma of_comp_of_comp {W : QCat.{u}} {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z}
+    (hfg : IsCategoricalEquivalence (f ≫ g)) (hgh : IsCategoricalEquivalence (g ≫ h)) :
+    IsCategoricalEquivalence g := by
+  obtain ⟨e₁, h₁⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).mp hfg
+  let a := e₁.inv
+  have ha : a ≫ (f ≫ g) ≅ 𝟙 Y := Bicategory.whiskerLeftIso _ (eqToIso h₁.symm) ≪≫ e₁.counit
+  obtain ⟨e₂, h₂⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).mp hgh
+  let b := e₂.inv
+  have hb : 𝟙 X ≅ (g ≫ h) ≫ b := e₂.unit ≪≫ Bicategory.whiskerRightIso (eqToIso h₂) _
+  have e : (a ≫ f) ≫ g ≅ 𝟙 Y := Bicategory.associator _ _ _ ≪≫ ha
+  have d : 𝟙 X ≅ g ≫ h ≫ b := hb ≪≫ Bicategory.associator _ _ _
+  have i : a ≫ f ≅ h ≫ b :=
+    (Bicategory.rightUnitor _).symm ≪≫ Bicategory.whiskerLeftIso _ d ≪≫
+      (Bicategory.associator _ _ _).symm ≪≫ Bicategory.whiskerRightIso e _ ≪≫
+        Bicategory.leftUnitor _
+  exact (isCategoricalEquivalence_iff_exists_equivalence _).mpr
+    ⟨.mkOfAdjointifyCounit (d ≪≫ Bicategory.whiskerLeftIso _ i.symm) e, rfl⟩
+
 /-- Precomposition `Fun(Y, E) ⟶ Fun(X, E)` with a categorical equivalence `g : X ⟶ Y` is a
 categorical equivalence, with quasi-inverse the precomposition with a quasi-inverse of `g`. -/
 lemma pre_app {g : X ⟶ Y} (hg : IsCategoricalEquivalence g) (E : SSet.{u}) [Quasicategory E] :
