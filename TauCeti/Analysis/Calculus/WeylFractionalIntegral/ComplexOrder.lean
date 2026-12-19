@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The Weyl integral of complex order
@@ -89,22 +90,18 @@ theorem weylIntegral_def (α : ℂ) (f : ℝ → E) (x : ℝ) :
 theorem weylIntegral_eq_integral_Ioi (α : ℂ) (f : ℝ → E) (x : ℝ) :
     weylIntegral α f x =
       (Gamma α)⁻¹ • ∫ y in Ioi x, ((y - x : ℝ) : ℂ) ^ (α - 1) • f y := by
-  have h := (measurePreserving_add_left volume x).setIntegral_preimage_emb
-    (measurableEmbedding_addLeft x) (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) (Ioi x)
-  rw [preimage_const_add_Ioi, sub_self] at h
-  rw [weylIntegral_def, ← h]
-  simp only [add_sub_cancel_left]
+  have h := integral_comp_add_right_Ioi (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) 0 x
+  simp only [add_sub_cancel_right, zero_add] at h
+  simp only [weylIntegral_def, add_comm x, h]
 
 /-- The integral defining `I^α_- f(x)` converges absolutely exactly when its form over `(x, ∞)`
 does. -/
 theorem integrableOn_weylIntegrand_iff {α : ℂ} {f : ℝ → E} {x : ℝ} :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (α - 1) • f (x + t)) (Ioi 0) ↔
       IntegrableOn (fun y : ℝ ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) (Ioi x) := by
-  have h := (measurePreserving_add_left volume x).integrableOn_comp_preimage
-    (measurableEmbedding_addLeft x) (f := fun y : ℝ ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y)
-    (s := Ioi x)
-  rw [preimage_const_add_Ioi, sub_self] at h
-  simpa only [Function.comp_def, add_sub_cancel_left] using h
+  simpa only [add_sub_cancel_right, zero_add, add_comm x] using
+    integrableOn_Ioi_comp_add_right_iff (f := fun y : ℝ ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y)
+      (a := 0) (c := x)
 
 /-- The Weyl integral commutes with translations. -/
 theorem weylIntegral_comp_add_left (α : ℂ) (f : ℝ → E) (x y : ℝ) :
