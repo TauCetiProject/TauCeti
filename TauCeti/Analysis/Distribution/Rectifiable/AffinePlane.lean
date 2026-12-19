@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineSubspace
 
 /-!
 # The current of an oriented affine plane

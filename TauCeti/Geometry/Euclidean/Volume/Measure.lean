@@ -12,6 +12,8 @@ import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
+import TauCeti.LinearAlgebra.AffineSpace.AffineSubspace
+import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineSubspace
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -477,25 +479,6 @@ end TauCeti
 end Normalization
 
 namespace AffineSubspace
-
-/-- Translating a submodule by `a` parametrizes the affine subspace through `a` with that
-direction. -/
-theorem range_add_coe_eq_mk' {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    (a : E) (U : Submodule 𝕜 E) :
-    range (fun v : U ↦ a + (v : E)) = (AffineSubspace.mk' a U : Set E) := by
-  ext x
-  constructor
-  · rintro ⟨v, rfl⟩
-    simp
-  · intro hx
-    exact ⟨⟨x - a, AffineSubspace.mem_mk'.mp hx⟩, by simp [add_comm a]⟩
-
-/-- An affine subspace with finite-dimensional direction is measurable. -/
-theorem measurableSet_of_finiteDimensional {𝕜 V P : Type*}
-    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [OpensMeasurableSpace P]
-    (s : AffineSubspace 𝕜 P) [FiniteDimensional 𝕜 s.direction] : MeasurableSet (s : Set P) :=
-  s.isClosed_of_finiteDimensional.measurableSet
 
 variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
   [NormedAddTorsor V P]

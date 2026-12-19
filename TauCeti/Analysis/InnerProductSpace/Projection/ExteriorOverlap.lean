@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.FrobeniusSine
 
 /-!
 # Orthogonal projection gaps and exterior products
 
-The exterior products of two orthonormal frames are unit vectors. Their overlap controls
-the operator-norm distance between the projections onto the corresponding subspaces.
+The exterior products of two orthonormal frames are unit vectors. Their overlap is bounded by
+the norm of the projection of each vector of one frame onto the span of the other frame. It
+controls both the directed projection gap and the operator-norm difference of the projections.
 -/
 
 public noncomputable section
@@ -25,7 +27,9 @@ namespace Orthonormal
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {k : ℕ}
 
-private theorem abs_inner_ιMulti_le_norm_projected {u v : Fin k → E} (hu : Orthonormal ℝ u)
+/-- The absolute overlap of the exterior products of two orthonormal frames is bounded by the
+norm of the projection of any vector of the second frame onto the span of the first frame. -/
+theorem abs_inner_ιMulti_le_norm_starProjection {u v : Fin k → E} (hu : Orthonormal ℝ u)
     (hv : Orthonormal ℝ v) (j : Fin k) :
     |⟪ιMulti ℝ k u, ιMulti ℝ k v⟫_ℝ| ≤ ‖(Submodule.span ℝ (range u)).starProjection (v j)‖ := by
   let U := Submodule.span ℝ (range u)
@@ -51,7 +55,9 @@ private theorem abs_inner_ιMulti_le_norm_projected {u v : Fin k → E} (hu : Or
       exact mul_le_of_le_one_left (norm_nonneg _)
         (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ hnorm i)
 
-private theorem sq_directedProjectionGap_le {u v : Fin k → E} (hu : Orthonormal ℝ u)
+/-- The squared directed gap from the second frame span to the first is bounded by the frame
+dimension times one minus the squared overlap of their exterior products. -/
+theorem sq_directedProjectionGap_span_range_le {u v : Fin k → E} (hu : Orthonormal ℝ u)
     (hv : Orthonormal ℝ v) :
     ((Submodule.span ℝ (range v)).directedProjectionGap (Submodule.span ℝ (range u))) ^ 2 ≤
       k * (1 - ⟪ιMulti ℝ k u, ιMulti ℝ k v⟫_ℝ ^ 2) := by
@@ -65,7 +71,8 @@ private theorem sq_directedProjectionGap_le {u v : Fin k → E} (hu : Orthonorma
       V.sq_sinThetaFrobenius_eq_sum_projection_of_orthonormal U hv rfl
     _ ≤ ∑ _j : Fin k, (1 - ⟪ιMulti ℝ k u, ιMulti ℝ k v⟫_ℝ ^ 2) := by
       refine Finset.sum_le_sum fun j _ ↦ ?_
-      have h := pow_le_pow_left₀ (abs_nonneg _) (abs_inner_ιMulti_le_norm_projected hu hv j) 2
+      have h := pow_le_pow_left₀ (abs_nonneg _)
+        (hu.abs_inner_ιMulti_le_norm_starProjection hv j) 2
       rw [sq_abs] at h
       have hh := U.norm_sq_eq_add_norm_sq_starProjection (v j)
       rw [hv.1, one_pow] at hh
@@ -73,7 +80,7 @@ private theorem sq_directedProjectionGap_le {u v : Fin k → E} (hu : Orthonorma
     _ = _ := by simp [mul_sub]
 
 /-- The squared operator norm of the difference of the frame projections is bounded by the
-degree times the squared overlap deficit of the unit simple vectors. -/
+frame dimension times one minus the squared overlap of their exterior products. -/
 theorem norm_starProjection_span_range_sub_sq_le {u v : Fin k → E}
     (hu : Orthonormal ℝ u) (hv : Orthonormal ℝ v) :
     ‖(Submodule.span ℝ (range v)).starProjection -
@@ -84,9 +91,9 @@ theorem norm_starProjection_span_range_sub_sq_le {u v : Fin k → E}
     ((Submodule.span ℝ (range v)).directedProjectionGap (Submodule.span ℝ (range u)))
     ((Submodule.span ℝ (range u)).directedProjectionGap (Submodule.span ℝ (range v)))
   · rw [h]
-    exact sq_directedProjectionGap_le hu hv
+    exact hu.sq_directedProjectionGap_span_range_le hv
   · rw [h, real_inner_comm]
-    exact sq_directedProjectionGap_le hv hu
+    exact hv.sq_directedProjectionGap_span_range_le hu
 
 
 end Orthonormal
