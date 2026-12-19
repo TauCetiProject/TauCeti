@@ -141,11 +141,19 @@ So the multiplier of an iterated twisted endomorphism can be computed in two sta
 theorem twistedNorm_mul (τ : Monoid.End M) (m n : ℕ) (δ : M) :
     twistedNorm τ (m * n) δ = twistedNorm (τ ^ m : Monoid.End M) n (twistedNorm τ m δ) := by
   induction n with
-  | zero => exact (twistedNorm_zero τ δ).trans (twistedNorm_zero _ _).symm
+  | zero => exact (twistedNorm_zero _ _).trans (twistedNorm_zero _ _).symm
   | succ n ih =>
-    rw [Nat.mul_succ, Nat.add_comm]
-    refine (twistedNorm_add τ m (m * n) δ).trans (.trans ?_ (twistedNorm_succ _ n _).symm)
-    exact congrArg _ <| (congrArg _ ih).trans (congrFun (Monoid.End.coe_pow M τ m) _).symm
+    -- `Monoid.End M` is `M →* M` by definition, with the same coercion to functions. The first step
+    -- uses this, because `twistedNorm_add` has the iterates of `τ` as a map of type `M →* M`.
+    calc twistedNorm τ (m * (n + 1)) δ
+        = twistedNorm τ m δ * (⇑τ)^[m] (twistedNorm τ (m * n) δ) := by
+          rw [Nat.mul_succ, Nat.add_comm]
+          exact twistedNorm_add τ m (m * n) δ
+      _ = twistedNorm τ m δ *
+            (τ ^ m : Monoid.End M) (twistedNorm (τ ^ m : Monoid.End M) n (twistedNorm τ m δ)) := by
+          rw [ih, Monoid.End.coe_pow]
+      _ = twistedNorm (τ ^ m : Monoid.End M) (n + 1) (twistedNorm τ m δ) :=
+          (twistedNorm_succ _ n _).symm
 
 /-- The iterates of `τ` commute with the twisted norms of `τ`. -/
 theorem iterate_twistedNorm (τ : M →* M) (m n : ℕ) (δ : M) :
