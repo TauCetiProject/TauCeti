@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Matrix.HoffmanWielandt
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Attainment
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # The truncated singular value expansion and the Eckart–Young theorems

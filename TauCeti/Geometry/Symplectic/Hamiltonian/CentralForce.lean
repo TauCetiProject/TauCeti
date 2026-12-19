@@ -232,6 +232,16 @@ theorem fderiv_angularMomentum_apply (u w : V) (x v : V × V) :
   simp [real_inner_comm]
   ring
 
+/-- The angular momentum is smooth, since it is bilinear in the position and the momentum. -/
+theorem contDiff_angularMomentum (u w : V) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (angularMomentum u w) := by
+  have h : angularMomentum u w =
+      fun y : V × V ↦ ⟪y.1, u⟫_ℝ * ⟪y.2, w⟫_ℝ - ⟪y.1, w⟫_ℝ * ⟪y.2, u⟫_ℝ :=
+    funext fun y ↦ angularMomentum_apply u w y.1 y.2
+  rw [h]
+  exact ((contDiff_fst.inner ℝ contDiff_const).mul (contDiff_snd.inner ℝ contDiff_const)).sub
+    ((contDiff_fst.inner ℝ contDiff_const).mul (contDiff_snd.inner ℝ contDiff_const))
+
 /-- Away from the collision set, the partial gradients of a central-force Hamiltonian are
 `∇_q H = (U'(‖q‖) / ‖q‖) q` and `∇_p H = p / m`. -/
 theorem hasFDerivAt_centralForceHamiltonian {m : ℝ} {U : ℝ → ℝ} {U' : ℝ} {x : V × V}

@@ -237,18 +237,19 @@ theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ
 
 /-- **The scaled end error on the neck.** Let `H_e` be a `C²` Hamiltonian and `J_e` a continuous
 family of endomorphisms, the cylindrical data of the end `q` in its positive end chart `φ'_q`, and
-let `x` be an orbit of `X_{H_e}` of period one. Let `u` be `C¹` on `S`, with `u ∘ φ'_q` solving the
-Floer equation of the datum `H_e(t) dt` beyond the height `T` and converging to `x` in `C¹` at the
-exponential rate `κ > 0`, and let `v` be `C¹`, of period one in `t`, solving that equation for
-`s ≤ 0` and converging to `x` at the same rate as `s → -∞`. Then there is a constant `c` such that
-for every large `R` the scaled end error `Φ_R` of the end datum along `w_R ∘ φ'_q`, for the
-pre-glued pair of pants `w_R = preglueEnd q x u v R`, is continuous on the neck
+let `x` be an orbit of `X_{H_e}` of period one. Let `u ∘ φ'_q` be `C¹` on the part `s > 0` of the
+end, solve the Floer equation of the datum `H_e(t) dt` beyond the height `T` and converge to `x` in
+`C¹` at the exponential rate `κ > 0`, and let `v` be `C¹`, of period one in `t`, solving that
+equation for `s ≤ 0` and converging to `x` at the same rate as `s → -∞`. Then there is a constant
+`c` such that for every large `R` the scaled end error `Φ_R` of the end datum along `w_R ∘ φ'_q`,
+for the pre-glued pair of pants `w_R = preglueEnd q x u v R`, is continuous on the neck
 `[R - 1, R + 1] × [0, 1]` and bounded there by `c e^{-κ R}`. -/
 theorem exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le
     (ω : SymplecticForm V) (q : Puncture) {Je : ℝ → V → V →L[ℝ] V} {He : ℝ → V → ℝ}
     (hHe : ContDiff ℝ 2 (uncurry He)) (hJe : Continuous (uncurry Je)) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (He t) (x t)) t) (hxp : Periodic x 1)
-    {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) {T : ℝ}
+    {u v : ℝ × ℝ → V} (hu : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ContDiffAt ℝ 1 (u ∘ positiveEndChart q) ζ)
+    {T : ℝ}
     (huF : ∀ ζ ∈ Ioi T ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je p.2) (fun _ _ ↦ 0)
       (fun p ↦ He p.2) (u ∘ positiveEndChart q) ζ = 0)
     (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
@@ -275,17 +276,22 @@ theorem exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le
   -- On the neck `s - 2R ≤ 0`, so the end error is at most `C' e^{-κ R}` there.
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_eqOn q
     (T := T) hHe hJe hx hxp hκ
-    ((eventually_gt_atTop 0).mono fun s hs t _ ↦
-      ((contDiffAt_positiveEndChart_of_contDiffOn hu hs).comp (s, t)
-        (contDiff_positiveEndChart q 1).contDiffAt).differentiableAt one_ne_zero)
+    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ (hu (s, t) hs).differentiableAt one_ne_zero)
     hux hdux huF (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp hvF
   obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
   refine ⟨(1 + max M 0) * C', ?_⟩
   filter_upwards [hC', hM, eventually_ge_atTop (max T 0 + 2)] with R hR hMR hRT
   have hR1 : 1 ≤ R := by linarith [le_max_right T 0]
+  -- Read in the end chart, the pre-glued map is `C¹` on the part `s > 0`.
+  have hWC : ContDiffOn ℝ 1 (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} :=
+    fun ζ hζ ↦ by
+    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1]
+    refine ((contDiffAt_preglue hx₁.contDiffAt ?_ hv.contDiffAt).comp ζ
+      (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
+    rw [sub_add_cancel]
+    exact hu ζ hζ
   refine ⟨(continuousOn_scaledEndError ω q hJe (hHe.of_le (by norm_num))
-      (isOpen_lt continuous_const continuous_fst)
-      (contDiffOn_preglueEnd_comp_positiveEndChart hx₁ hxp hu hv hvp hR1)).mono fun ζ hζ ↦
+      (isOpen_lt continuous_const continuous_fst) hWC).mono fun ζ hζ ↦
         (by linarith [hζ.1.1, le_max_right T 0] : (0 : ℝ) < ζ.1),
     fun ζ hζ ↦ (norm_scaledEndError_le ω q Je _ _ ((hMR ζ hζ).trans (le_max_left M 0))).trans ?_⟩
   rw [mul_assoc]
@@ -371,7 +377,7 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
 for every large `R` the scaled end error `Φ_R` of the pre-glued pair of pants `w_R` is continuous
 on the neck `N = [R - 1, R + 1] × [0, 1]` and bounded there by `c e^{-κ R}`, and `F(w_R)` is
 almost everywhere `λ⁻¹ 1_N Φ_R` read in the band coordinates of the end `q`. -/
-private theorem exists_eventually_floerOperator_preglueEnd_ae_eq_inv_smul_indicator
+theorem exists_eventually_floerOperator_preglueEnd_ae_eq_inv_smul_indicator
     (ω : SymplecticForm V)
     (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
     (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
@@ -419,7 +425,8 @@ private theorem exists_eventually_floerOperator_preglueEnd_ae_eq_inv_smul_indica
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'.of_le (by norm_num)) hx
   -- Beyond the height `max R₁ 2` the end of `u` solves the Floer equation of the end data.
   obtain ⟨c, hc⟩ := ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le q hH'
-    hJe hx hxp hu (T := max R₁ 2) (fun _ hζ ↦
+    hJe hx hxp (fun ζ hζ ↦ (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
+      (contDiff_positiveEndChart q 1).contDiffAt) (T := max R₁ 2) (fun _ hζ ↦
       floerOperator_comp_positiveEndChart_eq_zero_of_le ω hH hHs hJeq hK hu huF hζ.1.out.le)
     hv hvp (fun z _ ↦ hvF z) hκ hux hdux hvx hdvx
   refine ⟨c, ?_⟩

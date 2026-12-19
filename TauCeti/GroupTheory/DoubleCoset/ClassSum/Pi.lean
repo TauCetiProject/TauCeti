@@ -23,10 +23,12 @@ If moreover the levels `K i` are free, that is every stabilizer `Γ i ∩ g K i 
 class carries a weight: the sum of the class integrals is the plain sum over the tuples of classes
 of `Γ i \ G i / K i` (`TauCeti.sum_classIntegral_pi_eq_finsum`). So it is a sum of
 `∏ i, #(Γ i \ G i / K i)` values of `∑ a, f a` (`TauCeti.sum_classIntegral_pi_mem_nsmul`).
+The product case reduces, through `DoubleCoset.quotientPiEquiv`, to the case of one group
+(`TauCeti.sum_classIntegral_eq_finsum` in `TauCeti.GroupTheory.DoubleCoset.ClassSum`).
 
-This is the form needed to evaluate a jointly invariant combination of chains of theta lifts at
-free levels as a sum over tuples of classes, without denominators, once the iterated lifts of each
-chain are written as one class integral over the tuple of stages (not done here).
+This file is the product-level form of that evaluation. Jointly invariant combinations of chains
+of kernel lifts are evaluated stage by stage, through the one-group form, in
+`Representation.CoindKernel.IsJointlyInvariant.sum_compUpTo_eq_finsum`.
 
 ## Main results
 
@@ -79,9 +81,6 @@ theorem sum_classIntegral_pi_eq_finsum (hfree : ∀ i g, mackeySubgroup g (K i) 
         ∑ a ∈ s, f a fun i ↦ c i (q i) := by
   let e := DoubleCoset.quotientPiEquiv Γ K
   have := Finite.of_equiv _ e.symm
-  have hr_sum : ∀ k ∈ Subgroup.pi Set.univ K, ∀ g,
-      (∑ a ∈ s, f a) (g * k) = (∑ a ∈ s, f a) g := fun k hk g ↦ by
-    simpa only [Finset.sum_apply] using hr k hk g
   -- The product class of the representatives of the tuple `e q` is `q`.
   have hc' (q : DoubleCoset.Quotient (Subgroup.pi Set.univ Γ : Set (∀ i, G i))
       (Subgroup.pi Set.univ K)) :
@@ -91,12 +90,8 @@ theorem sum_classIntegral_pi_eq_finsum (hfree : ∀ i g, mackeySubgroup g (K i) 
   have hbot (g : ∀ i, G i) :
       mackeySubgroup g (Subgroup.pi Set.univ K) (Subgroup.pi Set.univ Γ) = ⊥ := by
     simp only [mackeySubgroup_pi, hfree, Subgroup.pi_bot]
-  rw [← classIntegral_finsetSum s hl hf,
-    classIntegral_eq_doubleCosetClassSum fun k hk ↦ mem_rightTranslationStabilizer.2 (hr_sum k hk),
-    doubleCosetClassSum_eq_finsum (finsetSum_apply_mul_left hl) hr_sum _ hc',
-    ← finsum_comp_equiv e.symm]
-  simp only [hbot, Subgroup.mem_bot, Nat.card_unique, Nat.cast_one, inv_one, one_smul,
-    Equiv.apply_symm_apply, Finset.sum_apply]
+  rw [sum_classIntegral_eq_finsum hbot s hl hf hr _ hc', ← finsum_comp_equiv e.symm]
+  simp only [Equiv.apply_symm_apply]
 
 /-- **A jointly invariant sum of class integrals at free levels is a sum of class-many values.**
 Under the hypotheses of `TauCeti.sum_classIntegral_pi_eq_finsum`, if `A` contains the value of

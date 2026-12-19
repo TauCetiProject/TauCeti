@@ -243,6 +243,12 @@ theorem le_comap (f : Hom F F' u) : I ≤ I'.comap (f : S →+* S') :=
 theorem map_frobenius (f : Hom F F' u) (s : S) : f (F.frobenius s) = F'.frobenius (f s) :=
   f.map_frobenius' s
 
+/-- A `u`-homomorphism `f` satisfies `σ' ∘ f = f ∘ σ` as ring homomorphisms. -/
+theorem frobenius_comp (f : Hom F F' u) :
+    (F'.frobenius : S' →+* S').comp (f : S →+* S') =
+      (f : S →+* S').comp (F.frobenius : S →+* S) :=
+  RingHom.ext fun s ↦ (f.map_frobenius s).symm
+
 theorem map_divFrobenius (f : Hom F F' u) (a : I) :
     F'.divFrobenius ⟨f a, f.map_mem a.property⟩ = u * f (F.divFrobenius a) :=
   f.map_divFrobenius' a

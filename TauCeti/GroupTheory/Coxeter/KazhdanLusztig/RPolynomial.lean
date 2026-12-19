@@ -91,7 +91,7 @@ private theorem rCoeff_one [DecidableEq W] (u : W) : rCoeff cs u 1 = if u = 1 th
   rw [h, Module.Basis.repr_self, Finsupp.single_apply]
   obtain rfl | hu := eq_or_ne u 1
   · simp
-  · simp [hu, hu.symm]
+  · simp [hu]
 
 private theorem rCoeff_descent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
     (hu : cs.IsRightDescent u i) :

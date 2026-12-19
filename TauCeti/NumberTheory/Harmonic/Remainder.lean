@@ -41,6 +41,8 @@ the remainder is `-log X - γ` and is bounded by elementary inequalities for the
 
 * `TauCeti.tendsto_harmonicRemainder_natCast`: `R₁(n) → 0` along the natural numbers.
 * `TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`: `R₁(n) ≤ 1 / (2n)`.
+* `TauCeti.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`: the weaker but simpler
+  `Hₙ < log n + γ + 1 / n`.
 * `TauCeti.one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant`:
   `1 / (2n + 2/5) ≤ R₁(n)` for `n ≥ 1`.
 * `TauCeti.harmonic_sub_eulerMascheroniConstant_le_log_div_two`:
@@ -153,6 +155,19 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
       ring
     rw [he]
     linarith
+
+/-- A simpler weakening of `harmonic n - log n - γ ≤ 1 / (2n)`:
+`harmonic n < log n + γ + 1 / n`. At `n = 0` it reads `0 < γ`. -/
+theorem harmonic_lt_log_add_eulerMascheroniConstant_add_inv (n : ℕ) :
+    (harmonic n : ℝ) < log n + eulerMascheroniConstant + (n : ℝ)⁻¹ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using one_half_lt_eulerMascheroniConstant.trans' (by norm_num)
+  have hn₀ : (0 : ℝ) < n := by positivity
+  have h := harmonic_sub_log_sub_eulerMascheroniConstant_le n
+  have h2 : 1 / (2 * (n : ℝ)) < (n : ℝ)⁻¹ := by
+    rw [one_div, inv_lt_inv₀ (by positivity) hn₀]
+    linarith
+  linarith
 
 /-- A logarithmic upper bound for the harmonic numbers:
 `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`. This form controls the maximum of the smooth remainder

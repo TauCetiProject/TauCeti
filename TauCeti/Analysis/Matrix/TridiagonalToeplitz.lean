@@ -35,8 +35,12 @@ Euclidean norm `(n + 1) / 2`.
 * `TauCeti.tridiagonalToeplitz_mulVec_of_zero_boundary`: the matrix acts on the interior values
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
+* `TauCeti.sum_tridiagonalToeplitz_apply`: the row sums.
 * `TauCeti.tridiagonalToeplitz_mulVec_sineVector`: the sine vectors are nonzero eigenvectors of
-  every `tridiagonalToeplitz n a b`, with eigenvalue `a + 2 b cos (π (j + 1) / (n + 1))`.
+  every `tridiagonalToeplitz n a b`, with eigenvalue `a + 2 b cos (π (j + 1) / (n + 1))`; for the
+  discrete Dirichlet Laplacian `tridiag(-1, 2, -1)` the eigenvalue is
+  `4 sin² (π (j + 1) / (2 (n + 1)))`
+  (`TauCeti.tridiagonalToeplitz_two_neg_one_mulVec_sineVector`).
 * `TauCeti.sineVector_dotProduct`: the sine vectors are pairwise orthogonal with squared norm
   `(n + 1) / 2`.
 
@@ -165,6 +169,16 @@ theorem tridiagonalToeplitz_mulVec_of_zero_boundary {n : ℕ} (a b : R) {w : ℕ
   · rw [jacobiMatrix_mulVec_apply_succ (w := fun k ↦ w (k + 1)) _ _ _ hₙ hm]
     ring
 
+/-- The row sums of a tridiagonal Toeplitz matrix: the diagonal entry `a`, and one entry `b` for
+each of the neighbours `i - 1` and `i + 1` that lies in the index range. -/
+theorem sum_tridiagonalToeplitz_apply (n : ℕ) (a b : R) (i : Fin n) :
+    ∑ j, tridiagonalToeplitz n a b i j =
+      a + (if 0 < i.val then b else 0) + if i.val + 1 < n then b else 0 := by
+  -- Apply the stencil to the indicator of `1, …, n`.
+  have h := tridiagonalToeplitz_mulVec_of_zero_boundary a b
+    (w := fun k ↦ if 0 < k ∧ k ≤ n then 1 else 0) (by simp) (by simp) i
+  simpa [mulVec, dotProduct, Nat.succ_le_iff, i.isLt.le] using h
+
 end Ring
 
 /-- The discrete sine vector of frequency `j + 1` on `n` interior points:
@@ -212,6 +226,18 @@ theorem tridiagonalToeplitz_mulVec_sineVector (n : ℕ) (a b : ℝ) (j : Fin n) 
     SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec, smul_smul, ← add_smul]
   congr 1
   push_cast
+  ring
+
+/-- The sine vector `sineVector n j` is an eigenvector of the discrete Dirichlet Laplacian
+`tridiag(-1, 2, -1)` of order `n`, with the eigenvalue `2 - 2 cos (π (j + 1) / (n + 1))` in the
+half-angle form `4 sin² (π (j + 1) / (2 (n + 1)))`. -/
+theorem tridiagonalToeplitz_two_neg_one_mulVec_sineVector (n : ℕ) (j : Fin n) :
+    tridiagonalToeplitz n 2 (-1) *ᵥ sineVector n j =
+      (4 * sin (π * ((j : ℝ) + 1) / (2 * (n + 1))) ^ 2) • sineVector n j := by
+  have h : π * ((j : ℝ) + 1) / (n + 1) = 2 * (π * ((j : ℝ) + 1) / (2 * (n + 1))) := by
+    field_simp
+  rw [(tridiagonalToeplitz_mulVec_sineVector n 2 (-1) j).2, h, cos_two_mul', cos_sq']
+  congr 1
   ring
 
 /-- Sine vectors of different frequencies are orthogonal. -/
