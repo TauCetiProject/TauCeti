@@ -92,6 +92,8 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
 exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
   `): the pre-gluing error at an input end of a sphere with moving input ends, and in particular of
   the associativity family, is `O(e^{-κ R})` in `Lᵖ`.
+* `TauCeti.SymplecticForm.eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity`:
+  the inputs of the Newton iteration along the maps pre-glued at an input end, uniformly in `R`.
 * `TauCeti.SymplecticForm.`
   `exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_of_associativity` and
   `TauCeti.SymplecticForm.`
@@ -351,6 +353,103 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
 
 /-! ### Gluing -/
 
+/-- The uniform inputs of the Newton iteration along the maps
+`w_R = preglueAffineEnd c_i a_i 0 x u v R` pre-glued at the input end `i` of the associativity
+family: for every large `R` the map `w_R` is continuous on the plane `U` minus the centers, its
+`t`-derivative in the cylindrical metric is bounded by a constant `B'` independent of `R`, and its
+defect for the member `τ` is `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)`. -/
+theorem eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity
+    (ω : SymplecticForm V) (hL : 2 < L) (τ : ℝ) (i : Fin 3) (hH : Periodic (H i) 1)
+    (hHs : ContDiff ℝ 2 (uncurry (H i)))
+    (hJi : Continuous (uncurry fun t y ↦ (Ji t y).toLinearMap.toContinuousLinearMap))
+    (hJiq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 →
+      J (movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i) ζ) = Ji ζ.2)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H i t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j})
+    (huF : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦
+          associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u z = 0)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H i p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i) (s, t)) - x t‖ ≤
+          C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) (some i)) (s, t) -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H i t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H i t) (x t))‖ ≤
+        C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
+      ‖(√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
+        fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
+    (p : ℝ≥0∞) :
+    (∀ᶠ R in atTop, ContinuousOn
+        (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
+          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R)
+        {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}) ∧
+      (∃ B', ∀ᶠ R in atTop, ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
+        ‖(√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
+          fderiv ℝ (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
+              (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z (0, 1)‖ ≤ B') ∧
+      ∃ CF, ∀ᶠ R in atTop,
+        MemLp (fun z ↦ (√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+              z))⁻¹ •
+            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦
+                associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ associativityPerturbation H Hout G G' L τ
+                (Complex.equivRealProdCLM.symm z) y Complex.I)
+              (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
+                  (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z) p
+            (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+                associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
+              (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))) ∧
+          (eLpNorm (fun z ↦ (√(movingEndsWeight
+                (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
+            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦
+                associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ associativityPerturbation H Hout G G' L τ
+                (Complex.equivRealProdCLM.symm z) y Complex.I)
+              (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
+                  (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z) p
+            (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
+                associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
+              (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))).toReal ≤
+            CF * exp (-(κ * R)) := by
+  obtain ⟨ha, hsep, -⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
+      (by linarith) τ
+  obtain ⟨CF, hCF⟩ := (
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
+      ω hL τ i hH hHs hJi hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p)
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  refine ⟨?_,
+    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds ha
+      hsep i hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le
+      huB hvB hux hdux hvx, CF, hCF⟩
+  filter_upwards [eventually_ge_atTop 1] with R hR1
+  exact (contDiffOn_preglueAffineEnd (n := 0) (ha i) (contDiff_zero.2 hxc) hxp
+    (hv.of_le (by norm_num)) hvp hR1 (isWeight_movingEndsWeight _).isOpen
+    (ne_add_mul_endCenter_zero_of_mem i) (hu.of_le (by norm_num))).continuousOn
+
 /-- **Gluing a Floer cylinder into an input end of the associativity family, given uniformly
 bounded right inverses.** For `L > 2`, let `u` be a `C¹` solution of the Floer equation of the
 associativity family `K_τ` on the plane `U` minus the centers `c_j` of the configuration at `τ`,
@@ -490,28 +589,15 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
             (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
                 (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R z +
               continuousValue p (hasBoundedGeometry_movingEndsWeight _) ξ z) = 0 := by
-  obtain ⟨ha, hsep, -⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
-  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`, and its
-  -- defect is `O(e^{-κ R})`.
-  obtain ⟨B', hB'⟩ :=
-    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds ha
-      hsep i hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le
-      huB hvB hux hdux hvx
-  obtain ⟨CF, hCF⟩ := (
-exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
-      ω hL τ i hH hHs hJi hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p)
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add (G' := fun _ ↦ G'')
+  -- The map `w_R` is continuous, its `t`-derivative in the cylindrical metric is bounded
+  -- uniformly in `R`, and its defect is `O(e^{-κ R})`.
+  obtain ⟨hw, ⟨B', hB'⟩, ⟨CF, hCF⟩⟩ :=
+    eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity ω hL τ i hH hHs hJi
+      hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB p
+  exact ω.exists_eventually_exists_norm_le_ae_floerConformal_add (G' := fun _ ↦ G'')
     (hasBoundedGeometry_movingEndsWeight _) (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _)
-    hκ ?_ hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
+    hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
     (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
-  filter_upwards [eventually_ge_atTop 1] with R hR1
-  exact (contDiffOn_preglueAffineEnd (n := 0) (ha i) (contDiff_zero.2 hxc) hxp
-    (hv.of_le (by norm_num)) hvp hR1 (isWeight_movingEndsWeight _).isOpen
-    (ne_add_mul_endCenter_zero_of_mem i)
-    (hu.of_le (by norm_num))).continuousOn
 
 /-- **Gluing a Floer cylinder into an input end of the associativity family gives classical
 solutions.** Under the hypotheses of
@@ -627,7 +713,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
   have h2 : (2 : ℕ∞) ≤ ℓ + 1 := by
     calc (2 : ℕ∞) = 1 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr
-  obtain ⟨ha, hsep, -⟩ :=
+  obtain ⟨ha, -, -⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- The associativity datum is of class `C^(ℓ+1)` off the centers.
@@ -638,14 +724,10 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
         associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ×ˢ univ) := fun q hq ↦
     (contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq.1 q.2
       w).contDiffWithinAt
-  obtain ⟨B', hB'⟩ :=
-    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds ha
-      hsep i hx hxp ((hu.of_le hℓ').differentiableOn one_ne_zero)
-      ((hv.of_le hℓ').differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux hvx
-  obtain ⟨CF, hCF⟩ := (
-exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
-      ω (by linarith) τ i (hH i) ((hHs i).of_le (WithTop.coe_le_coe.2 h2)) hJi hJiq hx hxp
-      (hu.of_le hℓ') huF (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx p)
+  obtain ⟨-, ⟨B', hB'⟩, ⟨CF, hCF⟩⟩ :=
+    eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity ω (by linarith) τ i
+      (hH i) ((hHs i).of_le (WithTop.coe_le_coe.2 h2)) hJi hJiq hx hxp (hu.of_le hℓ') huF
+      (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx huB hvB p
   -- The orbit `x` is as regular as the end Hamiltonian, so `w_R` is `C^ℓ` off the centers.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (hHs i) hx).of_le le_self_add
