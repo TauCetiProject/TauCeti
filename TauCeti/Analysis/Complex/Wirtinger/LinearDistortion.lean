@@ -380,9 +380,8 @@ theorem det_mul_mul_wirtingerPartsCLM_one_pos {a μ : ℂ} (ha : a ≠ 0) (hμ :
     0 < (LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det := by
   rw [Module.End.mul_eq_comp]
   apply LinearMap.det_comp_pos
-  · rw [← LinearMap.restrictScalars_mul (S := ℂ)]
-    exact LinearMap.det_restrictScalars_pos_iff_injective.mpr
-      (fun _ _ h ↦ mul_left_cancel₀ ha h)
+  · rw [LinearMap.det_mul_complex_eq_normSq]
+    exact Complex.normSq_pos.2 ha
   · exact det_wirtingerPartsCLM_one_pos hμ
 
 /-! ### Checks -/

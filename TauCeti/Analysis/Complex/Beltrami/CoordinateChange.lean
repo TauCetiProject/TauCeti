@@ -51,9 +51,8 @@ theorem HasFDerivAt.det_fderiv_comp_hasDerivAt_pos
     0 < (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.det := by
   rw [hf.toLinearMap_fderiv_comp_hasDerivAt hψ hφ]
   have hmul (c : ℂ) (hc : c ≠ 0) : 0 < (LinearMap.mul ℝ ℂ c).det := by
-    rw [← LinearMap.restrictScalars_mul (S := ℂ)]
-    exact LinearMap.det_restrictScalars_pos_iff_injective.mpr
-      (fun _ _ h ↦ mul_left_cancel₀ hc h)
+    rw [LinearMap.det_mul_complex_eq_normSq]
+    exact Complex.normSq_pos.2 hc
   exact (LinearMap.mul ℝ ℂ b).det_comp_pos _ (hmul b hb)
     (F.toLinearMap.det_comp_pos _ hF (hmul a ha))
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
-import TauCeti.Analysis.Complex.SquaredNorm
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Complex.BilinearForm
