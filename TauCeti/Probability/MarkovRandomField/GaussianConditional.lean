@@ -85,8 +85,11 @@ theorem gaussianDensity_inv_eq_improperDensity (μ : S → ℝ) {Q : Matrix S S 
   have hpow : Q⁻¹.det ^ (-(1 : ℝ) / 2) = Real.sqrt (pseudoDet Q) := by
     rw [det_nonsing_inv, Ring.inverse_eq_inv', pseudoDet_eq_det hQ]
     rcases hQ.lt_or_gt with hneg | hpos
-    · rw [Real.sqrt_eq_zero_of_nonpos hneg.le, Real.rpow_def_of_neg (inv_lt_zero.2 hneg),
-        neg_div, neg_mul, Real.cos_neg, div_mul_eq_mul_div, one_mul, Real.cos_pi_div_two,
+    · -- for `t < 0`, `t ^ y = exp (log t * y) cos (y π)`, and `cos (-π / 2) = 0`
+      have hcos : Real.cos (-(1 : ℝ) / 2 * Real.pi) = 0 := by
+        rw [show -(1 : ℝ) / 2 * Real.pi = -(Real.pi / 2) by ring, Real.cos_neg,
+          Real.cos_pi_div_two]
+      rw [Real.sqrt_eq_zero_of_nonpos hneg.le, Real.rpow_def_of_neg (inv_lt_zero.2 hneg), hcos,
         mul_zero]
     · rw [Real.inv_rpow hpos.le, neg_div, Real.rpow_neg hpos.le, inv_inv, Real.sqrt_eq_rpow,
         one_div]
@@ -133,14 +136,15 @@ theorem hasGaussianFullConditionals_gaussianDensity (μ : S → ℝ) {C : Matrix
           ((1 - C)⁻¹ * diagonal fun i ↦ (κ i : ℝ))).map WithLp.ofLp := by
   set Q := (diagonal fun i ↦ (κ i : ℝ))⁻¹ * (1 - C) with hQdef
   -- A zero variance would make `diag(κ)` singular, its inverse zero, and `Q` zero.
-  have hMunit : IsUnit (diagonal fun i ↦ (κ i : ℝ)).det := by
-    by_contra hsing
-    obtain ⟨i, -, -⟩ := Finset.prod_eq_zero_iff.1 <| det_diagonal (d := fun i ↦ (κ i : ℝ)) ▸
-      not_ne_iff.1 (mt isUnit_iff_ne_zero.2 hsing)
+  have hκ (i : S) : (κ i : ℝ) ≠ 0 := by
+    intro h0
+    have hsing : ¬IsUnit (diagonal fun i ↦ (κ i : ℝ)).det := by
+      rw [det_diagonal, isUnit_iff_ne_zero, not_not]
+      exact Finset.prod_eq_zero (mem_univ i) h0
     simpa [hQdef, nonsing_inv_apply_not_isUnit _ hsing] using hQ.diag_pos (i := i)
-  have hκ (i : S) : (κ i : ℝ) ≠ 0 :=
-    Finset.prod_ne_zero_iff.1 (det_diagonal (d := fun i ↦ (κ i : ℝ)) ▸ hMunit.ne_zero) i
-      (mem_univ i)
+  have hMunit : IsUnit (diagonal fun i ↦ (κ i : ℝ)).det := by
+    rw [det_diagonal, isUnit_iff_ne_zero]
+    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ hκ i
   have hV : (1 - C)⁻¹ * diagonal (fun i ↦ (κ i : ℝ)) = Q⁻¹ := by
     rw [hQdef, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hMunit]
   have hentry (i j : S) : Q i j = (κ i : ℝ)⁻¹ * (1 - C) i j := by
