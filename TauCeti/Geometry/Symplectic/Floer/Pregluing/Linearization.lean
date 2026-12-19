@@ -631,17 +631,30 @@ private theorem floerJetCoeff_comp_add_eq (ω : SymplecticForm V) (J : ℝ → V
   simpa using ω.floerJetCoeff_comp_add_right (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w
     (R, 0) (s, t)
 
+/-- **The coefficient field of a translate in `s`.** For structures `J_t` and the datum
+`K = H_{(s - a, t)} dt`, the coefficient field on jets along the translate `w(· - a, ·)` at `ζ` is
+that of the datum `H_{(s, t)} dt` along `w` at `(ζ.1 - a, ζ.2)`. -/
+theorem floerJetCoeff_translate_comp_sub (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
+    (H : ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V) (a : ℝ) (ζ : ℝ × ℝ) :
+    ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H (p.1 - a, p.2))
+        (fun p ↦ w (p - (a, 0))) ζ =
+      ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) H w (ζ.1 - a, ζ.2) := by
+  have hsh (p : ℝ × ℝ) : p - (a, 0) = p + (-a, 0) := by
+    rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
+  have hH (p : ℝ × ℝ) : (p.1 - a, p.2) = p + (-a, 0) := by
+    ext <;> simp [sub_eq_add_neg]
+  simp only [hsh, hH]
+  simpa only [Prod.snd_add, add_zero] using
+    ω.floerJetCoeff_comp_add_right (fun p ↦ J p.2) (fun _ _ ↦ 0) H w (-a, 0) ζ
+
 /-- For the datum `K = H_t dt`, the coefficient field along the translate `w(· - R, ·)` at `(s, t)`
 is that along `w` at `(s - R, t)`. -/
 theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
     (H : ℝ → V → ℝ) (w : ℝ × ℝ → V) (R s t : ℝ) :
     ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun p ↦ w (p - (R, 0)))
         (s, t) =
-      ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w (s - R, t) := by
-  have hw : (fun p ↦ w (p - (R, 0))) = fun p ↦ w (p + (-R, 0)) :=
-    funext fun p ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
-  simpa [hw, ← sub_eq_add_neg] using ω.floerJetCoeff_comp_add_right (fun p ↦ J p.2)
-    (fun _ _ ↦ 0) (fun p ↦ H p.2) w (-R, 0) (s, t)
+      ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w (s - R, t) :=
+  ω.floerJetCoeff_translate_comp_sub J (fun p ↦ H p.2) w R (s, t)
 
 /-- **The coefficients on an end converge to those along the orbit.** If `u` converges in `C¹` to
 the stationary cylinder `(s, t) ↦ x t` over the orbit `x` along a filter `l` of `s`, uniformly in

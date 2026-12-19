@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
 /-!
 # Residue classes in a finite adelic box
@@ -55,6 +57,11 @@ Schwartz–Bruhat above `S`.
 * `TauCeti.integralBoxResidueLift_zero`, `TauCeti.integralBoxResidueLift_add`,
   `TauCeti.integralBoxResidueLift_neg`, `TauCeti.integralBoxResidueLift_sub` and
   `TauCeti.integralBoxResidueLift_smul`: the lift is additive and `ℂ`-linear.
+* `TauCeti.integralBoxResidueLift_comp_equiv`: reindexing a vector along `e : ι' ≃ ι` reindexes
+  its residue, so the lift of `r ↦ Ψ(r ∘ e⁻¹)` at `y ∘ e` is the lift of `Ψ` at `y`.
+* `TauCeti.exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero`: if `Ψ` is supported on
+  left invertible matrices and `w ∈ S` divides `N`, the components at `w` of a matrix where the
+  lift does not vanish have a left inverse over `K_w`.
 * `TauCeti.integralBoxResidueLift_integralBoxResidue_add`: translating `Ψ` by the residue of a
   vector `z` of `B_S` translates the lift by `z`.
 * `TauCeti.integralBoxResidue_coe_eq_mk` and `TauCeti.integralBoxResidueLift_mk_add`: when `S`
@@ -77,7 +84,13 @@ of the `modDatum` indices of `New.exists_rho_finVec_vacElem_eq_sum_modDatum` in
 `New.Modulus.liftFn_single` and `New.Modulus.liftFn_reduction_add` in
 `grh/src/Lib/Weil/DualPair/Defs.lean` of the same revision (Apache 2.0, Copyright 2026 Anthropic,
 PBC). The source reduces through a fixed map `Ô → 𝒪_E / 𝔪`; here the residues are taken in
-`Ô / 𝔪 Ô` directly.
+`Ô / 𝔪 Ô` directly. The left inverses at a place of the box are adapted from
+`New.Rows.isPrimitiveMatrix_of_liftFn_ne_zero` and `New.Rows.modulusResidue` in
+`src/Lib/Weil/DualPair/KernelDecay.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean), where they are lifted through primitive
+matrices over `𝒪_w`; here they are lifted along the residue map of `𝒪_w`
+(`RingHom.map_mem_unimodularFrames_iff`).
 -/
 
 public noncomputable section
@@ -212,6 +225,69 @@ theorem integralBoxResidueLift_projectPlaces (S : Set (HeightOneSpectrum R)) (N 
   refine integralBoxResidueLift_congr S N Ψ (projectPlaces_mem_integralBox S x) fun _ _ ↦ ?_
   funext i
   simp [projectPlaces_projectPlaces]
+
+/-- **Reindexing the lift.** For a bijection `e : ι' ≃ ι`, the lift of `r ↦ Ψ(r ∘ e⁻¹)` at `y ∘ e`
+is the lift of `Ψ` at `y`: reindexing a finite adelic vector reindexes its residue. -/
+theorem integralBoxResidueLift_comp_equiv {S : Set (HeightOneSpectrum R)} {N : Ideal R}
+    {ι' : Type*} [Finite ι'] (e : ι' ≃ ι) (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
+    (y : ι → FiniteAdeleRing R K) :
+    integralBoxResidueLift S N (fun r ↦ Ψ (r ∘ e.symm)) (y ∘ e) =
+      integralBoxResidueLift S N Ψ y := by
+  have h_proj (i : ι') : projectPlaces S (y ∘ e) i = projectPlaces S y (e i) := by
+    simp only [projectPlaces_eq_smul, Pi.smul_apply, Function.comp_apply]
+  have h_box : y ∘ e ∈ integralBox S ↔ y ∈ integralBox S := by
+    simp only [mem_integralBox_iff, h_proj]
+    exact e.forall_congr_right (q := fun i ↦ projectPlaces S y i ∈ integralAdeles R K)
+  by_cases hy : y ∈ integralBox S
+  · rw [integralBoxResidueLift_of_mem _ _ _ hy, integralBoxResidueLift_of_mem _ _ _ (h_box.2 hy)]
+    congr 1
+    ext i
+    simp only [Function.comp_apply, integralBoxResidue_apply]
+    exact congrArg _ (Subtype.ext ((h_proj _).trans (congrArg _ (e.apply_symm_apply i))))
+  · rw [integralBoxResidueLift_of_notMem _ _ _ hy,
+      integralBoxResidueLift_of_notMem _ _ _ (h_box.not.2 hy)]
+
+open Matrix IsDedekindDomain.HeightOneSpectrum in
+/-- **Left inverses at a place of the box.** Let `w ∈ S` be a place with `N ⊆ w`, and `Ψ` a function
+on `m × k` matrices over `Ô / N Ô` such that `Ψ(r) ≠ 0` only if `r` has a left inverse. If the lift
+of `Ψ` does not vanish at a finite adelic `m × k` matrix `y`, then the matrix of the components of
+`y` at `w` has a left inverse over `K_w`. -/
+theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
+    {S : Set (HeightOneSpectrum R)} {N : Ideal R} {w : HeightOneSpectrum R} (hw : w ∈ S)
+    (hN : N ≤ w.asIdeal) {m k : Type*} [Fintype m] [Finite k] [DecidableEq k]
+    {Ψ : (m × k → integralAdeles R K ⧸ completedIdeal K N) → ℂ}
+    (hΨ : ∀ r, Ψ r ≠ 0 → ∃ L : Matrix k m (integralAdeles R K ⧸ completedIdeal K N),
+      L * of (Function.curry r) = 1)
+    {y : m × k → FiniteAdeleRing R K} (hy : integralBoxResidueLift S N Ψ y ≠ 0) :
+    ∃ L : Matrix k m (w.adicCompletion K), L * (of (Function.curry y)).map (proj K w) = 1 := by
+  have hy_box : y ∈ integralBox S := by
+    by_contra h_box
+    exact hy (integralBoxResidueLift_of_notMem _ _ _ h_box)
+  rw [integralBoxResidueLift_of_mem _ _ _ hy_box] at hy
+  -- The residue map `Ô / N Ô → 𝒪_w / 𝔪_w`, defined as `N Ô ⊆ w Ô` is in the kernel of reduction.
+  let ρ : integralAdeles R K ⧸ completedIdeal K N →+*
+      IsLocalRing.ResidueField (w.adicCompletionIntegers K) :=
+    Ideal.Quotient.lift _ ((IsLocalRing.residue _).comp (integralProj K w)) fun x hx ↦
+      (w.residue_integralProj_eq_zero_iff x).2 (completedIdeal_mono K hN hx)
+  -- The matrix `Y` over `𝒪_w` of the components of `y` at `w`.
+  let Y : Matrix m k (w.adicCompletionIntegers K) := of fun i j ↦ integralProj K w
+    ⟨projectPlaces S y (i, j), (mem_integralBox_iff S y).1 hy_box (i, j)⟩
+  have hY : Y.map (IsLocalRing.residue _) =
+      (of (Function.curry (integralBoxResidue S N ⟨y, hy_box⟩))).map ρ := by
+    ext i j
+    simp only [Y, ρ, map_apply, of_apply, Function.curry_apply, integralBoxResidue_apply,
+      Ideal.Quotient.lift_mk, RingHom.comp_apply]
+  obtain ⟨L, hL⟩ := hΨ _ hy
+  obtain ⟨L', hL'⟩ := (RingHom.map_mem_unimodularFrames_iff (IsLocalRing.residue _)
+    IsLocalRing.residue_surjective).1 ⟨L.map ρ, by
+      rw [hY, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero ρ) (map_one ρ)]⟩
+  -- `Y` is the matrix of the components at `w`, as `w ∈ S`.
+  have hYw : Y.map (w.adicCompletionIntegers K).subtype =
+      (of (Function.curry y)).map (proj K w) := by
+    ext i j
+    simp [Y, projectPlaces_apply, hw, proj_apply]
+  refine ⟨L'.map (w.adicCompletionIntegers K).subtype, ?_⟩
+  rw [← hYw, ← Matrix.map_mul, hL', Matrix.map_one _ (map_zero _) (map_one _)]
 
 /-- The lift is constant on the cosets of the open subgroup `r B_S`, for any `r ∈ N` with nonzero
 image in `K`. -/
