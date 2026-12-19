@@ -16,6 +16,7 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
@@ -69,6 +70,7 @@ coefficient one, so it splits off as `fₙ`.
 * `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
   `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
+* `Nat.sum_range_two_pow_mul_choose`: `∑_{i < n} 2^i C(e + i, e)` in closed form.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
 
@@ -366,5 +368,44 @@ theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZer
     Nat.cast_choose K hk', Nat.factorial_succ]
   push_cast
   field_simp
+
+/-- The telescoping step of `Nat.sum_range_two_pow_mul_choose`: with
+`T(N) = ∑_{i ≤ e} C(N, i) (-2)^(e - i)`, `2 T(N + 1) - T(N) = C(N, e)`. -/
+private theorem two_mul_sum_choose_succ_sub (N e : ℕ) :
+    2 * ∑ i ∈ range (e + 1), ((N + 1).choose i : ℤ) * (-2) ^ (e - i) -
+      ∑ i ∈ range (e + 1), (N.choose i : ℤ) * (-2) ^ (e - i) = N.choose e := by
+  induction e with
+  | zero => simp
+  | succ e ih =>
+    have hs (f : ℕ → ℤ) : ∑ i ∈ range (e + 1 + 1), f i * (-2) ^ (e + 1 - i) =
+        -2 * ∑ i ∈ range (e + 1), f i * (-2) ^ (e - i) + f (e + 1) := by
+      rw [sum_range_succ, Nat.sub_self, pow_zero, mul_one, mul_sum]
+      congr 1
+      refine sum_congr rfl fun i hi ↦ ?_
+      rw [Nat.sub_add_comm (Nat.lt_succ_iff.1 (mem_range.1 hi)), pow_succ]
+      ring
+    rw [hs, hs, Nat.choose_succ_succ', Nat.cast_add]
+    linear_combination (-2) * ih
+
+/-- The sum `∑_{i < n} 2^i C(e + i, e)` in closed form:
+`(-1)^(e + 1) + 2^n ∑_{i ≤ e} C(n + e, i) (-2)^(e - i)`, an identity of integers. -/
+theorem sum_range_two_pow_mul_choose (e n : ℕ) :
+    (∑ i ∈ range n, 2 ^ i * (e + i).choose e : ℤ) =
+      (-1) ^ (e + 1) + 2 ^ n * ∑ i ∈ range (e + 1), ((n + e).choose i : ℤ) * (-2) ^ (e - i) := by
+  induction n with
+  | zero =>
+    -- The sum on the right is the binomial expansion of `(1 + (-2)) ^ e`.
+    have h := (add_pow (1 : ℤ) (-2) e).symm
+    simp only [one_pow, one_mul] at h
+    simp only [range_zero, sum_empty, pow_zero, zero_add, one_mul]
+    rw [show ∑ i ∈ range (e + 1), (e.choose i : ℤ) * (-2) ^ (e - i) =
+      ∑ i ∈ range (e + 1), (-2) ^ (e - i) * (e.choose i : ℤ) from
+        sum_congr rfl fun _ _ ↦ mul_comm _ _, h]
+    norm_num [pow_succ]
+  | succ n ih =>
+    have h := two_mul_sum_choose_succ_sub (n + e) e
+    rw [sum_range_succ (fun i ↦ (2 : ℤ) ^ i * ((e + i).choose e : ℤ)) n, ih,
+      Nat.add_right_comm n 1 e, Nat.add_comm e n]
+    linear_combination (-(2 : ℤ) ^ n) * h
 
 end Nat

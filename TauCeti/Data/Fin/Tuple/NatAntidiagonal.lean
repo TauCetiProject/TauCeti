@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.Data.Finsupp.Weight
+import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -15,7 +16,7 @@ import TauCeti.Logic.Function.Update
 A tuple of length `d + 1` summing to `k` is determined by its last `d` entries, whose sum is
 at most `k`: the first entry is `k` minus that sum. This file records the splitting of the sum
 and the resulting equivalence between `Finset.Nat.antidiagonalTuple (d + 1) k` and the exponent
-vectors in `d` variables of degree at most `k`. It also bounds the number of antidiagonal tuples
+vectors in `d` variables of degree at most `k`. It also counts the antidiagonal tuples
 and shows that every tuple with sum at least `k` dominates one with sum exactly `k`.
 
 ## Main results
@@ -26,6 +27,8 @@ and shows that every tuple with sum at least `k` dominates one with sum exactly 
   equivalent to degree-at-most-`k` exponent vectors in `d` variables, by dropping the first entry.
 * `Finset.Nat.exists_mem_antidiagonalTuple_le`: a tuple with sum at least `k` lies above some
   tuple with sum `k`.
+* `Finset.Nat.card_antidiagonalTuple`: there are `(s + k - 1).choose k` tuples of length `s`
+  summing to `k` (stars and bars).
 * `Finset.Nat.card_antidiagonalTuple_le`: there are at most `(k + 1) ^ (s - 1)` tuples of length
   `s` summing to `k`.
 * `Finset.Nat.update_update_sub_one_add_one_mem_antidiagonalTuple`: moving one unit between two
@@ -124,5 +127,17 @@ theorem update_update_sub_one_add_one_mem_antidiagonalTuple {d k : ℕ} {x : Fin
   have := congrArg (fun f : Fin d → ℕ ↦ ∑ i, f i) (update_update_sub_one_add_one_add_single hab ha)
   simp only [Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ, ite_true] at this
   omega
+
+/-- **Stars and bars**: there are `(s + k - 1).choose k` tuples of natural numbers of length `s`
+summing to `k`; for `s = 0` this is `1` if `k = 0` and `0` otherwise. -/
+theorem card_antidiagonalTuple (s k : ℕ) : #(antidiagonalTuple s k) = (s + k - 1).choose k := by
+  classical
+  have h := (univ : Finset (Fin s)).card_finsuppAntidiag_nat_eq_choose k
+  rw [card_univ, Fintype.card_fin] at h
+  rw [← h]
+  refine card_nbij' Finsupp.equivFunOnFinite.symm (⇑) (fun x hx ↦ ?_) (fun f hf ↦ ?_)
+    (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
+  · simpa [mem_finsuppAntidiag, mem_antidiagonalTuple, Finsupp.sum_fintype] using hx
+  · simpa [mem_finsuppAntidiag, mem_antidiagonalTuple] using hf
 
 end Finset.Nat
