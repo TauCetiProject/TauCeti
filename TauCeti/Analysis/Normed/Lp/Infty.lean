@@ -428,6 +428,7 @@ theorem coe_lift {g : ι → ℝ} (hg : Memℓp g ∞) : ⇑(lift g) = g := by
   simp only [lift, hg, ↓reduceDIte, lp.coe_mk]
 
 /-- An unbounded real function lifts to `0`. -/
+@[simp]
 theorem lift_of_not_memℓp {g : ι → ℝ} (hg : ¬Memℓp g ∞) : lift g = 0 := by
   simp only [lift, hg, ↓reduceDIte]
 
