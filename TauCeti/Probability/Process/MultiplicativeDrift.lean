@@ -51,43 +51,52 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m}
-  {X : ℕ → Ω → ℝ} {δ : ℝ} {A : Set Ω} {xmin : ℝ}
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {δ : ℝ} {A : Set Ω}
+
+/-- One step of multiplicative drift: the integral of `X (Order.succ t)` over
+`A ∩ {Order.succ t < τ}` is at most `1 - δ` times the integral of `X t` over `A ∩ {t < τ}`. -/
+theorem IsStoppingTime.setIntegral_inter_lt_succ_le {ι : Type*} [LinearOrder ι] [SuccOrder ι]
+    {ℱ : Filtration ι m} {τ : Ω → WithTop ι} {X : ι → Ω → ℝ} (hτ : IsStoppingTime ℱ τ) {t : ι}
+    [SigmaFinite (μ.trim (ℱ.le t))]
+    (ht : IntegrableOn (X t) (A ∩ {ω | (t : WithTop ι) < τ ω}) μ)
+    (hs : Integrable (X (Order.succ t)) μ)
+    (hnonneg : ∀ᵐ ω ∂μ, ((Order.succ t : ι) : WithTop ι) ≤ τ ω → 0 ≤ X (Order.succ t) ω)
+    (hdrift : ∀ᵐ ω ∂μ, (t : WithTop ι) < τ ω →
+      δ * X t ω ≤ X t ω - μ[X (Order.succ t) | ℱ t] ω)
+    (hA : MeasurableSet[ℱ t] A) :
+    ∫ ω in A ∩ {ω | ((Order.succ t : ι) : WithTop ι) < τ ω}, X (Order.succ t) ω ∂μ ≤
+      (1 - δ) * ∫ ω in A ∩ {ω | (t : WithTop ι) < τ ω}, X t ω ∂μ := by
+  have hS : MeasurableSet[ℱ t] (A ∩ {ω | (t : WithTop ι) < τ ω}) :=
+    hA.inter (hτ.measurableSet_gt t)
+  have hsub : A ∩ {ω | ((Order.succ t : ι) : WithTop ι) < τ ω} ⊆ A ∩ {ω | (t : WithTop ι) < τ ω} :=
+    Set.inter_subset_inter_right A (Set.ofPred_subset_ofPred.mpr fun _ h ↦
+      (WithTop.coe_le_coe.mpr (Order.le_succ t)).trans_lt h)
+  calc ∫ ω in A ∩ {ω | ((Order.succ t : ι) : WithTop ι) < τ ω}, X (Order.succ t) ω ∂μ
+      ≤ ∫ ω in A ∩ {ω | (t : WithTop ι) < τ ω}, X (Order.succ t) ω ∂μ := by
+        refine setIntegral_mono_set hs.integrableOn ?_ (ae_of_all _ hsub)
+        rw [Filter.EventuallyLE, ae_restrict_iff' (ℱ.le t _ hS)]
+        filter_upwards [hnonneg] with ω hω hmem
+        refine hω ?_
+        have hlt : (t : WithTop ι) < τ ω := hmem.2
+        cases h : τ ω with
+        | top => exact le_top
+        | coe i =>
+          rw [h, WithTop.coe_lt_coe] at hlt
+          exact WithTop.coe_le_coe.mpr (Order.succ_le_of_lt hlt)
+    _ = ∫ ω in A ∩ {ω | (t : WithTop ι) < τ ω}, μ[X (Order.succ t) | ℱ t] ω ∂μ :=
+        (setIntegral_condExp (ℱ.le t) hs hS).symm
+    _ ≤ ∫ ω in A ∩ {ω | (t : WithTop ι) < τ ω}, (1 - δ) * X t ω ∂μ := by
+        refine setIntegral_mono_on_ae integrable_condExp.integrableOn
+          (ht.const_mul _) (ℱ.le t _ hS) ?_
+        filter_upwards [hdrift] with ω hω hmem
+        linarith [hω hmem.2]
+    _ = (1 - δ) * ∫ ω in A ∩ {ω | (t : WithTop ι) < τ ω}, X t ω ∂μ := integral_const_mul _ _
+
+variable {ℱ : Filtration ℕ m} {X : ℕ → Ω → ℝ} {xmin : ℝ}
 
 namespace IsStoppingTime
 
 variable {τ : Ω → ℕ∞}
-
-/-- One step of multiplicative drift: the integral of `X (t + 1)` over `A ∩ {t + 1 < τ}` is at
-most `1 - δ` times the integral of `X t` over `A ∩ {t < τ}`. -/
-theorem setIntegral_inter_lt_succ_le (hτ : IsStoppingTime ℱ τ) {t : ℕ}
-    [SigmaFinite (μ.trim (ℱ.le t))] (hint : Integrable (X t) μ) (hint' : Integrable (X (t + 1)) μ)
-    (hnonneg : ∀ᵐ ω ∂μ, ((t + 1 : ℕ) : ℕ∞) ≤ τ ω → 0 ≤ X (t + 1) ω)
-    (hdrift : ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → δ * X t ω ≤ X t ω - μ[X (t + 1) | ℱ t] ω)
-    (hA : MeasurableSet[ℱ t] A) :
-    ∫ ω in A ∩ {ω | ((t + 1 : ℕ) : ℕ∞) < τ ω}, X (t + 1) ω ∂μ ≤
-      (1 - δ) * ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, X t ω ∂μ := by
-  have hS : MeasurableSet[ℱ t] (A ∩ {ω | (t : ℕ∞) < τ ω}) :=
-    hA.inter (hτ.measurableSet_gt t)
-  have hsub : A ∩ {ω | ((t + 1 : ℕ) : ℕ∞) < τ ω} ⊆ A ∩ {ω | (t : ℕ∞) < τ ω} :=
-    Set.inter_subset_inter_right A
-      (Set.ofPred_subset_ofPred.mpr fun _ h ↦ (Nat.cast_le.mpr t.le_succ).trans_lt h)
-  calc ∫ ω in A ∩ {ω | ((t + 1 : ℕ) : ℕ∞) < τ ω}, X (t + 1) ω ∂μ
-      ≤ ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, X (t + 1) ω ∂μ := by
-        refine setIntegral_mono_set hint'.integrableOn ?_ (ae_of_all _ hsub)
-        rw [Filter.EventuallyLE, ae_restrict_iff' (ℱ.le t _ hS)]
-        filter_upwards [hnonneg] with ω hω hmem
-        refine hω ?_
-        rw [Nat.cast_add, Nat.cast_one, ENat.add_one_le_iff (ENat.natCast_ne_top t)]
-        exact hmem.2
-    _ = ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, μ[X (t + 1) | ℱ t] ω ∂μ :=
-        (setIntegral_condExp (ℱ.le t) hint' hS).symm
-    _ ≤ ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, (1 - δ) * X t ω ∂μ := by
-        refine setIntegral_mono_on_ae integrable_condExp.integrableOn
-          (hint.integrableOn.const_mul _) (ℱ.le t _ hS) ?_
-        filter_upwards [hdrift] with ω hω hmem
-        linarith [hω hmem.2]
-    _ = (1 - δ) * ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, X t ω ∂μ := integral_const_mul _ _
 
 /-- **Multiplicative drift, integral form.** If `X` is nonnegative up to a stopping time `τ`
 and `δ * X t ≤ X t - μ[X (t + 1) | ℱ t]` before `τ`, then for every `A ∈ ℱ 0` and every
@@ -113,8 +122,10 @@ theorem setIntegral_inter_lt_le_exp_mul [SigmaFiniteFiltration μ ℱ] (hτ : Is
   | succ t ih =>
     calc ∫ ω in A ∩ {ω | ((t + 1 : ℕ) : ℕ∞) < τ ω}, X (t + 1) ω ∂μ
         ≤ (1 - δ) * ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, X t ω ∂μ :=
-          hτ.setIntegral_inter_lt_succ_le (hint t) (hint (t + 1)) (hnonneg (t + 1)) (hdrift t)
-            (ℱ.mono (Nat.zero_le t) _ hA)
+          -- The one-step lemma uses `WithTop ℕ`, which is `ℕ∞` (see `ENat.some_eq_natCast`).
+          by simpa only [Order.succ_eq_add_one] using!
+            hτ.setIntegral_inter_lt_succ_le (hint t).integrableOn (hint (t + 1))
+              (hnonneg (t + 1)) (hdrift t) (ℱ.mono (Nat.zero_le t) _ hA)
       _ ≤ Real.exp (-δ) * (Real.exp (-δ * t) * ∫ ω in A, X 0 ω ∂μ) := by
           have h1 : 1 - δ ≤ Real.exp (-δ) := by linarith [Real.add_one_le_exp (-δ)]
           exact (mul_le_mul_of_nonneg_right h1 (hpos t)).trans
