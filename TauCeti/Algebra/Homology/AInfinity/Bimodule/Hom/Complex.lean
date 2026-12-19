@@ -151,21 +151,6 @@ theorem cofreeLift_mem_homCochains {p : ℤ}
       Comodule.cofreeCoact_def, LinearMap.rTensor_def, barGrading_def, zero_add, add_zero,
       W, V, τ, L, δ] using h
 
-/-- Applying both counits to the signed extension of a Taylor map recovers the Taylor map: the
-Koszul twist does not change the counit of the left word. -/
-theorem taylorProj_comp_cofreeLift {p : ℤ}
-    (φ : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N) :
-    taylorProj R A B N ∘ₗ (Comodule.Hom.cofreeLift
-      (TensorProduct.map ((TensorWords.grading (AA.grading.shift 1)).koszulTwist p) φ ∘ₗ
-        Comodule.leftCoactRTensor (TensorWords R B)
-          (Comodule.leftCofreeCoact R (TensorWords R A) M))).toLinearMap = φ := by
-  have hτ : Coalgebra.counit ∘ₗ (TensorWords.grading (AA.grading.shift 1)).koszulTwist p =
-      (Coalgebra.counit : TensorWords R A →ₗ[R] R) := by
-    rw [TensorWords.koszulTwist_grading, TensorWords.counit_eq_counit, TensorWords.counit_comp_map]
-  rw [taylorProj_def, LinearMap.comp_assoc, Comodule.Hom.cofreeCounit_comp_cofreeLift,
-    ← LinearMap.comp_assoc, Comodule.leftCofreeCounit_comp_map hτ, LinearMap.comp_assoc,
-    Comodule.leftCofreeCounit_comp_leftCoactRTensor_leftCofreeCoact, LinearMap.comp_id]
-
 namespace homCochains
 
 variable {p : ℤ}
