@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Ayush Khaitan
 -/
 module
 
@@ -34,6 +34,8 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
 
 ## Main results
 
+* `LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one`: the range of an injective
+  codimension-one map is the hyperplane orthogonal to any nonzero normal vector.
 * `TauCeti.exists_leftInverse_inner_eq_zero_of_finrank_eq`: maps `L : W → E` with values
   orthogonal to `v` and `P : E → W` with `P ∘ L = id` and `P v = 0`.
 * `TauCeti.exists_ne_zero_mem_orthogonal_singleton`: a nonzero vector orthogonal to `v` when
@@ -64,6 +66,24 @@ public section
 
 open Module
 open scoped InnerProductSpace
+
+/-- The range of an injective linear map of codimension one is the orthogonal complement of any
+nonzero normal vector.
+Adapted from Ayush Khaitan's Frankel endpoint construction in ColdingMinicozziTheory.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/8da69b450845 -/
+theorem LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one {𝕜 V W : Type*} [RCLike 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
+    (L : V →ₗ[𝕜] W) (hL : Function.Injective L) (hdim : finrank 𝕜 V + 1 = finrank 𝕜 W)
+    {ν : W} (hν : ν ≠ 0) (horth : ∀ v, ⟪L v, ν⟫_𝕜 = 0) :
+    LinearMap.range L = (𝕜 ∙ ν)ᗮ := by
+  have : FiniteDimensional 𝕜 W := .of_finrank_pos (by omega)
+  apply Submodule.eq_of_le_of_finrank_eq
+  · rintro _ ⟨v, rfl⟩
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (horth v)
+  · rw [LinearMap.finrank_range_of_inj hL]
+    have h := Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ ν)
+    rw [finrank_span_singleton hν] at h
+    omega
 
 namespace TauCeti
 
