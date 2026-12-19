@@ -49,6 +49,8 @@ trivially, and these characters are the one-dimensional ones.
   `Sum.isLeft` (`TauCeti.mem_lowerBlockTriangularSubalgebra_iff_blockTriangular`).
 * `TauCeti.isCompl_upperRightBlockSubalgebra_lowerBlockTriangularSubalgebra`: `𝔭⁺` and `𝔮` are
   complementary submodules.
+* `TauCeti.toBlocks₁₁_lie_of_mem`, `TauCeti.toBlocks₂₂_lie_of_mem`: the diagonal blocks of a
+  commutator in `𝔮` are the commutators of the diagonal blocks.
 
 ## References
 
@@ -92,11 +94,8 @@ theorem mem_lowerBlockTriangularSubalgebra_iff_toBlocks₁₂_eq_zero
   rw [mem_lowerBlockTriangularSubalgebra_iff_blockTriangular]
   refine ⟨fun h ↦ Matrix.ext fun i j ↦ h (by simp), fun h i j hij ↦ ?_⟩
   -- Only `Sum.isLeft (inr j) = false < true = Sum.isLeft (inl i)` is a strict inequality.
-  rcases i with i | i <;> rcases j with j | j
-  · exact absurd hij (lt_irrefl true)
-  · exact congrFun (congrFun h i) j
-  · exact absurd hij (not_lt_of_ge (Bool.le_true false))
-  · exact absurd hij (lt_irrefl false)
+  rcases i with i | i <;> rcases j with j | j <;>
+    first | exact congrFun (congrFun h i) j | cases hij
 
 /-- The matrix `[[A, 0], [C, D]]` lies in the block lower triangular subalgebra. -/
 @[simp]
@@ -140,6 +139,26 @@ theorem isCompl_upperRightBlockSubalgebra_lowerBlockTriangularSubalgebra :
         fromBlocks_mem_lowerBlockTriangularSubalgebra _ _ _, ?_⟩
     simp [fromBlocks_add, fromBlocks_toBlocks]
 
+/-- The upper left block of a commutator of block lower triangular matrices is the commutator of
+their upper left blocks. -/
+theorem toBlocks₁₁_lie_of_mem {A B : Matrix (m ⊕ n) (m ⊕ n) R}
+    (hA : A ∈ lowerBlockTriangularSubalgebra R m n)
+    (hB : B ∈ lowerBlockTriangularSubalgebra R m n) :
+    ⁅A, B⁆.toBlocks₁₁ = ⁅A.toBlocks₁₁, B.toBlocks₁₁⁆ := by
+  obtain ⟨A, C, D, rfl⟩ := mem_lowerBlockTriangularSubalgebra.mp hA
+  obtain ⟨A', C', D', rfl⟩ := mem_lowerBlockTriangularSubalgebra.mp hB
+  simp [LieRing.of_associative_ring_bracket, fromBlocks_multiply]
+
+/-- The lower right block of a commutator of block lower triangular matrices is the commutator of
+their lower right blocks. -/
+theorem toBlocks₂₂_lie_of_mem {A B : Matrix (m ⊕ n) (m ⊕ n) R}
+    (hA : A ∈ lowerBlockTriangularSubalgebra R m n)
+    (hB : B ∈ lowerBlockTriangularSubalgebra R m n) :
+    ⁅A, B⁆.toBlocks₂₂ = ⁅A.toBlocks₂₂, B.toBlocks₂₂⁆ := by
+  obtain ⟨A, C, D, rfl⟩ := mem_lowerBlockTriangularSubalgebra.mp hA
+  obtain ⟨A', C', D', rfl⟩ := mem_lowerBlockTriangularSubalgebra.mp hB
+  simp [LieRing.of_associative_ring_bracket, fromBlocks_multiply]
+
 /-- The block lower triangular subalgebra is identified with the triples of its upper left, lower
 left and lower right blocks. -/
 private noncomputable def lowerBlockTriangularEquiv :
@@ -171,15 +190,13 @@ def lowerBlockTriangularCharacter (a b : R) :
     simp [trace_smul]
     ring
   map_lie' {A B} := by
-    -- The bracket on the right is zero because `R` is commutative.
+    -- The bracket on the right is zero because `R` is commutative, and the diagonal blocks of
+    -- the commutator are commutators, which have trace zero.
     rw [Commute.lie_eq (R := R) (Commute.all _ _), LieSubalgebra.coe_bracket,
-      LieRing.of_associative_ring_bracket, toBlocks₁₁_sub, toBlocks₂₂_sub,
-      ← fromBlocks_toBlocks_lowerBlockTriangularSubalgebra A,
-      ← fromBlocks_toBlocks_lowerBlockTriangularSubalgebra B]
-    simp only [fromBlocks_multiply, toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₂,
-      Matrix.trace_sub, Matrix.trace_mul_comm (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁,
-      Matrix.trace_mul_comm (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂, Matrix.zero_mul,
-      Matrix.mul_zero, add_zero, zero_add, sub_self, mul_zero]
+      toBlocks₁₁_lie_of_mem A.property B.property, toBlocks₂₂_lie_of_mem A.property B.property]
+    simp [LieRing.of_associative_ring_bracket,
+      trace_mul_comm (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁,
+      trace_mul_comm (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂]
 
 variable {R m n}
 
