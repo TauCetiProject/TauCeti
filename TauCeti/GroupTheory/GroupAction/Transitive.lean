@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
@@ -52,6 +53,8 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   on average over the group.
 * `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
   `|X| · #{g | g • x ∈ t} = |G| · |t|`.
+* `Finset.card_mul_card_le_of_forall_le_card_inter`: if every translate `g • C` meets `B` in at
+  least `k` points, then `k · |X| ≤ |B| · |C|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
@@ -297,6 +300,71 @@ theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
         Fintype.card X * (#t * Nat.card (stabilizer G x)) := by rw [hc]
     _ = (Fintype.card X * Nat.card (stabilizer G x)) * #t := by ac_rfl
     _ = Fintype.card G * #t := by rw [hstab]
+
+omit [Fintype G] in
+/-- **Double counting for a transitive action on two finite sets.** If every translate `g • C`
+meets `B` in at least `k` points, then `k * |X| ≤ |B| * |C|`. -/
+theorem card_mul_card_le_of_forall_le_card_inter [Finite G] {k : ℕ} (B C : Finset X)
+    (h : ∀ g : G, k ≤ #(B ∩ g • C)) :
+    k * Fintype.card X ≤ #B * #C := by
+  classical
+  have : Fintype G := Fintype.ofFinite G
+  -- Count triples `(g, x, y)` with `x ∈ B`, `y ∈ C`, and `g • y = x`.
+  let T : Finset (G × X × X) := {t | t.2.1 ∈ B ∧ t.2.2 ∈ C ∧ t.1 • t.2.2 = t.2.1}
+  have h1 : k * Fintype.card G ≤ #T := by
+    rw [card_eq_sum_card_fiberwise (f := fun t : G × X × X ↦ t.1) (t := univ)
+      fun _ _ ↦ mem_univ _]
+    have hfib : ∀ g ∈ (univ : Finset G), k ≤ #{t ∈ T | t.1 = g} := by
+      intro g _
+      refine (h g).trans (card_le_card_of_injOn (fun x ↦ (g, x, g⁻¹ • x)) ?_ ?_)
+      · intro x hx
+        rw [mem_coe, mem_inter] at hx
+        obtain ⟨hxB, hxC⟩ := hx
+        obtain ⟨y, hy, hyx⟩ := mem_smul_finset.1 hxC
+        simp only [mem_coe, mem_filter, T, mem_univ, true_and]
+        have hyx' : g⁻¹ • x = y := by rw [← hyx, inv_smul_smul]
+        exact ⟨⟨hxB, hyx' ▸ hy, smul_inv_smul g x⟩, trivial⟩
+      · intro x _ y _ hxy
+        exact congrArg (fun t : G × X × X ↦ t.2.1) hxy
+    calc k * Fintype.card G = ∑ _g ∈ (univ : Finset G), k := by
+          rw [sum_const, card_univ, smul_eq_mul, mul_comm]
+      _ ≤ _ := sum_le_sum hfib
+  have h2 : #T * Fintype.card X ≤ #B * #C * Fintype.card G := by
+    have hT : #T = ∑ y ∈ C, #{g : G | g • y ∈ B} := by
+      rw [card_eq_sum_card_fiberwise (f := fun t : G × X × X ↦ t.2.2) (t := C) ?_]
+      · refine sum_congr rfl fun y hy ↦ ?_
+        refine card_nbij' (fun t ↦ t.1) (fun g ↦ (g, g • y, y)) ?_ ?_ ?_ ?_
+        · intro t ht
+          simp only [mem_coe, mem_filter, T, mem_univ, true_and] at ht ⊢
+          rw [← ht.2, ht.1.2.2]
+          exact ht.1.1
+        · intro g hg
+          simp only [mem_coe, mem_filter, T, mem_univ, true_and] at hg ⊢
+          exact ⟨⟨hg, hy, trivial⟩, trivial⟩
+        · intro t ht
+          simp only [mem_coe, mem_filter, T, mem_univ, true_and] at ht
+          exact Prod.ext rfl (Prod.ext (ht.2 ▸ ht.1.2.2) ht.2.symm)
+        · intro g _
+          rfl
+      · intro t ht
+        simp only [mem_coe, T, mem_filter, mem_univ, true_and] at ht
+        exact mem_coe.2 ht.2.1
+    rw [hT, sum_mul]
+    have hfib' (y : X) : #{g : G | g • y ∈ B} * Fintype.card X = Fintype.card G * #B := by
+      rw [mul_comm]
+      exact card_mul_card_filter_smul_mem (G := G) B y
+    rw [sum_congr rfl (fun y _ ↦ hfib' y), sum_const, smul_eq_mul]
+    exact le_of_eq (by ac_rfl)
+  have hG : 0 < Fintype.card G := Fintype.card_pos_iff.2 ⟨1⟩
+  have := Nat.mul_le_mul_right (Fintype.card X) h1
+  rw [mul_assoc] at this
+  have h3 := this.trans h2
+  have h4 : Fintype.card G * (k * Fintype.card X) ≤ Fintype.card G * (#B * #C) := by
+    calc Fintype.card G * (k * Fintype.card X) = k * (Fintype.card G * Fintype.card X) :=
+          mul_left_comm _ _ _
+      _ ≤ #B * #C * Fintype.card G := h3
+      _ = Fintype.card G * (#B * #C) := mul_comm _ _
+  exact Nat.le_of_mul_le_mul_left h4 hG
 
 end Finset
 

@@ -43,6 +43,17 @@ This file collects general facts about paths and cycles in a simple graph, compl
   `F` than in `F` has an arc between two distinct vertices of `F` whose interior avoids `T`.
 * `SimpleGraph.exists_isPath_notMem_support_iff`: every walk avoiding one vertex can be shortened
   to a path avoiding it.
+* `SimpleGraph.Walk.IsCycle.card_support_toFinset`, `SimpleGraph.Walk.IsCycle.isPath_dropUntil`,
+  `SimpleGraph.Walk.IsCycle.exists_mem_support_notMem`, and
+  `SimpleGraph.Walk.IsCycle.exists_two_paths`: basic cardinality, avoidance, and two-arc
+  decomposition lemmas for cycles.
+* `SimpleGraph.Walk.IsPath.append_of_inter`,
+  `SimpleGraph.Walk.IsPath.exists_mem_support_ne_ne_of_two_le_length`,
+  `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_inter`, and
+  `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`: path concatenation, interior vertex,
+  and drop-until lemmas.
+* `SimpleGraph.exists_isPath_between_sets_avoiding`: a shortest path between two vertex sets
+  avoiding a forbidden set has all internal vertices outside both sets.
 -/
 
 public section
@@ -411,6 +422,126 @@ theorem IsCycle.exists_eq_append_append [DecidableEq V] {F T : Finset V} {r : V}
   simp only [List.tail_cons, List.countP_nil] at hcF
   omega
 
+/-- The support of a cycle has as many vertices as the cycle has edges. -/
+theorem IsCycle.card_support_toFinset [DecidableEq V] {u : V} {c : G.Walk u u} (hc : c.IsCycle) :
+    #c.support.toFinset = c.length := by
+  have h := hc.support_nodup
+  have hlen : c.support.tail.length = c.length := by
+    rw [List.length_tail, length_support]
+    omega
+  rw [← hlen, ← List.toFinset_card_of_nodup h]
+  congr 1
+  rw [← List.cons_head_tail (support_ne_nil c)]
+  rw [List.toFinset_cons, head_support, List.tail_cons,
+    Finset.insert_eq_of_mem (List.mem_toFinset.2 (c.end_mem_tail_support hc.not_nil))]
+
+/-- A cycle of length greater than `#X` contains a vertex outside `X`. -/
+theorem IsCycle.exists_mem_support_notMem {u : V} {c : G.Walk u u} (hc : c.IsCycle)
+    {X : Finset V} (hX : #X < c.length) : ∃ x ∈ c.support, x ∉ X := by
+  classical
+  by_contra h
+  push Not at h
+  have hsub : c.support.toFinset ⊆ X := fun a ha ↦ h a (List.mem_toFinset.1 ha)
+  have := card_le_card hsub
+  rw [hc.card_support_toFinset] at this
+  omega
+
+/-- The arc of a cycle from a vertex on it back to the base is a path. -/
+theorem IsCycle.isPath_dropUntil [DecidableEq V] {u v : V} {c : G.Walk u u} (hc : c.IsCycle)
+    (hv : v ∈ c.support) (huv : u ≠ v) : (c.dropUntil v hv).IsPath := by
+  have hc' : ((c.takeUntil v hv).append (c.dropUntil v hv)).IsCycle := by
+    rwa [take_spec]
+  exact hc'.isPath_of_append_right (not_nil_of_ne huv)
+
+/-- A cycle through two distinct vertices splits into two paths between them whose lengths add up
+to the length of the cycle, and which together contain every vertex of the cycle. -/
+theorem IsCycle.exists_two_paths {u x y : V} {c : G.Walk u u} (hc : c.IsCycle)
+    (hx : x ∈ c.support) (hy : y ∈ c.support) (hxy : x ≠ y) :
+    ∃ P Q : G.Walk x y, P.IsPath ∧ Q.IsPath ∧ P.length + Q.length = c.length ∧
+      (∀ z ∈ P.support, z ∈ c.support) ∧ (∀ z ∈ Q.support, z ∈ c.support) ∧
+      (∀ z ∈ c.support, z ∈ P.support ∨ z ∈ Q.support) ∧
+      (∀ z ∈ P.support, z ∈ Q.support → z = x ∨ z = y) := by
+  classical
+  let c' := c.rotate x hx
+  have hc' : c'.IsCycle := hc.rotate hx
+  have hy' : y ∈ c'.support := (mem_support_rotate_iff c x hx).2 hy
+  have hlen : c'.length = c.length := length_rotate c x hx
+  refine ⟨c'.takeUntil y hy', (c'.dropUntil y hy').reverse, hc'.isPath_takeUntil hy',
+    (isPath_reverse_iff _).2 (hc'.isPath_dropUntil hy' hxy), ?_, ?_, ?_, ?_, ?_⟩
+  · rw [length_reverse, ← length_append, take_spec, hlen]
+  · intro z hz
+    exact (mem_support_rotate_iff c x hx).1 (support_takeUntil_subset_support c' hy' hz)
+  · intro z hz
+    rw [support_reverse, List.mem_reverse] at hz
+    exact (mem_support_rotate_iff c x hx).1 (support_dropUntil_subset_support c' hy' hz)
+  · intro z hz
+    have hz' : z ∈ ((c'.takeUntil y hy').append (c'.dropUntil y hy')).support := by
+      rw [take_spec]
+      exact (mem_support_rotate_iff c x hx).2 hz
+    rw [mem_support_append_iff] at hz'
+    rcases hz' with h | h
+    · exact .inl h
+    · exact .inr (by rwa [support_reverse, List.mem_reverse])
+  · exact internallyDisjoint_def.1 (hc'.takeUntil_internallyDisjoint_dropUntil_reverse hy')
+
+/-- Two paths meeting only at their common endpoint concatenate to a path. -/
+theorem IsPath.append_of_inter {a b c : V} {p : G.Walk a b} {q : G.Walk b c}
+    (hp : p.IsPath) (hq : q.IsPath) (h : ∀ w ∈ p.support, w ∈ q.support → w = b) :
+    (p.append q).IsPath := by
+  rw [isPath_append]
+  refine ⟨hp, hq.tail, ?_⟩
+  rw [List.disjoint_left]
+  intro w hw hw'
+  have hwq : w ∈ q.support := List.mem_of_mem_tail hw'
+  have := h w hw hwq
+  subst this
+  exact hq.start_notMem_tail_support hw'
+
+/-- A path of length at least two has an internal vertex. -/
+theorem IsPath.exists_mem_support_ne_ne_of_two_le_length {u v : V} {P : G.Walk u v} (hP : P.IsPath)
+    (h : 2 ≤ P.length) : ∃ x ∈ P.support, x ≠ u ∧ x ≠ v := by
+  cases P with
+  | nil => simp at h
+  | cons hadj q =>
+    refine ⟨(cons hadj q).snd, by simp, ?_, ?_⟩
+    · simp [hadj.ne.symm]
+    · intro hsnd
+      simp only [snd_cons] at hsnd
+      subst hsnd
+      have hq : q.IsPath := hP.of_cons
+      have hnil : q = Walk.nil := by
+        by_contra hne
+        have hnil : ¬q.Nil := fun hn ↦ hne hn.eq_nil
+        exact hq.start_notMem_tail_support (q.end_mem_tail_support hnil)
+      subst hnil
+      simp [length_cons] at h
+
+/-- Two paths from `u` to `v` whose supports meet only at `u` and `v`, of total length at least
+three, form a cycle. -/
+theorem IsPath.isCycle_append_reverse_of_inter {u v : V} {P Q : G.Walk u v}
+    (hP : P.IsPath) (hQ : Q.IsPath)
+    (hint : ∀ x ∈ P.support, x ∈ Q.support → x = u ∨ x = v) (hlen : 3 ≤ P.length + Q.length) :
+    (P.append Q.reverse).IsCycle := by
+  refine InternallyDisjoint.isCycle_append_reverse (internallyDisjoint_def.2 hint) hP hQ ?_
+  rintro rfl
+  by_cases h2 : 2 ≤ P.length
+  · obtain ⟨x, hx, hxu, hxv⟩ := hP.exists_mem_support_ne_ne_of_two_le_length h2
+    exact (hint x hx hx).elim hxu hxv
+  · omega
+
+/-- A vertex of the arc of a path after a vertex `x ≠ a` is not the start `a` of the path. -/
+theorem IsPath.start_notMem_support_dropUntil [DecidableEq V] {a b x : V} {P : G.Walk a b}
+    (hP : P.IsPath) (hx : x ∈ P.support) (hxa : x ≠ a) : a ∉ (P.dropUntil x hx).support := by
+  intro ha
+  have hspec : ((P.takeUntil x hx).append (P.dropUntil x hx)).IsPath := by
+    rwa [take_spec]
+  obtain ⟨-, -, hdisj⟩ := (isPath_append (p := P.takeUntil x hx) (q := P.dropUntil x hx)).1 hspec
+  have hatail : a ∈ (P.dropUntil x hx).support.tail := by
+    have hcons := cons_tail_support (P.dropUntil x hx)
+    rw [← hcons, List.mem_cons] at ha
+    exact ha.resolve_left hxa.symm
+  exact List.disjoint_left.1 hdisj (P.takeUntil x hx).start_mem_support hatail
+
 end SimpleGraph.Walk
 
 namespace SimpleGraph
@@ -448,5 +579,55 @@ theorem Path.sigma_eq_of_concat_eq {u v w z : V} (p : G.Path u v) (q : G.Path u 
   have heq : p = q := by simpa using hpq
   subst q
   rfl
+
+/-- If some walk joins `A` to `B` while avoiding `X`, then there is a path from `A` to `B`
+avoiding `X` whose support meets `A` only at its start and `B` only at its end. -/
+theorem exists_isPath_between_sets_avoiding {A B X : Set V}
+    (hwalk : ∃ a ∈ A, ∃ b ∈ B, ∃ q : G.Walk a b, ∀ w ∈ q.support, w ∉ X) :
+    ∃ (x y : V) (p : G.Walk x y), p.IsPath ∧ x ∈ A ∧ y ∈ B ∧
+      (∀ w ∈ p.support, w ∉ X) ∧
+      (∀ w ∈ p.support, w ∈ A → w = x) ∧
+      (∀ w ∈ p.support, w ∈ B → w = y) := by
+  classical
+  let P : ℕ → Prop := fun n ↦
+    ∃ a ∈ A, ∃ b ∈ B, ∃ q : G.Walk a b, q.length = n ∧ ∀ w ∈ q.support, w ∉ X
+  have hP : ∃ n, P n := by
+    obtain ⟨a, ha, b, hb, q, hq⟩ := hwalk
+    exact ⟨q.length, a, ha, b, hb, q, rfl, hq⟩
+  set n := Nat.find hP
+  obtain ⟨x, hxA, y, hyB, q, hqlen, hqX⟩ := Nat.find_spec hP
+  have hmin : ∀ {a b : V} (r : G.Walk a b), a ∈ A → b ∈ B → (∀ w ∈ r.support, w ∉ X) →
+      n ≤ r.length := fun {a b} r ha hb hrX ↦
+    Nat.find_min' hP ⟨a, ha, b, hb, r, rfl, hrX⟩
+  have hle : q.length ≤ q.bypass.length := by
+    rw [hqlen]
+    exact hmin q.bypass hxA hyB (fun w hw ↦ hqX w (Walk.support_bypass_subset_support q hw))
+  have hqpath : q.IsPath := ((Walk.length_le_bypass_length_iff q).1 hle) ▸ q.bypass_isPath
+  let p := q
+  have hpX : ∀ w ∈ p.support, w ∉ X := hqX
+  have hplen : p.length = n := hqlen
+  refine ⟨x, y, p, hqpath, hxA, hyB, hpX, fun w hw hwA ↦ ?_, fun w hw hwB ↦ ?_⟩
+  · by_contra hwx
+    have hdrop : ∀ z ∈ (p.dropUntil w hw).support, z ∉ X :=
+      fun z hz ↦ hpX z (Walk.support_dropUntil_subset_support p hw hz)
+    have hlt : (p.dropUntil w hw).length < p.length := by
+      have h1 : 1 ≤ (p.takeUntil w hw).length :=
+        Nat.pos_of_ne_zero fun h0 ↦ hwx (Walk.eq_of_length_eq_zero h0).symm
+      have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
+        rw [← Walk.length_append, Walk.take_spec]
+      omega
+    have := hmin (p.dropUntil w hw) hwA hyB hdrop
+    omega
+  · by_contra hwy
+    have htake : ∀ z ∈ (p.takeUntil w hw).support, z ∉ X :=
+      fun z hz ↦ hpX z (Walk.support_takeUntil_subset_support p hw hz)
+    have hlt : (p.takeUntil w hw).length < p.length := by
+      have h1 : 1 ≤ (p.dropUntil w hw).length :=
+        Nat.pos_of_ne_zero fun h0 ↦ hwy (Walk.eq_of_length_eq_zero h0)
+      have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
+        rw [← Walk.length_append, Walk.take_spec]
+      omega
+    have := hmin (p.takeUntil w hw) hxA hwB htake
+    omega
 
 end SimpleGraph
