@@ -295,6 +295,14 @@ diagonal. -/
 theorem bruhatPartialOrder_lt : cs.bruhatPartialOrder.lt u w ↔ cs.BruhatLE u w ∧ u ≠ w :=
   @lt_iff_le_and_ne W cs.bruhatPartialOrder u w
 
+/-- Length is strictly increasing for the Bruhat partial order. -/
+theorem strictMono_length_bruhat :
+    letI := cs.bruhatPartialOrder
+    StrictMono cs.length := by
+  intro u v h
+  obtain ⟨huv, hne⟩ := cs.bruhatPartialOrder_lt.mp h
+  exact huv.length_lt_of_ne hne
+
 /-! ### The subword description -/
 
 section
@@ -553,6 +561,17 @@ noncomputable def bruhatLocallyFiniteOrder :
     LocallyFiniteOrder W := by
   letI := cs.bruhatPartialOrder
   exact LocallyFiniteOrder.ofFiniteIcc (fun u v => cs.interval_finite u v)
+
+/-- Finite intervals of the Bruhat partial order are the native Bruhat intervals. -/
+theorem bruhat_Icc (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    Finset.Icc u v = (cs.interval_finite u v).toFinset := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  ext x
+  simp only [Finset.mem_Icc, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  rw [← cs.bruhatPartialOrder_le]
 
 section
 
