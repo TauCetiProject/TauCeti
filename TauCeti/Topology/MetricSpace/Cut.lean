@@ -50,6 +50,8 @@ use, and Mathlib has no form of the decomposition.
   image under an arbitrary map.
 * `TauCeti.subset_inter_ball_or_subset_sdiff_closedBall` — a preconnected subset of a set
   missing the sphere lies on one side of it.
+* `TauCeti.exists_pos_forall_lt_diam_image_sdiff_closedBall` preserves any strict lower bound
+  on the limiting diameter, even with a pseudometric target.
 * `TauCeti.exists_pos_forall_le_diam_image_sdiff_closedBall` — once the far side at radius `0` has
   a nontrivial image, the image of the far side stays at least as wide as a fixed positive number
   for every small enough radius.
@@ -121,6 +123,28 @@ theorem subset_inter_ball_or_subset_sdiff_closedBall {s S : Set X}
 
 /-! ## The far side does not degenerate -/
 
+/-- Any strict lower bound on the diameter of the far side at radius zero persists
+for all sufficiently small cuts. The map need not be continuous. -/
+theorem exists_pos_forall_lt_diam_image_sdiff_closedBall {Y : Type*} [PseudoMetricSpace Y]
+    {f : X → Y} {s : Set X} {d : ℝ} (hd : d < diam (f '' (s \ closedBall x 0)))
+    (hb : Bornology.IsBounded (f '' s)) :
+    ∃ ρ₀ > 0, ∀ ρ ≤ ρ₀, d < diam (f '' (s \ closedBall x ρ)) := by
+  rcases lt_or_ge d 0 with h | h
+  · exact ⟨1, one_pos, fun _ _ ↦ h.trans_le diam_nonneg⟩
+  have hpair : ∃ a ∈ f '' (s \ closedBall x 0), ∃ b ∈ f '' (s \ closedBall x 0),
+      d < dist a b := by
+    by_contra! hn
+    exact hd.not_ge (diam_le_of_forall_dist_le h hn)
+  obtain ⟨_, ⟨z₁, ⟨hz₁, h₁⟩, rfl⟩, _, ⟨z₂, ⟨hz₂, h₂⟩, rfl⟩, hlt⟩ := hpair
+  rw [mem_closedBall, not_le] at h₁ h₂
+  refine ⟨min (dist z₁ x) (dist z₂ x) / 2,
+    half_pos (lt_min h₁ h₂), fun ρ hρ => ?_⟩
+  have hmem {z} (hz : z ∈ s) (hzd : min (dist z₁ x) (dist z₂ x) ≤ dist z x) :
+      f z ∈ f '' (s \ closedBall x ρ) :=
+    mem_image_of_mem f ⟨hz, by rw [mem_closedBall, not_le]; linarith [lt_min h₁ h₂]⟩
+  exact hlt.trans_le (dist_le_diam_of_mem (hb.subset (image_mono sdiff_subset))
+    (hmem hz₁ (min_le_left _ _)) (hmem hz₂ (min_le_right _ _)))
+
 variable {Y : Type*} [MetricSpace Y] {f : X → Y} {s : Set X}
 
 /-- **The far side of a shrinking circular cut keeps a fixed width.** Suppose the image under `f`
@@ -134,14 +158,8 @@ that `f '' s` have two points. No hypothesis relates `f` to the metric of `X`. -
 theorem exists_pos_forall_le_diam_image_sdiff_closedBall
     (hfs : (f '' (s \ closedBall x 0)).Nontrivial) (hb : Bornology.IsBounded (f '' s)) :
     ∃ d > 0, ∃ ρ₀ > 0, ∀ ρ ≤ ρ₀, d ≤ diam (f '' (s \ closedBall x ρ)) := by
-  obtain ⟨_, ⟨z₁, ⟨hz₁, h₁⟩, rfl⟩, _, ⟨z₂, ⟨hz₂, h₂⟩, rfl⟩, hne⟩ := hfs
-  rw [mem_closedBall, not_le] at h₁ h₂
-  refine ⟨dist (f z₁) (f z₂), dist_pos.mpr hne, min (dist z₁ x) (dist z₂ x) / 2,
-    half_pos (lt_min h₁ h₂), fun ρ hρ => ?_⟩
-  have hmem {z} (hz : z ∈ s) (hzd : min (dist z₁ x) (dist z₂ x) ≤ dist z x) :
-      f z ∈ f '' (s \ closedBall x ρ) :=
-    mem_image_of_mem f ⟨hz, by rw [mem_closedBall, not_le]; linarith [lt_min h₁ h₂]⟩
-  exact dist_le_diam_of_mem (hb.subset (image_mono sdiff_subset))
-    (hmem hz₁ (min_le_left _ _)) (hmem hz₂ (min_le_right _ _))
+  obtain ⟨d, hd, hd'⟩ := exists_between (diam_pos hfs (hb.subset (image_mono sdiff_subset)))
+  obtain ⟨r, hr, h⟩ := exists_pos_forall_lt_diam_image_sdiff_closedBall hd' hb
+  exact ⟨d, hd, r, hr, fun ρ hρ ↦ (h ρ hρ).le⟩
 
 end TauCeti
