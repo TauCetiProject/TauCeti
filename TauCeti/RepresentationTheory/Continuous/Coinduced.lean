@@ -253,11 +253,13 @@ def coindIdEquiv (π : ContRepresentation R J V)
   { toContinuousLinearMap := (coindEvalOne (ContinuousMonoidHom.id J) π).toContinuousLinearMap
     invFun := coindSection (ContinuousMonoidHom.id J) π hπ (ContinuousMap.id J) hw
     left_inv f := Subtype.ext <| ContinuousMap.ext fun j ↦ by
-      simpa [ContIntertwiningMap.toContinuousLinearMap_apply, mul_one] using (f.property j 1).symm
+      change π j (f.val 1) = f.val j
+      simpa [mul_one] using (f.property j 1).symm
     right_inv v :=
       DFunLike.congr_fun
         (coindEvalOne_comp_coindSection (ContinuousMonoidHom.id J) π hπ (ContinuousMap.id J)
           hw rfl) v
+    continuous_toFun := (coindEvalOne (ContinuousMonoidHom.id J) π).toContinuousLinearMap.continuous
     continuous_invFun :=
       (coindSection (ContinuousMonoidHom.id J) π hπ (ContinuousMap.id J) hw).continuous
     isIntertwining' := (coindEvalOne (ContinuousMonoidHom.id J) π).isIntertwining' }
@@ -281,9 +283,8 @@ theorem coindIdEquiv_symm_apply_val_apply (π : ContRepresentation R J V)
 theorem coindIdEquiv_toContIntertwiningMap (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2) :
     (coindIdEquiv π hπ).toContIntertwiningMap =
-      coindEvalOne (ContinuousMonoidHom.id J) π := by
-  ext f
-  simp [ContIntertwiningMap.toContinuousLinearMap_apply, Equiv.toContinuousLinearEquiv_apply]
+      coindEvalOne (ContinuousMonoidHom.id J) π :=
+  (rfl)
 
 /-- If the action map of `π` is jointly continuous, evaluation at `1` on the coinduction of `π`
 along the identity is bijective. -/
