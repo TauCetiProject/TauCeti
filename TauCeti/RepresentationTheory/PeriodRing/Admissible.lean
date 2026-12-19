@@ -12,6 +12,8 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Free
+-- Public, because the compiled definition `Representation.periodAction` uses
+-- `LinearMap.baseChangeₛₗ`.
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 public import TauCeti.RepresentationTheory.RestrictScalars
