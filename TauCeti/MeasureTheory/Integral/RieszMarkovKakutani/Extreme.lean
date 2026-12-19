@@ -72,9 +72,6 @@ variable {X 𝕜 : Type*} [TopologicalSpace X] [RCLike 𝕜]
 closed unit ball of the dual. -/
 theorem extremePoints_closedBall_continuousMap_of_isEmpty [IsEmpty X] :
     extremePoints ℝ (closedBall (0 : StrongDual 𝕜 C(X, 𝕜)) 1) = {0} := by
-  have : Subsingleton (StrongDual 𝕜 C(X, 𝕜)) :=
-    ⟨fun φ ψ ↦ ContinuousLinearMap.ext fun f ↦ by
-      rw [Subsingleton.elim f 0, _root_.map_zero, _root_.map_zero]⟩
   have h : closedBall (0 : StrongDual 𝕜 C(X, 𝕜)) 1 = {0} :=
     Set.subsingleton_of_subsingleton.eq_singleton_of_mem (mem_closedBall_self zero_le_one)
   rw [h, extremePoints_singleton]
