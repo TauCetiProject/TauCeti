@@ -296,7 +296,7 @@ there, and `u` solves the Floer equation at `ψ_i(ζ)`, `ζ.1 ≥ T₀`, the coe
 conformal jets along `u` at `ψ_i(ζ)`, composed with the jet coefficient of the transfer, is the
 coefficient field of the end datum along `u ∘ ψ_i` at `ζ` followed by the rotation of `J_i(t)` by
 the unit tangent of the input end. -/
-private theorem floerConformalJetCoeff_movingEndChart_some_comp_transferCoeff_eq [Finite ι]
+theorem floerConformalJetCoeff_movingEndChart_some_comp_transferCoeff_eq [Finite ι]
     (ω : SymplecticForm V) {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0) (i : ι) {ρ : ℝ × ℝ → ℝ}
     {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
     (hKH : ∀ w y, T₀ ≤ zero.endSign * (zero.endCoord w).re →
@@ -326,35 +326,6 @@ private theorem floerConformalJetCoeff_movingEndChart_some_comp_transferCoeff_eq
   rw [floerOperator_comp_movingEndChart_some_eq_zero ω ha i hKH hH hHs hζ hJi hu hF, norm_zero,
     mul_zero] at h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
-
-omit [Fintype ι] in
-/-- **Comparing rotated coefficient fields of the end datum.** Let `X` be within `e` of the
-coefficient field on jets of the datum `(J_i(t), 0, H(t))` along `w` at `ζ`, followed by the
-rotation of `J_i(t)` along `w` by a unit vector `τ`, and let `Y` be within `e'` of the same for `w'`
-at a point `ζ'` with the same angular coordinate. If the two coefficient fields are within
-`η ≤ 1` of each other and the second is bounded by `B`, then `X` and `Y` are within
-`e + e' + (2 B + 2) η`. -/
-private theorem norm_sub_le_of_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    {Ji : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {w w' : ℝ × ℝ → V} {ζ ζ' : ℝ × ℝ}
-    (ht : ζ.2 = ζ'.2) {τ : ℝ × ℝ} (hτ : τ.1 ^ 2 + τ.2 ^ 2 = 1) {X Y : V × V × V →L[ℝ] V}
-    {e e' η B : ℝ}
-    (hX : ‖X - ((Ji ζ.2 (w ζ)).rotation τ).comp
-      (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) w ζ)‖ ≤ e)
-    (hY : ‖((Ji ζ'.2 (w' ζ')).rotation τ).comp
-      (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) w' ζ') - Y‖ ≤ e')
-    (hδ : ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) w ζ -
-      ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) w' ζ'‖ ≤ η) (hη : η ≤ 1)
-    (hB : ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) w' ζ'‖ ≤ B) :
-    ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η :=
-  norm_sub_le_of_comp_firstOrderJetCoeff (ω.floerJetCoeff_def _ _ _ _ _)
-    (ω.floerJetCoeff_def _ _ _ _ _) (by
-      rw [← ht]
-      exact (Ji ζ.2 (w ζ)).norm_rotation_comp_sub_comp_le (Ji ζ.2 (w' ζ')) hτ _ _) hX hY hδ hη hB
 
 /-- **The linearized operator along the pre-glued map on the neck of an input end, read in the
 chart.** Under the hypotheses of
@@ -740,11 +711,16 @@ private theorem memLp_and_ae_floerConformalJetCoeff_preglueAffineEnd_of_movingEn
               (movingEndsWeight c) (fun _ ↦ 1) ζ) -
         N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) := by
   have hΩ := isWeight_movingEndsWeight c
-  refine ω.memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le hΩ hJ hKs hKt hw hMae ?_
-    fun ζ hζR hζ ↦ (hRn ζ (by linarith) hζ).2 hζR
-  filter_upwards [ae_restrict_mem hΩ.isOpen.measurableSet] with z hz
-  exact norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChart ω ha i hR
-    (by positivity) hRn hNb (hz i)
+  obtain ⟨hL, hB, hM⟩ := ω.memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le hΩ hJ hKs hKt hw hMae
+    (S := movingEndCoord c a (some i)) (ε := 2 * (min δ 1 / 2)) (B := 2 * (BN + min δ 1 / 2))
+    (by linarith [min_le_right δ 1]) (by
+      filter_upwards [ae_restrict_mem hΩ.isOpen.measurableSet] with z hz
+      exact norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChart ω ha i hR
+        (by positivity) hRn hNb (hz i))
+  exact ⟨hL, hB.mono fun z hz ↦ hz.trans (max_le_max le_rfl (by linarith [min_le_right δ 1])),
+    hM.mono fun z hz hzR ↦ (hz hzR).trans (by linarith [min_le_left δ 1]),
+    (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun ζ hζ hζR ↦
+      ((hRn ζ (by linarith) hζ.2).2 hζR).trans (by linarith [min_le_left δ 1])⟩
 
 /-- **Beyond the neck the glued coefficient field is the translated cylinder field.** Where the
 datum `K` reads as `H(t) dt` beyond the height `T₀` of the input end `i`, with structures `J_i(t)`

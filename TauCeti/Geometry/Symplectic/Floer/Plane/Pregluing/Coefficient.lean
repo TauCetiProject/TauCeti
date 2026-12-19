@@ -108,35 +108,6 @@ open StripSobolev (stripMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- **Comparing two rotated coefficient fields of the end datum.** The form of
-`TauCeti.norm_sub_le_of_comp_firstOrderJetCoeff` for the rotations of the end lift
-(`TauCeti.AlmostComplexStructure.norm_rotation_comp_sub_comp_le`) and the coefficient fields on
-jets of the end datum `H(t) dt` along two maps `f` and `g`, at points `z` and `z'` with the same
-angular coordinate `t`. -/
-private theorem norm_sub_le_of_floerJetCoeff (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    {Je : ℝ → V → AlmostComplexStructure V} {f g : ℝ × ℝ → V} {z z' : ℝ × ℝ} (hz : z'.2 = z.2)
-    {X Y : V × V × V →L[ℝ] V} {e e' η B : ℝ}
-    (hX : ‖X - (endRotation (Je z.2 (f z)) z.2).comp
-      (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) f z)‖ ≤ e)
-    (hY : ‖(endRotation (Je z.2 (g z')) z.2).comp
-      (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) g z') - Y‖ ≤ e')
-    (hδ : ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) f z -
-      ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) g z'‖ ≤ η) (hη : η ≤ 1)
-    (hB : ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) g z'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η :=
-  norm_sub_le_of_comp_firstOrderJetCoeff (J := (Je z.2 (f z)).toLinearMap.toContinuousLinearMap)
-    (J' := (Je z.2 (g z')).toLinearMap.toContinuousLinearMap) (ω.floerJetCoeff_def _ _ _ _ _)
-    (by rw [floerJetCoeff_def, hz])
-    (by
-      rw [endRotation_def, endRotation_def]
-      exact AlmostComplexStructure.norm_rotation_comp_sub_comp_le _ _
-        (Real.cos_sq_add_sin_sq _) _ _)
-    hX hY hδ hη hB
-
 /-- **The plane solves the end equation far out.** If beyond the height `T₀ ≥ 2` of the end lift `φ`
 the structures are `J_e(t)` and a `C¹` map `u` of the plane solves the Floer equation of the
 perturbation of the plane, then `u ∘ φ` solves the Floer equation of the end datum `H(t) dt` there.
@@ -450,21 +421,24 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
   have hEu := ω.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le hH hHs (hT₀.trans hsT)
     (hJeq (s, t) hsT) (hu.differentiable one_ne_zero _)
   rw [hUF (s, t) hsT, norm_zero, mul_zero, norm_sub_rev] at hEu
+  rw [endRotation_def] at hEw hEu ⊢
   have hcl := hRcl s t
   refine ⟨fun hsR ↦ ?_, fun hsR ↦ ?_⟩
   · -- Below the height `R` the glued coefficient field is that along `U`.
     rw [gluedCoeff_of_neg _ _ _ (by linarith : s - R < 0), curry_apply, sub_add_cancel] at hcl
-    have h := norm_sub_le_of_floerJetCoeff ω
-      (f := preglueEnd x u v R ∘ realChart positive.cylindricalEndLift)
-      (g := u ∘ realChart positive.cylindricalEndLift) (z := (s, t)) (z' := (s, t)) (B := BF) rfl
-      hEw hEu hcl hε₁1 ((hs₀ s hss₀ t ht).trans (by linarith [le_abs_self BU, abs_nonneg Bv]))
+    have h := ω.norm_sub_le_of_rotation_comp_floerJetCoeff
+      (w := preglueEnd x u v R ∘ realChart positive.cylindricalEndLift)
+      (w' := u ∘ realChart positive.cylindricalEndLift) (ζ := (s, t)) (ζ' := (s, t)) (B := BF) rfl
+      (Real.cos_sq_add_sin_sq _) hEw hEu hcl hε₁1
+      ((hs₀ s hss₀ t ht).trans (by linarith [le_abs_self BU, abs_nonneg Bv]))
     linarith
   · -- Beyond the height `R` it is the translate of the coefficient field along `v`.
     rw [gluedCoeff_of_nonneg _ _ _ (by linarith : 0 ≤ s - R), curry_apply,
       show s - R - R = s - 2 * R by ring] at hcl
-    have h := norm_sub_le_of_floerJetCoeff ω
-      (f := preglueEnd x u v R ∘ realChart positive.cylindricalEndLift) (g := v) (z := (s, t))
-      (z' := (s - 2 * R, t)) (B := BF) rfl hEw (by rw [sub_self, norm_zero]) hcl hε₁1
+    have h := ω.norm_sub_le_of_rotation_comp_floerJetCoeff
+      (w := preglueEnd x u v R ∘ realChart positive.cylindricalEndLift) (w' := v) (ζ := (s, t))
+      (ζ' := (s - 2 * R, t)) (B := BF) rfl (Real.cos_sq_add_sin_sq _) hEw
+      (by rw [sub_self, norm_zero]) hcl hε₁1
       ((hvB (s - 2 * R, t) (by dsimp only; linarith)).trans
         (by linarith [le_abs_self Bv, abs_nonneg BU]))
     linarith
@@ -687,41 +661,6 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff
   rw [floerOperator_comp_realChart_eq_zero ω hH hHs hT₀ hJeq hu hF hs, norm_zero, mul_zero] at h
   exact (sub_eq_zero.1 (norm_le_zero_iff.1 h)).symm
 
-/-- **Uniform convergence of the ends from the exponential bounds.** If `u ∘ φ`, for the end lift
-`φ`, converges to the loop `x` in `C¹` at the exponential rate `κ > 0` as `s → ∞`, and `v`, of
-period one in `t`, as `s → -∞`, both on `[0, 1]`, then the maps and their derivatives converge
-uniformly in `t ∈ ℝ`. -/
-private theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    (hH : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
-    (hux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) -
-        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-          C * Real.exp (-(κ * s)))
-    (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-        C * Real.exp (κ * s)) :
-    TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x atTop ∧
-    TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t))
-      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop ∧
-    TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
-    TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
-      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot := by
-  have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
-    fun t ↦ by simp only [hH t, hxp t]
-  have hUp := positive.periodic_comp_realChart_cylindricalEndLift u
-  have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
-  exact ⟨Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hux',
-    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
-      (fderiv_add_snd_of_periodic_snd hUp) hgp hctop hdux',
-    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx',
-    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
-      (fderiv_add_snd_of_periodic_snd hvp) hgp hcbot hdvx'⟩
-
 /-- **Beyond the neck the pre-glued plane reads as the translated cylinder.** If `x` and `v` have
 period one in `t`, `R ≥ 0` and `ζ.1 > R + 1`, then along `w_R = preglueEnd x u v R` read in the end
 lift `φ`, the coefficient field on jets and the Floer operator at `ζ` of the cylinder data
@@ -932,8 +871,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   -- The end structures have period one, as the end lift has.
   have hJep : Periodic Je 1 :=
     periodic_of_forall_comp_eq (realChart_positive_add_one T₀) fun t ↦ hJeq (T₀, t) le_rfl
-  obtain ⟨hUx, hdUx, hvx, hdvx⟩ := tendstoUniformly_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx'
-    hdvx'
+  obtain ⟨hUx, hdUx, hvx, hdvx⟩ := tendstoUniformly_and_cylinder_of_exp_bounds ω hH hxp
+    (positive.periodic_comp_realChart_cylindricalEndLift u) hvp hκ hux' hdux' hvx' hdvx'
   -- Far out on the end, `D_u` read in the end lift is the rotated operator of the end datum.
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJe hJep hT₀
     hJeq hx1.continuous hxp hu hF hUx hdUx
