@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.Ring.TestRing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 
 import TauCeti.CategoryTheory.Types.Basic
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 import TauCeti.RingTheory.Idempotents.Product
 
 /-!
@@ -65,6 +66,10 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.isExtEquivFor_locallyConstant_of_connectedSpace` and
   `TauCeti.TestRingCat.isCohomologyEquiv_of_connectedSpace`: maps between such functors over test
   rings with connected spectra are equivalences for `LC_Λ`.
+* `TauCeti.TestRingCat.exists_cohomologyMap_eq_of_isColimit` and
+  `TauCeti.TestRingCat.exists_cohomologyMap_eq_zero_of_isColimit`: for a filtered colimit `A` of
+  test rings `A_j`, `Hⁿ_Λ(Hom(A, -))` is the colimit of the `Hⁿ_Λ(Hom(A_j, -))`: every class comes
+  from some `A_j`, and a class at `A_j` that vanishes at `A` vanishes at some later `A_i`.
 
 ## References
 
@@ -74,13 +79,14 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   `New.Variety.HasCohomDenseImage`), `src/Lib/Cohomology/Etale/DenseSubfunctors.lean`
   (`New.Variety.hasPartitions_locConstCoeff`) and `src/Lib/Cohomology/Etale/FilteredLimits.lean`
   (`New.Variety.IsAcyclicOver.of_bijective`, `New.Variety.bijective_const_of_isDomain`,
-  `New.Variety.IsAcyclicOver.isCohomEquiv`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
-  definitions and statements are adapted from these declarations.
+  `New.Variety.IsAcyclicOver.isCohomEquiv`, `New.Variety.continuousUpTo_locConstCoeff`); Apache
+  2.0, Copyright 2026 Anthropic, PBC. The definitions and statements are adapted from these
+  declarations.
 -/
 
 public section
 
-open CategoryTheory Abelian Opposite
+open CategoryTheory Limits Abelian Opposite
 
 universe t w u
 
@@ -310,6 +316,95 @@ theorem isCohomologyEquiv_of_connectedSpace {X X' : CommRingCat.{u} ⥤ Type (ma
   exact isExtEquivFor_locallyConstant_of_connectedSpace Λ
     (corepresentableByOfBijective (CommRingCat.isTestRing.ι.whiskerLeft q) hq)
     (corepresentableByOfBijective (CommRingCat.isTestRing.ι.whiskerLeft q') hq') _
+
+/-- **Pull-back of degree-`0` classes along a map of test rings.** For a map of test rings
+`φ : B ⟶ B'`, the pull-back along `Hom(B', -) ⟶ Hom(B, -)` sends the class in `H⁰_Λ(Hom(B, -))` of
+a locally constant function `g` on `Spec B` (`bijective_cohomologyMap_mk₀_of_bijective`) to the
+class of its pull-back `g ∘ Spec φ` on `Spec B'`. -/
+theorem cohomologyMap_uliftCoyoneda_map_mk₀ {B B' : TestRingCat.{u}} (φ : B ⟶ B')
+    (g : (locallyConstant.{w} Λ).obj B) :
+    cohomologyMap.{t} Λ (uliftCoyoneda.{w}.map φ.hom.op) 0
+        (Ext.mk₀ (((corepresentableByUliftCoyoneda B).freeHomAddEquiv
+          (locallyConstant Λ)).symm g)) =
+      Ext.mk₀ (((corepresentableByUliftCoyoneda B').freeHomAddEquiv (locallyConstant Λ)).symm
+        ((locallyConstant Λ).map φ g)) := by
+  rw [cohomologyMap_apply, Ext.mk₀_comp_mk₀]
+  congr 1
+  apply ((corepresentableByUliftCoyoneda B').freeHomAddEquiv (locallyConstant Λ)).injective
+  rw [(corepresentableByUliftCoyoneda B).freeHomAddEquiv_whiskerRight_comp
+    (corepresentableByUliftCoyoneda B'), AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+  -- It remains to see that the map of test rings classifying `Hom(B', -) ⟶ Hom(B, -)` is `φ`.
+  congr 3
+  rw [Equiv.symm_apply_eq]
+  simp
+
+section FilteredColimit
+
+variable {J : Type u} [SmallCategory J] [IsFiltered J] {L : J ⥤ TestRingCat.{u}} {c : Cocone L}
+
+/-- **Continuity along filtered colimits of test rings, surjectivity.** Let `c` be a cocone over a
+filtered diagram of test rings `A_j` that is a colimit `A` in `CommRingCat`. Then every class in
+`Hⁿ_Λ(Hom(A, -))` is pulled back from `Hⁿ_Λ(Hom(A_j, -))` for some `j`. In degree `0` both sides
+are the locally constant functions on the spectra, which commute with filtered colimits, and in
+positive degree both sides vanish. -/
+theorem exists_cohomologyMap_eq_of_isColimit
+    (hc : IsColimit (CommRingCat.isTestRing.ι.mapCocone c)) (n : ℕ)
+    (x : cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op c.pt.obj)) n) :
+    ∃ (j : J) (y : cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op (L.obj j).obj)) n),
+      cohomologyMap Λ (uliftCoyoneda.map (c.ι.app j).hom.op) n y = x := by
+  obtain ⟨j⟩ := IsFiltered.nonempty (C := J)
+  rcases n with _ | n
+  · obtain ⟨g, rfl⟩ := (bijective_cohomologyMap_mk₀_of_bijective.{t} Λ (B := c.pt) (𝟙 _)
+      fun _ ↦ Function.bijective_id).surjective x
+    obtain ⟨j, g', hg'⟩ := PrimeSpectrum.locallyConstantFunctor_isColimit_exists_rep hc g
+    refine ⟨j, Ext.mk₀ (((corepresentableByUliftCoyoneda (L.obj j)).freeHomAddEquiv
+      (locallyConstant Λ)).symm g'), ?_⟩
+    rw [cohomologyMap_uliftCoyoneda_map_mk₀]
+    simp only [cohomologyMap_id, AddMonoidHom.id_apply]
+    -- `hg'` is stated with `PrimeSpectrum.locallyConstantFunctor`, whose action on maps is the
+    -- action of `locallyConstant Λ` by definition (`CommRingCat.locallyConstantSpec_comp_forget`).
+    rw [← hg']
+    rfl
+  · have := subsingleton_cohomology_of_bijective.{t} Λ (B := c.pt) (𝟙 _)
+      (fun _ ↦ Function.bijective_id) n
+    exact ⟨j, 0, @Subsingleton.elim _ this _ _⟩
+
+/-- **Continuity along filtered colimits of test rings, injectivity.** Let `c` be a cocone over a
+filtered diagram of test rings `A_j` that is a colimit `A` in `CommRingCat`. A class in
+`Hⁿ_Λ(Hom(A_j, -))` whose pull-back to `Hⁿ_Λ(Hom(A, -))` vanishes already vanishes in
+`Hⁿ_Λ(Hom(A_i, -))` for some `j ⟶ i`. With `exists_cohomologyMap_eq_of_isColimit`, this says that
+`Hⁿ_Λ(Hom(A, -))` is the colimit of the `Hⁿ_Λ(Hom(A_j, -))`. -/
+theorem exists_cohomologyMap_eq_zero_of_isColimit
+    (hc : IsColimit (CommRingCat.isTestRing.ι.mapCocone c)) {n : ℕ} {j : J}
+    (y : cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op (L.obj j).obj)) n)
+    (hy : cohomologyMap Λ (uliftCoyoneda.map (c.ι.app j).hom.op) n y = 0) :
+    ∃ (i : J) (f : j ⟶ i), cohomologyMap Λ (uliftCoyoneda.map (L.map f).hom.op) n y = 0 := by
+  rcases n with _ | n
+  · obtain ⟨g, rfl⟩ := (bijective_cohomologyMap_mk₀_of_bijective.{t} Λ (B := L.obj j) (𝟙 _)
+      fun _ ↦ Function.bijective_id).surjective y
+    have h_inj := (bijective_cohomologyMap_mk₀_of_bijective.{t} Λ (B := c.pt) (𝟙 _)
+      fun _ ↦ Function.bijective_id).injective
+    simp only [cohomologyMap_id, AddMonoidHom.id_apply] at hy ⊢
+    rw [cohomologyMap_uliftCoyoneda_map_mk₀] at hy
+    have hg : (locallyConstant Λ).map (c.ι.app j) g = (locallyConstant Λ).map (c.ι.app j) 0 := by
+      refine h_inj ?_
+      simp only [cohomologyMap_id, AddMonoidHom.id_apply, map_zero, Ext.mk₀_zero]
+      exact hy
+    obtain ⟨i, f, hf⟩ :=
+      PrimeSpectrum.locallyConstantFunctor_isColimit_exists_of_rep_eq hc g
+        (0 : LocallyConstant (PrimeSpectrum (L.obj j).obj) Λ) hg
+    refine ⟨i, f, ?_⟩
+    rw [cohomologyMap_uliftCoyoneda_map_mk₀]
+    -- `hf` compares `g` with `0` at stage `i` as functions; `0` pulls back to `0`.
+    have hf' : (locallyConstant Λ).map (L.map f) g = 0 := by
+      rw [← map_zero (ConcreteCategory.hom ((locallyConstant Λ).map (L.map f)))]
+      exact hf
+    rw [hf', map_zero, Ext.mk₀_zero]
+  · have := subsingleton_cohomology_of_bijective.{t} Λ (B := L.obj j) (𝟙 _)
+      (fun _ ↦ Function.bijective_id) n
+    exact ⟨j, 𝟙 j, @Subsingleton.elim _ this _ _⟩
+
+end FilteredColimit
 
 /-- A map `u : X ⟶ Y` of functors on rings has *dense image* for `Λ` if the image of its
 restriction to test rings is dense for `LC_Λ` (`CategoryTheory.Subfunctor.IsDenseFor`). -/
