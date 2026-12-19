@@ -19,9 +19,10 @@ variation. The resulting curve is 1-Lipschitz on its length interval and has var
 the parameter difference on every subinterval. The construction collapses constant pieces;
 it does not require an inverse to cumulative variation. It also applies to constant curves,
 whose length interval is a singleton.
-On the unit interval, the cumulative variation of a finite-length path is continuous and factors
-through a `1`-Lipschitz map (`TauCeti.continuous_variationOnFromTo_unitInterval`,
-`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`).
+On the unit interval, a finite-length path factors through a `1`-Lipschitz map
+(`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`); continuity of
+cumulative variation and bounded variation on `[0, 1]` are in
+`TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`.
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
@@ -490,25 +491,6 @@ end BoundedVariationOn
 namespace TauCeti
 
 open scoped unitInterval
-
-/-- A finite-length unit-interval path has bounded variation on `[0, 1]`. -/
-private lemma boundedVariationOn_Icc_unitInterval {M : Type*} [PseudoEMetricSpace M]
-    {f : I → M} (hfin : eVariationOn f univ < ⊤) :
-    BoundedVariationOn f (Icc (0 : I) 1) := by
-  rw [← unitInterval.univ_eq_Icc]
-  exact ne_of_lt hfin
-
-/-- The cumulative variation of a finite-length unit-interval path is continuous. -/
-theorem continuous_variationOnFromTo_unitInterval {M : Type*} [PseudoEMetricSpace M]
-    {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) : Continuous (variationOnFromTo p univ 0) := by
-  have hbv : BoundedVariationOn p univ := by
-    simpa only [unitInterval.univ_eq_Icc] using boundedVariationOn_Icc_unitInterval hfin
-  have hcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
-    hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc (mem_univ 0) (subset_univ _)
-      p.continuous.continuousOn
-  have hcont' : ContinuousOn (variationOnFromTo p univ 0) univ := by
-    simpa only [unitInterval.univ_eq_Icc] using hcont
-  simpa only [continuousOn_univ] using hcont'
 
 /-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
 map, with the endpoint values of the path. -/
