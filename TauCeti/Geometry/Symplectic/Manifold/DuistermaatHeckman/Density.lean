@@ -174,7 +174,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G] [CommGroup G]
 /-- The parameters `q` of a section `s` over an open set `U`, read through a continuous map `K`,
 whose section point `s (K q)` lies in a measurable set `T` form a measurable set `W`, on which the
 absolute fibre volume density is almost everywhere measurable. -/
-private theorem measurableSet_and_aemeasurable_fiberVolumeDensity [T2Space M] [MeasurableSpace M]
+private theorem measurableSet_and_aemeasurable_fiberVolumeDensity [MeasurableSpace M]
     [BorelSpace M] (σ : SmoothTwoForm 𝓘(ℝ, E') M) {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M}
     (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
     {T : Set M} (hT : MeasurableSet T)
@@ -210,7 +210,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G] [CommGroup G]
 /-- The integral of the absolute fibre volume density of a section `s` over the slice
 `{b | (c, b) ∈ U, s (c, b) ∈ T}` of the level `c = ∑ⱼ aⱼ Bⱼ` is almost everywhere measurable in
 `a`, for `s` smooth on an open set `U` and a measurable set `T`. -/
-theorem SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity [T2Space M]
+theorem SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity
     [MeasurableSpace M] [BorelSpace M] (σ : SmoothTwoForm 𝓘(ℝ, E') M)
     (B : Basis (Fin n) ℝ (StrongDual ℝ E)) {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M}
     (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)

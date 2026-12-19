@@ -377,7 +377,7 @@ measurable invariant sets in their saturations, covering the level. Then the int
 absolute fibre volume densities over the slices `{b | (c, b) ∈ U k, s k (c, b) ∈ T k}` add up to
 the Liouville volume of `X`. -/
 private theorem tsum_setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_univ
-    [T2Space M] [Fact (finrank ℝ E'' = 2 * r)] {m : M → StrongDual ℝ E}
+    [Fact (finrank ℝ E'' = 2 * r)] {m : M → StrongDual ℝ E}
     (hm : ∀ (g : G) (x : M), m (g • x) = m x) {σ : SmoothTwoForm 𝓘(ℝ, E') M}
     {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
     {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X]
