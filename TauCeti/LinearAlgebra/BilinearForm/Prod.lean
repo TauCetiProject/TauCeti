@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Data.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.Module
@@ -39,6 +40,8 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
   product of the quadratic maps.
 * `LinearMap.BilinForm.isSymm_prod_iff`, `LinearMap.BilinForm.isAlt_prod_iff`: the product form
   is symmetric (alternating) exactly when both factors are.
+* `LinearMap.BilinForm.isSymm_prod_toBilin'`: the orthogonal sum `⟨c⟩ ⊕ ⟨d⟩` of two rank-one
+  forms is symmetric.
 * `LinearMap.BilinForm.flip_prod`: flipping the product form flips both factors.
 * `LinearMap.BilinForm.separatingLeft_prod_iff`, `LinearMap.BilinForm.separatingRight_prod_iff`:
   the product form is left (right) separating exactly when both factors are.
@@ -123,6 +126,13 @@ theorem isSymm_prod_iff {B : LinearMap.BilinForm R M} {C : LinearMap.BilinForm R
   · simpa using h.eq (x, 0) (y, 0)
   · simpa using h.eq (0, x) (0, y)
   · simp [hB.eq x.1, hC.eq x.2]
+
+/-- The orthogonal sum `⟨c⟩ ⊕ ⟨d⟩` of two rank-one forms is symmetric. -/
+theorem isSymm_prod_toBilin' (c d : R) :
+    ((Matrix.toBilin' !![c]).prod (Matrix.toBilin' !![d])).IsSymm :=
+  isSymm_prod_iff.mpr
+    ⟨Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm,
+      Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm⟩
 
 /-- A product of bilinear forms is alternating exactly when both factors are. -/
 @[simp]

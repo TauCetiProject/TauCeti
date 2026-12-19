@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.Principle
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
+import Mathlib.Analysis.SpecialFunctions.Stirling
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Data.Nat.Factorial.SuperFactorial
 import TauCeti.Probability.Distributions.BetaGas.OneParticle
 
 /-!
@@ -44,7 +46,12 @@ logarithms `N⁻¹ log P(λ_max ≤ x)` therefore tend to `-∞`.
 
 For the right tail, the largest eigenvalue is at least `x` only if some particle of the gas is, so
 splitting one particle off the gas bounds `P(λ_max ≥ x)` by `N` times an integral over `[x, ∞)` of
-the one-particle density, written with the `(N - 1)`-particle Gaussian gas.
+the one-particle density, written with the `(N - 1)`-particle Gaussian gas. The normalizing
+constant of that density is the ratio `Z'ₙ / Z_N` of the partition function of the `n`-particle gas
+with potential `((n + 1) / n) s² / 2` to that of the `N = n + 1`-particle Gaussian gas. At `β = 2`
+both partition functions are explicit (`TauCeti.Probability.hermiteBetaPartition_two`), and
+Stirling's formula gives `N⁻¹ log (Z'ₙ / Z_N) → 1 = β / 2` (Anderson–Guionnet–Zeitouni,
+Lemma 2.6.7, at `β = 2`).
 
 ## Main results
 
@@ -65,11 +72,13 @@ the one-particle density, written with the `(N - 1)`-particle Gaussian gas.
   half of the largest-eigenvalue principle at speed `N`, where the rate is `+∞` below `2`.
 * `TauCeti.Probability.map_iSup_eigenvalues_gaussianEnsemble_Ici_le_lintegral`: the one-particle
   bound on the right tail of the largest eigenvalue.
+* `TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div_two`: at `β = 2`, the
+  normalized ratio `N⁻¹ log (Z'ₙ / Z_N)` of the partition functions in that bound tends to `1`.
 
 ## References
 
 * G. W. Anderson, A. Guionnet and O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
-  University Press (2010), Theorem 2.5.2, Theorem 2.6.1 and Theorem 2.6.6.
+  University Press (2010), Theorem 2.5.2, Theorem 2.6.1, Theorem 2.6.6 and Lemma 2.6.7.
 -/
 
 public section
@@ -243,5 +252,75 @@ theorem map_iSup_eigenvalues_gaussianEnsemble_Ici_le_lintegral (hβ : β = 1 ∨
       (by rcases hβ with rfl | rfl <;> norm_num) (Set.Ici x))
   obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := y)
   exact ⟨i, hi ▸ hy⟩
+
+open Real in
+/-- The normalized ratio of partition functions at `β = 2` in closed form:
+`log (Z'ₙ / Z_N) = N - log N - log s_N - log (4π) / 2` with `N = n + 1` and `s_N` the Stirling
+sequence `N! / (√(2N) (N / e)^N)`. -/
+private theorem log_betaGasPartitionFunction_sq_div_two_div_two (n : ℕ) :
+    log (betaGasPartitionFunction n 2 (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
+        betaGasPartitionFunction (n + 1) 2 (fun s ↦ s ^ 2 / 2)) =
+      (n + 1) - log (n + 1) - log (Stirling.stirlingSeq (n + 1)) - log (4 * π) / 2 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `Z'₀ / Z₁ = (√(2π))⁻¹` and `s₁ = e / √2`.
+    have hZ : betaGasPartitionFunction 0 2 (fun s ↦ ((0 : ℕ) + 1) / (0 : ℕ) * (s ^ 2 / 2)) /
+        betaGasPartitionFunction 1 2 (fun s ↦ s ^ 2 / 2) = (√(2 * π))⁻¹ := by
+      rw [betaGasPartitionFunction_const_mul_sq_div_two,
+        betaGasPartitionFunction_quadratic_eq_hermite,
+        betaGasPartitionFunction_quadratic_eq_hermite, hermiteBetaPartition_two,
+        hermiteBetaPartition_two]
+      norm_num
+    rw [hZ, Nat.cast_zero, zero_add, Stirling.stirlingSeq_one, log_inv, log_one,
+      log_div (exp_pos 1).ne' (by positivity), log_exp, log_sqrt (by positivity),
+      log_sqrt zero_le_two, log_mul two_ne_zero pi_pos.ne', show (4 : ℝ) * π = 2 ^ 2 * π by ring,
+      log_mul (by positivity) pi_pos.ne', Real.log_pow]
+    push_cast
+    ring
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hZn := hermiteBetaPartition_pos two_pos n
+  have hZn1 := hermiteBetaPartition_pos two_pos (n + 1)
+  have hst := Stirling.log_stirlingSeq_formula (n + 1)
+  have hexp : ((n : ℝ) + 2 * (n.choose 2 : ℕ)) / 2 = n ^ 2 / 2 := by
+    rw [Nat.cast_choose_two]
+    ring
+  rw [betaGasPartitionFunction_const_mul_sq_div_two, betaGasPartitionFunction_quadratic_eq_hermite,
+    betaGasPartitionFunction_quadratic_eq_hermite, hexp,
+    log_div (by positivity) hZn1.ne', log_mul (by positivity) hZn.ne', log_rpow (by positivity),
+    log_div hn0.ne' (by positivity), log_hermiteBetaPartition_two n,
+    log_hermiteBetaPartition_two (n + 1), Nat.superFactorial_succ, Nat.cast_mul,
+    log_mul (x := ((n + 1).factorial : ℝ)) (y := (n.superFactorial : ℝ)) (by positivity)
+      (by exact_mod_cast (Nat.superFactorial_pos n).ne')]
+  rw [Nat.cast_add_one, log_mul two_ne_zero (by positivity), log_div (by positivity)
+    (exp_pos 1).ne', log_exp] at hst
+  have h4 : log (4 * π) = log 2 + log (2 * π) := by
+    rw [← log_mul two_ne_zero (by positivity), ← mul_assoc]
+    norm_num
+  rw [h4]
+  push_cast
+  linear_combination hst
+
+open Real in
+/-- **The normalized ratio of partition functions at `β = 2`** (Anderson, Guionnet and Zeitouni,
+Lemma 2.6.7, at `β = 2`). For the partition function `Z_N` of the Gaussian beta gas of `N = n + 1`
+particles at `β = 2` and the partition function `Z'ₙ` of the `n`-particle gas with potential
+`((n + 1) / n) s² / 2`, `N⁻¹ log (Z'ₙ / Z_N) → 1 = β / 2`. Both are explicit
+(`TauCeti.Probability.hermiteBetaPartition_two`), and Stirling's formula evaluates the limit. -/
+theorem tendsto_log_betaGasPartitionFunction_sq_div_two_div_two :
+    Tendsto (fun n : ℕ ↦
+      log (betaGasPartitionFunction n 2 (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
+        betaGasPartitionFunction (n + 1) 2 (fun s ↦ s ^ 2 / 2)) / (n + 1)) atTop (𝓝 1) := by
+  have hN : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
+  have hs : Tendsto (fun n : ℕ ↦ log (Stirling.stirlingSeq (n + 1))) atTop (𝓝 (log √π)) :=
+    ((continuousAt_log (by positivity)).tendsto).comp
+      (Stirling.tendsto_stirlingSeq_sqrt_pi.comp (tendsto_add_atTop_nat 1))
+  have hlogN : Tendsto (fun n : ℕ ↦ log ((n : ℝ) + 1) / ((n : ℝ) + 1)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp hN
+  have h := (((tendsto_const_nhds (x := (1 : ℝ))).sub hlogN).sub (hs.div_atTop hN)).sub
+    ((tendsto_const_nhds (x := log (4 * π) / 2)).div_atTop hN)
+  rw [sub_zero, sub_zero, sub_zero] at h
+  refine h.congr fun n ↦ ?_
+  rw [log_betaGasPartitionFunction_sq_div_two_div_two n]
+  field_simp
 
 end TauCeti.Probability
