@@ -31,9 +31,9 @@ additive maps.
 
 ## Main results
 
-* `Summable.tsum_iterate_sub_apply_tsum_iterate`: if `y = ∑ Nⁿ x` converges then `y - N y = x`.
 * `HasSum.map_eq_map_add_map_zero`: if `L (u (j + 1)) = M (u j)` for all `j` and `u` has the sum
   `s`, then `L s = M s + L (u 0)`.
+* `Summable.tsum_iterate_sub_apply_tsum_iterate`: if `y = ∑ Nⁿ x` converges then `y - N y = x`.
 * `LinearEquiv.apply_eq_smul_add_of_hasSum_symm_iterate`: the sum `s` of the forward series
   satisfies `φ s = c • s + a`.
 * `LinearMap.apply_eq_smul_sub_of_hasSum_iterate`: the sum `t` of the backward series satisfies
@@ -48,21 +48,6 @@ additive maps.
 
 public section
 
-variable {G F : Type*} [AddCommGroup G] [FunLike F G G] [AddMonoidHomClass F G G]
-
-/-- **The Neumann series of a continuous additive endomorphism.** If the series `y = ∑ Nⁿ x` of
-iterates of a continuous additive endomorphism `N` converges in a Hausdorff topological additive
-group, then `y - N y = x`. For `N` multiplication by a topologically nilpotent `a` this is the
-identity `(1 - a) ∑ aⁿ = 1` behind `IsTopologicallyNilpotent.isUnit_one_sub`. -/
-theorem Summable.tsum_iterate_sub_apply_tsum_iterate [TopologicalSpace G]
-    [IsTopologicalAddGroup G] [T2Space G] {N : F} (hN : Continuous N) {x : G}
-    (hs : Summable fun n ↦ N^[n] x) :
-    ∑' n, N^[n] x - N (∑' n, N^[n] x) = x := by
-  have hmap : N (∑' n, N^[n] x) = ∑' n, N^[n + 1] x := by
-    rw [(hs.hasSum.map N hN).tsum_eq.symm]
-    simp only [Function.comp_def, Function.iterate_succ_apply']
-  rw [hmap, hs.tsum_eq_zero_add, Function.iterate_zero_apply, add_sub_cancel_right]
-
 /-- **Telescoping for two additive maps.** Let `L` and `M` be continuous additive maps into a
 Hausdorff topological additive group, and let the series `∑ j, u j` have the sum `s`. If
 `L (u (j + 1)) = M (u j)` for every `j`, then `L s = M s + L (u 0)`. -/
@@ -74,6 +59,21 @@ theorem HasSum.map_eq_map_add_map_zero {A B : Type*} [AddCommMonoid A] [Topologi
     simpa only [hLM, Function.comp_def] using h.map M hM
   have h2 := (h.map L hL).unique ((hasSum_nat_add_iff (f := fun j ↦ L (u j)) 1).1 h1)
   simpa only [Finset.sum_range_one] using h2
+
+variable {G F : Type*} [AddCommGroup G] [FunLike F G G] [AddMonoidHomClass F G G]
+
+/-- **The Neumann series of a continuous additive endomorphism.** If the series `y = ∑ Nⁿ x` of
+iterates of a continuous additive endomorphism `N` converges in a Hausdorff topological additive
+group, then `y - N y = x`. For `N` multiplication by a topologically nilpotent `a` this is the
+identity `(1 - a) ∑ aⁿ = 1` behind `IsTopologicallyNilpotent.isUnit_one_sub`. -/
+theorem Summable.tsum_iterate_sub_apply_tsum_iterate [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [T2Space G] {N : F} (hN : Continuous N) {x : G}
+    (hs : Summable fun n ↦ N^[n] x) :
+    ∑' n, N^[n] x - N (∑' n, N^[n] x) = x := by
+  have key := hs.hasSum.map_eq_map_add_map_zero (L := AddMonoidHom.id G) (M := (N : G →+ G))
+    continuous_id hN fun j ↦ by simp [Function.iterate_succ_apply']
+  simp only [AddMonoidHom.id_apply, Function.iterate_zero_apply] at key
+  exact sub_eq_iff_eq_add'.2 key
 
 section Module
 
