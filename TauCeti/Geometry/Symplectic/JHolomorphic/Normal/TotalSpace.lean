@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.LineBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
-public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.ProductModel
+public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -42,19 +42,19 @@ the `J_N`-holomorphic graphs with the solutions of `D`.
   it is the inverse of a chart of the total space
   (`TauCeti.FiniteBundleAtlas.totalSpaceChart_eq_chartAt_symm`), hence a local diffeomorphism
   (`TauCeti.FiniteBundleAtlas.isLocalDiffeomorphAt_totalSpaceChart`). For this the total space is
-  charted over the product `ℂ × ℂ` (`FiberBundle.chartedSpaceProd`).
+  charted over the product `ℂ × ℂ` (`TauCeti.chartedSpaceTotalSpaceProd`).
 * **Changes of chart.** Two bundle charts differ by `(z', w') ↦ (τ z', g z' * w')`, where the
   chart transition `τ` is holomorphic (`TauCeti.FiniteBundleAtlas.hasDerivAt_transition`) and `g`
   is the coordinate change of `V`, multiplication by a complex number
-  (`TauCeti.FiniteBundleAtlas.coordChangeL_apply_eq_mul`). The change of chart of the zeroth-order
+  (`Bundle.Trivialization.coordChangeL_apply_eq_mul`). The change of chart of the zeroth-order
   term (`TauCeti.FiniteBundleAtlas.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder`),
   evaluated at `1` and split into its complex linear and antilinear parts in the fibre, is the
   transformation law `g ν_j - ∂bar g = conj τ' (ν_i ∘ τ) g`, `g μ_j = conj τ' (μ_i ∘ τ) conj g` of
   `TauCeti.IsNormalModelAtlas`, once written for the inverse coordinate change. So the bundle charts
   with these coefficients form a normal model atlas
   (`TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`).
-* **Holomorphic graphs.** The graph `y ↦ (y, s y)` of a `C¹` section is `J_N`-holomorphic at `x`
-  exactly when `D s` vanishes at `x`
+* **Holomorphic graphs.** The graph `y ↦ (y, s y)` of a section differentiable at `x` is
+  `J_N`-holomorphic at `x` exactly when `D s` vanishes at `x`
   (`TauCeti.FiniteBundleAtlas.isPseudoholomorphicAt_section_iff`), and it is a `J_N`-holomorphic
   curve exactly when `D s = 0`
   (`TauCeti.FiniteBundleAtlas.isPseudoholomorphic_section_iff`). In a bundle chart this is
@@ -135,14 +135,11 @@ theorem triv_totalSpaceChart {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.imag
 /-- Over the chart image, the bundle chart `i` is the inverse of the chart of the total space at
 the zero vector over the centre of chart `i`. -/
 theorem totalSpaceChart_eq_chartAt_symm {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.image i) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
     A.totalSpaceChart i p =
       (chartAt (ℂ × ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)).symm p := by
   have hb := A.dom_subset_baseSet i (A.symm_mem_dom hp)
-  -- `FiberBundle.chartedSpaceProd` is `FiberBundle.chartedSpace`, whose charts Mathlib describes
-  -- with the model `ModelProd ℂ ℂ`.
-  change _ = (chartAt (ModelProd ℂ ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)).symm p
-  rw [FiberBundle.chartedSpace_chartAt]
+  rw [chartedSpaceTotalSpaceProd_chartAt]
   simp only [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.coe_trans,
     Function.comp_apply]
   exact (A.triv i).mk_symm hb p.2
@@ -150,13 +147,10 @@ theorem totalSpaceChart_eq_chartAt_symm {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1
 /-- The point `p` lies in the target of the chart of the total space at the zero vector over the
 centre of chart `i` when `p.1` lies in the chart image. -/
 theorem mem_chartAt_target_of_mem_image {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.image i) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
     p ∈ (chartAt (ℂ × ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)).target := by
   have hs := A.image_subset_target_inter_preimage_baseSet i hp
-  -- As in `TauCeti.FiniteBundleAtlas.totalSpaceChart_eq_chartAt_symm`, read the chart with the
-  -- model `ModelProd ℂ ℂ` of `FiberBundle.chartedSpace`.
-  change p ∈ (chartAt (ModelProd ℂ ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)).target
-  rw [FiberBundle.chartedSpace_chartAt]
+  rw [chartedSpaceTotalSpaceProd_chartAt]
   simp only [OpenPartialHomeomorph.trans_target, OpenPartialHomeomorph.prod_target,
     OpenPartialHomeomorph.refl_target, mem_inter_iff, mem_prod, mem_univ, and_true, mem_preimage,
     Trivialization.target_eq]
@@ -189,68 +183,12 @@ theorem symm_mem_baseSet_inter_of_mem_overlap {i j : Fin A.n} {y : ℂ} (hy : y 
 
 end Chart
 
-/-! ### Riemann surfaces and their line bundles -/
-
-section Transition
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
-  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle ℂ V] (A : FiniteBundleAtlas ℂ M ℂ V)
-  [IsManifold 𝓘(ℂ, ℂ) ∞ M]
-
-omit [∀ x, AddCommGroup (V x)] in
-/-- **The chart transitions are holomorphic.** -/
-theorem hasDerivAt_transition {i j : Fin A.n} {z : ℂ} (hz : z ∈ A.overlap i j) :
-    HasDerivAt (A.transition i j) (deriv (A.transition i j) z) z := by
-  have hcd := contDiffOn_ext_coord_change (I := 𝓘(ℂ, ℂ)) (n := ∞) (A.center i) (A.center j)
-  have heq : extChartAt 𝓘(ℂ, ℂ) (A.center i) ∘ (extChartAt 𝓘(ℂ, ℂ) (A.center j)).symm =
-      A.transition i j := by
-    rw [transition_eq_symm_trans]
-    ext y
-    simp
-  rw [heq] at hcd
-  have hsub : A.overlap i j ⊆
-      ((extChartAt 𝓘(ℂ, ℂ) (A.center j)).symm ≫ extChartAt 𝓘(ℂ, ℂ) (A.center i)).source := by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := A.mem_overlap.1 hy
-    simp only [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff,
-      mem_preimage, extChartAt_target, modelWithCornersSelf_coe, range_id, inter_univ,
-      modelWithCornersSelf_coe_symm, preimage_id_eq, id_eq, extChartAt_coe_symm,
-      Function.comp_apply, extChartAt_source]
-    refine ⟨(A.chart j).map_source (A.dom_subset_chart_source j hx.2), ?_⟩
-    rw [(A.chart j).left_inv (A.dom_subset_chart_source j hx.2)]
-    exact A.dom_subset_chart_source i hx.1
-  have hd := hcd.contDiffAt (mem_of_superset ((A.isOpen_overlap i j).mem_nhds hz) hsub)
-  exact (hd.differentiableAt (by simp)).hasDerivAt
-
-end Transition
-
 section CoordChange
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
   {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
   [∀ x, TopologicalSpace (V x)] [FiberBundle ℂ V] (A : FiniteBundleAtlas ℂ M ℂ V)
   [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V]
-
-/-- The coordinate change between two trivializations of a line bundle with model fibre `ℂ` is
-multiplication by its value at `1`. -/
-theorem coordChangeL_apply_eq_mul {i j : Fin A.n} {x : M}
-    (hx : x ∈ (A.triv i).baseSet ∩ (A.triv j).baseSet) (v : ℂ) :
-    (A.triv i).coordChangeL ℝ (A.triv j) x v = (A.triv i).coordChangeL ℝ (A.triv j) x 1 * v := by
-  -- The real and complex coordinate changes are the same map, and the complex one is scalar.
-  have h (w : ℂ) := (A.triv i).coordChangeL_apply (R := ℂ) (A.triv j) hx w
-  have hs := (A.triv i).apply_coordChangeL_eq_scalarCoordChange_mul (A.triv j)
-    (ContinuousLinearEquiv.refl ℂ ℂ) (ContinuousLinearEquiv.refl ℂ ℂ) x v
-  rw [Trivialization.scalarCoordChange_def] at hs
-  rw [Trivialization.coordChangeL_apply _ _ hx, Trivialization.coordChangeL_apply _ _ hx, ← h, ← h]
-  simpa using hs
-
-/-- The coordinate changes of a line bundle in the two directions are inverse to each other. -/
-theorem coordChangeL_one_mul_coordChangeL_one {i j : Fin A.n} {x : M}
-    (hx : x ∈ (A.triv i).baseSet ∩ (A.triv j).baseSet) :
-    (A.triv j).coordChangeL ℝ (A.triv i) x 1 * (A.triv i).coordChangeL ℝ (A.triv j) x 1 = 1 := by
-  rw [← A.coordChangeL_apply_eq_mul ⟨hx.2, hx.1⟩, ← Trivialization.symm_coordChangeL _ _ hx,
-    ContinuousLinearEquiv.apply_symm_apply]
 
 /-- **Change of bundle chart.** On the overlap of charts `i` and `j`, the bundle chart `j` is the
 bundle chart `i` composed with `(z, w) ↦ (τ z, g z * w)`, for the chart transition `τ` from chart
@@ -264,7 +202,8 @@ theorem totalSpaceChart_transition_mul {i j : Fin A.n} {p : ℂ × ℂ} (hp : p.
   have hsymm : (A.chart i).symm (A.transition i j p.1) = (A.chart j).symm p.1 := by
     rw [transition_eq_symm_trans, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
       (A.chart i).left_inv (A.dom_subset_chart_source i (A.symm_mem_dom_of_mem_overlap hp).1)]
-  rw [totalSpaceChart_def, totalSpaceChart_def, hsymm, ← A.coordChangeL_apply_eq_mul ⟨hx.2, hx.1⟩,
+  rw [totalSpaceChart_def, totalSpaceChart_def, hsymm,
+    ← Trivialization.coordChangeL_apply_eq_mul ℝ _ _ ⟨hx.2, hx.1⟩,
     (A.triv j).coordChangeL_apply (R := ℝ) (A.triv i) ⟨hx.2, hx.1⟩,
     (A.triv i).symm_apply_apply_mk hx.1]
 
@@ -280,13 +219,14 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
 
 /-- The bundle charts are local diffeomorphisms over the chart images. -/
 theorem isLocalDiffeomorphAt_totalSpaceChart {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.image i) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
     IsLocalDiffeomorphAt 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) ∞ (A.totalSpaceChart i) p := by
-  let _ := FiberBundle.chartedSpaceProd ℂ ℂ V
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+    (M := TotalSpace ℂ V)
   have h := OpenPartialHomeomorph.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-    (chartAt (ModelProd ℂ ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)) (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
+    (chartAt (ℂ × ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)) (I := 𝓘(ℝ, ℂ × ℂ))
     (n := ∞) (IsManifold.chart_mem_maximalAtlas _) (A.mem_chartAt_target_of_mem_image hp)
-  rw [modelWithCornersSelf_prod]
   refine h.congr_of_eventuallyEq ?_
   filter_upwards [((A.image i).isOpen.prod isOpen_univ).mem_nhds
     (mem_prod.2 ⟨hp, mem_univ p.2⟩)] with p' hp'
@@ -378,6 +318,8 @@ private theorem coeff_law (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifo
   have hφ : fderiv ℝ (A.transition i j) z 1 = φ' := by
     rw [((A.hasDerivAt_transition hz).hasFDerivAt.restrictScalars ℝ).fderiv]
     simp [φ']
+  -- `h z` is the coordinate change at `z`, by the definition of `h`.
+  have hzdef : (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 = h z := rfl
   -- The chart formula for the coefficients, evaluated at `1`, for the vector `v`.
   have key (v : ℂ) : conjWirtingerDeriv h z 1 * v + (ν j z * (h z * v) + μ j z * conj (h z * v)) =
       h z * (conj φ' * (ν i τ * v + μ i τ * conj v)) := by
@@ -385,25 +327,26 @@ private theorem coeff_law (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifo
         v • h := by
       filter_upwards [(A.isOpen_overlap i j).mem_nhds hz] with y hy
       rw [Pi.smul_apply, smul_eq_mul, mul_comm]
-      exact A.coordChangeL_apply_eq_mul (A.symm_mem_baseSet_inter_of_mem_overlap hy) v
+      exact Trivialization.coordChangeL_apply_eq_mul ℝ _ _
+        (A.symm_mem_baseSet_inter_of_mem_overlap hy) v
     have hc := congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L 1)
       (A.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder hD hz v)
     simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] at hc
     rw [hev.fderiv_eq, ← conjWirtingerDeriv_apply_eq_complexAntilinearPartL,
       conjWirtingerDeriv_const_smul, smul_apply, smul_eq_mul, hφ,
       A.chartZeroOrder_apply_apply_eq_conj_mul hD hτ, hZ i τ hτ,
-      A.coordChangeL_apply_eq_mul hx (conj φ' * _), A.coordChangeL_apply_eq_mul hx v,
-      hZ j z hz'] at hc
-    -- `h z` is the coordinate change at `z`, by the definition of `h`.
-    have hzdef : (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 = h z := rfl
-    rw [hzdef] at hc
+      Trivialization.coordChangeL_apply_eq_mul ℝ _ _ hx (conj φ' * _),
+      Trivialization.coordChangeL_apply_eq_mul ℝ _ _ hx v, hZ j z hz', hzdef] at hc
     linear_combination hc
   have h1 := key 1
   have h2 := key I
   simp only [mul_one, map_one, map_mul, conj_I] at h1 h2
-  have hzdef : (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 = h z := rfl
   rw [hzdef]
   set c := conjWirtingerDeriv h z 1
+  -- `key 1` and `key I` read `L 1 + K 1 = 0` and `I * L 1 - I * K 1 = 0` for the complex linear
+  -- part `L v = (c + ν_j h - h conj τ' ν_i) v` and the antilinear part
+  -- `K v = (μ_j conj h - h conj τ' μ_i) conj v` of `key v`, so `(key 1 - I * key I) / 2` is the
+  -- linear part and `(key 1 + I * key I) / 2` the antilinear one; the `I_sq` terms cancel `I ^ 2`.
   constructor
   · linear_combination (1 / 2 : ℂ) * h1 + (-I / 2) * h2 +
       ((c + ν j z * h z + h z * conj φ' * μ i τ - h z * conj φ' * ν i τ - μ j z * conj (h z)) /
@@ -436,7 +379,8 @@ private theorem coeff_law_symm (hD : IsRealCauchyRiemannOperator ℂ (ofComplexM
   have hhd : DifferentiableAt ℝ h z :=
     A.differentiableAt_coordChangeL_one hz fun y hy ↦ A.symm_mem_baseSet_inter_of_mem_overlap hy
   have hgh (y : ℂ) (hy : y ∈ A.overlap i j) : g y * h y = 1 :=
-    A.coordChangeL_one_mul_coordChangeL_one (A.symm_mem_baseSet_inter_of_mem_overlap hy)
+    Trivialization.coordChangeL_one_mul_coordChangeL_one ℝ _ _
+      (A.symm_mem_baseSet_inter_of_mem_overlap hy)
   -- The product `g h` is constant near `z`, so `g ∂bar h + h ∂bar g = 0` there.
   have hP : g z * conjWirtingerDeriv h z 1 + h z * conjWirtingerDeriv g z 1 = 0 := by
     have hc : (fun y ↦ g y * h y) =ᶠ[𝓝 z] fun _ ↦ (1 : ℂ) :=
@@ -471,9 +415,9 @@ theorem isNormalModelAtlas_totalSpaceChart
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
     (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
     (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
     IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ := by
-  let _ := FiberBundle.chartedSpaceProd ℂ ℂ V
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
   refine ⟨fun i ↦ (A.image i).isOpen.prod isOpen_univ,
     fun i p ↦ A.isLocalDiffeomorphAt_totalSpaceChart p.property.1, fun y ↦ ?_, hνμ, ?_⟩
   · -- Every point lies over the domain of some chart.
@@ -545,8 +489,8 @@ theorem exists_contDiff_chartZeroOrder_apply_one_eq
     linear_combination hL
 
 /-- **Holomorphic sections in a bundle chart are the solutions of the operator.** Under the
-hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, let `s` be a `C¹`
-section of `V` and `x` a point of the domain of chart `i`. The section written in the bundle chart
+hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, let `s` be a
+section of `V` differentiable at a point `x` of the domain of chart `i`. The section written in the bundle chart
 `i` as `z ↦ A.totalSpaceChart i (z, sᵢ z)`, with `sᵢ = A.coord i s` the reading of `s`, is
 pseudoholomorphic at the chart point `A.chart i x`, for the standard structure on `ℂ` and the
 normal model structure, exactly when `D s` vanishes at `x`. -/
@@ -554,27 +498,26 @@ theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
     (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
     (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
-    {s : Π x, V x}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ x (s x))
-    {i : Fin A.n} {x : M} (hx : x ∈ A.dom i) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
-    haveI := FiberBundle.isManifold_chartedSpaceProd (𝕜 := ℝ) (EB := ℂ) (F := ℂ) (n := ∞) V
+    {s : Π x, V x} {x : M}
+    (hs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ x (s x)) x)
+    {i : Fin A.n} (hx : x ∈ A.dom i) :
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
     IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth
         (A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).smoothNormalModelStructure
         (fun z ↦ A.totalSpaceChart i (z, A.coord i s z)) (A.chart i x) ↔ D s x = 0 := by
-  let _ := FiberBundle.chartedSpaceProd ℂ ℂ V
-  have _ := FiberBundle.isManifold_chartedSpaceProd (𝕜 := ℝ) (EB := ℂ) (F := ℂ) (n := ∞) V
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
   have hz : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
   have hsym : (A.chart i).symm (A.chart i x) = x :=
     (A.chart i).left_inv (A.dom_subset_chart_source i hx)
-  have hsd : DifferentiableAt ℝ (A.coord i s) (A.chart i x) :=
-    ((A.contDiffOn_coord_image hs i).contDiffAt ((A.image i).isOpen.mem_nhds hz)).differentiableAt
-      one_ne_zero
-  rw [(A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).isPseudoholomorphicAt_graph_iff hsd
-    ⟨hz, trivial⟩]
+  rw [(A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).isPseudoholomorphicAt_graph_iff
+    (A.differentiableAt_coord hs hx) ⟨hz, trivial⟩]
   -- By the chart formula, the left side is the value at `1` of the reading of `D s`.
   have hcf := A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
-    ((hs ((A.chart i).symm (A.chart i x))).mdifferentiableAt one_ne_zero)
+    (by rwa [hsym])
   have h1 : conjWirtingerDeriv (A.coord i s) (A.chart i x) 1 + ν i (A.chart i x) *
       A.coord i s (A.chart i x) + μ i (A.chart i x) * conj (A.coord i s (A.chart i x)) =
       A.tangentHom.coord i (D s) (A.chart i x) 1 := by
@@ -594,22 +537,24 @@ theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
 
 /-- **Holomorphic sections of the total space are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph
-`y ↦ (y, s y)` of a `C¹` section `s` of `V` is pseudoholomorphic at `x`, for the almost complex
-structure of the Riemann surface and the normal model structure on the total space, exactly when
-`D s` vanishes at `x`. -/
+`y ↦ (y, s y)` of a section `s` of `V` differentiable at `x` is pseudoholomorphic at `x`, for the
+almost complex structure of the Riemann surface and the normal model structure on the total space,
+exactly when `D s` vanishes at `x`. -/
 theorem isPseudoholomorphicAt_section_iff
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
     (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
     (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
-    {s : Π x, V x}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ x (s x)) (x : M) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
-    haveI := FiberBundle.isManifold_chartedSpaceProd (𝕜 := ℝ) (EB := ℂ) (F := ℂ) (n := ∞) V
+    {s : Π x, V x} {x : M}
+    (hs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ x (s x)) x) :
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
     IsPseudoholomorphicAt (ofComplexManifold ℂ M)
         (A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).smoothNormalModelStructure
         (fun y ↦ TotalSpace.mk' ℂ y (s y)) x ↔ D s x = 0 := by
-  let _ := FiberBundle.chartedSpaceProd ℂ ℂ V
-  have _ := FiberBundle.isManifold_chartedSpaceProd (𝕜 := ℝ) (EB := ℂ) (F := ℂ) (n := ∞) V
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
   obtain ⟨i, hx⟩ := A.exists_mem_dom x
   have hsrc := A.dom_subset_chart_source i hx
   -- The chart `i` is holomorphic at `x`, and its inverse at the chart point.
@@ -651,15 +596,18 @@ theorem isPseudoholomorphic_section_iff
     (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
     {s : Π x, V x}
     (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ x (s x)) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
-    haveI := FiberBundle.isManifold_chartedSpaceProd (𝕜 := ℝ) (EB := ℂ) (F := ℂ) (n := ∞) V
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
     IsPseudoholomorphic (ofComplexManifold ℂ M)
         (A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).smoothNormalModelStructure
         (fun y ↦ TotalSpace.mk' ℂ y (s y)) ↔ D s = 0 := by
-  let _ := FiberBundle.chartedSpaceProd ℂ ℂ V
-  have _ := FiberBundle.isManifold_chartedSpaceProd (𝕜 := ℝ) (EB := ℂ) (F := ℂ) (n := ∞) V
+  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
+  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
   rw [isPseudoholomorphic_iff, funext_iff]
-  exact forall_congr' fun x ↦ A.isPseudoholomorphicAt_section_iff hD hνμ hZ hs x
+  exact forall_congr' fun x ↦
+    A.isPseudoholomorphicAt_section_iff hD hνμ hZ ((hs x).mdifferentiableAt one_ne_zero)
 
 /-- **The normal model structure on the total space of a line bundle.** Let `D` be a smooth real
 Cauchy–Riemann operator on a line bundle `V` with model fibre `ℂ` over a Riemann surface, and `A` a
@@ -670,8 +618,9 @@ pseudoholomorphic curve exactly when `D s = 0`. -/
 theorem exists_isNormalModelAtlas_totalSpaceChart
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
     (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ) :
-    letI := FiberBundle.chartedSpaceProd ℂ ℂ V
-    haveI := FiberBundle.isManifold_chartedSpaceProd (𝕜 := ℝ) (EB := ℂ) (F := ℂ) (n := ∞) V
+    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
+    haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ V)
     ∃ (ν μ : Fin A.n → ℂ → ℂ)
       (h : IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ),
       (∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v) ∧

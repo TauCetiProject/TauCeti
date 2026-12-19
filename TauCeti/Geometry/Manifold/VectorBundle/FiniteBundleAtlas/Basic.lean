@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Topology.ShrinkingLemma
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
+import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -831,11 +836,13 @@ theorem exists_image_eq_ball [ProperSpace E] [CompactSpace M] [T2Space M] :
 
 variable (A : FiniteBundleAtlas E M F V)
 
-/-- Chart transitions of a `Cⁿ` manifold are `Cⁿ` on the overlap of the chart domains. -/
-theorem contDiffOn_transition {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, E) n M] (i i' : Fin A.n) :
-    ContDiffOn ℝ n (A.transition i i') (A.overlap i i') := by
-  refine (contDiffOn_ext_coord_change (I := 𝓘(ℝ, E)) (n := n) (A.center i)
-    (A.center i')).congr_mono (fun y _ ↦ by simp [transition]) ?_
+omit [NormedSpace ℝ E] in
+/-- The overlap of the chart domains lies in the source of the change of extended charts between
+the centres, for the model `𝓘(𝕜, E)` over any field `𝕜` over which `E` is a normed space. -/
+theorem overlap_subset_extChartAt_symm_trans_source {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 E] (i i' : Fin A.n) :
+    A.overlap i i' ⊆
+      ((extChartAt 𝓘(𝕜, E) (A.center i')).symm.trans (extChartAt 𝓘(𝕜, E) (A.center i))).source := by
   rintro _ ⟨x, hx, rfl⟩
   have hx' : x ∈ (A.chart i').source := A.dom_subset_chart_source i' hx.2
   simp only [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
@@ -844,6 +851,13 @@ theorem contDiffOn_transition {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, E) n M]
     preimage_id_eq]
   exact ⟨(A.chart i').map_source hx', by
     rw [(A.chart i').left_inv hx']; exact A.dom_subset_chart_source i hx.1⟩
+
+/-- Chart transitions of a `Cⁿ` manifold are `Cⁿ` on the overlap of the chart domains. -/
+theorem contDiffOn_transition {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, E) n M] (i i' : Fin A.n) :
+    ContDiffOn ℝ n (A.transition i i') (A.overlap i i') :=
+  (contDiffOn_ext_coord_change (I := 𝓘(ℝ, E)) (n := n) (A.center i)
+    (A.center i')).congr_mono (fun y _ ↦ by simp [transition])
+    (A.overlap_subset_extChartAt_symm_trans_source i i')
 
 /-- Chart transitions are differentiable on the overlap of the chart domains. -/
 theorem differentiableOn_transition [IsManifold 𝓘(ℝ, E) 1 M] (i i' : Fin A.n) :
@@ -899,6 +913,29 @@ theorem exists_contDiff_eqOn_comp_chart_symm {G : Type*} [NormedAddCommGroup G]
 end FiniteBundleAtlas
 
 end Coordinates
+
+section Complex
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] {F : Type*} [TopologicalSpace F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V]
+
+namespace FiniteBundleAtlas
+
+variable (A : FiniteBundleAtlas ℂ M F V)
+
+/-- **The chart transitions of a Riemann surface are holomorphic** on the overlap of the chart
+domains. -/
+theorem hasDerivAt_transition [IsManifold 𝓘(ℂ, ℂ) 1 M] {i i' : Fin A.n} {z : ℂ}
+    (hz : z ∈ A.overlap i i') : HasDerivAt (A.transition i i') (deriv (A.transition i i') z) z :=
+  have hcd := (contDiffOn_ext_coord_change (I := 𝓘(ℂ, ℂ)) (n := 1) (A.center i)
+    (A.center i')).congr_mono (fun y _ ↦ by simp [transition])
+    (A.overlap_subset_extChartAt_symm_trans_source i i')
+  ((hcd.contDiffAt ((A.isOpen_overlap i i').mem_nhds hz)).differentiableAt one_ne_zero).hasDerivAt
+
+end FiniteBundleAtlas
+
+end Complex
 
 section ScalarLinear
 
@@ -1150,6 +1187,20 @@ theorem contDiffOn_coord {s : ∀ x, V x}
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
   (contDiffOn_trivialization_comp_chart_symm_of_contMDiff hs
     (IsManifold.chart_mem_maximalAtlas _) (A.triv i)).congr fun y _ ↦ A.coord_def i s y
+
+omit [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] in
+/-- **The chart coordinates of a section differentiable at a point are differentiable at its chart
+point**, for a point of the domain of the chart. -/
+theorem differentiableAt_coord [IsManifold 𝓘(ℝ, E) 1 M] [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)]
+    {s : ∀ x, V x} {x : M}
+    (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) x)
+    {i : Fin A.n} (hx : x ∈ A.dom i) : DifferentiableAt ℝ (A.coord i s) (A.chart i x) := by
+  have hsrc := A.dom_subset_chart_source i hx
+  rw [(A.triv i).mdifferentiableAt_section_iff 𝓘(ℝ, E) s (A.dom_subset_baseSet i hx),
+    ← (A.chart i).left_inv hsrc] at hs
+  have hc := mdifferentiableAt_atlas_symm (I := 𝓘(ℝ, E)) (chart_mem_atlas E (A.center i))
+    ((A.chart i).map_source hsrc)
+  exact mdifferentiableAt_iff_differentiableAt.1 (hs.comp _ hc)
 
 /-- **The chart coordinates of a `Cᵏ` section are `Cᵏ` on the chart image.** -/
 theorem contDiffOn_coord_image {s : ∀ x, V x}
