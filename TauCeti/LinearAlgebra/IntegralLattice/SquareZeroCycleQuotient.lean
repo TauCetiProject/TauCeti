@@ -64,7 +64,7 @@ theorem integralForm_quotientMap (x y : P) :
     C.quotientLattice.integralForm (C.quotientMap x) (C.quotientMap y) = L.integralForm x y :=
   L.integralForm_restrictRadicalQuotientMap P x y
 
-@[simp] theorem quotientMap_nullClass :
+theorem quotientMap_nullClass :
     C.quotientMap ⟨C.nullClass, C.spanSubmodule_le_perp C.nullClass_mem_spanSubmodule⟩ =
       0 :=
   L.isotropicQuotientMap_self C.integralForm_nullClass_self
