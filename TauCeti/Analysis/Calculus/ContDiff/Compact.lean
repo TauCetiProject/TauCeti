@@ -10,6 +10,7 @@ public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Differentiability on compact sets
@@ -77,16 +78,7 @@ theorem IsCompact.exists_thickening_subset_and_norm_fderiv_le_and_norm_iteratedF
   have h₂ : ContinuousOn (iteratedFDeriv 𝕜 2 f) Ω :=
     (hf.continuousOn_iteratedFDerivWithin (by exact_mod_cast hn) hΩ.uniqueDiffOn).congr
       fun _ hx ↦ (iteratedFDerivWithin_of_isOpen 2 hΩ hx).symm
-  -- The sum `g` of the two norms is bounded by `M` on `K`, so `g < M + 1` on an open set
-  -- containing `K`, which contains a thickening of `K`.
-  set g : E → ℝ := fun y ↦ ‖fderiv 𝕜 f y‖ + ‖iteratedFDeriv 𝕜 2 f y‖
-  have hg : ContinuousOn g Ω := h₁.norm.add h₂.norm
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hg.mono hKΩ)
-  obtain ⟨δ, hδ, hδU⟩ := hK.exists_thickening_subset_open
-    (hg.isOpen_inter_preimage hΩ isOpen_Iio) fun x hx ↦
-      ⟨hKΩ hx, (le_abs_self _).trans_lt ((hM x hx).trans_lt (lt_add_one M))⟩
-  refine ⟨δ, hδ, (M + 1).toNNReal, fun y hy ↦ (hδU hy).1, fun y hy ↦ ?_⟩
-  have hy : g y < M + 1 := (hδU hy).2
-  have hM' := Real.le_coe_toNNReal (M + 1)
-  exact ⟨by linarith [norm_nonneg (iteratedFDeriv 𝕜 2 f y)],
-    by linarith [norm_nonneg (fderiv 𝕜 f y)]⟩
+  obtain ⟨δ, hδ, M, hδΩ, hM⟩ :=
+    hK.exists_thickening_subset_and_norm_le_of_continuousOn hΩ hKΩ (h₁.prodMk h₂)
+  exact ⟨δ, hδ, M, hδΩ, fun y hy ↦
+    ⟨(norm_fst_le _).trans (hM y hy), (norm_snd_le _).trans (hM y hy)⟩⟩
