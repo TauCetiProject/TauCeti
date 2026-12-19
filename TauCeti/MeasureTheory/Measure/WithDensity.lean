@@ -53,8 +53,8 @@ requiring the reference measure itself to be sigma-finite.
 
 * `MeasurableEquiv.map_withDensity`: the image of a weighted measure along a measurable
   equivalence is the image measure weighted by the transported weight.
-* `MeasureTheory.Measure.neg_withDensity`: reflecting a weighted negation-invariant measure
-  reflects the weight.
+* `MeasureTheory.Measure.neg_withDensity`: reflecting a weighted measure reflects the base
+  measure and the weight.
 * `TauCeti.Probability.map_abs_withDensity`: the image of a weighted Lebesgue measure under
   absolute value has the folded density.
 * `MeasureTheory.Measure.map_withDensity_eq_withDensity`: an almost-everywhere factorization of one
@@ -213,12 +213,13 @@ end MeasurableEquiv
 
 namespace MeasureTheory.Measure
 
-/-- **Reflecting a weighted invariant measure reflects its weight.** If `μ` is invariant under
-negation, then the reflection of `μ.withDensity g` is `μ` weighted by `x ↦ g (-x)`. -/
+/-- **Reflecting a weighted measure reflects its weight.** The reflection of `μ.withDensity g`
+is the reflection of `μ` weighted by `x ↦ g (-x)`; when `μ` is invariant under negation,
+`Measure.neg_eq_self` turns the right-hand side into `μ.withDensity fun x => g (-x)`. -/
 @[simp]
 theorem neg_withDensity {G : Type*} [MeasurableSpace G] [InvolutiveNeg G] [MeasurableNeg G]
-    (μ : Measure G) [μ.IsNegInvariant] (g : G → ℝ≥0∞) :
-    (μ.withDensity g).neg = μ.withDensity fun x => g (-x) := by
+    (μ : Measure G) (g : G → ℝ≥0∞) :
+    (μ.withDensity g).neg = μ.neg.withDensity fun x => g (-x) := by
   simpa [Measure.neg_def] using MeasurableEquiv.map_withDensity (MeasurableEquiv.neg G) μ g
 
 end MeasureTheory.Measure
@@ -241,7 +242,7 @@ theorem map_abs_withDensity {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f) :
     simp only [Set.indicator, h, h']
   rw [withDensity_congr_ae hfg, withDensity_congr_ae hind]
   rw [(volume.withDensity g).map_abs_eq_restrict_add_restrict, Measure.neg_withDensity,
-    restrict_withDensity measurableSet_Ici,
+    Measure.neg_eq_self, restrict_withDensity measurableSet_Ici,
     restrict_withDensity measurableSet_Ioi, Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
     ← withDensity_indicator measurableSet_Ioi, ← withDensity_indicator measurableSet_Ioi,
     ← withDensity_add_left (hg.indicator measurableSet_Ioi)]

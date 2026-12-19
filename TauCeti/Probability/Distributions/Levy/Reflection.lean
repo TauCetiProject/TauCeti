@@ -117,7 +117,7 @@ theorem ae_lt_neg_levyMeasure (m c : ℝ) : ∀ᵐ x ∂(levyMeasure m c).neg, x
 including the zero density at nonpositive scale. -/
 theorem neg_levyMeasure_eq_withDensity (m c : ℝ) :
     (levyMeasure m c).neg = volume.withDensity fun x ↦ levyPDF m c (-x) := by
-  rw [levyMeasure_eq_withDensity, Measure.neg_withDensity]
+  rw [levyMeasure_eq_withDensity, Measure.neg_withDensity, Measure.neg_eq_self]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
