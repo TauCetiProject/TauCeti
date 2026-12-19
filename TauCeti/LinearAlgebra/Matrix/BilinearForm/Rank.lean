@@ -102,7 +102,8 @@ variable {R K N ι : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K]
 
 /-- Over `R`, if `ω` is right-separating and the image of `v` spans `K ⊗[R] N` over `K`,
 then the kernel of the Gram matrix `ε` equals `ker V`. -/
-theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_of_span_baseChange {ω : LinearMap.BilinForm R N}
+theorem ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_of_span_baseChange
+    {ω : LinearMap.BilinForm R N}
     (hω : ω.SeparatingRight) {v : ι → N}
     (hspan : Submodule.span K (Set.range fun i ↦ (1 : K) ⊗ₜ[R] v i) = ⊤) :
     LinearMap.ker (BilinForm.toMatrixAux v ω).mulVecLin =
@@ -151,7 +152,7 @@ theorem rank_toMatrixAux_map_eq_finrank [Finite ι]
       (BilinForm.toMatrixAux v ω).map (algebraMap R K) =
         BilinForm.toMatrixAux (fun i ↦ (1 : K) ⊗ₜ[R] v i) (ω.baseChange K) := by
     ext a b
-    simp [LinearMap.BilinForm.baseChange_tmul]
+    simp [LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def]
   rw [hmat, rank_toMatrixAux_eq_finrank hωQ hspan, (TensorProduct.isBaseChange R N K).finrank_eq]
 
 end FractionField

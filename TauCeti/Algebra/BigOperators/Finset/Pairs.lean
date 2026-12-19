@@ -276,6 +276,7 @@ theorem prod_prod_Ioi_four {M : Type*} [CommMonoid M] (f : Fin 4 → Fin 4 → M
 
 /-- A pair product on a tuple extended by a final entry splits into the old pairs and the
 pairings with that entry. -/
+@[to_additive]
 theorem prod_prod_Ioi_snoc {A M : Type*} [CommMonoid M] {n : ℕ}
     (f : A → A → M) (w : Fin n → A) (a : A) :
     (∏ i : Fin (n + 1), ∏ j ∈ (Ioi i : Finset (Fin (n + 1))),

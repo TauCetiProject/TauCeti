@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
@@ -184,8 +185,10 @@ theorem orderedForm_sub_flip {ω : LinearMap.BilinForm R N} (hω : ω.IsAlt) (v 
       ω.comp (Fintype.linearCombination R v) (Fintype.linearCombination R v) :=
   by
     apply BilinForm.toMatrix'.injective
-    rw [map_sub, toMatrix'_orderedForm, ← orderedFormMatrix_sub_transpose hω v] <;> ext i j
-    simp [BilinForm.toMatrix'_apply, Fintype.linearCombination_apply_single]
+    ext i j
+    simpa [BilinForm.toMatrix'_apply, Fintype.linearCombination_apply_single,
+      orderedForm_single, orderedFormMatrix_apply] using
+      congrArg (fun M : Matrix ι ι R ↦ M i j) (orderedFormMatrix_sub_transpose hω v)
 
 /-- For alternating `ω`, the difference `ω.orderedForm v x y - ω.orderedForm v y x` equals
 `ω` evaluated on the linear combinations `V x` and `V y`. -/
@@ -288,28 +291,12 @@ private theorem sum_upper_finRotate_succ {n : ℕ} (ω : LinearMap.BilinForm R N
     (∑ i : Fin n, ∑ l ∈ Finset.univ.filter (i < ·),
       x i.succ * y l.succ * ω (v i.succ) (v l.succ)) +
       ω (-(x 0 • v 0)) (y 0 • v 0) := by
-  rw [Fin.sum_univ_castSucc]
-  have hlast : ∑ l ∈ Finset.univ.filter (Fin.last n < ·),
-      x (finRotate (n + 1) (Fin.last n)) * y (finRotate (n + 1) l) *
-        ω (v (finRotate (n + 1) (Fin.last n))) (v (finRotate (n + 1) l)) = 0 := by
-    simp [not_lt.mpr (Fin.le_last _)]
-  have hterm (i : Fin n) :
-      (∑ l ∈ Finset.univ.filter (i.castSucc < ·),
-        x (finRotate (n + 1) i.castSucc) * y (finRotate (n + 1) l) *
-          ω (v (finRotate (n + 1) i.castSucc)) (v (finRotate (n + 1) l))) =
-      (∑ l ∈ Finset.univ.filter (i < ·), x i.succ * y l.succ * ω (v i.succ) (v l.succ)) +
-        x i.succ * y 0 * ω (v i.succ) (v 0) := by
-    have hfilt : Finset.univ.filter (i.castSucc < ·) =
-        insert (Fin.last n) (Finset.image Fin.castSucc (Finset.univ.filter (i < ·))) := by
-      ext l
-      cases l using Fin.lastCases with
-      | last => simp [Fin.castSucc_lt_last]
-      | cast l => simp [Fin.castSucc_lt_castSucc_iff, Fin.castSucc_ne_last]
-    have hrot (a : Fin n) : finRotate (n + 1) a.castSucc = a.succ := by ext; simp
-    rw [hfilt, Finset.sum_insert (by simp [Fin.castSucc_ne_last]),
-      Finset.sum_image (fun a _ b _ hab ↦ Fin.castSucc_injective n hab), add_comm]
-    simp only [hrot, finRotate_last]
-  simp_rw [hlast, add_zero, hterm, Finset.sum_add_distrib]
+  let w (i : Fin (n + 1)) := (v i, x i, y i)
+  let f (a b : N × R × R) := a.2.1 * b.2.2 * ω a.1 b.1
+  have h := TauCeti.sum_sum_Ioi_snoc f (fun i : Fin n ↦ w i.succ) (w 0)
+  rw [Fin.snoc_eq_cons_rotate, Fin.cons_self_tail] at h
+  simp only [Finset.filter_lt_eq_Ioi]
+  refine h.trans ?_
   congr 1
   rw [← hker_x, map_sum, LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -323,20 +310,13 @@ private theorem sum_upper_succ {n : ℕ} (ω : LinearMap.BilinForm R N)
     ω (x 0 • v 0) (-(y 0 • v 0)) +
       ∑ i : Fin n, ∑ l ∈ Finset.univ.filter (i < ·),
         x i.succ * y l.succ * ω (v i.succ) (v l.succ) := by
-  rw [Fin.sum_univ_succ]
+  simp only [Finset.filter_lt_eq_Ioi]
+  rw [Fin.sum_univ_succ, Fin.sum_Ioi_zero, ← hker_y, map_sum]
   congr 1
-  · have hfilt : Finset.univ.filter ((0 : Fin (n + 1)) < ·) =
-        Finset.image Fin.succ Finset.univ := by
-      ext l; cases l using Fin.cases <;> simp
-    rw [hfilt, Finset.sum_image (fun a _ b _ hab ↦ Fin.succ_injective n hab), ← hker_y, map_sum]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
+  · refine Finset.sum_congr rfl fun l _ ↦ ?_
     simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
     ring
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hfilt : Finset.univ.filter (i.succ < ·) =
-        Finset.image Fin.succ (Finset.univ.filter (i < ·)) := by
-      ext l; cases l using Fin.cases <;> simp [Fin.succ_lt_succ_iff]
-    rw [hfilt, Finset.sum_image (fun a _ b _ hab ↦ Fin.succ_injective n hab)]
+  · exact Finset.sum_congr rfl fun i _ ↦ Fin.sum_Ioi_succ _ i
 
 private theorem sum_succ_eq_neg_of_mem_ker {n : ℕ} {v : Fin (n + 1) → N}
     {x : Fin (n + 1) → R} (hx : x ∈ LinearMap.ker (Fintype.linearCombination R v)) :

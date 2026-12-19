@@ -34,8 +34,8 @@ or a commutative domain), if `v` spans `N`, then `LinearMap.ker V` has rank
 
 * `Fintype.finrank_ker_linearCombination`: rank of `ker V` for a spanning family over a ring
   satisfying `StrongRankCondition` and `HasRankNullity`.
-* `Fintype.finrank_ker_linearCombination_of_span_baseChange`: `ℤ`-rank of `ker V` when the image of `v` spans
-  `ℚ ⊗[ℤ] N` over `ℚ`.
+* `Fintype.finrank_ker_linearCombination_of_span_baseChange`: kernel rank for a family spanning
+  after extension to the fraction field.
 -/
 
 public section
