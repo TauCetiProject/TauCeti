@@ -38,14 +38,20 @@ structure on modules with connection.
 
 ## Main results
 
+* `TauCeti.ModuleConnection.eq_tensor_iff`: `tensor` is characterized by its values on pure
+  tensors, and `TauCeti.ModuleConnection.isHorizontal_iff_tmul` tests horizontality of a map out
+  of `M ⊗[A] N` on pure tensors; `TauCeti.ModuleConnection.isIntegrable_iff_tmul` does the same
+  for integrability.
 * `TauCeti.ModuleConnection.curvature_tensor_tmul`: the curvature of the tensor product is
   `K ⊗ 1 + 1 ⊗ K'`.
 * `TauCeti.ModuleConnection.IsIntegrable.tensor`: the tensor product of integrable connections is
   integrable.
 * `TauCeti.ModuleConnection.IsHorizontal.map`: tensor products of horizontal maps are horizontal.
-* `TauCeti.ModuleConnection.isHorizontal_comm`, `TauCeti.ModuleConnection.isHorizontal_assoc`,
-  `TauCeti.ModuleConnection.isHorizontal_lid`, `TauCeti.ModuleConnection.isHorizontal_rid`: the
-  canonical isomorphisms of the tensor product are horizontal.
+* `TauCeti.ModuleConnection.isHorizontal_tensor_comm`,
+  `TauCeti.ModuleConnection.isHorizontal_tensor_assoc`,
+  `TauCeti.ModuleConnection.isHorizontal_tensor_lid`,
+  `TauCeti.ModuleConnection.isHorizontal_tensor_rid`: the canonical isomorphisms of the tensor
+  product are horizontal.
 
 ## References
 
@@ -123,6 +129,33 @@ theorem tensor_tmul (c : ModuleConnection d M) (c' : ModuleConnection d N) (m : 
         (TensorProduct.mk A M N m).rTensor Ω (c' n) :=
   (liftAddHom_tmul _ (tensorPair_smul c c') m n).trans (tensorPair_apply c c' m n)
 
+/-- Two connections on `M ⊗[A] N` agree if they agree on pure tensors. -/
+theorem ext_tmul {c₁ c₂ : ModuleConnection d (M ⊗[A] N)}
+    (h : ∀ (m : M) (n : N), c₁ (m ⊗ₜ n) = c₂ (m ⊗ₜ n)) : c₁ = c₂ := by
+  ext z
+  induction z using TensorProduct.inductionOn with
+  | tmul m n => exact h m n
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The characteristic property of the tensor product connection. -/
+theorem eq_tensor_iff (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (c'' : ModuleConnection d (M ⊗[A] N)) :
+    c'' = c.tensor c' ↔ ∀ (m : M) (n : N), c'' (m ⊗ₜ n) =
+      ((TensorProduct.mk A M N).flip n).rTensor Ω (c m) +
+        (TensorProduct.mk A M N m).rTensor Ω (c' n) := by
+  refine ⟨fun h m n ↦ h ▸ tensor_tmul c c' m n, fun h ↦ ext_tmul fun m n ↦ ?_⟩
+  rw [h, tensor_tmul]
+
+/-- Horizontality of a map out of `M ⊗[A] N` can be tested on pure tensors. -/
+theorem isHorizontal_iff_tmul (c₁ : ModuleConnection d (M ⊗[A] N)) (c₂ : ModuleConnection d P)
+    (f : M ⊗[A] N →ₗ[A] P) :
+    c₁.IsHorizontal c₂ f ↔ ∀ (m : M) (n : N), c₂ (f (m ⊗ₜ n)) = f.rTensor Ω (c₁ (m ⊗ₜ n)) := by
+  rw [isHorizontal_iff]
+  refine ⟨fun h m n ↦ h _, fun h z ↦ ?_⟩
+  induction z using TensorProduct.inductionOn with
+  | tmul m n => exact h m n
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-! ### Horizontal maps -/
 
 /-- **Functoriality of the tensor product connection**: the tensor product of horizontal maps is
@@ -131,89 +164,69 @@ theorem IsHorizontal.map {c₁ : ModuleConnection d M} {c₁' : ModuleConnection
     {c₂ : ModuleConnection d N} {c₂' : ModuleConnection d N'} {f : M →ₗ[A] M'} {g : N →ₗ[A] N'}
     (hf : c₁.IsHorizontal c₁' f) (hg : c₂.IsHorizontal c₂' g) :
     (c₁.tensor c₂).IsHorizontal (c₁'.tensor c₂') (TensorProduct.map f g) := by
-  rw [isHorizontal_iff]
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul m n =>
-    have h₁ : TensorProduct.map f g ∘ₗ (TensorProduct.mk A M N).flip n =
-        (TensorProduct.mk A M' N').flip (g n) ∘ₗ f := by ext; simp
-    have h₂ : TensorProduct.map f g ∘ₗ TensorProduct.mk A M N m =
-        TensorProduct.mk A M' N' (f m) ∘ₗ g := by ext; simp
-    rw [TensorProduct.map_tmul, tensor_tmul, tensor_tmul, (isHorizontal_iff _ _ _).mp hf m,
-      (isHorizontal_iff _ _ _).mp hg n, map_add]
-    simp only [← LinearMap.rTensor_comp_apply, h₁, h₂]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  refine (isHorizontal_iff_tmul _ _ _).2 fun m n ↦ ?_
+  have h₁ : TensorProduct.map f g ∘ₗ (TensorProduct.mk A M N).flip n =
+      (TensorProduct.mk A M' N').flip (g n) ∘ₗ f := by ext; simp
+  have h₂ : TensorProduct.map f g ∘ₗ TensorProduct.mk A M N m =
+      TensorProduct.mk A M' N' (f m) ∘ₗ g := by ext; simp
+  rw [TensorProduct.map_tmul, tensor_tmul, tensor_tmul, (isHorizontal_iff _ _ _).mp hf m,
+    (isHorizontal_iff _ _ _).mp hg n, map_add]
+  simp only [← LinearMap.rTensor_comp_apply, h₁, h₂]
 
 /-- The symmetry `M ⊗ N ≃ N ⊗ M` is horizontal for the tensor product connections. -/
-theorem isHorizontal_comm (c : ModuleConnection d M) (c' : ModuleConnection d N) :
+theorem isHorizontal_tensor_comm (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     (c.tensor c').IsHorizontal (c'.tensor c) (TensorProduct.comm A M N).toLinearMap := by
-  rw [isHorizontal_iff]
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul m n =>
-    have h₁ : (TensorProduct.comm A M N).toLinearMap ∘ₗ (TensorProduct.mk A M N).flip n =
-        TensorProduct.mk A N M n := by ext; simp
-    have h₂ : (TensorProduct.comm A M N).toLinearMap ∘ₗ TensorProduct.mk A M N m =
-        (TensorProduct.mk A N M).flip m := by ext; simp
-    rw [LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul, tensor_tmul, tensor_tmul, map_add]
-    simp only [← LinearMap.rTensor_comp_apply, h₁, h₂]
-    rw [add_comm]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  refine (isHorizontal_iff_tmul _ _ _).2 fun m n ↦ ?_
+  have h₁ : (TensorProduct.comm A M N).toLinearMap ∘ₗ (TensorProduct.mk A M N).flip n =
+      TensorProduct.mk A N M n := by ext; simp
+  have h₂ : (TensorProduct.comm A M N).toLinearMap ∘ₗ TensorProduct.mk A M N m =
+      (TensorProduct.mk A N M).flip m := by ext; simp
+  rw [LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul, tensor_tmul, tensor_tmul, map_add]
+  simp only [← LinearMap.rTensor_comp_apply, h₁, h₂]
+  rw [add_comm]
 
 /-- The associativity `(M ⊗ N) ⊗ P ≃ M ⊗ (N ⊗ P)` is horizontal for the tensor product
 connections. -/
-theorem isHorizontal_assoc (c : ModuleConnection d M) (c' : ModuleConnection d N)
+theorem isHorizontal_tensor_assoc (c : ModuleConnection d M) (c' : ModuleConnection d N)
     (c'' : ModuleConnection d P) :
     ((c.tensor c').tensor c'').IsHorizontal (c.tensor (c'.tensor c''))
       (TensorProduct.assoc A M N P).toLinearMap := by
-  rw [isHorizontal_iff]
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul x p =>
-    induction x using TensorProduct.inductionOn with
-    | tmul m n =>
-      have h₁ : (TensorProduct.assoc A M N P).toLinearMap ∘ₗ
-          ((TensorProduct.mk A (M ⊗[A] N) P).flip p ∘ₗ (TensorProduct.mk A M N).flip n) =
-          (TensorProduct.mk A M (N ⊗[A] P)).flip (n ⊗ₜ p) := by ext; simp
-      have h₂ : (TensorProduct.assoc A M N P).toLinearMap ∘ₗ
-          ((TensorProduct.mk A (M ⊗[A] N) P).flip p ∘ₗ TensorProduct.mk A M N m) =
-          TensorProduct.mk A M (N ⊗[A] P) m ∘ₗ (TensorProduct.mk A N P).flip p := by ext; simp
-      have h₃ : (TensorProduct.assoc A M N P).toLinearMap ∘ₗ
-          TensorProduct.mk A (M ⊗[A] N) P (m ⊗ₜ n) =
-          TensorProduct.mk A M (N ⊗[A] P) m ∘ₗ TensorProduct.mk A N P n := by ext; simp
-      rw [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, tensor_tmul, tensor_tmul,
-        tensor_tmul, tensor_tmul]
-      simp only [map_add, ← LinearMap.rTensor_comp_apply, h₁, h₂, h₃, add_assoc]
-    | add x y hx hy => simp only [add_tmul, map_add, hx, hy]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  refine (isHorizontal_iff_tmul _ _ _).2 fun x p ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul m n =>
+    have h₁ : (TensorProduct.assoc A M N P).toLinearMap ∘ₗ
+        ((TensorProduct.mk A (M ⊗[A] N) P).flip p ∘ₗ (TensorProduct.mk A M N).flip n) =
+        (TensorProduct.mk A M (N ⊗[A] P)).flip (n ⊗ₜ p) := by ext; simp
+    have h₂ : (TensorProduct.assoc A M N P).toLinearMap ∘ₗ
+        ((TensorProduct.mk A (M ⊗[A] N) P).flip p ∘ₗ TensorProduct.mk A M N m) =
+        TensorProduct.mk A M (N ⊗[A] P) m ∘ₗ (TensorProduct.mk A N P).flip p := by ext; simp
+    have h₃ : (TensorProduct.assoc A M N P).toLinearMap ∘ₗ
+        TensorProduct.mk A (M ⊗[A] N) P (m ⊗ₜ n) =
+        TensorProduct.mk A M (N ⊗[A] P) m ∘ₗ TensorProduct.mk A N P n := by ext; simp
+    rw [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, tensor_tmul, tensor_tmul,
+      tensor_tmul, tensor_tmul]
+    simp only [map_add, ← LinearMap.rTensor_comp_apply, h₁, h₂, h₃, add_assoc]
+  | add x y hx hy => simp only [add_tmul, map_add, hx, hy]
 
 /-- The left unit `A ⊗ M ≃ M` is horizontal, `A` carrying the connection `d`. -/
-theorem isHorizontal_lid (c : ModuleConnection d M) :
+theorem isHorizontal_tensor_lid (c : ModuleConnection d M) :
     (d.moduleConnection.tensor c).IsHorizontal c (TensorProduct.lid A M).toLinearMap := by
-  rw [isHorizontal_iff]
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul a m =>
-    have h : TensorProduct.lid A M ∘ₗ TensorProduct.mk A A M a = a • LinearMap.id := by
-      ext; simp
-    rw [LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, tensor_tmul, leibniz, map_add]
-    simp only [← LinearMap.rTensor_comp_apply, h]
-    simp [add_comm]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  refine (isHorizontal_iff_tmul _ _ _).2 fun a m ↦ ?_
+  have h : TensorProduct.lid A M ∘ₗ TensorProduct.mk A A M a = a • LinearMap.id := by
+    ext; simp
+  rw [LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, tensor_tmul, leibniz, map_add]
+  simp only [← LinearMap.rTensor_comp_apply, h]
+  simp [add_comm]
 
 /-- The right unit `M ⊗ A ≃ M` is horizontal, `A` carrying the connection `d`. -/
-theorem isHorizontal_rid (c : ModuleConnection d M) :
+theorem isHorizontal_tensor_rid (c : ModuleConnection d M) :
     (c.tensor d.moduleConnection).IsHorizontal c (TensorProduct.rid A M).toLinearMap := by
-  rw [isHorizontal_iff]
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul m a =>
-    have h : TensorProduct.rid A M ∘ₗ (TensorProduct.mk A M A).flip a = a • LinearMap.id := by
-      ext; simp
-    rw [LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, tensor_tmul, leibniz, map_add]
-    simp only [← LinearMap.rTensor_comp_apply, h]
-    simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  refine (isHorizontal_iff_tmul _ _ _).2 fun m a ↦ ?_
+  have h : TensorProduct.rid A M ∘ₗ (TensorProduct.mk A M A).flip a = a • LinearMap.id := by
+    ext; simp
+  rw [LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, tensor_tmul, leibniz, map_add]
+  simp only [← LinearMap.rTensor_comp_apply, h]
+  simp
 
 end Semiring
 
@@ -309,15 +322,22 @@ theorem curvature_tensor_tmul (c : ModuleConnection d M) (c' : ModuleConnection 
     extDeriv_tensor_rTensor_mk, curvature_apply, curvature_apply]
   abel
 
+omit [Module R N] [IsScalarTower R A N] in
+/-- Integrability of a connection on `M ⊗[A] N` can be tested on pure tensors. -/
+theorem isIntegrable_iff_tmul (c : ModuleConnection d (M ⊗[A] N)) (hD : d.IsExtDeriv D) :
+    c.IsIntegrable hD ↔ ∀ (m : M) (n : N), c.curvature hD (m ⊗ₜ n) = 0 := by
+  rw [isIntegrable_iff]
+  refine ⟨fun h m n ↦ h _, fun h z ↦ ?_⟩
+  induction z using TensorProduct.inductionOn with
+  | tmul m n => exact h m n
+  | add x y hx hy => simp only [map_add, hx, hy, add_zero]
+
 /-- The tensor product of integrable connections is integrable. -/
 theorem IsIntegrable.tensor {c : ModuleConnection d M} {c' : ModuleConnection d N}
     {hD : d.IsExtDeriv D} (hc : c.IsIntegrable hD) (hc' : c'.IsIntegrable hD) :
     (c.tensor c').IsIntegrable hD := by
-  rw [isIntegrable_iff] at hc hc' ⊢
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul m n => simp [curvature_tensor_tmul, hc, hc']
-  | add x y hx hy => simp only [map_add, hx, hy, add_zero]
+  rw [isIntegrable_iff] at hc hc'
+  exact (isIntegrable_iff_tmul _ hD).2 fun m n ↦ by simp [curvature_tensor_tmul, hc, hc']
 
 end Ring
 
