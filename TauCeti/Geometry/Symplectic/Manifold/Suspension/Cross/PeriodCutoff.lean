@@ -109,10 +109,10 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   (hd : ∀ i, 0 < d i) (hmin : ∀ i, minimalPeriod φ (x i) = d i)
   (hcov : ∀ y ∈ periodicPts φ, minimalPeriod φ y ≤ T → ∃ i, ∃ j, (⇑φ)^[j] (x i) = y)
 
-include hJs hJV hJtame hd hmin hcov in
+include hJs hJV hJtame hd hcov in
 /-- **Below a period cutoff, Taubes's count only sees the orbits of period at most the cutoff.**
 Let `J` be an almost complex structure on `X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with
-vertical restriction tamed by `ω_v`, and let `x i` be points of least periods `d i > 0` such that
+vertical restriction tamed by `ω_v`, and let `x i` be points of periods `d i > 0` such that
 every periodic point of `φ` of least period at most `T` lies on the orbit of some `x i`. Then for
 every class `c ∈ H₁(Y_φ; ℤ)` of time period at most `T` and all weights `w`, Taubes's weighted
 count of the configurations of embedded `J`-holomorphic curves in the class `χ c = -[ℝ / ℤ] × c` is
@@ -139,7 +139,8 @@ theorem configurationCount_range_orbitTorus_circleCrossHom_eq_of_timePeriodHom_l
     (fun S hS ↦ (areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus_pos (hσ := hσ)
       (hσc := hσc) hxd' hd' (fun _ ↦ rfl) (fun _ q _ ↦ hJs q) S hS).le) ?_ ?_
   · rintro _ ⟨i, rfl⟩
-    have : Fact (0 < (minimalPeriod φ (x i) : ℝ)) := ⟨by simpa [hmin] using hd i⟩
+    have : Fact (0 < (minimalPeriod φ (x i) : ℝ)) :=
+      ⟨Nat.cast_pos.2 (minimalPeriod_pos_of_mem_periodicPts (mk_mem_periodicPts (hd i) (hxd i)))⟩
     exact ⟨⟨x i, mk_mem_periodicPts (hd i) (hxd i)⟩,
       (range_orbitTorus_eq_iff (hxd' _) (hxd i)).2 ⟨0, rfl⟩⟩
   · rintro _ ⟨y, rfl⟩ hy
@@ -227,7 +228,8 @@ theorem intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le
   rw [key, mapRingHom_apply, coeff_map_id_right, ← coeff_configurationCountSeries (hpos := hpos)
     (hfin := hfin), ← hmap, mapRingHom_apply,
     coeff_map_of_injective _ _ _ (circleCrossHom_injective φ)]
-  rfl
+  -- What remains is `(n : K) = Int.castRingHom K (RingHom.id ℤ n)`, up to coercions.
+  simp
 
 include hJs hJV hJtame hd hmin hcov horb hφT hw in
 /-- **Below a period cutoff, Taubes's count in the class `χ c` is a coefficient of the zeta
@@ -255,7 +257,7 @@ intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_co
           (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
             fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff c := by
   rw [← configurationCount_range_orbitTorus_circleCrossHom_eq_of_timePeriodHom_le hJs hJV hJtame
-    hxd hd hmin hcov hσc hc]
+    hxd hd hcov hσc hc]
   exact intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le hσ hxd hd hmin horb
     (fun _ y _ ↦ hJs y) hφT hw hE hσc hσn K hc
 
@@ -319,7 +321,7 @@ theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta_of
   -- the reduction below the cutoff is applied as an equation rather than rewritten.
   exact (congrArg (fun n : ℤ ↦ (n : K))
     (configurationCount_range_orbitTorus_circleCrossHom_eq_of_timePeriodHom_le hJs hJV hJtame hxd
-      hd hmin hcov hσc hψ)).symm.trans
+      hd hcov hσc hψ)).symm.trans
     (intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le hσ hxd hd hmin horb
       (fun _ y _ ↦ hJs y) hφT hw hE hσc hσn K hψ)
 
