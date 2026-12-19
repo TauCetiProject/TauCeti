@@ -83,7 +83,8 @@ noncomputable def _root_.Set.integerSubalgebra {S T : Set (HeightOneSpectrum R)}
   toSubsemiring := (T.integer K).toSubsemiring
   algebraMap_mem' x := Set.integer_mono K h x.property
 
-/-- Extending the base ring leaves the membership test for the `T`-integers unchanged. -/
+/-- An element of `K` belongs to the `S`-integer subalgebra `Set.integerSubalgebra K h`
+if and only if it belongs to `T.integer K`. -/
 @[simp]
 lemma _root_.Set.mem_integerSubalgebra {S T : Set (HeightOneSpectrum R)}
     (h : S ⊆ T) {x : K} :
