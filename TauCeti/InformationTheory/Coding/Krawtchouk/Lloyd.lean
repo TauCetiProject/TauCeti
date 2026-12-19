@@ -14,7 +14,7 @@ import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Matrix.Mul
 import TauCeti.Data.Matrix.DotProduct
-import TauCeti.Analysis.Matrix.Exponential.Metzler
+import TauCeti.Data.Matrix.Mul
 import TauCeti.InformationTheory.Coding.Krawtchouk.Kernel
 import TauCeti.InformationTheory.Hamming.Ball
 

@@ -130,13 +130,15 @@ distance `m ≤ n` from it. -/
 theorem exists_hammingDist_eq [Nontrivial α] (x : ι → α) {m : ℕ}
     (hm : m ≤ Fintype.card ι) : ∃ y, hammingDist x y = m := by
   classical
-  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (by simpa using hm)
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (by rw [card_univ]; exact hm)
   choose f hf using fun i ↦ exists_ne (x i)
   refine ⟨fun i ↦ if i ∈ s then f i else x i, ?_⟩
   rw [hammingDist, ← hs]
   congr 1
   ext i
-  by_cases hi : i ∈ s <;> simp [hi, hf i]
+  by_cases hi : i ∈ s
+  · simp [hi, (hf i).symm]
+  · simp [hi]
 
 /-- **The volume of a Hamming ball.** Exactly `V_q(n, t)` words are at Hamming distance at most
 `t` from a word `x` of length `n` over an alphabet of `q` letters. -/
