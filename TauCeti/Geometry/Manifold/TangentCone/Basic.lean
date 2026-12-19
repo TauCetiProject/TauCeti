@@ -29,8 +29,9 @@ carried onto the tangent cone in that chart by the derivative of the transition 
 (`TauCeti.mtangentConeAt_inter_nhds`). The velocity of an integral curve that stays
 in `s` lies in it (`IsMIntegralCurveAt.mem_mtangentConeAt`). At an accumulation point of `s` it
 contains a nonzero vector when the model space is proper
-(`TauCeti.mtangentConeAt_nonempty_of_properSpace`). On a manifold without boundary, the tangent
-cone of a neighbourhood of `y` is the whole model space
+(`TauCeti.mtangentConeAt_nonempty_of_properSpace`), and at a point that is not an accumulation
+point of `s` it is contained in `{0}` (`TauCeti.mtangentConeAt_subset_zero`). On a manifold
+without boundary, the tangent cone of a neighbourhood of `y` is the whole model space
 (`TauCeti.mtangentConeAt_eq_univ_of_mem_nhds`). The derivative of a map within `s` carries it
 into the tangent cone of the image of `s` (`HasMFDerivWithinAt.mapsTo_mtangentConeAt`), so a map
 with surjective derivative carries transverse sets to transverse sets
@@ -74,6 +75,8 @@ at `y`.
 * `TauCeti.mtangentConeAt_inter_nhds`: the tangent cone only depends on the set near the point.
 * `TauCeti.mtangentConeAt_nonempty_of_properSpace`: at an accumulation point of the set, the
   tangent cone contains a nonzero vector.
+* `TauCeti.mtangentConeAt_subset_zero`: at a point that is not an accumulation point of the set,
+  the tangent cone is contained in `{0}`.
 * `TauCeti.mtangentConeAt_eq_univ_of_mem_nhds`, `TauCeti.span_mtangentConeAt_eq_top_of_mem_nhds`:
   the tangent cone of a neighbourhood is the whole model space.
 * `IsMIntegralCurveAt.mem_mtangentConeAt`: the velocity of an integral curve lies in the tangent
@@ -188,6 +191,26 @@ theorem mtangentConeAt_nonempty_of_properSpace [ProperSpace E] {s : Set M} {y : 
   exact ⟨fun h ↦ hwy ((extChartAt I y).injOn hwsrc (mem_extChartAt_source y) h),
     by rw [mem_preimage, (extChartAt I y).left_inv hwsrc]; exact hws,
     extChartAt_target_subset_range y ((extChartAt I y).map_source hwsrc)⟩
+
+/-- **At an isolated point the tangent cone contains no nonzero vector.** If `y` is not an
+accumulation point of `s`, then the tangent cone of `s` at `y` is contained in `{0}`, and it may
+be empty. This is the manifold form of `tangentConeAt_subset_zero`. For `s = {y}` the cone is
+exactly `{0}`: see `TauCeti.mtangentConeAt_singleton` in
+`TauCeti.Geometry.Manifold.TangentCone.Singleton`. -/
+theorem mtangentConeAt_subset_zero {s : Set M} {y : M} (hy : ¬AccPt y (𝓟 s)) :
+    mtangentConeAt I s y ⊆ {0} := by
+  rw [mtangentConeAt_def]
+  refine tangentConeAt_subset_zero fun hacc ↦ hy (accPt_iff_frequently.2 ?_)
+  -- Near the image of `y`, a point of the model range is in the target of the chart, where the
+  -- inverse chart is injective, so a point of the chart image of `s` other than the image of `y`
+  -- is sent to a point of `s` other than `y`.
+  have ht := (continuousAt_extChartAt_symm (I := I) y).tendsto
+  rw [extChartAt_to_inv] at ht
+  refine ht.frequently_map _ (fun w hw ↦ ?_) ((accPt_iff_frequently.1 hacc).and_eventually
+    (mem_nhdsWithin_iff_eventually.1 (extChartAt_target_mem_nhdsWithin (I := I) y)))
+  obtain ⟨⟨hwy, hws, hwI⟩, hwt⟩ := hw
+  refine ⟨fun hw ↦ hwy ?_, hws⟩
+  rw [← (extChartAt I y).right_inv (hwt hwI), hw]
 
 end Defs
 

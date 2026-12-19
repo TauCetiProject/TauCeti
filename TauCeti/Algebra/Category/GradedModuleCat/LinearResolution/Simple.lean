@@ -174,17 +174,13 @@ private lemma forall_subsingleton_ext_simple_iff_shiftObj :
   constructor
   · intro hExt N hNfinite hsN hN n p hnp
     have : Module.Finite k (N.shiftObj p) := hNfinite
-    have : Simple (((GradedModuleCat.shift 𝒜) ^ p).functor.obj N) := simple_obj _ N
-    have hs : Simple (N.shiftObj p) :=
-      Simple.of_iso ((GradedModuleCat.shiftPowIso 𝒜 p).app N).symm
+    have hs : Simple (N.shiftObj p) := GradedModuleCat.simple_shiftObj N p
     exact hExt n p hnp (N.shiftObj p) inferInstance hs
       (by simpa using GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated hN p)
   · intro hExt n p hnp N hNfinite hsN hN
     have : Module.Finite k N := hNfinite
     have : Simple N := hsN
-    have : Simple (((GradedModuleCat.shift 𝒜) ^ (-p)).functor.obj N) := simple_obj _ N
-    have hs : Simple (N.shiftObj (-p)) :=
-      Simple.of_iso ((GradedModuleCat.shiftPowIso 𝒜 (-p)).app N).symm
+    have hs : Simple (N.shiftObj (-p)) := GradedModuleCat.simple_shiftObj N (-p)
     have hzero (q : ℤ) (hq : q ≠ 0) : (N.shiftObj (-p)).grading.piece q = ⊥ := by
       simpa [sub_eq_add_neg] using hN (q + p) (by omega)
     have : Subsingleton (Ext.{w} M ((N.shiftObj (-p)).shiftObj p) n) :=

@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
@@ -27,7 +28,7 @@ import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 
 /-!
-# Derivatives of matrix-vector and matrix products
+# Derivatives of matrix-vector products and matrix products
 
 For a matrix field `A`, a vector field `v`, and specified coordinate directions `e i`,
 the sum of the directional derivatives of the components of `A *ᵥ v` is the trace contraction
@@ -71,9 +72,27 @@ derivative of `A` is injective, then `A' = M A + b` for a constant integer matri
 
 The product of two differentiable rectangular matrix families is differentiable
 (`DifferentiableAt.matrix_mul`).
+
+Evaluating a differentiable family of continuous bilinear forms on two fixed indexed families
+of vectors gives a differentiable matrix field (`DifferentiableAt.toMatrix₂Aux_toBilinForm`).
 -/
 
 public section
+
+/-- Evaluating a differentiable family of continuous bilinear forms on two fixed indexed
+families of vectors gives a differentiable matrix field. -/
+theorem DifferentiableAt.toMatrix₂Aux_toBilinForm
+    {𝕜 V E ι κ : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul 𝕜 V]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
+    {g : V → E →L[𝕜] E →L[𝕜] 𝕜} {x : V}
+    (hg : DifferentiableAt 𝕜 g x) (v : ι → E) (w : κ → E) :
+    DifferentiableAt 𝕜 (fun z ↦ LinearMap.toMatrix₂Aux 𝕜 v w (g z).toBilinForm) x := by
+  let A : (E →L[𝕜] E →L[𝕜] 𝕜) →L[𝕜] (ι → κ → 𝕜) :=
+    ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.pi fun j ↦
+      (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) (w j)).comp
+        (ContinuousLinearMap.applyₗ (E →L[𝕜] 𝕜) (RingHom.id 𝕜) (v i))
+  exact A.differentiableAt.comp x hg
 
 namespace Matrix
 

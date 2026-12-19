@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.Exhaustion
 import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Semigroups.TrotterKato
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The Dirichlet heat flows of an exhaustion of `ℝⁿ`
@@ -114,11 +115,6 @@ private theorem extendL_value (U : Opens (EuclideanSpace ℝ ι)) (w : W1p0 volu
   filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ ℝ U.isOpen.nullMeasurableSet
     (W1p.value (w : W1p volume U 2)), W1p0.value_extendByZeroL_top_ae w] with z h1 h2
   rw [extendL_apply, h1, coeFn_castLpₗᵢ, W1p0.valueL_apply, h2]
-
-/-- Integrals over the whole space, as an open set, are integrals against `volume`. -/
-private theorem setIntegral_top (F : EuclideanSpace ℝ ι → ℝ) :
-    ∫ z in ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)), F z = ∫ z, F z := by
-  rw [Measure.restrict_coe_opens_top]
 
 /-! ### A semigroup on `L²(U)`, extended by the identity off `U` -/
 
@@ -279,7 +275,7 @@ private theorem resolvent_heatSemigroup_eq (x : Lp ℝ 2 (volume : Measure (Eucl
   have hgraph : (y, y - x) ∈ (weakLaplacianLp (EuclideanSpace ℝ ι) ℝ 2).graph := by
     refine mem_graph_weakLaplacianLp_iff.2 fun φ => ?_
     have h := hdist φ
-    rw [setIntegral_top, setIntegral_top] at h
+    rw [integral_restrict_coe_opens_top, integral_restrict_coe_opens_top] at h
     have hsub := (Lp.coeFn_sub f (W1p.value (u : W1p volume ⊤ 2))).filter_mono
       Measure.ae_le_ae_restrict_coe_opens_top
     calc ∫ z, Δ (φ : EuclideanSpace ℝ ι → ℝ) z • y z

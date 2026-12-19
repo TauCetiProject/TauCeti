@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The Gegenbauer normalization of the Jacobi norm
 
 The ultraspherical polynomial with parameter `λ` is the Jacobi polynomial with parameters
 `λ - 1/2, λ - 1/2`, multiplied by `(2λ)ₙ / (λ + 1/2)ₙ`. Consequently its squared norm is the
-Jacobi squared norm multiplied by the square of this ratio. This file evaluates that product as
+Jacobi squared norm multiplied by the square of this ratio. This file identifies that product
+with the positive squared norm `Polynomial.gegenbauerNormSq λ n`, given by
 `π 2^(1-2λ) Γ(n+2λ) / (n! (n+λ) Γ(λ)²)` throughout the orthogonality range
 `-1/2 < λ`, `λ ≠ 0`, including negative `λ` and degree zero.
 
@@ -31,6 +33,23 @@ public section
 
 open Polynomial Real
 
+namespace Polynomial
+
+/-- The squared norm of the degree-`n` Gegenbauer polynomial for the weight
+`(1 - x²)^(λ - 1/2)` on `(-1, 1)` when `-1/2 < λ` and `λ ≠ 0` (DLMF Table 18.3.1). -/
+noncomputable def gegenbauerNormSq (lam : ℝ) (n : ℕ) : ℝ :=
+  Real.pi * 2 ^ (1 - 2 * lam) * Gamma (n + 2 * lam) /
+    (n.factorial * (n + lam) * Gamma lam ^ 2)
+
+/-- The Gamma formula for the Gegenbauer squared norm. -/
+theorem gegenbauerNormSq_def (lam : ℝ) (n : ℕ) :
+    gegenbauerNormSq lam n =
+      Real.pi * 2 ^ (1 - 2 * lam) * Gamma (n + 2 * lam) /
+        (n.factorial * (n + lam) * Gamma lam ^ 2) :=
+  (rfl)
+
+end Polynomial
+
 namespace TauCeti
 
 /-- Rescaling the symmetric Jacobi norm by the squared Gegenbauer-to-Jacobi factor gives the
@@ -40,8 +59,8 @@ theorem jacobiNormSq_mul_sq_ascPochhammer_div {lam : ℝ} (hlam : -1 / 2 < lam)
     jacobiNormSq (lam - 1 / 2) (lam - 1 / 2) n *
         ((ascPochhammer ℝ n).eval (2 * lam) /
           (ascPochhammer ℝ n).eval (lam + 1 / 2)) ^ 2 =
-      Real.pi * 2 ^ (1 - 2 * lam) * Gamma (n + 2 * lam) /
-        (n.factorial * (n + lam) * Gamma lam ^ 2) := by
+      gegenbauerNormSq lam n := by
+  rw [gegenbauerNormSq_def]
   have hpole : ∀ k : ℕ, 2 * lam ≠ -k :=
     ne_neg_natCast_of_neg_one_lt_of_ne_zero (by linarith) (mul_ne_zero two_ne_zero hzero)
   have hhalf : ∀ k : ℕ, lam + 1 / 2 ≠ -k := fun k => by
@@ -88,3 +107,20 @@ theorem jacobiNormSq_mul_sq_ascPochhammer_div {lam : ℝ} (hlam : -1 / 2 < lam)
       field_simp [hgam, hn, hfac]
 
 end TauCeti
+
+namespace Polynomial
+
+open TauCeti
+
+/-- The Gegenbauer squared norm in DLMF Table 18.3.1 is positive throughout the
+orthogonality range, including degree zero when `-1/2 < λ < 0`. -/
+theorem gegenbauerNormSq_pos {lam : ℝ} (hlam : -1 / 2 < lam) (h0 : lam ≠ 0) (n : ℕ) :
+    0 < gegenbauerNormSq lam n := by
+  rw [← jacobiNormSq_mul_sq_ascPochhammer_div hlam h0]
+  have ha : -1 < lam - 1 / 2 := by linarith
+  have hn := ascPochhammer_eval_ne_zero
+    (ne_neg_natCast_of_neg_one_lt_of_ne_zero (by linarith) (mul_ne_zero two_ne_zero h0)) n
+  have hd := (ascPochhammer_pos n (lam + 1 / 2) (by linarith)).ne'
+  exact mul_pos (jacobiNormSq_pos ha ha n) (sq_pos_of_ne_zero (div_ne_zero hn hd))
+
+end Polynomial

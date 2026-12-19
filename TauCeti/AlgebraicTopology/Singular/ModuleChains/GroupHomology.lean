@@ -306,13 +306,13 @@ theorem singularChainsRepCoinvariantsTensorIso_inv_naturality
 
 /-- The comparison with group homology unfolds to the inverse of the chain identification
 followed by the inverse of `groupHomologyIso`. -/
-private lemma singularHomologyIsoGroupHomology_hom_eq [ContractibleSpace E] (n : ℕ) :
+theorem singularHomologyIsoGroupHomology_hom_eq [ContractibleSpace E] (n : ℕ) :
     haveI := hG.toContinuousConstSMul
     haveI := hG.isCancelSMul
     letI := Classical.decEq G
     (hG.singularHomologyIsoGroupHomology k n).hom =
       HomologicalComplex.homologyMap (hG.singularChainsRepCoinvariantsTensorIso k).inv n ≫
-        (groupHomologyIso _ n (singularChainsResolution k E G)).inv :=
+        (groupHomologyIso (Rep.trivial k G k) n (singularChainsResolution k E G)).inv :=
   (rfl)
 
 /-- **The singular homology of the base of a contractible free cover is naturally group

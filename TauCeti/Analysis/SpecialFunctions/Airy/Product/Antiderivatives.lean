@@ -208,10 +208,7 @@ theorem hasDerivAt_antiderivative_airyAi_mul_airyBi_div_sq {z : ℂ}
   have h := ((hB.pow 2).const_mul (π / 2 : ℂ)).div ((hA.pow 2).add (hB.pow 2)) hz
   simp only [Pi.pow_apply, Pi.add_apply] at h
   refine h.congr_deriv ?_
-  have hW : (π : ℂ) * (airyAi z * deriv airyBi z - deriv airyAi z * airyBi z) = 1 := by
-    rw [wronskian_airyAi_airyBi]
-    exact mul_inv_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero)
   field_simp
-  linear_combination 2 * airyAi z * airyBi z * hW
+  linear_combination 2 * airyAi z * airyBi z * pi_mul_wronskian_airyAi_airyBi z
 
 end TauCeti

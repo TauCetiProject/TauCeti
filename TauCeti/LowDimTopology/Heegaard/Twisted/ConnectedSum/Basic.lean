@@ -321,9 +321,8 @@ theorem twistedHatCoefficient_sumCircleTimesSphere_zero_one_self (hr₀ : r₀ �
   have hS : Set.range f = (H.sumCircleTimesSphere r₀).hatDomains
       (sumCircleTimesSphereEuler χ r₀) (H.addBasepointGenerator r₀ x 0)
       (H.addBasepointGenerator r₀ x 1) := by
-    rw [hN.hatDomains_sumCircleTimesSphere_zero_one_self r₀ hr₀ hW]
-    ext D
-    simp [f, Fin.exists_fin_two, eq_comm]
+    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, hN.setOf_maslovIndex_eq_zero_self hW,
+      Set.singleton_prod, Set.image_image, Set.image_univ]
   let e : Fin 2 ≃ (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
       (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) :=
     (Equiv.ofInjective f hf).trans (Set.equivOfEq hS)
@@ -344,8 +343,9 @@ theorem twistedHatCoefficient_sumCircleTimesSphere_zero_one_of_ne (hr₀ : r₀ 
     (H.sumCircleTimesSphere r₀).twistedHatCoefficient (r.sumCircleTimesSphere r₀)
         (sumCircleTimesSphereEuler χ r₀) (H.addBasepointGenerator r₀ x 0)
         (H.addBasepointGenerator r₀ y 1) = 0 :=
-  twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty
-    (hN.hatDomains_sumCircleTimesSphere_zero_one_of_ne r₀ hr₀ hxy)
+  twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty <| by
+    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, hN.setOf_maslovIndex_eq_zero_of_ne hxy,
+      Set.empty_prod, Set.image_empty]
 
 /-- For the reference domains induced by `r`, the twisted coefficient of the connected sum with
 `S¹ × S²` in a region containing a basepoint, from `(x, q)` to `(y, p)`, vanishes. -/

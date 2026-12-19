@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Compactification.Correspondence
-public import TauCeti.AlgebraicGeometry.Compactification.CartierBoundary
+public import TauCeti.AlgebraicGeometry.Compactification.VectorBundle
 import TauCeti.AlgebraicGeometry.Blowup.Product
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Product
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 
 /-!
 # Dynamical compactifications
@@ -31,8 +32,10 @@ Pulling back both boundaries along a refinement that is strict on `Xbar` gives a
 compactification of the same kind. Every dynamical compactification whose total boundary
 `V(I⁺ * I⁻)` is locally of finite presentation, for instance every one over a locally noetherian
 base, has such a refinement on which `D⁺`, `D⁻` and their four inverse images on `Cbar` are
-effective Cartier divisors. Transposition exchanges the two projections and the two
-boundaries, is involutive, and preserves strict and compact dynamics and Cartier boundaries.
+effective Cartier divisors. Over a quasi-compact quasi-separated base, the refinement can be chosen
+such that moreover a given finite locally free sheaf on `X` extends to a finite locally free sheaf
+on its space. Transposition exchanges the two projections and the two boundaries, is involutive, and
+preserves strict and compact dynamics and Cartier boundaries.
 
 A map of dynamical compactifications is a map of the compactified correspondences along which
 the inverse images of the boundaries lie in the boundaries of the source, `ξ*D± ⊆ D′±`; it need
@@ -67,6 +70,9 @@ compactifications of a correspondence each form a cofiltered category, possibly 
 * `TauCeti.DynamicalCompactification.exists_cartierRefinement`,
   `TauCeti.DynamicalCompactification.exists_cartierRefinement_of_isLocallyNoetherian`: strict
   refinements with effective Cartier boundaries.
+* `TauCeti.DynamicalCompactification.exists_cartierRefinement_vectorBundleExtension` and its
+  variant over a noetherian base: strict refinements with effective Cartier boundaries to which a
+  vector bundle extends.
 * `TauCeti.DynamicalCompactification.transpose_transpose`,
   `TauCeti.DynamicalCompactification.isStrictDynamical_transpose_iff`,
   `TauCeti.DynamicalCompactification.isCompactDynamical_transpose_iff`,
@@ -82,7 +88,8 @@ compactifications of a correspondence each form a cofiltered category, possibly 
 ## References
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*,
-  Definitions 2.1.15, 2.1.19 and 2.1.24–2.1.26, and Lemmas 2.1.29–2.1.32.
+  Definitions 2.1.15, 2.1.19 and 2.1.24–2.1.26, and Lemmas 2.1.29–2.1.32. The extension of a vector
+  bundle to a strict refinement is part of the proof of Theorem 2.7.4.
 * The formalization in
   [TauCetiProject/TauCeti#55709](https://github.com/TauCetiProject/TauCeti/pull/55709)
   (commit `4c5550e`), which this file adapts.
@@ -428,6 +435,45 @@ theorem exists_cartierRefinement_of_isLocallyNoetherian [IsLocallyNoetherian S]
       (hg : Compactification.strict f g.space), (A.refine g hg).HasCartierBoundary := by
   have : IsLocallyNoetherian A.space.Xbar := LocallyOfFiniteType.isLocallyNoetherian A.space.p
   exact A.exists_cartierRefinement
+
+/-- **Vector bundles extend to a strict refinement with Cartier boundary.** Let `E` be a finite
+locally free sheaf on `X`, whose rank may vary. Over a quasi-compact quasi-separated base, every
+dynamical compactification whose total boundary `V(I⁺ * I⁻)` is locally of finite presentation has
+a strict refinement with Cartier boundary to which `E` extends as a finite locally free sheaf. The
+refinement is strict dynamical or compact dynamical if the given compactification is
+(`IsStrictDynamical.refine`, `IsCompactDynamical.refine`). -/
+theorem exists_cartierRefinement_vectorBundleExtension [CompactSpace S] [QuasiSeparatedSpace S]
+    (E : AlgebraicGeometry.FiniteLocallyFreeSheaf X) (A : DynamicalCompactification p₁ p₂ hp)
+    [LocallyOfFinitePresentation (A.positive * A.negative).subschemeι] :
+    ∃ (B : CorrespondenceCompactification p₁ p₂ hp) (g : B ⟶ A.toCorrespondenceCompactification)
+      (hg : Compactification.strict f g.space), (A.refine g hg).HasCartierBoundary ∧
+        Compactification.vectorBundleExtensionProperty f E B.space := by
+  have := QuasiCompact.compactSpace_of_compactSpace A.space.p
+  have := quasiSeparatedSpace_of_quasiSeparated A.space.p
+  -- Refine the space so that `E` extends, lift to the correspondence, and refine again to make
+  -- the boundary Cartier; the extension of `E` pulls back to the second refinement.
+  obtain ⟨D, e, he, hD⟩ := Compactification.exists_strict_vectorBundleExtension E A.space
+  have hg : Compactification.strict f (A.refineSpaceHom e).space := by simpa using he
+  have : LocallyOfFinitePresentation ((A.refine (A.refineSpaceHom e) hg).positive *
+      (A.refine (A.refineSpaceHom e) hg).negative).subschemeι := by
+    rw [refine_positive, refine_negative, ← comap_mul]
+    infer_instance
+  obtain ⟨B, k, hk, hB⟩ := (A.refine (A.refineSpaceHom e) hg).exists_cartierRefinement
+  refine ⟨B, k ≫ A.refineSpaceHom e, CorrespondenceCompactification.strict_comp_space hk hg, ?_,
+    Compactification.vectorBundleExtensionProperty_of_hom E k.space hD⟩
+  rw [← A.refine_refine _ hg k hk]
+  exact hB
+
+/-- Let `E` be a finite locally free sheaf on `X`, whose rank may vary. Over a noetherian base,
+every dynamical compactification has a strict refinement with Cartier boundary to which `E` extends
+as a finite locally free sheaf. -/
+theorem exists_cartierRefinement_vectorBundleExtension_of_isNoetherian [IsNoetherian S]
+    (E : AlgebraicGeometry.FiniteLocallyFreeSheaf X) (A : DynamicalCompactification p₁ p₂ hp) :
+    ∃ (B : CorrespondenceCompactification p₁ p₂ hp) (g : B ⟶ A.toCorrespondenceCompactification)
+      (hg : Compactification.strict f g.space), (A.refine g hg).HasCartierBoundary ∧
+        Compactification.vectorBundleExtensionProperty f E B.space := by
+  have : IsLocallyNoetherian A.space.Xbar := LocallyOfFiniteType.isLocallyNoetherian A.space.p
+  exact A.exists_cartierRefinement_vectorBundleExtension E
 
 end Cartier
 

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
 public import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
+import TauCeti.Analysis.PDE.Regularity.Supersolution.Lp
 
 /-!
 # De Giorgi–Nash–Moser and Meyers under inverse-coercive ellipticity
@@ -26,14 +27,21 @@ of `u`, Meyers' estimate for weak solutions of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢ
 average of `‖∇u‖²` and a datum term in `‖F‖ / λ`, and De Giorgi's estimates for weak solutions
 of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`. The constants depend only on an upper bound for the ellipticity
 ratio `Λ / λ`, the dimension and the normalization of the Haar measure, and in addition on the
-exponent `s` for the weak Harnack inequality, on `ε` for Meyers' estimate and on the exponents of
-the data for the equation with a right-hand side.
+exponent `p` for the `Lᵖ` bounds, on `s` for the weak Harnack inequality, on `ε` for Meyers'
+estimate and on the exponents of the data for the equation with a right-hand side.
 
 * **Local boundedness (De Giorgi).** A weak subsolution satisfies, above every level `k`,
   `u ≤ k + D R^(-n/2) ‖(u - k)⁺‖_{L²(B(x₀, R))}` on `B(x₀, R/2)`
   (`TauCeti.PDE.exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllipticAE`),
   and a weak solution satisfies `|u| ≤ D R^(-n/2) ‖u‖_{L²(B(x₀, R))}` there
   (`TauCeti.PDE.exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllipticAE`).
+  For `0 < p ≤ 2` the subsolution bound also holds with the `Lᵖ` norm,
+  `u ≤ k + D R^(-n/p) ‖(u - k)⁺‖_{Lᵖ(B(x₀, R))}`
+  (`TauCeti.PDE.exists_ae_value_le_add_mul_rpow_mul_setIntegral_rpow_of_isUniformlyEllipticAE`).
+* **Moser's lower bound.** A weak supersolution with `u ≥ m > 0` satisfies, for every `p > 0`,
+  `u⁻¹ ≤ D R^(-n/p) ‖u⁻¹‖_{Lᵖ(B(x₀, R))}` on `B(x₀, R/2)`, with `D` independent of `m`
+  (`TauCeti.PDE.exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow_of_isUniformlyEllipticAE`).
+  With the `Lᵖ` subsolution bound, this is the input to Moser's proof of the Harnack inequality.
 * **Oscillation decay (De Giorgi).** A weak solution with values in `[m, M]` on `B(x₀, R)` takes
   values on `B(x₀, r)`, `0 < r ≤ R`, in an interval of length `C (r/R)^α (M - m)`
   (`TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_of_isUniformlyEllipticAE`), and with
@@ -74,6 +82,8 @@ Either datum may be zero.
 All of them reduce to the theorems for the pointwise operator-bound predicate
 (`TauCeti.PDE.exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral`,
 `TauCeti.PDE.exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral`,
+`TauCeti.PDE.exists_ae_value_le_add_mul_rpow_mul_setIntegral_rpow`,
+`TauCeti.PDE.exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow`,
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub`,
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral`,
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative`,
@@ -171,6 +181,72 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
   rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
+
+/-- **Local boundedness of weak subsolutions in `Lᵖ` (De Giorgi).** Fix a bound `ratio` for the
+ellipticity ratio and an exponent `0 < p ≤ 2`. In every dimension `n ≥ 1` there is `D > 0`,
+depending only on `ratio`, `p`, the dimension and the normalization of the additive Haar measure
+`mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the
+inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let
+`u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ 0`, that is `a(u, v) ≤ 0` for every
+nonnegative `v ∈ H¹₀(Ω)`. Then for every level `k` and every ball `B(x₀, R) ⊆ Ω`,
+
+`u ≤ k + D R^(-n/p) (∫_{B(x₀, R)} ((u - k)⁺)ᵖ)^(1/p)` almost everywhere on `B(x₀, R/2)`.
+
+At `p = 2` this is
+`TauCeti.PDE.exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllipticAE`. -/
+theorem exists_ae_value_le_add_mul_rpow_mul_setIntegral_rpow_of_isUniformlyEllipticAE
+    [Nonempty ι] (ratio : ℝ) {p : ℝ} (hp : 0 < p) (hp2 : p ≤ 2) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2} {k : ℝ}
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          energyFormH1 a 0 0 u (v : W1p mu Omega 2) ≤ 0) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)),
+        W1p.value u x ≤ k + D * R ^ (-(Fintype.card ι : ℝ) / p) *
+          (∫ x in ball x₀ R, max (W1p.value u x - k) 0 ^ p ∂mu) ^ p⁻¹ := by
+  obtain ⟨D, hD, hbound⟩ := exists_ae_value_le_add_mul_rpow_mul_setIntegral_rpow (mu := mu)
+    (lam := 1) (Lam := ratio) hp hp2
+  refine ⟨D, hD, fun {lam Lam Omega a u k x₀ R} h hratio ha hu hball => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonpos hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
+  exact hbound h' ha' hu' hball
+
+/-- **Moser's lower bound from negative powers.** Fix a bound `ratio` for the ellipticity ratio
+and an exponent `p > 0`. In every dimension `n ≥ 1` there is `D > 0`, depending only on `ratio`,
+`p`, the dimension and the normalization of the additive Haar measure `mu`, such that the
+following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense
+with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let `u ∈ H¹(Ω)` be a weak
+supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≥ 0`, that is `a(u, v) ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`,
+with `u ≥ m` almost everywhere for some `m > 0`. Then for every ball `B(x₀, R) ⊆ Ω`,
+
+`u⁻¹ ≤ D R^(-n/p) (∫_{B(x₀, R)} u⁻ᵖ)^(1/p)` almost everywhere on `B(x₀, R/2)`.
+
+The constant does not depend on the positive lower bound `m`. -/
+theorem exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow_of_isUniformlyEllipticAE
+    [Nonempty ι] (ratio : ℝ) {p : ℝ} (hp : 0 < p) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2} {m : ℝ}
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          0 ≤ energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
+      0 < m → (∀ᵐ x ∂mu.restrict Omega, m ≤ W1p.value u x) →
+      0 < R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)),
+        (W1p.value u x)⁻¹ ≤ D * R ^ (-(Fintype.card ι : ℝ) / p) *
+          (∫ x in ball x₀ R, (W1p.value u x)⁻¹ ^ p ∂mu) ^ p⁻¹ := by
+  obtain ⟨D, hD, hbound⟩ := exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow (mu := mu)
+    (lam := 1) (Lam := ratio) hp
+  refine ⟨D, hD, fun {lam Lam Omega a u m x₀ R} h hratio ha hu hm hum hR hball => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonneg hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
+  exact hbound h' ha' hu' hm hum hR hball
 
 /-- **Power-law oscillation decay (De Giorgi).** Fix a bound `ratio` for the ellipticity ratio.
 In every dimension `n ≥ 1` there are `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`, the

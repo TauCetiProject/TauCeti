@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.Alternating.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.LinearAlgebra.TensorSquare
@@ -132,9 +133,8 @@ theorem ιMulti_two_comp {ι : Type*} (v : ι → M) (p : Fin 2 → ι) :
   fin_cases j <;> rfl
 
 /-- The wedge `u ∧ u` of a vector with itself vanishes. -/
-@[simp]
 theorem ιMulti_two_self (u : M) : ιMulti R 2 ![u, u] = 0 :=
-  (ιMulti R 2).map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl zero_ne_one
+  (ιMulti R 2).map_vecCons_self u
 
 /-- Two linear maps out of `⋀[R]^2 M` agree if they agree on all pure wedges `u ∧ v`. -/
 theorem linearMap_ext_ιMulti_two {N : Type*} [AddCommGroup N] [Module R N]

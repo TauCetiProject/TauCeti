@@ -47,6 +47,10 @@ isomorphisms of functors `ho D ⥤ A` and reaches every functor `ho C ⥤ A` inv
   factor through a localization up to an equivalence edge.
 * `SSet.IsLocalization.of_subset`: a localization at `W` is a localization at every larger set of
   edges that it inverts.
+* `SSet.IsLocalization.isEquivalence_edgeMk_map`,
+  `SSet.IsLocalization.isEquivalence_map_nerveMap_comp`: a localization of the nerve of a category
+  at a class of maps, possibly after the nerve of a functor preserving the classes, sends the edges
+  of the class to equivalences.
 * `SSet.IsLocalization.of_isEquivalence`: transport localization along an equivalence edge.
 * `SSet.IsLocalization.iff_of_isEquivalence`: naturally equivalent maps localize together.
 * `SSet.IsLocalization.of_iso`: transport localization and its marked edges along isomorphisms.
@@ -410,6 +414,34 @@ lemma isEquivalence_map [Quasicategory D] {f : C ⟶ D} (hf : IsLocalization f W
     (w : C _⦋1⦌) (hw : w ∈ W) : ((Edge.mk' w).map f).IsEquivalence :=
   (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk _).2
     (hf.isIso_homotopyCategoryHomMk_map w hw)
+
+section Nerve
+
+universe v₁ u₁
+
+variable {A B : Type u₁} [Category.{v₁} A] [Category.{v₁} B] {X : SSet.{max u₁ v₁}}
+
+/-- A localization of the nerve of `A` at the maps of a class `W`, with quasicategory target,
+sends the edge of every map of `W` to an equivalence. -/
+lemma isEquivalence_edgeMk_map [Quasicategory X] {W : MorphismProperty A} {L : nerve A ⟶ X}
+    (hL : IsLocalization L {e | W e.hom}) {a b : A} {f : a ⟶ b} (hf : W f) :
+    ((nerve.edgeMk f).map L).IsEquivalence :=
+  -- Both edges are the image under `L` of the edge `mk₁ f` of the nerve.
+  (Edge.isEquivalence_iff_of_edge_eq (by rfl)).1 (hL.isEquivalence_map (nerve.edgeMk f).edge hf)
+
+/-- A functor `F : B ⥤ A` sending a class `W'` of maps of `B` into a class `W`, followed by a
+localization `L` of the nerve of `A` at `W` with quasicategory target, sends every edge of `W'` to
+an equivalence. This is the input of `SSet.IsLocalization.exists_factorization_up_to_equivalence`
+for factoring `nerveMap F ≫ L` through a localization of the nerve of `B` at `W'`. -/
+lemma isEquivalence_map_nerveMap_comp [Quasicategory X] {W : MorphismProperty A}
+    {L : nerve A ⟶ X} (hL : IsLocalization L {e | W e.hom}) (F : B ⥤ A)
+    {W' : MorphismProperty B} (hF : W' ≤ W.inverseImage F) :
+    ∀ w ∈ {e : (nerve B) _⦋1⦌ | W' e.hom}, ((Edge.mk' w).map (nerveMap F ≫ L)).IsEquivalence :=
+  -- Both edges are the image under `L` of the image of `w` under `nerveMap F`.
+  fun w hw ↦ (Edge.isEquivalence_iff_of_edge_eq (by rfl)).1
+    (hL.isEquivalence_map ((nerveMap F).app _ w) (hF _ hw))
+
+end Nerve
 
 /-- Localization is invariant under isomorphisms of the source and target. The marked edges
 are transported by the source isomorphism. -/

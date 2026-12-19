@@ -331,7 +331,7 @@ open Floer
 
 variable {E F M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace F] {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M]
-  [IsManifold I ⊤ M] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [IsManifold I (⊤ : ℕ∞) M] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V} {G H : Puncture → ℝ → M → ℝ}
   {P : Type*} [NormedAddCommGroup P] [InnerProductSpace ℝ P]
 
