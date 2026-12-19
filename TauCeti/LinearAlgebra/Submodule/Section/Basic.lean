@@ -38,14 +38,21 @@ variable {R M N P : Type*} [Semiring R]
   [AddCommMonoid P] [Module R P]
 
 /-- Pair two sections by allowing a drop in either coordinate of their intersection. -/
-@[expose] def pair (B D : Section R M) : Section R M :=
+def pair (B D : Section R M) : Section R M :=
   ⟨⟨(B.snd ⊓ D.fst) ⊔ (B.fst ⊓ D.snd), B.snd ⊓ D.snd⟩,
     sup_le (inf_le_inf_left _ D.fst_le_snd) (inf_le_inf_right _ B.fst_le_snd)⟩
 
 theorem pair_fst (B D : Section R M) :
-    (B.pair D).fst = (B.snd ⊓ D.fst) ⊔ (B.fst ⊓ D.snd) := rfl
+    (B.pair D).fst = (B.snd ⊓ D.fst) ⊔ (B.fst ⊓ D.snd) := (rfl)
 
-theorem pair_snd (B D : Section R M) : (B.pair D).snd = B.snd ⊓ D.snd := rfl
+theorem pair_snd (B D : Section R M) : (B.pair D).snd = B.snd ⊓ D.snd := (rfl)
+
+theorem mem_pair_snd {B D : Section R M} {x : M} :
+    x ∈ (B.pair D).snd ↔ x ∈ B.snd ∧ x ∈ D.snd := Iff.rfl
+
+theorem mem_pair_fst {B D : Section R M} {x : M} :
+    x ∈ (B.pair D).fst ↔ ∃ a ∈ B.snd ⊓ D.fst, ∃ b ∈ B.fst ⊓ D.snd, a + b = x :=
+  mem_sup
 
 /-- Switching the two sections leaves both endpoints unchanged. -/
 theorem pair_comm (B D : Section R M) : B.pair D = D.pair B := by
@@ -62,13 +69,20 @@ theorem pair_self (B : Section R M) : B.pair B = B := by
 
 /-- A linear map preserves a section if it sends both endpoints into the corresponding
 endpoints of the target section. -/
-@[expose] def MapsTo (B : Section R M) (C : Section R N) (f : M →ₗ[R] N) : Prop :=
+def MapsTo (B : Section R M) (C : Section R N) (f : M →ₗ[R] N) : Prop :=
   B.fst ≤ C.fst.comap f ∧ B.snd ≤ C.snd.comap f
+
+theorem mapsTo_iff {B : Section R M} {C : Section R N} {f : M →ₗ[R] N} :
+    B.MapsTo C f ↔ B.fst ≤ C.fst.comap f ∧ B.snd ≤ C.snd.comap f := Iff.rfl
 
 namespace MapsTo
 
 variable {B D : Section R M} {C E : Section R N} {A : Section R P}
   {f g : M →ₗ[R] N}
+
+theorem fst_le (h : B.MapsTo C f) : B.fst ≤ C.fst.comap f := (mapsTo_iff.mp h).1
+
+theorem snd_le (h : B.MapsTo C f) : B.snd ≤ C.snd.comap f := (mapsTo_iff.mp h).2
 
 /-- The identity preserves each section. -/
 theorem id (B : Section R M) : B.MapsTo B LinearMap.id := ⟨le_rfl, le_rfl⟩
@@ -121,13 +135,13 @@ namespace MapsTo
 variable {B : Section R M} {C : Section R N} {A : Section R P} {f g : M →ₗ[R] N}
 
 /-- The action of a map preserving a section on its factor. -/
-@[expose] def factorMap (h : B.MapsTo C f) : B.Factor →ₗ[R] C.Factor :=
+def factorMap (h : B.MapsTo C f) : B.Factor →ₗ[R] C.Factor :=
   (B.fst.submoduleOf B.snd).mapQ (C.fst.submoduleOf C.snd)
-    (f.restrict fun _ hx ↦ h.2 hx) (fun _ hx ↦ h.1 hx)
+    (f.restrict fun _ hx ↦ h.snd_le hx) (fun _ hx ↦ h.fst_le hx)
 
 @[simp]
 theorem factorMap_mk (h : B.MapsTo C f) (x : B.snd) :
-    h.factorMap (Quotient.mk x) = Quotient.mk (⟨f x, h.2 x.property⟩ : C.snd) := rfl
+    h.factorMap (Quotient.mk x) = Quotient.mk (⟨f x, h.snd_le x.property⟩ : C.snd) := (rfl)
 
 @[simp]
 theorem factorMap_id (B : Section R M) : (id B).factorMap = LinearMap.id := by

@@ -35,15 +35,22 @@ section Semiring
 variable [Semiring R] [AddCommMonoid M] [Module R M] {S : ι → Section R M}
 
 /-- Every nonzero element survives in at least one section factor. -/
-@[expose] def Separates (S : ι → Section R M) : Prop :=
+def Separates (S : ι → Section R M) : Prop :=
   ∀ x : M, x ≠ 0 → ∃ i, x ∈ (S i).snd ∧ x ∉ (S i).fst
 
 /-- After adjoining any submodule X to both endpoints, the sections detect
 every element outside X. Over rings this means every nonzero coset modulo X
 meets some upper endpoint without meeting the corresponding lower endpoint. -/
-@[expose] def SeparatesCosets (S : ι → Section R M) : Prop :=
+def SeparatesCosets (S : ι → Section R M) : Prop :=
   ∀ (X : Submodule R M) (x : M), x ∉ X →
     ∃ i, x ∈ X ⊔ (S i).snd ∧ x ∉ X ⊔ (S i).fst
+
+theorem separates_iff :
+    Separates S ↔ ∀ x : M, x ≠ 0 → ∃ i, x ∈ (S i).snd ∧ x ∉ (S i).fst := Iff.rfl
+
+theorem separatesCosets_iff :
+    SeparatesCosets S ↔ ∀ (X : Submodule R M) (x : M), x ∉ X →
+      ∃ i, x ∈ X ⊔ (S i).snd ∧ x ∉ X ⊔ (S i).fst := Iff.rfl
 
 /-- Apply coset separation to the zero submodule. -/
 theorem SeparatesCosets.separates (h : SeparatesCosets S) : Separates S := by
@@ -51,8 +58,11 @@ theorem SeparatesCosets.separates (h : SeparatesCosets S) : Separates S := by
   simpa using h ⊥ x (by simpa using hx)
 
 /-- Each earlier upper endpoint lies in every later lower endpoint. -/
-@[expose] def IsOrdered [LT ι] (S : ι → Section R M) : Prop :=
+def IsOrdered [LT ι] (S : ι → Section R M) : Prop :=
   ∀ ⦃i j⦄, i < j → (S i).snd ≤ (S j).fst
+
+theorem isOrdered_iff [LT ι] :
+    IsOrdered S ↔ ∀ ⦃i j⦄, i < j → (S i).snd ≤ (S j).fst := Iff.rfl
 
 /-- To detect a coset, descend to a smaller lower endpoint whenever
 the element still belongs to the lower endpoint enlarged by X. -/
@@ -127,7 +137,9 @@ theorem SeparatesCosets.induced (h : SeparatesCosets S) (B : Section R M) :
     rintro ⟨y, hy, he⟩
     exact hz (B.snd.subtype_injective he ▸ hy)
   obtain ⟨i, hi, hi'⟩ := h Y x hxy
-  exact ⟨i, (transfer _).mp hi, mt (transfer _).mpr hi'⟩
+  refine ⟨i, ?_, ?_⟩
+  · rw [induced_snd]; exact (transfer _).mp hi
+  · rw [induced_fst]; exact mt (transfer _).mpr hi'
 
 end Ring
 

@@ -30,7 +30,7 @@ variable (B D : Section R M)
 
 /-- Intersect a submodule with the upper endpoint of a section and take its image
 in the factor. -/
-@[expose] def imageInFactor : Submodule R M →o Submodule R B.Factor where
+def imageInFactor : Submodule R M →o Submodule R B.Factor where
   toFun X := (X.submoduleOf B.snd).map (B.fst.submoduleOf B.snd).mkQ
   monotone' _ _ h := map_mono (comap_mono h)
 
@@ -41,18 +41,18 @@ theorem mem_imageInFactor {X : Submodule R M} {z : B.Factor} :
   Iff.rfl
 
 /-- The section that the endpoints of the second section induce on the first factor. -/
-@[expose] def induced : Section R B.Factor :=
+def induced : Section R B.Factor :=
   D.map B.imageInFactor
 
-theorem induced_fst : (B.induced D).fst = B.imageInFactor D.fst := rfl
+theorem induced_fst : (B.induced D).fst = B.imageInFactor D.fst := (rfl)
 
-theorem induced_snd : (B.induced D).snd = B.imageInFactor D.snd := rfl
+theorem induced_snd : (B.induced D).snd = B.imageInFactor D.snd := (rfl)
 
 /-- The class of a vector in both upper endpoints dies in the iterated quotient
 exactly when the vector belongs to the lower endpoint of the pair. -/
 theorem mk_mem_induced_fst_iff (x : B.snd) (hx : (x : M) ∈ D.snd) :
     (Quotient.mk x : B.Factor) ∈ (B.induced D).fst ↔ (x : M) ∈ (B.pair D).fst := by
-  rw [induced_fst, mem_imageInFactor]
+  rw [induced_fst, mem_imageInFactor, pair_fst]
   constructor
   · rintro ⟨y, hy, he⟩
     have hxy := (Subquotient.mk_eq_mk_iff x y).mp he.symm
@@ -65,20 +65,22 @@ theorem mk_mem_induced_fst_iff (x : B.snd) (hx : (x : M) ∈ D.snd) :
     exact hb.1
 
 /-- Project the common upper endpoint to the upper endpoint of the induced section. -/
-@[expose] def pairProjection : (B.pair D).snd →ₗ[R] (B.induced D).snd :=
-  ((B.fst.submoduleOf B.snd).mkQ.comp (inclusion inf_le_left)).codRestrict
+def pairProjection : (B.pair D).snd →ₗ[R] (B.induced D).snd :=
+  ((B.fst.submoduleOf B.snd).mkQ.comp (inclusion (show (B.pair D).snd ≤ B.snd by
+    rw [pair_snd]; exact inf_le_left))).codRestrict
     (B.induced D).snd fun x ↦ (B.mem_imageInFactor).mpr
-      ⟨⟨x, x.property.1⟩, x.property.2, rfl⟩
+      ⟨⟨x, (mem_pair_snd.mp x.property).1⟩, (mem_pair_snd.mp x.property).2, rfl⟩
 
 @[simp]
 theorem coe_pairProjection_apply (x : (B.pair D).snd) :
-    (B.pairProjection D x : B.Factor) = Quotient.mk (⟨x, x.property.1⟩ : B.snd) := rfl
+    (B.pairProjection D x : B.Factor) =
+      Quotient.mk (⟨x, (mem_pair_snd.mp x.property).1⟩ : B.snd) := (rfl)
 
 /-- Every vector in the induced upper endpoint lifts to the common upper endpoint. -/
 theorem pairProjection_surjective : Function.Surjective (B.pairProjection D) := by
   intro z
   obtain ⟨x, hx, he⟩ := (B.mem_imageInFactor (X := D.snd)).mp z.property
-  exact ⟨⟨x, x.property, hx⟩, Subtype.ext he⟩
+  exact ⟨⟨x, mem_pair_snd.mpr ⟨x.property, hx⟩⟩, Subtype.ext he⟩
 
 private theorem pairProjection_ker :
     LinearMap.ker ((B.pair D).fst.submoduleOf (B.pair D).snd).mkQ =
@@ -87,7 +89,8 @@ private theorem pairProjection_ker :
   ext x
   simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply,
     Quotient.mk_eq_zero, mem_submoduleOf, coe_pairProjection_apply]
-  exact (B.mk_mem_induced_fst_iff D ⟨x, x.property.1⟩ x.property.2).symm
+  exact (B.mk_mem_induced_fst_iff D ⟨x, (mem_pair_snd.mp x.property).1⟩
+    (mem_pair_snd.mp x.property).2).symm
 
 /-- Taking the factor of the pair agrees with first taking the factor of one section
 and then taking the factor of the section induced by the other. -/
@@ -114,20 +117,22 @@ theorem MapsTo.imageInFactor (h : B.MapsTo C f) {X : Submodule R M} {Y : Submodu
     (hXY : X ≤ Y.comap f) : B.imageInFactor X ≤ (C.imageInFactor Y).comap h.factorMap := by
   intro z hz
   obtain ⟨x, hx, rfl⟩ := (B.mem_imageInFactor).mp hz
-  exact (C.mem_imageInFactor).mpr ⟨⟨f x, h.2 x.property⟩, hXY hx, (h.factorMap_mk x).symm⟩
+  exact (C.mem_imageInFactor).mpr ⟨⟨f x, h.snd_le x.property⟩, hXY hx, (h.factorMap_mk x).symm⟩
 
 /-- A map preserving two sections induces a map preserving the induced sections. -/
 theorem MapsTo.induced (h : B.MapsTo C f) (k : D.MapsTo E f) :
     (B.induced D).MapsTo (C.induced E) h.factorMap :=
-  ⟨h.imageInFactor k.1, h.imageInFactor k.2⟩
+  mapsTo_iff.mpr ⟨h.imageInFactor k.fst_le, h.imageInFactor k.snd_le⟩
 
 /-- The comparison with the iterated factor commutes with maps preserving both sections. -/
-theorem pairEquivInduced_natural (h : B.MapsTo C f) (k : D.MapsTo E f)
+theorem pairEquivInduced_factorMap (h : B.MapsTo C f) (k : D.MapsTo E f)
     (x : (B.pair D).Factor) :
     C.pairEquivInduced E ((h.pair k).factorMap x) =
       (h.induced k).factorMap (B.pairEquivInduced D x) := by
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ x
   simp only [MapsTo.factorMap_mk, pairEquivInduced_mk]
-  congr 1
+  apply congrArg Quotient.mk
+  apply Subtype.ext
+  simp only [coe_pairProjection_apply, MapsTo.factorMap_mk]
 
 end Submodule.Section

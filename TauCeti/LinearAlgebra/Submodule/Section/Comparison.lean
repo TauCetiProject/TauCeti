@@ -72,23 +72,23 @@ theorem factorMap_surjective_iff (h : B.MapsTo C f) :
     simpa [← he] using ha
 
 /-- Injectivity on a paired factor gives injectivity on the iterated factor. -/
-theorem injective_induced_factorMap (h : B.MapsTo C f) (k : D.MapsTo E f)
+theorem induced_factorMap_injective (h : B.MapsTo C f) (k : D.MapsTo E f)
     (hi : Function.Injective (h.pair k).factorMap) :
     Function.Injective (h.induced k).factorMap := by
   intro x y he
   obtain ⟨x, rfl⟩ := (B.pairEquivInduced D).surjective x
   obtain ⟨y, rfl⟩ := (B.pairEquivInduced D).surjective y
-  rw [← pairEquivInduced_natural h k, ← pairEquivInduced_natural h k] at he
+  rw [← pairEquivInduced_factorMap h k, ← pairEquivInduced_factorMap h k] at he
   exact congrArg _ (hi ((C.pairEquivInduced E).injective he))
 
 /-- Surjectivity on a paired factor gives surjectivity on the iterated factor. -/
-theorem surjective_induced_factorMap (h : B.MapsTo C f) (k : D.MapsTo E f)
+theorem induced_factorMap_surjective (h : B.MapsTo C f) (k : D.MapsTo E f)
     (hs : Function.Surjective (h.pair k).factorMap) :
     Function.Surjective (h.induced k).factorMap := by
   intro z
   obtain ⟨y, rfl⟩ := (C.pairEquivInduced E).surjective z
   obtain ⟨x, rfl⟩ := hs y
-  exact ⟨_, (pairEquivInduced_natural h k x).symm⟩
+  exact ⟨_, (pairEquivInduced_factorMap h k x).symm⟩
 
 end MapsTo
 
@@ -101,7 +101,7 @@ theorem Separates.injective (hB : Separates B) (h : ∀ i, (B i).MapsTo (C i) f)
   rw [injective_iff_map_eq_zero]
   intro x hx
   by_contra hn
-  obtain ⟨i, hu, hl⟩ := hB x hn
+  obtain ⟨i, hu, hl⟩ := separates_iff.mp hB x hn
   exact hl (((h i).factorMap_injective_iff.mp (hi i)) ⟨hu, by simp [hx]⟩)
 
 /-- A missing coset modulo the range would obstruct surjectivity on a target factor. -/
@@ -110,28 +110,28 @@ theorem SeparatesCosets.surjective (hC : SeparatesCosets C)
     Function.Surjective f := by
   intro y
   by_contra hn
-  obtain ⟨i, hy, hy'⟩ := hC (LinearMap.range f) y hn
+  obtain ⟨i, hy, hy'⟩ := separatesCosets_iff.mp hC (LinearMap.range f) y hn
   apply hy'
   refine sup_le le_sup_left (((h i).factorMap_surjective_iff.mp (hs i)).trans ?_) hy
   exact sup_le_sup (LinearMap.map_le_range) le_rfl
 
-/-- Two families detect injectivity on all paired factors. Only the second
-family needs to separate cosets, since it is used inside a quotient. -/
+/-- If every paired factor map is injective, element separation by the first source
+family and coset separation by the second imply that the original map is injective. -/
 theorem Separates.injective_of_pair (hB : Separates B) (hD : SeparatesCosets D)
     (h : ∀ i, (B i).MapsTo (C i) f) (k : ∀ j, (D j).MapsTo (E j) f)
     (hi : ∀ i j, Function.Injective ((h i).pair (k j)).factorMap) : Function.Injective f :=
   hB.injective h fun i ↦
     (hD.induced (B i)).separates.injective (fun j ↦ (h i).induced (k j))
-      fun j ↦ (h i).injective_induced_factorMap (k j) (hi i j)
+      fun j ↦ (h i).induced_factorMap_injective (k j) (hi i j)
 
-/-- Two families separating cosets in the target detect surjectivity on
-all paired factors. There is no chain condition on the source. -/
+/-- If every paired factor map is surjective, coset separation by both target families
+implies that the original map is surjective. -/
 theorem SeparatesCosets.surjective_of_pair (hC : SeparatesCosets C) (hE : SeparatesCosets E)
     (h : ∀ i, (B i).MapsTo (C i) f) (k : ∀ j, (D j).MapsTo (E j) f)
     (hs : ∀ i j, Function.Surjective ((h i).pair (k j)).factorMap) : Function.Surjective f :=
   hC.surjective h fun i ↦
     (hE.induced (C i)).surjective (fun j ↦ (h i).induced (k j))
-      fun j ↦ (h i).surjective_induced_factorMap (k j) (hs i j)
+      fun j ↦ (h i).induced_factorMap_surjective (k j) (hs i j)
 
 /-- Two-filtration comparison. For ordered families on Artinian modules,
 use `Separates.separatesCosets` to supply all three coset hypotheses from
