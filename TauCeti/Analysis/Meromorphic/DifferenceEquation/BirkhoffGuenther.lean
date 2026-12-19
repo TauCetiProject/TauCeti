@@ -12,6 +12,7 @@ import Mathlib.Data.Fintype.Order
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -371,6 +372,57 @@ theorem blockBirkhoffGuentherSplitting_symm_apply [CompleteSpace 𝕜] (q : 𝕜
     (blockBirkhoffGuentherSplitting q hq hmn A B).symm
         (blockDiffOp q m n A.val B.val X - blockLaurentPolyToGerm m n u) = (X, u) := by
   rw [← blockBirkhoffGuentherSplitting_apply q hq hmn A B (X, u), LinearEquiv.symm_apply_apply]
+
+/-- **Cokernel of the block difference operator.** Over a complete nontrivially normed field with
+`‖(q : 𝕜)‖ < 1`, for `m < n` and invertible constant diagonal blocks, the interval Laurent
+polynomials `∑_{-n ≤ ℓ < -m} u_ℓ z^ℓ` represent the cokernel of `blockDiffOp q m n A.val B.val`
+exactly once. -/
+def blockLaurentPolyEquivQuotientRange [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) :
+    (Fin (n - m).toNat → Matrix α β 𝕜) ≃ₗ[𝕜]
+      Matrix α β K ⧸ LinearMap.range (blockDiffOp q m n A.val B.val) :=
+  have hbij : Bijective ((blockDiffOp q m n A.val B.val).coprod (blockLaurentPolyToGerm m n)) := by
+    have h : ⇑((blockDiffOp q m n A.val B.val).coprod (blockLaurentPolyToGerm m n)) =
+        blockBirkhoffGuentherSplitting q hq hmn A B ∘ Prod.map id Neg.neg := by
+      funext p
+      simp [sub_eq_add_neg]
+    rw [h]
+    exact (blockBirkhoffGuentherSplitting q hq hmn A B).bijective.comp
+      (bijective_id.prodMap neg_involutive.bijective)
+  let h := LinearMap.bijective_coprod_iff.mp hbij
+  (LinearEquiv.ofInjective (blockLaurentPolyToGerm m n) h.2.1).trans
+    (Submodule.quotientEquivOfIsCompl _ _ h.2.2).symm
+
+/-- The cokernel equivalence is induced by the inclusion of interval Laurent polynomials. -/
+@[simp]
+theorem blockLaurentPolyEquivQuotientRange_apply [CompleteSpace 𝕜] (q : 𝕜ˣ)
+    (hq : ‖(q : 𝕜)‖ < 1) {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜)
+    (u : Fin (n - m).toNat → Matrix α β 𝕜) :
+    blockLaurentPolyEquivQuotientRange q hq hmn A B u =
+      Submodule.Quotient.mk (blockLaurentPolyToGerm m n u) := by
+  simp [blockLaurentPolyEquivQuotientRange]
+
+/-- The Laurent polynomial coordinates of the class of `Y` are minus the Laurent polynomial
+component of the Birkhoff–Guenther splitting of `Y`. -/
+@[simp]
+theorem blockLaurentPolyEquivQuotientRange_symm_mk [CompleteSpace 𝕜] (q : 𝕜ˣ)
+    (hq : ‖(q : 𝕜)‖ < 1) {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) (Y : Matrix α β K) :
+    (blockLaurentPolyEquivQuotientRange q hq hmn A B).symm (Submodule.Quotient.mk Y) =
+      -((blockBirkhoffGuentherSplitting q hq hmn A B).symm Y).2 := by
+  set p := (blockBirkhoffGuentherSplitting q hq hmn A B).symm Y
+  have hY : Y = blockDiffOp q m n A.val B.val p.1 - blockLaurentPolyToGerm m n p.2 := by
+    rw [← blockBirkhoffGuentherSplitting_apply q hq hmn A B, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.symm_apply_eq, blockLaurentPolyEquivQuotientRange_apply, Submodule.Quotient.eq,
+    map_neg, hY]
+  exact ⟨p.1, by abel⟩
+
+/-- The cokernel of the block difference operator has dimension `(n - m) * |α| * |β|`. -/
+theorem finrank_quotient_range_blockDiffOp [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) :
+    Module.finrank 𝕜 (Matrix α β K ⧸ LinearMap.range (blockDiffOp q m n A.val B.val)) =
+      (n - m).toNat * (Fintype.card α * Fintype.card β) := by
+  rw [← (blockLaurentPolyEquivQuotientRange q hq hmn A B).finrank_eq, Module.finrank_pi_fintype]
+  simp [Module.finrank_matrix]
 
 end BlockSplitting
 
