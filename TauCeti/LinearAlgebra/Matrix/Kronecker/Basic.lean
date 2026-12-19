@@ -282,6 +282,12 @@ theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
     pairSigns ε ε' (r, c) = ε r * ε' c :=
   (rfl)
 
+/-- Relabelling the rows along `f` and the columns along `g` relabels the pair signs. -/
+@[simp]
+theorem pairSigns_comp_prodMap {R' C' : Type*} (ε : R → ℤˣ) (ε' : C → ℤˣ) (f : R' → R)
+    (g : C' → C) : pairSigns ε ε' ∘ Prod.map f g = pairSigns (ε ∘ f) (ε' ∘ g) :=
+  (rfl)
+
 /-- Transposing the indices exchanges the two sign vectors. -/
 @[simp]
 theorem pairSigns_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
