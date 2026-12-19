@@ -203,7 +203,8 @@ theorem mem_center_iff_eq_one_of_isUnipotent {m : ℕ} {g : GLSymplecticFin m K}
   · simp [hv]
   have heig : (toLin g.val : End K (Fin (m + m) → K)) v = c • v := by
     rw [coe_toLin, Matrix.mulVecLin_apply, hc, Matrix.scalar_apply]
-    exact funext fun i ↦ Matrix.mulVec_diagonal _ _ i
+    funext i
+    rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
   rw [heig, hu.eigenvalue_eq_one hv heig, one_smul, Units.val_one, one_apply_eq_self]
 
 end TauCeti.GLSymplecticFin

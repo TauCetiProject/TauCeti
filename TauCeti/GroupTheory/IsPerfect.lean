@@ -68,8 +68,7 @@ theorem isPerfect_of_coprime_pow_eq_one {G : Type*} [Group G] {x y : G} {a b c :
 end TauCeti
 
 open Subgroup in
-/-- A nonabelian group whose proper normal subgroups are central is perfect.
-Otherwise every centralizer contains the commutator subgroup and is normal. -/
+/-- A nonabelian group whose proper normal subgroups are central is perfect. -/
 theorem Group.isPerfect_of_normal_le_center {B : Type*} [Group B]
     (hB : ∀ N : Subgroup B, N.Normal → N ≠ ⊤ → N ≤ center B)
     (hne : center B ≠ ⊤) : Group.IsPerfect B := by
@@ -79,6 +78,7 @@ theorem Group.isPerfect_of_normal_le_center {B : Type*} [Group B]
   apply hne
   apply top_unique
   intro b _
+  -- If the commutator subgroup is central, every centralizer is normal.
   have hn := Subgroup.Normal.of_commutator_le B (hc.trans (center_le_centralizer {b}))
   by_cases he : centralizer {b} = ⊤
   · exact centralizer_eq_top_iff_subset.mp he (Set.mem_singleton b)

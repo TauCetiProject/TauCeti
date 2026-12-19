@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.Eigenspace.Unipotent
+public import TauCeti.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
@@ -197,8 +197,6 @@ theorem finrank_fixedSubmodule_eq_one_of_isUnipotent {g : GLSymplecticFin 1 K}
     rw [hn, LinearMap.ker_zero]
     exact top_ne_bot
   have he := End.hasEigenvalue_iff.mp (End.hasEigenvalue_of_hasGenEigenvalue hgen)
-  rw [End.eigenspace_def, one_smul] at he
-  rw [LinearMap.fixedSubmodule_eq_ker]
-  exact he
+  rwa [Module.End.eigenspace_one_eq_fixedSubmodule] at he
 
 end TauCeti.GLSymplecticFin

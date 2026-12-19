@@ -31,17 +31,6 @@ universe u v
 
 variable {k : Type u} [Field k] {m : ℕ}
 
-private theorem mapValue_rootParameter (root : GLSymplecticFin.RootSubgroupIndex m)
-    {A : Type v} [CommRing A] [Algebra k A] (c : A) :
-    AlgHom.mapValue (H := coordinateHopfAlgebra k m) (Polynomial.aeval c)
-      (rootSubgroupPoints root ((AdditiveGroup.gaPointsMulEquiv (R := k)).symm
-        (Multiplicative.ofAdd Polynomial.X))) =
-    (pointsMulEquiv k m (A := A)).symm (root.hom (Multiplicative.ofAdd c)) := by
-  rw [mapValue_rootSubgroupPoints, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply]
-  apply (pointsMulEquiv k m (A := A)).injective
-  rw [pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply,
-    toAdd_ofAdd, Polynomial.aeval_X]
-
 variable [Infinite k]
 
 private theorem eval_root_eq_zero (root : GLSymplecticFin.RootSubgroupIndex m)
@@ -56,9 +45,10 @@ private theorem eval_root_eq_zero (root : GLSymplecticFin.RootSubgroupIndex m)
     intro a
     have ha := hx (AlgHom.mapValue (H := coordinateHopfAlgebra k m) (Polynomial.aeval a) p)
     rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] at ha
-    exact ha
-  have he := mapValue_rootParameter (k := k) root c.toAdd
-  rw [ofAdd_toAdd] at he
+    simpa [Polynomial.coe_aeval_eq_eval] using ha
+  have he := mapValue_rootSubgroupPoints_parameter (R := k) root
+    (Polynomial.aeval c.toAdd) (Polynomial.X : Polynomial k)
+  rw [Polynomial.aeval_X, ofAdd_toAdd] at he
   rw [← he, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   exact (congrArg (Polynomial.aeval c.toAdd) hp).trans (map_zero _)
 

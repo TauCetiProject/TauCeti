@@ -13,12 +13,15 @@ import Mathlib.RingTheory.Nilpotent.Lemmas
 # Unipotent matrix automorphisms
 
 This file relates unipotence of the natural linear action of an invertible matrix to nilpotence
-of the matrix obtained by subtracting the identity.
+of the matrix obtained by subtracting the identity. An injective homomorphism of scalar rings
+preserves and reflects unipotence in the standard representation.
 
 ## Main declarations
 
 * `LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff` — a matrix acts unipotently exactly when
   subtracting the identity from the matrix gives a nilpotent matrix.
+* `Matrix.GeneralLinearGroup.isUnipotent_toLin_map_iff` — extending scalars along an injective
+  ring homomorphism preserves and reflects unipotence.
 -/
 
 public section
