@@ -15,7 +15,7 @@ A stability function (`CategoryTheory.StabilityFunction`) sends every nonzero ob
 semi-closed upper half-plane, so it is a weak stability function
 (`CategoryTheory.StabilityFunction.toWeakStabilityFunction`) whose zero-charge subcategory
 contains only the zero objects. The phase of a nonzero object is the phase of its slope
-(`CategoryTheory.WeakStabilityFunction.phaseOfSlope`), so phases and slopes are ordered alike, and
+(`WithTop.phaseOfSlope`), so phases and slopes are ordered alike, and
 the semistable objects in the two senses agree.
 
 ## Main definitions
@@ -79,16 +79,16 @@ theorem zeroCharge_toWeakStabilityFunction :
 /-- **Phases are phases of slopes**: the phase of a nonzero object is `φ(μ)`, for its slope `μ`
 with respect to `Z` as a weak stability function. -/
 theorem phase_eq_phaseOfSlope {X : C} (hX : ¬ IsZero X) :
-    Z.phase X = WeakStabilityFunction.phaseOfSlope (Z.toWeakStabilityFunction.slope X) := by
+    Z.phase X = (Z.toWeakStabilityFunction.slope X).phaseOfSlope := by
   rw [WeakStabilityFunction.slope_def, toWeakStabilityFunction_centralCharge,
-    WeakStabilityFunction.phaseOfSlope_chargeSlope (Z.arg_pos X hX), phase_apply]
+    WithTop.phaseOfSlope_chargeSlope (Z.arg_pos X hX), phase_apply]
 
 /-- For nonzero objects, phases are ordered as slopes. -/
 theorem phase_le_phase_iff_slope_le_slope {X Y : C} (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
     Z.phase X ≤ Z.phase Y ↔
       Z.toWeakStabilityFunction.slope X ≤ Z.toWeakStabilityFunction.slope Y := by
   rw [Z.phase_eq_phaseOfSlope hX, Z.phase_eq_phaseOfSlope hY,
-    WeakStabilityFunction.phaseOfSlope_strictMono.le_iff_le]
+    WithTop.phaseOfSlope_strictMono.le_iff_le]
 
 /-- **Semistable objects agree**: an object is semistable for `Z` as a weak stability function,
 in the sense of slopes, exactly when it is semistable for `Z`, in the sense of phases. -/

@@ -14,19 +14,19 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanHomeomorph
 # The phase of a slope
 
 Slopes and phases correspond by `φ(μ) = 1/2 + arctan(μ)/π`, with `φ(+∞) = 1`
-(`CategoryTheory.WeakStabilityFunction.phaseOfSlope`; Piyaratne–Toda, §2.1). This is a strictly
+(`WithTop.phaseOfSlope`; Piyaratne–Toda, §2.1). This is a strictly
 monotone map from `WithTop ℝ` into `(0, 1]`, and on the semi-closed upper half-plane it takes the
 slope of `z` to `arg z / π`.
 
 ## Main definitions
 
-* `CategoryTheory.WeakStabilityFunction.phaseOfSlope`: the phase `φ(μ)` of a slope `μ`.
+* `WithTop.phaseOfSlope`: the phase `φ(μ)` of a slope `μ`.
 
 ## Main results
 
-* `CategoryTheory.WeakStabilityFunction.phaseOfSlope_mem_Ioc`: `φ` takes values in `(0, 1]`.
-* `CategoryTheory.WeakStabilityFunction.phaseOfSlope_strictMono`: `φ` is strictly monotone.
-* `CategoryTheory.WeakStabilityFunction.phaseOfSlope_chargeSlope`: for `z` in the semi-closed
+* `WithTop.phaseOfSlope_mem_Ioc`: `φ` takes values in `(0, 1]`.
+* `WithTop.phaseOfSlope_strictMono`: `φ` is strictly monotone.
+* `WithTop.phaseOfSlope_chargeSlope`: for `z` in the semi-closed
   upper half-plane, `φ(μ(z)) = arg z / π`.
 
 ## References
@@ -37,12 +37,11 @@ slope of `z` to `arg z / π`.
 
 public section
 
-namespace CategoryTheory
+namespace WithTop
 
-namespace WeakStabilityFunction
-
-/-- The phase `φ(μ) = 1/2 + arctan(μ)/π` of a slope `μ`, with `φ(⊤) = 1` (Piyaratne–Toda, §2.1).
-Equivalently `μ = −cot(πφ)`. -/
+/-- The phase of a slope `μ`: `φ(μ) = 1/2 + arctan(μ)/π` for finite `μ`, and `φ(⊤) = 1`
+(Piyaratne–Toda, §2.1). A finite slope has phase in `(0, 1)` and is recovered as `μ = −cot(πφ)`; the
+slope `⊤` is the one of phase `1`, where `cot(πφ)` is undefined. -/
 noncomputable def phaseOfSlope (μ : WithTop ℝ) : ℝ :=
   WithTop.recTopCoe 1 (fun μ : ℝ ↦ 1 / 2 + Real.arctan μ / Real.pi) μ
 
@@ -90,16 +89,14 @@ theorem phaseOfSlope_strictMono : StrictMono phaseOfSlope := by
 /-- **Slopes and phases** (Piyaratne–Toda, §2.1): for `z` in the semi-closed upper half-plane
 (`0 < arg z`), the phase of the slope of `z` is `arg z / π`. -/
 theorem phaseOfSlope_chargeSlope {z : ℂ} (hz : 0 < z.arg) :
-    phaseOfSlope (chargeSlope z) = z.arg / Real.pi := by
+    z.chargeSlope.phaseOfSlope = z.arg / Real.pi := by
   rcases lt_or_ge 0 z.im with h | h
-  · rw [chargeSlope_of_im_pos h, phaseOfSlope_coe, Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos h,
-      neg_div, Real.arctan_neg]
+  · rw [Complex.chargeSlope_of_im_pos h, phaseOfSlope_coe,
+      Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos h, neg_div, Real.arctan_neg]
     field_simp
     ring
   · obtain ⟨him, hre⟩ := (Complex.arg_pos_iff.1 hz).resolve_left h.not_gt
-    rw [chargeSlope_of_im_nonpos h, phaseOfSlope_top, Complex.arg_eq_pi_iff.2 ⟨hre, him⟩,
+    rw [Complex.chargeSlope_of_im_nonpos h, phaseOfSlope_top, Complex.arg_eq_pi_iff.2 ⟨hre, him⟩,
       div_self Real.pi_ne_zero]
 
-end WeakStabilityFunction
-
-end CategoryTheory
+end WithTop

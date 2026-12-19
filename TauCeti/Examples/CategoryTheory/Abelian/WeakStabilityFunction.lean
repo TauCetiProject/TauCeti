@@ -100,7 +100,7 @@ theorem rank_centralCharge_of (M : FGModuleCat.{u} k[X]) :
 theorem slope_rank_of_finrank_ne_zero {M : FGModuleCat.{u} k[X]}
     (h : Module.finrank k[X] M ≠ 0) : (rank k).slope M = 0 := by
   rw [WeakStabilityFunction.slope_def, rank_centralCharge_of,
-    WeakStabilityFunction.chargeSlope_of_im_pos (by simpa using Nat.pos_of_ne_zero h)]
+    Complex.chargeSlope_of_im_pos (by simpa using Nat.pos_of_ne_zero h)]
   simp
 
 /-- A module of rank zero has slope `+∞`. -/

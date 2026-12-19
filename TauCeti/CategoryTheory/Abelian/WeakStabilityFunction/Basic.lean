@@ -28,7 +28,7 @@ Definition 2.1).
 
 ## Main definitions
 
-* `CategoryTheory.WeakStabilityFunction.chargeSlope`: the slope `−Re z / Im z` of a complex
+* `Complex.chargeSlope`: the slope `−Re z / Im z` of a complex
   number `z`, and `⊤` when `Im z ≤ 0`.
 * `CategoryTheory.WeakStabilityFunction.slope`: the slope of an object.
 * `CategoryTheory.WeakStabilityFunction.zeroCharge`: the objects of central charge zero, the
@@ -69,21 +69,15 @@ Definition 2.1).
   Remark 2.2.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `DerivedAlgGeo/CategoryTheory/Abelian/Stability/Weak/SlopeGeometry.lean`
-  (MIT licence), for `chargeSlope`, the slope of an object and the order of the semistability
-  lemmas; the statements and proofs here are redone on `AbelianK0`.
+  (MIT licence), for `Complex.chargeSlope`, the slope of an object and the order of the
+  semistability lemmas; the statements and proofs here are redone on `AbelianK0`.
 -/
 
 public section
 
 open TauCeti
 
-namespace CategoryTheory
-
-open Limits
-
-universe w v u
-
-namespace WeakStabilityFunction
+namespace Complex
 
 /-! ### The slope of a complex number -/
 
@@ -138,7 +132,13 @@ theorem chargeSlope_le_chargeSlope_iff {z w : ℂ} (hz : 0 < z.arg) (hw : w ≠ 
   · rw [chargeSlope_of_im_nonpos hzi.le, chargeSlope_of_im_nonpos hwi.le, hzi, hwi]
     simp
 
-end WeakStabilityFunction
+end Complex
+
+namespace CategoryTheory
+
+open Limits
+
+universe w v u
 
 /-- A weak stability function on an abelian category: a central charge on `AbelianK0 C` sending
 every object of nonzero central charge into the semi-closed upper half-plane `ℍ`, expressed by
@@ -183,15 +183,15 @@ private lemma centralCharge_eq_zero_of_shortExact {S : ShortComplex C} (hS : S.S
 /-- The slope `μ(X) = −Re Z(X) / Im Z(X)` of an object, and `⊤` when `Im Z(X) = 0` (BLMNPS,
 Definition 14.2). -/
 noncomputable def slope (X : C) : WithTop ℝ :=
-  chargeSlope (W.centralCharge (AbelianK0.of X))
+  (W.centralCharge (AbelianK0.of X)).chargeSlope
 
 /-- The slope of an object is the slope of its central charge. -/
-lemma slope_def (X : C) : W.slope X = chargeSlope (W.centralCharge (AbelianK0.of X)) :=
+lemma slope_def (X : C) : W.slope X = (W.centralCharge (AbelianK0.of X)).chargeSlope :=
   (rfl)
 
 /-- An object has slope `⊤` exactly when its central charge is real. -/
 theorem slope_eq_top_iff {X : C} : W.slope X = ⊤ ↔ (W.centralCharge (AbelianK0.of X)).im = 0 := by
-  rw [slope_def, chargeSlope_eq_top_iff]
+  rw [slope_def, Complex.chargeSlope_eq_top_iff]
   exact ⟨fun h ↦ le_antisymm h (W.im_centralCharge_nonneg X), le_of_eq⟩
 
 /-- Isomorphic objects have equal slopes. -/
@@ -204,7 +204,7 @@ theorem slope_le_iff_determinant {X Y : C} (hX : W.centralCharge (AbelianK0.of X
     W.slope X ≤ W.slope Y ↔
       0 ≤ (W.centralCharge (AbelianK0.of X)).re * (W.centralCharge (AbelianK0.of Y)).im -
         (W.centralCharge (AbelianK0.of X)).im * (W.centralCharge (AbelianK0.of Y)).re :=
-  chargeSlope_le_chargeSlope_iff (W.arg_pos X hX) (W.arg_pos Y)
+  Complex.chargeSlope_le_chargeSlope_iff (W.arg_pos X hX) (W.arg_pos Y)
 
 /-! ### The weak see-saw -/
 
@@ -351,7 +351,7 @@ instance instIsSerreClassZeroCharge : W.zeroCharge.IsSerreClass where
 
 /-- An object of `A⁰` has slope `⊤`. -/
 theorem slope_eq_top_of_zeroCharge {X : C} (hX : W.zeroCharge X) : W.slope X = ⊤ := by
-  rw [slope_def, W.zeroCharge_def.1 hX, chargeSlope_zero]
+  rw [slope_def, W.zeroCharge_def.1 hX, Complex.chargeSlope_zero]
 
 /-- A zero object has slope `⊤`. -/
 theorem slope_eq_top_of_isZero {X : C} (hX : IsZero X) : W.slope X = ⊤ :=

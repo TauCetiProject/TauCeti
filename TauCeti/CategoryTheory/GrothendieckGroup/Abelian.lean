@@ -167,12 +167,12 @@ theorem surjective_of_forall_of_mem_range {G : Type*} [AddGroup G] {f : G →+ A
     (h : ∀ X : C, of X ∈ f.range) : Function.Surjective f :=
   ExactK0.surjective_of_forall_of_mem_range h
 
-variable {G : Type*} [AddCommGroup G]
-
 /-- An additive map out of abelian `K₀` is additive on short exact sequences. -/
-theorem map_of_shortExact (f : AbelianK0 C →+ G) {S : ShortComplex C} (hS : S.ShortExact) :
-    f (of S.X₂) = f (of S.X₁) + f (of S.X₃) := by
+theorem map_of_shortExact {G : Type*} [AddZero G] (f : AbelianK0 C →+ G) {S : ShortComplex C}
+    (hS : S.ShortExact) : f (of S.X₂) = f (of S.X₁) + f (of S.X₃) := by
   rw [of_shortExact hS, map_add]
+
+variable {G : Type*} [AddCommGroup G]
 
 section KernelCokernel
 
