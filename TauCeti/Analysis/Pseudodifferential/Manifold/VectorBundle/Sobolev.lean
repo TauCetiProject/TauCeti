@@ -645,6 +645,29 @@ theorem sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem {s
       (piMap_inclusion_sectionChartReading he' φ t' χ hχ b' hq)
       (exists_norm_sectionChartReading_apply_le hP hψ hρψ hqs')]
 
+/-- **Identities `P x = z y` hold in the target order `s - m`.** For a classical pseudodifferential
+operator `P : Γ(E) → Γ(F)` of order `m ≥ 0`, `x ∈ H^s(M; E)`, `y ∈ H^s(M; F)` and `q + m ≤ s`, an
+identity `P x = z y` of the extension of `P` to `H^s(M; E) → H^q(M; F)` already holds for the
+extension to `H^s(M; E) → H^{s - m}(M; F)`. -/
+theorem sectionChartSobolevExtension_sub_eq_smul_of_eq_smul
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hm : 0 ≤ m) (hqs : q + m ≤ s)
+    {z : ℂ} {x : sectionChartSobolevSpace he ψ t ρ hρ b s}
+    {y : sectionChartSobolevSpace he' φ t' χ hχ b' s}
+    (hx : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q x =
+      z • sectionChartSobolevInclusion he' φ t' χ hχ b' (by linarith) y) :
+    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) x =
+      z • sectionChartSobolevInclusion he' φ t' χ hχ b' (sub_le_self s hm) y := by
+  have hq : q ≤ s - m := by linarith
+  refine sectionChartSobolevInclusion_injective he' φ t' χ hχ b' hq ?_
+  have h := DFunLike.congr_fun
+    (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he') (φ := φ)
+      (t' := t') (hχ := hχ) (b' := b') hP hψ hρψ le_rfl hq hq le_rfl) x
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    sectionChartSobolevInclusion_self, one_apply_eq_self, hx] at h
+  rw [← h, map_smul, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
+
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The extension of the identity.** The extension of the identity of `Γ(E)` to
 `H^s(M; E) → H^s(M; E)` is the identity. -/

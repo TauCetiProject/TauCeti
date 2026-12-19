@@ -29,14 +29,21 @@ of smooth sections.
   `Q y = z x` in Sobolev orders `r` with `r + m ≤ s`, then `x` and `y` are smooth sections `u` and
   `v` with `P u = z v` and `Q v = z u`
   (`exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul_of_eq_smul`, in
-  the namespace `TauCeti.IsSectionClassicalElliptic`). Elliptic regularity on the Sobolev scale
+  the namespace `TauCeti.IsSectionClassicalElliptic`). This needs no Hermitian metrics on `E` and
+  `F`. Elliptic regularity on the Sobolev scale
   (`TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`), applied to `P`
   and to `Q` in turn, raises the Sobolev order of the pair `(x, y)` by `m` at each step. In
   particular every eigenvector of `D_P`, for any complex eigenvalue `z`, is the pair of classes of
   smooth sections `u`, `v` with `Q v = z u` and `P u = z v`
   (`exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul`).
   The operators `Q P` and `P Q` are not used: only `P` and `Q`, both of order `m`, are assumed
-  elliptic.
+  elliptic. The proof adapts that of
+  `exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul` (in the namespace
+  `TauCeti.IsSectionClassicalElliptic`, file
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum`), which treats one equation
+  `P x = z x` on one bundle, to the coupled equations: it lowers the target order to `s - m`
+  (`TauCeti.sectionChartSobolevExtension_sub_eq_smul_of_eq_smul`), bootstraps along `s + k m`, and
+  reads off smooth representatives in the same way.
 * **The eigenbasis.** `L²(E, μ) ⊕ L²(F, μ)` has a Hilbert basis of eigenvectors of `D_P` with real
   eigenvalues `λₖ`, each the pair of classes of smooth sections `uₖ`, `vₖ` with `P uₖ = λₖ vₖ` and
   `Q vₖ = λₖ uₖ`, and only finitely many of the `λₖ` lie in any bounded set
@@ -45,8 +52,10 @@ of smooth sections.
 The operator `D_P ⊗ 1 + Γ ⊗ D_Q` of the external product of two elliptic operators is built from
 eigenbases of `D_P` and `D_Q`
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum`). By the first result,
-the vectors of any such product eigenbasis are tensor products of smooth sections, so an operator
-composed with the projection onto finitely many of them is smoothing on the product manifold.
+the vectors of any such product eigenbasis are tensor products of smooth sections. So an operator
+`T` that sends finitely many of them to smooth sections, composed with the projection onto those
+vectors, is smoothing on the product manifold
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_prod`).
 
 ## Main results
 
@@ -80,17 +89,23 @@ namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
-  [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
-  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
-  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)]
+  {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ'] {m : ℝ}
+
+/-! ### Sobolev solutions of the coupled equations are smooth -/
+
+section Sobolev
+
+variable [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
   (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
@@ -98,7 +113,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (b : Module.Basis κ ℂ V)
   (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-  {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ))
   (t' : ι' → Trivialization W (π W F)) [∀ j, MemTrivializationAtlas (t' j)]
@@ -108,36 +123,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-  {m : ℝ}
-
-/-! ### Smoothness of eigenvectors -/
 
 namespace IsSectionClassicalElliptic
 
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContinuousFiberNorm V E] [ContinuousFiberNorm W F] in
-include hψ hρψ in
-/-- An identity `P x = z y` of the extension of `P` to `H^s(M; E) → H^r(M; F)`, for `r ≤ s - m`,
-already holds for the extension to `H^s(M; E) → H^{s - m}(M; F)`. -/
-private theorem sectionChartSobolevExtension_sub_eq_smul_of_eq_smul
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hm : 0 ≤ m) {r s : ℝ}
-    (hrs : r + m ≤ s) {z : ℂ} {x : sectionChartSobolevSpace he ψ t ρ hρ b s}
-    {y : sectionChartSobolevSpace he' φ t' χ hχ b' s}
-    (hx : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s r x =
-      z • sectionChartSobolevInclusion he' φ t' χ hχ b' (by linarith) y) :
-    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) x =
-      z • sectionChartSobolevInclusion he' φ t' χ hχ b' (sub_le_self s hm) y := by
-  have hr : r ≤ s - m := by linarith
-  refine sectionChartSobolevInclusion_injective he' φ t' χ hχ b' hr ?_
-  have h := DFunLike.congr_fun
-    (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he') (φ := φ)
-      (t' := t') (hχ := hχ) (b' := b') hP hψ hρψ le_rfl hr hr le_rfl) x
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    sectionChartSobolevInclusion_self, one_apply_eq_self, hx] at h
-  rw [← h, map_smul, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
-
-omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
-  [ContinuousFiberNorm W F] in
 include hψ hρψ hφ hχφ in
 /-- If `x ∈ H^s(M; E)` and `y ∈ H^s(M; F)` satisfy `P x = z y` and `Q y = z x` in `H^{s - m}`, for
 elliptic `P` and `Q` of order `m > 0`, then `x` and `y` lie in every `H^{s + k m}`. -/
@@ -173,8 +161,6 @@ private theorem exists_sectionChartSobolevInclusion_eq_and_eq_of_eq_smul
       (y := sectionChartSobolevInclusion he ψ t ρ hρ b hk (z • x')) (by rw [hy, ← hx']; simp)
     exact ⟨x'', y'', hx'', hy''⟩
 
-omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
-  [ContinuousFiberNorm W F] in
 include hψ hρψ hφ hχφ in
 /-- **Sobolev solutions of `P x = z y`, `Q y = z x` are smooth.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)` be elliptic classical pseudodifferential operators of the
@@ -193,10 +179,8 @@ theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_
     ∃ u v, P u = z • v ∧ Q v = z • u ∧ toSectionChartSobolevSpace he ψ t ρ hρ b s u = x ∧
       toSectionChartSobolevSpace he' φ t' χ hχ b' s v = y := by
   -- Both equations already hold in Sobolev order `s - m`.
-  replace hx := sectionChartSobolevExtension_sub_eq_smul_of_eq_smul he ψ t ρ hρ b hψ hρψ he' φ t'
-    χ hχ b' hP hm.le hrs hx
-  replace hy := sectionChartSobolevExtension_sub_eq_smul_of_eq_smul he' φ t' χ hχ b' hφ hχφ he ψ t
-    ρ hρ b hQ hm.le hrs hy
+  replace hx := sectionChartSobolevExtension_sub_eq_smul_of_eq_smul hP hψ hρψ hm.le hrs hx
+  replace hy := sectionChartSobolevExtension_sub_eq_smul_of_eq_smul hQ hφ hχφ hm.le hrs hy
   -- `x` and `y` lie in every `H^{s + k m}`.
   have hxyk := exists_sectionChartSobolevInclusion_eq_and_eq_of_eq_smul he ψ t ρ hρ b hψ hρψ he' φ
     t' χ hχ b' hφ hχφ hP hPe hQ hQe hm hx hy
@@ -224,6 +208,43 @@ theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_
       (b := b') (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hQ hφ hχφ le_rfl, hy,
       map_smul]
     simp
+
+end IsSectionClassicalElliptic
+
+end Sobolev
+
+/-! ### Eigenvectors of the Hermitian dilation -/
+
+section Dilation
+
+variable [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+  [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContinuousFiberNorm V E]
+  [∀ x, NormedAddCommGroup (F x)] [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [ContinuousFiberNorm W F]
+  {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+  (b : Module.Basis κ ℂ V)
+  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+  {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ))
+  (t' : ι' → Trivialization W (π W F)) [∀ j, MemTrivializationAtlas (t' j)]
+  (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet)
+  (b' : Module.Basis κ' ℂ W)
+  (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+  (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+
+namespace IsSectionClassicalElliptic
 
 /-- **Eigenvectors of `[[0, P*], [P, 0]]` are pairs of smooth sections.** On a compact manifold,
 let `E` carry a smooth Hermitian metric, let `P : Γ(E) → Γ(F)` be an elliptic classical
@@ -307,5 +328,7 @@ theorem exists_hilbertBasis_toLp_eq_hermitianDilation_sectionChartSobolevRealiza
       hK.northcott_norm_of_orthonormal B.orthonormal fun k ↦ ⟨hBk k, hBD k⟩
 
 end IsSectionClassicalElliptic
+
+end Dilation
 
 end TauCeti

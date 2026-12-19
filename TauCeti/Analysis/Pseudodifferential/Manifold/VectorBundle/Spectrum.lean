@@ -145,16 +145,7 @@ theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_
       z • sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith) x) :
     ∃ u, P u = z • u ∧ toSectionChartSobolevSpace he ψ t ρ hρ b s u = x := by
   -- The equation `P x = z x` already holds in `H^{s - m}(M; E)`.
-  replace hx : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P s (s - m) x =
-      z • sectionChartSobolevInclusion he ψ t ρ hρ b (sub_le_self s hm.le) x := by
-    have hr : r ≤ s - m := by linarith
-    refine sectionChartSobolevInclusion_injective he ψ t ρ hρ b hr ?_
-    have h := DFunLike.congr_fun
-      (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he) (φ := ψ)
-        (t' := t) (hχ := hρ) (b' := b) hP hψ hρψ le_rfl hr hr le_rfl) x
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      sectionChartSobolevInclusion_self, one_apply_eq_self, hx] at h
-    rw [← h, map_smul, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
+  replace hx := sectionChartSobolevExtension_sub_eq_smul_of_eq_smul hP hψ hρψ hm.le hrs hx
   -- `x` lies in every `H^{s + k m}(M; E)`.
   have hxk (k : ℕ) : ∃ y : sectionChartSobolevSpace he ψ t ρ hρ b (s + k * m),
       sectionChartSobolevInclusion he ψ t ρ hρ b
