@@ -294,21 +294,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
   calc 2 * ‖Q‖ * _ ≤ 2 * C₁ * (CF * exp (-(κ * R))) := by gcongr
     _ = 2 * C₁ * CF * exp (-(κ * R)) := by ring
 
-/-- Where the structures `J` on the plane are, beyond the height `r` of the end lift, the family
-`J_e(t)` of the end, `J_e` is as regular as `J`. -/
-theorem contDiff_uncurry_endStructure_of_eq {n : WithTop ℕ∞}
-    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hJ : ContDiff ℝ n (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)) :
-    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
-  have h : (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) =
-      (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∘
-        fun q : ℝ × V ↦ (realChart positive.cylindricalEndLift (r + 1, q.1), q.2) := by
-    ext1 ⟨t, y⟩
-    simp [hJeq (r + 1, t) (lt_add_one r)]
-  rw [h]
-  exact hJ.comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
-    (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd)
-
 /-- **The derivatives of the data in the target point are continuous.** For structures `J` of
 class `C¹` and Hamiltonians `K_s`, `K_t` of class `C²` on the plane, the derivatives `J'` of `J`
 and `G'` of the zeroth-order term `ρ^(-1/2) G` of the Floer section, for the cylindrical weight
