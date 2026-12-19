@@ -31,9 +31,9 @@ namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- On a set with a unique derivative, a globally parallel field is parallel within the set. The
@@ -49,7 +49,7 @@ theorem alongCurveWithin_eq_zero_of_alongCurve_eq_zero {s : Set ℝ} {t : ℝ}
   have hproj : MDifferentiableAt (I.prod 𝓘(ℝ, E)) I
       (fun v : TotalSpace E (TangentSpace I) => v.proj)
       (TotalSpace.mk' E (γ t) (V t)) :=
-    ((Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := ∞))
+    ((Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := 1))
       (TotalSpace.mk' E (γ t) (V t))).mdifferentiableAt (by simp)
   have hγ : MDifferentiableAt 𝓘(ℝ) I γ t := by
     have h := hproj.comp t hVlift
@@ -76,7 +76,7 @@ theorem inner_eq_of_parallel_of_isPreconnected {s : Set ℝ} (hs : IsPreconnecte
     inner ℝ (P a) (Q a) = inner ℝ (P b) (Q b) := by
   have hproj : MDifferentiableOn I.tangent I
       (fun v : TotalSpace E (TangentSpace I) => v.proj) univ :=
-    fun v _ ↦ ((Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := ∞))
+    fun v _ ↦ ((Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := 1))
       v).mdifferentiableAt (by simp) |>.mdifferentiableWithinAt
   have hγd : MDifferentiableOn 𝓘(ℝ) I γ s := by
     have h := hproj.comp hPsmooth (by intro t _; exact mem_univ _)
