@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.EckartYoung
 public import TauCeti.LinearAlgebra.Tensor.Tucker
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # The higher-order singular value decomposition

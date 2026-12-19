@@ -161,7 +161,7 @@ theorem kolmogorovNumber_comp_add_le_mul (S : F →L[𝕜] G) (T : E →L[𝕜] 
   have hU : Module.rank 𝕜 U ≤ ↑(m + n) := by
     have hV : Module.rank 𝕜 (V.val.map S.toLinearMap) ≤ n := by
       have h := (lift_rank_map_le S.toLinearMap V.val).trans (Cardinal.lift_le.mpr V.property)
-      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
     rw [Nat.cast_add]
     exact (Submodule.rank_add_le_rank_add_rank _ _).trans (add_le_add W.property hV)
   -- `S` maps `V` into `U`, so the quotient map `F → G ⧸ U` descends to `F ⧸ V`.

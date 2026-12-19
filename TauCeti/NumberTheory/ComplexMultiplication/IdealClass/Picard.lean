@@ -13,7 +13,9 @@ public import TauCeti.NumberTheory.ComplexMultiplication.HomothetyClass
 
 The identification of the Picard group with the units of the ideal-class monoid gives an
 injective map from invertible ideal classes to their elliptic invariants. These values are
-algebraic integers, and the map agrees with the invariant of a representative fractional ideal.
+algebraic integers, and the map agrees with the invariant of a representative fractional ideal
+and with the invariant of the homothety class of lattices attached to the Picard class
+(`TauCeti.GlobalNumberFields.NumberFieldOrder.j_picEquivHomothetyClass`).
 
 ## Provenance
 
@@ -25,7 +27,9 @@ public noncomputable section
 
 open NumberField
 
-namespace TauCeti.GlobalNumberFields.IdealClassMonoid
+namespace TauCeti.GlobalNumberFields
+
+namespace IdealClassMonoid
 
 variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 
@@ -60,4 +64,22 @@ theorem picJInvariant_mkPic (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
       O.jInvariant hK hσ ⟨I, I.isUnit.mem_nonZeroDivisors⟩ := by
   rw [picJInvariant_def, picEquivUnits_mkPic, coe_unitsMk, jInvariant_mk]
 
-end TauCeti.GlobalNumberFields.IdealClassMonoid
+end IdealClassMonoid
+
+namespace NumberFieldOrder
+
+variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
+
+/-- The homothety class of lattices attached to a Picard class has the elliptic invariant of
+that class. -/
+@[simp↓]
+theorem j_picEquivHomothetyClass (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
+    (hσ : ¬ ComplexEmbedding.IsReal σ) (c : Pic O) :
+    (picEquivHomothetyClass hK hσ c : PeriodPairHomothetyClass).j =
+      IdealClassMonoid.picJInvariant hK hσ c := by
+  rw [coe_picEquivHomothetyClass, IdealClassMonoid.j_homothetyClass,
+    IdealClassMonoid.picJInvariant_def]
+
+end NumberFieldOrder
+
+end TauCeti.GlobalNumberFields

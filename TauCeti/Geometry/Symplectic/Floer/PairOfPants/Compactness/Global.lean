@@ -563,7 +563,7 @@ open Floer SymplecticForm
 
 variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
@@ -589,7 +589,7 @@ private theorem eq_smul_endAngularForm_of_add_endOffset {Q : Type*} {K : Q → �
   · rw [endOffset_of_ne hq, map_zero, add_zero]
     exact hKH p hp q hq w x hw
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- In a family whose output end is recentred at `a(p)`, the structures are `J_q(t)` beyond `T₀`
 in the end chart of every end `q` moved by the offset of `q`. -/
 private theorem eq_of_endChart_add_endOffset {Q : Type*}
@@ -815,36 +815,6 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
       (ENNReal.ofReal_le_ofReal ((min_le_right _ _).trans (Finset.inf'_le
         (fun p : Puncture × Bool ↦ δe p.1 p.2) (Finset.mem_univ (q, b))))).trans hn, hbd, v, hv⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The Floer energy densities of solutions for tame structures are nonnegative on `S`, so a bound
-`E` on their energies over `S` is nonnegative and bounds their energy measures of `S`. -/
-private theorem floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le (hω : ω.IsNondegenerate)
-    {K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ}
-    {J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {u : ℕ → ℝ × ℝ → M} {E : ℝ}
-    (hJt : ∀ k, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J k z x))
-    (hfl : ∀ k, ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
-        (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap)
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k)) thricePuncturedSphereReal)
-    (hE : ∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ E) :
-    (∀ k, ∀ z ∈ thricePuncturedSphereReal, 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ∧ 0 ≤ E ∧
-      ∀ k, ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E := by
-  have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  have h0 (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    floerEnergyDensity_nonneg hω (hJt k z hz _) (hfl k z hz)
-  refine ⟨h0, (setIntegral_nonneg hS (h0 0)).trans (hE 0), fun k ↦ ?_⟩
-  rw [← ofReal_integral_eq_lintegral_ofReal (hint k) (ae_restrict_of_forall_mem hS (h0 k))]
-  exact ENNReal.ofReal_le_ofReal (hE k)
-
 /-- **Families of Floer pairs of pants in a closed manifold with a recentred output end converge
 off finitely many bubbling points on the whole domain.** Let `ω` be a nondegenerate two-form on a
 closed manifold `M`, such as a closed symplectic manifold, and let `K_p` and `J_p(z, x)` be
@@ -939,7 +909,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   refine ⟨δ, hδ, fun p u E hpC hu hfl hint hE ↦ ?_⟩
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
   -- The energy is nonnegative, so it bounds the energy measure of `S` and the energy over parts.
-  obtain ⟨h0, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
+  obtain ⟨h0, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω hS
     (fun k ↦ hJt _ (hpC k)) hfl hint hE
   -- First make the parameters, and so the centres of the output end, converge.
   obtain ⟨p₀, hp₀, ψ, hψ, hpψ⟩ := hC.tendsto_subseq hpC

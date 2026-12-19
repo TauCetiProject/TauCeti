@@ -45,7 +45,9 @@ These are the inputs to the oddness of two-dimensional Galois representations.
   conjugation at `v` is again a complex conjugation at `v`.
 * `TauCeti.GaloisRep.IsComplexConjugation.isComplexConjugation_iff_isConj`: the complex
   conjugations at `v` are exactly the conjugates of any one of them.
-* `TauCeti.GaloisRep.IsComplexConjugation.localCyclotomicCharacter_eq_neg_one`: `χ_ℓ(c) = -1`.
+* `TauCeti.GaloisRep.IsComplexConjugation.localCyclotomicCharacter_eq_neg_one`,
+  `TauCeti.GaloisRep.IsComplexConjugation.localModularCyclotomicCharacter_eq_neg_one`:
+  `χ_ℓ(c) = -1`, and `χ_N(c) = -1` mod `N`.
 * `TauCeti.GaloisRep.isComplexConjugation_iff_mem_complexConjugations`: over `ℚ`, these are the
   complex conjugations `TauCeti.NumberField.complexConjugations` of `ℚ^alg`.
 
@@ -171,6 +173,13 @@ theorem IsComplexConjugation.localCyclotomicCharacter_eq_neg_one (ℓ : ℕ) [Fa
     (h : IsComplexConjugation v c) : localCyclotomicCharacter ℓ F c = -1 := by
   obtain ⟨ι, -, hι⟩ := h
   exact localCyclotomicCharacter_eq_neg_one_of_isConj ℓ hι
+
+/-- **Complex conjugation has cyclotomic character `-1` mod `N`**: `χ_N(c) = -1`, since `c`
+inverts every root of unity. -/
+theorem IsComplexConjugation.localModularCyclotomicCharacter_eq_neg_one (N : ℕ) [NeZero (N : F)]
+    (h : IsComplexConjugation v c) : localModularCyclotomicCharacter F N c = -1 := by
+  obtain ⟨ι, -, hι⟩ := h
+  exact localModularCyclotomicCharacter_eq_neg_one_of_isConj N hι
 
 /-- Over `ℚ`, the complex conjugations at the infinite place are the complex conjugations
 `TauCeti.NumberField.complexConjugations` of `ℚ^alg`: every embedding of `ℚ^alg` lies above the

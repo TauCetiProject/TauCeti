@@ -53,6 +53,11 @@ depending on `x`, hold simultaneously along any almost everywhere strongly measu
 almost everywhere equalities of two operator fields
 (`MeasureTheory.AEStronglyMeasurable.clm_apply_ae_eq_of_forall`).
 
+Orbitwise essential bounds `‖A s x‖ ≤ C ‖x‖`, with exceptional sets depending on `x`, hold
+almost everywhere at every almost everywhere strongly measurable vector
+(`MeasureTheory.ae_eNorm_apply_le_mul_of_forall`): its values almost surely lie in a separable
+set, and the bound passes from a countable dense subset to its closure.
+
 `AEStronglyMeasurable.bilin_apply` evaluates an a.e. strongly measurable bilinear operator
 field on two a.e. strongly measurable vectors.
 
@@ -241,6 +246,22 @@ theorem exists_measurable_norm_apply_le_mul {A : S → E →L[𝕜] F}
   · have hcl : IsClosed {y : E | ‖A s y‖ ≤ Nat.find (hex s) * ‖y‖} :=
       isClosed_le (by fun_prop) (by fun_prop)
     exact closure_minimal (fun d hd ↦ Nat.find_spec (hex s) d hd) hcl (hTD hy)
+
+/-- **Orbitwise essential bounds at a measurable vector.** If every orbit of an operator field
+`A : S → E →L[𝕜] F` satisfies `‖A s x‖ ≤ C ‖x‖` almost everywhere, with an exceptional set that
+may depend on `x`, then `‖A s (u s)‖ ≤ C ‖u s‖` almost everywhere for every almost everywhere
+strongly measurable `u`. The orbitwise bounds need not give `‖A s‖ ≤ C` almost everywhere when `E`
+is not separable; here they are only used on a countable dense subset of a separable set carrying
+almost all values of `u`. -/
+theorem ae_eNorm_apply_le_mul_of_forall {μ : Measure S} {A : S → E →L[𝕜] F} {C : NNReal}
+    (hA : ∀ x, ∀ᵐ s ∂μ, ‖A s x‖ₑ ≤ C * ‖x‖ₑ) {u : S → E} (hu : AEStronglyMeasurable u μ) :
+    ∀ᵐ s ∂μ, ‖A s (u s)‖ₑ ≤ C * ‖u s‖ₑ := by
+  obtain ⟨T, ⟨D, hD, hTD⟩, hTu⟩ := hu.isSeparable_ae_range
+  filter_upwards [(ae_ball_iff hD).2 fun d _ ↦ hA d, hTu] with s hs hsT
+  have hcl : IsClosed {y : E | ‖A s y‖ₑ ≤ C * ‖y‖ₑ} :=
+    isClosed_le (by fun_prop) (ENNReal.continuous_const_mul ENNReal.coe_ne_top |>.comp
+      continuous_eNorm)
+  exact closure_minimal (fun d hd ↦ hs d hd) hcl (hTD hsT)
 
 end Bound
 

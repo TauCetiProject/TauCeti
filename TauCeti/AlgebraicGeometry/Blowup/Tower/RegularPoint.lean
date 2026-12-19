@@ -118,6 +118,32 @@ theorem snoc_iff {T : BlowupTower X n Y} {I : Y.IdealSheafData} :
   · rintro ⟨hT, p, hp, hreg, hdim, rfl⟩
     exact hT.snoc p hp hreg hdim
 
+/-- Induct over a regular point tower over a fixed base, retaining the regularity
+and dimension of the last centre and the structure morphisms at each stage. -/
+@[elab_as_elim]
+theorem induction_on_over {S : Scheme.{u}} [X.Over S]
+    {motive : ∀ {Y : Scheme.{u}} {n : ℕ} {T : BlowupTower X n Y}
+      [Y.Over S] [T.toBase.IsOver S], IsRegularPointTower X T → Prop}
+    {T : BlowupTower X n Y} [Y.Over S] [T.toBase.IsOver S] (hT : IsRegularPointTower X T)
+    (nil : haveI : (BlowupTower.nil (X := X)).toBase.IsOver S := ⟨by simp⟩
+           motive (T := BlowupTower.nil) .nil)
+    (snoc : ∀ {m : ℕ} {Z : Scheme.{u}} (U : BlowupTower X m Z) (hU : IsRegularPointTower X U)
+      (p : Z) (hp : IsClosed ({p} : Set Z)) (hreg : IsRegularLocalRing (Z.presheaf.stalk p))
+      (hdim : ringKrullDim (Z.presheaf.stalk p) = 2),
+      let I := vanishingIdeal (X := Z) ⟨closure {p}, isClosed_closure⟩
+      ∀ [I.blowup.Over S] [(U.snoc I).toBase.IsOver S],
+      let _ : Z.Over S := ⟨U.toBase ≫ X ↘ S⟩
+      have _ : U.toBase.IsOver S := ⟨rfl⟩
+      I.blowupToBase.IsOver S → motive (T := U) hU →
+        motive (T := U.snoc I) (hU.snoc p hp hreg hdim)) :
+    motive (T := T) hT := by
+  refine BlowupTower.induction_on_over (S := S)
+    (motive := fun {_} {_} T [_] [_] ↦ ∀ h, motive (T := T) h) T (fun _ ↦ nil) ?_ hT
+  intro m Z U I _ _ _ _ hcomp ih ht
+  obtain ⟨hU, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
+  exact snoc U hU p hp hreg hdim hcomp (ih hU)
+
+
 /-- A concatenation of towers is a regular point tower exactly when both towers are. -/
 @[simp]
 theorem append_iff {T : BlowupTower X m Y} {U : BlowupTower Y n Z} :
