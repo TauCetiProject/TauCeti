@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
-import Mathlib.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Distribution.AELeOfIntegral
 import TauCeti.Analysis.Distribution.OrderZero
 import TauCeti.Analysis.Distribution.TestFunction.Integral
