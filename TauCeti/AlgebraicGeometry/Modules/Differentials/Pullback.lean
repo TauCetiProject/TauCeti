@@ -423,20 +423,9 @@ def pullbackRelativeDifferentialsSectionsEquiv (R : Type u) [CommRing R]
       Γ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R), U.val) := by
   letI : Algebra R Γ(Y, V) := ((Y.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
   letI : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V.val U.val hUV).hom.toAlgebra
-  letI : Module Γ(Y, V) Γ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R), U.val) :=
-    Module.compHom _ (algebraMap Γ(Y, V) Γ(X, U))
-  haveI : IsScalarTower Γ(Y, V) Γ(X, U)
-      Γ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R), U.val) :=
-    IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  let φ : Γ(Y.relativeDifferentials R, V.val) →ₗ[Γ(Y, V)]
-      Γ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R), U.val) :=
-    { toFun := f.pullbackSectionsLE (Y.relativeDifferentials R) V.val U.val hUV
-      map_add' := map_add _
-      map_smul' := (f.pullbackSectionsLE (Y.relativeDifferentials R) V.val U.val hUV).map_smulₛₗ }
-  have hBC : IsBaseChange Γ(X, U) φ :=
-    f.isBaseChange_pullbackSectionsLE (Y.relativeDifferentials R) V.property U.property hUV
-      (fun _ ↦ rfl) φ (fun _ ↦ rfl)
-  exact ((relativeDifferentialsSectionsEquiv R Y V).baseChange Γ(Y, V) Γ(X, U)).trans hBC.equiv
+  exact ((relativeDifferentialsSectionsEquiv R Y V).baseChange Γ(Y, V) Γ(X, U)).trans
+    (f.pullbackSectionsLELinearEquiv (Y.relativeDifferentials R) V.property U.property hUV
+      (fun _ ↦ rfl))
 
 /-- `pullbackRelativeDifferentialsSectionsEquiv` sends `a ⊗ₜ D b` to `a` times the pulled-back
 differential `d b`. -/
@@ -453,9 +442,12 @@ theorem pullbackRelativeDifferentialsSectionsEquiv_tmul_D (R : Type u) [CommRing
         ((Y.universalDerivation R).d (X := op V.val) b) := by
   let : Algebra R Γ(Y, V) := ((Y.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
   let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V.val U.val hUV).hom.toAlgebra
-  dsimp [pullbackRelativeDifferentialsSectionsEquiv]
-  exact congrArg (fun x ↦ a • f.pullbackSectionsLE (Y.relativeDifferentials R) V.val U.val hUV x)
-    (relativeDifferentialsSectionsEquiv_D R Y V b)
+  simp only [pullbackRelativeDifferentialsSectionsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.baseChange_tmul]
+  exact (f.pullbackSectionsLELinearEquiv_tmul (Y.relativeDifferentials R)
+    V.property U.property hUV (fun _ ↦ rfl) a _).trans
+    (congrArg (fun x ↦ a • f.pullbackSectionsLE (Y.relativeDifferentials R) V.val U.val hUV x)
+      (relativeDifferentialsSectionsEquiv_D R Y V b))
 
 /-- The inverse of `pullbackRelativeDifferentialsSectionsEquiv` sends the pulled-back differential
 of `b ∈ Γ(Y, V)` to `1 ⊗ₜ D b`. -/
@@ -524,32 +516,27 @@ variable {X X' : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of S))] {g
     (Spec.map (CommRingCat.ofHom (algebraMap R S))))
 
 include H in
-/-- **Relative differentials commute with arbitrary base change of the affine base ring.**
-For any cartesian square `X' = X ×_{Spec R} Spec S` along a ring homomorphism `R → S` (with no
-flatness or finiteness assumption), `relativeDifferentialsPullbackHom : g^* Ω_{X/R} ⟶ Ω_{X'/S}` is
-an isomorphism of `𝒪_{X'}`-modules. -/
-theorem isIso_relativeDifferentialsPullbackHom :
-    IsIso (relativeDifferentialsPullbackHom H.toCommSq) := by
-  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
-  have hcover : ⨆ U : X.affineOpens, g ⁻¹ᵁ U.val = ⊤ := by
-    rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top X, Scheme.Hom.preimage_top]
-  refine Scheme.Modules.Hom.isIso_of_bijective_app
-    (relativeDifferentialsPullbackHom H.toCommSq)
-    (fun U : X.affineOpens ↦ U.property.preimage g) hcover fun U ↦ ?_
+private theorem bijective_relativeDifferentialsPullbackHom_app [IsAffineHom g]
+    (U : X.affineOpens) : Function.Bijective
+      ((relativeDifferentialsPullbackHom H.toCommSq).app (g ⁻¹ᵁ U.val)) := by
   let U' : X'.affineOpens := ⟨g ⁻¹ᵁ U.val, U.property.preimage g⟩
   let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
   let : Algebra S Γ(X', U') := ((X'.baseRingToStructurePresheaf S).app (op U'.val)).hom.toAlgebra
-  let : Algebra Γ(X, U) Γ(X', U') := (g.app U.val).hom.toAlgebra
+  let : Algebra Γ(X, U) Γ(X', U') := (g.appLE U.val U'.val le_rfl).hom.toAlgebra
   let : Algebra R Γ(X', U') := ((g.app U.val).hom.comp (algebraMap R Γ(X, U))).toAlgebra
-  have : IsScalarTower R Γ(X, U) Γ(X', U') := .of_algebraMap_eq' rfl
+  have hA (r : Γ(X, U)) : algebraMap Γ(X, U) Γ(X', U') r = g.app U.val r := by
+    rw [Scheme.Hom.algebraMap_appLE_self_toAlgebra]
+  have : IsScalarTower R Γ(X, U) Γ(X', U') :=
+    g.isScalarTower_of_algebraMap_eq_app U.val hA
   have : IsScalarTower R S Γ(X', U') :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U.val H.toCommSq
   have : Algebra.IsPushout R S Γ(X, U) Γ(X', U') :=
-    Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H U.property
+    H.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen U.property hA
+  let N := X.relativeDifferentials R
   let e₁ : Γ(X', U') ⊗[Γ(X, U)] Ω[Γ(X, U)⁄R] ≃ₗ[Γ(X', U')]
       Γ((Scheme.Modules.pullback g).obj (X.relativeDifferentials R), U'.val) :=
     ((relativeDifferentialsSectionsEquiv R X U).baseChange Γ(X, U) Γ(X', U')).trans
-      (g.pullbackSectionsEquiv (X.relativeDifferentials R) U.property U'.property)
+      (g.pullbackSectionsLELinearEquiv N U.property U'.property le_rfl (fun _ ↦ rfl))
   let e₂ := relativeDifferentialsSectionsEquiv S X' U'
   let e₃ := KaehlerDifferential.tensorKaehlerEquiv R S Γ(X, U) Γ(X', U')
   let φ : Γ((Scheme.Modules.pullback g).obj (X.relativeDifferentials R), U'.val) →ₗ[Γ(X', U')]
@@ -560,16 +547,17 @@ theorem isIso_relativeDifferentialsPullbackHom :
     refine TauCeti.kaehlerBaseChange_linearMap_ext fun a ↦ ?_
     have he₁ : e₁ ((1 : Γ(X', U')) ⊗ₜ[Γ(X, U)] KaehlerDifferential.D R Γ(X, U) a) =
         g.pullbackSections (X.relativeDifferentials R) U.val
-          ((X.universalDerivation R).d (X := op U.val) a) :=
-      (congrArg (g.pullbackSectionsEquiv (X.relativeDifferentials R) U.property U'.property)
-        ((LinearEquiv.baseChange_tmul _ _ _ _ 1 _).trans
-          (congrArg ((1 : Γ(X', U')) ⊗ₜ[Γ(X, U)] ·)
-            (relativeDifferentialsSectionsEquiv_D R X U a)))).trans
-        (g.pullbackSectionsEquiv_one_tmul (X.relativeDifferentials R) U.property U'.property _)
+          ((X.universalDerivation R).d (X := op U.val) a) := by
+      simp only [e₁, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul,
+        relativeDifferentialsSectionsEquiv_D]
+      exact g.pullbackSectionsLELinearEquiv_one_tmul N U.property U'.property (fun _ ↦ rfl) _
     refine (congrArg e₂.symm ((congrArg φ he₁).trans
       (relativeDifferentialsPullbackHom_app_pullbackSections_d H.toCommSq U.val a))).trans ?_
     refine ((LinearEquiv.symm_apply_eq e₂).mpr
       (relativeDifferentialsSectionsEquiv_D S X' U' (g.app U.val a)).symm).trans ?_
+    have ha : g.app U.val a = algebraMap Γ(X, U) Γ(X', U') a := by
+      rw [Scheme.Hom.algebraMap_appLE_self_toAlgebra]
+    rw [ha]
     exact ((KaehlerDifferential.tensorKaehlerEquiv_tmul_D R S Γ(X, U) Γ(X', U') 1 a).trans
       (one_smul _ _)).symm
   have hfun : ((relativeDifferentialsPullbackHom H.toCommSq).app U'.val : _ → _) =
@@ -581,6 +569,21 @@ theorem isIso_relativeDifferentialsPullbackHom :
     exact hx
   rw [hfun]
   exact (e₁.symm.trans (e₃.trans e₂)).bijective
+
+include H in
+/-- **Relative differentials commute with arbitrary base change of the affine base ring.**
+For any cartesian square `X' = X ×_{Spec R} Spec S` along a ring homomorphism `R → S` (with no
+flatness or finiteness assumption), `relativeDifferentialsPullbackHom : g^* Ω_{X/R} ⟶ Ω_{X'/S}` is
+an isomorphism of `𝒪_{X'}`-modules. -/
+theorem isIso_relativeDifferentialsPullbackHom :
+    IsIso (relativeDifferentialsPullbackHom H.toCommSq) := by
+  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
+  have hcover : ⨆ U : X.affineOpens, g ⁻¹ᵁ U.val = ⊤ := by
+    rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top X, Scheme.Hom.preimage_top]
+  exact Scheme.Modules.Hom.isIso_of_bijective_app
+    (relativeDifferentialsPullbackHom H.toCommSq)
+    (fun U : X.affineOpens ↦ U.property.preimage g) hcover
+    (bijective_relativeDifferentialsPullbackHom_app H)
 
 /-- **Base-change isomorphism for relative differentials**: for a cartesian square
 `X' = X ×_{Spec R} Spec S` along any ring homomorphism `R → S`, the canonical comparison

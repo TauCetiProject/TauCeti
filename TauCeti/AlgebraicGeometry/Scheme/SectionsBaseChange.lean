@@ -195,7 +195,7 @@ def affineSectionsTensorEquiv {U : X.Opens} (hU : IsAffineOpen U) :
   have : IsScalarTower R R' Γ(Y, W) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
   have : Algebra.IsPushout R Γ(X, U) R' Γ(Y, W) :=
-    (Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU).symm
+    (H.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen hU (fun _ ↦ rfl)).symm
   exact Algebra.IsPushout.equiv R Γ(X, U) R' Γ(Y, W)
 
 /-- The affine base-change equivalence sends a simple tensor to the product of the

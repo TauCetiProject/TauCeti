@@ -45,25 +45,27 @@ private lemma pullbackSections_sheaf_eq_zero_iff_of_isAffineOpen (U : X.affineOp
   let i := I.subschemeι
   let R := Γ(X, U.val)
   let S := Γ(I.subscheme, i ⁻¹ᵁ U.val)
-  let : Algebra R S := (i.app U.val).hom.toAlgebra
-  have hsurj : Function.Surjective (algebraMap R S) := i.app_surjective U.val U.property
-  let e := i.pullbackSectionsEquiv J.sheaf U.property (U.property.preimage i)
+  let : Algebra R S := (i.appLE U.val (i ⁻¹ᵁ U.val) le_rfl).hom.toAlgebra
+  have hsurj : Function.Surjective (algebraMap R S) := by
+    rw [Scheme.Hom.algebraMap_appLE_self_toAlgebra]
+    exact i.app_surjective U.val U.property
+  let e := i.pullbackSectionsLELinearEquiv J.sheaf U.property (U.property.preimage i)
+    le_rfl (fun _ ↦ rfl)
   let f : Γ(J.sheaf, U.val) →ₗ[R] R :=
     (J.sections U.val).subtype ∘ₗ (J.sheafSectionsEquiv U.val).toLinearMap
   have hf : Function.Injective f :=
     Subtype.val_injective.comp (J.sheafSectionsEquiv U.val).injective
   have hker : RingHom.ker (algebraMap R S) = I.ideal U := by
-    rw [RingHom.algebraMap_toAlgebra, ← i.ker_apply U, I.ker_subschemeι]
+    rw [Scheme.Hom.algebraMap_appLE_self_toAlgebra, ← i.ker_apply U, I.ker_subschemeι]
   have hrange : LinearMap.range f = J.ideal U := by
     rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype,
       J.sections_eq_ideal U]
   let q := TensorProduct.mk R S Γ(J.sheaf, U.val) 1
   have hp : e (q s) = i.pullbackSections J.sheaf U.val s :=
-    i.pullbackSectionsEquiv_one_tmul J.sheaf U.property (U.property.preimage i) s
+    i.pullbackSectionsLELinearEquiv_one_tmul J.sheaf U.property (U.property.preimage i)
+      (fun _ ↦ rfl) s
   have hq : q s = 0 ↔ s ∈ LinearMap.ker q := LinearMap.mem_ker.symm
   rw [← hp]
-  -- `e` is typed on the `ModuleCat.extendScalars` presentation of the tensor product, while `q`
-  -- lands in `TensorProduct`, so `rw` cannot match the next two steps; they are chained instead.
   refine (map_eq_zero_iff e e.injective).trans (hq.trans ?_)
   -- Transport the affine tensor-product kernel through the inclusion into the ring of functions.
   have hf_app : f s = J.sheafι.app U.val s := J.coe_sheafSectionsEquiv_apply U.val s
@@ -132,14 +134,18 @@ theorem shortExact_restrictionSequence : (I.restrictionSequence J).ShortExact :=
     apply Scheme.Modules.Hom.epi_of_surjective_on_affineOpens
     intro U hU
     let i := I.subschemeι
-    let : Algebra Γ(X, U) Γ(I.subscheme, i ⁻¹ᵁ U) := (i.app U).hom.toAlgebra
-    have hs : Function.Surjective (algebraMap Γ(X, U) Γ(I.subscheme, i ⁻¹ᵁ U)) :=
-      i.app_surjective U hU
+    let : Algebra Γ(X, U) Γ(I.subscheme, i ⁻¹ᵁ U) := (i.appLE U (i ⁻¹ᵁ U) le_rfl).hom.toAlgebra
+    have hs : Function.Surjective (algebraMap Γ(X, U) Γ(I.subscheme, i ⁻¹ᵁ U)) := by
+      rw [Scheme.Hom.algebraMap_appLE_self_toAlgebra]
+      exact i.app_surjective U hU
     intro y
-    obtain ⟨s, hs⟩ := (i.pullbackSectionsEquiv J.sheaf hU (hU.preimage i)).surjective.comp
+    let e := i.pullbackSectionsLELinearEquiv J.sheaf hU (hU.preimage i) le_rfl (fun _ ↦ rfl)
+    obtain ⟨s, hs⟩ := e.surjective.comp
       (TensorProduct.mk_surjective Γ(X, U) Γ(J.sheaf, U) Γ(I.subscheme, i ⁻¹ᵁ U) hs) y
-    exact ⟨s, (i.pullbackSections_apply J.sheaf U s).symm.trans
-      ((i.pullbackSectionsEquiv_one_tmul J.sheaf hU (hU.preimage i) s).symm.trans hs)⟩
+    refine ⟨s, (i.pullbackSections_apply J.sheaf U s).symm.trans ?_⟩
+    simpa only [Function.comp_apply, TensorProduct.mk_apply, e,
+      Scheme.Hom.pullbackSectionsLELinearEquiv_one_tmul]
+      using hs
 
 /-- A section of `J` over `U` restricts to zero on the part of `V(I)` over `U` exactly when
 its underlying function is a section of the product ideal sheaf `IJ` over `U`. -/

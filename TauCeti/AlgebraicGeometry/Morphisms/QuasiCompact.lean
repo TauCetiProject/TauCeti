@@ -19,7 +19,7 @@ Finiteness is essential: an infinite union of quasi-compact pieces need not be q
 
 Every point of the target of a quasi-compact morphism of schemes has an open neighbourhood whose
 preimage is quasi-compact (`Scheme.Hom.exists_isOpen_mem_isCompact_preimage`): an affine open
-neighbourhood will do.
+neighbourhood will do (`Scheme.Hom.compactSpace_preimage_of_isAffineOpen`).
 
 A morphism of `S`-schemes from a scheme with quasi-compact structure map to one with
 quasi-separated structure map is quasi-compact
@@ -80,6 +80,11 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f]
+
+/-- The preimage of an affine open under a quasi-compact morphism is compact. -/
+theorem compactSpace_preimage_of_isAffineOpen {U : Y.Opens} (hU : IsAffineOpen U) :
+    CompactSpace (f ⁻¹ᵁ U) :=
+  isCompact_iff_compactSpace.mp (f.isCompact_preimage hU.isCompact)
 
 /-- Every point of the target of a quasi-compact morphism has an open neighbourhood, for instance
 an affine one, whose preimage is quasi-compact. -/

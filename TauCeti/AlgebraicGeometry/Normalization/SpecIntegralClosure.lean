@@ -116,9 +116,9 @@ theorem isIso_normalizationDesc_spec_iff [IsIntegralHom (Spec.algebraMap A C)] :
     refine ((MorphismProperty.isomorphisms Scheme).arrow_mk_iso_iff
       (arrowIsoSpecΓOfIsAffine k)).trans ?_
     exact (isIso_iff_of_reflects_iso k.appTop.op Scheme.Spec).trans (isIso_op_iff _)
+  have hcriterion := f.isIso_normalizationDesc_app_iff g h H (isAffineOpen_top _)
   have htop : g.appLE ⊤ ⊤ le_top = g.appTop := by
     simpa only [Scheme.Hom.preimage_top] using g.appLE_eq_app (U := ⊤)
-  have hcriterion := f.isIso_normalizationDesc_app_iff g h H (isAffineOpen_top _)
   simp only [Scheme.Hom.preimage_top, htop] at hcriterion
   rw [hiso, hcriterion]
   exact appTop_injective_and_isIntegralElem_mem_range_iff

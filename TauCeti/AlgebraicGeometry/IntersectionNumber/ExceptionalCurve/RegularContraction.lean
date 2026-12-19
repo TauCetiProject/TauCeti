@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Cast
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Flat
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic

@@ -46,15 +46,16 @@ theorem isFinitePresentation_higherDirectImage_of_isProper
   let g := f ∣_ U.val
   let N := M.restrict (f ⁻¹ᵁ U.val).ι
   let R := Γ(Y, U.val)
-  let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec R) := ⟨g ≫ e.hom⟩
+  let := f.preimageOverAffineOpen U.property
   have : IsProper ((f ⁻¹ᵁ U.val).toScheme ↘ Spec R) :=
-    inferInstanceAs (IsProper (g ≫ e.hom))
+    f.property_preimageOverAffineOpen U.property @IsProper inferInstance
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian U
   have : N.IsFinitePresentation :=
     inferInstanceAs (M.restrict (f ⁻¹ᵁ U.val).ι).IsFinitePresentation
   have : Module.Finite R (Cohomology N q) := finite_cohomology_of_isProper R N q
   have h := (N.isFinitePresentation_higherDirectImage_Spec_iff R q).mpr
     (Module.finitePresentation_of_finite R (Cohomology N q))
+  rw [f.preimageOverAffineOpen_over U.property] at h
   let c := Functor.rightDerivedCompIso (pushforward g) (Scheme.Modules.restrictFunctor e.inv)
     (𝟭 _) (pushforward (g ≫ e.hom))
     (Functor.isoWhiskerLeft _ (pushforwardIsoRestrictFunctor e).symm ≪≫

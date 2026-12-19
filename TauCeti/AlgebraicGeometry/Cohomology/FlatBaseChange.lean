@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import TauCeti.AlgebraicGeometry.Scheme.Induction
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # The flat base change map on cohomology is an isomorphism
@@ -726,6 +727,16 @@ lemma cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange (M : X.Modules)
   | add z w hz hw =>
     simpa only [_root_.map_add] using congrArg₂ (· + ·) hz hw
 
+/-- The top-open and whole-scheme cohomology base change maps are bijective together. -/
+theorem _root_.CategoryTheory.IsPullback.bijective_cohomologyOnBaseChange_top_iff
+    (M : X.Modules) (n : ℕ) :
+    Function.Bijective (cohomologyOnBaseChange H M n ⊤) ↔
+      Function.Bijective (cohomologyBaseChange H M n) :=
+  (LinearEquiv.bijective_iff_of_comp_eq
+    ((cohomologyOnTopBaseLinearEquiv M R n).baseChange R R' _ _)
+    (cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) R' n)
+    (cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange H M n)).symm
+
 include H in
 /-- **Flat base change for the cohomology of quasi-coherent sheaves.** Let `X` be a
 quasi-compact quasi-separated scheme over `R`, let `R → R'` be flat and let `Y = X ×_R R'`,
@@ -733,17 +744,9 @@ given as a pullback square with projection `g`. For every quasi-coherent sheaf `
 and every `n`, the canonical map `R' ⊗_R Hⁿ(X, M) ⟶ Hⁿ(Y, g^* M)` is bijective. -/
 theorem bijective_cohomologyBaseChange [Module.Flat R R'] [CompactSpace X]
     [QuasiSeparatedSpace X] (M : X.Modules) [M.IsQuasicoherent]
-    (n : ℕ) : Function.Bijective (cohomologyBaseChange H M n) := by
-  let eX := cohomologyOnTopBaseLinearEquiv M R n
-  let eY := cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) R' n
-  have hBC : Function.Bijective (cohomologyOnBaseChange H M n ⊤) :=
-    bijective_cohomologyOnBaseChange H M (U := ⊤) isCompact_univ isQuasiSeparated_univ n
-  have h := eY.bijective.comp hBC
-  have he := cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange H M n
-  have hb := (congrArg (fun (φ : R' ⊗[R] cohomologyOn M n ⊤ →ₗ[R']
-      Cohomology ((Scheme.Modules.pullback g).obj M) n) ↦ Function.Bijective φ) he).mp h
-  exact (Function.Bijective.of_comp_iff (cohomologyBaseChange H M n)
-    (eX.baseChange R R' _ _).bijective).mp hb
+    (n : ℕ) : Function.Bijective (cohomologyBaseChange H M n) :=
+  (H.bijective_cohomologyOnBaseChange_top_iff M n).1
+    (bijective_cohomologyOnBaseChange H M (U := ⊤) isCompact_univ isQuasiSeparated_univ n)
 
 /-- **Flat base change for the cohomology of quasi-coherent sheaves**, as the canonical linear
 equivalence `R' ⊗_R Hⁿ(X, M) ≃ₗ[R'] Hⁿ(Y, g^* M)` for a quasi-coherent sheaf `M` on a quasi-compact

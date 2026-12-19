@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Flat
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Restrict
 
 /-!
@@ -78,34 +78,26 @@ lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_horiz_co
             ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M))) ≫
         (pushforwardComp k g).hom.app _ := by
   apply f.higherDirectImagePresheafToSheaf_hom_ext
-  ext V x
+  intro U x
   obtain ⟨c, rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    ((f.higherDirectImagePresheafToPresheafIso M q).inv.app V)).surjective x
-  let U : Y.Opens := V.unop
+    ((f.higherDirectImagePresheafToPresheafIso M q).inv.app (op U))).surjective x
   let s : Γ((f.higherDirectImage q).obj M, U) :=
     ((f.higherDirectImagePresheafToSheaf q).app M).app (op U)
       ((f.higherDirectImagePresheafToPresheafIso M q).inv.app (op U) c)
-  -- Extensionality evaluates the presheaf composite. Its first component is the
-  -- sheafification unit applied to the class, and the second is the module morphism on sections.
-  change ((higherDirectImageBaseChangeTranspose (w₂.horiz_comp w₁).w q).app M).app U s =
-    (((higherDirectImageBaseChangeTranspose w₁.w q).app M ≫
-      (pushforward g).map ((higherDirectImageBaseChangeTranspose w₂.w q).app
-        ((pullback g').obj M) ≫ (pushforward k).map
-          ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M))) ≫
-      (pushforwardComp k g).hom.app _).app U s)
   simp only [Scheme.Modules.Hom.comp_app, pushforward_map_app, pushforwardComp_hom_app_app]
   -- The identity has source sections on `(k ≫ g) ⁻¹ᵁ U`, while the preceding
   -- map targets sections on `k ⁻¹ᵁ g ⁻¹ᵁ U`. Expose that identification first.
   change _ = ((_ ≫ _) ≫ 𝟙 Γ((f''.higherDirectImage q).obj
     ((pullback (k' ≫ g')).obj M), k ⁻¹ᵁ g ⁻¹ᵁ U)) s
   rw [Category.comp_id]
-  -- Read the remaining composite pointwise, keeping the section groups of the
-  -- twice-pushed-forward modules in their iterated-preimage presentation.
-  change ((higherDirectImageBaseChangeTranspose (w₂.horiz_comp w₁).w q).app M).app U s =
-    ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M)).app (k ⁻¹ᵁ g ⁻¹ᵁ U)
-      (((higherDirectImageBaseChangeTranspose w₂.w q).app ((pullback g').obj M)).app (g ⁻¹ᵁ U)
-        (((higherDirectImageBaseChangeTranspose w₁.w q).app M).app U s))
-  dsimp only [s]
+  let a := ((higherDirectImageBaseChangeTranspose w₁.w q).app M).app U
+  let b := ((higherDirectImageBaseChangeTranspose w₂.w q).app ((pullback g').obj M)).app (g ⁻¹ᵁ U)
+  let d := ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M)).app (k ⁻¹ᵁ g ⁻¹ᵁ U)
+  -- Name the maps to expose the iterated-preimage section groups for the composition rule.
+  have hcomp : (a ≫ b ≫ d) s = d (b (a s)) :=
+    (ConcreteCategory.comp_apply a (b ≫ d) s).trans (ConcreteCategory.comp_apply b d (a s))
+  refine Eq.trans ?_ hcomp.symm
+  dsimp only [s, a, b, d]
   rw [higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf,
     higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf,
     higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf]

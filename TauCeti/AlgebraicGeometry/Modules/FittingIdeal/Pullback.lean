@@ -86,7 +86,7 @@ theorem _root_.AlgebraicGeometry.Scheme.fittingIdeal_kaehlerDifferential_preimag
   have : IsScalarTower R R' Γ(X', g ⁻¹ᵁ U) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
   have : Algebra.IsPushout R R' Γ(X, U) Γ(X', g ⁻¹ᵁ U) :=
-    Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU
+    H.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen hU (fun _ ↦ rfl)
   rw [Scheme.Hom.appLE_eq_app]
   exact fittingIdeal_kaehlerDifferential_eq_map R R' Γ(X, U) Γ(X', g ⁻¹ᵁ U) k
 

@@ -19,7 +19,9 @@ For a scheme `X` quasi-compact and quasi-separated over `Spec R` and a quasi-coh
 with the tilde equivalence on `Spec R` identifies:
 1. `Hⁿ(X, M)` `R`-linearly with `(moduleSpecΓFunctor (R := .of R)).obj (Rⁿ (X ↘ Spec R)_* M)`
    (`AlgebraicGeometry.Scheme.Modules.cohomologyHigherDirectImageSpecΓLinearEquiv`, Stacks Tag
-   01XK), naturally in `M` (`cohomologyHigherDirectImageSpecΓLinearEquiv_naturality`).
+   01XK), naturally in `M` (`cohomologyHigherDirectImageSpecΓLinearEquiv_naturality`). Over a
+   field the analogous `cohomologyHigherDirectImageSpecΓLinearEquivOfField` requires no
+   compactness, separatedness or quasi-coherence hypotheses.
 2. `(Hⁿ(X, M))~` with `Rⁿ (X ↘ Spec R)_* M` in `(Spec R).Modules`
    (`AlgebraicGeometry.Scheme.Modules.tildeCohomologyIsoHigherDirectImage`), naturally in `M`
    (`tildeCohomologyIsoHigherDirectImage_naturality`).
@@ -44,6 +46,51 @@ open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Over the spectrum of a field, sheafification preserves sections over the top open,
+so the sections of the higher direct image identify with cohomology for any coefficients. -/
+def cohomologyHigherDirectImageSpecΓLinearEquivOfField {X : Scheme.{u}} (M : X.Modules)
+    (K : Type u) [Field K] [X.Over (Spec (.of K))] (n : ℕ) :
+    Cohomology M n ≃ₗ[K]
+      (moduleSpecΓFunctor (R := .of K)).obj (((X ↘ Spec (.of K)).higherDirectImage n).obj M) :=
+  let p := X ↘ Spec (.of K)
+  haveI : p.IsOver (Spec (.of K)) := ⟨by simp [p, specOverSpec_over]⟩
+  (p.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective M n K
+    (PresheafOfModulesOfCommRing.bijective_sheafification_unit_app_top_of_unique
+      ((p.higherDirectImagePresheaf n).obj M))).trans
+    (((p.higherDirectImage n).obj M).globalSectionsModuleSpecΓLinearEquiv)
+
+/-- Evaluation of the field comparison via the bijective-unit section comparison. -/
+@[simp]
+theorem cohomologyHigherDirectImageSpecΓLinearEquivOfField_apply {X : Scheme.{u}} (M : X.Modules)
+    (K : Type u) [Field K] [X.Over (Spec (.of K))] (n : ℕ) (x : Cohomology M n) :
+    M.cohomologyHigherDirectImageSpecΓLinearEquivOfField K n x =
+      (((X ↘ Spec (.of K)).higherDirectImage n).obj M).globalSectionsModuleSpecΓLinearEquiv
+        ((X ↘ Spec (.of K)).higherDirectImageSectionsAddEquivOfBijective M n
+          (PresheafOfModulesOfCommRing.bijective_sheafification_unit_app_top_of_unique
+            (((X ↘ Spec (.of K)).higherDirectImagePresheaf n).obj M))
+          ((cohomologyOnTopBaseLinearEquiv M K n).symm x)) := by
+  have : (X ↘ Spec (.of K)).IsOver (Spec (.of K)) := ⟨by simp [specOverSpec_over]⟩
+  exact congrArg
+    (((X ↘ Spec (.of K)).higherDirectImage n).obj M).globalSectionsModuleSpecΓLinearEquiv
+    ((X ↘ Spec (.of K)).cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_apply
+      M n K _ x)
+
+/-- Evaluation of the inverse field comparison via the inverse bijective-unit section comparison. -/
+@[simp]
+theorem cohomologyHigherDirectImageSpecΓLinearEquivOfField_symm_apply {X : Scheme.{u}}
+    (M : X.Modules) (K : Type u) [Field K] [X.Over (Spec (.of K))] (n : ℕ)
+    (y : (moduleSpecΓFunctor (R := .of K)).obj (((X ↘ Spec (.of K)).higherDirectImage n).obj M)) :
+    (M.cohomologyHigherDirectImageSpecΓLinearEquivOfField K n).symm y =
+      cohomologyOnTopBaseLinearEquiv M K n
+        (((X ↘ Spec (.of K)).higherDirectImageSectionsAddEquivOfBijective M n
+          (PresheafOfModulesOfCommRing.bijective_sheafification_unit_app_top_of_unique
+            (((X ↘ Spec (.of K)).higherDirectImagePresheaf n).obj M))).symm
+          ((((X ↘ Spec (.of K)).higherDirectImage n).obj
+            M).globalSectionsModuleSpecΓLinearEquiv.symm y)) := by
+  have : (X ↘ Spec (.of K)).IsOver (Spec (.of K)) := ⟨by simp [specOverSpec_over]⟩
+  exact Scheme.Hom.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_symm_apply
+    (X ↘ Spec (.of K)) M n K _ _
 
 section SpecBase
 

@@ -148,6 +148,15 @@ noncomputable section
 
 variable {X : Scheme.{u}} {U : X.Opens}
 
+/-- The algebra defined through `appLE` on the entire inverse image has algebra map `app`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.algebraMap_appLE_self_toAlgebra
+    {Y : Scheme.{u}} (g : Y ⟶ X)
+    (U : X.Opens) :
+    letI := (g.appLE U (g ⁻¹ᵁ U) le_rfl).hom.toAlgebra
+    algebraMap Γ(X, U) Γ(Y, g ⁻¹ᵁ U) = (g.app U).hom := by
+  rw [RingHom.algebraMap_toAlgebra, g.appLE_eq_app]
+
 /-- Pullback along an inclusion of open subschemes restricts the corresponding ambient
 structure-sheaf section. -/
 theorem _root_.AlgebraicGeometry.Scheme.homOfLE_appTop_topIso_inv
@@ -226,17 +235,30 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.isAffineOpen_finset_inf_preimage {Y : 
     IsAffineOpen (s.inf fun i ↦ f ⁻¹ᵁ U i) :=
   f.preimage_finset_inf s U ▸ (hU s hs).preimage f
 
+/-- Affine opens lying over an open cover cover the source of a scheme morphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.iSup_affineOpens_le_preimage_eq_top_of_iSup_eq_top
+    {S S' : Scheme.{u}} (g : S' ⟶ S) {ι : Type*} (U : ι → S.Opens) (hcov : ⨆ i, U i = ⊤) :
+    ⨆ j : Σ i : ι, {V : S'.affineOpens // (V : S'.Opens) ≤ g ⁻¹ᵁ U i},
+      (j.2.val : S'.Opens) = ⊤ := by
+  let e : (Σ i : ι, {V : S'.affineOpens // (V : S'.Opens) ≤ g ⁻¹ᵁ U i}) ≃
+      {p : S'.Opens × ι // p.1 ∈ {V | IsAffineOpen V} ∧ p.1 ≤ g ⁻¹ᵁ U p.2} := {
+    toFun j := ⟨((j.2.val : S'.Opens), j.1), j.2.val.property, j.2.property⟩
+    invFun p := ⟨p.val.2, ⟨⟨p.val.1, p.property.1⟩, p.property.2⟩⟩
+    left_inv _ := rfl
+    right_inv _ := rfl }
+  rw [e.iSup_congr (f := fun j ↦ (j.2.val : S'.Opens)) (g := fun p ↦ p.val.1) fun _ ↦ rfl]
+  exact S'.isBasis_affineOpens.isOpenCover_mem_and_le (g.iSup_preimage_eq_top hcov)
+
 /-- For a morphism `f : X ⟶ Y`, the affine opens of `X` which `f` maps into an affine open of `Y`
 cover `X`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.iSup_affineOpens_le_preimage_eq_top {Y : Scheme.{u}}
     (f : X ⟶ Y) :
     ⨆ V : {V : X.affineOpens // ∃ U : Y.affineOpens, V.val ≤ f ⁻¹ᵁ U.val}, V.val.val = ⊤ := by
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (f ⁻¹ᵁ U).is_open'
-  exact Opens.mem_iSup.2 ⟨⟨⟨V, hV⟩, ⟨U, hU⟩, hVU⟩, hxV⟩
+  refine top_le_iff.mp ?_
+  rw [← f.iSup_affineOpens_le_preimage_eq_top_of_iSup_eq_top
+    (fun U : Y.affineOpens ↦ U.val) (iSup_affineOpens_eq_top Y)]
+  refine iSup_le fun j ↦ ?_
+  exact le_iSup_of_le ⟨j.2.val, j.1, j.2.property⟩ le_rfl
 
 /-- The inverse image of an open `V` under the inclusion of an open `U` is affine exactly when the
 intersection `V ⊓ U` is. -/
@@ -334,6 +356,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq
   refine (inf_eq_right.mpr ?_).symm
   rw [← Scheme.Hom.comp_preimage, hw, Scheme.Hom.comp_preimage]
   exact f'.preimage_mono h
+
+/-- Containment on the bases of a commutative square induces containment on inverse images. -/
+lemma _root_.CategoryTheory.CommSq.preimage_le_preimage_of_le
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U :=
+  inf_eq_right.mp (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU).symm
 
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, the two sides of the square have the
 same preimages of opens of the base `S`. -/

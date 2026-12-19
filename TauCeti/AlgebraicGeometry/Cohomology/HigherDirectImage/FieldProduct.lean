@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Flat
 import TauCeti.AlgebraicGeometry.Modules.Pullback.FieldBase
 
 /-!
