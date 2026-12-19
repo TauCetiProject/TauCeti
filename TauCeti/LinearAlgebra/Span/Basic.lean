@@ -516,7 +516,7 @@ theorem isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [Field K]
       obtain ⟨c, rfl⟩ := mem_span_singleton.1 (hp.le hx)
       by_contra hc
       have hc0 : c ≠ 0 := by rintro rfl; exact hc (by simp)
-      exact hp.not_ge (span_singleton_le_iff_mem.2
+      exact hp.not_ge ((span_singleton_le_iff_mem v p).2
         (by simpa [inv_smul_smul₀ hc0] using p.smul_mem c⁻¹ hx))⟩
   exact ⟨h.isAtom_iff_isCoatom.1 hatom,
     fun hvt ↦ hv (disjoint_iff_inf_le.1 h.disjoint ⟨mem_span_singleton_self v, hvt⟩)⟩
