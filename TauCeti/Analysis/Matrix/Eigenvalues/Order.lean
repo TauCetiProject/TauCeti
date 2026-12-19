@@ -17,9 +17,7 @@ Domination of quadratic forms gives domination of the decreasingly sorted eigenv
 (`Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_forall_re_le`). In particular, the
 sorted eigenvalues are monotone in the Loewner order
 (`Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le`). These are transfers of
-`LinearMap.IsSymmetric.eigenvalue_mono` along `Matrix.toEuclideanLin`. Finally, `c • 1 ≤ A`
-exactly when every eigenvalue of `A` is at least `c`
-(`Matrix.IsHermitian.posSemidef_sub_smul_one_iff`).
+`LinearMap.IsSymmetric.eigenvalue_mono` along `Matrix.toEuclideanLin`.
 
 ## References
 
@@ -72,16 +70,5 @@ theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le (hA : A.IsHermitian) 
   have hx := (le_iff.1 h).re_dotProduct_nonneg x
   rw [sub_mulVec, dotProduct_sub, map_sub] at hx
   linarith
-
-/-- **Shifted positive semidefiniteness from below.** For a Hermitian matrix `A` and a real `c`,
-the matrix `A - c • 1` is positive semidefinite, that is `c • 1 ≤ A` in the Loewner order, exactly
-when every eigenvalue of `A` is at least `c`. -/
-theorem IsHermitian.posSemidef_sub_smul_one_iff (hA : A.IsHermitian) (c : ℝ) :
-    (A - c • (1 : Matrix ι ι 𝕜)).PosSemidef ↔ ∀ i, c ≤ hA.eigenvalues₀ i := by
-  have hB : (A + (-c) • (1 : Matrix ι ι 𝕜)).IsHermitian :=
-    hA.add (isHermitian_one.smul (IsSelfAdjoint.all _))
-  rw [sub_eq_add_neg, ← neg_smul, hB.posSemidef_iff_eigenvalues₀_nonneg,
-    hA.eigenvalues₀_add_smul_one (-c) hB]
-  simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
 
 end Matrix
