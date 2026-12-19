@@ -87,7 +87,7 @@ theorem sylvesterMap_apply (A : Matrix m m R) (B : Matrix n n R) (X : Matrix m n
   (rfl)
 
 /-- On square matrices the Sylvester map is the difference of the two regular actions. -/
-theorem sylvesterMap_eq_mulLeft_sub_mulRight {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem sylvesterMap_eq_mulLeft_sub_mulRight {ι : Type*} [Fintype ι]
     (Y X : Matrix ι ι R) :
     sylvesterMap Y X = LinearMap.mulLeft R Y - LinearMap.mulRight R X :=
   LinearMap.ext fun A ↦ sylvesterMap_apply Y X A

@@ -135,7 +135,8 @@ theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
     sylvesterDet ((P : Matrix n n R) * Y * (↑P⁻¹ : Matrix n n R))
       ((Q : Matrix n n R) * X * (↑Q⁻¹ : Matrix n n R)) = sylvesterDet Y X := by
   let L := (P.mulLeftLinearEquiv R (Matrix n n R)).trans (Q⁻¹.mulRightLinearEquiv R)
-  rw [sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterMap_eq_mulLeft_sub_mulRight,
+  rw [sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterDet_eq_linearMap_det_sylvesterMap,
+    sylvesterMap_eq_mulLeft_sub_mulRight,
     sylvesterMap_eq_mulLeft_sub_mulRight, ← LinearMap.det_conj
     (LinearMap.mulLeft R Y - LinearMap.mulRight R X) L]
   congr 1
@@ -147,7 +148,8 @@ theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
 /-- The Sylvester determinant is a unit exactly when the Sylvester operator is invertible. -/
 theorem isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight (Y X : Matrix n n R) :
     IsUnit (sylvesterDet Y X) ↔ IsUnit (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
-  rw [sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterMap_eq_mulLeft_sub_mulRight, LinearMap.isUnit_iff_isUnit_det]
+  rw [sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterMap_eq_mulLeft_sub_mulRight,
+    LinearMap.isUnit_iff_isUnit_det]
 
 /-- Coprime characteristic polynomials make the Sylvester determinant a unit. -/
 theorem isUnit_sylvesterDet_of_isCoprime {X Y : Matrix n n R}
