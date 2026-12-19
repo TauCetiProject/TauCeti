@@ -69,6 +69,13 @@ theorem integerCoherentCohomologyFunctor_map_hom_natCast (f : M ⟶ N) (n : ℕ)
     ((integerCoherentCohomologyFunctor R X n).map f).hom = cohomologyMapBaseLinear R X f n :=
   rfl
 
+-- Keep the target index of the dependent connecting map in the form ↑n + 1.
+private theorem integerCoherentCohomologyFunctor_map_hom_natCast_add_one
+    (f : M ⟶ N) (n : ℕ) :
+    ((integerCoherentCohomologyFunctor R X ((n : ℤ) + 1)).map f).hom =
+      cohomologyMapBaseLinear R X f (n + 1) :=
+  integerCoherentCohomologyFunctor_map_hom_natCast R X f (n + 1)
+
 /-- In negative degrees the entire coefficient functor vanishes. -/
 theorem integerCoherentCohomologyFunctor_eq_zero {i : ℤ} (hi : i < 0) :
     integerCoherentCohomologyFunctor R X i = 0 := by
@@ -128,14 +135,10 @@ theorem integerCoherentCohomologyδ_naturality (hS : S.ShortExact) (hT : T.Short
     revert x
     rw [Int.ofNat_eq_natCast]
     intro x
-    -- The connecting map fixes the target degree, so match ↑n + 1 with ↑(n + 1)
-    -- by definitional equality instead of rewriting the dependent index alone.
-    erw [integerCoherentCohomologyFunctor_map_hom_natCast R X φ.τ₁ (n + 1)]
-    rw [integerCoherentCohomologyδ_natCast, integerCoherentCohomologyδ_natCast,
+    rw [integerCoherentCohomologyFunctor_map_hom_natCast_add_one,
+      integerCoherentCohomologyδ_natCast, integerCoherentCohomologyδ_natCast,
       integerCoherentCohomologyFunctor_map_hom_natCast]
-    have h := cohomologyδ_naturality hS hT φ n (n + 1) rfl x
-    simp only [← coe_cohomologyMapBaseLinear R X, ← coe_cohomologyδBaseLinear R X] at h
-    exact h
+    exact cohomologyδBaseLinear_naturality R X hS hT φ n (n + 1) rfl x
   | negSucc n => simp
 
 /-- Exactness at the cohomology of the middle coefficient in every degree. -/
@@ -147,9 +150,7 @@ theorem exact_integerCoherentCohomologyFunctor_map_integerCoherentCohomologyFunc
   | ofNat n =>
     rw [Int.ofNat_eq_natCast, integerCoherentCohomologyFunctor_map_hom_natCast,
       integerCoherentCohomologyFunctor_map_hom_natCast]
-    have h := exact_cohomologyMap_cohomologyMap hS n
-    rw [← coe_cohomologyMapBaseLinear R X, ← coe_cohomologyMapBaseLinear R X] at h
-    exact h
+    exact exact_cohomologyMapBaseLinear_cohomologyMapBaseLinear R X hS n
   | negSucc n =>
     have := subsingleton_integerCoherentCohomology R X S.X₂ (Int.negSucc_lt_zero n)
     exact LinearMap.exact_iff.mpr (Subsingleton.elim _ _)
@@ -176,12 +177,9 @@ theorem exact_integerCoherentCohomologyδ_integerCoherentCohomologyFunctor_map
       ((integerCoherentCohomologyFunctor R X (i + 1)).map S.f).hom := by
   cases i with
   | ofNat n =>
-    rw [Int.ofNat_eq_natCast, integerCoherentCohomologyδ_natCast]
-    -- As in naturality, ↑n + 1 reduces to the cast of the natural successor.
-    erw [integerCoherentCohomologyFunctor_map_hom_natCast R X S.f (n + 1)]
-    have h := exact_cohomologyδ_cohomologyMap hS n (n + 1) rfl
-    rw [← coe_cohomologyδBaseLinear R X, ← coe_cohomologyMapBaseLinear R X] at h
-    exact h
+    rw [Int.ofNat_eq_natCast, integerCoherentCohomologyδ_natCast,
+      integerCoherentCohomologyFunctor_map_hom_natCast_add_one]
+    exact exact_cohomologyδBaseLinear_cohomologyMapBaseLinear R X hS n (n + 1) rfl
   | negSucc n =>
     rw [integerCoherentCohomologyδ_of_neg R X hS (Int.negSucc_lt_zero n),
       LinearMap.exact_zero_iff_injective]
