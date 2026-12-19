@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Prod
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.DirectSum
+import TauCeti.LinearAlgebra.Isomorphisms
 
 /-!
 # The cut-off external product of bundle-valued symbols
@@ -135,17 +136,6 @@ private theorem nonneg_of_apply_zero_of_pos {X : Type*} {V : X → Type*} [∀ x
   rcases eq_or_ne ξ 0 with rfl | hξ
   · exact (hq0 x).ge
   · exact (hqpos x ξ hξ).le
-
-/-- A linear map `f` with a linear map `g` such that `g ∘ f = s • 1` and `f ∘ g = s • 1` for a
-nonzero scalar `s` is bijective: `s⁻¹ • g` is its inverse. -/
-private theorem bijective_of_comp_eq_smul_id {K X Y : Type*} [Field K] [AddCommGroup X]
-    [Module K X] [AddCommGroup Y] [Module K Y] {f : X →ₗ[K] Y} {g : Y →ₗ[K] X} {s : K}
-    (hs : s ≠ 0) (hgf : g ∘ₗ f = s • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id) :
-    Function.Bijective f :=
-  (LinearEquiv.ofLinearMap f (s⁻¹ • g)
-    (by rw [LinearMap.comp_smul, hfg, smul_smul, inv_mul_cancel₀ hs, one_smul])
-    (by rw [LinearMap.smul_comp, hgf, smul_smul, inv_mul_cancel₀ hs, one_smul]) :
-    X ≃ₗ[K] Y).bijective
 
 /-- The **cut-off external product** of `a : E₀ → E₁`, `a' : E₁ → E₀` on the cotangent bundle of
 `M₁` and `b : F₀ → F₁`, `b' : F₁ → F₀` on that of `M₂`: at a covector `ζ` of `M₁ × M₂` with
@@ -287,7 +277,8 @@ theorem bijective_sectionExternalProductCotangentSymbol
     · by_contra hη
       linarith [hq₂pos _ _ hη]
   have hs := χ.add_le_two_mul hnn₁ hnn₂
-  exact bijective_of_comp_eq_smul_id (Complex.ofReal_ne_zero.2 (ne_of_gt (by linarith))) hNM hMN
+  exact LinearMap.bijective_of_comp_eq_smul
+    (Complex.ofReal_ne_zero.2 (ne_of_gt (by linarith))).isUnit hNM hMN
 
 section Symbol
 
