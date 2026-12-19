@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.BlockSucc
 public import TauCeti.Topology.Instances.Matrix.BlockSucc
-import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Closed embeddings in the orthogonal towers
@@ -27,27 +26,13 @@ variable (R : Type*) [CommRing R] [TopologicalSpace R] [T1Space R] (n : ℕ)
 
 /-- The inclusion of the orthogonal group fixing the last coordinate is a closed embedding. -/
 theorem isClosedEmbedding_orthogonalBlockSucc :
-    IsClosedEmbedding (orthogonalBlockSucc R n) := by
-  have h : (orthogonalGroup (Fin n) R).carrier =
-      blockSucc ⁻¹' (orthogonalGroup (Fin (n + 1)) R).carrier := by
-    ext M
-    simp
-  convert (isClosedEmbedding_blockSucc.restrictPreimage
-    (orthogonalGroup (Fin (n + 1)) R).carrier).comp
-      (Homeomorph.setCongr h).isClosedEmbedding using 1
-  exact funext fun g ↦ Subtype.ext (coe_orthogonalBlockSucc R n g)
+    IsClosedEmbedding (orthogonalBlockSucc R n) :=
+  isClosedEmbedding_blockSucc_restrict (by simp) (coe_orthogonalBlockSucc R n)
 
 /-- The inclusion of the special orthogonal group fixing the last coordinate is a closed
 embedding. -/
 theorem isClosedEmbedding_specialOrthogonalBlockSucc :
-    IsClosedEmbedding (specialOrthogonalBlockSucc R n) := by
-  have h : (specialOrthogonalGroup (Fin n) R).carrier =
-      blockSucc ⁻¹' (specialOrthogonalGroup (Fin (n + 1)) R).carrier := by
-    ext M
-    simp
-  convert (isClosedEmbedding_blockSucc.restrictPreimage
-    (specialOrthogonalGroup (Fin (n + 1)) R).carrier).comp
-      (Homeomorph.setCongr h).isClosedEmbedding using 1
-  exact funext fun g ↦ Subtype.ext (coe_specialOrthogonalBlockSucc R n g)
+    IsClosedEmbedding (specialOrthogonalBlockSucc R n) :=
+  isClosedEmbedding_blockSucc_restrict (by simp) (coe_specialOrthogonalBlockSucc R n)
 
 end TauCeti

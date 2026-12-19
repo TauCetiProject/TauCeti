@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
+import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Topology of matrix stabilization
@@ -64,5 +65,16 @@ theorem isClosedEmbedding_blockSucc [T1Space R] :
   rw [hr]
   exact (isClosed_singleton.preimage (continuous_apply _)).inter
     (isClosed_singleton.preimage ((continuous_apply _).comp continuous_id.matrix_transpose))
+
+/-- Stabilization restricts to a closed embedding when the source is the preimage
+of the target. -/
+theorem isClosedEmbedding_blockSucc_restrict [T1Space R]
+    {S : Set (Matrix (Fin n) (Fin n) R)} {T : Set (Matrix (Fin (n + 1)) (Fin (n + 1)) R)}
+    {f : S → T} (h : ∀ M, blockSucc M ∈ T ↔ M ∈ S) (hf : ∀ M, (f M).val = blockSucc M.val) :
+    IsClosedEmbedding f := by
+  have he : S = blockSucc ⁻¹' T := Set.ext fun M ↦ (h M).symm
+  convert (isClosedEmbedding_blockSucc.restrictPreimage T).comp
+    (Homeomorph.setCongr he).isClosedEmbedding using 1
+  exact funext fun M ↦ Subtype.ext (hf M)
 
 end Matrix
