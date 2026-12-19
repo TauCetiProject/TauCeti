@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sheaf
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Transition
 public import TauCeti.Geometry.Toric.Algebraic.Regular
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 /-!
@@ -308,40 +309,14 @@ theorem divisorSheafHomOfGlobalCartier_comp_π (σ : Φ.cones) :
   rw [Φ.divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom R]
   exact (Φ.divisorSheafGlueData R a).lift_π _ _ _
 
-private theorem restrict_globalFrame {X Y : Scheme.{u}} (j : X ⟶ Y)
-    [IsOpenImmersion j] {M : Y.Modules} {N : X.Modules}
-    (p : M ⟶ (Scheme.Modules.pushforward j).obj N)
-    (e : M.restrict j ≅ N)
-    (he : e.hom = ((Scheme.Modules.restrictAdjunction j).homEquiv _ _).symm p)
-    (x : 𝟙_ Y.Modules ⟶ M) (y : 𝟙_ X.Modules ⟶ M.restrict j)
-    (h : x ≫ p = SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom ≫
-      (Scheme.Modules.pushforward j).map (y ≫ e.hom)) :
-    (Scheme.Modules.restrictUnitIso j).inv ≫ (Scheme.Modules.restrictFunctor j).map x = y := by
-  have hu : ((Scheme.Modules.restrictAdjunction j).homEquiv (𝟙_ Y.Modules)
-      (𝟙_ X.Modules)).symm (SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom) =
-      (Scheme.Modules.restrictUnitIso j).hom := by
-    refine (Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm j
-      (M := 𝟙_ Y.Modules) (N := 𝟙_ X.Modules) _).symm.trans ?_
-    refine Eq.trans (congrArg (_ ≫ ·) ((Equiv.symm_apply_eq _).2
-      (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom j).symm)) ?_
-    exact Scheme.Modules.restrictFunctorIsoPullback_unit j
-  apply (cancel_mono e.hom).mp
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) he)).trans ?_
-  refine (congrArg (_ ≫ ·) ((Scheme.Modules.restrictAdjunction j).homEquiv_naturality_left_symm
-    x p).symm).trans ?_
-  refine (congrArg (_ ≫ ·) (congrArg _ h)).trans ?_
-  refine (congrArg (_ ≫ ·) ((Scheme.Modules.restrictAdjunction j).homEquiv_naturality_right_symm
-    (X := 𝟙_ Y.Modules) (Y := 𝟙_ X.Modules) _ _)).trans ?_
-  exact (congrArg (_ ≫ ·) (congrArg (· ≫ _) hu)).trans (Iso.inv_hom_id_assoc _ _)
-
 /-- The global Cartier morphism restricts to the frame on each chart. -/
 theorem restrict_divisorSheafHomOfGlobalCartier (σ : Φ.cones) :
     (Scheme.Modules.restrictUnitIso (Φ.affineChartι R σ)).inv ≫
         (Scheme.Modules.restrictFunctor (Φ.affineChartι R σ)).map
           (Φ.divisorSheafHomOfGlobalCartier R hm) =
       (Φ.divisorSheafChartTrivialization R (fun ρ _ ↦ hm ρ)).hom := by
-  exact restrict_globalFrame (Φ.affineChartι R σ) ((Φ.divisorSheafGlueData R a).π σ)
+  exact Scheme.Modules.restrictUnitIso_inv_comp_restrictFunctor_map_eq
+    (Φ.affineChartι R σ) ((Φ.divisorSheafGlueData R a).π σ)
     (Φ.restrictDivisorSheafIso R a σ)
     ((Φ.restrictDivisorSheafIso_hom R a σ).trans
       ((Φ.divisorSheafGlueData R a).restrictGluedHom_eq σ))
