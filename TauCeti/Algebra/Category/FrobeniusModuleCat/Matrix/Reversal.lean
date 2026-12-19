@@ -150,8 +150,7 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
 /-- The identity matrices comparing double reversal with the identity are natural. -/
 def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
   NatIso.ofComponents (reverseReverseIso σ) fun {A B} f ↦ hom_ext (by
-    change (((reverse σ.symm).map ((reverse σ).map f)) ≫ (reverseReverseIso σ B).hom).val =
-      ((reverseReverseIso σ A).hom ≫ f).val
+    simp only [Functor.comp_map, Functor.id_map]
     -- Reversal leaves the index types unchanged after reducing the object sizes.
     erw [comp_val, comp_val]
     simp only [RingEquiv.symm_symm, RingHom.coe_coe, reverseReverseIso_hom_val,
@@ -165,6 +164,8 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
     (reverseReverseNatIso σ).inv.app A = (reverseReverseIso σ A).inv := (rfl)
 
 private theorem reverseReverseIso_hom_mul_inv (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    -- Reversal preserves size definitionally. Both annotations fix the same Fin A.size
+    -- index for multiplication before Lean infers a matrix product instance.
     let x : Matrix (Fin A.size) (Fin A.size) R :=
       (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val
     let y : Matrix (Fin A.size) (Fin A.size) R :=

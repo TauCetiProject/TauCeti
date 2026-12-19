@@ -80,12 +80,22 @@ theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
 /-- Entrywise transport of an invertible matrix cancels with the inverse transport. -/
+@[simp]
 theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring B]
     (σ : A ≃+* B) (G : GL n A) :
     Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A)
       (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B) G) =
         G :=
   (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm_apply_apply G
+89a/-- Forward transport cancels inverse transport on invertible matrices. -/
+@[simp]
+theorem unitsMap_mapMatrix_apply_symm_apply {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n B) :
+    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B)
+      (Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A) G) =
+        G :=
+  unitsMap_mapMatrix_symm_apply_apply σ.symm G
+
 
 /-- After change of scalars along `f`, the matrix of `g` factors as `F (F⁻¹ g)` for any `F`. -/
 theorem map_val_eq_mul_inv_mul (F : GL n S) (f : R →+* S) (g : GL n R) :
