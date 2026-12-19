@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.NormalizedAction.Basic
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ProjectiveZeros
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
+import TauCeti.NumberTheory.BinaryQuadraticForm.QuadraticMap
 
 /-!
 # Integrality of the inverse transform by a determinant-`p` matrix
@@ -41,17 +43,36 @@ namespace TauCeti.BinaryQuadraticForm
 
 variable {p : ℕ}
 
-/-- The integral form `Q ∘ adj(A)ᵀ`, whose coefficients are `p` times those of `A⁻¹ · Q` when
-`det A = p`. Its coefficients are the values of `Q` on the two columns of `adj(A)ᵀ` and the polar
-form of `Q` on them. -/
-private def compAdjugate (Q : BinaryQuadraticForm ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ) :
-    BinaryQuadraticForm ℤ :=
-  ⟨Q.eval (A 1 1) (-A 0 1),
-    2 * Q.a * A 1 1 * (-A 1 0) + Q.b * (A 1 1 * A 0 0 + (-A 0 1) * (-A 1 0)) +
-      2 * Q.c * (-A 0 1) * A 0 0,
-    Q.eval (-A 1 0) (A 0 0)⟩
+section CompAdjugate
 
-/-- Over `ℚ`, `p • (A⁻¹ · Q) = Q ∘ adj(A)ᵀ` for an integral matrix `A` of determinant `p`. -/
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+/-- The form `Q ∘ adj(A)ᵀ`, the binary form of the quadratic map `v ↦ Q(adj(A)ᵀ v)` in the
+standard basis. For integral `A` and `Q`, its coefficients are `p` times those of `A⁻¹ · Q` when
+`det A = p`. -/
+private noncomputable def compAdjugate (Q : BinaryQuadraticForm R) (A : Matrix (Fin 2) (Fin 2) R) :
+    BinaryQuadraticForm R :=
+  (Q.toQuadraticMap.comp (adjugate A)ᵀ.mulVecLin).toBinaryQuadraticForm (Pi.basisFun R (Fin 2))
+
+/-- The value of `Q ∘ adj(A)ᵀ` at `(x, y)` is the value of `Q` at `adj(A)ᵀ (x, y)`. -/
+private theorem eval_compAdjugate (Q : BinaryQuadraticForm R) (A : Matrix (Fin 2) (Fin 2) R)
+    (x y : R) : (compAdjugate Q A).eval x y = Q.toQuadraticMap ((adjugate A)ᵀ *ᵥ ![x, y]) := by
+  rw [compAdjugate, QuadraticMap.eval_toBinaryQuadraticForm, QuadraticMap.comp_apply,
+    mulVecLin_apply]
+  congr 2
+  ext i
+  fin_cases i <;> simp
+
+/-- Forming `Q ∘ adj(A)ᵀ` commutes with mapping the coefficients along a ring homomorphism. -/
+private theorem map_compAdjugate (φ : R →+* S) (Q : BinaryQuadraticForm R)
+    (A : Matrix (Fin 2) (Fin 2) R) :
+    (compAdjugate Q A).map φ = compAdjugate (Q.map φ) (A.map φ) := by
+  ext <;> simp [compAdjugate, QuadraticMap.polar, trace_fin_two, ← eval_map]
+
+end CompAdjugate
+
+/-- Over `ℚ`, `p • (A⁻¹ · Q) = Q ∘ adj(A)ᵀ` for an integral matrix `A` of determinant `p`: as
+`M⁻¹ = p⁻¹ adj(M)`, the value of `M⁻¹ · Q` at `v` is `p Q(p⁻¹ adj(M)ᵀ v) = p⁻¹ Q(adj(M)ᵀ v)`. -/
 private theorem smul_normalizedAction_inv (Q : BinaryQuadraticForm ℤ)
     {A : Matrix (Fin 2) (Fin 2) ℤ} (hA : A.det = p) (hp : p ≠ 0) {M : GL (Fin 2) ℚ}
     (hM : (M : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.castRingHom ℚ)) :
@@ -59,23 +80,16 @@ private theorem smul_normalizedAction_inv (Q : BinaryQuadraticForm ℤ)
       (compAdjugate Q A).map (Int.castRingHom ℚ) := by
   have hpQ : (p : ℚ) ≠ 0 := by exact_mod_cast hp
   have hdet : (M : Matrix (Fin 2) (Fin 2) ℚ).det = p := by
-    have := RingHom.map_det (Int.castRingHom ℚ) A
-    rw [RingHom.mapMatrix_apply] at this
-    rw [hM, ← this, hA]
-    simp
-  have hdetinv : (↑((M⁻¹).det⁻¹) : ℚ) = p := by
-    rw [map_inv, inv_inv, GeneralLinearGroup.val_det_apply, hdet]
-  have hinv (i j : Fin 2) : (M⁻¹ : GL (Fin 2) ℚ) i j = (p : ℚ)⁻¹ * (adjugate A).map (↑) i j := by
-    have := RingHom.map_adjugate (Int.castRingHom ℚ) A
-    rw [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply] at this
-    rw [GeneralLinearGroup.coe_inv, inv_def, hdet, Ring.inverse_eq_inv', hM, ← this]
-    simp [Matrix.smul_apply, smul_eq_mul]
-  ext <;>
-  simp only [smul_a', smul_b', smul_c', normalizedAction_a, normalizedAction_b,
-    normalizedAction_c, hdetinv, hinv, map_a, map_b, map_c, compAdjugate, eval_def,
-    adjugate_fin_two, map_apply, of_apply, cons_val', cons_val_zero, cons_val_one,
-    empty_val', cons_val_fin_one, Int.coe_castRingHom, smul_eq_mul, Int.cast_add, Int.cast_mul,
-    Int.cast_neg, Int.cast_pow, Int.cast_ofNat] <;>
+    rw [hM, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hA, map_natCast]
+  have hinv : ((M⁻¹ : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ) =
+      (p : ℚ)⁻¹ • adjugate (A.map (Int.castRingHom ℚ)) := by
+    rw [GeneralLinearGroup.coe_inv, inv_def, hdet, Ring.inverse_eq_inv', hM]
+  rw [map_compAdjugate]
+  apply eval_injective
+  funext x y
+  rw [eval_smul', eval_normalizedAction, map_inv, inv_inv, GeneralLinearGroup.val_det_apply, hdet,
+    hinv, eval_compAdjugate, transpose_smul, smul_mulVec, ← toQuadraticMap_apply,
+    QuadraticMap.map_smul, smul_eq_mul]
   field_simp
 
 /-- Reducing `Q ∘ adj(A)ᵀ` modulo `p` and evaluating at `(s, t)` evaluates `Q` modulo `p` at
@@ -86,25 +100,20 @@ private theorem eval_compAdjugate_map (Q : BinaryQuadraticForm ℤ) (A : Matrix 
       (Q.map (Int.castRingHom (ZMod p))).eval
         ((adjugate (A.map (Int.castRingHom (ZMod p)))ᵀ *ᵥ ![s, t]) 0)
         ((adjugate (A.map (Int.castRingHom (ZMod p)))ᵀ *ᵥ ![s, t]) 1) := by
-  rw [← adjugate_transpose]
-  simp only [compAdjugate, eval_def, map_a, map_b, map_c, adjugate_fin_two, mulVec, dotProduct,
-    Fin.sum_univ_two, transpose_apply, map_apply, of_apply, cons_val', cons_val_zero,
-    cons_val_one, empty_val', cons_val_fin_one, Int.coe_castRingHom, Int.cast_add, Int.cast_mul,
-    Int.cast_neg, Int.cast_pow, Int.cast_ofNat]
-  ring
+  rw [map_compAdjugate, eval_compAdjugate, toQuadraticMap_apply, adjugate_transpose]
 
 /-- **Integrality of `M⁻¹ · Q`.** Let `A` be an integral matrix of prime determinant `p`, `M` its
 image in `GL(2, ℚ)`, and `Q` an integral binary quadratic form. Then the normalized transform
 `M⁻¹ · Q` is integral exactly when `Q` modulo `p` vanishes on the image of `adj(A)ᵀ` modulo `p`,
-the adjugate line of `Aᵀ` modulo `p` (which is defined by `Matrix.transpose_map_ne_zero_of_det_eq`
-and `Matrix.det_map_eq_zero_of_det_eq`). -/
+the adjugate line of `Aᵀ` modulo `p` (which is defined by `Matrix.map_ne_zero_of_det_eq` and
+`Matrix.det_map_eq_zero_of_det_eq`). -/
 theorem exists_map_eq_normalizedAction_inv_iff [Fact p.Prime] (Q : BinaryQuadraticForm ℤ)
     {A : Matrix (Fin 2) (Fin 2) ℤ} (hA : A.det = p) {M : GL (Fin 2) ℚ}
     (hM : (M : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.castRingHom ℚ)) :
     (∃ P : BinaryQuadraticForm ℤ, P.map (Int.castRingHom ℚ) =
         (Q.map (Int.castRingHom ℚ)).normalizedAction M⁻¹) ↔
       (A.map (Int.castRingHom (ZMod p)))ᵀ.adjugateLine
-          (transpose_map_ne_zero_of_det_eq (Fact.out : p.Prime).one_lt hA)
+          (transpose_eq_zero.not.mpr (map_ne_zero_of_det_eq (Fact.out : p.Prime).one_lt hA))
           ((det_transpose _).trans (det_map_eq_zero_of_det_eq hA)) ∈
         (Q.map (Int.castRingHom (ZMod p))).projectiveZeros := by
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
@@ -141,6 +150,6 @@ theorem exists_map_eq_normalizedAction_inv_iff [Fact p.Prime] (Q : BinaryQuadrat
     apply eval_injective
     funext s t
     rw [eval_compAdjugate_map, eval_zero]
-    exact h _ (LinearMap.mem_range_self _ _)
+    exact h _ ⟨![s, t], mulVecLin_apply _ _⟩
 
 end TauCeti.BinaryQuadraticForm

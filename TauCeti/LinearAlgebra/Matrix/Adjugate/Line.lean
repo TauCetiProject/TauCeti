@@ -14,6 +14,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
@@ -38,13 +40,14 @@ image of `adj(M)ᵀ` modulo `p` records which index-`p` sublattice `M` describes
 ## Main results
 
 * `Matrix.submodule_adjugateLine`: the line of `Matrix.adjugateLine A` is the image of `adj A`.
-* `Matrix.mem_submodule_adjugateLine_iff`: it is also the kernel of `A`.
+* `Matrix.submodule_adjugateLine_eq_ker`, `Matrix.mem_submodule_adjugateLine_iff`: the line of
+  `Matrix.adjugateLine A` is also the kernel of `A`.
 * `Matrix.adjugateLine_eq_mk`: it is the class of any nonzero vector in the image of `adj A`.
 * `Matrix.adjugateLine_mul_left`: left multiplication that keeps the matrix nonzero does not
   change it.
 * `Matrix.map_ne_zero_of_det_eq`, `Matrix.det_map_eq_zero_of_det_eq`: an integral matrix of
   determinant `p > 1` is nonzero and singular modulo `p`, so its reduction (and that of its
-  transpose, `Matrix.transpose_map_ne_zero_of_det_eq`) has an adjugate line in `ℙ¹(𝔽_p)`.
+  transpose) has an adjugate line in `ℙ¹(𝔽_p)`.
 -/
 
 public section
@@ -53,37 +56,24 @@ open scoped LinearAlgebra.Projectivization
 
 namespace Matrix
 
-/-- The adjugate of a nonzero two-by-two matrix is nonzero, since `adj (adj A) = A`. -/
-theorem adjugate_ne_zero_of_fin_two {R : Type*} [CommRing R] {A : Matrix (Fin 2) (Fin 2) R}
-    (h0 : A ≠ 0) : adjugate A ≠ 0 :=
-  fun h ↦ h0 (by simpa [h] using (adjugate_adjugate' A).symm)
-
 variable {K : Type*} [Field K] {A : Matrix (Fin 2) (Fin 2) K}
 
-/-- The image of the adjugate of a nonzero singular two-by-two matrix is a line. -/
+/-- The image of the adjugate of a nonzero singular two-by-two matrix is a line: both `A` and
+`adj A` are nonzero, so have rank at least one, and their ranks add up to at most two since
+`A * adj A = 0`. -/
 theorem finrank_range_adjugate_mulVecLin (h0 : A ≠ 0) (hdet : A.det = 0) :
     Module.finrank K (LinearMap.range (adjugate A).mulVecLin) = 1 := by
-  set H := LinearMap.range (adjugate A).mulVecLin
-  have hne : H ≠ ⊥ := by
-    rw [Ne, LinearMap.range_eq_bot, ← mulVecLin_zero, mulVecLin_inj]
-    exact adjugate_ne_zero_of_fin_two h0
-  have htop : H ≠ ⊤ := by
-    intro hH
-    have hsurj : Function.Surjective (adjugate A).mulVec := by
-      intro v
-      obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hH v
-      exact ⟨w, hw⟩
-    have hunit := (isUnit_iff_isUnit_det _).mp (mulVec_surjective_iff_isUnit.mp hsurj)
-    rw [det_adjugate, hdet] at hunit
-    simp at hunit
-  have hlt : Module.finrank K H < 2 := by
-    simpa using Submodule.finrank_lt htop
-  have h0' : Module.finrank K H ≠ 0 := fun h ↦ hne (Submodule.finrank_eq_zero.mp h)
+  have hA : A.rank ≠ 0 := rank_eq_zero_iff.not.mpr h0
+  have hadj : (adjugate A).rank ≠ 0 := rank_eq_zero_iff.not.mpr (adjugate_ne_zero_of_fin_two h0)
+  have hle := rank_add_rank_le_card_of_mul_eq_zero (by rw [mul_adjugate, hdet, zero_smul] :
+    A * adjugate A = 0)
+  rw [Fintype.card_fin] at hle
+  rw [finrank_range_mulVecLin]
   omega
 
 /-- The **adjugate line** of a nonzero singular two-by-two matrix `A`: the image of `adj A`, as a
 point of the projective line. It is also the kernel of `A`
-(`Matrix.mem_submodule_adjugateLine_iff`). -/
+(`Matrix.submodule_adjugateLine_eq_ker`). -/
 noncomputable def adjugateLine (A : Matrix (Fin 2) (Fin 2) K) (h0 : A ≠ 0) (hdet : A.det = 0) :
     ℙ K (Fin 2 → K) :=
   Projectivization.mk'' _ (finrank_range_adjugate_mulVecLin h0 hdet)
@@ -91,6 +81,7 @@ noncomputable def adjugateLine (A : Matrix (Fin 2) (Fin 2) K) (h0 : A ≠ 0) (hd
 variable (h0 : A ≠ 0) (hdet : A.det = 0)
 
 /-- The line of `Matrix.adjugateLine A` is the image of `adj A`. -/
+@[simp]
 theorem submodule_adjugateLine :
     (A.adjugateLine h0 hdet).submodule = LinearMap.range (adjugate A).mulVecLin :=
   Projectivization.submodule_mk'' _ _
@@ -101,30 +92,22 @@ theorem adjugateLine_eq_mk {v : Fin 2 → K} (hv : v ≠ 0)
     A.adjugateLine h0 hdet = Projectivization.mk K v hv :=
   (Projectivization.mem_submodule_iff.1 (by rwa [submodule_adjugateLine]) hv).symm
 
+/-- The line of `Matrix.adjugateLine A` is the kernel of `A`: the kernel contains the image of
+`adj A`, a line, and is itself at most a line because `A ≠ 0`. -/
+theorem submodule_adjugateLine_eq_ker :
+    (A.adjugateLine h0 hdet).submodule = LinearMap.ker A.mulVecLin := by
+  have hfin : Module.finrank K (LinearMap.ker A.mulVecLin) ≤ 1 := by
+    rw [finrank_ker_mulVecLin, Fintype.card_fin]
+    have := rank_eq_zero_iff.not.mpr h0
+    omega
+  rw [submodule_adjugateLine]
+  exact Submodule.eq_of_le_of_finrank_le (range_adjugate_mulVecLin_le_ker hdet)
+    (hfin.trans (finrank_range_adjugate_mulVecLin h0 hdet).ge)
+
 /-- The adjugate line of `A` is the kernel of `A`. -/
 theorem mem_submodule_adjugateLine_iff (v : Fin 2 → K) :
     v ∈ (A.adjugateLine h0 hdet).submodule ↔ A *ᵥ v = 0 := by
-  rw [submodule_adjugateLine]
-  constructor
-  · rintro ⟨w, rfl⟩
-    rw [mulVecLin_apply, mulVec_mulVec, mul_adjugate, hdet, zero_smul, zero_mulVec]
-  · intro hv
-    -- `ker A` contains the image of `adj A`, a line, and is not all of `K²` because `A ≠ 0`
-    have hle : LinearMap.range (adjugate A).mulVecLin ≤ LinearMap.ker A.mulVecLin := by
-      rintro _ ⟨w, rfl⟩
-      rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, mul_adjugate,
-        hdet, zero_smul, zero_mulVec]
-    have hker : LinearMap.ker A.mulVecLin ≠ ⊤ := by
-      rw [Ne, LinearMap.ker_eq_top, ← mulVecLin_zero, mulVecLin_inj]
-      exact h0
-    have hfin : Module.finrank K (LinearMap.ker A.mulVecLin) ≤ 1 := by
-      have h2 : Module.finrank K (LinearMap.ker A.mulVecLin) < 2 := by
-        simpa using Submodule.finrank_lt hker
-      omega
-    have heq := Submodule.eq_of_le_of_finrank_le hle
-      (hfin.trans (finrank_range_adjugate_mulVecLin h0 hdet).ge)
-    rw [heq]
-    exact hv
+  rw [submodule_adjugateLine_eq_ker, LinearMap.mem_ker, mulVecLin_apply]
 
 /-- Multiplying a nonzero singular matrix `A` on the left by a matrix `B` does not change its
 adjugate line, as long as `B * A` is still nonzero: the image of `adj (B * A) = adj A * adj B`
@@ -158,11 +141,6 @@ theorem map_ne_zero_of_det_eq {p : ℕ} (hp : 1 < p) {A : Matrix (Fin 2) (Fin 2)
   have h1 : (p : ℤ) * (p * (a * d - b * c)) = p * 1 := by linear_combination hA
   have h1' : (p : ℤ) ∣ 1 := ⟨a * d - b * c, (mul_left_cancel₀ hp0 h1).symm⟩
   exact hp.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h1')
-
-/-- The transpose of an integral two-by-two matrix of determinant `p > 1` is nonzero modulo `p`. -/
-theorem transpose_map_ne_zero_of_det_eq {p : ℕ} (hp : 1 < p) {A : Matrix (Fin 2) (Fin 2) ℤ}
-    (hA : A.det = p) : (A.map (Int.castRingHom (ZMod p)))ᵀ ≠ 0 :=
-  fun h ↦ map_ne_zero_of_det_eq hp hA (transpose_eq_zero.mp h)
 
 /-- An integral square matrix of determinant `p` is singular modulo `p`. -/
 theorem det_map_eq_zero_of_det_eq {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ}
