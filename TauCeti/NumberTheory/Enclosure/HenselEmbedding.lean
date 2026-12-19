@@ -56,9 +56,8 @@ centres are computed from the coordinates of `α` and one integer `b`.
 
 ## Main results
 
-* `TauCeti.PadicEmbeddingDatum.norm_aeval_lt_sq_iff`: an integer `a` passes the Hensel check
-  exactly when `‖f(a)‖ < ‖f′(a)‖²`; `TauCeti.PadicEmbeddingDatum.norm_aeval_lt_sq` applies it to
-  the point of a datum.
+* `TauCeti.PadicEmbeddingDatum.norm_aeval_lt_sq`: the point of a datum satisfies
+  `‖f(a)‖ < ‖f′(a)‖²`, by `Polynomial.norm_aeval_intCast_lt_sq_iff`.
 * `TauCeti.PadicEmbeddingDatum.eq_embedding_iff`: an embedding `σ : K →+* ℚ_[p]` is `σ_a` exactly
   when `‖σ θ - a‖ < ‖f′(a)‖`.
 * `TauCeti.PadicEmbeddingDatum.exists_embedding_eq`: every embedding `K →+* ℚ_[p]` is pinned by a
@@ -117,30 +116,12 @@ variable {pb : PowerBasis ℚ K} {p : ℕ} [hp : Fact p.Prime] (c c' : PadicEmbe
 
 /-! ### Integer checks and `p`-adic norms -/
 
-/-- **The Hensel check.** An integer `a` satisfies the hypothesis `‖f(a)‖ < ‖f′(a)‖²` of Hensel's
-lemma in `ℤ_[p]` exactly when `f′(a) ≠ 0` and either `f(a) = 0` or
-`2 · v_p(f′(a)) < v_p(f(a))`. -/
-theorem norm_aeval_lt_sq_iff (a : ℤ) :
-    ‖aeval (a : ℤ_[p]) (minpoly ℤ pb.gen)‖ <
-        ‖aeval (a : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ ^ 2 ↔
-      (minpoly ℤ pb.gen).derivative.eval a ≠ 0 ∧ ((minpoly ℤ pb.gen).eval a = 0 ∨
-        2 * padicValInt p ((minpoly ℤ pb.gen).derivative.eval a) <
-          padicValInt p ((minpoly ℤ pb.gen).eval a)) := by
-  simp only [aeval_intCast, eq_intCast, Int.cast_id]
-  generalize (minpoly ℤ pb.gen).derivative.eval a = n
-  generalize (minpoly ℤ pb.gen).eval a = m
-  have h := padicValRat.pow (p := p) (n : ℚ) (k := 2)
-  rw [← Int.cast_pow, padicValRat.of_int, padicValRat.of_int] at h
-  rw [← norm_pow, ← Int.cast_pow, PadicInt.norm_intCast_lt_norm_intCast_iff,
-    pow_ne_zero_iff two_ne_zero, show padicValInt p (n ^ 2) = 2 * padicValInt p n by
-      exact_mod_cast h]
-
 /-- The Hensel check of a datum is the hypothesis `‖f(a)‖ < ‖f′(a)‖²` of Hensel's lemma in
 `ℤ_[p]`. -/
 theorem norm_aeval_lt_sq :
     ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen)‖ <
       ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ ^ 2 :=
-  (norm_aeval_lt_sq_iff c.point).mpr ⟨c.eval_derivative_ne_zero, c.eval_eq_zero_or_lt⟩
+  (norm_aeval_intCast_lt_sq_iff _ c.point).mpr ⟨c.eval_derivative_ne_zero, c.eval_eq_zero_or_lt⟩
 
 /-- The datum given by an integer `a` satisfying the Hensel hypothesis `‖f(a)‖ < ‖f′(a)‖²`. -/
 def ofNormAevalLtSq (a : ℤ)
@@ -148,8 +129,8 @@ def ofNormAevalLtSq (a : ℤ)
       ‖aeval (a : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ ^ 2) :
     PadicEmbeddingDatum pb p where
   point := a
-  eval_derivative_ne_zero := ((norm_aeval_lt_sq_iff a).mp h).1
-  eval_eq_zero_or_lt := ((norm_aeval_lt_sq_iff a).mp h).2
+  eval_derivative_ne_zero := ((norm_aeval_intCast_lt_sq_iff _ a).mp h).1
+  eval_eq_zero_or_lt := ((norm_aeval_intCast_lt_sq_iff _ a).mp h).2
 
 @[simp]
 theorem ofNormAevalLtSq_point (a : ℤ)
@@ -281,27 +262,21 @@ theorem exists_intCast_approx (N : ℤ) :
 
 /-! ### The embedding -/
 
-/-- For `pb.gen` integral over `ℤ`, an element of `ℤ_[p]` is a root of a polynomial with integer
-coefficients in `ℚ_[p]` exactly when it is one in `ℤ_[p]`; applied to the rational minimal
-polynomial, which is the integral one with coefficients cast to `ℚ`. -/
-private theorem aeval_coe_eq_zero_iff (hθ : IsIntegral ℤ pb.gen) (z : ℤ_[p]) :
-    aeval (z : ℚ_[p]) (minpoly ℚ pb.gen) = 0 ↔ aeval z (minpoly ℤ pb.gen) = 0 := by
-  rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hθ, PadicInt.aeval_coe_map,
-    PadicInt.coe_eq_zero]
-
 /-- For `pb.gen` integral over `ℤ` and `σ : K →+* ℚ_[p]` with `‖σ pb.gen‖ ≤ 1`, the element
 `σ pb.gen` of `ℤ_[p]` is a root of `minpoly ℤ pb.gen`. -/
 private theorem aeval_mk_gen (hθ : IsIntegral ℤ pb.gen) (σ : K →+* ℚ_[p]) (h : ‖σ pb.gen‖ ≤ 1) :
     aeval (⟨σ pb.gen, h⟩ : ℤ_[p]) (minpoly ℤ pb.gen) = 0 :=
   -- `ℤ_[p]` is the subtype of `ℚ_[p]` cut out by `‖x‖ ≤ 1`, so the element coerces back to
   -- `σ pb.gen`
-  (aeval_coe_eq_zero_iff hθ _).mp (minpoly.aeval_algHom (f := σ.toRatAlgHom) (x := pb.gen))
+  (PadicInt.aeval_coe_minpoly_eq_zero_iff hθ _).mp
+    (minpoly.aeval_algHom (f := σ.toRatAlgHom) (x := pb.gen))
 
 /-- The embedding `σ_a = PowerBasis.lift pb root : K →+* ℚ_[p]` pinned by a datum: the unique ring
 homomorphism sending `pb.gen` to the Hensel root of the datum. -/
 noncomputable def embedding : K →+* ℚ_[p] :=
   (pb.lift (c.root : ℚ_[p])
-    ((aeval_coe_eq_zero_iff c.isIntegral_gen c.root).mpr c.aeval_root)).toRingHom
+    ((PadicInt.aeval_coe_minpoly_eq_zero_iff c.isIntegral_gen c.root).mpr
+      c.aeval_root)).toRingHom
 
 /-- The embedding of a datum sends the power-basis generator `pb.gen` to the root of the datum. -/
 @[simp]
@@ -371,7 +346,7 @@ theorem exists_embedding_eq (hθ : IsIntegral ℤ pb.gen) (σ : K →+* ℚ_[p])
   -- The root `z` is simple, since the minimal polynomial is separable.
   have hderiv : aeval z (minpoly ℤ pb.gen).derivative ≠ 0 := by
     have hsep := (minpoly.irreducible pb.isIntegral_gen).separable.aeval_derivative_ne_zero
-      ((aeval_coe_eq_zero_iff hθ z).mpr hroot)
+      ((PadicInt.aeval_coe_minpoly_eq_zero_iff hθ z).mpr hroot)
     rwa [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hθ, derivative_map,
       PadicInt.aeval_coe_map, Ne, PadicInt.coe_eq_zero] at hsep
   have hpos : 0 < ‖aeval z (minpoly ℤ pb.gen).derivative‖ := norm_pos_iff.mpr hderiv

@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.ProfiniteRing
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
+import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
@@ -122,6 +123,9 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   distance in `ℤ_[p]`.
 * `PadicInt.aeval_coe_map`: evaluating an integer polynomial, with coefficients cast to `ℚ`, at
   `x : ℤ_[p]` in `ℚ_[p]` is the evaluation in `ℤ_[p]`.
+* `PadicInt.aeval_coe_minpoly_eq_zero_iff`: for `x` integral over `ℤ`, an element of `ℤ_[p]` is a
+  root of the rational minimal polynomial of `x` in `ℚ_[p]` exactly when it is a root of the
+  integral one in `ℤ_[p]`.
 * `Padic.zpow_neg_le_norm_natCast_iff`: `p ^ (-k) ≤ ‖m‖` exactly when `p ^ (k + 1) ∤ m`.
 * `Padic.exists_forall_norm_pow_mul_le_one`: a single power of `p` carries a finite family of
   `p`-adic numbers into `ℤ_[p]`.
@@ -664,6 +668,15 @@ theorem aeval_coe_map (F : ℤ[X]) (x : ℤ_[p]) :
     aeval (x : ℚ_[p]) (F.map (algebraMap ℤ ℚ)) = (aeval x F : ℚ_[p]) := by
   rw [aeval_map_algebraMap, ← PadicInt.algebraMap_apply, aeval_algebraMap_apply,
     PadicInt.algebraMap_apply]
+
+open Polynomial in
+/-- For `x` integral over `ℤ` in a `ℚ`-algebra domain, an element of `ℤ_[p]` is a root in `ℚ_[p]`
+of the rational minimal polynomial of `x` exactly when it is a root in `ℤ_[p]` of the integral one,
+since the rational minimal polynomial is the integral one with coefficients cast to `ℚ`. -/
+theorem aeval_coe_minpoly_eq_zero_iff {A : Type*} [CommRing A] [IsDomain A] [Algebra ℚ A] {x : A}
+    (hx : IsIntegral ℤ x) (z : ℤ_[p]) :
+    aeval (z : ℚ_[p]) (minpoly ℚ x) = 0 ↔ aeval z (minpoly ℤ x) = 0 := by
+  rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hx, aeval_coe_map, PadicInt.coe_eq_zero]
 
 end PadicInt
 
