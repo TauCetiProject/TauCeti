@@ -24,7 +24,7 @@ canonical extensions pointwise using `TauCeti.UpperHalfPlane.analyticAt_comp_ofC
 from the upper-half-plane manifold module, then apply these identity theorems.
 -/
 public section
-namespace UpperHalfPlane
+namespace TauCeti.UpperHalfPlane
 open Filter Topology
 
 /-- Agreement on a set accumulating at some upper-half-plane point τ, frequently in
@@ -37,7 +37,8 @@ theorem eq_of_frequently_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
   have heq : ∃ᶠ z in 𝓝[≠] (τ : ℂ),
       (f ∘ UpperHalfPlane.ofComplex) z = (g ∘ UpperHalfPlane.ofComplex) z := by
     contrapose! hc
-    rw [eventually_nhdsWithin_iff, ← isOpenEmbedding_coe.map_nhds_eq, eventually_map] at hc
+    rw [eventually_nhdsWithin_iff, ← UpperHalfPlane.isOpenEmbedding_coe.map_nhds_eq,
+      eventually_map] at hc
     rw [eventually_nhdsWithin_iff]
     filter_upwards [hc] with z hz
     simpa using hz
@@ -82,4 +83,4 @@ theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedS
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
   exact eq_of_forall_im_gt_eq f g R hf hg (fun τ hτ ↦ hR τ hτ.le)
 
-end UpperHalfPlane
+end TauCeti.UpperHalfPlane
