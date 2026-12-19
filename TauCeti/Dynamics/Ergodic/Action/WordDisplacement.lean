@@ -39,7 +39,7 @@ variable {G J : Type*} [Group G] {U : Subgroup G} {B : Set U} {W : Set G}
 def displacements (A : Set U) (g : G) : Set G :=
   {b | ∃ u ∈ A, ∃ v : U, b = u.val * g * v.val⁻¹}
 
-theorem mem_displacements {A : Set U} {g b : G} :
+@[simp] theorem mem_displacements {A : Set U} {g b : G} :
     b ∈ displacements A g ↔ ∃ u ∈ A, ∃ v : U, b = u.val * g * v.val⁻¹ := Iff.rfl
 
 /-- All coordinates on a controlled ball lie in the image of the
