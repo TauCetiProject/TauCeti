@@ -149,11 +149,8 @@ theorem exists_norm_completedHurwitzZetaOdd_le_exp_mul_log (a : UnitAddCircle) :
 /-- The entire completed even Hurwitz zeta function has vertical-strip growth. -/
 theorem hasVerticalStripGrowth_completedHurwitzZetaEven₀ (a : UnitAddCircle) :
     HasVerticalStripGrowth (completedHurwitzZetaEven₀ a) := by
-  obtain ⟨C₁, -, c₁, hc₁, hf⟩ := exists_norm_hurwitzEvenFEPair_f_sub_le a
-  obtain ⟨C₂, -, c₂, hc₂, hg⟩ := exists_norm_hurwitzEvenFEPair_g_sub_le a
   refine hasVerticalStripGrowth_of_forall_bound fun x y ↦ ?_
-  obtain ⟨M, hM⟩ := (hurwitzEvenFEPair a).exists_norm_Λ₀_le_of_re_mem_Icc hc₁ one_pos hc₂
-    one_pos (isBigO_exp_of_forall_Ioi hf) (isBigO_exp_of_forall_Ioi hg) (x / 2) (y / 2)
+  obtain ⟨M, hM⟩ := (hurwitzEvenFEPair a).exists_norm_Λ₀_le_of_re_mem_Icc (x / 2) (y / 2)
   refine ⟨M, fun s hs ↦ ?_⟩
   rw [completedHurwitzZetaEven₀, norm_div, Complex.norm_two]
   refine (div_le_self (norm_nonneg _) one_le_two).trans (hM _ ?_)
@@ -163,11 +160,8 @@ theorem hasVerticalStripGrowth_completedHurwitzZetaEven₀ (a : UnitAddCircle) :
 /-- The entire completed odd Hurwitz zeta function has vertical-strip growth. -/
 theorem hasVerticalStripGrowth_completedHurwitzZetaOdd (a : UnitAddCircle) :
     HasVerticalStripGrowth (completedHurwitzZetaOdd a) := by
-  obtain ⟨C₁, -, c₁, hc₁, hf⟩ := exists_norm_hurwitzOddFEPair_f_sub_le a
-  obtain ⟨C₂, -, c₂, hc₂, hg⟩ := exists_norm_hurwitzOddFEPair_g_sub_le a
   refine hasVerticalStripGrowth_of_forall_bound fun x y ↦ ?_
-  obtain ⟨M, hM⟩ := (hurwitzOddFEPair a).exists_norm_Λ₀_le_of_re_mem_Icc hc₁ one_pos hc₂
-    one_pos (isBigO_exp_of_forall_Ioi hf) (isBigO_exp_of_forall_Ioi hg) ((x + 1) / 2) ((y + 1) / 2)
+  obtain ⟨M, hM⟩ := (hurwitzOddFEPair a).exists_norm_Λ₀_le_of_re_mem_Icc ((x + 1) / 2) ((y + 1) / 2)
   refine ⟨M, fun s hs ↦ ?_⟩
   rw [completedHurwitzZetaOdd_eq_Λ₀, norm_div, Complex.norm_two]
   refine (div_le_self (norm_nonneg _) one_le_two).trans (hM _ ?_)
