@@ -23,7 +23,8 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 This file constructs the open radial domain `radiusDomain`, its logarithmic coordinate
 `radiusLogDiffeomorph`, its unit coordinate vector
 `radialVector`, and the cone parametrization `(r, x) ↦ r • f x`, with smoothness and
-differential formulas. For a link of locally constant unit length, the cone
+differential formulas. The map `radialChange` reparametrizes the positive radial domain by a
+real function with positive values there. For a link of locally constant unit length, the cone
 differential pairs the radial and link components orthogonally. These formulas apply to the
 regular part of a cone over
 an immersion.
@@ -81,6 +82,34 @@ theorem radiusLogDiffeomorph_apply (r : radiusDomain) :
 theorem coe_radiusLogDiffeomorph_symm_apply (t : ℝ) :
     (radiusLogDiffeomorph.symm t : ℝ) = Real.exp t :=
   Real.coe_expOrderIso_apply t
+
+/-- Restrict a real function that preserves positivity to the positive radial domain. -/
+def radialChange (g : ℝ → ℝ) (hg : ∀ s > 0, 0 < g s) (s : radiusDomain) :
+    radiusDomain :=
+  ⟨g s, mem_radiusDomain.mpr (hg s (coe_radiusDomain_pos s))⟩
+
+/-- The ambient coordinate of a changed radius is the value of the real function. -/
+@[simp]
+theorem coe_radialChange {g : ℝ → ℝ} (hg : ∀ s > 0, 0 < g s) (s : radiusDomain) :
+    (radialChange g hg s : ℝ) = g s :=
+  (rfl)
+
+/-- Restricting a real function to the radial domain preserves its regularity. -/
+theorem contMDiffAt_radialChange {g : ℝ → ℝ} {k : ℕ∞ω} (hg : ∀ s > 0, 0 < g s)
+    (s : radiusDomain) (hs : ContDiffAt ℝ k g s) :
+    ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) k (radialChange g hg) s :=
+  (TauCeti.ContMDiffAt.subtypeVal_comp_iff radiusDomain _ s).mp
+    (hs.contMDiffAt.comp s (contMDiff_subtypeVal s))
+
+/-- The differential of a radial change multiplies by the scalar derivative. -/
+theorem mfderiv_radialChange_apply {g : ℝ → ℝ} (hg : ∀ s > 0, 0 < g s)
+    (s : radiusDomain) (v : TangentSpace 𝓘(ℝ) s) :
+    mfderiv 𝓘(ℝ) 𝓘(ℝ) (radialChange g hg) s v = deriv g s • v := by
+  rw [mfderiv_apply_of_subtype_val_comp_eq (A := g) rfl v, mfderiv_eq_fderiv]
+  -- The tangent space to the open real radius domain has model space ℝ.
+  have h : fderiv ℝ g (s : ℝ) (show ℝ from v) = deriv g s * (show ℝ from v) :=
+    fderiv_eq_deriv_mul
+  exact h.trans (smul_eq_mul (deriv g s) (show ℝ from v)).symm
 
 /-- The outward radial tangent vector with coordinate velocity one. -/
 def radialVector (r : radiusDomain) : TangentSpace 𝓘(ℝ) r :=
