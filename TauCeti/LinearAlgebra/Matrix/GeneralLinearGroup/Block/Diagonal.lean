@@ -13,7 +13,17 @@ import TauCeti.LinearAlgebra.Pi.Sum
 /-!
 # Block diagonal invertible matrices
 
-The block diagonal homomorphism acts on a pair of vectors by the two individual actions.
+The homomorphism `TauCeti.fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A` combines two
+invertible matrices so they act independently on the two summands.
+
+## Main declarations
+
+* `TauCeti.coe_fromBlocksGL` describes the underlying matrix.
+* `TauCeti.fromBlocksGL_injective` and `TauCeti.mem_range_fromBlocksGL_iff` identify the product
+  with the block diagonal subgroup.
+* `TauCeti.det_fromBlocksGL` computes the determinant as the product of the block determinants.
+* `TauCeti.exists_fromBlocksGL_one_eq` recovers the second unit when the first block is one.
+* `Matrix.GeneralLinearGroup.toLin_fromBlocksGL` gives the induced action on pairs of vectors.
 -/
 
 public section

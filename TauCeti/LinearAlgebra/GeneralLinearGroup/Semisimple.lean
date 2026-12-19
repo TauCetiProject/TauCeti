@@ -17,6 +17,8 @@ import TauCeti.RingTheory.Adjoin.Unit
   underlying endomorphism is semisimple.
 * `LinearMap.GeneralLinearGroup.IsSemisimple.inv` and `.zpow`: semisimple automorphisms are closed
   under inverses and integer powers.
+* `LinearMap.GeneralLinearGroup.isSemisimple_pow_iff` and `isSemisimple_zpow_iff`: a power is
+  semisimple exactly when the original automorphism is, if the exponent is nonzero in the field.
 * `LinearMap.GeneralLinearGroup.IsSemisimple.mul_of_commute`: commuting semisimple automorphisms
   have semisimple product.
 -/
