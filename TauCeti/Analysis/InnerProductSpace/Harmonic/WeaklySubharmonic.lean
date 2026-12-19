@@ -32,8 +32,8 @@ subharmonic function is a measure, its **Riesz measure**: there is exactly one r
 whose distributional Laplacian is a positive measure is weakly subharmonic
 (`TauCeti.weaklySubharmonicOn_iff_exists_regular`). Testing against a cutoff bounds the mass of
 the Riesz measure on a compact set by an `L¹` norm of `u`: if `0 ≤ ψ`, `ψ ≥ 1` on `K` and
-`|Δψ| ≤ C`, then `ν(K) ≤ ∫ Δψ * u ∂μ ≤ C ∫_{tsupport ψ} |u| ∂μ`
-(`TauCeti.measureReal_le_integral_laplacian_mul`,
+`|Δψ| ≤ C`, then `ν(K) ≤ ∫ ψ dν = ∫ Δψ * u ∂μ ≤ C ∫_{tsupport ψ} |u| ∂μ`
+(`TestFunction.measureReal_le_integral`,
 `TauCeti.integral_laplacian_mul_le_mul_setIntegral_abs`). This is the bound through which
 `L¹_loc` bounds on families of subharmonic functions become bounds on their Riesz measures.
 
@@ -110,6 +110,11 @@ theorem WeaklyHarmonicOn.weaklySubharmonicOn (h : WeaklyHarmonicOn μ Ω u) :
     WeaklySubharmonicOn μ Ω u :=
   ⟨h.locallyIntegrableOn, fun φ _ ↦ (h.integral_laplacian_smul_eq_zero φ).ge⟩
 
+/-- The zero function is weakly subharmonic, for every `μ`. -/
+@[simp]
+theorem weaklySubharmonicOn_zero : WeaklySubharmonicOn μ Ω 0 :=
+  weaklyHarmonicOn_zero.weaklySubharmonicOn
+
 /-- Weak subharmonicity is preserved by multiplication by a nonnegative constant. -/
 theorem WeaklySubharmonicOn.const_smul (h : WeaklySubharmonicOn μ Ω u) {c : ℝ} (hc : 0 ≤ c) :
     WeaklySubharmonicOn μ Ω (c • u) := by
@@ -133,20 +138,9 @@ theorem WeaklySubharmonicOn.add (hu : WeaklySubharmonicOn μ Ω u)
   rw [integral_add hiu hiv]
   exact add_nonneg (hu.integral_laplacian_mul_nonneg hφ) (hv.integral_laplacian_mul_nonneg hφ)
 
-/-- **The mass of a measure representing a distributional Laplacian.** Let `ν` be a measure on
-`Ω`, finite on compact sets, and let `ψ` be a test function with `∫ Δψ * u ∂μ = ∫ ψ dν` (for
-instance when `ν` is the Riesz measure of a weakly subharmonic `u`). If `ψ` is nonnegative and at
-least one on `K`, then `ν(K) ≤ ∫ Δψ * u ∂μ`. -/
-theorem measureReal_le_integral_laplacian_mul {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν]
-    {ψ : 𝓓(Ω, ℝ)} (hν : ∫ x, Δ (ψ : E → ℝ) x * u x ∂μ = ∫ x, ψ x ∂ν) (hψ : ∀ x, 0 ≤ ψ x)
-    {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
-    ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, Δ (ψ : E → ℝ) x * u x ∂μ := by
-  rw [hν]
-  exact ψ.measureReal_le_integral ν hψ hK
-
 /-- **The `L¹` bound for a pairing with a Laplacian.** If `u` is locally integrable on `Ω` and
 `|Δψ| ≤ C` for a test function `ψ` on `Ω`, then `∫ Δψ * u ∂μ ≤ C ∫_{tsupport ψ} |u| ∂μ`. Together
-with `TauCeti.measureReal_le_integral_laplacian_mul` it bounds the Riesz measure of a weakly
+with `TestFunction.measureReal_le_integral` it bounds the Riesz measure of a weakly
 subharmonic function on a compact set by the `L¹` norm of the function near that set. -/
 theorem integral_laplacian_mul_le_mul_setIntegral_abs (hu : LocallyIntegrableOn u Ω μ)
     (ψ : 𝓓(Ω, ℝ)) {C : ℝ} (hC : ∀ x, |Δ (ψ : E → ℝ) x| ≤ C) :

@@ -245,7 +245,7 @@ theorem weaklySubharmonicOn_neg_newtonianKernel_sub (a : EuclideanSpace ℝ (Fin
       rcases h with rfl | rfl
       exacts [newtonianKernel_dim_zero, newtonianKernel_two]
     simp only [h0, Pi.zero_apply, neg_zero]
-    exact (weaklyHarmonicOn_zero (μ := volume) (Ω := ⊤)).weaklySubharmonicOn
+    exact weaklySubharmonicOn_zero
   push Not at h
   refine weaklySubharmonicOn_iff.2 ⟨?_, fun φ hφ ↦ ?_⟩
   · have hi := (((locallyIntegrable_newtonianKernel n).locallyIntegrableOn
