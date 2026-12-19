@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeBoundary
+import TauCeti.Data.Finset.Equiv
 import TauCeti.Data.Finset.Max
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
@@ -28,11 +29,11 @@ equal or disjoint.
   so every vertex of an edge atom has a neighbour outside it, and a count of the pairs inside and
   leaving the atom bounds its boundary below by `k`.
 * **Vertex atoms.** A fragment is a nonempty vertex set `F` whose exterior (vertices neither in
-  `F` nor adjacent to `F`) is nonempty, achieving the least number of outside neighbours `κ₀`; a
-  vertex atom is a fragment of least size `a`. The crossing argument on the three-by-three
-  partitions of two fragments shows that an atom meeting a fragment lies in it, so atoms are
-  blocks of
-  imprimitivity, the neighbourhood of an atom is a union of atoms, and `2 a ≤ κ₀`. Counting the
+  `F` nor adjacent to `F`) is nonempty; let `κ₀` be the least number of outside neighbours of a
+  fragment. A vertex atom is a fragment with `κ₀` neighbours and of least size `a` among those.
+  The crossing argument on the three-by-three partitions of two fragments shows that an atom
+  meeting a fragment lies in it, so atoms are blocks of imprimitivity, the neighbourhood of an
+  atom is a union of atoms, and `2 a ≤ κ₀`. Counting the
   neighbours of a vertex of the atom gives `k + 1 ≤ a + κ₀`, and `κ₀` is at most the vertex
   connectivity, which gives `2 (k + 1) ≤ 3 κ₀`.
 
@@ -205,19 +206,49 @@ private theorem nbhd_far_inter_subset {B F : Finset V} :
   simp only [mem_union, mem_inter, mem_far_iff] at hy ⊢
   tauto
 
+omit [Fintype V] in
+/-- A pointwise inequality on indicator functions yields the corresponding sum-of-cardinalities
+inequality. -/
+private theorem card_sum_le_of_forall (l₁ l₂ : List (Finset V))
+    (h : ∀ v, (l₁.map fun s ↦ if v ∈ s then 1 else 0).sum ≤
+      (l₂.map fun s ↦ if v ∈ s then 1 else 0).sum) :
+    (l₁.map card).sum ≤ (l₂.map card).sum := by
+  let U : Finset V := l₁.foldr (· ∪ ·) ∅ ∪ l₂.foldr (· ∪ ·) ∅
+  have hcard (l : List (Finset V)) (hl : ∀ s ∈ l, s ⊆ U) :
+      (l.map card).sum = ∑ v ∈ U, (l.map fun s ↦ if v ∈ s then 1 else 0).sum := by
+    induction l with
+    | nil => simp
+    | cons s l ih =>
+      simp only [List.map_cons, List.sum_cons, ih fun t ht ↦ hl t (List.mem_cons_of_mem _ ht),
+        ← sum_add_distrib, Finset.card_eq_sum_ite (hl s List.mem_cons_self)]
+  have hsub (l : List (Finset V)) : ∀ s ∈ l, s ⊆ l.foldr (· ∪ ·) ∅ := by
+    induction l with
+    | nil => simp
+    | cons t l ih =>
+      intro s hs
+      rcases List.mem_cons.1 hs with rfl | hs
+      · exact subset_union_left
+      · exact (ih s hs).trans subset_union_right
+  rw [hcard l₁ fun s hs ↦ (hsub l₁ s hs).trans subset_union_left,
+    hcard l₂ fun s hs ↦ (hsub l₂ s hs).trans subset_union_right]
+  exact sum_le_sum fun v _ ↦ h v
+
 /-- Counting the cells of the partitions `B, N(B), far B` and `F, N(F), far F`: the two corners
 around `B ∩ F` and around `far B ∩ far F` have together at most `|N(B)| + |N(F)|` vertices. -/
 private theorem card_corner_add_card_corner_le {B F : Finset V} :
     #(B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F) +
       #(G.far B ∩ G.nbhd F ∪ G.nbhd B ∩ G.far F ∪ G.nbhd B ∩ G.nbhd F) ≤
       #(G.nbhd B) + #(G.nbhd F) := by
-  simp only [Finset.card_eq_sum_ite (Finset.subset_univ _), ← sum_add_distrib]
-  refine sum_le_sum fun v _ ↦ ?_
-  have h1 : v ∈ G.nbhd B → v ∉ B := notMem_nbhd_self
-  have h2 : v ∈ G.nbhd F → v ∉ F := notMem_nbhd_self
-  simp only [mem_union, mem_inter, mem_far_iff]
-  by_cases hB : v ∈ B <;> by_cases hS : v ∈ G.nbhd B <;> by_cases hF : v ∈ F <;>
-    by_cases hT : v ∈ G.nbhd F <;> simp_all
+  simpa only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] using
+    card_sum_le_of_forall
+      [B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F,
+       G.far B ∩ G.nbhd F ∪ G.nbhd B ∩ G.far F ∪ G.nbhd B ∩ G.nbhd F]
+      [G.nbhd B, G.nbhd F] fun v ↦ by
+        have := notMem_nbhd_self (G := G) (A := B) (y := v)
+        have := notMem_nbhd_self (G := G) (A := F) (y := v)
+        simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+          mem_union, mem_inter, mem_far_iff]
+        grind
 
 /-- Counting the cells of the partitions `B, N(B), far B` and `F, N(F), far F`: the corner around
 `B ∩ F`, the far side of `F` and `B ∩ F` have together at most as many vertices as `N(B)`, `B` and
@@ -225,13 +256,15 @@ private theorem card_corner_add_card_corner_le {B F : Finset V} :
 private theorem card_corner_add_card_far_add_card_inter {B F : Finset V} :
     #(B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F) + #(G.far F) + #(B ∩ F) ≤
       #(G.nbhd B) + #B + #(G.far B ∩ G.far F) := by
-  simp only [Finset.card_eq_sum_ite (Finset.subset_univ _), ← sum_add_distrib]
-  refine sum_le_sum fun v _ ↦ ?_
-  have h1 : v ∈ G.nbhd B → v ∉ B := notMem_nbhd_self
-  have h2 : v ∈ G.nbhd F → v ∉ F := notMem_nbhd_self
-  simp only [mem_union, mem_inter, mem_far_iff]
-  by_cases hB : v ∈ B <;> by_cases hS : v ∈ G.nbhd B <;> by_cases hF : v ∈ F <;>
-    by_cases hT : v ∈ G.nbhd F <;> simp_all
+  simpa only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, add_assoc] using
+    card_sum_le_of_forall
+      [B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F, G.far F, B ∩ F]
+      [G.nbhd B, B, G.far B ∩ G.far F] fun v ↦ by
+        have := notMem_nbhd_self (G := G) (A := B) (y := v)
+        have := notMem_nbhd_self (G := G) (A := F) (y := v)
+        simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+          mem_union, mem_inter, mem_far_iff]
+        grind
 
 /-- **The crossing lemma for fragments.** Let `κ` be the least size of `N(F)` over the nonempty
 `F` with nonempty far side, and `a` the least size of such an `F` with `|N(F)| ≤ κ`. If `B` is an
@@ -272,8 +305,10 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
 
 private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
     G.nbhd (A.image φ) = (G.nbhd A).image φ := by
+  have hmem (s : Finset V) (x : V) : x ∈ s.image φ ↔ φ.symm x ∈ s :=
+    Finset.mem_image_equiv φ.toEquiv
   ext y
-  simp only [Iso.mem_image_iff, mem_nbhd]
+  simp only [hmem, mem_nbhd]
   constructor
   · rintro ⟨h, x, hx, hxy⟩
     exact ⟨h, φ.symm x, hx, φ.symm.map_adj_iff.2 hxy⟩
@@ -282,8 +317,10 @@ private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
 
 private theorem far_image (φ : G ≃g G) (A : Finset V) :
     G.far (A.image φ) = (G.far A).image φ := by
+  have hmem (s : Finset V) (x : V) : x ∈ s.image φ ↔ φ.symm x ∈ s :=
+    Finset.mem_image_equiv φ.toEquiv
   ext y
-  simp only [mem_far_iff, nbhd_image, Iso.mem_image_iff]
+  simp only [mem_far_iff, nbhd_image, hmem]
 
 /-- If every nonempty vertex set `F` with a nonempty far side has at least `κ` neighbours outside
 it, and there are more than `κ` vertices, then `G` is `κ`-vertex-connected. -/
@@ -493,9 +530,8 @@ theorem two_mul_succ_le_three_mul_vertexConnectivity (hG : G.Connected)
     rw [hk x₀] at hdeg
     have hκ := le_vertexConnectivity (card_nbhd_add_one_le hA.1 hA.2)
       fun F hF hF' ↦ (hAmin F hF hF').1
-    calc (2 * (k + 1) : ℕ∞) = ((2 * (k + 1) : ℕ) : ℕ∞) := by push_cast; rfl
-      _ ≤ ((3 * #(G.nbhd A) : ℕ) : ℕ∞) := by exact_mod_cast (by omega)
-      _ = 3 * (#(G.nbhd A) : ℕ∞) := by push_cast; rfl
+    calc (2 * (k + 1) : ℕ∞) ≤ 3 * (#(G.nbhd A) : ℕ∞) := by
+          exact_mod_cast (by omega : 2 * (k + 1) ≤ 3 * #(G.nbhd A))
       _ ≤ 3 * G.vertexConnectivity := by gcongr
 
 end SimpleGraph

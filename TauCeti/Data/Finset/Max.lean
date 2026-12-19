@@ -34,6 +34,10 @@ set of times (`TauCeti.eLpNorm_iSup_mem_condLExp_le`).
 If every value of `f` on a finite set `s` is at most every value of `g` on a finite set `t`, then
 some element lies between `f '' s` and `g '' t` (`TauCeti.exists_between_image_of_forall_le`),
 which is used to separate the two sides of a bipartition in signed-sum gap estimates.
+
+On a nonempty finite set, some element minimises `f` and, among the minimisers of `f`,
+minimises `g` (`Finset.exists_lexMin`); this is used to choose edge and vertex atoms in the
+connectivity theorems for vertex-transitive graphs.
 -/
 
 public section
