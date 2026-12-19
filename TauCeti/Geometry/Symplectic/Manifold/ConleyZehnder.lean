@@ -83,6 +83,9 @@ index of the capped orbit, which grades the generators of the capped Floer compl
   (`TauCeti.trivializedCoeff`), and the index read in `χ` is the index of that propagator.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_reparam`: reading a family reparametrized by a
   map of the unit interval fixing its endpoints in the reparametrized frame gives the same index.
+  The reparametrized family is again a family along the reparametrized curve
+  (`TauCeti.SmoothTwoForm.continuous_family_reparam`,
+  `TauCeti.SmoothTwoForm.eval₂_family_reparam`).
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_comp_symm`: along the reversed loop, in the
   reversed frame, the family `Φ'(t) = Φ(1 - t) Φ(1)⁻¹` has the opposite index.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame`: existence of symplectic frames,
@@ -166,6 +169,12 @@ theorem apply_trans_symm_apply (hφ : IsSymplecticFrame σ ω₀ f φ)
     ω₀ ((φ y).trans (ψ y).symm v) ((φ y).trans (ψ y).symm w) = ω₀ v w := by
   rw [← hψ.apply_apply y, ← hφ.apply_apply y]
   simp
+
+/-- A symplectic frame along `f` is a symplectic frame along every map with the same values. -/
+theorem congr (hφ : IsSymplecticFrame σ ω₀ f φ) {f' : Y → M} (hf : ∀ y, f' y = f y) :
+    IsSymplecticFrame σ ω₀ f' φ :=
+  ⟨hφ.continuous.congr fun q ↦ TotalSpace.ext (hf q.1).symm HEq.rfl,
+    fun y v w ↦ (σ.eval₂_congr_basePoint (hf y) _ _).trans (hφ.apply_apply y v w)⟩
 
 end IsSymplecticFrame
 
@@ -356,6 +365,30 @@ theorem frameConleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft
   exact ω₀.conleyZehnderIndex_congr _ _ _ fun t ↦ ContinuousLinearMap.ext fun v ↦
     (framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply hχ.continuous hΦ hΦ₀ hΨ hΨi hχΨ t
       v).trans (by rw [hPΨ])
+
+omit [FiniteDimensional ℝ E] in
+/-- A family `Φ` of linear maps along `γ`, continuous into the tangent bundle, reparametrized by a
+continuous map `r` of the unit interval, is continuous into the tangent bundle along every curve
+`γ'` with `γ' t = γ (r t)`. -/
+theorem continuous_family_reparam
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    {r : unitInterval → unitInterval} (hr : Continuous r) {γ' : unitInterval → M}
+    (hγ' : ∀ t, γ' t = γ (r t)) :
+    Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Φ (r q.1) q.2⟩ : TangentBundle I M) :=
+  (hΦ.comp ((hr.comp continuous_fst).prodMk continuous_snd)).congr fun q ↦
+    TotalSpace.ext (hγ' q.1).symm HEq.rfl
+
+omit [FiniteDimensional ℝ E] in
+/-- A family `Φ` of linear maps along `γ` preserving `σ`, reparametrized by a map `r` of the unit
+interval fixing `0`, preserves `σ` along every curve `γ'` with `γ' t = γ (r t)`. -/
+theorem eval₂_family_reparam (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
+    {r : unitInterval → unitInterval} (hr₀ : r 0 = 0) {γ' : unitInterval → M}
+    (hγ' : ∀ t, γ' t = γ (r t)) (t : unitInterval) (u v : TangentSpace I (γ' 0)) :
+    σ.eval₂ (γ' t) (Φ (r t) u) (Φ (r t) v) = σ.eval₂ (γ' 0) u v :=
+  (σ.eval₂_congr_basePoint (hγ' t) _ _).trans
+    ((hΦσ (r t) u v).trans (σ.eval₂_congr_basePoint (by rw [hγ' 0, hr₀]) _ _))
 
 /-- **Reparametrization.** Let `r` be a continuous map of the unit interval fixing `0` and `1`.
 Reading the family `t ↦ Φ (r t)` in the frame `t ↦ χ (r t)` gives the same Conley–Zehnder index
