@@ -39,6 +39,8 @@ semicontinuity lemmas for `EReal`-valued families:
   limits is defined.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
+* `UpperSemicontinuousOn.ereal_neg`: the negative of an upper semicontinuous extended-real function
+  is lower semicontinuous.
 -/
 
 public section
@@ -234,3 +236,8 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
     simp [h] at hy
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
+
+/-- The negative of an upper semicontinuous extended-real function is lower semicontinuous. -/
+theorem UpperSemicontinuousOn.ereal_neg {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {s : Set X} (hf : UpperSemicontinuousOn f s) : LowerSemicontinuousOn (-f) s :=
+  continuous_neg.comp_upperSemicontinuousOn_antitone hf fun _ _ h ↦ EReal.neg_le_neg_iff.2 h

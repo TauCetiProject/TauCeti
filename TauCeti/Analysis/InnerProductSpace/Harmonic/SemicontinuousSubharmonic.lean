@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.SuperMeanValue
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Upper semicontinuous subharmonic functions
@@ -262,19 +263,13 @@ private theorem ESubharmonicOn.eventually_ballMean_neg_le (hu : ESubharmonicOn u
     with r hr hsub
   exact hu.ballMean_neg_le hr hsub
 
-/-- The negative of an upper semicontinuous extended-real function is lower semicontinuous. -/
-private theorem ESubharmonicOn.lowerSemicontinuousOn_neg (hu : ESubharmonicOn u U) :
-    LowerSemicontinuousOn (-u) U :=
-  continuous_neg.comp_upperSemicontinuousOn_antitone hu.upperSemicontinuousOn
-    fun _ _ h ↦ EReal.neg_le_neg_iff.2 h
-
 /-- **Subharmonic and superharmonic functions.** If `u` is subharmonic on `U` and finite somewhere
 on each connected component of `U`, then `-u` is superharmonic on `U` in the sense of
 `TauCeti.IsSuperharmonicOn`, which tests the mean-value inequality on balls by continuous
 minorants. -/
 theorem ESubharmonicOn.isSuperharmonicOn_neg (hu : ESubharmonicOn u U)
     (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) : IsSuperharmonicOn (-u) U where
-  lowerSemicontinuousOn := hu.lowerSemicontinuousOn_neg
+  lowerSemicontinuousOn := hu.upperSemicontinuousOn.ereal_neg
   ne_bot x hx := by simpa [EReal.neg_eq_bot_iff] using hu.ne_top x hx
   ballMean_le _ _ hr hsub := hu.ballMean_neg_le hr hsub
   exists_ne_top x hx := by
@@ -300,7 +295,7 @@ theorem ESubharmonicOn.le_of_limsup_le [Nontrivial E] (hu : ESubharmonicOn u U) 
     {c : EReal} (hbd : ∀ y ∈ frontier U, limsup u (𝓝[U] y) ≤ c)
     (hinf : ¬ Bornology.IsBounded U → limsup u (cocompact E ⊓ 𝓟 U) ≤ c) :
     ∀ x ∈ U, u x ≤ c := by
-  have h := le_of_ballMean_le_of_le_liminf (μ := volume) hU hu.lowerSemicontinuousOn_neg
+  have h := le_of_ballMean_le_of_le_liminf (μ := volume) hU hu.upperSemicontinuousOn.ereal_neg
     (fun x hx ↦ by simpa [EReal.neg_eq_bot_iff] using hu.ne_top x hx)
     (fun x hx ↦ (hu.eventually_ballMean_neg_le (hU.mem_nhds hx)).frequently) (c := -c)
     (fun y hy ↦ by rw [EReal.liminf_neg]; exact EReal.neg_le_neg_iff.2 (hbd y hy))
