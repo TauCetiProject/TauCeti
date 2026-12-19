@@ -124,7 +124,7 @@ def additiveContent (Q : R) : ℤ → R
 
 /-- Additive quantum content commutes with homomorphisms of fields, including at parameter one. -/
 @[simp]
-theorem map_additiveContent {S : Type*} [Field S] (f : R →+* S) (Q : R) (c : ℤ) :
+theorem _root_.RingHom.map_additiveContent {S : Type*} [Field S] (f : R →+* S) (Q : R) (c : ℤ) :
     f (additiveContent Q c) = additiveContent (f Q) c := by
   cases c <;> simp [additiveContent, map_sum]
 

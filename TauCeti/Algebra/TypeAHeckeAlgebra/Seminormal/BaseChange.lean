@@ -60,7 +60,7 @@ theorem toMatrix_seminormalRep_map (μ : YoungDiagram)
       AlgEquiv.toAlgHom_apply, LinearMap.toMatrixAlgEquiv'_apply,
       AlgHom.mapMatrix_apply, Matrix.map_apply, Algebra.ofId_apply]
     simp only [seminormalRep_T_apply, map_mul, map_add, map_pow, h, hi,
-      map_seminormalDiag]
+      RingHom.map_seminormalDiag]
     simp only [Pi.single_apply]
     split_ifs <;> simp [h]
   exact DFunLike.congr_fun heq x
