@@ -28,6 +28,8 @@ since the two copies cover `D(M)`.
 * `TauCeti.SmoothCollar.isOrientationPreservingAt_doubleOrientationInl` and
   `TauCeti.SmoothCollar.eq_doubleOrientationInl_iff` (and the `inr` versions): `ι₁` preserves
   orientation from the restriction, which is the only orientation of `M` with this property.
+* `TauCeti.SmoothCollar.doubleOrientationInl_neg`, `TauCeti.SmoothCollar.doubleOrientationInr_neg`:
+  restriction commutes with reversing the orientation.
 * `TauCeti.SmoothCollar.doubleOrientation_ext`: an orientation of `D(M)` is determined by its two
   restrictions.
 
@@ -133,6 +135,24 @@ theorem eq_doubleOrientationInr_iff {o : Manifold.Orientation (𝓡∂ (n + 1)) 
   have := c.isManifold_double.of_le hk
   have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
   exact Manifold.Orientation.eq_pullback_iff _ _ _ _
+
+/-- Restricting the opposite orientation of the double to the first copy gives the opposite
+restriction. -/
+@[simp]
+theorem doubleOrientationInl_neg : doubleOrientationInl hk (-O) = -doubleOrientationInl hk O := by
+  let := c.doubleChartedSpace
+  have := c.isManifold_double.of_le hk
+  have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
+  exact Manifold.Orientation.pullback_neg _ _ _ _
+
+/-- Restricting the opposite orientation of the double to the second copy gives the opposite
+restriction. -/
+@[simp]
+theorem doubleOrientationInr_neg : doubleOrientationInr hk (-O) = -doubleOrientationInr hk O := by
+  let := c.doubleChartedSpace
+  have := c.isManifold_double.of_le hk
+  have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
+  exact Manifold.Orientation.pullback_neg _ _ _ _
 
 /-- **An orientation of the double is determined by its restrictions to the two copies.** -/
 theorem doubleOrientation_ext {O O' : letI := c.doubleChartedSpace
