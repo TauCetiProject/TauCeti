@@ -49,11 +49,14 @@ bounds are in `TauCeti/Analysis/SpecialFunctions/Gamma/Stirling/Sector.lean`.
   `TauCeti.neg_one_pow_succ_mul_realStirlingSeriesRemainder_pos`,
   `TauCeti.neg_one_pow_succ_mul_stirlingTerm_pos`: enveloping inequalities and strict term signs
   on `(0, ∞)`.
+* `TauCeti.factorial_lt_sqrt_two_pi_mul_pow_mul_exp`: Robbins's upper Stirling bound
+  `n! < √(2 π n) (n / e)^n exp (1 / (12 n))` for `n ≠ 0`.
 
 ## References
 
 * H. Alzer, *On some inequalities for the gamma and psi functions*, Math. Comp. 66 (1997),
   373–389, Theorem 8.
+* H. Robbins, *A remark on Stirling's formula*, Amer. Math. Monthly 62 (1955), 26–29.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Chapter 8, §4, eq. (8.4.06).
 * T. J. Stieltjes, *Sur le développement de `log Γ(a)`*, J. Math. Pures Appl. (4) 5 (1889),
   425–444.
@@ -249,5 +252,28 @@ theorem abs_realStirlingSeriesRemainder_lt_abs_stirlingTerm {n : ℕ} (hn : 1 �
     |realStirlingSeriesRemainder n x| < |stirlingTerm n x| := by
   simpa only [iteratedDeriv_zero] using
     abs_iteratedDeriv_realStirlingSeriesRemainder_lt_abs_iteratedDeriv_stirlingTerm hn 0 hx
+
+/-- **Robbins's upper Stirling bound**: for every `n ≠ 0`,
+`n! < √(2 π n) (n / e)^n exp (1 / (12 n))`. This is `log_Gamma_sub_lt_sum_stirlingTerm` at
+`m = 0` and `x = n`, combined with `n! = n Γ(n)`. -/
+theorem factorial_lt_sqrt_two_pi_mul_pow_mul_exp {n : ℕ} (hn : n ≠ 0) :
+    (n ! : ℝ) < √(2 * π * n) * (n / Real.exp 1) ^ n * Real.exp (1 / (12 * n)) := by
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  have h := log_Gamma_sub_lt_sum_stirlingTerm 0 hn0
+  simp only [mul_zero, zero_add, Finset.Icc_self, Finset.sum_singleton, stirlingTerm_one] at h
+  have hfac : (n ! : ℝ) = n * Real.Gamma n := by
+    rw [← Real.Gamma_nat_eq_factorial, Real.Gamma_add_one hn0.ne']
+  have hL : Real.log (n ! : ℝ) = Real.log n + Real.log (Real.Gamma n) := by
+    rw [hfac, Real.log_mul hn0.ne' (Real.Gamma_pos_of_pos hn0).ne']
+  -- The logarithm of the right side splits into elementary terms.
+  have hR : Real.log (√(2 * π * n) * (n / Real.exp 1) ^ n * Real.exp (1 / (12 * n))) =
+      Real.log (2 * π * n) / 2 + n * (Real.log n - 1) + 1 / (12 * n) := by
+    rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+      Real.log_exp, Real.log_pow, Real.log_div hn0.ne' (Real.exp_pos 1).ne', Real.log_exp,
+      Real.log_sqrt (by positivity)]
+  have h2pi : Real.log (2 * π * n) = Real.log (2 * π) + Real.log n :=
+    Real.log_mul (by positivity) hn0.ne'
+  rw [← Real.log_lt_log_iff (by positivity) (by positivity), hL, hR, h2pi]
+  linarith
 
 end TauCeti
