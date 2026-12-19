@@ -97,7 +97,7 @@ on `X (p - 1)`.
   `Hⁿ(Y; M) ⟶ Hⁿ(Y; M')`
   (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality`). The morphism of
   spectral sequences commutes with the morphisms induced by maps of filtered spaces
-  (`TauCeti.filteredSpaceCohomologySpectralSequenceMap_comp_coefficientMap`). For the filtration
+  (`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap_naturality`). For the filtration
   of a total space by the preimages of the skeleta of the base, this is the naturality of the
   cohomological Serre spectral sequence in its coefficients.
 
@@ -1294,8 +1294,7 @@ theorem filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality (n : ℕ) 
     ((filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX).hom n).app
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
         (filteredSpaceCohomologyAbutmentIso R k M' hX n).hom =
-      (filteredSpaceCohomologyAbutmentIso R k M hX n).hom ≫
-        homologyMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ) n := by
+      (filteredSpaceCohomologyAbutmentIso R k M hX n).hom ≫ Y.singularCohomologyValueMap k φ n := by
   rw [filteredSpaceCohomologyAbutmentIso, filteredSpaceCohomologyAbutmentIso]
   -- The abutment is indexed by `ComplexShape.embeddingUpNat.f n`, which unfolds to `n`, so the
   -- index hypothesis of the generic lemma holds by `rfl`.
@@ -1310,7 +1309,7 @@ variable {Y' : TopCat.{w}} {X' : ℤ → Set Y'} (g : Y ⟶ Y') (hg : ∀ q, Set
 Pulling back along a map `g : Y ⟶ Y'` of filtered spaces commutes with changing the coefficients
 along `φ : M ⟶ M'`. -/
 @[reassoc]
-lemma filteredSpaceCohomologySpectralSequenceMap_comp_coefficientMap :
+lemma filteredSpaceCohomologySpectralSequenceCoefficientMap_naturality :
     filteredSpaceCohomologySpectralSequenceMap R k M g hg hX hX' ≫
         filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX =
       filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX' ≫
