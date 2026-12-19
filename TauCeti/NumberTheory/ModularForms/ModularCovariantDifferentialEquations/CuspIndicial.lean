@@ -15,7 +15,7 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 /-!
 # The indicial test for monic modular differential equations
 
-The existing changing-weight Serre iterates of one actual function with a convergent shifted
+The changing-weight Serre iterates of one function with a convergent shifted
 cusp germ determine the later cusp germs. Their leading coefficients give the indicial polynomial
 of a monic Serre equation at the full-group cusp. Representations use the canonical cusp function.
 -/
@@ -30,22 +30,8 @@ namespace TauCeti.ModularCovariantDifferentialEquations
 
 open TauCeti.EisensteinSeries
 
-/-- Holomorphy of the initial entry near a point propagates to holomorphy of every jet entry
-near that point. Each entry may use a smaller neighborhood. -/
-theorem eventually_differentiableAt_serreIter_comp_ofComplex
-    (k : ℤ) {f : ℍ → ℂ} {z : ℂ} (hz : 0 < z.im)
-    (h0 : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (f ∘ ofComplex) w) :
-    ∀ j, ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (serreIter k j f ∘ ofComplex) w := by
-  intro j
-  induction j with
-  | zero => simpa using h0
-  | succ j ih =>
-      rw [TauCeti.serreIter_succ]
-      exact Complex.analyticAt_iff_eventually_differentiableAt.mp
-        (TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex _ hz
-          (Complex.analyticAt_iff_eventually_differentiableAt.mpr ih))
-
-/-- Eventual initial holomorphy on canonical lifts suffices for every supplied Serre entry. -/
+/-- Eventual initial holomorphy on canonical lifts suffices for every Serre iterate
+`serreIter k j f`. -/
 theorem eventually_mdifferentiableAt_serreIter_lift (k : ℤ) {f : ℍ → ℂ}
     (h0 : ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (f) (ofComplex (Function.Periodic.invQParam 1 q)))
@@ -75,7 +61,9 @@ theorem eventually_mdifferentiableAt_serreIter_lift (k : ℤ) {f : ℍ → ℂ}
       DifferentiableAt ℂ (f ∘ ofComplex) z := by
     rw [← TauCeti.UpperHalfPlane.map_invQParam_nhds 1 one_ne_zero hqslit]
     exact hcomp
-  have hj := (eventually_differentiableAt_serreIter_comp_ofComplex k him hlift j).self_of_nhds
+  have hj :=
+    (TauCeti.SerreDerivative.eventually_differentiableAt_serreIter_comp_ofComplex
+      k him hlift j).self_of_nhds
   apply UpperHalfPlane.mdifferentiableAt_iff.mpr
   rwa [ofComplex_apply_of_im_pos him]
 
@@ -116,7 +104,8 @@ theorem isCuspRep_iff (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q
       _root_.UpperHalfPlane.cuspFunction 1 F q = cuspPrefactor n r q * v q :=
   Iff.rfl
 
-/-- An actual function with a shifted convergent width-one cusp germ. -/
+/-- This predicate asserts that `v` is analytic at 0 and represents the width-one cusp
+function of `F` with prefactor `cuspPrefactor n r` near 0. -/
 def HasShiftedCuspGerm (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) : Prop :=
   AnalyticAt ℂ v 0 ∧ ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r F v q
 
@@ -252,7 +241,7 @@ theorem shiftedSerreCuspGerm_succ_apply_zero
         shiftedSerreCuspGerm k n r v₀ j 0 := by
   simp only [shiftedSerreCuspGerm_succ, zero_mul, zero_add, cuspFunction_E2_zero, mul_one]
 
-/-- One actual Serre step has the canonical cusp germ forced by the recurrence. -/
+/-- One Serre step has the canonical cusp germ forced by the recurrence. -/
 private theorem shifted_serre_next_on_slit
     {k n : ℤ} {r : ℂ} {f : ℍ → ℂ} {v : ℂ → ℂ}
     (j : ℕ) {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq₁ : ‖q‖ < 1)
@@ -286,7 +275,8 @@ private theorem shifted_serre_next_on_slit
   field_simp [hq₀]
   ring
 
-/-- The single initial germ forces every later canonical cusp representation on the slit disc. -/
+/-- The initial germ forces every later canonical cusp representation at slit-plane points
+of some punctured neighbourhood of 0. -/
 theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
     {n : ℤ} {r : ℂ} {f : ℍ → ℂ} {v₀ : ℂ → ℂ}
     (hF : HasShiftedCuspGerm n r f v₀) (k : ℤ) (j : ℕ) :
@@ -379,7 +369,7 @@ theorem HasCuspCoefficientGerms.of_disc {s : ℕ} {b : Fin s → ℍ → ℂ}
     nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq₀ hq
   exact hrep j q (mem_ball_zero_iff.mp hq) hq₀
 
-/-- The actual monic equation becomes the punctured canonical cusp equation. -/
+/-- The monic equation becomes the punctured canonical cusp equation. -/
 private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
     {b : Fin s → ℍ → ℂ} {β : Fin s → ℂ → ℂ}
     {J : ℕ → ℍ → ℂ} {v : ℕ → ℂ → ℂ}
@@ -470,9 +460,9 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := tendsto_const_nhds
   exact tendsto_nhds_unique (hleft.congr' hEpos) hright
 
-/-- If an actual Serre solution has a shifted convergent initial cusp germ with `v₀ 0 ≠ 0`,
+/-- If a Serre solution has a shifted convergent initial cusp germ with `v₀ 0 ≠ 0`,
 and the lower coefficients have analytic cusp germs with values `b0` at zero, then
-`serreIndicialPolynomial k s b0` vanishes at the actual exponent `n + r`.
+`serreIndicialPolynomial k s b0` vanishes at the exponent `n + r`.
 The monic equation is required eventually on the canonical slit-plane cusp lifts. -/
 theorem serreIndicialPolynomial_eq_zero_of_monicSerreOperator_eq_zero (k n : ℤ) (r : ℂ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ)

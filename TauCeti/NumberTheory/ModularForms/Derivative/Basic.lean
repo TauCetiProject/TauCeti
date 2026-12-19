@@ -10,13 +10,15 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
 
 /-!
 # The normalized derivative in a cusp coordinate
 
 At any positive width, the Euler derivative of the canonical cusp function is the width
 times the normalized complex derivative. The file also shows that the normalized and Serre
-derivatives preserve analytic germs at positive lifts, and gives the chain-rule derivative
+derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
+every changing-weight Serre iterate. The file gives the chain-rule derivative
 of the canonical cusp function.
 -/
 
@@ -26,7 +28,7 @@ open UpperHalfPlane ModularForm Derivative
 open scoped Manifold Topology
 namespace TauCeti.SerreDerivative
 
-/-- At a positive lift, the actual normalized derivative preserves an analytic germ. -/
+/-- At a positive lift, the normalized derivative preserves an analytic germ. -/
 theorem analyticAt_normalizedDerivOfComplex_comp_ofComplex {F : ℍ → ℂ} {z : ℂ}
     (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
     AnalyticAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) z := by
@@ -48,6 +50,21 @@ theorem analyticAt_serreDerivative_comp_ofComplex (k : ℂ) {F : ℍ → ℂ} {z
   convert hA using 1
   ext w
   simp only [Function.comp_apply, serreDerivative_apply]
+
+/-- Local holomorphy of `f ∘ ofComplex` propagates to every Serre iterate
+`serreIter k j f`, each on a possibly smaller neighbourhood. -/
+theorem eventually_differentiableAt_serreIter_comp_ofComplex
+    (k : ℤ) {f : ℍ → ℂ} {z : ℂ} (hz : 0 < z.im)
+    (h0 : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (f ∘ ofComplex) w) :
+    ∀ j, ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (serreIter k j f ∘ ofComplex) w := by
+  intro j
+  induction j with
+  | zero => simpa using h0
+  | succ j ih =>
+      rw [TauCeti.serreIter_succ]
+      exact Complex.analyticAt_iff_eventually_differentiableAt.mp
+        (TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex _ hz
+          (Complex.analyticAt_iff_eventually_differentiableAt.mpr ih))
 
 end TauCeti.SerreDerivative
 
