@@ -274,6 +274,22 @@ theorem mapHorizontalBicategory_map₂_heq_iff (F : StrictDoubleFunctor D₁ D�
     rw [mapHorizontalBicategory_map₂_cell]
     exact eq_of_heq ((Cell.cast_heq ..).trans h)
 
+/-- If a strict double functor sends the forward cell of a horizontal globular isomorphism to
+another isomorphism's forward cell with matching boundary images, then it sends the inverse
+cell to the inverse cell. -/
+theorem map_horizontalIso_inv_cell_heq (F : StrictDoubleFunctor D₁ D₂)
+    {a b : D₁.HorizontalBicategory} {p₁ q₁ : a ⟶ b} (e₁ : p₁ ≅ q₁)
+    {p₂ q₂ : F.mapHorizontalBicategory.obj a ⟶ F.mapHorizontalBicategory.obj b} (e₂ : p₂ ≅ q₂)
+    (hp : F.mapHorizontalBicategory.map p₁ = p₂)
+    (hq : F.mapHorizontalBicategory.map q₁ = q₂)
+    (h : F.map e₁.hom.cell ≍ e₂.hom.cell) :
+    F.map e₁.inv.cell ≍ e₂.inv.cell := by
+  subst hp hq
+  have hiso : F.mapHorizontalBicategory.toPseudofunctor.map₂Iso e₁ = e₂ :=
+    Iso.ext (eq_of_heq ((F.mapHorizontalBicategory_map₂_heq_iff rfl rfl).2 h))
+  exact (F.mapHorizontalBicategory_map₂_heq_iff rfl rfl).1
+    (heq_of_eq (congrArg Iso.inv hiso))
+
 /-- The identity double functor induces the identity strict pseudofunctor. -/
 @[simp]
 theorem id_mapHorizontalBicategory :
