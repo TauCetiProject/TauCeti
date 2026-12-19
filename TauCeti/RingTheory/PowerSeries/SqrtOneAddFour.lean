@@ -26,6 +26,12 @@ zero divisors it is the only one with constant coefficient `1`
 (`TauCeti.eq_expand_map_sqrtOneAddFour`); the case `p = 1` over `ℤ` is
 `TauCeti.existsUnique_sq_eq_one_add_four_X`.
 
+Over a field with `2 ≠ 0`, Hensel lifting shows that a power-series unit is a square exactly
+when its constant unit is a square (`TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`).
+In characteristic two, `1 + X` is not a square. Thus
+`TauCeti.forall_isSquare_powerSeries_units_iff` characterizes when every power-series unit
+is a square by the constant-unit condition and exclusion of characteristic two.
+
 The construction uses Mathlib's `PowerSeries.catalanSeries` and its quadratic identity.
 The integrality argument is that of V. Dimitrov, *A proof of the Schinzel–Zassenhaus
 conjecture on polynomials*, arXiv:1912.12545v1, §2, equation (3).
@@ -133,7 +139,7 @@ theorem isSquare_powerSeries_unit_iff_constantCoeff {k : Type*} [Field k] (h2 : 
     obtain ⟨v, hv⟩ := isUnit_of_mul_isUnit_left hu
     refine ⟨v, ?_⟩
     apply Units.ext
-    change (u : PowerSeries k) = (v : PowerSeries k) * (v : PowerSeries k)
+    rw [Units.val_mul]
     simpa only [hv, pow_two] using hg.symm
 
 /-- In characteristic two, the unit 1+X has no square root. -/
@@ -162,7 +168,7 @@ theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
       have he := congrArg (fun v : (PowerSeries k)ˣ ↦ constantCoeff (v : PowerSeries k)) hu
       have hC : constantCoeff ((Units.map C.toMonoidHom a : (PowerSeries k)ˣ) :
           PowerSeries k) = (a : k) := by
-        change constantCoeff (C (a : k)) = (a : k)
+        rw [Units.coe_map]
         exact constantCoeff_C _
       rw [Units.val_mul, map_mul, hC] at he
       exact he
