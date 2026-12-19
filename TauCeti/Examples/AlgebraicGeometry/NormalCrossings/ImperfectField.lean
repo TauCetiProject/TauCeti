@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
+import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!
 # Normal crossings versus relative normal crossings over imperfect fields
@@ -160,17 +161,6 @@ theorem isRelativeStrictNormalCrossings_origin :
       ideal_eq := by simp only [Fin.prod_univ_one]; congr 2; ext n; simp [e, MvPolynomial.X,
         Polynomial.coeff_X] }
 
-/-- The indeterminate `X` is not a `p`-th power in `𝔽_p(X)`. -/
-theorem pow_ne_ratFunc_X (p : ℕ) [Fact p.Prime] (b : RatFunc (ZMod p)) :
-    b ^ p ≠ RatFunc.X := fun h ↦ by
-  have hp : p.Prime := Fact.out
-  have hb : b ≠ 0 := fun hb0 ↦ RatFunc.X_ne_zero (by simpa [hb0, hp.ne_zero] using h.symm)
-  have hpow : ∀ n : ℕ, (b ^ n).intDegree = n * b.intDegree := fun n ↦ by induction n with
-    | zero => simp [RatFunc.intDegree_one]
-    | succ n ih => rw [pow_succ, RatFunc.intDegree_mul (pow_ne_zero n hb) hb, ih]; push_cast; ring
-  exact hp.not_dvd_one (Int.ofNat_dvd.mp ⟨b.intDegree, by
-    rw [← hpow p, h, RatFunc.intDegree_X, Nat.cast_one]⟩)
-
 /-- `k = 𝔽_p(X)` separates strict normal crossings (`V(Y^p - X)`) from relative ones (`V(Y)`). -/
 theorem imperfectField_ratFunc_check (p : ℕ) [Fact p.Prime] :
     (powSubCDivisor p (RatFunc.X : RatFunc (ZMod p))).IsStrictNormalCrossings ∧
@@ -179,8 +169,10 @@ theorem imperfectField_ratFunc_check (p : ℕ) [Fact p.Prime] :
     (ofIdealSpec (R := .of (Polynomial (RatFunc (ZMod p))))
       (Ideal.span {Polynomial.X})).IsRelativeStrictNormalCrossings
         (affineLineToSpec (RatFunc (ZMod p))) :=
-  ⟨isStrictNormalCrossings_powSubC Fact.out (pow_ne_ratFunc_X p),
-   not_isRelativeNormalCrossings_powSubC Fact.out (pow_ne_ratFunc_X p),
+  ⟨isStrictNormalCrossings_powSubC Fact.out
+     (TauCeti.ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt),
+   not_isRelativeNormalCrossings_powSubC Fact.out
+     (TauCeti.ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt),
    isRelativeStrictNormalCrossings_origin⟩
 
 end TauCeti.Examples.NormalCrossings
