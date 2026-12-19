@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Analysis.Meromorphic.Basic
 public import TauCeti.Data.Matrix.Basic
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Dilation
+import TauCeti.Order.Filter.Germ.Matrix
 
 /-!
 # Meromorphic extension of local horizontal q-difference maps

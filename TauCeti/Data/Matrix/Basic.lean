@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Order.Filter.Germ.Basic
-import Mathlib.Order.Filter.Finite
 
 /-!
 # Entrywise matrix maps, products of coefficient rings and matrix subrings
@@ -33,8 +31,6 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
   components.
 * `Matrix.map_evalRingHom_piEquiv_symm`: the image in a factor of the matrix over `Π j, A j`
   assembled by `Matrix.piEquiv` is the member of the family.
-* `Matrix.eventually_map_evalRingHom_eq_of_map_coeRingHom_eq` gives eventual equality of
-  evaluations when two finite matrices have the same entrywise germs.
 * `Matrix.map_map_comm` lifts a commuting square of functions to entrywise maps.
 * `Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq` composes solutions of the matrix equations
   `σ(X) A = B X` and `σ(Y) B = C Y` to obtain `σ(Y X) A = C (Y X)`.
@@ -146,17 +142,6 @@ theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAs
   rfl
 
 end Pi
-
-open Filter in
-/-- Equal matrices of germs have eventually equal evaluation matrices. -/
-theorem eventually_map_evalRingHom_eq_of_map_coeRingHom_eq {α R ι κ : Type*}
-    [Semiring R] [Finite ι] [Finite κ] {l : Filter α} (M N : Matrix κ ι (α → R))
-    (h : M.map (Germ.coeRingHom l) = N.map (Germ.coeRingHom l)) :
-    ∀ᶠ z in l, M.map (Pi.evalRingHom _ z) = N.map (Pi.evalRingHom _ z) := by
-  have hev : ∀ᶠ z in l, ∀ i j, M i j z = N i j z :=
-    eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
-      Germ.coe_eq.1 (congrArg (fun A ↦ A i j) h)
-  exact hev.mono fun _ hz ↦ Matrix.ext hz
 
 /-- Entrywise maps preserve a commuting square of functions. -/
 theorem map_map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
