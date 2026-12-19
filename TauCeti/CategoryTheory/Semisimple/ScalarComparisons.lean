@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Semisimple.SimpleRepresentatives
+public import TauCeti.CategoryTheory.Simple.Classes
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
@@ -110,6 +111,36 @@ theorem extendScalarRepresentativeIso_eq (orthogonal : HomOrthogonal R)
   apply natTrans_ext_of_representatives R index cover
   intro i
   simp
+
+end
+end TauCeti
+
+namespace TauCeti
+
+universe v u v' u' w
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [IsFiniteSemisimpleCategory C]
+  {D : Type u'} [Category.{v'} D] [Preadditive D]
+  (k : Type w) [Field k] [IsAlgClosed k] [Linear k C] [Linear k D]
+  {F G : C ⥤ D} [F.Additive] [G.Additive] [F.Linear k] [G.Linear k]
+  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+
+noncomputable section
+
+/-- Isomorphisms on the chosen simple classes extend naturally over an algebraically closed
+field when the simple endomorphism spaces are finite-dimensional. Schur's lemma supplies
+compatibility, and the skeleton supplies the covering representatives. -/
+def extendSimpleClassesIso (a : ∀ S : SimpleClasses C, F.obj S.repr ≅ G.obj S.repr) : F ≅ G :=
+  extendScalarRepresentativeIso (SimpleClasses.repr (C := C))
+    SimpleClasses.homOrthogonal_repr
+    (fun _ f ↦ by obtain ⟨r, hr⟩ := endomorphism_simple_eq_smul_id k f; exact ⟨r, hr.symm⟩)
+    SimpleClasses.classOf (fun S _ ↦ (SimpleClasses.classOfReprIso S).symm) a
+
+/-- The extension on simple classes has the prescribed components. -/
+@[simp] theorem extendSimpleClassesIso_hom_app
+    (a : ∀ S : SimpleClasses C, F.obj S.repr ≅ G.obj S.repr) (S : SimpleClasses C) :
+    (extendSimpleClassesIso k a).hom.app S.repr = (a S).hom := by
+  apply extendScalarRepresentativeIso_hom_app
 
 end
 end TauCeti
