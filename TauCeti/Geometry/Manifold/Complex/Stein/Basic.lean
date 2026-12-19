@@ -377,8 +377,9 @@ theorem of_exists_fin_mdifferentiable_injective_mfderiv
     let Φ : M → Fin r → ℂ := fun y i ↦ f i y
     have hΦ : MDifferentiable I 𝓘(ℂ, Fin r → ℂ) Φ := mdifferentiable_pi_space_iff.2 hf
     have hΦ_inj : Injective (mvfderiv I Φ x) := fun v w hvw ↦ hinj <| funext fun i ↦ by
-      change mfderiv I 𝓘(ℂ) (fun y ↦ Φ y i) x v = mfderiv I 𝓘(ℂ) (fun y ↦ Φ y i) x w
-      rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      have hfi : f i = fun y ↦ Φ y i := rfl
+      dsimp only
+      rw [hfi, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
         mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
         ← mvfderiv_apply_apply (hΦ x), ← mvfderiv_apply_apply (hΦ x), hvw]
     let D : E →ₗ[ℂ] Fin r → ℂ :=
