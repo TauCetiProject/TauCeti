@@ -86,7 +86,8 @@ one-parameter automorphism groups of C⋆-algebras.
 * `TauCeti.dysonSeriesLeft_add`: `Γ (a + t) = Γₐ t * Γ a` for the left series `Γₐ` of the
   translated path `s ↦ p (a + s)`.
 * `TauCeti.dysonSeriesLeft_comp_const_add`: `Γₐ t = Γ (a + t) * Γ(a)⁻¹`, with the inverse given
-  by the Dyson series of `-p`.
+  by the Dyson series of `-p`; for a path of period `d`, `Γₐ d = Γ a * Γ d * Γ(a)⁻¹`
+  (`TauCeti.dysonSeriesLeft_comp_const_add_of_periodic`).
 * `TauCeti.star_dysonSeriesLeft`, `TauCeti.dysonSeriesLeft_mem_unitary`: the adjoint of the left
   series of `p` is the series of `s ↦ star (p s)`, and the left series of a skew-adjoint path is
   unitary.
@@ -510,6 +511,17 @@ the inverse `Γ(a)⁻¹` is the Dyson series of `-p` at time `a`. -/
 theorem dysonSeriesLeft_comp_const_add (hp : Continuous p) (a t : ℝ) :
     dysonSeriesLeft (fun s => p (a + s)) t = dysonSeriesLeft p (a + t) * dysonSeries (-p) a := by
   rw [dysonSeriesLeft_add hp, mul_assoc, dysonSeriesLeft_mul_dysonSeries_neg hp, mul_one]
+
+/-- **The return map of a translated periodic path.** For a path of period `d`, the left Dyson
+series over one period of the translated path `s ↦ p (a + s)` is conjugate to that of `p`:
+`Γₐ d = Γ a * Γ d * Γ(a)⁻¹`, where the inverse `Γ(a)⁻¹` is the Dyson series of `-p` at time `a`.
+For the propagator along a periodic orbit, this says that the return maps read from different time
+origins are conjugate. -/
+theorem dysonSeriesLeft_comp_const_add_of_periodic (hp : Continuous p) {d : ℝ}
+    (hper : Function.Periodic p d) (a : ℝ) :
+    dysonSeriesLeft (fun s => p (a + s)) d =
+      dysonSeriesLeft p a * (dysonSeriesLeft p d * dysonSeries (-p) a) := by
+  rw [dysonSeriesLeft_comp_const_add hp, dysonSeriesLeft_add_of_periodic hp hper, mul_assoc]
 
 /-- **The left Dyson series of the reflected path.** The left Dyson series of the reflected path
 `s ↦ -p (-s)` is the left Dyson series of `p` run backwards: `Γ∨ t = Γ (-t)`. For a propagator,

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Flow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
@@ -71,6 +72,10 @@ the autonomous Hamiltonian vector field.
   `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`: the
   reversed Hamiltonian `-H_{-t}` has a Lipschitz suspension when `H` does, and its one-periodic
   orbits are nondegenerate when the corresponding orbits of `H` are.
+* `TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right` and
+  `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right`: the
+  same for the Hamiltonian `H_a(t) = H(t + a)` whose time origin is moved by `a`, along the
+  rotated orbit `x_a(t) = x(t + a)`.
 * `TauCeti.SymplecticForm.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt`: if all
   one-periodic orbits with values in a compact set are nondegenerate, there are finitely many.
 
@@ -378,6 +383,18 @@ theorem lipschitzWith_timeDependentHamiltonianSuspension_reverse (omega : Symple
   simp only [timeDependentHamiltonianSuspension_apply, Prod.dist_eq, dist_neg_neg] at h ⊢
   simpa only [hamiltonianVectorField_reverse, Pi.neg_apply, dist_neg_neg] using h
 
+/-- **The rotated Hamiltonian has a Lipschitz suspension.** If the suspended vector field of a
+time-dependent Hamiltonian `H` is `K`-Lipschitz, so is that of the Hamiltonian `t ↦ H (t + a)`
+whose time origin is moved by `a`: it is the suspended field of `H` after the translation
+`(t, y) ↦ (t + a, y)`, an isometry. -/
+theorem lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right (omega : SymplecticForm V)
+    {H : ℝ → V → ℝ} {K : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
+    (a : ℝ) : LipschitzWith K (omega.timeDependentHamiltonianSuspension fun t ↦ H (t + a)) := by
+  refine LipschitzWith.of_dist_le_mul fun ⟨s, y⟩ ⟨t, z⟩ ↦ ?_
+  have h := hX.dist_le_mul (s + a, y) (t + a, z)
+  simp only [timeDependentHamiltonianSuspension_apply, Prod.dist_eq, dist_add_right] at h ⊢
+  exact h
+
 /-- **Conserved quantities of a time-dependent Hamiltonian.** For a time-dependent Hamiltonian
 whose suspended vector field is Lipschitz, a differentiable time-dependent function `F` is constant
 along its evolution, `F(t, Φ_{s,t} x) = F(s, x)`, exactly when `∂_t F + {F_t, H_t} = 0`. -/
@@ -577,6 +594,59 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse (omega : Sym
       omega.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hX' hH' hx 0 1] at hv
     simp only [zero_add, sub_zero] at hv
     exact omega.eq_zero_of_dysonSeriesLeft_reverse_apply_eq_self hX hH hHp hxp hx hnd hv
+
+/-- **Rotated nondegenerate orbits are nondegenerate.** Let `x` be a one-periodic orbit of a
+jointly `C²` Hamiltonian `H` of period one in time, whose suspended vector field is Lipschitz,
+with `x(0)` a nondegenerate fixed point of the time-one map. Then for every `a`, the point `x(a)`
+is a nondegenerate fixed point of the time-one map of the Hamiltonian `t ↦ H (t + a)`, for any
+Lipschitz witness of its suspension (for instance
+`lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right`): the rotated orbit
+`t ↦ x (t + a)` is nondegenerate. Along it the derivative of the time-one map is
+`Ψ(a) Ψ(1) Ψ(a)⁻¹`, for the propagator `Ψ` of the linearized equation along `x`. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right
+    (omega : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V} {K K' : ℝ≥0}
+    (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H)) {a : ℝ}
+    (hX' : LipschitzWith K' (omega.timeDependentHamiltonianSuspension fun t ↦ H (t + a)))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) (hxp : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t)
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
+    IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (omega.timeDependentHamiltonianFlow (fun t ↦ H (t + a)) hX' 0 1) (x a) := by
+  have hH' : ContDiff ℝ 2 (uncurry fun t ↦ H (t + a)) :=
+    hH.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
+  have hy (t : ℝ) : HasDerivAt (fun t ↦ x (t + a))
+      (omega.hamiltonianVectorField (H (t + a)) (x (t + a))) t := (hx (t + a)).comp_add_const t a
+  set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (omega.hamiltonianVectorField (H t)) (x t) with hS
+  have hSc : Continuous S := omega.continuous_fderiv_hamiltonianVectorField_comp hH
+    (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
+  have hper : Periodic S 1 := fun t ↦ by simp only [hS, hHp t, hxp t]
+  have hd := omega.differentiable_timeDependentHamiltonianFlow hX' hH' 0 1 (x a)
+  -- Along the rotated orbit the derivative of the time-one map is `Ψ(a) Ψ(1) Ψ(a)⁻¹`.
+  have hfd := omega.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hX' hH' hy 0 1
+  simp only [zero_add, sub_zero] at hfd
+  have hΨ : dysonSeriesLeft (fun r ↦ S (r + a)) 1 =
+      dysonSeriesLeft S a * (dysonSeriesLeft S 1 * dysonSeries (-S) a) := by
+    simp_rw [add_comm _ a]
+    exact dysonSeriesLeft_comp_const_add_of_periodic hSc hper a
+  refine isNondegenerateFixedPt_iff.2 ⟨?_, hd.mdifferentiableAt, fun v hv ↦ ?_⟩
+  · -- The rotated orbit returns to `x(a)` at time one.
+    have h := omega.eq_timeDependentHamiltonianFlow _ hX' hy 0 1
+    simp only [zero_add] at h
+    rw [IsFixedPt, ← h, add_comm, hxp a]
+  · rw [hd.hasFDerivAt.hasMFDerivAt.mfderiv, hfd] at hv
+    -- Read in `V`, the vector `v` is fixed by `Ψ(a) Ψ(1) Ψ(a)⁻¹`.
+    suffices h : ∀ w : V,
+        (dysonSeriesLeft S a * (dysonSeriesLeft S 1 * dysonSeries (-S) a)) w = w → w = 0 from
+      h v (hΨ ▸ hv)
+    intro w hw
+    -- So `Ψ(1)` fixes `Ψ(a)⁻¹ w`, which vanishes since `x` is nondegenerate.
+    have hw' : dysonSeriesLeft S 1 (dysonSeries (-S) a w) = dysonSeries (-S) a w := by
+      have h := congrArg (dysonSeries (-S) a : V →L[ℝ] V) hw
+      rwa [← mul_apply_eq_comp, ← mul_assoc, dysonSeries_neg_mul_dysonSeriesLeft hSc, one_mul,
+        mul_apply_eq_comp] at h
+    have h0 := omega.eq_zero_of_dysonSeriesLeft_apply_eq_self hX hH hx hnd hw'
+    rw [← one_apply_eq_self (F := V →L[ℝ] V) w, ← dysonSeriesLeft_mul_dysonSeries_neg hSc a,
+      mul_apply_eq_comp, h0, map_zero]
 
 end Nondegenerate
 

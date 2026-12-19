@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Geometry.Symplectic.ConleyZehnder.Homotopy
 import TauCeti.LinearAlgebra.Eigenspace.Comp
 
@@ -22,24 +21,21 @@ exchanged end Hamiltonian is `H_∞(t + 1/2)`. This file shows that the nondegen
 Conley–Zehnder index of the orbit, which decide whether it generates the Floer complex and in which
 degree, do not see the rotation.
 
-* **The suspension.** If the suspended vector field of `H` is `K`-Lipschitz, so is that of `H_a`
-  (`TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right`): it is
-  the suspended field of `H` read after a translation of the time.
-* **Nondegeneracy.** If `x(0)` is a nondegenerate fixed point of the time-one map of `H`, then
-  `x(a)` is a nondegenerate fixed point of the time-one map of `H_a`
-  (`TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right`).
-  The two time-one maps differ, but their derivatives along the orbit are conjugate: the return
-  map of the linearized equation along `x_a` is `Ψ(a) Ψ(1) Ψ(a)⁻¹`, for the propagator `Ψ` of the
-  linearized equation along `x`, by periodicity.
-* **The Conley–Zehnder index.** `CZ(H_a, x_a) = CZ(H, x)`
-  (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_add_right`), whether or not `x` is
-  nondegenerate. The propagators `Ψ_{s a}` of the rotations by `s a`, `0 ≤ s ≤ 1`, form a square
-  of linear symplectic maps from the identity, so the index of `Ψ_a` is that of `Ψ` plus the index
-  of the path `s ↦ Ψ_{s a}(1)` of their return maps
-  (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_add_of_forall_eq_one`). These return maps are the
-  conjugates `Ψ(s a) Ψ(1) Ψ(s a)⁻¹` of `Ψ(1)`, so the eigenvalue `1` keeps its multiplicity along
-  that path (`Module.End.finrank_eigenspace_comp_comm`), and its index vanishes
-  (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq`).
+The nondegeneracy, and the Lipschitz suspension of `H_a` it is stated with, are in
+`TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent`
+(`TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right` and
+`TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right`): the
+return map of the linearized equation along `x_a` is `Ψ(a) Ψ(1) Ψ(a)⁻¹`, for the propagator `Ψ`
+of the linearized equation along `x` (`TauCeti.dysonSeriesLeft_comp_const_add_of_periodic`).
+This file proves the Conley–Zehnder index identity `CZ(H_a, x_a) = CZ(H, x)`
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_add_right`), whether or not `x` is
+nondegenerate. The propagators `Ψ_{s a}` of the rotations by `s a`, `0 ≤ s ≤ 1`, form a square
+of linear symplectic maps from the identity, so the index of `Ψ_a` is that of `Ψ` plus the index
+of the path `s ↦ Ψ_{s a}(1)` of their return maps
+(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_add_of_forall_eq_one`). These return maps are the
+conjugates `Ψ(s a) Ψ(1) Ψ(s a)⁻¹` of `Ψ(1)`, so the eigenvalue `1` keeps its multiplicity along
+that path (`Module.End.finrank_eigenspace_comp_comm`), and its index vanishes
+(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq`).
 
 On a manifold, the corresponding statements on one-periodic orbits and their nondegeneracy are in
 `TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit`, and the invariance of the capped action in
@@ -47,10 +43,6 @@ On a manifold, the corresponding statements on one-periodic orbits and their non
 
 ## Main results
 
-* `TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right`: the
-  rotated Hamiltonian has a Lipschitz suspension when `H` does.
-* `TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right`:
-  rotated nondegenerate orbits are nondegenerate.
 * `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_add_right`: the rotation identity
   `CZ(H_a, x_a) = CZ(H, x)`.
 
@@ -73,69 +65,6 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
-
-/-- **The rotated Hamiltonian has a Lipschitz suspension.** If the suspended vector field of a
-time-dependent Hamiltonian `H` is `K`-Lipschitz, so is that of the Hamiltonian `t ↦ H (t + a)`
-whose time origin is moved by `a`: it is the suspended field of `H` after the translation
-`(t, y) ↦ (t + a, y)`, an isometry. -/
-theorem lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right {K : ℝ≥0}
-    (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H)) (a : ℝ) :
-    LipschitzWith K (ω.timeDependentHamiltonianSuspension fun t ↦ H (t + a)) := by
-  refine LipschitzWith.of_dist_le_mul fun ⟨s, y⟩ ⟨t, z⟩ ↦ ?_
-  have h := hX.dist_le_mul (s + a, y) (t + a, z)
-  simp only [timeDependentHamiltonianSuspension_apply, Prod.dist_eq, dist_add_right] at h ⊢
-  exact h
-
-/-- **Rotated nondegenerate orbits are nondegenerate.** Let `x` be a one-periodic orbit of a
-jointly `C²` Hamiltonian `H` of period one in time, whose suspended vector field is Lipschitz,
-with `x(0)` a nondegenerate fixed point of the time-one map. Then for every `a`, the point `x(a)`
-is a nondegenerate fixed point of the time-one map of the Hamiltonian `t ↦ H (t + a)`, for any
-Lipschitz witness of its suspension (for instance
-`TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_comp_add_right`): the
-rotated orbit `t ↦ x (t + a)` is nondegenerate. -/
-theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right {K K' : ℝ≥0}
-    (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H)) {a : ℝ}
-    (hX' : LipschitzWith K' (ω.timeDependentHamiltonianSuspension fun t ↦ H (t + a)))
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) (hxp : Periodic x 1)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
-    IsNondegenerateFixedPt 𝓘(ℝ, V)
-      (ω.timeDependentHamiltonianFlow (fun t ↦ H (t + a)) hX' 0 1) (x a) := by
-  have hH' : ContDiff ℝ 2 (uncurry fun t ↦ H (t + a)) :=
-    hH.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
-  have hy (t : ℝ) : HasDerivAt (fun t ↦ x (t + a))
-      (ω.hamiltonianVectorField (H (t + a)) (x (t + a))) t := (hx (t + a)).comp_add_const t a
-  set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) with hS
-  have hSc : Continuous S := ω.continuous_fderiv_hamiltonianVectorField_comp hH
-    (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
-  have hper : Periodic S 1 := fun t ↦ by simp only [hS, hHp t, hxp t]
-  have hd := ω.differentiable_timeDependentHamiltonianFlow hX' hH' 0 1 (x a)
-  -- Along the rotated orbit the derivative of the time-one map is `Ψ(a) Ψ(1) Ψ(a)⁻¹`.
-  have hfd := ω.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hX' hH' hy 0 1
-  simp only [zero_add, sub_zero] at hfd
-  have hΨ : dysonSeriesLeft (fun r ↦ S (r + a)) 1 =
-      dysonSeriesLeft S a * (dysonSeriesLeft S 1 * dysonSeries (-S) a) := by
-    simp_rw [add_comm _ a]
-    rw [dysonSeriesLeft_comp_const_add hSc, dysonSeriesLeft_add_of_periodic hSc hper, mul_assoc]
-  refine isNondegenerateFixedPt_iff.2 ⟨?_, hd.mdifferentiableAt, fun v hv ↦ ?_⟩
-  · -- The rotated orbit returns to `x(a)` at time one.
-    have h := ω.eq_timeDependentHamiltonianFlow _ hX' hy 0 1
-    simp only [zero_add] at h
-    rw [IsFixedPt, ← h, add_comm, hxp a]
-  · rw [hd.hasFDerivAt.hasMFDerivAt.mfderiv, hfd] at hv
-    -- Read in `V`, the vector `v` is fixed by `Ψ(a) Ψ(1) Ψ(a)⁻¹`.
-    suffices h : ∀ w : V,
-        (dysonSeriesLeft S a * (dysonSeriesLeft S 1 * dysonSeries (-S) a)) w = w → w = 0 from
-      h v (hΨ ▸ hv)
-    intro w hw
-    -- So `Ψ(1)` fixes `Ψ(a)⁻¹ w`, which vanishes since `x` is nondegenerate.
-    have hw' : dysonSeriesLeft S 1 (dysonSeries (-S) a w) = dysonSeries (-S) a w := by
-      have h := congrArg (dysonSeries (-S) a : V →L[ℝ] V) hw
-      rwa [← mul_apply_eq_comp, ← mul_assoc, dysonSeries_neg_mul_dysonSeriesLeft hSc, one_mul,
-        mul_apply_eq_comp] at h
-    have h0 := ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hX hH hx hnd hw'
-    rw [← one_apply_eq_self (F := V →L[ℝ] V) w, ← dysonSeriesLeft_mul_dysonSeries_neg hSc a,
-      mul_apply_eq_comp, h0, map_zero]
 
 /-- **The rotation identity for Hamiltonian orbits.** Let `H` be a jointly `C²` Hamiltonian of
 period one in time on a finite-dimensional symplectic vector space and `x` a continuous path of
@@ -182,8 +111,7 @@ theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
         (Module.End.eigenspace ((dysonSeriesLeft S 1 : V →L[ℝ] V) : V →ₗ[ℝ] V) 1))
       fun s ↦ ?_
     have hs : β s = dysonSeriesLeft S (s * a) * (dysonSeriesLeft S 1 * dysonSeries (-S) (s * a)) :=
-      (dysonSeriesLeft_comp_const_add hSc _ 1).trans
-        (by rw [dysonSeriesLeft_add_of_periodic hSc hper, mul_assoc])
+      dysonSeriesLeft_comp_const_add_of_periodic hSc hper _
     rw [hs, ContinuousLinearMap.toLinearMap_mul, Module.End.mul_eq_comp,
       ← Module.End.finrank_eigenspace_comp_comm _ _ isUnit_one, ← Module.End.mul_eq_comp,
       ← ContinuousLinearMap.toLinearMap_mul, mul_assoc, dysonSeries_neg_mul_dysonSeriesLeft hSc,
