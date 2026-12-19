@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.PowerSeries.Order
@@ -33,6 +34,11 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 `q ≠ 1`, write `q = 1 + X ^ n W` with `n ≥ 1` and `W(0) ≠ 0`; the coefficient of `X ^ n` is
 `ω ^ n W(0)` on the left and `N W(0)` on the right.
 
+A series `f` satisfies the eigen-equation `f(c X) = c f(X)` exactly when `c ^ n = c` for each index
+`n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. Over a normed field
+with `c ≠ 0` and `‖c‖ ≠ 1` only the index `n = 1` remains, so `f` is a multiple of `X`. Only
+natural exponents are covered, not fractional exponents.
+
 ## Main results
 
 * `PowerSeries.rescale_C`: rescaling the variable fixes constant power series.
@@ -53,6 +59,12 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 * `PowerSeries.eq_one_of_rescale_eq_pow`: over a commutative semiring in which nonzero elements
   cancel, a series `q` with `q(0) = 1` and `q(ω X) = q(X) ^ N` is `1` when `ω ^ n ≠ N` for every
   `n ≠ 0`.
+* `PowerSeries.rescale_eq_smul_iff`: over a commutative semiring in which nonzero elements
+  cancel, `f(c X) = c • f(X)` if and only if `c ^ n = c` whenever `coeff n f ≠ 0`.
+* `pow_eq_self_iff_of_norm_ne_one`: in a normed field, `c ^ n = c` if and only if `n = 1`, when
+  `c ≠ 0` and `‖c‖ ≠ 1`.
+* `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X`: in a normed field, with `c ≠ 0` and `‖c‖ ≠ 1`,
+  `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`.
 
 ## Provenance
 
@@ -73,6 +85,14 @@ maximal power of `X` dividing `q - 1`, and it expands `q ^ N` by `geom_sum_mul_a
 -/
 
 public section
+
+/-- In a normed field, a nonzero element `c` with `‖c‖ ≠ 1` satisfies `c ^ n = c` if and only if
+`n = 1`. -/
+theorem pow_eq_self_iff_of_norm_ne_one {K : Type*} [NormedField K] {c : K} (h0 : c ≠ 0)
+    (h1 : ‖c‖ ≠ 1) {n : ℕ} : c ^ n = c ↔ n = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, pow_one]⟩
+  have h' : ‖c‖ ^ n = ‖c‖ ^ 1 := by rw [pow_one, ← norm_pow, h]
+  exact (pow_right_inj₀ (norm_pos_iff.2 h0) h1).1 h'
 
 namespace PowerSeries
 
@@ -210,5 +230,40 @@ theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R
   rw [coeff_rescale, hqf, hfW] at h_coeff
   simp [coeff_X_pow_mul', coeff_one, hn, mul_left_comm] at h_coeff
   exact hω n hn (h_coeff.resolve_right hW)
+
+/-- Over a commutative semiring in which nonzero elements cancel, rescaling the variable of `f`
+by `c` equals multiplying `f` by `c` if and only if `c ^ n = c` for each index `n` at which the
+coefficient of `f` is nonzero. Only natural exponents occur. -/
+theorem rescale_eq_smul_iff {R : Type*} [CommSemiring R] [IsCancelMulZero R] (f : R⟦X⟧) (c : R) :
+    rescale c f = c • f ↔ ∀ n, coeff n f ≠ 0 → c ^ n = c := by
+  rw [PowerSeries.ext_iff]
+  refine forall_congr' fun n ↦ ?_
+  simp only [coeff_rescale, coeff_smul, smul_eq_mul]
+  refine ⟨fun h hn ↦ mul_right_cancel₀ hn h, fun h ↦ ?_⟩
+  by_cases hn : coeff n f = 0
+  · simp [hn]
+  · rw [h hn]
+
+/-- Over a normed field, for `c ≠ 0` with `‖c‖ ≠ 1`, rescaling the variable of `f` by `c` equals
+multiplying `f` by `c` if and only if `f` is a multiple `a X` of `X`, namely with `a` the
+coefficient of `X`. Only natural exponents occur. -/
+theorem rescale_eq_smul_iff_eq_C_mul_X {K : Type*} [NormedField K] (f : K⟦X⟧) {c : K}
+    (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) : rescale c f = c • f ↔ f = C (coeff 1 f) * X := by
+  rw [rescale_eq_smul_iff]
+  constructor
+  · intro h
+    ext n
+    rw [coeff_C_mul, coeff_X]
+    by_cases hn : n = 1
+    · simp [hn]
+    · have hf : coeff n f = 0 := by
+        by_contra hne
+        exact hn ((pow_eq_self_iff_of_norm_ne_one h0 h1).1 (h n hne))
+      simp [hn, hf]
+  · intro h n hn
+    rw [h, coeff_C_mul, coeff_X] at hn
+    refine (pow_eq_self_iff_of_norm_ne_one h0 h1).2 ?_
+    by_contra hn1
+    exact hn (by simp [hn1])
 
 end PowerSeries
