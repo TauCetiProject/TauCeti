@@ -96,11 +96,12 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 
 ## Implementation notes
 
-For a nonempty event with nonempty complement, its Boltzmann probability is the sigmoid of
-its log-odds. Log-sum-exp stability and the modulus of continuity `tanh (|x - y| / 4)` of the
-sigmoid (`Real.abs_sigmoid_sub_sigmoid_le_tanh`) therefore control changes of these
-probabilities; the linear bound follows from `tanh t ≤ t`. The empty and full events are
-handled directly.
+The Boltzmann probability of an event is the proportion of its weight in the total weight of
+the event and its complement, and changing the log weights by amounts in `[l, u]` changes both
+weights by factors in `[exp l, exp u]`. The bound
+`TauCeti.abs_div_add_sub_div_add_le_tanh` on such proportions, which rests on the modulus of
+continuity `tanh (|x - y| / 4)` of the sigmoid (`Real.abs_sigmoid_sub_sigmoid_le_tanh`), therefore
+controls changes of these probabilities; the linear bound follows from `tanh t ≤ t`.
 
 ## References
 
@@ -129,34 +130,17 @@ theorem abs_sum_exp_div_sub_sum_exp_div_le_tanh {ι : Type*} [Fintype ι] [Nonem
     |(∑ s ∈ A, Real.exp (f s)) / ∑ s, Real.exp (f s) -
         (∑ s ∈ A, Real.exp (g s)) / ∑ s, Real.exp (g s)| ≤ Real.tanh ((u - l) / 4) := by
   classical
-  have hlu : l ≤ u := (h (Classical.arbitrary ι)).1.trans (h (Classical.arbitrary ι)).2
-  have h₀ : 0 ≤ Real.tanh ((u - l) / 4) := Real.tanh_nonneg_iff.2 (by linarith)
-  rcases A.eq_empty_or_nonempty with rfl | hA
-  · simpa using h₀
-  rcases Aᶜ.eq_empty_or_nonempty with hAc | hAc
-  · rw [(Finset.compl_eq_empty_iff A).1 hAc,
-      div_self (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne',
-      div_self (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne']
-    simpa using h₀
-  -- The Boltzmann probability of `A` is the sigmoid of the log-odds of `A`.
-  have hσ (F : ι → ℝ) : (∑ s ∈ A, Real.exp (F s)) / ∑ s, Real.exp (F s) =
-      Real.sigmoid (Real.log (∑ s ∈ A, Real.exp (F s)) - Real.log (∑ s ∈ Aᶜ, Real.exp (F s))) := by
-    have hX := Finset.sum_pos (fun s _ ↦ Real.exp_pos (F s)) hA
-    have hY := Finset.sum_pos (fun s _ ↦ Real.exp_pos (F s)) hAc
-    rw [← Real.log_div hX.ne' hY.ne', Real.sigmoid_log (div_pos hX hY),
-      ← Finset.sum_add_sum_compl A]
-    field_simp
-    ring
-  rw [hσ f, hσ g]
-  refine (Real.abs_sigmoid_sub_sigmoid_le_tanh _ _).trans (Real.tanh_strictMono.monotone ?_)
-  have h₁ := A.log_sum_exp_sub_log_sum_exp_mem_Icc hA (fun s _ ↦ h s)
-  have h₂ := Aᶜ.log_sum_exp_sub_log_sum_exp_mem_Icc hAc (fun s _ ↦ h s)
-  have hdiff : |(Real.log (∑ s ∈ A, Real.exp (f s)) - Real.log (∑ s ∈ A, Real.exp (g s))) -
-      (Real.log (∑ s ∈ Aᶜ, Real.exp (f s)) - Real.log (∑ s ∈ Aᶜ, Real.exp (g s)))| ≤ u - l := by
-    rw [abs_le]
-    constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
-  rw [sub_sub_sub_comm]
-  exact div_le_div_of_nonneg_right hdiff (by norm_num)
+  -- On every finite set the weights of `f` are between `exp l` and `exp u` times those of `g`.
+  have hcmp (B : Finset ι) :
+      Real.exp l * ∑ s ∈ B, Real.exp (g s) ≤ ∑ s ∈ B, Real.exp (f s) ∧
+        ∑ s ∈ B, Real.exp (f s) ≤ Real.exp u * ∑ s ∈ B, Real.exp (g s) := by
+    simp only [Finset.mul_sum, ← Real.exp_add]
+    exact ⟨Finset.sum_le_sum fun s _ ↦ Real.exp_le_exp.2 (by linarith [h s]),
+      Finset.sum_le_sum fun s _ ↦ Real.exp_le_exp.2 (by linarith [h s])⟩
+  rw [← Finset.sum_add_sum_compl A, ← Finset.sum_add_sum_compl A (fun s ↦ Real.exp (g s))]
+  refine abs_div_add_sub_div_add_le_tanh ?_ (hcmp A) (hcmp Aᶜ)
+  rw [Finset.sum_add_sum_compl]
+  exact Finset.sum_pos (fun s _ ↦ Real.exp_pos _) Finset.univ_nonempty
 
 /-- **Boltzmann probabilities under a change of energies.** If the changes `f s - g s` of
 log weights lie in `[l, u]`, the normalized exponential probabilities of every event differ

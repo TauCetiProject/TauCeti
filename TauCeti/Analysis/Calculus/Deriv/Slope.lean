@@ -226,6 +226,20 @@ theorem HasDerivWithinAt.eventually_lt_of_neg {f : ℝ → ℝ} {a x : ℝ}
   rw [slope_def_field, div_lt_iff₀ (sub_pos.mpr hxt), zero_mul] at ht
   exact sub_neg.mp ht
 
+/-- A function bounded above by a differentiable comparison function to the right of `t`,
+with equality at `t`, eventually has forward slopes below any strict upper bound on the
+comparison function's right derivative. -/
+theorem HasDerivWithinAt.eventually_slope_lt_of_eventually_le {g W : ℝ → ℝ} {t d c : ℝ}
+    (hd : HasDerivWithinAt g d (Ioi t) t) (ht : W t = g t)
+    (hle : ∀ᶠ s in 𝓝[>] t, W s ≤ g s) (hc : d < c) :
+    ∀ᶠ s in 𝓝[>] t, slope W t s < c := by
+  filter_upwards [hd.limsup_slope_le' (lt_irrefl t) hc, hle, self_mem_nhdsWithin]
+    with s hs hws hts
+  simp only [slope_def_field] at hs ⊢
+  rw [ht]
+  exact (div_le_div_of_nonneg_right (sub_le_sub_right hws _)
+    (sub_nonneg.mpr hts.le)).trans_lt hs
+
 /-- **Mean value estimate for slopes.** If `f` has derivative `f' s` within a convex set `D` at
 every `s ∈ D`, and `f' s` is within `C` of `v` on `D`, then every slope of `f` between two distinct
 points of `D` is within `C` of `v`. -/

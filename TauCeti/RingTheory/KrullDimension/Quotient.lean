@@ -57,7 +57,9 @@ it lies in the interval `[q, p]` of `Spec R`, whose dimension is `ht (p ⧸ q)`;
 
 The spectrum of a ring is pure-dimensional of dimension `d` exactly when every quotient by a
 minimal prime has Krull dimension `d`: the irreducible components are the closed subsets `V(P)`
-for minimal primes `P`. This gives a componentwise criterion using only quotient dimensions.
+for minimal primes `P`. This gives a componentwise criterion using only quotient dimensions. For
+an irreducible spectrum, for instance that of a domain, the criterion says that the ring has
+Krull dimension `d`.
 
 In a noetherian ring `R`, a point `p` of `Spec R` has an open neighbourhood avoiding the finitely
 many irreducible components `V(q)` not through `p`. That neighbourhood is covered by the closed
@@ -76,6 +78,8 @@ many.
   dimension at most that of any subset of `Spec R` containing `V(I) ∩ D(g)`.
 * `TauCeti.isPureDimensional_primeSpectrum_iff`: the spectrum is pure-dimensional exactly when
   every minimal-prime quotient has the prescribed dimension.
+* `TauCeti.isPureDimensional_primeSpectrum_iff_ringKrullDim_eq`: an irreducible spectrum is pure
+  of dimension `d` exactly when the ring has Krull dimension `d`.
 * `TauCeti.ringKrullDim_quotient_nilradical`: reduction preserves Krull dimension.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
@@ -160,6 +164,13 @@ theorem isPureDimensional_primeSpectrum_iff {d : ℕ} :
     IsPureDimensional d (PrimeSpectrum R) ↔ ∀ P ∈ minimalPrimes R, ringKrullDim (R ⧸ P) = d := by
   simp_rw [isPureDimensional_iff, ← PrimeSpectrum.zeroLocus_minimalPrimes, Set.forall_mem_image,
     Function.comp_apply, Ideal.topologicalKrullDim_zeroLocus]
+
+/-- The spectrum of a domain, and more generally an irreducible spectrum, is pure of dimension `d`
+exactly when the ring has Krull dimension `d`. -/
+theorem isPureDimensional_primeSpectrum_iff_ringKrullDim_eq [IrreducibleSpace (PrimeSpectrum R)]
+    {d : ℕ} : IsPureDimensional d (PrimeSpectrum R) ↔ ringKrullDim R = d := by
+  rw [isPureDimensional_iff_topologicalKrullDim_eq,
+    PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
 
 variable (R)
 
