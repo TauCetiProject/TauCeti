@@ -12,10 +12,9 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Distance comparison from a local differential bound
 
-An almost minimizing curve stays in a controlled ball when the distance from the
-center to its start, plus the distance to its endpoint, is less than the ball radius.
-A differential bound on that ball then controls the distance between the images
-of the endpoints.
+The source-ball comparison is provided by
+`TauCeti.Manifold.riemannianEDist_le_mul_of_norm_mfderiv_le_on_ball` in the general distance
+module.
 
 When the differential bound holds on the preimage of a target ball, a first-exit argument
 gives the distance comparison if the distance from the target center to the starting image
@@ -42,44 +41,6 @@ variable {E F H K M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace K N]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-
-/-- A curve beginning at `x` stays in the ball about `p` when the sum of its length and
-the distance from `p` to `x` is smaller than the radius. -/
-theorem riemannianEDist_lt_of_add_pathELength_lt {γ : ℝ → M} {p x : M} {r : ℝ≥0∞}
-    (hγ : CMDiff[Icc 0 1] 1 γ) (hγ0 : γ 0 = x)
-    (hlen : riemannianEDist I p x + pathELength I γ 0 1 < r)
-    {t : ℝ} (ht : t ∈ Icc 0 1) : riemannianEDist I p (γ t) < r := by
-  have hpref := riemannianEDist_le_pathELength
-    (hγ.mono (Icc_subset_Icc le_rfl ht.2)) hγ0 rfl ht.1
-  exact setOfPred_riemannianEDist_le_subset_setOfPred_riemannianEDist_lt hlen
-    (hpref.trans (pathELength_mono le_rfl ht.2))
-
-/-- A differential bound on an intrinsic ball controls distance between two points if the
-ball has room for an almost minimizing path between them. -/
-theorem riemannianEDist_le_mul_of_norm_mfderiv_le_on_ball {f : M → N}
-    (hf : ContMDiff I J 1 f) {C : ℝ≥0} {p x y : M} {r : ℝ≥0∞}
-    (hball : riemannianEDist I p x + riemannianEDist I x y < r)
-    (hbound : ∀ z : M, riemannianEDist I p z < r → ∀ v : TangentSpace I z,
-      ‖mfderiv I J f z v‖ ≤ C * ‖v‖) :
-    riemannianEDist J (f x) (f y) ≤ C * riemannianEDist I x y := by
-  let d := riemannianEDist I p x
-  have hd : d ≠ ⊤ := ((le_add_right le_rfl).trans_lt hball).ne_top
-  have hcancel : AddLECancellable d := WithTop.addLECancellable_of_ne_top hd
-  have hroom := hcancel.lt_tsub_of_add_lt_left hball
-  have hpath {γ : ℝ → M} (h0 : γ 0 = x) (h1 : γ 1 = y) (hγ : CMDiff[Icc 0 1] 1 γ)
-      (hlen : pathELength I γ 0 1 < r - d) :
-      riemannianEDist J (f x) (f y) ≤ C * pathELength I γ 0 1 := by
-    have hinside (t : ℝ) (ht : t ∈ Icc 0 1) : riemannianEDist I p (γ t) < r :=
-      riemannianEDist_lt_of_add_pathELength_lt hγ h0
-        (hcancel.lt_tsub_iff_left.mp hlen) ht
-    have himage := riemannianEDist_le_pathELength (hf.comp_contMDiffOn hγ)
-      (congrArg f h0) (congrArg f h1) zero_le_one
-    have hline := pathELength_comp_le_mul_of_norm_mfderiv_le
-      ((hγ.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self)
-      (fun t _ ↦ (hf (γ t)).mdifferentiableAt one_ne_zero)
-      (fun t ht ↦ hbound (γ t) (hinside t (Ioo_subset_Icc_self ht)) _)
-    exact himage.trans hline
-  exact le_mul_riemannianEDist_of_forall_short_paths hroom fun _ ↦ hpath
 
 section TargetBall
 
