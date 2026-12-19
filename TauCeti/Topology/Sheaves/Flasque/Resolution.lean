@@ -82,7 +82,7 @@ theorem quasiIso_map_Γ_of_isFlasque (I : InjectiveResolution F) (φ : K ⟶ I.c
     QuasiIso (((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).map
       φ) :=
   InjectiveResolution.quasiIso_map_of_comp_eq (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
-    (isFlasque X _) (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
+    (isFlasque X _) isFlasque_of_injective
     isFlasque_X₃_of_shortExact shortExact_map_Γ_of_isFlasque ι
     (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
 
@@ -95,7 +95,7 @@ noncomputable def rightDerivedΓObjIsoOfIsFlasque (n : ℕ) :
       (HomologicalComplex.homologyFunctor _ _ n).obj
         (((Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _).obj K) :=
   Functor.rightDerivedObjIsoOfResolution (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
-    (isFlasque X _) (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
+    (isFlasque X _) isFlasque_of_injective
     isFlasque_X₃_of_shortExact shortExact_map_Γ_of_isFlasque ι
     (fun n ↦ isFlasque_iff.mpr (hK n)) n
 
@@ -139,7 +139,7 @@ noncomputable def rightDerivedΓIsoOfIsFlasque
       K ⋙ (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).mapHomologicalComplex _ ⋙
         HomologicalComplex.homologyFunctor _ _ n :=
   Functor.rightDerivedIsoOfResolution (Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
-    (isFlasque X _) (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _))
+    (isFlasque X _) isFlasque_of_injective
     isFlasque_X₃_of_shortExact shortExact_map_Γ_of_isFlasque K ι
     (fun F n ↦ isFlasque_iff.mpr (hK F n)) n
 
@@ -170,7 +170,7 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque
       L) :=
   Functor.isIso_rightDerivedFunctorPlusUnit_app _ (isFlasque X _) isFlasque_X₃_of_shortExact
     shortExact_map_Γ_of_isFlasque
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) L
+    isFlasque_of_injective L
     (fun n ↦ isFlasque_iff.mpr (hL n))
 
 end CategoryTheory.Sheaf

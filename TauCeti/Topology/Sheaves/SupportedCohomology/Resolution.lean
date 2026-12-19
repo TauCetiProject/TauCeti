@@ -105,7 +105,7 @@ theorem quasiIso_map_supportedSubmoduleFunctor_of_isFlasque
     (I : InjectiveResolution F) (φ : K ⟶ I.cocomplex) (hφ : ι ≫ φ = I.ι) :
     QuasiIso (((supportedSubmoduleFunctor S).mapHomologicalComplex _).map φ) :=
   InjectiveResolution.quasiIso_map_of_comp_eq _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) isFlasque_X₃_of_shortExact
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
     (supported_exact_on_flasque S) ι (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
 
 /-- A flasque resolution computes the sheaf-valued right derived supported sections. -/
@@ -114,7 +114,7 @@ noncomputable def rightDerivedSupportedSubmoduleObjIsoOfIsFlasque (n : ℕ) :
       (HomologicalComplex.homologyFunctor _ _ n).obj
         (((supportedSubmoduleFunctor S).mapHomologicalComplex _).obj K) :=
   Functor.rightDerivedObjIsoOfResolution _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) isFlasque_X₃_of_shortExact
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
     (supported_exact_on_flasque S) ι (fun n ↦ isFlasque_iff.mpr (hK n)) n
 
 /-- Characterization of the flasque supported-section comparison through any
@@ -136,7 +136,7 @@ theorem quasiIso_map_supportedSubmoduleSectionsFunctor_of_isFlasque (W : Opens X
     (I : InjectiveResolution F) (φ : K ⟶ I.cocomplex) (hφ : ι ≫ φ = I.ι) :
     QuasiIso (((supportedSubmoduleSectionsFunctor S W).mapHomologicalComplex _).map φ) :=
   InjectiveResolution.quasiIso_map_of_comp_eq _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) isFlasque_X₃_of_shortExact
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
     (shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque S W) ι
     (fun n ↦ isFlasque_iff.mpr (hK n)) I φ hφ
 
@@ -148,7 +148,7 @@ noncomputable def rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque
       (HomologicalComplex.homologyFunctor _ _ n).obj
         (((supportedSubmoduleSectionsFunctor S W).mapHomologicalComplex _).obj K) :=
   Functor.rightDerivedObjIsoOfResolution _ (isFlasque X _)
-    (fun _ _ ↦ isFlasque_iff.mpr (isFlasque_of_injective_moduleCat _)) isFlasque_X₃_of_shortExact
+    isFlasque_of_injective isFlasque_X₃_of_shortExact
     (shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque S W) ι
     (fun n ↦ isFlasque_iff.mpr (hK n)) n
 

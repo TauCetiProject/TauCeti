@@ -48,6 +48,8 @@ and in higher degrees because `Extⁿ⁺¹(R_U, F)` and `Extⁿ⁺²(R_V, F)` va
   `CategoryTheory.ShortComplex.ShortExact.isFlasque_X₃_of_isFlasque`: in a short exact sequence
   `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of `R`-modules with `F₁` flasque, sections of `F₃` lift to
   `F₂`, and `F₃` is flasque when `F₂` is;
+* `CategoryTheory.Sheaf.isFlasque_of_injective`: injective sheaves belong to the class
+  `CategoryTheory.Sheaf.isFlasque` used by adapted resolutions;
 * `CategoryTheory.Sheaf.isFlasque_X₃_of_shortExact`: the same closure under cokernels, stated for
   the class `CategoryTheory.Sheaf.isFlasque` of flasque sheaves, as adapted resolutions use it;
 * `CategoryTheory.ShortComplex.ShortExact.map_Γ_of_isFlasque`: global sections `Γ` keep such a
@@ -188,6 +190,13 @@ instance isFlasque_of_injective_moduleCat
         ((freeModuleYonedaSheafFunctor _ R).map i.unop))
     rw [Injective.comp_factorThru, LinearEquiv.apply_symm_apply] at h
     exact h.symm
+
+/-- Injective sheaves of `R`-modules belong to the class `isFlasque X (ModuleCat R)`.
+This is `isFlasque_of_injective_moduleCat` in the form used by adapted resolutions. -/
+theorem isFlasque_of_injective
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) (_ : Injective F) :
+    isFlasque X _ F :=
+  isFlasque_iff.mpr (isFlasque_of_injective_moduleCat F)
 
 /-- The class `isFlasque X (ModuleCat R)` of flasque sheaves of `R`-modules is closed under
 cokernels of monomorphisms: in a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` with `F₁` and `F₂`

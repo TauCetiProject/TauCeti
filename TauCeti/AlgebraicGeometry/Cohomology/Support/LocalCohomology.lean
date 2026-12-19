@@ -233,11 +233,6 @@ lemma coe_torsionFunctorIsoSupportedSections_hom_app_apply (hI : I.FG)
 (`Functor.rightDerivedObjIsoOfResolution`), and sending injective modules into it under `M ↦ M~`
 for Noetherian `A`. -/
 
-/-- Injective sheaves of `A`-modules on `Spec A` are flasque. -/
-private lemma isFlasque_of_injective (F : TopCat.Sheaf (ModuleCat.{u} A) (Spec A))
-    (_ : Injective F) : Sheaf.isFlasque _ _ F :=
-  Sheaf.isFlasque_iff.mpr (Sheaf.isFlasque_of_injective_moduleCat _)
-
 variable [IsNoetherianRing A]
 
 /-- For Noetherian `A`, `M ↦ M~` sends injective modules to flasque sheaves. -/
@@ -257,7 +252,8 @@ def rightDerivedTorsionFunctorIsoSupportedSections
     (localCohomology.torsionFunctor I).rightDerived q ≅
       tildeSheafFunctor A ⋙ (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤).rightDerived q :=
   Functor.rightDerivedPrecompIsoOfAdapted (tildeSheafFunctor A)
-      (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤) (Sheaf.isFlasque _ _) isFlasque_of_injective
+      (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤) (Sheaf.isFlasque _ _)
+      Sheaf.isFlasque_of_injective
       Sheaf.isFlasque_X₃_of_shortExact
       (Sheaf.shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque Z ⊤)
       isFlasque_tildeSheafFunctor_obj (localCohomology.torsionFunctor I)
@@ -290,9 +286,9 @@ lemma rightDerivedTorsionFunctorIsoSupportedSections_hom_app_comp
   open CategoryTheory.Sheaf in
   rw [rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque_eq_rightDerivedObjIsoOfResolution
     Z ((tildeSheafFunctor A).mapResolutionι J) (fun n ↦ Sheaf.isFlasque_iff.mp (hK n)) ⊤ q
-    isFlasque_of_injective Sheaf.isFlasque_X₃_of_shortExact
+    Sheaf.isFlasque_of_injective Sheaf.isFlasque_X₃_of_shortExact
     (Sheaf.shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque Z ⊤) hK]
-  exact Functor.rightDerivedPrecompIsoOfAdapted_hom_app_comp _ _ _ isFlasque_of_injective
+  exact Functor.rightDerivedPrecompIsoOfAdapted_hom_app_comp _ _ _ Sheaf.isFlasque_of_injective
     Sheaf.isFlasque_X₃_of_shortExact
     (Sheaf.shortExact_map_supportedSubmoduleSectionsFunctor_of_mem_isFlasque Z ⊤)
     isFlasque_tildeSheafFunctor_obj (localCohomology.torsionFunctor I)
