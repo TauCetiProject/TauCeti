@@ -37,6 +37,8 @@ scalar Fourier multiplier norm of `m` on Bochner `Lᵖ(V; ℂ)`
 (`TauCeti.fourierMultiplierLevelNorm_one_eq_fourierMultiplierNorm`). The proof passes through the
 comparison of `L²` multipliers with Bochner multiplier bounds on Hilbert-space fibres
 (`TauCeti.fourierMultiplierNorm_smul_id_eq_iSup`), applied to the fibre of `1 × 1` matrices.
+Consequently the scalar multiplier norm is at most the completely bounded norm
+(`TauCeti.fourierMultiplierNorm_le_fourierMultiplierCbNorm`).
 
 ## References
 
@@ -173,5 +175,15 @@ theorem fourierMultiplierLevelNorm_one_eq_fourierMultiplierNorm (hp : p ≠ ∞)
   -- topology and the Frobenius one, which `Matrix.frobeniusNormedAddCommGroup` keeps
   -- definitionally equal by construction.
   rfl
+
+/-- **The completely bounded norm bounds the scalar multiplier norm.** For `1 ≤ p < ∞` and a
+bounded symbol `m`, the multiplier norm of `m` on Bochner `Lᵖ(V; ℂ)` is at most
+`‖T_m‖_{cb,p}`. -/
+theorem fourierMultiplierNorm_le_fourierMultiplierCbNorm (hp : p ≠ ∞)
+    (m : Lp ℂ ∞ (volume : Measure V)) :
+    fourierMultiplierNorm p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) ≤
+      fourierMultiplierCbNorm p m :=
+  (fourierMultiplierLevelNorm_one_eq_fourierMultiplierNorm p hp m).symm.trans_le
+    (fourierMultiplierLevelNorm_le_fourierMultiplierCbNorm p 1 m)
 
 end TauCeti
