@@ -373,7 +373,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
   have hE (k : ℕ) : (E k).map σ.toAlgHom ≤ E k := (map_eq p Ω (n + k) σ).le
   have hδ (k : ℕ) : δ k = ((p : ℝ) ^ (n + 2))⁻¹ * ((p : ℝ)⁻¹) ^ k := by
     dsimp [δ]
-    rw [show n + k + 2 = n + 2 + k by omega, pow_add, mul_inv, inv_pow]
+    rw [Nat.add_right_comm n k 2, pow_add, mul_inv, inv_pow]
   have hsum : Summable δ := by
     refine ((summable_geometric_of_lt_one (inv_nonneg.mpr hp0.le)
       ((inv_lt_one₀ hp0).mpr hp)).mul_left (((p : ℝ) ^ (n + 2))⁻¹)).congr ?_
