@@ -495,7 +495,7 @@ noncomputable def torsionQuotientEquivOfIsTorsionFree (P N : Submodule R M) (hNP
   let f := (N.submoduleOf P).mapQ N P.subtype le_rfl
   have hf : Function.Injective f := (mapQ_injective_iff _ _ _ _).mpr le_rfl
   have hrange : LinearMap.range f = LinearMap.ker (factor hNP) := by
-    dsimp only [f, Submodule.submoduleOf]
+    dsimp only [f]
     rw [range_mapQ, range_subtype, ker_mapQ, comap_id]
   have htor : torsion R (M ⧸ N) ≤ LinearMap.range f := by
     rw [hrange]
