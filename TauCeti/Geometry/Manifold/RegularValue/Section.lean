@@ -38,7 +38,8 @@ fill out the tangent spaces of the levels sweeps out a neighbourhood from the se
 * `TauCeti.IsRegularPoint.exists_contMDiffOn_section`: a `C^n` map has a `C^n` local section
   through each of its regular points.
 * `TauCeti.exists_contMDiffOn_section_prod_mfderiv_eq_comp`: a family of `C^n` local sections of a
-  map into a vector space along a chart slice with prescribed differential.
+  map into a vector space along a chart slice, whose differential at `(f x, 0)` is a prescribed
+  `L` up to a linear isomorphism of `V × K`.
 * `TauCeti.isRegularPoint_of_contMDiffOn_section`: a `C^n` map admitting a `C^n` local section
   (`n ≠ 0`) is regular at points of the section.
 
