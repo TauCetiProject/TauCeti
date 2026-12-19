@@ -60,10 +60,11 @@ of the row-superstandard tableau of the diagram of `μ`, with the labels of the 
 with `Fin d`: the partition-indexed element `c_μ ∈ k[S_d]`.
 
 The elementary symmetrizers and their coefficient, translation, and relabeling identities are
-valid over any commutative ring. Their coefficients are integral sums of signs; nonvanishing of
-`c_t` needs only a nontrivial coefficient ring. The separate transport `youngSymmetrizerOver`
-retains the rational specialization as its source and also permits noncommutative target
-`ℚ`-algebras. The direct construction `youngSymmetrizer` needs no `ℚ`-algebra structure.
+valid over any commutative ring. Their coefficients are integral sums of signs, so mapping
+coefficients preserves `c_t` (`TauCeti.YoungTableau.mapRingHom_youngSymmetrizer`).
+Nonvanishing of `c_t` needs only a nontrivial coefficient ring. The separate transport
+`youngSymmetrizerOver` starts from the rational specialization and also permits noncommutative
+target `ℚ`-algebras. The direct construction `youngSymmetrizer` needs no `ℚ`-algebra structure.
 
 ## References
 
@@ -130,6 +131,16 @@ theorem columnAntisymmetrizer_def (t : YoungTableau μ) :
 theorem youngSymmetrizer_def (t : YoungTableau μ) :
     youngSymmetrizer (R := R) t = rowSymmetrizer (R := R) t * columnAntisymmetrizer (R := R) t :=
   (rfl)
+
+/-- Mapping the coefficients of a Young symmetrizer gives the Young symmetrizer of the same
+tableau over the target ring. -/
+@[simp]
+theorem mapRingHom_youngSymmetrizer {S : Type*} [CommRing S] (f : R →+* S)
+    (t : YoungTableau μ) :
+    MonoidAlgebra.mapRingHom _ f (youngSymmetrizer t) = youngSymmetrizer (R := S) t := by
+  simp only [youngSymmetrizer_def, rowSymmetrizer_def, columnAntisymmetrizer_def, map_mul,
+    map_sum, Int.cast_smul_eq_zsmul, map_zsmul, MonoidAlgebra.of_apply,
+    MonoidAlgebra.mapRingHom_single, map_one]
 
 /-- The row symmetrizer is the character sum of the trivial character over the row group. -/
 theorem rowSymmetrizer_eq_subgroupCharSum (t : YoungTableau μ) :
