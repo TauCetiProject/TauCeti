@@ -15,8 +15,10 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 # Cerf's normal form chart at a birth–death point
 
 Let `f t : E → ℝ` be a one-parameter family of functions on a finite-dimensional real normed
-space, and let `x` be a *birth–death point* of `f t`: a critical point whose Hessian has kernel
-`ℝ v`, with
+space, and let `x` be a birth–death point of `f t` (`TauCeti.IsBirthDeathPoint`) through which the
+family passes transversally (`TauCeti.IsTransverseBirthDeath`). For a family as smooth as the chart
+requires, this says, in the equivalent form the chart uses, that `x` is a critical point of `f t`
+whose Hessian has kernel `ℝ v`, with
 
 `D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v ≠ 0`.
 
@@ -181,7 +183,8 @@ variable [FiniteDimensional ℝ E]
 
 /-- **Cerf's normal form of a birth–death point.** Let `f t : E → ℝ` be a one-parameter family of
 functions on a finite-dimensional real normed space, jointly of class `C^{2k + 15}` near `(t, x)`,
-and let `x` be a birth–death point of `f t`: a critical point whose Hessian has kernel `ℝ v`, with
+and let `x` be a birth–death point of `f t` through which the family passes transversally, in the
+form: a critical point of `f t` whose Hessian has kernel `ℝ v`, with
 
 `D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v ≠ 0`.
 
