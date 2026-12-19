@@ -10,12 +10,17 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 
 /-!
-# Uniqueness of twisted Leibniz maps
+# Twisted Leibniz maps
 
 For two algebra maps φ and ψ, linear maps satisfying D(ab) = φ(a)D(b) + D(a)ψ(b)
 vanish on the unit and are determined by their values on any algebra-generating set.
-The coefficient ring may be a commutative semiring and the source and target may be semirings,
-provided addition in the target is left cancellative.
+For these vanishing and uniqueness results, the coefficient ring may be a commutative semiring
+and the source and target may be semirings, provided target addition is left cancellative.
+
+For a `Fin 2` matrix-valued algebra homomorphism, an off-diagonal entry satisfies the twisted
+Leibniz rule for the corresponding diagonal algebra maps, without a cancellation hypothesis.
+The triangular-derivation, Ore-extension, and free-generator modules use these matrix-entry
+lemmas.
 -/
 
 public section

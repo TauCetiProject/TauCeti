@@ -22,8 +22,8 @@ upper triangular matrices with diagonal entries `φ (x i), ψ (x i)` and upper
 right entry `b i`, then reads off that entry.
 
 The two algebra maps may be different and the target algebra may be noncommutative.
-The construction builds derivations and differentials from their values on free generators;
-degree and square-zero conditions are handled separately.
+This file gives existence and uniqueness of twisted Leibniz maps from their values on
+free generators. Degree and square-zero conditions are not addressed here.
 -/
 
 public section
