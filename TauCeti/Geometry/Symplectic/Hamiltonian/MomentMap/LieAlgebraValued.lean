@@ -33,8 +33,9 @@ momentum map (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), `μ_B` is therefo
 
 Such a form exists in two classical cases. On a compact Lie group an `Ad`-invariant inner product
 is obtained by averaging (`TauCeti.Lie.exists_bilinForm_isInvariantForm_adjointRepresentation`);
-this covers tori, on which the Killing form vanishes. On a semisimple Lie algebra the Killing form
-is nondegenerate and invariant under every automorphism. For the rotation group `SO(3)` acting on
+this covers tori, on which the Killing form vanishes. On a finite-dimensional semisimple Lie
+algebra over a field of characteristic zero the Killing form is nondegenerate (Cartan's criterion)
+and invariant under every automorphism. For the rotation group `SO(3)` acting on
 `T*ℝ³`, the dot product read through the hat map `u ↦ (v ↦ u ⨯₃ v)` is invariant, and `μ_B` is
 the angular momentum `q ⨯₃ p`
 (`TauCeti.CotangentBundle.lieAlgebraMomentMap_momentMap_specialOrthogonalGroup`).
