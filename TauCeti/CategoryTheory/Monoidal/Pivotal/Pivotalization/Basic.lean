@@ -41,7 +41,10 @@ isomorphism `e` of this kind. In characteristic other than two the pivotalizatio
 spherical fusion category ([EGNO], Corollary 7.21.10), and since its forgetful functor preserves
 squared norms, statements about the global dimension of pivotal fusion categories transfer through
 it to fusion categories with no pivotal structure. This file builds the pivotalization along an
-arbitrary monoidal `e`, and proves nothing specific to the Radford isomorphism.
+arbitrary monoidal `e`, and proves nothing specific to the Radford isomorphism. The linear and
+abelian structure of the pivotalization is in
+`TauCeti.CategoryTheory.Monoidal.Pivotal.Pivotalization.Abelian`, and its finite semisimplicity
+away from characteristic two in `TauCeti.CategoryTheory.Monoidal.Pivotal.Pivotalization.Semisimple`.
 
 ## Main declarations
 
