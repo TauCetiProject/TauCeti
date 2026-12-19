@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Carlson.Deriv
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Carlson.Legendre
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.AGM
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
 /-!
 # Carlson's symmetric integral at theta constants
@@ -91,29 +92,21 @@ theorem carlsonRF_jacobiThetaThree_pow_four_jacobiThetaFour_pow_four {t : ℝ} (
 
 /-- The principal Carlson formula for the modular lambda function on a preconnected
 part of the upper half-plane meeting a line `Re τ = 2n` and avoiding the cut `λ ∈ [1, ∞)`. -/
-theorem carlsonRF_modularLambda_of_isPreconnected {s : Set ℂ} (hs : IsPreconnected s)
+theorem carlsonRF_one_sub_modularLambda_of_isPreconnected {s : Set ℂ}
+    (hs : IsPreconnected s)
     (hu : ∀ τ ∈ s, 0 < τ.im) (hcut : ∀ τ ∈ s, 1 - ModularForm.modularLambda τ ∈ slitPlane)
     {t : ℝ} {n : ℤ} (ht : I * t + n * 2 ∈ s) {τ : ℂ} (hτ : τ ∈ s) :
     carlsonRF 0 (1 - ModularForm.modularLambda τ) 1 =
       π / 2 * jacobiThetaThree 0 τ ^ 2 := by
-  have hop : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
   have hf : AnalyticOnNhd ℂ (fun z ↦ carlsonRF 0 (1 - ModularForm.modularLambda z) 1) s := by
     intro z hz
-    have hl : AnalyticAt ℂ ModularForm.modularLambda z :=
-      DifferentiableOn.analyticAt (s := {w : ℂ | 0 < w.im})
-        (fun _ hw ↦ (ModularForm.differentiableAt_modularLambda hw).differentiableWithinAt)
-        (hop.mem_nhds (hu z hz))
     exact (analyticOnNhd_carlsonRF_middle (Or.inr rfl) one_mem_slitPlane _
       (hcut z hz)).comp (f := fun w ↦ 1 - ModularForm.modularLambda w)
-        (analyticAt_const.sub hl)
+        (analyticAt_const.sub (ModularForm.analyticAt_modularLambda (hu z hz)))
   have hg : AnalyticOnNhd ℂ (fun z ↦ π / 2 * jacobiThetaThree 0 z ^ 2) s := by
     simp_rw [jacobiThetaThree_zero]
     intro z hz
-    have hj : AnalyticAt ℂ jacobiTheta z :=
-      DifferentiableOn.analyticAt (s := {w : ℂ | 0 < w.im})
-        (fun _ hw ↦ (differentiableAt_jacobiTheta hw).differentiableWithinAt)
-        (hop.mem_nhds (hu z hz))
-    exact analyticAt_const.mul (hj.pow 2)
+    exact analyticAt_const.mul ((analyticAt_jacobiTheta (hu z hz)).pow 2)
   refine hf.eqOn_of_preconnected_of_frequently_eq hg hs ht ?_ hτ
   -- The translated imaginary axis supplies accumulation points even if the set is not open.
   have hlim : Tendsto (fun u : ℝ ↦ I * u + n * 2) (𝓝[≠] t) (𝓝[≠] (I * t + n * 2)) :=
@@ -123,10 +116,9 @@ theorem carlsonRF_modularLambda_of_isPreconnected {s : Set ℂ} (hs : IsPreconne
   apply hlim.frequently
   apply Eventually.frequently
   filter_upwards [nhdsWithin_le_nhds (lt_mem_nhds ht')] with u hu'
-  have hlambda : Function.Periodic ModularForm.modularLambda 2 := ModularForm.modularLambda_add_two
-  have hθ : Function.Periodic jacobiTheta 2 := fun z ↦ by rw [add_comm, jacobiTheta_two_add]
-  rw [hlambda.int_mul n, ModularForm.one_sub_modularLambda_eq_thetaComplModulus_sq
-    (by simpa using hu')]
-  simpa only [jacobiThetaThree_zero, hθ.int_mul n (I * u)] using carlsonRF_thetaComplModulus_sq hu'
+  rw [ModularForm.periodic_modularLambda.int_mul n,
+    ModularForm.one_sub_modularLambda_eq_thetaComplModulus_sq (by simpa using hu')]
+  simpa only [jacobiThetaThree_zero, periodic_jacobiTheta.int_mul n (I * u)] using
+    carlsonRF_thetaComplModulus_sq hu'
 
 end TauCeti
