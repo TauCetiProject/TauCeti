@@ -34,6 +34,7 @@ their real and imaginary parts. For a bounded plane set `Δ` and an a.e.-strongl
 The difference of the kernels at two poles also belongs to `L^q` for `1 < q < 2`
 (`TauCeti.memLp_sub_inv_sub_inv`). Each inverse-distance singularity is locally in `L^q`
 for `q < 2`, and inverse-square decay of the difference at infinity is in `L^q` for `1 < q`.
+The unit-separation pointwise bound is `TauCeti.norm_sub_inv_sub_inv_zero_one_le_of_two_le_norm`.
 For distinct poles, translation, rotation and dilation give the exact scaling law
 (`TauCeti.eLpNorm_sub_inv_sub_inv`).
 
@@ -293,17 +294,12 @@ private theorem measurable_sub_inv_sub_inv (z w : ℂ) :
     Measurable (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) := by
   fun_prop
 
-private theorem integrableOn_norm_sub_inv_sub_inv_one_rpow_compl {q : ℝ} (hq : 1 < q) :
-    IntegrableOn (fun x : ℂ ↦ ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ^ q) (closedBall 0 2)ᶜ := by
-  have hpow : IntegrableOn (fun x : ℂ ↦ ‖x‖ ^ (-2 * q)) (closedBall 0 2)ᶜ :=
-    (integrableOn_norm_rpow_compl_closedBall_iff (mu := volume) (by norm_num)).2
-      (by rw [Complex.finrank_real_complex]; push_cast; linarith)
-  refine (hpow.const_mul (2 ^ q)).mono
-    ((measurable_sub_inv_sub_inv 0 1).norm.pow_const q).aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem (μ := volume) measurableSet_closedBall.compl] with x hx
-  have hx₂ : 2 < ‖x‖ := lt_of_not_ge (mem_closedBall_zero_iff.not.1 hx)
-  have hx₀ : x ≠ 0 := norm_pos_iff.1 (by linarith)
-  have hxpos : 0 < ‖x‖ := norm_pos_iff.2 hx₀
+/-- At distance at least two from zero, the difference of the Cauchy kernels at `0` and `1`
+is bounded by twice the inverse square of that distance. -/
+theorem norm_sub_inv_sub_inv_zero_one_le_of_two_le_norm {x : ℂ} (hx₂ : 2 ≤ ‖x‖) :
+    ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ≤ 2 * (‖x‖ ^ (2 : ℕ))⁻¹ := by
+  have hxpos : 0 < ‖x‖ := by linarith
+  have hx₀ : x ≠ 0 := norm_pos_iff.mp hxpos
   have hx₁ : x ≠ 1 := by
     rintro rfl
     norm_num at hx₂
@@ -313,16 +309,28 @@ private theorem integrableOn_norm_sub_inv_sub_inv_one_rpow_compl {q : ℝ} (hq :
     linarith
   have hnum : 1 - x - (0 - x) = (1 : ℂ) := by ring
   have hpos : 0 < ‖1 - x‖ := by linarith
-  have hbound : ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ≤ 2 * (‖x‖ ^ (2 : ℕ))⁻¹ := calc
+  calc ‖(0 - x)⁻¹ - (1 - x)⁻¹‖
     _ = 1 / (‖x‖ * ‖1 - x‖) := by
       rw [inv_sub_inv (sub_ne_zero.mpr hx₀.symm) (sub_ne_zero.mpr hx₁.symm), hnum]
       simp
-    _ ≤ _ := by
+    _ ≤ 2 * (‖x‖ ^ (2 : ℕ))⁻¹ := by
       rw [← div_eq_mul_inv]
       apply (div_le_div_iff₀ (mul_pos hxpos hpos) (by positivity)).2
       nlinarith [mul_nonneg hxpos.le (sub_nonneg.mpr hhalf)]
+
+private theorem integrableOn_norm_sub_inv_sub_inv_one_rpow_compl {q : ℝ} (hq : 1 < q) :
+    IntegrableOn (fun x : ℂ ↦ ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ^ q) (closedBall 0 2)ᶜ := by
+  have hpow : IntegrableOn (fun x : ℂ ↦ ‖x‖ ^ (-2 * q)) (closedBall 0 2)ᶜ :=
+    (integrableOn_norm_rpow_compl_closedBall_iff (mu := volume) (by norm_num)).2
+      (by rw [Complex.finrank_real_complex]; push_cast; linarith)
+  refine (hpow.const_mul (2 ^ q)).mono
+    ((measurable_sub_inv_sub_inv 0 1).norm.pow_const q).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem (μ := volume) measurableSet_closedBall.compl] with x hx
+  have hx₂ : 2 < ‖x‖ := lt_of_not_ge (mem_closedBall_zero_iff.not.1 hx)
+  have hxpos : 0 < ‖x‖ := by linarith
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-  refine (Real.rpow_le_rpow (norm_nonneg _) hbound (by linarith)).trans_eq ?_
+  refine (Real.rpow_le_rpow (norm_nonneg _)
+    (norm_sub_inv_sub_inv_zero_one_le_of_two_le_norm hx₂.le) (by linarith)).trans_eq ?_
   have hbase : (‖x‖ ^ (2 : ℕ))⁻¹ = ‖x‖ ^ (-2 : ℝ) := by
     rw [Real.rpow_neg hxpos.le]
     norm_num
@@ -373,18 +381,17 @@ theorem eLpNorm_sub_inv_sub_inv {z w : ℂ} (hzw : z ≠ w) (q : ℝ≥0∞) :
     rw [← hr_def, inv_mul_cancel₀ hr.ne']
   have hcoef : r⁻¹ • c = a⁻¹ := by
     rw [Complex.real_smul, Complex.ofReal_inv, hc_def]
-    rw [mul_comm a⁻¹ (r : ℂ), ← mul_assoc,
-      inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr hr.ne'), one_mul]
+    field_simp [Complex.ofReal_ne_zero.mpr hr.ne', ha]
   have hfun : (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) =
       fun x : ℂ ↦ (1 * r ^ (-1 : ℝ)) • v (r⁻¹ • (x - z)) := by
     funext x
     have harg : c • (r⁻¹ • (x - z)) = a⁻¹ * (x - z) := by
       rw [smul_comm, ← smul_assoc, hcoef, smul_eq_mul]
     have hz : z - x = a * (0 - a⁻¹ * (x - z)) := by
-      rw [mul_sub, mul_zero, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
+      field_simp [ha]
       ring
     have hw : w - x = a * (1 - a⁻¹ * (x - z)) := by
-      rw [mul_sub, mul_one, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
+      field_simp [ha]
       rw [ha_def]
       ring
     simp only [one_mul, Real.rpow_neg_one, v, Pi.smul_apply, Function.comp_apply]
@@ -397,10 +404,9 @@ theorem eLpNorm_sub_inv_sub_inv {z w : ℂ} (hzw : z ≠ w) (q : ℝ≥0∞) :
     rw [eLpNorm_const_smul, eLpNorm_comp_measurePreserving hu
       ((volume : Measure ℂ).measurePreserving_smul_of_norm_eq_one hc),
       ← ofReal_norm, hc, ENNReal.ofReal_one, one_mul]
-  rw [hfun, Measure.eLpNorm_smul_comp_inv_smul_sub volume v zero_le_one hr (-1) z q, hv,
-    one_mul, Complex.finrank_real_complex, Nat.cast_ofNat]
+  rw [hfun, Measure.eLpNorm_smul_comp_inv_smul_sub volume v zero_le_one hr (-1) z q, hv]
   have hrev : r = ‖z - w‖ := by rw [hr_def, ha_def, norm_sub_rev w z]
-  rw [hrev, add_comm (-1), ← sub_eq_add_neg]
+  simp [hrev, u, Complex.finrank_real_complex, sub_eq_add_neg, add_comm]
 
 /-- For `1 < q < 2`, the difference of any two planar Cauchy kernels is in `L^q`. -/
 theorem memLp_sub_inv_sub_inv {q : ℝ} (hq₁ : 1 < q) (hq₂ : q < 2) (z w : ℂ) :
