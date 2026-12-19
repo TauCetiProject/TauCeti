@@ -40,25 +40,17 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃} [Ring A] [Ring B] [Ring
   {f : C} (hf : IsIdempotentElem f) (ψ : B →+* hf.Corner)
 
 /-- The composite scalar map into the corner at `ψ(e)`, with values read in the ambient ring. -/
-def compHom : A →+* (Corner.isIdempotentElem_val (he.map ψ)).Corner where
-  toFun a := ⟨(ψ (φ a).val).val,
-    (Subsemigroup.mem_corner_iff (Corner.isIdempotentElem_val (he.map ψ))).2 ⟨by
-      rw [← Corner.val_mul, ← map_mul, he.mul_corner_val], by
-      rw [← Corner.val_mul, ← map_mul, he.corner_val_mul]⟩⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' a b := Subtype.ext (by
-    -- The structure field uses raw subtypes; state their ambient values explicitly.
-    change (ψ (φ (a * b)).val).val = (ψ (φ a).val).val * (ψ (φ b).val).val
-    simp)
-  map_zero' := Subtype.ext (by simp)
-  map_add' a b := Subtype.ext (by
-    -- The structure field uses raw subtypes, before the corner value lemmas apply.
-    change (ψ (φ (a + b)).val).val = (ψ (φ a).val).val + (ψ (φ b).val).val
-    simp only [_root_.map_add, Corner.val_add])
+def compHom : A →+* (Corner.isIdempotentElem_val (he.map ψ)).Corner :=
+  let g : B →ₙ+* C :=
+    (NonUnitalSubsemiringClass.subtype (NonUnitalSubsemiring.corner f)).comp ψ.toNonUnitalRingHom
+  (he.cornerMap (Corner.isIdempotentElem_val (he.map ψ)) g rfl).comp φ
 
 /-- The composite scalar map applies `ψ` to the ambient value of `φ`. -/
 @[simp]
-theorem val_compHom (a : A) : (compHom he φ hf ψ a).val = (ψ (φ a).val).val := (rfl)
+theorem val_compHom (a : A) : (compHom he φ hf ψ a).val = (ψ (φ a).val).val := by
+  exact he.val_cornerMap (Corner.isIdempotentElem_val (he.map ψ))
+    ((NonUnitalSubsemiringClass.subtype (NonUnitalSubsemiring.corner f)).comp
+      ψ.toNonUnitalRingHom) rfl (φ a)
 
 variable (N : Type v) [AddCommGroup N] [Module A N]
 
@@ -71,14 +63,17 @@ private def compUnit : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (compTarge
   toFun n := ⟨⟨tmul _ (compHom he φ hf ψ) 1 n,
     hf.mem_smul_top_iff_smul_eq_self.2 (by
       rw [smul_tmul, mul_one]
+      -- State both ambient tensors so rewriting does not enter the corner membership proof.
+      change tmul _ (compHom he φ hf ψ) f n = tmul _ (compHom he φ hf ψ) 1 n
       have hfg : f * (ψ e).val = (ψ e).val := hf.mul_corner_val _
-      rw [tmul_def, tmul_def]
-      congr 1
-      exact InductionBimodule.ext (by simp [hfg]))⟩,
+      exact (tmul_mul_self (he := Corner.isIdempotentElem_val (he.map ψ))
+        (φ := compHom he φ hf ψ) f n).symm.trans
+        ((congrArg (fun c => tmul _ (compHom he φ hf ψ) c n) hfg).trans (tmul_self n)))⟩,
     he.mem_smul_top_iff_smul_eq_self.2 (by
       apply Subtype.ext
       -- The restricted action is multiplication by the value of `ψ`.
-      change (ψ e).val • tmul _ (compHom he φ hf ψ) 1 n = _
+      change (ψ e).val • tmul _ (compHom he φ hf ψ) 1 n =
+        tmul _ (compHom he φ hf ψ) 1 n
       rw [smul_tmul, mul_one, tmul_self])⟩
   map_add' x y := Subtype.ext (Subtype.ext (tmul_add 1 x y))
   map_smul' a n := by
@@ -142,9 +137,8 @@ def compEquiv : hf.Induction ψ (he.Induction φ N) ≃ₗ[C]
     (hom_ext fun n => by
       simp only [LinearMap.comp_apply, compInv_tmul, compMap_tmul, map_one, Corner.val_one,
         one_mul, LinearMap.id_apply]
-      rw [tmul_def, tmul_def]
-      congr 1
-      exact InductionBimodule.ext (by simp))
+      rw [← tmul_mul_self (he := Corner.isIdempotentElem_val (he.map ψ))
+        (φ := compHom he φ hf ψ) f n, hf.mul_corner_val, tmul_self])
     (hom_ext fun x => by
       induction x using induction_on with
       | tmul b n =>
