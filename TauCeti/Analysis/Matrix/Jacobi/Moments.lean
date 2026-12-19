@@ -371,42 +371,31 @@ private theorem symmJacobi_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → ℝ
           symmJacobi_pow_apply_zero_of_lt a' b' m hmi, mul_zero, mul_zero]
         · rw [ha i (by omega),
             ih i (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))]
+      have hstep (j : Fin (n + 1)) (l : Fin n) (hj : j.val ≤ i.val + 1)
+          (hl : m < j.val ∨ 2 * l.val + 1 < (m + 1) + i.val) :
+          b l * (symmJacobi a b ^ m) j 0 = b' l * (symmJacobi a' b' ^ m) j 0 := by
+        rcases hl with hsmall | hcoord
+        · rw [symmJacobi_pow_apply_zero_of_lt a b m hsmall,
+            symmJacobi_pow_apply_zero_of_lt a' b' m hsmall, mul_zero, mul_zero]
+        · rw [hb l hcoord,
+            ih j (fun x hx => ha x (by omega)) (fun x hx => hb x (by omega))]
       have h2 : (if h : i.val < n then
           b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 else 0) =
           (if h : i.val < n then
           b' ⟨i.val, h⟩ * (symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 else 0) := by
         by_cases h : i.val < n
-        · rw [dite_eq_left h, dite_eq_left h]
-          by_cases hmi : m < i.val + 1
-          · rw [symmJacobi_pow_apply_zero_of_lt a b m (i := ⟨i.val + 1, by omega⟩) hmi,
-              symmJacobi_pow_apply_zero_of_lt a' b' m (i := ⟨i.val + 1, by omega⟩) hmi,
-              mul_zero, mul_zero]
-          · rw [hb ⟨i.val, h⟩ (by
-              -- Reduce this constructed `Fin` to its value before applying the cutoff.
-              change 2 * i.val + 1 < _
-              omega),
-              ih ⟨i.val + 1, by omega⟩
-                (fun j hj => ha j (by dsimp only at hj; omega))
-                (fun j hj => hb j (by dsimp only at hj; omega))]
-        · rw [dite_eq_right h, dite_eq_right h]
+        · simpa only [dite_eq_left h] using
+            hstep ⟨i.val + 1, by omega⟩ ⟨i.val, h⟩ (by simp) (by simp; omega)
+        · simp only [dite_eq_right h]
       have h3 : (if h : 0 < i.val then
           b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) =
           (if h : 0 < i.val then
           b' ⟨i.val - 1, by omega⟩ * (symmJacobi a' b' ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
         by_cases h : 0 < i.val
-        · rw [dite_eq_left h, dite_eq_left h]
-          by_cases hmi : m < i.val - 1
-          · rw [symmJacobi_pow_apply_zero_of_lt a b m (i := ⟨i.val - 1, by omega⟩) hmi,
-              symmJacobi_pow_apply_zero_of_lt a' b' m (i := ⟨i.val - 1, by omega⟩) hmi,
-              mul_zero, mul_zero]
-          · rw [hb ⟨i.val - 1, by omega⟩ (by
-              -- Reduce the predecessor `Fin` to its value before applying the cutoff.
-              change 2 * (i.val - 1) + 1 < _
-              omega),
-              ih ⟨i.val - 1, by omega⟩
-                (fun j hj => ha j (by dsimp only at hj; omega))
-                (fun j hj => hb j (by dsimp only at hj; omega))]
-        · rw [dite_eq_right h, dite_eq_right h]
+        · simpa only [dite_eq_left h] using
+            hstep ⟨i.val - 1, by omega⟩ ⟨i.val - 1, by omega⟩ (by simp; omega)
+              (by simp; omega)
+        · simp only [dite_eq_right h]
       rw [h1, h2, h3]
 
 private theorem symmJacobi_pow_step_down_eq {n : ℕ}
@@ -425,6 +414,25 @@ private theorem symmJacobi_pow_step_down_eq {n : ℕ}
         (fun j hj => ha j (by simpa using hj))
         (fun j hj => hb j (by dsimp only at hj; omega))).symm]
   · rw [dite_eq_right h, dite_eq_right h]
+
+/-- The step-up contribution transports a difference through the next product factor. -/
+private theorem symmJacobi_pow_step_up_sub {n : ℕ}
+    {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
+    (k m : ℕ) (i : Fin (n + 1)) (hin : i.val < n) (hik : i.val < k)
+    (hb : ∀ j : Fin n, j.val < k → b j = b' j) (d : ℝ)
+    (hih : (symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
+        (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 =
+      (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k), b j) *
+      (∏ j ∈ Finset.univ.filter (fun j : Fin n => i.val + 1 ≤ j.val ∧ j.val < k), b j) * d) :
+    b' ⟨i.val, hin⟩ * (symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
+      b ⟨i.val, hin⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 =
+      (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k), b j) *
+      (∏ j ∈ Finset.univ.filter (fun j : Fin n => i.val ≤ j.val ∧ j.val < k), b j) * d := by
+  rw [(hb ⟨i.val, hin⟩ hik).symm, Fin.prod_filter_val_interval_succ b i.val k hin hik]
+  calc
+    _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
+        (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
+    _ = _ := by rw [hih]; ring
 
 /-- Leading linear dependence of `(J ^ m) i 0` on `a k` when `m + i = 2 * k + 1` and `i ≤ k`. -/
 private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
@@ -469,13 +477,12 @@ private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {
       · have hilt : i.val < k.val := by omega
         have hin : i.val < n := by omega
         have hai : a' i = a i := (ha i hilt).symm
-        have hbi : b' ⟨i.val, hin⟩ = b ⟨i.val, hin⟩ := (hb ⟨i.val, hin⟩ hilt).symm
         have hih := ih ⟨i.val + 1, by omega⟩ (by simp; omega) (by simp; omega)
-        have hsplit := Fin.prod_filter_val_interval_succ b i.val k.val hin hilt
-        rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hbi, hdn, hsplit]
-        calc _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
-              (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
-          _ = _ := by rw [hih]; ring
+        have hup := symmJacobi_pow_step_up_sub k.val m i hin hilt hb (a' k - a k) hih
+        rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hdn]
+        calc _ = b' ⟨i.val, hin⟩ * (symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
+              b ⟨i.val, hin⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 := by ring
+          _ = _ := hup
 
 /-- Leading quadratic dependence of `(J ^ m) i 0` on `b k` when `m + i = 2 * k + 2` and `i ≤ k`. -/
 private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
@@ -526,13 +533,12 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
           hemp, Finset.prod_empty, mul_one]
         ring
       · have hilt : i.val < k.val := by omega
-        have hbi : b' ⟨i.val, hin⟩ = b ⟨i.val, hin⟩ := (hb ⟨i.val, hin⟩ hilt).symm
         have hih := ih ⟨i.val + 1, by omega⟩ (by simp; omega) (by simp; omega)
-        have hsplit := Fin.prod_filter_val_interval_succ b i.val k.val hin hilt
-        rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hbi, hdn, hsplit]
-        calc _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
-              (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
-          _ = _ := by rw [hih]; ring
+        have hup := symmJacobi_pow_step_up_sub k.val m i hin hilt hb (b' k ^ 2 - b k ^ 2) hih
+        rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hdn]
+        calc _ = b' ⟨i.val, hin⟩ * (symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
+              b ⟨i.val, hin⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 := by ring
+          _ = _ := hup
 
 /-- Specialization of `symmJacobi_pow_sub_even` at `i = 0`. -/
 private theorem jacobiMomentMap_sub_even {n : ℕ} {x x' : Fin (2 * n + 1) → ℝ} (k : Fin (n + 1))

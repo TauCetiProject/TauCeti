@@ -150,29 +150,13 @@ theorem basisDivisor_mul_mul {K : Type*} [Field K] {s x y : K} (hs : s ≠ 0) :
       (basisDivisor x y).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
   rw [basisDivisor, basisDivisor, Polynomial.mul_comp,
     Polynomial.sub_comp, Polynomial.C_comp, Polynomial.X_comp]
-  rw [show s * x - s * y = s * (x - y) by ring]
-  have hcoeff : (s * (x - y))⁻¹ = (x - y)⁻¹ * s⁻¹ := by
-    rw [mul_inv]
-    ring
-  rw [hcoeff]
-  have hinside : Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
-      Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by
-    calc
-      Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
-          Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C s⁻¹ * Polynomial.C (s * y) := by
-            congr 1
-            calc
-              Polynomial.C y = Polynomial.C (s⁻¹ * (s * y)) := by
-                congr 1
-                rw [← mul_assoc, inv_mul_cancel₀ hs, one_mul]
-              _ = Polynomial.C s⁻¹ * Polynomial.C (s * y) := by rw [Polynomial.C_mul]
-      _ = Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by rw [mul_sub]
-  rw [Polynomial.C_comp]
+  rw [show s * x - s * y = s * (x - y) by ring, mul_inv,
+    Polynomial.C_mul, Polynomial.C_mul, Polynomial.C_comp]
   calc
-    Polynomial.C ((x - y)⁻¹ * s⁻¹) * (Polynomial.X - Polynomial.C (s * y)) =
-        Polynomial.C (x - y)⁻¹ *
-          (Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y) := by
-            rw [hinside, ← mul_assoc, Polynomial.C_mul]
+    _ = Polynomial.C (x - y)⁻¹ *
+        (Polynomial.C s⁻¹ * Polynomial.X - (Polynomial.C s⁻¹ * Polynomial.C s) *
+          Polynomial.C y) := by ring
+    _ = _ := by rw [← Polynomial.C_mul, inv_mul_cancel₀ hs, map_one, one_mul]
 
 /-- Scaling Lagrange nodes composes the basis polynomial with the inverse scaling. -/
 theorem basis_smul {K ι : Type*} [Field K] [DecidableEq ι]

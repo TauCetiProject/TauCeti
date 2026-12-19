@@ -360,14 +360,15 @@ private theorem augmentedSpectralJacobianMatrix_eq_confluentVandermonde (n : ℕ
     finCongr (by simp; omega)
   ext m c
   rw [Matrix.mul_diagonal, Matrix.submatrix_apply, transpose_apply]
-  have hem : (e.symm m).val = m.val := rfl
+  have hem : (e.symm m).val = m.val := by simp [e]
   by_cases h1 : c.val < n + 1
   · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
     dsimp only [augmentedSpectralJacobianMatrix, spectralJacobianMatrix,
       spectralJacobianColumnWeight, confluentColEquiv, Equiv.trans_apply, Matrix.of_apply]
     rw [splitHalfEquiv_apply]
-    rw [ite_eq_right hnot, dite_eq_left h1, dite_eq_left h1, dite_eq_left h1,
-      Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_one, hem]
+    simp only [ite_eq_right hnot, dite_eq_left h1,
+      Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_one]
+    rw [hem]
     ring
   · by_cases h2 : c.val < 2 * n + 1
     · have hmem : n + 1 ≤ c.val ∧ c.val < n + 1 + n := by omega
@@ -376,19 +377,21 @@ private theorem augmentedSpectralJacobianMatrix_eq_confluentVandermonde (n : ℕ
       dsimp only [augmentedSpectralJacobianMatrix, spectralJacobianMatrix,
         spectralJacobianColumnWeight, confluentColEquiv, Equiv.trans_apply, Matrix.of_apply]
       rw [splitHalfEquiv_apply]
-      rw [ite_eq_left hmem, dite_eq_right h1, dite_eq_left h2, dite_eq_right hlast1,
-        dite_eq_right hlast2, dite_eq_right h1, dite_eq_right h1,
+      simp only [ite_eq_left hmem, dite_eq_right h1, dite_eq_left h2,
+        dite_eq_right hlast1, dite_eq_right hlast2,
         Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero, Nat.choose_zero_right,
-        Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hem, sub_add_cancel]
+        Nat.cast_one, Nat.sub_zero, one_mul, mul_one, sub_add_cancel]
+      rw [hem]
     · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
       have hclast : (⟨c.val - (n + 1), by omega⟩ : Fin (n + 1)) = Fin.last n := by
         ext; simp; omega
       dsimp only [augmentedSpectralJacobianMatrix, spectralJacobianMatrix,
         spectralJacobianColumnWeight, confluentColEquiv, Equiv.trans_apply, Matrix.of_apply]
       rw [splitHalfEquiv_apply]
-      rw [ite_eq_right hnot, dite_eq_right h1, dite_eq_right h2, dite_eq_right h1,
-        dite_eq_right h1, Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero,
-        Nat.choose_zero_right, Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hem, hclast]
+      simp only [ite_eq_right hnot, dite_eq_right h1, dite_eq_right h2,
+        Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero, Nat.choose_zero_right,
+        Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hclast]
+      rw [hem]
 
 /-- **Absolute Jacobian determinant of the spectral moment map**: at `(lam, q')`,
 `|(fderiv ℝ (spectralMomentMap n) y).det| = |∏ k, q k| * ∏ i < j, (lam i - lam j) ^ 4`. -/

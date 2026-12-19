@@ -254,16 +254,6 @@ private theorem symmJacobi_eq_gramSchmidt_conjugate (lam q : Fin (n + 1) → ℝ
     Matrix.mulVec_diagonal, star_trivial]
   refine Finset.sum_congr rfl fun k _ => by ring
 
-/-- A column of the transpose of an orthogonal real matrix has unit norm. -/
-private theorem norm_toLp_transpose_col_eq_one
-    (Q : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (hQ : Q * Qᵀ = 1)
-    (k : Fin (n + 1)) :
-    ‖(WithLp.toLp 2 ((Qᵀ).col k) : EuclideanSpace ℝ (Fin (n + 1)))‖ = 1 := by
-  have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQ
-  have hnorm := Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self horth (Pi.single k (1 : ℝ))
-  simpa [Matrix.mulVec_single_one, PiLp.toLp_single, PiLp.norm_single] using hnorm
-
 /-- The first normalized Vandermonde vector is unchanged when the weights sum to one. -/
 private theorem gramSchmidtNormed_spectralVandermondeVec_zero
     {lam q : Fin (n + 1) → ℝ} (hq : ∀ k, 0 ≤ q k) (hsum : ∑ k, q k = 1) :
@@ -318,7 +308,9 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
     have hvk_eq : WithLp.toLp 2 ((Qᵀ).col k) = vk := by
       ext i
       exact (congrFun hvk_col i).symm
-    simpa only [hvk_eq] using norm_toLp_transpose_col_eq_one Q hQQT k
+    have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
+      simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQQT
+    simpa only [hvk_eq] using Matrix.norm_toLp_col_of_conjTranspose_mul_self horth k
   have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
     rw [← mulVec_mulVec, hQvk, ← mulVec_mulVec, Matrix.diagonal_mulVec_single, mul_one]

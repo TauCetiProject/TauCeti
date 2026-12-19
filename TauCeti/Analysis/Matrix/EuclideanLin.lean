@@ -52,6 +52,7 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.inner_toEuclideanLin_toEuclideanLin` — the quadratic form of `B` at `A x` is the
   quadratic form of `Aᴴ * B * A` at `x`;
 * `Matrix.toEuclideanLinearIsometry` — a matrix with orthonormal columns as a linear isometry;
+* `Matrix.norm_toLp_col_of_conjTranspose_mul_self` — each orthonormal column has unit norm;
 * `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
   isometry is the same form of the compression `Sᴴ * A * S`;
 * `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
@@ -394,6 +395,14 @@ omit [DecidableEq κ] in
 theorem norm_toLp_mulVec_of_conjTranspose_mul_self {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
     (v : ι → 𝕜) : ‖WithLp.toLp 2 (S *ᵥ v)‖ = ‖WithLp.toLp 2 v‖ := by
   simpa using (toEuclideanLinearIsometry hS).norm_map (WithLp.toLp 2 v)
+
+omit [Fintype ι] [DecidableEq κ] in
+/-- Every column of a matrix with orthonormal columns has Euclidean norm one. -/
+theorem norm_toLp_col_of_conjTranspose_mul_self [Finite ι] {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
+    (j : ι) : ‖WithLp.toLp 2 (S.col j)‖ = 1 := by
+  let : Fintype ι := Fintype.ofFinite ι
+  have h := norm_toLp_mulVec_of_conjTranspose_mul_self hS (Pi.single j (1 : 𝕜))
+  simpa [Matrix.mulVec_single_one, PiLp.toLp_single, PiLp.norm_single] using h
 
 omit [DecidableEq κ] in
 /-- Left multiplication by a matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the

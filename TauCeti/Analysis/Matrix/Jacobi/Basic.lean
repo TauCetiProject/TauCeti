@@ -147,47 +147,47 @@ theorem symmJacobi_apply_castSucc_succ (a : Fin (n + 1) → R) (b : Fin n → R)
 theorem symmJacobi_apply_succ_castSucc (a : Fin (n + 1) → R) (b : Fin n → R) (k : Fin n) :
     symmJacobi a b k.succ k.castSucc = b k := by
   have hne : k.succ ≠ k.castSucc := (Fin.ne_of_lt (Fin.castSucc_lt_succ (i := k))).symm
-  have h1 : ¬(k.castSucc.val = k.succ.val + 1) := by
+  have h1 : ¬(k.succ.val + 1 = k.castSucc.val) := by
     simp only [Fin.val_castSucc, Fin.val_succ]
     omega
-  have h2 : k.succ.val = k.castSucc.val + 1 := by simp
-  rw [symmJacobi, of_apply, ite_eq_right hne, dite_eq_right h1, dite_eq_left h2]
-  rfl
+  have h2 : k.castSucc.val + 1 = k.succ.val := by simp
+  simp only [symmJacobi_apply, ite_eq_right hne, dite_eq_right h1, dite_eq_left h2]
+  congr 1
 
 /-- Entries strictly below the subdiagonal vanish. -/
 @[simp]
 theorem symmJacobi_apply_of_add_one_lt_left (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : j.val + 1 < i.val) : symmJacobi a b i j = 0 := by
   have h1 : i ≠ j := fun hij => by subst hij; omega
-  have h2 : ¬(j.val = i.val + 1) := by omega
-  have h3 : ¬(i.val = j.val + 1) := by omega
-  rw [symmJacobi, of_apply, ite_eq_right h1, dite_eq_right h2, dite_eq_right h3]
+  have h2 : ¬(i.val + 1 = j.val) := by omega
+  have h3 : ¬(j.val + 1 = i.val) := by omega
+  simp [symmJacobi_apply, h1, h2, h3]
 
 /-- Entries strictly above the superdiagonal vanish. -/
 @[simp]
 theorem symmJacobi_apply_of_add_one_lt_right (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : i.val + 1 < j.val) : symmJacobi a b i j = 0 := by
   have h1 : i ≠ j := fun hij => by subst hij; omega
-  have h2 : ¬(j.val = i.val + 1) := by omega
-  have h3 : ¬(i.val = j.val + 1) := by omega
-  rw [symmJacobi, of_apply, ite_eq_right h1, dite_eq_right h2, dite_eq_right h3]
+  have h2 : ¬(i.val + 1 = j.val) := by omega
+  have h3 : ¬(j.val + 1 = i.val) := by omega
+  simp [symmJacobi_apply, h1, h2, h3]
 
 /-- A Jacobi matrix is symmetric. -/
 @[simp]
 theorem symmJacobi_transpose (a : Fin (n + 1) → R) (b : Fin n → R) :
     (symmJacobi a b)ᵀ = symmJacobi a b := by
   ext i j
-  simp only [transpose_apply, symmJacobi, of_apply]
+  simp only [transpose_apply, symmJacobi_apply]
   by_cases hij : i = j
-  · subst hij; simp
+  · subst j
+    simp
   · have hji : j ≠ i := Ne.symm hij
-    rw [ite_eq_right hji, ite_eq_right hij]
-    by_cases h1 : i.val = j.val + 1
-    · have h2 : ¬(j.val = i.val + 1) := by omega
-      rw [dite_eq_left h1, dite_eq_right h2, dite_eq_left h1]
-    · by_cases h2 : j.val = i.val + 1
-      · rw [dite_eq_right h1, dite_eq_left h2, dite_eq_left h2]
-      · rw [dite_eq_right h1, dite_eq_right h2, dite_eq_right h2, dite_eq_right h1]
+    by_cases h1 : i.val + 1 = j.val
+    · have h2 : ¬(j.val + 1 = i.val) := by omega
+      simp [hij, hji, h1, h2]
+    · by_cases h2 : j.val + 1 = i.val
+      · simp [hij, hji, h1, h2]
+      · simp [hij, hji, h1, h2]
 
 /-- Over a ring with trivial star (such as `ℝ`), every Jacobi matrix is Hermitian. -/
 theorem isHermitian_symmJacobi [Star R] [TrivialStar R] (a : Fin (n + 1) → R) (b : Fin n → R) :
@@ -198,15 +198,8 @@ theorem isHermitian_symmJacobi [Star R] [TrivialStar R] (a : Fin (n + 1) → R) 
 theorem symmJacobi_smul {M : Type*} [SMulZeroClass M R] (c : M) (a : Fin (n + 1) → R)
     (b : Fin n → R) : symmJacobi (c • a) (c • b) = c • symmJacobi a b := by
   ext i j
-  simp only [Matrix.smul_apply, symmJacobi, of_apply]
-  by_cases hij : i = j
-  · simp [hij]
-  · rw [ite_eq_right hij, ite_eq_right hij]
-    by_cases h1 : j.val = i.val + 1
-    · simp [h1]
-    · by_cases h2 : i.val = j.val + 1
-      · rw [dite_eq_right h1, dite_eq_left h2, dite_eq_right h1, dite_eq_left h2, Pi.smul_apply]
-      · rw [dite_eq_right h1, dite_eq_right h2, dite_eq_right h1, dite_eq_right h2, smul_zero]
+  simp only [Matrix.smul_apply, symmJacobi_apply, Pi.smul_apply]
+  split_ifs <;> simp_all
 
 /-- The Jacobi matrix depends continuously on its diagonal and subdiagonal entries. -/
 @[fun_prop]
