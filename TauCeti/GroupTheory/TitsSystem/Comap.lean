@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.TitsSystem.Subgroup
 import Mathlib.Tactic.Group
 
 /-!
@@ -102,44 +103,18 @@ private theorem exists_mem_subgroupN_mul_eq
   rw [eq_mul_inv_of_mul_eq hxt]
   exact mul_mem hn (inv_mem ht.2)
 
-/-- The intersection `f⁻¹(B) ∩ f⁻¹(N)`, read inside `f⁻¹(N)`, is the preimage of `B ∩ N`. -/
-private theorem comap_subgroupOf_eq :
-    (T.subgroupB.comap f).subgroupOf (T.subgroupN.comap f) =
-      T.intersection.comap (f.subgroupComap T.subgroupN) := by
-  ext n
-  exact Iff.rfl
-
-private instance :
-    ((T.subgroupB.comap f).subgroupOf (T.subgroupN.comap f)).Normal := by
-  rw [comap_subgroupOf_eq]
-  exact Subgroup.Normal.comap inferInstance _
-
-/-- The homomorphism of Weyl groups induced by `f`. -/
-private def comapWeylGroupHom :
-    T.subgroupN.comap f ⧸ (T.subgroupB.comap f).subgroupOf (T.subgroupN.comap f) →*
-      T.WeylGroup :=
-  QuotientGroup.map _ _ (f.subgroupComap T.subgroupN) (comap_subgroupOf_eq T).le
-
-private theorem comapWeylGroupHom_mk (n : T.subgroupN.comap f) :
-    comapWeylGroupHom T (QuotientGroup.mk n) = QuotientGroup.mk (f.subgroupComap T.subgroupN n) :=
-  QuotientGroup.map_mk _ _ _ _ _
-
 /-- If `f x * t = n ∈ N` with `t ∈ B`, the class of `x` maps to the class of `n`. -/
 private theorem comapWeylGroupHom_mk_of_mul_eq {x : H} (hx : f x ∈ T.subgroupN)
     {n : T.subgroupN} {t : G} (ht : t ∈ T.subgroupB) (hxt : f x * t = n) :
-    comapWeylGroupHom T (QuotientGroup.mk ⟨x, hx⟩) = QuotientGroup.mk n := by
+    T.comapWeylGroupHom f (QuotientGroup.mk ⟨x, hx⟩) = QuotientGroup.mk n := by
   rw [comapWeylGroupHom_mk, QuotientGroup.eq, mem_intersection, Subgroup.coe_mul,
     Subgroup.coe_inv, f.subgroupComap_apply_coe T.subgroupN (⟨x, hx⟩ : T.subgroupN.comap f),
     ← hxt, inv_mul_cancel_left]
   exact ht
 
-private theorem comapWeylGroupHom_injective :
-    Function.Injective (comapWeylGroupHom T (f := f)) :=
-  (_root_.QuotientGroup.map_injective_iff _ _ _ _).mpr (comap_subgroupOf_eq T).ge
-
 private theorem comapWeylGroupHom_surjective
     (hf : ∀ g : G, ∃ x : H, ∃ t ∈ T.subgroupB ⊓ T.subgroupN, f x * t = g) :
-    Function.Surjective (comapWeylGroupHom T (f := f)) := by
+    Function.Surjective (T.comapWeylGroupHom f) := by
   intro q
   induction q using QuotientGroup.induction_on with
   | H n =>
@@ -148,10 +123,10 @@ private theorem comapWeylGroupHom_surjective
 
 private theorem closure_preimage_comapWeylGroupHom
     (hf : ∀ g : G, ∃ x : H, ∃ t ∈ T.subgroupB ⊓ T.subgroupN, f x * t = g) :
-    Subgroup.closure (comapWeylGroupHom T (f := f) ⁻¹' T.simple) = ⊤ := by
-  let e := MulEquiv.ofBijective (comapWeylGroupHom T (f := f))
-    ⟨comapWeylGroupHom_injective T, comapWeylGroupHom_surjective T hf⟩
-  have he : comapWeylGroupHom T (f := f) ⁻¹' T.simple = e.symm '' T.simple :=
+    Subgroup.closure (T.comapWeylGroupHom f ⁻¹' T.simple) = ⊤ := by
+  let e := MulEquiv.ofBijective (T.comapWeylGroupHom f)
+    ⟨T.comapWeylGroupHom_injective f, comapWeylGroupHom_surjective T hf⟩
+  have he : T.comapWeylGroupHom f ⁻¹' T.simple = e.symm '' T.simple :=
     (e.image_symm_eq_preimage T.simple).symm
   rw [he, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_closure, T.closure_simple]
   exact Subgroup.map_top_of_surjective _ e.symm.surjective
@@ -185,17 +160,17 @@ def comap (hf : ∀ g : G, ∃ x : H, ∃ t ∈ T.subgroupB ⊓ T.subgroupN, f x
     exact mul_mem (mul_mem (Subgroup.subset_closure (Or.inl hb))
       (Subgroup.subset_closure (Or.inr hx))) (Subgroup.subset_closure (Or.inl hb'))
   intersection_normal := inferInstance
-  simple := comapWeylGroupHom T ⁻¹' T.simple
+  simple := T.comapWeylGroupHom f ⁻¹' T.simple
   closure_simple := closure_preimage_comapWeylGroupHom T hf
   exists_simpleRep_mul_self_mem s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, ?_⟩
     -- The square of the class of `r` maps to the square of a simple reflection, which is `1`.
-    have hsq : comapWeylGroupHom T (QuotientGroup.mk (r * r)) = 1 := by
+    have hsq : T.comapWeylGroupHom f (QuotientGroup.mk (r * r)) = 1 := by
       rw [QuotientGroup.mk_mul, map_mul]
       exact T.simple_mul_simple_self hs
     exact (QuotientGroup.eq_one_iff _).mp
-      ((injective_iff_map_eq_one _).mp (comapWeylGroupHom_injective T) _ hsq)
+      ((injective_iff_map_eq_one _).mp (T.comapWeylGroupHom_injective f) _ hsq)
   mul_doubleCoset_subset s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, fun w ↦ ?_⟩
@@ -225,7 +200,7 @@ def comap (hf : ∀ g : G, ∃ x : H, ∃ t ∈ T.subgroupB ⊓ T.subgroupN, f x
     obtain ⟨x, hx, t, ht, hxt⟩ := T.exists_mem_subgroupN_mul_eq hf r₀.property
     let r : T.subgroupN.comap f := ⟨x, hx⟩
     have hr : (QuotientGroup.mk r : _ ⧸ _) = s :=
-      comapWeylGroupHom_injective T ((comapWeylGroupHom_mk_of_mul_eq T hx ht.1 hxt).trans hr₀)
+      T.comapWeylGroupHom_injective f ((comapWeylGroupHom_mk_of_mul_eq T hx ht.1 hxt).trans hr₀)
     -- Write `t b t⁻¹ = f x * t₁` with `f x ∈ B` and `t₁ ∈ B ∩ N`.
     obtain ⟨x, t₁, ht₁, hxt₁⟩ := hf (t * b * t⁻¹)
     have hx : f x ∈ T.subgroupB := by
@@ -257,15 +232,15 @@ theorem comap_subgroupN : (T.comap f hf).subgroupN = T.subgroupN.comap f :=
 /-- The Weyl group of the pulled-back Tits system is the Weyl group of the original one: the
 class of `n ∈ f⁻¹(N)` corresponds to the class of `f n`. -/
 noncomputable def comapWeylGroupMulEquiv : (T.comap f hf).WeylGroup ≃* T.WeylGroup :=
-  MulEquiv.ofBijective (comapWeylGroupHom T (f := f))
-    ⟨comapWeylGroupHom_injective T, comapWeylGroupHom_surjective T hf⟩
+  MulEquiv.ofBijective (T.comapWeylGroupHom f)
+    ⟨T.comapWeylGroupHom_injective f, comapWeylGroupHom_surjective T hf⟩
 
 /-- The Weyl-group identification sends the class of `n` to the class of `f n`. -/
 @[simp]
 theorem comapWeylGroupMulEquiv_mk (n : (T.comap f hf).subgroupN) :
     T.comapWeylGroupMulEquiv f hf (QuotientGroup.mk n) =
       QuotientGroup.mk ⟨f n, by simpa using n.property⟩ :=
-  comapWeylGroupHom_mk T n
+  T.comapWeylGroupHom_mk f n
 
 /-- The simple reflections of the pulled-back Tits system are the preimages of the simple
 reflections of the original one under the identification of Weyl groups. -/
