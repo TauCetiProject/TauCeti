@@ -73,35 +73,41 @@ private theorem rpow_mul_setIntegral_eq_integral_rescaled {ν a : ℝ}
         (a - 2 * ∑ k, cos (ω k)) ^ (-(ν + (Fintype.card ι : ℝ) / 2)) =
       ∫ η : ι → ℝ, rescaled (ν + (Fintype.card ι : ℝ) / 2) (a - 2 * (Fintype.card ι : ℝ)) η := by
   set d : ℝ := (Fintype.card ι : ℝ)
-  set ε := a - 2 * d with hεdef
+  set ε := a - 2 * d
   have hε : 0 < ε := sub_pos.2 ha
   set C := Set.pi univ fun _ : ι ↦ Icc (-π) π
   set f : (ι → ℝ) → ℝ := fun ω ↦ (a - 2 * ∑ k, cos (ω k)) ^ (-(ν + d / 2))
   have hpow : sqrt ε ^ Fintype.card ι = ε ^ (d / 2) := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hε.le, one_div_mul_eq_div]
   -- the change of variables `ω = √ε η` contributes the Jacobian `√ε ^ d = ε ^ (d / 2)`
+  have hJ : 0 < ε ^ (d / 2) := Real.rpow_pos_of_pos hε _
   have hsub : ∫ ω in C, f ω = ε ^ (d / 2) * ∫ η, C.indicator f (sqrt ε • η) := by
-    rw [Measure.integral_comp_smul, Module.finrank_fintype_fun_eq_card, hpow, smul_eq_mul,
-      abs_of_pos (inv_pos.2 (Real.rpow_pos_of_pos hε _)), ← mul_assoc,
-      mul_inv_cancel₀ (Real.rpow_pos_of_pos hε _).ne', one_mul, integral_indicator
-      (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc)]
+    rw [Measure.integral_comp_smul, Module.finrank_fintype_fun_eq_card, hpow,
+      integral_indicator (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc)]
+    rw [abs_of_pos (inv_pos.2 hJ), smul_eq_mul, mul_inv_cancel_left₀ hJ.ne']
+  -- the powers of `ε` cancel: `ε ^ ν * ε ^ (d / 2) * ε ^ (-(ν + d / 2)) = 1`
+  have hcancel : ε ^ ν * ε ^ (d / 2) * ε ^ (-(ν + d / 2)) = 1 := by
+    rw [← Real.rpow_add hε, ← Real.rpow_add hε]
+    ring_nf
+    exact Real.rpow_zero ε
   rw [hsub, ← mul_assoc, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun η ↦ ?_)
-  simp only [rescaled, indicator, Set.mem_ofPred_eq]
-  split_ifs with hη
+  dsimp only
+  by_cases hη : sqrt ε • η ∈ C
   · -- `a - 2 ∑ cos = ε (1 + ε⁻¹ ∑ (2 - 2 cos))`
     have hsym : a - 2 * ∑ k, cos ((sqrt ε • η) k) =
         ε * (1 + ∑ k, (2 - 2 * cos (sqrt ε * η k)) / ε) := by
-      rw [← Finset.sum_div, mul_add, mul_one, mul_div_cancel₀ _ hε.ne', Finset.sum_sub_distrib,
-        Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum, hεdef]
-      simp only [Pi.smul_apply, smul_eq_mul, d]
+      simp only [Pi.smul_apply, smul_eq_mul, ← Finset.sum_div, Finset.sum_sub_distrib,
+        Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
+      field_simp
       ring
+    rw [indicator_of_mem hη, rescaled, indicator_of_mem (s := {η : ι → ℝ | sqrt ε • η ∈ C}) hη]
     simp only [f]
     rw [hsym, Real.mul_rpow hε.le
-      (zero_le_one.trans (one_le_one_add_sum_two_sub_two_cos_div ε η)), ← mul_assoc,
-      ← Real.rpow_add hε, ← Real.rpow_add hε, show ν + d / 2 + -(ν + d / 2) = 0 by ring,
-      Real.rpow_zero, one_mul]
-  · rw [mul_zero]
+      (zero_le_one.trans (one_le_one_add_sum_two_sub_two_cos_div ε η)), ← mul_assoc, hcancel,
+      one_mul]
+  · rw [indicator_of_notMem hη, rescaled,
+      indicator_of_notMem (s := {η : ι → ℝ | sqrt ε • η ∈ C}) hη, mul_zero]
 
 /-- Jordan's inequality bounds the rescaled integrand by a multiple of the Japanese bracket. -/
 private theorem rescaled_le {p ε : ℝ} (hp : 0 ≤ p) (hε : 0 < ε) (η : ι → ℝ) :
@@ -110,8 +116,7 @@ private theorem rescaled_le {p ε : ℝ} (hp : 0 ≤ p) (hε : 0 < ε) (η : ι 
   have hc1 : 4 / π ^ 2 ≤ 1 := by
     rw [div_le_one (by positivity)]
     nlinarith [Real.two_le_pi]
-  simp only [rescaled, indicator, Set.mem_ofPred_eq]
-  split_ifs with hη
+  refine indicator_apply_le' (fun hη ↦ ?_) fun _ ↦ by positivity
   · -- on the rescaled cube, `2 - 2 cos (√ε η_k) ≥ (4 / π²) ε η_k²`
     have hk (k : ι) : 4 / π ^ 2 * η k ^ 2 ≤ (2 - 2 * cos (sqrt ε * η k)) / ε := by
       have hmem : |sqrt ε * η k| ≤ π := abs_le.2 ⟨(hη k (mem_univ k)).1, (hη k (mem_univ k)).2⟩
@@ -132,15 +137,11 @@ private theorem rescaled_le {p ε : ℝ} (hp : 0 ≤ p) (hε : 0 < ε) (η : ι 
       _ = (π ^ 2 / 4) ^ p * (1 + ∑ k, η k ^ 2) ^ (-p) := by
           rw [Real.mul_rpow hc.le (by positivity), Real.rpow_neg hc.le, ← Real.inv_rpow hc.le,
             inv_div]
-  · positivity
 
 /-- The rescaled integrand is nonnegative. -/
-private theorem rescaled_nonneg (p ε : ℝ) (η : ι → ℝ) : 0 ≤ rescaled p ε η := by
-  simp only [rescaled, indicator, Set.mem_ofPred_eq]
-  split_ifs
-  · exact Real.rpow_nonneg
-      (zero_le_one.trans (one_le_one_add_sum_two_sub_two_cos_div ε η)) _
-  · exact le_rfl
+private theorem rescaled_nonneg (p ε : ℝ) (η : ι → ℝ) : 0 ≤ rescaled p ε η :=
+  indicator_nonneg (fun η _ ↦ Real.rpow_nonneg
+    (zero_le_one.trans (one_le_one_add_sum_two_sub_two_cos_div ε η)) _) η
 
 /-- Pointwise, the rescaled integrand converges to the Japanese bracket as `ε ↓ 0`. -/
 private theorem tendsto_rescaled (p : ℝ) (η : ι → ℝ) :
@@ -216,11 +217,14 @@ theorem tendsto_latticeMaternVariance_pi {ν : ℝ} (hν : 0 < ν) :
     have hint := integral_rpow_neg_one_add_sum_sq (ι := ι) hd
     rw [show -(2 * p) / 2 = -p by ring, show (2 * p - Fintype.card ι) / 2 = ν by
       simp only [p, d]; ring, show 2 * p / 2 = p by ring] at hint
-    rw [hint, Real.rpow_neg (by positivity),
-      Real.mul_rpow (by norm_num) Real.pi_pos.le, Real.mul_rpow (by norm_num) Real.pi_pos.le,
-      show (4 : ℝ) = 2 ^ (2 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num),
-      show 2 * (d / 2) = d by ring, show π ^ d = π ^ (d / 2) * π ^ (d / 2) by
-        rw [← Real.rpow_add Real.pi_pos, add_halves]]
+    -- `(4π) ^ (d / 2) = 2 ^ d π ^ (d / 2)` and `(2π) ^ d = 2 ^ d π ^ (d / 2) π ^ (d / 2)`
+    have h4 : (4 * π) ^ (d / 2) = 2 ^ d * π ^ (d / 2) := by
+      rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, show (4 : ℝ) = 2 ^ (2 : ℝ) by norm_num,
+        ← Real.rpow_mul (by norm_num)]
+      ring_nf
+    have h2 : (2 * π) ^ d = 2 ^ d * (π ^ (d / 2) * π ^ (d / 2)) := by
+      rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, ← Real.rpow_add Real.pi_pos, add_halves]
+    rw [hint, Real.rpow_neg (by positivity), h4, h2]
     have hP : 0 < π ^ (d / 2) := Real.rpow_pos_of_pos Real.pi_pos _
     have hG : 0 < Real.Gamma (ν + d / 2) := Real.Gamma_pos_of_pos (by positivity)
     generalize π ^ (d / 2) = P at *
