@@ -19,6 +19,8 @@ Grassmannian, where one can impose incidence conditions on the tuple.
 
 * `Module.Grassmannian.isotropicProductLift` and `Module.Grassmannian.isotropicProduct_hom_ext`
   characterize maps into the product, including the empty product.
+* `Module.Grassmannian.schemeIsotropicLocus_le_ker_isotropicProductπ` shows that each
+  projection factors through the isotropic Grassmannian.
 * `Module.Grassmannian.exists_isotropicProductPoint` constructs a point from a tuple of
   isotropic submodules over any test algebra.
 -/
@@ -61,6 +63,14 @@ private instance : IsClosedImmersion (isotropicProductι ω d r).left :=
 noncomputable def isotropicProductπ (i : Fin r) :
     (isotropicProduct ω d r).left ⟶ scheme R M d :=
   (isotropicProductι ω d r).left ≫ flagGrassmannianProductπ R M (fun _ ↦ d) i
+
+/-- Each projection of the product factors through the isotropic Grassmannian. -/
+theorem schemeIsotropicLocus_le_ker_isotropicProductπ (i : Fin r) :
+    schemeIsotropicLocus d ω ≤ (isotropicProductπ ω d r i).ker := by
+  rw [isotropicProductπ, Scheme.Hom.ker_comp, Scheme.IdealSheafData.le_map_iff_comap_le,
+    ker_isotropicProductι, isotropicProductIdeal]
+  exact le_iSup (fun j ↦ (schemeIsotropicLocus d ω).comap
+    (flagGrassmannianProductπ R M (fun _ : Fin r ↦ d) j)) i
 
 @[reassoc (attr := simp)]
 theorem isotropicProductπ_toSpec (i : Fin r) :
