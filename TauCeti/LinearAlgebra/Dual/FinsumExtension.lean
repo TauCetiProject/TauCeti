@@ -45,9 +45,8 @@ theorem exists_linearMap_eq_finsum (ι : Type*) :
   have h := LinearMap.congr_fun hℓ (Finsupp.ofSupportFinite f hf)
   simp only [LinearMap.dualMap_apply, Finsupp.lcoeFun_apply, Finsupp.ofSupportFinite_coe] at h
   rw [h, finsum_eq_sum f hf, Finsupp.linearCombination_apply, Finsupp.sum]
-  simp only [Pi.one_apply, smul_eq_mul, mul_one, Finsupp.ofSupportFinite_coe]
-  -- Both index sets are the support of `f`.
-  congr 1
+  simp only [Pi.one_apply, smul_eq_mul, mul_one, Finsupp.ofSupportFinite_coe,
+    Finsupp.ofSupportFinite_support]
 
 /-- A linear functional on all `K`-valued functions on `ι` that is the sum `∑ᶠ` on finitely
 supported functions (`TauCeti.finsumExtension_apply`). Off these functions it is a choice. -/

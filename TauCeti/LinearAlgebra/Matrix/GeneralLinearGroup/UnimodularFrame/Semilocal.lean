@@ -45,6 +45,8 @@ being stably free and not free.
   injective `f : k → n` consists of exactly the `n × k` matrices with a left inverse.
 * `Matrix.exists_toCols₁_eq_iff`: a matrix over a semilocal ring is the first columns of an
   invertible matrix if and only if it has a left inverse.
+* `Matrix.exists_toRows₂_inv_eq_iff`: a matrix over a semilocal ring is the last rows of the
+  inverse of an invertible matrix if and only if it has a right inverse.
 
 ## References
 
@@ -185,5 +187,30 @@ theorem exists_toCols₁_eq_iff [Finite (MaximalSpectrum R)] (y : Matrix (b ⊕ 
     exact ⟨k, (hcols k).trans hk⟩
   · rintro ⟨k, hk⟩
     exact ⟨k, (hcols k).symm.trans hk⟩
+
+/-- Over a commutative semilocal ring, a matrix is the last rows of the inverse of an invertible
+matrix if and only if it has a right inverse. -/
+theorem exists_toRows₂_inv_eq_iff [Finite (MaximalSpectrum R)] (x : Matrix a (b ⊕ a) R) :
+    (∃ k : GL (b ⊕ a) R, (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ = x) ↔
+      ∃ t : Matrix (b ⊕ a) a R, x * t = 1 := by
+  constructor
+  · -- The last columns of `k` are a right inverse of the last rows of `k⁻¹`.
+    rintro ⟨k, rfl⟩
+    refine ⟨k.val.toCols₂, ?_⟩
+    ext i j
+    have h : (k⁻¹.val * k.val) (Sum.inr i) (Sum.inr j) =
+        (1 : Matrix (b ⊕ a) (b ⊕ a) R) (Sum.inr i) (Sum.inr j) := by
+      rw [Units.inv_mul]
+    simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using h
+  · -- `xᵀ` is the last columns of some `g`, so `x` is the last rows of `gᵀ`.
+    rintro ⟨t, ht⟩
+    have hx : xᵀ ∈ TauCeti.unimodularFrames R (b ⊕ a) a :=
+      TauCeti.mem_unimodularFrames_iff.mpr ⟨tᵀ, by rw [← transpose_mul, ht, transpose_one]⟩
+    rw [← TauCeti.orbit_submatrix_one Sum.inr_injective] at hx
+    obtain ⟨g, hg⟩ := hx
+    refine ⟨((GeneralLinearGroup.transposeMulEquiv _ g).unop)⁻¹, ?_⟩
+    rw [inv_inv, ← transpose_transpose x, ← hg]
+    ext i j
+    simp [GeneralLinearGroup.smul_def, Matrix.mul_apply, Matrix.one_apply]
 
 end Matrix

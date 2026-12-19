@@ -16,9 +16,8 @@ public import TauCeti.LinearAlgebra.Dual.FinsumExtension
 public import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Coset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
-import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.ValuationPair
 
 /-!
 # Local sections over cosets and same-section pairs
@@ -30,24 +29,21 @@ many summands are nonzero. It is defined on all data through a linear extension 
 supported sums (`TauCeti.finsumExtension`).
 
 Write `n = b ⊕ a`. For `k ∈ GL n A`, let `x_k` be the last rows of `k⁻¹` and `y_k` the first
-columns of `k`. A same-section pair (`Matrix.sameSectionPairs`) is a pair `(Φ, Ψ)` of locally
+columns of `k`. A same-section pair (`TauCeti.sameSectionPairs`) is a pair `(Φ, Ψ)` of locally
 constant, compactly supported functions, `Φ` on `a × n` matrices vanishing unless `xᵀ` has a left
 inverse and `Ψ` on `n × b` matrices vanishing unless `y` has one, such that the local section of
 `y ↦ Φ yᵀ` at `x_kᵀ` is `χ (det k)` times the local section of `Ψ` at `y_k` for every `k`.
 
 ## Main results
 
-* `Matrix.sameSectionPairs`: the same-section pairs form a complex vector space.
-* `Matrix.sameSectionPairs.translate_mem`: they are stable under the translation
+* `TauCeti.sameSectionPairs`: the same-section pairs form a complex vector space.
+* `TauCeti.sameSectionPairs.translate_mem`: they are stable under the translation
   `(Φ, Ψ) ↦ (x ↦ χ (det g) Φ (x g), y ↦ Ψ (g⁻¹ y))` for `g ∈ GL n A`.
-* `Matrix.sameSectionPairs.exists_linear_factor`: over the integers `O` of `A`, as for a finite
+* `TauCeti.sameSectionPairs.exists_linear_factor`: over the integers `O` of `A`, as for a finite
   product of nonarchimedean local fields, a linear map `Λ` of `Φ` with
   `χ (det g) Λ (x ↦ Φ (g x)) = Λ Φ` for `g ∈ GL a A` is, on same-section pairs, a linear map of
   `Ψ`. This needs representatives whose inverses also represent every left coset once, as
   symmetric representatives do (`Subring.IsValuationPair.exists_isSymm_cosetRep_bijective_inv`).
-* `Matrix.existsUnique_mul_inv_mem_image_map_unimodularFrames`: over a valuation pair `O ⊆ A`, with
-  such representatives `r`, a matrix `Z` with a left inverse has exactly one coset `q` making
-  `Z * (r q)⁻¹` primitive.
 
 ## Formalization source
 
@@ -100,6 +96,12 @@ theorem localSection_congr {r : GL n A ⧸ H → GL n A} {χ : MulChar A ℂ} {X
 
 end LocalSection
 
+end Matrix
+
+namespace TauCeti
+
+open Matrix
+
 section SameSection
 
 variable {A a b : Type*} [CommRing A] [TopologicalSpace A] [Fintype a] [DecidableEq a]
@@ -110,7 +112,7 @@ variable {A a b : Type*} [CommRing A] [TopologicalSpace A] [Fintype a] [Decidabl
 `a × (b ⊕ a)` matrices vanishing unless `xᵀ` has a left inverse and `Ψ` on `(b ⊕ a) × b` matrices
 vanishing unless `y` has a left inverse, such that for every `k ∈ GL (b ⊕ a) A` the local section
 of `y ↦ Φ yᵀ` at the transposed last rows of `k⁻¹` is `χ (det k)` times the local section of `Ψ`
-at the first columns of `k`. -/
+at the first columns of `k` (`TauCeti.mem_sameSectionPairs_iff`). -/
 noncomputable def sameSectionPairs (χ : MulChar A ℂ) (r : GL a A ⧸ H → GL a A)
     (s : GL b A ⧸ K → GL b A) :
     Submodule ℂ ((Matrix a (b ⊕ a) A → ℂ) × (Matrix (b ⊕ a) b A → ℂ)) where
@@ -118,7 +120,7 @@ noncomputable def sameSectionPairs (χ : MulChar A ℂ) (r : GL a A ⧸ H → GL
     (∀ x, p.1 x ≠ 0 → xᵀ ∈ unimodularFrames A (b ⊕ a) a) ∧
     IsLocallyConstant p.2 ∧ HasCompactSupport p.2 ∧
     (∀ y, p.2 y ≠ 0 → y ∈ unimodularFrames A (b ⊕ a) b) ∧
-    ∀ k : GL (b ⊕ a) A, localSection r χ k⁻¹.val.toRows₂ᵀ (fun Z ↦ p.1 Zᵀ) =
+    ∀ k : GL (b ⊕ a) A, localSection r χ k⁻¹.val.toRows₂ᵀ (LinearMap.funLeft ℂ ℂ transpose p.1) =
       χ k.val.det * localSection s χ k.val.toCols₁ p.2}
   add_mem' := by
     rintro ⟨Φ, Ψ⟩ ⟨Φ', Ψ'⟩ ⟨hΦl, hΦc, hΦs, hΨl, hΨc, hΨs, h⟩
@@ -131,23 +133,19 @@ noncomputable def sameSectionPairs (χ : MulChar A ℂ) (r : GL a A ⧸ H → GL
     · by_cases h₀ : Ψ y = 0
       · exact hΨs' y (by simpa [h₀] using hy)
       · exact hΨs y h₀
-    · have hsum : (fun Z : Matrix (b ⊕ a) a A ↦ (Φ + Φ') Zᵀ) =
-          (fun Z ↦ Φ Zᵀ) + fun Z ↦ Φ' Zᵀ := by
-        funext Z
-        simp only [Pi.add_apply]
-      simp only [Prod.mk_add_mk, hsum, map_add, h k, h' k, mul_add]
+    · simp only [Prod.mk_add_mk, map_add, h k, h' k, mul_add]
   zero_mem' := by
     refine ⟨IsLocallyConstant.const 0, HasCompactSupport.zero, fun _ h ↦ (h rfl).elim,
       IsLocallyConstant.const 0, HasCompactSupport.zero, fun _ h ↦ (h rfl).elim, fun k ↦ ?_⟩
-    have h0 : (fun Z : Matrix (b ⊕ a) a A ↦ (0 : Matrix a (b ⊕ a) A → ℂ) Zᵀ) = 0 := rfl
-    simp only [Prod.fst_zero, Prod.snd_zero, h0, map_zero, mul_zero]
+    simp only [Prod.fst_zero, Prod.snd_zero, map_zero, mul_zero]
   smul_mem' := by
     rintro c ⟨Φ, Ψ⟩ ⟨hΦl, hΦc, hΦs, hΨl, hΨc, hΨs, h⟩
-    refine ⟨hΦl.comp (c • ·), hΦc.smul_left,
+    -- `(c • ·) ∘ f` is `c • f`.
+    refine ⟨hΦl.comp (c • ·), hΦc.mono (Function.support_const_smul_subset c Φ),
       fun x hx ↦ hΦs x fun h ↦ hx (by simp [show Φ x = 0 from h]), hΨl.comp (c • ·),
-      hΨc.smul_left, fun y hy ↦ hΨs y fun h ↦ hy (by simp [show Ψ y = 0 from h]), fun k ↦ ?_⟩
-    have hsmul : (fun Z : Matrix (b ⊕ a) a A ↦ (c • Φ) Zᵀ) = c • fun Z ↦ Φ Zᵀ := rfl
-    simp only [Prod.smul_mk, hsmul, map_smul, h k, smul_eq_mul, mul_left_comm c]
+      hΨc.mono (Function.support_const_smul_subset c Ψ),
+      fun y hy ↦ hΨs y fun h ↦ hy (by simp [show Ψ y = 0 from h]), fun k ↦ ?_⟩
+    simp only [Prod.smul_mk, map_smul, h k, smul_eq_mul, mul_left_comm c]
 
 /-- Membership in the same-section pairs, spelled out. -/
 theorem mem_sameSectionPairs_iff {χ : MulChar A ℂ} {r : GL a A ⧸ H → GL a A}
@@ -158,16 +156,21 @@ theorem mem_sameSectionPairs_iff {χ : MulChar A ℂ} {r : GL a A ⧸ H → GL a
       IsLocallyConstant Ψ ∧ HasCompactSupport Ψ ∧
       (∀ y, Ψ y ≠ 0 → y ∈ unimodularFrames A (b ⊕ a) b) ∧
       ∀ k : GL (b ⊕ a) A, localSection r χ k⁻¹.val.toRows₂ᵀ (fun Z ↦ Φ Zᵀ) =
-        χ k.val.det * localSection s χ k.val.toCols₁ Ψ :=
-  Iff.rfl
+        χ k.val.det * localSection s χ k.val.toCols₁ Ψ := by
+  have hΦ : LinearMap.funLeft ℂ ℂ transpose Φ = fun Z : Matrix (b ⊕ a) a A ↦ Φ Zᵀ :=
+    funext (LinearMap.funLeft_apply ℂ ℂ transpose Φ)
+  rw [← hΦ]
+  -- Membership unfolds to the defining conditions of the carrier.
+  exact Iff.rfl
 
 /-- Translation by `g ∈ GL (b ⊕ a) A` preserves the same-section pairs: with `(Φ, Ψ)` the pair
-`(x ↦ χ (det g) * Φ (x * g), y ↦ Ψ (g⁻¹ * y))` is one. -/
+`(χ (det g) • (x ↦ Φ (x * g)), y ↦ Ψ (g⁻¹ * y))` is one. -/
 theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ}
     {r : GL a A ⧸ H → GL a A} {s : GL b A ⧸ K → GL b A} {Φ : Matrix a (b ⊕ a) A → ℂ}
     {Ψ : Matrix (b ⊕ a) b A → ℂ} (h : (Φ, Ψ) ∈ sameSectionPairs χ r s) (g : GL (b ⊕ a) A) :
-    (fun x ↦ χ g.val.det * Φ (x * g.val), fun y ↦ Ψ (g⁻¹.val * y)) ∈ sameSectionPairs χ r s := by
-  obtain ⟨hΦl, hΦc, hΦs, hΨl, hΨc, hΨs, hmatch⟩ := h
+    (χ g.val.det • fun x ↦ Φ (x * g.val), fun y ↦ Ψ (g⁻¹.val * y)) ∈
+      sameSectionPairs χ r s := by
+  obtain ⟨hΦl, hΦc, hΦs, hΨl, hΨc, hΨs, hmatch⟩ := mem_sameSectionPairs_iff.mp h
   -- Right multiplication by `g` and left multiplication by `g⁻¹` are homeomorphisms.
   let eΦ : Matrix a (b ⊕ a) A ≃ₜ Matrix a (b ⊕ a) A :=
     { toFun := (· * g.val)
@@ -183,15 +186,18 @@ theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ
       right_inv := fun y ↦ by simp [← Matrix.mul_assoc]
       continuous_toFun := continuous_const.matrix_mul continuous_id
       continuous_invFun := continuous_const.matrix_mul continuous_id }
-  refine ⟨(hΦl.comp_continuous eΦ.continuous).comp (χ g.val.det * ·),
-    (hΦc.comp_homeomorph eΦ).mul_left, fun x hx ↦ ?_, hΨl.comp_continuous eΨ.continuous,
-    hΨc.comp_homeomorph eΨ, fun y hy ↦ ?_, fun k ↦ ?_⟩
+  -- `(c • ·) ∘ f` is `c • f`.
+  refine mem_sameSectionPairs_iff.mpr
+    ⟨(hΦl.comp_continuous eΦ.continuous).comp (χ g.val.det • ·),
+    (hΦc.comp_homeomorph eΦ).mono (Function.support_const_smul_subset _ _), fun x hx ↦ ?_,
+    hΨl.comp_continuous eΨ.continuous, hΨc.comp_homeomorph eΨ, fun y hy ↦ ?_, fun k ↦ ?_⟩
   · -- A left inverse `L` of `(x g)ᵀ` gives the left inverse `L gᵀ` of `xᵀ`.
-    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp (hΦs _ (right_ne_zero_of_mul hx))
+    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp
+      (hΦs _ (right_ne_zero_of_smul (show χ g.val.det • Φ (x * g.val) ≠ 0 from hx)))
     refine mem_unimodularFrames_iff.mpr ⟨L * g.valᵀ, ?_⟩
     rwa [transpose_mul, ← Matrix.mul_assoc] at hL
   · -- `y = g (g⁻¹ y)`, and left multiplication by `g` preserves frames.
-    simpa [← Matrix.mul_assoc] using TauCeti.mul_mem_unimodularFrames g (hΨs _ hy)
+    simpa [← Matrix.mul_assoc] using mul_mem_unimodularFrames g (hΨs _ hy)
   · -- The identity at `k` is `χ (det g)` times the identity of `(Φ, Ψ)` at `g⁻¹ k`.
     have hrows : k⁻¹.val.toRows₂ * g.val = (g⁻¹ * k)⁻¹.val.toRows₂ := by
       rw [GeneralLinearGroup.toRows₂_coe_mul_inv_rev, inv_inv]
@@ -199,14 +205,11 @@ theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ
       rw [Units.val_mul, toCols₁_mul]
     have hdet : χ g.val.det * χ (g⁻¹ * k).val.det = χ k.val.det := by
       rw [← map_mul, ← det_mul, ← Units.val_mul, mul_inv_cancel_left]
-    have hsmul : (fun Z : Matrix (b ⊕ a) a A ↦ χ g.val.det * Φ (Zᵀ * g.val)) =
-        χ g.val.det • fun Z ↦ Φ (Zᵀ * g.val) := rfl
-    calc localSection r χ k⁻¹.val.toRows₂ᵀ (fun Z ↦ χ g.val.det * Φ (Zᵀ * g.val))
+    calc localSection r χ k⁻¹.val.toRows₂ᵀ (fun Z ↦ (χ g.val.det • fun x ↦ Φ (x * g.val)) Zᵀ)
       _ = χ g.val.det * localSection r χ (g⁻¹ * k)⁻¹.val.toRows₂ᵀ (fun Z ↦ Φ Zᵀ) := by
-        rw [hsmul, map_smul, smul_eq_mul]
-        congr 1
+        rw [← smul_eq_mul, ← map_smul]
         refine localSection_congr fun q ↦ ?_
-        simp only [← hrows, transpose_mul, transpose_transpose, Matrix.mul_assoc]
+        simp only [Pi.smul_apply, ← hrows, transpose_mul, transpose_transpose, Matrix.mul_assoc]
       _ = χ k.val.det * localSection s χ (g⁻¹ * k).val.toCols₁ Ψ := by
         rw [hmatch, ← mul_assoc, hdet]
       _ = χ k.val.det * localSection s χ k.val.toCols₁ (fun y ↦ Ψ (g⁻¹.val * y)) := by
@@ -216,56 +219,9 @@ theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ
 
 end SameSection
 
-section PrimitiveCoset
-
-variable {A n p : Type*} [CommRing A] [Fintype n] [Fintype p] [DecidableEq p]
-
-/-- Let `O ⊆ A` be a valuation pair and let the representatives `r` of `GL p A ⧸ GL p O` have
-inverses that again represent every left coset exactly once. Then for every `n × p` matrix `Z`
-with a left inverse over `A`, exactly one coset `q` makes `Z * (r q)⁻¹` primitive, the image of a
-unimodular frame over `O`. -/
-theorem existsUnique_mul_inv_mem_image_map_unimodularFrames {O : Subring A}
-    (hR : O.IsValuationPair)
-    {r : GL p A ⧸ (GeneralLinearGroup.map (n := p) O.subtype).range → GL p A}
-    (hr_inv : Function.Bijective fun q ↦
-      (QuotientGroup.mk (r q)⁻¹ : GL p A ⧸ (GeneralLinearGroup.map (n := p) O.subtype).range))
-    {Z : Matrix n p A} (hZ : Z ∈ unimodularFrames A n p) :
-    ∃! q, Z * (r q)⁻¹.val ∈ (fun U : Matrix n p O ↦ U.map O.subtype) '' unimodularFrames O n p := by
-  obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp hZ
-  obtain ⟨u, -, Y, N, hNY, hu⟩ := hR.exists_blockTriangular_mul_eq_map (fun _ : p ↦ (0 : ℕ)) hL
-  have hY : Y ∈ unimodularFrames O n p := mem_unimodularFrames_iff.mpr ⟨N, hNY⟩
-  -- `Z g` is primitive exactly for `g` in the coset of `u`.
-  have key (g : GL p A) : Z * g.val ∈ (fun U : Matrix n p O ↦ U.map O.subtype) ''
-      unimodularFrames O n p ↔
-        (g : GL p A ⧸ (GeneralLinearGroup.map (n := p) O.subtype).range) = u := by
-    rw [← TauCeti.exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk O.subtype_injective hY hu]
-    simp only [Set.mem_image]
-    exact ⟨fun ⟨B, hB, h⟩ ↦ ⟨B, hB, h.symm⟩, fun ⟨B, hB, h⟩ ↦ ⟨B, hB, h.symm⟩⟩
-  obtain ⟨q, hq⟩ := hr_inv.2 u
-  exact ⟨q, (key _).mpr hq, fun q' hq' ↦ hr_inv.1 (((key _).mp hq').trans hq.symm)⟩
-
-end PrimitiveCoset
-
 section LinearFactor
 
 variable {A a b : Type*} [CommRing A] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
-
-/-- Over a subring `O` with finitely many maximal ideals, a row block `x` whose transpose is
-primitive, the image of a unimodular frame over `O`, is the last rows of the inverse of an
-invertible matrix. -/
-theorem exists_toRows₂_inv_eq_of_transpose_mem_image_map_unimodularFrames {O : Subring A}
-    [Finite (MaximalSpectrum O)] {x : Matrix a (b ⊕ a) A}
-    (hx : xᵀ ∈ (fun U : Matrix (b ⊕ a) a O ↦ U.map O.subtype) '' unimodularFrames O (b ⊕ a) a) :
-    ∃ k : GL (b ⊕ a) A, k⁻¹.val.toRows₂ = x := by
-  obtain ⟨U, hU, hUx⟩ := hx
-  -- `U` is the last columns of some `g ∈ GL (b ⊕ a) O`; take `k⁻¹ = gᵀ`.
-  rw [← TauCeti.orbit_submatrix_one Sum.inr_injective] at hU
-  obtain ⟨g, hg⟩ := hU
-  let gT : GL (b ⊕ a) O := (GeneralLinearGroup.transposeMulEquiv _ g).unop
-  refine ⟨(GeneralLinearGroup.map O.subtype gT)⁻¹, ?_⟩
-  rw [inv_inv, ← transpose_transpose x, ← hUx, ← hg]
-  ext i j
-  simp [gT, GeneralLinearGroup.smul_def, Matrix.mul_apply, Matrix.one_apply]
 
 variable [TopologicalSpace A] {H : Subgroup (GL a A)}
 
@@ -342,13 +298,24 @@ theorem sameSectionPairs.exists_linear_factor {O : Subring A} [Finite (MaximalSp
   let P : Set (Matrix (b ⊕ a) a A) :=
     (fun U : Matrix (b ⊕ a) a O ↦ U.map O.subtype) '' unimodularFrames O (b ⊕ a) a
   have hP : IsClopen P := isClopen_image_map_unimodularFrames hOo hOc hU
-  choose! k hk using fun x (hx : xᵀ ∈ P) ↦
-    exists_toRows₂_inv_eq_of_transpose_mem_image_map_unimodularFrames hx
+  -- A row block `x` with primitive transpose is the last rows of the inverse of some `k x`.
+  have h_rows (x : Matrix a (b ⊕ a) A) (hx : xᵀ ∈ P) : ∃ k : GL (b ⊕ a) A, k⁻¹.val.toRows₂ = x := by
+    obtain ⟨U, hU, hUx⟩ := hx
+    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp hU
+    obtain ⟨k, hk⟩ := (exists_toRows₂_inv_eq_iff Uᵀ).mpr
+      ⟨Lᵀ, by rw [← transpose_mul, hL, transpose_one]⟩
+    have hxU : x = (U.map O.subtype)ᵀ := by rw [← transpose_transpose x, ← hUx]
+    subst hxU
+    refine ⟨GeneralLinearGroup.map O.subtype k, ?_⟩
+    rw [← transpose_map, ← hk]
+    ext i j
+    simp [toRows₂, ← map_inv]
+  choose! k hk using h_rows
   -- `T Ψ` is `Λ` of the function on primitive `xᵀ = (last rows of (k x)⁻¹)ᵀ` read off from `Ψ`.
   let recover : (Matrix (b ⊕ a) b A → ℂ) →ₗ[ℂ] Matrix a (b ⊕ a) A → ℂ := LinearMap.pi fun x ↦
     if xᵀ ∈ P then χ (k x).val.det • localSection s χ (k x).val.toCols₁ else 0
   refine ⟨Λ ∘ₗ recover, fun Φ Ψ h ↦ ?_⟩
-  obtain ⟨hΦl, hΦc, hΦs, -, -, -, h_match⟩ := h
+  obtain ⟨hΦl, hΦc, hΦs, -, -, -, h_match⟩ := mem_sameSectionPairs_iff.mp h
   obtain ⟨t, h_pieces, h_section⟩ := exists_finset_sum_indicator χ hP
     (fun Z hZ ↦ existsUnique_mul_inv_mem_image_map_unimodularFrames hR hr_inv hZ) hΦl hΦc hΦs
   let piece (q) : Matrix a (b ⊕ a) A → ℂ := {x | xᵀ * (r q)⁻¹.val ∈ P}.indicator Φ
@@ -384,4 +351,4 @@ theorem sameSectionPairs.exists_linear_factor {O : Subring A} [Finite (MaximalSp
 
 end LinearFactor
 
-end Matrix
+end TauCeti

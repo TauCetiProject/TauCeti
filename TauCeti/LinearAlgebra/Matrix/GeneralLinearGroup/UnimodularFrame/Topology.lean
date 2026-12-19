@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Ba
 Let `O` be an open and compact subring of a Hausdorff topological ring `A` whose units are open
 in `O`, as for the integers of a finite product of nonarchimedean local fields. The primitive
 matrices over `A`, the images of unimodular frames over `O` (integral matrices with an integral
-left inverse), form a closed and open set (`Matrix.isClopen_image_map_unimodularFrames`).
+left inverse), form a closed and open set (`TauCeti.isClopen_image_map_unimodularFrames`).
 
 ## Formalization source
 
@@ -27,9 +27,9 @@ uniformizer; here it is a hypothesis on `O`.
 
 public section
 
-namespace Matrix
+open Matrix
 
-open TauCeti (unimodularFrames mem_unimodularFrames_iff)
+namespace TauCeti
 
 variable {A m k : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [T2Space A]
   [Fintype m] [Finite k] [DecidableEq k]
@@ -66,4 +66,4 @@ theorem isClopen_image_map_unimodularFrames {O : Subring A} (hOo : IsOpen (O : S
     rw [Matrix.mul_assoc, nonsing_inv_mul _ hV]
   exact ⟨(hclosed.isCompact.image hemb.continuous).isClosed, hemb.isOpenMap _ hopen⟩
 
-end Matrix
+end TauCeti
