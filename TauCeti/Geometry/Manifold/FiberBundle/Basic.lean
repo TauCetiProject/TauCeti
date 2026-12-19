@@ -170,6 +170,15 @@ instance [ContMDiffFiberBundle 3 F E IB IF] : ContMDiffFiberBundle 2 F E IB IF :
 
 variable [ContMDiffFiberBundle n F E IB IF]
 
+/-- For a fixed fibre coordinate `v`, the coordinate change between two trivializations of the
+atlas of a `C^n` fibre bundle is a `C^n` function of the base point on the overlap of their base
+sets. -/
+theorem contMDiffOn_coordChange_apply (e e' : Trivialization F (π F E))
+    [MemTrivializationAtlas e] [MemTrivializationAtlas e'] (v : F) :
+    ContMDiffOn IB IF n (fun b ↦ e.coordChange e' b v) (e.baseSet ∩ e'.baseSet) :=
+  (ContMDiffFiberBundle.contMDiffOn_coordChange e e').comp
+    (contMDiff_id.prodMk contMDiff_const).contMDiffOn fun _ hb ↦ ⟨hb, mem_univ _⟩
+
 variable (IB IF) in
 /-- The transition map between two trivializations of the atlas of a `C^n` fibre bundle is `C^n`
 on its source, as a map of the product manifold `B × F`. -/

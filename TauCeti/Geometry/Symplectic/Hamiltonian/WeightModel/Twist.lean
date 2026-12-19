@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Analysis.Calculus.ContDiff.Even.Smooth
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Calculus.Hadamard.Basic

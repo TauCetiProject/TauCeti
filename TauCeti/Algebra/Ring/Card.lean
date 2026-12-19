@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.IsField
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Ring.Basic
@@ -30,6 +31,10 @@ A root of `t² - t + 1` in a nontrivial ring supplies such an element
 Conversely, a ring without zero divisors and with at least four elements has a nonzero element
 whose square is not one (`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`), since only `1`
 and `-1` square to one. The rings `𝔽₂` and `𝔽₃` have no such element.
+
+A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in `R`
+(`TauCeti.natCast_ne_zero_of_not_dvd_natCard`). In particular, `3 ≠ 0` in a ring whose order is
+two modulo three (`TauCeti.three_ne_zero_of_card_mod_three_eq_two`).
 -/
 
 public section
@@ -109,6 +114,32 @@ theorem exists_ne_zero_sq_ne_one_of_four_le_enatCard {R : Type*} [Ring R] [NoZer
     (((Nat.cast_le.2 Finset.card_le_three).trans_lt (by decide)).trans_le hR)
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
   exact ⟨a, ha.1, sq_ne_one_iff.mpr ha.2⟩
+
+section NatCast
+
+/-- **A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in it.** The
+hypothesis makes `R` finite, because `Nat.card R = 0` for an infinite `R`. -/
+theorem natCast_ne_zero_of_not_dvd_natCard {R : Type*} [NonAssocRing R] [Nontrivial R]
+    {p : ℕ} (hp : p.Prime) (h : ¬p ∣ Nat.card R) : (p : R) ≠ 0 := by
+  have : Finite R := Nat.finite_of_card_ne_zero fun h0 ↦ h (by rw [h0]; exact dvd_zero p)
+  intro hp0
+  -- The characteristic is a divisor of `p` other than one, so it is `p`. It also divides
+  -- `Nat.card R`.
+  have hchar : ringChar R = p :=
+    ((Nat.dvd_prime hp).mp ((ringChar.spec R p).1 hp0)).resolve_left CharP.ringChar_ne_one
+  let := Fintype.ofFinite R
+  apply h
+  rw [← hchar, Nat.card_eq_fintype_card]
+  exact (ringChar.spec R _).1 (Nat.cast_card_eq_zero R)
+
+/-- A ring whose order is two modulo three does not have characteristic three. -/
+theorem three_ne_zero_of_card_mod_three_eq_two {R : Type*} [NonAssocRing R]
+    (hq : Nat.card R % 3 = 2) : (3 : R) ≠ 0 := by
+  have : Finite R := Nat.finite_of_card_ne_zero (by omega)
+  have : Nontrivial R := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+  exact_mod_cast natCast_ne_zero_of_not_dvd_natCard Nat.prime_three (by omega)
+
+end NatCast
 
 end TauCeti
 
