@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.UpperLower.Closure
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 public import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
@@ -108,6 +109,27 @@ theorem IsGroebnerBasis.mem_standardMonomials_iff (h : m.IsGroebnerBasis G I) :
   refine ⟨fun hc g hg ↦ hc g (h.subset hg), fun hc p hp hp0 hpc ↦ ?_⟩
   obtain ⟨g, hgG, hg0, hgp⟩ := h.exists_degree_le_degree hp hp0
   exact hc g hgG hg0 (hgp.trans hpc)
+
+/-- In a Gröbner basis without zero, every leading exponent is nonstandard. -/
+theorem IsGroebnerBasis.image_degree_subset_compl_standardMonomials
+    (h : m.IsGroebnerBasis G I) (hG : ∀ g ∈ G, g ≠ 0) :
+    m.degree '' G ⊆ (m.standardMonomials I)ᶜ := by
+  rintro _ ⟨g, hg, rfl⟩ hc
+  exact h.mem_standardMonomials_iff.mp hc g hg (hG g hg) le_rfl
+
+/-- The leading exponents of a Gröbner basis without zero generate the upper set
+of nonstandard monomials under divisibility. -/
+theorem IsGroebnerBasis.upperClosure_image_degree
+    (h : m.IsGroebnerBasis G I) (hG : ∀ g ∈ G, g ≠ 0) :
+    (upperClosure (m.degree '' G) : Set (σ →₀ ℕ)) = (m.standardMonomials I)ᶜ := by
+  refine Set.Subset.antisymm
+    (upperClosure_min (h.image_degree_subset_compl_standardMonomials hG)
+      (m.isLowerSet_standardMonomials I).compl) ?_
+  intro c hc
+  rw [Set.mem_compl_iff, h.mem_standardMonomials_iff] at hc
+  push Not at hc
+  obtain ⟨g, hg, _, hle⟩ := hc
+  exact mem_upperClosure.mpr ⟨_, Set.mem_image_of_mem _ hg, hle⟩
 
 /-- A polynomial is its own remainder on division by a Gröbner basis of `I` exactly when it is
 supported on the standard monomials of `I`. -/

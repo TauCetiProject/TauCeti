@@ -41,6 +41,18 @@ noncomputable def fiberIdeal : Ideal (MvPolynomial σ p.asIdeal.ResidueField) :=
 theorem fiberIdeal_def :
     I.fiberIdeal p = I.map (MvPolynomial.map (algebraMap A p.asIdeal.ResidueField)) := (rfl)
 
+/-- The specialization of a member of the ideal belongs to its fibre. -/
+@[simp]
+theorem map_mem_fiberIdeal {f : MvPolynomial σ A} (hf : f ∈ I) :
+    MvPolynomial.map (algebraMap A p.asIdeal.ResidueField) f ∈ I.fiberIdeal p :=
+  Ideal.mem_map_of_mem _ hf
+
+variable {I} in
+/-- Taking fibres preserves inclusion of ideals. -/
+theorem fiberIdeal_mono {J : Ideal (MvPolynomial σ A)} (h : I ≤ J) :
+    I.fiberIdeal p ≤ J.fiberIdeal p :=
+  Ideal.map_mono h
+
 /-- Specializing a generating set gives generators of the fibre. -/
 theorem fiberIdeal_span (G : Set (MvPolynomial σ A)) :
     (span G).fiberIdeal p =
@@ -60,50 +72,9 @@ end Ideal
 
 namespace MonomialOrder
 
-/-- Leading exponents of all nonzero polynomials in the fibre, including multiples
-of the leading monomials of a reduced basis. -/
-noncomputable def fiberLeadingExponents : Set (σ →₀ ℕ) :=
-  m.degree '' {f | f ∈ I.fiberIdeal p ∧ f ≠ 0}
-
-theorem fiberLeadingExponents_def :
-    m.fiberLeadingExponents I p = m.degree '' {f | f ∈ I.fiberIdeal p ∧ f ≠ 0} := (rfl)
-
-theorem mem_fiberLeadingExponents_iff {d : σ →₀ ℕ} :
-    d ∈ m.fiberLeadingExponents I p ↔ ∃ f ∈ I.fiberIdeal p, f ≠ 0 ∧ m.degree f = d := by
-  simp [fiberLeadingExponents, and_assoc]
-
-/-- The exponents in a fibre are precisely the nonstandard monomials. -/
-theorem fiberLeadingExponents_eq_compl_standardMonomials :
-    m.fiberLeadingExponents I p = (m.standardMonomials (I.fiberIdeal p))ᶜ := by
-  ext d
-  rw [mem_fiberLeadingExponents_iff, Set.mem_compl_iff, mem_standardMonomials_iff]
-  constructor
-  · rintro ⟨f, hf, hf₀, rfl⟩ h
-    exact h f hf hf₀ le_rfl
-  · intro h
-    push Not at h
-    obtain ⟨f, hf, hf₀, hle⟩ := h
-    obtain ⟨a, rfl⟩ := exists_add_of_le hle
-    have ha : monomial a (1 : p.asIdeal.ResidueField) ≠ 0 := by simp
-    refine ⟨_, Ideal.mul_mem_right _ _ hf, mul_ne_zero hf₀ ha, ?_⟩
-    classical
-    simp [m.degree_mul hf₀ ha, m.degree_monomial]
-
-/-- Divisibility by a fibre leading monomial implies membership in the same set. -/
-theorem isUpperSet_fiberLeadingExponents : IsUpperSet (m.fiberLeadingExponents I p) := by
-  rw [fiberLeadingExponents_eq_compl_standardMonomials]
-  exact (m.isLowerSet_standardMonomials _).compl
-
 section
 
 variable {p} {B : Type*} [CommRing B] [Nontrivial B] (ψ : p.asIdeal.ResidueField →+* B)
-
-/-- Extending the residue field preserves the complement of the standard monomials. -/
-theorem compl_standardMonomials_map_eq_fiberLeadingExponents
-    {φ : A →+* B} (hφ : ψ.comp (algebraMap A p.asIdeal.ResidueField) = φ) :
-    (m.standardMonomials (I.map (MvPolynomial.map φ)))ᶜ = m.fiberLeadingExponents I p := by
-  rw [← hφ, ← I.map_fiberIdeal, standardMonomials_map,
-    fiberLeadingExponents_eq_compl_standardMonomials]
 
 variable {m I}
 
@@ -127,19 +98,15 @@ theorem IsReducedGroebnerBasis.image_degree_eq_of_fiberIdeal
   rw [h'.eq (h.map_fiberIdeal ψ hφ)]
   simp only [Set.image_image, m.degree_map_of_injective ψ.injective]
 
-end
-
-variable {m I p} (ψ : p.asIdeal.ResidueField →+* K)
-
 /-- Computing the normal form of a specialized polynomial commutes with extension
 from the fibre, independently of the two Gröbner bases used. -/
 theorem IsGroebnerBasis.normalForm_map_fiberIdeal
     {G : Set (MvPolynomial σ p.asIdeal.ResidueField)}
     (h : m.IsGroebnerBasis G (I.fiberIdeal p))
-    {φ : A →+* K} (hφ : ψ.comp (algebraMap A p.asIdeal.ResidueField) = φ)
-    {H : Set (MvPolynomial σ K)} (h' : m.IsGroebnerBasis H (I.map (MvPolynomial.map φ)))
-    (f : MvPolynomial σ A) :
-    h'.normalForm (fun _ _ ↦ m.isUnit_leadingCoeff.2) (MvPolynomial.map φ f) =
+    {φ : A →+* B} (hφ : ψ.comp (algebraMap A p.asIdeal.ResidueField) = φ)
+    {H : Set (MvPolynomial σ B)} (h' : m.IsGroebnerBasis H (I.map (MvPolynomial.map φ)))
+    (hH : ∀ g ∈ H, g ≠ 0 → IsUnit (m.leadingCoeff g)) (f : MvPolynomial σ A) :
+    h'.normalForm hH (MvPolynomial.map φ f) =
       MvPolynomial.map ψ (h.normalForm (fun _ _ ↦ m.isUnit_leadingCoeff.2)
         (MvPolynomial.map (algebraMap A p.asIdeal.ResidueField) f)) := by
   subst φ
@@ -147,10 +114,9 @@ theorem IsGroebnerBasis.normalForm_map_fiberIdeal
   revert h'
   rw [← MvPolynomial.map_map, ← I.map_fiberIdeal]
   intro h'
-  exact h.normalForm_map ψ.injective (fun _ _ ↦ m.isUnit_leadingCoeff.2) h'
-    (fun _ _ ↦ m.isUnit_leadingCoeff.2) _
+  exact h.normalForm_map ψ.injective (fun _ _ ↦ m.isUnit_leadingCoeff.2) h' hH _
 
-variable (m I p)
+end
 
 /-- A candidate set specializes to a Gröbner basis at a field-valued point exactly
 when it does so at the corresponding prime. Candidates need not belong to the
