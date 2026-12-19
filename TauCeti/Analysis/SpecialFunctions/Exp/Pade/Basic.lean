@@ -42,6 +42,8 @@ vanishes to order at least `k + m + 1` at `0`.
 * `PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen`, `TauCeti.eq_padeNum_of_le_analyticOrderAt`:
   uniqueness of the normalized pair.
 * `TauCeti.padeDen_eq_padeNum_comp_neg_X`: `q_km(z) = p_mk(-z)`.
+* `TauCeti.factorial_mul_eval_padeNum`, `TauCeti.factorial_mul_eval_padeDen`: the values of
+  `p_mn` and `q_mn` scaled by `(m + n)!`, as finite sums with binomial coefficients.
 
 ## Implementation notes
 
@@ -142,6 +144,27 @@ theorem padeDen_eq_padeNum_comp_neg_X (k m : ℕ) : padeDen k m = (padeNum m k).
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [neg_pow]
   ring
+
+/-- The numerator of the `[m/n]` Padé approximant of the exponential, scaled by `(m + n)!`:
+`(m + n)! p(z) = ∑_{k ≤ m} C(m, k) (m + n - k)! zᵏ`. -/
+theorem factorial_mul_eval_padeNum (m n : ℕ) (z : ℂ) :
+    ((m + n).factorial : ℂ) * (padeNum m n).eval z =
+      ∑ k ∈ Finset.range (m + 1), (m.choose k : ℂ) * (m + n - k).factorial * z ^ k := by
+  rw [padeNum_def, eval_finsetSum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkm : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  have : ((m + n).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  rw [Nat.cast_choose ℂ hkm]
+  simp only [eval_mul, eval_C, eval_pow, eval_X]
+  field_simp
+
+/-- The denominator of the `[m/n]` Padé approximant of the exponential, scaled by `(m + n)!`:
+`(m + n)! q(z) = ∑_{k ≤ n} C(n, k) (m + n - k)! (-z)ᵏ`. -/
+theorem factorial_mul_eval_padeDen (m n : ℕ) (z : ℂ) :
+    ((m + n).factorial : ℂ) * (padeDen m n).eval z =
+      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℂ) * (m + n - k).factorial * (-z) ^ k := by
+  rw [padeDen_eq_padeNum_comp_neg_X, eval_comp, eval_neg, eval_X, add_comm m n,
+    factorial_mul_eval_padeNum]
 
 /-! ### The order condition, formally -/
 
