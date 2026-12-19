@@ -76,6 +76,8 @@ arithmetic of the layers are stated.
 
 * `TauCeti.ZpExtension p K L`: a Galois extension `L / K` with a topological group isomorphism
   `Gal(L/K) ≃ₜ* Multiplicative ℤ_[p]`.
+* `TauCeti.ZpExtension.ofAlgEquiv E e`: the `ℤ_p`-extension structure transported along an
+  isomorphism `e : L ≃ₐ[K] L'`.
 * `TauCeti.ZpExtension.layerSubgroup E n`: the open normal subgroup `Γ ^ (pⁿ)` of `Gal(L/K)`.
 * `TauCeti.ZpExtension.layer E n`: the `n`-th layer `Kₙ`, the fixed field of `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layerGaloisEquiv E n`: the isomorphism `Gal(Kₙ/K) ≃* ℤ / pⁿ ℤ`.
@@ -176,6 +178,21 @@ include E in
 theorem isAbelianGalois : IsAbelianGalois K L :=
   have := E.isGalois
   { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
+
+/-- A `ℤ_p`-extension structure transported along an isomorphism `e : L ≃ₐ[K] L'` of extensions of
+`K`: an automorphism of `L'` is identified with the `p`-adic integer of its conjugate
+`e⁻¹ ∘ σ ∘ e` (`TauCeti.ZpExtension.galEquiv_ofAlgEquiv_apply`). -/
+noncomputable def ofAlgEquiv {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
+    ZpExtension p K L' where
+  isGalois := have := E.isGalois; .of_algEquiv e
+  galEquiv := e.symm.autCongrContinuousMulEquiv.trans E.galEquiv
+
+/-- The `p`-adic integer of an automorphism `σ` of `L'` for the transported structure is that of
+its conjugate `e⁻¹ ∘ σ ∘ e` for the original one. -/
+@[simp]
+theorem galEquiv_ofAlgEquiv_apply {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L')
+    (σ : Gal(L'/K)) : (E.ofAlgEquiv e).galEquiv σ = E.galEquiv (e.symm.autCongr σ) := by
+  rw [ofAlgEquiv, ContinuousMulEquiv.trans_apply, AlgEquiv.autCongrContinuousMulEquiv_apply]
 
 /-! ### The subgroups `Γ ^ (pⁿ)` -/
 
