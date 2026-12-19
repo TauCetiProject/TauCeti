@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Differentia
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.ReverseMap
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Grading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Content.Basic
-import TauCeti.RepresentationTheory.KLR.Sequence
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -28,8 +27,10 @@ This file proves these formulas both for the multiplying elements and for the in
 on homogeneous representatives in the partial cyclotomic quotients. The multiplying elements
 belong to the prescribed coloured word spans for all parameters; the quotient degree statements
 require homogeneous parameters. These shifts allow the presenting maps to be used in graded
-cyclotomic induction resolutions. On a fixed-content summand, the differential shift is
-expressed by the additive content weight, independently of the choice of sequence.
+cyclotomic induction resolutions. On a fixed-content summand, both shifts are
+expressed by additive content weights, independently of the choice of sequence. The reverse
+shift corrects the crossing weight by `4d_c β_c`, and the sum of the two shifts is
+`2d_c(⟨h_c, Λ − β⟩ + 2β_c)`, the degree of the scalar composite.
 
 ## References
 
@@ -153,16 +154,7 @@ omit [Fintype I] [DecidableEq I] in
 theorem resolutionDifferentialDegree_eq_symmetrizer_mul (β : I →₀ ℕ) (c : I) :
     resolutionDifferentialDegree A Λ β c =
       (A.symmetrizer c : ℤ) * (Λ c + A.corootPairing Λ β c) := by
-  rw [resolutionDifferentialDegree_def, A.corootPairing_def, Finsupp.weight_apply]
-  have h : β.sum (fun j m => m • A.crossingDegree j c) =
-      -(A.symmetrizer c : ℤ) * β.sum (fun j m => A.cartan c j * m) := by
-    simp only [Finsupp.sum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [A.crossingDegree_comm j c, A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
-    simp only [nsmul_eq_mul]
-    ring
-  rw [h]
+  rw [resolutionDifferentialDegree_def, A.weight_crossingDegree, A.corootPairing_def]
   simp only [nsmul_eq_mul]
   ring
 
@@ -189,13 +181,8 @@ private theorem selected_differential_mem (β : I →₀ ℕ) (c : I) :
   apply Submodule.sum_mem
   intro j hj
   have hi0 : i 0 = c := apply_eq_of_content_eq_single (Finset.mem_filter.mp hi).2 0
-  let s : Seq β := Seq.ofCounts j (fun t => by
-    simpa only [content_apply] using
-      congrArg (fun v : I →₀ ℕ => v t) (Finset.mem_filter.mp hj).2)
-  have hs : (∑ r : Fin β.degree, A.crossingDegree (j r) c) =
-      Finsupp.weight (fun t => A.crossingDegree t c) β := by
-    simpa only [s, Seq.ofCounts_apply, Finsupp.weight_apply] using
-      s.sum_comp (fun t => A.crossingDegree t c)
+  have hs := sum_comp_eq_weight_of_content_eq (Finset.mem_filter.mp hj).2
+    (fun t => A.crossingDegree t c)
   have hzero : (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1)) 0 = c := by
     simpa only [Fin.append_left_eq_cons, Function.comp_apply, Fin.cast_cast, Fin.cast_refl, id_eq,
       Fin.cons_zero] using hi0
@@ -224,5 +211,103 @@ theorem resolutionDifferential_blockContentProjection_mem_grading_piece
   rw [blockContentProjection_mk, resolutionDifferential_mk]
   simpa only [mul_assoc] using mk_mem_grading_piece P Λ 0 β.degree (β.degree + 1) _
     (SetLike.mul_mem_graded hz (selected_differential_mem P Λ β c))
+
+end TauCeti.KLR.BlockCyclotomicModule
+
+namespace TauCeti.KLR.BlockCyclotomicModule
+
+open QuiverHeckeAlgebra
+
+variable {I : Type*} [DecidableEq I] (A : SymmetrizableDatum I)
+
+/-- The degree of the reverse cyclotomic resolution map on right content `(β,c)`. -/
+def resolutionIntertwinerMapDegree (β : I →₀ ℕ) (c : I) : ℤ :=
+  Finsupp.weight (A.resolutionIntertwinerDegree c) β
+
+/-- The reverse-map degree counts the local intertwiner degrees with content multiplicities. -/
+theorem resolutionIntertwinerMapDegree_def (β : I →₀ ℕ) (c : I) :
+    resolutionIntertwinerMapDegree A β c =
+      Finsupp.weight (A.resolutionIntertwinerDegree c) β := (rfl)
+
+/-- The equal-colour contributions correct the crossing weight by `4d_c β_c`. -/
+theorem resolutionIntertwinerMapDegree_eq_weight_add (β : I →₀ ℕ) (c : I) :
+    resolutionIntertwinerMapDegree A β c =
+      Finsupp.weight (fun j => A.crossingDegree j c) β +
+        4 * (A.symmetrizer c : ℤ) * β c := by
+  classical
+  induction β using Finsupp.induction_linear with
+  | zero => simp [resolutionIntertwinerMapDegree_def]
+  | add β γ hβ hγ =>
+    simp only [resolutionIntertwinerMapDegree_def, map_add, add_apply,
+      Nat.cast_add] at hβ hγ ⊢
+    rw [hβ, hγ]
+    ring
+  | single j m =>
+    by_cases hj : j = c
+    · subst j
+      simp [resolutionIntertwinerMapDegree_def, Finsupp.weight_single]
+      ring
+    · simp [resolutionIntertwinerMapDegree_def, Finsupp.weight_single,
+        A.resolutionIntertwinerDegree_of_ne (Ne.symm hj), A.crossingDegree_comm c j, hj]
+
+/-- The two resolution shifts add to the degree of their polynomial scalar composite. -/
+theorem resolutionDifferentialDegree_add_resolutionIntertwinerMapDegree
+    (Λ : I → ℕ) (β : I →₀ ℕ) (c : I) :
+    resolutionDifferentialDegree A Λ β c + resolutionIntertwinerMapDegree A β c =
+      2 * (A.symmetrizer c : ℤ) * (A.corootPairing Λ β c + 2 * β c) := by
+  rw [resolutionIntertwinerMapDegree_eq_weight_add, resolutionDifferentialDegree_def,
+    A.weight_crossingDegree, A.corootPairing_def]
+  simp only [nsmul_eq_mul]
+  ring
+
+variable {A} {k : Type*} [Fintype I] [CommRing k] (P : Parameters A k) (Λ : I → ℕ)
+
+private theorem selected_intertwiner_mem (β : I →₀ ℕ) (c : I) :
+    blockMap P β.degree 1 (β.degree + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
+        blockMap P 0 β.degree (β.degree + 1) (by omega) (contentIdempotent β) *
+        resolutionIntertwinerWord P β.degree (by omega) ∈
+      gradedPiece P (β.degree + 1) (resolutionIntertwinerMapDegree A β c) := by
+  classical
+  have hsum :
+      blockMap P β.degree 1 (β.degree + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
+          blockMap P 0 β.degree (β.degree + 1) (by omega) (contentIdempotent β) =
+        ∑ i : Fin β.degree → I with content i = β,
+          ∑ j : Fin 1 → I with content j = Finsupp.single c 1,
+            e (P := P) (Fin.append i j) := by
+    rw [← (commute_blockMap (P := P) (a := 0) (b := β.degree)
+      (n := β.degree) (n' := 1) (m := β.degree + 1) (by omega) (by omega)
+      (by omega) _ _).eq]
+    simpa only [concatIdempotent_def, concat_tmul] using
+      concatIdempotent_eq_sum P β.degree 1 β (Finsupp.single c 1)
+  rw [hsum, Finset.sum_mul]
+  apply Submodule.sum_mem
+  intro i hi
+  rw [Finset.sum_mul]
+  apply Submodule.sum_mem
+  intro j hj
+  have hj0 : j 0 = c := apply_eq_of_content_eq_single (Finset.mem_filter.mp hj).2 0
+  have hs := sum_comp_eq_weight_of_content_eq (Finset.mem_filter.mp hi).2
+    (A.resolutionIntertwinerDegree c)
+  simpa only [Fin.append_right_eq_snoc, Fin.snoc_last, Fin.snoc_castSucc, hj0, hs,
+    resolutionIntertwinerMapDegree_def] using
+    e_mul_resolutionIntertwinerWord_mem_gradedPiece P (Fin.append i j)
+
+variable [Fact P.IsHomogeneous]
+
+/-- On a homogeneous element, cutting to right content `(β,c)` and applying the reverse
+resolution map adds the content-dependent reverse-map degree. -/
+theorem resolutionIntertwinerMap_blockContentProjection_mem_grading_piece
+    (β : I →₀ ℕ) (c : I) {d : ℤ}
+    {x : BlockCyclotomicModule P Λ 0 β.degree (β.degree + 1) (by omega)}
+    (hx : x ∈ (grading P Λ 0 β.degree (β.degree + 1) (by omega)).piece d) :
+    resolutionIntertwinerMap P Λ β.degree
+        (blockContentProjection P Λ 0 β.degree (β.degree + 1) (by omega) β
+          (b := β.degree) (l := 1) (by omega) (.inl (by omega)) (Finsupp.single c 1) x) ∈
+      (grading P Λ 1 β.degree (β.degree + 1) (by omega)).piece
+        (d + resolutionIntertwinerMapDegree A β c) := by
+  obtain ⟨z, hz, rfl⟩ := (mem_grading_piece_iff P Λ _ _ _ _).mp hx
+  rw [blockContentProjection_mk, resolutionIntertwinerMap_mk]
+  simpa only [mul_assoc] using mk_mem_grading_piece P Λ 1 β.degree (β.degree + 1) _
+    (SetLike.mul_mem_graded hz (selected_intertwiner_mem P β c))
 
 end TauCeti.KLR.BlockCyclotomicModule
