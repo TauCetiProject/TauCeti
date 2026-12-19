@@ -39,6 +39,7 @@ to the order of `Sp₈(F₂)`.
 ## Main results
 
 * `TauCeti.card_isometryGroup_polarQuotientBilin_reyeQuadratic`: `|Sp(V)| = |Sp₈(F₂)|`.
+* `TauCeti.card_range_reyeShear`: the shears form a group of order `2 ^ 8`.
 * `TauCeti.card_reyeRadicalFixingSubgroup`: `|O_rad| = 2 ^ 8 |Sp₈(F₂)|`.
 * `TauCeti.index_ker_reyeSymplecticAction`, `TauCeti.index_ker_reyeReductionAction`,
   `TauCeti.relIndex_ker_reyeReductionAction_ker_reyeSymplecticAction`: the indices of `Wbar(2)`
@@ -70,17 +71,21 @@ theorem card_isometryGroup_polarQuotientBilin_reyeQuadratic :
     ?_
   simp [Finset.prod_range_succ]
 
+/-- **The order of the shear group**: the shears `x ↦ x + ℓ([x]) u`, one for each linear form `ℓ`
+on the eight-dimensional symplectic quotient `H / rad(b)`, form a group of order `2 ^ 8`. -/
+theorem card_range_reyeShear : Nat.card reyeShear.range = 2 ^ 8 := by
+  rw [← Nat.card_congr (MonoidHom.ofInjective reyeShear_injective).toEquiv,
+    Nat.card_congr Multiplicative.toAdd, Module.natCard_dual,
+    Module.natCard_eq_pow_finrank (K := ZMod 2), finrank_reyeSymplecticQuotient, Nat.card_zmod]
+
 /-- **The order of `O_rad`**: the group of isometries of `reyeQuadratic` fixing the polar radical
 pointwise has order `2 ^ 8 |Sp₈(F₂)| = 2 ^ 24 · 3 ^ 5 · 5 ^ 2 · 7 · 17`, the `2 ^ 8` shears times
 the symplectic group of `H / rad(b)`. -/
 theorem card_reyeRadicalFixingSubgroup :
     Nat.card reyeRadicalFixingSubgroup = 2 ^ 24 * 3 ^ 5 * 5 ^ 2 * 7 * 17 := by
   rw [← Subgroup.card_ker_mul_card_range reyeSymplecticReduction, ← range_reyeShear,
-    MonoidHom.range_eq_top_of_surjective _ reyeSymplecticReduction_surjective, Subgroup.card_top,
-    card_isometryGroup_polarQuotientBilin_reyeQuadratic,
-    ← Nat.card_congr (MonoidHom.ofInjective reyeShear_injective).toEquiv,
-    Nat.card_congr Multiplicative.toAdd, Module.natCard_dual,
-    Module.natCard_eq_pow_finrank (K := ZMod 2), finrank_reyeSymplecticQuotient, Nat.card_zmod]
+    card_range_reyeShear, MonoidHom.range_eq_top_of_surjective _ reyeSymplecticReduction_surjective,
+    Subgroup.card_top, card_isometryGroup_polarQuotientBilin_reyeQuadratic]
   norm_num
 
 /-- **`[W : Wbar(2)] = |Sp₈(F₂)|`**: the kernel of the action of the T246 Coxeter group on the
@@ -108,14 +113,11 @@ theorem relIndex_ker_reyeReductionAction_ker_reyeSymplecticAction :
 private theorem primeFactors_two_pow_mul {k : ℕ} (hk : k ≠ 0) :
     (2 ^ k * 3 ^ 5 * 5 ^ 2 * 7 * 17).primeFactors = {2, 3, 5, 7, 17} := by
   have h17 : Nat.Prime 17 := by decide
-  rw [Nat.primeFactors_mul (by positivity) (by norm_num),
-    Nat.primeFactors_mul (by positivity) (by norm_num),
-    Nat.primeFactors_mul (by positivity) (by norm_num),
-    Nat.primeFactors_mul (by positivity) (by norm_num),
-    Nat.primeFactors_prime_pow hk Nat.prime_two, Nat.primeFactors_prime_pow (by norm_num)
-      Nat.prime_three, Nat.primeFactors_prime_pow (by norm_num) Nat.prime_five,
+  simp (disch := positivity) only [Nat.primeFactors_mul,
+    Nat.primeFactors_prime_pow hk Nat.prime_two, Nat.primeFactors_prime_pow (k := 5) (by norm_num)
+      Nat.prime_three, Nat.primeFactors_prime_pow (k := 2) (by norm_num) Nat.prime_five,
     Nat.prime_seven.primeFactors, h17.primeFactors]
-  rfl
+  decide
 
 /-- **The primes dividing `|Sp₈(F₂)|`** are `2, 3, 5, 7, 17`: these are the primes dividing the
 index of `Wbar(2)` in the T246 Coxeter group. -/
