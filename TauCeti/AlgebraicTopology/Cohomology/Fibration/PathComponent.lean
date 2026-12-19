@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Limit
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality
-public import TauCeti.AlgebraicTopology.Singular.Fibration.PathComponent
+public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.Topology.CWComplex.Classical.PathComponent
 
@@ -22,8 +22,10 @@ sequence of `p` over `C` to the one over `S_c`
 (`TauCeti.TopCat.serreCohomologySpectralSequenceSubcomplexMap`). This file shows that these maps
 exhibit the cohomological Serre spectral sequence over `C` as the product of the cohomological
 Serre spectral sequences over the path components
-(`TauCeti.TopCat.isLimitFanSerreCohomologySpectralSequencePathComponent`): every page, and in
-particular `E₂^{s,t} = H^s(B; H^t(F; M))`, is the product over the path components of the base.
+(`TauCeti.TopCat.isLimitFanSerreCohomologySpectralSequencePathComponent`): every page, the second
+page included, is the product of the corresponding pages over the path components of the base
+(`TauCeti.TopCat.isLimitPageSerreCohomologySpectralSequencePathComponentFan`). This file does not
+identify the second page with local-coefficient cohomology: it only splits the existing pages.
 This is the cohomological counterpart of
 `TauCeti.TopCat.isColimitCofanSerreSpectralSequencePathComponent`, with products in place of
 coproducts.
@@ -46,6 +48,8 @@ the first pages over the `S_c`. Elsewhere the first pages vanish.
 * `TauCeti.TopCat.isLimitFanSerreCohomologySpectralSequencePathComponent`: the cohomological Serre
   spectral sequence over a CW base is the product of the cohomological Serre spectral sequences over
   its path components.
+* `TauCeti.TopCat.isLimitPageSerreCohomologySpectralSequencePathComponentFan`: every page from the
+  first on is the product of the corresponding pages over the path components.
 
 ## References
 
@@ -161,7 +165,7 @@ abbrev serreCohomologySpectralSequencePathComponentFan :
 
 /-- The first pages of the cohomological Serre spectral sequences over the path components of a CW
 base are a product decomposition of the first page over the base. -/
-private def isLimitPageOneSerreCohomologySpectralSequencePathComponentFan
+def isLimitPageOneSerreCohomologySpectralSequencePathComponentFan
     (hp : serreFibrations p) :
     IsLimit ((SpectralSequence.pageFunctor _ _ 1 1 le_rfl).mapCone
       (serreCohomologySpectralSequencePathComponentFan R k M p β)) := by
@@ -194,6 +198,15 @@ private def isLimitPageOneSerreCohomologySpectralSequencePathComponentFan
     TopPair.singularCohomologyMapIso_hom]
   exact (subcomplexMap_comp_firstPageCellProj R k M _ _ _ st hn hm x.2).symm
 
+/-- Every page, from the first on, of the cohomological Serre spectral sequence over a CW base is
+the product of the corresponding pages over the path components of the base. -/
+def isLimitPageSerreCohomologySpectralSequencePathComponentFan (hp : serreFibrations p) (r : ℤ)
+    (hr : 1 ≤ r) :
+    IsLimit ((SpectralSequence.pageFunctor _ _ 1 r hr).mapCone
+      (serreCohomologySpectralSequencePathComponentFan R k M p β)) :=
+  SpectralSequence.isLimitPageOfLE _ 1 le_rfl
+    (isLimitPageOneSerreCohomologySpectralSequencePathComponentFan R k M β hp) r hr
+
 /-- **The cohomological Serre spectral sequence over a CW base is the product of the
 cohomological Serre spectral sequences over its path components.** For a Serre fibration
 `p : E ⟶ B` over a CW complex that is all of `B`, a module `M` over `R`, and a basepoint `β c` in
@@ -203,8 +216,8 @@ over the subcomplexes of the path components exhibit the cohomological Serre spe
 corresponding pages over the path components. -/
 def isLimitFanSerreCohomologySpectralSequencePathComponent (hp : serreFibrations p) :
     IsLimit (serreCohomologySpectralSequencePathComponentFan R k M p β) :=
-  SpectralSequence.isLimitOfPage _ fun r hr ↦ SpectralSequence.isLimitPageOfLE _ 1 le_rfl
-    (isLimitPageOneSerreCohomologySpectralSequencePathComponentFan R k M β hp) r hr
+  SpectralSequence.isLimitOfPage _
+    (isLimitPageSerreCohomologySpectralSequencePathComponentFan R k M β hp)
 
 end PathComponent
 
