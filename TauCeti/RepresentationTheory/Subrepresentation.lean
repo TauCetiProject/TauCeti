@@ -74,6 +74,11 @@ Invariance of a submodule may be tested on a set generating the monoid
 range carries a unique representation on its source that it intertwines
 (`Representation.existsUnique_isIntertwiningMap_of_injective`): the restriction of `ρ` to the range,
 in the coordinates given by the map.
+Pullback and pushforward of a subrepresentation along an intertwining map are
+`Representation.IntertwiningMap.comap` and `Representation.IntertwiningMap.map`: they carry
+`Submodule.comap` and `Submodule.map` across the subrepresentation lattice, with the
+underlying submodule computed by `Representation.IntertwiningMap.toSubmodule_comap` and
+`Representation.IntertwiningMap.toSubmodule_map`.
 
 The subrepresentations whose underlying submodule is finitely generated form a join-semilattice
 (`Subrepresentation.instSemilatticeSupFG`), as the finitely generated submodules do in Mathlib, so
@@ -143,6 +148,12 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.ker_subtype`
 * `Subrepresentation.subtype_eq_zero_iff`
 * `Subrepresentation.subtype_surjective_iff`
+* `Representation.IntertwiningMap.comap`
+* `Representation.IntertwiningMap.map`
+* `Representation.IntertwiningMap.toSubmodule_comap`
+* `Representation.IntertwiningMap.toSubmodule_map`
+* `Representation.IntertwiningMap.mem_comap`
+* `Representation.IntertwiningMap.mem_map`
 * `Subrepresentation.isIntertwiningMap_dualRestrict`
 * `Subrepresentation.dualAnnihilator`
 * `Subrepresentation.mem_dualAnnihilator`
@@ -363,6 +374,221 @@ whole representation. -/
 theorem subtype_surjective_iff (ρ' : Subrepresentation ρ) :
     Function.Surjective ρ'.subtype ↔ ρ' = ⊤ := by
   rw [Representation.IntertwiningMap.surjective_iff_range_eq_top, range_subtype]
+
+end Subrepresentation
+
+namespace Representation.IntertwiningMap
+
+variable {A G W : Type*} [Semiring A] [Monoid G] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A G W}
+
+section ComapMap
+
+variable {V : Type*} [AddCommMonoid V] [Module A V] {σ : Representation A G V}
+
+/-- **The pullback of a subrepresentation along an intertwining map.** For
+`f : Representation.IntertwiningMap ρ σ` and `S : Subrepresentation σ`, `f.comap S` is the
+subrepresentation of `ρ` whose carrier is the preimage of `S` under `f`, the representation
+counterpart of `Submodule.comap`. -/
+def comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) :
+    Subrepresentation ρ where
+  toSubmodule := S.toSubmodule.comap f.toLinearMap
+  apply_mem_toSubmodule γ x hx := by
+    have hx' : f.toLinearMap x ∈ S.toSubmodule := Submodule.mem_comap.mp hx
+    have h : f.toLinearMap (ρ γ x) = σ γ (f.toLinearMap x) :=
+      f.isIntertwining _ _ γ x
+    rw [Submodule.mem_comap, h]
+    exact S.apply_mem_toSubmodule γ hx'
+
+/-- **The pushforward of a subrepresentation along an intertwining map.** For
+`f : Representation.IntertwiningMap ρ σ` and `S : Subrepresentation ρ`, `f.map S` is the
+subrepresentation of `σ` whose carrier is the image of `S` under `f`, the representation
+counterpart of `Submodule.map`. -/
+def map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
+    Subrepresentation σ where
+  toSubmodule := S.toSubmodule.map f.toLinearMap
+  apply_mem_toSubmodule γ z hz := by
+    rcases Submodule.mem_map.mp hz with ⟨y, hy, rfl⟩
+    exact Submodule.mem_map.mpr
+      ⟨ρ γ y, S.apply_mem_toSubmodule γ hy, f.isIntertwining _ _ γ y⟩
+
+/-- A vector lies in the pullback of a subrepresentation exactly when its image under the
+intertwining map lies in the subrepresentation. -/
+@[simp]
+lemma mem_comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) {v : W} :
+    v ∈ f.comap S ↔ f v ∈ S :=
+  Submodule.mem_comap
+
+/-- A vector lies in the pushforward of a subrepresentation exactly when it is the image under
+the intertwining map of a vector of the subrepresentation. -/
+@[simp]
+lemma mem_map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) {w : V} :
+    w ∈ f.map S ↔ ∃ v ∈ S, f v = w :=
+  Submodule.mem_map
+
+/-- The pullback of a subrepresentation carries the pullback of its underlying submodule. -/
+@[simp]
+lemma toSubmodule_comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) :
+    (f.comap S).toSubmodule = S.toSubmodule.comap f.toLinearMap := by
+  ext v
+  exact mem_comap f S
+
+/-- The pushforward of a subrepresentation carries the pushforward of its underlying
+submodule. -/
+@[simp]
+lemma toSubmodule_map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
+    (f.map S).toSubmodule = S.toSubmodule.map f.toLinearMap := by
+  ext w
+  exact mem_map f S
+
+/-- Pushforward along an intertwining map is left adjoint to pullback: a subrepresentation
+maps into `T` exactly when it is contained in the pullback of `T`. This is
+`Submodule.map_le_iff_le_comap` carried across `Subrepresentation.toSubmodule`. -/
+lemma map_le_iff_le_comap (f : Representation.IntertwiningMap ρ σ)
+    {S : Subrepresentation ρ} {T : Subrepresentation σ} :
+    f.map S ≤ T ↔ S ≤ f.comap T := by
+  rw [← Subrepresentation.toSubmodule_le_toSubmodule,
+    ← Subrepresentation.toSubmodule_le_toSubmodule, toSubmodule_map, toSubmodule_comap]
+  exact Submodule.map_le_iff_le_comap
+
+/-- Pushforward and pullback along an intertwining map form a Galois connection between the
+subrepresentation lattices, the representation counterpart of `Submodule.gc_map_comap`. -/
+lemma gc_map_comap (f : Representation.IntertwiningMap ρ σ) :
+    GaloisConnection (fun S : Subrepresentation ρ ↦ f.map S)
+      (fun T : Subrepresentation σ ↦ f.comap T) :=
+  fun S T ↦ map_le_iff_le_comap (S := S) (T := T) f
+
+/-- Pullback of subrepresentations along an intertwining map is monotone. -/
+lemma comap_mono (f : Representation.IntertwiningMap ρ σ) :
+    Monotone (fun T : Subrepresentation σ ↦ f.comap T) :=
+  (gc_map_comap f).monotone_u
+
+/-- Pushforward of subrepresentations along an intertwining map is monotone. -/
+lemma map_mono (f : Representation.IntertwiningMap ρ σ) :
+    Monotone (fun S : Subrepresentation ρ ↦ f.map S) :=
+  (gc_map_comap f).monotone_l
+
+end ComapMap
+
+/-- **The first lattice map of a short exact sequence.** For an intertwining map
+`f : ρ₁ → ρ₂` and a subrepresentation `L₂` of `ρ₂`, this is the restriction of `f` to
+the pullback `f.comap L₂`, corestricted to `L₂`: it sends a vector of the pullback to
+`f` of its underlying vector, read in `L₂`.
+
+Ported from PaperLib's `fdRepShortExact_latticeMaps` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+def comapIntertwiningMap {A G : Type*} [Semiring A] [Monoid G]
+    {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
+    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂}
+    (f : Representation.IntertwiningMap ρ₁ ρ₂) (L₂ : Subrepresentation ρ₂) :
+    Representation.IntertwiningMap (f.comap L₂).toRepresentation L₂.toRepresentation :=
+  (f.comp (f.comap L₂).subtype).codRestrict L₂ fun x ↦ x.property
+
+/-- **The second lattice map of a short exact sequence.** For an intertwining map
+`g : ρ₂ → ρ₃` and a subrepresentation `L₂` of `ρ₂`, this is the restriction of `g` to
+`L₂`, corestricted to the pushforward `g.map L₂`: it sends a vector of `L₂` to `g` of
+its underlying vector, read in the pushforward.
+
+Ported from PaperLib's `fdRepShortExact_latticeMaps` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+def mapIntertwiningMap {A G : Type*} [Semiring A] [Monoid G]
+    {V₂ V₃ : Type*} [AddCommMonoid V₂] [Module A V₂] [AddCommMonoid V₃] [Module A V₃]
+    {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
+    (g : Representation.IntertwiningMap ρ₂ ρ₃) (L₂ : Subrepresentation ρ₂) :
+    Representation.IntertwiningMap L₂.toRepresentation (g.map L₂).toRepresentation :=
+  (g.comp L₂.subtype).codRestrict (g.map L₂) fun x ↦
+    Submodule.mem_map.mpr ⟨x.val, x.property, rfl⟩
+
+end Representation.IntertwiningMap
+
+namespace Subrepresentation
+
+/-- The first lattice map of a short exact sequence sends a vector of the pullback to
+the image under `f` of its underlying vector. -/
+@[simp]
+theorem comapIntertwiningMap_apply_coe {A G : Type*} [Semiring A] [Monoid G]
+    {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
+    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂}
+    (f : Representation.IntertwiningMap ρ₁ ρ₂) (L₂ : Subrepresentation ρ₂)
+    (x : (f.comap L₂).toSubmodule) :
+    ((Representation.IntertwiningMap.comapIntertwiningMap f L₂ x : V₂)) = f x.val :=
+  Representation.IntertwiningMap.codRestrict_apply_coe _ _ _ _
+
+/-- The second lattice map of a short exact sequence sends a vector of `L₂` to the
+image under `g` of its underlying vector. -/
+@[simp]
+theorem mapIntertwiningMap_apply_coe {A G : Type*} [Semiring A] [Monoid G]
+    {V₂ V₃ : Type*} [AddCommMonoid V₂] [Module A V₂] [AddCommMonoid V₃] [Module A V₃]
+    {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
+    (g : Representation.IntertwiningMap ρ₂ ρ₃) (L₂ : Subrepresentation ρ₂)
+    (x : L₂.toSubmodule) :
+    ((Representation.IntertwiningMap.mapIntertwiningMap g L₂ x : V₃)) = g x.val :=
+  Representation.IntertwiningMap.codRestrict_apply_coe _ _ _ _
+
+end Subrepresentation
+
+namespace Representation.IntertwiningMap
+
+/-- **Exactness of the lattice maps of a short exact sequence.** Given intertwining maps
+`f : ρ₁ → ρ₂` and `g : ρ₂ → ρ₃` with `f` injective and the pair `f, g` exact, and a
+subrepresentation `L₂` of `ρ₂`, the first lattice map
+`Representation.IntertwiningMap.comapIntertwiningMap f L₂` (the restriction of `f` to
+the pullback `f.comap L₂`) is injective, the second lattice map
+`Representation.IntertwiningMap.mapIntertwiningMap g L₂` (the restriction of `g` to
+`L₂`, corestricted to the pushforward `g.map L₂`) is surjective, and the pair is exact.
+
+Ported from PaperLib's `fdRepShortExact_latticeMaps` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+theorem intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoid G]
+    {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
+    [AddCommMonoid V₃] [Module A V₃]
+    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
+    (f : Representation.IntertwiningMap ρ₁ ρ₂) (g : Representation.IntertwiningMap ρ₂ ρ₃)
+    (hf_inj : Function.Injective f) (hfg_ex : Function.Exact f g)
+    (L₂ : Subrepresentation ρ₂) :
+    Function.Injective (comapIntertwiningMap f L₂) ∧
+      Function.Exact (comapIntertwiningMap f L₂) (mapIntertwiningMap g L₂) ∧
+      Function.Surjective (mapIntertwiningMap g L₂) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro a b hab
+    rw [Subtype.ext_iff] at hab ⊢
+    simp only [Subrepresentation.comapIntertwiningMap_apply_coe] at hab
+    exact hf_inj hab
+  · intro x
+    constructor
+    · intro hx
+      have hg0 : g x.val = 0 := by
+        have h := congrArg Subtype.val hx
+        simp only [Subrepresentation.mapIntertwiningMap_apply_coe] at h
+        exact h
+      obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
+      have hv₁_mem : v₁ ∈ (f.comap L₂).toSubmodule :=
+        Submodule.mem_comap.mpr (by
+          rw [Representation.IntertwiningMap.toLinearMap_apply, hv₁]; exact x.property)
+      refine ⟨⟨v₁, hv₁_mem⟩, ?_⟩
+      rw [Subtype.ext_iff]
+      simp only [Subrepresentation.comapIntertwiningMap_apply_coe]
+      exact hv₁
+    · rintro ⟨y, rfl⟩
+      rw [Subtype.ext_iff]
+      simp only [Subrepresentation.mapIntertwiningMap_apply_coe,
+        Subrepresentation.comapIntertwiningMap_apply_coe]
+      exact hfg_ex.apply_apply_eq_zero y.val
+  · rintro ⟨_, ⟨y, hy, rfl⟩⟩
+    refine ⟨⟨y, hy⟩, ?_⟩
+    rw [Subtype.ext_iff]
+    simp only [Subrepresentation.mapIntertwiningMap_apply_coe,
+      Representation.IntertwiningMap.toLinearMap_apply]
+
+end Representation.IntertwiningMap
+
+namespace Subrepresentation
+
+variable {A G W : Type*} [Semiring A] [Monoid G] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A G W}
 
 /-- Restricting linear forms to a subrepresentation intertwines the dual representation with the
 dual of the subrepresentation: it is the transpose of the inclusion. -/

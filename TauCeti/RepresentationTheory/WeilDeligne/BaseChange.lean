@@ -221,9 +221,9 @@ theorem baseChange_twist [SeparatelyContinuousMul W] (χ : W →* Eˣ) (hχ : Is
 def baseChangeTensorIso [SeparatelyContinuousMul W] :
     Iso ((D.tensor D').baseChange E') ((D.baseChange E').tensor (D'.baseChange E')) where
   toRepresentationEquiv :=
-    .mk (AlgebraTensorModule.distribBaseChange E E' V V') fun w ↦ by
-      ext v v'
-      simp
+    .mk (TauCeti.baseChangeTprodEquiv E' D.r D'.r).toLinearEquiv fun g ↦ by
+      simp only [baseChange_r, tensor_r]
+      exact (TauCeti.baseChangeTprodEquiv E' D.r D'.r).isIntertwining' g
   comp_N := by
     ext v v'
     simp
@@ -231,7 +231,7 @@ def baseChangeTensorIso [SeparatelyContinuousMul W] :
 @[simp]
 theorem baseChangeTensorIso_tmul [SeparatelyContinuousMul W] (a : E') (v : V) (v' : V') :
     D.baseChangeTensorIso E' D' (a ⊗ₜ (v ⊗ₜ v')) = (a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ v') :=
-  AlgebraTensorModule.distribBaseChange_tmul ..
+  TauCeti.baseChangeTprodEquiv_tmul ..
 
 /-- **Scalar extension commutes with `Sp(n)`**: `E' ⊗ Sp(n) ≅ Sp(n)` over `E'`, through
 `TensorProduct.piScalarRight`. -/

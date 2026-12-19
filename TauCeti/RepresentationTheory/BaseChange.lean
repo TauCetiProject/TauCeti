@@ -618,6 +618,25 @@ theorem baseChange_bijective_of_comp_eq_smul
     Function.Bijective (f.baseChange A) :=
   LinearMap.baseChange_bijective_of_comp_eq_smul (LinearMap.ext hgf) (LinearMap.ext hfg) A hr hs
 
+/-- **Base change of a surjective intertwining map is surjective**: if `ψ` is
+surjective, then `A ⊗ ψ` is surjective. This is `LinearMap.lTensor_surjective`
+read on the base-changed intertwining map itself. -/
+theorem baseChange_surjective {V₂ V₃ : Type*} [AddCommMonoid V₂] [Module R V₂]
+    [AddCommMonoid V₃] [Module R V₃]
+    {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
+    {ψ : IntertwiningMap ρ₂ ρ₃}
+    (hψ : Function.Surjective ψ)
+    (A : Type*) [CommSemiring A] [Algebra R A] :
+    Function.Surjective (ψ.baseChange A) := by
+  have hψ' : Function.Surjective ψ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  have hfun : ⇑(ψ.baseChange A) = ⇑(ψ.toLinearMap.lTensor A) := by
+    funext x
+    rw [← coe_equivLinearMapAsModule_baseChange]
+    exact (equivLinearMapAsModule_apply (ψ.baseChange A) x).symm
+  rw [hfun]
+  exact LinearMap.lTensor_surjective A hψ'
+
 end Representation.IntertwiningMap
 
 namespace Representation.Equiv
@@ -669,6 +688,70 @@ theorem isIntertwiningMap_liftBaseChange_iff {A : Type*} [CommSemiring A]
 end LinearMap
 
 end Transport
+
+section BaseChangeExact
+
+open TensorProduct
+
+variable {R : Type*} [CommRing R] {G : Type*} [Monoid G]
+
+namespace Representation.IntertwiningMap
+
+/-- **Base change of an exact pair of intertwining maps is injective on the first
+map**: if `φ` is injective, the pair `φ, ψ` is exact, `ψ` is surjective and the
+target of `ψ` is flat, then `A ⊗ φ` is injective. This is
+`LinearMap.lTensor_injective_of_exact_of_flat` read on the base-changed intertwining
+maps themselves. -/
+theorem baseChange_injective_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module R V₁]
+    [AddCommGroup V₂] [Module R V₂] [AddCommGroup V₃] [Module R V₃] [Module.Flat R V₃]
+    {ρ₁ : Representation R G V₁} {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
+    {φ : IntertwiningMap ρ₁ ρ₂} {ψ : IntertwiningMap ρ₂ ρ₃}
+    (hφ : Function.Injective φ) (hφψ : Function.Exact φ ψ) (hψ : Function.Surjective ψ)
+    (A : Type*) [CommRing A] [Algebra R A] :
+    Function.Injective (φ.baseChange A) := by
+  have hφ' : Function.Injective φ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  have hψ' : Function.Surjective ψ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := by
+    simpa only [Representation.IntertwiningMap.coe_toLinearMap] using hφψ
+  have hfun : ⇑(φ.baseChange A) = ⇑(φ.toLinearMap.lTensor A) := by
+    funext x
+    rw [← coe_equivLinearMapAsModule_baseChange]
+    exact (equivLinearMapAsModule_apply (φ.baseChange A) x).symm
+  rw [hfun]
+  exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ' φ.toLinearMap hφ'
+    hφψ' A
+
+/-- **Base change of an exact pair of intertwining maps is exact**: if the pair
+`φ, ψ` is exact and `ψ` is surjective, then the pair `A ⊗ φ, A ⊗ ψ` is exact. This
+is `LinearMap.lTensor_exact` read on the base-changed intertwining maps
+themselves. -/
+theorem baseChange_exact_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module R V₁]
+    [AddCommGroup V₂] [Module R V₂] [AddCommGroup V₃] [Module R V₃]
+    {ρ₁ : Representation R G V₁} {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
+    {φ : IntertwiningMap ρ₁ ρ₂} {ψ : IntertwiningMap ρ₂ ρ₃}
+    (hφψ : Function.Exact φ ψ) (hψ : Function.Surjective ψ)
+    (A : Type*) [CommRing A] [Algebra R A] :
+    Function.Exact (φ.baseChange A) (ψ.baseChange A) := by
+  have hψ' : Function.Surjective ψ.toLinearMap := by
+    rwa [Representation.IntertwiningMap.coe_toLinearMap]
+  have hφψ' : Function.Exact φ.toLinearMap ψ.toLinearMap := by
+    simpa only [Representation.IntertwiningMap.coe_toLinearMap] using hφψ
+  have hfunφ : ⇑(φ.baseChange A) = ⇑(φ.toLinearMap.lTensor A) := by
+    funext x
+    rw [← coe_equivLinearMapAsModule_baseChange]
+    exact (equivLinearMapAsModule_apply (φ.baseChange A) x).symm
+  have hfunψ : ⇑(ψ.baseChange A) = ⇑(ψ.toLinearMap.lTensor A) := by
+    funext x
+    rw [← coe_equivLinearMapAsModule_baseChange]
+    exact (equivLinearMapAsModule_apply (ψ.baseChange A) x).symm
+  rw [hfunφ, hfunψ]
+  exact lTensor_exact A hφψ' hψ'
+
+end Representation.IntertwiningMap
+
+end BaseChangeExact
 
 section QuotSMulTop
 
@@ -1017,6 +1100,56 @@ end Comap
 
 end PermutationRepresentation
 
+section BaseChangeTprod
+
+open TensorProduct
+
+universe u v w
+
+variable {k : Type u} (k' : Type v) [CommSemiring k] [CommSemiring k'] [Algebra k k']
+  {G : Type w} [Monoid G]
+
+/-- **Base change of a tensor product of representations**: extending the scalars of a
+tensor product of representations gives the tensor product of the extensions. This is
+`AlgebraTensorModule.distribBaseChange` promoted to an equivalence of representations;
+the FDRep-level isomorphism `TauCeti.baseChangeFDRepTensorIso` is built from it by
+transport along `FDRep.tprodEquiv` on both sides.
+
+The statement follows PaperLib's `baseChangeTprodEquiv` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+noncomputable def baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) :
+    (Representation.baseChange k' (ρ.tprod σ)).Equiv
+      ((Representation.baseChange k' ρ).tprod (Representation.baseChange k' σ)) :=
+  .mk (AlgebraTensorModule.distribBaseChange k k' V W) fun g => by
+    refine LinearMap.ext fun z => ?_
+    induction z using TensorProduct.inductionOn with
+    | tmul a x =>
+        induction x using TensorProduct.inductionOn with
+        | tmul v w =>
+            simp [Representation.baseChange_apply, Representation.tprod_apply,
+              TensorProduct.map_tmul, LinearMap.baseChange_tmul]
+        | add x y hx hy =>
+            simp only [LinearMap.comp_apply, Representation.baseChange_apply,
+              LinearMap.baseChange_tmul, Representation.tprod_apply, TensorProduct.tmul_add,
+              map_add] at hx hy ⊢
+            rw [hx, hy]
+    | add x y hx hy =>
+        simp only [LinearMap.comp_apply, map_add, hx, hy]
+
+/-- On pure tensors, `TauCeti.baseChangeTprodEquiv` is
+`AlgebraTensorModule.distribBaseChange`: it sends `a ⊗ₜ (v ⊗ₜ w)` to
+`(a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w)`. -/
+@[simp]
+theorem baseChangeTprodEquiv_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W)
+    (a : k') (v : V) (w : W) :
+    baseChangeTprodEquiv k' ρ σ (a ⊗ₜ (v ⊗ₜ w)) = (a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w) :=
+  AlgebraTensorModule.distribBaseChange_tmul k k' v w a
+
+end BaseChangeTprod
+
 section FDRepBaseChange
 
 open CategoryTheory MonoidalCategory TensorProduct
@@ -1105,24 +1238,24 @@ noncomputable def baseChangeFDRepUnitIso :
     | add x y _ _ => simp_all
 
 /-- **Tensor products are preserved**: extending the scalars of a tensor product of
-representations gives the tensor product over `k'` of the extensions. -/
+representations gives the tensor product over `k'` of the extensions. This is
+`TauCeti.baseChangeTprodEquiv` transported along `FDRep.tprodEquiv` on both sides. -/
 noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
     (FDRep.of (Representation.baseChange k' (X ⊗ Y).ρ) : FDRep k' G) ≅
       FDRep.of (Representation.baseChange k' X.ρ) ⊗
         FDRep.of (Representation.baseChange k' Y.ρ) :=
-  (AlgebraTensorModule.distribBaseChange k k' X Y).toFDRepIso fun g z => by
-    rw [FDRep.of_ρ', Representation.baseChange_apply, FDRep.tensor_ρ, FDRep.tensor_ρ,
-      FDRep.of_ρ', FDRep.of_ρ', Representation.baseChange_apply, Representation.baseChange_apply]
-    induction z using TensorProduct.inductionOn with
-    | tmul a x =>
-        induction x using TensorProduct.inductionOn with
-        | tmul p q =>
-            rw [LinearMap.baseChange_tmul, TensorProduct.map_tmul,
-              AlgebraTensorModule.distribBaseChange_tmul,
-              AlgebraTensorModule.distribBaseChange_tmul, TensorProduct.map_tmul,
-              LinearMap.baseChange_tmul, LinearMap.baseChange_tmul]
-        | add p q hp hq => simp only [map_add, tmul_add, hp, hq]
-    | add x y hx hy => simp_all
+  let E : (Representation.baseChange k' (X ⊗ Y).ρ).Equiv
+      ((FDRep.of (Representation.baseChange k' X.ρ) ⊗
+        FDRep.of (Representation.baseChange k' Y.ρ)).ρ) :=
+    -- The second `.trans` step composes with `FDRep.tprodEquiv` applied to the
+    -- `FDRep.of`-wrapped base changes; its source is stated with `(FDRep.of ρ).ρ`,
+    -- which is `ρ` by `FDRep.of_ρ'` (`rfl`), so it matches the target of
+    -- `baseChangeTprodEquiv k' X.ρ Y.ρ` only through that identification.
+    (((FDRep.tprodEquiv X Y).baseChange k').trans (baseChangeTprodEquiv k' X.ρ Y.ρ)).trans
+      (FDRep.tprodEquiv (FDRep.of (Representation.baseChange k' X.ρ))
+        (FDRep.of (Representation.baseChange k' Y.ρ))).symm
+  E.toLinearEquiv.toFDRepIso fun g x => by
+    rw [FDRep.of_ρ']; exact E.isIntertwining _ _ g x
 
 end FDRepBaseChange
 

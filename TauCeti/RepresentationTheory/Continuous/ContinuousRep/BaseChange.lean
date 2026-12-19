@@ -21,7 +21,7 @@ extension of scalars `M ↦ B ⊗[A] M` (`TauCeti.ContinuousRep.baseChange`) com
 * twists by a continuous character `χ`, as an equality, the base-changed twist being by the image
   of `χ` in `Bˣ`;
 * tensor products, through
-  `TensorProduct.AlgebraTensorModule.distribBaseChange : B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗_B (B ⊗ N)`;
+  `TauCeti.baseChangeTprodEquiv : B ⊗ (M ⊗ N) ≅ (B ⊗ M) ⊗_B (B ⊗ N)`;
 * contragredients of finite projective modules, through
   `TauCeti.Module.Dual.baseChangeEvaluationEquiv : B ⊗ M^∨ ≃ (B ⊗ M)^∨`;
 * continuous intertwiners, when `B` is free over `A`, via
@@ -128,28 +128,29 @@ variable (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [Al
   [IsModuleTopology B ((B ⊗[A] M) ⊗[B] (B ⊗[A] N))]
 
 /-- **Extension of scalars commutes with tensor products**:
-`B ⊗ (M ⊗ N) ≅ (B ⊗ M) ⊗_B (B ⊗ N)`, through
-`TensorProduct.AlgebraTensorModule.distribBaseChange`. -/
+`B ⊗ (M ⊗ N) ≅ (B ⊗ M) ⊗_B (B ⊗ N)`, through `TauCeti.baseChangeTprodEquiv`. -/
 def baseChangeTprodIso (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) :
     Iso ((ρ.tprod σ).baseChange B) ((ρ.baseChange B).tprod (σ.baseChange B)) :=
-  .ofEquiv (.mk (TensorProduct.AlgebraTensorModule.distribBaseChange A B M N) fun g ↦ by
-    refine TensorProduct.AlgebraTensorModule.ext fun b x ↦ ?_
-    induction x using TensorProduct.inductionOn with
-    | tmul x y => simp
-    | add x y hx hy =>
-      simp only [TensorProduct.tmul_add, map_add] at hx hy ⊢
-      rw [hx, hy])
+  .ofEquiv (.mk (TauCeti.baseChangeTprodEquiv B ρ.toRepresentation σ.toRepresentation).toLinearEquiv
+    fun g ↦ by
+      have h := (TauCeti.baseChangeTprodEquiv B ρ.toRepresentation
+        σ.toRepresentation).isIntertwining' g
+      simpa only [toRepresentation_baseChange, toRepresentation_tprod] using h)
 
 @[simp]
 theorem baseChangeTprodIso_tmul (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) (b : B)
     (x : M) (y : N) : baseChangeTprodIso B ρ σ (b ⊗ₜ (x ⊗ₜ y)) = (b ⊗ₜ x) ⊗ₜ (1 ⊗ₜ y) := by
-  simp [baseChangeTprodIso]
+  simp only [baseChangeTprodIso, Iso.ofEquiv_apply, Representation.Equiv.mk_apply]
+  exact TauCeti.baseChangeTprodEquiv_tmul ..
 
 @[simp]
 theorem baseChangeTprodIso_symm_tmul (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N)
     (a b : B) (x : M) (y : N) :
     (baseChangeTprodIso B ρ σ).symm ((a ⊗ₜ x) ⊗ₜ (b ⊗ₜ y)) = (a * b) ⊗ₜ (x ⊗ₜ y) := by
-  simp [baseChangeTprodIso]
+  have h : baseChangeTprodIso B ρ σ ((b * a) ⊗ₜ (x ⊗ₜ y)) = (a ⊗ₜ x) ⊗ₜ (b ⊗ₜ y) := by
+    rw [baseChangeTprodIso_tmul, ← smul_eq_mul, ← TensorProduct.smul_tmul',
+      TensorProduct.smul_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [← h, Iso.symm_apply_apply, mul_comm a b]
 
 end Tensor
 
