@@ -15,7 +15,9 @@ public import TauCeti.Analysis.Sobolev.Wkp.Compactness
 public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 public import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
+import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Data.ENNReal.Mul
@@ -88,7 +90,9 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
   (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq`).
   For constant coefficients the constant is uniform over the class of matrices `A` with
   `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` and `‖A‖ ≤ Λ`
-  (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le`).
+  (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le`), and in the form
+  `λ ‖u‖_{W^{2,p}} ≤ C ‖L u‖` its constant depends on `λ` and `Λ` only through a bound
+  `K ≥ Λ / λ` (`TauCeti.exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le_mul`).
 
 ## The arguments
 
@@ -1113,5 +1117,47 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le (hp : 1 <
     filter_upwards [coeFn_hessianTraceL Omega A u, hf] with x h1 h2
     rw [h1, h2]
   exact hT ▸ hC A hA hAΛ u hu
+
+/-- **The a priori estimate, uniformly in the coefficients, with a constant depending on them only
+through the ellipticity ratio** (Gilbarg–Trudinger, Lemma 9.17, for constant coefficients). Let
+`Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, as in
+`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le`, let `1 < p < ∞`, and fix
+a bound `K` on the ellipticity ratio. There is one constant `C` such that for every `λ > 0` and
+every constant matrix `A` with `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` and `‖A‖ ≤ K λ`, every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) = f` almost everywhere on `Ω` satisfies
+
+`λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
+
+Dividing `A` and `f` by `λ` does not change `u`, and turns the ellipticity constant `λ` and the
+bound `K λ` into `1` and `K`. The factor `λ` cannot be dropped: the solution of `λ Δu = f` is
+`λ⁻¹` times that of `Δu = f`. -/
+theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {Omega : Opens (WithLp 2 (ℝ × E))}
+    (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
+    (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
+      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
+    (K : ℝ) :
+    ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam → ∀ A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E),
+      (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) → ‖A‖ ≤ K * lam →
+        ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
+          (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
+          firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+          (∀ᵐ x ∂(volume : Measure (WithLp 2 (ℝ × E))).restrict Omega,
+            traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L iteratedGradient 1 u x) = f x) →
+          lam * ‖u‖ ≤ C * ‖f‖ := by
+  -- The estimate for ellipticity constant `1`, applied to `A` and `f` divided by `λ`.
+  obtain ⟨C, hC⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le hp hp_top hΩ
+    hbdry one_pos K
+  refine ⟨C, fun {lam} hlam A hA hAK u f hu hf => ?_⟩
+  obtain ⟨hAK', hA'⟩ := PDE.inv_smul_principal_of_le_mul (X := Unit) (S := univ) (W := univ)
+    (A := fun _ => A) hlam (fun _ _ => hAK) fun _ _ => hA
+  have h := hC (lam⁻¹ • A) (hA' () (mem_univ _)) (hAK' () (mem_univ _)) u (lam⁻¹ • f) hu <| by
+    filter_upwards [hf, Lp.coeFn_smul lam⁻¹ f] with x hx hfx
+    rw [hfx, ContinuousLinearMap.smul_comp, map_smul, hx, Pi.smul_apply]
+  rw [norm_inv_smul_of_nonneg hlam.le, mul_div_assoc', le_div_iff₀ hlam] at h
+  exact (mul_comm lam ‖u‖).trans_le h
 
 end TauCeti
