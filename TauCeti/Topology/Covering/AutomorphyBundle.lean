@@ -545,8 +545,9 @@ private theorem continuous_of_trivializationAt_snd_eq {ι κ F : Type*}
   rw [FiberBundle.continuousAt_totalSpace]
   have hc := (FiberBundle.continuousAt_totalSpace F (id : C.TotalSpace → _)).1
     (continuous_id.continuousAt (x := z))
-  exact ⟨hc.1, hc.2.congr (Filter.Eventually.of_forall fun x ↦
-    (h z.proj x.proj x.snd).symm)⟩
+  refine ⟨hc.1, ?_⟩
+  refine hc.2.congr (Filter.Eventually.of_forall fun x ↦ ?_)
+  exact (h z.proj x.proj x.snd).symm
 
 /-- The general automorphy core and its finite-rank presentation have the same total space in
 preferred coordinates. -/
