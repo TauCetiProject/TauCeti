@@ -10,7 +10,7 @@ public import Mathlib.Tactic.Linarith
 # Certificates for integer-indexed complex coefficient families
 
 Prefix signs and whole-tail domination imply nonnegative real parts without integrality.
-A separate reality hypothesis gives zero imaginary parts as well. Exact inclusive
+Reality may be supplied independently of the sign implication. Exact inclusive
 natural prefixes, lower support bounds and independently supplied
 integrality and whole-error bounds at every later degree give natural-number
 coefficients at every degree. Finite grouped remainders construct the whole-error
@@ -91,7 +91,7 @@ def ComplexCoefficientTailCertificate.ofGroupedRemainders {ι κ : Type*}
     exact (norm_sum_le (groups i n) (remainder i n)).trans (Finset.sum_le_sum (hbound i n hn))
   tailDominance := hdominance
 
-/-- Every coefficient has an independently supplied integer-cast witness. -/
+/-- Every coefficient of `c` is the cast of an integer. -/
 theorem ComplexCoefficientTailCertificate.forall_exists_intCast_eq {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
     ∀ i n, ∃ z : ℤ, c i n = (z : ℂ) := by
@@ -102,7 +102,7 @@ theorem ComplexCoefficientTailCertificate.forall_exists_intCast_eq {ι : Type*}
   · obtain ⟨a, ha⟩ := s.finitePrefix i n (le_of_not_gt hl) hc
     exact ⟨(a : ℤ), by simpa using ha⟩
   exact s.tail_exists_intCast i n (lt_of_not_ge hc)
-/-- All real parts are nonnegative by the integrality-free sign theorem. -/
+/-- Every coefficient of `c` has nonnegative real part. -/
 theorem ComplexCoefficientTailCertificate.forall_re_nonneg {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
     ∀ i n, 0 ≤ (c i n).re := by
@@ -114,7 +114,7 @@ theorem ComplexCoefficientTailCertificate.forall_re_nonneg {ι : Type*}
     simp [ha]
   · exact s.tailError
   · exact s.tailDominance
-/-- Every coefficient is a natural-number cast, using the separate integer and sign results. -/
+/-- Every coefficient of `c` is the cast of a natural number. -/
 theorem ComplexCoefficientTailCertificate.forall_exists_natCast_eq {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
     ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) := by
@@ -133,21 +133,8 @@ theorem ComplexCoefficientTailCertificate.forall_im_eq_zero {ι : Type*}
   intro i n
   obtain ⟨z, hz⟩ := s.forall_exists_intCast_eq i n
   simp [hz]
-/-- Supplied reality and prefix/tail domination imply reality and nonnegative real parts,
-without any integer-cast or lower-support premise. -/
-theorem coefficient_im_eq_zero_and_re_nonneg_of_prefix_and_tail {ι : Type*}
-    (c : ι → ℤ → ℂ) (cutoff : ι → ℤ)
-    (main error : ∀ i n, cutoff i < n → ℝ)
-    (hreal : ∀ i n, (c i n).im = 0)
-    (hprefix : ∀ i n, n ≤ cutoff i → 0 ≤ (c i n).re)
-    (herror : ∀ i n (hn : cutoff i < n),
-      ‖c i n - (main i n hn : ℂ)‖ ≤ error i n hn)
-    (hdominance : ∀ i n (hn : cutoff i < n), error i n hn ≤ main i n hn) :
-    ∀ i n, (c i n).im = 0 ∧ 0 ≤ (c i n).re := fun i n ↦
-  ⟨hreal i n, coefficient_re_nonneg_of_prefix_and_tail c cutoff main error
-    hprefix herror hdominance i n⟩
-
-/-- Exact dictionary equality transports certificates without changing their indices. -/
+/-- Pointwise equality of coefficient families transports a certificate from `c` to `d`,
+keeping its data unchanged. -/
 def ComplexCoefficientTailCertificate.transport {ι : Type*} {c d : ι → ℤ → ℂ}
     (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n) :
     ComplexCoefficientTailCertificate d := (funext fun i ↦ funext (h i)).symm ▸ s
@@ -186,16 +173,28 @@ variable {ι κ : Type*} (c : ι → ℤ → ℂ) (lower cutoff : ι → ℤ)
         ∑ k ∈ groups i n, bound i n k := by rfl
 
 /-- All stored numerical data determine the certificate; proof fields are irrelevant. -/
-@[ext] theorem ext {ι : Type*} {c : ι → ℤ → ℂ}
+@[ext (iff := false)] theorem ext {ι : Type*} {c : ι → ℤ → ℂ}
     (s t : ComplexCoefficientTailCertificate c) (hl : s.lower = t.lower)
-    (hc : s.cutoff = t.cutoff) (hm : HEq s.main t.main) (he : HEq s.error t.error) : s = t := by
-  cases s
-  cases t
-  cases hl
-  cases hc
-  cases hm
-  cases he
-  rfl
+    (hc : s.cutoff = t.cutoff)
+    (hm : ∀ i n (hn : s.cutoff i < n), s.main i n hn =
+      t.main i n (by simpa only [← hc] using hn))
+    (he : ∀ i n (hn : s.cutoff i < n), s.error i n hn =
+      t.error i n (by simpa only [← hc] using hn)) : s = t := by
+  cases s with
+  | mk sl sc sm se sb sp si sE sD =>
+    cases t with
+    | mk tl tc tm te tb tp ti tE tD =>
+      cases hl
+      cases hc
+      have hmain : sm = tm := by
+        funext i n hn
+        exact hm i n hn
+      have herror : se = te := by
+        funext i n hn
+        exact he i n hn
+      cases hmain
+      cases herror
+      rfl
 variable {ι : Type*} {c d : ι → ℤ → ℂ}
   (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n)
 /-- Equality transport preserves the lower data. -/
@@ -209,12 +208,14 @@ variable {ι : Type*} {c d : ι → ℤ → ℂ}
   subst d
   rfl
 /-- Equality transport preserves the dependent main data on the tail. -/
-@[simp] theorem transport_main : HEq (s.transport h).main s.main := by
+@[simp] theorem transport_main (i : ι) (n : ℤ) (hn : (s.transport h).cutoff i < n) :
+    (s.transport h).main i n hn = s.main i n (by simpa only [transport_cutoff] using hn) := by
   have hd : d = c := funext fun i ↦ funext (h i)
   subst d
   rfl
 /-- Equality transport preserves the dependent error data on the tail. -/
-@[simp] theorem transport_error : HEq (s.transport h).error s.error := by
+@[simp] theorem transport_error (i : ι) (n : ℤ) (hn : (s.transport h).cutoff i < n) :
+    (s.transport h).error i n hn = s.error i n (by simpa only [transport_cutoff] using hn) := by
   have hd : d = c := funext fun i ↦ funext (h i)
   subst d
   rfl
