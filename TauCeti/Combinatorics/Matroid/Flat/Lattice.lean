@@ -99,6 +99,8 @@ instance instPartialOrder : PartialOrder M.Flat := .ofSetLike M.Flat
 
 @[simp] lemma coe_mk (X : Set α) (hX : M.IsFlat X) : ((⟨X, hX⟩ : M.Flat) : Set α) = X := rfl
 
+@[simp] lemma mem_mk {X : Set α} (hX : M.IsFlat X) : e ∈ (⟨X, hX⟩ : M.Flat) ↔ e ∈ X := (Iff.rfl)
+
 @[ext] lemma ext {F G : M.Flat} (h : ∀ e, e ∈ F ↔ e ∈ G) : F = G := SetLike.ext h
 
 /-- The underlying set of a flat is a flat. -/
@@ -127,6 +129,8 @@ def orderIsoCloseds (M : Matroid α) : M.Flat ≃o M.subtypeClosure.Closeds wher
 protected def closure (M : Matroid α) (X : Set α) : M.Flat := ⟨M.closure X, M.isFlat_closure X⟩
 
 @[simp] lemma coe_closure (X : Set α) : (Flat.closure M X : Set α) = M.closure X := (rfl)
+
+@[simp] lemma mem_closure : e ∈ Flat.closure M X ↔ e ∈ M.closure X := (Iff.rfl)
 
 @[simp] lemma closure_coe (F : M.Flat) : Flat.closure M F = F :=
   SetLike.coe_injective F.isFlat.closure
@@ -197,6 +201,18 @@ instance : Bot M.Flat := ⟨Flat.closure M ∅⟩
 lemma bot_eq_closure_empty : (⊥ : M.Flat) = Flat.closure M ∅ := (rfl)
 
 @[simp] lemma mem_inf {F G : M.Flat} : e ∈ F ⊓ G ↔ e ∈ F ∧ e ∈ G := (Iff.rfl)
+
+@[simp] lemma mem_sup {F G : M.Flat} : e ∈ F ⊔ G ↔ e ∈ M.closure (F ∪ G) := (Iff.rfl)
+
+@[simp] lemma mem_sInf {S : Set M.Flat} : e ∈ sInf S ↔ e ∈ M.E ∧ ∀ F ∈ S, e ∈ F := by
+  simp [← SetLike.mem_coe]
+
+@[simp] lemma mem_sSup {S : Set M.Flat} : e ∈ sSup S ↔ e ∈ M.closure (⋃ F ∈ S, (F : Set α)) :=
+  (Iff.rfl)
+
+@[simp] lemma mem_top : e ∈ (⊤ : M.Flat) ↔ e ∈ M.E := (Iff.rfl)
+
+@[simp] lemma mem_bot : e ∈ (⊥ : M.Flat) ↔ e ∈ M.loops := (Iff.rfl)
 
 /-- The flats of a matroid form a complete lattice under inclusion. -/
 instance instCompleteLattice : CompleteLattice M.Flat where
