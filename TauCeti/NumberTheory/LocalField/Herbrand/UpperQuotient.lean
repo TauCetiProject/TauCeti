@@ -59,6 +59,9 @@ each prime-degree step.
   break of `M/K`.
 * `TauCeti.LocalFieldsRamification.comap_restrictScalarsHom_upperRamificationGroup`:
   `H ∩ G^v = H^{ψ_{L/K}(v)}`.
+* `TauCeti.LocalFieldsRamification.upperRamificationGroup_eq_top_tower_bot` and
+  `TauCeti.LocalFieldsRamification.upperRamificationGroup_eq_top_tower_top`: if `G^v = G`, the
+  upper ramification groups of `L/K` and of `M/L` at `v` are the whole Galois groups.
 * `TauCeti.LocalFieldsRamification.upperJump_iff_upperJump_or_upperJump_inverseHerbrand`: `v` is an
   upper break of `M/K` exactly when it is one of `L/K` or `ψ_{L/K}(v)` is one of `M/L`.
 * `Subgroup.upperRamificationGroup_fixedField`: the quotient filtration maps to `Gal(M^H/K)^v`
@@ -135,6 +138,31 @@ theorem map_restrictScalarsHom_upperRamificationGroup (v : RamificationIndexDoma
         (AlgEquiv.restrictScalarsHom (S := L) K) =
       (AlgEquiv.restrictScalarsHom (S := L) K).range ⊓ upperRamificationGroup K M v := by
   rw [← comap_restrictScalarsHom_upperRamificationGroup K L M, Subgroup.map_comap_eq]
+
+omit [ValuativeExtension L M] in
+/-- If the upper ramification group `G^v` of `M/K` is the whole Galois group, so is that of `L/K`
+at the same index: `Gal(L/K)^v` is the image of `G^v`. -/
+theorem upperRamificationGroup_eq_top_tower_bot {v : RamificationIndexDomain}
+    (hv : haveI : Module.Finite K M := Module.Finite.trans L M
+      upperRamificationGroup K M v = ⊤) :
+    upperRamificationGroup K L v = ⊤ := by
+  have : Module.Finite K M := Module.Finite.trans L M
+  rw [← map_restrictNormalHom_upperRamificationGroup K L M, hv,
+    Subgroup.map_top_of_surjective _ (AlgEquiv.restrictNormalHom_surjective M)]
+
+/-- If the upper ramification group `G^v` of `M/K` is the whole Galois group, so is that of `M/L`
+at the same index: `Gal(M/L)^{ψ_{L/K}(v)}` is the trace of `G^v`, and `ψ_{L/K}(v) = v` because
+`Gal(L/K)^v` is the whole group. -/
+theorem upperRamificationGroup_eq_top_tower_top {v : RamificationIndexDomain}
+    (hv : haveI : Module.Finite K M := Module.Finite.trans L M
+      upperRamificationGroup K M v = ⊤) :
+    haveI := IsGalois.tower_top_of_isGalois K L M
+    upperRamificationGroup L M v = ⊤ := by
+  have : Module.Finite K M := Module.Finite.trans L M
+  have := IsGalois.tower_top_of_isGalois K L M
+  have h := comap_restrictScalarsHom_upperRamificationGroup K L M v
+  rwa [hv, Subgroup.comap_top, inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L
+    (upperRamificationGroup_eq_top_tower_bot K L M hv), eq_comm] at h
 
 /-- **Upper breaks in a tower.** For a tower `M/L/K` of Galois extensions, `v` is an upper break of
 `M/K` exactly when it is an upper break of `L/K` or `ψ_{L/K}(v)` is an upper break of `M/L`. Thus

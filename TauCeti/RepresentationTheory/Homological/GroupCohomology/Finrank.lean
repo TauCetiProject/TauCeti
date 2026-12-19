@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Dimensions of the low-degree cochain groups
@@ -48,8 +48,7 @@ theorem finrank_coboundaries₁_add_finrank_invariants [FiniteDimensional k A] :
 space, `H¹` is their quotient by the one-coboundaries. -/
 theorem finrank_H1_add_finrank_coboundaries₁ [FiniteDimensional k (cocycles₁ A)] :
     finrank k (H1 A) + finrank k (coboundaries₁ A) = finrank k (cocycles₁ A) := by
-  have hsurj : Function.Surjective (H1π A).hom :=
-    (ModuleCat.epi_iff_surjective (H1π A)).1 inferInstance
+  have hsurj : Function.Surjective (H1π A).hom := H1π_surjective A
   have hker : LinearMap.ker (H1π A).hom = (coboundaries₁ A).comap (cocycles₁ A).subtype := by
     ext x
     exact H1π_eq_zero_iff x

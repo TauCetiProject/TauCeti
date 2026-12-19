@@ -185,6 +185,13 @@ theorem comul_mem_tensorProduct_ideal {k : ℕ} {a : U} (ha : a ∈ (𝓕).ideal
         (mem_degreeFiltration_ideal_of_mem_homogeneousSubmodule ℒ _ _ hy (by simp))
     exact hle ((isHomogeneous_comul ℒ).map_mem (DirectSum.decompose 𝒜 a m).property)
 
+/-- The comultiplication sends each term of the total-degree filtration of `U` into the
+corresponding term of the total-degree filtration of `U ⊗ U`, stated as the ideal containment
+that defines the completed comultiplication `TauCeti.AlgFiltration.completedComul`. -/
+theorem degreeFiltration_ideal_le_comap_comul (k : ℕ) :
+    (𝓕).ideal k ≤ (((𝓕).tensorProduct R 𝓕).ideal k).comap (Bialgebra.comulAlgHom R U) :=
+  fun _ ha => comul_mem_tensorProduct_ideal ℒ ha
+
 /-- The bihomogeneous component in a bidegree of total degree below `k` vanishes on the
 order-`k` term of the total-degree filtration of `U ⊗ U`. -/
 theorem map_proj_eq_zero_of_mem_tensorProduct_ideal {k i j : ℕ} {t : U ⊗[R] U}

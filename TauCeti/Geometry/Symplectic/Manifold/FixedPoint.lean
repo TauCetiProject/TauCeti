@@ -36,7 +36,9 @@ diffeomorphism of a surface the return maps are therefore `2 × 2` matrices of d
 * `TauCeti.SmoothTwoForm.det_fixedPointDerivative_eq_one`: for nondegenerate `σ` it has
   determinant one.
 * `TauCeti.SmoothTwoForm.det_fixedPointDerivative_iterate_eq_one`: the return map of a periodic
-  orbit of a map preserving a nondegenerate `σ` has determinant one.
+  orbit of a map preserving a nondegenerate `σ` has determinant one;
+  `TauCeti.SmoothTwoForm.exists_hasMFDerivAt_iterate_det_eq_one` states it for the differential of
+  the iterate.
 * `TauCeti.SmoothTwoForm.exists_matrix_fixedPointDerivative`: on a surface, the return map read as
   a `2 × 2` matrix of determinant one, together with the determinants of `1 ± P` and `1 - P ^ n`,
   the last nonzero below a period up to which the map is nondegenerate.
@@ -89,6 +91,22 @@ theorem det_fixedPointDerivative_iterate_eq_one (hσnd : σ.IsNondegenerate)
     LinearMap.det (fixedPointDerivative I f^[d] ⟨x, hx.eq⟩) = 1 :=
   det_fixedPointDerivative_eq_one hσnd (hf.iterate d)
     (SmoothForm.mpullback_iterate_eq_self hf hσ d) ⟨x, hx.eq⟩
+
+/-- **Return maps of a symplectomorphism have determinant one, as differentials.** If a smooth map
+`f` preserves a nondegenerate two-form `σ` and `x` is a periodic point of `f` of period `d`, then
+`f^[d]` has at `x` a differential `A : T_x M → T_x M` of determinant `1`. This is the form of
+`TauCeti.SmoothTwoForm.det_fixedPointDerivative_iterate_eq_one` taken by statements about maps with
+a given differential at a fixed point. -/
+theorem exists_hasMFDerivAt_iterate_det_eq_one (hσnd : σ.IsNondegenerate)
+    (hf : ContMDiff I I ∞ f) (hσ : SmoothForm.mpullback f hf σ = σ) {d : ℕ} {x : M}
+    (hx : IsPeriodicPt f d x) :
+    ∃ A : TangentSpace I x →L[ℝ] TangentSpace I x, HasMFDerivAt I I f^[d] x A ∧
+      LinearMap.det (A : TangentSpace I x →ₗ[ℝ] TangentSpace I x) = 1 := by
+  refine ⟨mfderiv I I f^[d] x, ((hf.iterate d).mdifferentiableAt (by simp)).hasMFDerivAt, ?_⟩
+  convert det_fixedPointDerivative_iterate_eq_one hσnd hf hσ hx using 2
+  -- Both sides apply `d(f^[d])_x`; the tangent spaces at `x` and at `f^[d] x` are both the model
+  -- space `E`, so the remaining coercion of `A` to a linear map closes by `rfl`.
+  exact LinearMap.ext fun v ↦ by rw [fixedPointDerivative_apply]; rfl
 
 /-- The return map `D = d(f^[k])_y` of a periodic point `y` of a surface map preserving a
 nondegenerate two-form, read as a matrix `P` in a basis of `E`: `P` has determinant one, and the

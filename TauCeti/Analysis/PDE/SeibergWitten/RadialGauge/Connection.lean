@@ -159,6 +159,24 @@ theorem radialConnection_apply_sub_center (x₀ : E) (b : E → E [⋀^Fin 1]→
   rw [radialConnection, ← Matrix.vecCons_const]
   exact poincareHomotopy_apply_vecCons_sub_center x₀ _ x _
 
+/-- On a set star-shaped about the centre, the radial gauge only depends on the connection form
+on that set. -/
+theorem _root_.Set.EqOn.radialGauge {b₁ b₂ : E → E [⋀^Fin 1]→L[ℝ] ℝ} {s : Set E}
+    (h : EqOn b₁ b₂ s) (hs : StarConvex ℝ x₀ s) : EqOn (radialGauge x₀ b₁) (radialGauge x₀ b₂) s :=
+  fun _ hx ↦ by
+    rw [radialGauge_def, radialGauge_def, poincareHomotopy_congr (h.mono (hs.segment_subset hx))]
+
+/-- On an open set star-shaped about the centre, the radial connection only depends on the
+connection form on that set. -/
+theorem _root_.Set.EqOn.radialConnection {b₁ b₂ : E → E [⋀^Fin 1]→L[ℝ] ℝ} {s : Set E}
+    (h : EqOn b₁ b₂ s) (hs : StarConvex ℝ x₀ s) (hso : IsOpen s) :
+    EqOn (radialConnection x₀ b₁) (radialConnection x₀ b₂) s := by
+  have hd : EqOn (extDeriv b₁) (extDeriv b₂) s := fun _ hy ↦
+    (Filter.eventuallyEq_of_mem (hso.mem_nhds hy) h).extDeriv_eq
+  intro _ hx
+  rw [radialConnection_def, radialConnection_def]
+  exact poincareHomotopy_congr (hd.mono (hs.segment_subset hx))
+
 /-- The radial gauge is as smooth as the connection form. -/
 theorem contDiff_radialGauge {r : ℕ∞} (x₀ : E) (hb : ContDiff ℝ r b) :
     ContDiff ℝ r (radialGauge x₀ b) :=

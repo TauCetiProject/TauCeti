@@ -18,7 +18,9 @@ left half-plane. The two cases used to estimate a characteristic function near t
 spelled out for the second-order remainder: it is at most `|x| ^ 3 / 6`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_cube`) and at most `x ^ 2`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_sq`). The first is sharp as `x → 0`. The second has the
-right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`.
+right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`. In
+particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
+(`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`).
 
 For `|x| ≤ 1`, `exp (x * I)` also factors as `(1 + x * I) * exp (-x ^ 2 / 2)` up to `|x| ^ 3`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le`), and that product has norm at most `1`
@@ -78,6 +80,28 @@ theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :
   rw [h2]
   have : |x| ^ 2 / (2 ! : ℝ) = x ^ 2 / 2 := by simp [sq_abs, Nat.factorial]
   linarith
+
+/-- Near the origin, `exp (t x I) - 1 - t x I` is asymptotic to `-t ^ 2 x ^ 2 / 2`: divided by
+`x ^ 2`, it tends to `-t ^ 2 / 2`. -/
+theorem tendsto_exp_mul_I_sub_one_sub_div_sq (t : ℝ) :
+    Filter.Tendsto (fun x : ℝ ↦ (exp (t * x * I) - 1 - t * x * I) / (x ^ 2 : ℝ))
+      (nhdsWithin 0 {0}ᶜ) (nhds (-(t ^ 2 : ℝ) / 2 : ℂ)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+    (((continuous_const.mul continuous_abs).tendsto' 0 0 (by simp)).mono_left
+      nhdsWithin_le_nhds (f := fun x : ℝ ↦ |t| ^ 3 / 6 * |x|))
+  filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
+  have hb := norm_exp_ofReal_mul_I_sub_le_cube (t * x)
+  have heq : (exp (t * x * I) - 1 - t * x * I) / (x ^ 2 : ℝ) - (-(t ^ 2 : ℝ) / 2 : ℂ) =
+      (exp ((t * x : ℝ) * I) - (1 + (t * x : ℝ) * I - ((t * x : ℝ) : ℂ) ^ 2 / 2)) /
+        (x ^ 2 : ℝ) := by
+    push_cast
+    field_simp
+    ring
+  rw [heq, norm_div, norm_real, Real.norm_of_nonneg (sq_nonneg x),
+    div_le_iff₀ (pow_pos (abs_pos.2 hx) 2 |>.trans_eq (sq_abs x))]
+  calc _ ≤ |t * x| ^ 3 / 6 := hb
+    _ = |t| ^ 3 / 6 * |x| * x ^ 2 := by rw [abs_mul, ← sq_abs x]; ring
 
 /-- The squared norm of `1 + x * I`, for real `x`, is `1 + x ^ 2`. -/
 theorem sq_norm_one_add_ofReal_mul_I (x : ℝ) : ‖1 + x * I‖ ^ 2 = 1 + x ^ 2 := by

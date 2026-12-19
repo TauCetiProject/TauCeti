@@ -22,7 +22,7 @@ Matrices over a measure space inherit the product measure on their entries via
 `Matrix.ofMeasurableEquiv`. It is sigma-finite when the entry measure is and inherits additive
 Haar volume from its entries. The volume of the matrices with entries in a set is the volume
 of that set raised to the number of entries. Reindexing rows and columns along equivalences,
-placing the columns of two matrices side by side, and reading a vector as a one-column matrix
+joining two matrices by rows or columns, and reading a vector as a one-column matrix
 only regroup the entries, so they preserve volume. So does the inverse of the last, reading the
 single column of a matrix as a vector (`Matrix.volume_preserving_replicateColHomeomorph_symm`).
 
@@ -141,6 +141,18 @@ theorem volume_preserving_submatrix {r' s' : Type*} [Fintype r'] [Fintype s'] (e
   ext i j
   -- Both sides unfold to the entry `M (e₁ i) (e₂ j)`.
   rfl
+
+/-- Stacking two matrices vertically preserves product volume. -/
+theorem volume_preserving_fromRows {r₁ r₂ : Type*} [Fintype r₁] [Fintype r₂] :
+    MeasurePreserving (fun M : Matrix r₁ s A × Matrix r₂ s A ↦ fromRows M.1 M.2) := by
+  have h₀ := ((volume_preserving_ofMeasurableEquiv r₁ s A).symm
+    (Matrix.ofMeasurableEquiv r₁ s A)).prod
+      ((volume_preserving_ofMeasurableEquiv r₂ s A).symm (Matrix.ofMeasurableEquiv r₂ s A))
+  have h₁ := volume_measurePreserving_sumPiEquivProdPi_symm fun _ : r₁ ⊕ r₂ ↦ s → A
+  convert (volume_preserving_ofMeasurableEquiv (r₁ ⊕ r₂) s A).comp (h₁.comp h₀) using 1
+  funext M
+  -- Both presentations select the same row from the corresponding input matrix.
+  ext (i | i) j <;> rfl
 
 /-- Placing the columns of two matrices side by side preserves product volume. -/
 theorem volume_preserving_fromCols {s₁ s₂ : Type*} [Fintype s₁] [Fintype s₂] :
