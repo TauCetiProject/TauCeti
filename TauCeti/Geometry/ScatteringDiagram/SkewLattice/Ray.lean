@@ -422,16 +422,13 @@ theorem rayMultiplier_mul_form_den_eq_one (x : N) {n : N} (hn : n ∈ d.unfrozen
 
 /-- For `n ∈ N_uf`, the integral normal `{-, κ(n) n} : Hom(N, ℤ)`. -/
 def integralNormal (n : d.unfrozen) : Module.Dual ℤ N :=
-  (d.form.flip (d.rayGenerator n.val : N)).codRestrictOfInjective
-    (Int.castAddHom ℚ).toIntLinearMap (Int.cast_injective (α := ℚ)) fun x ↦
-      ⟨_, Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one x n.property)⟩
+  d.integralFlip ⟨d.rayGenerator n.val, d.rayGenerator_mem_unfrozen n.property,
+    (d.rayGenerator n.val).property⟩
 
 /-- Evaluating `integralNormal d n` on `x` gives `{x, rayGenerator d n}`. -/
 theorem intCast_integralNormal_eq_form_rayGenerator (n : d.unfrozen) (x : N) :
-    (d.integralNormal n x : ℚ) = d.form x (d.rayGenerator n.val : N) := by
-  unfold integralNormal
-  exact LinearMap.codRestrictOfInjective_comp_apply (d.form.flip (d.rayGenerator n.val : N))
-    (Int.castAddHom ℚ).toIntLinearMap _ _ x
+    (d.integralNormal n x : ℚ) = d.form x (d.rayGenerator n.val : N) :=
+  d.intCast_integralFlip_apply _ x
 
 /-- Evaluating `integralNormal d n` on `x` gives `κ(n) * {x, n}`. -/
 @[simp]

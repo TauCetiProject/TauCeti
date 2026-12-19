@@ -69,7 +69,9 @@ non-isomorphic.
   `∑ᵢ m_ρ(i) • χᵢ`.
 * `Representation.character_eq_iff_forall_intrinsicMultiplicity_modEq`: in characteristic `p`,
   two finite-dimensional representations have the same character exactly when their
-  multiplicities are congruent modulo `p`.
+  multiplicities are congruent modulo `p`; in characteristic zero,
+  `Representation.intrinsicMultiplicity_eq_iff_character_eq`, exactly when their multiplicities
+  agree.
 * `Representation.intrinsicMultiplicity_leftRegular`: `Zᵢ` occurs in the left regular
   representation with multiplicity its degree.
 
@@ -294,6 +296,18 @@ theorem character_eq_iff_forall_intrinsicMultiplicity_modEq (p : ℕ) [CharP k p
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← Nat.cast_smul_eq_nsmul k, ← Nat.cast_smul_eq_nsmul k,
       (CharP.natCast_eq_natCast k p).mpr (h i)]
+
+variable {ρ} in
+/-- **In characteristic zero the character determines the multiplicities**: two
+finite-dimensional representations have the same intrinsic multiplicities exactly when they have
+the same character. This is the case `p = 0` of
+`Representation.character_eq_iff_forall_intrinsicMultiplicity_modEq`. -/
+theorem intrinsicMultiplicity_eq_iff_character_eq [CharZero k] [FiniteDimensional k V]
+    {W : Type w'} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    {σ : Representation k G W} :
+    ρ.intrinsicMultiplicity = σ.intrinsicMultiplicity ↔ ρ.character = σ.character := by
+  rw [ρ.character_eq_iff_forall_intrinsicMultiplicity_modEq 0 σ, funext_iff]
+  simp only [Nat.modEq_zero_iff]
 
 /-- **The regular multiplicity**: the `i`-th irreducible representation occurs in the left regular
 representation `k[G]` with multiplicity its degree, in every characteristic not dividing `|G|`. -/

@@ -101,7 +101,6 @@ theorem quantileBarycenter_def (w : ι → ℝ≥0) (μ : ι → Measure ℝ) :
 /-- The quantile barycenter is a probability law, whatever the weights and the laws. -/
 instance isProbabilityMeasure_quantileBarycenter (w : ι → ℝ≥0) (μ : ι → Measure ℝ) :
     IsProbabilityMeasure (quantileBarycenter w μ) := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   rw [quantileBarycenter_def]
   infer_instance
 
@@ -112,7 +111,7 @@ theorem quantile_quantileBarycenter_ae (w : ι → ℝ≥0) (μ : ι → Measure
       fun t ↦ ∑ i, (w i : ℝ) * (μ i).quantile t := by
   rw [quantileBarycenter_def]
   refine Measure.quantile_map_volume_Ioo_ae fun s hs t ht hst ↦ Finset.sum_le_sum fun i _ ↦ ?_
-  exact mul_le_mul_of_nonneg_left ((μ i).monotoneOn_quantile hs ht hst) (w i).property
+  exact mul_le_mul_of_nonneg_left ((μ i).monotoneOn_quantile hs ht hst) (w i).val_nonneg
 
 /-- A probability law on `ℝ` is the quantile barycenter exactly when its quantile function is the
 weighted average of the quantile functions, at almost every level. -/

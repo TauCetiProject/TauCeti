@@ -104,6 +104,7 @@ theorem integralNorm_le_integralNorm_add (hb : L.IsMinkowskiReduced b) (j : Fin 
       (b.map (LinearEquiv.transvection hv)) k = b k + (if k = j then v else 0) := by
     rw [Basis.map_apply, LinearEquiv.transvection.apply, Basis.coord_apply, Basis.repr_self,
       Finsupp.single_apply]
+    simp only [@eq_comm _ j]
     split_ifs <;> simp
   simpa [happly] using hb.integralNorm_le (i := j) (b.map (LinearEquiv.transvection hv))
     (fun k hk ↦ by simp [happly, hk.ne])

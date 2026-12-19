@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
@@ -16,6 +18,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 
 Let `f : X ⟶ Y` be a morphism of schemes. The inverse image `f^* L` of a line bundle `L` on `Y`
 is a line bundle on `X`, giving a pullback functor on line bundles.
+Over an affine base, pulling back along the residue-field fibre gives an invertible sheaf
+on that fibre.
 The generic restriction compatibility used to establish this result is provided by
 `TauCeti.AlgebraicGeometry.Modules.Pullback.Basic`.
 
@@ -43,10 +47,14 @@ The generic restriction compatibility used to establish this result is provided 
 * `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_iff_forall_pullback`: invertibility can
   equivalently be checked on the pullbacks to the members of an open cover;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback`: the pullback functor on line bundles;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.residueFiber`: the induced line bundle on a
+  residue-field fibre over an affine base;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback_map_eq_pullback_map_iff`: two morphisms of
   line bundles have equal pullbacks exactly when their underlying module morphisms do;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackTrivialObjIso`: the pullback of the structure
-  sheaf is the structure sheaf.
+  sheaf is the structure sheaf;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.restrictTrivialObjIso`: the restriction of the
+  structure sheaf along an open immersion is the structure sheaf.
 
 ## References
 
@@ -254,6 +262,43 @@ def pullbackTrivialObjIso (f : X ⟶ Y) :
 lemma pullbackTrivialObjIso_def (f : X ⟶ Y) :
     pullbackTrivialObjIso f = (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
       Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm := (rfl)
+
+/-- The restriction of the structure sheaf along an open immersion is the structure sheaf:
+`𝒪_Y|_X ≅ 𝒪_X` for `f : X ⟶ Y` an open immersion, both represented by trivial line bundles. -/
+def restrictTrivialObjIso (f : X ⟶ Y) [IsOpenImmersion f] :
+    (Scheme.Modules.restrictFunctor f).obj (trivial Y).obj ≅ (trivial X).obj :=
+  (Scheme.Modules.restrictFunctorIsoPullback f).app _ ≪≫ pullbackTrivialObjIso f
+
+/-- The comparison `𝒪_Y|_X ≅ 𝒪_X` is the comparison `Scheme.Modules.restrictFunctorIsoPullback f`
+of restriction with pullback, followed by `pullbackTrivialObjIso f`. -/
+lemma restrictTrivialObjIso_def (f : X ⟶ Y) [IsOpenImmersion f] :
+    restrictTrivialObjIso f =
+      (Scheme.Modules.restrictFunctorIsoPullback f).app _ ≪≫ pullbackTrivialObjIso f := (rfl)
+
+section ResidueFiber
+
+variable {R : Type u} [CommRing R] {S : Scheme.{u}} [S.Over (Spec (.of R))]
+
+/-- The residue-field pullback of a line bundle at a prime of the affine base. -/
+def residueFiber (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    InvertibleSheaf
+      (Limits.pullback (S ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField)) :=
+  (pullback (Limits.pullback.fst _ _)).obj L
+
+/-- The residue fibre pulls the bundle back along the first projection. -/
+theorem residueFiber_def (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    L.residueFiber p = (pullback (Limits.pullback.fst (S ↘ Spec (.of R))
+      (Spec.algebraMap R p.asIdeal.ResidueField))).obj L := (rfl)
+
+/-- The underlying module of a residue-fibre bundle is the module pullback. -/
+@[simp]
+theorem residueFiber_obj (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    (L.residueFiber p).obj =
+      (Scheme.Modules.pullback (Limits.pullback.fst (S ↘ Spec (.of R))
+        (Spec.algebraMap R p.asIdeal.ResidueField))).obj L.obj := by
+  rw [residueFiber_def, pullback_obj_obj]
+
+end ResidueFiber
 
 end InvertibleSheaf
 

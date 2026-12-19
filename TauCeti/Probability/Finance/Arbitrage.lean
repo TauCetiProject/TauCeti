@@ -15,8 +15,11 @@ A trade with initial cost `v` and terminal wealth `V` is an **arbitrage** under 
 measure `P` (`TauCeti.Finance.IsArbitrage`) if it costs nothing almost surely, never ends with a
 loss almost surely, and ends with a gain with positive probability. The notion depends only on
 the null sets of `P` (`TauCeti.Finance.isArbitrage_iff_of_absolutelyContinuous`) and not on the
-unit of account (`TauCeti.Finance.isArbitrage_mul_iff`). An arbitrage with integrable terminal
-wealth has positive expected terminal wealth (`TauCeti.Finance.IsArbitrage.integral_pos`).
+unit of account (`TauCeti.Finance.isArbitrage_mul_iff`); in particular an arbitrage by a
+self-financing strategy can be measured in bonds
+(`TauCeti.Finance.IsSelfFinancing.isArbitrage_iff_discounted`). An arbitrage with integrable
+terminal wealth has positive expected terminal wealth
+(`TauCeti.Finance.IsArbitrage.integral_pos`).
 
 This file proves the easy half of the fundamental theorem of asset pricing for the simple
 strategies of `TauCeti.Probability.Finance.SimpleStrategy.Basic`. Suppose that, under a measure `Q`,
@@ -109,6 +112,29 @@ theorem isArbitrage_mul_iff (hc₀ : ∀ᵐ ω ∂P, c₀ ω ≠ 0) (hc : ∀ᵐ
   simp only [isArbitrage_iff, Filter.EventuallyEq, Filter.EventuallyLE, Pi.zero_apply,
     measure_congr hV']
   exact and_congr (Filter.eventually_congr hv) (and_congr_left' (Filter.eventually_congr hV))
+
+/-- **Arbitrage measured in bonds.** For a self-financing strategy `(a, b)` against a bond price
+`β` that is positive on `[τ 0, τ (n + 1)]`, an arbitrage from the initial cost to the terminal
+wealth is the same as an arbitrage from the discounted initial cost to the discounted initial cost
+plus the gains from the discounted stock `S / β`. -/
+theorem IsSelfFinancing.isArbitrage_iff_discounted [LinearOrder ι] {τ : ℕ → ι} {n : ℕ}
+    {a b : ℕ → Ω → ℝ} {S β : ι → Ω → ℝ} (h : IsSelfFinancing τ (n + 1) a b S β)
+    (hτ : MonotoneOn τ (Set.Iic (n + 1)))
+    (hβ : ∀ t ∈ Set.Icc (τ 0) (τ (n + 1)), ∀ ω, 0 < β t ω) :
+    IsArbitrage P (fun ω ↦ a 0 ω * S (τ 0) ω + b 0 ω * β (τ 0) ω)
+        (fun ω ↦ a n ω * S (τ (n + 1)) ω + b n ω * β (τ (n + 1)) ω) ↔
+      IsArbitrage P (fun ω ↦ (β (τ 0) ω)⁻¹ * (a 0 ω * S (τ 0) ω + b 0 ω * β (τ 0) ω))
+        (fun ω ↦ (β (τ 0) ω)⁻¹ * (a 0 ω * S (τ 0) ω + b 0 ω * β (τ 0) ω) +
+          simpleGains τ (n + 1) a (S / β) (τ (n + 1)) ω) := by
+  have h₀ : τ 0 ∈ Set.Icc (τ 0) (τ (n + 1)) :=
+    ⟨le_rfl, hτ (Set.mem_Iic.2 (Nat.zero_le _)) Set.self_mem_Iic (Nat.zero_le _)⟩
+  have hT : τ (n + 1) ∈ Set.Icc (τ 0) (τ (n + 1)) := ⟨h₀.2, le_rfl⟩
+  rw [← isArbitrage_mul_iff (c₀ := fun ω ↦ (β (τ 0) ω)⁻¹) (c := fun ω ↦ (β (τ (n + 1)) ω)⁻¹)
+    (.of_forall fun ω ↦ inv_ne_zero (hβ _ h₀ ω).ne') (.of_forall fun ω ↦ inv_pos.2 (hβ _ hT ω))]
+  -- Measured in bonds, the terminal wealth is the initial cost plus the discounted gains.
+  refine Iff.of_eq (congrArg _ (funext fun ω ↦ ?_))
+  simpa only [Pi.mul_apply, inv_mul_eq_div] using
+    h.discounted_terminal_wealth_eq hτ (fun t ht ω ↦ (hβ t ht ω).ne') ω
 
 /-- An arbitrage with integrable terminal wealth has positive expected terminal wealth. -/
 theorem IsArbitrage.integral_pos (h : IsArbitrage P v V) (hV : Integrable V P) :
@@ -247,26 +273,15 @@ theorem IsSelfFinancing.not_isArbitrage (hPQ : P ≪ Q) (hQP : Q ≪ P)
     ¬ IsArbitrage P (fun ω ↦ a 0 ω * S (τ 0) ω + b 0 ω * β (τ 0) ω)
       (fun ω ↦ a n ω * S (τ (n + 1)) ω + b n ω * β (τ (n + 1)) ω) := by
   intro harb
-  have h₀ : τ 0 ∈ Set.Icc (τ 0) (τ (n + 1)) :=
-    ⟨le_rfl, hτ (Set.mem_Iic.2 (Nat.zero_le _)) Set.self_mem_Iic (Nat.zero_le _)⟩
-  have hT : τ (n + 1) ∈ Set.Icc (τ 0) (τ (n + 1)) := ⟨h₀.2, le_rfl⟩
   -- Measured in bond shares, the trade is still an arbitrage, now under `Q`.
-  have hdarb := (isArbitrage_mul_iff (c₀ := fun ω ↦ (β (τ 0) ω)⁻¹)
-    (c := fun ω ↦ (β (τ (n + 1)) ω)⁻¹) (.of_forall fun ω ↦ inv_ne_zero (hβ _ h₀ ω).ne')
-    (.of_forall fun ω ↦ inv_pos.2 (hβ _ hT ω))).2
+  have hdarb := (h.isArbitrage_iff_discounted hτ hβ).1
     ((isArbitrage_iff_of_absolutelyContinuous hPQ hQP).1 harb)
   -- Its discounted terminal wealth is the discounted initial cost, zero, plus the gains.
-  have hwealth : ∀ ω, ((fun ω ↦ (β (τ (n + 1)) ω)⁻¹) *
-      fun ω ↦ a n ω * S (τ (n + 1)) ω + b n ω * β (τ (n + 1)) ω) ω =
-      ((fun ω ↦ (β (τ 0) ω)⁻¹) * fun ω ↦ a 0 ω * S (τ 0) ω + b 0 ω * β (τ 0) ω) ω +
-        simpleGains τ (n + 1) a (S / β) (τ (n + 1)) ω := fun ω ↦ by
-    simpa only [Pi.mul_apply, inv_mul_eq_div] using
-      h.discounted_terminal_wealth_eq hτ (fun t ht ω ↦ (hβ t ht ω).ne') ω
-  have hgains : ((fun ω ↦ (β (τ (n + 1)) ω)⁻¹) *
-      fun ω ↦ a n ω * S (τ (n + 1)) ω + b n ω * β (τ (n + 1)) ω) =ᵐ[Q]
-      simpleGains τ (n + 1) a (S / β) (τ (n + 1)) := by
+  have hgains : (fun ω ↦ (β (τ 0) ω)⁻¹ * (a 0 ω * S (τ 0) ω + b 0 ω * β (τ 0) ω) +
+      simpleGains τ (n + 1) a (S / β) (τ (n + 1)) ω) =ᵐ[Q]
+        simpleGains τ (n + 1) a (S / β) (τ (n + 1)) := by
     filter_upwards [hdarb.1] with ω hω
-    rw [hwealth ω, hω, Pi.zero_apply, zero_add]
+    rw [hω, Pi.zero_apply, zero_add]
   have hG := integrable_simpleGains hτ hint le_rfl
   have hpos := hdarb.integral_pos (hG.congr hgains.symm)
   rw [integral_congr_ae hgains, integral_simpleGains hτ hXm hXi hX ha hint le_rfl] at hpos

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Reachability
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 
 /-!
 # The fundamental matrix of a finite Markov chain
@@ -37,6 +38,10 @@ solutions of the Poisson equation `g - P g = f - E_π f` are exactly the functio
 solutions is fixed by `P`, hence constant because `Z (1 - P) = 1 - Π`. The lazy chain, with
 transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
 
+If `κ` is reversible with respect to `π`, then `Z` satisfies detailed balance,
+`π(x) Z x y = π(y) Z y x`: the matrices `P`, `Π` and `1` do, hence so do `1 - P + Π`, its inverse
+and `Z`.
+
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.transitionMatrix_mulVec_eq_self_iff`: the functions fixed by the
@@ -56,9 +61,11 @@ transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
 * `ProbabilityTheory.Kernel.sub_transitionMatrix_mulVec_eq_iff`: the solutions of the Poisson
   equation `g - P g = f - E_π f` are the functions `Z f + c`. Its solvability criterion,
   `ProbabilityTheory.Kernel.exists_sub_transitionMatrix_mulVec_eq_iff`, is in
-  `TauCeti.Probability.MarkovChain.PoissonEquation`.
+  `TauCeti.Probability.MarkovChain.PoissonEquation.Basic`.
 * `ProbabilityTheory.Kernel.fundamentalMatrix_lazyKernel`: the lazy chain has fundamental
   matrix `2 Z`.
+* `ProbabilityTheory.Kernel.IsReversible.measureReal_mul_fundamentalMatrix`: detailed balance
+  `π(x) Z x y = π(y) Z y x` for a reversible chain.
 
 ## References
 
@@ -277,6 +284,20 @@ theorem fundamentalMatrix_mul_one_sub_transitionMatrix [IsMarkovKernel κ] (hπ 
   abel
 
 end Identities
+
+/-- **Detailed balance of the fundamental matrix.** If `κ` is reversible with respect to `π`, then
+`π(x) Z x y = π(y) Z y x` for all states. Neither the kernel nor the measure needs to be finite,
+and `1 - P + Π` need not be invertible. -/
+theorem IsReversible.measureReal_mul_fundamentalMatrix {κ : Kernel S S} {π : Measure S}
+    (h : κ.IsReversible π) (x y : S) :
+    π.real {x} * κ.fundamentalMatrix π x y = π.real {y} * κ.fundamentalMatrix π y x := by
+  have hP := Matrix.hasDetailedBalance_iff.mpr h.measureReal_mul_transitionMatrix
+  have hS : π.stationaryMatrix.HasDetailedBalance fun x => π.real {x} :=
+    Matrix.hasDetailedBalance_iff.mpr fun x y => by
+      simp only [Measure.stationaryMatrix_apply, mul_comm]
+  rw [fundamentalMatrix_def]
+  exact Matrix.hasDetailedBalance_iff.mp
+    ((((Matrix.hasDetailedBalance_one _).sub hP).add hS).inv.sub hS) x y
 
 /-! ### The Poisson equation -/
 

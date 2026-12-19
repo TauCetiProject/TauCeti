@@ -14,6 +14,8 @@ public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
+import TauCeti.Algebra.Polynomial.Splits
+
 /-!
 # Representations pure of a weight outside a set of places
 
@@ -187,10 +189,9 @@ theorem isPureOutside_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed
     [Algebra ℚ Ω] {w : ℤ} :
     ρ.IsPureOutside I F q T w ↔ ρ.IsUnramifiedOutside I T ∧
       ∀ v ∉ T, ∀ α ∈ (ρ (F v)).charpoly.aroots Ω, IsWeilNumber (q v : ℝ) w α := by
-  let φ : AlgebraicClosure E →ₐ[E] Ω := IsAlgClosed.lift
-  have hroots (p : E[X]) : p.aroots Ω = (p.aroots (AlgebraicClosure E)).map φ := by
-    rw [aroots_def, aroots_def, ← φ.comp_algebraMap, ← map_map]
-    exact (IsAlgClosed.splits _).roots_map_of_injective φ.injective
+  have hroots (p : E[X]) : p.aroots Ω = (p.aroots (AlgebraicClosure E)).map
+      (IsAlgClosed.lift : AlgebraicClosure E →ₐ[E] Ω) :=
+    ((IsAlgClosed.splits _).map_aroots_algHom _).symm
   refine ⟨fun h ↦ ⟨h.isUnramifiedOutside, fun v hv ↦ ?_⟩, fun h ↦ ⟨h.1, fun v hv ↦ ?_⟩⟩
   · rw [hroots, Multiset.forall_mem_map_iff]
     simpa only [isWeilNumber_map_iff] using h.isWeilNumber v hv

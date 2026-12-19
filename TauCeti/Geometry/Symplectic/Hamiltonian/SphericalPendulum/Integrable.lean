@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.Critical
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable.EnergyMomentumMap
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
@@ -48,15 +49,16 @@ the bracket of the restrictions of `H` and `J` is the ambient bracket
 `TauCeti.poissonBracket_sphericalPendulumHamiltonian_angularMomentum_comp_subtypeVal`).
 
 The critical points of `F = (H, J)` on the phase space all have vertical momentum `p₃ = 0`
-(`TauCeti.not_isRegularPoint_sphericalPendulumEnergyMomentum_iff`), and the points with `p₃ ≠ 0`
-are dense: away from the poles the vertical momentum is changed by moving `p` along the tangent
-vector `e₃ - q₃ q`, and the poles are limits of points away from them. So the regular points are
-dense (`TauCeti.dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentum`), and `(H, J)`, read as
-the map `![H, J]` into `Fin 2 → ℝ` (`TauCeti.sphericalPendulumEnergyMomentumVec`), is a completely
-integrable system on the phase space
-(`TauCeti.isIntegrableSystem_sphericalPendulumEnergyMomentumVec`). Since the energy is proper, so is
-`F` (`TauCeti.isProperMap_sphericalPendulumEnergyMomentumVec`), and the Hamiltonian vector fields
-of `H` and `J` on the phase space are complete
+(`TauCeti.not_isRegularPoint_sphericalPendulumEnergyMomentumMap_iff`), and the points with
+`p₃ ≠ 0` are dense: away from the poles the vertical momentum is changed by moving `p` along the
+tangent vector `e₃ - q₃ q`, and the poles are limits of points away from them. So the regular
+points are dense (`TauCeti.dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentumMap`), and
+`(H, J)`, read as the map `![H, J]` into `Fin 2 → ℝ`
+(`TauCeti.sphericalPendulumEnergyMomentumMapVec`, the energy–momentum map
+`TauCeti.energyMomentumMap` of `H` and `J`), is a completely integrable system on the phase space
+(`TauCeti.isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec`). Since the energy is proper,
+so is `F` (`TauCeti.isProperMap_sphericalPendulumEnergyMomentumMapVec`), and the Hamiltonian
+vector fields of `H` and `J` on the phase space are complete
 (`isCompleteVectorField_hamiltonianVectorField_sphericalPendulumHamiltonian_comp_subtypeVal`,
 `TauCeti.isCompleteVectorField_hamiltonianVectorField_angularMomentum_sphericalPendulumPhaseSpace`).
 
@@ -72,19 +74,19 @@ made here.
   Hamiltonian vector field of `J` on the phase space is the rotation `(R q, R p)`.
 * `TauCeti.poissonBracket_sphericalPendulumHamiltonian_angularMomentum_comp_subtypeVal`:
   `{H, J} = 0` on the phase space.
-* `TauCeti.dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentum`: the regular points of
+* `TauCeti.dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentumMap`: the regular points of
   `F = (H, J)` on the phase space are dense.
-* `TauCeti.sphericalPendulumEnergyMomentumVec`: the energy–momentum map `![H, J]` with values in
+* `TauCeti.sphericalPendulumEnergyMomentumMapVec`: the energy–momentum map `![H, J]` with values in
   `Fin 2 → ℝ`.
-* `TauCeti.isRegularPoint_sphericalPendulumEnergyMomentumVec_iff`,
-  `TauCeti.isRegularValue_sphericalPendulumEnergyMomentumVec_iff`: its regular points and values
+* `TauCeti.isRegularPoint_sphericalPendulumEnergyMomentumMapVec_iff`,
+  `TauCeti.isRegularValue_sphericalPendulumEnergyMomentumMapVec_iff`: its regular points and values
   are those of `(H, J)`.
-* `TauCeti.isIntegrableSystem_sphericalPendulumEnergyMomentumVec`: the spherical pendulum is a
+* `TauCeti.isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec`: the spherical pendulum is a
   completely integrable system.
-* `TauCeti.isProperMap_sphericalPendulumEnergyMomentumVec`: `F` is proper.
+* `TauCeti.isProperMap_sphericalPendulumEnergyMomentumMapVec`: `F` is proper.
 * `isCompleteVectorField_hamiltonianVectorField_sphericalPendulumHamiltonian_comp_subtypeVal`,
   `isCompleteVectorField_hamiltonianVectorField_angularMomentum_sphericalPendulumPhaseSpace`,
-  `isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec`: the
+  `isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec`: the
   Hamiltonian flows of `H` and `J` are complete.
 
 ## References
@@ -206,13 +208,13 @@ theorem stdSymplecticForm_poissonBracket_sphericalPendulumHamiltonian_angularMom
     (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).poissonBracket sphericalPendulumHamiltonian
       (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)) x = 0 := by
   have hH : HasFDerivAt sphericalPendulumHamiltonian
-      ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (fderiv ℝ sphericalPendulumEnergyMomentum x)) x := by
-    convert ((contDiff_sphericalPendulumEnergyMomentum (n := 1)).differentiable one_ne_zero
+      ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (fderiv ℝ sphericalPendulumEnergyMomentumMap x)) x := by
+    convert ((contDiff_sphericalPendulumEnergyMomentumMap (n := 1)).differentiable one_ne_zero
       x).hasFDerivAt.fst using 1
-    exact funext fun y ↦ (fst_sphericalPendulumEnergyMomentum y).symm
+    exact funext fun y ↦ (fst_sphericalPendulumEnergyMomentumMap y).symm
   rw [SymplecticForm.poissonBracket_eq_fderiv,
     stdSymplecticForm_hamiltonianVectorField_angularMomentum, hH.fderiv,
-    ContinuousLinearMap.comp_apply, fderiv_sphericalPendulumEnergyMomentum_apply]
+    ContinuousLinearMap.comp_apply, fderiv_sphericalPendulumEnergyMomentumMap_apply]
   simp [inner_sub_right, inner_smul_right, EuclideanSpace.inner_single_right]
   ring
 
@@ -251,14 +253,14 @@ theorem poissonBracket_sphericalPendulumHamiltonian_angularMomentum_comp_subtype
     sphericalPendulumSymplecticForm.poissonBracket (fun y ↦ sphericalPendulumHamiltonian y)
       (fun y ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
         (y : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) x = 0 := by
-  have hF := (contDiff_sphericalPendulumEnergyMomentum (n := 1)).differentiable one_ne_zero
+  have hH := (contDiff_sphericalPendulumHamiltonian (n := 1)).differentiable one_ne_zero
     (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
   -- The bracket is the ambient one, since the ambient Hamiltonian vector of `J` is tangent.
   have h := isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate
     |>.poissonBracket_comp_of_mem_range (SymplecticForm.isNondegenerate_constSmooth _)
       isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff
       sphericalPendulumSymplecticForm_def.symm
-      (g := sphericalPendulumHamiltonian) (by simpa using hF.fst.mdifferentiableAt)
+      (g := sphericalPendulumHamiltonian) hH.mdifferentiableAt
       (hasFDerivAt_angularMomentum _ _ _).differentiableAt.mdifferentiableAt (by
         rw [SymplecticForm.hamiltonianVectorField_constSmooth]
         exact ⟨_, mfderiv_coe_sphericalPendulumPhaseSpace_hamiltonianVectorField_angularMomentum x⟩)
@@ -350,105 +352,114 @@ private theorem dense_setOf_snd_apply_two_ne_zero :
 
 /-- **The regular points of the spherical pendulum are dense** in its phase space: every point with
 nonzero vertical momentum is a regular point of the energy–momentum map. -/
-theorem dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentum :
+theorem dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentumMap :
     Dense {x | IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x} := by
+      (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x} := by
   refine dense_setOf_snd_apply_two_ne_zero.mono fun x hx ↦ ?_
   by_contra h
-  rcases (not_isRegularPoint_sphericalPendulumEnergyMomentum_iff x).1 h with ⟨hp, -⟩ | ⟨-, hp, -⟩
+  rcases (not_isRegularPoint_sphericalPendulumEnergyMomentumMap_iff x).1 h with ⟨hp, -⟩ | ⟨-, hp, -⟩
   · exact hx (by simp [hp])
   · exact hx hp
 
 /-! ### The integrable system -/
 
 /-- The energy–momentum map `![H, J]` of the spherical pendulum on its phase space, with values in
-`Fin 2 → ℝ`: the form of `F = (H, J)` used for integrable systems. -/
-noncomputable def sphericalPendulumEnergyMomentumVec (x : sphericalPendulumPhaseSpace) :
-    Fin 2 → ℝ :=
-  ![sphericalPendulumHamiltonian x,
-    angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
-      (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))]
+`Fin 2 → ℝ`: the energy–momentum map `TauCeti.energyMomentumMap` of the energy and the vertical
+angular momentum, the form of `F = (H, J)` used for integrable systems. -/
+noncomputable def sphericalPendulumEnergyMomentumMapVec :
+    sphericalPendulumPhaseSpace → Fin 2 → ℝ :=
+  energyMomentumMap (fun x ↦ sphericalPendulumHamiltonian x)
+    (fun x ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
+      (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)))
+
+/-- The energy–momentum map `![H, J]` of the spherical pendulum is the energy–momentum map
+`TauCeti.energyMomentumMap` of the energy and the vertical angular momentum on the phase space. -/
+theorem sphericalPendulumEnergyMomentumMapVec_def :
+    sphericalPendulumEnergyMomentumMapVec =
+      energyMomentumMap (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumHamiltonian x)
+        (fun x ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
+          (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) :=
+  (rfl)
 
 /-- The first component of `![H, J]` is the energy `H`. -/
 @[simp]
-theorem sphericalPendulumEnergyMomentumVec_apply_zero (x : sphericalPendulumPhaseSpace) :
-    sphericalPendulumEnergyMomentumVec x 0 = sphericalPendulumHamiltonian x :=
-  (rfl)
+theorem sphericalPendulumEnergyMomentumMapVec_apply_zero (x : sphericalPendulumPhaseSpace) :
+    sphericalPendulumEnergyMomentumMapVec x 0 = sphericalPendulumHamiltonian x := by
+  rw [sphericalPendulumEnergyMomentumMapVec_def, energyMomentumMap_zero]
 
 /-- The second component of `![H, J]` is the vertical angular momentum `J`. -/
 @[simp]
-theorem sphericalPendulumEnergyMomentumVec_apply_one (x : sphericalPendulumPhaseSpace) :
-    sphericalPendulumEnergyMomentumVec x 1 =
+theorem sphericalPendulumEnergyMomentumMapVec_apply_one (x : sphericalPendulumPhaseSpace) :
+    sphericalPendulumEnergyMomentumMapVec x 1 =
       angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
-        (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :=
-  (rfl)
+        (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) := by
+  rw [sphericalPendulumEnergyMomentumMapVec_def, energyMomentumMap_one]
 
 /-- The energy–momentum map `![H, J]` of the spherical pendulum is `(H, J)` followed by the linear
 identification of `ℝ × ℝ` with `Fin 2 → ℝ`. -/
-theorem sphericalPendulumEnergyMomentumVec_eq_finTwoArrow_symm_comp :
-    sphericalPendulumEnergyMomentumVec = (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm ∘
-      fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y := by
+theorem sphericalPendulumEnergyMomentumMapVec_eq_finTwoArrow_symm_comp :
+    sphericalPendulumEnergyMomentumMapVec = (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm ∘
+      fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y := by
   ext x i
   fin_cases i <;> simp
 
 /-- The value of `![H, J]` at a point of the phase space is `c` exactly when the value of `(H, J)`
 there is `(c 0, c 1)`. -/
-theorem sphericalPendulumEnergyMomentumVec_eq_iff (x : sphericalPendulumPhaseSpace)
+theorem sphericalPendulumEnergyMomentumMapVec_eq_iff (x : sphericalPendulumPhaseSpace)
     (c : Fin 2 → ℝ) :
-    sphericalPendulumEnergyMomentumVec x = c ↔ sphericalPendulumEnergyMomentum x = (c 0, c 1) := by
-  rw [Prod.ext_iff, fst_sphericalPendulumEnergyMomentum, snd_sphericalPendulumEnergyMomentum,
-    funext_iff, Fin.forall_fin_two]
-  simp [eq_comm]
+    sphericalPendulumEnergyMomentumMapVec x = c ↔
+      sphericalPendulumEnergyMomentumMap x = (c 0, c 1) := by
+  rw [sphericalPendulumEnergyMomentumMapVec_def, energyMomentumMap_eq_iff, Prod.ext_iff,
+    fst_sphericalPendulumEnergyMomentumMap, snd_sphericalPendulumEnergyMomentumMap]
 
 /-- A point of the phase space of the spherical pendulum is a regular point of `![H, J]` exactly
 when it is a regular point of `(H, J)`. -/
-theorem isRegularPoint_sphericalPendulumEnergyMomentumVec_iff (x : sphericalPendulumPhaseSpace) :
-    IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) sphericalPendulumEnergyMomentumVec x ↔
+theorem isRegularPoint_sphericalPendulumEnergyMomentumMapVec_iff (x : sphericalPendulumPhaseSpace) :
+    IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) sphericalPendulumEnergyMomentumMapVec x ↔
       IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x := by
-  rw [sphericalPendulumEnergyMomentumVec_eq_finTwoArrow_symm_comp,
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y) x := by
+  rw [sphericalPendulumEnergyMomentumMapVec_eq_finTwoArrow_symm_comp,
     ContinuousLinearEquiv.comp_isRegularPoint_iff]
 
 /-- A vector `c` of the plane is a regular value of `![H, J]` exactly when `(c 0, c 1)` is a
 regular value of `(H, J)`. -/
-theorem isRegularValue_sphericalPendulumEnergyMomentumVec_iff (c : Fin 2 → ℝ) :
-    IsRegularValue 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) sphericalPendulumEnergyMomentumVec c ↔
+theorem isRegularValue_sphericalPendulumEnergyMomentumMapVec_iff (c : Fin 2 → ℝ) :
+    IsRegularValue 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) sphericalPendulumEnergyMomentumMapVec c ↔
       IsRegularValue 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, ℝ × ℝ)
-        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) (c 0, c 1) := by
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentumMap y)
+        (c 0, c 1) := by
   have hc : c = (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (c 0, c 1) := by
     ext i
     fin_cases i <;> simp
-  conv_lhs => rw [sphericalPendulumEnergyMomentumVec_eq_finTwoArrow_symm_comp, hc]
+  conv_lhs => rw [sphericalPendulumEnergyMomentumMapVec_eq_finTwoArrow_symm_comp, hc]
   exact ContinuousLinearEquiv.comp_isRegularValue_iff _
 
 /-- **The spherical pendulum is a completely integrable system.** On the phase space `T*S²` with
 the restriction of the standard symplectic form of `ℝ³ × ℝ³`, the energy `H = ‖p‖² / 2 + q₃` and
 the vertical angular momentum `J = q₁ p₂ - q₂ p₁` Poisson-commute and are independent on a dense
 set. -/
-theorem isIntegrableSystem_sphericalPendulumEnergyMomentumVec :
-    sphericalPendulumSymplecticForm.IsIntegrableSystem sphericalPendulumEnergyMomentumVec := by
-  refine ⟨?_, fun i j x ↦ ?_, ?_, by simp⟩
-  · rw [sphericalPendulumEnergyMomentumVec_eq_finTwoArrow_symm_comp]
-    exact (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.contDiff.contMDiff.comp
-      (contDiff_sphericalPendulumEnergyMomentum.contMDiff.comp
-        isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff)
-  · have h := poissonBracket_sphericalPendulumHamiltonian_angularMomentum_comp_subtypeVal x
-    fin_cases i <;> fin_cases j
-    · exact SmoothTwoForm.poissonBracket_self _ _ _
-    · exact h
-    · rw [← SmoothTwoForm.neg_poissonBracket, neg_eq_zero]
-      simpa using h
-    · exact SmoothTwoForm.poissonBracket_self _ _ _
-  · exact dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentum.mono fun x hx ↦
-      (isRegularPoint_sphericalPendulumEnergyMomentumVec_iff x).2 hx
+theorem isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec :
+    sphericalPendulumSymplecticForm.IsIntegrableSystem sphericalPendulumEnergyMomentumMapVec := by
+  have hreg : Dense {x | IsRegularPoint 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+      sphericalPendulumEnergyMomentumMapVec x} :=
+    dense_setOf_isRegularPoint_sphericalPendulumEnergyMomentumMap.mono fun x hx ↦
+      (isRegularPoint_sphericalPendulumEnergyMomentumMapVec_iff x).2 hx
+  rw [sphericalPendulumEnergyMomentumMapVec_def] at hreg ⊢
+  exact SmoothTwoForm.isIntegrableSystem_energyMomentumMap
+    (contDiff_sphericalPendulumHamiltonian.contMDiff.comp
+      isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff)
+    ((contDiff_angularMomentum _ _).contMDiff.comp
+      isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff)
+    poissonBracket_sphericalPendulumHamiltonian_angularMomentum_comp_subtypeVal hreg (by simp)
 
 /-- **The energy–momentum map of the spherical pendulum is proper**, since its energy component is
 proper. -/
-theorem isProperMap_sphericalPendulumEnergyMomentumVec :
-    IsProperMap sphericalPendulumEnergyMomentumVec :=
+theorem isProperMap_sphericalPendulumEnergyMomentumMapVec :
+    IsProperMap sphericalPendulumEnergyMomentumMapVec :=
   isProperMap_of_comp_of_t2
-    (contMDiff_iff.1 isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff).1
-    (continuous_apply 0) isProperMap_sphericalPendulumHamiltonian_comp_subtypeVal
+    (contMDiff_iff.1 isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff).1
+    (continuous_apply 0) <| by
+      simpa [Function.comp_def] using isProperMap_sphericalPendulumHamiltonian_comp_subtypeVal
 
 /-- **The energy flow of the spherical pendulum is complete**: the energy is proper, so its
 Hamiltonian vector field on the phase space is complete. -/
@@ -457,20 +468,20 @@ theorem isCompleteVectorField_hamiltonianVectorField_sphericalPendulumHamiltonia
       fun y ↦ sphericalPendulumHamiltonian y) :=
   isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate
     |>.isCompleteVectorField_hamiltonianVectorField_of_isProperMap_self
-      ((contMDiff_pi_module_iff.1 isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        0).of_le (by simp))
+      ((contDiff_sphericalPendulumHamiltonian.contMDiff.comp
+        isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff).of_le (by simp))
       isProperMap_sphericalPendulumHamiltonian_comp_subtypeVal
 
 /-- **The flows of the energy–momentum map are complete**: `F = (H, J)` is a proper integrable
 system, so the Hamiltonian vector fields of both of its components are complete. -/
-theorem isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec
+theorem isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
     (i : Fin 2) :
     IsCompleteVectorField (sphericalPendulumSymplecticForm.hamiltonianVectorField
-      (sphericalPendulumEnergyMomentumVec · i)) :=
-  isIntegrableSystem_sphericalPendulumEnergyMomentumVec
+      (sphericalPendulumEnergyMomentumMapVec · i)) :=
+  isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec
     |>.isCompleteVectorField_hamiltonianVectorField_of_isProperMap
       isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate
-      isProperMap_sphericalPendulumEnergyMomentumVec i
+      isProperMap_sphericalPendulumEnergyMomentumMapVec i
 
 /-- **The rotation flow of the spherical pendulum is complete**: the energy is a proper first
 integral of the vertical angular momentum, so the Hamiltonian vector field of the vertical angular
@@ -479,6 +490,6 @@ theorem isCompleteVectorField_hamiltonianVectorField_angularMomentum_sphericalPe
     IsCompleteVectorField (sphericalPendulumSymplecticForm.hamiltonianVectorField
       fun y ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
         (y : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) := by
-  simpa using isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec 1
+  simpa using isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec 1
 
 end TauCeti

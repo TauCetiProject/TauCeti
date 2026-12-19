@@ -19,7 +19,7 @@ Lévy–Khintchine exponent is
 and a law `μ` on `ℝ` has triplet `T` when its characteristic function is `exp ∘ ψ`.
 
 The integrand `levyIntegrand t x = e^{itx} - 1 - i t x 1_{|x| ≤ 1}`, written with the truncation
-`Real.truncOne x = x 1_{|x| ≤ 1}`, is at most
+`Real.truncate 1 x = x 1_{|x| ≤ 1}`, is at most
 `(t² / 2 + 2) min 1 x²` in norm: on `|x| ≤ 1` it is the second-order Taylor remainder of
 `e^{itx}`, at most `t² x² / 2`, and on `|x| > 1` it is `e^{itx} - 1`, at most `2`. Hence it is
 integrable against every measure that integrates `min 1 x²`, in particular against the Lévy
@@ -41,6 +41,8 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
+* `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
+  with the truncation term integrated separately.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
   measure.
 * `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
@@ -67,13 +69,13 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- The Lévy–Khintchine integrand `e^{itx} - 1 - i t x 1_{|x| ≤ 1}` at frequency `t` and jump
-size `x`, with the truncation `Real.truncOne x = x 1_{|x| ≤ 1}`. -/
+size `x`, with the truncation `Real.truncate 1 x = x 1_{|x| ≤ 1}`. -/
 def levyIntegrand (t x : ℝ) : ℂ :=
-  cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncOne x : ℂ) * I
+  cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncate 1 x : ℂ) * I
 
 /-- Unfolding `levyIntegrand`. -/
 theorem levyIntegrand_def (t x : ℝ) :
-    levyIntegrand t x = cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncOne x : ℂ) * I :=
+    levyIntegrand t x = cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncate 1 x : ℂ) * I :=
   (rfl)
 
 /-- The Lévy–Khintchine integrand vanishes at frequency `0`. -/
@@ -113,7 +115,7 @@ theorem continuous_levyIntegrand_left (x : ℝ) : Continuous fun t : ℝ ↦ lev
 theorem continuousAt_levyIntegrand_right (t : ℝ) {x : ℝ} (hx : |x| ≠ 1) :
     ContinuousAt (levyIntegrand t) x := by
   rw [funext (levyIntegrand_def t)]
-  have := Real.continuousAt_truncOne hx
+  have := Real.continuousAt_truncate hx
   fun_prop
 
 /-- **Quadratic bound for the Lévy–Khintchine integrand**:
@@ -127,12 +129,12 @@ theorem norm_levyIntegrand_le (t x : ℝ) :
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
       Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, div_one, zero_add, ofReal_mul,
       Nat.factorial_two, Nat.cast_ofNat, sq_abs] at h
-    rw [levyIntegrand_def, Real.truncOne_of_abs_le_one hx, min_eq_right hx2, sub_sub]
+    rw [levyIntegrand_def, Real.truncate_of_abs_le hx, min_eq_right hx2, sub_sub]
     calc _ ≤ (t * x) ^ 2 / 2 := h
       _ ≤ (t ^ 2 / 2 + 2) * x ^ 2 := by nlinarith [sq_nonneg x]
   · have hx2 : 1 ≤ x ^ 2 := by
       rw [← sq_abs]; exact one_le_pow₀ (le_of_lt (lt_of_not_ge hx))
-    rw [levyIntegrand_def, Real.truncOne_of_one_lt_abs (lt_of_not_ge hx), ofReal_zero, mul_zero,
+    rw [levyIntegrand_def, Real.truncate_of_lt_abs (lt_of_not_ge hx), ofReal_zero, mul_zero,
       zero_mul, sub_zero, min_eq_left hx2, mul_one]
     calc _ ≤ ‖cexp (t * x * I)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ = 2 := by rw [← ofReal_mul, norm_exp_ofReal_mul_I, norm_one]; norm_num
@@ -225,6 +227,26 @@ theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
     (c • T).exponent u = c * T.exponent u := by
   simp only [exponent_def, smul_drift, smul_gaussVar, smul_levyMeasure,
     integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
+  push_cast
+  ring
+
+/-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite, the
+truncation term integrates separately and
+`ψ(t) = i (b - ∫ x 1_{|x| ≤ 1} dν) t - σ² t² / 2 + ∫ (e^{itx} - 1) dν(x)`. -/
+theorem exponent_eq_of_isFiniteMeasure (T : LevyTriplet) [IsFiniteMeasure T.levyMeasure]
+    (t : ℝ) :
+    T.exponent t = ((T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure : ℝ) : ℂ) * t * I -
+      (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, (cexp (t * x * I) - 1) ∂T.levyMeasure := by
+  have htrunc : Integrable (fun x ↦ (Real.truncate 1 x : ℂ)) T.levyMeasure :=
+    (Integrable.of_bound (Real.measurable_truncate 1).aestronglyMeasurable 1
+      (ae_of_all _ fun x ↦ by simp [Real.abs_truncate_le zero_le_one x])).ofReal
+  have hsplit : (fun x : ℝ ↦ cexp (t * x * I) - 1) =
+      fun x ↦ levyIntegrand t x + t * I * (Real.truncate 1 x : ℂ) := by
+    funext x
+    rw [levyIntegrand_def]
+    ring
+  rw [hsplit, integral_add (T.integrable_levyIntegrand t) (htrunc.const_mul _),
+    integral_const_mul, integral_complex_ofReal, exponent_def]
   push_cast
   ring
 

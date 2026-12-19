@@ -52,6 +52,8 @@ characters.
 * `ZMod.ker_castHom_sq_eq_bot`: for `m ∣ k` that kernel is a square-zero ideal, so that
   `ZMod n → ZMod k` is a square-zero extension; for `pʳ⁺¹ → pʳ` with `r ≥ 1` this is the step
   in which Hensel-type lifting arguments over `ℤ/pʳ` take place.
+* `ZMod.mul_eq_zero_of_castHom_eq_zero`: for `m ∣ k`, two residues modulo `n` that vanish modulo
+  `k` have product zero.
 * `ZMod.filter_castHom_eq_and_not_isUnit`: for a prime `k` not dividing `m`, the only non-unit
   modulo `n` reducing to a unit `t` modulo `m` is `k (k⁻¹ t)`.
 -/
@@ -229,6 +231,14 @@ theorem ker_castHom_sq_eq_bot (hmk : m ∣ k) :
     exact mul_dvd_mul_right hmk k
   rw [Ideal.mem_bot, mulCastHom_apply, mulCastHom_apply, mul_mul_mul_comm, ← Nat.cast_mul, hkk,
     mul_zero]
+
+/-- Two residues modulo `n = m * k` with `m ∣ k` that both reduce to zero modulo `k` have product
+zero. -/
+theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
+    (hx : castHom (Dvd.intro_left m h) (ZMod k) x = 0)
+    (hy : castHom (Dvd.intro_left m h) (ZMod k) y = 0) : x * y = 0 := by
+  rw [← Ideal.mem_bot, ← ker_castHom_sq_eq_bot k h hmk, pow_two]
+  exact Ideal.mul_mem_mul (RingHom.mem_ker.2 hx) (RingHom.mem_ker.2 hy)
 
 /-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
 unit `t` modulo `m`, exactly one residue modulo `n` reducing to `t` modulo `m` is not a unit: the

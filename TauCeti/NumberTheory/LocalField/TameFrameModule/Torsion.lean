@@ -162,7 +162,7 @@ variable [Finite G]
 private theorem dvd_coeff_mul_twistedNorm {s : G} {e : R}
     (hs : single s (1 : R) - single 1 e ∈ J) (h : G) :
     q ∣ ((single s (1 : R) - single 1 e) * twistedNorm c).coeff h := by
-  simp only [sub_mul, coeff_sub, Finsupp.sub_apply, coeff_single_mul_apply, coeff_twistedNorm,
+  simp only [sub_mul, coeff_sub, sub_apply, coeff_single_mul_apply, coeff_twistedNorm,
     one_mul, inv_one, mul_inv_rev, inv_inv]
   have : c (h⁻¹ * s) - e * c h⁻¹ = (c (h⁻¹ * s) - c h⁻¹ * c s) + c h⁻¹ * (c s - e) := by ring
   rw [this]
@@ -173,7 +173,7 @@ private theorem dvd_coeff_mul_twistedNorm {s : G} {e : R}
 private theorem dvd_coeff_twistedNorm_mul {s : G} {e : R}
     (hs : single s (1 : R) - single 1 e ∈ J) (h : G) :
     q ∣ (twistedNorm c * (single s (1 : R) - single 1 e)).coeff h := by
-  simp only [mul_sub, coeff_sub, Finsupp.sub_apply, coeff_mul_single_apply, coeff_twistedNorm,
+  simp only [mul_sub, coeff_sub, sub_apply, coeff_mul_single_apply, coeff_twistedNorm,
     mul_one, inv_one, mul_inv_rev, inv_inv]
   have : c (s * h⁻¹) - c h⁻¹ * e = (c (s * h⁻¹) - c s * c h⁻¹) + c h⁻¹ * (c s - e) := by ring
   rw [this]
@@ -354,9 +354,9 @@ private theorem exists_smul_toQuotient_eq
       (w - p ^ n • (single (1 : G) (u.coeff 1) * twistedNorm c)).coeff g := by
     obtain ⟨u', hu'⟩ := hwJ (hc g⁻¹)
     have hu'₁ := congrArg (fun y ↦ y.coeff 1) hu'
-    simp only [mul_sub, coeff_sub, Finsupp.sub_apply, coeff_mul_single_apply, one_mul, inv_inv,
+    simp only [mul_sub, coeff_sub, sub_apply, coeff_mul_single_apply, one_mul, inv_inv,
       mul_one, inv_one, coeff_nsmul] at hu'₁
-    simp only [coeff_sub, Finsupp.sub_apply, coeff_nsmul, coeff_single_mul_apply, inv_one,
+    simp only [coeff_sub, sub_apply, coeff_nsmul, coeff_single_mul_apply, inv_one,
       one_mul, coeff_twistedNorm]
     refine ⟨u'.coeff 1, ?_⟩
     rw [← hu'₁, hd]
