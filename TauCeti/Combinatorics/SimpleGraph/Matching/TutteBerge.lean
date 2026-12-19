@@ -125,7 +125,7 @@ theorem exists_finset_oddComponents (G : SimpleGraph V) (U : Set V) :
       if hc : c ∈ H.coe.oddComponents then (hsuppFin c hc).toFinset else ∅
     have hmemS {c : H.coe.ConnectedComponent} (hc : c ∈ H.coe.oddComponents) {v : V} :
         v ∈ S c ↔ v ∈ Subtype.val '' c.supp := by
-      simp [S, hc]
+      simp [S, dif_pos hc]
     have hdisj {c d : H.coe.ConnectedComponent} (hc : c ∈ H.coe.oddComponents)
         (hd : d ∈ H.coe.oddComponents) (h : c ≠ d) : Disjoint (S c) (S d) :=
       Finset.disjoint_left.2 fun _ hxc hxd ↦
@@ -155,8 +155,12 @@ theorem exists_finset_oddComponents (G : SimpleGraph V) (U : Set V) :
       obtain ⟨⟨x', hx'H⟩, hx'c, rfl⟩ := (hmemS hc').1 hx
       have hyH : y ∈ H.verts := by simpa [H] using hyU
       have hadj : H.coe.Adj ⟨x', hx'H⟩ ⟨y, hyH⟩ := by
-        simpa [H, Subgraph.deleteVerts_adj] using ⟨hxy, (by simpa [H] using hx'H), hyU⟩
-      exact hy ((hmemS hc').2 ⟨⟨y, hyH⟩, by rwa [← ConnectedComponent.eq.2 hadj.reachable], rfl⟩)
+        simpa [H, Subgraph.deleteVerts_adj] using ⟨(by simpa [H] using hx'H), hyU, hxy⟩
+      have hyc : ⟨y, hyH⟩ ∈ c.supp := by
+        rw [ConnectedComponent.mem_supp_iff, ← ConnectedComponent.eq.2 hadj.reachable,
+          ← ConnectedComponent.mem_supp_iff]
+        exact hx'c
+      exact hy ((hmemS hc').2 ⟨⟨y, hyH⟩, hyc, rfl⟩)
   · refine ⟨∅, ?_, by simp, by simp⟩
     rw [numOddComponents_def, Set.Infinite.ncard hfin, Finset.card_empty]
 
