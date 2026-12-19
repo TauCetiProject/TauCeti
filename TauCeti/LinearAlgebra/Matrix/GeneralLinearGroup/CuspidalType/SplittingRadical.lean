@@ -28,8 +28,9 @@ construction is compatible with conjugation.
 
 If `j` lies in the splitting radical of `g`, then `j * g` is conjugate to `g` by an element of the
 splitting radical (`Matrix.GeneralLinearGroup.exists_splittingRadicalHom_conj`). A cuspidal type
-`(J, χ)` has, for each such `g`, an element `j` of `J` in the splitting radical of `g` with
-`χ j ≠ 1` (`TauCeti.IsCuspidalType.exists_mem_range_splittingRadicalHom`).
+`(J, χ)` has, for each `g` whose characteristic polynomial is separable and not irreducible, an
+element `j` of `J` in the splitting radical of `g` with `χ j ≠ 1`
+(`TauCeti.IsCuspidalType.exists_mem_range_splittingRadicalHom`).
 
 ## Main definitions
 
@@ -48,14 +49,17 @@ splitting radical (`Matrix.GeneralLinearGroup.exists_splittingRadicalHom_conj`).
 * `Matrix.GeneralLinearGroup.splittingIdempotent_ne_zero`,
   `Matrix.GeneralLinearGroup.splittingIdempotent_ne_one`: the idempotent is proper when the
   characteristic polynomial is separable and reducible.
+* `Matrix.GeneralLinearGroup.mem_range_splittingRadicalHom_iff`: membership in the splitting
+  radical, as `a - 1` being an upper-right block for `p(g)`.
 * `Matrix.GeneralLinearGroup.splittingIdempotent_conj`,
   `Matrix.GeneralLinearGroup.mem_range_splittingRadicalHom_conj`: compatibility with conjugation.
 * `Matrix.GeneralLinearGroup.exists_splittingRadicalHom_conj`: a translate of `g` by its splitting
   radical is conjugate to `g` under the splitting radical.
 * `Matrix.GeneralLinearGroup.range_splittingRadicalHom_conj_self`: conjugating `g` by an element of
   its splitting radical does not change the splitting radical.
-* `TauCeti.IsCuspidalType.exists_mem_range_splittingRadicalHom`: a cuspidal type is nontrivial on
-  the splitting radical.
+* `TauCeti.IsCuspidalType.exists_mem_range_splittingRadicalHom`: for `n` nonempty and `g` whose
+  characteristic polynomial is separable and not irreducible, a cuspidal type is nontrivial on
+  the splitting radical of `g`.
 
 ## Provenance
 
@@ -108,14 +112,14 @@ theorem not_isCoprime_splittingPoly [Nonempty n] {g : GL n F}
   (exists_idempotent_mod (g : Matrix n n F).charpoly).choose_spec.2 h_sep h_red
     (not_isUnit_of_natDegree_pos _ (by simp [Fintype.card_pos]))
 
-/-- Conjugate elements have the same chosen polynomial, as they have the same characteristic
-polynomial. -/
+/-- Conjugate elements have the same chosen polynomial. -/
 theorem splittingPoly_conj (b g : GL n F) : splittingPoly (b⁻¹ * g * b) = splittingPoly g := by
   simp only [splittingPoly, Units.val_mul, Matrix.coe_units_inv, charpoly_units_conj']
 
-/-- The matrix `p(g)` is idempotent, by the Cayley–Hamilton theorem. -/
+/-- The matrix `p(g)` is idempotent. -/
 theorem isIdempotentElem_splittingIdempotent (g : GL n F) :
     IsIdempotentElem (splittingIdempotent g) := by
+  -- by the Cayley–Hamilton theorem
   have h_dvd := aeval_dvd (g : Matrix n n F) (charpoly_dvd_splittingPoly_mul_sub g)
   rwa [aeval_self_charpoly, zero_dvd_iff, map_sub, map_mul, sub_eq_zero] at h_dvd
 
@@ -162,6 +166,20 @@ theorem coe_splittingRadicalHom (g : GL n F) (Y : Multiplicative (Matrix n n F))
       1 + splittingIdempotent g * Y.toAdd * (1 - splittingIdempotent g) :=
   IsIdempotentElem.coe_radicalHom _ Y
 
+/-- The splitting radical homomorphism is `IsIdempotentElem.radicalHom` for the idempotent
+`splittingIdempotent g`. -/
+theorem splittingRadicalHom_def (g : GL n F) :
+    splittingRadicalHom g = (isIdempotentElem_splittingIdempotent g).radicalHom :=
+  (rfl)
+
+/-- An element `a` lies in the splitting radical of `g` exactly when `a - 1` is an upper-right
+block for the idempotent `splittingIdempotent g`. -/
+theorem mem_range_splittingRadicalHom_iff {g a : GL n F} :
+    a ∈ (splittingRadicalHom g).range ↔
+      (a : Matrix n n F) - 1 ∈ TauCeti.upperBlocks F (splittingIdempotent g) := by
+  rw [splittingRadicalHom_def]
+  exact (isIdempotentElem_splittingIdempotent g).mem_range_radicalHom_iff
+
 /-- Conjugating `g` conjugates its splitting radical: if `a` lies in the splitting radical of `g`,
 then `b⁻¹ * a * b` lies in that of `b⁻¹ * g * b`. -/
 theorem mem_range_splittingRadicalHom_conj {b g a : GL n F}
@@ -173,8 +191,8 @@ theorem mem_range_splittingRadicalHom_conj {b g a : GL n F}
     (isIdempotentElem_splittingIdempotent (b⁻¹ * g * b)) (innerAut b⁻¹)
     (by rw [innerAut_apply, inv_inv, splittingIdempotent_conj]) Y
   refine ⟨.ofAdd (innerAut b⁻¹ Y.toAdd), Units.ext ?_⟩
-  rw [splittingRadicalHom, ← h, splittingRadicalHom, Units.coe_map, Units.val_mul, Units.val_mul,
-    MonoidHom.coe_ofClass, innerAut_apply, inv_inv]
+  rw [splittingRadicalHom_def, ← h, splittingRadicalHom_def, Units.coe_map, Units.val_mul,
+    Units.val_mul, MonoidHom.coe_ofClass, innerAut_apply, inv_inv]
 
 /-- A translate `j * g` of `g` by an element `j` of its splitting radical is conjugate to `g`
 under the splitting radical. -/
@@ -191,11 +209,11 @@ theorem exists_splittingRadicalHom_conj {g j : GL n F}
       (aeval ((splittingRadicalHom g Y * g : GL n F) : Matrix n n F) (splittingPoly g) -
         aeval (g : Matrix n n F) (splittingPoly g))))
       (splittingRadicalHom g Y * g) g :=
-    he.semiconjBy_radicalHom_aeval_sub (k := F) he.eq he.eq Y 1 (by simp [splittingRadicalHom])
+    he.semiconjBy_radicalHom_aeval_sub (k := F) he.eq he.eq Y 1 (by simp [splittingRadicalHom_def])
   exact ⟨_, by rw [mul_assoc, ← h_semiconj.eq, inv_mul_cancel_left]⟩
 
 /-- Conjugating `g` by an element `b` of its splitting radical does not change the splitting
-radical, as this group is commutative. -/
+radical. -/
 theorem range_splittingRadicalHom_conj_self {g b : GL n F}
     (hb : b ∈ (splittingRadicalHom g).range) :
     (splittingRadicalHom (b⁻¹ * g * b)).range = (splittingRadicalHom g).range := by
