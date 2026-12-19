@@ -158,7 +158,7 @@ theorem homeomorph_extendClosedBall
 
 /-- Extending the inverse ambient isotopy gives the inverse ambient extension. -/
 @[simp]
-theorem extendClosedBall_symm
+theorem symm_extendClosedBall
     (Φ : AmbientIsotopy (closedBall (0 : E) 1))
     (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
       Φ.toContinuousMap (t, x) = x) :
