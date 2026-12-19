@@ -62,10 +62,6 @@ theorem tendsto_schattenGauge_quasicommutatorExpansion_sub {α : Type*} {l : Fil
     Tendsto (fun x ↦ schattenGauge p
       (q.quasicommutatorExpansion (A' x) (B' x) T - q.quasicommutatorExpansion A B T)) l (𝓝 0) := by
   set G := (schattenGauge p T).toReal
-  have hsum (s : Finset ℕ) (f : ℕ → E →L[𝕜] F) :
-      schattenGauge p (∑ i ∈ s, f i) ≤ ∑ i ∈ s, schattenGauge p (f i) :=
-    le_sum_of_subadditive (schattenGauge p) (by simp)
-      (schattenGauge_add_le p) s f
   -- The ideal inequality, with the gauge of `T` as a real number.
   have hideal (U : F →L[𝕜] F) (W : E →L[𝕜] E) :
       schattenGauge p (U ∘L T ∘L W) ≤ ENNReal.ofReal (‖U‖ * G * ‖W‖) := by
@@ -97,10 +93,10 @@ theorem tendsto_schattenGauge_quasicommutatorExpansion_sub {α : Type*} {l : Fil
       (Or.inr (eNorm_ne_top (x := q.coeff n)))
     simpa using this
   · simp only [quasicommutatorExpansion_apply, Polynomial.sum_def, ← sum_sub_distrib, ← smul_sub]
-    refine (hsum _ _).trans (sum_le_sum fun n _ ↦ ?_)
+    refine (schattenGauge_sum_le p _ _).trans (sum_le_sum fun n _ ↦ ?_)
     rw [schattenGauge_smul]
     gcongr
-    exact (hsum _ _).trans (sum_le_sum fun k _ ↦ hterm _ _ _)
+    exact (schattenGauge_sum_le p _ _).trans (sum_le_sum fun k _ ↦ hterm _ _ _)
 
 /-- **Passage to the limit in a quasicommutator bound.** Suppose `A' → A` and `B' → B` in operator
 norm and eventually the quasicommutator expansion of `q` at `(A', B')` sends `A V - V B` to an

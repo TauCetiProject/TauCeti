@@ -42,9 +42,8 @@ theorem dslope_eval_eq_sum (p : 𝕜[X]) (a b : 𝕜) :
       rw [← pow_add, Nat.add_sub_cancel' (Nat.le_sub_one_of_lt (mem_range.1 hk))]
     dsimp only
     rw [sum_congr rfl hk, sum_const, card_range, nsmul_eq_mul, mul_assoc]
-  · rw [dslope_of_ne _ h, slope_def_field, div_eq_iff (sub_ne_zero.2 h), eval_eq_sum,
-      eval_eq_sum, Polynomial.sum_def, Polynomial.sum_def, Polynomial.sum_def, sum_mul,
-      ← sum_sub_distrib]
+  · rw [dslope_of_ne _ h, slope_def_field, div_eq_iff (sub_ne_zero.2 h)]
+    simp only [eval_eq_sum, Polynomial.sum_def, sum_mul, ← sum_sub_distrib]
     refine sum_congr rfl fun n _ ↦ ?_
     linear_combination p.coeff n * geom_sum₂_mul a b n
 

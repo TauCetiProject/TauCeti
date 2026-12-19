@@ -29,8 +29,10 @@ Schatten classes: on finite spectra the Schur estimate bounds the expansion, and
 ## Main definitions
 
 * `Polynomial.quasicommutatorExpansion q A B`: the linear map
-  `T ↦ ∑ₙ cₙ ∑_{k < n} Aᵏ T Bⁿ⁻¹⁻ᵏ`, additive in `q`
-  (`Polynomial.quasicommutatorExpansion_add`, `Polynomial.quasicommutatorExpansion_monomial`).
+  `T ↦ ∑ₙ cₙ ∑_{k < n} Aᵏ T Bⁿ⁻¹⁻ᵏ`, linear in `q`
+  (`Polynomial.quasicommutatorExpansion_add`, `Polynomial.quasicommutatorExpansion_smul`), with
+  `Polynomial.quasicommutatorExpansion_monomial`, `Polynomial.quasicommutatorExpansion_C` and
+  `Polynomial.quasicommutatorExpansion_X` on the generators.
 
 ## Main results
 
@@ -113,13 +115,59 @@ theorem quasicommutatorExpansion_monomial (n : ℕ) (c : 𝕜) (A : F →L[𝕜]
   rw [quasicommutatorExpansion_apply, sum_monomial_index]
   exact zero_smul _ _
 
+/-- The expansion of a constant polynomial vanishes. -/
+@[simp]
+theorem quasicommutatorExpansion_C (c : 𝕜) (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
+    (C c).quasicommutatorExpansion A B = 0 := by
+  ext1 T
+  simp [← monomial_zero_left]
+
+/-- The expansion of the zero polynomial vanishes. -/
+@[simp]
+theorem quasicommutatorExpansion_zero (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
+    (0 : 𝕜[X]).quasicommutatorExpansion A B = 0 := by
+  simpa using quasicommutatorExpansion_C (0 : 𝕜) A B
+
+/-- The expansion of `X` is the identity. -/
+@[simp]
+theorem quasicommutatorExpansion_X (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
+    (X : 𝕜[X]).quasicommutatorExpansion A B = LinearMap.id := by
+  ext1 T
+  simp [← monomial_one_one_eq_X, ContinuousLinearMap.one_def]
+
 /-- The quasicommutator expansion is additive in the polynomial. -/
+@[simp]
 theorem quasicommutatorExpansion_add (q r : 𝕜[X]) (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
     (q + r).quasicommutatorExpansion A B =
       q.quasicommutatorExpansion A B + r.quasicommutatorExpansion A B := by
   ext1 T
   simp only [LinearMap.add_apply, quasicommutatorExpansion_apply]
   exact sum_add_index _ _ _ (fun _ ↦ zero_smul _ _) fun _ _ _ ↦ add_smul _ _ _
+
+/-- The quasicommutator expansion is homogeneous in the polynomial. -/
+@[simp]
+theorem quasicommutatorExpansion_smul (c : 𝕜) (q : 𝕜[X]) (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
+    (c • q).quasicommutatorExpansion A B = c • q.quasicommutatorExpansion A B := by
+  ext1 T
+  rw [LinearMap.smul_apply, quasicommutatorExpansion_apply, quasicommutatorExpansion_apply,
+    sum_smul_index, Polynomial.sum_def, Polynomial.sum_def, smul_sum]
+  · exact sum_congr rfl fun _ _ ↦ mul_smul _ _ _
+  · exact fun _ ↦ zero_smul _ _
+
+/-- The quasicommutator expansion commutes with negation of the polynomial. -/
+@[simp]
+theorem quasicommutatorExpansion_neg (q : 𝕜[X]) (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
+    (-q).quasicommutatorExpansion A B = -q.quasicommutatorExpansion A B := by
+  ext1 T
+  rw [← neg_one_smul 𝕜 q, quasicommutatorExpansion_smul, LinearMap.smul_apply,
+    LinearMap.neg_apply, neg_one_smul]
+
+/-- The quasicommutator expansion commutes with subtraction of polynomials. -/
+@[simp]
+theorem quasicommutatorExpansion_sub (q r : 𝕜[X]) (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
+    (q - r).quasicommutatorExpansion A B =
+      q.quasicommutatorExpansion A B - r.quasicommutatorExpansion A B := by
+  simp [sub_eq_add_neg]
 
 variable [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
 
