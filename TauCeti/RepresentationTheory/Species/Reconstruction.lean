@@ -41,7 +41,7 @@ open FGModuleCat
 The last functor need not admit a left adjoint. -/
 inductive IsReflectionSequence : {D E : Type u} → [DivisionRing D] → [DivisionRing E] →
     (F : FGModuleCat.{u} D ⥤ FGModuleCat.{u} E) → [F.Additive] → List ℕ → Prop where
-  /-- The last coefficient describes the dimension of the incoming space. -/
+  /-- A single coefficient `a` such that `F` multiplies dimension by `a`. -/
   | single {D E : Type u} [DivisionRing D] [DivisionRing E]
       {F : FGModuleCat.{u} D ⥤ FGModuleCat.{u} E} [F.Additive] {a : ℕ}
       (rank : ∀ X, Module.finrank E (F.obj X) = a * Module.finrank D X) :
@@ -116,8 +116,8 @@ theorem nonempty_iso_of_mem_branchSystem (h : IsReflectionSequence F l)
         (by rw [hx, adj.dimensionVector_commaSinkReflection_obj Y (rank _), he])
         i hi' hit
 
-/-- Reconstruct an indecomposable by reversing a path to the sink simple.
-Nonnegativity rules out the exceptional source at every reverse step. -/
+/-- If the first `i < l.length` sink reflections take `v` to `(0, 1)` through nonnegative
+vectors, then `v` is the dimension vector of an indecomposable. -/
 theorem exists_indecomposable_of_sinkReflections_take_eq (h : IsReflectionSequence F l)
     {v : ℤ × ℤ} {i : ℕ} (hi : i < l.length)
     (hit : sinkReflections (l.take i) v = (0, 1))

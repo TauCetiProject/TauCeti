@@ -23,8 +23,8 @@ transpose.
 
 For additive adjoints between preadditive categories with binary products, this
 equivalence restricts to indecomposables and induces a bijection of their isomorphism
-classes. Over division rings, the bijection excludes the old sink simple on one side
-and the new source simple on the other.
+classes. The division-ring specialization is in
+`TauCeti.Algebra.Category.FGModuleCat.Vertex`.
 
 ## Reference
 
