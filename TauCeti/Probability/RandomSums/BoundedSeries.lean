@@ -165,7 +165,7 @@ private theorem exists_forall_measure_le_norm_partialSum_sub_le_of_separable
       measurable_blockSigma_of_mem (Finset.coe_Ico (c j) (c (j + 1)) ▸ hi')
   have hYs (j : ℕ) : IdentDistrib (fun ω ↦ -Y j ω) (Y j) μ μ := by
     rw [hYsum j]
-    exact hi.identDistrib_neg_finsetSum hs _
+    exact hi.identDistrib_neg_finsetSum _ fun i _ ↦ hs i
   -- The partial sums of the blocks telescope.
   have hYb : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum Y n ω‖ ≤ M := by
     filter_upwards [hb] with ω ⟨M, hM⟩
@@ -231,18 +231,15 @@ theorem exists_ae_tendsto_partialSum_of_ae_bounded (hi : iIndepFun Z μ)
   refine exists_stronglyMeasurable_limit_of_tendsto_ae
     (fun n ↦ aestronglyMeasurable_partialSum fun i _ ↦ hZ i) ?_
   -- Move the summands into a closed separable subspace `V` along a measurable retraction.
-  obtain ⟨V, hV, hsep, hmem⟩ := exists_isClosed_isSeparable_submodule_ae_mem
-    (R := 𝕜) hZ
+  obtain ⟨V, hV, hsep, r, hr, hfix, hcoeV⟩ :=
+    TauCeti.exists_separable_submodule_measurable_retraction (R := 𝕜) hZ
   have : SecondCountableTopology V := hsep.secondCountableTopology
   have : CompleteSpace V := hV.completeSpace_coe
-  obtain ⟨r, hr, hfix⟩ : ∃ r : E → V, Measurable r ∧ ∀ x : V, r x = x :=
-    hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
   let Z' (i : ℕ) : Ω → V := r ∘ (hZ i).mk (Z i)
   have hZ'm (i : ℕ) : Measurable (Z' i) := hr.comp (hZ i).stronglyMeasurable_mk.measurable
   have hcoe (i : ℕ) : ∀ᵐ ω ∂μ, (Z' i ω : E) = Z i ω := by
-    filter_upwards [(hZ i).ae_eq_mk, hmem i] with ω h1 h2
-    simp only [Z', Function.comp_apply, ← h1]
-    exact congrArg Subtype.val (hfix ⟨Z i ω, h2⟩)
+    filter_upwards [(hZ i).ae_eq_mk, hcoeV i] with ω h1 h2
+    simpa only [Z', Function.comp_apply, ← h1] using h2
   have hret (i : ℕ) : ∀ᵐ ω ∂μ, r (Z i ω) = Z' i ω := by
     filter_upwards [hcoe i] with ω hω
     rw [← hω, hfix]
@@ -283,9 +280,9 @@ theorem exists_ae_tendsto_partialSum_of_isBoundedInProbabilityAlong (hi : iIndep
     ((hi.isBoundedInProbabilityAlong_partialSum_iff hZ le_rfl).1 hb)
 
 /-- **Moment bounds force convergence without `c₀`.** In a real or complex Banach space
-containing no copy of `c₀`, independent sign-symmetric a.e. strongly measurable partial sums
-with a uniform bound on a positive finite moment converge almost surely to a strongly measurable
-limit in `Lᵖ`, and they also converge to it in `Lᵖ`. -/
+containing no copy of `c₀`, the partial sums of independent sign-symmetric a.e. strongly
+measurable summands with a uniform bound on a positive finite moment converge almost surely
+to a strongly measurable limit in `Lᵖ`, and they also converge to it in `Lᵖ`. -/
 theorem exists_memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded (hi : iIndepFun Z μ)
     (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] E) (K : ℝ≥0), ¬AntilipschitzWith K T)
     (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
@@ -333,10 +330,7 @@ theorem forall_exists_ae_tendsto_partialSum_iff_forall_not_antilipschitzWith
   have hu (i : ℕ) : Continuous fun t : ℝ ↦ (t : 𝕜) • x i :=
     RCLike.continuous_ofReal.smul continuous_const
   have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -r i ω) (r i) μ μ :=
-    ⟨(hr i).aemeasurable.neg, (hr i).aemeasurable, by
-      rw [← Function.comp_def Neg.neg (r i),
-        ← measurable_neg.aemeasurable.map_map_of_aemeasurable (hr i).aemeasurable,
-        (hr i).map_eq, rademacherMeasure_map_neg]⟩
+    ((Measure.measurePreserving_neg rademacherMeasure).fun_comp_hasLaw (hr i)).identDistrib (hr i)
   obtain ⟨S, -, hS⟩ := h (fun i ω ↦ (r i ω : 𝕜) • x i)
     (fun i ↦ (hu i).comp_aestronglyMeasurable (hr i).aemeasurable.aestronglyMeasurable)
     (hri.comp (fun i t ↦ (t : 𝕜) • x i) fun i ↦ (hu i).measurable)
