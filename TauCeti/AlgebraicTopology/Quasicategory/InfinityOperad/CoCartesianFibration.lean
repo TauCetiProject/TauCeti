@@ -52,6 +52,8 @@ whose images are inert in `O^⊗` (`SSet.InfinityOperad.HomOver.equivInert`). In
 
 * `SSet.symmetricMonoidal_iff_operadicCoCartesianFibration`: over the commutative `∞`-operad, these
   are the symmetric monoidal quasicategories.
+* `SSet.operadicCoCartesianFibration_nerveMap_iff`: over the nerve of a category of operators, the
+  Segal condition along chosen lifts of the inert projections at every object.
 * `SSet.OperadicCoCartesianFibration.of_isPullback`: stability under base change along maps of
   `∞`-operads.
 * `SSet.Edge.IsCoCartesian.map_of_comp_of_inert`: for a coCartesian fibration `p` over an
@@ -97,6 +99,35 @@ theorem symmetricMonoidal_iff_operadicCoCartesianFibration (p : X ⟶ nerve FinP
         edge i := nerve.edgeMk (FinPointed.ρ i)
         isCoCartesian _ := Edge.isCoCartesian_of_isIso _ _
         map_edge _ := congrArg Edge.edge (Edge.map_id_hom _) }
+
+/-- **The Segal condition over the nerve of a category of operators.** Let `F : E ⥤ Fin_*` have an
+`∞`-operad as its nerve, and choose at every object `a` of `E` morphisms `ρ a i : a ⟶ c a i` whose
+edges are coCartesian lifts of the inert projections `ρ i` and are the only edges out of `a` over
+them. Then a coCartesian fibration `p : C^⊗ ⟶ N(E)` is a coCartesian fibration of `∞`-operads
+exactly when, at every object `a`, it satisfies the Segal condition along the edges of the
+`ρ a i`. -/
+theorem operadicCoCartesianFibration_nerveMap_iff {E : Type u} [SmallCategory E]
+    (F : E ⥤ FinPointed.{u}) [InfinityOperad.{u} (nerveMap F)] (p : X ⟶ nerve E)
+    [CoCartesianFibration p] {c : ∀ a : E, Fin (F.obj a).len → E} (ρ : ∀ a i, a ⟶ c a i)
+    (isCoCartesian : ∀ a i, (nerve.edgeMk (ρ a i)).IsCoCartesian (nerveMap F))
+    (map_edge : ∀ a i,
+      ((nerve.edgeMk (ρ a i)).map (nerveMap F)).edge = (nerve.edgeMk (FinPointed.ρ i)).edge)
+    (edge_eq : ∀ a i {x : (nerve E) _⦋0⦌} (e : Edge (nerveEquiv.symm a) x),
+      (e.map (nerveMap F)).edge = (nerve.edgeMk (FinPointed.ρ i)).edge →
+        e.edge = (nerve.edgeMk (ρ a i)).edge) :
+    OperadicCoCartesianFibration.{u} (nerveMap F) p ↔
+      ∀ a, IsSegalAlong p fun i ↦ nerve.edgeMk (ρ a i) := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ { isSegalAlong := fun {n y} L ↦ ?_ }⟩
+  · exact h.isSegalAlong (n := F.obj a) (y := nerveEquiv.symm a)
+      { app_eq := nerveMap_app_nerveEquiv_symm _ _
+        color i := nerveEquiv.symm (c a i)
+        edge i := nerve.edgeMk (ρ a i)
+        isCoCartesian := isCoCartesian a
+        map_edge := map_edge a }
+  · obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective y
+    obtain rfl : F.obj a = n := nerveEquiv.symm.injective
+      ((nerveMap_app_nerveEquiv_symm _ _).symm.trans L.app_eq)
+    exact (h a).of_edge_eq fun i ↦ (edge_eq a i (L.edge i) (L.map_edge i)).symm
 
 /-! ### Base change -/
 

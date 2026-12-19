@@ -73,6 +73,8 @@ is the special case that matters downstream.
 * `TauCeti.Manifold.le_riemannianEDist_of_forall_le_pathELength`: the extended distance is bounded
   below by any bound valid for the lengths of *all* `C¹` curves joining two points, since it is the
   infimum of those lengths.
+* `TauCeti.Manifold.le_mul_riemannianEDist_of_forall_short_paths`: a scaled lower bound can be
+  checked on curves shorter than any strict upper bound for the extended distance.
 * `TauCeti.Manifold.riemannianEDist_le_of_tendsto_of_forall_pathELength_le` and
   `TauCeti.Manifold.tendsto_of_mapClusterPt_of_forall_pathELength_le`: a convergent `C¹` curve is
   within its tail length of its limit, and a curve whose tail lengths tend to zero converges to each
@@ -130,6 +132,25 @@ theorem le_riemannianEDist_of_forall_le_pathELength {x y : M} {c : ℝ≥0∞}
   obtain ⟨γ, h0, h1, hγ, hl⟩ := exists_lt_of_riemannianEDist_lt hr1
   exact absurd ((h γ h0 h1 hγ).trans hl.le) (not_le.2 hr2)
 
+/-- A lower bound for the scaled lengths of paths shorter than `B` also bounds the scaled
+Riemannian extended distance from below, provided the distance is strictly less than `B`. -/
+theorem le_mul_riemannianEDist_of_forall_short_paths {x y : M} {B D : ℝ≥0∞}
+    {C : ℝ≥0} (hroom : riemannianEDist I x y < B)
+    (hpath : ∀ γ : ℝ → M, γ 0 = x → γ 1 = y → CMDiff[Icc 0 1] 1 γ →
+      pathELength I γ 0 1 < B → D ≤ C * pathELength I γ 0 1) :
+    D ≤ C * riemannianEDist I x y := by
+  rcases eq_or_ne C 0 with rfl | hC
+  · obtain ⟨γ, h0, h1, hγ, hlen⟩ := exists_lt_of_riemannianEDist_lt hroom
+    simpa only [ENNReal.coe_zero, zero_mul] using hpath γ h0 h1 hγ hlen
+  have hdiv {L : ℝ≥0∞} : D / C ≤ L ↔ D ≤ C * L :=
+    ENNReal.div_le_iff' (ENNReal.coe_ne_zero.2 hC) ENNReal.coe_ne_top
+  have hmin : min B (D / C) ≤ riemannianEDist I x y :=
+    le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ by
+      by_cases hlen : pathELength I γ 0 1 < B
+      · exact (min_le_right _ _).trans (hdiv.mpr (hpath γ h0 h1 hγ hlen))
+      · exact (min_le_left _ _).trans (le_of_not_gt hlen)
+  exact hdiv.mp ((min_le_iff.mp hmin).resolve_left hroom.not_ge)
+
 section Comparison
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -178,6 +199,14 @@ theorem ofReal_mul_eNorm_sub_le_pathELength_comp {φ : F → M} {y : ℝ → F} 
 
 end Comparison
 
+/-- The closed ball about `x` lies in the open ball about `p` if the displacement and the
+closed-ball radius sum to less than the open-ball radius. -/
+theorem setOfPred_riemannianEDist_le_subset_setOfPred_riemannianEDist_lt
+    {p x : M} {r R : ℝ≥0∞} (hbudget : riemannianEDist I p x + R < r) :
+    {y | riemannianEDist I x y ≤ R} ⊆ {y | riemannianEDist I p y < r} :=
+  fun _ hy ↦ (riemannianEDist_triangle (y := x)).trans_lt
+    ((add_le_add_right hy _).trans_lt hbudget)
+
 variable [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 variable (I) in
@@ -192,6 +221,29 @@ theorem isOpen_setOfPred_riemannianEDist_lt (x : M) (r : ℝ≥0∞) :
   filter_upwards [eventually_riemannianEDist_lt I y (ENNReal.coe_pos.2 hδ)] with z hz
   exact (riemannianEDist_triangle (y := y)).trans_lt
     ((ENNReal.add_lt_add_left (ne_top_of_lt hy) hz).trans hδr)
+
+variable (I) in
+/-- A closed Riemannian ball is closed in the manifold topology. -/
+theorem isClosed_setOfPred_riemannianEDist_le (x : M) (r : ℝ≥0∞) :
+    IsClosed {y | riemannianEDist I x y ≤ r} := by
+  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  intro y hy
+  obtain ⟨δ, hδ, hδy⟩ := ENNReal.lt_iff_exists_add_pos_lt.1 (lt_of_not_ge hy)
+  filter_upwards [eventually_riemannianEDist_lt I y (ENNReal.coe_pos.2 hδ)] with z hz hz'
+  have hzy : riemannianEDist I z y ≤ δ := by
+    rw [riemannianEDist_comm]
+    exact hz.le
+  exact hδy.not_ge ((riemannianEDist_triangle (y := z)).trans (add_le_add hz' hzy))
+
+/-- A closed ball contained with strict radius margin in an open ball with compact closure
+is compact. -/
+theorem isCompact_setOfPred_riemannianEDist_le_of_isCompact_closure
+    {p x : M} {r R : ℝ≥0∞} (hcompact : IsCompact (closure {y | riemannianEDist I p y < r}))
+    (hbudget : riemannianEDist I p x + R < r) :
+    IsCompact {y | riemannianEDist I x y ≤ R} :=
+  hcompact.of_isClosed_subset (isClosed_setOfPred_riemannianEDist_le I x R)
+    ((setOfPred_riemannianEDist_le_subset_setOfPred_riemannianEDist_lt hbudget).trans
+      subset_closure)
 
 variable (I) in
 /-- The set of points at finite Riemannian distance from `x` is closed: if `y` is at infinite

@@ -206,6 +206,10 @@ viewed as a subgroup of the ambient group. -/]
 def _root_.Subgroup.ambientConnectedComponentOfOne (H : Subgroup G) : Subgroup G :=
   (Subgroup.connectedComponentOfOne H).map H.subtype
 
+/-- Unfold the ambient identity component as the image under the inclusion. -/
+theorem _root_.Subgroup.ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
+    H.ambientConnectedComponentOfOne = (Subgroup.connectedComponentOfOne H).map H.subtype := (rfl)
+
 /-- Membership in the identity component of a subgroup `H`, viewed in the ambient group. -/
 @[to_additive (attr := simp)]
 theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne {H : Subgroup G} {g : G} :
@@ -240,6 +244,15 @@ instance _root_.Subgroup.connectedSpace_ambientConnectedComponentOfOne (H : Subg
   isConnected_iff_connectedSpace.mp
     ⟨⟨1, H.ambientConnectedComponentOfOne.one_mem⟩,
       H.isPreconnected_ambientConnectedComponentOfOne⟩
+
+/-- The ambient identity component of a σ-compact subgroup is σ-compact. -/
+instance _root_.Subgroup.sigmaCompactSpace_ambientConnectedComponentOfOne (H : Subgroup G)
+    [SigmaCompactSpace H] : SigmaCompactSpace H.ambientConnectedComponentOfOne := by
+  apply isSigmaCompact_iff_sigmaCompactSpace.mp
+  rw [Subgroup.ambientConnectedComponentOfOne_eq_map, Subgroup.coe_map]
+  exact IsSigmaCompact.image (continuous_subtypeVal : Continuous (Subtype.val : H → G))
+    (isSigmaCompact_iff_sigmaCompactSpace.mpr
+      (Subgroup.isClosed_connectedComponentOfOne (G := H)).sigmaCompactSpace)
 
 @[to_additive]
 instance _root_.Subgroup.connectedSpace_topologicalClosure (U : Subgroup G) [ConnectedSpace U] :
@@ -503,22 +516,3 @@ theorem _root_.Subgroup.pathConnectedSpace_map {G G' : Type*} [Group G] [Topolog
     ((hf.comp continuous_subtypeVal).subtype_mk _)
 
 end TauCeti
-
-namespace Subgroup
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- Unfold the ambient identity component as the image under the inclusion. -/
-theorem ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
-    H.ambientConnectedComponentOfOne = (connectedComponentOfOne H).map H.subtype := (rfl)
-
-/-- The ambient identity component of a σ-compact subgroup is σ-compact. -/
-instance sigmaCompactSpace_ambientConnectedComponentOfOne (H : Subgroup G)
-    [SigmaCompactSpace H] : SigmaCompactSpace H.ambientConnectedComponentOfOne := by
-  apply isSigmaCompact_iff_sigmaCompactSpace.mp
-  rw [ambientConnectedComponentOfOne_eq_map, coe_map]
-  exact IsSigmaCompact.image (continuous_subtypeVal : Continuous (Subtype.val : H → G))
-    (isSigmaCompact_iff_sigmaCompactSpace.mpr
-      (isClosed_connectedComponentOfOne (G := H)).sigmaCompactSpace)
-
-end Subgroup

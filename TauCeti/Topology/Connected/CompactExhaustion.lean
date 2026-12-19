@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Separation.Hausdorff
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Compact exhaustions with preconnected interiors
@@ -16,6 +17,17 @@ compact exhaustion whose interiors are preconnected and all contain a prescribed
 The construction takes components of the interiors of an internally chosen compact exhaustion.
 In a noncompact space these give open preconnected stages with compact proper closures, each
 closure strictly inside the next stage.
+
+## Main results
+
+* `CompactExhaustion.iUnion_connectedComponentIn_interior_eq_univ`: for any compact exhaustion of
+  a locally connected preconnected space, the interior components containing a fixed point cover
+  the space.
+* `CompactExhaustion.exists_eq_connectedComponentIn`: the components containing the fixed point
+  at indices `k n` form a compact exhaustion if `n ≤ k n` and each component is contained in the
+  interior of the next component.
+* `TauCeti.exists_compactExhaustion_isPreconnected_interior`: a compact exhaustion whose
+  preconnected interiors contain a prescribed point.
 
 Adapted from Otis Chodosh's original formalization in
 `ForTauCeti.Topology.Connected.CompactExhaustion`:
@@ -32,7 +44,7 @@ variable {X : Type*} [TopologicalSpace X] [LocallyConnectedSpace X] [Preconnecte
 
 /-- The interior components containing a fixed point exhaust a locally connected
 preconnected space. -/
-private theorem iUnion_connectedComponentIn_interior_eq_univ (K : CompactExhaustion X) (p : X) :
+theorem iUnion_connectedComponentIn_interior_eq_univ (K : CompactExhaustion X) (p : X) :
     ⋃ n, connectedComponentIn (interior (K n)) p = univ := by
   let U := fun n ↦ connectedComponentIn (interior (K n)) p
   have hopen : IsOpen (⋃ n, U n) := isOpen_iUnion fun _ ↦ isOpen_interior.connectedComponentIn
@@ -66,6 +78,23 @@ private theorem iUnion_connectedComponentIn_interior_eq_univ (K : CompactExhaust
   obtain ⟨n, hn⟩ := K.exists_mem p
   exact hclopen.eq_univ
     ⟨p, mem_iUnion.mpr ⟨n + 1, mem_connectedComponentIn (K.subset_interior_succ n hn)⟩⟩
+
+
+/-- The basepoint components of a cofinal subsequence form a compact exhaustion when each
+component lies in the interior of its successor. -/
+theorem exists_eq_connectedComponentIn (A : CompactExhaustion X) (p : X) (k : ℕ → ℕ)
+    (hk : ∀ n, n ≤ k n)
+    (hstep : ∀ n, connectedComponentIn (A (k n)) p ⊆
+      interior (connectedComponentIn (A (k (n + 1))) p)) :
+    ∃ K : CompactExhaustion X, ∀ n, K n = connectedComponentIn (A (k n)) p := by
+  refine ⟨{ toFun := fun n ↦ connectedComponentIn (A (k n)) p
+            isCompact' := fun n ↦ (A.isCompact (k n)).connectedComponentIn p
+            subset_interior_succ' := hstep
+            iUnion_eq' := ?_ }, fun _ ↦ rfl⟩
+  apply subset_antisymm (subset_univ _)
+  rw [← A.iUnion_connectedComponentIn_interior_eq_univ p]
+  exact iUnion_mono fun n ↦ connectedComponentIn_mono p
+    (interior_subset.trans (A.subset (hk n)))
 
 
 variable [T2Space X]
