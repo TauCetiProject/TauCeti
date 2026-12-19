@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, PDEAtlas Team
 module
 
 public import Mathlib.Analysis.Convex.Strong.Basic
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.PDE.HopfLax.Basic
 import TauCeti.Analysis.Convex.Legendre.Strong
 import TauCeti.Analysis.PDE.HopfLax.Lipschitz
