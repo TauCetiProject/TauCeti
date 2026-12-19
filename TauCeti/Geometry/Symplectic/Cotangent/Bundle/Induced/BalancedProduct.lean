@@ -85,8 +85,9 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
 * `TauCeti.CotangentBundle.mpullback_smul_balancedProductInducedForm`: it is `G`-invariant.
 * `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`: the momentum map
   `[g, n] ↦ Ad*_g (f n)` of the action of `G`, which is `f` on the fibre
-  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`); at a class `[g, n]` with
-  `Ad*_g ν = ν` it takes the value `ν` exactly when `f n = ν`
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`), and everywhere when `G` is
+  commutative (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_of_isMulCommutative`);
+  at a class `[g, n]` with `Ad*_g ν = ν` it takes the value `ν` exactly when `f n = ν`
   (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_eq_iff_apply_eq`).
 
 ## References
@@ -476,6 +477,18 @@ theorem balancedProductInducedMomentMap_mk_one (n : N) :
     balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation 1) n) =
       (f n : E →ₗ[ℝ] ℝ) := by
   rw [balancedProductInducedMomentMap_mk, map_one]
+  exact one_apply_eq_self _
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The moment map of an induced space of a commutative group.** For commutative `G` the
+coadjoint action is trivial, so the moment map `[g, n] ↦ Ad*_g (f n)` of `G ×_K N` is
+`[g, n] ↦ f n`: it does not depend on the base point `g`. -/
+theorem balancedProductInducedMomentMap_mk_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (n : N) :
+    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) n) =
+      (f n : E →ₗ[ℝ] ℝ) := by
+  rw [balancedProductInducedMomentMap_mk, Lie.coadjointRepresentation_eq_one]
   exact one_apply_eq_self _
 
 omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
