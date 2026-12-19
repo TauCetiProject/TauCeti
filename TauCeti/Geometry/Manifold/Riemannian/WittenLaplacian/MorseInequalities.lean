@@ -29,10 +29,35 @@ On the Witten-harmonic forms the quadratic form of `Δ_t` vanishes, so `b_k ≤ 
 Rham cohomology. The weak Morse inequalities for singular homology, proved by attaching handles
 along the sublevel sets of a Morse function, are `TauCeti.IsMorse.finrank_singularHomology_le`.
 
+## The orientation and the metric
+
+The theorem here is proved for oriented manifolds only. The conclusion does not mention the
+orientation, but the analysis needs one: it defines the Hodge star, hence the codifferential, the
+Witten codifferential `d_t^*` and the Witten Laplacian `Δ_t` (`TauCeti.SmoothForm.codifferential`,
+`TauCeti.wittenLaplacian`), and the integral `∫_M ⟨α, β⟩ vol` of the `L²` pairing
+(`TauCeti.integralTopForm`, `TauCeti.riemannianVolumeForm`). Reversing the orientation does not
+change these operators (`TauCeti.wittenLaplacian_neg_orientation`), but one has to exist. The weak
+Morse inequalities need no orientation: they hold on non-orientable closed manifolds such as
+`ℝP²`, and `TauCeti.IsMorse.finrank_singularHomology_le` has no orientation hypothesis. For a
+Morse function on a compact Hausdorff manifold in `Type`, the de Rham isomorphism
+`TauCeti.deRhamEquiv` and the universal coefficient theorem `TopCat.finrank_singularCohomology`
+carry that singular bound over to de Rham cohomology, with no orientation and no metric, in every
+degree. Witten's analytic argument needs no orientation either, once the formal adjoint of `d` is
+taken for the Riemannian density, as with a Hodge star twisted by the orientation line; that
+version is not formalised here.
+
+The metric is the given one, and the theorem asks it to be Euclidean near the critical points:
+each critical point has a Morse chart whose Euclidean chart is a local Riemannian isometry, and
+the images of these charts are pairwise disjoint. For a function with nondegenerate critical
+points on a compact manifold, some smooth metric has such charts
+(`IsCompact.exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_euclideanChart`). De Rham
+cohomology does not depend on the metric, so applying the theorem to that metric bounds `b_k`, for
+`k ≤ n`, for every Morse function on a compact oriented manifold of positive dimension `n`.
+
 ## Main results
 
 * `TauCeti.finrank_deRhamCohomology_le_ncard_criticalPoints`: Witten's weak Morse inequalities
-  `b_k ≤ c_k` for de Rham cohomology.
+  `b_k ≤ c_k` for de Rham cohomology, on compact oriented manifolds.
 
 ## References
 
@@ -58,13 +83,20 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [T2Space M] [CompactSpace M] {k l : ℕ}
 
-/-- **Witten's weak Morse inequalities.** Let `f` be a smooth function with finitely many critical
-points on a compact, oriented, Hausdorff Riemannian manifold `M` without boundary, of positive
-dimension `n`, modelled on `ℝⁿ`. Suppose that the metric is Euclidean near the critical points:
-each critical point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`) whose Euclidean chart
-(`TauCeti.MorseBottChart.euclideanChart`) is a local Riemannian isometry, and the images of these
-charts are pairwise disjoint. Then the `k`-th de Rham cohomology of `M` has dimension at most the
-number of critical points of `f` of Morse index `k` (`TauCeti.manifoldMorseIndex`). -/
+/-- **Witten's weak Morse inequalities**, on oriented manifolds. Let `f` be a smooth function with
+finitely many critical points on a compact, oriented, Hausdorff Riemannian manifold `M` without
+boundary, of positive dimension `n`, modelled on `ℝⁿ`. Suppose that the metric is Euclidean near
+the critical points: each critical point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`) whose
+Euclidean chart (`TauCeti.MorseBottChart.euclideanChart`) is a local Riemannian isometry, and the
+images of these charts are pairwise disjoint. Then for `k + l = n` the `k`-th de Rham cohomology
+of `M` has dimension at most the number of critical points of `f` of Morse index `k`
+(`TauCeti.manifoldMorseIndex`).
+
+The orientation `o` and the complementary degree `l` do not appear in the conclusion. The theorem
+does not apply to non-orientable manifolds such as `ℝP²`, where the inequalities also hold (see
+the module docstring for the statements without orientation), nor to degrees `k > n`. A metric
+and charts as above exist for every function with nondegenerate critical points on a compact
+manifold (`IsCompact.exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_euclideanChart`). -/
 theorem finrank_deRhamCohomology_le_ncard_criticalPoints [NeZero n]
     (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (finrank ℝ (CoordinateSpace n))))
     (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hkl : k + l = finrank ℝ (CoordinateSpace n))
