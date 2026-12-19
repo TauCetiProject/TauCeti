@@ -14,8 +14,7 @@ The comparison at a label is invertible exactly when the standard has division
 endomorphisms and receives no nonzero maps from other standards in the same stratum.
 For a partial order only the endomorphism test remains.
 
-The proof works without finite length. It tests the radical by the projective covers
-in the stratum and descends the resulting maps to standards.
+These criteria require no finite-length hypothesis.
 -/
 
 public section
@@ -61,15 +60,13 @@ theorem isIso_properStandardπ_iff_hom :
     have : Mono k := (ModuleCat.mono_iff_injective k).2 J.injective_subtype
     apply (comp_eq_zero_iff_of_mono k).1
     by_cases hji : j ≤ i
-    · have hij : i ≤ j := Classical.byContradiction fun hn ↦ hj (lt_of_le_not_ge hji hn)
+    · have hij : i ≤ j := not_lt_iff_le_imp_ge.mp hj hji
       have hs := (D.supportedOn_le_supportedOn_iff {l | l ≤ i} {l | l ≤ j}).2
         (fun _ hl ↦ le_trans hl hij) _ (supportedOn_standardQuotient D i)
       let f := standardQuotientLift D.P j _ ((D.supportedOn_iff _ _).1 hs) (g ≫ k)
       have hf : standardQuotientπ D.P j ≫ f = g ≫ k := standardQuotientπ_lift _ _ _ _ _
-      have hk : k ≫ standardHead D i le_rfl = 0 := by
-        apply ModuleCat.hom_ext
-        exact LinearMap.range_le_ker_iff.mp
-          ((Submodule.range_subtype J).le.trans (ker_standardHead D i le_rfl).ge)
+      have hk : k ≫ standardHead D i le_rfl = 0 :=
+        ofHom_jacobson_subtype_standardHead D i le_rfl
       have hz : f ≫ standardHead D i le_rfl = 0 := by
         rw [← comp_eq_zero_iff_of_epi (standardQuotientπ D.P j), ← Category.assoc, hf,
           Category.assoc, hk, comp_zero]

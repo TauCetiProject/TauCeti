@@ -108,20 +108,20 @@ theorem properStandardEndHom_asHom (i : I) (f : End (standardQuotient D.P i)) :
 
 /-- The action of a standard endomorphism on the head is unchanged by descent. -/
 @[simp]
-theorem properStandardHeadEndEquiv_endHom (i : I) (f : End (standardQuotient D.P i)) :
+theorem properStandardHeadEndEquiv_properStandardEndHom (i : I) (f : End (standardQuotient D.P i)) :
     properStandardHeadEndEquiv D i (properStandardEndHom D i f) =
       standardHeadEndHom D i le_rfl f := by
   apply End.ext
   apply (cancel_epi (standardHead D i le_rfl)).1
   rw [standardHead_standardHeadEndHom_asHom, ← properStandardπ_head]
-  simp only [Category.assoc, properStandardHead_endEquiv_asHom, properStandardEndHom_asHom,
-    properStandardπ_map_assoc]
+  simp only [Category.assoc, properStandardHead_properStandardHeadEndEquiv_asHom,
+    properStandardEndHom_asHom, properStandardπ_map_assoc]
 
 /-- The kernel of descent consists precisely of the nonunits. -/
 theorem properStandardEndHom_eq_zero_iff (i : I) (f : End (standardQuotient D.P i)) :
     properStandardEndHom D i f = 0 ↔ ¬ IsUnit f := by
-  rw [← (properStandardHeadEndEquiv D i).map_eq_zero_iff, properStandardHeadEndEquiv_endHom,
-    standardHeadEndHom_eq_zero_iff]
+  rw [← (properStandardHeadEndEquiv D i).map_eq_zero_iff,
+    properStandardHeadEndEquiv_properStandardEndHom, standardHeadEndHom_eq_zero_iff]
 
 /-- Every endomorphism of a proper standard lifts to the standard. -/
 theorem properStandardEndHom_surjective (i : I) :
@@ -129,7 +129,7 @@ theorem properStandardEndHom_surjective (i : I) :
   intro g
   obtain ⟨f, hf⟩ := standardHeadEndHom_surjective D i le_rfl (properStandardHeadEndEquiv D i g)
   exact ⟨f, (properStandardHeadEndEquiv D i).injective
-    ((properStandardHeadEndEquiv_endHom D i f).trans hf)⟩
+    ((properStandardHeadEndEquiv_properStandardEndHom D i f).trans hf)⟩
 
 /-- All morphisms between proper standards within a stratum lift. -/
 theorem properStandardMap_surjective (h : j ≤ i) :

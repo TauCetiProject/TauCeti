@@ -56,14 +56,17 @@ theorem properStandardKernel_eq_map_traceFamily :
   rw [Module.traceFamily_le_iff]
   intro j f
   by_cases h : j.val ≤ i
-  · have hij : i ≤ j.val := Classical.byContradiction fun hn ↦ j.property (lt_of_le_not_ge h hn)
+  · have hij : i ≤ j.val := not_lt_iff_le_imp_ge.mp j.property h
     exact Module.range_le_traceFamily R (fun l : {l // l ≤ i ∧ i ≤ l} ↦ ↥(D.P l)) J
       ⟨j, h, hij⟩ f
   · have hz := hom_standardQuotient_eq_zero D.P i j h
       (ModuleCat.ofHom (J.subtype.comp f))
     have hf : f = 0 := by
-      ext x
-      exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hz) x
+      have hcomp := congrArg ModuleCat.Hom.hom hz
+      rw [ModuleCat.hom_ofHom, ModuleCat.hom_zero] at hcomp
+      exact LinearMap.ext fun x ↦ J.injective_subtype (by
+        simpa only [LinearMap.comp_apply, LinearMap.zero_apply, map_zero] using
+          LinearMap.congr_fun hcomp x)
     rw [hf, LinearMap.range_zero]
     exact bot_le
 

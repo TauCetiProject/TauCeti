@@ -14,6 +14,12 @@ import TauCeti.CategoryTheory.Abelian.Projective.Cover
 At each label `i` satisfying `i ≤ i`, the standard module has a simple head with the same
 label. Its head map is an essential epimorphism with kernel the Jacobson radical.
 Consequently these standards are indecomposable and have distinct isomorphism classes.
+Every map from a standard to a differently labelled simple vanishes.
+
+The radical of any quotient of a standard is the image of the radical of the standard.
+For a nonzero finite-length quotient, Jordan–Hölder multiplicities detect whether the
+radical is supported strictly below the label. For a partial order this is equivalent
+to diagonal multiplicity one.
 
 ## References
 
@@ -97,6 +103,16 @@ theorem ker_standardHead :
   le_antisymm (isSuperfluous_ker_standardHead D i hi).le_jacobson
     (IsSemisimpleModule.jacobson_le_ker R R _ _ (standardHead D i hi).hom)
 
+/-- The head projection vanishes on the radical of the standard. -/
+@[reassoc (attr := simp↓)]
+theorem ofHom_jacobson_subtype_standardHead :
+    ModuleCat.ofHom (Module.jacobson R (standardQuotient D.P i)).subtype ≫
+      standardHead D i hi = 0 := by
+  apply ModuleCat.hom_ext
+  rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_zero]
+  exact LinearMap.range_le_ker_iff.mp
+    ((Submodule.range_subtype _).le.trans (ker_standardHead D i hi).ge)
+
 section Multiplicity
 
 variable [IsNoetherian R (standardQuotient D.P i)] [IsArtinian R (standardQuotient D.P i)]
@@ -167,8 +183,7 @@ theorem nonempty_iso_standardQuotient_iff (j : I) :
   · rintro rfl
     exact ⟨Iso.refl _⟩
 
-/-- Every quotient of a standard receives its radical from the radical of the standard.
-A nonzero quotient retains the simple head, so its defining kernel lies in the radical. -/
+/-- The radical of a quotient of a standard is the image of the radical of the standard. -/
 theorem map_jacobson_of_standardQuotient {M : ModuleCat.{v} R}
     (q : standardQuotient D.P i ⟶ M) [Epi q] :
     (Module.jacobson R (standardQuotient D.P i)).map q.hom = Module.jacobson R M := by
