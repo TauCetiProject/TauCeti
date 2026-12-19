@@ -908,3 +908,65 @@ theorem homologyTensorIso_hom_naturality {K L : HomologicalComplex (ModuleCat.{w
     ModuleCat.extendScalarsAlgebraMapIso_inv_naturality_assoc]
 
 end HomologicalComplex
+
+namespace ModuleCat
+
+open scoped TensorProduct ChangeOfRings
+
+variable {R S : Type*} [CommRing R] [CommRing S] (e : R ≃+* S) (N : ModuleCat R)
+
+noncomputable section
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- For a ring isomorphism `e : R ≃+* S`, the carrier of
+`(extendScalars e).obj N` identifies `e`-semilinearly with `N`. -/
+def extendScalarsRingEquivCarrier :
+    N ≃ₛₗ[(e : R →+* S)] (extendScalars (e : R →+* S)).obj N :=
+  let _ := (e : R →+* S).toAlgebra
+  let invMap : (S ⊗[R] N) →ₗ[R] N :=
+    TensorProduct.lift
+      { toFun := fun s ↦ e.symm s • LinearMap.id
+        map_add' := fun s₁ s₂ ↦ LinearMap.ext fun m ↦ by
+          change (e.symm (s₁ + s₂)) • m = e.symm s₁ • m + e.symm s₂ • m
+          rw [map_add, add_smul]
+        map_smul' := fun r s ↦ LinearMap.ext fun m ↦ by
+          rw [RingHom.id_apply]
+          change e.symm (e r * s) • m = r • (e.symm s • m)
+          rw [map_mul, e.symm_apply_apply, mul_smul] }
+  have hinv (s : S) (m : N) : invMap (s ⊗ₜ[R] m) = e.symm s • m :=
+    rfl
+  { toFun := fun m ↦ (1 : S) ⊗ₜ[R,(e : R →+* S)] m
+    invFun := invMap
+    left_inv := fun m ↦ (hinv 1 m).trans (by rw [map_one, one_smul])
+    right_inv := fun (x : S ⊗[R] N) ↦ by
+      induction x using TensorProduct.inductionOn with
+      | tmul s m =>
+        rw [hinv]
+        change (1 : S) ⊗ₜ[R,(e : R →+* S)] (e.symm s • m) = s ⊗ₜ[R] m
+        rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def,
+          RingHom.algebraMap_toAlgebra, mul_one]
+        exact congrArg (· ⊗ₜ[R,(e : R →+* S)] m) (e.apply_symm_apply s)
+      | add x y hx hy =>
+        change (1 : S) ⊗ₜ[R,(e : R →+* S)] (invMap (x + y)) = x + y
+        rw [map_add, TensorProduct.tmul_add]; exact congrArg₂ (· + ·) hx hy
+    map_add' := fun m₁ m₂ ↦ TensorProduct.tmul_add (1 : S) m₁ m₂
+    map_smul' := fun r m ↦ by
+      change (1 : S) ⊗ₜ[R,(e : R →+* S)] (r • m) = e r • ((1 : S) ⊗ₜ[R,(e : R →+* S)] m)
+      rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def,
+        RingHom.algebraMap_toAlgebra, mul_one]
+      exact ((TensorProduct.smul_tmul' (e r) (1 : S) m).trans
+        (by rw [smul_eq_mul, mul_one]; rfl)).symm }
+
+/-- `extendScalarsRingEquivCarrier` sends `m` to `1 ⊗ₜ m`. -/
+@[simp]
+theorem extendScalarsRingEquivCarrier_apply (m : N) :
+    extendScalarsRingEquivCarrier e N m = (1 : S) ⊗ₜ[R,(e : R →+* S)] m := (rfl)
+
+/-- The inverse sends a pure tensor to the vector scaled by the inverse image of its scalar. -/
+@[simp] theorem extendScalarsRingEquivCarrier_symm_tmul (s : S) (m : N) :
+    (extendScalarsRingEquivCarrier e N).symm (s ⊗ₜ[R,(e : R →+* S)] m) = e.symm s • m :=
+  (rfl)
+
+end
+
+end ModuleCat

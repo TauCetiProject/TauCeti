@@ -58,14 +58,20 @@ private def extendScalarsRepEnd (g : G) :
       exact (congrArg (fun z ↦ e.inv (f z)) h1).trans <|
         (congrArg e.inv (f.map_smul c _)).trans (h2 _) }
 
+@[simp] private theorem extendScalarsRepEnd_apply (g : G)
+    (v : (ModuleCat.extendScalars (algebraMap K L)).obj M.carrier) :
+    extendScalarsRepEnd (L := L) G M g v =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
+        (TensorProduct.map (MulSemiringAction.toAlgHom K L g).toLinearMap LinearMap.id
+          ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).hom v)) :=
+  (rfl)
+
 private theorem extendScalarsRepEnd_inv_tmul (g : G) (a : L) (m : M.carrier) :
     extendScalarsRepEnd (L := L) G M g
         ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv (a ⊗ₜ[K] m)) =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv ((g • a) ⊗ₜ[K] m) := by
-  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
-  change e.inv (TensorProduct.map (MulSemiringAction.toAlgHom K L g).toLinearMap LinearMap.id
-      (e.hom (e.inv (a ⊗ₜ[K] m)))) = e.inv ((g • a) ⊗ₜ[K] m)
-  rw [ModuleCat.hom_inv_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
+  rw [extendScalarsRepEnd_apply, ModuleCat.hom_inv_apply, TensorProduct.map_tmul,
+    AlgHom.toLinearMap_apply,
     MulSemiringAction.toAlgHom_apply, LinearMap.id_apply]
 
 private theorem forall_extendScalars_inv
@@ -249,13 +255,19 @@ private def toDescendOfExtendScalarsLinear :
     rw [TensorProduct.tmul_smul, ← IsScalarTower.algebraMap_smul L c, e.inv.hom.map_smul])
 
 omit [IsGaloisGroup G K L] in
+@[simp] private theorem toDescendOfExtendScalarsLinear_apply_val (m : M.carrier) :
+    (toDescendOfExtendScalarsLinear G h M hτ m).val =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
+        ((1 : L) ⊗ₜ[K] m) := (rfl)
+
+omit [IsGaloisGroup G K L] in
 private theorem toDescendOfExtendScalarsLinear_injective :
     Function.Injective (toDescendOfExtendScalarsLinear G h M hτ) := by
   let b := Module.Basis.ofVectorSpace K M.carrier
   let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
   intro m₁ m₂ hm
   have hm' := congrArg (fun v : ((ofExtendScalars G h M hτ).descend h).carrier ↦ e.hom v.val) hm
-  change e.hom (e.inv ((1 : L) ⊗ₜ[K] m₁)) = e.hom (e.inv ((1 : L) ⊗ₜ[K] m₂)) at hm'
+  simp only [toDescendOfExtendScalarsLinear_apply_val] at hm'
   rw [ModuleCat.hom_inv_apply, ModuleCat.hom_inv_apply] at hm'
   apply b.repr.injective; ext i; apply (algebraMap K L).injective
   simpa only [Module.Basis.baseChange_repr_tmul, one_mul, Algebra.smul_def, mul_one] using
@@ -342,6 +354,18 @@ theorem descendOfExtendScalarsIso_hom_val (m : M.carrier) :
     simp only [descendOfExtendScalarsIso, asIso, isoMkOfFrobenius_hom_hom_f]
     exact congrArg Subtype.val (ModuleCat.ofHom_apply (toDescendOfExtendScalarsLinear G h M hτ) m)
   rw [h1, ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+
+/-- The inverse descent map recovers a vector from its scalar extension. -/
+@[simp] theorem descendOfExtendScalarsIso_inv_hom_f
+    (m : M.carrier) (hi) :
+    (descendOfExtendScalarsIso G h M hτ).inv.hom.f
+      ⟨(1 : L) ⊗ₜ[K,algebraMap K L] m, hi⟩ = m := by
+  let e := descendOfExtendScalarsIso G h M hτ
+  have he : (⟨(1 : L) ⊗ₜ[K,algebraMap K L] m, hi⟩ :
+      ((ofExtendScalars G h M hτ).descend h).carrier) = e.hom.hom.f m :=
+    Subtype.ext (descendOfExtendScalarsIso_hom_val G h M hτ m).symm
+  rw [he]
+  exact congrArg (fun f : M ⟶ M ↦ f.hom.f m) e.hom_inv_id
 
 end Field
 
