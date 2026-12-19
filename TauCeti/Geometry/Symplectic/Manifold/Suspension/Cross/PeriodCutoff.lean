@@ -317,13 +317,9 @@ theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta_of
   rw [secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom oN hN, ← hc,
     ← map_neg (circleCrossHom φ)]
   rw [← hc] at hψ
-  -- The negation of `H₁(Y_φ; ℤ)` is written through the cap product's linear structure here, so
-  -- the reduction below the cutoff is applied as an equation rather than rewritten.
-  exact (congrArg (fun n : ℤ ↦ (n : K))
-    (configurationCount_range_orbitTorus_circleCrossHom_eq_of_timePeriodHom_le hJs hJV hJtame hxd
-      hd hcov hσc hψ)).symm.trans
-    (intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_le hσ hxd hd hmin horb
-      (fun _ y _ ↦ hJs y) hφT hw hE hσc hσn K hψ)
+  exact
+ intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta_of_le
+      hJs hJV hJtame hxd hd hmin hcov horb hφT hw hE hσc hσn K hψ
 
 end PoincareDual
 
