@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Convergence of infinitely divisible laws through their triplets
@@ -28,19 +28,20 @@ triplet `T₀ = (b₀, σ₀², ν₀)`, whose Lévy measure does not charge `{|
 * the drifts converge.
 
 The proof runs through the finite measures `T.sincMeasure = (σ² / 6) δ₀ + (1 - sinc x) ν(dx)` of
-`TauCeti.LevyTriplet.sincMeasure`. The first two conditions are equivalent to weak convergence of
-these measures (`TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`): near the origin
-`1 - sinc x` is `x² / 6` up to `o(x²)`, so there the sinc measures weigh a sixth of the
+`TauCeti.LevyTriplet.sincMeasure`. When `ν₀ {|x| = 1} = 0`, the first two conditions are equivalent
+to weak convergence of these measures (`TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`): near
+the origin `1 - sinc x` is `x² / 6` up to `o(x²)`, so there the sinc measures weigh a sixth of the
 truncated second moment, while away from the origin they are the Lévy measures with a bounded
 continuous density. Weak convergence of the laws gives locally uniform convergence of the
 exponents, hence weak convergence of the sinc measures through their characteristic functions.
 Conversely, every exponent is a drift term plus the integral of a bounded continuous kernel
 against the sinc measure (`TauCeti.LevyTriplet.exponent_eq_integral_sincLevyKernel`), so weak
 convergence of the sinc measures and of the drifts gives pointwise convergence of the
-characteristic functions. The hypothesis on `{|x| = 1}` enters only through the truncation
-`x 1{|x| ≤ 1}`: by the portmanteau theorem away from the origin
-(`TauCeti.TendstoAwayFromZero.tendsto_measureReal_of_null_frontier`), the Lévy masses of
-`{x > 1}`, `{x < -1}` and `{|x| > 1}` converge.
+characteristic functions. The hypothesis on `{|x| = 1}` enters through both truncations at
+level `1`: the truncated second moment `truncVar` needs convergence of the Lévy mass of
+`{|x| > 1}`, and the drift truncation `x 1{|x| ≤ 1}` needs convergence of the Lévy masses of
+`{x > 1}` and `{x < -1}`. These follow from the portmanteau theorem away from the origin
+(`TauCeti.TendstoAwayFromZero.tendsto_measureReal_of_null_frontier`).
 
 ## Main definitions
 
@@ -52,9 +53,9 @@ characteristic functions. The hypothesis on `{|x| = 1}` enters only through the 
 * `TauCeti.TendstoAwayFromZero.tendsto_measureReal_of_null_frontier`: convergence away from the
   origin gives convergence of the masses of the continuity sets of the limit that stay away from
   the origin.
-* `TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`: weak convergence of the sinc measures is
-  convergence of the Lévy measures away from the origin together with convergence of the
-  truncated second moments.
+* `TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`: when `ν₀ {|x| = 1} = 0`, weak convergence
+  of the sinc measures is convergence of the Lévy measures away from the origin together with
+  convergence of the truncated second moments.
 * `TauCeti.tendsto_iff_levyTriplet`: weak convergence of infinitely divisible laws through their
   triplets.
 
@@ -125,9 +126,8 @@ theorem tendsto_measureReal_of_null_frontier (h : TendstoAwayFromZero ν ν₀) 
     by_cases hx : r ≤ |x|
     · simpa [hx] using hw1 x
     · simp [hx, hwr (not_le.1 hx).le]
-  have heq (μ : Measure ℝ) : (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) s = μ s := by
-    rw [withDensity_apply _ hs, ← setLIntegral_one]
-    exact setLIntegral_congr_fun hs fun x hx ↦ by simp [hwρ (hsρ hx)]
+  have heq (μ : Measure ℝ) : (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) s = μ s :=
+    withDensity_apply_eq_self_of_eqOn_one hs (fun x hx ↦ by simp [hwρ (hsρ hx)])
   let m (n : ℕ) : FiniteMeasure ℝ :=
     ⟨(ν n).withDensity fun x ↦ ENNReal.ofReal (w x), hfin _ (hν n)⟩
   let m₀ : FiniteMeasure ℝ := ⟨ν₀.withDensity fun x ↦ ENNReal.ofReal (w x), hfin _ hν₀⟩
@@ -144,11 +144,8 @@ theorem tendsto_measureReal_of_null_frontier (h : TendstoAwayFromZero ν ν₀) 
       exact (mul_le_of_le_one_left (abs_nonneg _) (hw1 x)).trans
         (f.norm_coe_le_norm x)
     · simp [hwr hx.le]
-  have hfr' : (m₀ : Measure ℝ) (frontier s) = 0 := by
-    refine nonpos_iff_eq_zero.1 (le_trans ?_ hfr.le)
-    rw [FiniteMeasure.toMeasure_mk, withDensity_apply _ isClosed_frontier.measurableSet,
-      ← setLIntegral_one]
-    exact setLIntegral_mono measurable_const fun x _ ↦ ENNReal.ofReal_le_one.2 (hw1 x)
+  have hfr' : (m₀ : Measure ℝ) (frontier s) = 0 :=
+    withDensity_absolutelyContinuous ν₀ _ hfr
   have hlim := FiniteMeasure.tendsto_measure_of_null_frontier_of_tendsto hm hfr'
   simp only [m, m₀, FiniteMeasure.toMeasure_mk, heq] at hlim
   exact (ENNReal.tendsto_toReal (ne_top_of_le_ne_top hν₀ (measure_mono hsub))).comp hlim
