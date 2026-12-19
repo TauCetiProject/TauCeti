@@ -37,7 +37,8 @@ abbrev ClosedUnderUnitInverses (V : ValuationSubring K) {R : Subring K}
     (h : R ≤ V.toSubring) : Prop :=
   ∀ x (hx : x ∈ R), IsUnit (⟨x, h hx⟩ : V) → x⁻¹ ∈ R
 
-/-- Some nonzero nonunit divides all nonunits of `V` in `R` with quotient in `S`. -/
+/-- Some nonzero `t ∈ R` that is a nonunit of `V` divides every nonunit of `V` in `R` with
+quotient in `S`. -/
 abbrev HasDivisionStep (V : ValuationSubring K) {R : Subring K} (h : R ≤ V.toSubring)
     (S : Subring K) : Prop :=
   ∃ (t : K) (ht : t ∈ R), t ≠ 0 ∧ ¬ IsUnit (⟨t, h ht⟩ : V) ∧

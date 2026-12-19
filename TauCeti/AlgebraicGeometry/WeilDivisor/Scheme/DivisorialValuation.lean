@@ -25,7 +25,8 @@ universe u
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
 
-/-- A stalk equivalence compatible with the embeddings into the base field preserves order. -/
+/-- An isomorphism `e : 𝒪_{Z,z} ≃+* divisorialValuationSubring f η` compatible with the
+embeddings into the base function field identifies orders at `z` and `η`. -/
 theorem ord_functionFieldMap_eq_of_ringEquiv_divisorialValuationSubring
     [IsLocallyNoetherian Y] (η : Y)
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] {Z : Scheme.{u}} [IsIntegral Z]

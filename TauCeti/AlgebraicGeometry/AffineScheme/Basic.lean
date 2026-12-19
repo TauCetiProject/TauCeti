@@ -173,7 +173,8 @@ theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : 
   hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
 
 open IsLocalRing in
-/-- Pulling the maximal ideal back to an affine open gives the prime of the closed image. -/
+/-- Pulling the maximal ideal back to an affine open gives the prime ideal of the
+image `l (closedPoint R)` of the closed point. -/
 theorem IsAffineOpen.comap_maximalIdeal_germ_stalkClosedPointTo {Y : Scheme.{u}}
     {R : CommRingCat.{u}} [IsLocalRing R] (l : Spec R ⟶ Y)
     {U : Y.Opens} (hU : IsAffineOpen U) (hy : l (closedPoint R) ∈ U) :

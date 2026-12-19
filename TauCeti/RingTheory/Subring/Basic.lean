@@ -83,7 +83,7 @@ theorem exists_forall_mem_of_directed {R ι κ : Type*} [Ring R] [Nonempty ι] [
   obtain ⟨k, hk⟩ := hdir.finite_le ks
   exact ⟨k, fun j ↦ hk j (hks j)⟩
 
-/-- A directed family of subrings with supremum `V` stabilizes if each member contains
+/-- A directed family of subrings with supremum `V` attains `V` if each member contains
 inverses of its elements that are units in `V`, and `V` is a localization of a subring
 generated over one member by finitely many elements of `V`. -/
 theorem exists_eq_of_directed_of_iSup_eq {K ι : Type*} [Field K] (V : Subring K)
