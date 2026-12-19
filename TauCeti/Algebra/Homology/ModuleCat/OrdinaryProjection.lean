@@ -194,33 +194,106 @@ noncomputable abbrev nonOrdinaryPart (T : C ⟶ C) : HomologicalComplex (ModuleC
 
 /-- The ordinary summand is a retract of `C` cut out by `e_T`: the inclusion is the kernel
 inclusion and the retraction is the corestriction of the ordinary projector. -/
-noncomputable abbrev ordinaryRetract (T : C ⟶ C) : Retract (ordinaryPart T) C :=
+noncomputable def ordinaryRetract (T : C ⟶ C) : Retract (ordinaryPart T) C :=
   TauCeti.kernelIdSubRetract (ordinaryProjection_comp_ordinaryProjection T)
 
 /-- The non-ordinary summand is a retract of `C` cut out by `𝟙 - e_T`: the inclusion is the kernel
 inclusion and the retraction is the corestriction of `𝟙 - e_T`. -/
-noncomputable abbrev nonOrdinaryRetract (T : C ⟶ C) : Retract (nonOrdinaryPart T) C :=
+noncomputable def nonOrdinaryRetract (T : C ⟶ C) : Retract (nonOrdinaryPart T) C :=
   TauCeti.kernelRetract (ordinaryProjection_comp_ordinaryProjection T)
+
+/-- The inclusion of the ordinary summand is the kernel inclusion of `𝟙 - e_T`. -/
+@[simp]
+theorem ordinaryRetract_i (T : C ⟶ C) :
+    (ordinaryRetract T).i = kernel.ι (𝟙 C - ordinaryProjection T) :=
+  TauCeti.kernelIdSubRetract_i _
+
+/-- The inclusion of the non-ordinary summand is the kernel inclusion of `e_T`. -/
+@[simp]
+theorem nonOrdinaryRetract_i (T : C ⟶ C) :
+    (nonOrdinaryRetract T).i = kernel.ι (ordinaryProjection T) :=
+  TauCeti.kernelRetract_i _
+
+/-- The retraction onto the ordinary summand, followed by the kernel inclusion, is the ordinary
+projector. -/
+@[reassoc (attr := simp)]
+theorem ordinaryRetract_r_ι (T : C ⟶ C) :
+    (ordinaryRetract T).r ≫ kernel.ι (𝟙 C - ordinaryProjection T) = ordinaryProjection T :=
+  TauCeti.kernelIdSubRetract_r_ι _
+
+/-- The retraction onto the non-ordinary summand, followed by the kernel inclusion, is
+`𝟙 - e_T`. -/
+@[reassoc (attr := simp)]
+theorem nonOrdinaryRetract_r_ι (T : C ⟶ C) :
+    (nonOrdinaryRetract T).r ≫ kernel.ι (ordinaryProjection T) =
+      𝟙 C - ordinaryProjection T :=
+  TauCeti.kernelRetract_r_ι _
 
 /-- A complex of finite modules is the biproduct of its ordinary and non-ordinary summands,
 because `e_T + (𝟙 - e_T) = 𝟙`. -/
-noncomputable abbrev isoBiprodOrdinaryPart (T : C ⟶ C) : C ≅ ordinaryPart T ⊞ nonOrdinaryPart T :=
+noncomputable def isoBiprodOrdinaryPart (T : C ⟶ C) : C ≅ ordinaryPart T ⊞ nonOrdinaryPart T :=
   TauCeti.isoBiprodKernelOfIdempotent (ordinaryProjection_comp_ordinaryProjection T)
+
+/-- The first component of `isoBiprodOrdinaryPart` is the retraction onto the ordinary
+summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_hom_fst (T : C ⟶ C) :
+    (isoBiprodOrdinaryPart T).hom ≫ biprod.fst = (ordinaryRetract T).r :=
+  TauCeti.isoBiprodKernelOfIdempotent_hom_fst _
+
+/-- The second component of `isoBiprodOrdinaryPart` is the retraction onto the non-ordinary
+summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_hom_snd (T : C ⟶ C) :
+    (isoBiprodOrdinaryPart T).hom ≫ biprod.snd = (nonOrdinaryRetract T).r :=
+  TauCeti.isoBiprodKernelOfIdempotent_hom_snd _
+
+/-- Under `isoBiprodOrdinaryPart`, the first biproduct inclusion is the inclusion of the ordinary
+summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_inl_inv (T : C ⟶ C) :
+    biprod.inl ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (𝟙 C - ordinaryProjection T) :=
+  TauCeti.isoBiprodKernelOfIdempotent_inl_inv _
+
+/-- Under `isoBiprodOrdinaryPart`, the second biproduct inclusion is the inclusion of the
+non-ordinary summand. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodOrdinaryPart_inr_inv (T : C ⟶ C) :
+    biprod.inr ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (ordinaryProjection T) :=
+  TauCeti.isoBiprodKernelOfIdempotent_inr_inv _
 
 /-- The homology of the ordinary summand `C_ord` is the ordinary part of the homology of `C` for
 the endomorphism `H_i(T)`, through the map induced by the inclusion. -/
-noncomputable abbrev homologyOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
+noncomputable def homologyOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
     (ordinaryPart T).homology i ≃ₗ[R]
       LinearMap.range (Module.End.ordinaryProjection (homologyMap T i).hom) :=
-  (ordinaryRetract T).homologyEquivRange i (by simp)
+  (ordinaryRetract T).homologyEquivRange i (by rw [ordinaryRetract_i, ordinaryRetract_r_ι])
     (homologyMap_ordinaryProjection T i)
+
+/-- The identification `homologyOrdinaryPartEquiv` is the map induced on homology by the
+inclusion of the ordinary summand. -/
+@[simp]
+theorem coe_homologyOrdinaryPartEquiv_apply (T : C ⟶ C) (i : ι)
+    (x : (ordinaryPart T).homology i) :
+    (homologyOrdinaryPartEquiv T i x : C.homology i) = homologyMap (ordinaryRetract T).i i x :=
+  Retract.coe_homologyEquivRange_apply _ _ _ _ _
 
 /-- The homology of the non-ordinary summand `C_nord` is the non-ordinary part of the homology of
 `C` for the endomorphism `H_i(T)`, through the map induced by the inclusion. -/
-noncomputable abbrev homologyNonOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
+noncomputable def homologyNonOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
     (nonOrdinaryPart T).homology i ≃ₗ[R]
       LinearMap.ker (Module.End.ordinaryProjection (homologyMap T i).hom) :=
-  (nonOrdinaryRetract T).homologyEquivKer i (by simp)
+  (nonOrdinaryRetract T).homologyEquivKer i
+    (by rw [nonOrdinaryRetract_i, nonOrdinaryRetract_r_ι])
     (homologyMap_ordinaryProjection T i) Module.End.isIdempotentElem_ordinaryProjection
+
+/-- The identification `homologyNonOrdinaryPartEquiv` is the map induced on homology by the
+inclusion of the non-ordinary summand. -/
+@[simp]
+theorem coe_homologyNonOrdinaryPartEquiv_apply (T : C ⟶ C) (i : ι)
+    (x : (nonOrdinaryPart T).homology i) :
+    (homologyNonOrdinaryPartEquiv T i x : C.homology i) =
+      homologyMap (nonOrdinaryRetract T).i i x :=
+  Retract.coe_homologyEquivKer_apply _ _ _ _ _ _
 
 end HomologicalComplex
