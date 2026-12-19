@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.CommSq
 If the cospan `X ⟶ Z ⟵ Y` of a commutative square lies over a base object `S`, then the two
 projections out of the apex induce the same morphism to `S`.
 The boundary of two vertically stacked squares also commutes when their composite sides
-are given by equal morphisms.
+are given by equal morphisms. Conversely, the top square commutes when the boundary does and the
+vertical sides of the bottom square are isomorphisms.
 -/
 
 public section
@@ -31,6 +32,17 @@ theorem vert_comp_w_of_eq {W W' Y Y' Z Z' : C}
     (ha : a ≫ d = q) (ha' : a' ≫ d' = q') : r ≫ q = q' ≫ s := by
   rw [← ha, ← ha']
   exact ((CommSq.mk wa).vert_comp (CommSq.mk wd)).w
+
+/-- The top square of two stacked squares commutes when the boundary does and the vertical sides
+`d'` and `d` of the bottom square are isomorphisms, with prescribed composite sides. -/
+theorem w_of_vert_comp_w_of_iso {W W' Y Y' Z Z' : C}
+    {r : W' ⟶ W} {t : Y' ⟶ Y} {s : Z' ⟶ Z}
+    {a : W ⟶ Y} (d : Y ≅ Z) {q : W ⟶ Z}
+    {a' : W' ⟶ Y'} (d' : Y' ≅ Z') {q' : W' ⟶ Z'}
+    (wd : d'.inv ≫ t ≫ d.hom = s) (ha : a ≫ d.hom = q) (ha' : a' ≫ d'.hom = q')
+    (w : r ≫ q = q' ≫ s) : r ≫ a = a' ≫ t := by
+  rw [← cancel_mono d.hom, Category.assoc, ha, w, ← ha', ← wd, Category.assoc,
+    Iso.hom_inv_id_assoc, Category.assoc]
 
 variable {P X Y Z S : C} {p₁ : P ⟶ X} {p₂ : P ⟶ Y} {g₁ : X ⟶ Z}
   {g₂ : Y ⟶ Z} {fX : X ⟶ S} {fY : Y ⟶ S} {fZ : Z ⟶ S} {fP : P ⟶ S}

@@ -458,12 +458,9 @@ theorem existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq [DecidableEq F] [W�
     {φ : Isogeny W₁ W₂} {ψ : Isogeny W₁ W₃} (hφ : Nat.card φ.ker = φ.degree)
     (hψ : Nat.card ψ.ker = ψ.degree) (h : φ.ker = ψ.ker) :
     ∃! C : VariableChange F, ∃ hC : C • W₂ = W₃, (variableChangeIsogeny C hC).comp φ = ψ := by
-  obtain ⟨χ, hχ, -⟩ := (existsUnique_comp_eq_iff_ker_le hφ ψ).2 h.le
-  -- `deg ψ = deg χ · deg φ`, and `deg φ = #ker φ = #ker ψ = deg ψ`, so `χ` has degree one
-  have hdeg : χ.degree * φ.degree = φ.degree := by
-    rw [← degree_comp, hχ, ← hψ, ← h, hφ]
-  obtain ⟨C, hC, rfl⟩ :=
-    exists_variableChangeIsogeny_eq_of_degree_eq_one χ ((mul_eq_right₀ φ.degree_ne_zero).1 hdeg)
+  obtain ⟨χ, ⟨hd, hχ⟩, -⟩ :=
+    φ.existsUnique_degree_eq_one_and_comp_eq_of_ker_le ψ (by rw [← hψ, ← h, hφ]) hφ h.le
+  obtain ⟨C, hC, rfl⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one χ hd
   -- `φ` can be cancelled on the right, and a change of variables is determined by its isogeny
   refine ⟨C, ⟨hC, hχ⟩, fun C' ⟨hC', hC'φ⟩ ↦ ?_⟩
   exact (variableChangeIsogeny_inj C' C hC' hC).1 (φ.comp_right_injective (hC'φ.trans hχ.symm))

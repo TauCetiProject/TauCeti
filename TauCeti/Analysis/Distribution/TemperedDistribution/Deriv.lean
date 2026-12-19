@@ -45,6 +45,8 @@ derivative.
 
 * `MeasureTheory.Lp.lineDerivOp_toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM`:
   `(∂_v u) φ = -∫ ∂_v φ u` for real `u ∈ Lᵖ` and real Schwartz `φ`.
+* `MeasureTheory.Lp.iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM`:
+  `(∂^v u) φ = (-1)ⁿ ∫ ∂^{v ∘ rev} φ • u` for `u ∈ Lᵖ` and real Schwartz `φ`.
 
 On the Fourier side a directional derivative is multiplication by `2πi ⟪ξ, v⟫`
 (`TemperedDistribution.fourier_lineDerivOp_eq`). For `L²` functions, whose Fourier transforms are
@@ -141,6 +143,21 @@ namespace MeasureTheory.Lp
 
 open SchwartzMap
 open scoped SchwartzMap LineDeriv FourierTransform InnerProductSpace ContDiff
+
+/-- The iterated derivative along `v : Fin n → E` of the tempered distribution of an `Lᵖ` function
+`u`, evaluated at a real Schwartz function `φ`, is `(-1)ⁿ ∫ ∂^{v ∘ rev} φ • u`: the pairing in
+the definition of an iterated weak derivative. -/
+theorem iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {μ : Measure E}
+    [μ.HasTemperateGrowth] {p : ENNReal} [Fact (1 ≤ p)] (u : Lp F p μ) {n : ℕ} (v : Fin n → E)
+    (φ : 𝓢(E, ℝ)) :
+    ∂^{v} (u : 𝓢'(E, F)) (φ.postcompCLM Complex.ofRealCLM) =
+      (-1 : ℝ) ^ n • ∫ x, (∂^{v ∘ Fin.revPerm} φ) x • u x ∂μ := by
+  rw [TemperedDistribution.iteratedLineDerivOp_apply_apply,
+    SchwartzMap.iteratedLineDerivOp_postcompCLM, show ⇑Fin.revPerm = Fin.rev from
+      funext Fin.revPerm_apply]
+  simp [toTemperedDistribution_apply, ← Complex.coe_smul]
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
