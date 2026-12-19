@@ -57,8 +57,8 @@ The joint laws below assume an s-finite initial measure `μ` and Markov transiti
 * `TauCeti.Probability.chainPath_map_reverseIndex`: **the reversed chain is Markov**.
 * `ProbabilityTheory.Kernel.Invariant.chainMarginal_eq`: the marginal recursion stays at `π`
   whenever the same kernel preserving `π` is used at every step.
-* `ProbabilityTheory.Kernel.isReversible_iff_map_reverseIndex_eq`: for a finite invariant measure,
-  reversibility is equivalent to path symmetry at a single horizon `T ≥ 1`.
+* `ProbabilityTheory.Kernel.isReversible_iff_chainPath_map_reverseIndex_eq`: for a finite
+  invariant measure, reversibility is equivalent to path symmetry at a single horizon `T ≥ 1`.
 
 ## References
 
@@ -618,7 +618,7 @@ theorem IsReversible.chainPath_map_reverseIndex {κ : Kernel E E} [IsMarkovKerne
 
 /-- For a Markov kernel with a finite invariant measure, detailed balance is equivalent
 to invariance of the stationary path law under time reversal at a single horizon `T ≥ 1`. -/
-theorem isReversible_iff_map_reverseIndex_eq (κ : Kernel E E) [IsMarkovKernel κ]
+theorem isReversible_iff_chainPath_map_reverseIndex_eq (κ : Kernel E E) [IsMarkovKernel κ]
     (π : Measure E) [IsFiniteMeasure π] (hκ : κ.Invariant π) {T : ℕ} (hT : 1 ≤ T) :
     κ.IsReversible π ↔
       (chainPath π (fun _ ↦ κ) T).map (reverseIndex T) = chainPath π (fun _ ↦ κ) T := by
