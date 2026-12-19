@@ -21,15 +21,15 @@ the total scalar curvature divided by the volume, with both taken on the metric-
 `TauCeti.WithMetric g` of the manifold. It is the coefficient of the radial term of the
 volume-normalized Ricci flow `∂_τ g = -2 Ric(g) + (2 / n) ρ(g) g`. Since `Scal(c g) = c⁻¹ Scal(g)`
 and the volume measure of `c g` is `c ^ (n / 2)` times that of `g`, the average scalar curvature
-scales as `ρ(c g) = c⁻¹ ρ(g)` for a constant `c > 0`. A metric of constant scalar curvature `k`
-has `ρ = k`.
+scales as `ρ(c g) = c⁻¹ ρ(g)` for a constant `c > 0`. On a nonempty manifold, a metric of constant
+scalar curvature `k` has `ρ = k`.
 
 ## Main results
 
 * `Bundle.ContMDiffRiemannianMetric.averageScalarCurvature`: the average scalar curvature.
 * `Bundle.ContMDiffRiemannianMetric.averageScalarCurvature_rescale_const`: `ρ(c g) = c⁻¹ ρ(g)`.
 * `Bundle.ContMDiffRiemannianMetric.averageScalarCurvature_eq_of_forall_scalarCurvature_eq`:
-  constant scalar curvature `k` gives `ρ = k`.
+  on a nonempty manifold, constant scalar curvature `k` gives `ρ = k`.
 
 ## References
 

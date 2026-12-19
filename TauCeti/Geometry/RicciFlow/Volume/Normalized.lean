@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
 
 /-!
@@ -55,6 +54,10 @@ stationary there, since the Ricci tensor vanishes.
 * `TauCeti.IsRicciFlowOn.hasDerivAt_volumeNormalizationFactor`: `a' = (2 / n) ρ a`.
 * `TauCeti.IsRicciFlowOn.strictMonoOn_volumeNormalizedTime`: the normalized time is strictly
   increasing.
+* `TauCeti.IsRicciFlowOn.invFunOn_volumeNormalizedTime`: the inverse time change `σ` satisfies
+  `σ(τ(t)) = t` on `J`.
+* `TauCeti.IsRicciFlowOn.hasStrictDerivAt_invFunOn_volumeNormalizedTime`: `σ` has derivative
+  `1 / a(t)` at `τ(t)`.
 * `TauCeti.riemannianTotalVolume_volumeNormalizedFlow`: the normalized family has volume
   `Vol(g(t₀))`.
 * `TauCeti.IsRicciFlowOn.volumeNormalizedFlow_zero`: the normalized family starts at `g(t₀)`.
@@ -276,36 +279,21 @@ theorem IsRicciFlowOn.strictMonoOn_volumeNormalizedTime :
     (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
     (fun t ht ↦ (hd t (interior_subset ht)).deriv ▸ volumeNormalizationFactor_pos g t₀ t)
 
-/-- The inverse of the normalized time on `J` inverts it at every time of `J`. -/
-private theorem IsRicciFlowOn.invFunOn_volumeNormalizedTime {t : ℝ} (ht : t ∈ J) :
+/-- The inverse `σ` of the normalized time on `J` inverts it at every time of `J`:
+`σ(τ(t)) = t`. -/
+theorem IsRicciFlowOn.invFunOn_volumeNormalizedTime {t : ℝ} (ht : t ∈ J) :
     invFunOn (volumeNormalizedTime g t₀) J (volumeNormalizedTime g t₀ t) = t :=
   (hflow.strictMonoOn_volumeNormalizedTime t₀ hJ hJc ht₀).injOn.leftInvOn_invFunOn ht
 
 /-- **The inverse time change.** On an open interval `J` of a Ricci flow containing the base time,
-the inverse `σ` of the normalized time on `J` has derivative `1 / a(t)` at `τ(t)`. -/
-private theorem IsRicciFlowOn.hasDerivAt_invFunOn_volumeNormalizedTime {t : ℝ} (ht : t ∈ J) :
-    HasDerivAt (invFunOn (volumeNormalizedTime g t₀) J) (volumeNormalizationFactor g t₀ t)⁻¹
-      (volumeNormalizedTime g t₀ t) := by
-  have hmono := hflow.strictMonoOn_volumeNormalizedTime t₀ hJ hJc ht₀
-  have hleft : LeftInvOn (invFunOn (volumeNormalizedTime g t₀) J) (volumeNormalizedTime g t₀) J :=
-    hmono.injOn.leftInvOn_invFunOn
-  have hstrict := hflow.hasStrictDerivAt_volumeNormalizedTime t₀ hJ hJc ht₀ ht
-  -- A nonzero strict derivative makes the image of `J` a neighbourhood of `τ(t)`.
-  have hnhds : volumeNormalizedTime g t₀ '' J ∈ 𝓝 (volumeNormalizedTime g t₀ t) := by
-    rw [← hstrict.map_nhds_eq (volumeNormalizationFactor_pos g t₀ t).ne']
-    exact image_mem_map (hJ.mem_nhds ht)
-  have hright (y : ℝ) (hy : y ∈ volumeNormalizedTime g t₀ '' J) :
-      volumeNormalizedTime g t₀ (invFunOn (volumeNormalizedTime g t₀) J y) = y :=
-    invFunOn_eq hy
-  -- The inverse is monotone on the image, so it is continuous at the interior point `τ(t)`.
-  have hσmono : MonotoneOn (invFunOn (volumeNormalizedTime g t₀) J)
-      (volumeNormalizedTime g t₀ '' J) := fun y₁ hy₁ y₂ hy₂ hle ↦
-    (hmono.le_iff_le (invFunOn_mem hy₁) (invFunOn_mem hy₂)).mp
-      (by rwa [hright y₁ hy₁, hright y₂ hy₂])
-  have hcont := continuousAt_of_monotoneOn_of_image_mem_nhds hσmono hnhds
-    (by rw [hleft.image_image, hleft ht]; exact hJ.mem_nhds ht)
-  exact HasDerivAt.of_local_left_inverse hcont (by rw [hleft ht]; exact hstrict.hasDerivAt)
-    (volumeNormalizationFactor_pos g t₀ t).ne' (eventually_of_mem hnhds hright)
+the inverse `σ` of the normalized time on `J` is strictly differentiable at `τ(t)`, with
+derivative `1 / a(t)`. -/
+theorem IsRicciFlowOn.hasStrictDerivAt_invFunOn_volumeNormalizedTime {t : ℝ} (ht : t ∈ J) :
+    HasStrictDerivAt (invFunOn (volumeNormalizedTime g t₀) J) (volumeNormalizationFactor g t₀ t)⁻¹
+      (volumeNormalizedTime g t₀ t) :=
+  (hflow.hasStrictDerivAt_volumeNormalizedTime t₀ hJ hJc ht₀ ht).to_local_left_inverse
+    (volumeNormalizationFactor_pos g t₀ t).ne' <| eventually_of_mem (hJ.mem_nhds ht)
+      (hflow.strictMonoOn_volumeNormalizedTime t₀ hJ hJc ht₀).injOn.leftInvOn_invFunOn
 
 /-- At the normalized time `τ(t)` of a time `t ∈ J`, the normalized family is `a(t) g(t)`. -/
 theorem IsRicciFlowOn.volumeNormalizedFlow_volumeNormalizedTime {t : ℝ} (ht : t ∈ J) :
@@ -330,7 +318,7 @@ theorem IsRicciFlowOn.isVolumeNormalizedRicciFlowAt_volumeNormalizedFlow {τ : �
     IsVolumeNormalizedRicciFlowAt (volumeNormalizedFlow g t₀ J) τ := by
   obtain ⟨t, ht, rfl⟩ := hτ
   have htJ : t ∈ interior J := hJ.interior_eq.symm ▸ ht
-  have hσ := hflow.hasDerivAt_invFunOn_volumeNormalizedTime t₀ hJ hJc ht₀ ht
+  have hσ := (hflow.hasStrictDerivAt_invFunOn_volumeNormalizedTime t₀ hJ hJc ht₀ ht).hasDerivAt
   have hleft := (hflow.invFunOn_volumeNormalizedTime t₀ hJ hJc ht₀ ht).symm
   have ha := (hflow.hasDerivAt_volumeNormalizationFactor t₀ htJ).comp_of_eq _ hσ hleft
   have hpos := volumeNormalizationFactor_pos g t₀ t
