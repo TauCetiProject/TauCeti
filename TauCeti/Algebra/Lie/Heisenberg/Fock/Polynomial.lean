@@ -15,6 +15,8 @@ For a basis b of H, variables X(j,a) represent the negative-mode states
 (b a)(-(j+1))|0⟩. Creation multiplies by the coordinate linear polynomial;
 annihilation contracts with the Gram matrix of the arbitrary form B.
 No nondegeneracy or nonzero-level assumption is needed.
+The file also defines polynomial translation and proves that the basis equivalence carries Fock
+translation to it.
 
 ## References
 
@@ -195,8 +197,8 @@ theorem polynomialTranslation_X (j : ℕ) (a : I) :
       ((j : R) + 1) • MvPolynomial.X (j + 1, a) := by
   simp [polynomialTranslation]
 
-/-- The basis equivalence carries canonical Fock translation to the explicit polynomial
-translation derivation on every state, including arbitrary degenerate forms and level zero. -/
+/-- The basis equivalence assembled from `b` carries Fock `translation` to
+`polynomialTranslation R I` on every state. -/
 theorem equivMvPolynomial_translation (b : Module.Basis I R H)
     (p : HeisenbergFockSpace R H) :
     SymmetricAlgebra.equivMvPolynomial
