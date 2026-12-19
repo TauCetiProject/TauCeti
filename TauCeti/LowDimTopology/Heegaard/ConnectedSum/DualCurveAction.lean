@@ -505,8 +505,9 @@ variable {gr : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).Generator →
 
 /-- **The dual curves lower the degree of `HF̂(#ᵏ (S¹ × S²))` by one.** For every Maslov grading
 `gr`, the map induced by `γ_v` sends a class of degree `gr(∅) - i`, of exterior degree `i`, to one
-of degree `gr(∅) - (i + 1)`. So the exterior degree of a class, and with it its degree shift below
-the top generator, is the number of dual curves needed to reach it from that generator. -/
+of degree `gr(∅) - (i + 1)`. So each dual curve lowers the degree by one; in particular the
+generator `e_s` lies `#s` below the top generator and is reached from it by the `#s` curves dual to
+the circles in `s`. -/
 theorem IsMaslovGrading.homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_mem_piece
     (h : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).IsMaslovGrading
       (iterateSumCircleTimesSphereEuler 1 0 k) gr) (v : Fin k → ZMod 2) (i : ℕ)
