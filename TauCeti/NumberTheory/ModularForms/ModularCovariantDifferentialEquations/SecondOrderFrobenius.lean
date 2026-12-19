@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
 # Second-order modular equations in a cusp coordinate
@@ -113,13 +114,6 @@ theorem cuspPullback_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0]
   simp only [serreDerivative, div_eq_mul_inv]
 
-private theorem mdifferentiableAt_of_analyticAt_lift {F : ℍ → ℂ} {z : ℂ}
-    (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) z) :
-    MDiffAt F (UpperHalfPlane.ofComplex z) := by
-  apply UpperHalfPlane.mdifferentiableAt_iff.mpr
-  simpa only [UpperHalfPlane.ofComplex_apply_of_im_pos hz] using hF.differentiableAt
-
-
 private theorem analyticAt_serreDerivative_lift (k : ℂ) {F : ℍ → ℂ} {z : ℂ}
     (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) z) :
     AnalyticAt ℂ (serreDerivative k F ∘ UpperHalfPlane.ofComplex) z := by
@@ -148,9 +142,10 @@ theorem serreEuler_eventuallyEq_cuspPullback (k : ℂ) {F : ℍ → ℂ} {q : �
       hF.eventually_analyticAt, isOpen_slitPlane.mem_nhds hq,
     continuous_norm.continuousAt.eventually_lt continuousAt_const hq1]
     with z hFz hz hz1
-  exact (cuspPullback_serreDerivative k (mdifferentiableAt_of_analyticAt_lift
+  exact (cuspPullback_serreDerivative k
+    (TauCeti.UpperHalfPlane.mdifferentiableAt_of_differentiableAt_comp_ofComplex
     (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos (by simpa using hz1)
-      (slitPlane_ne_zero hz)) hFz) hz (by simpa using hz1)).symm
+      (slitPlane_ne_zero hz)) hFz.differentiableAt) hz (by simpa using hz1)).symm
 
 /-- A monic second-order modular operator in a cusp coordinate. -/
 def secondOrderSerreEuler (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) : ℂ :=
@@ -190,10 +185,12 @@ theorem secondOrderSerreEuler_cuspPullback (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
       serreDerivative k F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) :=
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   rw [secondOrderSerreEuler, serreEuler, htheta, hinner.self_of_nhds,
-    eulerDeriv_cuspPullback (mdifferentiableAt_of_analyticAt_lift
+    eulerDeriv_cuspPullback
+      (TauCeti.UpperHalfPlane.mdifferentiableAt_of_differentiableAt_comp_ofComplex
       (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0)
       (analyticAt_serreDerivative_lift k
-        (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0) hF)) hq hq1,
+        (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0) hF).differentiableAt)
+      hq hq1,
     secondOrderSerreOperator, he2, hB₁, hB₀, hFq, hDF]
   simp only [serreDerivative, div_eq_mul_inv]
 
@@ -346,28 +343,25 @@ private theorem e2_germ : AnalyticAt ℂ (cuspFunction 1 E2) 0 ∧ cuspFunction 
   rw [cuspFunction_apply_zero one_pos hA E2_periodic]
   exact tendsto_E2_atImInfty.limUnder_eq
 
-/-- Punctured-disc summability determines the scalar power series limit at the origin. -/
-private theorem tendsto_tsum_mul_pow_of_summable {r : ℝ} (hr : 0 < r) (a : ℕ → ℂ)
-    (ha : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r → Summable (fun n ↦ a n * q ^ n)) :
-    Tendsto (fun q : ℂ ↦ ∑' n, a n * q ^ n) (𝓝[≠] 0) (𝓝 (a 0)) := by
-  have hrad := TauCeti.le_radius_ofScalars_of_summable_sub (z₀ := (0 : ℂ)) a
-    (fun q hq hqr ↦ by
-      have hq' : 0 < ‖q‖ := by simpa only [sub_zero] using hq
-      have hqr' : ‖q‖ < r := by simpa only [sub_zero] using hqr
-      simpa only [sub_zero] using ha q hq' hqr')
-  have hS := TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow a
-    (ENNReal.ofReal_pos.mpr hr) hrad
-  simpa [zero_pow_eq] using
-    hS.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-
 /-- The original punctured ordinary coefficient contract determines the actual cusp constant. -/
 theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ : ℍ → ℂ) (fs : ℕ → ℂ)
     (hf : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q)) :
     fs 0 = 1 + cuspFunction 1 B₁ 0 - (k + 1) / 6 ∧
       Tendsto (cuspFunction 1 B₁) (𝓝[≠] 0) (𝓝 (cuspFunction 1 B₁ 0)) := by
-  have hS := tendsto_tsum_mul_pow_of_summable hr fs
-    (fun q hq hqr ↦ (hf q hq hqr).summable)
+  have hS : Tendsto (fun q : ℂ ↦ ∑' n, fs n * q ^ n) (𝓝[≠] 0) (𝓝 (fs 0)) := by
+    have hseries := TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow
+      (c := fs) (G := fun q : ℂ ↦ ∑' n, fs n * q ^ n) (ENNReal.ofReal_pos.mpr hr)
+      (fun q hq ↦ by
+        apply Summable.hasSum
+        by_cases hq0 : q = 0
+        · subst q
+          exact (hasSum_single (f := fun n : ℕ ↦ fs n * (0 : ℂ) ^ n) 0
+            (fun n hn ↦ by simp [hn])).summable
+        · exact (hf q (norm_pos_iff.mpr hq0) (by
+            simpa only [Metric.mem_eball, edist_lt_ofReal, dist_zero_right] using hq)).summable)
+    simpa [zero_pow_eq] using
+      hseries.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
   have hE : Tendsto (cuspFunction 1 E2) (𝓝[≠] 0) (𝓝 (1 : ℂ)) := by
     simpa only [e2_germ.2] using e2_germ.1.continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds
@@ -410,8 +404,19 @@ theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁
       HasSum (fun n ↦ gs n * q ^ n) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q)) :
     gs 0 = cuspFunction 1 B₀ 0 - k / 12 * cuspFunction 1 B₁ 0 +
       k * (k + 2) / 144 := by
-  have hS := tendsto_tsum_mul_pow_of_summable hr gs
-    (fun q hq hqr ↦ (hg q hq hqr).summable)
+  have hS : Tendsto (fun q : ℂ ↦ ∑' n, gs n * q ^ n) (𝓝[≠] 0) (𝓝 (gs 0)) := by
+    have hseries := TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow
+      (c := gs) (G := fun q : ℂ ↦ ∑' n, gs n * q ^ n) (ENNReal.ofReal_pos.mpr hr)
+      (fun q hq ↦ by
+        apply Summable.hasSum
+        by_cases hq0 : q = 0
+        · subst q
+          exact (hasSum_single (f := fun n : ℕ ↦ gs n * (0 : ℂ) ^ n) 0
+            (fun n hn ↦ by simp [hn])).summable
+        · exact (hg q (norm_pos_iff.mpr hq0) (by
+            simpa only [Metric.mem_eball, edist_lt_ofReal, dist_zero_right] using hq)).summable)
+    simpa [zero_pow_eq] using
+      hseries.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
   have hE : Tendsto (cuspFunction 1 E2) (𝓝[≠] 0) (𝓝 (1 : ℂ)) := by
     simpa only [e2_germ.2] using e2_germ.1.continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds

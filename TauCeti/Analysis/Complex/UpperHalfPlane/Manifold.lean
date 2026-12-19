@@ -47,7 +47,9 @@ roots `aᵢ` are holomorphic.
   Fréchet derivative of `extChartAt J (f τ) ∘ f ∘ ofComplex`.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
-* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`.
+* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` and
+  `TauCeti.UpperHalfPlane.mdifferentiableAt_of_differentiableAt_comp_ofComplex` — holomorphy gives
+  analytic extensions, and local complex differentiability gives differentiability at the lift.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
   in two variables.
 * `TauCeti.UpperHalfPlane.mdifferentiable_coeff_prod_X_sub_C` — the coefficients of
@@ -169,6 +171,14 @@ lemma analyticAt_comp_ofComplex {f : ℍ → ℂ} (hf : MDiff f) {w : ℂ} (hw :
     AnalyticAt ℂ (f ∘ ofComplex) w :=
   (UpperHalfPlane.mdifferentiable_iff.mp hf).analyticAt
     (isOpen_upperHalfPlaneSet.mem_nhds hw)
+
+/-- Differentiability of the complex extension at a point of the open upper half-plane gives
+manifold differentiability at its lift. -/
+theorem mdifferentiableAt_of_differentiableAt_comp_ofComplex {f : ℍ → ℂ} {w : ℂ}
+    (hw : 0 < w.im) (hf : DifferentiableAt ℂ (f ∘ ofComplex) w) :
+    MDiffAt f (ofComplex w) := by
+  apply UpperHalfPlane.mdifferentiableAt_iff.mpr
+  simpa only [ofComplex_apply_of_im_pos hw] using hf
 
 /-- The zeros of a nonzero holomorphic function's complex extension do not accumulate at
 any point of the upper half-plane. -/
