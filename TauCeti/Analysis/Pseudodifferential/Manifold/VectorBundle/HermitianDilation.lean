@@ -562,7 +562,7 @@ theorem exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_sm
   -- On smooth sections the dilation is `(u, v) ↦ (Q v, P u)`, which gives the equations.
   have huv : WithLp.toLp 2 (ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ v) = f := by
     rw [hx, hy]
-    rfl
+    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
   subst huv
   have h := (hermitianDilation_sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t'
     χ hχ b' hφ hχφ hm.le hP hQ hPQ u v).symm.trans hf₀
