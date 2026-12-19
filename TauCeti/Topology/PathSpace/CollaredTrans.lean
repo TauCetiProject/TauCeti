@@ -27,7 +27,8 @@ periodic map. The collared concatenation of two constant paths is constant
 interval it runs through `γ₁` and `γ₂` along `t ↦ β (3 t - 1)`
 (`Path.collaredTrans_apply_half_left`, `Path.collaredTrans_apply_half_right`); the same holds for
 every map of the unit interval shaped like it, such as a frame along it
-(`Path.collared_apply_half_left`, `Path.collared_apply_half_right`).
+(`TauCeti.apply_half_left_of_collaredTrans_shape`,
+`TauCeti.apply_half_right_of_collaredTrans_shape`).
 
 Being a reparametrization, the collared concatenation is joined to the concatenation by the
 straight-line reparametrization homotopy `Path.reparamHomotopy`, which is continuous on the whole
@@ -235,6 +236,10 @@ theorem collaredTrans_apply_of_lt' (γ₁ : Path a b) (γ₂ : Path b c) {t : un
     extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩]
   exact congrArg γ₂ (Subtype.ext (unitInterval.coe_smoothTransition _).symm)
 
+end Path
+
+namespace TauCeti
+
 /-! ### Maps shaped like the collared concatenation
 
 The following lemmas are about a map `g` of the unit interval which runs through `g₁` along
@@ -244,25 +249,23 @@ Besides the collared concatenation itself, such maps are for instance frames alo
 frames along the two paths. On the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit
 interval, `g` runs through `g₁` and `g₂` along the same reparametrization `t ↦ β (3 t - 1)`. -/
 
-section Collared
-
 variable {Y : Type*} {g g₁ g₂ : unitInterval → Y}
 
 /-- A map which runs through `g₁` as the collared concatenation does starts where `g₁` starts. -/
-theorem collared_apply_zero
+theorem apply_zero_of_collaredTrans_shape
     (hg₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 →
       g t = g₁ (unitInterval.smoothTransition (6 * t - 1))) : g 0 = g₁ 0 := by
   rw [hg₁ 0 (by norm_num), unitInterval.smoothTransition_of_nonpos (by norm_num)]
 
 /-- A map which runs through `g₂` as the collared concatenation does ends where `g₂` ends. -/
-theorem collared_apply_one
+theorem apply_one_of_collaredTrans_shape
     (hg₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) →
       g t = g₂ (unitInterval.smoothTransition (6 * t - 4))) : g 1 = g₂ 1 := by
   rw [hg₂ 1 (by norm_num), unitInterval.smoothTransition_of_one_le (by norm_num)]
 
 /-- At the point `s = t / 2` of the first half, a map which runs through `g₁` as the collared
 concatenation does is `g₁ (β (3 t - 1))`. -/
-theorem collared_apply_half_left
+theorem apply_half_left_of_collaredTrans_shape
     (hg₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 →
       g t = g₁ (unitInterval.smoothTransition (6 * t - 1)))
     {s t : unitInterval} (hs : (s : ℝ) = t / 2) :
@@ -272,7 +275,7 @@ theorem collared_apply_half_left
 
 /-- At the point `s = (1 + t) / 2` of the second half, a map which runs through `g₁` and then `g₂`
 as the collared concatenation does, with `g₁ 1 = g₂ 0`, is `g₂ (β (3 t - 1))`. -/
-theorem collared_apply_half_right
+theorem apply_half_right_of_collaredTrans_shape
     (hg₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 →
       g t = g₁ (unitInterval.smoothTransition (6 * t - 1)))
     (hg₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) →
@@ -286,21 +289,25 @@ theorem collared_apply_half_right
       unitInterval.smoothTransition_of_one_le (by norm_num), h₁₂,
       unitInterval.smoothTransition_of_nonpos (by norm_num)]
 
-end Collared
+end TauCeti
+
+namespace Path
+
+variable {X : Type*} [TopologicalSpace X] {a b c : X}
 
 /-- At the point `s = t / 2` of the first half, the collared concatenation is `γ₁ (β (3 t - 1))`,
 with `β = unitInterval.smoothTransition`. -/
 theorem collaredTrans_apply_half_left (γ₁ : Path a b) (γ₂ : Path b c) {s t : unitInterval}
     (hs : (s : ℝ) = t / 2) :
     γ₁.collaredTrans γ₂ s = γ₁ (unitInterval.smoothTransition (3 * t - 1)) :=
-  collared_apply_half_left (fun _ ↦ collaredTrans_apply_of_le' γ₁ γ₂) hs
+  TauCeti.apply_half_left_of_collaredTrans_shape (fun _ ↦ collaredTrans_apply_of_le' γ₁ γ₂) hs
 
 /-- At the point `s = (1 + t) / 2` of the second half, the collared concatenation is
 `γ₂ (β (3 t - 1))`, with `β = unitInterval.smoothTransition`. -/
 theorem collaredTrans_apply_half_right (γ₁ : Path a b) (γ₂ : Path b c) {s t : unitInterval}
     (hs : (s : ℝ) = (1 + t) / 2) :
     γ₁.collaredTrans γ₂ s = γ₂ (unitInterval.smoothTransition (3 * t - 1)) :=
-  collared_apply_half_right (fun _ ↦ collaredTrans_apply_of_le' γ₁ γ₂)
+  TauCeti.apply_half_right_of_collaredTrans_shape (fun _ ↦ collaredTrans_apply_of_le' γ₁ γ₂)
     (fun _ ↦ collaredTrans_apply_of_lt' γ₁ γ₂) (γ₁.target.trans γ₂.source.symm) hs
 
 /-- The collared concatenation of two constant paths is constant. -/

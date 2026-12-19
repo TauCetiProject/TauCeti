@@ -169,17 +169,6 @@ private theorem isSymplecticFrame_imInnerSymplecticForm {Y : Type*} [Topological
 variable [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M]
   [SigmaCompactSpace M] {J : SmoothAlmostComplexStructure I M}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)]
-  [T2Space M] [SigmaCompactSpace M] in
-/-- Along the loop, a frame over a smooth based cap that is complex linear for `J` is complex
-linear for `J` at the points of the loop. -/
-private theorem IsSmoothBasedCap.apply_zero_I_smul (hu : IsSmoothBasedCap I γ u)
-    {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)} (hχJ : ∀ z v, χ z (Complex.I • v) = J (u z) (χ z v))
-    (t : unitInterval) (v : G) : χ (0, t) (Complex.I • v) = J (γ t) (χ (0, t) v) := by
-  have hJ (w : E) : J (u (0, t)) w = J (γ t) w := by rw [hu.apply_zero t]
-  rw [hχJ]
-  exact hJ _
-
 /-- **The recapping law, for frames along the loop.** The statement of
 `TauCeti.Floer.IsSmoothBasedCap.frameConleyZehnderIndex_eq_sub_two_mul_firstChernHom`, for
 symplectic frames `φ`, `φ'` along `γ` which agree with the frames `χ`, `χ'` over the caps along the
@@ -210,10 +199,10 @@ private theorem IsSmoothBasedCap.frameConleyZehnderIndex_eq_sub_two_mul_firstChe
   -- Along the loop both frames are complex linear for `J`.
   have hφJ (t : unitInterval) (v : G) : φ t (Complex.I • v) = J (γ t) (φ t v) := by
     rw [hφχ, hφχ]
-    exact hu.apply_zero_I_smul hχJ t v
+    exact J.apply_I_smul_of_eq (hu.apply_zero t).symm (hχJ (0, t)) v
   have hφJ' (t : unitInterval) (v : G) : φ' t (Complex.I • v) = J (γ t) (φ' t v) := by
     rw [hφχ', hφχ']
-    exact hu'.apply_zero_I_smul hχJ' t v
+    exact J.apply_I_smul_of_eq (hu'.apply_zero t).symm (hχJ' (0, t)) v
   -- So they differ by complex-linear maps `k t`, with `φ(t) = φ'(t) ∘ k(t)`.
   obtain ⟨k, hk, hφk⟩ := J.exists_continuous_complex_frame_change hφ.continuous hφ'.continuous
     hφJ hφJ'
@@ -357,6 +346,21 @@ theorem IsSmoothBasedCap.frameConleyZehnderIndex_loop_eq (hu : IsSmoothBasedCap 
     (hu.isSymplecticFrame_apply_zero_of_isSymplecticFrame hχ'') (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) hΦ
     hΦσ
 
+omit [T2Space M] [SigmaCompactSpace M] in
+/-- For `σ` compatible with `J`, there is a unitary frame over a smooth based cap, complex linear
+for `J` and constant on the three edges `s = 1`, `t = 0`, `t = 1` of the unit square
+(`TauCeti.Floer.IsSmoothBasedCap.exists_unitary_frame_eq_on_edges`), read as a symplectic frame
+with model `(G, Im ⟪·, ·⟫_ℂ)`. -/
+theorem IsSmoothBasedCap.exists_unitary_isSymplecticFrame_eq_on_edges (hJ : σ.Compatible J)
+    (hu : IsSmoothBasedCap I γ u) :
+    ∃ χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z),
+      IsSymplecticFrame σ (imInnerSymplecticForm G) u χ ∧
+      (∀ z v, χ z (Complex.I • v) = J (u z) (χ z v)) ∧
+      ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+        χ (s, t) v = χ (1, 0) v := by
+  obtain ⟨χ, hχ, hχJ, hσ, hχ₀⟩ := hu.exists_unitary_frame_eq_on_edges (K := G) hJ
+  exact ⟨χ, isSymplecticFrame_imInnerSymplecticForm hχ hσ, hχJ, hχ₀⟩
+
 /-- Along every smooth based cap `u` of a loop at `x`, for a fiberwise nondegenerate two-form `σ`,
 there is a symplectic frame of the tangent bundle with model `(G, Im ⟪·, ·⟫_ℂ)`, for any complex
 inner product space `G` of the right dimension, that is constant on the three edges `s = 1`,
@@ -366,10 +370,9 @@ private theorem IsSmoothBasedCap.exists_isSymplecticFrame_eq_on_edges (h : σ.Is
     (hu : IsSmoothBasedCap I γ u) :
     ∃ χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z), IsSymplecticFrame σ (imInnerSymplecticForm G) u χ ∧
       ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
-        χ (s, t) v = χ (1, 0) v := by
-  obtain ⟨χ, hχ, -, hσ, hedge⟩ := hu.exists_unitary_frame_eq_on_edges (K := G)
-    h.exists_compatible.choose_spec
-  exact ⟨χ, isSymplecticFrame_imInnerSymplecticForm hχ hσ, hedge⟩
+        χ (s, t) v = χ (1, 0) v :=
+  (hu.exists_unitary_isSymplecticFrame_eq_on_edges h.exists_compatible.choose_spec).imp
+    fun _ h ↦ ⟨h.1, h.2.2⟩
 
 /-- The **Conley–Zehnder index of a capped loop with a smooth cap.** For a smooth based cap `u` of
 a loop `γ` in a manifold with a fiberwise nondegenerate two-form `σ`, and a continuous family `Φ` of
@@ -454,15 +457,12 @@ theorem IsSmoothBasedCap.conleyZehnderIndex_eq_sub_two_mul_firstChernHom (h : σ
   have : Fact (finrank ℝ E = 2 * finrank ℂ G₀) := ⟨h.two_mul_finrank_euclideanSpace x⟩
   -- Read both indices in unitary frames over the caps for one compatible almost complex structure.
   have hJ := h.exists_compatible.choose_spec
-  obtain ⟨χ, hχc, hχJ, hσ, hχ₀⟩ := hu.exists_unitary_frame_eq_on_edges (K := G₀) hJ
-  obtain ⟨χ', hχc', hχJ', hσ', hχ₀'⟩ := hu'.exists_unitary_frame_eq_on_edges (K := G₀) hJ
-  have hχ : IsSymplecticFrame σ (imInnerSymplecticForm G₀) u χ :=
-    isSymplecticFrame_imInnerSymplecticForm hχc hσ
-  have hχ' : IsSymplecticFrame σ (imInnerSymplecticForm G₀) u' χ' :=
-    isSymplecticFrame_imInnerSymplecticForm hχc' hσ'
+  obtain ⟨χ, hχ, hχJ, hχ₀⟩ := hu.exists_unitary_isSymplecticFrame_eq_on_edges (G := G₀) hJ
+  obtain ⟨χ', hχ', hχJ', hχ₀'⟩ := hu'.exists_unitary_isSymplecticFrame_eq_on_edges (G := G₀) hJ
   rw [hu.conleyZehnderIndex_eq h hχ hχ₀, hu'.conleyZehnderIndex_eq h hχ' hχ₀']
-  exact hu.frameConleyZehnderIndex_eq_sub_two_mul_firstChernHom h hJ.tames hu' hχc hχc' hχJ hχJ'
-    hχ₀ hχ₀' (fun t ↦ hχ.apply_apply (0, t)) (fun t ↦ hχ'.apply_apply (0, t)) hΦ hΦσ
+  exact hu.frameConleyZehnderIndex_eq_sub_two_mul_firstChernHom h hJ.tames hu' hχ.continuous
+    hχ'.continuous hχJ hχJ' hχ₀ hχ₀' (fun t ↦ hχ.apply_apply (0, t))
+    (fun t ↦ hχ'.apply_apply (0, t)) hΦ hΦσ
 
 /-- **The reflection identity for capped loops.** Let `u` be a smooth based cap of a loop `γ`, and
 `Φ` a family of linear maps along `γ` preserving `σ` which starts at the identity, such as the

@@ -93,12 +93,13 @@ theorem IsSymplecticFrame.collared {a b c : M} {γ₁ : Path a b} {γ₂ : Path 
       exact hψ₂.apply_apply _ v w
 
 omit [IsManifold I ∞ M] in
-/-- A frame along a map running through two maps `γ₁` and `γ₂` of the unit interval as their
-collared concatenation would, which runs through frames `ψ₁` along `γ₁` and `ψ₂` along `γ₂` in the
-same way, is read on the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit interval as `ψ₁`
-and `ψ₂` reparametrized by `t ↦ β (3 t - 1)`, `β = unitInterval.smoothTransition`, if `ψ₁` ends
-where `ψ₂` starts. If moreover `ψ₁` and `ψ₂` are periodic and agree at the start, then `ψ` is
-periodic and takes the same value at the start of the two halves. -/
+/-- Let `ψ` be a frame along a map running through two maps `γ₁` and `γ₂` of the unit interval as
+their collared concatenation would, which runs through frames `ψ₁` along `γ₁` and `ψ₂` along `γ₂`
+in the same way. Assume that `ψ₁` and `ψ₂` are periodic and agree at the start, so that `ψ₁` ends
+where `ψ₂` starts. Then on the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit interval
+`ψ` reads as `ψ₁` and `ψ₂` reparametrized by `t ↦ β (3 t - 1)`, `β = unitInterval.smoothTransition`;
+moreover `ψ` is periodic and takes the same value at the start of the two halves,
+`ψ 0 = ψ (b 0)`. -/
 theorem frame_apply_halves_of_collared {γ₁ γ₂ : unitInterval → M}
     {ψ : ∀ t, W ≃L[ℝ] TangentSpace I (f t)}
     {ψ₁ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₁ t)} {ψ₂ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₂ t)}
@@ -116,17 +117,17 @@ theorem frame_apply_halves_of_collared {γ₁ γ₂ : unitInterval → M}
   -- concatenation, to which the lemmas about such maps apply.
   have hr (t : unitInterval) (v : W) :
       (ψ (b t) v : E) = ψ₂ (unitInterval.smoothTransition (3 * t - 1)) v :=
-    Path.collared_apply_half_right (g := fun t ↦ (ψ t v : E)) (g₁ := fun t ↦ (ψ₁ t v : E))
-      (g₂ := fun t ↦ (ψ₂ t v : E)) (fun t ht ↦ h₁ t ht v) (fun t ht ↦ h₂ t ht v)
-      ((p₁ v).symm.trans (p₁₂ v)) (hb t)
+    apply_half_right_of_collaredTrans_shape (g := fun t ↦ (ψ t v : E))
+      (g₁ := fun t ↦ (ψ₁ t v : E)) (g₂ := fun t ↦ (ψ₂ t v : E)) (fun t ht ↦ h₁ t ht v)
+      (fun t ht ↦ h₂ t ht v) ((p₁ v).symm.trans (p₁₂ v)) (hb t)
   have h0 (v : W) : (ψ 0 v : E) = ψ₂ 0 v :=
-    (Path.collared_apply_zero (g := fun t ↦ (ψ t v : E)) (g₁ := fun t ↦ (ψ₁ t v : E))
-      fun t ht ↦ h₁ t ht v).trans (p₁₂ v)
-  refine ⟨fun t v ↦ Path.collared_apply_half_left (g := fun t ↦ (ψ t v : E))
+    (apply_zero_of_collaredTrans_shape (g := fun t ↦ (ψ t v : E))
+      (g₁ := fun t ↦ (ψ₁ t v : E)) fun t ht ↦ h₁ t ht v).trans (p₁₂ v)
+  refine ⟨fun t v ↦ apply_half_left_of_collaredTrans_shape (g := fun t ↦ (ψ t v : E))
     (g₁ := fun t ↦ (ψ₁ t v : E)) (fun t ht ↦ h₁ t ht v) (ha t), hr,
     fun v ↦ (h0 v).trans ((p₂ v).trans ?_), fun v ↦ ?_⟩
-  · exact (Path.collared_apply_one (g := fun t ↦ (ψ t v : E)) (g₂ := fun t ↦ (ψ₂ t v : E))
-      fun t ht ↦ h₂ t ht v).symm
+  · exact (apply_one_of_collaredTrans_shape (g := fun t ↦ (ψ t v : E))
+      (g₂ := fun t ↦ (ψ₂ t v : E)) fun t ht ↦ h₂ t ht v).symm
   · refine (h0 v).trans ((congrArg (fun s ↦ (ψ₂ s v : E)) ?_).trans (hr 0 v).symm)
     exact (unitInterval.smoothTransition_of_nonpos (by norm_num)).symm
 

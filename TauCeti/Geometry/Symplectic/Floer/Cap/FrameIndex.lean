@@ -120,21 +120,6 @@ private theorem IsSmoothBasedHomotopy.cylinder_ends {γ γ' : Ω M x}
   · rw [hc, hc]
     simpa using hw.apply_add_one ((s : ℝ), 0)
 
-omit [T2Space M] [SigmaCompactSpace M] in
-/-- For `σ` compatible with `J`, there is a unitary frame over a smooth based cap, complex linear
-for `J` and constant on the three edges `s = 1`, `t = 0`, `t = 1` of the unit square
-(`TauCeti.Floer.IsSmoothBasedCap.exists_unitary_frame_eq_on_edges`), read as a symplectic frame
-with model `(G, Im ⟪·, ·⟫_ℂ)`. -/
-private theorem IsSmoothBasedCap.exists_unitary_frame {γ : Ω M x} {u : ℝ × ℝ → M}
-    (hJ : σ.Compatible J) (hu : IsSmoothBasedCap I γ u) :
-    ∃ χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z),
-      IsSymplecticFrame σ (imInnerSymplecticForm G) u χ ∧
-      (∀ z v, χ z (Complex.I • v) = J (u z) (χ z v)) ∧
-      ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
-        χ (s, t) v = χ (1, 0) v := by
-  obtain ⟨χ, hχ, hχJ, hσ, hχ₀⟩ := hu.exists_unitary_frame_eq_on_edges (K := G) hJ
-  exact ⟨χ, ⟨hχ, fun z v w ↦ by rw [hσ, imInnerSymplecticForm_apply]⟩, hχJ, hχ₀⟩
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)]
   [T2Space M] [SigmaCompactSpace M] in
 /-- The restriction of a unitary frame over a smooth based cap of `γ`, complex linear for `J` and
@@ -218,8 +203,8 @@ theorem IsSmoothBasedHomotopy.two_mul_firstChernHom_comp_add_conleyZehnderIndex_
         frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₁ hΦ₁ hΦ₁σ := by
   -- The ends of the cylinder `c` are the loops `γ₁` and `γ₂`, along which unitary frames over the
   -- caps restrict to unitary frames, and the given frames and families are frames and families.
-  obtain ⟨χ₁, hχ₁, hχ₁J, hχ₁₀⟩ := hu₁.exists_unitary_frame (G := G) hJ
-  obtain ⟨χ₂, hχ₂, hχ₂J, hχ₂₀⟩ := hu₂.exists_unitary_frame (G := G) hJ
+  obtain ⟨χ₁, hχ₁, hχ₁J, hχ₁₀⟩ := hu₁.exists_unitary_isSymplecticFrame_eq_on_edges (G := G) hJ
+  obtain ⟨χ₂, hχ₂, hχ₂J, hχ₂₀⟩ := hu₂.exists_unitary_isSymplecticFrame_eq_on_edges (G := G) hJ
   obtain ⟨hc₀, hc₁, hcp⟩ := hw.cylinder_ends hc
   obtain ⟨hχ₁c, hχ₁J', hχ₁p⟩ := hu₁.frame_end hχ₁ hχ₁J hχ₁₀ hc₀
   obtain ⟨hχ₂c, hχ₂J', hχ₂p⟩ := hu₂.frame_end hχ₂ hχ₂J hχ₂₀ hc₁
@@ -330,8 +315,8 @@ private theorem exists_unitary_frames (hJ : σ.Compatible J) (hu₁ : IsSmoothBa
       (∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
         χ₂ (s, t) v = χ₂ (1, 0) v) ∧
       ∀ v, χ₁ (1, 0) v = χ₂ (1, 0) v := by
-  obtain ⟨χ₁, hχ₁, hχ₁J, hχ₁₀⟩ := hu₁.exists_unitary_frame (G := G) hJ
-  obtain ⟨χ₂, hχ₂, hχ₂J, hχ₂₀⟩ := hu₂.exists_unitary_frame (G := G) hJ
+  obtain ⟨χ₁, hχ₁, hχ₁J, hχ₁₀⟩ := hu₁.exists_unitary_isSymplecticFrame_eq_on_edges (G := G) hJ
+  obtain ⟨χ₂, hχ₂, hχ₂J, hχ₂₀⟩ := hu₂.exists_unitary_isSymplecticFrame_eq_on_edges (G := G) hJ
   -- Both caps are at `x` at the corner `(1, 0)`, where `χ₂ ∘ L` agrees with `χ₁` for the linear
   -- map `L = χ₂(1, 0)⁻¹ ∘ χ₁(1, 0)` of `G`, which is unitary since `χ₁` and `χ₂` are.
   have hx₁ : u₁ (1, 0) = x := by simpa using hu₁.apply_seam 1
@@ -487,7 +472,7 @@ theorem IsSmoothBasedHomotopy.two_mul_firstChernHom_pantsGlue_add_conleyZehnderI
   obtain ⟨a, b, hac, hbc, ha₀, hab, hb₁, ha, hb, hrc, hr₀, hr₁⟩ := exists_halves
   obtain ⟨hc₀, hcl, hf₁, hf₂, hca₁, hcb₂⟩ := hw.pants_ends hc ha hb
   -- The frames along the ends: over the caps, and the given ones.
-  obtain ⟨χ₀, hχ₀, hχ₀J, hχ₀₀⟩ := hu₀.exists_unitary_frame (G := G) hJ
+  obtain ⟨χ₀, hχ₀, hχ₀J, hχ₀₀⟩ := hu₀.exists_unitary_isSymplecticFrame_eq_on_edges (G := G) hJ
   obtain ⟨χ₁, χ₂, hχ₁, hχ₂, hχ₁J, hχ₂J, hχ₁₀, hχ₂₀, hχ₁₂⟩ :=
     exists_unitary_frames (G := G) hJ hu₁ hu₂
   obtain ⟨χc, hχc, hχcS, hχcJ, hχc₁, hχc₂⟩ :=
