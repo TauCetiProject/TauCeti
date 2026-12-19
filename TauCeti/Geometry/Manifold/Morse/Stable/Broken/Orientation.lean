@@ -84,8 +84,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (𝔬 : MorseOrientation f X)
-  {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : x ≠ y) (i : c ⁻¹' Ioo (f y) (f x))
-  {F N : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {x y : criticalPoints 𝓘(ℝ, E) f} (i : c ⁻¹' Ioo (f y) (f x))
+  {F : Type u} {N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [NormedAddCommGroup N] [NormedSpace ℝ N]
   {e : ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i}) →
     OpenPartialHomeomorph M (F × N)}
@@ -113,9 +113,9 @@ noncomputable def morseBrokenTrajectoryOrientation :
   letI := linearSliceChartedSpace e he hcover
   haveI := isManifold_linearSliceChartedSpace e he hs hi hcover
   (((levelSliceOrientation (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart y) e he hcover hs hi
-    hMS hf (Subtype.coe_injective.ne hxy) hk (𝔬.orientation x) (𝔬.orientation y)).reindex
-      (finCongr hn)).toHomologicalOrientation hn).comap
-    (hX.morseBrokenTrajectoryLevelHomeomorph hxy i).isOpenEmbedding
+    hMS hf (fun h ↦ (i.property.1.trans i.property.2).ne' (congrArg f h)) hk (𝔬.orientation x)
+      (𝔬.orientation y)).reindex (finCongr hn)).toHomologicalOrientation hn).comap
+    (hX.morseBrokenTrajectoryLevelHomeomorph i).isOpenEmbedding
 
 /-- **The orientation at an unbroken trajectory** corresponds, under the excision isomorphism of
 the level-slice reading, to the orientation of the level slice at the point of the trajectory on
@@ -124,12 +124,12 @@ theorem localOrientationEquiv_morseBrokenTrajectoryOrientation
     (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) :
     letI := linearSliceChartedSpace e he hcover
     haveI := isManifold_linearSliceChartedSpace e he hs hi hcover
-    (hX.morseBrokenTrajectoryLevelHomeomorph hxy i).isOpenEmbedding.localOrientationEquiv w
-        (n + 1) (hX.morseBrokenTrajectoryOrientation 𝔬 hxy i he hcover hs hi hMS hf hk hn w) =
+    (hX.morseBrokenTrajectoryLevelHomeomorph i).isOpenEmbedding.localOrientationEquiv w
+        (n + 1) (hX.morseBrokenTrajectoryOrientation 𝔬 i he hcover hs hi hMS hf hk hn w) =
       ((levelSliceOrientation (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart y) e he hcover hs
-        hi hMS hf (Subtype.coe_injective.ne hxy) hk (𝔬.orientation x) (𝔬.orientation y)).reindex
-          (finCongr hn)).toHomologicalOrientation hn
-        (hX.morseBrokenTrajectoryLevelHomeomorph hxy i w) :=
+        hi hMS hf (fun h ↦ (i.property.1.trans i.property.2).ne' (congrArg f h)) hk
+          (𝔬.orientation x) (𝔬.orientation y)).reindex (finCongr hn)).toHomologicalOrientation hn
+        (hX.morseBrokenTrajectoryLevelHomeomorph i w) :=
   letI := linearSliceChartedSpace e he hcover
   haveI := isManifold_linearSliceChartedSpace e he hs hi hcover
   HomologicalOrientation.localOrientationEquiv_comap_apply _ _ _
@@ -144,21 +144,21 @@ variable (S : Set (criticalPoints 𝓘(ℝ, E) f)) [DecidablePred (· ∈ S)]
 manifolds at the critical points of `S` keeps the orientation of the unbroken trajectories from `x`
 to `y` when `x` and `y` both lie in `S` or both lie outside it, and reverses it otherwise. -/
 theorem morseBrokenTrajectoryOrientation_reverse :
-    hX.morseBrokenTrajectoryOrientation (𝔬.reverse S) hxy i he hcover hs hi hMS hf hk hn =
+    hX.morseBrokenTrajectoryOrientation (𝔬.reverse S) i he hcover hs hi hMS hf hk hn =
       if (x ∈ S ↔ y ∈ S) then
-        hX.morseBrokenTrajectoryOrientation 𝔬 hxy i he hcover hs hi hMS hf hk hn
-      else -hX.morseBrokenTrajectoryOrientation 𝔬 hxy i he hcover hs hi hMS hf hk hn := by
+        hX.morseBrokenTrajectoryOrientation 𝔬 i he hcover hs hi hMS hf hk hn
+      else -hX.morseBrokenTrajectoryOrientation 𝔬 i he hcover hs hi hMS hf hk hn := by
   let := linearSliceChartedSpace e he hcover
   have := isManifold_linearSliceChartedSpace e he hs hi hcover
   -- The reversed data has the Morse charts `(𝔬.reverse S).chart`, which are `𝔬.chart` by definition
   -- (`MorseOrientation.reverse_chart`), and the orientations `±𝔬.orientation`.
-  have h : hX.morseBrokenTrajectoryOrientation (𝔬.reverse S) hxy i he hcover hs hi hMS hf hk hn =
+  have h : hX.morseBrokenTrajectoryOrientation (𝔬.reverse S) i he hcover hs hi hMS hf hk hn =
       (((levelSliceOrientation (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart y) e he hcover hs
-        hi hMS hf (Subtype.coe_injective.ne hxy) hk
+        hi hMS hf (fun h ↦ (i.property.1.trans i.property.2).ne' (congrArg f h)) hk
         (if x ∈ S then -𝔬.orientation x else 𝔬.orientation x)
         (if y ∈ S then -𝔬.orientation y else 𝔬.orientation y)).reindex
           (finCongr hn)).toHomologicalOrientation hn).comap
-        (hX.morseBrokenTrajectoryLevelHomeomorph hxy i).isOpenEmbedding :=
+        (hX.morseBrokenTrajectoryLevelHomeomorph i).isOpenEmbedding :=
     rfl
   rw [h]
   by_cases hx : x ∈ S <;> by_cases hy : y ∈ S <;>

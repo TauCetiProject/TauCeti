@@ -295,16 +295,16 @@ section LevelSlice
 
 variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
 
-/-- **The unbroken trajectories are a level slice.** For distinct critical points `x` and `y` and a
-level `c i` of the family strictly between `f y` and `f x`, reading an unbroken trajectory of
+/-- **The unbroken trajectories are a level slice.** For critical points `x` and `y` and a level
+`c i` of the family strictly between `f y` and `f x`, reading an unbroken trajectory of
 `L(x, y)` on that level is a homeomorphism from the complement of the boundary onto the level slice
 `W^u(x) ∩ W^s(y) ∩ {f = c i}`. -/
 private theorem exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary
-    {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : x ≠ y) (i : c ⁻¹' Ioo (f y) (f x)) :
+    {x y : criticalPoints 𝓘(ℝ, E) f} (i : c ⁻¹' Ioo (f y) (f x)) :
     ∃ Φ : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
         ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i}),
       ∀ w, (Φ w : M) = (w.val : c ⁻¹' Ioo (f y) (f x) → M) i := by
-  have hxy' : (x : M) ≠ y := Subtype.coe_injective.ne hxy
+  have hxy' : (x : M) ≠ y := fun h ↦ (i.property.1.trans i.property.2).ne' (congrArg f h)
   have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
   have hy := mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property
   obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords hxy'
@@ -325,25 +325,24 @@ private theorem exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary
         notMem_morseBrokenTrajectorySpaceBoundary.2 hw⟩, rfl⟩
   exact ⟨(hg.toHomeomorph.trans (Homeomorph.setCongr hrange)).trans Φ, fun w ↦ hΦ _⟩
 
-/-- **The level-slice reading of the unbroken trajectories**: for distinct critical points `x`
-and `y` and a level `c i` of the family strictly between `f y` and `f x`, the homeomorphism from the
+/-- **The level-slice reading of the unbroken trajectories**: for critical points `x` and `y`
+and a level `c i` of the family strictly between `f y` and `f x`, the homeomorphism from the
 unbroken trajectories of `L(x, y)` onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}` sending a
 trajectory to its point on that level
 (`TauCeti.IsAdaptedPseudoGradient.coe_morseBrokenTrajectoryLevelHomeomorph_apply`). -/
 noncomputable def morseBrokenTrajectoryLevelHomeomorph {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : x ≠ y) (i : c ⁻¹' Ioo (f y) (f x)) :
+    (i : c ⁻¹' Ioo (f y) (f x)) :
     ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
       ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i}) :=
-  (exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary hX hxy i).choose
+  (exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary hX i).choose
 
 /-- The level-slice reading sends an unbroken trajectory to its point on the level `c i`. -/
 @[simp]
 theorem coe_morseBrokenTrajectoryLevelHomeomorph_apply {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : x ≠ y) (i : c ⁻¹' Ioo (f y) (f x))
-    (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) :
-    (hX.morseBrokenTrajectoryLevelHomeomorph hxy i w : M) =
+    (i : c ⁻¹' Ioo (f y) (f x)) (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) :
+    (hX.morseBrokenTrajectoryLevelHomeomorph i w : M) =
       (w.val : c ⁻¹' Ioo (f y) (f x) → M) i :=
-  (exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary hX hxy i).choose_spec w
+  (exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary hX i).choose_spec w
 
 end LevelSlice
 
