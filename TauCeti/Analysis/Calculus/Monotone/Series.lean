@@ -43,8 +43,8 @@ the remainders tend to `0`, so the defect vanishes almost everywhere.
 
 ## References
 
-* G. Leoni, *A First Course in Sobolev Spaces*, Graduate Studies in Mathematics 105, American
-  Mathematical Society, 2009, Theorem 1.34, p. 23.
+* G. Leoni, *A First Course in Sobolev Spaces*, 2nd ed., AMS Graduate Studies in Mathematics 181
+  (2017), Theorem 1.34, p. 23.
 * E. Hewitt and K. Stromberg, *Real and Abstract Analysis*, Springer, 1965, (17.18), p. 267.
 -/
 
