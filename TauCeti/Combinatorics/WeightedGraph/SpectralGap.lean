@@ -218,9 +218,8 @@ theorem dotProduct_normalizedLaplacian_mulVec_sqrt_mul {W : Matrix V V ℝ}
     (fun i ↦ √(degree W i) * g i) ⬝ᵥ
       (normalizedLaplacian W *ᵥ fun i ↦ √(degree W i) * g i) =
       g ⬝ᵥ (laplacian W *ᵥ g) := by
-  have hD := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg g
-  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec,
-    ← mulVec_transpose, diagonal_transpose, hD]
+  simpa only [inv_mul_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne'] using
+    (dotProduct_laplacian_mulVec_inv_sqrt_mul W fun i ↦ √(degree W i) * g i).symm
 
 /-- **The spectral gap is the second smallest eigenvalue of the normalized Laplacian.** For a
 weighted graph with positive degrees on at least two vertices, the spectral gap is the

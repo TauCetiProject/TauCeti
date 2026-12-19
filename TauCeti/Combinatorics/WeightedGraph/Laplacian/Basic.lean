@@ -326,6 +326,17 @@ theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
   ext i
   simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
 
+/-- The substitution `f = D^{-1/2} u` carries the quadratic form of the normalized Laplacian to
+that of the combinatorial Laplacian: `fᵀ L f = uᵀ 𝓛 u`. This holds for every weight matrix, with
+the convention `(√dᵢ)⁻¹ = 0` where `dᵢ ≤ 0`. -/
+theorem dotProduct_laplacian_mulVec_inv_sqrt_mul (W : Matrix V V ℝ) (u : V → ℝ) :
+    (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
+      (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = u ⬝ᵥ (normalizedLaplacian W *ᵥ u) := by
+  have hD : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ u = fun i ↦ (√(degree W i))⁻¹ * u i :=
+    funext fun i ↦ mulVec_diagonal _ _ i
+  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec u,
+    ← mulVec_transpose, diagonal_transpose, hD]
+
 omit [DecidableEq V] in
 /-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
 product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
@@ -335,6 +346,15 @@ theorem sqrt_mul_dotProduct_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ d
       ∑ i, degree W i * Y i * Z i :=
   sum_congr rfl fun i _ ↦ by
     rw [mul_mul_mul_comm, Real.mul_self_sqrt (hdeg i), mul_assoc]
+
+omit [DecidableEq V] in
+/-- For positive degrees, the degree-weighted inner product of `D^{-1/2} Y` and `D^{-1/2} Z`
+is the dot product of `Y` and `Z`. -/
+theorem sum_degree_mul_inv_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i)
+    (Y Z : V → ℝ) :
+    ∑ i, degree W i * ((√(degree W i))⁻¹ * Y i) * ((√(degree W i))⁻¹ * Z i) = Y ⬝ᵥ Z := by
+  rw [← sqrt_mul_dotProduct_sqrt_mul fun i ↦ (hdeg i).le]
+  simp only [mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne']
 
 /-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
 normalized Laplacian. -/

@@ -35,8 +35,8 @@ eigenmap can be taken constant.
 * `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul_eq`: for an eigenvector `u` of
   `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ (u ⬝ u)`, which is `μ` for a
   unit eigenvector.
-* `TauCeti.WeightedGraph.sum_degree_mul_inv_sqrt_degree_mul_eq_ite` and
-  `TauCeti.WeightedGraph.sum_dotProduct_laplacian_mulVec_inv_sqrt_degree_mul` give the constraint
+* `TauCeti.WeightedGraph.sum_degree_mul_inv_sqrt_mul` and
+  `TauCeti.WeightedGraph.sum_dotProduct_laplacian_mulVec_inv_sqrt_mul` give the constraint
   and total energy of the family obtained from orthonormal eigenvectors.
 
 The substitution `u = D^{1/2} Y` carries the degree-weighted inner product to the dot product
@@ -58,27 +58,7 @@ namespace TauCeti.WeightedGraph
 
 variable {V : Type*} [Fintype V] {W : Matrix V V ℝ}
 
-/-- For positive degrees, if the vectors `uₐ` are orthonormal, then the functions `D^{-1/2} uₐ` are
-orthonormal for the degree-weighted inner product. -/
-theorem sum_degree_mul_inv_sqrt_degree_mul_eq_ite (hdeg : ∀ i, 0 < degree W i) {ι : Type*}
-    [DecidableEq ι] {u : ι → V → ℝ} (hu : ∀ a b, u a ⬝ᵥ u b = if a = b then 1 else 0) (a b : ι) :
-    ∑ i, degree W i * ((√(degree W i))⁻¹ * u a i) * ((√(degree W i))⁻¹ * u b i) =
-      if a = b then 1 else 0 := by
-  rw [← sqrt_mul_dotProduct_sqrt_mul fun i ↦ (hdeg i).le]
-  simpa only [mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne'] using hu a b
-
 variable [DecidableEq V]
-
-/-- The substitution `f = D^{-1/2} u` carries the quadratic form of the normalized Laplacian to
-that of the combinatorial Laplacian: `fᵀ L f = uᵀ 𝓛 u`. This holds for every weight matrix, with
-the convention `(√dᵢ)⁻¹ = 0` where `dᵢ ≤ 0`. -/
-theorem dotProduct_laplacian_mulVec_inv_sqrt_degree_mul (W : Matrix V V ℝ) (u : V → ℝ) :
-    (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
-      (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = u ⬝ᵥ (normalizedLaplacian W *ᵥ u) := by
-  have hD : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ u = fun i ↦ (√(degree W i))⁻¹ * u i :=
-    funext fun i ↦ mulVec_diagonal _ _ i
-  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec u,
-    ← mulVec_transpose, diagonal_transpose, hD]
 
 /-- **Laplacian eigenmaps.** For a symmetric weight matrix with positive degrees and
 `k ≤ card V`, the least value of the energy `∑ₐ Yₐᵀ L Yₐ` over families `Y₀, …, Yₖ₋₁` of functions
@@ -103,8 +83,9 @@ theorem isLeast_laplacianEigenmap (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i)
       exact hY a b
     · simp only [dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg]
   · rintro ⟨u, hu, rfl⟩
-    exact ⟨fun a i ↦ (√(degree W i))⁻¹ * u a i, sum_degree_mul_inv_sqrt_degree_mul_eq_ite hdeg hu,
-      by simp only [dotProduct_laplacian_mulVec_inv_sqrt_degree_mul]⟩
+    exact ⟨fun a i ↦ (√(degree W i))⁻¹ * u a i,
+      fun a b ↦ (sum_degree_mul_inv_sqrt_mul hdeg _ _).trans (hu a b),
+      by simp only [dotProduct_laplacian_mulVec_inv_sqrt_mul]⟩
 
 /-- **The energy of an eigenvector coordinate.** If `u` is an
 eigenvector of the normalized Laplacian with eigenvalue `μ`, then `Y = D^{-1/2} u` has energy
@@ -113,12 +94,12 @@ theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_eq
     {u : V → ℝ} {μ : ℝ} (hμ : normalizedLaplacian W *ᵥ u = μ • u) :
     (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
       (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = μ * (u ⬝ᵥ u) := by
-  rw [dotProduct_laplacian_mulVec_inv_sqrt_degree_mul, hμ, dotProduct_smul, smul_eq_mul]
+  rw [dotProduct_laplacian_mulVec_inv_sqrt_mul, hμ, dotProduct_smul, smul_eq_mul]
 
 /-- If the `uₐ` are unit eigenvectors of the normalized Laplacian with eigenvalues `μₐ`, then the
 energy of the functions `D^{-1/2} uₐ` is `∑ₐ μₐ`. For positive degrees, orthonormal `uₐ` and the
 smallest eigenvalues this is the least energy in `isLeast_laplacianEigenmap`. -/
-theorem sum_dotProduct_laplacian_mulVec_inv_sqrt_degree_mul
+theorem sum_dotProduct_laplacian_mulVec_inv_sqrt_mul
     {ι : Type*} [Fintype ι] {u : ι → V → ℝ} {μ : ι → ℝ} (hu : ∀ a, u a ⬝ᵥ u a = 1)
     (hμ : ∀ a, normalizedLaplacian W *ᵥ u a = μ a • u a) :
     ∑ a, (fun i ↦ (√(degree W i))⁻¹ * u a i) ⬝ᵥ
