@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Algebra.CyclicQuotient
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.BoundedOperator
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.CyclicQuotient
-import TauCeti.Topology.Algebra.Module.End.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Commutators and algebraic traces on bounded operators
@@ -79,10 +79,10 @@ linear trace vanishes. In infinite dimension this trace is identically zero. -/
 theorem ContinuousLinearMap.mem_commutatorSubmodule_iff_trace_eq_zero (x : H →L[𝕜] H) :
     x ∈ commutatorSubmodule 𝕜 (H →L[𝕜] H) ↔ LinearMap.trace 𝕜 H x.toLinearMap = 0 := by
   by_cases h : FiniteDimensional 𝕜 H
-  · rw [← algEquiv_apply_mem_commutatorSubmodule_iff
-      (Module.End.toContinuousLinearMap (𝕜 := 𝕜) H).symm,
-      Module.End.mem_commutatorSubmodule_iff_trace_eq_zero,
-      Module.End.toContinuousLinearMap_symm_apply]
+  · let e := Module.End.toContinuousLinearMap (𝕜 := 𝕜) H
+    have hx : e x.toLinearMap = x := LinearMap.toContinuousLinearMap_coe x
+    rw [← Module.End.mem_commutatorSubmodule_iff_trace_eq_zero,
+      ← algEquiv_apply_mem_commutatorSubmodule_iff e, hx]
   · simp [commutatorSubmodule_continuousLinearMap_eq_top (Or.inr h),
       TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
 
@@ -102,9 +102,8 @@ theorem LinearMap.forall_map_mul_comm_iff_exists_eq_trace_smul_continuousLinearM
           simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_mul]
             using hτ (e x) (e y))
       refine ⟨c, fun x ↦ ?_⟩
-      have hx := hc (e.symm x)
-      rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply] at hx
-      simpa only [e, Module.End.toContinuousLinearMap_symm_apply] using hx
+      have hx : e x.toLinearMap = x := LinearMap.toContinuousLinearMap_coe x
+      simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, hx] using hc x.toLinearMap
     · rw [τ.eq_zero_of_map_mul_comm_continuousLinearMap hτ (Or.inr h)]
       exact ⟨0, fun x ↦ by simp⟩
   · rintro ⟨c, hc⟩ x y
