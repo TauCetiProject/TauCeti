@@ -18,19 +18,22 @@ upper half plane, frequently in 𝓝[≠] τ. Agreement above
 a given real height and eventual equality along `UpperHalfPlane.atImInfty`
 also determines equality on the entire upper half plane.
 
+The frequent-equality proof adapts Mathlib `UpperHalfPlane.eq_zero_of_frequently`
+to equality of functions with values in an arbitrary complex normed space.
+
 The `AnalyticOnNhd` statements require no completeness assumption. For
 manifold-holomorphic functions into a complete complex normed space, obtain the analytic
 canonical extensions pointwise using `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`
 from the upper-half-plane manifold module, then apply these identity theorems.
 -/
 public section
-namespace TauCeti.UpperHalfPlaneFunction
+namespace TauCeti.UpperHalfPlane
 open Filter Topology
 
 /-- Agreement on a set accumulating at some upper-half-plane point τ, frequently in
 `𝓝[≠] τ`, determines analytic functions. -/
 theorem eq_of_frequently_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
+    {f g : UpperHalfPlane → E} {τ : UpperHalfPlane}
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hc : ∃ᶠ z in 𝓝[≠] τ, f z = g z) : f = g := by
@@ -51,16 +54,16 @@ theorem eq_of_frequently_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
 /-- Functions with analytic canonical extensions that agree on a neighbourhood of an
 upper-half-plane point are equal. -/
 theorem eq_of_eventuallyEq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
+    {f g : UpperHalfPlane → E} {τ : UpperHalfPlane}
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hc : f =ᶠ[𝓝 τ] g) : f = g :=
-  eq_of_frequently_eq f g τ hf hg (hc.filter_mono nhdsWithin_le_nhds).frequently
+  eq_of_frequently_eq hf hg (hc.filter_mono nhdsWithin_le_nhds).frequently
 
 /-- Functions with analytic canonical extensions that agree wherever `R < im τ`,
 for a fixed real height `R`, are equal. -/
 theorem eq_of_forall_im_gt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (f g : UpperHalfPlane → E) (R : ℝ)
+    {f g : UpperHalfPlane → E} (R : ℝ)
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hc : ∀ τ : UpperHalfPlane, R < τ.im → f τ = g τ) : f = g := by
@@ -68,7 +71,7 @@ theorem eq_of_forall_im_gt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   have hz₀ : 0 < z₀.im := by dsimp [z₀]; linarith [le_max_right R 0]
   have hR : R < (⟨z₀, hz₀⟩ : UpperHalfPlane).im := by
     dsimp [z₀]; linarith [le_max_left R 0]
-  apply eq_of_eventuallyEq f g ⟨z₀, hz₀⟩ hf hg
+  apply eq_of_eventuallyEq (τ := ⟨z₀, hz₀⟩) hf hg
   filter_upwards [(isOpen_lt continuous_const UpperHalfPlane.continuous_im).mem_nhds hR]
     with τ hτ
   exact hc τ hτ
@@ -76,11 +79,11 @@ theorem eq_of_forall_im_gt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 /-- Analytic canonical extensions and eventual equality at imaginary infinity determine
 whole-domain equality of the original upper-half-plane functions. -/
 theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (f g : UpperHalfPlane → E)
+    {f g : UpperHalfPlane → E}
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hc : f =ᶠ[UpperHalfPlane.atImInfty] g) : f = g := by
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
-  exact eq_of_forall_im_gt_eq f g R hf hg (fun τ hτ ↦ hR τ hτ.le)
+  exact eq_of_forall_im_gt_eq R hf hg (fun τ hτ ↦ hR τ hτ.le)
 
-end TauCeti.UpperHalfPlaneFunction
+end TauCeti.UpperHalfPlane

@@ -48,7 +48,6 @@ roots `aᵢ` are holomorphic.
   Fréchet derivative of `extChartAt J (f τ) ∘ f ∘ ofComplex`.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
-* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`.
 * `TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex` and
   `TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex` —
   canonical complex-chart differentiability for normed-space targets, without completeness.
@@ -68,6 +67,10 @@ roots `aᵢ` are holomorphic.
 * `TauCeti.UpperHalfPlane.not_accPt_zeros_comp_ofComplex` and
   `TauCeti.UpperHalfPlane.exists_isOpen_zeros_inter` — a subset's zeros isolate in an
   open neighbourhood.
+
+The two canonical complex-chart differentiability lemmas generalize and adapt Mathlib
+`UpperHalfPlane.mdifferentiableAt_iff` and `UpperHalfPlane.mdifferentiable_iff` from scalar
+complex targets to complex normed-space targets.
 
 ## References
 
