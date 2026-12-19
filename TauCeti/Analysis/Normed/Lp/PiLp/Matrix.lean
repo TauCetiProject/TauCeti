@@ -22,6 +22,20 @@ open scoped ENNReal
 
 namespace PiLp
 
+/-- The ℓᵖ norm of the coordinate unit vectors in a nonempty finite supremum-norm
+space is the cardinality raised to the reciprocal exponent. -/
+@[simp]
+theorem norm_toLp_pi_single_one {κ E : Type*} [Fintype κ] [DecidableEq κ] [Nonempty κ]
+    [NormedAddCommGroup E] [One E] [NormOneClass E] {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    ‖WithLp.toLp p (fun i : κ ↦ (Pi.single i (1 : E) : κ → E))‖ =
+      (Fintype.card κ : ℝ) ^ (1 / p.toReal) := by
+  calc
+    _ = ‖WithLp.toLp p (fun _ : κ ↦ (1 : ℝ))‖ :=
+      norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]
+    _ = _ := by
+      simpa [Function.const_def, ENNReal.toReal_div] using
+        norm_toLp_const' (ι := κ) (1 : ℝ)
+
 variable {ι κ E : Type*} [Fintype ι] [Fintype κ] [SeminormedAddCommGroup E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 

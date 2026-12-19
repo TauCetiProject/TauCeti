@@ -125,15 +125,7 @@ theorem forall_norm_toLp_pi_le_mul_rademacherMoment_iff {C : ℝ} :
       ((fun i : κ ↦ Pi.single i (1 : 𝕜)) ∘ (Fintype.equivFin κ).symm)
     rw [rademacherMoment_comp_equiv, rademacherMoment_pi_single_one,
       mul_one, PiLp.norm_toLp_comp_equiv] at h'
-    have heq : ‖WithLp.toLp q (fun i : κ ↦ (Pi.single i (1 : 𝕜) : κ → 𝕜))‖ =
-        (Fintype.card κ : ℝ) ^ (1 / q.toReal) := by
-      calc
-        _ = ‖WithLp.toLp q (fun _ : κ ↦ (1 : ℝ))‖ :=
-          PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]
-        _ = _ := by
-          simpa [Function.const_def, ENNReal.toReal_div] using
-            PiLp.norm_toLp_const' (ι := κ) (1 : ℝ)
-    rwa [heq] at h'
+    rwa [PiLp.norm_toLp_pi_single_one] at h'
   · intro h n x
     exact (norm_toLp_pi_le_card_rpow_mul_rademacherMoment hq hs x).trans
       (mul_le_mul_of_nonneg_right h (rademacherMoment_nonneg _ _))
@@ -185,16 +177,10 @@ theorem forall_norm_toLp_pi_le_mul_steinhausMoment_iff {C : ℝ} :
     have h' := h (Fintype.card κ)
       (fun i ↦ Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ))
     rw [steinhausMoment_pi_single_one (by linarith), mul_one] at h'
-    have heq : ‖WithLp.toLp q (fun i : Fin (Fintype.card κ) ↦
-        (Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ) : κ → ℂ))‖ =
-        (Fintype.card κ : ℝ) ^ (1 / q.toReal) := by
-      calc
-        _ = ‖WithLp.toLp q (fun _ : Fin (Fintype.card κ) ↦ (1 : ℝ))‖ :=
-          PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]
-        _ = _ := by
-          simpa [Function.const_def, ENNReal.toReal_div] using
-            PiLp.norm_toLp_const' (ι := Fin (Fintype.card κ)) (1 : ℝ)
-    rwa [heq] at h'
+    have heq := PiLp.norm_toLp_comp_equiv (p := q) (Fintype.equivFin κ).symm
+      (fun i : κ ↦ (Pi.single i (1 : ℂ) : κ → ℂ))
+    simp only [Function.comp_def] at heq
+    rwa [heq, PiLp.norm_toLp_pi_single_one] at h'
   · intro h n x
     exact (norm_toLp_pi_le_card_rpow_mul_steinhausMoment hq hs x).trans
       (mul_le_mul_of_nonneg_right h (steinhausMoment_nonneg _))
