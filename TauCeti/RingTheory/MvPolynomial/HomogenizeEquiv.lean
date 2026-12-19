@@ -258,11 +258,12 @@ theorem eval_aeval_homogenizeEquiv {σ τ K : Type*} [Semifield K] {N : ℕ}
   have hcomp : (fun o ↦ aeval x (Option.elim' d g o)) = eval x d •
       Option.elim' 1 (fun t ↦ eval x (g t) / eval x d) := by
     ext (_ | t) <;> simp [aeval_eq_eval, mul_div_cancel₀ _ hd]
-  -- Extract the denominator power by homogeneity, then evaluate in the chart with first entry one.
-  conv_lhs =>
-    rw [← aeval_eq_eval, comp_aeval_apply, hcomp,
-      aeval_eq_eval, (homogenizeEquiv τ K N p).property.eval_smul,
-      ← eval_aeval_option_elim_one_X, aeval_homogenizeEquiv_one_X]
+  let y := Option.elim' 1 (fun t ↦ eval x (g t) / eval x d)
+  let F := (homogenizeEquiv τ K N p : MvPolynomial (Option τ) K)
+  have hscale : eval x (aeval (Option.elim' d g) F) = eval x d ^ N * eval y F := by
+    conv_lhs => rw [← aeval_eq_eval, comp_aeval_apply, hcomp, aeval_eq_eval]
+    exact (homogenizeEquiv τ K N p).property.eval_smul _ _
+  rw [hscale, ← eval_aeval_option_elim_one_X, aeval_homogenizeEquiv_one_X]
 
 /-- Differentiating in an affine variable `Xⱼ` commutes with setting `X₀ = 1`. -/
 @[simp]
