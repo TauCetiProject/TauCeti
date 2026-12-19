@@ -189,8 +189,8 @@ section Integrability
 variable {E : Type*} [MetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] [ProperSpace E]
   {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Set E} {s : E → EReal} {x : E} {r : ℝ}
 
-/-- On a ball whose closure lies in the domain and whose centre is not a pole, a superharmonic
-function is finite almost everywhere and has integrable real part. -/
+/-- On an open ball whose closed ball lies in the domain and whose centre is not a pole, a
+superharmonic function is finite almost everywhere and has integrable real part. -/
 private theorem IsSuperharmonicOn.integrableOn_and_ae_ne_top_of_ne_top
     (hs : IsSuperharmonicOn s Ω μ) (hr : 0 < r) (hsub : closedBall x r ⊆ Ω) (hx : s x ≠ ⊤) :
     IntegrableOn (fun y ↦ (s y).toReal) (ball x r) μ ∧ ∀ᵐ y ∂μ.restrict (ball x r), s y ≠ ⊤ := by
@@ -202,8 +202,8 @@ private theorem IsSuperharmonicOn.integrableOn_and_ae_ne_top_of_ne_top
 
 variable [μ.IsOpenPosMeasure]
 
-/-- Every point of an open domain lies in a ball whose closure lies in the domain and whose
-centre is not a pole of the superharmonic function. -/
+/-- Every point of an open domain lies in an open ball whose closed ball lies in the domain and
+whose centre is not a pole of the superharmonic function. -/
 private theorem IsSuperharmonicOn.exists_mem_ball_ne_top (hs : IsSuperharmonicOn s Ω μ)
     (hΩ : IsOpen Ω) (hx : x ∈ Ω) :
     ∃ z ρ, 0 < ρ ∧ closedBall z ρ ⊆ Ω ∧ s z ≠ ⊤ ∧ x ∈ ball z ρ := by
@@ -272,7 +272,8 @@ theorem IsSuperharmonicOn.ballMean_eq_setAverage_toReal (hs : IsSuperharmonicOn 
     (ne_top_of_le_ne_top (EReal.coe_ne_top _) (ballMean_le_setAverage_toReal hint hae))
 
 /-- **Super-mean-value inequality for Lebesgue averages.** A superharmonic function on an open
-set dominates the average of its real part over every ball whose closure lies in the set. -/
+set dominates the average of its real part over every open ball `ball x r` whose closed ball
+`closedBall x r` lies in the set. -/
 theorem IsSuperharmonicOn.setAverage_toReal_le (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω)
     (hr : 0 < r) (hsub : closedBall x r ⊆ Ω) :
     ((⨍ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) ≤ s x :=

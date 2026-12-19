@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Topology.Semicontinuity.Basic
 import Mathlib.Topology.TietzeExtension
+import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Lp.BallAverage
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Topology.Instances.EReal
@@ -82,6 +83,23 @@ theorem le_ballMean_of_forall_le {c : ℝ} (h₀ : μ (ball x r) ≠ 0) (hfin : 
   simpa only [ContinuousMap.const_apply, setAverage_const h₀ hfin] using
     (ContinuousMap.const E c).setAverage_le_ballMean (μ := μ) hc
 
+/-- On a ball of finite positive measure, adding a constant to an integrable function adds it
+to the average. -/
+private theorem setAverage_ball_const_add {g : E → ℝ} (c : ℝ) (hg : IntegrableOn g (ball x r) μ)
+    (h₀ : μ (ball x r) ≠ 0) (hfin : μ (ball x r) ≠ ⊤) :
+    ⨍ y in ball x r, (c + g y) ∂μ = c + ⨍ y in ball x r, g y ∂μ := by
+  rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
+
+/-- On a ball of finite positive measure, the average of `c + g` is at most `m` exactly when the
+integral of `g` is at most `(m - c) μ(B)`. -/
+private theorem setAverage_ball_const_add_le_iff {g : E → ℝ} {c m : ℝ}
+    (hg : IntegrableOn g (ball x r) μ) (h₀ : μ (ball x r) ≠ 0) (hfin : μ (ball x r) ≠ ⊤) :
+    ⨍ y in ball x r, (c + g y) ∂μ ≤ m ↔
+      ∫ y in ball x r, g y ∂μ ≤ (m - c) * μ.real (ball x r) := by
+  have hpos : 0 < μ.real (ball x r) := ENNReal.toReal_pos h₀ hfin
+  rw [setAverage_ball_const_add c hg h₀ hfin, setAverage_eq, smul_eq_mul, ← le_sub_iff_add_le',
+    inv_mul_le_iff₀ hpos, mul_comm]
+
 variable [OpensMeasurableSpace E] [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 
 /-- For a real function continuous on the closed ball the ball mean is its usual average. -/
@@ -153,8 +171,7 @@ theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
     exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ hfin)) hint
   let φ : C(E, ℝ) := ⟨fun z ↦ c + g z, continuous_const.add hg⟩
   refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
-  · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk,
-      setAverage_fun_add (integrableOn_const hfin) hi, setAverage_const hμ hfin]
+  · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk, setAverage_ball_const_add c hi hμ hfin]
     exact lt_add_of_pos_right _ havg
   · by_cases h : z ∈ ball y ε
     · refine le_trans (EReal.coe_le_coe_iff.2 ?_) (le_of_lt (hsub h))
@@ -211,12 +228,6 @@ theorem ballMean_iSup_of_directed {ι : Type*} [Nonempty ι] {F : ι → E → E
 
 /-! ### Comparison with the Lebesgue average -/
 
-/-- An extended real bounded below by a real `c` is `c` plus its excess over `c`. -/
-private theorem eq_coe_add_toENNReal_sub {e : EReal} {c : ℝ} (hc : (c : EReal) ≤ e) :
-    e = c + ((e - c).toENNReal : EReal) := by
-  rw [EReal.coe_toENNReal ((EReal.sub_nonneg (.inr (EReal.coe_ne_top c))
-    (.inr (EReal.coe_ne_bot c))).2 hc), add_comm, EReal.sub_add_cancel]
-
 /-- If the mean of a function lower semicontinuous on a closed ball and bounded below there by
 `c` is at most `m`, then the excess over `c` is almost everywhere measurable on the open ball
 `B` and has integral at most `(m - c) μ(B)` there. -/
@@ -261,17 +272,9 @@ private theorem aemeasurable_and_lintegral_le_of_ballMean_le
           simp [φ, EReal.coe_nnreal_eq_coe_real]
       _ ≤ c + ((s y - c).toENNReal : EReal) :=
           add_le_add_right (EReal.coe_ennreal_le_coe_ennreal_iff.2 hle) _
-      _ = s y := (eq_coe_add_toENNReal_sub (hc y hy)).symm
-  have hfin := (measure_ball_lt_top (μ := μ) (x := x) (r := r)).ne
-  have havg := EReal.coe_le_coe_iff.1 ((φ.setAverage_le_ballMean hφ).trans hm)
-  rw [ContinuousMap.coe_mk, setAverage_fun_add (integrableOn_const hfin) hint,
-    setAverage_const h₀ hfin, setAverage_eq, smul_eq_mul] at havg
-  have hpos : 0 < μ.real (ball x r) := ENNReal.toReal_pos h₀ hfin
-  calc ∫ y in ball x r, (g n y : ℝ) ∂μ
-      = μ.real (ball x r) * ((μ.real (ball x r))⁻¹ * ∫ y in ball x r, (g n y : ℝ) ∂μ) := by
-        field_simp
-    _ ≤ μ.real (ball x r) * (m - c) := by gcongr; linarith
-    _ = (m - c) * μ.real (ball x r) := mul_comm _ _
+      _ = s y := (EReal.eq_coe_add_toENNReal_sub (hc y hy)).symm
+  exact (setAverage_ball_const_add_le_iff hint h₀ measure_ball_lt_top.ne).1
+    (EReal.coe_le_coe_iff.1 ((φ.setAverage_le_ballMean hφ).trans hm))
 
 /-- The bounds of `aemeasurable_and_lintegral_le_of_ballMean_le`, read as statements about the
 real part of `s`: it is finite almost everywhere and integrable on the open ball, with average
@@ -293,7 +296,7 @@ private theorem ae_ne_top_and_integrableOn_and_setAverage_le
   have hreal : (fun y ↦ (s y).toReal) =ᵐ[μ.restrict (ball x r)]
       fun y ↦ c + ((s y - c).toENNReal).toReal := by
     filter_upwards [hae, ae_restrict_mem measurableSet_ball] with y hy hyB
-    have h := eq_coe_add_toENNReal_sub (hc y (ball_subset_closedBall hyB))
+    have h := EReal.eq_coe_add_toENNReal_sub (hc y (ball_subset_closedBall hyB))
     rw [← EReal.coe_ennreal_toReal hy.ne, ← EReal.coe_add] at h
     exact (congrArg EReal.toReal h).trans (EReal.toReal_coe _)
   have hfin' := (measure_ball_lt_top (μ := μ) (x := x) (r := r)).ne
@@ -306,12 +309,8 @@ private theorem ae_ne_top_and_integrableOn_and_setAverage_le
     rw [integral_toReal hmeas hae]
     exact ENNReal.toReal_le_of_le_ofReal
       (mul_nonneg (sub_nonneg.2 (EReal.coe_le_coe_iff.1 hcm)) hpos.le) hle
-  rw [average_congr hreal, setAverage_fun_add (integrableOn_const hfin') hint,
-    setAverage_const h₀ hfin', setAverage_eq, smul_eq_mul]
-  have : (μ.real (ball x r))⁻¹ * ∫ y in ball x r, ((s y - c).toENNReal).toReal ∂μ ≤ m - c := by
-    rw [inv_mul_le_iff₀ hpos]
-    linarith
-  linarith
+  rw [average_congr hreal]
+  exact (setAverage_ball_const_add_le_iff hint h₀ hfin').2 hI
 
 /-- A function lower semicontinuous on a closed ball, never `⊥` there and with mean different
 from `⊤`, is finite almost everywhere on the open ball. -/
