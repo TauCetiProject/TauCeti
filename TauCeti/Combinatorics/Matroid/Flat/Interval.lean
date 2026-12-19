@@ -16,29 +16,33 @@ For flats `F ⊆ G` of a matroid `M`, the interval minor `(M ↾ G) ／ F` has g
 its flats are the sets `H \ F` for the flats `H` of `M` with `F ⊆ H ⊆ G`. This file builds the
 resulting order isomorphism `Matroid.Flat.iccOrderIso` between the interval `[F, G]` of the
 lattice of flats of `M` and the lattice of flats of `(M ↾ G) ／ F`, and shows that it shifts ranks
-by the rank of `F`. In particular the rank of the interval minor is the difference of the ranks of
-`G` and `F`, and a contraction by a flat has no loops.
+by the rank of `F`: the rank of `H \ F` in the interval minor plus the rank of `F` is the rank of
+`H`. In particular the rank of the interval minor plus the rank of `F` is the rank of `G`, so when
+`M` has finite rank, the rank of the interval minor is the difference of the ranks of `G` and `F`
+and the grading shifts down by the rank of `F`. A contraction by a flat has no loops.
 
 Through this isomorphism, quantities attached to intervals of the lattice of flats, such as
 Möbius function values, are compared with the same quantities for the bottom-to-top interval of
 an interval minor; this is how the characteristic polynomials of the minors `(M ↾ G) ／ F` are
 expanded over the intervals `[F, G]`.
 
-The two descriptions of flats behind it hold more generally: the flats of a contraction `M ／ C`
-are the sets `X` disjoint from `C` with `X ∪ C` a flat of `M` (`Matroid.isFlat_contract_iff`), and
-the flats of a restriction `M ↾ R` to a flat `R` are the flats of `M` contained in `R`
-(`Matroid.IsFlat.isFlat_restrict_iff`).
+The two descriptions of flats behind it hold more generally: for `C ⊆ M.E`, the flats of a
+contraction `M ／ C` are the sets `X` disjoint from `C` with `X ∪ C` a flat of `M`
+(`Matroid.isFlat_contract_iff`), and the flats of a restriction `M ↾ R` to a flat `R` are the
+flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
 
 ## Main declarations
 
-* `Matroid.isFlat_contract_iff`: the flats of a contraction.
+* `Matroid.isFlat_contract_iff`: the flats of a contraction by a subset of the ground set.
 * `Matroid.IsFlat.isFlat_restrict_iff`: the flats of the restriction to a flat.
 * `Matroid.IsFlat.contract_loopless`: a contraction by a flat has no loops.
 * `Matroid.Flat.iccOrderIso`: the order isomorphism between `[F, G]` and the lattice of flats of
   `(M ↾ G) ／ F`.
-* `Matroid.Flat.eRk_iccOrderIso_add_eRk`, `Matroid.Flat.grade_iccOrderIso`: it shifts ranks by
+* `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
+* `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
   the rank of `F`.
-* `Matroid.Flat.eRank_restrict_contract_add_eRk`: the rank of the interval minor.
+* `Matroid.Flat.eRank_restrict_contract_add_eRk`: the rank of the interval minor plus the rank
+  of `F` is the rank of `G`.
 
 ## References
 

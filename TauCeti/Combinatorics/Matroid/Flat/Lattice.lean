@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Matroid.Loop
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Combinatorics.Matroid.Rank.Finite
+public import Mathlib.Order.Copy
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.ModularLattice
@@ -127,7 +128,8 @@ def orderIsoCloseds (M : Matroid α) : M.Flat ≃o M.subtypeClosure.Closeds wher
 /-! ### The closure of a set as a flat -/
 
 /-- The closure `M.closure X` of a set `X`, as a flat of `M`. -/
-protected def closure (M : Matroid α) (X : Set α) : M.Flat := ⟨M.closure X, M.isFlat_closure X⟩
+@[expose] protected def closure (M : Matroid α) (X : Set α) : M.Flat :=
+  ⟨M.closure X, M.isFlat_closure X⟩
 
 @[simp] lemma coe_closure (X : Set α) : (Flat.closure M X : Set α) = M.closure X := (rfl)
 
@@ -150,7 +152,7 @@ lemma closure_le_iff {F : M.Flat} (hX : X ⊆ M.E := by aesop_mat) :
 
 /-- The closure of a set is the least flat containing its part in the ground set; this is the
 Galois insertion of the lattice of flats into the subsets of the ground set. -/
-def gi (M : Matroid α) :
+@[expose] def gi (M : Matroid α) :
     GaloisInsertion (fun X : Iic M.E ↦ Flat.closure M X) (fun F ↦ ⟨F, F.coe_subset_ground⟩) :=
   GaloisConnection.toGaloisInsertion (fun X _ ↦ closure_le_iff X.property)
     fun F ↦ (closure_coe F).ge
@@ -211,27 +213,21 @@ lemma bot_eq_closure_empty : (⊥ : M.Flat) = Flat.closure M ∅ := (rfl)
 
 @[simp] lemma mem_bot : e ∈ (⊥ : M.Flat) ↔ e ∈ M.loops := (Iff.rfl)
 
-/-- The flats of a matroid form a complete lattice under inclusion. -/
-instance instCompleteLattice : CompleteLattice M.Flat where
-  __ := instPartialOrder
-  sup := (· ⊔ ·)
-  inf := (· ⊓ ·)
-  sSup := sSup
-  sInf := sInf
-  top := ⊤
-  bot := ⊥
-  le_sup_left _ _ := le_closure_of_subset subset_union_left
-  le_sup_right _ _ := le_closure_of_subset subset_union_right
-  sup_le _ _ _ hF hG := closure_le_of_subset (union_subset hF hG)
-  inf_le_left _ _ := inter_subset_left
-  inf_le_right _ _ := inter_subset_right
-  le_inf _ _ _ hG hH := subset_inter hG hH
-  isLUB_sSup _ := ⟨fun _ hF ↦ le_closure_of_subset (subset_biUnion_of_mem hF),
-    fun _ hG ↦ closure_le_of_subset (iUnion₂_subset fun _ hF ↦ hG hF)⟩
-  isGLB_sInf _ := ⟨fun _ hF ↦ inter_subset_right.trans (biInter_subset_of_mem hF),
-    fun G hG ↦ subset_inter G.coe_subset_ground (subset_iInter₂ fun _ hF ↦ hG hF)⟩
-  le_top F := F.coe_subset_ground
-  bot_le _ := closure_le_of_subset (empty_subset _)
+/-- The flats of a matroid form a complete lattice under inclusion. It is lifted along the Galois
+insertion `Matroid.Flat.gi`, and copied so that its operations are the ones described above. -/
+instance instCompleteLattice : CompleteLattice M.Flat :=
+  (gi M).liftCompleteLattice.copy (· ≤ ·) rfl ⊤
+    (SetLike.coe_injective M.closure_ground.symm) ⊥ rfl (· ⊔ ·) rfl
+    (· ⊓ ·) (funext₂ fun F G ↦ SetLike.coe_injective (F.isFlat.inter G.isFlat).closure.symm)
+    sSup (funext fun S ↦ SetLike.coe_injective <| by
+      change _ = M.closure
+        (⋃₀ (Subtype.val '' ((⟨·, coe_subset_ground _⟩ : M.Flat → Iic M.E) '' S)))
+      rw [image_image, sUnion_image]; rfl)
+    sInf (funext fun S ↦ SetLike.coe_injective <| by
+      change _ = M.closure
+        (M.E ∩ ⋂₀ (Subtype.val '' ((⟨·, coe_subset_ground _⟩ : M.Flat → Iic M.E) '' S)))
+      rw [image_image, sInter_image]
+      exact (sInf S).isFlat.closure.symm)
 
 @[simp] lemma coe_iSup {ι : Sort*} (F : ι → M.Flat) :
     ((⨆ i, F i : M.Flat) : Set α) = M.closure (⋃ i, (F i : Set α)) := by
