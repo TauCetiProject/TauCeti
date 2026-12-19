@@ -56,7 +56,8 @@ functions (DLMF 10.11.9).
 ## Main results
 
 * `Complex.besselJ_mul_exp_int_mul_pi_mul_I`, `Complex.besselI_mul_exp_int_mul_pi_mul_I`:
-  DLMF 10.11.1 and 10.34.1.
+  DLMF 10.11.1 and 10.34.1; `Complex.besselJ_intCast_mul_exp_int_mul_pi_mul_I`: DLMF 10.11.1 at an
+  integer order, `J_n(z e^{mπi}) = (−1)^{mn} J_n(z)`, for every `z`.
 * `Complex.besselJ_neg_of_arg_nonpos`, `Complex.besselJ_neg_of_arg_pos`,
   `Complex.besselI_neg_of_arg_nonpos`, `Complex.besselI_neg_of_arg_pos`: the same in terms of
   `−z`, for every complex order (for an integer order see `Complex.besselJ_int_neg` in Mathlib
@@ -185,7 +186,7 @@ theorem besselY_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
       exp (-(ν * π * I)) * besselY ν z + 2 * I * cos (ν * π) * besselJ ν z := by
     fun_prop
   refine congrFun (eq_of_forall_ne_intCast hY' hg fun ν hν => ?_) ν
-  have hν' : ν ∈ integerComplement := mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm
+  have hν' : ν ∈ integerComplement := mem_integerComplement_of_forall_ne_intCast hν
   have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν'
   simp only [besselY_eq_div_sin hν', besselJ_neg_of_arg_nonpos _ hz]
   simp only [← neg_mul, exp_mul_I]
@@ -207,7 +208,7 @@ theorem besselY_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
       exp (ν * π * I) * besselY ν z - 2 * I * cos (ν * π) * besselJ ν z := by
     fun_prop
   refine congrFun (eq_of_forall_ne_intCast hY' hg fun ν hν => ?_) ν
-  have hν' : ν ∈ integerComplement := mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm
+  have hν' : ν ∈ integerComplement := mem_integerComplement_of_forall_ne_intCast hν
   have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν'
   simp only [besselY_eq_div_sin hν', besselJ_neg_of_arg_pos _ hz]
   simp only [← neg_mul, exp_mul_I]
@@ -327,15 +328,15 @@ theorem sin_mul_hankelH2_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
       sin_neg, cos_neg]
     ring
 
-/-- `J_n(z e^{mπi}) = (−1)^{mn} J_n(z)` at an integer order, under the hypothesis of
-DLMF 10.11.1. -/
-private theorem besselJ_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) {z : ℂ} {m : ℤ}
-    (h : arg (z * exp (m * π * I)) = arg z + m * π) :
+/-- **DLMF 10.11.1 at an integer order**: `J_n(z e^{mπi}) = (−1)^{mn} J_n(z)` for integers `n`
+and `m`. Since `J_n` is entire and `z e^{mπi} = ±z`, this holds for every `z`, with no condition
+on the argument of `z e^{mπi}`. -/
+theorem besselJ_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) (z : ℂ) (m : ℤ) :
     besselJ n (z * exp (m * π * I)) = (-1) ^ (m * n) * besselJ n z := by
-  rw [besselJ_mul_exp_int_mul_pi_mul_I _ h, neg_one_zpow_eq_exp_intCast_mul_pi_mul_I]
-  congr 2
-  push_cast
-  ring
+  rw [exp_intCast_mul_pi_mul_I, zpow_mul]
+  rcases Int.even_or_odd m with hm | hm
+  · simp [hm.neg_one_zpow]
+  · simp [hm.neg_one_zpow, besselJ_int_neg]
 
 /-- **DLMF 10.11.7**: at an integer order `n`,
 `H⁽¹⁾_n(z e^{mπi}) = (−1)^{mn−1} ((m − 1) H⁽¹⁾_n(z) + m H⁽²⁾_n(z))` for an integer `m`, whenever
@@ -344,7 +345,7 @@ theorem hankelH1_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) {z : ℂ} {m : ℤ}
     (h : arg (z * exp (m * π * I)) = arg z + m * π) :
     hankelH1 n (z * exp (m * π * I)) =
       (-1) ^ (m * n - 1) * ((m - 1) * hankelH1 n z + m * hankelH2 n z) := by
-  rw [hankelH1_def, hankelH1_def, hankelH2_def, besselJ_intCast_mul_exp_int_mul_pi_mul_I n h,
+  rw [hankelH1_def, hankelH1_def, hankelH2_def, besselJ_intCast_mul_exp_int_mul_pi_mul_I n z m,
     besselY_intCast_mul_exp_int_mul_pi_mul_I n h, zpow_sub₀ (by norm_num), zpow_one]
   linear_combination (2 * m * besselJ n z * (-1) ^ (m * n)) * I_sq
 
@@ -355,7 +356,7 @@ theorem hankelH2_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) {z : ℂ} {m : ℤ}
     (h : arg (z * exp (m * π * I)) = arg z + m * π) :
     hankelH2 n (z * exp (m * π * I)) =
       (-1) ^ (m * n) * (m * hankelH1 n z + (m + 1) * hankelH2 n z) := by
-  rw [hankelH2_def, hankelH1_def, hankelH2_def, besselJ_intCast_mul_exp_int_mul_pi_mul_I n h,
+  rw [hankelH2_def, hankelH1_def, hankelH2_def, besselJ_intCast_mul_exp_int_mul_pi_mul_I n z m,
     besselY_intCast_mul_exp_int_mul_pi_mul_I n h]
   linear_combination (-2 * m * besselJ n z * (-1) ^ (m * n)) * I_sq
 

@@ -75,7 +75,7 @@ theorem besselK_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
     fun_prop
   refine congrFun (eq_of_forall_ne_intCast hK' hg fun ν hν => ?_) ν
   have hs : sin (π * ν) ≠ 0 :=
-    sin_pi_mul_ne_zero (mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm)
+    sin_pi_mul_ne_zero (mem_integerComplement_of_forall_ne_intCast hν)
   simp only [besselK_eq_div_sin hν, besselI_neg_of_arg_nonpos _ hz]
   simp only [← neg_mul, exp_mul_I]
   simp only [neg_mul, cos_neg, sin_neg]
@@ -96,7 +96,7 @@ theorem besselK_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
     fun_prop
   refine congrFun (eq_of_forall_ne_intCast hK' hg fun ν hν => ?_) ν
   have hs : sin (π * ν) ≠ 0 :=
-    sin_pi_mul_ne_zero (mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm)
+    sin_pi_mul_ne_zero (mem_integerComplement_of_forall_ne_intCast hν)
   simp only [besselK_eq_div_sin hν, besselI_neg_of_arg_pos _ hz]
   simp only [← neg_mul, exp_mul_I]
   simp only [neg_mul, neg_neg, cos_neg, sin_neg]

@@ -16,7 +16,8 @@ The set `Complex.integerComplement` of complex numbers that are not integers is 
 functions on `ℂ` with values in a Hausdorff space that agree off the integers therefore agree
 everywhere (`Complex.eq_of_forall_ne_intCast`).
 The complement contains every nonzero real number of absolute value below one, and each of its
-points differs from every integer (`Complex.integerComplement.ne_intCast`).
+points differs from every integer (`Complex.integerComplement.ne_intCast`); conversely, a point
+that differs from every integer lies in it (`Complex.mem_integerComplement_of_forall_ne_intCast`).
 -/
 
 public section
@@ -30,6 +31,11 @@ theorem dense_integerComplement : Dense integerComplement :=
 /-- A point of the complement of the integers differs from every integer. -/
 theorem integerComplement.ne_intCast {x : ℂ} (hx : x ∈ integerComplement) (n : ℤ) : x ≠ n :=
   fun h => hx ⟨n, h.symm⟩
+
+/-- A point that differs from every integer lies in the complement of the integers. -/
+theorem mem_integerComplement_of_forall_ne_intCast {x : ℂ} (hx : ∀ n : ℤ, x ≠ n) :
+    x ∈ integerComplement :=
+  fun ⟨n, hn⟩ => hx n hn.symm
 
 /-- Two continuous functions from `ℂ` to a Hausdorff space that agree off the integers agree
 everywhere. -/
