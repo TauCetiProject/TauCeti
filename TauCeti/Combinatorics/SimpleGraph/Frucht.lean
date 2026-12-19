@@ -36,9 +36,9 @@ group is isomorphic to `Γ` via left multiplication.
 
 ## Main results
 
-* `SimpleGraph.exists_cubic_aut_mulEquiv`: every finite group is the automorphism group of a
+* `TauCeti.exists_cubic_aut_mulEquiv`: every finite group is the automorphism group of a
   finite cubic graph in the same universe.
-* `SimpleGraph.exists_aut_mulEquiv`: every finite group is the automorphism group of a finite
+* `TauCeti.exists_aut_mulEquiv`: every finite group is the automorphism group of a finite
   simple graph in the same universe.
 
 ## References
@@ -52,7 +52,9 @@ group is isomorphic to `Γ` via left multiplication.
 
 universe u
 
-namespace SimpleGraph
+namespace TauCeti
+
+open SimpleGraph
 
 namespace Frucht
 
@@ -436,7 +438,7 @@ lemma adj_w_iff (k : Fin m) (g : Γ) (v : Vert Γ m) :
           ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩).symm⟩)
 
 
-lemma neighborSet_tri_eq (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
+lemma neighborSet_tri (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     (fruchtGraph s).neighborSet (.tri i p g) =
       {.tri i p.next g, .tri i p.prev g, extNbr s i p g} := by
   ext v
@@ -452,17 +454,17 @@ lemma neighborSet_tri_eq (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     · exact Or.inl ⟨p.prev, p.prev_ne, rfl⟩
     · exact Or.inr rfl
 
-lemma neighborSet_tri (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
+lemma ncard_neighborSet_tri (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     ((fruchtGraph s).neighborSet (.tri i p g)).ncard = 3 := by
   have hne : ∀ q, extNbr s i p g ≠ .tri i q g := fun q h => extNbr_ne_same_tri s h rfl
   exact Set.ncard_eq_three.2 ⟨.tri i p.next g, .tri i p.prev g, extNbr s i p g,
     by simp [p.next_ne_prev], (hne p.next).symm, (hne p.prev).symm,
-    neighborSet_tri_eq s i p g⟩
+    neighborSet_tri s i p g⟩
 
 lemma fruchtGraph_ncard_neighborSet (v : Vert Γ m) :
     ((fruchtGraph s).neighborSet v).ncard = 3 := by
   cases v with
-  | tri i p g => exact neighborSet_tri s i p g
+  | tri i p g => exact ncard_neighborSet_tri s i p g
   | z1 g =>
     have hset : (fruchtGraph s).neighborSet (.z1 g) =
         {.tri ⟨0, by omega⟩ .c g, .tri ⟨3, by omega⟩ .c g,
@@ -510,18 +512,18 @@ def mulLeft (h : Γ) : Vert Γ m → Vert Γ m
 @[simp] lemma mulLeft_w (h : Γ) (k : Fin m) (g : Γ) :
     mulLeft h (.w k g) = .w k (h * g) := rfl
 
-lemma mulLeft_inv (h : Γ) (u : Vert Γ m) : mulLeft h⁻¹ (mulLeft h u) = u := by
+lemma mulLeft_inv_mulLeft (h : Γ) (u : Vert Γ m) : mulLeft h⁻¹ (mulLeft h u) = u := by
   cases u <;> simp
 
 lemma mulLeft_injective (h : Γ) : Function.Injective (mulLeft h : Vert Γ m → Vert Γ m) :=
-  Function.LeftInverse.injective (mulLeft_inv h)
+  Function.LeftInverse.injective (mulLeft_inv_mulLeft h)
 
 lemma mulLeft_eq_tri_iff (h : Γ) (u : Vert Γ m) (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     mulLeft h u = .tri i p g ↔ u = .tri i p (h⁻¹ * g) := by
   constructor
   · intro heq
     have := congrArg (mulLeft h⁻¹) heq
-    rw [mulLeft_inv] at this; exact this
+    rw [mulLeft_inv_mulLeft] at this; exact this
   · rintro rfl; simp
 
 lemma mulLeft_extNbr (h : Γ) (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
@@ -543,7 +545,7 @@ lemma mulLeft_extNbr (h : Γ) (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
 def mulLeftIso (h : Γ) : fruchtGraph s ≃g fruchtGraph s where
   toFun := mulLeft h
   invFun := mulLeft h⁻¹
-  left_inv := mulLeft_inv h
+  left_inv := mulLeft_inv_mulLeft h
   right_inv := by rintro (_ | _ | _ | _) <;> simp
   map_rel_iff' := by
     intro u v
@@ -842,7 +844,7 @@ lemma map_tri_two_idx (p : TriPos) (g : Γ) :
 Pulling that path back along `φ⁻¹` forces `T₃(g)` to exit via `.b` to `T₄(g)` (since `.a` is
 already used and `extNbr T₃.c = z₁` is not in a triangle), and then forces `T₄(g)` to have an
 external neighbour in `T₂`, contradicting that `T₄` only connects to `T₃`, `T₅`, and `z₂`. -/
-lemma map_tri_two_b_ne_of_two_step {g : Γ}
+lemma false_of_map_tri_three_a_eq_of_extNbr_eq {g : Γ}
     {i₁ i₀ : Fin (6 + 3 * m)} {p₁ p₁' p₀ p₀' q₂ : TriPos}
     (hp₁ : p₁' ≠ p₁)
     (he1 : φ (.tri ⟨3, by omega⟩ .a g) = .tri i₁ p₁ (grpMap φ g))
@@ -887,16 +889,16 @@ lemma map_tri_two_b (g : Γ) :
   | a =>
     have he1 : φ (.tri ⟨3, by omega⟩ .a g) = .tri ⟨1, by omega⟩ .b (grpMap φ g) := by
       have := map_extNbr φ hφ; rwa [extNbr_two_b, extNbr_two_a] at this
-    exact (map_tri_two_b_ne_of_two_step φ (by decide) he1
+    exact (false_of_map_tri_three_a_eq_of_extNbr_eq φ (by decide) he1
       (extNbr_one_a s _) (extNbr_zero_a s _)).elim
   | b => exact hφ
   | c =>
     have he1 : φ (.tri ⟨3, by omega⟩ .a g) = .tri ⟨0, by omega⟩ .a (grpMap φ g) := by
       have := map_extNbr φ hφ; rwa [extNbr_two_b, extNbr_two_c] at this
-    exact (map_tri_two_b_ne_of_two_step φ (by decide) he1
+    exact (false_of_map_tri_three_a_eq_of_extNbr_eq φ (by decide) he1
       (extNbr_zero_b s _) (extNbr_one_b s _)).elim
 
-lemma extNbr_c_not_isTri {n : ℕ} (hn3 : 3 ≤ n) (hn : n < 6 + 3 * m) (g : Γ) :
+lemma not_isTri_extNbr_c {n : ℕ} (hn3 : 3 ≤ n) (hn : n < 6 + 3 * m) (g : Γ) :
     ¬ (extNbr s ⟨n, hn⟩ .c g).isTri := by
   match n, hn with
   | 0, _ => omega
@@ -918,7 +920,7 @@ lemma map_tri_step {n : ℕ} (hn3 : 3 ≤ n) (hn : n < 5 + 3 * m) (g : Γ)
       simp [extNbr_lt_b s n (by omega)]
     have htri' : (extNbr s ⟨n, by omega⟩ .c (grpMap φ g)).isTri := by
       rw [← map_extNbr φ hbc, map_isTri]; exact htri
-    exact extNbr_c_not_isTri (s := s) hn3 (by omega) (grpMap φ g) htri'
+    exact not_isTri_extNbr_c (s := s) hn3 (by omega) (grpMap φ g) htri'
   have hφc : φ (.tri ⟨n, by omega⟩ .c g) = .tri ⟨n, by omega⟩ .c (grpMap φ g) :=
     map_tri_third φ (by decide) (by decide) (by decide) ha hφb
   have hnext : φ (.tri ⟨n + 1, by omega⟩ .a g) = .tri ⟨n + 1, by omega⟩ .a (grpMap φ g) := by
@@ -1092,7 +1094,7 @@ public section
 /-- **Frucht's theorem (cubic version).** Every finite group is the automorphism group of a finite
 cubic graph in the same universe. -/
 theorem exists_cubic_aut_mulEquiv (Γ' : Type u) [Group Γ'] [Finite Γ'] :
-    ∃ (V : Type u) (_ : Fintype V) (X : _root_.SimpleGraph V) (_ : DecidableRel X.Adj),
+    ∃ (V : Type u) (_ : Fintype V) (X : SimpleGraph V) (_ : DecidableRel X.Adj),
       X.IsRegularOfDegree 3 ∧ Nonempty ((X ≃g X) ≃* Γ') := by
   let _ : Fintype Γ' := Fintype.ofFinite Γ'
   let e : Fin (Fintype.card Γ') ≃ Γ' := (Fintype.equivFin Γ').symm
@@ -1105,11 +1107,11 @@ theorem exists_cubic_aut_mulEquiv (Γ' : Type u) [Group Γ'] [Finite Γ'] :
 /-- **Frucht's theorem.** Every finite group is the automorphism group of a finite simple graph in
 the same universe. -/
 theorem exists_aut_mulEquiv (Γ' : Type u) [Group Γ'] [Finite Γ'] :
-    ∃ (V : Type u) (_ : Fintype V) (X : _root_.SimpleGraph V),
+    ∃ (V : Type u) (_ : Fintype V) (X : SimpleGraph V),
       Nonempty ((X ≃g X) ≃* Γ') := by
   obtain ⟨V, hV, X, _, _, hIso⟩ := exists_cubic_aut_mulEquiv Γ'
   exact ⟨V, hV, X, hIso⟩
 
 end
 
-end SimpleGraph
+end TauCeti
