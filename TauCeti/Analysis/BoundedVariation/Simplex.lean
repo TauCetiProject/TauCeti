@@ -105,6 +105,8 @@ private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E
     at hxC
   exact (hxC j).lt_of_ne fun h => hxc j hj ⟨hxi, h.symm⟩
 
+/-- The divergence theorem on a simplex in dimension `n ≥ 2`, from the divergence theorem on the
+open cell as a convex set. -/
 private theorem integral_div_eq_sum_facet_of_two_le (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
     {u : E → E} (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) =
@@ -163,24 +165,19 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
   have htr (A : F →ₗ[ℝ] F) : LinearMap.trace ℝ F A = (d ^ 2)⁻¹ * ⟪v, A v⟫ := by
     have hA : A v = LinearMap.trace ℝ F A • v :=
       LinearMap.congr_fun (LinearMap.eq_trace_smul_one_of_finrank_eq_one hF A) v
-    rw [hA, real_inner_smul_right, real_inner_self_eq_norm_sq, hvd]
-    field_simp
-  -- The segment is `t ↦ v₀ + t • v` on `[0, 1]`, and `u` is `C¹` along it.
-  set f : ℝ → F := ⇑(AffineMap.lineMap (k := ℝ) (K.points 0) (K.points 1))
-  have hf (t : ℝ) : f t = K.points 0 + t • v := by
-    simp only [f, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, v, add_comm (t • _)]
+    rw [hA, real_inner_smul_right, real_inner_self_eq_norm_sq, hvd,
+      mul_comm (LinearMap.trace ℝ F A), inv_mul_cancel_left₀ (pow_ne_zero 2 hd)]
+  -- `u` is `C¹` along the segment `t ↦ v₀ + t • v`, `t ∈ [0, 1]`.
   have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ContDiffAt ℝ 1 u (K.points 0 + t • v) :=
-    hf t ▸ hu _ (K.closedInterior_eq_affineSegment ▸ mem_image_of_mem f ht)
+    hu _ (K.closedInterior_eq_image_add_smul_sub ▸ mem_image_of_mem _ ht)
   have hcont : ContinuousOn (fun t : ℝ ↦ fderiv ℝ u (K.points 0 + t • v) v) (Icc 0 1) :=
     fun t ht ↦ (ContinuousAt.comp (f := fun t : ℝ ↦ K.points 0 + t • v)
       ((hseg t ht).fderiv_right (m := 0) le_rfl).continuousAt (by fun_prop)).clm_apply
       continuousAt_const |>.continuousWithinAt
   -- The fundamental theorem of calculus along the segment, paired with `v`.
-  have hftc : ∫ t in (0 : ℝ)..1, ⟪v, fderiv ℝ u (f t) v⟫ =
+  have hftc : ∫ t in (0 : ℝ)..1, ⟪v, fderiv ℝ u (K.points 0 + t • v) v⟫ =
       ⟪v, u (K.points 1)⟫ - ⟪v, u (K.points 0)⟫ := by
-    have h := sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℝ) (f := u) hseg
-    simp_rw [hf]
-    rw [← inner_sub_right, h]
+    rw [← inner_sub_right, sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℝ) hseg]
     exact (innerSL ℝ v).intervalIntegral_comp_comm (hcont.intervalIntegrable_of_Icc zero_le_one)
   -- The facet normals are `v / d` at `v₁` and `-v / d` at `v₀`.
   have h0 : K.facetNormal 0 = d⁻¹ • v := K.facetNormal_zero
@@ -190,9 +187,13 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
     Fin.sum_univ_two, setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero,
     setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero, h0, h1]
   simp_rw [htr, ContinuousLinearMap.coe_coe]
-  rw [intervalIntegral.integral_const_mul, hftc]
-  simp [real_inner_smul_right, real_inner_comm v]
-  field_simp
+  -- the facet opposite `vᵢ` is the other endpoint
+  have hrev0 : (0 : Fin 2).rev = 1 := by decide
+  have hrev1 : (1 : Fin 2).rev = 0 := by decide
+  -- `d (d²)⁻¹ (⟪v, u v₁⟫ - ⟪v, u v₀⟫) = ⟪u v₁, d⁻¹ v⟫ + ⟪u v₀, -(d⁻¹ v)⟫`
+  rw [intervalIntegral.integral_const_mul, hftc, hrev0, hrev1, inner_neg_right,
+    real_inner_smul_right, real_inner_smul_right, real_inner_comm v, real_inner_comm v (u _),
+    smul_eq_mul, ← mul_assoc, sq, mul_inv, ← mul_assoc, mul_inv_cancel₀ hd, one_mul]
   ring
 
 /-- **The divergence theorem on a simplex.** Let `K` be a simplex of dimension `d ≥ 1` in a real
