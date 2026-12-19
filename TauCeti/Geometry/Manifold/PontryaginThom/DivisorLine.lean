@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.RestrictScalars
 
 import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Topology.ContinuousOn.Extension
+import TauCeti.Topology.MetricSpace.Pseudo.Prod
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.LineEquiv
 
