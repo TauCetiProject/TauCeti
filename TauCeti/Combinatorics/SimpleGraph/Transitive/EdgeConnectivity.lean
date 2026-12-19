@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import TauCeti.Combinatorics.Graph.Connectivity.CutCapacity
 
 /-!

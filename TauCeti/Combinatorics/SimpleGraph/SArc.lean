@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.WalkFrom

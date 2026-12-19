@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 import Mathlib.Data.Set.Finite.Lattice
 
 /-!
@@ -67,6 +68,8 @@ components.
   with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
   a component of the subgraph induced on `s` lies in that component.
+* `SimpleGraph.ConnectedComponent.mem_of_mem_image_val_supp_of_adj`: every edge of `G` leaving
+  a connected component of `G − U` ends in `U`.
 * `SimpleGraph.ConnectedComponent.vertsFinset`: the vertices of a component of a graph on a
   subset `s` of a finite vertex type, as a finset of vertices of the ambient type, and
   `SimpleGraph.ConnectedComponent.not_adj_of_mem_vertsFinset`: for the subgraph induced on `s`,
@@ -171,6 +174,29 @@ theorem ConnectedComponent.mem_image_val_supp_of_adj {V : Type*} {G : SimpleGrap
   obtain ⟨hus, rfl⟩ := mem_image_val_supp_iff.mp hu
   exact mem_image_val_supp_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
     (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
+
+/-- Every edge of `G` leaving a connected component of `G − U` ends in `U`. -/
+theorem ConnectedComponent.mem_of_mem_image_val_supp_of_adj {V : Type*} {G : SimpleGraph V}
+    {U : Set V} {c : ((⊤ : G.Subgraph).deleteVerts U).coe.ConnectedComponent} {x y : V}
+    (hx : x ∈ Subtype.val '' c.supp) (hy : y ∉ Subtype.val '' c.supp) (hxy : G.Adj x y) :
+    y ∈ U := by
+  by_contra hyU
+  obtain ⟨⟨x', hx'H⟩, hx'c, rfl⟩ := hx
+  have hx'U : x' ∉ U := by
+    simpa only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
+      true_and] using hx'H
+  have hyH : y ∈ ((⊤ : G.Subgraph).deleteVerts U).verts := by
+    simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
+      true_and]
+    exact hyU
+  have hadj : ((⊤ : G.Subgraph).deleteVerts U).coe.Adj ⟨x', hx'H⟩ ⟨y, hyH⟩ := by
+    rw [Subgraph.coe_adj, Subgraph.deleteVerts_adj]
+    exact ⟨by simp, hx'U, by simp, hyU, Subgraph.top_adj.2 hxy⟩
+  have hyc : ⟨y, hyH⟩ ∈ c.supp := by
+    rw [ConnectedComponent.mem_supp_iff, ← ConnectedComponent.eq.2 hadj.reachable,
+      ← ConnectedComponent.mem_supp_iff]
+    exact hx'c
+  exact hy ⟨⟨y, hyH⟩, hyc, rfl⟩
 
 /-- The vertices of a component `c` of a graph on a subset `s` of a finite vertex type, as a finset
 of vertices of `V`: the image in `V` of the support of `c`. -/
