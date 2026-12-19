@@ -42,8 +42,8 @@ balls.
 * `TauCeti.ESubharmonicOn`: upper semicontinuous functions `E → EReal`, never `⊤`, with the
   sub-mean-value inequality on spheres.
 * `TauCeti.eSubharmonicOn_bot`: the constant `⊥` is subharmonic.
-* `TauCeti.ESubharmonicOn.union`: subharmonicity on two disjoint open sets gives subharmonicity on
-  their union.
+* `TauCeti.ESubharmonicOn.union_of_isOpen_of_disjoint`: subharmonicity on two disjoint open sets
+  gives subharmonicity on their union.
 * `TauCeti.SubharmonicOn.eSubharmonicOn`: a continuous subharmonic function is subharmonic in this
   sense.
 * `TauCeti.ESubharmonicOn.subharmonicOn`: on an open set, a continuous real-valued function that is
@@ -109,8 +109,9 @@ theorem eSubharmonicOn_bot : ESubharmonicOn (fun _ : E ↦ (⊥ : EReal)) U :=
 
 /-- A function subharmonic on each of two disjoint open sets is subharmonic on their union: a
 closed ball in the union is connected, so it lies in one of the two sets. -/
-theorem ESubharmonicOn.union (hV : ESubharmonicOn u V) (hW : ESubharmonicOn u W) (hVo : IsOpen V)
-    (hWo : IsOpen W) (hVW : Disjoint V W) : ESubharmonicOn u (V ∪ W) := by
+theorem ESubharmonicOn.union_of_isOpen_of_disjoint (hV : ESubharmonicOn u V)
+    (hW : ESubharmonicOn u W) (hVo : IsOpen V) (hWo : IsOpen W) (hVW : Disjoint V W) :
+    ESubharmonicOn u (V ∪ W) := by
   -- Upper semicontinuity within an open set `S ∋ x` is upper semicontinuity at `x`.
   have husc {S : Set E} (hS : ESubharmonicOn u S) (hSo : IsOpen S) {x : E} (hx : x ∈ S) :
       UpperSemicontinuousWithinAt u (V ∪ W) x := by

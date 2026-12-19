@@ -48,7 +48,7 @@ subharmonic on `V ∪ W`. -/
 theorem eSubharmonicOn_indicator_bot (hV : IsOpen V) (hW : IsOpen W) (hVW : Disjoint V W) :
     ESubharmonicOn (W.indicator fun _ ↦ (⊥ : EReal)) (V ∪ W) :=
   ((eSubharmonicOn_const EReal.zero_ne_top).congr fun _ hx ↦
-      (indicator_of_notMem (hVW.notMem_of_mem_left hx) _).symm).union
+      (indicator_of_notMem (hVW.notMem_of_mem_left hx) _).symm).union_of_isOpen_of_disjoint
     (eSubharmonicOn_bot.congr fun _ hx ↦ (indicator_of_mem hx fun _ ↦ ⊥).symm) hV hW hVW
 
 /-- The function equal to `-∞` on a nonempty open set `W ⊆ U` is not finite almost everywhere
