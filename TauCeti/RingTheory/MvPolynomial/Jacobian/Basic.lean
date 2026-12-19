@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import TauCeti.RingTheory.MvPolynomial.DualNumber
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Jacobian matrices of polynomial families at a point
@@ -59,6 +60,11 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
 * `TauCeti.jacobiMatrixAt_mulVec_apply_eq_snd_aeval`: `p(v + ε w) = p(v) + ε J_p(v) w` over
   the dual numbers, from `MvPolynomial.aeval_inl_add_inr`.
 * `TauCeti.jacobiMatrixAt_smul`: `J_p(t • v) = diag(t ^ (d_i - 1)) J_p(v)`.
+* `TauCeti.of_pderiv_aeval`, `TauCeti.jacobian_aeval`: the chain rule, the Jacobian matrix of a
+  substitution is a product of Jacobian matrices, and likewise for determinants; with
+  `TauCeti.jacobian_X`, the Jacobian determinant of the identity substitution is one.
+* `TauCeti.jacobiMatrixAt_zero`: at the origin the Jacobian matrix is the matrix of linear
+  coefficients.
 * `TauCeti.eval_jacobian`, `TauCeti.aeval_jacobian`, `TauCeti.map_jacobian`: the Jacobian
   determinant evaluates to the determinant of the evaluated partial derivatives and commutes
   with change of coefficients.
@@ -227,6 +233,23 @@ theorem jacobiMatrixAt_mulVec_apply_eq_snd_aeval [Fintype σ] (p : ι → MvPoly
   rw [aeval_inl_add_inr]
   simp [mulVec, dotProduct, mul_comm]
 
+/-- At the origin the Jacobian matrix records the linear coefficients: its `(i, j)` entry is the
+coefficient of `X_j` in `p i`. -/
+theorem jacobiMatrixAt_zero (p : ι → MvPolynomial σ R) :
+    jacobiMatrixAt p 0 = Matrix.of fun i j ↦ (p i).coeff (Finsupp.single j 1) := by
+  ext i j
+  simp [eval_zero, constantCoeff_eq, coeff_pderiv]
+
+/-- **The chain rule for Jacobian matrices.** Substituting `f` for the variables of a family `g`
+multiplies Jacobian matrices: the matrix `(∂(g i)(f)/∂Y_j)` is the product of `g`'s Jacobian
+matrix with `f` substituted into its entries and `f`'s Jacobian matrix. -/
+theorem of_pderiv_aeval {τ : Type*} [Fintype σ] (f : σ → MvPolynomial τ R)
+    (g : ι → MvPolynomial σ R) :
+    (Matrix.of fun i j ↦ pderiv j (aeval f (g i))) =
+      (Matrix.of fun i k ↦ aeval f (pderiv k (g i))) * Matrix.of fun k j ↦ pderiv j (f k) := by
+  ext i j
+  simp [Matrix.mul_apply, pderiv_aeval]
+
 end CommSemiring
 
 section CommRing
@@ -295,6 +318,22 @@ theorem exists_map_aeval_jacobian_comp_ne_zero {κ A L : Type*} [CommRing A] [Al
   rw [aeval_jacobian, RingHom.map_det, hmap]
   exact ((Matrix.isUnit_iff_isUnit_det _).1
     (Matrix.linearIndependent_row_iff_isUnit.1 hrow)).ne_zero
+
+/-- The Jacobian determinant of the identity substitution is one. -/
+@[simp]
+theorem jacobian_X : jacobian (X : σ → MvPolynomial σ R) = 1 := by
+  have h : (Matrix.of fun i j ↦ pderiv j (X i : MvPolynomial σ R)) = 1 := by
+    ext i j
+    simp [pderiv_X, Matrix.one_apply, Pi.single_apply]
+  rw [jacobian_eq_det, h, det_one]
+
+/-- **The chain rule for Jacobian determinants.** Substituting `f` for the variables of `g`
+multiplies the Jacobian determinant of `g`, with `f` substituted, by that of `f`. -/
+theorem jacobian_aeval (f g : σ → MvPolynomial σ R) :
+    jacobian (fun i ↦ aeval f (g i)) = aeval f (jacobian g) * jacobian f := by
+  rw [jacobian_eq_det, of_pderiv_aeval, det_mul, jacobian_eq_det, jacobian_eq_det,
+    AlgHom.map_det]
+  congr 2 with i j
 
 /-- Reordering the equations multiplies the Jacobian determinant by the sign of the
 permutation. -/
