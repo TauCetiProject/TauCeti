@@ -31,6 +31,10 @@ dominated by the density `dλ/dρ` of `λ` with respect to `ρ` agrees `ρ`-almo
 `(dλ/dρ).toReal • σ`, where `σ` is a measurable field of norm at most one everywhere.
 This `σ` is the unit field of the polar decomposition.
 
+A countable family of finite measures can be rescaled by positive constants so that the rescaled
+measures have measurable `[0, 1]`-valued densities with respect to one finite measure
+(`MeasureTheory.exists_unitInterval_density`).
+
 ## References
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,
@@ -120,3 +124,33 @@ theorem exists_norm_le_one_toReal_rnDeriv_smul_eq {X E : Type*} [MeasurableSpace
   simpa [hx] using hq
 
 end MeasureTheory.Measure
+
+open MeasureTheory MeasureTheory.Measure
+open scoped NNReal
+
+open Set in
+/-- A countable family of finite measures can be rescaled by positive constants so that the rescaled
+measures have `[0, 1]`-valued measurable densities with respect to one finite measure. -/
+theorem MeasureTheory.exists_unitInterval_density {Θ X : Type*} [Countable Θ] [MeasurableSpace X]
+    (P : Θ → Measure X) [∀ θ, IsFiniteMeasure (P θ)] :
+    ∃ (μ : Measure X) (c : Θ → ℝ≥0) (u : X → Θ → unitInterval), IsFiniteMeasure μ ∧
+      (∀ θ, 0 < c θ) ∧ Measurable u ∧
+      ∀ θ, c θ • P θ = μ.withDensity fun x ↦ ENNReal.ofReal (u x θ) := by
+  obtain ⟨c, hc, hsum⟩ := ENNReal.exists_pos_tsum_mul_lt_of_countable one_ne_zero
+    (fun θ ↦ P θ univ) fun θ ↦ measure_ne_top (P θ) univ
+  let μ := Measure.sum fun θ ↦ c θ • P θ
+  have hμ : IsFiniteMeasure μ := by
+    refine ⟨(lt_of_eq_of_lt ?_ hsum).trans ENNReal.one_lt_top⟩
+    simp only [μ, Measure.sum_apply _ MeasurableSet.univ, smul_apply, ENNReal.smul_def,
+      smul_eq_mul, mul_comm]
+  have hle (θ : Θ) : c θ • P θ ≤ μ := Measure.le_sum (fun θ ↦ c θ • P θ) θ
+  refine ⟨μ, c, fun x θ ↦ projIcc 0 1 zero_le_one ((c θ • P θ).rnDeriv μ x).toReal, hμ, hc,
+    Measurable.of_eval fun θ ↦ continuous_projIcc.measurable.comp
+      (Measure.measurable_rnDeriv _ _).ennreal_toReal, fun θ ↦ ?_⟩
+  conv_lhs =>
+    rw [← Measure.withDensity_rnDeriv_eq _ _ (Measure.absolutelyContinuous_of_le (hle θ))]
+  refine withDensity_congr_ae ?_
+  filter_upwards [Measure.rnDeriv_le_one_of_le (hle θ)] with x hx
+  rw [Pi.one_apply] at hx
+  rw [projIcc_of_mem zero_le_one ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one
+    (by simpa using hx)⟩, ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hx)]
