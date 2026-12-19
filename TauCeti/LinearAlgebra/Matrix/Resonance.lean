@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
 /-!

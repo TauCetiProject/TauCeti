@@ -146,7 +146,8 @@ and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `
 (`Complex.closedBall_subset_setOfPred_lt_re`, `Complex.ball_subset_setOfPred_lt_re`).
 
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
-(`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`).
+(`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
+half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_le_norm_one_add`).
 
 For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
 `‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
@@ -529,8 +530,7 @@ theorem abs_re_sum_le_card_of_norm_le_one (s : Multiset ℂ)
     (hs : ∀ z ∈ s, ‖z‖ ≤ 1) : |s.sum.re| ≤ (s.card : ℝ) := by
   have h := Multiset.abs_sum_map_le_card_nsmul s Complex.re (B := 1)
     (fun z hz ↦ (Complex.abs_re_le_norm z).trans (hs z hz))
-  have hsum : s.sum.re = (s.map Complex.re).sum := map_multiset_sum Complex.reAddGroupHom s
-  rw [hsum]
+  rw [← Complex.coe_reAddGroupHom, map_multiset_sum, Complex.coe_reAddGroupHom]
   simpa only [nsmul_eq_mul, mul_one] using h
 
 /-- Equality in the upper bound on the real part forces each summand to be one. -/
@@ -965,6 +965,10 @@ theorem one_le_re_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ (1 + z).re := by
 /-- For `z` in the closed right half-plane (`0 ≤ z.re`), `1 + z` has norm at least `1`. -/
 theorem one_le_norm_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ ‖1 + z‖ :=
   (one_le_re_one_add hz).trans (re_le_norm _)
+
+/-- On the closed half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η`. -/
+theorem one_sub_le_norm_one_add {η : ℝ} {z : ℂ} (hz : -η ≤ z.re) : 1 - η ≤ ‖1 + z‖ :=
+  (by simp only [add_re, one_re]; linarith : 1 - η ≤ (1 + z).re).trans (re_le_norm _)
 
 /-- A point at height `1 ≤ |Im s|` is at distance at least `1` from `1`. -/
 theorem one_le_norm_sub_one {s : ℂ} (ht : 1 ≤ |s.im|) : 1 ≤ ‖s - 1‖ := by

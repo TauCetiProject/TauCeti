@@ -50,10 +50,7 @@ theorem norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly {z : �
   obtain ⟨m, hm, hmn⟩ := (hx.and_eventually (eventually_ge_atTop n)).exists
   have ht := hb _ hm
   have heq : (M ^ m).map ((↑) : ℝ → ℂ) *ᵥ v = z ^ m • v := by
-    have hm : (M ^ m).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℝ → ℂ) ^ m := by
-      simpa only [RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe] using
-        map_pow Complex.ofRealHom.mapMatrix M m
-    rw [hm]
+    rw [map_ofReal_pow]
     exact Matrix.pow_mulVec_eq_pow_smul he m
   rw [heq, norm_smul, norm_pow] at ht
   exact ((div_lt_iff₀ (norm_pos_iff.mpr hv)).mp
@@ -85,12 +82,9 @@ private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
   have hp : A.charpoly = (X - 1) ^ Fintype.card ι := by
     conv_lhs => rw [(IsAlgClosed.splits _).eq_prod_roots_of_monic (Matrix.charpoly_monic _), he]
     simp
-  have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
-    fun _ _ h ↦ Matrix.map_injective Complex.ofReal_injective
-      (by simpa only [RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe] using h)
-  refine ⟨Fintype.card ι, hinj ?_⟩
-  rw [map_pow, map_sub, map_one, map_zero, RingHom.mapMatrix_apply,
-    funext Complex.ofRealHom_eq_coe]
+  refine ⟨Fintype.card ι, map_ofReal_injective ?_⟩
+  simp only [map_ofReal_pow, Matrix.map_sub _ Complex.ofReal_sub, map_ofReal_one,
+    Matrix.map_zero _ Complex.ofReal_zero]
   have h := Matrix.aeval_self_charpoly A
   rw [hp, map_pow, map_sub, aeval_X, map_one] at h
   simpa only [A] using h

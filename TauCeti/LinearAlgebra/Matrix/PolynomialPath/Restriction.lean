@@ -54,7 +54,7 @@ theorem eventually_weight_ge_one (hp : ∀ i j, IsPolynomialOnTail T (fun t ↦ 
   obtain ⟨K, hk, hk'⟩ := hc t ht
   refine Matrix.one_le_scalar_of_compact_powers_of_one_le_abs_det hid hne ?_ (a t)
     (congrArg Units.val (hprod t ht))
-    ((hr t ht).map (Units.coeHom _)) ?_ (hpos t ht) hk ?_ hdet
+    ((hr t ht).units_val) ?_ (hpos t ht) hk ?_ hdet
   · apply Matrix.ext_iff_mulVec.mpr
     intro v
     simp only [← Matrix.mulVec_mulVec]

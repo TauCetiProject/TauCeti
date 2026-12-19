@@ -47,6 +47,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
 * `Matrix.I_smul_add_mul_neg_I_smul_add`: if `C Dᵀ = D Cᵀ`, then
   `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`.
+* `Matrix.map_ofReal_injective` and `Matrix.map_ofReal_pow` give injectivity and preservation
+  of powers for the entrywise coercion.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
@@ -91,13 +93,30 @@ namespace Matrix
 
 variable {l m n : Type*}
 
+/-- The entrywise coercion of real matrices to complex matrices is multiplicative. -/
+@[simp]
+theorem map_ofReal_mul [Fintype m] (X : Matrix l m ℝ) (Y : Matrix m n ℝ) :
+    (X * Y).map ((↑) : ℝ → ℂ) = X.map (↑) * Y.map (↑) :=
+  Matrix.map_mul (f := Complex.ofRealHom)
+
+/-- The entrywise coercion of the real identity matrix is the complex identity matrix. -/
+theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ → ℂ) = 1 :=
+  Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one
+
+/-- The entrywise coercion of a real matrix preserves powers. -/
+@[simp] theorem map_ofReal_pow [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) (k : ℕ) :
+    (M ^ k).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℝ → ℂ) ^ k :=
+  map_pow Complex.ofRealHom.mapMatrix M k
+
+/-- Two real matrices are equal if their complex images are equal. -/
+theorem map_ofReal_injective :
+    Function.Injective (fun M : Matrix m n ℝ ↦ M.map ((↑) : ℝ → ℂ)) :=
+  Matrix.map_injective Complex.ofReal_injective
+
 /-- The complex image `O` of an orthogonal real matrix `O` satisfies `O Oᵀ = 1`. -/
 theorem map_ofReal_mul_transpose_map_ofReal_eq_one [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
     (hO : O ∈ orthogonalGroup n ℝ) : O.map ((↑) : ℝ → ℂ) * (O.map ((↑) : ℝ → ℂ))ᵀ = 1 := by
-  rw [← transpose_map]
-  -- Express scalar extension by the entrywise coercion on both factors.
-  simpa only [map_mul, map_one, RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe] using
-    congrArg Complex.ofRealHom.mapMatrix ((mem_orthogonalGroup_iff _ _).1 hO)
+  rw [← transpose_map, ← map_ofReal_mul, (mem_orthogonalGroup_iff _ _).1 hO, map_ofReal_one]
 
 /-- An orthogonal real matrix is unitary as a complex matrix. -/
 theorem map_ofReal_mem_unitaryGroup [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
@@ -174,12 +193,6 @@ theorem I_smul_add_mul_neg_I_smul_add [Fintype n] {C D : Matrix n n ℂ} (h : C 
         rw [h, mul_neg, Complex.I_mul_I, neg_neg, one_smul, neg_smul]
         abel
 
-/-- The entrywise coercion of real matrices to complex matrices is multiplicative. -/
-@[simp]
-theorem map_ofReal_mul [Fintype m] (X : Matrix l m ℝ) (Y : Matrix m n ℝ) :
-    (X * Y).map ((↑) : ℝ → ℂ) = X.map (↑) * Y.map (↑) :=
-  Matrix.map_mul (f := Complex.ofRealHom)
-
 /-- The entrywise coercion of real matrices to complex matrices commutes with `mulVec`. -/
 @[simp]
 theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
@@ -226,10 +239,6 @@ theorem im_dotProduct_map_ofReal_mulVec_star [Fintype m] [Fintype n] (X : Matrix
     Complex.conj_im, Complex.mul_re, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
-
-/-- The entrywise coercion of the real identity matrix is the complex identity matrix. -/
-theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ → ℂ) = 1 :=
-  Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one
 
 /-- The trace of a real matrix, viewed as a complex matrix, is the coercion of its trace. -/
 @[simp]
