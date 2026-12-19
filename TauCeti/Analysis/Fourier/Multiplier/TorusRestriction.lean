@@ -236,9 +236,8 @@ private theorem tendsto_integral_norm_mul_norm_symbol_sub (h : IsFourierSymbol v
     (ψ : 𝓢(EuclideanSpace ℝ d, ℂ)) {k : EuclideanSpace ℝ d} {x : X}
     (hk : Tendsto (fun r ↦ ⨍ ξ in ball k r, ‖m ξ x - m k x‖) (𝓝[>] 0) (𝓝 0)) :
     Tendsto (fun R : ℝ ↦ ∫ η, ‖ψ η‖ * ‖m (k + R⁻¹ • η) x - m k x‖) atTop (𝓝 0) := by
-  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp h
   exact (SchwartzMap.tendsto_integral_norm_mul_norm_comp_add_smul_sub volume ψ le_top
-    (memLp_top_of_bound (hmeas x) (B * ‖x‖) (hB.mono fun ξ hξ ↦ (m ξ).le_of_opNorm_le hξ x))
+    (h.memLp_top_apply x)
     hk).comp tendsto_inv_atTop_nhdsGT_zero
 
 /-- **Restriction of Euclidean multipliers to the torus.** Let `m` satisfy a Fourier multiplier
@@ -292,12 +291,9 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_affine_latticePo
       ‖m ξ (c k) - m (A (latticePoint k) + b) (c k)‖) (𝓝[>] 0) (𝓝 0)) :
     eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • m (A (latticePoint k) + b) (c k)) p volume ≤
       C * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume := by
-  obtain ⟨⟨B, hB⟩, hm⟩ := isFourierSymbol_iff.mp h.isFourierSymbol
   apply (h.comp_affine A b).eLpNorm_sum_mFourier_smul_symbol_latticePoint_le hp hp' s c
   intro k hk
-  have hmk : MemLp (fun ξ ↦ m ξ (c k)) ∞ volume :=
-    memLp_top_of_bound (hm (c k)) (B * ‖c k‖)
-      (hB.mono fun ξ hξ ↦ (m ξ).le_of_opNorm_le hξ (c k))
+  have hmk := h.isFourierSymbol.memLp_top_apply (c k)
   exact A.tendsto_setAverage_ball_norm_sub_comp_affine volume b
     (hmk.locallyIntegrable le_top _) (hc k hk)
 

@@ -20,7 +20,8 @@ almost everywhere. The target can be any normed additive group and the measure a
 Haar measure on a finite-dimensional real normed space.
 
 The quantitative estimate compares the image of a ball with its containing ball. Its constant
-depends only on the linear map and its determinant; the Jacobian cancels in the averages.
+is `(‖A‖ + 1)^n / |det A|`, where `n` is the dimension, and comes from the ratio of the
+containing ball's measure to that of the image. It is independent of the radius.
 This allows Fourier symbols to be restricted to nonorthogonal lattices using Euclidean
 Lebesgue-point hypotheses.
 -/
@@ -45,7 +46,7 @@ theorem setAverage_ball_norm_sub_comp_affine_le (b x : E) {r : ℝ} (hr : 0 < r)
       ((‖(A : E →L[ℝ] E)‖ + 1) ^ Module.finrank ℝ E / |(A : E →ₗ[ℝ] E).det|) *
         ⨍ y in ball (A x + b) ((‖(A : E →L[ℝ] E)‖ + 1) * r), ‖f y - v‖ ∂μ := by
   let e := A.toHomeomorph.trans (Homeomorph.addRight b)
-  have he (y : E) : e y = A y + b := rfl
+  have he (y : E) : e y = A y + b := by simp [e, Homeomorph.trans_apply]
   -- Normalize the coercion of the affine homeomorphism for the change-of-variables lemma.
   have hcoe : (e.toMeasurableEquiv : E → E) = fun y ↦ A y + b := rfl
   have hd : (A : E →ₗ[ℝ] E).det ≠ 0 := A.toLinearEquiv.isUnit_det'.ne_zero
@@ -71,7 +72,8 @@ theorem setAverage_ball_norm_sub_comp_affine_le (b x : E) {r : ℝ} (hr : 0 < r)
   have hmeasure : μ.real (e '' ball x r) =
       |(A : E →ₗ[ℝ] E).det| * μ.real (ball x r) := by
     have himage : e '' ball x r = (fun y ↦ y + b) '' (A '' ball x r) := by
-      rw [← Set.image_comp]; rfl
+      rw [Set.image_image]
+      exact congrArg (fun g : E → E ↦ g '' ball x r) (funext he)
     simp only [measureReal_def, himage, Set.image_add_right, measure_preimage_add_right,
       μ.addHaar_image_continuousLinearEquiv, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (abs_nonneg _)]
