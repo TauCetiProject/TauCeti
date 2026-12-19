@@ -198,16 +198,8 @@ theorem isClosed_setOf_comp_eq {X : CondensedSet.{u}} (hX : IsQuasiseparated X)
   · rintro ⟨t, ht⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj ht
     -- The point `(a t, b t)` is the image of the point `t` of `T` under the two projections.
-    calc compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const (a t)) ≫ f
-        = compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const t) ≫ p ≫
-            pullback.fst f g ≫ f := by
-          rw [← CompHausLike.const_comp, Functor.map_comp, Functor.map_preimage]
-          simp only [Category.assoc]
-      _ = compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const t) ≫ p ≫
-            pullback.snd f g ≫ g := by rw [pullback.condition]
-      _ = compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const (b t)) ≫ g := by
-          rw [← CompHausLike.const_comp, Functor.map_comp, Functor.map_preimage]
-          simp only [Category.assoc]
+    exact (map_comp_eq_map_comp_iff_of_isQuasiseparated hX a b f g).1
+      (by simp [a, b, pullback.condition]) t
 
 /-- A product of quasiseparated condensed sets is quasiseparated. -/
 theorem isQuasiseparated_pi {ι : Type (u + 1)} (X : ι → CondensedSet.{u})
