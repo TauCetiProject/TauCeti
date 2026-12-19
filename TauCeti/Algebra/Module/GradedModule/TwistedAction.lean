@@ -20,10 +20,18 @@ division ring `k`. Let `T g` be `k`-linear maps with `T 1 = id`, with `T g` mapp
 each `b g h y` is a unit of `k`. Then each `T g` is bijective. Its inverse maps `V x` into
 `V (g⁻¹ • x)`, and on `V x` it equals the scalar `(b g g⁻¹ x)⁻¹` times `T g⁻¹`.
 
+This is the invertibility step for graded vector spaces with a cocycle-twisted conjugation action,
+as for the twisted quantum double of a finite group. There, each operator `T g` must be invertible
+on the graded pieces.
+
 ## Main declarations
 
-* `TauCeti.twisted_bijective_and_inverse`: each `T g` is bijective, and its inverse on `V x`
-  is `(b g g⁻¹ x)⁻¹ • T g⁻¹`.
+* `TauCeti.TwistedGradedAction.apply_units_inv_smul`: `T g` maps `(b g g⁻¹ x)⁻¹ • T g⁻¹ v` to `v`
+  for `v ∈ V x`. This needs no spanning and no finiteness hypothesis.
+* `TauCeti.TwistedGradedAction.bijective`: each `T g` is bijective.
+* `TauCeti.TwistedGradedAction.eq_units_inv_smul_of_apply_eq`: the preimage of `v ∈ V x` under `T g`
+  is `(b g g⁻¹ x)⁻¹ • T g⁻¹ v`.
+* `TauCeti.TwistedGradedAction.mem_of_apply_eq`: the preimage of `v ∈ V x` lies in `V (g⁻¹ • x)`.
 
 ## References
 
@@ -33,49 +41,53 @@ each `b g h y` is a unit of `k`. Then each `T g` is bijective. Its inverse maps 
 
 public section
 
-namespace TauCeti
+namespace TauCeti.TwistedGradedAction
 
 variable {k : Type*} [DivisionRing k] {G : Type*} [Group G] {X : Type*} [MulAction G X]
-  {M : Type*} [AddCommGroup M] [Module k M]
+  {M : Type*} [AddCommGroup M] [Module k M] {V : X → Submodule k M} {T : G → M →ₗ[k] M}
+  {b : G → G → X → kˣ}
 
-/-- Let `G` act on `X`. Let the submodules `V x` span the finite-dimensional `k`-module `M`.
-Let `T g` be `k`-linear maps with `T 1 = id`, `T g` mapping `V x` into `V (g • x)`, and
-`T g (T h v) = b g h ((g * h) • x) • T (g * h) v` for `v ∈ V x`, where `b g h y` is a unit.
-Then `T g` is bijective. Every preimage `w` of `v ∈ V x` lies in `V (g⁻¹ • x)` and equals
-`(b g g⁻¹ x)⁻¹ • T g⁻¹ v`. -/
-theorem twisted_bijective_and_inverse [FiniteDimensional k M]
-    (V : X → Submodule k M) (hspan : ⨆ x, V x = ⊤)
-    (T : G → M →ₗ[k] M) (b : G → G → X → kˣ)
-    (hone : T 1 = LinearMap.id)
-    (hmem : ∀ g x, ∀ v ∈ V x, T g v ∈ V (g • x))
+/-- If `T 1 = id` and the maps `T g` compose up to the units `b`, then `T g` maps
+`(b g g⁻¹ x)⁻¹ • T g⁻¹ v` to `v` for `v ∈ V x`. -/
+theorem apply_units_inv_smul (hone : T 1 = LinearMap.id)
     (hmul : ∀ g h x, ∀ v ∈ V x,
       T g (T h v) = ((b g h ((g * h) • x) : kˣ) : k) • T (g * h) v)
-    (g : G) :
-    Function.Bijective (T g) ∧
-      ∀ x, ∀ v ∈ V x, ∀ w : M, T g w = v →
-        w ∈ V (g⁻¹ • x) ∧ w = (((b g g⁻¹ x)⁻¹ : kˣ) : k) • T g⁻¹ v := by
-  -- Step 1: `T g` sends `(b g g⁻¹ x)⁻¹ • T g⁻¹ v` back to `v`.
-  have right : ∀ x, ∀ v ∈ V x,
-      T g ((((b g g⁻¹ x)⁻¹ : kˣ) : k) • T g⁻¹ v) = v := by
-    intro x v hv
-    have hm := hmul g g⁻¹ x v hv
-    rw [mul_inv_cancel, one_smul, hone, LinearMap.id_apply] at hm
-    rw [map_smul, hm, smul_smul, Units.inv_mul, one_smul]
-  -- Step 2: `T g` is surjective, because the pieces `V x` span `M`.
+    (g : G) {x : X} {v : M} (hv : v ∈ V x) :
+    T g ((((b g g⁻¹ x)⁻¹ : kˣ) : k) • T g⁻¹ v) = v := by
+  have hm := hmul g g⁻¹ x v hv
+  rw [mul_inv_cancel, one_smul, hone, LinearMap.id_apply] at hm
+  rw [map_smul, hm, smul_smul, Units.inv_mul, one_smul]
+
+/-- If `T 1 = id`, the maps `T g` compose up to the units `b`, and the submodules `V x` span the
+finite-dimensional module `M`, then each `T g` is bijective. -/
+protected theorem bijective [FiniteDimensional k M] (hspan : ⨆ x, V x = ⊤)
+    (hone : T 1 = LinearMap.id)
+    (hmul : ∀ g h x, ∀ v ∈ V x,
+      T g (T h v) = ((b g h ((g * h) • x) : kˣ) : k) • T (g * h) v)
+    (g : G) : Function.Bijective (T g) := by
   have hsurj : Function.Surjective (T g) := by
     rw [← LinearMap.range_eq_top, eq_top_iff, ← hspan]
-    refine iSup_le fun x => ?_
-    intro v hv
-    exact LinearMap.mem_range.mpr ⟨_, right x v hv⟩
-  -- Step 3: `T g` is injective, because `M` is finite-dimensional.
-  have hinj : Function.Injective (T g) := LinearMap.injective_iff_surjective.mpr hsurj
-  refine ⟨⟨hinj, hsurj⟩, fun x v hv w hw => ?_⟩
-  have hwe : w = (((b g g⁻¹ x)⁻¹ : kˣ) : k) • T g⁻¹ v := by
-    apply hinj
-    rw [right x v hv]
-    exact hw
-  refine ⟨?_, hwe⟩
-  rw [hwe]
+    exact iSup_le fun x v hv => ⟨_, apply_units_inv_smul hone hmul g hv⟩
+  exact ⟨LinearMap.injective_iff_surjective.mpr hsurj, hsurj⟩
+
+/-- The preimage of `v ∈ V x` under the bijective map `T g` is `(b g g⁻¹ x)⁻¹ • T g⁻¹ v`. -/
+theorem eq_units_inv_smul_of_apply_eq [FiniteDimensional k M] (hspan : ⨆ x, V x = ⊤)
+    (hone : T 1 = LinearMap.id)
+    (hmul : ∀ g h x, ∀ v ∈ V x,
+      T g (T h v) = ((b g h ((g * h) • x) : kˣ) : k) • T (g * h) v)
+    {g : G} {x : X} {v w : M} (hv : v ∈ V x) (hw : T g w = v) :
+    w = (((b g g⁻¹ x)⁻¹ : kˣ) : k) • T g⁻¹ v :=
+  (TwistedGradedAction.bijective hspan hone hmul g).1
+    (hw.trans (apply_units_inv_smul hone hmul g hv).symm)
+
+/-- If moreover `T g` maps `V x` into `V (g • x)`, then the preimage of `v ∈ V x` under `T g`
+lies in `V (g⁻¹ • x)`. -/
+theorem mem_of_apply_eq [FiniteDimensional k M] (hspan : ⨆ x, V x = ⊤)
+    (hone : T 1 = LinearMap.id) (hmem : ∀ g x, ∀ v ∈ V x, T g v ∈ V (g • x))
+    (hmul : ∀ g h x, ∀ v ∈ V x,
+      T g (T h v) = ((b g h ((g * h) • x) : kˣ) : k) • T (g * h) v)
+    {g : G} {x : X} {v w : M} (hv : v ∈ V x) (hw : T g w = v) : w ∈ V (g⁻¹ • x) := by
+  rw [eq_units_inv_smul_of_apply_eq hspan hone hmul hv hw]
   exact Submodule.smul_mem _ _ (hmem g⁻¹ x v hv)
 
-end TauCeti
+end TauCeti.TwistedGradedAction
