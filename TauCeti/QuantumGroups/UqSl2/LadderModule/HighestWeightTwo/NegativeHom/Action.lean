@@ -91,18 +91,6 @@ theorem source_end_scalar (hq : q ^ 2 ≠ 1)
   fin_cases i <;> fin_cases j <;>
     simp [h01, h02, h10, h11, h12, h20, h21, h22]
 
-/-- The scalar native source End has the same scalar matrix in the existing ladder basis. -/
-theorem source_end_toMatrix_scalar (hq : q ^ 2 ≠ 1)
-    (φ : Module.End (UqSl2 q) (LadderModule q 2 1)) :
-    let A := LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
-      (φ.restrictScalars ℂ)
-    A = A 0 0 • 1 := by
-  obtain ⟨c, rfl⟩ := source_end_scalar q hq φ
-  let b := LadderModule.basis q 2 1
-  change LinearMap.toMatrix b b (c • (LinearMap.id : Module.End ℂ (LadderModule q 2 1))) =
-    (LinearMap.toMatrix b b (c • (LinearMap.id : Module.End ℂ (LadderModule q 2 1))) 0 0) • 1
-  simp [map_smul]
-
 /-- The canonical scalar map is bijective for the actual native source End algebra. -/
 theorem source_scalarAlgHom_bijective (hq : q ^ 2 ≠ 1) :
     Function.Bijective (Algebra.ofId ℂ (Module.End (UqSl2 q) (LadderModule q 2 1))) := by
@@ -150,17 +138,6 @@ theorem precomp_mul (φ ψ : Module.End (UqSl2 q) (LadderModule q 2 1)) :
   ext h v
   rfl
 
-/-- Every actual source End acts by its scalar coordinate on every actual Hom. -/
-theorem precomp_scalar (hq : q ^ 2 ≠ 1)
-    (φ : Module.End (UqSl2 q) (LadderModule q 2 1))
-    (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
-    h.comp φ = sourceScalarEquiv q hq φ • h := by
-  rw [source_scalar_coordinate q hq φ, sourceScalarEquiv_smul_one]
-  ext v
-  change (h.restrictScalars ℂ) (sourceScalarEquiv q hq φ • v) =
-    sourceScalarEquiv q hq φ • (h.restrictScalars ℂ) v
-  exact (h.restrictScalars ℂ).map_smul _ v
-
 /-- Precomposition is an algebra action of opposite actual source End, with reversed products. -/
 @[expose] def oppositeAction :
     (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ →ₐ[ℂ]
@@ -199,15 +176,23 @@ theorem oppositeAction_scalar (hq : q ^ 2 ≠ 1)
       sourceScalarEquiv q hq x.unop • 1 := by
   apply LinearMap.ext
   intro h
-  exact precomp_scalar q hq x.unop h
+  change h.comp x.unop = sourceScalarEquiv q hq x.unop • h
+  rw [source_scalar_coordinate q hq x.unop, sourceScalarEquiv_smul_one]
+  ext v
+  change (h.restrictScalars ℂ) (sourceScalarEquiv q hq x.unop • v) =
+    sourceScalarEquiv q hq x.unop • (h.restrictScalars ℂ) v
+  exact (h.restrictScalars ℂ).map_smul _ v
 
 /-- A genuine nonzero negative-target Hom detects every source endomorphism. -/
 theorem precomp_nonzero_hom_faithful (hq : q ^ 2 ≠ 1)
     (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) (hh : h ≠ 0)
     (φ ψ : Module.End (UqSl2 q) (LadderModule q 2 1))
     (heq : h.comp φ = h.comp ψ) : φ = ψ := by
-  rw [precomp_scalar q hq φ,
-    precomp_scalar q hq ψ] at heq
+  have hφ := LinearMap.congr_fun (oppositeAction_scalar q hq (MulOpposite.op φ)) h
+  have hψ := LinearMap.congr_fun (oppositeAction_scalar q hq (MulOpposite.op ψ)) h
+  change h.comp φ = sourceScalarEquiv q hq φ • h at hφ
+  change h.comp ψ = sourceScalarEquiv q hq ψ • h at hψ
+  rw [hφ, hψ] at heq
   have hz : (sourceScalarEquiv q hq φ -
       sourceScalarEquiv q hq ψ) • h = 0 := by
     rw [sub_smul, heq, sub_self]
@@ -281,7 +266,8 @@ theorem oppositeAction_coordinates (hr : q ^ 2 = -1) (hq : q ^ 2 ≠ 1)
     (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
     linearEquiv q hr (oppositeAction q x h) =
       sourceScalarEquiv q hq x.unop • linearEquiv q hr h := by
-  rw [oppositeAction_apply, precomp_scalar q hq]
+  rw [LinearMap.congr_fun (oppositeAction_scalar q hq x) h]
+  simp only [LinearMap.smul_apply, one_apply_eq_self]
   exact (linearEquiv q hr).map_smul _ h
 
 /-- The actual negative Hom carrier with the accepted opposite precomposition action. -/
@@ -343,25 +329,6 @@ theorem character_smul
     change linearEquiv q hr
       (oppositeAction q x h) = _
     exact oppositeAction_coordinates q hr Fact.out x h
-
-/-- The first character projection is opposite-End linear on the actual Hom carrier. -/
-@[expose] def firstProjection (hr : q ^ 2 = -1) :
-    (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) →ₗ[
-      (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ] ℂ :=
-  (LinearMap.fst _ ℂ ℂ).comp (oppositeDecomposition q hr).toLinearMap
-
-/-- The second character projection is opposite-End linear on the actual Hom carrier. -/
-@[expose] def secondProjection (hr : q ^ 2 = -1) :
-    (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) →ₗ[
-      (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ] ℂ :=
-  (LinearMap.snd _ ℂ ℂ).comp (oppositeDecomposition q hr).toLinearMap
-
-/-- Projection values are exactly the original complete actual-Hom coordinates. -/
-theorem projections_apply (hr : q ^ 2 = -1)
-    (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
-    (firstProjection q hr h,
-      secondProjection q hr h) = linearEquiv q hr h :=
-  rfl
 
 end Decomposition
 

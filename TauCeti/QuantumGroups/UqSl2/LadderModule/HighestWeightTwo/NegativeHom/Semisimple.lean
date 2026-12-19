@@ -41,32 +41,43 @@ local instance nativeNegativeHomLatticeTower :
 
 variable [Fact (q ^ 2 ≠ 1)]
 
-/-- Every complex subspace of actual Hom is stable under arbitrary actual source action. -/
-@[expose] def liftSubspace
-    (N : Submodule ℂ (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1))) :
-    Submodule (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
+/-- Identity on actual Hom, semilinear for the scalar source character. -/
+@[expose] def scalarIdentity (hq : q ^ 2 ≠ 1) :
+    (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) →ₛₗ[scalarCharacter q hq]
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) where
-  carrier := N
-  zero_mem' := N.zero_mem
-  add_mem' := N.add_mem
-  smul_mem' x h hh := by
-    change oppositeAction q x h ∈ N
-    rw [oppositeAction_scalar q Fact.out]
-    exact N.smul_mem (sourceScalarEquiv q Fact.out x.unop) hh
+  toFun := id
+  map_add' _ _ := rfl
+  map_smul' x h := by
+    change oppositeAction q x h = sourceScalarEquiv q hq x.unop • h
+    exact LinearMap.congr_fun (oppositeAction_scalar q hq x) h
 
 omit [Fact (q ^ 2 ≠ 1)] in
-/-- Restriction of scalars identifies the actual submodule lattice with complex subspaces. -/
+/-- The scalar source character is surjective through the actual source algebra coordinate. -/
+theorem scalarCharacter_surjective (hq : q ^ 2 ≠ 1) :
+    Function.Surjective (scalarCharacter q hq) := by
+  intro c
+  obtain ⟨x, hx⟩ := (sourceScalarEquiv q hq).surjective c
+  exact ⟨MulOpposite.op x, hx⟩
+
+omit [Fact (q ^ 2 ≠ 1)] in
+/-- Semilinear transport identifies actual Hom submodules with complex subspaces. -/
 @[expose] def submoduleOrderIso (hr : q ^ 2 = -1) :
     Submodule (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) ≃o
     Submodule ℂ (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) := by
-  letI : Fact (q ^ 2 ≠ 1) := ⟨by rw [hr]; norm_num⟩
-  exact
-    { toFun N := N.restrictScalars ℂ
-      invFun := liftSubspace q
-      left_inv N := by ext h; rfl
-      right_inv N := by ext h; rfl
-      map_rel_iff' := Iff.rfl }
+  let hq : q ^ 2 ≠ 1 := by rw [hr]; norm_num
+  let : RingHomSurjective (scalarCharacter q hq) := ⟨scalarCharacter_surjective q hq⟩
+  exact Submodule.orderIsoMapComapOfBijective (scalarIdentity q hq) Function.bijective_id
+
+omit [Fact (q ^ 2 ≠ 1)] in
+/-- Semilinear identity transport agrees with the ordinary restriction of scalars. -/
+theorem submoduleOrderIso_apply (hr : q ^ 2 = -1)
+    (N : Submodule (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
+      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1))) :
+    submoduleOrderIso q hr N = N.restrictScalars ℂ := by
+  ext v
+  change (∃ w, w ∈ N ∧ w = v) ↔ v ∈ N
+  simp
 
 omit [Fact (q ^ 2 ≠ 1)] in
 /-- An arbitrary full two-coordinate vector determines an actual opposite-source Hom line. -/
@@ -123,17 +134,13 @@ theorem submodule_line_iff (hr : q ^ 2 = -1)
     have vb : V ≠ ⊥ := by
       intro h
       apply hbot
-      apply Submodule.ext
-      intro v
-      change v ∈ V ↔ v = 0
-      rw [h, Submodule.mem_bot]
+      apply (submoduleOrderIso q hr).injective
+      simpa only [OrderIso.map_bot] using h
     have vt : V ≠ ⊤ := by
       intro h
       apply htop
-      apply Submodule.ext
-      intro v
-      change v ∈ V ↔ v ∈ (⊤ : Submodule _ _)
-      rw [h]; simp
+      apply (submoduleOrderIso q hr).injective
+      simpa only [OrderIso.map_top] using h
     have hle : Module.finrank ℂ V ≤ 2 := by
       simpa only [finrank_two q hr] using V.finrank_le
     have hnz : Module.finrank ℂ V ≠ 0 := by
@@ -150,6 +157,7 @@ theorem submodule_line_iff (hr : q ^ 2 = -1)
     · intro h
       exact hwne (E.injective (by simpa using h))
     · apply (submoduleOrderIso q hr).injective
+      rw [rootLine, OrderIso.apply_symm_apply]
       change V = Submodule.span ℂ {E.symm (E w)}
       rw [E.symm_apply_apply]
       exact hs
@@ -190,17 +198,6 @@ theorem lattice_line_membership (hr : q ^ 2 = -1)
     refine ⟨c, E.injective ?_⟩
     rwa [E.map_smul, E.apply_symm_apply]
 
-omit [Fact (q ^ 2 ≠ 1)] in
-/-- Every actual submodule is bottom, top, or an arbitrary nonzero coordinate line. -/
-theorem lattice_exhaustive (hr : q ^ 2 = -1)
-    (N : Submodule (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
-      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1))) :
-    N = ⊥ ∨ N = ⊤ ∨ ∃ z : Fin 2 → ℂ, z ≠ 0 ∧ N = rootLine q hr z := by
-  by_cases hb : N = ⊥
-  · exact Or.inl hb
-  by_cases ht : N = ⊤
-  · exact Or.inr (Or.inl ht)
-  exact Or.inr (Or.inr ((submodule_line_iff q hr N).mp ⟨hb, ht⟩))
 
 end Lattice
 
@@ -213,14 +210,20 @@ local instance nativeNegativeHomSemisimpleModuleStructure :
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :=
   oppositeModule q
 
+/-- The actual scalar tower for semilinear restriction to a submodule. -/
+local instance nativeNegativeHomSemisimpleTower :
+    IsScalarTower ℂ (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
+      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :=
+  oppositeScalarTower q
+
 /-- The actual Hom is semisimple by its complete complex-subspace lattice isomorphism. -/
 theorem isSemisimpleModule (hr : q ^ 2 = -1) :
     IsSemisimpleModule (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) := by
-  let instComplex : IsSemisimpleModule ℂ
-      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) := inferInstance
-  exact { toComplementedLattice :=
-    (submoduleOrderIso q hr).symm.complementedLattice }
+  let hq : q ^ 2 ≠ 1 := by rw [hr]; norm_num
+  let : RingHomSurjective (scalarCharacter q hq) := ⟨scalarCharacter_surjective q hq⟩
+  exact ((scalarIdentity q hq).isSemisimpleModule_iff_of_bijective
+    Function.bijective_id).mpr inferInstance
 
 /-- Every arbitrary nonzero proper actual Hom submodule is a standard simple module. -/
 theorem nonzero_proper_isSimpleModule (hr : q ^ 2 = -1)
@@ -234,11 +237,20 @@ theorem nonzero_proper_isSimpleModule (hr : q ^ 2 = -1)
     intro h
     exact hz (by simpa using congrArg E h)
   have ha : IsAtom (submoduleOrderIso q hr N) := by
-    rw [hN]
+    rw [hN, rootLine, OrderIso.apply_symm_apply]
     change IsAtom (Submodule.span ℂ {E.symm z})
     exact Submodule.isAtom_iff_finrank_eq_one.mpr (finrank_span_singleton hw)
-  exact isSimpleModule_iff_isAtom.mpr
-    (((submoduleOrderIso q hr).isAtom_iff N).mp ha)
+  let hq : q ^ 2 ≠ 1 := by rw [hr]; norm_num
+  let : RingHomSurjective (scalarCharacter q hq) := ⟨scalarCharacter_surjective q hq⟩
+  have hs : IsSimpleModule ℂ (N.restrictScalars ℂ) := by
+    apply isSimpleModule_iff_isAtom.mpr
+    rwa [submoduleOrderIso_apply] at ha
+  let l : N →ₛₗ[scalarCharacter q hq] N.restrictScalars ℂ :=
+    { toFun := id
+      map_add' := fun _ _ => rfl
+      map_smul' := fun x h => Subtype.ext
+        (LinearMap.congr_fun (oppositeAction_scalar q hq x) h.val) }
+  exact (l.isSimpleModule_iff_of_bijective Function.bijective_id).mpr hs
 
 /-- The whole actual Hom module is not simple, despite its semisimplicity. -/
 theorem not_isSimpleModule (hr : q ^ 2 = -1) :
@@ -252,14 +264,6 @@ theorem not_isSimpleModule (hr : q ^ 2 = -1) :
   · exact hn.1 hb
   · exact hn.2 ht
 
-/-- Each nonzero coordinate line is simple for the actual opposite-source action. -/
-theorem rootLine_isSimpleModule (hr : q ^ 2 = -1)
-    (z : Fin 2 → ℂ) (hz : z ≠ 0) :
-    IsSimpleModule (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
-      (rootLine q hr z) :=
-  nonzero_proper_isSimpleModule q hr _
-    (rootLine_nontrivial q hr z hz).1
-    (rootLine_nontrivial q hr z hz).2
 
 variable (q : ℂ) [Fact (q ≠ 0)]
 
@@ -336,16 +340,6 @@ theorem rootLine_source_action
   rw [← LinearEquiv.map_smul, rootLine_character_apply]
   rfl
 
-include hr in
-/-- Any two nonzero proper actual submodules admit an opposite-linear equivalence. -/
-theorem simple_submodule_equivalence
-    (N P : Submodule (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
-      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)))
-    (hn : N ≠ ⊥ ∧ N ≠ ⊤) (hp : P ≠ ⊥ ∧ P ≠ ⊤) :
-    Nonempty (N ≃ₗ[(Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ] P) := by
-  obtain ⟨z, hz, rfl⟩ := (submodule_line_iff q hr N).mp hn
-  obtain ⟨w, hw, rfl⟩ := (submodule_line_iff q hr P).mp hp
-  exact ⟨rootLineEquiv q hr z w hz hw⟩
 
 end LineEquivalences
 

@@ -78,13 +78,7 @@ variable [Fact (q ^ 2 ≠ 1)]
   (moduleEndComplexEquiv q).symm.toAlgHom.comp
     (oppositeAction q)
 
-/-- The transported algebra action is still arbitrary actual source precomposition. -/
-theorem moduleSourceAction_apply
-    (x : (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ)
-    (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
-    moduleSourceAction q x h = h.comp x.unop := rfl
 
-omit [Fact (q ^ 2 ≠ 1)] in
 /-- The genuine opposite-module End algebra is the full two-by-two complex matrix algebra. -/
 @[expose] def moduleEndMatrixEquiv (hr : q ^ 2 = -1) :
     Module.End (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
@@ -95,17 +89,6 @@ omit [Fact (q ^ 2 ≠ 1)] in
     (((coordinateEquiv q hr).conjAlgEquiv ℂ).trans
       LinearMap.toMatrixAlgEquiv')
 
-/-- The lifted arbitrary source action occupies exactly its scalar matrix coordinates. -/
-theorem source_moduleEnd_matrix (hr : q ^ 2 = -1)
-    (x : (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ) :
-    moduleEndMatrixEquiv q hr
-      (liftEnd q (oppositeAction q x)) =
-      sourceScalarEquiv q Fact.out x.unop • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  rw [oppositeAction_scalar q Fact.out]
-  have H : liftEnd q
-      (sourceScalarEquiv q Fact.out x.unop • 1) =
-      sourceScalarEquiv q Fact.out x.unop • 1 := by ext h; rfl
-  rw [H, map_smul, map_one]
 
 omit [Fact (q ^ 2 ≠ 1)] in
 /-- Matrix coordinates act on every actual Hom by the standard matrix-vector product. -/
@@ -178,21 +161,5 @@ theorem oppositeAction_not_surjective (hr : q ^ 2 = -1) :
     ((oppositeAction q).mem_range.mpr ⟨x, hx⟩)
 
 
-/-- Faithful-but-not-full holds with the genuine opposite-module End algebra as target. -/
-theorem moduleEnd_actual_source_image (hr : q ^ 2 = -1) :
-    Function.Injective (moduleSourceAction q) ∧
-    ¬Function.Surjective (moduleSourceAction q) := by
-  constructor
-  · intro x y h
-    apply oppositeAction_injective q hr
-    have H := congrArg (moduleEndComplexEquiv q) h
-    simpa [moduleSourceAction] using H
-  · intro hs
-    apply oppositeAction_not_surjective q hr
-    intro T
-    obtain ⟨x, hx⟩ := hs ((moduleEndComplexEquiv q).symm T)
-    refine ⟨x, ?_⟩
-    have H := congrArg (moduleEndComplexEquiv q) hx
-    simpa [moduleSourceAction] using H
 
 end TauCeti.UqSl2.LadderModule.HighestWeightTwo.NegativeHom

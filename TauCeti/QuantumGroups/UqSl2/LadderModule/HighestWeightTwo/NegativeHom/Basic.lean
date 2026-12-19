@@ -122,52 +122,31 @@ theorem apply_eq
     change (q ^ (2 : ℕ))⁻¹ = -1
     rw [hr]
     norm_num
-  have he : ∀ v, φ (e q • v) = e q • φ v := by
-    have h : φ.comp (LadderModule.rep q 2 1 (e q)) =
-        (LadderModule.rep q 0 (-1) (e q)).comp φ := by
-      apply (LadderModule.basis q 2 1).ext
-      intro i
-      fin_cases i <;>
-        simp [LinearMap.comp_apply, ← LadderModule.smul_def, LadderModule.e_smul_basis,
-          LadderModule.vec_eq_zero_of_neg, φ, coefficientLinear,
-          htwo, quantumInteger_one hd, Module.Basis.equivFun_apply,
-          (target_generators q _).1]
-    intro v
-    exact LinearMap.congr_fun h v
-  have hf : ∀ v, φ (f q • v) = f q • φ v := by
-    have h : φ.comp (LadderModule.rep q 2 1 (f q)) =
-        (LadderModule.rep q 0 (-1) (f q)).comp φ := by
-      apply (LadderModule.basis q 2 1).ext
-      intro i
-      fin_cases i <;>
-        simp [LinearMap.comp_apply, ← LadderModule.smul_def, LadderModule.f_smul_basis,
-          LadderModule.vec_eq_zero_of_lt, φ, coefficientLinear,
-          htwo, quantumInteger_one hd, Module.Basis.equivFun_apply,
-          (target_generators q _).2.1]
-    intro v
-    exact LinearMap.congr_fun h v
-  have hk : ∀ v, φ (k q • v) = k q • φ v := by
-    have h : φ.comp (LadderModule.rep q 2 1 (k q)) =
-        (LadderModule.rep q 0 (-1) (k q)).comp φ := by
-      apply (LadderModule.basis q 2 1).ext
-      intro i
-      fin_cases i <;>
-        simp [LinearMap.comp_apply, ← LadderModule.smul_def, LadderModule.k_smul_basis,
-          φ, coefficientLinear, hr, hinv, Module.Basis.equivFun_apply,
-          (target_generators q _).2.2, map_smul]
-    intro v
-    exact LinearMap.congr_fun h v
-  exact {
-    toFun := fun v => φ v
-    map_add' := φ.map_add
-    map_smul' := φ.map_smul_of_commute_uqSl2 he hf hk }
+  have hv0 : LadderModule.vec q 2 1 0 = LadderModule.basis q 2 1 0 :=
+    LadderModule.vec_coe (0 : Fin 3)
+  have hv1 : LadderModule.vec q 2 1 1 = LadderModule.basis q 2 1 1 :=
+    LadderModule.vec_coe (1 : Fin 3)
+  have hv2 : LadderModule.vec q 2 1 2 = LadderModule.basis q 2 1 2 :=
+    LadderModule.vec_coe (2 : Fin 3)
+  refine LadderModule.homOfVec φ ?_ ?_ ?_
+  all_goals
+    intro j hj
+    interval_cases j <;>
+      simp [LadderModule.vec_eq_zero_of_neg, LadderModule.vec_eq_zero_of_lt, hv0, hv1, hv2,
+        φ, coefficientLinear, htwo, quantumInteger_one hd,
+        hr, hinv, Module.Basis.equivFun_apply,
+        (target_generators q _).1, (target_generators q _).2.1,
+        (target_generators q _).2.2]
 
 /-- The native lift retains its complete coefficient formula on every actual vector. -/
 theorem ofCoefficients_apply (hr : q ^ 2 = -1) (p : ℂ × ℂ) (v : LadderModule q 2 1) :
     ofCoefficients q hr p v =
       (p.1 * (LadderModule.basis q 2 1).equivFun v 0 +
         p.2 * (LadderModule.basis q 2 1).equivFun v 2) •
-          LadderModule.basis q 0 (-1) 0 := rfl
+          LadderModule.basis q 0 (-1) 0 := by
+  dsimp only [ofCoefficients]
+  rw [LadderModule.homOfVec_apply]
+  rfl
 
 /-- Both coefficients of the actual lift are exactly the arbitrary input pair. -/
 theorem coefficients_ofCoefficients (hr : q ^ 2 = -1) (p : ℂ × ℂ) :
@@ -196,6 +175,7 @@ theorem exists_unique_coefficients (hr : q ^ 2 = -1)
   intro p hp
   have hφ : φ = ofCoefficients q hr p := by
     ext v
+    rw [ofCoefficients_apply]
     exact hp v
   change p = coefficients q φ
   rw [hφ, coefficients_ofCoefficients]
