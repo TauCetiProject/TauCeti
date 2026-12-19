@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.Group.End
 
 /-!
 # Monoid endomorphisms on roots of unity
@@ -16,16 +17,15 @@ endomorphism is pinned down on all of them by its value on a single primitive `n
 raises that root to the `j`-th power, it raises every `n`-th root of unity to the `j`-th power.
 
 If a monoid endomorphism raises an element `z` to the `a`-th power, then its `k`-th iterate raises
-each power of `z` to the `a ^ k`-th power. For a primitive `m`-th root of unity `z`, the `k`-th
-iterate therefore fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`.
+each power of `z` to the `a ^ k`-th power. For `0 < m` and a primitive `m`-th root of unity `z`,
+the `k`-th iterate therefore fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`.
 
 ## Main results
 
 * `IsPrimitiveRoot.map_eq_pow`: a monoid endomorphism sending a primitive `n`-th root of
   unity `ζ` to `ζ ^ j` sends every `n`-th root of unity `μ` to `μ ^ j`.
-* `iterate_map_pow_eq_pow_pow_mul`: if `f z = z ^ a`, then `f^[k] (z ^ n) = z ^ (a ^ k * n)`.
 * `IsPrimitiveRoot.iterate_map_eq_self_iff_modEq`: if `f z = z ^ a` for a primitive `m`-th root of
-  unity `z`, then `f^[k]` fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`.
+  unity `z` with `0 < m`, then `f^[k]` fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`.
 -/
 
 public section
@@ -40,17 +40,8 @@ theorem IsPrimitiveRoot.map_eq_pow {R : Type*} [CommRing R] [IsDomain R] {F : Ty
   obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hμ
   rw [map_pow, hσ, ← pow_mul, ← pow_mul, Nat.mul_comm]
 
-/-- If a monoid endomorphism `f` sends `z` to `z ^ a`, then its `k`-th iterate sends `z ^ n` to
-`z ^ (a ^ k * n)`. -/
-theorem iterate_map_pow_eq_pow_pow_mul {M F : Type*} [Monoid M] [FunLike F M M]
-    [MonoidHomClass F M M] (f : F) {z : M} {a : ℕ} (hz : f z = z ^ a) (k n : ℕ) :
-    f^[k] (z ^ n) = z ^ (a ^ k * n) := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [Function.iterate_succ_apply', ih, hz, ← pow_mul, pow_succ', mul_assoc]
-
-/-- If a monoid endomorphism `f` sends a primitive `m`-th root of unity `z` to `z ^ a`, then its
-`k`-th iterate fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`. -/
+/-- If `0 < m` and a monoid endomorphism `f` sends a primitive `m`-th root of unity `z` to `z ^ a`,
+then its `k`-th iterate fixes `z` exactly when `a ^ k ≡ 1 [MOD m]`. -/
 theorem IsPrimitiveRoot.iterate_map_eq_self_iff_modEq {M F : Type*} [CommMonoid M] [FunLike F M M]
     [MonoidHomClass F M M] (f : F) {z : M} {a m : ℕ} (hm : 0 < m) (hz : IsPrimitiveRoot z m)
     (hfz : f z = z ^ a) (k : ℕ) : f^[k] z = z ↔ a ^ k ≡ 1 [MOD m] := by
