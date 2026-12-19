@@ -35,9 +35,12 @@ This file computes the elementary moments and transforms of the real-valued Bern
   Bernoulli variables to their real casts;
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
-* `measureReal_pi_bernoulliMeasure_eval_eq_true` and
-  `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals and the
-  independence of the coordinate indicators under a product of Boolean Bernoulli laws;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`
+  and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals, the point
+  masses and the independence of the coordinate indicators under a product of Boolean Bernoulli
+  laws;
+* `eq_pi_bernoulliMeasure_of_ae_forall_ne_eq`: a law on `α → Bool` concentrated on an edge of
+  the cube is the product of its marginals;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
 * `integrableExpSet_bernoulliMeasure` identifies the exact exponential-integrability domain;
 * `mgf_id_bernoulliMeasure` and `cgf_id_bernoulliMeasure` compute the moment- and
@@ -151,6 +154,71 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
     (measurePreserving_eval (fun a ↦ bernoulliMeasure true false (q a)) a).map_eq,
     ← measureReal_def]
   simp
+
+/-- Under independent Boolean Bernoulli trials with success probabilities `q`, the outcome `x`
+has probability `∏ a, (q a or 1 - q a)`, according as `x a` is true or false. -/
+@[simp]
+theorem measureReal_pi_bernoulliMeasure_singleton {α : Type*} [Fintype α]
+    (q : α → unitInterval) (x : α → Bool) :
+    (Measure.pi fun a ↦ bernoulliMeasure true false (q a)).real {x} =
+      ∏ a, if x a then (q a : ℝ) else 1 - q a := by
+  simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  rw [← measureReal_def]
+  cases x a <;> simp
+
+/-- A probability measure on `α → Bool` concentrated on an edge of the cube, the set of `x` that
+agree with `y` at every coordinate other than `b`, is the product of its one-dimensional
+marginals: independent Boolean Bernoulli trials, coordinate `a` being true with probability
+`μ {x | x a = true}`. -/
+theorem eq_pi_bernoulliMeasure_of_ae_forall_ne_eq {α : Type*} [Fintype α]
+    {μ : Measure (α → Bool)} [IsProbabilityMeasure μ] {y : α → Bool} {b : α}
+    (hμ : ∀ᵐ x ∂μ, ∀ a, a ≠ b → x a = y a) :
+    μ = Measure.pi fun a ↦ bernoulliMeasure true false
+      ⟨μ.real {x | x a = true}, measureReal_nonneg, measureReal_le_one⟩ := by
+  classical
+  set E : Set (α → Bool) := {x | ∀ a, a ≠ b → x a = y a}
+  have hnull (s : Set (α → Bool)) (hs : ∀ x ∈ s, x ∉ E) : μ s = 0 :=
+    measure_mono_null (fun x hx ↦ hs x hx) (ae_iff.1 hμ)
+  -- Each factor of the product is a one-dimensional marginal mass.
+  have hmarg (a : α) (z : Bool) :
+      (if z then μ.real {x | x a = true} else 1 - μ.real {x | x a = true}) =
+        μ.real {x | x a = z} := by
+    cases z
+    · have hc : {x : α → Bool | x a = false} = {x | x a = true}ᶜ := by
+        ext x
+        simp
+      rw [hc, probReal_compl_eq_one_sub (Set.to_countable _).measurableSet]
+      simp
+    · simp
+  -- Off `b`, each coordinate is almost surely that of `y`.
+  have hcoord (a : α) (ha : a ≠ b) (z : Bool) :
+      μ.real {x | x a = z} = if z = y a then 1 else 0 := by
+    split_ifs with hz
+    · rw [← probReal_univ (μ := μ)]
+      exact measureReal_congr (ae_eq_set.2
+        ⟨by simp, hnull _ fun x hx hxE ↦ hx.2 (hz ▸ hxE a ha)⟩)
+    · exact (measureReal_eq_zero_iff (measure_ne_top _ _)).2
+        (hnull _ fun x hx hxE ↦ hz (hx ▸ hxE a ha))
+  refine Measure.ext_of_measureReal_singleton fun x ↦ ?_
+  rw [measureReal_pi_bernoulliMeasure_singleton]
+  refine Eq.trans ?_ (Finset.prod_congr rfl fun a _ ↦ hmarg a (x a)).symm
+  by_cases hx : x ∈ E
+  · -- On the edge, the product is the marginal mass at `b`, which is the mass of `x`.
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ b), Finset.prod_eq_one, mul_one]
+    · refine measureReal_congr (ae_eq_set.2 ⟨?_, hnull _ fun w hw hwE ↦ ?_⟩)
+      · rw [Set.sdiff_eq_empty.2 (Set.singleton_subset_iff.2 rfl), measure_empty]
+      refine hw.2 (funext fun a ↦ ?_)
+      by_cases ha : a = b
+      · exact ha ▸ hw.1
+      · exact (hwE a ha).trans (hx a ha).symm
+    · intro a ha
+      simp [hcoord a (Finset.ne_of_mem_erase ha), hx a (Finset.ne_of_mem_erase ha)]
+  · -- Off the edge, some factor vanishes, and so does the mass of `x`.
+    obtain ⟨a, hab, hxa⟩ : ∃ a, a ≠ b ∧ x a ≠ y a := by simpa [E] using hx
+    rw [(measureReal_eq_zero_iff (measure_ne_top _ _)).2
+      (hnull _ fun w hw ↦ (Set.mem_singleton_iff.1 hw) ▸ hx)]
+    exact (Finset.prod_eq_zero (Finset.mem_univ a) (by simp [hcoord a hab, hxa])).symm
 
 /-- The Boolean Bernoulli law that is `true` with probability `sigmoid x` gives `b` the mass
 `sigmoid (±x)`, with sign `+` when `b` is true. -/
