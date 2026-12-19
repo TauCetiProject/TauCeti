@@ -305,7 +305,7 @@ private theorem aemeasurable_indicator_of_ne_top {u v f : ℝ → ℝ≥0∞} {p
     refine ⟨fun hx ↦ ?_, fun ⟨s, hs, hsx⟩ h ↦ hs ?_⟩
     · obtain ⟨s, hsx, hs⟩ := exists_rat_lt_lt_setLIntegral_Iic (pos_iff_ne_zero.2 hx)
       exact ⟨s, hs.ne', hsx⟩
-    · exact nonpos_iff_eq_zero.1 (h ▸ lintegral_mono_set (Iic_subset_Iic.2 hsx.le))
+    · exact nonpos_iff_eq_zero.1 (h ▸ monotone_setLIntegral_Iic _ hsx.le)
   rw [hS, aemeasurable_indicator_iff (.iUnion fun _ ↦ measurableSet_Ioi), aemeasurable_iUnion_iff]
   intro s
   rw [← aemeasurable_indicator_iff measurableSet_Ioi]
@@ -434,6 +434,8 @@ private theorem ae_eq_zero_of_setLIntegral_Iic_eq_top {u v f : ℝ → ℝ≥0�
     have hzero : eLpNorm ((Ioi (s : ℝ)).indicator v) q = 0 := by
       by_contra h0
       have hle := setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u v f p p' q s
+      -- The first factor of `hle` is `F s` by the definition of `F`, which `set` does not
+      -- fold in a hypothesis introduced after it.
       change F s * _ ≤ _ at hle
       exact hA (top_unique (by rwa [hs, ENNReal.top_mul h0] at hle))
     exact ((eLpNorm_eq_zero_iff hq).1 hzero).mono fun x hx _ ↦ hx
@@ -445,7 +447,7 @@ private theorem ae_eq_zero_of_setLIntegral_Iic_eq_top {u v f : ℝ → ℝ≥0�
     by_contra! h
     exact hxN ⟨hFx, h⟩
   obtain ⟨s, hts, hsx⟩ := exists_rat_btwn htx
-  have hFs : F s = ⊤ := top_unique (ht ▸ lintegral_mono_set (Iic_subset_Iic.2 hts.le))
+  have hFs : F s = ⊤ := top_unique (ht ▸ monotone_setLIntegral_Iic _ hts.le)
   simpa only [indicator_of_mem (mem_Ioi.2 hsx)] using hx s hFs
 
 /-- The dyadic step of the Muckenhoupt criterion. Let `F x = ∫_{t ≤ x} u f`. The `L^q` norm of the

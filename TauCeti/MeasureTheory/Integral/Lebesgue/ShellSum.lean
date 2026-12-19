@@ -37,7 +37,11 @@ Adapted from `grh-lean` (<https://github.com/lsernau/grh-lean>, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`), file `src/New/Spanning/Frames/Shells.lean`,
 declaration `New.Floors.Gauge.lintegral_le_of_shells`, abstracted from `PlaceData`/`Gauge` to an
 arbitrary measure space `(α, μ)` and arbitrary geometric ratio `r : ℝ≥0∞`. The statements and
-proofs are adapted from Tau Ceti PR #47747 by weiwensangsang.
+proofs of `TauCeti.mul_lintegral_le_of_shells`, `TauCeti.mul_lintegral_le_of_dyadic_shells` and
+`TauCeti.lintegral_le_of_dyadic_shells` are adapted from Tau Ceti PR #47747 by weiwensangsang. The
+dyadic decomposition by the values of a function
+(`TauCeti.pairwise_disjoint_preimage_Ioc_two_zpow`,
+`TauCeti.lintegral_le_tsum_setLIntegral_preimage_Ioc_two_zpow`) is not from these sources.
 -/
 
 public section
@@ -88,7 +92,6 @@ theorem lintegral_le_of_dyadic_shells {α : Type*} [MeasurableSpace α] {μ : Me
     (h_shell : ∀ i : ℕ, ∫⁻ x in S i, f x ∂μ ≤ ((2 : ℝ≥0∞) ^ i)⁻¹ * B) :
     ∫⁻ x, f x ∂μ ≤ 2 * B := by
   simpa using mul_lintegral_le_of_dyadic_shells (c := 1) h_cover (by simpa using h_shell)
-
 
 /-- The sets on which a function `F` lies in the dyadic intervals `(2 ^ k, 2 ^ (k + 1)]`, for
 integers `k`, are pairwise disjoint. -/

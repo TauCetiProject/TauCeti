@@ -24,8 +24,9 @@ in `ℝᴺ` their plain sum satisfies
 (`TauCeti.sum_eLpNorm_indicator_le`). For `r = 1` this is additivity of the integral over disjoint
 sets, and for `r = ∞` it is the bound of each piece by `‖g‖_∞`. Such sums arise when a function is
 cut into many pieces of comparable size, as in the dyadic decompositions behind the Christ–Kiselev
-lemma. For an exponent `0 < p < ∞` and a countable or uncountable family of pieces, the `ℓʳ` sum of
-the `Lᵖ` seminorms is at most `‖g‖_p` for every `r ≥ p` (`TauCeti.tsum_eLpNorm_indicator_rpow_le`).
+lemma. For an exponent `0 < p < ∞`, every `r ≥ p` and any family, countable or not, of pairwise
+disjoint measurable sets, the sum of the `r`-th powers of the `Lᵖ` seminorms of the restrictions of
+`g` to these sets is at most `‖g‖_p ^ r` (`TauCeti.tsum_eLpNorm_indicator_rpow_le`).
 
 A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a function in `Lᵖ(t)`
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`

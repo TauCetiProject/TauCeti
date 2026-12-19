@@ -26,6 +26,7 @@ The increments of a cumulative lower integral are the integrals over half-open i
 (`TauCeti.setLIntegral_Ioc_eq_sub`), and the lower integrals over adjacent half-open intervals add
 up to the lower integral over their union (`TauCeti.sum_setLIntegral_Ioc_adjacent_intervals`).
 
+Lower integrals over `(-∞, s]` are monotone in `s` (`TauCeti.monotone_setLIntegral_Iic`).
 Lower integrals over `(a, s]` are monotone in `s` (`TauCeti.monotone_setLIntegral_Ioc`), and
 right-continuous in `s` wherever they are finite somewhere to the right of `s`
 (`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`).
@@ -114,6 +115,11 @@ theorem sum_setLIntegral_Ioc_adjacent_intervals {ι : Type*} [LinearOrder ι] [M
     rw [Finset.sum_range_succ, ih, ← lintegral_union measurableSet_Ioc
       (Ioc_disjoint_Ioc_of_le le_rfl), Ioc_union_Ioc_eq_Ioc (ha n.zero_le) (ha n.le_succ)]
 
+/-- Lower integrals `s ↦ ∫⁻ r in Iic s, f r ∂μ` are monotone in the endpoint `s`. -/
+theorem monotone_setLIntegral_Iic {α : Type*} [MeasurableSpace α] [Preorder α] {μ : Measure α}
+    (f : α → ℝ≥0∞) : Monotone fun s ↦ ∫⁻ r in Iic s, f r ∂μ :=
+  fun _ _ hst ↦ lintegral_mono_set (Iic_subset_Iic.2 hst)
+
 /-- Lower integrals `s ↦ ∫⁻ r in Ioc a s, f r ∂μ` are monotone in the endpoint `s`. -/
 theorem monotone_setLIntegral_Ioc {α : Type*} [MeasurableSpace α] [Preorder α] {μ : Measure α}
     (f : α → ℝ≥0∞) (a : α) : Monotone fun s ↦ ∫⁻ r in Ioc a s, f r ∂μ :=
@@ -145,7 +151,7 @@ theorem exists_setLIntegral_Iic_eq_and_forall_le_iff {ι : Type*}
     {y : ι} (hc : 0 < c) (hcy : c < ∫⁻ s in Iic y, f s ∂μ) (hy : ∫⁻ s in Iic y, f s ∂μ ≠ ∞) :
     ∃ x < y, ∫⁻ s in Iic x, f s ∂μ = c ∧ ∀ t, ∫⁻ s in Iic t, f s ∂μ ≤ c ↔ t ≤ x := by
   set F : ι → ℝ≥0∞ := fun t ↦ ∫⁻ s in Iic t, f s ∂μ
-  have hF : Monotone F := fun s t hst ↦ lintegral_mono_set (Iic_subset_Iic.2 hst)
+  have hF : Monotone F := monotone_setLIntegral_Iic f
   have hFμ (t : ι) : μ.withDensity f (Iic t) = F t := withDensity_apply _ measurableSet_Iic
   -- Some `F t₀` is at most `c`, since `F` tends to `0` at `-∞`.
   obtain ⟨t₀, ht₀⟩ : ∃ t, F t ≤ c := by
@@ -183,13 +189,12 @@ theorem exists_setLIntegral_Iic_eq_and_forall_le_iff {ι : Type*}
   exact ge_of_tendsto hright (eventually_mem_nhdsWithin.mono fun t ht ↦
     (lt_of_not_ge fun h ↦ (not_le.2 ht) ((hiff t).1 h)).le)
 
-
 /-- The cumulative lower integral `x ↦ ∫_{(-∞, x]} g` is measurable, for every `g`, since it is
 monotone. -/
 theorem measurable_setLIntegral_Iic {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
     [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] (μ : Measure ι)
     (g : ι → ℝ≥0∞) : Measurable fun x ↦ ∫⁻ t in Iic x, g t ∂μ :=
-  Monotone.measurable fun _ _ hab ↦ lintegral_mono_set (Iic_subset_Iic.2 hab)
+  (monotone_setLIntegral_Iic g).measurable
 
 /-- On `ℝ`, for an atomless measure, the cumulative lower integral is continuous from the left in
 the following sense: if `∫_{(-∞, x]} g` exceeds `b`, so does `∫_{(-∞, s]} g` for some rational
@@ -200,6 +205,6 @@ theorem exists_rat_lt_lt_setLIntegral_Iic {μ : Measure ℝ} [NullSingletonClass
   obtain ⟨t, htb, htx⟩ := (((μ.isLeftContinuous_setLIntegral_Iic g x).eventually
     (lt_mem_nhds hb)).and eventually_mem_nhdsWithin).exists
   obtain ⟨s, hts, hsx⟩ := exists_rat_btwn (mem_Iio.1 htx)
-  exact ⟨s, hsx, htb.trans_le (lintegral_mono_set (Iic_subset_Iic.2 hts.le))⟩
+  exact ⟨s, hsx, htb.trans_le (monotone_setLIntegral_Iic g hts.le)⟩
 
 end TauCeti
