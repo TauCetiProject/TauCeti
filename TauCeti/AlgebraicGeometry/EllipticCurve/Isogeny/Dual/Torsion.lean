@@ -53,21 +53,18 @@ theorem nsmul_eq_zero_of_mem_ker_pointMapHom {P : W₁.Point}
   rw [← φ.pointMap_dual_pointMap, (Hom.mem_ker_pointMapHom_iff _ _).mp hP]
   exact (Hom.ofIsogeny φ.dual).pointMap_zero
 
-/-- The inclusion of an isogeny's kernel in the torsion subgroup at its degree. -/
-def kerToTorsion : (Hom.ofIsogeny φ).pointMapHom.ker →+
-    Submodule.torsionBy ℤ W₁.Point (φ.degree : ℤ) :=
-  AddSubgroup.inclusion (K := (Submodule.torsionBy ℤ W₁.Point (φ.degree : ℤ)).toAddSubgroup)
-    fun P hP ↦ by
-      rw [Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, natCast_zsmul]
-      exact φ.nsmul_eq_zero_of_mem_ker_pointMapHom hP
-
 /-- The inclusion of the kernel into `n`-torsion when the degree divides `n`. -/
 def kerToTorsionOfDegreeDvd {n : ℕ} (hd : φ.degree ∣ n) :
     (Hom.ofIsogeny φ).pointMapHom.ker →+ Submodule.torsionBy ℤ W₁.Point (n : ℤ) :=
   AddSubgroup.inclusion (K := (Submodule.torsionBy ℤ W₁.Point (n : ℤ)).toAddSubgroup)
-    fun P hP ↦ Submodule.torsionBy_le_torsionBy_of_dvd _ _ (Int.natCast_dvd_natCast.mpr hd)
-      -- The degree inclusion has underlying point P by definition.
-      (φ.kerToTorsion ⟨P, hP⟩).property
+    fun _ hP ↦ (Submodule.mem_toAddSubgroup _).mpr <|
+      Submodule.torsionBy_le_torsionBy_of_dvd _ _ (Int.natCast_dvd_natCast.mpr hd)
+        (AddSubgroup.torsionBy.nsmul_iff.mpr (φ.nsmul_eq_zero_of_mem_ker_pointMapHom hP))
+
+/-- The inclusion of an isogeny's kernel in the torsion subgroup at its degree. -/
+def kerToTorsion : (Hom.ofIsogeny φ).pointMapHom.ker →+
+    Submodule.torsionBy ℤ W₁.Point (φ.degree : ℤ) :=
+  φ.kerToTorsionOfDegreeDvd dvd_rfl
 
 -- Simplify the projection before a numeral cast in the torsion index is normalized.
 /-- The inclusion at a specified level preserves the underlying point. -/
@@ -81,16 +78,9 @@ theorem coe_kerToTorsionOfDegreeDvd {n : ℕ} (hd : φ.degree ∣ n)
 @[simp]
 theorem coe_kerToTorsion (P : (Hom.ofIsogeny φ).pointMapHom.ker) :
     (φ.kerToTorsion P : W₁.Point) = P :=
-  AddSubgroup.coe_inclusion _ P
+  φ.coe_kerToTorsionOfDegreeDvd dvd_rfl P
 
-/-- At the degree itself the prescribed-level map is the degree-torsion inclusion. -/
-@[simp]
-theorem kerToTorsionOfDegreeDvd_self :
-    φ.kerToTorsionOfDegreeDvd dvd_rfl = φ.kerToTorsion := by
-  refine AddMonoidHom.ext fun P ↦ Subtype.ext ?_
-  rw [coe_kerToTorsionOfDegreeDvd, coe_kerToTorsion]
-
--- Check vanishing and membership before projecting a kernel element such as ⟨P, hP⟩ to P.
+-- Check vanishing before projecting a kernel element such as ⟨P, hP⟩ to P.
 /-- The isogeny kills the image of its kernel in torsion at a multiple of the degree. -/
 @[simp↓]
 theorem pointMap_kerToTorsionOfDegreeDvd {n : ℕ} (hd : φ.degree ∣ n)
@@ -98,25 +88,11 @@ theorem pointMap_kerToTorsionOfDegreeDvd {n : ℕ} (hd : φ.degree ∣ n)
     (Hom.ofIsogeny φ).pointMap (φ.kerToTorsionOfDegreeDvd hd P) = 0 := by
   rw [coe_kerToTorsionOfDegreeDvd, Hom.pointMap_coe_ker]
 
-/-- The underlying point of the prescribed-level inclusion remains in the kernel. -/
-@[simp↓]
-theorem kerToTorsionOfDegreeDvd_mem_ker_pointMapHom {n : ℕ} (hd : φ.degree ∣ n)
-    (P : (Hom.ofIsogeny φ).pointMapHom.ker) :
-    (φ.kerToTorsionOfDegreeDvd hd P : W₁.Point) ∈ (Hom.ofIsogeny φ).pointMapHom.ker :=
-  (Hom.mem_ker_pointMapHom_iff _ _).mpr (φ.pointMap_kerToTorsionOfDegreeDvd hd P)
-
-/-- The point homomorphism vanishes on the kernel inclusion at a multiple of the degree. -/
-@[simp↓]
-theorem pointMapHom_kerToTorsionOfDegreeDvd {n : ℕ} (hd : φ.degree ∣ n)
-    (P : (Hom.ofIsogeny φ).pointMapHom.ker) :
-    (Hom.ofIsogeny φ).pointMapHom (φ.kerToTorsionOfDegreeDvd hd P) = 0 :=
-  AddMonoidHom.mem_ker.mp (φ.kerToTorsionOfDegreeDvd_mem_ker_pointMapHom hd P)
-
 /-- The isogeny kills every point in the image of its kernel inclusion. -/
 @[simp↓]
 theorem pointMap_kerToTorsion (P : (Hom.ofIsogeny φ).pointMapHom.ker) :
-    (Hom.ofIsogeny φ).pointMap (φ.kerToTorsion P) = 0 := by
-  simpa only [kerToTorsionOfDegreeDvd_self] using φ.pointMap_kerToTorsionOfDegreeDvd dvd_rfl P
+    (Hom.ofIsogeny φ).pointMap (φ.kerToTorsion P) = 0 :=
+  φ.pointMap_kerToTorsionOfDegreeDvd dvd_rfl P
 
 /-- Inclusion into torsion at a multiple of the degree is injective. -/
 theorem kerToTorsionOfDegreeDvd_injective {n : ℕ} (hd : φ.degree ∣ n) :
@@ -124,8 +100,8 @@ theorem kerToTorsionOfDegreeDvd_injective {n : ℕ} (hd : φ.degree ∣ n) :
   AddSubgroup.inclusion_injective _
 
 /-- The map from the kernel to degree torsion is injective. -/
-theorem kerToTorsion_injective : Function.Injective φ.kerToTorsion := by
-  simpa only [kerToTorsionOfDegreeDvd_self] using φ.kerToTorsionOfDegreeDvd_injective dvd_rfl
+theorem kerToTorsion_injective : Function.Injective φ.kerToTorsion :=
+  φ.kerToTorsionOfDegreeDvd_injective dvd_rfl
 
 /-- The map from degree torsion to the dual kernel, `R ↦ φ R`. -/
 def torsionToDualKer :
@@ -158,6 +134,7 @@ theorem torsionToDualKer_eq_zero_iff
   Subtype.ext_iff
 
 /-- At any multiple of the degree, the image consists of the torsion points killed by `φ`. -/
+@[simp↓]
 theorem mem_range_kerToTorsionOfDegreeDvd_iff {n : ℕ} (hd : φ.degree ∣ n)
     (R : Submodule.torsionBy ℤ W₁.Point (n : ℤ)) :
     R ∈ (φ.kerToTorsionOfDegreeDvd hd).range ↔ (Hom.ofIsogeny φ).pointMap R = 0 := by
@@ -167,11 +144,11 @@ theorem mem_range_kerToTorsionOfDegreeDvd_iff {n : ℕ} (hd : φ.degree ∣ n)
 /-- The image of the kernel inclusion is exactly the degree-torsion points killed by `φ`.
 Together with `torsionToDualKer_eq_zero_iff`, this expresses exactness at degree
 torsion. -/
+@[simp↓]
 theorem mem_range_kerToTorsion_iff
     (R : Submodule.torsionBy ℤ W₁.Point (φ.degree : ℤ)) :
-    R ∈ φ.kerToTorsion.range ↔ (Hom.ofIsogeny φ).pointMap R = 0 := by
-  simpa only [kerToTorsionOfDegreeDvd_self] using
-    φ.mem_range_kerToTorsionOfDegreeDvd_iff dvd_rfl R
+    R ∈ φ.kerToTorsion.range ↔ (Hom.ofIsogeny φ).pointMap R = 0 :=
+  φ.mem_range_kerToTorsionOfDegreeDvd_iff dvd_rfl R
 
 variable [IsSepClosed F]
 
