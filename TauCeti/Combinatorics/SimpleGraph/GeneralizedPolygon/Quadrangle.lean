@@ -15,6 +15,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Girth
 import TauCeti.Combinatorics.SimpleGraph.Metric
+import TauCeti.Data.Finset.Card
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Multiplicity
 
 /-!
@@ -259,12 +260,15 @@ private lemma card_inter_of_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (hc : G.
 
 /-- Two noncollinear points of a generalized quadrangle of order `(s, t)` are both collinear with
 exactly `t + 1` points: one on each line through either of them. -/
+/-- Two vertices at even distance in a connected 2-coloured graph have the same colour. -/
+private lemma eq_of_even_dist (hP : G.IsGeneralizedPolygon 4) {u v : V}
+    (h : Even (G.dist u v)) : c u = c v := by
+  simpa using (c.even_dist_iff (hP.connected.preconnected u v)).1 h
+
 private lemma card_inter_of_dist_eq_four (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t)
     (hq : c q = false) (hpq : G.dist p q = 4) :
     #{v | G.dist p v = 2 ∧ G.dist q v = 2} = t + 1 := by
-  have hcpq : c p = c q := by
-    have := (c.even_dist_iff (hP.connected.preconnected p q)).1 (by rw [hpq]; decide)
-    simpa using this
+  have hcpq : c p = c q := eq_of_even_dist hP (by rw [hpq]; decide)
   have key := card_mul_eq_card_mul (s := ({v | G.dist p v = 2 ∧ G.dist q v = 2} : Finset V))
     (t := G.neighborFinset q) (r := fun v L ↦ G.Adj v L) (m := 1) (n := 1) ?_ ?_
   · rwa [mul_one, mul_one, card_neighborFinset_eq_degree, hc.degree_of_false hq] at key
@@ -371,21 +375,11 @@ section Subtype
 
 variable [Fintype V]
 
-/-- Counting the points of a set inside the subtype of points. -/
-private lemma card_filter_subtype {b : Bool} (f : V → Prop) [DecidablePred f]
-    (hf : ∀ v, f v → c v = b) : #{y : {v // c v = b} | f y} = #{v | f v} := by
-  rw [← card_map (Function.Embedding.subtype _)]
-  congr 1
-  ext v
-  simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype]
-  exact ⟨by rintro ⟨y, hy, rfl⟩; exact hy, fun hv ↦ ⟨⟨v, hf v hv⟩, hv, rfl⟩⟩
-
 /-- The common neighbours of two points in the point graph, counted in `G`. -/
-private lemma card_commonNeighbors_pointGraph (_hP : G.IsGeneralizedPolygon 4)
-    (x y : {v // c v = false}) :
+private lemma card_commonNeighbors_pointGraph (x y : {v // c v = false}) :
     Fintype.card ((G.pointGraph c false).commonNeighbors x y) =
       #{v | G.dist x v = 2 ∧ G.dist y v = 2} := by
-  rw [← Set.toFinset_card, ← card_filter_subtype
+  rw [← Set.toFinset_card, ← Finset.card_filter_subtype_of_imp
     (fun v ↦ G.dist x v = 2 ∧ G.dist y v = 2)
     (fun v hv ↦ (c.eq_of_dist_eq_two hv.1).symm.trans x.property)]
   congr 1
@@ -408,15 +402,15 @@ theorem isSRGWith_pointGraph (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c 
     rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter,
       ← card_dist_eq_two hP hc x.property]
     simp only [pointGraph_adj]
-    exact card_filter_subtype (fun v ↦ G.dist x v = 2)
+    exact Finset.card_filter_subtype_of_imp (fun v ↦ G.dist x v = 2)
       (fun v hv ↦ (c.eq_of_dist_eq_two hv).symm.trans x.property)
   of_adj x y h := by
-    rw [card_commonNeighbors_pointGraph hP,
+    rw [card_commonNeighbors_pointGraph,
       card_inter_of_dist_eq_two hP hc x.property (pointGraph_adj.1 h)]
   of_not_adj x y hxy h := by
     have h24 := dist_eq_two_or_four hP (c := c) (x.property.trans y.property.symm)
       (fun h' ↦ hxy (Subtype.ext h'))
-    rw [card_commonNeighbors_pointGraph hP, card_inter_of_dist_eq_four hP hc y.property
+    rw [card_commonNeighbors_pointGraph, card_inter_of_dist_eq_four hP hc y.property
       (h24.resolve_left fun h' ↦ h (pointGraph_adj.2 h'))]
 
 /-! ### Higman's inequality -/
@@ -602,9 +596,7 @@ private lemma card_far (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t)
     #{z | G.dist x z = 4 ∧ G.dist y z = 4} + 2 * (s * (t + 1) + 1) =
       (s + 1) * (s * t + 1) + (t + 1) := by
   classical
-  have hcol (z : V) (h : G.dist x z = 4) : c z = false := by
-    have := (c.even_dist_iff (hP.connected.preconnected x z)).1 (by rw [h]; decide)
-    simpa [hx] using this
+  have hcol (z : V) (h : G.dist x z = 4) : c z = false := (eq_of_even_dist hP (by rw [h]; decide)).symm.trans hx
   have hy := hcol y hxy
   have hsplit := card_filter_add_card_filter_not (s := ({v | c v = false} : Finset V))
     (p := fun z ↦ G.dist x z = 4 ∧ G.dist y z = 4)
