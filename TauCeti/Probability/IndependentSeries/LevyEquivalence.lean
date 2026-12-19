@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
-import Mathlib.Topology.Algebra.Module.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.IndependentSeries.LevyOttaviani
 
@@ -156,28 +156,17 @@ theorem ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 (g ω)) := by
   have hg := h.aestronglyMeasurable
     (fun n ↦ TauCeti.Probability.aestronglyMeasurable_partialSum (fun i _ ↦ hX i))
-  -- All representatives lie in one separable closed subgroup, viewed as a ℤ-submodule.
-  let t := Set.range (hg.mk g) ∪ ⋃ i, Set.range ((hX i).mk (X i))
-  have ht : TopologicalSpace.IsSeparable t :=
-    hg.stronglyMeasurable_mk.isSeparable_range.union
-      (.iUnion fun i ↦ (hX i).stronglyMeasurable_mk.isSeparable_range)
-  let V := (Submodule.span ℤ t).topologicalClosure
-  have hV : IsClosed (V : Set E) := Submodule.isClosed_topologicalClosure _
-  have hsep : TopologicalSpace.IsSeparable (V : Set E) := by
-    simpa only [V, Submodule.topologicalClosure_coe] using (ht.span (R := ℤ)).closure
+  -- Include the limit in the same closed separable ℤ-submodule as the summands.
+  let F : Option ℕ → Ω → E := fun i ↦ i.elim g X
+  have hF (i : Option ℕ) : AEStronglyMeasurable (F i) μ := by
+    cases i with
+    | none => exact hg
+    | some i => exact hX i
+  obtain ⟨V, -, hsep, r, hr, -, hcoe⟩ :=
+    TauCeti.exists_separable_submodule_measurable_retraction (R := ℤ) hF
   have : SecondCountableTopology V := hsep.secondCountableTopology
-  have hmem : ∀ x ∈ t, x ∈ V := fun x hx ↦
-    Submodule.le_topologicalClosure _ (Submodule.subset_span hx)
-  obtain ⟨r, hr, hfix⟩ := hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
-  have hfix_ae {f : Ω → E} (hf : AEStronglyMeasurable f μ)
-      (hft : Set.range (hf.mk f) ⊆ t) : ∀ᵐ ω ∂μ, (r (f ω) : E) = f ω := by
-    filter_upwards [hf.ae_eq_mk] with ω hω
-    rw [hω]
-    exact congrArg Subtype.val (hfix ⟨_, hmem _ (hft (Set.mem_range_self ω))⟩)
-  have hx (i : ℕ) : ∀ᵐ ω ∂μ, (r (X i ω) : E) = X i ω :=
-    hfix_ae (hX i) fun _ hx ↦ Or.inr (Set.mem_iUnion.2 ⟨i, hx⟩)
-  have hgv : ∀ᵐ ω ∂μ, (r (g ω) : E) = g ω :=
-    hfix_ae hg fun _ hx ↦ Or.inl hx
+  have hx (i : ℕ) : ∀ᵐ ω ∂μ, (r (X i ω) : E) = X i ω := hcoe (some i)
+  have hgv : ∀ᵐ ω ∂μ, (r (g ω) : E) = g ω := hcoe none
   have heq : ∀ᵐ ω ∂μ, ∀ n,
       ((partialSum (fun i ↦ r ∘ X i) n ω : V) : E) = partialSum X n ω := by
     filter_upwards [ae_all_iff.2 hx] with ω hω n
