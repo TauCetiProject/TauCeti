@@ -32,6 +32,14 @@ namespace CategoryTheory.Linear
 variable (R : Type u) [CommRing R] (C : Type uC) [Category.{u} C]
 variable [Preadditive C] [Linear R C]
 
+omit [Preadditive C] [Linear R C] in
+/-- `ModuleCat.ofHom` of a map out of a tensor product evaluates on pure tensors. -/
+private theorem ofHom_apply_tmul {M N P : Type u} [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] [AddCommGroup P] [Module R P] (φ : M ⊗[R] N →ₗ[R] P) (m : M) (n : N) :
+    (ModuleCat.ofHom φ : ModuleCat.of R M ⊗ ModuleCat.of R N ⟶ ModuleCat.of R P) (m ⊗ₜ[R] n) =
+      φ (m ⊗ₜ[R] n) :=
+  rfl
+
 /-- Enrich a linear category in modules, using its ordinary morphism modules and composition. -/
 @[expose, instance_reducible]
 noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R) C where
@@ -41,36 +49,35 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
   id_comp X Y := by
     apply ModuleCat.hom_ext
     ext f
-    -- The structure field is an equality of dependent enriched homs. Expose its underlying
-    -- ModuleCat morphism so the unitor and whiskering application lemmas can rewrite it.
+    -- The field is stated with the enriched hom objects `X ⟶[ModuleCat R] Y`. Restate it with
+    -- `ModuleCat.of R (X ⟶ Y)` carriers: after only `simp only [comp_apply, id_apply]` the scalar
+    -- `1` keeps the tensor-unit carrier and `LinearMap.toSpanSingleton_apply_one` does not fire.
     change (ModuleCat.ofHom (TensorProduct.lift (Linear.comp (S := R) X X Y)))
       ((ModuleCat.ofHom (LinearMap.toSpanSingleton R (X ⟶ X) (𝟙 X)) ▷
         ModuleCat.of R (X ⟶ Y)) ((λ_ (ModuleCat.of R (X ⟶ Y))).inv f)) = f
     rw [ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
       ModuleCat.MonoidalCategory.whiskerRight_apply]
-    -- `ofHom` application remains hidden behind the dependent hom carrier after the rewrites.
-    change (TensorProduct.lift (Linear.comp (S := R) X X Y))
-      ((LinearMap.toSpanSingleton R (X ⟶ X) (𝟙 X) 1) ⊗ₜ[R] f) = f
-    simp only [LinearMap.toSpanSingleton_apply_one, lift_comp_tmul, Category.id_comp]
+    rw [ofHom_apply_tmul]
+    simp only [lift_comp_tmul, ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply_one,
+      Category.id_comp]
   comp_id X Y := by
     apply ModuleCat.hom_ext
     ext f
-    -- As in `id_comp`, expose the dependent ModuleCat morphism before rewriting the unitor.
+    -- As in `id_comp`, restate with `ModuleCat.of` carriers before rewriting the unitor.
     change (ModuleCat.ofHom (TensorProduct.lift (Linear.comp (S := R) X Y Y)))
       ((ModuleCat.of R (X ⟶ Y) ◁
         ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y ⟶ Y) (𝟙 Y)))
           ((ρ_ (ModuleCat.of R (X ⟶ Y))).inv f)) = f
     rw [ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
       ModuleCat.MonoidalCategory.whiskerLeft_apply]
-    -- The remaining coercion is exactly `ModuleCat.ofHom` evaluated on a pure tensor.
-    change (TensorProduct.lift (Linear.comp (S := R) X Y Y))
-      (f ⊗ₜ[R] (LinearMap.toSpanSingleton R (Y ⟶ Y) (𝟙 Y) 1)) = f
-    simp only [LinearMap.toSpanSingleton_apply_one, lift_comp_tmul, Category.comp_id]
+    rw [ofHom_apply_tmul]
+    simp only [lift_comp_tmul, ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply_one,
+      Category.comp_id]
   assoc W X Y Z := by
     apply ModuleCat.MonoidalCategory.tensor_ext₃
     intro f g h
-    -- `tensor_ext₃` leaves a dependent enriched-hom equality; reveal its ModuleCat maps so the
-    -- associator and whiskering application lemmas match without unfolding their definitions.
+    -- `tensor_ext₃` leaves the goal stated with enriched hom objects; as in `id_comp`, restate it
+    -- with `ModuleCat.of` carriers so the associator and whiskering application lemmas match.
     change (ModuleCat.ofHom (TensorProduct.lift (Linear.comp (S := R) W Y Z)))
       ((ModuleCat.ofHom (TensorProduct.lift (Linear.comp (S := R) W X Y)) ▷
         ModuleCat.of R (Y ⟶ Z))
@@ -83,12 +90,7 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
     rw [ModuleCat.MonoidalCategory.associator_inv_apply,
       ModuleCat.MonoidalCategory.whiskerRight_apply,
       ModuleCat.MonoidalCategory.whiskerLeft_apply]
-    -- The public application lemmas have now removed every monoidal wrapper; only `ofHom`'s
-    -- dependent carrier coercion remains to expose before applying the shared tensor helper.
-    change (TensorProduct.lift (Linear.comp (S := R) W Y Z))
-      ((TensorProduct.lift (Linear.comp (S := R) W X Y)) (f ⊗ₜ[R] g) ⊗ₜ[R] h) =
-      (TensorProduct.lift (Linear.comp (S := R) W X Z))
-        (f ⊗ₜ[R] (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (g ⊗ₜ[R] h))
+    rw [ofHom_apply_tmul, ofHom_apply_tmul, ofHom_apply_tmul, ofHom_apply_tmul]
     simp only [lift_comp_tmul, Category.assoc]
 
 /-- The enriched hom-object is the ordinary morphism module. -/
@@ -110,9 +112,6 @@ theorem moduleCatEnrichedCategory_eId_hom (X : C) (r : R) :
 theorem moduleCatEnrichedCategory_eComp_hom_tmul {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
     letI := moduleCatEnrichedCategory R C
     (eComp (ModuleCat.{u} R) X Y Z).hom (f ⊗ₜ[R] g) = f ≫ g := by
-  -- `eComp` has a dependent enriched-hom codomain, so expose that boundary before using the
-  -- source-level tensor computation lemma.
-  change (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (f ⊗ₜ[R] g) = f ≫ g
   exact lift_comp_tmul (S := R) f g
 
 /-- The module enrichment of a linear category recovers its original ordinary morphisms. -/
@@ -123,15 +122,12 @@ noncomputable def moduleCatEnrichedOrdinaryCategory :
   homEquiv {X Y} :=
     (ModuleCat.homSelfLinearEquiv R (ModuleCat.of R (X ⟶ Y))).toEquiv.symm
   homEquiv_id X := by
-    -- The structure field uses `LinearEquiv.toEquiv.symm`, while the API lemma is stated for the
-    -- bundled linear equivalence; this dependent field projection does not rewrite directly.
-    change (ModuleCat.homSelfLinearEquiv R (ModuleCat.of R (X ⟶ X))).symm (𝟙 X) = _
     exact ModuleCat.homSelfLinearEquiv_symm_apply (S := R)
       (M := ModuleCat.of R (X ⟶ X)) (𝟙 X)
   homEquiv_comp := by
     intro X Y Z f g
-    -- As above, expose only the `toEquiv.symm` dependent boundary; all morphism computations below
-    -- use the public ModuleCat and tensor APIs.
+    -- Restate the field with `ModuleCat.of` carriers (as in `id_comp`); the morphism computations
+    -- below then use the public ModuleCat and tensor APIs.
     change (ModuleCat.homSelfLinearEquiv R (ModuleCat.of R (X ⟶ Z))).symm (f ≫ g) =
       (λ_ (𝟙_ (ModuleCat.{u} R))).inv ≫
         ((ModuleCat.homSelfLinearEquiv R (ModuleCat.of R (X ⟶ Y))).symm f ⊗ₘ
@@ -203,8 +199,8 @@ noncomputable def moduleCatEnriched (F : C ⥤ D) [Functor.Additive F]
     { obj := F.obj
       map X Y := ModuleCat.ofHom (F.mapLinearMap R)
       map_id X := by
-        -- The enriched structure field is dependent in `X`; expose its ModuleCat representatives
-        -- before applying the linear-map computation API.
+        -- Restate the field with the `ModuleCat.ofHom` maps that `eId` and `map` are defined as, so
+        -- `ModuleCat.hom_comp` and `ModuleCat.hom_ofHom` apply.
         change ModuleCat.ofHom (LinearMap.toSpanSingleton R (X ⟶ X) (𝟙 X)) ≫
           ModuleCat.ofHom (F.mapLinearMap R) =
             ModuleCat.ofHom (LinearMap.toSpanSingleton R
@@ -213,11 +209,11 @@ noncomputable def moduleCatEnriched (F : C ⥤ D) [Functor.Additive F]
         apply LinearMap.ext_ring
         simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
           LinearMap.toSpanSingleton_apply_one]
-        rw [show (F.mapLinearMap R) (𝟙 X) = F.map (𝟙 X) from
-          congrFun (F.coe_mapLinearMap R) (𝟙 X), F.map_id]
+        rw [F.coe_mapLinearMap R, F.map_id]
       map_comp X Y Z := by
-        -- Reveal the dependent enriched composition maps; subsequent elementwise rewriting uses
-        -- `tensorHom_tmul`, `mapLinearMap_apply`, and the shared composition helper.
+        -- Restate the field with the `ModuleCat.ofHom` maps that `eComp` and `map` are defined as;
+        -- the elementwise rewriting below uses `tensorHom_tmul`, `ofHom_apply_tmul`,
+        -- `coe_mapLinearMap` and `lift_comp_tmul`.
         change ModuleCat.ofHom (TensorProduct.lift (CategoryTheory.Linear.comp
           (S := R) X Y Z)) ≫ ModuleCat.ofHom (F.mapLinearMap R) =
             (ModuleCat.ofHom (F.mapLinearMap R) ⊗ₘ
@@ -227,20 +223,17 @@ noncomputable def moduleCatEnriched (F : C ⥤ D) [Functor.Additive F]
         apply ModuleCat.hom_ext
         apply TensorProduct.ext'
         intro f g
-        -- Tensor extensionality still presents the dependent ModuleCat applications explicitly.
+        -- After tensor extensionality the goal is again stated with enriched hom objects; restate
+        -- it with `ModuleCat.of` carriers so `tensorHom_tmul` matches.
         change F.map ((TensorProduct.lift (CategoryTheory.Linear.comp
           (S := R) X Y Z)) (f ⊗ₜ[R] g)) =
           (ModuleCat.ofHom (TensorProduct.lift (CategoryTheory.Linear.comp
             (S := R) (F.obj X) (F.obj Y) (F.obj Z))))
               ((ModuleCat.ofHom (F.mapLinearMap R) ⊗ₘ
                 ModuleCat.ofHom (F.mapLinearMap R)) (f ⊗ₜ[R] g))
-        rw [ModuleCat.MonoidalCategory.tensorHom_tmul]
-        -- Only the underlying `ofHom` coercions remain at this dependent boundary.
-        change F.map ((TensorProduct.lift (CategoryTheory.Linear.comp
-          (S := R) X Y Z)) (f ⊗ₜ[R] g)) =
-            (TensorProduct.lift (CategoryTheory.Linear.comp
-              (S := R) (F.obj X) (F.obj Y) (F.obj Z))) (F.map f ⊗ₜ[R] F.map g)
-        simp only [CategoryTheory.Linear.lift_comp_tmul, F.map_comp] }
+        rw [ModuleCat.MonoidalCategory.tensorHom_tmul, CategoryTheory.Linear.ofHom_apply_tmul]
+        simp only [ModuleCat.hom_ofHom, F.coe_mapLinearMap R, CategoryTheory.Linear.lift_comp_tmul,
+          F.map_comp] }
 
 variable (F : C ⥤ D) [Functor.Additive F] [Functor.Linear R F]
 
@@ -264,9 +257,6 @@ theorem moduleCatEnriched_map_hom_apply {X Y : C} (f : X ⟶ Y) :
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
     ((moduleCatEnriched R F).map X Y).hom f = F.map f := by
-  -- The enriched map has a dependent hom-object codomain; expose its underlying linear map once,
-  -- then use the canonical functor API rather than unfolding `mapLinearMap`.
-  change (F.mapLinearMap R) f = F.map f
   exact F.mapLinearMap_apply R f
 
 end CategoryTheory.Functor
