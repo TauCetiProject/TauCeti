@@ -76,7 +76,8 @@ the paired sum.
 * `MeasureTheory.aestronglyMeasurable_of_ae_hasSum`: an a.e. sum of countably many
   a.e.-strongly measurable functions is a.e.-strongly measurable.
 * `MeasureTheory.hasSum_integral_mul_of_tsum_lintegral_ne_top`: an absolutely integrable series
-  of real functions can be integrated term by term against an a.e.-bounded weight.
+  of real functions can be integrated term by term against a weight uniformly bounded where
+  the summands are nonzero.
 * `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
 * `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: if the partial sums of `‖fᵢ‖` are bounded
@@ -173,26 +174,33 @@ theorem norm_integral_tsum_sub_integral_le {E ι : Type*} [NormedAddCommGroup E]
 
 open scoped ENNReal in
 /-- An absolutely integrable series of real functions can be integrated term by term
-against an almost everywhere bounded, almost everywhere strongly measurable real function. -/
+against an almost everywhere strongly measurable real function that is uniformly bounded
+almost everywhere on the nonzero set of each summand. -/
 theorem _root_.MeasureTheory.hasSum_integral_mul_of_tsum_lintegral_ne_top
     {X ι : Type*} [MeasurableSpace X] [Countable ι] {μ : Measure X} {w : ι → X → ℝ}
     {v : X → ℝ} (hw : ∀ i, AEStronglyMeasurable (w i) μ)
     (hmass : (∑' i, ∫⁻ y, ‖w i y‖ₑ ∂μ) ≠ ∞)
     (hv : ∀ᵐ y ∂μ, HasSum (fun i ↦ w i y) (v y))
-    {g : X → ℝ} (hg : AEStronglyMeasurable g μ) {C : ℝ} (hC : ∀ᵐ y ∂μ, ‖g y‖ ≤ C) :
+    {g : X → ℝ} (hg : AEStronglyMeasurable g μ) {C : ℝ}
+    (hC : ∀ i, ∀ᵐ y ∂μ, w i y ≠ 0 → ‖g y‖ ≤ C) :
     HasSum (fun i ↦ ∫ y, w i y * g y ∂μ) (∫ y, v y * g y ∂μ) := by
-  have hright (i : ι) : Integrable (fun y ↦ w i y * g y) μ :=
-    (show Integrable (w i) μ from ⟨hw i, (le_tsum _ i).trans_lt hmass.lt_top⟩).mul_bdd hg hC
+  have hle (i : ι) : ∀ᵐ y ∂μ, ‖w i y * g y‖ₑ ≤ ‖C * w i y‖ₑ :=
+    (hC i).mono fun y hy ↦ by
+      by_cases hw0 : w i y = 0
+      · simp [hw0]
+      rw [mul_comm C, eNorm_mul, eNorm_mul]
+      gcongr
+      rw [← ofReal_norm, ← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal ((hy hw0).trans (Real.le_norm_self C))
+  have hright (i : ι) : Integrable (fun y ↦ w i y * g y) μ := by
+    have hwi : Integrable (w i) μ := ⟨hw i, (le_tsum _ i).trans_lt hmass.lt_top⟩
+    exact (hwi.const_mul C).mono_eNorm ((hw i).mul hg) (hle i)
   have hmass' : (∑' i : ι, ∫⁻ y, ‖w i y * g y‖ₑ ∂μ) ≠ ∞ := by
     refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (b := ‖C‖ₑ) hmass eNorm_ne_top) ?_
     rw [← ENNReal.tsum_mul_right]
     refine tsum_le_tsum fun i ↦ ?_
     rw [mul_comm, ← lintegral_const_mul' _ _ eNorm_ne_top]
-    refine lintegral_mono_ae (hC.mono fun x hx ↦ ?_)
-    rw [eNorm_mul, mul_comm]
-    gcongr
-    rw [← ofReal_norm, ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hx.trans (Real.le_norm_self C))
+    exact lintegral_mono_ae (by simpa only [eNorm_mul] using hle i)
   have habs : Summable (fun i : ι ↦ ∫ y, ‖w i y * g y‖ ∂μ) := by
     have he : Summable (fun i : ι ↦ ‖∫ y, ‖w i y * g y‖ ∂μ‖) :=
       tsum_eNorm_ne_top_iff_summable_norm.mp (by

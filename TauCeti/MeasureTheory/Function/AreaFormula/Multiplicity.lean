@@ -1053,7 +1053,7 @@ theorem exists_integrable_intCast_setIntegral_mul_det_fderiv_mul_comp_eq_integra
   rw [hBu] at hleft
   have hright := hasSum_integral_mul_of_tsum_lintegral_ne_top
     (fun i ↦ (Measurable.of_discrete.comp_aemeasurable (hw i)).aestronglyMeasurable)
-    hmass hva hg hC
+    hmass hva hg (fun _ ↦ hC.mono fun _ hy _ ↦ hy)
   -- Apply the signed area formula on each integer level and identify the two sums.
   exact hleft.unique
     (hright.congr_fun (setIntegral_mul_det_fderiv_mul_comp_level hS hm hmd hg hC))
