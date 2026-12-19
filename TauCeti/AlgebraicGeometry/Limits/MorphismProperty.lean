@@ -45,16 +45,13 @@ The argument has three steps, each a general statement.
   diagram to each; as `P` is local on the target, it holds at a stage as soon as it does over
   each of them (`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_forall_isAffine`).
 
-Properness at a finite stage, `CategoryTheory.Limits.IsLimit.exists_isProper_pullback_snd`, is
-another application of the first and last of these general statements.
+The first and last of these general statements are proved in
+`TauCeti.AlgebraicGeometry.Limits.Finite.Presentation` and
+`TauCeti.AlgebraicGeometry.Limits.BaseChange` respectively. Properness at a finite stage,
+`CategoryTheory.Limits.IsLimit.exists_isProper_pullback_snd`, is another application of them.
 
 ## Main results
 
-* `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_isPullback`: a property stable under base
-  change holds at a stage for `p` once the base change of `p` to the limit is the base change of a
-  finitely presented morphism with the property at some stage.
-* `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_forall_isAffine`: inheritance of a property
-  local on the target reduces to diagrams of affine schemes.
 * `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_hasRingHomProperty` and
   `CategoryTheory.Limits.IsLimit.exists_pullbackMap_of_hasRingHomProperty`: the inheritance
   statements above, absolute and relative.
@@ -78,106 +75,6 @@ namespace CategoryTheory.Limits.IsLimit
 
 variable {I : Type u} [SmallCategory I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
   [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)] {c : Cone D}
-
-/-- Let `S = lim Dᵢ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
-transition maps, and let `p : X ⟶ D_{i₀}` be quasi-compact, quasi-separated and locally of finite
-presentation. If the base change of `p` to `S` is the base change of a morphism `q : Y ⟶ Dⱼ` with
-the same finiteness properties and a property `P` stable under base change, then the base change
-of `p` to some `Dₖ` has `P`. -/
-theorem exists_pullback_snd_of_isPullback (P : MorphismProperty Scheme.{u})
-    [P.IsStableUnderBaseChange] [∀ i, CompactSpace (D.obj i)]
-    [∀ i, QuasiSeparatedSpace (D.obj i)] (hc : IsLimit c) {i₀ : I} {X : Scheme.{u}}
-    (p : X ⟶ D.obj i₀) [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
-    {j : I} {Y : Scheme.{u}} (q : Y ⟶ D.obj j) [QuasiCompact q] [QuasiSeparated q]
-    [LocallyOfFinitePresentation q] (hq : P q) {g : pullback p (c.π.app i₀) ⟶ Y}
-    (sq : IsPullback g (pullback.snd p (c.π.app i₀)) q (c.π.app j)) :
-    ∃ (k : I) (a : k ⟶ i₀), P (pullback.snd p (D.map a)) := by
-  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
-  -- Base change `p` and `q` to a common stage `Dₖ`; their base changes to `S` are isomorphic.
-  obtain ⟨k, ki, kj, -⟩ := IsCofilteredOrEmpty.cone_objs i₀ j
-  let p₁ := pullback.snd p (D.map ki)
-  let q₁ := pullback.snd q (D.map kj)
-  have h₁ := (IsPullback.of_hasPullback (c.π.app k) p₁).flip.paste_horiz
-    (IsPullback.of_hasPullback p (D.map ki))
-  rw [c.w ki] at h₁
-  have h₂ := (IsPullback.of_hasPullback (c.π.app k) q₁).flip.paste_horiz
-    (IsPullback.of_hasPullback q (D.map kj))
-  rw [c.w kj] at h₂
-  let e := h₁.isoPullback ≪≫ sq.isoPullback ≪≫ h₂.isoPullback.symm
-  have he : e.hom ≫ pullback.fst (c.π.app k) q₁ = pullback.fst (c.π.app k) p₁ := by
-    simp [e]
-  -- The isomorphism descends to a later stage `Dₗ`, where the base change of `q` has `P`.
-  obtain ⟨l, t, e', he', -⟩ := hc.exists_iso_pullback_of_iso e he
-  have hl : P (pullback.fst (D.map t) p₁) := by
-    rw [← he']
-    exact (P.cancel_left_of_respectsIso _ _).2 (P.pullback_fst _ _ (P.pullback_snd _ _ hq))
-  have hl' : P (pullback.snd p₁ (D.map t)) := by
-    rw [← pullbackSymmetry_hom_comp_fst]
-    exact (P.cancel_left_of_respectsIso _ _).2 hl
-  refine ⟨l, t ≫ ki, ?_⟩
-  rw [D.map_comp]
-  exact MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ hl'
-
-/-- **Reduction to affine diagrams.** Let `P` be a property of morphisms of schemes, local on the
-target and stable under base change, and `R` a property stable under base change. Suppose that for
-every cofiltered limit of affine schemes with affine transition maps, `P` passes from the base
-change to the limit to the base change to a stage, for morphisms to a member satisfying `R`. Then
-the same holds for every cofiltered limit with affine transition maps and every morphism `p`
-satisfying `R` to a quasi-compact member. -/
-theorem exists_pullback_snd_of_forall_isAffine (P R : MorphismProperty Scheme.{u})
-    [IsZariskiLocalAtTarget P] [P.IsStableUnderBaseChange] [R.IsStableUnderBaseChange]
-    (H : ∀ {J : Type u} [SmallCategory J] [IsCofiltered J] (E : J ⥤ Scheme.{u})
-      [∀ {i j : J} (a : i ⟶ j), IsAffineHom (E.map a)] [∀ j, IsAffine (E.obj j)]
-      (d : Cone E), IsLimit d → ∀ (j₀ : J) {X : Scheme.{u}} (p : X ⟶ E.obj j₀), R p →
-        P (pullback.snd p (d.π.app j₀)) → ∃ (j : J) (a : j ⟶ j₀), P (pullback.snd p (E.map a)))
-    (hc : IsLimit c) {i₀ : I} [CompactSpace (D.obj i₀)] {X : Scheme.{u}} (p : X ⟶ D.obj i₀)
-    (hR : R p) (hP : P (pullback.snd p (c.π.app i₀))) :
-    ∃ (j : I) (a : j ⟶ i₀), P (pullback.snd p (D.map a)) := by
-  let 𝒰 := (D.obj i₀).affineCover.finiteSubcover
-  -- Over each affine open `Uᵦ` of `D_{i₀}`, base change the diagram to `Dⱼ ×_{D_{i₀}} Uᵦ`.
-  have hl (b : 𝒰.I₀) : ∃ (j : I) (a : j ⟶ i₀),
-      P (pullback.snd (pullback.snd p (D.map a)) (pullback.fst (D.map a) (𝒰.f b))) := by
-    let g := 𝒰.f b
-    have : IsAffine (𝒰.X b) := inferInstanceAs (IsAffine (Spec _))
-    let E := D.pullbackOver g
-    let e₀ : Over i₀ := Over.mk (𝟙 i₀)
-    let c' := c.pullbackOver g
-    let p' := pullback.snd p (pullback.fst (D.map e₀.hom) g)
-    have {a b : Over i₀} (t : a ⟶ b) : IsAffineHom (E.map t) := inferInstance
-    have (a : Over i₀) : IsAffine (E.obj a) :=
-      isAffine_of_isAffineHom (pullback.snd (D.map a.hom) g)
-    have hπ : c'.π.app e₀ ≫ pullback.fst (D.map e₀.hom) g =
-        pullback.fst (c.π.app i₀) g ≫ c.π.app i₀ :=
-      Cone.pullbackOver_π_app_fst g c e₀
-    have hp' : P (pullback.snd p' (c'.π.app e₀)) :=
-      MorphismProperty.pullback_snd_pullback_snd p (pullback.fst (D.map e₀.hom) g) _ _ _ hπ hP
-    obtain ⟨j, t, hp⟩ := H E c' (hc.pullbackOver g) e₀ p' (R.pullback_snd _ _ hR) hp'
-    have ht : pullback.fst (D.map j.hom) g ≫ D.map j.hom =
-        E.map t ≫ pullback.fst (D.map e₀.hom) g := by
-      rw [Functor.pullbackOver_map_fst]
-      have hw : t.left = j.hom := by simpa [e₀] using Over.w t
-      rw [hw]
-    have hbase : P (pullback.snd p (E.map t ≫ pullback.fst (D.map e₀.hom) g)) :=
-      MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ hp
-    exact ⟨j.left, j.hom, MorphismProperty.pullback_snd_pullback_snd
-      p (D.map j.hom) _ _ (𝟙 _) (by simpa only [Category.id_comp] using ht) hbase⟩
-  choose j a hp using hl
-  -- A common later stage works over every `Uᵦ`, hence everywhere, as `P` is local on the target.
-  obtain ⟨k, t, g, hg⟩ := IsCofiltered.wideCospan a
-  refine ⟨k, t, IsZariskiLocalAtTarget.of_openCover (𝒰.pullback₁ (D.map t)) fun b ↦ ?_⟩
-  dsimp only [Scheme.Cover.pullbackHom, Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover,
-    PreZeroHypercover.pullback₁_f]
-  let e := pullback.fst (D.map t) (𝒰.f b)
-  let e' := pullback.fst (D.map (a b)) (𝒰.f b)
-  let l := pullback.map (D.map t) (𝒰.f b) (D.map (a b)) (𝒰.f b)
-    (D.map (g b)) (𝟙 _) (𝟙 _)
-    (by rw [← D.map_comp, hg b, Category.comp_id]) (by simp)
-  have hfac : e ≫ D.map t = l ≫ (e' ≫ D.map (a b)) := by
-    rw [← Category.assoc]
-    simp [l, e, e', ← D.map_comp, hg b]
-  have hbase : P (pullback.snd p (e' ≫ D.map (a b))) :=
-    MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ (hp b)
-  exact MorphismProperty.pullback_snd_pullback_snd p (D.map t) e _ l hfac hbase
 
 section HasRingHomProperty
 
@@ -233,6 +130,9 @@ private theorem exists_pullback_snd_of_hasRingHomProperty_of_forall_isAffine
   have he : e.hom ≫ pullback.snd (𝒰.f l ≫ p) (D.map t) =
       (𝒰.pullback₁ (pullback.fst p (D.map t))).f l ≫ pullback.snd p (D.map t) := by
     simp [e]
+    -- The map `(𝒰.pullback₁ f).f l` of the pulled back cover is by definition
+    -- `pullback.fst f (𝒰.f l)`; the unfolding lemma `PreZeroHypercover.pullback₁_f` does not apply
+    -- here because the index `l` is typed through the pulled back cover.
     rfl
   have := (P.cancel_left_of_respectsIso e.hom _).2 hpl
   rwa [he] at this

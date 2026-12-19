@@ -49,7 +49,10 @@ namespace RingHom
 
 -- The inclusion `A₀ → A` is of finite presentation over `ℤ`, so it factors through some stage
 -- `Aᵢ` (`RingHom.EssFiniteType.exists_eq_comp_ι_app_of_isColimit`), and `Bᵢ = Aᵢ ⊗[A₀] B₀` works
--- by pasting the two pushout squares `A₀ → Aᵢ → A` and `B₀ → Bᵢ → B`.
+-- by pasting the two pushout squares `A₀ → Aᵢ → A` and `B₀ → Bᵢ → B`. This follows the plan of
+-- `Ring.DirectLimit.exists_etale_finite_algEquiv_tensorProduct`
+-- (`TauCeti/RingTheory/Etale/DirectLimit.lean`) for finite étale algebras over a directed colimit
+-- of rings.
 /-- A property `Q` of ring maps spreads out of small filtered colimits of commutative rings if it
 is stable under base change and every `Q`-algebra `B` over `A` is, up to `A`-isomorphism, the base
 change `A ⊗[A₀] B₀` of a `Q`-algebra `B₀` over a finitely generated subring `A₀` of `A`. -/

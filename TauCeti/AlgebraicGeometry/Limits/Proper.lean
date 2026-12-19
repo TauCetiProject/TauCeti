@@ -14,7 +14,7 @@ public import Mathlib.AlgebraicGeometry.Stalk
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.Descent
-import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
+import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 import TauCeti.AlgebraicGeometry.Limits.Noetherian.Approximation
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.CategoryTheory.MorphismProperty.Limits
