@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Polynomial.Matrix.Basic
 public import TauCeti.Analysis.Polynomial.UnipotentFlow
-public import TauCeti.RingTheory.MvPolynomial.MatrixCoordinates
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 
 /-!
 # Matrix coordinates on real unipotent flows
@@ -88,13 +88,13 @@ theorem isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow [Group G]
 end Polynomial
 
 /-- All two-sided translates of a unipotent flow satisfy one degree bound. -/
-theorem polynomialTranslations_of_unipotent_flow [MulOne G]
+theorem hasPolynomialTranslates_of_unipotent_flow [MulOne G]
     {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {u : ℝ → G}
     (hc : Continuous (ρ ∘ u)) (hm : ∀ s t, u (s + t) = u s * u t)
     (hn : ∀ t, IsNilpotent ((ρ (u t)).val - 1)) :
-    PolynomialTranslations (matrixCoordinates ρ) u := by
+    HasPolynomialTranslates (matrixCoordinates ρ) u := by
   have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow hc hm hn
-  apply polynomialTranslations_iff.mpr
+  apply hasPolynomialTranslates_iff.mpr
   refine ⟨Fintype.card ι - 1, fun a b ↦ ?_⟩
   have ha := IsPolynomialPath.const (matrixCoordinates ρ a)
   have hb := IsPolynomialPath.const (matrixCoordinates ρ b)

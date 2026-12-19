@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.MatrixCoordinates
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 public import Mathlib.Topology.Algebra.Group.Matrix
 
 /-!

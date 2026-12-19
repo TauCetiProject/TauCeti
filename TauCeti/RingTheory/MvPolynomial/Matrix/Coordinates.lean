@@ -40,10 +40,10 @@ theorem matrixCoordinates_def [Semiring R] (ρ : G →* Matrix.GeneralLinearGrou
     (g : G) (i j : ι) : matrixCoordinates ρ g (i, j) = (ρ g).val i j := (rfl)
 
 /-- Two-sided translations preserve algebraicity in matrix coordinates. -/
-theorem algebraicTranslations_matrixCoordinates [CommSemiring R]
+theorem hasAlgebraicTranslates_matrixCoordinates [CommSemiring R]
     (ρ : G →* Matrix.GeneralLinearGroup ι R) :
-    AlgebraicTranslations (matrixCoordinates ρ) := by
-  apply algebraicTranslations_iff.mpr
+    HasAlgebraicTranslates (matrixCoordinates ρ) := by
+  apply hasAlgebraicTranslates_iff.mpr
   intro S hS a b
   apply hS.preimage
   rintro ⟨i, j⟩
