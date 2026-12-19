@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
@@ -170,7 +169,8 @@ theorem eventually_exists_rightInverse_floerStripSobolevOperator_preglue (ω : S
   rcases subsingleton_or_nontrivial (Lp V q stripMeasure) with hL | hL
   · exact Eventually.of_forall fun R ↦ ⟨0, ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _,
       (norm_zero (E := Lp V q stripMeasure →L[ℝ] W1p F₀ F₁ q)).trans_le (by positivity)⟩
-  -- The operators of the glued coefficient fields have right inverses bounded by `4 K`.
+  -- The operators of the glued coefficient fields have right inverses bounded by `4 K`, for
+  -- `K = ‖Qu‖ + ‖Qv‖`.
   obtain ⟨R₀, hR₀⟩ := StripSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
     (memLp_floerJetCoeff_of_floerStripSobolevOperator_comp_eq_id (p := q) hQu)
     (memLp_floerJetCoeff_of_floerStripSobolevOperator_comp_eq_id (p := q) hQv)
@@ -178,61 +178,24 @@ theorem eventually_exists_rightInverse_floerStripSobolevOperator_preglue (ω : S
     (ω.tendstoUniformlyOn_curry_floerJetCoeff hJ hH hx hvx hdvx)
     (by rw [← floerStripSobolevOperator_def ω q F₀ F₁]; exact hQu)
     (by rw [← floerStripSobolevOperator_def ω q F₀ F₁]; exact hQv)
-  obtain ⟨K, hK⟩ : ∃ K, K = ‖Qu‖ + ‖Qv‖ := ⟨_, rfl⟩
-  have hK0 : 0 ≤ K := by rw [hK]; positivity
   filter_upwards [eventually_ge_atTop R₀,
     ω.eventually_norm_floerStripSobolevOperator_preglue_sub_le F₀ F₁ (q := q) hJ hH hx hu hv hux
-      hdux hvx hdvx (by positivity : 0 < 1 / (8 * (K + 1)))] with R hR hS
+      hdux hvx hdvx (by positivity : 0 < 1 / (8 * (‖Qu‖ + ‖Qv‖ + 1)))] with R hR hS
   obtain ⟨Q, hQ, hQn⟩ := hR₀ R hR
-  rw [← hK] at hQn
-  -- `D_{w_R}` is within `1 / (8 (K + 1))` of the glued operator, and a Neumann series corrects `Q`.
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_of_norm_sub_mul_le_half hQ _ (by
-    calc _ ≤ 1 / (8 * (K + 1)) * (4 * K) := mul_le_mul hS hQn (opNorm_nonneg _) (by positivity)
-      _ ≤ 1 / 2 := by
-        rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
-        linarith)
-  exact ⟨Q', hQ', hK ▸ hQ'n.trans (by linarith)⟩
+  -- `D_{w_R}` is close to the glued operator, and a Neumann series corrects `Q`.
+  exact exists_rightInverse_norm_le_of_norm_sub_le hQ hQn hS
 
 /-! ### The gluing theorem -/
-
-/-- The data `(J_t, 0, H_t)` of the datum `K = H_t dt`, for a `C¹` family `J` and a `C²`
-Hamiltonian `H`, have the regularity the Newton iteration asks of Floer data: `J` and the
-zeroth-order term `G` are continuous and differentiable in the target point, with continuous
-derivatives, and the Hamiltonian vector fields are differentiable. -/
-private theorem floerData_of_contDiff (ω : SymplecticForm V) (hJ : ContDiff ℝ 1 (uncurry J))
-    (hH : ContDiff ℝ 2 (uncurry H)) :
-    (∀ (z : ℝ × ℝ) y, HasFDerivAt (J z.2) (fderiv ℝ (J z.2) y) y) ∧
-    (∀ z y, HasFDerivAt (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z)
-      (fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z) y) y) ∧
-    (Continuous (uncurry fun z : ℝ × ℝ ↦ J z.2) ∧
-      Continuous (uncurry (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2))) ∧
-      Continuous (uncurry fun (z : ℝ × ℝ) y ↦ fderiv ℝ (J z.2) y) ∧
-      Continuous (uncurry fun z y ↦
-        fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z) y)) ∧
-    ∀ (z : ℝ × ℝ) y, DifferentiableAt ℝ (ω.hamiltonianVectorField fun _ : V ↦ (0 : ℝ)) y ∧
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (H z.2)) y := by
-  have hpt {n : WithTop ℕ∞} : ContDiff ℝ n fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    contDiff_fst.snd.prodMk contDiff_snd
-  have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.comp hpt
-  set G := ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-  have hGz : ContDiff ℝ 1 (uncurry G) :=
-    ω.contDiff_uncurry_floerZerothOrder hJz contDiff_const (hH.comp hpt)
-  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J z.2) (fderiv ℝ (J z.2) y) y :=
-    (hJz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (G z) (fderiv ℝ (G z) y) y :=
-    (hGz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  exact ⟨hJd, hGd,
-    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff (ℓ := 1)
-      le_rfl hJz contDiff_const ((hH.of_le (by norm_num)).comp hpt) hJd hGd⟩
 
 /-- **The Newton correction of an approximate strip for the datum `K = H_t dt`.** Under the bounds
 on `J`, `∂_y J` and `∂_y G` of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_mem_range_ae_floer_preglue_add_continuousValueIccExtend`, let `w` be
 a continuous map with `∂t w` bounded by `B'`, let `Q` be a right inverse of `D_w` on `W^{1,q}_F`
 of norm at most `A`, and let the Floer operator of `w` lie in `L^q` with norm at most `δ`. If
-`2 A² Λ δ < 1`, `A Λ r < 1` and `2 A δ ≤ r`, where `Λ ≥ ‖e‖ (2 K + M B' + N)`, then there is a
-section `ξ` in the range of `Q`, of norm at most `2 A δ`, which is the unique `η` in the range
-of `Q` with `‖η‖ ≤ r` for which `w + η` is a weak solution of the Floer equation. -/
+`2 A² Λ δ < 1`, `A Λ r < 1` and `2 A δ ≤ r`, where `Λ ≥ ‖e‖ (2 K + M B' + N)` for the norm
+`‖e‖` of the Sobolev embedding `e = continuousValueIccExtend F₀ F₁ q`, then there is a section `ξ`
+in the range of `Q`, of norm at most `2 A δ`, which is the unique `η` in the range of `Q` with
+`‖η‖ ≤ r` for which `w + η` is a weak solution of the Floer equation. -/
 private theorem exists_mem_range_ae_floer_add_continuousValueIccExtend_iff (ω : SymplecticForm V)
     (hq : 2 < q) (hqt : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J))
     (hH : ContDiff ℝ 2 (uncurry H)) {C₀ : ℝ} {K L M N : ℝ≥0} (hJC : ∀ t y, ‖J t y‖ ≤ C₀)
@@ -260,7 +223,7 @@ private theorem exists_mem_range_ae_floer_add_continuousValueIccExtend_iff (ω :
   set G := ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
   set D := ω.floerStripSobolevOperator q F₀ F₁ (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w
   set Λ' := ‖continuousValueIccExtend F₀ F₁ q‖ * (2 * K + M * B' + N)
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := floerData_of_contDiff ω hJ hH
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff hJ hH
   have hA : 0 ≤ A := (norm_nonneg Q).trans hQA
   have hB' : 0 ≤ B' := (norm_nonneg _).trans (hwB 0)
   have hΛ'0 : 0 ≤ Λ' := by positivity

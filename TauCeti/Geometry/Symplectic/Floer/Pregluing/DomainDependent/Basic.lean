@@ -197,30 +197,22 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue_of_ev
       ((ω.floerSobolevOperator q (Jg R) (Ksg R) (Ktg R) (preglue x u v R)).coprod
           (gluedStabilizer ι₁ ι₂ R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 8 * (‖Q₁‖ + ‖Q₂‖) := by
-  -- The stabilized operators of the glued coefficient fields have right inverses bounded by `4 K`.
+  -- The stabilized operators of the glued coefficient fields have right inverses bounded by
+  -- `4 K`, for `K = ‖Q₁‖ + ‖Q₂‖`.
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hMu hMv
     (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hux hdux hdu)
     (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hvx hdvx hdv)
     hι₁ hι₂ (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₂)
-  obtain ⟨K, hK⟩ : ∃ K, K = ‖Q₁‖ + ‖Q₂‖ := ⟨_, rfl⟩
-  have hK0 : 0 ≤ K := by rw [hK]; positivity
   filter_upwards [eventually_ge_atTop R₀,
     ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (q := q)
       hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hdu hdv hgu hgv hMu hMv
-      (by positivity : 0 < 1 / (8 * (K + 1)))] with R hR hS
+      (by positivity : 0 < 1 / (8 * (‖Q₁‖ + ‖Q₂‖ + 1)))] with R hR hS
   obtain ⟨Q, hQ, hQn⟩ := hR₀ R hR
-  rw [← hK] at hQn
   -- The stabilized operators differ by `D_{w_R}` minus the glued operator on the first factor,
   -- and a Neumann series corrects `Q`.
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_of_norm_sub_mul_le_half hQ _ (by
-    calc _ ≤ 1 / (8 * (K + 1)) * (4 * K) :=
-          mul_le_mul ((opNorm_coprod_sub_coprod_le _ _ _).trans hS) hQn (opNorm_nonneg _)
-            (by positivity)
-      _ ≤ 1 / 2 := by
-        rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
-        linarith)
-  exact ⟨Q', hQ', hK ▸ hQ'n.trans (by linarith)⟩
+  exact exists_rightInverse_norm_le_of_norm_sub_le hQ hQn
+    ((opNorm_coprod_sub_coprod_le _ _ _).trans hS)
 
 /-- **Uniformly bounded right inverses of the stabilized operator along the pre-glued map.** Let
 `J` be a `C¹` family of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and

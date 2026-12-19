@@ -139,12 +139,8 @@ realization is `0` by convention. -/
 theorem memLp_floerJetCoeff_of_floerStripSobolevOperator_comp_eq_id
     [Nontrivial (Lp V p stripMeasure)] {Q : Lp V p stripMeasure →L[ℝ] W1p F₀ F₁ p}
     (hQ : (ω.floerStripSobolevOperator p F₀ F₁ J Ks Kt u).comp Q = ContinuousLinearMap.id ℝ _) :
-    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure := by
-  refine memLp_of_jetOperator_ne_zero (p := p) fun h ↦ ?_
-  rw [floerStripSobolevOperator_def, h, ContinuousLinearMap.zero_comp,
-    ContinuousLinearMap.zero_comp] at hQ
-  obtain ⟨f, hf⟩ := exists_ne (0 : Lp V p stripMeasure)
-  exact hf (by simpa using (DFunLike.congr_fun hQ f).symm)
+    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure :=
+  memLp_of_jetOperator_comp_comp_eq_id (by rwa [floerStripSobolevOperator_def] at hQ)
 
 /-! ### The derivative of the Floer section of the strip -/
 

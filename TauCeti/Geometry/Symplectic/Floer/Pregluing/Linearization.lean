@@ -125,8 +125,8 @@ private theorem floerLinearizationCoeff_eq_cylCoeff (ω : SymplecticForm V)
   ext y
   simp [floerLinearizationCoeff_apply, cylCoeff]
 
-/-- **The coefficients near an orbit.** For a continuous loop `x` and a compact set `T` of times,
-the coefficients `J_t(y)` and `C(t, y, η)` of the linearized operator are uniformly close to their
+/-- **The coefficients near a curve.** For a map `x` continuous on a compact set `T` of times, the
+coefficients `J_t(y)` and `C(t, y, η)` of the linearized operator are uniformly close to their
 values at the jet `(x t, X_{H_t}(x t))` of `x`, at every jet `(y, η)` close enough to it. -/
 private theorem exists_pos_forall_cylCoeff_sub_lt_of_mem (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) {T : Set ℝ}
@@ -182,7 +182,7 @@ private theorem exists_pos_forall_cylCoeff_sub_lt_of_mem (ω : SymplecticForm V)
   rw [hc]
   exact (norm_sub_le _ _).trans_lt (by linarith)
 
-/-- **Closeness of the coefficients near an orbit, at two jets.** For a continuous loop `x` and a
+/-- **Closeness of the coefficients near a curve, at two jets.** For a map `x` continuous on a
 compact set `T` of times, the coefficients `J_t(y)` and `C(t, y, η)` of the linearized operator are
 uniformly close at any two jets `(y, η)`, `(y', η')` close enough to the jet `(x t, X_{H_t}(x t))`
 of `x`, at every time `t ∈ T`. -/
