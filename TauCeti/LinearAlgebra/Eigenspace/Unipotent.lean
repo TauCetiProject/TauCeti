@@ -70,7 +70,8 @@ theorem IsUnipotent.hasEigenvalue_one [Nontrivial V] {g : GeneralLinearGroup K V
   have hne : Module.End.maxGenEigenspace (g : Module.End K V) 1 ≠ ⊥ := by
     rw [hg.maxGenEigenspace_one_eq_top]
     exact top_ne_bot
-  have h : Module.End.HasUnifEigenvalue (g : Module.End K V) 1 ⊤ := hne
+  have h : Module.End.HasUnifEigenvalue (g : Module.End K V) 1 ⊤ := by
+    simpa only [Module.End.HasUnifEigenvalue, Module.End.maxGenEigenspace] using hne
   exact h.lt zero_lt_one
 
 end CommRing

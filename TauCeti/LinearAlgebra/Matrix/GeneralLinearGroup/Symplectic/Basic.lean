@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 -- `GLSymplectic.upperUnipotent` is built from `Matrix.upperBlockGL`, which its compiled body uses.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -626,32 +628,29 @@ theorem toIsometryEquiv_apply (a : GLSymplecticFin m R) (v : Fin (m + m) → R) 
 /-- The identity matrix induces the identity isometry. -/
 @[simp]
 theorem toIsometryEquiv_one : toIsometryEquiv (1 : GLSymplecticFin m R) = .refl _ := by
-  have h : (toIsometryEquiv (1 : GLSymplecticFin m R)).toLinearEquiv = LinearEquiv.refl R _ := by
-    rw [toIsometryEquiv_toLinearEquiv, Subgroup.coe_one, map_one]
-    rfl
-  exact DFunLike.ext _ _ fun v ↦ congrArg (fun e : _ ≃ₗ[R] _ ↦ e v) h
+  apply LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective
+  rw [toIsometryEquiv_toLinearEquiv, LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_refl,
+    Subgroup.coe_one, map_one]
+  exact (map_one (LinearMap.GeneralLinearGroup.generalLinearEquiv R _)).trans
+    LinearEquiv.one_eq_refl
 
 /-- The product of symplectic matrices induces the corresponding composite isometry. -/
 @[simp]
 theorem toIsometryEquiv_mul (a b : GLSymplecticFin m R) :
     toIsometryEquiv (a * b) = (toIsometryEquiv b).trans (toIsometryEquiv a) := by
-  have h : (toIsometryEquiv (a * b)).toLinearEquiv =
-      (toIsometryEquiv b).toLinearEquiv.trans (toIsometryEquiv a).toLinearEquiv := by
-    rw [toIsometryEquiv_toLinearEquiv, toIsometryEquiv_toLinearEquiv,
-      toIsometryEquiv_toLinearEquiv, Subgroup.coe_mul, map_mul,
-      LinearMap.GeneralLinearGroup.toLinearEquiv_mul]
-    rfl
-  exact DFunLike.ext _ _ fun v ↦ congrArg (fun e : _ ≃ₗ[R] _ ↦ e v) h
+  apply LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective
+  rw [LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_trans, toIsometryEquiv_toLinearEquiv,
+    toIsometryEquiv_toLinearEquiv, toIsometryEquiv_toLinearEquiv, Subgroup.coe_mul, map_mul,
+    LinearMap.GeneralLinearGroup.toLinearEquiv_mul, LinearEquiv.mul_eq_trans]
 
 /-- The inverse matrix induces the inverse isometry. -/
 @[simp]
 theorem toIsometryEquiv_inv (a : GLSymplecticFin m R) :
     toIsometryEquiv a⁻¹ = (toIsometryEquiv a).symm := by
-  have h : (toIsometryEquiv a⁻¹).toLinearEquiv = (toIsometryEquiv a).toLinearEquiv.symm := by
-    rw [toIsometryEquiv_toLinearEquiv, toIsometryEquiv_toLinearEquiv, Subgroup.coe_inv, map_inv,
-      LinearMap.GeneralLinearGroup.toLinearEquiv_inv]
-    rfl
-  exact DFunLike.ext _ _ fun v ↦ congrArg (fun e : _ ≃ₗ[R] _ ↦ e v) h
+  apply LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective
+  rw [LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_symm, toIsometryEquiv_toLinearEquiv,
+    toIsometryEquiv_toLinearEquiv, Subgroup.coe_inv, map_inv,
+    LinearMap.GeneralLinearGroup.toLinearEquiv_inv, LinearEquiv.symm_eq_inv]
 
 /-- The upper basis row times `JFin` is the negative of its paired lower basis row. -/
 @[simp↓] theorem single_inl_vecMul_JFin (i : Fin m) :

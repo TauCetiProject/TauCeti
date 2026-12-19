@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Tangent.Standard
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
+
 /-!
 # The symplectic adjoint action in the standard representation
 
@@ -76,27 +78,22 @@ theorem tangentLieEquivSkewAdjoint_adDerivation
         (Derivation.adDerivation B g d)) = M.val * X * (M⁻¹).val := by
     rw [HopfIdeal.quotientLieHom_adDerivation, GeneralLinear.tangentMatrix_adDerivation,
       counitPointsMulEquiv_mapDomain_definingHopfIdeal]
-  have hEquiv : M.val.toLinearEquiv' M.invertible = (toLin M).toLinearEquiv := by
-    apply LinearEquiv.ext
-    intro v
-    exact LinearMap.congr_fun ((Matrix.toLinearEquiv'_apply M.val M.invertible).trans
-      (coe_toLin M).symm) v
+  have hM : ((toLin M).toLinearEquiv : Module.End B (Fin (m + m) → B)) =
+      M.val.mulVecLin := coe_toLin M
+  have hMinv : ((toLin M).toLinearEquiv.symm : Module.End B (Fin (m + m) → B)) =
+      (M⁻¹).val.mulVecLin := by
+    rw [LinearEquiv.symm_eq_inv, ← LinearMap.GeneralLinearGroup.toLinearEquiv_inv, ← map_inv]
+    exact coe_toLin M⁻¹
   have hConjugation : Matrix.toLin' (M.val * X * (M⁻¹).val) =
       (toLin M).toLinearEquiv.lieConj (Matrix.toLin' X) := by
-    have hc := congrArg (fun Y : Matrix (Fin (m + m)) (Fin (m + m)) B =>
-      (lieEquivMatrix' (R := B) (n := Fin (m + m))).symm Y)
-      (Matrix.lieConj_apply M.val X M.invertible)
-    rw [← Matrix.GeneralLinearGroup.coe_inv, Matrix.lieConj, LieEquiv.trans_apply,
-      LieEquiv.trans_apply, LieEquiv.symm_apply_apply, hEquiv] at hc
-    simpa only [lieEquivMatrix'_symm_apply, Matrix.toLin'_apply'] using hc.symm
-  have hTangent : (tangentLieEquivSkewAdjoint m d).val = Matrix.toLin' X :=
-    tangentLieEquivSkewAdjoint_apply_coe m d
+    rw [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, hM, hMinv]
+    simp only [Matrix.toLin'_apply', Matrix.mulVecLin_mul]
   calc
     _ = Matrix.toLin' (M.val * X * (M⁻¹).val) := by
       rw [tangentLieEquivSkewAdjoint_apply_coe, hAdjoint]
     _ = (toLin M).toLinearEquiv.lieConj (Matrix.toLin' X) := hConjugation
     _ = _ := by
-      rw [hTangent, GLSymplecticFin.toIsometryEquiv_toLinearEquiv]
+      rw [tangentLieEquivSkewAdjoint_apply_coe, GLSymplecticFin.toIsometryEquiv_toLinearEquiv]
 
 variable {m} {H : Type*} [CommRing H] [_root_.HopfAlgebra R H]
 
