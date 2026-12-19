@@ -13,14 +13,14 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 /-!
 # Invertibility of the matrix of conjugates of a basis
 
-Let `M / K` be a finite field extension with a basis `b` indexed by `ι`, and let `g j` for
+Let `M` be a `K`-algebra with a finite basis `b` indexed by `ι`, and let `g j` for
 `j : ι` be pairwise distinct `K`-algebra maps `M → L` into a field. Dedekind's lemma on the
 independence of characters says that the maps `g j` are linearly independent over `L`.
 This file turns it into the statement that the square matrix with entries `c j * g j (b i)` is
 invertible, for every family `c` of units of `L`.
 
 The second statement applies this to the powers `φ ^ j`, `j < k`, of an automorphism `φ` of `L`
-that fixes `K`, and then applies a ring endomorphism `ψ` of `L` to every entry.
+that fixes `K`, and then applies a ring homomorphism `ψ` from `L` to a field to every entry.
 
 ## Main results
 
@@ -39,10 +39,10 @@ public section
 
 namespace Module.Basis
 
-variable {ι K M L : Type*} [Fintype ι] [DecidableEq ι] [Field K] [Field M] [Field L]
+variable {ι K M L : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring K] [Semiring M] [Field L]
   [Algebra K M] [Algebra K L]
 
-/-- **The matrix of conjugates of a basis is invertible.** Let `b` be a basis of `M` over `K`
+/-- **The matrix of conjugates of a basis is invertible.** Let `b` be a basis of a `K`-algebra `M`
 indexed by `ι`, let `g j` be pairwise distinct `K`-algebra maps `M → L`, and let `c j` be units
 of `L`. Then the matrix with entries `c j * g j (b i)` has a unit determinant. -/
 theorem isUnit_det_units_mul_apply (b : Basis ι K M) {g : ι → M →ₐ[K] L}
@@ -64,15 +64,15 @@ end Module.Basis
 
 namespace IntermediateField
 
-variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+variable {K L L' : Type*} [Field K] [Field L] [Field L'] [Algebra K L]
 
 /-- Let `M` be an intermediate field of `L / K`, let `b` be a `K`-basis of `M` with `k` elements,
 and let `φ` be a `K`-automorphism of `L` whose powers `φ ^ j`, `j < k`, have pairwise distinct
-restrictions to `M`. For units `c j` of `L` and a ring endomorphism `ψ` of `L`, the matrix with
-entries `ψ (c j * (φ ^ j) (b i))` has a unit determinant. -/
+restrictions to `M`. For units `c j` of `L` and a ring homomorphism `ψ` from `L` to a field, the
+matrix with entries `ψ (c j * (φ ^ j) (b i))` has a unit determinant. -/
 theorem isUnit_det_map_mul_pow_apply (M : IntermediateField K L) (φ : L ≃ₐ[K] L) {k : ℕ}
     (hφ : Function.Injective fun j : Fin k => (φ ^ (j : ℕ)).toAlgHom.comp M.val)
-    (b : Module.Basis (Fin k) K M) (c : Fin k → Lˣ) (ψ : L →+* L) :
+    (b : Module.Basis (Fin k) K M) (c : Fin k → Lˣ) (ψ : L →+* L') :
     IsUnit (Matrix.of fun (j i : Fin k) => ψ ((c j : L) * (φ ^ (j : ℕ)) (b i : L))).det := by
   have h := (b.isUnit_det_units_mul_apply hφ c).map ψ
   rw [RingHom.map_det] at h
