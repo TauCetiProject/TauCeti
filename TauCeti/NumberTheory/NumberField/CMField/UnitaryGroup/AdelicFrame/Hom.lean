@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
@@ -44,6 +45,9 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.FramedHermitianSpace.coe_inv_frame_fst_hom`,
   `TauCeti.FramedHermitianSpace.coe_inv_frame_snd_hom`: the inverse frame of `Hom(S, T)` is
   `x_T⁻¹ ⊗ x_Sᵀ`.
+* `TauCeti.FramedHermitianSpace.mulVec_inv_frame_hom_mul_kronecker`,
+  `TauCeti.FramedHermitianSpace.mulVec_inv_frame_hom_mul_map_kronecker`: read through this inverse
+  frame, `P ⊗ Qᵀ` acts on adelic `n′ × n` matrices as `X ↦ x_T⁻¹ P X Q x_S`.
 * `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
   `Hom(S · g, T · h)`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
@@ -93,6 +97,15 @@ private theorem map_gram_mul_map_inv {R : Type*} [CommRing R] (f : E →+* R)
     (S : FramedHermitianSpace E s) : S.gram.map f * S.gram⁻¹.map f = 1 := by
   rw [← Matrix.map_mul, Matrix.mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 S.isUnit_gram),
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- Over any ring receiving `E`, a matrix times the image of the inverse of the Gram matrix of a
+space times the image of the Gram matrix is the matrix: `M J⁻¹ J = M`. -/
+theorem mul_inv_gram_map_mul_gram_map {R : Type*} [CommRing R] (φ : E →+* R)
+    (S : FramedHermitianSpace E s) {a : Type*} (M : Matrix a n R) :
+    M * S.gram⁻¹.map φ * S.gram.map φ = M := by
+  rw [Matrix.mul_assoc, ← Matrix.map_mul,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp S.isUnit_gram),
+    Matrix.map_one _ (map_zero φ) (map_one φ), Matrix.mul_one]
 
 /-- The **space of maps** `Hom(S, T)` from a space `S` of signs `s` on `n` to a space `T` of signs
 `s′` on `n′`: the `n′ × n` matrices, indexed by the pairs `(i, j)`, with Gram matrix
@@ -160,6 +173,46 @@ theorem coe_inv_frame_snd_hom :
       ((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (S.frame.2 : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [hom, ← map_inv, Prod.inv_mk, ← map_inv, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+
+/-- **The Kronecker product in the frame of `Hom(S, T)`**: read through the inverse frame
+`x_T⁻¹ ⊗ x_Sᵀ` of `Hom(S, T)`, the matrix `P ⊗ Qᵀ` acts on adelic matrices as
+`X ↦ x_T⁻¹ P X Q x_S`. -/
+theorem mulVec_inv_frame_hom_mul_kronecker {a b : Type*} [Fintype a] [Fintype b]
+    (P₁ : Matrix n' a (InfiniteAdeleRing E)) (Q₁ : Matrix b n (InfiniteAdeleRing E))
+    (P₂ : Matrix n' a 𝔸ᶠ[E]) (Q₂ : Matrix b n 𝔸ᶠ[E])
+    (X : Matrix a b (InfiniteAdeleRing E) × Matrix a b 𝔸ᶠ[E]) :
+    (((((S.hom T).frame.1⁻¹ : GL (n' × n) _) : Matrix (n' × n) (n' × n) _) * (P₁ ⊗ₖ Q₁ᵀ)) *ᵥ
+        (adelicUncurry E a b X).1,
+      ((((S.hom T).frame.2⁻¹ : GL (n' × n) _) : Matrix (n' × n) (n' × n) _) * (P₂ ⊗ₖ Q₂ᵀ)) *ᵥ
+        (adelicUncurry E a b X).2) =
+      adelicUncurry E n' n
+        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P₁ * X.1 * (Q₁ * (S.frame.1 : Matrix n n _)),
+          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P₂ * X.2 *
+            (Q₂ * (S.frame.2 : Matrix n n _))) := by
+  have h := adelicMulVec_kronecker_adelicUncurry
+    (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P₁) (Q₁ * (S.frame.1 : Matrix n n _))ᵀ
+    (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P₂) (Q₂ * (S.frame.2 : Matrix n n _))ᵀ X
+  simp only [Prod.adelicMulVec_apply, transpose_transpose] at h
+  -- `(x_T⁻¹ ⊗ x_Sᵀ) (P ⊗ Qᵀ) = (x_T⁻¹ P) ⊗ (Q x_S)ᵀ`.
+  rw [coe_inv_frame_fst_hom, coe_inv_frame_snd_hom, ← mul_kronecker_mul, ← mul_kronecker_mul,
+    ← transpose_mul, ← transpose_mul, h]
+
+/-- The rational matrix `P ⊗ Qᵀ`, read through the inverse frame `x_T⁻¹ ⊗ x_Sᵀ` of `Hom(S, T)`,
+acts on adelic matrices as `X ↦ x_T⁻¹ P X Q x_S`. -/
+theorem mulVec_inv_frame_hom_mul_map_kronecker {a b : Type*} [Fintype a] [Fintype b]
+    (P : Matrix n' a E) (Q : Matrix b n E)
+    (X : Matrix a b (InfiniteAdeleRing E) × Matrix a b 𝔸ᶠ[E]) :
+    ((((S.hom T).frame.1 : Matrix (n' × n) (n' × n) _)⁻¹ * (P ⊗ₖ Qᵀ).map (algebraMap E _)) *ᵥ
+        (adelicUncurry E a b X).1,
+      (((S.hom T).frame.2 : Matrix (n' × n) (n' × n) _)⁻¹ * (P ⊗ₖ Qᵀ).map (algebraMap E _)) *ᵥ
+        (adelicUncurry E a b X).2) =
+      adelicUncurry E n' n
+        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P.map (algebraMap E _) * X.1 *
+            (Q.map (algebraMap E _) * (S.frame.1 : Matrix n n _)),
+          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P.map (algebraMap E _) * X.2 *
+            (Q.map (algebraMap E _) * (S.frame.2 : Matrix n n _))) := by
+  rw [← coe_units_inv (S.hom T).frame.1, ← coe_units_inv (S.hom T).frame.2, map_kronecker,
+    map_kronecker, transpose_map, transpose_map, mulVec_inv_frame_hom_mul_kronecker]
 
 end FramedHermitianSpace
 
