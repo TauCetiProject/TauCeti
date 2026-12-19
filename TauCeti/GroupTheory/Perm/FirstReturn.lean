@@ -269,6 +269,7 @@ theorem coe_firstReturnPerm_symm_apply {D : Type*} (f : Perm D) (S : Set D)
     simp
   rw [firstReturn_of_exists hretx, hfind, hinv_k]
 
+/-- Every point of `S` has a positive period under `firstReturnPerm f S hper`. -/
 theorem firstReturnPerm_periodic {D : Type*} (f : Perm D) (S : Set D)
     (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) (x : S) :
     ∃ k : ℕ, 0 < k ∧ (f.firstReturnPerm S hper ^ k) x = x := by

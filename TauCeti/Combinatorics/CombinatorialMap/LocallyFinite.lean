@@ -263,11 +263,13 @@ theorem ballDarts_zero (ρ : D) : M.ballDarts ρ 0 = ∅ := by
   ext d
   simp
 
+/-- The root dart lies in every ball of positive radius. -/
 theorem mem_ballDarts_self (ρ : D) {r : ℕ} (hr : 1 ≤ r) : ρ ∈ M.ballDarts ρ r := by
   left
   rw [rootDist_self]
   exact_mod_cast hr
 
+/-- Balls are monotone in the radius. -/
 theorem ballDarts_mono (ρ : D) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
     M.ballDarts ρ r₁ ⊆ M.ballDarts ρ r₂ := by
   intro d hd
@@ -276,6 +278,7 @@ theorem ballDarts_mono (ρ : D) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
   · exact Or.inl (lt_of_lt_of_le hd h')
   · exact Or.inr (lt_of_lt_of_le hd h')
 
+/-- Balls are closed under `α`. -/
 theorem α_mem_ballDarts_iff {ρ d : D} {r : ℕ} :
     M.α d ∈ M.ballDarts ρ r ↔ d ∈ M.ballDarts ρ r := by
   simp [or_comm]
@@ -349,6 +352,7 @@ def loopMap : LocallyFiniteMap (Fin 2) where
   α_free := by decide
   σ_periodic d := ⟨2, by decide, by rw [pow_two, Perm.mul_apply, swap_apply_self]⟩
 
+/-- The unique face of `loopMap` is simple of degree `1`. -/
 theorem isSimpleFace_loopMap : loopMap.IsSimpleFace 0 1 := by
   have hφ : loopMap.facePerm = 1 := by
     ext d
@@ -379,6 +383,7 @@ def lineMap : LocallyFiniteMap (ℤ × Bool) where
     rcases d with ⟨k, b⟩
     cases b <;> simp [Equiv.coe_fn_mk]⟩
 
+/-- No face of `lineMap` is simple (no positive power of `facePerm` fixes any dart). -/
 theorem not_isSimpleFace_lineMap (d : ℤ × Bool) (p : ℕ) : ¬ lineMap.IsSimpleFace d p := by
   have hpow : ∀ k : ℕ, (lineMap.facePerm ^ k) d =
       (if d.2 then d.1 + k else d.1 - k, d.2) := by
@@ -398,6 +403,7 @@ theorem not_isSimpleFace_lineMap (d : ℤ × Bool) (p : ℕ) : ¬ lineMap.IsSimp
   rcases d with ⟨n, b⟩
   cases b <;> simp at hfix <;> omega
 
+/-- The two face orbits `(0, true)` and `(0, false)` of `lineMap` are distinct. -/
 theorem not_sameCycle_lineMap_facePerm :
     ¬ lineMap.facePerm.SameCycle (0, true) (0, false) := by
   have hdir : ∀ (z : ℤ) (p : ℤ × Bool), ((lineMap.facePerm ^ z) p).2 = p.2 := by

@@ -10,14 +10,17 @@ public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 
 /-!
-# The periodic orbit of a point under a permutation of a finite type
+# Periodic orbits of points under permutations
 
 For a self-map `f` and a point `a`, Mathlib's `Function.periodicOrbit f a` is the cycle
 `[a, f a, …, f^(k - 1) a]`, where `k` is the minimal period `Function.minimalPeriod f a` of `a`.
-For a permutation `σ` of a finite type every point is periodic, and
-`Equiv.Perm.mem_periodicOrbit_iff_sameCycle` identifies the points of this cycle with the points
-`x` such that `σ.SameCycle a x`. This gives an enumeration without repetitions of the cycle of `a`
-by the iterates of `a` below its minimal period.
+For a permutation `σ` of a finite type every point is periodic
+(`Equiv.Perm.exists_pos_pow_apply_eq`), and `Equiv.Perm.mem_periodicOrbit_iff_sameCycle` identifies
+the points of this cycle with the points `x` such that `σ.SameCycle a x`. This gives an enumeration
+without repetitions of the cycle of `a` by the iterates of `a` below its minimal period. More
+generally, on an arbitrary type, any point with a positive period `m` (`(σ ^ m) d = d`) has its
+entire cycle contained in `{σ^k d | k < m}` and therefore finite
+(`Equiv.Perm.SameCycle.mem_range_pow_of_pow_eq`, `Equiv.Perm.finite_sameCycle_of_pow_eq`).
 
 ## Main results
 
