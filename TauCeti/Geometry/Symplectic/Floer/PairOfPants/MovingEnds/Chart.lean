@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The end charts of a sphere with moving input ends
@@ -37,6 +38,8 @@ the other ends and the bubbling points of a limit of Floer solutions.
 
 In the namespace `TauCeti.Floer`:
 
+* `movingEndsDomain c` is the plane minus the centers, in real coordinates; it is open
+  (`isOpen_movingEndsDomain`).
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
@@ -89,6 +92,24 @@ open TauCeti.Complex (realChart realChart_apply realChart_sub_div_realChart_add_
 namespace TauCeti.Floer
 
 variable {ι : Type*} {c a : ι → ℂ}
+
+/-! ### The domain of a sphere with moving input ends -/
+
+/-- The sphere with moving input ends minus its output puncture, in real coordinates: the plane
+minus the centers `c i` of its input ends. -/
+abbrev movingEndsDomain (c : ι → ℂ) : Set (ℝ × ℝ) :=
+  {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+
+/-- A point lies in the domain of a sphere with moving input ends exactly when it is none of the
+centers. -/
+@[simp]
+theorem mem_movingEndsDomain {z : ℝ × ℝ} :
+    z ∈ movingEndsDomain c ↔ ∀ i, Complex.equivRealProdCLM.symm z ≠ c i :=
+  Iff.rfl
+
+/-- The plane minus finitely many centers is open. -/
+theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) : IsOpen (movingEndsDomain c) :=
+  isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
 
 /-! ### The ends of a sphere with moving input ends -/
 
