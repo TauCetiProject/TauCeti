@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.Homogeneous.Orbit
 public import TauCeti.Dynamics.Ergodic.EmpiricalMeasure.Flow.Periodic
 import TauCeti.Analysis.ODE.PeriodicAveraging.Limit
 import TauCeti.GroupTheory.Subgroup.OneParameterRange
-import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Equidistribution on a periodic orbit

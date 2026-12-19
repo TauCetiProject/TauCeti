@@ -33,11 +33,6 @@ open scoped Topology
 
 variable {G X : Type*} [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X}
 
-omit [TopologicalSpace X] in
-private theorem smulInvariantMeasure_of_measurePreserving {M : Type*} [SMul M X]
-    (hp : ∀ c : M, MeasurePreserving (fun x : X ↦ c • x) μ μ) : SMulInvariantMeasure M X μ :=
-  ⟨fun c _ hs ↦ (hp c).measure_preimage hs.nullMeasurableSet⟩
-
 variable [Group G] [MulAction G X]
 
 namespace MeasureTheory.Measure
@@ -67,7 +62,7 @@ theorem HasClosedHomogeneousOrbit.exists_orbit_eq_support
       orbit L x = μ.support ∧ μ (orbit L x)ᶜ = 0 ∧
       ∀ l : L, MeasurePreserving (fun y : X ↦ l • y) μ μ := by
   obtain ⟨L, y, hUL, hc, hconn, hclosed, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
-  have : SMulInvariantMeasure L X μ := smulInvariantMeasure_of_measurePreserving hp
+  have : SMulInvariantMeasure L X μ := SMulInvariantMeasure.of_measurePreserving hp
   have hs := Measure.support_subset_of_isClosed hclosed (μ := μ) hμ
   have he : orbit L x = orbit L y := orbit_eq_iff.mpr (hs hx)
   have heq := Measure.orbit_eq_support_of_support_subset_orbit (le_refl L) hs hx
@@ -107,7 +102,7 @@ theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSMulSt
     (h : μ.HasClosedHomogeneousOrbit V) :
     ∀ᵐ y ∂μ, orbit (μ.connectedSMulStabilizer G) y = μ.support := by
   obtain ⟨L, x, -, -, hL, hc, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
-  have : SMulInvariantMeasure L X μ := smulInvariantMeasure_of_measurePreserving hp
+  have : SMulInvariantMeasure L X μ := SMulInvariantMeasure.of_measurePreserving hp
   have hle := Measure.le_connectedSMulStabilizer (μ := μ) (U := L)
   exact Measure.ae_orbit_eq_support_of_support_subset_orbit hle
     (Measure.support_subset_of_isClosed hc (μ := μ) hμ)
