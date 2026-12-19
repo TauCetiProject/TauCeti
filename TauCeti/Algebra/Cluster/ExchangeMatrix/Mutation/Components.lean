@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
 
 /-!
 # Connected components of the diagram under matrix mutation
@@ -175,10 +175,3 @@ theorem Matrix.IsSkewSymmetrizable.connected_diagramGraph_cartanCompanion_matrix
       (diagramGraph B.cartanCompanion).Connected := by
   obtain ⟨_, hs⟩ := h.exists_symmetrizer
   exact hs.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w
-
-theorem Matrix.connected_diagramGraph_cartanCompanion_submatrix_iff {K₁ K₂ : Type*}
-    [DecidableEq K₁] [DecidableEq K₂] {B₂ : Matrix K₂ K₂ ℤ} (e : K₁ ≃ K₂) :
-    (diagramGraph (B₂.submatrix e e).cartanCompanion).Connected ↔
-      (diagramGraph B₂.cartanCompanion).Connected := by
-  rw [cartanCompanion_submatrix B₂ e.injective, diagramGraph_submatrix e.injective]
-  exact (SimpleGraph.Iso.comap e _).connected_iff

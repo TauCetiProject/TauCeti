@@ -182,7 +182,7 @@ theorem dynkinTypeOfConnected_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymm
     (hft : ∃ w : List K₂, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).cartanCompanion) :
     (h.submatrix e).dynkinTypeOfConnected
-        ((connected_diagramGraph_cartanCompanion_submatrix_iff e).mpr hconn)
+        ((connected_diagramGraph_cartanCompanion_submatrix_iff B₂ e).mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff e B₂).mpr hft) =
       h.dynkinTypeOfConnected hconn hft := by
   obtain ⟨w, e₂, he₂⟩ := h.exists_matrixMutationWord_dynkinTypeOfConnected hconn hft
