@@ -36,7 +36,7 @@ variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
 /-- A square matrix acts semisimply if and only if its transpose does. -/
-@[simp] theorem _root_.Matrix.isSemisimple_mulVecLin_transpose (M : Matrix n n K) :
+theorem _root_.Matrix.isSemisimple_mulVecLin_transpose (M : Matrix n n K) :
     Module.End.IsSemisimple Mᵀ.mulVecLin ↔ Module.End.IsSemisimple M.mulVecLin := by
   classical
   have h (A : Matrix n n K) (ha : Module.End.IsSemisimple A.mulVecLin) :
