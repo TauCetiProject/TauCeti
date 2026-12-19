@@ -5,13 +5,13 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Prod
 public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Concordance
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Topology.Algebra.Order.Field
 import all TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import all TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
-import all TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Concordance
 import all TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
@@ -22,6 +22,8 @@ For `n ≥ 2`, the product `Sⁿ × ℝ` with metric
 `(n-1)g_round` on the sphere factor and zero on the line factor, so its scalar curvature is
 `n / (2(1-t))`. This is positive and strictly increases in forward time, diverging at `t = 1`.
 In dimension three the scalar curvature is `1 / (1-t)`.
+Before extinction its full curvature norm is `√(2n(n-1)) / (2(n-1)(1-t))`, the
+unit round sphere's full norm divided by the sphere metric scale.
 
 The construction uses the native smooth sphere metric, constant metric rescaling and cylinder
 metric. The flow equation is stated pointwise on the native Levi-Civita Ricci tensor, without a
@@ -51,6 +53,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 local notation "S" => sphere (0 : E) 1
 local notation "P" => ModelWithCorners.prod (𝓡 n) 𝓘(ℝ)
 
+/-- The product `2(n - 1)(1 - t)` is positive when `n ≥ 2` and `t < 1`. -/
+theorem two_mul_sub_one_mul_one_sub_pos (hn : 2 ≤ n) {t : ℝ} (ht : t < 1) :
+    0 < 2 * ((n : ℝ) - 1) * (1 - t) := by
+  have hnNat : 1 < n := by omega
+  have : (1 : ℝ) < n := by exact_mod_cast hnNat
+  positivity
+
 /-- The shrinking round cylinder `Sⁿ × ℝ`, with metric `2(n-1)(1-t)g_round + dz²`
 for `t < 1`. For other times it is the unit round cylinder by convention. -/
 def shrinkingCylinderMetric (hn : 2 ≤ n) (t : ℝ) :
@@ -59,10 +68,7 @@ def shrinkingCylinderMetric (hn : 2 ≤ n) (t : ℝ) :
   if ht : t < 1 then
     (((TauCeti.sphereRoundMetric (E := E)).ofLE le_top).rescale
       (fun _ ↦ 2 * ((n : ℝ) - 1) * (1 - t)) contMDiff_const
-      (fun _ ↦ by
-        have hnNat : 1 < n := by omega
-        have hn' : (1 : ℝ) < n := by exact_mod_cast hnNat
-        positivity)).cylinder
+      (fun _ ↦ two_mul_sub_one_mul_one_sub_pos hn ht)).cylinder
   else ((TauCeti.sphereRoundMetric (E := E)).ofLE le_top).cylinder
 
 /-- At and after extinction, the shrinking cylinder is the unit round cylinder. -/
@@ -71,6 +77,15 @@ theorem shrinkingCylinderMetric_of_one_le (hn : 2 ≤ n) {t : ℝ} (ht : 1 ≤ t
     shrinkingCylinderMetric (E := E) hn t =
       ((TauCeti.sphereRoundMetric (E := E)).ofLE le_top).cylinder := by
   rw [shrinkingCylinderMetric, dite_eq_right (not_lt.mpr ht)]
+
+/-- Before extinction the shrinking cylinder is the product of the rescaled round sphere and
+the standard real line. -/
+theorem shrinkingCylinderMetric_eq_rescale_cylinder (hn : 2 ≤ n) {t : ℝ} (ht : t < 1) :
+    shrinkingCylinderMetric (E := E) hn t =
+      ((((sphereRoundMetric (E := E) (n := n)).ofLE le_top).rescale
+        (fun _ ↦ 2 * ((n : ℝ) - 1) * (1 - t)) contMDiff_const
+        (fun _ ↦ two_mul_sub_one_mul_one_sub_pos hn ht))).cylinder := by
+  rw [shrinkingCylinderMetric, dite_eq_left ht]
 
 /-- The shrinking cylinder scales the round sphere factor and fixes the line factor. -/
 @[simp]
@@ -82,7 +97,7 @@ theorem shrinkingCylinderMetric_inner (hn : 2 ≤ n) {t : ℝ} (ht : t < 1)
             (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
         NormedSpace.fromTangentSpace p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2 *
           NormedSpace.fromTangentSpace p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 := by
-  simp [shrinkingCylinderMetric, ht, ContMDiffRiemannianMetric.cylinder_inner,
+  simp [shrinkingCylinderMetric_eq_rescale_cylinder hn ht, ContMDiffRiemannianMetric.cylinder_inner,
     ContMDiffRiemannianMetric.rescale_inner, TauCeti.sphereRoundMetric_inner,
     ContMDiffRiemannianMetric.ofLE_inner, TauCeti.inner_tangentSpace_sphere]
 
@@ -94,11 +109,30 @@ theorem scalarCurvature_shrinkingCylinderMetric (hn : 2 ≤ n) {t : ℝ} (ht : t
     (shrinkingCylinderMetric (E := E) hn t).scalarCurvature p = n / (2 * (1 - t)) := by
   have hnNat : 1 < n := by omega
   have hn' : (1 : ℝ) < n := by exact_mod_cast hnNat
-  rw [shrinkingCylinderMetric, dite_eq_left ht,
+  rw [shrinkingCylinderMetric_eq_rescale_cylinder hn ht,
     ContMDiffRiemannianMetric.scalarCurvature_cylinder,
-    ContMDiffRiemannianMetric.scalarCurvature_rescale_const _ (by positivity),
+    ContMDiffRiemannianMetric.scalarCurvature_rescale_const _
+      (two_mul_sub_one_mul_one_sub_pos hn ht),
     TauCeti.scalarCurvature_sphereRoundMetric_ofLE]
   field_simp [ne_of_gt (sub_pos.mpr hn'), ne_of_gt (sub_pos.mpr ht)]
+
+/-- Before extinction the cylinder's full curvature norm is the unit round sphere's full
+curvature norm divided by the metric scale `2(n - 1)(1 - t)`. -/
+@[simp]
+theorem riemannCurvatureNorm_shrinkingCylinderMetric (hn : 2 ≤ n) {t : ℝ} (ht : t < 1)
+    (p : S × ℝ) :
+    (shrinkingCylinderMetric (E := E) hn t).riemannCurvatureNorm p =
+      (2 * ((n : ℝ) - 1) * (1 - t))⁻¹ *
+        Real.sqrt ((n : ℝ) * ((n - 1 : ℕ) : ℝ) * 2) := by
+  let g := (sphereRoundMetric (E := E) (n := n)).ofLE (m := ∞) le_top
+  have hs := ContMDiffRiemannianMetric.IsConstantCurvatureTensor.riemannCurvatureNorm_sq
+    (isConstantCurvatureTensor_sphereRoundMetric_ofLE (E := E) (n := n)) p.1
+  rw [finrank_euclideanSpace_fin] at hs
+  simp only [one_pow, mul_one] at hs
+  rw [shrinkingCylinderMetric_eq_rescale_cylinder hn ht,
+    ContMDiffRiemannianMetric.riemannCurvatureNorm_cylinder,
+    g.riemannCurvatureNorm_rescale_const (two_mul_sub_one_mul_one_sub_pos hn ht),
+    ← hs, Real.sqrt_sq (g.riemannCurvatureNorm_nonneg p.1)]
 
 -- Use the displayed metric's smoothness instance, avoiding recursive product-instance search.
 attribute [-instance] Manifold.instIsContMDiffRiemannianBundleProd in
@@ -118,14 +152,13 @@ theorem ricciTensor_shrinkingCylinderMetric (hn : 2 ≤ n) (t : ℝ)
     if ht : t < 1 then
       ((TauCeti.sphereRoundMetric (E := E) (n := n)).ofLE le_top).rescale
         (fun _ ↦ 2 * ((n : ℝ) - 1) * (1 - t)) contMDiff_const
-        (fun _ ↦ by
-          have hnNat : 1 < n := by omega
-          have hn' : (1 : ℝ) < n := by exact_mod_cast hnNat
-          positivity)
+        (fun _ ↦ two_mul_sub_one_mul_one_sub_pos hn ht)
     else (TauCeti.sphereRoundMetric (E := E)).ofLE le_top
   have hmetric : shrinkingCylinderMetric (E := E) hn t = g.cylinder := by
-    unfold shrinkingCylinderMetric g
-    split <;> rfl
+    unfold g
+    by_cases ht : t < 1
+    · rw [shrinkingCylinderMetric_eq_rescale_cylinder hn ht, dite_eq_left ht]
+    · rw [shrinkingCylinderMetric_of_one_le hn (not_lt.mp ht), dite_eq_right ht]
   rw [hmetric]
   let _ : RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
     ⟨g.toRiemannianMetric⟩
@@ -139,7 +172,7 @@ theorem ricciTensor_shrinkingCylinderMetric (hn : 2 ≤ n) (t : ℝ)
         (leviCivitaConnection (𝓡 n) S).ricciTensor p.1
           (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).1) := by
-    rw [ContMDiffRiemannianMetric.cylinder,
+    rw [ContMDiffRiemannianMetric.cylinder_eq_prodTangentSpace,
       ContMDiffRiemannianMetric.ricciTensor_prodTangentSpace]
     simp
   rw [hproductRicci]
