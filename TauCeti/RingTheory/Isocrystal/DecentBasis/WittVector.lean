@@ -76,7 +76,7 @@ theorem nonempty_standardOneDimIsocrystal_equiv_iff {m m' : ℤ} :
   exact_mod_cast (hasNewtonSlopes_standardOneDimIsocrystal_iff p k m' m).1 h
 
 /-- Over an algebraically closed field, a one-dimensional isocrystal is isomorphic to exactly one
-standard isocrystal. Mathlib's `WittVector.isocrystal_classification` gives the existence. -/
+standard isocrystal. So its slope is a well-defined integer that determines it. -/
 theorem existsUnique_nonempty_standardOneDimIsocrystal_equiv (p : ℕ) [Fact p.Prime] (k : Type*)
     [Field k] [IsAlgClosed k] [CharP k p] (V : Type*) [AddCommGroup V] [Isocrystal p k V]
     (hV : Module.finrank K(p, k) V = 1) :
