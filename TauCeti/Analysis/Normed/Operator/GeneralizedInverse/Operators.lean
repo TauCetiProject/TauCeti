@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse
+import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
@@ -19,13 +20,11 @@ shows that Fredholm operators and operators of finite rank have one.
 
 ## Main results
 
-* `ContinuousLinearMap.FredholmPackage.comp_quasiInverse_comp`: the quasi-inverse
-  `ContinuousLinearMap.FredholmPackage.quasiInverse` of a Fredholm package of `T` is a generalized
-  inverse of `T`. Mathlib's `ContinuousLinearMap.FredholmPackage.isQuasiInverse` only says that it
-  inverts `T` up to maps of finite rank.
 * `ContinuousLinearMap.FredholmPackage.hasGeneralizedInverse`,
   `ContinuousLinearMap.IsFredholm.hasGeneralizedInverse`: a Fredholm operator between topological
-  vector spaces over a complete nontrivially normed field has a generalized inverse.
+  vector spaces over a complete nontrivially normed field has a generalized inverse, the
+  quasi-inverse `ContinuousLinearMap.FredholmPackage.quasiInverse` of a Fredholm package
+  (`ContinuousLinearMap.FredholmPackage.comp_quasiInverse_comp`).
 * `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_range`: over `ℝ` or `ℂ`, a
   continuous linear map of finite rank into a Hausdorff locally convex space has a generalized
   inverse. This is `ContinuousLinearMap.exists_comp_comp_eq_self`, stated with the predicate.
@@ -56,16 +55,6 @@ section Fredholm
 namespace FredholmPackage
 
 variable {T : E →L[𝕜] F}
-
-/-- The quasi-inverse `decDom.X₁.subtypeL ∘L equiv.symm ∘L decCodom.proj` of a Fredholm package
-of `T` is a generalized inverse of `T`. -/
-theorem comp_quasiInverse_comp (pkg : FredholmPackage T) : T ∘L pkg.quasiInverse ∘L T = T := by
-  have hT (x : E) : T x = pkg.equiv (pkg.decDom.proj x) := by
-    simpa using DFunLike.congr_fun pkg.eq_equiv x
-  ext x
-  simp only [quasiInverse, comp_apply, hT, Submodule.subtypeL_apply,
-    Submodule.projectionOntoL_apply_left, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.apply_symm_apply]
 
 /-- An operator with a Fredholm package has a generalized inverse, the quasi-inverse of the
 package. -/
