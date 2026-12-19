@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace.FullColumns
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 
 /-!
@@ -132,29 +132,6 @@ theorem prodSchurMatrix_eq_iff {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N N' 
   exact sub_eq_zero.mp
     (Fintype.linearIndependent_iff.mp
       (linearIndependent_prod_rename_bideterminant_ssytFilling (R := R) N n μ hμ) _ hsum U)
-
-/-- **Multi-place bideterminant with full columns factored out.** If `ν τ` is `μ τ` with `d τ`
-columns of full height `N τ` prepended at each place `τ`, then the multi-place standard
-bideterminant of shape `ν` equals the product of the `d τ`-th powers of the full-row minors
-`Δ_τ(y_τ)` times the multi-place bideterminant of shape `μ` obtained by deleting the full columns
-at every place. -/
-theorem prod_rename_bideterminant_eq_prod_pow_mul {Φ : Type*} [Fintype Φ] {N n : Φ → ℕ}
-    {μ ν : Φ → YoungDiagram} {d : Φ → ℕ} (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ)
-    (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
-    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ)
-    (V : ∀ τ, BoundedSSYT (N τ) (ν τ)) :
-    ∏ τ : Φ, rename (Sigma.mk τ)
-        (bideterminant R (ν τ) ((hν τ).trans (hN τ)) (ssytFilling (V τ))) =
-      (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
-        ∏ τ : Φ, rename (Sigma.mk τ)
-          (bideterminant R (μ τ) ((hμ τ).trans (hN τ))
-            (ssytFilling
-              (Equiv.piCongrRight (fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) V τ)))
-      := by
-  simp only [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [bideterminant_ssytFilling_eq_pow_mul (hμ τ) (hν τ) (h τ) (hN τ), map_mul, map_pow,
-    Equiv.piCongrRight_apply, Pi.map_apply]
 
 /-- **Uniqueness of the multi-place Schur matrix with full columns split off.** If `ν τ` is `μ τ`
 with `d τ` columns of full height `N τ` prepended at each place `τ`, and `e` deletes the full

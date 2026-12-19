@@ -35,6 +35,30 @@ open Matrix MvPolynomial
 
 namespace TauCeti.DualWeylModule
 
+/-- **Multi-place bideterminant with full columns factored out.** If `ν τ` is `μ τ` with `d τ`
+columns of full height `N τ` prepended at each place `τ`, then the multi-place standard
+bideterminant of shape `ν` equals the product of the `d τ`-th powers of the full-row minors
+`Δ_τ(y_τ)` times the multi-place bideterminant of shape `μ` obtained by deleting the full columns
+at every place. -/
+theorem prod_rename_bideterminant_eq_prod_pow_mul {R : Type*} [CommRing R] {Φ : Type*}
+    [Fintype Φ] {N n : Φ → ℕ}
+    {μ ν : Φ → YoungDiagram} {d : Φ → ℕ} (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ)
+    (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ)
+    (V : ∀ τ, BoundedSSYT (N τ) (ν τ)) :
+    ∏ τ : Φ, rename (Sigma.mk τ)
+        (bideterminant R (ν τ) ((hν τ).trans (hN τ)) (ssytFilling (V τ))) =
+      (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
+        ∏ τ : Φ, rename (Sigma.mk τ)
+          (bideterminant R (μ τ) ((hμ τ).trans (hN τ))
+            (ssytFilling
+              (Equiv.piCongrRight (fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) V τ)))
+      := by
+  simp only [← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [bideterminant_ssytFilling_eq_pow_mul (hμ τ) (hν τ) (h τ) (hN τ), map_mul, map_pow,
+    Equiv.piCongrRight_apply, Pi.map_apply]
+
 variable (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {N n d : Φ → ℕ} {μ ν : Φ → YoungDiagram}
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
@@ -58,11 +82,8 @@ theorem coe_multiFullColumnsBasis (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
       (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
         ∏ τ : Φ, rename (Sigma.mk τ)
           (bideterminant R (μ τ) ((hμ τ).trans (hN τ)) (ssytFilling (T τ))) := by
-  rw [multiFullColumnsBasis, Module.Basis.reindex_apply, coe_multiStandardBasis]
-  rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [bideterminant_ssytFilling_eq_pow_mul (hμ τ) (hν τ) (h τ) (hN τ),
-    Equiv.piCongrRight_symm_apply, Pi.map_apply, Equiv.apply_symm_apply, map_mul, map_pow]
+  rw [multiFullColumnsBasis, Module.Basis.reindex_apply, coe_multiStandardBasis,
+    prod_rename_bideterminant_eq_prod_pow_mul hμ hν h hN, Equiv.apply_symm_apply]
 
 /-- Multiplication by the product of the full-row minor powers is an equivalence
 between the unshifted and shifted multi-place dual Weyl modules. -/
