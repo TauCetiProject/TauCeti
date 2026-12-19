@@ -161,6 +161,14 @@ theorem quotSpanSingletonEquivOfMulEq_mk {p q a b : A} (hq : IsRightRegular q)
     quotSpanSingletonEquivOfMulEq hq hpq e he (Quotient.mk x) = Quotient.mk (x * q) := by
   simp [quotSpanSingletonEquivOfMulEq]
 
+/-- The inverse equivalence sends the class of `x * q` back to the class of `x`. -/
+@[simp]
+theorem quotSpanSingletonEquivOfMulEq_symm_mk_mul {p q a b : A} (hq : IsRightRegular q)
+    (hpq : p * a = b * q) (e : (A ⧸ span A {p}) ≃ₗ[A] (A ⧸ span A {q}))
+    (he : e (Quotient.mk 1) = Quotient.mk a) (x : A) :
+    (quotSpanSingletonEquivOfMulEq hq hpq e he).symm (Quotient.mk (x * q)) = Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq, quotSpanSingletonEquivOfMulEq_mk]
+
 end CyclicLeft
 
 section Evaluation
