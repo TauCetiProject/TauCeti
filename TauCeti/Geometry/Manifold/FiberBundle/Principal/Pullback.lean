@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Coherence
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
 public import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # Pullbacks of smooth principal-bundle isomorphisms
@@ -349,7 +350,6 @@ theorem mk_coordChange_pullback (f : C^n⟮IB', B'; IB, B⟯) {U : ι → Set B}
         (isContMDiffGroupCocycle_coordChange IB IG n e he))) := by
   let (b : B) := nonempty_fiber_of_nonempty G P b
   intro _
-  have (k : κ) : MemTrivializationAtlas ((e (τ k)).pullback f) := ⟨⟨e (τ k), inferInstance, rfl⟩⟩
   rw [comap_mk, refine_mk]
   -- Compare with the pullbacks of the trivializations `e (τ k)`, whose transition functions are
   -- those of `e` composed with `f`.

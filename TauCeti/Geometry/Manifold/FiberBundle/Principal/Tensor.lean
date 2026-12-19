@@ -112,9 +112,7 @@ theorem mk_coordChange_tensor (hP : ∀ i, U i ⊆ (trivializationAt A P (u i)).
   refine (map_mk _ _ _ _).trans (mk_eq_mk_iff.2 (.of_eqOn fun i j x hx ↦ ?_))
   -- The transition function of the fibre product is the pair of transition functions, and
   -- `ContinuousMonoidHom.mul A` multiplies the two components.
-  rw [FiberProd.coordChange_trivializationAt (hP i hx.1) (hQ i hx.1), MonoidHom.coe_ofClass,
-    ContinuousMonoidHom.mul_toFun, Prod.fst_one, Prod.snd_one, Pi.mul_apply, Pi.mul_apply,
-    Pi.mul_apply]
+  simp [FiberProd.coordChange_trivializationAt (hP i hx.1) (hQ i hx.1)]
 
 end NonabelianCechH1
 
