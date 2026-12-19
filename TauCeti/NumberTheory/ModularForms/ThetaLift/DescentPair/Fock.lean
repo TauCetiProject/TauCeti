@@ -1,0 +1,218 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Young.OfColCounts
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.MixedCartan
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.ProductPoly
+
+/-!
+# The Fock polynomial of a descent pair
+
+Let `O` be a descent pair (`TauCeti.ThetaLift.DescentPair`) with a hermitian space `W` on the
+basis `r`, signs `ε`, a numbering of the basis of `W`, `V = I_n`, and column counts `k⁺`, `k⁻`.
+The forms on `V` have the weight with column counts `c_O(τ, i) = k⁺(τ, i) + k⁻(τ, n - i)`. At
+each infinite place `τ` this file attaches Young diagrams (`YoungDiagram.ofColCounts`) to `k⁺`,
+`k⁻` and `c_O`. The diagram of `c_O` is the row-wise sum of that of `k⁺` and of the complement of
+that of `k⁻`, so the mixed Cartan matrix `TauCeti.DualWeylModule.mixedCartanMatrix` embeds the
+Weyl module of `c_O` integrally into the tensor product of those of `k⁺` and `k⁻`.
+
+The *Fock polynomial* `P_ξ` of a vector `ξ` of the Weyl module of `c_O` is a polynomial in the
+Fock variables `x_{τ,i,a}` (`i` in the basis of `V`, `a` in that of `W`). The vector `ξ` is
+carried into the tensor product by the Kronecker product over the places of the mixed Cartan
+matrices. A pure tensor `α ⊗ β` goes to the product of two polynomials: the polynomial of `α`
+(`TauCeti.DualWeylModule.prodGramPoly`), with each variable `y_{τ,i,h}` replaced by the sum of
+the `x_{τ,i,a}` over the basis vectors `a` of `W` of sign `1` and number `h`; and the polynomial
+of `β`, with the same substitution over the basis vectors of sign `-1`.
+
+## Main definitions
+
+* `TauCeti.ThetaLift.DescentPair.plusShape`, `minusShape`, `weightShape`, `complementShape`:
+  the diagrams of `k⁺`, `k⁻`, `c_O` and of the complement of `k⁻`.
+* `TauCeti.ThetaLift.DescentPair.fockMatrix`: the integer matrix embedding the Weyl module of
+  `c_O` into the tensor product of those of `k⁺` and `k⁻`.
+* `TauCeti.ThetaLift.DescentPair.fockLetters`: the substitution `y_{τ,i,h} ↦ Σ x_{τ,i,a}` over the
+  basis vectors `a` of a given sign and number `h`.
+* `TauCeti.ThetaLift.DescentPair.tensorPoly` and `TauCeti.ThetaLift.DescentPair.fockPoly`: the
+  polynomial of a tensor and the Fock polynomial `ξ ↦ P_ξ`.
+
+## Main results
+
+* `TauCeti.ThetaLift.DescentPair.rowLen_weightShape`: the diagram of `c_O` is the row-wise sum of
+  those of `k⁺` and of the complement of `k⁻`.
+* `TauCeti.ThetaLift.DescentPair.complementShape_eq`: the complement of `k⁻` has the reflected
+  column counts `h ↦ k⁻(τ, n - h)`.
+* `TauCeti.ThetaLift.DescentPair.tensorPoly_apply_mul`: on a pure tensor `α ⊗ β`, `tensorPoly` is
+  the product of the substituted polynomials of `α` and `β`.
+* `TauCeti.ThetaLift.DescentPair.fockPoly_apply`: `P_ξ` is `tensorPoly` of the image of `ξ`.
+
+## Provenance
+
+Follows `New.DescentPair.tensorPoly`, `New.DescentPair.tensorPoly_vecMulVec` and
+`New.DescentPair.fockPoly` in `grh/src/New/UpperBound/Objects/AuxiliaryPair.lean`, with
+`New.fockLetters` and `New.letterPoly` of `grh/src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`,
+of lsernau/grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). There the
+embedding is a chosen one (`New.mixedCartan`); here it is the explicit mixed Cartan matrix of
+`TauCeti.DualWeylModule.mixedCartanMatrix` at each place.
+-/
+
+public noncomputable section
+
+open MvPolynomial Matrix Finset NumberField TauCeti.DualWeylModule
+
+namespace TauCeti.ThetaLift.DescentPair
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {r : Type*}
+  [Fintype r] [DecidableEq r] {n : ℕ} (O : DescentPair Φ r n)
+
+/-! ### The diagrams of the weights -/
+
+/-- The Young diagram of `k⁺` at `τ`: `k⁺(τ, h)` columns of height `h`. -/
+def plusShape (τ : InfinitePlace E) : YoungDiagram :=
+  YoungDiagram.ofColCounts n (O.colsPlus τ)
+
+/-- The Young diagram of `k⁻` at `τ`: `k⁻(τ, h)` columns of height `h`. -/
+def minusShape (τ : InfinitePlace E) : YoungDiagram :=
+  YoungDiagram.ofColCounts n (O.colsMinus τ)
+
+/-- The Young diagram of the weight `c_O` of the forms on `V` at `τ`: `c_O(τ, h)` columns of
+height `h`. -/
+def weightShape (τ : InfinitePlace E) : YoungDiagram :=
+  YoungDiagram.ofColCounts n (O.columnWeight τ)
+
+/-- The complement of the diagram of `k⁻` at `τ`, turned by a half-turn, in the rectangle with
+`n` rows and as many columns. -/
+def complementShape (τ : InfinitePlace E) : YoungDiagram :=
+  (YoungDiagram.rectComplement
+    ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩).val
+
+/-- The complement of the diagram of `k⁻` has the reflected column counts `h ↦ k⁻(τ, n - h)`. -/
+theorem complementShape_eq (τ : InfinitePlace E) :
+    O.complementShape τ = YoungDiagram.ofColCounts n fun h ↦ O.colsMinus τ (n - h) :=
+  YoungDiagram.rectComplement_ofColCounts n (O.colsMinus τ)
+
+/-- The diagram of `k⁺` has at most `n` rows. -/
+theorem colLen_zero_plusShape_le (τ : InfinitePlace E) : (O.plusShape τ).colLen 0 ≤ n :=
+  YoungDiagram.colLen_zero_ofColCounts_le _ _
+
+/-- The diagram of `k⁻` has at most `n` rows. -/
+theorem colLen_zero_minusShape_le (τ : InfinitePlace E) : (O.minusShape τ).colLen 0 ≤ n :=
+  YoungDiagram.colLen_zero_ofColCounts_le _ _
+
+/-- The diagram of `c_O` has at most `n` rows. -/
+theorem colLen_zero_weightShape_le (τ : InfinitePlace E) : (O.weightShape τ).colLen 0 ≤ n :=
+  YoungDiagram.colLen_zero_ofColCounts_le _ _
+
+/-- **The weight `c_O` is the mixed weight of `k⁺` and `k⁻`.** The rows of the diagram of `c_O`
+are those of the diagram of `k⁺` and of the complement of that of `k⁻` added up. -/
+theorem rowLen_weightShape (τ : InfinitePlace E) (i : ℕ) :
+    (O.weightShape τ).rowLen i = (O.plusShape τ).rowLen i + (O.complementShape τ).rowLen i := by
+  rw [complementShape_eq, plusShape, ← YoungDiagram.rowLen_ofColCounts_add, weightShape,
+    show O.columnWeight τ = fun h ↦ O.colsPlus τ h + O.colsMinus τ (n - h) from
+      funext (O.columnWeight_def τ)]
+
+/-- The complement of the diagram of `k⁻` has as many columns as that diagram. -/
+theorem rowLen_zero_complementShape (τ : InfinitePlace E) :
+    (O.complementShape τ).rowLen 0 = (O.minusShape τ).rowLen 0 := by
+  have hn : 0 < n := (Nat.zero_le _).trans_lt O.card_lt
+  have h0 : (O.minusShape τ).rowLen (n - (0 + 1)) = 0 := by
+    rw [minusShape, YoungDiagram.rowLen_ofColCounts]
+    exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
+  have h := YoungDiagram.rowLen_rectComplement
+    ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩ ⟨0, hn⟩
+  simp only [Fin.val_rev] at h
+  exact h.trans (by rw [h0, Nat.sub_zero]; rfl)
+
+/-- The columns of the complement of the diagram of `k⁻`, read in reversed order, complete those
+of that diagram to height `n`. -/
+theorem colLen_complementShape_add_colLen_minusShape (τ : InfinitePlace E)
+    (j : Fin ((O.minusShape τ).rowLen 0)) :
+    (O.complementShape τ).colLen (j.rev.cast (O.rowLen_zero_complementShape τ).symm) +
+      (O.minusShape τ).colLen j = n := by
+  have hj := j.isLt
+  have hle := ((O.minusShape τ).colLen_anti 0 j (Nat.zero_le _)).trans
+    (O.colLen_zero_minusShape_le τ)
+  have h1 : (O.minusShape τ).rowLen 0 - 1 - ((O.minusShape τ).rowLen 0 - (j + 1)) = j := by omega
+  have hc := YoungDiagram.colLen_rectComplement
+    ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩
+    (j := (j.rev.cast (O.rowLen_zero_complementShape τ).symm : ℕ))
+    (by simp only [Fin.val_cast, Fin.val_rev]; change _ < (O.minusShape τ).rowLen 0; omega)
+  simp only [Fin.val_cast, Fin.val_rev] at hc ⊢
+  change (O.complementShape τ).colLen _ = n - (O.minusShape τ).colLen
+    ((O.minusShape τ).rowLen 0 - 1 - ((O.minusShape τ).rowLen 0 - (j + 1))) at hc
+  rw [hc, h1]
+  omega
+
+/-! ### The integral embedding of the mixed weight -/
+
+open Classical in
+/-- The integer matrix embedding the Weyl module of the weight `c_O` into the tensor product of
+the Weyl modules of `k⁺` and `k⁻`: the Kronecker product over the infinite places of the mixed
+Cartan matrices `TauCeti.DualWeylModule.mixedCartanMatrix`, the multiplication matrix splitting
+the diagram of `c_O` into that of `k⁺` and the complement of that of `k⁻`, followed by the duality
+between the complement and the diagram of `k⁻`. -/
+def fockMatrix :
+    Matrix ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)))
+      (∀ τ, BoundedSSYT n (O.weightShape τ)) ℤ :=
+  Matrix.of fun p U ↦ ∏ τ, mixedCartanMatrix (O.rowLen_zero_complementShape τ)
+    (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ) (p.1 τ, p.2 τ)
+    (U τ)
+
+/-! ### The Fock polynomial -/
+
+/-- The substitution `y_{τ,i,h} ↦ Σ x_{τ,i,a}`, the sum running over the basis vectors `a` of `W`
+of sign `ε` and number `h`: an algebra map from the polynomials in the matrix variables of the
+Weyl modules (`n` letters and `n` columns at each infinite place) to those in the Fock variables
+`x_{τ,i,a}`. -/
+def fockLetters (ε : ℤˣ) :
+    MvPolynomial (Σ _ : InfinitePlace E, Fin n × Fin n) ℂ →ₐ[ℂ]
+      MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
+  aeval fun y ↦ ∑ a with O.signs a = ε ∧ O.numbering a = y.2.2, X (y.1, y.2.1, a)
+
+open Classical in
+/-- The polynomial of a tensor of the Weyl modules of `k⁺` and `k⁻`: the linear map sending
+`α ⊗ β` to the product of the polynomial of `α` with the variables of sign `1` substituted and
+the polynomial of `β` with the variables of sign `-1` substituted (`fockLetters`). -/
+def tensorPoly :
+    ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)) → ℂ) →ₗ[ℂ]
+      MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
+  Fintype.linearCombination ℂ fun p ↦
+    O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape O.colLen_zero_plusShape_le
+        (Pi.single p.1 1)) *
+      O.fockLetters (-1) (prodGramPoly ℂ (fun _ ↦ n) O.minusShape O.colLen_zero_minusShape_le
+        (Pi.single p.2 1))
+
+open Classical in
+/-- **The Fock polynomial** `ξ ↦ P_ξ` of a vector of the Weyl module of the weight `c_O`: the
+image of `ξ` under the integral embedding `fockMatrix`, read as a polynomial in the Fock variables
+by `tensorPoly`. -/
+def fockPoly :
+    ((∀ τ, BoundedSSYT n (O.weightShape τ)) → ℂ) →ₗ[ℂ]
+      MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
+  O.tensorPoly ∘ₗ (O.fockMatrix.map (Int.cast : ℤ → ℂ)).mulVecLin
+
+open Classical in
+/-- On a pure tensor `α ⊗ β`, `tensorPoly` is the product of the polynomial of `α` in the
+variables of sign `1` and that of `β` in the variables of sign `-1`. -/
+theorem tensorPoly_apply_mul (α : (∀ τ, BoundedSSYT n (O.plusShape τ)) → ℂ)
+    (β : (∀ τ, BoundedSSYT n (O.minusShape τ)) → ℂ) :
+    O.tensorPoly (fun p ↦ α p.1 * β p.2) =
+      O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape O.colLen_zero_plusShape_le α) *
+        O.fockLetters (-1)
+          (prodGramPoly ℂ (fun _ ↦ n) O.minusShape O.colLen_zero_minusShape_le β) := by
+  classical
+  conv_rhs => rw [pi_eq_sum_univ' α, pi_eq_sum_univ' β]
+  simp only [map_sum, map_smul, Finset.sum_mul_sum, smul_mul_smul_comm, tensorPoly,
+    Fintype.linearCombination_apply, Fintype.sum_prod_type]
+
+open Classical in
+/-- The Fock polynomial of `ξ` is `tensorPoly` of the image of `ξ` under `fockMatrix`. -/
+theorem fockPoly_apply (ξ : (∀ τ, BoundedSSYT n (O.weightShape τ)) → ℂ) :
+    O.fockPoly ξ = O.tensorPoly (O.fockMatrix.map (Int.cast : ℤ → ℂ) *ᵥ ξ) :=
+  (rfl)
+
+end TauCeti.ThetaLift.DescentPair
