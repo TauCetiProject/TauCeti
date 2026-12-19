@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
+public import TauCeti.RingTheory.PowerSeries.NaturalCoefficients
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
@@ -492,6 +494,59 @@ theorem natCast_mul_eq_neg_sum_moebius_mul_pow_of_hasProd {e : ℕ → ℤ} {x :
   simp only [Int.cast_id] at this
   rw [← this, Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * -x ^ b)]
   simp [mul_neg, sum_neg_distrib]
+
+/-- The positive-weight multichoose series equals `expand m ((1 - X)^(-d))`. -/
+theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    [TopologicalSpace R]
+    [T2Space R]
+    (d m : ℕ) (hm : m ≠ 0) :
+    1 + ∑' j, (Nat.multichoose d (j + 1) : R) •
+        (PowerSeries.X : PowerSeries R) ^ (m * (j + 1)) =
+      PowerSeries.expand m hm (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) := by
+  have hs : Summable (fun j => (Nat.multichoose d (j + 1) : R) •
+      (PowerSeries.X : PowerSeries R) ^ (m * (j + 1))) :=
+    Nat.Partition.summable_genFun_term'
+      (fun _ l => (Nat.multichoose d l : R)) hm
+  ext n
+  rw [map_add,
+    hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
+    PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
+  split_ifs with hmn
+  · rcases hmn with ⟨k, rfl⟩
+    cases k with
+    | zero =>
+        simp [hm]
+    | succ k =>
+        rw [tsum_eq_single k]
+        · simp [hm]
+        · intro j hj
+          have hne : m * (k + 1) ≠ m * (j + 1) := by
+            intro h
+            apply hj
+            have hkj := Nat.mul_left_cancel (Nat.pos_of_ne_zero hm) h.symm
+            omega
+          simp [hne]
+  · have hn : n ≠ 0 := by
+      intro h
+      apply hmn
+      exact h ▸ dvd_zero m
+    have hne (j : ℕ) : n ≠ m * (j + 1) := by
+      intro h
+      apply hmn
+      exact ⟨j + 1, h⟩
+    simp [hn, hne]
+
+/-- The expansion `expand m ((1 - X)^(-d))` over a commutative ring has natural coefficients. -/
+theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    (d m : ℕ) (hm : m ≠ 0) :
+    HasNaturalCoefficients (PowerSeries.expand m hm
+      (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
+  apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
+  intro n
+  rw [PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
+  split_ifs
+  · exact ⟨Nat.multichoose d (n / m), rfl⟩
+  · exact ⟨0, by simp⟩
 
 /-- **The cyclotomic identity** of Metropolis and Rota, over `ℤ`:
 `1 - x X = ∏_{r ≥ 1} (1 - X ^ r) ^ (M(x, r))`, where `M(x, r) = (1 / r) ∑_{d ∣ r} μ(d) x ^ (r / d)`

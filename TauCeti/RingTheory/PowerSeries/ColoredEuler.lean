@@ -42,56 +42,6 @@ theorem coeff_coloredEulerSeries (b : ℕ → ℕ) (n : ℕ) :
       ∑ p : n.Partition, p.parts.toFinsupp.prod (fun m l ↦ Nat.multichoose (b m) l) := by
   exact Nat.Partition.coeff_genFun _ _
 
-/-- The colored-partition series is the product of its positive-weight multichoose factors. -/
-theorem hasProd_coloredEulerSeries (b : ℕ → ℕ) :
-    HasProd
-      (fun i => 1 + ∑' j,
-        Nat.multichoose (b (i + 1)) (j + 1) •
-          (X : PowerSeries ℕ) ^ ((i + 1) * (j + 1)))
-      (coloredEulerSeries b) :=
-  Nat.Partition.hasProd_genFun fun m l => Nat.multichoose (b m) l
-
-/-- The positive-weight multichoose series equals `expand m ((1 - X)^(-d))`. -/
-theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
-    [TopologicalSpace R]
-    [T2Space R]
-    (d m : ℕ) (hm : m ≠ 0) :
-    1 + ∑' j, (Nat.multichoose d (j + 1) : R) •
-        (PowerSeries.X : PowerSeries R) ^ (m * (j + 1)) =
-      PowerSeries.expand m hm (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) := by
-  have hs : Summable (fun j => (Nat.multichoose d (j + 1) : R) •
-      (PowerSeries.X : PowerSeries R) ^ (m * (j + 1))) :=
-    Nat.Partition.summable_genFun_term'
-      (fun _ l => (Nat.multichoose d l : R)) hm
-  ext n
-  rw [map_add,
-    hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
-    PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
-  split_ifs with hmn
-  · rcases hmn with ⟨k, rfl⟩
-    cases k with
-    | zero =>
-        simp [hm]
-    | succ k =>
-        rw [tsum_eq_single k]
-        · simp [hm]
-        · intro j hj
-          have hne : m * (k + 1) ≠ m * (j + 1) := by
-            intro h
-            apply hj
-            have hkj := Nat.mul_left_cancel (Nat.pos_of_ne_zero hm) h.symm
-            omega
-          simp [hne]
-  · have hn : n ≠ 0 := by
-      intro h
-      apply hmn
-      exact h ▸ dvd_zero m
-    have hne (j : ℕ) : n ≠ m * (j + 1) := by
-      intro h
-      apply hmn
-      exact ⟨j + 1, h⟩
-    simp [hn, hne]
-
 /-- Mapping the native colored-partition series to a commutative semiring gives the
 corresponding partition generating function. -/
 theorem map_coloredEulerSeries {R : Type*} [CommSemiring R] (b : ℕ → ℕ) :
@@ -118,18 +68,6 @@ theorem hasProd_map_coloredEulerSeries {R : Type*} [CommRing R] [TopologicalSpac
   apply (Equiv.pnatEquivNat.symm.hasProd_iff).mp
   simpa only [Function.comp_def, Equiv.pnatEquivNat_symm_apply, Nat.succPNat_coe,
     Nat.succ_eq_add_one] using h
-
-/-- The expansion `expand m ((1 - X)^(-d))` over a commutative ring has natural coefficients. -/
-theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
-    (d m : ℕ) (hm : m ≠ 0) :
-    HasNaturalCoefficients (PowerSeries.expand m hm
-      (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
-  apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
-  intro n
-  rw [PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
-  split_ifs
-  · exact ⟨Nat.multichoose d (n / m), rfl⟩
-  · exact ⟨0, by simp⟩
 
 /-- The finite denominator over a commutative ring at positive weights `1` through `N`. -/
 def finiteEulerDenominator (R : Type*) [CommRing R]
@@ -222,13 +160,12 @@ theorem coeff_map_coloredEulerSeries_mul_finiteEulerDenominator
   have hZ : PowerSeries.coeff n
       ((coloredEulerSeries b).map (Nat.castRingHom ℤ) *
         finiteEulerDenominator ℤ b N) = (if n = 0 then (1 : ℤ) else 0) := by
-    have hdiv := (PowerSeries.hasProd_expand_invOneSubPow_zpow_iff
+    have hdiv : (X : PowerSeries ℤ) ^ (N + 1) ∣
+        (coloredEulerSeries b).map (Nat.castRingHom ℤ) - finiteEulerInverse ℤ b N :=
+      (PowerSeries.hasProd_expand_invOneSubPow_zpow_iff
       (e := fun m ↦ (b m : ℤ)).1
       (hasProd_map_coloredEulerSeries (R := ℤ) b)) N
     have h := dvd_mul_of_dvd_left hdiv (finiteEulerDenominator ℤ b N)
-    change (X : PowerSeries ℤ) ^ (N + 1) ∣
-      (((coloredEulerSeries b).map (Nat.castRingHom ℤ)) - finiteEulerInverse ℤ b N) *
-        finiteEulerDenominator ℤ b N at h
     rw [sub_mul, finiteEulerInverse_mul_finiteEulerDenominator] at h
     have hc := PowerSeries.X_pow_dvd_iff.1 h n (by omega)
     simpa only [map_sub, PowerSeries.coeff_one, sub_eq_zero] using hc
@@ -257,16 +194,11 @@ theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEuler
       PowerSeries.coeff_zero_eq_constantCoeff_apply, ↓reduceIte] using hC 0 0 le_rfl
   · apply (PowerSeries.hasNaturalCoefficients_iff_coeff C).2
     intro n
-    have hmul : (X : PowerSeries R) ^ (n + 1) ∣
-        (C - finiteEulerInverse R b n) * finiteEulerDenominator R b n := by
-      apply PowerSeries.X_pow_dvd_iff.2
-      intro k hk
-      rw [sub_mul, map_sub, hC n k (by omega),
-        finiteEulerInverse_mul_finiteEulerDenominator, PowerSeries.coeff_one, sub_self]
-    have hdiv := (isUnit_finiteEulerDenominator R b n).dvd_mul_right.mp hmul
     have heq : PowerSeries.coeff n C = PowerSeries.coeff n (finiteEulerInverse R b n) := by
-      have hc := PowerSeries.X_pow_dvd_iff.1 hdiv n (Nat.lt_succ_self n)
-      simpa only [map_sub, sub_eq_zero] using hc
+      apply ((PowerSeries.coeff_prefix_mul_eq_iff_of_isUnit n
+        (isUnit_finiteEulerDenominator R b n)).mp ?_) n le_rfl
+      intro k hk
+      rw [hC n k hk, finiteEulerInverse_mul_finiteEulerDenominator, PowerSeries.coeff_one]
     rw [heq]
     exact (hasNaturalCoefficients_finiteEulerInverse R b n).coeff n
 
