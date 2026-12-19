@@ -14,7 +14,6 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Triangularization
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
 
 /-!
 # The characteristic polynomial of a Kronecker sum
