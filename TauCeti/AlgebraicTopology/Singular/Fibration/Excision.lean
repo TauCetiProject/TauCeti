@@ -67,9 +67,10 @@ subcomplexes over their union
 
 Products of cochains are defined on small chains: a cochain vanishing on `p⁻¹(A₁)` cupped with a
 cochain vanishing on `p⁻¹(A₂)` vanishes on `C(p⁻¹(A₁)) + C(p⁻¹(A₂))`. The results here are only
-the chain-level comparisons; no products are constructed in this file. Their intended use is to
-compute such relative products on the preimages of the subcomplexes of a skeletal filtration,
-which is how the products of a Serre spectral sequence are constructed.
+the chain-level comparisons; no products are constructed in this file. The relative cup products
+`Hⁱ(E, p⁻¹(A₁)) × Hʲ(E, p⁻¹(A₂)) ⟶ Hⁿ(E, p⁻¹(A₁) ∪ p⁻¹(A₂))` of preimages of subcomplexes, from
+which the products of a Serre spectral sequence are constructed, are in
+`TauCeti.AlgebraicTopology.Cohomology.Fibration.Excision`.
 
 ## Main results
 
