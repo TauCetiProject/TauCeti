@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovRandomField.AutoModel
+public import TauCeti.Probability.MarkovRandomField.AutoModel.Basic
 public import TauCeti.Probability.MarkovRandomField.CanonicalPotential
 public import TauCeti.Probability.MarkovRandomField.HammersleyClifford
 

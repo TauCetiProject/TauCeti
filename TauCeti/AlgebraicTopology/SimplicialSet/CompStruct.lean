@@ -16,12 +16,15 @@ supplements Mathlib's API for edges and composition triangles: maps of simplicia
 functorially on edges, and the three vertices of the `2`-simplex underlying a composition triangle
 are `x₀`, `x₁` and `x₂`. A composition triangle together with its first and long edges is
 determined by its `2`-simplex. Identity edges and inverse structures restrict to subcomplexes when
-the required simplices belong to them.
+the required simplices belong to them. Edges and composition triangles of a product `X ⊗ Y` are
+formed componentwise.
 
 ## Main results
 
 * `SSet.Edge.map_id_hom`, `SSet.Edge.map_comp`: the image of an edge under an identity and under a
   composite.
+* `SSet.Edge.map_map_edge_of_comp_eq`: when `f ≫ g = h`, the image of an edge under `f` and then
+  `g` has the same `1`-simplex as its image under `h`.
 * `SSet.Edge.CompStruct.map_const_zero_simplex`: the vertex `0` of a composition triangle from
   `x₀` is `x₀`.
 * `SSet.Edge.CompStruct.map_const_one_simplex`: the vertex `1` is `x₁`.
@@ -30,11 +33,14 @@ the required simplices belong to them.
   together with their first and long edges, when their `2`-simplices are.
 * `SSet.Edge.InvStruct.toSubcomplex`: an inverse structure restricts when both inverse triangles
   lie in the subcomplex.
+* `SSet.Edge.tensor`, `SSet.Edge.CompStruct.tensor`: the external products of edges and of
+  composition triangles, valued in `X ⊗ Y`. They mirror Mathlib's `SSet.Truncated.Edge.tensor`
+  and `SSet.Truncated.Edge.CompStruct.tensor` for `2`-truncated simplicial sets.
 -/
 
 public section
 
-open CategoryTheory Opposite Simplicial
+open CategoryTheory MonoidalCategory Opposite Simplicial
 
 universe u
 
@@ -50,6 +56,13 @@ lemma map_id_hom (e : Edge x y) : e.map (𝟙 X) = e :=
 /-- The image of an edge under a composite is its iterated image. -/
 lemma map_comp (e : Edge x y) (f : X ⟶ Y) (g : Y ⟶ Z) : e.map (f ≫ g) = (e.map f).map g :=
   Edge.ext (by simp only [map_edge, NatTrans.comp_app, ConcreteCategory.comp_apply])
+
+/-- When `f ≫ g = h`, the image of an edge under `f` and then `g` has the same `1`-simplex as its
+image under `h`. -/
+lemma map_map_edge_of_comp_eq (e : Edge x y) {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (hfg : f ≫ g = h) : ((e.map f).map g).edge = (e.map h).edge := by
+  subst hfg
+  rw [map_comp]
 
 end SSet.Edge
 
@@ -130,5 +143,48 @@ def InvStruct.toSubcomplex {e : Edge x₀ x₁} (I : e.InvStruct) (A : X.Subcomp
   invHomId := (I.invHomId.toSubcomplex A hε).ofEq (by simp only [Edge.toSubcomplex_edge])
     (by simp only [Edge.toSubcomplex_edge])
     (toSubcomplex_id_edge A ⟨x₁, by rw [← e.tgt_eq]; exact A.map _ he⟩ _)
+
+end SSet.Edge
+
+namespace SSet.Edge
+
+variable {X Y : SSet.{u}}
+
+/-- The external product of edges: the edge of `X ⊗ Y` whose components are `e` and `e'`. This is
+the simplicial-set form of Mathlib's `SSet.Truncated.Edge.tensor`. -/
+@[expose]
+def tensor {x₀ x₁ : X _⦋0⦌} (e : Edge x₀ x₁) {y₀ y₁ : Y _⦋0⦌} (e' : Edge y₀ y₁) :
+    Edge (X := X ⊗ Y) (x₀, y₀) (x₁, y₁) :=
+  Edge.mk (X := X ⊗ Y) (e.edge, e'.edge) (Prod.ext e.src_eq e'.src_eq)
+    (Prod.ext e.tgt_eq e'.tgt_eq)
+
+/-- The `1`-simplex of `e.tensor e'` is the pair of the `1`-simplices of `e` and `e'`. -/
+@[simp]
+lemma tensor_edge {x₀ x₁ : X _⦋0⦌} (e : Edge x₀ x₁) {y₀ y₁ : Y _⦋0⦌} (e' : Edge y₀ y₁) :
+    (e.tensor e').edge = ((e.edge, e'.edge) : (X ⊗ Y) _⦋1⦌) :=
+  rfl
+
+/-- The external product of composition triangles: the composition triangle of `X ⊗ Y` whose
+components are `hx` and `hy`. This is the simplicial-set form of Mathlib's
+`SSet.Truncated.Edge.CompStruct.tensor`. -/
+@[expose]
+def CompStruct.tensor
+    {x₀ x₁ x₂ : X _⦋0⦌} {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂} {e₀₂ : Edge x₀ x₂}
+    (hx : CompStruct e₀₁ e₁₂ e₀₂)
+    {y₀ y₁ y₂ : Y _⦋0⦌} {e'₀₁ : Edge y₀ y₁} {e'₁₂ : Edge y₁ y₂} {e'₀₂ : Edge y₀ y₂}
+    (hy : CompStruct e'₀₁ e'₁₂ e'₀₂) :
+    CompStruct (e₀₁.tensor e'₀₁) (e₁₂.tensor e'₁₂) (e₀₂.tensor e'₀₂) :=
+  CompStruct.mk (X := X ⊗ Y) (hx.simplex, hy.simplex) (Prod.ext hx.d₂ hy.d₂)
+    (Prod.ext hx.d₀ hy.d₀) (Prod.ext hx.d₁ hy.d₁)
+
+/-- The `2`-simplex of `hx.tensor hy` is the pair of the `2`-simplices of `hx` and `hy`. -/
+@[simp]
+lemma CompStruct.tensor_simplex
+    {x₀ x₁ x₂ : X _⦋0⦌} {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂} {e₀₂ : Edge x₀ x₂}
+    (hx : CompStruct e₀₁ e₁₂ e₀₂)
+    {y₀ y₁ y₂ : Y _⦋0⦌} {e'₀₁ : Edge y₀ y₁} {e'₁₂ : Edge y₁ y₂} {e'₀₂ : Edge y₀ y₂}
+    (hy : CompStruct e'₀₁ e'₁₂ e'₀₂) :
+    (hx.tensor hy).simplex = ((hx.simplex, hy.simplex) : (X ⊗ Y) _⦋2⦌) :=
+  rfl
 
 end SSet.Edge

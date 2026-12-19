@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Ring.IsBounded
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import Mathlib.Topology.ContinuousMap.Basic
+-- Supplies metrizability of the second countable spectrum of a separable ring.
+public import Mathlib.Topology.Metrizable.Urysohn
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.Analysis.Normed.Ring.Completion
 
@@ -42,12 +44,16 @@ it directly.
   (`RingHom.isBoundedWrt_norm_iff`) the bounded points of Berkovich's definition are exactly
   the dominated ones.
 * `TauCeti.Spectrum.isEmbedding_coe`: evaluation embeds `M(A)` into `A → ℝ`, and
-  `TauCeti.Spectrum.range_coe` describes the image by equations and inequalities.
+  `TauCeti.Spectrum.range_coe` describes the image as the functions underlying multiplicative
+  seminorms that are dominated by the norm.
 * `TauCeti.Spectrum.isClosed_range_coe`: that image is closed.
 * `TauCeti.Spectrum.instCompactSpace`: `M(A)` is compact, since the image lies in
   `∏ₐ [0, ‖a‖]`. No completeness or nontriviality is assumed; the spectrum of a ring with
   `‖1‖ < 1`, the zero ring for instance, is empty.
 * `TauCeti.Spectrum.instT2Space`: `M(A)` is Hausdorff.
+* `TauCeti.Spectrum.isClosedEmbedding_eval_of_denseRange`: evaluation on any dense family
+  embeds `M(A)` as a closed subspace of a product of real lines. For separable `A`, the
+  spectrum is second countable and hence metrizable.
 * `TauCeti.Spectrum.comap`: a bounded ring homomorphism `f : A →+* B` induces the
   continuous map `M(B) → M(A)`, `x ↦ x ∘ f`, contravariantly functorially.
 * `TauCeti.Spectrum.completionHomeomorph`: restriction from the completion `Â` of `A`
@@ -68,6 +74,8 @@ it directly.
   Mathematical Surveys and Monographs 33, AMS, 1990, §1.2.
 * M. Temkin, *Introduction to Berkovich analytic spaces*, Definition/Exercise 2.1.2.1(i),
   Definition 2.2.2.1(i), Fact 2.2.2.3(i) and Exercise 2.2.2.4(i).
+* J. Anschütz, G. Bosco, A.-C. Le Bras, J. E. Rodríguez Camargo and P. Scholze,
+  *Analytic de Rham stacks of Fargues–Fontaine curves*, arXiv:2510.15196v2, Remark 3.1.6.
 -/
 
 public section
@@ -200,36 +208,21 @@ theorem continuous_coe : Continuous (fun x : Spectrum A => (x : A → ℝ)) :=
 theorem continuous_eval (a : A) : Continuous fun x : Spectrum A => x a :=
   (_root_.continuous_apply a).comp continuous_coe
 
-/-- The image of the evaluation map: the functions `v : A → ℝ` with `v 0 = 0`, `v 1 = 1`,
-`v (a * b) = v a * v b`, `v (a + b) ≤ v a + v b`, `v (-a) = v a` and `v a ≤ ‖a‖`. -/
+/-- The image of the evaluation map: the functions underlying multiplicative seminorms
+(`MulRingSeminorm.range_coe`) with `v a ≤ ‖a‖` for every `a`. -/
 theorem range_coe : range (fun x : Spectrum A => (x : A → ℝ)) =
-    {v | v 0 = 0 ∧ v 1 = 1 ∧ (∀ a b, v (a * b) = v a * v b) ∧
-      (∀ a b, v (a + b) ≤ v a + v b) ∧ (∀ a, v (-a) = v a) ∧ ∀ a, v a ≤ ‖a‖} := by
+    range (fun p : MulRingSeminorm A => (p : A → ℝ)) ∩ {v | ∀ a, v a ≤ ‖a‖} := by
   ext v
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨map_zero x, map_one x, map_mul x, map_add_le_add x, map_neg_eq_map x, x.apply_le_norm⟩
-  · rintro ⟨h0, h1, hmul, hadd, hneg, hle⟩
-    let p : MulRingSeminorm A :=
-      { toFun := v
-        map_zero' := h0
-        add_le' := hadd
-        neg' := hneg
-        map_one' := h1
-        map_mul' := hmul }
-    exact ⟨⟨p, hle⟩, rfl⟩
+    exact ⟨⟨x.toMulRingSeminorm, rfl⟩, x.apply_le_norm⟩
+  · rintro ⟨⟨p, rfl⟩, hp⟩
+    exact ⟨⟨p, hp⟩, rfl⟩
 
 /-- The image of the evaluation map of the Berkovich spectrum is closed in `A → ℝ`. -/
 theorem isClosed_range_coe : IsClosed (range (fun x : Spectrum A => (x : A → ℝ))) := by
-  rw [range_coe]
-  simp only [ofPred_and, ofPred_forall]
-  refine .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
-      isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
-      isClosed_le (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_eq (by fun_prop) (by fun_prop)) <|
+  rw [range_coe, ofPred_forall]
+  exact MulRingSeminorm.isClosed_range_coe.inter <|
     isClosed_iInter fun a => isClosed_le (by fun_prop) (by fun_prop)
 
 /-- The evaluation map of the Berkovich spectrum is a closed embedding. -/
@@ -293,6 +286,17 @@ theorem uniformContinuous (x : Spectrum A) : UniformContinuous x :=
 /-- A point of the Berkovich spectrum is continuous. -/
 protected theorem continuous (x : Spectrum A) : Continuous x :=
   x.lipschitzWith_one.continuous
+
+/-- Evaluation on a dense family is a closed embedding of the spectrum. -/
+theorem isClosedEmbedding_eval_of_denseRange {ι : Type*} {u : ι → A} (hu : DenseRange u) :
+    IsClosedEmbedding (fun x : Spectrum A ↦ fun i ↦ x (u i)) :=
+  (continuous_pi fun i ↦ continuous_eval (u i)).isClosedEmbedding fun x y h ↦
+    DFunLike.coe_injective (hu.equalizer x.continuous y.continuous h)
+
+/-- The spectrum of a separable ring is second countable. -/
+instance [TopologicalSpace.SeparableSpace A] : SecondCountableTopology (Spectrum A) := by
+  obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq A
+  exact (isClosedEmbedding_eval_of_denseRange hu).isEmbedding.secondCountableTopology
 
 /-- The extension by continuity of a point of `M(A)` to the completion of `A`, a point of the
 Berkovich spectrum of the completion. -/

@@ -19,7 +19,7 @@ Pythagoras identity for `graphonPartitionEnergy` and Cauchy--Schwarz show that i
 *strictly more than* `ε²`.  Since the energy stays in `[0, 1]`, the process stops after at most
 `⌈1 / ε²⌉` steps.
 
-Null parts need no special case: `Finpartition.bipartition` omits empty sets but retains nonempty
+Null parts need no special case: `Finpartition.splitPartition` omits empty sets but retains nonempty
 null sets, and `stepGraphonAvg` uses Mathlib's zero set-average convention on their rectangles.
 
 ## Main results
@@ -79,9 +79,11 @@ theorem exists_refinement_energy_add_sq_lt (P : Finpartition (Set.univ : Set Ω)
     simp only [SymmKernel.rectIntegral_empty_right, abs_zero] at hrect
     linarith
   obtain ⟨Q, hQ, hQP, hQS, hQT, hcard⟩ :=
-    Finpartition.exists_measurable_le_bipartition_card_le P hP hS hT
-  let pS : (Finpartition.bipartition S).parts := ⟨S, Finpartition.mem_bipartition_of_ne_bot hS_ne⟩
-  let pT : (Finpartition.bipartition T).parts := ⟨T, Finpartition.mem_bipartition_of_ne_bot hT_ne⟩
+    Finpartition.exists_measurable_le_splitPartition_card_le P hP hS hT
+  let pS : (Finpartition.splitPartition Set.univ S).parts :=
+    ⟨S, Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ S) hS_ne⟩
+  let pT : (Finpartition.splitPartition Set.univ T).parts :=
+    ⟨T, Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ T) hT_ne⟩
   have havg :
       (stepGraphonAvg (μ := μ) Q hQ W).toSymmKernel.rectIntegral μ S T =
         W.toSymmKernel.rectIntegral μ S T := by

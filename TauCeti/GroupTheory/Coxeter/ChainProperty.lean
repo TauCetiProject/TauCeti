@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bruhat
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 
 /-!
 # The chain property of the Bruhat order on a parabolic quotient
@@ -45,6 +45,9 @@ along by the left-multiplication forms of the lifting property.
 * `CoxeterSystem.MinimalCosetRepCovBy.length_add_one_eq` and
   `CoxeterSystem.minimalCosetRepCovBy_iff`: **a cover of `W / W_J` raises the length by exactly
   one**, and this characterizes the covers.
+* `CoxeterSystem.minimalCosetRepCovBy_empty_iff`: the covers of the Bruhat order of `W` itself;
+  `CoxeterSystem.minimalCosetRepCovBy_empty_simple_mul_of_isLeftDescent` gives the covers
+  `s i * x ⋖ x` among them.
 * `CoxeterSystem.MinimalCosetRepChain.length_last_add_length`: every saturated chain from `x` down
   to `y` has length `ℓ x - ℓ y`.
 * `CoxeterSystem.exists_minimalCosetRepChain`: two comparable minimal coset representatives are
@@ -159,6 +162,13 @@ theorem minimalCosetRepCovBy_iff {y x : W} :
   have := hzx.length_lt_of_ne hzx'
   omega
 
+/-- **The covers of the Bruhat order of `W`**, the case `J = ∅` of the parabolic quotient, are the
+comparable pairs whose lengths differ by one. -/
+@[simp]
+theorem minimalCosetRepCovBy_empty_iff {y x : W} :
+    cs.MinimalCosetRepCovBy ∅ y x ↔ cs.BruhatLE y x ∧ ℓ y + 1 = ℓ x := by
+  simp [minimalCosetRepCovBy_iff]
+
 /-- **The parabolic quotient `W / W_J` is graded by the length.** A saturated chain
 `x₀ ⋗ x₁ ⋗ ⋯ ⋗ x_l` of `W / W_J` has `ℓ x_l + l = ℓ x₀`; so all saturated chains between the same
 two elements have the same length. -/
@@ -201,6 +211,13 @@ theorem minimalCosetRepCovBy_simple_mul_of_isLeftDescent {x : W} (hx : cs.IsMini
   simpa only [cs.simple_mul_simple_cancel_left] using
     (cs.bruhatStep_simple_mul i (w := s i * x)
       (by rw [cs.simple_mul_simple_cancel_left]; omega)).bruhatLE
+
+/-- **Removing a left descent gives a cover of the Bruhat order of `W`**: if `s i` is a left descent
+of `x`, then `s i * x` is covered by `x`. This is the case `J = ∅` of
+`CoxeterSystem.minimalCosetRepCovBy_simple_mul_of_isLeftDescent`. -/
+theorem minimalCosetRepCovBy_empty_simple_mul_of_isLeftDescent {x : W} {i : B}
+    (hi : cs.IsLeftDescent x i) : cs.MinimalCosetRepCovBy ∅ (s i * x) x :=
+  minimalCosetRepCovBy_simple_mul_of_isLeftDescent (cs.isMinimalCosetRep_empty x) hi
 
 /-- **A left descent of the top of a cover is a left descent of the bottom**, unless the cover is
 `s i * x ⋖ x`. If `z ⋖ x` in `W / W_J` and `s i` is a left descent of `x`, then either

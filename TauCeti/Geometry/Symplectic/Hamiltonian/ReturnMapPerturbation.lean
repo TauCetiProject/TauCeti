@@ -92,9 +92,10 @@ open scoped ContDiff
 
 /-- **Disjoint Hamiltonian twists rotating finitely many points by prescribed angles.** Let
 `p i` be finitely many points of the plane at mutual distance at least `r > 0`. There is a
-constant `C` such that for all angles `θ i` some smooth compactly supported Hamiltonian `H` has
-a time-one map `ψ` that agrees near each `p i` with the rotation by `θ i` about `p i`, is the
-identity near every point at distance at least `r` from all the `p i`, and, when all
+constant `C` such that for all angles `θ i` some smooth compactly supported Hamiltonian `H`,
+vanishing at distance at least `r` from all the `p i`, has a time-one map `ψ` that agrees near
+each `p i` with the rotation by `θ i` about `p i`, is the identity near every point at distance at
+least `r` from all the `p i`, and, when all
 `|θ i| ≤ D`, moves no point by more than `C D r` and has derivative within `exp (C D) - 1` of the
 identity everywhere. So `ψ` tends to the identity in `C¹` as the angles tend to `0`. The
 Hamiltonian is a sum of radial twists supported in the discs of radius `r / 3` about the `p i`.
@@ -103,6 +104,7 @@ exists. -/
 theorem exists_hamiltonianFlow_eventuallyEq_rotation {ι : Type*} [Finite ι] {p : ι → ℂ} {r : ℝ}
     (hr : 0 < r) (hp : Pairwise fun i j ↦ r ≤ ‖p i - p j‖) :
     ∃ C : ℝ, ∀ θ : ι → ℝ, ∃ H : ℂ → ℝ, ContDiff ℝ ∞ H ∧ HasCompactSupport H ∧
+      (∀ w, (∀ i, r ≤ ‖w - p i‖) → H w = 0) ∧
       (∃ K, LipschitzWith K (stdComplexSymplecticForm.hamiltonianVectorField H)) ∧
       ∀ {K : NNReal} (hX : LipschitzWith K (stdComplexSymplecticForm.hamiltonianVectorField H)),
         (∀ i, stdComplexSymplecticForm.hamiltonianFlow H hX 1 =ᶠ[𝓝 (p i)]
@@ -147,9 +149,13 @@ theorem exists_hamiltonianFlow_eventuallyEq_rotation {ι : Type*} [Finite ι] {p
       (stdComplexSymplecticForm.hamiltonianVectorField (radialHamiltonian (G i) (p i))) := by
     rw [radialHamiltonian_const_mul, stdComplexSymplecticForm.hamiltonianVectorField_const_mul']
     exact (lipschitzWith_smul (θ i)).comp (hX₁ i)
-  refine ⟨_, hHc, hHs, stdComplexSymplecticForm.exists_lipschitzWith_hamiltonianVectorField
+  refine ⟨_, hHc, hHs, fun w hw ↦ Finset.sum_eq_zero fun i _ ↦ ?_,
+    stdComplexSymplecticForm.exists_lipschitzWith_hamiltonianVectorField
     (hHc.of_le (by simp)) hHs, fun hX ↦ ⟨fun i ↦ ?_, fun w hw ↦ ?_, fun D hD hθD ↦
       ⟨fun w ↦ ?_, fun w ↦ ?_⟩⟩⟩
+  · -- Far from all the `p i` every twist vanishes.
+    rw [radialHamiltonian_apply, hGR i _ (by nlinarith [hw i, norm_nonneg (w - p i)]), neg_zero,
+      zero_div]
   · -- Near `p i` the time-one map is that of the `i`-th twist alone, a rotation by `θ i`.
     have hball : ∀ᶠ w in 𝓝 (p i), ‖w - p i‖ ^ 2 < r ^ 2 / 9 := by
       have : Continuous fun w : ℂ ↦ ‖w - p i‖ ^ 2 := by fun_prop
@@ -222,7 +228,7 @@ theorem exists_hamiltonianFlow_forall_det_one_sub_pow_ne_zero_of_finite {ι : Ty
   choose θ hθ hθ0 hθε using fun i ↦
     ((LinearMap.countable_setOf_exists_det_one_sub_pow_mul_lmul_exp_eq_zero (hdet i)).dense_compl
       ℝ).exists_between (half_pos hδ0)
-  obtain ⟨H, hHc, hHs, hHX, hψ⟩ := hC θ
+  obtain ⟨H, hHc, hHs, -, hHX, hψ⟩ := hC θ
   refine ⟨H, hHc, hHs, hHX, fun hX ↦ ?_⟩
   obtain ⟨hrot, hid, hsmall⟩ := hψ hX
   obtain ⟨hdisp, hderiv⟩ := hsmall (δ / 2) (by positivity)

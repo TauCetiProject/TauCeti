@@ -220,8 +220,8 @@ theorem aeTransition_of_differentiableOn {μ : Measure E} [μ.IsAddHaarMeasure]
     (hinv : ∀ i i', ∀ y ∈ C.overlap i i', C.transition i' i (C.transition i i' y) = y) :
     C.AETransition μ := by
   refine C.aeTransition_iff.2 fun i i' P h ↦ ?_
-  exact ae_restrict_comp_of_leftInvOn μ (C.isOpen_overlap i i').measurableSet
-    (C.isOpen_overlap i' i).measurableSet (hd i' i) (hmaps i i') (hinv i i')
+  exact ae_restrict_comp_of_leftInvOn μ (C.isOpen_overlap i i').measurableSet.nullMeasurableSet
+    (hd i' i) (hmaps i i') (hinv i i')
     (ae_restrict_of_ae_restrict_of_subset (C.overlap_subset_image i' i) h)
 
 end Transition

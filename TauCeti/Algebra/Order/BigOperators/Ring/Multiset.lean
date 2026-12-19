@@ -16,12 +16,12 @@ import Mathlib.Tactic.Ring
 /-!
 # Products of `1 - t` and sums of squares over a multiset
 
-For a multiset `s` of elements of `[0, 1]` in an ordered commutative ring:
+For a multiset `s` of elements of `[0, 1]` in an ordered commutative ring (linear for the second):
 
 * `Multiset.one_sub_prod_map_one_sub_le_sum`: the Weierstrass product inequality
-  `1 - ∏ (1 - t) ≤ ∑ t` (in a partially ordered commutative ring);
+  `1 - ∏ (1 - t) ≤ ∑ t`;
 * `Multiset.sum_map_sq_le_card_mul_one_sub_prod_map_one_sub`:
-  `∑ t² ≤ card s · (1 - ∏ (1 - t))` (in a linearly strictly ordered commutative ring).
+  `∑ t² ≤ card s · (1 - ∏ (1 - t))`.
 
 Nonnegativity of `∏ (1 - t)` is `Multiset.prod_map_nonneg`, and `∏ (1 - t) ≤ 1` is the case
 `f t = 1 - t` of `Multiset.prod_map_le_one₀` from
@@ -54,7 +54,7 @@ theorem sum_map_mul_sub_sq (s : Multiset R) (a b : R) :
 
 end CommRing
 
-section PartiallyOrderedRing
+section PartialOrderedRing
 
 variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] {s : Multiset R}
 
@@ -69,12 +69,13 @@ theorem one_sub_prod_map_one_sub_le_sum (h₀ : ∀ t ∈ s, 0 ≤ t) (h₁ : �
     have hP₁ : (s.map fun t ↦ 1 - t).prod ≤ 1 :=
       prod_map_le_one₀ (fun t ht ↦ sub_nonneg.2 (h₁' t ht)) fun t ht ↦ sub_le_self _ (h₀' t ht)
     rw [map_cons, prod_cons, sum_cons]
-    calc 1 - (1 - t₀) * (s.map fun t ↦ 1 - t).prod
-        = t₀ * (s.map fun t ↦ 1 - t).prod + (1 - (s.map fun t ↦ 1 - t).prod) := by ring
-      _ ≤ t₀ + s.sum :=
-        add_le_add (mul_le_of_le_one_right (h₀ t₀ (mem_cons_self _ _)) hP₁) (ih h₀' h₁')
+    calc
+      _ = (1 - (s.map fun t ↦ 1 - t).prod) + t₀ * (s.map fun t ↦ 1 - t).prod := by ring
+      _ ≤ s.sum + t₀ :=
+        add_le_add (ih h₀' h₁') (mul_le_of_le_one_right (h₀ t₀ (mem_cons_self _ _)) hP₁)
+      _ = _ := add_comm _ _
 
-end PartiallyOrderedRing
+end PartialOrderedRing
 
 section OrderedRing
 

@@ -36,6 +36,12 @@ classes (`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the na
   `c_q`, `d(f ∘ φ_q)(s, t) → 0` as `s → ∞`.
 * `TauCeti.Floer.tendsto_comp_endChart_of_continuousAt`: for a map `u` continuous at `c_q`, the
   loops of `u` along the end converge to the constant loop at `u(c_q)`.
+* `TauCeti.Floer.tendsto_comp_endChart_inf_of_tendsto_cocompact`: for a map `u` tending to `y`
+  at `∞`, the loops of `u` along the output end converge to the constant loop at `y`.
+* `TauCeti.Floer.continuousOn_thricePuncturedSphereReal_of_ne_endCenter`,
+  `TauCeti.Floer.continuousAt_endCenter_of_ne`: a map continuous on the cylinder `ℂ ∖ {c_r}` is
+  continuous on the pair of pants and at the center `c_q` of the other input `q`, so its loops
+  along the end `q` converge to a constant loop.
 * `TauCeti.Floer.eventually_forall_mem_of_continuousAt_endCenter` and
   `TauCeti.Floer.eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le`: for a map `u` into a
   manifold, `C¹` at `c_q`, and a chart `Φ` at `u(c_q)`, eventually the circles of the end are
@@ -121,6 +127,33 @@ theorem tendsto_fderiv_comp_endChart_of_contDiffAt {V : Type*} [NormedAddCommGro
   rw [hz]
   exact ContinuousLinearMap.opNorm_comp_le _ _
 
+section ContinuousOn
+
+open Puncture
+
+variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {u : ℝ × ℝ → X}
+
+/-- A map continuous on the cylinder `ℂ ∖ {c_r}` is continuous on the pair of pants
+`S = ℂ ∖ {0, 1}`. -/
+theorem continuousOn_thricePuncturedSphereReal_of_ne_endCenter
+    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
+    ContinuousOn u thricePuncturedSphereReal :=
+  hu.mono fun _ hz ↦ Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r
+
+/-- A map continuous on the cylinder `ℂ ∖ {c_r}`, for an input `r`, is continuous at the center
+`c_q` of the other input `q`. -/
+theorem continuousAt_endCenter_of_ne (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
+    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
+    ContinuousAt u (Complex.equivRealProdCLM q.endCenter) := by
+  refine hu.continuousAt (IsOpen.mem_nhds
+    (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const) fun h ↦ ?_)
+  have h₁ := norm_endCenter_sub_endCenter hq hr hrq
+  rw [ContinuousLinearEquiv.symm_apply_apply] at h
+  rw [h, sub_self, norm_zero] at h₁
+  exact zero_ne_one h₁
+
+end ContinuousOn
+
 variable {E G V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} {M : Type*} [TopologicalSpace M] [ChartedSpace G M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] {q : Puncture} {u : ℝ × ℝ → M}
@@ -145,6 +178,28 @@ theorem tendsto_comp_endChart_of_continuousAt
       (𝓝 (Path.refl (u (Complex.equivRealProdCLM q.endCenter)) t)) := by
   rw [Path.refl_apply]
   exact (hu.tendsto.comp (tendsto_endChart_atTop_prod_top q)).mono_left (prod_mono le_rfl le_top)
+
+open Puncture in
+/-- **The loops of a map tending to a point at `∞` along the output end converge to a constant
+loop.** If `u` tends to `y` at `∞`, then its loops along the circles of the output end converge to
+the constant loop at `y` as the height tends to `-∞`: the circles have radius `2 exp (-2πs)`. -/
+theorem tendsto_comp_endChart_inf_of_tendsto_cocompact {X : Type*} [TopologicalSpace X]
+    {u : ℝ × ℝ → X} {y : X} (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) (t : unitInterval) :
+    Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y t)) := by
+  rw [Path.refl_apply]
+  -- The radius `2 exp (-2πs)` of the circle at the height `s` tends to `∞` as `s → -∞`.
+  have hr : Tendsto (fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm (endChart inf z)‖)
+      (atBot ×ˢ 𝓝 (t : ℝ)) atTop := by
+    simp_rw [norm_equivRealProdCLM_symm_endChart_inf_eq_endRadius, endRadius_def]
+    have hs : Tendsto (fun z : ℝ × ℝ ↦ -(2 * Real.pi * z.1)) (atBot ×ˢ 𝓝 (t : ℝ)) atTop :=
+      (tendsto_neg_atBot_atTop.comp
+        (tendsto_id.const_mul_atBot (by positivity : (0 : ℝ) < 2 * Real.pi))).comp tendsto_fst
+    exact (Real.tendsto_exp_atTop.comp hs).const_mul_atTop (norm_pos_iff.2 inf.endScale_ne_zero)
+  have hc : Tendsto (endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (cocompact (ℝ × ℝ)) :=
+    (Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
+      ((tendsto_norm_atTop_iff_cobounded.1 hr).mono_right Metric.cobounded_le_cocompact)).congr
+      fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
+  exact hy.comp hc
 
 /-- **The loops of a map `C¹` at the centre of an end converge in `C¹` to a constant loop.** Let
 `u` be a map into a manifold which is `C¹` at the centre `c_q` of the end `q`, and `Φ` a chart of

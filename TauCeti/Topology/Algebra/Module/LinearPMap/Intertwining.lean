@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.LinearPMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Domain-aware intertwining of partial linear maps
@@ -18,7 +19,9 @@ of `B`. The relation composes and is preserved by zero maps, addition, scalar
 multiplication and finite sums. It specializes to the usual bounded-operator equation.
 
 Keeping domain transport in the relation is essential for passing intertwining identities
-through inverses of unbounded operators. The resolvent characterization is developed in
+through inverses of unbounded operators. If the two maps are both injective or both
+noninjective, the intertwiner also intertwines their graph inverses
+(`LinearPMap.Intertwines.inverse`). The resolvent characterization is developed in
 `TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining`.
 
 ## References
@@ -56,6 +59,28 @@ theorem intertwines_iff_forall_mem_graph :
   · have hmem (x : A.domain) : X x ∈ B.domain :=
       B.mem_domain_iff.mpr ⟨_, h _ (A.mem_graph x)⟩
     exact ⟨hmem, fun x => (B.image_iff (hmem x)).mpr (h _ (A.mem_graph x))⟩
+
+/-- Intertwining passes to graph inverses when the maps are both injective or both
+noninjective. In the latter case the inverses are zero on their respective ranges,
+and the intertwiner still sends the first range into the second. -/
+theorem Intertwines.inverse (hX : A.Intertwines B X) (hker : A.ker = ⊥ ↔ B.ker = ⊥) :
+    A.inverse.Intertwines B.inverse X := by
+  rw [intertwines_iff_forall_mem_graph]
+  intro p hp
+  obtain ⟨y, rfl⟩ := A.inverse.mem_graph_iff'.mp hp
+  have hy : (y : E) ∈ A.toFun.range := by rw [← inverse_domain]; exact y.property
+  obtain ⟨x, hx⟩ := hy
+  have heq : B ⟨_, hX.mem_domain x⟩ = X y :=
+    (hX.apply_eq x).symm.trans (congrArg X hx)
+  have hmem : X y ∈ B.inverse.domain := by
+    rw [inverse_domain, LinearMap.mem_range]
+    exact ⟨_, heq⟩
+  apply (B.inverse.image_iff hmem).mp
+  by_cases hA : A.ker = ⊥
+  · rw [inverse_apply_eq hA y.property x.property hx,
+      inverse_apply_eq (hker.mp hA) hmem (hX.mem_domain x) heq]
+  · rw [inverse_apply_eq_zero_of_ker_ne_bot hA,
+      inverse_apply_eq_zero_of_ker_ne_bot (mt hker.mpr hA), _root_.map_zero]
 
 /-- The identity intertwines a partial operator with itself. -/
 @[simp] theorem intertwines_id (A : E →ₗ.[𝕜] E) :

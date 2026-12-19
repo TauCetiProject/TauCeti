@@ -241,6 +241,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _)] {f : M → ℝ}
 
+/-- Differentiating a scalar multiple of the gradient in direction `v` and pairing with a
+level tangent `w` gives the scalar multiple of the Hessian on `v` and `w`. -/
+theorem inner_leviCivitaConnection_smul_mgradient_of_mvfderiv_eq_zero
+    {x : M} {a : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (ha : MDiffAt a x)
+    (v w : TangentSpace I x) (hw : mvfderiv I f x w = 0) :
+    inner ℝ (CovariantDerivative.leviCivitaConnection I M (a • mgradient I f) x v) w =
+      a x * hessian I f x v w := by
+  have : IsManifold I (1 + 1) M := by
+    simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
+  have hG : MDiffAt (T% (mgradient I f)) x :=
+    (contMDiffAt_mgradient (n := 1) hf).mdifferentiableAt (by simp)
+  rw [(CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz hG ha]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+    inner_add_left, real_inner_smul_left, inner_mgradient, hw, mul_zero, add_zero,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient]
+
 /-- Vanishing of the Hessian in one tangent direction makes the covariant derivative of the
 gradient vanish in that direction. -/
 theorem leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero
@@ -718,14 +734,27 @@ theorem _root_.ModelWithCorners.hessianForm_const (c : ℝ) (x : M) :
 theorem _root_.ModelWithCorners.hessianForm_zero (x : M) : I.hessianForm (0 : M → ℝ) x = 0 :=
   I.hessianForm_const 0 x
 
+/-- The Hessian at a point is additive on functions that are `C²` at that point. -/
+theorem hessian_add_at {f g : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
+    (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (v w : TangentSpace I x) :
+    hessian I (f + g) x v w = hessian I f x v w + hessian I g x v w :=
+  I.hessian_add_of_mdifferentiableAt_mgradient (hf.eventually_mdifferentiableAt two_ne_zero)
+    (hg.eventually_mdifferentiableAt two_ne_zero) (mdifferentiableAt_mgradient hf)
+    (mdifferentiableAt_mgradient hg) v w
+
+/-- The Hessian at a point commutes with subtraction of functions that are `C²` at that point. -/
+theorem hessian_sub_at {f g : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
+    (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (v w : TangentSpace I x) :
+    hessian I (f - g) x v w = hessian I f x v w - hessian I g x v w :=
+  I.hessian_sub_of_mdifferentiableAt_mgradient (hf.eventually_mdifferentiableAt two_ne_zero)
+    (hg.eventually_mdifferentiableAt two_ne_zero) (mdifferentiableAt_mgradient hf)
+    (mdifferentiableAt_mgradient hg) v w
+
 /-- The Hessian is additive on twice continuously differentiable functions. -/
 theorem hessian_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hg : ContMDiff I 𝓘(ℝ) 2 g) (x : M) (v w : TangentSpace I x) :
     hessian I (f + g) x v w = hessian I f x v w + hessian I g x v w :=
-  I.hessian_add_of_mdifferentiableAt_mgradient
-    (.of_forall fun y ↦ (hf y).mdifferentiableAt two_ne_zero)
-    (.of_forall fun y ↦ (hg y).mdifferentiableAt two_ne_zero)
-    (mdifferentiableAt_mgradient (hf x)) (mdifferentiableAt_mgradient (hg x)) v w
+  hessian_add_at I (hf x) (hg x) v w
 
 /-- The Hessian commutes with multiplication of a `C²` function by a real constant. -/
 theorem hessian_smul (c : ℝ) {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)

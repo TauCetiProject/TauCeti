@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegulari
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.Pseudodifferential.InteriorRegularity
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Interior elliptic estimates for properly supported operators on distributions
@@ -74,6 +75,20 @@ namespace), since `𝒞^{k + α}` is the space of such functions
 (`TauCeti.BesovSpace.ckHolderSpaceEquiv`). Both estimates hold for elliptic classical symbols, in
 the namespace `TauCeti.ClassicalSymbol.IsElliptic`.
 
+The Besov and Schauder estimates hold for **systems** as well, read in coordinates as on the
+`H^{s,p}` scale
+(`exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution` and
+`exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution` in the
+namespace `TauCeti.Symbol.HasNearDiagonalKernel`): for a symbol `a` with values in `V →L[ℂ] W` and a
+`V`-valued distribution `T`, if `u ∈ B^r_{p,q}(ℝⁿ; V)` has the coordinates `χ (c_j ∘ T)`,
+`f ∈ B^s_{p,q}(ℝⁿ; W)` the coordinates `ψ (c'_k ∘ Op(a) T)` and `v ∈ B^{s + m}_{p,q}(ℝⁿ; V)` the
+coordinates `φ (c_j ∘ T)`, then `‖v‖ ≤ C (‖f‖ + ‖u‖)`, and likewise for bounded Hölder maps
+`f : ℝⁿ → W` of class `C^{k,α}` and `v : ℝⁿ → V` of class `C^{l,α}`. In a local frame these are the
+interior Besov and Schauder estimates of an elliptic operator between vector bundles, read in a
+chart, on distributional sections. The scalar estimates are their case `V = W = ℂ`, and all of
+them hold for elliptic classical symbols, under the same names in the namespace
+`TauCeti.ClassicalSymbol.IsElliptic`.
+
 ## The argument
 
 The cutoffs reduce the estimate to the interior estimate on the Bessel-potential spaces
@@ -91,8 +106,11 @@ functional `ℓ` on `W` is a sum of scalar quantizations of the entries of `ψ a
 `TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`, so it is `ψ (ℓ ∘ Op(a) T)`
 (`TauCeti.Symbol.toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft`).
 
-The same reduction gives the Besov estimate from the interior estimate on Besov spaces
-(`TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`). The Schauder estimate reads
+The same reduction gives the Besov estimate from the interior estimate for systems on Besov
+spaces (`TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_quantizeSobolev`), applied to an element
+`w` of some `H^t(ℝⁿ; V)` with the coordinates `χ (c_j ∘ T)`
+(`Distribution.exists_toDistr_postcomp_coord_eq_cutoffTempered`): its constant does not depend on
+`t`, which depends on `T`. The Schauder estimate reads
 `ψ Op(a) T` in `𝒞^{k + α}` and `φ T` in `𝒞^{l + α} = 𝒞^{k + α + m}` through the bounded maps
 `TauCeti.BesovSpace.ofCkHolderSpace` and `TauCeti.BesovSpace.toCkHolderSpace`.
 
@@ -139,8 +157,8 @@ theorem memSobolev_cutoffTempered_of_memSobolev_cutoffTempered_quantizeDistribut
   rw [← quantizeTempered_cutoffTempered ha hc.isUniform
     (fun x ξ ↦ coefficient_smulLeft ψ.contDiff a (x, ξ)) hχ T] at hPT
   have h := memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered hab hφSc hc hca hp hp_top hT hPT
-  rwa [hφS, smulLeftCLM_cutoffTempered T fun y hy ↦ hχ y (self_subset_cthickening _
-    (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))] at h
+  rwa [hφS, smulLeftCLM_cutoffTempered T (forall_mem_tsupport_eq_one_of_cthickening
+        (fun y ↦ hψ.self_of_nhdsSet y) hχ)] at h
 
 /-! ### The estimate -/
 
@@ -189,8 +207,8 @@ theorem exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
   · -- Coordinate by coordinate, `φ u` is `φ T`.
     refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
     rw [← BesselPotentialSpace.toDistr_postcomp, hv j, hφS,
-      postcomp_smulLeftCLM_toDistr bV T (fun y hy ↦ hχ y (self_subset_cthickening _
-        (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))) u hu]
+      postcomp_smulLeftCLM_toDistr bV T (forall_mem_tsupport_eq_one_of_cthickening
+        (fun y ↦ hψ.self_of_nhdsSet y) hχ) u hu]
 
 end Vector
 
@@ -221,24 +239,138 @@ theorem exists_norm_le_of_toDistr_eq_cutoffTempered_quantizeDistribution {a : Sy
         f.toDistr = (quantizeDistribution ha T).cutoffTempered ψ →
         v.toDistr = T.cutoffTempered φ →
           ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
-  -- In the basis `1` of `ℂ` the coordinate functional is the identity.
   set e := Module.Basis.singleton Unit ℂ
-  have he : (e.coord ()).toContinuousLinearMap = ContinuousLinearMap.id ℂ ℂ := by
-    ext
-    simp [e]
   obtain ⟨C, hC⟩ :=
     exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution ha e e hab hψ hχ hp
       hp_top r s
   refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
-    simpa only [he, BesselPotentialSpace.postcomp_id, ContinuousLinearMap.id_apply,
-      mapCLM_restrictScalars_eq_smul, one_smul]
+    simpa only [e, Module.Basis.coord_singleton, ← ContinuousLinearMap.coe_id,
+      LinearMap.toContinuousLinearMap_coe, BesselPotentialSpace.postcomp_id,
+      ContinuousLinearMap.id_apply, mapCLM_restrictScalars_eq_smul, one_smul]
 
 /-! ### Besov and Hölder spaces -/
 
 section Besov
 
 variable {β : ContDiffBump (0 : CoordinateSpace n)} {q : ℝ≥0∞} [Fact (1 ≤ q)]
-  {a : Symbol n ℂ ℂ m} {b : Symbol n ℂ ℂ (-m)}
+
+section Vector
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] {ι κ : Type*}
+  {a : Symbol n V W m} {b : Symbol n W V (-m)}
+
+/-- **Interior elliptic estimate for systems on distributions in Besov spaces.** Let
+`1 ≤ p, q ≤ ∞`, let `a` be a symbol of order `m` with values in `V →L[ℂ] W`, for
+finite-dimensional complex inner product spaces `V` and `W`, whose quantization has kernel
+supported within distance `R` of the diagonal, and let `a` have a formal left parametrix `b`,
+`1 ∼ ∑ₖ sharpTerm b a k`. Let `ψ = 1` near the support of the test function `φ`, and `χ = 1` on
+the closed `R`-neighbourhood of the support of `ψ`, and let `(c_j)` and `(c'_k)` be the coordinate
+functionals of bases of `V` and `W`. For all real `r` and `s` there is a constant `C` such that for
+every `V`-valued distribution `T`, if `u ∈ B^r_{p,q}(ℝⁿ; V)` has the coordinates `χ (c_j ∘ T)`,
+`f ∈ B^s_{p,q}(ℝⁿ; W)` has the coordinates `ψ (c'_k ∘ Op(a) T)` and `v ∈ B^{s + m}_{p,q}(ℝⁿ; V)`
+has the coordinates `φ (c_j ∘ T)`, then `‖v‖ ≤ C (‖f‖ + ‖u‖)`. For `p = q = ∞` this is the
+estimate on the Hölder–Zygmund scale. -/
+theorem exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
+    (ha : a.HasNearDiagonalKernel R) (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W)
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
+    (r s : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) (u : BesovSpace V β r p q)
+      (f : BesovSpace W β s p q) (v : BesovSpace V β (s + m) p q),
+        (∀ j, (BesovSpace.postcomp β r p q (bV.coord j).toContinuousLinearMap u).toDistr =
+          (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered χ) →
+        (∀ k, (BesovSpace.postcomp β s p q (bW.coord k).toContinuousLinearMap f).toDistr =
+          (mapCLM ((bW.coord k).toContinuousLinearMap.restrictScalars ℝ)
+            (quantizeDistribution ha T)).cutoffTempered ψ) →
+        (∀ j, (BesovSpace.postcomp β (s + m) p q (bV.coord j).toContinuousLinearMap v).toDistr =
+          (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered φ) →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
+  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_coefficient_smulLeft_eq a hψ
+  have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
+  obtain ⟨C, hC⟩ := exists_norm_besov_le_of_toDistr_eq_quantizeSobolev (φ := β) (p := p) (q := q)
+    hab hφSc hc hca r s
+  refine ⟨C, fun T u f v hu hf hv ↦ ?_⟩
+  -- The cut-off distribution `χ T` is an element `w` of some `H^t(ℝⁿ; V)`.
+  obtain ⟨t, w, hw⟩ := exists_toDistr_postcomp_coord_eq_cutoffTempered bV T χ
+  refine hC t w u f v ?_ ?_ ?_
+  · refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
+    rw [← BesovSpace.toDistr_postcomp, hu j, ← BesselPotentialSpace.toDistr_postcomp, hw j]
+  · -- Coordinate by coordinate, `Op(ψ a) w` is `ψ Op(a) T`.
+    refine PointwiseConvergenceCLM.ext_postcomp_coord bW fun k ↦ ?_
+    rw [← BesovSpace.toDistr_postcomp, hf k, ← BesselPotentialSpace.toDistr_postcomp,
+      toDistr_postcomp_quantizeSobolev_smulLeft bV ha hχ T w hw]
+  · -- Coordinate by coordinate, `φ w` is `φ T`.
+    refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
+    rw [← BesovSpace.toDistr_postcomp, hv j, hφS,
+      postcomp_smulLeftCLM_toDistr bV T (forall_mem_tsupport_eq_one_of_cthickening
+        (fun y ↦ hψ.self_of_nhdsSet y) hχ) w hw]
+
+/-- **Interior Schauder estimate for systems on distributions.** Let `a` be a symbol of order `m`
+with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, whose
+quantization has kernel supported within distance `R` of the diagonal, and let `a` have a formal
+left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. Let `ψ = 1` near the support of the test function
+`φ`, and `χ = 1` on the closed `R`-neighbourhood of the support of `ψ`, and let `(c_j)` and `(c'_i)`
+be the coordinate functionals of bases of `V` and `W`. Let `0 < α < 1` and let `k` and `l` be
+natural numbers with `k + m = l`. For every real `r` there is a constant `C` with
+`‖v‖_{C^{l,α}} ≤ C (‖f‖_{C^{k,α}} + ‖u‖_{𝒞^r})` for every `V`-valued distribution `T`, every
+`u ∈ 𝒞^r(ℝⁿ; V) = B^r_{∞,∞}(ℝⁿ; V)` with the coordinates `χ (c_j ∘ T)`, every bounded `C^k` map
+`f : ℝⁿ → W` with bounded derivatives through order `k` and `α`-Hölder `k`-th derivative whose
+coordinates are `ψ (c'_i ∘ Op(a) T)`, and every such map `v : ℝⁿ → V` of class `C^{l,α}` whose
+coordinates are `φ (c_j ∘ T)`. -/
+theorem exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
+    (ha : a.HasNearDiagonalKernel R) (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W)
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {k l : ℕ} (hkl : (k : ℝ) + m = l) (r : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) (u : BesovSpace V β r ∞ ∞)
+      (f : CkHolderSpace k α (CoordinateSpace n) W) (v : CkHolderSpace l α (CoordinateSpace n) V),
+        (∀ j, (BesovSpace.postcomp β r ∞ ∞ (bV.coord j).toContinuousLinearMap u).toDistr =
+          (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered χ) →
+        (∀ i, PointwiseConvergenceCLM.postcomp _ (bW.coord i).toContinuousLinearMap
+            (BoundedContinuousFunction.toLpTop volume ℂ f.toBoundedContinuousFunction :
+              𝓢'(CoordinateSpace n, W)) =
+          (mapCLM ((bW.coord i).toContinuousLinearMap.restrictScalars ℝ)
+            (quantizeDistribution ha T)).cutoffTempered ψ) →
+        (∀ j, PointwiseConvergenceCLM.postcomp _ (bV.coord j).toContinuousLinearMap
+            (BoundedContinuousFunction.toLpTop volume ℂ v.toBoundedContinuousFunction :
+              𝓢'(CoordinateSpace n, V)) =
+          (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered φ) →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
+  have hs : (l : ℝ) + α = k + α + m := by rw [← hkl]; ring
+  obtain ⟨C, hC⟩ := exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
+    (β := β) (p := ∞) (q := ∞) ha bV bW hab hψ hχ r (k + α)
+  set F := BesovSpace.ofCkHolderSpace W β k α
+  set J := BesovSpace.inclusion V β ∞ hs.le (le_refl (∞ : ℝ≥0∞))
+  set H := BesovSpace.toCkHolderSpace V β l hα0 hα1
+  refine ⟨‖H‖ * ‖J‖ * max C 0 * max ‖F‖ 1, fun T u f v hu hf hv ↦ ?_⟩
+  -- Read `f` in `𝒞^{k + α}` and `v` in `𝒞^{l + α} = 𝒞^{k + α + m}`, as `w`.
+  set w := BesovSpace.inclusion V β ∞ hs.ge (le_refl (∞ : ℝ≥0∞))
+    (BesovSpace.ofCkHolderSpace V β l α v) with hw
+  have hvw : v = H (J w) := by
+    conv_lhs => rw [← BesovSpace.toCkHolderSpace_ofCkHolderSpace β l hα0 hα1 v]
+    exact congrArg H (BesovSpace.ext (by simp [J, hw]))
+  have hB := hC T u (F f) w hu
+    (fun i ↦ by rw [BesovSpace.toDistr_postcomp, BesovSpace.toDistr_ofCkHolderSpace, hf i])
+    (fun j ↦ by rw [hw, BesovSpace.toDistr_postcomp, BesovSpace.toDistr_inclusion,
+      BesovSpace.toDistr_ofCkHolderSpace, hv j])
+  have hFf : ‖F f‖ + ‖u‖ ≤ max ‖F‖ 1 * (‖f‖ + ‖u‖) := by
+    rw [mul_add]
+    exact add_le_add ((F.le_opNorm f).trans (by gcongr; exact le_max_left _ _))
+      (le_mul_of_one_le_left (norm_nonneg u) (le_max_right _ _))
+  calc ‖v‖ ≤ ‖H‖ * (‖J‖ * ‖w‖) := by
+        rw [hvw]
+        exact (H.le_opNorm _).trans (by gcongr; exact J.le_opNorm _)
+    _ ≤ ‖H‖ * (‖J‖ * (max C 0 * (max ‖F‖ 1 * (‖f‖ + ‖u‖)))) := by
+        gcongr
+        exact hB.trans (mul_le_mul (le_max_left _ _) hFf (by positivity) (le_max_right _ _))
+    _ = _ := by ring
+
+end Vector
+
+variable {a : Symbol n ℂ ℂ m} {b : Symbol n ℂ ℂ (-m)}
 
 /-- **Interior elliptic regularity on distributions in Besov spaces, with cutoffs.** Let
 `1 ≤ p, q ≤ ∞`, let `Op(a)` have order `m` and kernel supported within distance `R` of the
@@ -268,7 +400,9 @@ for every distribution `T` with `χ T ∈ B^r_{p,q}` and `ψ Op(a) T ∈ B^s_{p,
 `v` are the elements of `B^r_{p,q}`, `B^s_{p,q}` and `B^{s + m}_{p,q}` with the tempered
 distributions `χ T`, `ψ Op(a) T` and `φ T`; the last exists by
 `memBesov_cutoffTempered_of_memBesov_cutoffTempered_quantizeDistribution`. For `p = q = ∞` this is
-the estimate on the Hölder–Zygmund scale. -/
+the estimate on the Hölder–Zygmund scale. This is the scalar case of the estimate for systems,
+`exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution`, both in the
+namespace `TauCeti.Symbol.HasNearDiagonalKernel`. -/
 theorem exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
@@ -281,17 +415,14 @@ theorem exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
         f.toDistr = (quantizeDistribution ha T).cutoffTempered ψ →
         v.toDistr = T.cutoffTempered φ →
           ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
-  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_coefficient_smulLeft_eq a hψ
-  have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
-  obtain ⟨C, hC⟩ := exists_norm_besov_le_of_toDistr_eq_smulLeftCLM (F := ℂ) (φ := β) (p := p)
-    (q := q) hab hφSc hc hca r s
-  refine ⟨C, fun T u f v hu hf hv ↦ hC u f v ?_ ?_⟩
-  · -- `Op(ψ a) u` is `ψ Op(a) T`.
-    rw [hf, hu, quantizeTempered_cutoffTempered ha hc.isUniform
-      (fun x ξ ↦ coefficient_smulLeft ψ.contDiff a (x, ξ)) hχ T]
-  · -- `φ u` is `φ T`.
-    rw [hv, hu, hφS, smulLeftCLM_cutoffTempered T fun y hy ↦ hχ y (self_subset_cthickening _
-      (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))]
+  set e := Module.Basis.singleton Unit ℂ
+  obtain ⟨C, hC⟩ :=
+    exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution (β := β)
+      (p := p) (q := q) ha e e hab hψ hχ r s
+  refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
+    simpa only [e, Module.Basis.coord_singleton, ← ContinuousLinearMap.coe_id,
+      LinearMap.toContinuousLinearMap_coe, BesovSpace.postcomp_id,
+      ContinuousLinearMap.id_apply, mapCLM_restrictScalars_eq_smul, one_smul]
 
 /-- **Interior Schauder estimate on distributions.** Let `Op(a)` have order `m` and kernel
 supported within distance `R` of the diagonal, and let `a` have a formal left parametrix `b`,
@@ -306,7 +437,10 @@ for every distribution `T` such that `χ T` lies in the Hölder–Zygmund space 
 order `k` and `α`-Hölder `k`-th derivative, and `φ T` is such a function `v` of class `C^{l,α}`.
 Given `f`, such a `v` exists, since `φ T ∈ 𝒞^{l + α}`
 (`memBesov_cutoffTempered_of_memBesov_cutoffTempered_quantizeDistribution`) and `𝒞^{l + α}` is the
-space of these functions (`TauCeti.BesovSpace.ckHolderSpaceEquiv`). -/
+space of these functions (`TauCeti.BesovSpace.ckHolderSpaceEquiv`). This is the scalar case of the
+estimate for systems,
+`exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution`, both in
+the namespace `TauCeti.Symbol.HasNearDiagonalKernel`. -/
 theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistribution
     (ha : a.HasNearDiagonalKernel R)
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
@@ -321,32 +455,15 @@ theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistri
         BoundedContinuousFunction.toLpTop volume ℂ v.toBoundedContinuousFunction =
           T.cutoffTempered φ →
           ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
-  have hs : (l : ℝ) + α = k + α + m := by rw [← hkl]; ring
-  obtain ⟨C, hC⟩ := exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
-    (β := β) (p := ∞) (q := ∞) ha hab hψ hχ r (k + α)
-  set F := BesovSpace.ofCkHolderSpace ℂ β k α
-  set J := BesovSpace.inclusion ℂ β ∞ hs.le (le_refl (∞ : ℝ≥0∞))
-  set H := BesovSpace.toCkHolderSpace ℂ β l hα0 hα1
-  refine ⟨‖H‖ * ‖J‖ * max C 0 * max ‖F‖ 1, fun T u f v hu hf hv ↦ ?_⟩
-  -- Read `f` in `𝒞^{k + α}` and `v` in `𝒞^{l + α} = 𝒞^{k + α + m}`, as `w`.
-  set w := BesovSpace.inclusion ℂ β ∞ hs.ge (le_refl (∞ : ℝ≥0∞))
-    (BesovSpace.ofCkHolderSpace ℂ β l α v) with hw
-  have hvw : v = H (J w) := by
-    conv_lhs => rw [← BesovSpace.toCkHolderSpace_ofCkHolderSpace β l hα0 hα1 v]
-    exact congrArg H (BesovSpace.ext (by simp [J, hw]))
-  have hB := hC T u (F f) w hu (by rw [BesovSpace.toDistr_ofCkHolderSpace, hf])
-    (by rw [hw, BesovSpace.toDistr_inclusion, BesovSpace.toDistr_ofCkHolderSpace, hv])
-  have hFf : ‖F f‖ + ‖u‖ ≤ max ‖F‖ 1 * (‖f‖ + ‖u‖) := by
-    rw [mul_add]
-    exact add_le_add ((F.le_opNorm f).trans (by gcongr; exact le_max_left _ _))
-      (le_mul_of_one_le_left (norm_nonneg u) (le_max_right _ _))
-  calc ‖v‖ ≤ ‖H‖ * (‖J‖ * ‖w‖) := by
-        rw [hvw]
-        exact (H.le_opNorm _).trans (by gcongr; exact J.le_opNorm _)
-    _ ≤ ‖H‖ * (‖J‖ * (max C 0 * (max ‖F‖ 1 * (‖f‖ + ‖u‖)))) := by
-        gcongr
-        exact hB.trans (mul_le_mul (le_max_left _ _) hFf (by positivity) (le_max_right _ _))
-    _ = _ := by ring
+  set e := Module.Basis.singleton Unit ℂ
+  obtain ⟨C, hC⟩ :=
+    exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
+      (β := β) ha e e hab hψ hχ hα0 hα1 hkl r
+  refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
+    simpa only [e, Module.Basis.coord_singleton, ← ContinuousLinearMap.coe_id,
+      LinearMap.toContinuousLinearMap_coe, BesovSpace.postcomp_id,
+      PointwiseConvergenceCLM.postcomp_id, ContinuousLinearMap.id_apply,
+      mapCLM_restrictScalars_eq_smul, one_smul]
 
 end Besov
 
@@ -447,5 +564,66 @@ theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistri
   let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
   ha.exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistribution hab hψ hχ hα0
     hα1 hkl r
+
+/-- **Interior elliptic estimate for elliptic classical systems on distributions in Besov
+spaces.** If the matrix-valued classical symbol `a` of order `m` is elliptic and `Op(a)` has kernel
+supported within distance `R` of the diagonal, the estimate of the same name in the namespace
+`TauCeti.Symbol.HasNearDiagonalKernel` holds for every `V`-valued distribution `T`, read in
+coordinates of bases of `V` and `W`, for all `1 ≤ p, q ≤ ∞`. -/
+theorem exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
+    {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+    [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] {ι κ : Type*}
+    {β : ContDiffBump (0 : CoordinateSpace n)} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {a : ClassicalSymbol n V W m} (hell : a.IsElliptic) (ha : a.toSymbol.HasNearDiagonalKernel R)
+    (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W) (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1)
+    (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1) (r s : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) (u : BesovSpace V β r p q)
+      (f : BesovSpace W β s p q) (v : BesovSpace V β (s + m) p q),
+        (∀ j, (BesovSpace.postcomp β r p q (bV.coord j).toContinuousLinearMap u).toDistr =
+          (Distribution.mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ)
+            T).cutoffTempered χ) →
+        (∀ k, (BesovSpace.postcomp β s p q (bW.coord k).toContinuousLinearMap f).toDistr =
+          (Distribution.mapCLM ((bW.coord k).toContinuousLinearMap.restrictScalars ℝ)
+            (Symbol.quantizeDistribution ha T)).cutoffTempered ψ) →
+        (∀ j, (BesovSpace.postcomp β (s + m) p q (bV.coord j).toContinuousLinearMap v).toDistr =
+          (Distribution.mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ)
+            T).cutoffTempered φ) →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) :=
+  let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
+  ha.exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution bV bW hab hψ
+    hχ r s
+
+/-- **Interior Schauder estimate for elliptic classical systems on distributions.** If the
+matrix-valued classical symbol `a` of order `m` is elliptic and `Op(a)` has kernel supported within
+distance `R` of the diagonal, the estimate of the same name in the namespace
+`TauCeti.Symbol.HasNearDiagonalKernel` holds for every `V`-valued distribution `T`, read in
+coordinates of bases of `V` and `W`: for `0 < α < 1` and natural numbers `k`, `l` with
+`k + m = l`, `‖v‖_{C^{l,α}} ≤ C (‖f‖_{C^{k,α}} + ‖u‖_{𝒞^r})`. -/
+theorem exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
+    {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+    [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] {ι κ : Type*}
+    {β : ContDiffBump (0 : CoordinateSpace n)} {a : ClassicalSymbol n V W m} (hell : a.IsElliptic)
+    (ha : a.toSymbol.HasNearDiagonalKernel R) (bV : Module.Basis ι ℂ V) (bW : Module.Basis κ ℂ W)
+    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1)
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {k l : ℕ} (hkl : (k : ℝ) + m = l) (r : ℝ) :
+    ∃ C, ∀ (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) (u : BesovSpace V β r ∞ ∞)
+      (f : CkHolderSpace k α (CoordinateSpace n) W) (v : CkHolderSpace l α (CoordinateSpace n) V),
+        (∀ j, (BesovSpace.postcomp β r ∞ ∞ (bV.coord j).toContinuousLinearMap u).toDistr =
+          (Distribution.mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ)
+            T).cutoffTempered χ) →
+        (∀ i, PointwiseConvergenceCLM.postcomp _ (bW.coord i).toContinuousLinearMap
+            (BoundedContinuousFunction.toLpTop volume ℂ f.toBoundedContinuousFunction :
+              𝓢'(CoordinateSpace n, W)) =
+          (Distribution.mapCLM ((bW.coord i).toContinuousLinearMap.restrictScalars ℝ)
+            (Symbol.quantizeDistribution ha T)).cutoffTempered ψ) →
+        (∀ j, PointwiseConvergenceCLM.postcomp _ (bV.coord j).toContinuousLinearMap
+            (BoundedContinuousFunction.toLpTop volume ℂ v.toBoundedContinuousFunction :
+              𝓢'(CoordinateSpace n, V)) =
+          (Distribution.mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ)
+            T).cutoffTempered φ) →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) :=
+  let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
+  ha.exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution bV bW
+    hab hψ hχ hα0 hα1 hkl r
 
 end TauCeti.ClassicalSymbol.IsElliptic

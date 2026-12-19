@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Basic
 
 /-!

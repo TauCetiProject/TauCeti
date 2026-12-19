@@ -142,6 +142,33 @@ lemma changeBandHomRestrictionIso_inv_toMap (T : (Over V)ᵒᵖ)
       e.inv (b.overMapCompPresheafHomIso_inv_app_smul f
         (IsGerbe.exists_covering_iso x y) (IsGerbe.exists_covering_iso _ _)))
 
+/-- The inverse comparison commutes with the canonical maps into extension of the band. -/
+@[reassoc (attr := simp)]
+lemma toChangeBandHom_changeBandHomRestrictionIso_inv :
+    b.toChangeBandHom φ ((F.map f.op.toLoc).toFunctor.obj x)
+        ((F.map f.op.toLoc).toFunctor.obj y) ≫ (b.changeBandHomRestrictionIso φ f x y).inv =
+      ((fullyFaithfulSheafToPresheaf (J.over V) (Type v')).preimageIso
+        (X := (J.overMapPullback (Type v') f).obj (F.sheafHom J x y))
+        (Y := F.sheafHom J ((F.map f.op.toLoc).toFunctor.obj x)
+          ((F.map f.op.toLoc).toFunctor.obj y)) (F.overMapCompPresheafHomIso x y f)).inv ≫
+          (J.overMapPullback (Type v') f).map (b.toChangeBandHom φ x y) := by
+  ext T p
+  exact b.changeBandHomRestrictionIso_inv_toMap φ f x y T p
+
+/-- The forward comparison commutes with the canonical maps into extension of the band. -/
+@[reassoc (attr := simp)]
+lemma toChangeBandHom_changeBandHomRestrictionIso_hom :
+    (J.overMapPullback (Type v') f).map (b.toChangeBandHom φ x y) ≫
+        (b.changeBandHomRestrictionIso φ f x y).hom =
+      ((fullyFaithfulSheafToPresheaf (J.over V) (Type v')).preimageIso
+        (X := (J.overMapPullback (Type v') f).obj (F.sheafHom J x y))
+        (Y := F.sheafHom J ((F.map f.op.toLoc).toFunctor.obj x)
+          ((F.map f.op.toLoc).toFunctor.obj y)) (F.overMapCompPresheafHomIso x y f)).hom ≫
+          b.toChangeBandHom φ ((F.map f.op.toLoc).toFunctor.obj x)
+            ((F.map f.op.toLoc).toFunctor.obj y) := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  exact (b.toChangeBandHom_changeBandHomRestrictionIso_inv φ f x y).symm
+
 /-- The comparison commutes with the positive action of the new band. -/
 lemma changeBandHomRestrictionIso_hom_smul (T : (Over V)ᵒᵖ)
     (a : Multiplicative (B.obj.obj (op T.unop.left)))
@@ -176,15 +203,8 @@ lemma changeBandHomRestrictionIso_hom_toMap (T : (Over V)ᵒᵖ)
     (b.changeBandHomRestrictionIso φ f x y).hom.hom.app T
         ((b.toChangeBandHom φ x y).hom.app (op ((Over.map f).obj T.unop)) p) =
       (b.toChangeBandHom φ _ _).hom.app T
-        ((F.overMapCompPresheafHomIso x y f).hom.app T p) := by
-  apply (ConcreteCategory.bijective_of_isIso
-    ((b.changeBandHomRestrictionIso φ f x y).inv.hom.app T)).1
-  rw [changeBandHomRestrictionIso_inv_toMap]
-  exact (Iso.hom_inv_id_app_apply
-    ((sheafToPresheaf (J.over V) (Type v')).mapIso
-      (b.changeBandHomRestrictionIso φ f x y)) T _).trans
-        (congrArg ((b.toChangeBandHom φ x y).hom.app ((Over.map f).op.obj T))
-          (Iso.hom_inv_id_app_apply (F.overMapCompPresheafHomIso x y f) T p)).symm
+        ((F.overMapCompPresheafHomIso x y f).hom.app T p) :=
+  congrArg (fun k ↦ k.hom.app T p) (b.toChangeBandHom_changeBandHomRestrictionIso_hom φ f x y)
 
 /-- Restriction of an extended representative includes the original pseudofunctor's
 composition comparison and leaves the coefficient unchanged. -/
@@ -230,21 +250,20 @@ lemma changeBandHomRestriction_hom_ext {Q : Sheaf (J.over V) (Type v')}
       g.hom.app T (b.changeBandHomMk φ p c) = h.hom.app T (b.changeBandHomMk φ p c)) :
     g = h := by
   let k := (J.overMapPullback (Type v') f).map (b.changeBandHomPairing φ x y)
-  have : Sheaf.IsLocallySurjective k := by
-    dsimp only [k, GrothendieckTopology.overMapPullback]
-    infer_instance
+  have : Sheaf.IsLocallySurjective k :=
+    (Over.map f).isLocallySurjective_sheafPushforwardContinuous_map _ _ _ _
   apply (cancel_epi k).1
   ext T ⟨p, c⟩
   -- The restricted cartesian tensor has pairs as its sections, evaluated along `Over.map f`.
   change g.hom.app T ((b.changeBandHomPairing φ x y).hom.app ((Over.map f).op.obj T)
       (p, c)) =
     h.hom.app T ((b.changeBandHomPairing φ x y).hom.app ((Over.map f).op.obj T) (p, c))
-  erw [b.changeBandHomPairing_hom_app]
+  rw [b.changeBandHomPairing_hom_app φ x y ((Over.map f).op.obj T) p c]
   exact hgh T p c
 
 variable (z : F.obj (.mk (op U)))
 
-private lemma restriction_inv_comp_mk (T : (Over V)ᵒᵖ)
+private lemma restriction_inv_changeBandComp_mk (T : (Over V)ᵒᵖ)
     (p : (F.presheafHom ((F.map f.op.toLoc).toFunctor.obj x)
       ((F.map f.op.toLoc).toFunctor.obj y)).obj T)
     (q : (F.presheafHom ((F.map f.op.toLoc).toFunctor.obj y)
@@ -267,7 +286,7 @@ private lemma restriction_inv_comp_mk (T : (Over V)ᵒᵖ)
 
 /-- The inverse comparison preserves composition of arbitrary sections of the
 extended Hom sheaves. -/
-lemma changeBandHomRestrictionIso_inv_comp (T : (Over V)ᵒᵖ)
+lemma changeBandHomRestrictionIso_inv_changeBandComp (T : (Over V)ᵒᵖ)
     (s : ((b.changeBandHomFunctor φ V).obj
       (op ((F.map f.op.toLoc).toFunctor.obj x),
         (F.map f.op.toLoc).toFunctor.obj y)).sheaf.obj.obj T)
@@ -306,87 +325,24 @@ lemma changeBandHomRestrictionIso_inv_comp (T : (Over V)ᵒᵖ)
           ((b.changeBandHomPairing φ x' y').hom.app W (p, c)),
           (b.changeBandHomRestrictionIso φ f y z).inv.hom.app W
             ((b.changeBandHomPairing φ y' z').hom.app W (q, d)))
-    erw [b.changeBandHomPairing_hom_app, b.changeBandHomPairing_hom_app]
-    exact b.restriction_inv_comp_mk φ f x y z W p q c d
+    rw [b.changeBandHomPairing_hom_app φ x' y' W p c, b.changeBandHomPairing_hom_app φ y' z' W q d]
+    exact b.restriction_inv_changeBandComp_mk φ f x y z W p q c d
   exact congrArg (fun k ↦ k.hom.app T (s, t)) h
 
 omit y z in
 /-- The inverse comparison preserves the identity section. -/
-lemma changeBandHomRestrictionIso_inv_id (T : (Over V)ᵒᵖ) :
+lemma changeBandHomRestrictionIso_inv_changeBandId (T : (Over V)ᵒᵖ) :
     (b.changeBandHomRestrictionIso φ f x x).inv.hom.app T
         ((b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x)).hom.app T PUnit.unit) =
       (b.changeBandId φ x).hom.app ((Over.map f).op.obj T) PUnit.unit := by
   rw [b.changeBandId_app, b.changeBandHomRestrictionIso_inv_toMap, b.changeBandId_app]
   congr 1
   rw [overMapCompPresheafHomIso_inv_app]
-  simp
+  simp only [Functor.op_obj, Over.map_obj_left, Over.map_obj_hom, op_comp, Quiver.Hom.comp_toLoc,
+    Cat.Hom.comp_toFunctor, Functor.comp_obj, Category.id_comp, Cat.Hom.hom_inv_id_toNatTrans_app]
+  -- Both sides are the identity of `(F.map (f.op.toLoc ≫ (unop T).hom.op.toLoc)).toFunctor.obj x`,
+  -- written with `Over.map` unfolded on one side only.
   rfl
-
-/-- The forward restriction comparison preserves composition. -/
-lemma changeBandHomRestrictionIso_hom_comp (T : (Over V)ᵒᵖ)
-    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj
-      ((Over.map f).op.obj T))
-    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj
-      ((Over.map f).op.obj T)) :
-    (b.changeBandHomRestrictionIso φ f x z).hom.hom.app T
-        ((b.changeBandComp φ x y z).hom.app ((Over.map f).op.obj T) (s, t)) =
-      (b.changeBandComp φ _ _ _).hom.app T
-        ((b.changeBandHomRestrictionIso φ f x y).hom.hom.app T s,
-          (b.changeBandHomRestrictionIso φ f y z).hom.hom.app T t) := by
-  apply (ConcreteCategory.bijective_of_isIso
-    ((b.changeBandHomRestrictionIso φ f x z).inv.hom.app T)).1
-  rw [b.changeBandHomRestrictionIso_inv_comp φ f x y z]
-  have h₁ := Iso.hom_inv_id_app_apply
-    ((sheafToPresheaf (J.over V) (Type v')).mapIso
-      (b.changeBandHomRestrictionIso φ f x z)) T
-        ((b.changeBandComp φ x y z).hom.app ((Over.map f).op.obj T) (s, t))
-  have h₂ := Iso.hom_inv_id_app_apply
-    ((sheafToPresheaf (J.over V) (Type v')).mapIso
-      (b.changeBandHomRestrictionIso φ f x y)) T s
-  have h₃ := Iso.hom_inv_id_app_apply
-    ((sheafToPresheaf (J.over V) (Type v')).mapIso
-      (b.changeBandHomRestrictionIso φ f y z)) T t
-  exact h₁.trans (congrArg ((b.changeBandComp φ x y z).hom.app
-    ((Over.map f).op.obj T)) (Prod.ext h₂ h₃)).symm
-
-omit y z in
-/-- The forward comparison preserves the identity section. -/
-lemma changeBandHomRestrictionIso_hom_id (T : (Over V)ᵒᵖ) :
-    (b.changeBandHomRestrictionIso φ f x x).hom.hom.app T
-        ((b.changeBandId φ x).hom.app ((Over.map f).op.obj T) PUnit.unit) =
-      (b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x)).hom.app T PUnit.unit := by
-  apply (ConcreteCategory.bijective_of_isIso
-    ((b.changeBandHomRestrictionIso φ f x x).inv.hom.app T)).1
-  rw [b.changeBandHomRestrictionIso_inv_id]
-  exact Iso.hom_inv_id_app_apply ((sheafToPresheaf (J.over V) (Type v')).mapIso
-    (b.changeBandHomRestrictionIso φ f x x)) T _
-
-/-- The inverse comparison commutes with the canonical maps into extension of the band. -/
-@[reassoc (attr := simp)]
-lemma toChangeBandHom_changeBandHomRestrictionIso_inv :
-    b.toChangeBandHom φ ((F.map f.op.toLoc).toFunctor.obj x)
-        ((F.map f.op.toLoc).toFunctor.obj y) ≫ (b.changeBandHomRestrictionIso φ f x y).inv =
-      ((fullyFaithfulSheafToPresheaf (J.over V) (Type v')).preimageIso
-        (X := (J.overMapPullback (Type v') f).obj (F.sheafHom J x y))
-        (Y := F.sheafHom J ((F.map f.op.toLoc).toFunctor.obj x)
-          ((F.map f.op.toLoc).toFunctor.obj y)) (F.overMapCompPresheafHomIso x y f)).inv ≫
-          (J.overMapPullback (Type v') f).map (b.toChangeBandHom φ x y) := by
-  ext T p
-  exact b.changeBandHomRestrictionIso_inv_toMap φ f x y T p
-
-/-- The forward comparison commutes with the canonical maps into extension of the band. -/
-@[reassoc (attr := simp)]
-lemma toChangeBandHom_changeBandHomRestrictionIso_hom :
-    (J.overMapPullback (Type v') f).map (b.toChangeBandHom φ x y) ≫
-        (b.changeBandHomRestrictionIso φ f x y).hom =
-      ((fullyFaithfulSheafToPresheaf (J.over V) (Type v')).preimageIso
-        (X := (J.overMapPullback (Type v') f).obj (F.sheafHom J x y))
-        (Y := F.sheafHom J ((F.map f.op.toLoc).toFunctor.obj x)
-          ((F.map f.op.toLoc).toFunctor.obj y)) (F.overMapCompPresheafHomIso x y f)).hom ≫
-          b.toChangeBandHom φ ((F.map f.op.toLoc).toFunctor.obj x)
-            ((F.map f.op.toLoc).toFunctor.obj y) := by
-  ext T p
-  exact b.changeBandHomRestrictionIso_hom_toMap φ f x y T p
 
 /-- The inverse comparison intertwines the composition morphisms of extended Hom sheaves. -/
 @[reassoc]
@@ -398,7 +354,7 @@ lemma changeBandComp_changeBandHomRestrictionIso_inv :
         (b.changeBandHomRestrictionIso φ f y z).inv) ≫
           (J.overMapPullback (Type v') f).map (b.changeBandComp φ x y z) := by
   ext T ⟨s, t⟩
-  exact b.changeBandHomRestrictionIso_inv_comp φ f x y z T s t
+  exact b.changeBandHomRestrictionIso_inv_changeBandComp φ f x y z T s t
 
 /-- The forward comparison intertwines the composition morphisms of extended Hom sheaves. -/
 @[reassoc]
@@ -409,8 +365,10 @@ lemma changeBandComp_changeBandHomRestrictionIso_hom :
         (b.changeBandHomRestrictionIso φ f y z).hom) ≫
           b.changeBandComp φ ((F.map f.op.toLoc).toFunctor.obj x)
             ((F.map f.op.toLoc).toFunctor.obj y) ((F.map f.op.toLoc).toFunctor.obj z) := by
-  ext T ⟨s, t⟩
-  exact b.changeBandHomRestrictionIso_hom_comp φ f x y z T s t
+  refine (Iso.inv_comp_eq (b.changeBandHomRestrictionIso φ f x y ⊗ᵢ
+    b.changeBandHomRestrictionIso φ f y z)).1 ?_
+  exact (Category.assoc _ _ _).symm.trans
+    ((Iso.comp_inv_eq _).1 (b.changeBandComp_changeBandHomRestrictionIso_inv φ f x y z)).symm
 
 omit y z in
 /-- The inverse comparison intertwines the identity morphisms of extended Hom sheaves. -/
@@ -420,7 +378,7 @@ lemma changeBandId_changeBandHomRestrictionIso_inv :
         (b.changeBandHomRestrictionIso φ f x x).inv =
       (J.overMapPullback (Type v') f).map (b.changeBandId φ x) := by
   ext T ⟨⟩
-  exact b.changeBandHomRestrictionIso_inv_id φ f x T
+  exact b.changeBandHomRestrictionIso_inv_changeBandId φ f x T
 
 omit y z in
 /-- The forward comparison intertwines the identity morphisms of extended Hom sheaves. -/
@@ -428,9 +386,29 @@ omit y z in
 lemma changeBandId_changeBandHomRestrictionIso_hom :
     (J.overMapPullback (Type v') f).map (b.changeBandId φ x) ≫
         (b.changeBandHomRestrictionIso φ f x x).hom =
-      b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x) := by
-  ext T ⟨⟩
-  exact b.changeBandHomRestrictionIso_hom_id φ f x T
+      b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x) :=
+  ((Iso.comp_inv_eq _).1 (b.changeBandId_changeBandHomRestrictionIso_inv φ f x)).symm
+
+/-- The forward restriction comparison preserves composition. -/
+lemma changeBandHomRestrictionIso_hom_changeBandComp (T : (Over V)ᵒᵖ)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj
+      ((Over.map f).op.obj T))
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj
+      ((Over.map f).op.obj T)) :
+    (b.changeBandHomRestrictionIso φ f x z).hom.hom.app T
+        ((b.changeBandComp φ x y z).hom.app ((Over.map f).op.obj T) (s, t)) =
+      (b.changeBandComp φ _ _ _).hom.app T
+        ((b.changeBandHomRestrictionIso φ f x y).hom.hom.app T s,
+          (b.changeBandHomRestrictionIso φ f y z).hom.hom.app T t) :=
+  congrArg (fun k ↦ k.hom.app T (s, t)) (b.changeBandComp_changeBandHomRestrictionIso_hom φ f x y z)
+
+omit y z in
+/-- The forward comparison preserves the identity section. -/
+lemma changeBandHomRestrictionIso_hom_changeBandId (T : (Over V)ᵒᵖ) :
+    (b.changeBandHomRestrictionIso φ f x x).hom.hom.app T
+        ((b.changeBandId φ x).hom.app ((Over.map f).op.obj T) PUnit.unit) =
+      (b.changeBandId φ ((F.map f.op.toLoc).toFunctor.obj x)).hom.app T PUnit.unit :=
+  congrArg (fun k ↦ k.hom.app T PUnit.unit) (b.changeBandId_changeBandHomRestrictionIso_hom φ f x)
 
 end restriction
 
@@ -491,9 +469,8 @@ private lemma changeBandHomRestriction_comp_hom_ext {V W : C} (f : V ⟶ U) (g :
     k = l := by
   let m := (J.overMapPullback (Type v') g).map
     ((J.overMapPullback (Type v') f).map (b.changeBandHomPairing φ x y))
-  have : Sheaf.IsLocallySurjective m := by
-    dsimp only [m, GrothendieckTopology.overMapPullback]
-    infer_instance
+  have : Sheaf.IsLocallySurjective m :=
+    (Over.map g).isLocallySurjective_sheafPushforwardContinuous_map _ _ _ _
   apply (cancel_epi m).1
   ext T ⟨p, c⟩
   -- The restricted cartesian tensor has pairs as its sections, evaluated along `Over.map`.

@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
@@ -194,6 +195,35 @@ section Determinant
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
+/-- Pairing a vector in the second half of a symplectic basis against an arbitrary
+vector extracts the corresponding coordinate in the first half. -/
+theorem apply_inr_eq_coord_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {b : Basis (ι ⊕ ι) R M} {B : BilinForm R M} (hb : B.toMatrix b = Matrix.J ι R) (i : ι) :
+    B (b (.inr i)) = b.coord (.inl i) := by
+  apply b.ext
+  rintro (j | j) <;>
+    simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
+  grind only [= Finsupp.single_apply]
+
+/-- Pairing a vector in the first half of a symplectic basis against an arbitrary
+vector extracts the negative of the corresponding coordinate in the second half. -/
+theorem apply_inl_eq_neg_coord_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {b : Basis (ι ⊕ ι) R M} {B : BilinForm R M} (hb : B.toMatrix b = Matrix.J ι R) (i : ι) :
+    B (b (.inl i)) = -b.coord (.inr i) := by
+  apply b.ext
+  rintro (j | j) <;>
+    simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
+  grind only [= Finsupp.single_apply]
+
+/-- The first half of a symplectic basis is isotropic. Its pairings with the second
+half vanish off the diagonal and are units on the diagonal. -/
+theorem coordinate_pairings_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {b : Basis (ι ⊕ ι) R M} {ω : BilinForm R M} (hb : ω.toMatrix b = Matrix.J ι R) :
+    (∀ i j, ω (b (.inl i)) (b (.inl j)) = 0) ∧
+    (∀ i j, i ≠ j → ω (b (.inl i)) (b (.inr j)) = 0) ∧
+    ∀ i, IsUnit (ω (b (.inl i)) (b (.inr i))) := by
+  simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
+
 /-- If a finite basis puts `B` in standard symplectic form `Matrix.J`, then `B` is
 nondegenerate. -/
 theorem nondegenerate_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
@@ -299,7 +329,8 @@ theorem IsAlt.exists_basis_apply_eq_J_of_basis_orthogonal_span_pair {m : ℕ}
     hB.apply_cons_cons_eq_J hfe hc hec hfc
   have hli : LinearIndependent K d := B.linearIndependent_of_apply_eq_J hd
   have hcard : Fintype.card (Fin (m + 1) ⊕ Fin (m + 1)) = finrank K V := by
-    rw [← hB.finrank_orthogonal_span_pair_add_two hfe, finrank_eq_card_basis c]
+    rw [← hB.finrank_orthogonal_span_pair_add_two
+        (hB.isUnit_apply_of_apply_eq_one hfe).ne_zero, finrank_eq_card_basis c]
     simp only [Fintype.card_sum, Fintype.card_fin]
     omega
   exact ⟨basisOfLinearIndependentOfCardEqFinrank hli hcard,
@@ -334,7 +365,9 @@ private theorem exists_basis_apply_eq_J_of_iSup_eq_top_aux (n : ℕ) :
   have hfe : B f e = 1 := by rw [hf_def]; simp [inv_mul_cancel₀ hwe]
   -- Apply the induction hypothesis to the orthogonal complement of `span {e, f}`.
   set Z := B.orthogonal (span K {e, f})
-  have hZn : finrank K Z + 2 = n := hn ▸ hB.finrank_orthogonal_span_pair_add_two hfe
+  have hZn : finrank K Z + 2 = n :=
+    hn ▸ hB.finrank_orthogonal_span_pair_add_two
+      (hB.isUnit_apply_of_apply_eq_one hfe).ne_zero
   obtain ⟨m, c, hc, hcW⟩ := ih (finrank K Z) (by omega) Z rfl (B.restrict Z)
     (fun z => hB.self_eq_zero z) (hB.restrict_nondegenerate_orthogonal_span_pair hfe hnd)
     (fun j => (W j).comap Z.subtype) σ hσ
@@ -386,8 +419,7 @@ omit hnd in
 the finite-dimensional ambient space. -/
 theorem IsAlt.finrank_ker_mod_two : finrank K (LinearMap.ker B) % 2 = finrank K V % 2 := by
   obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
-  have hAlt : (B.restrict W).IsAlt := fun x ↦ by
-    simpa only [BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hB.self_eq_zero (x : V)
+  have hAlt := hB.restrict W
   obtain ⟨n, hn⟩ := hAlt.even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
   have hsum := Submodule.finrank_add_eq_of_isCompl hW
   lia
@@ -406,8 +438,7 @@ theorem IsAlt.exists_basis_apply_eq_J_inl_zero_eq {e : V} (he : e ≠ 0) :
   have hfe : B ((B w e)⁻¹ • w) e = 1 := by
     rw [map_smul, LinearMap.smul_apply, smul_eq_mul, inv_mul_cancel₀ hw]
   -- A symplectic basis of the orthogonal complement of the hyperbolic pair.
-  have hZ : (B.restrict (B.orthogonal (span K {e, (B w e)⁻¹ • w}))).IsAlt :=
-    fun z => hB.self_eq_zero z
+  have hZ := hB.restrict (B.orthogonal (span K {e, (B w e)⁻¹ • w}))
   obtain ⟨m, c, hc⟩ :=
     hZ.exists_basis_toMatrix_eq_J (hB.restrict_nondegenerate_orthogonal_span_pair hfe hnd)
   have hc' : ∀ x y, B (c x) (c y) = Matrix.J (Fin m) K x y := fun x y => by
