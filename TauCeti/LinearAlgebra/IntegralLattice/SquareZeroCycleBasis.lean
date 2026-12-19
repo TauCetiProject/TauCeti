@@ -36,6 +36,7 @@ theorem cycleQuotientBasis_apply (k : Fin (n - 1)) :
     Isometry.carrierEquiv_symm, LinearEquiv.apply_symm_apply]
   apply Subtype.ext
   rw [Isometry.coe_carrierEquiv_apply]
+  apply Subtype.ext
   exact (coe_zeroSumSimpleRootBasis_apply _ k).trans
     (C.cycleQuotientIsometryNegZeroSum_apply_comp k).symm
 

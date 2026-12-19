@@ -141,7 +141,8 @@ theorem projPerp_e : S.projPerp S.e = 0 :=
 
 /-- The orthogonal complement of the splitting plane in a unimodular lattice is unimodular. -/
 theorem isUnimodular_restrict_perp (hL : L.IsUnimodular) : (L.restrict S.perp).IsUnimodular :=
-  L.isUnimodular_restrict_orthogonal_span_pair C.integralForm_nullClass_self S.integralForm_delta_e hL
+  L.isUnimodular_restrict_orthogonal_span_pair
+    C.integralForm_nullClass_self S.integralForm_delta_e hL
 
 /-- The canonical isometry from the radical quotient `ambientQuot` of `δ^⊥` onto `Eₑ` induced by
 a splitting `e · δ = 1` when `L` is nondegenerate. -/
@@ -259,7 +260,8 @@ private theorem span_map_prodEquivOfIsCompl_symm :
 
 /-- The splitting decomposes `L / M` as `(Eₑ / M₀) × ℤ`. -/
 noncomputable def quotEquivProd : (L ⧸ C.spanSubmodule) ≃ₗ[ℤ] (S.perp ⧸ S.spanPerp) × ℤ :=
-  ((Submodule.Quotient.equiv C.spanSubmodule _ S.prodEquiv.symm S.span_map_prodEquivOfIsCompl_symm).trans
+  ((Submodule.Quotient.equiv C.spanSubmodule _ S.prodEquiv.symm
+      S.span_map_prodEquivOfIsCompl_symm).trans
     (Submodule.quotientProdEquiv S.spanPerp _)).trans
     (LinearEquiv.prodCongr (LinearEquiv.refl ℤ _) S.planeDeltaEquiv)
 
@@ -366,7 +368,8 @@ theorem spanPerpIsometry_carrierEquiv_toSpanQuot (u : C.spanSubmodule) :
 end Splitting
 
 /-- **The radical quotient `ambientQuot` of `δ^⊥` is unimodular when `L` is unimodular.** -/
-theorem isUnimodular_ambientQuot (hL : L.IsUnimodular) : (L.restrict C.nullOrthogonal).radicalQuotient.IsUnimodular :=
+theorem isUnimodular_ambientQuot (hL : L.IsUnimodular) :
+    (L.restrict C.nullOrthogonal).radicalQuotient.IsUnimodular :=
   L.isUnimodular_radicalQuotient_restrict_orthogonal hL C.integralForm_nullClass_self
     C.isPrimitive_nullClass
 
