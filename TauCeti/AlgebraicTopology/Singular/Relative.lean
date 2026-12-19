@@ -45,8 +45,9 @@ the zero objects of its form modulo a Serre class, in
 `TauCeti.AlgebraicTopology.Singular.SerreClass`.
 
 A morphism of coefficients `φ : R ⟶ R'` induces maps of relative singular homology
-(`TopPair.singularHomologyCoefficientMap`), compatible with the maps induced by maps of pairs and
-with the connecting morphisms (`TopPair.singularHomologyδ_coefficient_naturality`).
+(`TopPair.singularHomologyCoefficientMap`), additive in `φ`
+(`TopPair.singularHomologyCoefficientMap_add`), compatible with the maps induced by maps of pairs
+and with the connecting morphisms (`TopPair.singularHomologyδ_coefficient_naturality`).
 
 The construction follows the quotient-chain presentation in Eilenberg--Steenrod, *Foundations of
 Algebraic Topology*, Chapters I--III, and is implemented using Mathlib's `SSetPair` relative-chain
@@ -973,6 +974,15 @@ lemma singularHomologyCoefficientMap_comp {R'' : C} (φ' : R' ⟶ R'') (P : TopP
     P.singularHomologyCoefficientMap (φ ≫ φ') n =
       P.singularHomologyCoefficientMap φ n ≫ P.singularHomologyCoefficientMap φ' n := by
   simp [singularHomologyCoefficientMap, HomologicalComplex.homologyMap_comp]
+
+/-- The map of relative singular homology induced by a morphism of coefficients is additive in
+the morphism. -/
+@[simp]
+lemma singularHomologyCoefficientMap_add (ψ : R ⟶ R') (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap (φ + ψ) n =
+      P.singularHomologyCoefficientMap φ n + P.singularHomologyCoefficientMap ψ n := by
+  simp only [singularHomologyCoefficientMap_def, Functor.map_add, NatTrans.app_add,
+    HomologicalComplex.homologyMap_add]
 
 /-- The maps of relative singular homology induced by maps of pairs commute with changes of
 coefficients. -/

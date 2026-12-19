@@ -110,6 +110,8 @@ periods `d i`; such a choice exists
 * `TauCeti.SmoothMappingTorus.coeff_orbitZeta_closedOrbitHomologyClass_of_coe_eq_smul`,
   `TauCeti.SmoothMappingTorus.coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul`: its
   coefficients and its support.
+* `TauCeti.SmoothMappingTorus.coeff_orbitZeta_fiberCokernelHom_eq_zero_of_coe_eq_smul`: it vanishes
+  at the classes of the nonzero torsion labels, which have time period `0`.
 * `TauCeti.SmoothMappingTorus.coeff_orbitZeta_of_coe_eq_smul`: its coefficient at any class of time
   period `n ≥ 1` is `[tⁿ] ζ_A / |det (1 - A)|`.
 * `TauCeti.SmoothMappingTorus.`
@@ -420,26 +422,37 @@ theorem coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff h = 0 := by
-  classical
   -- Every class is `m [γ₀] - j c`, by `TauCeti.SmoothMappingTorus.torsionPeriodClassEquiv`.
   obtain ⟨⟨c, m⟩, rfl⟩ := torsionPeriodClassHom_surjective hφ h
   rcases lt_or_ge m 0 with hm | hm
   · -- A class of negative time period lies below the support of `ζ - 1` and is not `0`.
-    have hf := (mem_periodFiltration.1 (orbitZeta_sub_one_mem_periodFiltration (K := K)
-      (γ := fun i ↦ closedOrbitHomologyClass (hxd i)) one_pos
+    refine coeff_orbitZeta_eq_zero_of_lt_of_ne_zero one_pos
       (fun i ↦ by rw [timePeriodHom_closedOrbitHomologyClass]; exact_mod_cast hd i)
-      (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-        fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
-          ⟨x i, ((hxd i).mul_const n).eq⟩))))) (torsionPeriodClassHom φ hφ (c, m))
-      (by
-        rw [timePeriodHom_torsionPeriodClassHom]
-        exact_mod_cast hm.trans zero_lt_one)
-    have hne : torsionPeriodClassHom φ hφ (c, m) ≠ 0 := fun h ↦
-      hm.ne (congrArg Prod.snd ((injective_iff_map_eq_zero _).1
-        (torsionPeriodClassHom_injective hφ) _ h))
-    simpa [coeff_sub, sub_eq_zero, coeff_one, hne, -torsionPeriodClassHom_apply] using hf
+      (fun h ↦ hm.ne (congrArg Prod.snd ((injective_iff_map_eq_zero _).1
+        (torsionPeriodClassHom_injective hφ) _ h))) ?_
+    rw [timePeriodHom_torsionPeriodClassHom]
+    exact_mod_cast hm.trans zero_lt_one
   · lift m to ℕ using hm
     exact absurd (by rw [torsionPeriodClassHom_apply, natCast_zsmul]) (hh c m)
+
+include hxd hd in
+/-- **The orbit zeta function indexed by `H₁(Y_φ; ℤ)` at the classes of the fibre.** Under the
+hypotheses of `TauCeti.SmoothMappingTorus.`
+`coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul`, the coefficient of the orbit
+zeta function at the class `j c` of a nonzero torsion label `c` vanishes, where
+`j = TauCeti.SmoothMappingTorus.fiberCokernelHom`. Together with the constant coefficient `1` at
+the class `0`, this gives the orbit zeta function at every class of time period `0`. -/
+theorem coeff_orbitZeta_fiberCokernelHom_eq_zero_of_coe_eq_smul
+    {c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup}
+    (hc : c ≠ 0) :
+    (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
+        (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+          fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
+            ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff (fiberCokernelHom φ hφ c) = 0 :=
+  coeff_orbitZeta_eq_zero_of_lt_of_ne_zero one_pos
+    (fun i ↦ by rw [timePeriodHom_closedOrbitHomologyClass]; exact_mod_cast hd i)
+    ((map_ne_zero_iff _ (fiberCokernelHom_injective hφ)).2 hc)
+    (by rw [timePeriodHom_fiberCokernelHom]; exact zero_lt_one)
 
 include hφ hA hxd hd hmin hrep in
 /-- **Unimodular `1 - A`.** Under the hypotheses of
