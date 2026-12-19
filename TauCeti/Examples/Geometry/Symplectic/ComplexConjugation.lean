@@ -25,7 +25,8 @@ The Galois group `Gal(ℂ/ℝ) = ℂ ≃ₐ[ℝ] ℂ` has two elements, the iden
 (`TauCeti.Examples.ComplexConjugation.commGroup`), and its Krull topology is discrete. With the
 constant charts over the zero space it is a Lie group of dimension zero
 (`TauCeti.lieGroup_of_discreteTopology`), acting smoothly on `ℂ`
-(`TauCeti.Examples.ComplexConjugation.contMDiffSMul`). Its Lie algebra is zero, so every map
+(`TauCeti.Examples.ComplexConjugation.contMDiffSMul`). Its Lie algebra is zero
+(`TauCeti.subsingleton_groupLieAlgebra_of_discreteTopology`), so every map
 `μ : ℂ → 𝔤*` (there is only `μ = 0`) is a coadjoint-equivariant moment map
 (`TauCeti.Examples.ComplexConjugation.isEquivariantMomentMap`): the moment equation and the
 invariance hold. But conjugation reverses the standard area form `σ = dx ∧ dy` of `ℂ`
@@ -74,12 +75,7 @@ theorem contMDiffSMul : ContMDiffSMul 𝓘(ℝ, Fin 0 → ℝ) 𝓘(ℝ, ℂ) �
 
 attribute [local instance] contMDiffSMul
 
-/-- The Lie algebra of the zero-dimensional Lie group `Gal(ℂ/ℝ)` is zero. -/
-theorem subsingleton_groupLieAlgebra :
-    Subsingleton (GroupLieAlgebra 𝓘(ℝ, Fin 0 → ℝ) (ℂ ≃ₐ[ℝ] ℂ)) :=
-  inferInstanceAs (Subsingleton (Fin 0 → ℝ))
-
-attribute [local instance] subsingleton_groupLieAlgebra
+attribute [local instance] subsingleton_groupLieAlgebra_of_discreteTopology
 
 /-- **The moment equation and the invariance hold.** Since the Lie algebra of `Gal(ℂ/ℝ)` is zero,
 every `μ : ℂ → 𝔤*` is a coadjoint-equivariant moment map of its action on `(ℂ, dx ∧ dy)`. -/

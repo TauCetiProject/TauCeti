@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 
 /-!
 # Discrete groups as zero-dimensional Lie groups
@@ -16,7 +17,8 @@ charts `ChartedSpace.ofDiscreteTopology` (`IsManifold.of_discreteTopology`). For
 this makes `G` a Lie group of dimension zero
 (`TauCeti.lieGroup_of_discreteTopology`): every map out of a discrete space, in particular the
 multiplication `G × G → G` and the inversion, is smooth. The Lie algebra of such a group is the
-tangent space `E` at the identity, the zero space.
+tangent space `E` at the identity, the zero space
+(`TauCeti.subsingleton_groupLieAlgebra_of_discreteTopology`).
 
 An action of a discrete group on a manifold `M` is smooth as soon as every element acts by a smooth
 map (`TauCeti.contMDiffSMul_of_discreteTopology`): near a pair `(g, x)` the action map agrees with
@@ -47,6 +49,12 @@ theorem lieGroup_of_discreteTopology : LieGroup 𝓘(𝕜, E) n G where
   toIsManifold := IsManifold.of_discreteTopology n
   contMDiff_mul := contMDiff_of_discreteTopology
   contMDiff_inv := contMDiff_of_discreteTopology
+
+/-- **The Lie algebra of a discrete group is zero**: it is the tangent space at the identity for
+the constant charts `ChartedSpace.ofDiscreteTopology`, which is the one-point model space `E`. -/
+theorem subsingleton_groupLieAlgebra_of_discreteTopology :
+    Subsingleton (GroupLieAlgebra 𝓘(𝕜, E) G) :=
+  inferInstanceAs (Subsingleton E)
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {I' : ModelWithCorners 𝕜 E' H'} {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]

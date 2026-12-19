@@ -84,6 +84,9 @@ on a finite-dimensional vector space is the basic example.
   (`TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_eq`,
   `TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_continuousLinearMap`,
   `TauCeti.SmoothTwoForm.mpullback_constSmooth_eq_mpullback_subtype_val_iff`).
+* `TauCeti.SymplecticForm.mpullback_constSmooth_eq_smul`: a continuous linear map `L` with
+  `σ (L v) (L w) = c τ v w` pulls `σ.constSmooth` back to `c • τ.constSmooth` (a linear
+  symplectic map for `c = 1`, an anti-symplectic one for `c = -1`).
 * `TauCeti.SymplecticForm.mpullback_smul_id_constSmooth`: the dilation `v ↦ a v` pulls a constant
   symplectic form back to `a²` times itself.
 * `TauCeti.SymplecticForm.mpullback_const_add_constSmooth`: every translation of `V` preserves a
