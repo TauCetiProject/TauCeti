@@ -55,8 +55,6 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   that sign.
 * `Int.natAbs_le_of_sign_mul_le`: an integer grows in absolute value together with its
   value signed by its own sign.
-* `Int.units_eq_one_iff_eq_one_iff_eq`: two signs are equal exactly when they agree on
-  whether they are `1`.
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
 * `Int.units_mul_le_units_mul_sign_add_ite`, `Int.one_le_units_mul_sign_add_ite`: inequalities
@@ -267,13 +265,6 @@ theorem natAbs_le_of_sign_mul_le {u w w' : ℤ} (hw : w.sign = u)
     omega
   · rw [Int.sign_eq_one_of_pos hw0] at h
     omega
-
-/-- Two unit signs are equal if and only if they agree on whether they are `1`. -/
-@[simp]
-theorem units_eq_one_iff_eq_one_iff_eq {u v : ℤˣ} :
-    (u = 1 ↔ v = 1) ↔ u = v := by
-  rcases Int.units_eq_one_or u with rfl | rfl <;>
-    rcases Int.units_eq_one_or v with rfl | rfl <;> decide
 
 end Int
 
