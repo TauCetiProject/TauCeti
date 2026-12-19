@@ -229,27 +229,14 @@ theorem semisimplePart_mul_unipotentPart (g : GeneralLinearGroup K V) :
     semisimplePart g * unipotentPart g = g :=
   (jordanDecomposition_spec g).2.2.2.symm
 
-/-- A commuting unipotent factor does not change maximal generalized eigenspaces. -/
-theorem maxGenEigenspace_mul_of_commute {s u : GeneralLinearGroup K V}
-    (hc : Commute s u) (hu : IsUnipotent u) (μ : K) :
-    Module.End.maxGenEigenspace (↑(s * u) : Module.End K V) μ =
-      Module.End.maxGenEigenspace (s : Module.End K V) μ := by
-  have key {a b : GeneralLinearGroup K V} (h : Commute a b) (hb : IsUnipotent b) :
-      Module.End.maxGenEigenspace (a : End K V) μ ≤
-        Module.End.maxGenEigenspace (↑(a * b) : End K V) μ := by
-    simpa [hb.maxGenEigenspace_one_eq_top, Module.End.maxGenEigenspace] using
-      Module.End.genEigenspace_inf_le_mul (a : End K V) (b : End K V) μ 1 ⊤ ⊤
-        (h.map (Units.coeHom _))
-  exact le_antisymm (by simpa using key (hc.mul_left (Commute.refl _)).inv_right hu.inv)
-    (key hc hu)
-
 /-- An automorphism and its semisimple factor have the same maximal generalized eigenspaces. -/
 theorem maxGenEigenspace_semisimplePart (g : GeneralLinearGroup K V) (μ : K) :
     Module.End.maxGenEigenspace (semisimplePart g : Module.End K V) μ =
       Module.End.maxGenEigenspace (g : Module.End K V) μ := by
-  simpa only [semisimplePart_mul_unipotentPart] using
-    (maxGenEigenspace_mul_of_commute (commute_semisimplePart_unipotentPart g)
-      (isUnipotent_unipotentPart g) μ).symm
+  have h := Module.End.maxGenEigenspace_mul_of_commute
+    ((commute_semisimplePart_unipotentPart g).map (Units.coeHom _))
+    (isUnipotent_unipotentPart g).maxGenEigenspace_one_eq_top μ
+  simpa only [← map_mul, semisimplePart_mul_unipotentPart] using h.symm
 
 /-- The unipotent factor is the product of the inverse semisimple factor with the original
 automorphism. -/

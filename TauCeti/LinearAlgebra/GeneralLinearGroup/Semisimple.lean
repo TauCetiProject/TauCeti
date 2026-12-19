@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.JordanChevalley
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 import Mathlib.RingTheory.Artinian.Instances
+import TauCeti.RingTheory.Adjoin.Unit
 
 /-!
 # Semisimple linear automorphisms

@@ -70,6 +70,28 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
   simpa only [zero_add] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
     (genEigenspace_inf_le_add _ _ 0 (μ * ν) k l hcomm)
 
+/-- Multiplication by a commuting, locally unipotent endomorphism preserves all maximal
+generalized eigenspaces. -/
+theorem maxGenEigenspace_mul_of_commute {f g : End R M} (h : Commute f g)
+    (hg : g.maxGenEigenspace 1 = ⊤) (μ : R) :
+    (f * g).maxGenEigenspace μ = f.maxGenEigenspace μ := by
+  change g.genEigenspace 1 ⊤ = ⊤ at hg
+  refine le_antisymm ?_ (by
+    simpa [hg, maxGenEigenspace] using genEigenspace_inf_le_mul f g μ 1 ⊤ ⊤ h)
+  -- Recover f by adding the locally nilpotent correction f * (1 - g).
+  have hc : Commute (f * g) (f - f * g) :=
+    ((Commute.refl f).mul_left h.symm).sub_right (Commute.refl _)
+  have hz : (f - f * g).genEigenspace 0 ⊤ = ⊤ := by
+    refine eq_top_iff.mpr fun x _ ↦ ?_
+    have hx : x ∈ g.genEigenspace 1 ⊤ := by rw [hg]; trivial
+    simp only [mem_genEigenspace, one_smul, zero_smul, sub_zero, LinearMap.mem_ker] at hx ⊢
+    obtain ⟨j, hj, hjx⟩ := hx
+    refine ⟨j, hj, ?_⟩
+    rw [show f - f * g = -(f * (g - 1)) by rw [mul_sub, mul_one, neg_sub],
+      neg_pow, (h.sub_right (Commute.one_right _)).mul_pow, mul_apply_eq_comp,
+      mul_apply_eq_comp, hjx, map_zero, map_zero]
+  simpa [maxGenEigenspace, hz] using genEigenspace_inf_le_add _ _ μ 0 ⊤ ⊤ hc
+
 variable [IsDomain R] [IsTorsionFree R M]
 
 /-- If the simultaneous generalized eigenspace of a family of commuting endomorphisms, indexed
