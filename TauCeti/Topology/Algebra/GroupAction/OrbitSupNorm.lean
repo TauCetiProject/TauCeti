@@ -78,7 +78,7 @@ theorem norm_le_orbitSupNorm (v : E) : ‖v‖ ≤ orbitSupNorm K v := by
 theorem continuous_orbitSupNorm : Continuous (orbitSupNorm K : E → ℝ) := by
   have h := isCompact_univ.continuous_sSup (f := fun (v : E) (k : K) ↦ ‖k • v‖)
     (continuous_snd.smul continuous_fst).norm
-  simp only [Set.image_univ] at h
-  exact h
+  unfold orbitSupNorm
+  simpa only [Set.image_univ, sSup_range] using h
 
 end MulAction
