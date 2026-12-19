@@ -68,6 +68,46 @@ theorem twistedDifferential_apply (g : M → ℝ) (x : M) (v : Fin 1 → Tangent
     J.twistedDifferential g x v = -2⁻¹ * mvfderiv I g x (J x (v 0)) := by
   simp [twistedDifferential, mextDeriv_ofFunction]
 
+/-- The twisted differential of a constant function vanishes. -/
+@[simp]
+theorem twistedDifferential_fun_const (c : ℝ) : J.twistedDifferential (fun _ ↦ c) = 0 := by
+  funext x
+  ext v
+  simp [mvfderiv_const]
+
+/-- The twisted differential of a constant function vanishes. -/
+@[simp]
+theorem twistedDifferential_const (c : ℝ) : J.twistedDifferential (Function.const M c) = 0 :=
+  J.twistedDifferential_fun_const c
+
+/-- The twisted differential of the zero function vanishes. -/
+@[simp]
+theorem twistedDifferential_zero : J.twistedDifferential (0 : M → ℝ) = 0 :=
+  J.twistedDifferential_fun_const 0
+
+/-- **Chain rule for the twisted differential.** If `H` has derivative `h'` at `g x`, then
+`d^c_J (H ∘ g) = h' • d^c_J g` at `x`. -/
+theorem twistedDifferential_comp {H : ℝ → ℝ} {h' : ℝ} {g : M → ℝ} {x : M}
+    (hH : HasDerivAt H h' (g x)) (hg : MDiffAt g x) :
+    J.twistedDifferential (H ∘ g) x = h' • J.twistedDifferential g x := by
+  ext v
+  simp [mvfderiv_comp_apply_of_differentiableAt hH.differentiableAt hg, hH.hasFDerivAt.fderiv]
+  ring
+
+/-- The twisted differential is additive on functions differentiable at the point. -/
+theorem twistedDifferential_add {f g : M → ℝ} {x : M} (hf : MDiffAt f x) (hg : MDiffAt g x) :
+    J.twistedDifferential (f + g) x = J.twistedDifferential f x + J.twistedDifferential g x := by
+  ext v
+  simp [mvfderiv_add hf hg]
+  ring
+
+/-- The twisted differential commutes with scalar multiplication. -/
+theorem twistedDifferential_const_smul (c : ℝ) (g : M → ℝ) (x : M) :
+    J.twistedDifferential (c • g) x = c • J.twistedDifferential g x := by
+  ext v
+  simp [_root_.mvfderiv_const_smul]
+  ring
+
 /-- The form `(-J)^* β`, precomposing each value of `β` with `-J`, is `C^n` when `β` is. -/
 theorem isSmoothForm_compContinuousLinearMap_neg {k : ℕ} {n : WithTop ℕ∞} (hn : n ≤ ∞)
     {β : RoughForm I M ℝ k} (hβ : IsSmoothForm I n β) :

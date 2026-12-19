@@ -388,11 +388,11 @@ theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm [NeZero
     have h := apply_le_riemannianVolumeForm o x ((ρ x + ε)⁻¹ • (s • η x)) (fun v hv ↦ by
       have hv₁ : ∏ i, ‖v i‖ = 1 := Finset.prod_eq_one fun i _ ↦ hv.1 i
       have hηv := ((η x).le_opNorm v).trans_eq (by rw [hv₁, mul_one])
-      rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, abs_mul, abs_mul, hs, one_mul,
-        abs_inv, abs_of_pos (by positivity), inv_mul_le_one₀ (by positivity)]
-      rw [← Real.norm_eq_abs]
+      simp only [smul_apply, smul_eq_mul, abs_mul, abs_inv, hs, one_mul]
+      rw [abs_of_pos (by positivity), inv_mul_le_one₀ (by positivity), ← Real.norm_eq_abs]
       linarith [hηρ x]) c hc
-    rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, inv_mul_le_iff₀ (by positivity)] at h
+    simp only [smul_apply, smul_eq_mul] at h
+    rw [inv_mul_le_iff₀ (by positivity)] at h
     have hν : ν x c = ρ x * riemannianVolumeForm o x c := by simp [ν]
     rw [hν]
     calc s * η x c ≤ (ρ x + ε) * riemannianVolumeForm o x c := h

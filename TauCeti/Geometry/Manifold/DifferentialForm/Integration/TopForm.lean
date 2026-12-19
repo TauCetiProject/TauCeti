@@ -694,13 +694,4 @@ public theorem integralTopForm_reindex_finCongr {m : ℕ} (h : k = m)
   subst h
   simp only [finCongr_refl, Manifold.Orientation.reindex_refl, LinearEquiv.cast_apply, cast_eq]
 
-/-- Reindexing an orientation twice along equalities of degrees is reindexing it once. -/
-public theorem integralTopForm_reindex_finCongr_reindex_finCongr {a b : ℕ}
-    (o : Manifold.Orientation I M (Fin k)) (h₁ : k = a) (h₂ : a = b) (h₃ : k = b)
-    (φ : RoughForm I M ℝ b) :
-    integralTopForm ((o.reindex (finCongr h₁)).reindex (finCongr h₂)) φ =
-      integralTopForm (o.reindex (finCongr h₃)) φ := by
-  subst h₁ h₂
-  simp
-
 end TauCeti

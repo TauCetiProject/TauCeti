@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferential
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
@@ -28,11 +29,9 @@ are `O(h²)` and `O(h)` for `h = (2r)^(-1/2)`, so `Θ / 2π` and `i F_∇ / 2π`
 limits. The same comparison for a trivial line over a vector space is
 `TauCeti.Analysis.PDE.SeibergWitten.CurvatureComparison`.
 
-* **The antilinear part.** `∂bar_∇ α = (∇α + J ∇α ∘ j) / 2`
-  (`CovariantDerivative.covariantDBar`) is antilinear,
-  `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)` (`CovariantDerivative.covariantDBar_apply_apply`).
-* **The modulus-potential decomposition.** With `H` a primitive of `χ(s) / s` and the twisted
-  differential `d^c_j g = -(1 / 2) dg ∘ j`
+* **The modulus-potential decomposition.** With the antilinear part
+  `∂bar_∇ α = (∇α + J ∇α ∘ j) / 2` (`CovariantDerivative.covariantDBar`), `H` a primitive of
+  `χ(s) / s` and the twisted differential `d^c_j g = -(1 / 2) dg ∘ j`
   (`TauCeti.SmoothAlmostComplexStructure.twistedDifferential`),
 
   `χ(s) τ = d^c_j H(s) + E`,  `E = 2 χ(s) ⟪α, ∂bar_∇ α ∘ j⟫ / s`
@@ -92,26 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (cov : CovariantDerivative I F V) (J : Π x : M, V x →L[ℝ] V x)
   (j : SmoothAlmostComplexStructure I M)
 
-/-- The `j`-antilinear part `∂bar_∇ α = (∇α + J ∇α ∘ j) / 2` of the covariant derivative of a
-section `α` of a bundle with a field `J` of complex structures, over a manifold with an almost
-complex structure `j`. -/
-def covariantDBar (α : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
-  (2⁻¹ : ℝ) • (cov α x + (J x).comp ((cov α x).comp (j.toEndomorphism x)))
-
-/-- `∂bar_∇ α` evaluated on a vector. -/
-@[simp]
-theorem covariantDBar_apply (α : Π x : M, V x) (x : M) (v : TangentSpace I x) :
-    cov.covariantDBar J j α x v = (2⁻¹ : ℝ) • (cov α x v + J x (cov α x (j x v))) := by
-  simp [covariantDBar]
-
-/-- `∂bar_∇ α` is antilinear: `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`. -/
-theorem covariantDBar_apply_apply (α : Π x : M, V x) {x : M} (hJ : ∀ a, J x (J x a) = -a)
-    (v : TangentSpace I x) :
-    cov.covariantDBar J j α x (j x v) = -J x (cov.covariantDBar J j α x v) := by
-  have hj : j x (j x v) = -v := by simp
-  simp only [covariantDBar_apply, hj, map_neg, map_smul, map_add, hJ]
-  module
-
 /-- The correction one-form `E = 2 χ(|α|²) ⟪α, ∂bar_∇ α ∘ j⟫ / |α|²` of the modulus-potential
 decomposition of the cutoff phase form. -/
 def cutoffDBarForm (χ : ℝ → ℝ) (α : Π x : M, V x) : RoughForm I M ℝ 1 :=
@@ -166,20 +145,18 @@ theorem IsHermitianLine.cutoffPhaseForm_eq_twistedDifferential_add (hL : cov.IsH
       j.twistedDifferential (fun y ↦ Hχ (‖α y‖ ^ 2)) x + cov.cutoffDBarForm J j χ α x := by
   have hs : MDiffAt (fun y ↦ ‖α y‖ ^ 2) x :=
     ((contMDiff_norm_sq_bundle I ∞ F V).mdifferentiableAt (by simp)).comp x hα
+  -- By the chain rule, `d^c_j H(|α|²) = H'(|α|²) d^c_j |α|²`.
+  rw [show (fun y ↦ Hχ (‖α y‖ ^ 2)) = Hχ ∘ fun y ↦ ‖α y‖ ^ 2 from rfl,
+    j.twistedDifferential_comp hH hs]
   ext v
-  -- The derivative of `H(|α|²)` is `H'(|α|²) · 2 ⟪∇α, α⟫`.
-  have hd := mvfderiv_comp_apply_of_differentiableAt (g := fun y ↦ ‖α y‖ ^ 2)
-    hH.differentiableAt hs (j x (v 0))
-  simp only [Function.comp_def] at hd
-  rw [hH.hasFDerivAt.fderiv, ContinuousLinearMap.toSpanSingleton_apply,
-    hL.isMetricCompatible.mvfderiv_norm_sq hα, smul_eq_mul] at hd
   have hjj : j x (j x (v 0)) = -v 0 := by simp
-  rw [add_apply, SmoothAlmostComplexStructure.twistedDifferential_apply, hd, cutoffPhaseForm_apply,
-    cutoffDBarForm_apply, covariantDBar_apply, hjj, map_neg]
   -- `J` is skew-adjoint, so `⟪α, J ∇_v α⟫ = -⟪J α, ∇_v α⟫`.
   have hskew := hL.inner_apply_left x (α x) (cov α x (v 0))
-  simp only [phaseForm_apply, map_neg, inner_smul_right, inner_add_right, inner_neg_right,
-    real_inner_comm (α x)] at hskew ⊢
+  simp only [add_apply, smul_apply, smul_eq_mul,
+    SmoothAlmostComplexStructure.twistedDifferential_apply,
+    hL.isMetricCompatible.mvfderiv_norm_sq hα, cutoffPhaseForm_apply, cutoffDBarForm_apply,
+    covariantDBar_apply, hjj, phaseForm_apply, map_neg, inner_smul_right, inner_add_right,
+    inner_neg_right, real_inner_comm (α x)] at hskew ⊢
   linear_combination (χ (‖α x‖ ^ 2) / ‖α x‖ ^ 2) * hskew
 
 /-- **The modulus-potential decomposition with the modulus potential.** On a Hermitian line over
@@ -213,7 +190,7 @@ theorem IsHermitianLine.abs_cutoffDBarForm_apply_le (hL : cov.IsHermitianLine J)
     have hα₀ : 0 < ‖α x‖ := hsc.trans_le hα
     calc |2 * χ (‖α x‖ ^ 2) / ‖α x‖ ^ 2 * inner ℝ (J x (α x)) (cov.covariantDBar J j α x (v 0))|
         ≤ 2 * 1 / ‖α x‖ ^ 2 * (‖α x‖ * D) := by
-          rw [abs_mul, abs_div, abs_mul, abs_two, abs_of_pos (by positivity : 0 < ‖α x‖ ^ 2)]
+          simp only [abs_mul, abs_div, abs_two, abs_of_pos (by positivity : 0 < ‖α x‖ ^ 2)]
           gcongr
           · exact hχ₁ _
           · exact (abs_real_inner_le_norm _ _).trans_eq (by rw [hL.norm_apply])
@@ -296,7 +273,11 @@ theorem IsHermitianLine.integralTopForm_cutoffCurrent_wedge_add_eq_cutoffPhaseFo
     rw [RoughForm.cast_apply]
     -- The degrees `2 + l` and `1 + 1 + l` agree definitionally, so the cast is the identity.
     rfl
-  rw [integralTopForm_reindex_finCongr_reindex_finCongr o _ _ (show 2 + l = 1 + 1 + l by omega),
+  -- Reindexing along the two degree casts is reindexing along their composite.
+  rw [Manifold.Orientation.reindex_reindex,
+    show (finCongr (show 2 + l = 1 + (l + 1) by omega)).trans
+      (finCongr (show 1 + (l + 1) = 1 + 1 + l by omega)) =
+        finCongr (show 2 + l = 1 + 1 + l by omega) from Equiv.ext fun _ ↦ rfl,
     integralTopForm_reindex_finCongr (show 2 + l = 1 + 1 + l by omega) o, hcast,
     show (-1 : ℝ) ^ (1 + 1) = 1 by norm_num, one_mul] at hbp
   exact hbp.symm
@@ -338,7 +319,10 @@ theorem IsHermitianLine.integralTopForm_cutoffCurrent_wedge_add_eq (hL : cov.IsH
       (RoughForm.isCompact_tsupport_wedge_of_right _ hdζc)]
   have htw := j.integralTopForm_twistedDifferential_wedge_eq (m := l + 1)
     (o.reindex (finCongr (show 2 + l = l + 1 + 1 by omega))) hg (hdζ.of_le (by simp)) hdζc
-  rw [integralTopForm_reindex_finCongr_reindex_finCongr o _ _ (by omega)] at htw
+  -- Reindexing along the two degree casts is reindexing along their composite.
+  rw [Manifold.Orientation.reindex_reindex, show (finCongr (show 2 + l = l + 1 + 1 by omega)).trans
+      (finCongr (Nat.add_comm (l + 1) 1)) = finCongr (show 2 + l = 1 + (l + 1) by omega) from
+        Equiv.ext fun _ ↦ rfl] at htw
   rw [htw]
 
 section Bound
