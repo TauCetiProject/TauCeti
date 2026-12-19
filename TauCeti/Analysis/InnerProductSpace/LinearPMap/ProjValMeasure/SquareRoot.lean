@@ -248,16 +248,6 @@ theorem _root_.IsSelfAdjoint.existsUnique_sqrtPosPart {A : H →ₗ.[ℂ] H}
       hA.adjointComp_sqrtPosPart hpos⟩, fun Q hQ ↦ ?_⟩
   exact (hA.sqrtPosPart_eq_of_adjointComp_eq hQ.1 hQ.2.1 hQ.2.2).symm
 
-private theorem intertwines_of_spectralPVM_eq_map {A B : H →ₗ.[ℂ] H}
-    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {f : ℝ → ℝ} (hf : Measurable f)
-    (hmap : B.spectralPVM hB = (A.spectralPVM hA).map f hf) (X : H →L[ℂ] H)
-    (h : A.Intertwines A X) : B.Intertwines B X := by
-  have hc := (hA.intertwines_iff_forall_commute_spectralPVM_proj X).mp h
-  apply (hB.intertwines_iff_forall_commute_spectralPVM_proj X).mpr
-  intro C hC
-  rw [hmap, ProjValMeasure.map_proj]
-  exact hc _ _
-
 /-- A bounded operator intertwining a self-adjoint operator also intertwines its positive-part
 square root. No positivity hypothesis on the original operator is needed. In the normal
 polar-decomposition application, this is the descent from intertwining `N†N` to intertwining
@@ -284,7 +274,7 @@ theorem _root_.IsSelfAdjoint.intertwines_sqrtPosPart_iff {A : H →ₗ.[ℂ] H}
     simpa only [hsq] using hQ.spectralPVM_adjointComp_eq_map_sq
   constructor
   · intro h
-    exact intertwines_of_spectralPVM_eq_map hQ hA (measurable_id.pow_const 2) hsquare X h
+    exact hQ.intertwines_of_spectralPVM_eq_map hA (measurable_id.pow_const 2) hsquare X h
   · exact hA.intertwines_sqrtPosPart_of_intertwines X
 
 end LinearPMap
