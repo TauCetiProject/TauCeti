@@ -170,7 +170,8 @@ contain a simple bigon: two subpaths with common distinct endpoints whose union 
 curve. The first subpath contains the chosen point in its interior. -/
 theorem _root_.Path.exists_isJordanCurve_range_subpath_union_range_subpath
     {y : X} (γ δ : Path x y)
-    (hγ : Function.Injective γ) (hδ : Function.Injective δ) {t : unitInterval} (ht : γ t ∉ range δ) :
+    (hγ : Function.Injective γ) (hδ : Function.Injective δ) {t : unitInterval}
+    (ht : γ t ∉ range δ) :
     ∃ a b c d : unitInterval, a < t ∧ t < b ∧ γ a = δ c ∧ γ b = δ d ∧
       IsJordanCurve (range (γ.subpath a b) ∪ range (δ.subpath c d)) := by
   obtain ⟨a, b, c, d, hat, htb, hcd, hc, hd, hmeet⟩ :=
