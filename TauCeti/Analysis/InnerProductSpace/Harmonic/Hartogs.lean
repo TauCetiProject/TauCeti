@@ -17,10 +17,11 @@ the subsequence are eventually bounded above by a real constant
 (`TauCeti.forall_eventually_lt_or_exists_strictMono_ballMean_le`).
 
 This is the first step of Hartogs' lemma, stated here for superharmonic rather than
-subharmonic functions. A superharmonic function is locally integrable and its ball means are
-its ordinary averages, so bounded means together with the lower bound give a subsequence
-bounded in `L¹_loc(Ω)`. A subsequence is needed: for the
-constants `0, 1, 0, 2, 0, 3, …` the means at any ball are neither bounded nor tending to `⊤`.
+subharmonic functions. Once the ball means are identified with ordinary averages (as for
+locally integrable superharmonic functions on `ℝⁿ`), bounded means together with the lower
+bound give a subsequence bounded in `L¹_loc(Ω)`; that identification is not part of this file.
+A subsequence is needed: for the constants `0, 1, 0, 2, 0, 3, …` the means at any ball are
+neither bounded nor tending to `⊤`.
 
 The proof follows Hörmander. The points of `Ω` at which some ball has eventually bounded means
 form an open set, because the means over smaller balls are controlled by the lower bound. The
@@ -65,8 +66,8 @@ private theorem exists_eventually_ballMean_le_of_eventually_exists_le
     (ball_subset_ball' (by rw [dist_comm]; linarith)) hmean).trans (EReal.coe_le_coe_iff.2 ?_)
   have hμ : μ.real (ball z (R / 2)) ≤ μ.real (closedBall w R) :=
     measureReal_mono (ball_subset_closedBall.trans hsub) measure_closedBall_lt_top.ne
-  exact add_le_add_right (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hμ
-    measureReal_nonneg) (sub_nonneg.2 hcM)) c
+  have := sub_nonneg.2 hcM
+  gcongr
 
 /-- The set of points of `Ω` at which some closed ball in `Ω` carries eventually bounded
 means is open. -/

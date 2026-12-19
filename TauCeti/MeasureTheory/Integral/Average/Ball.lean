@@ -255,7 +255,7 @@ private theorem ballMean_le_of_ball_subset_of_nonneg {y : E} {ρ C : ℝ}
     ballMean s y ρ μ ≤ ((μ.real (ball x r) / μ.real (ball y ρ) * C : ℝ) : EReal) := by
   refine ballMean_le fun φ hφ ↦ EReal.coe_le_coe_iff.2 ?_
   rcases eq_or_ne (μ.real (ball y ρ)) 0 with h₀ | h₀
-  · rw [h₀, div_zero, zero_mul, setAverage_eq, h₀, inv_zero, zero_smul]
+  · simp [setAverage_eq, h₀]
   have hρ : 0 < ρ := by
     by_contra! h
     simp [ball_eq_empty.2 h] at h₀
@@ -274,7 +274,7 @@ private theorem ballMean_le_of_ball_subset_of_nonneg {y : E} {ρ C : ℝ}
       hg.continuousOn.integrableOn_ball fun z ↦ le_max_left _ _).trans
       (le_of_tendsto' ht fun n ↦ setIntegral_max_le_of_ball_subset (hu0 n).2 hs hsub hC φ hφ)
   rw [setAverage_eq, smul_eq_mul, div_mul_eq_mul_div, div_eq_inv_mul]
-  exact mul_le_mul_of_nonneg_left hle (inv_nonneg.2 measureReal_nonneg)
+  gcongr
 
 /-- **Means over a smaller ball.** If a function is bounded below by `c` on `closedBall x r`
 and its mean over that ball is at most `C`, then its mean over any ball `ball y ρ` contained
