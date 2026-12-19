@@ -136,6 +136,11 @@ theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace �
 theorem adjoint_compression : adjoint (A.compression X) = (adjoint A).compression X := by
   simp only [compression_def, adjoint_comp, adjoint_adjoint, comp_assoc]
 
+/-- The star of the compression is the compression of the star. -/
+@[simp]
+theorem star_compression : star (A.compression X) = (star A).compression X := by
+  simp only [star_eq_adjoint, adjoint_compression]
+
 /-- The compression of a symmetric operator is symmetric. -/
 theorem isSymmetric_compression {A : E →L[𝕜] E} (hA : (A : E →ₗ[𝕜] E).IsSymmetric) :
     (A.compression X : F →ₗ[𝕜] F).IsSymmetric :=

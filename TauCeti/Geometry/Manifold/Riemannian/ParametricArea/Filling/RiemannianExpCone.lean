@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
@@ -273,7 +273,7 @@ theorem exists_isOpen_isLipschitzFilling_parametricAreaOn_le (p : M) :
       _ = ENNReal.ofReal ((8 * ρ : ℝ≥0) : ℝ) := ENNReal.ofReal_coe_nnreal.symm
       _ = _ := by
         congr 1
-        have hρ : (ρ : ℝ) = R := Subtype.coe_mk _ _
+        have hρ : (ρ : ℝ) = R := rfl
         rw [NNReal.coe_mul, hρ]
         norm_num
   rwa [hC]

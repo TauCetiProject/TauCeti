@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.FiberHomology
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.PathComponent
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ArbitraryBase.SecondPage
 
 /-!
@@ -33,9 +34,12 @@ Hurewicz fibration (`TauCeti.IsHurewiczFibration.mem_serreFibrations`). The colu
 `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`).
 
 Brown's model is built at one point of `ΓB` and reaches only its path component, so, as over a CW
-base, the identification takes Moore paths from a point of `ΓB` to the centres of all its cells.
-They exist exactly when `B` is path-connected; for a path-connected base the second page is
-therefore always `H_n(B; H_q(F))`
+base, this identification takes Moore paths from a point of `ΓB` to the centres of all its cells,
+which exist exactly when `B` is path-connected. Over a base that is not path connected, the second
+page over `ΓB` is the direct sum of the second pages over its path components
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology`), and hence
+`H_n(ΓB; H_q(F))` (`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`),
+so the second page is `H_n(B; H_q(F))` over every base
 (`TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology`).
 
 ## Main definitions
@@ -46,7 +50,8 @@ therefore always `H_n(B; H_q(F))`
 ## Main results
 
 * `TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology`:
-  over a path-connected base, `E²_{n,q}` is isomorphic to `H_n(B; H_q(F))` in every column `n`.
+  over every base, path connected or not, `E²_{n,q}` is isomorphic to `H_n(B; H_q(F))` in every
+  column `n` and every row `q`.
 
 ## References
 
@@ -102,22 +107,23 @@ theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology_eq
           q n :=
   (rfl)
 
-/-- **The second page of the Serre spectral sequence of a Serre fibration over a path-connected
-base.** For a Serre fibration `p : E ⟶ B` over a path-connected space `B`, the object `E²_{n,q}`
-of the second page of its Serre spectral sequence is isomorphic to the homology `H_n(B; H_q(F))`
-of `B` with coefficients in the local system of fibre homology of `p`. The CW approximation of `B`
-is path-connected (`ContinuousMap.IsWeakHomotopyEquivalence.pathConnectedSpace_iff`), which
-provides the Moore paths of
-`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology`. -/
+/-- **The second page of the Serre spectral sequence of a Serre fibration over an arbitrary
+base, path connected or not.** For a Serre fibration `p : E ⟶ B`, the object `E²_{n,q}` of the
+second page of its Serre spectral sequence is isomorphic to the homology `H_n(B; H_q(F))` of `B`
+with coefficients in the local system of fibre homology of `p`, in every column `n` and every row
+`q`. Over the CW approximation `ΓB`, the second page is the direct sum of the second pages over the
+path components (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology`), hence
+`H_n(ΓB; H_q(F))` (`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`),
+and the homology of `ΓB` is that of `B` (`TauCeti.TopCat.pullbackFstTwistedHomologyIso`). -/
 theorem nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology
-    [PathConnectedSpace B] (hp : serreFibrations p) (n q : ℕ) (pq : ℤ × ℤ)
-    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
+    (hp : serreFibrations p) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
+    (ha : pq.1 + pq.2 = -(q + n)) :
     Nonempty (((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
       (serreFiberLocalSystem hp (ModuleCat.of R R) q).twistedHomology n) := by
-  have := (isWeakHomotopyEquivalence_sigmaCWApproximationMap B).pathConnectedSpace_iff.2 ‹_›
-  exact ⟨arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology R
-    (b := Classical.arbitrary _)
-    (fun _ _ ↦ (nonempty_moorePathBetween_iff.2 (PathConnectedSpace.joined _ _)).some) hp n q pq hb
-    ha⟩
+  obtain ⟨e⟩ := nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology
+    (p := (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p).hom) R
+    (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) n q pq hb ha
+  exact ⟨e ≪≫ pullbackFstTwistedHomologyIso hp R
+    (isWeakHomotopyEquivalence_sigmaCWApproximationMap B) q n⟩
 
 end TauCeti.TopCat

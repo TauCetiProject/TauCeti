@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
+import TauCeti.Algebra.FreeAlgebra.Rescale
+import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
+
 /-!
 # Gradings of free algebras by generator degrees
 
@@ -49,5 +52,33 @@ noncomputable instance instGradedAlgebraWordSpan (deg : I → Γ) :
 instance instFiniteWordSpanSingle (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R (ι R) (fun i : I => Finsupp.single i 1) ν) :=
   finite_wordSpan_single R (ι R) ν
+
+section BraidedCommutation
+
+open TauCeti.BraidedTensorProduct (rightRescaleChar rightRescaleChar_apply)
+open TauCeti.GradedAlgebra
+
+variable {S J A G : Type*} [CommSemiring S] [Semiring A] [Algebra S A] [AddMonoid G]
+  [DecidableEq G] (𝒯 : G → Submodule S (FreeAlgebra S J)) [GradedAlgebra 𝒯] {deg : J → G}
+  (hι : ∀ i, ι S i ∈ 𝒯 (deg i)) (χ : AddChar G (AddChar G S))
+
+include hι in
+/-- Families satisfying a braided commutation relation satisfy it on homogeneous elements of the
+free algebra. -/
+theorem lift_mul_lift_of_mem_grade {a b : J → A}
+    (hab : ∀ i j, b j * a i = χ (deg j) (deg i) • (a i * b j)) {m n : G} {x y : FreeAlgebra S J}
+    (hx : x ∈ 𝒯 m) (hy : y ∈ 𝒯 n) :
+    lift S b y * lift S a x = χ n m • (lift S a x * lift S b y) := by
+  rw [grade_eq_wordSpan 𝒯 (ι S) deg (adjoin_range_ι S J) hι] at hx hy
+  have h₁ (j : J) : b j * lift S a x = χ (deg j) m • (lift S a x * b j) := by
+    rw [TauCeti.mul_lift_eq_lift_diagScale_mul (fun i => χ (deg j) (deg i)) (fun i => hab i j) x,
+      AlgHom.apply_eq_smul_of_mem_wordSpan _ (χ (deg j)) (fun i => diagScale_ι _ i) hx, map_smul,
+      smul_mul_assoc]
+  have h₂ := AlgHom.apply_eq_smul_of_mem_wordSpan (diagScale (fun j => χ (deg j) m))
+    (rightRescaleChar χ m) (fun j => by rw [rightRescaleChar_apply, diagScale_ι]) hy
+  rw [TauCeti.lift_mul_eq_mul_lift_diagScale (fun j => χ (deg j) m) h₁ y, h₂,
+    rightRescaleChar_apply, map_smul, mul_smul_comm]
+
+end BraidedCommutation
 
 end FreeAlgebra

@@ -389,6 +389,11 @@ variable (I) (e₁ : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
 def representedQuotientIso : X ≅ Y :=
   (CommAlgCat.fullyFaithfulPointsSheafFunctor R).preimageIso (e₁.symm ≪≫ e₂)
 
+/-- The canonical comparison of representing schemes induces an isomorphism of schemes. -/
+instance isIso_representedQuotientIso_hom_left :
+    IsIso (representedQuotientIso H I e₁ e₂).hom.left :=
+  inferInstanceAs (IsIso ((Over.forget _).map (representedQuotientIso H I e₁ e₂).hom))
+
 /-- The forward morphism of `representedQuotientIso` is
 `fppfHomogeneousQuotientSchemeMap H (le_refl I)`. -/
 @[simp] theorem representedQuotientIso_hom :
@@ -423,8 +428,6 @@ include H I e₁ e₂ in
 /-- **Properness over `Spec R` is an intrinsic property of a represented homogeneous quotient.** -/
 theorem isProper_overHom_iff_of_fppfHomogeneousQuotient_iso :
     IsProper X.hom ↔ IsProper Y.hom := by
-  have : IsIso (representedQuotientIso H I e₁ e₂).hom.left :=
-    inferInstanceAs (IsIso ((Over.forget _).map (representedQuotientIso H I e₁ e₂).hom))
   rw [← Over.w (representedQuotientIso H I e₁ e₂).hom]
   exact MorphismProperty.cancel_left_of_respectsIso @IsProper _ _
 

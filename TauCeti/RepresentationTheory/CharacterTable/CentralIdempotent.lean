@@ -149,7 +149,7 @@ theorem characterSum_eq_sum :
     characterSum ρ = ∑ g : G, MonoidAlgebra.single g (ρ.character g⁻¹) := by
   classical
   ext g
-  simp [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [MonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply]
 
 /-- **The class-sum expansion of the character sum.** For any choice `r` of representatives of the
 conjugacy classes, `∑_g χ(g⁻¹) g` is the combination `∑_C χ(r C ⁻¹) K_C` of the class sums `K_C`.
@@ -165,8 +165,8 @@ theorem characterSumCenter_eq_sum_classSumCenter [DecidableEq G] (r : ConjClasse
   ext g
   rw [characterSumCenter_coe]
   simp only [characterSum_coeff, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
-    classSumCenter_coe, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul, Finsupp.coe_finsetSum,
-    Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply, classSum_coeff, smul_eq_mul, mul_ite,
+    classSumCenter_coe, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul, FunLike.coe_sum,
+    FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, classSum_coeff, smul_eq_mul, mul_ite,
     mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   have key : ∀ {a b : G}, IsConj a b → ρ.character a⁻¹ = ρ.character b⁻¹ := by
     rintro a b h

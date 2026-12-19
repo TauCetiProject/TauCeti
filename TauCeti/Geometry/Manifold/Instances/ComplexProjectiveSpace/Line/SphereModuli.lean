@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Ma
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.UnparametrizedMap
 public import TauCeti.Topology.ComplexProjectiveSpace.Line.Moduli
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.Projectivization.Collinear
 
 /-!
 # The moduli spaces of holomorphic lines in complex projective space
@@ -50,7 +51,9 @@ projective plane and the point-line incidence correspondence.
   is determined by its marked point and its plane because lines are injective. The one-marked
   moduli space is compact
   (`TauCeti.ComplexProjectiveSpace.isCompact_markedLineSphereModuli`), swept out by the marked
-  lines of the orthonormal frames.
+  lines of the orthonormal frames, and so is the incidence correspondence
+  (`TauCeti.ComplexProjectiveSpace.isCompact_lineIncidence`). Two distinct points on the line of a
+  plane span that plane (`TauCeti.ComplexProjectiveSpace.coe_eq_sup_of_mem_lineIncidence`).
 * **The projective plane.** For `n = 1` the planes of `ℂ³` are the standard lines of `CP²`
   (`TauCeti.ComplexProjectiveSpace.LineModuli`). So the moduli space of holomorphic lines of `CP²`
   is the moduli space of standard lines
@@ -329,8 +332,7 @@ theorem coe_lineSphereModuliHomeomorph_mk (hA : Injective A) :
       finiteGrassmannian.frameSpan (finiteFullRankFrame.ofInjective A hA) := by
     refine (lineSphereModuliHomeomorph n).eq_symm_apply.1 (Subtype.ext ?_)
     rw [coe_lineSphereModuliHomeomorph_symm, grassmannianLine_frameSpan, frameLine_ofInjective]
-  rw [h, finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
-    finiteFullRankFrame.linearCombination_ofInjective]
+  rw [h, finiteGrassmannian.coe_frameSpan_ofInjective]
 
 /-- **The line of a plane.** The class corresponding to a plane `W` of `ℂⁿ⁺²` is the line of any
 injective `A : ℂ² → ℂⁿ⁺²` with range `W`. -/
@@ -400,6 +402,20 @@ theorem mem_lineIncidence_iff
     {x : ComplexProjectiveSpace (n + 1) × finiteGrassmannian ℂ 2 (n + 2)} :
     x ∈ lineIncidence n ↔ (homeomorphProjectivization (n + 1) x.1).submodule ≤ x.2.val :=
   Iff.rfl
+
+/-- **The plane of a line through two distinct points.** If two distinct points `p` and `q` of
+`CPⁿ⁺¹` lie on the line of a plane `W`, then `W` is the plane spanned by their lines. -/
+theorem coe_eq_sup_of_mem_lineIncidence {W : finiteGrassmannian ℂ 2 (n + 2)}
+    {p q : ComplexProjectiveSpace (n + 1)} (hpq : p ≠ q) (hp : (p, W) ∈ lineIncidence n)
+    (hq : (q, W) ∈ lineIncidence n) :
+    (W : Submodule ℂ (Fin (n + 2) → ℂ)) =
+      (homeomorphProjectivization (n + 1) p).submodule ⊔
+        (homeomorphProjectivization (n + 1) q).submodule :=
+  (Submodule.eq_of_le_of_finrank_le
+    (sup_le ((mem_lineIncidence_iff (x := (p, W))).1 hp)
+      ((mem_lineIncidence_iff (x := (q, W))).1 hq)) (by
+    rw [W.property, Projectivization.finrank_submodule_sup_submodule
+      ((homeomorphProjectivization (n + 1)).injective.ne hpq)])).symm
 
 /-- The marked lines of frames sweep out the one-marked moduli space of lines. -/
 private theorem markedLineSphereModuli_eq_range :
@@ -502,6 +518,18 @@ def markedLineSphereModuliHomeomorph : markedLineSphereModuli n ≃ₜ lineIncid
       ⟨fun _ _ h ↦ markedLineMap_injective (congrArg Subtype.val h),
         fun y ↦ (markedLineMap_surjective y).imp fun _ h ↦ Subtype.ext h⟩)
     (continuous_markedLineMap.subtype_mk _)
+
+variable (n) in
+/-- **The incidence correspondence of `CPⁿ⁺¹` is compact**, being homeomorphic to the one-marked
+moduli space of lines. -/
+theorem isCompact_lineIncidence : IsCompact (lineIncidence n) :=
+  haveI := isCompact_iff_compactSpace.1 (isCompact_markedLineSphereModuli n)
+  isCompact_iff_compactSpace.2 (markedLineSphereModuliHomeomorph n).compactSpace
+
+variable (n) in
+/-- The incidence correspondence of `CPⁿ⁺¹` is closed. -/
+theorem isClosed_lineIncidence : IsClosed (lineIncidence n) :=
+  (isCompact_lineIncidence n).isClosed
 
 /-- The point of a one-marked line `[u, z]` in the incidence correspondence is its evaluation
 `u z` together with the plane of the line `[u]`. -/
