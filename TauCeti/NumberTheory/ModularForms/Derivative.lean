@@ -13,7 +13,9 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 # The normalized derivative in a cusp coordinate
 
 At any positive width, the Euler derivative of the canonical cusp function is the width
-times the normalized complex derivative. Width one is obtained by specialization.
+times the normalized complex derivative. The file also shows that the normalized and Serre
+derivatives preserve holomorphy on a neighborhood, and gives the chain-rule derivative of the
+canonical cusp function.
 -/
 
 public section
@@ -23,7 +25,8 @@ open scoped Manifold Topology
 namespace TauCeti.SerreDerivative
 
 /-- Holomorphy on a neighborhood propagates to the actual normalized derivative there. -/
-theorem normalizedDeriv_eventually_differentiable (F : ℍ → ℂ) {z : ℂ} (hz : 0 < z.im)
+theorem eventually_differentiableAt_normalizedDerivOfComplex_comp_ofComplex
+    (F : ℍ → ℂ) {z : ℂ} (hz : 0 < z.im)
     (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
     ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) w := by
   have hA : AnalyticAt ℂ (F ∘ ofComplex) z :=
@@ -38,11 +41,11 @@ theorem normalizedDeriv_eventually_differentiable (F : ℍ → ℂ) {z : ℂ} (h
   simp [normalizedDerivOfComplex, Function.comp_apply, ofComplex_apply_of_im_pos hu]
 
 /-- A Serre step preserves holomorphy on the same neighborhood, with no global hypothesis. -/
-theorem serreDerivative_eventually_differentiable (k : ℂ) (F : ℍ → ℂ)
+theorem eventually_differentiableAt_serreDerivative_comp_ofComplex (k : ℂ) (F : ℍ → ℂ)
     {z : ℂ} (hz : 0 < z.im)
     (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
     ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (serreDerivative k F ∘ ofComplex) w := by
-  have hD := normalizedDeriv_eventually_differentiable F hz hF
+  have hD := eventually_differentiableAt_normalizedDerivOfComplex_comp_ofComplex F hz hF
   filter_upwards [hD, hF, isOpen_upperHalfPlaneSet.mem_nhds hz] with w hwD hwF hwim
   have hE := UpperHalfPlane.mdifferentiableAt_iff.mp
     (_root_.E2_mdifferentiable (ofComplex w))

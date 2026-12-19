@@ -58,7 +58,8 @@ theorem IsSerreJet.eventually_differentiable_comp_ofComplex {k : ℤ} {J : ℕ �
   | zero => exact h0
   | succ j ih =>
       rw [(isSerreJet_iff k J).mp hJ j]
-      exact TauCeti.SerreDerivative.serreDerivative_eventually_differentiable _ _ hz ih
+      exact TauCeti.SerreDerivative.eventually_differentiableAt_serreDerivative_comp_ofComplex
+        _ _ hz ih
 
 private theorem eventually_norm_lt_one_nhdsNE :
     ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
@@ -252,9 +253,7 @@ theorem analyticAt_shiftedSerreCuspGerm_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ �
       rw [funext (shiftedSerreCuspGerm_succ k n r v₀ j)]
       exact (analyticAt_id.mul ih.deriv).add
         ((analyticAt_const.sub
-          (analyticAt_const.mul (_root_.UpperHalfPlane.analyticAt_cuspFunction_zero zero_lt_one
-            _root_.EisensteinSeries.E2_periodic _root_.E2_mdifferentiable
-            _root_.EisensteinSeries.isBoundedAtImInfty_E2))).mul ih)
+          (analyticAt_const.mul analyticAt_cuspFunction_E2_zero)).mul ih)
 
 theorem shiftedSerreCuspGerm_succ_apply_zero
     (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
@@ -263,8 +262,8 @@ theorem shiftedSerreCuspGerm_succ_apply_zero
         shiftedSerreCuspGerm k n r v₀ j 0 := by
   simp only [shiftedSerreCuspGerm_succ, zero_mul, zero_add, cuspFunction_E2_zero, mul_one]
 
-/-- Initial analytic cusp data for an actual Serre jet. Holomorphy along canonical slit-plane
-lifts follows from the shifted germ; all later germs are constructed rather than supplied. -/
+/-- `J` is a changing-weight Serre jet starting at weight `k`, and `J 0` has the analytic
+shifted width-one cusp germ `v₀` with shift `n + r`. -/
 def HasShiftedInitialSerreCuspGerm (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
     (v₀ : ℂ → ℂ) : Prop :=
   IsSerreJet k J ∧ HasShiftedCuspGerm n r (J 0) v₀
