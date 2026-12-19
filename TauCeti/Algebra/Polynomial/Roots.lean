@@ -569,6 +569,12 @@ end Set
 
 namespace Polynomial
 
+/-- Mapping coefficients along an injective homomorphism preserves the trailing degree. -/
+theorem natTrailingDegree_map_eq_of_injective {R S : Type*} [Semiring R] [Semiring S]
+    {f : R →+* S} (hf : Function.Injective f) (p : R[X]) :
+    (p.map f).natTrailingDegree = p.natTrailingDegree := by
+  simp only [natTrailingDegree, trailingDegree, support_map_of_injective p hf]
+
 /-- The order of vanishing of `p` at `0` is `1` exactly when the constant coefficient of `p`
 vanishes and its linear coefficient does not. -/
 theorem natTrailingDegree_eq_one_iff {R : Type*} [Semiring R] {p : R[X]} :

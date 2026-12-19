@@ -211,8 +211,7 @@ theorem rootMultiplicity_eq_natTrailingDegree [FaithfulSMul F A]
     (hL : IsLinearized (Nat.card K) L) {β : A} (hβ : aeval β L = 0) :
     (L.map (algebraMap F A)).rootMultiplicity β = L.natTrailingDegree := by
   rw [Polynomial.rootMultiplicity_eq_natTrailingDegree, hL.map_comp_X_add_C hβ]
-  simp only [natTrailingDegree, trailingDegree,
-    support_map_of_injective L (FaithfulSMul.algebraMap_injective F A)]
+  exact natTrailingDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective F A) L
 
 /-- **The number of roots**: if a `q`-polynomial `L`, with `q = |K|`, splits in a domain `E`
 containing `F`, then its number of distinct roots in `E` times its trailing degree is its degree. -/
@@ -222,12 +221,19 @@ theorem natTrailingDegree_mul_ncard_rootSet {E : Type*} [CommRing E] [IsDomain E
     L.natTrailingDegree * (L.rootSet E).ncard = L.natDegree := by
   classical
   have hinj := FaithfulSMul.algebraMap_injective F E
-  rw [← natDegree_map_eq_of_injective hinj L, hs.natDegree_eq_card_roots, rootSet_def,
-    Set.ncard_coe_finset, ← Multiset.toFinset_sum_count_eq, aroots_def, mul_comm, ← smul_eq_mul]
-  refine (Finset.sum_eq_card_nsmul fun β hβ ↦ ?_).symm
-  rw [count_roots, hL.rootMultiplicity_eq_natTrailingDegree]
-  rw [← eval_map_algebraMap]
-  exact isRoot_of_mem_roots (Multiset.mem_toFinset.mp hβ)
+  let P := L.map (algebraMap F E)
+  have hmult (β : E) (hβ : β ∈ P.roots.toFinset) :
+      P.rootMultiplicity β = L.natTrailingDegree := by
+    apply hL.rootMultiplicity_eq_natTrailingDegree
+    rw [← eval_map_algebraMap]
+    exact isRoot_of_mem_roots (Multiset.mem_toFinset.mp hβ)
+  calc
+    _ = P.roots.toFinset.card • L.natTrailingDegree := by
+      rw [rootSet_def, Set.ncard_coe_finset, smul_eq_mul, mul_comm]
+    _ = ∑ β ∈ P.roots.toFinset, P.rootMultiplicity β :=
+      (Finset.sum_eq_card_nsmul hmult).symm
+    _ = P.roots.card := P.sum_rootMultiplicity_roots_toFinset_eq_card_roots
+    _ = L.natDegree := hs.natDegree_eq_card_roots.symm.trans (natDegree_map_eq_of_injective hinj L)
 
 /-- **Permutation criterion**: for `q = |K|`, a `q`-polynomial over a finite commutative `K`-algebra
 `F` is a permutation polynomial of `F` exactly when `0` is its only root in `F`. -/
