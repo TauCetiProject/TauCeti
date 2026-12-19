@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.Algebra.Ring.Action.Subobjects
 public import Mathlib.Algebra.Ring.Action.Invariant
+public import Mathlib.GroupTheory.GroupAction.OfQuotient
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
@@ -19,7 +20,9 @@ constructions such as ramification groups be applied directly to a subgroup of t
 
 `FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
 `FixedPoints.subring B G`, and `TauCeti.fixedPoints_subring_bot` shows that the trivial subgroup
-fixes all of `B`. We also record the canonical equivalences between fixed-point subobjects
+fixes all of `B`. A normal subgroup's fixed subring carries the quotient action, with the
+noncommutative construction `TauCeti.fixedSubringQuotientAction`. We also record the canonical
+equivalences between fixed-point subobjects
 (`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
 that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G` into `B` reflect
@@ -64,6 +67,24 @@ theorem coe_subring : (FixedPoints.subring B G : Set B) = MulAction.fixedPoints 
 end FixedPoints
 
 namespace TauCeti
+
+/-- The quotient by a normal subgroup acts on its fixed subring, including for noncommutative
+rings. This construction is made available explicitly, since Mathlib already provides an
+instance when the ring is commutative. The definition is exposed since its underlying actions
+are the existing additive and multiplicative quotient actions on the same fixed-point carrier. -/
+@[expose, instance_reducible]
+def fixedSubringQuotientAction {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
+    MulSemiringAction (G ⧸ H) (FixedPoints.subring A H) where
+  __ := (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A))
+  __ := (inferInstance : MulDistribMulAction (G ⧸ H) (FixedPoints.submonoid H A))
+
+/-- The additive action underlying the fixed-subring quotient action is the existing action
+on the fixed-point additive subgroup. -/
+theorem fixedSubringQuotientAction_toDistribMulAction {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
+    (fixedSubringQuotientAction (A := A) H).toDistribMulAction =
+      (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A)) := (rfl)
 
 section FixedPointsEquiv
 
