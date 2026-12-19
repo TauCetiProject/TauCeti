@@ -196,6 +196,13 @@ theorem IsIntegralLattice.finrank_eq (h : IsIntegralLattice i) :
   rw [← Module.finrank_baseChange (R := ℝ) (S := ℤ) (M' := N),
     h.isBaseChange.equiv.finrank_eq]
 
+/-- An integral dual lattice of `ℤ` spans a one-dimensional real vector space. -/
+theorem IsIntegralLattice.finrank_eq_one_intDual
+    {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {i : (ℤ →+ ℤ) →+ V} (h : Toric.IsIntegralLattice i) :
+    Module.finrank ℝ V = 1 := by
+  rw [← h.finrank_eq, (zmultiplesAddHom ℤ).symm.toIntLinearEquiv.finrank_eq, Module.finrank_self]
+
 /-- A map `f : N' →+ N` compatible with integral lattices `i'` and `i` in the same real vector
 space has image of finite index: the two lattices have the same rank. -/
 theorem IsIntegralLattice.finiteIndex_range {N' : Type*} [AddCommGroup N'] {i' : N' →+ V}

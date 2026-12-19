@@ -239,4 +239,91 @@ theorem mem_arrangementComplex_walls_iff_of_finrank_eq_one (hdim : Module.finran
       (x := 0) (by simp)
     rwa [hsingleton hQ] at hQ
 
+section Walls
+
+variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : (N →+ ℤ) →+ V} (d : PositiveDegrees N) (h : Toric.IsIntegralLattice i)
+
+/-- The cutoff arrangement has a wall precisely when a nonzero allowed degree survives the
+cutoff, characterizing the first cutoff with a wall even when the monoid is nonsaturated. -/
+theorem nonempty_arrangementComplex_walls_iff {k : ℕ} :
+    Nonempty (d.arrangementComplex h k).walls ↔ ∃ n ∈ d.monoid, n ≠ 0 ∧ d.degree n ≤ k := by
+  constructor
+  · rintro ⟨⟨P, hP⟩⟩
+    obtain ⟨n, hn, _⟩ := d.exists_subset_ker_of_mem_arrangementComplex_walls h hP
+    exact ⟨n, (d.mem_cutoff.mp hn.1).1, hn.2, (d.mem_cutoff.mp hn.1).2⟩
+  · rintro ⟨n, hn, hn0, hdeg⟩
+    have hn' : n ∈ d.cutoff k \ {0} := ⟨d.mem_cutoff.mpr ⟨hn, hdeg⟩, hn0⟩
+    obtain ⟨P, hP, _, _⟩ :=
+      d.exists_mem_arrangementComplex_walls_subset_ker h hn' (x := 0) (by simp)
+    exact ⟨⟨P, hP⟩⟩
+
+/-- At order zero the arrangement has no walls. -/
+theorem arrangementComplex_walls_zero : (d.arrangementComplex h 0).walls = ∅ := by
+  ext P
+  simp only [Finset.notMem_empty, iff_false]
+  intro hP
+  obtain ⟨n, hn, _⟩ := d.exists_subset_ker_of_mem_arrangementComplex_walls h hP
+  simp at hn
+
+/-- The type of order-zero arrangement walls is empty. -/
+theorem isEmpty_arrangementComplex_walls_zero : IsEmpty (d.arrangementComplex h 0).walls :=
+  ⟨fun P => Finset.notMem_empty P.val (d.arrangementComplex_walls_zero h ▸ P.property)⟩
+
+/-- In a one-dimensional ambient space, every arrangement wall is the origin `{0}`. -/
+theorem eq_singleton_zero_of_mem_arrangementComplex_walls_of_finrank_eq_one
+    (hdim : Module.finrank ℝ V = 1) {k : ℕ} {P : Set V}
+    (hP : P ∈ (d.arrangementComplex h k).walls) : P = {0} :=
+  ((d.mem_arrangementComplex_walls_iff_of_finrank_eq_one h hdim).mp hP).1
+
+/-- In a one-dimensional ambient space, `{0}` is a wall precisely when a nonzero degree survives
+the cutoff. -/
+theorem singleton_zero_mem_arrangementComplex_walls_iff_of_finrank_eq_one
+    (hdim : Module.finrank ℝ V = 1) {k : ℕ} :
+    ({0} : Set V) ∈ (d.arrangementComplex h k).walls ↔ (d.cutoff k \ {0}).Nonempty := by
+  simp [d.mem_arrangementComplex_walls_iff_of_finrank_eq_one h hdim]
+
+/-- In a one-dimensional ambient space, once a nonzero degree survives the cutoff, `{0}` is the
+unique wall. -/
+theorem arrangementComplex_walls_eq_singleton_of_finrank_eq_one
+    (hdim : Module.finrank ℝ V = 1) {k : ℕ} (hne : (d.cutoff k \ {0}).Nonempty) :
+    (d.arrangementComplex h k).walls = {{0}} := by
+  ext P; simp [d.mem_arrangementComplex_walls_iff_of_finrank_eq_one h hdim, hne]
+
+/-- In a one-dimensional ambient space, a cutoff arrangement has at most one wall. -/
+theorem subsingleton_arrangementComplex_walls_of_finrank_eq_one
+    (hdim : Module.finrank ℝ V = 1) (k : ℕ) :
+    Subsingleton (d.arrangementComplex h k).walls :=
+  ⟨fun P Q => Subtype.ext <|
+    (d.eq_singleton_zero_of_mem_arrangementComplex_walls_of_finrank_eq_one h hdim P.property).trans
+      (d.eq_singleton_zero_of_mem_arrangementComplex_walls_of_finrank_eq_one h hdim
+        Q.property).symm⟩
+
+end Walls
+
+section RankOneInt
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : (ℤ →+ ℤ) →+ V} (d : PositiveDegrees ℤ) (h : Toric.IsIntegralLattice i)
+
+/-- For the standard nonnegative integer grading, `{0}` is the unique wall at every positive
+cutoff and there are no walls at order zero. -/
+@[simp]
+theorem arrangementComplex_walls_nonnegIntegers (k : ℕ) :
+    (nonnegIntegers.arrangementComplex h k).walls = if k = 0 then ∅ else {{0}} := by
+  rcases k with _ | k
+  · simpa only [↓reduceIte] using nonnegIntegers.arrangementComplex_walls_zero h
+  · simp only [Nat.succ_ne_zero, ↓reduceIte]
+    refine nonnegIntegers.arrangementComplex_walls_eq_singleton_of_finrank_eq_one h
+      (h.finrank_eq_one_intDual) ⟨1, ?_, by decide⟩
+    simp only [mem_cutoff, mem_nonnegIntegers_monoid, nonnegIntegers_degree]; omega
+
+/-- For the standard nonnegative integer grading, `{0}` is a wall if and only if `1 ≤ k`. -/
+theorem singleton_zero_mem_arrangementComplex_walls_nonnegIntegers {k : ℕ} :
+    ({0} : Set V) ∈ (nonnegIntegers.arrangementComplex h k).walls ↔ 1 ≤ k := by
+  rw [arrangementComplex_walls_nonnegIntegers h k]
+  rcases k with _ | k <;> simp
+
+end RankOneInt
+
 end TauCeti.PositiveDegrees
