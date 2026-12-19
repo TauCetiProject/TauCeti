@@ -272,10 +272,7 @@ private theorem isotropyFun_mul (g g' : Isotropy C (p x)) :
   have hg : g.arrow.left = p y := g.left_eq.trans hy.symm
   set z := act g.arrow y hg
   have hqz : q z = q x := (hb.apply_act_left _ _ _).trans hqy
-  have hz : act (g * g').arrow x (g * g').left_eq = z :=
-    (coe_smul (g * g') (⟨x, rfl⟩ : {y // p y = p x})).symm.trans <|
-      (congrArg Subtype.val (mul_smul g g' (⟨x, rfl⟩ : {y // p y = p x}))).trans <|
-        (coe_smul g _).trans (act_congr rfl (coe_smul g' _) _ _)
+  have hz : act (g * g').arrow x (g * g').left_eq = z := act_arrow_mul g g' x _ _ _
   rw [isotropyFun_eq_iff hb hD x _ _ ((k * k').left_eq.trans (hb.apply_act_left _ _ _).symm)]
   -- `(k * k') · z = k · (k' · (g · y)) = k · (g · (k' · y)) = k · (g · x) = x`.
   have h₁ : k.arrow.left = q (act k'.arrow z (k'.left_eq.trans hqz.symm)) :=
@@ -285,10 +282,7 @@ private theorem isotropyFun_mul (g g' : Isotropy C (p x)) :
   have h₃ : k.arrow.left = q (act g.arrow (act k'.arrow y (k'.left_eq.trans hqy.symm)) h₂) :=
     k.left_eq.trans ((hb.apply_act_left _ _ _).trans ((p_act _ _ _).trans k'.right_eq)).symm
   calc _ = act (k * k').arrow z ((k * k').left_eq.trans hqz.symm) := act_congr rfl hz _ _
-    _ = act k.arrow (act k'.arrow z (k'.left_eq.trans hqz.symm)) h₁ :=
-      (coe_smul (k * k') (⟨z, hqz⟩ : {y // q y = q x})).symm.trans <|
-        (congrArg Subtype.val (mul_smul k k' (⟨z, hqz⟩ : {y // q y = q x}))).trans <|
-          (coe_smul k _).trans (act_congr rfl (coe_smul k' _) _ _)
+    _ = act k.arrow (act k'.arrow z (k'.left_eq.trans hqz.symm)) h₁ := act_arrow_mul k k' z _ _ _
     _ = act k.arrow (act g.arrow (act k'.arrow y (k'.left_eq.trans hqy.symm)) h₂) h₃ :=
       act_congr rfl (hb.act_act g.arrow k'.arrow y hg _).symm _ _
     _ = act k.arrow (act g.arrow x g.left_eq) (hD.div_left _) :=
