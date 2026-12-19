@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Integrals against the square root of a quadratic between its roots
@@ -57,6 +58,9 @@ the time quadrature of a one-dimensional motion between two simple turning point
 * `TauCeti.hasDerivAt_arcsin_two_mul_sub_sub_div_sub`,
   `TauCeti.hasDerivAt_arcsin_add_mul_sub_div_sub_mul` and
   `TauCeti.hasDerivAt_sqrt_mul_sub_mul_sub`: the derivatives of the antiderivatives on `(a, b)`.
+* `TauCeti.one_div_sqrt_mul_sub_le_arcsin_sub` and
+  `TauCeti.sum_Ico_one_div_sqrt_mul_sub_le_pi`: the discrete counterpart
+  `∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` of the first quadrature, by the mean value theorem.
 
 ## References
 
@@ -546,5 +550,58 @@ theorem intervalIntegrable_one_div_sqrt_of_hasDerivWithinAt (hab : a < b)
     exact one_div_le_one_div_of_le hpos' hsq
 
 end SimpleZero
+
+/-! ### Riemann sums of `1 / √(k (n - k))` -/
+
+/-- One step of the Riemann-sum comparison on the left half: for `1 ≤ x` and `2 x ≤ b`, the value
+`1 / √(x (b - x))` is at most the increment of the antiderivative
+`y ↦ arcsin ((2 y - b) / b)` of `1 / √(y (b - y))` over `[x - 1, x]`. -/
+theorem one_div_sqrt_mul_sub_le_arcsin_sub {b x : ℝ} (hx : 1 ≤ x) (hxb : 2 * x ≤ b) :
+    1 / √(x * (b - x)) ≤ arcsin ((2 * x - b) / b) - arcsin ((2 * (x - 1) - b) / b) := by
+  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope (fun y ↦ arcsin ((2 * y - 0 - b) / (b - 0)))
+    (fun y ↦ 1 / √((y - 0) * (b - y))) (sub_one_lt x) (by fun_prop)
+    fun y hy ↦ hasDerivAt_arcsin_two_mul_sub_sub_div_sub ⟨by linarith [hy.1], by linarith [hy.2]⟩
+  simp only [sub_zero, sub_sub_cancel, div_one] at hslope
+  rw [← hslope]
+  have hc0 : 0 < c * (b - c) := mul_pos (by linarith [hc.1]) (by linarith [hc.2])
+  -- `y ↦ y (b - y)` increases on `[0, b / 2]`, and `c < x ≤ b / 2`.
+  exact one_div_le_one_div_of_le (sqrt_pos.2 hc0) (sqrt_le_sqrt (by nlinarith [hc.2]))
+
+/-- The Riemann sum of `1 / √(x (n - x))` at the interior integers is at most its integral `π`:
+`∑_{k=1}^{n-1} 1 / √(k (n - k)) ≤ π` for every `n : ℕ`. -/
+theorem sum_Ico_one_div_sqrt_mul_sub_le_pi (n : ℕ) :
+    ∑ k ∈ Finset.Ico 1 n, 1 / √((k : ℝ) * (n - k)) ≤ π := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [pi_pos.le]
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  set f : ℕ → ℝ := fun k ↦ 1 / √((k : ℝ) * (n - k)) with hf
+  set F : ℕ → ℝ := fun j ↦ arcsin ((2 * j - n) / n) with hF
+  -- On the left half the partial sums telescope against `F`, which starts at `F 0 = -π / 2`.
+  have hleft (j : ℕ) (hj : 2 * j ≤ n) : ∑ k ∈ Finset.Ico 1 (j + 1), f k ≤ F j + π / 2 := by
+    induction j with
+    | zero => simp [hF, neg_div, div_self hn0.ne']
+    | succ j ih =>
+      have h := one_div_sqrt_mul_sub_le_arcsin_sub (b := n) (x := ((j + 1 : ℕ) : ℝ))
+        (by simp) (by exact_mod_cast hj)
+      rw [Nat.cast_succ, add_sub_cancel_right, ← Nat.cast_succ] at h
+      have ih' := ih (by omega)
+      rw [Finset.sum_Ico_succ_top (by omega)]
+      simp only [hf, hF] at ih' ⊢
+      linarith
+  obtain ⟨m, m', hm, hm', hnm⟩ : ∃ m m', 2 * m ≤ n ∧ 2 * m' ≤ n ∧ n = m + m' + 1 :=
+    ⟨n / 2, n - n / 2 - 1, by omega, by omega, by omega⟩
+  -- The right half is the left half for the reflected index `n - k`, as `f (n - k) = f k`.
+  have hright : ∑ k ∈ Finset.Ico (m + 1) n, f k = ∑ k ∈ Finset.Ico 1 (m' + 1), f k := by
+    have hrefl := Finset.sum_Ico_reflect f (m + 1) (Nat.le_succ n)
+    rw [(by omega : n + 1 - n = 1), (by omega : n + 1 - (m + 1) = m' + 1)] at hrefl
+    rw [← hrefl]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    simp only [hf, Nat.cast_sub (Finset.mem_Ico.1 hk).2.le, sub_sub_cancel, mul_comm]
+  have hsym : F m' ≤ -F m := by
+    have hnR : (n : ℝ) = m + m' + 1 := by exact_mod_cast hnm
+    simp only [hF, ← arcsin_neg, ← neg_div]
+    exact arcsin_le_arcsin (div_le_div_of_nonneg_right (by linarith) hn0.le)
+  rw [← Finset.sum_Ico_consecutive _ (by omega : 1 ≤ m + 1) (by omega : m + 1 ≤ n), hright]
+  linarith [hleft m hm, hleft m' hm']
 
 end TauCeti
