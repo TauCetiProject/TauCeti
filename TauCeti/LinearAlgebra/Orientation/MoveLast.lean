@@ -55,6 +55,7 @@ variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- Moving the last vector of a basis to the front and negating it multiplies the orientation by
 `-(-1) ^ n`. -/
+@[simp]
 theorem orientation_consNegLast (B : Module.Basis (Fin (n + 1)) R E) :
     B.consNegLast.orientation = -((-1 : Rˣ) ^ n • B.orientation) := by
   classical
@@ -62,7 +63,7 @@ theorem orientation_consNegLast (B : Module.Basis (Fin (n + 1)) R E) :
 
 end Module.Basis
 
-variable [LinearOrder R] [IsStrictOrderedRing R]
+variable [PartialOrder R] [IsStrictOrderedRing R]
 
 /-- The sign `-(-1) ^ n` relating two orientations, unfolded by the parity of `n`. -/
 theorem Orientation.neg_neg_one_pow_smul_eq_iff {ι : Type*} (X Y : Orientation R E ι) :

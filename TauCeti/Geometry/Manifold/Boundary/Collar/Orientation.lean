@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.InducedOrientation
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
-public import TauCeti.Geometry.Manifold.Orientation.Prod
+import TauCeti.Geometry.Manifold.Boundary.TangentSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Orientation.MoveLast
 
 /-!
@@ -80,80 +81,43 @@ variable (c : SmoothCollar n k M) (hk : 1 ≤ k)
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- The derivative of a collar at a point `(x, 0)` of its zero slice restricts on the boundary
 directions to the derivative of the boundary inclusion. -/
-private theorem mfderiv_apply_inl (hk : 1 ≤ k) (x : ↥((𝓡∂ (n + 1)).boundary M))
+theorem mfderiv_apply_inl (hk : 1 ≤ k) (x : ↥((𝓡∂ (n + 1)).boundary M))
     (v : TangentSpace (𝓡 n) x) :
     mfderiv ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) c (x, normalIioOpensZero one_pos) (v, 0) =
-      mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x v := by
-  have hc : c ∘ (fun y ↦ (y, normalIioOpensZero one_pos)) = Subtype.val :=
-    funext fun y ↦ c.apply_zero y
-  have hd := (c.isLocalDiffeomorph (x, normalIioOpensZero one_pos)).mdifferentiableAt
-    (ENat.one_le_iff_ne_zero_withTop.mp hk)
-  have h := mfderiv_comp_apply (f := fun y : (𝓡∂ (n + 1)).boundary M ↦
-    (y, normalIioOpensZero one_pos)) x hd (mdifferentiableAt_id.prodMk mdifferentiableAt_const) v
-  rw [hc, mfderiv_prod_left] at h
-  exact h.symm
+      mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x v :=
+  ((c.isLocalDiffeomorph (x, normalIioOpensZero one_pos)).mdifferentiableAt
+    (ENat.one_le_iff_ne_zero_withTop.mp hk)).mfderiv_apply_inl_eq_of_eventuallyEq
+      (.of_forall c.apply_zero) v
 
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- **Fermat's theorem along the depth direction.** If `f : M → ℝ` attains its minimum at a
 boundary point `x`, then the derivative of `f ∘ c` at `(x, 0)` is nonnegative on the unit depth
-vector, which points into the product model. -/
+vector: this is `mvfderiv_nonneg_of_isLocalMin` for the depth slice `t ↦ f (c (x, t))`. -/
 private theorem mvfderiv_comp_apply_inr_nonneg (hk : 1 ≤ k) (x : ↥((𝓡∂ (n + 1)).boundary M))
     {f : M → ℝ} (hf : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) f x) (hle : ∀ y, f x ≤ f y) :
     0 ≤ mvfderiv ((𝓡 n).prod (𝓡∂ 1)) (f ∘ c) (x, normalIioOpensZero one_pos)
       (0, EuclideanSpace.single 0 1) := by
-  let I₂ := (𝓡 n).prod (𝓡∂ 1)
-  let p₀ : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 := (x, normalIioOpensZero one_pos)
-  have hcx : c p₀ = x := c.apply_zero x
-  have hc : MDifferentiableAt I₂ (𝓡∂ (n + 1)) c p₀ :=
-    (c.isLocalDiffeomorph p₀).mdifferentiableAt (ENat.one_le_iff_ne_zero_withTop.mp hk)
-  have hd := ((hcx ▸ hf : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) f (c p₀)).comp p₀ hc).hasMFDerivAt.2
-  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-    Function.id_comp] at hd
-  have hp₀ := mem_extChartAt_source (I := I₂) p₀
-  have hmin : IsLocalMinOn ((f ∘ c) ∘ (extChartAt I₂ p₀).symm) (range I₂)
-      (extChartAt I₂ p₀ p₀) := by
-    refine IsMinFilter.comp_of_tendsto ?_ (map_extChartAt_symm_nhdsWithin_range' hp₀).le
-    rw [(extChartAt I₂ p₀).left_inv hp₀]
-    exact .of_forall fun q ↦ by simpa only [Function.comp_apply, hcx] using hle (c q)
-  have hcone : ((0 : EuclideanSpace ℝ (Fin n)), EuclideanSpace.single 0 1) ∈
-      posTangentConeAt (range I₂) (extChartAt I₂ p₀ p₀) := by
-    apply mem_posTangentConeAt_of_segment_subset
-    refine I₂.convex_range.segment_subset (extChartAt_target_subset_range p₀
-      (mem_extChartAt_target p₀)) ?_
-    have hr := extChartAt_target_subset_range p₀ (mem_extChartAt_target (I := I₂) p₀)
-    rw [ModelWithCorners.range_prod, range_modelWithCornersEuclideanHalfSpace] at hr ⊢
-    refine ⟨by simp, ?_⟩
-    have h2 : 0 ≤ (extChartAt I₂ p₀ p₀).2 0 := hr.2
-    have h1 : (EuclideanSpace.single (0 : Fin 1) (1 : ℝ)).ofLp 0 = 1 := by simp
-    simp only [Prod.snd_add, mem_ofPred_eq, PiLp.add_apply, h1]
-    linarith
-  exact hmin.hasFDerivWithinAt_nonneg hd hcone
-
-omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
-/-- The normal coordinate of the preferred chart at a boundary point `x` vanishes along the
-boundary, so its derivative kills the image under `dc` of every boundary direction at `(x, 0)`.
--/
-private theorem mvfderiv_normal_mfderiv_apply_inl (hk : 1 ≤ k)
-    (x : ↥((𝓡∂ (n + 1)).boundary M)) (v : TangentSpace (𝓡 n) x) :
-    mvfderiv (𝓡∂ (n + 1)) (fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) (x : M) y).val 0)
-      (x : M) (mfderiv ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) c (x, normalIioOpensZero one_pos)
-        (v, 0)) = 0 := by
-  have hval : MDifferentiableAt (𝓡 n) (𝓡∂ (n + 1))
-      (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x :=
-    (contMDiff_subtypeVal_boundary (k := 1) x).mdifferentiableAt one_ne_zero
-  have h0 : (fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) (x : M) y).val 0) ∘ Subtype.val
-      =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
-    filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
-      ((chartAt (EuclideanHalfSpace (n + 1)) (x : M)).open_source.mem_nhds
-        (mem_chart_source _ _))] with y hy
-    exact (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff hy).mp y.property
-  rw [c.mfderiv_apply_inl hk x v, ← mvfderiv_comp_apply x (mdifferentiableAt_chartAt_normal _)
-    hval v, h0.mvfderiv_eq, mvfderiv_const]
-  rfl
+  let t₀ : normalIioOpens 1 := normalIioOpensZero one_pos
+  have hcx : c (x, t₀) = x := c.apply_zero x
+  have hfc : MDifferentiableAt ((𝓡 n).prod (𝓡∂ 1)) 𝓘(ℝ) (f ∘ c) (x, t₀) :=
+    (hcx ▸ hf : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) f (c (x, t₀))).comp _
+      ((c.isLocalDiffeomorph _).mdifferentiableAt (ENat.one_le_iff_ne_zero_withTop.mp hk))
+  have hchain := mvfderiv_comp_apply t₀ hfc
+    (mdifferentiableAt_const.prodMk mdifferentiableAt_id : MDifferentiableAt (𝓡∂ 1)
+      ((𝓡 n).prod (𝓡∂ 1)) (fun t ↦ (x, t)) t₀) (EuclideanSpace.single 0 1)
+  rw [mfderiv_prod_right] at hchain
+  have hb : t₀ ∈ (𝓡∂ 1).boundary (normalIioOpens 1) :=
+    (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ t₀)).2 (by
+      -- The chart of the open subset at `t₀` is the identity of the half-space.
+      change (t₀ : EuclideanHalfSpace 1).val 0 = 0
+      simp [t₀, EuclideanHalfSpace.coe_normalIioOpensZero])
+  refine hchain ▸ mvfderiv_nonneg_of_isLocalMin hb (.of_forall fun t ↦ ?_) ?_
+  · simpa only [Function.comp_apply, hcx] using hle (c (x, t))
+  · exact (isOutwardPointing_iff_proj hb).not.2 (by simp)
 
 /-- The derivative of a collar at a point `(x, 0)` of its zero slice carries the unit depth
 vector to an inward vector: its negative points outward. -/
-private theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
+theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
     (x : ↥((𝓡∂ (n + 1)).boundary M)) :
     IsOutwardPointing (x : M) (-mfderiv ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) c
       (x, normalIioOpensZero one_pos) (0, EuclideanSpace.single 0 1)) := by
@@ -187,7 +151,9 @@ private theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
     -- Name the composite: `rw` cannot match `map_add` through the `TangentSpace` types.
     let L : TangentSpace I₂ p₀ →L[ℝ] ℝ :=
       (mvfderiv (𝓡∂ (n + 1)) x₀ (x : M)).comp (mfderiv I₂ (𝓡∂ (n + 1)) c p₀)
-    have h1 : L (v, 0) = 0 := c.mvfderiv_normal_mfderiv_apply_inl hk x v
+    have h1 : L (v, 0) = 0 :=
+      (mvfderiv_eq_zero_iff_mem_boundaryTangentSpace_of_isLocalMin (q := x) (.of_forall hle) hne
+        _).2 (c.mfderiv_apply_inl hk x v ▸ mfderiv_subtypeVal_mem_boundaryTangentSpace x v)
     have h2 : L (0, EuclideanSpace.single 0 1) = 0 := h0.symm
     change L (v, t) = 0
     rw [ht]
@@ -248,6 +214,7 @@ private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ 
   -- `B''` lives at `x = c p₀`; `orientationAt` has point-dependent type, hence `eq_of_heq`.
   have hO (o' : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) :
       o'.orientationAt (c p₀) = o'.orientationAt (x : M) := eq_of_heq (by rw [hcx])
+  -- `B'.orientation_consNegLast` is stated at `c p₀`; `show` reads it at `x`, as `B''` is.
   rw [boundaryOrientation_spec o x hw b B'' hB'',
     show B''.orientation = -((-1 : ℝˣ) ^ n • B'.orientation) from B'.orientation_consNegLast]
   refine (neg_neg_one_pow_smul_eq_iff (E := TangentSpace (𝓡∂ (n + 1)) (x : M)) _ _).trans ?_
