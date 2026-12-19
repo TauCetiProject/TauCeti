@@ -84,7 +84,8 @@ theorem exists_normalized_integer_shift_of_exp_pow_eq_one (t : ℕ+) (r : ℝ)
 /-- A genuine translation eigenvector for an operator satisfying `M ^ t = 1` has an integral
 shift after passage to the independently supplied width `t`.  Semisimplicity is not needed on a
 single eigencomponent. -/
-theorem exists_integer_shift_of_translation_eigenvector {V : Type*} [AddCommGroup V] [Module ℂ V]
+theorem exists_integer_shift_of_hasEigenvector_of_pow_eq_one {V : Type*} [AddCommGroup V]
+    [Module ℂ V]
     (M : Module.End ℂ V) (t : ℕ+) (r : ℝ) (v : V)
     (hv : M.HasEigenvector (Complex.exp (2 * Real.pi * Complex.I * r)) v)
     (hMt : M ^ (t : ℕ) = 1) :
