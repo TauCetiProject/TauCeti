@@ -135,11 +135,14 @@ def smoothBundleForms (I : ModelWithCorners ℝ E H) [IsManifold I 1 M] (F : Typ
       IsSmoothBundleForm (I := I) (F := F) (V := V) (k := k) (n := ∞) φ :=
   Iff.rfl
 
-/-- A smooth manifold is a `C¹` manifold. Mathlib already provides this instance through `C³` and
-`C²`; this copy has high priority, so that every `IsManifold I 1 M` found from
-`[IsManifold I ∞ M]` is the same short term. In particular the `C¹` structure inside
-`SmoothTwoForm I M` and the one found for `SmoothForm.mpullback` agree syntactically, and
-unification compares them without unfolding the abbreviation `SmoothForm`. -/
+/-- A smooth manifold is a `C¹` manifold. This instance is already derivable via Mathlib's
+`ENat.LEInfty` instance or Tau Ceti's shortcuts `IsManifold.one_of_two`,
+`IsManifold.two_of_three`, and `IsManifold.three_of_infty`
+(`TauCeti.Geometry.Manifold.IsManifold.Basic`); this high-priority copy fixes which term instance
+search returns, so that every `IsManifold I 1 M` found from `[IsManifold I ∞ M]` is the same short
+term. In particular the `C¹` structure inside `SmoothTwoForm I M` and the one found for
+`SmoothForm.mpullback` agree syntactically, and unification compares them without unfolding the
+abbreviation `SmoothForm`. -/
 instance (priority := high) isManifold_one_of_infty [IsManifold I ∞ M] : IsManifold I 1 M :=
   inferInstance
 
