@@ -11,11 +11,12 @@ public import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
 # Simple roots move Lipschitz continuously
 
 The roots of a monic polynomial depend continuously on its coefficients
-(`Polynomial.Monic.exists_rel_roots_norm_sub_lt`), in general only in a Hölder way: a root of
-multiplicity `k` splits into `k` roots at distance of order `η ^ (1 / k)` under a perturbation of
-size `η` of the coefficients (`Polynomial.Monic.rel_roots_norm_sub_le`). A **simple** root moves
-linearly. This file proves this in a quantitative form over a proper algebraically closed normed
-field, `ℂ` being the case of interest.
+(`Polynomial.Monic.exists_rel_roots_norm_sub_lt`), in general only in a Hölder way: under a
+perturbation of size `η` of the coefficients of a polynomial of degree `n`, the roots move by at
+most a constant times `η ^ (1 / n)` (`Polynomial.Monic.rel_roots_norm_sub_le`), and a root of
+multiplicity `k` can split into roots at distance of order `η ^ (1 / k)`, as `X ^ 2 - η` shows for
+`k = 2`. A **simple** root moves linearly. This file proves this in a quantitative form over a
+proper algebraically closed normed field, `ℂ` being the case of interest.
 
 Let `w₀` be a simple root of a monic polynomial `f`. Continuity of roots matches the roots of every
 monic `g` of the same degree with coefficients close to those of `f` with the roots of `f`, matched
@@ -37,8 +38,8 @@ tracked by a root of `F x` at distance at most `C L dist x x₀` for `x` near `x
 
 The Lipschitz bound is what lower density estimates for root graphs need: a root that stays within
 `C L dist x x₀` of `w₀` over the base ball of radius `t / (2 C L)` stays within `t / 2` of `w₀`
-there, so tents of comparable base and fibre radius see it. At a multiple root the Hölder bound is
-optimal and no such linear tracking holds: `X ^ 2 - x` has roots `± √x`.
+there, so tents of comparable base and fibre radius see it. At a multiple root no linear tracking
+holds: `X ^ 2 - x` has roots `± √x`.
 
 ## Main results
 

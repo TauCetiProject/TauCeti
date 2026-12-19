@@ -349,9 +349,10 @@ theorem exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_on
     fun j hj ↦ (hi z hz).2.2.2.2 j (hfm ▸ hj)
   exact ⟨V, hV, (dist_eq_norm V w₀).trans_le (hVw.trans hCt)⟩
 
-/-- **Quadratic lower bound at a simple root, over a base `ℂ`.** With `C`, `t₀` and `δ` as in
-`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`,
-for Lebesgue measure on the base `ℂ` and a base radius `r = κ t` with `0 < κ ≤ 1`, the lower bound
+/-- **Quadratic lower bound at a simple root, over a base `ℂ`.** There are `C`, `t₀` and, at each
+scale `t ≤ t₀`, a tolerance `δ` such that the bound of
+`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`
+holds for Lebesgue measure on the base `ℂ` and a base radius `r = κ t` with `0 < κ ≤ 1`, where it
 reads `ν (closedBall (z₀, w₀) t) ≥ (π² κ² / 16) t²` at the scale `t`. The hypotheses on `F`, `T`
 and `ν`, and the tolerance `δ`, concern this one scale; the measure `ν` has quadratic lower density
 at `(z₀, w₀)` only when they hold at every small scale `t` with the same `κ`. -/
