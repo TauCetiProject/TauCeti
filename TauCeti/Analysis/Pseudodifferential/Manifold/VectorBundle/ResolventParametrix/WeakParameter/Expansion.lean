@@ -76,7 +76,9 @@ For a positive elliptic `P`, the expansions `pᵢ + qᵢ` exist on any sector, s
 parametrix of `1 - r P` gaining one order uniformly on any open subset of a sector `Re r ≤ δ ‖r‖`,
 `δ < 1`, such as the open left half-plane
 (`exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos` in the
-namespace `TauCeti`). Expansions including the lower homogeneous terms of the chart symbols give
+namespace `TauCeti`). Expansions including the lower homogeneous terms of the chart symbols, which
+exist up to any order
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`), give
 remainders gaining more orders.
 
 ## Main definitions
