@@ -340,22 +340,15 @@ theorem _root_.IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lif
   by_cases hx : IsIntegral k' x
   · have hxk := hx.of_minpoly_mem_lifts h
     let bK := adjoin.powerBasis hxk
-    let bF := adjoin.powerBasis hx
-    have hdim : bK.dim = bF.dim := by
-      rw [← bK.finrank, ← bF.finrank]
-      exact IntermediateField.finrank_adjoin_simple_eq_of_minpoly_mem_lifts h
     apply IntermediateField.LinearDisjoint.of_basis_left bK.basis
-    have hli : LinearIndependent k' ((k'⟮x⟯).val ∘ bF.basis) :=
-      bF.basis.linearIndependent.map' (k'⟮x⟯).val.toLinearMap
-        (LinearMap.ker_eq_bot.mpr (k'⟮x⟯).val.injective)
-    have hh (i : Fin bK.dim) :
-        (k⟮x⟯).val (bK.basis i) = (k'⟮x⟯).val (bF.basis (finCongr hdim i)) := by
-      rw [PowerBasis.basis_eq_pow, PowerBasis.basis_eq_pow, map_pow, map_pow]
-      simp [bK, bF, adjoin.powerBasis_gen, AdjoinSimple.coe_gen]
-    have heq : (k⟮x⟯).val ∘ bK.basis = ((k'⟮x⟯).val ∘ bF.basis) ∘ finCongr hdim :=
-      funext hh
-    rw [heq]
-    exact hli.comp _ (finCongr hdim).injective
+    have hb : (k⟮x⟯).val ∘ bK.basis = fun i : Fin bK.dim ↦ x ^ (i : ℕ) := by
+      funext i
+      simp only [Function.comp_apply, PowerBasis.basis_eq_pow, map_pow, bK,
+        adjoin.powerBasis_gen, AdjoinSimple.coe_gen]
+    have hdim : bK.dim = (minpoly k' x).natDegree := by
+      rw [bK, adjoin.powerBasis_dim, ← minpoly.map_algebraMap hxk h, Polynomial.natDegree_map]
+    rw [hb, hdim]
+    exact linearIndependent_pow (K := k') x
   · have htr : Transcendental k' x := fun ha ↦ hx ha.isIntegral
     have hd := (IntermediateField.linearDisjoint_adjoin_simple_of_transcendental (k := k) htr).symm
     rw [IntermediateField.linearDisjoint_iff, ← AlgHom.fieldRange_toSubalgebra]
