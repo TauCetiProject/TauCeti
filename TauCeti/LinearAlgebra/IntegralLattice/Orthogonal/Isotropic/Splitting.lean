@@ -7,9 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
-public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 import TauCeti.Algebra.Module.Primitive.Rational
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -18,14 +17,15 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 * `TauCeti.IntegralLattice.isCompl_span_pair_orthogonal`,
   `TauCeti.IntegralLattice.coe_projectionOnto_orthogonal_span_pair`,
   `TauCeti.IntegralLattice.isUnimodular_restrict_orthogonal_span_pair`: orthogonal splitting and
-  unimodularity for `(ℤv + ℤw)^⊥` when `v² = 0` and `v · w = 1`.
+  descent of unimodularity from a unimodular `L` to `(ℤv + ℤw)^⊥` when `v² = 0` and `v · w = 1`.
 * `TauCeti.IntegralLattice.restrictRadicalQuotientMap_orthogonal_eq_zero_iff`: for a primitive
   vector `v` in a nondegenerate lattice, the kernel of `v^⊥ → (v^⊥).radicalQuotient` is
   `v^⊥ ∩ ℤv`, which is `ℤv` when `v` is isotropic.
 * `TauCeti.IntegralLattice.orthogonal_span_pair_le_orthogonal_span_singleton_left`,
   `TauCeti.IntegralLattice.isotropicRadicalQuotientIsometry`, and
   `TauCeti.IntegralLattice.isUnimodular_radicalQuotient_restrict_orthogonal`: identification of
-  `(v^⊥).radicalQuotient` with `(ℤv + ℤw)^⊥`, which is unimodular when `L` is unimodular.
+  `(v^⊥).radicalQuotient` with `(ℤv + ℤw)^⊥` for nondegenerate `L`. The quotient is unimodular
+  when `L` is unimodular.
 -/
 
 public section
@@ -77,13 +77,8 @@ theorem coe_projectionOnto_orthogonal_span_pair (x : L) :
   have hdiff : x - rhs ∈ q := by
     rw [hplane]
     exact add_mem (smul_mem _ _ (subset_span (by simp))) (smul_mem _ _ (subset_span (by simp)))
-  have hsplit : x = rhs + (x - rhs) := by abel
-  conv_lhs =>
-    rw [hsplit, map_add,
-      Submodule.projectionOnto_apply_left (L.isCompl_span_pair_orthogonal hv hvw).symm ⟨rhs, hrhs⟩,
-      Submodule.projectionOnto_apply_of_mem_right
-        (L.isCompl_span_pair_orthogonal hv hvw).symm hdiff]
-  simp
+  exact Submodule.projection_apply_eq_of_mem_of_sub_mem
+    (L.isCompl_span_pair_orthogonal hv hvw).symm hrhs hdiff
 
 /-- When `L` is unimodular and `v² = 0`, `v · w = 1`, the restriction of `L` to `(ℤv + ℤw)^⊥` is
 unimodular. -/
@@ -139,7 +134,7 @@ private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
       (LinearMap.ker (L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ v)))) := by
   have hprim : IsPrimitive v :=
     isPrimitive_def.mpr ⟨L.integralForm w, L.integralForm_eq_one_symm hvw⟩
-  refine L.isCompl_comap_ker_restrictRadicalQuotientMap
+  refine Submodule.isCompl_comap_ker_of_sub_smul_mem (L.restrictRadicalQuotientMap _)
     (LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mpr hv)
     (L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff hprim) _ (L.integralForm w)
     (L.integralForm_eq_one_symm hvw) ?_ ?_

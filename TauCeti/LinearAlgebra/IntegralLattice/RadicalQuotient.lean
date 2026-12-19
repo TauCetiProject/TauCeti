@@ -443,24 +443,6 @@ theorem restrictRadicalQuotientIsometry_apply_of_sub_mem_ker (x : S) (y : P)
   rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at h
   rw [← h, restrictRadicalQuotientIsometry_carrierEquiv_apply]
 
-/-- A functional normalized at a generator of the radical splits the quotient projection
-when its associated projection takes values in the given submodule. -/
-theorem isCompl_comap_ker_restrictRadicalQuotientMap (L : IntegralLattice V)
-    {S : Submodule ℤ L} {v : L} (hv : v ∈ S)
-    (hz : ∀ x : S, L.restrictRadicalQuotientMap S x = 0 ↔ (x : L) ∈ ℤ ∙ v)
-    (P : Submodule ℤ L) (φ : L →ₗ[ℤ] ℤ) (hφ : φ v = 1)
-    (hker : P ≤ LinearMap.ker φ) (hproj : ∀ u : S, (u : L) - φ u • v ∈ P) :
-    IsCompl (P.comap S.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap S)) := by
-  refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
-  · obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp ((hz x).mp (LinearMap.mem_ker.mp hx0))
-    have h0 : φ (x : L) = 0 := LinearMap.mem_ker.mp (hker (by simpa using hx))
-    rw [← hk, map_zsmul, smul_eq_mul, hφ, mul_one] at h0
-    rw [h0, zero_smul] at hk
-    exact Subtype.ext hk.symm
-  · refine eq_top_iff.mpr fun u _ ↦ Submodule.mem_sup.mpr
-      ⟨u - φ u • ⟨v, hv⟩, by simpa using hproj u, φ u • ⟨v, hv⟩, ?_, sub_add_cancel _ _⟩
-    exact LinearMap.mem_ker.mpr ((hz _).mpr (Submodule.mem_span_singleton.mpr ⟨φ u, by simp⟩))
-
 end Restrict
 
 end IntegralLattice

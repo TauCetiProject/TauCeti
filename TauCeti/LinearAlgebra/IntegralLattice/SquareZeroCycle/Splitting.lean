@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
-public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Splitting
-public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Quotient.Prod
 
 /-!
@@ -354,7 +351,8 @@ private theorem sub_smul_nullClass_mem_map_spanInfOrthogonal (u : C.spanSubmodul
 noncomputable def spanInfOrthogonalIsometry :
     Isometry C.cycleQuotientLattice (L.restrict (S.spanInfOrthogonal.map S.orthogonal.subtype)) :=
   restrictRadicalQuotientIsometry S.map_subtype_spanInfOrthogonal_le
-    (L.isCompl_comap_ker_restrictRadicalQuotientMap C.nullClass_mem_spanSubmodule
+    (Submodule.isCompl_comap_ker_of_sub_smul_mem (L.restrictRadicalQuotientMap _)
+      C.nullClass_mem_spanSubmodule
       C.toCycleQuotient_eq_zero_iff (S.spanInfOrthogonal.map S.orthogonal.subtype)
         (L.integralForm S.e)
       S.integralForm_e_nullClass S.map_spanInfOrthogonal_le_ker
