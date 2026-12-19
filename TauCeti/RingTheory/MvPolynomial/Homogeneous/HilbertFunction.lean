@@ -14,11 +14,11 @@ public import Mathlib.RingTheory.Polynomial.HilbertPoly
 public import TauCeti.RingTheory.GradedAlgebra.Quotient
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dimension.Finite
-import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.Polynomial.HilbertPoly
 
 /-!
 # The Hilbert function of a quotient of a polynomial ring
@@ -110,8 +110,10 @@ theorem hilbertFunction_top (s : ℕ) : (⊤ : Ideal (MvPolynomial σ k)).hilber
 
 /-- In finitely many variables the Hilbert function is antitone in the ideal: a larger ideal has a
 smaller quotient in each degree. -/
-theorem hilbertFunction_antitone [Finite σ] {I J : Ideal (MvPolynomial σ k)} (hIJ : I ≤ J)
-    (s : ℕ) : J.hilbertFunction s ≤ I.hilbertFunction s := by
+theorem hilbertFunction_antitone [Finite σ] (s : ℕ) :
+    Antitone fun I : Ideal (MvPolynomial σ k) ↦ I.hilbertFunction s := by
+  intro I J hIJ
+  dsimp only
   rw [hilbertFunction_def, hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
     TauCeti.GradedAlgebra.quotientPiece_def, ← Ideal.Quotient.factorₐ_comp_mk k hIJ,
     AlgHom.comp_toLinearMap, Submodule.map_comp]
@@ -144,15 +146,7 @@ theorem hilbertPolynomial_bot [Fintype σ] :
       (Polynomial.hilbertPoly (1 : Polynomial ℚ) (Fintype.card σ)).eval (s : ℚ) := by
   refine eventually_atTop.2 ⟨1, fun s hs ↦ ?_⟩
   obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le' hs
-  rw [hilbertFunction_bot]
-  rcases Nat.eq_zero_or_pos (Fintype.card σ) with h | h
-  · rw [h, Nat.multichoose_zero_succ, Polynomial.hilbertPoly_zero_right, Polynomial.eval_zero,
-      Nat.cast_zero]
-  · rw [← Polynomial.coeff_mul_invOneSubPow_eq_hilbertPoly_eval _
-      (by rw [Polynomial.natDegree_one]; omega), Polynomial.coe_one,
-      one_mul, PowerSeries.invOneSubPow_val_eq_mk_sub_one_add_choose_of_pos _ _ h,
-      PowerSeries.coeff_mk, Nat.multichoose_eq, Nat.choose_symm_add,
-      show Fintype.card σ + (s + 1) - 1 = Fintype.card σ - 1 + (s + 1) by omega]
+  rw [hilbertFunction_bot, Polynomial.hilbertPoly_one_eval_natCast_succ]
 
 /-- **Existence of the Hilbert polynomial.** For a homogeneous ideal `I` in finitely many variables
 there is a polynomial `P ∈ ℚ[X]` whose values are those of the Hilbert function of `I` in all large
@@ -169,12 +163,8 @@ theorem IsHomogeneous.exists_hilbertPolynomial [Fintype σ] {I : Ideal (MvPolyno
   let 𝒬 := TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I
   let ℳ := TauCeti.coarsenGrading 𝒬 f
   have hℳ (s : ℕ) : ℳ s = 𝒬 s := TauCeti.coarsenGrading_apply_of_injective 𝒬 Nat.cast_injective s
-  -- `TauCeti.coarsenGrading` is the supremum over the fibres that `iSup_fiber` produces.
-  have hℳint : DirectSum.IsInternal ℳ := by
-    have h := (TauCeti.GradedAlgebra.isInternal_quotientPiece _ I hI).iSup_fiber f
-    rwa [show (fun j ↦ ⨆ i, ⨆ (_ : f i = j), 𝒬 i) = ℳ from
-      funext fun j ↦ (TauCeti.coarsenGrading_apply 𝒬 f j).symm] at h
-  let _ : DirectSum.Decomposition ℳ := hℳint.chooseDecomposition
+  -- The induced grading of the quotient; `TauCeti.coarsenGrading` inherits its decomposition.
+  let _ := TauCeti.GradedAlgebra.gradedAlgebraQuotientPiece (homogeneousSubmodule σ k) I hI
   have hgraded (i : ℕ) (j : ℤ) (p : MvPolynomial σ k) (hp : p ∈ homogeneousSubmodule σ k i)
       (m : MvPolynomial σ k ⧸ I) (hm : m ∈ ℳ j) : p • m ∈ ℳ (j + i) := by
     refine TauCeti.smul_mem_coarsenGrading (r := i) (fun n x hx ↦ ?_) f hm
