@@ -269,7 +269,8 @@ using the pullback composition comparison on the source and target sheaves. -/
 
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Faithful where
-  map_injective h' := hom_ext (by simpa using congrArg (fun f ↦ f.hom.hom) h')
+  -- Enlargement preserves the underlying sheaf morphism definitionally.
+  map_injective h' := hom_ext (congrArg (fun f ↦ f.hom.hom) h')
 
 instance enlarge_additive {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Additive where
