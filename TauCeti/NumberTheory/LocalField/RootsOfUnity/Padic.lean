@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
-import Mathlib.Algebra.CharP.Algebra
-import Mathlib.NumberTheory.Padics.RingHoms
+import Mathlib.Data.Int.GCD
+import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
@@ -17,20 +17,17 @@ import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
 For an odd prime `p`, the field `ℚ_p` contains no primitive `p`-th root of unity, because the
 cyclotomic polynomial `Φ_p` is irreducible of degree `p - 1 > 1` over `ℚ_p`. Hence the group of
-roots of unity of `ℚ_p` has order `p - 1`, and every homomorphism from it to a group in which
-each element has order dividing `p` is trivial.
+roots of unity of `ℚ_p` has order `p - 1`, and every homomorphism from it to a monoid in which
+every element has `p`-th power `1` is trivial.
 
 ## Main results
 
-* `Padic.ringChar_residueField`: the residue field of `ℚ_p` has characteristic `p`.
 * `TauCeti.pPowerRootsOfUnity_ratPadic_eq_bot`: for odd `p`, the `p`-power roots of unity of
   `ℚ_p` are trivial.
 * `TauCeti.natCard_torsion_units_ratPadic`: for odd `p`, the roots of unity of `ℚ_p` form a
   group of order `p - 1`.
-* `MonoidHom.eq_one_of_pow_eq_one_of_coprime_natCard`: a homomorphism whose values have
-  exponent `n`, coprime to the order of the source, is trivial.
-* `TauCeti.subsingleton_monoidHom_torsion_units_ratPadic_zmod`: for odd `p`, every
-  homomorphism from the roots of unity of `ℚ_p` to `Multiplicative (ZMod p)` is trivial.
+* `TauCeti.subsingleton_monoidHom_torsion_units_ratPadic`: for odd `p`, every homomorphism from
+  the roots of unity of `ℚ_p` to a monoid in which every element has `p`-th power `1` is trivial.
 
 ## References
 
@@ -41,31 +38,6 @@ each element has order dividing `p` is trivial.
 public section
 
 open IsLocalRing ValuativeRel IsNonarchimedeanLocalField
-
-/-- A homomorphism from a group `G` to a monoid, whose values `φ g` satisfy `φ g ^ n = 1` for an
-`n` coprime to the cardinality of `G`, is trivial: the order of `φ g` divides both `n` and
-`Nat.card G`. -/
-theorem MonoidHom.eq_one_of_pow_eq_one_of_coprime_natCard {G H : Type*} [Group G] [Monoid H]
-    (φ : G →* H) {n : ℕ} (hφ : ∀ g, φ g ^ n = 1) (hn : n.Coprime (Nat.card G)) : φ = 1 := by
-  ext g
-  rw [MonoidHom.one_apply]
-  have h1 : orderOf (φ g) ∣ n := orderOf_dvd_of_pow_eq_one (hφ g)
-  have h2 : orderOf (φ g) ∣ Nat.card G :=
-    orderOf_dvd_of_pow_eq_one (by rw [← map_pow, pow_card_eq_one', map_one])
-  exact orderOf_eq_one_iff.1 (Nat.eq_one_of_dvd_coprimes hn h1 h2)
-
-namespace Padic
-
-variable (p : ℕ) [Fact p.Prime]
-
-/-- The residue field of `ℚ_[p]` has characteristic `p`. -/
-theorem ringChar_residueField : ringChar 𝓀[ℚ_[p]] = p := by
-  let e : 𝓀[ℚ_[p]] ≃+* ZMod p :=
-    (IsLocalRing.ResidueField.mapEquiv (integerRingEquiv p)).trans PadicInt.residueField
-  have : CharP 𝓀[ℚ_[p]] p := charP_of_injective_ringHom (f := e.symm.toRingHom) e.symm.injective p
-  exact ringChar.eq _ p
-
-end Padic
 
 namespace TauCeti
 
@@ -103,17 +75,18 @@ theorem natCard_torsion_units_ratPadic (hp : p ≠ 2) :
     pPowerRootsOfUnity_ratPadic_eq_bot hp, Subgroup.card_bot, mul_one]
 
 /-- **For an odd prime `p`, there is exactly one homomorphism from the roots of unity of `ℚ_[p]`
-to `Multiplicative (ZMod p)`**, namely the trivial one: the source has order `p - 1`, which is
-prime to the exponent `p` of the target. -/
-theorem subsingleton_monoidHom_torsion_units_ratPadic_zmod (hp : p ≠ 2) :
-    Subsingleton (CommGroup.torsion ℚ_[p]ˣ →* Multiplicative (ZMod p)) := by
-  have key (φ : CommGroup.torsion ℚ_[p]ˣ →* Multiplicative (ZMod p)) : φ = 1 := by
-    refine φ.eq_one_of_pow_eq_one_of_coprime_natCard (n := p) (fun g ↦ ?_) ?_
-    · apply Multiplicative.toAdd.injective
-      simp [toAdd_pow, nsmul_eq_mul]
-    · rw [natCard_torsion_units_ratPadic hp]
-      exact (Nat.coprime_self_sub_right (Fact.out : p.Prime).one_lt.le).2
-        (Nat.coprime_one_right p)
+to a monoid `H` in which every element has `p`-th power `1`**, namely the trivial one: the source
+has order `p - 1`, which is prime to `p`. -/
+theorem subsingleton_monoidHom_torsion_units_ratPadic {H : Type*} [Monoid H] (hp : p ≠ 2)
+    (hH : ∀ h : H, h ^ p = 1) : Subsingleton (CommGroup.torsion ℚ_[p]ˣ →* H) := by
+  have hc : p.Coprime (Nat.card (CommGroup.torsion ℚ_[p]ˣ)) := by
+    rw [natCard_torsion_units_ratPadic hp]
+    exact (Nat.coprime_self_sub_right (Fact.out : p.Prime).one_lt.le).2 (Nat.coprime_one_right p)
+  have key (φ : CommGroup.torsion ℚ_[p]ˣ →* H) : φ = 1 := by
+    ext g
+    rw [MonoidHom.one_apply]
+    refine (pow_eq_one_iff_of_coprime hc).1 ⟨hH _, ?_⟩
+    rw [← map_pow, pow_card_eq_one', map_one]
   exact ⟨fun φ ψ ↦ (key φ).trans (key ψ).symm⟩
 
 end TauCeti
