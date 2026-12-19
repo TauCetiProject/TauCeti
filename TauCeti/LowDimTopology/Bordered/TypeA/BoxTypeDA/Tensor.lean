@@ -317,7 +317,7 @@ noncomputable def typeABoxTensorIdentityEquiv (hMm : Mm.IsStrictlyUnital ι)
           (by rw [Function.update_self, hιo s t hst]), LinearMap.zero_apply]
     simp [map_sum, h]
   right_inv m := by
-    change ∑ s, Mm.act 1 (fun _ => ι s) m = m
+    dsimp only
     have hr (r : Fin 1 → S) :
         (fun _ : Fin 1 => ι (Equiv.funUnique (Fin 1) S r)) = fun l => ι (r l) :=
       funext fun l => by rw [Fin.fin_one_eq_zero l]; rfl

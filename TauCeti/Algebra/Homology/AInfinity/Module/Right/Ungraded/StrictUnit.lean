@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -176,13 +177,9 @@ theorem IsStrictlyUnital.act_act_one [CharP R 2] (hMm : Mm.IsStrictlyUnital ι) 
     rw [ungradedStasheffMul_succ_apply, Finset.sum_eq_single 0 (fun l _ hl => by
       rw [hMm.act_contractNth_eq_zero (by omega) hb0
         (Or.inr (Nat.pos_of_ne_zero fun h => hl (Fin.ext h))), LinearMap.zero_apply]) (by simp)]
-    refine congrArg (fun c => Mm.act (n + 1) c m) (funext fun k => ?_)
-    rcases eq_or_ne k 0 with rfl | hk
-    · rw [Fin.contractNth_apply_of_eq _ _ _ _ rfl, Function.update_self]
-      rfl
-    · rw [Fin.contractNth_apply_of_gt _ _ _ _
-        (by simpa using Nat.pos_of_ne_zero fun h => hk (Fin.ext h)), Function.update_of_ne hk]
-      rfl
+    rw [hb, ← Fin.insertNth_zero']
+    exact congrArg (fun c => Mm.act (n + 1) c m)
+      (Fin.contractNth_castSucc_insertNth_castSucc (· * ·) (0 : Fin (n + 1)) (ι s) a)
   rw [hcomp, hMm.ungradedStasheffDiff_eq_zero hs (by omega) hb0, hmul, add_zero] at h
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
 
@@ -197,45 +194,11 @@ theorem IsStrictlyUnital.act_update_castSucc_mul [CharP R 2] (hMm : Mm.IsStrictl
     Mm.act (n + 2) (Function.update a i.castSucc (a i.castSucc * ι s)) m =
       Mm.act (n + 2) (Function.update a i.succ (ι s * a i.succ)) m := by
   -- The inputs `a₁, …, aᵢ, ι s, aᵢ₊₁, …, aₙ₊₂`, with `ι s` at position `i + 1`.
-  let b : Fin (n + 3) → A := fun j =>
-    if h : (j : ℕ) ≤ i then a ⟨j, by omega⟩
-    else if (j : ℕ) = i + 1 then ι s else a ⟨j - 1, by omega⟩
-  have hbl (j : Fin (n + 3)) (h : (j : ℕ) ≤ i) : b j = a ⟨j, by omega⟩ := dite_eq_left h
-  have hbp (j : Fin (n + 3)) (h : (j : ℕ) = i + 1) : b j = ι s := by
-    simp only [b, dite_eq_right (show ¬(j : ℕ) ≤ i by omega), ite_eq_left h]
-  have hbg (j : Fin (n + 3)) (h : (i : ℕ) + 1 < j) : b j = a ⟨j - 1, by omega⟩ := by
-    simp only [b, dite_eq_right (show ¬(j : ℕ) ≤ i by omega),
-      ite_eq_right (show (j : ℕ) ≠ i + 1 by omega)]
-  have h := hMm.act_contractNth_castSucc_castSucc hs b i (hbp _ (by simp)) m
-  convert h using 3 <;> funext k
-  · -- Contracting `aᵢ` with `ι s`.
-    rcases lt_trichotomy (k : ℕ) i with hk | hk | hk
-    · rw [Fin.contractNth_apply_of_lt _ _ _ _ (by simpa using hk),
-        hbl _ (by simp only [Fin.val_castSucc]; omega),
-        Function.update_of_ne (fun h' => by rw [h'] at hk; simp at hk)]
-      rfl
-    · obtain rfl : k = i.castSucc := Fin.ext hk
-      rw [Fin.contractNth_apply_of_eq _ _ _ _ rfl, hbl _ (by simp), hbp _ (by simp),
-        Function.update_self]
-      rfl
-    · rw [Fin.contractNth_apply_of_gt _ _ _ _ (by simpa using hk),
-        hbg _ (by simp only [Fin.val_succ]; omega),
-        Function.update_of_ne (fun h' => by rw [h'] at hk; simp at hk)]
-      exact congrArg a (Fin.ext (by simp))
-  · -- Contracting `ι s` with `aᵢ₊₁`.
-    rcases lt_trichotomy (k : ℕ) (i + 1) with hk | hk | hk
-    · rw [Fin.contractNth_apply_of_lt _ _ _ _ (by simpa using hk),
-        hbl _ (by simp only [Fin.val_castSucc]; omega),
-        Function.update_of_ne (fun h' => by rw [h'] at hk; simp at hk)]
-      rfl
-    · obtain rfl : k = i.succ := Fin.ext (by simpa using hk)
-      rw [Fin.contractNth_apply_of_eq _ _ _ _ rfl, hbp _ (by simp), hbg _ (by simp),
-        Function.update_self]
-      rfl
-    · rw [Fin.contractNth_apply_of_gt _ _ _ _ (by simpa using hk),
-        hbg _ (by simp only [Fin.val_succ]; omega),
-        Function.update_of_ne (fun h' => by rw [h'] at hk; simp at hk)]
-      exact congrArg a (Fin.ext (by simp))
+  have h := hMm.act_contractNth_castSucc_castSucc hs
+    (Fin.insertNth (α := fun _ => A) i.succ.castSucc (ι s) a) i (Fin.insertNth_apply_same _ _ _) m
+  rwa [Fin.contractNth_castSucc_insertNth_castSucc,
+    Fin.contractNth_castSucc_eq_update_removeNth_succ, Fin.succ_castSucc, Fin.removeNth_insertNth,
+    Fin.insertNth_apply_same, ← Fin.succ_castSucc, Fin.insertNth_succ_apply_castSucc] at h
 
 /-- **Units on the left of the inputs are absorbed.** For a strictly unital module over a ring of
 characteristic two, whose units `ι s` are cycles, if `m₂(m, ι (u 0)) = m` and
