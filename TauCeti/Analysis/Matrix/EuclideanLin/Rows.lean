@@ -64,7 +64,9 @@ theorem of_mul_transpose_of_eq_gram (w : ι → EuclideanSpace ℝ k) :
     (of fun p j ↦ w p j) * (of fun p j ↦ w p j)ᵀ = gram ℝ w := by
   rw [Matrix.gram_eq_conjTranspose_mul (EuclideanSpace.basisFun k ℝ) w,
     Matrix.conjTranspose_eq_transpose_of_trivial]
-  rfl
+  ext p q
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply,
+    EuclideanSpace.basisFun_repr]
 
 /-- The matrix whose rows are the products `vₚ ⊗ uₚ`, times its transpose, is the entrywise
 product of the Gram matrices of `u` and of `v`. -/
