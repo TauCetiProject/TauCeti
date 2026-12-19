@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.Algebra.Coalgebra.Comodule.ScalarExtension
 
 /-!
@@ -26,6 +26,7 @@ flat over `R`, the functor is faithful. This applies to every nonzero algebra ov
 * `TauCeti.FGComoduleCat.baseChange_comp_incl`: compatibility with the inclusion into all comodules.
 * `TauCeti.FGComoduleCat.baseChange_map_toLinearMap`, `TauCeti.FGComoduleCat.baseChange_map_tmul`:
   the values on morphisms.
+* `TauCeti.FGComoduleCat.additive_baseChange`: additivity for rings.
 * `TauCeti.FGComoduleCat.faithful_baseChange`: faithfulness for a faithfully flat algebra.
 
 ## References
@@ -71,6 +72,7 @@ theorem baseChange_comp_incl :
   (rfl)
 
 /-- The comodule underlying the scalar extension of a finite comodule. -/
+@[simp]
 theorem baseChange_obj_obj (M : FGComoduleCat.{u, v, w} R C) :
     ((baseChange R C A).obj M).obj = (ComoduleCat.baseChange R C A).obj M.obj :=
   (rfl)
@@ -89,6 +91,12 @@ theorem baseChange_map_tmul {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (a
     LinearMap.baseChange_tmul ..
 
 end CommSemiring
+
+/-- Scalar extension of finite comodules is an additive functor. -/
+instance additive_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] :
+    (baseChange.{u, v, w, x} R C A).Additive where
+  map_add {_ _ _ _} := ObjectProperty.hom_ext _ (ComoduleCat.baseChange R C A).map_add
 
 /-- Scalar extension of finite comodules along a faithfully flat algebra is a faithful functor. -/
 instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
+public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 
 import Mathlib.CategoryTheory.EqToHom
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -154,13 +155,21 @@ theorem baseChange_comp_forget₂ :
 
 end CommSemiring
 
-section FaithfullyFlat
+section CommRing
+
+/-- Scalar extension of comodules is an additive functor. -/
+instance additive_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] :
+    (baseChange.{u, v, w, x} R C A).Additive where
+  map_add {_ _ f g} := Comodule.Hom.toLinearMap_injective <| by
+    simp only [baseChange_map_toLinearMap, toLinearMap_add, LinearMap.baseChange_add]
 
 /-- Scalar extension of comodules along a faithfully flat algebra is a faithful functor. -/
 instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
     (baseChange.{u, v, w, x} R C A).Faithful where
   map_injective {M N} f g h := by
+    -- The lemma on faithfully flat algebras below needs an additive group.
     let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
     have hfg : f.toLinearMap = g.toLinearMap := LinearMap.ext fun m ↦ by
       have hm := LinearMap.congr_fun (congrArg (·.toLinearMap) h) ((1 : A) ⊗ₜ[R] m)
@@ -168,7 +177,7 @@ instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMono
       exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := A) N hm
     exact Comodule.Hom.toLinearMap_injective hfg
 
-end FaithfullyFlat
+end CommRing
 
 end ComoduleCat
 
