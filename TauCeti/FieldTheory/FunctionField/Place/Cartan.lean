@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Cartan exponents at a place
@@ -50,15 +51,10 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
     (hord : P.ord (g : Matrix (Fin n) (Fin n) F).det = 0) :
     g.cartanExponents P.integers = 0 := by
   rw [Matrix.GeneralLinearGroup.cartanExponents_eq_zero_iff]
-  let A : Matrix (Fin n) (Fin n) P.integers := Matrix.of fun i j ↦ ⟨g.val i j, hmem i j⟩
-  have hAmap : A.map (algebraMap P.integers F) = g.val := by ext i j; rfl
-  have hAdet_eq : (A.det : F) = g.val.det := by
-    rw [← hAmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det]; rfl
-  have hAdet : IsUnit A.det :=
-    (P.isUnit_iff_ord_eq_zero
-      (by rw [hAdet_eq]; exact ((isUnit_iff_isUnit_det _).mp g.isUnit).ne_zero)).mpr
-      (by rw [hAdet_eq, hord])
-  exact ⟨((isUnit_iff_isUnit_det A).mpr hAdet).unit,
-    Units.ext (by simpa [Matrix.GeneralLinearGroup.val_map_apply] using hAmap)⟩
+  refine P.integers.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one
+    (fun i j ↦ (P.integers.valuation_le_one_iff _).mpr (hmem i j)) ?_
+  have hne := ((isUnit_iff_isUnit_det _).mp g.isUnit).ne_zero
+  let d : P.integers := ⟨g.val.det, P.mem_integers_iff_ord_nonneg.mpr hord.ge⟩
+  exact (P.integers.valuation_eq_one_iff d).mp ((P.isUnit_iff_ord_eq_zero hne).mpr hord)
 
 end Matrix

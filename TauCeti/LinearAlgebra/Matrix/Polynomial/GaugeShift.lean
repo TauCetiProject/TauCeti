@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -173,18 +174,13 @@ def rightFactorGaugeGL [Fintype n] (B : Matrix n n K) : GL n (RatFunc K) :=
 theorem inv_rightFactorGaugeRat [Fintype n] (B : Matrix n n K) :
     (rightFactorGaugeRat B)⁻¹ =
       (RatFunc.X : RatFunc K) • ((charmatrix B).map (algebraMap K[X] (RatFunc K)))⁻¹ := by
-  have hdet : IsUnit ((charmatrix B).map (algebraMap K[X] (RatFunc K))).det :=
-    (isUnit_iff_isUnit_det _).mp (isUnit_charmatrix_map_ratFunc B)
-  refine Matrix.inv_eq_right_inv (n := n) (α := RatFunc K) ?_
-  rw [rightFactorGaugeRat_eq_inv_X_smul_charmatrix, smul_mul_smul_comm,
-    inv_mul_cancel₀ RatFunc.X_ne_zero, one_smul, Matrix.mul_nonsing_inv _ hdet]
+  rw [rightFactorGaugeRat_eq_inv_X_smul_charmatrix, Matrix.nonsing_inv_smul, inv_inv]
 
 /-- The inverse of `rightFactorGaugeGL B` has underlying matrix `X (X I - B)⁻¹`. -/
 theorem coe_inv_rightFactorGaugeGL [Fintype n] (B : Matrix n n K) :
     (((rightFactorGaugeGL B)⁻¹ : GL n (RatFunc K)) : Matrix n n (RatFunc K)) =
       (RatFunc.X : RatFunc K) • ((charmatrix B).map (algebraMap K[X] (RatFunc K)))⁻¹ := by
-  rw [← inv_rightFactorGaugeRat, ← coe_rightFactorGaugeGL]
-  exact (Matrix.inv_eq_right_inv (n := n) (α := RatFunc K) (rightFactorGaugeGL B).mul_inv).symm
+  rw [Matrix.coe_units_inv, coe_rightFactorGaugeGL, inv_rightFactorGaugeRat]
 
 /-- Rational horizontal equation for the right-factor gauge shift before cancellation. -/
 theorem rightFactorGaugeRat_rescale_mul_eq [Fintype n] (q : Kˣ) (M : Matrix n n K[X])
@@ -227,39 +223,6 @@ end Rational
 section DegreeAndEndpoints
 
 variable {K n : Type*} [Field K] [DecidableEq n]
-
-/-- The determinant of the shifted polynomial `(X I - c B) M(X)` scales the roots of `B` by
-`c` and leaves `M.det` unchanged. -/
-theorem det_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X]) (B : Matrix n n K)
-    {a : n → K} (hB : B.charpoly = ∏ j, (X - C (a j))) :
-    (charmatrix (c • B) * M).det =
-      (∏ j, (X - C (c * a j))) * M.det := by
-  rw [det_mul]
-  exact congrArg (· * M.det) (charpoly_smul_eq_prod_X_sub_C hB c)
-
-section
-
-variable {K : Type*} [CommRing K]
-
-/-- Evaluation at `z = 0` satisfies `A'(0) B = c B A(0)`. -/
-theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    (B : Matrix n n K) :
-    (charmatrix (c • B) * M).map (eval 0) * B =
-      c • (B * (M * charmatrix B).map (eval 0)) := by
-  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom,
-    Matrix.map_eval_charmatrix, Matrix.map_eval_charmatrix]
-  simp [Matrix.mul_assoc]
-
-/-- When `B` is invertible, evaluation at `z = 0` gives `A'(0) = c B A(0) B⁻¹`. -/
-theorem eval_zero_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    {B : Matrix n n K} (hB : IsUnit B) :
-    (charmatrix (c • B) * M).map (eval 0) =
-      c • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
-  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul c M B)
-  simpa only [Matrix.mul_assoc, Matrix.mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB),
-    Matrix.mul_one, smul_mul_assoc] using h
-
-end
 
 private theorem one_apply_mem_integers (P : Place K (RatFunc K)) (i j : n) :
     (1 : Matrix n n (RatFunc K)) i j ∈ P.integers := by

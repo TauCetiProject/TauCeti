@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 
@@ -202,40 +203,6 @@ theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
   obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.mp h.2
   rw [mul_one]; exact mul_mem hx hy
 
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-private theorem cartanExponents_nonneg_of_mem_range {g : GL (Fin n) K}
-    (hent : ∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap R K))
-    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {a : Fin n → ℤ} {x y : GL (Fin n) R}
-    (hg : g = map (algebraMap R K) x * GeneralLinearGroup.diagonal (fun k ↦ π ^ a k) *
-      map (algebraMap R K) y) (i : Fin n) :
-    0 ≤ a i := by
-  by_contra hi; push Not at hi
-  let m : ℕ := (-a i).toNat
-  have hmpos : 0 < m := by omega
-  have hma : a i = -(m : ℤ) := by omega
-  let hmat : Matrix (Fin n) (Fin n) K :=
-    ((x⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R).map (algebraMap R K) *
-      (g : Matrix (Fin n) (Fin n) K) *
-      ((y⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R).map (algebraMap R K)
-  have hdiag : hmat = ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL (Fin n) K) :
-      Matrix (Fin n) (Fin n) K) := by
-    have hGL : map (algebraMap R K) x⁻¹ * g * map (algebraMap R K) y⁻¹ =
-        GeneralLinearGroup.diagonal fun k ↦ π ^ a k := by rw [hg, map_inv, map_inv]; group
-    simpa only [hmat, Units.val_mul, val_map_apply, RingHom.mapMatrix_apply] using
-      congrArg (fun u : GL (Fin n) K ↦ (u : Matrix (Fin n) (Fin n) K)) hGL
-  let hS := (algebraMap R K).range
-  have hmem : hmat i i ∈ hS := by
-    simpa only [hmat, Matrix.mul_apply, Matrix.map_apply] using hS.sum_mem fun k _ ↦ hS.mul_mem
-      (hS.sum_mem fun l _ ↦ hS.mul_mem (RingHom.mem_range_self _ _) (hent l k))
-      (RingHom.mem_range_self _ _)
-  obtain ⟨r, hr⟩ := hmem
-  rw [hdiag, coe_diagonal_apply, Matrix.diagonal_apply_eq, hma, Units.val_zpow_eq_zpow_val,
-    _root_.zpow_neg, zpow_natCast] at hr
-  have hmul : algebraMap R K (ϖ ^ m * r) = algebraMap R K 1 := by
-    rw [map_mul, map_one, hr, map_pow, hπ, mul_inv_cancel₀ (pow_ne_zero m π.ne_zero)]
-  exact hϖ.not_isUnit ((isUnit_pow_iff hmpos.ne').mp
-    (isUnit_iff_exists_inv.mpr ⟨r, IsFractionRing.injective R K hmul⟩))
-
 /-- The Cartan exponents of `g` are all nonnegative if and only if every entry of `g` lies in the
 image of `R`. -/
 theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
@@ -248,7 +215,7 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
   rw [← ha_def] at hg
-  refine ⟨fun hnn i j ↦ ?_, fun hent i ↦ cartanExponents_nonneg_of_mem_range hent hϖ hπ hg i⟩
+  refine ⟨fun hnn i j ↦ ?_, fun hent i ↦ nonneg_of_diagonal_zpow_of_mem_range hent hϖ hπ hg i⟩
   let D : Matrix (Fin n) (Fin n) R := Matrix.diagonal fun k ↦ ϖ ^ (a k).toNat
   have hD : D.map (algebraMap R K) =
       ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL (Fin n) K) :
