@@ -181,7 +181,8 @@ theorem IsSuperharmonicOn.of_tendsto_of_monotone {ι : Type*} [Preorder ι]
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
 /-- The function equal to `⊤` on an open set `U` and to `0` off it is lower semicontinuous and
 never `⊥`, yet it is not superharmonic on any set that is a neighbourhood of a frontier point
-`x` of `U`: its means over all balls about `x` are `⊤`, which exceeds its value `0` at `x`.
+`x` of `U`: its means over all sufficiently small balls about `x` are `⊤`, which exceeds its
+value `0` at `x`.
 Averaging after replacing `⊤` by `0` would give the mean `0` there instead and admit it. -/
 theorem _root_.IsOpen.not_isSuperharmonicOn_indicator_top [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] {U : Set E} (hU : IsOpen U) (hx : Ω ∈ 𝓝 x) (hxU : x ∈ frontier U) :
