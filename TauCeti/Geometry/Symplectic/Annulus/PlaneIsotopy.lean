@@ -20,6 +20,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Dynamics.Flow.TimeDependent.Diffeomorph
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.Instances.AddCircle.Annulus
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # Isotopies of the closed strip as isotopies of the plane
@@ -274,16 +275,14 @@ private theorem exists_lipschitzWith_bump_smul {W : ℝ × (ℝ × ℝ) → ℝ 
     (fun ⟨t, x, y⟩ ↦ by simp [hper])
     (((χ.contDiff.comp contDiff_fst).mul (χ.contDiff.comp contDiff_snd.snd)).smul hW)
     ((isCompact_closedBall (1 / 2 : ℝ) χ.rOut).prod ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
-      (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))) fun q hq ↦ ?_
+      (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))) fun q ↦ ?_
   -- On the support both bumps are nonzero; translate `q` by an integer in `x` into `[0, 1]`.
-  have hsupp := tsupport_smul_subset_left (fun q : ℝ × (ℝ × ℝ) ↦ χ q.1 * χ q.2.2) W hq
-  have h₁ : q.1 ∈ tsupport χ :=
-    tsupport_comp_subset_preimage χ continuous_fst (tsupport_mul_subset_left hsupp)
-  have h₂ : q.2.2 ∈ tsupport χ :=
-    tsupport_comp_subset_preimage χ continuous_snd.snd (tsupport_mul_subset_right hsupp)
-  rw [χ.tsupport_eq] at h₁ h₂
-  refine ⟨-⌊q.2.1⌋, by simpa using h₁, ?_, by simpa using h₂⟩
-  simpa using fst_add_neg_floor_mem q.2
+  rw [← χ.tsupport_eq]
+  refine exists_int_add_mem_of_mem_tsupport (isClosed_tsupport χ) (isClosed_tsupport χ)
+    fun q hq ↦ ?_
+  have h := left_ne_zero_of_smul hq
+  exact ⟨subset_tsupport χ (left_ne_zero_of_mul h), mem_univ _,
+    subset_tsupport χ (right_ne_zero_of_mul h)⟩
 
 /-- **The cut-off velocity field.** A globally Lipschitz `C^n` field on the plane, depending on the
 time, periodic in `x` and tangent to both boundary lines of the strip, along which every point of

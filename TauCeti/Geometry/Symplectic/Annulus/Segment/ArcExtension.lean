@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.PartitionOfUnity
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Dynamics.Flow.TimeDependent.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.EqLine
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Basic
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # Extending an isotopy of arcs across the strip to a deck-equivariant isotopy of the plane
@@ -297,24 +297,6 @@ private theorem exists_periodize_arc {X : ℝ → ℝ × ℝ → ℝ × ℝ}
         simp [Prod.ext_iff]
       simp only [hdef, hpt, hχ0 t r hr k hk, zero_smul]
 
-/-- A field nonzero only at times in `(-1, 2)` and heights in `(ε, 1 - ε)` has, after an integer
-translation in `x`, its support in a compact box. -/
-private theorem exists_int_add_mem_of_mem_tsupport {Y : ℝ → ℝ × ℝ → ℝ × ℝ} {ε : ℝ}
-    (hYne : ∀ t p, Y t p ≠ 0 → t ∈ Ioo (-1) 2 ∧ p.2 ∈ Ioo ε (1 - ε)) :
-    ∀ q ∈ tsupport (fun q : ℝ × (ℝ × ℝ) ↦ Y q.1 q.2), ∃ m : ℤ,
-      q + m • ((0 : ℝ), ((1 : ℝ), (0 : ℝ))) ∈
-        Icc (-1 : ℝ) 2 ×ˢ (Icc (0 : ℝ) 1 ×ˢ Icc ε (1 - ε)) := by
-  intro q hq
-  have hsub : tsupport (fun q : ℝ × (ℝ × ℝ) ↦ Y q.1 q.2) ⊆
-      Icc (-1 : ℝ) 2 ×ˢ (univ ×ˢ Icc ε (1 - ε)) :=
-    closure_minimal (fun q hq ↦ by
-      obtain ⟨h₁, h₂⟩ := hYne _ _ hq
-      exact ⟨Ioo_subset_Icc_self h₁, mem_univ _, Ioo_subset_Icc_self h₂⟩)
-      (isClosed_Icc.prod (isClosed_univ.prod isClosed_Icc))
-  obtain ⟨h₁, -, h₂⟩ := hsub hq
-  refine ⟨-⌊q.2.1⌋, by simpa using h₁, ?_, by simpa using h₂⟩
-  simpa using fst_add_neg_floor_mem q.2
-
 /-- **The periodic velocity field.** A globally Lipschitz `C^n` field `Y` on the plane, depending
 on the time, periodic in `x`, vanishing near both boundary lines of the strip, along which every
 point `γ (σ t, r)` of the reparametrized arcs moves. It is the periodization in `x` of the cut-off
@@ -346,7 +328,8 @@ private theorem exists_periodic_velocity_arc (hn : 1 ≤ n) (hγ : ContDiff ℝ 
     (hYc.of_le (by exact_mod_cast hn))
     ((isCompact_Icc (a := (-1 : ℝ)) (b := 2)).prod
       ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod (isCompact_Icc (a := ε) (b := 1 - ε))))
-    (exists_int_add_mem_of_mem_tsupport hYne)
+    fun q ↦ exists_int_add_mem_of_mem_tsupport isClosed_Icc isClosed_Icc fun q hq ↦
+      ⟨Ioo_subset_Icc_self (hYne _ _ hq).1, mem_univ _, Ioo_subset_Icc_self (hYne _ _ hq).2⟩
   refine ⟨Y, K, ε, hε, hK, hYc, hYper, hYzero, fun t r ↦ ?_⟩
   by_cases hr : r ∈ Icc (0 : ℝ) 1
   · rw [hYarc t r hr]
