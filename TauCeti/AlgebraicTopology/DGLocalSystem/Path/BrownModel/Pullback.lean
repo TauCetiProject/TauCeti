@@ -278,6 +278,7 @@ induced by the inclusion of the part over the path component of `b` into `B ×_{
 isomorphism `TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent` is the
 fibration comparison with pulled-back coefficients
 `TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap`. -/
+@[reassoc]
 theorem pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap (n : ℕ) :
     (M.pullbackFibrationHomologyIsoPreimagePathComponent φ hφ q n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
@@ -620,7 +621,7 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_
   simp only [Category.assoc]
   -- Read both sides in the whole base changes, where they are the fibration comparisons.
   rw [hsq, pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap,
-    reassoc_of% (pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap M χ hχ q n)]
+    pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap_assoc]
   exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap M N ν hk_mem hk ψ hψ χ hχ hψφ q
     h hh₁ hh₂ n
 
