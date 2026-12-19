@@ -64,6 +64,15 @@ theorem measurable_puncturedPlaneHeight (c : ι → ℂ) : Measurable (punctured
     (Finset.measurable_sum _ fun _ _ ↦ measurable_const.div
       (Complex.equivRealProdCLM.symm.continuous.sub continuous_const).norm.measurable)
 
+/-- The height `|w| + ∑ i, 2 / |w - c i|` is continuous on the plane minus the centres. -/
+theorem continuousOn_puncturedPlaneHeight (c : ι → ℂ) :
+    ContinuousOn (puncturedPlaneHeight c) {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  simp only [funext (puncturedPlaneHeight_apply c)]
+  exact Complex.equivRealProdCLM.symm.continuous.norm.continuousOn.add
+    (continuousOn_finsetSum _ fun i _ ↦ continuousOn_const.div
+      (Complex.equivRealProdCLM.symm.continuous.sub continuous_const).norm.continuousOn
+      fun z hz ↦ norm_ne_zero_iff.2 (sub_ne_zero.2 (hz i)))
+
 /-- A point of the plane minus the centers of height less than `n` satisfies `|w| < n` and
 `|w - c i| > 2 / n` for every `i`. -/
 private theorem norm_lt_and_forall_lt_of_puncturedPlaneHeight_lt {c : ι → ℂ} {z : ℝ × ℝ}

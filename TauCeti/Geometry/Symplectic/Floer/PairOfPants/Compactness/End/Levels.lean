@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -36,6 +37,13 @@ along a subsequence, the ends converge to such a chain, with sphere bubbles allo
 
 With no heights, `γ 0 = x₁`, so a limit on `S` whose loops along the end converge to an orbit
 converges to the same orbit `x₁` as the solutions.
+A limit `v` of the solutions pointwise on `S` off finitely many points, whose loops in the end chart
+`φ_q` converge to an orbit of `H_q`, is such a limit
+(`exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart`), so its loops in `φ'_q`
+converge to `γ 0` (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`). The end
+structures `J_q(t)` are those of the structures along one circle of the end, so they are as regular
+as the structures, tamed and of period one (`contDiffOn_and_tames_and_periodic_of_comp`), as the
+chain of levels requires of them.
 
 The same holds along ends which move with the solutions, read through affine maps
 `Aₖ(w) = cₖ + aₖ w` as the input ends of the associativity family and the recentred output end of
@@ -203,6 +211,64 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
   -- The limit `v` on `S`, read in the end chart, is a limit on the half-cylinder.
   exact ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev,
     fun χ hχ v' hv' x hx hv'x ↦ hbase hχ (g := v' ∘ positiveEndChart q) hv' hx hv'x⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain along an end starts at the end orbit of the limit on `S`.** Let solutions `uₙ`
+converge pointwise to `v` on `S` off a finite set `Z`, and let the loops of `v` in the end chart
+`φ_q` converge to a one-periodic orbit `y` of `H_q`, pointwise in `M` and uniformly after applying a
+continuous `e`. Let `γ₀` be equal to every one-periodic orbit `x` of `H'_q` that is the end orbit
+of a limit `g` of the `uₙ` at the points `φ'_q(s, 0)` far out along the end, measured through `e`,
+as the first orbit of the chain of levels along `q` is. Then the loops `t ↦ v(φ'_q(s, t))` converge
+to `γ₀`, pointwise in `M` and uniformly after applying `e`. -/
+theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
+    (he : Continuous e) (q : Puncture) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    {Z : Finset (ℝ × ℝ)}
+    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    {y : ℝ → M} (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1)
+    (hyu : TendstoUniformly (fun s t ↦ e (v (endChart q (q.endSign * s, t)))) (e ∘ y) atTop)
+    (hyp : ∀ t, Tendsto (fun s ↦ v (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)))
+    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (positiveEndChart q (s, 0)))) atTop
+        (𝓝 (e (g (positiveEndChart q (s, 0)))))) →
+      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
+      Tendsto (fun s ↦ e (g (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
+    TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ₀ t)) := by
+  -- The loops of `v` in the positive end chart converge to an orbit `x` of `H'_q`, which is `γ₀`.
+  obtain ⟨x, hx, hux, hvu, hvp⟩ :=
+    exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he q hpt hy hyu hyp
+  obtain rfl := hbase hux hx ((he.tendsto _).comp (hvp 0))
+  exact ⟨hvu, hvp⟩
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **Structures read along a loop.** Let `J_p(z, x)` be structures on the tangent spaces of `M`,
+over parameters `p ∈ C` and points `z ∈ D`, which are `C³` in the charts of `M` jointly in `(p, z)`
+on a set `W ⊇ C × D` and tamed by `ω` over `D`. If the structures `J_q(t)` are those of `J_{p₁}`,
+for a `p₁ ∈ C`, along a `C³` loop `c` of period one in `D`, then they are `C³` in the charts of `M`,
+tamed by `ω`, and of period one. The end structures of the pair-of-pants and capping families are
+those along one circle of their end, as the chains of levels along the ends require. -/
+theorem contDiffOn_and_tames_and_periodic_of_comp (hω : ω.IsNondegenerate) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hCW : C ×ˢ D ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
+    {p₁ : P} (hp₁ : p₁ ∈ C) {c : ℝ → ℝ × ℝ} (hc : ContDiff ℝ 3 c) (hcD : ∀ t, c t ∈ D)
+    (hc₁ : Periodic c 1) (hJc : ∀ t x, J p₁ (c t) x = Jq t x) :
+    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) ∧ Periodic Jq 1 := by
+  refine ⟨fun α ↦ ?_, fun t x ↦ hJc t x ▸ hJt p₁ hp₁ _ (hcD t) x,
+    fun t ↦ funext fun x ↦ by rw [← hJc, ← hJc, hc₁]⟩
+  -- Read along the loop, the structures are a family over the points of `ℝ × ℝ`, constant in the
+  -- first coordinate, whose slice at `0` is `J_q`.
+  have hJS := contDiffOn_almostComplexInChartAt_of_contDiff_comp (fun α' ↦
+    contDiffOn_almostComplexInChartAt_of_uncurry (p := p₁) (hJ α')
+      (S := D ×ˢ (extChartAt I α').target) fun w hw ↦ ⟨hCW ⟨hp₁, hw.1⟩, hw.2⟩) hc hcD hJc α
+  exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq) (p := 0) hJS
+    fun w hw ↦ ⟨mem_univ _, hw.2⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 

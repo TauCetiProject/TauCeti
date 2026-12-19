@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.AtPoint
-import TauCeti.AlgebraicGeometry.LineBundle.Limit
+import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.LocallyConstant
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints

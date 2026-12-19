@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
@@ -66,7 +67,9 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
 * `TauCeti.IsSplitSimpleFamily.ofIso`: transport the family along pointwise isomorphisms,
-  preserving its scalar endomorphisms, hom orthogonality and finite presentations;
+  with arbitrary label type and no additional categorical equivalence;
+* `TauCeti.IsSplitSimpleFamily.map`: a full, faithful, essentially surjective `R`-linear functor
+  transports the family to its image `fun i ↦ H.obj (S i)`;
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
   sum of composites through members;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
@@ -257,6 +260,30 @@ theorem ofIso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T 
   exists_iso_biproduct X := by
     obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
     exact ⟨κ, inferInstance, f, ⟨d ≪≫ biproduct.mapIso (fun k ↦ e (f k))⟩⟩
+
+variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
+
+/-- The image of a split simple family under a full, faithful, essentially surjective
+`R`-linear functor is again a split simple family. -/
+theorem map (H : C ⥤ D) [H.Linear R] [H.Full] [H.Faithful] [H.EssSurj] :
+    IsSplitSimpleFamily R (fun i ↦ H.obj (S i)) := by
+  let : H.IsEquivalence := {}
+  let : H.Additive := Functor.additive_of_preserves_binary_products H
+  refine { bijective_algebraMap := ?_, homOrthogonal := ?_, exists_iso_biproduct := ?_ }
+  · intro i
+    have h : algebraMap R (End (H.obj (S i))) =
+        H.mapEndAlgHom R (S i) ∘ algebraMap R (End (S i)) :=
+      funext fun r ↦ ((H.mapEndAlgHom R (S i)).commutes r).symm
+    rw [h]
+    exact ((H.mapEndAlgHom_bijective_iff R (S i)).2
+      ⟨H.map_injective, H.map_surjective⟩).comp (hS.bijective_algebraMap i)
+  · intro i j hij
+    have := hS.homOrthogonal hij
+    exact (H.map_surjective (X := S i) (Y := S j)).subsingleton
+  · intro Y
+    obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct (H.objPreimage Y)
+    exact ⟨κ, inferInstance, f, ⟨(H.objObjPreimageIso Y).symm ≪≫
+      H.mapIso e ≪≫ H.mapBiproduct (fun k ↦ S (f k))⟩⟩
 
 /-- Morphisms out of an object are determined by their composites with the morphisms into it
 from members of the family. -/

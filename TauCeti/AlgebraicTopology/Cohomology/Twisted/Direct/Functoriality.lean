@@ -299,12 +299,8 @@ lemma isIso_directCohomologyMap_of_isIso
     (h₁ : ∀ n, IsIso (cohomologyPullback (Hom.fst f) L n))
     (h₂ : ∀ n, IsIso (cohomologyPullback (Hom.snd f) (Q.subspaceSystem L) n)) (n : ℕ) :
     IsIso (directCohomologyMap f L n) := by
-  have : QuasiIso (cochainComplexPullback (Hom.fst f) L) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2
-      (cohomologyPullback_eq (Hom.fst f) L n ▸ h₁ n)
-  have : QuasiIso (cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L)) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2
-      (cohomologyPullback_eq (Hom.snd f) (Q.subspaceSystem L) n ▸ h₂ n)
+  have := quasiIso_cochainComplexPullback_of_isIso _ _ h₁
+  have := quasiIso_cochainComplexPullback_of_isIso _ _ h₂
   have := quasiIso_directCochainComplexMap_of_quasiIso f L
   infer_instance
 

@@ -38,7 +38,9 @@ gives the same for the local systems of representations of any group `G` pulled 
 homomorphism `π₁(X, x) →* G`, which is how the coefficients of group (co)homology of `G` become
 local systems on a space with fundamental group `G`. Pulling back the local system of `ρ` along a
 map `f : Z → X` sending `z` to `x` gives the local system of `ρ` restricted along the induced
-homomorphism `π₁(Z, z) →* π₁(X, x)` (`ofRepresentationPullbackIso`).
+homomorphism `π₁(Z, z) →* π₁(X, x)` (`ofRepresentationPullbackIso`). The local system of a
+trivial representation on `V` is the constant system with fibre `V`
+(`ofRepresentationIsoConstantOfIsTrivial`).
 
 The functor out of the fundamental groupoid is `TauCeti.Groupoid.functorOfEndHom`, which only
 uses that every point is joined to `x`.
@@ -59,6 +61,8 @@ uses that every point is joined to `x`.
   of its monodromy representation.
 * `TauCeti.LocalCoefficientSystem.ofRepresentationPullbackIso`: the pullback of the local system of
   a representation along a pointed map is the local system of its restriction.
+* `TauCeti.LocalCoefficientSystem.ofRepresentationIsoConstantOfIsTrivial`: the local system of a
+  trivial representation is constant.
 
 ## Main results
 
@@ -315,6 +319,35 @@ def ofRepresentationMonodromyIso (L : LocalCoefficientSystem.{u, v, w} R X) :
 theorem ofRepresentationMonodromyIso_app_mk (L : LocalCoefficientSystem.{u, v, w} R X) :
     (ofRepresentationMonodromyIso x L).app (FundamentalGroupoid.mk x) = Iso.refl _ :=
   Groupoid.natIsoOfEnd_app_self _ _ _
+
+/-- **The local system of a trivial representation is constant**: when `ρ` fixes every vector,
+every path class acts on the fibres, all equal to `V`, by the identity, so `ofRepresentation x ρ`
+is the constant local system with fibre `V`, by the isomorphism which is the identity of `V` on
+every fibre. -/
+def ofRepresentationIsoConstantOfIsTrivial (ρ : Representation R (FundamentalGroup X x) V)
+    [ρ.IsTrivial] : ofRepresentation x ρ ≅ (constantFunctor X).obj (ModuleCat.of R V) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun p ↦ by
+    ext v
+    -- Both fibres are `ModuleCat.of R V` by `ofRepresentation_obj` and `constantFunctor_obj_obj`,
+    -- so the identity components are removed by `change`; `ρ` then acts by the identity, as does
+    -- the constant system.
+    change (ofRepresentation x ρ).map p v = v
+    exact (ofRepresentation_map_apply x ρ p v).trans (ρ.isTrivial_apply _ v)
+
+/-- `ofRepresentationIsoConstantOfIsTrivial` is the identity of `V` on every fibre. -/
+@[simp]
+theorem ofRepresentationIsoConstantOfIsTrivial_hom_app
+    (ρ : Representation R (FundamentalGroup X x) V) [ρ.IsTrivial] (y : FundamentalGroupoid X) :
+    (ofRepresentationIsoConstantOfIsTrivial x ρ).hom.app y = 𝟙 (ModuleCat.of R V) :=
+  (rfl)
+
+/-- The inverse of `ofRepresentationIsoConstantOfIsTrivial` is the identity of `V` on every
+fibre. -/
+@[simp]
+theorem ofRepresentationIsoConstantOfIsTrivial_inv_app
+    (ρ : Representation R (FundamentalGroup X x) V) [ρ.IsTrivial] (y : FundamentalGroupoid X) :
+    (ofRepresentationIsoConstantOfIsTrivial x ρ).inv.app y = 𝟙 (ModuleCat.of R V) :=
+  (rfl)
 
 section Pullback
 

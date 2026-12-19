@@ -74,6 +74,10 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   set `A` in a finite-dimensional real inner product space surround an interior point `t` of the
   convex hull of `A` uniformly: in every direction `η` one of them lies at height at least
   `κ * ‖η‖` above `t`, for a fixed `κ > 0`.
+* `Convex.exists_nonneg_weights_of_forall_exists_nonneg`: a theorem of the alternative
+  (Fan–Glicksberg–Hoffman). If a nonempty convex set of vectors `κ → ℝ`, `κ` finite, contains no
+  vector with all coordinates negative, then nonnegative weights, not all zero, have nonnegative
+  weighted sum on the set.
 
 ## References
 
@@ -81,10 +85,15 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   and 11.6.
 * J. M. Borwein and J. D. Vanderwerff, *Convex Functions: Constructions, Characterizations and
   Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
+* K. Fan, I. Glicksberg and A. J. Hoffman, *Systems of inequalities involving convex functions*,
+  Proc. Amer. Math. Soc. **8** (1957), 617–622.
 
 `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub` is adapted from
 `CKSD/Inference/ExponentialFamilyMLE.lean` in the lean-CKSD project,
 https://github.com/bjbraams/lean-CKSD.
+`Convex.exists_nonneg_weights_of_forall_exists_nonneg` is adapted from the separation step
+(`exists_nonneg_separator`) of `CKMA/Analysis/Convex/Duality/KKT.lean` of B. Braams, `lean-CKMA`
+(<https://github.com/bjbraams/lean-CKMA>).
 -/
 
 public section
@@ -383,3 +392,50 @@ theorem exists_separating_of_disjoint_intrinsicInterior (hP : Convex ℝ P)
     simpa only [← hl, v, map_sub, le_sub_iff_add_le] using hfQ v hv
 
 end Convex
+
+/-- **A theorem of the alternative for convex sets** (Fan–Glicksberg–Hoffman). If a nonempty
+convex set `S` of vectors `κ → ℝ`, with `κ` finite, contains no vector whose coordinates are all
+negative, then some weights `w j ≥ 0`, not all zero, make `∑ j, w j * p j` nonnegative on `S`. -/
+theorem Convex.exists_nonneg_weights_of_forall_exists_nonneg {κ : Type*} [Fintype κ]
+    {S : Set (κ → ℝ)} (hS : Convex ℝ S) (hne : S.Nonempty) (hN : ∀ p ∈ S, ∃ j, 0 ≤ p j) :
+    ∃ w : κ → ℝ, (∀ j, 0 ≤ w j) ∧ 0 < ∑ j, w j ∧ ∀ p ∈ S, 0 ≤ ∑ j, w j * p j := by
+  classical
+  -- separate `S` from the open negative orthant
+  have hdisj : Disjoint (univ.pi fun _ : κ => Iio (0 : ℝ)) S :=
+    Set.disjoint_left.2 fun p hp hpS => by
+      obtain ⟨j, hj⟩ := hN p hpS
+      exact (Set.mem_Iio.1 (Set.mem_univ_pi.1 hp j)).not_ge hj
+  obtain ⟨φ, c, hNφ, hSφ⟩ := geometric_hahn_banach_open
+    (convex_pi fun _ _ => convex_Iio 0) (isOpen_set_pi finite_univ fun _ _ => isOpen_Iio) hS hdisj
+  obtain ⟨p₀, hp₀⟩ := hne
+  obtain ⟨j₀, -⟩ := hN p₀ hp₀
+  set w : κ → ℝ := fun j => φ fun k => if j = k then 1 else 0
+  have hφ (p : κ → ℝ) : φ p = ∑ j, w j * p j := by
+    have h := LinearMap.pi_apply_eq_sum_univ φ.toLinearMap p
+    simp only [smul_eq_mul, ContinuousLinearMap.coe_coe, mul_comm (p _)] at h
+    exact h
+  -- the values of the separator at the points `-s - t eⱼ` of the orthant, `s > 0`, `t ≥ 0`
+  have hneg (s t : ℝ) (hs : 0 < s) (ht : 0 ≤ t) (j : κ) : -(s * ∑ k, w k) - t * w j < c := by
+    have h := hNφ (fun k => -s - if j = k then t else 0) (Set.mem_univ_pi.2 fun k => by
+      rw [Set.mem_Iio]
+      split_ifs <;> linarith)
+    simpa only [hφ, mul_sub, mul_neg, mul_ite, mul_zero, Finset.sum_sub_distrib,
+      Finset.sum_neg_distrib, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
+      ← Finset.sum_mul, mul_comm s, mul_comm t] using h
+  have hw (j : κ) : 0 ≤ w j := by
+    by_contra! hj
+    have h := hneg 1 (|c + ∑ k, w k| / -w j) one_pos (div_nonneg (abs_nonneg _) (by linarith)) j
+    rw [div_mul_eq_mul_div, mul_div_assoc, div_neg, div_self hj.ne, mul_neg_one] at h
+    linarith [le_abs_self (c + ∑ k, w k)]
+  have hσ : 0 < ∑ j, w j := by
+    refine (Finset.sum_nonneg fun j _ => hw j).lt_of_ne fun h0 => ?_
+    have hw0 := (Finset.sum_eq_zero_iff_of_nonneg fun j _ => hw j).1 h0.symm
+    have h := hSφ p₀ hp₀
+    rw [hφ, Finset.sum_eq_zero fun j hj => by rw [hw0 j hj, zero_mul]] at h
+    linarith [hneg 1 0 one_pos le_rfl j₀]
+  have hc : 0 ≤ c := by
+    by_contra! hc
+    have h := hneg (-c / ∑ k, w k) 0 (div_pos (neg_pos.2 hc) hσ) le_rfl j₀
+    rw [div_mul_cancel₀ _ hσ.ne', zero_mul, sub_zero, neg_neg] at h
+    exact lt_irrefl c h
+  exact ⟨w, hw, hσ, fun p hp => hc.trans ((hφ p) ▸ hSφ p hp)⟩
