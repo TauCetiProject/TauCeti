@@ -28,8 +28,9 @@ action of Mathlib's `UpperHalfPlane.J`, composed with an element of positive det
 * `TauCeti.UpperHalfPlane.isometry_J_smul`: the action of `UpperHalfPlane.J` is an isometry.
 * `IsIsometricSMul (GL (Fin 2) ℝ) ℍ` and `IsIsometricSMul PGL(2, ℝ) ℍ`: every element of
   `GL(2, ℝ)` and of `PGL(2, ℝ)` acts on `ℍ` by an isometry of the hyperbolic distance.
-* `IsIsometricSMul SL(2, R) ℍ`: for a commutative ring `R` with an algebra map to `ℝ`, such as
-  `SL(2, ℤ)`, Mathlib's action of `SL(2, R)` through `GL(2, ℝ)` is isometric.
+* `IsIsometricSMul SL(2, R) ℍ` and `IsIsometricSMul PSL(2, R) ℍ`: for a commutative ring `R`
+  with an algebra map to `ℝ`, such as `ℤ`, Mathlib's action of `SL(2, R)` through `GL(2, ℝ)` and
+  its descent to `PSL(2, R)` are isometric.
 
 ## References
 
@@ -95,6 +96,14 @@ instance : IsIsometricSMul (GL (Fin 2) ℝ) ℍ where
 `SL(2, R)` acts on `ℍ` by a hyperbolic isometry, the action of its image in `GL(2, ℝ)`. -/
 instance {R : Type*} [CommRing R] [Algebra R ℝ] : IsIsometricSMul SL(2, R) ℍ where
   isometry_smul g := isometry_smul ℍ (Matrix.SpecialLinearGroup.mapGL ℝ g)
+
+/-- For a commutative ring `R` with an algebra map to `ℝ`, such as `ℤ`, every element of
+`PSL(2, R)` acts on `ℍ` by a hyperbolic isometry, the action of any of its representatives in
+`SL(2, R)`. -/
+instance {R : Type*} [CommRing R] [Algebra R ℝ] : IsIsometricSMul PSL(2, R) ℍ where
+  isometry_smul q := by
+    induction q using QuotientGroup.induction_on with | _ g =>
+    simpa only [UpperHalfPlane.pslMk_smul] using isometry_smul ℍ g
 
 /-- Every element of `PGL(2, ℝ)` acts on `ℍ` by a hyperbolic isometry. -/
 instance : IsIsometricSMul PGL(2, ℝ) ℍ where
