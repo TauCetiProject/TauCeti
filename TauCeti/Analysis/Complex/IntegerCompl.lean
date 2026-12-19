@@ -15,7 +15,8 @@ The set `Complex.integerComplement` of complex numbers that are not integers is 
 (`Complex.dense_integerComplement`), since the integers form a countable set. Two continuous
 functions on `ℂ` with values in a Hausdorff space that agree off the integers therefore agree
 everywhere (`Complex.eq_of_forall_ne_intCast`).
-The complement contains every nonzero real number of absolute value below one.
+The complement contains every nonzero real number of absolute value below one, and each of its
+points differs from every integer (`Complex.integerComplement.ne_intCast`).
 -/
 
 public section
@@ -25,6 +26,10 @@ namespace Complex
 /-- The complement of the integers is dense in `ℂ`. -/
 theorem dense_integerComplement : Dense integerComplement :=
   (Set.countable_range ((↑) : ℤ → ℂ)).dense_compl ℂ
+
+/-- A point of the complement of the integers differs from every integer. -/
+theorem integerComplement.ne_intCast {x : ℂ} (hx : x ∈ integerComplement) (n : ℤ) : x ≠ n :=
+  fun h => hx ⟨n, h.symm⟩
 
 /-- Two continuous functions from `ℂ` to a Hausdorff space that agree off the integers agree
 everywhere. -/

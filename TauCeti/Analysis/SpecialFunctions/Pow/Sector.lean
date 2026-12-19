@@ -45,7 +45,7 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   the upper sign for `arg z ≤ 0` and the lower sign for `0 < arg z`.
 * `TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I`: the principal phase of
   `z e^{mπi}` is `arg z + mπ` only for `m = 0`, for `m = 1` with `z ≠ 0` and `arg z ≤ 0`, and for
-  `m = -1` with `0 < arg z`.
+  `m = -1` with `0 < arg z`; in the last two cases `z e^{mπi} = -z`.
 * `Complex.norm_one_add_cpow_le_of_abs_arg_le`: on the sector `|arg u| ≤ π - δ` the power
   `(1 + u) ^ c` grows at most like `(1 + ‖u‖) ^ max 0 c.re`.
 -/
@@ -225,7 +225,8 @@ theorem neg_cpow_of_arg_pos {z : ℂ} (hz : 0 < arg z) (s : ℂ) :
 last two cases `z e^{mπi} = -z`. -/
 theorem eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I {z : ℂ} {m : ℤ}
     (h : arg (z * exp (m * Real.pi * I)) = arg z + m * Real.pi) :
-    m = 0 ∨ m = 1 ∧ z ≠ 0 ∧ arg z ≤ 0 ∨ m = -1 ∧ 0 < arg z := by
+    m = 0 ∨ m = 1 ∧ z ≠ 0 ∧ arg z ≤ 0 ∧ z * exp (m * Real.pi * I) = -z ∨
+      m = -1 ∧ 0 < arg z ∧ z * exp (m * Real.pi * I) = -z := by
   have h₁ := neg_pi_lt_arg (z * exp (m * Real.pi * I))
   have h₂ := arg_le_pi (z * exp (m * Real.pi * I))
   have h₃ := neg_pi_lt_arg z
@@ -239,10 +240,10 @@ theorem eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I {z : ℂ} {m :
     exact_mod_cast this
   obtain rfl | rfl | rfl : m = -1 ∨ m = 0 ∨ m = 1 := by omega
   · push_cast at h₁
-    exact Or.inr (Or.inr ⟨rfl, by linarith⟩)
+    exact Or.inr (Or.inr ⟨rfl, by linarith, by simp [neg_mul, exp_neg]⟩)
   · exact Or.inl rfl
   · push_cast at h₂ h
-    refine Or.inr (Or.inl ⟨rfl, ?_, by linarith⟩)
+    refine Or.inr (Or.inl ⟨rfl, ?_, by linarith, by simp⟩)
     rintro rfl
     simp only [zero_mul, arg_zero, zero_add] at h
     linarith [Real.pi_pos]

@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Complex.IntegerCompl
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # `K_ν` across the cut: rotation of the argument and conjugation
@@ -71,15 +71,13 @@ theorem besselK_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
   have hK : Continuous fun ν : ℂ => besselK ν z := (differentiable_besselK_left z).continuous
   have hK' : Continuous fun ν : ℂ => besselK ν (-z) :=
     (differentiable_besselK_left (-z)).continuous
-  have hg : Continuous fun ν : ℂ => exp (-(ν * π * I)) * besselK ν z - π * I * besselI ν z :=
-    ((continuous_exp.comp (((continuous_id.mul continuous_const).mul continuous_const).neg)).mul
-      hK).sub (continuous_const.mul hI)
+  have hg : Continuous fun ν : ℂ => exp (-(ν * π * I)) * besselK ν z - π * I * besselI ν z := by
+    fun_prop
   refine congrFun (Continuous.ext_on dense_integerComplement hK' hg fun ν hν => ?_) ν
-  have hν' : ∀ n : ℤ, ν ≠ n := fun n hn => mem_integerComplement_iff.mp hν ⟨n, hn.symm⟩
   have hs : sin (π * ν) ≠ 0 := sin_pi_mul_ne_zero hν
-  simp only [besselK_eq_div_sin hν', besselI_neg_of_arg_nonpos _ hz]
-  rw [show -ν * π * I = -(ν * π) * I by ring, show -(ν * π * I) = -(ν * π) * I by ring,
-    show ν * π * I = (ν * π) * I by ring, exp_mul_I, exp_mul_I, cos_neg, sin_neg, mul_comm ν]
+  simp only [besselK_eq_div_sin (integerComplement.ne_intCast hν), besselI_neg_of_arg_nonpos _ hz]
+  simp only [← neg_mul, exp_mul_I]
+  simp only [neg_mul, cos_neg, sin_neg]
   field_simp
   ring
 
@@ -95,15 +93,13 @@ theorem besselK_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
   have hK : Continuous fun ν : ℂ => besselK ν z := (differentiable_besselK_left z).continuous
   have hK' : Continuous fun ν : ℂ => besselK ν (-z) :=
     (differentiable_besselK_left (-z)).continuous
-  have hg : Continuous fun ν : ℂ => exp (ν * π * I) * besselK ν z + π * I * besselI ν z :=
-    ((continuous_exp.comp ((continuous_id.mul continuous_const).mul continuous_const)).mul
-      hK).add (continuous_const.mul hI)
+  have hg : Continuous fun ν : ℂ => exp (ν * π * I) * besselK ν z + π * I * besselI ν z := by
+    fun_prop
   refine congrFun (Continuous.ext_on dense_integerComplement hK' hg fun ν hν => ?_) ν
-  have hν' : ∀ n : ℤ, ν ≠ n := fun n hn => mem_integerComplement_iff.mp hν ⟨n, hn.symm⟩
   have hs : sin (π * ν) ≠ 0 := sin_pi_mul_ne_zero hν
-  simp only [besselK_eq_div_sin hν', besselI_neg_of_arg_pos _ hz]
-  rw [show -(-ν * π * I) = (ν * π) * I by ring, show -(ν * π * I) = -(ν * π) * I by ring,
-    show ν * π * I = (ν * π) * I by ring, exp_mul_I, exp_mul_I, cos_neg, sin_neg, mul_comm ν]
+  simp only [besselK_eq_div_sin (integerComplement.ne_intCast hν), besselI_neg_of_arg_pos _ hz]
+  simp only [← neg_mul, exp_mul_I]
+  simp only [neg_mul, neg_neg, cos_neg, sin_neg]
   field_simp
   ring
 
@@ -115,12 +111,11 @@ theorem besselK_mul_exp_int_mul_pi_mul_I {ν : ℂ} (hν : ν ∈ integerComplem
     (h : arg (z * exp (m * π * I)) = arg z + m * π) :
     besselK ν (z * exp (m * π * I)) = exp (-(m * ν * π * I)) * besselK ν z -
       π * I * sin (m * ν * π) / sin (ν * π) * besselI ν z := by
-  have hν' : ∀ n : ℤ, ν ≠ n := fun n hn => mem_integerComplement_iff.mp hν ⟨n, hn.symm⟩
+  have hν' := integerComplement.ne_intCast hν
   rw [besselK_eq_div_sin hν', besselK_eq_div_sin hν', besselI_mul_exp_int_mul_pi_mul_I ν h,
-    besselI_mul_exp_int_mul_pi_mul_I (-ν) h,
-    show (m : ℂ) * -ν * π * I = -(m * ν * π) * I by ring,
-    show -((m : ℂ) * ν * π * I) = -(m * ν * π) * I by ring,
-    show (m : ℂ) * ν * π * I = (m * ν * π) * I by ring, exp_mul_I, exp_mul_I, cos_neg, sin_neg]
+    besselI_mul_exp_int_mul_pi_mul_I (-ν) h]
+  simp only [← neg_mul, exp_mul_I]
+  simp only [neg_mul, mul_neg, cos_neg, sin_neg]
   field_simp
   ring
 
@@ -131,21 +126,18 @@ theorem besselK_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) {z : ℂ} {m : ℤ}
     (h : arg (z * exp (m * π * I)) = arg z + m * π) :
     besselK n (z * exp (m * π * I)) =
       (-1) ^ (m * n) * besselK n z + (-1) ^ (n * (m - 1) - 1) * m * π * I * besselI n z := by
-  have hc : cos (n * π) = (-1) ^ n := cos_int_mul_pi n
   have he : exp (n * π * I) = (-1) ^ n := by
-    rw [exp_mul_I, hc, sin_int_mul_pi, zero_mul, add_zero]
+    rw [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, mul_assoc]
   have he' : exp (-(n * π * I)) = (-1) ^ n := by
-    rw [show -((n : ℂ) * π * I) = -(n * π) * I by ring, exp_mul_I, cos_neg, sin_neg, hc,
-      sin_int_mul_pi, neg_zero, zero_mul, add_zero]
+    rw [exp_neg, he, ← inv_zpow, inv_neg_one]
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
-    rfl | ⟨rfl, hz₀, hz⟩ | ⟨rfl, hz⟩
+    rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · simp
-  · rw [show z * exp (((1 : ℤ) : ℂ) * π * I) = -z by simp, besselK_neg_of_arg_nonpos _ hz₀ hz, he',
+  · rw [hneg, besselK_neg_of_arg_nonpos _ hz₀ hz, he',
       show n * ((1 : ℤ) - 1) - 1 = -1 by ring, zpow_neg_one, inv_neg_one]
     simp only [one_mul, Int.cast_one]
     ring
-  · rw [show z * exp (((-1 : ℤ) : ℂ) * π * I) = -z by simp [neg_mul, exp_neg],
-      besselK_neg_of_arg_pos _ hz, he,
+  · rw [hneg, besselK_neg_of_arg_pos _ hz, he,
       Odd.neg_one_zpow (n := n * ((-1 : ℤ) - 1) - 1) ⟨-n - 1, by ring⟩, zpow_mul, zpow_neg_one,
       inv_neg_one]
     push_cast
@@ -163,7 +155,7 @@ theorem besselK_conj (ν : ℂ) {z : ℂ} (hz : arg z ≠ π) :
   have hg : Continuous fun ν : ℂ => conj (besselK ν z) :=
     continuous_conj.comp (differentiable_besselK_left z).continuous
   refine congrFun (Continuous.ext_on dense_integerComplement hf hg fun ν hν => ?_) ν
-  have hν' : ∀ n : ℤ, ν ≠ n := fun n hn => mem_integerComplement_iff.mp hν ⟨n, hn.symm⟩
+  have hν' := integerComplement.ne_intCast hν
   have hν'' : ∀ n : ℤ, conj ν ≠ n := fun n hn => hν' n (by simpa using congrArg conj hn)
   rw [besselK_eq_div_sin hν'', besselK_eq_div_sin hν', ← map_neg, besselI_conj ν hz,
     besselI_conj (-ν) hz]

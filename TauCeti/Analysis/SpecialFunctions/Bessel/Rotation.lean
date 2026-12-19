@@ -182,17 +182,15 @@ theorem besselY_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
   have hY' : Continuous fun ν : ℂ => besselY ν (-z) :=
     (differentiable_besselY_left (neg_ne_zero.mpr hz₀)).continuous
   have hg : Continuous fun ν : ℂ =>
-      exp (-(ν * π * I)) * besselY ν z + 2 * I * cos (ν * π) * besselJ ν z :=
-    ((continuous_exp.comp (((continuous_id.mul continuous_const).mul continuous_const).neg)).mul
-      hY).add ((continuous_const.mul (continuous_cos.comp
-        (continuous_id.mul continuous_const))).mul hJ)
+      exp (-(ν * π * I)) * besselY ν z + 2 * I * cos (ν * π) * besselJ ν z := by
+    fun_prop
   refine congrFun (Continuous.ext_on dense_integerComplement hY' hg fun ν hν => ?_) ν
   have hs : sin (ν * π) ≠ 0 := by
     rw [mul_comm]
     exact sin_pi_mul_ne_zero hν
   simp only [besselY_eq_div_sin hν, besselJ_neg_of_arg_nonpos _ hz]
-  rw [show -ν * π * I = -(ν * π) * I by ring, show -(ν * π * I) = -(ν * π) * I by ring,
-    show ν * π * I = (ν * π) * I by ring, exp_mul_I, exp_mul_I, cos_neg, sin_neg]
+  simp only [← neg_mul, exp_mul_I]
+  simp only [neg_mul, cos_neg, sin_neg]
   field_simp
   ring
 
@@ -209,17 +207,15 @@ theorem besselY_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
   have hY' : Continuous fun ν : ℂ => besselY ν (-z) :=
     (differentiable_besselY_left (neg_ne_zero.mpr hz₀)).continuous
   have hg : Continuous fun ν : ℂ =>
-      exp (ν * π * I) * besselY ν z - 2 * I * cos (ν * π) * besselJ ν z :=
-    ((continuous_exp.comp ((continuous_id.mul continuous_const).mul continuous_const)).mul
-      hY).sub ((continuous_const.mul (continuous_cos.comp
-        (continuous_id.mul continuous_const))).mul hJ)
+      exp (ν * π * I) * besselY ν z - 2 * I * cos (ν * π) * besselJ ν z := by
+    fun_prop
   refine congrFun (Continuous.ext_on dense_integerComplement hY' hg fun ν hν => ?_) ν
   have hs : sin (ν * π) ≠ 0 := by
     rw [mul_comm]
     exact sin_pi_mul_ne_zero hν
   simp only [besselY_eq_div_sin hν, besselJ_neg_of_arg_pos _ hz]
-  rw [show -(-ν * π * I) = (ν * π) * I by ring, show -(ν * π * I) = -(ν * π) * I by ring,
-    show ν * π * I = (ν * π) * I by ring, exp_mul_I, exp_mul_I, cos_neg, sin_neg]
+  simp only [← neg_mul, exp_mul_I]
+  simp only [neg_mul, neg_neg, cos_neg, sin_neg]
   field_simp
   ring
 
@@ -235,10 +231,9 @@ theorem besselY_mul_exp_int_mul_pi_mul_I {ν : ℂ} (hν : ν ∈ integerComplem
     rw [mul_comm]
     exact sin_pi_mul_ne_zero hν
   rw [besselY_eq_div_sin hν, besselY_eq_div_sin hν, besselJ_mul_exp_int_mul_pi_mul_I ν h,
-    besselJ_mul_exp_int_mul_pi_mul_I (-ν) h, cot_eq_cos_div_sin,
-    show (m : ℂ) * -ν * π * I = -(m * ν * π) * I by ring,
-    show -((m : ℂ) * ν * π * I) = -(m * ν * π) * I by ring,
-    show (m : ℂ) * ν * π * I = (m * ν * π) * I by ring, exp_mul_I, exp_mul_I, cos_neg, sin_neg]
+    besselJ_mul_exp_int_mul_pi_mul_I (-ν) h, cot_eq_cos_div_sin]
+  simp only [← neg_mul, exp_mul_I]
+  simp only [neg_mul, mul_neg, cos_neg, sin_neg]
   field_simp
   ring
 
@@ -250,19 +245,16 @@ theorem besselY_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) {z : ℂ} {m : ℤ}
       (-1) ^ (m * n) * (besselY n z + 2 * I * m * besselJ n z) := by
   have hc : cos (n * π) = (-1) ^ n := cos_int_mul_pi n
   have he : exp (n * π * I) = (-1) ^ n := by
-    rw [exp_mul_I, hc, sin_int_mul_pi, zero_mul, add_zero]
+    rw [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, mul_assoc]
   have he' : exp (-(n * π * I)) = (-1) ^ n := by
-    rw [show -((n : ℂ) * π * I) = -(n * π) * I by ring, exp_mul_I, cos_neg, sin_neg, hc,
-      sin_int_mul_pi, neg_zero, zero_mul, add_zero]
+    rw [exp_neg, he, ← inv_zpow, inv_neg_one]
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
-    rfl | ⟨rfl, hz₀, hz⟩ | ⟨rfl, hz⟩
+    rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · simp
-  · rw [show z * exp (((1 : ℤ) : ℂ) * π * I) = -z by simp, besselY_neg_of_arg_nonpos _ hz₀ hz,
-      he', hc]
+  · rw [hneg, besselY_neg_of_arg_nonpos _ hz₀ hz, he', hc]
     simp only [one_mul, Int.cast_one]
     ring
-  · rw [show z * exp (((-1 : ℤ) : ℂ) * π * I) = -z by simp [neg_mul, exp_neg],
-      besselY_neg_of_arg_pos _ hz, he, hc, zpow_mul, zpow_neg_one, inv_neg_one]
+  · rw [hneg, besselY_neg_of_arg_pos _ hz, he, hc, zpow_mul, zpow_neg_one, inv_neg_one]
     push_cast
     ring
 
@@ -310,15 +302,14 @@ theorem sin_mul_hankelH1_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
       -sin ((m - 1) * ν * π) * hankelH1 ν z -
         exp (-(ν * π * I)) * sin (m * ν * π) * hankelH2 ν z := by
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
-    rfl | ⟨rfl, hz₀, hz⟩ | ⟨rfl, hz⟩
+    rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · rw [show (((0 : ℤ) : ℂ) - 1) * ν * π = -(ν * π) by push_cast; ring, sin_neg]
     simp
-  · rw [show z * exp (((1 : ℤ) : ℂ) * π * I) = -z by simp, hankelH1_neg_of_arg_nonpos ν hz₀ hz,
+  · rw [hneg, hankelH1_neg_of_arg_nonpos ν hz₀ hz,
       show (((1 : ℤ) : ℂ) - 1) * ν * π = 0 by push_cast; ring,
       show ((1 : ℤ) : ℂ) * ν * π = ν * π by push_cast; ring, sin_zero]
     ring
-  · rw [show z * exp (((-1 : ℤ) : ℂ) * π * I) = -z by simp [neg_mul, exp_neg],
-      hankelH1_neg_of_arg_pos ν hz,
+  · rw [hneg, hankelH1_neg_of_arg_pos ν hz,
       show (((-1 : ℤ) : ℂ) - 1) * ν * π = -(2 * (ν * π)) by push_cast; ring,
       show ((-1 : ℤ) : ℂ) * ν * π = -(ν * π) by push_cast; ring, sin_neg, sin_neg, sin_two_mul]
     ring
@@ -332,15 +323,14 @@ theorem sin_mul_hankelH2_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
       exp (ν * π * I) * sin (m * ν * π) * hankelH1 ν z +
         sin ((m + 1) * ν * π) * hankelH2 ν z := by
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
-    rfl | ⟨rfl, hz₀, hz⟩ | ⟨rfl, hz⟩
+    rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · rw [show (((0 : ℤ) : ℂ) + 1) * ν * π = ν * π by push_cast; ring]
     simp
-  · rw [show z * exp (((1 : ℤ) : ℂ) * π * I) = -z by simp, hankelH2_neg_of_arg_nonpos ν hz₀ hz,
+  · rw [hneg, hankelH2_neg_of_arg_nonpos ν hz₀ hz,
       show (((1 : ℤ) : ℂ) + 1) * ν * π = 2 * (ν * π) by push_cast; ring,
       show ((1 : ℤ) : ℂ) * ν * π = ν * π by push_cast; ring, sin_two_mul]
     ring
-  · rw [show z * exp (((-1 : ℤ) : ℂ) * π * I) = -z by simp [neg_mul, exp_neg],
-      hankelH2_neg_of_arg_pos ν hz,
+  · rw [hneg, hankelH2_neg_of_arg_pos ν hz,
       show (((-1 : ℤ) : ℂ) + 1) * ν * π = 0 by push_cast; ring,
       show ((-1 : ℤ) : ℂ) * ν * π = -(ν * π) by push_cast; ring, sin_neg, sin_zero]
     ring
