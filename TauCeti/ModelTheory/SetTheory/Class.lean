@@ -25,8 +25,13 @@ is how statements about a transitive class are compared with the same statements
 universe. Every class satisfies Foundation, since membership is well-founded, and a transitive
 class satisfies Extensionality.
 
+A class `C` is regarded as the substructure `ZFClass.toSubstructure C` of the universe (the
+language has no function symbols), and its structure, its embeddings into the universe and into
+larger classes, and Foundation and Extensionality are those of substructures.
+
 ## Main declarations
 
+* `ZFClass.toSubstructure`: a class of sets as a substructure of the universe of sets.
 * `ZFClass.instStructure`: a class of sets as a structure for the language of set theory, with the
   inherited membership.
 * `ZFClass.subtypeEmbedding`: a class embeds into the universe of sets.
@@ -45,6 +50,18 @@ class satisfies Extensionality.
 * Thomas Jech, *Set Theory*, The Third Millennium Edition, Springer (2003), Chapter 12
   (transitive models and the absoluteness of `Δ₀` formulas).
 * Kenneth Kunen, *Set Theory*, Studies in Logic 34, College Publications (2011), Chapter II.
+
+## Implementation notes
+
+This file adapts the corresponding declarations for sets in
+`TauCeti.ModelTheory.SetTheory.ZFSet`: `ZFClass.instStructure` and `ZFClass.subtypeEmbedding`
+follow `ZFSet.instStructureCoe` and `ZFSet.subtypeEmbedding`; `ZFClass.realize_foundation` and
+`ZFClass.IsTransitive.realize_extensionality` follow `ZFSet.realize_foundation_coe` and
+`ZFSet.IsTransitive.realize_extensionality`, and are derived from
+`ZFSet.realize_foundation_substructure` and `ZFSet.realize_extensionality_substructure`; and the
+absoluteness theorems follow
+`FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_val_comp` and
+`FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp`.
 -/
 
 public section
@@ -57,69 +74,79 @@ namespace ZFClass
 
 variable {C D : ZFClass.{u}}
 
+/-- A class of sets `C` as a substructure of the universe of sets. The language of set theory has
+no function symbols, so every class is closed under them. -/
+@[expose] def toSubstructure (C : ZFClass.{u}) : Language.set.Substructure ZFSet.{u} where
+  carrier := C
+  fun_mem f := isEmptyElim f
+
+/-- The elements of the substructure `C.toSubstructure` are the elements of `C`. -/
+@[simp]
+theorem mem_toSubstructure {x : ZFSet.{u}} : x ∈ C.toSubstructure ↔ x ∈ C :=
+  Iff.rfl
+
+/-- The carrier of the substructure `C.toSubstructure` is `C`. -/
+@[simp]
+theorem coe_toSubstructure (C : ZFClass.{u}) : (C.toSubstructure : Set ZFSet.{u}) = C :=
+  rfl
+
+/-- A class included in another gives a smaller substructure. -/
+@[gcongr]
+theorem toSubstructure_mono (h : C ⊆ D) : C.toSubstructure ≤ D.toSubstructure :=
+  h
+
 /-- A class of sets `C` is a structure for the language of set theory, as the type of its elements
-with the membership they inherit from the universe of sets. -/
-instance instStructure (C : ZFClass.{u}) : Language.set.Structure C where
-  RelMap | .mem => fun x ↦ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u})
+with the membership they inherit from the universe of sets: the structure
+`FirstOrder.Language.Substructure.inducedStructure` of `C.toSubstructure`. -/
+instance instStructure (C : ZFClass.{u}) : Language.set.Structure C :=
+  inferInstanceAs (Language.set.Structure C.toSubstructure)
 
 /-- In a class `C` with the inherited membership, the membership symbol holds of a pair exactly
 when its first entry, coerced to `ZFSet`, belongs to its second. -/
 @[simp]
 theorem relMap_mem (x : Fin 2 → C) :
     RelMap Language.mem x ↔ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u}) :=
-  Iff.rfl
+  ZFSet.relMap_mem_substructure (S := C.toSubstructure) x
 
 /-- A class of sets, with the inherited membership, embeds into the universe of sets as a
-structure. -/
-def subtypeEmbedding (C : ZFClass.{u}) : C ↪[Language.set] ZFSet.{u} where
-  toFun := Subtype.val
-  inj' := Subtype.val_injective
-  map_rel' := by
-    rintro _ ⟨⟩ x
-    rfl
+structure: the embedding `FirstOrder.Language.Substructure.subtype` of `C.toSubstructure`. -/
+def subtypeEmbedding (C : ZFClass.{u}) : C ↪[Language.set] ZFSet.{u} :=
+  C.toSubstructure.subtype
 
 /-- The embedding of a class into the universe sends an element to itself. -/
 @[simp]
 theorem coe_subtypeEmbedding (C : ZFClass.{u}) : ⇑C.subtypeEmbedding = Subtype.val :=
-  (rfl)
+  Substructure.coe_subtype C.toSubstructure
 
 /-- A class of sets `C` included in a class `D` embeds into `D` as a structure, by the inclusion
-of elements. -/
-def inclusion (h : C ⊆ D) : C ↪[Language.set] D where
-  toFun := Set.inclusion h
-  inj' := Set.inclusion_injective h
-  map_rel' := by
-    rintro _ ⟨⟩ x
-    rfl
+of elements: the embedding `FirstOrder.Language.Substructure.inclusion` of substructures. -/
+def inclusion (h : C ⊆ D) : C ↪[Language.set] D :=
+  Substructure.inclusion (toSubstructure_mono h)
 
 /-- The embedding of a class into a larger class is the inclusion of elements. -/
 @[simp]
 theorem coe_inclusion (h : C ⊆ D) : ⇑(inclusion h) = Set.inclusion h :=
-  (rfl)
+  Substructure.coe_inclusion (toSubstructure_mono h)
 
 /-- Embedding a class into a larger class and then into the universe is embedding it into the
 universe. -/
 @[simp]
 theorem subtypeEmbedding_comp_inclusion (h : C ⊆ D) :
     D.subtypeEmbedding.comp (inclusion h) = C.subtypeEmbedding :=
-  Embedding.ext fun _ ↦ rfl
+  Substructure.subtype_comp_inclusion (toSubstructure_mono h)
 
 /-- Every class of sets satisfies Foundation, since membership is well-founded. -/
 @[simp high]
 theorem realize_foundation (C : ZFClass.{u}) : C ⊨ set.foundation :=
-  set.realize_foundation_of_wellFounded <| by
-    simp only [relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one]
-    exact InvImage.wf Subtype.val ZFSet.mem_wf
+  ZFSet.realize_foundation_substructure C.toSubstructure
 
 /-- A transitive class satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/
 @[simp high]
 theorem IsTransitive.realize_extensionality (hC : C.IsTransitive) :
-    C ⊨ set.extensionality := by
-  rw [set.realize_extensionality]
-  refine fun x y h ↦ Subtype.ext <| ZFSet.ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-  · simpa using (h ⟨z, hC.mem_trans hz x.prop⟩).1 (by simpa using hz)
-  · simpa using (h ⟨z, hC.mem_trans hz y.prop⟩).2 (by simpa using hz)
+    C ⊨ set.extensionality :=
+  ZFSet.realize_extensionality_substructure (S := C.toSubstructure) fun _ hx _ hy ↦
+    hC.mem_trans hy hx
 
 section Absoluteness
 
