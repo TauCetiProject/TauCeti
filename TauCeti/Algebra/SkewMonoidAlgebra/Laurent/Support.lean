@@ -184,6 +184,32 @@ theorem laurentSupDegree_def (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
   TauCeti.GradedAlgebra.maxDeg_of_mem_ne_zero (laurentGrade R)
     ((mem_laurentGrade_iff R).mpr ⟨c, rfl⟩) (by simpa only [ne_eq, single_eq_zero] using hc)
 
+theorem laurentInfDegree_eq_iff {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) {d : ℤ} :
+    P.laurentInfDegree = d ↔ P.coeff (ofAdd d) ≠ 0 ∧ ∀ i, i < d → P.coeff (ofAdd i) = 0 := by
+  simp only [laurentInfDegree, TauCeti.GradedAlgebra.minDeg_eq_iff _ hP,
+    coe_decompose_laurentGrade, ne_eq, single_eq_zero]
+
+@[simp] theorem laurentInfDegree_one {S : Type*} [AddCommMonoidWithOne S] :
+    (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).laurentInfDegree = 0 := by
+  rw [one_def]
+  by_cases h : (1 : S) = 0
+  · simp [h]
+  exact laurentInfDegree_single _ h
+
+theorem laurentSupDegree_eq_iff {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) {d : ℤ} :
+    P.laurentSupDegree = d ↔ P.coeff (ofAdd d) ≠ 0 ∧ ∀ i, d < i → P.coeff (ofAdd i) = 0 := by
+  simp only [laurentSupDegree, TauCeti.GradedAlgebra.maxDeg_eq_iff _ hP,
+    coe_decompose_laurentGrade, ne_eq, single_eq_zero]
+
+@[simp] theorem laurentSupDegree_one {S : Type*} [AddCommMonoidWithOne S] :
+    (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).laurentSupDegree = 0 := by
+  rw [one_def]
+  by_cases h : (1 : S) = 0
+  · simp [h]
+  exact laurentSupDegree_single _ h
+
 /-- The least exponent is bounded by the greatest, including for the zero operator. -/
 theorem laurentInfDegree_le_laurentSupDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
     P.laurentInfDegree ≤ P.laurentSupDegree :=
