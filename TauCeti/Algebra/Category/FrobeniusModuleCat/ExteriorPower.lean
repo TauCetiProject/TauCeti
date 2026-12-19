@@ -46,38 +46,6 @@ section Functor
 
 variable {R : Type u} [CommRing R] (σ : R →+* R)
 
-private lemma exteriorPower_induction_on {M : Type u} [AddCommGroup M] [Module R M] {n : ℕ}
-    {P : ⋀[R]^n M → Prop}
-    (mk : ∀ m : Fin n → M, P (_root_.exteriorPower.ιMulti R n m))
-    (zero : P 0)
-    (add : ∀ a b, P a → P b → P (a + b))
-    (smul : ∀ (r : R) a, P a → P (r • a))
-    (x : ⋀[R]^n M) : P x := by
-  have hmem : x.val ∈ Submodule.span R (Set.range (ExteriorAlgebra.ιMulti R n)) := by
-    rw [_root_.exteriorPower.ιMulti_span_fixedDegree R n M]
-    exact x.property
-  refine Submodule.span_induction (p := fun y hy ↦ P ⟨y, by
-      rwa [← _root_.exteriorPower.ιMulti_span_fixedDegree R n M]⟩)
-    (by rintro _ ⟨m, rfl⟩; exact mk m)
-    zero
-    (fun a b ha hb hPa hPb ↦ add
-      ⟨a, by rwa [← _root_.exteriorPower.ιMulti_span_fixedDegree R n M]⟩
-      ⟨b, by rwa [← _root_.exteriorPower.ιMulti_span_fixedDegree R n M]⟩ hPa hPb)
-    (fun r a ha hPa ↦ smul r
-      ⟨a, by rwa [← _root_.exteriorPower.ιMulti_span_fixedDegree R n M]⟩ hPa)
-    hmem
-
-private lemma exteriorPower_semilinear_ext {S : Type u} [CommRing S]
-    {M N : Type u} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {n : ℕ}
-    {τ₁ τ₂ : R →+* S} (hτ : τ₁ = τ₂) (φ : ⋀[R]^n M →ₛₗ[τ₁] N) (ψ : ⋀[R]^n M →ₛₗ[τ₂] N)
-    (hmk : ∀ m : Fin n → M,
-      φ (_root_.exteriorPower.ιMulti R n m) = ψ (_root_.exteriorPower.ιMulti R n m))
-    (x : ⋀[R]^n M) : φ x = ψ x := by
-  subst hτ
-  exact exteriorPower_induction_on (P := fun x ↦ φ x = ψ x) hmk (by simp)
-    (fun a b ha hb ↦ by rw [map_add, map_add, ha, hb])
-    (fun r a ha ↦ by rw [map_smulₛₗ, map_smulₛₗ, ha]) x
-
 /-- The `n`-th exterior power of a linearized Frobenius module `M`. Exposed so that its carrier
 reduces to `M.carrier.exteriorPower n` in dependent morphism and basis statements. -/
 @[expose] noncomputable def exteriorPowerObj (M : FrobeniusModuleCat σ) (n : ℕ) :
@@ -85,14 +53,7 @@ reduces to `M.carrier.exteriorPower n` in dependent morphism and basis statement
   carrier := M.carrier.exteriorPower n
   linearization :=
     TauCeti.extendScalarsExteriorPowerIso σ n M.carrier ≪≫
-      { hom := ModuleCat.exteriorPower.map M.linearization.hom n
-        inv := ModuleCat.exteriorPower.map M.linearization.inv n
-        hom_inv_id := ModuleCat.exteriorPower.hom_ext <| by
-          ext m
-          simp [Function.comp_def]
-        inv_hom_id := ModuleCat.exteriorPower.hom_ext <| by
-          ext m
-          simp [Function.comp_def] }
+      (ModuleCat.exteriorPower.functor R n).mapIso M.linearization
 
 /-- The `n`-th exterior power functor on linearized Frobenius modules over `(R, σ)`. Exposed so
 that `((exteriorPower σ n).obj M).carrier` reduces to `M.carrier.exteriorPower n`. -/
@@ -100,8 +61,9 @@ that `((exteriorPower σ n).obj M).carrier` reduces to `M.carrier.exteriorPower 
     FrobeniusModuleCat σ ⥤ FrobeniusModuleCat σ where
   obj M := exteriorPowerObj σ M n
   map {M N} f := homMk (ModuleCat.exteriorPower.map f.hom.f n) <| by
-    dsimp only [exteriorPowerObj]
-    rw [Iso.trans_hom, Iso.trans_hom, ← Category.assoc,
+    dsimp only [exteriorPowerObj, ModuleCat.exteriorPower.functor]
+    rw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom,
+      ← Category.assoc,
       TauCeti.extendScalarsExteriorPowerIso_hom_naturality, Category.assoc, Category.assoc]
     congr 1
     apply ModuleCat.exteriorPower.hom_ext
@@ -114,18 +76,10 @@ that `((exteriorPower σ n).obj M).carrier` reduces to `M.carrier.exteriorPower 
       congrArg (fun φ : (ModuleCat.extendScalars σ).obj M.carrier ⟶ N.carrier ↦ φ (m i)) f.hom.h
     exact congrArg ModuleCat.exteriorPower.mk (funext hf)
   map_id M := hom_ext <| (homMk_hom_f _ _).trans <|
-    (ModuleCat.exteriorPower.hom_ext <| by
-      ext m
-      simp [ModuleCat.AlternatingMap.postcomp_apply, ModuleCat.exteriorPower.map_mk] :
-      ModuleCat.exteriorPower.map (𝟙 M.carrier) n = 𝟙 (M.carrier.exteriorPower n)).trans
+    ((ModuleCat.exteriorPower.functor R n).map_id M.carrier).trans
       (id_hom_f (exteriorPowerObj σ M n)).symm
   map_comp f g := hom_ext <| ((homMk_hom_f _ _).trans <|
-    (ModuleCat.exteriorPower.hom_ext <| by
-      ext m
-      simp [ModuleCat.AlternatingMap.postcomp_apply,
-        ModuleCat.exteriorPower.map_mk, Function.comp_def] :
-      ModuleCat.exteriorPower.map (f.hom.f ≫ g.hom.f) n =
-        ModuleCat.exteriorPower.map f.hom.f n ≫ ModuleCat.exteriorPower.map g.hom.f n)).trans <|
+    ((ModuleCat.exteriorPower.functor R n).map_comp f.hom.f g.hom.f)).trans <|
       (congrArg₂ (· ≫ ·) (homMk_hom_f _ _).symm (homMk_hom_f _ _).symm).trans
         (comp_hom_f _ _).symm
 
@@ -200,13 +154,19 @@ noncomputable def exteriorPowerForgetIso (n : ℕ) :
   NatIso.ofComponents (fun M ↦ Iso.refl (M.carrier.exteriorPower n)) (fun f ↦
     (Category.comp_id _).trans ((exteriorPower_map_hom_f f n).trans (Category.id_comp _).symm))
 
+@[simp] theorem exteriorPowerForgetIso_hom_app (n : ℕ) (M : FrobeniusModuleCat σ) :
+    (exteriorPowerForgetIso (σ := σ) n).hom.app M = 𝟙 (M.carrier.exteriorPower n) := (rfl)
+
+@[simp] theorem exteriorPowerForgetIso_inv_app (n : ℕ) (M : FrobeniusModuleCat σ) :
+    (exteriorPowerForgetIso (σ := σ) n).inv.app M = 𝟙 (M.carrier.exteriorPower n) := (rfl)
+
 /-- The zeroth exterior power functor is naturally isomorphic to the constant tensor unit. -/
 noncomputable def exteriorPowerZeroIso (σ : R →+* R) :
     exteriorPower σ 0 ≅ (Functor.const _).obj (𝟙_ (FrobeniusModuleCat σ)) :=
   NatIso.ofComponents
     (fun M ↦ isoMkOfFrobenius (ModuleCat.exteriorPower.iso₀ M.carrier) fun x ↦
       Eq.trans
-        (exteriorPower_semilinear_ext rfl
+        (_root_.exteriorPower.semilinearMap_ext rfl
           ((_root_.exteriorPower.zeroEquiv R M.carrier).toLinearMap.comp (exteriorPowerFrob M 0))
           ((LinearMap.id : R →ₗ[R] R).comp
             ((RingHom.toSemilinearMap σ).comp
@@ -219,17 +179,10 @@ noncomputable def exteriorPowerZeroIso (σ : R →+* R) :
           x)
         (tensorUnit_frobenius_apply (σ := σ) _).symm)
     (fun f ↦ hom_ext <| by
-      have h1 : ((exteriorPower σ 0).map f).hom.f = ModuleCat.exteriorPower.map f.hom.f 0 :=
-        exteriorPower_map_hom_f f 0
-      have h2 := fun M : FrobeniusModuleCat σ ↦
-        isoMkOfFrobenius_hom_hom_f (M := exteriorPowerObj σ M 0)
-          (N := 𝟙_ (FrobeniusModuleCat σ)) (ModuleCat.exteriorPower.iso₀ M.carrier)
-      exact (comp_hom_f _ _).trans <|
-        (congrArg₂ (· ≫ ·) h1 (h2 _ _)).trans <|
-          (ModuleCat.exteriorPower.iso₀_hom_naturality f.hom.f).trans <|
-            (Category.comp_id _).symm.trans <|
-              (congrArg₂ (· ≫ ·) (h2 _ _).symm (id_hom_f _).symm).trans
-                (comp_hom_f _ _).symm)
+      erw [comp_hom_f, comp_hom_f, exteriorPower_map_hom_f,
+        isoMkOfFrobenius_hom_hom_f, isoMkOfFrobenius_hom_hom_f]
+      erw [id_hom_f, Category.comp_id]
+      exact ModuleCat.exteriorPower.iso₀_hom_naturality f.hom.f)
 
 @[simp]
 theorem exteriorPowerZeroIso_hom_app_hom_f (M : FrobeniusModuleCat σ) :
@@ -237,12 +190,18 @@ theorem exteriorPowerZeroIso_hom_app_hom_f (M : FrobeniusModuleCat σ) :
   isoMkOfFrobenius_hom_hom_f (M := exteriorPowerObj σ M 0)
     (N := 𝟙_ (FrobeniusModuleCat σ)) (ModuleCat.exteriorPower.iso₀ M.carrier) _
 
+@[simp]
+theorem exteriorPowerZeroIso_inv_app_hom_f (M : FrobeniusModuleCat σ) :
+    ((exteriorPowerZeroIso σ).inv.app M).hom.f = (ModuleCat.exteriorPower.iso₀ M.carrier).inv :=
+  isoMkOfFrobenius_inv_hom_f (M := exteriorPowerObj σ M 0)
+    (N := 𝟙_ (FrobeniusModuleCat σ)) (ModuleCat.exteriorPower.iso₀ M.carrier) _
+
 /-- The first exterior power functor is naturally isomorphic to the identity functor. -/
 noncomputable def exteriorPowerOneIso (σ : R →+* R) :
     exteriorPower σ 1 ≅ 𝟭 (FrobeniusModuleCat σ) :=
   NatIso.ofComponents
     (fun M ↦ isoMkOfFrobenius (ModuleCat.exteriorPower.iso₁ M.carrier) fun x ↦
-      exteriorPower_semilinear_ext rfl
+      _root_.exteriorPower.semilinearMap_ext rfl
         ((_root_.exteriorPower.oneEquiv R M.carrier).toLinearMap.comp (exteriorPowerFrob M 1))
         (M.frobenius.comp (_root_.exteriorPower.oneEquiv R M.carrier).toLinearMap)
         (fun m ↦ by
@@ -250,21 +209,20 @@ noncomputable def exteriorPowerOneIso (σ : R →+* R) :
             _root_.exteriorPower.oneEquiv_ιMulti])
         x)
     (fun f ↦ hom_ext <| by
-      have h1 : ((exteriorPower σ 1).map f).hom.f = ModuleCat.exteriorPower.map f.hom.f 1 :=
-        exteriorPower_map_hom_f f 1
-      have h2 := fun M : FrobeniusModuleCat σ ↦
-        isoMkOfFrobenius_hom_hom_f (M := exteriorPowerObj σ M 1) (N := M)
-          (ModuleCat.exteriorPower.iso₁ M.carrier)
-      exact (comp_hom_f _ _).trans <|
-        (congrArg₂ (· ≫ ·) h1 (h2 _ _)).trans <|
-          (ModuleCat.exteriorPower.iso₁_hom_naturality f.hom.f).trans <|
-            (congrArg (· ≫ f.hom.f) (h2 _ _).symm).trans
-              (comp_hom_f _ _).symm)
+      erw [comp_hom_f, comp_hom_f, exteriorPower_map_hom_f,
+        isoMkOfFrobenius_hom_hom_f, isoMkOfFrobenius_hom_hom_f]
+      exact ModuleCat.exteriorPower.iso₁_hom_naturality f.hom.f)
 
 @[simp]
 theorem exteriorPowerOneIso_hom_app_hom_f (M : FrobeniusModuleCat σ) :
     ((exteriorPowerOneIso σ).hom.app M).hom.f = (ModuleCat.exteriorPower.iso₁ M.carrier).hom :=
   isoMkOfFrobenius_hom_hom_f (M := exteriorPowerObj σ M 1) (N := M)
+    (ModuleCat.exteriorPower.iso₁ M.carrier) _
+
+@[simp]
+theorem exteriorPowerOneIso_inv_app_hom_f (M : FrobeniusModuleCat σ) :
+    ((exteriorPowerOneIso σ).inv.app M).hom.f = (ModuleCat.exteriorPower.iso₁ M.carrier).inv :=
+  isoMkOfFrobenius_inv_hom_f (M := exteriorPowerObj σ M 1) (N := M)
     (ModuleCat.exteriorPower.iso₁ M.carrier) _
 
 end Functor
@@ -343,7 +301,7 @@ noncomputable def extendScalarsExteriorPowerIso (n : ℕ) (M : FrobeniusModuleCa
                 (map_smul _ (f r) _) }
         have : RingHomCompTriple σ f (f.comp σ) := ⟨rfl⟩
         have : RingHomCompTriple f σ' (σ'.comp f) := ⟨rfl⟩
-        exact exteriorPower_semilinear_ext h (g.comp (exteriorPowerFrob M n))
+        exact _root_.exteriorPower.semilinearMap_ext h (g.comp (exteriorPowerFrob M n))
           ((exteriorPowerFrob ((extendScalars f h).obj M) n).comp g)
           (fun m ↦ by
             have h1 (v : Fin n → M.carrier) : g (_root_.exteriorPower.ιMulti R n v) =
@@ -366,6 +324,12 @@ theorem extendScalarsExteriorPowerIso_hom_hom_f (n : ℕ) (M : FrobeniusModuleCa
     (extendScalarsExteriorPowerIso f h n M).hom.hom.f =
       (TauCeti.extendScalarsExteriorPowerIso f n M.carrier).hom :=
   isoMkOfFrobenius_hom_hom_f _ _
+
+@[simp]
+theorem extendScalarsExteriorPowerIso_inv_hom_f (n : ℕ) (M : FrobeniusModuleCat σ) :
+    (extendScalarsExteriorPowerIso f h n M).inv.hom.f =
+      (TauCeti.extendScalarsExteriorPowerIso f n M.carrier).inv :=
+  isoMkOfFrobenius_inv_hom_f _ _
 
 /-- Natural isomorphism comparing scalar extension and the `n`-th exterior power on linearized
 Frobenius modules. -/
@@ -397,7 +361,7 @@ noncomputable def exteriorPowerDualIso (n : ℕ) :
       exteriorPowerFrob M.dual n
     let dF : Module.Dual R (⋀[R]^n M.carrier) →ₛₗ[σ] Module.Dual R (⋀[R]^n M.carrier) :=
       ((exteriorPower σ n).obj M).dualFrobenius
-    exact exteriorPower_semilinear_ext rfl (pE.comp fD) (dF.comp pE)
+    exact _root_.exteriorPower.semilinearMap_ext rfl (pE.comp fD) (dF.comp pE)
       (fun φ ↦ by
         refine ((exteriorPower σ n).obj M).eq_dualFrobenius_iff.mpr fun y ↦ ?_
         have hfD : fD (_root_.exteriorPower.ιMulti R n φ) =
@@ -407,7 +371,7 @@ noncomputable def exteriorPowerDualIso (n : ℕ) :
               (funext fun i ↦ congrFun (congrArg DFunLike.coe M.frobenius_dual) (φ i)))
         dsimp only [pE, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
         rw [_root_.exteriorPower.coe_pairingDualEquiv]
-        refine exteriorPower_semilinear_ext rfl
+        refine _root_.exteriorPower.semilinearMap_ext rfl
           ((_root_.exteriorPower.pairingDual R M.carrier n
             (fD (_root_.exteriorPower.ιMulti R n φ))).comp (exteriorPowerFrob M n))
           ((RingHom.toSemilinearMap σ).comp
@@ -428,6 +392,12 @@ theorem exteriorPowerDualIso_hom_hom_f (n : ℕ) :
     (exteriorPowerDualIso M n).hom.hom.f =
       (_root_.exteriorPower.pairingDualEquiv R M.carrier n).toModuleIso.hom :=
   isoMkOfFrobenius_hom_hom_f _ _
+
+@[simp]
+theorem exteriorPowerDualIso_inv_hom_f (n : ℕ) :
+    (exteriorPowerDualIso M n).inv.hom.f =
+      (_root_.exteriorPower.pairingDualEquiv R M.carrier n).toModuleIso.inv :=
+  isoMkOfFrobenius_inv_hom_f _ _
 
 end Dual
 

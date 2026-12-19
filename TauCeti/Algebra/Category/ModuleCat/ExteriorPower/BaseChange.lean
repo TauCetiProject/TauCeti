@@ -12,13 +12,17 @@ public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 
 /-!
-# Extension of scalars and exterior powers
+# Extension of scalars, exterior powers, and determinant lines
 
 Exterior powers commute with extension of scalars along an arbitrary map of commutative rings.
 This file packages Mathlib's `exteriorPower.baseChangeEquiv` as a natural isomorphism of module
 functors. Its forward map sends a scalar tensored with a wedge to the scalar multiple of the
 wedge of the base-changed vectors. This is the module calculation for pullback of exterior
 powers of quasicoherent sheaves on affine schemes.
+
+For finite projective modules, `projectiveDeterminant` also commutes with arbitrary extension
+of scalars, compatibly with `projectiveDeterminantOfExteriorPower` and
+`projectiveDeterminantComponent`. Neither flatness nor constant rank is required.
 
 ## References
 

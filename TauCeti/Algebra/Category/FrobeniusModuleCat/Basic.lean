@@ -562,6 +562,12 @@ rewrite with ordinary tensor product lemmas. -/
 
 variable {S : Type u} [CommRing S] {ρ : S →+* S}
 
+instance instModuleFiniteTensorUnit : Module.Finite S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Finite S S)
+
+instance instModuleProjectiveTensorUnit : Module.Projective S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Projective S S)
+
 /-- The operator of a tensor product, applied on the tensor product of the carriers. -/
 theorem tensor_frobenius_apply_map (M N : FrobeniusModuleCat ρ)
     (x : M.carrier ⊗[S] N.carrier) :
