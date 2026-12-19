@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Basic
 public import TauCeti.RepresentationTheory.SurfaceGroup.SO3
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The `SO(3)` holonomy model as a quotient of the `SU(2)` relation moduli
@@ -162,8 +163,8 @@ theorem mk_relationSetToSO3_eq_mk_iff {x y : relationSet 2 ζ g} :
     -- Lift the rotation to `SU(2)`; the conjugated lift and `y` then differ by signs.
     obtain ⟨u, hu⟩ := SU2.toSO3_surjective (ConjAct.ofConjAct R)
     have h : toSO3Tuple g (ConjAct.toConjAct u • x.val) = toSO3Tuple g y.val := by
-      rw [toSO3Tuple_conjAct_smul, hu, ConjAct.toConjAct_ofConjAct]
-      exact congrArg Subtype.val hR
+      rw [toSO3Tuple_conjAct_smul, hu, ConjAct.toConjAct_ofConjAct, ← coe_relationSetToSO3,
+        ← coe_relationSetToSO3, ← coe_conjAct_smul_relationSetSO3, hR]
     obtain ⟨ε, hε⟩ := toSO3Tuple_eq_toSO3Tuple_iff.mp h
     exact ⟨ε, ConjAct.toConjAct u, Subtype.ext (funext fun j ↦ (congrFun hε j).symm)⟩
   · rintro ⟨ε, u, rfl⟩
@@ -184,9 +185,11 @@ private theorem mk_relationSetToSO3_eq_mk_iff' {x y : relationSet 2 ζ g} :
   constructor
   · rintro ⟨ε, u, rfl⟩
     -- Twists commute with conjugation.
-    exact ⟨ε, ConjAct.ofConjAct u, by rw [ConjAct.toConjAct_ofConjAct, smul_comm ε u x]; rfl⟩
+    exact ⟨ε, ConjAct.ofConjAct u, by
+      rw [ConjAct.toConjAct_ofConjAct, smul_comm ε u x, coe_conjAct_smul_relationSet]⟩
   · rintro ⟨ε, u, hu⟩
-    exact ⟨ε, ConjAct.toConjAct u, Subtype.ext (by rw [smul_comm ε]; exact hu)⟩
+    exact ⟨ε, ConjAct.toConjAct u, Subtype.ext (by
+      rw [smul_comm ε, coe_conjAct_smul_relationSet]; exact hu)⟩
 
 /-- **The projection to the `SO(3)` holonomy model.** The class of a tuple of `relationSet 2 ζ g`
 modulo `SU(2)`-conjugation is sent to the class of its image in `SO(3)` modulo
@@ -234,43 +237,38 @@ theorem relationModuliToSO3_smul (ε : CenterTwist g) (p : relationModuli 2 ζ g
 
 /-! ### The homeomorphism with the twist quotient -/
 
-/-- The map from the twist quotient of `relationModuli 2 ζ g` to the `SO(3)` holonomy model
-induced by `relationModuliToSO3`. -/
-private noncomputable def centerTwistQuotientToSO3 (ζ : ℂ) (g : ℕ) :
-    MulAction.orbitRel.Quotient (CenterTwist g) (relationModuli 2 ζ g) → relationModuliSO3 ζ g :=
-  Quotient.lift (relationModuliToSO3 ζ g) fun p q hpq ↦ by
-    obtain ⟨ε, rfl⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp hpq)
-    exact relationModuliToSO3_smul ε q
+/-- The projection to the `SO(3)` holonomy model is a quotient map, its composite with the
+quotient map from `relationSet 2 ζ g` being one. -/
+private theorem isQuotientMap_relationModuliToSO3 : IsQuotientMap (relationModuliToSO3 ζ g) :=
+  .of_comp continuous_quotient_mk' (continuous_relationModuliToSO3 ζ g)
+    isQuotientMap_relationModuliToSO3_comp
 
-private theorem isHomeomorph_centerTwistQuotientToSO3 :
-    IsHomeomorph (centerTwistQuotientToSO3 ζ g) := by
-  refine isHomeomorph_iff_isQuotientMap_injective.mpr ⟨?_, fun p q hpq ↦ ?_⟩
-  · -- Precomposed with the two quotient maps from `relationSet 2 ζ g`, it is a quotient map.
-    exact (isQuotientMap_quotient_mk'.comp isQuotientMap_quotient_mk').of_comp_isQuotientMap
-      isQuotientMap_relationModuliToSO3_comp
-  · induction p using Quotient.inductionOn
-    induction q using Quotient.inductionOn
-    obtain ⟨ε, h⟩ := relationModuliToSO3_eq_relationModuliToSO3_iff.mp hpq
-    exact Quotient.sound (MulAction.orbitRel_apply.mpr ⟨ε⁻¹, by rw [← h]; exact inv_smul_smul ε _⟩)
+/-- The fibres of the projection, in the orbit form used by
+`Topology.IsQuotientMap.orbitRelQuotientHomeomorph`. -/
+private theorem relationModuliToSO3_eq_iff_mem_orbit (p q : relationModuli 2 ζ g) :
+    relationModuliToSO3 ζ g p = relationModuliToSO3 ζ g q ↔
+      p ∈ MulAction.orbit (CenterTwist g) q :=
+  eq_comm.trans (relationModuliToSO3_eq_relationModuliToSO3_iff.trans MulAction.mem_orbit_iff.symm)
 
 /-- **The `SO(3)` holonomy model is the twist quotient of the `SU(2)` relation moduli.** The
 `SO(3)` holonomy model of class `ζ` is homeomorphic to the quotient of `relationModuli 2 ζ g` by
 the central twists `(Z(SU(2)) × Z(SU(2)))^g`. -/
 noncomputable def relationModuliSO3EquivCenterTwistQuotient (ζ : ℂ) (g : ℕ) :
     relationModuliSO3 ζ g ≃ₜ MulAction.orbitRel.Quotient (CenterTwist g) (relationModuli 2 ζ g) :=
-  (isHomeomorph_centerTwistQuotientToSO3.homeomorph _).symm
+  (isQuotientMap_relationModuliToSO3.orbitRelQuotientHomeomorph
+    relationModuliToSO3_eq_iff_mem_orbit).symm
 
 @[simp]
 theorem relationModuliSO3EquivCenterTwistQuotient_symm_mk (p : relationModuli 2 ζ g) :
     (relationModuliSO3EquivCenterTwistQuotient ζ g).symm (Quotient.mk _ p) =
       relationModuliToSO3 ζ g p :=
-  (rfl)
+  isQuotientMap_relationModuliToSO3.orbitRelQuotientHomeomorph_mk _ p
 
 @[simp]
 theorem relationModuliSO3EquivCenterTwistQuotient_relationModuliToSO3 (p : relationModuli 2 ζ g) :
     relationModuliSO3EquivCenterTwistQuotient ζ g (relationModuliToSO3 ζ g p) =
-      Quotient.mk _ p := by
-  rw [← relationModuliSO3EquivCenterTwistQuotient_symm_mk, Homeomorph.apply_symm_apply]
+      Quotient.mk _ p :=
+  isQuotientMap_relationModuliToSO3.orbitRelQuotientHomeomorph_symm_apply _ p
 
 /-- The quotient of `relationModuli 2 ζ g` by the central twists is Hausdorff, the twist group
 being finite. -/
@@ -304,10 +302,10 @@ theorem range_stabilizerCenterTwist (x : relationSet 2 ζ g) :
     have hR : ConjAct.toConjAct (SU2.toSO3 u) ∈
         MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x.val) := by
       rw [MulAction.mem_stabilizer_iff, ← toSO3Tuple_conjAct_smul, hu]
-      exact congrArg Subtype.val (relationSetToSO3_centerTwist_smul ε x)
+      rw [← coe_relationSetToSO3, relationSetToSO3_centerTwist_smul, coe_relationSetToSO3]
     refine ⟨⟨_, hR⟩, IsCancelSMul.right_cancel _ _ x (Subtype.ext ?_)⟩
     rw [← hu, conjAct_smul_eq_stabilizerCenterTwist ⟨_, hR⟩ (ConjAct.ofConjAct_toConjAct _).symm]
-    rfl
+    exact funext fun j ↦ coe_centerTwist_smul_relationSet _ x j
 
 /-- **Stabilizers in the class `w₂ ≠ 0`.** For `x ∈ relationSet 2 (-1) g`, the `SO(3)`-stabilizer
 of the image of `x` is isomorphic, through the central twist `TauCeti.stabilizerCenterTwist`, to
