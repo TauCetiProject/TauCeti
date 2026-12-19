@@ -5,25 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Cost
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.Limit
 import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformConvergence
 
 /-!
-# Couplings of vanishing Gromov–Hausdorff–Prokhorov cost
+# Separation of the Gromov–Hausdorff–Prokhorov distance
 
 Arbitrarily small Gromov–Hausdorff–Prokhorov coupling costs between compact metric spaces whose
 open sets are measurable on the source and whose target is Borel give a measurable isometry of one
 whole carrier onto the other pushing the source measure to the target measure. It suffices for the
-source measure to be finite; the target measure is then finite as well. In particular, if the
-infimum of `ghpCost` over metric couplings is zero, the spaces are measured-isometric. The converse
-is not proved here.
+source measure to be finite; the target measure is then finite as well. Separation for the
+Gromov–Hausdorff–Prokhorov distance follows: two such spaces are at distance zero exactly when
+they are measured-isometric. The forward direction uses arbitrarily small coupling costs, and the
+converse is the invariance of the distance under a measured isometry.
 
 ## Main results
 
-* `TauCeti.areMeasuredIsometric_of_forall_exists_ghpCost_lt`: the forward direction of separation.
+* `TauCeti.areMeasuredIsometric_of_forall_exists_ghpCost_lt`: separation at the level of costs.
+* `TauCeti.ghpEDist_eq_zero_iff`: separation of the Gromov–Hausdorff–Prokhorov distance.
 
 ## Implementation notes
 
@@ -102,5 +103,17 @@ theorem areMeasuredIsometric_of_forall_exists_ghpCost_lt
   choose f hf hcost using fun n ↦ h (ENNReal.ofReal (ε n)) (ENNReal.ofReal_pos.mpr (hεpos n))
   exact areMeasuredIsometric_iff.mpr
     (exists_measurePreserving_isometryEquiv_of_cost_seq hε hf hcost)
+
+/-- Two compact metric spaces, with open sets measurable on the first and the second Borel and a
+finite measure on the first, are at Gromov–Hausdorff–Prokhorov distance zero exactly when they are
+measured-isometric. -/
+theorem ghpEDist_eq_zero_iff {X : Type u} {Y : Type v} [MetricSpace X] [CompactSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [MetricSpace Y] [CompactSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y} [IsFiniteMeasure μ] :
+    ghpEDist μ ν = 0 ↔ AreMeasuredIsometric μ ν := by
+  constructor
+  · exact fun h ↦ areMeasuredIsometric_of_forall_exists_ghpCost_lt fun ε hε ↦
+      ghpEDist_lt_iff.1 (h.trans_lt hε)
+  · exact AreMeasuredIsometric.ghpEDist_eq_zero
 
 end TauCeti
