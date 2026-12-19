@@ -55,7 +55,7 @@ example (s : HopfAlgebra.points (R := ZMod 2)
       s.ofConv ((splitDicksonMap (ZMod 2) 1).hom
         (ConstantGroup.delta (ZMod 2) (Multiplicative (ZMod 2)) (Multiplicative.ofAdd 1))) = 1 := by
   refine ⟨by rw [hs, det_fin_two_of]; decide, ?_⟩
-  -- The coordinate isometry sends the two standard basis vectors to `f₁` and `e₁`.
+  -- The coordinate isometry sends the two standard basis vectors to `(δ₁*, 0)` and `(0, δ₁)`.
   have hc0 : (Fin.castLE (by omega) (0 : Fin 1) : Fin (2 * 1)) = 0 := by decide
   have hc1 : (Fin.castLE (by omega) (0 : Fin 1) : Fin (2 * 1)).rev = 1 := by decide
   have e0 : splitFormIsometryEquiv (ZMod 2) 1 (Pi.single 0 1) = (LinearMap.proj 0, 0) := by
@@ -71,7 +71,7 @@ example (s : HopfAlgebra.points (R := ZMod 2)
     rw [splitPointsMulEquiv_apply, QuadraticMap.IsometryEquiv.symm_apply_apply, hs]
   have m0 : !![(0 : ZMod 2), 1; 1, 0] *ᵥ Pi.single 0 1 = Pi.single 1 1 := by decide
   have m1 : !![(0 : ZMod 2), 1; 1, 0] *ᵥ Pi.single 1 1 = Pi.single 0 1 := by decide
-  -- So `s` is the swap of `e₁` and `f₁`, which has Dickson invariant `1`.
+  -- So `s` is the swap of `(δ₁*, 0)` and `(0, δ₁)`, which has Dickson invariant `1`.
   have hsw : splitPointsMulEquiv (ZMod 2) 1 (ZMod 2) s = splitEvenSwap (ZMod 2) 0 := by
     refine Subtype.ext (LinearEquiv.toLinearMap_injective (((Pi.basisFun (ZMod 2) (Fin (2 * 1))).map
       (splitFormIsometryEquiv (ZMod 2) 1).toLinearEquiv).ext fun k ↦ ?_))

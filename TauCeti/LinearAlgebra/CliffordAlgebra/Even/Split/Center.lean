@@ -131,7 +131,7 @@ variable (R) in
 private noncomputable abbrev cFE (i : Fin n) : CliffordAlgebra (splitEvenForm R n) :=
   ι _ (vecF R n i) * ι _ (vecE R n i)
 
-/-- The dual coordinate functional `δᵢ*` of `TauCeti.splitEvenDualBasis` is `fᵢ`. -/
+/-- The vector `δᵢ*` of `TauCeti.splitEvenDualBasis` is `vecF R n i = (δᵢ*, 0)`. -/
 private theorem splitEvenDualBasis_inl_eq_vecF (i : Fin n) :
     splitEvenDualBasis R n (.inl i) = vecF R n i :=
   Prod.ext (LinearMap.ext fun y ↦ by simp) (by simp)
@@ -230,8 +230,8 @@ private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
   (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_left_right_of_ne hij))
     (isOrtho_polarBilin.mp (h.polar_right_right hij))).symm
 
-/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `fᵢ eᵢ = ι δᵢ* ι δᵢ` of the pair `i`
-commutes with the vector `eⱼ = ι δⱼ` of every other pair. -/
+/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `ι δᵢ* ι δᵢ` of the pair `i` commutes
+with the vector `ι δⱼ` of every other pair `j`. -/
 theorem commute_ι_mul_ι_splitEvenDualBasis_inr_of_ne {i j : Fin n} (hij : i ≠ j) :
     Commute (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i)))
       (ι q (splitEvenDualBasis R n (.inr j))) := by
@@ -415,8 +415,8 @@ private theorem spinAction_cFE_one (i : Fin n) :
   rw [← one_sub_cEF]
   simp only [map_sub, map_one, LinearMap.sub_apply, one_apply_eq_self, spinAction_cEF_one, sub_zero]
 
-/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `fᵢ eᵢ = ι δᵢ* ι δᵢ` fixes the
-vacuum `1 ∈ ⋀W` of the Fock module. -/
+/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `ι δᵢ* ι δᵢ` fixes the vacuum
+`1 ∈ ⋀W` of the Fock module. -/
 theorem spinAction_ι_mul_ι_splitEvenDualBasis_one (i : Fin n) :
     spinAction q (splitEvenPolarization R n)
       (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i))) 1 = 1 := by

@@ -39,8 +39,8 @@ and the supertrace `str x = tr (ρ (γ x))` has three properties.
 
 1. It vanishes on products of fewer than `2n` basis vectors. On an odd product `P` this is because
    `z P = P (1 - z)`. On an even product, pigeonhole gives an index `i` such that `fᵢ`, say, does
-   not occur, so `ι fᵢ` commutes with `P`, and `str P = str (P (fᵢ eᵢ + eᵢ fᵢ)) = 0` by
-   supercyclicity.
+   not occur. Then `ι eᵢ` commutes with `P`, since `eᵢ` is orthogonal to every letter of `P`, and
+   `str P = str (P (fᵢ eᵢ + eᵢ fᵢ)) = 0` by supercyclicity.
 2. `str (g x) = (1 - 2d) str x`. The trace is invariant under algebra automorphisms of `End(S)`
    (`AlgHom.trace_apply_end`), and `g(γ) = (1 - 2d) γ`.
 3. `str (e₁ f₁ ⋯ eₙ fₙ) = 1`, since the product acts on `S` as the projection onto the vacuum.
