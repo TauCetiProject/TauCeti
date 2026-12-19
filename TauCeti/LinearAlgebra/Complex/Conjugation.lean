@@ -426,10 +426,8 @@ theorem tmulConj_tmul (c : ℂ) (w : W) :
 /-- The underlying function of the conjugation of a complexification is `LinearMap.rTensor` of
 complex conjugation: it acts on the scalar factor alone. -/
 theorem coe_tmulConj : ⇑(tmulConj W) = Complex.conjAe.toLinearMap.rTensor W := by
-  ext u
-  induction u with
-  | tmul c w => simp
-  | add u₁ u₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
+  rw [tmulConj, LinearMap.coe_baseChangeₛₗ Complex.conjAe.toLinearMap fun _ ↦ rfl,
+    LinearMap.rTensor_def]
 
 /-- Conjugating twice is the identity, in the applied form `simp` can use.  The proof is an
 induction on the tensor, run off the characterization `TauCeti.tmulConj_tmul` rather than the

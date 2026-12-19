@@ -147,10 +147,10 @@ theorem periodAction_smul (g : G) (b : B) (x : B ⊗[F] V) :
 /-- Applying `periodAction` is `TensorProduct.map` of the action on `B` and `ρ g`. -/
 theorem periodAction_apply (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B g x =
-      TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g) x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v => simp
-  | add x y hx hy => simp_all
+      TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g) x :=
+  congrFun (LinearMap.coe_baseChangeₛₗ (τ := MulSemiringAction.toRingHom G B g)
+    (MulSemiringAction.toAlgHom F B g).toLinearMap (fun _ ↦ rfl) (ρ g)
+    fun r ↦ smul_algebraMap g r) x
 
 /-- The identity acts trivially on `B ⊗[F] V`. -/
 @[simp]
