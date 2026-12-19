@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Isometry
 public import Mathlib.Geometry.Manifold.VectorBundle.FiberwiseLinear
+public import TauCeti.Analysis.Complex.Circle.RotationField
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.TubeChart
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Complex.CauchyRiemann.Rescaling
 
 /-!
 # Changing the normal frame of a tube foliated by pseudoholomorphic discs
@@ -48,9 +49,9 @@ differently. Then:
 * along the zero section, where `e` has the derivative `(v, ζ) ↦ ι v + ζ ξ₀`, the chart `e_g` has
   the derivative `(v, ζ) ↦ ι v + ζ g(p) ξ₀` at `(p, 0)`
   (`TauCeti.hasFDerivAt_normalRotation_trans_mk_zero`): its normal frame is `g ξ₀`;
-* rescaling the parameter of a solution of the Cauchy–Riemann equation by any `c : ℂ` gives a
-  solution (`TauCeti.cauchyRiemann_comp_mul_left`), so the vertical slices of `e_g` solve the
-  Cauchy–Riemann equation wherever those of `e` do (`TauCeti.cauchyRiemann_normalRotation_trans`).
+* since rescaling the parameter of a solution of the Cauchy–Riemann equation gives a solution
+  (`TauCeti.cauchyRiemann_comp_mul_left`), the vertical slices of `e_g` solve the Cauchy–Riemann
+  equation wherever those of `e` do (`TauCeti.cauchyRiemann_normalRotation_trans`).
 
 Combining these with the tube chart of
 `TauCeti.exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq` gives, for every
@@ -80,21 +81,6 @@ section NormalRotation
 
 variable {E : Type*} [TopologicalSpace E] {g : E → Circle} {s : Set E}
 
-/-- The rotations `w ↦ g(p) w` depend continuously on `p ∈ s` as real-linear maps of `ℂ` when `g`
-is continuous on `s`. -/
-theorem continuousOn_rotation_comp (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) :
-    ContinuousOn (fun p ↦ ((rotation (g p)).toContinuousLinearEquiv : ℂ →L[ℝ] ℂ)) s :=
-  -- `rotation (g p) z` and `ContinuousLinearMap.mul ℝ ℂ (g p) z` both simplify to `g p * z`.
-  ((ContinuousLinearMap.mul ℝ ℂ).continuous.comp_continuousOn hg).congr fun _ _ ↦
-    ContinuousLinearMap.ext fun _ ↦ by simp
-
-/-- The pointwise inverse of a field of unit complex numbers is continuous on `s` when the field
-is. -/
-theorem continuousOn_coe_inv (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) :
-    ContinuousOn (fun p ↦ ((g⁻¹ p : Circle) : ℂ)) s := by
-  simp only [Pi.inv_apply, Circle.coe_inv]
-  exact hg.inv₀ fun p _ ↦ Circle.coe_ne_zero _
-
 /-- The **normal rotation** of the tube `s ×ˢ ball 0 ε` by a field `g` of unit complex numbers,
 continuous on the open set `s`: the open partial homeomorphism `(p, w) ↦ (p, g(p) w)` of the tube
 onto itself, with inverse `(p, w) ↦ (p, g(p)⁻¹ w)`. It is the restriction to the tube of the
@@ -105,8 +91,8 @@ def normalRotation (g : E → Circle) (hs : IsOpen s) (hg : ContinuousOn (fun p 
     (ε : ℝ) : OpenPartialHomeomorph (E × ℂ) (E × ℂ) :=
   OpenPartialHomeomorph.IsImage.restr
     (e := FiberwiseLinear.openPartialHomeomorph (fun p ↦ (rotation (g p)).toContinuousLinearEquiv)
-      hs (continuousOn_rotation_comp hg)
-      ((continuousOn_rotation_comp (continuousOn_coe_inv hg)).congr fun _ _ ↦ by
+      hs hg.rotation_toContinuousLinearEquiv
+      ((Circle.continuousOn_coe_inv hg).rotation_toContinuousLinearEquiv.congr fun _ _ ↦ by
         simp only [Pi.inv_apply, ← rotation_symm,
           LinearIsometryEquiv.toContinuousLinearEquiv_symm]))
     (s := univ ×ˢ ball 0 ε) (t := univ ×ˢ ball 0 ε)
@@ -164,7 +150,7 @@ theorem normalRotation_trans_normalRotation :
 /-- The inverse of the normal rotation by `g` is the normal rotation by `g⁻¹`. -/
 theorem normalRotation_symm :
     (normalRotation g hs hg ε).symm =
-      normalRotation g⁻¹ hs (continuousOn_coe_inv hg) ε :=
+      normalRotation g⁻¹ hs (Circle.continuousOn_coe_inv hg) ε :=
   OpenPartialHomeomorph.ext _ _ (fun q ↦ by simp) (fun q ↦ by simp) (by simp)
 
 theorem normalRotation_trans_apply (q : E × ℂ) :
@@ -277,22 +263,7 @@ end Smooth
 section CauchyRiemann
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Rescaling the parameter of a pseudoholomorphic map.** If `u : ℂ → F` solves the
-Cauchy–Riemann equation `∂ₛu + A ∂ₜu = 0` at `c w`, for an endomorphism `A` with `A² = -1`, then
-`z ↦ u (c z)` solves the same equation at `w`. -/
-theorem cauchyRiemann_comp_mul_left {u : ℂ → F} {A : F →L[ℝ] F} {c w : ℂ}
-    (hA : ∀ v, A (A v) = -v) (hCR : fderiv ℝ u (c * w) 1 + A (fderiv ℝ u (c * w) I) = 0) :
-    fderiv ℝ (fun z ↦ u (c * z)) w 1 + A (fderiv ℝ (fun z ↦ u (c * z)) w I) = 0 := by
-  -- The derivative of `u` at `c w` commutes with `i` and `A`.
-  have hD := ((fderiv ℝ u (c * w) : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff hA).2 hCR c
-  simp only [ContinuousLinearMap.coe_coe] at hD
-  -- The derivative of `z ↦ u (c z)` at `w` is `ζ ↦ Du(c w) (c ζ)`.
-  have h := fderiv_comp_smul_apply (𝕜 := ℝ) u c w
-  simp only [smul_eq_mul] at h
-  rw [h, h, mul_one, mul_comm c I, hD, hA, add_neg_cancel]
-
-variable {E : Type*} [TopologicalSpace E] {g : E → Circle} {s : Set E} (hs : IsOpen s)
+  {E : Type*} [TopologicalSpace E] {g : E → Circle} {s : Set E} (hs : IsOpen s)
   (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) {ε : ℝ} {e : OpenPartialHomeomorph (E × ℂ) F}
 
 /-- **Rotated normal discs are pseudoholomorphic.** If the vertical slice of `e` through
