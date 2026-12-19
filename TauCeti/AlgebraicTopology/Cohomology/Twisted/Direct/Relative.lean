@@ -303,6 +303,20 @@ lemma directCohomologyCoefficientMap_comp (η : L ⟶ K) (θ : K ⟶ J) (n : ℕ
   rw [directCohomologyCoefficientMap, directCochainComplexCoefficientMap_comp,
     HomologicalComplex.homologyMap_comp]
 
+/-- The relative cohomology maps of an isomorphism of local coefficient systems and of its inverse
+compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma directCohomologyCoefficientMap_hom_inv_id (e : L ≅ K) (n : ℕ) :
+    P.directCohomologyCoefficientMap e.hom n ≫ P.directCohomologyCoefficientMap e.inv n = 𝟙 _ := by
+  rw [← directCohomologyCoefficientMap_comp, e.hom_inv_id, directCohomologyCoefficientMap_id]
+
+/-- The relative cohomology maps of the inverse of an isomorphism of local coefficient systems and
+of the isomorphism compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma directCohomologyCoefficientMap_inv_hom_id (e : L ≅ K) (n : ℕ) :
+    P.directCohomologyCoefficientMap e.inv n ≫ P.directCohomologyCoefficientMap e.hom n = 𝟙 _ := by
+  rw [← directCohomologyCoefficientMap_comp, e.inv_hom_id, directCohomologyCoefficientMap_id]
+
 /-- The map from relative to absolute cohomology is natural in the local coefficient system. -/
 @[reassoc]
 lemma directCohomologyπ_naturality_coefficient (η : L ⟶ K) (n : ℕ) :
