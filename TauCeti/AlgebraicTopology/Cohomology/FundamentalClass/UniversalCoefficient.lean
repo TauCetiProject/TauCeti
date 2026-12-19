@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -96,9 +97,7 @@ theorem span_singleton_eq_top_iff_isUnit_evalFundamentalClass
   let f := (LinearEquiv.ofBijective _
     (o.evalFundamentalClass_id_bijective_of_projective hn (ModuleCat.of ℤ (ULift.{0} ℤ)) h)).trans
       (ULift.moduleEquiv (R := ℤ) (M := ℤ))
-  rw [← (Submodule.map_injective_of_injective f.injective).eq_iff, Submodule.map_span,
-    Set.image_singleton, Submodule.map_top, LinearEquiv.range]
-  exact Ideal.span_singleton_eq_top
+  exact f.span_singleton_eq_top_iff_isUnit
 
 end HomologicalOrientation
 

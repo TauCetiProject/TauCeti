@@ -73,8 +73,6 @@ computation is not made here.
 * `TauCeti.Toric.IsDelzant.span_facetMonomial_eq_top_iff_isUnit_localEval`: the facet monomial
   of a vertex generates `H²ⁿ(M_Δ; ℤ)` exactly when its local evaluation at a point carrying it is
   `±1`.
-* `TauCeti.Toric.IsDelzant.facetRingAlgHom_pointClass`: the image of the point class is the facet
-  monomial of any vertex.
 * `TauCeti.Toric.IsDelzant.span_facetRingAlgHom_pointClass_eq_top_iff_isUnit_localEval`: the image
   of the point class generates `H²ⁿ(M_Δ; ℤ)` exactly when that local evaluation is `±1`.
 
@@ -212,23 +210,6 @@ theorem span_facetMonomial_eq_top_iff_isUnit_localEval
 
 /-! ### The point class -/
 
-/-- **The image of the point class is the facet monomial of any vertex.** For a vertex `v` of `Δ`
-and a list `l` enumerating the facets through `v` once each, the homomorphism from the facet ring to
-the even integral cohomology ring of `M_Δ` sends the point class to the facet monomial
-`D_{j₁} ⌣ ⋯ ⌣ D_{j_n}` of `l`, in degree `2n`. -/
-theorem facetRingAlgHom_pointClass {v : StrongDual ℝ V}
-    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) {l : List ι}
-    (hl : ∀ j, j ∈ l ↔ j ∈ activeSet (facetPairing i u) c v) (hnd : l.Nodup) :
-    hΔ.facetRingAlgHom hi (hΔ.pointClass ℤ hi) =
-      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv
-        (2 * l.length) (hΔ.facetMonomial hi l)) := by
-  classical
-  rw [← hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩, activeMonomial_def,
-    ← hΔ.facetRingAlgHom_mk_prod hi l, ← List.prod_toFinset _ hnd]
-  congr 3
-  ext j
-  simp [hl]
-
 /-- **The point class goes to a generator exactly when the local evaluation at a vertex is `±1`.**
 Let `v` be a vertex of `Δ`, `p` a point of `M_Δ`, `l` a list enumerating the facets through `v`
 once each, and `o` a homological orientation of `M_Δ`. For every class
@@ -255,10 +236,8 @@ theorem span_facetRingAlgHom_pointClass_eq_top_iff_isUnit_localEval
       IsUnit (o.localEval 𝐙 r (ContinuousMap.id _) p).down := by
   let e := (TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv (2 * l.length)
   rw [hΔ.facetRingAlgHom_pointClass hi hv hl hnd, DirectSum.of_eq_same,
-    ← hΔ.span_facetMonomial_eq_top_iff_isUnit_localEval hi hv hl hnd o hr,
-    ← (Submodule.map_injective_of_injective e.symm.injective).eq_iff, Submodule.map_span,
-    Set.image_singleton, Submodule.map_top, LinearEquiv.range, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
+    e.span_singleton_apply_eq_top_iff]
+  exact hΔ.span_facetMonomial_eq_top_iff_isUnit_localEval hi hv hl hnd o hr
 
 end IsDelzant
 
