@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
-import TauCeti.Algebra.Polynomial.CompNegX
+import TauCeti.Algebra.Polynomial.Comp.NegX
 import TauCeti.RingTheory.Polynomial.Cyclotomic.CompNegX
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Computable
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Migotti
