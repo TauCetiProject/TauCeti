@@ -73,75 +73,12 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Function Real Filter Topology
+open MeasureTheory Set Function Real
 open scoped ENNReal
 
 namespace TauCeti.Potential
 
-variable {I E : Type*} {Φ : Potential I E}
-
-/-- If `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is finite for every `i ∈ Λ`, then so is the sum of the
-oscillations of the sets that meet `Λ` and are not contained in it, since these have at least two
-sites. -/
-private theorem tsum_indicator_oscENNReal_ne_top {Λ : Finset I}
-    (hosc : ∀ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
-    ∑' B, {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ}.indicator Φ.oscENNReal B ≠ ∞ := by
-  classical
-  refine ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 hosc) ?_
-  let w : Finset I → ℝ≥0∞ := fun B ↦ ((B.card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B
-  have hT (i : I) : ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B =
-        ∑' B, {B : Finset I | i ∈ B}.indicator w B :=
-    tsum_subtype {B : Finset I | i ∈ B} w
-  simp only [hT]
-  rw [← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
-  refine tsum_le_tsum fun B ↦ ?_
-  by_cases hB : B ∈ {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ}
-  swap
-  · rw [indicator_of_notMem hB]
-    exact bot_le
-  obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hB.1
-  obtain ⟨j, hjB, hjΛ⟩ := Finset.not_subset.1 hB.2
-  have hcard : (1 : ℝ≥0∞) ≤ ((B.card - 1 : ℕ) : ℝ≥0∞) := by
-    have : 2 ≤ B.card := Finset.one_lt_card.2 ⟨i, hiB, j, hjB, fun h ↦ hjΛ (h ▸ hiΛ)⟩
-    exact_mod_cast (show 1 ≤ B.card - 1 by omega)
-  calc _ = Φ.oscENNReal B := indicator_of_mem hB _
-    _ ≤ w B := le_mul_of_one_le_left' hcard
-    _ = {B : Finset I | i ∈ B}.indicator w B :=
-      (indicator_of_mem (s := {B : Finset I | i ∈ B}) hiB w).symm
-    _ ≤ _ := Finset.single_le_sum (f := fun i ↦ {B : Finset I | i ∈ B}.indicator w B)
-      (fun _ _ ↦ bot_le) hiΛ
-
-/-- **Quasilocality of a Hamiltonian from its oscillations.** If `∑_{B ∋ i} (|B| - 1) δ(Φ_B)`
-is finite for every `i ∈ Λ`, then `H_Λ` is quasilocal. The one-site energies may be unbounded. -/
-theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
-    (hosc : ∀ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
-    IsQuasilocalFun (Φ.hamiltonian Λ) := by
-  classical
-  refine isQuasilocalFun_iff.2 fun ε hε ↦ ?_
-  set s : Set (Finset I) := {B | ¬Disjoint B Λ ∧ ¬B ⊆ Λ}
-  have hfin : ∑' B, s.indicator Φ.oscENNReal B ≠ ∞ := tsum_indicator_oscENNReal_ne_top hosc
-  -- all but `ε` of the sum of these oscillations is carried by a finite family `F`
-  obtain ⟨F, hF⟩ := ((ENNReal.tendsto_tsum_compl_atTop_zero hfin).eventually
-    (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))).exists
-  refine ⟨Λ ∪ F.sup id, fun ω η hωη ↦ ?_⟩
-  rw [← ENNReal.ofReal_le_ofReal_iff hε.le]
-  refine (ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Φ := Φ) Λ
-    (s := {B | ¬B ⊆ Λ ∧ B ∉ F}) fun B _ hB ↦ Φ.dependsOn B fun i hi ↦ hωη i ?_).trans
-      (le_trans ?_ hF.le)
-  · simp only [mem_ofPred_eq, not_and_or, not_not] at hB
-    rcases hB with hB | hB
-    · exact Finset.mem_union_left _ (hB hi)
-    · exact Finset.mem_union_right _ (Finset.mem_sup.2 ⟨B, hB, hi⟩)
-  · rw [tsum_subtype {B : Finset I | ¬Disjoint B Λ ∧ B ∈ {B | ¬B ⊆ Λ ∧ B ∉ F}} Φ.oscENNReal]
-    refine le_of_le_of_eq (tsum_le_tsum fun B ↦ ?_)
-      (tsum_subtype {B | B ∉ F} (s.indicator Φ.oscENNReal)).symm
-    refine indicator_le (fun B hB ↦ ?_) B
-    rw [indicator_of_mem (by exact hB.2.2), indicator_of_mem (by exact ⟨hB.1, hB.2.1⟩)]
-
-variable [MeasurableSpace E] [DecidableEq I] {ρ : Measure E}
+variable {I E : Type*} [MeasurableSpace E] [DecidableEq I] {Φ : Potential I E} {ρ : Measure E}
 
 /-- **Single-site laws under a change of the boundary at one site.** For two boundary conditions
 `ω, ω'` that agree off `j`, the single-site laws at `i` give every measurable set masses within

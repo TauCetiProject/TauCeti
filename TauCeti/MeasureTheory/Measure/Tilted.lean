@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.MeasureTheory.Measure.MeasurableHull
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -329,13 +330,11 @@ theorem abs_tilted_real_sub_le_tanh [NeZero μ] (hf : Integrable (fun x ↦ exp 
   · -- the two tilts have a common measurable hull of `A`
     set B := toMeasurable (μ.tilted f + μ.tilted g) A
     have hf' : (μ.tilted f).real B = (μ.tilted f).real A := by
-      simpa [measureReal_def] using congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_left (μ := μ.tilted f) (ν := μ.tilted g)
-          MeasurableSet.univ (measure_ne_top _ A))
+      rw [measureReal_def, measureReal_def,
+        Measure.measure_toMeasurable_add_left (measure_ne_top _ A)]
     have hg' : (μ.tilted g).real B = (μ.tilted g).real A := by
-      simpa [measureReal_def] using congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_right (μ := μ.tilted f) (ν := μ.tilted g)
-          MeasurableSet.univ (measure_ne_top _ A))
+      rw [measureReal_def, measureReal_def,
+        Measure.measure_toMeasurable_add_right (measure_ne_top _ A)]
     rw [← hf', ← hg']
     exact this B (measurableSet_toMeasurable _ _)
   have := Measure.sigmaFinite_of_integrable_exp hf
