@@ -32,6 +32,7 @@ This file collects reusable trace facts for field extensions.
   `x ∉ F`.
 * `TauCeti.Algebra.exists_trace_mul_ne_zero`: in a finite separable extension, a nonzero `x`
   has some `y` with `Tr (x * y) ≠ 0`.
+* `TauCeti.Algebra.normalizedTrace_one`: the normalized trace sends `1` to `1`.
 * `TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting
   field isomorphisms.
 * `IntermediateField.normalizedTrace_algEquiv_apply_of_map_le`: equivariance for automorphisms
@@ -60,6 +61,12 @@ open _root_.Algebra
 variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
   [Algebra K L] [Algebra K' L'] [CharZero K] [CharZero K']
   [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L']
+
+/-- The normalized trace sends `1` to `1` in an algebraic extension of characteristic zero. -/
+@[simp]
+theorem normalizedTrace_one (F E : Type*) [Field F] [Field E] [Algebra F E]
+    [CharZero F] [Algebra.IsIntegral F E] : normalizedTrace F E (1 : E) = 1 := by
+  simpa only [map_one] using Algebra.normalizedTrace_algebraMap_apply_eq_self F E (1 : F)
 
 /-- The normalized trace is compatible with a pair of commuting field isomorphisms. -/
 theorem normalizedTrace_eq_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')

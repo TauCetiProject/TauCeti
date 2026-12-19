@@ -35,6 +35,8 @@ nonexpanding generator. The coefficient uses the norm of the degree in the exten
 
 * `AlgEquiv.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero`:
   the inverse bound in a cyclic finite Galois extension.
+* `IntermediateField.one_le_of_forall_norm_normalizedTrace_le`: a uniform normalized-trace
+  norm bound on an intermediate field is at least one.
 * `IntermediateField.norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero`:
   the one-step propagation under forward stability.
 * `TauCeti.norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero` and
@@ -93,6 +95,13 @@ variable {K L : Type*} [Field K] [NormedField L] [Algebra K L] [CharZero K]
 
 namespace IntermediateField
 
+omit [IsUltrametricDist L] in
+/-- A pointwise norm bound for the normalized trace on an intermediate field is at least one,
+as evaluation at `1` shows. -/
+theorem one_le_of_forall_norm_normalizedTrace_le (E M : IntermediateField K L) {C : ℝ}
+    (htrace : ∀ x ∈ M, ‖normalizedTrace E L x‖ ≤ C * ‖x‖) : 1 ≤ C := by
+  simpa only [TauCeti.Algebra.normalizedTrace_one, norm_one, mul_one] using htrace 1 (one_mem M)
+
 /-- A normalized-trace kernel inverse estimate propagates across an invariant tower step.
 The step loss multiplies a common bound on the kernels below and above the step. Both fields
 need only be mapped into themselves. -/
@@ -105,9 +114,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     (habove : ∀ w ∈ M, normalizedTrace E L w = 0 → ‖w‖ ≤ c * ‖σ w - w‖)
     {x : L} (hx : x ∈ M) (h0 : normalizedTrace F L x = 0) :
     ‖x‖ ≤ C * c * ‖σ x - x‖ := by
-  have h1 : normalizedTrace E L (1 : L) = 1 := by
-    simpa only [map_one] using Algebra.normalizedTrace_algebraMap_apply_eq_self E L (1 : E)
-  have hC : 1 ≤ C := by simpa only [h1, norm_one, mul_one] using htrace 1 (one_mem M)
+  have hC : 1 ≤ C := E.one_le_of_forall_norm_normalizedTrace_le M htrace
   let w : L := normalizedTrace E L x
   let y := x - w
   let z := σ x - x
@@ -157,11 +164,8 @@ theorem norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero
       ‖x‖ ≤ c * ‖σ x - x‖) :
     ∀ n x, x ∈ E (n + 1) → normalizedTrace (E 0) L x = 0 →
       ‖x‖ ≤ (c * ∏ j ∈ Finset.range n, C j) * ‖σ x - x‖ := by
-  have hC (n : ℕ) : 1 ≤ C n := by
-    have h1 : normalizedTrace (E (n + 1)) L (1 : L) = 1 := by
-      simpa only [map_one] using
-        Algebra.normalizedTrace_algebraMap_apply_eq_self (E (n + 1)) L (1 : E (n + 1))
-    simpa only [h1, norm_one, mul_one] using htrace n 1 (one_mem (E (n + 2)))
+  have hC (n : ℕ) : 1 ≤ C n :=
+    (E (n + 1)).one_le_of_forall_norm_normalizedTrace_le (E (n + 2)) (htrace n)
   intro n
   induction n with
   | zero =>
