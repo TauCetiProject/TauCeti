@@ -213,11 +213,11 @@ theorem BFSmall.countable_quotient (h : BFSmall L M) {α : Ordinal.{0}} (hα : �
 /-! ### Finitely many classes at finite depths -/
 
 /-- **Finite transfer at a successor.** Finitely many classes of `n`-tuples and of
-`(n + 1)`-tuples at depth `α` give finitely many classes of `n`-tuples at depth `α + 1`: the
-realized extension spectra are then sets of classes of a finite type. -/
+`(n + 1)`-tuples at depth `α` give finitely many classes of `n`-tuples at depth `α + 1`. -/
 theorem finite_quotient_bfTupleSetoid_add_one [Finite (Quotient (bfTupleSetoid L M α n))]
     [Finite (Quotient (bfTupleSetoid L M α (n + 1)))] :
     Finite (Quotient (bfTupleSetoid L M (α + 1) n)) := by
+  -- The realized extension spectra are sets of classes of a finite type.
   obtain ⟨f, hf⟩ := exists_injective_quotient_bfTupleSetoid_add_one L M α n
   exact Finite.of_injective f hf
 

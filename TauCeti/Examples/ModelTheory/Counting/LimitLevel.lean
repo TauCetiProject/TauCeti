@@ -57,10 +57,7 @@ theorem finite_quotient_comap_bfEquivSetoid_natCast (k : ℕ) :
       (Subtype.val : modelsOf (V := ℕ) equivalenceRelationSentence → _))) := by
   have : Finite (Quotient (bfEquivSetoid Language.graph ℕ (k : Ordinal.{0}))) :=
     finite_quotient_bfEquivSetoid_natCast k
-  refine Finite.of_injective (Quotient.map' Subtype.val fun _ _ h => h) fun q₁ q₂ hq => ?_
-  induction q₁ using Quotient.inductionOn
-  induction q₂ using Quotient.inductionOn
-  exact Quotient.sound (Quotient.exact (s := bfEquivSetoid Language.graph ℕ (k : Ordinal.{0})) hq)
+  exact Finite.of_equiv _ (Setoid.comapQuotientEquiv _ _).symm
 
 /-- The models on `ℕ` of `equivalenceRelationSentence` meet continuum many back-and-forth classes
 at depth `ω`. -/
@@ -78,13 +75,14 @@ theorem mk_quotient_comap_bfEquivSetoid_omega0 :
   simpa using mk_le_of_injective hf
 
 /-- On the models on `ℕ` of `equivalenceRelationSentence`, back-and-forth equivalence at depth
-`ω` is not isolated by the finite depths: countably many relations with finitely many classes
-each would isolate only countably many classes. -/
+`ω` is not isolated by the finite depths. -/
 theorem not_isolatedBy_comap_bfEquivSetoid_omega0 :
     ¬ ((bfEquivSetoid Language.graph ℕ Ordinal.omega0.{0}).comap
         (Subtype.val : modelsOf (V := ℕ) equivalenceRelationSentence → _)).IsolatedBy
       fun β : Iio Ordinal.omega0.{0} => (bfEquivSetoid Language.graph ℕ β.val).comap
         (Subtype.val : modelsOf (V := ℕ) equivalenceRelationSentence → _) := by
+  -- Countably many relations with finitely many classes each would isolate only countably many
+  -- classes, but there are continuum many at depth `ω`.
   intro h
   have : Countable (Iio Ordinal.omega0.{0}) :=
     (countable_Iio_of_lt_omega_one omega0_lt_omega_one).to_subtype

@@ -404,9 +404,7 @@ theorem realize_scottSentence_fromRel_iff_of_infinite [Countable V]
 
 /-- **A class of `m` elements is seen at depth `m + 1`.** If some class of `r` has exactly `m`
 elements and no class of `s` does, the graphs of `r` and `s` are not back-and-forth equivalent at
-depth `m + 1`. In `m` moves the elements of the class are matched with `m` distinct pairwise
-related elements of `W`, whose class then has a further element; that element has no partner in
-the class of `x`. -/
+depth `m + 1`. -/
 theorem not_bfEquiv_fromRel_of_encard_eq {m : ℕ} {x : V} (hx : {x' | r x x'}.encard = m)
     (hs : ∀ y : W, {y' | s y y'}.encard ≠ m) :
     letI := (fromRel r).structure
@@ -415,6 +413,9 @@ theorem not_bfEquiv_fromRel_of_encard_eq {m : ℕ} {x : V} (hx : {x' | r x x'}.e
       (Fin.elim0 : Fin 0 → W) := by
   let := (fromRel r).structure
   let := (fromRel s).structure
+  -- In `m` moves the elements of the class are matched with `m` distinct pairwise related elements
+  -- of `W`, whose class then has a further element; that element has no partner in the class of
+  -- `x`.
   intro h
   -- Enumerate the class `C` of `x` as `a : Fin m → V`.
   set C := {x' | r x x'}

@@ -155,24 +155,17 @@ theorem bfEquivSetoid_lift (α : Ordinal.{o}) :
   exact @BFEquiv.lift L _ V V c.toStructure d.toStructure 0 α Fin.elim0 Fin.elim0
 
 /-- In a language with finitely many relation symbols, each finite back-and-forth level has
-finitely many classes of configurations: the empty tuples of the decoded structures have finitely
-many classes at each finite depth. -/
+finitely many classes of configurations. -/
 theorem finite_quotient_bfEquivSetoid_natCast [Finite (Σ n, L.Relations n)] (k : ℕ) :
     Finite (Quotient (bfEquivSetoid L V (k : Ordinal.{o}))) := by
-  let S := @bfTupleSetoid L _ _ (fun _ => V) (fun c : RelationalConfiguration L V => c.toStructure)
-    (k : Ordinal.{o}) 0
-  have : Finite (Quotient S) := @finite_quotient_bfTupleSetoid_natCast L _ _ (fun _ => V)
-    (fun c : RelationalConfiguration L V => c.toStructure) _ k 0
-  -- The level relates `c` and `d` exactly when `S` relates the pointed empty tuples.
-  have hS {c d : RelationalConfiguration L V} :
-      S ⟨c, Fin.elim0⟩ ⟨d, Fin.elim0⟩ ↔ bfEquivSetoid L V k c d :=
-    (@bfTupleSetoid_apply L _ _ (fun _ => V) (fun c : RelationalConfiguration L V => c.toStructure)
-      _ 0 _ _).trans bfEquivSetoid_apply.symm
-  refine Finite.of_injective (β := Quotient S)
-    (Quotient.map' (fun c => ⟨c, Fin.elim0⟩) fun _ _ h => hS.mpr h) fun q₁ q₂ hq => ?_
-  induction q₁ using Quotient.inductionOn
-  induction q₂ using Quotient.inductionOn
-  exact Quotient.sound (hS.mp (Quotient.exact hq))
+  have := @finite_quotient_bfTupleSetoid_natCast L _ (Set.univ : Set (RelationalConfiguration L V))
+    (fun _ => V) (fun c => c.val.toStructure) _ k 0
+  -- Restricted to `Set.univ`, the level is a pullback of the arity-`0` `bfTupleSetoid`.
+  have : Finite (Quotient ((bfEquivSetoid L V (k : Ordinal.{o})).comap
+      (Subtype.val : ↥(Set.univ : Set (RelationalConfiguration L V)) → _))) := by
+    rw [comap_bfEquivSetoid_eq_comap_bfTupleSetoid]
+    exact Finite.of_equiv _ (Setoid.comapQuotientEquiv _ _).symm
+  exact (Quotient.congr (Equiv.Set.univ _) fun _ _ => Setoid.comap_rel ..).finite_iff.mp this
 
 /-- Isomorphic configurations are equivalent at every back-and-forth level. -/
 theorem isoSetoid_le_bfEquivSetoid (α : Ordinal.{o}) : isoSetoid L V ≤ bfEquivSetoid L V α :=
