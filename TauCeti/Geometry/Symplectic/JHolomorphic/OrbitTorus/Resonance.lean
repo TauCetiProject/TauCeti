@@ -60,11 +60,13 @@ the bifurcation. There `P₀` and `P₁` are close to a return map `P` of determ
 `|trace P| ≤ 2`, since a hyperbolic map has no power with eigenvalue `1`
 (`Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`), so `det (1 + P) = 2 + trace P ≥ 0`, and
 `det (1 + P) > 0` unless `P` has the eigenvalue `-1`; then `det (1 + ·) > 0` near `P`
-(`TauCeti.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`). Moreover
-`det (1 + P ^ n) = 2 + trace (P ^ n) = 4`, so `det (1 + ·) > 0` near `P ^ n`
-(`TauCeti.eventually_nhds_pow_det_one_add_pos`), and both orbit tori have twist index `0`. When
-the four return maps have `det (1 + ·) > 0`, the count is unchanged with no hypothesis on the
-`2 n`-th iterates (`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_det_one_add_pos`).
+(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`). Moreover `P ^ n`
+has determinant one and the eigenvalue `1`, so `det (1 + P ^ n) = 2 + trace (P ^ n) = 4` and
+`det (1 + ·) > 0` near `P ^ n`
+(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_eq_zero`), and both orbit tori
+have twist index `0`. When the four return maps have `det (1 + ·) > 0`, the count is unchanged
+with no hypothesis on the `2 n`-th iterates
+(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_det_one_add_pos`).
 For instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic and sheds an
 elliptic orbit of period `n`, of series `1 / (1 - tⁿ)` in the class of the torus of the fixed
 point, and a positive hyperbolic one, of series `1 - tⁿ` in that class: their product is `1`.
@@ -84,9 +86,6 @@ operators of the orbit tori is a separate comparison.
   when the return maps have the sign relations of a resonant bifurcation.
 * `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`: invariance
   of the count under the resonant bifurcation of an orbit torus.
-* `TauCeti.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`,
-  `TauCeti.eventually_nhds_pow_det_one_add_pos`: near a resonant return map `P` and near its power
-  `P ^ n`, `det (1 + ·) > 0`.
 * `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_det_one_add_pos`: invariance of
   the count under a resonant bifurcation whose return maps have `det (1 + ·) > 0`, with no
   hypothesis on the `2 n`-th iterates.
@@ -305,46 +304,6 @@ has the eigenvalue `-1`, the maps close to `P` and to `Pⁿ` have `det (1 + ·) 
 twisted signs of the tori involved are all positive and the index of the `2 n`-th iterates is not
 needed. -/
 
-/-- **`det (1 + M) > 0` near a resonance.** Let `P` be a linear map of the plane of determinant
-one with `det (1 - Pⁿ) = 0` for some `n ≠ 0`, such as the return map of a fixed point of an
-area-preserving map whose rotation is a multiple of `2π / n`. Then `|trace P| ≤ 2`
-(`Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`), so `det (1 + P) = 2 + trace P ≥ 0`, and
-if `-1` is not an eigenvalue of `P`, then `det (1 + M) > 0` for every `M` close to `P`. -/
-theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero
-    {P : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hdet : P.det = 1) {n : ℕ} (hn : n ≠ 0)
-    (hPn : (1 - P ^ n).det = 0) (hP : (1 + P).det ≠ 0) : ∀ᶠ M in 𝓝 P, 0 < (1 + M).det := by
-  set B := LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ)
-  have hB : B.det = 1 := by rwa [LinearMap.det_toMatrix']
-  have hBn : (1 - B ^ n).det = 0 := by
-    have hpow : LinearMap.toMatrix' ((P : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) ^ n) = B ^ n :=
-      map_pow LinearMap.toMatrixAlgEquiv' _ n
-    rwa [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
-      ContinuousLinearMap.toLinearMap_pow, hpow] at hPn
-  have hpos : 0 < (1 + P).det := by
-    refine lt_of_le_of_ne ?_ hP.symm
-    rw [ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix']
-    exact det_one_add_nonneg_of_det_one_sub_pow_eq_zero hB hn hBn
-  exact (ContinuousLinearMap.continuous_det.comp (continuous_const.add continuous_id)).continuousAt
-    |>.eventually (lt_mem_nhds hpos)
-
-/-- **`det (1 + M) > 0` near the `n`-th power at a resonance.** Let `P` be a linear map of the
-plane of determinant one with `det (1 - Pⁿ) = 0`. Then `Pⁿ` has determinant one and the eigenvalue
-`1`, so `trace Pⁿ = 2` and `det (1 + Pⁿ) = 4`, and `det (1 + M) > 0` for every `M` close to `Pⁿ`,
-such as the return maps of the orbits of period `n` born at a resonant bifurcation. -/
-theorem eventually_nhds_pow_det_one_add_pos {P : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hdet : P.det = 1)
-    {n : ℕ} (hPn : (1 - P ^ n).det = 0) : ∀ᶠ M in 𝓝 (P ^ n), 0 < (1 + M).det := by
-  set B := LinearMap.toMatrix' ((P ^ n : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ) : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ)
-  have hB : B.det = 1 := by
-    rw [LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_pow, map_pow]
-    simpa using congrArg (· ^ n) hdet
-  have hpos : 0 < (1 + P ^ n).det := by
-    rw [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'] at hPn
-    rw [ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix',
-      det_one_add_eq_four_of_det_one_sub_eq_zero hB hPn]
-    norm_num
-  exact (ContinuousLinearMap.continuous_det.comp (continuous_const.add continuous_id)).continuousAt
-    |>.eventually (lt_mem_nhds hpos)
-
 /-- **A resonant bifurcation of an orbit torus near the resonance leaves the count unchanged.** Let
 `φ_τ` be a homotopy of maps of the plane undergoing a resonant bifurcation of order `n` on `U`
 (`ContinuousMap.Homotopy.IsResonantBifurcation`), from the fixed point `p₀` of `φ₀`, with derivative
@@ -353,13 +312,14 @@ period `n` of `φ₁`, along which `φ₁` is differentiable, with return maps `
 derivatives of `φ₁^[n]` at `q` and `q'`, nondegenerate as fixed points of the `n`-th iterates.
 Suppose that `det (1 + ·)` is positive at `P₀`, `P₁`, `Q` and `Q'`, as holds when `P₀` and `P₁`
 are close to a map `P` of determinant one with `det (1 - Pⁿ) = 0` and without the eigenvalue `-1`
-(`TauCeti.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`), and `Q` and `Q'` are close to
-`Pⁿ` (`TauCeti.eventually_nhds_pow_det_one_add_pos`). Let `c`, `c'`, `d` and `d'` be tori outside
-`s` weighted by the labels that the return maps `P₀`, `P₁`, `Q` and `Q'` prescribe: `c'` of the
-class of `c`, and `d` and `d'` of `n` times that class, compatible with each other and with `c'`,
-and with the same compatibility with the candidates of `s` as `c`. If the candidates have positive
-area `ω`, with finitely many of area at most `ω A`, then replacing `c` by `c'`, `d` and `d'` does
-not change the count in class `A`. Unlike
+(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`), and `Q` and `Q'`
+are close to `Pⁿ`, which has determinant one and the eigenvalue `1`
+(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). Let `c`, `c'`, `d`
+and `d'` be tori outside `s` weighted by the labels that the return maps `P₀`, `P₁`, `Q` and `Q'`
+prescribe: `c'` of the class of `c`, and `d` and `d'` of `n` times that class, compatible with
+each other and with `c'`, and with the same compatibility with the candidates of `s` as `c`. If
+the candidates have positive area `ω`, with finitely many of area at most `ω A`, then replacing
+`c` by `c'`, `d` and `d'` does not change the count in class `A`. Unlike
 `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`, this needs no
 hypothesis on the fixed points of the `2 n`-th iterates: the twisted signs are all positive, so the
 tori of the two orbits both have twist index `0`. -/
