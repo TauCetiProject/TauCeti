@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
-public import TauCeti.Topology.Algebra.GroupAction.OrbitFiber
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Fiber
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.OrbitSpace
 
