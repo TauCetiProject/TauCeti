@@ -12,17 +12,18 @@ import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Fourier.Multiplier.TemperedDistribution
 import TauCeti.Analysis.Fourier.RieszTransform.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
+import TauCeti.Analysis.Sobolev.GraphStep.TemperedDistribution
 
 /-!
 # `W^{k,p} = H^{k,p}` for Banach targets with a bounded Hilbert transform
 
 Let `X` be a complex Banach space and `1 ≤ p < ∞`, and suppose that the line Hilbert transform,
 the Fourier multiplier with symbol `-i sgn ξ`, is bounded on `Lᵖ(ℝ; X)`
-(`TauCeti.FourierMultiplierBound` for `rieszSymbol (1 : ℝ)`). By the Burkholder–Bourgain theorem
-this holds exactly when `1 < p < ∞` and `X` is a UMD space. Then, for every finite-dimensional real
-inner product space `E` and every natural order `k`, an `Lᵖ` function `f : E → X` lies in the
-weak-derivative Sobolev space `W^{k,p}(E; X)` exactly when its tempered distribution lies in
-Mathlib's Bessel-potential space `H^{k,p}(E, X)`
+(`TauCeti.FourierMultiplierBound` for `rieszSymbol (1 : ℝ)`). By the Burkholder–Bourgain theorem,
+for nonzero `X` this holds exactly when `1 < p < ∞` and `X` is a UMD space. Then, for every
+finite-dimensional real inner product space `E` and every natural order `k`, an `Lᵖ` function
+`f : E → X` lies in the weak-derivative Sobolev space `W^{k,p}(E; X)` exactly when its tempered
+distribution lies in Mathlib's Bessel-potential space `H^{k,p}(E, X)`
 (`TauCeti.memWkp_iff_memSobolev_of_hilbert`).
 
 The argument follows the scalar one (`TemperedDistribution.memSobolev_add_one_iff`, which uses the
@@ -47,8 +48,9 @@ which is the description of `W^{k,p}` by tempered derivatives
 (`TauCeti.memWkp_iff_forall_memSobolev_zero_iteratedLineDerivOp`).
 
 At even orders the inclusion `W^{2ℓ,p} ⊆ H^{2ℓ,p}` needs no assumption on `X`
-(`TauCeti.MemWkp.memSobolev_two_mul`). Conversely, an estimate of the `W^{k,p}` norm by the
-`H^{k,p}` norm on Schwartz functions at an odd order `k` forces the Hilbert transform to be bounded
+(`TauCeti.MemWkp.memSobolev_two_mul`). Conversely, for nonzero `E`, an estimate of the
+`W^{k,p}` norm by the `H^{k,p}` norm on Schwartz functions at an odd order `k` forces the Hilbert
+transform to be bounded
 (`TauCeti.fourierMultiplierNorm_hilbert_le_of_eLpNorm_iteratedLineDerivOp_le`).
 
 ## Main declarations

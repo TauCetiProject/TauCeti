@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Basic
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Fourier multiplier bounds act on tempered distributions
@@ -91,13 +92,9 @@ theorem FourierMultiplierBound.exists_fourierMultiplierCLM_eq_and_norm_le (hp : 
       (by simpa only [SchwartzMap.fourier_coe] using
       (𝓕 φ).integrable) (by rw [hφ]; exact φ.memLp p hp0 volume)).2
     rw [hM, hφ] at hbound
-    rw [ContinuousLinearMap.coe_coe, SchwartzMap.norm_toLp, SchwartzMap.norm_toLp]
-    calc (eLpNorm (M φ : V → X) p volume).toReal
-        ≤ ((C : ℝ≥0∞) * eLpNorm (φ : V → X) p volume).toReal :=
-          ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
-            (φ.eLpNorm_lt_top p volume).ne) hbound
-      _ = C * (eLpNorm (φ : V → X) p volume).toReal := by
-          rw [ENNReal.toReal_mul, ENNReal.coe_toReal]
+    rw [ContinuousLinearMap.coe_coe, SchwartzMap.toLp_of_ne_zero (M φ) hp0]
+    exact ((M φ).memLp p hp0 volume).norm_toLp_le_of_eLpNorm_le
+      (φ.coeFn_toLp hp0 volume).symm hbound
 
 end TauCeti
 
