@@ -14,7 +14,8 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting
 This file gives the weight-one counterparts of the general degree-image and degree-quotient
 results of `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Image.Basic`, using the splitting theory of
 `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting`. These corollaries specialise to a
-weight-one base point: the range statement is derived from the general degree-image API, and the
+weight-one base point: the range statement restates the surjectivity proved in
+`TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting` as an equality of subgroups, and the
 inverse of `classGroupQuotientPicZeroEquivInt` at a weight-one base point is computed explicitly
 as `n ↦ [n • x₀]` using the splitting section.
 
@@ -34,9 +35,10 @@ right inverse. So:
   degree quotient `classGroupQuotientPicZeroEquivInt : Cl(X) ⧸ Pic⁰ ≃+ ℤ` at a weight-one base
   point through that right inverse: it sends `n` to the class of `n • [x₀]`.
 
-This file reuses the image computation of
-`TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Image.Basic`, `degreeSection` and
-`weightedDegreeClass_surjective` from `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting`.
+This file reuses `classGroupQuotientPicZeroEquivInt` and `classGroupQuotientPicZeroEquivInt_mk`
+from `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Image.Basic`, together with `degreeSection`,
+`weightedDegreeClass_surjective` and `weightedDegreeClass_degreeSection_of_weight_one` from
+`TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting`.
 -/
 
 public section

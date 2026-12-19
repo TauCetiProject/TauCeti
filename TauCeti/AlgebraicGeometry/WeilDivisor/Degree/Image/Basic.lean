@@ -105,7 +105,8 @@ lemma coe_classGroupQuotientPicZeroEquivDegreeRange_mk (w : X → ℤ) (h : S.Is
     (c : S.ClassGroup) :
     (S.classGroupQuotientPicZeroEquivDegreeRange w h (QuotientAddGroup.mk c) : ℤ) =
       weightedDegreeClass w h c :=
-  (rfl)
+  congrArg Subtype.val
+    (TauCeti.QuotientAddGroup.quotientKerEquivRange_apply_mk (weightedDegreeClass w h) c)
 
 @[simp]
 lemma classGroupQuotientPicZeroEquivDegreeRange_symm_apply (w : X → ℤ)
@@ -128,7 +129,7 @@ lemma classGroupQuotientPicZeroEquivInt_mk (w : X → ℤ) (h : S.IsWeightedDegr
     (hsurj : Function.Surjective (weightedDegreeClass w h)) (c : S.ClassGroup) :
     S.classGroupQuotientPicZeroEquivInt w h hsurj (QuotientAddGroup.mk c) =
       weightedDegreeClass w h c :=
-  (rfl)
+  TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk (weightedDegreeClass w h) hsurj c
 
 /-- The inverse of `classGroupQuotientPicZeroEquivInt` sends `weightedDegreeClass w h c` back to
 the class `[c]`. Since `weightedDegreeClass w h` is surjective this characterises the inverse on

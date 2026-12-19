@@ -128,19 +128,6 @@ def residueMap {g : X.functionField}
       -- `X.Γevaluation y` is by definition the germ at `y` followed by the residue map.
       rfl }
 
-/-- For a nonzero rational function `g` of order `D(y) + 1` at `y`, the kernel of
-`residueMap D y hg` consists exactly of the sections of `𝒪_X(D)` inside the sections of
-`𝒪_X(D + y)`. -/
-@[simp]
-lemma residueMap_eq_zero_iff {g : X.functionField} (hg0 : g ≠ 0)
-    (hg : X.ord g y = WeilDivisor.coeff D y + 1) (s : sections (D + WeilDivisor.ofPoint y) ⊤) :
-    residueMap D y hg s = 0 ↔ (s : Γ(Scheme.rationalFunctions X, ⊤)) ∈ sections D ⊤ := by
-  have hgu : X.ord ((Units.mk0 g hg0 : X.functionFieldˣ) : X.functionField) y =
-      WeilDivisor.coeff D y + 1 := by rwa [Units.val_mk0]
-  rw [mem_sections_iff_mem_maximalIdeal hgu trivial s.property
-    (exists_algebraMap_eq_mul_top hg s.property).choose_spec]
-  exact IsLocalRing.residue_eq_zero_iff _
-
 /-- The residue map takes the residue of any stalk element representing `g` times the given
 global rational section. This equation is independent of the choice of that representative. -/
 lemma residueMap_eq_residue {g : X.functionField}
@@ -151,6 +138,26 @@ lemma residueMap_eq_residue {g : X.functionField}
   rw [residueMap]
   exact congrArg (X.residue y) (IsFractionRing.injective _ X.functionField
     ((exists_algebraMap_eq_mul_top hg s.property).choose_spec.trans hr.symm))
+
+/-- For a nonzero rational function `g` of order `D(y) + 1` at `y`, the kernel of
+`residueMap D y hg` consists exactly of the sections of `𝒪_X(D)` inside the sections of
+`𝒪_X(D + y)`. -/
+@[simp]
+lemma residueMap_eq_zero_iff {g : X.functionField} (hg0 : g ≠ 0)
+    (hg : X.ord g y = WeilDivisor.coeff D y + 1) (s : sections (D + WeilDivisor.ofPoint y) ⊤) :
+    residueMap D y hg s = 0 ↔ (s : Γ(Scheme.rationalFunctions X, ⊤)) ∈ sections D ⊤ := by
+  obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul_top hg s.property
+  -- `mem_sections_iff_mem_maximalIdeal` is stated for the unit `Units.mk0 g hg0`, whose
+  -- underlying function is `g` by `Units.val_mk0`.
+  have hgu : X.ord ((Units.mk0 g hg0 : X.functionFieldˣ) : X.functionField) y =
+      WeilDivisor.coeff D y + 1 := by rwa [Units.val_mk0]
+  have hru : algebraMap _ X.functionField r =
+      ((Units.mk0 g hg0 : X.functionFieldˣ) : X.functionField) *
+        Scheme.rationalFunctionsEquiv ⊤ s := by rwa [Units.val_mk0]
+  rw [residueMap_eq_residue hg s hr,
+    mem_sections_iff_mem_maximalIdeal hgu trivial s.property hru]
+  -- `X.residue y` is by definition the residue map of the local ring `𝒪_{X,y}`.
+  exact IsLocalRing.residue_eq_zero_iff _
 
 /-- **Adding a point to a divisor preserves finite generation of global sections.** If the global
 sections of `𝒪_X(D)` are finitely generated over a Noetherian ring `Γ(X, ⊤)`, and the residue
