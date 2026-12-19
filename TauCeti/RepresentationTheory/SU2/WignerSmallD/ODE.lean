@@ -95,53 +95,39 @@ theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
 
 /-! ### The generating function -/
 
-/-- The binomial expansion behind the generating function: the coefficient of `w ^ i` in
-`(w c - s)^k (w s + c)^{d-k}` is Edmonds's sum for `d_{ik}` without its normalization. -/
-private theorem sub_pow_mul_add_pow_eq_sum (d k : ℕ) (hk : k ≤ d) (c s w : ℂ) :
-    (w * c - s) ^ k * (w * s + c) ^ (d - k) =
-      ∑ i ∈ range (d + 1), w ^ i * ∑ t ∈ range (d - i + 1),
-        ((k.choose (d - i - t) * (d - k).choose t : ℕ) : ℂ) * (-1) ^ (d - i - t) *
-          c ^ (2 * t + i + k - d) * s ^ (2 * d - i - k - 2 * t) := by
-  rw [show w * c - s = -s + w * c by ring, add_pow, add_pow, sum_mul_sum, ← sum_product']
-  simp_rw [mul_sum]
-  -- the term `(a, b)` of the double binomial expansion is the term `t = d - k - b` of the
-  -- coefficient of `w ^ (k - a + b)`; the other terms of the right side vanish
-  rw [sum_sigma', eq_comm, ← sum_filter_of_ne (p := fun x ↦ d - x.1 - x.2 ≤ k ∧ x.2 ≤ d - k)]
-  · refine sum_nbij' (fun x ↦ (d - x.1 - x.2, d - k - x.2)) (fun x ↦ ⟨k - x.1 + x.2, d - k - x.2⟩)
-      ?_ ?_ ?_ ?_ ?_
-    · rintro ⟨i, t⟩ hx
-      simp only [mem_filter, mem_sigma, mem_range, mem_product] at hx ⊢
-      omega
-    · rintro ⟨a, b⟩ hx
-      simp only [mem_filter, mem_sigma, mem_range, mem_product] at hx ⊢
-      omega
-    · rintro ⟨i, t⟩ hx
-      simp only [mem_filter, mem_sigma, mem_range] at hx
-      simp only [Sigma.mk.injEq]
-      exact ⟨by omega, heq_of_eq (by omega)⟩
-    · rintro ⟨a, b⟩ hx
-      simp only [mem_product, mem_range] at hx
-      simp only [Prod.mk.injEq]
-      omega
-    · rintro ⟨i, t⟩ hx
-      simp only [mem_filter, mem_sigma, mem_range] at hx
-      obtain ⟨a, ha⟩ : ∃ a, a = d - i - t := ⟨_, rfl⟩
-      obtain ⟨b, hb⟩ : ∃ b, b = d - k - t := ⟨_, rfl⟩
-      have h₀ : i = k - a + b := by omega
-      have h₁ : t = d - k - b := by omega
-      have h₂ : 2 * t + i + k - d = (k - a) + (d - k - b) := by omega
-      have h₃ : 2 * d - i - k - 2 * t = a + b := by omega
-      simp only [h₂, h₃, ← ha, ← hb]
-      rw [h₀, h₁, Nat.choose_symm (show b ≤ d - k by omega)]
-      push_cast
-      ring
-  · rintro ⟨i, t⟩ hx hne
-    simp only [mem_sigma, mem_range] at hx
-    refine ⟨?_, ?_⟩
-    · by_contra h
-      exact hne (by rw [Nat.choose_eq_zero_of_lt (by omega)]; simp)
-    · by_contra h
-      exact hne (by rw [Nat.choose_eq_zero_of_lt (n := d - k) (by omega)]; simp)
+/-- A binary form of degree `d` at the point `(w, 1)` is the sum over `i ≤ d` of its coefficient of
+`z₁^i z₂^{d-i}` times `w^i`. -/
+private theorem aeval_eq_sum_range_of_isHomogeneous {d : ℕ} {p : MvPolynomial (Fin 2) ℂ}
+    (hp : p.IsHomogeneous d) (w : ℂ) :
+    MvPolynomial.aeval ![w, 1] p = ∑ i ∈ range (d + 1),
+      p.coeff (Finsupp.single 0 i + Finsupp.single 1 (d - i)) * w ^ i := by
+  rw [hp.aeval_eq_sum_finsuppAntidiag]
+  refine sum_nbij' (fun l ↦ l 0) (fun i ↦ Finsupp.single 0 i + Finsupp.single 1 (d - i))
+    ?_ ?_ ?_ ?_ ?_
+  · intro l hl
+    simp only [mem_finsuppAntidiag, Fin.sum_univ_two] at hl
+    simp only [mem_range]
+    omega
+  · intro i hi
+    simp only [mem_range] at hi
+    simp only [mem_finsuppAntidiag, Fin.sum_univ_two, subset_univ, and_true]
+    simp
+    omega
+  · intro l hl
+    simp only [mem_finsuppAntidiag, Fin.sum_univ_two] at hl
+    ext j
+    fin_cases j <;> simp
+    omega
+  · intro i _
+    simp
+  · intro l hl
+    simp only [mem_finsuppAntidiag, Fin.sum_univ_two] at hl
+    have hl1 : l 1 = d - l 0 := by omega
+    have hl' : Finsupp.single 0 (l 0) + Finsupp.single 1 (d - l 0) = l := by
+      ext j
+      fin_cases j <;> simp [hl1]
+    rw [hl']
+    simp [Fin.prod_univ_two]
 
 /-- **The generating function for a fixed column** [Edmonds, (4.1.14)] at `x₋ = 1`, `x₊ = w`:
 `(w cos(β/2) - sin(β/2))^k (w sin(β/2) + cos(β/2))^{d-k} / √(k!(d-k)!)
@@ -152,12 +138,37 @@ theorem wignerSmallD_generatingFunction (d k : ℕ) (hk : k ≤ d) (β : ℝ) (w
         (Real.sqrt (k.factorial * (d - k).factorial) : ℂ) =
       ∑ i ∈ range (d + 1), w ^ i * (wignerSmallD d i k β : ℂ) /
         (Real.sqrt (i.factorial * (d - i).factorial) : ℂ) := by
-  rw [sub_pow_mul_add_pow_eq_sum d k hk, sum_div]
+  -- the left side is `√(k!(d-k)!)⁻¹` times the binary form of the matrix elements of
+  -- `eulerMiddle β` in the column `k`, evaluated at `(w, 1)`
+  set p := MvPolynomial.linearSubst (eulerMiddle β : Matrix (Fin 2) (Fin 2) ℂ).transpose
+    (MvPolynomial.X 0 ^ k * MvPolynomial.X 1 ^ (d - k))
+  have hp : p.IsHomogeneous d := by
+    have h := ((MvPolynomial.isHomogeneous_X_pow (R := ℂ) (0 : Fin 2) k).mul
+      (MvPolynomial.isHomogeneous_X_pow (1 : Fin 2) (d - k))).linearSubst
+        (eulerMiddle β : Matrix (Fin 2) (Fin 2) ℂ).transpose
+    rwa [Nat.add_sub_cancel' hk] at h
+  have heval : MvPolynomial.aeval ![w, 1] p =
+      (w * Real.cos (β / 2) - Real.sin (β / 2)) ^ k *
+        (w * Real.sin (β / 2) + Real.cos (β / 2)) ^ (d - k) := by
+    simp only [p, map_mul, map_pow, MvPolynomial.linearSubst_X, Fin.sum_univ_two, map_add,
+      MvPolynomial.aeval_C, MvPolynomial.aeval_X, coe_eulerMiddle]
+    simp
+    ring
+  have hN : (Real.sqrt (k.factorial * (d - k).factorial) : ℂ) ≠ 0 := by
+    exact_mod_cast (show Real.sqrt (k.factorial * (d - k).factorial) ≠ 0 by positivity)
+  rw [← heval, aeval_eq_sum_range_of_isHomogeneous hp, sum_div]
   refine sum_congr rfl fun i hi ↦ ?_
-  have hi : i ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hi)
-  rw [wignerSmallD_def, ite_eq_left ⟨hi, hk⟩, Real.sqrt_div' _ (by positivity)]
+  have hi : i < d + 1 := mem_range.mp hi
+  -- by main's formula, the coefficients are the rescaled matrix elements `d_{ik}(β)`
+  have h := matrixElement_eq_coeff_linearSubst d ⟨i, hi⟩ ⟨k, Nat.lt_succ_of_le hk⟩ (eulerMiddle β)
+  rw [matrixElement_eulerMiddle] at h
+  have hNi : (Real.sqrt (i.factorial * (d - i).factorial) : ℂ) ≠ 0 := by
+    exact_mod_cast (show Real.sqrt (i.factorial * (d - i).factorial) ≠ 0 by positivity)
+  simp only at h
+  rw [h]
   push_cast
   field_simp
+  exact mul_comm _ _
 
 /-! ### The algebraic three-term relation -/
 
@@ -184,8 +195,33 @@ private theorem coeff_columnPoly (d k i : ℕ) (β : ℝ) :
   split_ifs with hi
   · rfl
   · -- beyond the last row both sides vanish
-    rw [wignerSmallD_def, ite_eq_right fun h ↦ hi (mem_range.mpr (by omega))]
+    rw [wignerSmallD_eq_zero_of_lt_left (by simpa using hi)]
     simp
+
+/-- The normalizations of neighbouring columns: since
+`√((a+1)(b+1)) √(b!(a+1)!) = (a+1) √((b+1)! a!)`, for every `x`,
+`√((a+1)(b+1)) x / √((b+1)! a!) = (a+1) x / √(b!(a+1)!)`. -/
+private theorem sqrt_mul_div_sqrt_factorial (a b : ℕ) (x : ℂ) :
+    (Real.sqrt (((a : ℝ) + 1) * ((b : ℝ) + 1)) : ℂ) *
+        (x / (Real.sqrt ((b + 1).factorial * a.factorial) : ℂ)) =
+      ((a : ℂ) + 1) * x / (Real.sqrt (b.factorial * (a + 1).factorial) : ℂ) := by
+  have hN : Real.sqrt ((b + 1).factorial * a.factorial) ≠ 0 := by positivity
+  have hN' : Real.sqrt (b.factorial * (a + 1).factorial) ≠ 0 := by positivity
+  have hsq : Real.sqrt (((a : ℝ) + 1) * ((b : ℝ) + 1)) *
+      Real.sqrt (b.factorial * (a + 1).factorial) =
+        ((a : ℝ) + 1) * Real.sqrt ((b + 1).factorial * a.factorial) := by
+    rw [← Real.sqrt_mul (by positivity)]
+    conv_rhs => rw [← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ (a : ℝ) + 1),
+      ← Real.sqrt_mul (by positivity)]
+    congr 1
+    push_cast [Nat.factorial_succ]
+    ring
+  have hN₁ : (Real.sqrt ((b + 1).factorial * a.factorial) : ℂ) ≠ 0 := by exact_mod_cast hN
+  have hN₂ : (Real.sqrt (b.factorial * (a + 1).factorial) : ℂ) ≠ 0 := by exact_mod_cast hN'
+  field_simp
+  have hsq' := congrArg (fun x : ℝ ↦ (x : ℂ)) hsq
+  push_cast at hsq' ⊢
+  linear_combination x * hsq'
 
 /-- The neighbour `k + 1` in the generating function: `√((d-k)(k+1)) G_{k+1}` is
 `(d - k) (w c - s)^{k+1} (w s + c)^{d-k-1} / √(k!(d-k)!)`. -/
@@ -200,25 +236,9 @@ private theorem sqrt_mul_eval_columnPoly_succ {d k : ℕ} (hk : k ≤ d) (β : �
     simp
   rw [eval_columnPoly (by omega), show d - (k + 1) = e by omega, show d - k - 1 = e by omega,
     ← he]
-  have hN : Real.sqrt (k.factorial * (e + 1).factorial) ≠ 0 := by positivity
-  have hN' : Real.sqrt ((k + 1).factorial * e.factorial) ≠ 0 := by positivity
-  -- `√((e+1)(k+1)) √(k!(e+1)!) = (e+1) √((k+1)! e!)`
-  have hsq : Real.sqrt ((e + 1 : ℕ) * (k + 1)) * Real.sqrt (k.factorial * (e + 1).factorial) =
-      (e + 1 : ℕ) * Real.sqrt ((k + 1).factorial * e.factorial) := by
-    rw [← Real.sqrt_mul (by positivity)]
-    conv_rhs => rw [← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ (e + 1 : ℕ)),
-      ← Real.sqrt_mul (by positivity)]
-    congr 1
-    push_cast [Nat.factorial_succ]
-    ring
-  have hN₁ : (Real.sqrt (k.factorial * (e + 1).factorial) : ℂ) ≠ 0 := by exact_mod_cast hN
-  have hN₂ : (Real.sqrt ((k + 1).factorial * e.factorial) : ℂ) ≠ 0 := by exact_mod_cast hN'
-  generalize w * (Real.cos (β / 2) : ℂ) - Real.sin (β / 2) = x
-  generalize w * (Real.sin (β / 2) : ℂ) + Real.cos (β / 2) = y
-  field_simp
-  have hsq' := congrArg (fun x : ℝ ↦ (x : ℂ)) hsq
-  push_cast at hsq' ⊢
-  linear_combination x ^ (k + 1) * y ^ e * hsq'
+  push_cast
+  rw [sqrt_mul_div_sqrt_factorial]
+  ring
 
 /-- The neighbour `k - 1` in the generating function: `√(k(d-k+1)) G_{k-1}` is
 `k (w c - s)^{k-1} (w s + c)^{d-k+1} / √(k!(d-k)!)`. -/
@@ -230,26 +250,11 @@ private theorem sqrt_mul_eval_columnPoly_pred {d k : ℕ} (hk : k ≤ d) (β : �
   rcases k with - | k
   · simp
   obtain ⟨f, hf⟩ : ∃ f, f = d - (k + 1) := ⟨_, rfl⟩
-  rw [Nat.add_sub_cancel, eval_columnPoly (by omega), show d - k = f + 1 by omega, ← hf]
-  have hN : Real.sqrt ((k + 1).factorial * f.factorial) ≠ 0 := by positivity
-  have hN' : Real.sqrt (k.factorial * (f + 1).factorial) ≠ 0 := by positivity
-  -- `√((k+1)(f+1)) √((k+1)! f!) = (k+1) √(k! (f+1)!)`
-  have hsq : Real.sqrt ((k + 1 : ℕ) * (f + 1 : ℕ)) * Real.sqrt ((k + 1).factorial * f.factorial) =
-      (k + 1 : ℕ) * Real.sqrt (k.factorial * (f + 1).factorial) := by
-    rw [← Real.sqrt_mul (by positivity)]
-    conv_rhs => rw [← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ (k + 1 : ℕ)),
-      ← Real.sqrt_mul (by positivity)]
-    congr 1
-    push_cast [Nat.factorial_succ]
-    ring
-  have hN₁ : (Real.sqrt ((k + 1).factorial * f.factorial) : ℂ) ≠ 0 := by exact_mod_cast hN
-  have hN₂ : (Real.sqrt (k.factorial * (f + 1).factorial) : ℂ) ≠ 0 := by exact_mod_cast hN'
-  generalize w * (Real.cos (β / 2) : ℂ) - Real.sin (β / 2) = x
-  generalize w * (Real.sin (β / 2) : ℂ) + Real.cos (β / 2) = y
-  field_simp
-  have hsq' := congrArg (fun x : ℝ ↦ (x : ℂ)) hsq
-  push_cast at hsq' ⊢
-  linear_combination x ^ k * y ^ (f + 1) * hsq'
+  rw [Nat.add_sub_cancel, eval_columnPoly (by omega), show d - k = f + 1 by omega, ← hf,
+    mul_comm (k.factorial : ℝ), mul_comm ((k + 1).factorial : ℝ)]
+  push_cast
+  rw [sqrt_mul_div_sqrt_factorial]
+  ring
 
 /-- The Euler operator `w ∂_w` on `(w c - s)^k (w s + c)^n`, written with the neighbouring
 products: the derivative identity behind the three-term relation, for `c² + s² = 1`. -/
@@ -319,11 +324,15 @@ theorem magneticWeight_sub_mul_cos_mul_wignerSmallD (d i k : ℕ) (hk : k ≤ d)
   simp only [hX, Polynomial.coeff_add, Polynomial.coeff_C_mul, coeff_columnPoly] at h
   have hN : (Real.sqrt (i.factorial * (d - i).factorial) : ℂ) ≠ 0 := by
     exact_mod_cast (show Real.sqrt (i.factorial * (d - i).factorial) ≠ 0 by positivity)
+  -- the half-angle forms of `cos β` and `sin β`
+  have hcos : Real.cos β = 2 * Real.cos (β / 2) ^ 2 - 1 := by
+    rw [← Real.cos_two_mul, mul_div_cancel₀ β two_ne_zero]
+  have hsin : Real.sin β = 2 * Real.sin (β / 2) * Real.cos (β / 2) := by
+    rw [← Real.sin_two_mul, mul_div_cancel₀ β two_ne_zero]
+  rw [hcos, hsin]
   apply Complex.ofReal_injective
   field_simp at h
   push_cast [magneticWeight_def, Nat.cast_sub hk] at h ⊢
-  have hβ : (β : ℂ) = 2 * (β / 2) := by ring
-  rw [hβ, Complex.cos_two_mul, Complex.sin_two_mul]
   linear_combination h / 2 + (d / 2 - k : ℂ) * (wignerSmallD d i k β : ℂ) *
     Complex.sin_sq_add_cos_sq (β / 2)
 
@@ -394,7 +403,7 @@ theorem wignerSmallD_ode (d i k : ℕ) {β : ℝ} (hβ : β ∈ Set.Ioo 0 π) :
   swap
   · -- outside the admissible columns the function vanishes identically
     have h₀ : wignerSmallD d i k = fun _ ↦ 0 :=
-      funext fun x ↦ by rw [wignerSmallD_def, ite_eq_right fun h ↦ hk h.2]
+      funext fun x ↦ wignerSmallD_eq_zero_of_lt_right (Nat.lt_of_not_ge hk) i x
     simp [h₀]
   set μ := magneticWeight d i
   set m := magneticWeight d k

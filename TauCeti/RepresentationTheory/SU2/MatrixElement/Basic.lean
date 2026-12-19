@@ -35,6 +35,8 @@ follow from the corresponding properties of the unitary model. Since the centre 
 ## Main results
 
 * `TauCeti.SU2.unitaryModel_single`: the basis expansion `T(g) e_m = ∑_{m'} D_{m'm}(g) e_{m'}`.
+* `TauCeti.SU2.matrixElement_eq_coeff_linearSubst`: `D^j_{m'm}(g)` as a rescaled coefficient of
+  the binary form `(g₀₀ z₁ + g₁₀ z₂)^k (g₀₁ z₁ + g₁₁ z₂)^{d-k}`.
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
 * `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
@@ -187,11 +189,13 @@ private theorem entrySum_eq_sum_range {i k : ℕ} (hk : k ≤ d)
     push_cast
     ring
 
-/-- **The explicit polynomial formula**: `D^j_{m'm}(g)` is the polynomial `entrySum` in the
-four entries of `g`. -/
-theorem matrixElement_eq_entrySum (i k : Fin (d + 1)) (g : SU2) :
-    matrixElement d i k g = entrySum d i k (g : Matrix (Fin 2) (Fin 2) ℂ) := by
-  set A := (g : Matrix (Fin 2) (Fin 2) ℂ)
+/-- **The matrix element as a coefficient of a binary form**: `D^j_{m'm}(g)` is
+`√(i!(d-i)!) / √(k!(d-k)!)` times the coefficient of `z₁^i z₂^{d-i}` in
+`(g₀₀ z₁ + g₁₀ z₂)^k (g₀₁ z₁ + g₁₁ z₂)^{d-k}`, the substitution of `gᵀ` in `z₁^k z₂^{d-k}`. -/
+theorem matrixElement_eq_coeff_linearSubst (i k : Fin (d + 1)) (g : SU2) :
+    matrixElement d i k g = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
+      (linearSubst (g : Matrix (Fin 2) (Fin 2) ℂ).transpose (X 0 ^ (k : ℕ) * X 1 ^ (d - k))).coeff
+        (Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (d - i)) := by
   calc matrixElement d i k g
       -- the matrix element is a rescaled coefficient of the binary form of `T(g) e_k`
       = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
@@ -200,16 +204,21 @@ theorem matrixElement_eq_entrySum (i k : Fin (d + 1)) (g : SU2) :
         rw [matrixElement_eq_monomialNorm_div_mul_symPowerModel_apply, coeff_toBinaryForm,
           monomialNorm_def, monomialNorm_def]
     -- that binary form is `z₁^k z₂^{d-k}` under the substitution by `gᵀ`
-    _ = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
-          (linearSubst A.transpose (X 0 ^ (k : ℕ) * X 1 ^ (d - k))).coeff
-            (Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (k + (d - k) - i)) := by
-        rw [Nat.add_sub_cancel' k.is_le, toBinaryForm_symPowerModel, toBinaryForm_single,
+    _ = _ := by
+        rw [toBinaryForm_symPowerModel, toBinaryForm_single,
           polynomialMonomial_of_le (Nat.sub_le _ _), Nat.sub_sub_self k.is_le,
           polynomialAction_eq_linearSubst_transpose]
-    -- its coefficients are the binomial expansion, reindexed to Edmonds's summation variable
-    _ = entrySum d i k A := by
-        rw [coeff_linearSubst_X_pow_mul_X_pow, entrySum_eq_sum_range d k.is_le]
-        simp only [Matrix.transpose_apply]
+
+/-- **The explicit polynomial formula**: `D^j_{m'm}(g)` is the polynomial `entrySum` in the
+four entries of `g`. -/
+theorem matrixElement_eq_entrySum (i k : Fin (d + 1)) (g : SU2) :
+    matrixElement d i k g = entrySum d i k (g : Matrix (Fin 2) (Fin 2) ℂ) := by
+  -- the coefficients of the binary form are the binomial expansion, reindexed to Edmonds's
+  -- summation variable
+  have h := coeff_linearSubst_X_pow_mul_X_pow (g : Matrix (Fin 2) (Fin 2) ℂ).transpose k (d - k) i
+  rw [Nat.add_sub_cancel' k.is_le] at h
+  rw [matrixElement_eq_coeff_linearSubst, h, entrySum_eq_sum_range d k.is_le]
+  simp only [Matrix.transpose_apply]
 
 /-- **Spin one half is the defining representation.** In the order `i = 1, 0` of the magnetic
 quantum numbers `m = 1/2, -1/2`, the matrix of `T^{1/2}(g)` is `g`. -/
