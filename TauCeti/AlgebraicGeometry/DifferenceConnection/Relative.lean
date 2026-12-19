@@ -424,7 +424,7 @@ lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S'
       pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)
         (by ext <;> simp) I := (rfl)
 
-@[simp] lemma baseChange_obj_sheaf {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
+lemma baseChange_obj_sheaf {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
     (E : RelativeDifferenceConnection
       (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I) :
@@ -434,7 +434,7 @@ lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S'
 
 /-- Base change transports the restricted connection along `X ×_B S' ⟶ X ×_B S` using the
 square relating the two base-changed endomorphisms. -/
-@[simp] lemma baseChange_obj_iso {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
+lemma baseChange_obj_iso {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
     (E : RelativeDifferenceConnection
       (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I) :
@@ -443,7 +443,7 @@ square relating the two base-changed endomorphisms. -/
       pullbackIso h (by ext <;> simp [h]) I E :=
   pullback_obj_iso _ _ I E
 
-@[simp] lemma baseChange_map_hom {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
+lemma baseChange_map_hom {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
     {E F : RelativeDifferenceConnection
       (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I} (φ : E ⟶ F) :
