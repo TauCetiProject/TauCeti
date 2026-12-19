@@ -21,8 +21,6 @@ of both points and of the choice of characters and family.
 
 The estimate in `TauCeti.IsotropicSplitting.exists_tsum_enorm_apply_homSlice_pairWeilRep_le`
 allows the reindexing `x ↦ δ x` when moving the target point by a rational isometry `δ`.
-The transformation of the terms under this move and the reduction of the operator norm
-to a power of the height are separate steps.
 
 ## Attribution
 
