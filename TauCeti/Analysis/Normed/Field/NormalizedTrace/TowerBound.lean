@@ -43,11 +43,18 @@ theorem norm_normalizedTrace_le_of_subfield_cover {ι : Type*}
 /-- One-step bounds for normalized traces through a family of intermediate fields starting at
 the base multiply to give the bound through any finite number of steps. -/
 theorem norm_normalizedTrace_le_prod_of_step (E : ℕ → IntermediateField K L)
-    (h0 : E 0 = ⊥) (C : ℕ → ℝ) (hC : ∀ n, 0 ≤ C n)
+    (h0 : E 0 = ⊥) (C : ℕ → ℝ)
     (hstep : ∀ n (x : L), x ∈ E (n + 1) →
       ‖Algebra.normalizedTrace (E n) L x‖ ≤ C n * ‖x‖) :
     ∀ n (x : L), x ∈ E n →
       ‖Algebra.normalizedTrace K L x‖ ≤ (∏ i ∈ Finset.range n, C i) * ‖x‖ := by
+  have hC (n : ℕ) : 0 ≤ C n := by
+    have h := hstep n 1 (E (n + 1)).one_mem
+    have htrace : Algebra.normalizedTrace (E n) L 1 = 1 := by
+      simpa only [map_one] using
+        Algebra.normalizedTrace_algebraMap_apply_eq_self (E n) L 1
+    simp only [htrace, norm_one, mul_one] at h
+    exact zero_le_one.trans h
   intro n
   induction n with
   | zero =>
@@ -72,13 +79,13 @@ theorem norm_normalizedTrace_le_prod_of_step (E : ℕ → IntermediateField K L)
 of the step bounds are bounded, the normalized trace on the whole extension is bounded. -/
 theorem norm_normalizedTrace_le_of_bounded_step_products (E : ℕ → IntermediateField K L)
     (h0 : E 0 = ⊥) (hcover : ∀ x : L, ∃ n, x ∈ E n)
-    (C : ℕ → ℝ) (hC : ∀ n, 0 ≤ C n) (B : ℝ)
+    (C : ℕ → ℝ) (B : ℝ)
     (hB : ∀ n, (∏ i ∈ Finset.range n, C i) ≤ B)
     (hstep : ∀ n (x : L), x ∈ E (n + 1) →
       ‖Algebra.normalizedTrace (E n) L x‖ ≤ C n * ‖x‖)
     (x : L) : ‖Algebra.normalizedTrace K L x‖ ≤ B * ‖x‖ := by
   obtain ⟨n, hn⟩ := hcover x
-  exact (norm_normalizedTrace_le_prod_of_step K L E h0 C hC hstep n x hn).trans
+  exact (norm_normalizedTrace_le_prod_of_step K L E h0 C hstep n x hn).trans
     (mul_le_mul_of_nonneg_right (hB n) (norm_nonneg x))
 
 /-- If the losses in the one-step norm bounds are summable, the whole algebraic
@@ -91,7 +98,7 @@ theorem norm_normalizedTrace_le_of_summable_step_losses (E : ℕ → Intermediat
       ‖Algebra.normalizedTrace (E n) L x‖ ≤ q ^ (-δ n) * ‖x‖)
     (x : L) : ‖Algebra.normalizedTrace K L x‖ ≤ q ^ (-B) * ‖x‖ := by
   apply norm_normalizedTrace_le_of_bounded_step_products K L E h0 hcover
-    (fun n ↦ q ^ (-δ n)) (fun _ ↦ Real.rpow_nonneg hq.le _) _ _ hstep x
+    (fun n ↦ q ^ (-δ n)) _ _ hstep x
   intro n
   rw [← Real.rpow_sum_of_pos hq, Finset.sum_neg_distrib]
   exact Real.rpow_le_rpow_of_exponent_ge hq hq1 (by linarith [hB n])
