@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
+public import TauCeti.Topology.Sets.VietorisTopology
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Exposed
@@ -38,7 +39,6 @@ open polyhedron on the side of `K` is connected, and near `K` it is covered by `
 * `TauCeti.IsFaceToFace T`: two cells that meet do so in a common face.
 * `TauCeti.incidence T F k`: the number of `k`-faces of `T` containing `F` or contained in `F`.
 * `TauCeti.IsNormal T`: `T` is face-to-face, and every `k`-face lies in exactly `d - k + 1` cells.
-* `TauCeti.translate x K`: the translate `K + x` of a nonempty compact set.
 
 ## Main results
 
@@ -50,7 +50,8 @@ open polyhedron on the side of `K` is connected, and near `K` it is covered by `
   tessellation are its cells.
 * `TauCeti.IsTessellation.incidence_finrank`, `TauCeti.IsTessellation.isNormal_iff`: for a face `F`
   of a tessellation, `incidence T F d` is the number of cells containing `F`.
-* `TauCeti.IsTessellation.image_translate`: the translate of a tessellation is a tessellation.
+* `TauCeti.IsTessellation.image_shift`: the translate of a tessellation by a vector, through
+  `TopologicalSpace.NonemptyCompacts.shift`, is a tessellation.
 
 ## References
 
@@ -180,85 +181,49 @@ theorem IsNormal.isFaceToFace (hT : IsNormal T) : IsFaceToFace T :=
 
 end Definitions
 
-section Translate
-
-variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [ContinuousAdd E]
-  {K : NonemptyCompacts E} {x y : E}
-
-/-- The translate `K + x` of a nonempty compact set. -/
-def translate (x : E) (K : NonemptyCompacts E) : NonemptyCompacts E :=
-  K.map (· + x) (continuous_add_const x)
-
-/-- The translate is the image under `y ↦ y + x`. -/
-theorem translate_def (x : E) (K : NonemptyCompacts E) :
-    translate x K = K.map (· + x) (continuous_add_const x) := (rfl)
-
-/-- The carrier of a translate is the translate of the carrier. -/
-@[simp]
-theorem coe_translate (x : E) (K : NonemptyCompacts E) :
-    (translate x K : Set E) = x +ᵥ (K : Set E) := by
-  simp only [translate_def, NonemptyCompacts.coe_map, ← image_vadd, vadd_eq_add, add_comm x]
-
-/-- A point lies in `K + x` exactly when its difference with `x` lies in `K`. -/
-@[simp]
-theorem mem_translate : y ∈ translate x K ↔ y - x ∈ K := by
-  simp [← SetLike.mem_coe, mem_vadd_set_iff_neg_vadd_mem, neg_add_eq_sub]
-
-/-- Translation by zero is the identity. -/
-@[simp]
-theorem translate_zero (K : NonemptyCompacts E) : translate 0 K = K :=
-  NonemptyCompacts.ext (by simp)
-
-/-- Successive translations add up. -/
-@[simp]
-theorem translate_translate (x y : E) (K : NonemptyCompacts E) :
-    translate x (translate y K) = translate (x + y) K :=
-  NonemptyCompacts.ext (by simp only [coe_translate, vadd_vadd])
-
-/-- Translation by a fixed vector is injective on nonempty compact sets. -/
-theorem translate_injective (x : E) : Function.Injective (translate x) :=
-  Function.LeftInverse.injective (g := translate (-x)) fun K ↦ by simp
-
-end Translate
-
 section VectorSpace
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   {T : Set (NonemptyCompacts E)} {F K L : NonemptyCompacts E} {k : ℕ} {x : E}
 
 /-- The faces of a translate are the translates of the faces. -/
-theorem translate_mem_faces_iff :
-    translate x F ∈ faces (x +ᵥ (K : Set E)) k ↔ F ∈ faces (K : Set E) k := by
+theorem shift_mem_faces_iff :
+    NonemptyCompacts.shift (x, F) ∈ faces (x +ᵥ (K : Set E)) k ↔ F ∈ faces (K : Set E) k := by
   have h (v : E) {A B : Set E} (hAB : IsExposed ℝ A B) : IsExposed ℝ (v +ᵥ A) (v +ᵥ B) :=
     hAB.image_continuousAffineEquiv (ContinuousAffineEquiv.constVAdd ℝ E v)
-  have hspan : vectorSpan ℝ (translate x F : Set E) = vectorSpan ℝ (F : Set E) := by
-    rw [coe_translate, vectorSpan_vadd]
-  rw [mem_faces, mem_faces, hspan, coe_translate]
+  have hspan :
+      vectorSpan ℝ (NonemptyCompacts.shift (x, F) : Set E) = vectorSpan ℝ (F : Set E) := by
+    rw [NonemptyCompacts.coe_shift_eq_vadd, vectorSpan_vadd]
+  rw [mem_faces, mem_faces, hspan, NonemptyCompacts.coe_shift_eq_vadd]
   refine and_congr_left fun _ ↦ ⟨fun hF ↦ ?_, h x⟩
   simpa only [neg_vadd_vadd] using h (-x) hF
 
 /-- Translating all cells preserves membership of the correspondingly translated face. -/
-theorem translate_mem_tessFaces_iff :
-    translate x F ∈ tessFaces (translate x '' T) k ↔ F ∈ tessFaces T k := by
-  simp only [mem_tessFaces, Set.exists_mem_image, coe_translate, translate_mem_faces_iff]
+theorem shift_mem_tessFaces_iff :
+    NonemptyCompacts.shift (x, F) ∈ tessFaces ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) k ↔
+      F ∈ tessFaces T k := by
+  simp only [mem_tessFaces, Set.exists_mem_image, NonemptyCompacts.coe_shift_eq_vadd,
+    shift_mem_faces_iff]
 
 namespace IsTessellation
 
 /-- The translates of the cells of a tessellation by a fixed vector form a tessellation. -/
-theorem image_translate (hT : IsTessellation T) (x : E) : IsTessellation (translate x '' T) := by
+theorem image_shift (hT : IsTessellation T) (x : E) :
+    IsTessellation ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T) := by
   refine isTessellation_iff.2 ⟨?_, ?_, ?_, fun C hC ↦ ?_⟩
   · rintro _ ⟨K, hK, rfl⟩
-    rw [coe_translate, interior_vadd]
+    rw [NonemptyCompacts.coe_shift_eq_vadd, interior_vadd]
     exact ⟨(hT.convex hK).vadd x, (hT.nonempty_interior hK).vadd_set⟩
   · refine eq_univ_of_forall fun y ↦ ?_
     obtain ⟨K, hK, hy⟩ := hT.exists_mem (y - x)
-    exact mem_biUnion (mem_image_of_mem _ hK) (mem_translate.2 hy)
+    exact mem_biUnion (mem_image_of_mem _ hK) (NonemptyCompacts.mem_shift.2 hy)
   · rintro _ ⟨K, hK, rfl⟩ _ ⟨L, hL, rfl⟩ hne
-    simp only [coe_translate, interior_vadd]
-    exact disjoint_vadd_set.2 (hT.disjoint_interior hK hL (ne_of_apply_ne _ hne))
-  · refine ((hT.finite_inter_nonempty (hC.vadd (-x))).image (translate x)).subset ?_
+    simp only [NonemptyCompacts.coe_shift_eq_vadd, interior_vadd]
+    exact disjoint_vadd_set.2 (hT.disjoint_interior hK hL fun h ↦ hne (h ▸ rfl))
+  · refine ((hT.finite_inter_nonempty (hC.vadd (-x))).image
+      fun K ↦ NonemptyCompacts.shift (x, K)).subset ?_
     rintro _ ⟨⟨K, hK, rfl⟩, y, hy, hyC⟩
-    refine mem_image_of_mem _ ⟨hK, y - x, mem_translate.1 hy, ?_⟩
+    refine mem_image_of_mem _ ⟨hK, y - x, NonemptyCompacts.mem_shift.1 hy, ?_⟩
     exact ⟨y, hyC, by simp [neg_add_eq_sub]⟩
 
 variable [ContinuousSMul ℝ E]
