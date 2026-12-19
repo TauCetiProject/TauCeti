@@ -17,10 +17,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.DyadicApproximation
 Let `f` be a martingale on a probability space for a filtration `ℱ` indexed by `ℕ`, whose values
 up to a time `n` take finitely many values, and suppose that the levels `ℱ j`, `j ≤ n`, are
 *divisible*: every set of `ℱ j` contains sets of `ℱ j` of every smaller measure. Then for every
-finite exponent `p` and every `ε > 0` there is a filtration `𝒢` with `𝒢 j ≤ ℱ j` whose levels
-`𝒢 j`, `j ≤ n`, are dyadic (`TauCeti.DyadicLevel`: generated up to null sets by `2 ^ k` cells of
-equal mass), and a martingale `g` for `𝒢` with finitely many values at each time `j ≤ n` and
-`‖f j - g j‖_p < ε` for `j ≤ n`
+finite exponent `p` and every `ε > 0` there is a filtration `𝒢` whose levels `𝒢 j`, `j ≤ n`,
+satisfy `𝒢 j ≤ ℱ j` and are dyadic (`TauCeti.DyadicLevel`: generated up to null sets by `2 ^ k`
+cells of equal mass), and a martingale `g` for `𝒢` with finitely many values at each time
+`j ≤ n` and `‖f j - g j‖_p < ε` for `j ≤ n`
 (`MeasureTheory.Martingale.exists_dyadic_martingale_eLpNorm_sub_lt`). If `f 0 = 0` almost
 everywhere, then so is `g 0`.
 
