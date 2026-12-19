@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
@@ -194,6 +195,18 @@ theorem crossingDegree_comm (i j : I) : A.crossingDegree i j = A.crossingDegree 
 @[simp]
 theorem crossingDegree_self (i : I) : A.crossingDegree i i = -2 * A.symmetrizer i := by
   simp [crossingDegree, SymmetrizableDatum.symmetrizedMatrix_apply, mul_comm]
+
+/-- The content-weighted crossing degree is minus the symmetrized Cartan pairing. -/
+theorem weight_crossingDegree (β : I →₀ ℕ) (c : I) :
+    Finsupp.weight (fun j => A.crossingDegree j c) β =
+      -(A.symmetrizer c : ℤ) * β.sum (fun j m => A.cartan c j * m) := by
+  classical
+  simp only [Finsupp.weight_apply, Finsupp.sum, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [A.crossingDegree_comm j c, A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  simp only [nsmul_eq_mul]
+  ring
 
 /-- The degree of a reduced permutation crossing on a source colour sequence: sum the
 local degrees at the pairs of source positions reversed by the permutation. -/

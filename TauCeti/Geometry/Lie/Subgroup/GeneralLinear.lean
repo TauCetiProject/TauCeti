@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.Geometry.Lie.Subgroup.Conjugation
 public import TauCeti.Geometry.Lie.Exponential.Matrix.Basic
+public import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The linear Lie algebra of a matrix subgroup
@@ -42,5 +44,38 @@ theorem transpose_mem_linearLieAlgebra
   have h := hG _ (hX (-t))
   rw [Matrix.inverseTranspose_expUnit, Matrix.transpose_smul] at h
   simpa only [neg_smul, neg_neg] using h
+
+open Matrix
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Subgroup (GeneralLinearGroup ι ℝ)}
+  {s : Matrix ι ι ℝ} {u : GeneralLinearGroup ι ℝ} {V W : Submodule ℝ (ι → ℝ)}
+
+/-- A matrix commutes with each element of the identity component
+modulo `W` on `V` if it commutes with each Lie algebra element there. -/
+theorem commutator_mulVec_mem_of_lie (hH : IsClosed (H : Set (GeneralLinearGroup ι ℝ)))
+    (hu : u ∈ H.ambientConnectedComponentOfOne)
+    (hv : ∀ g ∈ H, ∀ v ∈ V, g.val *ᵥ v ∈ V)
+    (hw : ∀ g ∈ H, ∀ v ∈ W, g.val *ᵥ v ∈ W)
+    (hc : ∀ x ∈ H.linearLieSubalgebra, ∀ v ∈ V, (x * s - s * x) *ᵥ v ∈ W)
+    (v : ι → ℝ) (hv' : v ∈ V) :
+    s *ᵥ u.val *ᵥ v - u.val *ᵥ s *ᵥ v ∈ W := by
+  let P : Submodule ℝ (Matrix ι ι ℝ) := (V.compatibleMaps W).comap (Matrix.mulVecBilin ℝ ℝ)
+  have mem_P_iff (x : Matrix ι ι ℝ) : x ∈ P ↔ ∀ v ∈ V, x *ᵥ v ∈ W := by
+    simp only [P, Submodule.mem_comap, Submodule.mem_compatibleMaps, le_iff_mem_imp_mem,
+      Matrix.mulVecBilin_apply]
+  have hp (g : GeneralLinearGroup ι ℝ) (hg : g ∈ H) (x : Matrix ι ι ℝ) (hx : x ∈ P) :
+      g.val * x * (↑(g⁻¹) : Matrix ι ι ℝ) ∈ P := by
+    apply (mem_P_iff _).mpr
+    intro w hm
+    rw [← mulVec_mulVec, ← mulVec_mulVec]
+    exact hw _ hg _ ((mem_P_iff x).mp hx _ (hv _ (H.inv_mem hg) _ hm))
+  have hx (x : Matrix ι ι ℝ) (hx : x ∈ H.linearLieSubalgebra) : x * s - s * x ∈ P :=
+    (mem_P_iff _).mpr (hc x hx)
+  have h := (mem_P_iff _).mp (conj_sub_mem_of_commutator_mem hH hu hp hx)
+  have hm := W.neg_mem (h _ (hv _ (H.ambientConnectedComponentOfOne_le hu) _ hv'))
+  rw [mulVec_mulVec, sub_mul, Units.inv_mul_cancel_right] at hm
+  simpa only [sub_mulVec, neg_sub, ← mulVec_mulVec] using hm
 
 end Subgroup

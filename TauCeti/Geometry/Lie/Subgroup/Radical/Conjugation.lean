@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Radical.Basic
-public import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # Conjugation on the solvable radical
@@ -29,28 +28,6 @@ namespace Subgroup
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H : Subgroup Aˣ} {x : A} {g : Aˣ}
-
-/-- A commutator condition on a Lie algebra gives the corresponding
-conjugation condition on the identity component. -/
-theorem conj_sub_mem_of_commutator_mem {W : Submodule ℝ A}
-    (hH : IsClosed (H : Set Aˣ)) (hg : g ∈ H.ambientConnectedComponentOfOne)
-    (hw : ∀ a ∈ H, ∀ y ∈ W, a.val * y * a.inv ∈ W)
-    (hx : ∀ y ∈ H.linearLieSubalgebra, y * x - x * y ∈ W) :
-    g.val * x * g.inv - x ∈ W := by
-  have hle : H.ambientConnectedComponentOfOne ≤
-      conjugationKernel H (Submodule.span ℝ {x}) W hw := by
-    apply Subgroup.le_of_linearLieSubalgebra_le
-      (Subgroup.isClosed_ambientConnectedComponentOfOne hH)
-      H.isPreconnected_ambientConnectedComponentOfOne
-      (isClosed_conjugationKernel hH W.isClosed_of_finiteDimensional)
-    apply le_trans (Subgroup.linearLieSubalgebra_mono H.ambientConnectedComponentOfOne_le)
-    intro y hy
-    refine (mem_linearLieSubalgebra_conjugationKernel_iff hH).mpr ⟨hy, ?_⟩
-    intro z hz
-    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hz
-    rw [mul_smul_comm, smul_mul_assoc, ← smul_sub]
-    exact W.smul_mem _ (hx y hy)
-  exact (mem_conjugationKernel_iff.mp (hle hg)).2 x (Submodule.subset_span (Set.mem_singleton x))
 
 /-- The identity component acts trivially on the radical modulo its
 bracket with the Lie algebra of `H`. -/

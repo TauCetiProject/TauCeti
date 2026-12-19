@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 
 /-!
 # Linear reconstruction from a split simple family
