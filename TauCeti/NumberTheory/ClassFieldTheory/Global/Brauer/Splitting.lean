@@ -24,8 +24,9 @@ gives a criterion in terms of the local invariants over `K`.
   class.
 * `TauCeti.ClassFieldTheory.isSplittingField_iff_local`: the splitting criterion for a central
   simple algebra.
-* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion`: an extension with
-  large local degrees above the support of a torsion class splits it.
+* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion`: an extension splits
+  a Brauer class killed by `n` if its local degrees above the support of the class are multiples
+  of `n` and the archimedean invariants over the extension vanish.
 
 ## References
 
