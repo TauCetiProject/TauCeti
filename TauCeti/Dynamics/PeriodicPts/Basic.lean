@@ -27,13 +27,20 @@ namespace Function
 
 variable {α : Type*} {f : α → α} {x p : α}
 
+/-- Two periodic points of different minimal periods have disjoint forward orbits,
+without any injectivity hypothesis on the self-map. -/
+theorem iterate_apply_ne_of_minimalPeriod_ne (hx : x ∈ periodicPts f) (hp : p ∈ periodicPts f)
+    (hne : minimalPeriod f x ≠ minimalPeriod f p) (i j : ℕ) : f^[i] x ≠ f^[j] p := by
+  intro he
+  apply hne
+  rw [← minimalPeriod_apply_iterate hx i, ← minimalPeriod_apply_iterate hp j, he]
+
 /-- **A fixed point does not lie on an orbit of least period greater than `1`.** If `x` has least
 period `> 1` under `f` and `p` is a fixed point of `f`, then no iterate `f^[i] x` is `p`. -/
 theorem iterate_apply_ne_of_isFixedPt (hx : 1 < minimalPeriod f x) (hp : IsFixedPt f p) (i : ℕ) :
     f^[i] x ≠ p := by
-  rintro rfl
   have h := minimalPeriod_eq_one_iff_isFixedPt.2 hp
-  rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1 (by omega))] at h
-  omega
+  exact iterate_apply_ne_of_minimalPeriod_ne (minimalPeriod_pos_iff_mem_periodicPts.mp (by omega))
+    (minimalPeriod_pos_iff_mem_periodicPts.mp (by omega)) (by omega) i 0
 
 end Function
