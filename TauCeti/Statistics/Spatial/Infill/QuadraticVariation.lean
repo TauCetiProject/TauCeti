@@ -88,8 +88,9 @@ theorem integrable_halfQuadraticVariation (hZ : IsIntrinsicallyStationary Z P) (
 fourth moments. -/
 theorem memLp_two_halfQuadraticVariation (hG : IsGaussianProcess Z P) (n : ℕ) :
     MemLp (halfQuadraticVariation Z n) 2 P := by
-  have hW := hG.sub_comp (fun j : ℕ ↦ ((j : ℝ) + 1) / n) fun j : ℕ ↦ (j : ℝ) / n
-  exact ((memLp_finsetSum _ fun j _ ↦ (hW.hasGaussianLaw_eval j).memLp_sq).const_mul _).ae_eq
+  exact ((memLp_finsetSum (range n) fun (j : ℕ) _ ↦
+    (hG.hasGaussianLaw_fun_sub (s := ((j : ℝ) + 1) / n) (t := (j : ℝ) / n)).memLp_sq).const_mul
+      _).ae_eq
     (ae_of_all _ fun ω ↦ (halfQuadraticVariation_def n ω).symm)
 
 /-- **Mean of the quadratic variation**: for a second-order stationary process over a finite
