@@ -164,6 +164,12 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
 @[simp] theorem reverseReverseNatIso_inv_app (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverseReverseNatIso σ).inv.app A = (reverseReverseIso σ A).inv := (rfl)
 
+private theorem reverseReverseIso_hom_mul_inv (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val *
+      (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := by
+  simp only [reverseReverseIso_hom_val, reverseReverseIso_inv_val]
+  exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R)
+
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
 -- The component equalities below already require the functor and inverse to reduce
 -- in their morphism types, before evaluating the underlying matrices.
@@ -175,11 +181,7 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
   counitIso := reverseReverseNatIso σ.symm
   functor_unitIso_comp A := hom_ext (by
     erw [comp_val, reverse_map_val, id_val]
-    change (fun x y : Matrix (Fin A.size) (Fin A.size) R ↦ x * y)
-      (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val
-      (reverseReverseIso σ A).inv.val = 1
-    simp only [reverseReverseIso_hom_val, reverseReverseIso_inv_val]
-    exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
+    exact reverseReverseIso_hom_mul_inv σ A)
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
@@ -222,8 +224,7 @@ theorem reverseMatrix_gauge {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL
   rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
   -- The inverse of the induced equivalence is induced by the inverse automorphism.
   rw [GeneralLinearGroup.unitsMap_mapMatrix_eq_mapEquiv σ.symm,
-    Units.mapEquiv_symm]
-  rfl
+    Units.mapEquiv_symm, ← RingEquiv.mapMatrix_symm]
 
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/
