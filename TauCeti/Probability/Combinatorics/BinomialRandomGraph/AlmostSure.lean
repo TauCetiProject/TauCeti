@@ -46,6 +46,11 @@ are one such coupling, by `SimpleGraph.binomialRandom_map_restrictFin`.
 * `SimpleGraph.ae_eventually_hasExtensionPropertyUpTo_of_summable` and
   `SimpleGraph.ae_eventually_hasExtensionPropertyUpTo`: the same for random graphs with the laws
   `G(n, p n)` with summable failure bounds, and with the laws `G(n, p)` for `0 < p < 1`.
+* `SimpleGraph.tsum_measure_setOf_not_hasExtensionPropertyUpTo_ne_top`: for the laws
+  `G(n, p n)` with summable failure bounds, the extension-failure probabilities have finite sums.
+* `TauCeti.ae_eventually_realize_sentence_iff_radoGraph_of_tsum_ne_top`: random graphs whose
+  extension-failure probabilities have finite sums almost surely satisfy, for every `d`,
+  eventually the same sentences of rank at most `d + 1` as the Rado graph.
 * `TauCeti.ae_eventually_realize_sentence_iff_radoGraph`: for the laws `G(n, p)`, `0 < p < 1`,
   almost surely, for every `d`, eventually every sentence of rank at most `d + 1` holds in `X n ω`
   exactly when it holds in the Rado graph.
@@ -53,8 +58,10 @@ are one such coupling, by `SimpleGraph.binomialRandom_map_restrictFin`.
   `TauCeti.ae_eventually_realize_sentence_iff_radoGraph_of_tendsto`: the same for the laws
   `G(n, p n)` with summable failure bounds, in particular when `n ^ a min (p n) (1 - p n) → ∞` for
   every `a > 0`.
-* `TauCeti.ae_forall_eventually_realize_sentence_iff_radoGraph`: almost surely, every sentence
-  eventually holds in `X n ω` exactly when it holds in the Rado graph.
+* `TauCeti.ae_forall_eventually_realize_sentence_iff_radoGraph_of_tsum_ne_top` and
+  `TauCeti.ae_forall_eventually_realize_sentence_iff_radoGraph`: when the extension-failure
+  probabilities have finite sums, in particular for the laws `G(n, p)` with `0 < p < 1`, almost
+  surely every sentence eventually holds in `X n ω` exactly when it holds in the Rado graph.
 * `TauCeti.ae_eventually_realize_sentence_iff_radoGraph_restrictFin`: the same for the initial
   windows of `G(ℕ, p)`.
 
@@ -84,6 +91,24 @@ theorem ae_eventually_hasExtensionPropertyUpTo_of_tsum_ne_top {V : ℕ → Type*
   refine ae_all_iff.2 fun d => (ae_eventually_notMem (hX d)).mono fun ω hω => ?_
   simpa using hω
 
+/-- **Summable failure probabilities.** Let `X n` be random graphs with the laws `G(n, p n)`. If the
+failure bounds `B_d(n, p n)` are summable in `n`, then the probabilities that `X n` fails the
+bounded extension property up to `d` have a finite sum. -/
+theorem tsum_measure_setOf_not_hasExtensionPropertyUpTo_ne_top {p : ℕ → I} {d : ℕ}
+    {X : (n : ℕ) → Ω → SimpleGraph (Fin n)} (hX : ∀ n, HasLaw (X n) G(Fin n, p n) μ)
+    (hp : Summable fun n => TauCeti.extensionError d n (p n)) :
+    ∑' n, μ {ω | ¬ (X n ω).HasExtensionPropertyUpTo d} ≠ ∞ := by
+  have hB : ∀ n, 0 ≤ TauCeti.extensionError d n (p n) := fun n =>
+    TauCeti.extensionError_nonneg (nonneg (p n)) (le_one (p n)) d n
+  refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top (le_of_le_of_eq (tsum_le_tsum
+    fun n => ?_) (ENNReal.ofReal_tsum_of_nonneg hB hp).symm)
+  -- The failure event of `X n` has the probability of the failure event of `G(n, p n)`.
+  rw [(hX n).measure_eq (p := fun G => ¬ G.HasExtensionPropertyUpTo d)
+    (Set.toFinite _).measurableSet, ← ofReal_measureReal]
+  exact ENNReal.ofReal_le_ofReal
+    ((binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le (p n) d).trans_eq
+      (by rw [Fintype.card_fin]))
+
 /-- **Joint eventual bounded extension, varying parameters.** Let `X n` be random graphs on one
 probability space with the laws `G(n, p n)`. If the failure bounds `B_d(n, p n)` are summable in
 `n` for every budget `d`, then almost surely, for every `d`, the graph `X n ω` has the bounded
@@ -91,18 +116,9 @@ extension property up to `d` for all sufficiently large `n`. -/
 theorem ae_eventually_hasExtensionPropertyUpTo_of_summable {p : ℕ → I}
     {X : (n : ℕ) → Ω → SimpleGraph (Fin n)} (hX : ∀ n, HasLaw (X n) G(Fin n, p n) μ)
     (hp : ∀ d, Summable fun n => TauCeti.extensionError d n (p n)) :
-    ∀ᵐ ω ∂μ, ∀ d, ∀ᶠ n in atTop, (X n ω).HasExtensionPropertyUpTo d := by
-  refine ae_eventually_hasExtensionPropertyUpTo_of_tsum_ne_top fun d => ?_
-  have hB : ∀ n, 0 ≤ TauCeti.extensionError d n (p n) := fun n =>
-    TauCeti.extensionError_nonneg (nonneg (p n)) (le_one (p n)) d n
-  refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top (le_of_le_of_eq (tsum_le_tsum
-    fun n => ?_) (ENNReal.ofReal_tsum_of_nonneg hB (hp d)).symm)
-  -- The failure event of `X n` has the probability of the failure event of `G(n, p n)`.
-  rw [(hX n).measure_eq (p := fun G => ¬ G.HasExtensionPropertyUpTo d)
-    (Set.toFinite _).measurableSet, ← ofReal_measureReal]
-  exact ENNReal.ofReal_le_ofReal
-    ((binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le (p n) d).trans_eq
-      (by rw [Fintype.card_fin]))
+    ∀ᵐ ω ∂μ, ∀ d, ∀ᶠ n in atTop, (X n ω).HasExtensionPropertyUpTo d :=
+  ae_eventually_hasExtensionPropertyUpTo_of_tsum_ne_top fun d =>
+    tsum_measure_setOf_not_hasExtensionPropertyUpTo_ne_top hX (hp d)
 
 /-- **Joint eventual bounded extension.** Let `X n` be random graphs on one probability space with
 the laws `G(n, p)`, where `0 < p < 1`. Almost surely, for every budget `d`, the graph `X n ω` has
@@ -122,6 +138,22 @@ open SimpleGraph
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
+/-- **Joint stabilization under summable failure probabilities.** Let `X n` be random graphs on one
+probability space. If, for every budget `d`, the probabilities that `X n` fails the bounded
+extension property up to `d` have a finite sum, then almost surely, for every `d`, for all
+sufficiently large `n`, every sentence of quantifier rank at most `d + 1` holds in `X n ω` exactly
+when it holds in the Rado graph. -/
+theorem ae_eventually_realize_sentence_iff_radoGraph_of_tsum_ne_top {V : ℕ → Type*}
+    {X : (n : ℕ) → Ω → SimpleGraph (V n)}
+    (hX : ∀ d, ∑' n, μ {ω | ¬ (X n ω).HasExtensionPropertyUpTo d} ≠ ∞) :
+    ∀ᵐ ω ∂μ, ∀ d, ∀ᶠ n in atTop, ∀ φ : Language.graph.Sentence, φ.foRank ≤ d + 1 →
+      (@Sentence.Realize Language.graph (V n) (X n ω).structure φ ↔
+        @Sentence.Realize Language.graph ℕ radoGraph.structure φ) := by
+  filter_upwards [ae_eventually_hasExtensionPropertyUpTo_of_tsum_ne_top hX] with ω hω d
+  filter_upwards [hω d] with n hn φ hφ
+  exact realize_sentence_iff_of_hasExtensionPropertyUpTo hn
+    (hasExtensionProperty_radoGraph.hasExtensionPropertyUpTo d) φ hφ
+
 /-- **Joint stabilization, varying parameters.** Let `X n` be random graphs on one probability
 space with the laws `G(n, p n)`, whose failure bounds `B_d(n, p n)` are summable in `n` for every
 budget `d`. Almost surely, for every `d`, for all sufficiently large `n`, every sentence of
@@ -131,11 +163,9 @@ theorem ae_eventually_realize_sentence_iff_radoGraph_of_summable {p : ℕ → I}
     (hp : ∀ d, Summable fun n => extensionError d n (p n)) :
     ∀ᵐ ω ∂μ, ∀ d, ∀ᶠ n in atTop, ∀ φ : Language.graph.Sentence, φ.foRank ≤ d + 1 →
       (@Sentence.Realize Language.graph (Fin n) (X n ω).structure φ ↔
-        @Sentence.Realize Language.graph ℕ radoGraph.structure φ) := by
-  filter_upwards [ae_eventually_hasExtensionPropertyUpTo_of_summable hX hp] with ω hω d
-  filter_upwards [hω d] with n hn φ hφ
-  exact realize_sentence_iff_of_hasExtensionPropertyUpTo hn
-    (hasExtensionProperty_radoGraph.hasExtensionPropertyUpTo d) φ hφ
+        @Sentence.Realize Language.graph ℕ radoGraph.structure φ) :=
+  ae_eventually_realize_sentence_iff_radoGraph_of_tsum_ne_top fun d =>
+    tsum_measure_setOf_not_hasExtensionPropertyUpTo_ne_top hX (hp d)
 
 /-- **Joint stabilization, varying parameters.** Let `X n` be random graphs on one probability
 space with the laws `G(n, p n)`, where `n ^ a min (p n) (1 - p n) → ∞` for every `a > 0`; the
@@ -164,6 +194,19 @@ theorem ae_eventually_realize_sentence_iff_radoGraph {p : I} (hp₀ : 0 < p) (hp
   ae_eventually_realize_sentence_iff_radoGraph_of_summable hX fun d =>
     summable_extensionError (coe_pos.2 hp₀) (coe_lt_one.2 hp₁) d
 
+/-- **The almost-sure limit theory under summable failure probabilities.** Let `X n` be random
+graphs on one probability space. If, for every budget `d`, the probabilities that `X n` fails the
+bounded extension property up to `d` have a finite sum, then almost surely, every first-order
+sentence eventually holds in `X n ω` exactly when it holds in the Rado graph. -/
+theorem ae_forall_eventually_realize_sentence_iff_radoGraph_of_tsum_ne_top {V : ℕ → Type*}
+    {X : (n : ℕ) → Ω → SimpleGraph (V n)}
+    (hX : ∀ d, ∑' n, μ {ω | ¬ (X n ω).HasExtensionPropertyUpTo d} ≠ ∞) :
+    ∀ᵐ ω ∂μ, ∀ φ : Language.graph.Sentence, ∀ᶠ n in atTop,
+      (@Sentence.Realize Language.graph (V n) (X n ω).structure φ ↔
+        @Sentence.Realize Language.graph ℕ radoGraph.structure φ) := by
+  filter_upwards [ae_eventually_realize_sentence_iff_radoGraph_of_tsum_ne_top hX] with ω hω φ
+  exact (hω φ.foRank).mono fun n hn => hn φ le_self_add
+
 /-- **The almost-sure limit theory.** Let `X n` be random graphs on one probability space with the
 laws `G(n, p)`, where `0 < p < 1`, with no assumption on their joint law. Almost surely, every
 first-order sentence eventually holds in `X n ω` exactly when it holds in the Rado graph: the
@@ -173,9 +216,10 @@ theorem ae_forall_eventually_realize_sentence_iff_radoGraph {p : I} (hp₀ : 0 <
     {X : (n : ℕ) → Ω → SimpleGraph (Fin n)} (hX : ∀ n, HasLaw (X n) G(Fin n, p) μ) :
     ∀ᵐ ω ∂μ, ∀ φ : Language.graph.Sentence, ∀ᶠ n in atTop,
       (@Sentence.Realize Language.graph (Fin n) (X n ω).structure φ ↔
-        @Sentence.Realize Language.graph ℕ radoGraph.structure φ) := by
-  filter_upwards [ae_eventually_realize_sentence_iff_radoGraph hp₀ hp₁ hX] with ω hω φ
-  exact (hω φ.foRank).mono fun n hn => hn φ le_self_add
+        @Sentence.Realize Language.graph ℕ radoGraph.structure φ) :=
+  ae_forall_eventually_realize_sentence_iff_radoGraph_of_tsum_ne_top fun d =>
+    tsum_measure_setOf_not_hasExtensionPropertyUpTo_ne_top hX
+      (summable_extensionError (coe_pos.2 hp₀) (coe_lt_one.2 hp₁) d)
 
 /-- **Joint stabilization along initial windows.** For `0 < p < 1`, almost surely the binomial
 random graph `G` on `ℕ` has the following property: for every rank bound `d`, for all sufficiently
