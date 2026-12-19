@@ -375,13 +375,15 @@ theorem exists_partialWordTransport_eq_of_expSumFinsupp (T : ι → OpenPartialH
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
         TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
-    {w₁ w₂ : List (ι × Bool)} (hw : expSumFinsupp (FreeGroup.mk w₁) = expSumFinsupp (FreeGroup.mk w₂)) :
+    {w₁ w₂ : List (ι × Bool)}
+    (hw : expSumFinsupp (FreeGroup.mk w₁) = expSumFinsupp (FreeGroup.mk w₂)) :
     ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ (pathOpenPartialHomeomorph T w₁).source ∩ (pathOpenPartialHomeomorph T w₂).source ∧
       ∀ x ∈ U, pathOpenPartialHomeomorph T w₁ x = pathOpenPartialHomeomorph T w₂ x ∧
         partialWordTransport T B w₁ x = partialWordTransport T B w₂ x :=
   partialWordRel_of_ker_le T hT B
-    (ker_expSumFinsupp.symm ▸ (FreeGroup.commutator_le_ker_iff_commute (partialWordGermHom T hT B)).mpr
+    (ker_expSumFinsupp.symm ▸
+        (FreeGroup.commutator_le_ker_iff_commute (partialWordGermHom T hT B)).mpr
       (partialWordGermHom_commute T hT B hloc))
     (by rw [MonoidHom.mem_ker, map_mul, map_inv, hw, mul_inv_cancel])
 
@@ -395,7 +397,8 @@ theorem exists_commonPathDomain_expSumFinsupp_eq (T : ι → OpenPartialHomeomor
         TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
     (S : Finset (List (ι × Bool))) :
     ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧ U ⊆ commonPathDomain T S ∧
-      ∀ w₁ ∈ S, ∀ w₂ ∈ S, expSumFinsupp (FreeGroup.mk w₁) = expSumFinsupp (FreeGroup.mk w₂) → ∀ x ∈ U,
+      ∀ w₁ ∈ S, ∀ w₂ ∈ S, expSumFinsupp (FreeGroup.mk w₁) = expSumFinsupp (FreeGroup.mk w₂) →
+        ∀ x ∈ U,
         pathOpenPartialHomeomorph T w₁ x = pathOpenPartialHomeomorph T w₂ x ∧
           partialWordTransport T B w₁ x = partialWordTransport T B w₂ x :=
   exists_commonPathDomain_rel_inter T hT B S

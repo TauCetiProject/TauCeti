@@ -12,8 +12,10 @@ public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 Identifying `FreeCommGroup ι` with `Multiplicative (ι →₀ ℤ)` (`FreeCommGroup.equivFinsupp`),
 this file defines the abelianized word-displacement homomorphism
-`FreeGroup.expSumFinsupp : FreeGroup ι →* Multiplicative (ι →₀ ℤ)` with kernel `commutator (FreeGroup ι)`
-(`FreeGroup.ker_expSumFinsupp`), and evaluates the descent `FreeGroup.liftOfIsAbelianization` of pairwise
+`FreeGroup.expSumFinsupp : FreeGroup ι →* Multiplicative (ι →₀ ℤ)`
+with kernel `commutator (FreeGroup ι)`
+(`FreeGroup.ker_expSumFinsupp`), and evaluates the descent `FreeGroup.liftOfIsAbelianization`
+of pairwise
 commuting generator images along `expSumFinsupp`. For finite `ι`, `FreeGroup.expSum` is the
 counterpart with values in `Multiplicative (ι → ℤ)`.
 -/
@@ -34,7 +36,8 @@ theorem expSumFinsupp_of {ι : Type*} (i : ι) :
   FreeCommGroup.equivFinsupp_of i
 
 /-- Displacement realizes the abelianization of the free group. -/
-theorem isAbelianization_expSumFinsupp {ι : Type*} : Group.IsAbelianization (expSumFinsupp (ι := ι)) :=
+theorem isAbelianization_expSumFinsupp {ι : Type*} :
+    Group.IsAbelianization (expSumFinsupp (ι := ι)) :=
   (Group.Abelianization.isAbelianization_of _).mulEquiv_comp (FreeCommGroup.equivFinsupp ι)
 
 /-- The displacement homomorphism `expSumFinsupp` is surjective. -/

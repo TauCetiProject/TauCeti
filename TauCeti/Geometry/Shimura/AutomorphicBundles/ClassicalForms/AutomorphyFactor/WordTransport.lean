@@ -123,7 +123,8 @@ theorem existsUnique_automorphyFactor_finsupp_iff [MulAction (Multiplicative (ι
         (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • x))
         (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • x)) := by
   simpa only [expSumFinsupp_of] using
-    existsUnique_automorphyFactor_iff_of_isAbelianization expSumFinsupp isAbelianization_expSumFinsupp B
+    existsUnique_automorphyFactor_iff_of_isAbelianization expSumFinsupp
+      isAbelianization_expSumFinsupp B
 
 /-- In finite rank, the commuting squares characterize cocycles on integer tuples. -/
 theorem existsUnique_automorphyFactor_pi_iff [Finite ι] [DecidableEq ι]

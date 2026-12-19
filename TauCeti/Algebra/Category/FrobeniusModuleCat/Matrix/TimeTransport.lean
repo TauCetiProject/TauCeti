@@ -183,7 +183,8 @@ theorem existsUnique_timeTransport_finsupp_iff {ι τ : Type*} [MulAction (Multi
           (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
           (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)) := by
   simpa only [expSumFinsupp_of] using
-    existsUnique_timeTransport_iff_of_isAbelianization σ expSumFinsupp isAbelianization_expSumFinsupp A B
+    existsUnique_timeTransport_iff_of_isAbelianization σ expSumFinsupp
+      isAbelianization_expSumFinsupp A B
 
 /-- The commuting time-transport criterion for finite-rank displacements `ι → ℤ`. -/
 theorem existsUnique_timeTransport_pi_iff {ι τ : Type*} [Finite ι] [DecidableEq ι]
@@ -325,7 +326,8 @@ theorem isTimeTransport_reverse_iff {G τ : Type*} [Monoid G] [MulAction G τ] {
       (by simpa only [reverseFamily_apply] using h.horizontal g t)⟩,
    fun h ↦ ⟨fun g t ↦ by
       simpa only [reverseFamily_apply] using
-        (map_symm_mul_reverseMatrix_eq_mul_iff σ (A t) (A (g • t)) (B g t).val).mpr (h.horizontal g t)⟩⟩
+        (map_symm_mul_reverseMatrix_eq_mul_iff σ (A t) (A (g • t)) (B g t).val).mpr
+          (h.horizontal g t)⟩⟩
 
 /-- Post-composing the functor of a time-transport cocycle with spatial reversal recovers the
 functor of the reversed family. -/
