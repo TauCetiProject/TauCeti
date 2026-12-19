@@ -68,7 +68,7 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   products of `K` preserve and reflect bounded sets.
 * `TauCeti.isOpen_maximalIdeal_integer`: for any valued field `K`, the maximal ideal `𝓂[K]` of
   `𝒪[K]` is open.
-* `Valued.isOpen_principalUnitGroup`: the principal units `1 + 𝓂` of a valued field form an open
+* `TauCeti.isOpen_principalUnitGroup`: the principal units `1 + 𝓂` of a valued field form an open
   subgroup of its units.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
@@ -348,10 +348,11 @@ theorem isOpen_maximalIdeal_integer {K : Type*} [Field K] {Γ₀ : Type*}
     Valuation.Integer.not_isUnit_iff_valuation_lt_one]
 
 /-- The principal units `1 + 𝓂` of a valued field form an open subgroup of its units. -/
-theorem _root_.Valued.isOpen_principalUnitGroup {K : Type*} [Field K] {Γ₀ : Type*}
+theorem isOpen_principalUnitGroup {K : Type*} [Field K] {Γ₀ : Type*}
     [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] :
     IsOpen ((Valued.v : Valuation K Γ₀).valuationSubring.principalUnitGroup : Set Kˣ) := by
-  convert (Valued.isOpen_ball K 1).preimage (show Continuous fun t : Kˣ ↦ (t : K) - 1 by fun_prop)
+  have hcont : Continuous (fun t : Kˣ ↦ (t : K) - 1) := by fun_prop
+  convert (Valued.isOpen_ball K 1).preimage hcont
   ext t
   simp [ValuationSubring.mem_principalUnitGroup_iff,
     (Valued.v.isEquiv_valuation_valuationSubring).lt_one_iff_lt_one]

@@ -21,9 +21,9 @@ with a continuous character of `𝔸_{K,f}ˣ` trivial on `Kˣ`; for instance `ψ
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits`:
+* `TauCeti.exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits`:
   the idele class character agreeing with `ψ` on `U^T`.
-* `IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleClassCharacter_of_local`: the case
+* `TauCeti.exists_continuous_ideleClassCharacter_of_local`: the case
   `ψ(a) = χ(a_v)`.
 
 ## References
@@ -32,7 +32,7 @@ with a continuous character of `𝔸_{K,f}ˣ` trivial on `Kˣ`; for instance `ψ
 
 ## Provenance
 
-`IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleClassCharacter_of_local` is adapted from
+`TauCeti.exists_continuous_ideleClassCharacter_of_local` is adapted from
 `New.Selmer.exists_ideleClassChar_of_local` in `grh/src/New/Congruences/Selmer/AuxiliaryPrimes.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
@@ -41,9 +41,9 @@ restated for a Dedekind domain and generalized to a character `ψ` of the finite
 
 public section
 
-open IsDedekindDomain HeightOneSpectrum
+open IsDedekindDomain HeightOneSpectrum IsDedekindDomain.FiniteAdeleRing
 
-namespace IsDedekindDomain.FiniteAdeleRing
+namespace TauCeti
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K] {T : Set (HeightOneSpectrum R)} {C : Type*} [Monoid C] [TopologicalSpace C]
@@ -83,4 +83,4 @@ theorem exists_continuous_ideleClassCharacter_of_local
   exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits (ψ := χ.comp (unitsProj K v)) hT
     (hχ.comp (continuous_unitsProj (K := K) v)) hχT
 
-end IsDedekindDomain.FiniteAdeleRing
+end TauCeti

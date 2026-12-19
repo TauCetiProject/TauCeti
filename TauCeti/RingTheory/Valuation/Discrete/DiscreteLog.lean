@@ -18,12 +18,12 @@ import TauCeti.Topology.Algebra.Valued.Integer
 Let `F` have a valuation `v : F → ℤᵐ⁰` attaining `exp (-1)`, with residue field `κ` of order
 `1 + q * k`, and let the residue of a unit `u` generate `κˣ`. Then there is a continuous
 character `χ : Fˣ → ℤ/q` with `χ u = 1` that is trivial on every `t` with `t ^ k ∈ 1 + 𝓂`. The
-openness of `1 + 𝓂` (`Valued.isOpen_principalUnitGroup`) has a `ValuativeRel` analogue in
+openness of `1 + 𝓂` (`TauCeti.isOpen_principalUnitGroup`) has a `ValuativeRel` analogue in
 `TauCeti.isOpen_unitFiltration` and `TauCeti.unitFiltration_one`.
 
 ## Main results
 
-* `Valued.exists_continuous_discreteLog`: the discrete logarithm `χ`.
+* `TauCeti.exists_continuous_discreteLog`: the discrete logarithm `χ`.
 
 ## Implementation notes
 
@@ -36,7 +36,7 @@ of the cyclic group `κˣ` of order `q * k` sending the residue of `u` to `1`.
 
 ## Provenance
 
-`Valued.exists_continuous_discreteLog` is adapted from `New.Selmer.exists_discreteLog` in
+`TauCeti.exists_continuous_discreteLog` is adapted from `New.Selmer.exists_discreteLog` in
 `grh/src/New/Congruences/Selmer/AuxiliaryPrimes.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), restated for a valued field through
@@ -48,7 +48,7 @@ public section
 open scoped WithZero
 open Subgroup Multiplicative
 
-namespace Valued
+namespace TauCeti
 
 variable {F : Type*} [Field F] [Valued F ℤᵐ⁰]
 
@@ -99,6 +99,6 @@ theorem exists_continuous_discreteLog {q k : ℕ}
       rw [← orderOf_dvd_iff_zpow_eq_one, hord] at hpow
       exact Int.dvd_of_mul_dvd_mul_right (Int.natCast_ne_zero.mpr hk) (by exact_mod_cast hpow)
     simp only [χ, MonoidHom.comp_apply, ← he, map_zpow, monoidHomOfForallMemZpowers_apply_gen]
-    rwa [← orderOf_dvd_iff_zpow_eq_one, show orderOf (ofAdd (1 : ZMod q)) = q by simp]
+    rwa [← orderOf_dvd_iff_zpow_eq_one, orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
 
-end Valued
+end TauCeti

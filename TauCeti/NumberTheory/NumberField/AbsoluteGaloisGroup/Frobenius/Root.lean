@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubr
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 
 /-!
 # Frobenius elements fixing roots of units
@@ -49,7 +48,7 @@ namespace TauCeti.GaloisRep
 variable {F : Type*} [Field F] [NumberField F]
   {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
   {P : HeightOneSpectrum (𝓞 F)} [Q.LiesOver P.asIdeal]
-  {σ : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F} {n k : ℕ} [NeZero n] {u : Fˣ}
+  {σ : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F} {n k : ℕ} {u : Fˣ}
   {y : AlgebraicClosure F}
 
 /-- **A Frobenius element fixing an `n`-th root.** Let `σ` be an arithmetic Frobenius element at a
@@ -61,6 +60,11 @@ theorem valuation_pow_sub_one_lt_one_of_isArithFrobAtIntegralPrime
     (hfix : σ y = y) :
     P.valuation F ((u : F) ^ k - 1) < 1 := by
   have hQP : Q.under (𝓞 F) = P.asIdeal := ((Ideal.liesOver_iff _ _).mp ‹_›).symm
+  -- `n ≠ 0`, as the residue field `𝓞 F ⧸ P` has more than one element
+  have hn : n ≠ 0 := by
+    rintro rfl
+    have : Finite (𝓞 F ⧸ P.asIdeal) := Nat.finite_of_card_ne_zero (by simp [hcard])
+    exact (Finite.one_lt_card_iff_nontrivial.mpr inferInstance).ne' (by simpa using hcard)
   set A := Q.valuationSubringAtPrime (AlgebraicClosure F)
   have hA : A.IsCenteredAt Q := Ideal.isCenteredAt_valuationSubringAtPrime
   have hAF : A.comap (algebraMap F (AlgebraicClosure F)) = (P.valuation F).valuationSubring := by
@@ -72,7 +76,7 @@ theorem valuation_pow_sub_one_lt_one_of_isArithFrobAtIntegralPrime
     rw [Valuation.isEquiv_iff_valuationSubring, ← hAF]
     ext x
     simp [ValuationSubring.valuation_le_one_iff]
-  have hyA : A.valuation y = 1 := (pow_eq_one_iff_left (NeZero.ne n)).mp <| by
+  have hyA : A.valuation y = 1 := (pow_eq_one_iff_left hn).mp <| by
     simpa [← map_pow, hy] using (hequiv.eq_one_iff_eq_one (x := (u : F))).mpr hu
   have hfrob := (hA.forall_smul_sub_pow_mem_iff (g := σ)).mp (fun b ↦ hσ b) y
     ((A.valuation_le_one_iff y).mp hyA.le)
