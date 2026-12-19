@@ -51,8 +51,8 @@ theorem isGalois_of_fieldRange_sup_eq_top {K L M N : Type*}
     [Field K] [Field L] [Field M] [Field N] [Algebra K L] [Algebra K M] [Algebra K N]
     [IsGalois K L] [IsGalois K N] (f : L →ₐ[K] M) (g : N →ₐ[K] M)
     (hsup : f.fieldRange ⊔ g.fieldRange = ⊤) : IsGalois K M := by
-  haveI : IsGalois K f.fieldRange := IsGalois.of_algEquiv f.equivFieldRange
-  haveI : IsGalois K g.fieldRange := IsGalois.of_algEquiv g.equivFieldRange
+  have : IsGalois K f.fieldRange := IsGalois.of_algEquiv f.equivFieldRange
+  have : IsGalois K g.fieldRange := IsGalois.of_algEquiv g.equivFieldRange
   apply isGalois_iff_isGalois_top.mp
   rw [← hsup]
   infer_instance
