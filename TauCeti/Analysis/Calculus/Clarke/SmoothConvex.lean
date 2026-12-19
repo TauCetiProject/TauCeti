@@ -33,6 +33,8 @@ below `c` for every `y` near `x` and every `t ∈ (0, s]`.
 
 ## Main results
 
+* `TauCeti.limsup_slope_le_clarkeDirDeriv`: the upper limit of the difference quotients at `x`
+  is at most `f°(x; v)`.
 * `TauCeti.le_clarkeDirDeriv_of_tendsto`, `HasLineDerivAt.le_clarkeDirDeriv`: a limit of the
   difference quotients at `x` is at most `f°(x; v)`.
 * `TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt`, `HasFDerivAt.mem_clarkeSubdiff`: a
@@ -59,16 +61,23 @@ section TopologicalVectorSpace
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {f : E → ℝ} {x v : E}
 
+/-- The upper limit of the difference quotients `(f (x + t • v) - f x) / t` as `t ↓ 0` is at
+most Clarke's generalized directional derivative `f°(x; v)`. -/
+theorem TauCeti.limsup_slope_le_clarkeDirDeriv :
+    limsup (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0) ≤
+      TauCeti.clarkeDirDeriv f x v := by
+  have hφ : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) :=
+    tendsto_const_nhds.prodMk tendsto_id
+  rw [TauCeti.clarkeDirDeriv_def]
+  exact hφ.limsup_comp_le_limsup
+    (u := fun p : E × ℝ ↦ (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal))
+
 /-- A limit `d` of the difference quotients `(f (x + t • v) - f x) / t` as `t ↓ 0` is at most
 Clarke's generalized directional derivative `f°(x; v)`. -/
 theorem TauCeti.le_clarkeDirDeriv_of_tendsto {d : EReal}
     (h : Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0) (𝓝 d)) :
-    d ≤ TauCeti.clarkeDirDeriv f x v := by
-  have hφ : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) :=
-    tendsto_const_nhds.prodMk tendsto_id
-  rw [← h.limsup_eq, TauCeti.clarkeDirDeriv_def]
-  exact limsup_le_limsup_of_le
-    (u := fun p : E × ℝ ↦ (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal)) hφ
+    d ≤ TauCeti.clarkeDirDeriv f x v :=
+  h.limsup_eq ▸ TauCeti.limsup_slope_le_clarkeDirDeriv
 
 /-- A line derivative `d` of `f` at `x` in the direction `v` is at most Clarke's generalized
 directional derivative `f°(x; v)`. -/
