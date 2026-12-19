@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.Algebra.Algebra.Tower
 
 import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # The polynomial representation of the quiver Hecke algebra
@@ -125,10 +126,7 @@ private theorem crossingOp_mul_dot_mul_idempotentOp [Finite I] (r : Fin (n - 1))
     ← Pi.single_smul, smul_eq_mul, crossingOp_single,
     polynomialCrossing_X_right_mul]
   by_cases h : i (strand r) = i (strandSucc r)
-  · have hi : i ∘ transposition r = i := by
-      rw [transposition_eq_swap]
-      exact funext (Equiv.apply_swap_eq_self h)
-    simp [h, hi, Pi.single_add]
+  · simp [h, transposition_eq_swap, comp_swap_eq_self_iff.mpr h, Pi.single_add]
   · simp [h]
 
 /-- Moving a crossing through the right dot, on the summand of `i`. -/
@@ -144,10 +142,7 @@ private theorem dot_mul_crossingOp_mul_idempotentOp [Finite I] (r : Fin (n - 1))
     ← Pi.single_smul, smul_eq_mul, crossingOp_single,
     polynomialCrossing_X_left_mul]
   by_cases h : i (strand r) = i (strandSucc r)
-  · have hi : i ∘ transposition r = i := by
-      rw [transposition_eq_swap]
-      exact funext (Equiv.apply_swap_eq_self h)
-    simp [h, hi, Pi.single_sub]
+  · simp [h, transposition_eq_swap, comp_swap_eq_self_iff.mpr h, Pi.single_sub]
   · simp [h]
 
 include hF in
@@ -219,9 +214,7 @@ private theorem crossingOp_braid_single {r s : Fin (n - 1)} (hrs : (r : ℕ) + 1
     Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm]
   rw [polynomialCrossing_braid hab hbc hac F P.Q hF]
   by_cases h₁ : i (strand r) = i (strandSucc s)
-  · have hi : i ∘ Equiv.swap (strandSucc s) (strand r) = i :=
-      funext (Equiv.apply_swap_eq_self h₁.symm)
-    rw [hi, ite_eq_left h₁]
+  · rw [comp_swap_eq_self_iff.mpr h₁.symm, ite_eq_left h₁]
     by_cases h₂ : i (strand r) = i (strandSucc r)
     · rw [ite_eq_right fun h ↦ h.2 h₂, h₂, P.braidPolynomial_self, map_zero,
         zero_mul]
