@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
+public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 
@@ -17,10 +17,10 @@ integral constructions use the coefficients `ℤ`. For a topological pair `P`,
 `TopPair.uliftIntCoeffMap` changes both the chain coefficients and the values of `Hⁿ(P; ULift ℤ)`
 to `ℤ` along the isomorphism `ULift ℤ ≅ ℤ` (`TauCeti.uliftIntIso`). It is an isomorphism and
 commutes with the maps induced by maps of pairs
-(`TopPair.singularCohomologyMap_comp_uliftIntCoeffMap`). Forgetting a relative class to `X` and
-evaluating it on a class `x ∈ Hₙ(X; ULift ℤ)` gives the same integer before and after the change
-of coefficients, with `x` read in `Hₙ(X; ℤ)` through `TauCeti.uliftIntHomologyIso`
-(`TopPair.singularKronecker_singularCohomologyπ_uliftIntCoeffMap`).
+(`TopPair.singularCohomologyMap_comp_uliftIntCoeffMap`). Followed by the map to absolute
+cohomology, it agrees with reading only the values in `ℤ`, once the chains are read back with
+coefficients `ULift ℤ`
+(`TopPair.uliftIntCoeffMap_comp_singularCohomologyπ_comp_singularCohomologyChainCoefficientMap`).
 -/
 
 public section
@@ -68,6 +68,27 @@ theorem singularCohomologyMap_comp_uliftIntCoeffMap {P' : TopPair.{0}} (g : P �
   -- `𝟙_ (ModuleCat ℤ)` or as `ModuleCat.of ℤ ℤ`, which are equal by definition.
   rfl
 
+/-- **Integral coefficients and absolute cohomology.** Changing a class of `Hⁿ(P; ULift ℤ)` to
+integral coefficients, forgetting it to absolute cohomology and reading the chains back with
+coefficients `ULift ℤ` is forgetting it to absolute cohomology and reading its values in `ℤ`. -/
+@[reassoc]
+theorem uliftIntCoeffMap_comp_singularCohomologyπ_comp_singularCohomologyChainCoefficientMap :
+    P.uliftIntCoeffMap n ≫
+        P.singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n ≫
+          P.fst.singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ ℤ) uliftIntIso.hom n =
+      P.singularCohomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n ≫
+        P.fst.singularCohomologyValueMap ℤ uliftIntIso.hom n := by
+  rw [uliftIntCoeffMap_def, Category.assoc]
+  -- The coefficients `ℤ` are written `𝟙_ (ModuleCat ℤ)` in the statement and `ModuleCat.of ℤ ℤ` in
+  -- the lemma; they are equal by definition, but `rw` does not match one against the other.
+  erw [singularCohomologyπ_comp_singularCohomologyChainCoefficientMap P ℤ (ModuleCat.of ℤ ℤ)
+    uliftIntIso.hom n]
+  rw [homologyMap_linearYonedaObjMap_comp_singularCohomologyChainCoefficientMap_assoc P ℤ
+      uliftIntIso.hom uliftIntIso.hom n,
+    ← singularCohomologyChainCoefficientMap_comp_assoc, Iso.hom_inv_id,
+    singularCohomologyChainCoefficientMap_id, Category.id_comp,
+    ← singularCohomologyπ_comp_homologyMap_linearYonedaObjMap]
+
 /-- The change to integral coefficients is an isomorphism, with inverse the change back along
 `ℤ ≅ ULift ℤ`. -/
 instance : IsIso (P.uliftIntCoeffMap n) := by
@@ -87,60 +108,6 @@ instance : IsIso (P.uliftIntCoeffMap n) := by
     -- Both sides are the identity of `Hⁿ(P; ℤ)`, with `ℤ` written as `ModuleCat.of ℤ ℤ` on the
     -- left and as `𝟙_ (ModuleCat ℤ)` on the right; the two are equal by definition.
     rfl
-
-/-- **Evaluation after the change to integral coefficients.** For a relative class
-`w ∈ Hⁿ(X, A; ULift ℤ)` and a class `x ∈ Hₙ(X; ULift ℤ)`, the image of `TopPair.uliftIntCoeffMap w`
-in `Hⁿ(X; ℤ)` evaluates on the class `x` read in `Hₙ(X; ℤ)` to the evaluation of the image of `w`
-on `x`. -/
-theorem singularKronecker_singularCohomologyπ_uliftIntCoeffMap
-    (w : P.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
-    (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
-      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj P.fst) :
-    (P.fst.singularKronecker ℤ n
-        (P.singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n
-          (P.uliftIntCoeffMap n w))).hom
-        ((((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
-          uliftIntIso.hom).app P.fst).hom x) =
-      ((P.fst.singularKronecker ℤ n
-        (P.singularCohomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n
-          w)).hom x).down := by
-  -- The image of `uliftIntCoeffMap w` in `Hⁿ(X; ℤ)` changes the chain coefficients of the image
-  -- of `w` along `uliftIntIso.inv` and its values along `uliftIntIso.hom`.
-  have h₁ := ConcreteCategory.congr_hom
-    (P.singularCohomologyπ_comp_singularCohomologyChainCoefficientMap ℤ
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) uliftIntIso.inv n) w
-  have h₂ := ConcreteCategory.congr_hom
-    (P.singularCohomologyπ_comp_homologyMap_linearYonedaObjMap (R := ModuleCat.of ℤ ℤ) ℤ
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) uliftIntIso.hom n)
-    (P.singularCohomologyChainCoefficientMap ℤ _ uliftIntIso.inv n w)
-  simp only [ConcreteCategory.comp_apply] at h₁ h₂
-  have hπ : P.singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n
-      (P.uliftIntCoeffMap n w) =
-      HomologicalComplex.homologyMap
-        (((TopCat.toSSet.obj P.fst).chainComplex (ModuleCat.of ℤ ℤ)).linearYonedaObjMap ℤ
-          uliftIntIso.hom) n
-        (P.fst.singularCohomologyChainCoefficientMap ℤ _ uliftIntIso.inv n
-          (P.singularCohomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-            (ModuleCat.of ℤ (ULift.{0} ℤ)) n w)) :=
-    h₂.symm.trans (congrArg _ h₁.symm)
-  -- On homology, the change of chain coefficients along `uliftIntIso.inv` undoes the one along
-  -- `uliftIntIso.hom`, and the change of values is `ULift.down`.
-  have h : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
-      uliftIntIso.hom).app P.fst ≫ P.fst.singularKronecker ℤ n
-        (HomologicalComplex.homologyMap
-          (((TopCat.toSSet.obj P.fst).chainComplex (ModuleCat.of ℤ ℤ)).linearYonedaObjMap ℤ
-            uliftIntIso.hom) n
-          (P.fst.singularCohomologyChainCoefficientMap ℤ _ uliftIntIso.inv n
-            (P.singularCohomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-              (ModuleCat.of ℤ (ULift.{0} ℤ)) n w))) =
-      P.fst.singularKronecker ℤ n (P.singularCohomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) n w) ≫ uliftIntIso.hom := by
-    rw [TopCat.singularKronecker_coefficient_naturality,
-      TopCat.singularKronecker_singularCohomologyChainCoefficientMap, ← Category.assoc,
-      ← Category.assoc, ← NatTrans.comp_app, ← Functor.map_comp, Iso.hom_inv_id,
-      CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp]
-  rw [hπ]
-  exact (ConcreteCategory.congr_hom h x).trans (uliftIntIso_hom_apply _)
 
 end Coefficients
 

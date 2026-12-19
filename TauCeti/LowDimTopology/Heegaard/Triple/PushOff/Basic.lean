@@ -649,6 +649,39 @@ theorem pushOffTriple_alphaGamma :
     (H.pushOffTriple p hp).alphaGamma = H.toHeegaardIntersectionSystem :=
   (rfl)
 
+/-- The generators of the diagram `(α, β)` of the push-off triple are those of `H`. -/
+def pushOffAlphaBetaGeneratorEquiv : (H.pushOffTriple p hp).alphaBeta.Generator ≃ H.Generator :=
+  Equiv.refl _
+
+/-- A generator of the diagram `(α, β)` of the push-off triple has the points it has as a
+generator of `H`. -/
+theorem point_pushOffAlphaBetaGeneratorEquiv (x : (H.pushOffTriple p hp).alphaBeta.Generator)
+    (i : Fin n) : H.point (pushOffAlphaBetaGeneratorEquiv x) i =
+      (H.pushOffTriple p hp).alphaBeta.point x i :=
+  (rfl)
+
+/-- A generator of `H`, as a generator of the diagram `(α, β)` of the push-off triple, has the
+points it has in `H`. -/
+theorem point_pushOffAlphaBetaGeneratorEquiv_symm (g : H.Generator) (i : Fin n) :
+    (H.pushOffTriple p hp).alphaBeta.point (pushOffAlphaBetaGeneratorEquiv.symm g) i =
+      H.point g i :=
+  (rfl)
+
+/-- The simp-normal form of `point_pushOffAlphaBetaGeneratorEquiv`, in which `point` is unfolded
+by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
+@[simp]
+theorem coe_pushOffAlphaBetaGeneratorEquiv_snd (x : (H.pushOffTriple p hp).alphaBeta.Generator)
+    (i : Fin n) : ((pushOffAlphaBetaGeneratorEquiv x).2 i : Point) = x.2 i :=
+  (rfl)
+
+/-- The simp-normal form of `point_pushOffAlphaBetaGeneratorEquiv_symm`, in which `point` is
+unfolded by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
+@[simp]
+theorem coe_pushOffAlphaBetaGeneratorEquiv_symm_snd (g : H.Generator) (i : Fin n) :
+    ((pushOffAlphaBetaGeneratorEquiv.symm g : (H.pushOffTriple p hp).alphaBeta.Generator).2 i :
+      Point) = g.2 i :=
+  (rfl)
+
 @[simp]
 theorem pushOffTriple_alphaBeta_alpha (q : Point) :
     (H.pushOffTriple p hp).alphaBeta.alpha q = H.alpha q :=

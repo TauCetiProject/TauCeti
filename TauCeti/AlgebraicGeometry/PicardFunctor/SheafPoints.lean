@@ -231,6 +231,18 @@ lemma relativePicardFppfSheafObjMulEquivOfSection_symm_apply (a : LineBundleClas
   -- Both sides apply the same additive maps to the class of `a`.
   rfl
 
+/-- `relativePicardFppfSheafObjMulEquivOfSection` sends a section of the relative Picard sheaf
+over `g` to a line-bundle class on `X_k` whose image under the canonical map to the sheafification
+is that section. -/
+@[simp]
+lemma relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSection
+    (s : Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g)))) :
+    (relativePicardToFppfSheaf f).app (op (Over.mk g)) (relativePicardAddPresheafMk f
+        (op (Over.mk g)) (relativePicardFppfSheafObjMulEquivOfSection f g σ hσ s)) = s.toAdd := by
+  refine Multiplicative.ofAdd.injective ?_
+  rw [← relativePicardFppfSheafObjMulEquivOfSection_symm_apply f g σ hσ, MulEquiv.symm_apply_apply,
+    ofAdd_toAdd]
+
 end RationalPoint
 
 section GeometricPoint

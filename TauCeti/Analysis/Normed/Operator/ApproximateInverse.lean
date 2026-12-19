@@ -5,8 +5,10 @@ Authors: Bastiaan Braams, Claude
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Approximate inverses and residual bounds for continuous linear maps
@@ -16,9 +18,12 @@ If `‖1 - R ∘L A‖ < 1`, every solution `y` of `A y = b` satisfies
 `‖y - x‖ ≤ ‖R (b - A x)‖ / (1 - ‖1 - R ∘L A‖)` for any approximate solution `x`.
 No completeness or invertibility is needed for this residual bound.
 
+The same norm bound implies invertibility of `A` if `R` is a continuous linear equivalence
+and geometric series of endomorphisms of norm less than one converge on the domain.
+
 On a finite-dimensional normed space, the norm condition also makes `A` and `R` invertible,
-so the bound applies to `y = A⁻¹ b`. Finite dimension is needed: on `ℓ²` the right shift `A`
-and the left shift `R` satisfy `R A = I` while `A` is not invertible.
+so the bound applies to `y = A⁻¹ b`. For arbitrary `R`, finite dimension matters. On `ℓ²` the
+right shift `A` and the left shift `R` satisfy `R A = I` while `A` is not invertible.
 
 Applied to a vector `x`, the defect is controlled by a bound on `A x` alone:
 `‖x - R (A x)‖ ≤ (1 + C b) ‖x‖` when `‖R‖ ≤ C` and `‖A x‖ ≤ b ‖x‖`. Gluing theorems use this
@@ -30,6 +35,8 @@ for the component `ξ - Q (D ξ)` of `ξ` along the kernel of `D`, with `Q` a ri
   solution, between seminormed spaces.
 * `ContinuousLinearMap.norm_sub_apply_le_of_opNorm_le_of_norm_le`: the bound on the defect at a
   vector.
+* `ContinuousLinearMap.isInvertible_of_norm_symm_comp_sub_id_lt_one` gives invertibility
+  when the approximate inverse is an equivalence and the Neumann series converges.
 * `ContinuousLinearMap.isUnit_and_norm_inverse_sub_le`: invertibility and the residual bound
   on a finite-dimensional normed space.
 
@@ -78,6 +85,17 @@ theorem norm_sub_apply_le_of_opNorm_le_of_norm_le {𝕜 E F : Type*}
   calc _ ≤ ‖x‖ + C * (b * ‖x‖) :=
         (norm_sub_le _ _).trans (add_le_add_right (R.le_of_opNorm_le_of_le hR hy) _)
     _ = (1 + C * b) * ‖x‖ := by ring
+
+/-- Suppose geometric series of endomorphisms of norm less than one converge on `E`.
+If `A` is a continuous linear equivalence and `A⁻¹ ∘ T` differs from the identity by an
+operator of norm less than one, then `T` is invertible. The codomain needs no norm. -/
+theorem isInvertible_of_norm_symm_comp_sub_id_lt_one {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [HasSummableGeomSeries (E →L[𝕜] E)]
+    [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] {A : E ≃L[𝕜] F} {T : E →L[𝕜] F}
+    (h : ‖(A.symm : F →L[𝕜] E) ∘L T - .id 𝕜 E‖ < 1) : T.IsInvertible := by
+  rw [← isInvertible_equiv_comp (e := A.symm), isInvertible_iff_isUnit]
+  rw [← ContinuousLinearMap.one_def, norm_sub_rev] at h
+  simpa only [sub_sub_cancel] using isUnit_one_sub_of_norm_lt_one h
 
 /-- **Residual bound in an induced norm.** Let `A` and `R` be continuous linear maps on a
 finite-dimensional normed space with `‖1 - R A‖ < 1`. Then `A` and `R` are invertible, and for

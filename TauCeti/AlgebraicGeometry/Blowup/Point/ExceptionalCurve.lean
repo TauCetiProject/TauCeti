@@ -251,6 +251,19 @@ theorem ringKrullDim_stalk_blowup_eq_two_of_isClosed [IsLocallyNoetherian X] {x 
     P.isEffectiveCartier_comap_blowupToBase.ringKrullDim_stalk_subscheme_add_one w
   rw [← hd, hE, one_add_one_eq_two]
 
+/-- Every closed point above a regular surface point `p` in the blowup along the reduced closure of
+`p` again has local dimension two. -/
+theorem ringKrullDim_stalk_blowup_vanishingIdeal_eq_two_of_isClosed [IsLocallyNoetherian X]
+    {p : X} [IsRegularLocalRing (X.presheaf.stalk p)] (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
+    {z : (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup}
+    (hz : IsClosed ({z} : Set (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup))
+    (hzp : (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowupToBase z = p) :
+    ringKrullDim
+      ((vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup.presheaf.stalk z) = 2 := by
+  revert z
+  rw [← Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]
+  exact fun hz hzp ↦ ringKrullDim_stalk_blowup_eq_two_of_isClosed hdim hz hzp
+
 /-- Let `j : ℙ¹_κ ⟶ X'` be a morphism to the blowup `π : X' ⟶ X` of `I` lying over the
 residue-field point at `x`, along which the ideal of the exceptional divisor `E` pulls back to
 `𝒪(1)`. Then for every line-bundle class `a` on `X` and `m : ℤ`, the class `π*a(mE)`, written

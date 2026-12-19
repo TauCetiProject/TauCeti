@@ -118,17 +118,21 @@ theorem dftMatrix_mul_circulant (v : ZMod N → ℂ) :
     ring
   rw [h, mul_right_comm]
 
+/-- The discrete Fourier transform of the vector supported at `s` with value `c` is
+`k ↦ ZMod.stdAddChar (-(s * k)) • c`. -/
+@[simp]
+theorem dft_single {E : Type*} [AddCommGroup E] [Module ℂ E] (s : ZMod N) (c : E) :
+    ZMod.dft (Pi.single s c) = fun k ↦ ZMod.stdAddChar (-(s * k)) • c := by
+  funext k
+  simp [ZMod.dft_apply, Pi.single_apply]
+
 /-- The cyclic shift by `s` moves the input at `j` to `j + s` and is diagonalized by the
 Fourier matrix with multiplier `ZMod.stdAddChar (-(s * k))` at frequency `k`. In particular,
 for `s = 1` this is the negative-exponent Fourier phase of Plonka et al., equation (3.43). -/
 theorem dftMatrix_mul_shift (s : ZMod N) :
     dftMatrix N * circulant (Pi.single s (1 : ℂ)) =
       diagonal (fun k ↦ ZMod.stdAddChar (-(s * k))) * dftMatrix N := by
-  have h : ZMod.dft (Pi.single s (1 : ℂ)) = fun k ↦ ZMod.stdAddChar (-(s * k)) := by
-    rw [← dftMatrix_mulVec, Matrix.mulVec_single_one]
-    funext k
-    rw [Matrix.col_apply, dftMatrix_apply]
-  rw [dftMatrix_mul_circulant, h]
+  simp only [dftMatrix_mul_circulant, dft_single, smul_eq_mul, mul_one]
 
 /-- The additive convolution of two discrete Fourier transforms is `N` times the
 discrete Fourier transform of the pointwise product (Plonka et al., Theorem 3.26, property 5). -/
