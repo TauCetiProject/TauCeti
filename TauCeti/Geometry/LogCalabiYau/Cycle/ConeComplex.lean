@@ -334,6 +334,15 @@ def transitionMatrix (k : ℤ) : SL(2, ℤ) := .mk !![-k, 1; -1, 0] (by simp [de
 @[simp] theorem coe_transitionMatrix (k : ℤ) :
     (transitionMatrix k : Matrix (Fin 2) (Fin 2) ℤ) = !![-k, 1; -1, 0] := (rfl)
 
+-- Reduce the action on basis vectors before expanding the matrix entries.
+@[simp↓] theorem transitionMatrix_mulVec_e2 (k : ℤ) :
+    (transitionMatrix k : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ ![0, 1] = ![1, 0] := by
+  ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+@[simp↓] theorem transitionMatrix_mulVec_e1 (k : ℤ) :
+    (transitionMatrix k : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ ![1, 0] = ![-k, -1] := by
+  ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
 end Matrices
 
 section Charts
