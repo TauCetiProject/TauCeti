@@ -621,4 +621,63 @@ theorem denseRange_kerToCompletion (f : E →SL[σ] F)
         simpa only [dist_eq_norm] using lt_of_lt_of_le hy (min_le_right _ _)
       linarith
 
+section KernelEquiv
+
+variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+
+/-- The canonical embedding of a space isometrically equivalent to the kernel into the
+kernel of the extension to the completion. -/
+noncomputable def kerToCompletionOfEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker) :
+    X →ₗᵢ[𝕜] f.fromCompletion.ker := f.kerToCompletion.comp e.toLinearIsometry
+
+/-- On underlying vectors the transported kernel embedding is completion coercion. -/
+@[simp]
+theorem coe_kerToCompletionOfEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker) (x : X) :
+    (f.kerToCompletionOfEquiv e x : Completion E) = (e x : E) := by
+  rw [kerToCompletionOfEquiv, LinearIsometry.coe_comp, Function.comp_apply,
+    LinearIsometryEquiv.coe_toLinearIsometry, coe_kerToCompletion]
+
+/-- Uniformly bounded lifts make the kernel embedding dense after an isometric identification. -/
+theorem denseRange_kerToCompletionOfEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) :
+    DenseRange (f.kerToCompletionOfEquiv e) := by
+  rw [kerToCompletionOfEquiv, LinearIsometry.coe_comp, LinearIsometryEquiv.coe_toLinearIsometry]
+  exact (f.denseRange_kerToCompletion h).comp e.surjective.denseRange f.kerToCompletion.continuous
+
+/-- When lifts from the range are uniformly bounded, the completion of a space isometrically
+equivalent to the kernel identifies with the kernel of the extended map. -/
+noncomputable def kerCompletionEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) :
+    Completion X ≃ₗᵢ[𝕜] f.fromCompletion.ker :=
+  LinearIsometryEquiv.ofSurjective (f.kerToCompletionOfEquiv e).fromCompletion
+    ((f.kerToCompletionOfEquiv e).fromCompletion_surjective_of_denseRange
+      (f.denseRange_kerToCompletionOfEquiv e h))
+
+/-- On the original space the kernel completion equivalence is the transported embedding. -/
+@[simp]
+theorem kerCompletionEquiv_coe (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) (x : X) :
+    f.kerCompletionEquiv e h (x : Completion X) = f.kerToCompletionOfEquiv e x := by
+  rw [kerCompletionEquiv, LinearIsometryEquiv.coe_ofSurjective,
+    LinearIsometry.fromCompletion_apply_coe]
+
+end KernelEquiv
+
 end ContinuousLinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {𝕜 E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A pointwise inverse norm bound survives extension of a continuous linear equivalence
+to the completions. -/
+theorem norm_completion_symm_apply_le (e : E ≃L[𝕜] F) {C : ℝ}
+    (h : ∀ y, ‖e.symm y‖ ≤ C * ‖y‖) (y : Completion F) : ‖e.completion.symm y‖ ≤ C * ‖y‖ := by
+  rw [completion_symm]
+  induction y using Completion.induction_on with
+  | hp =>
+    exact isClosed_le (e.symm.completion.continuous.norm) (continuous_const.mul continuous_norm)
+  | ih y => simpa only [completion_apply_coe, Completion.norm_coe] using h y
+
+end ContinuousLinearEquiv
