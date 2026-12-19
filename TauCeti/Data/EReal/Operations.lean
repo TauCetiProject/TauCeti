@@ -56,6 +56,8 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.toENNReal_le_iff` and `EReal.gc_toENNReal_coe` — an extended real is at most
   `a : ℝ≥0∞` exactly when its positive part `EReal.toENNReal` is at most `a`, so `EReal.toENNReal`
   is left adjoint to the coercion from `ℝ≥0∞`;
+* `EReal.eq_coe_add_toENNReal_sub` — an extended real bounded below by a real `c` is `c` plus
+  its positive excess `(e - c).toENNReal`;
 * `EReal.coe_ennreal_iInf` — the coercion from `ℝ≥0∞` to `EReal` commutes with infima;
 * `TauCeti.EReal.neg_coe_ennreal_biInf_le_iff` — a bound `-(⨅ x ∈ s, f x) ≤ b` holds exactly
   when `-(f x) ≤ b` for every `x ∈ s`, the form of a large deviation lower bound over an open set;
@@ -292,6 +294,13 @@ at most `a` in `EReal`. For a real `x`, `x.toENNReal` is `ENNReal.ofReal x` by
 theorem toENNReal_le_iff {x : EReal} {a : ℝ≥0∞} : x.toENNReal ≤ a ↔ x ≤ (a : EReal) := by
   rw [← coe_ennreal_le_coe_ennreal_iff, coe_toENNReal_eq_max, max_le_iff,
     and_iff_right (coe_ennreal_nonneg a)]
+
+/-- An extended real bounded below by a real `c` is `c` plus its excess `(e - c).toENNReal`
+over `c`. -/
+theorem eq_coe_add_toENNReal_sub {e : EReal} {c : ℝ} (hc : (c : EReal) ≤ e) :
+    e = c + ((e - c).toENNReal : EReal) := by
+  rw [coe_toENNReal ((EReal.sub_nonneg (.inr (coe_ne_top c)) (.inr (coe_ne_bot c))).2 hc),
+    add_comm, EReal.sub_add_cancel]
 
 /-- The positive part `EReal.toENNReal` is left adjoint to the coercion from `ℝ≥0∞` to `EReal`. -/
 theorem gc_toENNReal_coe : GaloisConnection toENNReal ((↑) : ℝ≥0∞ → EReal) :=
