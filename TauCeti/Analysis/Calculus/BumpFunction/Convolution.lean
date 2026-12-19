@@ -132,6 +132,16 @@ theorem tendsto_rOut_shrinking (hR : 0 < R) :
   simp only [rOut_shrinking]
   exact tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
 
+/-- Subtracting a point of the support of a normalized bump centred at `0` moves a point by at most
+`ρ.rOut`, so a point of `s` stays in the closed `ρ.rOut`-thickening of `s`. -/
+theorem sub_mem_cthickening_of_mem_tsupport_normed {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [HasContDiffBump G] [MeasurableSpace G] {μ : Measure G}
+    (ρ : ContDiffBump (0 : G)) {s : Set G} {x t : G} (hx : x ∈ s)
+    (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ cthickening ρ.rOut s := by
+  refine mem_cthickening_of_dist_le _ x _ _ hx ?_
+  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
+  exact mem_closedBall_zero_iff.1 (ρ.tsupport_normed_subset μ ht)
+
 /-- Given a neighbourhood `Ω` of a compact set `K`, there is a shrinking sequence of bumps
 with `x - tsupport ((φ n).normed μ)` inside `Ω` for every `x ∈ K` and every `n`. -/
 theorem exists_seq_sub_tsupport_subset {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -142,10 +152,8 @@ theorem exists_seq_sub_tsupport_subset {E : Type*} [NormedAddCommGroup E] [Norme
       ∀ n, ∀ x ∈ K, ∀ y ∈ tsupport ((φ n).normed μ), x - y ∈ Ω := by
   obtain ⟨δ, hδ, hδΩ⟩ := (hasBasis_nhdsSet_cthickening hK).mem_iff.1 hΩ
   refine ⟨shrinking hδ, tendsto_rOut_shrinking hδ, fun n x hx y hy ↦ ?_⟩
-  have hy' := mem_closedBall_zero_iff.1 ((shrinking hδ n).tsupport_normed_subset μ hy)
-  refine hδΩ (mem_cthickening_of_dist_le _ x δ _ hx ?_)
-  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-  exact hy'.trans (rOut_shrinking_le hδ n)
+  exact hδΩ (cthickening_mono (rOut_shrinking_le hδ n) _
+    ((shrinking hδ n).sub_mem_cthickening_of_mem_tsupport_normed hx hy))
 
 /-- `ContDiffBump.shrinking hR n` is `ContDiffBump.shrinking hR 0` rescaled by the factor `n + 1`,
 so all the bumps of the sequence are rescalings of one kernel. -/
@@ -182,14 +190,6 @@ section Local
 
 variable {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [HasContDiffBump G]
   [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- Subtracting a point of the support of a normalized bump centred at `0` moves a point by at most
-`ρ.rOut`, so a point of `s` stays in the closed `ρ.rOut`-thickening of `s`. -/
-theorem sub_mem_cthickening_of_mem_tsupport_normed (ρ : ContDiffBump (0 : G)) {s : Set G}
-    {x t : G} (hx : x ∈ s) (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ cthickening ρ.rOut s := by
-  refine mem_cthickening_of_dist_le _ x _ _ hx ?_
-  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-  exact mem_closedBall_zero_iff.1 (ρ.tsupport_normed_subset μ ht)
 
 /-- The normalized-bump convolution of `g` at `x` only depends on the values of `g` on the ball
 of radius `ρ.rOut` around `x`. -/
