@@ -21,9 +21,10 @@ positive precision, by a smooth map `g` which is transverse to `j` at every poin
 the same germ as `e` along `A`
 (`Continuous.exists_contMDiff_approx_and_eventuallyEq_and_isTransverseAt`). The smoothness `n`
 of `j` must reach the Morse–Sard threshold `dim E + dim F - dim V + 1`. Taking for `A` the
-boundary itself, a continuous filling of boundary data that are smooth and transverse to `j` is
-approximated by smooth fillings transverse to `j`, keeping the boundary data; this applies to
-compact sources with boundary or corners, such as the interval, the square or the closed disc.
+boundary itself, a continuous map `f` which agrees on the boundary with a map `e` that is smooth
+and transverse to `j` on a neighbourhood of the boundary is approximated by smooth maps
+transverse to `j` that have the same germ as `e` along the boundary; this applies to compact
+sources with boundary or corners, such as the interval, the square or the closed disc.
 
 The perturbation is made on the interior of `D`, which is a boundaryless manifold, and the map is
 left equal to `e` near `A`; this is why `A` is asked to contain the boundary. Parametric
