@@ -80,16 +80,18 @@ theorem bochnerRiesz_def (a : ℂ) :
   (rfl)
 
 /-- On the open unit ball, `m_a(x) = (1 - ‖x‖²)^a`. -/
+@[simp]
 theorem bochnerRiesz_of_norm_lt_one (a : ℂ) {x : V} (hx : ‖x‖ < 1) :
     bochnerRiesz a x = ((1 - ‖x‖ ^ 2 : ℝ) : ℂ) ^ a := by
   rw [bochnerRiesz_def, indicator_of_mem (mem_ball_zero_iff.2 hx)]
 
 /-- Outside the open unit ball, `m_a(x) = 0`. -/
+@[simp]
 theorem bochnerRiesz_of_one_le_norm (a : ℂ) {x : V} (hx : 1 ≤ ‖x‖) : bochnerRiesz a x = 0 := by
   rw [bochnerRiesz_def, indicator_of_notMem (by simpa using hx)]
 
-/-- `m_a(0) = 1` for every exponent `a`. -/
-@[simp]
+/-- `m_a(0) = 1` for every exponent `a`. This is not a `simp` lemma: `simp` proves it from
+`bochnerRiesz_of_norm_lt_one`. -/
 theorem bochnerRiesz_apply_zero (a : ℂ) : bochnerRiesz a (0 : V) = 1 := by
   rw [bochnerRiesz_of_norm_lt_one a (by simp)]
   simp
