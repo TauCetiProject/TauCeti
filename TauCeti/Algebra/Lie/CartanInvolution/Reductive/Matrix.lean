@@ -67,15 +67,16 @@ theorem isReductiveCartanInvolution_restrictNegConjTranspose :
   set D := derivedSeries ℝ L 1
   set θ := L.restrictNegConjTranspose hL
   have : HasTrivialRadical ℝ D :=
-    LinearMap.BilinForm.hasTrivialRadical_derivedSeries_one_of_adjointClosed
+    LinearMap.BilinForm.hasTrivialRadical_derivedSeries_one_of_adjointClosed _
       L.isSymm_reTraceForm.isRefl L.posDef_reTraceForm.anisotropic
       (exists_isAdjointPair_reTraceForm L hL)
   -- `⁅L, L⁆` as a Lie subalgebra `D'` of matrices, isomorphic to `D` through the inclusion.
   let D' : LieSubalgebra ℝ (Matrix n n 𝕜) := D.toLieSubalgebra.map L.incl
   let e : D ≃ₗ⁅ℝ⁆ D' := D.toLieSubalgebra.equivMapOfInjective L.incl Subtype.val_injective
-  -- Mathlib states no lemma for the underlying element of `equivMapOfInjective`; it is `L.incl y`
-  -- by construction.
-  have he : ∀ y : D, (e y : Matrix n n 𝕜) = ((y : L) : Matrix n n 𝕜) := fun _ ↦ rfl
+  -- The `simps!` lemma for `equivMapOfInjective` is stated on the carrier of `K.toSubmodule`, which
+  -- is `D` only up to unfolding, so `simp` cannot use it directly; we restate it on `D`.
+  have he : ∀ y : D, (e y : Matrix n n 𝕜) = ((y : L) : Matrix n n 𝕜) :=
+    fun y ↦ LieSubalgebra.equivMapOfInjective_toFun_coe L.incl D.toLieSubalgebra _ y
   have hD' : ∀ X ∈ D', Xᴴ ∈ D' := by
     rintro _ ⟨y, hy, rfl⟩
     refine ⟨-(θ.derivedSeriesCongr 1 ⟨y, hy⟩ : L),
@@ -86,7 +87,6 @@ theorem isReductiveCartanInvolution_restrictNegConjTranspose :
     (LieEquiv.isCartanInvolution_iff_of_intertwine e fun x ↦ ?_).mp
       (D'.isCartanInvolution_restrictNegConjTranspose hD')⟩
   ext1
-  rw [coe_restrictNegConjTranspose_apply, he, he, LieEquiv.coe_derivedSeriesCongr,
-    coe_restrictNegConjTranspose_apply]
+  simp [he, θ, D]
 
 end LieSubalgebra

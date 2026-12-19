@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Orthogonal
 import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -20,7 +21,8 @@ Let `L` be a finite-dimensional Lie algebra over a field `F` and `B` a reflexive
 `ad x` for `B` is again an inner derivation: for every `x` there is `x'` with
 `B ⁅x', y⁆ z = B y ⁅x, z⁆` for all `y` and `z`. An invariant form satisfies this with `x' = -x`,
 but the hypothesis is weaker. The form `⟪X, Y⟫ = tr(X Yᵀ)` on a Lie algebra of real matrices
-closed under transposition satisfies it with `x' = xᵀ` and is not invariant.
+closed under transposition satisfies it with `x' = xᵀ` and is in general not invariant, for
+instance on `𝔤𝔩_n(ℝ)`.
 
 Under these hypotheses `L` is reductive: the orthogonal complement of an ideal is a complementary
 ideal (`LieSubmodule.isCompl_orthogonalOfAdjointClosed`), so every abelian ideal is central
@@ -59,7 +61,7 @@ namespace LinearMap.BilinForm
 
 section CommRing
 
-variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {B : LinearMap.BilinForm R L}
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] (B : LinearMap.BilinForm R L)
   (hAdj : ∀ x : L, ∃ x' : L, LinearMap.IsAdjointPair B B
     (LieModule.toEnd R L L x') (LieModule.toEnd R L L x))
 
@@ -79,15 +81,11 @@ theorem orthogonalOfAdjointClosed_derivedSeries_one_eq_center (hrefl : B.IsRefl)
     exact hz _ (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x') (LieSubmodule.mem_top w))
   · -- By reflexivity `B ⁅x, y⁆ z = 0` follows from `B z ⁅x, y⁆ = B ⁅x', z⁆ y = 0`.
     intro hz d hd
-    have hker : (derivedSeries R L 1).toSubmodule ≤ LinearMap.ker (B.flip z) := by
-      rw [← LieIdeal.toLieSubalgebra_toSubmodule, coe_derivedSeries_one_eq]
-      refine Submodule.span_le.mpr ?_
-      rintro _ ⟨x, y, rfl⟩
-      obtain ⟨x', hx'⟩ := hAdj x
-      refine hrefl _ _ ?_
-      rw [← LieModule.toEnd_apply_apply R L L x y, ← hx' z y, LieModule.toEnd_apply_apply, hz x',
-        LinearMap.map_zero₂]
-    simpa only [LinearMap.mem_ker, LinearMap.BilinForm.flip_apply] using hker hd
+    refine derivedSeries_one_le_ker (B.flip z) (fun x y ↦ ?_) hd
+    obtain ⟨x', hx'⟩ := hAdj x
+    refine hrefl _ _ ?_
+    rw [← LieModule.toEnd_apply_apply R L L x y, ← hx' z y, LieModule.toEnd_apply_apply, hz x',
+      LinearMap.map_zero₂]
 
 end CommRing
 
@@ -117,7 +115,7 @@ private theorem exists_isAdjointPair_compl₁₂_incl {B : LinearMap.BilinForm F
     LieModule.toEnd_apply_apply, LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket] using h
 
 variable [FiniteDimensional F L]
-  {B : LinearMap.BilinForm F L} (hrefl : B.IsRefl) (hani : B.toQuadraticMap.Anisotropic)
+  (B : LinearMap.BilinForm F L) (hrefl : B.IsRefl) (hani : B.toQuadraticMap.Anisotropic)
   (hAdj : ∀ x : L, ∃ x' : L, LinearMap.IsAdjointPair B B
     (LieModule.toEnd F L L x') (LieModule.toEnd F L L x))
 include hrefl hani hAdj
@@ -145,7 +143,7 @@ is some `ad x'`. -/
 theorem isCompl_center_derivedSeries_one_of_adjointClosed :
     IsCompl (center F L) (derivedSeries F L 1) := by
   have h := (derivedSeries F L 1).isCompl_orthogonalOfAdjointClosed hAdj hrefl hani
-  rwa [orthogonalOfAdjointClosed_derivedSeries_one_eq_center hAdj hrefl
+  rwa [B.orthogonalOfAdjointClosed_derivedSeries_one_eq_center hAdj hrefl
     (B.nondegenerate_of_anisotropic hani).2, isCompl_comm] at h
 
 /-- For a reflexive anisotropic form for which the adjoint of every `ad x` is some `ad x'`, the
@@ -153,12 +151,12 @@ derived ideal `⁅L, L⁆` has trivial radical. -/
 theorem hasTrivialRadical_derivedSeries_one_of_adjointClosed :
     HasTrivialRadical F (derivedSeries F L 1) := by
   set D := derivedSeries F L 1
-  have hc := isCompl_center_derivedSeries_one_of_adjointClosed hrefl hani hAdj
+  have hc := B.isCompl_center_derivedSeries_one_of_adjointClosed hrefl hani hAdj
   rw [hasTrivialRadical_iff_no_abelian_ideals]
   intro I _
   -- `B` restricted to `D` satisfies the same hypotheses, so `I` is central in `D`, and the
   -- centre of `D` is zero.
-  have hle := le_center_of_isLieAbelian_of_adjointClosed (hrefl.compl₁₂ D.incl.toLinearMap)
+  have hle := le_center_of_isLieAbelian_of_adjointClosed _ (hrefl.compl₁₂ D.incl.toLinearMap)
     (B.anisotropic_toQuadraticMap_compl₁₂ hani D.incl.toLinearMap D.incl_injective)
     (exists_isAdjointPair_compl₁₂_incl hAdj D hc.codisjoint) I
   rwa [D.center_eq_bot_of_isCompl_center hc, le_bot_iff] at hle
@@ -167,14 +165,14 @@ theorem hasTrivialRadical_derivedSeries_one_of_adjointClosed :
 form for which the adjoint of every `ad x` is some `ad x'` is reductive, its radical being its
 centre. -/
 theorem hasCentralRadical_of_adjointClosed : HasCentralRadical F L := by
-  have := hasTrivialRadical_derivedSeries_one_of_adjointClosed hrefl hani hAdj
+  have := B.hasTrivialRadical_derivedSeries_one_of_adjointClosed hrefl hani hAdj
   exact TauCeti.hasCentralRadical_of_hasTrivialRadical_derivedSeries F L
 
 /-- In characteristic zero, the derived ideal `⁅L, L⁆` of a finite-dimensional Lie algebra with a
 reflexive anisotropic form for which the adjoint of every `ad x` is some `ad x'` is semisimple. -/
 theorem isSemisimple_derivedSeries_one_of_adjointClosed [CharZero F] :
     IsSemisimple F (derivedSeries F L 1) := by
-  have := hasTrivialRadical_derivedSeries_one_of_adjointClosed hrefl hani hAdj
+  have := B.hasTrivialRadical_derivedSeries_one_of_adjointClosed hrefl hani hAdj
   infer_instance
 
 end Field
