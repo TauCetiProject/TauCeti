@@ -290,12 +290,11 @@ theorem even_orderedForm_self_of_mem_ker (ω : LinearMap.BilinForm ℤ N) (hω :
     Even (ω.orderedForm v x x) := by
   let a₀ (i : ι) : ZMod 2 := (e.repr (v i) 0 : ZMod 2)
   let a₁ (i : ι) : ZMod 2 := (e.repr (v i) 1 : ZMod 2)
-  have hsum0 : (∑ i, (x i : ZMod 2) * a₀ i) = 0 := by
-    simpa [Fintype.linearCombination_apply, a₀, mul_comm] using
-      congrArg (fun z : N ↦ ((e.repr z 0 : ℤ) : ZMod 2)) (LinearMap.mem_ker.mp hx)
-  have hsum1 : (∑ i, (x i : ZMod 2) * a₁ i) = 0 := by
-    simpa [Fintype.linearCombination_apply, a₁, mul_comm] using
-      congrArg (fun z : N ↦ ((e.repr z 1 : ℤ) : ZMod 2)) (LinearMap.mem_ker.mp hx)
+  have hsum (k : Fin 2) : (∑ i, (x i : ZMod 2) * (e.repr (v i) k : ZMod 2)) = 0 := by
+    simpa [Fintype.linearCombination_apply, mul_comm] using
+      congrArg (fun z : N ↦ ((e.repr z k : ℤ) : ZMod 2)) (LinearMap.mem_ker.mp hx)
+  have hsum0 : (∑ i, (x i : ZMod 2) * a₀ i) = 0 := hsum 0
+  have hsum1 : (∑ i, (x i : ZMod 2) * a₁ i) = 0 := hsum 1
   have hω_mod : (ω (e 0) (e 1) : ZMod 2) = 1 :=
     (by decide : ∀ a : ZMod 2, a ≠ 0 → a = 1) _
       ((ZMod.intCast_eq_zero_iff_even).not.mpr (Int.not_even_iff_odd.mpr hodd))
