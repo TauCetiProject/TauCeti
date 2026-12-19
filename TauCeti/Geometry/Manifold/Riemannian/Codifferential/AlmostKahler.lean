@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Weitzenbock
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Wedge
@@ -70,8 +71,28 @@ large-parameter perturbation and of the quadratic term in the spinor. Since `⋆
 `codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add`). Combined with the Weitzenböck
 formula for closed two-forms
 (`TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub`), the identity above
-expresses `(∇*∇F)(v, J v)` through the Hessian of `f`, the derivative `∇J`, the term
-`(d d*η)(v, J v)` and curvature terms of the metric evaluated on `F`.
+expresses the rough Laplacian of `F` along the complex line of `v` through the Hessian of `f`, the
+derivative `∇J`, the term `(d d*η)(v, J v)` and curvature terms of the metric evaluated on `F`:
+
+`(∇*∇F)(v, J v) = -(∇²f(v, v) + ∇²f(J v, J v)) - ⟪(∇_v J) grad f, J v⟫ + ⟪(∇_{J v} J) grad f, v⟫`
+`  + (d d*η)(v, J v) + 𝓡_F(v, J v)`,
+
+where `𝓡_F(v, J v)` is the Weitzenböck sum
+`∑ᵢ (F(R(eᵢ, v) eᵢ, J v) + F(eᵢ, R(eᵢ, v) J v) - F(R(eᵢ, J v) eᵢ, v) - F(eᵢ, R(eᵢ, J v) v))` over an
+orthonormal basis (`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+`roughLaplacian_apply_self_eq_of_add_hodgeStar_eq`). The terms other than the Hessian of `f` and
+the forcing are of order zero in `F` and in `grad f`: if `|R| ≤ C_R`, `|∇J| ≤ C_J` and
+`|F| ≤ C_F` at a point, they are at most `(2 C_J |grad f| + 16 C_R C_F) |v|²`
+(`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+`abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq`). On flat space with a constant `J`
+these terms vanish, and the identity is the one behind the Hermitian barrier of the flat model
+(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential`). In
+Taubes's proof of the Hermitian curvature theorem, `B(v, v) = F(v, J v)` is the Hermitian part of
+the curvature. If `K` is the skew endomorphism of `F`, `F(u, w) = ⟪K u, w⟫`, Hamilton's maximum
+principle for `B` (`CovariantDerivative.IsMetricCompatible.`
+`forall_le_neg_inner_comp_add_comp_apply_self_div_two`) asks for a lower bound on
+`⟪(∇*∇K) v, J v⟫`, which is `(∇*∇F)(v, J v)` because identifying two-forms with skew
+endomorphisms through the metric commutes with the Levi-Civita connection.
 
 ## Main results
 
@@ -96,13 +117,20 @@ expresses `(∇*∇F)(v, J v)` through the Hessian of `f`, the derivative `∇J`
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
   `codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add`: `d*F = -J₁ df + d*η` for a
   closed `F` with `F + ⋆F = f ω + η`.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+  `roughLaplacian_apply_self_eq_of_add_hodgeStar_eq`: `(∇*∇F)(v, J v)` for such an `F`.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+  `abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq`: its terms of order zero are bounded
+  by the curvature of the metric, `∇J` and `F`.
 
 ## References
 
 * D. Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005, Section 3.1
   (the Kähler identities).
 * C. H. Taubes, *SW ⇒ Gr: From the Seiberg–Witten equations to pseudo-holomorphic curves*,
-  J. Amer. Math. Soc. 9 (1996), 845–918, §1.
+  J. Amer. Math. Soc. 9 (1996), 845–918, §1 and Proposition 3.4.
+* P. Petersen, *Riemannian Geometry*, third edition, GTM 171, Springer, 2016 (the Weitzenböck
+  formula for forms).
 -/
 
 public section
@@ -330,6 +358,123 @@ theorem codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add
         SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η := by
   rw [SmoothForm.codifferential_eq_of_add_hodgeStar_eq o (show 1 + 1 + (1 + 1) = 2 + 2 from rfl)
     hF hFη, _root_.map_add, hJo.codifferential_funSMulₗ_kahlerTwoForm hω]
+
+/-- **The rough Laplacian of the curvature along `J`**: on an oriented Riemannian four-manifold
+with a compatible almost complex structure `J` whose Kähler form `ω` is closed, let `F` be a closed
+two-form with `F + ⋆F = f ω + η`, for a smooth function `f` and a two-form `η`. Then for every
+tangent vector `v` and every orthonormal basis `(eᵢ)` of the tangent space,
+
+`(∇*∇F)(v, J v) = -(∇²f(v, v) + ∇²f(J v, J v)) - ⟪(∇_v J) grad f, J v⟫ + ⟪(∇_{J v} J) grad f, v⟫`
+`  + (d d*η)(v, J v)`
+`  + ∑ᵢ (F(R(eᵢ, v) eᵢ, J v) + F(eᵢ, R(eᵢ, v) J v) - F(R(eᵢ, J v) eᵢ, v) - F(eᵢ, R(eᵢ, J v) v))`,
+
+where `∇*∇` is the rough Laplacian of the Levi-Civita connection on two-forms, `∇²f` the Hessian
+of `f` and `R` the curvature of the metric. This is the Weitzenböck formula for the closed form `F`
+(`TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub`) with `d*F` computed
+from the curvature equation. In Taubes's curvature equation `F + ⋆F = (r / 4) ω - q(Ψ) - η` the
+function `f` is the coefficient of `ω` in `(r / 4) ω - q(Ψ)`. -/
+theorem roughLaplacian_apply_self_eq_of_add_hodgeStar_eq [T2Space M]
+    (hJo : J.IsCompatibleOrientation o)
+    (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) (f : C^∞⟮I, M; ℝ⟯)
+    {F η : SmoothForm I M ℝ 2} (hF : mextDerivₗ I 2 F = 0)
+    (hFη : F + SmoothForm.hodgeStar o (show 2 + 2 = 2 + 2 from rfl) F =
+      SmoothForm.funSMulₗ f (J.kahlerTwoForm hJo.inner_apply_apply) + η)
+    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (v : TangentSpace I x) :
+    ((leviCivitaConnection I M).continuousAlternatingMap (Fin 2) (trivial ℝ)).roughLaplacian
+        (leviCivitaConnection I M) F.val x ![v, J x v] =
+      -(Manifold.hessian I f x v v + Manifold.hessian I f x (J x v) (J x v)) -
+        ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x v
+          (Manifold.mgradient I f x), J x v⟫ +
+        ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x (J x v)
+          (Manifold.mgradient I f x), v⟫ +
+        (mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
+          ![v, J x v] +
+        ∑ i, (F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) v (b i), J x v] +
+          F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) v (J x v)] -
+          F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) (J x v) (b i), v] -
+          F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) (J x v) v]) := by
+  have hW := SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub o
+    (show 1 + 1 + 2 = 2 + 2 from rfl) F hF x b v (J x v)
+  -- `d*F = d*(f ω) + d*η`, since `d*(f ω) = -J₁ df`.
+  have hd : SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) F =
+      SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl)
+          (SmoothForm.funSMulₗ f (J.kahlerTwoForm hJo.inner_apply_apply)) +
+        SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η := by
+    rw [hJo.codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add hω f hF hFη,
+      hJo.codifferential_funSMulₗ_kahlerTwoForm hω]
+  simp only [hd, map_add, Submodule.coe_add, Pi.add_apply, _root_.add_apply] at hW
+  rw [hJo.mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self hω f x v] at hW
+  linarith
+
+/-- **The rough Laplacian of the curvature along `J`, up to bounded terms**: under the hypotheses of
+`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+`roughLaplacian_apply_self_eq_of_add_hodgeStar_eq`, suppose that at the point `x` the curvature
+`R` of the metric, the derivative `∇J` and the form `F` are bounded by `C_R`, `C_J` and `C_F`:
+`|R(u, w) z| ≤ C_R |u| |w| |z|`, `|(∇_u J) w| ≤ C_J |u| |w|` and `|F(a, c)| ≤ C_F |a| |c|`. Then
+the rough Laplacian `(∇*∇F)(v, J v)` differs from `-(∇²f(v, v) + ∇²f(J v, J v)) + (d d*η)(v, J v)`
+by at most `(2 C_J |grad f| + 16 C_R C_F) |v|²`. The first term bounds the derivatives of `J`,
+which vanish on a Kähler surface; the second bounds the Weitzenböck curvature term, four terms for
+each of the four vectors of an orthonormal basis. On a compact set the constant `C_R` exists
+(`CovariantDerivative.exists_norm_curvatureTensor_le_of_isCompact`), and `C_J` and `C_F` exist
+because `∇J` and `F` are continuous. -/
+theorem abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq [T2Space M]
+    (hJo : J.IsCompatibleOrientation o)
+    (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) (f : C^∞⟮I, M; ℝ⟯)
+    {F η : SmoothForm I M ℝ 2} (hF : mextDerivₗ I 2 F = 0)
+    (hFη : F + SmoothForm.hodgeStar o (show 2 + 2 = 2 + 2 from rfl) F =
+      SmoothForm.funSMulₗ f (J.kahlerTwoForm hJo.inner_apply_apply) + η)
+    (x : M) {C_R C_J C_F : ℝ}
+    (hR : ∀ u w z : TangentSpace I x,
+      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖)
+    (hDJ : ∀ u w : TangentSpace I x,
+      ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x u w‖ ≤
+        C_J * ‖u‖ * ‖w‖)
+    (hFC : ∀ a c : TangentSpace I x, |F.val x ![a, c]| ≤ C_F * ‖a‖ * ‖c‖)
+    (v : TangentSpace I x) :
+    |((leviCivitaConnection I M).continuousAlternatingMap (Fin 2) (trivial ℝ)).roughLaplacian
+        (leviCivitaConnection I M) F.val x ![v, J x v] -
+      (-(Manifold.hessian I f x v v + Manifold.hessian I f x (J x v) (J x v)) +
+        (mextDerivₗ I 1 (SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η)).val x
+          ![v, J x v])| ≤
+      (2 * C_J * ‖Manifold.mgradient I f x‖ + 16 * C_R * C_F) * ‖v‖ ^ 2 := by
+  let _ := o.fact_finrank_tangentSpace x
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  set g := Manifold.mgradient I f x
+  rw [hJo.roughLaplacian_apply_self_eq_of_add_hodgeStar_eq hω f hF hFη x b v]
+  have hJv : ‖J x v‖ = ‖v‖ := by
+    simpa only [almostComplexStructureAt_apply] using AlmostComplexStructure.norm_apply
+      (inner_almostComplexStructureAt_almostComplexStructureAt hJo.inner_apply_apply x) v
+  -- The two terms with derivatives of `J`.
+  have hD (u w : TangentSpace I x) (hu : ‖u‖ = ‖v‖) (hw : ‖w‖ = ‖v‖) :
+      |⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x u g, w⟫| ≤
+        C_J * ‖g‖ * ‖v‖ ^ 2 := by
+    calc _ ≤ ‖(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x u g‖ *
+          ‖w‖ := abs_real_inner_le_norm _ _
+      _ ≤ C_J * ‖u‖ * ‖g‖ * ‖w‖ := by gcongr; exact hDJ u g
+      _ = C_J * ‖g‖ * ‖v‖ ^ 2 := by rw [hu, hw]; ring
+  have hA := hD v (J x v) rfl hJv
+  have hB := hD (J x v) v hJv rfl
+  -- The Weitzenböck curvature term, over the four vectors of `b`.
+  have hS := SmoothForm.abs_sum_apply_curvatureTensor_le F x b hR hFC v (J x v)
+  have hcard : Fintype.card (Fin (finrank ℝ (TangentSpace I x))) = 4 := by
+    rw [Fintype.card_fin, (Fact.out : finrank ℝ (TangentSpace I x) = 2 + 2)]
+  rw [hcard, hJv] at hS
+  set A := ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x v g,
+    J x v⟫
+  set B := ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x (J x v) g,
+    v⟫
+  set S := ∑ i, (F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) v (b i), J x v] +
+    F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) v (J x v)] -
+    F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) (J x v) (b i), v] -
+    F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) (J x v) v])
+  -- What remains after cancelling the Hessian and forcing terms is `-A + B + S`.
+  push_cast at hS
+  calc _ = |-A + B + S| := by congr 1; ring
+    _ ≤ |A| + |B| + |S| := by
+      rw [← abs_neg A]
+      exact (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
+    _ ≤ _ := by rw [sq] at hA hB ⊢; linarith
 
 end IsCompatibleOrientation
 
