@@ -173,8 +173,8 @@ private theorem range_restrictMap_orthogonal_span_singleton (L : IntegralLattice
 /-- The restricted form on the orthogonal hyperplane has radical the given isotropic line. -/
 theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V)
     [L.IsNondegenerate] {δ : L} (h0 : L.integralForm δ δ = 0) :
-    let S := L.integralForm.orthogonal (ℤ ∙ δ)
-    (L.restrict S).radical.map (L.restrictMap S) = ℚ ∙ (δ : V) := by
+    (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radical.map (L.restrictMap _) =
+      ℚ ∙ (δ : V) := by
   have := L.finiteDimensional
   let S := L.integralForm.orthogonal (ℤ ∙ δ)
   let f := L.restrictMap S
@@ -183,8 +183,6 @@ theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V
     L.range_restrictMap_orthogonal_span_singleton δ
   have horth : L.form.orthogonal (LinearMap.range f) = D := by
     rw [hrange, L.form.orthogonal_orthogonal L.form_nondegenerate L.isSymm.isRefl]
-  -- Fold the restricted map and rational line back to the local names used by horth.
-  change (L.restrict S).radical.map f = D
   ext v
   rw [← horth, Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff]
   constructor
