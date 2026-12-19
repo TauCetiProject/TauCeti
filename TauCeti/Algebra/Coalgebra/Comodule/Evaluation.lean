@@ -30,21 +30,23 @@ of the scalar extension.
 The action-level results hold for a possibly noncommutative Hopf algebra over a commutative
 semiring.
 
-The same evaluation shows that a matrix coefficient, evaluated at points, does not change under
-conjugation by a point that fixes the vector and the functional. Over a Hopf algebra the
-conjugating point is the inverse of the other one.
+The same evaluation shows that the value of a matrix coefficient at `b * a * c` equals its value
+at `a` when `c` fixes `1 ⊗ m` and `b` preserves the scalar extension of `φ`. Over a Hopf algebra,
+taking `c = b⁻¹` gives invariance under conjugation by `b`.
 
 ## Main declarations
 
+* `TauCeti.Comodule.baseChange_endOfPoint_one_tmul`: a point evaluates a matrix coefficient as the
+  scalar-extended functional applied to the point action on `1 ⊗ m`.
 * `TauCeti.Comodule.baseChangeEvaluation_endOfPoint_tmul`: evaluation after a point acts on a
   pure tensor.
 * `TauCeti.Comodule.baseChangeEvaluation_dual_endOfPoint`: adjointness of the dual point action
   and the inverse original point action.
 * `TauCeti.Comodule.baseChangeEvaluation_dual_endOfPoint_invariant`: same-point invariance of
   evaluation.
-* `TauCeti.Comodule.apply_convMul_convMul_matrixCoefficient`: a matrix coefficient takes the
+* `TauCeti.Comodule.convMul_convMul_apply_matrixCoefficient`: a matrix coefficient takes the
   same value at `b * a * c` and at `a`, if `c` fixes `1 ⊗ m` and `b` preserves the functional.
-* `TauCeti.Comodule.apply_convMul_convMul_inv_matrixCoefficient`: the case `c = b⁻¹` over a
+* `TauCeti.Comodule.convMul_convMul_inv_apply_matrixCoefficient`: the case `c = b⁻¹` over a
   Hopf algebra.
 
 ## References
@@ -94,6 +96,14 @@ theorem baseChangeEvaluation_endOfPoint_tmul (g : H →ₐ[R] A)
       rw [mul_comm (algebraMap R A (φ n)) (g h)]
       ac_rfl
 
+/-- The value of a point on a matrix coefficient is the scalar-extended functional applied to the
+point action on `1 ⊗ m`. -/
+theorem baseChange_endOfPoint_one_tmul (g : H →ₐ[R] A) (φ : Module.Dual R M) (m : M) :
+    Module.Dual.baseChange A φ (endOfPoint M g (1 ⊗ₜ[R] m)) =
+      g (matrixCoefficient (R := R) (C := H) φ m) := by
+  have h := baseChangeEvaluation_endOfPoint_tmul g (1 : A) 1 φ m
+  rwa [one_mul, one_mul, TauCeti.Module.Dual.baseChangeEvaluation_one_tmul] at h
+
 end Coalgebra
 
 section Bialgebra
@@ -103,25 +113,18 @@ variable [CommSemiring R] [Semiring H] [Bialgebra R H]
 variable [AddCommMonoid M] [Module R M] [Comodule R H M]
 variable [CommSemiring A] [Algebra R A]
 
-/-- **Conjugation invariance of a matrix coefficient at points.** Let `c` fix `1 ⊗ m` and let `b`
-preserve the scalar extension of `φ`. Then the matrix coefficient of `φ` and `m` takes the same
-value at the convolution product `b * a * c` and at `a`. -/
-theorem apply_convMul_convMul_matrixCoefficient (a b c : WithConv (H →ₐ[R] A))
+/-- **Invariance of a matrix coefficient under two-sided multiplication by points.** Let `c` fix
+`1 ⊗ m` and let `b` preserve the scalar extension of `φ`. Then the matrix coefficient of `φ` and
+`m` takes the same value at the convolution product `b * a * c` and at `a`. -/
+theorem convMul_convMul_apply_matrixCoefficient (a b c : WithConv (H →ₐ[R] A))
     (φ : Module.Dual R M) (m : M) (hm : endOfPoint M c.ofConv (1 ⊗ₜ[R] m) = 1 ⊗ₜ[R] m)
     (hφ : Module.Dual.baseChange A φ ∘ₗ endOfPoint M b.ofConv = Module.Dual.baseChange A φ) :
     (b * a * c).ofConv (matrixCoefficient (R := R) (C := H) φ m) =
       a.ofConv (matrixCoefficient (R := R) (C := H) φ m) := by
-  have key (g : WithConv (H →ₐ[R] A)) :
-      g.ofConv (matrixCoefficient (R := R) (C := H) φ m) =
-        Module.Dual.baseChange A φ (endOfPoint M g.ofConv (1 ⊗ₜ[R] m)) := by
-    have h := baseChangeEvaluation_endOfPoint_tmul g.ofConv (1 : A) 1 φ m
-    rw [one_mul, one_mul, TauCeti.Module.Dual.baseChangeEvaluation_one_tmul] at h
-    exact h.symm
-  rw [key, key, endOfPoint_convMul, endOfPoint_convMul]
+  rw [← baseChange_endOfPoint_one_tmul, ← baseChange_endOfPoint_one_tmul, endOfPoint_convMul,
+    endOfPoint_convMul]
   simp only [LinearMap.comp_apply, hm]
-  have h := LinearMap.congr_fun hφ (endOfPoint M a.ofConv (1 ⊗ₜ[R] m))
-  rw [LinearMap.comp_apply] at h
-  exact h
+  exact LinearMap.congr_fun hφ _
 
 end Bialgebra
 
@@ -135,12 +138,12 @@ variable [CommSemiring A] [Algebra R A]
 /-- **Conjugation invariance of a matrix coefficient at points of a group.** If the inverse of
 `b` fixes `1 ⊗ m` and `b` preserves the scalar extension of `φ`, the matrix coefficient of `φ` and
 `m` takes the same value at `b * a * b⁻¹` and at `a`. -/
-theorem apply_convMul_convMul_inv_matrixCoefficient (a b : WithConv (H →ₐ[R] A))
+theorem convMul_convMul_inv_apply_matrixCoefficient (a b : WithConv (H →ₐ[R] A))
     (φ : Module.Dual R M) (m : M) (hm : endOfPoint M (b⁻¹).ofConv (1 ⊗ₜ[R] m) = 1 ⊗ₜ[R] m)
     (hφ : Module.Dual.baseChange A φ ∘ₗ endOfPoint M b.ofConv = Module.Dual.baseChange A φ) :
     (b * a * b⁻¹).ofConv (matrixCoefficient (R := R) (C := H) φ m) =
       a.ofConv (matrixCoefficient (R := R) (C := H) φ m) :=
-  apply_convMul_convMul_matrixCoefficient a b b⁻¹ φ m hm hφ
+  convMul_convMul_apply_matrixCoefficient a b b⁻¹ φ m hm hφ
 
 end Group
 
