@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferential
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
@@ -36,12 +37,14 @@ limits. The same comparison for a trivial line over a vector space is
 
   `χ(s) τ = d^c_j H(s) + E`,  `E = 2 χ(s) ⟪α, ∂bar_∇ α ∘ j⟫ / s`
 
-  (`CovariantDerivative.IsHermitianLine.cutoffPhaseForm_eq_twistedDifferential_add`,
+  (`CovariantDerivative.IsMetricCompatible.cutoffPhaseForm_eq_twistedDifferential_add`,
   `CovariantDerivative.cutoffDBarForm`). The correction form is also `2 χ(s) ⟪J α, ∂bar_∇ α⟫ / s`
   (`CovariantDerivative.cutoffDBarForm_apply_eq_inner`), so if `χ` vanishes on `[0, c)` and
   `|χ| ≤ 1` then `|E| ≤ (2 / √c) |∂bar_∇ α|`
-  (`CovariantDerivative.IsHermitianLine.abs_cutoffDBarForm_apply_le`,
-  `CovariantDerivative.IsHermitianLine.norm_cutoffDBarForm_le`).
+  (`CovariantDerivative.abs_cutoffDBarForm_apply_le`, `CovariantDerivative.norm_cutoffDBarForm_le`).
+  The decomposition needs only a metric connection and a skew-adjoint `J`, and the estimates only
+  that `J` is a skew-adjoint complex structure: neither uses the rank of `V` or that `J` is
+  parallel.
 * **The comparison identity.** On an oriented boundaryless manifold, for a compactly supported
   smooth form `ζ`, Stokes's theorem and the integration by parts of the twisted differential
   (`TauCeti.SmoothAlmostComplexStructure.integralTopForm_twistedDifferential_wedge_eq`) give
@@ -115,69 +118,14 @@ theorem cutoffDBarForm_apply_eq_inner (χ : ℝ → ℝ) (α : Π x : M, V x) {x
       2 * χ (‖α x‖ ^ 2) / ‖α x‖ ^ 2 * inner ℝ (J x (α x)) (cov.covariantDBar J j α x (v 0)) := by
   rw [cutoffDBarForm_apply, covariantDBar_apply_apply cov J j α hJ, inner_neg_right, hJs]
 
-end DBar
-
-section Decomposition
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  [IsContMDiffRiemannianBundle I ∞ F V]
-  {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
-  (j : SmoothAlmostComplexStructure I M)
-
-/-- **The modulus-potential decomposition of the cutoff phase form.** On a Hermitian line over an
-almost complex manifold, if `H` has derivative `χ(s) / s` at `s = |α x|²`, then
-
-`χ(|α|²) τ = d^c_j H(|α|²) + 2 χ(|α|²) ⟪α, ∂bar_∇ α ∘ j⟫ / |α|²`
-
-at `x`, where `τ = ⟪J α, ∇α⟫ / |α|²` is the phase form of `α`. The modulus potential
-`TauCeti.SeibergWitten.modulusPotential χ` has this derivative at every `s` when `χ` is continuous
-and vanishes near `0` (`TauCeti.SeibergWitten.hasDerivAt_modulusPotential`). -/
-theorem IsHermitianLine.cutoffPhaseForm_eq_twistedDifferential_add (hL : cov.IsHermitianLine J)
-    {χ : ℝ → ℝ} {α : Π x : M, V x} {x : M} (hα : MDiffAt (T% α) x) {Hχ : ℝ → ℝ}
-    (hH : HasDerivAt Hχ (χ (‖α x‖ ^ 2) / ‖α x‖ ^ 2) (‖α x‖ ^ 2)) :
-    cov.cutoffPhaseForm J χ α x =
-      j.twistedDifferential (fun y ↦ Hχ (‖α y‖ ^ 2)) x + cov.cutoffDBarForm J j χ α x := by
-  have hs : MDiffAt (fun y ↦ ‖α y‖ ^ 2) x :=
-    ((contMDiff_norm_sq_bundle I ∞ F V).mdifferentiableAt (by simp)).comp x hα
-  -- By the chain rule, `d^c_j H(|α|²) = H'(|α|²) d^c_j |α|²`.
-  rw [show (fun y ↦ Hχ (‖α y‖ ^ 2)) = Hχ ∘ fun y ↦ ‖α y‖ ^ 2 from rfl,
-    j.twistedDifferential_comp hH hs]
-  ext v
-  have hjj : j x (j x (v 0)) = -v 0 := by simp
-  -- `J` is skew-adjoint, so `⟪α, J ∇_v α⟫ = -⟪J α, ∇_v α⟫`.
-  have hskew := hL.inner_apply_left x (α x) (cov α x (v 0))
-  simp only [add_apply, smul_apply, smul_eq_mul,
-    SmoothAlmostComplexStructure.twistedDifferential_apply,
-    hL.isMetricCompatible.mvfderiv_norm_sq hα, cutoffPhaseForm_apply, cutoffDBarForm_apply,
-    covariantDBar_apply, hjj, phaseForm_apply, map_neg, inner_smul_right, inner_add_right,
-    inner_neg_right, real_inner_comm (α x)] at hskew ⊢
-  linear_combination (χ (‖α x‖ ^ 2) / ‖α x‖ ^ 2) * hskew
-
-/-- **The modulus-potential decomposition with the modulus potential.** On a Hermitian line over
-an almost complex manifold, for a differentiable section `α` and a continuous cutoff `χ` vanishing
-near `0`, `χ(|α|²) τ = d^c_j H(|α|²) + E` as forms, where `H` is the modulus potential of `χ` and
-`E` the correction form. -/
-theorem IsHermitianLine.cutoffPhaseForm_eq_twistedDifferential_modulusPotential_add
-    (hL : cov.IsHermitianLine J) {α : Π x : M, V x} (hα : MDiff (T% α)) {χ : ℝ → ℝ}
-    (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
-    cov.cutoffPhaseForm J χ α = j.twistedDifferential
-      (fun x ↦ SeibergWitten.modulusPotential χ (‖α x‖ ^ 2)) + cov.cutoffDBarForm J j χ α :=
-  funext fun x ↦ hL.cutoffPhaseForm_eq_twistedDifferential_add j (hα x)
-    (SeibergWitten.hasDerivAt_modulusPotential hχ hχ₀ _)
-
-/-- **Pointwise bound on the correction form.** On a Hermitian line, if `χ` vanishes on `[0, c)`
-and `|χ| ≤ 1`, then `|E(v)| ≤ (2 / √c) |∂bar_∇ α (v)|`. -/
-theorem IsHermitianLine.abs_cutoffDBarForm_apply_le (hL : cov.IsHermitianLine J) {χ : ℝ → ℝ}
-    {c : ℝ} (hc : 0 < c) (hχc : ∀ t, 0 ≤ t → t < c → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
-    (α : Π x : M, V x) (x : M) (v : Fin 1 → TangentSpace I x) :
+/-- **Pointwise bound on the correction form.** Where `J` is a skew-adjoint complex structure, if
+`χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then `|E(v)| ≤ (2 / √c) |∂bar_∇ α (v)|`. -/
+theorem abs_cutoffDBarForm_apply_le {χ : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
+    (hχc : ∀ t, 0 ≤ t → t < c → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1) (α : Π x : M, V x) {x : M}
+    (hJ : ∀ a, J x (J x a) = -a) (hJs : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b))
+    (v : Fin 1 → TangentSpace I x) :
     |cov.cutoffDBarForm J j χ α x v| ≤ 2 / √c * ‖cov.covariantDBar J j α x (v 0)‖ := by
-  rw [cutoffDBarForm_apply_eq_inner cov J j χ α (hL.apply_apply x) (hL.inner_apply_left x)]
+  rw [cutoffDBarForm_apply_eq_inner cov J j χ α hJ hJs]
   set D := ‖cov.covariantDBar J j α x (v 0)‖
   rcases lt_or_ge (‖α x‖ ^ 2) c with hlt | hge
   · rw [hχc _ (sq_nonneg _) hlt]
@@ -193,9 +141,70 @@ theorem IsHermitianLine.abs_cutoffDBarForm_apply_le (hL : cov.IsHermitianLine J)
           simp only [abs_mul, abs_div, abs_two, abs_of_pos (by positivity : 0 < ‖α x‖ ^ 2)]
           gcongr
           · exact hχ₁ _
-          · exact (abs_real_inner_le_norm _ _).trans_eq (by rw [hL.norm_apply])
+          · exact (abs_real_inner_le_norm _ _).trans_eq
+              (by rw [norm_apply_of_skew_of_sq_neg_id hJs hJ])
       _ = 2 / ‖α x‖ * D := by field_simp
       _ ≤ 2 / √c * D := by gcongr
+
+end DBar
+
+section Decomposition
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
+  (j : SmoothAlmostComplexStructure I M)
+
+/-- **The modulus-potential decomposition of the cutoff phase form.** For a metric connection on a
+bundle over an almost complex manifold and a field `J` that is skew-adjoint at `x`, if `H` has
+derivative `χ(s) / s` at `s = |α x|²`, then
+
+`χ(|α|²) τ = d^c_j H(|α|²) + 2 χ(|α|²) ⟪α, ∂bar_∇ α ∘ j⟫ / |α|²`
+
+at `x`, where `τ = ⟪J α, ∇α⟫ / |α|²` is the phase form of `α`. The modulus potential
+`TauCeti.SeibergWitten.modulusPotential χ` has this derivative at every `s` when `χ` is continuous
+and vanishes near `0` (`TauCeti.SeibergWitten.hasDerivAt_modulusPotential`). -/
+theorem IsMetricCompatible.cutoffPhaseForm_eq_twistedDifferential_add
+    (hcov : cov.IsMetricCompatible) {χ : ℝ → ℝ} {α : Π x : M, V x} {x : M}
+    (hJ : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) (hα : MDiffAt (T% α) x) {Hχ : ℝ → ℝ}
+    (hH : HasDerivAt Hχ (χ (‖α x‖ ^ 2) / ‖α x‖ ^ 2) (‖α x‖ ^ 2)) :
+    cov.cutoffPhaseForm J χ α x =
+      j.twistedDifferential (fun y ↦ Hχ (‖α y‖ ^ 2)) x + cov.cutoffDBarForm J j χ α x := by
+  have hs : MDiffAt (fun y ↦ ‖α y‖ ^ 2) x :=
+    ((contMDiff_norm_sq_bundle I ∞ F V).mdifferentiableAt (by simp)).comp x hα
+  -- By the chain rule, `d^c_j H(|α|²) = H'(|α|²) d^c_j |α|²`.
+  rw [show (fun y ↦ Hχ (‖α y‖ ^ 2)) = Hχ ∘ fun y ↦ ‖α y‖ ^ 2 from rfl,
+    j.twistedDifferential_comp hH hs]
+  ext v
+  have hjj : j x (j x (v 0)) = -v 0 := by simp
+  -- `J` is skew-adjoint, so `⟪α, J ∇_v α⟫ = -⟪J α, ∇_v α⟫`.
+  have hskew := hJ (α x) (cov α x (v 0))
+  simp only [add_apply, smul_apply, smul_eq_mul,
+    SmoothAlmostComplexStructure.twistedDifferential_apply,
+    hcov.mvfderiv_norm_sq hα, cutoffPhaseForm_apply, cutoffDBarForm_apply,
+    covariantDBar_apply, hjj, phaseForm_apply, map_neg, inner_smul_right, inner_add_right,
+    inner_neg_right, real_inner_comm (α x)] at hskew ⊢
+  linear_combination (χ (‖α x‖ ^ 2) / ‖α x‖ ^ 2) * hskew
+
+/-- **The modulus-potential decomposition with the modulus potential.** For a metric connection on
+a bundle over an almost complex manifold and a skew-adjoint field `J`, for a differentiable section
+`α` and a continuous cutoff `χ` vanishing near `0`, `χ(|α|²) τ = d^c_j H(|α|²) + E` as forms, where
+`H` is the modulus potential of `χ` and `E` the correction form. -/
+theorem IsMetricCompatible.cutoffPhaseForm_eq_twistedDifferential_modulusPotential_add
+    (hcov : cov.IsMetricCompatible)
+    (hJ : ∀ x (a b : V x), inner ℝ (J x a) b = -inner ℝ a (J x b))
+    {α : Π x : M, V x} (hα : MDiff (T% α)) {χ : ℝ → ℝ}
+    (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
+    cov.cutoffPhaseForm J χ α = j.twistedDifferential
+      (fun x ↦ SeibergWitten.modulusPotential χ (‖α x‖ ^ 2)) + cov.cutoffDBarForm J j χ α :=
+  funext fun x ↦ hcov.cutoffPhaseForm_eq_twistedDifferential_add j (hJ x) (hα x)
+    (SeibergWitten.hasDerivAt_modulusPotential hχ hχ₀ _)
 
 end Decomposition
 
@@ -225,15 +234,18 @@ private theorem contMDiff_modulusPotential_norm_sq {α : Π x : M, V x} (hα : C
     (((contMDiff_norm_sq_bundle I ∞ F V).comp hα).of_le (by simp))
 
 omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
-/-- The correction form of a smooth section, for a smooth cutoff vanishing near `0`, is continuous:
-it is the difference of the smooth cutoff phase form and the twisted differential of the modulus
-potential. -/
-theorem IsHermitianLine.isSmoothForm_cutoffDBarForm (hL : cov.IsHermitianLine J)
+/-- For a metric connection and a smooth skew-adjoint field `J`, the correction form of a smooth
+section, for a smooth cutoff vanishing near `0`, is continuous: it is the difference of the smooth
+cutoff phase form and the twisted differential of the modulus potential. -/
+theorem IsMetricCompatible.isSmoothForm_cutoffDBarForm (hcov : cov.IsMetricCompatible)
+    (hJ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
+    (hJs : ∀ x (a b : V x), inner ℝ (J x a) b = -inner ℝ a (J x b))
     {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0) : IsSmoothForm I 0 (cov.cutoffDBarForm J j χ α) := by
-  rw [eq_sub_of_add_eq' (hL.cutoffPhaseForm_eq_twistedDifferential_modulusPotential_add j
+  rw [eq_sub_of_add_eq' (hcov.cutoffPhaseForm_eq_twistedDifferential_modulusPotential_add j hJs
     (hα.mdifferentiable (by simp)) hχ.continuous hχ₀).symm, sub_eq_add_neg]
-  exact ((isSmoothForm_cutoffPhaseForm hL.contMDiff hα hχ hχ₀).of_le (by simp)).add
+  exact ((isSmoothForm_cutoffPhaseForm hJ hα hχ hχ₀).of_le (by simp)).add
     (j.isSmoothForm_twistedDifferential
       (contMDiff_modulusPotential_norm_sq hα hχ.continuous hχ₀)).neg
 
@@ -310,11 +322,12 @@ theorem IsHermitianLine.integralTopForm_cutoffCurrent_wedge_add_eq (hL : cov.IsH
   have hg := contMDiff_modulusPotential_norm_sq hα hχ.continuous hχ₀
   -- Split `χ(|α|²) τ = d^c_j H(|α|²) + E` and integrate `d^c_j H(|α|²) ∧ dζ` by parts.
   rw [hL.integralTopForm_cutoffCurrent_wedge_add_eq_cutoffPhaseForm_wedge hα hχ hχ₀ o ζ hζ,
-    hL.cutoffPhaseForm_eq_twistedDifferential_modulusPotential_add j
-      (hα.mdifferentiable (by simp)) hχ.continuous hχ₀,
+    hL.isMetricCompatible.cutoffPhaseForm_eq_twistedDifferential_modulusPotential_add j
+      hL.inner_apply_left (hα.mdifferentiable (by simp)) hχ.continuous hχ₀,
     RoughForm.wedge_add_left, integralTopForm_add _
       ((j.isSmoothForm_twistedDifferential hg).wedge (hdζ.of_le (by simp)))
-      ((hL.isSmoothForm_cutoffDBarForm j hα hχ hχ₀).wedge (hdζ.of_le (by simp)))
+      ((hL.isMetricCompatible.isSmoothForm_cutoffDBarForm j hL.contMDiff hL.inner_apply_left hα hχ
+        hχ₀).wedge (hdζ.of_le (by simp)))
       (RoughForm.isCompact_tsupport_wedge_of_right _ hdζc)
       (RoughForm.isCompact_tsupport_wedge_of_right _ hdζc)]
   have htw := j.integralTopForm_twistedDifferential_wedge_eq (m := l + 1)
@@ -353,17 +366,18 @@ private theorem norm_modulusPotential_smul_apply_le {χ : ℝ → ℝ} {c : ℝ}
     _ = A / c * |1 - ‖α x‖ ^ 2| * ∏ i, ‖v i‖ := by rw [abs_sub_comm]; ring
 
 omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M]
-  [ContMDiffCovariantDerivative cov ∞] [CompactSpace M]
+  [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V] [ContMDiffCovariantDerivative cov ∞] [CompactSpace M]
   [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] in
-/-- **Comass bound on the correction form.** On a Hermitian line over a Riemannian manifold, if
-`χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then `‖E‖ ≤ (2 / √c) ‖∂bar_∇ α‖` pointwise. -/
-theorem IsHermitianLine.norm_cutoffDBarForm_le (hL : cov.IsHermitianLine J) {χ : ℝ → ℝ} {c : ℝ}
-    (hc : 0 < c) (hχc : ∀ t, 0 ≤ t → t < c → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
-    (α : Π x : M, V x) (x : M) :
+/-- **Comass bound on the correction form.** Over a Riemannian manifold, where `J` is a skew-adjoint
+complex structure, if `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then `‖E‖ ≤ (2 / √c) ‖∂bar_∇ α‖`. -/
+theorem norm_cutoffDBarForm_le {χ : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
+    (hχc : ∀ t, 0 ≤ t → t < c → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1) (α : Π x : M, V x) {x : M}
+    (hJ : ∀ a, J x (J x a) = -a) (hJs : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) :
     ‖cov.cutoffDBarForm J j χ α x‖ ≤ 2 / √c * ‖cov.covariantDBar J j α x‖ :=
   ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ by
     rw [Fin.prod_univ_one, mul_assoc]
-    exact (hL.abs_cutoffDBarForm_apply_le j hc hχc hχ₁ α x v).trans
+    exact (cov.abs_cutoffDBarForm_apply_le J j hc hχc hχ₁ α hJ hJs v).trans
       (mul_le_mul_of_nonneg_left ((cov.covariantDBar J j α x).le_opNorm (v 0)) (by positivity))
 
 /-- **The cutoff current and the curvature current have nearby pairings.** On a closed oriented
@@ -392,7 +406,6 @@ theorem IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le
         integralTopForm o ((cov.lineCurvatureForm J).wedge ζ.val)| ≤
       A₂ / (2 * c) * integralTopForm o (fun x ↦ |1 - ‖α x‖ ^ 2| • riemannianVolumeForm o x) +
         2 * A₁ / √c * integralTopForm o (fun x ↦ D x • riemannianVolumeForm o x) := by
-  have : NeZero (2 + l) := ⟨by omega⟩
   have hζc : IsCompact (_root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) ζ.val) :=
     (isClosed_tsupport _).isCompact
   rw [hL.integralTopForm_cutoffCurrent_wedge_add_eq j hα hχ hχ₀ o ζ hζc,
@@ -418,12 +431,14 @@ theorem IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le
       (show 2 + l = 1 + (l + 1) by omega).symm
         ((cov.cutoffDBarForm J j χ α).wedge (mextDeriv ζ.val)))
     (ρ := fun x ↦ 2 * A₁ / √c * D x) ((RoughForm.isSmoothForm_cast_iff _).2
-      ((hL.isSmoothForm_cutoffDBarForm j hα hχ hχ₀).wedge (hdζ.of_le (by simp))))
+      ((hL.isMetricCompatible.isSmoothForm_cutoffDBarForm j hL.contMDiff hL.inner_apply_left hα hχ
+        hχ₀).wedge (hdζ.of_le (by simp))))
     (continuous_const.mul hD) fun x ↦ by
       rw [RoughForm.norm_cast_apply]
       have hD₀ : 0 ≤ D x := le_trans (by positivity) (hDα x)
       have hE : ‖cov.cutoffDBarForm J j χ α x‖ ≤ 2 / √c * D x :=
-        (hL.norm_cutoffDBarForm_le j hc hχc hχ₁ α x).trans (by gcongr; exact hDα x)
+        (norm_cutoffDBarForm_le j hc hχc hχ₁ α (hL.apply_apply x) (hL.inner_apply_left x)).trans
+          (by gcongr; exact hDα x)
       calc _ ≤ ‖cov.cutoffDBarForm J j χ α x‖ * ‖mextDeriv ζ.val x‖ :=
             RoughForm.norm_wedge_apply_le _ _ x
         _ ≤ 2 / √c * D x * A₁ := mul_le_mul hE (hA₁ x) (by positivity) (by positivity)

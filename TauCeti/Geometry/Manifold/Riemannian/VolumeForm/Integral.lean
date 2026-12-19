@@ -60,8 +60,8 @@ if and only if `η = vol`.
   `L²` pairing of continuous forms satisfies `|∫_M ⟨α, β⟩ vol| ≤ K ∫_M |β| vol` when `|α| ≤ K`
   pointwise.
 * `TauCeti.abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm`: on a compact
-  manifold of positive dimension, a continuous top form `η` with comass `‖η‖ ≤ ρ` pointwise, for a
-  continuous function `ρ`, satisfies `|∫_M η| ≤ ∫_M ρ vol`.
+  manifold, a continuous top form `η` with comass `‖η‖ ≤ ρ` pointwise, for a continuous function
+  `ρ`, satisfies `|∫_M η| ≤ ∫_M ρ vol`.
 
 ## References
 
@@ -137,6 +137,26 @@ private theorem zeroDim_summand_le (o : Manifold.Orientation I M (Fin 0))
   · rw [hs, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul, neg_one_mul,
       neg_neg]
     exact (neg_le_abs _).trans hbdd
+
+/-- The dimension-zero case of
+`TauCeti.abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm`: there `M` is finite,
+both integrals are sums over its points with the signs `±1` of `o`, and `vol` is that sign at each
+point. -/
+private theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm_zeroDim
+    [CompactSpace M] (o : Manifold.Orientation I M (Fin 0)) {η : RoughForm I M ℝ 0} {ρ : M → ℝ}
+    (hηρ : ∀ x, ‖η x‖ ≤ ρ x) :
+    |integralTopForm o η| ≤ integralTopForm o (fun x ↦ ρ x • riemannianVolumeForm o x) := by
+  have hcard : Module.finrank ℝ E = 0 := by simpa using o.card_eq.symm
+  have : Subsingleton E := Module.finrank_zero_iff.mp hcard
+  have : DiscreteTopology M := I.discreteTopology M
+  have : Finite M := finite_of_compact_of_discrete
+  let : Fintype M := Fintype.ofFinite M
+  let b := Module.finBasisOfFinrankEq ℝ E hcard
+  rw [integralTopForm_finite_zeroDim o b, integralTopForm_finite_zeroDim o b]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun x _ ↦ ?_)
+  have hη : |η x ![]| ≤ ρ x := ((η x).le_opNorm ![]).trans (by simpa using hηρ x)
+  rcases Int.units_eq_one_or (Orientation.signBasis (o.orientationAt x) b) with h | h <;>
+    simpa [h, riemannianVolumeForm_zeroDim_apply_eq_signBasis o b x] using hη
 
 section ContinuousMetric
 
@@ -372,10 +392,14 @@ theorem abs_integralTopForm_inner_smul_riemannianVolumeForm_le {k : ℕ}
 /-- **The integral of a top form bounded by a function.** On a compact oriented Riemannian
 manifold, if a continuous top form `η` has comass `‖η x‖ ≤ ρ x` at every point, for a continuous
 function `ρ`, then `|∫_M η| ≤ ∫_M ρ vol`. -/
-theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm [NeZero m]
+theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm
     {η : RoughForm I M ℝ m} (hη : IsSmoothForm I 0 η) {ρ : M → ℝ} (hρ : Continuous ρ)
     (hηρ : ∀ x, ‖η x‖ ≤ ρ x) :
     |integralTopForm o η| ≤ integralTopForm o (fun x ↦ ρ x • riemannianVolumeForm o x) := by
+  by_cases hm : m = 0
+  · subst hm
+    exact abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm_zeroDim o hηρ
+  have : NeZero m := ⟨hm⟩
   set ν : RoughForm I M ℝ m := fun x ↦ ρ x • riemannianVolumeForm o x
   -- Pointwise, `±η ≤ ρ vol` on positive bases: `(ρ + ε)⁻¹ η` has comass less than one.
   have hpt (s : ℝ) (hs : |s| = 1) (x : M) (c : Module.Basis (Fin m) ℝ (TangentSpace I x))
