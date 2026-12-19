@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.FiniteSupport.Basic
 public import TauCeti.Analysis.Polynomial.Divisor
-public import TauCeti.FieldTheory.RatFunc.RootIndex
 
 /-!
 # The open-disc index of a rational function
@@ -26,7 +24,7 @@ Hongjie Yu, *Comptage des systèmes locaux ℓ-adiques sur une courbe*,
 
 public noncomputable section
 
-open Polynomial MeromorphicOn Function
+open Polynomial MeromorphicOn
 
 namespace RatFunc
 
@@ -89,40 +87,6 @@ end Disc
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- The divisor of rational evaluation is the difference of the polynomial divisors. -/
-theorem divisor_eval (f : RatFunc 𝕜) (s : Set 𝕜) :
-    divisor (fun z ↦ eval (RingHom.id 𝕜) z f) s =
-      divisor (fun z ↦ f.num.eval z) s - divisor (fun z ↦ f.denom.eval z) s := by
-  by_cases hf : f = 0
-  · simp [hf]
-  simp_rw [eval_id_eq_div, div_eq_mul_inv]
-  have ha (p : 𝕜[X]) : AnalyticOnNhd 𝕜 (fun z ↦ p.eval z) s :=
-    (AnalyticOnNhd.eval_polynomial p).mono (Set.subset_univ s)
-  have hfin {p : 𝕜[X]} (hp : p ≠ 0) (z : 𝕜) (hz : z ∈ s) :
-      meromorphicOrderAt (fun t ↦ p.eval t) z ≠ ⊤ := by
-    rw [(ha p z hz).meromorphicOrderAt_eq, analyticOrderAt_eval hp]
-    simp
-  rw [divisor_fun_mul (ha f.num).meromorphicOn (ha f.denom).meromorphicOn.fun_inv
-    (hfin (num_ne_zero hf)) ?_, divisor_fun_inv, sub_eq_add_neg]
-  intro z hz
-  simpa [fun_meromorphicOrderAt_inv] using hfin f.denom_ne_zero z hz
-
-/-- Rational evaluation has a finitely supported divisor on every set. -/
-theorem hasFiniteSupport_divisor_eval (f : RatFunc 𝕜) (s : Set 𝕜) :
-    HasFiniteSupport (divisor (fun z ↦ eval (RingHom.id 𝕜) z f) s) := by
-  rw [divisor_eval f, locallyFinsuppWithin.coe_sub]
-  exact HasFiniteSupport.sub (f.num.hasFiniteSupport_divisor_eval s)
-    (f.denom.hasFiniteSupport_divisor_eval s)
-
-/-- The index on any set is the total meromorphic order there. -/
-theorem rootIndex_eq_finsum_divisor (f : RatFunc 𝕜) (s : Set 𝕜) [DecidablePred (· ∈ s)] :
-    f.rootIndex s = ∑ᶠ z, divisor (fun t ↦ eval (RingHom.id 𝕜) t f) s z := by
-  rw [divisor_eval f]
-  simp only [locallyFinsuppWithin.coe_sub, Pi.sub_apply]
-  rw [finsum_sub_distrib (f.num.hasFiniteSupport_divisor_eval _)
-    (f.denom.hasFiniteSupport_divisor_eval _), finsum_divisor_eval, finsum_divisor_eval]
-  exact rootIndex_def s f
-
 /-- The index is the total meromorphic order in the open unit disc. -/
 theorem openDiscIndex_eq_finsum_divisor (f : RatFunc 𝕜) :
     f.openDiscIndex = ∑ᶠ z, divisor (fun t ↦ eval (RingHom.id 𝕜) t f) {t | ‖t‖ < 1} z :=
@@ -133,7 +97,7 @@ section Checks
 variable {K : Type*} [NormedField K]
 
 @[simp] theorem openDiscIndex_X : (X : RatFunc K).openDiscIndex = 1 := by
-  simpa using openDiscIndex_X_sub_C (0 : K)
+  simp [openDiscIndex]
 
 example : (X - 1 : RatFunc K).openDiscIndex = 0 := by
   simpa using openDiscIndex_X_sub_C (1 : K)

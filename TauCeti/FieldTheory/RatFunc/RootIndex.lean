@@ -86,4 +86,7 @@ theorem rootIndex_div (hf : f ≠ 0) (hg : g ≠ 0) :
   rw [h, Multiset.filter_singleton]
   split <;> simp
 
+@[simp] theorem rootIndex_X : (X : RatFunc K).rootIndex s = if 0 ∈ s then 1 else 0 := by
+  simpa only [map_zero, sub_zero] using rootIndex_X_sub_C s 0
+
 end RatFunc
