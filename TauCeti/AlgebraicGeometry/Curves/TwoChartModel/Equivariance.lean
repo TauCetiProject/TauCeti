@@ -39,8 +39,8 @@ variable {k F F' : Type u} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra
   {hF : IsFunctionField k F} {hF' : IsFunctionField k F'} {x : F} {hx : x ≠ 0}
   {x' : F'} {hx' : x' ≠ 0} (hxt : Transcendental k x) (hx't : Transcendental k x')
 
-/-- The point–place dictionary carries the image of a closed point under a model isomorphism
-into transport of its place along the inverse field isomorphism. -/
+/-- The point–place dictionary carries the image of a closed point under the model isomorphism
+induced by `e : F ≃ₐ[k] F'` to its place transported along `e.symm`. -/
 theorem equivPlace_mapOfIsOpenImmersion_isoOfAlgEquiv (e : F ≃ₐ[k] F')
     (p : CodimensionOnePoint (twoChartModel hF' hx')) :
     equivPlace (hF := hF) (hx := hx) hxt
@@ -48,25 +48,29 @@ theorem equivPlace_mapOfIsOpenImmersion_isoOfAlgEquiv (e : F ≃ₐ[k] F')
           (isoOfAlgEquiv hF hF' hx hx' e (hxt := hxt) (hx't := hx't)).hom p) =
       (equivPlace hx't p).map e.symm := by
   let f := (isoOfAlgEquiv hF hF' hx hx' e (hxt := hxt) (hx't := hx't)).hom
+  have : f.IsOver (Spec (.of k)) := by
+    dsimp only [f]
+    rw [isoOfAlgEquiv_hom]
+    infer_instance
   let q : CodimensionOnePoint (twoChartModel hF hx) :=
     ⟨f p, (coheight_eq_of_isOpenImmersion f).trans p.property⟩
+  have : IsDiscreteValuationRing ((twoChartModel hF hx).presheaf.stalk (f p)) :=
+    CodimensionOnePoint.isDiscreteValuationRing_stalk q
   have hq : CodimensionOnePoint.mapOfIsOpenImmersion f p = q :=
     Subtype.ext (CodimensionOnePoint.coe_mapOfIsOpenImmersion f p)
-  rw [hq]
-  apply Place.eq_of_integers_le
-  intro z hz
-  rw [Place.mem_integers_map_iff]
-  obtain ⟨a, ha⟩ := (mem_integers_equivPlace_iff hxt q z).mp hz
-  have hpull : functionFieldEquiv hx't
-      (f.functionFieldMap ((functionFieldEquiv hxt).symm z)) = e z := by
-    simp only [f, isoOfAlgEquiv_hom, functionFieldEquiv_functionFieldMap_homOfAlgHom,
-      AlgEquiv.toAlgHom_apply]
-  rw [AlgEquiv.symm_symm, ← hpull, equivPlace_apply, Place.mem_integers_map_iff,
-    AlgEquiv.symm_apply_apply, ← ha, AlgEquiv.symm_apply_apply]
-  exact f.functionFieldMap_algebraMap_mem_toPlace_integers (k := k) p a
+  rw [hq, equivPlace_apply, equivPlace_apply,
+    f.toPlace_eq_map_functionFieldEquiv (k := k) p, Place.map_map, Place.map_map]
+  congr 1
+  apply AlgEquiv.symm_bijective.injective
+  ext z
+  apply (functionFieldEquiv hx't).injective
+  simp only [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, AlgEquiv.ofCommutes_apply,
+    Scheme.Hom.functionFieldEquiv_apply, f, isoOfAlgEquiv_hom,
+    functionFieldEquiv_functionFieldMap_homOfAlgHom, AlgEquiv.toAlgHom_apply,
+    AlgEquiv.apply_symm_apply]
 
-/-- A model isomorphism sends the point of `P` to the point of the place transported along the
-inverse field isomorphism. -/
+/-- The model isomorphism induced by `e` sends the point of `P` to the point of
+`P.map e.symm`. -/
 @[simp]
 theorem homOfAlgHom_algEquiv_equivPlace_symm (e : F ≃ₐ[k] F') (P : Place k F') :
     homOfAlgHom hF hF' hx hx' hxt hx't e
@@ -94,9 +98,8 @@ theorem finite_orbit_of_finite_setOf_exists_iso
   rintro _ ⟨_, ⟨σ, rfl⟩, rfl⟩
   refine ⟨isoOfAlgEquiv hF hF hx hx σ.symm (hxt := hxt) (hx't := hxt), ?_, ?_⟩
   · simp only [isoOfAlgEquiv_hom, comp_over]
-  · have hσ : σ.restrictScalars k = σ := AlgEquiv.ext fun _ ↦ rfl
-    simpa only [j, Equiv.symm_apply_apply, isoOfAlgEquiv_hom, Place.smul_eq_map,
-      hσ, AlgEquiv.symm_symm] using
+  · simpa only [j, Equiv.symm_apply_apply, isoOfAlgEquiv_hom, Place.smul_eq_map_self,
+      AlgEquiv.symm_symm] using
       homOfAlgHom_algEquiv_equivPlace_symm hxt hxt σ.symm (equivPlace hxt p)
 
 end TauCeti.AlgebraicGeometry.twoChartModel
