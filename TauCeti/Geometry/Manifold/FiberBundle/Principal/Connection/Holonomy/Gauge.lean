@@ -153,11 +153,9 @@ theorem continuous_mk_gaugeMap (u : gaugeGroup G P IB IG) (h : u • A = A') :
   simp only [mem_preimage, mem_image, comp_apply, WithHorizontalLeafTopology.mk.injEq]
   refine exists_congr fun b ↦ and_congr_right fun _ ↦ ⟨fun hb ↦ ?_, fun hb ↦ ?_⟩
   · rw [hb]
-    simpa only [gaugeDiffeomorph_symm, coe_gaugeDiffeomorph] using
-      (gaugeDiffeomorph u).symm_apply_apply x
+    exact gaugeMap_inv_gaugeMap u x
   · rw [← hb]
-    simpa only [gaugeDiffeomorph_symm, coe_gaugeDiffeomorph] using
-      ((gaugeDiffeomorph u).apply_symm_apply (t b)).symm
+    exact (gaugeMap_gaugeMap_inv u (t b)).symm
 
 variable (A) in
 /-- **A gauge transformation as a homeomorphism of leaf topologies**: `Φ_u : x ↦ x · u(x)` from
@@ -167,12 +165,8 @@ def gaugeHomeomorph (u : gaugeGroup G P IB IG) :
     WithHorizontalLeafTopology A ≃ₜ WithHorizontalLeafTopology (u • A) where
   toFun x := ⟨gaugeMap (u : ManifoldTotalSpace G P → G) x.toTotalSpace⟩
   invFun y := ⟨gaugeMap ((u⁻¹ : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) y.toTotalSpace⟩
-  left_inv x := WithHorizontalLeafTopology.ext (by
-    simpa only [gaugeDiffeomorph_symm, coe_gaugeDiffeomorph] using
-      (gaugeDiffeomorph u).symm_apply_apply x.toTotalSpace)
-  right_inv y := WithHorizontalLeafTopology.ext (by
-    simpa only [gaugeDiffeomorph_symm, coe_gaugeDiffeomorph] using
-      (gaugeDiffeomorph u).apply_symm_apply y.toTotalSpace)
+  left_inv x := WithHorizontalLeafTopology.ext (gaugeMap_inv_gaugeMap u x.toTotalSpace)
+  right_inv y := WithHorizontalLeafTopology.ext (gaugeMap_gaugeMap_inv u y.toTotalSpace)
   continuous_toFun := continuous_mk_gaugeMap u rfl
   continuous_invFun := continuous_mk_gaugeMap u⁻¹ (inv_smul_smul u A)
 

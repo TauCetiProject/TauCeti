@@ -451,6 +451,16 @@ theorem gaugeDiffeomorph_symm (u : gaugeGroup G P IB IG) :
   -- Both are `x ↦ x · u⁻¹(x)` by construction.
   Diffeomorph.ext fun _ ↦ rfl
 
+/-- `Φ_{u⁻¹}` is a left inverse of `Φ_u`: `Φ_{u⁻¹}(Φ_u x) = x`. -/
+theorem gaugeMap_inv_gaugeMap (u : gaugeGroup G P IB IG) (x : ManifoldTotalSpace G P) :
+    gaugeMap (u : ManifoldTotalSpace G P → G)⁻¹ (gaugeMap u x) = x :=
+  (gaugeDiffeomorph u).symm_apply_apply x
+
+/-- `Φ_{u⁻¹}` is a right inverse of `Φ_u`: `Φ_u(Φ_{u⁻¹} x) = x`. -/
+theorem gaugeMap_gaugeMap_inv (u : gaugeGroup G P IB IG) (x : ManifoldTotalSpace G P) :
+    gaugeMap u (gaugeMap (u : ManifoldTotalSpace G P → G)⁻¹ x) = x :=
+  (gaugeDiffeomorph u).apply_symm_apply x
+
 @[simp]
 theorem gaugeDiffeomorph_one :
     gaugeDiffeomorph (1 : gaugeGroup G P IB IG) = Diffeomorph.refl _ _ _ :=
