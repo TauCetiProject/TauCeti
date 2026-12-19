@@ -121,6 +121,21 @@ theorem isInvariant_iInf_domainPow (A : E →ₗ.[R] E) :
   intro x hx
   exact (Submodule.mem_iInf _).mpr fun n =>
     apply_mem_domainPow (A := A) ((Submodule.mem_iInf _).mp hx (n + 1))
+
+/-- A submodule contained in `D(A)` and invariant under `A` lies in every iterated domain. -/
+theorem le_domainPow_of_isInvariant {A : E →ₗ.[R] E} {U : Submodule R E} (hUD : U ≤ A.domain)
+    (hU : A.IsInvariant U) (n : ℕ) : U ≤ A.domainPow n := by
+  induction n with
+  | zero => exact le_top
+  | succ n ih =>
+    intro x hx
+    exact mem_domainPow_succ.mpr ⟨hUD hx, ih (isInvariant_iff.mp hU ⟨x, hUD hx⟩ hx)⟩
+
+/-- A submodule contained in `D(A)` and invariant under `A` lies in `⋂ₙ D(Aⁿ)`. -/
+theorem le_iInf_domainPow_of_isInvariant {A : E →ₗ.[R] E} {U : Submodule R E}
+    (hUD : U ≤ A.domain) (hU : A.IsInvariant U) : U ≤ ⨅ n : ℕ, A.domainPow n :=
+  le_iInf fun n ↦ le_domainPow_of_isInvariant hUD hU n
+
 end LinearPMap
 
 end

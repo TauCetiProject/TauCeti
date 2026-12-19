@@ -55,22 +55,15 @@ theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
     P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
       (P.spectralIntegral f hf).domainPow n := by
-  induction n generalizing x with
-  | zero => rw [LinearPMap.domainPow_zero]; exact Submodule.mem_top
-  | succ n ih =>
-    let B : Set X := {t | ‖f t‖ ≤ M}
-    have hB : MeasurableSet B := measurableSet_le hf.norm measurable_const
-    have hx : P.proj B hB x ∈ (P.spectralIntegral f hf).domain :=
-      P.proj_norm_le_mem_spectralIntegral_domain hf M x
-    refine LinearPMap.mem_domainPow_succ.mpr ⟨hx, ?_⟩
-    have hfix : P.proj B hB (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩) =
-        P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩ := by
-      simpa only [B] using P.proj_norm_le_spectralIntegral_proj_norm_le hf M x
-    have h : P.proj B hB (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩) ∈
-        (P.spectralIntegral f hf).domainPow n :=
-      ih (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩)
-    rw [hfix] at h
-    exact h
+  let B : Set X := {t | ‖f t‖ ≤ M}
+  have hB : MeasurableSet B := measurableSet_le hf.norm measurable_const
+  refine LinearPMap.le_domainPow_of_isInvariant (U := LinearMap.range
+    ((P.proj B hB : H →L[ℂ] H) : H →ₗ[ℂ] H)) ?_ ?_ n ⟨x, rfl⟩
+  · rintro _ ⟨y, rfl⟩
+    exact P.proj_norm_le_mem_spectralIntegral_domain hf M y
+  · refine LinearPMap.isInvariant_iff.mpr ?_
+    rintro ⟨_, _⟩ ⟨y, rfl⟩
+    exact ⟨_, P.proj_norm_le_spectralIntegral_proj_norm_le hf M y⟩
 
 /-- The intersection of all natural iterated domains is dense. -/
 theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
