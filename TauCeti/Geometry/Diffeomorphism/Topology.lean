@@ -78,6 +78,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem coe_toContMDiffMap (Φ : M ≃ₘ^n⟮I, J⟯ N) : ⇑Φ.toContMDiffMap = ⇑Φ :=
   (rfl)
 
+/-- The underlying `C^n` map of the identity diffeomorphism is the identity map. -/
+@[simp]
+theorem toContMDiffMap_refl : (Diffeomorph.refl I M n).toContMDiffMap = ContMDiffMap.id :=
+  (rfl)
+
 /-- A diffeomorphism is determined by its underlying `C^n` map. -/
 theorem toContMDiffMap_injective :
     Function.Injective (toContMDiffMap : (M ≃ₘ^n⟮I, J⟯ N) → C^n⟮I, M; J, N⟯) := fun _ _ h ↦

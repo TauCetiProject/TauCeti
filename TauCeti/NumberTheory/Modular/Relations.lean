@@ -51,6 +51,8 @@ and hence also its opposite group.
 * `TauCeti.ModularGroup.existsUnique_comp_eq_iff_exists_map_T_tPrime`: a homomorphism out of
   `SL(2, ℤ)` factors through a surjection `π` iff some homomorphism agrees with it on `π T` and
   `π T′`.
+* `TauCeti.ModularGroup.existsUnique_comp_eq_iff_exists_map_S_T`: the same for the generators `S`
+  and `T`.
 -/
 
 public section
@@ -223,6 +225,16 @@ theorem existsUnique_comp_eq_iff_exists_map_T_tPrime {H G : Type*} [Monoid H] [M
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨φ, by simp [← hφ]⟩, fun ⟨φ, hT, hT'⟩ ↦ ⟨φ, ?_, fun ψ hψ ↦ ?_⟩⟩
   · exact hom_ext_T_tPrime hT hT'
   · exact (MonoidHom.cancel_right hπ).mp (hψ.trans (hom_ext_T_tPrime hT hT').symm)
+
+/-- **Factorization through the generators `S` and `T`.** For a surjective homomorphism
+`π : SL(2, ℤ) →* H`, a homomorphism `f` out of `SL(2, ℤ)` factors through `π`, necessarily
+uniquely, exactly when some homomorphism out of `H` agrees with `f` on `π S` and on `π T`. -/
+theorem existsUnique_comp_eq_iff_exists_map_S_T {H G : Type*} [Monoid H] [Monoid G]
+    {π : SL(2, ℤ) →* H} (hπ : Function.Surjective π) (f : SL(2, ℤ) →* G) :
+    (∃! φ : H →* G, φ.comp π = f) ↔ ∃ φ : H →* G, φ (π S) = f S ∧ φ (π T) = f T := by
+  refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨φ, by simp [← hφ]⟩, fun ⟨φ, hS, hT⟩ ↦ ?_⟩
+  have hφ : φ.comp π = f := monoidHom_ext hS hT
+  exact ⟨φ, hφ, fun ψ hψ ↦ (MonoidHom.cancel_right hπ).mp (hψ.trans hφ.symm)⟩
 
 /-- In `PSL(2, ℤ)`, `U² * S = T′` for `U = T * S`; in `SL(2, ℤ)` the product is `-T′`. -/
 @[simp]
