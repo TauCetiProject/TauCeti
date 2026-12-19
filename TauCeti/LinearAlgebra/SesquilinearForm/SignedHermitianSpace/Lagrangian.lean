@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Lagrangian
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Hyperbolic
 
 /-!
@@ -196,5 +197,13 @@ theorem isLagrangian_iff_exists_isometryEquiv [FiniteDimensional K U]
   simpa only [hf] using isLagrangian_range_inl_hyperbolic.map f
 
 end Field
+
+/-- For a hermitian, left-separating matrix `A`, the Lagrangians of the hermitian space `ofMatrix A`
+are the Lagrangians of the matrix `A`. -/
+theorem isLagrangian_ofMatrix_iff {K n : Type*} [CommRing K] [StarRing K] [Fintype n]
+    [DecidableEq n] {A : Matrix n n K} (hA : A.IsHermitian) (hSep : A.SeparatingLeft)
+    {L : Submodule K (n → K)} : (ofMatrix A hA hSep).IsLagrangian L ↔ A.IsLagrangian L := by
+  rw [isLagrangian_iff, ofMatrix_form, ← Matrix.toLinearMapₛₗ₂'_aux_eq]
+  rfl
 
 end TauCeti.SignedHermitianSpace
