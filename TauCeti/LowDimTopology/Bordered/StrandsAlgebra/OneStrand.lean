@@ -118,7 +118,7 @@ theorem oneStrandIdemCoord_oneStrandIdem (p q : Set.range M) :
     oneStrandIdemCoord R M p (oneStrandIdem R M q) = if q = p then 1 else 0 := by
   rw [oneStrandIdemCoord, ← oneStrandSummandBasis_inl, Module.Basis.coord_apply,
     Module.Basis.repr_self, Finsupp.single_apply]
-  exact if_congr Sum.inl_injective.eq_iff rfl rfl
+  exact if_congr (Sum.inl_injective.eq_iff.trans eq_comm) rfl rfl
 
 /-- The coordinate of an idempotent on a chord is `0`. -/
 @[simp]

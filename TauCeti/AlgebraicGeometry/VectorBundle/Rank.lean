@@ -304,6 +304,12 @@ theorem mem_rankLocus {E : FiniteLocallyFreeSheaf X} {n : ℕ} {x : X} :
     x ∈ E.rankLocus n ↔ E.rank x = n :=
   LocallyConstant.mem_fiberClopens
 
+/-- The loci `{rank E = a} ∩ {rank G = b}`, over all pairs `(a, b)`, cover `X`. -/
+theorem iSup_toOpens_rankLocus_inf_toOpens_rankLocus (E G : FiniteLocallyFreeSheaf X) :
+    ⨆ p : ℕ × ℕ, (E.rankLocus p.1).toOpens ⊓ (G.rankLocus p.2).toOpens = ⊤ :=
+  top_unique fun x _ ↦ Opens.mem_iSup.2 ⟨(E.rank x, G.rank x), mem_rankLocus.2 rfl,
+    mem_rankLocus.2 rfl⟩
+
 end FiniteLocallyFreeSheaf
 
 /-- An invertible sheaf has rank one at every point. -/
@@ -316,6 +322,17 @@ theorem InvertibleSheaf.rank_toFiniteLocallyFree_apply (L : InvertibleSheaf X) (
   rw [FiniteLocallyFreeSheaf.rank_apply_eq_natCard_of_obj_eq _ rfl hi (q.generators i)
     (hq.isLocallyFreeData.isIso i), Nat.card_eq_one_iff_unique]
   exact ⟨inferInstance, hq.basisNonempty i⟩
+
+/-- An invertible sheaf on a nonempty scheme has rank one at a point and is therefore nonzero. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.not_isZero_of_isInvertible
+    (M : X.Modules) [SheafOfModules.isInvertible X M] [Nonempty X] : ¬ IsZero M := by
+  intro h
+  obtain ⟨x⟩ := ‹Nonempty X›
+  let L : InvertibleSheaf X := ⟨M, inferInstance⟩
+  have hrank := (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L)).mp h x
+  rw [InvertibleSheaf.rank_toFiniteLocallyFree_apply] at hrank
+  exact Nat.one_ne_zero hrank
 
 /-- A finite locally free sheaf is invertible if and only if it has rank one at every point. -/
 theorem FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import Mathlib.Data.ENat.Monoid
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
@@ -219,6 +220,21 @@ theorem localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub {g : X → ℂ}
     localMultiplicity_eq_analyticOrderNatAt he (chart_mem_maximalAtlas (g x)) hx
       (mem_chart_source ℂ (g x)) hg
 
+/-- Subtracting a complex-valued map from a constant leaves its local multiplicity unchanged. -/
+theorem localMultiplicity_const_sub {g : X → ℂ} (c : ℂ)
+    (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g y) :
+    localMultiplicity (fun y ↦ c - g y) x = localMultiplicity g x := by
+  have hneg : (fun z ↦ c - g ((chartAt ℂ x).symm z) - (c - g x)) =
+      -fun z ↦ g ((chartAt ℂ x).symm z) - g x := by
+    ext z
+    simp only [Pi.neg_apply]
+    ring
+  rw [localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub (g := fun y ↦ c - g y)
+      (chart_mem_maximalAtlas x) (mem_chart_source ℂ x)
+      (hg.mono fun _ h ↦ mdifferentiableAt_const.sub h),
+    localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub (chart_mem_maximalAtlas x)
+      (mem_chart_source ℂ x) hg, hneg, analyticOrderNatAt, analyticOrderNatAt, analyticOrderAt_neg]
+
 /-! ### Vanishing and positivity -/
 
 /-- For a map holomorphic near `x`, the local multiplicity at `x` vanishes exactly when the map
@@ -255,6 +271,26 @@ theorem natCast_localMultiplicity (hf : ContinuousAt f x)
   rw [localMultiplicity_def]
   exact Nat.cast_analyticOrderNatAt fun htop ↦
     hne (eventuallyConst_of_analyticOrderAt_eq_top hf htop)
+
+open scoped ContDiff in
+/-- Pulling back a holomorphic germ by a holomorphic map of complex curves that is
+nonconstant near the point multiplies its analytic order by the local multiplicity. -/
+theorem analyticOrderAt_comp_chartAt_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {F : Y → E} (hF : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ, E) ω F (f x))
+    (hf : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω f x) (hne : ¬ EventuallyConst f (𝓝 x)) :
+    analyticOrderAt ((F ∘ f) ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) =
+      analyticOrderAt (F ∘ (chartAt ℂ (f x)).symm) (chartAt ℂ (f x) (f x)) *
+        localMultiplicity f x := by
+  let g := fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z))
+  have hg : AnalyticAt ℂ g (chartAt ℂ x x) :=
+    analyticAt_chartAt_comp_comp_chartAt_symm
+      ((contMDiffAt_iff_eventually_mdifferentiableAt (by simp)).mp hf)
+  have hx : g (chartAt ℂ x x) = chartAt ℂ (f x) (f x) := by
+    simp only [g, (chartAt ℂ x).left_inv (mem_chart_source ℂ x)]
+  have h := hF.analyticAt_comp_chartAt_symm
+  rw [← hx] at h
+  rw [analyticOrderAt_congr (comp_comp_chartAt_symm_eventuallyEq (H := ℂ) (H' := ℂ) F
+    hf.continuousAt), h.analyticOrderAt_comp hg, hx, natCast_localMultiplicity hf.continuousAt hne]
 
 omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
 /-- The preferred-chart representative of a holomorphic, locally nonconstant map is itself
@@ -418,6 +454,11 @@ theorem localMultiplicity_id (x : X) : localMultiplicity (id : X → X) x = 1 :=
   · rfl
   · filter_upwards [(chartAt ℂ x).open_target.mem_nhds (mem_chart_target ℂ x)] with z hz
     simp [(chartAt ℂ x).right_inv hz]
+
+/-- The identity of a Riemann surface is constant near no point. -/
+theorem not_eventuallyConst_id (x : X) : ¬ EventuallyConst (id : X → X) (𝓝 x) :=
+  (localMultiplicity_pos_iff (.of_forall fun _ ↦ mdifferentiableAt_id)).1
+    (by rw [localMultiplicity_id]; exact one_pos)
 
 /-- A chart of the maximal atlas has local multiplicity `1` at every point of its domain. -/
 theorem localMultiplicity_eq_one_of_mem_maximalAtlas {e : OpenPartialHomeomorph X ℂ}

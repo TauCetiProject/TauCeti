@@ -216,16 +216,11 @@ theorem RandomBound.le_of_lpDifferences {d : Fin n → Ω → E}
     (if upper then rademacherELpNorm d p μ else eLpNorm (fun ω ↦ ∑ i, d i ω) p μ) ≤
       C * (if upper then eLpNorm (fun ω ↦ ∑ i, d i ω) p μ else rademacherELpNorm d p μ) := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  obtain ⟨f, hf, -, hL, -, hdf⟩ := hd.exists_martingaleOnCover hp
+  obtain ⟨f, hf, hf0, hL, -, hdf, hfsum⟩ := hd.exists_martingaleOnCover hp
   have hrandom := rademacherELpNorm_congr_ae
     (fun i : Fin n ↦ f (i + 1) - f i) p μ hdf
-  have hsum : (fun ω ↦ ∑ i : Fin n, (f (i + 1) - f i) ω) = f n - f 0 := by
-    rw [← Finset.sum_fn, Fin.sum_univ_eq_sum_range (fun i ↦ f (i + 1) - f i),
-      sum_range_sub]
   have hplain : eLpNorm (f n - f 0) p μ = eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
-    rw [← hsum]
-    apply eLpNorm_congr_ae
-    simpa only [Finset.sum_fn] using eventuallyEq_sum (s := Finset.univ) fun i _ ↦ hdf i
+    rw [hf0, sub_zero, eLpNorm_congr_ae hfsum]
   simpa only [hrandom, hplain] using h.le_of_martingaleOnCover hf hp hp_top (hL n)
 
 end TauCeti.UMD

@@ -28,7 +28,7 @@ Whitney embedding of a closed manifold
 `TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity`. The data are read in the charts
 of `M`, where they are assumed `C²`; for the Hamiltonian vector fields this holds as soon as the
 Hamiltonians are `C³` (`IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`), and then
-the energy density of a `C³` solution for one member of the family is continuous
+the energy density of a `C¹` map for one member of the family is continuous
 (`continuousOn_floerEnergyDensity_of_parametric`). The results are in the namespace
 `TauCeti.SmoothTwoForm`.
 
@@ -103,6 +103,50 @@ open Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold
 
 namespace TauCeti.SmoothTwoForm
+
+section ParametricEnergy
+
+variable {E H M P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I (⊤ : ℕ∞) M] [TopologicalSpace P] {ω : SmoothTwoForm I M}
+  {Ks Kt : P → ℝ × ℝ → M → ℝ}
+
+/-- The Floer energy density of a `C¹` map for one member `K_p` of a family is continuous on an
+open set `Ω` with `{p} × Ω ⊆ W`, where the Hamiltonian vector fields of the family, read in every
+chart, are jointly continuous in the parameter and chart coordinate. -/
+theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (ℝ × ℝ))}
+    {Ω : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M}
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hΩ : IsOpen Ω) (hpΩ : ∀ y ∈ Ω, (p, y) ∈ W) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u Ω) :
+    ContinuousOn (ω.floerEnergyDensity (Ks p) (Kt p) u) Ω :=
+  ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ hu
+    (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs α)
+      fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
+    (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α)
+      fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
+
+/-- The energy density `ε² ρ(z + ε v)` of the rescaling `v ↦ u(z + ε v)` of a `C¹` map `u` on an
+open set `Ω`, for one member `K_p` of a family as in
+`continuousOn_floerEnergyDensity_of_parametric`, is continuous on every set `s` whose rescaled
+image `z + ε • s` lies in `Ω` and in the open slice `{y | (p, y) ∈ W}`. -/
+theorem continuousOn_floerEnergyDensity_rescale_of_parametric {W : Set (P × (ℝ × ℝ))}
+    {Ω s : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {ε : ℝ}
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hW : IsOpen ((fun y ↦ (p, y)) ⁻¹' W)) (hΩ : IsOpen Ω)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u Ω)
+    (hs : ∀ v ∈ s, z + ε • v ∈ Ω ∧ (p, z + ε • v) ∈ W) :
+    ContinuousOn (fun v ↦ ε ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u (z + ε • v)) s :=
+  continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
+    (hΩ.inter hW) (fun _ hy ↦ hy.2) (hu.mono inter_subset_left)).comp
+      (by fun_prop) hs)
+
+end ParametricEnergy
 
 variable {E H M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
@@ -271,42 +315,6 @@ private theorem two_mul_sqrt_add_mul_div_lt {c N B l : ℝ} (hc : 0 < c) (hN : 0
     field_simp
   rw [hsq]
   nlinarith
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ P] in
-/-- The Floer energy density of a `C³` map for one member `K_p` of a family is continuous on an
-open set `Ω` with `{p} × Ω ⊆ W`, where the Hamiltonian vector fields of the family, read in every
-chart, are `C²` jointly in the parameter. -/
-theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (ℝ × ℝ))}
-    {Ω : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M}
-    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
-      (W ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
-      (W ×ˢ (extChartAt I α).target))
-    (hΩ : IsOpen Ω) (hpΩ : ∀ y ∈ Ω, (p, y) ∈ W) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω) :
-    ContinuousOn (ω.floerEnergyDensity (Ks p) (Kt p) u) Ω :=
-  ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ (hu.of_le (by norm_num))
-    (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs α).continuousOn
-      fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
-    (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α).continuousOn
-      fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ P] in
-/-- The energy density `ε² ρ(z + ε v)` of the rescaling `v ↦ u(z + ε v)` of a `C³` map `u` on an
-open set `Ω`, for one member `K_p` of a family as in
-`continuousOn_floerEnergyDensity_of_parametric`, is continuous on every set `s` whose rescaled
-image `z + ε • s` lies in `Ω`, with `{p} × (z + ε • s) ⊆ W` for an open set `W`. -/
-theorem continuousOn_floerEnergyDensity_rescale_of_parametric {W : Set (P × (ℝ × ℝ))}
-    {Ω s : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {ε : ℝ}
-    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
-      (W ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
-      (W ×ˢ (extChartAt I α).target))
-    (hW : IsOpen W) (hΩ : IsOpen Ω) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω)
-    (hs : ∀ v ∈ s, z + ε • v ∈ Ω ∧ (p, z + ε • v) ∈ W) :
-    ContinuousOn (fun v ↦ ε ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u (z + ε • v)) s :=
-  continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
-    (hΩ.inter (hW.preimage (by fun_prop))) (fun _ hy ↦ hy.2) (hu.mono inter_subset_left)).comp
-      (by fun_prop) hs)
 
 /-- **The mean-value inequality at the scale of Hofer's lemma.** Under the hypotheses of
 `IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_sqrt_le`, there are
@@ -492,8 +500,9 @@ theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyD
   have : (l ⊓ 𝓟 S).NeBot := frequently_iff_neBot.1 hcon
   -- The energy densities are continuous on `Ω`.
   have hρc (i : ι) : ContinuousOn (ρ i) Ω :=
-    continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ (fun y hy ↦ hCDW ⟨hpC i, hΩD hy⟩)
-      (hu i)
+    continuousOn_floerEnergyDensity_of_parametric
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩ
+      (fun y hy ↦ hCDW ⟨hpC i, hΩD hy⟩) ((hu i).of_le (by norm_num))
   -- Hofer's lemma for `√ρᵢ` gives centres `cᵢ → z₀` and radii `sᵢ` on whose discs
   -- `√ρᵢ ≤ 2 Nᵢ`, where `Nᵢ = √(ρᵢ(cᵢ)) → ∞` and `sᵢ Nᵢ → ∞`.
   obtain ⟨r₀, hr₀, hr₀Ω⟩ := nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hz₀)
@@ -580,7 +589,9 @@ private theorem IsNondegenerate.exists_pos_forall_mul_sqrt_floerEnergyDensity_lt
     by_contra! h
     nlinarith [Real.sqrt_nonneg (ρ z₀)]
   have hρc : ContinuousOn ρ Ω :=
-    continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) hu
+    continuousOn_floerEnergyDensity_of_parametric
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩ
+      (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) (hu.of_le (by norm_num))
   -- Hofer's lemma for `√ρ` on the disc of radius `3 s / 4` about `z₀`.
   obtain ⟨ε', hε', x', hε's, hx', hle, hball⟩ := hofer_of_continuousOn_closedBall z₀
     (by positivity : 0 < s / 4) (ϕ := fun y ↦ √(ρ y))
@@ -729,8 +740,9 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add
   · simpa using hη
   set ρ := ω.floerEnergyDensity (Ks p) (Kt p) u
   have hint : IntegrableOn ρ (ball z₀ s) :=
-    (((continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ
-      (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) hu).mono hsΩ).integrableOn_compact
+    (((continuousOn_floerEnergyDensity_of_parametric
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩ
+      (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) (hu.of_le (by norm_num))).mono hsΩ).integrableOn_compact
         (isCompact_closedBall _ _)).mono_set ball_subset_closedBall
   have hint0 : 0 ≤ᵐ[volume.restrict (ball z₀ s)] ρ :=
     ae_restrict_of_forall_mem measurableSet_ball fun y hy ↦
@@ -824,8 +836,9 @@ theorem IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp
   obtain ⟨p₀, hp₀, ψ₀, hψ₀, hlim₀⟩ := hC.tendsto_subseq hpC
   set ρ : ℕ → ℝ × ℝ → ℝ := fun k ↦ ω.floerEnergyDensity (Ks (p k)) (Kt (p k)) (u k)
   have hρc (k : ℕ) : ContinuousOn (ρ k) Ω :=
-    continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ (fun y hy ↦ hCDW ⟨hpC k, hΩD hy⟩)
-      (hu k)
+    continuousOn_floerEnergyDensity_of_parametric
+      (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hΩ
+      (fun y hy ↦ hCDW ⟨hpC k, hΩD hy⟩) ((hu k).of_le (by norm_num))
   -- Energy concentrates wherever the densities blow up, so they are bounded on compact sets off
   -- finitely many concentration points.
   obtain ⟨φ, hφ, Z, hZΩ, hcard, hZ, hbd⟩ := exists_strictMono_finset_forall_le_of_concentration
