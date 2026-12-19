@@ -315,7 +315,8 @@ theorem signature_radicalQuotient :
 theorem form_restrictCarrierEquiv_tmul (L : IntegralLattice V) (S : Submodule ℤ L)
     (x y : S) (q : ℚ) :
     (L.restrict S).form (L.restrictCarrierEquiv S x) (q ⊗ₜ[ℤ] y) = q * L.integralForm x y := by
-  simp [← L.form_restrictMap, ← L.integralForm_cast]
+  simp only [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul, one_smul,
+    map_smul, smul_eq_mul, L.integralForm_cast]
 
 /-- A vector of a restricted integral lattice belongs to the radical if and only if it is
 orthogonal to every vector of the submodule. -/

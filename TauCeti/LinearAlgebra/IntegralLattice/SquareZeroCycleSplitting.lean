@@ -144,31 +144,44 @@ theorem isUnimodular_restrict_perp (hL : L.IsUnimodular) : (L.restrict S.perp).I
   L.isUnimodular_restrict_orthogonal_span_pair
     C.integralForm_nullClass_self S.integralForm_delta_e hL
 
-/-- The canonical isometry from the radical quotient of `δ^⊥` onto `Eₑ`.
-We use the orthogonal complement directly so that the general isometry applies without
-exposing the definition of `C.nullOrthogonal`. -/
+private noncomputable def ambientIsometryOfEq [L.IsNondegenerate] (P : Submodule ℤ L)
+    (h : P = L.integralForm.orthogonal (ℤ ∙ C.nullClass)) :
+    Isometry (L.restrict P).radicalQuotient (L.restrict S.perp) := by
+  subst P
+  exact L.isotropicRadicalQuotientIsometry C.integralForm_nullClass_self S.integralForm_delta_e
+
+private theorem ambientIsometryOfEq_spec [L.IsNondegenerate] (P : Submodule ℤ L)
+    (h : P = L.integralForm.orthogonal (ℤ ∙ C.nullClass)) (hle : S.perp ≤ P) :
+    (∀ y : S.perp, (S.ambientIsometryOfEq P h).carrierEquiv.symm (L.restrictCarrierEquiv S.perp y) =
+      L.restrictRadicalQuotientMap P ⟨y, hle y.property⟩) ∧
+    (∀ x : P, (S.ambientIsometryOfEq P h).carrierEquiv (L.restrictRadicalQuotientMap P x) =
+      L.restrictCarrierEquiv S.perp (S.projPerp x)) := by
+  subst P
+  constructor
+  · intro y
+    exact L.isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply
+      C.integralForm_nullClass_self S.integralForm_delta_e y
+  · intro x
+    rw [projPerp_def]
+    exact L.isotropicRadicalQuotientIsometry_carrierEquiv_apply
+      C.integralForm_nullClass_self S.integralForm_delta_e x
+
+/-- The canonical isometry from the radical quotient of `δ^⊥` onto `Eₑ`. -/
 noncomputable def ambientIsometry [L.IsNondegenerate] :
-    Isometry (L.restrict (L.integralForm.orthogonal (ℤ ∙ C.nullClass))).radicalQuotient
-      (L.restrict S.perp) :=
-  L.isotropicRadicalQuotientIsometry C.integralForm_nullClass_self S.integralForm_delta_e
+    Isometry (L.restrict C.nullOrthogonal).radicalQuotient (L.restrict S.perp) :=
+  S.ambientIsometryOfEq C.nullOrthogonal C.nullOrthogonal_def
 
 @[simp]
 theorem ambientIsometry_carrierEquiv_symm_apply [L.IsNondegenerate] (y : S.perp) :
     S.ambientIsometry.carrierEquiv.symm (L.restrictCarrierEquiv S.perp y) =
-      L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ C.nullClass))
-        ⟨y, by rw [← C.nullOrthogonal_def]; exact S.perp_le_nullOrthogonal y.property⟩ := by
-  rw [ambientIsometry]
-  exact L.isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply
-    C.integralForm_nullClass_self S.integralForm_delta_e y
+      L.restrictRadicalQuotientMap C.nullOrthogonal ⟨y, S.perp_le_nullOrthogonal y.property⟩ :=
+  (S.ambientIsometryOfEq_spec _ C.nullOrthogonal_def S.perp_le_nullOrthogonal).1 y
 
 @[simp]
-theorem ambientIsometry_carrierEquiv_toAmbientQuot [L.IsNondegenerate]
-    (x : L.integralForm.orthogonal (ℤ ∙ C.nullClass)) :
+theorem ambientIsometry_carrierEquiv_toAmbientQuot [L.IsNondegenerate] (x : C.nullOrthogonal) :
     S.ambientIsometry.carrierEquiv (L.restrictRadicalQuotientMap _ x) =
-      L.restrictCarrierEquiv S.perp (S.projPerp x) := by
-  rw [ambientIsometry, projPerp_def]
-  exact L.isotropicRadicalQuotientIsometry_carrierEquiv_apply
-    C.integralForm_nullClass_self S.integralForm_delta_e x
+      L.restrictCarrierEquiv S.perp (S.projPerp x) :=
+  (S.ambientIsometryOfEq_spec _ C.nullOrthogonal_def S.perp_le_nullOrthogonal).2 x
 
 /-- The intersection `M₀ = M ∩ Eₑ` inside `Eₑ`. -/
 noncomputable def spanPerp : Submodule ℤ S.perp :=
