@@ -151,6 +151,8 @@ end MonomialProducts
 
 section AddCommMonoid
 
+open DirectSum
+
 variable {R : Type*} [AddCommMonoid R]
 
 /-- The lowest exponent of the operator, with value zero for the zero operator. -/
@@ -183,7 +185,9 @@ theorem degWidth_zero : (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth 
 theorem degWidth_single (a : Multiplicative ℤ) (c : R) :
     (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
   have hm : single a c ∈ laurentGrade R a.toAdd := (mem_laurentGrade_iff R).mpr ⟨c, rfl⟩
-  exact congrArg Int.toNat (TauCeti.GradedAlgebra.degWidth_of_mem _ hm)
+  rw [degWidth, laurentInfDegree, laurentSupDegree, ← TauCeti.GradedAlgebra.degWidth_def,
+    TauCeti.GradedAlgebra.degWidth_of_mem _ hm]
+  rfl
 
 /-- The identity operator has support width zero. -/
 @[simp]
@@ -194,13 +198,13 @@ theorem degWidth_one {S : Type*} [AddCommMonoidWithOne S] :
 /-- The coefficient at the least exponent of a nonzero operator is nonzero. -/
 theorem coeff_laurentInfDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
     P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
-  simpa only [TauCeti.GradedAlgebra.minHomogPart_def, coe_decompose_laurentGrade,
+  simpa only [laurentInfDegree, TauCeti.GradedAlgebra.minHomogPart_def, coe_decompose_laurentGrade,
     ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.minHomogPart_ne_zero (laurentGrade R) hP
 
 /-- The coefficient at the greatest exponent of a nonzero operator is nonzero. -/
 theorem coeff_laurentSupDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
-  P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
-  simpa only [TauCeti.GradedAlgebra.maxHomogPart_def, coe_decompose_laurentGrade,
+    P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
+  simpa only [laurentSupDegree, TauCeti.GradedAlgebra.maxHomogPart_def, coe_decompose_laurentGrade,
     ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.maxHomogPart_ne_zero (laurentGrade R) hP
 
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
@@ -270,7 +274,8 @@ theorem eq_zero_or_degWidth_lt_of_window_zero {P : SkewMonoidAlgebra R (Multipli
 
 /-- Laurent support width is the natural-valued width of the exponent grading. -/
 theorem degWidth_eq_graded (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    P.degWidth = (TauCeti.GradedAlgebra.degWidth (laurentGrade R) P).toNat := rfl
+    P.degWidth = (TauCeti.GradedAlgebra.degWidth (laurentGrade R) P).toNat := by
+  rw [degWidth, laurentInfDegree, laurentSupDegree, TauCeti.GradedAlgebra.degWidth_def]
 
 /-- A nonzero operator has support width zero exactly when it is a nonzero monomial. -/
 theorem degWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
@@ -313,14 +318,14 @@ variable {R : Type*} [Semiring R] [SMulZeroClass (Multiplicative ℤ) R]
 `l₁`-coefficient of `P` and the `l₂`-coefficient of `Q`. -/
 theorem coeff_mul_ofAdd_add_of_unique {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     {l₁ l₂ : ℤ}
-    (huniq : ∀ k ∈ toAdd '' (P.support : Set (Multiplicative ℤ)),
-      ∀ m ∈ toAdd '' (Q.support : Set (Multiplicative ℤ)), k + m = l₁ + l₂ → k = l₁) :
+    (huniq : ∀ k : ℤ, P.coeff (ofAdd k) ≠ 0 →
+      ∀ m : ℤ, Q.coeff (ofAdd m) ≠ 0 → k + m = l₁ + l₂ → k = l₁) :
     (P * Q).coeff (ofAdd (l₁ + l₂)) = P.coeff (ofAdd l₁) * ofAdd l₁ • Q.coeff (ofAdd l₂) := by
   have h : UniqueMul P.support Q.support (ofAdd l₁) (ofAdd l₂) := by
     intro a b ha hb hab
     have hsum : a.toAdd + b.toAdd = l₁ + l₂ := by
       simpa [toAdd_mul] using congrArg toAdd hab
-    have ha' : a.toAdd = l₁ := huniq _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hsum
+    have ha' : a.toAdd = l₁ := huniq _ (mem_support_iff.mp ha) _ (mem_support_iff.mp hb) hsum
     have hb' : b.toAdd = l₂ := by omega
     exact ⟨toAdd.injective (ha'.trans (toAdd_ofAdd l₁).symm),
       toAdd.injective (hb'.trans (toAdd_ofAdd l₂).symm)⟩
@@ -335,9 +340,9 @@ theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative 
     (Q * P).coeff (ofAdd (Q.laurentSupDegree + u)) =
       Q.coeff (ofAdd Q.laurentSupDegree) * ofAdd Q.laurentSupDegree • P.coeff (ofAdd u) := by
   constructor <;> apply coeff_mul_ofAdd_add_of_unique <;> intro k hk m hm hsum <;>
-    have := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
-      (mem_toAdd_image_support_iff.mp hk) <;>
-    have := le_and_le_of_mem_support_of_window hP hm <;> omega
+    have := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hk <;>
+    have hm' : l ≤ m ∧ m ≤ u := Classical.byContradiction fun h ↦ hm (hP m (by omega))
+  all_goals omega
 
 end Semiring
 
