@@ -41,6 +41,14 @@ gauge group acts on it.
   and images of the covariant derivatives of `A` onto those of `Φ_u^* A`, and induces a linear
   isomorphism `H¹_A ≃ H¹_(Φ_u^* A)`
   (`TauCeti.PrincipalBundle.adCohomologyOne.gaugeEquiv`).
+* **The second cohomology.** The complex stops in degree two, so its second cohomology is the
+  cokernel `H²_A(B; ad P) = Ω²(B; ad P) / im (d_A : Ω¹ → Ω²)`
+  (`TauCeti.PrincipalBundle.adCohomologyTwo`). This is the second cohomology of the full
+  covariant de Rham complex only over a surface, where every two-form is closed; there it is the
+  cokernel of the derivative of the curvature moment map at `A`. Gauge transformations carry the
+  image of `d_A` onto that of `d_(Φ_u^* A)`
+  (`TauCeti.PrincipalBundle.map_gaugePullbackEquiv_range_adCovariantExtDeriv`), so they induce a
+  linear isomorphism `H²_A ≃ H²_(Φ_u^* A)` (`TauCeti.PrincipalBundle.adCohomologyTwo.gaugeEquiv`).
 
 ## Main definitions
 
@@ -50,6 +58,11 @@ gauge group acts on it.
 * `TauCeti.PrincipalBundle.adCohomologyOne.mk hβ hA`: the class of a closed tensorial one-form.
 * `TauCeti.PrincipalBundle.adCohomologyOne.gaugeEquiv hA u`: the isomorphism of first cohomologies
   induced by a gauge transformation.
+* `TauCeti.PrincipalBundle.adCohomologyTwo hβ hA`: the second cohomology `H²_A(B; ad P)`, the
+  tensorial two-forms modulo the covariant exterior derivatives of tensorial one-forms.
+* `TauCeti.PrincipalBundle.adCohomologyTwo.mk hβ hA`: the class of a tensorial two-form.
+* `TauCeti.PrincipalBundle.adCohomologyTwo.gaugeEquiv hA u`: the isomorphism of second
+  cohomologies induced by a gauge transformation.
 
 ## Main results
 
@@ -68,6 +81,12 @@ gauge group acts on it.
   `TauCeti.PrincipalBundle.adCohomologyOne.mk_eq_zero_iff`: a closed one-form lies in the
   quotiented submodule, equivalently has zero class, exactly when it is `d_A ξ` for a section `ξ`
   of `ad P`.
+* `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_range_adCovariantExtDeriv`: a gauge
+  transformation maps the exact two-forms of `A` onto those of `Φ_u^* A`.
+* `TauCeti.PrincipalBundle.adCohomologyTwo.mk_eq_zero_iff` and
+  `TauCeti.PrincipalBundle.adCohomologyTwo.mk_eq_mk_iff`: a tensorial two-form has zero class
+  exactly when it is `d_A b` for a tensorial one-form `b`, and two have the same class exactly when
+  they differ by such a `d_A b`.
 
 ## References
 
@@ -166,6 +185,15 @@ theorem gaugePullback_adCovariantExtDeriv (hA : IsConnectionForm A) (u : gaugeGr
   Subtype.ext <| by
     rw [coe_gaugePullback, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_gaugePullback]
     exact mpullback_gaugeCovariantExtDeriv β _ _ A b
+
+omit [IB.Boundaryless] in
+/-- A gauge transformation maps a parallel section of the adjoint bundle for `A` to a parallel one
+for `Φ_u^* A`: if `d_A ξ = 0`, then `d_(Φ_u^* A) (Φ_u^* ξ) = Φ_u^* (d_A ξ) = 0`. -/
+theorem gaugePullback_mem_ker_adCovariantDeriv (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) {ξ : adTensorialForms G P IB IG 0}
+    (hξ : ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA)) :
+    gaugePullback u ξ ∈ LinearMap.ker (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
+  rw [LinearMap.mem_ker, ← gaugePullback_adCovariantDeriv hβ hA, LinearMap.mem_ker.1 hξ, map_zero]
 
 /-- A gauge transformation maps a closed tensorial one-form for `A` to a closed one for
 `Φ_u^* A`: if `d_A b = 0`, then `d_(Φ_u^* A) (Φ_u^* b) = Φ_u^* (d_A b) = 0`. -/
@@ -378,8 +406,7 @@ theorem gaugeEquiv_mk (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
     (c : adTensorialForms G P IB IG 2) :
     gaugeEquiv hβ hA u (mk hβ hA c) =
       mk hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u c) := by
-  rw [mk_apply, mk_apply, gaugeEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_toLinearMap, gaugePullbackEquiv_apply]
+  simp [gaugeEquiv, mk_apply]
 
 end adCohomologyTwo
 

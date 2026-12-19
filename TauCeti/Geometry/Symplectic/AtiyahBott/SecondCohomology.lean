@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Commutative
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 
@@ -39,8 +38,12 @@ stabilizer of `A` in the gauge group. This file pairs them by wedge, `κ` and in
   (`TauCeti.PrincipalBundle.IsConnectionForm.finiteDimensional_ker_adCovariantDeriv`). So the
   map `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is surjective
   (`TauCeti.PrincipalBundle.adCohomologyTwo.integralPairing_surjective`). This is half of the
-  duality `H²_A(Σ; ad P) ≃ H⁰_A(Σ; ad P)*`; its injectivity for a nonabelian structure group is
-  twisted Poincaré duality for the flat local system `ad P` and is not proved here.
+  duality `H²_A(Σ; ad P) ≃ H⁰_A(Σ; ad P)*`. Its injectivity for a nonabelian structure group is
+  not proved here: for a flat `A` it is twisted Poincaré duality for the local system `ad P`, and
+  for a general `A` it follows from elliptic (Hodge) theory for `d_A`.
+* **Gauge invariance.** The isomorphism `H²_A ≃ H²_(Φ_u^* A)` induced by a gauge transformation
+  `u` and the pullback `ξ ↦ Φ_u^* ξ` of parallel sections preserve the pairing
+  (`TauCeti.PrincipalBundle.adCohomologyTwo.integralPairing_gaugeEquiv`).
 * **The commutative case.** For a commutative structure group, `H²_A(Σ; ad P) ≃ H²_dR(Σ)^(dim 𝔤)`
   (`TauCeti.PrincipalBundle.adCohomologyTwoEquivPi`) has dimension `dim 𝔤`, which is also the
   dimension of `H⁰_A(Σ; ad P)`
@@ -60,6 +63,8 @@ stabilizer of `A` in the gauge group. This file pairs them by wedge, `κ` and in
 ## Main results
 
 * `TauCeti.PrincipalBundle.adCohomologyTwo.integralPairing_mk`: `⟨[c], ξ⟩ = ∫_Σ κ(c, ξ)`.
+* `TauCeti.PrincipalBundle.adCohomologyTwo.integralPairing_gaugeEquiv`: the pairing is gauge
+  invariant.
 * `TauCeti.PrincipalBundle.adCohomologyTwo.exists_integralPairing_ne_zero`: every nonzero
   parallel section pairs nontrivially with some class in `H²_A(Σ; ad P)`.
 * `TauCeti.PrincipalBundle.adCohomologyTwo.integralPairing_surjective`: the pairing maps
@@ -133,8 +138,20 @@ theorem integralPairing_mk (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionF
     (c : adTensorialForms G P IB IG 2) (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
     integralPairing hκ o hβ hκs hA (mk hβ hA c) ξ =
       SmoothForm.integralTopFormₗ o (adPairing κ hκ c (ξ : adTensorialForms G P IB IG 0)) := by
-  rw [mk_apply, integralPairing, Submodule.liftQ_apply, LinearMap.compl₂_apply,
-    LinearMap.compr₂_apply, Submodule.coe_subtype]
+  simp [integralPairing, mk_apply]
+
+/-- **The integration pairing is gauge invariant**: the isomorphism `H²_A ≃ H²_(Φ_u^* A)` induced
+by a gauge transformation `u`, together with the pullback `ξ ↦ Φ_u^* ξ` of parallel sections,
+preserves the pairing, `⟨Φ_u^* x, Φ_u^* ξ⟩ = ⟨x, ξ⟩`. -/
+@[simp]
+theorem integralPairing_gaugeEquiv (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) (x : adCohomologyTwo hβ hA)
+    (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
+    integralPairing hκ o hβ hκs (hA.mpullback_gaugeMap u.property) (gaugeEquiv hβ hA u x)
+        ⟨gaugePullback u ξ, gaugePullback_mem_ker_adCovariantDeriv hβ hA u ξ.property⟩ =
+      integralPairing hκ o hβ hκs hA x ξ := by
+  obtain ⟨c, rfl⟩ := mk_surjective hβ hA x
+  rw [gaugeEquiv_mk, integralPairing_mk, integralPairing_mk, adPairing_gaugePullback]
 
 /-- **Every nonzero parallel section pairs nontrivially with the second cohomology**: for a
 symmetric nondegenerate `κ`, if `ξ ≠ 0` is a parallel section of the adjoint bundle, then

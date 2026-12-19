@@ -333,7 +333,7 @@ theorem adCohomologyTwoEquivPi_mk (hA : IsConnectionForm A) (c : adTensorialForm
         ⟨SmoothForm.componentsEquiv b (adTensorialFormsEquiv G P IB IG 2 c) i,
           SmoothForm.componentsEquiv_mem_closedForms b
             ⟨_, LinearMap.mem_ker.2 (SmoothForm.eq_zero_of_finrank_lt (by omega) _)⟩ i⟩ := by
-  rw [adCohomologyTwoEquivPi, LinearEquiv.trans_apply, adCohomologyTwo.mk_apply,
+  simp only [adCohomologyTwoEquivPi, LinearEquiv.trans_apply, adCohomologyTwo.mk_apply,
     Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
   simp [adComponentsTwo, adTwoFormsToKer]
 
@@ -343,8 +343,8 @@ connection form `A` with commutative structure group over a base of dimension at
 theorem finrank_adCohomologyTwo_of_isMulCommutative (hA : IsConnectionForm A)
     [FiniteDimensional ℝ (deRhamCohomology IB B 2)] :
     finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ EG * finrank ℝ (deRhamCohomology IB B 2) := by
-  rw [(adCohomologyTwoEquivPi hβ (Module.finBasis ℝ EG) hn hA).finrank_eq,
-    Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  simp [(adCohomologyTwoEquivPi hβ (Module.finBasis ℝ EG) hn hA).finrank_eq,
+    Module.finrank_pi_fintype]
 
 end SecondCohomology
 
