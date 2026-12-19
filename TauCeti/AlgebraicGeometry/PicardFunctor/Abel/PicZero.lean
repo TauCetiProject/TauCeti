@@ -39,7 +39,9 @@ points. Representability of `Pic⁰_{X/S}` is not treated here.
 * `TauCeti.AlgebraicGeometry.abelJacobiMapOfDegreeToPicZero`: the Abel–Jacobi map of degree `d`
   as a natural transformation `Div^d_{X/S} ⟶ Pic⁰_{X/S}` into the degree-zero subfunctor;
 * `TauCeti.AlgebraicGeometry.abelJacobiMapToPicZero`: the Abel–Jacobi map
-  `Hom_S(-, X) ⟶ Pic⁰_{X/S}`.
+  `Hom_S(-, X) ⟶ Pic⁰_{X/S}`;
+* `TauCeti.AlgebraicGeometry.abelJacobiMapToDegreeZero`: the map into the degree-zero
+  relative Picard groups, with restriction law `map_abelJacobiMapToDegreeZero`.
 
 ## References
 
@@ -51,7 +53,7 @@ points. Representability of `Pic⁰_{X/S}` is not treated here.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -254,6 +256,37 @@ theorem abelJacobiMapToPicZero_app_basePoint_val (T : (Over S)ᵒᵖ) :
         (ULift.up (basePoint hx₀ T.unop) :
           (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
     _ = 1 := abelJacobiMap_app_basePoint f hx₀ T
+
+/-- The Abel–Jacobi map to the degree-zero Picard group of each test scheme. -/
+def abelJacobiMapToDegreeZero :
+    yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1} ⟶
+      relativePicardDegreeZeroFunctor f ⋙ forget CommGrpCat :=
+  abelJacobiMapToPicZero f hx₀ ≫ (relativePicardDegreeZeroSubfunctorIsoFunctor f).hom
+
+/-- Evaluate the degree-zero Abel–Jacobi map through the canonical degree-zero equivalence. -/
+theorem abelJacobiMapToDegreeZero_app {T : Over S} (x : T ⟶ Over.mk f) :
+    (abelJacobiMapToDegreeZero f hx₀).app (op T) ⟨x⟩ =
+      (relativePicardDegreeZeroSubfunctorIsoFunctor f).hom.app (op T)
+        ((abelJacobiMapToPicZero f hx₀).app (op T) ⟨x⟩) :=
+  (rfl)
+
+/-- Forgetting the degree-zero condition recovers the Abel–Jacobi class in the relative
+Picard presheaf. -/
+theorem relativePicardDegreeZeroFunctorι_app_abelJacobiMapToDegreeZero
+    {T : Over S} (x : T ⟶ Over.mk f) :
+    (relativePicardDegreeZeroFunctorι f).app (op T)
+        ((abelJacobiMapToDegreeZero f hx₀).app (op T) ⟨x⟩) =
+      (abelJacobiMap f hx₀).app (op T) ⟨x⟩ := by
+  rw [abelJacobiMapToDegreeZero_app, relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app,
+    relativePicardDegreeZeroFunctorι_app_mk]
+  exact abelJacobiMapToPicZero_app_apply_val f hx₀ ⟨x⟩
+
+/-- Restricting a degree-zero Abel–Jacobi class gives the class of the restricted point. -/
+lemma map_abelJacobiMapToDegreeZero {T U : Over S} (φ : U ⟶ T) (x : T ⟶ Over.mk f) :
+    (relativePicardDegreeZeroFunctor f).map φ.op
+        ((abelJacobiMapToDegreeZero f hx₀).app (op T) ⟨x⟩) =
+      (abelJacobiMapToDegreeZero f hx₀).app (op U) ⟨φ ≫ x⟩ :=
+  (NatTrans.naturality_apply (abelJacobiMapToDegreeZero f hx₀) φ.op ⟨x⟩).symm
 
 end
 

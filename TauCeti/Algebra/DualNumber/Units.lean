@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Algebra.DualNumber.Basic
-import Mathlib.Tactic.LinearCombination
+public import TauCeti.Algebra.DualNumber.Map
+import TauCeti.RingTheory.Extension.SquareZero.Units
 
 /-!
 # Units of the dual numbers modulo scalars
@@ -25,10 +26,14 @@ written multiplicatively, with inverse `b ↦ 1 + bε`. This is the group `1 + t
 units of the truncated polynomial ring `R[t] ⧸ (t²)`, which measures, for instance, the units of
 `R[t] ⧸ (t²)` that do not come from `R`.
 
+The scalar and infinitesimal coordinates together split the full unit group.
+The splitting commutes with ring homomorphisms on the coefficients.
+
 ## Main definitions
 
 * `TauCeti.dualNumberUnitsQuotientEquiv R`: the isomorphism `R[ε]ˣ ⧸ Rˣ ≃* Multiplicative R`,
   `a + bε ↦ b / a`.
+* `TauCeti.dualNumberUnitsMulEquiv R`: the splitting `a + bε ↦ (a, b/a)`.
 
 ## Main results
 
@@ -62,19 +67,53 @@ theorem dualNumber_fst_mul_fst_inv {R : Type*} [Semiring R] (u : (DualNumber R)�
 
 variable (R : Type*) [CommRing R]
 
+/-- A unit of the dual numbers is the product of its scalar unit and a unique principal unit. -/
+noncomputable def dualNumberUnitsMulEquiv : (DualNumber R)ˣ ≃* Rˣ × Multiplicative R :=
+  (SquareZeroExtension.squareZeroSplitting R R R).unitsEquiv.symm.trans MulEquiv.prodComm
+
+/-- The scalar component of the unit splitting is reduction modulo the infinitesimal. -/
+@[simp]
+theorem dualNumberUnitsMulEquiv_fst (u : (DualNumber R)ˣ) :
+    (dualNumberUnitsMulEquiv R u).1 = Units.map (fstHom R R R : DualNumber R →* R) u := by
+  exact (SquareZeroExtension.squareZeroSplitting R R R).unitsEquiv_symm_apply_snd u
+
+/-- The underlying ring element of an inverse image under the unit splitting is
+the product of the scalar unit and the principal unit. -/
+@[simp]
+theorem coe_dualNumberUnitsMulEquiv_symm_apply (a : Rˣ) (b : Multiplicative R) :
+    ((dualNumberUnitsMulEquiv R).symm (a, b)).val =
+      inl (a : R) * (dualNumberUnit b.toAdd).val := by
+  -- The inverse of the product swap exchanges the two coordinates of the units equivalence.
+  change ((SquareZeroExtension.squareZeroSplitting R R R).unitsEquiv (b, a)).val = _
+  simp only [SquareZeroExtension.Splitting.unitsEquiv_apply, Units.val_mul,
+    SquareZeroExtension.val_oneAdd, Units.coe_map, SquareZeroExtension.squareZeroSplitting_toAlgHom,
+    SquareZeroExtension.squareZero_ι, coe_dualNumberUnit]
+  exact mul_comm _ _
+
+/-- The infinitesimal component of `a + bε` is `b/a`. -/
+@[simp]
+theorem dualNumberUnitsMulEquiv_snd (u : (DualNumber R)ˣ) :
+    (dualNumberUnitsMulEquiv R u).2 = Multiplicative.ofAdd
+      (snd (u : DualNumber R) * fst ((u⁻¹ : (DualNumber R)ˣ) : DualNumber R)) := by
+  apply Multiplicative.toAdd.injective
+  have h := coe_dualNumberUnitsMulEquiv_symm_apply R
+    (dualNumberUnitsMulEquiv R u).1 (dualNumberUnitsMulEquiv R u).2
+  rw [Prod.mk.eta, MulEquiv.symm_apply_apply, dualNumberUnitsMulEquiv_fst] at h
+  have hs : (u : DualNumber R).snd =
+      (u : DualNumber R).fst * (dualNumberUnitsMulEquiv R u).2.toAdd := by
+    simpa [DualNumber.snd_mul] using congrArg snd h
+  rw [hs, mul_right_comm, dualNumber_fst_mul_fst_inv, one_mul, toAdd_ofAdd]
+
+/-- The inverse splitting on the additive factor produces the principal unit. -/
+@[simp]
+theorem dualNumberUnitsMulEquiv_symm_one_ofAdd (a : R) :
+    (dualNumberUnitsMulEquiv R).symm (1, Multiplicative.ofAdd a) = dualNumberUnit a := by
+  apply Units.ext
+  simp
+
 /-- The homomorphism `a + bε ↦ b / a` from the units of `R[ε]` to the additive group of `R`. -/
-private def unitsSndMulFstInv : (DualNumber R)ˣ →* Multiplicative R where
-  toFun u :=
-    Multiplicative.ofAdd (snd (u : DualNumber R) * fst ((u⁻¹ : (DualNumber R)ˣ) : DualNumber R))
-  map_one' := by simp
-  map_mul' u v := by
-    have hu := dualNumber_fst_mul_fst_inv u
-    have hv := dualNumber_fst_mul_fst_inv v
-    rw [← ofAdd_add, mul_inv_rev, Units.val_mul, Units.val_mul, DualNumber.snd_mul, fst_mul]
-    congr 1
-    linear_combination
-      (snd (v : DualNumber R) * fst ((v⁻¹ : (DualNumber R)ˣ) : DualNumber R)) * hu +
-        (snd (u : DualNumber R) * fst ((u⁻¹ : (DualNumber R)ˣ) : DualNumber R)) * hv
+private noncomputable def unitsSndMulFstInv : (DualNumber R)ˣ →* Multiplicative R :=
+  (MonoidHom.snd _ _).comp (dualNumberUnitsMulEquiv R).toMonoidHom
 
 /-- The kernel of `a + bε ↦ b / a` is the group of scalar units. -/
 private theorem ker_unitsSndMulFstInv :
@@ -82,6 +121,9 @@ private theorem ker_unitsSndMulFstInv :
       (Units.map (algebraMap R (DualNumber R) : R →* DualNumber R)).range := by
   ext u
   rw [MonoidHom.mem_ker, MonoidHom.mem_range]
+  -- The quotient homomorphism is the second coordinate of the splitting.
+  change (dualNumberUnitsMulEquiv R u).2 = 1 ↔ _
+  rw [dualNumberUnitsMulEquiv_snd]
   constructor
   · intro h
     have hsnd : snd (u : DualNumber R) = 0 := by
@@ -94,12 +136,14 @@ private theorem ker_unitsSndMulFstInv :
     · simp [algebraMap_eq_inl]
     · simp [algebraMap_eq_inl, hsnd]
   · rintro ⟨a, rfl⟩
-    simp [unitsSndMulFstInv, algebraMap_eq_inl]
+    simp [algebraMap_eq_inl]
 
 /-- `b ↦ 1 + bε` is a right inverse of `a + bε ↦ b / a`. -/
 private theorem unitsSndMulFstInv_dualNumberUnit (b : Multiplicative R) :
     unitsSndMulFstInv R (dualNumberUnit b.toAdd) = b := by
-  simp [unitsSndMulFstInv]
+  -- Evaluate the infinitesimal coordinate of a principal unit.
+  change (dualNumberUnitsMulEquiv R (dualNumberUnit b.toAdd)).2 = b
+  simp
 
 /-- **The units of the dual numbers modulo the scalar units are the additive group of `R`.** The
 class of a unit `a + bε` goes to `b / a`, and the inverse sends `b` to the class of `1 + bε`. -/
@@ -115,8 +159,8 @@ theorem dualNumberUnitsQuotientEquiv_mk (u : (DualNumber R)ˣ) :
     dualNumberUnitsQuotientEquiv R u = Multiplicative.ofAdd
       (snd (u : DualNumber R) * fst ((u⁻¹ : (DualNumber R)ˣ) : DualNumber R)) := by
   rw [dualNumberUnitsQuotientEquiv, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
-    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk,
-    unitsSndMulFstInv, MonoidHom.coe_mk, OneHom.coe_mk]
+    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
+  exact dualNumberUnitsMulEquiv_snd R u
 
 /-- The inverse of `TauCeti.dualNumberUnitsQuotientEquiv` sends `b` to the class of `1 + bε`. -/
 @[simp]
@@ -124,5 +168,27 @@ theorem dualNumberUnitsQuotientEquiv_symm_apply (b : Multiplicative R) :
     (dualNumberUnitsQuotientEquiv R).symm b = dualNumberUnit b.toAdd := by
   rw [MulEquiv.symm_apply_eq, dualNumberUnitsQuotientEquiv_mk]
   simp
+
+/-- The change from the constant equation `t` to the deformed equation `t - εu` on an
+open where `t` is a unit multiplies by the principal unit `1 - ε(u/t)`. -/
+theorem inl_mul_dualNumberUnit_neg_mul_inv (t : Rˣ) (u : R) :
+    inl (t : R) * (dualNumberUnit (-(u * ↑t⁻¹)) : DualNumber R) =
+      inl (t : R) - inr u := by
+  have ht : (t : R) * (u * ↑t⁻¹) = u := by
+    rw [mul_left_comm, Units.mul_inv, mul_one]
+  apply TrivSqZeroExt.ext
+  · simp
+  · simpa [DualNumber.snd_mul] using congrArg Neg.neg ht
+
+/-- The scalar and infinitesimal coordinates commute with a ring homomorphism. -/
+theorem dualNumberUnitsMulEquiv_naturality {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) (u : (DualNumber A)ˣ) :
+    dualNumberUnitsMulEquiv B (Units.map f.toIntAlgHom.dualNumberMap.toRingHom.toMonoidHom u) =
+      (Units.map f.toMonoidHom (dualNumberUnitsMulEquiv A u).1,
+        Multiplicative.ofAdd (f (dualNumberUnitsMulEquiv A u).2.toAdd)) := by
+  apply Prod.ext
+  · apply Units.ext
+    simp
+  · simp [dualNumberUnitsMulEquiv_snd, ← map_inv]
 
 end TauCeti
