@@ -294,9 +294,6 @@ noncomputable def mapContinuousMap {X Y : Type*} [TopologicalSpace X] [Topologic
 @[simp] theorem coe_mapContinuousMap {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) :
     ⇑(mapContinuousMap f) = map f := (rfl)
 
-@[simp] theorem mapContinuousMap_apply {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (f : C(X, Y)) (x : OpenCone X) : mapContinuousMap f x = map f x := (rfl)
-
 @[simp] theorem mapContinuousMap_id :
     mapContinuousMap (ContinuousMap.id X) = ContinuousMap.id (OpenCone X) :=
   ContinuousMap.ext fun x ↦ congrFun (map_id (X := X)) x
