@@ -20,7 +20,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 Fix filling data `S : TauCeti.SecondMoment.Filling E ϱ κ μ μq` and a distinguished index
 `k₀ : κ`. The space `V = (ϱ hyperbolic planes) ⊕ X₀ ⊕ Ez`, with `X₀ = E^κ`, carries two
 bases: the standard basis, in which the Gram matrix is `splitGram ϱ (middleGram N)`, and the
-lattice basis, in which `x_{k₀}` is replaced by `x_{k₀}/π̄ + z/N`. This file builds the
+lattice basis, in which `x_{k₀}` is replaced by `x_{k₀}/(star π) + z/N`. This file builds the
 group-theoretic package of the second-moment section in the lattice basis: the unitary
 groups in both bases and the change of basis between them, the stabiliser `K` of the
 standard lattice and its reduction at the chosen places, the principal level `K(M)`, and
@@ -48,7 +48,7 @@ archimedean and finite components are taken separately.
   principal level `K(M)`, and reduced images of subgroups.
 * `TauCeti.SecondMoment.Filling.inclHFin`: the inclusion `ι` of `U(X₀)(𝔸_f)`.
 * `TauCeti.SecondMoment.Filling.frameProducts`, `TauCeti.SecondMoment.Filling.termDisc`:
-  the frame Gram matrix `Z(γ)` and the discriminant quantity `𝗀(γ)`.
+  the frame Gram matrix `Z(γ)` and the discriminant quantity `termDisc γ`.
 * `TauCeti.SecondMoment.Filling.basisScale`, `TauCeti.SecondMoment.Filling.basisScaleGL`:
   the scales at an infinite place and the diagonal matrix they form.
 * `TauCeti.SecondMoment.Filling.ratToFin`, `TauCeti.SecondMoment.Filling.ratToInf`: the
@@ -146,7 +146,7 @@ section LatticeBasis
 variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R] [StarRing R]
 
 /-- The invertible matrix whose columns are the lattice basis: `e_a`, `x_i` for `i ≠ k₀`,
-`x_{k₀}/π̄ + z/N`, `z`, `e*_a`. -/
+`x_{k₀}/(star π) + z/N`, `z`, `e*_a`. -/
 def besselLatticeBasis (ϱ : ℕ) (p : Rˣ) : GL (BesselIndex ϱ κ) R where
   val :=
     Matrix.fromBlocks 1 0 0
@@ -332,7 +332,7 @@ noncomputable def frameProducts (γ : G S E) : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 
   Matrix.frameGram (middleGram ((S.N : E)))
     ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)
 
-/-- `𝗀(γ)`: the discriminant quantity of the frame Gram matrix of `γ`. -/
+/-- The discriminant quantity of the frame Gram matrix of `γ`. -/
 noncomputable def termDisc (γ : G S E) : E :=
   frameDisc ((S.N : E)) (frameProducts S γ)
 
