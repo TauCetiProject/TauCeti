@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.NormalCone
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.Subdifferential.Sum.InnerProduct
 
 /-!
@@ -42,8 +45,10 @@ dominating the objective increase and the constraint values at points of the aff
 `{x | A x = b}`; Slater's point makes the objective weight positive
 (`TauCeti.exists_lagrange_multipliers_of_slater`). Then `xs` minimizes the Lagrangian
 `f + ∑ i, l i * g i` on the fiber, so some `-(Aᵀ y)` is a subgradient of the Lagrangian
-(`ContinuousLinearMap.exists_neg_adjoint_mem_subdifferential_of_isMinOn`: the subgradients of the
-indicator of the fiber are orthogonal to `ker A`, hence lie in `(ker A)ᗮ = range Aᵀ`), and the
+(`ContinuousLinearMap.exists_neg_adjoint_mem_subdifferential_of_isMinOn`: by the first-order
+condition `TauCeti.zero_mem_subdifferential_add_normalCone_of_isMinOn` a normal vector of the
+fiber cancels a subgradient, and the normal vectors of the fiber are orthogonal to `ker A`, hence
+lie in `(ker A)ᗮ = range Aᵀ`), and the
 sum rule for convex functions on a finite-dimensional space splits it into subgradients of `f`
 and of the `l i * g i`.
 
@@ -202,44 +207,27 @@ pairing for some `y : F`, where `Aᵀ` is the Hilbert adjoint. -/
 theorem exists_neg_adjoint_mem_subdifferential_of_isMinOn (A : E →L[ℝ] F) {L : E → ℝ}
     (hL : ConvexOn ℝ univ L) {xs : E} (hmin : IsMinOn L {x | A x = A xs} xs) :
     ∃ y : F, -adjoint A y ∈ subdifferential (innerₗ E) (fun x => (L x : EReal)) xs := by
-  classical
-  set C : Set E := {x | A x = A xs}
-  have hxsC : xs ∈ C := by rw [Set.mem_ofPred_eq]
-  -- `xs` minimizes `L` plus the indicator `I` of `C`, so `0` is a subgradient there
-  set I : E → EReal := fun z => if z ∈ C then ((0 : ℝ) : EReal) else ⊤
-  have hIxs : I xs = 0 := by simp only [I, hxsC, ↓reduceIte, EReal.coe_zero]
-  have h0 : (0 : E) ∈ subdifferential (innerₗ E) (I + fun z => (L z : EReal)) xs := by
-    refine (mem_subdifferential_iff _).2 ⟨?_, ?_, fun z => ?_⟩
-    all_goals simp only [Pi.add_apply, hIxs, zero_add, map_zero, EReal.coe_zero, add_zero]
-    · exact EReal.coe_ne_bot _
-    · exact EReal.coe_ne_top _
-    by_cases hz : z ∈ C
-    · simp only [I, hz, ↓reduceIte, EReal.coe_zero, zero_add]
-      exact EReal.coe_le_coe_iff.2 (isMinOn_iff.1 hmin z hz)
-    · simp only [I, hz, ↓reduceIte, EReal.top_add_coe, le_top]
-  -- the fiber `C = A ⁻¹' {A xs}` is convex
-  have hC : Convex ℝ C := (convex_singleton (A xs)).linear_preimage A.toLinearMap
-  rw [subdifferential_innerₗ_add_of_continuousAt
-    (convexOn_iff_convex_epigraph_ite.1 (convexOn_const 0 hC)) hL.convex_epigraph_coe
-    (x₀ := xs) (by simp only [hIxs, ne_eq, EReal.zero_ne_top, not_false_eq_true])
-    (EReal.coe_ne_top _) hL.continuous_coe_ereal.continuousAt xs] at h0
-  obtain ⟨n, hn, w, hw, hnw⟩ := h0
-  -- the subgradient `n` of the indicator is orthogonal to `ker A`, so it lies in `range Aᵀ`
-  have hle (e : E) (he : A e = 0) : ⟪e, n⟫ ≤ 0 := by
-    have hxe : xs + e ∈ C := by rw [Set.mem_ofPred_eq, map_add, he, add_zero]
-    have h := add_le_of_mem_subdifferential _ hn (xs + e)
-    rw [hIxs, zero_add] at h
-    simp only [I, hxe, ↓reduceIte, add_sub_cancel_left, innerₗ_apply_apply,
-      EReal.coe_zero] at h
-    exact EReal.coe_le_coe_iff.1 h
-  have hker : n ∈ (A : E →ₗ[ℝ] F).kerᗮ := (Submodule.mem_orthogonal' _ _).2 fun d hd =>
-    le_antisymm (by rw [real_inner_comm]; exact hle d hd)
-      (by simpa [real_inner_comm] using hle (-d) (by simpa using hd))
+  have hxs : xs ∈ {x | A x = A xs} := rfl
+  -- the fiber `A ⁻¹' {A xs}` is convex
+  have hC : Convex ℝ {x | A x = A xs} := (convex_singleton (A xs)).linear_preimage A.toLinearMap
+  -- first-order condition: a subgradient of `L` for the evaluation pairing and a normal vector
+  -- of the fiber add to `0`
+  obtain ⟨g, hg, n, hn, hgn⟩ := zero_mem_subdifferential_add_normalCone_of_isMinOn hL hC hxs
+    hL.locallyLipschitz.continuous.continuousAt hxs hmin
+  rw [subdifferential_topDualPairing_flip_eq_image_toDual] at hg
+  obtain ⟨w, hw, rfl⟩ := hg
+  have hnw : n = -toDual ℝ E w := eq_neg_of_add_eq_zero_right hgn
+  -- `n = -⟪w, ·⟫` is nonpositive on `ker A`, so `w` is orthogonal to `ker A`: `w ∈ range Aᵀ`
+  have hle (e : E) (he : A e = 0) : 0 ≤ ⟪w, e⟫ := by
+    have h := mem_normalCone_iff.1 hn (xs + e) (by simp [he])
+    simpa [hnw] using h
+  have hker : w ∈ (A : E →ₗ[ℝ] F).kerᗮ := (Submodule.mem_orthogonal' _ _).2 fun d hd =>
+    le_antisymm (by simpa using hle (-d) (by simpa using hd)) (hle d hd)
   rw [A.orthogonal_ker, (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq]
     at hker
   obtain ⟨y, hy⟩ := hker
-  refine ⟨y, ?_⟩
-  rwa [eq_neg_of_add_eq_zero_right hnw, ← hy, ContinuousLinearMap.coe_coe] at hw
+  rw [ContinuousLinearMap.coe_coe] at hy
+  exact ⟨-y, by rwa [map_neg, neg_neg, hy]⟩
 
 /-- **Necessity of the Karush–Kuhn–Tucker conditions under Slater's condition.** Let `E` be a
 finite-dimensional real inner product space, `f` and `g i` real functions convex on `E`, and
@@ -278,7 +266,7 @@ theorem exists_kkt_of_slater {ι : Type*} [Fintype ι] {f : E → ℝ} {g : ι �
   have h := subdifferential_innerₗ_add_of_continuousAt (f := fun z => (f z : EReal))
     (g := fun z => ((∑ i, l i * g i z : ℝ) : EReal)) hf.convex_epigraph_coe
     hsum.convex_epigraph_coe (x₀ := xs) (EReal.coe_ne_top _) (EReal.coe_ne_top _)
-    hsum.continuous_coe_ereal.continuousAt xs
+    (continuous_coe_real_ereal.comp hsum.locallyLipschitz.continuous).continuousAt xs
   simp only [Pi.add_def, ← EReal.coe_add] at h
   rw [h, subdifferential_innerₗ_coe_finsetSum _ hgl] at hy
   simp only [subdifferential_innerₗ_coe_const_mul (hl _) (hg _)] at hy
