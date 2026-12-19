@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse
 -- Private: used only inside proofs.
 import TauCeti.Geometry.Manifold.LinearSlice
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Preimage
 import TauCeti.Geometry.Manifold.TangentCone.Prod
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -48,6 +49,12 @@ and `B` at `v` and with `dΦ (τ, w)` tangent to `C` and `C'` at `Φ x`. When th
   (`TauCeti.IsTreeTransverseAt.exists_isSliceChart`), whose span of tangent vectors is that tangent
   space (`TauCeti.IsTreeTransverseAt.span_mtangentConeAt_eq_treeTangent`).
 
+If instead the tree map of `Prod.snd` is transverse at `x` with a fixed length and the codimensions
+of the four tangent spaces at `v` add up to `n`, then these tangent spaces meet in `0`, so for a map
+`Φ` with `Φ x = v` whose derivative is the identity on `0 × E`, no nonzero vector of the tree
+tangent space at `x` has length component `0`
+(`TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`).
+
 **Morse trees.** For trees of negative length the tree map is that of `(t, v) ↦ Φ_Y^{-t}(v)` with
 `A = W^u_{X₀}(p)`, `B = W^s_{X₃}(s)`, `C = W^s_{X₁}(q)` and `C' = W^s_{X₂}(r)`; for trees of
 positive length that of `(t, v) ↦ Φ_{Y'}^t(v)` with `A = W^u_{X₀}(p)`, `B = W^s_{X₁}(q)`,
@@ -77,6 +84,8 @@ instances of `TauCeti.exists_isSliceChart_inter_preimage_and_span_mtangentConeAt
 
 * `TauCeti.treeTangent`: the tangent space of a set of trees.
 * `TauCeti.IsTreeTransverseAt.finrank_treeTangent_add`: its dimension at a transverse tree.
+* `TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`: at a four-valent vertex in
+  general position, tree tangent vectors change the length.
 * `TauCeti.IsTreeTransverseAt.exists_isSliceChart`,
   `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_eq_treeTangent`: slice charts and the tangent
   space of a set of trees at a transverse tree.
@@ -256,6 +265,36 @@ theorem IsTreeTransverseAt.finrank_treeTangent_add (h : IsTreeTransverseAt E Φ 
     -- The derivative of the tree map sends `v` to `(v.2, v.2, dΦ v, dΦ v)`, and the coercion of
     -- `dΦ` to a linear map applies as `dΦ` does: both sides agree by unfolding these definitions.
     exact Iff.rfl
+
+/-- **At a four-valent vertex in general position, tree tangent vectors change the length.** Let
+the tree map of `Prod.snd` be transverse at `x` to `A × B × C × C'` with a fixed length, where the
+codimensions of the tangent spaces of the four sets at `x.2` add up to `dim E`. If `Φ x = x.2` and
+the derivative of `Φ` at `x` is the identity on `0 × E`, then a vector `(0, w)` of the tree tangent
+space of `Φ` at `x` is `0`: the four tangent spaces meet in `0`. -/
+theorem IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent
+    (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x)
+    (hdim : Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2)) +
+        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2)) +
+        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C x.2)) +
+        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2)) =
+      Module.finrank ℝ E)
+    (hΦx : Φ x = x.2)
+    (hdΦ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x ((0 : ℝ), w) = w) {w : E}
+    (hw : ((0 : ℝ), w) ∈ treeTangent E Φ A B C C' x) : w = 0 := by
+  rw [mem_treeTangent, hΦx] at hw
+  obtain ⟨hA, hB, hC, hC'⟩ := hw
+  have := Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq (isTreeTransverseAt_iff.1 h) ?_
+    (v := ((0 : ℝ), w)) ⟨by simp, trivial⟩ ?_
+  · exact congrArg Prod.snd this
+  · simp only [Submodule.finrank_quotient_prod]
+    rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_bot, finrank_top]
+    omega
+  · -- The tree map of `Prod.snd` sends `(0, w)` to `(w, w, w, w)`. Its last two components lie in
+    -- the tangent space at `x.2`, which is `E` only by definition, so the membership is
+    -- transported along this equation rather than rewritten.
+    refine (congrArg (· ∈ _) (treeMap_apply_mk_zero (Ψ := Prod.snd)
+      (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w)).mpr ?_
+    exact ⟨hA, hB, hdΦ w ▸ hC, hdΦ w ▸ hC'⟩
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 

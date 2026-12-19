@@ -170,8 +170,10 @@ theorem isTreeTransverseAt_iff :
               (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x))))) = ⊤ :=
   Iff.rfl
 
-/-- The derivative of a tree map on `(0, w)`, when that of `Ψ` is the identity there. -/
-private theorem treeMap_apply_mk_zero {Ψ : ℝ × M → M}
+/-- **The derivative of a tree map on `(0, w)`.** If the derivative of `Ψ` at `x` is the identity
+on `0 × E`, then the derivative `(τ, w) ↦ (w, w, dΨ (τ, w), dΨ (τ, w))` of the tree map of `Ψ` at
+`x` sends `(0, w)` to `(w, w, w, w)`. -/
+theorem treeMap_apply_mk_zero {Ψ : ℝ × M → M}
     (hΨ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w) = w) (w : E) :
     ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
       ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod

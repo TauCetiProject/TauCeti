@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Ma
 import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Curve
-import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.LinearAlgebra.Quotient.Prod
 
 /-!
 # Trees of length zero are interior points of the tree slice
@@ -59,9 +57,6 @@ are not treated here.
 
 ## Main declarations
 
-* `TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`: at a four-valent vertex in
-  general position, tree tangent vectors change the length.
-
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsMorseSmaleTree.exists_morseTreeSlice_inter_eq_image_of_fst_eq_zero`: near a tree of length
@@ -86,46 +81,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-
-/-! ### Transversality at a four-valent vertex -/
-
-section TreeTransverse
-
-variable [FiniteDimensional ℝ E] {Φ : ℝ × M → M} {A B C C' : Set M} {x : ℝ × M}
-
-/-- **At a four-valent vertex in general position, tree tangent vectors change the length.** Let
-the tree map of `Prod.snd` be transverse at `x` to `A × B × C × C'` with a fixed length, where the
-codimensions of the tangent spaces of the four sets at `x.2` add up to `dim E`. If `Φ x = x.2` and
-the derivative of `Φ` at `x` is the identity on `0 × E`, then a vector `(0, w)` of the tree tangent
-space of `Φ` at `x` is `0`: the four tangent spaces meet in `0`. -/
-theorem IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent
-    (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x)
-    (hdim : Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2)) +
-        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2)) +
-        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C x.2)) +
-        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2)) =
-      Module.finrank ℝ E)
-    (hΦx : Φ x = x.2)
-    (hdΦ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x ((0 : ℝ), w) = w) {w : E}
-    (hw : ((0 : ℝ), w) ∈ treeTangent E Φ A B C C' x) : w = 0 := by
-  rw [mem_treeTangent, hΦx] at hw
-  obtain ⟨hA, hB, hC, hC'⟩ := hw
-  have := Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq (isTreeTransverseAt_iff.1 h) ?_
-    (v := ((0 : ℝ), w)) ⟨by simp, trivial⟩ ?_
-  · exact congrArg Prod.snd this
-  · simp only [Submodule.finrank_quotient_prod]
-    rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_bot, finrank_top]
-    omega
-  · have hsnd : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Prod.snd x ((0 : ℝ), w) = w :=
-      mfderiv_snd_apply x ((0 : ℝ), w)
-    -- By definition of `LinearMap.prod`, the tree map of `Prod.snd` sends `(0, w)` to
-    -- `(w, w, d snd (0, w), d snd (0, w))`, restated in `E × E × E × E` so that `hsnd` rewrites.
-    change ((w, w, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Prod.snd x ((0 : ℝ), w),
-      mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Prod.snd x ((0 : ℝ), w)) : E × E × E × E) ∈ _
-    rw [hsnd]
-    exact ⟨hA, hB, hdΦ w ▸ hC, hdΦ w ▸ hC'⟩
-
-end TreeTransverse
 
 /-! ### Trees near a four-valent vertex -/
 
