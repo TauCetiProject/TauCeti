@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.Cech.Supports.Pullback
 public import TauCeti.Topology.Sheaves.Cech.Equivariant
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Čech cohomology with compact supports of equivariant presheaves
@@ -57,16 +58,6 @@ variable [Preadditive A] [HasKernels A] [HasProducts.{u} A] [CategoryWithHomolog
   [T2Space (E.obj (SingleObj.star Γ)).carrier]
   [HasColimitsOfShape (Compacts (E.obj (SingleObj.star Γ)).carrier) A] (n : ℕ)
 
-/-- Pullback with compact supports along a morphism of presheafed spaces only depends on the
-morphism. -/
-private theorem compactSupportCechCohomologyPullback_eq_of_eq
-    {φ ψ : E.obj (SingleObj.star Γ) ⟶ E.obj (SingleObj.star Γ)} (h : φ = ψ)
-    (hφ : IsProperMap φ.base) (hψ : IsProperMap ψ.base) :
-    TopCat.Hom.compactSupportCechCohomologyPullback φ.base n φ.c hφ =
-      TopCat.Hom.compactSupportCechCohomologyPullback ψ.base n ψ.c hψ := by
-  subst h
-  rfl
-
 /-- **The action of a group on the Čech cohomology with compact supports of an equivariant
 presheaf.** An action `E : SingleObj Γ ⥤ PresheafedSpace A` of a group `Γ` on a Hausdorff space `X`
 with a presheaf `Q` consists of homeomorphisms `g : X ⟶ X` with coefficient morphisms
@@ -82,22 +73,36 @@ def compactSupportCechCohomologyAction : SingleObj Γ ⥤ A where
     (isProperMap_map_base E _)
   map_id X := by
     obtain rfl : X = SingleObj.star Γ := rfl
-    refine (compactSupportCechCohomologyPullback_eq_of_eq E n
-      ((congrArg E.map (IsIso.inv_id (X := SingleObj.star Γ))).trans (E.map_id _)) _
-        (E.map_id _ ▸ isProperMap_map_base E (𝟙 _))).trans ?_
-    -- the base and the coefficient morphism of `𝟙 (E.obj _)` are identities by definition
-    exact TopCat.Hom.compactSupportCechCohomologyPullback_id n _ _
+    rw [IsIso.inv_id]
+    -- generalize the properness proof, so that `E.map (𝟙 _)` can also be rewritten in its type
+    generalize isProperMap_map_base E (𝟙 _) = hp
+    revert hp
+    rw [E.map_id]
+    intro hp
+    -- transport the coefficient morphism of `𝟙 (E.obj _)` along `(𝟙 _).base = 𝟙 X`
+    have hc : PresheafedSpace.Hom.c (𝟙 (E.obj (SingleObj.star Γ))) ≫
+        (TopCat.Presheaf.pushforwardEq (PresheafedSpace.id_base _) _).hom =
+          (TopCat.Presheaf.Pushforward.id _).inv := by
+      ext U
+      rw [NatTrans.comp_app, PresheafedSpace.id_c_app, TopCat.Presheaf.pushforwardEq_hom_app,
+        TopCat.Presheaf.Pushforward.id_inv_app]
+      -- morphisms of opens are unique, so the two restrictions compose to the identity
+      exact (Functor.map_comp_map_eq _ _ _ (𝟙 U)).trans (CategoryTheory.Functor.map_id _ _)
+    rw [TopCat.Hom.compactSupportCechCohomologyPullback_congr _ n _ (PresheafedSpace.id_base _),
+      hc, TopCat.Hom.compactSupportCechCohomologyPullback_id]
   map_comp {X Y Z} f g := by
     obtain rfl : X = SingleObj.star Γ := rfl
     obtain rfl : Y = SingleObj.star Γ := rfl
     obtain rfl : Z = SingleObj.star Γ := rfl
-    refine (compactSupportCechCohomologyPullback_eq_of_eq E n
-      ((congrArg E.map (IsIso.inv_comp (f := f) (h := g))).trans (E.map_comp _ _)) _
-        ((isProperMap_map_base E (inv f)).comp (isProperMap_map_base E (inv g)))).trans ?_
+    rw [IsIso.inv_comp]
+    -- as for `map_id`, generalize the properness proof to rewrite `E.map (inv g ≫ inv f)`
+    generalize isProperMap_map_base E (inv g ≫ inv f) = hp
+    revert hp
+    rw [E.map_comp]
+    intro hp
     refine Eq.trans ?_ (TopCat.Hom.compactSupportCechCohomologyPullback_comp
       (E.map (inv g)).base n (E.map (inv g)).c (E.map (inv f)).base (E.map (inv f)).c
-      (isProperMap_map_base E (inv g)) (isProperMap_map_base E (inv f))
-      ((isProperMap_map_base E (inv f)).comp (isProperMap_map_base E (inv g))))
+      (isProperMap_map_base E (inv g)) (isProperMap_map_base E (inv f)) hp)
     have hc : (E.map (inv g) ≫ E.map (inv f)).c = (E.map (inv f)).c ≫
         (TopCat.Presheaf.pushforward A (E.map (inv f)).base).map (E.map (inv g)).c ≫
           (TopCat.Presheaf.Pushforward.comp (E.map (inv g)).base (E.map (inv f)).base _).inv := by
