@@ -59,6 +59,12 @@ For an arbitrary knot sequence:
 
 * `TauCeti.bSplinePoly_eq_zero`: the polynomial piece `bSplinePoly t k i l` on the knot interval
   `[t l, t (l + 1))` is zero for `l < i` or `i + k < l`.
+* `TauCeti.bSplinePoly_succ_eq_zero_of_eq`: on an empty knot interval the polynomial pieces of
+  positive degree vanish.
+* `TauCeti.bSplinePoly_self`, `TauCeti.bSplinePoly_add_self`: the polynomial pieces on the first
+  and on the last knot interval of `bSpline t k i` are multiples of `(X - t i) ^ k` and of
+  `(t (i + k + 1) - X) ^ k`; at a knot `t (i + 1) = ⋯ = t (i + k)` of multiplicity `k` they take
+  the value `1` (`TauCeti.eval_bSplinePoly_self`, `TauCeti.eval_bSplinePoly_add_self`).
 * `TauCeti.bSpline_comp_add_right`: shifting the knot sequence shifts the index.
 
 ## References
@@ -147,6 +153,71 @@ theorem bSplinePoly_eq_zero (t : ℕ → ℝ) {k i l : ℕ} (h : l < i ∨ i + k
     exact fun h => absurd h (by omega)
   | succ k ih =>
     rw [bSplinePoly_succ, ih (by omega), ih (by omega), mul_zero, mul_zero, add_zero]
+
+/-- On an empty knot interval, `t l = t (l + 1)`, the polynomial pieces of positive degree vanish:
+the Cox–de Boor recurrence divides by `t (l + 1) - t l = 0`, read as multiplication by `0`. -/
+theorem bSplinePoly_succ_eq_zero_of_eq (t : ℕ → ℝ) (k i : ℕ) {l : ℕ} (hl : t l = t (l + 1)) :
+    bSplinePoly t (k + 1) i l = 0 := by
+  induction k generalizing i with
+  | zero =>
+    rw [bSplinePoly_succ, bSplinePoly_zero, bSplinePoly_zero]
+    rcases eq_or_ne i l with rfl | h₁
+    · simp [← hl]
+    rcases eq_or_ne (i + 1) l with rfl | h₂
+    · simp [hl]
+    · simp [h₁, h₂]
+  | succ k ih => rw [bSplinePoly_succ, ih, ih, mul_zero, mul_zero, add_zero]
+
+/-- The polynomial piece of `bSplinePoly t k i` on its first knot interval `[t i, t (i + 1))` is
+`(X - t i) ^ k / ((t (i + 1) - t i) ⋯ (t (i + k) - t i))`, with the convention `x / 0 = 0`. -/
+theorem bSplinePoly_self (t : ℕ → ℝ) (k i : ℕ) :
+    bSplinePoly t k i i =
+      C (∏ r ∈ Finset.range k, (t (i + 1 + r) - t i)⁻¹) * (X - C (t i)) ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [bSplinePoly_succ, ih, bSplinePoly_eq_zero t (Or.inl (Nat.lt_succ_self i)),
+      Finset.prod_range_succ, Nat.add_right_comm i 1 k]
+    simp only [map_mul, mul_zero, add_zero, pow_succ]
+    ring
+
+/-- The polynomial piece of `bSplinePoly t k i` on its last knot interval
+`[t (i + k), t (i + k + 1))` is
+`(t (i + k + 1) - X) ^ k / ((t (i + k + 1) - t (i + 1)) ⋯ (t (i + k + 1) - t (i + k)))`, with
+the convention `x / 0 = 0`. -/
+theorem bSplinePoly_add_self (t : ℕ → ℝ) (k i : ℕ) :
+    bSplinePoly t k i (i + k) =
+      C (∏ r ∈ Finset.range k, (t (i + k + 1) - t (i + 1 + r))⁻¹) *
+        (C (t (i + k + 1)) - X) ^ k := by
+  induction k generalizing i with
+  | zero => simp
+  | succ k ih =>
+    rw [bSplinePoly_succ, bSplinePoly_eq_zero t (Or.inr (by omega : i + k < i + (k + 1))),
+      show i + (k + 1) = i + 1 + k by omega, ih, Finset.prod_range_succ']
+    simp only [show ∀ r, i + 1 + 1 + r = i + 1 + (r + 1) by omega,
+      show i + 1 + k + 1 = i + k + 2 by omega, add_zero, map_mul, mul_zero, zero_add, pow_succ]
+    ring
+
+/-- At a knot `ξ = t (i + 1) = ⋯ = t (i + k)` of multiplicity `k` after a first knot
+`t i ≠ ξ`, the polynomial piece of `bSplinePoly t k i` on the knot interval `[t i, t (i + 1))`
+takes the value `1`. -/
+theorem eval_bSplinePoly_self {t : ℕ → ℝ} {k i : ℕ} {ξ : ℝ} (hξ : ∀ r < k, t (i + 1 + r) = ξ)
+    (hi : t i ≠ ξ) : (bSplinePoly t k i i).eval ξ = 1 := by
+  rw [bSplinePoly_self, Finset.prod_congr rfl fun r hr => by rw [hξ r (Finset.mem_range.1 hr)]]
+  simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_X, Finset.prod_const,
+    Finset.card_range, ← mul_pow]
+  rw [inv_mul_cancel₀ (sub_ne_zero.2 hi.symm), one_pow]
+
+/-- At a knot `ξ = t (i + 1) = ⋯ = t (i + k)` of multiplicity `k` before a last knot
+`t (i + k + 1) ≠ ξ`, the polynomial piece of `bSplinePoly t k i` on the knot interval
+`[t (i + k), t (i + k + 1))` takes the value `1`. -/
+theorem eval_bSplinePoly_add_self {t : ℕ → ℝ} {k i : ℕ} {ξ : ℝ}
+    (hξ : ∀ r < k, t (i + 1 + r) = ξ) (hi : t (i + k + 1) ≠ ξ) :
+    (bSplinePoly t k i (i + k)).eval ξ = 1 := by
+  rw [bSplinePoly_add_self, Finset.prod_congr rfl fun r hr => by rw [hξ r (Finset.mem_range.1 hr)]]
+  simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_X, Finset.prod_const,
+    Finset.card_range, ← mul_pow]
+  rw [inv_mul_cancel₀ (sub_ne_zero.2 hi), one_pow]
 
 /-- On the knot interval `[t l, t (l + 1))` of a nondecreasing knot sequence, the B-spline
 `bSpline t k i` is the polynomial `bSplinePoly t k i l`. -/

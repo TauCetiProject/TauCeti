@@ -48,6 +48,10 @@ independence of the B-splines and to the coefficients of a spline in the B-splin
 * `TauCeti.deBoorFix_bSpline`: the duality `λᵢ N_{j,k} = δᵢⱼ`.
 * `TauCeti.deBoorFix_sum_mul_bSpline`: `λᵢ` extracts the coefficient of `N_{i,k}` from a
   combination of B-splines.
+* `TauCeti.deBoorFixPoly_eq_of_natDegree_le`: on polynomials of degree at most `k` the functional
+  does not depend on the point `ξ`.
+* `TauCeti.deBoorFixPoly_bSplinePoly`: the duality for the polynomial pieces of the B-splines on
+  a nonempty knot interval, at any point `ξ`.
 
 ## Implementation notes
 
@@ -290,5 +294,55 @@ theorem deBoorFix_sum_mul_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ
     simpa only [coe_aeval_eq_eval] using bSpline_eventuallyEq_eval_bSplinePoly ht k j l hl
   rw [deBoorFix_sum_mul t k i s c fun j _ => hsmooth j]
   simp only [deBoorFix_bSpline ht k i _ hξ hξt, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
+
+/-- On polynomials of degree at most `k`, the de Boor–Fix functional does not depend on the point
+`ξ`: the derivative of `∑_{ν ≤ k} (-1)^ν ψ_{i,k}^{(k-ν)} q^{(ν)}` telescopes to
+`ψ_{i,k}^{(k+1)} q ± ψ_{i,k} q^{(k+1)} = 0`. -/
+theorem deBoorFixPoly_eq_of_natDegree_le (t : ℕ → ℝ) (k i : ℕ) (ξ ξ' : ℝ) {q : ℝ[X]}
+    (hq : q.natDegree ≤ k) : deBoorFixPoly t k i ξ q = deBoorFixPoly t k i ξ' q := by
+  set ψ := ∏ j ∈ Finset.Icc 1 k, (X - C (t (i + j)))
+  have hψ : ψ.natDegree ≤ k := (natDegree_prod_le _ _).trans (by simp)
+  set Φ : ℝ[X] := ∑ ν ∈ Finset.range (k + 1),
+    C ((-1) ^ ν) * (derivative^[k - ν] ψ * derivative^[ν] q)
+  have hval (ζ : ℝ) : deBoorFixPoly t k i ζ q = Φ.eval ζ / k.factorial := by
+    simp only [deBoorFixPoly, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+      pow_apply_eq_iterate, leval_apply, smul_eq_mul, Φ, eval_finsetSum, eval_mul, eval_C,
+      Finset.sum_div]
+    exact Finset.sum_congr rfl fun ν _ => by ring
+  -- `f ν + g ν` is the derivative of the `ν`-th term of `Φ`, and `f (ν + 1) = -g ν`.
+  set f : ℕ → ℝ[X] := fun ν => C ((-1) ^ ν) * (derivative^[k + 1 - ν] ψ * derivative^[ν] q)
+  set g : ℕ → ℝ[X] := fun ν => C ((-1) ^ ν) * (derivative^[k - ν] ψ * derivative^[ν + 1] q)
+  have hterm : ∀ ν ∈ Finset.range (k + 1),
+      derivative (C ((-1) ^ ν) * (derivative^[k - ν] ψ * derivative^[ν] q)) = f ν + g ν := by
+    intro ν hν
+    rw [derivative_C_mul, derivative_mul, ← Function.iterate_succ_apply' derivative,
+      ← Function.iterate_succ_apply' derivative ν,
+      show (k - ν).succ = k + 1 - ν by have := Finset.mem_range.1 hν; omega, mul_add]
+  have hfg : ∀ ν ∈ Finset.range k, f (ν + 1) = -g ν := fun ν _ => by
+    simp only [f, g, Nat.add_sub_add_right, pow_succ, mul_neg_one, map_neg, neg_mul]
+  have hf0 : f 0 = 0 := by
+    simp only [f, iterate_derivative_eq_zero (show ψ.natDegree < k + 1 - 0 by omega), zero_mul,
+      mul_zero]
+  have hgk : g k = 0 := by
+    simp only [g, iterate_derivative_eq_zero (show q.natDegree < k + 1 by omega), mul_zero]
+  have hd : derivative Φ = 0 := by
+    rw [derivative_sum, Finset.sum_congr rfl hterm, Finset.sum_add_distrib,
+      Finset.sum_range_succ' f, Finset.sum_range_succ g, Finset.sum_congr rfl hfg, hf0, hgk,
+      Finset.sum_neg_distrib]
+    ring
+  rw [hval, hval, eq_C_of_derivative_eq_zero hd, eval_C, eval_C]
+
+/-- **de Boor–Fix duality for the polynomial pieces.** If the knot interval `[t l, t (l + 1))` of
+a nondecreasing knot sequence is nonempty and `i ≤ l ≤ i + k`, then the de Boor–Fix functional
+`λᵢ`, at any point `ξ`, applied to the polynomial piece of `N_{j,k}` on `[t l, t (l + 1))`, gives
+`δᵢⱼ`. -/
+theorem deBoorFixPoly_bSplinePoly {t : ℕ → ℝ} (ht : Monotone t) (k i j : ℕ) {l : ℕ}
+    (hl : t l < t (l + 1)) (hil : i ≤ l) (hli : l ≤ i + k) (ξ : ℝ) :
+    deBoorFixPoly t k i ξ (bSplinePoly t k j l) = if i = j then 1 else 0 := by
+  obtain ⟨ξ₀, hξ₀⟩ := exists_between hl
+  rw [deBoorFixPoly_eq_of_natDegree_le t k i ξ ξ₀ (natDegree_bSplinePoly_le t k j l),
+    ← deBoorFix_eval, ← (bSpline_eventuallyEq_eval_bSplinePoly ht k j l hξ₀).deBoorFix_eq]
+  exact deBoorFix_bSpline ht k i j ⟨(ht hil).trans_lt hξ₀.1, hξ₀.2.trans_le (ht (by omega))⟩
+    fun m => ht.ne_of_lt_of_lt_nat l hξ₀.1 hξ₀.2 m
 
 end TauCeti
