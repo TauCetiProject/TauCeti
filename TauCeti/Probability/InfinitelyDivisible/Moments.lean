@@ -80,9 +80,13 @@ private theorem neg_re_exponent (t : ℝ) :
 /-- `-Re ψ(t) = σ² t² / 2 + ∫ (1 - cos (t x)) dν ≥ 0`. -/
 private theorem neg_re_exponent_nonneg (t : ℝ) : 0 ≤ -(T.exponent t).re := by
   rw [T.neg_re_exponent]
-  have : 0 ≤ ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure :=
-    integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x))
+  have := integral_one_sub_cos_nonneg T.levyMeasure t
   positivity
+
+/-- `exp (Re ψ(t)) ≤ 1`, written as `exp (-u) ≤ 1` for `u = -Re ψ(t) ≥ 0`. -/
+private theorem exp_neg_neg_re_exponent_le_one (t : ℝ) :
+    Real.exp (-(-(T.exponent t).re)) ≤ 1 :=
+  Real.exp_le_one_iff.2 (neg_nonpos.2 (T.neg_re_exponent_nonneg t))
 
 /-- `1 < |x|` exactly off the interval `[-1, 1]`. -/
 private theorem mem_compl_Icc_iff {x : ℝ} : x ∈ (Icc (-1) 1)ᶜ ↔ 1 < |x| := by
@@ -121,11 +125,7 @@ theorem norm_exponent_sub_le (hν : Integrable (fun x ↦ x ^ 2) T.levyMeasure) 
   -- The integrand splits as `G x + i t x 1_S(x)` with `‖G x‖ ≤ t² x² / 2`.
   let G : ℝ → ℂ := fun x ↦ cexp (↑(t * x) * I) - (1 + ↑(t * x) * I)
   have hG (x : ℝ) : ‖G x‖ ≤ t ^ 2 / 2 * x ^ 2 := by
-    have h := norm_exp_ofReal_mul_I_sub_sum_le 2 (t * x)
-    simp only [Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, pow_zero,
-      Nat.factorial_zero, Nat.cast_one, div_one, pow_one, Nat.factorial_one, Nat.factorial_two,
-      Nat.cast_ofNat, sq_abs] at h
-    calc ‖G x‖ ≤ (t * x) ^ 2 / 2 := h
+    calc ‖G x‖ ≤ (t * x) ^ 2 / 2 := norm_exp_ofReal_mul_I_sub_one_add_le (t * x)
       _ = t ^ 2 / 2 * x ^ 2 := by ring
   have hGi : Integrable G T.levyMeasure :=
     (hν.const_mul (t ^ 2 / 2)).mono' (by fun_prop) (ae_of_all _ hG)
@@ -142,7 +142,7 @@ theorem norm_exponent_sub_le (hν : Integrable (fun x ↦ x ^ 2) T.levyMeasure) 
     simp_rw [hsplit]
     rw [integral_add hGi (hSi.const_mul _), integral_const_mul, integral_complex_ofReal,
       integral_indicator measurableSet_Icc.compl]
-    rfl
+    simp only [id_eq, S]
   have hle : ‖∫ x, G x ∂T.levyMeasure‖ ≤ t ^ 2 / 2 * ∫ x, x ^ 2 ∂T.levyMeasure := by
     rw [← integral_const_mul]
     exact norm_integral_le_of_norm_le (hν.const_mul _) (ae_of_all _ hG)
@@ -181,8 +181,7 @@ private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ 
     have h2 : Real.exp (u t) < 2 := (Real.exp_lt_exp.2 ht).trans_eq (Real.exp_log two_pos)
     have h3 : Real.exp (u t) * Real.exp (-u t) = 1 := by
       rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    have h4 : Real.exp (-u t) ≤ 1 :=
-      Real.exp_le_one_iff.2 (neg_nonpos.2 (T.neg_re_exponent_nonneg t))
+    have h4 : Real.exp (-u t) ≤ 1 := T.exp_neg_neg_re_exponent_le_one t
     rw [h.norm_charFun_eq, Real.norm_of_nonneg (T.neg_re_exponent_nonneg t),
       Real.norm_of_nonneg (by linarith)]
     nlinarith [Real.exp_pos (u t), mul_le_mul_of_nonneg_right h2.le (sub_nonneg.2 h4)]
@@ -194,9 +193,8 @@ private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ 
       (T.measure_abs_ge_lt_top one_pos)⟩
   have hS : MemLp id 2 (T.levyMeasure.restrict S) := by
     refine memLp_two_iff_isBigO_sub_re_charFun.2 (IsBigO.trans (isBigO_of_le _ fun t ↦ ?_) huO)
-    rw [measureReal_univ_sub_re_charFun, Real.norm_of_nonneg (integral_nonneg fun x ↦
-      sub_nonneg.2 (Real.cos_le_one _)), Real.norm_of_nonneg (T.neg_re_exponent_nonneg t),
-      T.neg_re_exponent]
+    rw [measureReal_univ_sub_re_charFun, Real.norm_of_nonneg (integral_one_sub_cos_nonneg _ t),
+      Real.norm_of_nonneg (T.neg_re_exponent_nonneg t), T.neg_re_exponent]
     have := setIntegral_le_integral (s := S) (T.integrable_one_sub_cos t)
       (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x)))
     have : (0 : ℝ) ≤ T.gaussVar * t ^ 2 / 2 := by positivity
@@ -212,16 +210,9 @@ private theorem HasLevyTriplet.memLp_of_lintegral_lt_top (h : HasLevyTriplet μ 
   -- `1 - exp (-u) ≤ u ≤ (σ² + ∫ x² dν) t² / 2` for `u = -Re ψ(t)`.
   refine memLp_two_iff_isBigO_one_sub_norm_charFun.2 (IsBigO.of_bound
     ((T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2) (Eventually.of_forall fun t ↦ ?_))
-  have h1 := Real.add_one_le_exp (-(-(T.exponent t).re))
-  have h4 : Real.exp (-(-(T.exponent t).re)) ≤ 1 :=
-    Real.exp_le_one_iff.2 (neg_nonpos.2 (T.neg_re_exponent_nonneg t))
-  have hJle : ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure ≤
-      t ^ 2 / 2 * ∫ x, x ^ 2 ∂T.levyMeasure := by
-    rw [← integral_const_mul]
-    refine integral_mono (T.integrable_one_sub_cos t) (hν.const_mul _) fun x ↦ ?_
-    have := Real.one_sub_sq_div_two_le_cos (x := t * x)
-    dsimp only
-    nlinarith
+  have h1 := Real.one_sub_le_exp_neg (-(T.exponent t).re)
+  have h4 := T.exp_neg_neg_re_exponent_le_one t
+  have hJle := integral_one_sub_cos_le hν t
   rw [h.norm_charFun_eq, Real.norm_of_nonneg (by linarith),
     Real.norm_of_nonneg (sq_nonneg t)]
   have := T.neg_re_exponent t

@@ -43,6 +43,7 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 ## Main statements
 
 * `TauCeti.measureReal_univ_sub_re_charFun`: `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`.
+* `TauCeti.integral_one_sub_cos_le`: `∫ (1 - cos (t x)) dμ ≤ t² / 2 * ∫ x² dμ`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `TauCeti.tendsto_two_mul_integral_one_sub_cos_div_sq`: the second moment as the limit of
   `2 ∫ (1 - cos (t x)) dμ / t²`.
@@ -75,6 +76,24 @@ private theorem sq_mul_sinc_sq_eq {t : ℝ} (ht : t ≠ 0) (x : ℝ) :
     x ^ 2 * Real.sinc (t * x / 2) ^ 2 = 2 / t ^ 2 * (1 - Real.cos (t * x)) := by
   rw [Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq]
   field_simp [ht]
+
+omit [IsFiniteMeasure μ] in
+/-- For every measure `μ` on `ℝ`, `0 ≤ ∫ (1 - cos (t x)) dμ`. -/
+theorem integral_one_sub_cos_nonneg (μ : Measure ℝ) (t : ℝ) :
+    0 ≤ ∫ x, (1 - Real.cos (t * x)) ∂μ :=
+  integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x))
+
+omit [IsFiniteMeasure μ] in
+/-- If `x ↦ x²` is integrable against a measure `μ` on `ℝ`, then
+`∫ (1 - cos (t x)) dμ ≤ t² / 2 * ∫ x² dμ`, from `1 - cos y ≤ y² / 2`. -/
+theorem integral_one_sub_cos_le (hμ : Integrable (fun x ↦ x ^ 2) μ) (t : ℝ) :
+    ∫ x, (1 - Real.cos (t * x)) ∂μ ≤ t ^ 2 / 2 * ∫ x, x ^ 2 ∂μ := by
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x)))
+    (hμ.const_mul _) (ae_of_all _ fun x ↦ ?_)
+  have := Real.one_sub_sq_div_two_le_cos (x := t * x)
+  dsimp only
+  nlinarith
 
 /-- For a finite measure `μ` on `ℝ`, `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`. -/
 theorem measureReal_univ_sub_re_charFun (t : ℝ) :
