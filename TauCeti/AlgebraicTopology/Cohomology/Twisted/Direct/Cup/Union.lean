@@ -62,6 +62,8 @@ of a fibration, pairs through it into the relative cohomology of the union.
 
 * `TauCeti.LocalCoefficientSystem.smallRelativeCochainComplex`: the cochains vanishing on the
   simplices of `U` and on those of `V`.
+* `TauCeti.LocalCoefficientSystem.smallRelativeCochainComplexLift`: the lift into them of a morphism
+  into the cochains of `X` restricting to zero on the small cochains of `U ∪ V`.
 * `TauCeti.LocalCoefficientSystem.directCochainComplexToSmallRelative`: the inclusion into it of the
   relative cochains of `(X, U ∪ V)`.
 * `TauCeti.LocalCoefficientSystem.relativeCupCochain`: the cup product of relative cochains of
@@ -130,28 +132,6 @@ lemma cochainComplexToSmallUnion_comp_smallCochainComplexι :
             ((↑) ⁻¹' V : Set ↥(U ∪ V)))) ((TopPair.ofSubset (U ∪ V)).subspaceSystem N)) := by
   rw [cochainComplexToSmallUnion_def, Category.assoc, cochainComplexToSmall_smallCochainComplexι]
 
-/-- A cochain of `X` restricting to zero on `W` restricts to zero on the points of `S` lying in `W`,
-read as a subset of `S`. -/
-private lemma cochainComplexPullback_f_cochainComplexPullback_f_eq_zero (S W : Set X) {n : ℕ}
-    (c : N.cochainComplex.X n)
-    (hc : (cochainComplexPullback (TopPair.ofSubset W).map N).f n c = 0) :
-    (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal ((↑) ⁻¹' W : Set ↥S)))
-        ((TopPair.ofSubset S).subspaceSystem N)).f n
-      ((cochainComplexPullback (TopPair.ofSubset S).map N).f n c) = 0 := by
-  have h := ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
-    (cochainComplexPullback_comp (TopCat.ofHom (ContinuousMap.subtypeVal
-      ((↑) ⁻¹' W : Set ↥S))) (TopPair.ofSubset S).map N) n) c
-  simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply] at h
-  -- The inclusion of the points of `S` lying in `W` into `X` is, by definition, the map
-  -- `x ↦ ⟨x.val.val, x.property⟩` into `W` followed by the inclusion of `W`.
-  have h₀ : (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal
-      ((↑) ⁻¹' W : Set ↥S)) ≫ (TopPair.ofSubset S).map) N).f n c = 0 :=
-    cochainComplexPullback_comp_f_eq_zero
-      (TopCat.ofHom (Y := TopCat.of ↥W)
-        ⟨fun x : (Subtype.val ⁻¹' W : Set ↥S) ↦ ⟨x.val.val, x.property⟩, by fun_prop⟩)
-      (TopPair.ofSubset W).map N hc
-  rw [← h, h₀, map_zero]
-
 /-- **The cochains of `X` with values in `N` vanishing on the simplices of `U` and on those of
 `V`**: the kernel of the restriction to the small cochains of `U ∪ V`. They contain the relative
 cochains of `(X, U ∪ V)`, which vanish on all simplices of `U ∪ V`, and compute the same cohomology
@@ -173,6 +153,23 @@ of `U ∪ V`. -/
 lemma smallRelativeCochainComplexι_comp_cochainComplexToSmallUnion :
     smallRelativeCochainComplexι N U V ≫ cochainComplexToSmallUnion N U V = 0 :=
   kernel.condition _
+
+variable {N U V} in
+/-- A morphism into the cochains of `X` whose restriction to the small cochains of `U ∪ V` is zero
+lifts to the cochains vanishing on the simplices of `U` and of `V`. -/
+def smallRelativeCochainComplexLift {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
+    (f : C ⟶ N.cochainComplex) (hf : f ≫ cochainComplexToSmallUnion N U V = 0) :
+    C ⟶ smallRelativeCochainComplex N U V :=
+  kernel.lift _ f hf
+
+variable {N U V} in
+/-- The lift to the cochains vanishing on the simplices of `U` and of `V`, read in the cochains of
+`X`, is the original morphism. -/
+@[reassoc (attr := simp)]
+lemma smallRelativeCochainComplexLift_ι {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
+    (f : C ⟶ N.cochainComplex) (hf : f ≫ cochainComplexToSmallUnion N U V = 0) :
+    smallRelativeCochainComplexLift f hf ≫ smallRelativeCochainComplexι N U V = f :=
+  kernel.lift_ι _ _ _
 
 /-- The cochain sequence `C*(X; U, V; N) ⟶ C*(X; N) ⟶ C*_{U,V}(U ∪ V; N)`. -/
 abbrev smallRelativeCochainComplexShortComplex :
@@ -249,14 +246,14 @@ theorem cochainComplexToSmallUnion_f_eq_zero {n : ℕ} (c : N.cochainComplex.X n
     (hV : (cochainComplexPullback (TopPair.ofSubset V).map N).f n c = 0) :
     (cochainComplexToSmallUnion N U V).f n c = 0 :=
   (cochainComplexToSmallUnion_f_eq_zero_iff N U V c).2
-    ⟨cochainComplexPullback_f_cochainComplexPullback_f_eq_zero N (U ∪ V) U c hU,
-      cochainComplexPullback_f_cochainComplexPullback_f_eq_zero N (U ∪ V) V c hV⟩
+    ⟨TopPair.cochainComplexPullback_f_cochainComplexPullback_f_eq_zero N (U ∪ V) U c hU,
+      TopPair.cochainComplexPullback_f_cochainComplexPullback_f_eq_zero N (U ∪ V) V c hV⟩
 
 /-- The relative cochains of `(X, U ∪ V)` vanish on the simplices of `U` and of `V`: their inclusion
 into the cochains of `X` lifts to the cochains vanishing on those simplices. -/
 def directCochainComplexToSmallRelative :
     (TopPair.ofSubset (U ∪ V)).directCochainComplex N ⟶ smallRelativeCochainComplex N U V :=
-  kernel.lift _ ((TopPair.ofSubset (U ∪ V)).directCochainComplexι N) (by
+  smallRelativeCochainComplexLift ((TopPair.ofSubset (U ∪ V)).directCochainComplexι N) (by
     rw [cochainComplexToSmallUnion_def,
       TopPair.directCochainComplexι_comp_cochainComplexPullback_assoc, zero_comp])
 
@@ -266,7 +263,7 @@ is the same cochain of `X`. -/
 lemma directCochainComplexToSmallRelative_smallRelativeCochainComplexι :
     directCochainComplexToSmallRelative N U V ≫ smallRelativeCochainComplexι N U V =
       (TopPair.ofSubset (U ∪ V)).directCochainComplexι N :=
-  kernel.lift_ι _ _ _
+  smallRelativeCochainComplexLift_ι _ _
 
 /-- The map from the cochain sequence of the pair `(X, U ∪ V)` to that of the cochains vanishing on
 the simplices of `U` and of `V`: the inclusion of relative cochains, the identity of the cochains
@@ -311,6 +308,23 @@ theorem quasiIso_directCochainComplexToSmallRelative
 
 end SmallQuasiIso
 
+section SmallQuasiIsoSameUniverse
+
+variable {R : Type (max v w)} [Ring R] (N : LocalCoefficientSystem.{max v w, v, max v w} R X)
+  (U V : Set X)
+
+/-- `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToSmallRelative` for a ring and
+local systems in the same universe `max v w`, as for the cup product. There the inclusion is
+`directCochainComplexToSmallRelative.{max v w, v, w}`, a different constant from the inclusion
+`directCochainComplexToSmallRelative.{max v w, v, max v w}` of the general statement. -/
+theorem quasiIso_directCochainComplexToSmallRelative'
+    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) :
+    QuasiIso (directCochainComplexToSmallRelative N U V) :=
+  quasiIso_directCochainComplexToSmallRelative_of_quasiIso N U V
+    (quasiIso_cochainComplexToSmall _ hU hV (Set.eq_univ_of_forall fun x ↦ x.property))
+
+end SmallQuasiIsoSameUniverse
+
 section SmallCoefficients
 
 variable {R : Type u} [Ring R] {N N' N'' : LocalCoefficientSystem.{u, v, max v w} R X}
@@ -344,7 +358,8 @@ private lemma cochainComplexPullback_f_cochainComplexPullback_f_coefficientMap (
 morphism `ζ : N ⟶ N'` of local systems keeps a cochain vanishing on those simplices. -/
 def smallRelativeCochainComplexCoefficientMap (ζ : N ⟶ N') :
     smallRelativeCochainComplex N U V ⟶ smallRelativeCochainComplex N' U V :=
-  kernel.lift _ (smallRelativeCochainComplexι N U V ≫ cochainComplexCoefficientMap ζ) (by
+  smallRelativeCochainComplexLift
+    (smallRelativeCochainComplexι N U V ≫ cochainComplexCoefficientMap ζ) (by
     ext n c : 3
     have hc := (cochainComplexToSmallUnion_f_eq_zero_iff N U V
       ((smallRelativeCochainComplexι N U V).f n c)).1
@@ -361,7 +376,7 @@ coefficients on the cochains of `X`. -/
 lemma smallRelativeCochainComplexCoefficientMap_comp_smallRelativeCochainComplexι (ζ : N ⟶ N') :
     smallRelativeCochainComplexCoefficientMap U V ζ ≫ smallRelativeCochainComplexι N' U V =
       smallRelativeCochainComplexι N U V ≫ cochainComplexCoefficientMap ζ :=
-  kernel.lift_ι _ _ _
+  smallRelativeCochainComplexLift_ι _ _
 
 /-- In each degree, the inclusion into the cochains of `X` commutes with change of coefficients. -/
 @[reassoc, elementwise (attr := simp)]
@@ -475,16 +490,6 @@ section Cohomology
 variable {L K N : LocalCoefficientSystem.{max v w, v, max v w} R X} (μ : L ⊗ K ⟶ N) {U V : Set X}
   (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V)))
 
-variable (N) in
-include hU hV in
-/-- `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToSmallRelative` at the
-coefficient universe `max v w` of the cup product. That statement names the inclusion through the
-universe parameter `max (max v w) w`, equal but not syntactically equal to the `w` used here. -/
-private lemma quasiIso_directCochainComplexToSmallRelative_cup :
-    QuasiIso (directCochainComplexToSmallRelative N U V) :=
-  quasiIso_directCochainComplexToSmallRelative_of_quasiIso N U V
-    (quasiIso_cochainComplexToSmall _ hU hV (Set.eq_univ_of_forall fun x ↦ x.property))
-
 /-- **The relative cup product** `Hᵖ(X, U; L) × H^q(X, V; K) ⟶ Hⁿ(X, U ∪ V; N)` for subsets `U` and
 `V` of `X` which are open in `U ∪ V`, and `p + q = n`, through a pairing `μ : L ⊗ K ⟶ N`: the class
 of the cup product of representing cocycles, which vanishes on the simplices of `U` and of `V`,
@@ -494,7 +499,7 @@ def relativeCup (p q n : ℕ) (h : p + q = n) :
     (TopPair.ofSubset U).directCohomology L p →ₗ[R]
       (TopPair.ofSubset V).directCohomology K q →ₗ[R]
         (TopPair.ofSubset (U ∪ V)).directCohomology N n :=
-  have := quasiIso_directCochainComplexToSmallRelative_cup N hU hV
+  have := quasiIso_directCochainComplexToSmallRelative' N U V hU hV
   (TauCeti.CochainComplex.moduleCatHomologyMap₂ (relativeCupCochain μ U V)
     (d_relativeCupCochain μ U V) p q n h).compr₂
       (inv (homologyMap (directCochainComplexToSmallRelative N U V) n)).hom
@@ -510,7 +515,7 @@ lemma homologyMap_directCochainComplexToSmallRelative_relativeCup (p q n : ℕ) 
         (relativeCup μ hU hV p q n h x y) =
       TauCeti.CochainComplex.moduleCatHomologyMap₂ (relativeCupCochain μ U V)
         (d_relativeCupCochain μ U V) p q n h x y := by
-  have := quasiIso_directCochainComplexToSmallRelative_cup N hU hV
+  have := quasiIso_directCochainComplexToSmallRelative' N U V hU hV
   simp [relativeCup]
 
 /-- **The relative cup product in absolute cohomology**: the image of `x ⌣ y` under
@@ -597,7 +602,7 @@ theorem relativeCup_coefficient_naturality (hμ : μ ≫ ζ = (η ⊗ₘ θ) ≫
         (relativeCup μ hU hV p q n h x y) =
       relativeCup μ' hU hV p q n h (((TopPair.ofSubset U).directCohomologyCoefficientMap η p).hom x)
         (((TopPair.ofSubset V).directCohomologyCoefficientMap θ q).hom y) := by
-  have := quasiIso_directCochainComplexToSmallRelative_cup N' hU hV
+  have := quasiIso_directCochainComplexToSmallRelative' N' U V hU hV
   refine (ModuleCat.mono_iff_injective
     (homologyMap (directCochainComplexToSmallRelative N' U V) n)).1 inferInstance ?_
   -- The inclusion into the cochains vanishing on `U` and on `V` commutes with `ζ` in cohomology.

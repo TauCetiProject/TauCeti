@@ -139,16 +139,20 @@ lemma cochainComplexPullback_comp_eqToHom {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f �
     ← cochainComplexCoefficientMap_comp, eqToHom_trans, eqToHom_refl,
     cochainComplexCoefficientMap_id, Category.comp_id]
 
-/-- A cochain restricting to zero along `g` restricts to zero along every composite `f ≫ g`. -/
-theorem cochainComplexPullback_comp_f_eq_zero (g : Y ⟶ Z) (L : LocalCoefficientSystem.{u, v, w} R Z)
-    {n : ℕ} {c : (cochainComplex L).X n} (hc : (cochainComplexPullback g L).f n c = 0) :
-    (cochainComplexPullback (f ≫ g) L).f n c = 0 := by
-  have h := ConcreteCategory.congr_hom
+variable {f} in
+/-- A cochain restricting to zero along `g` restricts to zero along every map `h` equal to the
+composite `f ≫ g`. -/
+theorem cochainComplexPullback_comp_f_eq_zero {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h)
+    (L : LocalCoefficientSystem.{u, v, w} R Z) {n : ℕ} {c : (cochainComplex L).X n}
+    (hc : (cochainComplexPullback g L).f n c = 0) :
+    (cochainComplexPullback h L).f n c = 0 := by
+  subst hfg
+  have e := ConcreteCategory.congr_hom
     (HomologicalComplex.congr_hom (cochainComplexPullback_comp f g L) n) c
-  simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply, hc, map_zero] at h
+  simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply, hc, map_zero] at e
   exact (ModuleCat.mono_iff_injective _).1 (inferInstanceAs (Mono
     ((cochainComplexCoefficientMap ((pullbackCompIso f.hom g.hom).hom.app L)).f n)))
-      (h.trans (map_zero _).symm)
+      (e.trans (map_zero _).symm)
 
 /-- Pullback of cochains along a monomorphism is surjective in every degree: a cochain on the
 simplices of `X` extends by zero to the other simplices of `Y`. -/
