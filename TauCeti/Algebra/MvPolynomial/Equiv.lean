@@ -205,6 +205,19 @@ theorem finSuccEquiv'_pderiv (f : MvPolynomial (Fin (n + 1)) R) (p : Fin (n + 1)
       simp [Derivation.leibniz, smul_eq_mul, pderiv_X, hf, Polynomial.derivative_mul,
         mul_comm]
 
+/-- Renaming singleton variables before passing to univariate polynomials gives the same
+algebra equivalence as passing to univariate polynomials directly. -/
+@[simp]
+theorem renameEquiv_trans_uniqueAlgEquiv {σ τ : Type*} [Unique σ] [Unique τ] (e : σ ≃ τ) :
+    (renameEquiv R e).trans (uniqueAlgEquiv R τ) = uniqueAlgEquiv R σ := by
+  apply AlgEquiv.ext
+  have h : ((renameEquiv R e).trans (uniqueAlgEquiv R τ)).toAlgHom =
+      (uniqueAlgEquiv R σ).toAlgHom := by
+    apply algHom_ext
+    intro i
+    simp [renameEquiv_apply, uniqueAlgEquiv_apply]
+  exact AlgHom.congr_fun h
+
 /-- In one variable, `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial
 derivative. -/
 theorem uniqueAlgEquiv_pderiv {σ : Type*} [Unique σ] (i : σ) (f : MvPolynomial σ R) :
