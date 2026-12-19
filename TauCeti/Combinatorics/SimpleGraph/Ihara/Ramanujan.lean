@@ -60,12 +60,10 @@ theorem satisfiesRiemannHypothesis_iff_forall_norm_eq_inv_sqrt {G : SimpleGraph 
       Complex.norm_cpow_eq_rpow_re_of_pos hq0 (-s)
   refine ⟨fun hRH u hlo hhi hdet ↦ ?_, fun hU s hs0 hs1 hdet ↦ ?_⟩
   · have hpos : 0 < ‖u‖ := (inv_pos.2 hq0).trans hlo
-    obtain ⟨s, rfl, hsre⟩ := TauCeti.exists_cpow_neg_eq_of_ne_zero hq1 (norm_pos_iff.1 hpos)
-    have hs0 : 0 < s.re := by
-      rw [hsre]
-      exact div_pos (neg_pos.2 (Real.log_neg hpos hhi)) (Real.log_pos hq1)
-    have hs1 : s.re < 1 := by
-      rw [hsre, div_lt_one (Real.log_pos hq1)]
+    obtain ⟨s, rfl, hs⟩ := TauCeti.exists_cpow_neg_eq_of_ne_zero hq0 hq1.ne' (norm_pos_iff.1 hpos)
+    have hs0 : 0 < s.re :=
+      (div_pos (neg_pos.2 (Real.log_neg hpos hhi)) (Real.log_pos hq1)).trans_eq hs.symm
+    have hs1 : s.re < 1 := hs.trans_lt <| (div_lt_one (Real.log_pos hq1)).2 <| by
       linarith [Real.log_inv (q : ℝ), Real.log_lt_log (inv_pos.2 hq0) hlo]
     have hRe := hRH s hs0 hs1 (by simpa only [Complex.ofReal_natCast] using hdet)
     rw [Complex.ofReal_natCast, hnorm, hRe, Real.rpow_neg hq0.le, Real.sqrt_eq_rpow]
@@ -81,15 +79,15 @@ Ramanujan iff every zero `u` of `det (1 - u B)` with `q⁻¹ < ‖u‖ < 1` has 
 theorem isRamanujan_iff_forall_norm_eq_inv_sqrt {q : ℕ} (hG : G.IsRegularOfDegree (q + 1)) :
     G.IsRamanujan q ↔ ∀ u : ℂ, (q : ℝ)⁻¹ < ‖u‖ → ‖u‖ < 1 →
       (1 - u • G.hashimotoMatrix ℂ).det = 0 → ‖u‖ = (√q)⁻¹ := by
-  rw [isRamanujan_def]
   rcases Nat.lt_or_ge q 2 with hq | hq
-  · -- `q = 0`: `|λ_v| = 1` and `B = 0`; `q = 1`: the annulus is empty and `|λ_v| ≤ 2 = 2 √1`
+  · -- `q = 0`: `|λ_v| = 1`, `det (1 - u B) = 1`; `q = 1`: empty annulus, `|λ_v| ≤ 2 = 2 √1`
     interval_cases q
-    · exact iff_of_true (fun v hv ↦ absurd (abs_eigenvalues_eq_one_of_isRegularOfDegree_one hG v)
-        (by simpa using hv)) fun u _ _ h ↦ by
-          simp [hashimotoMatrix_eq_zero_of_isRegularOfDegree_one hG] at h
-    · refine iff_of_true (fun v _ ↦ ?_) fun u hlo hhi _ ↦ absurd (hlo.trans hhi) (by norm_num)
+    · exact iff_of_true (isRamanujan_zero_of_isRegularOfDegree_one hG) fun u _ _ h ↦ absurd h
+        ((det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree_one hG u).trans_ne one_ne_zero)
+    · refine iff_of_true ((G.isRamanujan_def 1).2 fun v _ ↦ ?_) fun u hlo hhi _ ↦
+        absurd (hlo.trans hhi) (by norm_num)
       simpa [one_add_one_eq_two] using abs_eigenvalues_le_of_isRegularOfDegree hG v
+  rw [isRamanujan_def]
   have hq' : (1 : ℝ) < q := by exact_mod_cast hq
   have hq0' : (0 : ℝ) < q := zero_lt_one.trans hq'
   have hdet :=
@@ -133,10 +131,9 @@ Riemann hypothesis. No connectivity assumption is needed. -/
 theorem isRamanujan_iff_satisfiesRiemannHypothesis {q : ℕ} (hq : q ≠ 1)
     (hG : G.IsRegularOfDegree (q + 1)) : G.IsRamanujan q ↔ G.SatisfiesRiemannHypothesis q := by
   rcases eq_or_ne q 0 with rfl | hq0
-  · -- every `|λ_v| = 1`, and `B = 0`, so `det (1 - u B) = 1` never vanishes
-    refine iff_of_true ((G.isRamanujan_def 0).2 fun v hv ↦ absurd
-      (abs_eigenvalues_eq_one_of_isRegularOfDegree_one hG v) (by simpa using hv)) fun s _ _ h ↦ ?_
-    simp [hashimotoMatrix_eq_zero_of_isRegularOfDegree_one hG] at h
+  · -- every `|λ_v| = 1`, and `det (1 - u B) = 1` never vanishes (unfolding the definition)
+    exact iff_of_true (isRamanujan_zero_of_isRegularOfDegree_one hG) fun s _ _ h ↦ absurd h
+      ((det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree_one hG _).trans_ne one_ne_zero)
   exact (isRamanujan_iff_forall_norm_eq_inv_sqrt hG).trans
     (satisfiesRiemannHypothesis_iff_forall_norm_eq_inv_sqrt (by omega)).symm
 

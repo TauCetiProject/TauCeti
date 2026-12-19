@@ -482,12 +482,9 @@ theorem norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero (hq : 0 ≤ q) {z : ℂ} {t 
   -- `X² ∓ (q + 1) X + q = (X ∓ 1) (X ∓ q)`
   rcases eq_or_eq_neg_of_abs_eq ht with rfl | rfl
   · have h : (z - 1) * (z - q) = 0 := by push_cast at hz ⊢; linear_combination hz
-    rcases mul_eq_zero.1 h with h | h
-    exacts [.inl (by simp [sub_eq_zero.1 h]), .inr (by simp [sub_eq_zero.1 h, abs_of_nonneg hq])]
+    rcases mul_eq_zero.1 h with h | h <;> simp [sub_eq_zero.1 h, abs_of_nonneg hq]
   · have h : (z + 1) * (z + q) = 0 := by push_cast at hz ⊢; linear_combination hz
-    rcases mul_eq_zero.1 h with h | h
-    exacts [.inl (by simp [eq_neg_of_add_eq_zero_left h]),
-      .inr (by simp [eq_neg_of_add_eq_zero_left h, abs_of_nonneg hq])]
+    rcases mul_eq_zero.1 h with h | h <;> simp [eq_neg_of_add_eq_zero_left h, abs_of_nonneg hq]
 
 /-- If `1 < q` and `2 √q < |t| < q + 1`, then `X² - t X + q` has a real root `z` with
 `√q < |z| < q`. -/
@@ -496,14 +493,13 @@ theorem exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt (hq : 1 < q) {t : ℝ}
     ∃ z : ℝ, z ^ 2 - t * z + q = 0 ∧ √q < |z| ∧ |z| < q := by
   have hq0 : 0 < q := zero_lt_one.trans hq
   -- the larger root `(|t| + √(t² - 4 q)) / 2` of `X² - |t| X + q` lies in `(√q, q)`
-  have key : ∃ z : ℝ, z ^ 2 - |t| * z + q = 0 ∧ √q < z ∧ z < q := by
+  obtain ⟨z, hz, hlo', hhi'⟩ : ∃ z : ℝ, z ^ 2 - |t| * z + q = 0 ∧ √q < z ∧ z < q := by
     have hd := Real.sq_sqrt (by nlinarith [Real.sq_sqrt hq0.le, Real.sqrt_nonneg q] :
       0 ≤ |t| ^ 2 - 4 * q)
     have hlt : √(|t| ^ 2 - 4 * q) < 2 * q - |t| :=
       (Real.sqrt_lt' (by linarith)).2 (by nlinarith [mul_pos hq0 (sub_pos.2 hhi)])
     exact ⟨(|t| + √(|t| ^ 2 - 4 * q)) / 2, by linear_combination hd / 4,
       by linarith [Real.sqrt_nonneg (|t| ^ 2 - 4 * q)], by linarith⟩
-  obtain ⟨z, hz, hlo', hhi'⟩ := key
   have hz0 : |z| = z := abs_of_pos ((Real.sqrt_nonneg q).trans_lt hlo')
   rcases abs_choice t with ht | ht
   · refine ⟨z, by rwa [ht] at hz, ?_, ?_⟩ <;> rwa [hz0]

@@ -123,9 +123,8 @@ theorem charpoly_hashimotoMatrix_of_isRegularOfDegree (hG : G.IsRegularOfDegree 
 
 /-- If `G` is `(q + 1)`-regular with `1 ≤ q`, then for every `u` in a commutative `ℝ`-algebra,
 `det (1 - u B) = (1 - u²) ^ (e - n) ∏ᵥ (1 - λ_v u + q u²)`. -/
-theorem det_one_sub_smul_hashimotoMatrix_eq_prod_of_isRegularOfDegree
-    (hG : G.IsRegularOfDegree (q + 1)) (hq : 1 ≤ q) {R : Type*} [CommRing R] [Algebra ℝ R]
-    (u : R) :
+theorem det_one_sub_smul_hashimotoMatrix_eq_prod_of_isRegularOfDegree {R : Type*} [CommRing R]
+    [Algebra ℝ R] (hG : G.IsRegularOfDegree (q + 1)) (hq : 1 ≤ q) (u : R) :
     (1 - u • G.hashimotoMatrix R).det = (1 - u ^ 2) ^ (#G.edgeFinset - Fintype.card V) *
       ∏ v, (1 - algebraMap ℝ R ((G.isHermitian_adjMatrix ℝ).eigenvalues v) * u + q * u ^ 2) := by
   have h := congrArg (aeval u) (charpolyRev_hashimotoMatrix_of_isRegularOfDegree hG hq)
@@ -133,13 +132,14 @@ theorem det_one_sub_smul_hashimotoMatrix_eq_prod_of_isRegularOfDegree
   simpa only [map_mul, map_pow, map_prod, map_add, map_sub, map_one, aeval_C, aeval_X,
     map_natCast] using h
 
-/-- The Hashimoto matrix of a `1`-regular graph vanishes: no dart has a non-backtracking
-successor. -/
-theorem hashimotoMatrix_eq_zero_of_isRegularOfDegree_one {R : Type*} [Zero R] [One R]
-    (hG : G.IsRegularOfDegree 1) : G.hashimotoMatrix R = 0 := by
-  ext a b
-  rw [hashimotoMatrix_apply, Matrix.zero_apply, ite_eq_right_iff]
-  -- a non-backtracking successor of `a` needs a second neighbour of `a.snd`
-  exact fun h ↦ absurd (exists_nonBacktrackingDartAdj_iff.1 ⟨b, h⟩) (by rw [hG a.snd]; norm_num)
+/-- For a `1`-regular graph, `det (1 - u B) = 1` for every `u` in a commutative ring: `B = 0`,
+since no dart has a non-backtracking successor. -/
+theorem det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree_one {R : Type*} [CommRing R]
+    (hG : G.IsRegularOfDegree 1) (u : R) : (1 - u • G.hashimotoMatrix R).det = 1 := by
+  -- a non-backtracking successor of a dart `a` needs a second neighbour of `a.snd`
+  have hB : G.hashimotoMatrix R = 0 := Matrix.ext fun a b ↦ by
+    rw [hashimotoMatrix_apply, Matrix.zero_apply, ite_eq_right_iff]
+    exact fun h ↦ absurd (exists_nonBacktrackingDartAdj_iff.1 ⟨b, h⟩) (by rw [hG a.snd]; norm_num)
+  rw [hB, smul_zero, sub_zero, det_one]
 
 end SimpleGraph

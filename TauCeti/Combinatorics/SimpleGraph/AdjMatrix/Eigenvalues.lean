@@ -571,6 +571,13 @@ theorem isRamanujan_def (q : ℕ) : G.IsRamanujan q ↔ ∀ v,
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
       |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q := (Iff.rfl)
 
+variable {G} in
+/-- A `1`-regular graph is Ramanujan for the parameter `0`. -/
+theorem isRamanujan_zero_of_isRegularOfDegree_one (hG : G.IsRegularOfDegree 1) :
+    G.IsRamanujan 0 :=
+  (G.isRamanujan_def 0).2 fun v hv ↦
+    absurd (abs_eigenvalues_eq_one_of_isRegularOfDegree_one hG v) (by simpa using hv)
+
 /-- The largest adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem largestEigenvalue_le_maxDegree [Nonempty V] : G.largestEigenvalue ≤ G.maxDegree := by
   rw [G.largestEigenvalue_def]
