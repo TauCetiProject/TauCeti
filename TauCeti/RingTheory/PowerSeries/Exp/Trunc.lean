@@ -78,18 +78,37 @@ theorem one_le_eval_trunc_rescale_exp {z t : A} (h : 0 ≤ z * t) (n : ℕ) :
   exact sum_nonneg fun i _ ↦
     mul_nonneg (Nat.algebraMap_one_div_factorial_mem_Icc (K := ℚ) (i + 1)).1 (pow_nonneg h _)
 
+/-- At a point of absolute value at most one, the last monomial of the exponential
+Taylor polynomial of degree at most n has absolute value at most |z|^n. -/
+theorem abs_eval_trunc_succ_sub_trunc_rescale_exp_le (z : A) (n : ℕ) {t : A} (ht : |t| ≤ 1) :
+    |(trunc (n + 1) (rescale z (exp A))).eval t - (trunc n (rescale z (exp A))).eval t| ≤
+      |z| ^ n := by
+  have hfac := n.algebraMap_one_div_factorial_mem_Icc (K := ℚ) (A := A)
+  rw [trunc_succ]
+  simp only [Polynomial.eval_add, add_sub_cancel_left, Polynomial.eval_monomial, coeff_rescale,
+    coeff_exp, abs_mul, abs_pow, abs_of_nonneg hfac.1]
+  calc
+    _ ≤ |z| ^ n * algebraMap ℚ A (1 / (n.factorial : ℚ)) :=
+      mul_le_of_le_one_right (mul_nonneg (pow_nonneg (abs_nonneg z) _) hfac.1)
+        (pow_le_one₀ (abs_nonneg t) ht)
+    _ ≤ _ := mul_le_of_le_one_right (pow_nonneg (abs_nonneg z) _) hfac.2
+
 /-- At any point with absolute value at most `1`, the absolute residual of the Taylor
 polynomial in `P' = z P` is at most `|z|^(n+1)`. -/
 theorem abs_eval_derivative_sub_mul_eval_trunc_rescale_exp_le
     (z : A) {t : A} (ht : |t| ≤ 1) (n : ℕ) :
     |(trunc (n + 1) (rescale z (exp A))).derivative.eval t -
         z * (trunc (n + 1) (rescale z (exp A))).eval t| ≤ |z| ^ (n + 1) := by
-  rw [eval_derivative_sub_mul_eval_trunc_rescale_exp]
-  have hcoeff := n.algebraMap_one_div_factorial_mem_Icc (K := ℚ) (A := A)
-  simp only [abs_mul, abs_neg, abs_pow, abs_of_nonneg hcoeff.1]
-  have hz : 0 ≤ |z| ^ (n + 1) := by positivity
-  exact (mul_le_of_le_one_right (mul_nonneg hz hcoeff.1) (pow_le_one₀ (abs_nonneg t) ht)).trans
-    (mul_le_of_le_one_right hz hcoeff.2)
+  have hres :
+      (trunc (n + 1) (rescale z (exp A))).derivative.eval t -
+        z * (trunc (n + 1) (rescale z (exp A))).eval t =
+      -z * ((trunc (n + 1) (rescale z (exp A))).eval t - (trunc n (rescale z (exp A))).eval t) := by
+    rw [← trunc_derivative, derivative_rescale_exp, trunc_C_mul, Polynomial.eval_mul,
+      Polynomial.eval_C]
+    ring
+  rw [hres, abs_mul, abs_neg, pow_succ, mul_comm (|z| ^ n)]
+  exact mul_le_mul_of_nonneg_left
+    (abs_eval_trunc_succ_sub_trunc_rescale_exp_le z n ht) (abs_nonneg z)
 
 end Ordered
 
