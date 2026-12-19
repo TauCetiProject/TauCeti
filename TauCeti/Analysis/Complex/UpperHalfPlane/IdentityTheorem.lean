@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 public import Mathlib.Analysis.Complex.Convex
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Tactic.Linarith
@@ -20,13 +20,12 @@ also determines equality on the entire upper half plane.
 
 The `AnalyticOnNhd` statements require no completeness assumption. For
 manifold-holomorphic functions into a complete complex normed space, obtain the analytic
-canonical extensions using `UpperHalfPlane.analyticOnNhd_of_mdifferentiable` from the
-upper-half-plane manifold module, then apply these same identity theorems.
+canonical extensions pointwise using `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`
+from the upper-half-plane manifold module, then apply these identity theorems.
 -/
 public section
 namespace UpperHalfPlane
 open Filter Topology
-open scoped Manifold
 
 /-- Agreement on a set accumulating at some upper-half-plane point τ, frequently in
 `𝓝[≠] τ`, determines analytic functions. -/
@@ -48,7 +47,8 @@ theorem eq_of_frequently_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
   funext z
   simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hall z.im_pos
 
-/-- Local equality at any upper-half-plane point determines analytic canonical extensions. -/
+/-- Functions with analytic canonical extensions that agree on a neighbourhood of an
+upper-half-plane point are equal. -/
 theorem eq_of_eventuallyEq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
@@ -56,7 +56,8 @@ theorem eq_of_eventuallyEq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
     (hc : f =ᶠ[𝓝 τ] g) : f = g :=
   eq_of_frequently_eq f g τ hf hg (hc.filter_mono nhdsWithin_le_nhds).frequently
 
-/-- Agreement above any height determines the original upper-half-plane functions. -/
+/-- Functions with analytic canonical extensions that agree wherever `R < im τ`,
+for a fixed real height `R`, are equal. -/
 theorem eq_of_forall_im_gt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f g : UpperHalfPlane → E) (R : ℝ)
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)

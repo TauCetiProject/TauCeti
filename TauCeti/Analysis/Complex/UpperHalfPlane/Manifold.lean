@@ -51,7 +51,7 @@ roots `aᵢ` are holomorphic.
 * `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`.
 * `UpperHalfPlane.mdifferentiableAt_iff_vector` and `mdifferentiable_iff_vector` —
   canonical complex-chart differentiability for normed-space targets, without completeness.
-* `UpperHalfPlane.analyticOnNhd_of_mdifferentiable` — analyticity of the canonical extension
+* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` — analyticity of the canonical extension
   for complete normed-space targets.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
   in two variables.
@@ -168,13 +168,6 @@ theorem mdifferentiable_coeff_prod_X_sub_C {ι : Type*} (s : Finset ι) {a : ι 
   ext τ
   rw [Function.comp_apply, Finset.prod_coe_sort s fun i ↦ X - C (a i τ)]
 
-/-- A function holomorphic on `ℍ` composes with `ofComplex` to a function analytic at
-every point of the open upper half-plane. -/
-lemma analyticAt_comp_ofComplex {f : ℍ → ℂ} (hf : MDiff f) {w : ℂ} (hw : 0 < w.im) :
-    AnalyticAt ℂ (f ∘ ofComplex) w :=
-  (UpperHalfPlane.mdifferentiable_iff.mp hf).analyticAt
-    (isOpen_upperHalfPlaneSet.mem_nhds hw)
-
 /-- Vector-valued manifold differentiability is ordinary differentiability in the complex chart. -/
 theorem _root_.UpperHalfPlane.mdifferentiableAt_iff_vector {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -195,12 +188,13 @@ theorem _root_.UpperHalfPlane.mdifferentiable_iff_vector {E : Type*}
     fun h ⟨z, hz⟩ ↦ mdifferentiableAt_iff_vector.mpr <| (h z hz).differentiableAt
       <| isOpen_upperHalfPlaneSet.mem_nhds hz⟩
 
-/-- Vector-valued manifold holomorphy gives an analytic canonical extension for complete targets. -/
-theorem _root_.UpperHalfPlane.analyticOnNhd_of_mdifferentiable {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {f : UpperHalfPlane → E} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
-    AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
-  (mdifferentiable_iff_vector.mp hf).analyticOnNhd isOpen_upperHalfPlaneSet
+/-- A manifold-holomorphic function into a complete complex normed space has an analytic
+canonical extension at every point of the open upper half plane. -/
+lemma analyticAt_comp_ofComplex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {f : ℍ → E} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f)
+    {w : ℂ} (hw : 0 < w.im) : AnalyticAt ℂ (f ∘ ofComplex) w :=
+  (UpperHalfPlane.mdifferentiable_iff_vector.mp hf).analyticAt
+    (isOpen_upperHalfPlaneSet.mem_nhds hw)
 
 /-- The zeros of a nonzero holomorphic function's complex extension do not accumulate at
 any point of the upper half-plane. -/
