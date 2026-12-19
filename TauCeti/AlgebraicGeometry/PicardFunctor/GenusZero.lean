@@ -376,60 +376,14 @@ theorem curvePeriod_eq_one_of_genus_eq_zero
   have h := (curvePeriod_dvd_iff f₀ (d := 1)).2 ⟨a, ha⟩
   exact Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp h)
 
-/-! The `k`-rational divisors of `Div_{X/k}(k)` are divisors on the base change
-`Spec k ×_k X` of `X` along the identity, a smooth proper geometrically connected curve over `k`
-of the same genus. -/
-
-section BaseChange
-
-/-- The base change of `X` along the identity of `Spec k`, as a scheme over `k`. -/
-private noncomputable local instance : (pullback (𝟙 S₀) f₀).Over S₀ := ⟨pullback.fst _ _⟩
-
-omit [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-  [GeometricallyConnected (X ↘ Spec (.of k))] in
-/-- The chosen `Over` instance uses the first projection as its structure morphism. -/
-@[simp]
-private theorem pullback_id_over :
-    pullback (𝟙 S₀) f₀ ↘ S₀ = pullback.fst (𝟙 S₀) f₀ := rfl
-
-private local instance : IsProper (pullback (𝟙 S₀) f₀ ↘ S₀) :=
-  inferInstanceAs (IsProper (pullback.fst _ _))
-
-private local instance : SmoothOfRelativeDimension 1 (pullback (𝟙 S₀) f₀ ↘ S₀) :=
-  inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst _ _))
-
-private local instance : GeometricallyConnected (pullback (𝟙 S₀) f₀ ↘ S₀) :=
-  inferInstanceAs (GeometricallyConnected (pullback.fst _ _))
-
-omit [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-  [GeometricallyConnected (X ↘ Spec (.of k))] in
-/-- The base change `Spec k ×_k X` of `X` along the identity, isomorphic to `X` over `k`, has
-the genus of `X`. -/
-private theorem finrank_cohomology_one_trivial_pullback_id :
-    Module.finrank k
-        (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (pullback (𝟙 S₀) f₀)).obj 1) =
-      Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) := by
-  have : (pullback.snd (𝟙 S₀) f₀).IsOver S₀ := by
-    constructor
-    rw [pullback_id_over]
-    exact pullback.condition.symm.trans (Category.comp_id _)
-  exact (pullback.snd (𝟙 S₀) f₀).finrank_cohomology_trivial_of_isIso k 1
-
 /-- **A genus-zero curve has index dividing two**: it has an effective divisor of degree two over
 `k`, with or without a rational point. -/
 theorem curveIndex_dvd_two_of_genus_eq_zero
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
     curveIndex f₀ ∣ 2 := by
   obtain ⟨I, hI, hd⟩ :=
-    Scheme.IdealSheafData.exists_isEffectiveCartier_finrank_eq_two_of_genus_eq_zero
-      (X := pullback (𝟙 S₀) f₀) (finrank_cohomology_one_trivial_pullback_id.trans hg)
-  rw [pullback_id_over] at hd
-  refine curveIndex_dvd f₀
-    ⟨⟨I, (mem_relativeEffectiveCartierSubfunctor_obj_iff f₀).2
-      ((Scheme.IdealSheafData.isRelativeEffectiveCartier_iff_isEffectiveCartier I
-        (pullback.fst (𝟙 S₀) f₀)).2 hI)⟩, ?_⟩
-  exact (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f₀).2
-    (funext fun s : S₀ ↦ (congrArg _ (Subsingleton.elim s default)).trans hd)
+    Scheme.IdealSheafData.exists_isEffectiveCartier_finrank_eq_two_of_genus_eq_zero hg
+  exact hd ▸ curveIndex_dvd_finrank_of_isEffectiveCartier f₀ hI
 
 /-- **A genus-zero curve without a rational point has index two**: every effective divisor over `k`
 has even degree, and some has degree two. Its period is one
@@ -439,22 +393,11 @@ theorem curveIndex_eq_two_of_genus_eq_zero_of_no_section
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
     (hs : ¬ ∃ s : S₀ ⟶ X, s ≫ f₀ = 𝟙 S₀) :
     curveIndex f₀ = 2 := by
-  refine Nat.dvd_antisymm (curveIndex_dvd_two_of_genus_eq_zero hg) ((dvd_curveIndex_iff f₀).2 ?_)
-  have hs' : ¬ ∃ s : S₀ ⟶ pullback (𝟙 S₀) f₀, s ≫ (pullback (𝟙 S₀) f₀ ↘ S₀) = 𝟙 S₀ := by
-    rintro ⟨s, hs'⟩
-    refine hs ⟨s ≫ pullback.snd _ _, ?_⟩
-    rw [Category.assoc, ← pullback.condition, Category.comp_id]
-    simpa only [pullback_id_over] using hs'
-  rintro d ⟨⟨I, hrel⟩, hd⟩
-  have hI := (Scheme.IdealSheafData.isRelativeEffectiveCartier_iff_isEffectiveCartier I
-    (pullback.fst (𝟙 S₀) f₀)).1 ((mem_relativeEffectiveCartierSubfunctor_obj_iff f₀).1 hrel)
-  have h := Scheme.IdealSheafData.even_finrank_of_isEffectiveCartier_of_genus_eq_zero
-    (X := pullback (𝟙 S₀) f₀) (finrank_cohomology_one_trivial_pullback_id.trans hg) hs' hI
-  rw [pullback_id_over] at h
-  have hd' : (I.subschemeι ≫ pullback.fst (𝟙 S₀) f₀).finrank (default : S₀) = d :=
-    congrFun ((mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f₀).1 hd) (default : S₀)
-  rw [hd'] at h
-  exact (Int.even_natCast d).1 h |>.two_dvd
+  refine Nat.dvd_antisymm (curveIndex_dvd_two_of_genus_eq_zero hg)
+    ((dvd_curveIndex_iff_forall_isEffectiveCartier f₀).2 fun I hI ↦ ?_)
+  exact (Int.even_natCast _).1
+    (Scheme.IdealSheafData.even_finrank_of_isEffectiveCartier_of_genus_eq_zero hg hs hI)
+    |>.two_dvd
 
 /-- **A genus-zero curve has index one exactly when it has a rational point**; otherwise its index
 is two (`curveIndex_eq_two_of_genus_eq_zero_of_no_section`). -/
@@ -465,8 +408,6 @@ theorem curveIndex_eq_one_iff_exists_section_of_genus_eq_zero
   by_contra hs
   rw [curveIndex_eq_two_of_genus_eq_zero_of_no_section hg hs] at h
   omega
-
-end BaseChange
 
 end GenusZero
 
