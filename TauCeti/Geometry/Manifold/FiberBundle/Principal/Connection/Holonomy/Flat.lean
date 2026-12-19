@@ -32,6 +32,13 @@ covering map for `Gᵐᵒᵖ` in the sense of Mathlib's `IsQuotientCoveringMap`
 horizontal local section is a neighbourhood of each of its points disjoint from its right
 translates, since the action is free and the section meets each fibre once.
 
+Without flatness, the right action is continuous for the leaf topology
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_const_smul`), and over a base
+without boundary every horizontal local section is continuous on its domain into it
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`): two horizontal local
+sections which agree at a point agree near it
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`).
+
 A differentiable horizontal map from a manifold, such as the horizontal lift of a `C²` path, is
 continuous for the leaf topology
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_of_isHorizontalMap`). Hence the
@@ -175,6 +182,15 @@ theorem toTotalSpace_smul (g : Gᵐᵒᵖ) (x : WithHorizontalLeafTopology A) :
 theorem proj_smul (g : Gᵐᵒᵖ) (x : WithHorizontalLeafTopology A) : proj (g • x) = proj x :=
   ManifoldTotalSpace.proj_smul g x.toTotalSpace
 
+/-- **The right action is continuous for the leaf topology** of any connection form: the right
+translate of the image of a horizontal local section is the image of the translated section. -/
+theorem continuous_const_smul [PrincipalBundle G P] (hA : IsConnectionForm A) (g : Gᵐᵒᵖ) :
+    Continuous fun x : WithHorizontalLeafTopology A ↦ g • x := by
+  refine continuous_generateFrom_iff.2 ?_
+  rintro _ ⟨s, U, hU, hs, rfl⟩
+  rw [Set.preimage_smul, ← image_smul, image_image]
+  simpa only [smul_mk, op_unop] using isOpen_image_mk (hs.op_smul hA hU g⁻¹.unop) hU
+
 /-! ### Horizontal maps are continuous for the leaf topology -/
 
 section Horizontal
@@ -216,6 +232,22 @@ theorem continuous_mk_of_isHorizontalMap [LocallyConnectedSpace M] (hA : IsConne
       (fun y _ v ↦ hfh.mfderiv_mem y v) hxN (by rw [hqx, hfb])
   filter_upwards [hN.mem_nhds hxN] with y hy
   exact ⟨q y, hNU hy, congrArg WithHorizontalLeafTopology.mk (heq hy)⟩
+
+/-- **Horizontal local sections are continuous for the leaf topology** of any connection form over
+a base without boundary: a horizontal local section over an open set `U` is continuous on `U` into
+the total space with the leaf topology, since it agrees near each point with any other horizontal
+local section through its value. -/
+theorem continuousOn_mk [IB.Boundaryless] (hA : IsConnectionForm A)
+    {s : B → ManifoldTotalSpace G P} {U : Set B} (hs : IsHorizontalSectionOn A s U)
+    (hU : IsOpen U) : ContinuousOn (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) U := by
+  refine fun b hb ↦ (tendsto_nhds_generateFrom_iff.2 ?_).mono_left nhdsWithin_le_nhds
+  rintro _ ⟨t, V, hV, ht, rfl⟩ ⟨c, hc, hcb⟩
+  have e : t c = s b := congrArg toTotalSpace hcb
+  have hcb' : c = b := by rw [← ht.proj_apply c hc, ← hs.proj_apply b hb, e]
+  subst hcb'
+  filter_upwards [hs.eventuallyEq_of_apply_eq hA hU hV ht hb hc e.symm, hV.mem_nhds hc]
+    with b' hb' hb'V
+  exact ⟨b', hb'V, congrArg WithHorizontalLeafTopology.mk hb'.symm⟩
 
 end Horizontal
 
@@ -261,23 +293,19 @@ theorem isTopologicalBasis (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a,
     IsTopologicalBasis {W : Set (WithHorizontalLeafTopology A) |
       ∃ (s : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A s U ∧
         W = (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U} := by
-  have : LocallyConnectedSpace HB := IB.toHomeomorph.locallyConnectedSpace
-  have := ChartedSpace.locallyConnectedSpace HB B
   refine ⟨?_, ?_, rfl⟩
   · rintro _ ⟨s₁, U₁, hU₁, hs₁, rfl⟩ _ ⟨s₂, U₂, hU₂, hs₂, rfl⟩ x ⟨⟨b₁, hb₁, h₁⟩, ⟨b₂, hb₂, h₂⟩⟩
     have e₁ : s₁ b₁ = x.toTotalSpace := congrArg toTotalSpace h₁
     have e₂ : s₂ b₂ = x.toTotalSpace := congrArg toTotalSpace h₂
     have hb : b₁ = b₂ := by rw [← hs₁.proj_apply b₁ hb₁, ← hs₂.proj_apply b₂ hb₂, e₁, e₂]
     subst hb
-    obtain ⟨V, ⟨hV, hbV, hVc⟩, hVU⟩ := (LocallyConnectedSpace.open_connected_basis b₁).mem_iff.1
-      ((hU₁.inter hU₂).mem_nhds ⟨hb₁, hb₂⟩)
-    have heq : EqOn s₁ s₂ V := hA.eqOn_of_isHorizontalSectionOn hs₁ hs₂ hV hVc.isPreconnected
-      (hVU.trans inter_subset_left) (hVU.trans inter_subset_right) hbV
-      (e₁.trans e₂.symm)
-    refine ⟨_, ⟨s₁, V, hV, hs₁.mono (hVU.trans inter_subset_left), rfl⟩, ⟨b₁, hbV, h₁⟩, ?_⟩
+    obtain ⟨V, hV, hVo, hbV⟩ := eventually_nhds_iff.1
+      ((hs₁.eventuallyEq_of_apply_eq hA hU₁ hU₂ hs₂ hb₁ hb₂ (e₁.trans e₂.symm)).and
+        ((hU₁.inter hU₂).mem_nhds ⟨hb₁, hb₂⟩))
+    refine ⟨_, ⟨s₁, V, hVo, hs₁.mono fun c hc ↦ (hV c hc).2.1, rfl⟩, ⟨b₁, hbV, h₁⟩, ?_⟩
     rintro _ ⟨c, hc, rfl⟩
-    exact ⟨⟨c, (hVU hc).1, rfl⟩,
-      ⟨c, (hVU hc).2, congrArg WithHorizontalLeafTopology.mk (heq hc).symm⟩⟩
+    exact ⟨⟨c, (hV c hc).2.1, rfl⟩,
+      ⟨c, (hV c hc).2.2, congrArg WithHorizontalLeafTopology.mk (hV c hc).1.symm⟩⟩
   · refine sUnion_eq_univ_iff.2 fun x ↦ ?_
     obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
     exact ⟨_, ⟨s, U, hU, hs, rfl⟩, hx⟩
@@ -300,11 +328,7 @@ theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
       rwa [image_congr (fun b hb ↦ hs.proj_apply b hb), image_id']
     · obtain ⟨x, hx⟩ := ManifoldTotalSpace.proj_surjective G P b
       exact ⟨⟨x⟩, hx⟩
-  continuous_const_smul g := by
-    refine continuous_generateFrom_iff.2 ?_
-    rintro _ ⟨s, U, hU, hs, rfl⟩
-    rw [Set.preimage_smul, ← image_smul, image_image]
-    simpa only [smul_mk, op_unop] using isOpen_image_mk (hs.op_smul hA hU g⁻¹.unop) hU
+  continuous_const_smul := WithHorizontalLeafTopology.continuous_const_smul hA
   apply_eq_iff_mem_orbit {e₁ e₂} := by
     refine ⟨fun h ↦ ?_, ?_⟩
     · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq h.symm
