@@ -19,8 +19,8 @@ and the source and target may be semirings, provided target addition is left can
 
 For a `Fin 2` matrix-valued algebra homomorphism, an off-diagonal entry satisfies the twisted
 Leibniz rule for the corresponding diagonal algebra maps, without a cancellation hypothesis.
-The triangular-derivation, Ore-extension, and free-generator modules use these matrix-entry
-lemmas.
+The triangular-derivation, Ore-extension and free-generator modules use that single lemma,
+`matrixEntry_twistedLeibniz_of_ne`.
 -/
 
 public section
