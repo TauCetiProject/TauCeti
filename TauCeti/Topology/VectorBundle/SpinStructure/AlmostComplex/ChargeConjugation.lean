@@ -82,6 +82,9 @@ of `K` cancel.
   `TauCeti.OrthonormalFrameBundle.chargeConjEquivTwistCanonicalBundle_toEquiv_mk` and
   `TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle_toEquiv_mk`: the three
   equivalences in frames, with their `_toEquiv_inl` versions.
+* `TauCeti.OrthonormalFrameBundle.twistTensorInverseTensorInverseEquiv_toEquiv_inl`: the
+  equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` sends `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]` to
+  `[(y, q), 1]`.
 * `TauCeti.OrthonormalFrameBundle.`
   `chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv`:
   Taubes's isomorphism is involutive.
@@ -382,6 +385,29 @@ def twistTensorInverseTensorInverseEquiv :
     (OrthonormalFrameLift.Equiv.refl _)
     (tensorInverseTensorInverseEquiv (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) Q)
 
+/-- **The equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` at `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]`**: it
+sends `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]` to `[(y, q), 1]` for points `y` of `s_ω`, `k` of `K` and `q`
+of `Q`. -/
+@[simp]
+theorem twistTensorInverseTensorInverseEquiv_toEquiv_inl {x : X}
+    (y : (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P x)
+    (k : canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ x) (q : Q x) :
+    (twistTensorInverseTensorInverseEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ Q).toEquiv x
+        (Extend.inl μ hμ
+          (P := FiberProd (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P
+            (Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+              (Inverse Circle (Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+                (Inverse Circle Q)))))
+          (FiberProd.mk y (Tensor.mk Circle k (Extend.inl ν hν (Tensor.mk Circle k
+            (Extend.inl ν hν q)))))) =
+      Extend.inl μ hμ (P := FiberProd (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P Q)
+        (FiberProd.mk y q) := by
+  refine (OrthonormalFrameLift.twistEquiv_toEquiv_inl _ _ _ _ _ _ _ x _ _).trans ?_
+  rw [OrthonormalFrameLift.Equiv.refl_toEquiv, _root_.Equiv.refl_apply,
+    tensorInverseTensorInverseEquiv_toEquiv_tensorMk]
+  -- As above, the fibres agree by unfolding `OrthonormalFrameLift.fiberProd`.
+  rfl
+
 /-- **Taubes's isomorphism is involutive.** Applying Taubes's isomorphism
 `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)` twice, first charge conjugated and then for the label
 `K ⊗ E⁻¹`, and reading the result through `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`
@@ -421,12 +447,8 @@ theorem
     exact congrArg (Extend.inl χ hχ)
       (chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ Q p q)
   · -- The twist by `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E` cancels the two factors `K`.
-    refine (OrthonormalFrameLift.twistEquiv_toEquiv_inl _ _ _ _ _ _ _ x _ _).trans ?_
-    rw [OrthonormalFrameLift.Equiv.refl_toEquiv, _root_.Equiv.refl_apply, ← Tensor.mk_def,
-      ← Tensor.mk_def, tensorInverseTensorInverseEquiv_toEquiv_tensorMk]
-    -- The two sides differ only in the fibre, as in
-    -- `TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl`.
-    rfl
+    rw [← Tensor.mk_def, ← Tensor.mk_def]
+    exact twistTensorInverseTensorInverseEquiv_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ Q _ _ q
 
 end OrthonormalFrameBundle
 

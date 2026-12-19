@@ -38,7 +38,7 @@ returns the original label. It is constructed through the fibre product `P ×_B 
 `(p, q) ↦ p ⊗ [p ⊗ [q, 1], 1]` is equivariant along the second projection `G × G → G`, since
 `(p g) ⊗ [(p g) ⊗ [q h, 1], 1] = (p ⊗ [p ⊗ [q, 1], 1]) g (g h⁻¹)⁻¹` in a commutative group, and so
 is `(p, q) ↦ q`; both induce equivalences of principal bundles out of the extension of `P ×_B Q`
-along the second projection.
+along the second projection, the second being `TauCeti.PrincipalBundle.FiberProd.extendSndEquiv`.
 
 ## Main definitions
 
@@ -234,29 +234,6 @@ private theorem fiberProdExtendSndEquivTensorInverseTensorInverse_toEquiv_inl {b
   rw [fiberProdExtendSndEquivTensorInverseTensorInverse, Extend.principalEquivOfEquivariant_toEquiv,
     Extend.equivOfEquivariant_inl, FiberProd.fst_mk, FiberProd.snd_mk]
 
-omit [TopologicalSpace B] [IsTopologicalGroup G] [TopologicalSpace (TotalSpace G P)]
-  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [PrincipalBundle G P]
-  [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q]
-  [PrincipalBundle G Q] in
-/-- The projection `(p, q) ↦ q` is equivariant along the second projection `G × G → G`. -/
-private theorem snd_op_smul {b : B} (z : FiberProd P Q b) (g : G × G) :
-    (op g • z).snd = op (π₂ g) • z.snd :=
-  FiberProd.snd_smul z (op g)
-
-variable (P Q) in
-/-- The equivalence `[(p, q), g] ↦ q g` from the extension of `P ×_B Q` along the second
-projection to `Q`. -/
-private noncomputable def fiberProdExtendSndEquiv :
-    Equiv G (Extend (FiberProd P Q) π₂ hπ₂) Q :=
-  Extend.principalEquivOfEquivariant (P := FiberProd P Q) π₂ hπ₂ (fun _ z ↦ z.snd)
-    (fun _ z g ↦ snd_op_smul z g) FiberProd.continuous_totalSpaceMk_snd
-
-/-- The equivalence `[(p, q), g] ↦ q g` sends `[(p, q), 1]` to `q`. -/
-private theorem fiberProdExtendSndEquiv_toEquiv_inl {b : B} (p : P b) (q : Q b) :
-    (fiberProdExtendSndEquiv P Q).toEquiv b (Extend.inl π₂ hπ₂ (FiberProd.mk p q)) = q := by
-  rw [fiberProdExtendSndEquiv, Extend.principalEquivOfEquivariant_toEquiv,
-    Extend.equivOfEquivariant_inl, FiberProd.snd_mk]
-
 variable (P Q) in
 /-- **`P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q`.** For principal bundles `P` and `Q` with commutative structure group
 `G`, the equivalence of principal `G`-bundles sending `p ⊗ [p ⊗ [q, 1], 1]` to `q`
@@ -264,7 +241,7 @@ variable (P Q) in
 the isomorphism of Hermitian lines `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`. -/
 noncomputable def tensorInverseTensorInverseEquiv :
     Equiv G (Tensor G P (Inverse G (Tensor G P (Inverse G Q)))) Q :=
-  (fiberProdExtendSndEquivTensorInverseTensorInverse P Q).symm.trans (fiberProdExtendSndEquiv P Q)
+  (fiberProdExtendSndEquivTensorInverseTensorInverse P Q).symm.trans (FiberProd.extendSndEquiv P Q)
 
 /-- **The equivalence `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` in points**: it sends `p ⊗ [p ⊗ [q, 1], 1]` to `q`. -/
 @[simp]
@@ -273,7 +250,7 @@ theorem tensorInverseTensorInverseEquiv_toEquiv_tensorMk {b : B} (p : P b) (q : 
   rw [tensorInverseTensorInverseEquiv, Equiv.trans_toEquiv, _root_.Equiv.trans_apply,
     Equiv.symm_toEquiv, (_root_.Equiv.symm_apply_eq _).2
       (fiberProdExtendSndEquivTensorInverseTensorInverse_toEquiv_inl p q).symm,
-    fiberProdExtendSndEquiv_toEquiv_inl]
+    FiberProd.extendSndEquiv_toEquiv_inl]
 
 /-- **The inverse of `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` in points**: it sends `q` to `p ⊗ [p ⊗ [q, 1], 1]` for
 every point `p` of `P` over the same base point. -/
