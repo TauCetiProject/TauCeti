@@ -96,6 +96,7 @@ theorem commaSourceReflection_obj_left [HasCokernels B] (X : Comma G (𝟭 A)) :
 theorem commaSourceReflection_obj_right [HasCokernels B] (X : Comma G (𝟭 A)) :
     (adj.commaSourceReflection.obj X).right = cokernel (adj.homEquiv X.left X.right X.hom) := by
   rw [commaSourceReflection_obj, cokernelFunctor_obj_right, commaEquivalence_inverse_obj]
+  -- Projecting the arrow from the explicit comma triple gives the transpose by definition.
   rfl
 
 /-- The arrow of a source reflection is the cokernel projection of the transpose. -/
@@ -107,6 +108,8 @@ theorem commaSourceReflection_obj_hom [HasCokernels B] (X : Comma G (𝟭 A)) :
         eqToHom (adj.commaSourceReflection_obj_right X).symm := by
   rw [conj_eqToHom_iff_heq', commaSourceReflection_obj, cokernelFunctor_obj_hom,
     commaEquivalence_inverse_obj]
+  -- The triple has the transpose as its third field, so the two cokernel projections
+  -- in the heterogeneous equality coincide without endpoint transports.
   rfl
 
 /-- Transposing the reflected arrow back gives the monic kernel inclusion. -/
@@ -246,6 +249,23 @@ theorem indecomposable_commaSourceReflection_obj [HasCokernels B]
   indecomposable_cokernelFunctor_obj F _
     (adj.commaEquivalence.symm.indecomposable_functor_obj hY)
 
+/-- When all epimorphisms are normal, sink reflection preserves indecomposability
+at any epic structure map. -/
+theorem indecomposable_commaSinkReflection_obj_of_epi [HasKernels B] [IsNormalEpiCategory B]
+    {X : Comma F (𝟭 _)} (hX : Indecomposable X) [Epi X.hom] :
+    Indecomposable (adj.commaSinkReflection.obj X) := by
+  let := normalEpiOfEpi X.hom
+  exact adj.indecomposable_commaSinkReflection_obj hX
+
+/-- When all monomorphisms are normal, source reflection preserves indecomposability
+at any monic transpose. -/
+theorem indecomposable_commaSourceReflection_obj_of_mono [HasCokernels B] [IsNormalMonoCategory B]
+    {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
+    [Mono (adj.commaEquivalence.inverse.obj Y).hom] :
+    Indecomposable (adj.commaSourceReflection.obj Y) := by
+  let := normalMonoOfMono (adj.commaEquivalence.inverse.obj Y).hom
+  exact adj.indecomposable_commaSourceReflection_obj hY
+
 variable [HasKernels B] [HasCokernels B] [IsNormalEpiCategory B] [IsNormalMonoCategory B]
 
 open CategoryTheory.MorphismProperty (epimorphisms monomorphisms)
@@ -264,18 +284,15 @@ noncomputable def indecomposableCommaReflectionEquivalence :
     ⟨fun i h ↦ h.of_iso ((Q).ι.mapIso i)⟩
   refine adj.commaReflectionEquivalence.congrFullSubcategory (funext fun X ↦ propext ?_)
   have : Epi X.obj.hom := X.property
-  let := normalEpiOfEpi X.obj.hom
   -- Unfold the inverse image supplied by congrFullSubcategory. Both predicates are
   -- lambdas on the underlying objects, so evaluating them needs only beta reduction.
   change Indecomposable (adj.commaReflectionEquivalence.functor.obj X).obj ↔ Indecomposable X.obj
   rw [commaReflectionEquivalence_functor_obj_obj]
-  refine ⟨fun h ↦ ?_, fun h ↦ adj.indecomposable_commaSinkReflection_obj h⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ adj.indecomposable_commaSinkReflection_obj_of_epi h⟩
   have e := (P).ι.mapIso (adj.commaReflectionEquivalence.unitIso.app X).symm
   simp only [ObjectProperty.ι_obj, Functor.comp_obj, commaReflectionEquivalence_inverse_obj_obj,
     commaReflectionEquivalence_functor_obj_obj] at e
-  let := normalMonoOfMono
-    (adj.commaEquivalence.inverse.obj (adj.commaSinkReflection.obj X.obj)).hom
-  exact (adj.indecomposable_commaSourceReflection_obj h).of_iso e
+  exact (adj.indecomposable_commaSourceReflection_obj_of_mono h).of_iso e
 
 /-- The equivalence on indecomposables acts by sink reflection in the ambient category. -/
 theorem indecomposableCommaReflectionEquivalence_functor_comp_ι_comp_ι :
@@ -311,8 +328,7 @@ noncomputable def indecomposableCommaReflectionEquiv :
         adj.mono_transpose_commaSinkReflection_obj X.obj.obj⟩,
         by
           have : Epi X.obj.obj.hom := X.obj.property
-          let := normalEpiOfEpi X.obj.obj.hom
-          exact adj.indecomposable_commaSinkReflection_obj X.property⟩ :=
+          exact adj.indecomposable_commaSinkReflection_obj_of_epi X.property⟩ :=
   -- Each inclusion forgets a property proof, so the two nested lifts have
   -- precisely the displayed sink reflection as their underlying object.
   adj.indecomposableCommaReflectionEquivalence.functor.mapSkeleton_obj_toSkeleton X
@@ -325,8 +341,7 @@ noncomputable def indecomposableCommaReflectionEquiv :
         adj.epi_commaSourceReflection_obj Y.obj.obj⟩,
         by
           have : Mono (adj.commaEquivalence.inverse.obj Y.obj.obj).hom := Y.obj.property
-          let := normalMonoOfMono (adj.commaEquivalence.inverse.obj Y.obj.obj).hom
-          exact adj.indecomposable_commaSourceReflection_obj Y.property⟩ := by
+          exact adj.indecomposable_commaSourceReflection_obj_of_mono Y.property⟩ := by
   rw [Equiv.symm_apply_eq]
   rw [indecomposableCommaReflectionEquiv_apply]
   -- The restricted counit forgets to the counit on the underlying source

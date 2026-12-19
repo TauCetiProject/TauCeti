@@ -14,6 +14,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 A finitely generated module is a zero object of the category of finitely generated modules
 exactly when its carrier is subsingleton. The zero object of `FGModuleCat` itself comes from the
 `ContainsZero` instance for `ModuleCat.isFG` in `TauCeti.Algebra.Category.FGModuleCat.Basic`.
+Over a nontrivial ring the zero object has finrank zero (`finrank_zero`). Over a trivial ring
+every module has finrank one.
 -/
 
 public section

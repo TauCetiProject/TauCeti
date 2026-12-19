@@ -43,7 +43,7 @@ theorem Comma.dimensionVector_kernelFunctor_obj_eq_sinkReflection
     (X : Comma F (𝟭 _)) [Epi X.hom]
     (ha : Module.finrank E (F.obj X.left) = a * Module.finrank D X.left) :
     ((kernelFunctor F).obj X).dimensionVector = sinkReflection a X.dimensionVector := by
-  rw [F.dimensionVector_kernelFunctor_obj]
+  rw [X.dimensionVector_kernelFunctor_obj F]
   ext <;> simp [ha]
 
 /-- If `F` multiplies the source dimension by `a` and the structure map is epic,
@@ -61,7 +61,7 @@ theorem Adjunction.dimensionVector_commaSourceReflection_obj (Y : Comma G (𝟭 
     (ha : Module.finrank E (F.obj Y.right) = a * Module.finrank D Y.right) :
     (adj.commaSourceReflection.obj Y).dimensionVector =
       (Y.dimensionVector.2, a * Y.dimensionVector.2 - Y.dimensionVector.1) := by
-  rw [Adjunction.commaSourceReflection_obj, F.dimensionVector_cokernelFunctor_obj,
+  rw [Adjunction.commaSourceReflection_obj, Comma.dimensionVector_cokernelFunctor_obj F,
     adj.dimensionVector_commaEquivalence_inverse_obj, Adjunction.commaEquivalence_inverse_obj]
   simp [ha]
 
