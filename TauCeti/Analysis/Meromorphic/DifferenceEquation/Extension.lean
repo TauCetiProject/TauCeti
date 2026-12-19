@@ -37,7 +37,7 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 
 /-! ### Horizontal equations on germs and dilation -/
 
-private theorem eventually_eval_eq_of_germ_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
+private theorem eventually_eval_eq_of_germ_eq {ι κ : Type*} [Finite ι] [Finite κ]
     (M N : Matrix κ ι (ℂ → ℂ))
     (h : M.map (Germ.coeRingHom (𝓝[≠] (0 : ℂ)) (R := ℂ)) =
       N.map (Germ.coeRingHom (𝓝[≠] (0 : ℂ)) (R := ℂ))) :
