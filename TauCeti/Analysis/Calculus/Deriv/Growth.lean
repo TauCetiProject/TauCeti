@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.Compact
 
@@ -29,12 +30,16 @@ bound on the derivative, is Mathlib's `Convex.isLittleO_pow_succ_real`.
 
 In particular a real function whose derivative tends to a positive limit at `+∞` tends to `+∞`
 (`TauCeti.tendsto_atTop_atTop_of_tendsto_deriv`); if its derivative also tends to a negative limit
-at `-∞`, it is bounded below (`TauCeti.bddBelow_range_of_tendsto_deriv`). A function which
-converges at `+∞` and whose derivative converges there has derivative tending to `0`
-(`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an autonomous equation
-`x' = F x` with continuous `F`, this says that a limit of the solution at `+∞` or at `-∞` is a zero
-of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
+at `-∞`, it is bounded below (`TauCeti.bddBelow_range_of_tendsto_deriv`). A function which is
+bounded near `+∞` and whose derivative converges there has derivative tending to `0`
+(`TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_deriv`, with the convergent case
+`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an autonomous equation `x' = F x`
+with continuous `F`, the convergent case implies that a limit of the solution at `+∞` or at `-∞`
+is a zero of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
 `TauCeti.apply_eq_zero_of_tendsto_atBot_of_hasDerivAt`).
+
+If `f` is bounded near `0⁺` and `x • f' x` converges there, the limit is `0`
+(`TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero`).
 
 A function whose derivative tends to `b` at `+∞` outgrows every line of smaller slope:
 `c x - f x → -∞` for `c < b` (`TauCeti.tendsto_mul_sub_atTop_atBot_of_tendsto_deriv`). So a
@@ -200,15 +205,37 @@ theorem bddBelow_range_of_tendsto_deriv {g g' : ℝ → ℝ} {a b : ℝ} (ha : a
     (continuous_iff_continuousAt.2 fun x ↦ (hg x).continuousAt).exists_forall_le hcocompact
   exact ⟨g x, by rintro _ ⟨y, rfl⟩; exact hx y⟩
 
+/-- **The limit of the derivative of a bounded function is `0`.** If `f` is bounded near `+∞` and
+its derivative tends to `c`, then `c = 0`: otherwise `f` would grow like `x • c`. -/
+theorem eq_zero_of_isBoundedUnder_of_tendsto_deriv {c : E}
+    (hf : ∀ᶠ x in atTop, HasDerivAt f (f' x) x) (hf' : Tendsto f' atTop (𝓝 c))
+    (hb : IsBoundedUnder (· ≤ ·) atTop (norm ∘ f)) : c = 0 :=
+  tendsto_nhds_unique (tendsto_inv_smul_atTop_of_tendsto_deriv hf hf')
+    (tendsto_inv_atTop_zero.zero_smul_isBoundedUnder_le hb)
+
 /-- **A convergent function has derivative tending to `0`, if the derivative converges.** If `f`
 converges at `+∞` and its derivative tends to `c`, then `c = 0`: otherwise `f` would grow like
 `x • c`. -/
 theorem eq_zero_of_tendsto_of_tendsto_deriv {c L : E}
     (hf : ∀ᶠ x in atTop, HasDerivAt f (f' x) x) (hf' : Tendsto f' atTop (𝓝 c))
-    (hL : Tendsto f atTop (𝓝 L)) : c = 0 := by
-  have h0 : Tendsto (fun x ↦ x⁻¹ • f x) atTop (𝓝 0) := by
-    simpa using tendsto_inv_atTop_zero.smul hL
-  exact tendsto_nhds_unique (tendsto_inv_smul_atTop_of_tendsto_deriv hf hf') h0
+    (hL : Tendsto f atTop (𝓝 L)) : c = 0 :=
+  eq_zero_of_isBoundedUnder_of_tendsto_deriv hf hf' hL.norm.isBoundedUnder_le
+
+/-- **A bounded function has no logarithmic growth at `0`.** If `f` is bounded near `0` from the
+right and `x • f' x` tends to `c` there, then `c = 0`: otherwise `f` would grow like `log x • c`. -/
+theorem eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero {c : E}
+    (hf : ∀ᶠ x in 𝓝[>] 0, HasDerivAt f (f' x) x)
+    (hf' : Tendsto (fun x ↦ x • f' x) (𝓝[>] 0) (𝓝 c))
+    (hb : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ f)) : c = 0 := by
+  -- Substitute `x = exp (-t)`: the derivative in `t` is `-(x • f' x)`.
+  have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-t)) atTop (𝓝[>] 0) :=
+    Real.tendsto_exp_atBot_nhdsGT.comp tendsto_neg_atTop_atBot
+  obtain ⟨C, hC⟩ := hb
+  refine neg_eq_zero.1 (eq_zero_of_isBoundedUnder_of_tendsto_deriv
+    (f := fun t ↦ f (Real.exp (-t))) (f' := fun t ↦ -(Real.exp (-t) • f' (Real.exp (-t))))
+    ?_ (hf'.comp hexp).neg ⟨C, eventually_map.2 (hexp.eventually (eventually_map.1 hC))⟩)
+  filter_upwards [hexp.eventually hf] with t ht
+  simpa [Function.comp_def] using ht.scomp t (hasDerivAt_neg t).exp
 
 /-- **A limit at `+∞` of a solution of an autonomous equation is an equilibrium.** If `x' = F x`
 near `+∞` and `x` tends to `L` at `+∞`, where `F` is continuous at `L`, then `F L = 0`. -/

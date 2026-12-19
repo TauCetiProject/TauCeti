@@ -58,9 +58,24 @@ increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
 error of evaluating a polynomial at an approximation of its argument.
+
+The product of two functions bounded in norm along a filter is bounded in norm
+(`Filter.IsBoundedUnder.norm_mul`).
 -/
 
 public section
+
+open Filter in
+/-- The product of two functions bounded in norm along a filter is bounded in norm there. -/
+theorem Filter.IsBoundedUnder.norm_mul {α R : Type*} [NonUnitalSeminormedRing R]
+    {l : Filter α} {u v : α → R}
+    (hu : IsBoundedUnder (· ≤ ·) l (norm ∘ u)) (hv : IsBoundedUnder (· ≤ ·) l (norm ∘ v)) :
+    IsBoundedUnder (· ≤ ·) l (norm ∘ fun x ↦ u x * v x) := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hv
+  refine ⟨a * b, eventually_map.2 ?_⟩
+  filter_upwards [eventually_map.1 ha, eventually_map.1 hb] with x hx hy
+  exact (norm_mul_le _ _).trans (mul_le_mul hx hy (norm_nonneg _) ((norm_nonneg _).trans hx))
 
 namespace TauCeti
 
