@@ -121,6 +121,7 @@ theorem upperBreak_self_iff (u : RamificationIndexDomain) :
   simp [upperBreak_iff, upperJump_iff]
 
 /-- The trivial extension `K/K` has no upper break. -/
+@[simp]
 theorem not_upperBreak_self_left (u : RamificationIndexDomain) : ¬ UpperBreak K K M u := by
   rw [upperBreak_iff_embeddingOrbitCount_lt]
   intro h
@@ -261,6 +262,7 @@ theorem artinSlopes_def : artinSlopes K L M = (swanSlopes K L M).map (· + 1) :=
 
 omit [IsGalois K M] in
 /-- The multiplicity of `t` as an Artin slope is that of `t - 1` as a Swan slope. -/
+@[simp]
 theorem count_artinSlopes (t : ℚ) :
     (artinSlopes K L M).count t = (swanSlopes K L M).count (t - 1) := by
   rw [artinSlopes_def, ← Multiset.count_map_eq_count' (· + 1) _ (add_left_injective 1) (t - 1),
@@ -268,6 +270,7 @@ theorem count_artinSlopes (t : ℚ) :
 
 omit [IsGalois K M] in
 /-- A rational number `t` is an Artin slope of `L/K` exactly when `t - 1` is a Swan slope. -/
+@[simp]
 theorem mem_artinSlopes_iff {t : ℚ} : t ∈ artinSlopes K L M ↔ t - 1 ∈ swanSlopes K L M := by
   rw [← Multiset.count_pos, count_artinSlopes, Multiset.count_pos]
 
@@ -416,6 +419,11 @@ theorem swanSlopes_eq_zero_iff : swanSlopes K L M = 0 ↔ IsTamelyRamified K L :
 @[simp]
 theorem card_artinSlopes :
     Multiset.card (artinSlopes K L M) = wildRamificationExponent K L := by
+  simp [artinSlopes_def]
+
+/-- `L/K` has no Artin slope exactly when it is tamely ramified. -/
+@[simp]
+theorem artinSlopes_eq_zero_iff : artinSlopes K L M = 0 ↔ IsTamelyRamified K L := by
   simp [artinSlopes_def]
 
 end SwanSlopes
