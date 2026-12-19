@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Semimodular
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
@@ -72,6 +73,14 @@ end Semiring
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
+/-- For a nonzero vector `v`, a submodule `t` is a coatom not containing `v` if and only if
+`t` is a complement of the line `K ∙ v`. -/
+theorem isCoatom_and_notMem_iff_isCompl_span_singleton {v : V} (hv : v ≠ 0)
+    (t : Submodule K V) : (IsCoatom t ∧ v ∉ t) ↔ IsCompl (K ∙ v) t :=
+  ⟨fun ⟨htop, hvt⟩ => (isCompl_span_singleton_of_isCoatom_of_notMem htop hvt).symm,
+   fun h => ⟨h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv),
+    fun hvt => hv (disjoint_iff_inf_le.1 h.disjoint ⟨mem_span_singleton_self v, hvt⟩)⟩⟩
+
 /-- The Möbius function of the lattice of subspaces of a vector space `V` of finite dimension `m`
 over a field with `q` elements: `μ(0, V) = (-1) ^ m * q ^ (m choose 2)`. A locally finite order on
 `Submodule K V` exists only when `V` is finite-dimensional, so no such hypothesis is needed. -/
@@ -99,10 +108,10 @@ theorem mu_bot_top {𝕜 : Type*} [Ring 𝕜] [LocallyFiniteOrder (Submodule K V
         mu 𝕜 ⊥ t = (-1) ^ n * (Nat.card K : 𝕜) ^ n.choose 2 := by
       intro t ht
       obtain ⟨-, htop, hvt⟩ := by simpa only [mem_filter, mem_Icc] using ht
-      rw [span_singleton_le_iff_mem] at hvt
+      have hcpl := (isCoatom_and_notMem_iff_isCompl_span_singleton hv t).1
+        ⟨covBy_top_iff.1 htop, by rwa [← span_singleton_le_iff_mem]⟩
       have hrank : finrank K t = n := by
-        have := finrank_add_eq_of_isCompl
-          (isCompl_span_singleton_of_isCoatom_of_notMem (covBy_top_iff.1 htop) hvt)
+        have := finrank_add_eq_of_isCompl hcpl
         rw [finrank_span_singleton hv] at this
         omega
       have : Finite (Submodule K t) :=
@@ -111,23 +120,12 @@ theorem mu_bot_top {𝕜 : Type*} [Ring 𝕜] [LocallyFiniteOrder (Submodule K V
       rw [mu_bot_eq_mu_bot_top, ih ‹_› inferInstance hrank]
     have hcard : #{t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t} = Nat.card K ^ n := by
       rw [← Nat.card_eq_finsetCard]
-      -- The hyperplanes missing `v` are exactly the complements of the line `K ∙ v`.
       have hcompl : Nat.card {t : Submodule K V //
           t ∈ {t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t}} =
           Nat.card {t : Submodule K V // IsCompl (K ∙ v) t} :=
-        Nat.card_congr (Equiv.subtypeEquivRight fun t =>
-          ⟨fun h => by
-              simp only [mem_filter, mem_Icc] at h
-              rw [span_singleton_le_iff_mem] at h
-              exact (isCompl_span_singleton_of_isCoatom_of_notMem
-                (covBy_top_iff.1 h.2.1) h.2.2).symm,
-           fun h => by
-              simp only [mem_filter, mem_Icc]
-              refine ⟨⟨bot_le, le_top⟩, ?_, ?_⟩
-              · exact covBy_top_iff.2 (h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv))
-              · rw [span_singleton_le_iff_mem]
-                exact fun hvt => hv (disjoint_iff_inf_le.1 h.disjoint
-                  ⟨mem_span_singleton_self v, hvt⟩)⟩)
+        Nat.card_congr (Equiv.subtypeEquivRight fun t => by
+          simp only [mem_filter, mem_Icc, bot_le, le_top, and_self, true_and, covBy_top_iff,
+            span_singleton_le_iff_mem, isCoatom_and_notMem_iff_isCompl_span_singleton hv])
       rw [hcompl, natCard_isCompl, finrank_span_singleton hv, one_mul,
         show n = finrank K V - 1 by omega]
     rw [sum_congr rfl hterm, sum_const, hcard, nsmul_eq_mul, Nat.choose_succ_succ',
