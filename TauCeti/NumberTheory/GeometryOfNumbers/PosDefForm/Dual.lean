@@ -77,7 +77,7 @@ theorem coe_dual (A : PosDefForm n) :
 /-- Duality is an involution: `(A⁻¹)⁻¹ = A`. -/
 @[simp]
 theorem dual_dual (A : PosDefForm n) : dual (dual A) = A :=
-  Subtype.ext <| nonsing_inv_nonsing_inv _ A.prop.det_pos.ne'.isUnit
+  Subtype.ext <| nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 A.prop.isUnit)
 
 theorem dual_involutive : Function.Involutive (dual (n := n)) :=
   dual_dual
@@ -95,12 +95,23 @@ theorem det_dual (A : PosDefForm n) : (dual A).val.det = A.val.det⁻¹ := by
 theorem dual_one : dual (⟨1, .one⟩ : PosDefForm n) = ⟨1, .one⟩ :=
   Subtype.ext inv_one
 
+/-- `A⁻¹(Ax) = x`. -/
+theorem dual_mulVec_mulVec (A : PosDefForm n) (x : Fin n → ℝ) :
+    (dual A).val *ᵥ (A.val *ᵥ x) = x := by
+  rw [coe_dual, mulVec_mulVec, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 A.prop.isUnit),
+    one_mulVec]
+
 /-- `(Ax)ᵀA⁻¹y = xᵀy`: the dual form pairs `Ax` with `y` as the standard dot product. -/
 @[simp]
 theorem pairing_dual_mulVec_left (A : PosDefForm n) (x y : Fin n → ℝ) :
     (dual A).pairing (A.val *ᵥ x) y = x ⬝ᵥ y := by
-  rw [pairing_eq_mulVec_dotProduct, coe_dual, mulVec_mulVec,
-    nonsing_inv_mul _ A.prop.det_pos.ne'.isUnit, one_mulVec]
+  rw [pairing_eq_mulVec_dotProduct, dual_mulVec_mulVec]
+
+/-- `xᵀA⁻¹(Ay) = xᵀy`: the dual form pairs `x` with `Ay` as the standard dot product. -/
+@[simp]
+theorem pairing_dual_mulVec_right (A : PosDefForm n) (x y : Fin n → ℝ) :
+    (dual A).pairing x (A.val *ᵥ y) = x ⬝ᵥ y := by
+  rw [pairing_comm, pairing_dual_mulVec_left, dotProduct_comm]
 
 /-- `(Ax)ᵀA⁻¹(Ay) = xᵀAy`. -/
 theorem pairing_dual_mulVec (A : PosDefForm n) (x y : Fin n → ℝ) :
@@ -108,6 +119,7 @@ theorem pairing_dual_mulVec (A : PosDefForm n) (x y : Fin n → ℝ) :
   rw [pairing_dual_mulVec_left, pairing_apply]
 
 /-- `(Ax)ᵀA⁻¹(Ax) = xᵀAx`. -/
+@[simp]
 theorem eval_dual_mulVec (A : PosDefForm n) (x : Fin n → ℝ) :
     (dual A).eval (A.val *ᵥ x) = A.eval x := by
   rw [← pairing_self, pairing_dual_mulVec, pairing_self]
@@ -127,9 +139,8 @@ theorem dual_actGL (U : GL (Fin n) ℤ) (A : PosDefForm n) :
     simpa only [Int.coe_castRingHom] using
       inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv (Int.castRingHom ℝ) U)
   refine Subtype.ext ?_
-  rw [coe_dual, coe_actGL, coe_actGL, coe_dual, GeneralLinearGroup.coe_unop_transposeMulEquiv,
-    transpose_map, transpose_transpose, ← hU, Matrix.mul_inv_rev,
-    Matrix.mul_inv_rev, transpose_nonsing_inv, Matrix.mul_assoc]
+  simp only [coe_dual, coe_actGL, GeneralLinearGroup.coe_unop_transposeMulEquiv, transpose_map,
+    transpose_transpose, ← hU, Matrix.mul_inv_rev, transpose_nonsing_inv, Matrix.mul_assoc]
 
 /-- Duality inverts positive scalings: `(c • A)⁻¹ = c⁻¹ • A⁻¹`. -/
 @[simp]
@@ -137,7 +148,7 @@ theorem dual_smulPos (c : ℝ) (hc : 0 < c) (A : PosDefForm n) :
     dual (smulPos c hc A) = smulPos c⁻¹ (inv_pos.2 hc) (dual A) :=
   Subtype.ext <| by
     simpa [Units.smul_def] using
-      Matrix.inv_smul' A.val (Units.mk0 c hc.ne') A.prop.det_pos.ne'.isUnit
+      Matrix.inv_smul' A.val (Units.mk0 c hc.ne') ((isUnit_iff_isUnit_det _).1 A.prop.isUnit)
 
 /-- Similar forms have similar duals. -/
 theorem Similar.dual {A B : PosDefForm n} (h : Similar A B) : Similar (dual A) (dual B) := by
@@ -189,7 +200,7 @@ theorem toCoords_dualIsometry (x : FormSpace A) :
 theorem toCoords_dualIsometry_symm (y : FormSpace (dual A)) :
     toCoords A ((dualIsometry A).symm y) = A.val⁻¹ *ᵥ toCoords (dual A) y := by
   conv_rhs => rw [← (dualIsometry A).apply_symm_apply y, toCoords_dualIsometry]
-  rw [mulVec_mulVec, nonsing_inv_mul _ A.prop.det_pos.ne'.isUnit, one_mulVec]
+  exact (dual_mulVec_mulVec A _).symm
 
 /-- `x ↦ Ax` carries the dual lattice of `ℤⁿ ⊆ FormSpace A` onto `ℤⁿ ⊆ FormSpace A⁻¹`. -/
 @[simp]
