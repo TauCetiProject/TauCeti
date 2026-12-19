@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.Isomorphism
 public import TauCeti.ModelTheory.BackAndForth.AllLevels
 public import TauCeti.ModelTheory.BackAndForth.ChainLimit
+public import TauCeti.ModelTheory.BackAndForth.ExtensionSpectrum
 
 /-!
 # Back-and-forth levels of relational configurations
@@ -38,6 +39,8 @@ counting the countable models of an infinitary sentence.
   `bfEquivSetoid` unchanged;
 * `TauCeti.RelationalConfiguration.comap_bfEquivSetoid_eq_comap_bfTupleSetoid` — restricting
   `bfEquivSetoid` to a set of configurations pulls back the arity-`0` `bfTupleSetoid`;
+* `TauCeti.RelationalConfiguration.finite_quotient_bfEquivSetoid_natCast` — with finitely many
+  relation symbols, each finite level has finitely many classes;
 * `TauCeti.RelationalConfiguration.isoSetoid_le_bfEquivSetoid` — isomorphic configurations are
   equivalent at every level;
 * `Equiv.bfEquivSetoid_encodeVia_iff` — encodings of two structures on a common carrier are
@@ -150,6 +153,26 @@ theorem bfEquivSetoid_lift (α : Ordinal.{o}) :
     bfEquivSetoid L V (Ordinal.lift.{o'} α) = bfEquivSetoid L V α := by
   ext c d
   exact @BFEquiv.lift L _ V V c.toStructure d.toStructure 0 α Fin.elim0 Fin.elim0
+
+/-- In a language with finitely many relation symbols, each finite back-and-forth level has
+finitely many classes of configurations: the empty tuples of the decoded structures have finitely
+many classes at each finite depth. -/
+theorem finite_quotient_bfEquivSetoid_natCast [Finite (Σ n, L.Relations n)] (k : ℕ) :
+    Finite (Quotient (bfEquivSetoid L V (k : Ordinal.{o}))) := by
+  let S := @bfTupleSetoid L _ _ (fun _ => V) (fun c : RelationalConfiguration L V => c.toStructure)
+    (k : Ordinal.{o}) 0
+  have : Finite (Quotient S) := @finite_quotient_bfTupleSetoid_natCast L _ _ (fun _ => V)
+    (fun c : RelationalConfiguration L V => c.toStructure) _ k 0
+  -- The level relates `c` and `d` exactly when `S` relates the pointed empty tuples.
+  have hS {c d : RelationalConfiguration L V} :
+      S ⟨c, Fin.elim0⟩ ⟨d, Fin.elim0⟩ ↔ bfEquivSetoid L V k c d :=
+    (@bfTupleSetoid_apply L _ _ (fun _ => V) (fun c : RelationalConfiguration L V => c.toStructure)
+      _ 0 _ _).trans bfEquivSetoid_apply.symm
+  refine Finite.of_injective (β := Quotient S)
+    (Quotient.map' (fun c => ⟨c, Fin.elim0⟩) fun _ _ h => hS.mpr h) fun q₁ q₂ hq => ?_
+  induction q₁ using Quotient.inductionOn
+  induction q₂ using Quotient.inductionOn
+  exact Quotient.sound (hS.mp (Quotient.exact hq))
 
 /-- Isomorphic configurations are equivalent at every back-and-forth level. -/
 theorem isoSetoid_le_bfEquivSetoid (α : Ordinal.{o}) : isoSetoid L V ≤ bfEquivSetoid L V α :=

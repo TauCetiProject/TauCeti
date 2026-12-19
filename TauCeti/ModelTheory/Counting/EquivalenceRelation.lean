@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.RelationalConfiguration
 public import TauCeti.ModelTheory.BackAndForth.Graph
 public import TauCeti.ModelTheory.Counting.Classes
+public import TauCeti.ModelTheory.RelationalConfiguration.BackAndForth
 public import TauCeti.ModelTheory.Scott.EquivalenceRelation
 
 /-!
@@ -33,6 +34,12 @@ give non-isomorphic models. The range of the family is therefore a perfect set o
 non-isomorphic models: the second alternative of Morley's theorem holds for this sentence, at the
 tier `ℕ`.
 
+The family is already separated at finite back-and-forth depths. When `z k = true` the block `B k`
+is a class of exactly `k + 2` elements, and when `z' k = false` no class has `k + 2` elements, so
+`equivalenceRelationCantorFamily z` and `equivalenceRelationCantorFamily z'` are not
+back-and-forth equivalent at depth `k + 3` (`Setoid.not_bfEquiv_fromRel_of_encard_eq`). Hence
+distinct parameters give codes in distinct back-and-forth classes at depth `ω`.
+
 ## Main results
 
 * `TauCeti.realize_equivalenceRelationSentence_iff`: the models of the sentence are the graphs of
@@ -44,6 +51,9 @@ tier `ℕ`.
   equally many classes.
 * `TauCeti.isoSetoid_equivalenceRelationCantorFamily_iff`: the explicit family is injective up to
   isomorphism.
+* `TauCeti.not_bfEquivSetoid_equivalenceRelationCantorFamily` and
+  `TauCeti.bfEquivSetoid_omega0_equivalenceRelationCantorFamily_iff`: parameters differing at `k`
+  are separated at depth `k + 3`, so the family is injective up to equivalence at depth `ω`.
 * `TauCeti.hasCantorAntichainOn_modelsOf_equivalenceRelationSentence` and
   `TauCeti.hasPerfectlyManyCountableModels_equivalenceRelationSentence`: a Cantor family, hence a
   perfect set, of pairwise non-isomorphic models on `ℕ`.
@@ -58,6 +68,8 @@ tier `ℕ`.
 -/
 
 public section
+
+universe o
 
 open FirstOrder FirstOrder.Language FirstOrder.Language.Structure Cardinal Set SimpleGraph
 
@@ -268,6 +280,40 @@ theorem isoSetoid_equivalenceRelationCantorFamily_iff {z z' : ℕ → Bool} :
       (equivalenceRelationCantorFamily z') ↔ z = z' :=
   isoSetoid_toRelationalConfiguration_fromRel_iff.trans
     ⟨fun ⟨f⟩ => eq_of_relIso f, fun h => h ▸ ⟨RelIso.refl _⟩⟩
+
+/-- Two members of the family whose parameters differ at `k` are not back-and-forth equivalent
+at depth `k + 3`: the block `k` is a class of `k + 2` elements on one side, and no class has
+`k + 2` elements on the other. -/
+theorem not_bfEquivSetoid_equivalenceRelationCantorFamily {z z' : ℕ → Bool} {k : ℕ}
+    (h : z k ≠ z' k) :
+    ¬ bfEquivSetoid Language.graph ℕ ((k + 3 : ℕ) : Ordinal.{o})
+      (equivalenceRelationCantorFamily z) (equivalenceRelationCantorFamily z') := by
+  wlog hz : z k = true generalizing z z'
+  · exact fun h' => this h.symm (by simpa [hz] using h) ((bfEquivSetoid _ _ _).symm h')
+  have hz' : z' k = false := by simpa [hz] using h.symm
+  obtain ⟨n, hn⟩ : ∃ n, block n = k := ⟨blockEquiv ⟨k, 0⟩, by simp [block]⟩
+  rw [bfEquivSetoid_apply, equivalenceRelationCantorFamily, equivalenceRelationCantorFamily,
+    toStructure_toRelationalConfiguration, toStructure_toRelationalConfiguration]
+  refine Setoid.not_bfEquiv_fromRel_of_encard_eq (m := k + 2) (x := n) ?_ fun y => ?_
+  · simp only [encard_setOf_blockSetoid, hn, hz, ↓reduceIte]
+    norm_cast
+  · rw [encard_setOf_blockSetoid]
+    split_ifs with hy
+    · have : block y ≠ k := fun h => by simp [h, hz'] at hy
+      norm_cast
+      omega
+    · norm_cast
+      omega
+
+/-- At depth `ω`, two members of the family are back-and-forth equivalent only when their
+parameters are equal. -/
+@[simp]
+theorem bfEquivSetoid_omega0_equivalenceRelationCantorFamily_iff {z z' : ℕ → Bool} :
+    bfEquivSetoid Language.graph ℕ Ordinal.omega0.{o} (equivalenceRelationCantorFamily z)
+      (equivalenceRelationCantorFamily z') ↔ z = z' :=
+  ⟨fun h => funext fun _ => by_contra fun hk => not_bfEquivSetoid_equivalenceRelationCantorFamily
+    hk (bfEquivSetoid_anti (Ordinal.natCast_lt_omega0 _).le h),
+    fun h => h ▸ (bfEquivSetoid _ _ _).refl _⟩
 
 /-- The models on `ℕ` of `equivalenceRelationSentence` carry a Cantor antichain for isomorphism:
 the family `equivalenceRelationCantorFamily`. -/
