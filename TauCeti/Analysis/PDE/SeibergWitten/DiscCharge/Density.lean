@@ -61,11 +61,11 @@ radius `r` depends on `t` in an uncontrolled way. If, for some `L ≥ 1 / 2`, a 
 gives `ν (closedBall (z₀, w₀) t) ≥ c t²` with `c = π² / (64 L²)`; at a branch point, where the
 roots move like `|z - z₀|^(1/2)`, these theorems alone give no quadratic bound.
 
-**Simple roots.** At a simple root `w₀` of a monic polynomial `f` of degree `m`, such a root exists:
-a simple root moves linearly with the coefficients
-(`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`). So there are `C > 0` and
-`t₀ > 0` such that at every scale `t ≤ t₀` the root hypothesis over `closedBall z₀ r` follows from
-Newton coefficients within `t / C` of those of `f` there
+**Simple roots.** At a simple root `w₀` of a monic polynomial `f` of degree `m`, the root
+hypothesis holds whenever the Newton coefficients are close to those of `f`: a simple root moves
+linearly with the coefficients (`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`).
+So there are `C > 0` and `t₀ > 0` such that at every scale `t ≤ t₀` the root hypothesis over
+`closedBall z₀ r` follows from Newton coefficients within `t / C` of those of `f` there
 (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`).
 For the base `ℂ` and a base radius `r = κ t` with `0 < κ ≤ 1`, the bound reads
 `ν (closedBall (z₀, w₀) t) ≥ (π² κ² / 16) t²`
@@ -349,11 +349,12 @@ theorem exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_on
     fun j hj ↦ (hi z hz).2.2.2.2 j (hfm ▸ hj)
   exact ⟨V, hV, (dist_eq_norm V w₀).trans_le (hVw.trans hCt)⟩
 
-/-- **Quadratic lower density at a simple root, over a base `ℂ`.** With `C`, `t₀` and `δ` as in
+/-- **Quadratic lower bound at a simple root, over a base `ℂ`.** With `C`, `t₀` and `δ` as in
 `TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`,
 for Lebesgue measure on the base `ℂ` and a base radius `r = κ t` with `0 < κ ≤ 1`, the lower bound
-reads `ν (closedBall (z₀, w₀) t) ≥ (π² κ² / 16) t²`: the measure `ν` has quadratic lower density
-at `(z₀, w₀)`, with a constant depending only on `κ`. -/
+reads `ν (closedBall (z₀, w₀) t) ≥ (π² κ² / 16) t²` at the scale `t`. The hypotheses on `F`, `T`
+and `ν`, and the tolerance `δ`, concern this one scale; the measure `ν` has quadratic lower density
+at `(z₀, w₀)` only when they hold at every small scale `t` with the same `κ`. -/
 theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one {m : ℕ}
     {f : Polynomial ℂ} (hf : f.Monic) (hfm : f.natDegree = m) {w₀ : ℂ}
     (hw₀ : f.rootMultiplicity w₀ = 1) (R : ℝ) :
