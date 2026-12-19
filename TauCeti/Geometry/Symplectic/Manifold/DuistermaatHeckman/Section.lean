@@ -87,6 +87,9 @@ reduced volume.
 * `TauCeti.mfderiv_sectionAngleMap_angle`, `TauCeti.mfderiv_sectionAngleMap_section`: the
   differential of the angle map.
 * `TauCeti.SmoothTwoForm.continuousOn_fiberVolumeDensity`: the fibre volume density is continuous.
+* `TauCeti.SmoothTwoForm.measurableSet_and_aemeasurable_fiberVolumeDensity`: the parameters at
+  which a section lands in a measurable set are measurable, and the fibre volume density is almost
+  everywhere measurable on them.
 * `TauCeti.injOn_sectionAngleMap`: the angle map is injective on the open box of angles.
 * `TauCeti.setOf_smul_subset_image_sectionAngleMap`: the angle map covers the saturation of the
   section.
@@ -291,6 +294,28 @@ theorem continuousOn_fiberVolumeDensity (σ : SmoothTwoForm 𝓘(ℝ, E') M)
   (((σ.volumeForm r).isSmoothForm.of_le (by simp)).continuousOn_mpullback_apply hU hs
     fun l ↦ (0, Pi.single l 1)).congr fun p _ ↦
     (mpullback_apply s (σ.volumeForm r).val p fun l ↦ (0, Pi.single l 1)).symm
+
+omit [FiniteDimensional ℝ E'] in
+/-- Read through a continuous map `K`, the parameters `q` at which a map `s`, `C¹` on an open set
+`U`, lands in a measurable set `T` form a measurable set, on which the absolute fibre volume
+density `|J (K q)|` is almost everywhere measurable for every measure. -/
+theorem measurableSet_and_aemeasurable_fiberVolumeDensity [MeasurableSpace M] [BorelSpace M]
+    (σ : SmoothTwoForm 𝓘(ℝ, E') M) {s : F × (Fin (2 * r) → ℝ) → M}
+    {U : Set (F × (Fin (2 * r) → ℝ))} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') 1 s U) {T : Set M}
+    (hT : MeasurableSet T) {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] {K : X → F × (Fin (2 * r) → ℝ)} (hK : Continuous K)
+    (ν : Measure X) :
+    MeasurableSet {q | K q ∈ U ∧ s (K q) ∈ T} ∧
+      AEMeasurable (fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (K q)|)
+        (ν.restrict {q | K q ∈ U ∧ s (K q) ∈ T}) := by
+  have hW : MeasurableSet {q | K q ∈ U ∧ s (K q) ∈ T} :=
+    (ContinuousOn.measurableSet_preimage_inter (s := K ⁻¹' U)
+      (hs.continuousOn.comp hK.continuousOn fun _ hq ↦ hq) (hU.preimage hK).measurableSet hT).congr
+        (ext fun _ ↦ and_comm)
+  exact ⟨hW, (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
+    (((σ.continuousOn_fiberVolumeDensity hU hs).comp
+      (hK.continuousOn (s := {q | K q ∈ U ∧ s (K q) ∈ T})) fun _ hq ↦ hq.1).aemeasurable hW)⟩
 
 end SmoothTwoForm
 
@@ -796,13 +821,8 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_e
   have hL : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, q.1 j • B j := by fun_prop
   set f : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ENNReal :=
     fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (K q)|
-  have hV : MeasurableSet V := (ContinuousOn.measurableSet_preimage_inter (s := K ⁻¹' U)
-    (hs.continuousOn.comp hK.continuousOn fun _ hq ↦ hq) (hU.preimage hK).measurableSet hT).congr
-      (ext fun _ ↦ and_comm)
-  have hf : AEMeasurable f (volume.restrict V) :=
-    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
-      (((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp
-        (hK.continuousOn (s := V)) fun _ hq ↦ hq.1).aemeasurable hV)
+  obtain ⟨hV, hf⟩ : MeasurableSet V ∧ AEMeasurable f (volume.restrict V) :=
+    σ.measurableSet_and_aemeasurable_fiberVolumeDensity hU (hs.of_le (by simp)) hT hK volume
   have hμ : Measurable fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
   have hW : {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) | w.1 ∈ box ∧

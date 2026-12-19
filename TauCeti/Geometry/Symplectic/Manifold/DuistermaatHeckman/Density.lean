@@ -171,28 +171,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G] [CommGroup G]
   [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E'] [MulAction G M]
   [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- The parameters `q` of a section `s` over an open set `U`, read through a continuous map `K`,
-whose section point `s (K q)` lies in a measurable set `T` form a measurable set `W`, on which the
-absolute fibre volume density is almost everywhere measurable. -/
-private theorem measurableSet_and_aemeasurable_fiberVolumeDensity [MeasurableSpace M]
-    [BorelSpace M] (σ : SmoothTwoForm 𝓘(ℝ, E') M) {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M}
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
-    {T : Set M} (hT : MeasurableSet T)
-    {K : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → StrongDual ℝ E × (Fin (2 * r) → ℝ)} (hK : Continuous K) :
-    MeasurableSet {q | K q ∈ U ∧ s (K q) ∈ T} ∧
-      AEMeasurable (fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (K q)|)
-        (volume.restrict {q | K q ∈ U ∧ s (K q) ∈ T}) := by
-  have hW : MeasurableSet {q | K q ∈ U ∧ s (K q) ∈ T} :=
-    (ContinuousOn.measurableSet_preimage_inter (s := K ⁻¹' U)
-      (hs.continuousOn.comp hK.continuousOn fun _ hq ↦ hq) (hU.preimage hK).measurableSet hT).congr
-        (ext fun _ ↦ and_comm)
-  exact ⟨hW, (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
-    (((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp
-      (hK.continuousOn (s := {q | K q ∈ U ∧ s (K q) ∈ T})) fun _ hq ↦ hq.1).aemeasurable hW)⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G] [CommGroup G]
-  [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E'] [MulAction G M]
-  [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
 /-- The integral of the absolute fibre volume density of a section `s` over a slice of a
 parameter set `W` is the integral over the whole slice of its extension by zero off `W`. -/
 private theorem lintegral_indicator_fiberVolumeDensity (σ : SmoothTwoForm 𝓘(ℝ, E') M)
@@ -218,8 +196,9 @@ theorem SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity
     AEMeasurable (fun a : Fin n → ℝ ↦
       ∫⁻ b in {b | (∑ j, a j • B j, b) ∈ U ∧ s (∑ j, a j • B j, b) ∈ T},
         ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, a j • B j, b)|) volume := by
-  obtain ⟨hW, hf⟩ := measurableSet_and_aemeasurable_fiberVolumeDensity σ hU hs hT
-    (K := fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, p.1 j • B j, p.2)) (by fun_prop)
+  obtain ⟨hW, hf⟩ := σ.measurableSet_and_aemeasurable_fiberVolumeDensity hU
+    (hs.of_le (by simp)) hT (K := fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, p.1 j • B j, p.2))
+    (by fun_prop) volume
   have hind := (aemeasurable_indicator_iff hW).2 hf
   rw [Measure.volume_eq_prod] at hind
   exact hind.lintegral_prod_right'.congr (Filter.Eventually.of_forall fun a ↦
@@ -258,8 +237,8 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_e
   rw [h.map_liouvilleMeasure_restrict_inter_eq B hU hs hμs hfree hinj hexp hRB hper hlat hN hT hTG]
   set L : (Fin n → ℝ) → StrongDual ℝ E := fun a ↦ ∑ j, a j • B j
   have hL : Continuous L := by fun_prop
-  obtain ⟨hW, hf⟩ := measurableSet_and_aemeasurable_fiberVolumeDensity σ hU hs hT
-    (K := fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (L p.1, p.2)) (by fun_prop)
+  obtain ⟨hW, hf⟩ := σ.measurableSet_and_aemeasurable_fiberVolumeDensity hU (hs.of_le (by simp))
+    hT (K := fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (L p.1, p.2)) (by fun_prop) volume
   -- The first marginal of the weighted measure integrates the weight over the slices of `W`.
   have hF := Measure.fst_withDensity_prod (μ := (volume : Measure (Fin n → ℝ)))
     (ν := (volume : Measure (Fin (2 * r) → ℝ)))

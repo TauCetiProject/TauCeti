@@ -11,11 +11,13 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -157,14 +159,13 @@ private theorem exists_section_of_slice {m : M → StrongDual ℝ E} {W : Type*}
       exact ⟨g, L a, by rwa [mem_preimage, L.symm_apply_apply], by rw [L.symm_apply_apply]⟩
   have hw₀A : ψ w₀ ∈ A := ⟨⟨ψ.map_source hw₀, by rwa [mem_preimage, ψ.left_inv hw₀]⟩,
     by rw [mem_preimage, ← hL _ (ψ.map_source hw₀), ψ.left_inv hw₀]; exact hw₀C⟩
-  refine ⟨L.symm ⁻¹' A, hA.preimage L.symm.continuous, fun p hp ↦ hmem p hp ▸ ?_,
+  refine ⟨L.symm ⁻¹' A, hA.preimage L.symm.continuous,
+    fun p hp ↦ by simpa only [mem_preimage, L.apply_symm_apply] using hp.2,
     fun p ↦ φ (ψ.symm (L.symm p)), ?_, hmem, ?_, ?_, ?_⟩
-  · simpa [hmem p hp] using hp.2
   · exact hφ.comp ((contMDiffOn_symm_of_mem_maximalAtlas hψ).comp
       L.symm.contDiff.contMDiff.contMDiffOn fun _ hp ↦ hp.1.1) fun _ hp ↦ hp.1.2
   · intro p hp p' hp' g hg
-    have h1 := hinj (show (g, ψ.symm (L.symm p)) ∈ univ ×ˢ U₀ from ⟨mem_univ _, hp.1.2⟩)
-      (show ((1 : G), ψ.symm (L.symm p')) ∈ univ ×ˢ U₀ from ⟨mem_univ _, hp'.1.2⟩)
+    have h1 := hinj (mk_mem_prod (mem_univ g) hp.1.2) (mk_mem_prod (mem_univ (1 : G)) hp'.1.2)
       (hg.trans (one_smul _ _).symm)
     exact L.symm.injective (ψ.symm.injOn hp.1.1 hp'.1.1 (congrArg Prod.snd h1))
   · rw [hsat]
@@ -207,7 +208,8 @@ private theorem surjective_mfderiv_comp_extChartAt_symm_add (h : σ.HamiltonianT
     (JQ := 𝓘(ℝ, StrongDual ℝ E)) (p := fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
       StrongDual ℝ E)) (Filter.Eventually.of_forall fun g ↦ by simp only [h.apply_smul_eq]) ho
   have ho0 : mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x o = 0 := hker
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x o = 0 :=
+    LinearMap.mem_ker.1 hker
   have h2 : mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
       (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x (o + w) =
       mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
@@ -285,45 +287,17 @@ theorem exists_section_mem_isOpen_saturation [T2Space M] [ProperSMul G M]
 
 /-! ### Gluing the local formula over the levels -/
 
-omit [IsManifold 𝓘(ℝ, E') ∞ M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- A commutative Lie group in which every element is an exponential, and the exponentials of the
-`2π Rᵢ` are trivial for vectors `Rᵢ` dual to a basis `B` of `𝔤*`, is compact: it is the image of
-the box `[0, 2π]ⁿ` under `θ ↦ exp (∑ᵢ θᵢ Rᵢ)`. -/
-private theorem compactSpace_of_forall_exists_mulInvariantExp
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
-    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1) :
-    CompactSpace G := by
-  have hc : Continuous fun θ : Fin n → ℝ ↦
-      mulInvariantExp (I := I) (G := G) (∑ i, θ i • R i : E) :=
-    (contMDiff_mulInvariantExp (I := I) (G := G)).continuous.comp (by fun_prop)
-  refine ⟨((isCompact_univ_pi fun _ ↦ isCompact_Icc (a := (0 : ℝ)) (b := 2 * Real.pi)).image
-    hc).of_isClosed_subset isClosed_univ fun g _ ↦ ?_⟩
-  have hsub := setOf_smul_subset_image_sectionAngleMap (I := I) (G := G) (M := G) (r := 0)
-    (D := ⇑B) (s := fun _ ↦ 1) (U := univ) hexp hper (B.sum_apply_smul_eq_of_dual hRB)
-    (B.sum_apply_smul_self_eq_of_dual hRB)
-  obtain ⟨⟨θ, _, _⟩, ⟨hθ, -⟩, hg⟩ := hsub (a := g) ⟨g, 0, mem_univ _, by simp⟩
-  exact ⟨θ, fun i _ ↦ Ico_subset_Icc_self (hθ i (mem_univ i)), by
-    simpa only [sectionAngleMap_apply, smul_eq_mul, mul_one] using hg⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
-  [T2Space G] [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] [MulAction G M]
-  [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- A map into the image of a smooth embedding `i`, smooth on an open set `V`, lifts through `i`
-to a map smooth on `V`. -/
-private theorem contMDiffAt_invFun_comp {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
-    [Nonempty P] {i : P → M} (hi : Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ i)
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → M} {V : Set F} (hV : IsOpen V)
-    (hf : ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, E') ∞ f V) (hfi : ∀ b ∈ V, f b ∈ range i) {b : F}
-    (hb : b ∈ V) :
-    ContMDiffAt 𝓘(ℝ, F) IP ∞ (invFun i ∘ f) b ∧ i ∘ (invFun i ∘ f) =ᶠ[𝓝 b] f := by
-  have heq : i ∘ (invFun i ∘ f) =ᶠ[𝓝 b] f :=
-    Filter.eventually_of_mem (hV.mem_nhds hb) fun b' hb' ↦ invFun_eq (hfi b' hb')
-  have hfb := hf.contMDiffAt (hV.mem_nhds hb)
-  exact ⟨(ContMDiffAt.iff_comp_isImmersionAt (hi.isImmersion.isImmersionAt _)).2
-    ⟨hi.isEmbedding.isInducing.continuousAt_iff.2 (hfb.continuousAt.congr heq.symm),
-      hfb.congr_of_eventuallyEq heq⟩, heq⟩
+omit [FiniteDimensional ℝ E] in
+/-- Vectors `Rᵢ` dual to a basis `B` of `𝔤*`, scaled by `2π`, span `𝔤`. -/
+private theorem span_range_two_pi_smul_eq_top (B : Basis (Fin n) ℝ (StrongDual ℝ E))
+    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0) :
+    Submodule.span ℝ (range fun i ↦ (2 * Real.pi) • R i) = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun ξ ↦ ?_
+  rw [← B.sum_apply_smul_eq_of_dual hRB ξ]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  have := Submodule.smul_mem _ (B i ξ * (2 * Real.pi)⁻¹)
+    (Submodule.subset_span (R := ℝ) (mem_range_self (f := fun i ↦ (2 * Real.pi) • R i) i))
+  rwa [smul_smul, inv_mul_cancel_right₀ Real.two_pi_pos.ne'] at this
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G] [T2Space G]
   [FiniteDimensional ℝ E'] [FiniteDimensional ℝ E''] in
@@ -353,20 +327,24 @@ private theorem reducedSlice_spec {m : M → StrongDual ℝ E} {σ : SmoothTwoFo
     hs.comp (contDiff_const.prodMk contDiff_id).contMDiff.contMDiffOn fun _ hb ↦ hb
   have hmem (b : Fin (2 * r) → ℝ) (hb : (c, b) ∈ U) : s (c, b) ∈ range i :=
     hrange ▸ (hμs _ hb : m (s (c, b)) = c)
+  have heq (b : Fin (2 * r) → ℝ) (hb : (c, b) ∈ U) :
+      ∀ᶠ b' in 𝓝 b, (fun b ↦ s (c, b)) b' ∈ range i :=
+    Filter.eventually_of_mem (hV.mem_nhds hb) hmem
   have hlift (b : Fin (2 * r) → ℝ) (hb : (c, b) ∈ U) :=
-    contMDiffAt_invFun_comp hi hV hsV hmem (b := b) hb
+    hi.contMDiffAt_invFun_comp (hsV.contMDiffAt (hV.mem_nhds hb)) (heq b hb)
   refine ⟨fun b hb ↦ (MDifferentiableAt.comp b (hπ _)
-    ((hlift b hb).1.mdifferentiableAt (by simp))).mdifferentiableWithinAt,
+    ((hlift b hb).mdifferentiableAt (by simp))).mdifferentiableWithinAt,
     fun b hb b' hb' hbb' ↦ ?_, fun b hb ↦ ?_⟩
   · obtain ⟨g, hg⟩ := hfib _ _ hbb'
     simp only [comp_apply] at hg
     rw [invFun_eq (hmem b hb), invFun_eq (hmem b' hb')] at hg
     exact congrArg Prod.snd (hinj _ hb _ hb' g hg)
-  · have hℓ := (hlift b hb).1.mdifferentiableAt (by simp)
+  · have hℓ := (hlift b hb).mdifferentiableAt (by simp)
     have hiℓ : MDifferentiableAt IP 𝓘(ℝ, E') i ((invFun i ∘ fun b ↦ s (c, b)) b) :=
       (hi.isImmersion.isImmersionAt _).contMDiffAt.mdifferentiableAt (by simp)
-    rw [(hlift b hb).2.symm.mpullback_eq, mpullback_comp_at hℓ hiℓ, ← hτ,
-      ← mpullback_comp_at hℓ (hπ _)]
+    have hiℓf : i ∘ (invFun i ∘ fun b ↦ s (c, b)) =ᶠ[𝓝 b] fun b ↦ s (c, b) :=
+      (heq b hb).mono fun _ hb' ↦ invFun_eq hb'
+    rw [hiℓf.symm.mpullback_eq, mpullback_comp_at hℓ hiℓ, ← hτ, ← mpullback_comp_at hℓ (hπ _)]
 
 omit [FiniteDimensional ℝ E] [TopologicalSpace G] [T2Space G] [FiniteDimensional ℝ E'] in
 /-- **The slices of disjoint invariant pieces of saturations tile a reduced space.** Let
@@ -408,13 +386,11 @@ private theorem tsum_setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_univ
     simp [hW, univ_eq_empty_iff.2 ‹IsEmpty X›]
   have hq (k : ℕ) := reducedSlice_spec (r := r) (σ := σ) hi hπ (fun p p' ↦ (hfib p p').1) hτ
     hrange (hU k) (hs k) (hμs k) (hinj k)
-  have hV (k : ℕ) : IsOpen {b | (c, b) ∈ U k} := (hU k).preimage (by fun_prop)
   have hc : Continuous fun b : Fin (2 * r) → ℝ ↦ (c, b) := by fun_prop
   have hV (k : ℕ) : IsOpen {b | (c, b) ∈ U k} := (hU k).preimage hc
   have hW (k : ℕ) : MeasurableSet {b | (c, b) ∈ U k ∧ s k (c, b) ∈ T k} :=
-    (ContinuousOn.measurableSet_preimage_inter (s := {b | (c, b) ∈ U k})
-      ((hs k).continuousOn.comp hc.continuousOn fun _ hb ↦ hb) (hV k).measurableSet (hT k)).congr
-        (ext fun _ ↦ and_comm)
+    (σ.measurableSet_and_aemeasurable_fiberVolumeDensity (hU k) ((hs k).of_le (by simp)) (hT k)
+      hc volume).1
   have hiℓ (k : ℕ) (b : Fin (2 * r) → ℝ) (hb : (c, b) ∈ U k) :
       i (invFun i (s k (c, b))) = s k (c, b) := invFun_eq (hmem k b hb)
   -- Each slice integral is the reduced volume of the image of the slice in `X`.
@@ -546,8 +522,9 @@ private theorem indicator_liouvilleMeasure_univ_eq_zero [Fact (finrank ℝ E'' =
   refine indicator_apply_eq_zero.2 fun hc ↦ ?_
   have : IsEmpty (X c) := ⟨fun y ↦ by
     obtain ⟨p, -⟩ := hπsurj c hc y
-    have hp := hrange c hc ▸ mem_range_self (f := i c) p
-    exact hne.subset (show _ ∈ C from (mem_singleton_iff.1 hp).symm ▸ hc)⟩
+    have hm : m (i c p) = c :=
+      mem_singleton_iff.1 (mem_preimage.1 (hrange c hc ▸ mem_range_self (f := i c) p))
+    exact eq_empty_iff_forall_notMem.1 hne (i c p) (mem_preimage.2 (by rw [hm]; exact hc))⟩
   rw [univ_eq_empty_iff.2 this, measure_empty]
 
 /-- **The Duistermaat–Heckman measure over free regular values.** Let `μ` be the momentum map of
@@ -602,7 +579,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
       funext fun a ↦ indicator_liouvilleMeasure_univ_eq_zero (J := J) hrange hπsurj hne _
     rw [hne, Measure.restrict_empty, Measure.map_zero, h0, withDensity_zero, Measure.map_zero,
       smul_zero]
-  have : CompactSpace G := compactSpace_of_forall_exists_mulInvariantExp B hexp hRB hper
+  have : CompactSpace G := compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one hexp
+    (span_range_two_pi_smul_eq_top B hRB) hper
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
   have hdim : finrank ℝ E' = 2 * r + 2 * finrank ℝ E := by
@@ -614,9 +592,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
   obtain ⟨U, s, hU, hUC, hs, hμs, hinj, hopen, hcov⟩ := exists_seq_section h hσ hdim hC hfree hne
   -- Disjoint invariant pieces of the saturations of the sections tile the preimage of `C`.
   have hsat (k : ℕ) (g : G) (x : M) (hx : x ∈ {y | ∃ g : G, ∃ p ∈ U k, g • s k p = y}) :
-      g • x ∈ {y | ∃ g : G, ∃ p ∈ U k, g • s k p = y} := by
-    obtain ⟨g', p, hp, rfl⟩ := hx
-    exact ⟨g * g', p, hp, mul_smul g g' _⟩
+      g • x ∈ {y | ∃ g : G, ∃ p ∈ U k, g • s k p = y} :=
+    hx.elim fun g' ⟨p, hp, hx⟩ ↦ ⟨g * g', p, hp, by rw [mul_smul, hx]⟩
   have hTG (k : ℕ) (g : G) (x : M) (hx : x ∈ disjointed
       (fun k ↦ {y | ∃ g : G, ∃ p ∈ U k, g • s k p = y}) k) :
       g • x ∈ disjointed (fun k ↦ {y | ∃ g : G, ∃ p ∈ U k, g • s k p = y}) k := by
