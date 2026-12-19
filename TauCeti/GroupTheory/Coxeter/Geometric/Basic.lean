@@ -105,6 +105,9 @@ The second simple root is handled without a second induction: `σᵢ' σᵢ` is 
   `CoxeterSystem.orderOf_simple_mul_simple`: **the entry `M i i'` is the exact order of
   `s i * s i'`**, not merely a multiple of it.
 * `CoxeterSystem.simple_injective`: **distinct indices give distinct simple reflections**.
+* `CoxeterSystem.IsReduced.eq_singleton_of_wordProd_eq_simple`: the only reduced word for a
+  simple reflection is its one-letter word. In particular, the chosen reduced word has this form
+  (`CoxeterSystem.reducedWord_simple`).
 
 ## What is not proved here
 
@@ -114,10 +117,6 @@ argument that tracks which simple roots a reduced word makes negative. It is pro
 `TauCeti/GroupTheory/Coxeter/Geometric/Sign.lean`, and none of the results above needs it: the
 exact order of a product of two simple reflections only needs the representation to be nontrivial
 on a single rank-two plane.
-
-* `CoxeterSystem.IsReduced.eq_singleton_of_wordProd_eq_simple`: the only reduced word for a
-  simple reflection is its one-letter word. In particular, the chosen reduced word has this form
-  (`CoxeterSystem.reducedWord_simple`).
 
 ## References
 
