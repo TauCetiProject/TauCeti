@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Span.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Subquotients of a free module by rescaled basis vectors
@@ -355,6 +356,18 @@ noncomputable def quotientEquiv (snf : Basis.SmithNormalForm N ι n) :
     (snf.bM.quotientSpanSMulEquivOfMem snf.f (Z := ⊤) (fun _ ↦ mem_top) snf.a).trans <|
       (LinearEquiv.refl R _).prodCongr (LinearEquiv.ofEq _ _ (top_inf_eq _))
 
+/-- The free component of a Smith quotient over a nontrivial commutative ring has rank equal
+to the number of unselected basis vectors. -/
+theorem finrank_span_compl [Nontrivial R] [Finite ι] (snf : Basis.SmithNormalForm N ι n) :
+    Module.finrank R (span R (snf.bM '' (Set.range snf.f)ᶜ)) = Nat.card ι - n := by
+  classical
+  let := Fintype.ofFinite ι
+  have hc : Set.range (snf.bM ∘ (Subtype.val : ↥((Set.range snf.f)ᶜ) → ι)) =
+      snf.bM '' (Set.range snf.f)ᶜ := by
+    rw [Set.range_comp, Subtype.range_coe]
+  rw [← hc, finrank_span_eq_card (snf.bM.linearIndependent.comp _ Subtype.val_injective),
+    Nat.card_eq_fintype_card, Fintype.card_compl_set, Fintype.card_range, Fintype.card_fin]
+
 /-- The cyclic coordinates of the class of `x` under `quotientEquiv` are the classes of the
 coordinates of `x` along the selected basis vectors. -/
 @[simp]
@@ -448,6 +461,16 @@ theorem torsionQuotientEquiv_apply (snf : Basis.SmithNormalForm N ι n) (q : tor
   obtain ⟨c, rfl⟩ := snf.torsionQuotientEquiv.symm.surjective q
   rw [LinearEquiv.apply_symm_apply, coe_torsionQuotientEquiv_symm_apply,
     LinearEquiv.apply_symm_apply]
+
+/-- A Smith quotient over a domain is torsion-free exactly when all diagonal coefficients
+are units. -/
+theorem isTorsionFree_quotient_iff (snf : Basis.SmithNormalForm N ι n) :
+    IsTorsionFree R (M ⧸ N) ↔ ∀ j, IsUnit (snf.a j) := by
+  rw [Submodule.isTorsionFree_iff_torsion_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+    snf.torsionQuotientEquiv.toEquiv.subsingleton_congr]
+  simp only [← Ideal.span_singleton_eq_top, ← Ideal.Quotient.subsingleton_iff]
+  refine ⟨fun h j ↦ ?_, fun h ↦ inferInstance⟩
+  exact (Function.surjective_eval (β := fun i ↦ R ⧸ Ideal.span {snf.a i}) j).subsingleton
 
 /-- **The order of the torsion of a cokernel.** If `N` has a Smith normal form with diagonal
 coefficients `a j`, the torsion submodule of `M ⧸ N` has as many elements as `∏ j, R ⧸ (a j)`.

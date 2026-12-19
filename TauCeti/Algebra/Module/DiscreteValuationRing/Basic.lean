@@ -25,7 +25,7 @@ torsion part.
 
 * `TauCeti.Module.equiv_pi_prod_pi_quotient_span_pow`: a finitely generated module over a
   discrete valuation ring with uniformizer `ϖ` is `R ^ n × ∏ i, R ⧸ (ϖ ^ e i)` with all `e i ≥ 1`.
-* `Module.isTorsionFree_iff_isSMulRegular_of_irreducible`: torsion-freeness is detected by
+* `TauCeti.Module.isTorsionFree_iff_isSMulRegular_of_irreducible`: torsion-freeness is detected by
   multiplication by the uniformizer.
 -/
 
@@ -68,19 +68,19 @@ theorem Module.equiv_pi_prod_pi_quotient_span_pow (R : Type u) (M : Type v) [Com
     fun j ↦ ((Fintype.equivFin s).symm j).property,
     ⟨f.trans ((Finsupp.linearEquivFunOnFinite R R (Fin n)).prodCongr g)⟩⟩
 
-end TauCeti
-
 namespace Module
 
 variable {R M : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [AddCommMonoid M] [Module R M]
 
 /-- A module over a discrete valuation ring is torsion-free if and only if multiplication by
-a uniformizer is injective. -/
+a uniformizer is injective, by `IsDiscreteValuationRing.eq_unit_mul_pow_irreducible`. -/
 theorem isTorsionFree_iff_isSMulRegular_of_irreducible {ϖ : R} (hϖ : Irreducible ϖ) :
-    IsTorsionFree R M ↔ IsSMulRegular M ϖ := by
+    _root_.Module.IsTorsionFree R M ↔ IsSMulRegular M ϖ := by
   refine ⟨fun h ↦ IsSMulRegular.of_ne_zero hϖ.ne_zero, fun h ↦ ⟨fun r hr ↦ ?_⟩⟩
   obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr.ne_zero hϖ
   exact (u.isSMulRegular M).mul (h.pow n)
 
 end Module
+
+end TauCeti

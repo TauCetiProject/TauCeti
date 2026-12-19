@@ -15,7 +15,8 @@ The diagonal coefficients of a Smith normal form for an inclusion of finite free
 over a discrete valuation ring can be normalized to powers of the uniformizer by absorbing
 their unit factors into the basis of the submodule. The resulting Smith normal form retains
 the entire API of `Module.Basis.SmithNormalForm`, including its quotient and torsion
-equivalences.
+equivalences. The construction uses `Submodule.smithNormalForm`, `Basis.unitsSMul` and
+`IsDiscreteValuationRing.eq_unit_mul_pow_irreducible`.
 -/
 
 public section
@@ -39,8 +40,21 @@ theorem exists_smith_normal_form_pow [Finite ι] (N : Submodule R M) (b : Basis 
   refine ⟨n, ⟨snf.bM, snf.bN.unitsSMul (fun i ↦ (u i)⁻¹), snf.f, (ϖ ^ a ·), ?_⟩,
     a, fun _ ↦ rfl⟩
   intro i
-  rw [Basis.unitsSMul_apply, Units.smul_def, Submodule.coe_smul_of_tower, snf.snf, hu, smul_smul]
-  congr 1
-  simp [← mul_assoc]
+  rw [Basis.unitsSMul_apply, Submodule.coe_smul_of_tower, snf.snf, hu, mul_smul]
+  exact inv_smul_smul (u i) _
 
 end Submodule
+
+namespace Module.Basis.SmithNormalForm
+
+variable {R M ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
+  {N : Submodule R M} {r : ℕ}
+
+/-- When Smith coefficients are powers of a nonunit, the quotient is torsion-free exactly
+when all exponents vanish. -/
+theorem isTorsionFree_quotient_iff_forall_exponent_eq_zero (snf : Basis.SmithNormalForm N ι r)
+    {ϖ : R} (hϖ : ¬ IsUnit ϖ) (a : Fin r → ℕ) (ha : ∀ i, snf.a i = ϖ ^ a i) :
+    IsTorsionFree R (M ⧸ N) ↔ ∀ i, a i = 0 := by
+  simp only [snf.isTorsionFree_quotient_iff, ha, isUnit_pow_iff_of_not_isUnit hϖ]
+
+end Module.Basis.SmithNormalForm

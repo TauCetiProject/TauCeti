@@ -20,7 +20,6 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.Algebra.GroupWithZero.Action.Regular
-import Mathlib.LinearAlgebra.Dimension.RankNullity
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
 
 /-!
@@ -28,7 +27,9 @@ import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
 
 The structure theorem identifies a topologically finitely generated abelian pro-`p` group `A`
 with `ℤ_p ^ r × T` for a finite abelian `p`-group `T`. This file describes the two factors of
-that decomposition and proves uniqueness of the rank and elementary divisors.
+that decomposition and proves uniqueness of the rank and elementary divisors. It also
+characterizes saturation of closed subgroups and establishes sections of torsion-free
+topologically finitely generated quotients.
 
 * The finite factor `T` is the torsion subgroup of `A`. Consequently the torsion subgroup is
   finite and closed, and it is open exactly when `A` is finite.
@@ -74,10 +75,8 @@ group is read off from it.
 
 * `TauCeti.IsProP.isMulTorsionFree_quotient_iff_pow_mem`: saturation of a closed subgroup
   is equivalent to closure under taking `p`-th roots in the ambient group.
-* `TauCeti.IsProP.exists_continuousMonoidHom_rightInverse_quotientMk`: a finitely generated
-  torsion-free quotient admits a continuous section.
-* `TauCeti.IsProP.finrank_quotient_add_finrank_subgroup`: additivity of free ranks under
-  passage to a closed subgroup and the corresponding quotient.
+* `TauCeti.IsProP.exists_continuousMonoidHom_rightInverse_quotientMk`: a topologically finitely
+  generated torsion-free quotient admits a continuous section.
 
 ## References
 
@@ -205,19 +204,18 @@ theorem isTorsionFree_module_iff (hA : IsProP p A) :
   exact ⟨fun h x hx ↦ by simpa using h (Additive.ofMul x) ((hA.mem_torsion_module_iff _).2 hx),
     fun h x hx ↦ by simpa using h x.toMul ((hA.mem_torsion_module_iff x).1 hx)⟩
 
-/-- An abelian pro-`p` group is torsion-free if its only element killed by the `p`-power
-map is the identity. -/
+/-- An abelian pro-`p` group is torsion-free if and only if the identity is its only element
+whose `p`-th power is trivial. -/
 theorem isMulTorsionFree_iff_pow_eq_one (hA : IsProP p A) :
     IsMulTorsionFree A ↔ ∀ x : A, x ^ p = 1 → x = 1 := by
   let _ := hA.module
   rw [← hA.isTorsionFree_module_iff,
-    Module.isTorsionFree_iff_isSMulRegular_of_irreducible PadicInt.irreducible_p,
+    TauCeti.Module.isTorsionFree_iff_isSMulRegular_of_irreducible PadicInt.irreducible_p,
     isSMulRegular_iff_right_eq_zero_of_smul]
   constructor
   · intro h x hx
     have hx' : (p : ℤ_[p]) • Additive.ofMul x = 0 := by
-      rw [hA.module_smul, toMul_ofMul, hA.padicPow_natCast, hx]
-      rfl
+      rw [hA.module_smul, toMul_ofMul, hA.padicPow_natCast, hx, ofMul_one]
     exact congrArg Additive.toMul (h _ hx')
   · intro h x hx
     apply Additive.toMul.injective
@@ -244,7 +242,8 @@ theorem isMulTorsionFree_quotient_iff_pow_mem (hA : IsProP p A) (H : ClosedSubgr
     exact h x
 
 /-- A topologically finitely generated torsion-free quotient of an abelian pro-`p` group
-admits a continuous group homomorphism section of the quotient projection. -/
+admits a continuous group homomorphism section of the quotient projection. This follows from
+`IsProP.quotientMkLinear` and `LinearMap.exists_rightInverse_of_surjective`. -/
 theorem exists_continuousMonoidHom_rightInverse_quotientMk (hA : IsProP p A)
     (H : ClosedSubgroup A) (hfg : IsTopologicallyFinitelyGenerated (A ⧸ H.toSubgroup))
     (hQ : IsMulTorsionFree (A ⧸ H.toSubgroup)) :
@@ -269,29 +268,6 @@ theorem exists_continuousMonoidHom_rightInverse_quotientMk (hA : IsProP p A)
   have hx := LinearMap.congr_fun hs (Additive.ofMul x)
   simpa [q, g, ContinuousMonoidHom.toAdditive_symm_apply_apply] using
     congrArg Additive.toMul hx
-
-/-- **Additivity of free ranks for a closed subgroup and its quotient.** In a topologically
-finitely generated abelian pro-`p` group the `ℤ_[p]`-ranks of the canonical modules of a
-closed subgroup and its quotient sum to that of the ambient group. These ranks count the
-free factors in the structure theorem, whether or not any of the groups has torsion. -/
-theorem finrank_quotient_add_finrank_subgroup (hA : IsProP p A)
-    (hfg : IsTopologicallyFinitelyGenerated A) (H : ClosedSubgroup A) :
-    letI := hA.module
-    letI : IsClosed (H.toSubgroup : Set A) := H.isClosed'
-    letI := (hA.subgroup H.toSubgroup).module
-    letI := (hA.quotient H.toSubgroup).module
-    Module.finrank ℤ_[p] (Additive (A ⧸ H.toSubgroup)) +
-      Module.finrank ℤ_[p] (Additive H.toSubgroup) =
-        Module.finrank ℤ_[p] (Additive A) := by
-  let _ := hA.module
-  have : IsClosed (H.toSubgroup : Set A) := H.isClosed'
-  let _ := (hA.subgroup H.toSubgroup).module
-  let _ := (hA.quotient H.toSubgroup).module
-  have : Module.Finite ℤ_[p] (Additive A) :=
-    hA.isTopologicallyFinitelyGenerated_iff_module_finite.mp hfg
-  rw [← (hA.quotientContinuousLinearEquivModule H).toLinearEquiv.finrank_eq,
-    (hA.subgroupContinuousLinearEquivModule H).toLinearEquiv.finrank_eq]
-  exact (hA.closedSubgroupSubmoduleOrderIso H).toSubmodule.finrank_quotient_add_finrank
 
 /-- The torsion submodule of the canonical `ℤ_[p]`-module of a topologically finitely generated
 abelian pro-`p` group is finite. -/
