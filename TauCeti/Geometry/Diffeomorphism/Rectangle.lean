@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.MFDeriv.Separation
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Instances.Real
 
@@ -44,10 +45,18 @@ in the diffeomorphism (`TauCeti.continuous_straightenRectangle`).
 
 In Smale's proof that the diffeomorphisms of the square equal to the identity near the boundary
 form a contractible space, these diffeomorphisms are the fibre over the horizontal field `∂_x` of
-the map `f ↦ f_* ∂_x / |f_* ∂_x|` to the unit vector fields equal to `∂_x` near the boundary: a
-diffeomorphism equal to the identity near the vertical sides which maps horizontal lines to
-horizontal lines fixes every height. The contractibility of the base of that map and its homotopy
-lifting property are not treated here.
+the map `f ↦ f_* ∂_x / |f_* ∂_x|` to the unit vector fields equal to `∂_x` near the boundary. This
+file proves the horizontality half of that description. A diffeomorphism equal to the identity
+near the boundary preserves every horizontal segment exactly when its pushforward of `∂_x` is
+horizontal, that is, when its differential sends each horizontal tangent vector `(v, 0)` to a
+vector with vanishing second component
+(`TauCeti.mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero`): along each segment its
+second coordinate then has zero differential, and it is the identity on the left side. Such a
+diffeomorphism is strictly increasing on each segment
+(`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`), since it is injective and fixes
+both endpoints. That `f_* ∂_x` is then a positive multiple of `∂_x`, the remaining half of the
+description of the fibre, is not formalized here. Nor are the map `f ↦ f_* ∂_x / |f_* ∂_x|`
+itself, the contractibility of its base, or its homotopy lifting property.
 
 The intermediate maps are diffeomorphisms by the following argument. Write `δ (x, y)` for the
 horizontal displacement `f₁ (x, y) - x`, extended to the plane through the nearest point
@@ -77,6 +86,11 @@ the point jointly.
 * `TauCeti.contractibleSpace_horizontalRectangleDiff`: the diffeomorphisms of `[a, b] × [c, d]`
   equal to the identity near the boundary and preserving the second coordinate form a contractible
   space.
+* `TauCeti.mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero`: a diffeomorphism equal to
+  the identity near the boundary preserves the second coordinate exactly when its pushforward of
+  `∂_x` is horizontal.
+* `TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`: a diffeomorphism preserving the
+  horizontal segments is strictly increasing on each of them.
 
 ## References
 
@@ -467,6 +481,64 @@ theorem straighteningHomotopyRectangle_apply (hn : n ≠ 0) (t : unitInterval)
     (f : horizontalRectangleDiff a b c d n) :
     straighteningHomotopyRectangle a b c d hn (t, f) = straightenRectangle hn f t :=
   (rfl)
+
+/-! ### The pushforward of `∂_x` -/
+
+open Fact.Manifold in
+/-- A diffeomorphism of the rectangle equal to the identity near the boundary fixes the points
+`(a, y)` and `(b, y)` of the vertical sides. -/
+private theorem apply_bot_top_eq {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1),
+      (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
+    (hf : f ∈ Diffeomorph.nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)))
+    (y : Icc c d) : f (⊥, y) = (⊥, y) ∧ f (⊤, y) = (⊤, y) := by
+  have hfix := Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ hf
+  refine ⟨Diffeomorph.apply_eq_of_mem_fixingSubgroup hfix ?_,
+    Diffeomorph.apply_eq_of_mem_fixingSubgroup hfix ?_⟩ <;>
+  · rw [ModelWithCorners.boundary_prod, boundary_Icc, boundary_Icc]
+    exact Or.inr ⟨by simp, mem_univ _⟩
+
+open Fact.Manifold in
+/-- **The diffeomorphisms of a rectangle preserving the horizontal segments are those whose
+pushforward of `∂_x` is horizontal.** For `n ≠ 0`, a `C^n` diffeomorphism `f` of `[a, b] × [c, d]`
+equal to the identity near the boundary maps every horizontal segment `[a, b] × {y}` to itself
+exactly when its differential sends every horizontal tangent vector `(v, 0)` to a vector with
+vanishing second component.
+
+In Smale's proof that the diffeomorphisms of the square equal to the identity near the boundary
+form a contractible space, this is the horizontality half of the description of the fibre over
+`∂_x` of the map `f ↦ f_* ∂_x / |f_* ∂_x|`; such an `f` is increasing on each horizontal segment
+(`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`). -/
+theorem mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero (hn : n ≠ 0)
+    {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)} :
+    f ∈ horizontalRectangleDiff a b c d n ↔
+      f ∈ Diffeomorph.nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)) ∧
+        ∀ (p : Icc a b × Icc c d) (v : TangentSpace (𝓡∂ 1) p.1),
+          (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p (v, 0)).2 = 0 := by
+  have hdiff := f.contMDiff.mdifferentiable hn
+  have : PreconnectedSpace (Icc a b) := Subtype.preconnectedSpace isPreconnected_Icc
+  refine ⟨fun hf ↦ ⟨hf.1, fun p v ↦ (hdiff p).snd_mfderiv_apply_of_forall_snd_eq
+    (Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2) (v, 0)⟩, fun ⟨hfix, hzero⟩ ↦
+    ⟨hfix, Diffeomorph.mem_sndPreservingSubgroup_iff.mpr
+      (hdiff.snd_apply_eq_of_snd_mfderiv_apply_eq_zero (x₀ := ⊥)
+        (fun y ↦ by rw [(apply_bot_top_eq hfix y).1]) hzero)⟩⟩
+
+open Fact.Manifold in
+/-- **A diffeomorphism of a rectangle preserving the horizontal segments is increasing on each of
+them.** For `f` in `horizontalRectangleDiff a b c d n`, every map `x ↦ (f (x, y)).1` of `[a, b]` to
+itself is strictly increasing. -/
+theorem strictMono_fst_apply_of_mem_horizontalRectangleDiff
+    {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
+    (hf : f ∈ horizontalRectangleDiff a b c d n) (y : Icc c d) :
+    StrictMono fun x : Icc a b ↦ (f (x, y)).1 := by
+  have hsnd := Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2
+  refine (continuous_fst.comp (f.continuous.comp (continuous_id.prodMk continuous_const)))
+    |>.strictMono_of_inj_boundedOrder ?_ fun x x' hxx' ↦ ?_
+  · simp only [Function.comp_apply, id_eq]
+    rw [(apply_bot_top_eq hf.1 y).1, (apply_bot_top_eq hf.1 y).2]
+    exact bot_le
+  · -- Both points lie on the segment at height `y`, which `f` preserves.
+    have h := f.injective (Prod.ext hxx' ((hsnd (x, y)).trans (hsnd (x', y)).symm))
+    exact congrArg Prod.fst h
 
 variable (a b c d) in
 /-- **The diffeomorphisms of a rectangle preserving the horizontal segments form a contractible
