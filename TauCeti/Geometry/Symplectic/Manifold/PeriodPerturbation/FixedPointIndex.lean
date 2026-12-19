@@ -107,7 +107,7 @@ theorem IsSymplectic.exists_sum_fixedPointSign_eq_retractFixedPointIndex
   rw [← hF]
   -- The fixed points of `F` in `W i` are those in its compact closure, inside `K`.
   have hmem (x : M) : x ∈ closure (W i : Set M) ∩ fixedPoints F ↔ x ∈ W i ∧ F x = x :=
-    ⟨fun ⟨hx, hFx⟩ ↦ ⟨hFx.mem_of_mem_closure (W i).isOpen hx (hF ▸ hfr), hFx⟩,
+    ⟨fun ⟨hx, hFx⟩ ↦ ⟨hFx.mem_of_mem_closure hx (hF ▸ hfr), hFx⟩,
       fun ⟨hx, hFx⟩ ↦ ⟨subset_closure hx, hFx⟩⟩
   have hndF (x : M) (hx : x ∈ closure (W i : Set M) ∩ fixedPoints F) :
       IsNondegenerateFixedPt I F x := by

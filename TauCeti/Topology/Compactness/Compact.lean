@@ -51,8 +51,8 @@ parameters near a given one (`IsCompact.exists_isOpen_eventually_preimage_prodMk
 Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹' s ∩ t ×ˢ u` and of
 `s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
-A fixed point in the closure of an open set `U` lies in `U` when no fixed point lies on the
-frontier of `U` (`Function.IsFixedPt.mem_of_mem_closure`). So the fixed points of a self-map of a
+A fixed point in the closure of a set `U` lies in `U` when no fixed point lies on the frontier
+of `U` (`Function.IsFixedPt.mem_of_mem_closure`). So the fixed points of a self-map of a
 Hausdorff space in an open set with compact closure and no fixed point on its frontier form a
 compact set (`ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq`), as do the solutions of an
 equation on such a set for a compact family of maps
@@ -503,13 +503,12 @@ theorem isCompact_setOf_apply_eq_of_frontier {P Y : Type*} [TopologicalSpace P] 
   ext ⟨p, x⟩
   simp [j, subset_closure x.property]
 
-/-- **A fixed point in the closure of an isolating open set lies in it.** If `f` has no fixed
-point on the frontier of an open set `U`, then every fixed point of `f` in the closure of `U` lies
-in `U`. -/
+/-- **A fixed point in the closure of an isolating set lies in it.** If `f` has no fixed point on
+the frontier of a set `U`, then every fixed point of `f` in the closure of `U` lies in `U`. -/
 theorem _root_.Function.IsFixedPt.mem_of_mem_closure {f : X → X} {U : Set X} {x : X}
-    (hfx : Function.IsFixedPt f x) (hU : IsOpen U) (hx : x ∈ closure U)
+    (hfx : Function.IsFixedPt f x) (hx : x ∈ closure U)
     (hf : ∀ y ∈ frontier U, ¬Function.IsFixedPt f y) : x ∈ U :=
-  by_contra fun hxU ↦ hf x (hU.frontier_eq ▸ ⟨hx, hxU⟩) hfx
+  by_contra fun hxU ↦ hf x ⟨hx, fun h ↦ hxU (interior_subset h)⟩ hfx
 
 /-- **Fixed points on an isolating open set form a compact set.** If a continuous self-map `F` of a
 Hausdorff space has no fixed point on the frontier of an open set `U` with compact closure, then its
@@ -522,7 +521,7 @@ theorem _root_.ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq [T2Space X
   convert hU.inter_right (isClosed_eq F.continuous continuous_id) using 1
   ext x
   refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨subset_closure y.property, hy⟩, fun ⟨hx, hFx⟩ ↦ ?_⟩
-  exact ⟨⟨x, Function.IsFixedPt.mem_of_mem_closure hFx U.isOpen hx hF⟩, hFx, rfl⟩
+  exact ⟨⟨x, Function.IsFixedPt.mem_of_mem_closure hFx hx hF⟩, hFx, rfl⟩
 
 /-- A compact set contains no infinite subset all of whose subsets are closed: such a subset would
 be closed, hence compact, and discrete. -/

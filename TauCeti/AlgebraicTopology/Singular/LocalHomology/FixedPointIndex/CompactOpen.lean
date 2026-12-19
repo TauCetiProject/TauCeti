@@ -76,7 +76,7 @@ theorem eventually_retractFixedPointIndex_comp_subtypeVal_eq [IsEuclideanNeighbo
   have hiinj : Function.Injective i := fun x y hxy ↦ ρ.incl_injective (by rwa [hincl, hincl] at hxy)
   -- The fixed points of `F₀` in the closure of `U` lie in `U`.
   have hmemU (x : X) (hx : x ∈ closure (U : Set X)) (hFx : F₀ x = x) : x ∈ U :=
-    Function.IsFixedPt.mem_of_mem_closure hFx U.isOpen hx hF₀
+    Function.IsFixedPt.mem_of_mem_closure hFx hx hF₀
   -- The stability theorem for the reading of `F₀` in `ℝⁿ`.
   obtain ⟨V, hVU, hfV, -, -, δ, hδ, hst⟩ := exists_pos_forall_fixedPointIndex_eq
     (ρ.transfer (F₀.comp U.subtypeVal))
