@@ -46,8 +46,10 @@ parameters.
   `≥ 2` gives a smooth operator. The derivative of the operator of `G` is the operator of `DG`
   followed by a continuous linear map, which gives the induction on `n`.
 
-All constants are explicit and global. Coefficients known only near a bounded set are first
-multiplied by a cutoff, which makes every derivative bounded.
+All constants are explicit and global. Near a compact set, a compactly supported smooth
+extension has bounded derivatives. The existing `TauCeti.HolderSpace.coe_compLeft` and
+`Set.EqOn.comp_right` identify its postcomposition with the original coefficient on fields
+valued in the region of agreement.
 
 The estimates are mean value inequalities for maps with Lipschitz derivatives
 (`LipschitzWith.norm_add_sub_sub_fderiv_le` and its companions, the second-difference estimate
