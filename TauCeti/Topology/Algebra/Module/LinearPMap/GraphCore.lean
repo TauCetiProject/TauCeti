@@ -26,7 +26,8 @@ vector of the domain is approached from the core together with its image,
 this characterises cores: a submodule of its domain is a core exactly when the closure of
 the graph of the restriction contains the whole graph,
 `LinearPMap.IsClosed.hasCore_iff_graph_subset_closure`. A closed partial map is also
-its own closure, `LinearPMap.IsClosed.closure_eq`.
+its own closure, `LinearPMap.IsClosed.closure_eq`, and the graph of the closure of any partial
+map lies in the closure of its graph, `LinearPMap.graph_closure_subset_closure_graph`.
 
 ## Provenance
 
@@ -83,6 +84,16 @@ theorem IsClosed.closure_eq {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.closure =
   rw [← hA.isClosable.graph_closure_eq_closure_graph]
   rw [IsClosed] at hA
   exact hA.submodule_topologicalClosure_eq
+
+/-- The graph of the closure of a partial linear map lies in the topological closure of its graph.
+For a closable map the two are equal (`LinearPMap.IsClosable.graph_closure_eq_closure_graph`);
+otherwise the closure is the map itself. -/
+theorem graph_closure_subset_closure_graph (A : E →ₗ.[R] F) :
+    (A.closure.graph : Set (E × F)) ⊆ _root_.closure (A.graph : Set (E × F)) := by
+  by_cases hA : A.IsClosable
+  · rw [← hA.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
+  · rw [closure_def' hA]
+    exact subset_closure
 
 /-- The domain of a closed partial linear map is a core for it. -/
 theorem IsClosed.hasCore_domain {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.HasCore A.domain :=
