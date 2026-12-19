@@ -204,18 +204,14 @@ section Kernel
 
 variable {L : Type*} {q : ℕ} (σ : Fin (2 + q) ≃ Fin (n + 2)) (k : L → Fin 2)
 
-private theorem natAdd_ne_castAdd (i : Fin 2) (j : Fin q) :
-    σ (Fin.natAdd 2 j) ≠ σ (Fin.castAdd q i) :=
-  σ.injective.ne (Fin.ne_of_val_ne (by simp only [Fin.val_natAdd, Fin.val_castAdd]; omega))
-
 /-- The affine coordinate, in the chart of the point labelled `l`, of the remaining coordinate
 `σ (Fin.natAdd 2 j)`. -/
 private noncomputable def graphIndex (l : L) (j : Fin q) : Fin (n + 1) :=
-  (Fin.exists_succAbove_eq (natAdd_ne_castAdd σ (k l) j)).choose
+  (Fin.exists_succAbove_eq (σ.injective.ne (Fin.natAdd_ne_castAdd (k l) j))).choose
 
 private theorem succAbove_graphIndex (l : L) (j : Fin q) :
     (σ (Fin.castAdd q (k l))).succAbove (graphIndex σ k l j) = σ (Fin.natAdd 2 j) :=
-  (Fin.exists_succAbove_eq (natAdd_ne_castAdd σ (k l) j)).choose_spec
+  (Fin.exists_succAbove_eq (σ.injective.ne (Fin.natAdd_ne_castAdd (k l) j))).choose_spec
 
 private theorem graphIndex_injective (l : L) : Injective (graphIndex σ k l) := fun j j' h ↦ by
   have h' := congrArg (σ (Fin.castAdd q (k l))).succAbove h
@@ -386,7 +382,7 @@ theorem isMAnalyticSubmanifold_pointedLineIncidence {m : ℕ}
       (mem_pointedLineIncidence_affineParam_iff _ (fun _ ↦ _) (fun _ ↦ 0)).2 fun _ ↦ ?_⟩
     rw [finiteGrassmannian.mem_orderedGraph_iff]
     funext j
-    simp [Fin.insertNth_zero_right, Pi.single_apply, natAdd_ne_castAdd σ]
+    simp [Fin.insertNth_zero_right, Pi.single_apply, σ.injective.eq_iff, Fin.natAdd_ne_castAdd]
   · obtain ⟨σ, hσ⟩ := finiteGrassmannian.exists_mem_orderedGraphChart_source x.1
     have hW : x.1 = finiteGrassmannian.orderedGraph σ
         (Matrix.of (finiteGrassmannian.orderedGraphChart σ x.1)) := by
