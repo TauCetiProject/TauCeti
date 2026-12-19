@@ -96,7 +96,8 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     refine ⟨DistribMulAction.toModuleAut E V u, ?_, fun i ↦ ?_⟩
     · exact (LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff
         (hσ := hσ) _).mp ⟨u, rfl⟩
-    · simp only [Pi.smul_apply, DistribMulAction.toModuleAut_apply]
+    · simp only [Pi.smul_apply, DistribMulAction.toModuleAut_apply,
+        DistribMulAction.toLinearEquiv_toLinearMap]
       exact Submodule.pointwise_smul_def.symm
   · rintro ⟨e, he, h⟩
     obtain ⟨u, rfl⟩ := (e.mem_range_toModuleAut_semilinearCentralizer_iff
@@ -104,8 +105,9 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     refine ⟨u, funext fun i ↦ ?_⟩
     simp only [Pi.smul_apply]
     have hi := h i
-    rw [DistribMulAction.toModuleAut_apply] at hi
-    exact Submodule.pointwise_smul_def.trans hi
+    rw [DistribMulAction.toModuleAut_apply, DistribMulAction.toLinearEquiv_toLinearMap,
+      ← Submodule.pointwise_smul_def] at hi
+    exact hi
 
 /-- Two submodules lie in one orbit of the unit group precisely when a linear
 automorphism commuting with `φ` maps one onto the other. -/
@@ -160,34 +162,18 @@ section Restrict
 
 variable (u : (semilinearCentralizer F σ hσ φ)ˣ) (W : Submodule E V)
 
--- The pointwise action induced by a linear group action and the action inherited from
--- units are definitionally equal, but `simp` distinguishes their instances on `u • W`.
--- Give the restriction the unit action in its target so both coercion lemmas apply.
-/-- The equivalence from a submodule to its translate under a unit of the centralizer. -/
-def _root_.Units.semilinearCentralizerEquiv : W ≃ₗ[E] ↥(u • W) :=
-  Submodule.equivSMul u W
-
-/-- The restricted equivalence acts by the given unit. -/
-@[simp]
-theorem _root_.Units.semilinearCentralizerEquiv_apply_coe (x : W) :
-    ↑(u.semilinearCentralizerEquiv W x) = u • (x : V) :=
-  Submodule.equivSMul_apply_coe u W x
-
-/-- The inverse of the restricted equivalence acts by the inverse unit. -/
-@[simp]
-theorem _root_.Units.semilinearCentralizerEquiv_symm_apply_coe (y : ↥(u • W)) :
-    ↑((u.semilinearCentralizerEquiv W).symm y) = u⁻¹ • (y : V) :=
-  Submodule.equivSMul_symm_apply_coe u W y
-
 /-- On a stable submodule the specified unit intertwines the restricted operators. -/
-theorem _root_.Units.semiconj_semilinearCentralizerEquiv_restrict (hW : ∀ x ∈ W, φ x ∈ W) :
-    Function.Semiconj (u.semilinearCentralizerEquiv W) (φ.restrict hW)
+theorem _root_.Units.semiconj_equivSMul_restrict (hW : ∀ x ∈ W, φ x ∈ W) :
+    Function.Semiconj (Submodule.equivSMul u W) (φ.restrict hW)
       (φ.restrict (p := u • W) (fun _ hx ↦
         (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun x ↦ hW x) hx)) := by
   intro x
   apply Subtype.ext
-  simpa only [Units.semilinearCentralizerEquiv_apply_coe u W, LinearMap.coe_restrict_apply,
-    Units.smul_def] using commute_smul u.val x
+  have he (y : W) : (Submodule.equivSMul u W y : V) = u • (y : V) :=
+    Submodule.equivSMul_apply_coe u W y
+  have hcomm : u • φ x = φ (u • (x : V)) := commute_smul u.val x
+  -- The unit and linear group actions on the translated submodule agree definitionally.
+  exact (he _).trans (hcomm.trans (congrArg φ (he x).symm))
 
 end Restrict
 
@@ -203,12 +189,17 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
       ∀ i, Module.rank E ↥(W' ⊓ Q i) = Module.rank E ↥(W ⊓ P i) := by
   obtain ⟨u, rfl⟩ := h
   have hw' := (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun x ↦ hW x)
-  refine ⟨u • W, fun _ hx ↦ hw' hx, u.semilinearCentralizerEquiv W,
-    u.semiconj_semilinearCentralizerEquiv_restrict W hW, ?_,
+  refine ⟨u • W, fun _ hx ↦ hw' hx, Submodule.equivSMul u W,
+    u.semiconj_equivSMul_restrict W hW, ?_,
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
   intro i x
-  simp only [Units.semilinearCentralizerEquiv_apply_coe, Pi.smul_apply]
-  exact Set.smul_mem_smul_set_iff (a := u) (x := (x : V)) (s := (P i : Set V))
+  have hmem : (Submodule.equivSMul u W x : V) ∈ (u • P i : Submodule E V) ↔
+      (x : V) ∈ P i := by
+    rw [Submodule.equivSMul_apply_coe]
+    exact (Submodule.mem_pointwise_smul_iff_inv_smul_mem (N := P i) (g := u)
+      (x := u • (x : V))).trans (by rw [inv_smul_smul])
+  -- The unit and linear group actions on the translated submodule agree definitionally.
+  exact hmem
 
 variable (F σ hσ φ)
 
@@ -231,7 +222,7 @@ variable {F σ hσ φ}
 
 /-- Membership in the stable submodule action is precisely stability under `φ`. -/
 @[simp]
-theorem _root_.Submodule.mem_semilinearCentralizer_stableSubmodules_iff (P : Submodule E V) :
+theorem mem_stableSubmodules_iff (P : Submodule E V) :
     P ∈ stableSubmodules F σ hσ φ ↔ Set.MapsTo φ P P :=
   Iff.rfl
 
