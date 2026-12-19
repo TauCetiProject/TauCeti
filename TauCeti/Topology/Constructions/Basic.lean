@@ -16,7 +16,7 @@ import TauCeti.Data.Set.Prod
 
 This file adds to Mathlib's quotient-topology API for `Quotient.mk s`, where `s : Setoid X`, to
 the topology of the fibre product `Function.Pullback f g`, a subspace of the product, and to the
-subtype-topology convergence API for continuous maps on subtypes.
+subtype-topology API for continuous maps on and into subtypes.
 
 ## Main results
 
@@ -48,6 +48,7 @@ subtype-topology convergence API for continuous maps on subtypes.
   pullback over an open part of the parameters into the pullback over all of them.
 * `ContinuousAt.tendsto_comap_val`, `Continuous.tendsto_comap_val`: a continuous function on a
   subtype tends to `f x` along `Filter.comap Subtype.val (𝓝 x.val)`.
+* `Topology.IsOpenEmbedding.codRestrict`: an open embedding stays one with its codomain restricted.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
@@ -390,6 +391,14 @@ every point `x`. -/
 theorem Continuous.tendsto_comap_val (hf : Continuous f) (x : Subtype p) :
     Filter.Tendsto f (Filter.comap Subtype.val (𝓝 x.val)) (𝓝 (f x)) :=
   hf.continuousAt.tendsto_comap_val
+
+/-- An open embedding stays an open embedding when its codomain is restricted to a set containing
+its range. -/
+theorem Topology.IsOpenEmbedding.codRestrict {g : X → Y} (hg : IsOpenEmbedding g) (s : Set Y)
+    (hs : ∀ x, g x ∈ s) : IsOpenEmbedding (s.codRestrict g hs) :=
+  ⟨hg.isEmbedding.codRestrict s hs, by
+    rw [range_codRestrict]
+    exact hg.isOpen_range.preimage continuous_subtypeVal⟩
 
 end Subtype
 

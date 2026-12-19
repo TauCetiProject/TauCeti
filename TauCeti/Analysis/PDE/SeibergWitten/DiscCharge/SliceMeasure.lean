@@ -90,7 +90,11 @@ comparisons of slices of two densities `f` and `g`:
   when the pairs converge with their first derivatives
   (`TauCeti.SeibergWitten.tendstoLocallyUniformly_sliceDensity_const_add`), and along the dilated
   disc `W ↦ σ(ε⁻¹ W)` it is the density along `σ` at `ε⁻¹ W`, divided by `ε²`
-  (`TauCeti.SeibergWitten.sliceDensity_comp_inv_smul`).
+  (`TauCeti.SeibergWitten.sliceDensity_comp_inv_smul`). It is gauge invariant
+  (`TauCeti.SeibergWitten.sliceDensity_sub_phaseForm_mul`) and natural under pullback
+  (`TauCeti.SeibergWitten.sliceDensity_comp`), so a pair blown up about a point has along a disc
+  the slice density of the pair along the blown-up disc
+  (`TauCeti.SeibergWitten.sliceDensity_rescale`).
 * `TauCeti.SeibergWitten.posSliceMeasure f R`, `TauCeti.SeibergWitten.negSliceMeasure f R`: the
   positive and negative parts of the normalized slice `f dλ / 2π` on the closed disc of radius
   `R`.
@@ -134,6 +138,28 @@ theorem support_sliceDensity_subset (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]�
     Function.support (sliceDensity χ b α σ) ⊆ σ ⁻¹' Function.support (cutoffCurrent χ b α) := by
   intro w hw hΘ
   simp [Function.mem_support, sliceDensity_def, hΘ] at hw
+
+/-- **Gauge invariance of the slice density** under `(b, α) ↦ (b - Im (u⁻¹ du), u α)` for a `C²`
+function `u` of unit modulus: the cutoff current is gauge invariant
+(`TauCeti.SeibergWitten.cutoffCurrent_sub_phaseForm_mul`). -/
+theorem sliceDensity_sub_phaseForm_mul {u : E → ℂ} (hu : ∀ y, ‖u y‖ = 1) (hu₂ : ContDiff ℝ 2 u)
+    (hα : Differentiable ℝ α) (hb : Differentiable ℝ b) (hχ : χ 0 = 0) (σ : ℂ → E) :
+    sliceDensity χ (b - phaseForm u) (u * α) σ = sliceDensity χ b α σ := by
+  funext w
+  rw [sliceDensity_def, sliceDensity_def, cutoffCurrent_sub_phaseForm_mul hu hu₂ hα hb hχ]
+
+/-- **Naturality of the slice density.** The slice density of the pulled-back pair
+`(f^* b, α ∘ f)` along a disc `σ` is the slice density of `(b, α)` along `f ∘ σ`
+(`TauCeti.SeibergWitten.cutoffCurrent_comp`). -/
+theorem sliceDensity_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → E}
+    {σ : ℂ → F} {w : ℂ} (hα : ContDiffAt ℝ 2 α (f (σ w))) (hb : ContDiffAt ℝ 1 b (f (σ w)))
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hf : ContDiffAt ℝ 2 f (σ w))
+    (hσ : DifferentiableAt ℝ σ w) :
+    sliceDensity χ (fun z ↦ (b (f z)).compContinuousLinearMap (fderiv ℝ f z)) (α ∘ f) σ w =
+      sliceDensity χ b α (f ∘ σ) w := by
+  rw [sliceDensity_def, sliceDensity_def, cutoffCurrent_comp hα hb hχ hχ₀ hf,
+    fderiv_comp w (hf.differentiableAt two_ne_zero) hσ,
+    compContinuousLinearMap_compContinuousLinearMap, Function.comp_apply]
 
 /-- On an affine disc `w ↦ c + L w`, the slice density at `w` is the cutoff current at `c + L w`
 on the pair `(L 1, L i)`. -/
@@ -182,6 +208,31 @@ theorem sliceDensity_comp_inv_smul (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]�
     funext fun i ↦ by simp
   rw [h, ContinuousAlternatingMap.map_smul_univ]
   simp [Finset.prod_const, div_eq_inv_mul]
+
+/-- **The slice density of a blown-up pair.** The pair blown up by `h` about `x₀`,
+`(z ↦ h • b (x₀ + h • z), z ↦ α (x₀ + h • z))`, has along a disc `σ` the slice density of `(b, α)`
+along the disc `w ↦ x₀ + h • σ w`: the blown-up pair is the pullback of `(b, α)` by
+`z ↦ x₀ + h • z`. -/
+theorem sliceDensity_rescale (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (x₀ : E) (h : ℝ) (hσ : Differentiable ℝ σ) :
+    sliceDensity χ (fun z ↦ h • b (x₀ + h • z)) (fun z ↦ α (x₀ + h • z)) σ =
+      sliceDensity χ b α fun w ↦ x₀ + h • σ w := by
+  have hf : ContDiff ℝ 2 fun z : E ↦ x₀ + h • z := contDiff_const.add (contDiff_const_smul h)
+  have hfd (z : E) : fderiv ℝ (fun z : E ↦ x₀ + h • z) z = h • ContinuousLinearMap.id ℝ E :=
+    (((hasFDerivAt_id z).const_smul h).const_add x₀).fderiv
+  have hpull : (fun z ↦ h • b (x₀ + h • z)) =
+      fun z ↦ (b (x₀ + h • z)).compContinuousLinearMap (fderiv ℝ (fun z : E ↦ x₀ + h • z) z) := by
+    funext z
+    ext v
+    rw [hfd, compContinuousLinearMap_apply]
+    have hv : ⇑(h • ContinuousLinearMap.id ℝ E) ∘ v = fun i ↦ h • v i :=
+      funext fun i ↦ by simp
+    rw [hv, ContinuousAlternatingMap.map_smul_univ]
+    simp
+  funext w
+  rw [hpull]
+  exact sliceDensity_comp (f := fun z : E ↦ x₀ + h • z) hα.contDiffAt hb.contDiffAt hχ hχ₀
+    hf.contDiffAt (hσ w)
 
 /-- The slice density of a `C²` pair on a `C²` disc is continuous, for a `C¹` cutoff vanishing
 near `0`. -/

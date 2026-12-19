@@ -6,7 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
+
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Geometrically integral scheme-theoretic images over a field
@@ -54,5 +57,16 @@ theorem geometricallyIntegral_imageι_comp {S X Y : Scheme.{u}} [Subsingleton S]
     simpa only [Over.pullback_obj_left, Over.Hom.imageOver_hom, Over.mk_hom] using
       IsIntegral.of_isIso e.hom
   exact IsIntegral.of_isIso h.isoPullback.inv
+
+/-- If `f : X ⟶ Y` is quasi-compact and scheme-theoretically dominant and `f ≫ p` is
+geometrically integral over an integral, subsingleton base `S`, then `p : Y ⟶ S` is
+geometrically integral. -/
+theorem geometricallyIntegral_of_isSchemeTheoreticallyDominant_comp {S X Y : Scheme.{u}}
+    [Subsingleton S] [IsIntegral S] (f : X ⟶ Y) [QuasiCompact f]
+    [IsSchemeTheoreticallyDominant f] (p : Y ⟶ S) [GeometricallyIntegral (f ≫ p)] :
+    GeometricallyIntegral p := by
+  have := f.geometricallyIntegral_imageι_comp p
+  exact (MorphismProperty.cancel_left_of_respectsIso (P := @GeometricallyIntegral)
+    f.imageι p).mp this
 
 end AlgebraicGeometry.Scheme.Hom

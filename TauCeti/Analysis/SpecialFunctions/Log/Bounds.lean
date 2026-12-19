@@ -22,7 +22,10 @@ From `log x ≤ x - 1` for `x > 0` (`Real.log_le_sub_one_of_pos`) applied at `x 
 `x > 0` and slope `η > 0`. The first compares explicit prime-counting constants involving `log 4`
 with rational constants, the second bounds the contribution `log p / p` of a single prime at a
 real cutoff `x` when passing between inclusive and strict prime sums, and the third bounds
-logarithmic growth linearly with arbitrarily small slope `η`. Conversely, `e < 3` yields
+logarithmic growth linearly with arbitrarily small slope `η`. Against a power instead,
+Mathlib's `log x ≤ x ^ ε / ε` gives `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`
+(`Real.mul_log_mul_rpow_neg_le_one`), which turns a bound `≫ 1 / log q` into the power form
+`≫ ε q ^ (-ε)` with a constant independent of `ε`. Conversely, `e < 3` yields
 `1 < log x` for every `x ≥ 3` (`Real.one_lt_log_of_three_le`). From `e² < (3 / 2) ^ 5`
 (Mathlib's `Real.exp_one_lt_d9`) one obtains `log (3 / 2) > 2 / 5`
 (`Real.two_fifths_lt_log_three_halves`), which locates the zero of the unoffset logarithmic
@@ -81,6 +84,7 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.two_fifths_lt_log_three_halves`: `2 / 5 < log (3 / 2)`.
 * `Real.log_div_self_le_half`: `log x / x ≤ 1 / 2` for every nonnegative real `x`.
 * `Real.log_le_mul_sub_log_sub_one`: `log x ≤ η * x - log η - 1` for `x > 0` and `η > 0`.
+* `Real.mul_log_mul_rpow_neg_le_one`: `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`.
 * `Real.log_one_add_le_cubic`: `log (1 + x) ≤ x - x² / 2 + x³ / 3` for `x ≥ 0`.
 * `TauCeti.lt_log_three_halves`: `0.4054 < log (3 / 2)`.
 * `TauCeti.lt_log_seven` and `TauCeti.lt_log_ten`: `1.9365 < log 7` and `2.302585 < log 10`.
@@ -152,6 +156,23 @@ theorem log_le_mul_sub_log_sub_one {x η : ℝ} (hx : 0 < x) (hη : 0 < η) :
   have h := log_le_sub_one_of_pos (mul_pos hη hx)
   rw [log_mul hη.ne' hx.ne'] at h
   linarith
+
+/-- For `x ≥ 0` and every real `ε`, `ε log x · x ^ (-ε) ≤ 1`. For `ε > 0` this is
+`log x ≤ x ^ ε / ε` (`Real.log_le_rpow_div`) multiplied by `ε x ^ (-ε)`; the case `ε < 0` is the
+case `-ε` at `x⁻¹`, and at `ε = 0` the left side vanishes. -/
+theorem mul_log_mul_rpow_neg_le_one (ε : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+    ε * log x * x ^ (-ε) ≤ 1 := by
+  have key {y δ : ℝ} (hy : 0 ≤ y) (hδ : 0 < δ) : δ * log y * y ^ (-δ) ≤ 1 := by
+    rcases hy.eq_or_lt with rfl | hy
+    · simp
+    have := (le_div_iff₀ hδ).mp (log_le_rpow_div hy.le hδ)
+    rw [rpow_neg hy.le, ← div_eq_mul_inv, div_le_one (rpow_pos_of_pos hy _)]
+    linarith
+  rcases lt_trichotomy ε 0 with hε | rfl | hε
+  · have := key (inv_nonneg.mpr hx) (neg_pos.mpr hε)
+    rwa [log_inv, neg_neg, inv_rpow hx, ← rpow_neg hx, neg_mul_neg] at this
+  · simp
+  · exact key hx hε
 
 /-- For `x ≥ 0`, `log (1 + x)` is at most its cubic Taylor polynomial `x - x² / 2 + x³ / 3`. -/
 theorem log_one_add_le_cubic {x : ℝ} (hx : 0 ≤ x) :
