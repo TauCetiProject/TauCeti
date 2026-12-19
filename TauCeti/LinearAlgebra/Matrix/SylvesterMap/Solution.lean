@@ -119,14 +119,8 @@ theorem mul_sylvesterAdj_sub_sylvesterAdj_mul (Y X : Matrix n n R) :
     Function.uncurry_curry, sylvesterDet] using
     mulVec_cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))
 
-open scoped Classical in
-/-- On square matrices the Sylvester map is the difference of the two regular actions. -/
-theorem sylvesterMap_eq_mulLeft_sub_mulRight {ι : Type*} [Fintype ι] (Y X : Matrix ι ι R) :
-    sylvesterMap Y X = LinearMap.mulLeft R Y - LinearMap.mulRight R X := by
-  exact LinearMap.ext fun A ↦ sylvesterMap_apply Y X A
-
 /-- The Kronecker determinant is the determinant of the Sylvester operator. -/
-theorem sylvesterDet_eq_det (Y X : Matrix n n R) :
+theorem sylvesterDet_eq_linearMap_det_sylvesterMap (Y X : Matrix n n R) :
     sylvesterDet Y X = LinearMap.det (sylvesterMap Y X) := by
   rw [sylvesterMap_eq_mulLeft_sub_mulRight]
   have hY := toMatrix_stdBasis_mulLeft_comp_mulRight Y 1
@@ -141,7 +135,7 @@ theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
     sylvesterDet ((P : Matrix n n R) * Y * (↑P⁻¹ : Matrix n n R))
       ((Q : Matrix n n R) * X * (↑Q⁻¹ : Matrix n n R)) = sylvesterDet Y X := by
   let L := (P.mulLeftLinearEquiv R (Matrix n n R)).trans (Q⁻¹.mulRightLinearEquiv R)
-  rw [sylvesterDet_eq_det, sylvesterDet_eq_det, sylvesterMap_eq_mulLeft_sub_mulRight,
+  rw [sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterMap_eq_mulLeft_sub_mulRight,
     sylvesterMap_eq_mulLeft_sub_mulRight, ← LinearMap.det_conj
     (LinearMap.mulLeft R Y - LinearMap.mulRight R X) L]
   congr 1
@@ -153,7 +147,7 @@ theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
 /-- The Sylvester determinant is a unit exactly when the Sylvester operator is invertible. -/
 theorem isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight (Y X : Matrix n n R) :
     IsUnit (sylvesterDet Y X) ↔ IsUnit (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
-  rw [sylvesterDet_eq_det, sylvesterMap_eq_mulLeft_sub_mulRight, LinearMap.isUnit_iff_isUnit_det]
+  rw [sylvesterDet_eq_linearMap_det_sylvesterMap, sylvesterMap_eq_mulLeft_sub_mulRight, LinearMap.isUnit_iff_isUnit_det]
 
 /-- Coprime characteristic polynomials make the Sylvester determinant a unit. -/
 theorem isUnit_sylvesterDet_of_isCoprime {X Y : Matrix n n R}
@@ -194,7 +188,8 @@ end CommRing
 section Field
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
-theorem sylvesterDet_ne_zero_iff_bijective (Y X : Matrix n n K) :
+/-- The Sylvester determinant detects bijectivity of the Sylvester operator. -/
+theorem sylvesterDet_ne_zero_iff_bijective_sylvesterMap (Y X : Matrix n n K) :
     sylvesterDet Y X ≠ 0 ↔ Function.Bijective (sylvesterMap Y X) := by
   rw [sylvesterMap_eq_mulLeft_sub_mulRight]
   rw [← isUnit_iff_ne_zero, isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight,
@@ -211,7 +206,9 @@ noncomputable def sylvesterSol (Y X : Matrix n n K) : Matrix n n K :=
 theorem sylvesterSol_def (Y X : Matrix n n K) :
     sylvesterSol Y X = (sylvesterDet Y X)⁻¹ • sylvesterAdj Y X := by rfl
 
-theorem sylvesterSol_of_sylvesterDet_eq_zero {Y X : Matrix n n K} (h : sylvesterDet Y X = 0) :
+/-- At a singular Sylvester operator the totalized solution is zero. -/
+theorem sylvesterSol_eq_zero_of_sylvesterDet_eq_zero {Y X : Matrix n n K}
+    (h : sylvesterDet Y X = 0) :
     sylvesterSol Y X = 0 := by
   simp [sylvesterSol_def, h]
 
@@ -224,7 +221,7 @@ theorem sylvesterSol_spec {Y X : Matrix n n K} (h : sylvesterDet Y X ≠ 0) :
 /-- Uniqueness of the solution to `Y * Λ - Λ * X = 1` when `sylvesterDet Y X ≠ 0`. -/
 theorem eq_sylvesterSol_of_mul_sub_mul_eq {Y X Λ : Matrix n n K} (h : sylvesterDet Y X ≠ 0)
     (hΛ : Y * Λ - Λ * X = 1) : Λ = sylvesterSol Y X :=
-  ((sylvesterDet_ne_zero_iff_bijective Y X).mp h).1 (by simp [hΛ, sylvesterSol_spec h])
+  ((sylvesterDet_ne_zero_iff_bijective_sylvesterMap Y X).mp h).1 (by simp [hΛ, sylvesterSol_spec h])
 
 /-- Formula for `(sylvesterSol Y X)⁻¹` in terms of `sylvesterDet Y X` and `sylvesterAdj Y X`. -/
 theorem inv_sylvesterSol (Y X : Matrix n n K) :
@@ -238,8 +235,8 @@ theorem sylvesterSol_conj (G : (Matrix n n K)ˣ) (Y X : Matrix n n K) :
       ((G : Matrix n n K) * X * (↑G⁻¹ : Matrix n n K)) =
       (G : Matrix n n K) * sylvesterSol Y X * (↑G⁻¹ : Matrix n n K) := by
   by_cases h : sylvesterDet Y X = 0
-  · rw [sylvesterSol_of_sylvesterDet_eq_zero ((sylvesterDet_conj G G Y X).trans h),
-      sylvesterSol_of_sylvesterDet_eq_zero h, mul_zero, zero_mul]
+  · rw [sylvesterSol_eq_zero_of_sylvesterDet_eq_zero ((sylvesterDet_conj G G Y X).trans h),
+      sylvesterSol_eq_zero_of_sylvesterDet_eq_zero h, mul_zero, zero_mul]
   refine (eq_sylvesterSol_of_mul_sub_mul_eq (by rwa [sylvesterDet_conj]) ?_).symm
   calc ((G : Matrix n n K) * Y * (↑G⁻¹ : Matrix n n K)) *
         ((G : Matrix n n K) * sylvesterSol Y X * (↑G⁻¹ : Matrix n n K)) -
@@ -264,17 +261,15 @@ theorem sylvesterDet_ne_zero_of_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂
   simp only [← isUnit_iff_ne_zero, isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight,
     LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot', LinearMap.sub_apply,
     LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
-  constructor
-  · intro A hA
-    have hblock := hzero (fromBlocks A 0 0 0) (by
-      simp only [fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, add_zero]
-      rw [sub_eq_zero, sub_eq_zero.1 hA])
-    exact (fromBlocks_inj.1 (hblock.trans fromBlocks_zero.symm)).1
-  · intro A hA
-    have hblock := hzero (fromBlocks 0 0 0 A) (by
-      simp only [fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, add_zero]
-      rw [sub_eq_zero, sub_eq_zero.1 hA])
-    exact (fromBlocks_inj.1 (hblock.trans fromBlocks_zero.symm)).2.2.2
+  have restrictBlocks (A : Matrix n n K) (B : Matrix m m K)
+      (hA : Y₁ * A - A * X₁ = 0) (hB : Y₂ * B - B * X₂ = 0) : A = 0 ∧ B = 0 := by
+    have hblock := hzero (fromBlocks A 0 0 B) (by
+      simp only [fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add]
+      rw [sub_eq_zero, sub_eq_zero.1 hA, sub_eq_zero.1 hB])
+    have he := fromBlocks_inj.1 (hblock.trans fromBlocks_zero.symm)
+    exact ⟨he.1, he.2.2.2⟩
+  exact ⟨fun A hA ↦ (restrictBlocks A 0 hA (by simp)).1,
+    fun B hB ↦ (restrictBlocks 0 B (by simp) hB).2⟩
 
 /-- The Sylvester solution is block diagonal with the two individual solutions when the
 combined Sylvester determinant is nonzero. -/
@@ -297,9 +292,8 @@ theorem sylvesterSol_diagonal {b a : n → K} (h : ∀ i j, a i ≠ b j) :
     sylvesterSol (diagonal b) (diagonal a) = diagonal fun i ↦ (b i - a i)⁻¹ := by
   have hdet := sylvesterDet_diagonal_ne_zero_iff.mpr h
   refine (eq_sylvesterSol_of_mul_sub_mul_eq hdet ?_).symm
-  ext i j; by_cases hij : i = j
-  · subst hij; have hne := sub_ne_zero.2 (h i i).symm; simp; field_simp [hne]
-  · simp [hij, diagonal_apply_ne]
+  have hne (i : n) := sub_ne_zero.2 (h i i).symm
+  simp [diagonal_mul_diagonal, ← sub_mul, mul_inv_cancel₀ (hne _)]
 
 end Diagonal
 end Field

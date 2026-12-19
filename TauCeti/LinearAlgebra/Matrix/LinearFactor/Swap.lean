@@ -92,10 +92,10 @@ theorem factorSwap_def (X Y : Matrix n n K) :
     (factorSwap X Y).2 = Y - (sylvesterSol Y X)⁻¹ := (rfl)
 
 private noncomputable def swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) : (Matrix n n K)ˣ :=
-  nonsingInvUnit (sylvesterSol Y X) (isUnit_iff_ne_zero.2 h.det_sylvesterSol_ne_zero)
+  ((isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h.det_sylvesterSol_ne_zero)).unit
 
 private theorem coe_swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) :
-    (swapUnit h : Matrix n n K) = sylvesterSol Y X := rfl
+    (swapUnit h : Matrix n n K) = sylvesterSol Y X := IsUnit.unit_spec _
 
 private theorem coe_swapUnit_inv {X Y : Matrix n n K} (h : CanSwap X Y) :
     (↑(swapUnit h)⁻¹ : Matrix n n K) = (sylvesterSol Y X)⁻¹ := by
