@@ -23,9 +23,7 @@ In particular, changing the ambient complex leaves the topology of the actual po
 These identifications transport intrinsic combinatorial sphere and ball models to geometric
 link models without adjoining unwanted isolated points.
 An explicit enumeration of a face identifies the realization of the full simplex on the
-enumerating type with the closed simplex of that face. The inverse relabeling also identifies the
-image of a relabeled complex in a larger one: its points are those supported on relabeled faces
-(`TauCeti.PreAbstractSimplicialComplex.SimplicialMap.mem_range_realizationMap_ofMapLE_iff`).
+enumerating type with the closed simplex of that face.
 
 ## References
 
@@ -305,28 +303,3 @@ theorem realizationTopHomeomorphFace_symm_val
     (by rw [simplex_univ, top_toPreAbstractSimplicialComplex]) (simplex_le_iff.mpr fun _ => hf) _
 
 end AbstractSimplicialComplex
-
-namespace TauCeti.PreAbstractSimplicialComplex.SimplicialMap
-
-open _root_.AbstractSimplicialComplex _root_.PreAbstractSimplicialComplex
-
-/-- A point of the realization of `L` lies in the image of the relabelling of `K` along an
-injective vertex map `f` exactly when its support is the image of a face of `K`. -/
-@[simp 1100]
-theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
-    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α ↪ β}
-    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
-    {y : Realization L} :
-    y ∈ Set.range (SimplicialMap.ofMapLE f h).realizationMap ↔
-      y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
-  refine ⟨?_, fun hy => ?_⟩
-  · rintro ⟨x, rfl⟩
-    rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
-    exact ⟨_, support_mem K x, rfl⟩
-  · -- The inverse relabelling homeomorphism supplies the preimage.
-    let e := K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph f rfl rfl h
-    refine ⟨e.symm ⟨y, hy⟩, Subtype.ext ?_⟩
-    rw [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE,
-      ← realizationRelabelingHomeomorph_val _ f rfl rfl h, e.apply_symm_apply]
-
-end TauCeti.PreAbstractSimplicialComplex.SimplicialMap

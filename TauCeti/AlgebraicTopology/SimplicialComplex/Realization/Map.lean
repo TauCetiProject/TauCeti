@@ -342,6 +342,37 @@ theorem realizationMap_ofMapLE_injective {α β : Type*} [DecidableEq β]
   (_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff _).mpr <| by
     rwa [_root_.PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
 
+open _root_.PreAbstractSimplicialComplex
+
+/-- A point of the realization of `L` lies in the image of the simplicial map from `K` induced
+by a vertex map `f` exactly when its support is the image of a face of `K`. -/
+@[simp 1100]
+theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {y : Realization L} :
+    y ∈ Set.range (SimplicialMap.ofMapLE f h).realizationMap ↔
+      y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
+  classical
+  refine ⟨?_, fun hy => ?_⟩
+  · rintro ⟨x, rfl⟩
+    rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
+    exact ⟨_, support_mem K x, rfl⟩
+  · obtain ⟨σ, hσ, hσy⟩ := mem_map_iff.mp hy
+    -- Linear maps carry a convex hull onto the convex hull of the image, even when vertices
+    -- are identified, so lift the point through the simplex on the witnessing face.
+    have hy' : y.val ∈ (Finsupp.lmapDomain ℝ ℝ f) ''
+        convexHull ℝ ((fun a => Finsupp.single a (1 : ℝ)) '' (σ : Set α)) := by
+      rw [LinearMap.image_convexHull]
+      simpa only [Finset.coe_image, image_image, Function.comp_def,
+        Finsupp.lmapDomain_apply, Finsupp.mapDomain_single] using
+        Realization.mem_convexHull_of_support_subset L y (σ := σ.image f) (by rw [hσy])
+    obtain ⟨x, hx, hxy⟩ := hy'
+    refine ⟨faceInclusion K ⟨σ, hσ⟩ ⟨x, ?_⟩, Subtype.ext ?_⟩
+    · simpa only [Finset.coe_image] using hx
+    · simpa only [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE,
+        faceInclusion_val, Finsupp.lmapDomain_apply] using hxy
+
 end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 
 namespace AbstractSimplicialComplex

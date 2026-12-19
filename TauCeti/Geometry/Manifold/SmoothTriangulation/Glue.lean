@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Geometric
 
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
-
 /-!
 # Gluing embedded complexes along common faces
 
