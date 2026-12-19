@@ -85,8 +85,8 @@ noncomputable def adjSpectralMeasure : Measure ℝ :=
 theorem adjSpectralMeasure_eq_spectralMeasure [Nonempty V] :
     G.adjSpectralMeasure =
       (Matrix.spectralMeasure (G.adjMatrix ℝ) (G.isHermitian_adjMatrix ℝ) : Measure ℝ) := by
-  rw [adjSpectralMeasure, Matrix.spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀]
-  rfl
+  rw [adjSpectralMeasure, Matrix.spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
+    empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure, adjEigenvalues_def]
 
 /-- Every real-valued function is integrable against `G.adjSpectralMeasure`. -/
 theorem integrable_adjSpectralMeasure (f : ℝ → ℝ) : Integrable f G.adjSpectralMeasure :=
@@ -119,8 +119,8 @@ theorem support_adjSpectralMeasure :
     G.adjSpectralMeasure.support = (G.adjSpectrum.toFinset : Set ℝ) := by
   rw [adjSpectralMeasure, empiricalFiniteMeasure_toMeasure, Measure.support_finset_sum]
   ext x
-  simp only [Set.mem_iUnion, Finset.mem_univ, true_and, Finset.mem_coe, Multiset.mem_toFinset,
-    adjSpectrum_def, Multiset.mem_map, Finset.mem_val]
+  simp only [Set.mem_iUnion, Finset.mem_univ, exists_prop, true_and, Finset.mem_coe,
+    Multiset.mem_toFinset, adjSpectrum_def, Multiset.mem_map, Finset.mem_val]
   have hc : (((Fintype.card (Fin (Fintype.card V)) : ℕ) : ℝ≥0∞)⁻¹) ≠ 0 := by
     simp
   constructor
@@ -268,7 +268,7 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
   have hsum_deg : (∑ i ∈ range m, G.predistancePolynomial k i).natDegree < m := by
     by_cases hm : m = 0
     · omega
-    · exact (natDegree_sum_le_of_forall_le _ (m - 1) fun i hi ↦
+    · exact (natDegree_sum_le_of_forall_le (range m) (G.predistancePolynomial k) (m - 1) fun i hi ↦
         Nat.le_pred_of_lt ((G.natDegree_predistancePolynomial_le k i).trans_lt
           (Finset.mem_range.1 hi))).trans_lt (Nat.sub_lt (Nat.pos_of_ne_zero hm) one_pos)
   have hdiff_deg : (∑ i ∈ range m, G.predistancePolynomial k i - L).natDegree < m :=
