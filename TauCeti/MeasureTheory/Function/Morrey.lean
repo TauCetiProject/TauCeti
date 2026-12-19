@@ -54,6 +54,7 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
 * `morreyNormPow_mono_set`, `morreyNormPow_mono_ae`, `morreyNormPow_smul`, `morreyNormPow_neg`,
   `morreyNormPow_add_rpow_le`: monotonicity in the set and in the pointwise norm, homogeneity,
   invariance under negation, and for `p ≥ 1` the triangle inequality for the Morrey norm itself.
+  `morreyNormPow_smul_le` is homogeneity as a rescaled upper bound.
 * `morreyNormPow_le_ofReal_rpow_mul_of_le`: on a set of diameter at most `d`, lowering the exponent
   from `λ` to `0 ≤ λ' ≤ λ` multiplies the `p`-th power of the Morrey norm (`morreyNormPow`) by at
   most `d^(λ - λ')`, so `L^{p,λ} ⊆ L^{p,λ'}` on bounded sets.
@@ -298,6 +299,14 @@ theorem morreyNormPow_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F
   refine iSup_congr fun x ↦ iSup_congr fun _ ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ ?_
   simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hp]
   rw [lintegral_const_mul' _ _ hc, mul_left_comm]
+
+/-- A bound `K` on the `p`-th power of the Morrey norm of `f`, `p ≥ 0`, gives the bound
+`K ‖c‖^p` for `c • f` (`morreyNormPow_smul`). -/
+theorem morreyNormPow_smul_le {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] {K : ℝ≥0∞}
+    (hp : 0 ≤ p) (c : 𝕜) (h : morreyNormPow μ Ω p lam f ≤ K) :
+    morreyNormPow μ Ω p lam (c • f) ≤ K * ‖c‖ₑ ^ p := by
+  rw [morreyNormPow_smul hp, mul_comm]
+  gcongr
 
 /-- The Morrey norm is invariant under negation. -/
 @[simp]

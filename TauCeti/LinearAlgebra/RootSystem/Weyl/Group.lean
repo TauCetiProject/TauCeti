@@ -50,6 +50,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   `RootPairing.reflectionPerm_reflectionPerm_self_right` say the action commutes with root
   negation, and `RootPairing.root_weylGroupToPerm_mul_ofIdx_self` says `w sⱼ` sends `αⱼ` to
   `-(w αⱼ)`.
+* `RootPairing.sub_mul_ofIdx_smul` says appending a simple reflection `sᵢ` to `w` changes
+  `x - w x` by `⟨x, αᵢ^∨⟩ · w αᵢ`.
 * `RootPairing.range_weylGroupToPerm_induction` is induction on the permutations of the roots
   induced by the Weyl group, and `RootPairing.two_nsmul_sum_range_weylGroupToPerm_eq_zero` says the
   sum over them of a family changing sign with the roots is annihilated by two.
@@ -303,6 +305,15 @@ lemma root_weylGroupToPerm_mul_ofIdx_self (w : P.weylGroup) (j : ι) :
     P.root (P.weylGroupToPerm (w * weylGroup.ofIdx P j) j) = -P.root (P.weylGroupToPerm w j) := by
   rw [weylGroupToPerm_mul_ofIdx_apply, weylGroupToPerm_reflectionPerm_self, root_reflectionPerm,
     reflection_apply_self]
+
+/-- **Appending a simple reflection moves a weight along a root**:
+`x - w sᵢ x = (x - w x) + ⟨x, αᵢ^∨⟩ · w αᵢ`. -/
+lemma sub_mul_ofIdx_smul (w : P.weylGroup) (i : ι) (x : M) :
+    x - (w * weylGroup.ofIdx P i) • x =
+      (x - w • x) + P.coroot' i x • P.root (P.weylGroupToPerm w i) := by
+  simp only [mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, smul_sub,
+    smul_comm, P.weylGroup_apply_root]
+  abel
 
 /-- The permutation of the roots by a reflection is induced by the Weyl group. -/
 lemma reflectionPerm_mem_range_weylGroupToPerm (i : ι) :
