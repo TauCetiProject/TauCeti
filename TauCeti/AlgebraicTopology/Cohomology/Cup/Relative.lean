@@ -32,8 +32,8 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   an isomorphism on cohomology, its inverse gives
   `TopCat.singularRelativeCup : Hᵖ(X, U) × H^q(X, V) ⟶ Hⁿ(X, U ∪ V)`, natural in maps carrying `U`
   and `V` into `U'` and `V'`, and mapping to the absolute cup product.  By the small-chain theorem
-  this holds when `U` and `V` are open in `U ∪ V`; it also holds for the preimages of two
-  subcomplexes under a Serre fibration
+  this holds when `U` and `V` are open in `U ∪ V`; it also holds, for projective chain
+  coefficients in the target, for the preimages of two subcomplexes under a Serre fibration
   (`TauCeti.AlgebraicTopology.Cohomology.Fibration.Excision`).  Some such hypothesis is needed: for
   arbitrary subsets the singular cochains vanishing on `U ∪ V` need not compute the cohomology of
   the quotient by `C(U) + C(V)`.
