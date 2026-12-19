@@ -25,6 +25,8 @@ with `TauCeti.exists_int_eq_of_positive_stencil_secondMoment`, adapted from B. B
 
 ## Main results
 
+* `TauCeti.linearScheme_pi_single`: the impulse response, `c (m - j) * a` in cell `j` for the
+  impulse `Pi.single m a`.
 * `TauCeti.monotone_linearScheme`: a linear scheme with nonnegative coefficients is monotone.
 * `TauCeti.nonneg_of_isMonotonicityPreservingOn_linearScheme`: preservation of monotonicity for
   data of finite total variation taking values in a set with at least two points forces every
@@ -100,15 +102,16 @@ theorem linearScheme_smul_right [NonUnitalCommSemiring R] (a : R) (c : ℤ →�
   funext j
   simp only [linearScheme_def, Pi.smul_apply, smul_eq_mul, Finsupp.mul_sum, mul_left_comm]
 
-/-- The unit impulse at `k` recovers the coefficient at offset `k` in cell zero. -/
+/-- **Impulse response.** Applied to the impulse `Pi.single m a`, a linear scheme gives
+`c (m - j) * a` in cell `j`. -/
 @[simp]
-theorem linearScheme_unitImpulse_zero [NonAssocSemiring R] (c : ℤ →₀ R) (k : ℤ) :
-    linearScheme c (fun i ↦ if k = i then 1 else 0) 0 = c k := by
-  rw [linearScheme_def, Finsupp.sum_eq_single k]
-  · simp
+theorem linearScheme_pi_single [NonUnitalNonAssocSemiring R] (c : ℤ →₀ R) (m : ℤ) (a : R)
+    (j : ℤ) : linearScheme c (Pi.single m a) j = c (m - j) * a := by
+  rw [linearScheme_def, Finsupp.sum_eq_single (m - j)]
+  · rw [add_sub_cancel, Pi.single_eq_same]
   · intro i _ hi
-    simp [Ne.symm hi]
-  · simp
+    rw [Pi.single_eq_of_ne (by omega), mul_zero]
+  · exact fun _ ↦ zero_mul _
 
 /-- A single coefficient `a` at offset `k` multiplies the translated grid value on the left. -/
 @[simp]
