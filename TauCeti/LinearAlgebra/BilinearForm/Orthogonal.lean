@@ -106,6 +106,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   nondegenerate and taking the orthogonal complement twice recovers the submodule.
 * `LinearMap.BilinForm.restrict_orthogonal_nondegenerate_iff`: for a nondegenerate reflexive form
   in finite dimension, a subspace and its orthogonal complement are nondegenerate together.
+* `LinearMap.BilinForm.isCompl_orthogonal_of_anisotropic`: for a reflexive anisotropic form in
+  finite dimension, every subspace is complemented by its orthogonal complement.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_dvd`: a vector whose self-pairing is
   a non-zero-divisor dividing all its pairings splits off.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_isUnit`: a vector with unit
@@ -935,6 +937,13 @@ theorem restrict_orthogonal_nondegenerate_iff (hB : B.Nondegenerate) (hB' : B.Is
   rw [restrict_nondegenerate_iff_disjoint_orthogonal hB',
     restrict_nondegenerate_iff_disjoint_orthogonal hB', orthogonal_orthogonal hB hB',
     disjoint_comm]
+
+/-- For a reflexive form with anisotropic diagonal in finite dimension, an inner product for
+instance, every subspace is complemented by its orthogonal complement. -/
+theorem isCompl_orthogonal_of_anisotropic (hB : B.IsRefl) (hani : B.toQuadraticMap.Anisotropic)
+    (W : Submodule K V) : IsCompl W (B.orthogonal W) :=
+  (isCompl_orthogonal_iff_disjoint hB).mpr <|
+    Submodule.disjoint_def.mpr fun x hx hx' ↦ hani x (by simpa using hx' x hx)
 
 /-- The orthogonal complement of a vector with nonzero self-pairing has codimension one,
 without any symmetry or characteristic assumption on the bilinear form. -/
