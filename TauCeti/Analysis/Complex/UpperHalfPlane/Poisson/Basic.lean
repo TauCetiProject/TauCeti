@@ -59,6 +59,8 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
 * `TauCeti.integral_norm_inv_ofReal_sub_sq`, `TauCeti.eLpNorm_inv_ofReal_sub`: off the real axis,
   `∫ dx / |x - w|² = π / |Im w|`, so the Cauchy kernel `1 / (· - w)` lies in `L²(ℝ)` with norm
   `√(π / |Im w|)`.
+* `Complex.integrable_upperHalfPlanePoissonKernel_ofReal_mul`: `P(z, ·) f` is integrable for
+  `f ∈ Lᵖ(ℝ)`, `1 ≤ p ≤ ∞`.
 * `TauCeti.setOf_lt_upperHalfPlanePoissonKernel`: the superlevel sets of `P(z, ·)` are balls
   centred at `Re z`.
 * `TauCeti.upperHalfPlanePoissonKernel_le`: `P(z, x) ≤ C(z) / (1 + x ^ 2)`.
@@ -620,6 +622,15 @@ theorem _root_.Complex.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le (z : �
     [Fact (1 ≤ q)] : MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume :=
   z.memLp_upperHalfPlanePoissonKernel_ofReal
     ((ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).trans_le Fact.out)
+
+/-- **The Poisson kernel against an `Lᵖ` function**: for `f ∈ Lᵖ(ℝ)`, `1 ≤ p ≤ ∞`, the product
+`t ↦ P(z, t) f(t)` is Lebesgue integrable, by Hölder's inequality with the conjugate exponent. -/
+theorem _root_.Complex.integrable_upperHalfPlanePoissonKernel_ofReal_mul (z : ℂ) {f : ℝ → ℂ}
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : MemLp f p volume) :
+    Integrable (fun t : ℝ ↦ (upperHalfPlanePoissonKernel z t : ℂ) * f t) volume := by
+  have := ENNReal.HolderConjugate.conjExponent hp
+  exact (z.memLp_upperHalfPlanePoissonKernel_ofReal ((ENNReal.half_lt_self one_ne_zero
+    ENNReal.one_ne_top).trans_le le_self_add)).integrable_mul hf (p := p.conjExponent) (q := p)
 
 /-- At every height, `x ↦ P(x + iy, t)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonKernel_add_mul_I (y t : ℝ) :
