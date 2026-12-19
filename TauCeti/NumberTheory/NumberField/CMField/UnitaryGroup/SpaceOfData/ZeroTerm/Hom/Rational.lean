@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Rational
 
 /-!
 # Rational Heisenberg translations of matrix slices
@@ -15,8 +16,8 @@ a datum on `Hom(V, T)` transforms by translation of its index. The action of a r
 `Y` shifts the index by `Y k`. In particular the rational maps `Z (c (k | ι))ᴴ J` used in the
 decay argument for theta terms preserve each such value.
 
-The proof works directly with the defining integral of the zero term. Only lattice invariance
-of the original form is needed, for any measure and any bounded form on the core.
+The original form `θ` is lattice-invariant. The measure `μ` and bounded form `θ₀` on the core
+are arbitrary.
 
 ## Attribution
 
@@ -42,47 +43,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
   (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
-
-/-- A rational Heisenberg translation by `y` shifts the theta values of the rational slices by
-`kᴴ J y`. The component of `y` in the span of `k` and the core commutes with the operators in
-the zero-term integral and is absorbed by the lattice-invariant form `θ`. -/
-theorem apply_slice_rationalVectors_dataHeisenbergRep
-    (μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E p).rationalVectors.range))
-    {θ : W.spaceOfData s →L[ℂ] ℂ} (θ₀ : W.spaceOfData s₀ →L[ℂ] ℂ)
-    (hθ : IsLatticeInvariant V.rationalVectors θ) (ξ : p → E) (y : n → E)
-    (f : W.spaceOfData s) :
-    θ₀ (D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors ξ)
-      (W.dataHeisenbergRep s (V.rationalVectors y) f)) =
-      θ₀ (D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors
-        (ξ + D.lCoord *ᵥ y)) f) := by
-  let z := D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y)
-  have hz : V.rationalVectors z =
-      D.kVec ((FramedHermitianSpace.standard E p).rationalVectors (D.kCoord *ᵥ y)) +
-        D.coreVec (V₀.rationalVectors (D.ιCoord *ᵥ y)) := by
-    rw [kVec_rationalVectors, coreVec_rationalVectors, ← map_add]
-  have hzero (u : W.spaceOfData s) :
-      θ₀ (D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (V.rationalVectors z) u)) =
-        θ₀ (D.zeroTerm W μ θ θ₀ u) := by
-    by_cases h : ∃ L, D.HasZeroTermValues W μ θ θ₀ L
-    · have he (v : W.spaceOfData s) := D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ h v 0
-      simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at he
-      rw [he, he]
-      refine integral_congr_ae (.of_forall fun q ↦ ?_)
-      dsimp only
-      rw [HeisenbergDatum.Representation.apply_apply_comm, hz, HeisenbergDatum.map_add_right,
-        adelicHeisenbergDatum_kVec_kVec, adelicHeisenbergDatum_kVec_coreVec, one_mul, one_pow,
-        one_smul, ← hz, dataHeisenbergRep_eq]
-      exact hθ.apply_heisenbergRep _ _
-    · simp [D.zeroTerm_eq_zero_of_not_exists W μ h]
-  have hadd : D.l *ᵥ ξ + y = z + D.l *ᵥ (ξ + D.lCoord *ᵥ y) := by
-    rw [mulVec_add, add_left_comm z, show z + D.l *ᵥ (D.lCoord *ᵥ y) = y from
-      D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec y]
-  have hβ := (W.isSelfDualLattice_rationalVectors V).apply_eq_one
-  rw [slice_apply, slice_apply, lVec_rationalVectors, lVec_rationalVectors,
-    HeisenbergDatum.Representation.apply_apply, hβ, one_smul, ← map_add, hadd,
-    map_add V.rationalVectors, HeisenbergDatum.Representation.apply_add_of_apply_eq_one _
-      (hβ _ _), hzero]
 
 variable (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range))
