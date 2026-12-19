@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.AddChar
-public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import Mathlib.Tactic.Ring
 import TauCeti.Data.ZMod.Two
 
