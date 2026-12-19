@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Stein.LocalDependence
 public import TauCeti.Probability.Independence.DependencyGraph
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Probability.Moments.Covariance.Sum
 
@@ -57,14 +58,6 @@ namespace TauCeti.Probability
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {X : ι → Ω → ℝ} {N : ι → Finset ι}
 
-/-- For symmetric neighbourhoods, summing `f j` over `j ∈ N i` and then over `i` counts each
-`f j` once for every element of `N j`. -/
-private theorem sum_sum_neighbourhood_eq [Fintype ι] {M : Type*} [AddCommMonoid M]
-    (hN : ∀ i j, j ∈ N i ↔ i ∈ N j) (f : ι → M) :
-    ∑ i, ∑ j ∈ N i, f j = ∑ j, (N j).card • f j := by
-  rw [Finset.sum_comm' (t' := Finset.univ) (s' := N) fun i j ↦ by simp [hN i j]]
-  simp
-
 /-- Pointwise form of the first term:
 `|xᵢ| (∑_{j ∈ s} xⱼ)² ≤ |s| (|s| |xᵢ|³ + 2 ∑_{j ∈ s} |xⱼ|³) / 3`, by the Cauchy–Schwarz
 inequality and `a b² ≤ (a³ + 2 b³) / 3` for `a, b ≥ 0`. -/
@@ -110,7 +103,7 @@ theorem sum_integral_abs_mul_sum_sq_le [Fintype ι] [IsFiniteMeasure P] (hX : �
     _ = (D : ℝ) ^ 2 / 3 * ∑ i, ∫ ω, |X i ω| ^ 3 ∂P +
           2 * D / 3 * ∑ j, ((N j).card : ℝ) * ∫ ω, |X j ω| ^ 3 ∂P := by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-          sum_sum_neighbourhood_eq hN]
+          Finset.sum_sum_eq_sum_card_nsmul_of_symm hN]
         simp
     _ ≤ (D : ℝ) ^ 2 / 3 * ∑ i, ∫ ω, |X i ω| ^ 3 ∂P +
           2 * D / 3 * ∑ j, (D : ℝ) * ∫ ω, |X j ω| ^ 3 ∂P := by
@@ -172,7 +165,7 @@ private theorem sum_filter_mem_add_le [Fintype ι] (hN : ∀ i j, j ∈ N i ↔ 
       2 * D * ∑ i, a i := by
   rw [Finset.sum_finset_product _ Finset.univ N (by simp)]
   simp only [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
-  rw [sum_sum_neighbourhood_eq hN, two_mul, add_mul, Finset.mul_sum]
+  rw [Finset.sum_sum_eq_sum_card_nsmul_of_symm hN, two_mul, add_mul, Finset.mul_sum]
   simp only [nsmul_eq_mul]
   have hle : ∑ i, ((N i).card : ℝ) * a i ≤ ∑ i, (D : ℝ) * a i :=
     Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (by exact_mod_cast hD i) (ha i)
@@ -255,10 +248,9 @@ theorem wassersteinEDist_le_of_isDependencyGraph [Fintype ι] [IsProbabilityMeas
     have hD32 : ((D : ℝ) ^ (3 / 2 : ℝ)) ^ 2 = (D : ℝ) ^ 3 := by
       rw [← rpow_natCast, ← rpow_mul (Nat.cast_nonneg D)]
       norm_num
-    rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow, mul_pow,
-      div_pow, mul_pow, sq_sqrt (by positivity), sq_sqrt (variance_nonneg _ _),
-      sq_sqrt pi_pos.le, sq_sqrt hA, hD32]
     have := pi_pos
+    rw [← sqrt_mul (by positivity), sqrt_le_left (by positivity)]
+    simp only [mul_pow, div_pow, sq_sqrt pi_pos.le, sq_sqrt hA, hD32]
     calc 2 / π * V ≤ 2 / π * (4 * D ^ 3 * A) := by gcongr
       _ = 8 * ((D : ℝ) ^ 3 * A) / π := by ring
       _ ≤ 16 * ((D : ℝ) ^ 3 * A) / π := by
