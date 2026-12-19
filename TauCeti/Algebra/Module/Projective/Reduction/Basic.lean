@@ -123,9 +123,14 @@ theorem free_of_free_tensorProduct_of_ker_le_jacobson {R S P : Type*} [CommRing 
     exact Module.Free.of_subsingleton' R P
   let ι := Module.Free.ChooseBasisIndex S (S ⊗[R] P)
   have : Finite ι := Module.Finite.finite_basis (Module.Free.chooseBasis S (S ⊗[R] P))
+  -- The hypotheses are about `algebraMap R S`; the quotient API wants the algebra map
+  -- `Algebra.ofId R S`, whose underlying ring hom is `algebraMap R S` (`Algebra.toRingHom_ofId`).
   let I := RingHom.ker (Algebra.ofId R S : R →+* S)
+  have hI : I ≤ Ring.jacobson R := by simpa only [I, Algebra.toRingHom_ofId] using hker
+  have hS' : Function.Surjective (Algebra.ofId R S) := by
+    rwa [← AlgHom.coe_toRingHom, Algebra.toRingHom_ofId]
   -- The reduction `M ⧸ I • ⊤` of an `R`-module `M` is `S ⊗[R] M`.
-  let q := (Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R S) hS).toLinearEquiv
+  let q := (Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R S) hS').toLinearEquiv
   let eP : (P ⧸ I • (⊤ : Submodule R P)) ≃ₗ[R] S ⊗[R] P :=
     (quotTensorEquivQuotSMul P I).symm ≪≫ₗ congr q (.refl R P)
   let eQ : ((ι →₀ R) ⧸ I • (⊤ : Submodule R (ι →₀ R))) ≃ₗ[R] S ⊗[R] (ι →₀ R) :=
@@ -134,7 +139,7 @@ theorem free_of_free_tensorProduct_of_ker_le_jacobson {R S P : Type*} [CommRing 
   let f : S ⊗[R] P ≃ₗ[S] S ⊗[R] (ι →₀ R) :=
     (Module.Free.chooseBasis S (S ⊗[R] P)).equiv
       (Algebra.TensorProduct.basis S (Finsupp.basisSingleOne (R := R) (ι := ι))) (.refl ι)
-  obtain ⟨g⟩ := Ideal.nonempty_linearEquiv_of_quotient_smul_top I P (ι →₀ R) hker
+  obtain ⟨g⟩ := Ideal.nonempty_linearEquiv_of_quotient_smul_top I P (ι →₀ R) hI
     ⟨eP ≪≫ₗ f.restrictScalars R ≪≫ₗ eQ.symm⟩
   exact Module.Free.of_equiv g.symm
 

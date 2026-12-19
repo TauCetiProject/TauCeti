@@ -31,8 +31,9 @@ the reduction modulo `X` of `A_{f_i}⟦X⟧ ⊗[A⟦X⟧] P`, and `X` lies in th
 `A_{f_i}⟦X⟧` (`PowerSeries.mem_jacobson_iff`), so a basis of the reduction lifts
 (`Module.free_tensorProduct_of_ker_le_jacobson`).
 
-This is the statement that every lattice in `A⸨X⸩ⁿ`, a point of the loop Grassmannian of `GL_n`,
-is locally on `Spec A` a translate of the standard lattice.
+This is the input for showing that every lattice in `A⸨X⸩ⁿ`, a point of the loop Grassmannian of
+`GL_n`, is locally on `Spec A` a translate of the standard lattice
+(`TauCeti.ProjectiveLattice.exists_finset_span_eq_top_GL_smul_standard_eq_baseChange`).
 
 ## References
 
