@@ -9,10 +9,6 @@ public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import TauCeti.LinearAlgebra.TensorProduct.Tower
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.LinearAlgebra.End.Idempotent
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Scalar extension of a decomposition into complementary submodules
@@ -25,20 +21,20 @@ base change of the projection onto `p` is the identity on `p_A` and zero on `q_A
 `M_A` with coordinates `(a, z)` in the base change of the basis `(u₁, u₂)` of `M` is the sum of the
 points of `p_A` and `q_A` with coordinates `a` and `z`.
 
-For an idempotent endomorphism `e` of a module over a commutative semiring, scalar extension of the
-range of `e` is the range of the scalar extension of `e`. This needs neither flatness nor finite
-generation.
+More generally let `f` be a projection of a module over a commutative semiring onto a submodule `p`
+(`LinearMap.IsProj p f`). If the scalar extension of `f` is a projection onto `q`, then `q` is
+canonically the scalar extension of `p`. This needs no complement, no flatness and no finiteness.
 
 ## Main definitions
 
-* `LinearMap.idempotentRangeBaseChangeEquiv`: the equivalence
-  `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)` for an idempotent `e`.
+* `LinearMap.IsProj.baseChangeEquiv`: the equivalence `B ⊗[A] p ≃ₗ[B] q` for a projection `f` onto
+  `p` such that `f.baseChange B` is a projection onto `q`.
 
 ## Main results
 
-* `LinearMap.idempotentRangeBaseChangeEquiv_apply` and
-  `LinearMap.idempotentRangeBaseChangeEquiv_symm_apply`: the two maps of that equivalence are the
-  scalar extensions of the inclusion of `range e` and of `e.rangeRestrict`.
+* `LinearMap.IsProj.coe_baseChangeEquiv_apply`, `LinearMap.IsProj.baseChangeEquiv_symm_apply`: the
+  two maps of that equivalence are the scalar extensions of the inclusion of `p` and of the
+  corestriction of `f` to `p`.
 * `Submodule.baseChange_projectionOnto_baseChange_subtype`,
   `Submodule.baseChange_projectionOnto_baseChange_subtype_eq_zero`: the base change of the
   projection onto `p` along `q` is the identity on `p_A` and zero on `q_A` (simp lemmas, the base
@@ -51,45 +47,49 @@ generation.
 
 public section
 
-namespace LinearMap
+namespace LinearMap.IsProj
 
 open scoped TensorProduct
 
-variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
-  (e : M →ₗ[A] M) (B : Type*) [Semiring B] [Algebra A B]
+variable {A M B : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M] [Semiring B] [Algebra A B]
+  {p : Submodule A M} {f : M →ₗ[A] M} {q : Submodule B (B ⊗[A] M)}
 
-/-- For an idempotent endomorphism `e`, scalar extension to an `A`-algebra `B` gives the
-`B`-linear equivalence `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)`. The forward map is
-induced by the inclusion of `range e`. The inverse map is induced by `e.rangeRestrict`. -/
-noncomputable def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
-    B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) :=
-  ((range e).baseChangeEquivOfInjective <| by
-    rw [← baseChange_eq_lTensor]
-    exact (baseChange_leftInverse (A := B)
-      (LinearMap.IsIdempotentElem.rangeRestrict_comp_subtype he)).injective).trans <|
-      LinearEquiv.ofEq _ _ (range_baseChange e).symm
+/-- Let `f` be a projection onto `p`, and let its scalar extension be a projection onto `q`. Then
+`q` is the scalar extension of `p`: the inclusion of `p` induces the equivalence
+`B ⊗[A] p ≃ₗ[B] q`, and its inverse is induced by `f`. -/
+noncomputable def baseChangeEquiv (hf : IsProj p f) (hq : IsProj q (f.baseChange B)) :
+    B ⊗[A] p ≃ₗ[B] q :=
+  have hfix (x : B ⊗[A] p) :
+      f.baseChange B (p.subtype.baseChange B x) = p.subtype.baseChange B x := by
+    rw [← comp_apply, ← baseChange_comp, show f ∘ₗ p.subtype = p.subtype from
+      LinearMap.ext fun y ↦ hf.map_id y y.property]
+  .ofLinearMap
+    ((p.subtype.baseChange B).codRestrict q fun x ↦ hfix x ▸ hq.map_mem _)
+    (hf.codRestrict.baseChange B ∘ₗ q.subtype)
+    (LinearMap.ext fun x ↦ Subtype.ext <| by
+      rw [comp_apply, LinearMap.codRestrict_apply, comp_apply, ← comp_apply, ← baseChange_comp,
+        hf.subtype_comp_codRestrict]
+      exact hq.map_id x x.property)
+    (LinearMap.ext fun x ↦ by
+      rw [comp_apply, comp_apply, Submodule.subtype_apply, LinearMap.codRestrict_apply,
+        ← comp_apply, ← baseChange_comp, show hf.codRestrict ∘ₗ p.subtype = id from
+          LinearMap.ext hf.codRestrict_apply_cod, baseChange_id])
 
-/-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of the
-inclusion of `range e`. -/
+/-- The forward map of `LinearMap.IsProj.baseChangeEquiv` is the scalar extension of the inclusion
+of the submodule. -/
 @[simp]
-theorem idempotentRangeBaseChangeEquiv_apply (he : IsIdempotentElem e) (x : B ⊗[A] range e) :
-    (idempotentRangeBaseChangeEquiv e B he x : B ⊗[A] M) = (range e).subtype.baseChange B x := by
-  induction x with
-  | tmul b y => simp [idempotentRangeBaseChangeEquiv]
-  | add x y hx hy => simp [hx, hy]
+theorem coe_baseChangeEquiv_apply (hf : IsProj p f) (hq : IsProj q (f.baseChange B))
+    (x : B ⊗[A] p) : (hf.baseChangeEquiv hq x : B ⊗[A] M) = p.subtype.baseChange B x :=
+  (rfl)
 
-/-- The inverse map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of
-`e.rangeRestrict`. -/
+/-- The inverse map of `LinearMap.IsProj.baseChangeEquiv` is the scalar extension of the
+corestriction of the projection. -/
 @[simp]
-theorem idempotentRangeBaseChangeEquiv_symm_apply (he : IsIdempotentElem e)
-    (x : range (e.baseChange B)) :
-    (idempotentRangeBaseChangeEquiv e B he).symm x = e.rangeRestrict.baseChange B x := by
-  obtain ⟨y, rfl⟩ := (idempotentRangeBaseChangeEquiv e B he).surjective x
-  rw [LinearEquiv.symm_apply_apply, idempotentRangeBaseChangeEquiv_apply]
-  exact (baseChange_leftInverse (A := B)
-    (LinearMap.IsIdempotentElem.rangeRestrict_comp_subtype he) y).symm
+theorem baseChangeEquiv_symm_apply (hf : IsProj p f) (hq : IsProj q (f.baseChange B)) (x : q) :
+    (hf.baseChangeEquiv hq).symm x = hf.codRestrict.baseChange B x :=
+  (rfl)
 
-end LinearMap
+end LinearMap.IsProj
 
 open Module TensorProduct
 
