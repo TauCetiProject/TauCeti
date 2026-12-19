@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.VectorField.PrescribedHessian
 public import TauCeti.Geometry.Contact.VectorField.TimeDependent
-import TauCeti.Analysis.ODE.Caratheodory
+import TauCeti.Geometry.Contact.Hamiltonian.PrescribedLinearization
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
@@ -59,7 +59,8 @@ determined by the Hessian of `γ(V_u)`
 (`hasDerivAt_mfderiv_timeDependentFlowOf_contactVectorField_iff_of_opens`, both in the namespace
 `TauCeti.IsContactDistribution`).
 For these Hessians the velocity is `L u q`, and uniqueness of solutions of linear equations
-identifies the differentials with `A`.
+(`TauCeti.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates`) identifies the
+differentials with `A`.
 
 This is the correcting flow of the isotropic neighbourhood theorem for contact structures with a
 possibly nontrivial contact line: there `L` is the generator of the path of conformal symplectic
@@ -125,12 +126,7 @@ private theorem exists_opens_isContactForm_criticalHessian (hD : IsContactDistri
     rw [SmoothForm.kerDistribution_mpullback, SmoothForm.kerDistribution_eq_ker,
       (hα y y.property).1]
   have hker (y : U) : γ.kerDistribution y = D y := by
-    rw [hγD]
-    ext v
-    simp only [Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-      Manifold.mfderiv_subtype_val_apply]
-    -- The two sides differ only in reading `v` in `T_y U` or in `T_y M`, both the model space.
-    exact Iff.rfl
+    rw [hγD, Submodule.comap_mfderiv_subtype_val]
   -- On `U` the functions `γ(V_u)` are the restrictions of the functions `α(V_u)` on `M`.
   have hfun (u : ℝ) : (fun z : U ↦ γ.val z ![(V u z : TangentSpace I z)]) =
       (fun y ↦ α.val y ![V u y]) ∘ Subtype.val :=
@@ -235,20 +231,12 @@ theorem IsContactDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_e
         ⟨SmoothForm.mem_kerDistribution.2
           ((SmoothForm.mem_iff_apply_eq_zero_of_kerDistribution_eq_comap (hγD q) ⟨i q, hU q⟩
             _).1 (hLD' u q _)), fun v hv ↦ hH q u _ v hv⟩
-  -- `L u q` is continuous in `u`: at points with the same `q`, reading in the tangent coordinates
-  -- of `(u₀, q)` changes nothing.
-  have hLc : Continuous fun u ↦ (L u q : E →L[ℝ] E) := continuous_iff_continuousAt.2 fun u₀ ↦
-    ((hL (u₀, q)).continuousAt.comp (f := fun u : ℝ ↦ (u, q))
-      (continuous_id.prodMk continuous_const).continuousAt).congr
-      (Eventually.of_forall fun u ↦
-        TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq _ _ _ rfl rfl)
   -- Both solve the same linear equation with value `1` at time `s`.
-  have hAeq := ((ContinuousLinearMap.compL ℝ E E E).continuous.comp hLc).eq_of_hasDerivAt_clm_apply
-    (t₀ := s) hd hA (by
+  rw [hφ]
+  exact eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates (fun p ↦ (hL p).continuousAt)
+    q hd hA (by
       rw [hAs]
       simp only [Af, mfderiv_timeDependentFlowOf_self]
-      exact ContinuousLinearMap.one_def.symm)
-  rw [hφ]
-  exact congrFun hAeq t
+      exact ContinuousLinearMap.one_def.symm) t
 
 end TauCeti

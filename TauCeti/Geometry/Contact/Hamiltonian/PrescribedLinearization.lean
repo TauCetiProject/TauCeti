@@ -50,7 +50,9 @@ the Hessian of `G_u`
 (`hasDerivAt_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_iff`, in the namespace
 `TauCeti.SmoothForm.IsContactForm`);
 for these Hessians the velocity is `L u q`, and uniqueness of solutions of linear equations
-identifies the differentials with `A`.
+identifies the differentials with `A`
+(`TauCeti.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates`, which uses that `L u q`
+is continuous in `u`, `TauCeti.continuous_of_continuousAt_inTangentCoordinates`).
 
 This is the correcting flow of the isotropic neighbourhood theorem of contact geometry: there `L`
 is a path of infinitesimally symplectic endomorphisms of the conformal symplectic normal bundle,
@@ -64,6 +66,9 @@ given explicitly, the differential is computed in
 * `TauCeti.SmoothForm.IsContactForm.exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq`: a
   contactomorphism germ fixing a closed embedded submanifold, with differential along it the
   solution of a prescribed linear equation.
+* `TauCeti.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates`: solutions of
+  `A' = L(u, q) A` agreeing at one time agree everywhere, for `L` continuous in tangent
+  coordinates.
 
 ## References
 
@@ -80,7 +85,44 @@ noncomputable section
 open Bundle Filter Function Set
 open scoped ContDiff Manifold Topology
 
-namespace TauCeti.SmoothForm.IsContactForm
+namespace TauCeti
+
+section LinearEquation
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {Q : Type*} [TopologicalSpace Q] {i : Q → M}
+  {L : ℝ → (q : Q) → TangentSpace I (i q) →L[ℝ] TangentSpace I (i q)}
+
+/-- **A family of endomorphisms continuous in tangent coordinates is continuous in time.** If the
+endomorphisms `L u q` of `T_{i q} M` are jointly continuous in `(u, q)` in tangent coordinates,
+then `u ↦ L u q` is continuous for each `q`: at points with the same `q`, reading in the tangent
+coordinates of `(u₀, q)` changes nothing. -/
+theorem continuous_of_continuousAt_inTangentCoordinates
+    (hL : ∀ p₀ : ℝ × Q, ContinuousAt
+      (inTangentCoordinates I I (fun p : ℝ × Q ↦ i p.2) (fun p ↦ i p.2)
+        (fun p ↦ L p.1 p.2) p₀) p₀) (q : Q) :
+    Continuous fun u ↦ (L u q : E →L[ℝ] E) := continuous_iff_continuousAt.2 fun u₀ ↦
+  ((hL (u₀, q)).comp (f := fun u : ℝ ↦ (u, q))
+    (continuous_id.prodMk continuous_const).continuousAt).congr
+    (Eventually.of_forall fun _ ↦ Manifold.inTangentCoordinates_eq_self_of_eq _ _ _ rfl rfl)
+
+/-- **Uniqueness for the linear equation `A' = L(u, q) A`.** If the endomorphisms `L u q` of
+`T_{i q} M` are jointly continuous in `(u, q)` in tangent coordinates, then two solutions of
+`A' = L(u, q) A` which agree at one time `s` agree at every time `t`. -/
+theorem eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates
+    (hL : ∀ p₀ : ℝ × Q, ContinuousAt
+      (inTangentCoordinates I I (fun p : ℝ × Q ↦ i p.2) (fun p ↦ i p.2)
+        (fun p ↦ L p.1 p.2) p₀) p₀) (q : Q) {A B : ℝ → E →L[ℝ] E}
+    (hA : ∀ u, HasDerivAt A ((L u q : E →L[ℝ] E).comp (A u)) u)
+    (hB : ∀ u, HasDerivAt B ((L u q : E →L[ℝ] E).comp (B u)) u) {s : ℝ} (hs : A s = B s)
+    (t : ℝ) : A t = B t :=
+  congrFun (((ContinuousLinearMap.compL ℝ E E E).continuous.comp
+    (continuous_of_continuousAt_inTangentCoordinates hL q)).eq_of_hasDerivAt_clm_apply hA hB hs) t
+
+end LinearEquation
+
+namespace SmoothForm.IsContactForm
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -186,20 +228,14 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq [SecondCountableT
         fun v _ ↦ by
           rw [(hGi u q).2.2]
           exact (neg_neg _).symm.trans (congrArg Neg.neg (hS u q _ v).symm)⟩
-  -- `L u q` is continuous in `u`: at points with the same `q`, reading in the tangent coordinates
-  -- of `(u₀, q)` changes nothing.
-  have hLc : Continuous fun u ↦ (L u q : E →L[ℝ] E) := continuous_iff_continuousAt.2 fun u₀ ↦
-    ((hL (u₀, q)).continuousAt.comp (f := fun u : ℝ ↦ (u, q))
-      (continuous_id.prodMk continuous_const).continuousAt).congr
-      (Eventually.of_forall fun u ↦
-        TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq _ _ _ rfl rfl)
   -- Both solve the same linear equation with value `1` at time `s`.
-  have hAeq := ((ContinuousLinearMap.compL ℝ E E E).continuous.comp hLc).eq_of_hasDerivAt_clm_apply
-    (t₀ := s) hd hA (by
+  rw [hφ]
+  exact eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates (fun p ↦ (hL p).continuousAt)
+    q hd hA (by
       rw [hAs]
       simp only [Af, mfderiv_timeDependentFlowOf_self]
-      exact ContinuousLinearMap.one_def.symm)
-  rw [hφ]
-  exact congrFun hAeq t
+      exact ContinuousLinearMap.one_def.symm) t
 
-end TauCeti.SmoothForm.IsContactForm
+end SmoothForm.IsContactForm
+
+end TauCeti
