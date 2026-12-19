@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Graded.Ray.Completion
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Cone
 public import TauCeti.Geometry.ScatteringDiagram.KS.Ray
-public import TauCeti.Geometry.ScatteringDiagram.Path.Restriction
-public import TauCeti.GroupTheory.CompletedGroup.OrderedProduct
+public import TauCeti.Geometry.ScatteringDiagram.Path.Completed
 
 /-!
 # Indexed walls and abelian-ray presentations of KS diagrams
@@ -174,9 +173,16 @@ namespace IndexedWallPresentation
 
 variable {s d ℒ} {ι : Type*} (D : IndexedWallPresentation s d ℒ ι)
 
+/-- The common wall data used for finite-order transport. -/
+def toCompletedWallFamily : CompletedWallFamily (d.bchTower ℒ) ι V where
+  support j := (D.wall j).support
+  normal j := s.normal (D.wall j).ray.generator
+  label j := (D.wall j).label
+  finite_active := D.finite_active
+
 /-- The indices whose labels survive the order-`k` projection. -/
 def active (k : ℕ) : Set ι :=
-  Function.mulSupport (fun j => projection k (D.wall j).label)
+  D.toCompletedWallFamily.active k
 
 /-- Activity is exactly nontriviality of the projected label. -/
 @[simp]
@@ -188,10 +194,7 @@ instance finiteActive (k : ℕ) : Finite (D.active k) :=
   Set.finite_coe_iff.mpr (D.finite_active k)
 
 /-- A label active at a lower order is also active at every higher order. -/
-theorem active_mono : Monotone D.active := fun k l hkl j hj hlabel => hj <| by
-  dsimp only at hlabel ⊢
-  rw [← CompletedGroup.map_projection k l hkl, hlabel]
-  exact ((d.bchTower ℒ).map (homOfLE hkl).op).hom.map_one
+theorem active_mono : Monotone D.active := D.toCompletedWallFamily.active_mono
 
 variable [HasUniqueDiv N] [IsAbelianRays d ℒ]
 
@@ -206,8 +209,7 @@ wall is cooriented by the normal of the generator of its ray. -/
 def levelPathProduct (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
-  p.wallPathProduct (fun j : D.active k => s.normal (D.wall j).ray.generator)
-    (fun j => projection k (D.wall j).label) (D.activeLabels_commute k)
+  D.toCompletedWallFamily.product D.activeLabels_commute k p
 
 /-- The grouped wall-family product characterizes finite-order transport, independently of which
 proof of coplanar commutation is used. -/
@@ -239,7 +241,8 @@ theorem levelPathProduct_comp (k : ℕ)
 theorem levelPathProduct_reverse (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)} (p : AdmissiblePLPath x y) :
     D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ :=
-  p.wallPathProduct_reverse _ _ _ (fun j : D.active k => (D.wall j).direction_support.symm.le)
+  D.toCompletedWallFamily.product_reverse D.activeLabels_commute
+    (fun j => (D.wall j).direction_support.symm.le) k p
 
 /-- Lowering the cutoff projects transport and forgets exactly the walls that become inactive. -/
 theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
@@ -247,18 +250,8 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
     BCHGroup.truncationMap d ℒ hkl (D.levelPathProduct l p) =
       D.levelPathProduct k
         ((WallComplement.restrictPrefunctor (fun j : D.active l => (D.wall j).support)
-          (Set.inclusion (D.active_mono hkl))).mapPath p) := by
-  let f := Set.inclusion (D.active_mono hkl)
-  let φ : (d.bchTower ℒ).obj (op l) →* (d.bchTower ℒ).obj (op k) :=
-    ((d.bchTower ℒ).map (homOfLE hkl).op).hom
-  have hproj (j : ι) : φ (projection l (D.wall j).label) = projection k (D.wall j).label :=
-    CompletedGroup.map_projection k l hkl (D.wall j).label
-  have hone (j : D.active l) (hj : j ∉ Set.range f) : φ (projection l (D.wall j).label) = 1 := by
-    by_contra hne
-    exact hj ⟨⟨j.val, (D.mem_active k j).mpr fun hk => hne ((hproj j).trans hk)⟩, Subtype.ext rfl⟩
-  exact (Quiver.Path.map_wallPathProduct _ _ _ φ p).trans
-    (p.wallPathProduct_restrict_congr (Set.inclusion_injective (D.active_mono hkl)) rfl
-      (funext fun j => (hproj j).symm) hone).symm
+          (Set.inclusion (D.active_mono hkl))).mapPath p) :=
+  D.toCompletedWallFamily.map_product D.activeLabels_commute hkl p
 
 end IndexedWallPresentation
 

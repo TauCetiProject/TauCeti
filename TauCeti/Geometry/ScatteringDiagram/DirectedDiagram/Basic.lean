@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Consistency
-public import TauCeti.Geometry.ScatteringDiagram.Path.Restriction
+public import TauCeti.Geometry.ScatteringDiagram.Path.Completed
 
 /-!
 # Directed scattering diagrams
@@ -134,9 +134,17 @@ theorem sum_wall_inr {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
     (E : DirectedDiagram (d := d) h H κ) (j : κ) :
     (D.sum E).wall (Sum.inr j) = E.wall j := (rfl)
 
+/-- The common wall data used for finite-order transport. -/
+def toCompletedWallFamily :
+    CompletedWallFamily (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)) ι V where
+  support j := (D.wall j).support
+  normal j := h.realCharacter (D.wall j).normal
+  label j := (D.wall j).label
+  finite_active := D.finite_active
+
 /-- The indices whose labels are nonidentity at order `k`. -/
 def active (k : ℕ) : Set ι :=
-  Function.mulSupport (fun j => projection k (D.wall j).label)
+  D.toCompletedWallFamily.active k
 
 /-- A wall is active exactly when its projected label is nonidentity. -/
 @[simp]
@@ -185,13 +193,7 @@ instance finiteActive (k : ℕ) : Finite (D.active k) :=
   Set.finite_coe_iff.mpr (D.finite_active k)
 
 /-- Lowering the cutoff can only remove active walls. -/
-theorem active_mono : Monotone D.active := by
-  intro k l hkl j hj
-  rw [D.mem_active] at hj ⊢
-  intro hlabel
-  apply hj
-  rw [← CompletedGroup.map_projection k l hkl, hlabel]
-  exact ((d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).map (homOfLE hkl).op).hom.map_one
+theorem active_mono : Monotone D.active := D.toCompletedWallFamily.active_mono
 
 /-- The active walls' supports at order `k`, retaining their original indices. -/
 abbrev levelSupport (k : ℕ) (j : D.active k) : Set V := (D.wall j).support
@@ -219,8 +221,7 @@ theorem exists_levelPath (k : ℕ) (x y : WallComplement (D.levelSupport k)) :
 def levelPathProduct (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
     (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op k) :=
-  p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal)
-    (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
+  D.toCompletedWallFamily.product D.commute_projection_of_affineSpan_eq k p
 
 /-- Finite-order transport is the wall-family product on the active supports. -/
 theorem levelPathProduct_def (k : ℕ) {x y : WallComplement (D.levelSupport k)}
@@ -246,11 +247,9 @@ theorem levelPathProduct_comp (k : ℕ) {x y z : WallComplement (D.levelSupport 
 @[simp]
 theorem levelPathProduct_reverse (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
-    D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ := by
-  simp only [levelPathProduct_def]
-  exact p.wallPathProduct_reverse (fun j : D.active k => h.realCharacter (D.wall j).normal)
-    (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
-    (fun j => (D.wall j).direction_support.symm.le)
+    D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ :=
+  D.toCompletedWallFamily.product_reverse D.commute_projection_of_affineSpan_eq
+    (fun j => (D.wall j).direction_support.symm.le) k p
 
 /-- Lowering the cutoff restricts a path to the surviving walls and projects its transport. -/
 theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
@@ -259,19 +258,8 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
         (D.levelPathProduct l p) =
       D.levelPathProduct k
         ((WallComplement.restrictPrefunctor (D.levelSupport l)
-          (Set.inclusion (D.active_mono hkl))).mapPath p) := by
-  let f := Set.inclusion (D.active_mono hkl)
-  let F := ((d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).map (homOfLE hkl).op).hom
-  have hproj (j : ι) : F (projection l (D.wall j).label) = projection k (D.wall j).label :=
-    CompletedGroup.map_projection k l hkl (D.wall j).label
-  have hone (j : D.active l) (hj : j ∉ Set.range f) : F (projection l (D.wall j).label) = 1 := by
-    by_contra hne
-    have ha : j.val ∈ D.active k := (D.mem_active k j).mpr
-      (by simpa only [hproj] using hne)
-    exact hj ⟨⟨j.val, ha⟩, Subtype.ext rfl⟩
-  rw [levelPathProduct_def, levelPathProduct_def, Quiver.Path.map_wallPathProduct]
-  exact (p.wallPathProduct_restrict_congr (Set.inclusion_injective (D.active_mono hkl)) rfl
-    (funext fun j => (hproj j).symm) hone).symm
+          (Set.inclusion (D.active_mono hkl))).mapPath p) :=
+  D.toCompletedWallFamily.map_product D.commute_projection_of_affineSpan_eq hkl p
 
 /-- A directed diagram is consistent at order `k` if transport depends only on the endpoints. -/
 def IsLevelConsistent (k : ℕ) : Prop :=

@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.Graded.Ray.Abelian
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.Localization.BaseChange
-import TauCeti.Algebra.PositiveDegrees.Ray.Commensurable
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.PositiveDegrees.Ray.Commensurable
 
 /-!
 # Label groups of KS walls are supported-ray groups
@@ -51,87 +49,7 @@ namespace KSSpace
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
 
-/-- The zero degree has the zero normal. -/
-@[simp]
-theorem normal_zero : s.normal 0 = 0 := LinearMap.ext fun _ => by simp
-
-/-- A degree whose real normal vanishes is torsion in the degree group. -/
-theorem exists_pos_nsmul_eq_zero_of_normal_eq_zero {n : N} (hn : s.normal n = 0) :
-    ∃ k : ℕ, 0 < k ∧ k • n = 0 := by
-  have htmul : (1 : ℚ) ⊗ₜ[ℤ] n = 0 := by
-    by_contra hne
-    obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero ℚ hne
-    let φ : N →+ ℝ := (Rat.castHom ℝ).toAddMonoidHom.comp
-      (f.toAddMonoidHom.comp (TensorProduct.mk ℤ ℚ N 1).toAddMonoidHom)
-    have he := LinearMap.congr_fun hn (s.evaluation.symm φ)
-    simp only [normal_apply, LinearEquiv.apply_symm_apply, LinearMap.zero_apply, φ,
-      AddMonoidHom.coe_comp, Function.comp_apply, RingHom.toAddMonoidHom_eq_coe,
-      AddMonoidHom.coe_ofClass, Rat.coe_castHom, Rat.cast_eq_zero,
-      LinearMap.toAddMonoidHom_coe, TensorProduct.mk_apply] at he
-    exact hf he
-  obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors ℤ)
-    (TensorProduct.mk ℤ ℚ N 1)).mp htmul
-  have hc0 : (c : ℤ) ≠ 0 := nonZeroDivisors.ne_zero c.property
-  refine ⟨(c : ℤ).natAbs, Int.natAbs_pos.mpr hc0, ?_⟩
-  have hnat : ((c : ℤ).natAbs : ℤ) • n = 0 := by
-    rcases Int.natAbs_eq (c : ℤ) with hpos | hneg
-    · exact hpos ▸ hc
-    · exact neg_eq_zero.mp (by rw [← neg_smul, ← hneg]; exact hc)
-  simpa only [natCast_zsmul] using hnat
-
-/-- In a degree group with unique division, a degree with zero normal is zero. -/
-@[simp]
-theorem normal_eq_zero_iff [HasUniqueDiv N] {n : N} : s.normal n = 0 ↔ n = 0 := by
-  refine ⟨fun hn => ?_, fun hn => hn ▸ s.normal_zero⟩
-  obtain ⟨k, hk, hkn⟩ := s.exists_pos_nsmul_eq_zero_of_normal_eq_zero hn
-  exact HasUniqueDiv.nsmul_right_injective hk.ne' (hkn.trans (smul_zero k).symm)
-
-/-- A torsion-free degree group carrying a KS space is finitely generated over `ℤ`. -/
-theorem finite (s : KSSpace h) [HasUniqueDiv N] : Module.Finite ℤ N := by
-  let _ := h.free
-  let _ := h.finite
-  let ev : N →ₗ[ℤ] Module.Dual ℤ (N →+ ℤ) :=
-    { toFun := fun n => (AddMonoidHom.eval n).toIntLinearMap
-      map_add' := fun a b => LinearMap.ext fun m => by simp
-      map_smul' := fun r a => LinearMap.ext fun m => by simp }
-  have hinj : Function.Injective ev := (injective_iff_map_eq_zero ev).mpr fun n hn => by
-    apply s.normal_eq_zero_iff.mp
-    rw [s.normal_eq_realCharacter]
-    have hev : AddMonoidHom.eval n = 0 := AddMonoidHom.ext fun m => LinearMap.congr_fun hn m
-    rw [hev, map_zero]
-  exact Module.Finite.equiv (LinearEquiv.ofInjective ev hinj).symm
-
-/-- A torsion-free degree group carrying a KS space is free over `ℤ`. -/
-theorem free (s : KSSpace h) [HasUniqueDiv N] : Module.Free ℤ N := by
-  have := s.finite
-  exact Module.free_of_finite_type_torsion_free'
-
 variable {d : PositiveDegrees N}
-
-/-- Two allowed degrees whose normals have nested kernels, with the second nonzero, have equal
-positive natural multiples. -/
-theorem exists_nsmul_eq_nsmul_of_ker_normal_le (d : PositiveDegrees N)
-    {n m : N} (hn : n ∈ d.monoid) (hm : m ∈ d.monoid) (hm0 : m ≠ 0)
-    (hker : LinearMap.ker (s.normal n) ≤ LinearMap.ker (s.normal m)) :
-    ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ a • m = b • n := by
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    exact (s.normal_degreePoint_pos d hm hm0).ne' (hker (by simp [s.normal_zero]))
-  have hdn := d.degree_pos hn hn0
-  have hdm := d.degree_pos hm hm0
-  have hzero : s.normal ((d.degree n).toNat • m - (d.degree m).toNat • n) = 0 := by
-    ext θ
-    have hmul := Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker hker (s.degreePoint d) θ
-    have hn' : ((d.degree n).toNat : ℝ) = d.degree n := by exact_mod_cast Int.toNat_of_nonneg hdn.le
-    have hm' : ((d.degree m).toNat : ℝ) = d.degree m := by exact_mod_cast Int.toNat_of_nonneg hdm.le
-    simp only [normal_apply, map_sub, map_nsmul, nsmul_eq_mul, hn', hm', LinearMap.zero_apply]
-    simp only [normal_apply, evaluation_degreePoint] at hmul
-    exact sub_eq_zero.mpr hmul
-  obtain ⟨t, ht, htx⟩ := s.exists_pos_nsmul_eq_zero_of_normal_eq_zero hzero
-  refine ⟨t * (d.degree n).toNat, t * (d.degree m).toNat,
-    Nat.mul_pos ht (by omega), Nat.mul_pos ht (by omega), ?_⟩
-  rw [mul_smul, mul_smul, ← sub_eq_zero, ← smul_sub]
-  exact htx
 
 /-- Degrees on two supported rays whose normals have nested kernels lie on the same ray. -/
 theorem eq_of_mem_rayDegrees_of_ker_normal_le [HasUniqueDiv N] {v w : SupportedRay d}

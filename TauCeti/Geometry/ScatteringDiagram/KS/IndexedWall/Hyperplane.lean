@@ -10,8 +10,8 @@ public import TauCeti.Geometry.ScatteringDiagram.KS.IndexedWall.Basic
 /-!
 # Full hyperplane indexed walls
 
-In a Kontsevich–Soibelman space, the kernel `n⊥` of the normal of a degree `n` is a linear
-hyperplane with a rational normal (`TauCeti.KSSpace.isRationalNormalPolyhedron_ker_normal`). For a
+The kernel `n⊥` of a degree normal is a rational polyhedron, even for the zero normal
+(`TauCeti.KSSpace.isRationalNormalPolyhedron_ker_normal`). For a
 supported ray `w` and a label in the completed ray subgroup of `w`, the whole hyperplane `w⊥` is
 therefore an indexed wall (`TauCeti.IndexedWall.hyperplane`). Its support contains every point of
 `w⊥`, in particular the origin; no cone structure beyond the hyperplane itself is chosen.
@@ -45,7 +45,7 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
 
-/-- The hyperplane cut out by the normal of a degree has rational normals. -/
+/-- The kernel of any degree normal is a rational polyhedron. -/
 theorem isRationalNormalPolyhedron_ker_normal (n : N) :
     IsRationalNormalPolyhedron h (LinearMap.ker (s.normal n) : Set V) := by
   let := h.finiteDimensional
