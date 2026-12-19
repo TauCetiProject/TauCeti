@@ -353,8 +353,8 @@ def pullback {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
       (pullbackLeftIso h I).symm.app ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf) ≪≫
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)).mapIso
         ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm.app E.sheaf))
-  map f := homMk ((FiniteLocallyFreeSheaf.pullback h).map f.hom.hom)
-    ((pullback_comm_iff h hcomm I (E := _) (F := _) f.hom.hom).mpr
+  map {E F} f := homMk ((FiniteLocallyFreeSheaf.pullback h).map f.hom.hom)
+    ((pullback_comm_iff h hcomm I (E := E) (F := F) f.hom.hom).mpr
       (congrArg (FiniteLocallyFreeSheaf.pullback _).map (comm f)))
   map_id _ := hom_ext (CategoryTheory.Functor.map_id _ _)
   map_comp _ _ := hom_ext (CategoryTheory.Functor.map_comp _ _ _)

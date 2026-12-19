@@ -97,14 +97,6 @@ lemma exists_isOpen_mem_isCompact_preimage (y : Y) :
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ y) isOpen_univ
   exact ⟨U, U.isOpen, hyU, QuasiCompact.isCompact_preimage (f := f) _ U.isOpen hU.isCompact⟩
 
-/-- A quasi-compact open immersion remains quasi-compact over any larger open. -/
-theorem Scheme.quasiCompact_homOfLE {X : Scheme} {U V : X.Opens} (h : U ≤ V)
-    [QuasiCompact U.ι] : QuasiCompact (X.homOfLE h) := by
-  have : QuasiCompact (X.homOfLE h ≫ V.ι) := by
-    rw [X.homOfLE_ι]
-    infer_instance
-  exact QuasiCompact.of_comp _ V.ι
-
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
@@ -193,13 +185,5 @@ instance isZariskiLocalAtTarget_quasiCompact : IsZariskiLocalAtTarget @QuasiComp
 /-- **Quasi-separatedness is local on the target.** -/
 instance isZariskiLocalAtTarget_quasiSeparated : IsZariskiLocalAtTarget @QuasiSeparated.{u} :=
   HasAffineProperty.instIsZariskiLocalAtTarget (Q := quasiSeparatedSpaceAffineTarget)
-
-/-- A quasi-compact open immersion remains quasi-compact over any larger open. -/
-theorem Scheme.quasiCompact_homOfLE {X : Scheme} {U V : X.Opens} (h : U ≤ V)
-    [QuasiCompact U.ι] : QuasiCompact (X.homOfLE h) := by
-  have : QuasiCompact (X.homOfLE h ≫ V.ι) := by
-    rw [X.homOfLE_ι]
-    infer_instance
-  exact QuasiCompact.of_comp _ V.ι
 
 end AlgebraicGeometry
