@@ -15,14 +15,17 @@ Let `L ⊣ R` be an adjunction. The identity of `L b` corresponds to a morphism 
 the identity of `R c` corresponds to a morphism `L (R c) ⟶ c`. So `L b` is zero as soon as
 `R (L b)` is zero, and `R c` is zero as soon as `L (R c)` is zero.
 
-For two adjunctions, apply the statements to `CategoryTheory.Adjunction.comp`. In a recollement with
-`j_! ⊣ j* ⊣ j_*` and `i* ⊣ i_* ⊣ i!`, the relation `j* i_* = 0` gives `i* j_! = 0` and
-`i! j_* = 0` in this way.
+For two adjunctions, the same holds for the composites. In a recollement with `j_! ⊣ j* ⊣ j_*` and
+`i* ⊣ i_* ⊣ i!`, the relation `j* i_* = 0` gives `i* j_! = 0` and `i! j_* = 0` in this way.
 
 ## Main results
 
 * `CategoryTheory.Adjunction.isZero_left_obj`: `L b` is zero if `R (L b)` is zero.
 * `CategoryTheory.Adjunction.isZero_right_obj`: `R c` is zero if `L (R c)` is zero.
+* `CategoryTheory.Adjunction.isZero_comp_left_obj`: for `F ⊣ G` and `L ⊣ R` with `G R = 0`, the
+  composite `L F` is zero.
+* `CategoryTheory.Adjunction.isZero_comp_right_obj`: for `G ⊣ H` and `R ⊣ S` with `G R = 0`, the
+  composite `S H` is zero.
 -/
 
 public section
@@ -42,5 +45,19 @@ theorem isZero_left_obj [HasZeroMorphisms C] (adj : L ⊣ R) (b : B)
 theorem isZero_right_obj [HasZeroMorphisms B] (adj : L ⊣ R) (c : C)
     (h : IsZero (L.obj (R.obj c))) : IsZero (R.obj c) :=
   (IsZero.iff_id_eq_zero _).2 ((adj.homEquiv (R.obj c) c).symm.injective (h.eq_of_src _ _))
+
+variable {D U Z : Type*} [Category* D] [Category* U] [Category* Z] [HasZeroMorphisms Z]
+
+/-- Let `F ⊣ G` and `L ⊣ R` with `G (R z)` zero for each `z`. Then `L (F u)` is zero for each `u`.
+In a recollement this is `i* j_! = 0`. -/
+theorem isZero_comp_left_obj {F : U ⥤ D} {G : D ⥤ U} {L : D ⥤ Z} {R : Z ⥤ D} (adj₁ : F ⊣ G)
+    (adj₂ : L ⊣ R) (hGR : ∀ z, IsZero (G.obj (R.obj z))) (u : U) : IsZero (L.obj (F.obj u)) :=
+  (adj₁.comp adj₂).isZero_left_obj u (hGR _)
+
+/-- Let `G ⊣ H` and `R ⊣ S` with `G (R z)` zero for each `z`. Then `S (H u)` is zero for each `u`.
+In a recollement this is `i! j_* = 0`. -/
+theorem isZero_comp_right_obj {G : D ⥤ U} {H : U ⥤ D} {R : Z ⥤ D} {S : D ⥤ Z} (adj₁ : G ⊣ H)
+    (adj₂ : R ⊣ S) (hGR : ∀ z, IsZero (G.obj (R.obj z))) (u : U) : IsZero (S.obj (H.obj u)) :=
+  (adj₂.comp adj₁).isZero_right_obj u (hGR _)
 
 end CategoryTheory.Adjunction

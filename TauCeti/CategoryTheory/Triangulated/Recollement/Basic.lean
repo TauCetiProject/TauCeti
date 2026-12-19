@@ -7,28 +7,26 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
-public import TauCeti.CategoryTheory.Adjunction.IsZero
 
 /-!
-# Vanishing statements for a recollement
+# The kernel of the restriction functor of a recollement
 
 In a recollement of triangulated categories `Z`, `D`, `U` one has functors `i* ⊣ i_* ⊣ i!` between
 `Z` and `D`, functors `j_! ⊣ j* ⊣ j_*` between `U` and `D`, and `j* i_* = 0`. This file proves
 consequences of these data with plain arguments, without bundling the recollement.
 
-By adjunction, `j* i_* = 0` gives `i* j_! = 0` and `i! j_* = 0`.
+The vanishing `i* j_! = 0` and `i! j_* = 0`, which holds for adjunctions in general, is in
+`CategoryTheory.Adjunction.isZero_comp_left_obj` and
+`CategoryTheory.Adjunction.isZero_comp_right_obj`.
 
 If an object `X` is the middle object of a distinguished triangle `j_! j* X → X → i_* Y → `, then
 `j* X` is zero if and only if `X` is in the essential image of `i_*`. If each object of `D` has such
 a triangle, the kernel of `j*` is the essential image of `i_*`.
 
-In the statements, `F ⊣ G ⊣ H` stand for `j_! ⊣ j* ⊣ j_*`, and `L ⊣ R ⊣ S` stand for
-`i* ⊣ i_* ⊣ i!`.
+In the statements, `F`, `G` and `R` stand for `j_!`, `j*` and `i_*`.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.Recollement.isZero_comp_left_obj`: `i* j_! = 0`, from `j* i_* = 0`.
-* `TauCeti.CategoryTheory.Recollement.isZero_comp_right_obj`: `i! j_* = 0`, from `j* i_* = 0`.
 * `CategoryTheory.Pretriangulated.Triangle.isZero_obj_iff_mem_essImage`: for an object `X` in a
   distinguished triangle as above, `G X` is zero if and only if `X` is in the essential image of
   `R`.
@@ -46,26 +44,6 @@ public section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
 
 variable {D U Z : Type*} [Category* D] [Category* U] [Category* Z]
-
-namespace TauCeti.CategoryTheory.Recollement
-
-/-- **`i* j_! = 0`.** Let `F ⊣ G` and `L ⊣ R` with `G (R z)` zero for each `z`. Then `L (F u)` is
-zero for each `u`. -/
-theorem isZero_comp_left_obj [HasZeroMorphisms Z] {F : U ⥤ D} {G : D ⥤ U} {L : D ⥤ Z}
-    {R : Z ⥤ D}
-    (adj₁ : F ⊣ G) (adj₂ : L ⊣ R) (hGR : ∀ z, IsZero (G.obj (R.obj z))) (u : U) :
-    IsZero (L.obj (F.obj u)) :=
-  (adj₁.comp adj₂).isZero_left_obj u (hGR _)
-
-/-- **`i! j_* = 0`.** Let `G ⊣ H` and `R ⊣ S` with `G (R z)` zero for each `z`. Then `S (H u)` is
-zero for each `u`. -/
-theorem isZero_comp_right_obj [HasZeroMorphisms Z] {G : D ⥤ U} {H : U ⥤ D} {R : Z ⥤ D}
-    {S : D ⥤ Z}
-    (adj₁ : G ⊣ H) (adj₂ : R ⊣ S) (hGR : ∀ z, IsZero (G.obj (R.obj z))) (u : U) :
-    IsZero (S.obj (H.obj u)) :=
-  (adj₂.comp adj₁).isZero_right_obj u (hGR _)
-
-end TauCeti.CategoryTheory.Recollement
 
 variable [HasZeroMorphisms U] [Preadditive D] [HasZeroObject D] [HasShift D ℤ]
   [∀ n : ℤ, (CategoryTheory.shiftFunctor D n).Additive] [Pretriangulated D]
