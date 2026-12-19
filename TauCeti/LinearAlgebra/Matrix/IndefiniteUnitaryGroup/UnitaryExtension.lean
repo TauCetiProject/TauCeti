@@ -73,8 +73,9 @@ theorem conjTranspose_one_add_submatrix_one_mul_sub_one_mul_diagonal_mul
     ext i x
     by_cases hi : i = σ x <;> simp [J, Q, diagonal_mul, Matrix.one_apply, hi, hε]
   have hQ_J : Qᴴ * J = (c : ℤ) • Qᴴ := by
-    ext x i
-    by_cases hi : i = σ x <;> simp [J, hQ_conj, mul_diagonal, Matrix.one_apply, hi, eq_comm, hε]
+    simpa [J, hQ_conj, Int.cast_smul_eq_zsmul] using
+      Matrix.submatrix_one_mul_diagonal (α := R) (σ := σ)
+        (d := fun i ↦ (ε i : R)) (c := ((c : ℤ) : R)) (fun x ↦ by simp [hε x])
   have h_expand : (uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1) = 0 := by
     rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hu]
     abel

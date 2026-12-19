@@ -248,6 +248,15 @@ theorem diagonal_mul_submatrix_one_eq_zero {m n α : Type*} [Fintype n] [Decidab
   ext i x
   by_cases hi : i = σ x <;> simp [diagonal_mul, Matrix.one_apply, hi, hd]
 
+/-- Multiplying `(1 : Matrix n n α).submatrix σ id` on the right by a diagonal matrix
+`Matrix.diagonal d` whose entries are constant (`d (σ x) = c`) along `σ` scales it by `c`. -/
+theorem submatrix_one_mul_diagonal {m n α : Type*} [Fintype n] [DecidableEq n]
+    [Semiring α] {d : n → α} {σ : m → n} {c : α} (hd : ∀ x : m, d (σ x) = c) :
+    (1 : Matrix n n α).submatrix σ id * Matrix.diagonal d =
+      c • (1 : Matrix n n α).submatrix σ id := by
+  ext x i
+  by_cases hi : i = σ x <;> simp [mul_diagonal, Matrix.one_apply, hi, eq_comm, hd]
+
 /-- `Matrix.submatrix` with fixed reindexings `r` of the rows and `c` of the columns, as an
 `R`-linear map. -/
 def submatrixLinearMap (R : Type*) {l m n o α : Type*} [Semiring R] [AddCommMonoid α]

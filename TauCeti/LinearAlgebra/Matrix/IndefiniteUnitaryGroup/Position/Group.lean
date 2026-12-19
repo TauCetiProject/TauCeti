@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -49,9 +50,13 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
   `TauCeti.frameEquiv_mem_positionGroup_iff`: over a ring with involution (`[Ring R] [StarRing R]`),
   its restriction to `Matrix.unitaryGroupOf J`, the position group, and its covariance under
   `Matrix.unitaryGroupOf.frameEquiv`.
-* `TauCeti.positionSum`, `TauCeti.lowersFlag_positionSum`, `TauCeti.positionSum_eq`: the
-  superdiagonal flag-lowering sum on `positionGroup J v`, additive when the columns of `v` are
-  linearly independent (`positionSum_one`, `positionSum_mul`, `positionSum_inv`).
+* `TauCeti.positionSum`, `TauCeti.lowersFlag_positionSum`, `Function.Injective.positionSum_eq`,
+  `Function.Injective.positionPhaseHom`, `Function.Injective.toAdd_positionPhaseHom_apply`:
+  the superdiagonal flag-lowering sum on `positionGroup J v` over `[Ring R] [StarRing R]`,
+  additive when `(v.submatrix id Fin.castSucc).mulVec` is injective
+  (`Function.Injective.positionSum_one`, `Function.Injective.positionSum_mul`,
+  `Function.Injective.positionSum_inv`), and the bundled phase homomorphism
+  `g ↦ Multiplicative.ofAdd (positionSum g - star (positionSum g))`.
 * `TauCeti.IsUnitaryPosition.inducesModFlag`, `TauCeti.IsUnitaryPosition.inducedHom`,
   `TauCeti.IsUnitaryPosition.exists_inducedHom_eq`,
   `TauCeti.IsUnitaryPosition.inducedHom_surjective`: the induced surjective homomorphism
@@ -71,7 +76,7 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): the `LowersFlag` closure lemmas, the
   Neumann-series inverse proof `TauCeti.LowersFlag.inv_sub_one`, `TauCeti.positionGroup`,
-  `TauCeti.positionSum`, `TauCeti.positionSum_mul`,
+  `TauCeti.positionSum`, `Function.Injective.positionSum_mul`,
   `TauCeti.IsUnitaryPosition.conjTranspose_mul_mul_sub_one_mul_eq_zero`,
   `TauCeti.IsUnitaryPosition.inducesModFlag`,
   `TauCeti.IsUnitaryPosition.formAdjoint_conj_mul`,
@@ -265,6 +270,42 @@ theorem frameEquiv_mem_positionGroup_iff [StarRing R] {J₁ J₂ : Matrix n n R}
   rw [positionGroup, positionGroup, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
     unitaryGroupOf.coe_frameEquiv, inv_mul_mul_mem_flagLoweringSubgroup_iff]
 
+/-- The superdiagonal sum `σ` of `g - 1` for `g` in `positionGroup J v`. When multiplication by
+the first `d` columns of `v` is injective (in particular for a unitary position), this sum is
+unique and additive in `g`. -/
+noncomputable def positionSum [StarRing R] {J : Matrix n n R} (g : positionGroup J v) : R :=
+  (mem_positionGroup_iff.mp g.property).choose
+
+/-- For `g ∈ positionGroup J v`, `g - 1` lowers the flag of `v` with sum `positionSum g`. -/
+theorem lowersFlag_positionSum [StarRing R] {J : Matrix n n R} (g : positionGroup J v) :
+    LowersFlag v (((g.val : GL n R) : Matrix n n R) - 1) (positionSum g) :=
+  (mem_positionGroup_iff.mp g.property).choose_spec
+
+/-- When `(v.submatrix id Fin.castSucc).mulVec` is injective, `positionSum g` is the unique sum
+`σ` with which `g - 1` lowers the flag of `v`. -/
+theorem _root_.Function.Injective.positionSum_eq [StarRing R] {J : Matrix n n R}
+    (hv : Function.Injective (v.submatrix id Fin.castSucc).mulVec) {g : positionGroup J v} {σ : R}
+    (h : LowersFlag v (((g.val : GL n R) : Matrix n n R) - 1) σ) : positionSum g = σ :=
+  (lowersFlag_positionSum g).sum_eq_of_mulVec_injective hv h
+
+/-- When `(v.submatrix id Fin.castSucc).mulVec` is injective, `positionSum 1 = 0`. -/
+@[simp] theorem _root_.Function.Injective.positionSum_one [StarRing R] {J : Matrix n n R}
+    (hv : Function.Injective (v.submatrix id Fin.castSucc).mulVec) :
+    positionSum (1 : positionGroup J v) = 0 :=
+  hv.positionSum_eq (by simpa using LowersFlag.zero (v := v))
+
+/-- When `(v.submatrix id Fin.castSucc).mulVec` is injective, `positionSum` is additive. -/
+@[simp] theorem _root_.Function.Injective.positionSum_mul [StarRing R] {J : Matrix n n R}
+    (hv : Function.Injective (v.submatrix id Fin.castSucc).mulVec) (g₁ g₂ : positionGroup J v) :
+    positionSum (g₁ * g₂) = positionSum g₁ + positionSum g₂ :=
+  hv.positionSum_eq ((lowersFlag_positionSum g₁).mul_sub_one (lowersFlag_positionSum g₂))
+
+/-- When `(v.submatrix id Fin.castSucc).mulVec` is injective, `positionSum g⁻¹ = -positionSum g`. -/
+@[simp] theorem _root_.Function.Injective.positionSum_inv [StarRing R] {J : Matrix n n R}
+    (hv : Function.Injective (v.submatrix id Fin.castSucc).mulVec) (g : positionGroup J v) :
+    positionSum g⁻¹ = -positionSum g :=
+  hv.positionSum_eq (by simpa using (lowersFlag_positionSum g).inv_sub_one)
+
 end Ring
 
 variable {K : Type*} [Field K] {n : Type*} [Fintype n] [DecidableEq n] {d : ℕ}
@@ -306,38 +347,6 @@ theorem inducesModFlag_conj_fromBlocksInl_sub_one [StarRing K] {J : Matrix n n K
 section PositionHom
 
 variable [StarRing K] {J : Matrix n n K}
-
-/-- The superdiagonal sum `σ` of `g - 1` for `g` in `positionGroup J v`. When the columns of `v`
-are linearly independent (in particular for a unitary position), this sum is unique and additive
-in `g`. -/
-noncomputable def positionSum (g : positionGroup J v) : K :=
-  (mem_positionGroup_iff.mp g.property).choose
-
-/-- For `g ∈ positionGroup J v`, `g - 1` lowers the flag of `v` with sum `positionSum g`. -/
-theorem lowersFlag_positionSum (g : positionGroup J v) :
-    LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) (positionSum g) :=
-  (mem_positionGroup_iff.mp g.property).choose_spec
-
-/-- When the columns of `v` are linearly independent, `positionSum g` is the unique sum `σ` with
-which `g - 1` lowers the flag of `v`. -/
-theorem positionSum_eq (hv : LinearIndependent K v.col) {g : positionGroup J v} {σ : K}
-    (h : LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) σ) : positionSum g = σ :=
-  (lowersFlag_positionSum g).sum_eq_of_linearIndependent hv h
-
-/-- When the columns of `v` are linearly independent, `positionSum 1 = 0`. -/
-@[simp] theorem positionSum_one (hv : LinearIndependent K v.col) :
-    positionSum (1 : positionGroup J v) = 0 :=
-  positionSum_eq hv (by simpa using LowersFlag.zero (v := v))
-
-/-- When the columns of `v` are linearly independent, `positionSum` is additive. -/
-@[simp] theorem positionSum_mul (hv : LinearIndependent K v.col) (g₁ g₂ : positionGroup J v) :
-    positionSum (g₁ * g₂) = positionSum g₁ + positionSum g₂ :=
-  positionSum_eq hv ((lowersFlag_positionSum g₁).mul_sub_one (lowersFlag_positionSum g₂))
-
-/-- When the columns of `v` are linearly independent, `positionSum g⁻¹ = -positionSum g`. -/
-@[simp] theorem positionSum_inv (hv : LinearIndependent K v.col) (g : positionGroup J v) :
-    positionSum g⁻¹ = -positionSum g :=
-  positionSum_eq hv (by simpa using (lowersFlag_positionSum g).inv_sub_one)
 
 /-- For invertible `J` and `g ∈ positionGroup J v`, the form adjoint `g⁻¹ - 1` of `g - 1` lowers
 the flag of `v` with sum `positionSum g⁻¹`. -/
@@ -554,10 +563,36 @@ theorem trace_mul_sub_one_sub_trace_mul_inducedHom_sub_one_eq {X : Type*} {μ : 
       positionSum g - star (positionSum g) := by
   have h := hP.trace_mul_sub_trace_mul_eq hJ hJu hJ'u hμ (lowersFlag_positionSum g)
     (hP.inducesModFlag hJ hJu hJ'u g) (lowersFlag_formAdjoint_sub_one hJu g)
-  simpa [positionSum_inv hP.linearIndependent, sub_eq_add_neg] using h
+  have h_inj : Function.Injective (v.submatrix id Fin.castSucc).mulVec :=
+    mulVec_injective_iff.mpr (hP.linearIndependent.comp Fin.castSucc (Fin.castSucc_injective d))
+  simpa [h_inj.positionSum_inv, sub_eq_add_neg] using h
 
 end IsStationaryPosition
 
 end PositionHom
 
 end TauCeti
+
+/-- When `(v.submatrix id Fin.castSucc).mulVec` is injective over `[Ring R] [StarRing R]`, the
+bundled group homomorphism `g ↦ Multiplicative.ofAdd (positionSum g - star (positionSum g))` on
+`positionGroup J v`. -/
+noncomputable def Function.Injective.positionPhaseHom {R : Type*} [Ring R] [StarRing R]
+    {n : Type*} [Fintype n] [DecidableEq n] {d : ℕ} {J : Matrix n n R}
+    {v : Matrix n (Fin (d + 1)) R}
+    (hv : Function.Injective (v.submatrix id Fin.castSucc).mulVec) :
+    TauCeti.positionGroup J v →* Multiplicative R where
+  toFun g := Multiplicative.ofAdd (TauCeti.positionSum g - star (TauCeti.positionSum g))
+  map_one' := by simp [hv.positionSum_one]
+  map_mul' g₁ g₂ := by
+    simp only [← ofAdd_add, hv.positionSum_mul, star_add]
+    congr 1
+    abel
+
+/-- Evaluation of `Function.Injective.positionPhaseHom` as an element of `R`. -/
+@[simp] theorem Function.Injective.toAdd_positionPhaseHom_apply {R : Type*} [Ring R] [StarRing R]
+    {n : Type*} [Fintype n] [DecidableEq n] {d : ℕ} {J : Matrix n n R}
+    {v : Matrix n (Fin (d + 1)) R}
+    (hv : Function.Injective (v.submatrix id Fin.castSucc).mulVec)
+    (g : TauCeti.positionGroup J v) :
+    (hv.positionPhaseHom (J := J) g).toAdd =
+      TauCeti.positionSum g - star (TauCeti.positionSum g) := (rfl)

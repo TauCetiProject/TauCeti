@@ -68,7 +68,7 @@ discrete series coefficients with a large gap.
   transports a position in `U(J)` to a position in `U(J₁)`.
 * `TauCeti.IsUnitaryPosition.exists_eq_mul_of_orthogonal`: a matrix whose columns are orthogonal
   to `v₁, …, v_d` factors through the columns of `i₀` and `v`.
-* `TauCeti.LowersFlag.sum_eq_of_linearIndependent`: the sum `σ` is determined by `Y`.
+* `TauCeti.LowersFlag.sum_eq_of_mulVec_injective`: the sum `σ` is determined by `Y`.
 * `TauCeti.LowersFlag.conj_of_mul`, `TauCeti.InducesModFlag.conj_of_mul`: both properties pull
   back along an invertible change of coordinates `x`, from `x v` and `x i₀` to `v` and `i₀`.
 * `TauCeti.IsUnitaryPosition.trace_eq`: `tr Y = tr Y'`.
@@ -162,20 +162,18 @@ theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n R} (hx : x
   rw [Matrix.mul_assoc, Matrix.mul_assoc, hC, ← Matrix.mul_submatrix_id_left]
   simp only [Matrix.mul_add, ← Matrix.mul_assoc, hx, Matrix.one_mul]
 
+/-- **The sum of a flag-lowering matrix is unique**: if `(v.submatrix id Fin.castSucc).mulVec` is
+injective and `Y` lowers the flag of `v` with the sums `σ` and `σ'`, then `σ = σ'`. -/
+theorem LowersFlag.sum_eq_of_mulVec_injective {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R}
+    {σ σ' : R} (hv : Function.Injective (v.submatrix id Fin.castSucc).mulVec)
+    (hσ : LowersFlag v Y σ) (hσ' : LowersFlag v Y σ') : σ = σ' := by
+  obtain ⟨N, -, hN, rfl⟩ := hσ
+  obtain ⟨N', -, hN', rfl⟩ := hσ'
+  rw [mul_left_cancel_of_mulVec_injective hv (hN.symm.trans hN')]
+
 end Semiring
 
 variable {K : Type*} [Field K] {n m X : Type*} [Fintype n] [Fintype m] {d : ℕ}
-
-/-- **The sum of a flag-lowering matrix is unique**: if the vectors `v_j` are independent and `Y`
-lowers their flag with the sums `σ` and `σ'`, then `σ = σ'`. -/
-theorem LowersFlag.sum_eq_of_linearIndependent {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K}
-    {σ σ' : K} (hv : LinearIndependent K v.col) (hσ : LowersFlag v Y σ)
-    (hσ' : LowersFlag v Y σ') : σ = σ' := by
-  obtain ⟨N, -, hN, rfl⟩ := hσ
-  obtain ⟨N', -, hN', rfl⟩ := hσ'
-  have h_inj : Function.Injective (v.submatrix id Fin.castSucc).mulVec :=
-    mulVec_injective_iff.mpr (hv.comp Fin.castSucc (Fin.castSucc_injective d))
-  rw [mul_left_cancel_of_mulVec_injective h_inj (hN.symm.trans hN')]
 
 variable [StarRing K]
 
