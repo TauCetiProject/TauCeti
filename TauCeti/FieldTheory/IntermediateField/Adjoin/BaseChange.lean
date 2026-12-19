@@ -182,9 +182,8 @@ private theorem productLeftAlgHom_bijective_of_minpoly_mem_lifts {x : E} (hx : I
     exact IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts h
   · rw [← AlgHom.range_eq_top]
     apply top_unique
-    have hgenAlg : Algebra.adjoin F {x} = ⊤ := by
-      rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hx.isAlgebraic, hgen,
-        IntermediateField.top_toSubalgebra]
+    have hgenAlg : Algebra.adjoin F {x} = ⊤ :=
+      Algebra.adjoin_eq_top_of_primitive_element hx.isAlgebraic hgen
     rw [← hgenAlg]
     apply Algebra.adjoin_le
     intro y hy
