@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.FiniteDimensional
 import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.MeromorphicSection
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Meromorphic
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Meromorphic sections and the degree of a holomorphic line bundle
@@ -189,6 +190,13 @@ theorem lineBundleDegree_eq {D : WeilDivisor X}
     lineBundleDegree L = WeilDivisor.degree D :=
   degree_eq_of_divisorSheaf_iso ((exists_divisorSheaf_iso (L := L)).choose_spec.some.symm ≪≫ e)
 
+variable (X) in
+/-- The trivial holomorphic line bundle has degree zero. -/
+@[simp]
+theorem lineBundleDegree_trivial : lineBundleDegree (Trivial X ℂ) = 0 := by
+  rw [lineBundleDegree_eq
+    (holomorphicSectionSheaf.trivialIso 𝓘(ℂ) X ≪≫ (divisorSheafZeroIso X).symm), map_zero]
+
 /-- **The degree of a line bundle is the degree of the divisor of any meromorphic section.** If
 the coordinate of a section `s` of `L` in the trivialization at each point `x` is meromorphic at
 `x`, of order `D x` for a divisor `D`, then `deg L = deg D`. -/
@@ -214,6 +222,7 @@ local instance : IsManifold 𝓘(ℂ) ω X := IsManifold.of_ne_zero ω one_ne_ze
 
 /-- Twisting a holomorphic line bundle `n + 1` times at a point raises its degree by `n + 1`:
 `deg L((n + 1) p) = deg L + n + 1`. -/
+@[simp]
 theorem lineBundleDegree_iteratedPointTwist (p : X) (n : ℕ) :
     lineBundleDegree (iteratedPointTwistCore ℂ L p n).Fiber = lineBundleDegree L + (n + 1) := by
   have := finiteDimensional_holomorphicSectionCechCohomology_one (V := L) (finrank_self ℂ)

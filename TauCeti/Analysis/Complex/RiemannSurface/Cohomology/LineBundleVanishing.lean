@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.PointTwist
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.LineBundle.Zeros
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Vanishing of first cohomology for high point twists of a line bundle

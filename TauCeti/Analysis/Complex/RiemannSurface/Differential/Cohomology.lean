@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Twist
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.FiniteDimensional
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Sphere
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Čech cohomology of differential sheaves

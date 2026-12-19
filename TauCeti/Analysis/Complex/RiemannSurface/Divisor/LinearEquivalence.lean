@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Normalize
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Divisor sheaves of linearly equivalent divisors

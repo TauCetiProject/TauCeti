@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.Sheaves.Cech.Colimit
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Čech cohomology of the sheaf of holomorphic sections of a vector bundle

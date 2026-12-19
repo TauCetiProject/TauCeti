@@ -47,9 +47,8 @@ global sections `F(X)`.
   augmentation of the Čech complex of any point-neighborhood cover, followed by its structure map.
 * `TauCeti.Topology.cechCohomologyZeroIso_hom_naturality`: the identification in degree `0` is
   natural in the sheaf.
-* `TauCeti.Topology.finrank_obj_top_eq_of_iso` and
-  `TauCeti.Topology.finrank_cechCohomology_eq_of_iso`: isomorphic sheaves of modules have the
-  same finrank of global sections and Čech cohomology, respectively.
+* `TauCeti.Topology.finrank_cechCohomology_eq_of_iso`: isomorphic sheaves of modules have the
+  same finrank of Čech cohomology.
 
 ## References
 
@@ -163,11 +162,6 @@ universe v
 
 variable {X : TopCat.{u}} {R : Type u'} [Ring R]
   {F G : TopCat.Sheaf (ModuleCat.{v} R) X}
-
-/-- Isomorphic sheaves of modules have global sections of the same finrank. -/
-theorem finrank_obj_top_eq_of_iso (e : F ≅ G) :
-    Module.finrank R (F.obj.obj (op ⊤)) = Module.finrank R (G.obj.obj (op ⊤)) :=
-  (((sheafToPresheaf _ _).mapIso e).app (op ⊤)).toLinearEquiv.finrank_eq
 
 variable [HasProducts.{u} (ModuleCat.{v} R)]
   [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{v} R)]

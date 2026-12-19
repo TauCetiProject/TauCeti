@@ -9,10 +9,10 @@ public import Mathlib.Topology.Sheaves.LocalPredicate
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
-public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # The sheaf `𝒪_D` of a divisor on a Riemann surface
