@@ -46,7 +46,10 @@ curves and their intersection numbers with boundaries of domains come from
   (`TauCeti.HeegaardRegionSystem.hatCurveCoefficient`), and `A_γ` is the linear map on the hat
   chain group with these coefficients (`TauCeti.HeegaardRegionSystem.hatCurveAction`). In a
   weakly admissible diagram these are finite sums and `A_γ` is additive in `γ`
-  (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCurveAction_add`).
+  (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCurveAction_add`). In any diagram the zero
+  curve acts by zero and reversing a curve does not change its action
+  (`TauCeti.HeegaardRegionSystem.hatCurveAction_zero`,
+  `TauCeti.HeegaardRegionSystem.hatCurveAction_neg`).
 
 As for the hat differential, the agreement of these counts with the holomorphic ones applies only
 to incidence data realized by a genuine nice Heegaard diagram, and it is not formalized here.
@@ -124,6 +127,19 @@ theorem hatCurveCoefficient_eq_zero_of_hatDomains_eq_empty (γ : H.dualCycles)
     (h : H.hatDomains χ x y = ∅) : H.hatCurveCoefficient χ γ x y = 0 := by
   simp [hatCurveCoefficient_def, h]
 
+/-- The zero curve acts with coefficient zero. -/
+@[simp]
+theorem hatCurveCoefficient_zero (x y : H.Generator) : H.hatCurveCoefficient χ 0 x y = 0 := by
+  simp [hatCurveCoefficient_def]
+
+/-- Reversing a curve does not change the coefficients of its action, since they are counted
+modulo two. -/
+@[simp]
+theorem hatCurveCoefficient_neg (γ : H.dualCycles) (x y : H.Generator) :
+    H.hatCurveCoefficient χ (-γ) x y = H.hatCurveCoefficient χ γ x y := by
+  simp only [hatCurveCoefficient_def, AddSubgroup.coe_neg, Prod.fst_neg, neg_dotProduct,
+    Int.cast_neg, ZMod.neg_eq_self_mod_two]
+
 /-- In a weakly admissible diagram the coefficients of the action are additive in the curve. -/
 theorem WeaklyAdmissible.hatCurveCoefficient_add (hW : H.WeaklyAdmissible) (γ γ' : H.dualCycles)
     (x y : H.Generator) :
@@ -168,6 +184,17 @@ theorem WeaklyAdmissible.hatCurveAction_add (hW : H.WeaklyAdmissible) (γ γ' : 
     H.hatCurveAction χ (γ + γ') = H.hatCurveAction χ γ + H.hatCurveAction χ γ' :=
   Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
     simp [hW.hatCurveCoefficient_add, mul_add]
+
+/-- The zero curve acts by zero. -/
+@[simp]
+theorem hatCurveAction_zero : H.hatCurveAction χ 0 = 0 :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by simp
+
+/-- Reversing a curve does not change its action, since the coefficients are counted modulo
+two. -/
+@[simp]
+theorem hatCurveAction_neg (γ : H.dualCycles) : H.hatCurveAction χ (-γ) = H.hatCurveAction χ γ :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by simp
 
 end Action
 
