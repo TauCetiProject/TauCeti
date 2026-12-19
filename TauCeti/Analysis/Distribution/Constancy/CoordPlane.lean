@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.Mass.Support
 import TauCeti.Analysis.Distribution.Pushforward
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.TopDegree
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # The constancy theorem for normal currents in a coordinate plane
@@ -275,34 +276,20 @@ theorem _root_.Distribution.HasLocallyFiniteMass.map_eq_map_of_forall_apply_sing
     h y hy]
 
 /-- Zeroing the coordinates in `S` kills every `(k + 1)`-form when fewer than `k + 1` coordinates
-remain: the range of the map lies in the span of the remaining axes. -/
+remain: the range of the map has dimension at most `n - #S`. -/
 private theorem compContinuousLinearMap_zeroCoords_eq_zero {S : Finset (Fin n)}
     (hS : n < k + 1 + S.card) (α : EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
     α.compContinuousLinearMap (zeroCoords S) = 0 := by
   refine α.compContinuousLinearMap_eq_zero_of_finrank_range_lt (zeroCoords S) ?_
-  let W := Submodule.span ℝ
-    (range fun m : {m // m ∉ S} ↦ EuclideanSpace.single (m : Fin n) (1 : ℝ))
-  have hW : LinearMap.range (zeroCoords S : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] _) ≤ W := by
-    rintro _ ⟨w, rfl⟩
-    rw [ContinuousLinearMap.coe_coe, ← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w, map_sum]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [map_smul]
-    refine Submodule.smul_mem _ _ ?_
-    have hz : zeroCoords S (EuclideanSpace.basisFun (Fin n) ℝ i) =
-        if i ∈ S then 0 else EuclideanSpace.single i 1 := by
+  have h := LinearMap.finrank_range_le_card_sub_of_map_basis_eq_zero
+    (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
+    (zeroCoords S : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) S fun i hi ↦ by
       ext m
       by_cases hm : m = i
       · subst hm
-        split_ifs <;> simp [zeroCoords_apply, *]
-      · split_ifs <;> simp [zeroCoords_apply, hm]
-    rw [hz]
-    split_ifs with hi
-    · exact W.zero_mem
-    · exact Submodule.subset_span (mem_range_self (⟨i, hi⟩ : {m // m ∉ S}))
-  have h₁ := Submodule.finrank_mono hW
-  have h₂ : Module.finrank ℝ W ≤ Fintype.card {m // m ∉ S} := finrank_range_le_card _
-  rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin] at h₂
-  rw [Fintype.card_fin]
+        simp [zeroCoords_apply, hi]
+      · simp [zeroCoords_apply, hm]
+  rw [Fintype.card_fin] at h ⊢
   omega
 
 /-- **Normal currents in a coordinate plane of too small dimension vanish.** Let `T` be a
