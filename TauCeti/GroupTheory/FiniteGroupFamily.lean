@@ -111,16 +111,6 @@ The groups may lie in different universes, and each has its own bound witness. -
   rw [val_mk]
   exact C.mk_representative
 
-/-- Every bounded class is introduced by a finite representative of bounded order. -/
-theorem exists_mk_eq {B : ℕ} (C : BoundedGroupIsoClass B) :
-    ∃ (G : Type) (_ : Group G) (_ : Finite G) (hG : Nat.card G ≤ B), mk G hG = C :=
-  ⟨C.Carrier, inferInstance, inferInstance, C.card_le, mk_carrier C⟩
-
-/-- Distinct indices represent nonisomorphic finite groups. -/
-theorem not_nonempty_mulEquiv_of_ne {B : ℕ} {C D : BoundedGroupIsoClass B}
-    (hCD : C ≠ D) : ¬ Nonempty (C.Carrier ≃* D.Carrier) :=
-  fun h ↦ hCD (eq_iff_nonempty_mulEquiv.mpr h)
-
 end BoundedGroupIsoClass
 
 /-- There are only finitely many isomorphism classes of groups of order at most `B`. -/
