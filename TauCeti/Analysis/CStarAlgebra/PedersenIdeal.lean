@@ -196,7 +196,8 @@ private theorem dense_span_cfcₙ [PartialOrder A] [StarOrderedRing A] :
     exact ⟨_, TwoSidedIdeal.subset_span ⟨_, a, ha, hf, rfl⟩, (dist_eq_norm a _).trans_lt
       ((norm_sub_cfcₙ_max_sub_zero_le ha (half_pos hε).le).trans_lt (half_lt_self hε))⟩
   refine dense_iff_closure_eq.mpr (Set.eq_univ_of_forall fun a => ?_)
-  have ha : a ∈ Submodule.span ℂ {a : A | 0 ≤ a} := CStarAlgebra.span_nonneg (A := A) ▸ trivial
+  have ha : a ∈ Submodule.span ℂ {a : A | 0 ≤ a} :=
+    CStarAlgebra.span_nonneg (A := A) ▸ Submodule.mem_top
   have haJ : a ∈ J := by
     induction ha using Submodule.span_induction with
     | mem x hx => exact hpos hx
@@ -248,10 +249,10 @@ theorem pedersenIdeal_le_comap (φ : F) :
 Pedersen ideal onto the Pedersen ideal. -/
 theorem map_pedersenIdeal {φ : F} (hφ : DenseRange φ) :
     (pedersenIdeal A).map φ = pedersenIdeal B := by
-  refine le_antisymm (TwoSidedIdeal.span_le.mpr ?_) (pedersenIdeal_le_of_dense ?_)
-  · rintro _ ⟨x, hx, rfl⟩
-    exact (TwoSidedIdeal.mem_comap φ).mp (pedersenIdeal_le_comap φ hx)
-  · exact (hφ.dense_image (map_continuous φ) dense_pedersenIdeal).mono TwoSidedIdeal.subset_span
+  refine le_antisymm (TwoSidedIdeal.map_le_iff_le_comap.mpr (pedersenIdeal_le_comap φ))
+    (pedersenIdeal_le_of_dense ?_)
+  rw [TwoSidedIdeal.map]
+  exact (hφ.dense_image (map_continuous φ) dense_pedersenIdeal).mono TwoSidedIdeal.subset_span
 
 /-- The quotient map by a closed two-sided ideal `J` maps the Pedersen ideal of `A` onto the
 Pedersen ideal of `A ⧸ J`. -/
