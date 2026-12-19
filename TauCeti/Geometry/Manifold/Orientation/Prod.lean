@@ -389,7 +389,7 @@ private theorem coe_mfderivAssocEquiv (x : (M × M') × M'') :
   have h3 : MDifferentiableAt ((I.prod I').prod I'') I'' (fun q : (M × M') × M'' ↦ q.2) x :=
     mdifferentiableAt_snd
   rw [show (Equiv.prodAssoc M M' M'' : (M × M') × M'' → M × (M' × M'')) =
-      fun q ↦ (q.1.1, (q.1.2, q.2)) from rfl,
+      fun q ↦ (q.1.1, (q.1.2, q.2)) from funext fun _ ↦ by simp,
     mfderiv_prodMk h1 (h2.prodMk h3), mfderiv_prodMk h2 h3]
   ext v
   have d1 : mfderiv ((I.prod I').prod I'') I (fun q : (M × M') × M'' ↦ q.1.1) x =

@@ -97,6 +97,18 @@ theorem eq_prodEuclidean_iff (o : Orientation (𝓡 m) M (Fin m)) (o' : Orientat
       (prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) x :=
   eq_pullback_iff _ _ _ _
 
+/-- Reversing the first factor reverses the product orientation in the Euclidean charts. -/
+@[simp]
+theorem prodEuclidean_neg_left (o : Orientation (𝓡 m) M (Fin m))
+    (o' : Orientation (𝓡 n) N (Fin n)) : prodEuclidean (-o) o' = -prodEuclidean o o' := by
+  rw [prodEuclidean, prodEuclidean, prod_neg_left, pullback_neg]
+
+/-- Reversing the second factor reverses the product orientation in the Euclidean charts. -/
+@[simp]
+theorem prodEuclidean_neg_right (o : Orientation (𝓡 m) M (Fin m))
+    (o' : Orientation (𝓡 n) N (Fin n)) : prodEuclidean o (-o') = -prodEuclidean o o' := by
+  rw [prodEuclidean, prodEuclidean, prod_neg_right, pullback_neg]
+
 /-- The identity from the native product charts to the Euclidean ones preserves orientation, from
 `o.prod o'` to `prodEuclidean o o'`. -/
 theorem isOrientationPreservingAt_prodEuclideanDiffeomorph_symm (o : Orientation (𝓡 m) M (Fin m))
