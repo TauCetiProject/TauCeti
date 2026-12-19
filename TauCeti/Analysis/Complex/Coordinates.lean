@@ -20,9 +20,11 @@ The real linear coordinate interchange is an involution with determinant `-1`, r
 the reversal of orientation. Any `v` has real coordinates in the real basis `u`, `r * u * I`,
 `u ≠ 0`, `r ≠ 0`, of radial and angular directions at the point `r * u`
 (`Complex.eq_re_mul_add_im_div_mul`). The real frame `(1, 0)`, `(i, 0)`, `(0, 1)` of `ℂ × ℝ` is
-linearly independent. A point `c + t * I` of a vertical line with `c ≠ 0` is nonzero, and with
-`c ≠ 1` it is different from `1` (`Complex.ofReal_add_mul_I_sub_one_ne_zero`). Its product with
-the mirror point `c - t * I` is `c ^ 2 + t ^ 2` (`Complex.ofReal_add_mul_I_mul_sub_mul_I`).
+linearly independent. A point `c ± t * I` of a vertical line with `c ≠ 0` is nonzero
+(`Complex.ofReal_add_mul_I_ne_zero`, `Complex.ofReal_sub_mul_I_ne_zero`), and with `c ≠ 1` the
+point `c + t * I` is different from `1` (`Complex.ofReal_add_mul_I_sub_one_ne_zero`). Its
+product with the mirror point `c - t * I` is `c ^ 2 + t ^ 2`
+(`Complex.ofReal_add_mul_I_mul_sub_mul_I`).
 
 In the frame of a nonzero direction `v`, the point `v (s ± h i)` on either side of the line through
 `v s` with direction `v` has imaginary coordinate `±h`
@@ -112,6 +114,10 @@ theorem linearIndependent_one_zero_I_zero_zero_one :
 /-- A point `c + t * I` of the vertical line `Re z = c` is nonzero as soon as `c` is.  Mathlib's
 `Complex.ne_zero_of_re_pos` covers only the positive-real-part case. -/
 theorem ofReal_add_mul_I_ne_zero {c : ℝ} (hc : c ≠ 0) (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
+  fun h ↦ hc (by simpa using congrArg Complex.re h)
+
+/-- The mirror point `c - t * I` of the vertical line `Re z = c` is nonzero as soon as `c` is. -/
+theorem ofReal_sub_mul_I_ne_zero {c : ℝ} (hc : c ≠ 0) (t : ℝ) : (c : ℂ) - t * I ≠ 0 :=
   fun h ↦ hc (by simpa using congrArg Complex.re h)
 
 /-- Subtracting `1` from a point `c + t * I` of a vertical line moves it to the line

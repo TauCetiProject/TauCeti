@@ -86,20 +86,13 @@ private theorem setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : 
   simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero]
   rw [neg_div, ← div_neg, neg_add', neg_neg]
 
-/-- For `0 < a` the denominators `a ± b i` of the two half-line pairings are nonzero, as factors
-of `(a + b i) (a - b i) = a ^ 2 + b ^ 2`. -/
-private theorem add_mul_I_ne_zero_and_sub_mul_I_ne_zero (ha : 0 < a) (b : ℝ) :
-    (a : ℂ) + b * Complex.I ≠ 0 ∧ (a : ℂ) - b * Complex.I ≠ 0 := by
-  have hprod := Complex.ofReal_add_mul_I_mul_sub_mul_I a b
-  have hne : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
-  exact ⟨left_ne_zero_of_mul (hprod ▸ hne), right_ne_zero_of_mul (hprod ▸ hne)⟩
-
 /-- **The Lorentzian pairing of the two-sided exponential with a complex oscillation.** -/
 theorem integral_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
     (∫ x : ℝ, Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
       = ((2 * a / (a ^ 2 + b ^ 2) : ℝ) : ℂ) := by
   have hint := integrable_exp_mul_I_mul_exp_neg_mul_abs ha b
-  obtain ⟨hne₁, hne₂⟩ := add_mul_I_ne_zero_and_sub_mul_I_ne_zero ha b
+  have hne₁ := Complex.ofReal_add_mul_I_ne_zero ha.ne' b
+  have hne₂ := Complex.ofReal_sub_mul_I_ne_zero ha.ne' b
   -- The pairing is the sum `1 / (a + b i) + 1 / (a - b i)` of the two half-line pairings.
   rw [← intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn,
     setIntegral_Iic_exp_mul_I_mul_exp_neg_mul_abs ha,
@@ -141,7 +134,8 @@ theorem integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
       ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ)) :=
     (integrable_sign_mul_exp_neg_mul_abs ha).ofReal.bdd_mul (c := 1) (by fun_prop)
       (.of_forall fun x ↦ by simp [Complex.norm_exp])
-  obtain ⟨hne₁, hne₂⟩ := add_mul_I_ne_zero_and_sub_mul_I_ne_zero ha b
+  have hne₁ := Complex.ofReal_add_mul_I_ne_zero ha.ne' b
+  have hne₂ := Complex.ofReal_sub_mul_I_ne_zero ha.ne' b
   -- The signed half-line pairings are `-1 / (a + b i)` and `1 / (a - b i)`.
   have hIic : (∫ x in Iic (0 : ℝ), Complex.exp ((b : ℂ) * x * Complex.I) *
       ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ)) = -(1 / ((a : ℂ) + b * Complex.I)) := by
