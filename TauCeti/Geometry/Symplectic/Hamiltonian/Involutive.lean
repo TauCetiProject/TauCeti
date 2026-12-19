@@ -151,9 +151,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [IsManifold I ∞ M] {σ : SmoothTwoForm I M} {ι : Type*} [Fintype ι] {F : M → ι → ℝ}
 
 /-- `F : M → (ι → ℝ)` is a **momentum map** for the two-form `σ` when it is smooth and its
-components `Fᵢ` pairwise Poisson-commute. The map `F` of a completely integrable system, whose
-components are the integrals of the system, is one
-(`TauCeti.SmoothTwoForm.IsIntegrableSystem.isMomentumMap`). -/
+components `Fᵢ` pairwise Poisson-commute. This is the momentum map of the theory of integrable
+systems: the map `F` of a completely integrable system, whose components are the integrals of the
+system, is one (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isMomentumMap`). No action is given. For
+a map valued in the dual of a Lie algebra `𝔤`, for a given infinitesimal action of `𝔤`, use
+`TauCeti.SmoothTwoForm.IsMomentMap` instead. -/
 structure IsMomentumMap (σ : SmoothTwoForm I M) (F : M → ι → ℝ) : Prop where
   /-- A momentum map is smooth. -/
   contMDiff : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F
