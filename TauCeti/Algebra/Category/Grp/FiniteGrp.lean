@@ -30,6 +30,8 @@ universe to its class through a copy of it on `Fin (Nat.card H)`.
 
 * `FiniteGrp.isIsomorphic_iff_nonempty_mulEquiv`: two finite groups are isomorphic in `FiniteGrp`
   exactly when there is a group isomorphism between them.
+* `TauCeti.IsoClass.nonempty_mulEquiv_fin_card`: the canonical finite-carrier copy is isomorphic
+  to the original group.
 * `TauCeti.IsoClass.mk_eq_mk_iff`: two finite groups have the same class exactly when they are
   isomorphic, whatever their universes.
 * `TauCeti.IsoClass.exists_mk_eq`: every class is the class of a finite group.
@@ -67,6 +69,13 @@ private noncomputable def finiteGrpCopy (H : Type u) [Group H] [Finite H] : Fini
 private noncomputable def finiteGrpCopyMulEquiv (H : Type u) [Group H] [Finite H] :
     finiteGrpCopy H ≃* H :=
   (Finite.equivFin H).symm.mulEquiv
+
+/-- The canonical transported group on `Fin (Nat.card H)` is isomorphic to `H`.
+This reuses the same copy used by `IsoClass.mk`, with its precise transported group structure. -/
+theorem nonempty_mulEquiv_fin_card (H : Type u) [Group H] [Finite H] :
+    @Nonempty (@MulEquiv (Fin (Nat.card H)) H
+      (Finite.equivFin H).symm.group.toMul inferInstance) := by
+  exact ⟨finiteGrpCopyMulEquiv H⟩
 
 /-- The isomorphism class of a finite group `H` in any universe, through the copy of `H` on
 `Fin (Nat.card H)` given by transporting the group structure along `Finite.equivFin H`. -/

@@ -26,32 +26,20 @@ public section
 
 namespace TauCeti
 
-/-- A multiplication table on a standard finite carrier of size at most `B`. -/
-private structure GroupTable (B : ℕ) where
-  /-- The cardinality of the standard carrier, bounded by `B`. -/
-  card : Fin (B + 1)
-  /-- The group structure on the universe-lifted standard finite carrier. -/
-  group : Group (ULift (Fin card))
+/-- A bounded group table is a group structure on a standard finite carrier. -/
+private abbrev GroupTable (B : ℕ) := Σ n : Fin (B + 1), Group (Fin n)
 
 /-- The standard carrier of a bounded group table. -/
-private abbrev GroupTable.Carrier {B : ℕ} (T : GroupTable B) := ULift (Fin T.card)
+private abbrev GroupTable.Carrier {B : ℕ} (T : GroupTable B) := Fin T.1
 
 private noncomputable instance groupTableGroup {B : ℕ} (T : GroupTable B) : Group T.Carrier :=
-  T.group
-private noncomputable instance {B : ℕ} (T : GroupTable B) : Fintype T.Carrier :=
-  inferInstanceAs (Fintype (ULift (Fin T.card)))
-
-private noncomputable instance (B : ℕ) : Finite (GroupTable B) := by
-  let e : GroupTable B ≃ Σ n : Fin (B + 1), Group (ULift (Fin n)) :=
-    { toFun := fun T ↦ ⟨T.card, T.group⟩
-      invFun := fun T ↦ ⟨T.1, T.2⟩
-      left_inv := fun T ↦ by cases T; rfl
-      right_inv := fun T ↦ by cases T; rfl }
-  exact Finite.of_equiv _ e.symm
+  T.2
+private instance {B : ℕ} (T : GroupTable B) : Fintype T.Carrier :=
+  inferInstanceAs (Fintype (Fin T.1))
 
 /-- A bounded table has bounded order. -/
 private theorem GroupTable.card_le {B : ℕ} (T : GroupTable B) : Nat.card T.Carrier ≤ B := by
-  simpa [GroupTable.Carrier] using Nat.le_of_lt_succ T.card.isLt
+  simpa [GroupTable.Carrier] using Nat.le_of_lt_succ T.1.isLt
 
 /-- The isomorphism classes having a finite representative of order at most `B`.
 The underlying class belongs to the existing `IsoClass`; no new quotient is introduced. -/
@@ -135,37 +123,18 @@ theorem not_nonempty_mulEquiv_of_ne {B : ℕ} {C D : BoundedGroupIsoClass B}
 
 end BoundedGroupIsoClass
 
-/-- Transport a bounded finite group to a standard carrier. The inverse of `e` transfers
-its group structure to that carrier, so the multiplication dictionary is fixed by this
-construction rather than inferred from another representative. -/
-private noncomputable def GroupTable.ofFinite {B : ℕ} (G : Type*) [Group G] [Finite G]
-    (hG : Nat.card G ≤ B) : GroupTable B :=
-  let e : G ≃ ULift (Fin (Nat.card G)) :=
-    (Finite.equivFin G).trans Equiv.ulift.symm
-  { card := ⟨Nat.card G, Nat.lt_succ_of_le hG⟩
-    group := e.symm.group }
-
-/-- The standard table carries exactly the group structure transported along the inverse
-of the finite-carrier equivalence; its `mulEquiv` returns to the original group. -/
-private theorem GroupTable.nonempty_mulEquiv_ofFinite {B : ℕ} (G : Type*)
-    [Group G] [Finite G] (hG : Nat.card G ≤ B) :
-    @Nonempty (@MulEquiv (GroupTable.ofFinite G hG).Carrier G
-      (GroupTable.ofFinite G hG).group.toMul inferInstance) := by
-  let e : G ≃ ULift (Fin (Nat.card G)) :=
-    (Finite.equivFin G).trans Equiv.ulift.symm
-  -- Unfold only this private transport: both dictionaries come from e.symm.group.
-  change @Nonempty (@MulEquiv (ULift (Fin (Nat.card G))) G e.symm.mul inferInstance)
-  exact ⟨e.symm.mulEquiv⟩
-
 /-- There are only finitely many isomorphism classes of groups of order at most `B`. -/
 noncomputable instance (B : ℕ) : Finite (BoundedGroupIsoClass B) := by
   let f : GroupTable B → BoundedGroupIsoClass B :=
     fun T ↦ BoundedGroupIsoClass.mk T.Carrier T.card_le
   apply Finite.of_surjective f
   intro C
-  let T := GroupTable.ofFinite C.Carrier C.card_le
-  have hTG : @Nonempty (@MulEquiv T.Carrier C.Carrier T.group.toMul inferInstance) :=
-    GroupTable.nonempty_mulEquiv_ofFinite C.Carrier C.card_le
+  let T : GroupTable B :=
+    ⟨⟨Nat.card C.Carrier, Nat.lt_succ_of_le C.card_le⟩,
+      (Finite.equivFin C.Carrier).symm.group⟩
+  let : Group T.Carrier := T.2
+  have hTG : @Nonempty (@MulEquiv T.Carrier C.Carrier T.2.toMul inferInstance) :=
+    IsoClass.nonempty_mulEquiv_fin_card C.Carrier
   refine ⟨T, Subtype.ext ?_⟩
   exact (BoundedGroupIsoClass.val_mk T.Carrier T.card_le).trans
     ((IsoClass.mk_eq_mk_iff.mpr hTG).trans C.mk_representative)
