@@ -401,7 +401,7 @@ theorem not_disjoint_of_longest_cycles [Finite V] [DecidableEq V] (hG : G.IsVert
 /-- If two cycles meet in exactly one vertex `x`, and the graph stays connected after deleting
 `x`, then there is a path from a vertex of the first cycle other than `x` to a vertex of the
 second other than `x` that avoids `x` and meets the two cycles only at its ends. -/
-theorem exists_bridge_of_inter_eq_singleton [Finite V]
+theorem exists_bridge_of_inter_eq_singleton
     (hG : G.IsVertexConnected 2) {x : V} {c d : G.Walk x x} (hc : c.IsCycle) (hd : d.IsCycle)
     :
     ∃ (y z : V) (p : G.Walk y z), p.IsPath ∧ y ∈ c.support ∧ y ≠ x ∧ z ∈ d.support ∧ z ≠ x ∧
@@ -629,7 +629,7 @@ theorem exists_mem_interior_of_two_le_length {u v : V} {P : G.Walk u v} (hP : P.
 /-- If `G - {u, v}` is connected and `A`, `B` are nonempty sets of vertices other than `u` and
 `v`, there is a path from `A` to `B` avoiding `u` and `v` whose internal vertices lie in neither
 `A` nor `B`, provided `A` and `B` are disjoint. -/
-theorem exists_bridge_between_sets [Finite V] (hG : G.IsVertexConnected 3)
+theorem exists_bridge_between_sets (hG : G.IsVertexConnected 3)
     {u v : V} (huv : u ≠ v) {A B : Finset V} (hA : A.Nonempty) (hB : B.Nonempty)
     (hAu : u ∉ A) (hAv : v ∉ A) (hBu : u ∉ B) (hBv : v ∉ B) :
     ∃ (x y : V) (p : G.Walk x y), p.IsPath ∧ x ∈ A ∧ y ∈ B ∧
@@ -1031,7 +1031,7 @@ theorem false_of_bridge_other_cycle {u v x y : V}
 
 /-- Version of `exists_bridge_between_sets` that only assumes that any two vertices outside
 `{u, v}` are joined by a walk avoiding `u` and `v`. -/
-theorem exists_bridge_between_sets_of_forall_exists_walk [Finite V] {u v : V} {A B : Finset V}
+theorem exists_bridge_between_sets_of_forall_exists_walk {u v : V} {A B : Finset V}
     (hconn : ∀ x y : V, x ≠ u → x ≠ v → y ≠ u → y ≠ v →
       ∃ q : G.Walk x y, ∀ w ∈ q.support, w ≠ u ∧ w ≠ v)
     (hA : A.Nonempty) (hB : B.Nonempty)
