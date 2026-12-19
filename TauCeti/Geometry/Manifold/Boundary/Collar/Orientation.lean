@@ -28,7 +28,7 @@ negated depth vector first.
 
 ## Main results
 
-* `TauCeti.SmoothCollar.isOrientationPreservingAt_boundaryOrientation_prod_sign`: a collar
+* `TauCeti.SmoothCollar.isOrientationPreservingAt_boundaryOrientation_prod_ite`: a collar
   preserves orientations from `∂M × [0, 1)` to `(-1) ^ (n + 1)` times the orientation of `M`.
 * `TauCeti.SmoothCollar.isOrientationPreservingAt_boundaryOrientation_prod`: for `n` odd, a
   collar preserves orientations from `∂M × [0, 1)` to `M`.
@@ -272,7 +272,7 @@ include hk in
 `M`, a collar `c : ∂M × [0, 1) → M` preserves orientations from the product of the induced
 boundary orientation and the standard orientation of `[0, 1)` to `o` if `n` is odd and to `-o`
 if `n` is even. -/
-theorem isOrientationPreservingAt_boundaryOrientation_prod_sign
+theorem isOrientationPreservingAt_boundaryOrientation_prod_ite
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     IsOrientationPreservingAt ((boundaryOrientation o).prod normalIioOrientation)
       (if Even n then -o else o) c p :=
@@ -286,7 +286,7 @@ theorem isOrientationPreservingAt_boundaryOrientation_prod (hn : Odd n)
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     IsOrientationPreservingAt ((boundaryOrientation o).prod normalIioOrientation) o c p := by
   simpa only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte] using
-    c.isOrientationPreservingAt_boundaryOrientation_prod_sign hk o p
+    c.isOrientationPreservingAt_boundaryOrientation_prod_ite hk o p
 
 include hk in
 /-- **A collar reverses orientations in even boundary dimension.** For an orientation `o` of `M`
@@ -295,7 +295,7 @@ induced boundary orientation and the standard orientation of `[0, 1)` to `o`. -/
 theorem isOrientationReversingAt_boundaryOrientation_prod (hn : Even n)
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     IsOrientationReversingAt ((boundaryOrientation o).prod normalIioOrientation) o c p := by
-  have h := c.isOrientationPreservingAt_boundaryOrientation_prod_sign hk o p
+  have h := c.isOrientationPreservingAt_boundaryOrientation_prod_ite hk o p
   simp only [hn, ↓reduceIte] at h
   exact (isOrientationPreservingAt_neg_right _ _ _ _).1 h
 

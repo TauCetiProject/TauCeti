@@ -31,20 +31,19 @@ negated. -/
 def consNegLast (B : Module.Basis (Fin (n + 1)) R E) : Module.Basis (Fin (n + 1)) R E :=
   (B.reindex (Fin.last n).cycleRange).unitsSMul (Function.update 1 0 (-1))
 
-@[simp]
 theorem consNegLast_zero (B : Module.Basis (Fin (n + 1)) R E) :
     B.consNegLast 0 = -B (Fin.last n) := by
   classical
   simp only [consNegLast, unitsSMul_apply, reindex_apply, Fin.cycleRange_symm_zero,
     Function.update_self, Units.neg_smul, one_smul]
 
-@[simp]
 theorem consNegLast_succ (B : Module.Basis (Fin (n + 1)) R E) (i : Fin n) :
     B.consNegLast i.succ = B i.castSucc := by
   classical
   simp only [consNegLast, unitsSMul_apply, reindex_apply, Fin.cycleRange_symm_succ,
     Fin.succAbove_last, Function.update_of_ne (Fin.succ_ne_zero i), Pi.one_apply, one_smul]
 
+@[simp]
 theorem coe_consNegLast (B : Module.Basis (Fin (n + 1)) R E) :
     ⇑B.consNegLast = Fin.cons (-B (Fin.last n)) (B ∘ Fin.castSucc) := by
   funext j
@@ -74,4 +73,5 @@ theorem Orientation.neg_neg_one_pow_smul_eq_iff {ι : Type*} (X Y : Orientation 
     exact neg_eq_iff_eq_neg (G := Orientation R E ι)
   · rw [hn.neg_one_pow, Module.Ray.units_smul_of_neg _ (by simp)]
     simp only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte]
+    -- `rw [neg_neg]` fails: the negation on `Module.Ray` is not syntactically `InvolutiveNeg.neg`.
     exact Iff.of_eq (congrArg (· = Y) (neg_neg X))
