@@ -231,6 +231,8 @@ noncomputable def orth : Submodule ℤ L :=
 theorem orth_def : C.orth = L.integralForm.orthogonal C.span := (rfl)
 
 /-- The orthogonal complement `δ^⊥` of `δ` in `L`. -/
+-- The splitting isometry uses this submodule as a tensor factor across modules.
+@[expose]
 noncomputable def deltaOrth : Submodule ℤ L :=
   L.integralForm.orthogonal (ℤ ∙ C.delta)
 
