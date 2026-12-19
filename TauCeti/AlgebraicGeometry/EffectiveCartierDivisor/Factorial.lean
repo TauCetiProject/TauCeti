@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
+import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Ideal
@@ -76,6 +77,10 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
 * `AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ker_of_topologicalKrullDim_eq`: on an integral
   scheme of dimension `n + 1` locally of finite type over a field, with factorial local rings, the
   ideal sheaf of any integral closed subscheme of dimension `n` is an effective Cartier divisor;
+* `AlgebraicGeometry.Scheme.Hom.exists_codimensionOnePoint_specializes_map_of_specializes`: the
+  inverse image of a prime divisor under a morphism from a locally Noetherian integral scheme,
+  if it does not contain the generic point, has codimension-one components through each of its
+  points;
 * `span_singleton_eq_prod_stalkIdeal_vanishingIdeal`: in the factorial local ring `𝒪_{X,x}` of a
   locally Noetherian integral scheme, a nonzero germ generates the product of the stalk ideals
   at `x` of the prime divisors `closure {η}` over the codimension-one generizations `η` of `x`,
@@ -376,3 +381,61 @@ theorem ofIdealTop_span_singleton_eq_prod_vanishingIdeal
 end Principal
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry (CodimensionOnePoint)
+
+/-- **Pulling back a prime divisor along a morphism.** Let `φ : X ⟶ P` be a morphism from a
+locally Noetherian integral scheme to a locally Noetherian scheme with factorial local rings, and
+let `z` be a codimension-one point of `P` that specializes to `φ x` but not to the image of the
+generic point of `X`. Then some codimension-one generization `w` of `x` maps into the closure of
+`z`: the inverse image of the prime divisor `closure {z}` is locally cut out by one nonzero
+equation, so by Krull's principal ideal theorem its components through `x` have codimension one. -/
+theorem Hom.exists_codimensionOnePoint_specializes_map_of_specializes
+    {X P : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] [IsLocallyNoetherian P]
+    [∀ p : P, IsDomain (P.presheaf.stalk p)]
+    [∀ p : P, UniqueFactorizationMonoid (P.presheaf.stalk p)] (φ : X ⟶ P) {x : X}
+    (z : CodimensionOnePoint P) (hzx : (z : P) ⤳ φ x)
+    (hgen : ¬ (z : P) ⤳ φ (genericPoint X)) :
+    ∃ w : CodimensionOnePoint X, (w : X) ⤳ x ∧ (z : P) ⤳ φ w := by
+  -- Near `φ x`, the closure of `z` is the zero locus of one section `a` over an affine open `V`.
+  obtain ⟨V, hxV, a, -, ha⟩ := (IdealSheafData.isEffectiveCartier_iff _).mp
+    (IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton z.property) (φ x)
+  have hmem (p : P) (hp : p ∈ V.val) : (z : P) ⤳ p ↔ p ∉ P.basicOpen a := by
+    have := IdealSheafData.mem_support_iff_of_mem
+      (I := IdealSheafData.vanishingIdeal ⟨closure {(z : P)}, isClosed_closure⟩) hp
+    rw [← SetLike.mem_coe, IdealSheafData.coe_support_vanishingIdeal, ha, zeroLocus_span,
+      zeroLocus_singleton] at this
+    exact (specializes_iff_mem_closure.trans this).trans (Set.mem_compl_iff _ _)
+  -- Pull `a` back to a function `b` on the open subscheme `U = φ⁻¹ V` of `X`.
+  let U : X.Opens := φ ⁻¹ᵁ V.val
+  have : Nonempty U := ⟨⟨x, hxV⟩⟩
+  have : IsIntegral U := isIntegral_of_isOpenImmersion U.ι
+  let b : Γ(U, ⊤) := U.topIso.inv (φ.appLE V.val U le_rfl a)
+  have hb (u : U.toScheme) : u ∈ U.toScheme.basicOpen b ↔ φ (U.ι u) ∈ P.basicOpen a := by
+    rw [← U.ι.preimage_image_eq (U.toScheme.basicOpen b), Scheme.Hom.mem_preimage,
+      Scheme.Opens.ι_image_basicOpen_topIso_inv, basicOpen_appLE]
+    exact ⟨fun h ↦ h.2, fun h ↦ ⟨u.property, h⟩⟩
+  have hgenU : genericPoint X ∈ U :=
+    ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr ⟨x, trivial, hxV⟩
+  have hb0 : b ≠ 0 := by
+    rintro hb0
+    have := (hb ⟨_, hgenU⟩).mpr (by
+      by_contra h
+      exact hgen ((hmem _ hgenU).mpr h))
+    rw [hb0, Scheme.basicOpen_zero] at this
+    exact this
+  obtain ⟨x', rfl⟩ : x ∈ Set.range U.ι := by rw [Scheme.Opens.range_ι]; exact hxV
+  have hxb : x' ∈ U.toScheme.zeroLocus {b} := by
+    rw [zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe, hb]
+    exact (hmem _ hxV).mp hzx
+  obtain ⟨y, hy, hyx⟩ :=
+    TauCeti.AlgebraicGeometry.Scheme.exists_maximal_mem_zeroLocus_specializes hxb
+  refine ⟨⟨U.ι y, ?_⟩, hyx.map U.ι.continuous, (hmem _ y.property).mpr ?_⟩
+  · rw [coheight_eq_of_isOpenImmersion,
+      TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_of_maximal_mem_zeroLocus hb0 hy]
+  · have := hy.prop
+    rwa [zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe, hb] at this
+
+end AlgebraicGeometry.Scheme
