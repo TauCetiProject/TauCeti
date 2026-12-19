@@ -32,8 +32,11 @@ noncomputable def cycleQuotientBasis : Basis (Fin (n - 1)) ℤ C.cycleQuotientLa
 theorem cycleQuotientBasis_apply (k : Fin (n - 1)) :
     C.cycleQuotientBasis k = C.toCycleQuotient ⟨C.comp (k : ℕ), C.comp_mem_spanSubmodule _⟩ := by
   apply C.cycleQuotientIsometryNegZeroSum.carrierEquiv.injective
-  ext
-  simp [cycleQuotientBasis, C.cycleQuotientIsometryNegZeroSum_apply_comp]
+  apply Subtype.ext
+  apply Subtype.ext
+  simp only [cycleQuotientBasis, Isometry.carrierBasisEquiv_apply, Basis.map_apply,
+    Isometry.carrierEquiv_symm, LinearEquiv.apply_symm_apply, Isometry.coe_carrierEquiv_apply,
+    coe_zeroSumSimpleRootBasis_apply, C.cycleQuotientIsometryNegZeroSum_apply_comp]
 
 /-- The cycle pairing in the component basis is the negative Cartan matrix. -/
 @[simp] theorem gramMatrix_cycleQuotientBasis :
