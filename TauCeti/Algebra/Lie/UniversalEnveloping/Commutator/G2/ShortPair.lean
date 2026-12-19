@@ -44,6 +44,7 @@ variable {S : Type*} [SetLike S V] [AddSubgroupClass S V]
 variable {A : Type*} [CommRing A] [Algebra ℤ A]
 
 /-- The short-pair relation on `A ⊗[ℤ] M`, with the integer scalars absorbed into the parameters.
+Each of `z`, `w` and `s` needs a nilpotent image only if its coefficient vanishes in `ℤ`.
 If either `x` or `y` has non-nilpotent image, both products vanish. -/
 theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie (ρ : F) (M : S)
     {x y z w s : L} {c d a : ℤ}
@@ -51,8 +52,9 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie (ρ : F) (M : S)
     (hxz : c • ⁅x, z⁆ = (3 * d) • w)
     (hzy : c • ⁅z, y⁆ = (3 * a) • s)
     (hxw : ⁅x, w⁆ = 0) (hxs : ⁅x, s⁆ = 0) (hys : ⁅y, s⁆ = 0)
-    (hz : IsNilpotent (ρ (ι R z))) (hw : IsNilpotent (ρ (ι R w)))
-    (hs : IsNilpotent (ρ (ι R s)))
+    (hz : c = 0 → IsNilpotent (ρ (ι R z)))
+    (hw : d = 0 → IsNilpotent (ρ (ι R w)))
+    (hs : a = 0 → IsNilpotent (ρ (ι R s)))
     (hMx : ∀ n, ∀ v ∈ M, dividedPower n (ρ (ι R x)) • v ∈ M)
     (hMy : ∀ n, ∀ v ∈ M, dividedPower n (ρ (ι R y)) • v ∈ M)
     (hMz : ∀ n, ∀ v ∈ M, dividedPower n (ρ (ι R z)) • v ∈ M)
@@ -76,12 +78,9 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie (ρ : F) (M : S)
   have hxw' := (commute_of_lie_eq_zero ρ hxw).smul_right d
   have hxs' := (commute_of_lie_eq_zero ρ hxs).smul_right a
   have hys' := (commute_of_lie_eq_zero ρ hys).smul_right a
-  have hMcz := fun n => Associative.dividedPower_zsmul_smul_mem c _ M (hMz n)
-  have hMdw := fun n => Associative.dividedPower_zsmul_smul_mem d _ M (hMw n)
-  have hMas := fun n => Associative.dividedPower_zsmul_smul_mem a _ M (hMs n)
-  rw [← baseChangeExp_zsmul c M hMz hMcz hz,
-    ← baseChangeExp_zsmul d M hMw hMdw hw, ← baseChangeExp_zsmul a M hMs hMas hs]
+  rw [← baseChangeExp_zsmul c M hMz hz, ← baseChangeExp_zsmul d M hMw hw,
+    ← baseChangeExp_zsmul a M hMs hs]
   exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair M hxy' hxz' hzy' hxw' hxs' hys'
-    hMx hMy hMcz hMdw hMas u v
+    hMx hMy _ _ _ u v
 
 end TauCeti.UniversalEnvelopingAlgebra
