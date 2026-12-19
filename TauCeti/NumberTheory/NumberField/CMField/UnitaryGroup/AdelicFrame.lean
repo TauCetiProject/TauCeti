@@ -97,10 +97,10 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `x_∞⁻¹ J⁻¹ (x_∞*)⁻¹ = diag(s)` and `x_f⁻¹ J⁻¹ (x_f*)⁻¹ = 1`;
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec_of_star_mul`,
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec`,
-  `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`, and for
-  matrices `TauCeti.FramedHermitianSpace.conjTranspose_inv_frame_fst_mul_diagonal_mul`,
-  `TauCeti.FramedHermitianSpace.conjTranspose_inv_frame_snd_mul`: the Gram pairing in general,
-  infinite, and finite inverse-frame coordinates.
+  `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`: the Gram
+  pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
+  `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
+  u* J v` whenever `P* J P = D`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
@@ -306,35 +306,21 @@ theorem algebraMap_finiteAdele_star_dotProduct_gram_mulVec (x y : ι → E) :
   simpa only [one_mulVec] using
     V.algebraMap_star_dotProduct_gram_mulVec_of_star_mul V.star_mul_gram_mul_snd x y
 
-/-- At the infinite places, the frame `x` of `V` reads the form `J` as `diag(s)`:
-`(x⁻¹ u)* diag(s) (x⁻¹ v) = u* J v` for matrices `u`, `v` over `E`. -/
-theorem conjTranspose_inv_frame_fst_mul_diagonal_mul {m : Type*} (u v : Matrix ι m E) :
-    ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))⁻¹ * u.map (algebraMap E _) :
-          Matrix ι m (InfiniteAdeleRing E))ᴴ *
-        diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
-        ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))⁻¹ * v.map (algebraMap E _) :
-          Matrix ι m (InfiniteAdeleRing E)) =
-      (uᴴ * V.gram * v).map (algebraMap E _) := by
-  have h := V.star_inv_frame_fst_mul_diagonal
-  rw [Matrix.coe_units_inv, star_eq_conjTranspose] at h
-  rw [conjTranspose_mul, Matrix.mul_assoc (u.map _)ᴴ, h]
+/-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
+(`star P * V.gram.map (algebraMap E R) * P = D`), `P` reads the form `J` as `D`:
+`(P⁻¹ u)* D (P⁻¹ v) = u* J v` for matrices `u`, `v` over `E`. -/
+theorem conjTranspose_inv_mul_mul_of_star_mul {R : Type*} [CommRing R] [StarRing R] [Algebra E R]
+    [StarModule E R] {P : GL ι R} {D : Matrix ι ι R}
+    (hPD : star (P : Matrix ι ι R) * V.gram.map (algebraMap E R) * (P : Matrix ι ι R) = D)
+    {m : Type*} (u v : Matrix ι m E) :
+    ((P : Matrix ι ι R)⁻¹ * u.map (algebraMap E R))ᴴ * D *
+        ((P : Matrix ι ι R)⁻¹ * v.map (algebraMap E R)) =
+      (uᴴ * V.gram * v).map (algebraMap E R) := by
+  have hdet : IsUnit (P : Matrix ι ι R).det := isUnits_det_units P
+  rw [← hPD, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_nonsing_inv]
   simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)),
-    Matrix.mul_nonsing_inv _ (isUnits_det_units V.frame.1), Matrix.one_mul]
-  simp only [Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
-
-/-- At the finite places, the frame `x` of `V` reads the form `J` as `1`:
-`(x⁻¹ u)* (x⁻¹ v) = u* J v` for matrices `u`, `v` over `E`. -/
-theorem conjTranspose_inv_frame_snd_mul {m : Type*} (u v : Matrix ι m E) :
-    ((V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * u.map (algebraMap E _) : Matrix ι m 𝔸ᶠ[E])ᴴ *
-        ((V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * v.map (algebraMap E _) : Matrix ι m 𝔸ᶠ[E]) =
-      (uᴴ * V.gram * v).map (algebraMap E _) := by
-  have h := V.star_inv_frame_snd
-  rw [Matrix.coe_units_inv, star_eq_conjTranspose] at h
-  rw [conjTranspose_mul, h]
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]),
-    Matrix.mul_nonsing_inv _ (isUnits_det_units V.frame.2), Matrix.one_mul]
+  rw [nonsing_inv_mul_cancel_left _ _ (det_conjTranspose (P : Matrix ι ι R) ▸ hdet.star),
+    mul_nonsing_inv_cancel_left _ _ hdet]
   simp only [Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect

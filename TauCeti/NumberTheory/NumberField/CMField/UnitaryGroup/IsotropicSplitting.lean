@@ -608,7 +608,8 @@ private theorem conjTranspose_inv_frame_fst_mul_diagonal_mul_eq_zero {u v : Matr
       diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) *
       ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * v.map (algebraMap E _)) =
         (0 : Matrix Unit Unit (InfiniteAdeleRing E)) := by
-  rw [V₀.conjTranspose_inv_frame_fst_mul_diagonal_mul, h, Matrix.map_zero _ (map_zero _)]
+  rw [V₀.conjTranspose_inv_mul_mul_of_star_mul V₀.star_mul_gram_mul_fst, h,
+    Matrix.map_zero _ (map_zero _)]
 
 private theorem conjTranspose_inv_frame_snd_mul_eq_zero {u v : Matrix n₀ Unit E}
     (h : uᴴ * V₀.gram * v = 0) :
@@ -616,7 +617,8 @@ private theorem conjTranspose_inv_frame_snd_mul_eq_zero {u v : Matrix n₀ Unit 
       (1 : Matrix n₀ n₀ 𝔸ᶠ[E]) *
       ((V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * v.map (algebraMap E _)) =
         (0 : Matrix Unit Unit 𝔸ᶠ[E]) := by
-  rw [Matrix.mul_one, V₀.conjTranspose_inv_frame_snd_mul, h, Matrix.map_zero _ (map_zero _)]
+  rw [V₀.conjTranspose_inv_mul_mul_of_star_mul V₀.star_mul_gram_mul_snd, h,
+    Matrix.map_zero _ (map_zero _)]
 
 variable {u v : Matrix n₀ Unit E}
 
@@ -641,7 +643,7 @@ theorem adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul (hu : uᴴ * V�
       D.adelicCenter (a.1ᴴ * b.1, a.2ᴴ * b.2) *
         (D.adelicLineShift hj u a * D.adelicLineShift hj v b) := by
   refine Subtype.ext (Prod.ext ?_ ?_)
-  · have huv' := V₀.conjTranspose_inv_frame_fst_mul_diagonal_mul u v
+  · have huv' := V₀.conjTranspose_inv_mul_mul_of_star_mul V₀.star_mul_gram_mul_fst u v
     rw [huv, Matrix.map_one _ (map_zero _) (map_one _)] at huv'
     have h := D.infiniteSplitting.lineShift_mul_lineShift_eq_shear_mul
       (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
@@ -652,8 +654,8 @@ theorem adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul (hu : uᴴ * V�
       D.adelicLineShift_fst hj v (conjTranspose_inv_frame_fst_mul_diagonal_mul_eq_zero hv),
       conjTranspose_mul, conjTranspose_conjTranspose]
     exact congrArg Subtype.val h
-  · have huv' := V₀.conjTranspose_inv_frame_snd_mul u v
-    rw [huv, Matrix.map_one _ (map_zero _) (map_one _), ← Matrix.mul_one (_ᴴ)] at huv'
+  · have huv' := V₀.conjTranspose_inv_mul_mul_of_star_mul V₀.star_mul_gram_mul_snd u v
+    rw [huv, Matrix.map_one _ (map_zero _) (map_one _)] at huv'
     have h := D.finiteSplitting.lineShift_mul_lineShift_eq_shear_mul
       (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
       (conjTranspose_inv_frame_snd_mul_eq_zero hu)
