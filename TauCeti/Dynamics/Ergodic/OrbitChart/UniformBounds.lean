@@ -50,7 +50,7 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
       InjOn (fun z ↦ linearExp ρ (B z)) (closedBall 0 (K * (K * s))) := by
   obtain ⟨r, L, hr, hl, he, hL, hprod⟩ := exists_log_exp_mul_exp_bounds R
   obtain ⟨t, ht, ht'⟩ :=
-    nhds_basis_closedBall.mem_iff.mp (eventually_forall_mem_of_map_eq_expUnit hρ hv)
+    nhds_basis_closedBall.mem_iff.mp (eventually_forall_mem_of_map_eq_expUnit hρ.isInducing hv)
   let K := N * (L * N)
   have hk : 1 ≤ K := one_le_mul_of_one_le_of_one_le hn
     (one_le_mul_of_one_le_of_one_le hl hn)

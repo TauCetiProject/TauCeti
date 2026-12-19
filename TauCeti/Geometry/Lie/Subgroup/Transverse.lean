@@ -53,7 +53,7 @@ theorem eventually_eq_one_of_mem_of_apply_sub_one_eq_zero :
     have hp' := (hp _).mpr hz'
     simp only [h.map_linearExp hρ, TauCeti.expUnit_coe] at hp'
     have he' := he hz hp'
-    simp [he', linearExp_zero hρ]
+    simp [he', linearExp_zero hρ.injective]
   rw [nhds_subtype] at hh
   filter_upwards [eventually_comap.mp hh] with g hg hn
   exact hg ⟨g, hn⟩ rfl

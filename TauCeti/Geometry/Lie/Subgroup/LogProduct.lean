@@ -55,8 +55,7 @@ namespace TauCeti
 
 /-- The logarithm of a product of small exponentials is tangent to every
 closed subgroup whose tangent space contains the two arguments. The radius
-is independent of the subgroup. A bound on the coordinate maps gives a
-norm bound and a Lipschitz bound for the projected logarithm. -/
+is independent of the subgroup. -/
 theorem eventually_log_exp_mul_exp_mem_linearLieSubalgebra
     (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
     [FiniteDimensional ℝ R] :

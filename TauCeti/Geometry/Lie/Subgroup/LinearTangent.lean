@@ -106,25 +106,25 @@ noncomputable def linearExp (ρ : G →* Rˣ) (v : R) : G :=
 theorem linearExp_def (ρ : G →* Rˣ) (v : R) :
     linearExp ρ v = Function.invFun ρ (TauCeti.expUnit v) := (rfl)
 
-variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R}
-  [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
+variable {ρ : G →* Rˣ} {v : R}
 
-include hρ in
 /-- A group element with image `expUnit v` is the lift of that exponential. -/
-theorem linearExp_eq_of_map_eq_expUnit {g : G} (he : ρ g = TauCeti.expUnit v) :
+theorem linearExp_eq_of_map_eq_expUnit (hρ : Function.Injective ρ) {g : G}
+    (he : ρ g = TauCeti.expUnit v) :
     linearExp ρ v = g := by
-  rw [linearExp_def, ← he, Function.leftInverse_invFun hρ.injective g]
+  rw [linearExp_def, ← he, Function.leftInverse_invFun hρ g]
 
-include hρ in
-@[simp] theorem linearExp_zero : linearExp ρ 0 = 1 :=
+@[simp] theorem linearExp_zero (hρ : Function.Injective ρ) : linearExp ρ 0 = 1 :=
   linearExp_eq_of_map_eq_expUnit hρ (by simp)
 
-include hρ in
+variable [TopologicalSpace G]
+
 /-- Small exponentials in a linear representation lie in any prescribed
 identity neighborhood. -/
-theorem eventually_forall_mem_of_map_eq_expUnit {V : Set G} (hv : V ∈ 𝓝 1) :
+theorem eventually_forall_mem_of_map_eq_expUnit (hρ : IsInducing ρ) {V : Set G}
+    (hv : V ∈ 𝓝 1) :
     ∀ᶠ v : R in 𝓝 0, ∀ g : G, ρ g = TauCeti.expUnit v → g ∈ V := by
-  obtain ⟨U, hu, huv⟩ := hρ.isInducing.nhds_eq_comap 1 ▸ hv
+  obtain ⟨U, hu, huv⟩ := hρ.nhds_eq_comap 1 ▸ hv
   have ht := (TauCeti.continuous_expUnit (R := R)).tendsto 0
   rw [map_one] at hu
   rw [TauCeti.expUnit_zero] at ht
@@ -145,7 +145,7 @@ private theorem linearExp_mem_and_map (hH : IsClosed (H : Set G)) (hv : v ∈ li
     linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
   obtain ⟨g, hg, he⟩ := (mem_linearTangent_iff hρ hH).mp hv 1
   rw [one_smul] at he
-  rw [linearExp_eq_of_map_eq_expUnit hρ he]
+  rw [linearExp_eq_of_map_eq_expUnit hρ.injective he]
   exact ⟨hg, he⟩
 
 include hρ in

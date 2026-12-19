@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
+import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
@@ -32,7 +33,10 @@ each subspace to be a `NormedAddCommGroup`, which a cyclic span is only when the
 
 For the vectors themselves, completeness is enough: finite Pythagoras gives
 `summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero`, the summability criterion in terms of
-squared norms, without requiring the seminorm to separate points.
+squared norms, without requiring the seminorm to separate points; rescaling the vectors keeps
+them pairwise orthogonal (`TauCeti.pairwise_inner_smul_eq_zero`). Dominated convergence of the
+coefficients then gives convergence of the sums `∑ᵢ a t i • v i`
+(`TauCeti.tendsto_tsum_smul_of_pairwise_inner_eq_zero`).
 
 Normalizing the nonzero vectors of a pairwise orthogonal family gives an orthonormal family.
 Bessel's inequality for that family reads `∑ i ∈ s, ‖⟪v i, x⟫‖² / ‖v i‖² ≤ ‖x‖²`
@@ -325,6 +329,49 @@ theorem orthogonalFamily_span_singleton_iff {v : ι → E} :
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx
   obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hy
   simp [inner_smul_left, inner_smul_right, h]
+
+/-- Rescaling the members of a pairwise orthogonal family keeps it pairwise orthogonal. -/
+theorem pairwise_inner_smul_eq_zero {v : ι → E} (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0)
+    (c : ι → 𝕜) : Pairwise fun i j ↦ ⟪c i • v i, c j • v j⟫_𝕜 = 0 := fun i j hij ↦ by
+  simp [inner_smul_left, inner_smul_right, hv hij]
+
+/-- **Dominated convergence for orthogonal series.** Let `v` be a pairwise orthogonal family in a
+complete space. If the coefficients `a t i` are bounded in norm by `B i` for all `t` near the
+filter, with `∑ᵢ B i² ‖v i‖² < ∞`, and converge to `b i` for each `i`, then the sums
+`∑ᵢ a t i • v i` converge to `∑ᵢ b i • v i`. -/
+theorem tendsto_tsum_smul_of_pairwise_inner_eq_zero [CompleteSpace E] {α : Type*} {l : Filter α}
+    {v : ι → E} (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) {a : α → ι → 𝕜} {b : ι → 𝕜}
+    {B : ι → ℝ} (hB : Summable fun i ↦ B i ^ 2 * ‖v i‖ ^ 2) (ha : ∀ᶠ t in l, ∀ i, ‖a t i‖ ≤ B i)
+    (hab : ∀ i, Tendsto (a · i) l (𝓝 (b i))) :
+    Tendsto (fun t ↦ ∑' i, a t i • v i) l (𝓝 (∑' i, b i • v i)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hsum {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ B i) : Summable fun i ↦ c i • v i := by
+    refine (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero
+      (pairwise_inner_smul_eq_zero hv c)).2
+      (hB.of_nonneg_of_le (fun _ ↦ sq_nonneg _) fun i ↦ ?_)
+    rw [norm_smul, mul_pow]
+    gcongr
+    exact hc i
+  have hb (i : ι) : ‖b i‖ ≤ B i := le_of_tendsto (hab i).norm (ha.mono fun t ht ↦ ht i)
+  -- The squared distance is a series of real numbers, dominated by `∑ᵢ (2 B i)² ‖v i‖²`.
+  have hsq : Tendsto (fun t ↦ ∑' i, ‖a t i - b i‖ ^ 2 * ‖v i‖ ^ 2) l (𝓝 0) := by
+    rw [← tsum_zero (α := ℝ) (β := ι)]
+    refine tendsto_tsum_of_dominated_convergence (hB.mul_left 4) (fun i ↦ ?_)
+      (ha.mono fun t ht i ↦ ?_)
+    · simpa using (((hab i).sub_const (b i)).norm.pow 2).mul_const (‖v i‖ ^ 2)
+    · rw [Real.norm_of_nonneg (by positivity), ← mul_assoc]
+      have h : ‖a t i - b i‖ ≤ 2 * B i := by linarith [norm_sub_le (a t i) (b i), ht i, hb i]
+      gcongr
+      nlinarith [norm_nonneg (a t i - b i)]
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine (Real.sqrt_zero ▸ hsq.sqrt).congr' (ha.mono fun t ht ↦ ?_)
+  have hsub := (hsum ht).hasSum.sub (hsum hb).hasSum
+  simp only [← sub_smul] at hsub
+  rw [Real.sqrt_eq_iff_mul_self_eq (tsum_nonneg fun i ↦ by positivity) (norm_nonneg _), ← sq,
+    ← (hasSum_norm_sq_of_pairwise_inner_eq_zero
+      (pairwise_inner_smul_eq_zero hv fun i ↦ a t i - b i) hsub).tsum_eq]
+  simp only [norm_smul, mul_pow]
 
 end Seminormed
 
