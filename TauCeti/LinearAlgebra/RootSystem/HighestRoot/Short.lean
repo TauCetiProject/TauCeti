@@ -49,8 +49,6 @@ condition that `0` lie in that alcove reads `ℓ ≥ m h^∨` or `ℓ ≥ h`, wi
 * `RootPairing.Base.isPos_highestShortRoot`: `θ_s` is a positive root.
 * `RootPairing.Base.coroot'_le_coroot'_highestShortRoot`: `θ_s^∨` is the largest coroot at a
   weight where the simple coroots are nonnegative.
-* `RootPairing.Base.mul_coroot'_le_mul_coroot'_highestRoot`: for a symmetrizer `d` with
-  `d_β β^∨ = ψ(β)` for a linear map `ψ`, `d_θ θ^∨` is the largest of the `d_β β^∨` at such a weight.
 * `RootPairing.Base.lacingNumber_eq_one_of_support_eq_singleton`: in rank one, `θ = θ_s = α` and
   `m = 1`.
 * `RootPairing.opposition_highestShortRoot`: the opposition involution `-w₀` fixes `θ_s`.
@@ -165,25 +163,6 @@ theorem coroot'_le_coroot'_highestShortRoot [Preorder R] [IsOrderedAddMonoid R] 
     P.coroot' j y ≤ P.coroot' b.highestShortRoot y := by
   have := P.flip_isReduced
   exact root'_le_root'_highestRoot (b := b.flip) (fun i hi ↦ hy i (by rwa [flip_support] at hi)) j
-
-/-- **The symmetrized highest-root bound**: if `ψ` sends each root `β` to `d_β β^∨` and the `dᵢ`
-of the simple roots are nonnegative, then at a weight `y` where every simple coroot is
-nonnegative, `d_β ⟨y, β^∨⟩ ≤ d_θ ⟨y, θ^∨⟩` for every root `β`, since `θ - β` is a natural
-combination of the simple roots. -/
-theorem mul_coroot'_le_mul_coroot'_highestRoot [PartialOrder R] [IsOrderedRing R] {d : ι → R}
-    {ψ : M →ₗ[R] N} (hψ : ∀ i, ψ (P.root i) = d i • P.coroot i)
-    (hd : ∀ i ∈ b.support, 0 ≤ d i) {y : M} (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) (j : ι) :
-    d j * P.coroot' j y ≤ d b.highestRoot * P.coroot' b.highestRoot y := by
-  -- `g = ⟨y, ψ ·⟩` takes the value `d_β ⟨y, β^∨⟩` at `β` and is nonnegative on the simple roots
-  let g : M →ₗ[R] R := (P.toLinearMap y).comp ψ
-  have hg : ∀ i, g (P.root i) = d i * P.coroot' i y := fun i ↦ by simp [g, hψ, coroot']
-  obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp (b.root_highestRoot_sub_mem_posRootCone j)
-  have hnn : 0 ≤ g (P.root b.highestRoot - P.root j) := by
-    rw [hf, map_sum]
-    refine Finset.sum_nonneg fun i hi ↦ ?_
-    rw [map_nsmul, hg]
-    exact nsmul_nonneg (mul_nonneg (hd i hi) (hy i hi)) _
-  rwa [map_sub, hg, hg, sub_nonneg] at hnn
 
 end Order
 
