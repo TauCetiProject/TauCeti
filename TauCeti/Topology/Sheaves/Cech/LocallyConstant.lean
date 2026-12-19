@@ -270,9 +270,12 @@ theorem cechLocallyConstantComponent_cechComplexMap {V : κ → Opens X}
         ((cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ).f n x) =
       (cechLocallyConstantComponent U R (φ.f ∘ a) x).comap
         ⟨Set.inclusion (leOfHom (Limits.Pi.map fun j ↦ φ.φ (a j) :
-          (∏ᶜ fun j ↦ V (a j) : Opens X) ⟶ ∏ᶜ fun j ↦ U (φ.f (a j)))), continuous_inclusion _⟩ :=
-  congr($(cechComplexMap_f_comp_cechXIso_hom_π
+          (∏ᶜ fun j ↦ V (a j) : Opens X) ⟶ ∏ᶜ fun j ↦ U (φ.f (a j)))), continuous_inclusion _⟩ := by
+  have h := congr($(cechComplexMap_f_comp_cechXIso_hom_π
     (X.locallyConstantAddCommGrpSheaf R).obj φ n a).hom x)
+  simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] at h
+  rw [cechLocallyConstantComponent_apply, h, cechLocallyConstantComponent_apply]
+  exact TopCat.locallyConstantAddCommGrpSheaf_obj_map_apply ..
 
 /-- **Refinement in nerve coordinates.** Let `φ` refine the family `U` by the family `V`, and let
 the tuple intersections of `U` be preconnected. Then the value of the refined Čech cochain at a
@@ -315,14 +318,14 @@ theorem cechLocallyConstantComponent_cechComplexPullback {n : ℕ} (a : Fin (n +
     (X.locallyConstantAddCommGrpSheaf R).obj n a).trans
       ((TopCat.Hom.cechComplexPullback_f_π f U (f.locallyConstantAddCommGrpComap R) n a).trans
         (cechXIso_hom_π_assoc U (Y.locallyConstantAddCommGrpSheaf R).obj n a _).symm)
+  have h' := congr($(h).hom x)
+  simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] at h'
+  rw [cechLocallyConstantComponent_apply, h', cechLocallyConstantComponent_apply]
   -- The restriction acts on locally constant functions by `LocallyConstant.comap`; so does the
-  -- coefficient map, by `TopCat.Hom.locallyConstantAddCommGrpComap_app_apply`.
-  exact congr($(h).hom x).trans (congrArg (LocallyConstant.comap
-    ⟨Set.inclusion (leOfHom (inv (piComparison (Opens.map f) fun j ↦ U (a j)) :
-      (∏ᶜ fun j ↦ (Opens.map f).obj (U (a j)) : Opens X) ⟶
-        (Opens.map f).obj (∏ᶜ fun j ↦ U (a j)))), continuous_inclusion _⟩)
-    (TopCat.Hom.locallyConstantAddCommGrpComap_app_apply (f := f) (U := op _)
-      (cechLocallyConstantComponent U R a x)))
+  -- coefficient map. The restriction morphism is named, since the composite hides it.
+  refine (TopCat.locallyConstantAddCommGrpSheaf_obj_map_apply
+    (i := (inv (piComparison (Opens.map f) fun j ↦ U (a j))).op) ..).trans ?_
+  exact congrArg (LocallyConstant.comap _) (TopCat.Hom.locallyConstantAddCommGrpComap_app_apply ..)
 
 /-- **Pullback and refinement in nerve coordinates.** Let `f : X ⟶ Y` be continuous, `U` a
 family of opens of `Y` with preconnected tuple intersections, and `φ` a refinement of the
