@@ -1,0 +1,254 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.L2Space.ToL2
+public import TauCeti.Probability.Malliavin.Derivative
+import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.Analysis.Normed.Module.HahnBanach
+
+/-!
+# The divergence operator
+
+Let `W` be an isonormal Gaussian process on a real inner product space `H`, with Malliavin
+derivative `D` on the Sobolev space `𝔻^{1,2}`. The **divergence** `δ`, or Skorokhod integral, is
+the adjoint of `D`: `G ∈ L²(P)` is a divergence of `u ∈ L²(P; H)` if
+
+`E[F G] = E⟪DF, u⟫` for every `F ∈ 𝔻^{1,2}`.
+
+An element `u` is in the domain of `δ` if it has a divergence, which is the case exactly when
+`|E⟪DF, u⟫| ≤ c ‖F‖₂` on `𝔻^{1,2}` for some `c`. Two divergences of `u` differ by a vector
+orthogonal to the functionals of `W`. Hence `u` has at most one divergence when every element of
+`L²(P)` is a functional of `W` (`gaussianL2 W P = ⊤`), as when `W` generates the σ-algebra;
+otherwise `TauCeti.divergence W P u` is an unspecified one of them. Every divergence has mean zero,
+and `W h` is a divergence of the constant `h`.
+
+## Main definitions
+
+* `TauCeti.IsDivergence W P u G`: `G` is a divergence of `u`.
+* `TauCeti.divergenceDom W P`: the domain of the divergence, a subspace of `Lp H 2 P`.
+* `TauCeti.divergence W P u`: the divergence `δ u`, and `0` outside the domain.
+
+## Main results
+
+* `TauCeti.IsIsonormal.mem_divergenceDom_iff_exists_abs_inner_le`: the domain is described by the
+  bound `|E⟪DF, u⟫| ≤ c ‖F‖₂`, without the generation hypothesis.
+* `TauCeti.IsDivergence.sub_mem_orthogonal`: two divergences of `u` differ by a vector orthogonal
+  to the functionals of `W`.
+* `TauCeti.IsIsonormal.mem_divergenceDom_iff`: the description of the domain, and the uniqueness of
+  the divergence when `gaussianL2 W P = ⊤`; `TauCeti.IsIsonormal.divergence_add` and
+  `TauCeti.IsIsonormal.divergence_const_smul` are then the linearity of `δ`.
+* `TauCeti.IsIsonormal.integral_divergence`: `E δ(u) = 0`.
+* `TauCeti.IsIsonormal.isDivergence_const`, `TauCeti.IsIsonormal.divergence_const`: `δ(h) = W h`.
+
+## References
+
+* D. Nualart, *The Malliavin Calculus and Related Topics*, 2nd ed., Springer, 2006,
+  Definition 1.3.1 and (1.41)–(1.42), pp. 36–37.
+* I. Nourdin and G. Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge University
+  Press, 2012, Definitions 2.5.1–2.5.2, p. 33, and Remark 2.5.3, p. 34.
+-/
+
+public section
+
+open MeasureTheory
+open scoped RealInnerProductSpace ENNReal
+
+namespace TauCeti
+
+variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
+  {u v : Lp H 2 P} {G G' : Lp ℝ 2 P}
+
+/-! ### Divergences of an element of `L²(P; H)` -/
+
+/-- `G` is a **divergence** of `u ∈ L²(P; H)`: `E[F G] = E⟪DF, u⟫` for every `F ∈ 𝔻^{1,2}`. -/
+def IsDivergence (W : H → Ω → ℝ) (P : Measure Ω) (u : Lp H 2 P) (G : Lp ℝ 2 P) : Prop :=
+  ∀ F ∈ sobolev12 W P, ⟪F, G⟫ = ⟪malliavinDeriv W P F, u⟫
+
+theorem isDivergence_iff :
+    IsDivergence W P u G ↔ ∀ F ∈ sobolev12 W P, ⟪F, G⟫ = ⟪malliavinDeriv W P F, u⟫ :=
+  Iff.rfl
+
+namespace IsDivergence
+
+/-- `0` is a divergence of `0`. -/
+protected theorem zero : IsDivergence W P 0 0 := fun F _ ↦ by simp
+
+/-- Divergences add. -/
+protected theorem add (hu : IsDivergence W P u G) (hv : IsDivergence W P v G') :
+    IsDivergence W P (u + v) (G + G') := fun F hF ↦ by
+  rw [inner_add_right, inner_add_right, hu F hF, hv F hF]
+
+/-- A scalar multiple of a divergence of `u` is a divergence of the multiple of `u`. -/
+protected theorem smul (c : ℝ) (hu : IsDivergence W P u G) :
+    IsDivergence W P (c • u) (c • G) := fun F hF ↦ by
+  rw [inner_smul_right, inner_smul_right, hu F hF]
+
+/-- Two divergences of `u` differ by a vector orthogonal to the square-integrable functionals
+of `W`. -/
+theorem sub_mem_orthogonal (hW : IsIsonormal W P) (hG : IsDivergence W P u G)
+    (hG' : IsDivergence W P u G') : G - G' ∈ (gaussianL2 W P)ᗮ := by
+  rw [← hW.topologicalClosure_sobolev12, Submodule.orthogonal_closure, Submodule.mem_orthogonal]
+  intro F hF
+  rw [inner_sub_right, hG F hF, hG' F hF, sub_self]
+
+/-- If every element of `L²(P)` is a functional of `W`, divergences are unique. -/
+theorem unique (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (hG : IsDivergence W P u G)
+    (hG' : IsDivergence W P u G') : G = G' := by
+  have h := hG.sub_mem_orthogonal hW hG'
+  rwa [hgen, Submodule.top_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at h
+
+/-- A divergence has mean zero. -/
+theorem integral_eq_zero [CompleteSpace H] (hW : IsIsonormal W P) (hG : IsDivergence W P u G) :
+    ∫ ω, G ω ∂P = 0 := by
+  have := hW.isProbabilityMeasure
+  have h1 : toL2 P (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ 1 := (memLp_const 1).coeFn_toL2
+  have h := hG _ (mem_sobolev12_of_ae_eq_const h1)
+  rw [hW.malliavinDeriv_of_ae_eq_const h1, inner_zero_left] at h
+  rw [← h, Lp.inner_toL2_left G (memLp_const 1)]
+  simp only [Real.inner_apply, one_mul]
+
+end IsDivergence
+
+/-! ### The domain and the divergence -/
+
+/-- The **domain of the divergence**: the `u ∈ L²(P; H)` that have a divergence. -/
+def divergenceDom (W : H → Ω → ℝ) (P : Measure Ω) : Submodule ℝ (Lp H 2 P) where
+  carrier := {u | ∃ G, IsDivergence W P u G}
+  zero_mem' := ⟨0, .zero⟩
+  add_mem' := fun ⟨_, hG⟩ ⟨_, hG'⟩ ↦ ⟨_, hG.add hG'⟩
+  smul_mem' := fun c _ ⟨_, hG⟩ ↦ ⟨_, hG.smul c⟩
+
+/-- `u` is in the domain of the divergence exactly when it has a divergence. -/
+theorem mem_divergenceDom_iff_exists : u ∈ divergenceDom W P ↔ ∃ G, IsDivergence W P u G :=
+  Iff.rfl
+
+/-- An element with a divergence is in the domain. -/
+theorem IsDivergence.mem_divergenceDom (hG : IsDivergence W P u G) : u ∈ divergenceDom W P :=
+  mem_divergenceDom_iff_exists.2 ⟨G, hG⟩
+
+open Classical in
+/-- The **divergence**, or Skorokhod integral, `δ u`: a divergence of `u`, and `0` outside the
+domain. It is the only divergence of `u` if `W` is isonormal and every element of `L²(P)` is a
+functional of `W`
+(`TauCeti.IsDivergence.unique`), and an unspecified one otherwise. -/
+noncomputable def divergence (W : H → Ω → ℝ) (P : Measure Ω) (u : Lp H 2 P) : Lp ℝ 2 P :=
+  if h : ∃ G, IsDivergence W P u G then h.choose else 0
+
+/-- On the domain, `δ u` is a divergence of `u`. -/
+theorem isDivergence_divergence (hu : u ∈ divergenceDom W P) :
+    IsDivergence W P u (divergence W P u) := by
+  have h := mem_divergenceDom_iff_exists.1 hu
+  rw [divergence, dite_eq_left h]
+  exact h.choose_spec
+
+/-- Outside the domain the divergence is `0`. -/
+theorem divergence_of_notMem (hu : u ∉ divergenceDom W P) : divergence W P u = 0 := by
+  rw [divergence, dite_eq_right (mt mem_divergenceDom_iff_exists.2 hu)]
+
+namespace IsIsonormal
+
+/-- **The domain of the divergence**: `u` has a divergence exactly when `|E⟪DF, u⟫| ≤ c ‖F‖₂` on
+`𝔻^{1,2}` for some `c`. -/
+theorem mem_divergenceDom_iff_exists_abs_inner_le [CompleteSpace H] (hW : IsIsonormal W P) :
+    u ∈ divergenceDom W P ↔
+      ∃ c, ∀ F ∈ sobolev12 W P, |⟪malliavinDeriv W P F, u⟫| ≤ c * ‖F‖ := by
+  refine ⟨fun hu ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · obtain ⟨G, hG⟩ := mem_divergenceDom_iff_exists.1 hu
+    refine ⟨‖G‖, fun F hF ↦ ?_⟩
+    rw [← hG F hF, mul_comm]
+    exact abs_real_inner_le_norm F G
+  · -- Extend `F ↦ E⟪DF, u⟫` from `𝔻^{1,2}` to `L²(P)` and represent the extension.
+    let Λ : sobolev12 W P →ₗ[ℝ] ℝ :=
+      { toFun := fun F ↦ ⟪malliavinDeriv W P F, u⟫
+        map_add' := fun F F' ↦ by
+          rw [Submodule.coe_add, hW.malliavinDeriv_add F.property F'.property, inner_add_left]
+        map_smul' := fun a F ↦ by
+          rw [Submodule.coe_smul, hW.malliavinDeriv_smul a F.property, real_inner_smul_left,
+            RingHom.id_apply, smul_eq_mul] }
+    have hΛ (F : sobolev12 W P) : Λ F = ⟪malliavinDeriv W P F, u⟫ := rfl
+    -- the bound `|Λ F| ≤ c ‖F‖₂`, with the norm of the submodule `𝔻^{1,2}` that of `L²(P)`
+    have hbound (F : sobolev12 W P) : ‖Λ F‖ ≤ c * ‖F‖ := by
+      rw [hΛ, Real.norm_eq_abs, ← Submodule.norm_coe]
+      exact hc F F.property
+    obtain ⟨g, hg, -⟩ := exists_extension_norm_eq (sobolev12 W P) (Λ.mkContinuous c hbound)
+    refine IsDivergence.mem_divergenceDom (G := (InnerProductSpace.toDual ℝ _).symm g)
+      fun F hF ↦ ?_
+    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, hg ⟨F, hF⟩,
+      LinearMap.mkContinuous_apply, hΛ]
+
+/-- If every element of `L²(P)` is a functional of `W`, then `δ u` is the only divergence
+of `u`. -/
+theorem divergence_eq_of_isDivergence (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤)
+    (hG : IsDivergence W P u G) : divergence W P u = G :=
+  (isDivergence_divergence hG.mem_divergenceDom).unique hW hgen hG
+
+/-- **Domain and uniqueness of the divergence.** If every element of `L²(P)` is a functional of
+`W`, then `u` is in the domain of `δ` exactly when `|E⟪DF, u⟫| ≤ c ‖F‖₂` on `𝔻^{1,2}` for some `c`,
+and then `δ u` is the unique divergence of `u`. -/
+theorem mem_divergenceDom_iff [CompleteSpace H] (hW : IsIsonormal W P)
+    (hgen : gaussianL2 W P = ⊤) (u : Lp H 2 P) :
+    (u ∈ divergenceDom W P ↔
+      ∃ c, ∀ F ∈ sobolev12 W P, |⟪malliavinDeriv W P F, u⟫| ≤ c * ‖F‖) ∧
+    (u ∈ divergenceDom W P → ∀ G, IsDivergence W P u G ↔ G = divergence W P u) :=
+  ⟨hW.mem_divergenceDom_iff_exists_abs_inner_le, fun hu _ ↦
+    ⟨fun hG ↦ (hW.divergence_eq_of_isDivergence hgen hG).symm,
+      fun hG ↦ hG ▸ isDivergence_divergence hu⟩⟩
+
+/-- **The divergence has mean zero**, `E δ(u) = 0`, whether or not `W` generates the σ-algebra. For
+`u` outside the domain this holds because `δ u = 0`. -/
+theorem integral_divergence [CompleteSpace H] (hW : IsIsonormal W P) (u : Lp H 2 P) :
+    ∫ ω, divergence W P u ω ∂P = 0 := by
+  by_cases hu : u ∈ divergenceDom W P
+  · exact (isDivergence_divergence hu).integral_eq_zero hW
+  · rw [divergence_of_notMem hu, integral_congr_ae (Lp.coeFn_zero ℝ 2 P)]
+    simp
+
+/-! ### Linearity -/
+
+/-- The divergence is additive on its domain, if every element of `L²(P)` is a functional
+of `W`. -/
+theorem divergence_add (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤)
+    (hu : u ∈ divergenceDom W P) (hv : v ∈ divergenceDom W P) :
+    divergence W P (u + v) = divergence W P u + divergence W P v :=
+  hW.divergence_eq_of_isDivergence hgen
+    ((isDivergence_divergence hu).add (isDivergence_divergence hv))
+
+/-- The divergence commutes with multiplication by real numbers, if every element of `L²(P)` is a
+functional of `W`. -/
+theorem divergence_const_smul (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (c : ℝ)
+    (u : Lp H 2 P) : divergence W P (c • u) = c • divergence W P u := by
+  by_cases hu : u ∈ divergenceDom W P
+  · exact hW.divergence_eq_of_isDivergence hgen ((isDivergence_divergence hu).smul c)
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul, zero_smul]
+    exact hW.divergence_eq_of_isDivergence hgen .zero
+  · rw [divergence_of_notMem hu, smul_zero,
+      divergence_of_notMem (mt ((Submodule.smul_mem_iff _ hc).1) hu)]
+
+/-! ### Constants -/
+
+/-- **The divergence of a constant**: `W h` is a divergence of the constant `h`. -/
+theorem isDivergence_const (hW : IsIsonormal W P) (h : H) :
+    IsDivergence W P (toL2 P fun _ ↦ h) (toL2 P (W h)) := fun F hF ↦ by
+  have := hW.isProbabilityMeasure
+  calc ⟪F, toL2 P (W h)⟫ = ∫ ω, F ω * W h ω ∂P := by
+        rw [Lp.inner_toL2_right F (hW.memLp_two h)]
+        simp only [Real.inner_apply]
+    _ = ∫ ω, ⟪malliavinDeriv W P F ω, h⟫ ∂P := (hW.integral_inner_malliavinDeriv hF h).symm
+    _ = ⟪malliavinDeriv W P F, toL2 P fun _ ↦ h⟫ :=
+        (Lp.inner_toL2_right _ (memLp_const h)).symm
+
+/-- If every element of `L²(P)` is a functional of `W`, the divergence of the constant `h`
+is `W h`. -/
+theorem divergence_const (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (h : H) :
+    divergence W P (toL2 P fun _ ↦ h) = toL2 P (W h) :=
+  hW.divergence_eq_of_isDivergence hgen (hW.isDivergence_const h)
+
+end IsIsonormal
+
+end TauCeti

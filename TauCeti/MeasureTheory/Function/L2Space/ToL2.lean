@@ -34,6 +34,8 @@ its square integrability is proved, as in the closed span of a family of random 
   `MeasureTheory.Lp.const`.
 * `MeasureTheory.MemLp.inner_toL2`: the inner product of two classes is the integral of the
   pointwise inner product.
+* `MeasureTheory.Lp.inner_toL2_right`, `MeasureTheory.Lp.inner_toL2_left`: the same when only
+  one side is written as `toL2 P g`, the other being an element of `Lp E 2 P`.
 -/
 
 public section
@@ -163,5 +165,23 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {E : Type*} [N
 @[simp]
 theorem toL2_coeFn (F : Lp E 2 P) : TauCeti.toL2 P (F : Ω → E) = F := by
   rw [(Lp.memLp F).toL2_eq_toLp, Lp.toLp_coeFn]
+
+/-- The inner product of a class `F` with the class of a square-integrable function `g` is the
+integral of the pointwise inner product of `F` and `g`. -/
+theorem inner_toL2_right {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E] (F : Lp E 2 P)
+    {g : Ω → E} (hg : MemLp g 2 P) : ⟪F, TauCeti.toL2 P g⟫_𝕜 = ∫ ω, ⟪F ω, g ω⟫_𝕜 ∂P := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hg.coeFn_toL2] with ω h
+  rw [h]
+
+/-- The inner product of the class of a square-integrable function `f` with a class `G` is the
+integral of the pointwise inner product of `f` and `G`. -/
+theorem inner_toL2_left {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E] (G : Lp E 2 P)
+    {f : Ω → E} (hf : MemLp f 2 P) : ⟪TauCeti.toL2 P f, G⟫_𝕜 = ∫ ω, ⟪f ω, G ω⟫_𝕜 ∂P := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hf.coeFn_toL2] with ω h
+  rw [h]
 
 end MeasureTheory.Lp
