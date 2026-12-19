@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 
-import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
 
 /-!
@@ -72,8 +72,8 @@ private noncomputable def digitIFS (hm : 2 ≤ m) (D : Finset (Fin n → Fin m))
     IFS D (Fin n → ℝ) where
   toFun d x := (m : ℝ)⁻¹ • (x + fun j ↦ ((d.val j : ℕ) : ℝ))
   ratio _ := (m : ℝ≥0)⁻¹
-  ratio_pos _ := inv_pos.2 (by exact_mod_cast (show 0 < m by omega))
-  ratio_lt_one _ := inv_lt_one_of_one_lt₀ (by exact_mod_cast (show 1 < m by omega))
+  ratio_pos _ := inv_pos.2 (Nat.cast_pos.2 (by omega))
+  ratio_lt_one _ := inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 (by omega))
   lipschitz _ := LipschitzWith.of_dist_le_mul fun x y ↦
     (dist_inv_natCast_smul_add _ x y).trans_le (le_of_eq (by simp))
 
@@ -113,19 +113,16 @@ private theorem card_pos_of_digitRestricted {D : Finset (Fin n → Fin m)} {K : 
 private theorem sum_digitIFS_ratio_rpow (hm : 2 ≤ m) {D : Finset (Fin n → Fin m)}
     (hD : 0 < D.card) :
     ∑ d, (digitIFS hm D).ratio d ^ (Real.log D.card / Real.log m) = 1 := by
-  have hm₀ : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
-  have hpow : (m : ℝ) ^ (Real.log D.card / Real.log m) = D.card :=
-    Real.rpow_logb hm₀ (by exact_mod_cast (show m ≠ 1 by omega)) (by exact_mod_cast hD)
-  ext
-  simp only [digitIFS_ratio, Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
-    NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_rpow, NNReal.coe_inv, NNReal.coe_one,
-    Real.inv_rpow hm₀.le, hpow]
-  exact mul_inv_cancel₀ (by exact_mod_cast hD.ne')
+  obtain ⟨d, hd⟩ := Finset.card_pos.1 hD
+  have : Nonempty D := ⟨⟨d, hd⟩⟩
+  rw [NNReal.sum_rpow_eq_one_iff_of_forall_eq ((digitIFS hm D).ratio_pos ⟨d, hd⟩)
+    ((digitIFS hm D).ratio_lt_one ⟨d, hd⟩) (digitIFS_ratio hm D)]
+  simp [digitIFS_ratio]
 
 /-- `digitIFS` satisfies the open set condition with the open unit cube. -/
 private theorem openSetCondition_digitIFS (hm : 2 ≤ m) (D : Finset (Fin n → Fin m)) :
     (digitIFS hm D).OpenSetCondition := by
-  have hm₀ : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+  have hm₀ : (0 : ℝ) < m := Nat.cast_pos.2 (by omega)
   refine IFS.openSetCondition_iff.2 ⟨univ.pi fun _ ↦ Ioo 0 1,
     isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo, ⟨fun _ ↦ 1 / 2, by norm_num [mem_pi]⟩,
     fun d x hx ↦ ?_, fun d d' hdd' ↦ ?_⟩
@@ -145,11 +142,9 @@ private theorem openSetCondition_digitIFS (hm : 2 ≤ m) (D : Finset (Fin n → 
     simp only [digitIFS_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul] at hj
     rw [mul_right_inj' (inv_ne_zero hm₀.ne')] at hj
     -- Two digits whose difference lies in `(-1, 1)` are equal.
-    have h₁ : (d.val j : ℕ) < d'.val j + 1 := by
-      exact_mod_cast (show ((d.val j : ℕ) : ℝ) < (d'.val j : ℕ) + 1 by linarith [hx j, hy j])
-    have h₂ : (d'.val j : ℕ) < d.val j + 1 := by
-      exact_mod_cast (show ((d'.val j : ℕ) : ℝ) < (d.val j : ℕ) + 1 by linarith [hx j, hy j])
-    omega
+    have h₁ : ((d.val j : ℕ) : ℝ) < (d'.val j : ℕ) + 1 := by linarith [hx j, hy j]
+    have h₂ : ((d'.val j : ℕ) : ℝ) < (d.val j : ℕ) + 1 := by linarith [hx j, hy j]
+    exact_mod_cast (Nat.lt_succ_iff.1 (mod_cast h₁)).antisymm (Nat.lt_succ_iff.1 (mod_cast h₂))
 
 /-- **The Hausdorff dimension of a set with restricted digits.** Let `m ≥ 2` and let `D` be a set
 of base-`m` digit vectors of length `n`. A nonempty compact set `K ⊆ Fin n → ℝ` equal to the union
