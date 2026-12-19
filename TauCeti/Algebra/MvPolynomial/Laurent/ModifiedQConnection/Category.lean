@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Basic
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
-import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 
 /-!
@@ -29,9 +28,9 @@ restricts on the generators to a modified `q`-connection
 
 This file proves that the functor `X ↦ (X, a ↦ Γ^a)` from modified `q`-connections to
 `ℤ^(K)`-equivariant `C`-modules is an equivalence of categories
-(`TauCeti.LaurentRing.ModifiedQConnectionCat.equivalenceEquivariantModuleCat`): it is full because
-`Γ_i` is the action of the generator `e_i`, faithful because it does not change the underlying
-maps, and every equivariant module is the image of its `ofSMul`. Composed with the
+(`TauCeti.LaurentRing.ModifiedQConnectionCat.equivalenceEquivariantModuleCat`), with inverse the
+functor `Y ↦ (Y, Γ_i = e_i • -)`; neither functor changes the underlying modules or maps, and the
+unit and counit are the identity maps. Composed with the
 equivalence between equivariant modules and modules over the skew monoid algebra
 (`TauCeti.EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra`), the category of modified
 `q`-connections is the category of left modules over the skew group ring `C ⋊ ℤ^(K)`
@@ -47,7 +46,11 @@ free: at `q = 1` every point has stabilizer `ℤ^(K)`.
 * `TauCeti.LaurentRing.ModifiedQConnection.ofSMul`: the modified `q`-connection of an equivariant
   module, `Γ_i m = e_i • m`.
 * `TauCeti.LaurentRing.ModifiedQConnectionCat K q`: the category of modified `q`-connections, with
-  the `C`-linear maps intertwining the `Γ_i` as morphisms.
+  the `C`-linear maps intertwining the `Γ_i` as morphisms, and
+  `TauCeti.LaurentRing.ModifiedQConnectionCat.of K q M Γ` its object given by `Γ` on `M`.
+* `TauCeti.LaurentRing.ModifiedQConnectionCat.toEquivariantModuleCat`,
+  `TauCeti.LaurentRing.ModifiedQConnectionCat.ofEquivariantModuleCat`: the functors between modified
+  `q`-connections and `ℤ^(K)`-equivariant `C`-modules.
 * `TauCeti.LaurentRing.ModifiedQConnectionCat.equivalenceEquivariantModuleCat`: the equivalence
   with `ℤ^(K)`-equivariant `C`-modules.
 * `TauCeti.LaurentRing.ModifiedQConnectionCat.equivalenceModuleSkewMonoidAlgebra`: the equivalence
@@ -93,29 +96,21 @@ namespace ModifiedQConnection
 variable {M N : Type*} [AddCommGroup M] [Module (LaurentRing B K) M] [AddCommGroup N]
   [Module (LaurentRing B K) N] (Γ : ModifiedQConnection K q M)
 
-open IsMulCommutative in
 /-- The action `a ↦ Γ^a = ∏ᵢ Γ_i ^ (a i)` of the lattice of integer coordinate scalings determined
 by a modified `q`-connection: the unique homomorphism with `Γ^(e_i) = Γ_i`
-(`TauCeti.LaurentRing.ModifiedQConnection.latticeAut_of`). It exists because the `Γ_i` commute and
-the lattice is free abelian on the standard generators `e_i`, and `Γ^a` is semilinear over the
-integer coordinate scaling by `a` (`TauCeti.LaurentRing.ModifiedQConnection.latticeAut_smul`). -/
+(`TauCeti.LaurentRing.ModifiedQConnection.latticeAut_of`). It is the lift
+`TauCeti.freeAbelianLift` of the commuting family `Γ_i` from the free abelian lattice, and `Γ^a` is
+semilinear over the integer coordinate scaling by `a`
+(`TauCeti.LaurentRing.ModifiedQConnection.latticeAut_smul`). -/
 def latticeAut : ScalingLattice K q →* (M ≃ₗ[ℤ] M) :=
-  -- The `Γ_i` commute, so they generate a commutative group, in which the free abelian group
-  -- `Multiplicative (K →₀ ℤ)` can send each generator `e_i` to `Γ_i`.
-  letI S : Subgroup (M ≃ₗ[ℤ] M) :=
-    Subgroup.closure (Set.range fun i ↦ (Γ.gamma i).toAddEquiv.toIntLinearEquiv)
-  haveI : IsMulCommutative S := Subgroup.isMulCommutative_closure <| by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ -
-    exact LinearEquiv.ext fun m ↦ Γ.gamma_comm i j m
-  S.subtype.comp <| (freeAbelianCharEquiv.symm fun i ↦
-    ⟨_, Subgroup.subset_closure (Set.mem_range_self i)⟩).comp (ScalingLattice.equiv K q).toMonoidHom
+  (freeAbelianLift (fun i ↦ (Γ.gamma i).toAddEquiv.toIntLinearEquiv) fun i j ↦
+    show Commute _ _ from LinearEquiv.ext fun m ↦ Γ.gamma_comm i j m).comp
+    (ScalingLattice.equiv K q).toMonoidHom
 
 /-- The standard generator `e_i` acts by `Γ_i`. -/
 @[simp]
 theorem latticeAut_of (i : K) (m : M) : Γ.latticeAut (ScalingLattice.of q i) m = Γ.gamma i m := by
-  simp only [latticeAut, MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-    ScalingLattice.equiv_of, freeAbelianCharEquiv_symm_apply_ofAdd_single, Subgroup.coe_subtype]
-  rfl
+  simp [latticeAut]
 
 /-- A lattice action agreeing with the `Γ_i` on the standard generators is `Γ^a`. -/
 theorem latticeAut_unique (ρ : ScalingLattice K q →* (M ≃ₗ[ℤ] M))
@@ -222,6 +217,23 @@ instance : CoeSort (ModifiedQConnectionCat.{v} K q) (Type v) :=
   ⟨carrier⟩
 
 attribute [coe] carrier
+
+variable (K q) in
+/-- The object of the category of modified `q`-connections given by the modified `q`-connection
+`Γ` on the `C`-module `M`. -/
+abbrev of (M : Type v) [AddCommGroup M] [Module (LaurentRing B K) M]
+    (Γ : ModifiedQConnection K q M) : ModifiedQConnectionCat.{v} K q :=
+  ⟨M, Γ⟩
+
+@[simp]
+theorem coe_of (M : Type v) [AddCommGroup M] [Module (LaurentRing B K) M]
+    (Γ : ModifiedQConnection K q M) : (of K q M Γ : Type v) = M :=
+  rfl
+
+@[simp]
+theorem of_conn (M : Type v) [AddCommGroup M] [Module (LaurentRing B K) M]
+    (Γ : ModifiedQConnection K q M) : (of K q M Γ).conn = Γ :=
+  rfl
 
 /-- The lattice of integer coordinate scalings acts on a modified `q`-connection by
 `a • m = Γ^a m`. -/
@@ -330,44 +342,74 @@ theorem toEquivariantModuleCat_map_hom {X Y : ModifiedQConnectionCat.{v} K q} (f
     ((toEquivariantModuleCat K q).map f).hom = f.hom :=
   (rfl)
 
-/-- A morphism of equivariant modules between modified `q`-connections intertwines the operators
-`Γ_i`, since `Γ_i` is the action of the standard generator `e_i`. -/
-instance : (toEquivariantModuleCat.{v} K q).Full where
-  map_surjective {X Y} g :=
-    ⟨homMk g.hom fun i x ↦ by
-      rw [← X.conn.latticeAut_of, ← Y.conn.latticeAut_of]
-      -- `Γ^a x` is by definition the action `a • x` on the equivariant module.
-      exact g.comm (ScalingLattice.of q i) x, rfl⟩
+variable (K q) in
+-- Exposed so that the modified `q`-connection has the equivariant module as its underlying type.
+/-- The functor from `ℤ^(K)`-equivariant `C`-modules to modified `q`-connections, sending an
+equivariant module to its modified `q`-connection `Γ_i = e_i • -`
+(`TauCeti.LaurentRing.ModifiedQConnection.ofSMul`); a morphism of equivariant modules intertwines
+the `Γ_i`, since `Γ_i` is the action of the standard generator `e_i`. -/
+@[expose]
+def ofEquivariantModuleCat :
+    EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q) ⥤
+      ModifiedQConnectionCat.{v} K q where
+  obj Y := of K q Y (ModifiedQConnection.ofSMul K q Y)
+  map g := homMk g.hom fun i y ↦ by simp
 
-instance : (toEquivariantModuleCat.{v} K q).Faithful where
-  -- The functor does not change the underlying linear maps.
-  map_injective h := hom_ext (congrArg EquivariantModuleCat.Hom.hom h)
+@[simp]
+theorem ofEquivariantModuleCat_obj
+    (Y : EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q)) :
+    (ofEquivariantModuleCat K q).obj Y = of K q Y (ModifiedQConnection.ofSMul K q Y) :=
+  (rfl)
 
-/-- Every equivariant module comes, by the identity map, from the modified `q`-connection whose
-operator `Γ_i` is the action of the standard generator `e_i`. -/
-instance : (toEquivariantModuleCat.{v} K q).EssSurj where
-  mem_essImage Y :=
-    ⟨⟨Y, ModifiedQConnection.ofSMul K q Y⟩,
-      -- The action of `a` on the equivariant module of `ofSMul` is by definition `Γ^a`.
-      ⟨EquivariantModuleCat.isoMk (LinearEquiv.refl (LaurentRing B K) Y) fun a y ↦
-        ModifiedQConnection.ofSMul_latticeAut (M := Y) a y⟩⟩
-
-instance : (toEquivariantModuleCat.{v} K q).IsEquivalence where
+@[simp]
+theorem ofEquivariantModuleCat_map_hom
+    {Y Y' : EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q)} (g : Y ⟶ Y') :
+    ((ofEquivariantModuleCat K q).map g).hom = g.hom :=
+  (rfl)
 
 variable (K q) in
 /-- **Modified `q`-connections are `ℤ^(K)`-equivariant modules.** The category of modified
 `q`-connections on modules over the Laurent ring `C` is equivalent to the category of `C`-modules
 with an action of the lattice of integer coordinate scalings that is semilinear over the scalings:
-a modified `q`-connection gives the action `a ↦ Γ^a`, and an action gives the operators
-`Γ_i = e_i • -` (`TauCeti.LaurentRing.ModifiedQConnection.ofSMul`). -/
+a modified `q`-connection gives the action `a ↦ Γ^a`
+(`TauCeti.LaurentRing.ModifiedQConnectionCat.toEquivariantModuleCat`), and an action gives the
+operators `Γ_i = e_i • -` (`TauCeti.LaurentRing.ModifiedQConnectionCat.ofEquivariantModuleCat`).
+The unit and counit are the identity maps: `Γ^(e_i) = Γ_i`
+(`TauCeti.LaurentRing.ModifiedQConnection.latticeAut_of`), and the lattice action of `e_i • -` is
+the given action (`TauCeti.LaurentRing.ModifiedQConnection.ofSMul_latticeAut`). -/
 def equivalenceEquivariantModuleCat : ModifiedQConnectionCat.{v} K q ≌
-    EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q) :=
-  (toEquivariantModuleCat K q).asEquivalence
+    EquivariantModuleCat.{v} (LaurentRing B K) (ScalingLattice K q) where
+  functor := toEquivariantModuleCat K q
+  inverse := ofEquivariantModuleCat K q
+  unitIso := NatIso.ofComponents
+    (fun X ↦ isoMk (LinearEquiv.refl _ X) fun i x ↦ (X.conn.latticeAut_of i x).symm)
+    fun _ ↦ by ext; rfl
+  counitIso := NatIso.ofComponents
+    (fun Y ↦
+      { hom := EquivariantModuleCat.homMk LinearMap.id fun a y ↦
+          ModifiedQConnection.ofSMul_latticeAut (M := Y) a y
+        inv := EquivariantModuleCat.homMk LinearMap.id fun a y ↦
+          (ModifiedQConnection.ofSMul_latticeAut (M := Y) a y).symm
+        hom_inv_id := by ext; rfl
+        inv_hom_id := by ext; rfl })
+    fun _ ↦ by ext; rfl
+  functor_unitIso_comp _ := by ext; rfl
 
 @[simp]
 theorem equivalenceEquivariantModuleCat_functor :
     (equivalenceEquivariantModuleCat.{v} K q).functor = toEquivariantModuleCat K q :=
   (rfl)
+
+@[simp]
+theorem equivalenceEquivariantModuleCat_inverse :
+    (equivalenceEquivariantModuleCat.{v} K q).inverse = ofEquivariantModuleCat K q :=
+  (rfl)
+
+instance : (toEquivariantModuleCat.{v} K q).IsEquivalence :=
+  (equivalenceEquivariantModuleCat K q).isEquivalence_functor
+
+instance : (ofEquivariantModuleCat.{v} K q).IsEquivalence :=
+  (equivalenceEquivariantModuleCat K q).isEquivalence_inverse
 
 /-! ### Modified `q`-connections as modules over the skew group ring -/
 
@@ -388,6 +430,14 @@ theorem equivalenceModuleSkewMonoidAlgebra_functor :
   rw [equivalenceModuleSkewMonoidAlgebra, Equivalence.trans_functor,
     equivalenceEquivariantModuleCat_functor,
     EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor]
+
+@[simp]
+theorem equivalenceModuleSkewMonoidAlgebra_inverse :
+    (equivalenceModuleSkewMonoidAlgebra.{v} K q).inverse =
+      EquivariantModuleCat.ofModuleSkewMonoidAlgebra _ _ ⋙ ofEquivariantModuleCat K q := by
+  rw [equivalenceModuleSkewMonoidAlgebra, Equivalence.trans_inverse,
+    equivalenceEquivariantModuleCat_inverse,
+    EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse]
 
 /-- On the module over the skew group ring `C ⋊ ℤ^(K)` attached to a modified `q`-connection,
 `single a f` acts by `m ↦ f • Γ^a m`. -/

@@ -377,32 +377,25 @@ theorem equiv_of (i : K) : equiv K q (of q i) = .ofAdd (Finsupp.single i 1) :=
 theorem of_smul [DecidableEq K] (i : K) (f : LaurentRing R K) : of q i • f = qShift q i f := by
   rw [smul_def, equiv_of, toAdd_ofAdd, qShift_apply, Finsupp.coe_single]
 
-/-- The standard generators generate the lattice of integer coordinate scalings. -/
+/-- The standard generators generate the lattice of integer coordinate scalings: the case of
+`TauCeti.closure_range_ofAdd_single`, through `TauCeti.LaurentRing.ScalingLattice.equiv`. -/
 theorem closure_range_of : Subgroup.closure (Set.range (of (K := K) q)) = ⊤ := by
-  suffices h : ∀ a : K →₀ ℤ, (equiv K q).symm (.ofAdd a) ∈ Subgroup.closure (Set.range (of q)) from
-    eq_top_iff.2 fun a _ ↦ by simpa using h (equiv K q a).toAdd
-  intro a
-  induction a using Finsupp.induction with
-  | zero => exact Subgroup.one_mem _
-  | single_add i n f _ _ hf =>
-    rw [ofAdd_add, map_mul, ← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow]
-    exact Subgroup.mul_mem _
-      (Subgroup.zpow_mem _ (Subgroup.subset_closure (Set.mem_range_self i)) n) hf
+  rw [← Subgroup.map_top_of_surjective (equiv K q).symm.toMonoidHom (equiv K q).symm.surjective,
+    ← closure_range_ofAdd_single, MonoidHom.map_closure, ← Set.range_comp]
+  -- `of q i` is by definition `(equiv K q).symm (ofAdd (single i 1))`.
+  rfl
 
 /-- **Induction on the lattice of integer coordinate scalings**: a property of its elements that
 holds for the standard generators and is stable under `1`, products and inverses holds
-everywhere. -/
+everywhere. This is `TauCeti.induction_on_ofAdd_single`, through
+`TauCeti.LaurentRing.ScalingLattice.equiv`. -/
 @[elab_as_elim]
 theorem induction_on {p : ScalingLattice K q → Prop} (a : ScalingLattice K q)
     (of : ∀ i, p (of q i)) (one : p 1) (mul : ∀ a b, p a → p b → p (a * b))
     (inv : ∀ a, p a → p a⁻¹) : p a := by
-  have ha : a ∈ Subgroup.closure (Set.range (ScalingLattice.of (K := K) q)) := by
-    simp [closure_range_of]
-  induction ha using Subgroup.closure_induction with
-  | mem a ha => obtain ⟨i, rfl⟩ := ha; exact of i
-  | one => exact one
-  | mul a b _ _ ha hb => exact mul a b ha hb
-  | inv a _ ha => exact inv a ha
+  simpa using induction_on_ofAdd_single (p := fun b ↦ p ((equiv K q).symm b)) (equiv K q a)
+    (fun i ↦ of i) (by simpa using one) (fun a b ha hb ↦ by simpa using mul _ _ ha hb)
+    (fun a ha ↦ by simpa using inv _ ha)
 
 end ScalingLattice
 
