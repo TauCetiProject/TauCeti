@@ -208,8 +208,7 @@ def geometricArtinMapAt : (Kᵥ)ˣ →*
 theorem geometricArtinMapAt_apply (x : (Kᵥ)ˣ) :
     geometricArtinMapAt K e x = (absoluteGaloisGroupEquivDecompositionSubgroup K e
       ).topologicalAbelianizationCongr (ClassFieldTheory.geometricArtinMap Kᵥ x) := by
-  rw [geometricArtinMapAt, MonoidHom.comp_apply]
-  rfl
+  rw [geometricArtinMapAt, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 /-- `Art_A(x)` is the class of the image in `D_A` of any representative `τ ∈ G_{K_v}` of the
 geometric local Artin symbol of `x`. -/
