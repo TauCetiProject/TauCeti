@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Pullback
 public import TauCeti.Geometry.Manifold.DifferentialForm.DiscFamily
+import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Geometry.Manifold.VectorBundle.UnitSection.Contractible
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Euclidean
 import TauCeti.Geometry.Manifold.Orientation.Preserving
 import TauCeti.Topology.Compactness.Compact
@@ -33,22 +35,23 @@ constant when the cutoff currents converge as currents.
   (`CovariantDerivative.IsHermitianLine.`
   `integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree`). The coordinates of
   `α / |α|` in an orthonormal frame `(e, J e)` lie on the unit circle, so every disc with a unit
-  frame along it has a charge in `2π ℤ` (`CovariantDerivative.IsHermitianLine.`
-  `exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq`).
+  frame along it has a charge in `2π ℤ`. Every disc has such a frame near its closed disc, which
+  is contractible (`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact`), so the
+  charge of every disc with its annulus in the vacuum region lies in `2π ℤ`, with no frame given
+  (`CovariantDerivative.IsHermitianLine.exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq`).
 * **Stabilization.** Suppose that a fixed open neighbourhood `O` of the image of the annulus lies
-  eventually in every vacuum region, that a unit section `e` of `V` is given on a neighbourhood of
-  the image of the closed disc, and that the readings of `Θₖ` in the preferred charts converge as
-  distributions. Then the charges of `σ` are eventually `2π n` for one integer `n`
+  eventually in every vacuum region, and that the readings of `Θₖ` in the preferred charts converge
+  as distributions. Then the charges of `σ` are eventually `2π n` for one integer `n`
   (`CovariantDerivative.IsHermitianLine.`
   `exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq`).
 
 The proof moves `σ` by the flows `φ^X_t` of finitely many compactly supported vector fields
 spanning the tangent spaces along it
 (`TauCeti.exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf`).
-For small times `t` the moved discs `φ^X_t ∘ σ` keep the image of the annulus in `O` and the closed
-disc where `e` is a unit frame, so their charges lie in `2π ℤ`. The charges depend continuously on
-`t`, hence they are constant on a ball of times. A pairing common to the discs of such a family is
-a pairing of `Θₖ` with fixed test functions, so it converges, and being quantized, it stabilizes.
+For small times `t` the moved discs `φ^X_t ∘ σ` keep the image of the annulus in `O`, so their
+charges lie in `2π ℤ`. The charges depend continuously on `t`, hence they are constant on a ball of
+times. A pairing common to the discs of such a family is a pairing of `Θₖ` with fixed test
+functions, so it converges, and being quantized, it stabilizes.
 
 ## Main results
 
@@ -56,7 +59,7 @@ a pairing of `Θₖ` with fixed test functions, so it converges, and being quant
   `integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree`: the plane pairing of a disc is
   `2π` times its boundary winding number.
 * `CovariantDerivative.IsHermitianLine.exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq`:
-  the plane pairing of a disc with a unit frame lies in `2π ℤ`.
+  the plane pairing of a disc with its annulus in the vacuum region lies in `2π ℤ`.
 * `CovariantDerivative.IsHermitianLine.`
   `exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq`: stabilization of the
   charges along a family of Hermitian lines whose cutoff currents converge.
@@ -161,18 +164,17 @@ theorem integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree
 
 /-- **The disc charge is quantized.** Under the hypotheses of
 `CovariantDerivative.IsHermitianLine.integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree`
-on `u`, `ψ`, `α`, `χ` and the unit section `e` along `u`, the plane pairing
-`∫ ψ(z) Θ(u z)(∂ₛu, ∂ₜu) dz` of the cutoff current with the disc is `2π n` for an integer `n`. -/
+on `u`, `ψ`, `α` and `χ`, the plane pairing `∫ ψ(z) Θ(u z)(∂ₛu, ∂ₜu) dz` of the cutoff current
+with the disc is `2π n` for an integer `n`. No frame along `u` needs to be given: the closed disc
+is contractible, so `V` has a unit section along `u` near it
+(`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact`). -/
 theorem exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq
     (hL : cov.IsHermitianLine J) {u : ℂ → M} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) {r b : ℝ}
     (hr : 0 < r) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 1 ψ) (hψr : ∀ z ∈ closedBall (0 : ℂ) r, ψ z = 1)
     (hψb : tsupport ψ ⊆ ball 0 b)
     {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hαr : ∀ z ∈ closedBall (0 : ℂ) b, r ≤ ‖z‖ → α (u z) ≠ 0 ∧ χ (‖α (u z)‖ ^ 2) = 1)
-    {e : Π z : ℂ, V (u z)}
-    (he : ContMDiff 𝓘(ℝ, ℂ) (I.prod 𝓘(ℝ, F)) ∞ (fun z ↦ TotalSpace.mk' F (E := V) (u z) (e z)))
-    {W : Set ℂ} (hW : IsOpen W) (hbW : closedBall 0 b ⊆ W) (he₁ : ∀ z ∈ W, ‖e z‖ = 1) :
+    (hαr : ∀ z ∈ closedBall (0 : ℂ) b, r ≤ ‖z‖ → α (u z) ≠ 0 ∧ χ (‖α (u z)‖ ^ 2) = 1) :
     ∃ n : ℤ, ∫ z, ψ z * cov.cutoffCurrent J χ α (u z)
         ![mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I u z Complex.I] = 2 * π * n := by
   -- The circle of radius `r` lies in the annulus: `ψ = 1` at `r`, so `r < b`.
@@ -180,9 +182,23 @@ theorem exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq
     have hψ₁ : ψ (r : ℂ) = 1 := hψr _ (by simp [abs_of_pos hr])
     have hr' : (r : ℂ) ∈ tsupport ψ := subset_tsupport _ (by simp [hψ₁])
     simpa [abs_of_pos hr] using hψb hr'
-  -- The loop of coordinates of `α / |α|` in the frame `(e, J e)` along the circle of radius `r`.
   have hmem (ζ : Circle) : (r : ℂ) * ζ ∈ closedBall (0 : ℂ) b ∧ r ≤ ‖(r : ℂ) * ζ‖ := by
     simpa [abs_of_pos hr] using hrb.le
+  -- The fibres of `V` are nonzero, since `α` does not vanish on the circle of radius `r`.
+  have hF : 0 < Module.finrank ℝ F := by
+    obtain ⟨x, v, hv⟩ : ∃ (x : M) (v : V x), v ≠ 0 :=
+      ⟨_, _, (hαr _ (hmem 1).1 (hmem 1).2).1⟩
+    have : Nontrivial (V x) := ⟨⟨v, 0, hv⟩⟩
+    have := ((trivializationAt F V x).continuousLinearEquivAt ℝ x
+      (FiberBundle.mem_baseSet_trivializationAt' x)).toLinearEquiv.symm.nontrivial
+    exact Module.finrank_pos
+  -- A unit section along `u` near the closed disc, which is contractible.
+  have : ContractibleSpace (closedBall (0 : ℂ) b) :=
+    (convex_closedBall 0 b).contractibleSpace (nonempty_closedBall.2 (hr.trans hrb).le)
+  obtain ⟨e, he, W, hW, hbW, he₁⟩ :=
+    TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact (V := V) hF hu
+      (isCompact_closedBall 0 b)
+  -- The loop of coordinates of `α / |α|` in the frame `(e, J e)` along the circle of radius `r`.
   obtain ⟨d, hd⟩ := exists_frameCoordinate_loop hL hα hu he (γ := fun ζ ↦ (r : ℂ) * ζ)
     (continuous_const.mul continuous_subtypeVal) (fun ζ ↦ (hαr _ (hmem ζ).1 (hmem ζ).2).1)
     fun ζ ↦ he₁ _ (hbW (hmem ζ).1)
@@ -197,8 +213,7 @@ sections `αₖ` and a smooth cutoff `χ` vanishing near `0`, and suppose that t
 cutoff currents `Θₖ` in the preferred charts converge as distributions. Let `σ : ℂ → M` be a smooth
 disc and `ψ` a smooth cutoff on `ℂ`, equal to `1` on `closedBall 0 r` and supported in
 `ball 0 b`. Suppose that an open set `O` containing the image of the annulus `r ≤ ‖z‖ ≤ b` lies
-eventually in the vacuum region, where `αₖ` does not vanish and `χ(|αₖ|²) = 1`, and that a smooth
-section `e` of `V` has length one on an open set `W` containing `σ (closedBall 0 b)`. Then the
+eventually in the vacuum region, where `αₖ` does not vanish and `χ(|αₖ|²) = 1`. Then the
 charges `∫ ψ(z) Θₖ(σ z)(∂ₛσ, ∂ₜσ) dz` are eventually `2π n` for one integer `n`. -/
 theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
     [I.Boundaryless] [MeasurableSpace E] [BorelSpace E] {ι : Type*} {l : Filter ι}
@@ -213,9 +228,7 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
     (hψ : ContDiff ℝ ∞ ψ) (hψr : ∀ z ∈ closedBall (0 : ℂ) r, ψ z = 1)
     (hψb : tsupport ψ ⊆ ball 0 b) {O : Set M} (hO : IsOpen O)
     (hσO : ∀ z ∈ closedBall (0 : ℂ) b, r ≤ ‖z‖ → σ z ∈ O)
-    (hvac : ∀ᶠ k in l, ∀ y ∈ O, α k y ≠ 0 ∧ χ (‖α k y‖ ^ 2) = 1)
-    {e : Π x : M, V x} (he : CMDiff ∞ (T% e)) {W : Set M} (hW : IsOpen W)
-    (hσW : σ '' closedBall 0 b ⊆ W) (he₁ : ∀ y ∈ W, ‖e y‖ = 1) :
+    (hvac : ∀ᶠ k in l, ∀ y ∈ O, α k y ≠ 0 ∧ χ (‖α k y‖ ^ 2) = 1) :
     ∃ n : ℤ, ∀ᶠ k in l, ∫ z, ψ z * (cov k).cutoffCurrent J χ (α k) (σ z)
         ![mfderiv 𝓘(ℝ, ℂ) I σ z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I σ z Complex.I] = 2 * π * n := by
   set Θ : ι → RoughForm I M ℝ 2 := fun k ↦ (cov k).cutoffCurrent J χ (α k)
@@ -231,15 +244,14 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
   have hslice (t : Fin d → ℝ) : ContMDiff 𝓘(ℝ, ℂ) I ∞ (fun z ↦ G (t, z)) :=
     hG.comp (contDiff_const.prodMk contDiff_id).contMDiff
   have hG0 (z : ℂ) : G (0, z) = σ z := congrFun (orderedFlowOf_zero X) (σ z)
-  -- For small times the moved discs keep the annulus in `O` and the closed disc in `W`.
-  have hnear : ∀ᶠ t in 𝓝 (0 : Fin d → ℝ), (∀ z ∈ closedBall (0 : ℂ) b ∩ {z | r ≤ ‖z‖},
-      G (t, z) ∈ O) ∧ ∀ z ∈ closedBall (0 : ℂ) b, G (t, z) ∈ W := by
-    refine (((isCompact_closedBall 0 b).inter_right
+  -- For small times the moved discs keep the annulus in `O`.
+  have hnear : ∀ᶠ t in 𝓝 (0 : Fin d → ℝ), ∀ z ∈ closedBall (0 : ℂ) b ∩ {z | r ≤ ‖z‖},
+      G (t, z) ∈ O :=
+    ((isCompact_closedBall 0 b).inter_right
       (isClosed_le continuous_const continuous_norm)).eventually_forall_mem_of_continuousWithinAt
-        (subset_univ _) hO (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_).and
-      ((isCompact_closedBall 0 b).eventually_forall_mem_of_continuousWithinAt (subset_univ _) hW
-        (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_) <;> rw [hG0]
-    exacts [hσO z hz.1 hz.2, hσW (mem_image_of_mem σ hz)]
+        (subset_univ _) hO (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ by
+      rw [hG0]
+      exact hσO z hz.1 hz.2
   obtain ⟨ε, hε, hεnear⟩ := Metric.eventually_nhds_iff_ball.1 hnear
   -- The pairings of the moved discs.
   set P : ι → (Fin d → ℝ) → ℝ := fun k t ↦ ∫ z : ℂ, ψ z * Θ k (G (t, z))
@@ -262,9 +274,7 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
       (ht : t ∈ ball (0 : Fin d → ℝ) ε) : ∃ n : ℤ, P k t = 2 * π * n := by
     rw [hPslice k t _ rfl]
     exact exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq (hL k) (hslice t) hr
-      (hψ.of_le (by simp)) hψr hψb (hα k) hχ hχ₀ (fun z hz hzr ↦ hk _ ((hεnear t ht).1 z ⟨hz, hzr⟩))
-      (e := fun z ↦ e (G (t, z))) (he.comp (hslice t)) (hW.preimage (hslice t).continuous)
-      (hεnear t ht).2 fun z hz ↦ he₁ _ hz
+      (hψ.of_le (by simp)) hψr hψb (hα k) hχ hχ₀ fun z hz hzr ↦ hk _ (hεnear t ht z ⟨hz, hzr⟩)
   -- and continuous in the time, hence constant on the ball of times.
   have hPconst (k : ι) (hk : ∀ y ∈ O, α k y ≠ 0 ∧ χ (‖α k y‖ ^ 2) = 1) :
       ∀ t ∈ ball (0 : Fin d → ℝ) ε, P k t = P k 0 := fun t ht ↦
