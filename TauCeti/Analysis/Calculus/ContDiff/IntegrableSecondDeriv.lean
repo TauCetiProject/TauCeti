@@ -21,8 +21,8 @@ second derivative may be unbounded near the endpoints.
 
 ## Main results
 
-* `TauCeti.contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv`: `f` is `C¹` on `[a, b]`.
-* `TauCeti.exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv`: `f` agrees on
+* `ContinuousOn.contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv`: `f` is `C¹` on `[a, b]`.
+* `ContinuousOn.exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv`: `f` agrees on
   `[a, b]` with a `C¹` function on `ℝ`.
 -/
 
@@ -30,7 +30,7 @@ public section
 
 open Set MeasureTheory
 
-namespace TauCeti
+namespace ContinuousOn
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {a b : ℝ} {f : ℝ → F}
@@ -43,8 +43,9 @@ theorem contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv
     (hi : IntervalIntegrable (deriv (deriv f)) volume a b) : ContDiffOn ℝ 1 f (Icc a b) := by
   rcases lt_or_ge a b with hab | hba
   swap
-  · exact mod_cast contDiffOn_Icc_of_continuous_jet (n := 1) (J := fun _ ↦ f) (eqOn_refl _ _)
-      (fun _ _ ↦ hc) (fun _ _ x hx ↦ absurd hx (by simp [Ioo_eq_empty (not_lt.2 hba)]))
+  · exact mod_cast TauCeti.contDiffOn_Icc_of_continuous_jet (n := 1) (J := fun _ ↦ f)
+      (eqOn_refl _ _) (fun _ _ ↦ hc)
+      (fun _ _ x hx ↦ absurd hx (by simp [Ioo_eq_empty (not_lt.2 hba)]))
   have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
   set V : ℝ → F := fun t ↦ deriv f ((a + b) / 2) + ∫ s in ((a + b) / 2)..t, deriv (deriv f) s
     with hVdef
@@ -68,7 +69,7 @@ theorem contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv
     intro x hx
     rw [hVeq x hx]
     exact (hf.differentiableAt (isOpen_Ioo.mem_nhds hx)).hasDerivAt
-  refine mod_cast contDiffOn_Icc_of_continuous_jet (n := 1)
+  refine mod_cast TauCeti.contDiffOn_Icc_of_continuous_jet (n := 1)
     (J := fun j ↦ if j = 0 then f else V) (by simpa using eqOn_refl _ _) ?_ ?_
   · rintro (_ | j) _
     · simpa using hc
@@ -84,7 +85,7 @@ theorem exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv
     (hd : DifferentiableOn ℝ (deriv f) (Ioo a b))
     (hi : IntervalIntegrable (deriv (deriv f)) volume a b) :
     ∃ g : ℝ → F, ContDiff ℝ 1 g ∧ EqOn g f (Icc a b) :=
-  mod_cast exists_contDiff_extension_Icc (n := 1) f
-    (mod_cast contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv hc hf hd hi)
+  mod_cast TauCeti.exists_contDiff_extension_Icc (n := 1) f
+    (mod_cast hc.contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv hf hd hi)
 
-end TauCeti
+end ContinuousOn

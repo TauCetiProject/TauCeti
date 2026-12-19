@@ -13,15 +13,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 For a function `f : 𝕜 → F`, the total derivative `fderiv 𝕜 f x` is
 `toSpanSingleton 𝕜 (deriv f x)`, so it vanishes exactly when `deriv f x` does.
 
-A function agreeing on `[a, b]`, with `a < b`, with a function differentiable at an endpoint
-has the corresponding one-sided derivative there.
+A derivative within `[a, b]` at an endpoint gives the corresponding one-sided derivative
+for any function agreeing on that interval, provided `a < b`.
 
 ## Main results
 
 * `TauCeti.fderiv_eq_zero_iff_deriv_eq_zero`: `fderiv 𝕜 f x = 0` if and only if `deriv f x = 0`.
-* `TauCeti.hasDerivWithinAt_Ici_of_eqOn_Icc`, `TauCeti.hasDerivWithinAt_Iic_of_eqOn_Icc`: the
-  right derivative at `a` and the left derivative at `b` of a function agreeing on `[a, b]` with
-  a differentiable one, when `a < b`.
+* `HasDerivWithinAt.Ici_of_eqOn_Icc`, `HasDerivWithinAt.Iic_of_eqOn_Icc`: transfer the right
+  derivative at `a` and the left derivative at `b` to a function agreeing on `[a, b]`.
 -/
 
 public section
@@ -36,22 +35,26 @@ theorem fderiv_eq_zero_iff_deriv_eq_zero {𝕜 F : Type*} [NontriviallyNormedFie
   rw [← toSpanSingleton_deriv, ← ContinuousLinearMap.toSpanSingleton_zero,
     ContinuousLinearMap.toSpanSingleton_inj]
 
+end TauCeti
+
+namespace HasDerivWithinAt
+
 open Set
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ → F} {a b : ℝ}
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ → F} {a b : ℝ} {v : F}
 
-/-- For `a < b`, a function agreeing on `[a, b]` with a function `g` differentiable at `a` has
-the right derivative `deriv g a` at `a`. -/
-theorem hasDerivWithinAt_Ici_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g a)
-    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g a) (Ici a) a :=
-  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
-    (h (left_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hab)
+/-- For `a < b`, a right derivative within `[a, b]` at `a` transfers to any function agreeing
+on the interval, and is a right derivative within `[a, ∞)`. -/
+theorem Ici_of_eqOn_Icc (hg : HasDerivWithinAt g v (Icc a b) a) (hab : a < b)
+    (h : EqOn f g (Icc a b)) : HasDerivWithinAt f v (Ici a) a :=
+  (hg.congr (fun _ hx ↦ h hx) (h (left_mem_Icc.2 hab.le))).mono_of_mem_nhdsWithin
+    (Icc_mem_nhdsGE hab)
 
-/-- For `a < b`, a function agreeing on `[a, b]` with a function `g` differentiable at `b` has
-the left derivative `deriv g b` at `b`. -/
-theorem hasDerivWithinAt_Iic_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g b)
-    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g b) (Iic b) b :=
-  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
-    (h (right_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE hab)
+/-- For `a < b`, a left derivative within `[a, b]` at `b` transfers to any function agreeing
+on the interval, and is a left derivative within `(-∞, b]`. -/
+theorem Iic_of_eqOn_Icc (hg : HasDerivWithinAt g v (Icc a b) b) (hab : a < b)
+    (h : EqOn f g (Icc a b)) : HasDerivWithinAt f v (Iic b) b :=
+  (hg.congr (fun _ hx ↦ h hx) (h (right_mem_Icc.2 hab.le))).mono_of_mem_nhdsWithin
+    (Icc_mem_nhdsLE hab)
 
-end TauCeti
+end HasDerivWithinAt
