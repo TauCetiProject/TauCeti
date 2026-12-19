@@ -28,6 +28,11 @@ vectors that `ι` sends into the range of `f` (`LinearMap.exists_comp_eq_comp_su
 The second splitting alone factors a linear map `g : M → P` through a linear map `f : M → N` into
 a semisimple module as soon as `g` vanishes on the kernel of `f`
 (`LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule`).
+
+If two maps `f : V → W` and `g : U → V` satisfy `ker f ≤ range g`,
+the projection onto `ker f` lifts through `g`. Thus the identity on `V` is a sum of a map
+factoring through `g` and one factoring through `f`
+(`LinearMap.exists_comp_add_comp_eq_id_iff_ker_le_range`).
 -/
 
 public section
@@ -115,3 +120,31 @@ theorem LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule {R M N P : Typ
       (f.rangeRestrict.liftOfSurjective f.surjective_rangeRestrict ⟨g, by rwa [ker_rangeRestrict]⟩)
     refine ⟨g', LinearMap.ext fun x ↦ ?_⟩
     simpa using LinearMap.congr_fun hg' (f.rangeRestrict x)
+
+namespace LinearMap
+
+/-- The kernel of `f` lies in the range of `g` exactly when the identity is the sum of a
+map factoring through `g` and one factoring through `f`. Given the inclusion, a pseudo-inverse
+of `f` gives the projection onto its kernel, which lifts through `g`. -/
+theorem exists_comp_add_comp_eq_id_iff_ker_le_range {R U V W : Type*}
+    [Ring R] [AddCommGroup U] [Module R U] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W]
+    [IsSemisimpleModule R U] [IsSemisimpleModule R V] [IsSemisimpleModule R W]
+    (f : V →ₗ[R] W) (g : U →ₗ[R] V) :
+    (∃ e : V →ₗ[R] U, ∃ b : W →ₗ[R] V, g ∘ₗ e + b ∘ₗ f = LinearMap.id) ↔ ker f ≤ range g := by
+  constructor
+  · rintro ⟨e, b, h⟩ v hv
+    exact ⟨e v, by simpa [mem_ker.mp hv] using LinearMap.congr_fun h v⟩
+  · intro h
+    obtain ⟨b, hb⟩ := f.exists_comp_comp_eq_self
+    let p : V →ₗ[R] V := LinearMap.id - b ∘ₗ f
+    have hp (v : V) : p v ∈ range g := h (mem_ker.mpr (by
+      change f (v - b (f v)) = 0
+      rw [map_sub, show f (b (f v)) = f v from LinearMap.congr_fun hb v, sub_self]))
+    obtain ⟨e, he⟩ := IsSemisimpleModule.lifting_property
+      g.rangeRestrict g.surjective_rangeRestrict (p.codRestrict (range g) hp)
+    have hcomp : g ∘ₗ e = p := LinearMap.ext fun v ↦
+      congrArg Subtype.val (LinearMap.congr_fun he v)
+    exact ⟨e, b, by rw [hcomp, sub_add_cancel]⟩
+
+end LinearMap
