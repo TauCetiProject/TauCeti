@@ -723,12 +723,14 @@ theorem periodic_dysonSeriesLeft_apply_iff {M : ℝ → X →L[ℝ] X} (hM : Con
 
 /-- The inverse propagator undoes the propagator: `Γ(t)⁻¹ (Γ t x) = x`, where
 `Γ = dysonSeriesLeft M` and `Γ(t)⁻¹ = dysonSeries (-M) t`. -/
+@[simp]
 theorem dysonSeries_neg_apply_dysonSeriesLeft_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
     (t : ℝ) (x : X) : dysonSeries (-M) t (dysonSeriesLeft M t x) = x := by
   rw [← mul_apply_eq_comp, dysonSeries_neg_mul_dysonSeriesLeft hM, one_apply_eq_self]
 
 /-- The propagator undoes the inverse propagator: `Γ t (Γ(t)⁻¹ x) = x`, where
 `Γ = dysonSeriesLeft M` and `Γ(t)⁻¹ = dysonSeries (-M) t`. -/
+@[simp]
 theorem dysonSeriesLeft_apply_dysonSeries_neg_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
     (t : ℝ) (x : X) : dysonSeriesLeft M t (dysonSeries (-M) t x) = x := by
   rw [← mul_apply_eq_comp, dysonSeriesLeft_mul_dysonSeries_neg hM, one_apply_eq_self]
