@@ -18,15 +18,16 @@ The chart of the pivot variable `Xₚ` of the centre `{Xᵢ = 0 : i ∈ s}` is t
 and fixes the remaining variables. This file compares partial derivatives before and after the
 substitution. For a centre variable `Xₘ` other than the pivot, differentiating along `Xₘ` after
 the substitution is `Xₚ` times the substitution of the derivative (the derivative blowup
-formula). For a variable outside the centre, differentiation commutes with the substitution. In
-the chart of `Xₘ` itself, it commutes only modulo the ideal of the other centre variables.
+formula). For a variable outside the centre and other than the pivot, differentiation commutes
+with the substitution. In the chart of `Xₘ` itself, it commutes only modulo the ideal of the other
+centre variables.
 
 ## Main results
 
 * `TauCeti.iterate_pderiv_coordinateBlowupSubst_of_mem`: the derivative blowup formula,
   `∂ᵏ/∂Xₘᵏ ∘ φ = Xₚᵏ · φ ∘ ∂ᵏ/∂Xₘᵏ` for a centre variable `Xₘ` other than the pivot.
-* `TauCeti.iterate_pderiv_coordinateBlowupSubst_of_notMem`: for `Xₘ` outside the centre,
-  iterated partial derivatives along `Xₘ` commute with the substitution.
+* `TauCeti.iterate_pderiv_coordinateBlowupSubst_of_notMem`: for `Xₘ` outside the centre and
+  other than the pivot, iterated partial derivatives along `Xₘ` commute with the substitution.
 * `TauCeti.iterate_pderiv_coordinateBlowupSubst_self_sub_mem`: in the chart of `Xₘ`, they
   commute with the substitution modulo the ideal of the other centre variables.
 

@@ -37,9 +37,9 @@ controlled transform of `(z, 1)`. For `j = d` the `d`-th derivative of `f'` at a
 chart is the `d`-th derivative of `f` at the image point, so the maximal-contact hypotheses hold
 for `(f', d)` at every point over `a` where `f'` reaches order `d`: there `∂ᵏf'/∂Xₘᵏ` again has
 order one (`TauCeti.orderAt_iterate_pderiv_eq_one_of_coordinateBlowupSubst_eq`).
-If `m` is outside the centre, as for the blowup of an intersection of two boundary hypersurfaces
-transverse to `Xₘ`, differentiation along `Xₘ` commutes with the substitution, and the pure
-pullback of `f`, without division, keeps the hypotheses
+If `m` is outside the centre and is not the pivot, as for the blowup of an intersection of two
+boundary hypersurfaces transverse to `Xₘ`, differentiation along `Xₘ` commutes with the
+substitution, and the pure pullback of `f`, without division, keeps the hypotheses
 (`TauCeti.orderAt_iterate_pderiv_coordinateBlowupSubst_eq_one`).
 
 The chart of `Xₘ` itself is different: there differentiation along `Xₘ` commutes with the
@@ -61,7 +61,7 @@ partial derivative of `X₀ ^ 2` vanishes.
 * `TauCeti.orderAt_iterate_pderiv_eq_one_of_coordinateBlowupSubst_eq`: persistence of the contact
   hypersurface under controlled transforms, in the charts of the other centre variables.
 * `TauCeti.orderAt_iterate_pderiv_coordinateBlowupSubst_eq_one`: persistence under pure
-  pullback by the charts of a centre not involving `Xₘ`.
+  pullback by the charts of a centre not involving `Xₘ`, with a pivot other than `Xₘ`.
 * `TauCeti.factorial_smul_eval_of_coordinateBlowupSubst_self_eq`,
   `TauCeti.orderAt_eq_zero_of_coordinateBlowupSubst_self_eq`: in the chart of `Xₘ`, the point
   over `a` vanishing on the centre leaves the cosupport.
