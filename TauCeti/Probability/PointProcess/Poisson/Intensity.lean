@@ -25,6 +25,8 @@ the count is almost surely infinite. For `f` integrable against `Λ`, the integr
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_apply`: `∫⁻ ω, N ω B ∂P = Λ B` for
   measurable `B`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.intensity_eq`: `intensity P N = Λ`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral`: Campbell's formula
+  `𝔼 ∫ f dN = ∫ f dΛ` for `f ≥ 0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integrable_integral`: `ω ↦ ∫ f d(N ω)` is
   integrable for `f` integrable against `Λ`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_integral`: Campbell's formula
@@ -74,6 +76,14 @@ theorem IsPoissonRandomMeasure.intensity_eq (h : IsPoissonRandomMeasure P N Λ) 
     Measure.intensity P N = Λ :=
   Measure.ext fun _ hB ↦
     (Measure.intensity_apply h.measurable.aemeasurable hB).trans (h.lintegral_apply hB)
+
+/-- **Campbell's formula** for the mean of a Poisson random measure `N` with intensity `Λ`:
+`𝔼 ∫ f dN = ∫ f dΛ` for `f ≥ 0`, an identity in `ℝ≥0∞` with no integrability or σ-finiteness
+assumption. -/
+theorem IsPoissonRandomMeasure.lintegral_lintegral (h : IsPoissonRandomMeasure P N Λ)
+    {f : X → ℝ≥0∞} (hf : AEMeasurable f Λ) : ∫⁻ ω, ∫⁻ x, f x ∂N ω ∂P = ∫⁻ x, f x ∂Λ := by
+  rw [← h.intensity_eq] at hf ⊢
+  exact (Measure.lintegral_intensity h.measurable.aemeasurable hf).symm
 
 section Integral
 

@@ -39,6 +39,8 @@ measure `C(B × L) = 𝔼[N(B) 1{N ∈ L}]` on `X × Measure X`, as the image of
 * `TauCeti.Probability.IsPoissonRandomMeasure.campbellMeasure_eq_map`: the Campbell measure of a
   Poisson random measure with σ-finite intensity.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_mecke`: the Mecke equation.
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral`: the second
+  moment `𝔼[∫ f dN ∫ g dN] = ∫ f dΛ ∫ g dΛ + ∫ f g dΛ`.
 
 ## References
 
@@ -243,5 +245,32 @@ theorem IsPoissonRandomMeasure.lintegral_mecke [SigmaFinite Λ] (h : IsPoissonRa
   have hC := Measure.lintegral_campbellMeasure (P := P) hN.aemeasurable hf
   rw [h.campbellMeasure_eq_map, lintegral_map hf hm] at hC
   exact hC.symm.trans (lintegral_prod _ (hf.comp hm).aemeasurable)
+
+/-- **Second moment of Poisson integrals**: for a Poisson random measure `N` with σ-finite
+intensity `Λ` and measurable `f, g ≥ 0`, `𝔼[∫ f dN ∫ g dN] = ∫ f dΛ ∫ g dΛ + ∫ f g dΛ`, an identity
+in `ℝ≥0∞`. -/
+theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) {f g : X → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) :
+    ∫⁻ ω, (∫⁻ x, f x ∂N ω) * ∫⁻ x, g x ∂N ω ∂P =
+      (∫⁻ x, f x ∂Λ) * (∫⁻ x, g x ∂Λ) + ∫⁻ x, f x * g x ∂Λ := by
+  have := h.isProbabilityMeasure
+  have hG : Measurable fun μ : Measure X ↦ ∫⁻ x, g x ∂μ := Measure.measurable_lintegral hg
+  have hGN : Measurable fun ω ↦ ∫⁻ x, g x ∂N ω := hG.comp h.measurable
+  -- Write the product as one integral against `N` and apply the Mecke equation.
+  calc
+    ∫⁻ ω, (∫⁻ x, f x ∂N ω) * ∫⁻ x, g x ∂N ω ∂P
+        = ∫⁻ ω, ∫⁻ x, f x * ∫⁻ y, g y ∂N ω ∂N ω ∂P := by
+          simp_rw [lintegral_mul_const _ hf]
+    _ = ∫⁻ x, ∫⁻ ω, f x * ∫⁻ y, g y ∂(N ω + Measure.dirac x) ∂P ∂Λ :=
+          h.lintegral_mecke (f := fun x μ ↦ f x * ∫⁻ y, g y ∂μ)
+            ((hf.comp measurable_fst).mul (hG.comp measurable_snd))
+    _ = ∫⁻ x, f x * (∫⁻ y, g y ∂Λ) + f x * g x ∂Λ := by
+          refine lintegral_congr fun x ↦ ?_
+          simp_rw [lintegral_add_measure, lintegral_dirac' x hg]
+          rw [lintegral_const_mul _ (hGN.add_const (g x)),
+            lintegral_add_right _ measurable_const, h.lintegral_lintegral hg.aemeasurable,
+            lintegral_const, measure_univ, mul_one, mul_add]
+    _ = _ := by
+          rw [lintegral_add_left (hf.mul_const _), lintegral_mul_const _ hf]
 
 end TauCeti.Probability
