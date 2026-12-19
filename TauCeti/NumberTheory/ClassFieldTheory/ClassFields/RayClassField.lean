@@ -689,9 +689,9 @@ instance finiteDimensional_rayClassFieldOver :
 theorem range_ideleClassNormMap_rayClassFieldOver
     [Algebra L (rayClassFieldOver K 𝔪)]
     [IsScalarTower L (rayClassFieldOver K 𝔪) (SeparableClosure K)] :
-    (ideleClassNormMap L (rayClassFieldOver K 𝔪) :
-        IdeleClassGroup (𝓞 (rayClassFieldOver K 𝔪)) (rayClassFieldOver K 𝔪) →*
-          IdeleClassGroup (𝓞 L) L).range = raySubgroup 𝔪 :=
+    -- This is the coercion `(ideleClassNormMap L _ : _ →* _)`, written without its domain: a
+    -- fresh fraction-ring instance on `𝓞 (rayClassFieldOver K 𝔪)` is slow to unify.
+    (MonoidHom.ofClass (ideleClassNormMap L (rayClassFieldOver K 𝔪))).range = raySubgroup 𝔪 :=
   (range_ideleClassNormMap_eq_of_algEquiv
     (rayClassFieldOverEquivOfAlgHom K 𝔪 IsSepClosed.lift).symm).trans
     (range_ideleClassNormMap_rayClassField 𝔪)
