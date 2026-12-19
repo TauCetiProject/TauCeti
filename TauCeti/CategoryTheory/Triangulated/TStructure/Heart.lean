@@ -167,20 +167,9 @@ theorem exists_distTriang_truncLT_truncGE (S : C) [t.IsLE S 0] [t.IsGE S (-1)] :
       (e₃ : (t.truncGE 0).obj S ≅ t.ιHeart.obj Q),
       Triangle.mk (e₁.inv ≫ (t.truncLTι 0).app S) ((t.truncGEπ 0).app S ≫ e₃.hom)
         (e₃.inv ≫ (t.truncGEδLT 0).app S ≫ e₁.hom⟦(1 : ℤ)⟧') ∈ distTriang C := by
-  have hT := t.triangleLTGE_distinguished 0 S
+  -- `τ_{< 0} S ≥ -1` and `τ_{≥ 0} S ≤ 0` are the instances `isGE_truncLT_obj` and
+  -- `isLE_truncGE_obj` of `Bounds.lean`.
   have := t.isLE_truncLT_obj S 0 (-1)
-  -- The bounds `τ_{<0} S ≥ -1` and `τ_{≥0} S ≤ 0` come from the truncation triangle of `S`, whose
-  -- vertices are `τ_{<0} S`, `S` and `τ_{≥0} S` by `triangleLTGE_obj_obj₁` and its siblings.
-  have : t.IsGE ((t.truncLT 0).obj S) (-1) := by
-    have h := t.isGE₁ _ hT (-1) (by dsimp; infer_instance) (t.isGE_of_ge _ (-1 - 1) 0)
-    rwa [triangleLTGE_obj_obj₁] at h
-  have : t.IsLE ((t.truncGE 0).obj S) 0 := by
-    have := t.isLE_shift ((t.truncLT 0).obj S) (-1) 1 (-2)
-    have h : t.IsLE ((t.triangleLTGE 0).obj S).rotate.obj₃ 0 := by
-      rw [Triangle.rotate_obj₃, triangleLTGE_obj_obj₁]
-      exact t.isLE_of_le _ (-2) 0
-    have h₂ := t.isLE₂ _ (rot_of_distTriang _ hT) 0 (by dsimp; infer_instance) h
-    rwa [Triangle.rotate_obj₂, triangleLTGE_obj_obj₃] at h₂
   have := t.isLE_shift ((t.truncLT 0).obj S) (-1) (-1) 0
   have := t.isGE_shift ((t.truncLT 0).obj S) (-1) (-1) 0
   obtain ⟨K, ⟨eK⟩⟩ := t.exists_iso_ιHeart_obj H

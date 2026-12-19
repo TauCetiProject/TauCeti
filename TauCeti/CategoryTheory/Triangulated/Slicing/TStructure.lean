@@ -40,7 +40,7 @@ which is the identity of `E`. So the truncation triangles of
   `TauCeti.Slicing.isGE_tStructure_iff_phiPlus_le`: the degrees of a nonzero object through its
   phases; `TauCeti.Slicing.bounded_tStructure`: the t-structure is bounded.
 * `TauCeti.Slicing.tStructure_add_one_le`, `TauCeti.Slicing.tStructure_add_one_ge`: moving `a`
-  to `a + 1` moves the aisles and coaisles by one degree; `TauCeti.Slicing.shift_tStructure`
+  to `a + 1` moves the aisles and coaisles by one degree; `TauCeti.Slicing.tStructure_shift`
   relates moving `a` to moving the phases of `s`.
 * `TauCeti.Slicing.P_le_heart_tStructure`: each slice `P(φ)` with `a < φ ≤ a + 1` lies in the
   heart.
@@ -182,7 +182,7 @@ theorem tStructure_add_one_ge (n : ℤ) :
 /-- The t-structure at `a` of the slicing `s.shift c`, whose slices are those of `s` with phases
 decreased by `c`, is the t-structure of `s` at `a + c`. -/
 @[simp]
-theorem shift_tStructure (c : ℝ) : (s.shift c).tStructure a = s.tStructure (a + c) := by
+theorem tStructure_shift (c : ℝ) : (s.shift c).tStructure a = s.tStructure (a + c) := by
   ext n X <;> simp [sub_add_eq_add_sub, add_right_comm a]
 
 /-- Each slice `P(φ)` with `a < φ ≤ a + 1` lies in the heart `P((a, a + 1])` of

@@ -14,6 +14,10 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 In a t-structure, a lower or upper bound passes to the first vertex if the second
 vertex satisfies that bound and the third vertex satisfies the bound shifted by one.
 
+Truncations keep bounds: if `X ≥ a` then `τ_{< b} X ≥ a`, and if `X ≤ b` then `τ_{≥ a} X ≤ b`,
+for all `a` and `b` (`isGE_truncLT_obj`, `isLE_truncGE_obj`). Mathlib's instances for this take
+`[IsTriangulated D]`; these take only `[Pretriangulated D]`.
+
 A distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `X ≤ n₀` and `Z ≥ n₁`, where `n₀ + 1 = n₁`, is
 isomorphic to the truncation triangle `τ_{≤ n₀} Y ⟶ Y ⟶ τ_{≥ n₁} Y ⟶ …` of `Y`, by an isomorphism
 which is the identity of `Y` (`exists_iso_triangleLEGE`).
@@ -45,6 +49,29 @@ lemma isLE₁ (T : Triangle D) (hT : T ∈ distTriang D) (n : ℤ)
     (h₂ : t.IsLE T.obj₂ n) (h₃ : t.IsLE T.obj₃ (n - 1)) : t.IsLE T.obj₁ n :=
   t.isLE₂ T.invRotate (inv_rot_of_distTriang T hT) n
     (t.isLE_shift T.obj₃ (n - 1) (-1) n (by omega)) h₂
+
+/-- If `X ≥ a`, then its truncation `τ_{< b} X` is `≥ a`. -/
+instance isGE_truncLT_obj (X : D) (a b : ℤ) [t.IsGE X a] : t.IsGE ((t.truncLT b).obj X) a := by
+  obtain hab | hba := le_or_gt a b
+  · -- `τ_{< b} X` is the first vertex of the truncation triangle, whose third is `≥ b ≥ a - 1`.
+    have := t.isGE_truncGE_obj X b (a - 1)
+    simpa using t.isGE₁ _ (t.triangleLTGE_distinguished b X) a (by dsimp; infer_instance)
+      (by dsimp; infer_instance)
+  · have := t.isGE_of_ge X b a
+    exact t.isGE_of_isZero (t.isZero_truncLT_obj_of_isGE b X) a
+
+/-- If `X ≤ b`, then its truncation `τ_{≥ a} X` is `≤ b`. -/
+instance isLE_truncGE_obj (X : D) (a b : ℤ) [t.IsLE X b] : t.IsLE ((t.truncGE a).obj X) b := by
+  obtain hab | hba := le_or_gt a b
+  · -- `τ_{≥ a} X` is the second vertex of the rotated truncation triangle
+    -- `X ⟶ τ_{≥ a} X ⟶ (τ_{< a} X)⟦1⟧ ⟶ X⟦1⟧`, whose third is `≤ a - 2 ≤ b`.
+    have := t.isLE_truncLT_obj X a (a - 1)
+    have := t.isLE_shift ((t.truncLT a).obj X) (a - 1) 1 (a - 2)
+    have := t.isLE_of_le (((t.truncLT a).obj X)⟦(1 : ℤ)⟧) (a - 2) b
+    simpa using t.isLE₂ _ (rot_of_distTriang _ (t.triangleLTGE_distinguished a X)) b
+      (by dsimp; infer_instance) (by dsimp; infer_instance)
+  · have := t.isLE_of_le X b (a - 1)
+    exact t.isLE_of_isZero (t.isZero_truncGE_obj_of_isLE (a - 1) a (by lia) X) b
 
 /-- A distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `X ≤ n₀` and `Z ≥ n₁`, where `n₀ + 1 = n₁`,
 is isomorphic to the truncation triangle `τ_{≤ n₀} Y ⟶ Y ⟶ τ_{≥ n₁} Y ⟶ …`, by an isomorphism
