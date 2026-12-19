@@ -10,9 +10,9 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 /-!
 # Elementary torus elements in the special linear group
 
-The type-A torus element hᵢⱼ(u), represented by the determinant-one diagonal
-`diag2nUnit hij u`, lies in the native elementary subgroup. Its six-factor
-transvection decomposition is already supplied by the diagonal API.
+The type-A torus element hᵢⱼ(u), represented by `diag2nUnit hij u`, is the
+diagonal matrix with `u` at `i`, `u⁻¹` at `j`, and `1` elsewhere. It lies in
+the elementary subgroup `Matrix.SpecialLinearGroup.elementary n R`.
 -/
 
 public section
