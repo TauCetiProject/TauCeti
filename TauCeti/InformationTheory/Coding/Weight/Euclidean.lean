@@ -68,11 +68,42 @@ theorem euclideanWeight_eq_zero {x : ι → ZMod n} : euclideanWeight x = 0 ↔ 
 theorem euclideanWeight_neg (x : ι → ZMod n) : euclideanWeight (-x) = euclideanWeight x := by
   simp [euclideanWeight_def, ZMod.natAbs_valMinAbs_neg]
 
+/-- The Hamming weight bounds the Euclidean weight from below for every modulus,
+including modulus zero. Each nonzero coordinate contributes at least one. -/
+theorem hammingNorm_le_euclideanWeight (x : ι → ZMod n) :
+    hammingNorm x ≤ euclideanWeight x := by
+  have h (a : ZMod n) : (if a ≠ 0 then 1 else 0) ≤ a.valMinAbs.natAbs ^ 2 := by
+    split
+    · exact Nat.one_le_iff_ne_zero.mpr (by simp_all)
+    · exact Nat.zero_le _
+  simpa only [Finset.sum_boole, hammingNorm, Nat.cast_id, euclideanWeight_def] using
+    Finset.sum_le_sum (s := Finset.univ) (fun i _ ↦ h (x i))
+
+/-- If every least absolute representative has magnitude at most one, the two weights
+agree, regardless of the modulus. -/
+theorem euclideanWeight_eq_hammingNorm_of_le_one (x : ι → ZMod n)
+    (hx : ∀ i, (x i).valMinAbs.natAbs ≤ 1) : euclideanWeight x = hammingNorm x := by
+  have h (i : ι) : (x i).valMinAbs.natAbs ^ 2 = if x i ≠ 0 then 1 else 0 := by
+    split
+    · have hp : (x i).valMinAbs.natAbs ≠ 0 := by simp_all
+      rw [le_antisymm (hx i) (Nat.one_le_iff_ne_zero.mpr hp), one_pow]
+    · simp_all
+  simp only [euclideanWeight_def, h, Finset.sum_boole, hammingNorm, Nat.cast_id]
+
+/-- The Euclidean and Hamming weights of a ternary word agree. -/
+@[simp]
+theorem euclideanWeight_ternary (x : ι → ZMod 3) : euclideanWeight x = hammingNorm x := by
+  apply euclideanWeight_eq_hammingNorm_of_le_one
+  intro i
+  generalize x i = a
+  fin_cases a <;> decide
+
 /-- Over `ℤ/2` the Euclidean weight of a word is its Hamming weight. -/
 @[simp]
 theorem euclideanWeight_eq_hammingNorm (x : ι → ZMod 2) : euclideanWeight x = hammingNorm x := by
-  have h (a : ZMod 2) : a.valMinAbs.natAbs ^ 2 = if a ≠ 0 then 1 else 0 := by
-    fin_cases a <;> decide
-  simp only [euclideanWeight_def, h, Finset.sum_boole, hammingNorm, Nat.cast_id]
+  apply euclideanWeight_eq_hammingNorm_of_le_one
+  intro i
+  generalize x i = a
+  fin_cases a <;> decide
 
 end TauCeti
