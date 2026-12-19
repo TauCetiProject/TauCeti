@@ -86,9 +86,8 @@ theorem contMDiff_chartTestSection_ofSupportedIn :
     · have hcz : c z.2 ∉ (L : Set E) := fun h ↦ hz ⟨c z.2, h, c.left_inv hzs⟩
       rw [e.chartTestSection_apply_of_mem c hc hce _ hzs, TestFunction.coe_ofSupportedIn,
         coe_toContDiffMapSupportedIn,
-        TauCeti.NormedContDiffMapSupportedIn.zero_on_compl z.1 hcz, Pi.zero_apply, map_zero]
-      rfl
-    · rw [e.chartTestSection_apply_of_notMem c hc hce _ hzs]
-      rfl
+        TauCeti.NormedContDiffMapSupportedIn.zero_on_compl z.1 hcz, Pi.zero_apply, map_zero,
+        Function.comp_apply, zeroSection]
+    · rw [e.chartTestSection_apply_of_notMem c hc hce _ hzs, Function.comp_apply, zeroSection]
 
 end Bundle.Trivialization
