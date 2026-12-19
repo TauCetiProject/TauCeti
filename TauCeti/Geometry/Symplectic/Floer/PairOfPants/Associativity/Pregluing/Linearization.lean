@@ -181,7 +181,7 @@ theorem
       (G' := G') (L := L) (by linarith) τ hHout (ζ := ζ) (by linarith)
   -- The structures on the output end have period one, as the end chart does.
   have hJoutp : Periodic Jout 1 :=
-    periodic_of_forall_positiveEndChart_eq inf (R := 3) fun ζ hζ ↦ hJoutq ζ (by linarith)
+    periodic_of_forall_comp_eq (positiveEndChart_add_one inf 3) fun t ↦ hJoutq (3, t) (by norm_num)
   exact
     exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds ω
     (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout hJoutp ha
@@ -297,7 +297,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
     associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H) (G := G)
       (G' := G') (L := L) (by linarith) τ hHout (ζ := ζ) (by linarith)
   -- The structures on the output end have period one, as the end chart does.
-  have hJoutp : Periodic Jout 1 := periodic_of_forall_positiveEndChart_eq inf hJoutq
+  have hJoutp : Periodic Jout 1 :=
+    periodic_of_forall_comp_eq (positiveEndChart_add_one inf T₀) fun t ↦ hJoutq (T₀, t) le_rfl
   exact
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_movingEnds ω
     (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout hJoutp ha
