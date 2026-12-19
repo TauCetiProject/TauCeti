@@ -231,8 +231,8 @@ as a function on `W × G(E, k)`. -/
 theorem hasCompactSupport_tangentialDivergence {X : E → E} (hX : HasCompactSupport X)
     (hXW : tsupport X ⊆ W) :
     HasCompactSupport fun p : W × grassmannian ℝ E k ↦ tangentialDivergence X p.1 p.2 :=
-  isProperMap_fst_of_compactSpace.hasCompactSupport_of_eq_zero_of_notMem_of_codRestrict
-    hX hXW fun _ hp ↦
+  HasCompactSupport.intro
+    (isProperMap_fst_of_compactSpace.isCompact_preimage_of_codRestrict hX hXW) fun _ hp ↦
     tangentialDivergence_eq_zero_of_notMem_tsupport hp _
 
 /-- The tangential divergence of a `C¹` test vector field, as a compactly supported continuous

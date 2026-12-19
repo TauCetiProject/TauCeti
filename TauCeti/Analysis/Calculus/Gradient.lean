@@ -45,6 +45,8 @@ chain rule for the gradient of a real profile composed with a real function.
 ## Main declarations
 
 * `TauCeti.norm_gradient_eq_norm_fderiv`: `‖∇ f x‖ = ‖fderiv 𝕜 f x‖`.
+* `Submodule.abs_fderiv_apply_starProjection_le`: the absolute derivative along a projected
+  vector is bounded by the product of its length and the norm of the projected gradient.
 * `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
   gradients, including at different points.
 * `TauCeti.gradient_add`: additivity of the gradient at a point of differentiability.

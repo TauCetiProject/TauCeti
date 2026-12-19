@@ -27,6 +27,8 @@ trace pairing `tr (A† B)`.
 
 ## Main statements
 
+* `Submodule.re_trace_starProjection_mul_starProjection_eq_sum`: the real part of `tr(P_T P_S)`
+  is the sum of `‖P_T bᵢ‖²` over an orthonormal basis `b` of `S`.
 * `LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner`: the trace of the
   compression of `T` to `W` is its diagonal sum along an orthonormal basis of `W`.
 * `LinearMap.re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner`: the same

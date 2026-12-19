@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 public import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Tilt Caccioppoli inequality for stationary Euclidean varifolds
@@ -56,18 +57,17 @@ private theorem tangentialDivergence_sq_smul_height (a ν : E) {χ : E → ℝ} 
   have hh : HasFDerivAt (fun y : E ↦ ⟪ν, y - a⟫_ℝ) (innerSL ℝ ν) x := by
     simpa only [Function.comp_def, ContinuousLinearMap.comp_id, id_eq, innerSL_apply_apply] using
       (innerSL ℝ ν).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const a)
-  have h := (hχ.hasFDerivAt.pow 2).mul hh
-  simp only [Pi.mul_def] at h
-  rw [tangentialDivergence_def, (h.smul_const ν).fderiv]
-  rw [← ContinuousLinearMap.toSpanSingleton_comp, ← ContinuousLinearMap.comp_assoc,
-    ContinuousLinearMap.comp_toSpanSingleton, ContinuousLinearMap.toSpanSingleton_comp]
+  have hg := (hχ.hasFDerivAt.pow 2).mul hh
+  simp only [Pi.mul_def] at hg
+  have hconst : tangentialDivergence (fun _ : E ↦ ν) x P = 0 := by
+    simp [tangentialDivergence_def]
+  rw [tangentialDivergence_smul (X := fun _ ↦ ν) hg.differentiableAt (differentiableAt_const ν),
+    hconst, mul_zero, zero_add, hg.fderiv]
   obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
   have hinner : ⟪ν, (P : E →L[ℝ] E) ν⟫_ℝ = ‖(P : E →L[ℝ] E) ν‖ ^ 2 := by
     rw [hP, real_inner_comm, ← Submodule.norm_sq_starProjection_eq_inner]
-  simp only [ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight,
-    ContinuousLinearMap.coe_coe, add_apply, smul_apply,
-    Nat.reduceSub, pow_one, two_nsmul, smul_eq_mul, innerSL_apply_apply,
-    hinner]
+  simp only [add_apply, smul_apply, Nat.reduceSub, pow_one, two_nsmul, smul_eq_mul,
+    innerSL_apply_apply, hinner]
   ring
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -109,8 +109,9 @@ private theorem integrable_sq_cutoff_mul (χ : 𝓓^{1}(W, ℝ)) {F : W × G →
     (hF : Continuous F) [IsFiniteMeasureOnCompacts V] :
     Integrable (fun q : W × G ↦ χ q.1 ^ 2 * F q) V := by
   refine (((χ.continuous.comp continuous_point).pow 2).mul hF).integrable_of_hasCompactSupport ?_
-  refine isProperMap_fst_of_compactSpace.hasCompactSupport_of_eq_zero_of_notMem_of_codRestrict
-    χ.hasCompactSupport χ.tsupport_subset fun q hq ↦ ?_
+  refine HasCompactSupport.intro
+    (isProperMap_fst_of_compactSpace.isCompact_preimage_of_codRestrict
+      χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
   simp [image_eq_zero_of_notMem_tsupport hq]
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -129,8 +130,9 @@ private theorem integrable_sq_height_mul_sq_projected_gradient (χ : 𝓓^{1}(W,
   have hgrad := χ.contDiff.continuous_gradient one_ne_zero
   refine ((hheight.pow 2).mul
     ((hP.clm_apply (hgrad.comp continuous_point)).norm.pow 2)).integrable_of_hasCompactSupport ?_
-  refine isProperMap_fst_of_compactSpace.hasCompactSupport_of_eq_zero_of_notMem_of_codRestrict
-    χ.hasCompactSupport χ.tsupport_subset fun q hq ↦ ?_
+  refine HasCompactSupport.intro
+    (isProperMap_fst_of_compactSpace.isCompact_preimage_of_codRestrict
+      χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
   simp [gradient_of_notMem_tsupport hq]
 
 /-- Tilt Caccioppoli inequality in one normal direction. The right-hand side uses the squared
