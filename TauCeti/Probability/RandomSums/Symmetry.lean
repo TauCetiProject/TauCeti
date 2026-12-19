@@ -79,6 +79,12 @@ law under negation. This also applies to complex vectors with their real scalar 
         ((Measure.measurePreserving_neg (P.map Z)).fun_comp_hasLaw
           (hasLaw_map hZ)).identDistrib (hasLaw_map hZ)
 
+/-- Field symmetry over `𝕜` implies field symmetry over `ℝ`, that is sign symmetry, for the
+real scalar action restricted from `𝕜`. -/
+theorem SymmetricLaw.restrictScalars [Module ℝ E] [IsScalarTower ℝ 𝕜 E] {Z : Ω → E}
+    (h : SymmetricLaw 𝕜 Z P) : SymmetricLaw ℝ Z P := fun a ha ↦ by
+  simpa only [← RCLike.real_smul_eq_coe_smul] using h (a : 𝕜) (by simpa using ha)
+
 end TauCeti
 
 namespace ProbabilityTheory.iIndepFun
