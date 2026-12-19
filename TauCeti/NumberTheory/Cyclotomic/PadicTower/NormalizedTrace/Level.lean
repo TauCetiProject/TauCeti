@@ -253,8 +253,10 @@ private theorem coe_restrictSucc_pow_apply (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω
       rw [restrictSucc, map_pow]
     _ = (τ₀ ^ i) (y : Ω) := AlgEquiv.restrictNormal_commutes _ _ y
     _ = (τ ^ i) (y : Ω) := by
-      simp only [AlgEquiv.coe_pow, τ₀]
-      rfl
+      have hcoe : (τ₀ : Ω → Ω) = (τ : Ω → Ω) := by
+        funext z
+        simp only [τ₀, AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv]
+      simp only [AlgEquiv.coe_pow, hcoe]
 
 /-- A nontrivial restriction to the next cyclotomic level generates its prime-order Galois group. -/
 private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
@@ -314,8 +316,7 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
   have hnorm (z : K (m + 1)) : ‖ρ z‖ ≤ ‖z‖ := by
     have hz := coe_restrictSucc_pow_apply p m hfix 1 z
     rw [pow_one, pow_one] at hz
-    -- Pass from the induced norms to the norm on Ω using the restriction formula.
-    change ‖(ρ z : Ω)‖ ≤ ‖(z : Ω)‖
+    simp only [AddSubgroupClass.coe_norm]
     rw [hz]
     exact (AlgEquiv.norm_apply τ (z : Ω)).le
   have hR : normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) y :=
@@ -324,15 +325,14 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
     (orderOf_restrictSucc p m hfix hmove) hnorm (hR.symm.trans h0)
   rw [finrank_succ] at h
   have hpnorm : ‖(p : K (m + 1))‖ = (p : ℝ)⁻¹ := by
-    -- The natural-number norm on the subfield is the ambient p-adic norm.
-    change ‖(p : Ω)‖ = _
-    rw [← map_natCast (algebraMap ℚ_[p] Ω), PadicAlgCl.norm_extends, Padic.norm_p]
+    rw [AddSubgroupClass.coe_norm, ← IntermediateField.algebraMap_apply (K (m + 1)),
+      map_natCast, ← map_natCast (algebraMap ℚ_[p] Ω), PadicAlgCl.norm_extends, Padic.norm_p]
   have hy := coe_restrictSucc_pow_apply p m hfix 1 y
   rw [pow_one, pow_one] at hy
-  -- Interpret the finite-extension estimate in the ambient field via its induced norm.
-  change ‖(y : Ω)‖ ≤ ‖(p : K (m + 1))‖⁻¹ * ‖(ρ y : Ω) - (y : Ω)‖ at h
-  rw [hpnorm, inv_inv, hy] at h
-  exact h
+  rw [hpnorm, inv_inv] at h
+  simp only [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_sub] at h
+  rw [hy] at h
+  simpa only [y, Subtype.coe_mk] using h
 
 /-- For `x ∈ ℚ_p(ρ (m + 1))`, `‖x - R_m x‖ ≤ p ^ (1 / p ^ (m + 1)) ‖x‖`, where `R_m` is the
 normalized trace to `ℚ_p(ρ m)`. -/
@@ -375,12 +375,12 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
       ((inv_lt_one₀ hp0).mpr hp)]
     field_simp [pow_succ, hp0.ne', sub_ne_zero.mpr hp.ne']
     ring
-  have htrace (k : ℕ) (y : Ω) (hy : y ∈ E (k + 2)) :
-      ‖normalizedTrace (E (k + 1)) Ω y‖ ≤ (p : ℝ) ^ δ k * ‖y‖ := by
-    have hy' : y ∈ K (n + k + 1 + 1) := by simpa only [E, ← Nat.add_assoc] using hy
-    change ‖normalizedTrace (K (n + k + 1)) Ω y‖ ≤
-      (p : ℝ) ^ ((p : ℝ) ^ (n + k + 1 + 1))⁻¹ * ‖y‖
-    exact norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy'
+  -- State the successive trace estimate at its concrete levels. Unfolding E and δ matches
+  -- these indices: n + (k + 1) reduces to n + k + 1, and n + (k + 2) to n + k + 1 + 1.
+  have htrace (k : ℕ) (y : Ω) (hy : y ∈ K (n + k + 1 + 1)) :
+      ‖normalizedTrace (K (n + k + 1)) Ω y‖ ≤
+        (p : ℝ) ^ ((p : ℝ) ^ (n + k + 1 + 1))⁻¹ * ‖y‖ :=
+    norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy
   have hinv (k : ℕ) (y : Ω) (hy : y ∈ E (k + 1))
       (hy0 : normalizedTrace (E k) Ω y = 0) : ‖y‖ ≤ (p : ℝ) * ‖σ y - y‖ := by
     have hy' : y ∈ K (n + k + 1) := by simpa only [E, ← Nat.add_assoc] using hy
