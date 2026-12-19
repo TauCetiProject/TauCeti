@@ -97,7 +97,8 @@ theorem exists_lt_two_pow_mem_Icc_dyadic (m : ℕ) {x : K} (hx : x ∈ Set.Icc (
     rw [Nat.cast_add_one] at h
     exact (not_le.1 h).le
   · have hcast : (k : K) + 1 = 2 ^ m := by
-      rw [← Nat.cast_add_one, heq, Nat.sub_add_cancel hone, Nat.cast_pow, Nat.cast_ofNat]
+      have : k + 1 = 2 ^ m := by omega
+      exact_mod_cast this
     rw [hcast, div_self h2.ne']
     exact hx.2
 
