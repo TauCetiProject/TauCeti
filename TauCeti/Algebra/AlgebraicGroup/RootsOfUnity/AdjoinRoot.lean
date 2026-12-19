@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import Mathlib.RingTheory.AdjoinRoot
-import Mathlib.RingTheory.Unramified.Field
 import TauCeti.Algebra.MonoidAlgebra.Etale
-import TauCeti.Algebra.MonoidAlgebra.NotReduced
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -44,9 +42,9 @@ unity: an algebra map out of either is determined by the image of its generator,
 
 public section
 
-open Polynomial
-
 namespace TauCeti.RootsOfUnityGroup
+
+open Polynomial
 
 variable {R : Type*} [CommRing R] (n : ℕ) [NeZero n]
 
@@ -84,22 +82,12 @@ theorem adjoinRootEquiv_symm_single_generator :
 exactly when `n` is invertible in `k`. -/
 theorem isReduced_adjoinRoot_X_pow_sub_one_iff {k : Type*} [Field k] :
     IsReduced (AdjoinRoot (X ^ n - 1 : k[X])) ↔ (n : k) ≠ 0 := by
-  have hcard : Nat.card (Multiplicative (ZMod n)) = n := by
-    rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
-  refine ⟨fun h hn => ?_, fun h => ?_⟩
-  · have hreduced : IsReduced (MonoidAlgebra k (Multiplicative (ZMod n))) :=
-      isReduced_of_injective (adjoinRootEquiv (R := k) n).symm
-        (adjoinRootEquiv (R := k) n).symm.injective
-    refine not_isReduced_monoidAlgebra_of_not_isUnit_card k (Multiplicative (ZMod n)) ?_ hreduced
-    rw [hcard, hn]
-    exact not_isUnit_zero
-  · have hu : IsUnit (Nat.card (Multiplicative (ZMod n)) : k) := by
-      rw [hcard]
-      exact isUnit_iff_ne_zero.mpr h
-    have := TauCeti.MonoidAlgebra.etale_of_isUnit_card k (Multiplicative (ZMod n)) hu
-    have : IsReduced (MonoidAlgebra k (Multiplicative (ZMod n))) :=
-      Algebra.FormallyUnramified.isReduced_of_field k _
-    exact isReduced_of_injective (adjoinRootEquiv (R := k) n)
-      (adjoinRootEquiv (R := k) n).injective
+  have e := adjoinRootEquiv (R := k) n
+  have hred : IsReduced (AdjoinRoot (X ^ n - 1 : k[X])) ↔
+      IsReduced (MonoidAlgebra k (Multiplicative (ZMod n))) :=
+    ⟨fun _ ↦ isReduced_of_injective e.symm e.symm.injective,
+      fun _ ↦ isReduced_of_injective e e.injective⟩
+  rw [hred, TauCeti.MonoidAlgebra.isReduced_iff_isUnit_card, isUnit_iff_ne_zero,
+    Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
 
 end TauCeti.RootsOfUnityGroup
