@@ -158,6 +158,7 @@ theorem finprod_zpow_neg_log_valuation_eq_abs_norm {a : K} (ha : a ≠ 0) :
     (∏ᶠ v : HeightOneSpectrum R,
         (Nat.card (R ⧸ v.asIdeal) : ℚ) ^ (-WithZero.log (v.valuation K a))) =
       |Algebra.norm ℚ a| := by
+  have : Ring.HasFiniteQuotients R := .of_module_finite ℤ R
   simpa [FractionalIdeal.count_spanSingleton_eq_neg_log_valuation] using
     FractionalIdeal.finprod_zpow_count_eq_absNorm
       (FractionalIdeal.spanSingleton_ne_zero_iff (S := R⁰).mpr ha)
