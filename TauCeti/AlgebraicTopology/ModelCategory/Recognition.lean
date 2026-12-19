@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.Basic
+public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
 # Recognition of cofibrantly generated model categories
@@ -25,9 +26,6 @@ model structure, whose trivial cofibrations are `J.rlp.llp` and whose trivial fi
 * `HomotopicalAlgebra.exists_modelCategory_of_generators`: the recognition theorem for a category
   without given classes, as an existence statement that also identifies the trivial cofibrations
   and the trivial fibrations.
-* `CategoryTheory.MorphismProperty.isWeakFactorizationSystem_llp_rlp`: if every morphism factors
-  as a morphism in `T.rlp.llp` followed by one in `T.rlp`, these classes form a weak factorization
-  system.
 * `CategoryTheory.MorphismProperty.inf_rlp_le_rlp_of_inf_llp_rlp_le_llp_rlp` and
   `CategoryTheory.MorphismProperty.inf_llp_rlp_le_llp_rlp_of_inf_rlp_le_rlp`: the two directions of
   the retract argument.
@@ -47,12 +45,6 @@ universe v u
 namespace CategoryTheory.MorphismProperty
 
 variable {C : Type u} [Category.{v} C]
-
-/-- If every morphism factors as a morphism in `T.rlp.llp` followed by one in `T.rlp`, then these
-two classes form a weak factorization system. -/
-lemma isWeakFactorizationSystem_llp_rlp (T : MorphismProperty C)
-    [HasFactorization T.rlp.llp T.rlp] : IsWeakFactorizationSystem T.rlp.llp T.rlp :=
-  { rlp := rlp_llp_rlp T, llp := rfl }
 
 /-- The first retract argument in the recognition theorem for cofibrantly generated model
 categories. Suppose that `I.rlp ≤ W`, that `W` contains `i` whenever it contains `p` and `i ≫ p`,
