@@ -66,6 +66,8 @@ is used anywhere.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients `a, b, c`
   and the data `f, G` of the weak equation for `energyFormH1 a b c` with right-hand side
   `f - div G` by a scalar preserves its weak solutions.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq_add`: the same for the right-hand side
+  `f + h - div G` with two scalar data.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_integral_inner_of_eq`: the same for a weak
   equation `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` with no `f` term, for a single `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`: the same scaling for the weak
@@ -523,6 +525,23 @@ theorem energyFormH1_smul_coefficients (a : EuclideanSpace ℝ ι → Matrix ι 
   energyFormIntegral_smul _ _ _ _ _ _ r
 
 open scoped Gradient in
+/-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `h`, `G` of the weak equation for
+the energy form `energyFormH1 a b c` with right-hand side `f + h - div G` by the same scalar `t`
+preserves its weak solutions. -/
+theorem energyFormH1_smul_coefficients_eq_of_eq_add {u : W1p mu Omega 2}
+    {b G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f h : EuclideanSpace ℝ ι → ℝ}
+    {φ : 𝓓(Omega, ℝ)} (t : ℝ)
+    (hu : energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        (∫ x in Omega, f x * φ x ∂mu) + ∫ x in Omega, h x * φ x ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        (∫ x in Omega, (t • f) x * φ x ∂mu) + ∫ x in Omega, (t • h) x * φ x ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu]
+  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+    mul_add]
+
+open scoped Gradient in
 /-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `G` of the weak equation for the
 energy form `energyFormH1 a b c` with right-hand side `f - div G` by the same scalar `t` preserves
 its weak solutions. -/
@@ -535,9 +554,9 @@ theorem energyFormH1_smul_coefficients_eq_of_eq {u : W1p mu Omega 2}
     energyFormH1 (t • a) (t • b) (t • c) u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
       (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
         ∫ x in Omega, (t • f) x * φ x ∂mu := by
-  rw [energyFormH1_smul_coefficients, hu]
-  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-    mul_add]
+  simpa only [smul_zero, Pi.zero_apply, zero_mul, integral_zero, add_zero] using
+    energyFormH1_smul_coefficients_eq_of_eq_add (h := 0) t (by simpa only [Pi.zero_apply,
+      zero_mul, integral_zero, add_zero] using hu)
 
 /-- Multiplying the coefficients `a`, `b`, `c` and the datum `G` of the weak equation
 `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` by the same scalar `t` preserves it, for any field `F` and
