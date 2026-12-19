@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Norms and basic inequalities for averages
@@ -68,6 +69,9 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over it is at most the integral of the extended norm over it.
 * `TauCeti.average_mono_ae`: the average of integrable real functions is monotone under an almost
   everywhere inequality.
+* `TauCeti.setAverage_pos_of_isOpen`: a real function continuous, almost everywhere nonnegative
+  and integrable on an open set of finite measure, and positive at one of its points, has positive
+  average over it.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
@@ -222,6 +226,17 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
     (h : f ≤ᵐ[μ] g) : ⨍ x, f x ∂μ ≤ ⨍ x, g x ∂μ := by
   rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left (integral_mono_ae hf hg h) (inv_nonneg.2 measureReal_nonneg)
+
+/-- A real function continuous, almost everywhere nonnegative and integrable on an open set of
+finite measure has positive average over the set once it is positive at some point of the set. -/
+theorem setAverage_pos_of_isOpen [TopologicalSpace X] [μ.IsOpenPosMeasure] {U : Set X}
+    {g : X → ℝ} {y : X} (hU : IsOpen U) (hfin : μ U ≠ ⊤) (hg : ContinuousOn g U)
+    (hnn : 0 ≤ᵐ[μ.restrict U] g) (hi : IntegrableOn g U μ) (hy : y ∈ U) (hpos : 0 < g y) :
+    0 < ⨍ z in U, g z ∂μ := by
+  have hint : 0 < ∫ z in U, g z ∂μ := hg.setIntegral_pos_of_mem_closure_interior hi hnn hy
+    (hU.interior_eq.symm ▸ subset_closure hy) hpos
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_pos (inv_pos.2 (ENNReal.toReal_pos (hU.measure_pos μ ⟨y, hy⟩).ne' hfin)) hint
 
 end Mono
 
