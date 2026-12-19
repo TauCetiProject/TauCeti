@@ -33,8 +33,8 @@ Maschke's theorem is for actions that are linear over the base ring.
   a projection onto that submodule.
 * `LinearMap.semilinearAverage_eq_self_iff`: a linear map is its own average exactly when it is
   equivariant.
-* `Submodule.exists_isCompl_forall_smul_mem`: if every submodule of `M` has a complement, for
-  example over a field, then an invariant submodule has an invariant complement.
+* `Submodule.exists_isCompl_forall_smul_mem`: an invariant submodule with a linear complement has
+  an invariant complement.
 * `LinearMap.exists_equivariant_section_of_section`: an equivariant map with a linear section has
   an equivariant linear section.
 
@@ -138,14 +138,13 @@ end Average
 end LinearMap
 
 /-- **Maschke's theorem for semilinear representations.** Let a finite group `G` with invertible
-order in `R` act semilinearly on `M`. If every submodule of `M` has a complement, for instance if
-`R` is a field, then every invariant submodule of `M` has an invariant complement. -/
+order in `R` act semilinearly on `M`. If an invariant submodule of `M` has a complement, then it has
+an invariant complement. Over a field, `exists_isCompl` gives the first complement. -/
 theorem Submodule.exists_isCompl_forall_smul_mem {G R M : Type*} [Group G] [Fintype G] [CommRing R]
     [MulSemiringAction G R] [Invertible (Fintype.card G : R)] [AddCommGroup M] [Module R M]
-    [DistribMulAction G M] [SMulDistribClass G R M] [ComplementedLattice (Submodule R M)]
-    {W : Submodule R M} (hW : ∀ (g : G), ∀ w ∈ W, g • w ∈ W) :
+    [DistribMulAction G M] [SMulDistribClass G R M]
+    {W W₀ : Submodule R M} (h₀ : IsCompl W W₀) (hW : ∀ (g : G), ∀ w ∈ W, g • w ∈ W) :
     ∃ W' : Submodule R M, IsCompl W W' ∧ ∀ (g : G), ∀ w ∈ W', g • w ∈ W' := by
-  obtain ⟨W₀, h₀⟩ := exists_isCompl W
   have hproj : LinearMap.IsProj W (W.projection W₀ h₀) :=
     ⟨fun x ↦ Submodule.projection_apply_mem h₀ x,
       fun x hx ↦ Submodule.projection_apply_left h₀ ⟨x, hx⟩⟩
