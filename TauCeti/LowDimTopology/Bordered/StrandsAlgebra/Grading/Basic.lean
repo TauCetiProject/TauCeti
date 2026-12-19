@@ -703,6 +703,24 @@ theorem length_trans_of_target_eq {φ ψ : StrandDiagram α} (h : φ.target = ψ
     (φ.trans ψ).length = φ.length + ψ.length := by
   simp only [length_def, boundary_trans_of_target_eq h, Pi.add_apply, mul_add, sum_add_distrib]
 
+/-- The total length of a sequence of diagrams is the length functional applied to the sum of the
+boundaries of their classes. -/
+theorem sum_map_length (ρ : List (StrandDiagram α)) :
+    (ρ.map length).sum = ∑ x, (#{y | y < x} : ℤ) * (ρ.map boundary).sum x := by
+  induction ρ with
+  | nil => simp
+  | cons φ ρ ih =>
+    simp only [List.map_cons, List.sum_cons, ih, length_def, Pi.add_apply, mul_add,
+      sum_add_distrib]
+
+/-- A nonempty sequence of diagrams none of which is an identity diagram has positive total
+length. -/
+theorem sum_map_length_pos {ρ : List (StrandDiagram α)} (hρ : ∀ φ ∈ ρ, φ ≠ idOn φ.source)
+    (hne : ρ ≠ []) : 0 < (ρ.map length).sum := by
+  refine List.sum_pos _ (fun ℓ hℓ ↦ ?_) (by simpa using hne)
+  obtain ⟨φ, hφ, rfl⟩ := List.mem_map.1 hℓ
+  exact length_pos (hρ φ hφ)
+
 /-- **A concatenation is an identity diagram exactly when both factors are.** -/
 theorem trans_eq_idOn_source_iff {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
     φ.trans ψ = idOn (φ.trans ψ).source ↔ φ = idOn φ.source ∧ ψ = idOn ψ.source := by
