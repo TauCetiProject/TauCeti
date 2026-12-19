@@ -24,9 +24,9 @@ Every point of the open cone is the apex or a point `mk x t` at height `t > 0`
 (`TauCeti.OpenCone.eq_apex_or_exists_eq_mk`), two points `mk x t` and `mk y s` agree exactly when
 `t = s` and either `t = 0` or `x = y` (`TauCeti.OpenCone.mk_eq_mk_iff`), and `mk x t` is the apex
 exactly when `t = 0` (`TauCeti.OpenCone.mk_eq_apex_iff`). A property of the apex and of the points
-`mk x t` holds everywhere (`TauCeti.OpenCone.ind`), so maps out of the open cone are determined by
-these values (`TauCeti.OpenCone.hom_ext`). A map `f : L → ℝ≥0 → Y` taking a constant value at
-height zero descends to the open cone (`TauCeti.OpenCone.lift`), uniquely
+`mk x t` holds everywhere (`TauCeti.OpenCone.induction`), so maps out of the open cone are
+determined by these values (`TauCeti.OpenCone.hom_ext`). A map `f : L → ℝ≥0 → Y` taking a
+constant value at height zero descends to the open cone (`TauCeti.OpenCone.lift`), uniquely
 (`TauCeti.OpenCone.lift_unique`), continuously when `f` is jointly continuous
 (`TauCeti.OpenCone.continuous_lift`). A quotient map out of
 `(L × ℝ≥0) ⊕ Unit` with the same fibres as `TauCeti.OpenCone.proj` identifies its target with the
@@ -160,8 +160,8 @@ theorem eq_apex_or_exists_eq_mk (c : OpenCone L) :
 /-- **Induction on the open cone.** A property of the apex and of every point `mk x t` holds at
 every point of the open cone. -/
 @[elab_as_elim]
-theorem ind {P : OpenCone L → Prop} (h_apex : P (apex L)) (h_mk : ∀ x t, P (mk x t))
-    (c : OpenCone L) : P c := by
+theorem induction {motive : OpenCone L → Prop} (h_apex : motive (apex L))
+    (h_mk : ∀ x t, motive (mk x t)) (c : OpenCone L) : motive c := by
   obtain ⟨(⟨x, t⟩ | u), rfl⟩ := surjective_proj L c
   exacts [h_mk x t, h_apex]
 
@@ -169,7 +169,7 @@ theorem ind {P : OpenCone L → Prop} (h_apex : P (apex L)) (h_mk : ∀ x t, P (
 `mk x t`. -/
 theorem hom_ext {Y : Type*} {f g : OpenCone L → Y} (h_apex : f (apex L) = g (apex L))
     (h_mk : ∀ x t, f (mk x t) = g (mk x t)) : f = g :=
-  funext (ind h_apex h_mk)
+  funext (induction h_apex h_mk)
 
 /-- The open cone on the empty space is the single point `apex`. -/
 instance instUniqueOfIsEmpty [IsEmpty L] : Unique (OpenCone L) where

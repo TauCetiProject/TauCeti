@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.MulAction
-public import TauCeti.Topology.Algebra.GroupAction.OrbitSupNorm
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.SupNorm
 public import TauCeti.Topology.OpenCone
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import Mathlib.Topology.Order.Compact
