@@ -56,15 +56,15 @@ theorem symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap (n : 
     LinearEquiv.trans_apply, ← toLinearMap_symmetricTensorEquiv, ← LinearEquiv.coe_baseChange,
     LinearEquiv.symm_apply_apply]
 
-/-- On `1 ⊗ symmetricTensorMap x`, the comparison is `symmetricTensorMap` applied to the scalar
-extension `baseChangeHomogeneousEquiv` of `1 ⊗ x`. -/
-theorem symmetricTensorsBaseChangeEquiv_one_tmul_symmetricTensorMap (n : ℕ)
+/-- `symmetricTensorMap` of the scalar extension `baseChangeHomogeneousEquiv` of `s ⊗ x` is the
+comparison applied to `s ⊗ symmetricTensorMap x`. -/
+theorem symmetricTensorMap_baseChangeHomogeneousEquiv_tmul (n : ℕ) (s : S)
     (x : homogeneousSubmodule (R := R) (M := M) n) :
-    symmetricTensorsBaseChangeEquiv R M S n (1 ⊗ₜ symmetricTensorMap R M n x) =
-      symmetricTensorMap S (S ⊗[R] M) n (baseChangeHomogeneousEquiv R M S n (1 ⊗ₜ x)) := by
+    symmetricTensorMap S (S ⊗[R] M) n (baseChangeHomogeneousEquiv R M S n (s ⊗ₜ x)) =
+      symmetricTensorsBaseChangeEquiv R M S n (s ⊗ₜ symmetricTensorMap R M n x) := by
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul]
-    using LinearMap.congr_fun
-      (symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap R M S n) (1 ⊗ₜ x)
+    using (LinearMap.congr_fun
+      (symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap R M S n) (s ⊗ₜ x)).symm
 
 /-- On a pure scalar tensor, the comparison extends coefficients in the homogeneous
 divided-power algebra and multiplies by the scalar. -/

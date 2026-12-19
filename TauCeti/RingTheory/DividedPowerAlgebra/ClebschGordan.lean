@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.RingTheory.DividedPowerAlgebra.Coproduct
 public import TauCeti.RingTheory.DividedPowerAlgebra.TensorMap
@@ -323,14 +324,14 @@ theorem symmetricTensorsClebschGordan_comp_baseChange (S : Type*) [CommRing S] [
     TensorProduct.map_tmul, LinearMap.baseChange_tmul] at h
   simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, distribBaseChange_tmul, TensorProduct.map_tmul,
-    LinearMap.baseChange_tmul, symmetricTensorsBaseChangeEquiv_one_tmul_symmetricTensorMap,
+    LinearMap.baseChange_tmul, ← symmetricTensorMap_baseChangeHomogeneousEquiv_tmul,
     mapSymmetricTensors_symmetricTensorMap, symmetricTensorsClebschGordan_symmetricTensorMap_tmul,
     h]
   generalize clebschGordan R M a b j (t ⊗ₜ s) = w
   induction w using TensorProduct.inductionOn with
   | tmul x₁ x₂ =>
     simp only [distribBaseChange_tmul, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
-      symmetricTensorsBaseChangeEquiv_one_tmul_symmetricTensorMap]
+      ← symmetricTensorMap_baseChangeHomogeneousEquiv_tmul]
   | add w w' hw hw' => simp only [tmul_add, map_add, hw, hw']
 
 end TauCeti.TensorPower
