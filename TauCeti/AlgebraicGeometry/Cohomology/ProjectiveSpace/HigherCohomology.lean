@@ -530,7 +530,8 @@ open scoped Classical in
 /-- Reindexing the Čech complex from the open cover `chartCover b` to finite sets of
 coordinates. -/
 private abbrev cechCompIso :=
-  cechComplexCompIso (chartFunctor b) (coordCover κ) (sectionsPresheaf (R := R) (M := M) m)
+  CategoryTheory.Functor.cechComplexCompIso (chartFunctor b) (coordCover κ) (sectionsPresheaf (R
+    := R) (M := M) m)
     fun _ ↦ isIso_piComparison_chartFunctor b
 
 variable [Fintype κ] [DecidableEq κ]
@@ -634,7 +635,8 @@ private lemma cohomologyIsoHomologyLaurentCech_naturality {m' : ℤ}
         HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
           (Functor.whiskerLeft (chartFunctor b).op
             ((SheafOfModules.toSheaf _).map φ).hom)) q := by
-    rw [← HomologicalComplex.homologyMap_comp, cechComplexFunctor_map_comp_cechComplexCompIso_hom,
+    rw [← HomologicalComplex.homologyMap_comp,
+      CategoryTheory.Functor.cechComplexFunctor_map_comp_cechComplexCompIso_hom,
       HomologicalComplex.homologyMap_comp]
   have h₃ : HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
         (Functor.whiskerLeft (chartFunctor b).op

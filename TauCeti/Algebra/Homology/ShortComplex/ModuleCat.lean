@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.LinearAlgebra.Exact
@@ -254,6 +255,21 @@ theorem ShortExact.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_sel
 end CategoryTheory.ShortComplex
 
 namespace ModuleCat
+
+section RestrictScalars
+
+universe u₁ u₂
+
+variable {R : Type u₁} {S : Type u₂} [Ring R] [Ring S]
+
+/-- Restriction of scalars followed by forgetting preserves homology, since it is the
+forgetful functor on the original module category. -/
+noncomputable instance (f : R →+* S) :
+    (restrictScalars f ⋙ forget₂ (ModuleCat.{v} R) Ab).PreservesHomology := by
+  -- The two functors and their zero-morphism preservation instances are definitionally equal.
+  exact inferInstanceAs (forget₂ (ModuleCat.{v} S) Ab).PreservesHomology
+
+end RestrictScalars
 
 section Conj
 

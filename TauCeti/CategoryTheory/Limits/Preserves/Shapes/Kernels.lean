@@ -38,6 +38,11 @@ section HasZeroMorphisms
 
 variable [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
 
+/-- A zero-preserving functor takes the parallel pair `(f, 0)` to `(F.map f, 0)`. -/
+def mapParallelPairZeroIso {X Y : C} (f : X ⟶ Y) :
+    parallelPair f 0 ⋙ F ≅ parallelPair (F.map f) 0 :=
+  diagramIsoParallelPair _ ≪≫ parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp)
+
 /-- If `F` preserves the kernel of `f` and `F.map f` is a monomorphism, then `F` sends the kernel
 of `f` to a zero object. -/
 lemma isZero_obj_kernel_of_mono_map {X Y : C} (f : X ⟶ Y) [HasKernel f]

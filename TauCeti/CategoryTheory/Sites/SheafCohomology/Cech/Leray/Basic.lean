@@ -58,8 +58,6 @@ Induction on the degree, for all sheaves at once, concludes.
   (`TauCeti.CategoryTheory.cechInjectiveCokernelSequence_shortExact`);
 * `TauCeti.CategoryTheory.homologyCechComplexIsoH`: for a Leray covering `U`, `Hⁿ(U, F) ≅ Hⁿ(F)`
   for every `n`;
-* `TauCeti.CategoryTheory.homologyMap_comp_homologyCechComplexIsoH_hom`: this isomorphism is
-  natural in `F`;
 * `TauCeti.CategoryTheory.homologyCechComplexIsoH_zero`: in degree `0` it is the identification of
   both groups with the global sections (`TauCeti.CategoryTheory.homologyZeroCechIso`);
 * `TauCeti.CategoryTheory.δ_comp_homologyCechComplexIsoH_one_hom` and
@@ -212,23 +210,31 @@ variable [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
 
 /-- The Leray condition: `F` has no cohomology in positive degrees on the finite products
 `U (a 0) × ⋯ × U (a m)` of members of the family. -/
-private def IsLerayProd (F : Sheaf J AddCommGrpCat.{v}) : Prop :=
+def IsLerayProd (F : Sheaf J AddCommGrpCat.{v}) : Prop :=
   ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ), Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j)))
+
+omit [EnoughInjectives (Sheaf J AddCommGrpCat.{v})] in
+/-- The Leray condition is the vanishing of all positive cohomology on the tuple products. -/
+lemma isLerayProd_iff (F : Sheaf J AddCommGrpCat.{v}) : IsLerayProd U F ↔
+    ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
+      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j))) :=
+  Iff.rfl
 
 variable {U}
 
 /-- The Čech complexes of the injective cokernel sequence of a Leray sheaf form a short exact
 sequence. -/
-private lemma cechSeq_shortExact {F : Sheaf J AddCommGrpCat.{v}} (hF : IsLerayProd U F) :
+lemma cechInjectiveCokernelSequence_shortExact_of_isLerayProd {F : Sheaf J AddCommGrpCat.{v}}
+    (hF : IsLerayProd U F) :
     (cechInjectiveCokernelSequence U F).ShortExact :=
-  cechInjectiveCokernelSequence_shortExact U fun m a ↦ hF m a 0
+  cechInjectiveCokernelSequence_shortExact U fun m a ↦ (isLerayProd_iff U F).1 hF m a 0
 
 /-- The cokernel `Q` of the chosen injective embedding of a Leray sheaf is again Leray. -/
-private lemma isLerayProd_cokernel {F : Sheaf J AddCommGrpCat.{v}} (hF : IsLerayProd U F) :
+lemma isLerayProd_cokernel_injective_ι {F : Sheaf J AddCommGrpCat.{v}} (hF : IsLerayProd U F) :
     IsLerayProd U (cokernel (Injective.ι F)) :=
-  fun m a k ↦ _root_.CategoryTheory.Sheaf.H'.subsingleton_X₃
+  (isLerayProd_iff U _).2 fun m a k ↦ _root_.CategoryTheory.Sheaf.H'.subsingleton_X₃
     (injectiveCokernelSequence_shortExact F) _ (k + 1)
-    (Abelian.Ext.subsingleton_of_injective _ _ _) (hF m a (k + 1))
+    (Abelian.Ext.subsingleton_of_injective _ _ _) ((isLerayProd_iff U F).1 hF m a (k + 1))
 
 variable (U)
 
@@ -238,10 +244,13 @@ private lemma isZero_homology_cechComplex_under (F : Sheaf J AddCommGrpCat.{v}) 
     IsZero (((cechComplexFunctor U).obj (Injective.under F).obj).homology (k + 1)) :=
   (exactAt_cechComplexFunctor_obj_obj_of_injective U (Injective.under F) k).isZero_homology
 
+omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
 /-- The Čech connecting map `Hⁿ(U, Q) ⟶ Hⁿ⁺¹(U, F)` is onto. -/
-private lemma epi_δ_cechSeq {F : Sheaf J AddCommGrpCat.{v}} (hF : IsLerayProd U F) (n : ℕ) :
-    Epi ((cechSeq_shortExact hF).δ n (n + 1) rfl) :=
-  (cechSeq_shortExact hF).epi_δ n (n + 1) _ (isZero_homology_cechComplex_under U F n)
+lemma epi_δ_cechInjectiveCokernelSequence {F : Sheaf J AddCommGrpCat.{v}}
+    (hS : (cechInjectiveCokernelSequence U F).ShortExact) (n : ℕ) :
+    Epi (hS.δ n (n + 1) rfl) :=
+  hS.epi_δ n (n + 1) _
+    (isZero_homology_cechComplex_under U F n)
 
 omit [HasFiniteProducts C] in
 /-- The connecting map `H⁰(Q) ⟶ H¹(F)` is onto, since `H¹` of the injective sheaf vanishes. -/
@@ -258,10 +267,12 @@ cokernel of the degree `0` map induced by `I ⟶ Q`, through their connecting ma
 private def cechIsoOne (F : Sheaf J AddCommGrpCat.{v}) (hF : IsLerayProd U F) :
     ((cechComplexFunctor U).obj F.obj).homology 1 ≅
       AddCommGrpCat.of (_root_.CategoryTheory.Sheaf.H.{v} F 1) :=
-  have := epi_δ_cechSeq U hF 0
+  have := epi_δ_cechInjectiveCokernelSequence U
+    (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF) 0
   have := epi_ofHom_δ_zero F
   CokernelCofork.mapIsoOfIsColimit
-    ((cechSeq_shortExact hF).homology_exact₃ 0 1 rfl).gIsCokernel
+    ((cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF).homology_exact₃
+      0 1 rfl).gIsCokernel
     (_root_.CategoryTheory.Sheaf.H.longSequence_exact₃'
       (injectiveCokernelSequence_shortExact F) 0 1 rfl).gIsCokernel
     (Arrow.isoMk (homologyZeroCechIso U hT hU (Injective.under F))
@@ -271,12 +282,15 @@ private def cechIsoOne (F : Sheaf J AddCommGrpCat.{v}) (hF : IsLerayProd U F) :
 /-- The degree-one comparison commutes with the Čech connecting map `H⁰(U, Q) ⟶ H¹(U, F)` and
 `H⁰(Q) ⟶ H¹(F)`. -/
 private lemma δ_comp_cechIsoOne_hom (F : Sheaf J AddCommGrpCat.{v}) (hF : IsLerayProd U F) :
-    (cechSeq_shortExact hF).δ 0 1 rfl ≫ (cechIsoOne U hT hU F hF).hom =
+    (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF).δ 0 1 rfl ≫
+        (cechIsoOne U hT hU F hF).hom =
       (homologyZeroCechIso U hT hU _).hom ≫ AddCommGrpCat.ofHom
         (_root_.CategoryTheory.Sheaf.H.δ (injectiveCokernelSequence_shortExact F) 0 1 rfl) := by
-  have := epi_δ_cechSeq U hF 0
+  have := epi_δ_cechInjectiveCokernelSequence U
+    (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF) 0
   exact CokernelCofork.π_mapOfIsColimit _
-    ((cechSeq_shortExact hF).homology_exact₃ 0 1 rfl).gIsCokernel _
+    ((cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF).homology_exact₃
+      0 1 rfl).gIsCokernel _
 
 /-- **Leray's theorem, in the form constructed by induction.** The comparison is defined by
 dimension shifting along the chosen injective cokernel sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 0`: in degree
@@ -290,10 +304,10 @@ private def cechIsoAux :
   | 0, F, _ => homologyZeroCechIso U hT hU F
   | 1, F, hF => cechIsoOne U hT hU F hF
   | n + 1 + 1, F, hF =>
-    ((cechSeq_shortExact hF).δIso (n + 1) (n + 1 + 1) rfl
+    ((cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF).δIso (n + 1) (n + 1 + 1) rfl
         (isZero_homology_cechComplex_under U F n)
         (isZero_homology_cechComplex_under U F (n + 1))).symm ≪≫
-      cechIsoAux (n + 1) _ (isLerayProd_cokernel hF) ≪≫
+      cechIsoAux (n + 1) _ (isLerayProd_cokernel_injective_ι hF) ≪≫
       (AddEquiv.ofBijective _ (_root_.CategoryTheory.Sheaf.H.δ_bijective
         (injectiveCokernelSequence_shortExact F) (n + 1) (n + 1 + 1) rfl
         inferInstance inferInstance)).toAddCommGrpIso
@@ -303,13 +317,15 @@ cokernel sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 0`. -/
 @[reassoc]
 private lemma δ_comp_cechIsoAux_hom (n : ℕ) (F : Sheaf J AddCommGrpCat.{v})
     (hF : IsLerayProd U F) :
-    (cechSeq_shortExact hF).δ n (n + 1) rfl ≫ (cechIsoAux U hT hU (n + 1) F hF).hom =
-      (cechIsoAux U hT hU n _ (isLerayProd_cokernel hF)).hom ≫ AddCommGrpCat.ofHom
+    (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF).δ n (n + 1) rfl ≫
+        (cechIsoAux U hT hU (n + 1) F hF).hom =
+      (cechIsoAux U hT hU n _ (isLerayProd_cokernel_injective_ι hF)).hom ≫ AddCommGrpCat.ofHom
         (_root_.CategoryTheory.Sheaf.H.δ (injectiveCokernelSequence_shortExact F) n (n + 1)
           rfl) := by
   rcases n with _ | n
   · exact δ_comp_cechIsoOne_hom U hT hU F hF
-  · have := (cechSeq_shortExact hF).isIso_δ (n + 1) (n + 1 + 1) rfl
+  · have := (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hF).isIso_δ
+      (n + 1) (n + 1 + 1) rfl
       (isZero_homology_cechComplex_under U F n)
       (isZero_homology_cechComplex_under U F (n + 1))
     simp only [cechIsoAux, Iso.trans_hom, Iso.symm_hom, ShortComplex.ShortExact.δIso, asIso_inv,
@@ -317,52 +333,6 @@ private lemma δ_comp_cechIsoAux_hom (n : ℕ) (F : Sheaf J AddCommGrpCat.{v})
     -- `AddEquiv.ofBijective δ _` has underlying homomorphism `δ` by construction; Mathlib states
     -- no lemma for its `toAddMonoidHom`
     rfl
-
-/-- The comparison is natural in the sheaf. -/
-private lemma cechIsoAux_naturality (n : ℕ) :
-    ∀ {F G : Sheaf J AddCommGrpCat.{v}} (hF : IsLerayProd U F) (hG : IsLerayProd U G)
-      (f : F ⟶ G),
-      HomologicalComplex.homologyMap ((cechComplexFunctor U).map f.hom) n ≫
-          (cechIsoAux U hT hU n G hG).hom =
-        (cechIsoAux U hT hU n F hF).hom ≫
-          AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.map f n) := by
-  induction n with
-  | zero =>
-    intro F G _ _ f
-    exact homologyMap_comp_homologyZeroCechIso_hom U hT hU f
-  | succ n ih =>
-    intro F G hF hG f
-    have := epi_δ_cechSeq U hF n
-    rw [← cancel_epi ((cechSeq_shortExact hF).δ n (n + 1) rfl)]
-    -- `f` extends to a morphism of the chosen injective cokernel sequences, with last component `g`
-    let g : cokernel (Injective.ι F) ⟶ cokernel (Injective.ι G) :=
-      ((injectiveCokernelSequence_shortExact F).homOfInjective
-        (T := injectiveCokernelSequence G) f).τ₃
-    have hδC : (cechSeq_shortExact hF).δ n (n + 1) rfl ≫
-        HomologicalComplex.homologyMap ((cechComplexFunctor U).map f.hom) (n + 1) =
-          HomologicalComplex.homologyMap ((cechComplexFunctor U).map g.hom) n ≫
-            (cechSeq_shortExact hG).δ n (n + 1) rfl := by
-      simpa only [cechInjectiveCokernelSequenceMap_τ₁, cechInjectiveCokernelSequenceMap_τ₃] using
-        HomologicalComplex.HomologySequence.δ_naturality
-          (cechInjectiveCokernelSequenceMap U f) (cechSeq_shortExact hF) (cechSeq_shortExact hG)
-          n (n + 1) rfl
-    have hδH : AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.map g n) ≫
-        AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.δ
-          (injectiveCokernelSequence_shortExact G) n (n + 1) rfl) =
-        AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.δ
-          (injectiveCokernelSequence_shortExact F) n (n + 1) rfl) ≫
-          AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.map f (n + 1)) := by
-      ext x
-      simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.coe_comp,
-        Function.comp_apply]
-      have h := _root_.CategoryTheory.Sheaf.H.δ_naturality n (n + 1) rfl
-        (injectiveCokernelSequence_shortExact F) (injectiveCokernelSequence_shortExact G)
-        ((injectiveCokernelSequence_shortExact F).homOfInjective
-          (T := injectiveCokernelSequence G) f) x
-      rwa [ShortComplex.ShortExact.homOfInjective_τ₁] at h
-    rw [reassoc_of% hδC, δ_comp_cechIsoAux_hom,
-      reassoc_of% (ih (isLerayProd_cokernel hF) (isLerayProd_cokernel hG) g), hδH,
-      ← δ_comp_cechIsoAux_hom_assoc]
 
 /-- The comparison is compatible with refinement of Leray families. -/
 private lemma cechIsoAux_refinement {κ : Type v} (V : κ → C) (hV : J.CoversTop V) (n : ℕ) :
@@ -376,16 +346,19 @@ private lemma cechIsoAux_refinement {κ : Type v} (V : κ → C) (hV : J.CoversT
     exact homologyMap_cechComplexMap_comp_homologyZeroCechIso_hom U hT hU V hV F φ
   | succ n ih =>
     intro F hFU hFV φ
-    have := epi_δ_cechSeq V hFV n
-    rw [← cancel_epi ((cechSeq_shortExact hFV).δ n (n + 1) rfl)]
-    have hδ : (cechSeq_shortExact hFV).δ n (n + 1) rfl ≫
+    have := epi_δ_cechInjectiveCokernelSequence V
+      (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hFV) n
+    rw [← cancel_epi
+      ((cechInjectiveCokernelSequence_shortExact_of_isLerayProd hFV).δ n (n + 1) rfl)]
+    have hδ : (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hFV).δ n (n + 1) rfl ≫
         HomologicalComplex.homologyMap (cechComplexMap F.obj φ) (n + 1) =
           HomologicalComplex.homologyMap (cechComplexMap (cokernel (Injective.ι F)).obj φ) n ≫
-            (cechSeq_shortExact hFU).δ n (n + 1) rfl :=
+            (cechInjectiveCokernelSequence_shortExact_of_isLerayProd hFU).δ n (n + 1) rfl :=
       HomologicalComplex.HomologySequence.δ_naturality
         (cechInjectiveCokernelSequenceRefinement U V F φ) _ _ n (n + 1) rfl
     rw [reassoc_of% hδ, δ_comp_cechIsoAux_hom,
-      reassoc_of% (ih (isLerayProd_cokernel hFU) (isLerayProd_cokernel hFV) φ),
+      reassoc_of%
+        (ih (isLerayProd_cokernel_injective_ι hFU) (isLerayProd_cokernel_injective_ι hFV) φ),
       δ_comp_cechIsoAux_hom]
 
 /-! ### Leray's theorem -/
@@ -394,11 +367,9 @@ private lemma cechIsoAux_refinement {κ : Type v} (V : κ → C) (hV : J.CoversT
 whose maps to the terminal object `T` generate a covering sieve, and let `F` be an abelian sheaf
 with no cohomology in positive degrees on any finite product `U (a 0) × ⋯ × U (a m)` of members of
 `U`. Then the Čech cohomology `Hⁿ(U, F)`, the cohomology of the Čech complex of `F` for `U`, is
-isomorphic to the sheaf cohomology `Hⁿ(F)`, for every `n`, naturally in `F`
-(`TauCeti.CategoryTheory.homologyMap_comp_homologyCechComplexIsoH_hom`). -/
+isomorphic to the sheaf cohomology `Hⁿ(F)`, for every `n`. -/
 def homologyCechComplexIsoH (F : Sheaf J AddCommGrpCat.{v})
-    (hF : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j)))) (n : ℕ) :
+    (hF : IsLerayProd U F) (n : ℕ) :
     ((cechComplexFunctor U).obj F.obj).homology n ≅
       AddCommGrpCat.of (_root_.CategoryTheory.Sheaf.H.{v} F n) :=
   cechIsoAux U hT hU n F hF
@@ -407,8 +378,7 @@ def homologyCechComplexIsoH (F : Sheaf J AddCommGrpCat.{v})
 the global sections. -/
 @[simp]
 lemma homologyCechComplexIsoH_zero (F : Sheaf J AddCommGrpCat.{v})
-    (hF : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j)))) :
+    (hF : IsLerayProd U F) :
     homologyCechComplexIsoH U hT hU F hF 0 = homologyZeroCechIso U hT hU F :=
   (rfl)
 
@@ -417,8 +387,7 @@ lemma homologyCechComplexIsoH_zero (F : Sheaf J AddCommGrpCat.{v})
 `0 ⟶ F ⟶ I ⟶ Q ⟶ 0`. The short exactness witness of its Čech complexes may be any one. -/
 @[reassoc]
 lemma δ_comp_homologyCechComplexIsoH_one_hom (F : Sheaf J AddCommGrpCat.{v})
-    (hF : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j))))
+    (hF : IsLerayProd U F)
     (hS : (cechInjectiveCokernelSequence U F).ShortExact) :
     hS.δ 0 1 rfl ≫ (homologyCechComplexIsoH U hT hU F hF 1).hom =
       (homologyZeroCechIso U hT hU (cokernel (Injective.ι F))).hom ≫
@@ -432,10 +401,8 @@ lemma δ_comp_homologyCechComplexIsoH_one_hom (F : Sheaf J AddCommGrpCat.{v})
 exactness witness of its Čech complexes may be any one. -/
 @[reassoc]
 lemma δ_comp_homologyCechComplexIsoH_succ_hom (F : Sheaf J AddCommGrpCat.{v})
-    (hF : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j))))
-    (hQ : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton ((cokernel (Injective.ι F)).H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j))))
+    (hF : IsLerayProd U F)
+    (hQ : IsLerayProd U (cokernel (Injective.ι F)))
     (hS : (cechInjectiveCokernelSequence U F).ShortExact) (n : ℕ) :
     hS.δ n (n + 1) rfl ≫ (homologyCechComplexIsoH U hT hU F hF (n + 1)).hom =
       (homologyCechComplexIsoH U hT hU (cokernel (Injective.ι F)) hQ n).hom ≫
@@ -443,31 +410,14 @@ lemma δ_comp_homologyCechComplexIsoH_succ_hom (F : Sheaf J AddCommGrpCat.{v})
           (injectiveCokernelSequence_shortExact F) n (n + 1) rfl) :=
   δ_comp_cechIsoAux_hom U hT hU n F hF
 
-/-- **Naturality of Leray's theorem.** The comparison `Hⁿ(U, F) ≅ Hⁿ(F)` commutes with the maps
-induced by a morphism `F ⟶ G` of sheaves which both satisfy the hypotheses of Leray's theorem. -/
-@[reassoc]
-theorem homologyMap_comp_homologyCechComplexIsoH_hom {F G : Sheaf J AddCommGrpCat.{v}}
-    (hF : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j))))
-    (hG : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (G.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j))))
-    (f : F ⟶ G) (n : ℕ) :
-    HomologicalComplex.homologyMap ((cechComplexFunctor U).map f.hom) n ≫
-        (homologyCechComplexIsoH U hT hU G hG n).hom =
-      (homologyCechComplexIsoH U hT hU F hF n).hom ≫
-        AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.map f n) :=
-  cechIsoAux_naturality U hT hU n hF hG f
-
 /-- **Leray's theorem and refinement.** For two families `U` and `V` covering the terminal object
 on which `F` satisfies the hypotheses of Leray's theorem, the map `Hⁿ(V, F) ⟶ Hⁿ(U, F)` induced by
 a morphism of families `U ⟶ V` commutes with the comparisons with `Hⁿ(F)`. -/
 @[reassoc]
 theorem homologyMap_cechComplexMap_comp_homologyCechComplexIsoH_hom {κ : Type v} (V : κ → C)
     (hV : J.CoversTop V) (F : Sheaf J AddCommGrpCat.{v})
-    (hFU : ∀ (m : ℕ) (a : Fin (m + 1) → ι) (k : ℕ),
-      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ U (a j))))
-    (hFV : ∀ (m : ℕ) (a : Fin (m + 1) → κ) (k : ℕ),
-      Subsingleton (F.H'.{v} (k + 1) (∏ᶜ fun j ↦ V (a j))))
+    (hFU : IsLerayProd U F)
+    (hFV : IsLerayProd V F)
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (n : ℕ) :
     HomologicalComplex.homologyMap (cechComplexMap F.obj φ) n ≫
         (homologyCechComplexIsoH U hT hU F hFU n).hom =

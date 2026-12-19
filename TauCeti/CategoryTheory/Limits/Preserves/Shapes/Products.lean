@@ -8,7 +8,9 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
-# Preserving the coproducts that exist
+# Product comparisons and preservation of coproducts
+
+The product comparison for the identity functor is the identity morphism.
 
 A functor preserves the colimit of a diagram that has no colimit, because there is no colimit
 cocone to preserve. So a functor preserves all colimits of shape `Discrete J` as soon as it
@@ -26,6 +28,14 @@ public section
 universe w v v' u u'
 
 namespace CategoryTheory.Limits
+
+/-- The canonical product comparison for the identity functor is the identity. -/
+@[simp]
+lemma piComparison_id {C : Type u} [Category.{v} C] {J : Type w} [HasProductsOfShape J C]
+    (X : J → C) : piComparison (𝟭 C) X = 𝟙 _ := by
+  apply Pi.hom_ext
+  intro j
+  exact (piComparison_comp_π (𝟭 C) X j).trans (Category.id_comp _).symm
 
 /-- A functor preserves all coproducts of shape `Discrete J` once it preserves those that exist:
 a missing coproduct has no colimit cocone to preserve. -/

@@ -264,6 +264,10 @@ end RingEquiv
 
 namespace ModuleCat
 
+/-- Restriction of scalars does not change the underlying additive group or its maps. -/
+lemma restrictScalars_comp_forget₂ (f : R →+* S) :
+    restrictScalars f ⋙ forget₂ (ModuleCat.{v} R) Ab = forget₂ (ModuleCat.{v} S) Ab := rfl
+
 /-- A scalar killed by `f : R →+* S` acts by zero on every `S`-module with scalars restricted
 along `f`. -/
 theorem restrictScalars.smul_eq_zero_of_map_eq_zero {f : R →+* S} {M : ModuleCat.{v} S} {r : R}
