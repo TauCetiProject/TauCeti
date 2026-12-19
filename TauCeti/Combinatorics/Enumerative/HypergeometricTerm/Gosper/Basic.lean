@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Gosper.Equation
 public import TauCeti.Algebra.Polynomial.Gosper.Form
-public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.GosperSummable
+public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Gosper.Summable
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Roots
@@ -16,11 +16,15 @@ import TauCeti.Algebra.Polynomial.Taylor
 /-!
 # Gosper's theorem
 
-Let `t : ℕ → K` satisfy `p(k) t(k + 1) = q(k) t(k)` for every `k`, and let `(a, b, c)` be a Gosper
-form of `q / p`, so that `q / p = (a / b) · c(X + 1) / c` with `a`, `b` shift-coprime. Gosper's
-theorem says that `t` has a hypergeometric antidifference exactly when Gosper's equation
-`a(X) x(X + 1) - b(X - 1) x(X) = c(X)` has a polynomial solution `x`, and then
-`z(k) = b(k - 1) x(k) t(k) / c(k)` is one (Petkovšek–Wilf–Zeilberger, Section 5.2).
+Let `t : ℕ → K` satisfy `p(k) t(k + 1) = q(k) t(k)` for every `k`, with `p ≠ 0`, and let
+`(a, b, c)` be a Gosper form of `q / p`, so that `q / p = (a / b) · c(X + 1) / c` with `a`, `b`
+shift-coprime. Gosper's theorem (Petkovšek–Wilf–Zeilberger, Section 5.2) says that, over a field
+of characteristic zero and when `t(k) ≠ 0` for infinitely many `k`, the sequence `t` has a
+hypergeometric antidifference exactly when Gosper's equation
+`a(X) x(X + 1) - b(X - 1) x(X) = c(X)` has a polynomial solution `x`. For such a solution, the
+term `z(k) = b(k - 1) x(k) t(k) / c(k)` satisfies `z(k + 1) - z(k) = t(k)` at every `k` with
+`p(k) ≠ 0`, `c(k) ≠ 0` and `c(k + 1) ≠ 0`; at the finitely many other `k` it need not, and the
+antidifference is obtained from `z` by changing finitely many values.
 
 ## Main results
 

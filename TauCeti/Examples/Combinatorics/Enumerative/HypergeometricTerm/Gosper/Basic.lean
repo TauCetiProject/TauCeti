@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Gosper
+import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Gosper.Basic
 
 /-!
 # Checks for Gosper's theorem

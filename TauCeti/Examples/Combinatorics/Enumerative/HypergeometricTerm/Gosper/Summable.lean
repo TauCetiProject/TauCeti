@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.GosperSummable
+import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Gosper.Summable
 
 /-!
 # Checks for Gosper-summable sequences
