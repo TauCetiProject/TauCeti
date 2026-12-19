@@ -12,14 +12,15 @@ public import Mathlib.LinearAlgebra.Finsupp.LSum
 /-!
 # Finitely supported functions as a functor on modules
 
-For a type `α`, the functor `ModuleCat.finsuppFunctor R α` sends an `R`-module `M` to the module
-`α →₀ M` of finitely supported functions from `α` to `M`. It is a direct sum of copies of the
-identity functor, so it preserves all colimits.
+For a type `α`, the functor `TauCeti.ModuleCat.finsuppFunctor R α` sends an `R`-module `M` to the
+module `α →₀ M` of finitely supported functions from `α` to `M`. It is a direct sum of copies of
+the identity functor, so it preserves all colimits.
 
 ## Main definitions and results
 
-* `ModuleCat.finsuppFunctor`: the functor `M ↦ (α →₀ M)`.
-* `ModuleCat.finsuppFunctor_preservesColimitsOfSize`: this functor preserves colimits of every size.
+* `TauCeti.ModuleCat.finsuppFunctor`: the functor `M ↦ (α →₀ M)`.
+* `TauCeti.ModuleCat.finsuppFunctor_preservesColimitsOfSize`: this functor preserves colimits of
+  every size.
 -/
 
 public section
@@ -30,7 +31,9 @@ open CategoryTheory Limits
 
 universe t₁ t₂ v u
 
-namespace ModuleCat
+namespace TauCeti.ModuleCat
+
+open _root_.ModuleCat
 
 variable (R : Type u) [Ring R] (α : Type v)
 
@@ -80,4 +83,4 @@ instance finsuppFunctor_preservesColimitsOfSize :
               congr(($(hm j)).hom (Finsupp.single a y)))
         exact congr(($h).hom x).trans (he s a x).symm }⟩⟩⟩
 
-end ModuleCat
+end TauCeti.ModuleCat

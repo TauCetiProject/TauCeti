@@ -22,10 +22,10 @@ colimits of modules are exact. Direct sums of modules are exact, which gives
 
 ## Main results
 
-* `groupHomology.chainsFunctor_preservesColimits`: inhomogeneous chains preserve colimits of
+* `TauCeti.groupHomology.chainsFunctor_preservesColimits`: inhomogeneous chains preserve colimits of
   representations.
-* `groupHomology.functor_preservesColimitsOfShape`: `Hₙ(G, -)` preserves colimits of every exact
-  shape.
+* `TauCeti.groupHomology.functor_preservesColimitsOfShape`: `Hₙ(G, -)` preserves colimits of every
+  exact shape.
 * `CategoryTheory.Limits.IsColimit.groupHomologyDirectSumEquiv`: the homology of a direct sum of
   representations is the direct sum of the homologies, by the maps that the inclusions induce.
 
@@ -42,15 +42,18 @@ open CategoryTheory Limits DirectSum
 
 universe u
 
-namespace groupHomology
+namespace TauCeti.groupHomology
+
+open _root_.groupHomology
 
 variable (k G : Type u) [CommRing k] [Group G]
 
 /-- The degree `n` inhomogeneous chains are the finitely supported functions from `Gⁿ` to the
 representation, naturally in the representation. -/
-def chainsFunctorCompEvalIso (n : ℕ) :
+private def chainsFunctorCompEvalIso (n : ℕ) :
     chainsFunctor k G ⋙ HomologicalComplex.eval _ _ n ≅
       forget₂ (Rep k G) (ModuleCat k) ⋙ ModuleCat.finsuppFunctor k (Fin n → G) :=
+  -- The degree `n` chains of `A` are the module `(Fin n → G) →₀ A` by definition.
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
     ModuleCat.hom_ext (chainsMap_id_f_hom_eq_mapRange n f)
 
@@ -59,14 +62,21 @@ instance chainsFunctor_preservesColimits : PreservesColimits (chainsFunctor k G)
   preservesColimitsOfShape := HomologicalComplex.preservesColimitsOfShape_of_eval _ fun n ↦
     preservesColimitsOfShape_of_natIso (chainsFunctorCompEvalIso k G n).symm
 
+/-- `Hₙ(G, -)` is the functor of inhomogeneous chains followed by the homology in degree `n`. -/
+private def functorIsoChainsFunctorComp (n : ℕ) :
+    functor k G n ≅
+      chainsFunctor k G ⋙ HomologicalComplex.homologyFunctor (ModuleCat k) _ n :=
+  -- `groupHomology A n` is the homology of the chain complex of `A`, and `groupHomology.map` is the
+  -- map on homology of the chain map, both by definition.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
+
 /-- `Hₙ(G, -)` preserves colimits of every shape whose colimits of modules are exact. In particular,
 it preserves direct sums. -/
 instance functor_preservesColimitsOfShape (n : ℕ) (J : Type u) [SmallCategory J]
     [HasExactColimitsOfShape J (ModuleCat.{u} k)] : PreservesColimitsOfShape J (functor k G n) :=
-  inferInstanceAs <| PreservesColimitsOfShape J
-    (chainsFunctor k G ⋙ HomologicalComplex.homologyFunctor (ModuleCat k) _ n)
+  preservesColimitsOfShape_of_natIso (functorIsoChainsFunctorComp k G n).symm
 
-end groupHomology
+end TauCeti.groupHomology
 
 namespace CategoryTheory.Limits.IsColimit
 
