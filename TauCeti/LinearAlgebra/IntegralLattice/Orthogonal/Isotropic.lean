@@ -104,7 +104,7 @@ theorem exists_isPrimitive_integralNorm_eq_zero (hiso : ¬ L.norm.Anisotropic) :
 section IsotropicPair
 
 /-- Pairing to one is symmetric in the two lattice vectors. -/
-theorem integralForm_eq_one_symm {v w : L} (h : L.integralForm v w = 1) :
+private theorem integralForm_eq_one_symm {v w : L} (h : L.integralForm v w = 1) :
     L.integralForm w v = 1 := (L.isSymm_integralForm.eq w v).trans h
 
 variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
@@ -189,7 +189,7 @@ radical-quotient projection on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic,
 theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
     {v : L} (hprim : IsPrimitive v) (x : L.integralForm.orthogonal (ℤ ∙ v)) :
     L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ v)) x = 0 ↔ (x : L) ∈ ℤ ∙ v := by
-  rw [restrictRadicalQuotientMap_apply, radicalQuotientMap_eq_zero_iff]
+  rw [restrictRadicalQuotientMap_eq_zero_iff]
   constructor
   · intro hx
     have hker : LinearMap.ker (L.form (v : V)) ≤ LinearMap.ker (L.form ((x : L) : V)) := by
@@ -204,7 +204,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
     exact hprim.mem_span_singleton_of_coe_eq_smul (x := (x : L)) hxq
   · intro hx
     obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
-    rw [coe_restrictCarrierEquiv_apply, one_tmul_mem_radical_restrict_iff]
+    rw [one_tmul_mem_radical_restrict_iff]
     intro y
     rw [← hk, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
       LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp y.property, mul_zero]

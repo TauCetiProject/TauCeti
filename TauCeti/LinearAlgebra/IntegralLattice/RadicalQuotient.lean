@@ -312,7 +312,7 @@ theorem signature_radicalQuotient :
   simp only [signature, L.sigPos_radicalQuotient, L.sigNeg_radicalQuotient, hnull]
 
 /-- The restricted pairing on a lattice vector and a pure tensor. -/
-theorem form_restrictCarrierEquiv_tmul (L : IntegralLattice V) (S : Submodule ℤ L)
+private theorem form_restrictCarrierEquiv_tmul (L : IntegralLattice V) (S : Submodule ℤ L)
     (x y : S) (q : ℚ) :
     (L.restrict S).form (L.restrictCarrierEquiv S x) (q ⊗ₜ[ℤ] y) = q * L.integralForm x y := by
   simp only [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul, one_smul,
@@ -342,10 +342,10 @@ section Restrict
 
 /-- A vector in the restricted radical pairs trivially with the image of the restriction. -/
 theorem form_restrictMap_eq_zero_of_mem_radical (L : IntegralLattice V)
-    {S : Submodule ℤ L} {x : S} (hx : (L.restrictCarrierEquiv S x : ℚ ⊗[ℤ] S) ∈
+    {S : Submodule ℤ L} {x : S} (hx : (1 : ℚ) ⊗ₜ[ℤ] x ∈
       (L.restrict S).radical) (z : ℚ ⊗[ℤ] S) :
     L.form ((x : L) : V) (L.restrictMap S z) = 0 := by
-  simpa only [← L.form_restrictMap, coe_restrictCarrierEquiv_apply, restrictMap_tmul, one_smul]
+  simpa only [← L.form_restrictMap, restrictMap_tmul, one_smul]
     using ((L.restrict S).mem_radical_iff _).mp hx z
 
 variable (S : Submodule ℤ L)
