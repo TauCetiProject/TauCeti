@@ -86,23 +86,21 @@ theorem existsUnique_twistedLeibniz (hx : IsFreeGradedCommutative 𝒜 x deg)
   have hF'a (a : A) : (F' a : Matrix (Fin 2) (Fin 2) B) = F a := by
     simpa only [F'] using
       AlgHom.coe_codRestrict F U (fun a => htri ⟨a, Algebra.mem_top, rfl⟩) a
-  have hφa (a : A) : F a 0 0 = φ a := by
+  have hdiag (k : Fin 2) (g : A →ₐ[K] B)
+      (hg : (Matrix.upperTriangularDiagonalAlgHom K B (Fin 2) k).comp F' = g) (a : A) :
+      F a k k = g a := by
     calc
-      F a 0 0 = (F' a).val 0 0 := congrArg (fun M => M 0 0) (hF'a a).symm
-      _ = φ a := by
+      F a k k = (F' a).val k k := congrArg (fun M => M k k) (hF'a a).symm
+      _ = g a := by
         simpa only [AlgHom.comp_apply, Matrix.upperTriangularDiagonalAlgHom_apply] using
-          AlgHom.congr_fun hφ a
-  have hψa (a : A) : F a 1 1 = ψ a := by
-    calc
-      F a 1 1 = (F' a).val 1 1 := congrArg (fun M => M 1 1) (hF'a a).symm
-      _ = ψ a := by
-        simpa only [AlgHom.comp_apply, Matrix.upperTriangularDiagonalAlgHom_apply] using
-          AlgHom.congr_fun hψ a
+          AlgHom.congr_fun hg a
+  have hφa (a : A) : F a 0 0 = φ a := hdiag 0 φ hφ a
+  have hψa (a : A) : F a 1 1 = ψ a := hdiag 1 ψ hψ a
   let D : A →ₗ[K] B := (Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap
   have hDx (i : ι) : D (x i) = b i := by
     simp [D, hFx, u]
   have hD (a c : A) : D (a * c) = φ a * D c + D a * ψ c := by
-    exact matrixEntry_twistedLeibniz F φ ψ hφa hψa a c
+    exact matrixEntry_twistedLeibniz_of_ne F 0 1 (by decide) φ ψ hφa hψa a c
   refine ⟨D, ⟨hDx, hD⟩, fun E hE => ?_⟩
   exact eq_of_twistedLeibniz_of_adjoin_eq_top φ ψ hE.2 hD hx.adjoin_range_eq_top (by
     rintro a ⟨i, rfl⟩

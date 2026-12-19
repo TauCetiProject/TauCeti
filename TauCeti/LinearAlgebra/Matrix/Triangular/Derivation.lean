@@ -137,6 +137,7 @@ theorem triangularDerivation_mul [Semiring A] [Algebra R A]
       simp [Matrix.mul_apply, Fin.sum_univ_two, hx.1, hx.2.1, hx.2.2, hy.1, hy.2.1, hy.2.2]
   have h := matrixEntry_twistedLeibniz_of_ne Φ 1 0 (by decide) σ (AlgHom.id R A)
     (fun c ↦ (hdiag c).2.2) (fun c ↦ (hdiag c).1) a b
-  simpa only [triangularDerivation, AlgHom.id_apply, add_comm] using h
+  rw [add_comm]
+  simpa only [triangularDerivation, AlgHom.id_apply] using h
 
 end TauCeti

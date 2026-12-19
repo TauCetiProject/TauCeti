@@ -42,14 +42,10 @@ variable {k R : Type*} [CommSemiring k] [Semiring R] [Algebra k R] {σ : R →�
 `σ r` and `r` is a `σ`-derivation: `Φ r = !![σ r, δ r; *, r]` forces the skew Leibniz rule
 `δ (a b) = σ a δ b + δ a b`. -/
 def ofMatrix (Φ : R →ₐ[k] Matrix (Fin 2) (Fin 2) R) (h₀₀ : ∀ r, Φ r 0 0 = σ r)
-    (h₁₁ : ∀ r, Φ r 1 1 = r) : SigmaDerivation σ := by
-  let D : R →ₗ[k] R := Matrix.entryLinearMap k R 0 1 ∘ₗ Φ.toLinearMap
-  have hD : ∀ a b, D (a * b) = σ a * D b + D a * (AlgHom.id k R) b :=
-    matrixEntry_twistedLeibniz Φ σ (AlgHom.id k R) h₀₀ h₁₁
-  exact
-    { toLinearMap := D
-      leibniz' := hD
-      map_one' := by simp [D] }
+    (h₁₁ : ∀ r, Φ r 1 1 = r) : SigmaDerivation σ where
+  toLinearMap := Matrix.entryLinearMap k R 0 1 ∘ₗ Φ.toLinearMap
+  leibniz' := matrixEntry_twistedLeibniz_of_ne Φ 0 1 (by decide) σ (AlgHom.id k R) h₀₀ h₁₁
+  map_one' := by simp
 
 /-- The value of `ofMatrix` is the upper-right entry of the matrix. -/
 @[simp]
