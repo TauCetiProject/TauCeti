@@ -74,13 +74,10 @@ theorem map_holomorphicGermsOfFun_eq_matrixFunction {A : Matrix n n ℂ}
     rw [Finset.mem_coe, Multiset.mem_toFinset, mem_roots (minpoly.ne_zero (Matrix.isIntegral A)),
       ← rootMultiplicity_pos (minpoly.ne_zero (Matrix.isIntegral A)), ← jordanIndex_def]
     exact (jordanIndex_pos_iff A μ).2 hμ
-  -- Over `ℂ` the minimal polynomial splits: it is the product of `(X - μ) ^ jordanIndex A μ`.
   have hm (z : ℂ) : (minpoly ℂ A).eval z =
       ∏ μ ∈ (minpoly ℂ A).roots.toFinset, (z - μ) ^ jordanIndex A μ := by
-    conv_lhs => rw [← prod_multiset_X_sub_C_of_monic_of_roots_card_eq
-      (minpoly.monic (Matrix.isIntegral A)) IsAlgClosed.card_roots_eq_natDegree,
-      Finset.prod_multiset_map_count]
-    simp only [eval_prod, eval_pow, eval_sub, eval_X, eval_C, count_roots, jordanIndex_def]
+    conv_lhs => rw [minpoly_eq_prod_X_sub_C_pow_jordanIndex A]
+    simp only [eval_prod, eval_pow, eval_sub, eval_X, eval_C]
   obtain ⟨r, U, q, hU, hAU, hq, hfr, hr⟩ :=
     hf.exists_polynomial_sub_eq_prod_pow_mul_and_iteratedDeriv_eq (minpoly ℂ A).roots.toFinset
       (jordanIndex A)
@@ -96,8 +93,8 @@ theorem map_holomorphicGermsOfFun_eq_matrixFunction {A : Matrix n n ℂ}
     rw [← holomorphicGerms.ofFun_mul, ← holomorphicGerms.ofFun_add]
     refine holomorphicGerms.ofFun_eq_of_eqOn _ _ hU hAU fun z hz ↦ ?_
     rw [Pi.add_apply, Pi.mul_apply, hm, ← hfr z hz, add_sub_cancel]
-  rw [hgerm, map_add, map_mul, hpoly, hpoly, minpoly.aeval, zero_mul, add_zero,
-    matrixFunction_def]
+  rw [hgerm]
+  simp only [map_add, map_mul, hpoly, minpoly.aeval, zero_mul, add_zero, matrixFunction_def]
   refine (primaryFunction_eq_aeval (isHermiteInterpolant_iff.2 fun μ hμ j hj ↦ ?_)).symm
   rw [← hr μ (hS hμ) j hj, Polynomial.iteratedDeriv]
 
@@ -113,7 +110,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-- For a function `f` holomorphic near the spectrum of a complex square matrix `A`, the
 holomorphic germ calculus of `A` (for the spectral norm) sends the germ of `f` to the matrix
 function `f(A)`. -/
-theorem holomorphicCalculus_ofFun_eq_matrixFunction (A : Matrix n n ℂ) {f : ℂ → ℂ}
+@[simp] theorem holomorphicCalculus_ofFun_eq_matrixFunction (A : Matrix n n ℂ) {f : ℂ → ℂ}
     (hf : AnalyticOnNhd ℂ f (spectrum ℂ A)) :
     holomorphicCalculus A (holomorphicGerms.ofFun f hf) = matrixFunction f A :=
   (holomorphicCalculus A).map_holomorphicGermsOfFun_eq_matrixFunction (holomorphicCalculus_id A) hf
@@ -129,7 +126,7 @@ theorem holomorphicCalculusOn_eq_matrixFunction (A : Matrix n n ℂ) (U : Opens 
 /-- For a function `f` holomorphic on an open neighbourhood `U` of the spectrum of a complex
 square matrix `A`, the holomorphic calculus of `A` on `U` (for the spectral norm) sends `f` to the
 matrix function `f(A)`. -/
-theorem holomorphicCalculusOn_of_eq_matrixFunction (A : Matrix n n ℂ) (U : Opens ℂ)
+@[simp] theorem holomorphicCalculusOn_of_eq_matrixFunction (A : Matrix n n ℂ) (U : Opens ℂ)
     (hA : spectrum ℂ A ⊆ U) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U) :
     holomorphicCalculusOn A U hA (of U f hf) = matrixFunction f A := by
   rw [← holomorphicCalculus_toGerm, toGerm_of, holomorphicCalculus_ofFun_eq_matrixFunction]
