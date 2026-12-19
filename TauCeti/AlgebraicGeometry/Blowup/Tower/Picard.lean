@@ -219,14 +219,9 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
     Chow.classIntersectionNumber k Y (T.picardHom a).toMul (T.picardHom b).toMul =
       Chow.classIntersectionNumber k X a.1.toMul b.1.toMul -
         ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ) := by
-  refine inductionOnOver (S := Spec (.of k)) (motive := fun {n} {Y} T [_] [_] ↦
-    ∀ (hT : IsRegularPointTower X T) (a b : Additive (LineBundleClass X) × (Fin n → ℤ)),
-      Chow.classIntersectionNumber k Y (T.picardHom a).toMul (T.picardHom b).toMul =
-        Chow.classIntersectionNumber k X a.1.toMul b.1.toMul -
-          ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ)) T ?_ ?_ hT a b
-  · intro _ _ _; simp
-  · intro n Y T I _ _ _ _ hcomp ih ht a b
-    obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
+  induction hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+  | nil => simp
+  | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
     have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     have := T.isLocallyNoetherian
     have := T.isProjectiveOver k
@@ -235,7 +230,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
       (T.picardHom (a.1, a.2 ∘ Fin.castSucc)).toMul
       (T.picardHom (b.1, b.2 ∘ Fin.castSucc)).toMul (a.2 (Fin.last n)) (b.2 (Fin.last n))
     rw [← picardHom_snoc_toMul, ← picardHom_snoc_toMul] at hstep
-    rw [hstep, ih hT (a.1, a.2 ∘ Fin.castSucc) (b.1, b.2 ∘ Fin.castSucc), Fin.sum_univ_castSucc,
+    rw [hstep, ih (a.1, a.2 ∘ Fin.castSucc) (b.1, b.2 ∘ Fin.castSucc), Fin.sum_univ_castSucc,
       centreResidueDegree_snoc_last k hT hp hreg hdim]
     simp only [centreResidueDegree_snoc_castSucc k hT hp hreg hdim, Function.comp_apply]
     exact (sub_add_eq_sub_sub _ _ _).symm
@@ -286,23 +281,17 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     LineBundleClass.mk (Y.canonicalBundle k 2) =
       LineBundleClass.pullback T.toBase (LineBundleClass.mk (X.canonicalBundle k 2)) *
         ∏ i, T.exceptionalClass i := by
-  refine inductionOnOver (S := Spec (.of k)) (motive := fun {_} {Y} T [_] [_] ↦
-    ∀ (hT : IsRegularPointTower X T) (hdeg : ∀ i, hT.centreResidueDegree k i = 1),
-      haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
-      LineBundleClass.mk (Y.canonicalBundle k 2) =
-        LineBundleClass.pullback T.toBase (LineBundleClass.mk (X.canonicalBundle k 2)) *
-          ∏ i, T.exceptionalClass i) T ?_ ?_ hT hdeg
-  · intro _ _
+  induction hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+  | nil =>
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]
-  · intro n Y T I _ _ _ _ hcomp ih ht hdeg
-    obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
+  | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
     obtain ⟨hdeg', _⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
     have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
     have hstep := mk_canonicalBundle_blowup_of_smooth k hp
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩) rfl
-    rw [hstep, ih hT hdeg']
+    rw [hstep, ih hdeg']
     simp only [LineBundleClass.pullback_mul, LineBundleClass.pullback_prod, Fin.prod_univ_castSucc,
       toBase_snoc, ← LineBundleClass.pullback_comp, exceptionalClass_snoc_castSucc,
       exceptionalClass_snoc_last, mul_assoc]

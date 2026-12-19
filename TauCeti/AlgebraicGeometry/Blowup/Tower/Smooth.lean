@@ -37,14 +37,11 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
     (hT : IsRegularPointTower X T) [hY : Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k)) := by
-  refine inductionOnOver (S := Spec (.of k)) (motive := fun {_} {Y} T [_] [_] ↦
-    ∀ (hT : IsRegularPointTower X T), (∀ i, hT.centreResidueDegree k i = 1) →
-      SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k))) T ?_ ?_ hT hdeg
-  · intro _ _; infer_instance
-  · intro n Y T I _ _ _ _ hcomp ih ht hdeg
-    obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
+  induction hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+  | nil => infer_instance
+  | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
     obtain ⟨hprefix, hlast⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
-    have := ih hT hprefix
+    have := ih hprefix
     have hsm := Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
       (Y ↘ Spec (.of k)) hp hlast _
       (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
