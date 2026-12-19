@@ -219,15 +219,14 @@ instance instCompleteLattice : CompleteLattice M.Flat :=
   (gi M).liftCompleteLattice.copy (· ≤ ·) rfl ⊤
     (SetLike.coe_injective M.closure_ground.symm) ⊥ rfl (· ⊔ ·) rfl
     (· ⊓ ·) (funext₂ fun F G ↦ SetLike.coe_injective (F.isFlat.inter G.isFlat).closure.symm)
-    sSup (funext fun S ↦ SetLike.coe_injective <| by
-      change _ = M.closure
-        (⋃₀ (Subtype.val '' ((⟨·, coe_subset_ground _⟩ : M.Flat → Iic M.E) '' S)))
-      rw [image_image, sUnion_image]; rfl)
-    sInf (funext fun S ↦ SetLike.coe_injective <| by
-      change _ = M.closure
-        (M.E ∩ ⋂₀ (Subtype.val '' ((⟨·, coe_subset_ground _⟩ : M.Flat → Iic M.E) '' S)))
-      rw [image_image, sInter_image]
-      exact (sInf S).isFlat.closure.symm)
+    sSup (funext fun S ↦ IsLUB.unique
+      ⟨fun _ hF ↦ le_closure_of_subset (subset_biUnion_of_mem hF),
+        fun _ hG ↦ closure_le_of_subset (iUnion₂_subset hG)⟩
+      (@isLUB_sSup _ (gi M).liftCompleteLattice.toCompleteSemilatticeSup S))
+    sInf (funext fun S ↦ IsGLB.unique
+      ⟨fun _ hF ↦ inter_subset_right.trans (biInter_subset_of_mem hF),
+        fun G hG ↦ subset_inter G.coe_subset_ground (subset_iInter₂ hG)⟩
+      (@isGLB_sInf _ (gi M).liftCompleteLattice.toCompleteSemilatticeInf S))
 
 @[simp] lemma coe_iSup {ι : Sort*} (F : ι → M.Flat) :
     ((⨆ i, F i : M.Flat) : Set α) = M.closure (⋃ i, (F i : Set α)) := by
