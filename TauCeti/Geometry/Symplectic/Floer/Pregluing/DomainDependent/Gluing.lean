@@ -66,6 +66,11 @@ nonlinear gluing theorem. The main results are:
   glued Floer cylinders exist under hypotheses on `u`, `v` and `D` alone. This is the gluing of a
   Floer cylinder to the output end of a continuation cylinder, or of the capped pair of pants read
   on the cylinder.
+* `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue_comp_add`: the
+  same at the positive end, when `u` carries data `D` that are cylindrical for large `s` and `v` is
+  a Floer cylinder of the datum `K = H_t dt`; the data along `w_R` are then the translate
+  `D(s + R, t)`. This glues a Floer cylinder to the input end of a continuation cylinder, or of the
+  capped pair of pants read on the cylinder.
 * `TauCeti.SymplecticForm.`
   `exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_of_eventually_eq`:
   the glued solutions are transversal. There is `r > 0`, independent of `R`, such that for every
@@ -797,12 +802,12 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
     _ ≤ ‖continuousValue (V := V) p‖ * (C' * Real.exp (-(κ * R))) := by gcongr
     _ = _ := by ring
 
-/-- When the data `D = (J_v, K_s^v, K_t^v)` are the cylindrical data `(J_t, 0, H_t)` for large
-`-s`, bounds on `J_v` and on the derivatives in the target point of `J_v` and of the zeroth-order
-term of `D` are bounds of the same kind for the cylindrical data, read off at a large negative
-`s`. -/
-private theorem cylindrical_bounds_of_eventually_eq (ω : SymplecticForm V)
-    (hdv : ∀ᶠ s in atBot, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
+/-- When the data `D = (J_v, K_s^v, K_t^v)` are the cylindrical data `(J_t, 0, H_t)` for `s`
+eventually along a nontrivial filter, such as `s` large or `-s` large, bounds on `J_v` and on the
+derivatives in the target point of `J_v` and of the zeroth-order term of `D` are bounds of the same
+kind for the cylindrical data, read off at one such `s`. -/
+private theorem cylindrical_bounds_of_eventually_eq (ω : SymplecticForm V) {l : Filter ℝ}
+    [l.NeBot] (hdv : ∀ᶠ s in l, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
     {C₀ : ℝ} {K M L N : ℝ≥0} {J'v : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G'v : ℝ × ℝ → V → V →L[ℝ] V} (hJvC : ∀ z y, ‖Jv z y‖ ≤ C₀)
     (hJv' : ∀ z y, HasFDerivAt (Jv z) (J'v z y) y) (hJ'vK : ∀ z y, ‖J'v z y‖ ≤ K)
@@ -819,15 +824,15 @@ private theorem cylindrical_bounds_of_eventually_eq (ω : SymplecticForm V)
       (∀ z, LipschitzWith N
         (fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z))) ∧
       ∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z)) := by
-  -- The cylindrical data are the data `D` at a large negative `s = S`.
-  obtain ⟨S, hS⟩ := eventually_atBot.1 hdv
-  have hJS (t : ℝ) : J t = Jv (S, t) := (hS S le_rfl t).1.symm
+  -- The cylindrical data are the data `D` at some `s = S` eventually along `l`.
+  obtain ⟨S, hS⟩ := hdv.exists
+  have hJS (t : ℝ) : J t = Jv (S, t) := (hS t).1.symm
   have hJvf (z : ℝ × ℝ) : fderiv ℝ (Jv z) = J'v z := funext fun y ↦ (hJv' z y).fderiv
   have hGvf (z : ℝ × ℝ) : fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv z) = G'v z :=
     funext fun y ↦ (hGv' z y).fderiv
   have hGS (z : ℝ × ℝ) : ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z =
       ω.floerZerothOrder Jv Ksv Ktv (S, z.2) := by
-    obtain ⟨a, b, c⟩ := hS S le_rfl z.2
+    obtain ⟨a, b, c⟩ := hS z.2
     funext y
     simp only [floerZerothOrder_def, a, b, c, Pi.zero_def]
   exact ⟨fun z y ↦ by rw [hJS z.2]; exact hJvC _ y,
@@ -904,6 +909,75 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_comp_sub
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv (eventually_forall_lt_zero_comp_sub_eq hdv)
     (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) huF hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K
     hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
+
+/-- **Gluing a Floer cylinder to the positive end of domain-dependent data.** Let `2 < p < ∞` and
+`1 ≤ ℓ`. Let `x` be a one-periodic orbit of `X_{H_t}`. Let `u` be a solution of the Floer equation
+of data `D = (J_u, K_s^u, K_t^u)` that are the cylindrical data `(J_t, 0, H_t)` for large `s`, such
+as a continuation cylinder or the capped pair of pants read on the cylinder, and `v` a Floer
+cylinder of the datum `K = H_t dt`. Suppose that `u` and `v` are `C^ℓ` and of period one in `t`,
+converge to `x` in `C¹` at the rate `e^{-κ |s|}`, `u` as `s → +∞` and `v` as `s → -∞`, have bounded
+`t`-derivatives, and that their linearized operators
+`D_u, D_v : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` have bounded right inverses. Suppose that `D` is
+of period one in `t`, `J_u` is a jointly `C^ℓ` family of almost complex structures and `K_s^u`,
+`K_t^u` are jointly `C^(ℓ+1)`, and that `J_u` is bounded, with derivatives `J'_u` of `J_u` and
+`G'_u` of the zeroth-order term `G_u = -X_{K_s^u} - J_u X_{K_t^u}` in the target point that are
+bounded and Lipschitz. Then there is `C'` such that for every large `R` there is a `C^ℓ` cylinder of
+period one in `t` solving the Floer equation of the translated data `D(s + R, t)` everywhere,
+within `C' e^{-κ R}` of the pre-glued map `w_R` at every point. The cylindrical data `(J_t, 0, H_t)`
+inherit their smoothness, periodicity and bounds from `D`, which they are for large `s`. -/
+theorem exists_eventually_exists_floerOperator_eq_zero_preglue_comp_add
+    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
+    (hu : ContDiff ℝ ℓ u) (hv : ContDiff ℝ ℓ v)
+    (hup : ∀ s t, u (s, t + 1) = u (s, t)) (hvp : ∀ s t, v (s, t + 1) = v (s, t)) (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    {B : ℝ} (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
+    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator Ju Ksu Ktu u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {Qu Qv : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQu : (ω.floerSobolevOperator p Ju Ksu Ktu u).comp Qu = ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _)
+    (hJus : ContDiff ℝ ℓ (uncurry Ju))
+    (hKsu : ContDiff ℝ (ℓ + 1) (uncurry Ksu)) (hKtu : ContDiff ℝ (ℓ + 1) (uncurry Ktu))
+    (hDup : ∀ s t, Ju (s, t + 1) = Ju (s, t) ∧ Ksu (s, t + 1) = Ksu (s, t) ∧
+      Ktu (s, t + 1) = Ktu (s, t))
+    (hJu2 : ∀ z y, Ju z y * Ju z y = -1)
+    {C₀ : ℝ} {K M L N : ℝ≥0} {J'u : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G'u : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJuC : ∀ z y, ‖Ju z y‖ ≤ C₀) (hJu' : ∀ z y, HasFDerivAt (Ju z) (J'u z y) y)
+    (hJ'uK : ∀ z y, ‖J'u z y‖ ≤ K) (hJ'uL : ∀ z, LipschitzWith M (J'u z))
+    (hGu' : ∀ z y, HasFDerivAt (ω.floerZerothOrder Ju Ksu Ktu z) (G'u z y) y)
+    (hG'uK : ∀ z y, ‖G'u z y‖ ≤ L) (hG'uL : ∀ z, LipschitzWith N (G'u z)) :
+    ∃ C', ∀ᶠ R in atTop, ∃ w : ℝ × ℝ → V, ContDiff ℝ ℓ w ∧ (∀ s t, w (s, t + 1) = w (s, t)) ∧
+      (∀ z, ω.floerOperator (fun z ↦ Ju (z + (R, 0))) (fun z ↦ Ksu (z + (R, 0)))
+        (fun z ↦ Ktu (z + (R, 0))) w z = 0) ∧
+      ∀ z, ‖w z - preglue x u v R z‖ ≤ C' * Real.exp (-(κ * R)) := by
+  -- The cylindrical data `(J_t, 0, H_t)` are the data `D` at a large `s`, so the hypotheses on
+  -- the data of `v` follow from those on `D`.
+  obtain ⟨hJ, hH, hJp, hHp, hJ2⟩ := cylindrical_data_of_eventually_eq hdu
+  obtain ⟨hJC, hJK, hJuK, hJL, hJuL, hGK, hGuK, hGL, hGuL⟩ :=
+    cylindrical_bounds_of_eventually_eq ω hdu hJuC hJu' hJ'uK hJ'uL hGu' hG'uK hG'uL
+  -- Along `w_R` the translated data `D(s + R, t)` are the cylindrical data on `s ≥ 0`.
+  exact ω.exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq hp hpt hℓ
+    (Jv := fun p ↦ J p.2) (Ksv := fun _ _ ↦ 0) (Ktv := fun p ↦ H p.2)
+    (Jg := fun R z ↦ Ju (z + (R, 0))) (Ksg := fun R z ↦ Ksu (z + (R, 0)))
+    (Ktg := fun R z ↦ Ktu (z + (R, 0))) hx hxp hu hv hup hvp hκ hux hdux hvx hdvx
+    hJus hKsu hKtu (hJ hJus).uncurry_comp_snd contDiff_const (hH hKtu).uncurry_comp_snd
+    (fun s t ↦ (hDup s t).1) (fun s t ↦ (hDup s t).2.1) (fun s t ↦ (hDup s t).2.2)
+    (fun _ t ↦ hJp (fun s t ↦ (hDup s t).1) t) (fun _ _ ↦ rfl)
+    (fun _ t ↦ hHp (fun s t ↦ (hDup s t).2.2) t) hJu2 (fun z ↦ hJ2 hJu2 z.2) hdu
+    (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩)
+    (eventually_forall_nonneg_comp_add_eq hdu) huF hvF hQu hQv huB hvB
+    hJuC hJC hJuK hJK hJuL hJL hGuK hGK hGuL hGL
 
 /-! ### Transversality and local uniqueness of the glued cylinders -/
 
