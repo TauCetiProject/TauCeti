@@ -71,6 +71,22 @@ theorem coefficient_lTensor (a : ClassicalSymbol n V V' m)
       ProjectiveTensor.mapL (ContinuousLinearMap.id ℂ G) (a.toSymbol.coefficient p) := by
   simp [lTensor]
 
+/-- The homogeneous term `(a ⊗ 1)_{m-j}` is `a_{m-j}(x, ξ) ⊗ 1`. -/
+@[simp]
+theorem coefficient_term_rTensor (a : ClassicalSymbol n V V' m) (j : ℕ)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    ((a.rTensor G).term j).coefficient p =
+      ProjectiveTensor.mapL ((a.term j).coefficient p) (ContinuousLinearMap.id ℂ G) := by
+  simp [rTensor]
+
+/-- The homogeneous term `(1 ⊗ a)_{m-j}` is `1 ⊗ a_{m-j}(x, ξ)`. -/
+@[simp]
+theorem coefficient_term_lTensor (a : ClassicalSymbol n V V' m) (j : ℕ)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    ((a.lTensor G).term j).coefficient p =
+      ProjectiveTensor.mapL (ContinuousLinearMap.id ℂ G) ((a.term j).coefficient p) := by
+  simp [lTensor]
+
 /-- The principal symbol of `a ⊗ 1` is `σ(a)(x, ξ) ⊗ 1`. -/
 @[simp]
 theorem coefficient_principal_rTensor (a : ClassicalSymbol n V V' m)
