@@ -72,12 +72,6 @@ theorem eulerHaar_def : eulerHaar =
       (volume.restrict eulerDomain).withDensity (fun p ↦ ENNReal.ofReal (Real.sinh p.2.1))).map
         (fun p ↦ euler p.1 p.2.1 p.2.2) := (rfl)
 
-/-- `eulerDomain` is the product of the intervals of the three Euler coordinates. -/
-theorem eulerDomain_eq_prod :
-    eulerDomain = Ico 0 (2 * π) ×ˢ Ioi 0 ×ˢ Ico (-(2 * π)) (2 * π) := by
-  ext ⟨α, t, γ⟩
-  simp only [mem_eulerDomain, mem_prod, mem_Ioi]
-
 /-- `eulerDomain` is measurable. -/
 @[measurability]
 theorem measurableSet_eulerDomain : MeasurableSet eulerDomain := by
