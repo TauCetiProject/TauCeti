@@ -71,9 +71,6 @@ theorem cyclicDifference_apply_succ (x : Fin (n + 1) → M) (i : Fin n) :
     T.cyclicDifference u n x i.succ = T (x i.castSucc) := by
   simp [cyclicDifference]
 
-private theorem pow_succ_apply (j : ℕ) (z : M) : (T ^ (j + 1)) z = T ((T ^ j) z) := by
-  rw [pow_succ', mul_apply_eq_comp]
-
 end Semiring
 
 section Ring
@@ -108,7 +105,7 @@ theorem mem_ker_smul_pow_sub_one_iff {y : M} :
     y ∈ LinearMap.ker (u • T ^ (n + 1) - 1) ↔ u • T ((T ^ n) y) = y := by
   have h : y ∈ LinearMap.ker (u • T ^ (n + 1) - 1) ↔ u • (T ^ (n + 1)) y = y := by
     simp [sub_eq_zero]
-  rw [h, pow_succ_apply]
+  rw [h, pow_succ', mul_apply_eq_comp]
 
 /-- A vector fixed by `cyclicDifference T u n` consists of the iterates of its first
 coordinate. -/
@@ -119,9 +116,7 @@ theorem eq_pow_apply_zero_of_mem_ker_cyclicDifference_sub_one {x : Fin (n + 1) �
   induction i using Fin.induction with
   | zero => simp
   | succ j ih =>
-    rw [h j, ih]
-    -- the coordinates `j.castSucc` and `j.succ` have values `j` and `j + 1`
-    exact (pow_succ_apply T (j : ℕ) (x 0)).symm
+    rw [h j, ih, Fin.val_castSucc, Fin.val_succ, pow_succ', mul_apply_eq_comp]
 
 private theorem apply_zero_mem_ker_smul_pow_sub_one {x : Fin (n + 1) → M}
     (hx : x ∈ LinearMap.ker (T.cyclicDifference u n - 1)) :
@@ -140,9 +135,7 @@ private theorem pow_apply_mem_ker_cyclicDifference_sub_one {y : M}
   rw [mem_ker_cyclicDifference_sub_one_iff]
   refine ⟨?_, fun i => ?_⟩
   · simpa using hy.symm
-  · -- the coordinates `i.succ` and `i.castSucc` have values `i + 1` and `i`
-    change (T ^ ((i : ℕ) + 1)) y = T ((T ^ (i : ℕ)) y)
-    exact pow_succ_apply T (i : ℕ) y
+  · simp only [Fin.val_succ, Fin.val_castSucc, pow_succ', mul_apply_eq_comp]
 
 /-- **Cyclic elimination.** The first coordinate identifies the fixed vectors of
 `cyclicDifference T u n` with the fixed vectors of `u • T ^ (n + 1)`. -/
