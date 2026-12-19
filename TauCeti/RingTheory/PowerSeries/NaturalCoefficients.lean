@@ -43,8 +43,7 @@ theorem hasNaturalCoefficients_iff {R : Type*} [CommSemiring R] (F : PowerSeries
       ∃ G : PowerSeries ℕ, G.map (Nat.castRingHom R) = F := by
   exact RingHom.mem_rangeS
 
-/-- The range-subsemiring representation is equivalent to the original full coefficientwise
-criterion; all coefficients, rather than a finite prefix, are retained. -/
+/-- A series has natural coefficients iff each coefficient is the cast of a natural number. -/
 theorem hasNaturalCoefficients_iff_coeff {R : Type*} [CommSemiring R] (F : PowerSeries R) :
     HasNaturalCoefficients F ↔ ∀ n : ℕ, ∃ m : ℕ, coeff n F = (m : R) := by
   constructor
