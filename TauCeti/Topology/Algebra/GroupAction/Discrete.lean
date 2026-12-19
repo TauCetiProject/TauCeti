@@ -263,7 +263,7 @@ end Kernel
 
 section CyclicCharacter
 
-variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type u} [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
   {A : Type v} [AddGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
   [ContinuousSMul G A] [IsAddCyclic A] {n : ℕ}
 
