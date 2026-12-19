@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -57,6 +58,8 @@ adjacency spectrum with multiplicities.
 
 ## Main results
 
+* `SimpleGraph.restrictedEigenvalues_subset_spectrum`: every restricted eigenvalue is an
+  eigenvalue of the adjacency matrix.
 * `SimpleGraph.IsRegularOfDegree.spectrum_adjMatrix_eq_insert`: the adjacency spectrum of a
   regular graph consists of the degree and the restricted eigenvalues.
 * `SimpleGraph.Connected.natCast_notMem_restrictedEigenvalues`: the degree of a connected regular
@@ -138,19 +141,22 @@ theorem mem_restrictedEigenvalues_iff :
 /-- **The degree of a connected regular graph is not a restricted eigenvalue.** -/
 theorem Connected.natCast_notMem_restrictedEigenvalues (hc : G.Connected)
     (hk : G.IsRegularOfDegree k) : (k : ℝ) ∉ G.restrictedEigenvalues := by
-  classical
   rintro ⟨u, hu, hsum, hA⟩
   have := hc.nonempty
-  -- An eigenvector for `k` is in the kernel of the Laplacian matrix, so it is constant.
-  have hL : G.lapMatrix ℝ *ᵥ u = 0 := by
-    ext x
-    simp [lapMatrix, sub_mulVec, degMatrix_mulVec_apply, hA, hk.degree_eq]
-  have hconst (x y : V) : u x = u y :=
-    G.lapMatrix_mulVec_eq_zero_iff_forall_reachable.1 hL x y (hc x y)
-  refine hu (funext fun x ↦ ?_)
-  simpa [hconst _ x] using hsum
+  -- The eigenspace for `k` is spanned by the all-ones vector.
+  have hmem : u ∈ Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ) :=
+    Module.End.mem_eigenspace_iff.2 hA
+  rw [hc.eigenspace_adjMatrix_eq_span hk, Submodule.mem_span_singleton] at hmem
+  obtain ⟨a, rfl⟩ := hmem
+  have ha : a = 0 := by simpa [Fintype.card_ne_zero] using hsum
+  exact hu (by rw [ha, zero_smul])
 
 variable [DecidableEq V]
+
+/-- Every restricted eigenvalue is an eigenvalue of the adjacency matrix. -/
+theorem restrictedEigenvalues_subset_spectrum :
+    G.restrictedEigenvalues ⊆ spectrum ℝ (G.adjMatrix ℝ) := fun _ ⟨u, hu, _, hA⟩ ↦
+  mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨u, hu, hA⟩
 
 /-- The adjacency spectrum of a regular graph consists of the degree and the restricted
 eigenvalues. -/
@@ -164,9 +170,9 @@ theorem IsRegularOfDegree.spectrum_adjMatrix_eq_insert [Nonempty V]
     have hsum := hk.sum_adjMatrix_mulVec u
     simp only [hA, Pi.smul_apply, smul_eq_mul, ← mul_sum] at hsum
     exact ⟨u, hu, (mul_eq_mul_right_iff.1 hsum).resolve_left hθ, hA⟩
-  · rintro (rfl | ⟨u, hu, -, hA⟩)
+  · rintro (rfl | hθ)
     · exact hk.mem_spectrum_adjMatrix (R := ℝ)
-    · exact mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨u, hu, hA⟩
+    · exact restrictedEigenvalues_subset_spectrum hθ
 
 end RestrictedEigenvalues
 

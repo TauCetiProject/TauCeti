@@ -125,12 +125,23 @@ theorem IsRegularOfDegree.restrictedEigenvalues_subset_pair_iff (hk : G.IsRegula
       simp
     simpa [hu, sub_eq_zero] using h0
 
-/-- If `(A - r I)(A - s I)` is a multiple of `J` for a regular graph that is neither complete nor
-edgeless, then `r` is a restricted eigenvalue. -/
-private theorem IsRegularOfDegree.mem_restrictedEigenvalues_of_mul_eq_smul
-    (hk : G.IsRegularOfDegree k) (htop : G ≠ ⊤) (hbot : G ≠ ⊥) {c : ℝ}
+/-- If `(A - r I)(A - s I)` is a multiple of `J`, then `A²` is a linear combination of `A`, `I` and
+`J`, so the graph is strongly regular. -/
+private theorem exists_isSRGWith_of_mul_eq_smul {c : ℝ}
+    (h : (G.adjMatrix ℝ - r • 1) * (G.adjMatrix ℝ - s • 1) = c • Matrix.of (fun _ _ ↦ (1 : ℝ))) :
+    ∃ k ℓ μ : ℕ, G.IsSRGWith (Fintype.card V) k ℓ μ := by
+  refine exists_isSRGWith_iff_exists_adjMatrix_sq_eq.2 ⟨r + s, -(r * s), c, ?_⟩
+  rw [← h, sq, sub_smul_one_mul_sub_smul_one]
+  module
+
+/-- If `(A - r I)(A - s I)` is a multiple of `J` for a graph that is neither complete nor edgeless,
+then `r` is a restricted eigenvalue. -/
+private theorem mem_restrictedEigenvalues_of_mul_eq_smul (htop : G ≠ ⊤) (hbot : G ≠ ⊥) {c : ℝ}
     (h : (G.adjMatrix ℝ - r • 1) * (G.adjMatrix ℝ - s • 1) = c • Matrix.of (fun _ _ ↦ (1 : ℝ))) :
     r ∈ G.restrictedEigenvalues := by
+  -- The graph is regular, since it is strongly regular.
+  obtain ⟨k, _, _, hG⟩ := exists_isSRGWith_of_mul_eq_smul h
+  have hk := hG.regular
   -- Some vertex `z` has a neighbour `x` and a nonneighbour `y ≠ z`.
   obtain ⟨z, y, hzy, hnzy⟩ := ne_top_iff_exists_not_adj.1 htop
   obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.1 hbot
@@ -152,15 +163,6 @@ private theorem IsRegularOfDegree.mem_restrictedEigenvalues_of_mul_eq_smul
     ext
     simp
 
-/-- If `(A - r I)(A - s I)` is a multiple of `J`, then `A²` is a linear combination of `A`, `I` and
-`J`, so the graph is strongly regular. -/
-private theorem exists_isSRGWith_of_mul_eq_smul {c : ℝ}
-    (h : (G.adjMatrix ℝ - r • 1) * (G.adjMatrix ℝ - s • 1) = c • Matrix.of (fun _ _ ↦ (1 : ℝ))) :
-    ∃ k ℓ μ : ℕ, G.IsSRGWith (Fintype.card V) k ℓ μ := by
-  refine exists_isSRGWith_iff_exists_adjMatrix_sq_eq.2 ⟨r + s, -(r * s), c, ?_⟩
-  rw [← h, sq, sub_smul_one_mul_sub_smul_one]
-  module
-
 /-- If `(A - r I)(A - s I)` is a multiple of the all-ones matrix for a graph that is neither
 complete nor edgeless, then its restricted eigenvalues are exactly `r` and `s`. Such a graph is
 regular. -/
@@ -170,8 +172,8 @@ theorem restrictedEigenvalues_eq_pair_of_mul_eq_smul (htop : G ≠ ⊤) (hbot : 
   obtain ⟨k, _, _, hG⟩ := exists_isSRGWith_of_mul_eq_smul h
   have hk := hG.regular
   refine (hk.restrictedEigenvalues_subset_pair_iff.2 ⟨c, h⟩).antisymm
-    (Set.pair_subset (hk.mem_restrictedEigenvalues_of_mul_eq_smul htop hbot h)
-      (hk.mem_restrictedEigenvalues_of_mul_eq_smul (s := r) (c := c) htop hbot ?_))
+    (Set.pair_subset (mem_restrictedEigenvalues_of_mul_eq_smul htop hbot h)
+      (mem_restrictedEigenvalues_of_mul_eq_smul (s := r) (c := c) htop hbot ?_))
   rw [← h, sub_smul_one_mul_sub_smul_one, sub_smul_one_mul_sub_smul_one, add_comm s r, mul_comm s r]
 
 /-! ### Strongly regular graphs -/
