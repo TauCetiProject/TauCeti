@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.ODE.Gronwall.TwoSided
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 /-!
@@ -15,10 +15,11 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 A solution of `u'' = -(1 + ε(t)) u` with a small coefficient `ε` stays close to the solution
 `u(0) cos t + u'(0) sin t` of the unperturbed equation `u'' = -u` with the same initial data.
-Grönwall's inequality, applied to the difference of the two state vectors `(u, u')` in the maximum
-norm, gives the explicit bound: if `|ε| ≤ δ` on `[-T, T]`, then for `|t| ≤ T` both the position
-and the velocity differ from those of the unperturbed solution by at most
-`δ (|u(0)| + |u'(0)|) exp ((1 + δ) |t|)`.
+Grönwall's inequality in both time directions
+(`TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le`), applied to the difference of the two
+state vectors `(u, u')` in the maximum norm, gives the explicit bound: if `|ε| ≤ δ` on `[-T, T]`,
+then for `|t| ≤ T` both the position and the velocity differ from those of the unperturbed
+solution by at most `δ (|u(0)| + |u'(0)|) exp ((1 + δ) |t|)`.
 
 This is the comparison behind the bulk asymptotics of Hermite functions: rescaled near the centre,
 the Hermite equation `ψ'' = (x² - (2n + 1)) ψ` becomes such a perturbation, with `ε = O(1/n)`
@@ -66,54 +67,6 @@ private theorem norm_perturbed_deriv_le {p p' e v v' A δ : ℝ} (he : |e| ≤ �
       _ ≤ |-(p - v)| + |e * p| := abs_sub _ _
       _ ≤ (1 + δ) * N + δ * A := by rw [abs_neg]; linarith
 
-/-- The forward half of the comparison: on `[0, T]` the state `(u, u')` stays within
-`δ (|u 0| + |u' 0|) exp ((1 + δ) t)` of the unperturbed state, in the maximum norm. -/
-private theorem norm_sub_cos_sin_le_of_nonneg
-    (hu : ∀ t ∈ Icc 0 T, HasDerivAt u (u' t) t)
-    (hu' : ∀ t ∈ Icc 0 T, HasDerivAt u' (-(1 + ε t) * u t) t)
-    (hε : ∀ t ∈ Icc 0 T, |ε t| ≤ δ) {t : ℝ} (ht : t ∈ Icc 0 T) :
-    max |u t - (u 0 * cos t + u' 0 * sin t)| |u' t - (u' 0 * cos t - u 0 * sin t)| ≤
-      δ * (|u 0| + |u' 0|) * exp ((1 + δ) * t) := by
-  have hT : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, ht.1.trans ht.2⟩
-  have hδ : 0 ≤ δ := (abs_nonneg _).trans (hε 0 hT)
-  set A := |u 0| + |u' 0|
-  -- the difference of the state vectors and its derivative
-  set f : ℝ → ℝ × ℝ := fun s ↦ (u s - (u 0 * cos s + u' 0 * sin s),
-    u' s - (u' 0 * cos s - u 0 * sin s)) with hf
-  set f' : ℝ → ℝ × ℝ := fun s ↦ (u' s - (u' 0 * cos s - u 0 * sin s),
-    -(1 + ε s) * u s - (-(u 0 * cos s + u' 0 * sin s))) with hf'
-  have hderiv : ∀ s ∈ Icc 0 T, HasDerivAt f (f' s) s := fun s hs ↦ by
-    have h1 := (hu s hs).sub (((hasDerivAt_cos s).const_mul (u 0)).add
-      ((hasDerivAt_sin s).const_mul (u' 0)))
-    have h2 := (hu' s hs).sub (((hasDerivAt_cos s).const_mul (u' 0)).sub
-      ((hasDerivAt_sin s).const_mul (u 0)))
-    refine (h1.prodMk h2).congr_deriv ?_
-    simp only [hf', Prod.mk.injEq]
-    constructor <;> ring
-  -- the unperturbed position is bounded by `A`
-  have hv : ∀ s, |u 0 * cos s + u' 0 * sin s| ≤ A := abs_mul_cos_add_mul_sin_le _ _
-  have hbound : ∀ s ∈ Ico 0 T, ‖f' s‖ ≤ (1 + δ) * ‖f s‖ + δ * A := fun s hs ↦
-    norm_perturbed_deriv_le (hε s (Ico_subset_Icc_self hs)) hδ (hv s)
-  have hgron := norm_le_gronwallBound_of_norm_deriv_right_le (f := f) (f' := f') (δ := 0)
-    (K := 1 + δ) (ε := δ * A) (a := 0) (b := T)
-    (fun s hs ↦ (hderiv s hs).continuousAt.continuousWithinAt)
-    (fun s hs ↦ (hderiv s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
-    (by simp [hf]) hbound t ht
-  rw [sub_zero, gronwallBound_of_K_ne_0 (by positivity)] at hgron
-  have hexp : 0 ≤ exp ((1 + δ) * t) - 1 := by
-    rw [sub_nonneg]; exact one_le_exp (by nlinarith [ht.1])
-  calc max |u t - (u 0 * cos t + u' 0 * sin t)| |u' t - (u' 0 * cos t - u 0 * sin t)|
-      = ‖f t‖ := by simp only [hf, Prod.norm_def, Real.norm_eq_abs]
-    _ ≤ 0 * exp ((1 + δ) * t) + δ * A / (1 + δ) * (exp ((1 + δ) * t) - 1) := hgron
-    _ ≤ δ * A * exp ((1 + δ) * t) := by
-      rw [zero_mul, zero_add]
-      calc δ * A / (1 + δ) * (exp ((1 + δ) * t) - 1) ≤ δ * A * (exp ((1 + δ) * t) - 1) := by
-            refine mul_le_mul_of_nonneg_right ?_ hexp
-            exact div_le_self (by positivity) (by linarith)
-        _ ≤ δ * A * exp ((1 + δ) * t) := by
-            have : 0 ≤ δ * A := by positivity
-            nlinarith
-
 /-- **Comparison with the harmonic oscillator.** If `u'' = -(1 + ε) u` with `|ε| ≤ δ` on
 `[-T, T]`, then on that interval the state `(u, u')` differs from the state of the unperturbed
 solution `u 0 * cos t + u' 0 * sin t`, in the maximum norm, by at most
@@ -124,28 +77,40 @@ theorem max_abs_sub_cos_sin_le_of_hasDerivAt
     (hε : ∀ t ∈ Icc (-T) T, |ε t| ≤ δ) {t : ℝ} (ht : t ∈ Icc (-T) T) :
     max |u t - (u 0 * cos t + u' 0 * sin t)| |u' t - (u' 0 * cos t - u 0 * sin t)| ≤
       δ * (|u 0| + |u' 0|) * exp ((1 + δ) * |t|) := by
-  have hsub : Icc 0 T ⊆ Icc (-T) T := Icc_subset_Icc (by linarith [ht.1, ht.2]) le_rfl
-  rcases le_total 0 t with h0 | h0
-  · rw [abs_of_nonneg h0]
-    exact norm_sub_cos_sin_le_of_nonneg (fun s hs ↦ hu s (hsub hs)) (fun s hs ↦ hu' s (hsub hs))
-      (fun s hs ↦ hε s (hsub hs)) ⟨h0, ht.2⟩
-  · -- reflect time: `s ↦ u (-s)` solves the same kind of equation with `ε (-s)`
-    have hmem : ∀ s ∈ Icc 0 T, -s ∈ Icc (-T) T := fun s hs ↦ ⟨by linarith [hs.2], by
-      linarith [hs.1, hs.2]⟩
-    have h := norm_sub_cos_sin_le_of_nonneg (u := fun s ↦ u (-s)) (u' := fun s ↦ -u' (-s))
-      (ε := fun s ↦ ε (-s)) (T := T)
-      (fun s hs ↦ by
-        have h := (hu (-s) (hmem s hs)).comp s (hasDerivAt_neg s)
-        simpa [Function.comp_def] using h)
-      (fun s hs ↦ by
-        have h := ((hu' (-s) (hmem s hs)).comp s (hasDerivAt_neg s)).neg
-        convert h using 1 <;> (try funext x) <;> simp [Function.comp_def])
-      (fun s hs ↦ hε (-s) (hmem s hs)) (t := -t) ⟨by linarith, by linarith [ht.1]⟩
-    simp only [neg_neg, neg_zero, cos_neg, sin_neg, abs_neg] at h
-    rw [abs_of_nonpos h0]
-    convert h using 2
-    · congr 1; ring
-    · rw [← abs_neg]; congr 1; ring
+  have h0 : (0 : ℝ) ∈ Icc (-T) T := ⟨by linarith [ht.1, ht.2], by linarith [ht.1, ht.2]⟩
+  have hδ : 0 ≤ δ := (abs_nonneg _).trans (hε 0 h0)
+  set A := |u 0| + |u' 0|
+  -- the difference of the state vectors and its derivative
+  set f : ℝ → ℝ × ℝ := fun s ↦ (u s - (u 0 * cos s + u' 0 * sin s),
+    u' s - (u' 0 * cos s - u 0 * sin s)) with hf
+  set f' : ℝ → ℝ × ℝ := fun s ↦ (u' s - (u' 0 * cos s - u 0 * sin s),
+    -(1 + ε s) * u s - (-(u 0 * cos s + u' 0 * sin s))) with hf'
+  have hderiv : ∀ s ∈ Icc (-T) T, HasDerivAt f (f' s) s := fun s hs ↦ by
+    have h1 := (hu s hs).sub (((hasDerivAt_cos s).const_mul (u 0)).add
+      ((hasDerivAt_sin s).const_mul (u' 0)))
+    have h2 := (hu' s hs).sub (((hasDerivAt_cos s).const_mul (u' 0)).sub
+      ((hasDerivAt_sin s).const_mul (u 0)))
+    refine (h1.prodMk h2).congr_deriv ?_
+    simp only [hf', Prod.mk.injEq]
+    constructor <;> ring
+  -- two-sided Grönwall from the time `0`, where the two states agree
+  have hgron := norm_le_gronwallBound_of_norm_derivWithin_le (δ := 0) (K := 1 + δ)
+    (ε := δ * A) h0 (fun s hs ↦ (hderiv s hs).hasDerivWithinAt) (by simp [hf])
+    (fun s hs ↦ norm_perturbed_deriv_le (hε s hs) hδ (abs_mul_cos_add_mul_sin_le _ _ s)) t ht
+  rw [sub_zero, gronwallBound_of_K_ne_0 (by positivity)] at hgron
+  have hexp : 0 ≤ exp ((1 + δ) * |t|) - 1 := by
+    rw [sub_nonneg]; exact one_le_exp (by positivity)
+  calc max |u t - (u 0 * cos t + u' 0 * sin t)| |u' t - (u' 0 * cos t - u 0 * sin t)|
+      = ‖f t‖ := by simp only [hf, Prod.norm_def, Real.norm_eq_abs]
+    _ ≤ 0 * exp ((1 + δ) * |t|) + δ * A / (1 + δ) * (exp ((1 + δ) * |t|) - 1) := hgron
+    _ ≤ δ * A * exp ((1 + δ) * |t|) := by
+      rw [zero_mul, zero_add]
+      calc δ * A / (1 + δ) * (exp ((1 + δ) * |t|) - 1) ≤ δ * A * (exp ((1 + δ) * |t|) - 1) := by
+            refine mul_le_mul_of_nonneg_right ?_ hexp
+            exact div_le_self (by positivity) (by linarith)
+        _ ≤ δ * A * exp ((1 + δ) * |t|) := by
+            have : 0 ≤ δ * A := by positivity
+            nlinarith
 
 /-- **Comparison with the harmonic oscillator, position.** If `u'' = -(1 + ε) u` with
 `|ε| ≤ δ` on `[-T, T]`, then for `|t| ≤ T`,
