@@ -21,6 +21,10 @@ Plancherel applies to the windowed product for almost every position. Integratin
 positions gives Moyal's identity, with conjugate-linearity in the window. The resulting
 bounded analysis map has a Hilbert adjoint implementing weak synthesis.
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Theorem 3.2.1.
+
+Reconstruction also shows that the shifts act irreducibly: a bounded operator commuting with
+every shift is the scalar `⟪g, T g⟫` for any unit window `g`
+(`TauCeti.TimeFrequencyAnalysis.eq_smul_one_of_commute_shift`).
 -/
 
 public section
@@ -172,6 +176,31 @@ theorem adjoint_analysis_analysis (g h f : H) :
   apply ext_inner_left ℂ
   intro k
   rw [ContinuousLinearMap.adjoint_inner_right, inner_analysis, inner_smul_right, mul_comm]
+
+/-- **The commutant of the shifts consists of scalars.** A bounded operator `T` on `L²(E)` with
+`T (shift z f) = shift z (T f)` for every `z` and `f` is the scalar `⟪g, T g⟫` for every unit
+vector `g`. -/
+theorem eq_smul_one_of_commute_shift (T : H →L[ℂ] H)
+    (hT : ∀ z f, T (shift z f) = shift z (T f)) {g : H} (hg : ‖g‖ = 1) :
+    T = ⟪g, T g⟫_ℂ • 1 := by
+  -- `T` carries synthesis with the window `g` to synthesis with the window `T g`, as
+  -- `stft g (T* k) = stft (T g) k`.
+  have hsyn (F : K) : T ((analysis g).adjoint F) = (analysis (T g)).adjoint F := by
+    refine ext_inner_left ℂ fun k ↦ ?_
+    rw [← ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right,
+      ContinuousLinearMap.adjoint_inner_right]
+    congr 1
+    refine Lp.ext ?_
+    filter_upwards [coeFn_analysis g (T.adjoint k), coeFn_analysis (T g) k] with z h1 h2
+    rw [h1, h2, stft_apply, stft_apply, ContinuousLinearMap.adjoint_inner_right, hT]
+  -- Reconstruction `f = (analysis g)* (analysis g f)` for the unit window `g`.
+  have hrec (f : H) : (analysis g).adjoint (analysis g f) = f := by
+    rw [adjoint_analysis_analysis, inner_self_eq_norm_sq_to_K, hg]
+    simp
+  ext1 f
+  calc T f = T ((analysis g).adjoint (analysis g f)) := by rw [hrec]
+    _ = ⟪g, T g⟫_ℂ • f := by rw [hsyn, adjoint_analysis_analysis]
+    _ = (⟪g, T g⟫_ℂ • (1 : H →L[ℂ] H)) f := by simp
 
 /-- A nonzero window pairing yields a left inverse for analysis after rescaling synthesis. -/
 theorem inv_inner_smul_adjoint_analysis_analysis (g h f : H) (hgh : ⟪g, h⟫_ℂ ≠ 0) :
