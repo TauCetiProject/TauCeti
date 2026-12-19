@@ -13,26 +13,28 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 
 Corestriction `TauCeti.FGComoduleCat.corestrict` along a coalgebra morphism does not change the
 underlying module or the underlying linear maps. Hence corestriction along the identity is
-naturally isomorphic to the identity functor, and successive corestrictions are naturally
-isomorphic to corestriction along the composite. All components of these isomorphisms are the
-identity on the underlying module. The isomorphisms satisfy associativity and unit coherence.
+naturally isomorphic to the identity functor. This isomorphism and the isomorphism
+`CoalgHom.corestrictCompIso` for a composite satisfy associativity and unit coherence.
 For example, restriction of representations along a map of finite sets is such a corestriction.
 
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.corestrictCongr`: `corestrict f ≅ corestrict g` for `f = g`.
 * `TauCeti.FGComoduleCat.corestrictId`: `corestrict (CoalgHom.id R C) ≅ 𝟭 _`.
-* `TauCeti.FGComoduleCat.corestrictComp`: `corestrict f ⋙ corestrict g ≅ corestrict (g.comp f)`.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.corestrictComp_hom_app_toLinearMap`: the components of
-  `corestrictComp` are the identity linear map. The same holds for the inverse and for
-  `corestrictId` and `corestrictCongr`.
-* `TauCeti.FGComoduleCat.corestrictComp_assoc`: associativity coherence of `corestrictComp`.
-* `TauCeti.FGComoduleCat.corestrictComp_id_left`,
-  `TauCeti.FGComoduleCat.corestrictComp_id_right`: unit coherence of `corestrictComp` and
-  `corestrictId`.
+* `TauCeti.FGComoduleCat.corestrictId_hom_app_toLinearMap`: the components of `corestrictId` are
+  the identity linear map.
+* `TauCeti.FGComoduleCat.corestrictId_inv_app_toLinearMap`,
+  `TauCeti.FGComoduleCat.corestrictCongr_hom_app_toLinearMap`,
+  `TauCeti.FGComoduleCat.corestrictCongr_inv_app_toLinearMap`: the same for the inverse and for
+  `corestrictCongr`.
+* `TauCeti.FGComoduleCat.corestrictCompIso_associativity`: associativity coherence of
+  `CoalgHom.corestrictCompIso`.
+* `TauCeti.FGComoduleCat.corestrictCompIso_id_left`,
+  `TauCeti.FGComoduleCat.corestrictCompIso_id_right`: unit coherence of
+  `CoalgHom.corestrictCompIso` and `corestrictId`.
 
 ## References
 
@@ -101,59 +103,35 @@ theorem corestrictId_inv_app_toLinearMap (V : FGComoduleCat.{u, v, x} R C) :
     ((corestrictId R C).inv.app V).hom.toLinearMap = LinearMap.id :=
   (rfl)
 
-/-- Successive corestrictions are naturally isomorphic to corestriction along the composite. -/
-def corestrictComp (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
-    corestrict.{u, v, w, x} f ⋙ corestrict.{u, w, y, x} g ≅ corestrict.{u, v, y, x} (g.comp f) :=
-  NatIso.ofComponents
-    (fun V => isoOfLinearEquiv (LinearEquiv.refl R V) (by
-      -- The carrier of a corestriction is the carrier of the comodule itself.
-      change TensorProduct.map (LinearMap.id (R := R) (M := V)) LinearMap.id ∘ₗ _ = _
-      rw [TensorProduct.map_id]
-      exact (Comodule.corestrictCoact_comp (M := V) f g).symm)) (by intros; rfl)
-
-/-- The components of `corestrictComp` are the identity linear map. -/
-@[simp]
-theorem corestrictComp_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
-    (V : FGComoduleCat.{u, v, x} R C) :
-    ((corestrictComp f g).hom.app V).hom.toLinearMap = LinearMap.id :=
-  (rfl)
-
-/-- The components of the inverse of `corestrictComp` are the identity linear map. -/
-@[simp]
-theorem corestrictComp_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
-    (V : FGComoduleCat.{u, v, x} R C) :
-    ((corestrictComp f g).inv.app V).hom.toLinearMap = LinearMap.id :=
-  (rfl)
-
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/
-theorem corestrictComp_assoc {F : Type*} [AddCommMonoid F] [Module R F] [Coalgebra R F]
+theorem corestrictCompIso_associativity {F : Type*} [AddCommMonoid F] [Module R F] [Coalgebra R F]
     (f : C →ₗc[R] D) (g : D →ₗc[R] E) (h : E →ₗc[R] F) :
-    Functor.whiskerLeft (corestrict.{u, v, w, x} f) (corestrictComp g h).hom ≫
-        (corestrictComp f (h.comp g)).hom =
-      (Functor.associator _ _ _).inv ≫ Functor.whiskerRight (corestrictComp f g).hom
-        (corestrict h) ≫ (corestrictComp (g.comp f) h).hom ≫
+    Functor.whiskerLeft (corestrict.{u, v, w, x} f) (g.corestrictCompIso h).inv ≫
+        (f.corestrictCompIso (h.comp g)).inv =
+      (Functor.associator _ _ _).inv ≫ Functor.whiskerRight (f.corestrictCompIso g).inv
+        (corestrict h) ≫ ((g.comp f).corestrictCompIso h).inv ≫
         (corestrictCongr (CoalgHom.comp_assoc h g f).symm).hom := by
   refine NatTrans.ext (funext fun V ↦ hom_ext_toLinearMap ?_)
   -- All components are the identity on the underlying module.
   rfl
 
 /-- Left unit coherence: corestriction along the identity followed by corestriction along `f`
-agrees with `corestrictComp`. -/
-theorem corestrictComp_id_left (f : C →ₗc[R] D) :
+agrees with `CoalgHom.corestrictCompIso`. -/
+theorem corestrictCompIso_id_left (f : C →ₗc[R] D) :
     Functor.whiskerRight (corestrictId R C).hom (corestrict.{u, v, w, x} f) ≫
         (Functor.leftUnitor _).hom =
-      (corestrictComp (CoalgHom.id R C) f).hom ≫ (corestrictCongr (CoalgHom.comp_id f)).hom := by
+      ((CoalgHom.id R C).corestrictCompIso f).inv ≫ (corestrictCongr (CoalgHom.comp_id f)).hom := by
   refine NatTrans.ext (funext fun V ↦ hom_ext_toLinearMap ?_)
   -- All components are the identity on the underlying module.
   rfl
 
 /-- Right unit coherence: corestriction along `f` followed by corestriction along the identity
-agrees with `corestrictComp`. -/
-theorem corestrictComp_id_right (f : C →ₗc[R] D) :
+agrees with `CoalgHom.corestrictCompIso`. -/
+theorem corestrictCompIso_id_right (f : C →ₗc[R] D) :
     Functor.whiskerLeft (corestrict.{u, v, w, x} f) (corestrictId R D).hom ≫
         (Functor.rightUnitor _).hom =
-      (corestrictComp f (CoalgHom.id R D)).hom ≫ (corestrictCongr (CoalgHom.id_comp f)).hom := by
+      (f.corestrictCompIso (CoalgHom.id R D)).inv ≫ (corestrictCongr (CoalgHom.id_comp f)).hom := by
   refine NatTrans.ext (funext fun V ↦ hom_ext_toLinearMap ?_)
   -- All components are the identity on the underlying module.
   rfl
