@@ -48,43 +48,6 @@ open MeasureTheory ProbabilityTheory Real
 
 namespace TauCeti
 
-section Coordinates
-
-variable {κ : Type*} [Fintype κ]
-
-/-- A nonnegative continuous function of standard Gaussian coordinates that is dominated by
-`c` times their squared Euclidean norm has `exp (δ * h)` integrable when `2 * δ * c < 1`. -/
-private theorem integrable_exp_mul_pi_gaussianReal_of_le {h : (κ → ℝ) → ℝ} (hh : Continuous h)
-    (h0 : ∀ u, 0 ≤ h u) {c δ : ℝ} (hb : ∀ u, h u ≤ c * ∑ j, u j ^ 2) (hc : 2 * δ * c < 1) :
-    Integrable (fun u ↦ exp (δ * h u)) (Measure.pi fun _ : κ ↦ gaussianReal 0 1) := by
-  have hm : AEStronglyMeasurable (fun u ↦ exp (δ * h u))
-      (Measure.pi fun _ : κ ↦ gaussianReal 0 1) := by fun_prop
-  rcases le_or_gt δ 0 with hδ | hδ
-  · refine Integrable.of_bound hm 1 (.of_forall fun u ↦ ?_)
-    rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_one_iff]
-    exact mul_nonpos_of_nonpos_of_nonneg hδ (h0 u)
-  · have hi : Integrable (fun u : κ → ℝ ↦ exp (δ * ∑ j, c * u j ^ 2))
-        (Measure.pi fun _ : κ ↦ gaussianReal 0 1) :=
-      (Probability.mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff (fun _ ↦ c) δ).2
-        fun _ ↦ hc
-    refine hi.mono' hm (.of_forall fun u ↦ ?_)
-    rw [Real.norm_of_nonneg (exp_pos _).le, ← Finset.mul_sum]
-    exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hb u) hδ.le)
-
-/-- If `exp (δ * h)` is integrable for standard Gaussian coordinates, `δ ≥ 0`, and `h` dominates
-the square of the linear form with coefficients `b`, then `2 * δ * ∑ j, b j ^ 2 < 1`. -/
-private theorem two_mul_mul_sum_sq_lt_one_of_integrable {h : (κ → ℝ) → ℝ} {δ : ℝ} (hδ : 0 ≤ δ)
-    (hint : Integrable (fun u ↦ exp (δ * h u)) (Measure.pi fun _ : κ ↦ gaussianReal 0 1))
-    (b : κ → ℝ) (hb : ∀ u, (∑ j, b j * u j) ^ 2 ≤ h u) :
-    2 * δ * ∑ j, b j ^ 2 < 1 := by
-  refine (Probability.mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff b δ).1 ?_
-  refine hint.mono (by fun_prop : Continuous fun u : κ → ℝ ↦
-    exp (δ * (∑ j, b j * u j) ^ 2)).aestronglyMeasurable (.of_forall fun u ↦ ?_)
-  rw [Real.norm_of_nonneg (exp_pos _).le, Real.norm_of_nonneg (exp_pos _).le]
-  exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hb u) hδ)
-
-end Coordinates
-
 variable {ι : Type*} [Fintype ι]
 
 section Real
@@ -104,7 +67,8 @@ theorem integrable_exp_mul_norm_sq_gaussianSumCLM_iff (x : ι → Y) (δ : ℝ) 
     rcases le_or_gt δ 0 with hδ | hδ
     · nlinarith [sq_nonneg (weakLpNorm (𝕜 := ℝ) 2 x)]
     obtain ⟨f, hf, hfW⟩ := exists_norm_le_one_norm_eval_eq_weakLpNorm (𝕜 := ℝ) 2 x
-    have hlt := two_mul_mul_sum_sq_lt_one_of_integrable hδ.le hint (fun i ↦ f (x i)) fun u ↦ by
+    have hlt := Probability.two_mul_mul_sum_sq_lt_one_of_integrable hδ.le hint
+        (fun i ↦ f (x i)) fun u ↦ by
       have heq : ∑ i, f (x i) * u i = f (∑ i, u i • x i) := by
         simp [map_sum, mul_comm]
       rw [heq, ← sq_abs, ← Real.norm_eq_abs]
@@ -113,7 +77,7 @@ theorem integrable_exp_mul_norm_sq_gaussianSumCLM_iff (x : ι → Y) (δ : ℝ) 
     rw [← hfW, EuclideanSpace.real_norm_sq_eq]
     simpa using hlt
   · intro hW
-    refine integrable_exp_mul_pi_gaussianReal_of_le (c := weakLpNorm (𝕜 := ℝ) 2 x ^ 2)
+    refine Probability.integrable_exp_mul_pi_gaussianReal_of_le (c := weakLpNorm (𝕜 := ℝ) 2 x ^ 2)
       (by fun_prop) (fun _ ↦ by positivity) (fun u ↦ ?_) (by linarith)
     calc ‖∑ i, u i • x i‖ ^ 2 ≤ (weakLpNorm (𝕜 := ℝ) 2 x * ‖WithLp.toLp 2 u‖) ^ 2 := by
           gcongr

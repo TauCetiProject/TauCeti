@@ -43,8 +43,11 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ι κ E : Type*} [Fintype ι] [Fintype κ]
-  [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The real coefficient family representing a standard circular Gaussian sum: each vector
 and its imaginary rotation are scaled by `1 / √2`. -/
@@ -88,6 +91,10 @@ theorem weakLpNorm_circularRealFamily_sq (x : ι → E) :
       (mul_le_of_le_one_right (by positivity) (by simpa using hg))
     rw [← heq, ← heval]
     exact pow_le_pow_left₀ (norm_nonneg _) hb 2
+
+end Seminormed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 private theorem circularRealFamily_weakTwo_le (x : ι → E) (y : κ → E)
     (h : ∀ f : StrongDual ℂ E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2)
