@@ -150,14 +150,23 @@ theorem continuous_fderiv_fderiv_hamiltonianVectorField_uncurry {P : Type*}
       (hX.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num))
 
 /-- The second target derivatives `d²X_{K(a)}(y)` of the Hamiltonian vector fields of a family `K`
+of Hamiltonians vanish outside the topological support of `(a, y) ↦ K a y`. -/
+theorem tsupport_fderiv_fderiv_hamiltonianVectorField_uncurry_subset {P : Type*}
+    [TopologicalSpace P] (ω : SymplecticForm V) (K : P → V → ℝ) :
+    tsupport (fun w : P × V ↦ fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField (K w.1))) w.2) ⊆
+      tsupport (uncurry K) :=
+  (tsupport_fderiv_slice_right_subset (𝕜 := ℝ)
+    fun a ↦ fderiv ℝ (ω.hamiltonianVectorField (K a))).trans
+      (ω.tsupport_fderiv_hamiltonianVectorField_uncurry_subset K)
+
+/-- The second target derivatives `d²X_{K(a)}(y)` of the Hamiltonian vector fields of a family `K`
 of Hamiltonians with compact support in `(a, y)` have compact support in `(a, y)`. -/
 theorem hasCompactSupport_fderiv_fderiv_hamiltonianVectorField_uncurry {P : Type*}
     [TopologicalSpace P] (ω : SymplecticForm V) {K : P → V → ℝ}
     (hK : HasCompactSupport (uncurry K)) :
     HasCompactSupport fun w : P × V ↦
       fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField (K w.1))) w.2 :=
-  IsCompact.of_isClosed_subset (ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hK)
-    (isClosed_tsupport _)
-    (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) fun a ↦ fderiv ℝ (ω.hamiltonianVectorField (K a)))
+  IsCompact.of_isClosed_subset hK (isClosed_tsupport _)
+    (ω.tsupport_fderiv_fderiv_hamiltonianVectorField_uncurry_subset K)
 
 end TauCeti.SymplecticForm

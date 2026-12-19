@@ -289,6 +289,79 @@ attribute [local instance] instNormedAddCommGroupBilinOp instNormedSpaceBilinOp
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {ω : SymplecticForm V}
   {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
 
+/-- The common first step of the generic regularity theorems below: one finite family of smooth
+variations `δKᵢ` of compact support in `W` over `O`, whose universal operator is onto near
+`Z × {0}`, together with the bounds `L + Mᵢ` on the derivatives in the value of the zeroth-order
+terms of the varied data and, at every `x ∈ Z`, the identification of the derivative of the
+conformal Floer section with the linearized operator `D_u`. -/
+private theorem exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerConformalW1pOperator
+    [UniformConvexSpace V] (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p)
+    (hpt : p ≠ ∞) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ univ)) (hG'c : ContinuousOn (uncurry G') (U ×ˢ univ))
+    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'u : UniformEquicontinuous J')
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) {Z : Set (ConformalSobolev.W1p V U ρ p)} (hZ : IsCompact Z)
+    (hXs : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
+      (w z + continuousValue p hρ x z))
+    (hXt : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
+      (w z + continuousValue p hρ x z))
+    (hx : ∀ x ∈ Z, ∀ᵐ z ∂(areaMeasure U ρ),
+      (√(ρ z))⁻¹ • fderiv ℝ (w + ⇑(continuousValue p hρ x)) z (0, 1) =
+        (√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2)
+    (hxB : ∀ x ∈ Z, ∃ B' : ℝ, ∀ᵐ z ∂(areaMeasure U ρ),
+      ‖(√(ρ z))⁻¹ • fderiv ℝ (w + ⇑(continuousValue p hρ x)) z (0, 1)‖ ≤ B')
+    (hJu : ∀ x ∈ Z, ∀ z ∈ U, ContDiffAt ℝ 2 (uncurry J) (z, w z + continuousValue p hρ x z))
+    (hJJ : ∀ x ∈ Z, ∀ z ∈ U, J z (w z + continuousValue p hρ x z) ∘L
+      J z (w z + continuousValue p hρ x z) = -ContinuousLinearMap.id ℝ V)
+    (hKsu : ∀ x ∈ Z, ∀ z ∈ U, ContDiffAt ℝ 3 (uncurry Ks) (z, w z + continuousValue p hρ x z))
+    (hKtu : ∀ x ∈ Z, ∀ z ∈ U, ContDiffAt ℝ 3 (uncurry Kt) (z, w z + continuousValue p hρ x z))
+    (hu : ∀ x ∈ Z, ∀ z ∈ U, ContDiffAt ℝ 2 (w + ⇑(continuousValue p hρ x)) z)
+    (hD : ∀ x ∈ Z,
+      (ω.floerConformalW1pOperator U ρ p J Ks Kt (w + ⇑(continuousValue p hρ x))).IsFredholm)
+    {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOU : O ⊆ U)
+    {W : Set ((ℝ × ℝ) × V)} (hW : ∀ x ∈ Z, ∀ z ∈ O, W ∈ 𝓝 (z, w z + continuousValue p hρ x z)) :
+    ∃ (n : ℕ) (δK : Fin n → ℝ × ℝ → V → ℝ) (d : Fin n → Lp V p (areaMeasure U ρ)),
+      (∀ i, ContDiff ℝ (⊤ : ℕ∞) (uncurry (δK i)) ∧ HasCompactSupport (uncurry (δK i)) ∧
+        tsupport (uncurry (δK i)) ⊆ W ∩ O ×ˢ univ ∧
+        d i =ᵐ[areaMeasure U ρ] fun z ↦ (√(ρ z))⁻¹ •
+          (ω.floerOperator J (fun z' y ↦ Ks z' y + δK i z' y) Kt w z -
+            ω.floerOperator J Ks Kt w z)) ∧
+      (∀ i, tsupport (uncurry (δK i)) ⊆ U ×ˢ univ) ∧
+      (∃ Ls : Fin n → ℝ≥0, ∀ i z y,
+        ‖G' z y - (√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK i z)) y‖ ≤ Ls i) ∧
+      (∀ᶠ xc in 𝓝ˢ (Z ×ˢ {0}), Surjective (fderiv ℝ
+        (ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d) xc)) ∧
+      ∀ x ∈ Z, fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w) x =
+        ω.floerConformalW1pOperator U ρ p J Ks Kt (w + ⇑(continuousValue p hρ x)) := by
+  -- One finite family of variations, supported in `W` over `O`, makes the universal operator onto
+  -- near `Z × {0}`.
+  obtain ⟨n, δK, d, hδK, hev⟩ :=
+    exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_perturbedFloerConformalSection
+      hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXs hXt hx hxB
+      hJu hJJ hKsu hKtu hu (fun x hxZ ↦ (hD x hxZ).isClosed_range)
+      (fun x hxZ ↦ (hD x hxZ).finite_coker) hO hOne hOU (W := W ∩ O ×ˢ univ)
+      fun x hxZ z hz ↦ inter_mem (hW x hxZ z hz) (prod_mem_nhds (hO.mem_nhds hz) univ_mem)
+  -- The variations are `C²` with compact support over `U`, so the derivatives in the value of the
+  -- zeroth-order terms of the varied data stay bounded.
+  have hδU (i : Fin n) : tsupport (uncurry (δK i)) ⊆ U ×ˢ univ :=
+    (hδK i).2.2.1.trans (inter_subset_right.trans (prod_mono hOU subset_rfl))
+  choose M hM using fun i ↦
+    ω.exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ.isWeight
+      ((hδK i).1.of_le (WithTop.coe_le_coe.2 le_top)) (hδK i).2.1 (hδU i)
+  refine ⟨n, δK, d, hδK, hδU, ⟨fun i ↦ L + M i, fun i z y ↦ (norm_sub_le _ _).trans
+    (by push_cast; exact add_le_add (hG'K z y) (hM i z y))⟩, hev, fun x hxZ ↦ ?_⟩
+  -- At `x ∈ Z` the derivative of the conformal Floer section is the linearized operator `D_u`.
+  obtain ⟨B', hB'⟩ := hxB x hxZ
+  exact (hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc hGc hJ'c
+    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (hXs x hxZ) (hXt x hxZ) (hx x hxZ)
+    hB').hasFDerivAt.fderiv
+
 /-- **Generic regularity of rigid conformal Floer solutions near a compact set.** Let `2 < p < ∞`,
 let `V` be uniformly convex, let `U` be connected with a weight `ρ` of bounded geometry, and let the
 Floer data `(J, K_s, K_t)` and the reference map `w` satisfy the hypotheses of
@@ -350,24 +423,15 @@ theorem exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerC
         ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d (x, c) = 0 →
           Bijective (fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x)} ∈ residual (Fin n → ℝ) := by
-  -- One finite family of variations, supported in `W` over `O`, makes the universal operator onto
-  -- near `Z × {0}`.
-  obtain ⟨n, δK, d, hδK, hev⟩ :=
-    exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_perturbedFloerConformalSection
+  obtain ⟨n, δK, d, hδK, hδU, ⟨Ls, hLs⟩, hev, hfd⟩ :=
+    exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerConformalW1pOperator
       hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXs hXt hx hxB
-      hJu hJJ hKsu hKtu hu (fun x hxZ ↦ (hD x hxZ).isClosed_range)
-      (fun x hxZ ↦ (hD x hxZ).finite_coker) hO hOne hOU (W := W ∩ O ×ˢ univ)
-      fun x hxZ z hz ↦ inter_mem (hW x hxZ z hz) (prod_mem_nhds (hO.mem_nhds hz) univ_mem)
+      hJu hJJ hKsu hKtu hu hD hO hOne hOU hW
   refine ⟨n, δK, d, hδK, ?_⟩
   -- The variations are `C²` with compact support over `U`, so they keep the controls on the
   -- zeroth-order term under which the perturbed section is `C¹`.
   have h₂ (i : Fin n) : ContDiff ℝ 2 (uncurry (δK i)) :=
     (hδK i).1.of_le (WithTop.coe_le_coe.2 le_top)
-  have hδU (i : Fin n) : tsupport (uncurry (δK i)) ⊆ U ×ˢ univ :=
-    (hδK i).2.2.1.trans (inter_subset_right.trans (prod_mono hOU subset_rfl))
-  choose M hM using fun i ↦
-    ω.exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ.isWeight (h₂ i) (hδK i).2.1
-      (hδU i)
   -- `W^{1,p}_0(U, V)` is second countable for `p < ∞`, as the Sard–Smale theorem needs.
   have : Fact (p ≠ ∞) := ⟨hpt⟩
   refine exists_mem_nhdsSet_mem_residual_forall_bijective_fderiv_floerConformalSection
@@ -378,17 +442,11 @@ theorem exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerC
     (fun i ↦ hG'c.sub (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ.isWeight
       (h₂ i) (hδU i)).continuousOn) hρ.isWeight.aemeasurable hw hwB hJC hJ hJ'K hJ'u hG hG'K
     hG'u (fun i z ↦ hasFDerivAt_floerConformalZerothOrder_add (hG z) (hKs z) (h₂ i))
-    (Ls := fun i ↦ L + M i)
-    (fun i z y ↦ (norm_sub_le _ _).trans (by push_cast; exact add_le_add (hG'K z y) (hM i z y)))
-    (fun i ↦ hG'u.sub (ω.uniformEquicontinuous_inv_sqrt_smul_fderiv_hamiltonianVectorField
+    hLs (fun i ↦ hG'u.sub (ω.uniformEquicontinuous_inv_sqrt_smul_fderiv_hamiltonianVectorField
       hρ.isWeight (h₂ i) (hδK i).2.1 (hδU i))) hKs
     (fun i z ↦ ((h₂ i).comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero)
     hev fun x hxZ ↦ ?_
-  -- At `x ∈ Z` the derivative of the conformal Floer section is the linearized operator `D_u`.
-  obtain ⟨B', hB'⟩ := hxB x hxZ
-  rw [(hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc hGc hJ'c
-    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (hXs x hxZ) (hXt x hxZ) (hx x hxZ)
-    hB').hasFDerivAt.fderiv]
+  rw [hfd x hxZ]
   exact ⟨hD x hxZ, hind x hxZ⟩
 
 /-- **Generic regularity of conformal Floer solutions of index at most one near a compact set.**
@@ -469,25 +527,16 @@ theorem exists_hamiltonianVariations_mem_residual_forall_surjective_fderiv_floer
     lipschitzWith_of_norm_hasFDerivAt_le (hJ' z) (hJ''K z)
   have hG'u : UniformEquicontinuous G' := LipschitzWith.uniformEquicontinuous G' N fun z ↦
     lipschitzWith_of_norm_hasFDerivAt_le (hG' z) (hG''K z)
-  -- One finite family of variations, supported in `W` over `O`, makes the universal operator onto
-  -- near `Z × {0}`.
-  obtain ⟨n, δK, d, hδK, hev⟩ :=
-    exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_perturbedFloerConformalSection
+  obtain ⟨n, δK, d, hδK, hδU, ⟨Ls, hLs⟩, hev, hfd⟩ :=
+    exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerConformalW1pOperator
       hρ hUc hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hZ hXs hXt hx hxB
-      hJu hJJ hKsu hKtu hu (fun x hxZ ↦ (hD x hxZ).isClosed_range)
-      (fun x hxZ ↦ (hD x hxZ).finite_coker) hO hOne hOU (W := W ∩ O ×ˢ univ)
-      fun x hxZ z hz ↦ inter_mem (hW x hxZ z hz) (prod_mem_nhds (hO.mem_nhds hz) univ_mem)
+      hJu hJJ hKsu hKtu hu hD hO hOne hOU hW
   refine ⟨n, δK, d, hδK, ?_⟩
   -- The variations are smooth with compact support over `U`, so the conformal Floer sections of
   -- the varied data are `C²` as well.
   have h₃ (i : Fin n) : ContDiff ℝ 3 (uncurry (δK i)) :=
     (hδK i).1.of_le (WithTop.coe_le_coe.2 le_top)
   have h₂ (i : Fin n) : ContDiff ℝ 2 (uncurry (δK i)) := (h₃ i).of_le (by norm_num)
-  have hδU (i : Fin n) : tsupport (uncurry (δK i)) ⊆ U ×ˢ univ :=
-    (hδK i).2.2.1.trans (inter_subset_right.trans (prod_mono hOU subset_rfl))
-  choose M' hM' using fun i ↦
-    ω.exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ.isWeight (h₂ i) (hδK i).2.1
-      (hδU i)
   have he := fst_ae_eq_continuousValue (V := V) hρ hp hpt
   have hU := ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet (ρ := ρ)
   have hS := contDiff_two_floerConformalSection he hU hJc hGc hJ'c hG'c hJ''c hG''c
@@ -503,16 +552,10 @@ theorem exists_hamiltonianVariations_mem_residual_forall_surjective_fderiv_floer
     (Gs' := fun i z y ↦ G' z y - (√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK i z)) y)
     hρ.isWeight.aemeasurable hw hwB hJC hJ hJ'K hG hG'K
     (fun i z ↦ hasFDerivAt_floerConformalZerothOrder_add (hG z) (hKs z) (h₂ i))
-    (Ls := fun i ↦ L + M' i)
-    (fun i z y ↦ (norm_sub_le _ _).trans (by push_cast; exact add_le_add (hG'K z y) (hM' i z y)))
-    hKs (fun i z ↦ ((h₂ i).comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero)
+    hLs hKs (fun i z ↦ ((h₂ i).comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero)
     (by simpa [one_add_one_eq_two] using hS) (fun i ↦ by simpa [one_add_one_eq_two] using hSs i)
     hev fun x hxZ ↦ ?_
-  -- At `x ∈ Z` the derivative of the conformal Floer section is the linearized operator `D_u`.
-  obtain ⟨B', hB'⟩ := hxB x hxZ
-  rw [(hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc hGc hJ'c
-    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (hXs x hxZ) (hXt x hxZ) (hx x hxZ)
-    hB').hasFDerivAt.fderiv]
+  rw [hfd x hxZ]
   exact ⟨hD x hxZ, by exact_mod_cast hind x hxZ⟩
 
 end HamiltonianVariations

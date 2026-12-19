@@ -688,9 +688,7 @@ theorem contDiff_two_floerConformalSection_add (hρU : IsWeight U ρ)
   have hX₂c := ω.hasCompactSupport_fderiv_fderiv_hamiltonianVectorField_uncurry hδKc
   have hX₂U : tsupport (fun q : (ℝ × ℝ) × V ↦
       fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField (δK q.1))) q.2) ⊆ U ×ˢ Set.univ :=
-    ((tsupport_fderiv_slice_right_subset (𝕜 := ℝ)
-      fun a ↦ fderiv ℝ (ω.hamiltonianVectorField (δK a))).trans
-        (ω.tsupport_fderiv_hamiltonianVectorField_uncurry_subset δK)).trans hδKU
+    (ω.tsupport_fderiv_fderiv_hamiltonianVectorField_uncurry_subset δK).trans hδKU
   obtain ⟨M₁, hM₁⟩ := ω.exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField hρU hδK₂ hδKc hδKU
   obtain ⟨M₂, hM₂⟩ := exists_bound_inv_sqrt_smul_of_hasCompactSupport hρU hX₂ hX₂c hX₂U
   exact contDiff_two_floerConformalSection he hU hJc
