@@ -21,6 +21,5 @@ public section
   have inv (g : Rˣ) (hg : IsNilpotent ((g : R) - 1)) : IsNilpotent ((↑g⁻¹ : R) - 1) := by
     have hc : Commute (↑g⁻¹ : R) ((g : R) - 1) :=
       (Commute.units_val (Commute.refl g).inv_left).sub_right (Commute.one_right _)
-    rw [show (↑g⁻¹ : R) - 1 = -((↑g⁻¹ : R) * ((g : R) - 1)) by simp [mul_sub]]
-    exact (hc.isNilpotent_mul_left hg).neg
+    simpa [mul_sub] using (hc.isNilpotent_mul_left hg).neg
   exact ⟨fun h ↦ inv_inv u ▸ inv u⁻¹ h, inv u⟩

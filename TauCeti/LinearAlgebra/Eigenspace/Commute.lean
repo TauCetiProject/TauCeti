@@ -90,6 +90,7 @@ theorem maxGenEigenspace_mul_of_commute {f g : End R M} (h : Commute f g)
     obtain ⟨j, hj, hjx⟩ := hx
     refine ⟨j, hj, ?_⟩
     have hpow := (h.sub_right (Commute.one_right _)).mul_pow j
+    -- Factor the correction through g - 1 so that hpow exposes the power killing x.
     rw [show f - f * g = -(f * (g - 1)) by rw [mul_sub, mul_one, neg_sub], neg_pow, hpow]
     simp [mul_apply_eq_comp, hjx]
   simpa [maxGenEigenspace, hz] using genEigenspace_inf_le_add _ _ μ 0 ⊤ ⊤ hc
