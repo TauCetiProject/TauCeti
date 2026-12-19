@@ -15,7 +15,6 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Character
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuous actions on discrete spaces
@@ -35,8 +34,7 @@ it is constant on the open neighbourhood `Stab(k g) * g` of each `g`
 coinduced modules.
 
 The character `TauCeti.cyclicActionCharacter` of a continuous action on a finite discrete cyclic
-group is continuous (`TauCeti.continuous_cyclicActionCharacter`), its kernel being that of the
-action.
+group is continuous (`TauCeti.continuous_cyclicActionCharacter`), being locally constant.
 
 For actions on discrete additive groups, the fixed-point subgroups over all open normal
 subgroups exhaust the group; the additive group need not be commutative. These results supply
@@ -263,17 +261,25 @@ end Kernel
 
 section CyclicCharacter
 
-variable {G : Type u} [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+variable {G : Type u} [Group G] [TopologicalSpace G]
   {A : Type v} [AddGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
   [ContinuousSMul G A] [IsAddCyclic A] {n : ℕ}
 
-/-- **The character of a continuous action on a finite cyclic group is continuous**: its kernel is
-the kernel of the action, which is open since `A` is finite and discrete. -/
+/-- **The character of a continuous action on a finite cyclic group is continuous**: it is locally
+constant, since `χ(h) = χ(g)` whenever `h • a = g • a` for a generator `a` of `A`, and this is an
+open condition on `h` as `A` is discrete. No compatibility of the topology of `G` with its
+multiplication is needed. -/
 theorem continuous_cyclicActionCharacter [NeZero n] (hA : Nat.card A = n) :
     Continuous (cyclicActionCharacter (G := G) hA) := by
-  have : Finite A := Nat.finite_of_card_ne_zero (hA ▸ NeZero.ne n)
-  refine (cyclicActionCharacter (G := G) hA).continuous_of_isOpen_ker ?_
-  simpa only [ker_cyclicActionCharacter] using isOpen_ker_toPermHom G A
+  obtain ⟨a, ha⟩ := IsAddCyclic.exists_generator (α := A)
+  have hao : addOrderOf a = n := (addOrderOf_eq_card_of_forall_mem_zmultiples ha).trans hA
+  have hsmul : Continuous fun h : G ↦ h • a := continuous_id.smul continuous_const
+  refine continuous_iff_continuousAt.2 fun g ↦
+    (continuousAt_const (y := cyclicActionCharacter hA g)).congr ?_
+  filter_upwards [hsmul.continuousAt.preimage_mem_nhds ((isOpen_discrete {g • a}).mem_nhds rfl)]
+    with h hh
+  exact (cyclicActionCharacter_eq_of_smul_eq hA hao
+    ((Set.mem_singleton_iff.1 hh).trans (smul_eq_cyclicActionCharacter_nsmul hA g a))).symm
 
 end CyclicCharacter
 
