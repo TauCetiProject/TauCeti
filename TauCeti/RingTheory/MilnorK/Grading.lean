@@ -208,6 +208,13 @@ theorem degreeMap_comp {S : Type v} {T : Type w} [CommRing S] [CommRing T]
     degreeMap (g.comp f) n = (degreeMap g n).comp (degreeMap f n) :=
   LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
+/-- `MilnorK.degreeMap` respects composition of ring homomorphisms, pointwise. -/
+@[simp]
+theorem degreeMap_degreeMap {S : Type v} {T : Type w} [CommRing S] [CommRing T]
+    (g : S →+* T) (f : R →+* S) (n : ℕ) (x : degree R n) :
+    degreeMap g n (degreeMap f n x) = degreeMap (g.comp f) n x := by
+  rw [degreeMap_comp, LinearMap.comp_apply]
+
 /-- In degree one, `MilnorK.degreeMap f` sends the symbol `{u}` to `{f u}`. -/
 @[simp]
 theorem degreeMap_degreeOneEquiv {S : Type w} [CommRing S] (f : R →+* S) (u : Rˣ) :

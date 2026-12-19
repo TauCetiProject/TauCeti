@@ -326,7 +326,7 @@ theorem exists_toBundleDistribution_eq {T : BundleDistribution 𝓘(ℝ, E) M F 
         exact (BundleDistribution.isLocallyMemSobolevAt_ofSection_iff hp hp_top hs
           (contMDiffOn_baseSetChart _ _) (contMDiffOn_baseSetChart_symm _ _)
           (baseSetChart_source_subset _ _) hcα
-          (A.closure_dom_subset_baseSetChart_source i hx)).1 (hloc x) ℓ
+          (A.closure_dom_subset_dualDensityCenterChart_source i hx)).1 (hloc x) ℓ
     have hiU : A.image i ≤ U := subset_closure.trans hKU
     refine ⟨Wkp.restrictL hiU k u, ?_⟩
     filter_upwards [Wkp.value_restrictL_ae hiU k u,
