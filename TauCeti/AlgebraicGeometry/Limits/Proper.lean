@@ -14,6 +14,7 @@ public import Mathlib.AlgebraicGeometry.Stalk
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.Descent
+import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 import TauCeti.AlgebraicGeometry.Limits.Noetherian.Approximation
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.CategoryTheory.MorphismProperty.Limits
@@ -246,61 +247,11 @@ private theorem exists_isProper_pullback_snd_of_isLimit_affine
   let τ := hterminal.from D
   obtain ⟨j, r, hr, _⟩ := Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
     D τ (terminal.from S₀) c hc b (hterminal.hom_ext _ _)
-  obtain ⟨k, ki, kj, _⟩ := IsCofilteredOrEmpty.cone_objs i₀ j
-  let p₁ := pullback.snd p (D.map ki)
-  let q₁ := pullback.snd q (D.map kj ≫ r)
-  have h₁ := (IsPullback.of_hasPullback (c.π.app k) p₁).flip.paste_horiz
-    (IsPullback.of_hasPullback p (D.map ki))
-  rw [c.w ki] at h₁
-  have h₂ := (IsPullback.of_hasPullback (c.π.app k) q₁).flip.paste_horiz
-    (IsPullback.of_hasPullback q (D.map kj ≫ r))
-  rw [← Category.assoc, c.w kj, hr] at h₂
-  let e := h₁.isoPullback ≪≫ H.isoPullback ≪≫ h₂.isoPullback.symm
-  have he : e.hom ≫ pullback.fst (c.π.app k) q₁ = pullback.fst (c.π.app k) p₁ := by
-    simp [e]
-  obtain ⟨l, t, e', he', _⟩ := hc.exists_iso_pullback_of_iso e he
-  have hproper : IsProper (pullback.fst (D.map t) p₁) := by
-    rw [← he']
-    infer_instance
-  have hproper' : IsProper (pullback.snd p₁ (D.map t)) := by
-    rw [← pullbackSymmetry_hom_comp_fst]
-    infer_instance
-  refine ⟨l, t ≫ ki, ?_⟩
-  rw [D.map_comp]
-  exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @IsProper) _ _ _ hproper'
-
-private theorem exists_isProper_pullback_snd_over_affine
-    {I : Type u} [SmallCategory I] [IsCofiltered I] (D : I ⥤ Scheme.{u})
-    [∀ {i j} (a : i ⟶ j), IsAffineHom (D.map a)] (c : Cone D) (hc : IsLimit c)
-    (i₀ : I) {X U : Scheme.{u}} (g : U ⟶ D.obj i₀) [IsAffine U]
-    (p : X ⟶ D.obj i₀) [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
-    [IsProper (pullback.snd p (c.π.app i₀))] :
-    ∃ (j : I) (a : j ⟶ i₀),
-      IsProper (pullback.snd (pullback.snd p (D.map a)) (pullback.fst (D.map a) g)) := by
-  let E := D.pullbackOver g
-  let e₀ : Over i₀ := Over.mk (𝟙 i₀)
-  let c' := c.pullbackOver g
-  let p' := pullback.snd p (pullback.fst (D.map e₀.hom) g)
-  have {a b : Over i₀} (t : a ⟶ b) : IsAffineHom (E.map t) := inferInstance
-  have (a : Over i₀) : IsAffine (E.obj a) :=
-    isAffine_of_isAffineHom (pullback.snd (D.map a.hom) g)
-  have hπ : c'.π.app e₀ ≫ pullback.fst (D.map e₀.hom) g =
-      pullback.fst (c.π.app i₀) g ≫ c.π.app i₀ :=
-    Cone.pullbackOver_π_app_fst g c e₀
-  have : IsProper (pullback.snd p' (c'.π.app e₀)) :=
-    MorphismProperty.pullback_snd_pullback_snd (P := @IsProper) p
-      (pullback.fst (D.map e₀.hom) g) _ _ _ hπ inferInstance
-  obtain ⟨j, t, hp⟩ := exists_isProper_pullback_snd_of_isLimit_affine E c'
-    (hc.pullbackOver g) e₀ p'
-  have ht : pullback.fst (D.map j.hom) g ≫ D.map j.hom =
-      E.map t ≫ pullback.fst (D.map e₀.hom) g := by
-    rw [Functor.pullbackOver_map_fst]
-    have hw : t.left = j.hom := by simpa [e₀] using Over.w t
-    rw [hw]
-  have hbase : IsProper (pullback.snd p (E.map t ≫ pullback.fst (D.map e₀.hom) g)) :=
-    MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @IsProper) _ _ _ hp
-  exact ⟨j.left, j.hom, MorphismProperty.pullback_snd_pullback_snd (P := @IsProper)
-    p (D.map j.hom) _ _ (𝟙 _) (by simpa only [Category.id_comp] using ht) hbase⟩
+  -- Over the stage `Dⱼ`, the base change of `q` along `r` is a proper model of the base change of
+  -- `p` to the limit.
+  rw [← hr] at H
+  exact hc.exists_pullback_snd_of_isPullback @IsProper p (pullback.snd q r) inferInstance
+    (H.of_right' (IsPullback.of_hasPullback q r))
 
 end CategoryTheory.Functor
 
@@ -315,28 +266,17 @@ theorem exists_isProper_pullback_snd
     {X : Scheme.{u}} (p : X ⟶ D.obj i₀) [QuasiCompact p] [QuasiSeparated p]
     [LocallyOfFinitePresentation p] [IsProper (pullback.snd p (c.π.app i₀))] :
     ∃ (j : I) (a : j ⟶ i₀), IsProper (pullback.snd p (D.map a)) := by
-  let 𝒰 := (D.obj i₀).affineCover.finiteSubcover
-  have hl (b : 𝒰.I₀) := Functor.exists_isProper_pullback_snd_over_affine D c hc i₀ (𝒰.f b) p
-  choose j a hp using hl
-  obtain ⟨k, t, g, hg⟩ := IsCofiltered.wideCospan a
-  refine ⟨k, t, IsZariskiLocalAtTarget.of_openCover (𝒰.pullback₁ (D.map t)) ?_⟩
-  intro b
-  dsimp only [Scheme.Cover.pullbackHom, Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover,
-    PreZeroHypercover.pullback₁_f]
-  let e := pullback.fst (D.map t) (𝒰.f b)
-  let e' := pullback.fst (D.map (a b)) (𝒰.f b)
-  let q := pullback.snd (pullback.snd p (D.map (a b))) e'
-  let l := pullback.map (D.map t) (𝒰.f b) (D.map (a b)) (𝒰.f b)
-    (D.map (g b)) (𝟙 _) (𝟙 _)
-    (by rw [← D.map_comp, hg b, Category.comp_id]) (by simp)
-  have hfac : e ≫ D.map t = l ≫ (e' ≫ D.map (a b)) := by
-    rw [← Category.assoc]
-    simp [l, e, e', ← D.map_comp, hg b]
-  have hq : IsProper q := hp b
-  have hbase : IsProper (pullback.snd p (e' ≫ D.map (a b))) :=
-    MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @IsProper) _ _ _ hq
-  exact MorphismProperty.pullback_snd_pullback_snd (P := @IsProper) p
-    (D.map t) e _ l hfac hbase
+  let R : MorphismProperty Scheme.{u} :=
+    @QuasiCompact ⊓ @QuasiSeparated ⊓ @LocallyOfFinitePresentation
+  have : (@QuasiCompact ⊓ @QuasiSeparated : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.IsStableUnderBaseChange.inf
+  have : R.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  refine hc.exists_pullback_snd_of_forall_isAffine @IsProper R
+    (fun E _ _ d hd j₀ _ q hR _ ↦ ?_) p ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ ‹_›
+  have : QuasiCompact q := hR.1.1
+  have : QuasiSeparated q := hR.1.2
+  have : LocallyOfFinitePresentation q := hR.2
+  exact Functor.exists_isProper_pullback_snd_of_isLimit_affine E d hd j₀ q
 
 /-- A proper finitely presented family over a cofiltered limit with affine transition maps
 descends to a proper finitely presented Cartesian model when one stage is quasi-compact and
