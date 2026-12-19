@@ -26,8 +26,9 @@ finite as soon as `X` is nonempty, and the joint law of `(u, y)` is `μ₀.prod 
   for every `y` when `ρ` is bounded;
 * the law of `y` is `ν` weighted by `p` (`MeasureTheory.Measure.map_add_prod_withDensity`, for an
   s-finite prior);
-* the posterior is `μʸ = p(y)⁻¹ ρ(y - G ·) μ₀`, whatever the factor `c`, and for a finite prior and
-  integrable `ρ` the posterior kernel disintegrates the joint law: `y ↦ μʸ(A)` is measurable and
+* the posterior is `μʸ = p(y)⁻¹ ρ(y - G ·) μ₀`, whatever the factor `c`; for an s-finite prior and
+  measurable `G` and `ρ`, `y ↦ μʸ(A)` is measurable; and for a finite prior and an almost
+  everywhere measurable `ρ` of finite integral the posterior kernel disintegrates the joint law:
   the joint law of `(u, y)` gives `A × B` the mass `∫_B μʸ(A) d(law of y)`.
 
 The finiteness of `Z(y)` holds only almost everywhere in general, since `Z(y) / c(y)` is the
@@ -35,8 +36,8 @@ density of the law of `y`.
 
 For Gaussian noise `N(0, Γ)` with positive definite `Γ` and the Gaussian potential
 `Φ(u; y) = ½ ⟪y - G u, Γ⁻¹ (y - G u)⟫`, the factor is the normalizing constant
-`(2π)^{q/2} (det Γ)^{1/2}` of the Gaussian density on `ℝ^q`; moreover `0 < Z(y) ≤ 1` and the
-posterior is a probability measure for every `y`.
+`(2π)^{q/2} (det Γ)^{1/2}` of the Gaussian density on `ℝ^q`; moreover, for a probability prior,
+`0 < Z(y) ≤ 1` and the posterior is a probability measure for every `y`.
 
 ## Main results
 
@@ -197,8 +198,10 @@ theorem setLIntegral_bayesPosterior_of_likelihood_eq [IsFiniteMeasure μ₀] (hG
   refine setLIntegral_congr_fun_ae hB (hfin.mono fun y hy _ ↦ ?_)
   rw [Pi.mul_apply, bayesPosterior_apply_of_likelihood_eq (fun u ↦ hΦρ u y) hA]
   rcases eq_or_ne (∫⁻ u, ρ (y - G u) ∂μ₀) 0 with h0 | h0
-  · rw [h0, zero_mul, eq_comm, ← nonpos_iff_eq_zero, ← h0]
-    exact setLIntegral_le_lintegral A _
+  · -- the set integral is at most the whole integral, which is `0`
+    have hA : ∫⁻ u in A, ρ (y - G u) ∂μ₀ = 0 :=
+      le_antisymm ((setLIntegral_le_lintegral A _).trans_eq h0) zero_le
+    rw [h0, zero_mul, hA]
   · rw [← mul_assoc, ENNReal.mul_inv_cancel h0 hy, one_mul]
 
 end AdditiveNoise
@@ -250,8 +253,8 @@ theorem likelihood_gaussianPotential {Γ : Matrix κ κ ℝ} (hΓ : 0 < Γ.det)
   have hK : 0 < (2 * Real.pi) ^ (-(Fintype.card κ : ℝ) / 2) * Γ.det ^ (-(1 : ℝ) / 2) := by
     positivity
   simp only [multivariateGaussianPDF_def, multivariateGaussianPDFReal_def, sub_zero]
-  rw [ENNReal.ofReal_mul hK.le, ← mul_assoc,
-    ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hK).ne' ENNReal.ofReal_ne_top, one_mul,
+  rw [ENNReal.ofReal_mul hK.le,
+    ENNReal.inv_mul_cancel_left (ENNReal.ofReal_pos.2 hK).ne' ENNReal.ofReal_ne_top,
     likelihood_def, gaussianPotential_def, neg_div]
 
 /-- **Bayes' theorem for Gaussian noise.** For a probability prior, a measurable observation map
@@ -266,11 +269,7 @@ theorem bayes_gaussianNoise [MeasurableSpace X] (μ₀ : Measure X) [IsProbabili
         (μ₀.prod (multivariateGaussian 0 Γ)).map (fun p ↦ (p.1, G p.1 + p.2)) (A ×ˢ B) =
           ∫⁻ y in B, bayesPosterior μ₀ (gaussianPotential Γ G) y A
             ∂((μ₀.prod (multivariateGaussian 0 Γ)).map (fun p ↦ G p.1 + p.2)) := by
-  have hL : Continuous (Γ⁻¹).toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
-  have hm (y : EuclideanSpace ℝ κ) : Measurable fun u ↦ gaussianPotential Γ G u y := by
-    simp only [gaussianPotential_def]
-    exact (((continuous_const.sub continuous_id).inner
-      (hL.comp (continuous_const.sub continuous_id))).div_const 2).measurable.comp hG
+  have hm (y : EuclideanSpace ℝ κ) := measurable_gaussianPotential Γ y hG
   have hle (y : EuclideanSpace ℝ κ) : evidence μ₀ (gaussianPotential Γ G) y ≤ 1 :=
     (evidence_le_measure_univ fun u ↦ gaussianPotential_nonneg G u y hΓ.posSemidef).trans_eq
       measure_univ

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -36,6 +37,8 @@ and this is `K y` with the Kalman gain `K = C Aᵀ (A C Aᵀ + Γ)⁻¹`: the mi
 * `TauCeti.gaussianPotential_eq_dotProduct`, `TauCeti.gaussianPotential_nonneg`,
   `TauCeti.gaussianPotential_apply_self`: the potential as a quadratic form of the matrix `Γ⁻¹`,
   its sign and its value at exact data.
+* `TauCeti.measurable_gaussianPotential`: for a measurable observation map `G`, the potential is
+  measurable in the unknown `u`.
 * `TauCeti.minimizer_generalizedTikhonov_iff`: `u` minimizes the generalized Tikhonov functional
   exactly when `u = K y`.
 * `TauCeti.kalmanGain_smul_one_eq_tikhonov`: for `C = c I` and `Γ = γ I` with `c ≠ 0` and
@@ -95,6 +98,15 @@ theorem gaussianPotential_nonneg (hΓ : Γ.PosSemidef) : 0 ≤ gaussianPotential
   have h := hΓ.inv.dotProduct_mulVec_nonneg (ofLp (y - G u))
   simp only [star_trivial] at h
   positivity
+
+variable {G} in
+/-- For a measurable observation map `G`, the Gaussian potential `u ↦ Φ(u; y)` is measurable. -/
+theorem measurable_gaussianPotential [MeasurableSpace X] (hG : Measurable G) :
+    Measurable fun u ↦ gaussianPotential Γ G u y := by
+  have hL : Continuous (Γ⁻¹).toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
+  simp only [gaussianPotential_def]
+  exact (((continuous_const.sub continuous_id).inner
+    (hL.comp (continuous_const.sub continuous_id))).div_const 2).measurable.comp hG
 
 end GaussianPotential
 

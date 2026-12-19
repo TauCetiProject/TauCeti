@@ -155,25 +155,22 @@ theorem MeasureTheory.Measure.bayesPosterior_gaussian_wellPosed {X : Type*}
       ∀ r > 0, ∃ C, ∀ y y', ‖y‖ < r → ‖y'‖ < r →
         sqHellinger (bayesPosterior μ₀ (gaussianPotential Γ G) y)
           (bayesPosterior μ₀ (gaussianPotential Γ G) y') ≤ C * ‖y - y'‖ ^ 2 := by
-  obtain ⟨hlow, -, hlipu, hlip⟩ := Γ.gaussianPotential_assumptions hΓ G hG₁ hG₂
+  obtain ⟨hlow, -, -, hlip⟩ := Γ.gaussianPotential_assumptions hΓ G hG₁ hG₂
   -- Fernique's theorem gives the Gaussian tail of the prior.
   obtain ⟨α, hα, hint⟩ := IsGaussian.exists_integrable_exp_sq μ₀
   have hμ₀ : ∃ α > 0, ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂μ₀ ≠ ⊤ :=
     ⟨α, hα, ((hasFiniteIntegral_iff_ofReal
       (ae_of_all _ fun u ↦ (Real.exp_pos _).le)).1 hint.2).ne⟩
-  -- The potential is continuous in `u`, being Lipschitz on balls.
-  have hm (y : EuclideanSpace ℝ κ) : Measurable fun u ↦ gaussianPotential Γ G u y := by
-    refine Continuous.measurable (continuous_iff_continuousAt.2 fun u ↦ ?_)
-    set R := max (‖u‖ + 1) (‖y‖ + 1)
-    obtain ⟨L, hL⟩ := hlipu R (by positivity)
-    have hLip : LipschitzOnWith (Real.toNNReal L) (fun u ↦ gaussianPotential Γ G u y)
-        (Metric.ball 0 R) :=
+  -- `G` is continuous, being Lipschitz on balls, so the potential is measurable in `u`.
+  have hGc : Continuous G := continuous_iff_continuousAt.2 fun u ↦ by
+    obtain ⟨K, hK⟩ := hG₂ (‖u‖ + 1) (by positivity)
+    have hLip : LipschitzOnWith (Real.toNNReal K) G (Metric.ball 0 (‖u‖ + 1)) :=
       LipschitzOnWith.of_dist_le' fun u₁ hu₁ u₂ hu₂ ↦ by
-        rw [Real.dist_eq, dist_eq_norm]
-        exact hL u₁ u₂ y (mem_ball_zero_iff.1 hu₁) (mem_ball_zero_iff.1 hu₂)
-          (by linarith [le_max_right (‖u‖ + 1) (‖y‖ + 1)])
-    exact hLip.continuousOn.continuousAt (Metric.isOpen_ball.mem_nhds
-      (mem_ball_zero_iff.2 (by linarith [le_max_left (‖u‖ + 1) (‖y‖ + 1)])))
+        rw [dist_eq_norm, dist_eq_norm]
+        exact hK u₁ u₂ (mem_ball_zero_iff.1 hu₁) (mem_ball_zero_iff.1 hu₂)
+    exact hLip.continuousOn.continuousAt
+      (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (by linarith)))
+  have hm (y : EuclideanSpace ℝ κ) := measurable_gaussianPotential Γ y hGc.measurable
   refine ⟨fun y ↦ ?_, fun r _ ↦ sqHellinger_bayesPosterior_le μ₀ hμ₀ _ hm hlow hlip r⟩
   refine (bayesPosterior_isProbabilityMeasure μ₀ hμ₀ _ y (hm y) fun ε hε ↦ ?_).2.2
   obtain ⟨M, hM⟩ := hlow ε hε (‖y‖ + 1) (by positivity)
