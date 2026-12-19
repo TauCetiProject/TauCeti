@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.CommonFactor
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
-import Mathlib.Order.Preorder.Finite
-import TauCeti.CategoryTheory.Abelian.Projective.CoverEnvelope
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Costandards and maximal labels
@@ -55,13 +54,10 @@ theorem IsAdapted.exists_comp_costandardι_eq_of_maximal (h : IsAdapted D)
     rw [← image.fac g, Category.assoc, e, comp_zero])
   obtain ⟨t, ht⟩ := hE j hj
   obtain ⟨a, ha'⟩ := ht.exists_ne_zero_of_epi (D.projection j) ne
-  have : Finite I := D.finite
-  obtain ⟨l, hjl, hl⟩ := Finite.exists_le_maximal
-    (p := fun k ↦ ∃ b : D.P k ⟶ image g, b ≠ 0) (a := j) ⟨a, ha'⟩
+  obtain ⟨l, hjl, hl, c, hc⟩ :=
+    exists_maximal_ne_zero_to_image (D := D) (j := j) g ⟨a, ha'⟩
   have hil := h.le_of_maximal s hs hl.prop fun _ ↦ hl.not_gt
-  obtain ⟨b, hb⟩ := hl.prop
-  obtain ⟨c, hc⟩ := Projective.factors b (factorThruImage g)
-  exact hmax l ⟨c, fun e ↦ hb (by rw [← hc, e, zero_comp])⟩
+  exact hmax l ⟨c, fun e ↦ hc (by rw [e, zero_comp])⟩
     (lt_of_le_not_ge hil fun hli ↦ hj (hjl.trans hli))
 
 include hι in
@@ -75,19 +71,11 @@ theorem IsAdapted.exists_support_pair [∀ i, Injective (E i)] (h : IsAdapted D)
   let f := a ≫ b
   have he : factorThruImage f ≠ 0 := fun e ↦ hab (by
     rw [← image.fac (a ≫ b), e, zero_comp])
-  have : Finite I := D.finite
-  obtain ⟨k, -, hk⟩ := Finite.exists_le_maximal
-    (p := fun k ↦ ∃ g : D.P k ⟶ image f, g ≠ 0) (a := i) ⟨_, he⟩
+  obtain ⟨k, -, hk, t, ht⟩ :=
+    exists_maximal_ne_zero_to_image (D := D) (j := i) (a ≫ b) ⟨_, he⟩
   obtain ⟨g, hg⟩ := hk.prop
   have hmax : ∀ l, (∃ u : D.P l ⟶ image f, u ≠ 0) → ¬ k < l := fun _ ↦ hk.not_gt
-  obtain ⟨t, ht⟩ := Projective.factors g (factorThruImage f)
-  refine ⟨k, ⟨t ≫ a, ?_⟩, ?_, ?_⟩
-  · intro e
-    apply hg
-    apply zero_of_comp_mono (image.ι f)
-    rw [← ht, Category.assoc, image.fac]
-    dsimp only [f]
-    rw [← Category.assoc, e, zero_comp]
+  refine ⟨k, ⟨t ≫ a, fun e ↦ ht (by rw [← Category.assoc, e, zero_comp])⟩, ?_, ?_⟩
   · obtain ⟨u, hu⟩ :=
       ((D.cover k).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono (hι k)).mp hk.prop
     obtain ⟨v, hv⟩ := h.exists_comp_costandardι_eq_of_maximal (hι k) hmax u

@@ -130,7 +130,7 @@ theorem exists_costandard_iso_of_essentialLE_le (s : PartialOrder I)
         (letI := r; costandardι E i) := by
   let := r
   obtain ⟨hΔ, hN⟩ := (essentialLE_le_iff D E s.toPreorder).mp hle
-  exact exists_costandard_iso_of_supportedOn s.le i hι (hN i)
+  exact exists_costandard_iso_of_supportedOn hι s.le i (hN i)
     (h.supportedOn_costandard_of_standardQuotient hι s hΔ i)
 
 variable [r : PartialOrder I] (h : IsAdapted D)
@@ -139,7 +139,7 @@ include h
 
 /-- The essential order is a lower bound precisely for adapted presentations
 with the same labelled standards. -/
-theorem essentialLE_le_iff_standardQuotient (s : PartialOrder I) :
+theorem essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient (s : PartialOrder I) :
     essentialLE (r := r.toPreorder.toLE) D E ≤ s.le ↔ (letI := s.toPreorder; IsAdapted D) ∧
       ∀ i, Nonempty ((letI := r; standardQuotient D.P i) ≅
         (letI := s.toPreorder.toLE; standardQuotient D.P i)) := by
@@ -160,7 +160,7 @@ theorem essentialLE_le_iff_standardQuotient (s : PartialOrder I) :
       fun i ↦ (D.supportedOn _).prop_of_iso (he i).some (supportedOn_standardQuotient D i)
 
 /-- The same universal property expressed using only labelled costandards. -/
-theorem essentialLE_le_iff_costandard (s : PartialOrder I) :
+theorem essentialLE_le_iff_isAdapted_and_nonempty_iso_costandard (s : PartialOrder I) :
     essentialLE (r := r.toPreorder.toLE) D E ≤ s.le ↔ (letI := s.toPreorder; IsAdapted D) ∧
       ∀ i, Nonempty ((letI := r; costandard E i) ≅
         (letI := s.toPreorder.toLE; costandard E i)) := by
@@ -183,7 +183,7 @@ theorem essentialOrder_eq_minimalOrder [∀ i, IsCoatomic (Submodule R (standard
       essentialLE (r := r.toPreorder.toLE) D E ≤ s.le ↔
         (minimalPreorder (r := r.toPreorder.toLE) D).le ≤ s.le := by
     let := r
-    exact (h.essentialLE_le_iff_standardQuotient hι s).trans
+    exact (h.essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient hι s).trans
       (minimalPreorder_le_iff_isAdapted_and_nonempty_iso_standardQuotient (D := D) s).symm
   have h₁ := (he h.minimalOrder).mpr (by rw [← h.minimalOrder_toPreorder])
   have h₂ := (he (essentialOrder hι)).mp le_rfl
@@ -192,7 +192,7 @@ theorem essentialOrder_eq_minimalOrder [∀ i, IsCoatomic (Submodule R (standard
 
 /-- Among adapted orders, equality of essential orders is equivalent to equality
 of the labelled standards up to isomorphism. -/
-theorem essentialOrder_eq_iff_standardQuotient (s : PartialOrder I)
+theorem essentialOrder_eq_iff_nonempty_iso_standardQuotient (s : PartialOrder I)
     (hs : (letI := s.toPreorder; IsAdapted D)) :
     essentialOrder (r := r) hι = essentialOrder (r := s) hι ↔
       ∀ i, Nonempty ((letI := r; standardQuotient D.P i) ≅
@@ -200,15 +200,15 @@ theorem essentialOrder_eq_iff_standardQuotient (s : PartialOrder I)
   let := r
   constructor
   · intro e
-    apply ((h.essentialLE_le_iff_standardQuotient hι s).mp ?_).2
+    apply ((h.essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient hι s).mp ?_).2
     rw [← essentialOrder_le hι, e, essentialOrder_le (r := s) hι]
     exact essentialLE_le (r := s.toPreorder) hι
   · intro he
     have same (t : PartialOrder I) :
         essentialLE (r := r.toPreorder.toLE) D E ≤ t.le ↔
           essentialLE (r := s.toPreorder.toLE) D E ≤ t.le := by
-      rw [essentialLE_le_iff_standardQuotient (r := r) hι h t,
-        essentialLE_le_iff_standardQuotient (r := s) hι hs t]
+      rw [essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient (r := r) hι h t,
+        essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient (r := s) hι hs t]
       exact and_congr_right fun _ ↦ forall_congr' fun i ↦
         ⟨fun ⟨e⟩ ↦ ⟨(he i).some.symm ≪≫ e⟩, fun ⟨e⟩ ↦ ⟨(he i).some ≪≫ e⟩⟩
     have h₁ := (same (essentialOrder (r := s) hι)).mpr le_rfl
@@ -217,15 +217,16 @@ theorem essentialOrder_eq_iff_standardQuotient (s : PartialOrder I)
 
 /-- Among adapted orders, labelled costandards determine and are determined
 by the essential order. -/
-theorem essentialOrder_eq_iff_costandard (s : PartialOrder I)
+theorem essentialOrder_eq_iff_nonempty_iso_costandard (s : PartialOrder I)
     (hs : (letI := s.toPreorder; IsAdapted D)) :
     essentialOrder (r := r) hι = essentialOrder (r := s) hι ↔
       ∀ i, Nonempty ((letI := r; costandard E i) ≅
         (letI := s.toPreorder.toLE; costandard E i)) := by
   let := r
-  rw [h.essentialOrder_eq_iff_standardQuotient hι s hs]
-  exact (and_iff_right hs).symm.trans ((h.essentialLE_le_iff_standardQuotient hι s).symm.trans
-    ((h.essentialLE_le_iff_costandard hι s).trans (and_iff_right hs)))
+  rw [h.essentialOrder_eq_iff_nonempty_iso_standardQuotient hι s hs]
+  exact (and_iff_right hs).symm.trans
+    ((h.essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient hι s).symm.trans
+      ((h.essentialLE_le_iff_isAdapted_and_nonempty_iso_costandard hι s).trans (and_iff_right hs)))
 
 end IsAdapted
 

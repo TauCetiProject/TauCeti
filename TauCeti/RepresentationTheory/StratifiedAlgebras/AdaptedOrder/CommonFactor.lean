@@ -42,6 +42,23 @@ variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
 
 variable [Preorder I]
 
+/-- A label in the image of `f` lies below a maximal label there. A map from the
+corresponding projective lifts to the source with nonzero composite through `f`. -/
+theorem exists_maximal_ne_zero_to_image {N : ModuleCat.{v} R} (f : M ⟶ N)
+    (hj : ∃ g : D.P j ⟶ image f, g ≠ 0) :
+    ∃ l, j ≤ l ∧ Maximal (fun k ↦ ∃ g : D.P k ⟶ image f, g ≠ 0) l ∧
+      ∃ t : D.P l ⟶ M, t ≫ f ≠ 0 := by
+  have : Finite I := D.finite
+  obtain ⟨l, hjl, hl⟩ := Finite.exists_le_maximal
+    (p := fun k ↦ ∃ b : D.P k ⟶ image f, b ≠ 0) (a := j) hj
+  obtain ⟨b, hb⟩ := hl.prop
+  obtain ⟨t, ht⟩ := Projective.factors b (factorThruImage f)
+  refine ⟨l, hjl, hl, t, ?_⟩
+  intro e
+  apply hb
+  apply zero_of_comp_mono (image.ι f)
+  rw [← ht, Category.assoc, image.fac, e]
+
 /-- When there is no label strictly above `i` in a module, the image of every map from
 the covering projective at `i` is supported on the lower set of `i` for an adapted order. -/
 theorem IsAdapted.supportedOn_of_maximal (h : IsAdapted D) (f : D.P i ⟶ M)
@@ -50,9 +67,7 @@ theorem IsAdapted.supportedOn_of_maximal (h : IsAdapted D) (f : D.P i ⟶ M)
   refine (D.supportedOn _).prop_of_iso (ModuleCat.imageIsoRange f) ?_
   refine (D.supportedOn_iff _ _).2 fun j hji g ↦ ?_
   by_contra hg
-  have : Finite I := D.finite
-  obtain ⟨l, hjl, hl⟩ := Finite.exists_le_maximal (p := fun k ↦ ∃ g : D.P k ⟶ image f, g ≠ 0)
-    (a := j) ⟨g, hg⟩
+  obtain ⟨l, hjl, hl, -⟩ := exists_maximal_ne_zero_to_image (D := D) (j := j) f ⟨g, hg⟩
   have himax (k : I) (hk : ∃ g : D.P k ⟶ image f, g ≠ 0) : ¬ i < k := by
     obtain ⟨g, hg⟩ := hk
     exact hmax k ⟨g ≫ image.ι f, fun e ↦ hg (zero_of_comp_mono _ e)⟩

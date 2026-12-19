@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.Injective.Envelope.Support
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
-import TauCeti.CategoryTheory.Abelian.Projective.CoverEnvelope
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Support and composition factors of costandards
@@ -58,23 +58,20 @@ variable [r : LE I]
 local notation "Nₛ[" s "]" => @costandard R _ I ⟨s⟩ E
 local notation "ιₛ[" s "]" => @costandardι R _ I ⟨s⟩ E
 
+include hι in
 /-- Mutual support bounds give an isomorphism identifying both inclusions
 into the same ambient module. -/
 theorem exists_costandard_iso_of_supportedOn (s : I → I → Prop) (i : I)
-    (hu : ∀ j, IsEssentialMono (ι j))
     (hr : D.supportedOn {j | s j i} (costandard E i))
     (hs : D.supportedOn {j | j ≤ i} (Nₛ[s] i)) :
     ∃ e : costandard E i ≅ Nₛ[s] i,
       e.hom ≫ ιₛ[s] i = costandardι E i := by
-  have aux {M : ModuleCat.{v} R} {S : Set I} (hm : D.supportedOn S M)
-      (j : I) (hj : j ∉ S) (f : M ⟶ E j) : f = 0 := by
-    by_contra hf
-    obtain ⟨g, hg⟩ := (hu j).exists_ne_zero_of_epi (D.projection j) hf
-    exact hj (D.mem_of_supportedOn_of_ne_zero hm g hg)
   obtain ⟨a, ha, -⟩ := ((letI : LE I := ⟨s⟩; existsUnique_comp_costandardι_iff E i _)
-    (costandardι E i)).mpr fun j hj f ↦ aux hr j hj (_ ≫ f)
+    (costandardι E i)).mpr fun j hj f ↦
+      D.hom_eq_zero_of_supportedOn (hι j) hr hj (_ ≫ f)
   obtain ⟨b, hb, -⟩ := (existsUnique_comp_costandardι_iff E i _
-    (ιₛ[s] i)).mpr fun j hj f ↦ aux hs j hj (_ ≫ f)
+    (ιₛ[s] i)).mpr fun j hj f ↦
+      D.hom_eq_zero_of_supportedOn (hι j) hs hj (_ ≫ f)
   refine ⟨⟨a, b, ?_, ?_⟩, ha⟩
   · rw [← cancel_mono (costandardι E i), Category.assoc, hb, ha, Category.id_comp]
   · rw [← cancel_mono (ιₛ[s] i), Category.assoc, ha, hb, Category.id_comp]

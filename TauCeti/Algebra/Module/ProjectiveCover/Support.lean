@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
 public import TauCeti.CategoryTheory.Injective.Envelope
 import Mathlib.Algebra.Category.ModuleCat.Images
 import TauCeti.CategoryTheory.Abelian.Injective.Envelope
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Support on a set of simple labels
@@ -50,6 +51,15 @@ theorem mem_of_supportedOn_of_ne_zero {s : Set I} {M : ModuleCat.{v} R} {k : I}
     (hM : D.supportedOn s M) (f : D.P k ⟶ M) (hf : f ≠ 0) : k ∈ s := by
   by_contra hk
   exact hf ((D.supportedOn_iff s M).mp hM k hk f)
+
+/-- A module supported on `s` has no nonzero map to an essential extension of
+a simple object with label outside `s`. -/
+theorem hom_eq_zero_of_supportedOn {s : Set I} {M E : ModuleCat.{v} R} {j : I}
+    {ι : D.L j ⟶ E} (hι : IsEssentialMono ι) (hM : D.supportedOn s M)
+    (hj : j ∉ s) (f : M ⟶ E) : f = 0 := by
+  by_contra hf
+  obtain ⟨g, hg⟩ := hι.exists_ne_zero_of_epi (D.projection j) hf
+  exact hj (D.mem_of_supportedOn_of_ne_zero hM g hg)
 
 /-- Every module is supported on the full set of labels. -/
 @[simp]

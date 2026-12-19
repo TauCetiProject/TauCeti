@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Costandard
-import TauCeti.CategoryTheory.Abelian.Projective.CoverEnvelope
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Comparing standard and costandard supports
