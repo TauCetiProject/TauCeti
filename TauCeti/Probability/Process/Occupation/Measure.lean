@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Data.Set.Card
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The occupation measure of a process before a random time
@@ -34,9 +33,10 @@ For a Markov chain started at `a` this is the Green function `G_τ(a, ·)` of th
 `τ` (Levin and Peres, (9.16)), and for `τ` the first return time to `a` it is the occupation
 measure `ProbabilityTheory.Kernel.cycleOccupation` of one return cycle, which is invariant when
 `a` is recurrent and the singletons of the state space are measurable (Norris, Theorem 1.7.5).
-Under the same two conditions its total mass is the mean `𝔼 τ` of the time (under the first alone,
-`𝔼 τ ≤` the total mass is known, `MeasureTheory.Measure.lintegral_le_occupationMeasure_univ`),
-which is how identities for occupation measures turn into identities for expected hitting, return
+When every `X n` is almost everywhere measurable on `{n < τ}` and the events `{n < τ}` are
+null-measurable, its total mass is the mean `𝔼 τ` of the time; when only the former holds,
+`𝔼 τ ≤` the total mass (`MeasureTheory.Measure.lintegral_le_occupationMeasure_univ`). This is how
+identities for occupation measures turn into identities for expected hitting, return
 and commute times: an occupation measure that is a multiple of a stationary probability `π` must
 be `𝔼 τ • π` (Levin and Peres, Lemma 10.5).
 
@@ -242,7 +242,7 @@ theorem occupationMeasure_apply_eq_lintegral_encard
       ∫⁻ ω, ({n : ℕ | X n ω ∈ s ∧ (n : WithTop ℕ) < τ ω}.encard : ℝ≥0∞) ∂μ := by
   rw [occupationMeasure_apply hX hs]
   exact (lintegral_encard_setOf_eq_tsum₀ μ fun n =>
-    ((hX n).nullMeasurable hs).inter_of_restrict (hτ n)).symm
+    ((nullMeasurableSet_restrict (hτ n)).1 ((hX n).nullMeasurable hs))).symm
 
 /-- **Under a point mass the occupation measure counts the visits of one path**: on a space with
 measurable singletons, its mass on a measurable set `s` is the number of times `n < τ ω` at which
