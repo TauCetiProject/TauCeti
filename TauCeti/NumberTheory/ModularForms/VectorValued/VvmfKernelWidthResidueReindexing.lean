@@ -15,9 +15,12 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 /-!
 # Reindexing fractional cusp coefficients at a supplied kernel width
 
-This file converts one eigencomponent at width `w` to scalar Laurent coefficients at an
-independently supplied width `t * w`.  It does not infer a congruence kernel or a smallest cusp
-width from finite order of the translation operator.
+The main constructions and results are:
+
+* `kernelWidthSeries`, its coefficient formulas, lower bound, and injectivity;
+* an integer shift obtained from an eigenvalue of an operator satisfying `M ^ t = 1`;
+* an analytic identity relating `kernelWidthSeries` to `laurentQExpansion`; and
+* `mixSeries` and `coeff_mixSeries` for coefficient-wise mixing under a fixed basis change.
 -/
 
 open scoped UpperHalfPlane LaurentSeries
@@ -26,8 +29,9 @@ namespace TauCeti.VvmfKernelWidthResidueReindexing
 
 public section
 
-/-- The scalar Laurent series at the enlarged width: substitute `X ^ t` and then shift by the
-integer `z = t * r`. -/
+/-- The scalar Laurent series `X ^ z * a(X ^ t)` for an arbitrary integer `z`. In the intended
+application, `z = t * r` is supplied by
+`exists_integer_shift_of_hasEigenvector_of_pow_eq_one`. -/
 noncomputable def kernelWidthSeries (t : ℕ+) (z : ℤ) (a : LaurentSeries ℂ) : LaurentSeries ℂ :=
   HahnSeries.single z 1 * LaurentSeries.expand ℂ t a
 
@@ -103,9 +107,9 @@ theorem kernelWidthSeries_injective (t : ℕ+) (z : ℤ) :
   have h := congrArg (fun s : LaurentSeries ℂ ↦ s.coeff ((t : ℤ) * n + z)) hab
   simpa only [coeff_kernelWidthSeries_mul_add] using h
 
-/-- Analytic realization of the reindexing.  The native period-change theorem supplies
-`expand`; multiplication by the integral power of the enlarged local parameter supplies the
-residue shift. -/
+/-- If `g` is `w`-periodic and meromorphic at the cusp, then the Laurent expansion at width
+`t * w` of `q_(t * w) ^ z * g` equals `kernelWidthSeries t z` applied to the width-`w`
+Laurent expansion of `g`. -/
 theorem laurentQExpansion_qParam_zpow_mul_pnat_mul {w : ℝ} (hw : 0 < w)
     {g : ℍ → ℂ} (hgper : Function.Periodic (g ∘ UpperHalfPlane.ofComplex) w)
     (hg : MeromorphicAt (UpperHalfPlane.cuspFunction w g) 0) (t : ℕ+) (z : ℤ) :
