@@ -43,7 +43,7 @@ maximal ideal and annihilates each successive parameter colon quotient, and the
 residue field has characteristic `p`. -/
 structure IsAlmostCohenMacaulay (xs : List R) (p : ℕ) [Fact p.Prime]
     (r : ℕ → D) : Prop where
-  residueChar : CharP (ResidueField R) p
+  charP_residueField : CharP (ResidueField R) p
   isSystemOfParameters : IsSystemOfParameters R xs
   root_pow : ∀ n, r (n + 1) ^ p = r n
   mem_nonZeroDivisors : r 0 ∈ nonZeroDivisors D
@@ -127,7 +127,7 @@ theorem _root_.TauCeti.isAlmostCohenMacaulay_iff (hxs : IsSystemOfParameters R x
   constructor
   · intro h
     obtain ⟨n, hn⟩ := h.exists_root_notMem
-    exact ⟨h.residueChar, h.root_pow, h.mem_nonZeroDivisors,
+    exact ⟨h.charP_residueField, h.root_pow, h.mem_nonZeroDivisors,
       ⟨n, fun hm ↦ hn (Ideal.map_mono hxs.ofList_le_maximalIdeal hm)⟩, h.root_mul_mem⟩
   rintro ⟨hc, hr, hreg, ⟨n, hn⟩, hcolon⟩
   refine ⟨hc, hxs, hr, hreg, ?_, ?_⟩
