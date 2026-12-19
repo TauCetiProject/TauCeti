@@ -467,14 +467,9 @@ global section of `N` is all of `N`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_of_mono_of_surjective_sectionsFunctor_map_top
     {X : Scheme.{u}} [IsAffine X] {M N : X.Modules} [M.IsQuasicoherent] [N.IsQuasicoherent]
     (i : M ⟶ N) [Mono i]
-    (hi : Function.Surjective ((Scheme.Modules.sectionsFunctor ⊤).map i).hom) : IsIso i := by
-  -- Evaluation of sheaves of modules preserves limits, hence monomorphisms. Its instances are
-  -- stated for `SheafOfModules X.ringCatSheaf`, which instance search does not unfold
-  -- `X.Modules` to.
-  have : Mono (C := SheafOfModules X.ringCatSheaf) i := inferInstanceAs (Mono (C := X.Modules) i)
-  have := (SheafOfModules.evaluation X.ringCatSheaf (Opposite.op ⊤)).map_mono i
-  exact Scheme.Modules.isIso_of_bijective_sectionsFunctor_map_top i
-    ⟨(ModuleCat.mono_iff_injective _).mp this, hi⟩
+    (hi : Function.Surjective ((Scheme.Modules.sectionsFunctor ⊤).map i).hom) : IsIso i :=
+  Scheme.Modules.isIso_of_bijective_sectionsFunctor_map_top i
+    ⟨Scheme.Modules.Hom.app_injective_of_mono i ⊤, hi⟩
 
 /-- **An epimorphism between isomorphic quasicoherent modules of finite type on an affine
 spectrum is an isomorphism.** On global sections it is a surjection between isomorphic finitely
