@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Restrict
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 import Mathlib.Order.KonigLemma
 import TauCeti.Probability.PointProcess.Finite.PointMeasure
@@ -47,6 +48,8 @@ infimum, in `ℝ≥0∞`, of the intensities `z` at which a Poisson point proces
   `TauCeti.not_percolates_of_measure_univ_ne_top`,
   `TauCeti.not_percolates_of_subsingleton`: there is no percolation for `r ≤ 0`, for a
   configuration of finite total mass, or in a space with at most one point.
+* `TauCeti.percolates_restrict_compl_iff`: removing the atoms in a set of finite mass does not
+  change percolation, so percolation is decided far from any fixed bounded set.
 * `TauCeti.Percolates.pos`: in a metric space only a positive radius percolates.
 * `TauCeti.criticalIntensityAt_le`, `TauCeti.le_criticalIntensityAt`: the threshold as an
   infimum.
@@ -126,6 +129,26 @@ theorem not_percolates_of_measure_univ_ne_top [MeasurableSingletonClass S]
   have hfin := γ.isIntegerValued.finite_inter_positiveSingletons hγ
   exact infinite_range_of_injective hs (hfin.subset fun _ ⟨n, hn⟩ ↦
     hn ▸ ⟨trivial, (Measure.mem_positiveSingletons_iff _ _).2 (hat n)⟩)
+
+/-- Removing the atoms in a set `K` of finite mass does not change percolation: they are finitely
+many, and an infinite chain of distinct atoms eventually leaves `K`. -/
+theorem percolates_restrict_compl_iff [MeasurableSingletonClass S] {K : Set S}
+    (hK : (γ : Measure S) K ≠ ∞) : Percolates r (PointMeasure.restrict γ Kᶜ) ↔ Percolates r γ := by
+  refine ⟨fun h ↦ Percolates.mono ?_ h, ?_⟩
+  · rw [PointMeasure.toMeasure_restrict]
+    exact Measure.restrict_le_self
+  rintro ⟨s, hs, hat, hstep⟩
+  -- Only finitely many terms of the chain are atoms in `K`.
+  have hfin : {n | s n ∈ K}.Finite :=
+    ((γ.isIntegerValued.finite_inter_positiveSingletons hK).preimage hs.injOn).subset
+      fun n hn ↦ ⟨hn, (Measure.mem_positiveSingletons_iff _ _).2 (hat n)⟩
+  obtain ⟨N, hN⟩ := hfin.bddAbove
+  refine ⟨fun n ↦ s (N + 1 + n), fun a b hab ↦ by simpa using hs hab, fun n ↦ ?_,
+    fun n ↦ hstep (N + 1 + n)⟩
+  have hK' : s (N + 1 + n) ∈ Kᶜ := fun h ↦ by have := hN h; omega
+  rw [PointMeasure.toMeasure_restrict, Measure.restrict_apply (measurableSet_singleton _),
+    singleton_inter_of_mem hK']
+  exact hat _
 
 end Percolates
 
