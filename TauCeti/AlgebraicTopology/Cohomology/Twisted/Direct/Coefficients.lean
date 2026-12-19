@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
 # The coefficient sequence of cohomology with local coefficients
@@ -23,6 +24,9 @@ The resulting connecting map `CategoryTheory.ShortComplex.ShortExact.cohomology�
 `Hⁿ(X; L₃)` to `Hⁿ⁺¹(X; L₁)`. The three exactness statements, naturality in short exact
 sequences, and injectivity of `H⁰(X; L₁) ⟶ H⁰(X; L₂)` give the coefficient long exact sequence.
 Here cochains take values in the local system itself; no dual coefficient system is used.
+Pulling back local systems along a continuous map is additive and preserves short exact sequences
+(`CategoryTheory.ShortComplex.ShortExact.map_pullback`), so the coefficient sequences of a short
+exact sequence and of its pullback can be compared by pullback of cochains.
 
 ## References
 
@@ -89,6 +93,23 @@ lemma _root_.CategoryTheory.ShortComplex.ShortExact.map_cochainComplexFunctor
     simpa only [cochainComplexFunctor, ShortComplex.map_g, HomologicalComplex.eval_map,
       cochainComplexCoefficientMap_eval.{u, v, w}, cochainComplexXIso_inv_eval.{u, v, w},
       ShortComplex.map_X₂, ShortComplex.map_X₃, evaluation_obj_map, evaluation_obj_obj] using hb σ
+
+/-- Pulling back local systems along a continuous map is additive: it precomposes with the induced
+functor of fundamental groupoids. -/
+instance pullback_additive {Y : TopCat.{v}} (f : C(Y, X)) :
+    (pullback.{u, w} (R := R) f).Additive :=
+  inferInstanceAs
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f)).Additive
+
+/-- Pulling back along a continuous map preserves short exact sequences of local systems: it
+precomposes with the induced functor of fundamental groupoids, which is exact. -/
+lemma _root_.CategoryTheory.ShortComplex.ShortExact.map_pullback {Y : TopCat.{v}} (f : C(Y, X))
+    {S : ShortComplex (LocalCoefficientSystem.{u, v, w} R X)} (hS : S.ShortExact) :
+    (S.map (pullback f)).ShortExact :=
+  -- `pullback f` is this whiskering functor by definition; the exactness instances are found for
+  -- the whiskering, so it is named explicitly rather than inferred from the goal.
+  have h := hS.map_of_exact ((Functor.whiskeringLeft _ _ _).obj (FundamentalGroupoid.map f))
+  h
 
 end TauCeti.LocalCoefficientSystem
 
