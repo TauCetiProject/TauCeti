@@ -75,6 +75,15 @@ theorem coe_coordinateRealizationHomeomorph_apply
   simp [coordinateRealizationHomeomorph, Homeomorph.trans_apply,
     Homeomorph.setCongr, coe_realizationHomeomorph_apply]
 
+/-- The inverse geometric refinement homeomorphism preserves the ambient coordinate vector. -/
+@[simp]
+theorem realizationToAmbient_coordinateRealizationHomeomorph_symm_apply
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) (y : Realization K) :
+    J.realizationToAmbient ((h.coordinateRealizationHomeomorph hJ).symm y) =
+      (y.val : ι → ℝ) := by
+  rw [← coe_coordinateRealizationHomeomorph_apply h hJ, Homeomorph.apply_symm_apply]
+
 /-- Every closed simplex of a geometric refinement is carried into a closed face of the
 original complex. -/
 theorem exists_face_support_subset_coordinateRealizationHomeomorph
