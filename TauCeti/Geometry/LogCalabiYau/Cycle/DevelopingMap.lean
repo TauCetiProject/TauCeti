@@ -47,6 +47,14 @@ section Developing
     stepMatrix k * transitionMatrix k = 1 :=
   mul_eq_one_comm.mp (transitionMatrix_mul_stepMatrix k)
 
+@[simp] theorem transitionMatrix_inv (k : ℤ) :
+    (transitionMatrix k)⁻¹ = stepMatrix k :=
+  inv_eq_of_mul_eq_one_right (transitionMatrix_mul_stepMatrix k)
+
+@[simp] theorem stepMatrix_inv (k : ℤ) :
+    (stepMatrix k)⁻¹ = transitionMatrix k :=
+  inv_eq_of_mul_eq_one_right (stepMatrix_mul_transitionMatrix k)
+
 private def devMatrixNeg {n : ℕ} (d : ZMod n → ℤ) : ℕ → SL(2, ℤ)
   | 0 => 1
   | r + 1 => devMatrixNeg d r * transitionMatrix (affineWeight d (Int.negSucc r : ℤ))
@@ -111,6 +119,11 @@ theorem devMatrixInt_add_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
   rw [add_comm, devMatrixInt_add]
   simp [monodromy_def]
 
+/-- A negative turn acts by inverse monodromy. -/
+theorem devMatrixInt_sub_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
+    devMatrixInt d (z - n) = (monodromy d)⁻¹ * devMatrixInt d z := by
+  rw [eq_inv_mul_iff_mul_eq, ← devMatrixInt_add_length, sub_add_cancel]
+
 /-- The `z`-th developing ray `(devMatrixInt d z) *ᵥ ![0, 1]` in `ℤ^2` on the lift. -/
 def devRayInt {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) : Fin 2 → ℤ :=
   (devMatrixInt d z : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ ![0, 1]
@@ -144,6 +157,13 @@ theorem devRayInt_add_one_eq {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
 theorem devRayInt_add_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devRayInt d (z + n) = (monodromy d : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ devRayInt d z := by
   simp only [devRayInt, devMatrixInt_add_length, Matrix.SpecialLinearGroup.coe_mul,
+    Matrix.mulVec_mulVec]
+
+/-- A negative turn on a developing ray acts by inverse monodromy. -/
+theorem devRayInt_sub_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
+    devRayInt d (z - n) =
+      ((monodromy d)⁻¹ : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ devRayInt d z := by
+  simp only [devRayInt, devMatrixInt_sub_length, Matrix.SpecialLinearGroup.coe_mul,
     Matrix.mulVec_mulVec]
 
 /-- The wall relation for three consecutive developing rays on the integer lift. -/
@@ -183,7 +203,7 @@ def proj (n : ℕ) : LiftedConePoint R → CycleConePoint n R
     (interior z a b).proj n = .interior (z : ZMod n) a b := (rfl)
 
 /-- Deck translation by `n` (one full turn around the cycle). -/
-def deck (n : ℕ) : LiftedConePoint R ≃ LiftedConePoint R where
+def deck (n : ℕ) : Equiv.Perm (LiftedConePoint R) where
   toFun | .ray z r => .ray (z + n) r | .interior z a b => .interior (z + n) a b
   invFun | .ray z r => .ray (z - n) r | .interior z a b => .interior (z - n) a b
   left_inv p := by cases p <;> simp
@@ -208,6 +228,64 @@ def deck (n : ℕ) : LiftedConePoint R ≃ LiftedConePoint R where
     ((deck n).symm p).proj n = p.proj n := by
   cases p <;> simp
 
+@[simp] theorem proj_ne_origin (n : ℕ) (p : LiftedConePoint R) :
+    p.proj n ≠ .origin := by
+  cases p <;> simp
+
+/-- Precisely the points of the punctured cone lift. -/
+theorem range_proj (n : ℕ) :
+    Set.range (proj (R := R) n) = {q | q ≠ .origin} := by
+  ext q
+  refine ⟨by rintro ⟨p, rfl⟩; exact proj_ne_origin n p, fun h ↦ ?_⟩
+  cases q with
+  | origin => exact False.elim (h rfl)
+  | ray i r =>
+    obtain ⟨z, rfl⟩ := ZMod.intCast_surjective i
+    exact ⟨ray z r, rfl⟩
+  | interior i a b =>
+    obtain ⟨z, rfl⟩ := ZMod.intCast_surjective i
+    exact ⟨interior z a b, rfl⟩
+
+private theorem deck_zpow_apply (n : ℕ) (f : ℤ → LiftedConePoint R)
+    (hf : ∀ z, deck n (f z) = f (z + n)) (k z : ℤ) :
+    (deck n ^ k) (f z) = f (z + n * k) := by
+  induction k using Int.induction_on generalizing z with
+  | zero => simp
+  | succ k ih =>
+    rw [zpow_add, zpow_one, Equiv.Perm.mul_apply, hf, ih, mul_add, mul_one]
+    congr 1
+    omega
+  | pred k ih =>
+    have hinv : (deck n)⁻¹ (f z) = f (z - n) := by
+      apply (deck n).injective
+      rw [hf, sub_add_cancel, Equiv.Perm.apply_inv_self]
+    rw [zpow_sub, zpow_one, Equiv.Perm.mul_apply, hinv, ih, mul_sub, mul_one]
+    congr 1
+    omega
+
+@[simp] theorem deck_zpow_ray (n : ℕ) (k z : ℤ) (r : {x : R // 0 < x}) :
+    (deck n ^ k) (ray z r) = ray (z + n * k) r :=
+  deck_zpow_apply n (fun i ↦ ray i r) (fun i ↦ deck_ray n i r) k z
+
+@[simp] theorem deck_zpow_interior (n : ℕ) (k z : ℤ) (a b : {x : R // 0 < x}) :
+    (deck n ^ k) (interior z a b) = interior (z + n * k) a b :=
+  deck_zpow_apply n (fun i ↦ interior i a b) (fun i ↦ deck_interior n i a b) k z
+
+/-- Two lifts project to the same point precisely when they differ by whole turns. -/
+theorem proj_eq_proj_iff (n : ℕ) (p q : LiftedConePoint R) :
+    p.proj n = q.proj n ↔ ∃ k : ℤ, (deck n ^ k) p = q := by
+  constructor
+  · cases p <;> cases q <;> simp only [proj_ray, proj_interior, CycleConePoint.ray.injEq,
+      CycleConePoint.interior.injEq, ZMod.intCast_eq_intCast_iff_dvd_sub, reduceCtorEq]
+    · rintro ⟨⟨k, hk⟩, rfl⟩
+      exact ⟨k, by rw [deck_zpow_ray, ← hk, add_sub_cancel]⟩
+    · contradiction
+    · contradiction
+    · rintro ⟨⟨k, hk⟩, rfl, rfl⟩
+      exact ⟨k, by rw [deck_zpow_interior, ← hk, add_sub_cancel]⟩
+  · rintro ⟨k, rfl⟩
+    cases p <;> simp
+
 /-- The lifted open star around ray `z : ℤ`. -/
 def openStar (z : ℤ) : Set (LiftedConePoint R) :=
   {p | (∃ r, p = .ray z r) ∨ (∃ a b, p = .interior (z - 1) a b) ∨
@@ -216,6 +294,32 @@ def openStar (z : ℤ) : Set (LiftedConePoint R) :=
 @[simp] theorem mem_openStar_iff (z : ℤ) (p : LiftedConePoint R) :
     p ∈ openStar z ↔ (∃ r, p = .ray z r) ∨ (∃ a b, p = .interior (z - 1) a b) ∨
       (∃ a b, p = .interior z a b) := .rfl
+
+theorem exists_mem_openStar (p : LiftedConePoint R) : ∃ z, p ∈ openStar z := by
+  cases p with
+  | ray z r => exact ⟨z, Or.inl ⟨r, rfl⟩⟩
+  | interior z a b => exact ⟨z, Or.inr (Or.inr ⟨a, b, rfl⟩)⟩
+
+theorem proj_mem_openStar (n : ℕ) {z : ℤ} {p : LiftedConePoint R} (hp : p ∈ openStar z) :
+    p.proj n ∈ CycleConePoint.openStar (z : ZMod n) := by
+  rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩ <;> simp
+
+/-- The two adjacent cones of a lifted star stay distinct when the cycle has length other
+than one. -/
+theorem bijOn_proj_openStar {n : ℕ} (hn : n ≠ 1) (z : ℤ) :
+    Set.BijOn (proj (R := R) n) (openStar z) (CycleConePoint.openStar (z : ZMod n)) := by
+  haveI := ZMod.nontrivial_iff.mpr hn
+  refine ⟨fun _ hp ↦ proj_mem_openStar n hp, ?_, ?_⟩
+  · rintro _ (⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩)
+      _ (⟨s, rfl⟩ | ⟨c, d, rfl⟩ | ⟨c, d, rfl⟩) <;> simp
+  · rintro _ (⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩)
+    · exact ⟨ray z r, Or.inl ⟨r, rfl⟩, rfl⟩
+    · exact ⟨interior (z - 1) a b, Or.inr (Or.inl ⟨a, b, rfl⟩), by simp⟩
+    · exact ⟨interior z a b, Or.inr (Or.inr ⟨a, b, rfl⟩), rfl⟩
+
+theorem deck_mem_openStar_iff (n : ℕ) (p : LiftedConePoint R) (z : ℤ) :
+    deck n p ∈ openStar z ↔ p ∈ openStar (z - n) := by
+  cases p <;> simp [eq_sub_iff_add_eq, add_right_comm]
 
 end Lifted
 
@@ -296,6 +400,16 @@ theorem developingMap_deck {n : ℕ} {R : Type*} [CommRing R] [LT R]
   | interior z a b =>
     simp [add_right_comm z (n : ℤ) 1,
       hvec, Matrix.mulVec_add, Matrix.mulVec_smul]
+
+/-- The inverse deck translation acts by the inverse monodromy on the developing map. -/
+theorem developingMap_deck_symm {n : ℕ} {R : Type*} [CommRing R] [LT R]
+    (d : ZMod n → ℤ) (p : LiftedConePoint R) :
+    developingMap d ((LiftedConePoint.deck n).symm p) =
+      (((monodromy d : SL(2, R))⁻¹) : Matrix (Fin 2) (Fin 2) R) *ᵥ developingMap d p := by
+  obtain ⟨q, rfl⟩ := (LiftedConePoint.deck n).surjective p
+  rw [Equiv.symm_apply_apply, developingMap_deck, Matrix.mulVec_mulVec,
+    ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one,
+    Matrix.one_mulVec]
 
 end Developing
 
