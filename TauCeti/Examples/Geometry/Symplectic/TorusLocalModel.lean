@@ -11,8 +11,10 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus
 # Checks: the local model of the circle acting on the sphere
 
 The circle acts on the sphere `S²` by rotation about the vertical axis, with the height as momentum
-map. Its orbits are of two kinds, and this file checks the local model of a torus action
-(`TauCeti.CotangentBundle.map_balancedProductInducedMomentMap_nhds`) at both, with `𝔱 = ℝ`.
+map. Its orbits are of two kinds, and this file checks the local model of a torus action at both,
+with `𝔱 = ℝ`: at a pole through the fixed-point model
+(`TauCeti.CotangentBundle.map_fixedPointModelMap_nhds`), and at the equator through the model
+`G ×_K (𝔪* × V)` (`TauCeti.CotangentBundle.map_balancedProductInducedMomentMap_nhds`).
 
 **A pole.** A pole is a fixed point: the stabilizer is the whole circle, `𝔨^⊥ = 0`, and the slice
 is `ℂ`, on which the circle acts through a character of weight `1` at one pole (and `-1` at the
@@ -49,8 +51,9 @@ half-line `η ≤ ν`: the value at `z` is `ν - ½ |z|²`. -/
 theorem vadd_range_weightMomentMap_id (ν : StrongDual ℝ ℝ) :
     ν +ᵥ range (weightMomentMap fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) = {η | η 1 ≤ ν 1} := by
   ext η
-  rw [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub]
-  refine ⟨fun ⟨z, hz⟩ ↦ show η 1 ≤ ν 1 from ?_, fun (h : η 1 ≤ ν 1) ↦ ?_⟩
+  rw [mem_ofPred_eq (p := fun η : StrongDual ℝ ℝ ↦ η 1 ≤ ν 1), mem_vadd_set_iff_neg_vadd_mem,
+    vadd_eq_add, neg_add_eq_sub]
+  refine ⟨fun ⟨z, hz⟩ ↦ ?_, fun h ↦ ?_⟩
   · -- The value at `1` is `-½ |z|² ≤ 0`.
     have h := DFunLike.congr_fun hz 1
     simp only [weightMomentMap_apply, ContinuousLinearMap.id_apply, Finset.univ_unique,
@@ -120,6 +123,7 @@ theorem map_balancedProductInducedMomentMap_nhds_of_free (g : G)
     map (fun x ↦ (LinearMap.toContinuousLinearMap (balancedProductInducedMomentMap G hfK x) :
         StrongDual ℝ ℝ)) (𝓝 (BalancedProduct.mk K (K.toRightTranslation g) y)) =
       𝓝 (ν + y.1) := by
+  -- The Lie algebra `GroupLieAlgebra 𝓘(ℝ, F) K` of `K` is the model space `F = ℝ⁰` by definition.
   have : Subsingleton (GroupLieAlgebra 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) K) :=
     inferInstanceAs (Subsingleton (EuclideanSpace ℝ (Fin 0)))
   -- There are no weights, the slice `ℂ^∅` is a point, and `𝔨 = 0`.

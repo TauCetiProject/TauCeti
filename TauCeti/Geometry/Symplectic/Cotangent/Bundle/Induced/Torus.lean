@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Model
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.CharacterAction
-import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Convexity
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
+import TauCeti.Topology.OpenPartialHomeomorph.Germ
 
 /-!
 # The Marle–Guillemin–Sternberg model of a torus action
@@ -112,37 +114,6 @@ end Commutative
 section LocalCone
 
 variable {ι : Type*}
-
-/-- **The orbit and slice directions of the momentum are independent.** If `P` vanishes on the Lie
-algebra `𝔨` of `K` and `R` restricts to the identity of `𝔨`, then the covectors `a ∘ P` meet the
-span of the covectors `βⱼ ∘ R` trivially: a covector in that span is determined by its
-restriction to `𝔨`, on which `a ∘ P` vanishes. -/
-theorem disjoint_range_precomp_span_range_comp
-    (hPι : ∀ κ : GroupLieAlgebra 𝓘(ℝ, F) K, P (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) = 0)
-    (hRι : ∀ κ : GroupLieAlgebra 𝓘(ℝ, F) K, R (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) = κ)
-    (β : ι → StrongDual ℝ F) :
-    Disjoint
-      (ContinuousLinearMap.precomp ℝ P : StrongDual ℝ 𝔪 →L[ℝ] StrongDual ℝ E).range
-      (Submodule.span ℝ (range fun j ↦ (β j).comp R)) := by
-  -- The projection `T = i ∘ R` of `𝔤` onto `𝔨`, read in `E`.
-  set T : E →L[ℝ] E := (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).comp R
-  -- A covector `η` in the span satisfies `η = η ∘ T`, since each `βⱼ ∘ R` does.
-  have hspan (η : StrongDual ℝ E) (hη : η ∈ Submodule.span ℝ (range fun j ↦ (β j).comp R)) :
-      η = η.comp T := by
-    induction hη using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨j, rfl⟩ := h
-      ext ξ
-      exact congrArg (β j) (hRι (R ξ)).symm
-    | zero => exact (ContinuousLinearMap.zero_comp T).symm
-    | add _ _ _ _ h₁ h₂ => rw [ContinuousLinearMap.add_comp, ← h₁, ← h₂]
-    | smul c _ _ h => rw [ContinuousLinearMap.smul_comp, ← h]
-  -- `P` vanishes on the image of `T`.
-  have hPT : P.comp T = 0 := ContinuousLinearMap.ext fun ξ ↦ hPι (R ξ)
-  rw [Submodule.disjoint_def]
-  rintro η ⟨a, rfl⟩ hη
-  rw [hspan _ hη, ContinuousLinearMap.coe_coe, ContinuousLinearMap.precomp_apply,
-    ContinuousLinearMap.comp_assoc, hPT, ContinuousLinearMap.comp_zero]
 
 variable [FiniteDimensional ℝ E] [Fintype ι] in
 /-- **The local cone of a torus slice.** If `P` vanishes exactly on the Lie algebra `𝔨` of `K`, and
@@ -270,8 +241,15 @@ theorem image_localModelMap_mem_nhdsWithin
     simp [Ψ]
   -- The slice model `(a, z) ↦ ν + a + μ(z)` on `A × ℂ^ι` is open onto the local cone; it is read
   -- with the trivial parameter space `Unit`.
-  have h := image_mem_nhdsWithin_vadd_add_range_weightMomentMap (P := Unit)
-    (disjoint_range_precomp_span_range_comp hPι hRι β) ν ((), Ψ y)
+  -- The covectors `a ∘ P` vanish on `𝔨`, and the span of the weights `βⱼ ∘ R` factors through `R`,
+  -- a left inverse of the inclusion of `𝔨`: these meet trivially.
+  have hA : Disjoint A (Submodule.span ℝ (range fun j ↦ (β j).comp R)) :=
+    (ContinuousLinearMap.disjoint_ker_precomp_range_precomp (G := ℝ) hRι).mono
+      (by
+        rintro _ ⟨a, rfl⟩
+        exact ContinuousLinearMap.ext fun κ ↦ (congrArg a (hPι κ)).trans (map_zero a))
+      (Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact ⟨β j, rfl⟩))
+  have h := image_mem_nhdsWithin_vadd_add_range_weightMomentMap (P := Unit) hA ν ((), Ψ y)
     (N := Prod.snd ⁻¹' (Ψ '' N)) (continuous_snd.continuousAt.preimage_mem_nhds
       (hΨ.image_mem_nhds hN))
   rw [hf]
@@ -294,10 +272,10 @@ theorem map_localModelMap_nhds
       𝓝[ν +ᵥ ((range fun a : StrongDual ℝ 𝔪 ↦ a.comp P) +
           range (weightMomentMap fun j ↦ (β j).comp R))]
         (localModelMap stdSymplecticForm ν P R y) :=
-  le_antisymm
-    (tendsto_nhdsWithin_iff.2 ⟨(contDiff_localModelMap _ ν P R).continuous.tendsto y,
-      Eventually.of_forall (localModelMap_mem_vadd_add_range_weightMomentMap hχ hβ)⟩)
-    (le_map fun _ hN ↦ image_localModelMap_mem_nhdsWithin hχ hβ hPι hRι y hN)
+  (OpenPartialHomeomorph.refl _).map_nhds_eq_nhdsWithin_of_eqOn (fun _ _ ↦ rfl) (mem_univ y)
+    (contDiff_localModelMap _ ν P R).continuous.continuousAt
+    (.of_forall (localModelMap_mem_vadd_add_range_weightMomentMap hχ hβ))
+    fun _ ↦ image_localModelMap_mem_nhdsWithin hχ hβ hPι hRι y
 
 /-! ### The momentum map of the local model of a torus -/
 
@@ -415,18 +393,9 @@ theorem map_fixedPointModelMap_nhds
     (hα : ∀ j (ξ : GroupLieAlgebra I G), χ j (mulInvariantExp (I := I) ξ) = Circle.exp (α j ξ))
     (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     map (fixedPointModelMap I G stdSymplecticForm ν) (𝓝 z) =
-      𝓝[ν +ᵥ range (weightMomentMap α)] (fixedPointModelMap I G stdSymplecticForm ν z) := by
-  have h : fixedPointModelMap I G stdSymplecticForm ν = (ν + ·) ∘ weightMomentMap α :=
-    funext (fixedPointModelMap_eq_add_weightMomentMap hχ hα)
-  rw [h, ← map_map, comp_apply]
-  -- The weight model maps `𝓝 z` onto `𝓝[range μ] μ(z)`, and translation by `ν` is an embedding.
-  have hw : map (weightMomentMap α) (𝓝 z) = 𝓝[range (weightMomentMap α)] (weightMomentMap α z) :=
-    le_antisymm (tendsto_nhdsWithin_iff.2 ⟨(continuous_weightMomentMap α).tendsto z,
-      Eventually.of_forall mem_range_self⟩)
-      (le_map fun _ hN ↦ image_mem_nhdsWithin_range_weightMomentMap α z hN)
-  rw [hw, ← Homeomorph.coe_addLeft, (Homeomorph.addLeft ν).isEmbedding.map_nhdsWithin_eq,
-    Homeomorph.coe_addLeft, ← image_vadd]
-  simp only [vadd_eq_add]
+      𝓝[ν +ᵥ range (weightMomentMap α)] (fixedPointModelMap I G stdSymplecticForm ν z) :=
+  map_nhds_eq_nhdsWithin_vadd_range_weightMomentMap (e := OpenPartialHomeomorph.refl _)
+    (fun y _ ↦ fixedPointModelMap_eq_add_weightMomentMap hχ hα y) (mem_univ z)
 
 end FixedPoint
 
