@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.Product
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The Hopf algebra of distributions
@@ -25,13 +26,13 @@ unique tensor `∑ μᵢ' ⊗ μᵢ''` with
 
   `μ (a * b) = ∑ μᵢ' a * μᵢ'' b`   for all `a b : A`,
 
-the counit is evaluation at `1`, the identity of `G`, and the antipode is precomposition with the
-antipode of `A`, the push-forward along the inversion of `G`. Each axiom is checked after the
-injective exterior product into functionals on `A ⊗ A` (or `A ⊗ (A ⊗ A)` for coassociativity),
-where it is transposed from the associativity, unit, commutativity or antipode laws of `A`. The
-comultiplication is a morphism of algebras because the multiplication `A ⊗ A → A` of a
-commutative bialgebra is a morphism of bialgebras (`Bialgebra.mulBialgHom`). Cocommutativity of
-`Dist(G)` comes from the commutativity of `A`.
+the counit is evaluation at the constant function `1 : A`, and the antipode is precomposition
+with the antipode of `A`, the push-forward along the inversion of `G`. Each axiom is checked
+after the injective exterior product into functionals on `A ⊗ A` (or `A ⊗ (A ⊗ A)` for
+coassociativity), where it is transposed from the associativity, unit, commutativity or antipode
+laws of `A`. The comultiplication is a morphism of algebras because the multiplication
+`A ⊗ A → A` of a commutative bialgebra is a morphism of bialgebras (`Bialgebra.mulBialgHom`).
+Cocommutativity of `Dist(G)` comes from the commutativity of `A`.
 
 The push-forward of distributions along a morphism of monoid schemes is a morphism of bialgebras
 (`BialgHom.distributionAlgebraBialgHom`).
@@ -44,7 +45,8 @@ commutative base ring, as is needed for the integral form `Dist_ℤ(G)` of a Che
 
 * `TauCeti.Bialgebra.distributionAlgebraComul`: the comultiplication, characterized by
   `TauCeti.Bialgebra.distributionAlgebraComul_eq_iff`.
-* `TauCeti.Bialgebra.distributionAlgebraCounit`: the counit, evaluation at `1`.
+* `TauCeti.Bialgebra.distributionAlgebraCounit`: the counit, evaluation at the constant function
+  `1`.
 * `TauCeti.Bialgebra.instBialgebraDistributionAlgebra` and
   `TauCeti.Bialgebra.instIsCocommDistributionAlgebra`: `Dist(G)` is a cocommutative bialgebra.
 * `TauCeti.Bialgebra.distributionAlgebraAntipode` and
@@ -71,19 +73,16 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
 /-! ### The counit -/
 
 variable (R A) in
-/-- The counit of the algebra of distributions: evaluation at `1`, the identity of the monoid
-scheme. It is a morphism of algebras, since the comultiplication of `A` takes `1` to `1 ⊗ 1`. -/
+/-- The counit of the algebra of distributions: evaluation at the constant function `1 : A`. It
+is a morphism of algebras, since `1` is group-like in `A` (`IsGroupLikeElem.evalConv`). -/
 noncomputable def distributionAlgebraCounit : distributionAlgebra R A →ₐ[R] R :=
-  AlgHom.ofLinearMap
-    (Module.Dual.eval R A 1 ∘ₗ (WithConv.linearEquiv R (Module.Dual R A)).toLinearMap ∘ₗ
-      (distributionAlgebra R A).val.toLinearMap)
-    (by simp) fun μ ν ↦ by simp [Algebra.TensorProduct.one_def]
+  (IsGroupLikeElem.one (R := R) (A := A)).evalConv.comp (distributionAlgebra R A).val
 
-/-- The counit of the algebra of distributions is evaluation at `1`. -/
+/-- The counit of the algebra of distributions is evaluation at the constant function `1`. -/
 @[simp]
 theorem distributionAlgebraCounit_apply (μ : distributionAlgebra R A) :
     distributionAlgebraCounit R A μ = (μ : ConvolutionDual R A).ofConv 1 :=
-  (rfl)
+  IsGroupLikeElem.evalConv_apply _ _
 
 /-! ### Evaluation of tensors of distributions -/
 
@@ -256,7 +255,7 @@ theorem map_id_distributionAlgebraCounit_comp_distributionAlgebraComul :
 /-- **The bialgebra of distributions.** When the jets of `G` are finite projective, the algebra
 of distributions is a bialgebra, with comultiplication `TauCeti.Bialgebra.distributionAlgebraComul`
 transposed from the multiplication of `A` and counit `TauCeti.Bialgebra.distributionAlgebraCounit`,
-evaluation at `1`. -/
+evaluation at the constant function `1`. -/
 noncomputable instance instBialgebraDistributionAlgebra : Bialgebra R (distributionAlgebra R A) :=
   .ofAlgHom (distributionAlgebraComul R A) (distributionAlgebraCounit R A)
     distributionAlgebraComul_coassoc
@@ -270,11 +269,11 @@ theorem comul_distributionAlgebra (μ : distributionAlgebra R A) :
     Coalgebra.comul (R := R) μ = distributionAlgebraComul R A μ :=
   (rfl)
 
-/-- The counit of the bialgebra of distributions is evaluation at `1`. -/
+/-- The counit of the bialgebra of distributions is evaluation at the constant function `1`. -/
 @[simp]
 theorem counit_distributionAlgebra (μ : distributionAlgebra R A) :
     Coalgebra.counit (R := R) μ = (μ : ConvolutionDual R A).ofConv 1 :=
-  (rfl)
+  distributionAlgebraCounit_apply μ
 
 /-- **The bialgebra of distributions is cocommutative**, because the coordinate ring `A` is
 commutative. -/
@@ -296,18 +295,6 @@ open TauCeti.Bialgebra TauCeti
 
 variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Bialgebra R A] [Bialgebra R B]
 
-/-- The push-forward of a tensor of distributions along `f` leg by leg evaluates its exterior
-product at the image under `f ⊗ f`. -/
-private theorem ofConv_distributionAlgebraTensor_map_distributionAlgebraMap (f : A →ₐc[R] B)
-    (t : distributionAlgebra R B ⊗[R] distributionAlgebra R B) (a b : A) :
-    (distributionAlgebraTensor R A A (Algebra.TensorProduct.map f.distributionAlgebraMap
-        f.distributionAlgebraMap t) : ConvolutionDual R (A ⊗[R] A)).ofConv (a ⊗ₜ[R] b) =
-      (distributionAlgebraTensor R B B t : ConvolutionDual R (B ⊗[R] B)).ofConv
-        (f a ⊗ₜ[R] f b) := by
-  induction t with
-  | tmul μ ν => simp
-  | add s t hs ht => simp_all
-
 variable [∀ n, Module.Finite R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
   [∀ n, Module.Projective R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
   [∀ n, Module.Finite R (B ⧸ AugmentationIdeal R B ^ (n + 1))]
@@ -320,7 +307,10 @@ noncomputable def distributionAlgebraBialgHom (f : A →ₐc[R] B) :
     distributionAlgebra R B →ₐc[R] distributionAlgebra R A :=
   .ofAlgHom f.distributionAlgebraMap (AlgHom.ext fun μ ↦ by simp) <| AlgHom.ext fun μ ↦ by
     refine ((distributionAlgebraComul_eq_iff (A := A)).2 fun a b ↦ ?_).symm
-    simp [ofConv_distributionAlgebraTensor_map_distributionAlgebraMap]
+    have := AlgHom.congr_fun (distributionAlgebraMap_map_comp_distributionAlgebraTensor f f)
+      (distributionAlgebraComul R B μ)
+    rw [AlgHom.comp_apply, AlgHom.comp_apply] at this
+    simp [← this]
 
 /-- The underlying morphism of algebras of `BialgHom.distributionAlgebraBialgHom f` is the
 push-forward `BialgHom.distributionAlgebraMap f`. -/
