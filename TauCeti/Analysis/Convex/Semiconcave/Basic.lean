@@ -48,6 +48,8 @@ that `-(u - C / 2 ‖·‖ ^ 2)` is midpoint convex, which Jensen's theorem
 
 Algebraic closure properties (sums, nonnegative multiples, pointwise infima) and the second-order
 criterion for twice differentiable functions are in `TauCeti.Analysis.Convex.Strong`.
+The Fréchet superdifferential of a semiconcave function, its local Lipschitz continuity and
+Alexandrov's theorem for it are in `TauCeti.Analysis.Convex.Semiconcave.Superdifferential`.
 
 ## References
 
