@@ -141,6 +141,14 @@ theorem IsSuperharmonicOn.tendsto_ballMean [μ.IsOpenPosMeasure]
 
 variable [OpensMeasurableSpace E]
 
+/-- A real constant is superharmonic on every set. -/
+theorem isSuperharmonicOn_const [μ.IsOpenPosMeasure] (c : ℝ) :
+    IsSuperharmonicOn (fun _ ↦ (c : EReal)) Ω μ where
+  lowerSemicontinuousOn := lowerSemicontinuous_const.lowerSemicontinuousOn _
+  ne_bot _ _ := EReal.coe_ne_bot c
+  ballMean_le _ _ hr _ := (ballMean_const c hr).le
+  exists_ne_top x hx := ⟨x, mem_connectedComponentIn hx, EReal.coe_ne_top c⟩
+
 /-- The supremum of an upward directed family is superharmonic provided it is finite
 somewhere on each component. Directedness is required only on the domain. -/
 theorem IsSuperharmonicOn.iSup_of_directed {ι : Type*} [Nonempty ι] {F : ι → E → EReal}
