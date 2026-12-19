@@ -78,7 +78,7 @@ coefficient theorem needs for the vanishing of the cohomology of `M` above its d
   `TauCeti.singularHomologyIsoOfSimplyConnectedSpace`: for compact simply connected `M`,
   `Hₙ(M) ≅ Hₙ(M, M ∖ {x}) ≅ N`.
 * `TauCeti.singularHomologyTopAddEquivOfBijective` identifies `Hₙ(M; ℤ)` with `ℤ` via the
-  chart at `z` whenever restriction to local homology at `z` is bijective.
+  transported chart at `z` whenever restriction to local homology at `z` is bijective.
   `TauCeti.singularHomologyTopAddEquivOfSimplyConnectedSpace` gives this integer coordinate
   for every compact simply connected `M`.
 * `TauCeti.exists_finset_hom_ext_localHomologySystemCone`: for compact `M`, restrictions to
@@ -348,9 +348,11 @@ open AlgebraicTopology
 variable {M : Type u} {E : Type*} [TopologicalSpace M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
 
-/-- If restriction to local homology at `z` is bijective, the chart there identifies integral
-top homology with the integers. On a connected closed manifold a nonzero top class suffices
-by `TauCeti.singularHomologyToLocalHomology_bijective_of_ne_zero`. -/
+/-- If restriction to local homology at `z` is bijective, the transported chart of
+`TauCeti.localHomologySingletonIntAddEquiv` identifies integral top homology with the integers.
+The sign depends on the choice of `ContinuousLinearEquiv.ofFinrankEq` as well as the chart.
+On a connected closed manifold a nonzero top class suffices by
+`TauCeti.singularHomologyToLocalHomology_bijective_of_ne_zero`. -/
 def singularHomologyTopAddEquivOfBijective [T1Space M] (hd : finrank ℝ E = d) (z : M)
     (h : Function.Bijective (singularHomologyToLocalHomology
       (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d)) :
@@ -361,7 +363,7 @@ def singularHomologyTopAddEquivOfBijective [T1Space M] (hd : finrank ℝ E = d) 
     (res.toAddEquiv.trans (localHomologySingletonIntAddEquiv hd z))
 
 /-- The integer coordinate evaluates a class by changing coefficients, restricting to `z`
-and applying the chart coordinate on local homology. -/
+and applying the transported chart coordinate on local homology. -/
 theorem singularHomologyTopAddEquivOfBijective_apply [T1Space M] (hd : finrank ℝ E = d) (z : M)
     (h : Function.Bijective (singularHomologyToLocalHomology
       (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d))
@@ -375,8 +377,9 @@ theorem singularHomologyTopAddEquivOfBijective_apply [T1Space M] (hd : finrank �
 
 variable [T2Space M] [CompactSpace M]
 
-/-- The chart at `z` identifies integral top homology with the integers on a closed simply
-connected manifold. Simple connectedness makes restriction to `z` bijective. -/
+/-- On a closed simply connected manifold, restriction to `z` is bijective and gives an
+integer coordinate on integral top homology. Its sign uses `chartAt E z` transported by
+`ContinuousLinearEquiv.ofFinrankEq` as in `TauCeti.localHomologySingletonIntAddEquiv`. -/
 def singularHomologyTopAddEquivOfSimplyConnectedSpace [SimplyConnectedSpace M]
     (hd : finrank ℝ E = d) (z : M) :
     (((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
@@ -394,7 +397,7 @@ def singularHomologyTopAddEquivOfSimplyConnectedSpace [SimplyConnectedSpace M]
     (singularHomologyπ_compl_univ_bijective M N d)
 
 /-- The simply connected coordinate evaluates a class by restricting to local homology at `z`
-after changing coefficients and then applying the chart coordinate. -/
+after changing coefficients and then applying the transported chart coordinate. -/
 theorem singularHomologyTopAddEquivOfSimplyConnectedSpace_apply [SimplyConnectedSpace M]
     (hd : finrank ℝ E = d) (z : M)
     (a : ((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj

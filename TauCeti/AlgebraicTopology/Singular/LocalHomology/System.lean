@@ -57,6 +57,8 @@ compatibility with composition characterizes the transport
   bijective.
 * `TauCeti.localHomologySingletonLinearEquiv`: with coefficients `N ≃ₗ[Λ] Λ`, the local homology
   `Hₙ(M, M ∖ {x}; N)` of an `n`-manifold is a copy of `Λ`.
+* `TauCeti.localHomologySingletonIntAddEquiv` gives an integer coordinate on integral local
+  homology in the top degree using a transported chart.
 * `TauCeti.localHomologyMap`: for a continuous map `j : M → N` with `j ⁻¹' T ⊆ S`, the map
   `Hₖ(M, M ∖ S) ⟶ Hₖ(N, N ∖ T)` induced by `j`. It is functorial, is the restriction map for `j`
   the identity, and is compatible with restriction on both sides. Restricted to a point of `T`
@@ -389,8 +391,9 @@ def localHomologySingletonLinearEquiv [T1Space M] {E : Type w} [NormedAddCommGro
   ((hn ▸ singularHomologyComplSingletonFinrankIso N (chartAt E x) (mem_chart_source E x) :
     localHomology N ({x} : Set M) n ≅ N).toLinearEquiv).trans eN
 
-/-- On a manifold of dimension `d`, the chart at `z` identifies the local homology
-`H_d(M, M ∖ {z}; ℤ)` with `ℤ` and fixes the sign of the integer coordinate. -/
+/-- On a manifold of dimension `d`, the transported chart at `z` identifies
+`H_d(M, M ∖ {z}; ℤ)` with `ℤ`. The sign depends on both `chartAt E z` and the choice of
+`ContinuousLinearEquiv.ofFinrankEq` from `E` to `ULift (Fin d) → ℝ`. -/
 def localHomologySingletonIntAddEquiv [T1Space M] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
     (hd : Module.finrank ℝ E = d) (z : M) :
@@ -402,6 +405,26 @@ def localHomologySingletonIntAddEquiv [T1Space M] {E : Type*} [NormedAddCommGrou
   letI : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
   (localHomologySingletonLinearEquiv (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ))
     (E := F) (n := d) (by simp [F]) (LinearEquiv.refl _ _) z).toAddEquiv.trans AddEquiv.ulift
+
+open scoped Manifold in
+/-- The local integer coordinate is the value of the top-degree isomorphism for the
+composite of `chartAt E z` with the chosen linear change of coordinates. -/
+theorem localHomologySingletonIntAddEquiv_apply [T1Space M] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
+    (hd : Module.finrank ℝ E = d) (z : M)
+    (a : (localHomology (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ)) {z} d :
+      ModuleCat.{w} (ULift.{w} ℤ))) :
+    let F := ULift.{w} (Fin d) → ℝ
+    have hF : Module.finrank ℝ F = d := by simp [F]
+    let e := ContinuousLinearEquiv.ofFinrankEq (hd.trans hF.symm)
+    let N := ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ)
+    localHomologySingletonIntAddEquiv hd z a =
+      ((hF ▸ singularHomologyComplSingletonFinrankIso N
+        (chartAt E z ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)
+        ⟨mem_chart_source E z, mem_univ _⟩ : localHomology N {z} d ≅ N).hom a).down := by
+  simp only [localHomologySingletonIntAddEquiv, localHomologySingletonLinearEquiv,
+    ChartedSpace.chartAt_ofFinrankEq]
+  rfl
 
 /-- The local class of `μ` at a point `x` of a set `S` is the restriction to `x` of the image of
 `μ` in the local homology `Hₖ(M, M ∖ S; N)` along `S`. -/

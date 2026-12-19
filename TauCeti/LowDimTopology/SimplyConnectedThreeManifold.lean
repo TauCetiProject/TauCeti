@@ -23,8 +23,8 @@ applies first in degree two and then in degree three.
 * `TauCeti.subsingleton_homotopyGroup_threeManifold_of_lt` gives trivial homotopy groups
   in degrees below three at every basepoint `x`. In particular, `π₂(M, x) = 0`.
 * `TauCeti.homotopyGroupThreeManifoldAddEquiv` gives `π₃(M, x) ≃+ ℤ` by taking the
-  Hurewicz image in top homology and reading its integer coordinate in the chart at a
-  fixed reference point `z`.
+  Hurewicz image in top homology and reading its integer coordinate in the transported
+  chart at a fixed reference point `z`.
 
 ## References
 
@@ -70,7 +70,8 @@ theorem subsingleton_homotopyGroup_threeManifold_of_lt (hd : finrank ℝ E = 3) 
 /-- The third homotopy group of a closed simply connected three-manifold is infinite cyclic.
 The degree-three `HomotopyGroup.hurewiczUliftAddEquiv` sends a based class at `x` to its
 Hurewicz image. The integer assigned by `TauCeti.singularHomologyTopAddEquivOfSimplyConnectedSpace`
-uses the chart at the reference point `z`, which determines the sign. -/
+uses the chart at the reference point `z` transported by `ContinuousLinearEquiv.ofFinrankEq`.
+The sign depends on both choices. -/
 def homotopyGroupThreeManifoldAddEquiv (hd : finrank ℝ E = 3) (z x : M) :
     Additive (HomotopyGroup (Fin 3) M x) ≃+ ℤ :=
   haveI : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
