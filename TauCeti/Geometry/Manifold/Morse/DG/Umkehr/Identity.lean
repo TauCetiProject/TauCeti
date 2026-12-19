@@ -215,26 +215,23 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
     mem_graded := η'.mem_graded
     parametrized := fun z x ↦ by
       have h' := η'.parametrized z x
-      -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
-      have hκ : (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-          (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
-            (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
-              (loopChainOpReversal Y y₀ R)).ν z x =
-          (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
-        -- `transpose_refl` is stated for cocycles graded by `InternalGrading.piece`, which is the
-        -- grading of the loop chains only after unfolding, so `rw` does not find it and `erw` is
-        -- used.
-        erw [ContinuationCocycle.transpose_refl]
-        rw [ContinuationCocycle.map_refl, ContinuationCocycle.refl_ν]
-      -- `h'` contains the direct cocycle of the identity, whose hypothesis `θ (id x) = y₀` is
-      -- supplied by `hθ`; this is type-correct only after unfolding `ContinuousMap.id`, so `rw`
-      -- does not find the Kronecker entry of `h'`, and `erw` is used.
-      erw [hκ] at h'
       simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
         loopChainOpReversal_op] at h'
+      -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
+      have hκ : loopChainOpReversal Y y₀ R
+          (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
+            (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
+              (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).ν z x) =
+          (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
+        rw [ContinuationCocycle.transpose_ν, ContinuationCocycle.refl_ν, map_zsmul_unit,
+          loopChainOpReversal_op, Matrix.one_apply, Matrix.one_apply]
+        by_cases hxz : x = z
+        · subst hxz
+          simp
+        · simp [hxz, Ne.symm hxz]
       rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
         hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x, ContinuationCocycle.ofEq_ν,
-        loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]
+        loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def, ← hκ]
       exact h' }
 
 include K Γ hε in
