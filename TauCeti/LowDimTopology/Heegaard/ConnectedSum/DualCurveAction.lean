@@ -544,7 +544,7 @@ variable (k hd) in
 the map induced on homology by the curve `γ_v`, the sum of `v i` copies of a curve dual to the
 `i`-th new `α`-circle. It is linear in `v` because, under the identification with `Λ^* 𝔽₂ᵏ`, it is
 left multiplication by `v`. -/
-@[expose] noncomputable def hatHomologyIterateSumCircleTimesSphereLensSpaceCurveAction :
+noncomputable def hatHomologyIterateSumCircleTimesSphereLensSpaceCurveAction :
     (Fin k → ZMod 2) →ₗ[ZMod 2]
       Module.End (ZMod 2) (((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).hatHomology
         (iterateSumCircleTimesSphereEuler 1 0 k) hd) where
@@ -566,13 +566,14 @@ left multiplication by `v`. -/
         hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_homologyMap_hatCurveAction, map_smul,
         smul_mul_assoc]
 
+@[simp]
 theorem hatHomologyIterateSumCircleTimesSphereLensSpaceCurveAction_apply (v : Fin k → ZMod 2) :
     hatHomologyIterateSumCircleTimesSphereLensSpaceCurveAction k hd v =
       LinearMap.homologyMap
         (((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).hatCurveAction
           (iterateSumCircleTimesSphereEuler 1 0 k) (iterateSumCircleTimesSphereDualWeight k v))
         hd hd (hatCurveAction_comp_hatDifferential_iterateSumCircleTimesSphere_lensSpace _) :=
-  rfl
+  (rfl)
 
 variable (k hd) in
 /-- **The action of the exterior algebra on `HF̂(#ᵏ (S¹ × S²))`.** The vector `v` of `𝔽₂ᵏ` acts
