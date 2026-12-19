@@ -93,7 +93,7 @@ theorem exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary
     have hPeq : #P = ∑ u : V, K.degree u := by
       simp_rw [← card_neighborFinset_eq_degree]
       rw [hP, ← card_sigma]
-      refine card_bij (fun q _ ↦ ⟨q.1, q.2⟩) (fun q hq ↦ ?_) (fun _ _ _ _ h ↦ by cases h; rfl)
+      refine card_bij (fun q _ ↦ ⟨q.1, q.2⟩) (fun q hq ↦ ?_) (fun ⟨_, _⟩ _ ⟨_, _⟩ _ h ↦ by simpa using h)
         fun ⟨u, v⟩ huv ↦ ?_
       · simp only [mem_filter, mem_univ, true_and] at hq
         simp only [mem_sigma, mem_univ, true_and, mem_neighborFinset, K, inf_adj, fromEdgeSet_adj]
@@ -107,7 +107,7 @@ theorem exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary
     have hKcard : #K.edgeFinset ≤ F.ncard := by
       rw [← Set.ncard_coe_finset, coe_edgeFinset]
       exact Set.ncard_le_ncard hKe (Set.toFinite F)
-    have hsum := K.sum_degrees_eq_twice_card_edges
+    rw [hPeq, K.sum_degrees_eq_twice_card_edges]
     omega
   refine tutte.2 (not_isTutteViolator_of_maxDegree_le_card_edgeBoundary hb heven P hPcard ?_)
   intro x y hxy hn
