@@ -99,20 +99,10 @@ def divisorSheafChartTrivializationRestrict {σ τ : Φ.cones} {a : Φ.Ray → �
     (Scheme.Modules.restrictFunctorCongr
       (Φ.specMap_chartRestrictRingHom_comp_affineChartι R (leOfHom f))).app (Φ.divisorSheaf R a)
 
-/-- The restricted frame is obtained by restricting the chart frame and identifying the
-composite chart map with the chart map of the face. -/
-theorem divisorSheafChartTrivializationRestrict_def {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
-    {m : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) (f : τ ⟶ σ) :
-    Φ.divisorSheafChartTrivializationRestrict R hm f =
-      (Scheme.Modules.restrictUnitIso (Spec.map (chartRestrictRingHom R (leOfHom f)))).symm ≪≫
-        (Scheme.Modules.restrictFunctor (Spec.map (chartRestrictRingHom R (leOfHom f)))).mapIso
-          (Φ.divisorSheafChartTrivialization R hm) ≪≫
-        ((Scheme.Modules.restrictFunctorComp (Spec.map (chartRestrictRingHom R (leOfHom f)))
-          (Φ.affineChartι R σ)).app (Φ.divisorSheaf R a)).symm ≪≫
-        (Scheme.Modules.restrictFunctorCongr
-          (Φ.specMap_chartRestrictRingHom_comp_affineChartι R (leOfHom f))).app
-            (Φ.divisorSheaf R a) :=
-  (rfl)
+private theorem unitHomEquivTop_tensorUnit_comp {X : Scheme.{u}} {M N : X.Modules}
+    (f : 𝟙_ X.Modules ⟶ M) (g : M ⟶ N) :
+    N.unitHomEquivTop (f ≫ g) = g.app ⊤ (M.unitHomEquivTop f) :=
+  Scheme.Modules.unitHomEquivTop_comp M f g
 
 private theorem restrict_tildeCartier_eq {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) (f : τ ⟶ σ) :
@@ -127,12 +117,15 @@ private theorem restrict_tildeCartier_eq {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
   let g := Spec.map (chartRestrictRingHom R (leOfHom f))
   apply (Scheme.Modules.unitHomEquivTop _).injective
   -- The tensor unit in `Scheme.Modules` unfolds to the unit of the underlying module sheaves.
-  erw [← Category.assoc, Scheme.Modules.unitHomEquivTop_comp, Scheme.Modules.unitHomEquivTop_comp]
+  refine (congrArg _ (Category.assoc _ _ _).symm).trans ?_
+  refine (unitHomEquivTop_tensorUnit_comp _ _).trans ?_
+  refine (congrArg _ (unitHomEquivTop_tensorUnit_comp _ _)).trans ?_
   have hunit : (Scheme.Modules.unitHomEquivTop _ (Scheme.Modules.restrictUnitIso g).inv) =
       (1 : Γ(affineChart R Φ.lattice σ, g ''ᵁ ⊤)) :=
     (Scheme.Modules.unitHomEquivTop_apply _ _).trans (map_one (g.appIso ⊤).inv.hom)
   -- A section of a restricted sheaf is computed over the image open in the original sheaf.
-  erw [hunit, cartierFrameIso_hom_app_one R hm (g ''ᵁ ⊤)]
+  refine (congrArg _ (congrArg _ hunit)).trans ?_
+  refine (congrArg _ (cartierFrameIso_hom_app_one R hm (g ''ᵁ ⊤))).trans ?_
   rw [TauCeti.AlgebraicGeometry.restrictAdjunction_homEquiv_symm_tildeToPushforward_app_toOpen,
     coneDivisorSectionsRestrictHom_cartierEquiv, map_one]
   exact ((Scheme.Modules.unitHomEquivTop_apply _ _).trans
@@ -140,6 +133,7 @@ private theorem restrict_tildeCartier_eq {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
 
 /-- Restricting a chart trivialization from `σ` to a face `τ ≤ σ` gives the chart trivialization
 on `τ` associated to the same character `m`. -/
+@[simp]
 theorem divisorSheafChartTrivializationRestrict_eq {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) (f : τ ⟶ σ) :
     Φ.divisorSheafChartTrivializationRestrict R hm f =
@@ -147,7 +141,7 @@ theorem divisorSheafChartTrivializationRestrict_eq {σ τ : Φ.cones} {a : Φ.Ra
   ext1
   rw [← cancel_mono (Φ.restrictDivisorSheafIso R a τ).hom,
     Φ.divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom R]
-  rw [divisorSheafChartTrivializationRestrict_def]
+  rw [divisorSheafChartTrivializationRestrict]
   dsimp only [Iso.trans_hom, Iso.symm_hom]
   simp only [Category.assoc]
   rw [restrictDivisorSheafIso_hom_naturality R a f, Iso.inv_hom_id_assoc]
@@ -155,6 +149,13 @@ theorem divisorSheafChartTrivializationRestrict_eq {σ τ : Φ.cones} {a : Φ.Ra
   erw [Functor.mapIso_hom, ← Functor.map_comp_assoc,
     Φ.divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom R]
   exact restrict_tildeCartier_eq R hm f
+
+private theorem faceAffineChartRingMap_apply {σ δ : Φ.cones} (h : δ ≤ σ)
+    (x : affineChartRing R Φ.lattice σ.val) :
+    faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le σ.property δ.property h) x =
+      (chartRestrictRingHom R h).hom x :=
+  DFunLike.congr_fun (faceAffineChartRingMap_toRingHom R Φ.lattice
+    (Φ.isFaceOf_of_le σ.property δ.property h)) x
 
 /-- Over any cone `δ ≤ σ ⊓ τ`, passing between the restricted chart trivializations of frames `m`
 on `σ` and `n` on `τ` acts by multiplication by the restricted `cartierTransitionUnit`. -/
@@ -184,24 +185,13 @@ theorem divisorSheafChartTrivializationRestrict_trans_symm {σ τ δ : Φ.cones}
       R hm hn hδ 1
   rw [map_one (faceAffineChartRingMap R Φ.lattice
     (Φ.isFaceOf_of_le σ.property δ.property (hδ.trans inf_le_left))), one_mul] at h
-  have hmap :
-      (faceAffineChartRingMap R Φ.lattice
-        (Φ.isFaceOf_of_le (σ ⊓ τ).property δ.property hδ)).toRingHom =
-        (chartRestrictRingHom R hδ).hom :=
-    faceAffineChartRingMap_toRingHom ..
-  rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, hmap] at h
-  have hframe := coneDivisorSectionsRestrictHom_cartierEquiv R hm (hδ.trans inf_le_left) 1
-  rw [map_one (chartRestrictRingHom R (hδ.trans inf_le_left)).hom] at hframe
-  have h' := (LinearEquiv.symm_apply_eq _).mp h
+  rw [faceAffineChartRingMap_apply R hδ] at h
   simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
     LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_one, LinearEquiv.coe_toLinearMap]
   -- The two restriction maps preserve the same Laurent polynomial.
   apply Subtype.ext
-  have hframe' := congrArg Subtype.val hframe
-  have h'' := congrArg Subtype.val h'
-  rw [coe_coneDivisorSectionsRestrictHom_apply] at hframe'
-  rw [coe_coneDivisorSectionsRestrict] at h''
-  exact hframe'.symm.trans h''
+  simpa only [coe_coneDivisorSectionsRestrict, coe_coneDivisorSectionsCartierEquiv,
+    map_one, one_mul] using congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).mp h)
 
 variable (Φ) in
 /-- An invariant divisor admits `divisorSheaf` as an invertible sheaf whenever every cone of `Φ`
@@ -261,8 +251,9 @@ private theorem cartierFrame_transition_toOpen {τ σ : Φ.cones} (f : τ ⟶ σ
         (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1) := by
   refine ((Φ.divisorSheafGlueData R a).transition_app_apply f U _).trans ?_
   -- The gluing formula uses `Hom.app`, whose underlying map is the presheaf's `val.app`.
-  erw [Φ.divisorSheafGlueData_map_toOpen R a f (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U)
-    (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1)]
+  refine (congrArg _ (Φ.divisorSheafGlueData_map_toOpen R a f
+    (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U)
+    (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1))).trans ?_
   rw [coneDivisorSectionsRestrictHom_cartierEquiv, map_one]
   exact ConcreteCategory.congr_hom (tilde.toOpen_res
     (Φ.coneDivisorSectionsModuleCat R τ a)
@@ -280,7 +271,7 @@ private theorem cartierFrame_compat {τ σ : Φ.cones} (f : τ ⟶ σ) :
         (cartierFrameIso R (fun ρ _ ↦ hm ρ)).hom := by
   apply (Scheme.Modules.unitHomEquivTop _).injective
   -- The glued sheaf lives on the colimit presenting the fan scheme.
-  erw [Scheme.Modules.unitHomEquivTop_comp]
+  refine (unitHomEquivTop_tensorUnit_comp _ _).trans ?_
   have hchart (ρ : Φ.cones) :
       (((Scheme.Modules.pushforward (Φ.affineChartι R ρ)).obj
           (tilde (Φ.coneDivisorSectionsModuleCat R ρ a))).unitHomEquivTop
@@ -290,15 +281,15 @@ private theorem cartierFrame_compat {τ σ : Φ.cones} (f : τ ⟶ σ) :
       tilde.toOpen (Φ.coneDivisorSectionsModuleCat R ρ a) (Φ.affineChartι R ρ ⁻¹ᵁ ⊤)
         (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1) := by
     -- The scheme module unit and pushforward unfold to the sheaves used by the unit map.
-    erw [Scheme.Modules.unitHomEquivTop_comp, Scheme.Modules.pushforward_map_app,
-      Scheme.Modules.unitHomEquivTop_apply]
+    refine (unitHomEquivTop_tensorUnit_comp _ _).trans ?_
+    erw [Scheme.Modules.pushforward_map_app, Scheme.Modules.unitHomEquivTop_apply]
     have hunit := (SheafOfModules.unitToPushforwardObjUnit_val_app_apply
       (Φ.affineChartι R ρ).toRingCatSheafHom (X := .op ⊤) 1).trans
       (map_one ((Φ.affineChartι R ρ).app ⊤).hom)
     exact (congrArg _ hunit).trans (cartierFrameIso_hom_app_one R _ _)
   -- The preimages on the glued chart diagram are the preimages under `affineChartι`.
-  erw [hchart σ, hchart τ]
-  exact Φ.cartierFrame_transition_toOpen R hm f ⊤
+  exact (congrArg _ (hchart σ)).trans
+    ((Φ.cartierFrame_transition_toOpen R hm f ⊤).trans (hchart τ).symm)
 
 /-- The morphism `𝒪_{X_{Φ,R}} ⟶ O(D)` induced by a single Cartier character on all charts. -/
 def divisorSheafHomOfGlobalCartier :
@@ -320,7 +311,8 @@ theorem divisorSheafHomOfGlobalCartier_comp_π (σ : Φ.cones) :
   rw [Φ.divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom R]
   exact (Φ.divisorSheafGlueData R a).lift_π _ _ _
 
-private theorem restrict_divisorSheafHomOfGlobalCartier (σ : Φ.cones) :
+/-- The global Cartier morphism restricts to the frame on each chart. -/
+theorem restrict_divisorSheafHomOfGlobalCartier (σ : Φ.cones) :
     (Scheme.Modules.restrictUnitIso (Φ.affineChartι R σ)).inv ≫
         (Scheme.Modules.restrictFunctor (Φ.affineChartι R σ)).map
           (Φ.divisorSheafHomOfGlobalCartier R hm) =
@@ -356,7 +348,7 @@ private theorem restrict_divisorSheafHomOfGlobalCartier (σ : Φ.cones) :
   erw [← Category.assoc ((Scheme.Modules.restrictFunctorIsoPullback j).hom.app _),
     Scheme.Modules.restrictFunctorIsoPullback_unit, Iso.inv_hom_id_assoc]
 
-/-- The global Cartier morphism is an isomorphism by its restriction to the chart cover. -/
+/-- The morphism from the structure sheaf given by a global Cartier character is an isomorphism. -/
 instance isIso_divisorSheafHomOfGlobalCartier : IsIso (Φ.divisorSheafHomOfGlobalCartier R hm) := by
   have hcov : TopologicalSpace.IsOpenCover fun σ ↦ (Φ.affineChartι R σ).opensRange := by
     exact (Φ.affineChartOpenCover R).isOpenCover_opensRange
@@ -378,31 +370,16 @@ theorem divisorSheafIsoOfGlobalCartier_hom :
     (Φ.divisorSheafIsoOfGlobalCartier R hm).hom = Φ.divisorSheafHomOfGlobalCartier R hm :=
   (rfl)
 
-/-- The restriction of a global Cartier trivialization is the chart trivialization given by
-the same character. -/
-theorem restrict_divisorSheafIsoOfGlobalCartier_hom (σ : Φ.cones) :
-    (Scheme.Modules.restrictUnitIso (Φ.affineChartι R σ)).inv ≫
-        (Scheme.Modules.restrictFunctor (Φ.affineChartι R σ)).map
-          (Φ.divisorSheafIsoOfGlobalCartier R hm).hom =
-      (Φ.divisorSheafChartTrivialization R (fun ρ _ ↦ hm ρ)).hom :=
-  Φ.restrict_divisorSheafHomOfGlobalCartier R hm σ
-
 /-- The weight-zero frame trivializes the zero divisor sheaf over any coefficient ring. -/
 def divisorSheafZeroIso : (𝟙_ (Φ.finiteFanScheme R).Modules) ≅ Φ.divisorSheaf R 0 :=
   Φ.divisorSheafIsoOfGlobalCartier R (m := 0) (fun _ ↦ rfl)
-
-/-- The zero-divisor trivialization is the global Cartier trivialization of weight zero. -/
-theorem divisorSheafZeroIso_eq :
-    Φ.divisorSheafZeroIso R =
-      Φ.divisorSheafIsoOfGlobalCartier R (a := 0) (m := 0) (fun _ ↦ rfl) :=
-  (rfl)
 
 /-- The zero divisor has the weight-zero trivialization on every chart. -/
 theorem restrict_divisorSheafZeroIso_hom (σ : Φ.cones) :
     (Scheme.Modules.restrictUnitIso (Φ.affineChartι R σ)).inv ≫
         (Scheme.Modules.restrictFunctor (Φ.affineChartι R σ)).map (Φ.divisorSheafZeroIso R).hom =
       (Φ.divisorSheafChartTrivialization R (a := 0) (m := 0) (fun _ _ ↦ rfl)).hom :=
-  Φ.restrict_divisorSheafIsoOfGlobalCartier_hom R (m := 0) (fun _ ↦ rfl) σ
+  Φ.restrict_divisorSheafHomOfGlobalCartier R (m := 0) (fun _ ↦ rfl) σ
 
 end GlobalCartier
 

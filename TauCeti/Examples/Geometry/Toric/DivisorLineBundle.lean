@@ -26,17 +26,10 @@ open AlgebraicGeometry CategoryTheory MonoidalCategory AddMonoidAlgebra TauCeti.
 
 namespace TauCeti.Examples.DivisorLineBundle
 
+open Classical in
 /-- The invariant divisor `d D₋` on `ℙ¹` supported at the negative ray `∞`. -/
-def negRayDivisor (d : ℤ) (ρ : projectiveLineFan.Ray) : ℤ := by
-  classical exact if ρ = projectiveLineNegativeRay then d else 0
-
-@[simp]
-theorem negRayDivisor_positive (d : ℤ) : negRayDivisor d projectiveLinePositiveRay = 0 := by
-  classical simp [negRayDivisor, projectiveLinePositiveRay_ne_negativeRay]
-
-@[simp]
-theorem negRayDivisor_negative (d : ℤ) : negRayDivisor d projectiveLineNegativeRay = d := by
-  classical simp [negRayDivisor]
+def negRayDivisor (d : ℤ) : projectiveLineFan.Ray → ℤ :=
+  Pi.single projectiveLineNegativeRay d
 
 private theorem disjoint_projectiveLine_rays :
     Disjoint projectiveLinePositiveRay.toCone.val projectiveLineNegativeRay.toCone.val := by
@@ -44,30 +37,30 @@ private theorem disjoint_projectiveLine_rays :
   exact affineRayCone_inf_negativeRayCone
 
 /-- On the positive chart of `ℙ¹`, character weight `0` gives a Cartier frame for `d D₋`. -/
-theorem negRayDivisor_cartier_posCone (d : ℤ) :
+theorem negRayDivisor_cartier_positiveRay (d : ℤ) :
     ∀ ρ : projectiveLineFan.Ray, ρ.toCone ≤ projectiveLinePositiveRay.toCone →
       (0 : (Fin 1 → ℤ) →+ ℤ) ρ.primitiveGenerator = -negRayDivisor d ρ := by
   intro ρ hρ
   rcases projectiveLineFan_ray_eq_or ρ with rfl | rfl
-  · simp
+  · simp [negRayDivisor, Pi.single_eq_of_ne projectiveLinePositiveRay_ne_negativeRay]
   · exact (Fan.Ray.toCone_ne_bot _ _ (disjoint_projectiveLine_rays.symm.eq_bot_of_le hρ)).elim
 
 /-- On the negative chart of `ℙ¹`, character weight `d` gives a Cartier frame for `d D₋`. -/
-theorem negRayDivisor_cartier_negCone (d : ℤ) :
+theorem negRayDivisor_cartier_negativeRay (d : ℤ) :
     ∀ ρ : projectiveLineFan.Ray, ρ.toCone ≤ projectiveLineNegativeRay.toCone →
       (d • Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0) ρ.primitiveGenerator =
         -negRayDivisor d ρ := by
   intro ρ hρ
   rcases projectiveLineFan_ray_eq_or ρ with rfl | rfl
   · exact (Fan.Ray.toCone_ne_bot _ _ (disjoint_projectiveLine_rays.eq_bot_of_le hρ)).elim
-  · simp
+  · simp [negRayDivisor]
 
 /-- On the overlap of the ray charts of `ℙ¹`, passing from the frame of weight `0` on the
 positive chart to the frame of weight `d` on the negative chart multiplies by `t^(-d)`. -/
 theorem cartierTransitionUnit_projectiveLine_negRayDivisor (R : Type*) [CommSemiring R] (d : ℤ) :
     mapDomain Subtype.val
-        (Fan.cartierTransitionUnit R (negRayDivisor_cartier_posCone d)
-          (negRayDivisor_cartier_negCone d) :
+        (Fan.cartierTransitionUnit R (negRayDivisor_cartier_positiveRay d)
+          (negRayDivisor_cartier_negativeRay d) :
           affineChartRing R projectiveLineFan.lattice
             (projectiveLinePositiveRay.toCone ⊓ projectiveLineNegativeRay.toCone).val) =
       single (-(d • Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0)) (1 : R) := by
