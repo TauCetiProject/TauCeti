@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Order.Filter.AtTopBot.Prod
-import TauCeti.Probability.Martingale.OnCover.Stopping
 
 /-!
 # Truncating the differences of a process to a finite window
@@ -19,10 +19,10 @@ limit of `f n` as `n → -∞`. For times `a ≤ b`, keeping the backward value 
 of `f` in the window `(a, b]` gives the process
 `TauCeti.truncateDifferences x f a b n = x + (f (min n b) - f (min n a))`.
 It equals `x` up to time `a`, follows the increments of `f` from `a` to `b`, and stays at
-`x + (f b - f a)` from time `b` on. On a discrete time order, if `f` is a martingale on a cover and
-`x` is strongly measurable and σ-integrable at every level, the truncated process is again a
-martingale on a cover (`TauCeti.MartingaleOnCover.truncateDifferences`), so it is a test process
-with finitely many differences.
+`x + (f b - f a)` from time `b` on. If `f` is a martingale on a cover and `x` is strongly
+measurable and σ-integrable at every level, the truncated process is again a martingale on a
+cover (`TauCeti.MartingaleOnCover.truncateDifferences`), so it is a test process with finitely
+many differences.
 
 The main result is that these finite tests approximate `f` in the martingale Hardy space `Hᵖ`,
 whose norm is the `Lᵖ` norm of the maximal function `f★ = ⨆ n, ‖f n‖`: if `f★ ∈ Lᵖ` for a finite
@@ -116,17 +116,18 @@ theorem aestronglyMeasurable_truncateDifferences (hx : AEStronglyMeasurable x μ
   rw [h]
   exact hx.add ((hf _).sub (hf _))
 
-/-- On a discrete countable time order, truncating the differences of a martingale on a cover gives
-a martingale on a cover, provided that the backward value is a martingale on a cover when held
-constant in time (`TauCeti.martingaleOnCover_const_fun`). -/
-theorem MartingaleOnCover.truncateDifferences [NormedSpace ℝ E] [CompleteSpace E] [Countable ι]
-    [SuccOrder ι] [IsSuccArchimedean ι] {ℱ : Filtration ι m}
-    (hf : MartingaleOnCover f ℱ μ) (hx : MartingaleOnCover (fun _ ↦ x) ℱ μ) (a b : ι) :
-    MartingaleOnCover (TauCeti.truncateDifferences x f a b) ℱ μ := by
-  have : Nonempty ι := ⟨a⟩
-  rw [truncateDifferences_eq_const_add_stoppedProcess_sub_stoppedProcess]
-  exact hx.add ((hf.stoppedProcess (isStoppingTime_const ℱ b)).sub
-    (hf.stoppedProcess (isStoppingTime_const ℱ a)))
+/-- Truncating the differences of a martingale on a cover gives a martingale on a cover, provided
+that the backward value is a martingale on a cover when held constant in time
+(`TauCeti.martingaleOnCover_const_fun`). -/
+theorem MartingaleOnCover.truncateDifferences [NormedSpace ℝ E] [CompleteSpace E]
+    {ℱ : Filtration ι m} (hf : MartingaleOnCover f ℱ μ) (hx : MartingaleOnCover (fun _ ↦ x) ℱ μ)
+    (a b : ι) : MartingaleOnCover (TauCeti.truncateDifferences x f a b) ℱ μ := by
+  have h : TauCeti.truncateDifferences x f a b =
+      (fun _ ↦ x) + ((fun n ↦ f (min n b)) - fun n ↦ f (min n a)) := by
+    ext n ω
+    exact truncateDifferences_apply x f a b n ω
+  rw [h]
+  exact hx.add ((hf.min_const b).sub (hf.min_const a))
 
 /-- The truncated process is bounded by the backward value plus twice the maximal function. -/
 theorem iSup_eNorm_truncateDifferences_le (x : Ω → E) (f : ι → Ω → E) (a b : ι) (ω : Ω) :
@@ -157,7 +158,7 @@ theorem eNorm_sub_truncateDifferences_le (hab : a ≤ b) (n : ι) (ω : Ω) :
 
 /-- Pathwise, the maximal error of the truncation tends to zero as `a → -∞` and `b → ∞`, when `f`
 converges at both ends with backward limit `x`. -/
-private theorem tendsto_iSup_eNorm_sub_truncateDifferences [Nonempty ι] {ω : Ω}
+private theorem tendsto_iSup_eNorm_sub_truncateDifferences {ω : Ω}
     (hx : Tendsto (fun n ↦ f n ω) atBot (𝓝 (x ω)))
     (hy : ∃ y, Tendsto (fun n ↦ f n ω) atTop (𝓝 y)) :
     Tendsto (fun t : ι × ι ↦ ⨆ n, ‖f n ω - truncateDifferences x f t.1 t.2 n ω‖ₑ)
@@ -193,7 +194,7 @@ private theorem iSup_eNorm_sub_truncateDifferences_le {ω : Ω}
 
 /-- Pathwise, the maximal functions of the truncations tend to that of `f` as `a → -∞` and
 `b → ∞`, when `f` converges at both ends with backward limit `x`. -/
-private theorem tendsto_iSup_eNorm_truncateDifferences [Nonempty ι] {ω : Ω}
+private theorem tendsto_iSup_eNorm_truncateDifferences {ω : Ω}
     (hx : Tendsto (fun n ↦ f n ω) atBot (𝓝 (x ω)))
     (hy : ∃ y, Tendsto (fun n ↦ f n ω) atTop (𝓝 y)) :
     Tendsto (fun t : ι × ι ↦ ⨆ n, ‖truncateDifferences x f t.1 t.2 n ω‖ₑ)
@@ -218,13 +219,6 @@ private theorem aestronglyMeasurable_truncateDifferences_of_tendsto_atBot [Count
   have : Nonempty ι := ⟨a⟩
   aestronglyMeasurable_truncateDifferences (aestronglyMeasurable_of_tendsto_ae atBot hf hx) hf a b n
 
-/-- A finite multiple of an `[0, ∞]`-valued function of finite `Lᵖ` seminorm has finite `Lᵖ`
-seminorm. -/
-private theorem eLpNorm_const_mul_lt_top {g : Ω → ℝ≥0∞} (hg : eLpNorm g p μ < ∞) {c : ℝ≥0∞}
-    (hc : c ≠ ∞) : eLpNorm (fun ω ↦ c * g ω) p μ < ∞ :=
-  (eLpNorm_const_mul_ennreal (aestronglyMeasurable_of_eLpNorm_lt_top hg)).trans_lt
-    (ENNReal.mul_lt_top hc.lt_top hg)
-
 variable [Countable ι]
 
 /-- **Approximation in `Hᵖ` by truncated differences.** Let `f` have maximal function `f★` in `Lᵖ`
@@ -232,7 +226,7 @@ for a finite exponent `p`, converge almost everywhere as `n → ∞`, and have b
 almost everywhere. Then the processes with backward value `x` and the differences of `f` in `(a, b]`
 approximate `f` in `Hᵖ`: the `Lᵖ` norm of `⨆ n, ‖f n - truncateDifferences x f a b n‖` tends to
 zero as `a → -∞` and `b → ∞`. -/
-theorem tendsto_eLpNorm_iSup_eNorm_sub_truncateDifferences [Nonempty ι] (hp : p ≠ ∞)
+theorem tendsto_eLpNorm_iSup_eNorm_sub_truncateDifferences (hp : p ≠ ∞)
     (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hfp : eLpNorm (fun ω ↦ ⨆ n, ‖f n ω‖ₑ) p μ < ∞)
     (hx : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (x ω)))
     (hy : ∀ᵐ ω ∂μ, ∃ y, Tendsto (fun n ↦ f n ω) atTop (𝓝 y)) :
@@ -277,7 +271,7 @@ theorem memLp_truncateDifferences (hp : p ≠ 0) (hf : ∀ n, AEStronglyMeasurab
 
 /-- **Convergence of the `Hᵖ` norms.** Under the hypotheses of the `Hᵖ` approximation, the `Lᵖ`
 seminorms of the maximal functions of the truncations tend to that of `f`. -/
-theorem tendsto_eLpNorm_iSup_eNorm_truncateDifferences [Nonempty ι] (hp : p ≠ ∞)
+theorem tendsto_eLpNorm_iSup_eNorm_truncateDifferences (hp : p ≠ ∞)
     (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hfp : eLpNorm (fun ω ↦ ⨆ n, ‖f n ω‖ₑ) p μ < ∞)
     (hx : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (x ω)))
     (hy : ∀ᵐ ω ∂μ, ∃ y, Tendsto (fun n ↦ f n ω) atTop (𝓝 y)) :
@@ -296,18 +290,19 @@ theorem tendsto_eLpNorm_iSup_eNorm_truncateDifferences [Nonempty ι] (hp : p ≠
 /-- **Convergence of the terminal values.** Under the hypotheses of the `Hᵖ` approximation, with
 forward limit `y`, the terminal values `x + (f b - f a)` of the truncations tend to `y` in `Lᵖ` as
 `a → -∞` and `b → ∞`. -/
-theorem tendsto_eLpNorm_sub_add_sub_of_tendsto_atTop [Nonempty ι] {y : Ω → E} (hp : p ≠ ∞)
+theorem tendsto_eLpNorm_sub_add_sub_of_tendsto_atTop {y : Ω → E} (hp : p ≠ ∞)
     (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hfp : eLpNorm (fun ω ↦ ⨆ n, ‖f n ω‖ₑ) p μ < ∞)
     (hx : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (x ω)))
     (hy : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (y ω))) :
     Tendsto (fun t : ι × ι ↦ eLpNorm (y - (x + (f t.2 - f t.1))) p μ) (atBot ×ˢ atTop) (𝓝 0) := by
-  have hxm : AEStronglyMeasurable x μ := aestronglyMeasurable_of_tendsto_ae atBot hf hx
-  have hym : AEStronglyMeasurable y μ := aestronglyMeasurable_of_tendsto_ae atTop hf hy
   have hD := tendsto_eLpNorm_iSup_eNorm_sub_truncateDifferences hp hf hfp hx
     (hy.mono fun ω hω ↦ ⟨y ω, hω⟩)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hD
     (.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [eventually_fst_le_snd_atBot_prod_atTop] with t hab
+  have : Nonempty ι := ⟨t.1⟩
+  have hxm : AEStronglyMeasurable x μ := aestronglyMeasurable_of_tendsto_ae atBot hf hx
+  have hym : AEStronglyMeasurable y μ := aestronglyMeasurable_of_tendsto_ae atTop hf hy
   refine eLpNorm_mono_eNorm_ae (hym.sub (hxm.add ((hf _).sub (hf _)))) (hy.mono fun ω hω ↦ ?_)
   rw [eNorm_eq_self]
   refine le_of_tendsto (hω.sub_const (x ω + (f t.2 ω - f t.1 ω))).eNorm

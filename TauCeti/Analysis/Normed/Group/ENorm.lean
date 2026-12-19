@@ -69,29 +69,28 @@ theorem eNorm_le_iSup_eNorm_of_tendsto {l : Filter ι} [l.NeBot] {g : ι → E} 
 
 /-- If `g j → y` as `j → -∞`, the distance of `g` from `y` up to time `a` tends to zero as
 `a → -∞`. -/
-theorem tendsto_iSup_eNorm_sub_const_atBot [SemilatticeInf ι] [Nonempty ι] {g : ι → E} {y : E}
+theorem tendsto_iSup_eNorm_sub_const_atBot [Preorder ι] {g : ι → E} {y : E}
     (hg : Tendsto g atBot (𝓝 y)) :
     Tendsto (fun a ↦ ⨆ (j) (_ : j ≤ a), ‖g j - y‖ₑ) atBot (𝓝 0) := by
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
   have h0 : Tendsto (fun j ↦ ‖g j - y‖ₑ) atBot (𝓝 0) := by
     simpa using (hg.sub_const y).eNorm
-  obtain ⟨N, hN⟩ := eventually_atBot.1 (ENNReal.tendsto_nhds_zero.1 h0 ε hε)
-  exact eventually_atBot.2 ⟨N, fun a ha ↦ iSup₂_le fun j hj ↦ hN j (hj.trans ha)⟩
+  exact (eventually_forall_le_atBot.2 (ENNReal.tendsto_nhds_zero.1 h0 ε hε)).mono
+    fun _ ha ↦ iSup₂_le ha
 
 /-- If `g` converges as `j → ∞`, its oscillation `⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to
 zero as `b → ∞`. -/
-theorem tendsto_iSup_eNorm_sub_atTop [SemilatticeSup ι] [Nonempty ι] {g : ι → E} {y : E}
+theorem tendsto_iSup_eNorm_sub_atTop [Preorder ι] {g : ι → E} {y : E}
     (hg : Tendsto g atTop (𝓝 y)) :
     Tendsto (fun b ↦ ⨆ (j) (_ : b ≤ j), ‖g j - g b‖ₑ) atTop (𝓝 0) := by
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
   have h0 : Tendsto (fun j ↦ ‖g j - y‖ₑ) atTop (𝓝 0) := by
     simpa using (hg.sub_const y).eNorm
-  obtain ⟨N, hN⟩ := eventually_atTop.1
-    (ENNReal.tendsto_nhds_zero.1 h0 (ε / 2) (ENNReal.half_pos hε.ne'))
-  refine eventually_atTop.2 ⟨N, fun b hb ↦ iSup₂_le fun j hj ↦ ?_⟩
+  refine (eventually_forall_ge_atTop.2 (ENNReal.tendsto_nhds_zero.1 h0 (ε / 2)
+    (ENNReal.half_pos hε.ne'))).mono fun b hN ↦ iSup₂_le fun j hj ↦ ?_
   calc ‖g j - g b‖ₑ = ‖(g j - y) - (g b - y)‖ₑ := by rw [sub_sub_sub_cancel_right]
     _ ≤ ‖g j - y‖ₑ + ‖g b - y‖ₑ := eNorm_sub_le
-    _ ≤ ε / 2 + ε / 2 := add_le_add (hN j (hb.trans hj)) (hN b hb)
+    _ ≤ ε / 2 + ε / 2 := add_le_add (hN j hj) (hN b le_rfl)
     _ = ε := ENNReal.add_halves ε
 
 end TauCeti
