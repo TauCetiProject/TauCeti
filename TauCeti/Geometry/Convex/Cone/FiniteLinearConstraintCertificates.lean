@@ -204,7 +204,7 @@ omit [Fintype ρ] in
 /-- If `z r F` has nonnegative real part and lies within the stated affine error bound of the
 affine expression in `key F`, then every row `r` satisfies
 `∑ j, (-(q r j + e r j)) * (key F j : ℚ) ≤ v r + delta r`. -/
-theorem neg_sum_mul_le_of_re_nonneg_of_norm_sub_le {X : Type*} (Adm : X → Prop)
+theorem sum_neg_mul_le_of_re_nonneg_of_norm_sub_le {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (z : ρ → X → ℂ) (q e : Matrix ρ ι ℚ)
     (v delta : ρ → ℚ)
     (hreal : ∀ F, Adm F → ∀ r, 0 ≤ (z r F).re)
