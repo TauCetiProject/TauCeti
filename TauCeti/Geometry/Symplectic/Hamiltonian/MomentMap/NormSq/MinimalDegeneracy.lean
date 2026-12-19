@@ -187,23 +187,11 @@ private theorem criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex
         (fderiv ℝ Φ (ψ x₀) (mvfderiv I' ψ x₀ v)).2 i = 0) →
       finrank ℝ K + manifoldMorseIndex I' f x₀ = finrank ℝ E' := by
   have hn : (∞ : WithTop ℕ∞) ≠ 0 := by simp
-  have : FiniteDimensional ℝ (TangentSpace I' x₀) := inferInstanceAs (FiniteDimensional ℝ E')
-  -- The critical Hessian of `f` at `x₀` is the Hessian of `f ∘ ψ⁻¹` read through `dψ_{x₀}`.
-  have hQ := toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph (κ := ψ)
-    (by simp) hx₀ψ (hfM x₀) hx₀
-  have hcH (v : TangentSpace I' x₀) : criticalHessian I' f x₀ v v =
-      hessianQuadraticForm (f ∘ ψ.symm) (ψ x₀) (mvfderiv I' ψ x₀ v) := by
-    have h₁ : criticalHessian I' f x₀ v v = ((hessianQuadraticForm (f ∘ ψ.symm) (ψ x₀)).comp
-        (mfderiv I' 𝓘(ℝ, N) ψ x₀ : TangentSpace I' x₀ →ₗ[ℝ] TangentSpace 𝓘(ℝ, N) (ψ x₀))) v := by
-      simpa using congr($hQ v)
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply ψ x₀ v,
-      NormedSpace.fromTangentSpace_apply]
-    exact h₁.trans (QuadraticMap.comp_apply _ _ _)
-  have hidx : manifoldMorseIndex I' f x₀ = morseIndex (f ∘ ψ.symm) (ψ x₀) := by
-    rw [manifoldMorseIndex_eq_sigNeg_criticalHessian, hQ, morseIndex_def]
-    exact QuadraticForm.sigNeg_comp_of_surjective _ (ψ.isInvertible_mfderiv hn hx₀ψ).surjective
+  -- The critical Hessian and Morse index of `f` at `x₀` are those of `f ∘ ψ⁻¹` at `ψ x₀`.
+  have hidx : manifoldMorseIndex I' f x₀ = morseIndex (f ∘ ψ.symm) (ψ x₀) :=
+    manifoldMorseIndex_eq_morseIndex_comp_symm (by simp) hx₀ψ (hfM x₀) hx₀
   refine ⟨fun v hv ↦ ?_, fun K hK ↦ ?_⟩
-  · rw [hcH]
+  · rw [criticalHessian_apply_self_eq_hessianQuadraticForm_comp_symm (by simp) hx₀ψ (hfM x₀) hx₀]
     exact hessianQuadraticForm_nonneg_of_eventuallyEq_norm_add_sum_smul_sq_comp hf hΦ hR hcrit hv
   -- `K` is the preimage of `Σ₀` under `dΦ_{ψ x₀} ∘ dψ_{x₀}`.
   obtain rfl : K = (((⊤ : Submodule ℝ W).prod
