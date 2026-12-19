@@ -77,7 +77,7 @@ instance category : Category (ModuleFunctor R C M N) where
     (τ ≫ σ).val = τ.val ≫ σ.val := (rfl)
 
 /-- The identity module functor has the native identity lineators. -/
-def id : ModuleFunctor R C M M where
+@[expose] def id : ModuleFunctor R C M M where
   toFunctor := 𝟭 M
   isAdditive := inferInstance
   isLinear := inferInstance
@@ -90,18 +90,18 @@ def id : ModuleFunctor R C M M where
 /-- The identity module functor's lax lineator is the identity. -/
 @[simp] theorem id_μₗ (c : C) (x : M) :
     Functor.LaxLeftLinear.μₗ (id (R := R) (C := C) (M := M)).toFunctor c x =
-      (by rw [id_toFunctor]; exact 𝟙 (c ⊙ₗ x)) := (rfl)
+      𝟙 (c ⊙ₗ x) := (rfl)
 
 /-- The identity module functor's oplax lineator is the identity. -/
 @[simp] theorem id_δₗ (c : C) (x : M) :
     Functor.OplaxLeftLinear.δₗ (id (R := R) (C := C) (M := M)).toFunctor c x =
-      (by rw [id_toFunctor]; exact 𝟙 (c ⊙ₗ x)) := (rfl)
+      𝟙 (c ⊙ₗ x) := (rfl)
 
 variable {P : Type*} [Category* P] [Preadditive P] [Linear R P] [MonoidalLeftAction C P]
   {L : Type*} [Category* L] [Preadditive L] [Linear R L] [MonoidalLeftAction C L]
 
 /-- Compose module functors using the native composite left-linear structure. -/
-def comp (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P) :
+@[expose] def comp (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P) :
     ModuleFunctor R C M P where
   toFunctor := F.toFunctor ⋙ G.toFunctor
   isAdditive := inferInstance
@@ -118,23 +118,21 @@ def comp (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P) :
 theorem comp_μₗ (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P)
     (c : C) (x : M) :
     Functor.LaxLeftLinear.μₗ (comp F G).toFunctor c x =
-      (by rw [comp_toFunctor]; exact
-        Functor.LaxLeftLinear.μₗ G.toFunctor c (F.toFunctor.obj x) ≫
-          G.toFunctor.map (Functor.LaxLeftLinear.μₗ F.toFunctor c x)) := (rfl)
+      Functor.LaxLeftLinear.μₗ G.toFunctor c (F.toFunctor.obj x) ≫
+        G.toFunctor.map (Functor.LaxLeftLinear.μₗ F.toFunctor c x) := (rfl)
 
 /-- The oplax lineator of a composite uses the native composite oplax lineators. -/
 @[simp]
 theorem comp_δₗ (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P)
     (c : C) (x : M) :
     Functor.OplaxLeftLinear.δₗ (comp F G).toFunctor c x =
-      (by rw [comp_toFunctor]; exact
-        G.toFunctor.map (Functor.OplaxLeftLinear.δₗ F.toFunctor c x) ≫
-          Functor.OplaxLeftLinear.δₗ G.toFunctor c (F.toFunctor.obj x)) := (rfl)
+      G.toFunctor.map (Functor.OplaxLeftLinear.δₗ F.toFunctor c x) ≫
+        Functor.OplaxLeftLinear.δₗ G.toFunctor c (F.toFunctor.obj x) := (rfl)
 
 
 
 /-- Forget a module functor and an equivariant transformation to their underlying data. -/
-def forget : ModuleFunctor R C M N ⥤ (M ⥤ N) where
+@[expose] def forget : ModuleFunctor R C M N ⥤ (M ⥤ N) where
   obj F := F.toFunctor
   map τ := τ.val
   map_id _ := (rfl)
@@ -147,14 +145,14 @@ def forget : ModuleFunctor R C M N ⥤ (M ⥤ N) where
 /-- Forgetting an equivariant transformation gives its underlying natural transformation. -/
 @[simp] theorem forget_map {F G : ModuleFunctor R C M N} (τ : F ⟶ G) :
     (forget (R := R) (C := C) (M := M) (N := N)).map τ =
-      (by simpa only [forget_obj] using τ.val) := (rfl)
+      τ.val := (rfl)
 
 /-- Equivariant transformations are determined by their underlying natural transformation. -/
 instance forget_faithful : (forget (R := R) (C := C) (M := M) (N := N)).Faithful where
   map_injective := fun h => hom_ext h
 
 /-- Precompose module functors and equivariant transformations by an actual module functor. -/
-def precompose (F : ModuleFunctor R C L M) :
+@[expose] def precompose (F : ModuleFunctor R C L M) :
     ModuleFunctor R C M N ⥤ ModuleFunctor R C L N where
   obj G := comp F G
   map τ := by
@@ -186,8 +184,7 @@ theorem precompose_obj (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) :
 @[simp] theorem precompose_map_val (F : ModuleFunctor R C L M)
     {G H : ModuleFunctor R C M N} (τ : G ⟶ H) :
     ((precompose F).map τ).val =
-      (by rw [precompose_obj_toFunctor, precompose_obj_toFunctor]; exact
-        Functor.whiskerLeft F.toFunctor τ.val) := (rfl)
+      Functor.whiskerLeft F.toFunctor τ.val := (rfl)
 
 end ModuleFunctor
 end TauCeti
