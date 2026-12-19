@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -22,8 +23,8 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 The moment-generating function is strictly convex on its domain of exponential integrability
 unless the random variable vanishes almost everywhere. This includes nonzero constant random
 variables. Restricting to the integrability domain avoids the zero value assigned by the Bochner
-integral outside that domain. These shape properties control solutions of exponential-moment
-equations.
+integral outside that domain. The cumulant-generating function is convex on the same domain, by
+Hölder's inequality. These shape properties control solutions of exponential-moment equations.
 
 We also prove continuity on closed intervals of exponential integrability, so that under a
 probability measure a negative exponential moment makes the cumulant-generating function tend to
@@ -80,6 +81,45 @@ theorem strictConvexOn_mgf (hX : ¬ X =ᵐ[μ] 0) :
   rw [integral_add (hs.const_mul a) (ht.const_mul b), integral_const_mul,
     integral_const_mul] at hlt
   exact hlt
+
+/-- The cumulant-generating function is convex on the domain of exponential integrability. This is
+Hölder's inequality `M(a s + b t) ≤ M(s)^a M(t)^b` for the moment-generating function `M`. No
+finiteness assumption on the measure is needed. -/
+theorem convexOn_cgf : ConvexOn ℝ (integrableExpSet X μ) (cgf X μ) := by
+  refine ⟨convex_integrableExpSet, fun s hs t ht a b ha hb hab ↦ ?_⟩
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp
+  have hu := convex_integrableExpSet hs ht ha hb hab
+  have hofReal {u : ℝ} (hu : u ∈ integrableExpSet X μ) :
+      ENNReal.ofReal (mgf X μ u) = ∫⁻ ω, ENNReal.ofReal (exp (u * X ω)) ∂μ :=
+    ofReal_integral_eq_lintegral_ofReal hu (.of_forall fun _ ↦ (exp_pos _).le)
+  have heq (ω : Ω) : ENNReal.ofReal (exp (s * X ω)) ^ a * ENNReal.ofReal (exp (t * X ω)) ^ b =
+      ENNReal.ofReal (exp ((a • s + b • t) * X ω)) := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le ha,
+      ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le hb, ← ENNReal.ofReal_mul (by positivity),
+      ← exp_mul, ← exp_mul, ← exp_add, smul_eq_mul, smul_eq_mul]
+    congr 2
+    ring
+  have hholder : ENNReal.ofReal (mgf X μ (a • s + b • t)) ≤
+      ENNReal.ofReal (mgf X μ s ^ a * mgf X μ t ^ b) :=
+    calc ENNReal.ofReal (mgf X μ (a • s + b • t))
+        = ∫⁻ ω, ENNReal.ofReal (exp (s * X ω)) ^ a * ENNReal.ofReal (exp (t * X ω)) ^ b ∂μ := by
+          rw [hofReal hu]
+          exact lintegral_congr fun ω ↦ (heq ω).symm
+      _ ≤ (∫⁻ ω, ENNReal.ofReal (exp (s * X ω)) ∂μ) ^ a *
+            (∫⁻ ω, ENNReal.ofReal (exp (t * X ω)) ∂μ) ^ b :=
+          ENNReal.lintegral_mul_norm_pow_le hs.aemeasurable.ennreal_ofReal
+            ht.aemeasurable.ennreal_ofReal ha hb hab
+      _ = ENNReal.ofReal (mgf X μ s ^ a * mgf X μ t ^ b) := by
+          rw [← hofReal hs, ← hofReal ht, ENNReal.ofReal_rpow_of_nonneg mgf_nonneg ha,
+            ENNReal.ofReal_rpow_of_nonneg mgf_nonneg hb,
+            ← ENNReal.ofReal_mul (Real.rpow_nonneg mgf_nonneg a)]
+  have hps := mgf_pos' hμ.out hs
+  have hpt := mgf_pos' hμ.out ht
+  simp only [cgf, smul_eq_mul]
+  rw [← Real.log_rpow hps, ← Real.log_rpow hpt, ← Real.log_mul (by positivity) (by positivity)]
+  exact Real.log_le_log (mgf_pos' hμ.out hu)
+    ((ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hholder)
 
 /-- The derivative of the cumulant generating function is nondecreasing in the interior
 of the domain of exponential integrability. -/
