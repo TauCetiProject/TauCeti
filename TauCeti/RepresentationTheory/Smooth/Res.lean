@@ -123,6 +123,11 @@ theorem resEquiv_unitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep
     (v : V.obj.V) : ((resEquiv A φ).unitIso.hom.app V).hom.hom v = v :=
   rfl
 
+/-- The inverse of the unit of `resEquiv` is the identity on the underlying module. -/
+theorem resEquiv_unitIso_inv_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A G)
+    (v : V.obj.V) : ((resEquiv A φ).unitIso.inv.app V).hom.hom v = v :=
+  rfl
+
 /-- The counit of `resEquiv` is the identity on the underlying module. -/
 theorem resEquiv_counitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A H)
     (v : V.obj.V) : ((resEquiv A φ).counitIso.hom.app V).hom.hom v = v :=

@@ -50,6 +50,8 @@ function supported on `H * K` with value `σ h v` on `h * K`.
 * `TauCeti.SmoothRep.resIndHomEquiv_apply_hom_hom_apply_val_val` and
   `TauCeti.SmoothRep.resIndHomEquiv_symm_apply`: the two directions of Frobenius reciprocity,
   `f ↦ (v ↦ (g ↦ f (π g v)))` and composition with evaluation at `1`.
+* `TauCeti.SmoothRep.indFunctor_hom_hom_apply_val_val_eq_one`: a morphism to
+  `Ind_H^G σ` is determined by its values at `1`.
 * `TauCeti.SmoothRep.resIndHomEquiv_symm_comp` and `TauCeti.SmoothRep.resIndHomEquiv_comp`:
   naturality of Frobenius reciprocity in `π` and in `σ`.
 * `TauCeti.SmoothRep.eq_bot_of_forall_mem_indEvalOne_eq_zero`: evaluation at `1` vanishes on no
@@ -245,6 +247,14 @@ theorem resIndHomEquiv_symm_apply_hom_apply {X : SmoothRep.{max v w} A G}
     ((resIndHomEquiv X Y).symm F).hom x = (F.hom.hom x).val.val 1 := by
   rw [resIndHomEquiv, Equiv.symm_trans_apply, Adjunction.homEquiv_counit]
   simp
+
+/-- A morphism `φ` to a smooth induction is determined by its values at `1`: the value of `φ x` at
+`g` is the value of `φ (π g x)` at `1`. -/
+theorem indFunctor_hom_hom_apply_val_val_eq_one {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} (φ : X ⟶ (indFunctor.{u, v, w} A H).obj Y) (x : X.obj) (g : G) :
+    (φ.hom.hom x).val.val g = (φ.hom.hom (X.obj.ρ g x)).val.val 1 := by
+  rw [← resIndHomEquiv_symm_apply_hom_apply, ← resIndHomEquiv_apply_hom_hom_apply_val_val,
+    Equiv.apply_symm_apply]
 
 /-- Frobenius reciprocity is natural in the representation `π` of `G`. -/
 theorem resIndHomEquiv_symm_comp {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}
