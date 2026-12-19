@@ -69,18 +69,18 @@ public section
 
 noncomputable section
 
-universe u
+universe w w' u
 
 open CategoryTheory Set Topology Topology.RelCWComplex
 
 namespace TauCeti.TopCat
 
-variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p) (R : Type u) [Ring R]
-  (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R)
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p)
 
 section Transfer
 
-variable {B' : _root_.TopCat.{u}} {g : B' ⟶ B}
+variable {A : Type w} [Ring A] (R : ModuleCat.{u} A) (k : Type w') [Ring k]
+  [Linear k (ModuleCat.{u} A)] (M : ModuleCat.{u} A) {B' : _root_.TopCat.{u}} {g : B' ⟶ B}
 
 /-- **Zeroth cohomology with fibre coefficients across a weak equivalence of bases.** Let
 `p : E ⟶ B` be a Serre fibration and `g : B' ⟶ B` a weak homotopy equivalence, for instance a CW
@@ -90,16 +90,15 @@ local system of fibre cohomology of `p`:
 
 `H⁰(B'; Hq(F'; M)) ≅ H⁰(B; Hq(F; M))`. -/
 def pullbackFstCohomologyZeroIso (hg : g.hom.IsWeakHomotopyEquivalence) (q : ℕ) :
-    (serreFiberCohomologyLocalSystem (mem_serreFibrations_pullbackFst hp g) (ModuleCat.of R R) k M
-        q).cohomology 0 ≅
-      (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) k M q).cohomology 0 :=
+    (serreFiberCohomologyLocalSystem (mem_serreFibrations_pullbackFst hp g) R k M q).cohomology 0 ≅
+      (serreFiberCohomologyLocalSystem hp R k M q).cohomology 0 :=
   haveI := hg.isEquivalence_fundamentalGroupoidMap
   haveI := LocalCoefficientSystem.isIso_cohomologyPullback_zero
-    (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) k M q) g
+    (serreFiberCohomologyLocalSystem hp R k M q) g
   (asIso (LocalCoefficientSystem.cohomologyCoefficientMap
-      (serreFiberCohomologyLocalSystemPullbackFstIso hp (ModuleCat.of R R) k M g q).hom 0)).symm ≪≫
+      (serreFiberCohomologyLocalSystemPullbackFstIso hp R k M g q).hom 0)).symm ≪≫
     (asIso (LocalCoefficientSystem.cohomologyPullback g
-      (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) k M q) 0)).symm
+      (serreFiberCohomologyLocalSystem hp R k M q) 0)).symm
 
 /-- The inverse of `TauCeti.TopCat.pullbackFstCohomologyZeroIso` pulls a flat section of the local
 system of fibre cohomology of `p` back along `g`, and reads its value at `b'`, a class of the fibre
@@ -110,9 +109,9 @@ lemma pullbackFstCohomologyZeroIso_inv_cohomology₀Eval (hg : g.hom.IsWeakHomot
     (q : ℕ) (b' : B') :
     (pullbackFstCohomologyZeroIso hp R k M hg q).inv ≫ LocalCoefficientSystem.cohomology₀Eval _ b' =
       LocalCoefficientSystem.cohomologyPullback g
-          (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) k M q) 0 ≫
+          (serreFiberCohomologyLocalSystem hp R k M q) 0 ≫
         LocalCoefficientSystem.cohomology₀Eval _ b' ≫
-        (serreFiberCohomologyLocalSystemPullbackFstIso hp (ModuleCat.of R R) k M g q).hom.app
+        (serreFiberCohomologyLocalSystemPullbackFstIso hp R k M g q).hom.app
           (.mk b') := by
   simp only [pullbackFstCohomologyZeroIso, Iso.trans_inv, Iso.symm_inv, asIso_hom,
     Category.assoc, LocalCoefficientSystem.cohomologyCoefficientMap_cohomology₀Eval]
@@ -120,6 +119,9 @@ lemma pullbackFstCohomologyZeroIso_inv_cohomology₀Eval (hg : g.hom.IsWeakHomot
 end Transfer
 
 section ArbitraryBase
+
+variable (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
+  (M : ModuleCat.{u} R)
 
 /-- **The column `s = 0` of the second page of the cohomological Serre spectral sequence over an
 arbitrary base.** For a Serre fibration `p : E ⟶ B` over any space `B`, the object `E₂^{0,q}` of
@@ -132,7 +134,8 @@ def arbitraryBaseSerreCohomologySpectralSequenceSecondPageXZeroIsoCohomology (q 
       (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) k M q).cohomology 0 :=
   serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M
       (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) q st hs ht ≪≫
-    pullbackFstCohomologyZeroIso hp R k M (isWeakHomotopyEquivalence_sigmaCWApproximationMap B) q
+    pullbackFstCohomologyZeroIso hp (ModuleCat.of R R) k M
+      (isWeakHomotopyEquivalence_sigmaCWApproximationMap B) q
 
 /-- `TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceSecondPageXZeroIsoCohomology` is
 the identification of the column `s = 0` over the CW approximation, followed by the transfer
@@ -142,7 +145,7 @@ theorem arbitraryBaseSerreCohomologySpectralSequenceSecondPageXZeroIsoCohomology
     arbitraryBaseSerreCohomologySpectralSequenceSecondPageXZeroIsoCohomology hp R k M q st hs ht =
       serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M
           (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) q st hs ht ≪≫
-        pullbackFstCohomologyZeroIso hp R k M
+        pullbackFstCohomologyZeroIso hp (ModuleCat.of R R) k M
           (isWeakHomotopyEquivalence_sigmaCWApproximationMap B) q :=
   (rfl)
 
