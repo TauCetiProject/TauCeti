@@ -26,7 +26,7 @@ that the norm square `f = ‖μ‖² = ⟨μ, K μ⟩` (`TauCeti.momentNormSq`) 
 near each critical point it attains its minimum on a submanifold `Σ` exactly along the critical
 set, and the tangent spaces of `Σ` there are maximal subspaces on which the Hessian of `f` is
 positive semidefinite. For a torus this is
-`TauCeti.SmoothTwoForm.IsMomentMap.exists_minimizingManifold_norm_apply_sq`. This file proves the
+`TauCeti.SmoothTwoForm.IsMomentMap.isMinimallyDegenerateAt_norm_apply_sq`. This file proves the
 nonabelian statement at the critical points `x₀` whose moment value `β = μ x₀` is fixed by the
 coadjoint action (`exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace`, in the
 namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). Its local form
@@ -580,7 +580,7 @@ submanifold, with tangent space `(dΨ_y)⁻¹ S` at `y`, and:
   (`TauCeti.finrank_add_morseIndex_le`, read in a chart).
 
 This is Kirwan's minimal degeneracy near `x₀`, in the form of
-`TauCeti.SmoothTwoForm.IsMomentMap.exists_minimizingManifold_norm_apply_sq` for torus actions. -/
+`TauCeti.SmoothTwoForm.IsMomentMap.isMinimallyDegenerateAt_norm_apply_sq` for torus actions. -/
 theorem exists_minimizingManifold_momentNormSq_of_adjoint_eq (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
