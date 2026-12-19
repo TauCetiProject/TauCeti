@@ -58,9 +58,18 @@ lemma fiberHomologyToPreimageSkeletonZero_naturality (q : ℕ) (y : skeletonObj 
   have hmap := congrArg H.map h
   rw [Functor.map_comp, Functor.map_comp] at hmap
   rw [fiberHomologyToPreimageSkeletonZero_def, fiberHomologyToPreimageSkeletonZero_def]
-  -- Unfold TopPair.toSSetPair to identify the ambient homology with H.obj.
-  erw [Category.assoc, ← TopPair.singularHomologyπ_naturality g (ModuleCat.of R R) q,
-    reassoc_of% hmap]
+  -- Paste the inclusion square with naturality of the projection to relative homology.
+  exact (CommSq.horiz_comp ⟨hmap⟩
+    ⟨(TopPair.singularHomologyπ_naturality g (ModuleCat.of R R) q).symm⟩).w
+
+-- Give the fibre identification the source in the restricted system on C, so that
+-- vertex classes and coefficient maps compose at the same object.
+private def vertexFiberIso (q : ℕ) (y : skeletonObj C 1) :
+    (serreFiberLocalSystemOn C R hp q).obj
+        (.mk (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y)) ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (p.fiber (y : B)) :=
+  serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk (y : B))
 
 -- Pulling the system back to the skeleton gives the same coefficient at y as at its
 -- image in C, which lets us rewrite across the two descriptions of the vertex class.
@@ -70,24 +79,24 @@ private lemma fiberHomologyToTwistedZeroChains_projection (q : ℕ) (y : skeleto
       cokernel.π (twistedCellularDifferential C (serreFiberLocalSystemOn C R hp q) 0) ≫
       (twistedCellularChainComplexHomologyZeroIso C (serreFiberLocalSystemOn C R hp q)).inv ≫
       (twistedCellularSingularHomologyIso C (serreFiberLocalSystemOn C R hp q) 0).hom =
-    (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk (y : B))).inv ≫
+    (vertexFiberIso C R hp q y).inv ≫
       LocalCoefficientSystem.ιTwistedHomology₀ (serreFiberLocalSystemOn C R hp q)
         (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y) ≫
       (complexBasePair C).twistedHomologyπ (serreFiberLocalSystemOn C R hp q) 0 := by
   rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
-  erw [Category.assoc, Category.assoc,
-    ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom C _ y]
-  rfl
+  refine (Category.assoc ..).trans ?_
+  exact congrArg (fun t ↦ (vertexFiberIso C R hp q y).inv ≫ t)
+    ((Category.assoc ..).trans
+      (ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom C _ y))
 
--- At a vertex the pullback along the skeleton inclusion evaluates at the underlying point
--- of B. Under the fibre identifications the coefficient map is induced by the restriction of f.
+-- Under the vertex identifications the coefficient map is induced by the restriction of f.
 private lemma inv_comp_serreFiberLocalSystemOnMap_app (q : ℕ) (y : skeletonObj C 1) :
-    (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk (y : B))).inv ≫
+    (vertexFiberIso C R hp q y).inv ≫
         (serreFiberLocalSystemOnMap C R hp hp' hf q).app
           (.mk (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y)) =
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
         (ModuleCat.of R R)).map (f.preimageMap hf {y.val}) ≫
-        (serreFiberLocalSystemObjIso hp' (ModuleCat.of R R) q (.mk (y : B))).inv := by
+        (vertexFiberIso C R hp' q y).inv := by
   exact (Iso.inv_comp_eq ..).mpr (serreFiberLocalSystemOnMap_app C R hp hp' hf q _)
 
 -- On each vertex summand both maps give the class of the image in the target fibre.
@@ -110,9 +119,8 @@ private lemma zeroColumnProjection_naturality (q : ℕ) :
   rw [fiberHomologyToPreimageSkeletonZero_naturality_assoc C R hf q (zeroCellCenter C k)]
   simp only [fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom_assoc,
     fiberHomologyToTwistedZeroChains_projection, fiberHomologyToTwistedZeroChains_projection_assoc]
-  -- The vertex class uses the pullback fibre, definitionally the fibre over its image in B.
   symm
-  erw [Category.assoc, TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap,
+  rw [TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap,
     LocalCoefficientSystem.ιTwistedHomology₀_coefficientMap_assoc, ← Category.assoc,
     inv_comp_serreFiberLocalSystemOnMap_app C R hp hp' hf q (zeroCellCenter C k), Category.assoc]
 
