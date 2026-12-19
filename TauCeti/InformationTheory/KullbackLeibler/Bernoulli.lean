@@ -217,7 +217,8 @@ private theorem klDiv_bernoulliMeasure_bool {a b : ℝ} (ha : a ∈ Icc 0 1) (hb
       rintro (_ | _)
       · exact Probability.bernoulliMeasure_singleton_right_ne_zero (x := true) hb'.2
       · exact Probability.bernoulliMeasure_singleton_left_ne_zero (y := false) hb'.1
-    rw [klDiv_eq_ofReal_sum_log_singleton hν, Fintype.sum_bool]
+    rw [klDiv_eq_ofReal_sum_log_singleton
+      (absolutelyContinuous_of_forall_singleton_ne_zero hν), Fintype.sum_bool]
     simp [klBin, add_comm]
   · simp
 
