@@ -236,6 +236,12 @@ private noncomputable def normalizedTraceToLevelKerEquiv (n : ℕ) :
       map_smul' := fun _ _ ↦ rfl }
   norm_map' := fun _ ↦ rfl
 
+@[simp]
+private theorem coe_normalizedTraceToLevelKerEquiv_apply (n : ℕ)
+    (x : normalizedTraceToLevelKer p n) :
+    (normalizedTraceToLevelKerEquiv p n x : F) =
+      ⟨x, ((mem_normalizedTraceToLevelKer_iff p n).mp x.property).1⟩ := rfl
+
 /-- The algebraic trace-zero subspace embeds isometrically in the kernel of the
 completed normalized trace to level `n`. -/
 noncomputable def normalizedTraceToLevelKerToCompletion (n : ℕ) :
@@ -253,9 +259,7 @@ theorem coe_normalizedTraceToLevelKerToCompletion (n : ℕ) (x : normalizedTrace
     (normalizedTraceToLevelKerEquiv p n).toLinearIsometry x : UniformSpace.Completion F) = _
   rw [LinearIsometry.coe_comp, Function.comp_apply,
     LinearIsometryEquiv.coe_toLinearIsometry, ContinuousLinearMap.coe_kerToCompletion]
-  -- The remaining equivalence only changes membership proofs of the same tower element.
-  simp [normalizedTraceToLevelKerEquiv]
-  rfl
+  simp only [coe_normalizedTraceToLevelKerEquiv_apply]
 
 /-- The algebraic trace kernel is dense in the kernel of the completed trace. -/
 theorem denseRange_normalizedTraceToLevelKerToCompletion (n : ℕ) :
