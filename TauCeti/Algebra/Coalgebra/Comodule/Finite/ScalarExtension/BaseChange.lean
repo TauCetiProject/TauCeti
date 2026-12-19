@@ -101,17 +101,14 @@ end CommSemiring
 /-- Scalar extension of finite comodules is an additive functor. -/
 instance additive_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] :
-    (baseChange.{u, v, w, x} R C A).Additive where
-  map_add {_ _ _ _} := ObjectProperty.hom_ext _ (ComoduleCat.baseChange R C A).map_add
+    (baseChange.{u, v, w, x} R C A).Additive :=
+  inferInstanceAs ((ComoduleCat.isFG (R := A) (C := A ⊗[R] C)).lift _ _).Additive
 
 /-- Scalar extension of finite comodules along a faithfully flat algebra is a faithful functor. -/
 instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
     (baseChange.{u, v, w, x} R C A).Faithful :=
-  have : (baseChange.{u, v, w, x} R C A ⋙ incl).Faithful := by
-    rw [baseChange_comp_incl]
-    infer_instance
-  Functor.Faithful.of_comp (baseChange.{u, v, w, x} R C A) incl
+  inferInstanceAs ((ComoduleCat.isFG (R := A) (C := A ⊗[R] C)).lift _ _).Faithful
 
 end FGComoduleCat
 
