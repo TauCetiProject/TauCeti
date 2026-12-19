@@ -39,7 +39,6 @@ namespace TauCeti.HeisenbergFockSpace
 variable {R H I : Type*} [Field R] [AddCommGroup H] [Module R H]
 variable [FiniteDimensional R H] [Fintype I]
 
-open Classical in
 /-- The intrinsic quadratic Fock state, one half of the sum of products of
 creation vectors and their bilinear duals. The defining basis is `Module.finBasis`;
 `quadraticState_eq_sum` expresses the same state in any finite basis. -/
@@ -48,14 +47,14 @@ def quadraticState (B : LinearMap.BilinForm R H) (hn : B.Nondegenerate) :
   (2 : R)⁻¹ • ∑ i, ι R (ℕ →₀ H) (Finsupp.single 0 (Module.finBasis R H i)) *
     ι R (ℕ →₀ H) (Finsupp.single 0 (B.dualBasis hn (Module.finBasis R H) i))
 
-open Classical in
 /-- In any finite basis, the intrinsic quadratic Fock state is one half of
 `∑ i, ι (single 0 (b i)) * ι (single 0 (B.dualBasis hn b i))`. -/
-theorem quadraticState_eq_sum (B : LinearMap.BilinForm R H)
+theorem quadraticState_eq_sum [DecidableEq I] (B : LinearMap.BilinForm R H)
     (hn : B.Nondegenerate) (b : Basis I R H) :
     quadraticState B hn = (2 : R)⁻¹ • ∑ i,
       ι R (ℕ →₀ H) (Finsupp.single 0 (b i)) *
         ι R (ℕ →₀ H) (Finsupp.single 0 (B.dualBasis hn b i)) := by
+  classical
   let g : H →ₗ[R] HeisenbergFockSpace R H :=
     ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0
   let f := (LinearMap.mul R (HeisenbergFockSpace R H)).compl₁₂ g g
@@ -65,14 +64,15 @@ theorem quadraticState_eq_sum (B : LinearMap.BilinForm R H)
   unfold quadraticState
   rw [h]
 
-open Classical in
 /-- A scalar Gram matrix gives the normalized sum of squares, including an empty basis. -/
-theorem quadraticState_eq_inv_smul_sum_mul_self_of_apply_basis (B : LinearMap.BilinForm R H)
+theorem quadraticState_eq_inv_smul_sum_mul_self_of_apply_basis [DecidableEq I]
+    (B : LinearMap.BilinForm R H)
     (hn : B.Nondegenerate) (b : Basis I R H) (k : R)
     (hGram : ∀ i j, B (b i) (b j) = if j = i then k else 0) :
     quadraticState B hn = (2 * k)⁻¹ •
       ∑ i, ι R (ℕ →₀ H) (Finsupp.single 0 (b i)) *
         ι R (ℕ →₀ H) (Finsupp.single 0 (b i)) := by
+  classical
   -- The indexed nonvanishing proof also permits an empty basis with k = 0.
   have hk (i : I) : k ≠ 0 := by
     intro hk
