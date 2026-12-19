@@ -44,9 +44,9 @@ the points `φ_1(s, 0)` avoid the finite set `Z`, so the solutions converge to `
 output end the points `φ_∞(-s, 0) + (cₖ, 0)` move with the parameters `cₖ`. They converge to the
 point `φ_∞(-s, 0) + (c₀, 0)` of `S₁ \ Z`, and the solutions converge to `v` locally uniformly on
 `S₁ \ Z`, after applying `e`, so the solutions at the moving points converge to the value of `v`
-at the limit point (`TendstoLocallyUniformlyOn.tendsto_comp`). The chain along the output end is
-read in the positive end chart `ζ ↦ φ_∞(-ζ) + (cₖ, 0)`, whose end Hamiltonian is the reversed
-Hamiltonian `-H_∞(-t)`, so its orbits are the orbits of `H_∞` run backwards
+at the limit point (`TauCeti.Floer.eventually_tendsto_endChart_inf_add`). The chain along the
+output end is read in the positive end chart `ζ ↦ φ_∞(-ζ) + (cₖ, 0)`, whose end Hamiltonian is the
+reversed Hamiltonian `-H_∞(-t)`, so its orbits are the orbits of `H_∞` run backwards
 (`TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`): the chain ends
 at `t ↦ x_∞(-t)` and starts at `t ↦ y_∞(-t)`, for the orbit `y_∞` of `v` at the output end.
 
@@ -54,7 +54,8 @@ at `t ↦ x_∞(-t)` and starts at `t ↦ y_∞(-t)`, for the orbit `y_∞` of `
 topological energy bound `A` gives the energy bound `A + (B_0 + (B_0 + B_1 + B_∞))` over `S₁`
 (`IsNondegenerate.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le`, in the namespace
 `TauCeti.SmoothTwoForm`), since `S₁` lies in `S = ℂ ∖ {0, 1}` up to the point `0`. The same bound
-controls the number of bubbling points.
+controls the number of bubbling points
+(`IsNondegenerate.card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le`).
 
 The bubble trees at the bubbling points of `S₁` and of the levels, the energy carried by the necks
 between `v` and its levels, and the long-neck end `L → ∞` are not treated here.
@@ -159,7 +160,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpa
 applying `e`, with `v` continuous there, and parameters `cₙ` converge to `c₀ ∈ [0, 1]`, then, far
 out on the output end, the values `e(uₙ(φ_∞(-s, 0) + (cₙ, 0)))` at points of the output end
 recentred at the moving parameters converge to `e(v(φ_∞(-s, 0) + (c₀, 0)))`. -/
-private theorem eventually_tendsto_endChart_inf_add {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+private theorem eventually_tendsto_endChart_inf_add_ne_one {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
     {Z : Finset (ℝ × ℝ)} {c : ℕ → ℝ} {c₀ : ℝ} (hc₀ : c₀ ∈ Icc 0 1)
     (hc : Tendsto c atTop (𝓝 c₀)) (he : Continuous e)
     (hv : ContinuousOn v ({z | equivRealProdCLM.symm z ≠ 1} \ ↑Z))
@@ -173,21 +174,16 @@ private theorem eventually_tendsto_endChart_inf_add {u : ℕ → ℝ × ℝ → 
   -- Far out on the output end recentred at `c₀`, the points lie in `S₁ \ Z`.
   obtain ⟨a, ha0, U, -, hUZ, -, hUa⟩ :=
     exists_isOpen_subset_sdiff_forall_lt inf (Z.image fun z ↦ z - (c₀, 0)) 0
+  -- The points move with the parameters, and the convergence is locally uniform near their limit.
+  refine Floer.eventually_tendsto_endChart_inf_add hU hconv (he.comp_continuousOn hv) hc ?_
   filter_upwards [eventually_gt_atTop a] with s hs
   have hz := hUZ (hUa (s, 0) hs)
   have h := equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀.1 hc₀.2 (ζ := (s, 0))
     (ha0.trans_lt hs)
   rw [positiveEndChart_inf] at hz h
   rw [Prod.neg_mk]
-  have hzU : endChart inf (-s, -0) + (c₀, 0) ∈ {z | equivRealProdCLM.symm z ≠ 1} \ ↑Z :=
-    ⟨h, fun hmem ↦ hz.2 (Finset.mem_coe.2 (Finset.mem_image.2
-      ⟨_, hmem, add_sub_cancel_right _ _⟩))⟩
-  -- The points move with the parameters, and the convergence is locally uniform near their limit.
-  have hg : Tendsto (fun n ↦ endChart inf (-s, -0) + (c n, 0)) atTop
-      (𝓝[{z | equivRealProdCLM.symm z ≠ 1} \ ↑Z] (endChart inf (-s, -0) + (c₀, 0))) := by
-    rw [hU.nhdsWithin_eq hzU]
-    exact tendsto_const_nhds.add (hc.prodMk_nhds tendsto_const_nhds)
-  exact hconv.tendsto_comp ((he.comp_continuousOn hv) _ hzU) hzU hg
+  exact ⟨h, fun hmem ↦ hz.2 (Finset.mem_coe.2 (Finset.mem_image.2
+    ⟨_, hmem, add_sub_cancel_right _ _⟩))⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
@@ -201,34 +197,6 @@ private theorem tendsto_ofReal_add_cylindricalEndLift_inf {u : ℝ × ℝ → M}
   refine (h t).congr fun R ↦ ?_
   rw [endChart_mk, map_add, add_comm, Complex.equivRealProdCLM_apply (a : ℂ), Complex.ofReal_re,
     Complex.ofReal_im]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- The number of bubbling points of a limit of the left capping family is bounded by the energy:
-if the masses at the points of `Z` are at least `δ`, and the energy of the limit `v` on `S₁ \ Z`,
-which is nonnegative for tamed structures, plus the masses is at most `E`, then `#Z * δ ≤ E`. -/
-private theorem card_mul_le_cappedExchange (hω : ω.IsNondegenerate)
-    {J₀ : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ₀ : ∀ z, equivRealProdCLM.symm z ≠ 1 → ∀ x, (hω.symplecticFormAt x).Tames (J₀ z x))
-    {c₀ : ℝ} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
-    (hvfl : ∀ y ∈ {z | equivRealProdCLM.symm z ≠ 1} \ ↑Z,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀ y (v y))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x Complex.I)
-          v y).toLinearMap)
-    {μ : ℝ × ℝ → ℝ} {δ E : ℝ} (hδμ : ∀ z ∈ Z, δ ≤ μ z)
-    (hE : (∫ y in {z | equivRealProdCLM.symm z ≠ 1} \ ↑Z, ω.floerEnergyDensity
-      (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x Complex.I) v y) +
-        ∑ z ∈ Z, μ z ≤ E) :
-    Z.card * δ ≤ E := by
-  have hv0 := setIntegral_nonneg (μ := volume) ((isOpen_ne_fun equivRealProdCLM.symm.continuous
-    continuous_const).sdiff Z.finite_toSet.isClosed).measurableSet fun z hz ↦
-      floerEnergyDensity_nonneg hω (hJ₀ z hz.1 _) (hvfl z hz)
-  have hsum := Finset.card_nsmul_le_sum Z μ δ hδμ
-  rw [nsmul_eq_mul] at hsum
-  linarith
 
 variable {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {W : Set (ℝ × (ℝ × ℝ))} {C : Set ℝ} {T₀ : ℝ}
@@ -428,8 +396,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange
   obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
     hω.exists_pos_forall_exists_strictMono_forall_levels_cappedExchange (fun q _ ↦ hH q)
       hHs₄ (fun q hq ↦ (hJq q hq).2.1) (fun q hq ↦ (hJq q hq).2.2.1)
-      (fun q hq ↦ (hJq q hq).2.2.2) he
-      he_inj hde (hnd one (by decide)) hndinf
+      (fun q hq ↦ (hJq q hq).2.2.2) he he_inj hde (hnd one (by decide)) hndinf
   refine ⟨δ, hδ, δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ',
     fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop ↦ ?_⟩
   have hSS₁ : thricePuncturedSphereReal ⊆ {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} :=
@@ -465,8 +432,9 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange
       (fun k ↦ hux₁' _) (fun k ↦ huxinf' _) (fun k ↦ harea _) fun k ↦ htop _
   -- The number of bubbling points is bounded by the energy, since the masses are at least `δ`.
   refine ⟨φ₁ ∘ ψ, hφ₁.comp hψ, c₀, hc₀, hcψ, Z, v, hZ,
-    card_mul_le_cappedExchange hω (hJt c₀ hc₀) hvfl hδμ hμE, hconc, hv, hconv, hpt, hvfl, hint_v,
-    ?_, ?_⟩
+    card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le hω
+      (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const).measurableSet
+      (hJt c₀ hc₀ · ·.1 _) hvfl hδμ hμE, hconc, hv, hconv, hpt, hvfl, hint_v, ?_, ?_⟩
   · -- The chain along the input end starts at the end orbit `y₁` of `v`.
     obtain ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hin hψ
     obtain rfl : γ 0 = y₁ := hbase strictMono_id (g := fun ζ ↦ v (endChart one ζ))
@@ -476,8 +444,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange
   · -- The chain along the output end starts at the end orbit `y_∞` of `v`, run backwards.
     obtain ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hout hψ
     have hγ0 : γ 0 = fun t ↦ yinf (-t) := hbase strictMono_id
-      (g := fun ζ ↦ v (endChart inf (-ζ) + (c₀, 0)))
-      (eventually_tendsto_endChart_inf_add (hC₀₁ hc₀) hcψ he.continuous hv.continuousOn hconv)
+      (g := fun ζ ↦ v (endChart inf (-ζ) + (c₀, 0))) (eventually_tendsto_endChart_inf_add_ne_one
+        (hC₀₁ hc₀) hcψ he.continuous hv.continuousOn hconv)
       ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)).1
         (by simpa using hyinf))
       (by simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using
