@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
+import TauCeti.Data.Nat.Cast.Field
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
@@ -88,12 +89,9 @@ theorem indepNum_le_sqrt_and_cliqueNum_le_sqrt (hF : Nat.card F % 4 = 1) :
   classical
   rw [cliqueNum_paleyGraph_eq_indepNum hF, and_self]
   have h := indepNum_mul_le (paleyGraph_isSRGWith hF).regular
-  rw [smallestEigenvalue_paleyGraph hF, ← Nat.card_eq_fintype_card] at h
+  rw [smallestEigenvalue_paleyGraph hF, ← Nat.card_eq_fintype_card,
+    Nat.cast_sub_one_div_two (by omega)] at h
   set q := Nat.card F
-  have hk : (((q - 1) / 2 : ℕ) : ℝ) = ((q : ℝ) - 1) / 2 := by
-    rw [Nat.cast_div (by omega) two_ne_zero,
-      Nat.cast_sub Finite.one_lt_card.le, Nat.cast_one, Nat.cast_ofNat]
-  rw [hk] at h
   -- Hoffman's bound reads `α · √q (√q + 1)/2 ≤ √q · √q (√q + 1)/2`.
   have hs : √(q : ℝ) * √(q : ℝ) = q := Real.mul_self_sqrt (Nat.cast_nonneg _)
   have hpos : 0 < √(q : ℝ) * (√(q : ℝ) + 1) / 2 := by
