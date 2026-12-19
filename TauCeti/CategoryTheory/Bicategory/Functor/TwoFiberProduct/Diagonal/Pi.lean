@@ -103,6 +103,7 @@ def ofPiDiagonalIso :
       (ULift.up 1)) ≪≫
     (α_ _ _ _).symm
 
+@[simp]
 lemma ofPiDiagonalIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
     (k : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
       (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X) :
@@ -163,22 +164,18 @@ lemma ofPiDiagonal_map_snd
 /-! ### The comparison is an equivalence on fibres -/
 
 /-- The `0`-th component `α (p k) ≅ h` of the structure isomorphism of an object `(k, h, ψ)` of
-`K ×_{H × H} H`, with its source and target written through `α`, `p` and `h`. -/
-private def isoZero :
-    (α.app X).toFunctor.obj ((p.app X).toFunctor.obj k.fst) ≅ k.snd where
-  hom := k.iso.hom ⟨0⟩
-  inv := k.iso.inv ⟨0⟩
-  hom_inv_id := congrFun k.iso.hom_inv_id ⟨0⟩
-  inv_hom_id := congrFun k.iso.inv_hom_id ⟨0⟩
+`K ×_{H × H} H`: `Pi.isoApp k.iso ⟨0⟩`, with its source and target written through `α`, `p` and
+`h` so that it can be rewritten with. -/
+private abbrev isoZero :
+    (α.app X).toFunctor.obj ((p.app X).toFunctor.obj k.fst) ≅ k.snd :=
+  Pi.isoApp k.iso ⟨0⟩
 
 /-- The `1`-st component `β (q k) ≅ h` of the structure isomorphism of an object `(k, h, ψ)` of
-`K ×_{H × H} H`, with its source and target written through `β`, `q` and `h`. -/
-private def isoOne :
-    (β.app X).toFunctor.obj ((q.app X).toFunctor.obj k.fst) ≅ k.snd where
-  hom := k.iso.hom ⟨1⟩
-  inv := k.iso.inv ⟨1⟩
-  hom_inv_id := congrFun k.iso.hom_inv_id ⟨1⟩
-  inv_hom_id := congrFun k.iso.inv_hom_id ⟨1⟩
+`K ×_{H × H} H`: `Pi.isoApp k.iso ⟨1⟩`, with its source and target written through `β`, `q` and
+`h` so that it can be rewritten with. -/
+private abbrev isoOne :
+    (β.app X).toFunctor.obj ((q.app X).toFunctor.obj k.fst) ≅ k.snd :=
+  Pi.isoApp k.iso ⟨1⟩
 
 /-- The structure isomorphism of the image of `(k, h, ψ)` under `ofPiDiagonal α β p q` is
 `ψ 0 ≫ (ψ 1)⁻¹`. -/
@@ -200,11 +197,13 @@ private lemma snd_eq {l : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin
   rw [hm, Iso.inv_hom_id_assoc]
 
 /-- The component of `ofPiDiagonal α β p q` over `X` is faithful when `(p, q)` is faithful on the
-fibre over `X`: a morphism `(m, n)` of the source has `n = (ψ 0)⁻¹ ≫ α (p m) ≫ ψ' 0`. -/
+fibre over `X`. -/
 instance faithful_ofPiDiagonal_app
     [((p.app X).toFunctor.prod' (q.app X).toFunctor).Faithful] :
     ((ofPiDiagonal α β p q).app X).toFunctor.Faithful where
   map_injective {k l} m n h := by
+    -- A morphism `(m, n)` of the source has `n = (ψ 0)⁻¹ ≫ α (p m) ≫ ψ' 0` (`snd_eq`), so it is
+    -- determined by `m`.
     have hfst : m.fst = n.fst := ((p.app X).toFunctor.prod' (q.app X).toFunctor).map_injective
       (Prod.ext (congrArg CategoricalPullback.Hom.fst h) (congrArg CategoricalPullback.Hom.snd h))
     refine CategoricalPullback.hom_ext hfst ?_
@@ -248,11 +247,11 @@ instance full_ofPiDiagonal_app [((p.app X).toFunctor.prod' (q.app X).toFunctor).
       rw [h₂, hw, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
 
 /-- The component of `ofPiDiagonal α β p q` over `X` is essentially surjective when `(p, q)` is
-essentially surjective on the fibre over `X`: `(x, y, φ)` is the image of `(k, β y, ψ)` for `k`
-with `(p k, q k) ≅ (x, y)`. -/
+essentially surjective on the fibre over `X`. -/
 instance essSurj_ofPiDiagonal_app [((p.app X).toFunctor.prod' (q.app X).toFunctor).EssSurj] :
     ((ofPiDiagonal α β p q).app X).toFunctor.EssSurj where
   mem_essImage o := by
+    -- `(x, y, φ)` is the image of `(k, β y, ψ)` for `k` with `(p k, q k) ≅ (x, y)`.
     obtain ⟨x, y, φ⟩ := o
     -- The structure isomorphism of `o`, with its source and target written through `α` and `β`.
     let φ' : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.obj y := φ
@@ -272,10 +271,7 @@ instance essSurj_ofPiDiagonal_app [((p.app X).toFunctor.prod' (q.app X).toFuncto
     let k : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
         (pi.lift.{v'} fun _ ↦ 𝟙 H)).obj X :=
       ⟨P.objPreimage (x, y), (β.app X).toFunctor.obj y,
-        { hom := fun i ↦ (ψ i).hom
-          inv := fun i ↦ (ψ i).inv
-          hom_inv_id := funext fun i ↦ (ψ i).hom_inv_id
-          inv_hom_id := funext fun i ↦ (ψ i).inv_hom_id }⟩
+        Pi.isoMk ψ⟩
     refine ⟨k, ⟨CategoricalPullback.mkIso ε₁ ε₂ ?_⟩⟩
     rw [ofPiDiagonal_obj_iso_hom']
     -- The components of the structure isomorphism of `k` are the `ψ i`, definitionally.

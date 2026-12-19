@@ -32,9 +32,6 @@ Both directions compare 2-fibre products with base changes of the diagonal
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.StackInGroupoids.isEquivalence_prod'_ofSheafMap_yoneda_map_app`: the
-  projections of a product of schemes induce an equivalence from each fibre of the stack of the
-  product to the product of the fibres.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isRepresentableBySpaces_diagonal_iff`: the diagonal
   is representable by algebraic spaces exactly when every morphism from a scheme is.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal` and
@@ -58,51 +55,14 @@ open _root_.AlgebraicGeometry
 
 universe u
 
-/-- **The stack of a product of schemes is the product of the stacks.** On the fibre over every
-scheme `U`, the morphisms of stacks induced by the projections of `T × T'` form an equivalence
-from the morphisms `U ⟶ T × T'` to the pairs of morphisms `U ⟶ T` and `U ⟶ T'`. -/
-instance isEquivalence_prod'_ofSheafMap_yoneda_map_app (T T' : Scheme.{u})
-    (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-    (((ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.fst : T ⨯ T' ⟶ T))).app S).toFunctor.prod'
-      ((ofSheafMap (Scheme.fppfTopology.yoneda.map
-        (prod.snd : T ⨯ T' ⟶ T'))).app S).toFunctor).IsEquivalence := by
-  obtain ⟨⟨U⟩⟩ := S
-  -- An object of a fibre of the stack of a scheme is the morphism it corresponds to, and the
-  -- projections compose it with the projections of the product.
-  have hfst (M : (ofSheaf (Scheme.fppfTopology.yoneda.obj (T ⨯ T'))).toSchPseudofunctor.obj
-      (.mk (op U))) :
-      ofSheaf.objEquiv _ U (((ofSheafMap (Scheme.fppfTopology.yoneda.map
-        (prod.fst : T ⨯ T' ⟶ T))).app _).toFunctor.obj M) =
-          ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U M ≫ prod.fst :=
-    ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ M
-  have hsnd (M : (ofSheaf (Scheme.fppfTopology.yoneda.obj (T ⨯ T'))).toSchPseudofunctor.obj
-      (.mk (op U))) :
-      ofSheaf.objEquiv _ U (((ofSheafMap (Scheme.fppfTopology.yoneda.map
-        (prod.snd : T ⨯ T' ⟶ T'))).app _).toFunctor.obj M) =
-          ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U M ≫ prod.snd :=
-    ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ M
-  exact
-    { faithful := ⟨fun {_ _} _ _ _ ↦ Subsingleton.elim _ _⟩
-      full := ⟨fun {M N} φ ↦ by
-        have h : M = N := (ofSheaf.objEquiv _ U).injective <| prod.hom_ext
-          (by rw [← hfst, ← hfst]; exact congrArg _ (IsDiscrete.eq_of_hom φ.1))
-          (by rw [← hsnd, ← hsnd]; exact congrArg _ (IsDiscrete.eq_of_hom φ.2))
-        exact ⟨eqToHom h, Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩
-      essSurj := ⟨fun ⟨x, y⟩ ↦ by
-        let M := (ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U).symm
-          (prod.lift (ofSheaf.objEquiv _ U x) (ofSheaf.objEquiv _ U y))
-        refine ⟨M, ⟨Iso.prod (eqToIso ((ofSheaf.objEquiv _ U).injective ?_))
-          (eqToIso ((ofSheaf.objEquiv _ U).injective ?_))⟩⟩
-        · exact (hfst M).trans (by simp [M])
-        · exact (hsnd M).trans (by simp [M])⟩ }
-
 /-- If the diagonal of a stack in groupoids `X` is representable by algebraic spaces, so is every
-morphism `x : h_T ⟶ X` from the stack of a scheme: for `y : h_{T'} ⟶ X`, the 2-fibre product
-`T' ×_X T` is the base change of the diagonal along `(y, x) : h_{T' × T} ⟶ X × X`. -/
+morphism `x : h_T ⟶ X` from the stack of a scheme. -/
 theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal
     {X : StackInGroupoids.{u}} (h : IsRepresentableBySpaces (diagonal X)) {T : Scheme.{u}}
     (x : (ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :
     IsRepresentableBySpaces x := (isRepresentableBySpaces_iff _).2 fun T' y ↦ by
+  -- For `y : h_{T'} ⟶ X`, the 2-fibre product `T' ×_X T` is the base change of the diagonal along
+  -- `(y, x) : h_{T' × T} ⟶ X × X`.
   let p := ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.fst : T' ⨯ T ⟶ T'))
   let q := ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T' ⨯ T ⟶ T))
   -- The instance argument is passed explicitly: the universe levels of the general instance
@@ -116,11 +76,7 @@ theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_diagonal
     ((isRepresentableBySpaces_iff _).1 h _)
 
 /-- If every morphism from the stack of a scheme to a stack in groupoids `X` is representable by
-algebraic spaces, so is the diagonal of `X`. For `z = (a, b) : h_T ⟶ X × X`, the base change of
-the diagonal along `z` is the 2-fibre product of the diagonal `h_T ⟶ h_{T × T}` with the base
-change `T ×_{a, X, b} T ⟶ h_{T × T}` of the diagonal along `(a ∘ pr₁, b ∘ pr₂)`, and the latter is
-representable by an algebraic space because `b` is representable by algebraic spaces; so it is a
-fibre product of algebraic spaces. -/
+algebraic spaces, so is the diagonal of `X`. -/
 theorem isRepresentableBySpaces_diagonal_of_forall {X : StackInGroupoids.{u}}
     (h : ∀ ⦃T : Scheme.{u}⦄ (x : (ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor),
       IsRepresentableBySpaces x) :
@@ -176,8 +132,7 @@ theorem isRepresentableBySpaces_diagonal_of_forall {X : StackInGroupoids.{u}}
 
 /-- **The diagonal is representable exactly when the points are.** The diagonal
 `Δ : X ⟶ X × X` of a stack in groupoids is representable by algebraic spaces exactly when every
-morphism `h_T ⟶ X` from the stack of a scheme is (the API `diag_representable_iff` of the
-roadmap). -/
+morphism `h_T ⟶ X` from the stack of a scheme is. -/
 theorem isRepresentableBySpaces_diagonal_iff (X : StackInGroupoids.{u}) :
     IsRepresentableBySpaces (diagonal X) ↔
       ∀ ⦃T : Scheme.{u}⦄ (x : (ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor),
