@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Torsion
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
@@ -174,9 +175,10 @@ theorem kerWeilPairing_apply_bijective_iff (P : (Hom.ofIsogeny φ).pointMapHom.k
   have : NeZero (φ.degree : F) := ⟨hd⟩
   have hcard := φ.dual.card_ker_pointMapHom_ofIsogeny.trans φ.degree_dual
   have := Nat.finite_of_card_ne_zero (hcard.trans_ne φ.degree_ne_zero)
-  simp only [Nat.bijective_iff_surjective_and_card, ← AddMonoidHom.range_eq_top,
-    ← AddSubgroup.card_eq_iff_eq_top, φ.card_range_kerWeilPairing hd, hcard,
-    Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity, eq_self, and_true]
+  rw [Nat.bijective_iff_surjective_and_card,
+    (φ.kerWeilPairing hd).apply_surjective_iff_addOrderOf_eq (φ.kerWeilPairing_bijective hd).1]
+  apply and_iff_left
+  rw [hcard, Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
 
 /-! ### The sign under duality -/
 
