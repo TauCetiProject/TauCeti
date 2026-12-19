@@ -100,7 +100,7 @@ theorem prod_map_alternatingWord_of_cartan_eq_zero {i j l : ι} (hi : D.cartan i
     ((alternatingWord i j n).map T).prod (e D q l) = e D q l ∧
       ((alternatingWord i j n).map T).prod (f D q l) = f D q l := by
   have hw : ∀ x ∈ alternatingWord i j n, D.cartan x l = 0 := fun x hx =>
-    (mem_alternatingWord hx).elim (· ▸ hi) (· ▸ hj)
+    (eq_or_eq_of_mem_alternatingWord hx).elim (· ▸ hi) (· ▸ hj)
   exact ⟨list_prod_map_e_of_cartan_eq_zero hT hw, list_prod_map_f_of_cartan_eq_zero hT hw⟩
 
 /-- **The braid relations reduce to `E` and `F`.** The two alternating words of length `mᵢⱼ` in

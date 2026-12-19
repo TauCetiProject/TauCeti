@@ -318,7 +318,7 @@ private theorem altCoord_exchange_eq (t : Seed c row 1 F) {i j : K} (hij : i ≠
   have hmon (v : I →₀ ℤ) (hvi : v (row i) = 0) (hvj : v (row j) = 0) :
       (d.seed.chart.monomial v : F) = (t.chart.monomial v : F) := by
     refine congrArg Units.val (d.isWord.monomial_eq_of_apply_eq_zero fun x hx ↦ ?_)
-    rcases mem_alternatingWord (List.mem_reverse.mp hx) with rfl | rfl <;> assumption
+    rcases eq_or_eq_of_mem_alternatingWord (List.mem_reverse.mp hx) with rfl | rfl <;> assumption
   have hx2 : altCoord t hij hdi hdj hb hc hpos hneg (m + 2) = d.seed.exchangeElement k := by
     simpa [altCoord] using (altSeedSeq_isMutation t hij hdi hdj hb hc hpos hneg m).coordinate_eq
   have hu₀_eq : (u₀ : R) = c.toScalar ((d.seed.state.polynomial k).coeff 0) := rfl
