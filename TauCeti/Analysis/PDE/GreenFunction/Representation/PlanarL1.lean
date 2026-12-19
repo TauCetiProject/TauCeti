@@ -80,13 +80,6 @@ variable {c : ℂ} {R : ℝ}
 
 section L1
 
-/-- For a pole `y` in the closed disc, `G(y, ·)` is integrable on the disc. -/
-private theorem integrableOn_planarGreenKernelDisk {y : ℂ} (hy : y ∈ closedBall c R) :
-    IntegrableOn (planarGreenKernelDisk c R y) (ball c R) := by
-  have h := integrableOn_planarGreenKernelDisk_mul (g := fun _ ↦ (1 : ℝ)) (B := 1)
-    aestronglyMeasurable_const (fun _ _ ↦ by simp) hy
-  simpa only [mul_one, planarGreenKernelDisk_comm c R _ y] using h
-
 /-- The function `1_D(y) G(y, ·)` is integrable on the disc `D` for every pole `y`. -/
 private theorem integrableOn_indicator_planarGreenKernelDisk (c : ℂ) (R : ℝ) (y : ℂ) :
     IntegrableOn ((ball c R).indicator (planarGreenKernelDisk c R) y) (ball c R) := by
