@@ -18,6 +18,8 @@ For an extension of affine groups with vector kernel and a regular section, its 
 set is a regular two-cochain. The group-extension cocycle identity identifies this cochain
 as closed for the given linear quotient action. A regular primitive corrects the section
 to a group-scheme section, by multiplication on the left with the negative primitive.
+A morphism of extensions that carries one regular section to another preserves their
+factor sets.
 
 The vector kernel is presented as `Spec (Sym P)`, for a finite projective module `P`.
 Its coefficient module is `P*`, and all calculations take place on points over arbitrary
@@ -181,6 +183,35 @@ theorem pointTwoCochain_vectorFactorSet_one_right
   rw [h.pointTwoCochain_vectorFactorSet s hs A g 1,
     GroupExtension.Section.factorSetFun_one_right _ (h.vectorPointsSection_one s hs hunit A)]
   rfl
+
+/-- **A morphism of vector extensions preserves factor sets.** Let `φ` be a morphism between two
+extensions of the same affine group by the same vector group that commutes with the projections
+and with the kernel inclusions. If it carries a regular section `s'` of the second extension to
+the regular section `s` of the first, then the two sections have the same factor set. -/
+theorem vectorFactorSet_eq_of_hom {E' : _root_.CommHopfAlgCat.{u} R} {p' : D ⟶ E'}
+    {i' : E' ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R P)} (h' : IsShortExact p' i')
+    (φ : E ⟶ E') (hi : φ ≫ i' = i) (s' : E' →ₐ[R] D)
+    (hs' : s'.comp p'.hom.toAlgHom = AlgHom.id R D) (hss : s'.comp φ.hom.toAlgHom = s) :
+    h.vectorFactorSet s hs = h'.vectorFactorSet s' hs' := by
+  let B := CommAlgCat.of R (D ⊗[R] D)
+  -- On points, `φ` carries the kernel inclusion and the section of the second extension to those
+  -- of the first.
+  have hinl (x : Multiplicative (B ⊗[R] Module.Dual R P)) :
+      (h.vectorPointsExtension s hs B).inl x =
+        BialgHom.mapDomain φ.hom ((h'.vectorPointsExtension s' hs' B).inl x) := by
+    subst hi
+    rw [vectorPointsExtension_inl, vectorPointsExtension_inl, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  have hsec (g : WithConv (D →ₐ[R] B)) :
+      h.vectorPointsSection s hs B g =
+        BialgHom.mapDomain φ.hom (h'.vectorPointsSection s' hs' B g) := by
+    rw [vectorPointsSection_apply, vectorPointsSection_apply, BialgHom.mapDomain_apply,
+      ofConv_toConv, AlgHom.comp_assoc, ← hss]
+  apply Comodule.pointTwoCochain_include_injective (Module.Dual R P)
+  rw [h.pointTwoCochain_vectorFactorSet s hs B, h'.pointTwoCochain_vectorFactorSet s' hs' B]
+  refine congrArg Multiplicative.toAdd ((h.vectorPointsExtension s hs B).inl_injective ?_)
+  rw [GroupExtension.inl_factorSetFun, hinl, GroupExtension.inl_factorSetFun, hsec, hsec, hsec,
+    map_mul (BialgHom.mapDomain φ.hom), map_mul (BialgHom.mapDomain φ.hom), map_inv]
 
 section LinearAction
 
