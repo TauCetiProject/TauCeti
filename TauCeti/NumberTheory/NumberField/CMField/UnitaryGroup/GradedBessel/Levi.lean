@@ -31,6 +31,8 @@ For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field 
   rational points of the definite group `U(X)` into `R(E)`.
 * `TauCeti.FramedHermitianSpace.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent`:
   for `N ≠ 0`, `r · σ(p(r))⁻¹` is unipotent in the graded coordinates.
+* `TauCeti.FramedHermitianSpace.besselLevi_eq_one_of_mem_besselUnipotent`: `p` is trivial on
+  `U`.
 * `TauCeti.FramedHermitianSpace.ker_besselLevi`: for `N ≠ 0`, the kernel of `p` is `U`.
 * `TauCeti.FramedHermitianSpace.exists_mem_besselUnipotent_mul_besselLeviSection`: for `N ≠ 0`,
   every element of `R(𝔸)` is `u · σ(a)` with `u ∈ U` and `a ∈ U(X)(𝔸)`.
@@ -191,21 +193,25 @@ theorem exists_mem_besselUnipotent_mul_besselLeviSection (hN : N ≠ 0)
   ⟨_, V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN ⟨g, hg⟩, _,
     (inv_mul_cancel_right _ _).symm⟩
 
+/-- The Levi projection `p : R(𝔸) → U(X)(𝔸)` is trivial on the unipotent subgroup `U`. -/
+theorem besselLevi_eq_one_of_mem_besselUnipotent {r : V.besselGroup Y}
+    (hr : (r : adelicUnitaryGroup E s) ∈ V.besselUnipotent Y) : V.besselLevi Y r = 1 := by
+  -- At each place the graded coordinates of `r` are unipotent, so lie in the kernel of the
+  -- projection to `U(X)`.
+  have h₁ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).1⟩ = 1 :=
+    gradedBesselProj_eq_one_of_mem_gradedUnipotent ((V.mem_besselUnipotent_iff Y).1 hr).1
+  have h₂ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).2⟩ = 1 :=
+    gradedBesselProj_eq_one_of_mem_gradedUnipotent ((V.mem_besselUnipotent_iff Y).1 hr).2
+  refine (prodEquiv E 1).injective (Prod.ext ?_ ?_) <;> simp [h₁, h₂]
+
 /-- For `N ≠ 0`, the kernel of the Levi projection `p : R(𝔸) → U(X)(𝔸)` is the unipotent
 subgroup `U`. -/
 theorem ker_besselLevi (hN : N ≠ 0) :
     (V.besselLevi Y).ker = (V.besselUnipotent Y).subgroupOf (V.besselGroup Y) := by
   ext r
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_besselUnipotent_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa [h] using V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r
-  -- At each place the graded coordinates of `r` are unipotent, so lie in the kernel of the
-  -- projection to `U(X)`.
-  have h₁ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).1⟩ = 1 :=
-    (ker_gradedBesselProj (hN.isUnit.map _).isRegular.left).ge (Subgroup.mem_subgroupOf.2 h.1)
-  have h₂ : gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).2⟩ = 1 :=
-    (ker_gradedBesselProj (hN.isUnit.map _).isRegular.left).ge (Subgroup.mem_subgroupOf.2 h.2)
-  refine (prodEquiv E 1).injective (Prod.ext ?_ ?_) <;> simp [h₁, h₂]
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
+  refine ⟨fun h ↦ ?_, V.besselLevi_eq_one_of_mem_besselUnipotent Y⟩
+  simpa [h] using V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r
 
 /-- The Levi projection carries the rational points `R(E)` into the rational points of the
 standard space `I_X`, that is of the definite group `U(X)`. -/
