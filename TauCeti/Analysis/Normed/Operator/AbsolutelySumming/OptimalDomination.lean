@@ -28,13 +28,14 @@ sets are nested and nonempty, so they have a common point, which dominates `T` w
 functions, given by the Riesz–Markov–Kakutani theorem, makes it regular.
 
 Consequently, once some probability measure gives a mixed domination of `T`, the least constant
-over all Borel probability measures exists and is attained by a regular one. By
-`ContinuousLinearMap.norm_toLp_le_mul_weakLpNorm_one_of_mixed_bound` this least constant is
-bounded below by the `(q, 1)`-summing constant of `T`. Regularity of the optimal measure is what
-the factorization of `T` through the Lorentz space `L^{q,1}(μ)` uses, since continuous functions
-are dense there.
+over all Borel probability measures exists and is attained by a regular one. For `1 ≤ q < ∞`,
+`ContinuousLinearMap.norm_toLp_le_mul_weakLpNorm_one_of_mixed_bound` shows that this nonnegative
+least constant is bounded below by the `(q, 1)`-summing constant of `T`. Regularity of the optimal
+measure is what the factorization of `T` through the Lorentz space `L^{q,1}(μ)` uses, since
+continuous functions are dense there.
 
-No restriction on `q : ℝ≥0∞` is needed: `q = ∞` gives the exponents `0` and `1`.
+The attainment results of this file need no restriction on `q : ℝ≥0∞`:
+`q = ∞` gives the exponents `0` and `1`.
 
 ## Main results
 
