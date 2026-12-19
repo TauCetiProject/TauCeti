@@ -195,15 +195,6 @@ theorem measurable_endLiftCoord : Measurable endLiftCoord := by
   simp_rw [re_endCoord, im_endCoord]
   fun_prop
 
-/-- The end lift of the positive plane preserves heights: the first end coordinate of the image of
-`(s, t)` is `s`. -/
-@[simp]
-theorem fst_endLiftCoord_realChart_positive (ζ : ℝ × ℝ) :
-    (endLiftCoord (realChart positive.cylindricalEndLift ζ)).1 = ζ.1 := by
-  rw [endLiftCoord_apply, TauCeti.Complex.equivRealProdCLM_symm_realChart,
-    re_endCoord_cylindricalEndLift]
-  simp
-
 /-- Off the disc `|w| ≤ e^{2π T}`, a point of the plane lies beyond the height `T` of the end. -/
 theorem lt_fst_endLiftCoord_of_exp_lt_norm {T : ℝ} {z : ℝ × ℝ}
     (hz : exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖) : T < (endLiftCoord z).1 := by

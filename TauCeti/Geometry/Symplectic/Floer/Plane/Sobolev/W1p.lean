@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
@@ -198,7 +199,8 @@ theorem eLpNorm_indicator_orthonormalJet_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (h
   exact endLiftBandChart.eLpNorm_indicator_orthonormalJet_le isWeight_cylindricalWeight hp
     (measurableSet_lt measurable_const measurable_endLiftCoord.fst)
     (fun ζ ↦ by
-      rw [Set.mem_ofPred_eq, endLiftBandChart_chart, fst_endLiftCoord_realChart_positive])
+      rw [Set.mem_ofPred_eq, endLiftBandChart_chart, endLiftCoord_apply,
+        re_endCoord_realChart_cylindricalEndLift])
     (fun ζ hζ ↦ ⟨one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (hT.trans hζ.le),
       endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi ζ⟩) hfm hf
 
