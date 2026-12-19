@@ -31,12 +31,9 @@ of the counts `Gr(χ c)` over the classes of period `a ≥ 0` is the coefficient
 Lefschetz zeta function `ζ_f = exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`
 (`TauCeti.SmoothMappingTorus.`
 `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta`).
-Classes of equal period, such as the torsion classes, are summed over, not separated. Every
-nonzero class of nonpositive period has count zero
-(`TauCeti.SmoothMappingTorus.`
-`configurationCount_isEmbeddedPseudoholomorphicImage_eq_zero_of_intTimePeriodHom_nonpos`), since
-every closed orbit has period at least one. When `M` is connected and oriented and `f` has degree
-one, as an orientation-preserving map does, `ζ_f` is the homology determinant formula
+Classes of equal period, such as the torsion classes, are summed over, not separated. When `M`
+is connected and oriented and `f` has degree one, as an orientation-preserving map does, `ζ_f` is
+the homology determinant formula
 `det (1 - t P) / (1 - t)²` with `P = f_*` on `H₁(M; k)`
 (`TauCeti.HomologicalOrientation.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one`),
 whose coefficient of `tᵃ` is `det (1 - P) (a + 1 - g)` for `a ≥ 2 g - 1`, `2 g = dim H₁(M; k)`
@@ -45,38 +42,47 @@ whose coefficient of `tᵃ` is `det (1 - P) (a + 1 - g)` for `a ≥ 2 g - 1`, `2
 **When `H₁(Y_ψ; ℤ) ≅ ℤ`.** If the time period is injective, as when `det (1 - ψ_*) = ±1` on
 `H₁(M; ℤ)` (`TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_isUnit_det`), each fibre of
 `N` has at most one class. Then the count in the class `χ c` of period `a ≥ 0` is the coefficient
-of `tᵃ` in `det (1 - t P) / (1 - t)²`
+of `tᵃ` in `ζ_f`, with no hypothesis on `M` beyond those above:
+`TauCeti.SmoothMappingTorus.`
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta`.
+On a connected oriented surface, for `f` of degree one, it is the coefficient of `tᵃ` in
+`det (1 - t P) / (1 - t)²`
 (`TauCeti.SmoothMappingTorus.`
 `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv`),
 and it is `det (1 - P) (a + 1 - g)` for `a ≥ 2 g - 1`
 (`TauCeti.SmoothMappingTorus.`
-`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_det_mul`). This is the case
-`det (1 - P) = ±1` of the identity of Ionel and Parker between the Gromov series of a mapping
-torus and its Lefschetz zeta function, here for Taubes's count of embedded curves.
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_det_mul`). This is
+the case `det (1 - P) = ±1` of the identity of Ionel and Parker between the Gromov series of a
+mapping torus and its Lefschetz zeta function, here for Taubes's count of embedded curves.
 
 These are the counts at a block almost complex structure, with the labels of the orbit tori
 prescribed by their return maps.
 
 ## Main results
 
-* `TauCeti.SmoothMappingTorus.`
-  `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta`:
-  the counts summed over a period are the coefficients of the Lefschetz zeta function of any map
-  homotopic to the monodromy.
+* The counts summed over a period are the coefficients of the Lefschetz zeta function of any map
+  homotopic to the monodromy:
+  `TauCeti.SmoothMappingTorus.`
+  `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta`
+* The same for the count in a single class when the time period is injective:
+  `TauCeti.SmoothMappingTorus.`
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta`
 * `TauCeti.SmoothMappingTorus.`
   `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv`,
   `TauCeti.SmoothMappingTorus.`
-  `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_det_mul`:
+  `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_det_mul`:
   on an oriented surface, for a map of degree one, they are the coefficients of
   `det (1 - t P) / (1 - t)²`, and `det (1 - P) (a + 1 - g)` from `a = 2 g - 1` on.
 * `TauCeti.SmoothMappingTorus.`
   `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv`,
   `TauCeti.SmoothMappingTorus.`
-  `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_det_mul`:
+  `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_det_mul`:
   the same for the count in a single class when the time period is injective.
-* `TauCeti.SmoothMappingTorus.`
-  `configurationCount_isEmbeddedPseudoholomorphicImage_eq_zero_of_intTimePeriodHom_nonpos`:
-  the count vanishes in every nonzero class of nonpositive period.
+
+The vanishing of the count in nonzero classes of nonpositive period, which needs no Lefschetz
+theory, is
+`TauCeti.SmoothMappingTorus.`
+`configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_zero_of_nonpos`.
 
 ## References
 
@@ -150,7 +156,7 @@ the weighted counts of the configurations of embedded `J`-holomorphic curves in 
 `χ c = -[ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of time period `a`, is the coefficient of
 `tᵃ` in the Lefschetz zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. -/
 theorem
-    finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta
+    finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta
     (a : ℕ) :
     ∑ᶠ c ∈ intTimePeriodHom ψ ⁻¹' {(a : ℤ)},
         ((configurationCount Disjoint (embeddedCurveClass J) w
@@ -159,32 +165,34 @@ theorem
   rw [finsum_configurationCount_eq_coeff_ofPowerSeries_lefschetzZeta hJs hJV hJtame hxd hψ
     hd hmin hrep hw hE hσc hσn k hf, ← nsmul_one, coeff_ofPowerSeries_nsmul]
 
-include hJs hJV hJtame hψ hd hmin hrep hw hE hσc hσn in
-/-- **Taubes's count on a suspension vanishes in nonpositive period.** Under the hypotheses of
+/-! ### When the time period is injective -/
+
+section Injective
+
+variable (hinj : Injective (intTimePeriodHom ψ))
+
+include hJs hJV hJtame hψ hd hmin hrep hw hE hσc hσn hf hinj in
+/-- **Taubes's count on a suspension with `H₁(Y_ψ; ℤ) ≅ ℤ` is the Lefschetz zeta function.** Under
+the hypotheses of
 `TauCeti.SmoothMappingTorus.`
-`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta`,
-the weighted count of the configurations of embedded `J`-holomorphic curves in the class `χ c`
-vanishes for every nonzero class `c ∈ H₁(Y_ψ; ℤ)` of time period at most `0`: the orbit zeta
-function is `1` plus classes of period at least `1`. -/
-theorem configurationCount_isEmbeddedPseudoholomorphicImage_eq_zero_of_intTimePeriodHom_nonpos
-    {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus ψ))).homology 1}
-    (hc : intTimePeriodHom ψ c ≤ 0) (hc₀ : c ≠ 0) :
-    configurationCount Disjoint (embeddedCurveClass J) w
-      {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) = 0 := by
-  classical
+`finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta`,
+let the integral time period `N : H₁(Y_ψ; ℤ) → ℤ` be injective, as when `det (1 - ψ_*) = ±1` on
+`H₁(M; ℤ)`. Then the weighted count of the configurations of embedded `J`-holomorphic curves in the
+class `χ c` of a class `c` of time period `a ∈ ℕ` is the coefficient of `tᵃ` in the Lefschetz zeta
+function of `f`. -/
+theorem
+intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta
+    {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus ψ))).homology 1} {a : ℕ}
+    (hc : intTimePeriodHom ψ c = a) :
+    ((configurationCount Disjoint (embeddedCurveClass J) w
+        {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
+      PowerSeries.coeff a (f.lefschetzZeta k) := by
   have h :=
-    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta
-      hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn ℚ c
-  -- Every closed orbit has period at least `1`, and `c` has period less than `1`.
-  have hmem := mem_periodFiltration.1 (orbitZeta_sub_one_mem_periodFiltration (K := ℚ)
-    (N := timePeriodHom ψ) (γ := fun i ↦ closedOrbitHomologyClass (hxd i)) one_pos
-    (fun i ↦ by simpa using Nat.one_le_iff_ne_zero.2 (hd i).ne')
-    fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-      fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩))) c
-    (by rw [← intCast_intTimePeriodHom]; exact_mod_cast hc.trans_lt one_pos)
-  rw [coeff_sub, coeff_one] at hmem
-  simp only [hc₀, ↓reduceIte, sub_zero] at hmem
-  exact_mod_cast h.trans hmem
+    finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta
+      hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf a
+  rwa [← hc, ← Set.image_singleton, hinj.preimage_image, finsum_mem_singleton] at h
+
+end Injective
 
 section Surface
 
@@ -195,7 +203,7 @@ include hJs hJV hJtame hψ hd hmin hrep hw hσc hσn hf hdeg in
 /-- **Taubes's count on a suspension, summed over a period, is the homology determinant
 formula.** Under the hypotheses of
 `TauCeti.SmoothMappingTorus.`
-`finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta`,
+`finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta`,
 let the surface be connected with a homological orientation, and let `f` have degree one, as an
 orientation-preserving map does. Then for every `a ∈ ℕ` the sum of the counts in the classes `χ c`
 of time period `a` is the coefficient of `tᵃ` in `det (1 - t P) / (1 - t)²`, with `P = f_*` on
@@ -207,10 +215,10 @@ theorem
         ((configurationCount Disjoint (embeddedCurveClass J) w
           {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
       PowerSeries.coeff a (((ContinuousMap.singularHomologyMap k 1 f).charpoly.reverse : k⟦X⟧) *
-        ((1 - PowerSeries.X) ^ 2)⁻¹) := by
-  rw [finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta
-    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf,
-    o.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one hE k hdeg]
+        ((1 - PowerSeries.X) ^ 2)⁻¹) :=
+  (finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta
+    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf a).trans <| by
+    rw [o.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one hE k hdeg]
 
 include hJs hJV hJtame hψ hd hmin hrep hw hσc hσn hf hdeg in
 /-- **The coarse coefficients of Taubes's count on a suspension, summed over a period.** Under the
@@ -219,19 +227,17 @@ hypotheses of
 `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv`,
 write `2 g = dim H₁(M; k)` and `P = f_*` on `H₁(M; k)`. Then for every `a ≥ 2 g - 1` the sum of the
 counts in the classes `χ c` of time period `a` is `det (1 - P) (a + 1 - g)`. -/
-theorem finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_det_mul
+theorem finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_det_mul
     {a : ℕ} (ha : finrank k (((singularChains k).obj (TopCat.of M)).homology 1) ≤ a + 1) :
     ∑ᶠ c ∈ intTimePeriodHom ψ ⁻¹' {(a : ℤ)},
         ((configurationCount Disjoint (embeddedCurveClass J) w
           {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
       LinearMap.det (LinearMap.id - ContinuousMap.singularHomologyMap k 1 f) *
         ((a : k) + 1 - ((finrank k (((singularChains k).obj (TopCat.of M)).homology 1) / 2 : ℕ) :
-          k)) := by
-  rw [finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta
-    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf,
-    o.coeff_lefschetzZeta_of_degree_eq_one hE k hdeg ha]
-
-/-! ### When the time period is injective -/
+          k)) :=
+  (finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta
+    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf a).trans
+    (o.coeff_lefschetzZeta_of_degree_eq_one hE k hdeg ha)
 
 section Injective
 
@@ -241,11 +247,11 @@ include hJs hJV hJtame hψ hd hmin hrep hw hσc hσn hf hdeg hinj in
 /-- **Taubes's count on a suspension with `H₁(Y_ψ; ℤ) ≅ ℤ` is the homology determinant formula.**
 Under the hypotheses of
 `TauCeti.SmoothMappingTorus.`
-`finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv`,
-let the integral time period `N : H₁(Y_ψ; ℤ) → ℤ` be injective, as when `det (1 - ψ_*) = ±1` on
-`H₁(M; ℤ)`. Then the weighted count of the configurations of embedded `J`-holomorphic curves in the
-class `χ c` of a class `c` of time period `a ∈ ℕ` is the coefficient of `tᵃ` in
-`det (1 - t P) / (1 - t)²`, with `P = f_*` on `H₁(M; k)`. -/
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta`,
+let the surface be connected with a homological orientation, and let `f` have degree one. Then the
+weighted count of the configurations of embedded `J`-holomorphic curves in the class `χ c` of a
+class `c` of time period `a ∈ ℕ` is the coefficient of `tᵃ` in `det (1 - t P) / (1 - t)²`, with
+`P = f_*` on `H₁(M; k)`. -/
 theorem
     intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv
     {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus ψ))).homology 1} {a : ℕ}
@@ -253,10 +259,10 @@ theorem
     ((configurationCount Disjoint (embeddedCurveClass J) w
         {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
       PowerSeries.coeff a (((ContinuousMap.singularHomologyMap k 1 f).charpoly.reverse : k⟦X⟧) *
-        ((1 - PowerSeries.X) ^ 2)⁻¹) := by
-  rw [← finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv
-    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf o hdeg, ← hc,
-    ← Set.image_singleton, hinj.preimage_image, finsum_mem_singleton]
+        ((1 - PowerSeries.X) ^ 2)⁻¹) :=
+  (intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta
+    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf hinj hc).trans <| by
+    rw [o.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one hE k hdeg]
 
 include hJs hJV hJtame hψ hd hmin hrep hw hσc hσn hf hdeg hinj in
 /-- **The coarse coefficients of Taubes's count on a suspension with `H₁(Y_ψ; ℤ) ≅ ℤ`.** Under the
@@ -265,7 +271,7 @@ hypotheses of
 `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_reverse_charpoly_mul_inv`,
 write `2 g = dim H₁(M; k)` and `P = f_*` on `H₁(M; k)`. Then the count in the class `χ c` of a class
 `c` of time period `a ≥ 2 g - 1` is `det (1 - P) (a + 1 - g)`. -/
-theorem intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_det_mul
+theorem intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_det_mul
     {c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus ψ))).homology 1} {a : ℕ}
     (hc : intTimePeriodHom ψ c = a)
     (ha : finrank k (((singularChains k).obj (TopCat.of M)).homology 1) ≤ a + 1) :
@@ -273,10 +279,10 @@ theorem intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_det_mul
         {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
       LinearMap.det (LinearMap.id - ContinuousMap.singularHomologyMap k 1 f) *
         ((a : k) + 1 - ((finrank k (((singularChains k).obj (TopCat.of M)).homology 1) / 2 : ℕ) :
-          k)) := by
-  rw [← finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_det_mul
-    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf o hdeg ha, ← hc,
-    ← Set.image_singleton, hinj.preimage_image, finsum_mem_singleton]
+          k)) :=
+  (intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta
+    hJs hJV hJtame hxd hψ hd hmin hrep hw hE hσc hσn k hf hinj hc).trans
+    (o.coeff_lefschetzZeta_of_degree_eq_one hE k hdeg ha)
 
 end Injective
 
