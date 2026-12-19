@@ -105,4 +105,18 @@ theorem toContinuousLinearMap_isotypicProjector_externalTensor
     ContIntertwiningMap.toContinuousLinearMap_apply] using
     isotypicProjector_externalTensor_tmul ρ η σ τ hρ hη hσ hτ v w
 
+/-- The range of the product character operator is the `map₂` of the two factor ranges. With
+`§6.4`'s range theorem for each factor this identifies the isotypic part of an external tensor
+product, and it is the form a consumer wants when the factor ranges are already known. -/
+theorem range_isotypicProjector_externalTensor
+    (hρ : Continuous ρ) (hη : Continuous η) (hσ : Continuous σ) (hτ : Continuous τ) :
+    LinearMap.range (isotypicProjector (ρ.externalTensor η)
+          (continuous_externalTensor ρ η hρ hη) (σ.externalTensor τ)
+          (continuous_externalTensor σ τ hσ hτ)).toContinuousLinearMap.toLinearMap
+      = Submodule.map₂ (TensorProduct.mk ℂ V W)
+          (LinearMap.range (isotypicProjector ρ hρ σ hσ).toContinuousLinearMap.toLinearMap)
+          (LinearMap.range (isotypicProjector η hη τ hτ).toContinuousLinearMap.toLinearMap) := by
+  rw [toContinuousLinearMap_isotypicProjector_externalTensor ρ η σ τ hρ hη hσ hτ,
+    TensorProduct.range_map]
+
 end ContRepresentation
