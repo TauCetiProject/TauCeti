@@ -411,7 +411,6 @@ private theorem c_zero_mem_inner :
       rw [abs_lt]; obtain ⟨h1, h2⟩ := hLm i hi; omega)
     (fun h => F.comm_k_ne 1 (by simpa [add_comm] using h.symm))
   have hcomm_0_c1 : F.a 0 * F.c 1 = F.c 1 * F.a 0 := by
-    have hconj := F.zpow_h_conj (-1)
     -- Use symmetry via F.h_conj on d = [a 0, a (m + 1)]
     set d := F.a 0 * F.a (m + 1) * F.a 0 * F.a (m + 1)
     have hd_1 : F.a 1 * d = d * F.a 1 :=
@@ -464,7 +463,7 @@ private theorem c_zero_mem_inner :
 
 /-- The commutator `a 0 * a m * a 0 * a m` equals `a (m - 2)` and `2 * m = s + 1`. -/
 theorem comm_zero_m_eq : 2 * m = s + 1 ∧ F.c 0 = F.a (m - 2) := by
-  have hmg := F.hm_ge; have hml := F.hm_le; have h2m := F.h2m
+  have hmg := F.hm_ge; have h2m := F.h2m
   have hc0_mem := F.c_zero_mem_inner
   obtain ⟨L, hLp, hLm, hc0_eq⟩ := F.exists_word_of_mem_closure (l := 2) (r := m - 2)
     (by omega) hc0_mem
