@@ -523,9 +523,11 @@ namespace Subgroup
 
 /-- Ambient conjugation on a normal subgroup `W` preserves the restriction to `W` of any
 normal subgroup `U`. -/
+@[simp]
 theorem map_conjNormal_subgroupOf {G : Type*} [Group G] {U W : Subgroup G}
     [U.Normal] [W.Normal] (g : G) :
-    (U.subgroupOf W).map (MulAut.conjNormal g : W ≃* W).toMonoidHom = U.subgroupOf W := by
+    (U.subgroupOf W).map (MulAut.conjNormal (H := W) g : W →* W) = U.subgroupOf W := by
+  rw [← MulEquiv.toMonoidHom_eq_coe]
   ext x
   simp only [mem_map_equiv, mem_subgroupOf, MulAut.conjNormal_symm_apply]
   exact ⟨fun hx ↦ by simpa [mul_assoc] using ‹U.Normal›.conj_mem _ hx g,

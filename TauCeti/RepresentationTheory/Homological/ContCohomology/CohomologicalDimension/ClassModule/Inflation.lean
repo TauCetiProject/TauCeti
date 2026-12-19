@@ -143,7 +143,7 @@ theorem abelianizationProPTransferLe_smul [V.Normal] [W.Normal] (q : G ⧸ V)
       abelianizationProPTransferLe_mk, abelianizationProPTransferLe_mk]
     set φ := (abelianizationProPMk p G V).comp (Subgroup.subgroupOfEquivOfLe hVW).toMonoidHom
     let ψ := (MulDistribMulAction.toMonoidHom (abelianizationProP p G V) (g : G ⧸ V)).comp φ
-    have he : (V.subgroupOf W).map (MulAut.conjNormal g : W ≃* W).toMonoidHom = V.subgroupOf W :=
+    have he : (V.subgroupOf W).map (MulAut.conjNormal (H := W) g : W →* W) = V.subgroupOf W :=
       Subgroup.map_conjNormal_subgroupOf g
     have hφ : ∀ v : V.subgroupOf W, φ ⟨(MulAut.conjNormal g : W ≃* W) v,
         he.le (Subgroup.mem_map_of_mem _ v.property)⟩ = ψ v := by
