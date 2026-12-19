@@ -67,6 +67,18 @@ theorem periodicHilbertSymbol_mul (n r : ℤ) :
   simp only [h, Int.sign_mul, Int.cast_mul]
   ring
 
+/-- The periodic Hilbert symbol is odd. -/
+@[simp]
+theorem periodicHilbertSymbol_neg (n : ℤ) :
+    periodicHilbertSymbol (-n) = -periodicHilbertSymbol n := by
+  simpa using periodicHilbertSymbol_mul n (-1)
+
+/-- The periodic Hilbert symbol is purely imaginary: its conjugate is its negative. -/
+@[simp]
+theorem conj_periodicHilbertSymbol (n : ℤ) :
+    starRingEnd ℂ (periodicHilbertSymbol n) = -periodicHilbertSymbol n := by
+  rcases lt_trichotomy n 0 with hn | rfl | hn <;> simp [*]
+
 end Int
 
 open Int (periodicHilbertSymbol periodicHilbertSymbol_zero periodicHilbertSymbol_of_pos
