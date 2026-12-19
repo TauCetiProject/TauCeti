@@ -32,6 +32,8 @@ derivative on `(x - h, x + h)`. The constant `1 / 12` is attained by `f x = x ^ 
   assuming `C^n` regularity on the segment and differentiability of `f^(n)` in its interior.
 * `TauCeti.exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul`: if moreover `f^(n+1)` takes values
   in `[a, b]`, the remainder is `c (x - x₀)^(n+1) / (n+1)!` with `c ∈ [a, b]`, for all `x₀, x`.
+* `TauCeti.exists_eq_add_iteratedDerivWithin_four_mul`: the expansion of order three of a `C⁴`
+  function within a convex set, with the Lagrange remainder written out.
 * `TauCeti.abs_secondDifference_sub_iteratedDerivWithin_le`: the second difference quotient of a
   function that is `C⁴` on a convex set differs from the second derivative within that set by at
   most `h² M / 12`.
@@ -110,9 +112,11 @@ theorem exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul {f : ℝ → ℝ} {n : �
       (fun _ _ ↦ hc.contDiffAt) (hf n le_rfl).differentiableOn
     exact ⟨_, hab x', hx'⟩
 
-/-- The expansion of order three about `x` at `x + d`, with the Lagrange remainder and all
-derivatives within a convex set. -/
-private theorem exists_eq_add_iteratedDerivWithin_four_mul {f : ℝ → ℝ} {s : Set ℝ} {x d : ℝ}
+/-- **The expansion of order three with the Lagrange remainder.** If `f` is `C⁴` on a convex set
+`s` containing `x` and `x + d`, with `d ≠ 0`, then for some `ξ` strictly between `x` and `x + d`,
+`f (x + d) = f x + f'(x) d + f''(x) d² / 2 + f'''(x) d³ / 6 + f''''(ξ) d⁴ / 24`, all derivatives
+being taken within `s`. -/
+theorem exists_eq_add_iteratedDerivWithin_four_mul {f : ℝ → ℝ} {s : Set ℝ} {x d : ℝ}
     (hs : Convex ℝ s) (hx : x ∈ s) (hxd : x + d ∈ s) (hd : d ≠ 0) (hf : ContDiffOn ℝ 4 f s) :
     ∃ ξ ∈ uIoo x (x + d), f (x + d) = f x + derivWithin f s x * d +
       iteratedDerivWithin 2 f s x * d ^ 2 / 2 + iteratedDerivWithin 3 f s x * d ^ 3 / 6 +
