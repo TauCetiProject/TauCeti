@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
-import Mathlib.Topology.Connected.Clopen
+import TauCeti.Topology.Algebra.Group.Submonoid
 
 /-!
 # Matrix coefficients on subgroups of finite index
@@ -29,7 +29,7 @@ the identity lies in the submonoid. The submonoid is open, so it equals `G`.
 
 public section
 
-open Set Filter Topology
+open Set
 
 namespace Representation
 
@@ -98,47 +98,9 @@ private theorem isClosed_matrixCoeffHull [TopologicalSpace k] [T1Space k]
 
 variable [ContinuousMul G]
 
-private theorem eq_univ_of_finite_cover [ConnectedSpace G] [J.FiniteIndex]
-    {M : Submonoid G} (hc : IsClosed (M : Set G)) (hJ : ∀ a ∈ J, a.val ∈ M)
-    {n : ℕ} {r : Fin n → W} (hcov : ∀ b : G, ∃ i, (r i).val⁻¹ * b ∈ M) :
-    (M : Set G) = univ := by
-  have hpow (a : W) (ha : a.val⁻¹ ∈ M) : a.val ∈ M := by
-    obtain ⟨n, hn, _, hj⟩ :=
-      Subgroup.exists_pow_mem_of_index_ne_zero (Subgroup.index_ne_zero (H := J)) a
-    cases n with
-    | zero => exact (lt_irrefl _ hn).elim
-    | succ n =>
-      have hp := M.mul_mem (M.pow_mem ha n) (hJ _ hj)
-      rw [Subgroup.coe_pow, pow_succ, inv_pow, inv_mul_cancel_left] at hp
-      exact hp
-  have hnear : ∀ᶠ b in 𝓝 (1 : G), ∀ i, (r i).val⁻¹ * b ∈ M → (r i).val ∈ M := by
-    apply eventually_all.mpr
-    intro i
-    by_cases hi : (r i).val ∈ M
-    · exact Eventually.of_forall fun _ _ ↦ hi
-    have ht : Continuous (fun b : G ↦ (r i).val⁻¹ * b) := continuous_const.mul continuous_id
-    have h₁ : (r i).val⁻¹ * 1 ∈ (M : Set G)ᶜ := by
-      rw [mul_one]
-      exact fun h ↦ hi (hpow _ h)
-    have he : ∀ᶠ b in 𝓝 (1 : G), (r i).val⁻¹ * b ∉ M :=
-      (ht.tendsto 1) (hc.isOpen_compl.mem_nhds h₁)
-    exact he.mono fun _ hb h ↦ (hb h).elim
-  have h₁ : ∀ᶠ b in 𝓝 (1 : G), b ∈ M := by
-    filter_upwards [hnear] with b hb
-    obtain ⟨i, hi⟩ := hcov b
-    simpa only [mul_inv_cancel_left] using M.mul_mem (hb i hi) hi
-  have ho : IsOpen (M : Set G) := by
-    refine isOpen_iff_mem_nhds.mpr fun a ha ↦ ?_
-    have ht : Tendsto (fun b : G ↦ a⁻¹ * b) (𝓝 a) (𝓝 1) := by
-      simpa only [inv_mul_cancel] using
-        (show Continuous (fun b : G ↦ a⁻¹ * b) from continuous_const.mul continuous_id).tendsto a
-    exact (ht.eventually h₁).mono fun b hb ↦ by
-      change b ∈ M
-      simpa only [mul_inv_cancel_left] using M.mul_mem ha hb
-  exact IsClopen.eq_univ ⟨hc, ho⟩ ⟨1, M.one_mem⟩
-
-/-- If polynomial identities in matrix coefficients extend from `W` to `G`, a matrix
-coefficient that is constant on a subgroup of finite index in `W` is constant on `G`.
+/-- Let `G` be connected and suppose all matrix coefficients of `ρ` are continuous.
+If polynomial identities in these coefficients extend from `W` to `G`, a coefficient
+that is constant on a subgroup of finite index in `W` is constant on `G`.
 This applies, for example, to the adjoint action of a connected group when the image
 of `W` is Zariski dense in the adjoint image of the group. -/
 theorem matrixCoeff_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T1Space k]
@@ -154,11 +116,14 @@ theorem matrixCoeff_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T1Space
   have hr (a : W) : ∃ i, (r i)⁻¹ * a ∈ J := by
     refine ⟨e (a : W ⧸ J), QuotientGroup.eq.mp ?_⟩
     exact (QuotientGroup.out_eq' _).trans (e.symm_apply_apply _)
-  have he : (matrixCoeffHull ρ J : Set G) = univ :=
-    eq_univ_of_finite_cover (J := J) (r := r) (isClosed_matrixCoeffHull (J := J) hc)
+  have he : matrixCoeffHull ρ J = ⊤ :=
+    Submonoid.eq_top_of_isClosed_of_finiteIndex_cover (J := J) (r := r)
+      (isClosed_matrixCoeffHull (J := J) hc)
       (fun _ ha v L h ↦ h _ ha) (matrixCoeffHull_cover (ρ := ρ) (J := J) r hr (hd n))
   intro v L h a
-  have hm : a ∈ matrixCoeffHull ρ J := Set.eq_univ_iff_forall.mp he a
+  have hm : a ∈ matrixCoeffHull ρ J := by
+    rw [he]
+    exact Submonoid.mem_top _
   exact hm v L h
 
 end Representation
