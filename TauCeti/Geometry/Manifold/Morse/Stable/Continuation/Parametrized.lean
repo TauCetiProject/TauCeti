@@ -351,11 +351,6 @@ theorem isClosedEmbedding_morseParametrizedSpaceIncl (t : I) (p : M) (r : M') :
   · rw [range_morseParametrizedSpaceIncl]
     exact isClosed_eq (continuous_fst.comp continuous_subtypeVal) continuous_const
 
-/-- **The slice at `λ` is closed**, as the image of a closed embedding. -/
-theorem isClosed_range_morseParametrizedSpaceIncl (t : I) (p : M) (r : M') :
-    IsClosed (range (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t p r)) :=
-  (isClosedEmbedding_morseParametrizedSpaceIncl t p r).isClosed_range
-
 /-- **The slice inclusions at the two ends take values in the boundary.** -/
 theorem morseParametrizedSpaceIncl_mem_morseParametrizedSpaceBoundary {t : I} (ht : t = 0 ∨ t = 1)
     {p : M} {r : M'} (uv : hX₀.morseContinuationSpace (Φ.curry t) hX₁ hf₁ c₀ c₁ p r) :

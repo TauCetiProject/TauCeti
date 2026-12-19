@@ -767,8 +767,8 @@ theorem isClosed_morseParametrizedSpaceBoundary [Countable ι] (x : criticalPoin
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   rw [morseParametrizedSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r hdense₀ hdense₁]
-  exact (((isClosed_range_morseParametrizedSpaceIncl 0 _ _).union
-      (isClosed_range_morseParametrizedSpaceIncl 1 _ _)).union
+  exact (((isClosedEmbedding_morseParametrizedSpaceIncl 0 _ _).isClosed_range.union
+      (isClosedEmbedding_morseParametrizedSpaceIncl 1 _ _).isClosed_range).union
     (isClosed_iUnion_of_finite fun z ↦ isClosed_range_morseParametrizedSpaceSourceComp
       (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z r)).union
     (isClosed_iUnion_of_finite fun w ↦ isClosed_range_morseParametrizedSpaceTargetComp
@@ -793,7 +793,7 @@ theorem isOpenEmbedding_morseParametrizedSpaceIncl_compl [Countable ι] {t s : I
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   -- The range is the part of the boundary outside the closed faces other than the end `t`.
-  have hclosed := ((isClosed_range_morseParametrizedSpaceIncl s _ _).union
+  have hclosed := ((isClosedEmbedding_morseParametrizedSpaceIncl s _ _).isClosed_range.union
     (isClosed_iUnion_of_finite fun z ↦ isClosed_range_morseParametrizedSpaceSourceComp
       (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z r)).union
     (isClosed_iUnion_of_finite fun w ↦ isClosed_range_morseParametrizedSpaceTargetComp
@@ -823,8 +823,8 @@ theorem isOpenEmbedding_morseParametrizedSpaceSourceComp_compl_prod_compl [Count
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   -- The range is the part of the boundary outside the closed faces other than the face at `z`.
-  have hclosed := ((((isClosed_range_morseParametrizedSpaceIncl 0 _ _).union
-      (isClosed_range_morseParametrizedSpaceIncl 1 _ _)).union
+  have hclosed := ((((isClosedEmbedding_morseParametrizedSpaceIncl 0 _ _).isClosed_range.union
+      (isClosedEmbedding_morseParametrizedSpaceIncl 1 _ _).isClosed_range).union
     (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
       isClosed_range_morseParametrizedSpaceSourceComp
         (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z' r)).union
@@ -854,8 +854,8 @@ theorem isOpenEmbedding_morseParametrizedSpaceTargetComp_compl_prod_compl [Count
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   -- The range is the part of the boundary outside the closed faces other than the face at `w`.
-  have hclosed := ((((isClosed_range_morseParametrizedSpaceIncl 0 _ _).union
-      (isClosed_range_morseParametrizedSpaceIncl 1 _ _)).union
+  have hclosed := ((((isClosedEmbedding_morseParametrizedSpaceIncl 0 _ _).isClosed_range.union
+      (isClosedEmbedding_morseParametrizedSpaceIncl 1 _ _).isClosed_range).union
     (isClosed_iUnion_of_finite fun z ↦ isClosed_range_morseParametrizedSpaceSourceComp
       (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z r)).union
     (isClosed_iUnion_of_finite fun w' ↦ isClosed_iUnion_of_finite fun (_ : w' ≠ w) ↦
