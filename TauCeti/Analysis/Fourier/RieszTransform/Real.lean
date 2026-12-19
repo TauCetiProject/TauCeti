@@ -72,8 +72,8 @@ theorem exists_real_regularizedRiesz_norm_eq
           =ᵐ[volume] fun x ↦
             (𝓕⁻ (fun ξ ↦ a.regularizedRieszSymbol v ξ *
               𝓕 (fun y : V ↦ (φ y : ℂ)) ξ) x).re • u := by
-  have hm := isFourierSymbol_rieszSymbol_smul_id
-    (GaussianComplexification p X) (1 : ℝ) volume
+  have hm := (memLp_rieszSymbol (1 : ℝ) volume).isFourierSymbol_smul_id
+    (GaussianComplexification p X)
   have hbound := T.fourierMultiplierBound_of_fourier hm hT
   have hR := hbound.regularizedRiesz_of_hilbert (Fact.out : 1 ≤ p) a v
   obtain ⟨R, A, _, hnormA, hcore, hA⟩ := hR.exists_extension_and_real_restriction

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.HessianMultiplier
 public import TauCeti.Analysis.Fourier.MihlinHormander
-public import TauCeti.Analysis.Fourier.Multiplier.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -171,21 +170,6 @@ theorem memLp_rieszSymbol [OpensMeasurableSpace E] (v : E) (μ : Measure E) :
     MemLp (rieszSymbol v) ∞ μ :=
   memLp_top_of_bound (measurable_rieszSymbol v).aestronglyMeasurable _
     (.of_forall (norm_rieszSymbol_le v))
-
-/-- The Riesz symbol acting by scalar multiplication is a Fourier symbol on every complex
-normed fibre, for every measure on the frequency space. -/
-theorem isFourierSymbol_rieszSymbol_smul_id [OpensMeasurableSpace E]
-    (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X] (v : E) (μ : Measure E) :
-    IsFourierSymbol μ (fun ξ ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) := by
-  refine isFourierSymbol_iff.mpr ⟨⟨‖v‖, .of_forall fun ξ ↦ ?_⟩, fun x ↦ ?_⟩
-  · calc
-      ‖rieszSymbol v ξ • ContinuousLinearMap.id ℂ X‖ ≤ ‖rieszSymbol v ξ‖ * 1 := by
-        rw [norm_smul]
-        gcongr
-        exact ContinuousLinearMap.norm_id_le
-      _ ≤ ‖v‖ := by simpa using norm_rieszSymbol_le v ξ
-  · simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
-      (measurable_rieszSymbol v).aestronglyMeasurable.smul_const x
 
 variable [BorelSpace E] [FiniteDimensional ℝ E]
 

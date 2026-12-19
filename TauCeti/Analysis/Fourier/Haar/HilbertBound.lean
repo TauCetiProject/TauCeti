@@ -247,7 +247,7 @@ theorem fourierMultiplierBound_hilbert_of_petermichl_dyadic_sum_le
     FourierMultiplierBound p
       (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)
       (Real.toNNReal (8 * Real.log 2 / Real.pi) * C) := by
-  have hm := isFourierSymbol_rieszSymbol_smul_id X (1 : ℝ) volume
+  have hm := (memLp_rieszSymbol (1 : ℝ) volume).isFourierSymbol_smul_id X
   apply FourierMultiplierBound.of_eLpNorm_le (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hm
   intro a ha hap
   have hb := eLpNorm_hilbert_fourierInv_le_of_petermichl_dyadic_sum_le hp hC ha hap

@@ -114,6 +114,28 @@ theorem _root_.ContinuousLinearMap.isFourierSymbol_const (A : X →L[ℂ] Y) (μ
   isFourierSymbol_iff.mpr
     ⟨⟨‖A‖, Filter.Eventually.of_forall fun _ ↦ le_rfl⟩, fun _ ↦ aestronglyMeasurable_const⟩
 
+/-- Multiplication by an essentially bounded measurable scalar function preserves Fourier
+symbols, without requiring operator-norm measurability. -/
+theorem _root_.MeasureTheory.MemLp.isFourierSymbol_smul {f : V → ℂ} (hf : MemLp f ∞ μ)
+    (hm : IsFourierSymbol μ m) : IsFourierSymbol μ (fun ξ ↦ f ξ • m ξ) := by
+  obtain ⟨C, hC⟩ := eLpNormEssSup_lt_top_iff_isBoundedUnder.mp
+    (by simpa only [eLpNorm_exponent_top hf.aestronglyMeasurable] using hf.eLpNorm_lt_top)
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  refine isFourierSymbol_iff.mpr ⟨⟨(C : ℝ) * max B 0, ?_⟩, fun x ↦ ?_⟩
+  · filter_upwards [hC, hB] with ξ hξ hξ'
+    rw [norm_smul]
+    exact mul_le_mul (by exact_mod_cast hξ) (hξ'.trans (le_max_left _ _))
+      (norm_nonneg _) C.val_nonneg
+  · simpa only [FunLike.coe_smul, Pi.smul_apply, Pi.smul_def'] using
+      hf.aestronglyMeasurable.smul ((isFourierSymbol_iff.mp hm).2 x)
+
+/-- An essentially bounded measurable scalar function acts as a Fourier symbol on every
+complex normed fibre, including the zero fibre. -/
+theorem _root_.MeasureTheory.MemLp.isFourierSymbol_smul_id
+    (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X] {f : V → ℂ} (hf : MemLp f ∞ μ) :
+    IsFourierSymbol μ (fun ξ ↦ f ξ • ContinuousLinearMap.id ℂ X) :=
+  hf.isFourierSymbol_smul ((ContinuousLinearMap.id ℂ X).isFourierSymbol_const μ)
+
 /-- The zero operator field is a Fourier symbol for every measure. -/
 @[simp]
 theorem isFourierSymbol_zero : IsFourierSymbol μ (0 : V → X →L[ℂ] Y) := by
