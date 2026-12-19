@@ -51,7 +51,7 @@ kernel is symmetric and `|G(x, y)| ≤ |Φ(x - y)| + C` on the ball
 (`TauCeti.integrable_rescaledBallGreenKernel_mul`).
 
 For `c = 0` and `R = 1` these are the statements of
-`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball` for `TauCeti.ballGreenKernel`
+`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` for `TauCeti.ballGreenKernel`
 (`TauCeti.rescaledBallGreenKernel_zero_one`).
 
 ## References
@@ -77,12 +77,13 @@ variable {n : ℕ}
 
 /-- **The Green operator on `L¹` of the ball `B(c, R)`.** For `g` integrable on the ball, the
 function `(x, y) ↦ G(x, y) g(y)` is integrable on the square of the ball. -/
-theorem integrable_rescaledBallGreenKernel_mul {c : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hg : IntegrableOn g (ball c R)) :
-    Integrable (Function.uncurry fun x y => rescaledBallGreenKernel (n + 1) c R x y * g y)
+theorem integrable_rescaledBallGreenKernel_mul [Nonempty (Fin n)]
+    {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : IntegrableOn g (ball c R)) :
+    Integrable (Function.uncurry fun x y => rescaledBallGreenKernel n c R x y * g y)
       ((volume.restrict (ball c R)).prod (volume.restrict (ball c R))) := by
-  obtain ⟨C, hC⟩ := exists_abs_rescaledBallGreenKernel_le (n + 1) c R
-  exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
+  obtain ⟨C, hC⟩ := exists_abs_rescaledBallGreenKernel_le n c R
+  exact (locallyIntegrable_newtonianKernel n).integrable_uncurry_mul_of_abs_le
     measurableSet_ball isBounded_ball
     (measurable_rescaledBallGreenKernel _ c R).aestronglyMeasurable hC hg
 
