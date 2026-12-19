@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.Bounds
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
