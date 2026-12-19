@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.Generated
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.Lie.E6.Minuscule.Generated.Smooth
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The positive subgroup generated over a field in the E₆ minuscule carrier
