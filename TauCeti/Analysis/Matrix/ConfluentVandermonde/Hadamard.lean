@@ -61,7 +61,7 @@ theorem norm_det_submatrix_confluentVandermonde_le [DecidableEq ι]
 
 /-- The product of node distances weighted by pairs of multiplicities is bounded
 by the product of the binomial row bounds, including when some nodes coincide. -/
-theorem prod_norm_sub_pow_le_of_confluentVandermonde (hN : ∀ i, ‖a i‖ ≤ N i) (m : Fin r → ℕ) :
+theorem prod_norm_sub_pow_le_prod_sqrt_of_norm_le (hN : ∀ i, ‖a i‖ ≤ N i) (m : Fin r → ℕ) :
     (∏ i, ∏ j, if i < j then ‖a j - a i‖ ^ (m i * m j) else 1) ≤
       ∏ i, ∏ k : Fin (m i), √(∑ j : Fin (∑ i, m i),
         (((j : ℕ).choose k : ℝ) * N i ^ ((j : ℕ) - k)) ^ 2) := by
