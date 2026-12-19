@@ -74,7 +74,19 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   the two anchors of these actions: the reduced form on `X` and the level form on `Z` pull back to
   the same form on `X × G_c`.
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. No freeness
+* **Equivariant maps into a level.** Of the items above, arrow invariance alone also
+  holds without coadjoint equivariance, for the whole group `G` and any smooth
+  `G`-equivariant map `f : P → M` into a level of a moment map `μ` for the fundamental vector
+  fields, such as the inclusion of a level on which `G` acts: the form
+  `f^* σ` vanishes on the orbit directions of `P`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_apply_eq_zero_of_mem_orbitTangent`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`), so for every
+  family of slices `s` of `P` the form `(f ∘ s)^* σ` is an invariant form of the slice
+  presentation along `s` (`IsMomentMap.mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul`
+  in the namespace `TauCeti.SmoothTwoForm`).
+
+The declarations named without a namespace above are in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. No freeness
 of `G_c` on the level and no quotient manifold is used. A single slice through a locally free
 point, with the linear action of its finite stabilizer, is the orbifold chart
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_slice_isSymplectic_mpullback`; the
@@ -93,6 +105,9 @@ presentation here glues all such charts at once, through all the arrows between 
 * `isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd`: the actions of
   the slice presentation and of `G_c ⋉ Z` on the principal bundle are principal Lie groupoid
   actions.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul`:
+  a form pulled back from `σ` along an equivariant map into a level is an invariant form of every
+  slice presentation.
 
 ## References
 
@@ -403,6 +418,66 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategor
 end Morita
 
 end IsEquivariantMomentMap
+
+namespace IsMomentMap
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M]
+  [MulAction G M] [ContMDiffSMul I J ∞ G M]
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P]
+  [MulAction G P] [ContMDiffSMul I I' ∞ G P]
+  {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {f : P → M}
+  {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+
+/-! ### The level form on the slice presentation of an equivariant map -/
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {K' : Type*} [TopologicalSpace K'] {J' : ModelWithCorners ℝ F' K'}
+  {X : Type*} [TopologicalSpace X] [ChartedSpace K' X] [IsManifold J' ∞ X] {s : X → P}
+
+/-- **The reduced form of a level is an invariant form of its slice presentations.** Let `G`
+preserve `σ`, let `μ` be a moment map for its fundamental vector fields, and let `f : P → M` be a
+smooth `G`-equivariant map into the level `μ⁻¹(c)`. For every map `s : X → P` whose slice map
+`(g, x) ↦ g • s x` is a smooth local diffeomorphism `G × X → P`, the form `(f ∘ s)^* σ` is an
+invariant form of the pullback of `G ⋉ P` along `s`. -/
+theorem mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
+    (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) (z : P), f (g • z) = g • f z)
+    (hμf : ∀ z, μ (f z) = c)
+    (hs : IsLocalDiffeomorph (I.prod J') I' ∞ fun p : G × X ↦ p.1 • s p.2) :
+    haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
+    letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hs.isLocalHomeomorph).chartedSpaceComap (H := K')
+    letI : IsManifold J' ∞ (Quiver.Total (InducedCategory (ActionCategory G P)
+        fun x : X ↦ ActionCategory.objEquiv G P (s x))) :=
+      (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hs.isLocalHomeomorph).isManifold_chartedSpaceComap
+    SmoothForm.mpullback (fun x ↦ f (s x))
+        (hf.comp (contMDiff_of_contMDiff_smul_slice hs.contMDiff)) σ ∈
+      TauCeti.Quiver.invariantForms J' J'
+        ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hs.isLocalHomeomorph).contMDiff_chartedSpaceComap)
+        (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs) ℝ 2 := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  -- `(f ∘ s)^* σ` is `s^* (f^* σ)`, and `f^* σ` is invariant and vanishes on orbit directions.
+  have key := InducedCategory.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hs
+    (fun g ↦ by
+      rw [SmoothForm.mpullback_mpullback_of_comp_eq _ hf hf
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) (funext fun z ↦ hfG g z), hσinv])
+    (h.mpullback_apply_eq_zero_of_mem_orbitTangent hf hfG hμf)
+  rwa [SmoothForm.mpullback_mpullback] at key
+
+end IsMomentMap
 
 end SmoothTwoForm
 
