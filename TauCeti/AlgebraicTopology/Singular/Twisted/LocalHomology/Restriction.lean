@@ -219,4 +219,27 @@ lemma twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom {S T :
   exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h₁).trans <|
     (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h₃).trans (Category.id_comp _)
 
+
+/-- **Localization with constant coefficients is ordinary localization.** Under the identification
+of twisted homology with constant coefficients `N` and ordinary singular homology
+(`TauCeti.LocalCoefficientSystem.twistedHomologyConstantIso`, `TopPair.twistedHomologyConstantIso`),
+the map `Hₖ(X; N) ⟶ Hₖ(X, X ∖ S; N)` of the pair `(X, X ∖ S)` is the map of relative singular
+homology. -/
+lemma twistedHomologyπ_twistedHomologyConstantIso_inv_apply (S : Set X) (k : ℕ)
+    (μ : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{max v w} R) k).obj N).obj X) :
+    ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyπ ((constantFunctor X).obj N) k).hom
+        ((twistedHomologyConstantIso X N k).inv.hom μ) =
+      ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).inv.hom
+        (((TopPair.ofSubset (Sᶜ : Set X)).singularHomologyπ N k).hom μ) := by
+  have h := congrArg (fun φ ↦ φ.hom ((twistedHomologyConstantIso X N k).inv.hom μ))
+    ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyπ_comp_twistedHomologyConstantIso_hom N k)
+  have hμ := congrArg (fun φ ↦ φ.hom μ) (twistedHomologyConstantIso X N k).inv_hom_id
+  -- The ambient space `(TopPair.ofSubset _).fst` is `X` only up to unfolding, so the equalities
+  -- are composed as terms.
+  exact (congrArg (fun φ ↦ φ.hom (((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyπ
+      ((constantFunctor X).obj N) k).hom ((twistedHomologyConstantIso X N k).inv.hom μ)))
+    ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).hom_inv_id).symm.trans
+      (congrArg ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).inv.hom
+        (h.trans (congrArg ((TopPair.ofSubset (Sᶜ : Set X)).singularHomologyπ N k).hom hμ)))
+
 end TauCeti.LocalCoefficientSystem
