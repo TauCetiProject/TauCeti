@@ -36,7 +36,7 @@ public section
 
 open scoped BigOperators
 
-namespace NumericalModularData
+namespace TauCeti.NumericalModularData
 
 variable {ι : Type*} [Fintype ι]
 
@@ -69,4 +69,4 @@ theorem eq_star_of_rawBalancing_of_categoricalBalancing
   simp only [star_mul, star_inv₀, Complex.star_def, map_sum,
     map_mul, map_natCast, Complex.conj_ofReal, hstar, inv_inv, mul_comm, mul_left_comm]
 
-end NumericalModularData
+end TauCeti.NumericalModularData
