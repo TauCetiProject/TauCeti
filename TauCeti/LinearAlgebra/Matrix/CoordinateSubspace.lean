@@ -32,8 +32,9 @@ has determinant `det C`.
 * `Matrix.mul_submatrix_one_subtype`: `M K = K M₊` when `M` preserves the coordinate subspace.
 * `Matrix.submatrix_one_subtype_mul_submatrix`: a matrix whose rows outside `p` vanish is `K`
   times its rows in `p`.
-* `Matrix.mul_inv_mul_submatrix_one_subtype`, `Matrix.mul_inv_mul_mul_eq_add_of_subtype`: the
-  same identities through a change of coordinates `x`.
+* `Matrix.mul_inv_mul_submatrix_one_subtype`,
+  `Matrix.mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul`: the same identities through a
+  change of coordinates `x`.
 * `Matrix.apply_eq_zero_of_posWeight_of_eq_one_of_wt_le_min`,
   `Matrix.det_submatrix_posWeight_of_eq_one_of_wt_le_min`: the weight criterion above.
 
@@ -117,8 +118,8 @@ theorem mul_inv_mul_submatrix_one_subtype (x : GL n R) (G : Matrix n n R)
 /-- If the rows outside `p` of `Δ = (x G x⁻¹) ι - ι (x₀ G₀ x₀⁻¹)` vanish, then `G` moves the frame
 `x⁻¹ ι x₀` to `(x⁻¹ ι x₀) G₀` up to the frame `x⁻¹ K`:
 `G (x⁻¹ ι x₀) = (x⁻¹ ι x₀) G₀ + (x⁻¹ K) (Δ₊ x₀)`, with `Δ₊` the rows of `Δ` in `p`. -/
-theorem mul_inv_mul_mul_eq_add_of_subtype [Fintype n₀] [DecidableEq n₀] (x : GL n R)
-    (x₀ : GL n₀ R) (G : Matrix n n R) (G₀ : Matrix n₀ n₀ R) (ι : Matrix n n₀ R)
+theorem mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul [Fintype n₀] [DecidableEq n₀]
+    (x : GL n R) (x₀ : GL n₀ R) (G : Matrix n n R) (G₀ : Matrix n₀ n₀ R) (ι : Matrix n n₀ R)
     (h : ∀ i j, ¬p i → ((x : Matrix n n R) * G * (x : Matrix n n R)⁻¹ * ι -
       ι * ((x₀ : Matrix n₀ n₀ R) * G₀ * (x₀ : Matrix n₀ n₀ R)⁻¹)) i j = 0) :
     G * ((x : Matrix n n R)⁻¹ * (ι * (x₀ : Matrix n₀ n₀ R))) =

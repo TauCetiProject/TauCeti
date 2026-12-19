@@ -25,12 +25,11 @@ identity at the entries `(i, l)` with `wt i ≤ min 0 (wt l)`, then `det a = det
 
 ## Main definitions
 
-* `TauCeti.FramedHermitianSpace.rationalCoords`: the rational coordinates `x g x⁻¹` of `g`.
+* `TauCeti.FramedHermitianSpace.rationalCoords`: the rational coordinates `g ↦ x g x⁻¹`, a monoid
+  homomorphism.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.rationalCoords_one`,
-  `TauCeti.FramedHermitianSpace.rationalCoords_mul`: `g ↦ x g x⁻¹` is multiplicative.
 * `TauCeti.IsotropicSplitting.smul_kVec_of_k_eq_submatrix_one`,
   `TauCeti.IsotropicSplitting.smul_coreVec_of_k_eq_submatrix_one`: `g` maps the adelic frame
   `x⁻¹ k` to `x⁻¹ k a` and acts on the core modulo `k` by `g₀`.
@@ -67,17 +66,23 @@ namespace FramedHermitianSpace
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n] {s : n → ℤˣ}
 
-/-- The **rational coordinates** `x g x⁻¹` of `g ∈ G(s)`, at the infinite and at the finite
-places. -/
-def rationalCoords (V : FramedHermitianSpace E s) (g : adelicUnitaryGroup E s) :
-    Matrix n n (InfiniteAdeleRing E) × Matrix n n 𝔸ᶠ[E] :=
-  ((V.frame.1 : Matrix n n _) * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
-      (V.frame.1 : Matrix n n _)⁻¹,
-    (V.frame.2 : Matrix n n _) * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) *
-      (V.frame.2 : Matrix n n _)⁻¹)
+/-- The **rational coordinates** `g ↦ x g x⁻¹` of `G(s)`, at the infinite and at the finite
+places, a monoid homomorphism. -/
+def rationalCoords (V : FramedHermitianSpace E s) :
+    adelicUnitaryGroup E s →* Matrix n n (InfiniteAdeleRing E) × Matrix n n 𝔸ᶠ[E] where
+  toFun g :=
+    ((V.frame.1 : Matrix n n _) *
+        ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
+          (V.frame.1 : Matrix n n _)⁻¹,
+      (V.frame.2 : Matrix n n _) *
+        ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) *
+          (V.frame.2 : Matrix n n _)⁻¹)
+  map_one' := by ext1 <;> simp [mul_nonsing_inv _ (isUnits_det_units _)]
+  map_mul' g h := by
+    -- `x (g h) x⁻¹ = (x g x⁻¹) (x h x⁻¹)` in each component.
+    ext1 <;> simp [Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ (isUnits_det_units _)]
 
 /-- The rational coordinates of `g` at the infinite places are `x_∞ g_∞ x_∞⁻¹`. -/
-@[simp]
 theorem rationalCoords_fst (V : FramedHermitianSpace E s) (g : adelicUnitaryGroup E s) :
     (V.rationalCoords g).1 = (V.frame.1 : Matrix n n _) *
       ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
@@ -86,24 +91,12 @@ theorem rationalCoords_fst (V : FramedHermitianSpace E s) (g : adelicUnitaryGrou
   (rfl)
 
 /-- The rational coordinates of `g` at the finite places are `x_f g_f x_f⁻¹`. -/
-@[simp]
 theorem rationalCoords_snd (V : FramedHermitianSpace E s) (g : adelicUnitaryGroup E s) :
     (V.rationalCoords g).2 = (V.frame.2 : Matrix n n _) *
       ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) *
         (V.frame.2 : Matrix n n _)⁻¹ :=
   -- This is the definition.
   (rfl)
-
-/-- The rational coordinates of `1` are `1`. -/
-@[simp]
-theorem rationalCoords_one (V : FramedHermitianSpace E s) : V.rationalCoords 1 = 1 := by
-  ext1 <;> simp [mul_nonsing_inv _ (isUnits_det_units _)]
-
-/-- The rational coordinates are multiplicative: `x (g h) x⁻¹ = (x g x⁻¹) (x h x⁻¹)`. -/
-@[simp]
-theorem rationalCoords_mul (V : FramedHermitianSpace E s) (g h : adelicUnitaryGroup E s) :
-    V.rationalCoords (g * h) = V.rationalCoords g * V.rationalCoords h := by
-  ext1 <;> simp [Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ (isUnits_det_units _)]
 
 end FramedHermitianSpace
 
@@ -149,7 +142,7 @@ theorem smul_coreVec_of_k_eq_submatrix_one
     (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b := by
   -- In each component, `G (x⁻¹ ι x₀) = (x⁻¹ ι x₀) G₀ + (x⁻¹ K) (Δ₊ x₀)`
-  -- (`mul_inv_mul_mul_eq_add_of_subtype`); `b` collects the last terms.
+  -- (`mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul`); `b` collects the last terms.
   refine ⟨Prod.adelicMulVec
     ((((V.rationalCoords g).1 * D.ι.map (algebraMap E (InfiniteAdeleRing E)) -
         D.ι.map (algebraMap E _) * (V₀.rationalCoords g₀).1).submatrix Subtype.val id *
@@ -161,8 +154,8 @@ theorem smul_coreVec_of_k_eq_submatrix_one
     FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd,
     infiniteSplitting_ι, finiteSplitting_ι, infiniteSplitting_k, finiteSplitting_k, hD,
     ← submatrix_map, Matrix.map_one _ (map_zero _) (map_one _), mulVec_mulVec]
-  rw [mul_inv_mul_mul_eq_add_of_subtype _ _ _ _ _ fun i j hi ↦ (h_core i j hi).1,
-    mul_inv_mul_mul_eq_add_of_subtype _ _ _ _ _ fun i j hi ↦ (h_core i j hi).2]
+  rw [mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).1,
+    mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).2]
   simp only [add_mulVec, ← mulVec_mulVec, Prod.mk_add_mk]
 
 variable {Φ : CMType E} (W : WeilData Φ)
