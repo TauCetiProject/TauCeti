@@ -38,24 +38,26 @@ theorem rightUnitAction_def (X : C) :
   (rfl)
 
 /-- The lax unit acts as the right unitor. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem rightUnitAction_unit (X : C) :
     F.obj X ◁ LaxMonoidal.ε F ≫ F.rightUnitAction X = (ρ_ (F.obj X)).hom := by
   simpa only [rightUnitAction, Category.assoc] using (LaxMonoidal.right_unitality F X).symm
 
 /-- Acting with the multiplication on the image of the unit agrees with two successive actions. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem rightUnitAction_assoc (X : C) :
-    (α_ (F.obj X) (F.obj (𝟙_ C)) (F.obj (𝟙_ C))).hom ≫
-        F.obj X ◁ (LaxMonoidal.μ F (𝟙_ C) (𝟙_ C) ≫ F.map (λ_ (𝟙_ C)).hom) ≫
-          F.rightUnitAction X =
-      F.rightUnitAction X ▷ F.obj (𝟙_ C) ≫ F.rightUnitAction X := by
-  simp only [rightUnitAction, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+    F.obj X ◁ LaxMonoidal.μ F (𝟙_ C) (𝟙_ C) ≫
+        F.obj X ◁ F.map (λ_ (𝟙_ C)).hom ≫ F.rightUnitAction X =
+      (α_ (F.obj X) (F.obj (𝟙_ C)) (F.obj (𝟙_ C))).inv ≫
+        F.rightUnitAction X ▷ F.obj (𝟙_ C) ≫ F.rightUnitAction X := by
+  apply (cancel_epi (α_ (F.obj X) (F.obj (𝟙_ C)) (F.obj (𝟙_ C))).hom).mp
+  simp only [Iso.hom_inv_id_assoc]
+  simp only [rightUnitAction, comp_whiskerRight,
     Category.assoc, LaxMonoidal.μ_natural_left_assoc, LaxMonoidal.μ_natural_right_assoc,
     ← LaxMonoidal.associativity_assoc, ← Functor.map_comp, MonoidalCategory.triangle_assoc]
 
 /-- Every mapped morphism intertwines the right unit actions. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem rightUnitAction_naturality {X Y : C} (f : X ⟶ Y) :
     F.rightUnitAction X ≫ F.map f =
       F.map f ▷ F.obj (𝟙_ C) ≫ F.rightUnitAction Y := by
@@ -89,8 +91,8 @@ def toRightModOfUnit :
         F.rightUnitAction X =
       (α_ (F.obj X) (F.obj (𝟙_ C)) (F.obj (𝟙_ C))).inv ≫
         F.rightUnitAction X ▷ F.obj (𝟙_ C) ≫ F.rightUnitAction X
-    apply (cancel_epi (α_ (F.obj X) (F.obj (𝟙_ C)) (F.obj (𝟙_ C))).hom).mp
-    simpa only [Iso.hom_inv_id_assoc, Category.assoc] using F.rightUnitAction_assoc X
+    simpa only [MonoidalCategory.whiskerLeft_comp, Category.assoc] using
+      F.rightUnitAction_assoc X
   · apply Quiver.Hom.unmop_inj
     -- A Mod morphism in the opposite intertwines the original right actions after unmopping.
     change F.rightUnitAction _ ≫ F.map f =
