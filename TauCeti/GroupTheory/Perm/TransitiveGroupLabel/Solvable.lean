@@ -257,16 +257,16 @@ theorem referenceSubgroup_seven_le_referenceSubgroup_seven_three {j : Transitive
     exact Subgroup.subset_closure (by simp)
   obtain ⟨a, ha⟩ := j
   interval_cases a
-  · rw [referenceSubgroup_seven_zero, Subgroup.closure_le, Set.singleton_subset_iff]
-    exact hr
+  · rw [referenceSubgroup_seven_zero]
+    exact (Subgroup.closure_le _).2 (Set.singleton_subset_iff.2 hr)
   · have h3 : (c[0, 5] * c[1, 4] * c[2, 3] : Perm (Fin 7)) = c[0, 2, 1, 5, 3, 4] ^ 3 := by decide
-    rw [referenceSubgroup_seven_one, Subgroup.closure_le, Set.insert_subset_iff,
-      Set.singleton_subset_iff, SetLike.mem_coe, SetLike.mem_coe, h3]
-    exact ⟨hr, pow_mem hf 3⟩
+    rw [referenceSubgroup_seven_one]
+    exact (Subgroup.closure_le _).2
+      (Set.insert_subset_iff.2 ⟨hr, Set.singleton_subset_iff.2 (h3 ▸ pow_mem hf 3)⟩)
   · have h2 : (c[0, 1, 3] * c[2, 5, 4] : Perm (Fin 7)) = c[0, 2, 1, 5, 3, 4] ^ 2 := by decide
-    rw [referenceSubgroup_seven_two, Subgroup.closure_le, Set.insert_subset_iff,
-      Set.singleton_subset_iff, SetLike.mem_coe, SetLike.mem_coe, h2]
-    exact ⟨hr, pow_mem hf 2⟩
+    rw [referenceSubgroup_seven_two]
+    exact (Subgroup.closure_le _).2
+      (Set.insert_subset_iff.2 ⟨hr, Set.singleton_subset_iff.2 (h2 ▸ pow_mem hf 2)⟩)
   · exact le_rfl
 
 /-- The reference subgroup of `7T4`, the Frobenius group of order forty-two, is solvable: the
@@ -310,10 +310,10 @@ theorem not_isSolvable_referenceSubgroup_seven {j : TransitiveGroupIndex 7} (hj 
     interval_cases a
     · exact le_rfl
     · -- The two generators of `7T5` are even permutations.
-      rw [referenceSubgroup_seven_four, referenceSubgroup_seven_five, Subgroup.closure_le,
-        Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe, SetLike.mem_coe,
-        mem_alternatingGroup, mem_alternatingGroup]
-      decide
+      rw [referenceSubgroup_seven_four, referenceSubgroup_seven_five]
+      exact (Subgroup.closure_le _).2 (Set.insert_subset_iff.2
+        ⟨mem_alternatingGroup.2 (by decide), Set.singleton_subset_iff.2
+          (mem_alternatingGroup.2 (by decide))⟩)
     · rw [referenceSubgroup_seven_six]
       exact le_top
   have := isPerfect_referenceSubgroup_seven_four
