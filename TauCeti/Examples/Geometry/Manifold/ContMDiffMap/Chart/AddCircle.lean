@@ -49,7 +49,7 @@ noncomputable def sinCircle : C^∞⟮𝓘(ℝ), AddCircle (2 * π); 𝓘(ℝ), 
 /-- `sin θ` at the class of a real number `t` is `sin t`. -/
 @[simp]
 theorem sinCircle_coe (t : ℝ) : sinCircle (t : AddCircle (2 * π)) = sin t :=
-  (rfl)
+  sin_periodic.lift_coe t
 
 /-- The lift of `sin θ` to `ℝ` is `sin`. -/
 theorem sinCircle_comp_coe : sinCircle ∘ ((↑) : ℝ → AddCircle (2 * π)) = sin :=

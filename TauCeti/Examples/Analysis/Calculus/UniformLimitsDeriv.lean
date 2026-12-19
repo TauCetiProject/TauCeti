@@ -126,22 +126,14 @@ example {p : ℝ × ℝ} (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :
   -- The square maps into `[0, 1]` under the first projection.
   have hfst : MapsTo Prod.fst (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) (Icc (0 : ℝ) 1) :=
     fun _ hq ↦ hq.1
-  -- The derivatives `(2 x + 1 / n) dx` converge uniformly, since `‖dx‖ ≤ 1`.
+  -- The derivatives `(2 x + 1 / n) dx` converge uniformly: compose the scalar limit with
+  -- `Prod.fst` and with the continuous linear map `c ↦ c • dx`.
   have hderiv : TendstoUniformly
       (fun (n : ℕ) (q : ℝ × ℝ) ↦ (2 * q.1 + 1 / n) • ContinuousLinearMap.fst ℝ ℝ ℝ)
-      (fun q ↦ (2 * q.1) • ContinuousLinearMap.fst ℝ ℝ ℝ) atTop := by
-    rw [Metric.tendstoUniformly_iff]
-    intro ε hε
-    filter_upwards [(tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds hε)]
-      with n hn q
-    have hsub : (2 * q.1) • ContinuousLinearMap.fst ℝ ℝ ℝ -
-        (2 * q.1 + 1 / n) • ContinuousLinearMap.fst ℝ ℝ ℝ =
-          (-(1 / n : ℝ)) • ContinuousLinearMap.fst ℝ ℝ ℝ := by
-      module
-    rw [dist_eq_norm, hsub, norm_smul, norm_neg, Real.norm_eq_abs,
-      abs_of_nonneg (one_div_nonneg.2 n.cast_nonneg)]
-    exact (mul_le_of_le_one_right (one_div_nonneg.2 n.cast_nonneg)
-      (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ)).trans_lt hn
+      (fun q ↦ (2 * q.1) • ContinuousLinearMap.fst ℝ ℝ ℝ) atTop :=
+    (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ)
+      (ContinuousLinearMap.fst ℝ ℝ ℝ)).uniformContinuous.comp_tendstoUniformly
+      (tendstoUniformly_two_mul_add_one_div.comp Prod.fst)
   refine ((convex_Icc (0 : ℝ) 1).prod
     (convex_Icc (0 : ℝ) 1)).hasFDerivWithinAt_of_tendstoLocallyUniformlyOn
     (f := fun n q ↦ perturbedSquare n q.1)
