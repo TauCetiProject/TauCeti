@@ -316,14 +316,12 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {G : Type*} [To
 
 namespace Diffeomorph
 
+-- The body is exposed so that charted spaces built by `Homeomorph.chartedSpaceComp` along it unfold
+-- to it in other modules: diffeomorphisms out of such charted spaces (such as
+-- `TauCeti.prodHalfSpaceDiffeomorph`) are data and need this definitional unfolding.
 /-- A `C^n` diffeomorphism out of the product manifold `H × G`, read out of the model
 `ModelProd H G` charted over itself, the chart structure of charts of manifolds modelled on
-`I.prod J`, at any regularity `r ≤ n`.
-
-The body is exposed so that charted spaces built by `Homeomorph.chartedSpaceComp` along it unfold
-to it in other modules. The `isManifold_*` instances for those charted spaces could instead
-rewrite the charted space, but diffeomorphisms defined out of them (such as
-`TauCeti.prodHalfSpaceDiffeomorph`) are data and need the definitional unfolding. -/
+`I.prod J`, at any regularity `r ≤ n`. -/
 @[expose] def toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
     ModelProd H G ≃ₘ^r⟮I.prod J, I'⟯ X where
   toEquiv := Φ.toEquiv

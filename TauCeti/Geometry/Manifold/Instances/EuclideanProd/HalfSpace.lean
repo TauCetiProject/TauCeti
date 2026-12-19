@@ -88,7 +88,7 @@ theorem coe_euclideanSpaceProdEuclideanHalfSpaceDiffeomorph (p q : ℕ) (r : ℕ
       euclideanSpaceProdEuclideanHalfSpaceHomeomorph p q := by
   funext z
   -- Compare the boundary coordinates and the normal coordinate.
-  refine euclideanHalfSpace_ext_of_boundaryProj ?_ ?_
+  refine EuclideanHalfSpace.ext_of_boundaryProj ?_ ?_
   · rw [euclideanHalfSpaceBoundaryProj_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply]
     ext i
     simp [euclideanSpaceProdEuclideanHalfSpaceDiffeomorph, Diffeomorph.coe_trans,
@@ -176,7 +176,7 @@ theorem coe_euclideanHalfSpaceProdEuclideanSpaceDiffeomorph (p q : ℕ) (r : ℕ
       euclideanHalfSpaceProdEuclideanSpaceHomeomorph p q := by
   funext z
   -- Compare the boundary coordinates and the normal coordinate.
-  refine euclideanHalfSpace_ext_of_boundaryProj ?_ ?_
+  refine EuclideanHalfSpace.ext_of_boundaryProj ?_ ?_
   · rw [euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply]
     ext i
     simp [euclideanHalfSpaceProdEuclideanSpaceDiffeomorph, Diffeomorph.coe_trans,

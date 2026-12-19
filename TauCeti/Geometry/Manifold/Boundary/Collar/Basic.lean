@@ -50,7 +50,7 @@ proved here.
   diffeomorphism is `collarAmbientEquiv`.
 * `EuclideanHalfSpace.exists_continuousLinearEquiv_image_range_prod`: the product model
   `ℝⁿ × [0, ∞)` and the half-space model are linearly equivalent, with matching ranges.
-* `TauCeti.euclideanHalfSpace_ext_of_boundaryProj`: a point of `EuclideanHalfSpace (n + 1)` is
+* `TauCeti.EuclideanHalfSpace.ext_of_boundaryProj`: a point of `EuclideanHalfSpace (n + 1)` is
   determined by its boundary coordinates and its normal coordinate.
 
 ## Downstream target
@@ -377,7 +377,7 @@ theorem euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceHomeomorphProd_symm_app
 
 /-- Two points of `EuclideanHalfSpace (n + 1)` are equal when their boundary coordinates
 (`TauCeti.euclideanHalfSpaceBoundaryProj`) and their normal coordinates agree. -/
-theorem euclideanHalfSpace_ext_of_boundaryProj {n : ℕ} {x y : EuclideanHalfSpace (n + 1)}
+theorem EuclideanHalfSpace.ext_of_boundaryProj {n : ℕ} {x y : EuclideanHalfSpace (n + 1)}
     (h : euclideanHalfSpaceBoundaryProj n x.val = euclideanHalfSpaceBoundaryProj n y.val)
     (h₀ : x.val 0 = y.val 0) : x = y :=
   (euclideanHalfSpaceHomeomorphProd n).injective <| Prod.ext (by simpa using h) <|
