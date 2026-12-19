@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.QuasilinearSection
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
@@ -182,6 +183,25 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
     ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) := by
   exact ((continuousOn_inv_sqrt_fst hρc hρ).smul hG).congr fun q _ ↦
     ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
+
+/-- **The derivatives of the data in the target point are continuous.** For a continuous positive
+weight `ρ`, structures `J` of class `C¹` and Hamiltonians `K_s`, `K_t` of class `C²`, the
+derivatives `J'` of `J` and `G'` of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame,
+in the target point, are continuous jointly in the domain and the target point: they are the
+derivatives of the `y`-slices of the `C¹` maps `J` and `ρ^(-1/2) G`. -/
+theorem continuous_fderiv_structure_and_floerConformalZerothOrder (ω : SymplecticForm V)
+    {ρ : ℝ × ℝ → ℝ} (hρc : Continuous ρ) (hρ : ∀ z, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hJ1 : ContDiff ℝ 1 (uncurry J)) (hKs : ContDiff ℝ 2 (uncurry Ks))
+    (hKt : ContDiff ℝ 2 (uncurry Kt)) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y) :
+    Continuous (uncurry J') ∧ Continuous (uncurry G') := by
+  have hG1 := ω.contDiff_uncurry_floerZerothOrder hJ1 hKs hKt
+  refine ⟨(continuous_fderiv_slice_right (f := J) hJ1).congr fun q ↦ (hJ q.1 q.2).fderiv, ?_⟩
+  exact (((hρc.comp continuous_fst).sqrt.inv₀ fun q ↦ (Real.sqrt_pos.2 (hρ q.1)).ne').smul
+      (continuous_fderiv_slice_right (f := ω.floerZerothOrder J Ks Kt) hG1)).congr fun q ↦
+    ((ω.hasFDerivAt_floerConformalZerothOrder ρ
+      (hG1.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt).unique (hG q.1 q.2))
 
 /-- Adding a variation `δK` to `K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer
 operator in the orthonormal frame by `-ρ^(-1/2) X_{δK}`. -/

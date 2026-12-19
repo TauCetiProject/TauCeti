@@ -444,8 +444,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation
     hHs (2 * R) e
   -- The continuity of the derivatives `J'` and `G'_R` in the target point follows from the
   -- regularity of the data.
-  have hc (R : ℝ) := continuous_fderiv_structure_and_floerConformalZerothOrder ω (hJℓ.of_le hℓ')
-    ((hK R 1).of_le h2) ((hK R Complex.I).of_le h2) hJ (hG' R)
+  have hc (R : ℝ) := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
+    continuous_cylindricalWeight (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ _))
+    (hJℓ.of_le hℓ') ((hK R 1).of_le h2) ((hK R Complex.I).of_le h2) hJ (hG' R)
   -- The orbit `x` is as regular as `G`, so `w_R` is `C^ℓ`.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hGs hx).of_le le_self_add
