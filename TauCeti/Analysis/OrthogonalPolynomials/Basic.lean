@@ -483,7 +483,9 @@ theorem pairing_monic_of_natDegree_le {n : ℕ} (hq : q.natDegree ≤ n) :
         (degree_lt_iff_coeff_zero _ _ |>.2 fun k hk ↦ ?_))
       simp only [r, coeff_sub, coeff_C_mul]
       rcases hk.eq_or_lt with rfl | hgt
-      · simp [(monic_monic μ n).coeff_natDegree, natDegree_monic]
+      · have h1 : (monic μ n).coeff n = 1 := by
+          simpa [natDegree_monic] using (monic_monic μ n).coeff_natDegree
+        rw [h1, mul_one, sub_self]
       · simp [coeff_eq_zero_of_natDegree_lt (hq.trans_lt hgt),
           coeff_eq_zero_of_natDegree_lt ((natDegree_monic μ n).symm ▸ hgt)]
   have hqeq : q = C (q.coeff n) * monic μ n + r := by dsimp [r]; ring
