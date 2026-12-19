@@ -67,6 +67,8 @@ half-space.
 * `TauCeti.exists_linearEquiv_inner_eq_of_posDef`: a symmetric positive-definite bilinear form on a
   finite-dimensional real vector space transfers along a linear equivalence to the inner product of
   any real inner product space of the same dimension.
+* `TauCeti.exists_linearEquiv_norm_sq_eq_apply_of_posDef`: for a symmetric positive-definite
+  `L : W* → W`, the quadratic form `l ↦ l (L l)` on `W*` is a Euclidean norm square.
 
 Only the existence of `e` is exported, since `e` is determined only up to a unitary automorphism:
 with `e`, every `e ∘ U` for a unitary `U` works as well. The operator is
@@ -234,6 +236,24 @@ theorem exists_linearEquiv_inner_eq_of_posDef {W E : Type*} [AddCommGroup W] [Mo
   refine ⟨φ.toLinearEquiv, fun x y ↦ ?_⟩
   rw [LinearIsometryEquiv.coe_toLinearEquiv]
   exact φ.inner_map_map x y
+
+/-- A symmetric positive-definite linear map `L : W* → W` on a finite-dimensional real vector space
+`W` makes `l ↦ l (L l)` the square of a Euclidean norm: for any real inner product space `E` of the
+dimension of `W*`, some linear equivalence `φ : W* ≃ E` has `‖φ l‖ ^ 2 = l (L l)`. For instance
+`L` may be the inverse of an inner product on `W`, and then `l ↦ l (L l)` is the dual norm square
+on `W*`. -/
+theorem exists_linearEquiv_norm_sq_eq_apply_of_posDef {W E : Type*} [AddCommGroup W]
+    [Module ℝ W] [FiniteDimensional ℝ W] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] (hdim : Module.finrank ℝ (Module.Dual ℝ W) = Module.finrank ℝ E)
+    {L : Module.Dual ℝ W →ₗ[ℝ] W} (hL : ∀ l l' : Module.Dual ℝ W, l (L l') = l' (L l))
+    (hLpos : ∀ l : Module.Dual ℝ W, l ≠ 0 → 0 < l (L l)) :
+    ∃ φ : Module.Dual ℝ W ≃ₗ[ℝ] E, ∀ l, ‖φ l‖ ^ 2 = l (L l) := by
+  let B : LinearMap.BilinForm ℝ (Module.Dual ℝ W) :=
+    LinearMap.mk₂ ℝ (fun l l' ↦ l (L l')) (by simp) (by simp) (by simp) (by simp)
+  obtain ⟨φ, hφ⟩ := exists_linearEquiv_inner_eq_of_posDef (B := B) hdim
+    (fun l hl ↦ by simpa [B] using hLpos l hl)
+    ⟨fun l l' ↦ by simp [B, hL l l']⟩
+  exact ⟨φ, fun l ↦ by rw [← real_inner_self_eq_norm_sq, hφ, LinearMap.mk₂_apply]⟩
 
 end TauCeti
 
