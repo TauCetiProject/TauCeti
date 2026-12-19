@@ -10,9 +10,10 @@ public import Mathlib.LinearAlgebra.Determinant
 /-!
 # The determinant after replacing a basis vector
 
-If two bases agree away from one index, replacing the vector at that index by the
-same vector gives equal determinants. The pointwise form of
-`Module.Basis.det_smul_mk_coord_eq_det_update` then compares the two coordinates.
+Cramer's rule for a basis `a` relative to a background basis `b` gives
+`b.det a * a.coord i x = b.det (Function.update a i x)`. This pointwise form of
+`Module.Basis.det_smul_mk_coord_eq_det_update` lets us compare coordinates in bases
+that differ in one vector.
 -/
 
 public section
