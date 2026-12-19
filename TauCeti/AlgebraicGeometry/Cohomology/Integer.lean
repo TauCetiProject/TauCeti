@@ -224,10 +224,7 @@ theorem integerCoherentCohomologyFunctor_map_globalSectionsSmul
     apply ModuleCat.hom_ext
     rw [Int.ofNat_eq_natCast, integerCoherentCohomologyFunctor_map_hom_natCast,
       ModuleCat.hom_smul, ModuleCat.hom_id]
-    apply LinearMap.ext
-    intro x
-    rw [cohomologyMapBaseLinear_apply]
-    exact ((base_smul_cohomology R X M n r x).trans (cohomology_smul M n _ x)).symm
+    exact cohomologyMapBaseLinear_globalSectionsSmul_base R X M n r
 
 end AlgebraicGeometry.Scheme.Modules
 
