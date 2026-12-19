@@ -69,7 +69,7 @@ theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_finitePresentation
       LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧ IsPullback a p q k
   have hs : model (M.localizationAwayDiagram.obj s.unop) :=
     ⟨q, (M.localizationAwaySpecCone K).π.app s, a,
-      M.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec K s, hfp, hqc, hqs, h⟩
+      M.localizationAwaySpecCone_π_app_comp_algebraMap K s, hfp, hqc, hqs, h⟩
   rw [M.localizationAwayDiagram_obj] at hs
   -- CommAlgCat.of bundles the localization with its given ring and R-algebra structures.
   simpa only [model, CommAlgCat.coe_of, Subtype.coe_mk] using hs

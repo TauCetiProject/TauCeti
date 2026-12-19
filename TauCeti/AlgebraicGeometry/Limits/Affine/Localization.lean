@@ -126,10 +126,10 @@ localizations, as `Spec` turns the filtered colimit `M⁻¹R = colim R[1/∏ s]`
 def localizationAwaySpecConeIsLimit : IsLimit (M.localizationAwaySpecCone S) :=
   isLimitOfPreserves Scheme.Spec (M.localizationAwayRingCoconeIsColimit S).op
 
-/-- The legs of `Submonoid.localizationAwaySpecCone`, followed by the open immersions into
-`Spec R`, are the map `Spec S ⟶ Spec R`. -/
+/-- Composing a leg of `Submonoid.localizationAwaySpecCone` with the structure map of its
+stage to `Spec R` gives `Spec.algebraMap R S`. -/
 @[reassoc]
-lemma localizationAwaySpecCone_π_app_localizationAwaySpecToSpec (s : (Finset M)ᵒᵖ) :
+lemma localizationAwaySpecCone_π_app_comp_algebraMap (s : (Finset M)ᵒᵖ) :
     (M.localizationAwaySpecCone S).π.app s ≫
         Spec.algebraMap R (M.localizationAwayDiagram.obj s.unop) = Spec.algebraMap R S := by
   dsimp only [localizationAwaySpecCone_π_app, Spec.algebraMap]
@@ -206,7 +206,7 @@ lemma specStalkCone_π_app_specStalkDiagramι
     (hU.specStalkCone hx).π.app t ≫ hU.specStalkDiagramι hx t = X.fromSpecStalk x := by
   -- The stage inclusion localizationAwaySpecToSpec is Spec.algebraMap for the stage algebra.
   rw [specStalkDiagramι_def,
-    Submonoid.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc, Spec.algebraMap,
+    Submonoid.localizationAwaySpecCone_π_app_comp_algebraMap_assoc, Spec.algebraMap,
     ← hU.fromSpecStalk_eq_fromSpecStalk hx, IsAffineOpen.fromSpecStalk,
     TopCat.Presheaf.stalk_open_algebraMap X.presheaf ⟨x, hx⟩, CommRingCat.ofHom_hom]
 
