@@ -32,6 +32,8 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 ## Main results
 
 * `TauCeti.mul_heunLocalCoeff_one`, `TauCeti.heunR_mul_heunLocalCoeff_add_two`: the recurrence.
+* `TauCeti.conj_heunLocalCoeff`: conjugating the parameters conjugates the coefficients, so real
+  parameters give real coefficients.
 * `TauCeti.heunLocalCoeff_zero_left_succ`: for `a = 0`, every `cⱼ` with `j ≥ 1` vanishes.
 * `TauCeti.heunLocal_zero_left`: `Hl(0, q; α, β, γ, δ; z) = 1` for every `z`.
 * `TauCeti.le_radius_heunLocalSeries`, `TauCeti.hasSum_heunLocal`,
@@ -74,7 +76,7 @@ public section
 noncomputable section
 
 open Complex Filter FormalMultilinearSeries Metric
-open scoped Topology
+open scoped ComplexConjugate Topology
 
 namespace TauCeti
 
@@ -174,6 +176,18 @@ theorem heunP_mul_heunLocalCoeff_eq_zero {m : ℕ} (hR : heunR a γ (m + 1) ≠ 
     (h₁ : heunLocalCoeff a q α β γ δ (m + 1) = 0) (h₂ : heunLocalCoeff a q α β γ δ (m + 2) = 0) :
     heunP α β (m + 1) * heunLocalCoeff a q α β γ δ m = 0 := by
   simpa [h₁, h₂] using heunR_mul_heunLocalCoeff_add_two (q := q) (δ := δ) (α := α) (β := β) hR
+
+/-- Complex conjugation of the parameters conjugates the coefficients of `Hl`. In particular, the
+coefficients are real when all parameters are real. -/
+theorem conj_heunLocalCoeff (a q α β γ δ : ℂ) (j : ℕ) :
+    conj (heunLocalCoeff a q α β γ δ j) =
+      heunLocalCoeff (conj a) (conj q) (conj α) (conj β) (conj γ) (conj δ) j := by
+  induction j using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp
+  | more j ih₀ ih₁ =>
+    simp only [heunLocalCoeff_add_two, heunP_def, heunQ_def, heunR_def, heunEps, map_div₀, map_sub,
+      map_mul, map_add, map_one, Complex.conj_natCast, ih₀, ih₁]
 
 /-- For `a = 0` the coefficients `cⱼ` with `j ≥ 1` are `x / 0 = 0`. -/
 theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ (n + 1) = 0 := by
