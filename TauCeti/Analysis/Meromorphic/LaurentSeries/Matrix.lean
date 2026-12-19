@@ -189,6 +189,7 @@ theorem matrixOfLaurentCoeffs_laurentKronecker {m' n' : Type*}
       simp only [Finsupp.laurentKronecker_single_single, matrixOfLaurentCoeffs_single,
         _root_.zpow_add₀ (coordinate_ne_zero (0 : K)), Matrix.smul_kronecker,
         Matrix.kronecker_smul, Matrix.map_kronecker, mul_smul]
+      exact smul_comm _ _ _
 
 /-- Evaluating a Laurent family reindexed coefficientwise is the reindexed evaluation. -/
 @[simp]
