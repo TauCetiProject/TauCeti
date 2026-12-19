@@ -329,14 +329,7 @@ theorem bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian [CompactSpac
   have : FiniteDimensional ℝ W' := Module.Finite.of_injective φ hφ
   have hbij : Function.Bijective φ :=
     ⟨hφ, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim').1 hφ⟩
-  -- The map of the statement is `φ ∘ e`.
-  have hcomp : (fun α : W ↦ E.orthogonalProjectionOnto
-      (toL2Form _ M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α))) = φ ∘ e :=
-    funext fun α ↦ by
-      rw [Function.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-        Submodule.coe_equivMapOfInjective_apply, smoothFormToL2Form_apply,
-        ContinuousLinearMap.coe_coe]
-  rw [hcomp]
+  -- The map of the statement is `φ ∘ e` by definition.
   exact hbij.comp e.bijective
 
 end Transfer
