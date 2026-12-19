@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
@@ -156,16 +157,6 @@ private lemma coeff_derivative_derivative (A : ℝ[X]) (i : ℕ) :
   rw [coeff_derivative, coeff_derivative]
   push_cast
   ring
-
-/-- The coefficients of `X A'`. -/
-private lemma coeff_X_mul_derivative (A : ℝ[X]) (i : ℕ) :
-    (X * derivative A).coeff i = i * A.coeff i := by
-  cases i with
-  | zero => simp
-  | succ i =>
-    rw [coeff_X_mul, coeff_derivative]
-    push_cast
-    ring
 
 /-- The coefficients of `X² A''`. -/
 private lemma coeff_X_sq_mul_derivative_derivative (A : ℝ[X]) (i : ℕ) :
