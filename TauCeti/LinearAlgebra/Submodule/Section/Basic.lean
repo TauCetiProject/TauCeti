@@ -119,17 +119,6 @@ variable {R M N P : Type*} [Ring R]
 /-- The upper endpoint modulo the lower endpoint. -/
 abbrev Factor (B : Section R M) := B.snd.Subquotient B.fst
 
-/-- Equal sections have canonically equivalent factors. -/
-def factorCongr {B D : Section R M} (h : B = D) : B.Factor ≃ₗ[R] D.Factor :=
-  h ▸ LinearEquiv.refl R B.Factor
-
-@[simp]
-theorem factorCongr_mk {B D : Section R M} (h : B = D) (x : B.snd) :
-    factorCongr h (Quotient.mk x) =
-      Quotient.mk (⟨x, h ▸ x.property⟩ : D.snd) := by
-  subst D
-  rfl
-
 namespace MapsTo
 
 variable {B : Section R M} {C : Section R N} {A : Section R P} {f g : M →ₗ[R] N}

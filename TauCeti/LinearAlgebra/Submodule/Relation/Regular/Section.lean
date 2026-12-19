@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Map
 public import TauCeti.LinearAlgebra.Submodule.Section.Iterated
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Chain sections of linear relations
@@ -64,7 +65,9 @@ variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
 and then the section induced by the inverse relation. -/
 noncomputable def relRegularEquivInduced :
     C.RelRegular ≃ₗ[R] (C.relChainSection.induced C.relInv.relChainSection).Factor :=
-  (Section.factorCongr C.pair_relChainSection.symm).trans
+  (subquotientEquivOfEq _ _ _ _
+    (congrArg (fun B ↦ B.fst) C.pair_relChainSection.symm)
+    (congrArg (fun B ↦ B.snd) C.pair_relChainSection.symm)).trans
     (C.relChainSection.pairEquivInduced C.relInv.relChainSection)
 
 /-- The comparison commutes with the maps induced by maps of relations. -/
@@ -77,7 +80,7 @@ theorem relRegularEquivInduced_relRegularMap {D : Submodule R (N × N)}
   erw [relRegularEquivInduced, relRegularEquivInduced, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, ← Section.pairEquivInduced_factorMap h.relChainSection
       h.relInv.relChainSection,
-    relRegularMap_apply_mk, Section.factorCongr_mk, Section.factorCongr_mk,
+    relRegularMap_apply_mk, subquotientEquivOfEq_mk, subquotientEquivOfEq_mk,
     Section.MapsTo.factorMap_mk]
 
 end Submodule
