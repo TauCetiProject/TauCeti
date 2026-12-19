@@ -62,6 +62,7 @@ theorem leftRegularAct_apply (g h : G) (f : G → K) :
   (rfl)
 
 /-- The identity of `G` acts as the identity on the regular semilinear representation. -/
+@[simp]
 theorem leftRegularAct_one (f : G → K) : leftRegularAct K (1 : G) f = f :=
   funext fun h ↦ by simp
 
