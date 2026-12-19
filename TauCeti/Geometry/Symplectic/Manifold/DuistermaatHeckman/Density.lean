@@ -54,7 +54,9 @@ full reduced volume.
 * `TauCeti.SmoothTwoForm.fiberVolumeDensity_eq_volumeForm_mfderiv`: the fibre volume density is
   the reduced volume density.
 * `TauCeti.SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image`: its integral over
-  a level is the reduced Liouville volume of the slice.
+  a level is the reduced Liouville volume of the slice;
+  `TauCeti.SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image` integrates it
+  over a measurable part of the slice domain.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq_withDensity`: the
   Duistermaat–Heckman measure of the saturation of a section has density `(2π)ⁿ` times the reduced
   volume of the slice.
@@ -124,6 +126,28 @@ variable [FiniteDimensional ℝ E''] [Fact (finrank ℝ E'' = 2 * r)]
 /-- **The fibre volume density integrates to the reduced volume.** Let `V` be an open set of
 parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and injective on `V`,
 pull a two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls `σ` back to. Then
+for every measurable `W ⊆ V` the integral over `W` of the absolute value of the fibre volume
+density of `s` is the Liouville volume `|τ^r / r!|` of the slice image `q(W)`. -/
+theorem setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image {X : Type*}
+    [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X] [MeasurableSpace X]
+    [BorelSpace X] [LindelofSpace X] {σ : SmoothTwoForm 𝓘(ℝ, E') M} {τ : SmoothTwoForm J X}
+    {s : F × (Fin (2 * r) → ℝ) → M} {q : (Fin (2 * r) → ℝ) → X} {c : F}
+    {V W : Set (Fin (2 * r) → ℝ)} (hV : IsOpen V) (hW : MeasurableSet W) (hWV : W ⊆ V)
+    (hs : ∀ b ∈ V, MDifferentiableAt 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s (c, b))
+    (hq : MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J q V) (hinj : InjOn q V)
+    (hτ : ∀ b ∈ V, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (c, b)) σ.val b =
+      TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b) :
+    ∫⁻ b in W, ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)| =
+      τ.liouvilleMeasure r (q '' W) := by
+  rw [liouvilleMeasure_def, ← RoughForm.setLIntegral_ofReal_abs_apply_mfderiv_eq_measure_image _
+    (Pi.basisFun ℝ (Fin (2 * r))) hV hW hWV hq hinj, Basis.addHaar_basisFun]
+  exact setLIntegral_congr_fun hW fun b hb ↦ by
+    simp_rw [Pi.basisFun_apply, fiberVolumeDensity_eq_volumeForm_mfderiv (hs b (hWV hb))
+      (hτ b (hWV hb))]
+
+/-- **The fibre volume density integrates to the reduced volume.** Let `V` be an open set of
+parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and injective on `V`,
+pull a two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls `σ` back to. Then
 the integral over `V` of the absolute value of the fibre volume density of `s` is the Liouville
 volume `|τ^r / r!|` of the slice image `q(V)`. -/
 theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image {X : Type*} [TopologicalSpace X]
@@ -136,11 +160,9 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image {X : Type*} [Topo
     (hτ : ∀ b ∈ V, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (c, b)) σ.val b =
       TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b) :
     ∫⁻ b in V, ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)| =
-      τ.liouvilleMeasure r (q '' V) := by
-  rw [liouvilleMeasure_def, ← RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image _
-    (Pi.basisFun ℝ (Fin (2 * r))) hV hq hinj, Basis.addHaar_basisFun]
-  exact setLIntegral_congr_fun hV.measurableSet fun b hb ↦ by
-    simp_rw [Pi.basisFun_apply, fiberVolumeDensity_eq_volumeForm_mfderiv (hs b hb) (hτ b hb)]
+      τ.liouvilleMeasure r (q '' V) :=
+  setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV hV.measurableSet subset_rfl hs hq
+    hinj hτ
 
 end SmoothTwoForm
 

@@ -23,7 +23,9 @@ coefficient
 of `ψ` on the images of the basis vectors
 (`TauCeti.RoughForm.map_withDensity_restrict_eq_restrict_image`). In particular the mass
 `|ψ|(q(V))` is the integral of this coefficient over `V`
-(`TauCeti.RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image`). For `P = ℝᵏ` and its
+(`TauCeti.RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image`), and likewise for every
+measurable subset of `V`
+(`TauCeti.RoughForm.setLIntegral_ofReal_abs_apply_mfderiv_eq_measure_image`). For `P = ℝᵏ` and its
 standard basis, the Haar measure is Lebesgue measure.
 
 No invertibility of the differential of `q` is assumed: where it is not invertible the coefficient
@@ -97,6 +99,29 @@ theorem map_withDensity_restrict_eq_restrict_image (ψ : RoughForm I N ℝ k) (b
     ← hrange]
   exact hf.map_measure_mpullback hfd _
 
+/-- **The mass of a measurable parametrized set.** If `q : P → N` is differentiable and injective
+on an open set `V`, then for every measurable `S ⊆ V` the measure `|ψ|` of the image `q(S)` is the
+integral over `S`, for the Haar measure of a basis `b` of `P`, of the absolute value of the
+coefficient `ψ_(q x)(dq_x b₁, …, dq_x bₖ)`. -/
+theorem setLIntegral_ofReal_abs_apply_mfderiv_eq_measure_image (ψ : RoughForm I N ℝ k)
+    (b : Basis (Fin k) ℝ P) {q : P → N} {V S : Set P} (hV : IsOpen V) (hS : MeasurableSet S)
+    (hSV : S ⊆ V) (hq : MDifferentiableOn 𝓘(ℝ, P) I q V) (hinj : InjOn q V) :
+    ∫⁻ x in S, ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)| ∂b.addHaar =
+      ψ.measure (q '' S) := by
+  have hΦ : AEMeasurable q ((b.addHaar.restrict V).withDensity fun x ↦
+      ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)|) :=
+    ((hq.continuousOn).aemeasurable hV.measurableSet).mono_ac
+      (withDensity_absolutelyContinuous _ _)
+  -- The image `q(S)` is measurable by the Lusin–Souslin theorem.
+  have hqS : MeasurableSet (q '' S) :=
+    hS.image_of_continuousOn_injOn (hq.continuousOn.mono hSV) (hinj.mono hSV)
+  have h := congrArg (fun ν : Measure N ↦ ν (q '' S))
+    (map_withDensity_restrict_eq_restrict_image ψ b hV hq hinj)
+  simp only [Measure.map_apply_of_aemeasurable hΦ hqS, withDensity_apply',
+    Measure.restrict_apply hqS, Measure.restrict_restrict' hV.measurableSet,
+    inter_eq_left.2 (image_mono hSV)] at h
+  rwa [hinj.preimage_image_inter hSV] at h
+
 /-- **The mass of a parametrized set.** If `q : P → N` is differentiable and injective on an open
 set `V`, then the measure `|ψ|` of the image `q(V)` is the integral over `V`, for the Haar measure
 of a basis `b` of `P`, of the absolute value of the coefficient `ψ_(q x)(dq_x b₁, …, dq_x bₖ)`. -/
@@ -104,17 +129,8 @@ theorem lintegral_ofReal_abs_apply_mfderiv_eq_measure_image (ψ : RoughForm I N 
     (b : Basis (Fin k) ℝ P) {q : P → N} {V : Set P} (hV : IsOpen V)
     (hq : MDifferentiableOn 𝓘(ℝ, P) I q V) (hinj : InjOn q V) :
     ∫⁻ x in V, ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)| ∂b.addHaar =
-      ψ.measure (q '' V) := by
-  have hΦ : AEMeasurable q ((b.addHaar.restrict V).withDensity fun x ↦
-      ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)|) :=
-    ((hq.continuousOn).aemeasurable hV.measurableSet).mono_ac
-      (withDensity_absolutelyContinuous _ _)
-  have h := congrArg (fun ν : Measure N ↦ ν univ)
-    (map_withDensity_restrict_eq_restrict_image ψ b hV hq hinj)
-  simp only [Measure.map_apply_of_aemeasurable hΦ MeasurableSet.univ, preimage_univ,
-    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    Measure.restrict_apply MeasurableSet.univ, univ_inter] at h
-  exact h
+      ψ.measure (q '' V) :=
+  setLIntegral_ofReal_abs_apply_mfderiv_eq_measure_image ψ b hV hV.measurableSet subset_rfl hq hinj
 
 end RoughForm
 
