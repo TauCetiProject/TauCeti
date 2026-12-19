@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
-import TauCeti.LinearAlgebra.RootSystem.Base.IsPos
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The level-`ℓ` pairing of a root system
