@@ -54,17 +54,11 @@ with `f` or with `0`, and on the frontier both `f` and `0` tend to `0`. -/]
 protected theorem ContinuousAt.mulIndicator {x : α} (hs : x ∈ frontier s → f x = 1)
     (hf : ContinuousAt f x) : ContinuousAt (s.mulIndicator f) x := by
   by_cases hx : x ∈ frontier s
-  · have hx1 : s.mulIndicator f x = 1 := by
-      by_cases hxs : x ∈ s
-      · rw [Set.mulIndicator_of_mem hxs, hs hx]
-      · exact Set.mulIndicator_of_notMem hxs f
-    rw [ContinuousAt, hx1]
-    rw [ContinuousAt, hs hx] at hf
-    refine fun U hU ↦ Filter.mem_map.2 ((hf.eventually_mem hU).mono fun y hy ↦ ?_)
-    by_cases hys : y ∈ s
-    · rwa [Set.mulIndicator_of_mem hys]
-    · rw [Set.mulIndicator_of_notMem hys]
-      exact mem_of_mem_nhds hU
+  · classical
+    have hf1 : Tendsto f (𝓝 x) (𝓝 1) := hs hx ▸ hf
+    rw [ContinuousAt, Set.mulIndicator_apply_eq_one.2 fun _ ↦ hs hx,
+      ← Set.piecewise_eq_mulIndicator]
+    exact (tendsto_inf_left hf1).piecewise (tendsto_inf_left tendsto_const_nhds)
   rw [← Set.mem_compl_iff, compl_frontier_eq_union_interior] at hx
   obtain h | h := hx
   · exact hf.congr (Filter.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 h)

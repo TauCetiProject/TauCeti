@@ -46,6 +46,8 @@ dimension two `TauCeti.ballGreenKernel` vanishes identically, and the planar Gre
 
 * `TauCeti.tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le`: the continuity of
   `y ↦ 1_B(y) G(·, y)` into `L¹(B)` for a kernel dominated by a locally integrable kernel.
+* `TauCeti.tendsto_setIntegral_abs_ball_sub_of_abs_le`: the same kernel is continuous in its pole
+  into `L¹(B)` within the closed ball.
 * `TauCeti.tendsto_setIntegral_abs_indicator_ballGreenKernel_sub`,
   `TauCeti.tendsto_setIntegral_abs_ballGreenKernel_sub`: the Green kernel of the unit ball of `ℝⁿ`.
 * `TauCeti.tendsto_setIntegral_abs_indicator_planarGreenKernelDisk_sub`,
@@ -151,6 +153,21 @@ private theorem tendsto_nhdsWithin_of_tendsto_indicator [OpensMeasurableSpace E]
   refine (h.mono_left nhdsWithin_le_nhds).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with y hy
   exact setIntegral_congr_fun measurableSet_ball fun x hx ↦ by rw [hind hx hy, hind hx hy₀]
+
+/-- **The kernel of a ball is continuous in its pole on the closed ball, in `L¹`.** Under the
+hypotheses of `TauCeti.tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le`, for `y₀` in the
+closed ball `∫_B |G(x, y) - G(x, y₀)| dx → 0` as `y → y₀` within the closed ball. For `y₀` on the
+sphere `G(·, y₀) = 0`, so `G(·, y) → 0` in `L¹(B)` as the pole tends to the sphere. -/
+theorem tendsto_setIntegral_abs_ball_sub_of_abs_le [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [Nontrivial E] [BorelSpace E] [μ.IsAddHaarMeasure]
+    (hK : LocallyIntegrable K μ) (hKc : ∀ w ≠ 0, ContinuousAt K w)
+    (hGm : ∀ y ∈ ball c R, AEStronglyMeasurable (fun x ↦ G x y) (μ.restrict (ball c R)))
+    (hGK : ∀ x ∈ ball c R, ∀ y ∈ ball c R, x ≠ y → |G x y| ≤ |K (x - y)| + C)
+    (hGc : ∀ x ∈ ball c R, ∀ y ∈ closedBall c R, x ≠ y → ContinuousAt (G x) y)
+    (hG0 : ∀ x ∈ ball c R, ∀ y ∈ sphere c R, G x y = 0) {y₀ : E} (hy₀ : y₀ ∈ closedBall c R) :
+    Tendsto (fun y ↦ ∫ x in ball c R, |G x y - G x y₀| ∂μ) (𝓝[closedBall c R] y₀) (𝓝 0) :=
+  tendsto_nhdsWithin_of_tendsto_indicator hG0 hy₀
+    (tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le hK hKc hGm hGK hGc hG0 y₀)
 
 end General
 
