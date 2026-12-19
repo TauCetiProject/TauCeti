@@ -57,6 +57,14 @@ theorem map_quotient_mk_eq_smul_map_mk_one {F : Type*} [FunLike F (R ⧸ J) M]
     f (Submodule.Quotient.mk r) = r • f (Submodule.Quotient.mk 1) := by
   rw [Submodule.Quotient.mk_eq_smul_mk_one J r, map_smul]
 
+/-- A linear map between quotients by left ideals sending the class of `1` to the class
+of `a` sends the class of `x` to the class of `x * a`. -/
+theorem map_quotient_mk_eq_mk_mul {I : Ideal R} {F : Type*}
+    [FunLike F (R ⧸ I) (R ⧸ J)] [LinearMapClass F R (R ⧸ I) (R ⧸ J)]
+    (f : F) {a : R} (ha : f (Submodule.Quotient.mk 1) = Submodule.Quotient.mk a) (x : R) :
+    f (Submodule.Quotient.mk x) = Submodule.Quotient.mk (x * a) := by
+  rw [map_quotient_mk_eq_smul_map_mk_one f, ha, ← Submodule.Quotient.mk_smul, smul_eq_mul]
+
 /-- For a two-sided ideal, evaluate a linear map on a residue using the quotient ring unit. -/
 theorem map_idealQuotient_mk_eq_smul_map_one [J.IsTwoSided] {F : Type*}
     [FunLike F (R ⧸ J) M] [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
