@@ -10,26 +10,30 @@ public import TauCeti.Analysis.Fourier.WindowMethod
 public import TauCeti.Analysis.Spline.BSpline.Centered
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Fourier.Dilation
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 
 /-!
 # The B-spline window of the nonequispaced fast Fourier transform
 
 For a grid of `n'` points and `m ≥ 1`, the B-spline window is `φ(x) = M_{2m}(n' x / (2π))`
 (`TauCeti.bsplineWindow`), with the centred cardinal B-spline `M_{2m}` of order `2m`
-(`TauCeti.centeredBSpline (2 * m - 1)`). It is supported in `|x| ≤ 2πm / n'`, and its
+(`TauCeti.centeredBSpline (2 * m - 1)`); for `m = 0` the index `2 * m - 1` truncates to `0`
+and the window is built from the indicator `M₁` of `[-1/2, 1/2)`. For `m ≥ 1` it vanishes where
+`|n' x / (2π)| > m`, that is outside `|x| ≤ 2πm / n'` when `n' ≠ 0`, and its
 `2π`-periodization `Φ = TauCeti.periodize (2 * π) φ` is continuous, with Fourier coefficients
 
 `cₖ(Φ) = n'⁻¹ sinc (kπ / n')^{2m}`
 
 on `[0, 2π]`. These are absolutely summable and do not vanish for `|k| < n'`. For `u = k / n'` with
-`|u| ≤ 1/2` and `r ≠ 0`, the ratio `c_{k + rn'}(Φ) / cₖ(Φ) = (u / (u + r))^{2m}` is at most
-`(|u| / (1 - |u|))^{2m} / r²`, so the sum of these ratios over `r ≠ 0` is at most
-`(π² / 3) (|u| / (1 - |u|))^{2m} ≤ 4 (|k| / (n' - |k|))^{2m}`. With the aliasing error of a general
-window (`TauCeti.norm_sub_nfftApprox_le`) this gives the error bound of the window method with the
-B-spline window: for `2n ≤ n'`, a trigonometric polynomial `f` on the band `-n ≤ k < n` and every
-real `x`,
+`|u| < 1` and `r ≠ 0`, the ratio `c_{k + rn'}(Φ) / cₖ(Φ) = (u / (u + r))^{2m}` is at most
+`(|u| / (1 - |u|))^{2m} / r²` (`Real.sinc_pi_mul_add_intCast_pow_le`), so the sum of these ratios
+over `r ≠ 0` is at most `(π² / 3) (|u| / (1 - |u|))^{2m} ≤ 4 (|k| / (n' - |k|))^{2m}`. With the
+aliasing error of a general window (`TauCeti.norm_sub_nfftApprox_le`) this gives the error bound of
+the window method with the B-spline window: for `2n ≤ n'`, a trigonometric polynomial `f` on the
+band `-n ≤ k < n` and every real `x`,
 
 `|f(x) - s(x)| ≤ 4 (n / (n' - n))^{2m} ∑ₖ |f̂ₖ|`,
 
@@ -48,7 +52,7 @@ that `s(x)` is a sum of at most `2m + 1` terms.
 * `TauCeti.summable_norm_fourierCoeffOn_periodize_bsplineWindow`: they are absolutely summable.
 * `TauCeti.fourierCoeffOn_periodize_bsplineWindow_ne_zero`: they do not vanish for `|k| < n'`.
 * `TauCeti.tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le`: the bound of the aliasing
-  ratios, which also bounds the error of the adjoint transform.
+  ratios `∑_{r ≠ 0} ‖c_{k + rn'}‖ / ‖cₖ‖` for `|k| < n'`.
 * `TauCeti.norm_sub_nfftApprox_bsplineWindow_le`: the error bound of the window method.
 * `TauCeti.card_filter_periodize_bsplineWindow_ne_zero_le`: locality of the window.
 
@@ -69,7 +73,8 @@ open scoped Real FourierTransform
 namespace TauCeti
 
 /-- The B-spline window `φ(x) = M_{2m}(n' x / (2π))` for a grid of `n'` points, with the centred
-cardinal B-spline `M_{2m}` of order `2m`. -/
+cardinal B-spline `M_{2m}` of order `2m` for `m ≥ 1`. For `m = 0` the index `2 * m - 1` truncates
+to `0`, so the window is built from `M₁`, the indicator function of `[-1/2, 1/2)`. -/
 def bsplineWindow (n' m : ℕ) (x : ℝ) : ℝ :=
   centeredBSpline (2 * m - 1) (n' * x / (2 * π))
 
@@ -82,8 +87,8 @@ theorem bsplineWindow_def (n' m : ℕ) (x : ℝ) :
 theorem bsplineWindow_nonneg (n' m : ℕ) (x : ℝ) : 0 ≤ bsplineWindow n' m x :=
   centeredBSpline_nonneg _ _
 
-/-- The B-spline window of order `2m`, `m ≥ 1`, vanishes for `|n' x / (2π)| > m`, that is outside
-`|x| ≤ 2πm / n'`. -/
+/-- The B-spline window of order `2m`, `m ≥ 1`, vanishes for `|n' x / (2π)| > m`, that is, when
+`n' ≠ 0`, outside `|x| ≤ 2πm / n'`. -/
 theorem bsplineWindow_eq_zero_of_lt_abs {n' m : ℕ} (hm : 1 ≤ m) {x : ℝ}
     (hx : (m : ℝ) < |n' * x / (2 * π)|) : bsplineWindow n' m x = 0 := by
   refine centeredBSpline_eq_zero_of_lt_abs ?_
@@ -123,22 +128,21 @@ theorem continuous_periodize_bsplineWindow {n' m : ℕ} (hn' : n' ≠ 0) (hm : 1
 private theorem fourier_bsplineWindow {n' m : ℕ} (hn' : n' ≠ 0) (hm : 1 ≤ m) (k : ℤ) :
     𝓕 (fun x ↦ (bsplineWindow n' m x : ℂ)) (k / (2 * π)) =
       (2 * π / n' : ℝ) • (Real.sinc (k * π / n') : ℂ) ^ (2 * m) := by
-  have hn : (n' : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn'
-  set a : ℝ := n' / (2 * π)
-  set G : ℝ → ℂ := fun y ↦ 𝐞 (-(y * (k / n'))) • (centeredBSpline (2 * m - 1) y : ℂ)
-  have hG (v : ℝ) : 𝐞 (-(v * (k / (2 * π)))) • (bsplineWindow n' m v : ℂ) = G (a * v) := by
-    simp only [G, a, bsplineWindow_def]
-    congr 3
-    · field_simp
-    · field_simp
-  rw [Real.fourier_real_eq]
-  simp only [hG]
-  rw [Measure.integral_comp_mul_left G a, ← Real.fourier_real_eq, fourier_centeredBSpline,
-    Nat.sub_add_cancel (by omega)]
+  have ha : (n' / (2 * π) : ℝ) ≠ 0 := div_ne_zero (Nat.cast_ne_zero.2 hn') (by positivity)
+  -- the Fourier transform on `ℝ` is the one of `Fourier.fourierIntegral` for the character `𝐞`
+  have he (f : ℝ → ℂ) (w : ℝ) : 𝓕 f w = Fourier.fourierIntegral 𝐞 volume f w := by
+    simp [Real.fourier_real_eq, Fourier.fourierIntegral, VectorFourier.fourierIntegral, mul_comm]
+  have h := Fourier.fourierIntegral_comp_mul_right 𝐞 volume
+    (fun y ↦ (centeredBSpline (2 * m - 1) y : ℂ)) (Units.mk0 _ ha) (k / (2 * π))
+  simp only [← he, Units.val_mk0, Units.val_inv_eq_inv_val, distribHaarChar_real_eq,
+    Module.finrank_self, pow_one, fourier_centeredBSpline,
+    Nat.sub_add_cancel (by omega : 1 ≤ 2 * m)] at h
+  simp only [bsplineWindow_def, mul_div_assoc', ← mul_comm (n' : ℝ)] at h ⊢
+  rw [h]
   congr 1
-  · rw [inv_div, abs_of_pos (by positivity)]
+  · rw [coe_nnNorm, Real.norm_of_nonneg (by positivity), inv_div]
   · congr 3
-    ring
+    field_simp
 
 /-- **Fourier coefficients of the periodized B-spline window.** For `n' ≥ 1` and `m ≥ 1`, the
 `2π`-periodization of the B-spline window `φ(x) = M_{2m}(n' x / (2π))` has the Fourier
@@ -163,18 +167,6 @@ private theorem norm_fourierCoeffOn_periodize_bsplineWindow {n' m : ℕ} (hn' : 
   rw [fourierCoeffOn_periodize_bsplineWindow hn' hm, norm_mul, norm_pow, norm_inv,
     Complex.norm_natCast, Complex.norm_real, Real.norm_eq_abs, pow_mul, pow_mul, sq_abs]
 
-/-- The even powers of `sinc` decay like the inverse square: `sinc x ^ (2m) ≤ x⁻²` for `m ≥ 1` and
-`x ≠ 0`. -/
-private theorem sinc_pow_two_mul_le_inv_sq {m : ℕ} (hm : 1 ≤ m) {x : ℝ} (hx : x ≠ 0) :
-    Real.sinc x ^ (2 * m) ≤ (x ^ 2)⁻¹ := by
-  have h1 : Real.sinc x ^ 2 ≤ 1 := by
-    rw [← sq_abs]
-    exact pow_le_one₀ (abs_nonneg _) (Real.abs_sinc_le_one x)
-  rw [pow_mul]
-  refine (pow_le_of_le_one (sq_nonneg _) h1 (by omega)).trans ?_
-  rw [Real.sinc_of_ne_zero hx, div_pow, div_eq_mul_inv]
-  exact mul_le_of_le_one_left (by positivity) (Real.sin_sq_le_one x)
-
 /-- The Fourier coefficients of the periodized B-spline window are absolutely summable. -/
 theorem summable_norm_fourierCoeffOn_periodize_bsplineWindow {n' m : ℕ} (hn' : n' ≠ 0)
     (hm : 1 ≤ m) :
@@ -185,7 +177,7 @@ theorem summable_norm_fourierCoeffOn_periodize_bsplineWindow {n' m : ℕ} (hn' :
   filter_upwards [(Set.finite_singleton (0 : ℤ)).compl_mem_cofinite] with k hk
   have hk : (k : ℝ) ≠ 0 := Int.cast_ne_zero.2 hk
   rw [norm_norm, norm_fourierCoeffOn_periodize_bsplineWindow hn' hm, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ((sinc_pow_two_mul_le_inv_sq hm
+  refine mul_le_mul_of_nonneg_left ((Real.sinc_pow_two_mul_le_inv_sq hm
     (by positivity)).trans_eq ?_) (by positivity)
   field_simp
 
@@ -203,56 +195,11 @@ theorem fourierCoeffOn_periodize_bsplineWindow_ne_zero {n' m : ℕ} (hm : 1 ≤ 
   have : |(k : ℝ)| < n' := by exact_mod_cast hk
   nlinarith [Real.pi_pos]
 
-/-- For `|u| ≤ 1/2`, `r ≠ 0` and `m ≥ 1`, the aliased B-spline factor `sinc (π(u + r))^{2m}` is at
-most `(|u| / (1 - |u|))^{2m} r⁻²` times `sinc (πu)^{2m}`. -/
-private theorem sinc_pi_mul_add_intCast_pow_le {u : ℝ} (hu : |u| ≤ 1 / 2) {r : ℤ} (hr : r ≠ 0)
-    {m : ℕ} (hm : 1 ≤ m) :
-    Real.sinc (π * (u + r)) ^ (2 * m) ≤
-      (|u| / (1 - |u|)) ^ (2 * m) * ((r : ℝ) ^ 2)⁻¹ * Real.sinc (π * u) ^ (2 * m) := by
-  have hr1 : (1 : ℝ) ≤ |(r : ℝ)| := by exact_mod_cast Int.one_le_abs hr
-  have hev : Even (2 * m) := even_two_mul m
-  rcases eq_or_ne u 0 with rfl | hu0
-  · rw [zero_add, Real.sinc_pi_mul_intCast hr, abs_zero, zero_div, zero_pow (by omega), zero_mul,
-      zero_mul]
-  have hur : 0 < |u + r| := by
-    refine abs_pos.2 fun h ↦ ?_
-    have : |(r : ℝ)| = |u| := by rw [show (r : ℝ) = -u by linarith, abs_neg]
-    linarith
-  -- in absolute values, `|sinc (π(u + r))| = |sin (πu)| / (π|u + r|)`
-  have hsinc (v : ℝ) (hv : v ≠ 0) : |Real.sinc (π * v)| = |Real.sin (π * v)| / (π * |v|) := by
-    rw [Real.sinc_of_ne_zero (mul_ne_zero Real.pi_ne_zero hv), abs_div, abs_mul,
-      abs_of_pos Real.pi_pos]
-  have hsin : |Real.sin (π * (u + r))| = |Real.sin (π * u)| := by
-    rw [mul_add, mul_comm π (r : ℝ), Real.sin_add_int_mul_pi, abs_mul, abs_zpow, abs_neg,
-      abs_one, one_zpow, one_mul]
-  rw [← hev.pow_abs, ← hev.pow_abs (Real.sinc (π * u)), hsinc _ (abs_pos.1 hur), hsinc _ hu0,
-    hsin]
-  -- the key inequality `(1 - |u|)|r| ≤ |u + r|`
-  have hkey : (1 - |u|) * |(r : ℝ)| ≤ |u + r| := by
-    have := abs_sub_abs_le_abs_sub (r : ℝ) (-u)
-    rw [sub_neg_eq_add, abs_neg, add_comm (r : ℝ)] at this
-    nlinarith [abs_nonneg u]
-  have hu1 : 0 < 1 - |u| := by linarith
-  set S := |Real.sin (π * u)|
-  have hbase : S / (π * |u + r|) ≤ |u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|)) := by
-    rw [show |u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|)) =
-      S / (π * ((1 - |u|) * |(r : ℝ)|)) by field_simp]
-    gcongr
-  calc (S / (π * |u + r|)) ^ (2 * m)
-      ≤ (|u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|))) ^ (2 * m) := by gcongr
-    _ = (|u| / (1 - |u|)) ^ (2 * m) * (1 / |(r : ℝ)|) ^ (2 * m) * (S / (π * |u|)) ^ (2 * m) := by
-        rw [mul_pow, mul_pow]
-    _ ≤ (|u| / (1 - |u|)) ^ (2 * m) * ((r : ℝ) ^ 2)⁻¹ * (S / (π * |u|)) ^ (2 * m) := by
-        gcongr
-        rw [← sq_abs (r : ℝ), ← inv_pow, ← one_div]
-        exact pow_le_pow_of_le_one (by positivity) (div_le_one_of_le₀ hr1 (by positivity))
-          (by omega)
-
-/-- **The aliasing ratios of the B-spline window.** For `n' ≥ 1`, `m ≥ 1` and `2|k| ≤ n'`, the
+/-- **The aliasing ratios of the B-spline window.** For `n' ≥ 1`, `m ≥ 1` and `|k| < n'`, the
 ratios `‖c_{k + rn'}‖ / ‖cₖ‖` of the Fourier coefficients of the periodized B-spline window sum,
 over `r ≠ 0`, to at most `4 (|k| / (n' - |k|))^{2m}`. -/
 theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hn' : n' ≠ 0)
-    (hm : 1 ≤ m) {k : ℤ} (hk : 2 * |k| ≤ n') :
+    (hm : 1 ≤ m) {k : ℤ} (hk : |k| < n') :
     (∑' r : ℤ, if r = 0 then 0 else
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos
           (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) (k + r * n')‖ /
@@ -260,17 +207,18 @@ theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hn
           (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) k‖) ≤
       4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) := by
   have hn : (0 : ℝ) < n' := by positivity
-  have hk' : 2 * |(k : ℝ)| ≤ n' := by exact_mod_cast hk
+  have hk' : |(k : ℝ)| < n' := by exact_mod_cast hk
   set u : ℝ := k / n'
-  have hu : |u| ≤ 1 / 2 := by
-    rw [abs_div, abs_of_pos hn, div_le_iff₀ hn]
-    linarith
+  have habs : |u| = |(k : ℝ)| / n' := by rw [abs_div, abs_of_pos hn]
+  have hu : |u| < 1 := by
+    rw [habs, div_lt_one hn]
+    exact hk'
   set A := (|u| / (1 - |u|)) ^ (2 * m)
   have hA : A = (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) := by
     simp only [A]
     congr 1
-    rw [show |u| = |(k : ℝ)| / n' by rw [abs_div, abs_of_pos hn]]
-    have : (n' : ℝ) - |(k : ℝ)| ≠ 0 := by linarith [abs_nonneg (k : ℝ)]
+    rw [habs]
+    have : (n' : ℝ) - |(k : ℝ)| ≠ 0 := by linarith
     field_simp
   have hpos : 0 < Real.sinc (π * u) ^ (2 * m) := by
     refine pow_pos (Real.sinc_pos ?_) _
@@ -284,12 +232,17 @@ theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hn
           (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) k‖) ≤ A * ((r : ℝ) ^ 2)⁻¹ := by
     split_ifs with hr
     · simp [hr]
+    have hkr : ((k + r * n' : ℤ) : ℝ) * π / n' = π * (u + r) := by
+      simp only [u]
+      push_cast
+      field_simp
+    have hk0 : (k : ℝ) * π / n' = π * u := by
+      simp only [u]
+      field_simp
     rw [norm_fourierCoeffOn_periodize_bsplineWindow hn' hm,
-      norm_fourierCoeffOn_periodize_bsplineWindow hn' hm,
-      show ((k + r * n' : ℤ) : ℝ) * π / n' = π * (u + r) by simp only [u]; push_cast; field_simp,
-      show (k : ℝ) * π / n' = π * u by simp only [u]; field_simp,
+      norm_fourierCoeffOn_periodize_bsplineWindow hn' hm, hkr, hk0,
       mul_div_mul_left _ _ (by positivity), div_le_iff₀ hpos]
-    exact sinc_pi_mul_add_intCast_pow_le hu hr hm
+    exact Real.sinc_pi_mul_add_intCast_pow_le hu hr hm
   have hsum := hasSum_int_inv_sq.mul_left A
   have hpi : π ^ 2 / 3 ≤ 4 := by
     have : π ^ 2 < 3.15 ^ 2 := pow_lt_pow_left₀ Real.pi_lt_d2 Real.pi_pos.le two_ne_zero
@@ -320,7 +273,7 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : 2 * n ≤ n') 
     have : (2 * n : ℝ) ≤ n' := by exact_mod_cast hn
     have : (0 : ℝ) < n := by exact_mod_cast hn0
     linarith
-  -- every frequency of the band satisfies `2|k| ≤ n'` and `|k| ≤ n`
+  -- every frequency of the band satisfies `|k| ≤ n`, hence `|k| < n'`
   have hband {k : ℤ} (hk : k ∈ band n) : |k| ≤ n := by
     rw [mem_band] at hk
     rw [abs_le]
@@ -336,25 +289,10 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : 2 * n ≤ n') 
   have hk' : |(k : ℝ)| ≤ n := by exact_mod_cast hk
   rw [mul_comm (‖fh k‖)]
   gcongr
-  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hn' hm (by omega)).trans ?_
+  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hn' hm
+    (hk.trans_lt (by omega))).trans ?_
   gcongr
   exact div_nonneg (abs_nonneg _) (by linarith)
-
-/-- Where the B-spline `M_{2m}` of the window does not vanish, its argument lies in
-`[-(m + 1/2), m + 1/2)`. For `m ≥ 1` this follows from the support `[-m, m]`, and for `m = 0`
-the window is the indicator function of `[-1/2, 1/2)`. -/
-private theorem mem_Ico_of_centeredBSpline_two_mul_sub_one_ne_zero {m : ℕ} {y : ℝ}
-    (hy : centeredBSpline (2 * m - 1) y ≠ 0) : y ∈ Set.Ico (-(m + 1 / 2 : ℝ)) (m + 1 / 2) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simpa [Set.indicator_apply] using hy
-  have h : |y| ≤ m := by
-    by_contra h
-    refine hy (centeredBSpline_eq_zero_of_lt_abs ?_)
-    rw [Nat.cast_sub (by omega)]
-    push_cast
-    linarith
-  rw [abs_le] at h
-  constructor <;> linarith
 
 /-- **Locality of the B-spline window.** For every `x`, at most `2m + 1` of the `n'` grid
 translates `Φ(x - 2πl/n')`, `l < n'`, of the periodized B-spline window are nonzero. -/

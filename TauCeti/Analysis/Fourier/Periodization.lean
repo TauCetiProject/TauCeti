@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.FourierTransform
-import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Periodization of functions on the real line
@@ -52,30 +52,14 @@ open scoped FourierTransform
 
 namespace TauCeti
 
-section Topological
+section Zero
 
-variable {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
+variable {E : Type*} [Zero E]
 
-/-- The `T`-periodization `x ↦ ∑' r : ℤ, f (x + r * T)` of a function `f` on the real line. -/
-def periodize (T : ℝ) (f : ℝ → E) (x : ℝ) : E :=
-  ∑' r : ℤ, f (x + r * T)
-
-/-- The defining formula of `periodize`. -/
-theorem periodize_def (T : ℝ) (f : ℝ → E) (x : ℝ) :
-    periodize T f x = ∑' r : ℤ, f (x + r * T) :=
-  (rfl)
-
-/-- The periodization is `T`-periodic. -/
-theorem periodic_periodize (T : ℝ) (f : ℝ → E) : Function.Periodic (periodize T f) T := by
-  intro x
-  rw [periodize_def, periodize_def, ← (Equiv.addRight (1 : ℤ)).tsum_eq fun r : ℤ ↦ f (x + r * T)]
-  congr 1 with r
-  simp only [Equiv.coe_addRight, Int.cast_add, Int.cast_one]
-  ring_nf
-
-omit [TopologicalSpace E] in
 /-- Near each point, only finitely many translates of a compactly supported function by the
-integer multiples of `T ≠ 0` are nonzero. -/
+integer multiples of `T ≠ 0` are nonzero. This is the one-dimensional, period-`T` analogue of
+`HasCompactSupport.exists_finset_eventually_comp_add_eq_zero` in
+`TauCeti.Analysis.Fourier.Torus.Periodization`, whose proof it follows. -/
 theorem _root_.HasCompactSupport.exists_finset_eventually_comp_add_mul_eq_zero {f : ℝ → E}
     (hf : HasCompactSupport f) {T : ℝ} (hT : T ≠ 0) (x₀ : ℝ) :
     ∃ s : Finset ℤ, ∀ᶠ x in 𝓝 x₀, ∀ r ∉ s, f (x + r * T) = 0 := by
@@ -100,8 +84,32 @@ theorem _root_.HasCompactSupport.exists_finset_eventually_comp_add_mul_eq_zero {
   rw [Finset.mem_Icc, ← abs_le]
   exact_mod_cast h4
 
+end Zero
+
+section Topological
+
+variable {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
+
+/-- The `T`-periodization `x ↦ ∑' r : ℤ, f (x + r * T)` of a function `f` on the real line. -/
+def periodize (T : ℝ) (f : ℝ → E) (x : ℝ) : E :=
+  ∑' r : ℤ, f (x + r * T)
+
+/-- The defining formula of `periodize`. -/
+theorem periodize_def (T : ℝ) (f : ℝ → E) (x : ℝ) :
+    periodize T f x = ∑' r : ℤ, f (x + r * T) :=
+  (rfl)
+
+/-- The periodization is `T`-periodic. -/
+theorem periodic_periodize (T : ℝ) (f : ℝ → E) : Function.Periodic (periodize T f) T := by
+  intro x
+  rw [periodize_def, periodize_def, ← (Equiv.addRight (1 : ℤ)).tsum_eq fun r : ℤ ↦ f (x + r * T)]
+  congr 1 with r
+  simp only [Equiv.coe_addRight, Int.cast_add, Int.cast_one]
+  ring_nf
+
 /-- The periodization of a continuous compactly supported function by a nonzero period is
-continuous. -/
+continuous. The proof is that of `UnitAddTorus.contDiff_tsum_comp_add` for the torus: near each
+point the series is a finite sum. -/
 theorem continuous_periodize [ContinuousAdd E] {f : ℝ → E} (hf : Continuous f)
     (hc : HasCompactSupport f) {T : ℝ} (hT : T ≠ 0) : Continuous (periodize T f) := by
   refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
@@ -116,23 +124,18 @@ section Integral
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- **Unfolding over the period intervals.** For `T > 0` and an integrable `g`, the integrals over
-`[0, T]` of the translates `x ↦ g (x + r * T)` sum to the integral of `g` over `ℝ`. -/
+`[0, T]` of the translates `x ↦ g (x + r * T)` sum to the integral of `g` over `ℝ`. This is
+Mathlib's `MeasureTheory.Integrable.hasSum_intervalIntegral_comp_add_int`, for period `1`, applied
+to the rescaled function `x ↦ T • g (T * x)`. -/
 theorem hasSum_intervalIntegral_comp_add_mul {g : ℝ → F} (hg : Integrable g) {T : ℝ}
     (hT : 0 < T) : HasSum (fun r : ℤ ↦ ∫ x in 0..T, g (x + r * T)) (∫ x, g x) := by
-  set B : ℤ → Set ℝ := fun r ↦ Ioc (r * T) ((r + 1) * T)
-  have hBd : Pairwise (Function.onFun Disjoint B) := by
-    simpa only [B, zero_add, zsmul_eq_mul, Int.cast_add, Int.cast_one] using
-      pairwise_disjoint_Ioc_add_zsmul (0 : ℝ) T
-  have hBu : ⋃ r, B r = univ := by
-    simpa only [B, zero_add, zsmul_eq_mul, Int.cast_add, Int.cast_one] using
-      iUnion_Ioc_add_zsmul hT (0 : ℝ)
-  have h := hasSum_integral_iUnion (fun r ↦ measurableSet_Ioc) hBd
-    (by rw [hBu]; exact hg.integrableOn)
-  rw [hBu, setIntegral_univ] at h
+  have h := ((hg.comp_mul_left' hT.ne').smul T).hasSum_intervalIntegral_comp_add_int
+  simp only [Pi.smul_apply, integral_smul, Measure.integral_comp_mul_left,
+    abs_of_pos (inv_pos.2 hT), smul_smul, mul_inv_cancel₀ hT.ne', one_smul,
+    intervalIntegral.integral_smul, mul_add] at h
   refine h.congr_fun fun r ↦ ?_
-  have hle : (r : ℝ) * T ≤ (r + 1) * T := by nlinarith
-  rw [intervalIntegral.integral_comp_add_right, zero_add, show T + r * T = (r + 1) * T by ring,
-    intervalIntegral.integral_of_le hle]
+  rw [intervalIntegral.smul_integral_comp_mul_left (fun x ↦ g (x + T * r)), mul_zero, mul_one]
+  simp only [mul_comm T]
 
 /-- **The unfolding identity.** For `T > 0` and an integrable `g`, the integral of the
 `T`-periodization of `g` over one period `[0, T]` is the integral of `g` over `ℝ`. -/

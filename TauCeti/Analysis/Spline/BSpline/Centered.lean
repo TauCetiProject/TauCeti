@@ -41,6 +41,8 @@ recurrence in `TauCeti.Analysis.Spline.BSpline.Basic`.
 * `TauCeti.centeredBSpline_one_apply`: `M₂` is the hat function `x ↦ max (1 - |x|) 0`.
 * `TauCeti.centeredBSpline_nonneg`, `TauCeti.centeredBSpline_eq_zero_of_lt_abs`,
   `TauCeti.continuous_centeredBSpline`: nonnegativity, support and continuity.
+* `TauCeti.mem_Ico_of_centeredBSpline_two_mul_sub_one_ne_zero`: the half-open support interval
+  of the splines `M_{2m}` of even order, including the indicator `M₁` for `m = 0`.
 * `TauCeti.fourier_centeredBSpline`, `TauCeti.integral_centeredBSpline_mul_exp`: the Fourier
   transform, with Mathlib's normalization and as the integral against `e^{-ixω}`.
 * `TauCeti.integral_centeredBSpline`: the integral over `ℝ` is `1`.
@@ -124,6 +126,22 @@ theorem centeredBSpline_eq_zero_of_lt_abs {n : ℕ} {x : ℝ} (hx : (n + 1 : ℝ
     centeredBSpline n x = 0 := by
   by_contra h
   exact hx.not_ge (abs_le.2 (support_centeredBSpline_subset n h))
+
+/-- Where the centred B-spline `M_{2m}` of even order does not vanish, its argument lies in
+`[-(m + 1/2), m + 1/2)`. For `m ≥ 1` this follows from the support `[-m, m]`, and for `m = 0` the
+index `2 * m - 1` truncates to `0` and the spline is the indicator function of `[-1/2, 1/2)`. -/
+theorem mem_Ico_of_centeredBSpline_two_mul_sub_one_ne_zero {m : ℕ} {y : ℝ}
+    (hy : centeredBSpline (2 * m - 1) y ≠ 0) : y ∈ Ico (-(m + 1 / 2 : ℝ)) (m + 1 / 2) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simpa [indicator_apply] using hy
+  have h : |y| ≤ m := by
+    by_contra h
+    refine hy (centeredBSpline_eq_zero_of_lt_abs ?_)
+    rw [Nat.cast_sub (by omega)]
+    push_cast
+    linarith
+  rw [abs_le] at h
+  constructor <;> linarith
 
 /-- Centred B-splines have compact support. -/
 theorem hasCompactSupport_centeredBSpline (n : ℕ) : HasCompactSupport (centeredBSpline n) :=
