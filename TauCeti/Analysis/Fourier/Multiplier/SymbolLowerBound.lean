@@ -73,9 +73,7 @@ private theorem packet_core_bound
   let Ψ : 𝓢(V, ℂ) := hψc.toSchwartzMap hψd
   have hΨ : (Ψ : V → ℂ) = ψ := funext (hψc.toSchwartzMap_toFun hψd)
   have hi := hm.integrable_smul_left_of_hasCompactSupport hψd.continuous hψc
-  have heq : (𝓕⁻ fun ξ ↦ ψ ξ • x) = fun z ↦ 𝓕⁻ ψ z • x := by
-    ext z
-    simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const ψ x (-z)
+  have heq : (𝓕⁻ fun ξ ↦ ψ ξ • x) = fun z ↦ 𝓕⁻ ψ z • x := funext (fourierInv_smul_const ψ x)
   have hinput : MemLp (𝓕⁻ fun ξ ↦ ψ ξ • x) p := by
     rw [heq, ← hΨ, ← SchwartzMap.fourierInv_coe]
     apply (memLp_iff_eLpNorm_of_ne_zero hp).2

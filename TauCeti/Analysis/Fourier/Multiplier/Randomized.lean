@@ -203,9 +203,8 @@ private theorem randomized_packet_limit_bound (h : FourierMultiplierBound p m C)
           (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
   have hpx : ∀ i, MemLp (𝓕⁻ (fun ξ ↦ φ ξ • x i)) p volume := by
     intro i
-    have heq : 𝓕⁻ (fun ξ ↦ φ ξ • x i) = fun z ↦ 𝓕⁻ (φ : V → ℂ) z • x i := by
-      ext z
-      simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const (φ : V → ℂ) (x i) (-z)
+    have heq : 𝓕⁻ (fun ξ ↦ φ ξ • x i) = fun z ↦ 𝓕⁻ (φ : V → ℂ) z • x i :=
+      funext (fourierInv_smul_const (φ : V → ℂ) (x i))
     rw [heq, ← SchwartzMap.fourierInv_coe]
     apply (memLp_iff_eLpNorm_of_ne_zero hp).2
     rw [eLpNorm_smul_const]
@@ -261,8 +260,8 @@ theorem FourierMultiplierBound.eLpNorm_sum_symbol_le
   simp only [Finset.smul_sum, smul_comm (𝓕⁻ (φ : V → ℂ) _)] at hnormX hnormY
   have hb := randomized_packet_limit_bound (ν := ν) h hp φ hφc a x ha
   have heq (i : ι) (z : V) : 𝓕⁻ (fun ξ ↦ φ ξ • x i) z =
-      𝓕⁻ (φ : V → ℂ) z • x i := by
-    simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const (φ : V → ℂ) (x i) (-z)
+      𝓕⁻ (φ : V → ℂ) z • x i :=
+    fourierInv_smul_const (φ : V → ℂ) (x i) z
   simp_rw [heq] at hb
   rw [hnormY, hnormX, mul_left_comm (C : ℝ≥0∞)] at hb
   exact (ENNReal.mul_le_mul_iff_right hφnorm

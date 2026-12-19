@@ -26,9 +26,10 @@ operators assembled from these blocks.
   (`TauCeti.norm_sum_smul_le_of_isStarProjection`). With unimodular phases `cᵢ = e(aᵢ y)` and
   `dⱼ = e(-bⱼ y)` the outer factors are partial isometries (unitary only when `∑ᵢ Pᵢ = 1` and
   `∑ⱼ Qⱼ = 1`; in general their restrictions to the ranges of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ` form unitary
-  groups with spectral values `aᵢ` and `bⱼ`), and their two-sided action does not increase the
-  gauge. Applying the bound with the conjugate phases gives equality
-  (`TauCeti.schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp`).
+  groups with spectral values `aᵢ` and `-bⱼ`), and their two-sided action does not increase the
+  gauge. Applying the bound with the conjugate phases gives equality; this orbit invariance is
+  `TauCeti.schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp`, proved in
+  `TauCeti.Analysis.OperatorIdeal.Family.Schatten.SpectralSchur`.
 * **Pinching.** Keeping only the blocks whose labels agree is a contraction:
   `‖∑_{a i = b j} Pᵢ A Qⱼ‖_p ≤ ‖A‖_p` for arbitrary labels `a : ι → γ` and `b : κ → γ`
   (`TauCeti.schattenGauge_sum_sum_ite_eq_comp_comp_le`). The kept part is the average, over all

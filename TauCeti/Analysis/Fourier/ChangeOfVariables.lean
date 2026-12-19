@@ -78,8 +78,7 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   Fourier transform by `-c`.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
   `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
-* `TauCeti.fourierInv_comp_sub_smul_const`: the inverse Fourier transform of a translated scalar
-  window times a constant vector is the modulated inverse transform of the window times it.
+* `TauCeti.fourierInv_smul_const`: the inverse Fourier transform of `f · • v` is `𝓕⁻ f · • v`.
 * `Real.conj_fourier_apply`: conjugating the Fourier transform of a scalar function reflects
   and conjugates its input. `Real.star_fourierInv_apply` gives the inverse-transform identity
   for values in any complex normed space with a continuous conjugate-linear involution.
@@ -340,15 +339,9 @@ theorem fourierInv_comp_sub_const (f : E → F) (a x : E) :
 inverse transform is multiplied by a character of modulus one. -/
 theorem eLpNorm_fourierInv_comp_sub_const (f : E → F) (a : E) (p : ℝ≥0∞) :
     eLpNorm (𝓕⁻ fun ξ ↦ f (ξ - a)) p volume = eLpNorm (𝓕⁻ f) p volume := by
-  by_cases hf : Integrable f
-  · exact eLpNorm_congr_norm_ae (hf.comp_sub_right a).continuous_fourierInv.aestronglyMeasurable
-      hf.continuous_fourierInv.aestronglyMeasurable
-      (.of_forall fun x ↦ by rw [fourierInv_comp_sub_const, Circle.norm_smul])
-  · have hfa : ¬Integrable (fun ξ ↦ f (ξ - a)) := by
-      intro h
-      exact hf (by simpa using h.comp_add_right a)
-    simp [Real.fourierInv_eq_zero_of_not_integrable hf,
-      Real.fourierInv_eq_zero_of_not_integrable hfa]
+  exact eLpNorm_congr_norm_ae (Real.continuous_fourierInv _).aestronglyMeasurable
+    (Real.continuous_fourierInv f).aestronglyMeasurable
+    (.of_forall fun x ↦ by rw [fourierInv_comp_sub_const, Circle.norm_smul])
 
 /-- An invertible affine change of frequency coordinates preserves membership of the inverse
 Fourier transform in `Lᵖ`, including finite-measure support at exponent zero. No integrability
@@ -377,11 +370,7 @@ theorem eLpNorm_fourierInv_comp_inv_smul_sub (g : E → F) (a : E)
       ENNReal.ofReal (R ^ ((finrank ℝ E : ℝ) - finrank ℝ E / r.toReal)) *
         eLpNorm (𝓕⁻ g) r volume := by
   rw [funext (fourierInv_comp_sub_const (fun ξ ↦ g (R⁻¹ • ξ)) a)]
-  have hc : Continuous (𝓕⁻ fun ξ ↦ g (R⁻¹ • ξ)) := by
-    by_cases hg : Integrable (fun ξ ↦ g (R⁻¹ • ξ))
-    · exact hg.continuous_fourierInv
-    · rw [Real.fourierInv_eq_zero_of_not_integrable hg]
-      exact continuous_const
+  have hc : Continuous (𝓕⁻ fun ξ ↦ g (R⁻¹ • ξ)) := Real.continuous_fourierInv _
   have hchar : Continuous (fun z : E ↦ 𝐞 ⟪a, z⟫) := by fun_prop
   exact (eLpNorm_congr_norm_ae (hchar.smul hc).aestronglyMeasurable
     hc.aestronglyMeasurable (ae_of_all _ fun z ↦ Circle.norm_smul _ _)).trans
@@ -424,14 +413,11 @@ theorem fourier_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (w : E) :
   simp only [Real.fourier_eq, ← smul_assoc]
   exact integral_smul_const _ v
 
-/-- The inverse Fourier transform of a translated scalar window times a constant vector is the
-modulated inverse transform of the window times that vector:
-`𝓕⁻ (φ (· - c) • x) z = 𝐞 ⟪c, z⟫ • 𝓕⁻ φ z • x`. -/
-theorem fourierInv_comp_sub_smul_const [CompleteSpace F] (φ : E → ℂ) (c : E) (x : F) (z : E) :
-    𝓕⁻ (fun ξ ↦ φ (ξ - c) • x) z = (𝐞 ⟪c, z⟫ : ℂ) • 𝓕⁻ φ z • x := by
-  rw [fourierInv_comp_sub_const (fun ξ ↦ φ ξ • x), Circle.smul_def]
-  congr 1
-  simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const φ x (-z)
+/-- The inverse Fourier transform of a scalar function times a constant vector:
+`𝓕⁻ (f · • v) w = 𝓕⁻ f w • v`. -/
+theorem fourierInv_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (w : E) :
+    𝓕⁻ (fun z ↦ f z • v) w = 𝓕⁻ f w • v := by
+  simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const f v (-w)
 
 /-- The Fourier transform of a finite sum `∑ i ∈ s, f i · • v i` of integrable scalar functions
 times constant vectors: `𝓕 (∑ i ∈ s, f i · • v i) w = ∑ i ∈ s, 𝓕 (f i) w • v i`. -/

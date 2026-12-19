@@ -89,7 +89,8 @@ private theorem eLpNorm_sum_fourierChar_smul_packet_le (h : FourierMultiplierBou
       simp [G]
     rw [hsum, Real.fourierInv_finsetSum s fun i _ ↦ hGi i, Finset.sum_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [fourierInv_comp_sub_smul_const, real_inner_smul_left, real_inner_smul_right, smul_comm]
+    rw [fourierInv_comp_sub_const (fun ξ ↦ φ ξ • x i), fourierInv_smul_const, Circle.smul_def,
+      real_inner_smul_left, real_inner_smul_right, smul_comm]
   have hGp : MemLp (𝓕⁻ G) p volume := by
     refine (hψp.norm.const_mul (∑ i ∈ s, ‖x i‖)).of_le
       hG.continuous_fourierInv.aestronglyMeasurable (.of_forall fun z ↦ ?_)
