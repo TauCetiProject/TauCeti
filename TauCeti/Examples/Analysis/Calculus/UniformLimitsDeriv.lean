@@ -80,9 +80,8 @@ theorem tendstoUniformlyOn_perturbedSquare :
   intro ε hε
   filter_upwards [(tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds hε)]
     with n hn x hx
-  rw [Real.dist_eq, perturbedSquare_apply, sub_add_cancel_left, abs_neg,
-    abs_of_nonneg (div_nonneg hx.1 n.cast_nonneg)]
-  exact (div_le_div_of_nonneg_right hx.2 n.cast_nonneg).trans_lt hn
+  have h : x / n < ε := (div_le_div_of_nonneg_right hx.2 n.cast_nonneg).trans_lt hn
+  simpa [perturbedSquare_apply, abs_of_nonneg hx.1] using h
 
 /-- The derivatives `uₙ' x = 2 x + 1 / n` converge uniformly to `2 x`. -/
 theorem tendstoUniformly_two_mul_add_one_div :
@@ -91,8 +90,7 @@ theorem tendstoUniformly_two_mul_add_one_div :
   intro ε hε
   filter_upwards [(tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds hε)]
     with n hn x
-  rwa [Real.dist_eq, sub_add_cancel_left, abs_neg,
-    abs_of_nonneg (one_div_nonneg.2 n.cast_nonneg)]
+  simpa [Real.dist_eq] using hn
 
 /-- **The first derivative of the limit at the boundary.** The uniform limit on `[0, 1]` of the
 jets `(uₙ, uₙ')` gives `x²` the derivative `2 t` within `[0, 1]` at every `t ∈ [0, 1]`. At the
