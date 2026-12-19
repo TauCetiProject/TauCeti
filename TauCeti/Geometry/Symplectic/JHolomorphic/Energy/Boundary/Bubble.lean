@@ -10,7 +10,8 @@ import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
-import TauCeti.Analysis.Hofer.ClosedSet
+import TauCeti.Analysis.Hofer
+import TauCeti.Geometry.Manifold.Complex.ClosedUpperHalfPlane
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -45,7 +46,7 @@ up to the real axis, in the second.
 ## The argument
 
 The centres and scales are chosen by Hofer's lemma within the closed upper half-plane
-(`TauCeti.exists_tendsto_mul_rescale_le_of_isClosed`), applied to `‖duₙ‖`: the rescaled maps have
+(`TauCeti.exists_tendsto_mul_rescale_le_of_isComplete`), applied to `‖duₙ‖`: the rescaled maps have
 derivative of norm one at the origin and at most two on rescaled balls of radii `Rₙ → ∞`. Along a
 subsequence the heights `im cₙ / εₙ` either tend to infinity or converge.
 
@@ -54,8 +55,9 @@ closed upper half-plane itself, with the point of normalized derivative at `i (i
 rescaling `w ↦ a + ε w` with `0 ≤ im a` and `ε > 0` maps the closed upper half-plane into itself,
 so a rescaled solution is again a solution, with boundary values in `L` when `a` is real. The
 rescaled maps are `2`-Lipschitz on growing half-discs, so Arzelà–Ascoli
-(`TauCeti.exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith_closedBall`, after projecting
-the plane onto the closed upper half-plane) gives a pointwise limit `v`. On each bounded half-disc,
+(`TauCeti.exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall`, parametrizing the closed
+upper half-plane by the plane through `closedUpperHalfPlaneModel.symm`) gives a pointwise limit
+`v`. On each bounded half-disc,
 smooth compactness up to the boundary for a convergent sequence
 (`TauCeti.contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto`) shows
 that all derivatives converge, and the half-discs exhaust the closed upper half-plane.
@@ -100,25 +102,12 @@ variable {J : V → V →L[ℝ] V} {W K : Set V} {L : Submodule ℝ V}
 private theorem im_add_smul (a w : ℂ) (ε : ℝ) : (a + ε • w).im = a.im + ε * w.im := by
   simp
 
-omit [FiniteDimensional ℝ V] in
-/-- The derivative within the closed upper half-plane of a map rescaled about a point `a` of the
-closed upper half-plane by `ε ≥ 0`: the rescaling maps the half-plane into itself, so the
-derivative within it is `ε` times that of the map. -/
-private theorem fderivWithin_comp_add_smul_of_im_nonneg {u : ℂ → V} {a w : ℂ} {ε : ℝ}
-    (ha : 0 ≤ a.im) (hε : 0 ≤ ε) (hw : 0 ≤ w.im)
-    (hu : DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} (a + ε • w)) :
-    fderivWithin ℝ (fun w ↦ u (a + ε • w)) {z | 0 ≤ z.im} w =
-      ε • fderivWithin ℝ u {z | 0 ≤ z.im} (a + ε • w) := by
-  have hg : HasFDerivAt (fun w : ℂ ↦ a + ε • w) (ε • ContinuousLinearMap.id ℝ ℂ) w :=
-    ((hasFDerivAt_id w).const_smul ε).const_add a
-  have hmaps : MapsTo (fun w : ℂ ↦ a + ε • w) {z | 0 ≤ z.im} {z | 0 ≤ z.im} := fun z hz ↦ by
-    simp only [mem_ofPred_eq, im_add_smul] at hz ⊢
-    positivity
-  have hU := uniqueDiffOn_setOfPred_le_im 0 w hw
-  refine (fderivWithin_comp w hu hg.differentiableAt.differentiableWithinAt hmaps hU).trans ?_
-  rw [hg.hasFDerivWithinAt.fderivWithin hU]
-  ext
-  simp
+/-- A rescaling `w ↦ a + ε w` about a point `a` of the closed upper half-plane by `ε ≥ 0` maps the
+closed upper half-plane into itself. -/
+private theorem mapsTo_add_smul_setOfPred_le_im {a : ℂ} {ε : ℝ} (ha : 0 ≤ a.im) (hε : 0 ≤ ε) :
+    MapsTo (fun w : ℂ ↦ a + ε • w) {z | 0 ≤ z.im} {z | 0 ≤ z.im} := fun z hz ↦ by
+  simp only [mem_ofPred_eq, im_add_smul] at hz ⊢
+  positivity
 
 omit [FiniteDimensional ℝ V] in
 /-- A solution rescaled about a point `a` of the closed upper half-plane by `ε > 0` is a solution
@@ -141,15 +130,12 @@ private theorem rescale_isSolution {U : Set ℂ} (hU : IsOpen U) {u : ℂ → V}
       MapsTo (fun w ↦ u (a + ε • w)) (Ω ∩ {z | 0 ≤ z.im}) K ∧
       ∀ y ∈ Ω ∩ {z | 0 ≤ z.im},
         ‖fderivWithin ℝ (fun w ↦ u (a + ε • w)) {z | 0 ≤ z.im} y‖ ≤ M := by
-  have hmem (w : ℂ) (hw : w ∈ Ω ∩ {z | 0 ≤ z.im}) : a + ε • w ∈ {z : ℂ | 0 ≤ z.im} ∩ U := by
-    refine ⟨?_, hΩU w hw⟩
-    have := hw.2
-    simp only [mem_ofPred_eq, im_add_smul] at this ⊢
-    positivity
+  have hmem (w : ℂ) (hw : w ∈ Ω ∩ {z | 0 ≤ z.im}) : a + ε • w ∈ {z : ℂ | 0 ≤ z.im} ∩ U :=
+    ⟨mapsTo_add_smul_setOfPred_le_im ha hε.le hw.2, hΩU w hw⟩
   have hder (w : ℂ) (hw : w ∈ Ω ∩ {z | 0 ≤ z.im}) :=
-    fderivWithin_comp_add_smul_of_im_nonneg ha hε.le hw.2
-      ((differentiableWithinAt_inter (hU.mem_nhds (hΩU w hw))).1
-        ((hu.differentiableOn one_ne_zero) _ (hmem w hw)))
+    fderivWithin_comp_add_smul ((differentiableWithinAt_inter (hU.mem_nhds (hΩU w hw))).1
+      ((hu.differentiableOn one_ne_zero) _ (hmem w hw))) (mapsTo_add_smul_setOfPred_le_im ha hε.le)
+      (uniqueDiffOn_setOfPred_le_im 0 w hw.2)
   refine ⟨hu.comp (contDiff_const.add (contDiff_id.const_smul ε)).contDiffOn hmem,
     fun y hy ↦ ?_, fun y hy hy0 ↦ ?_, fun w hw ↦ huK (hmem w hw), fun y hy ↦ ?_⟩
   · rw [hder y hy]
@@ -160,57 +146,6 @@ private theorem rescale_isSolution {U : Set ℂ} (hU : IsOpen U) {u : ℂ → V}
     exact hM y hy
 
 /-! ### Pointwise limits of rescaled maps -/
-
-/-- The projection `x + i y ↦ x + i max y 0` of the plane onto the closed upper half-plane. -/
-private def upperHalfProj (z : ℂ) : ℂ := ⟨z.re, max z.im 0⟩
-
-@[simp] private theorem upperHalfProj_re (z : ℂ) : (upperHalfProj z).re = z.re := rfl
-
-@[simp] private theorem upperHalfProj_im (z : ℂ) : (upperHalfProj z).im = max z.im 0 := rfl
-
-/-- The projection onto the closed upper half-plane is `1`-Lipschitz. -/
-private theorem norm_upperHalfProj_sub_le (z z' : ℂ) :
-    ‖upperHalfProj z - upperHalfProj z'‖ ≤ ‖z - z'‖ := by
-  simp only [norm_eq_sqrt_sq_add_sq, sub_re, sub_im, upperHalfProj]
-  have := sq_le_sq.2 (by simpa using abs_max_sub_max_le_abs z.im z'.im 0)
-  exact Real.sqrt_le_sqrt (by linarith)
-
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- **Arzelà–Ascoli along growing pieces of a closed set.** Let `P` be a `1`-Lipschitz retraction
-of the plane onto a set `T`, not increasing norms, and let the maps `wₙ` eventually be
-`2`-Lipschitz on `T ∩ closedBall 0 ρₙ`, with values there in a compact set, where `ρₙ → ∞`. Then a
-subsequence converges pointwise on `T`. -/
-private theorem exists_subseq_tendsto_of_lipschitzOnWith (hK : IsCompact K) {T : Set ℂ}
-    {P : ℂ → ℂ} (hP : LipschitzWith 1 P) (hPT : ∀ w, P w ∈ T) (hPid : ∀ w ∈ T, P w = w)
-    (hPn : ∀ w, ‖P w‖ ≤ ‖w‖) {w : ℕ → ℂ → V} {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop)
-    (h : ∀ᶠ n in atTop, LipschitzOnWith 2 (w n) (T ∩ closedBall 0 (ρ n)) ∧
-      MapsTo (w n) (T ∩ closedBall 0 (ρ n)) K) :
-    ∃ (φ : ℕ → ℕ) (g : ℂ → V), StrictMono φ ∧
-      ∀ y ∈ T, Tendsto (fun n ↦ w (φ n) y) atTop (𝓝 (g y)) := by
-  obtain ⟨N, hN⟩ := h.exists_forall_of_atTop
-  -- The coordinates `ℝ × ℝ → ℂ` are `2`-Lipschitz for the sup norm.
-  set e : ℝ × ℝ → ℂ := fun p ↦ equivRealProd.symm p
-  have he : LipschitzWith 2 e := LipschitzWith.of_dist_le_mul fun p q ↦ by
-    rw [Complex.dist_eq, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-    calc ‖e p - e q‖ ≤ |(e p - e q).re| + |(e p - e q).im| := norm_le_abs_re_add_abs_im _
-      _ = |p.1 - q.1| + |p.2 - q.2| := by simp [e]
-      _ ≤ _ := by push_cast; linarith [le_max_left |p.1 - q.1| |p.2 - q.2|,
-          le_max_right |p.1 - q.1| |p.2 - q.2|]
-  have hen (p : ℝ × ℝ) : ‖e p‖ ≤ 2 * ‖p‖ := by
-    simpa [e] using he.dist_le_mul p 0
-  have hmaps (n : ℕ) : MapsTo (fun p ↦ P (e p)) (closedBall 0 (ρ (n + N) / 2))
-      (T ∩ closedBall 0 (ρ (n + N))) := fun p hp ↦
-    ⟨hPT _, mem_closedBall_zero_iff.2 ((hPn _).trans ((hen p).trans
-      (by linarith [mem_closedBall_zero_iff.1 hp])))⟩
-  obtain ⟨φ, hφ, g', hg'⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith_closedBall
-    (w := fun n p ↦ w (n + N) (P (e p))) (L := 4) hK
-    (((tendsto_add_atTop_iff_nat N).2 hρ).atTop_div_const two_pos)
-    (fun n ↦ (((hN _ (Nat.le_add_left N n)).1.comp ((hP.comp he).lipschitzOnWith)
-      (hmaps n)).weaken (by norm_num)))
-    fun n p hp ↦ (hN _ (Nat.le_add_left N n)).2 (hmaps n hp)
-  refine ⟨fun n ↦ φ n + N, fun y ↦ g' (equivRealProd y),
-    fun m n hmn ↦ Nat.add_lt_add_right (hφ hmn) N, fun y hy ↦ ?_⟩
-  simpa [e, hPid y hy] using hg'.tendsto_at (equivRealProd y)
 
 omit [FiniteDimensional ℝ V] in
 /-- **Arzelà–Ascoli for half-discs.** Maps that are eventually `C¹` up to the real axis on the
@@ -225,14 +160,19 @@ private theorem exists_subseq_tendsto_of_norm_fderivWithin_le (hK : IsCompact K)
     ∃ (φ : ℕ → ℕ) (g : ℂ → V), StrictMono φ ∧
       ∀ y ∈ {z : ℂ | 0 ≤ z.im}, Tendsto (fun n ↦ v (φ n) y) atTop (𝓝 (g y)) := by
   set H : Set ℂ := {z | 0 ≤ z.im}
-  refine exists_subseq_tendsto_of_lipschitzOnWith hK (T := H) (P := upperHalfProj)
-    (LipschitzWith.of_dist_le_mul fun z z' ↦ by
-      simpa [dist_eq] using norm_upperHalfProj_sub_le z z')
-    (fun w ↦ show 0 ≤ (upperHalfProj w).im by simp)
-    (fun w hw ↦ Complex.ext rfl (by simp only [upperHalfProj_im]; exact max_eq_left hw))
-    (fun w ↦ by simpa [show upperHalfProj 0 = 0 from Complex.ext (by simp) (by simp)] using
-      norm_upperHalfProj_sub_le w 0)
+  -- The plane parametrizes the closed upper half-plane, clamping the imaginary part at zero.
+  set e : (ℝ × ℝ) ≃L[ℝ] ℂ := equivRealProdCLM.symm
+  set Q : ℝ × ℝ → ℂ := fun p ↦ (closedUpperHalfPlaneModel.symm (e p) : ℂ)
+  have hQ0 : Q 0 = 0 := by
+    simp only [Q, map_zero]
+    exact coe_closedUpperHalfPlaneModel_symm_of_im_nonneg zero_im.ge
+  have hQH : range Q = H := Subset.antisymm
+    (range_subset_iff.2 fun p ↦ (closedUpperHalfPlaneModel.symm (e p)).property) fun z hz ↦
+      ⟨e.symm z, by simp [Q, coe_closedUpperHalfPlaneModel_symm_of_im_nonneg hz]⟩
+  refine exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall hK (Q := Q) (L := 2)
+    (lipschitzWith_coe_closedUpperHalfPlaneModel_symm.comp e.lipschitzWith) hQH
     (tendsto_atTop_add_const_right _ (-1) hρ) (h.mono fun n ⟨hcd, hnK, hbd⟩ ↦ ?_)
+  rw [hQ0]
   -- The maps are `2`-Lipschitz on the convex half-discs of radii `ρₙ - 1`.
   have hsub : H ∩ closedBall 0 (ρ n + -1) ⊆ ball 0 (ρ n) ∩ H :=
     fun w hw ↦ ⟨closedBall_subset_ball (by linarith) hw.2, hw.1⟩
@@ -282,11 +222,13 @@ private theorem eventually_rescale_re_isSolution {U : Set ℂ} (hU : IsOpen U) {
   set a : ℂ := ((c n).re : ℂ)
   have hεn := hε n
   -- `c n = a + ε n • (i h)`, and rescaling about `a` scales distances to `c n` by `ε n`.
-  have hsub (w : ℂ) : a + ε n • w - c n = ε n • (w - (h : ℂ) * I) := by
-    apply Complex.ext <;> simp [a, h]
-    field_simp
   have hc' : a + ε n • ((h : ℂ) * I) = c n := by
-    rw [← sub_eq_zero, hsub, sub_self, smul_zero]
+    apply Complex.ext
+    · simp [a]
+    · simp [a, h, mul_div_cancel₀ _ hεn.ne']
+  have hsub (w : ℂ) : a + ε n • w - c n = ε n • (w - (h : ℂ) * I) := by
+    rw [← hc', smul_sub]
+    abel
   have hgood (w : ℂ) (hw : 0 ≤ w.im) (hwR : ‖w - (h : ℂ) * I‖ ≤ R n) :
       a + ε n • w ∈ U ∧ ε n * ‖fderivWithin ℝ (u n) {z | 0 ≤ z.im} (a + ε n • w)‖ ≤ 2 := by
     refine hn _ (by simpa [a] using mul_nonneg hεn.le hw) ?_
@@ -298,8 +240,8 @@ private theorem eventually_rescale_re_isSolution {U : Set ℂ} (hU : IsOpen U) {
       rw [hc']
       exact (differentiableWithinAt_inter (hU.mem_nhds hcU)).1
         ((hu n).differentiableOn one_ne_zero _ ⟨hc n, hcU⟩)
-    rw [fderivWithin_comp_add_smul_of_im_nonneg (by simp [a]) hεn.le
-      (by simpa [h] using div_nonneg (hc n) hεn.le) hdiff, norm_smul,
+    rw [fderivWithin_comp_add_smul hdiff (mapsTo_add_smul_setOfPred_le_im (by simp [a]) hεn.le)
+      (uniqueDiffOn_setOfPred_le_im 0 _ (by simpa [h] using div_nonneg (hc n) hεn.le)), norm_smul,
       Real.norm_of_nonneg hεn.le, hc', hn1]
   · have hh : ‖(h : ℂ) * I‖ ≤ B := by
       simpa [h, abs_of_nonneg (hc n), abs_of_pos hεn] using hBn
@@ -308,17 +250,6 @@ private theorem eventually_rescale_re_isSolution {U : Set ℂ} (hU : IsOpen U) {
     exact rescale_isSolution hU (hu n) (hCR n) (huL n) (huK n) (by simp [a]) hεn
       (fun w hw ↦ (hgood w hw.2 (hin w hw)).1) (fun _ _ _ ↦ by simp [a])
       fun w hw ↦ (hgood w hw.2 (hin w hw)).2
-
-/-- Locally uniform convergence on the traces `ball 0 m ∩ s` of the discs about the origin gives
-locally uniform convergence on `s`, as these traces are neighbourhoods within `s`. -/
-private theorem tendstoLocallyUniformlyOn_of_forall_ball_inter {E : Type*} [UniformSpace E]
-    {F : ℕ → ℂ → E} {f : ℂ → E} {s : Set ℂ}
-    (h : ∀ m : ℕ, TendstoLocallyUniformlyOn F f atTop (ball 0 m ∩ s)) :
-    TendstoLocallyUniformlyOn F f atTop s := fun U hU x hx ↦ by
-  obtain ⟨m, hm⟩ := exists_nat_gt ‖x‖
-  obtain ⟨t, ht, htev⟩ := h m U hU x ⟨mem_ball_zero_iff.2 hm, hx⟩
-  exact ⟨t, nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds
-    (isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hm))) ▸ ht, htev⟩
 
 /-- **The half-plane bubble.** Let `cₙ` be points of the closed upper half-plane and `εₙ > 0`
 scales whose heights `im cₙ / εₙ` converge to `h₀`, such that eventually `εₙ ‖duₙ(cₙ)‖ = 1`, and
@@ -358,18 +289,19 @@ private theorem exists_halfPlane_bubble (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞
   have hR' : Tendsto (fun n ↦ R n - (h₀ + 1)) atTop atTop := tendsto_atTop_add_const_right _ _ hR
   -- Along a subsequence the rescaled maps converge pointwise on the closed upper half-plane.
   obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_norm_fderivWithin_le hK hR'
-    (hsol.mono fun n hn ↦ let h := hn.2 _ le_rfl; ⟨h.1, h.2.2.2.1, h.2.2.2.2⟩)
+    (hsol.mono fun n hn ↦ (hn.2 _ le_rfl).elim fun hcd ⟨_, _, hnK, hbd⟩ ↦ ⟨hcd, hnK, hbd⟩)
   -- On each half-disc of integer radius, the whole subsequence converges with all derivatives.
   have hm (m : ℕ) := contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
     hW hJ hK hKW hJsq hLV hJL isOpen_ball (u := fun n ↦ v' (φ n)) (v := g) (M := 2)
     (hφ.tendsto_atTop.eventually ((hsol.and (hR'.eventually_ge_atTop (m : ℝ))).mono
       fun n hn ↦ hn.1.2 m hn.2)) fun y hy ↦ hg y hy.2
+  choose hvm hvK hvL hvCR hconvm using hm
   have hball (x : ℂ) : ∃ m : ℕ, x ∈ ball (0 : ℂ) m :=
     (exists_nat_gt ‖x‖).imp fun _ hm ↦ mem_ball_zero_iff.2 hm
   have hv : ContDiffOn ℝ ∞ g H := contDiffOn_of_locally_contDiffOn fun x _ ↦
     let ⟨m, hxm⟩ := hball x
-    ⟨_, isOpen_ball, hxm, by rw [inter_comm]; exact (hm m).1⟩
-  have hconv (i : ℕ) := tendstoLocallyUniformlyOn_of_forall_ball_inter fun m ↦ (hm m).2.2.2.2 i
+    ⟨_, isOpen_ball, hxm, by rw [inter_comm]; exact hvm m⟩
+  have hconv (i : ℕ) := tendstoLocallyUniformlyOn_of_forall_ball_inter fun m ↦ hconvm m i
   have hnorm1 (f : ℂ → V) (y : ℂ) (hy : y ∈ H) :
       ‖iteratedFDerivWithin ℝ 1 f H y‖ = ‖fderivWithin ℝ f H y‖ :=
     norm_iteratedFDerivWithin_one f (uniqueDiffOn_setOfPred_le_im 0 y hy)
@@ -383,9 +315,9 @@ private theorem exists_halfPlane_bubble (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞
   have h1 := (continuous_norm.tendsto _).comp ((hconv 1).tendsto_comp
     (hv.continuousOn_iteratedFDerivWithin (by simp) (uniqueDiffOn_setOfPred_le_im 0) _ hh₀) hh₀ hw₀)
   refine ⟨φ, g, hφ, hv, fun y hy ↦ ?_, fun s ↦ ?_, fun y hy ↦ ?_, ?_, fun y hy ↦ ?_, hconv⟩
-  · exact (hball y).elim fun m hym ↦ (hm m).2.1 ⟨hym, hy⟩
-  · exact (hball s).elim fun m hsm ↦ (hm m).2.2.1 s hsm (by simp)
-  · exact (hball y).elim fun m hym ↦ (hm m).2.2.2.1 y ⟨hym, hy⟩
+  · exact (hball y).elim fun m hym ↦ hvK m ⟨hym, hy⟩
+  · exact (hball s).elim fun m hsm ↦ hvL m s hsm (by simp)
+  · exact (hball y).elim fun m hym ↦ hvCR m y ⟨hym, hy⟩
   · rw [← hnorm1 g _ hh₀]
     refine tendsto_nhds_unique h1 (tendsto_const_nhds.congr' ?_)
     filter_upwards [hφ.tendsto_atTop.eventually hsol] with n hn
@@ -398,7 +330,8 @@ private theorem exists_halfPlane_bubble (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞
       with n hn
     simp only [Function.comp_apply]
     rw [hnorm1 _ y hy]
-    exact (hn.1.2 m hn.2).2.2.2.2 y ⟨hym, hy⟩
+    obtain ⟨-, -, -, -, hbd⟩ := hn.1.2 m hn.2
+    exact hbd y ⟨hym, hy⟩
 
 /-! ### The plane bubble -/
 
@@ -479,7 +412,8 @@ private theorem eventually_rescale_sub_isSolution {U : Set ℂ} (hU : IsOpen U)
     rw [smul_sub]; abel
   have ha : 0 ≤ (c n - ε n • b).im := by
     have := (le_div_iff₀ hεn).1 (hm.trans (min_le_right _ _))
-    simp [b]
+    have him : (c n - ε n • b).im = (c n).im - ε n * (m + 1) := by simp [b]
+    rw [him]
     linarith
   have hgood (w : ℂ) (hw : w ∈ ball b m ∩ {z | 0 ≤ z.im}) :
       c n - ε n • b + ε n • w ∈ U ∧
@@ -498,8 +432,9 @@ private theorem eventually_rescale_sub_isSolution {U : Set ℂ} (hU : IsOpen U)
   -- The disc about `b` lies above the line `im = 1`, away from the real axis.
   exfalso
   have := (abs_im_le_norm (w - b)).trans_lt (mem_ball_iff_norm.1 hw)
-  simp [b, hw0] at this
-  linarith [neg_abs_le (-1 + -m)]
+  have him : (w - b).im = -(m + 1) := by simp [b, hw0]
+  rw [him] at this
+  linarith [neg_le_abs (-(m + 1))]
 
 omit [FiniteDimensional ℝ V] in
 /-- **Arzelà–Ascoli for discs.** Maps that are eventually differentiable on the discs `ball 0 ρₙ`,
@@ -510,9 +445,12 @@ private theorem exists_subseq_tendsto_of_norm_fderiv_le (hK : IsCompact K) {v : 
     (h : ∀ᶠ n in atTop, ∀ w : ℂ, ‖w‖ < ρ n →
       DifferentiableAt ℝ (v n) w ∧ ‖fderiv ℝ (v n) w‖ ≤ 2 ∧ v n w ∈ K) :
     ∃ (φ : ℕ → ℕ) (g : ℂ → V), StrictMono φ ∧ ∀ y, Tendsto (fun n ↦ v (φ n) y) atTop (𝓝 (g y)) := by
-  obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_lipschitzOnWith hK (T := univ) (P := id)
-    LipschitzWith.id (fun _ ↦ mem_univ _) (fun _ _ ↦ rfl) (fun _ ↦ le_rfl)
-    (hρ.atTop_div_const two_pos) ((h.and (hρ.eventually_gt_atTop 0)).mono fun n hn ↦ by
+  -- The plane is parametrized by `ℝ × ℝ`.
+  set e : (ℝ × ℝ) ≃L[ℝ] ℂ := equivRealProdCLM.symm
+  obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall hK (L := 2)
+    e.lipschitzWith e.surjective.range_eq (hρ.atTop_div_const two_pos)
+    ((h.and (hρ.eventually_gt_atTop 0)).mono fun n hn ↦ by
+      rw [map_zero]
       -- The maps are `2`-Lipschitz on the discs of radii `ρₙ / 2`.
       have hlt (w : ℂ) (hw : w ∈ univ ∩ closedBall 0 (ρ n / 2)) : ‖w‖ < ρ n :=
         (mem_closedBall_zero_iff.1 hw.2).trans_lt (half_lt_self hn.2)
@@ -561,6 +499,7 @@ private theorem contDiff_and_tendstoLocallyUniformly_of_translate (hW : IsOpen W
   have hm (m : ℕ) := contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
     hW hJ hK hKW hJsq hLV hJL isOpen_ball (M := 2) (v := fun w ↦ g (w - b m)) (h m)
     fun y _ ↦ hg (y - b m)
+  choose hgm hgK _ hgCR hconvm using hm
   -- On the disc about `b`, derivatives within the closed upper half-plane are derivatives.
   have hiter (F : ℂ → V) (m : ℕ) (x : ℂ) (hx : x ∈ ball (b m) m) (i : ℕ) :
       iteratedFDerivWithin ℝ i (fun w ↦ F (w - b m)) H x = iteratedFDeriv ℝ i F (x - b m) := by
@@ -574,7 +513,7 @@ private theorem contDiff_and_tendstoLocallyUniformly_of_translate (hW : IsOpen W
       (iteratedFDeriv ℝ i g) atTop := by
     rw [← tendstoLocallyUniformlyOn_univ, ← iUnion_ball_nat (0 : ℂ)]
     refine tendstoLocallyUniformlyOn_iUnion (fun m ↦ isOpen_ball) fun m ↦ ?_
-    have h' := (hm m).2.2.2.2 i
+    have h' := hconvm m i
     rw [inter_eq_left.2 (hbH m)] at h'
     simpa [Function.comp_def] using ((h'.congr fun n x hx ↦ hiter _ m x hx i).congr_right
       fun x hx ↦ hiter g m x hx i).comp (fun x ↦ x + b m) (hshift m)
@@ -586,13 +525,13 @@ private theorem contDiff_and_tendstoLocallyUniformly_of_translate (hW : IsOpen W
   refine ⟨contDiff_iff_contDiffAt.2 fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, hconv⟩
   · obtain ⟨m, hx, hHx⟩ := hball x
     have h1 : ContDiffAt ℝ ∞ (fun w ↦ g (w - b m)) (x + b m) :=
-      (hm m).1.contDiffAt (inter_mem (isOpen_ball.mem_nhds hx) hHx)
+      (hgm m).contDiffAt (inter_mem (isOpen_ball.mem_nhds hx) hHx)
     simpa [Function.comp_def] using
       h1.comp (f := fun x ↦ x + b m) x (contDiffAt_id.add contDiffAt_const)
   · obtain ⟨m, hx, -⟩ := hball x
-    simpa using (hm m).2.1 ⟨hx, hbH m hx⟩
+    simpa using hgK m ⟨hx, hbH m hx⟩
   · obtain ⟨m, hx, hHx⟩ := hball x
-    have h1 := (hm m).2.2.2.1 (x + b m) ⟨hx, hbH m hx⟩
+    have h1 := hgCR m (x + b m) ⟨hx, hbH m hx⟩
     rwa [fderivWithin_of_mem_nhds hHx, fderiv_comp_sub, add_sub_cancel_right] at h1
 
 /-- **The plane bubble.** Let `cₙ` be points of the closed upper half-plane and `εₙ > 0` scales
@@ -675,9 +614,9 @@ private theorem exists_rescale_of_tendsto_norm_fderivWithin {U : Set ℂ} (hU : 
     refine (((hu n).continuousOn_fderivWithin ((uniqueDiffOn_setOfPred_le_im 0).inter hU)
       le_rfl).norm.mono hsub).congr fun y hy ↦ ?_
     simp only [fderivWithin_inter (hU.mem_nhds (hsub hy).2)]
-  obtain ⟨c, ε, R, hcH, hε, hc, hε0, hR, hεR, hev⟩ := exists_tendsto_mul_rescale_le_of_isClosed
-    (Complex.isClosed_setOfPred_le_im 0) (half_pos hr) hz₀H hcont (fun _ _ _ ↦ norm_nonneg _) hz
-    hzz₀ hblow
+  obtain ⟨c, ε, R, hcH, hε, hc, hε0, hR, hεR, hev⟩ := exists_tendsto_mul_rescale_le_of_isComplete
+    (Complex.isClosed_setOfPred_le_im 0).isComplete (half_pos hr) hz₀H hcont
+    (fun _ _ _ ↦ norm_nonneg _) hz hzz₀ hblow
   -- Eventually the rescaled balls lie in the ball about `z₀` contained in `U`.
   have hball : ∀ᶠ n in atTop, dist (c n) z₀ + ε n * R n < r := by
     have := (tendsto_iff_dist_tendsto_zero.1 hc).add hεR

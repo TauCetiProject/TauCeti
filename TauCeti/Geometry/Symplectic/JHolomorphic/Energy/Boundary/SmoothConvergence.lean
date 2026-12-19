@@ -246,16 +246,15 @@ private theorem exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWit
         (iteratedFDerivWithin ℝ i v {z | 0 ≤ z.im}) atTop (Ω ∩ {z | 0 ≤ z.im}) := by
   set H : Set ℂ := {z | 0 ≤ z.im} with hH
   obtain ⟨N, hN⟩ := (hψ.tendsto_atTop.eventually hu).exists_forall_of_atTop
-  have hN' (n : ℕ) := hN (n + N) (Nat.le_add_left N n)
+  choose hcd hCR hL hK' hM using fun n ↦ hN (n + N) (Nat.le_add_left N n)
   obtain ⟨χ, w, hχ, hw, hwK, hwL, hwCR, hconv'⟩ :=
     exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_norm_le
-      (Ω := ⟨Ω, hΩ⟩) (u := fun n ↦ u (ψ (n + N))) hW hJ hK hKW hJsq hLV hJL
-      (fun n ↦ (hN' n).1) (fun n ↦ (hN' n).2.1) (fun n ↦ (hN' n).2.2.1)
-      (fun n ↦ (hN' n).2.2.2.1) fun C _ hC ↦ ⟨M, fun n y hy ↦ (hN' n).2.2.2.2 y (hC hy)⟩
-  -- The coercion of the open set `⟨Ω, hΩ⟩` is `Ω` by definition.
+      (Ω := ⟨Ω, hΩ⟩) (u := fun n ↦ u (ψ (n + N))) hW hJ hK hKW hJsq hLV hJL hcd hCR hL hK'
+      fun C _ hC ↦ ⟨M, fun n y hy ↦ hM n y (hC hy)⟩
   have hconv (i : ℕ) : TendstoLocallyUniformlyOn
       (fun n ↦ iteratedFDerivWithin ℝ i (u (ψ (χ n + N))) H)
-      (iteratedFDerivWithin ℝ i w H) atTop (Ω ∩ H) := hconv' i
+      (iteratedFDerivWithin ℝ i w H) atTop (Ω ∩ H) := by
+    simpa only [TopologicalSpace.Opens.coe_mk] using hconv' i
   have hχN : StrictMono fun n ↦ χ n + N := fun m n hmn ↦ Nat.add_lt_add_right (hχ hmn) N
   -- The limit `w` of the subsequence is the pointwise limit `v`.
   have hval : TendstoLocallyUniformlyOn (fun n ↦ u (ψ (χ n + N))) w atTop (Ω ∩ H) :=
@@ -311,23 +310,13 @@ theorem contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_
     exists_subseq_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto hW hJ hK hKW
       hJsq hLV hJL hΩ hu hv hψ
   obtain ⟨-, -, hv, hvK, hvL, hvCR, -⟩ := key strictMono_id
-  refine ⟨hv, hvK, hvL, hvCR, fun i U hU x hx ↦ ?_⟩
-  -- The whole sequence converges uniformly on a compact neighbourhood of `x` in `Ω ∩ {0 ≤ im}`:
-  -- else a subsequence stays away from `v`, and has no further subsequence converging to `v`.
-  obtain ⟨δ, hδ, hδΩ⟩ := Metric.isOpen_iff.1 hΩ x hx.1
-  set C : Set ℂ := closedBall x (δ / 2) ∩ {z | 0 ≤ z.im}
-  have hCΩ : C ⊆ Ω ∩ {z | 0 ≤ z.im} := fun y hy ↦
-    ⟨hδΩ (closedBall_subset_ball (half_lt_self hδ) hy.1), hy.2⟩
-  have hCc : IsCompact C :=
-    (isCompact_closedBall x (δ / 2)).inter_right (Complex.isClosed_setOfPred_le_im 0)
-  refine ⟨C, mem_of_superset (inter_mem_nhdsWithin _ (closedBall_mem_nhds x (half_pos hδ)))
-    fun y hy ↦ ⟨hy.2, hy.1.2⟩, ?_⟩
-  by_contra hne
-  obtain ⟨ψ, hψ, hψU⟩ := extraction_of_frequently_atTop (not_eventually.1 hne)
-  obtain ⟨χ, -, -, -, -, -, hconv⟩ := key hψ
-  obtain ⟨n, hn⟩ := ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hCc).1
-    ((hconv i).mono hCΩ) U hU).exists
-  exact hψU (χ n) hn
+  -- Every subsequence has a further subsequence converging to `v` with all its derivatives, so
+  -- the whole sequence does, on the locally closed set `Ω ∩ {0 ≤ im}`.
+  refine ⟨hv, hvK, hvL, hvCR, fun i ↦ tendstoLocallyUniformlyOn_of_forall_exists_subseq
+    (hΩ.isLocallyClosed.inter (Complex.isClosed_setOfPred_le_im 0).isLocallyClosed)
+    fun ψ hψ ↦ ?_⟩
+  obtain ⟨χ, hχ, -, -, -, -, hconv⟩ := key hψ
+  exact ⟨χ, hχ, hconv i⟩
 
 /-! ### Smooth convergence off bubbling points -/
 
