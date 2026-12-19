@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 
 import TauCeti.Analysis.SpecialFunctions.Ramp
+import TauCeti.Topology.ContinuousOn.Extension
 import TauCeti.Topology.VectorBundle.LineEquiv
 
 /-!
@@ -63,11 +64,10 @@ Seiberg–Witten solutions, is compared with the line of its limiting cycle.
 with `𝒪(D)` as a topological line bundle, not only in cohomology
 (`TauCeti.exists_linearEquiv_tubeDivisorCore`): for every neighbourhood `N` of the cores there is a
 family of complex-linear isomorphisms `𝒪(D)_b ≃ E_b`, continuous on total spaces in both
-directions, carrying `1_D` to `s` off `N`. Off the cores it sends `1_D` to `s`. Near the core of
-`τ i`, in the chart of the tube, `s / 1_D` reads `u (g / v) ^ mᵢ` at `τ i (x, v)`, and `g / v`
-need not extend continuously to the core; but it lies in the disc `‖z - 1‖ < 1`, and so does its
-interpolation `r (g / v) + (1 - r)` with a ramp `r` of `‖v‖` (`TauCeti.ramp`) equal to `0` near
-the core and to `1` off `N`.
+directions, carrying `1_D` to `s` off `N`. Near the core of `τ i`, in the chart of the tube,
+`s / 1_D` reads `u (g / v) ^ mᵢ` at `τ i (x, v)`, and `g / v` need not extend continuously to the
+core; but it lies in the disc `‖z - 1‖ < 1`, and so does its interpolation `r (g / v) + (1 - r)`
+with a ramp `r` of `‖v‖` (`TauCeti.ramp`) equal to `0` near the core and to `1` off `N`.
 The isomorphism is glued from the frames of `E` with these coordinates
 (`TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`). No classification of line
 bundles by their first Chern class is used.
@@ -680,9 +680,9 @@ private theorem tubeInterp_ne_zero {δ : ℝ} (hδ : 0 < δ) {a v : ℂ}
   simp [h0] at hlt
 
 /-- The interpolation is continuous: near `‖v‖ ≤ δ / 4` it is constant, elsewhere `v ≠ 0`. -/
-private theorem ContinuousAt.tubeInterp {X : Type*} [TopologicalSpace X] {δ : ℝ} (hδ : 0 < δ)
+private theorem continuousAt_tubeInterp {X : Type*} [TopologicalSpace X] {δ : ℝ} (hδ : 0 < δ)
     {a w : X → ℂ} {x₀ : X} (ha : ContinuousAt a x₀) (hw : ContinuousAt w x₀) :
-    ContinuousAt (fun x ↦ TauCeti.tubeInterp δ (a x) (w x)) x₀ := by
+    ContinuousAt (fun x ↦ tubeInterp δ (a x) (w x)) x₀ := by
   by_cases hsmall : ‖w x₀‖ < δ / 4
   · refine (continuousAt_const (y := (1 : ℂ))).congr (Filter.EventuallyEq.symm ?_)
     filter_upwards [hw.norm.eventually (gt_mem_nhds hsmall)] with x hx
@@ -690,7 +690,7 @@ private theorem ContinuousAt.tubeInterp {X : Type*} [TopologicalSpace X] {δ : �
   · have hw₀ : w x₀ ≠ 0 := fun h0 ↦ hsmall (by simpa [h0] using by positivity)
     have hr := Complex.continuous_ofReal.continuousAt.comp
       ((continuous_ramp (δ / 4) (δ / 4)).continuousAt.comp hw.norm)
-    unfold TauCeti.tubeInterp
+    unfold tubeInterp
     exact (hr.mul (ha.div hw hw₀)).add (continuousAt_const.sub hr)
 
 end Interp
@@ -725,21 +725,26 @@ private theorem continuousAt_tubeFrame (hτ : IsFramedTube f τ) (hWe : W ⊆ e.
       (hτ.isOpenEmbedding.isOpen_range.mem_nhds (mem_range_self _))
   -- A continuous function on `W`, extended by `0`, is continuous at the interior point.
   have hext (k : C(W, ℂ)) : ContinuousAt (extend Subtype.val k 0) (τ (x, v)) :=
-    (continuousOn_iff_continuous_domRestrict.2 (k.continuous.congr fun y ↦
-      (Subtype.val_injective.extend_apply k 0 y).symm :
-        Continuous (W.domRestrict (extend Subtype.val k 0)))).continuousAt hWn
-  have hc := (hext u).mul ((ContinuousAt.tubeInterp hδ (hext g) htc).pow m)
+    (k.continuous.continuousOn_extend_subtypeVal 0).continuousAt hWn
+  have hc := (hext u).mul ((continuousAt_tubeInterp hδ (hext g) htc).pow m)
   exact ContinuousAt.comp (f := fun b ↦ (b, _)) (x := τ (x, v))
     (e.continuousAt_mk_symm (hWe (mem_of_mem_nhds hWn)) _) (continuousAt_id.prodMk hc)
+
+omit [∀ b, Module ℂ (E b)] in
+/-- The frame at `τ (x, v) ∈ W`, read in the chart of the tube. -/
+private theorem tubeFrame_apply (hτ : IsFramedTube f τ) {x : S} {v : ℂ} (hq : τ (x, v) ∈ W) :
+    tubeFrame τ e u g m δ (τ (x, v)) =
+      e.symm _ (u ⟨_, hq⟩ * tubeInterp δ (g ⟨_, hq⟩) v ^ m) := by
+  have hext (k : C(W, ℂ)) : extend Subtype.val k 0 (τ (x, v)) = k ⟨_, hq⟩ :=
+    Subtype.val_injective.extend_apply k 0 ⟨_, hq⟩
+  rw [tubeFrame, tubeCoord_apply hτ.isOpenEmbedding.injective, hext, hext]
 
 private theorem tubeFrame_ne_zero [e.IsLinear ℂ]
     (hτ : IsFramedTube f τ) (hWe : W ⊆ e.baseSet)
     (hu : ∀ x, u x ≠ 0) (hδ : 0 < δ) {x : S} {v : ℂ} (hq : τ (x, v) ∈ W)
     (hgv : v ≠ 0 → ‖g ⟨τ (x, v), hq⟩ - v‖ < ‖v‖) :
     tubeFrame τ e u g m δ (τ (x, v)) ≠ 0 := by
-  rw [tubeFrame, e.symm_apply_ne_zero_iff ℂ (hWe hq), tubeCoord_apply hτ.isOpenEmbedding.injective,
-    ← Subtype.coe_mk (τ (x, v)) hq, Subtype.val_injective.extend_apply,
-    Subtype.val_injective.extend_apply]
+  rw [tubeFrame_apply hτ hq, e.symm_apply_ne_zero_iff ℂ (hWe hq)]
   exact mul_ne_zero (hu _) (pow_ne_zero _ (tubeInterp_ne_zero hδ hgv))
 
 /-- Off `‖v‖ < δ / 2`, `vᵐ` times the frame is the section `s = u gᵐ`. -/
@@ -749,10 +754,11 @@ private theorem pow_smul_tubeFrame [e.IsLinear ℂ] (hτ : IsFramedTube f τ)
     {x : S} {v : ℂ} (hq : τ (x, v) ∈ W) (hv : δ / 2 ≤ ‖v‖) :
     v ^ m • tubeFrame τ e u g m δ (τ (x, v)) = s (τ (x, v)) := by
   have hv₀ : v ≠ 0 := norm_pos_iff.1 (lt_of_lt_of_le (by positivity) hv)
-  rw [tubeFrame, ← e.symm_apply_smul (hWe hq), tubeCoord_apply hτ.isOpenEmbedding.injective,
-    ← Subtype.coe_mk (τ (x, v)) hq, Subtype.val_injective.extend_apply,
-    Subtype.val_injective.extend_apply, tubeInterp_of_ge hδ _ hv, smul_eq_mul, div_pow,
-    mul_left_comm, mul_div_cancel₀ _ (pow_ne_zero _ hv₀), ← hsug]
+  have hcoord :
+      v ^ m * (u ⟨_, hq⟩ * tubeInterp δ (g ⟨_, hq⟩) v ^ m) = u ⟨_, hq⟩ * g ⟨_, hq⟩ ^ m := by
+    rw [tubeInterp_of_ge hδ _ hv, div_pow]
+    field_simp
+  rw [tubeFrame_apply hτ hq, ← e.symm_apply_smul (hWe hq), smul_eq_mul, hcoord, ← hsug]
   exact e.symm_apply_apply_mk (hWe hq) _
 
 end Frame

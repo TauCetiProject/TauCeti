@@ -68,24 +68,20 @@ theorem continuous_totalSpaceMk_of_eventually_apply_eq (Φ : ∀ b, E b →ₗ[�
   have hproj := (FiberBundle.continuous_proj 𝕜 E).continuousAt (x := v₀)
   -- Near `v₀` every vector is `c v • σ v.proj`, where `c v` is the ratio of the coordinates of `v`
   -- and of `σ v.proj` in the chart `e`; so `Φ` sends it to `c v • σ' v.proj`.
-  have he : ContinuousAt e v₀ :=
-    e.continuousOn.continuousAt (e.open_source.mem_nhds (e.mem_source.2 hb₀))
-  have hσe : ContinuousAt (fun b ↦ (e (TotalSpace.mk' 𝕜 b (σ b))).2) v₀.proj := by
-    have he' : ContinuousAt e (TotalSpace.mk' 𝕜 v₀.proj (σ v₀.proj)) :=
-      e.continuousOn.continuousAt (e.open_source.mem_nhds (e.mem_source.2 hb₀))
-    exact continuous_snd.continuousAt.comp
-      (ContinuousAt.comp (f := fun b ↦ TotalSpace.mk' 𝕜 b (σ b)) (x := v₀.proj) he' hσ)
+  have hσe : ContinuousAt (fun b ↦ (e (TotalSpace.mk' 𝕜 b (σ b))).2) v₀.proj :=
+    ((FiberBundle.continuousAt_totalSpace 𝕜 _).1 hσ).2
   have hσe₀ : (e (TotalSpace.mk' 𝕜 v₀.proj (σ v₀.proj))).2 ≠ 0 :=
     (e.snd_apply_ne_zero_iff 𝕜 (v := TotalSpace.mk' 𝕜 v₀.proj (σ v₀.proj)) hb₀).2 hσ₀
   set c : TotalSpace 𝕜 E → 𝕜 := fun v ↦ (e v).2 / (e (TotalSpace.mk' 𝕜 v.proj (σ v.proj))).2
-  have hc : ContinuousAt c v₀ :=
-    (continuous_snd.continuousAt.comp he).div (hσe.comp hproj) hσe₀
   have hev : ∀ᶠ v in 𝓝 v₀, v.snd = c v • σ v.proj ∧ Φ v.proj (σ v.proj) = σ' v.proj := by
     filter_upwards [hproj.eventually (e.open_baseSet.mem_nhds hb₀),
       hproj.eventually (hσe.eventually_ne hσe₀), hproj.eventually hΦσ] with v hv hv₀ hvΦ
     refine ⟨?_, hvΦ⟩
     rw [← e.symm_apply_apply_mk hv v.snd, ← e.symm_apply_apply_mk hv (c v • σ v.proj),
       e.snd_apply_mk_smul hv, smul_eq_mul, div_mul_cancel₀ _ hv₀]
+  have hc : ContinuousAt c v₀ :=
+    continuousAt_of_eventually_eq_smul (φ := fun v ↦ TotalSpace.mk' 𝕜 v.proj (σ v.proj))
+      (hσ.comp hproj) continuousAt_id (hev.mono fun v hv ↦ by simp [← hv.1]) hσ₀
   refine ContinuousAt.congr ((continuous_smul 𝕜 𝕜 E').continuousAt.comp
     (hc.prodMk (hσ'.comp hproj))) ?_
   filter_upwards [hev] with v ⟨hv, hvΦ⟩
