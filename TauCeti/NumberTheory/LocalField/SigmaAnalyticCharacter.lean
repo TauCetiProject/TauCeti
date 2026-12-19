@@ -60,8 +60,9 @@ condition on the logarithmic derivative is taken as the definition.
 * `TauCeti.sigmaAnalyticAddHom_inf_sigmaAnalyticAddHom`,
   `TauCeti.sigmaAnalyticAddHom_le_sigmaAnalyticAddHom_iff`: for distinct embeddings the spaces meet
   in the smooth characters, and neither contains the other.
-* `TauCeti.iSupIndep_map_addLogDeriv_sigmaAnalyticAddHom`, `TauCeti.iSup_sigmaAnalyticAddHom`: the
-  decomposition of `Hom(Kˣ, E)` modulo smooth characters over the embeddings.
+* `TauCeti.iSupIndep_map_addLogDeriv_sigmaAnalyticAddHom`,
+  `TauCeti.iSup_sigmaAnalyticAddHom_eq_top`: the decomposition of `Hom(Kˣ, E)` modulo smooth
+  characters over the embeddings.
 
 ## References
 
@@ -178,7 +179,7 @@ theorem iSupIndep_map_addLogDeriv_sigmaAnalyticAddHom :
 /-- **Decomposition over the embeddings.** When `E` receives all `[K : ℚ_p]` embeddings of `K`,
 every continuous character of `Kˣ` is a sum of locally `σ`-analytic characters for the various
 `σ`. -/
-theorem iSup_sigmaAnalyticAddHom (hE : Nat.card (K →ₐ[ℚ_[p]] E) = finrank ℚ_[p] K) :
+theorem iSup_sigmaAnalyticAddHom_eq_top (hE : Nat.card (K →ₐ[ℚ_[p]] E) = finrank ℚ_[p] K) :
     ⨆ σ : K →ₐ[ℚ_[p]] E, sigmaAnalyticAddHom σ = ⊤ := by
   have := Fintype.ofFinite (K →ₐ[ℚ_[p]] E)
   have hne : Nonempty (K →ₐ[ℚ_[p]] E) := Nat.card_pos_iff.mp (hE ▸ finrank_pos) |>.1

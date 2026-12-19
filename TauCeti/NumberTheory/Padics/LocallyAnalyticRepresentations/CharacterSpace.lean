@@ -32,7 +32,10 @@ of standard parabolics:
 * for an embedding `σ : K → E`, the locally `σ`-analytic characters of `T(K)`, the tuples of locally
   `σ`-analytic characters of `Kˣ` (`TauCeti.sigmaAnalyticAddHom`), that are smooth up to twists by
   the block determinants have dimension `n + r`; for a single block this is the space
-  `Hom_{σ,g′}(T(K), E) = Hom_{g′}(T(K), E) ∩ Hom_σ(T(K), E)`, of dimension `n + 1`.
+  `Hom_{σ,g′}(T(K), E) = Hom_{g′}(T(K), E) ∩ Hom_σ(T(K), E)`, of dimension `n + 1`. Here
+  `g′ = 𝔰𝔩_n` is the derived Lie algebra of `𝔤𝔩_n`, and `Hom_{g′}(T(K), E)`, the characters whose
+  derivative vanishes on the trace-zero diagonal matrices, is the single-block case
+  `Hom_sm(T(K), E) + {ψ ∘ det}` of the previous bullet.
 
 ## References
 
@@ -85,7 +88,10 @@ theorem finrank_pi_ker_addLogDeriv_sup_range_funLeft {ι κ : Type*} [Fintype ι
 the tuples of locally `σ`-analytic characters that are smooth up to tuples constant on each block
 form a space of dimension `card ι + card κ`. For the diagonal torus of `GL_n(K)` and a single block
 this is `dim_E Hom_{σ,g′}(T(K), E) = n + 1`, where
-`Hom_{σ,g′}(T(K), E) = Hom_{g′}(T(K), E) ∩ Hom_σ(T(K), E)`. -/
+`Hom_{σ,g′}(T(K), E) = Hom_{g′}(T(K), E) ∩ Hom_σ(T(K), E)`. Here `g′ = 𝔰𝔩_n` is the derived Lie
+algebra of `𝔤𝔩_n`, and `Hom_{g′}(T(K), E) = Hom_sm(T(K), E) + {ψ ∘ det}` is the space of characters
+smooth up to a twist by `ψ ∘ det`, which for `κ = Unit` is the first factor
+`pi ker ⊔ range funLeft` of the statement. -/
 theorem finrank_pi_ker_addLogDeriv_sup_range_funLeft_inf_pi_sigmaAnalyticAddHom {ι κ : Type*}
     [Fintype ι] [Fintype κ] {b : ι → κ} (hb : Function.Surjective b) (σ : K →ₐ[ℚ_[p]] E) :
     finrank E ↥((Submodule.pi univ (fun _ ↦ LinearMap.ker (addLogDeriv p K E)) ⊔
