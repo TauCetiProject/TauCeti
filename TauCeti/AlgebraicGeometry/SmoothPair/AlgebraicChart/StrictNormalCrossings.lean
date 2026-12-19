@@ -68,6 +68,12 @@ theorem sncData_comp (i : c.sncData.ι) :
       ofIdealTop ((Ideal.span {c.boundaryCoord i.down}).map (Scheme.ΓSpecIso R).inv.hom) :=
   rfl
 
+/-- The number of components in the SNC datum of a chart equals its number of boundary
+coordinates. -/
+@[simp]
+theorem card_sncData_ι : Fintype.card c.sncData.ι = c.r :=
+  (Fintype.card_ulift (Fin c.r)).trans (Fintype.card_fin c.r)
+
 /-- The divisor of the coordinate hyperplanes of a chart is its boundary. -/
 theorem divisor_sncData :
     c.sncData.divisor = ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom) := by
@@ -138,6 +144,34 @@ theorem isStrictNormalCrossings :
   exact isStrictNormalCrossings_iff.mpr
     ⟨c.sncData, c.divisor_sncData.symm, fun _ _ ↦ inferInstance, c.isTransverse_sncData⟩
 
+private theorem etale_coord_properties {K : Type u} [Field K] {R : CommRingCat.{u}}
+    {σ : K →+* R} {I : Ideal R} (c : AlgebraicChart K σ I) :
+    let e := MvPolynomial.renameEquiv K (Equiv.ulift.{u, 0} (α := Fin c.n))
+    let φ := c.coord.comp e.toRingHom
+    let ψ : Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
+      Spec.map (CommRingCat.ofHom φ) ≫ (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv
+    Etale ψ ∧ ψ ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
+      Spec.map (CommRingCat.ofHom σ) ∧
+      ∀ i, ψ.appTop (AffineSpace.coord (Spec (.of K)) i) =
+        (Scheme.ΓSpecIso R).inv (φ (.X i)) := by
+  intro e φ ψ
+  have : IsIso (Spec.map (CommRingCat.ofHom e.toRingHom)) :=
+    (Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.op).isIso_hom
+  have : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
+    (HasRingHomProperty.Spec_iff (P := @Etale)).mpr c.etale
+  refine ⟨?_, ?_, fun i ↦ ?_⟩
+  · rw [show ψ = Spec.map (CommRingCat.ofHom c.coord) ≫ Spec.map (CommRingCat.ofHom e.toRingHom) ≫
+      (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv from by
+        change Spec.map (CommRingCat.ofHom φ) ≫ _ = _; rw [← Category.assoc, ← Spec.map_comp]; rfl]
+    infer_instance
+  · rw [Category.assoc, AffineSpace.SpecIso_inv_over, ← Spec.map_comp]; congr 1; ext a
+    change c.coord (e (MvPolynomial.C a)) = σ a
+    rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_C, c.coord_C]
+  · change ((AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv.appTop ≫
+      (Spec.map (CommRingCat.ofHom φ)).appTop) _ = _
+    rw [CommRingCat.comp_apply, AffineSpace.SpecIso_inv_appTop_coord,
+      ← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]; rfl
+
 /-- **The boundary of an algebraic normal crossings chart is a relative strict normal crossings
 divisor** over `Spec K`: it is the étale pullback of the product of the first `r` coordinate
 hyperplanes of affine `n`-space over `Spec K`. -/
@@ -149,32 +183,13 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
   let φ := c.coord.comp e.toRingHom
   let ψ : Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
     Spec.map (CommRingCat.ofHom φ) ≫ (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv
-  have : IsIso (Spec.map (CommRingCat.ofHom e.toRingHom)) :=
-    (Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.op).isIso_hom
-  have : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
-    (HasRingHomProperty.Spec_iff (P := @Etale)).mpr c.etale
-  have : Etale ψ := by
-    rw [show ψ = Spec.map (CommRingCat.ofHom c.coord) ≫ Spec.map (CommRingCat.ofHom e.toRingHom) ≫
-      (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv from by
-        change Spec.map (CommRingCat.ofHom φ) ≫ _ = _; rw [← Category.assoc, ← Spec.map_comp]; rfl]
-    infer_instance
-  have hψ_over : ψ ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
-      Spec.map (CommRingCat.ofHom σ) := by
-    rw [Category.assoc, AffineSpace.SpecIso_inv_over, ← Spec.map_comp]; congr 1; ext a
-    change c.coord (e (MvPolynomial.C a)) = σ a
-    rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_C, c.coord_C]
+  obtain ⟨hψ, hψ_over, hcoord⟩ := etale_coord_properties c
   let idx : Fin c.r ↪ ULift.{u} (Fin c.n) :=
     ⟨fun i ↦ .up (Fin.castLE c.le i),
       fun _ _ h ↦ Fin.castLE_injective c.le (congrArg ULift.down h)⟩
   have hbase := (AffineSpace.isRelativeStrictNormalCrossings_prod_coordHyperplane
     (Spec (.of K)) (Finset.univ.map idx)).comap ψ
   rw [hψ_over] at hbase
-  have hcoord (i : ULift.{u} (Fin c.n)) :
-      ψ.appTop (AffineSpace.coord (Spec (.of K)) i) = (Scheme.ΓSpecIso R).inv (φ (.X i)) := by
-    change ((AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv.appTop ≫
-      (Spec.map (CommRingCat.ofHom φ)).appTop) _ = _
-    rw [CommRingCat.comp_apply, AffineSpace.SpecIso_inv_appTop_coord,
-      ← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]; rfl
   have hdiv : (∏ i ∈ Finset.univ.map idx, AffineSpace.coordHyperplane (Spec (.of K)) i).comap ψ =
       ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom) := by
     simp only [AffineSpace.coordHyperplane_def, comap_ofIdealTop, Ideal.map_span,
@@ -183,11 +198,23 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
       (Scheme.ΓSpecIso R).inv c.generator by
         rw [map_prod, Finset.prod_map, c.generator_eq_prod, map_prod]
         exact Finset.prod_congr rfl fun i _ ↦ by
-          rw [hcoord]; simp [φ, e, idx, boundaryCoord_def]; rfl]
+          rw [hcoord]; simp [idx, boundaryCoord_def]; rfl]
     conv_rhs => rw [c.ideal_eq_span_generator, Ideal.map_span, Set.image_singleton]
   exact hdiv ▸ hbase
 
 end AlgebraicChart
+
+section Model
+
+variable (K : Type u) [Field K]
+
+/-- The strict normal crossings datum of coordinate hyperplanes `X_0⋯X_{r-1} = 0` in `𝔸ⁿ_K`. -/
+noncomputable abbrev modelSNCData (n r : ℕ) (hr : r ≤ n) :
+    (Spec (CommRingCat.of (MvPolynomial (Fin n) K))).SNCData :=
+  AlgebraicChart.sncData (R := CommRingCat.of (MvPolynomial (Fin n) K))
+    (modelAlgebraicChart K n r hr)
+
+end Model
 
 open _root_.MvPolynomial in
 /-- **Coordinate hyperplanes are strict normal crossings.** The ideal sheaf of `X_0 ⋯ X_{r-1}` on

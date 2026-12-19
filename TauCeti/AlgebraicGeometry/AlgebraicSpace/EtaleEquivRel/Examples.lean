@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.PolynomialAlgebra
+public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel
 public import TauCeti.AlgebraicGeometry.Cover.Open
 public import TauCeti.RingTheory.Localization.Away.NegX
@@ -244,10 +245,6 @@ theorem not_isIso_coprodDesc_gmToAffineLine [Nontrivial k] :
 theorem not_isIso_coprodDesc_gmNeg_comp_gmToAffineLine [Nontrivial k] :
     ¬ IsIso (coprod.desc (𝟙 _) (gmNeg k ≫ gmToAffineLine k)) :=
   fun _ ↦ not_mono_coprodDesc (gmNeg k ≫ gmToAffineLine k) inferInstance
-
-/-- The structure morphism `𝔸¹_k = Spec k[X] ⟶ Spec k`. -/
-noncomputable abbrev affineLineToSpec : Spec (.of k[X]) ⟶ Spec (.of k) :=
-  Spec.map (CommRingCat.ofHom (algebraMap k k[X]))
 
 /-- `𝔸¹_k ×_k 𝔸¹_k` is an equivalence relation on `𝔸¹_k`: it is the kernel pair of the structure
 morphism. -/

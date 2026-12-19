@@ -55,7 +55,7 @@ if it becomes relatively strict normal crossings after base change along some su
 morphism `u : X' ⟶ X`. This notion is stable under smooth pullback on `X` and arbitrary base
 change on `S`, satisfies étale descent and étale locality on quasi-compact support, implies the
 absolute `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings` over a regular base, and
-agrees with it over a perfect field.
+agrees with it on regular schemes locally of finite type over a perfect field.
 
 ## Main declarations
 
@@ -430,6 +430,7 @@ private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X 
     (sigmaSNCData X C).IsRelativeTransverse f := by
   classical
   intro J hJ; dsimp only [sigmaSNCData] at J; obtain ⟨p₀, hp₀⟩ := hJ
+  -- Strata meeting different summands are empty because the summands are disjoint.
   by_cases hmix : ∃ p ∈ J, p.1 ≠ p₀.1
   · have htop : (sigmaSNCData X C).stratum J = ⊤ :=
       ext_of_comap_openCover (sigmaOpenCover X) fun i ↦ by
@@ -441,6 +442,7 @@ private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X 
     have : SmoothOfRelativeDimension 0 (((sigmaSNCData X C).stratum J).subschemeι ≫ f) :=
       IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ IsEmpty.elim this y
     infer_instance
+  -- A stratum in one summand identifies with its pullback along the coproduct injection.
   · push Not at hmix
     let J' := J.preimage (@Sigma.mk _ (fun j ↦ (C j).ι) p₀.1) sigma_mk_injective.injOn
     have hcard : J'.card = J.card := by
@@ -460,6 +462,7 @@ private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X 
     refine I.isSmoothOfRelativeCodimension_of_local_dimensions f fun y U₁ V₁ n m hy₁ hy₂ _ _ ↦ ?_
     let y' := inv g y; have hy : g y' = y := by rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]; simp
     obtain ⟨U', n', m', hyU', hn', hm', hnm'⟩ := hdim' y'
+    -- Compare the two local relative dimensions after pulling back to that summand.
     have := SmoothOfRelativeDimension.preimage_comp (Sigma.ι X p₀.1) U₁ f n
     have := SmoothOfRelativeDimension.preimage_comp g V₁ (I.subschemeι ≫ f) m; rw [hcomp] at this
     have h₁ : I'.subschemeι y' ∈ Sigma.ι X p₀.1 ⁻¹ᵁ U₁ := by

@@ -323,7 +323,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer
     (hJ.of_le one_le_two) hJper hK hJt (v := fun n z ↦ u (φ n) (z + (τ j n, 0)))
     (fun n ↦ (hu _).comp (contDiff_id.add contDiff_const))
     (fun n s t ↦ by simpa using hper (φ n) (s + τ j n) t) (fun _ _ ↦ huK _ _)
-    (fun n z ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right (hfloer _) _ z)
+    (fun n z ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right _ z (hfloer _ _))
     (fun n ↦ LipschitzWith.of_dist_le_mul (K := L) fun z w ↦ by
       have h := (hLu (φ n)).dist_le_mul (z + (τ j n, 0)) (w + (τ j n, 0))
       rwa [dist_add_right] at h)

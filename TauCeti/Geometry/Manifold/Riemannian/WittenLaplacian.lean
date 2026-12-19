@@ -486,7 +486,8 @@ smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`): the derivatives of `�
 On functions it is multiplication by the Hodge Laplacian `Δf` of `f`
 (`TauCeti.wittenHessianTerm_ofFunction`). Classically, in an orthonormal frame `(eᵢ)`,
 `K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; this frame formula is
-`TauCeti.wittenHessianEnd_apply` (in `WittenLaplacian/Frame.lean`). -/
+`TauCeti.wittenHessianEnd_apply`, and `TauCeti.wittenHessianTerm_apply` gives `K_f` in closed form
+(both in `WittenLaplacian/Frame.lean`). -/
 def wittenHessianTerm (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) :
     ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k :=
   fun hkl ↦

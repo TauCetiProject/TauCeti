@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel.Examples
+public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.RingTheory.AdjoinRoot
@@ -43,7 +43,6 @@ namespace TauCeti.Examples.NormalCrossings
 universe u
 variable {k : Type u} [Field k]
 
-open TauCeti.AlgebraicGeometry.Spaces (affineLineToSpec)
 
 /-- The closed subscheme `V(X^p - a) ⊂ 𝔸¹_k`. -/
 noncomputable abbrev powSubCDivisor (p : ℕ) (a : k) : (Spec (.of (Polynomial k))).IdealSheafData :=
@@ -109,7 +108,9 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
   have hcomap : ((powSubCDivisor p a).comap (pullback.fst (affineLineToSpec k) g)).comap
       hpb.isoPullback.hom = ofIdealSpec J := by
     rw [← comap_comp, hpb.isoPullback_hom_fst, powSubCDivisor, comap_ofIdealSpec,
-      Ideal.map_span, Set.image_singleton]; rfl
+      Ideal.map_span, Set.image_singleton]
+    -- The polynomial algebra structure acts by mapping coefficients along AdjoinRoot.of.
+    rfl
   let v := subschemeMap (ofIdealSpec J) _ hpb.isoPullback.hom (le_map_iff_comap_le.mpr hcomap.le)
   have : IsIso v := ((powSubCDivisor p a).comap _).isIso_subschemeMap_of_comap_eq _ hcomap
     (by rw [Set.range_eq_univ.mpr hpb.isoPullback.hom.surjective]; exact Set.subset_univ _)

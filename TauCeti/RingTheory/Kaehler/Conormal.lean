@@ -274,6 +274,19 @@ section Lift
 variable {K A L : Type*} [CommRing K] [CommRing A] [CommRing L] [Algebra A L]
   [Algebra K L] [IsLocalRing L]
 
+/-- In the cotangent fibre, differentiating a multiple of an element of the maximal
+ideal only retains the term differentiating that element. -/
+theorem tmul_D_mul_of_mem_maximalIdeal (K : Type*) [CommRing K] [Algebra K L]
+    (s : L) (f : maximalIdeal L) :
+    (1 : ResidueField L) ⊗ₜ[L] D K L ((f : L) * s) =
+      residue L s • ((1 : ResidueField L) ⊗ₜ[L] D K L (f : L)) := by
+  have hf := (residue_eq_zero_iff (f : L)).mpr f.property
+  rw [Derivation.leibniz, TensorProduct.tmul_add, TensorProduct.tmul_smul,
+    TensorProduct.tmul_smul, ← IsScalarTower.algebraMap_smul (ResidueField L),
+    ← IsScalarTower.algebraMap_smul (ResidueField L), ResidueField.algebraMap_eq,
+    hf, map_zero, zero_smul, zero_add]
+  rw [← IsScalarTower.algebraMap_smul (ResidueField L) s, ResidueField.algebraMap_eq]
+
 /-- Clear denominators in a finite family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
 are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and the product up to a
 unit. -/
@@ -291,14 +304,8 @@ theorem exists_lift_linearIndependent_tmul_D (q : Ideal A) [q.IsPrime]
   · let w (i : Fin r) : (ResidueField L)ˣ := (hus i).unit.map (residue L)
     convert hli.units_smul w using 1
     ext i
-    have hfi : residue L (f i : L) = 0 := (residue_eq_zero_iff (f i : L)).mpr (f i).property
-    rw [hb i, Derivation.leibniz, TensorProduct.tmul_add,
-      TensorProduct.tmul_smul, TensorProduct.tmul_smul,
-      ← IsScalarTower.algebraMap_smul (ResidueField L),
-      ← IsScalarTower.algebraMap_smul (ResidueField L),
-      ResidueField.algebraMap_eq, hfi, map_zero, zero_smul, zero_add]
-    rw [← IsScalarTower.algebraMap_smul (ResidueField L) ((algebraMap A L) (s i : A))]
-    simp [w, Units.smul_def, ResidueField.algebraMap_eq]
+    rw [hb i, tmul_D_mul_of_mem_maximalIdeal K _ (f i)]
+    simp [w, Units.smul_def]
   · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
 
 end Lift

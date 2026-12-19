@@ -13,7 +13,6 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.FieldTheory.Separable
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
@@ -678,24 +677,5 @@ instance essFiniteType_stalk [LocallyOfFiniteType (X ↘ Spec (.of k))] (x : X) 
 end FiniteType
 
 end TauCeti.AlgebraicGeometry
-
-namespace AlgebraicGeometry.Scheme
-
-open Opposite
-
-/-- On an affine open the base algebra map induces the restriction of the structure morphism. -/
-theorem specMap_baseRingToStructurePresheaf_eq_fromSpec_comp
-    {k : Type u} [CommRing k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))] (U : Y.affineOpens) :
-    Spec.map (CommRingCat.ofHom ((Y.baseRingToStructurePresheaf k).app (op U.val)).hom) =
-      U.property.fromSpec ≫ Y ↘ Spec (.of k) := by
-  rw [U.property.fromSpec_comp_eq_SpecMap, CommRingCat.ofHom_hom]
-  congr 1
-  ext a
-  simp [Scheme.baseRingToStructurePresheaf_app, Scheme.Modules.baseRingToGlobalSections_apply,
-    Scheme.Hom.appLE, Scheme.Hom.appTop]
-  -- The restriction to U uses the unique inclusion of U into the top open.
-  rfl
-
-end AlgebraicGeometry.Scheme
 
 end

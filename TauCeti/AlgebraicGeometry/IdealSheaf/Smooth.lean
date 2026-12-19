@@ -11,10 +11,10 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
-# Formal smoothness of stalks
+# Formal smoothness of stalk quotients for smooth closed subschemes
 
-A smooth scheme over a field has formally smooth stalks. For a smooth closed subscheme
-this identifies the quotient of each ambient stalk by the defining ideal as formally smooth.
+For a smooth closed subscheme over a field, the quotient
+of each ambient stalk by the defining ideal is formally smooth.
 -/
 
 public section

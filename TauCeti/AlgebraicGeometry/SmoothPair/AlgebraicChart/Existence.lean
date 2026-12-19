@@ -79,11 +79,13 @@ theorem exists_algebraicChart_of_linearIndependent_tmul_D [Algebra.FiniteType K 
   have : Algebra.FinitePresentation K A := Algebra.FinitePresentation.of_finiteType.mp ‹_›
   have : Algebra.EssFiniteType A L := .of_isLocalization L q.primeCompl
   have : Algebra.EssFiniteType K L := .comp K A L
+  -- Lift the local equations to A and complete their differentials to a basis.
   obtain ⟨b, hbli, u, hu, hbu⟩ := exists_lift_linearIndependent_tmul_D q f hli
   obtain ⟨n, hrn, a, ha, hali, haspan⟩ :=
     exists_castLE_eq_and_basis_tmul_D_of_linearIndependent (R := K) q.primeCompl b hbli
   obtain ⟨d, hd, het⟩ :=
     q.exists_etale_comp_aeval_of_linearIndependent_residueField a hali haspan
+  -- Spread the equation for the product from the stalk to a basic open.
   set g := ∏ i, b i
   have hIg : I.map (algebraMap A L) = Ideal.span {algebraMap A L g} := by
     rw [hI, hbu, Ideal.span_singleton_mul_right_unit hu]

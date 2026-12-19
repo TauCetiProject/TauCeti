@@ -244,13 +244,15 @@ theorem IsRelativeNormalCrossings.exists_etale_algebraicChart {D : X.IdealSheafD
   refine ⟨Γ(X', U.val), U.property.fromSpec ≫ p,
     ((X'.baseRingToStructurePresheaf k).app (op U.val)).hom, (D.comap p).ideal U,
     inferInstance, ⟨U.property.isoSpec.hom ⟨x', hx'U⟩, ?_⟩, ?_, ?_, ⟨c⟩⟩
-  · have hid := congrArg (fun f : U.val.toScheme ⟶ U.val.toScheme ↦ f ⟨x', hx'U⟩)
-      U.property.isoSpec.hom_inv_id
-    rw [← U.property.isoSpec_inv_ι, Scheme.Hom.comp_apply,
-      Scheme.Hom.comp_apply, show U.property.isoSpec.inv (U.property.isoSpec.hom ⟨x', hx'U⟩) =
-      ⟨x', hx'U⟩ from hid]
+  · rw [← U.property.isoSpec_inv_ι, Category.assoc]
+    have he := Scheme.Hom.comp_apply U.property.isoSpec.hom
+      (U.property.isoSpec.inv ≫ U.val.ι ≫ p) ⟨x', hx'U⟩
+    rw [Iso.hom_inv_id_assoc] at he
+    exact he.symm
+  · rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.ofHom_hom,
+      ← U.property.fromSpec_comp_eq_SpecMap, Category.assoc]
+    -- The chosen structure morphism on X′ is the composite through p.
     rfl
-  · rw [specMap_baseRingToStructurePresheaf_eq_fromSpec_comp U, Category.assoc]; rfl
   · rw [comap_comp, comap_fromSpec_eq_ofIdealTop _ U.property]
 
 /-- On a smooth `k`-scheme, a divisor `D` with quasi-compact support is relative normal crossings

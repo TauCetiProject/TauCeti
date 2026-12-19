@@ -55,6 +55,8 @@ trivial fibration, the twisting is thus invisible beyond the augmented counts of
 * `TauCeti.TwistingCocycle.sum_m_mul_m_of_trivialGrading`,
   `TauCeti.ContinuationCocycle.sum_m_mul_ν_of_trivialGrading`: over the ground ring, a twisting
   cocycle squares to zero and a continuation cocycle intertwines the two cocycles.
+* `TauCeti.TwistingCocycle.d_twistedCochainComplexGenerator_eq_zero_iff`: over the ground ring, a
+  generator `x` of the complex `R ⊗ ⟨P⟩` is a cycle exactly when every entry `m x y` vanishes.
 
 ## References
 
@@ -263,6 +265,21 @@ theorem m_eq_zero_of_add_one_ne_of_trivialGrading {x y : P} (hxy : ind y + 1 ≠
 theorem sum_m_mul_m_of_trivialGrading (x y : P) : ∑ z, m.m x z * m.m z y = 0 := by
   simpa [Matrix.mul_apply] using
     congrFun (congrFun (m.augmentedMatrix_mul_self (DGAlgHom.id _)) x) y
+
+/-- **A generator of `R ⊗ ⟨P⟩` is a cycle exactly when its row vanishes.** For a twisting cocycle
+with scalar entries, the differential of the generator `x` of its twisted complex
+(`TauCeti.TwistingCocycle.twistedCochainComplexGenerator`) has `m x y` as its component at `y`, so
+`x` is a cycle exactly when every entry `m x y` vanishes. -/
+theorem d_twistedCochainComplexGenerator_eq_zero_iff (x : P) {n : ℤ} (hn : -ind x + 1 = n) :
+    ((m.twistedCochainComplex (0 : R →ₗ[R] R) (isDGAlgebra_trivialGrading R).isDGRightModule).d
+        (-ind x) n).hom (m.twistedCochainComplexGenerator x) = 0 ↔ ∀ y, m.m x y = 0 := by
+  classical
+  rw [twistedCochainComplex_d_eq_zero_iff _ _ _ hn,
+    twistedCochainComplexXEquiv_twistedCochainComplexGenerator, funext_iff]
+  refine forall_congr' fun y ↦ ?_
+  rw [twistedDifferential_trivialGrading_apply, Finset.sum_eq_single x (fun z _ hz ↦ by
+    simp [Pi.single_eq_of_ne hz]) (by simp)]
+  simp
 
 end TwistingCocycle
 
