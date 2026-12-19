@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Arnold
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Prod.Graph
@@ -81,23 +82,6 @@ theorem eq_bot_of_le_orthogonal_of_four_ranges {W : Submodule K V} [FiniteDimens
   rw [hbot, finrank_bot] at he
   exact Submodule.finrank_eq_zero.mp (by omega)
 
-private theorem eq_zero_of_block_linearCombination_eq [Fintype ι] (b : Basis (ι ⊕ ι) K V)
-    (x y : ι → K) (h : Fintype.linearCombination K (b ∘ Sum.inl) x =
-      Fintype.linearCombination K (b ∘ Sum.inr) y) : x = 0 ∧ y = 0 := by
-  let e := Fintype.linearCombination K (b ∘ Sum.inl)
-  let f := Fintype.linearCombination K (b ∘ Sum.inr)
-  have he := linearIndependent_iff_injective_fintypeLinearCombination.mp
-    (b.linearIndependent.comp _ Sum.inl_injective)
-  have hf := linearIndependent_iff_injective_fintypeLinearCombination.mp
-    (b.linearIndependent.comp _ Sum.inr_injective)
-  have hdis : Disjoint (range e) (range f) := by
-    simp only [e, f, Fintype.range_linearCombination, Set.range_comp]
-    refine b.linearIndependent.disjoint_span_image (Set.disjoint_left.mpr ?_)
-    rintro z ⟨i, rfl⟩ ⟨j, h⟩
-    exact Sum.inr_ne_inl h
-  have hx : e x = 0 := Submodule.disjoint_def.mp hdis (e x) ⟨x, rfl⟩ ⟨y, h.symm⟩
-  exact ⟨he (hx.trans (e.map_zero).symm), hf (h.symm.trans (hx.trans (f.map_zero).symm))⟩
-
 private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) K V}
     (hb : BilinForm.toMatrix b B = Matrix.J ι K) {e f : (ι → K) →ₗ[K] V}
     (he : ∀ i, e (Pi.basisFun K ι i) = b (.inl i))
@@ -139,7 +123,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
   obtain ⟨d, b, hb⟩ := hB.exists_basis_toMatrix_eq_J hnd
   let e := Fintype.linearCombination K (b ∘ Sum.inl)
   let f := Fintype.linearCombination K (b ∘ Sum.inr)
-  have hef (x y) : e x = f y → x = 0 ∧ y = 0 := eq_zero_of_block_linearCombination_eq b x y
+  have hef (x y) : e x = f y → x = 0 ∧ y = 0 := b.eq_zero_of_linearCombination_inl_eq_inr x y
   let p := Pi.basisFun K (Fin d)
   have he (i : Fin d) : e (p i) = b (.inl i) := by
     simp only [e, p, Pi.basisFun_apply, Fintype.linearCombination_apply_single, one_smul,
@@ -153,12 +137,10 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
     rw [finrank_eq_card_basis b, Fintype.card_sum, Fintype.card_fin, two_mul]
   let G := fun a ↦ range (e + f.comp (D a))
   refine ⟨d, hd, range f, G, ?_, ?_, ?_⟩
-  · apply range_eq_orthogonal_of_basis hnd p
-    · intro x y h
-      exact sub_eq_zero.mp (hef 0 (x - y) (by rw [map_zero, map_sub, h, sub_self])).2
-    · rwa [finrank_pi, Fintype.card_fin]
-    · intro i j
-      simp [hf, apply_inr_eq_coord_of_toMatrix_eq_J hb, Basis.coord_apply]
+  · dsimp only [f]
+    rw [Fintype.range_linearCombination]
+    simpa only [Set.piecewise_empty] using
+      span_piecewise_eq_orthogonal_of_toMatrix_eq_J hb (∅ : Set (Fin d))
   · exact fun a ↦ graph_eq_orthogonal hb he hf hef (hD a)
   · intro a ha W hW h₁ h₂ h₃ h₄
     have h0 : D 0 = 0 := p.ext fun i ↦ by simp [hD]
