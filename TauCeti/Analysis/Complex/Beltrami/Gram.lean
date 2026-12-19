@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.Complex.Gram
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
-import Mathlib.RingTheory.Complex
 
 /-!
 # Beltrami coefficients of planar Gram forms
@@ -33,11 +33,8 @@ by a positive factor, which preserves the coefficient.
   `LinearMap.bilinFormBeltramiCoeff_innerₗ_compl₁₂` describe a Euclidean pullback.
   `LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂` allows a positive multiple
   of the Euclidean target form.
-* `LinearMap.conjCoeff_mul_comp_comp_mul` transforms the Beltrami equation for a
-  linear derivative, including the zero derivative.
-* `HasFDerivAt.beltramiCoeff_comp_hasDerivAt` gives the pointwise chart change law.
-  `HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt` compares the chart coefficients
-  using independently chosen conformal target metric representatives.
+* `HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt` gives the chart change law
+  for independently chosen conformal target metric representatives.
 
 ## References
 
@@ -224,7 +221,7 @@ theorem beltrami_decomposition_compl₁₂_mul (hs : B.IsSymm) (hp : B.toQuadrat
   let C := B.compl₁₂ (mul ℝ ℂ a) (mul ℝ ℂ a)
   let μ := (conj a / a) * B.beltramiCoeff
   obtain ⟨hBscale, hBμ, hB⟩ := B.beltrami_decomposition hs hp
-  have hs' : IsSymm C := ⟨fun x y => by simp only [C, compl₁₂_apply, hs.eq]⟩
+  have hs' : IsSymm C := hs.compl₁₂ _
   have hnorma : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
   have hμ : ‖μ‖ ≤ 1 := by
     simpa [μ, norm_mul, norm_div, norm_conj, hnorma] using hBμ.le
@@ -245,18 +242,6 @@ end LinearMap.BilinForm
 
 namespace LinearMap
 
-private theorem inner_compl₁₂_isSymm (L : ℂ →ₗ[ℝ] ℂ) :
-    BilinForm.IsSymm ((innerₗ ℂ).compl₁₂ L L) :=
-  ⟨fun z w => by
-    simpa only [compl₁₂_apply] using (TauCeti.isSymm_innerₗ (E := ℂ)).eq (L z) (L w)⟩
-
-private theorem inner_compl₁₂_posDef (L : ℂ →ₗ[ℝ] ℂ) (hL : L.det ≠ 0) :
-    (BilinMap.toQuadraticMap ((innerₗ ℂ).compl₁₂ L L)).PosDef := by
-  have hinj : Function.Injective L := ker_eq_bot.mp <| by
-    by_contra h
-    exact hL (det_eq_zero_iff_ker_ne_bot.2 h)
-  exact BilinForm.posDef_toQuadraticMap_compl₁₂ _ TauCeti.posDef_toQuadraticMap_innerₗ L hinj
-
 private theorem bilinFormBeltramiParams_innerₗ_compl₁₂ (L : ℂ →ₗ[ℝ] ℂ)
     (hL : 0 < L.det) :
     BilinForm.beltramiScale ((innerₗ ℂ).compl₁₂ L L) = ‖L.complexCoeff‖ ^ 2 ∧
@@ -272,7 +257,7 @@ private theorem bilinFormBeltramiParams_innerₗ_compl₁₂ (L : ℂ →ₗ[ℝ
     rw [compl₁₂_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq, ← hz,
       norm_mul, mul_pow, mul_comm (conj z)]
   obtain ⟨hs, hμ'⟩ := BilinForm.beltrami_decomposition_unique
-    ((innerₗ ℂ).compl₁₂ L L) (inner_compl₁₂_isSymm L) hscale hμ.le hdiag
+    ((innerₗ ℂ).compl₁₂ L L) (TauCeti.isSymm_innerₗ.compl₁₂ L) hscale hμ.le hdiag
   exact ⟨hs.symm, hμ'.symm⟩
 
 /-- The scale of the Euclidean form pulled back by an orientation-preserving
@@ -295,9 +280,16 @@ theorem bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ (L : ℂ →ₗ[ℝ] �
     BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ L L) =
       (L.beltramiCoeff hL : ℂ) := by
   let B := (innerₗ ℂ).compl₁₂ L L
-  change BilinForm.beltramiCoeff (c • B) = _
-  have hs := inner_compl₁₂_isSymm L
-  have hp := inner_compl₁₂_posDef L hL.ne'
+  have hpull : (c • innerₗ ℂ).compl₁₂ L L = c • B := by
+    ext v w
+    simp only [B, compl₁₂_apply, LinearMap.smul_apply]
+  rw [hpull]
+  have hs := TauCeti.isSymm_innerₗ.compl₁₂ L
+  have hinj : Function.Injective L := ker_eq_bot.mp <| by
+    by_contra h
+    exact hL.ne' (det_eq_zero_iff_ker_ne_bot.2 h)
+  have hp := BilinForm.posDef_toQuadraticMap_compl₁₂ (innerₗ ℂ)
+    TauCeti.posDef_toQuadraticMap_innerₗ L hinj
   have hp' : (BilinMap.toQuadraticMap (c • B)).PosDef := by
     rw [BilinMap.toQuadraticMap_smul]
     exact hp.smul hc
@@ -305,64 +297,7 @@ theorem bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ (L : ℂ →ₗ[ℝ] �
     ⟨c, hc, rfl⟩]
   exact L.bilinFormBeltramiCoeff_innerₗ_compl₁₂ hL
 
-/-- A Beltrami equation for a real-linear planar map transforms under complex
-multiplication of its source and target by the source phase `conj a / a`. This
-form of the equation also applies to the zero map. -/
-theorem conjCoeff_mul_comp_comp_mul {F : ℂ →ₗ[ℝ] ℂ} {μ : ℂ}
-    (hF : F.conjCoeff = μ * F.complexCoeff) (a b : ℂ) :
-    let D := (mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))
-    D.conjCoeff = (conj a / a * μ) * D.complexCoeff := by
-  have hmul (c : ℂ) : mul ℝ ℂ c = (TauCeti.wirtingerPartsCLM c 0 : ℂ →ₗ[ℝ] ℂ) := by
-    ext z
-    simp [TauCeti.wirtingerPartsCLM_apply, mul_comm]
-  have hphase : conj a / a * a = conj a := by
-    by_cases ha : a = 0
-    · simp [ha]
-    · exact div_mul_cancel₀ _ ha
-  simp only [hmul, conjCoeff_comp, complexCoeff_comp, conjCoeff_wirtingerPartsCLM,
-    complexCoeff_wirtingerPartsCLM, map_zero, zero_mul, mul_zero, add_zero, zero_add, hF]
-  linear_combination -b * μ * F.complexCoeff * hphase
-
 end LinearMap
-
-/-- The pointwise Beltrami coefficient of `φ ∘ f ∘ ψ` at `z`, for a real derivative
-of positive determinant and nonzero complex derivatives of the source and target
-coordinate changes. The source contributes a phase and the norm is invariant. -/
-theorem HasFDerivAt.beltramiCoeff_comp_hasDerivAt
-    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
-    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
-    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det) :
-    ∃ h : 0 < (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.det,
-      ((fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.beltramiCoeff h : ℂ) =
-        (conj a / a) * (F.toLinearMap.beltramiCoeff hF : ℂ) ∧
-      ‖((fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.beltramiCoeff h : ℂ)‖ =
-        ‖(F.toLinearMap.beltramiCoeff hF : ℂ)‖ := by
-  let L := F.toLinearMap
-  let P := L.comp (LinearMap.mul ℝ ℂ a)
-  let M := (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap
-  have hchain := ((hφ.hasFDerivAt.restrictScalars ℝ).comp z
-    (hf.comp z (hψ.hasFDerivAt.restrictScalars ℝ))).fderiv
-  have hM_eq : M = (LinearMap.mul ℝ ℂ b).comp P := by
-    ext v
-    dsimp only [M]
-    rw [hchain]
-    simp [P, L, mul_comm]
-  have hdet_mul (c : ℂ) (hc : c ≠ 0) : 0 < (LinearMap.mul ℝ ℂ c).det := by
-    rw [← Algebra.coe_lmul_eq_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
-    exact normSq_pos.2 hc
-  have hP : 0 < P.det := L.det_comp_pos _ hF (hdet_mul a ha)
-  have hM : 0 < M.det := hM_eq ▸ (LinearMap.mul ℝ ℂ b).det_comp_pos P (hdet_mul b hb) hP
-  have hL_eq : L.conjCoeff = (L.beltramiCoeff hF : ℂ) * L.complexCoeff := by
-    rw [L.beltramiCoeff_def, div_mul_cancel₀ _ (L.complexCoeff_ne_zero hF)]
-  have hM_eq' :
-      M.conjCoeff = (conj a / a * (L.beltramiCoeff hF : ℂ)) * M.complexCoeff := by
-    rw [hM_eq]
-    exact LinearMap.conjCoeff_mul_comp_comp_mul hL_eq a b
-  have hcoeff : (M.beltramiCoeff hM : ℂ) = (conj a / a) * (L.beltramiCoeff hF : ℂ) := by
-    rw [M.beltramiCoeff_def, hM_eq', mul_div_cancel_right₀ _ (M.complexCoeff_ne_zero hM)]
-  refine ⟨hM, hcoeff, ?_⟩
-  change ‖(M.beltramiCoeff hM : ℂ)‖ = ‖(L.beltramiCoeff hF : ℂ)‖
-  rw [hcoeff, norm_mul, norm_div, norm_conj, div_self (norm_ne_zero_iff.2 ha), one_mul]
 
 /-- The pointwise chart change law with each derivative measured using any positive
 conformal multiple of the Euclidean target form. Both the phase law and the norm

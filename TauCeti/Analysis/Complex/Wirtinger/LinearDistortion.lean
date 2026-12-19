@@ -81,6 +81,9 @@ inverse coefficient has the same norm (`LinearEquiv.norm_coe_beltramiCoeff_symm`
 denominator is the composite's complex coefficient divided by the product of the two complex
 coefficients, and is nonzero by positivity of the determinants.
 
+For differentiable maps, `HasFDerivAt.beltramiCoeff_comp_hasDerivAt` gives the source phase
+and the norm invariance under holomorphic changes of coordinates with nonzero derivatives.
+
 ## References
 
 * L. V. Ahlfors, *Lectures on Quasiconformal Mappings*, 2nd ed., AMS University Lecture Series
@@ -524,6 +527,45 @@ theorem coe_beltramiCoeff_comp (L M : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) (hM 
   field_simp
 
 end LinearMap
+
+/-- The pointwise Beltrami coefficient of `φ ∘ f ∘ ψ` at `z`, for a real derivative
+of positive determinant and nonzero complex derivatives of the source and target
+coordinate changes. The source contributes a phase and the norm is invariant. -/
+theorem HasFDerivAt.beltramiCoeff_comp_hasDerivAt
+    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
+    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
+    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det) :
+    ∃ h : 0 < (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.det,
+      ((fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.beltramiCoeff h : ℂ) =
+        (conj a / a) * (F.toLinearMap.beltramiCoeff hF : ℂ) ∧
+      ‖((fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.beltramiCoeff h : ℂ)‖ =
+        ‖(F.toLinearMap.beltramiCoeff hF : ℂ)‖ := by
+  let L := F.toLinearMap
+  let P := L.comp (LinearMap.mul ℝ ℂ a)
+  let M := (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap
+  have hchain := ((hφ.hasFDerivAt.restrictScalars ℝ).comp z
+    (hf.comp z (hψ.hasFDerivAt.restrictScalars ℝ))).fderiv
+  have hM_eq : M = (LinearMap.mul ℝ ℂ b).comp P := by
+    ext v
+    dsimp only [M]
+    rw [hchain]
+    simp [P, L, mul_comm]
+  have hdet_mul (c : ℂ) (hc : c ≠ 0) : 0 < (LinearMap.mul ℝ ℂ c).det := by
+    rw [← Algebra.coe_lmul_eq_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
+    exact normSq_pos.2 hc
+  have hP : 0 < P.det := L.det_comp_pos _ hF (hdet_mul a ha)
+  have hM : 0 < M.det := hM_eq ▸ (LinearMap.mul ℝ ℂ b).det_comp_pos P (hdet_mul b hb) hP
+  have hL_eq : L.conjCoeff = (L.beltramiCoeff hF : ℂ) * L.complexCoeff := by
+    rw [L.beltramiCoeff_def, div_mul_cancel₀ _ (L.complexCoeff_ne_zero hF)]
+  have hM_eq' :
+      M.conjCoeff = (conj a / a * (L.beltramiCoeff hF : ℂ)) * M.complexCoeff := by
+    rw [hM_eq]
+    exact LinearMap.conjCoeff_mul_comp_comp_mul hL_eq a b
+  have hcoeff : (M.beltramiCoeff hM : ℂ) = (conj a / a) * (L.beltramiCoeff hF : ℂ) := by
+    rw [M.beltramiCoeff_def, hM_eq', mul_div_cancel_right₀ _ (M.complexCoeff_ne_zero hM)]
+  have hnorm : ‖(M.beltramiCoeff hM : ℂ)‖ = ‖(L.beltramiCoeff hF : ℂ)‖ := by
+    rw [hcoeff, norm_mul, norm_div, norm_conj, div_self (norm_ne_zero_iff.2 ha), one_mul]
+  exact ⟨hM, hcoeff, by simpa only [M, L] using hnorm⟩
 
 namespace LinearEquiv
 
