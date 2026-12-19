@@ -21,8 +21,8 @@ and `f` lies in an eigenspace of that power for a unit scalar.
 
 * `TauCeti.ringHom_apply_eq_self_iff_of_away`: an element `y` of `A` is fixed by `τ` if and only
   if `y * f ^ k = x` in `A` for some `k` and some `x` with `σ x = u ^ k * x`.
-* `TauCeti.exists_eigenvector_pow_iff`: for `a ≠ 0`, this description for `f ^ a` and `u ^ a`
-  gives the same elements as the description for `f` and `u`.
+* `TauCeti.exists_mul_algebraMap_pow_eq_iff_of_pow`: for `a ≠ 0`, this description for `f ^ a`
+  and `u ^ a` gives the same elements as the description for `f` and `u`.
 
 ## References
 
@@ -34,7 +34,7 @@ public section
 
 namespace TauCeti
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- Let `A` be the localization of `R` away from an element `f` with `σ f = u * f` for a
 unit `u`, and let `τ` lift `σ` to `A`. Then `τ y = y` if and only if `y * f ^ k = x` for some `k`
@@ -76,10 +76,10 @@ theorem ringHom_apply_eq_self_iff_of_away (f : R) [IsLocalization.Away f A] (σ 
     rw [h1, ← hy]
     ring
 
-/-- **Powers of the eigenvector.** Let `σ f = u * f` and `a ≠ 0`. The elements `y` of an `R`-algebra
-with `y * f ^ k = x` for some `k` and some `x` with `σ x = u ^ k * x` are the same for `f ^ a` and
-`u ^ a` as for `f` and `u`. -/
-theorem exists_eigenvector_pow_iff {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+/-- **Replacing `(f, u)` by `(f ^ a, u ^ a)`.** Let `σ f = u * f` and `a ≠ 0`.
+The elements `y` of an `R`-algebra with `y * f ^ k = x` for some `k` and some `x` with
+`σ x = u ^ k * x` are the same for `f ^ a` and `u ^ a` as for `f` and `u`. -/
+theorem exists_mul_algebraMap_pow_eq_iff_of_pow
     (σ : R →+* R) {f u : R} (hσ : σ f = u * f) {a : ℕ} (ha : a ≠ 0) (y : A) :
     (∃ (k : ℕ) (x : R), σ x = (u ^ a) ^ k * x ∧
       y * algebraMap R A (f ^ a) ^ k = algebraMap R A x) ↔
