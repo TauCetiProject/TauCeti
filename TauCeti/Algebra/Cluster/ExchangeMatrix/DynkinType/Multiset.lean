@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.DynkinType.Connected
 public import Mathlib.Data.Multiset.Basic
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Blocks
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.Data.Multiset.Fintype
 
@@ -35,44 +34,6 @@ namespace Matrix.IsSkewSymmetrizable
 
 variable {K K₁ K₂ : Type*} [DecidableEq K] [DecidableEq K₁] [DecidableEq K₂]
   {B : Matrix K K ℤ} {B₁ : Matrix K₁ K₁ ℤ} {B₂ : Matrix K₂ K₂ ℤ}
-
-private theorem offBlock (h : B.IsSkewSymmetrizable) (i j : K)
-    (hne : (diagramGraph B.cartanCompanion).connectedComponentMk i ≠
-      (diagramGraph B.cartanCompanion).connectedComponentMk j) : B i j = 0 :=
-  (isSkewSymmetrizable_iff.mp h).choose_spec.apply_eq_zero_of_connectedComponentMk_ne hne
-
-/-- Mutation to finite type can be tested independently on each connected component. -/
-theorem exists_isFiniteType_cartanCompanion_iff_finite_and_forall_connectedComponent
-    (h : B.IsSkewSymmetrizable) :
-    (∃ w : List K, IsFiniteType
-        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) ↔
-      Finite K ∧ ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent,
-        ∃ w : List C.supp, IsFiniteType
-          (matrixMutationWord (Function.Embedding.refl C.supp)
-            (B.submatrix Subtype.val Subtype.val) w).cartanCompanion :=
-  exists_isFiniteType_cartanCompanion_iff_finite_and_forall_fiber h.offBlock
-
-theorem finite_of_exists_isFiniteType (h : B.IsSkewSymmetrizable)
-    (hft : ∃ w : List K, IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) : Finite K :=
-  (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_connectedComponent.mp hft).1
-
-theorem exists_isFiniteType_component (h : B.IsSkewSymmetrizable)
-    (hft : ∃ w : List K, IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
-    (C : (diagramGraph B.cartanCompanion).ConnectedComponent) :
-    ∃ w : List C.supp, IsFiniteType (matrixMutationWord (Function.Embedding.refl C.supp)
-      (B.submatrix Subtype.val Subtype.val) w).cartanCompanion :=
-  (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_connectedComponent.mp hft).2 C
-
-/-- The Cartan companion of a component block has connected diagram. -/
-theorem connected_diagramGraph_cartanCompanion_component
-    (C : (diagramGraph B.cartanCompanion).ConnectedComponent) :
-    (diagramGraph (B.submatrix (fun x : C.supp ↦ x.val)
-      Subtype.val).cartanCompanion).Connected := by
-  rw [Matrix.cartanCompanion_submatrix _ Subtype.val_injective,
-    diagramGraph_submatrix Subtype.val_injective]
-  exact C.connected_toSimpleGraph
 
 open scoped Classical in
 /-- The multiset of Dynkin types of the connected components of a finite-type skew-symmetrizable
@@ -208,7 +169,8 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizable)
           (u.subtype ((diagramGraph B.cartanCompanion).connectedComponentMk · = C)) =
         ((matrixMutationWord (Function.Embedding.refl K) B u).submatrix
           (fun x : (eC C).supp ↦ x.val) (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := by
-    refine (submatrix_matrixMutationWord_fiber h.offBlock C u).symm.trans ?_
+    refine (submatrix_matrixMutationWord_fiber
+      h.apply_eq_zero_of_connectedComponentMk_ne C u).symm.trans ?_
     -- The equivalence of equal supports changes only the membership proof of each index.
     rfl
   have hft_u : ∃ w : List K, TauCeti.IsFiniteType
@@ -325,7 +287,8 @@ private theorem exists_equiv_and_word_of_dynkinTypeMultiset_eq
         (eC C))).mpr
         (congrFun heC C).symm
   choose eBlk wC hwC using hpair
-  exact exists_equiv_matrixMutationWord_eq_of_forall_fiber h₁.offBlock h₂.offBlock
+  exact exists_equiv_matrixMutationWord_eq_of_forall_fiber
+    h₁.apply_eq_zero_of_connectedComponentMk_ne h₂.apply_eq_zero_of_connectedComponentMk_ne
     (Set.finite_range _) eC eBlk wC hwC
 
 /-- **General finite-type classification modulo mutation and relabelling.**
