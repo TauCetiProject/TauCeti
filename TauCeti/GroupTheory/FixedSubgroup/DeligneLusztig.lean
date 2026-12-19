@@ -43,7 +43,9 @@ namespace MonoidHom
 
 variable {G : Type*} [Group G] (F : G →* G) (U : Subgroup G)
 
-/-- The Deligne–Lusztig locus in the left coset space, with its fixed subgroup action. -/
+/-- The Deligne–Lusztig locus of cosets `gU` satisfying `g⁻¹ F(g) ∈ U F(U)`, with the action
+of `G^F`. Its carrier is the image of the smaller Lang preimage `{g | g⁻¹ F(g) ∈ F(U)}`.
+Use `mk_mem_deligneLusztigPoints_iff` to test an arbitrary representative. -/
 def deligneLusztigPoints : SubMulAction (fixedSubgroup F) (G ⧸ U) where
   carrier := QuotientGroup.mk '' {g | g⁻¹ * F g ∈ U.map F}
   smul_mem' a _ := by
@@ -72,7 +74,10 @@ theorem mk_mem_deligneLusztigPoints_iff (g : G) :
     group
   · rintro ⟨u, hu, v, hv, he⟩
     refine ⟨g * u, ?_, QuotientGroup.mk_mul_of_mem g hu⟩
-    rw [mul_inv_rev, map_mul, ← mul_assoc, mul_assoc u⁻¹, ← he, inv_mul_cancel_left]
+    have hlang : (g * u)⁻¹ * F (g * u) = u⁻¹ * (g⁻¹ * F g) * F u := by
+      rw [map_mul]
+      group
+    rw [hlang, ← he, inv_mul_cancel_left]
     exact (U.map F).mul_mem hv (mem_map_of_mem F hu)
 
 /-- The fibres of the map from the smaller Lang preimage to the point locus are precisely
@@ -99,7 +104,7 @@ theorem coe_deligneLusztigPoints_eq_fixedPoints (hU : U ≤ U.comap F) :
     constructor
     · rintro ⟨u, hu, _, ⟨v, hv, rfl⟩, he⟩
       exact he ▸ U.mul_mem hu (hU hv)
-    · exact fun hg ↦ ⟨_, hg, 1, (U.map F).one_mem, mul_one _⟩
+    · exact fun hg ↦ Set.subset_mul_left (U : Set G) (U.map F).one_mem hg
 
 /-- Passing to a larger subgroup carries the point locus into the corresponding locus. -/
 theorem mapsTo_deligneLusztigPoints {B : Subgroup G} (h : U ≤ B) :
@@ -136,6 +141,12 @@ theorem surjOn_deligneLusztigPoints {T : Subgroup G} (hn : T ≤ normalizer U)
   · rw [quotientMapOfLE_apply_mk]
     exact QuotientGroup.mk_mul_of_mem g ((le_sup_left : T ≤ T ⊔ U) (T.inv_mem hx))
 
+private theorem op_smul_mk {U : Subgroup G} {t : G}
+    (ht : MulOpposite.op t ∈ (normalizer (U : Set G)).op) (g : G) :
+    (⟨MulOpposite.op t, ht⟩ : (normalizer (U : Set G)).op) • (g : G ⧸ U) =
+      ((g * t : G) : G ⧸ U) := by
+  rw [MulAction.Quotient.smul_mk, Subgroup.smul_def, smul_eq_mul_unop, unop_op]
+
 /-- Right translation of a point by a normalizer element stays in the locus exactly
 when the translating element itself represents a point. -/
 theorem op_smul_mem_deligneLusztigPoints_iff
@@ -145,8 +156,7 @@ theorem op_smul_mem_deligneLusztigPoints_iff
   obtain ⟨g, hg, rfl⟩ := (F.mem_deligneLusztigPoints_iff U).mp hq
   have hn := U.le_normalizer_map F (mem_map_of_mem F ht)
   have hc := (mem_normalizer_iff''.mp hn _).mp hg
-  rw [MulAction.Quotient.smul_mk, Subgroup.smul_def, smul_eq_mul_unop, unop_op,
-    mk_mem_deligneLusztigPoints_iff]
+  rw [op_smul_mk, mk_mem_deligneLusztigPoints_iff]
   have he : (g * t)⁻¹ * F (g * t) = t⁻¹ * F t * ((F t)⁻¹ * (g⁻¹ * F g) * F t) := by
     rw [map_mul]
     group
@@ -161,7 +171,7 @@ theorem mapsTo_op_smul_deligneLusztigPoints
   intro q hq
   apply (F.op_smul_mem_deligneLusztigPoints_iff U ht hq).mpr
   rw [hf, inv_mul_cancel]
-  exact ⟨1, U.one_mem, 1, (U.map F).one_mem, one_mul _⟩
+  exact Set.subset_mul_left (U : Set G) (U.map F).one_mem U.one_mem
 
 /-- Simple transitivity on each nonempty fibre of the projection to the locus for `T ⊔ U`.
 The separation hypothesis says that the only torus element in `U F(U)` is the identity.
@@ -175,7 +185,7 @@ theorem quotientMapOfLE_eq_iff_existsUnique_fixed_smul {T : Subgroup G} (hn : T 
         (⟨MulOpposite.op (t : G), mem_op.mpr (hn (mem_inf.mp t.property).1)⟩ :
           (normalizer (U : Set G)).op) • q = r := by
   obtain ⟨g, _, rfl⟩ := (F.mem_deligneLusztigPoints_iff U).mp hq
-  simp only [MulAction.Quotient.smul_mk, Subgroup.smul_def, smul_eq_mul_unop, unop_op]
+  simp only [op_smul_mk]
   constructor
   case mpr =>
     rintro ⟨t, rfl, _⟩
@@ -191,13 +201,12 @@ theorem quotientMapOfLE_eq_iff_existsUnique_fixed_smul {T : Subgroup G} (hn : T 
   have heq : ((g * t : G) : G ⧸ U) = x := by
     rw [← QuotientGroup.mk_mul_of_mem (g * t) hu, mul_assoc, htu, mul_inv_cancel_left]
   have hL := (F.op_smul_mem_deligneLusztigPoints_iff U (hn ht) hq).mp
-    (by simpa only [MulAction.Quotient.smul_mk, Subgroup.smul_def, smul_eq_mul_unop,
-      unop_op, heq] using hr)
+    (by simpa only [op_smul_mk, heq] using hr)
   have hf : F t = t := (inv_mul_eq_one.mp (hsep _ (T.mul_mem (T.inv_mem ht) (hF ht)) hL)).symm
   refine ⟨⟨t, ht, mem_fixedSubgroup.mpr hf⟩, heq, ?_⟩
   intro s hs
   rw [← heq, QuotientGroup.mk_mul_left_cancel_iff, QuotientGroup.eq] at hs
   exact Subtype.ext (inv_mul_eq_one.mp (hsep _ (T.mul_mem (T.inv_mem s.property.1) ht)
-    ⟨_, hs, 1, (U.map F).one_mem, mul_one _⟩))
+    (Set.subset_mul_left (U : Set G) (U.map F).one_mem hs)))
 
 end MonoidHom
