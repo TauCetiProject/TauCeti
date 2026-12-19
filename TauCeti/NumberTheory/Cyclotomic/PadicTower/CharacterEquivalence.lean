@@ -60,10 +60,6 @@ variable {f : ℕ} (hK : unitsPrincipal p f ≤ (localCyclotomicCharacter p K).r
 
 local notation "H" => Subgroup.comap (cyclotomicTowerCharacter p K L) (unitsPrincipal p f)
 
-variable (f) in
-private noncomputable def restrictedTowerCharacter : H →* unitsPrincipal p f :=
-  ((χ).comp (H).subtype).codRestrict (unitsPrincipal p f) fun σ ↦ σ.property
-
 private theorem compactSpacePrincipalComap : CompactSpace H :=
   isCompact_iff_compactSpace.mp
     ((isClosed_unitsPrincipal p f).preimage (continuous_cyclotomicTowerCharacter p K L)).isCompact
@@ -74,10 +70,10 @@ include hK
 of tower automorphisms lying above them is topologically isomorphic to the principal units. -/
 noncomputable def cyclotomicTowerPrincipalCharacterEquiv : H ≃ₜ* unitsPrincipal p f := by
   haveI : CompactSpace H := compactSpacePrincipalComap p K L
-  refine ContinuousMulEquiv.ofBijectiveOfCompact (restrictedTowerCharacter p K L f) ?_ ?_
+  refine ContinuousMulEquiv.ofBijectiveOfCompact ((χ).subgroupComap (unitsPrincipal p f)) ?_ ?_
   · exact ((continuous_cyclotomicTowerCharacter p K L).comp continuous_subtypeVal).subtype_mk _
-  · refine ⟨fun σ τ h ↦ Subtype.ext (cyclotomicTowerCharacter_injective p K L
-      (congrArg Subtype.val h)), fun u ↦ ?_⟩
+  · refine ⟨MonoidHom.subgroupComap_injective _ _ (cyclotomicTowerCharacter_injective p K L),
+      fun u ↦ ?_⟩
     have hu : (u : ℤ_[p]ˣ) ∈ (χ).range := by
       rw [range_cyclotomicTowerCharacter]
       exact hK u.property
@@ -89,7 +85,9 @@ noncomputable def cyclotomicTowerPrincipalCharacterEquiv : H ≃ₜ* unitsPrinci
 theorem cyclotomicTowerPrincipalCharacterEquiv_apply (σ : H) :
     (cyclotomicTowerPrincipalCharacterEquiv p K L hK σ : ℤ_[p]ˣ) = χ σ := by
   have : CompactSpace H := compactSpacePrincipalComap p K L
-  exact congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) σ)
+  exact (congrArg Subtype.val
+    (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) σ)).trans
+      ((χ).subgroupComap_apply_coe (unitsPrincipal p f) σ)
 
 /-- The inverse of the principal-depth equivalence has the prescribed character. -/
 @[simp high] -- Simplify the inverse before expanding `cyclotomicTowerCharacter_apply`.
@@ -105,7 +103,7 @@ character image. -/
 noncomputable def cyclotomicTowerPrincipalParameterizationOfLe (hf : 0 < f)
     (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
     (hw' : w ∉ unitsPrincipal p (f + 1)) : Multiplicative ℤ_[p] →ₜ* (F ≃ₐ[K] F) :=
-  (⟨(H).subtype, continuous_subtypeVal⟩ : H →ₜ* (F ≃ₐ[K] F)).comp
+  (ContinuousMonoidHom.subgroupSubtype H).comp
     ((cyclotomicTowerPrincipalCharacterEquiv p K L hK).symm.toContinuousMonoidHom.comp
       (principalUnitsEquiv hf hf₂ hw hw').toContinuousMonoidHom)
 
@@ -118,10 +116,8 @@ theorem cyclotomicTowerPrincipalParameterizationOfLe_apply (hf : 0 < f)
       ((cyclotomicTowerPrincipalCharacterEquiv p K L hK).symm
         (principalUnitsEquiv hf hf₂ hw hw' z) : H) := by
   simp only [cyclotomicTowerPrincipalParameterizationOfLe, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
-  -- The continuous homomorphism is constructed from the subgroup subtype homomorphism,
-  -- so its underlying function is definitionally the subtype coercion.
-  rfl
+    Function.comp_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+    ContinuousMonoidHom.subgroupSubtype_apply]
 
 /-- The parameterized automorphism has the prescribed principal-unit character. -/
 theorem cyclotomicTowerPrincipalParameterizationOfLe_character (hf : 0 < f)
@@ -154,20 +150,15 @@ theorem cyclotomicTowerPrincipalParameterizationOfLe_range (hf : 0 < f)
   constructor
   · rintro ⟨z, rfl⟩
     apply Subgroup.mem_comap.mpr
-    rw [ContinuousMonoidHom.coe_toMonoidHom]
-    -- Coercion to a monoid homomorphism retains the underlying function of the continuous one.
-    change χ (cyclotomicTowerPrincipalParameterizationOfLe p K L hK hf hf₂ hw hw' z) ∈
-      unitsPrincipal p f
-    rw [cyclotomicTowerPrincipalParameterizationOfLe_character]
+    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+      cyclotomicTowerPrincipalParameterizationOfLe_character]
     exact (principalUnitsEquiv hf hf₂ hw hw' z).property
   · intro hs
-    let u : unitsPrincipal p f := ⟨χ σ, Subgroup.mem_comap.mp hs⟩
-    refine ⟨(principalUnitsEquiv hf hf₂ hw hw').symm u, ?_⟩
+    refine ⟨(principalUnitsEquiv hf hf₂ hw hw').symm ⟨χ σ, Subgroup.mem_comap.mp hs⟩, ?_⟩
     apply cyclotomicTowerCharacter_injective p K L
-    have he := cyclotomicTowerPrincipalParameterizationOfLe_character p K L hK hf hf₂ hw hw'
-      ((principalUnitsEquiv hf hf₂ hw hw').symm u)
-    rw [ContinuousMulEquiv.apply_symm_apply] at he
-    exact he
+    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+      cyclotomicTowerPrincipalParameterizationOfLe_character, ContinuousMulEquiv.apply_symm_apply,
+      Subgroup.coe_mk]
 
 /-- The additive generator one is sent to the automorphism with character `w`. -/
 theorem cyclotomicTowerPrincipalParameterizationOfLe_character_one (hf : 0 < f)
