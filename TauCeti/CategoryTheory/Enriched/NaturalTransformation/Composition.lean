@@ -107,7 +107,7 @@ theorem comp_id (α : UnitGradedNatTrans F G) : comp α (id G) = α := by
   simp only [toOrdinary_comp, EnrichedFunctor.unitGradedToOrdinary_id, Category.comp_id]
 
 /-- A right and a left inverse of the same whole unit-graded transformation agree. -/
-theorem inverse_unique (α : UnitGradedNatTrans F G) (β γ : UnitGradedNatTrans G F)
+theorem right_inv_eq_left_inv (α : UnitGradedNatTrans F G) (β γ : UnitGradedNatTrans G F)
     (hαβ : comp α β = id F) (hγα : comp γ α = id G) : β = γ := by
   apply toOrdinary_injective
   have hαβ' : toOrdinary α ≫ toOrdinary β = 𝟙 F.forget := by
