@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.L
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- Clearing the denominators of a matrix over the fraction field.
 import TauCeti.RingTheory.Localization.IntegerMultiple
+-- Divisibility characterizes when a fraction lies in the coefficient ring.
+public import TauCeti.RingTheory.Localization.FractionRing
 -- Idempotents preserving the column span of a matrix, from a Smith normal form.
 import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
 -- A finitely generated submodule of the fraction field of a principal ideal domain is principal.
@@ -110,9 +112,10 @@ an Eichler order is unique.
 
 ## References
 
-* J. Voight, *Quaternion algebras*, GTM 288, Definition 23.4.1 and Proposition 23.4.3, with the
-  uniqueness of the level and of the two maximal orders, whose proof uses only that the base ring
-  is a principal ideal domain.
+* J. Voight, *Quaternion algebras*, GTM 288, Definition 23.4.1 and Proposition 23.4.3.
+  The equivalence in Proposition 23.4.3 uses only that the base ring is a principal ideal domain.
+  Uniqueness of the pair of maximal orders holds over a local principal ideal domain; uniqueness
+  of the level and the count of containing maximal orders hold over a discrete valuation ring.
 -/
 
 public section
@@ -310,11 +313,11 @@ private theorem diagGL_inv_mul_mul_diagGL_eq (u : Kˣ) (x : Matrix (Fin 2) (Fin 
 private theorem mem_bot_matrix_iff_fin_two {x : Matrix (Fin 2) (Fin 2) K} :
     x ∈ (⊥ : Subalgebra A K).matrix ↔
       x 0 0 ∈ (⊥ : Subalgebra A K) ∧ x 0 1 ∈ (⊥ : Subalgebra A K) ∧
-        x 1 0 ∈ (⊥ : Subalgebra A K) ∧ x 1 1 ∈ (⊥ : Subalgebra A K) :=
-  ⟨fun h => ⟨h 0 0, h 0 1, h 1 0, h 1 1⟩, fun ⟨h00, h01, h10, h11⟩ i j => by
-    fin_cases i <;> fin_cases j <;> assumption⟩
+        x 1 0 ∈ (⊥ : Subalgebra A K) ∧ x 1 1 ∈ (⊥ : Subalgebra A K) := by
+  rw [← SetLike.mem_coe, Subalgebra.coe_matrix]
+  simp [AddSubmonoid.matrix, Set.mem_matrix, Fin.forall_fin_two, and_assoc, Algebra.mem_bot]
 
-/-- **The maximal order `End(A ⊕ uA)`.** A matrix of `M₂(K)` lies in `d M₂(A) d⁻¹`,
+/-- **The endomorphism ring `End(A ⊕ uA)`.** A matrix of `M₂(K)` lies in `d M₂(A) d⁻¹`,
 `d = diag(1, u)`, the endomorphism ring of the column lattice `A ⊕ uA`, exactly when its diagonal
 entries lie in `A`, its upper-right entry lies in `u⁻¹A` and its lower-left entry lies in `uA`. -/
 theorem mem_map_innerAut_diagonal_bot_matrix_iff (u : Kˣ) {x : Matrix (Fin 2) (Fin 2) K} :
@@ -358,12 +361,13 @@ theorem map_M2O0_span_singleton_mul_eq_inf {s t : A} (hs : algebraMap A K s ≠ 
   simp only [Units.val_mk0]
   constructor
   · rintro ⟨hx, c, hc, hcx⟩
+    obtain ⟨h00, h01, -, h11⟩ := mem_bot_matrix_iff_fin_two.1 hx
     obtain ⟨d, rfl⟩ := Ideal.mem_span_singleton'.1 hc
     rw [← hcx]
-    refine ⟨⟨hx 0 0, Subalgebra.mul_mem _ (hx 0 1) (Subalgebra.algebraMap_mem _ s),
-      Algebra.mem_bot.2 ⟨d * t, ?_⟩, hx 1 1⟩, ⟨hx 0 0,
-        Subalgebra.mul_mem _ (hx 0 1) (Subalgebra.algebraMap_mem _ t),
-        Algebra.mem_bot.2 ⟨d * s, ?_⟩, hx 1 1⟩⟩
+    refine ⟨⟨h00, Subalgebra.mul_mem _ h01 (Subalgebra.algebraMap_mem _ s),
+      Algebra.mem_bot.2 ⟨d * t, ?_⟩, h11⟩, ⟨h00,
+        Subalgebra.mul_mem _ h01 (Subalgebra.algebraMap_mem _ t),
+        Algebra.mem_bot.2 ⟨d * s, ?_⟩, h11⟩⟩
     · simp only [map_mul, Algebra.linearMap_apply]
       field_simp
     · simp only [map_mul, Algebra.linearMap_apply]
@@ -460,25 +464,14 @@ private theorem map_innerAut_diagonal_bot_matrix_le_of_associated {s t : A}
 
 variable [IsFractionRing A K]
 
-/-- For `s ≠ 0`, `s⁻¹ c` lies in `A` exactly when `s ∣ c`. -/
-private theorem inv_mul_mem_bot_iff_dvd {s : A} (hs : algebraMap A K s ≠ 0) (c : A) :
-    (algebraMap A K s)⁻¹ * algebraMap A K c ∈ (⊥ : Subalgebra A K) ↔ s ∣ c := by
-  rw [Algebra.mem_bot]
-  constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨a, IsFractionRing.injective A K ?_⟩
-    rw [map_mul, ha]
-    field_simp
-  · rintro ⟨a, rfl⟩
-    exact ⟨a, by rw [map_mul]; field_simp⟩
-
 /-- `c e₁₀` lies in `d M₂(A) d⁻¹`, `d = diag(1, s)`, exactly when `s ∣ c`. -/
 private theorem single_one_zero_mem_map_innerAut_diagonal_bot_matrix_iff {s : A}
     (hs : algebraMap A K s ≠ 0) (c : A) :
     single 1 0 (algebraMap A K c) ∈ (⊥ : Subalgebra A K).matrix.map
         ((innerAut (GeneralLinearGroup.diagonal ![1, Units.mk0 _ hs])).restrictScalars A :
           Matrix (Fin 2) (Fin 2) K →ₐ[A] Matrix (Fin 2) (Fin 2) K) ↔ s ∣ c := by
-  rw [mem_map_innerAut_diagonal_bot_matrix_iff, Units.val_mk0, ← inv_mul_mem_bot_iff_dvd hs]
+  rw [mem_map_innerAut_diagonal_bot_matrix_iff, Units.val_mk0,
+    ← TauCeti.IsFractionRing.inv_mul_mem_bot_iff_dvd hs]
   simp
 
 /-- `c e₁₀` lies in `O₀(I)` exactly when `c ∈ I`. -/
@@ -490,7 +483,7 @@ private theorem single_one_zero_mem_map_M2O0_iff {I : Ideal A} (c : A) :
     true_and, Submodule.mem_map, Algebra.linearMap_apply,
     (IsFractionRing.injective A K).eq_iff, exists_eq_right]
 
-/-- **The maximal orders `End(A ⊕ sA)` up to units.** For nonzero `s` and `t`, the maximal orders
+/-- **The endomorphism rings `End(A ⊕ sA)` up to units.** For nonzero `s` and `t`, the rings
 `d_s M₂(A) d_s⁻¹` and `d_t M₂(A) d_t⁻¹` of `M₂(K)`, with `d_s = diag(1, s)` and `d_t = diag(1, t)`,
 coincide exactly when `s` and `t` are associated. -/
 theorem map_innerAut_diagonal_bot_matrix_eq_iff {s t : A} (hs : algebraMap A K s ≠ 0)
@@ -542,7 +535,7 @@ theorem isEichlerOrder_map_M2O0 {I : Ideal A} (hI : I ≠ ⊥) :
 `a, d ∈ A`, `b ∈ Aβ` and `c ∈ Aγ`, for some nonzero `β, γ ∈ K` with `βγ ∈ A`. -/
 private theorem IsOrder.exists_forall_mem_iff_of_single_mem (hΛ : IsOrder K Λ)
     (h : ∀ i, single i i (1 : K) ∈ Λ) :
-    ∃ β γ : K, β ≠ 0 ∧ γ ≠ 0 ∧ β * γ ∈ (⊥ : Subalgebra A K) ∧
+    ∃ β γ : K, β ≠ 0 ∧ γ ≠ 0 ∧ (∃ r : A, algebraMap A K r = β * γ) ∧
       ∀ x : Matrix (Fin 2) (Fin 2) K, x ∈ Λ ↔ x 0 0 ∈ (⊥ : Subalgebra A K) ∧
         x 1 1 ∈ (⊥ : Subalgebra A K) ∧ x 0 1 ∈ Submodule.span A {β} ∧
           x 1 0 ∈ Submodule.span A {γ} := by
@@ -561,6 +554,7 @@ private theorem IsOrder.exists_forall_mem_iff_of_single_mem (hΛ : IsOrder K Λ)
   · -- `e₀₁ β · e₁₀ γ = βγ e₀₀`, so `βγ` lies in `A`
     have h01 : single 0 1 β ∈ Λ := hoff (hB ▸ Submodule.mem_span_singleton_self β)
     have h10 : single 1 0 γ ∈ Λ := hoff (hC ▸ Submodule.mem_span_singleton_self γ)
+    apply Algebra.mem_bot.1
     simpa using apply_self_mem_bot_of_single_mem hΛ h (Λ.mul_mem h01 h10) 0
   · rw [← hB, ← hC]
     refine ⟨fun hx => ⟨apply_self_mem_bot_of_single_mem hΛ h hx 0,
@@ -654,7 +648,8 @@ theorem isMaximalOrder_and_map_M2O0_le_iff {I : Ideal A} :
         (h10 : y 1 0 = 0) : y ∈ Λ :=
       hle (mem_map_M2O0_iff.2 ⟨hy, 0, I.zero_mem, by simp [h10]⟩)
     have hsingle {i j : Fin 2} (hij : ¬(i = 1 ∧ j = 0)) : single i j (1 : K) ∈ Λ :=
-      hle' (fun k l => by rw [single_apply]; split_ifs <;> simp) (by grind)
+      hle' (mem_bot_matrix_iff_fin_two.2 (by
+        fin_cases i <;> fin_cases j <;> simp)) (by grind)
     obtain ⟨β, γ, -, -, ⟨r, hr⟩, hΛ⟩ :=
       hmax.isOrder.exists_forall_mem_iff_of_single_mem fun i => hsingle (by grind)
     -- `e₀₁ ∈ Λ`, so `1 ∈ Aβ`: `β⁻¹ = s` lies in `A`
@@ -674,7 +669,7 @@ theorem isMaximalOrder_and_map_M2O0_le_iff {I : Ideal A} :
       refine ⟨h00, Algebra.mem_bot.2 ⟨b, ?_⟩, Algebra.mem_bot.2 ⟨c * r, ?_⟩, h11⟩
       · rw [← hb, Algebra.smul_def, hβ]
         field_simp
-      · rw [← hc, Algebra.smul_def, map_mul, show algebraMap A K r = β * γ from hr, hβ]
+      · rw [← hc, Algebra.smul_def, map_mul, hr, hβ]
         ring
     have heq := hmax.eq_of_le
       ((isMaximalOrder_map_iff _).2 isMaximalOrder_bot_matrix).isOrder hΛle
@@ -685,10 +680,11 @@ theorem isMaximalOrder_and_map_M2O0_le_iff {I : Ideal A} :
   · rintro ⟨s, hs, hI, rfl⟩
     refine ⟨(isMaximalOrder_map_iff _).2 isMaximalOrder_bot_matrix, fun x hx => ?_⟩
     obtain ⟨hx, c, hc, hcx⟩ := mem_map_M2O0_iff.1 hx
+    obtain ⟨h00, h01, -, h11⟩ := mem_bot_matrix_iff_fin_two.1 hx
     obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.1 (hI hc)
     rw [mem_map_innerAut_diagonal_bot_matrix_iff, Units.val_mk0]
-    refine ⟨hx 0 0, Subalgebra.mul_mem _ (hx 0 1) (Subalgebra.algebraMap_mem _ s),
-      Algebra.mem_bot.2 ⟨a, ?_⟩, hx 1 1⟩
+    refine ⟨h00, Subalgebra.mul_mem _ h01 (Subalgebra.algebraMap_mem _ s),
+      Algebra.mem_bot.2 ⟨a, ?_⟩, h11⟩
     rw [← hcx, ← ha, Algebra.linearMap_apply, map_mul]
     field_simp
 
@@ -724,7 +720,8 @@ theorem isMaximalOrder_and_isMaximalOrder_and_inf_eq_map_M2O0_iff {I : Ideal A}
         rw [← hinf, Algebra.mem_inf, mem_map_innerAut_diagonal_bot_matrix_iff,
           mem_map_innerAut_diagonal_bot_matrix_iff]
         simp [hd]
-      obtain ⟨e, he⟩ := Algebra.mem_bot.1 ((mem_map_M2O0_iff.1 hmem).1 0 1)
+      obtain ⟨e, he⟩ := Algebra.mem_bot.1
+        (mem_bot_matrix_iff_fin_two.1 (mem_map_M2O0_iff.1 hmem).1).2.1
       refine IsUnit.of_mul_eq_one e (IsFractionRing.injective A K ?_)
       simp only [single_apply_same] at he
       rw [map_mul, he, map_one, mul_inv_cancel₀ hd]
