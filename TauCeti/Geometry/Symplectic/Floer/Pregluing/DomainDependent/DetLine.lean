@@ -279,9 +279,11 @@ theorem eventually_forall_exists_pos_preglueDetLineEquiv_apply_eq_smul_of_eventu
           (gluedStabilizer ι₁ ι₂ R))),
       ‖Q‖ ≤ C → ‖Q'‖ ≤ C → Function.Bijective (projGluingKerMap hQ hQ') :=
     fun Q hQ Q' hQ' hQC hQ'C ↦ by
-      rw [show ⇑(projGluingKerMap hQ hQ') = _ from
-        funext (StripSobolev.projGluingKerMap_apply hQ hQ')]
-      exact hR Q hQ Q' hQ' hQC hQ'C
+      -- `hR` is bijectivity of the unfolded map `k ↦ projKerOfRightInverse Q' (gluingKerMap Q k)`.
+      -- The body of `projGluingKerMap` is not exposed to this module, so the two functions are
+      -- identified pointwise by `projGluingKerMap_apply` rather than by unfolding.
+      convert hR Q hQ Q' hQ' hQC hQ'C using 1
+      exact funext (StripSobolev.projGluingKerMap_apply hQ hQ')
   obtain ⟨c, hc, ht⟩ := StripSobolev.exists_pos_projGluingDetLineEquiv_apply_eq_smul
     (by rw [← floerSobolevOperator_def]; exact (rightInverse_of_comp hQ₁).surjective)
     (by rw [← floerSobolevOperator_def]; exact (rightInverse_of_comp hQ₂).surjective)
