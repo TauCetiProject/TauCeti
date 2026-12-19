@@ -118,8 +118,7 @@ theorem tensorEvalPair_apply (hA : IsDGAlgebra 𝒜 dA) (a b : K) (x) :
     tensorEvalPair hA a b x = (tensorEval hA a x, tensorEval hA b x) := by
   simp only [tensorEvalPair, DGAlgHom.prod_apply]
 
-/-- Simultaneous evaluation is surjective at distinct points, in arbitrary characteristic,
-by the two Lagrange basis polynomials. -/
+/-- Simultaneous evaluation is surjective at distinct points, in arbitrary characteristic. -/
 theorem tensorEvalPair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a ≠ b) :
     Function.Surjective (tensorEvalPair hA a b) := by
   rintro ⟨x, y⟩
