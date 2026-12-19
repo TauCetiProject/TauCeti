@@ -30,6 +30,8 @@ conjugation. The isomorphism sends `(g, h)` to `(g * h⁻¹, h)`.
 ## Main results
 
 * `Subgroup.mem_iff_mul_inv_mem_goursatFst`: membership in a subgroup that contains the diagonal.
+* `Subgroup.mem_eqLocus_mk_iff`: membership in the subgroup of the pairs with equal images in
+  `G ⧸ N`.
 * `Subgroup.normal_goursatFst_of_diagonal`: the normal subgroup of a subgroup that contains the
   diagonal.
 -/
@@ -53,7 +55,8 @@ theorem normal_goursatFst_of_diagonal {H : Subgroup (G × G)} (hH : ∀ g : G, (
   normal_goursatFst fun g ↦ ⟨⟨(g, g), hH g⟩, rfl⟩
 
 /-- A pair has equal images in `G ⧸ N` exactly when `g * h⁻¹ ∈ N`. -/
-private theorem mem_eqLocus_mk_iff (N : Subgroup G) [N.Normal] {g h : G} :
+@[simp]
+theorem mem_eqLocus_mk_iff (N : Subgroup G) [N.Normal] {g h : G} :
     (g, h) ∈ ((QuotientGroup.mk' N).comp (MonoidHom.fst G G)).eqLocus
       ((QuotientGroup.mk' N).comp (MonoidHom.snd G G)) ↔ g * h⁻¹ ∈ N := by
   rw [← div_eq_mul_inv]
@@ -78,7 +81,7 @@ def diagonalOrderIsoNormal :
     have := N.property
     refine Subtype.ext (Subgroup.ext fun a ↦ ?_)
     rw [mem_goursatFst]
-    simpa using mem_eqLocus_mk_iff N.val (g := a) (h := 1)
+    simp
   map_rel_iff' {H K} := by
     refine ⟨fun hle ⟨g, h⟩ hx ↦ ?_, fun hle a ha ↦ mem_goursatFst.2 (hle (mem_goursatFst.1 ha))⟩
     exact (mem_iff_mul_inv_mem_goursatFst K.property).2
