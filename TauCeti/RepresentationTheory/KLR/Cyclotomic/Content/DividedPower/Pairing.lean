@@ -140,7 +140,7 @@ theorem gradedHomShiftCoordinate_gradedDividedPowerInductionK0
         gradedHomShiftCoordinate ((gradedDividedPowerRestriction P Λ β i m).obj N) x := by
   rw [gradedDividedPowerInductionK0, LinearMap.smul_apply, map_smul, smul_eq_mul,
     IsIdempotentElem.gradedHomShiftCoordinate_gradedFiniteProjectiveModulesK0Induction]
-  have e := (gradedDividedPowerRestrictionShiftIso P Λ β i m).app N
+  have e := (gradedDividedPowerRestrictionCornerIso P Λ β i m).app N
   dsimp only [Functor.comp_obj, shiftFunctor_obj] at e
   rw [LinearMap.congr_fun (Iso.gradedHomShiftCoordinate_congr e) x,
     gradedHomShiftCoordinate_shiftObj, neg_neg, ← mul_assoc, ← T_add]

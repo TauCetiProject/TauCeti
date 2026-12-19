@@ -141,7 +141,7 @@ theorem gradedDividedPowerInductionFunctorCompToModuleCatIso_inv_app_hom
 
 /-- The corner restriction along the divided-power induction map is normalized
 `Eᵢ^(m)` with its restriction shift removed. The comparison preserves ambient vectors. -/
-def gradedDividedPowerRestrictionShiftIso :
+def gradedDividedPowerRestrictionCornerIso :
     (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m).gradedCornerFunctor
       (contentDividedPowerConcatIdempotent_mem_contentGradedPiece P Λ β i m) ⋙
       restrictScalars (contentDividedPowerInductionMap P Λ β i m)
@@ -186,19 +186,19 @@ def gradedDividedPowerRestrictionShiftIso :
 omit [Fact P.IsHomogeneous] in
 /-- The forward corner comparison is the existing divided-power linear equivalence. -/
 @[simp]
-theorem gradedDividedPowerRestrictionShiftIso_hom_app_hom
+theorem gradedDividedPowerRestrictionCornerIso_hom_app_hom
     (M : GradedModuleCat.{v} (contentGradedPiece P Λ
       (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m))) :
-    ((gradedDividedPowerRestrictionShiftIso P Λ β i m).hom.app M).hom =
+    ((gradedDividedPowerRestrictionCornerIso P Λ β i m).hom.app M).hom =
       (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M).toLinearMap := (rfl)
 
 omit [Fact P.IsHomogeneous] in
 /-- The inverse corner comparison is the inverse divided-power linear equivalence. -/
 @[simp]
-theorem gradedDividedPowerRestrictionShiftIso_inv_app_hom
+theorem gradedDividedPowerRestrictionCornerIso_inv_app_hom
     (M : GradedModuleCat.{v} (contentGradedPiece P Λ
       (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m))) :
-    ((gradedDividedPowerRestrictionShiftIso P Λ β i m).inv.app M).hom =
+    ((gradedDividedPowerRestrictionCornerIso P Λ β i m).inv.app M).hom =
       (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M).symm.toLinearMap := (rfl)
 
 private def dividedPowerRightAdjointIso :
@@ -215,8 +215,9 @@ private def dividedPowerRightAdjointIso :
       (contentDividedPowerConcatIdempotent_mem_contentGradedPiece P Λ β i m)
       (-((A.symmetrizer i : ℤ) * m.choose 2))) _ ≪≫
     Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft _ (by
-      exact restrictScalarsShiftIso
+    -- The graded source and target must be explicit: inference cannot identify their
+    -- opaque content gradings from the expected whiskered functor isomorphism.
+    Functor.isoWhiskerLeft _ (restrictScalarsShiftIso
         (k := k)
         (A := (isIdempotentElem_mkAlgHom_contentIdempotent
           (P := P) (n := β.degree) (Λ := Λ) β).Corner)
@@ -225,10 +226,9 @@ private def dividedPowerRightAdjointIso :
         (ℬ := (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m).grading
           (contentGradedPiece P Λ (β + Finsupp.single i m)))
         (contentDividedPowerInductionMap P Λ β i m)
-        (fun _ _ hx ↦ by
-          exact contentDividedPowerInductionMap_mem_grading P Λ β i m hx) _) ≪≫
+        (fun _ _ hx ↦ contentDividedPowerInductionMap_mem_grading P Λ β i m hx) _) ≪≫
     (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (gradedDividedPowerRestrictionShiftIso P Λ β i m) _ ≪≫
+    Functor.isoWhiskerRight (gradedDividedPowerRestrictionCornerIso P Λ β i m) _ ≪≫
     Functor.associator _ _ _ ≪≫
     -- The final transport only identifies the sum of the two normalization shifts.
     Functor.isoWhiskerLeft _ (shiftFunctorAddIso _ _ _ ≪≫
@@ -251,15 +251,19 @@ private theorem dividedPowerRightAdjointIso_hom_app_hom
     Functor.whiskerRight_app, Functor.associator_hom_app, Functor.whiskerLeft_app,
     Functor.associator_inv_app, eqToHom_app, Category.id_comp, GradedModuleCat.hom_comp,
     hom_shiftFunctorAddIso_hom_app, LinearMap.comp_id, hom_shiftFunctor_map,
-    gradedDividedPowerRestrictionShiftIso_hom_app_hom, restrictScalarsShiftIso_hom_app_hom]
-  erw [hom_eqToHom_shiftObj (contentGradedPiece P Λ β)
+    gradedDividedPowerRestrictionCornerIso_hom_app_hom, restrictScalarsShiftIso_hom_app_hom]
+  rw [hom_eqToHom_shiftObj (contentGradedPiece P Λ β)
     ((gradedDividedPowerRestriction P Λ β i m).obj M) (by ring)]
   apply LinearMap.ext
   intro x
   simp only [LinearMap.comp_apply]
+  -- `rw` cannot identify the carrier of `gradedCornerFunctor.obj` with that of
+  -- `gradedCornerObj` inside the composite linear map. `erw` unfolds this wrapper
+  -- (and the unchanged shifted carrier) to match the restrict-scalars formula.
   erw [restrictScalars_map_hom_apply (contentDividedPowerInductionMap P Λ β i m)
     (fun _ _ hx ↦ contentDividedPowerInductionMap_mem_grading P Λ β i m hx)]
-  -- The corner-shift component and the remaining linear maps are identities.
+  -- The corner-shift map is the identity; `rfl` then unfolds the identity
+  -- linear maps and the restriction equivalence on the unchanged corner carrier.
   simp only [IsIdempotentElem.gradedCornerShiftIso_hom_app_hom]
   rfl
 
@@ -269,24 +273,15 @@ private theorem dividedPowerRightAdjointIso_inv_app_hom
       (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m))) :
     ((dividedPowerRightAdjointIso P Λ β i m).inv.app M).hom =
       (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M).symm.toLinearMap := by
-  simp only [Functor.comp_obj, shiftFunctor_obj, dividedPowerRightAdjointIso,
-    Functor.isoWhiskerLeft_trans, Iso.trans_inv, Functor.isoWhiskerLeft_inv, eqToIso.inv,
-    Category.assoc, Functor.isoWhiskerRight_inv, Iso.symm_inv, NatTrans.comp_app,
-    Functor.whiskerLeft_app, eqToHom_app, Functor.associator_inv_app, Functor.whiskerRight_app,
-    Functor.associator_hom_app, Category.id_comp, GradedModuleCat.hom_comp,
-    restrictScalarsShiftIso_inv_app_hom, hom_shiftFunctor_map,
-    gradedDividedPowerRestrictionShiftIso_inv_app_hom, hom_shiftFunctorAddIso_inv_app,
-    LinearMap.comp_id]
-  erw [hom_eqToHom_shiftObj (contentGradedPiece P Λ β)
-    ((gradedDividedPowerRestriction P Λ β i m).obj M) (by ring)]
-  apply LinearMap.ext
-  intro x
-  simp only [LinearMap.comp_apply]
-  erw [restrictScalars_map_hom_apply (contentDividedPowerInductionMap P Λ β i m)
-    (fun _ _ hx ↦ contentDividedPowerInductionMap_mem_grading P Λ β i m hx)]
-  -- The corner-shift component and the remaining linear maps are identities.
-  simp only [IsIdempotentElem.gradedCornerShiftIso_inv_app_hom]
-  rfl
+  ext x
+  apply (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M).eq_symm_apply.mpr
+  have h := congrArg (fun f ↦ f.hom x)
+    (Iso.inv_hom_id_app (dividedPowerRightAdjointIso P Λ β i m) M)
+  simp only [GradedModuleCat.hom_comp,
+    dividedPowerRightAdjointIso_hom_app_hom, GradedModuleCat.hom_id] at h
+  -- Shifts preserve carriers; evaluating composition and identity linear maps
+  -- identifies this pointwise inverse law with the required equality.
+  exact h
 
 /-- **Normalized divided-power Frobenius reciprocity**, in a common carrier universe at least
 as large as those of the vertex type and coefficient ring. The right adjoint of `Fᵢ^(m)` is
@@ -325,7 +320,8 @@ theorem gradedDividedPowerRestrictionInclusion_gradedDividedPowerInductionAdjunc
   dsimp only [Functor.comp_obj]
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_inv_app,
     Category.id_comp, dividedPowerRightAdjointIso_hom_app_hom]
-  -- The remaining component is `isoMk` of the unchanged-vector comparison.
+  -- The component formula gives the linear equivalence's underlying linear map;
+  -- its coercion to a function is definitionally the equivalence itself.
   change gradedDividedPowerRestrictionInclusion P Λ β i m M
     (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M _) = _
   refine (gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionLinearEquiv
@@ -357,7 +353,7 @@ theorem gradedDividedPowerInductionAdjunction_homEquiv_symm_apply_tmul
     NatTrans.comp_app, Functor.associator_hom_app, Category.comp_id,
     dividedPowerRightAdjointIso_inv_app_hom]
   congr 1
-  -- `isoMk` uses the inverse linear equivalence on its inverse component.
+  -- The inverse component formula gives the inverse linear equivalence.
   exact coe_gradedDividedPowerRestrictionLinearEquiv_symm_apply P Λ β i m M (g.hom x)
 
 end Evaluation
