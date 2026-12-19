@@ -125,9 +125,10 @@ theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presh
     Spec.map (CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField)) ≫
         divisorialCenterLift f η = AlgebraicGeometry.Scheme.fromSpecFunctionField X := by
   rw [divisorialCenterLift, ← Category.assoc, ← Spec.map_comp,
-    stalkEquivDivisorialValuationSubring_comp, Spec.map_comp_assoc,
-    Y.SpecMap_stalkSpecializes_fromSpecStalk_assoc (genericPoint_specializes η),
-    ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
+    stalkEquivDivisorialValuationSubring_comp, Spec.map_comp_assoc]
+  -- The stalk algebra map to the function field reduces to specialization at the generic point.
+  erw [Y.SpecMap_stalkSpecializes_fromSpecStalk_assoc (genericPoint_specializes η)]
+  rw [← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
   simp only [IsIso.hom_inv_id, Spec.map_id,
     AlgebraicGeometry.Scheme.fromSpecFunctionField_def]
   exact Category.id_comp _
