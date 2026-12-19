@@ -21,9 +21,9 @@ representatives of the orbits.
 
 ## Main definitions
 
-* `Rep.isColimitOfMulActionCofan`: if equivariant maps `f i : Y i → X` give a bijection from the
-  disjoint union of the `Y i` to `X`, then `k[X]` is the coproduct of the `k[Y i]`.
-* `Rep.isColimitOrbitCofan`: `k[X]` is the coproduct of the permutation representations of the
+* `TauCeti.isColimitOfMulActionCofan`: if equivariant maps `f i : Y i → X` give a bijection from
+  the disjoint union of the `Y i` to `X`, then `k[X]` is the coproduct of the `k[Y i]`.
+* `TauCeti.isColimitOrbitCofan`: `k[X]` is the coproduct of the permutation representations of the
   orbits of a family of representatives.
 -/
 
@@ -31,9 +31,9 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits MulAction
+open CategoryTheory Limits _root_.MulAction _root_.Rep
 
-namespace Rep
+namespace TauCeti
 
 universe u v w w'
 
@@ -47,32 +47,30 @@ def isColimitOfMulActionCofan [Monoid G] [MulAction G X] {Y : ι → Type w}
     (hf : Function.Bijective fun y : Σ i, Y i ↦ f y.1 y.2) :
     IsColimit (Cofan.mk (ofMulAction k G X) fun i ↦
       ((f i).toRepRes (φ := MonoidHom.id G) : ofMulAction k G (Y i) ⟶ ofMulAction k G X)) :=
+  -- The target of `toRepRes` is the restriction of `k[X]` along `MonoidHom.id G`. This restriction
+  -- is `k[X]` by definition, and the type ascriptions and the uses of `hF` below rely on that.
   let b := (MonoidAlgebra.basis X k).reindex (Equiv.ofBijective _ hf).symm
   have hb (i : ι) (y : Y i) : b ⟨i, y⟩ = MonoidAlgebra.single (f i y) 1 := by simp [b]
   have hF (i : ι) (y : Y i) := (f i).toRepRes_hom_single (φ := MonoidHom.id G) y (1 : k)
+  have hc (s : Cofan fun i ↦ ofMulAction k G (Y i)) (i : ι) (y : Y i) :
+      b.constr ℕ (fun y ↦ (s.inj y.1).hom (MonoidAlgebra.single y.2 (1 : k)))
+        (MonoidAlgebra.single (f i y) 1) = (s.inj i).hom (MonoidAlgebra.single y 1) := by
+    rw [← hb, b.constr_basis]
   Cofan.IsColimit.mk _
     (fun s ↦ ofHom
       { toLinearMap := b.constr ℕ fun y ↦ (s.inj y.1).hom (MonoidAlgebra.single y.2 1)
         isIntertwining' g := by
           refine b.ext fun ⟨i, y⟩ ↦ ?_
-          have h : Representation.ofMulAction k G X g (b ⟨i, y⟩) = b ⟨i, g • y⟩ := by
-            simp [hb, Representation.ofMulAction_single]
-          rw [LinearMap.comp_apply, LinearMap.comp_apply, h, b.constr_basis, b.constr_basis]
-          have := LinearMap.congr_fun ((s.inj i).hom.isIntertwining' g) (MonoidAlgebra.single y 1)
-          rw [LinearMap.comp_apply, Representation.ofMulAction_single] at this
-          exact this })
-    (fun s i ↦ by
-      refine ofMulAction_hom_ext fun y ↦ ?_
-      have := b.constr_basis ℕ (fun y ↦ (s.inj y.1).hom (MonoidAlgebra.single y.2 (1 : k))) ⟨i, y⟩
-      rw [hb] at this
-      exact (congrArg _ (hF i y)).trans this)
+          have h := hom_comm_apply (s.inj i) g (MonoidAlgebra.single y 1)
+          rw [Representation.ofMulAction_single] at h
+          rw [LinearMap.comp_apply, LinearMap.comp_apply, hb, Representation.ofMulAction_single,
+            ← map_smul, hc, hc, h] })
+    (fun s i ↦ ofMulAction_hom_ext fun y ↦ (congrArg _ (hF i y)).trans (hc s i y))
     (fun s m hm ↦ by
       refine ofMulAction_hom_ext fun x ↦ ?_
       obtain ⟨⟨i, y⟩, rfl⟩ := hf.surjective x
-      have := b.constr_basis ℕ (fun y ↦ (s.inj y.1).hom (MonoidAlgebra.single y.2 (1 : k))) ⟨i, y⟩
-      rw [hb] at this
       have h := congr(($(hm i)).hom (MonoidAlgebra.single y 1))
-      exact ((congrArg m.hom (hF i y)).symm.trans h).trans this.symm)
+      exact ((congrArg m.hom (hF i y)).symm.trans h).trans (hc s i y).symm)
 
 /-- **The orbit decomposition of a permutation representation.** If the family `x` contains exactly
 one point of each orbit of the group `G` on `X`, then `k[X]` is the coproduct of the permutation
@@ -80,9 +78,9 @@ representations of the orbits of the points `x i`. -/
 def isColimitOrbitCofan [Group G] [MulAction G X] {x : ι → X}
     (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) :
     IsColimit (Cofan.mk (ofMulAction k G X) fun i ↦
-      ((orbitInclusion G (x i)).toRepRes (φ := MonoidHom.id G) :
+      ((MulAction.orbitInclusion G (x i)).toRepRes (φ := MonoidHom.id G) :
         ofMulAction k G (orbit G (x i)) ⟶ ofMulAction k G X)) :=
-  isColimitOfMulActionCofan k (fun i ↦ orbitInclusion G (x i)) <| by
-    simpa only [orbitInclusion_apply] using (bijective_sigma_orbit_iff G).2 hx
+  isColimitOfMulActionCofan k (fun i ↦ MulAction.orbitInclusion G (x i)) <| by
+    simpa only [MulAction.orbitInclusion_apply] using (MulAction.bijective_sigma_orbit_iff G).2 hx
 
-end Rep
+end TauCeti

@@ -18,31 +18,41 @@ that `Quotient.out` chooses. Here the representatives are arbitrary.
 
 ## Main definitions and results
 
-* `MulAction.orbitInclusion`: the inclusion of an orbit, as an equivariant map.
-* `MulAction.bijective_sigma_orbit_iff`: the criterion above.
+* `TauCeti.MulAction.orbitInclusion`: the inclusion of an orbit, as an equivariant map.
+* `TauCeti.MulAction.bijective_sigma_orbit_iff`: the criterion above.
 -/
 
 public section
 
-namespace MulAction
+namespace TauCeti.MulAction
 
-variable (G : Type*) {X ι : Type*} [Group G] [MulAction G X]
+open _root_.MulAction
+
+variable (G : Type*) {X ι : Type*}
+
+section Monoid
+
+variable [Monoid G] [MulAction G X]
 
 /-- The inclusion of the orbit of `x`, as an equivariant map. -/
-@[to_additive /-- The inclusion of the orbit of `x`, as an equivariant map. -/]
+@[to_additive TauCeti.AddAction.orbitInclusion
+  /-- The inclusion of the orbit of `x`, as an equivariant map. -/]
 def orbitInclusion (x : X) : orbit G x →[G] X where
   toFun := Subtype.val
   map_smul' _ _ := rfl
 
-@[to_additive (attr := simp)]
+@[to_additive (attr := simp) TauCeti.AddAction.orbitInclusion_apply]
 theorem orbitInclusion_apply (x : X) (y : orbit G x) : orbitInclusion G x y = y :=
   (rfl)
 
+end Monoid
+
 /-- The disjoint union of the orbits of the points `x i` maps bijectively to `X` if and only if the
 family `x` contains exactly one point of each orbit. -/
-@[to_additive /-- The disjoint union of the orbits of the points `x i` maps bijectively to `X` if
-and only if the family `x` contains exactly one point of each orbit. -/]
-theorem bijective_sigma_orbit_iff {x : ι → X} :
+@[to_additive TauCeti.AddAction.bijective_sigma_orbit_iff
+  /-- The disjoint union of the orbits of the points `x i` maps bijectively to `X` if and only if
+  the family `x` contains exactly one point of each orbit. -/]
+theorem bijective_sigma_orbit_iff [Group G] [MulAction G X] {x : ι → X} :
     Function.Bijective (fun y : Σ i, orbit G (x i) ↦ (y.2 : X)) ↔
       Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X) := by
   refine ⟨fun h ↦ ⟨fun i j hij ↦ ?_, fun q ↦ ?_⟩, fun h ↦ ⟨?_, fun y ↦ ?_⟩⟩
@@ -60,4 +70,4 @@ theorem bijective_sigma_orbit_iff {x : ι → X} :
   · obtain ⟨i, hi⟩ := h.surjective (Quotient.mk'' y)
     exact ⟨⟨i, y, orbitRel_apply.1 (Quotient.eq''.1 hi.symm)⟩, rfl⟩
 
-end MulAction
+end TauCeti.MulAction
