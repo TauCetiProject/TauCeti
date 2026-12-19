@@ -43,26 +43,7 @@ theorem isEmbedding_blockSucc : IsEmbedding (blockSucc (k := R) (n := n)) :=
 theorem isClosedEmbedding_blockSucc [T1Space R] :
     IsClosedEmbedding (blockSucc (k := R) (n := n)) := by
   refine ⟨isEmbedding_blockSucc, ?_⟩
-  let e := blockSucc (1 : Matrix (Fin n) (Fin n) R)
-  have hr : Set.range (blockSucc (k := R) (n := n)) =
-      {M | M (Fin.last n) = e (Fin.last n)} ∩
-      {M | Mᵀ (Fin.last n) = eᵀ (Fin.last n)} := by
-    ext M
-    constructor
-    · rintro ⟨A, rfl⟩
-      constructor <;> funext i <;> induction i using Fin.lastCases <;> simp [e, -blockSucc_one]
-    · rintro ⟨hr, hc⟩
-      refine ⟨M.submatrix Fin.castSucc Fin.castSucc, ?_⟩
-      ext i j
-      induction i using Fin.lastCases with
-      | last =>
-        rw [congrFun hr j]
-        induction j using Fin.lastCases <;> simp [e, -blockSucc_one]
-      | cast i =>
-        induction j using Fin.lastCases with
-        | last => simpa [e, -blockSucc_one] using (congrFun hc i.castSucc).symm
-        | cast j => simp
-  rw [hr]
+  rw [range_blockSucc]
   exact (isClosed_singleton.preimage (continuous_apply _)).inter
     (isClosed_singleton.preimage ((continuous_apply _).comp continuous_id.matrix_transpose))
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.BlockSucc
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # Stabilization of special orthogonal matrices
@@ -54,24 +53,10 @@ theorem toOrthogonalGroup_specialOrthogonalBlockSucc (g : specialOrthogonalGroup
       orthogonalBlockSucc R n (specialOrthogonalGroup.toOrthogonalGroup g) :=
   Subtype.ext (by simp)
 
-/-- Exchanging the two blocks moves the fixed coordinate from last to first. -/
-theorem submatrix_specialOrthogonalBlockSucc_finAddFlip (g : specialOrthogonalGroup (Fin n) R) :
-    (specialOrthogonalBlockSucc R n g).val.submatrix finAddFlip finAddFlip =
-      (SpecialOrthogonalGroup.fromBlocksOne R 1 n g).val := by
-  ext i j
-  have hlast : Fin.natAdd n (0 : Fin 1) = Fin.last n := rfl
-  have hcast (k : Fin n) : Fin.castAdd 1 k = k.castSucc := rfl
-  induction i using Fin.addCases <;> induction j using Fin.addCases <;>
-    simp [Subsingleton.elim _ (0 : Fin 1), hlast, hcast]
-
 /-- Stabilization embeds the special orthogonal group into the next stage. -/
 theorem specialOrthogonalBlockSucc_injective :
-    Function.Injective (specialOrthogonalBlockSucc R n) := by
-  intro g h e
-  apply SpecialOrthogonalGroup.fromBlocksOne_injective R 1
-  apply Subtype.ext
-  rw [← submatrix_specialOrthogonalBlockSucc_finAddFlip,
-    ← submatrix_specialOrthogonalBlockSucc_finAddFlip, e]
+    Function.Injective (specialOrthogonalBlockSucc R n) :=
+  fun _ _ e ↦ Subtype.ext (blockSucc_injective (congrArg Subtype.val e))
 
 /-- The image of stabilization in the special orthogonal group is precisely the stabilizer
 of the last basis vector. -/
