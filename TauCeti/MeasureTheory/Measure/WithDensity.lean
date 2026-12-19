@@ -53,6 +53,8 @@ requiring the reference measure itself to be sigma-finite.
 
 * `MeasurableEquiv.map_withDensity`: the image of a weighted measure along a measurable
   equivalence is the image measure weighted by the transported weight.
+* `MeasureTheory.Measure.neg_withDensity`: reflecting a weighted negation-invariant measure
+  reflects the weight.
 * `TauCeti.Probability.map_abs_withDensity`: the image of a weighted Lebesgue measure under
   absolute value has the folded density.
 * `MeasureTheory.Measure.map_withDensity_eq_withDensity`: an almost-everywhere factorization of one
@@ -209,6 +211,18 @@ theorem rnDeriv_map (e : α ≃ᵐ β) (μ ν : Measure α) [SigmaFinite ν] :
 
 end MeasurableEquiv
 
+namespace MeasureTheory.Measure
+
+/-- **Reflecting a weighted invariant measure reflects its weight.** If `μ` is invariant under
+negation, then the reflection of `μ.withDensity g` is `μ` weighted by `x ↦ g (-x)`. -/
+@[simp]
+theorem neg_withDensity {G : Type*} [MeasurableSpace G] [InvolutiveNeg G] [MeasurableNeg G]
+    (μ : Measure G) [μ.IsNegInvariant] (g : G → ℝ≥0∞) :
+    (μ.withDensity g).neg = μ.withDensity fun x => g (-x) := by
+  simpa [Measure.neg_def] using MeasurableEquiv.map_withDensity (MeasurableEquiv.neg G) μ g
+
+end MeasureTheory.Measure
+
 namespace TauCeti.Probability
 
 open Set
@@ -226,9 +240,7 @@ theorem map_abs_withDensity {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f) :
     filter_upwards [hfg, hfg'] with x h h'
     simp only [Set.indicator, h, h']
   rw [withDensity_congr_ae hfg, withDensity_congr_ae hind]
-  have hneg : (volume.withDensity g).neg = volume.withDensity fun x => g (-x) := by
-    simpa [Measure.neg_def] using MeasurableEquiv.map_withDensity (MeasurableEquiv.neg ℝ) volume g
-  rw [(volume.withDensity g).map_abs_eq_restrict_add_restrict, hneg,
+  rw [(volume.withDensity g).map_abs_eq_restrict_add_restrict, Measure.neg_withDensity,
     restrict_withDensity measurableSet_Ici,
     restrict_withDensity measurableSet_Ioi, Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
     ← withDensity_indicator measurableSet_Ioi, ← withDensity_indicator measurableSet_Ioi,
