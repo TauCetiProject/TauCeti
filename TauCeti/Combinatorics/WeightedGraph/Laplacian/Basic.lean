@@ -51,6 +51,8 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.apply_eq_zero_of_degree_eq_zero`: a vertex of degree `0` with
   nonnegative weights has only zero weights; in a weighted graph it is isolated in the graph of
   positive weights (`TauCeti.WeightedGraph.not_positiveGraph_adj_of_degree_eq_zero`).
+* `TauCeti.WeightedGraph.degree_pos_of_ne_zero`, `TauCeti.WeightedGraph.sqrt_degree_pos_of_ne_zero`:
+  with nonnegative weights, a nonzero degree and its square root are positive.
 * `TauCeti.WeightedGraph.supp_nontrivial_iff_degree_ne_zero`: without loops, the connected
   component of a vertex in the graph of positive weights is nontrivial exactly when the vertex
   has nonzero degree.
@@ -169,6 +171,18 @@ theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 
 theorem apply_eq_zero_of_degree_eq_zero {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
     (h : degree W i = 0) (j : V) : W i j = 0 :=
   (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW k).1 h j (mem_univ j)
+
+/-- A vertex whose weights `W i k` are nonnegative and whose degree is nonzero has positive
+degree. -/
+theorem degree_pos_of_ne_zero {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
+    (h : degree W i ≠ 0) : 0 < degree W i :=
+  (degree_nonneg hW).lt_of_ne' h
+
+/-- A vertex whose weights `W i k` are nonnegative and whose degree is nonzero has
+`0 < √(degree W i)`. -/
+theorem sqrt_degree_pos_of_ne_zero {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
+    (h : degree W i ≠ 0) : 0 < √(degree W i) :=
+  Real.sqrt_pos.2 (degree_pos_of_ne_zero hW h)
 
 /-- For nonnegative degrees, the degree-weighted sum of squares is nonnegative. -/
 theorem sum_degree_mul_sq_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)

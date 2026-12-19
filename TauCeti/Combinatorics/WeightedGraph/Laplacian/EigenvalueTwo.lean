@@ -64,7 +64,7 @@ theorem mem_eigenspace_two_normalizedLaplacian_iff (hW : IsWeightedGraph W)
           (√(degree W i))⁻¹ * g i + (√(degree W j))⁻¹ * g j = 0 := by
   set s : V → ℝ := fun i ↦ (√(degree W i))⁻¹
   have hs (i : V) (hi : degree W i ≠ 0) : s i ≠ 0 :=
-    inv_ne_zero (Real.sqrt_pos.2 ((degree_nonneg (hW.nonneg i)).lt_of_ne' hi)).ne'
+    inv_ne_zero (sqrt_degree_pos_of_ne_zero (hW.nonneg i) hi).ne'
   have hs0 (i : V) (hi : degree W i = 0) : s i = 0 := by simp [s, hi]
   -- Rows of `D + W` at the vertices of degree `0` vanish.
   have hrow (u : V → ℝ) (i : V) (hi : degree W i = 0) : ((diagonal (degree W) + W) *ᵥ u) i = 0 := by
@@ -73,14 +73,11 @@ theorem mem_eigenspace_two_normalizedLaplacian_iff (hW : IsWeightedGraph W)
   have h2 (i : V) : ((2 : ℝ) • g - normalizedLaplacian W *ᵥ g) i =
       s i * ((diagonal (degree W) + W) *ᵥ (diagonal s *ᵥ g)) i +
         (if 0 < degree W i then 0 else 2) * g i := by
-    rw [← ofNat_mulVec, ← sub_mulVec, two_sub_normalizedLaplacian, add_mulVec, ← mulVec_mulVec,
-      ← mulVec_mulVec, Pi.add_apply, mulVec_diagonal, mulVec_diagonal]
+    rw [two_smul_sub_normalizedLaplacian_mulVec, Pi.add_apply, mulVec_diagonal, mulVec_diagonal]
   have hdw : (diagonal (degree W) + W) *ᵥ (diagonal s *ᵥ g) = 0 ↔
       ∀ ⦃i j⦄, (positiveGraph W).Adj i j → s i * g i + s j * g j = 0 := by
     rw [diagonal_degree_add_mulVec_eq_zero_iff hW hloop]
     simp only [mulVec_diagonal]
-  have hpos (i : V) (hi : degree W i ≠ 0) : 0 < degree W i :=
-    (degree_nonneg (hW.nonneg i)).lt_of_ne' hi
   rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, eq_comm, ← sub_eq_zero,
     ← hdw]
   constructor
@@ -93,14 +90,14 @@ theorem mem_eigenspace_two_normalizedLaplacian_iff (hW : IsWeightedGraph W)
     by_cases hi : degree W i = 0
     · exact hrow _ i hi
     · have := h2 i
-      rw [h, ite_eq_left (hpos i hi)] at this
+      rw [h, ite_eq_left (degree_pos_of_ne_zero (hW.nonneg i) hi)] at this
       simpa [hs i hi] using this.symm
   · rintro ⟨hz, h⟩
     funext i
     rw [h2 i, h]
     by_cases hi : degree W i = 0
     · simp [hz i hi]
-    · simp [hpos i hi]
+    · simp [degree_pos_of_ne_zero (hW.nonneg i) hi]
 
 /-- **The multiplicity of the eigenvalue `2`.** For a weighted graph without loops, the eigenspace
 of the normalized Laplacian for `2` has dimension the number of bipartite connected components of
@@ -114,8 +111,6 @@ theorem finrank_eigenspace_two_normalizedLaplacian (hW : IsWeightedGraph W)
   classical
   set G := positiveGraph W
   set s : V → ℝ := fun i ↦ (√(degree W i))⁻¹
-  have hpos (i : V) (hi : degree W i ≠ 0) : 0 < √(degree W i) :=
-    Real.sqrt_pos.2 ((degree_nonneg (hW.nonneg i)).lt_of_ne' hi)
   set r : G.ConnectedComponent → V := fun c ↦ c.nonempty_supp.some
   have hr (c : G.ConnectedComponent) : r c ∈ c.supp := c.nonempty_supp.some_mem
   have hmem := mem_eigenspace_two_normalizedLaplacian_iff hW hloop
@@ -140,14 +135,15 @@ theorem finrank_eigenspace_two_normalizedLaplacian (hW : IsWeightedGraph W)
     refine Subtype.ext (funext fun i ↦ ?_)
     by_cases hi : degree W i = 0
     · exact hz i hi
-    · simpa [s, (hpos i hi).ne'] using congrFun hu i
+    · simpa [s, (sqrt_degree_pos_of_ne_zero (hW.nonneg i) hi).ne'] using congrFun hu i
   have hFs : Function.Surjective F := by
     intro a
     obtain ⟨u, hu, hua⟩ := G.exists_forall_adj_add_eq_zero_and_forall_apply_eq
       (fun c _ ↦ hr c) fun c ↦
         if h : c.supp.Nontrivial ∧ (G.induce c.supp).IsBipartite then a ⟨c, h⟩ else 0
     have hsu (i : V) (hi : degree W i ≠ 0) : s i * (√(degree W i) * u i) = u i := by
-      rw [← mul_assoc, inv_mul_cancel₀ (hpos i hi).ne', one_mul]
+      rw [← mul_assoc, inv_mul_cancel₀ (sqrt_degree_pos_of_ne_zero (hW.nonneg i) hi).ne',
+        one_mul]
     have hdeg {i j : V} (h : G.Adj i j) : degree W i ≠ 0 := fun hi ↦
       not_positiveGraph_adj_of_degree_eq_zero hW hi h
     refine ⟨⟨fun i ↦ √(degree W i) * u i, (hmem _).2 ⟨fun i hi ↦ by simp [hi],
