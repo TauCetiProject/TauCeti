@@ -15,8 +15,11 @@ the given simple. This tests all labels outside the strict lower set, including
 the other members of the same stratum. The construction and its lifting property
 make sense for arbitrary maps and a strict relation.
 
-For the support description see Frisk, *Two-step tilting for standardly stratified
-algebras*, §2.1, p. 40, dual of (wPS3).
+## References
+
+* A. Frisk, [Two-step tilting for standardly stratified algebras](
+  https://admjournal.luguniv.edu.ua/index.php/adm/article/view/998),
+  Algebra and Discrete Mathematics 3 (2004), no. 3, 38–59, §2.1, p. 40, dual of (wPS3).
 -/
 
 public section
@@ -64,10 +67,7 @@ theorem mem_properCostandardSubmodule_iff (x : E i) :
   · intro h j f
     apply h j j.property (ModuleCat.ofHom (f.comp p.mkQ))
     apply ModuleCat.hom_ext
-    have he : p.mkQ.comp (ι i).hom = 0 :=
-      LinearMap.range_le_ker_iff.mp (by rw [Submodule.ker_mkQ])
-    rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_assoc, he,
-      LinearMap.comp_zero, ModuleCat.hom_zero]
+    simp [p, LinearMap.comp_assoc, LinearMap.range_mkQ_comp]
 
 variable {M : ModuleCat.{v} R}
 

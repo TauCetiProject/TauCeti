@@ -13,6 +13,11 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.C
 For a partial order the comparison is invertible exactly when the costandard
 has division endomorphisms. For a preorder, maps to costandards at other labels
 in the stratum must also vanish. Neither assertion requires finite length.
+
+## References
+
+* V. Dlab and C. M. Ringel, [The module theoretical approach to quasi-hereditary
+  algebras](https://www.math.uni-bielefeld.de/~ringel/opus/good-d-r.pdf), dual of Lemma 1.6.
 -/
 
 public section
@@ -53,7 +58,7 @@ theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I
   have : ∀ j, Injective (E j) := fun j ↦ (hι j).injective_obj
   have h := comp_eq_zero_of_not_le_of_isInjectiveEnvelope i hL hd hι
   rw [isIso_properCostandardToCostandard_iff_hom,
-    ← costandardLift_comp_eq_zero_imp_iff h (hι i).isEssentialMono]
+    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h (hι i).isEssentialMono]
   constructor
   · intro ht
     refine ⟨ht i le_rfl le_rfl, fun j hji hij hj f ↦ ht j hji hij f ?_⟩

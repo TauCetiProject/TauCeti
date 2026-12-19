@@ -91,6 +91,25 @@ theorem jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero (M : Type*) [AddComm
   jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.trans
     (he.exists_surjective_from_submodule_iff_exists_ne_zero M)
 
+/-- Every map into the injective envelope of `S` that vanishes on `q` is zero exactly when
+`q` accounts for the full multiplicity of `S` in the finite-length module `M`. -/
+theorem forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq
+    {M : Type*} [AddCommGroup M] [Module R M] [Small.{w} M]
+    [IsNoetherian R M] [IsArtinian R M] (q : Submodule R M) :
+    (∀ f : M →ₗ[R] I, (∀ x ∈ q, f x = 0) → f = 0) ↔
+      jordanHolderMultiplicity R M S = jordanHolderMultiplicity R q S := by
+  rw [jordanHolderMultiplicity_eq_submodule_add_quotient q, Nat.add_eq_left,
+    ← not_ne_iff, he.jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero]
+  constructor
+  · rintro h ⟨g, hg⟩
+    apply hg
+    apply (LinearMap.comp_eq_zero_iff_of_surjective q.mkQ_surjective g).mp
+    exact h _ fun x hx ↦ by simp [(Submodule.Quotient.mk_eq_zero q).mpr hx]
+  · intro h f hf
+    have hker : q ≤ LinearMap.ker f := fun x hx ↦ hf x hx
+    have hg : q.liftQ f hker = 0 := by_contra fun hn ↦ h ⟨_, hn⟩
+    rw [← Submodule.liftQ_mkQ q f hker, hg, LinearMap.zero_comp]
+
 end IsInjectiveEnvelope
 
 end TauCeti

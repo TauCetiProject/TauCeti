@@ -34,10 +34,8 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.
 include ej hi in
 private theorem exists_socle_map (f : costandard E i ⟶ costandard E j) :
     ∃ a : L i ⟶ L j, costandardLift E i (ι i) hi ≫ f ≫ costandardι E j = a ≫ ι j := by
-  have := ej.mono
-  have h := ej.comp_cokernel_π_eq_zero_of_simple
-    (costandardLift E i (ι i) hi ≫ f ≫ costandardι E j)
-  exact ⟨Abelian.monoLift _ _ h, (Abelian.monoLift_comp _ _ h).symm⟩
+  let g := f ≫ costandardι E j
+  exact ⟨ej.simpleSocleHom (costandardLift E i (ι i) hi) g, (ej.simpleSocleHom_comp _ g).symm⟩
 
 variable [∀ k, Injective (E k)] (f : costandard E i ⟶ costandard E j)
 
@@ -138,10 +136,8 @@ private theorem isIso_of_socle_comp_ne_zero (ei : IsEssentialMono (ι i)) (hji :
     costandard_hom_eq_zero E j k (fun h ↦ hk (h.trans hji)) _)
   have hb : b ≫ costandardι E i = costandardι E j ≫ inv g := costandardLift_ι _ _ _ _
   refine ⟨b, (cancel_mono (costandardι E i)).mp ?_, (cancel_mono (costandardι E j)).mp ?_⟩
-  · rw [Category.assoc, hb, ← Category.assoc, ← hg, Category.assoc, IsIso.hom_inv_id,
-      Category.comp_id, Category.id_comp]
-  · rw [Category.assoc, ← hg, ← Category.assoc, hb, Category.assoc, IsIso.inv_hom_id,
-      Category.comp_id, Category.id_comp]
+  · simp [hb, ← reassoc_of% hg]
+  · simp [← hg, reassoc_of% hb]
 
 /-- In a single stratum restriction kills exactly the nonisomorphisms. -/
 theorem properCostandardMap_eq_zero_iff_not_isIso (ei : IsEssentialMono (ι i)) (hji : j ≤ i) :

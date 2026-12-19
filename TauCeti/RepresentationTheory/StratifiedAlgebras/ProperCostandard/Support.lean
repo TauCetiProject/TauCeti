@@ -15,6 +15,12 @@ For a submodule containing the given simple, test maps out of that submodule
 instead of the ambient module. Injectivity permits the passage between the tests.
 In particular the quotient of the proper costandard by its socle is left orthogonal
 to the envelopes outside the strict lower set.
+
+## References
+
+* A. Frisk, [Two-step tilting for standardly stratified algebras](
+  https://admjournal.luguniv.edu.ua/index.php/adm/article/view/998),
+  Algebra and Discrete Mathematics 3 (2004), no. 3, 38–59, §2.1, p. 40, dual of (wPS3).
 -/
 
 public section
@@ -37,7 +43,8 @@ theorem properCostandard_hom_eq_zero {j : I} (hj : ¬j < i) [Injective (E j)]
     rw [← properCostandardSocle_ι ι i, Category.assoc, hg, hf]
   exact hg.symm.trans (properCostandardι_comp_eq_zero ι i hj g h)
 
-/-- The quotient by the distinguished submodule has strictly lower support. -/
+/-- The quotient by the distinguished submodule admits no nonzero maps to the
+injectives at labels outside the strict lower set. -/
 theorem properCostandard_quotient_hom_eq_zero {j : I} (hj : ¬j < i) [Injective (E j)]
     (f : (properCostandard ι i ⧸ LinearMap.range (properCostandardSocle ι i).hom) →ₗ[R] E j) :
     f = 0 := by
@@ -47,10 +54,7 @@ theorem properCostandard_quotient_hom_eq_zero {j : I} (hj : ¬j < i) [Injective 
   suffices he : ModuleCat.ofHom (f.comp p.mkQ) = 0 from congrArg ModuleCat.Hom.hom he
   apply h
   apply ModuleCat.hom_ext
-  have he : p.mkQ.comp (properCostandardSocle ι i).hom = 0 :=
-    LinearMap.range_le_ker_iff.mp (by rw [Submodule.ker_mkQ])
-  rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_assoc, he,
-    LinearMap.comp_zero, ModuleCat.hom_zero]
+  simp [p, LinearMap.comp_assoc, LinearMap.range_mkQ_comp]
 
 /-- Lift a map when its source has strictly lower support modulo a marked subobject. -/
 def properCostandardLiftOfComp {M S : ModuleCat.{v} R} (u : S ⟶ M)

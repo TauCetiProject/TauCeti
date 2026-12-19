@@ -107,7 +107,8 @@ theorem costandardLift_simpleSocleEndHom_surjective [Simple (L i)] [Injective (E
 
 /-- For the diagonal test, detecting endomorphisms on the socle is equivalent
 to the division condition on the endomorphism ring. -/
-theorem costandardLift_comp_eq_zero_imp_iff [Simple (L i)] [Injective (E i)]
+theorem forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso
+    [Simple (L i)] [Injective (E i)]
     (hi : IsEssentialMono (ι i)) :
     (∀ f : costandard E i ⟶ costandard E i, costandardLift E i (ι i) h ≫ f = 0 → f = 0) ↔
       ∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f := by

@@ -66,31 +66,20 @@ noncomputable def properCostandardHomEquiv [Simple (L i)] [Simple (L j)]
     (properCostandard ι i ⟶ properCostandard ι j) ≃+ (L i ⟶ L j) := by
   have := hj.injective_obj
   have hu := isEssentialMono_properCostandardSocle ι j hj.isEssentialMono
-  have := hu.mono
-  let r : (properCostandard ι i ⟶ properCostandard ι j) →+ (L i ⟶ L j) :=
-    { toFun f := Abelian.monoLift _ _ (hu.comp_cokernel_π_eq_zero_of_simple
-        (properCostandardSocle ι i ≫ f))
-      map_zero' := (cancel_mono (properCostandardSocle ι j)).mp (by simp)
-      map_add' f g := (cancel_mono (properCostandardSocle ι j)).mp
-        (by simp [Preadditive.comp_add, Preadditive.add_comp]) }
-  have hr (f) : r f ≫ properCostandardSocle ι j = properCostandardSocle ι i ≫ f :=
-    Abelian.monoLift_comp _ _ _
-  refine AddEquiv.ofBijective r ⟨(injective_iff_map_eq_zero _).mpr ?_, ?_⟩
-  · intro f hf
-    apply (properCostandardSocle_comp_eq_zero_iff (not_lt_of_ge hij) f).mp
-    rw [← hr, hf, Limits.zero_comp]
-  · intro a
-    obtain ⟨f, hf⟩ := exists_properCostandard_hom (ι := ι) hij a
-    exact ⟨f, (cancel_mono (properCostandardSocle ι j)).mp ((hr f).trans hf)⟩
+  refine AddEquiv.ofBijective (hu.simpleSocleHom (properCostandardSocle ι i))
+    ⟨(injective_iff_map_eq_zero _).mpr ?_,
+      hu.simpleSocleHom_surjective_of_extension _ (exists_properCostandard_hom hij)⟩
+  intro f hf
+  exact (properCostandardSocle_comp_eq_zero_iff (not_lt_of_ge hij) f).mp
+    ((hu.simpleSocleHom_eq_zero_iff_comp_eq_zero _ f).mp hf)
 
 @[reassoc (attr := simp)]
 theorem properCostandardHomEquiv_comp [Simple (L i)] [Simple (L j)]
     [Mono (ι i)] (hj : IsInjectiveEnvelope (ι j).hom)
     (hij : i ≤ j) (f : properCostandard ι i ⟶ properCostandard ι j) :
     properCostandardHomEquiv hj hij f ≫ properCostandardSocle ι j =
-      properCostandardSocle ι i ≫ f := by
-  have := (isEssentialMono_properCostandardSocle ι j hj.isEssentialMono).mono
-  exact Abelian.monoLift_comp _ _ _
+      properCostandardSocle ι i ≫ f :=
+  (isEssentialMono_properCostandardSocle ι j hj.isEssentialMono).simpleSocleHom_comp _ f
 
 /-- Restriction to the socle identifies the two endomorphism rings. -/
 noncomputable def properCostandardSocleEndEquiv [Simple (L i)]
