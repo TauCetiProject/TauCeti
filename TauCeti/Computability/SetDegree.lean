@@ -10,6 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Continuum
 public import TauCeti.Computability.Jump.Basic
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import TauCeti.Computability.FriedbergMuchnik.Basic
+import TauCeti.Computability.RE
 
 /-!
 # The degrees of sets
@@ -18,9 +19,15 @@ Mathlib's `TuringDegree` is the quotient of the partial functions `ℕ →. ℕ`
 The **set degrees** `TauCeti.SetDegree` are the elements of `TuringDegree` represented by the oracle
 `A.oracle` of a set `A : Set ℕ`, with the inherited order. This is the carrier `D` of the classical
 theory of the Turing degrees. The degrees of partial functions are not a substitute for it: among
-them no degree of a set covers the least degree
-(`TauCeti.not_bot_covBy_toAntisymmetrization_oracle`), so minimal degrees exist only in
-`SetDegree`.
+them no degree of a set covers the least degree (`Set.not_bot_covBy_toAntisymmetrization_oracle`),
+so no set degree is minimal in `TuringDegree`, and minimal set degrees must be studied in the order
+of `SetDegree`.
+
+If `A` is a noncomputable set, one of `A` and `Aᶜ`, say `X`, is not c.e.; then
+`PFun.res (fun _ => 0) X` is computable from `A`, is not partial computable, and does not compute
+`A`, because the constant `0` extends it (`TuringReducible.computablePred_of_oracle_res_const`).
+So its degree lies strictly between `⊥` and the degree of `A`. Taking for `X` the complement of the
+halting set gives a degree above `⊥` that bounds no nonzero degree of a set.
 
 The set degrees are closed under the join of `TuringDegree`, which is the degree of the parity
 join of two sets, and contain its least element, the degree of the computable sets, so they form a
@@ -57,6 +64,11 @@ they are not linearly ordered.
   `TauCeti.SetDegree.isCE_zeroJump`, `TauCeti.SetDegree.IsCE.sup`: every c.e. degree lies below
   `0′`; `⊥` and `0′` are c.e. degrees; the c.e. degrees are closed under joins.
 * `TauCeti.SetDegree.exists_isCE_incompRel`: two incomparable c.e. degrees.
+* `TauCeti.exists_toAntisymmetrization_mem_Ioo_oracle`,
+  `Set.not_bot_covBy_toAntisymmetrization_oracle`: no degree of a set covers `⊥` among the degrees
+  of partial functions.
+* `TauCeti.exists_bot_lt_forall_toAntisymmetrization_oracle_le`: a degree of a partial function
+  above `⊥` below which the only degree of a set is `⊥`.
 
 ## References
 
@@ -202,7 +214,7 @@ theorem strictMono_iterate_jump (d : SetDegree) : StrictMono fun n => jump^[n] d
 /-- Below every set degree lie only countably many set degrees. -/
 theorem countable_Iic (d : SetDegree) : (Set.Iic d).Countable := by
   induction d using ind with | h B
-  refine (((countable_setOf_turingReducible B.oracle).preimage Set.oracle_injective).image
+  refine (((PFun.countable_setOf_turingReducible B.oracle).preimage Set.oracle_injective).image
     of).mono fun d (hd : d ≤ of B) => ?_
   induction d using ind with | h A
   exact ⟨A, of_le_of.1 hd, rfl⟩
@@ -214,7 +226,7 @@ theorem mk_eq_continuum : Cardinal.mk SetDegree = Cardinal.continuum := by
   -- elements
   have hfib (d : SetDegree) : Cardinal.mk (of ⁻¹' {d}) ≤ Cardinal.aleph0 := by
     refine Cardinal.le_aleph0_iff_set_countable.2 <|
-      ((countable_setOf_turingReducible (of_surjective d).choose.oracle).preimage
+      ((PFun.countable_setOf_turingReducible (of_surjective d).choose.oracle).preimage
         Set.oracle_injective).mono fun A (hA : of A = d) => ?_
     exact of_le_of.1 (hA.trans (of_surjective d).choose_spec.symm).le
   have h := (Cardinal.mk_set_nat ▸ Cardinal.mk_le_mk_mul_of_mk_preimage_le of hfib).trans
@@ -234,6 +246,7 @@ theorem of_jump_empty : of (∅ : Set ℕ).jump = zeroJump :=
   (rfl)
 
 /-- `0′` is the jump of the least degree. -/
+@[simp]
 theorem jump_bot : jump ⊥ = zeroJump := by
   rw [← of_empty, jump_of, of_jump_empty]
 
@@ -255,10 +268,12 @@ theorem IsCE.le_zeroJump {d : SetDegree} (hd : IsCE d) : d ≤ zeroJump := by
   exact of_le_of.2 (Set.turingReducible_jump_of_rePred ∅ hA)
 
 /-- The least degree is c.e. -/
+@[simp]
 theorem isCE_bot : IsCE ⊥ :=
   of_empty ▸ isCE_of ((Set.turingReducible_empty_iff ∅).1 .rfl).to_re
 
 /-- `0′` is c.e. -/
+@[simp]
 theorem isCE_zeroJump : IsCE zeroJump :=
   isCE_of Set.rePred_mem_jump_empty
 
@@ -277,4 +292,50 @@ theorem exists_isCE_incompRel : ∃ d e : SetDegree, IsCE d ∧ IsCE e ∧ Incom
 
 end SetDegree
 
+/-! ### Set degrees among the degrees of partial functions -/
+
+/-- Below the degree of a noncomputable set `A` lies the degree of a partial function, strictly
+above `⊥`: the function `PFun.res (fun _ => 0) X` for some `X ∈ {A, Aᶜ}` that is not c.e. -/
+theorem exists_toAntisymmetrization_mem_Ioo_oracle {A : Set ℕ}
+    (hA : ¬ComputablePred (· ∈ A)) :
+    ∃ f : ℕ →. ℕ, toAntisymmetrization TuringReducible f ∈
+      Set.Ioo ⊥ (toAntisymmetrization TuringReducible A.oracle) := by
+  classical
+  -- a set whose complement is also c.e. is computable
+  obtain ⟨X, hXA, hXre⟩ : ∃ X : Set ℕ, X.oracle ≤ᵀ A.oracle ∧ ¬REPred (· ∈ X) := by
+    by_contra! h
+    exact hA (ComputablePred.computable_iff_re_compl_re.2
+      ⟨h A .rfl, h Aᶜ (Set.oracle_compl_turingReducible A)⟩)
+  refine ⟨PFun.res (fun _ => 0) X, bot_lt_iff_ne_bot.2 fun h => hXre ?_, lt_of_le_of_ne
+    (turingDegree_le_iff.2 ((PFun.res_const_turingReducible_oracle X 0).trans hXA))
+    fun h => hA (TuringReducible.computablePred_of_oracle_res_const (X := X) (c := 0) ?_)⟩
+  · exact (Computable.partrec_res_iff (Computable.const 0)).1
+      (toAntisymmetrization_eq_bot_iff.1 h)
+  · exact turingDegree_le_iff.1 h.ge
+
+/-- **A degree of a partial function above `⊥` bounds no nonzero degree of a set.** The function
+`PFun.res (fun _ => 0) Kᶜ`, for `K` the halting set, is not partial computable, but every set
+computable from it is computable. -/
+theorem exists_bot_lt_forall_toAntisymmetrization_oracle_le :
+    ∃ f : ℕ →. ℕ, ⊥ < toAntisymmetrization TuringReducible f ∧
+      ∀ B : Set ℕ, toAntisymmetrization TuringReducible B.oracle ≤
+        toAntisymmetrization TuringReducible f →
+          toAntisymmetrization TuringReducible B.oracle = ⊥ := by
+  classical
+  refine ⟨PFun.res (fun _ => 0) (∅ : Set ℕ).jumpᶜ, bot_lt_iff_ne_bot.2 fun h => ?_,
+    fun B hB => toAntisymmetrization_eq_bot_iff.2 ((Set.partrec_oracle_iff B).2
+      (turingDegree_le_iff.1 hB).computablePred_of_oracle_res_const)⟩
+  -- otherwise the complement of the halting set would be c.e.
+  exact Set.not_computablePred_mem_jump ∅ (ComputablePred.computable_iff_re_compl_re.2
+    ⟨Set.rePred_mem_jump_empty, (Computable.partrec_res_iff (Computable.const 0)).1
+      (toAntisymmetrization_eq_bot_iff.1 h)⟩)
+
 end TauCeti
+
+/-- **No degree of a set covers `⊥`** among the degrees of partial functions. -/
+theorem Set.not_bot_covBy_toAntisymmetrization_oracle (A : Set ℕ) :
+    ¬⊥ ⋖ toAntisymmetrization TuringReducible A.oracle := fun h => by
+  have hA : ¬ComputablePred (· ∈ A) := fun hc =>
+    h.1.ne' (TauCeti.toAntisymmetrization_eq_bot_iff.2 ((Set.partrec_oracle_iff A).2 hc))
+  obtain ⟨f, h₁, h₂⟩ := TauCeti.exists_toAntisymmetrization_mem_Ioo_oracle hA
+  exact h.2 h₁ h₂

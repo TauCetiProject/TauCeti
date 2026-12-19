@@ -83,7 +83,7 @@ program uniformly in the oracle.
   and restricting partial decoding to a program's domain.
 * `TauCeti.Oracle.Single.Code.turingReducible_iff_exists_code`: the same for Turing
   reducibility.
-* `TauCeti.countable_setOf_turingReducible`: only countably many partial functions are Turing
+* `PFun.countable_setOf_turingReducible`: only countably many partial functions are Turing
   reducible to a given oracle.
 
 ## References
@@ -703,7 +703,7 @@ theorem turingReducible_iff_exists_code {f g : ℕ →. ℕ} :
 
 /-- Only countably many partial functions are Turing reducible to a given oracle: each is computed
 by a program relative to it. -/
-theorem _root_.TauCeti.countable_setOf_turingReducible (g : ℕ →. ℕ) :
+theorem _root_.PFun.countable_setOf_turingReducible (g : ℕ →. ℕ) :
     {f | TuringReducible f g}.Countable :=
   (Set.countable_range (eval g)).mono fun _ hf => turingReducible_iff_exists_code.1 hf
 

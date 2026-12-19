@@ -12,6 +12,7 @@ public import TauCeti.Data.Nat.Pairing
 import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
+import TauCeti.Data.PFun.Basic
 
 /-!
 # Set oracles, the Turing join and the least degree
@@ -87,6 +88,15 @@ functions; on sets, it is the degree of the computable sets.
   computable functions.
 * `Function.turingEquivalent_oracle_preimage_unpair_graph`: graph coding, a total function is
   Turing equivalent to the set of codes `Nat.pair x (g x)` of its graph.
+* `TuringReducible.of_le_of_forall_dom`: a total function reducible to `f` is reducible to every
+  pointwise extension of `f`, in the order of `Part`.
+* `TuringReducible.partrec_of_le_const`: **constant simulation**, a total function reducible to an
+  oracle extended by a constant function is partial computable.
+* `PFun.res_const_turingReducible_oracle`: `PFun.res (fun _ => c) X` is computable from `X`.
+* `PFun.res_turingReducible_const_iff`: the restriction of a computable function to `X` is
+  computable from a constant oracle only when `X` is c.e., although the function extends it.
+* `TuringReducible.computablePred_of_oracle_res_const`: every set computable from
+  `PFun.res (fun _ => c) X` is computable.
 
 ## References
 
@@ -603,3 +613,52 @@ theorem Set.toAntisymmetrization_oracle_compl (A : Set ℕ) :
     toAntisymmetrization TuringReducible Aᶜ.oracle =
       toAntisymmetrization TuringReducible A.oracle :=
   (toAntisymmetrization_eq TuringReducible _ _).2 A.oracle_compl_turingEquivalent
+
+/-! ### Extensions of oracles -/
+
+/-- A total function Turing reducible to `f` is Turing reducible to every pointwise extension `h`
+of `f`. -/
+theorem TuringReducible.of_le_of_forall_dom {f h g : ℕ →. ℕ} (hfh : ∀ n, f n ≤ h n)
+    (hg : ∀ n, (g n).Dom) (hgf : g ≤ᵀ f) : g ≤ᵀ h := by
+  rw [TuringReducible, RecursiveIn.iff_nat] at hgf ⊢
+  obtain ⟨g', hg', hle⟩ := hgf.exists_recursiveIn_ge (O' := {h})
+    (by simpa only [Set.mem_singleton_iff, exists_eq_left, forall_eq] using hfh)
+  -- an extension of a total function is the function itself
+  exact hg'.of_eq fun n => (Part.eq_some_iff.2 (hle n _ (Part.get_mem (hg n)))).trans
+    (Part.some_get (hg n))
+
+/-- **Constant simulation.** A total function Turing reducible to an oracle that is extended by a
+constant function is partial computable. -/
+theorem TuringReducible.partrec_of_le_const {f g : ℕ →. ℕ} {s : Part ℕ} (hfs : ∀ n, f n ≤ s)
+    (hg : ∀ n, (g n).Dom) (hgf : g ≤ᵀ f) : Partrec g :=
+  (hgf.of_le_of_forall_dom (h := fun _ => s) hfs hg).partrec_of_const
+
+namespace PFun
+
+/-- The restriction of the constant `c` to a set `X` is computable from `X`: return `c` where the
+oracle confirms that the input lies in `X`, and diverge elsewhere. -/
+theorem res_const_turingReducible_oracle (X : Set ℕ) (c : ℕ) :
+    res (fun _ => c) X ≤ᵀ X.oracle := by
+  classical
+  have hc : ComputableIn {X.oracle} fun n => X.indicator 1 n == (1 : ℕ) :=
+    (Primrec.beq.comp Primrec.id (Primrec.const (1 : ℕ))).to_comp.computableIn.comp
+      (Set.computableIn_indicator X)
+  refine RecursiveIn.iff_nat.2 ((Nat.RecursiveIn.cond hc (Nat.Primrec.const c).recursiveIn
+    Nat.Partrec.none.recursiveIn).of_eq fun n => Part.ext fun a => ?_)
+  by_cases hn : n ∈ X <;> simp [hn, mem_res, eq_comm]
+
+/-- **Oracle extension does not give reducibility.** The restriction `PFun.res f X` of a
+computable function is extended by `f` (`PFun.res_le_some`), but it is computable from a constant
+oracle only when `X` is c.e. -/
+theorem res_turingReducible_const_iff {f : ℕ → ℕ} (hf : Computable f) (X : Set ℕ) (s : Part ℕ) :
+    res f X ≤ᵀ (fun _ => s) ↔ REPred (· ∈ X) :=
+  ⟨fun h => (Computable.partrec_res_iff hf).1 h.partrec_of_const,
+    fun h => ((Computable.partrec_res_iff hf).2 h).turingReducible⟩
+
+end PFun
+
+/-- Every set computable from `PFun.res (fun _ => c) X` is computable. -/
+theorem TuringReducible.computablePred_of_oracle_res_const {X B : Set ℕ} {c : ℕ}
+    (h : B.oracle ≤ᵀ PFun.res (fun _ => c) X) : ComputablePred (· ∈ B) :=
+  (Set.partrec_oracle_iff B).1 <|
+    h.partrec_of_le_const (PFun.res_le_some _ X) fun _ => by simp
