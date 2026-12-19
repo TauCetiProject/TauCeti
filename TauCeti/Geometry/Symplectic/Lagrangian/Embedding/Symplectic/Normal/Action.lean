@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Subbundle
 public import TauCeti.Topology.VectorBundle.LinearAction
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAverage
 import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.SubmoduleNorm
 
 /-!
 # The action of a symmetry group on the symplectic normal bundle
@@ -36,6 +38,15 @@ action in `CovariantDerivative.mpullback_minimalCouplingForm_inv_smul`, by which
 equivariant normal form of a symplectic action near an invariant symplectic submanifold, such as a
 component of the fixed set of a compact group of symplectomorphisms.
 
+For a compact Lie group `Γ` and a σ-compact `M`, the symplectic normal bundle carries a smooth
+connection invariant under this action
+(`TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_symplecticNormalAction`), the Haar
+average of any smooth connection
+(`TauCeti.LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section`).
+The averaging theorem asks for normed fibres; the fibres of `TM^σ`, submodules of tangent spaces,
+are given the model norm, whose topology is their subspace topology
+(`Submodule.tangentSpaceNormedAddCommGroup`).
+
 ## Main definitions
 
 * `TauCeti.SmoothEmbedding.symplecticNormalAction`: the action of `Γ` on the symplectic normal
@@ -49,6 +60,8 @@ component of the fixed set of a compact group of symplectomorphisms.
   the fibre form of the symplectic normal bundle.
 * `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalAction_symm`: the action is `C^m` for the
   `C^m` vector bundle structure of `TM^σ`.
+* `TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_symplecticNormalAction`: for a
+  compact Lie group, `TM^σ` carries a smooth invariant connection.
 
 ## References
 
@@ -371,5 +384,52 @@ theorem contMDiff_symplecticNormalAction_symm :
   exact (contMDiff_proj (TangentSpace J)).comp hT
 
 end Smooth
+
+section Connection
+
+variable {EΓ HΓ : Type*} [NormedAddCommGroup EΓ] [NormedSpace ℝ EΓ] [TopologicalSpace HΓ]
+  {IΓ : ModelWithCorners ℝ EΓ HΓ} [TopologicalSpace Γ] [ChartedSpace HΓ Γ] [LieGroup IΓ ∞ Γ]
+  [ContMDiffSMul IΓ J ∞ Γ N] [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [IsManifold I ∞ M]
+  {r : ℕ}
+
+/-- **Invariant connections on the symplectic normal bundle.** Let a compact Lie group `Γ` act
+smoothly on `N` preserving `σ`, and on a σ-compact Hausdorff manifold `M` so that the smooth
+embedding `f` of a symplectic submanifold of codimension `r` is equivariant. Then the symplectic
+normal bundle `TM^σ` carries a smooth connection `∇` invariant under the action of `Γ` by the
+differentials of the action on `N` (`TauCeti.SmoothEmbedding.symplecticNormalAction`): for every
+`g` and every section `s` differentiable at `g⁻¹ • y`,
+`∇ (g • s) y = Φ g y ∘ ∇ s (g⁻¹ • y) ∘ d(g⁻¹ •)_y`. -/
+theorem exists_contMDiffCovariantDerivative_symplecticNormalAction [T2Space M]
+    [SigmaCompactSpace M] [CompactSpace Γ] [T2Space Γ] {f : SmoothEmbedding I J ∞ M N}
+    {hσ : σ.IsNondegenerate} (h : hσ.HasSymplecticTangentImages I f)
+    (hf : ∀ (g : Γ) x, f (g • x) = g • f x)
+    (hσΓ : ∀ g : Γ, SmoothForm.mpullback (fun y : N ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := IΓ) g) σ = σ)
+    (hn : (∞ : ℕ∞ω) ≠ 0) (hr : finrank ℝ V = finrank ℝ E + r) :
+    letI := f.symplecticNormalFiberBundle h hn (m := ∞) le_rfl le_rfl hr
+    letI := f.symplecticNormalVectorBundle h hn (m := ∞) le_rfl le_rfl hr
+    haveI := f.symplecticNormalContMDiffVectorBundle h hn (m := ∞) le_rfl le_rfl hr
+    ∃ cov : CovariantDerivative I (Fin r → ℝ) fun x ↦ f.symplecticNormalSpace hσ x hn,
+      CovariantDerivative.ContMDiffCovariantDerivative cov ∞ ∧
+      ∀ (g : Γ) {s : Π x : M, f.symplecticNormalSpace hσ x hn} {y : M},
+        MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+          (E := fun x ↦ f.symplecticNormalSpace hσ x hn) x (s x)) (g⁻¹ • y) →
+        cov (fun z ↦ f.symplecticNormalAction IΓ (Fin r → ℝ) hσ hf hσΓ hn g z (s (g⁻¹ • z))) y =
+          (f.symplecticNormalAction IΓ (Fin r → ℝ) hσ hf hσΓ hn g y :
+              f.symplecticNormalSpace hσ (g⁻¹ • y) hn →L[ℝ] f.symplecticNormalSpace hσ y hn) ∘L
+            cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : M ↦ g⁻¹ • z) y := by
+  let := f.symplecticNormalFiberBundle h hn (m := ∞) le_rfl le_rfl hr
+  let := f.symplecticNormalVectorBundle h hn (m := ∞) le_rfl le_rfl hr
+  have := f.symplecticNormalContMDiffVectorBundle h hn (m := ∞) le_rfl le_rfl hr
+  -- Average over `Γ` with the model norm on the fibres, which induces their subspace topology, so
+  -- that the fibre bundle structure of `TM^σ` is the one the averaging theorem asks for.
+  let _ : ∀ x, NormedAddCommGroup (f.symplecticNormalSpace hσ x hn) := fun _ ↦
+    Submodule.tangentSpaceNormedAddCommGroup _
+  let _ : ∀ x, NormedSpace ℝ (f.symplecticNormalSpace hσ x hn) := fun _ ↦
+    Submodule.tangentSpaceNormedSpace _
+  exact LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section (IG := IΓ) _
+    (f.contMDiff_symplecticNormalAction_symm h hf hσΓ hn le_rfl le_rfl hr)
+
+end Connection
 
 end TauCeti.SmoothEmbedding
