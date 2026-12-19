@@ -91,8 +91,8 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 
 /-- **The affine dot action extends the dot action of the Weyl group**: on the linear action of a
 Weyl group element `w` on the weights, `AffineEquiv.dotAction` with the Weyl vector `ρ` of a base
-is `TauCeti.dotAction`, `w ⬝ x = w (x + ρ) - ρ`. -/
-@[simp]
+is `TauCeti.dotAction`, `w ⬝ x = w (x + ρ) - ρ`. Not `@[simp]`: `simp` evaluates the left-hand
+side with `AffineEquiv.dotAction_apply` first. -/
 theorem affineDotAction_weightHom_toAffineEquiv (w : P.weylGroup) (x : M) :
     AffineEquiv.dotAction (weylVector P b) (Equiv.weightHom P w).toAffineEquiv x =
       dotAction P b w x := by
