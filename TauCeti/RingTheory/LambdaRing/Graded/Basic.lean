@@ -102,27 +102,22 @@ theorem lambda_mem_degreeIdeal {ι : Type*} [AddMonoid ι] [DecidableEq ι]
     (hx : x ∈ GradedAlgebra.degreeIdeal 𝒜 δ hneg d) (n : ℕ) :
     Λ.lambda n x ∈ GradedAlgebra.degreeIdeal 𝒜 δ hneg (n * d) := by
   rw [GradedAlgebra.mem_degreeIdeal_iff, TauCeti.DirectSum.degreeTail_def, iSup_subtype'] at hx
-  -- The degree ideals, as `R`-submodules, are the terms of a filtration, a grading by `ℕ`.
+  -- `x` is a finite sum of homogeneous elements of the degrees `i` with `δ i ≥ d`.
+  obtain ⟨f, hf, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).mp hx
+  -- The degree ideals, as `R`-submodules, are the terms of a filtration, a grading by `ℕ`, so by
+  -- the sum law it suffices that `λᵏ` sends each term of the sum into the term of order `k • d`.
   suffices h : ∀ k,
-      Λ.lambda k x ∈ (GradedAlgebra.degreeFiltration 𝒜 δ hneg).toSubmodule R (k • d) by
+      Λ.lambda k (f.sum fun _ y => y) ∈
+        (GradedAlgebra.degreeFiltration 𝒜 δ hneg).toSubmodule R (k • d) by
     simpa only [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul] using h n
-  -- The elements `y` with `λᵏ y` in the degree ideal of `k • d` for every `k` are closed under
-  -- addition, by the sum law, and contain the homogeneous elements of the degrees `i` with
-  -- `δ i ≥ d`.
-  refine Submodule.iSup_induction _ (motive := fun y => ∀ k,
-    Λ.lambda k y ∈ (GradedAlgebra.degreeFiltration 𝒜 δ hneg).toSubmodule R (k • d))
-    hx (fun i y hy k => ?_) (fun k => ?_) (fun _ _ hy hz => lambda_add_mem hy hz)
-  · rw [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul]
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    refine GradedAlgebra.le_degreeIdeal 𝒜 δ hneg ?_ _ (hΛ k hk i y hy)
-    rw [map_nsmul, nsmul_eq_mul, Nat.cast_mul]
-    exact mul_le_mul_of_nonneg_left i.property (Nat.cast_nonneg k)
-  · rcases eq_or_ne k 0 with rfl | hk
-    · rw [lambda_zero, zero_nsmul]
-      exact SetLike.one_mem_graded _
-    rw [Λ.lambda_apply_zero_of_ne_zero hk]
-    exact zero_mem _
+  rw [Finsupp.sum]
+  refine lambda_sum_mem fun i _ k => ?_
+  rw [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul]
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  refine GradedAlgebra.le_degreeIdeal 𝒜 δ hneg ?_ _ (hΛ k hk i (f i) (hf i))
+  rw [map_nsmul, nsmul_eq_mul, Nat.cast_mul]
+  exact mul_le_mul_of_nonneg_left i.property (Nat.cast_nonneg k)
 
 /-- **The degree ideals are λ-ideals** when the positive λ-operations scale degrees, `λⁿ` sending
 `𝒜 i` into `𝒜 (n • i)` for `n ≠ 0`, for a nonnegative degree `δ`: the ideal of the elements

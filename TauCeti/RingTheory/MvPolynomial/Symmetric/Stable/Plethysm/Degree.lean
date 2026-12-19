@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LambdaRing
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
 import TauCeti.Algebra.GradedMonoid
-import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Plethysm and degrees
