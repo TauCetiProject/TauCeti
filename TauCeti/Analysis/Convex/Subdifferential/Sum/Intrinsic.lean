@@ -357,11 +357,9 @@ theorem subdifferential_topDualPairing_flip_comp_of_intrinsicInterior {g : F →
     subdifferential (topDualPairing ℝ E).flip (g ∘ A) x =
       (fun u : StrongDual ℝ F => u.comp A) ''
         subdifferential (topDualPairing ℝ F).flip g (A x) := by
-  have h0 : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} := by
-    simpa using (ConvexOn.convex_epigraph_coe (convexOn_const (0 : ℝ) convex_univ))
   obtain ⟨x₀, hx₀⟩ := hri
-  have h := subdifferential_topDualPairing_flip_add_comp_of_intrinsicInterior h0 hg A
-    ⟨x₀, by simp, hx₀⟩ x
+  have h := subdifferential_topDualPairing_flip_add_comp_of_intrinsicInterior
+    convex_epigraph_zero hg A ⟨x₀, by simp, hx₀⟩ x
   rwa [zero_add, subdifferential_zero_topDualPairing_flip, Set.singleton_zero, zero_add] at h
 
 end Comp
