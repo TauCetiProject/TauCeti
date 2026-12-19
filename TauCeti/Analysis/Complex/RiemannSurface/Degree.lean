@@ -9,6 +9,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Order.Lattice.Nat
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalDegree
 public import Mathlib.Geometry.Manifold.Diffeomorph
@@ -30,12 +31,14 @@ neighbourhood on which nearby fibres carry exactly the multiplicity of that poin
 Over a connected `Y` the fibre sum is therefore the same at every point, and this common value is
 the **degree** `TauCeti.RiemannSurface.degree f`. Proper maps with noncompact source occur over
 the open strip as restrictions of branched covers of a strip by a punctured surface, the setting of
-the cylindrical formulation of Heegaard Floer homology. For a compact source, the degree dominates
-every local multiplicity and is multiplicative under composition of maps whose intermediate surface
-is connected; when `X` is nonempty (so that some fibre sum is nonzero) it is positive.
-Surjectivity of such a map onto a connected target, and nonconstancy of the composite of two such
+the cylindrical formulation of Heegaard Floer homology. The degree of a proper map to a connected
+surface is multiplicative under composition with any holomorphic map, it is one exactly when the
+map is injective, and the map is then a biholomorphism. For a compact source, the degree dominates
+every local multiplicity even over a disconnected target; when `X` is nonempty (so that some fibre
+sum is nonzero) it is positive.
+Surjectivity of a proper map onto a connected target, and nonconstancy of the composite of two
 maps, come from the open mapping theorem for Riemann surfaces:
-`TauCeti.RiemannSurface.surjective_of_forall_not_eventuallyConst` and
+`TauCeti.RiemannSurface.surjective_of_isProperMap` and
 `TauCeti.RiemannSurface.not_eventuallyConst_comp` in
 `TauCeti.Analysis.Complex.RiemannSurface.OpenMapping`.
 
@@ -72,6 +75,13 @@ identity theorem (`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
   `TauCeti.RiemannSurface.degree_pos_of_forall_not_eventuallyConst`
   and `TauCeti.RiemannSurface.degree_comp_of_forall_not_eventuallyConst`, for maps carrying the
   pointwise nonconstancy hypothesis.
+* `TauCeti.RiemannSurface.fiberMultiplicitySum_comp_of_isProperMap` and
+  `TauCeti.RiemannSurface.degree_comp_of_isProperMap`: multiplicativity of the degree of a proper
+  map.
+* `TauCeti.RiemannSurface.degree_eq_one_iff_injective_of_finite_fiber` and
+  `TauCeti.RiemannSurface.degree_eq_one_iff_injective_of_isProperMap`: degree one means injective,
+  and `TauCeti.RiemannSurface.biholomorphOfDegreeEqOneOfIsProperMap`, the biholomorphism defined by
+  a proper map of degree one.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap`: the bundled finite holomorphic maps, with
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.ofMDifferentiable`,
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.compactSpace_codomain` and
@@ -80,8 +90,8 @@ identity theorem (`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
   `TauCeti.RiemannSurface.degree_eq_fiber_sum`, `TauCeti.RiemannSurface.degree_pos`,
   `TauCeti.RiemannSurface.localMultiplicity_comp`, `TauCeti.RiemannSurface.degree_comp` and
   `TauCeti.RiemannSurface.biholomorphOfDegreeEqOne`, the biholomorphism constructed from a
-  degree-one map, and `TauCeti.RiemannSurface.degree_eq_one_of_injOn`: a map injective near a
-  point which is alone in its fibre has degree one. Together they give
+  degree-one map, `TauCeti.RiemannSurface.degree_eq_one_of_injOn`: a map injective near a
+  point which is alone in its fibre has degree one, and
   `TauCeti.RiemannSurface.degree_eq_one_iff_injective`. Conversely a biholomorphism is a finite
   holomorphic map, `Diffeomorph.toFiniteHolomorphicMap`, with local multiplicity and degree one,
   `Diffeomorph.localMultiplicity_eq_one` and `Diffeomorph.degree_eq_one`. For a proper map,
@@ -417,66 +427,146 @@ end Degree
 variable [TopologicalSpace Z] [ChartedSpace ℂ Z]
 
 /-- The fibre sum of a composite `g ∘ f` over `z` is the fibre sum of `g` over `z` times the degree
-of `f`: the fibre of `g ∘ f` over `z` is the disjoint union of the fibres of `f` over the points of
-the fibre of `g` over `z`, and the local multiplicities multiply. -/
-theorem fiberMultiplicitySum_comp [IsManifold 𝓘(ℂ) 1 Z] [CompactSpace X]
-    [T2Space X] [T2Space Y] [PreconnectedSpace Y]
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
-    (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g) (hneg : ∀ y, ¬ EventuallyConst g (𝓝 y)) (z : Z) :
+of `f`, for `f` proper and holomorphic to a connected Riemann surface and constant near no point,
+and `g` holomorphic. -/
+theorem fiberMultiplicitySum_comp_of_isProperMap [IsManifold 𝓘(ℂ) 1 Z] [T2Space X]
+    [PreconnectedSpace Y] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g) (z : Z) :
     fiberMultiplicitySum (g ∘ f) z = fiberMultiplicitySum g z * degree f := by
   rcases isEmpty_or_nonempty X with hX | hX
-  · rw [degree_eq_zero_of_isEmpty f, mul_zero]
-    simp [fiberMultiplicitySum_def, eq_empty_of_isEmpty]
-  have := Function.Surjective.compactSpace hf.continuous
-    (surjective_of_forall_not_eventuallyConst hf hne)
-  have hT : (g ⁻¹' {z}).Finite := finite_preimage_singleton hg hneg z
-  -- The fibre of `g ∘ f` over `z` is the disjoint union of the fibres of `f` over `g ⁻¹' {z}`.
-  have hfib : (g ∘ f) ⁻¹' {z} = ⋃ y ∈ g ⁻¹' {z}, f ⁻¹' {y} := by
-    rw [Set.biUnion_preimage_singleton, Set.preimage_comp]
-  -- Over each point `y` of the fibre of `g`, the fibre of `f` contributes `e_g(y) * deg f`.
-  have hpiece : ∀ y ∈ g ⁻¹' {z},
-      ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity (g ∘ f) x = localMultiplicity g y * degree f := by
-    intro y _
-    calc ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity (g ∘ f) x
-        = ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity g y * localMultiplicity f x :=
-          finsum_mem_congr rfl fun x hx ↦ by
-            rw [localMultiplicity_comp_of_eventually_mdifferentiableAt (.of_forall fun w ↦ hg w)
-              (.of_forall fun w ↦ hf w), mem_singleton_iff.1 (mem_preimage.1 hx)]
-      _ = localMultiplicity g y * fiberMultiplicitySum f y := by
-          rw [fiberMultiplicitySum_def, mul_finsum_mem]
-      _ = localMultiplicity g y * degree f := by rw [fiberMultiplicitySum_eq_degree hf hne y]
-  calc fiberMultiplicitySum (g ∘ f) z
-      = ∑ᶠ y ∈ g ⁻¹' {z}, ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity (g ∘ f) x := by
-        rw [fiberMultiplicitySum_def, hfib,
-          finsum_mem_biUnion (Set.pairwiseDisjoint_fiber f (g ⁻¹' {z})) hT
-            fun y _ ↦ finite_preimage_singleton hf hne y]
-    _ = ∑ᶠ y ∈ g ⁻¹' {z}, localMultiplicity g y * degree f := finsum_mem_congr rfl hpiece
-    _ = fiberMultiplicitySum g z * degree f := by rw [fiberMultiplicitySum_def, finsum_mem_mul]
+  · simp [fiberMultiplicitySum_def, eq_empty_of_isEmpty]
+  -- Write both fibre sums as sums of the weight `w` of `g` over `z`, pulled back along `f`.
+  let w := (g ⁻¹' {z}).indicator (localMultiplicity g)
+  have hcomp : ((g ∘ f) ⁻¹' {z}).indicator (localMultiplicity (g ∘ f)) =
+      fun x ↦ localMultiplicity f x * w (f x) := by
+    funext x
+    by_cases hx : g (f x) = z
+    · simp [w, hx, localMultiplicity_comp_of_eventually_mdifferentiableAt (.of_forall fun y ↦ hg y)
+        (.of_forall fun y ↦ hf y), mul_comm]
+    · simp [w, hx]
+  rw [fiberMultiplicitySum_def, fiberMultiplicitySum_def, finsum_mem_def, finsum_mem_def, hcomp,
+    mul_comm]
+  by_cases hw : (support w).Finite
+  · simpa only [Nat.cast_id] using finsum_localMultiplicity_mul_comp f
+      (finite_preimage_singleton_of_isProperMap hf hp hne)
+      (fiberMultiplicitySum_eq_degree_of_isProperMap hf hp hne) hw
+  -- Otherwise both sums have infinite support, since `f` is surjective with positive local
+  -- multiplicities.
+  have hsupp : support (fun x ↦ localMultiplicity f x * w (f x)) = f ⁻¹' support w := by
+    ext x
+    simp [((localMultiplicity_pos_iff (.of_forall fun y ↦ hf y)).2 (hne x)).ne']
+  rw [finsum_of_infinite_support hw, finsum_of_infinite_support (hsupp ▸ Infinite.preimage hw
+    ((surjective_of_isProperMap hf hp hne).range_eq ▸ subset_univ _)), mul_zero]
 
-/-- **Multiplicativity of the degree.** For holomorphic maps `f : X → Y` and `g : Y → Z` with `X`
-compact and `Y` connected, both constant near no point, the degree of `g ∘ f` is the product of
-the degrees (`TauCeti.RiemannSurface.fiberMultiplicitySum_comp`). -/
+/-- **Multiplicativity of the degree of a proper map.** For a proper holomorphic map
+`f : X → Y` to a connected Riemann surface which is constant near no point and a holomorphic map
+`g : Y → Z`, the degree of `g ∘ f` is the product of the degrees. -/
+theorem degree_comp_of_isProperMap [IsManifold 𝓘(ℂ) 1 Z] [T2Space X] [PreconnectedSpace Y]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g) :
+    degree (g ∘ f) = degree g * degree f := by
+  simp_rw [degree_def (g ∘ f), fiberMultiplicitySum_comp_of_isProperMap hf hp hne hg, degree_def g,
+    Nat.iSup_mul]
+
+/-- The fibre sum of a composite `g ∘ f` over `z` is the fibre sum of `g` over `z` times the degree
+of `f`, for `f` holomorphic from a compact Riemann surface to a connected Riemann surface and
+constant near no point, and `g` holomorphic. -/
+theorem fiberMultiplicitySum_comp [IsManifold 𝓘(ℂ) 1 Z] [CompactSpace X] [T2Space X] [T2Space Y]
+    [PreconnectedSpace Y] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g) (z : Z) :
+    fiberMultiplicitySum (g ∘ f) z = fiberMultiplicitySum g z * degree f :=
+  fiberMultiplicitySum_comp_of_isProperMap hf hf.continuous.isProperMap hne hg z
+
+/-- **Multiplicativity of the degree.** For a holomorphic map `f : X → Y` from a compact Riemann
+surface to a connected Riemann surface which is constant near no point and a holomorphic map
+`g : Y → Z`, the degree of `g ∘ f` is the product of the degrees. -/
 theorem degree_comp_of_forall_not_eventuallyConst [IsManifold 𝓘(ℂ) 1 Z] [CompactSpace X]
-    [T2Space X] [T2Space Y] [PreconnectedSpace Y] [T2Space Z] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
-    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g)
-    (hneg : ∀ y, ¬ EventuallyConst g (𝓝 y)) : degree (g ∘ f) = degree g * degree f := by
-  classical
-  rcases isEmpty_or_nonempty Z with hZ | hZ
-  · simp [degree_def]
-  rcases isEmpty_or_nonempty X with hX | hX
-  · rw [degree_eq_zero_of_isEmpty f, degree_eq_zero_of_isEmpty (g ∘ f), mul_zero]
-  have := Function.Surjective.compactSpace hf.continuous
-    (surjective_of_forall_not_eventuallyConst hf hne)
-  have hgf : ∀ x, ¬ EventuallyConst (g ∘ f) (𝓝 x) := fun x ↦
-    not_eventuallyConst_comp (.of_forall fun w ↦ hf w) (hne x) (hneg (f x))
-  refine le_antisymm ?_ ?_
-  · rw [degree_def]
-    refine ciSup_le' fun z' ↦ ?_
-    rw [fiberMultiplicitySum_comp hf hne hg hneg]
-    exact Nat.mul_le_mul_right _ (fiberMultiplicitySum_le_degree hg hneg z')
-  · obtain ⟨z, hz⟩ := exists_fiberMultiplicitySum_eq_degree hg hneg
-    rw [← hz, ← fiberMultiplicitySum_comp hf hne hg hneg]
-    exact fiberMultiplicitySum_le_degree (hg.comp hf) hgf z
+    [T2Space X] [T2Space Y] [PreconnectedSpace Y] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g) :
+    degree (g ∘ f) = degree g * degree f :=
+  degree_comp_of_isProperMap hf hf.continuous.isProperMap hne hg
+
+/-! ### Degree one -/
+
+omit [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
+/-- A map from a Riemann surface all of whose fibres are finite is constant near no point, because
+neighbourhoods of points of a charted space modelled on `ℂ` are infinite. -/
+theorem not_eventuallyConst_of_finite_preimage_singleton (hfin : ∀ y, (f ⁻¹' {y}).Finite)
+    (x : X) : ¬ EventuallyConst f (𝓝 x) := fun hx ↦ by
+  have : Nonempty Y := ⟨f x⟩
+  obtain ⟨c, hc⟩ := Filter.eventuallyConst_iff_exists_eventuallyEq.1 hx
+  have := ChartedSpace.t1Space ℂ X
+  have := (chartAt ℂ x).nhdsNE_neBot (mem_chart_source ℂ x)
+  exact infinite_of_mem_nhds x hc (hfin c)
+
+/-- **Degree one means injective.** A holomorphic map with finite fibres from a nonempty Riemann
+surface has degree one exactly when it is injective. -/
+theorem degree_eq_one_iff_injective_of_finite_fiber [Nonempty X]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hfin : ∀ y, (f ⁻¹' {y}).Finite) :
+    degree f = 1 ↔ Injective f := by
+  have hpos (x : X) : 0 < localMultiplicity f x :=
+    (localMultiplicity_pos_iff (.of_forall fun z ↦ hf z)).2
+      (not_eventuallyConst_of_finite_preimage_singleton hfin x)
+  refine ⟨fun hd x x' hxx' ↦ ?_, fun hinj ↦ ?_⟩
+  · classical
+    have hbdd : BddAbove (range (fiberMultiplicitySum f)) := by
+      by_contra h
+      rw [degree_def, Nat.iSup_of_not_bddAbove h] at hd
+      exact zero_ne_one hd
+    have hle : fiberMultiplicitySum f (f x) ≤ 1 := hd ▸ le_ciSup hbdd (f x)
+    by_contra hne'
+    rw [fiberMultiplicitySum_eq_sum (hfin (f x))] at hle
+    -- The fibre of `f x` contains the two distinct points `x` and `x'`.
+    have hpair : ({x, x'} : Finset X) ⊆ (hfin (f x)).toFinset := by
+      intro z hz
+      rw [Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl <;> simp [hxx']
+    have hsub := Finset.sum_le_sum_of_subset (f := localMultiplicity f) hpair
+    rw [Finset.sum_pair hne'] at hsub
+    have := hpos x
+    have := hpos x'
+    omega
+  · have hone (x : X) : localMultiplicity f x = 1 :=
+      (localMultiplicity_eq_one_iff (.of_forall fun z ↦ hf z)).2 ⟨univ, univ_mem, hinj.injOn⟩
+    have hfib (x : X) : f ⁻¹' {f x} = {x} := ext fun x' ↦ ⟨fun h ↦ hinj h, fun h ↦ h ▸ rfl⟩
+    have hle (y : Y) : fiberMultiplicitySum f y ≤ 1 := by
+      rw [fiberMultiplicitySum_eq_sum (hfin y), Finset.sum_congr rfl fun x _ ↦ hone x,
+        Finset.sum_const, smul_eq_mul, mul_one]
+      exact Finset.card_le_one.2 fun a ha b hb ↦ hinj (by simp_all)
+    obtain ⟨x⟩ := ‹Nonempty X›
+    have hx : fiberMultiplicitySum f (f x) = 1 := by
+      rw [fiberMultiplicitySum_def, hfib, finsum_mem_singleton, hone]
+    exact le_antisymm (ciSup_le' hle) (hx ▸ le_ciSup ⟨1, forall_mem_range.2 hle⟩ (f x))
+
+/-- **Degree one means injective, for a proper map.** A proper holomorphic map from a nonempty
+Riemann surface which is constant near no point has degree one exactly when it is injective. -/
+theorem degree_eq_one_iff_injective_of_isProperMap [Nonempty X]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) : degree f = 1 ↔ Injective f :=
+  degree_eq_one_iff_injective_of_finite_fiber hf
+    (finite_preimage_singleton_of_isProperMap hf hp hne)
+
+/-- **A proper map of degree one is a biholomorphism.** The biholomorphism, with underlying map
+`f`, defined by a proper holomorphic map `f` of degree one to a connected Riemann surface which is
+constant near no point. -/
+def biholomorphOfDegreeEqOneOfIsProperMap [PreconnectedSpace Y]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hd : degree f = 1) : X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y :=
+  have : Nonempty X := not_isEmpty_iff.1 fun _ ↦ by simp at hd
+  have hhomeo : IsHomeomorph f :=
+    ⟨hf.continuous, isOpenMap_of_forall_not_eventuallyConst hf hne,
+      (degree_eq_one_iff_injective_of_isProperMap hf hp hne).1 hd,
+      surjective_of_isProperMap hf hp hne⟩
+  { toEquiv := (hhomeo.homeomorph f).toEquiv
+    contMDiff_toFun := hf.contMDiff
+    contMDiff_invFun := (hhomeo.mdifferentiable_symm hf).contMDiff }
+
+@[simp]
+theorem coe_biholomorphOfDegreeEqOneOfIsProperMap [PreconnectedSpace Y]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hd : degree f = 1) :
+    ⇑(biholomorphOfDegreeEqOneOfIsProperMap hf hp hne hd) = f :=
+  (rfl)
 
 /-! ### The degree of a finite holomorphic map
 
@@ -491,15 +581,9 @@ section FiniteHolomorphicMap
 variable (f : FiniteHolomorphicMap X Y)
 
 omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
-/-- A finite holomorphic map is constant near no point: a map which is constant near `x` has a
-finite fibre containing a neighbourhood of `x`, which is impossible because neighbourhoods of
-points of a charted space modelled on `ℂ` are infinite. -/
-theorem FiniteHolomorphicMap.not_eventuallyConst (x : X) : ¬ EventuallyConst f (𝓝 x) := fun hx ↦ by
-  have : Nonempty Y := ⟨f x⟩
-  obtain ⟨c, hc⟩ := Filter.eventuallyConst_iff_exists_eventuallyEq.1 hx
-  have := ChartedSpace.t1Space ℂ X
-  have := (chartAt ℂ x).nhdsNE_neBot (mem_chart_source ℂ x)
-  exact infinite_of_mem_nhds x hc (f.finite_fiber c)
+/-- A finite holomorphic map is constant near no point, its fibres being finite. -/
+theorem FiniteHolomorphicMap.not_eventuallyConst (x : X) : ¬ EventuallyConst f (𝓝 x) :=
+  not_eventuallyConst_of_finite_preimage_singleton f.finite_fiber x
 
 /-- The local multiplicity of a finite holomorphic map is positive at every point. -/
 theorem localMultiplicity_pos (x : X) : 0 < localMultiplicity f x :=
@@ -570,6 +654,11 @@ theorem _root_.Diffeomorph.degree_eq_one [Nonempty Y] {n : WithTop ℕ∞}
       ext fun _ ↦ ψ.toEquiv.eq_symm_apply.symm, finsum_mem_singleton,
       ψ.localMultiplicity_eq_one hn]
   simp_rw [degree_def, this, ciSup_const]
+
+/-- **A finite holomorphic map has degree one exactly when it is injective.** -/
+theorem degree_eq_one_iff_injective : degree f = 1 ↔ Injective f :=
+  have : Nonempty X := f.nonconstant.nonempty
+  degree_eq_one_iff_injective_of_finite_fiber f.holomorphic f.finite_fiber
 
 section Compact
 
@@ -663,56 +752,23 @@ theorem localMultiplicity_comp [IsManifold 𝓘(ℂ) 1 Z]
 
 /-- **Multiplicativity of the degree** for finite holomorphic maps `f : X → Y` and `g : Y → Z`
 with `X` compact and `Y` connected. -/
-theorem degree_comp [IsManifold 𝓘(ℂ) 1 Z] [T2Space Z]
-    (g : FiniteHolomorphicMap Y Z) (f : FiniteHolomorphicMap X Y) :
-    degree (g.comp f) = degree g * degree f :=
+theorem degree_comp [IsManifold 𝓘(ℂ) 1 Z] (g : FiniteHolomorphicMap Y Z)
+    (f : FiniteHolomorphicMap X Y) : degree (g.comp f) = degree g * degree f :=
   degree_comp_of_forall_not_eventuallyConst f.holomorphic f.not_eventuallyConst g.holomorphic
-    g.not_eventuallyConst
 
-/-- **A degree-one map is a biholomorphism**: construct a biholomorphism from a finite holomorphic
-map of degree one from a compact Riemann surface to a connected one. -/
-noncomputable def biholomorphOfDegreeEqOne (f : FiniteHolomorphicMap X Y) (hf : degree f = 1) :
-    X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y := by
-  classical
-  have hinj : Injective f := by
-    intro x x' hfx
-    by_contra hxx'
-    let s := (f.finite_fiber (f x)).toFinset
-    have hxm : x ∈ s := by
-      simp only [s, Set.Finite.mem_toFinset, mem_preimage, mem_singleton_iff]
-    have hx'm : x' ∈ s := by
-      simp only [s, Set.Finite.mem_toFinset, mem_preimage, mem_singleton_iff, hfx]
-    have hsum : ∑ z ∈ s, localMultiplicity f z = 1 := by
-      rw [← degree_eq_fiber_sum f (f x), hf]
-    have hsplit := s.add_sum_erase (fun z ↦ localMultiplicity f z) hxm
-    rw [hsum] at hsplit
-    have hxpos := localMultiplicity_pos f x
-    have herase : ∑ z ∈ s.erase x, localMultiplicity f z = 0 := by omega
-    have hx'erase : x' ∈ s.erase x := Finset.mem_erase.mpr ⟨Ne.symm hxx', hx'm⟩
-    have hx'zero : localMultiplicity f x' = 0 :=
-      (Finset.sum_eq_zero_iff.mp herase) x' hx'erase
-    exact (localMultiplicity_pos f x').ne' hx'zero
-  have hhomeo : IsHomeomorph f :=
-    ⟨f.holomorphic.continuous,
-      isOpenMap_of_forall_not_eventuallyConst f.holomorphic f.not_eventuallyConst,
-      hinj, f.surjective⟩
-  exact
-    { toEquiv := (hhomeo.homeomorph f).toEquiv
-      contMDiff_toFun := f.holomorphic.contMDiff
-      contMDiff_invFun := (hhomeo.mdifferentiable_symm f.holomorphic).contMDiff }
+omit [T2Space X] in
+/-- **A degree-one map is a biholomorphism**: the biholomorphism, with underlying map `f`, defined
+by a finite holomorphic map `f` of degree one from a compact Riemann surface to a connected one. -/
+def biholomorphOfDegreeEqOne (f : FiniteHolomorphicMap X Y) (hf : degree f = 1) :
+    X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y :=
+  biholomorphOfDegreeEqOneOfIsProperMap f.holomorphic f.holomorphic.continuous.isProperMap
+    f.not_eventuallyConst hf
 
+omit [T2Space X] in
 @[simp]
 theorem biholomorphOfDegreeEqOne_toFun (f : FiniteHolomorphicMap X Y) (hf : degree f = 1) :
     ⇑(biholomorphOfDegreeEqOne f hf) = f :=
   (rfl)
-
-/-- **A finite holomorphic map has degree one exactly when it is injective.** For a finite
-holomorphic map `f` from a compact Hausdorff Riemann surface to a connected Hausdorff Riemann
-surface, `degree f = 1` if and only if `f` is injective. -/
-theorem degree_eq_one_iff_injective : degree f = 1 ↔ Injective f := by
-  refine ⟨fun hf ↦ by simpa using (biholomorphOfDegreeEqOne f hf).injective, fun hf ↦ ?_⟩
-  obtain ⟨x, -, -⟩ := f.nonconstant
-  exact degree_eq_one_of_injOn f (x := x) univ_mem hf.injOn fun _ h ↦ hf h
 
 end Compact
 
