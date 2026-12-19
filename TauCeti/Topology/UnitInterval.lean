@@ -33,6 +33,9 @@ The subdivision of the unit interval into `r` equal arcs `[i/r, (i+1)/r]` is des
 `unitInterval.arcPoint r i a`, the point `(i + a) / r` at parameter `a` of the `i`-th arc, and
 conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the arc containing a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
+Distances within an arc scale by `1 / r` (`unitInterval.dist_arcPoint`). For an `L`-Lipschitz map,
+image distances along each arc are at most `L / r` and the sum of consecutive image-vertex
+distances is at most `L` (`LipschitzWith.dist_arcPoint_le`, `LipschitzWith.sum_edist_arcPoint_le`).
 
 `unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
 `[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
