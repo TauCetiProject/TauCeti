@@ -303,8 +303,7 @@ noncomputable def finiteGeneratorAdjunction : F ⊣ F.finiteGeneratorRightAdjoin
 lemma finiteGeneratorRightAdjoint_obj (Y : D) :
     (F.finiteGeneratorRightAdjoint (k := k) G hgen).obj Y =
       F.finiteGeneratorRightAdjointObj (k := k) G Y := by
-  rw [finiteGeneratorRightAdjoint]
-  rfl
+  simp [finiteGeneratorRightAdjoint]
 
 /-- After identifying the right adjoint object with its quotient, the adjunction applies
 the quotient evaluation Hom equivalence. -/
@@ -312,9 +311,13 @@ lemma finiteGeneratorAdjunction_homEquiv (X : C) (Y : D) (f : F.obj X ⟶ Y) :
     (F.finiteGeneratorAdjunction (k := k) G hgen).homEquiv X Y f ≫
         eqToHom (F.finiteGeneratorRightAdjoint_obj (k := k) G hgen Y) =
       F.finiteGeneratorHomEquiv (k := k) G hgen X Y f := by
-  unfold finiteGeneratorAdjunction finiteGeneratorRightAdjoint
-  rw [Adjunction.adjunctionOfEquivRight, Adjunction.mkOfHomEquiv_homEquiv]
-  change F.finiteGeneratorHomEquiv (k := k) G hgen X Y f ≫ 𝟙 _ = _
+  -- Expose the opaque right adjoint so constructor formulae have matching object types.
+  unfold finiteGeneratorRightAdjoint
+  rw [finiteGeneratorAdjunction, Adjunction.adjunctionOfEquivRight,
+    Adjunction.mkOfHomEquiv_homEquiv]
+  -- The exported object equality identifies an opaque right-adjoint object with its quotient.
+  -- Rewriting at reducible transparency then removes only the identity transport.
+  erw [eqToHom_refl]
   rw [Category.comp_id]
 
 /-- After identifying the right adjoint object with its quotient, the counit component is
@@ -323,10 +326,13 @@ lemma finiteGeneratorAdjunction_counit_app (Y : D) :
     F.map (eqToHom (F.finiteGeneratorRightAdjoint_obj (k := k) G hgen Y).symm) ≫
         (F.finiteGeneratorAdjunction (k := k) G hgen).counit.app Y =
       F.quotientEvaluation (F.generatorEvaluation (k := k) G Y) := by
-  unfold finiteGeneratorAdjunction finiteGeneratorRightAdjoint
-  change F.map (𝟙 _) ≫
-    (F.finiteGeneratorHomEquiv (k := k) G hgen _ Y).symm (𝟙 _) = _
-  rw [finiteGeneratorHomEquiv_symm_apply, F.map_id, Category.id_comp, Category.id_comp]
+  -- Expose the opaque right adjoint before applying the generated counit formula.
+  unfold finiteGeneratorRightAdjoint
+  rw [finiteGeneratorAdjunction, Adjunction.adjunctionOfEquivRight_counit_app,
+    finiteGeneratorHomEquiv_symm_apply]
+  -- The component formula is explicit; only the opaque object equality needs full unfolding.
+  erw [eqToHom_refl]
+  rw [F.map_id, Category.id_comp, Category.id_comp]
 
 include k G hgen in
 /-- A right exact linear functor under the finite-generator hypotheses has a right adjoint. -/
