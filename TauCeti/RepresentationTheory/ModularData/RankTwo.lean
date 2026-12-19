@@ -20,9 +20,9 @@ import TauCeti.NumberTheory.WeilPolynomial.TwoMulCos
 # Numerical modular data of rank two
 
 A rank-two numerical input satisfying the core conditions of Ng–Rowell–Wen, Proposition II.1, for
-some positive twist order, with natural-number Verlinde coefficients and the inverse-twist balancing
-identity, is one of eight explicit data. Each has `S = !![1, d; d, -1]`, twists
-`(1, exp (2πih))` and trivial duality, with
+some `N > 0` such that the twists are `N`-th roots of unity, with natural-number Verlinde
+coefficients and the inverse-twist balancing identity, is one of eight explicit data. Each has
+`S = !![1, d; d, -1]`, twists `(1, exp (2πih))` and trivial duality, with
 
 * `d = 1` or `d = -1`, and `h = 1/4` or `h = 3/4` (the semion and its sign variant);
 * `d = (1 + √5) / 2`, and `h = 2/5` or `h = 3/5` (the Fibonacci data);
@@ -127,11 +127,11 @@ theorem rankTwoDatum_twists_one_add_inv (d : ℂ) (h : ℝ) :
 `rankTwoDatum d h`. -/
 theorem rankTwoDatum_one_sub_twists_one (d : ℂ) (h : ℝ) :
     (rankTwoDatum d (1 - h)).twists 1 = ((rankTwoDatum d h).twists 1)⁻¹ := by
-  rw [rankTwoDatum_twists_one, rankTwoDatum_twists_one, ← exp_neg, ← mul_one (exp (-_)),
-    ← exp_two_pi_mul_I, ← exp_add]
-  congr 1
-  push_cast
-  ring
+  -- `exp (2πi(1 - h)) = exp (2πi) * exp (-2πih)`
+  rw [rankTwoDatum_twists_one, rankTwoDatum_twists_one,
+    show ((2 * Real.pi * (1 - h) : ℝ) : ℂ) * I = 2 * Real.pi * I + -((2 * Real.pi * h : ℝ) * I) by
+      push_cast; ring,
+    exp_add, exp_two_pi_mul_I, one_mul, exp_neg]
 
 /-- The nontrivial twist of `rankTwoDatum d (k / N)` is an `N`-th root of unity. -/
 theorem rankTwoDatum_twists_one_pow_eq_one (d : ℂ) (k : ℕ) {N : ℕ} (hN : N ≠ 0) :
@@ -273,11 +273,9 @@ private theorem rankTwoDatum_coreConditions {x : ℝ} (hx : x ≠ 0) {h : ℝ} {
         ext i j
         fin_cases i <;> fin_cases j <;> simp <;> ring
       mul_diagonal_pow_three := by
-        rw [hp, rankTwoDatum_S, htw, diagonal_fin_two, pow_succ, pow_succ, pow_one]
-        simp only [mul_fin_two, smul_of, smul_cons, smul_eq_mul, smul_empty]
-        simp only [cons_val_zero, cons_val_one, EmbeddingLike.apply_eq_iff_eq, vecCons_inj,
-          and_true]
-        refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+        rw [hp, rankTwoDatum_S, htw, diagonal_fin_two]
+        ext i j
+        fin_cases i <;> fin_cases j <;> simp [pow_succ]
         · linear_combination (-(x : ℂ) ^ 2) * hQ
         · linear_combination ((x : ℂ) * θ) * hQ
         · linear_combination (x : ℂ) * hQ
@@ -420,8 +418,8 @@ private theorem twists_two_fifths_add_inv (d : ℂ) :
     (rankTwoDatum d (2 / 5)).twists 1 + ((rankTwoDatum d (2 / 5)).twists 1)⁻¹ =
       -(((1 : ℕ) : ℂ) * Real.goldenRatio) := by
   rw [rankTwoDatum_twists_one_add_inv, show 2 * Real.pi * (2 / 5) = 4 * Real.pi / 5 by ring,
-    ← ofReal_ofNat, ← ofReal_mul, two_mul_cos_four_pi_div_five_eq_neg_goldenRatio, ofReal_neg,
     Nat.cast_one, one_mul]
+  exact_mod_cast two_mul_cos_four_pi_div_five_eq_neg_goldenRatio
 
 /-- The twist `θ` of `1/5` has `θ + θ⁻¹ = 2 cos (2π/5) = -ψ`, for the conjugate `ψ` of the golden
 ratio. -/
@@ -429,8 +427,8 @@ private theorem twists_one_fifth_add_inv (d : ℂ) :
     (rankTwoDatum d (1 / 5)).twists 1 + ((rankTwoDatum d (1 / 5)).twists 1)⁻¹ =
       -(((1 : ℕ) : ℂ) * Real.goldenConj) := by
   rw [rankTwoDatum_twists_one_add_inv, show 2 * Real.pi * (1 / 5) = 2 * Real.pi / 5 by ring,
-    ← ofReal_ofNat, ← ofReal_mul, two_mul_cos_two_pi_div_five_eq_neg_goldenConj, ofReal_neg,
     Nat.cast_one, one_mul]
+  exact_mod_cast two_mul_cos_two_pi_div_five_eq_neg_goldenConj
 
 /-! ### The classification -/
 
@@ -509,9 +507,9 @@ private theorem mem_of_conditions {a : NumericalInput 2} {N : ℕ} (hN : 0 < N)
         norm_num
 
 /-- **Rank-two classification.** A rank-two numerical input is one of the eight data of
-`rankTwoMembers` if and only if it satisfies the core conditions for some positive twist order `N`,
-its Verlinde coefficients are natural numbers `n`, and it satisfies the inverse-twist balancing
-identity for `n`. -/
+`rankTwoMembers` if and only if it satisfies the core conditions for some `N > 0` (so that the
+twists are `N`-th roots of unity), its Verlinde coefficients are natural numbers `n`, and it
+satisfies the inverse-twist balancing identity for `n`. -/
 theorem mem_rankTwoMembers_iff_exists_coreConditions (a : NumericalInput 2) :
     a ∈ rankTwoMembers ↔ (∃ N, 0 < N ∧ a.CoreConditions N) ∧
       ∃ n : Fin 2 → Fin 2 → Fin 2 → ℕ,

@@ -46,7 +46,7 @@ coefficients `n`, in which the twists enter inversely compared with the categori
 * `TauCeti.ModularData.NumericalInput.CoreConditions.chargeMatrix_eq`: the identity
   `S * S = D² • C` determines the charge conjugation matrix.
 * `TauCeti.ModularData.coreConditions_iff_eq_rankOneDatum`: in rank one the core conditions,
-  for any twist order `N`, single out `rankOneDatum`.
+  for any exponent `N` (including `N = 0`), single out `rankOneDatum`.
 
 ## References
 
@@ -121,7 +121,7 @@ theorem dimensionSquared_pos_iff : 0 < a.dimensionSquared ↔ a.dimensions ≠ 0
 
 theorem gaussPlus_eq_sum : a.gaussPlus = ∑ i, a.dimensions i ^ 2 * a.twists i := (rfl)
 
-/-- The core numerical identities of Ng–Rowell–Wen, Proposition II.1, for a twist order `N`:
+/-- The core numerical identities of Ng–Rowell–Wen, Proposition II.1, for an exponent `N`:
 normalization of the unit, an involutive duality fixing the unit, real nonzero dimensions,
 twists that are `N`-th roots of unity, a symmetric `S` with `S * Sᴴ = D² • 1` and
 `S * S = D² • C`, and the projective relation `(S * T) ^ 3 = p⁺ • (S * S)` for `T = diagonal θ`.
@@ -207,8 +207,8 @@ theorem rankOneDatum_twists : rankOneDatum.twists = 1 := (rfl)
 @[simp]
 theorem rankOneDatum_dual : rankOneDatum.dual = 1 := (rfl)
 
-/-- **Rank one.** For every twist order `N`, the trivial input is the only rank-one numerical input
-satisfying the core conditions. -/
+/-- **Rank one.** For every exponent `N`, including `N = 0`, the trivial input is the only rank-one
+numerical input satisfying the core conditions for `N`. -/
 theorem coreConditions_iff_eq_rankOneDatum (N : ℕ) (a : NumericalInput 1) :
     a.CoreConditions N ↔ a = rankOneDatum := by
   refine ⟨fun ha => ?_, ?_⟩
