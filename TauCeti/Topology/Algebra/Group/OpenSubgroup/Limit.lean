@@ -37,8 +37,7 @@ assuming that `G` is compact.
 The compatibility condition on representatives and the directed intersection of compact cosets
 generalize `TauCeti.existsUnique_forall_mk_eq`, which treats compact groups.
 
-* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
-  arXiv:2102.13459 (2021), Lemma 10.13 and its proof.
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343 (2017), Lemma 10.13 and its proof.
 -/
 
 public section
@@ -54,8 +53,6 @@ product of the coset spaces `G ⧸ K` over all open subgroups `K` is a topologic
 cosets of the normal open subgroups only are not needed. -/
 theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T0Space G] :
     IsEmbedding fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) := by
-  have : ∀ K : OpenSubgroup G, DiscreteTopology (G ⧸ K.toSubgroup) :=
-    fun K ↦ QuotientGroup.discreteTopology K.isOpen
   have hcont : Continuous fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) :=
     continuous_pi fun _ ↦ QuotientGroup.continuous_mk
   refine IsInducing.isEmbedding (isInducing_iff_nhds.2 fun g ↦ le_antisymm ?_ ?_)
@@ -83,8 +80,6 @@ theorem exists_forall_mk_eq_openSubgroup {K₀ : OpenSubgroup G} (hK₀ : IsComp
     (hx : ∀ K K' : OpenSubgroup G, K ≤ K' → ∀ g : G,
       (g : G ⧸ K.toSubgroup) = x K → (g : G ⧸ K'.toSubgroup) = x K') :
     ∃ g : G, ∀ K : OpenSubgroup G, (g : G ⧸ K.toSubgroup) = x K := by
-  have : ∀ K : OpenSubgroup G, DiscreteTopology (G ⧸ K.toSubgroup) :=
-    fun K ↦ QuotientGroup.discreteTopology K.isOpen
   have hclosed (K : OpenSubgroup G) :
       IsClosed ((fun g : G ↦ (g : G ⧸ K.toSubgroup)) ⁻¹' {x K}) :=
     isClosed_singleton.preimage QuotientGroup.continuous_mk
