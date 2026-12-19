@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
@@ -13,12 +14,15 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
 Let `A` be a commutative profinite group and `X` a finite type. Every continuous surjective
 homomorphism `f : A → ℤ_p ^ X` has a continuous homomorphic section
-(`TauCeti.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`). Consequently every quotient
-`A ⧸ T ≃ₜ* ℤ_p ^ X` splits: `A` is topologically isomorphic to `T × ℤ_p ^ X`, by an isomorphism
-that is the inclusion on `T` and the quotient map on the second coordinate
-(`TauCeti.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient`). Applied to the torsion subgroup
-`T` of `A`, it chooses a complement `Γ ≅ ℤ_p ^ X` of the torsion. This is how an Iwasawa algebra
-`O[[A]]` acquires a presentation `O[T]⟦X₁, …, X_r⟧` once `A ⧸ T` is known to be `ℤ_p ^ r`.
+(`ContinuousMonoidHom.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`). Consequently every
+quotient `A ⧸ T ≃ₜ* ℤ_p ^ X` splits: `A` is topologically isomorphic to `T × ℤ_p ^ X`, by an
+isomorphism that is the inclusion on `T` and the quotient map on the second coordinate
+(`ContinuousMulEquiv.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient`, through the
+splitting `ContinuousMulEquiv.kerProdOfRightInverse` along the section). Applied to the
+torsion subgroup `T` of `A`, it chooses a complement `Γ ≅ ℤ_p ^ X` of the torsion. When moreover
+`T` is finite and `O` is a commutative `ℤ_p`-algebra that is finite and free over `ℤ_p`, this is how
+the Iwasawa algebra `O[[A]]` acquires a presentation `O[T]⟦X₁, …, X_r⟧` once `A ⧸ T` is known to be
+`ℤ_p ^ r`.
 
 The group `A` need not be pro-`p`, so the `p`-adic powers of `A` are not available. They are
 replaced by the powers `a ^ z` with exponents `z` in the profinite integers `ℤ̂`
@@ -29,10 +33,11 @@ inclusion `ι : ℤ_p → ℤ̂` of the `p`-adic factor, is the section.
 
 ## Main results
 
-* `TauCeti.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`: a continuous surjection from a
-  commutative profinite group onto `ℤ_p ^ X` has a continuous homomorphic section.
-* `TauCeti.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient`: if `A ⧸ T ≃ₜ* ℤ_p ^ X`, then
-  `A ≃ₜ* T × ℤ_p ^ X`, compatibly with the inclusion of `T` and the quotient map.
+* `ContinuousMonoidHom.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`: a continuous
+  surjection from a commutative profinite group onto `ℤ_p ^ X` has a continuous homomorphic section.
+* `ContinuousMulEquiv.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient`: if
+  `A ⧸ T ≃ₜ* ℤ_p ^ X`, then `A ≃ₜ* T × ℤ_p ^ X`, compatibly with the inclusion of `T` and the
+  quotient map.
 
 ## References
 
@@ -43,10 +48,12 @@ public section
 
 open Additive Multiplicative
 
-namespace TauCeti
+open TauCeti
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommGroup A] [TopologicalSpace A]
   [IsTopologicalGroup A] [CompactSpace A] [TotallyDisconnectedSpace A] {X : Type*} [Finite X]
+
+namespace ContinuousMonoidHom
 
 /-- **Continuous surjections onto `ℤ_p ^ X` split.** Let `A` be a commutative compact totally
 disconnected group and `X` a finite type. Every continuous surjective homomorphism
@@ -99,6 +106,10 @@ theorem exists_continuousMonoidHom_comp_eq_id_pi_padicInt (f : A →ₜ* Multipl
       (by simp), Pi.single_eq_same]
   simp [hs, hlift, hι]
 
+end ContinuousMonoidHom
+
+namespace ContinuousMulEquiv
+
 /-- **A quotient `A ⧸ T ≅ ℤ_p ^ X` splits off.** Let `A` be a commutative compact totally
 disconnected group, and `T` a subgroup with
 `e : A ⧸ T ≃ₜ* ℤ_p ^ X` for a finite type `X`. Then `A` is topologically isomorphic to
@@ -113,25 +124,12 @@ theorem exists_continuousMulEquiv_prod_pi_padicInt_of_quotient {T : Subgroup A}
   have hf (a : A) : f a = e a := rfl
   have hfT (a : A) : f a = 1 ↔ a ∈ T := by
     rw [hf, map_eq_one_iff e e.injective, QuotientGroup.eq_one_iff]
-  obtain ⟨s, hs⟩ := exists_continuousMonoidHom_comp_eq_id_pi_padicInt f
+  obtain ⟨s, hs⟩ := f.exists_continuousMonoidHom_comp_eq_id_pi_padicInt
     (e.surjective.comp (QuotientGroup.mk'_surjective T))
   have hfs (t : Multiplicative (X → ℤ_[p])) : f (s t) = t := DFunLike.congr_fun hs t
-  have hmem (a : A) : a * (s (f a))⁻¹ ∈ T := by
-    rw [← hfT, map_mul, map_inv, hfs, mul_inv_cancel]
-  refine ⟨{ toFun a := (⟨a * (s (f a))⁻¹, hmem a⟩, f a)
-            invFun y := y.1 * s y.2
-            left_inv a := by simp
-            right_inv y := by
-              have hy : f y.1 = 1 := (hfT y.1).mpr y.1.property
-              ext <;> simp [hy, hfs]
-            map_mul' a b := by
-              ext <;> simp [mul_mul_mul_comm, mul_comm]
-            continuous_toFun := by
-              refine Continuous.prodMk (Continuous.subtype_mk ?_ _) f.continuous
-              exact continuous_id.mul (s.continuous.comp f.continuous).inv
-            continuous_invFun := continuous_subtypeVal.comp continuous_fst |>.mul
-              (s.continuous.comp continuous_snd) }, fun t ↦ ?_, fun a ↦ hf a⟩
-  have ht : f t = 1 := (hfT t).mpr t.property
-  ext <;> simp [ht]
+  refine ⟨kerProdOfRightInverse f s hfs fun a ↦ (hfT a).symm, fun t ↦ ?_, fun a ↦ ?_⟩
+  · have ht : f t = 1 := (hfT t).mpr t.property
+    ext <;> simp [ht]
+  · rw [kerProdOfRightInverse_apply_snd, hf]
 
-end TauCeti
+end ContinuousMulEquiv

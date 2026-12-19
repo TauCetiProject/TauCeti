@@ -25,8 +25,8 @@ imaginary quadratic field `K` this says that the torsion-free quotient of the CM
 `ℤ_p²`, for every prime `p`, `p = 2` and `p = 3` included
 (`nonempty_continuousMulEquiv_quotient_torsion_rayTowerField_of_isTotallyComplex`).
 The quotient map `G → G ⧸ Δ ≅ ℤ_p ^ [K : ℚ]` has a continuous homomorphic section
-(`TauCeti.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`), so `Δ` has a complement and
-`G ≃ₜ* Δ × ℤ_p ^ [K : ℚ]`
+(`ContinuousMonoidHom.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`), so `Δ` has a
+complement and `G ≃ₜ* Δ × ℤ_p ^ [K : ℚ]`
 (`TauCeti.ClassFieldTheory.exists_continuousMulEquiv_torsion_prod_rayTowerField`); for an
 imaginary quadratic field, `G ≃ₜ* Δ × (ℤ_p × ℤ_p)`
 (`exists_continuousMulEquiv_torsion_prod_rayTowerField_of_isTotallyComplex`).
@@ -222,7 +222,7 @@ theorem exists_continuousMulEquiv_torsion_prod_rayTowerField [Finite (𝓞 K)ˣ]
           Multiplicative (Fin (Module.finrank ℚ K) → ℤ_[p]),
       ∀ δ : CommGroup.torsion Gal(rayTowerField p 𝔣/K), g δ = (δ, 1) := by
   obtain ⟨e⟩ := nonempty_continuousMulEquiv_quotient_torsion_rayTowerField (p := p) (𝔣 := 𝔣)
-  obtain ⟨g, hg, -⟩ := exists_continuousMulEquiv_prod_pi_padicInt_of_quotient e
+  obtain ⟨g, hg, -⟩ := e.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient
   exact ⟨g, hg⟩
 
 /-- **The CM ray group is `Δ × ℤ_p²`.** For an imaginary quadratic field `K`, a prime `p`
