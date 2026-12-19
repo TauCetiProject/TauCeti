@@ -188,7 +188,7 @@ theorem gauge_periodic {F : ℍ → (ι → ℂ)} (hF : D.HasMonodromy F) (j : �
   ring
 
 /-- Holomorphy of a transformed component implies holomorphy of its exponential gauge. -/
-theorem mdiff_gauge {F : ℍ → (ι → ℂ)} {j : ι} (hF : MDiff (D.component F j)) :
+theorem mdifferentiable_gauge {F : ℍ → (ι → ℂ)} {j : ι} (hF : MDiff (D.component F j)) :
     MDiff (D.gauge F j) := by
   have hinner : MDiff fun τ : ℍ ↦
       -(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) := by
@@ -202,7 +202,7 @@ theorem meromorphicAt_cuspFunction_gauge {F : ℍ → (ι → ℂ)} (hmon : D.Ha
     (hgrowth : D.gauge F j =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
     MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0 :=
   UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp D.width_pos
-    (D.gauge_periodic hmon j) (.of_forall (D.mdiff_gauge (hhol j))) hgrowth
+    (D.gauge_periodic hmon j) (.of_forall (D.mdifferentiable_gauge (hhol j))) hgrowth
 
 /-- A bound stated only on the standard period strip already gives the meromorphic descended
 gauge; no global growth hypothesis is needed. -/
@@ -300,7 +300,7 @@ theorem exists_common_lowerBound (F : ℍ → (ι → ℂ)) :
 function of the finite Laurent shift `q^k` admits a power series on a ball about zero, its partial
 sums converge locally uniformly there, and the gauge's Laurent expansion equals the shifted
 `qExpansion` displayed in the conclusion. -/
-theorem exists_locallyUniform_twistedExpansion {F : ℍ → (ι → ℂ)} (j : ι)
+theorem exists_hasFPowerSeriesOnBall_cuspFunction_qParam_pow_mul_gauge {F : ℍ → (ι → ℂ)} (j : ι)
     (hmero : MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0) {k : ℕ}
     (hk : ((-k : ℤ) : WithTop ℤ) ≤
       meromorphicOrderAt (cuspFunction D.width (D.gauge F j)) 0) :
