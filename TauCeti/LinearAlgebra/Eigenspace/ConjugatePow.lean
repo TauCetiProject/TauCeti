@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
@@ -12,6 +13,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 -- Non-public: the Vandermonde cancellation and the iterated semiconjugation are used in proofs.
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.Group.Semiconj
 -- Non-public: finiteness of the spectrum and of the periods of eigenvalues, used in proofs.
@@ -78,6 +80,10 @@ in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
 * `Matrix.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`,
   `Matrix.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: the same for square matrices, with
   the eigenvalue given as a root of the characteristic polynomial.
+* `Matrix.hasEigenvalue_toLinAlgEquiv'_iff`: the eigenvalues of `v ↦ A v` are the roots of the
+  characteristic polynomial of `A`.
+* `Matrix.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow`: for invertible `n × n` matrices, each
+  root `μ` of the characteristic polynomial satisfies `μ ^ (q ^ n! - 1) = 1`.
 
 ## Provenance
 
@@ -286,6 +292,13 @@ namespace Matrix
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {A B : Matrix n n K} {q : ℕ}
 
+/-- The eigenvalues of the endomorphism `v ↦ A v` are the roots of the characteristic polynomial
+of `A`. -/
+theorem hasEigenvalue_toLinAlgEquiv'_iff {μ : K} :
+    End.HasEigenvalue (toLinAlgEquiv' (R := K) (n := n) A) μ ↔ A.charpoly.IsRoot μ := by
+  have h : toLinAlgEquiv' (R := K) (n := n) A = A.mulVecLin := LinearMap.ext fun v ↦ by simp
+  rw [h, End.hasEigenvalue_iff_isRoot_charpoly, charpoly_mulVecLin]
+
 /-- **The monomials `B ^ a * A ^ b` are linearly independent**, for square matrices over a field
 with `A * B = B * A ^ q`, `B` invertible, and a root `μ` of the characteristic polynomial of `A`
 whose powers `μ ^ q ^ i`, `i < d`, are pairwise distinct. This is
@@ -297,9 +310,7 @@ theorem linearIndependent_pow_mul_pow_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q
   let e := toLinAlgEquiv' (R := K) (n := n)
   have hTF : e A * e B = e B * e A ^ q := by rw [← map_mul, ← map_pow, ← map_mul, hAB]
   have hF : Injective (e B) := (End.isUnit_iff _).mp (hB.map e) |>.injective
-  have hμ' : End.HasEigenvalue (e A) μ := by
-    have heA : e A = A.mulVecLin := LinearMap.ext fun v ↦ by simp [e]
-    rwa [End.hasEigenvalue_iff_isRoot_charpoly, heA, charpoly_mulVecLin]
+  have hμ' : End.HasEigenvalue (e A) μ := hasEigenvalue_toLinAlgEquiv'_iff.mpr hμ
   refine LinearIndependent.of_comp e.toLinearMap ?_
   convert End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hTF hF hμ' hdist using 1
   ext1 p
@@ -315,5 +326,26 @@ theorem span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q
       B ^ (p.1 : ℕ) * A ^ (p.2 : ℕ)) = ⊤ :=
   (linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hAB hB hμ hdist).span_eq_top_of_card_eq_finrank'
     (by simp [Module.finrank_matrix])
+
+/-- **The eigenvalues are roots of unity of a uniform order.** For invertible `n × n` matrices over
+a field with `A * B = B * A ^ q`, each root `μ` of the characteristic polynomial of `A` satisfies
+`μ ^ (q ^ n! - 1) = 1`. -/
+theorem pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q)
+    (hA : IsUnit A) (hB : IsUnit B) {μ : K} (hμ : A.charpoly.IsRoot μ) :
+    μ ^ (q ^ (Fintype.card n).factorial - 1) = 1 := by
+  let e := toLinAlgEquiv' (R := K) (n := n)
+  have hTF : e A * e B = e B * e A ^ q := by rw [← map_mul, ← map_pow, ← map_mul, hAB]
+  have hF : Injective (e B) := (End.isUnit_iff _).mp (hB.map e) |>.injective
+  have hμ₀ : μ ≠ 0 := fun h0 ↦
+    (spectrum.zero_notMem_iff K).mpr hA (h0 ▸ mem_spectrum_iff_isRoot_charpoly.mpr hμ)
+  obtain ⟨i, hi, hμi⟩ := (hasEigenvalue_toLinAlgEquiv'_iff.mpr hμ)
+    |>.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
+  rw [Finset.mem_Icc, Module.finrank_fintype_fun_eq_card] at hi
+  -- `q ^ i - 1` divides `q ^ n! - 1` because `i` divides `n!`.
+  obtain ⟨k, hk⟩ := Nat.dvd_factorial hi.1 hi.2
+  obtain ⟨m, hm⟩ : q ^ i - 1 ∣ q ^ (Fintype.card n).factorial - 1 := by
+    rw [hk, pow_mul]
+    simpa only [one_pow] using Nat.sub_dvd_pow_sub_pow (q ^ i) 1 k
+  rw [hm, pow_mul, hμi, one_pow]
 
 end Matrix
