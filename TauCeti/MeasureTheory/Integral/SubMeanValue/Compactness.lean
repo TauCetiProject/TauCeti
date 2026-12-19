@@ -82,8 +82,8 @@ variable {E : Type*} [NormedAddCommGroup E] [ProperSpace E] [MeasurableSpace E] 
   {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **A function with the sub-mean-value property is close to its ball averages.** Let `g` be
-integrable with `g x ≤ A_r g x` at almost every point of the support of a bounded `L`-Lipschitz
-weight `ψ`, where `A_r g` is the ball average of `g` at scale `r > 0`. Then
+integrable with `g x ≤ A_r g x` at almost every point of the topological support `tsupport ψ` of a
+bounded `L`-Lipschitz weight `ψ`, where `A_r g` is the ball average of `g` at scale `r > 0`. Then
 `∫ ψ |A_r g - g| ≤ L r ∫ |g|`. For a nonnegative `ψ` this bounds the `L¹` distance from `g` to its
 ball averages, weighted by `ψ`. -/
 theorem integral_mul_abs_ballAverage_sub_le {ψ g : E → ℝ} {L : ℝ≥0} {C r : ℝ}

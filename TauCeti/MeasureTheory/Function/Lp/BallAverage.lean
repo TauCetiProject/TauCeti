@@ -532,14 +532,12 @@ theorem lintegral_enorm_ballAverage_add_sub_ballAverage_le (hf : Integrable f mu
 
 /-- **Ball averages against a Lipschitz weight.** For an integrable real function `g` and a
 bounded `L`-Lipschitz `ψ`, pairing `ψ` with the ball average of `g` at scale `r`
-differs from pairing it with `g` by at most `L r ∫ |g|`. By Fubini the first pairing averages the
-pairings of `g` with the translates `ψ (· - e)`, `‖e‖ < r`, each within `L r ∫ |g|` of the
-second. -/
+differs from pairing it with `g` by at most `L r ∫ |g|`. -/
 theorem abs_integral_mul_ballAverage_sub_integral_mul_le {ψ g : E → ℝ} {L : ℝ≥0} {C : ℝ}
     (hψ : LipschitzWith L ψ) (hC : ∀ x, ‖ψ x‖ ≤ C) (hg : Integrable g mu) (hr : 0 < r) :
     |∫ x, ψ x * ballAverage mu r g x ∂mu - ∫ x, ψ x * g x ∂mu| ≤ L * r * ∫ x, |g x| ∂mu := by
   -- Fubini: pairing `ψ` with the ball average averages the pairings of `g` with the translates
-  -- `ψ (· - e)`, `e ∈ B`.
+  -- `ψ (· - e)`, `e ∈ B`, each within `L r ∫ |g|` of the pairing of `ψ` with `g`.
   set B := ball (0 : E) r
   have : IsFiniteMeasure (mu.restrict B) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hG : Integrable (fun p : E × E ↦ ψ p.1 * g (p.1 + p.2)) (mu.prod (mu.restrict B)) :=

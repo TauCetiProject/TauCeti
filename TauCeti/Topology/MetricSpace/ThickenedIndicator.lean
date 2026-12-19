@@ -47,12 +47,12 @@ end TauCeti
 
 open Metric Set in
 /-- **A Lipschitz cutoff for a compact set**: an `η⁻¹`-Lipschitz function equal to one on `K`,
-with values in `[0, 1]`, compactly supported in the closed `η`-neighbourhood of `K`. The proof
-takes the thickened indicator of `K`. -/
+with values in `[0, 1]`, compactly supported in the closed `η`-neighbourhood of `K`. -/
 theorem IsCompact.exists_lipschitzWith_cutoff {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
     {K : Set X} (hK : IsCompact K) {η : ℝ} (hη : 0 < η) :
     ∃ χ : X → ℝ, LipschitzWith η.toNNReal⁻¹ χ ∧ HasCompactSupport χ ∧
       (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧ (∀ x ∈ K, χ x = 1) ∧ tsupport χ ⊆ cthickening η K := by
+  -- The cutoff is the thickened indicator of `K` at radius `η`.
   set χ : X → ℝ := fun x ↦ (thickenedIndicator hη K x : ℝ) with hχ_def
   have hK₀ : tsupport χ ⊆ cthickening η K := by
     refine closure_minimal (fun x hx ↦ ?_) isClosed_cthickening
