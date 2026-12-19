@@ -110,9 +110,8 @@ variable {B G : Type*} {P : B → Type*}
 /-! ### The converse: finiteness forces the regular semisimple locus -/
 
 /-- **A finite residual stabilizer forces the regular semisimple locus**: if the ineffective kernel
-`I_P` has finite index in the stabilizer `Stab(A)`, then `H⁰_A(𝔨_ss, P) = 0`. For a parallel
-section `ξ` of the adjoint bundle, `t ↦ exp(t ξ)` is a homomorphism from `ℝ` to `Stab(A)`; the
-preimage of `I_P` has finite index in the divisible group `ℝ`, so it is all of `ℝ`. -/
+`I_P` has finite index in the stabilizer `Stab(A)`, then `H⁰_A(𝔨_ss, P) = 0`. The base need not
+be connected. -/
 theorem adDerivedCohomologyZero_eq_bot_of_finiteIndex
     [((gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer A)).FiniteIndex] :
     adDerivedCohomologyZero hβ hA = ⊥ := by
@@ -171,11 +170,9 @@ private theorem mulInvariantExp_smul_mem_centralizer_componentStabilizer [Contin
     ⟨_, (forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff_isLocallyConstant hξ).2 hlc t,
       by rw [evalKerAdCovariantDeriv_apply]; rfl⟩
 
-/-- **The residual stabilizer is finite on the regular semisimple locus**: if
-`H⁰_A(𝔨_ss, P) = 0`, the ineffective kernel `I_P` has finite index in the stabilizer `Stab(A)` of
-`A`. Through evaluation at a point `x₀`, `Stab(A)` is the centralizer `Z` of the holonomy and the
-values of `I_P` form a closed subgroup `C` of `Z` with the same Lie algebra, so `C` is open in the
-compact group `Z`. -/
+/-- **The residual stabilizer is finite on the regular semisimple locus**: over a connected base
+without boundary, if `H⁰_A(𝔨_ss, P) = 0`, the ineffective kernel `I_P` has finite index in the
+stabilizer `Stab(A)` of `A`. -/
 theorem finiteIndex_gaugeIneffectiveKernel_subgroupOf_gaugeStabilizer
     (h : adDerivedCohomologyZero hβ hA = ⊥) :
     ((gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer A)).FiniteIndex := by
