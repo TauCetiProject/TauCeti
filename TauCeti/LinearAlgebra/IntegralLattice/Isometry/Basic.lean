@@ -192,19 +192,6 @@ theorem ofEq_apply {L M : IntegralLattice V} (h : L = M) (x : V) : ofEq h x = x 
 theorem ofEq_rfl (L : IntegralLattice V) : ofEq (rfl : L = L) = refl L :=
   ext fun x ↦ by rw [ofEq_apply, refl_apply]
 
-/-- Two lattices on subsingleton ambient spaces are canonically isometric. -/
-def ofSubsingleton (L : IntegralLattice V) (M : IntegralLattice W)
-    [Subsingleton V] [Subsingleton W] : Isometry L M where
-  toLinearEquiv := LinearEquiv.ofSubsingleton _ _
-  map_app' x y := by rw [Subsingleton.elim x 0]; simp
-  map_carrier := Submodule.ext fun y ↦ by
-    exact ⟨fun _ ↦ by rw [Subsingleton.elim y 0]; exact zero_mem _,
-      fun _ ↦ ⟨0, zero_mem _, Subsingleton.elim _ _⟩⟩
-
-@[simp]
-theorem ofSubsingleton_apply [Subsingleton V] [Subsingleton W] (x : V) :
-    ofSubsingleton L M x = 0 := Subsingleton.elim _ _
-
 /-- The inverse of an integral-lattice isometry. -/
 @[symm]
 def symm (e : Isometry L M) : Isometry M L where

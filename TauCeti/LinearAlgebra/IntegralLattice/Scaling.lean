@@ -651,11 +651,4 @@ theorem neg_ofGramMatrix {ι : Type*} [Fintype ι] (b : Basis ι ℚ V)
     -ofGramMatrix b G hG = ofGramMatrix b (-G) hG.neg := by
   simpa only [neg_def, neg_one_smul ℤ] using smul_ofGramMatrix (-1) b G hG
 
-/-- Transporting a basis along negation of the form preserves its vectors. -/
-theorem basis_map_ofEq_neg_carrier {V : Type u} [AddCommGroup V] [Module ℚ V]
-    {ι : Type*} (L : IntegralLattice V) (b : Basis ι ℤ L) :
-    b.map (LinearEquiv.ofEq L.carrier (-L).carrier (neg_carrier L).symm) = b := by
-  ext i
-  simp
-
 end TauCeti.IntegralLattice

@@ -35,8 +35,8 @@ coordinate taking a nontorsion class to its positive divisibility.
 ## Main declarations
 
 * `TauCeti.IsPrimitive`: some integer-valued linear functional takes the value one on the vector.
-* `TauCeti.IsPrimitive.eq_one_of_eq_nsmul`, `TauCeti.IsPrimitive.isUnit_of_eq_zsmul`: a natural
-  multiplier of a primitive vector is one, and an integer multiplier is a unit.
+* `TauCeti.IsPrimitive.eq_one_of_eq_nsmul`: a natural multiplier of a primitive vector
+  is one.
 * `TauCeti.IsPrimitive.exists_eq_nsmul_iff_dvd`: the natural multipliers of `d • p`, for
   primitive `p`, are exactly the divisors of `d`.
 * `TauCeti.IsPrimitive.zsmul_left_injective`, `TauCeti.IsPrimitive.eq_of_pos_zsmul_eq`: integer
@@ -51,8 +51,6 @@ coordinate taking a nontorsion class to its positive divisibility.
   invariant under multiplication by a unit.
 * `TauCeti.exists_eq_zsmul_isPrimitive`: a nonzero vector in a free integer module is a
   positive integer multiple of a primitive vector.
-* `TauCeti.isPrimitive_iff_forall_eq_zsmul_isUnit`: in a free integer module, a vector is
-  primitive exactly when its only integer divisors are units.
 * `TauCeti.exists_integral_coordinate_of_notMem_torsion`: a nontorsion class in a finitely
   generated abelian group has a surjective integral coordinate taking its divisibility as value.
 * `TauCeti.isPrimitive_prod_iff`: over `ℤ × ℤ`, a vector is primitive exactly when its two
@@ -115,13 +113,6 @@ theorem IsPrimitive.eq_one_of_eq_nsmul {v w : M} (hv : IsPrimitive v) {m : ℕ}
   obtain ⟨f, hf⟩ := hv
   rw [hvw, map_nsmul, nsmul_eq_mul] at hf
   exact_mod_cast Int.eq_one_of_mul_eq_one_right (by positivity) hf
-
-/-- An integer multiplier of a primitive vector is a unit. -/
-theorem IsPrimitive.isUnit_of_eq_zsmul {v w : M} (hv : IsPrimitive v) {k : ℤ}
-    (hvw : v = k • w) : IsUnit k := by
-  obtain ⟨f, hf⟩ := hv
-  rw [hvw, map_zsmul, zsmul_eq_mul] at hf
-  exact IsUnit.of_mul_eq_one _ hf
 
 /-- A multiple `d • p` of a primitive vector is an `n`-fold multiple exactly when `n ∣ d`. -/
 theorem IsPrimitive.exists_eq_nsmul_iff_dvd {p : M} (hp : IsPrimitive p) (d n : ℕ) :
@@ -325,18 +316,6 @@ theorem exists_eq_nsmul_isPrimitive [Module.Free ℤ M] {v : M}
   obtain ⟨a, p, ha, hp, hvp⟩ := exists_eq_zsmul_isPrimitive hv
   refine ⟨a.toNat, p, Int.lt_toNat.mpr ha, hp, ?_⟩
   rw [hvp, ← natCast_zsmul, Int.toNat_of_nonneg ha.le]
-
-/-- A vector in a free `ℤ`-module is primitive if and only if its only integer divisors in the
-module are units. -/
-theorem isPrimitive_iff_forall_eq_zsmul_isUnit [Module.Free ℤ M] {v : M} :
-    IsPrimitive v ↔ ∀ (k : ℤ) (y : M), v = k • y → IsUnit k := by
-  refine ⟨fun hv _ _ h ↦ hv.isUnit_of_eq_zsmul h, fun hv ↦ ?_⟩
-  have hne : v ≠ 0 := fun h0 ↦ by simpa using hv 0 0 (by simp [h0])
-  obtain ⟨d, w, _, hw, hdw⟩ := exists_eq_zsmul_isPrimitive hne
-  rcases Int.isUnit_iff.mp (hv d w hdw) with rfl | rfl
-  · simpa [hdw] using hw
-  · rw [hdw, neg_one_zsmul]
-    exact hw.neg
 
 /-- A nontorsion element of a finitely generated abelian group admits a surjective integral
 coordinate taking its positive divisibility as value. Divisibility is measured in the actual
