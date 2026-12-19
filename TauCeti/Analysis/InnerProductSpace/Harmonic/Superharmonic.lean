@@ -179,9 +179,9 @@ theorem IsSuperharmonicOn.of_tendsto_of_monotone {ι : Type*} [Preorder ι]
     exact ⟨y, hy, ne_of_eq_of_ne (heq (connectedComponentIn_subset Ω x hy)) h⟩
 
 /-- The function equal to `⊤` on an open set `U` and to `0` off it is lower semicontinuous and
-never `⊥`, yet it is not superharmonic on any domain containing a frontier point `x` of `U`:
-its means over all balls about `x` are `⊤`, which exceeds its value `0` at `x`. Averaging
-after replacing `⊤` by `0` would give the mean `0` there instead and admit it. -/
+never `⊥`, yet it is not superharmonic on any set that is a neighbourhood of a frontier point
+`x` of `U`: its means over all balls about `x` are `⊤`, which exceeds its value `0` at `x`.
+Averaging after replacing `⊤` by `0` would give the mean `0` there instead and admit it. -/
 theorem not_isSuperharmonicOn_indicator_top [μ.IsOpenPosMeasure] {U : Set E} (hU : IsOpen U)
     (hx : Ω ∈ 𝓝 x) (hxU : x ∈ frontier U) :
     ¬ IsSuperharmonicOn (U.indicator fun _ ↦ ⊤) Ω μ := by

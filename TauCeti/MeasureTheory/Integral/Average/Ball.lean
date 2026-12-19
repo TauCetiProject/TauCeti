@@ -113,6 +113,20 @@ theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn 
     rw [Pi.sub_apply, EReal.coe_sub]
     exact EReal.sub_le_sub (hφ y hy) le_rfl
 
+omit [OpensMeasurableSpace E] [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
+/-- A continuous nonnegative function integrable on an open ball of finite measure has positive
+average over the ball once it is positive at some point of the ball. -/
+private theorem setAverage_ball_pos [μ.IsOpenPosMeasure] {g : E → ℝ} {y : E}
+    (hfin : μ (ball x r) ≠ ⊤) (hg : Continuous g) (h0 : ∀ z, 0 ≤ g z)
+    (hi : IntegrableOn g (ball x r) μ) (hy : y ∈ ball x r) (hpos : 0 < g y) :
+    0 < ⨍ z in ball x r, g z ∂μ := by
+  have hint : 0 < ∫ z in ball x r, g z ∂μ :=
+    (setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ h0) hi).2
+      ((hg.isOpen_support.inter isOpen_ball).measure_pos μ ⟨y, hpos.ne', hy⟩)
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_pos (inv_pos.2 (ENNReal.toReal_pos (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
+    hfin)) hint
+
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
 /-- If a function is lower semicontinuous on an open ball of finite measure and bounded below
 by a real constant on the closed ball, its mean strictly exceeds the constant whenever the
@@ -136,13 +150,8 @@ theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
   have hi : IntegrableOn g (ball x r) μ := by
     refine IntegrableOn.of_bound hfin.lt_top hg.aestronglyMeasurable (b - c) ?_
     exact ae_of_all _ fun z ↦ (Real.norm_of_nonneg (le_max_left _ _)).trans_le (hbound z)
-  have hint : 0 < ∫ z in ball x r, g z ∂μ :=
-    (setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun z ↦ le_max_left _ _) hi).2
-      ((hg.isOpen_support.inter isOpen_ball).measure_pos μ ⟨y, hpos.ne', hy⟩)
   have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
-  have havg : 0 < ⨍ z in ball x r, g z ∂μ := by
-    rw [setAverage_eq, smul_eq_mul]
-    exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ hfin)) hint
+  have havg := setAverage_ball_pos hfin hg (fun z ↦ le_max_left _ _) hi hy hpos
   let φ : C(E, ℝ) := ⟨fun z ↦ c + g z, continuous_const.add hg⟩
   refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
   · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk,
@@ -158,35 +167,30 @@ theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
 /-- A function bounded below by a real constant on the closed ball has mean `⊤` as soon as it
 equals `⊤` near some point of the open ball, however small that neighbourhood is. No
-semicontinuity is needed: tents of arbitrary height supported where the function is `⊤` are
-continuous minorants. -/
+semicontinuity is needed. -/
 theorem ballMean_eq_top_of_eventually_eq_top [μ.IsOpenPosMeasure] {c : ℝ} {y : E}
     (hfin : μ (ball x r) ≠ ⊤) (hle : ∀ z ∈ closedBall x r, (c : EReal) ≤ s z)
     (hy : y ∈ ball x r) (htop : ∀ᶠ z in 𝓝 y, s z = ⊤) : ballMean s x r μ = ⊤ := by
   obtain ⟨ε, hε, hsub⟩ := Metric.eventually_nhds_iff_ball.1 htop
+  -- Tents of arbitrary height supported where the function is `⊤` are continuous minorants.
   let g : E → ℝ := fun z ↦ max 0 (ε - dist z y)
   have hg : Continuous g := by unfold g; fun_prop
   have hi : IntegrableOn g (ball x r) μ := by
     refine IntegrableOn.of_bound hfin.lt_top hg.aestronglyMeasurable ε ?_
     refine ae_of_all _ fun z ↦ (Real.norm_of_nonneg (le_max_left _ _)).trans_le ?_
     exact max_le hε.le (sub_le_self _ dist_nonneg)
-  have hint : 0 < ∫ z in ball x r, g z ∂μ := by
-    refine (setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun z ↦ le_max_left _ _)
-      hi).2 ((hg.isOpen_support.inter isOpen_ball).measure_pos μ ⟨y, ?_, hy⟩)
-    simp [g, hε]
   have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
-  have havg : 0 < ⨍ z in ball x r, g z ∂μ := by
-    rw [setAverage_eq, smul_eq_mul]
-    exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ hfin)) hint
+  have havg := setAverage_ball_pos hfin hg (fun z ↦ le_max_left _ _) hi hy (by simp [g, hε])
   refine (EReal.eq_top_iff_forall_lt _).2 fun M ↦ ?_
   -- A tent of height `k ε` above the constant `c`, with `k` chosen to make the average exceed `M`.
-  set k : ℝ := (|M - c| + 1) / ⨍ z in ball x r, g z ∂μ with hk
+  set k : ℝ := (|M - c| + 1) / ⨍ z in ball x r, g z ∂μ
   let φ : C(E, ℝ) := ⟨fun z ↦ c + k * g z, by fun_prop⟩
+  have hφ : ⨍ z in ball x r, φ z ∂μ = c + (|M - c| + 1) := by
+    rw [ContinuousMap.coe_mk, setAverage_fun_add (integrableOn_const hfin) (hi.const_mul k),
+      setAverage_const hμ hfin, average_const_mul, div_mul_cancel₀ _ havg.ne']
   refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
-  · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk,
-      setAverage_fun_add (integrableOn_const hfin) (hi.const_mul k), setAverage_const hμ hfin,
-      average_const_mul, hk, div_mul_cancel₀ _ havg.ne', ← sub_lt_iff_lt_add']
-    exact (le_abs_self _).trans_lt (lt_add_one _)
+  · rw [hφ, EReal.coe_lt_coe_iff]
+    linarith [le_abs_self (M - c)]
   · by_cases h : z ∈ ball y ε
     · rw [hsub z h]
       exact le_top
