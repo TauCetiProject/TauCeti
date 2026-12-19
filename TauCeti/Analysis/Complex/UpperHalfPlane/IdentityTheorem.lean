@@ -26,15 +26,11 @@ theorem eq_of_eventuallyEq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hc : f =ᶠ[𝓝 τ] g) : f = g := by
-  have hs : (τ : ℂ) ∈ UpperHalfPlane.ofComplex.source := by
-    rw [UpperHalfPlane.ofComplex, OpenPartialHomeomorph.symm_source,
-      Topology.IsOpenEmbedding.toOpenPartialHomeomorph_target]
-    exact ⟨τ, rfl⟩
-  have ht := (UpperHalfPlane.ofComplex.continuousOn.continuousAt
-    (UpperHalfPlane.ofComplex.open_source.mem_nhds hs)).tendsto
   have heq : (f ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (τ : ℂ)]
-      (g ∘ UpperHalfPlane.ofComplex) :=
-    hc.comp_tendsto (by simpa only [UpperHalfPlane.ofComplex_apply] using ht)
+      (g ∘ UpperHalfPlane.ofComplex) := by
+    rw [Filter.EventuallyEq, ← isOpenEmbedding_coe.map_nhds_eq, eventually_map]
+    filter_upwards [hc] with z hz
+    simpa only [Function.comp_apply, ofComplex_apply] using hz
   have hconn : IsPreconnected UpperHalfPlane.upperHalfPlaneSet :=
     (Complex.isConnected_of_upperHalfPlane subset_rfl (by grind)).isPreconnected
   have hall := hf.eqOn_of_preconnected_of_eventuallyEq hg hconn τ.im_pos heq
