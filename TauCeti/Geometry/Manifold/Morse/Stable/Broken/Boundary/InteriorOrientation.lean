@@ -251,11 +251,7 @@ unbroken trajectories of `L(x, y)`. -/
 theorem morseTrajectoryHomologicalOrientation_neg_left :
     morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk (-ox) oy hF =
       -morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox oy hF := by
-  let := linearSliceChartedSpace e he hcover
-  have := isManifold_linearSliceChartedSpace e he hs hi hcover
-  rw [morseTrajectoryHomologicalOrientation, morseTrajectoryHomologicalOrientation,
-    levelSliceOrientation_neg_left, Manifold.Orientation.reindex_neg,
-    Manifold.Orientation.toHomologicalOrientation_neg, HomologicalOrientation.comap_neg]
+  simp [morseTrajectoryHomologicalOrientation]
 
 /-- Reversing the orientation of the unstable manifold of `y` reverses the orientation of the
 unbroken trajectories of `L(x, y)`. -/
@@ -263,11 +259,7 @@ unbroken trajectories of `L(x, y)`. -/
 theorem morseTrajectoryHomologicalOrientation_neg_right :
     morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox (-oy) hF =
       -morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox oy hF := by
-  let := linearSliceChartedSpace e he hcover
-  have := isManifold_linearSliceChartedSpace e he hs hi hcover
-  rw [morseTrajectoryHomologicalOrientation, morseTrajectoryHomologicalOrientation,
-    levelSliceOrientation_neg_right, Manifold.Orientation.reindex_neg,
-    Manifold.Orientation.toHomologicalOrientation_neg, HomologicalOrientation.comap_neg]
+  simp [morseTrajectoryHomologicalOrientation]
 
 end Orientation
 
