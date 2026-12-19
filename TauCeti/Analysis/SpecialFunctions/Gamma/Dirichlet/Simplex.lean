@@ -74,8 +74,7 @@ private abbrev openSimplex (n : ℕ) : Set (Fin n → ℝ) := {t | (∀ i, 0 < t
 /-- The open simplex is measurable. -/
 private theorem measurableSet_openSimplex (n : ℕ) : MeasurableSet (openSimplex n) := by
   simp only [openSimplex, ofPred_and, ofPred_forall]
-  exact (MeasurableSet.iInter fun i ↦ measurableSet_lt measurable_const
-    (measurable_pi_apply i)).inter (measurableSet_lt (by fun_prop) measurable_const)
+  measurability
 
 /-- The integrand `(1 − ∑_k t_k)^{z_n − 1} ∏_{k<n} t_k^{z_k − 1}` of Dirichlet's second
 integral. -/
@@ -118,9 +117,9 @@ private theorem norm_dirichletIntegrand {n : ℕ} {z : Fin (n + 1) → ℂ} (hz 
     div_pos (Real.Gamma_pos_of_pos (sum_pos (fun i _ ↦ hz i) univ_nonempty))
       (prod_pos fun i _ ↦ Real.Gamma_pos_of_pos (hz i))
   have hs : 0 < 1 - ∑ i, t i := sub_pos.2 ht.2
-  rw [Probability.dirichletChartPDFReal_of_mem _ hmem, hsum, hprod, ← mul_assoc, ← mul_assoc,
-    inv_mul_cancel₀ hC.ne', one_mul, dirichletIntegrand, norm_mul, norm_prod, mul_comm]
-  congr 1
+  rw [Probability.dirichletChartPDFReal_of_mem _ hmem, hsum, hprod]
+  simp only [dirichletIntegrand, norm_mul, norm_prod, mul_assoc, inv_mul_cancel_left₀ hC.ne']
+  refine (mul_comm _ _).trans (congrArg₂ (· * ·) ?_ ?_)
   · exact prod_congr rfl fun i _ ↦ by
       rw [norm_cpow_eq_rpow_re_of_pos (ht.1 i), sub_re, one_re]
   · rw [show (1 : ℂ) - ∑ i, (t i : ℂ) = ((1 - ∑ i, t i : ℝ) : ℂ) by push_cast; rfl,
@@ -216,12 +215,10 @@ private theorem integral_openSimplex_dirichletIntegrand :
           (integrableOn_dirichletIntegrand hz))
     rw [← integral_indicator (measurableSet_openSimplex _), ← hmp.integral_comp',
       Measure.volume_eq_prod, integral_prod_symm _ hint]
-    -- the inverse splitting map inserts the last coordinate: `Fin.insertNthEquiv` is
-    -- `Fin.insertNth` by definition
     have hins (y : Fin n → ℝ) (s : ℝ) :
         (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) (Fin.last n)).symm (s, y) =
-          Fin.snoc y s :=
-      Fin.insertNth_last' s y
+          Fin.snoc y s := by
+      simp [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv, Fin.insertNth_last']
     simp only [hins, hslice]
     rw [integral_const_mul, integral_indicator (measurableSet_openSimplex _),
       integral_openSimplex_dirichletIntegrand hz']
@@ -233,35 +230,10 @@ private theorem integral_openSimplex_dirichletIntegrand :
     linear_combination (-(∏ i : Fin n, Gamma (z i.castSucc.castSucc)) /
       Gamma (∑ i : Fin n, z i.castSucc.castSucc + u + v)) * hΓ
 
-/-- The open simplex and the closed simplex differ by a null set: the coordinate hyperplanes and
-the face `∑_k t_k = 1`. -/
 private theorem openSimplex_ae_eq (n : ℕ) :
     openSimplex n =ᵐ[volume] {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1} := by
-  set S := {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1}
-  set S' := {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i < 1}
-  -- the face `∑_k t_k = 1` is null, since the closed and the half-open simplex have the same
-  -- finite volume
-  have hle := volume_setOf_forall_nonneg_and_sum_mul_le (ι := Fin n) (fun _ ↦ one_pos)
-    zero_le_one
-  have hlt := volume_setOf_forall_nonneg_and_sum_mul_lt (ι := Fin n) (fun _ ↦ one_pos) one_pos
-  simp only [one_mul] at hle hlt
-  have hS' : MeasurableSet S' := by
-    simp only [S', ofPred_and, ofPred_forall]
-    exact (MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const
-      (measurable_pi_apply i)).inter (measurableSet_lt (by fun_prop) measurable_const)
-  have hface : S' =ᵐ[volume] S := ae_eq_of_subset_of_measure_ge (fun t ht ↦ ⟨ht.1, ht.2.le⟩)
-    (hle.trans hlt.symm).le hS'.nullMeasurableSet (hle ▸ ENNReal.ofReal_ne_top)
-  -- the coordinate hyperplanes are null
-  have hN : ∀ᵐ t : Fin n → ℝ, ∀ i, t i ≠ 0 := by
-    rw [ae_all_iff]
-    intro i
-    have h := Measure.pi_hyperplane (fun _ : Fin n ↦ (volume : Measure ℝ)) i 0
-    rw [← volume_pi] at h
-    exact measure_mono_null (fun t ht ↦ not_not.1 ht) h
-  filter_upwards [hN, hface] with t ht htS
-  rw [← htS]
-  exact ⟨fun h ↦ ⟨fun i ↦ (h.1 i).le, h.2⟩,
-    fun h ↦ ⟨fun i ↦ (h.1 i).lt_of_ne (ht i).symm, h.2⟩⟩
+  simpa only [one_mul, openSimplex] using
+    setOf_forall_pos_and_sum_mul_lt_ae_eq (ι := Fin n) (fun _ ↦ one_pos) one_pos
 
 /-! ### Dirichlet's integrals -/
 
@@ -313,18 +285,17 @@ private theorem powerSimplex_weight {a p y : ℝ} (ha : 0 < a) (hy : 0 < y) (α 
       (a : ℂ) ^ α / p * (y : ℂ) ^ (α / p - 1) := by
   have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha.ne'
   have hy₀ : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy.ne'
-  rw [ofReal_mul a (y ^ p⁻¹), ofReal_mul_cpow ha.le, ← cpow_mul_ofReal_nonneg hy.le,
-    ofReal_mul, ofReal_mul, ofReal_cpow hy.le, ofReal_inv]
+  simp only [ofReal_mul, ofReal_mul_cpow ha.le, ← cpow_mul_ofReal_nonneg hy.le]
+  rw [ofReal_cpow hy.le]
+  push_cast
   have hA : (a : ℂ) * (a : ℂ) ^ (α - 1) = (a : ℂ) ^ α := by
-    nth_rw 1 [← cpow_one (a : ℂ)]
-    rw [← cpow_add _ _ ha₀, add_sub_cancel]
+    simpa using (cpow_add 1 (α - 1) ha₀).symm
   have hY : (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) * (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) =
       (y : ℂ) ^ (α / p - 1) := by
     rw [← cpow_add _ _ hy₀]
     ring_nf
-  push_cast
-  linear_combination (p : ℂ)⁻¹ * (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) *
-    (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) * hA + (a : ℂ) ^ α / p * hY
+  rw [← hA, ← hY]
+  ring
 
 /-- The simplex `{y | y_k > 0, ∑_k y_k ≤ 1}` with positive coordinates. -/
 private abbrev posSimplex (n : ℕ) : Set (Fin n → ℝ) := {y | (∀ i, 0 < y i) ∧ ∑ i, y i ≤ 1}
@@ -402,8 +373,7 @@ private theorem powerSimplex_change {n : ℕ} (a p : Fin n → ℝ) (α : Fin n 
   set C : ℂ := ∏ i, (a i : ℂ) ^ α i / p i
   have hS : MeasurableSet (posSimplex n) := by
     simp only [posSimplex, ofPred_and, ofPred_forall]
-    exact (MeasurableSet.iInter fun i ↦ measurableSet_lt measurable_const
-      (measurable_pi_apply i)).inter (measurableSet_le (by fun_prop) measurable_const)
+    measurability
   have hderiv (y : Fin n → ℝ) (hy : y ∈ posSimplex n) :
       HasFDerivWithinAt (powerSimplexMap a p) (powerSimplexDeriv a p y) (posSimplex n) y :=
     (hasFDerivAt_powerSimplexMap a p hy.1).hasFDerivWithinAt
