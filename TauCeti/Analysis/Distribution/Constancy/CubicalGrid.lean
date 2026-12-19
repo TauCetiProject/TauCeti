@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.Constancy.CoordPlane
 public import TauCeti.Analysis.Distribution.Mass.Normal
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Algebra.Order.Group.ZMultiples
+import TauCeti.Data.Finset.Card
 
 /-!
 # Constancy in the skeleta of a cubical grid
@@ -32,12 +33,14 @@ The proof has two ingredients.
 
 * **Vanishing below the degree.** A `(k + 1)`-current `T` such that `T` and `∂T` have locally
   finite mass, supported in the `j`-skeleton with `j ≤ k`, is zero
-  (`Distribution.IsLocallyNormal.eq_zero_of_inter_dsupport_subset_gridSkeleton`). Near a point `y`
-  of the `j`-skeleton whose multiples of `ε` among its coordinates are exactly the coordinates in
-  `S`, with `#S ≥ n - j`, the `j`-skeleton lies in the affine plane `{y' | ∀ m ∈ S, y' m = y m}`,
-  of dimension `n - #S < k + 1`, so `T` vanishes there
-  (`Distribution.HasLocallyFiniteMass.eq_zero_of_inter_dsupport_subset_coordPlane`). This pushes
-  the support of `T` down one skeleton at a time until it is empty.
+  (`Distribution.IsLocallyNormal.eq_zero_of_inter_dsupport_subset_gridSkeleton`). Let `y` be a
+  point of the `j`-skeleton whose multiples of `ε` among its coordinates are exactly the
+  coordinates in `S`, with `#S = n - j`, so that `y` lies in no lower skeleton. Near `y`, the
+  `j`-skeleton lies in the affine plane `{y' | ∀ m ∈ S, y' m = y m}`, of dimension
+  `n - #S = j < k + 1`, so `T` vanishes there
+  (`Distribution.HasLocallyFiniteMass.eq_zero_of_inter_dsupport_subset_coordPlane`). Hence every
+  point of the support has more than `n - j` coordinates in `εℤ`, which pushes the support of `T`
+  down one skeleton at a time until it is empty.
 * **Constancy on the faces.** The open set `TauCeti.gridFaceOpens ε I z` around the relative
   interior of the grid cube with corner `εz` spanned by `e_{I 0}, …, e_{I k}` meets the
   `(k + 1)`-skeleton only in that relative interior and misses the `k`-skeleton. There `T` has

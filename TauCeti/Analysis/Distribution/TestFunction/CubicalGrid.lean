@@ -14,6 +14,7 @@ import TauCeti.Algebra.Order.Group.ZMultiples
 import TauCeti.Algebra.Ring.NegOnePow
 import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
+import TauCeti.Data.Finset.Card
 
 /-!
 # Coordinate boxes and the cubes of a cubical grid as currents in `ℝⁿ`
@@ -53,7 +54,8 @@ file supplies their boundary formula, supports and mass bounds.
 * `TauCeti.coordPlaneMap I x`: the affine isometric embedding `s ↦ x + ∑ⱼ sⱼ e_{I j}`.
 * `TauCeti.coordPlaneMap_apply_apply`, `TauCeti.coordPlaneMap_apply_of_notMem_range`: its
   coordinates along and off the directions `I`, which form the complement `(univ.map I)ᶜ`
-  (`TauCeti.mem_compl_map_univ_iff`, `TauCeti.card_compl_map_univ`).
+  (`TauCeti.mem_compl_map_univ_iff`, `TauCeti.card_compl_map_univ`, in
+  `TauCeti.Data.Finset.Card`).
 * `TauCeti.coordPlaneMap_succAboveEmb`: the face maps of the box are coordinate plane maps.
 * `TauCeti.coordPlaneMap_comp_boxFaceMap`: a coordinate plane composed with a face map of the
   box is a coordinate plane of one dimension less.
@@ -130,15 +132,6 @@ theorem coordPlaneMap_apply_of_notMem_range {I : Fin k ↪ Fin n} {m : Fin n}
     (hm : m ∉ range I) (x : EuclideanSpace ℝ (Fin n)) (s : EuclideanSpace ℝ (Fin k)) :
     coordPlaneMap I x s m = x m := by
   simp [coordPlaneMap_apply, Function.extend_apply' _ _ _ hm]
-
-/-- The directions off `I` are the complement of the image of `I`. -/
-theorem mem_compl_map_univ_iff {I : Fin k ↪ Fin n} {m : Fin n} :
-    m ∈ (Finset.univ.map I)ᶜ ↔ m ∉ range I := by
-  simp
-
-/-- There are `n - k` directions off `I`. -/
-theorem card_compl_map_univ (I : Fin k ↪ Fin n) : (Finset.univ.map I)ᶜ.card = n - k := by
-  rw [Finset.card_compl, Finset.card_map, Finset.card_univ, Fintype.card_fin, Fintype.card_fin]
 
 /-- The linear part of `coordPlaneMap I x` extends vectors by zero along `I`. -/
 theorem contLinear_coordPlaneMap (I : Fin k ↪ Fin n) (x : EuclideanSpace ℝ (Fin n)) :

@@ -64,6 +64,8 @@ import Mathlib.Data.Rat.Cast.Order
   meeting `f a`.
 * `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
   are disjoint pairs of points misses both points of some pair.
+* `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for `I : Fin k ↪ Fin n`,
+  the complement of the image of `I` consists of the `n - k` indices off the range of `I`.
 -/
 
 public section
@@ -356,6 +358,21 @@ theorem two_mul_card_filter_eq_true (c : V → Bool) (f : V ≃ V) (h : ∀ v, c
   simp
 
 end BoolFibres
+
+section ComplMapUniv
+
+variable {k n : ℕ}
+
+/-- The indices off `I` are the complement of the image of `I`. -/
+theorem mem_compl_map_univ_iff {I : Fin k ↪ Fin n} {m : Fin n} :
+    m ∈ (univ.map I)ᶜ ↔ m ∉ Set.range I := by
+  simp
+
+/-- There are `n - k` indices off `I`. -/
+theorem card_compl_map_univ (I : Fin k ↪ Fin n) : #(univ.map I)ᶜ = n - k := by
+  rw [card_compl, card_map, card_univ, Fintype.card_fin, Fintype.card_fin]
+
+end ComplMapUniv
 
 variable {ι β : Type*} [Fintype ι] [DecidableEq β] {f : ι → β}
 
