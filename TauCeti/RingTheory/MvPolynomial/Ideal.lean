@@ -628,7 +628,7 @@ noncomputable def projectIdealOfVarsPow (A σ : Type*) [CommSemiring A] (n : ℕ
     Finsupp.restrictDom A A {d : σ →₀ ℕ | n ≤ d.degree} ∘ₗ
     (AddMonoidAlgebra.coeffLinearEquiv A).toLinearMap
 
-theorem coeff_projectIdealOfVarsPow {A σ : Type*} [CommSemiring A] (n : ℕ)
+@[simp] theorem coeff_projectIdealOfVarsPow {A σ : Type*} [CommSemiring A] (n : ℕ)
     (p : MvPolynomial σ A) (d : σ →₀ ℕ) :
     (projectIdealOfVarsPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
   have hcoeff (q : MvPolynomial σ A) : q.coeff d = AddMonoidAlgebra.coeffLinearEquiv A q d := by
@@ -644,7 +644,7 @@ theorem projectIdealOfVarsPow_mem {A σ : Type*} [CommSemiring A] (n : ℕ)
   intro d hd
   simp [coeff_projectIdealOfVarsPow, Nat.not_le.mpr hd]
 
-theorem projectIdealOfVarsPow_eq_self {A σ : Type*} [CommSemiring A] {n : ℕ}
+@[simp] theorem projectIdealOfVarsPow_eq_self {A σ : Type*} [CommSemiring A] {n : ℕ}
     {p : MvPolynomial σ A} (hp : p ∈ idealOfVars σ A ^ n) :
     projectIdealOfVarsPow A σ n p = p := by
   ext d

@@ -201,7 +201,7 @@ section Injective
 variable {I S}
 
 /-- When the comparison of Rees algebras is injective, it preserves and reflects degrees. -/
-theorem baseChangeHom_mem_grade_iff_of_injective
+@[simp] theorem baseChangeHom_mem_grade_iff_of_injective
     (hinj : Function.Injective (baseChangeHom I S)) {n : ℕ} {x : S ⊗[R] reesAlgebra I} :
     baseChangeHom I S x ∈ grade (I.map (algebraMap R S)) n ↔ x ∈ (grade I n).baseChange S :=
   Graded.map_mem_iff_of_injective (baseChangeGradedAlgHom I S) hinj
