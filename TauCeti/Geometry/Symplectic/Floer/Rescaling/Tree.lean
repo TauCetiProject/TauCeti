@@ -81,7 +81,10 @@ of the finitely many points are merged.
 The tree records the spheres, the energies of the unit discs of the composed rescalings and the
 masses at their bubbling points. It does not record which levels are constant (ghost) spheres, that
 no energy is lost on the necks between consecutive levels, or that the bubbles are attached at their
-bubbling points.
+bubbling points. Under the soft rescaling hypotheses on the neck between two consecutive levels, a
+child level is attached to its parent at its bubbling point
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`, in
+`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`).
 
 ## Main definitions
 
