@@ -15,6 +15,8 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 For pre-F-symbols `P` over a commutative semiring `R`, this file equips the model category
 `TauCeti.FSymbols.Model P` with a tensor product, a unit object, an associator and unitors, as a
 `MonoidalCategoryStruct`, and proves every axiom of a monoidal category except the pentagon.
+Over a commutative ring, it also describes morphisms from a tensor product of simple objects to
+another simple object by a basis indexed by fusion channels.
 
 * The tensor product of `X` and `Y` has, in grade `c`, the basis `Σ a b, X_a × Y_b × Fin N_{ab}^c`:
   a basis vector of each factor together with a fusion channel `a ⊗ b → c`. The tensor product of
@@ -39,13 +41,16 @@ For pre-F-symbols `P` over a commutative semiring `R`, this file equips the mode
   and `TauCeti.FSymbols.Model.rightUnitor_naturality`: the associator and unitors are natural.
 * `TauCeti.FSymbols.Model.triangle`: the triangle axiom, from the triangle equation of the
   F-matrices.
-* `TauCeti.FSymbols.Model.simpleTensorIndexEquiv` and `simpleTensorBasis`: the native
-  simple-pair multiplicity basis, its coordinate formula, and its two unit specializations.
-  These retain the model's chosen finite basis carriers and require no pentagon assumption.
-
 These are the hypotheses of `CategoryTheory.MonoidalCategory.ofTensorHom` other than the pentagon.
 None of them uses the pentagon equation, only the inverse laws and the triangle equation of the
 F-matrices, so `P` is any `TauCeti.PreFSymbols R N`.
+
+## Simple tensor multiplicity spaces
+
+`TauCeti.FSymbols.Model.simpleTensorIndexEquiv` identifies the native simple tensor indices with
+fusion channels. With `[CommRing R]`, `TauCeti.FSymbols.Model.simpleTensorBasis` gives the basis of
+morphisms from a tensor product of two simple objects to a simple object, with its coordinate
+formula and unit specializations. These retain the chosen finite carriers and need no pentagon.
 
 ## Implementation notes
 
@@ -374,6 +379,30 @@ public theorem sum_mul_whiskerLeft (W : Model P)
     rw [whiskerLeft_entry_delta]
     simp only [hA, false_and, dite_false, mul_zero]
 
+/-- The entry of `f ⊗ₘ g` is the product of the two factor entries on matching grades
+and fusion channels, and zero otherwise. The nested grade tests also support finite sum simp. -/
+public theorem tensorHom_entry_delta {X X' Y Y' : Model P} (f : X ⟶ X') (g : Y ⟶ Y')
+    (a b a' b' c : ι) (x : X.basis a) (y : Y.basis b)
+    (x' : X'.basis a') (y' : Y'.basis b')
+    (i : Fin (N.N a b c)) (i' : Fin (N.N a' b' c)) :
+    (f ⊗ₘ g) c ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
+      dite (a = a')
+        (fun ha => match ha with
+          | rfl => dite (b = b')
+            (fun hb => match hb with
+              | rfl => if i = i' then f a x x' * g b y y' else 0)
+            (fun _ => 0))
+        (fun _ => 0) := by
+  classical
+  by_cases ha : a = a'
+  · subst a'
+    by_cases hb : b = b'
+    · subst b'
+      simp [tensorHom_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply,
+        Matrix.one_apply, mul_ite]
+    · simp [tensorHom_apply, Matrix.blockDiagonal'_apply, hb]
+  · simp [tensorHom_apply, Matrix.blockDiagonal'_apply, ha]
+
 /-- Two basis vectors of `X ⊗ Y` are equal when their grades, their basis vectors of `X` and `Y`
 and their fusion channels are. The equation is stated at the type `(X ⊗ Y).basis c`, rather than
 the `Σ`-type it unfolds to, so that `simp` uses it on basis vectors of tensor products. -/
@@ -635,11 +664,41 @@ def simpleTensorIndexEquiv (a b c : ι) :
 theorem simpleTensorIndexEquiv_apply (a b c : ι) (i : Fin (N.N a b c)) :
     simpleTensorIndexEquiv (P := P) a b c i = ⟨a, b, default, default, i⟩ := by
   simp only [simpleTensorIndexEquiv]
+  -- The toFun sigma constructor inserts the two default subtype-PUnit simple basis vectors.
   rfl
 
 end Index
 
 variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+/-- Native tensor pairs of model summands resolve the tensor identity, without the pentagon. -/
+public theorem tensorPair_sum_proj_comp_incl (X Y : Model P) :
+    ∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
+      (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q) =
+        𝟙 (Model.tensorObj X Y) := by
+  classical
+  have h : (∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
+      (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q)) =
+    (∑ p : Σ a, X.basis a, Model.proj X p ≫ Model.incl X p) ⊗ₘ
+      (∑ q : Σ b, Y.basis b, Model.proj Y q ≫ Model.incl Y q) := by
+    funext c t t'
+    rcases t with ⟨a, b, x, y, i⟩
+    rcases t' with ⟨a', b', x', y', i'⟩
+    simp only [Model.sum_apply, Matrix.sum_apply, Model.tensorHom_comp_tensorHom,
+      tensorHom_entry_delta]
+    by_cases ha : a = a'
+    · subst a'
+      by_cases hb : b = b'
+      · subst b'
+        simp only [dite_true]
+        by_cases hi : i = i'
+        · simp only [hi, ite_true, Finset.sum_mul, Finset.mul_sum]
+          exact Finset.sum_comm
+        · simp only [hi, ite_false, Finset.sum_const_zero]
+      · simp only [hb, dite_true, dite_false, Finset.sum_const_zero]
+    · simp only [ha, dite_false, Finset.sum_const_zero]
+  rw [Model.sum_proj_comp_incl, Model.sum_proj_comp_incl, Model.id_tensorHom_id] at h
+  exact h
 
 /-- The canonical fusion-channel basis of morphisms from a simple tensor to a simple object. -/
 def simpleTensorBasis (a b c : ι) :
