@@ -464,6 +464,62 @@ theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
         hvmono (mem_univ t) (mem_univ 1) unitInterval.le_one'
       _ = (eVariationOn f univ).toReal := hv1
 
+/-- A finite-length unit-interval path has bounded variation on `[0, 1]`. -/
+private lemma boundedVariationOn_Icc_unitInterval {f : I → M}
+    (hfin : eVariationOn f univ < ⊤) :
+    BoundedVariationOn f (Icc (0 : I) 1) := by
+  rw [← unitInterval.univ_eq_Icc]
+  exact ne_of_lt hfin
+
+/-- The cumulative variation of a finite-length unit-interval path is continuous. -/
+theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)}
+    (hfin : eVariationOn p univ < ⊤) : Continuous (variationOnFromTo p univ 0) := by
+  have hbv := boundedVariationOn_Icc_unitInterval hfin
+  have hcont : ContinuousOn (variationOnFromTo p (Icc (0 : I) 1) 0) (Icc (0 : I) 1) := by
+    intro t ht
+    exact (hbv.locallyBoundedVariationOn.continuousWithinAt_variationOnFromTo_iff
+      (left_mem_Icc.mpr (ht.1.trans ht.2)) ht).mpr p.continuous.continuousWithinAt
+  have hcont' : ContinuousOn (variationOnFromTo p univ 0) univ := by
+    simpa only [unitInterval.univ_eq_Icc] using hcont
+  simpa only [continuousOn_univ] using hcont'
+
+/-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
+map, with the endpoint values of the path. -/
+omit [PseudoEMetricSpace M] in
+theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval [MetricSpace M]
+    {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
+    ∃ g : ℝ → M,
+      LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
+      g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
+      ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
+  have hbv := boundedVariationOn_Icc_unitInterval hfin
+  have ha : (0 : I) ∈ Icc (0 : I) 1 := left_mem_Icc.mpr (by simp)
+  have h1mem : (1 : I) ∈ Icc (0 : I) 1 := right_mem_Icc.mpr (by simp)
+  have hcont : ContinuousOn (variationOnFromTo p (Icc (0 : I) 1) 0) (Icc (0 : I) 1) := by
+    intro t ht
+    exact (hbv.locallyBoundedVariationOn.continuousWithinAt_variationOnFromTo_iff
+      (left_mem_Icc.mpr (ht.1.trans ht.2)) ht).mpr p.continuous.continuousWithinAt
+  have himage : variationOnFromTo p (Icc (0 : I) 1) 0 '' Icc (0 : I) 1 =
+      Icc 0 (eVariationOn p (Icc (0 : I) 1)).toReal := by
+    rw [ContinuousOn.image_Icc_of_monotoneOn (by simp : (0 : I) ≤ 1) hcont
+        (variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn ha),
+      variationOnFromTo.self, variationOnFromTo.eq_of_le _ _ (by simp), inter_self]
+  have hE : (eVariationOn p (Icc (0 : I) 1)).toReal = (eVariationOn p univ).toReal := by
+    rw [unitInterval.univ_eq_Icc]
+  obtain ⟨g, hgLip, hgEq⟩ :=
+    hbv.locallyBoundedVariationOn.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn ha
+  have hgLip' : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
+    simpa only [himage, hE] using hgLip
+  have hzero : variationOnFromTo p (Icc (0 : I) 1) 0 0 = 0 := variationOnFromTo.self p _ 0
+  have hone : variationOnFromTo p (Icc (0 : I) 1) 0 1 = (eVariationOn p univ).toReal := by
+    rw [variationOnFromTo.eq_of_le p _ (by simp), inter_self, hE]
+  have hg0 : g 0 = p 0 := by simpa [hzero] using hgEq ha
+  have hgL : g (eVariationOn p univ).toReal = p 1 := by simpa [hone] using hgEq h1mem
+  refine ⟨g, hgLip', hg0, hgL, ?_⟩
+  intro t
+  have h := hgEq (by simp : t ∈ Icc (0 : I) 1)
+  simpa only [unitInterval.univ_eq_Icc] using h
+
 end UnitIntervalVariation
 
 end TauCeti

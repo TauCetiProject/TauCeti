@@ -78,48 +78,6 @@ section Metric
 
 variable {M : Type*} [MetricSpace M]
 
-/-- The cumulative variation of a finite-length unit-interval path is continuous. -/
-private theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)}
-    (hfin : eVariationOn p univ < ⊤) : Continuous (variationOnFromTo p univ 0) := by
-  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
-    rw [← unitInterval.univ_eq_Icc]
-    exact ne_of_lt hfin
-  have hcont : ContinuousOn (variationOnFromTo p (Icc (0 : I) 1) 0) (Icc (0 : I) 1) :=
-    BoundedVariationOn.continuousOn_variationOnFromTo_Icc hbv p.continuous.continuousOn
-  have hcont' : ContinuousOn (variationOnFromTo p univ 0) univ := by
-    simpa only [← unitInterval.univ_eq_Icc] using hcont
-  simpa only [continuousOn_univ] using hcont'
-
-/-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
-map, with the endpoint values of the path. -/
-private theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {p : C(I, M)}
-    (hfin : eVariationOn p univ < ⊤) :
-    ∃ g : ℝ → M,
-      LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
-      g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
-      ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
-  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
-    rw [← unitInterval.univ_eq_Icc]
-    exact ne_of_lt hfin
-  obtain ⟨g, hgLip, hgEq, -⟩ :=
-    BoundedVariationOn.exists_arclength_factorization hbv p.continuous.continuousOn (by simp)
-  have h0 : variationOnFromTo p (Icc (0 : I) 1) 0 0 = 0 := variationOnFromTo.self p _ 0
-  have h1 : variationOnFromTo p (Icc (0 : I) 1) 0 1 = (eVariationOn p univ).toReal := by
-    rw [variationOnFromTo.eq_of_le p _ (by simp), inter_self, ← unitInterval.univ_eq_Icc]
-  have hgLip' : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
-    simpa only [← unitInterval.univ_eq_Icc] using hgLip
-  have h0mem : (0 : I) ∈ Icc (0 : I) 1 := left_mem_Icc.mpr (by simp)
-  have h1mem : (1 : I) ∈ Icc (0 : I) 1 := right_mem_Icc.mpr (by simp)
-  have hg0 : g 0 = p 0 := by
-    simpa [h0] using hgEq h0mem
-  have hgL : g (eVariationOn p univ).toReal = p 1 := by
-    simpa [h1] using hgEq h1mem
-  refine ⟨g, hgLip', hg0, hgL, ?_⟩
-  intro t
-  have h := hgEq ⟨unitInterval.nonneg t, unitInterval.le_one t⟩
-  rw [← unitInterval.univ_eq_Icc] at h
-  exact h
-
 /-- Given a `1`-Lipschitz factor of a closed path through its cumulative variation, scaling the
 factor by the length yields an `L`-Lipschitz closed path. -/
 private lemma exists_lipschitz_reparam_of_factor {p : C(I, M)} (hp : p 0 = p 1)
@@ -172,7 +130,8 @@ private lemma continuous_homotopyFun {p : C(I, M)} (hfin : eVariationOn p univ <
   have hAcont : Continuous fun z : I × I =>
       (1 - (z.1 : ℝ)) * ((eVariationOn p univ).toReal * (z.2 : ℝ)) +
         (z.1 : ℝ) * variationOnFromTo p univ 0 z.2 := by
-    have : Continuous (variationOnFromTo p univ 0) := continuous_variationOnFromTo_unitInterval hfin
+    have : Continuous (variationOnFromTo p univ 0) :=
+      TauCeti.continuous_variationOnFromTo_unitInterval hfin
     fun_prop
   have hAmaps : ∀ z : I × I,
       (1 - (z.1 : ℝ)) * ((eVariationOn p univ).toReal * (z.2 : ℝ)) +
@@ -257,7 +216,7 @@ theorem exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top {p : C(I, M)
       LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
       Joined (mkLoop q hq) (mkLoop p hp) := by
   obtain ⟨g, hgLip, hg0, hgL, hgEq⟩ :=
-    exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval hfin
+    TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval hfin
   obtain ⟨q, hq_closed, hq_lip, hq_eq⟩ :=
     exists_lipschitz_reparam_of_factor hp hgLip hg0 hgL
   have hhom := homotopicWith_of_factor hp hfin hgLip hg0 hgL hgEq q hq_eq
