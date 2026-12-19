@@ -50,9 +50,14 @@ The bound on `β` makes the limit's second component vanish, so it solves the fl
 equations on the canonical line. Localization and confinement together keep `|α|²` above every
 `σ < 1` at blown-up points whose normal coordinate exceeds `K₀ + L`: a zero within distance `L` of
 such a point would have normal coordinate above `K₀`. This gives the transverse vacuum condition
-`|α| → 1` of the limit, uniformly along the base. The radial gauge does not change the curvature,
-so the rescaled curvature bound `h² |F| ≤ C / 2` passes to the limit. Taubes's classification of
-confined flat limits
+`|α| → 1` of the limit, uniformly along the base. The same argument, at a single point
+(`TauCeti.SeibergWitten.lt_norm_sq_of_mul_lt_norm_normalCoord_sub`), shows that when localization
+and confinement hold on a ball of fixed radius about `x n`, the solutions are in the vacuum
+`|α n|² > σ` on the normal disc through `x n`, blown up by `h n`, outside the radius `K₀ + L`,
+as far as any blown-up radius `R n` with `h n R n → 0`
+(`TauCeti.SeibergWitten.eventually_forall_lt_norm_sq_add_smul_add_of_tendsto`). The radial gauge
+does not change the curvature, so the rescaled curvature bound `h² |F| ≤ C / 2` passes to the
+limit. Taubes's classification of confined flat limits
 (`TauCeti.SeibergWitten.exists_vortex_norm_eq_one_and_eq_normalConnection_sub_phaseForm`) then
 identifies the limit.
 
@@ -75,6 +80,8 @@ As in the other files on the zero set, the analytic inputs are hypotheses here.
 * `exists_strictMono_vortex_tendstoLocallyUniformly_radialGauge_rescale_of_family`: the same for
   members of a family under the uniform hypotheses of Taubes's zero localization, with
   confinement of the zeros as the only additional hypothesis.
+* `TauCeti.SeibergWitten.eventually_forall_lt_norm_sq_add_smul_add_of_tendsto`: localization and
+  confinement on a ball of fixed radius give the vacuum on the blown-up normal discs.
 
 ## References
 
@@ -94,6 +101,27 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-! ### The rescaled curvature and the transverse vacuum -/
 
+/-- **Localization and confinement keep a section away from zero transversally.** Let `y` be a
+point at which, if `|α y|² ≤ σ`, the section `α` has a zero within distance `L h` of `y`, and
+suppose every such zero `w` lies within normal distance `K₀ h` of `x`: `|z(w - x)| ≤ K₀ h`, where
+`z` is the normal coordinate. If the normal coordinate of `y - x` exceeds `(K₀ + L) h`, then
+`σ < |α y|²`. -/
+theorem lt_norm_sq_of_mul_lt_norm_normalCoord_sub {α : V → ℂ} {x y : V} {σ L K₀ h : ℝ}
+    (hloc : ‖α y‖ ^ 2 ≤ σ → ∃ w, α w = 0 ∧ dist y w ≤ L * h)
+    (hconf : ∀ w, α w = 0 → dist y w ≤ L * h → ‖normalCoord e (w - x)‖ ≤ K₀ * h)
+    (hy : (K₀ + L) * h < ‖normalCoord e (y - x)‖) : σ < ‖α y‖ ^ 2 := by
+  by_contra! hle
+  obtain ⟨w, hw, hdist⟩ := hloc hle
+  have hsum : (w - x) + (y - w) = y - x := by abel
+  have : ‖normalCoord e (y - x)‖ ≤ K₀ * h + L * h :=
+    calc ‖normalCoord e (y - x)‖
+        = ‖normalCoord e (w - x) + normalCoord e (y - w)‖ := by rw [← map_add, hsum]
+      _ ≤ ‖normalCoord e (w - x)‖ + ‖normalCoord e (y - w)‖ := norm_add_le _ _
+      _ ≤ K₀ * h + L * h :=
+          add_le_add (hconf w hw hdist)
+            ((norm_normalCoord_le _).trans (by rw [← dist_eq_norm]; exact hdist))
+  linarith
+
 /-- **Localization and confinement keep blown-up sections away from zero transversally.**
 Suppose that, on each ball of radius `R h n` about `x n` and for all large `n`, every point at
 which `|α n|² ≤ σ` lies within distance `L h n` of a zero of `α n`, and every zero of `α n` lies
@@ -108,27 +136,61 @@ private theorem eventually_lt_norm_sq_of_add_lt_norm_normalCoord {h : ℕ → �
     {z : V} (hz : K₀ + L < ‖normalCoord e z‖) :
     ∀ᶠ n in atTop, σ < ‖α n (x n + h n • z)‖ ^ 2 := by
   filter_upwards [hloc (‖z‖ + 1), hconf (‖z‖ + L + 1)] with n hl hc
-  by_contra! hle
   have hhn := hh n
   have hdz : dist (x n + h n • z) (x n) = h n * ‖z‖ := by
     rw [dist_self_add_left, norm_smul, Real.norm_of_nonneg hhn.le]
-  -- A zero `w` of `α n` near the blown-up point, which lies in the slab of confinement.
-  obtain ⟨w, hw, hdist⟩ := hl _ (by rw [mem_ball, hdz]; nlinarith) hle
-  have hwx : w ∈ ball (x n) ((‖z‖ + L + 1) * h n) := by
+  refine lt_norm_sq_of_mul_lt_norm_normalCoord_sub (hl _ (by rw [mem_ball, hdz]; nlinarith))
+    (fun w hw hdist ↦ hc w ?_ hw) ?_
+  · -- A zero near the blown-up point lies in the ball on which confinement holds.
     rw [mem_ball]
     calc dist w (x n) ≤ dist w (x n + h n • z) + dist (x n + h n • z) (x n) := dist_triangle _ _ _
       _ < (‖z‖ + L + 1) * h n := by rw [dist_comm, hdz]; nlinarith
-  have hsum : (w - x n) + (x n + h n • z - w) = h n • z := by abel
-  have key : h n * ‖normalCoord e z‖ ≤ h n * (K₀ + L) :=
-    calc h n * ‖normalCoord e z‖
-        = ‖normalCoord e (w - x n) + normalCoord e (x n + h n • z - w)‖ := by
-          rw [← map_add, hsum, map_smul, norm_smul, Real.norm_of_nonneg hhn.le]
-      _ ≤ ‖normalCoord e (w - x n)‖ + ‖normalCoord e (x n + h n • z - w)‖ := norm_add_le _ _
-      _ ≤ K₀ * h n + L * h n :=
-          add_le_add (hc w hwx hw)
-            ((norm_normalCoord_le _).trans (by rw [← dist_eq_norm]; exact hdist))
-      _ = h n * (K₀ + L) := by ring
-  linarith [le_of_mul_le_mul_left key hhn]
+  · rw [add_sub_cancel_left, map_smul, norm_smul, Real.norm_of_nonneg hhn.le, mul_comm]
+    exact mul_lt_mul_of_pos_left hz hhn
+
+/-- **Localization and confinement give the vacuum on blown-up normal discs.** Let `x i` be
+centres, `h i > 0` scales tending to zero and `R i` radii with `h i * R i → 0`. Suppose that,
+eventually, on the ball of fixed radius `δ` about `x i`, every point at which `|α i|² ≤ σ` lies
+within distance `M h i` of a zero of `α i`, and every zero of `α i` lies within normal distance
+`K₀ h i` of `x i`. Let `w ↦ c + L w` be a normal disc: `z(c) = 0` and `z(L w) = w` for the normal
+coordinate `z`. Then, eventually, `σ < |α i (x i + h i • (c + L w))|²` at every `w` with
+`K₀ + M < |w| ≤ R i`: on the normal disc through `x i`, blown up by `h i`, the section is in the
+vacuum outside the radius `K₀ + M`, as far as the radius `R i`. -/
+theorem eventually_forall_lt_norm_sq_add_smul_add_of_tendsto {ι : Type*} {l : Filter ι}
+    {h R : ι → ℝ} {x : ι → V} {α : ι → V → ℂ} {σ M K₀ δ : ℝ} (hh : ∀ i, 0 < h i)
+    (hh₀ : Tendsto h l (𝓝 0)) (hhR : Tendsto (fun i ↦ h i * R i) l (𝓝 0)) (hδ : 0 < δ)
+    (hloc : ∀ᶠ i in l, ∀ y ∈ ball (x i) δ, ‖α i y‖ ^ 2 ≤ σ →
+      ∃ w, α i w = 0 ∧ dist y w ≤ M * h i)
+    (hconf : ∀ᶠ i in l, ∀ w ∈ ball (x i) δ, α i w = 0 →
+      ‖normalCoord e (w - x i)‖ ≤ K₀ * h i)
+    {c : V} (hc : normalCoord e c = 0) {L : ℂ →L[ℝ] V} (hL : ∀ w, normalCoord e (L w) = w) :
+    ∀ᶠ i in l, ∀ w : ℂ, K₀ + M < ‖w‖ → ‖w‖ ≤ R i →
+      σ < ‖α i (x i + h i • (c + L w))‖ ^ 2 := by
+  -- Eventually the blown-up disc of radius `R i`, enlarged by `|M| h i`, lies in the ball.
+  have hsmall : Tendsto (fun i ↦ h i * ‖c‖ + ‖L‖ * (h i * R i) + |M| * h i) l (𝓝 0) := by
+    simpa using ((hh₀.mul_const ‖c‖).add (hhR.const_mul ‖L‖)).add (hh₀.const_mul |M|)
+  filter_upwards [hloc, hconf, hsmall.eventually (gt_mem_nhds hδ)] with i hl hc' hi w hw hwR
+  have hhi := hh i
+  set y := x i + h i • (c + L w)
+  have hdy : dist y (x i) ≤ h i * ‖c‖ + ‖L‖ * (h i * R i) := by
+    rw [dist_self_add_left, norm_smul, Real.norm_of_nonneg hhi.le]
+    calc h i * ‖c + L w‖ ≤ h i * (‖c‖ + ‖L‖ * ‖w‖) :=
+          mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (by gcongr; exact L.le_opNorm w))
+            hhi.le
+      _ ≤ h i * ‖c‖ + ‖L‖ * (h i * R i) := by
+          nlinarith [mul_le_mul_of_nonneg_left hwR (mul_nonneg (norm_nonneg L) hhi.le)]
+  have hM : 0 ≤ |M| * h i := by positivity
+  refine lt_norm_sq_of_mul_lt_norm_normalCoord_sub (hl y (by rw [mem_ball]; linarith))
+    (fun w' hw' hd ↦ hc' w' ?_ hw') ?_
+  · -- A zero near `y` stays in the ball on which confinement holds.
+    rw [mem_ball]
+    calc dist w' (x i) ≤ dist y w' + dist y (x i) := by
+          rw [dist_comm y w']; exact dist_triangle _ _ _
+      _ < δ := by nlinarith [le_abs_self M]
+  · -- The normal coordinate of `y - x i` is `h i • w`.
+    rw [show y - x i = h i • (c + L w) from add_sub_cancel_left _ _, map_smul, map_add, hc, hL,
+      zero_add, norm_smul, Real.norm_of_nonneg hhi.le, mul_comm]
+    exact mul_lt_mul_of_pos_left hw hhi
 
 /-- **The limit coefficients of localized and confined blow-ups.** Let unit gauges `u n` times the
 coefficients `(α (φ n), β (φ n))`, blown up by `h (φ n)` about `x (φ n)`, converge locally
