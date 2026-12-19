@@ -34,7 +34,7 @@ abbrev firstOfThree : Fin 1 ↪ Fin 3 := Fin.castLEEmb (by norm_num)
 abbrev firstOfTwo : Fin 1 ↪ Fin 2 := Fin.castLEEmb (by norm_num)
 
 /-- Every column but the first lies outside the first-column selection. -/
-theorem notMem_range_castLEEmb {n : ℕ} (h : 1 ≤ n) {k : Fin n} (hk : 1 ≤ (k : ℕ)) :
+private theorem notMem_range_castLEEmb {n : ℕ} (h : 1 ≤ n) {k : Fin n} (hk : 1 ≤ (k : ℕ)) :
     k ∉ Set.range (Fin.castLEEmb h) := by
   rintro ⟨a, rfl⟩
   simp at hk

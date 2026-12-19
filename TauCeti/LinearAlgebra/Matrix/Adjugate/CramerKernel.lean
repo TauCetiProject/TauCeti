@@ -20,7 +20,8 @@ vector* `Matrix.cramerKerVec A P Q j` is `δ eⱼ - x`, where `x` is supported o
 `x_Q = cramer A_{P,Q} A_{P,j}` is the Cramer solution of `A_{P,Q} x_Q = δ A_{P,j}`. It lies in the
 kernel of the rows `P` of `A` over every commutative ring
 (`Matrix.submatrix_mulVec_cramerKerVec`), it vanishes for `j` in `Q`, and away from `Q` it is
-`δ eⱼ`.
+`δ eⱼ`. Cramer's rule, and hence the Cramer kernel vectors, commute with ring homomorphisms
+applied to the entries (`RingHom.map_cramer`, `RingHom.map_cramerKerVec`).
 
 Over a field, if `δ ≠ 0` and `A_{P,Q}` has size the rank of `A`, the rows `P` of `A` have the same
 kernel as `A`, and the Cramer kernel vectors of the columns outside `Q` form a basis of the kernel
@@ -95,8 +96,9 @@ theorem cramerKerVec_apply_of_ne (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n
     (hk : k ∉ Set.range Q) (hkj : k ≠ j) : A.cramerKerVec P Q j k = 0 := by
   simp [cramerKerVec, extend_apply' _ _ _ hk, hkj]
 
-/-- On the columns `Q`, the Cramer kernel vector of a column `j` outside `Q` is minus the Cramer
-solution of `A_{P,Q} x = A_{P,j}`. -/
+/-- On the columns `Q`, the Cramer kernel vector of a column `j` outside `Q` is minus
+`cramer A_{P,Q} A_{P,j}`, the Cramer solution of `A_{P,Q} x = δ A_{P,j}` with
+`δ = det A_{P,Q}`. -/
 @[simp]
 theorem cramerKerVec_apply_embedding (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n) {j : n}
     (hj : j ∉ Set.range Q) (a : κ) :
@@ -113,19 +115,30 @@ theorem cramerKerVec_embedding (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n) 
   ext k
   simp [Pi.single_apply]
 
-/-- The Cramer kernel vectors are compatible with ring homomorphisms applied to the entries. -/
-theorem _root_.RingHom.map_cramerKerVec [CommRing S] (f : R →+* S) (A : Matrix m n R)
+/-- Cramer's rule is compatible with ring homomorphisms applied to the entries. -/
+theorem _root_.RingHom.map_cramer [CommRing S] {k : Type*} [Fintype k] [DecidableEq k]
+    (f : R →+* S) (B : Matrix k k R) (b : k → R) (a : k) :
+    f (cramer B b a) = cramer (B.map f) (f ∘ b) a := by
+  rw [cramer_apply, cramer_apply, RingHom.map_det, RingHom.mapMatrix_apply, map_updateCol]
+
+/-- The Cramer kernel vectors are compatible with ring homomorphisms applied to the entries,
+coordinatewise. -/
+theorem _root_.RingHom.map_cramerKerVec_apply [CommRing S] (f : R →+* S) (A : Matrix m n R)
     (P : κ → m) (Q : κ ↪ n) (j k : n) :
     f (A.cramerKerVec P Q j k) = (A.map f).cramerKerVec P Q j k := by
   have hdet : f (A.submatrix P Q).det = ((A.map f).submatrix P Q).det := by
     rw [RingHom.map_det, RingHom.mapMatrix_apply, submatrix_map]
   by_cases hk : k ∈ Set.range Q
   · obtain ⟨a, rfl⟩ := hk
-    simp only [cramerKerVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Q.injective.extend_apply,
-      map_sub, map_mul, hdet, cramer_apply, RingHom.map_det, RingHom.mapMatrix_apply, map_updateCol,
-      submatrix_map, comp_def]
-    simp [Pi.single_apply, apply_ite f]
+    simp [cramerKerVec, Q.injective.extend_apply, RingHom.map_cramer, hdet, Pi.single_apply,
+      apply_ite f, ← submatrix_map, comp_def]
   · simp [cramerKerVec, extend_apply' _ _ _ hk, Pi.single_apply, apply_ite f, hdet]
+
+/-- The Cramer kernel vectors are compatible with ring homomorphisms applied to the entries. -/
+theorem _root_.RingHom.map_cramerKerVec [CommRing S] (f : R →+* S) (A : Matrix m n R)
+    (P : κ → m) (Q : κ ↪ n) (j : n) :
+    f ∘ A.cramerKerVec P Q j = (A.map f).cramerKerVec P Q j :=
+  funext (f.map_cramerKerVec_apply A P Q j)
 
 section AbsoluteValue
 
@@ -214,8 +227,8 @@ theorem mulVec_cramerKerVec_eq_zero {A : Matrix m n K} {P : κ → m} {Q : κ �
   by_cases hj : j ∈ Set.range Q
   · obtain ⟨a, rfl⟩ := hj
     simp
-  · exact (span_cramerKerVec_eq_ker hdet hκ ▸ Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩ :
-      A.cramerKerVec P Q j ∈ LinearMap.ker A.mulVecLin)
+  · rw [← mulVecLin_apply, ← LinearMap.mem_ker, ← span_cramerKerVec_eq_ker hdet hκ]
+    exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
 
 end Field
 
@@ -242,11 +255,9 @@ theorem exists_int_basis_ker {m n : Type*} [Finite m] [Fintype n] (A : Matrix m 
     rw [Fintype.card_subtype_compl, Set.card_range_of_injective Q.injective, Fintype.card_fin]
   let e : Fin (Fintype.card n - r) ≃ {j // j ∉ Set.range Q} := (Fintype.equivFinOfCardEq hcard).symm
   -- Casting the integer Cramer kernel vectors of `A` gives those of `B`.
-  have hcast (j : n) : (fun k ↦ (A.cramerKerVec P Q j k : ℚ)) = B.cramerKerVec P Q j :=
-    funext fun k ↦ (Int.castRingHom ℚ).map_cramerKerVec A P Q j k
   have hv : (fun a k ↦ (A.cramerKerVec P Q (e a) k : ℚ)) =
       (fun j : {j // j ∉ Set.range Q} ↦ B.cramerKerVec P Q j) ∘ e :=
-    funext fun a ↦ hcast (e a)
+    funext fun a ↦ (Int.castRingHom ℚ).map_cramerKerVec A P Q (e a)
   refine ⟨fun a ↦ A.cramerKerVec P Q (e a), ?_, ?_, fun a k ↦ ?_⟩
   · rw [hv]
     exact (linearIndependent_cramerKerVec hPQ).comp e e.injective

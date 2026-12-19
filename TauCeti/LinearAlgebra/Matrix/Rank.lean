@@ -430,8 +430,9 @@ theorem ker_mulVecLin_submatrix_eq_of_rank_eq {K m m' ι : Type*} [Field K] [Fin
     LinearMap.ker (A.submatrix P id).mulVecLin = LinearMap.ker A.mulVecLin := by
   refine (Submodule.eq_of_le_of_finrank_eq (fun v hv ↦ ?_) ?_).symm
   · rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
-    ext a
-    exact congr_fun hv (P a)
+    -- Selecting the rows `P` is precomposing with `P`.
+    rw [← Equiv.coe_refl, submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id,
+      hv, Pi.zero_comp]
   · rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, h]
 
 /-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
