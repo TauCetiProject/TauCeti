@@ -181,4 +181,66 @@ theorem eq_traceBalancedFourthDualNatIso
   rw [traceBalancedFourthDualNatIso_app_simple]
   exact congrArg Iso.hom (eq_traceBalancedFourthDualIso k S.repr (a.app S.repr) (ha S))
 
+/-- For any simple-object comparison, its two trace scalars characterize the fourth-dual map. -/
+theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
+    (a : X ≅ (Xᘁ : C)ᘁ) (γ δ : k)
+    (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C))
+    (hδ : doubleDualTrace (rightAdjointMate a.inv) = δ • 𝟙 (𝟙_ C)) :
+    γ • (traceBalancedFourthDualIso k X).hom =
+      δ • (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom)) := by
+  let b := normalizedDoubleDualIso k X
+  obtain ⟨r, hr⟩ := endomorphism_simple_eq_smul_id k (a.hom ≫ b.inv)
+  obtain ⟨s, hs⟩ := endomorphism_simple_eq_smul_id k (b.hom ≫ a.inv)
+  have hhom : a.hom = r • b.hom := by
+    rw [← Category.comp_id a.hom, ← b.inv_hom_id, ← Category.assoc, ← hr,
+      Linear.smul_comp, Category.id_comp]
+  have hinv : a.inv = s • b.inv := by
+    rw [← Category.id_comp a.inv, ← b.inv_hom_id, Category.assoc, ← hs,
+      Linear.comp_smul, Category.comp_id]
+  have hrs : r * s = 1 := by
+    apply smul_left_injective k (id_ne_zero X)
+    calc
+      (r * s) • 𝟙 X = (r • b.hom) ≫ (s • b.inv) := by
+        simp [Linear.smul_comp, Linear.comp_smul, smul_smul, mul_comm]
+      _ = 𝟙 X := by rw [← hhom, ← hinv, Iso.hom_inv_id]
+      _ = 1 • 𝟙 X := (one_smul k _).symm
+  obtain ⟨β, hβ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace b.hom)
+  have hβ0 : β ≠ 0 := doubleDualTrace_scalar_ne_zero k X b β hβ.symm
+  have hγ' : γ = r * β := by
+    apply smul_left_injective k (id_ne_zero (𝟙_ C))
+    change γ • 𝟙 (𝟙_ C) = (r * β) • 𝟙 (𝟙_ C)
+    rw [← hγ, hhom, doubleDualTrace_smul, hβ.symm, smul_smul]
+  have hδ' : δ = s := by
+    apply smul_left_injective k (id_ne_zero (𝟙_ C))
+    change δ • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C)
+    rw [← hδ, hinv, rightAdjointMate_smul, doubleDualTrace_smul]
+    simp [b]
+  rw [hγ', hδ', traceBalancedFourthDualIso_hom_of_trace k X β hβ.symm, hhom]
+  simp only [rightAdjointMate_smul, Linear.smul_comp, Linear.comp_smul, smul_smul]
+  congr 1
+  calc
+    (r * β) * β⁻¹ = r := by rw [mul_assoc, mul_inv_cancel₀ hβ0, mul_one]
+    _ = s * (r * r) := by rw [← mul_assoc, mul_comm s r, hrs, one_mul]
+
+/-- The canonical trace characterization uses unit endomorphisms acting through unitors,
+so it does not require choosing their scalar coordinates. -/
+theorem traceBalancedFourthDualNatIso_characterization (X : C) [Simple X]
+    (a : X ≅ (Xᘁ : C)ᘁ) :
+    (λ_ X).inv ≫ (doubleDualTrace a.hom ▷ X) ≫ (λ_ X).hom ≫
+        (traceBalancedFourthDualNatIso k (C := C)).hom.app X =
+      (λ_ X).inv ≫ (doubleDualTrace (rightAdjointMate a.inv) ▷ X) ≫ (λ_ X).hom ≫
+        (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom)) := by
+  obtain ⟨γ, hγ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace a.hom)
+  obtain ⟨δ, hδ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace (rightAdjointMate a.inv))
+  have h := traceBalancedFourthDualIso_hom_of_comparison_trace k X a γ δ hγ.symm hδ.symm
+  have hcomp : (traceBalancedFourthDualNatIso k (C := C)).hom.app X =
+      (traceBalancedFourthDualIso k X).hom :=
+    congrArg Iso.hom (traceBalancedFourthDualNatIso_app_simple k X)
+  rw [hcomp]
+  change (λ_ X).inv ≫ (doubleDualTrace a.hom ▷ X) ≫ (λ_ X).hom ≫
+      (traceBalancedFourthDualIso k X).hom =
+    (λ_ X).inv ≫ (doubleDualTrace (rightAdjointMate a.inv) ▷ X) ≫ (λ_ X).hom ≫
+      (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom))
+  simpa [hγ.symm, hδ.symm, Linear.comp_smul, Linear.smul_comp] using h
+
 end TauCeti
