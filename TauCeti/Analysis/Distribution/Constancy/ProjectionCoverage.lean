@@ -30,7 +30,7 @@ is nonzero and the projected boundary avoids the domain, every base point is the
 point in the support of the current. -/
 theorem subset_image_dsupport_of_lipschitzPushforward_ne_zero
     {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     {k : ℕ} {Ω : Opens E} {U : Opens V}
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
     (hT : IsNormal T) (hTc : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 public import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 import TauCeti.Analysis.Distribution.Constancy.Basic
-import TauCeti.Analysis.Distribution.Mass.IntegrationCurrent
+import TauCeti.Analysis.Distribution.Support
 
 /-!
 # The constancy theorem for top-degree currents
@@ -122,15 +122,15 @@ theorem existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero {k :
 
 open Distribution in
 /-- A nonzero top-degree current with zero boundary on a connected open set in a
-finite-dimensional real inner product space is supported at every point of that set. -/
+finite-dimensional real normed space is supported at every point of that set. -/
 theorem _root_.Distribution.subset_dsupport_of_comp_extDerivCLM_eq_zero
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     {k : ℕ} {U : Opens V}
     (hV : finrank ℝ V = k + 1) (hU : IsConnected (U : Set V))
     {P : 𝓓(U, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
     (hP : P ∘L extDerivCLM = 0) (hP₀ : P ≠ 0) : (U : Set V) ⊆ dsupport P := by
   borelize V
-  let o := ((stdOrthonormalBasis ℝ V).reindex (finCongr hV)).toBasis.orientation
+  let o := (finBasisOfFinrankEq ℝ V hV).orientation
   obtain ⟨c, hc, -⟩ :=
     o.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero hV hU hP
   have hc₀ : c ≠ 0 := fun hzero ↦ hP₀ (by simpa only [hzero, zero_smul] using hc)
