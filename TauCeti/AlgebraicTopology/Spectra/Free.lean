@@ -260,6 +260,20 @@ lemma freeι_comp_freeZeroUnitIso_hom :
       DayFunctor.ν FiniteBijection PointedSSet.{0} := by
   rw [freeZeroUnitIso, asIso_hom, freeι_comp_freeZeroUnitHom]
 
+open MorphismProperty
+
+/-- A left lifting property of pointed maps passes to the individual levels of the free
+symmetric sequence: each is a coproduct indexed by the bijections between the two levels. -/
+lemma llp_free_map_level {W : MorphismProperty PointedSSet.{0}}
+    {K L : PointedSSet.{0}} {i : K ⟶ L} (hi : W.llp i) (n m : ℕ) :
+    W.llp (((free n).map i).natTrans.app (FiniteBijection.mk m)) := by
+  let e := Arrow.isoMk' (((free n).map i).natTrans.app (FiniteBijection.mk m))
+    (Limits.Sigma.map (fun _ : FiniteBijection.mk n ⟶ FiniteBijection.mk m ↦ i))
+    (freeLevelIso n m K) (freeLevelIso n m L)
+    (freeLevelIso_hom_naturality n m i).symm
+  rw [W.llp.arrow_mk_iso_iff e]
+  exact MorphismProperty.colimMap _ (fun _ ↦ hi)
+
 end SymmetricSequence
 
 namespace SymmetricSpectrum

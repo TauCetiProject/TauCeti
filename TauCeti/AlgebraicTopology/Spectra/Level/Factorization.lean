@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
+public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.Spectra.Colimits
 public import TauCeti.AlgebraicTopology.Spectra.Limits
@@ -15,6 +16,7 @@ public import Mathlib.CategoryTheory.LiftingProperties.Over
 public import Mathlib.CategoryTheory.Presentable.Finite
 
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 
 /-!
 # The level projective weak factorization systems of symmetric spectra
@@ -41,9 +43,10 @@ Shipley and Smith:
 
 The left classes are retracts of relative cell complexes built from free cells. Every level
 trivial fibration is a level fibration and a *level equivalence*, a map whose levels are weak
-equivalences of simplicial sets. The converse, and the identification of the second left class
-with the projective cofibrations that are level equivalences, rest on the Kan–Quillen model
-structure on simplicial sets and are not proved here.
+equivalences of simplicial sets. Projective cofibrations are levelwise monomorphisms.
+Maps lifting on the left against level fibrations are levelwise anodyne extensions and hence
+level equivalences. The converse characterizations of level trivial fibrations and of the
+second left class as all projective cofibrations that are level equivalences remain open here.
 
 The constructions reuse Mathlib's small object argument by Joël Riou, together with its
 transfer of presentability along adjunctions, and follow the corresponding weak factorization
@@ -57,6 +60,13 @@ systems on simplicial sets.
   `SymmetricSpectrum.levelEquivalences` and `SymmetricSpectrum.projectiveCofibrations`.
 
 ## Main statements
+
+* `SymmetricSpectrum.retracts_freeCells_le_levelwise_llp` transfers lifting properties
+  from free cells to the levels of retracts of relative cell complexes.
+* `SymmetricSpectrum.projectiveCofibrations_le_levelwise_monomorphisms` detects
+  monomorphisms at each level of a projective cofibration.
+* `SymmetricSpectrum.llp_levelFibrations_le_levelwise_anodyneExtensions` and
+  `SymmetricSpectrum.llp_levelFibrations_le_levelEquivalences` describe the second left class.
 
 * `SymmetricSpectrum.rlp_freeCells`: lifting against free cells is detected levelwise.
 * `SymmetricSpectrum.isWeakFactorizationSystem_projectiveCofibrations` and
@@ -425,5 +435,90 @@ lemma projectiveCofibrations_initial_to_unit :
     initialIsInitial.hom_ext _ _
   rw [← he, projectiveCofibrations.cancel_right_of_respectsIso]
   exact projectiveCofibrations_initial_to_free (𝟙_ PointedSSet.{0}) 0
+
+/-! ### Levelwise properties of the left classes -/
+
+/-- Cell complexes on `Fₙ(i₊)`, and their retracts, have the prescribed lifting property
+levelwise if the generating simplicial maps do and based mapping objects out of spheres
+preserve the right class. -/
+theorem retracts_freeCells_le_levelwise_llp {T W : MorphismProperty SSet.{0}}
+    (hT : T ≤ W.llp)
+    (hW : ∀ (n : ℕ) ⦃E B : PointedSSet.{0}⦄ (p : E ⟶ B), W p.right →
+      W ((PointedSSet.ihom (circle.smashPow (Fin n))).map p).right) :
+    (transfiniteCompositions.{0} (coproducts.{0} (freeCells T)).pushouts).retracts ≤
+      levelwise W.llp := by
+  intro X Y f hf
+  rw [levelwise_iff]
+  intro m
+  let P := W.inverseImage forgetBasepoint
+  have he : P.llp = W.llp.inverseImage forgetBasepoint :=
+    llp_under W _
+  let Q := P.llp.inverseImage (evaluation m)
+  have hc : Q.IsStableUnderCobaseChange :=
+    ⟨fun sq h ↦ P.llp.of_isPushout (sq.map (evaluation m)) h⟩
+  have ht : IsStableUnderTransfiniteComposition.{0} Q := by
+    constructor
+    intro J _ _ _ _
+    have : PreservesWellOrderContinuousOfShape J (evaluation m) :=
+      ⟨fun _ _ ↦ inferInstance⟩
+    dsimp only [Q]
+    infer_instance
+  have h : (transfiniteCompositions.{0} (coproducts.{0} (freeCells T)).pushouts).retracts ≤
+      Q := by
+    rw [retracts_le_iff, transfiniteCompositions_le_iff, pushouts_le_iff, coproducts_le_iff]
+    intro A B g hg
+    obtain ⟨n, @⟨U, V, i, hi⟩⟩ := (freeCells_iff _).1 hg
+    have hP : P.llp (addBasepoint.map i) := by
+      rw [he]
+      exact addBasepoint_map_right_mem W.llp (hT _ hi)
+    exact SymmetricSequence.llp_whiskerLeft_level (W := P) SymmetricSequence.sphere hW
+      (SymmetricSequence.llp_free_map_level hP n) m
+  have hfm : P.llp ((evaluation m).map f) := h _ hf
+  rw [he] at hfm
+  exact hfm
+
+/-- A projective cofibration is a monomorphism at each level of underlying simplicial sets. -/
+theorem projectiveCofibrations_le_levelwise_monomorphisms :
+    projectiveCofibrations ≤ levelwise (monomorphisms SSet.{0}) := by
+  rw [projectiveCofibrations_eq_retracts_transfiniteCompositions, ← llp_rlp_I]
+  refine retracts_freeCells_le_levelwise_llp (le_llp_rlp _) ?_
+  rw [← SSet.rlp_monomorphisms]
+  exact fun n _ _ p hp ↦ rlp_monomorphisms_ihom_map _ p hp
+
+/-- Any map lifting against all level fibrations is an anodyne extension at each level. -/
+theorem llp_levelFibrations_le_levelwise_anodyneExtensions :
+    levelFibrations.llp ≤ levelwise SSet.anodyneExtensions := by
+  rw [llp_levelFibrations_eq_retracts_transfiniteCompositions,
+    SSet.anodyneExtensions_eq_llp_rlp]
+  refine retracts_freeCells_le_levelwise_llp (le_llp_rlp _) ?_
+  intro n E B p hp
+  have : Fibration p.right := (SSet.modelCategoryQuillen.fibration_iff _).2 hp
+  exact (SSet.modelCategoryQuillen.fibration_iff _).1 (fibration_ihom_map _ p)
+
+/-- The levels of a map in the left class satisfy the simplicial Kan-complex test for
+weak homotopy equivalences. -/
+lemma isWeakHomotopyEquivalence_level_of_llp_levelFibrations
+    {X Y : SymmetricSpectrum} {i : X ⟶ Y} (hi : levelFibrations.llp i) (n : ℕ) :
+    SSet.IsWeakHomotopyEquivalence ((evaluation n).map i).right :=
+  SSet.anodyneExtensions.isWeakHomotopyEquivalence
+    ((levelwise_iff _ _).1 (llp_levelFibrations_le_levelwise_anodyneExtensions _ hi) n)
+
+/-- The left class of the level-fibration factorization consists of level equivalences. -/
+theorem llp_levelFibrations_le_levelEquivalences :
+    levelFibrations.llp ≤ levelEquivalences := by
+  intro X Y i hi
+  rw [levelEquivalences_iff]
+  intro n
+  have := isWeakHomotopyEquivalence_level_of_llp_levelFibrations hi n
+  exact weakEquivalence_of_isWeakHomotopyEquivalence _
+
+/-- A factorization of the terminal map whose second leg is a level fibration has
+level fibrant middle object. -/
+lemma levelFibrations_terminal_from_Z {E : SymmetricSpectrum}
+    {W : MorphismProperty SymmetricSpectrum}
+    (D : MapFactorizationData W levelFibrations (terminal.from E)) :
+    levelFibrations (terminal.from D.Z) := by
+  rw [terminalIsTerminal.hom_ext (terminal.from _) D.p]
+  exact D.hp
 
 end TauCeti.SymmetricSpectrum
