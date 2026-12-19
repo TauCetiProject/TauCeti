@@ -351,6 +351,34 @@ theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
   rw [h]
   exact isMulCentral_diagonal _ fun i σ => by simp only [content_comp_perm]
 
+/-- Projecting a compressed element retains precisely the sequences of the chosen content. -/
+theorem val_compress_contentIdempotent_mul_e (ν : I →₀ ℕ)
+    (x : QuiverHeckeAlgebra P n) (i : Fin n → I) :
+    ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
+      (isMulCentral_contentIdempotent ν) x).val * e i =
+        if content i = ν then x * e i else 0 := by
+  rw [IsIdempotentElem.val_compressAlgHom,
+    (isMulCentral_contentIdempotent ν).comm x |>.eq, mul_assoc, contentIdempotent_mul_e]
+  split_ifs <;> simp
+
+/-- A corner element has zero projection at every sequence of a different content. -/
+theorem contentCorner_mul_e_eq_zero (ν : I →₀ ℕ)
+    (a : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner)
+    (i : Fin n → I) (hi : content i ≠ ν) : a.val * e i = 0 := by
+  rw [← (isIdempotentElem_contentIdempotent ν).corner_val_mul a, mul_assoc,
+    contentIdempotent_mul_e, ite_eq_right hi, mul_zero]
+
+/-- Elements of the fixed-content corner are determined by their sequence projections. -/
+theorem contentCorner_ext {ν : I →₀ ℕ}
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
+    (h : ∀ i : Seq ν, a.val * e i = b.val * e i) : a = b := by
+  apply Subtype.ext
+  apply eq_of_forall_mul_e_eq
+  intro i
+  by_cases hi : content i = ν
+  · simpa only [Seq.coe_ofContent] using h (Seq.ofContent i hi)
+  · rw [contentCorner_mul_e_eq_zero ν a i hi, contentCorner_mul_e_eq_zero ν b i hi]
+
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν ∈ Subalgebra.center k (QuiverHeckeAlgebra P n) :=
