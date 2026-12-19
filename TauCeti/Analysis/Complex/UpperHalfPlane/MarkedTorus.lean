@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Torus.Complex
 public import TauCeti.AlgebraicTopology.Singular.Torus.PeriodLoop
-public import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
-public import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Topology.Homotopy.Homotopic.Translation
 
 /-!
 # Complex tori with ordered periods
@@ -22,8 +20,8 @@ the affine multiplier, so preservation of the first class forces this multiplier
 ## Main declarations
 
 * `UpperHalfPlane.ComplexTorus`: the quotient by `ℤ + τ ℤ`.
-* `UpperHalfPlane.torusPeriod`, `UpperHalfPlane.torusPeriodClass`: the ordered periods and their
-  first homology classes.
+* `UpperHalfPlane.torusPeriod`, `UpperHalfPlane.torusPeriodClass`: the ordered period basis and
+  the first homology classes of its loops.
 * `UpperHalfPlane.exists_biholomorph_preserving_torusPeriodClass_iff`: ordered marking rigidity.
 * `UpperHalfPlane.not_exists_biholomorph_shear_torusPeriodClass`: nonzero shears of the marking
   cannot be realized by biholomorphic automorphisms.
@@ -49,15 +47,14 @@ namespace UpperHalfPlane
 abbrev ComplexTorus (τ : ℍ) : Type :=
   AddAction.orbitRel.Quotient τ.periodPair.lattice ℂ
 
-/-- The lattice periods in marking order, first `1` and then `τ`. -/
-def torusPeriod (τ : ℍ) : Fin 2 → τ.periodPair.lattice :=
-  ![⟨1, by simpa using τ.periodPair.ω₂_mem_lattice⟩,
-    ⟨(τ : ℂ), by simpa using τ.periodPair.ω₁_mem_lattice⟩]
+/-- The integer lattice basis in marking order, first `1` and then `τ`. -/
+def torusPeriod (τ : ℍ) : Module.Basis (Fin 2) ℤ τ.periodPair.lattice :=
+  τ.periodPair.latticeBasis.reindex (Equiv.swap 0 1)
 
 /-- The complex values of the normalized periods, in marking order. -/
 @[simp]
 theorem coe_torusPeriod (τ : ℍ) (i : Fin 2) : (τ.torusPeriod i : ℂ) = ![1, (τ : ℂ)] i := by
-  fin_cases i <;> rfl
+  fin_cases i <;> simp [torusPeriod, Module.Basis.reindex_apply]
 
 /-- The first homology class of the period loop at index `i`, with `1` at index zero and
 `τ` at index one. -/
@@ -71,7 +68,7 @@ theorem torusPeriodClass_eq_loopClass (τ : ℍ) (i : Fin 2) (b : ℂ) :
     τ.torusPeriodClass i = H₁AddEquivHomology ℤ _
       (loopClass ℤ
         (τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientPeriodLoop b (τ.torusPeriod i))) :=
-  τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_periodLoop b _
+  τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_loopClass b _
 
 /-- The period displacement of the marked first homology class at index `i`. -/
 @[simp]
@@ -90,25 +87,9 @@ private theorem firstHomology_displacement_eq {τ σ : ℍ}
     (σ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
         (ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap c) : ℂ) =
       (τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : ℂ) := by
-  obtain ⟨a, b, -, hφ⟩ := φ.contMDiff.exists_apply_mk_eq_mul_add one_ne_zero
-  -- The translation removing the affine constant acts trivially on homology.
-  let p : σ.ComplexTorus := Quotient.mk _ (-b)
-  let ψ := (ContinuousMap.addRight p).comp φ.toHomeomorph.toContinuousMap
-  have hψ z : ψ (Quotient.mk _ z) =
-      Quotient.mk (AddAction.orbitRel σ.periodPair.lattice ℂ) (a * z) := by
-    change φ (Quotient.mk _ z) + Quotient.mk _ (-b) = _
-    rw [hφ, ← σ.periodPair.lattice.orbitRelQuotient_mk_add, add_neg_cancel_right]
-  have htranslation := ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1
-    (PathConnectedSpace.joined 0 p).homotopic_id_addRight
-  have hψmap (d) : ContinuousMap.singularHomologyMap ℤ 1 ψ d =
-      ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap d := by
-    dsimp only [ψ]
-    rw [ContinuousMap.singularHomologyMap_comp, ← htranslation,
-      ContinuousMap.singularHomologyMap_id]
-  have hmap := AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap
-    τ.periodPair.lattice.toAddSubgroup σ.periodPair.lattice.toAddSubgroup
-    (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) ψ hψ
-  simp only [hψmap] at hmap
+  have hhol : ContMDiff 𝓘(ℂ) 𝓘(ℂ) 1 φ.toHomeomorph.toContinuousMap := by
+    simpa only [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph] using φ.contMDiff
+  obtain ⟨a, hmap⟩ := hhol.exists_singularHomologyMap_eq_mul one_ne_zero
   have ha : a = 1 := by
     have h := hmap (τ.torusPeriodClass 0)
     rw [hfirst] at h
@@ -127,9 +108,11 @@ theorem exists_biholomorph_preserving_torusPeriodClass_iff (τ σ : ℍ) :
     rw [hφ 1] at h
     exact UpperHalfPlane.ext (by simpa using h.symm)
   · rintro rfl
-    refine ⟨Diffeomorph.refl _ _ _, fun i ↦ ?_⟩
-    change ContinuousMap.singularHomologyMap ℤ 1 (.id _) _ = _
-    simp
+    let φ := Diffeomorph.refl 𝓘(ℂ) τ.ComplexTorus 1
+    have hφ : φ.toHomeomorph.toContinuousMap = ContinuousMap.id _ := by
+      ext x
+      simp [φ, Diffeomorph.coe_refl]
+    exact ⟨φ, fun i ↦ by rw [hφ, ContinuousMap.singularHomologyMap_id]⟩
 
 /-- No biholomorphic automorphism of a normalized complex torus fixes the first period class
 and adds a nonzero integer multiple of it to the second period class. -/

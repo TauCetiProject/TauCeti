@@ -18,7 +18,7 @@ choice of `b`.
 ## Main declarations
 
 * `AddSubgroup.orbitRelQuotientPeriodLoop`: the projected segment from `b` to `b + l`.
-* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_periodLoop`: the class of the
+* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_loopClass`: the class of the
   period loop, with any lift of its base point.
 -/
 
@@ -44,6 +44,7 @@ def orbitRelQuotientPeriodLoop (b : E) (l : L) :
     (Quotient.sound (AddAction.mem_orbit_iff.mpr ⟨l, add_comm (l : E) b⟩)).symm
 
 /-- The period loop is obtained by applying the quotient projection pointwise to the segment. -/
+@[simp]
 theorem orbitRelQuotientPeriodLoop_apply (b : E) (l : L) (t : I) :
     L.orbitRelQuotientPeriodLoop b l t =
       Quotient.mk (AddAction.orbitRel L E) (Path.segment b (b + (l : E)) t) :=
@@ -55,7 +56,7 @@ variable [IsTopologicalAddGroup E] [SimplyConnectedSpace E] [DiscreteTopology L]
 
 /-- Under the lattice equivalence, the first homology class of the period loop at `[b]`
 corresponds to the period `l`. -/
-theorem orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_periodLoop (b : E) (l : L) :
+theorem orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_loopClass (b : E) (l : L) :
     L.orbitRelQuotientFirstHomologyEquiv.symm l =
       H₁AddEquivHomology ℤ _ (loopClass ℤ (L.orbitRelQuotientPeriodLoop b l)) := by
   rw [LinearEquiv.symm_apply_eq]
