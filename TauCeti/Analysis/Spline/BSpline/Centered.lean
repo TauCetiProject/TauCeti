@@ -128,8 +128,8 @@ theorem centeredBSpline_eq_zero_of_lt_abs {n : ℕ} {x : ℝ} (hx : (n + 1 : ℝ
   exact hx.not_ge (abs_le.2 (support_centeredBSpline_subset n h))
 
 /-- Where the centred B-spline `M_{2m}` of even order does not vanish, its argument lies in
-`[-(m + 1/2), m + 1/2)`. For `m ≥ 1` this follows from the support `[-m, m]`, and for `m = 0` the
-index `2 * m - 1` truncates to `0` and the spline is the indicator function of `[-1/2, 1/2)`. -/
+`[-(m + 1/2), m + 1/2)`. For `m ≥ 1` the argument even lies in `[-m, m]`; for `m = 0` the index
+`2 * m - 1` truncates to `0` and the spline is the indicator function of `[-1/2, 1/2)`. -/
 theorem mem_Ico_of_centeredBSpline_two_mul_sub_one_ne_zero {m : ℕ} {y : ℝ}
     (hy : centeredBSpline (2 * m - 1) y ≠ 0) : y ∈ Ico (-(m + 1 / 2 : ℝ)) (m + 1 / 2) := by
   rcases Nat.eq_zero_or_pos m with rfl | hm

@@ -198,14 +198,15 @@ theorem fourierCoeffOn_periodize_bsplineWindow_ne_zero {n' m : ℕ} (hm : 1 ≤ 
 /-- **The aliasing ratios of the B-spline window.** For `n' ≥ 1`, `m ≥ 1` and `|k| < n'`, the
 ratios `‖c_{k + rn'}‖ / ‖cₖ‖` of the Fourier coefficients of the periodized B-spline window sum,
 over `r ≠ 0`, to at most `4 (|k| / (n' - |k|))^{2m}`. -/
-theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hn' : n' ≠ 0)
-    (hm : 1 ≤ m) {k : ℤ} (hk : |k| < n') :
+theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hm : 1 ≤ m) {k : ℤ}
+    (hk : |k| < n') :
     (∑' r : ℤ, if r = 0 then 0 else
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos
           (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) (k + r * n')‖ /
         ‖AddCircle.fourierCoeffOn Real.two_pi_pos
           (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) k‖) ≤
       4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) := by
+  have hn' : n' ≠ 0 := by rintro rfl; simp at hk; linarith [abs_nonneg k]
   have hn : (0 : ℝ) < n' := by positivity
   have hk' : |(k : ℝ)| < n' := by exact_mod_cast hk
   set u : ℝ := k / n'
@@ -289,7 +290,7 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : 2 * n ≤ n') 
   have hk' : |(k : ℝ)| ≤ n := by exact_mod_cast hk
   rw [mul_comm (‖fh k‖)]
   gcongr
-  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hn' hm
+  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm
     (hk.trans_lt (by omega))).trans ?_
   gcongr
   exact div_nonneg (abs_nonneg _) (by linarith)
@@ -309,7 +310,7 @@ theorem card_filter_periodize_bsplineWindow_ne_zero_le (n' m : ℕ) (x : ℝ) :
   -- some translate is nonzero at the grid point
   obtain ⟨r, hr⟩ : ∃ r : ℤ, (bsplineWindow n' m (x - 2 * π * l / n' + r * (2 * π)) : ℂ) ≠ 0 := by
     by_contra! h
-    exact hne (by simp [periodize_def, h])
+    exact hne (periodize_apply_eq_zero_of_forall h)
   have hy := mem_Ico_of_centeredBSpline_two_mul_sub_one_ne_zero (m := m)
     (y := t - (l - r * n' : ℤ)) (by
       rw [ofReal_ne_zero, bsplineWindow_def] at hr
