@@ -239,24 +239,28 @@ instance : Zero (Hom W W') where
   zero :=
     { toLinearMap := 0
       map_mem' := fun _ _ ↦ W'.submodule.zero_mem
-      map_divFrobenius' := fun _ ↦ map_zero W'.divFrobenius }
+      map_divFrobenius' := fun _ ↦ by
+        change W'.divFrobenius 0 = 0
+        rw [map_zero] }
 
 instance : Add (Hom W W') where
   add f g :=
     { toLinearMap := f.toLinearMap + g.toLinearMap
       map_mem' := fun _ hx ↦ W'.submodule.add_mem (f.map_mem hx) (g.map_mem hx)
-      map_divFrobenius' := fun x ↦
-        (map_add W'.divFrobenius ⟨f x, f.map_mem x.property⟩
-          ⟨g x, g.map_mem x.property⟩).trans
-            (congrArg₂ (· + ·) (f.map_divFrobenius x) (g.map_divFrobenius x)) }
+      map_divFrobenius' := fun x ↦ by
+        -- Linear maps add pointwise, and addition in the filtration adds the values.
+        change W'.divFrobenius (⟨f x, f.map_mem x.property⟩ + ⟨g x, g.map_mem x.property⟩) =
+          f (W.divFrobenius x) + g (W.divFrobenius x)
+        rw [map_add, f.map_divFrobenius, g.map_divFrobenius] }
 
 instance : Neg (Hom W W') where
   neg f :=
     { toLinearMap := -f.toLinearMap
       map_mem' := fun _ hx ↦ W'.submodule.neg_mem (f.map_mem hx)
-      map_divFrobenius' := fun x ↦
-        (map_neg W'.divFrobenius ⟨f x, f.map_mem x.property⟩).trans
-          (congrArg Neg.neg (f.map_divFrobenius x)) }
+      map_divFrobenius' := fun x ↦ by
+        -- Negation likewise acts pointwise on maps and on the underlying filtered element.
+        change W'.divFrobenius (-⟨f x, f.map_mem x.property⟩) = -f (W.divFrobenius x)
+        rw [map_neg, f.map_divFrobenius] }
 
 instance : Sub (Hom W W') where
   sub f g := f + -g
@@ -280,13 +284,45 @@ instance : SMul ℤ (Hom W W') where
 theorem toLinearMap_injective : Function.Injective (Hom.toLinearMap (W := W) (W' := W')) :=
   fun _ _ h ↦ ext (LinearMap.congr_fun h)
 
+@[simp] theorem toLinearMap_zero : (0 : Hom W W').toLinearMap = 0 := (rfl)
+
+@[simp] theorem toLinearMap_add (f g : Hom W W') :
+    (f + g).toLinearMap = f.toLinearMap + g.toLinearMap := (rfl)
+
+@[simp] theorem toLinearMap_neg (f : Hom W W') : (-f).toLinearMap = -f.toLinearMap := (rfl)
+
+@[simp] theorem toLinearMap_sub (f g : Hom W W') :
+    (f - g).toLinearMap = f.toLinearMap - g.toLinearMap := by
+  change (f + -g).toLinearMap = _
+  rw [toLinearMap_add, toLinearMap_neg, sub_eq_add_neg]
+
+@[simp] theorem toLinearMap_smul (a : O) (f : Hom W W') :
+    (a • f).toLinearMap = algebraMap O S a • f.toLinearMap := (rfl)
+
+@[simp] theorem toLinearMap_nsmul (n : ℕ) (f : Hom W W') :
+    (n • f).toLinearMap = n • f.toLinearMap := by
+  change ((n : O) • f).toLinearMap = _
+  rw [toLinearMap_smul, map_natCast, Nat.cast_smul_eq_nsmul]
+
+@[simp] theorem toLinearMap_zsmul (n : ℤ) (f : Hom W W') :
+    (n • f).toLinearMap = n • f.toLinearMap := by
+  change ((n : O) • f).toLinearMap = _
+  rw [toLinearMap_smul, map_intCast, Int.cast_smul_eq_zsmul]
+
 instance : AddCommGroup (Hom W W') :=
-  toLinearMap_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
-    (fun f g ↦ (sub_eq_add_neg f.toLinearMap g.toLinearMap).symm)
-    (fun f n ↦ (congrArg (· • f.toLinearMap) (map_natCast (algebraMap O S) n)).trans
-      (Nat.cast_smul_eq_nsmul S n _))
-    (fun f n ↦ (congrArg (· • f.toLinearMap) (map_intCast (algebraMap O S) n)).trans
-      (Int.cast_smul_eq_zsmul S n _))
+  toLinearMap_injective.addCommGroup _ toLinearMap_zero toLinearMap_add toLinearMap_neg
+    toLinearMap_sub (fun f n ↦ toLinearMap_nsmul n f) (fun f n ↦ toLinearMap_zsmul n f)
+
+@[simp] theorem coe_zero : ⇑(0 : Hom W W') = 0 := (rfl)
+
+@[simp] theorem coe_add (f g : Hom W W') : ⇑(f + g) = ⇑f + ⇑g := (rfl)
+
+@[simp] theorem coe_neg (f : Hom W W') : ⇑(-f) = -⇑f := (rfl)
+
+@[simp] theorem coe_sub (f g : Hom W W') : ⇑(f - g) = ⇑f - ⇑g := by
+  simp [sub_eq_add_neg]
+
+@[simp] theorem coe_smul (a : O) (f : Hom W W') : ⇑(a • f) = algebraMap O S a • ⇑f := (rfl)
 
 @[simp] theorem zero_apply (x : P) : (0 : Hom W W') x = 0 := (rfl)
 
@@ -299,6 +335,14 @@ instance : AddCommGroup (Hom W W') :=
 
 @[simp] theorem smul_apply (a : O) (f : Hom W W') (x : P) :
     (a • f) x = algebraMap O S a • f x := (rfl)
+
+@[simp] theorem nsmul_apply (n : ℕ) (f : Hom W W') (x : P) : (n • f) x = n • f x := by
+  simpa only [LinearMap.smul_apply, coe_toLinearMap] using
+    LinearMap.congr_fun (toLinearMap_nsmul n f) x
+
+@[simp] theorem zsmul_apply (n : ℤ) (f : Hom W W') (x : P) : (n • f) x = n • f x := by
+  simpa only [LinearMap.smul_apply, coe_toLinearMap] using
+    LinearMap.congr_fun (toLinearMap_zsmul n f) x
 
 /-- Window homomorphisms form a module over the coefficient ring of the frame. -/
 instance : Module O (Hom W W') where
