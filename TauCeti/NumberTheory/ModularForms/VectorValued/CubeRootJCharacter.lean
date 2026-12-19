@@ -753,9 +753,8 @@ theorem meromorphicAt_cuspFunction_cubeRootJ_slash (γ : SL(2, ℤ)) :
     exact Filter.Eventually.of_forall (cubeRootJ_mdifferentiable.const_smul _)
   · exact cubeRootJ_slash_zero_isBigO_exp_atImInfty γ
 
-/-- The actual principal-part condition at infinity for a competing cubic-character function.
-For a function with the same `T`-character as `cubeRootJ`, boundedness of the difference says
-exactly that its exponents are at least `-1/3` and that its coefficient there is one. -/
+/-- The condition that a competing function differs from `cubeRootJ` by a bounded function as its
+imaginary argument tends to infinity. -/
 def HasCubeRootJPrincipalPartAtInfty (G : ℍ → ℂ) : Prop :=
   IsBoundedAtImInfty (G - cubeRootJ)
 
