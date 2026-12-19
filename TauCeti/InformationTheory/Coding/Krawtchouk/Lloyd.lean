@@ -158,11 +158,6 @@ private theorem adjOne_pow_apply_eq_zero :
       rw [adjOne_pow_apply_eq_zero m z y (by omega), mul_zero]
     · simp [adjOne, hxz]
 
-/-- The powers of the adjacency matrix have nonnegative entries. -/
-private theorem adjOne_pow_apply_nonneg (m : ℕ) (x y : ι → α) :
-    0 ≤ (adjOne (α := α) ^ m) x y :=
-  Matrix.pow_apply_nonneg (fun i j ↦ by simp only [adjOne, Matrix.of_apply]; positivity) m x y
-
 /-- A power `A ^ m` of the adjacency matrix is positive on the pairs of words at distance `m`,
 which are joined by a geodesic. -/
 private theorem adjOne_pow_apply_pos :
@@ -175,9 +170,10 @@ private theorem adjOne_pow_apply_pos :
     have h1 := hammingDist_update_eq_one x i hi
     have h2 := hammingDist_update_add_one hi
     rw [pow_succ', Matrix.mul_apply]
-    refine lt_of_lt_of_le ?_ (single_le_sum (fun z _ ↦ mul_nonneg
-      (by simp only [adjOne, Matrix.of_apply]; positivity) (adjOne_pow_apply_nonneg m z y))
-      (mem_univ (Function.update x i (y i))))
+    have hnonneg : ∀ i j, 0 ≤ adjOne (α := α) i j := fun i j ↦ by
+      simp only [adjOne, Matrix.of_apply]; positivity
+    refine lt_of_lt_of_le ?_ (single_le_sum (fun z _ ↦ mul_nonneg (hnonneg x z)
+      (Matrix.pow_apply_nonneg hnonneg m z y)) (mem_univ (Function.update x i (y i))))
     simp only [adjOne, Matrix.of_apply, h1, ite_true, one_mul]
     exact adjOne_pow_apply_pos m _ y (by omega)
 
