@@ -19,7 +19,7 @@ along the lower-right-entry map to an action of `(ℤ/Nℤ)ˣ`. The permutation 
 `TauCeti.gamma1QuotientDiamond_comp_toHomUnits` states the factorization that characterizes it.
 `TauCeti.gamma1Quotient_map_of_le_units_smul` expresses compatibility with passing to a divisor
 of the level.
-`TauCeti.units_smul_gamma1Quotient_mk_eq_iff` identifies the diamonds fixing an orbit
+`TauCeti.units_smul_gamma1Quotient_mk_eq_self_iff` identifies the diamonds fixing an orbit
 with the lower-right entries of elements fixing its representative.
 This applies both to the upper half-plane and to boundary orbits, at every level.
 
@@ -91,7 +91,7 @@ theorem units_smul_gamma1Quotient_mk (γ : Gamma0 N) (z : X) :
   exact gamma1QuotientDiamond_apply_mk N γ z
 
 /-- A diamond fixes the class of `z` exactly when it admits a lift to `Γ₀(N)` fixing `z`. -/
-theorem units_smul_gamma1Quotient_mk_eq_iff (d : (ZMod N)ˣ) (z : X) :
+theorem units_smul_gamma1Quotient_mk_eq_self_iff (d : (ZMod N)ˣ) (z : X) :
     d • (⟦z⟧ : MulAction.orbitRel.Quotient (Gamma1 N) X) = ⟦z⟧ ↔
       ∃ γ : Gamma0 N, (Gamma0Map N).toHomUnits γ = d ∧ (γ : SL(2, ℤ)) • z = z := by
   constructor
@@ -104,7 +104,7 @@ theorem units_smul_gamma1Quotient_mk_eq_iff (d : (ZMod N)ˣ) (z : X) :
     refine ⟨δ' * γ, ?_, ?_⟩
     · rw [map_mul, (mem_Gamma1_iff_toHomUnits_eq_one δ').mp δ.property, one_mul]
     · rw [Subgroup.coe_mul, mul_smul]
-      exact hδ
+      simpa only [δ', Subgroup.coe_inclusion, Subgroup.smul_def] using hδ
   · rintro ⟨γ, rfl, hγ⟩
     rw [units_smul_gamma1Quotient_mk, hγ]
 

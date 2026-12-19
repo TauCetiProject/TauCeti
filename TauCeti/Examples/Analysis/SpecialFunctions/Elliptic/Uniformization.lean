@@ -266,14 +266,15 @@ def twoI : ℍ := ⟨2 * Complex.I, by simp⟩
 theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
   refine ⟨?_, ?_⟩ <;> norm_num [twoI, Complex.normSq_apply, UpperHalfPlane.re]
 
-/-- **`⟨4⟩ ≠ ⟨2⟩` on `Γ₁(7) \ ℍ`**, already at the class of `2 i`. For lifts `γ₂, γ₄ ∈ Γ₀(7)` of
-`2` and `4`, if `γ₄ (2 i)` were in the `Γ₁(7)`-orbit of `γ₂ (2 i)`, an element of `Γ₀(7)` with
-lower-right entry `4⁻¹ · 2 ≡ 4` would fix `2 i`. Only `±1` fix `2 i` (`twoI_mem_fdo`), and
+/-- **`⟨4⟩ ≠ ⟨2⟩` on `Γ₁(7) \ ℍ`**, already at the class of `2 i`.
+If the diamonds agreed there, `⟨4⁻¹ · 2⟩` would fix the class. By
+`TauCeti.units_smul_gamma1Quotient_mk_eq_self_iff`, a lift in `Γ₀(7)` with lower-right entry
+`4⁻¹ · 2 ≡ 4` would fix `2 i`. Only `±1` fix `2 i` (`twoI_mem_fdo`), and
 `4 ≢ ±1` modulo `7` (`val_unitFour_inv_mul_unitTwo_ne`): equivalently, `4 ≢ ±2`. -/
 theorem unitFour_smul_ne_unitTwo_smul :
     unitFour • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 7) ℍ) ≠ unitTwo • ⟦twoI⟧ := by
   intro h
-  obtain ⟨γ, hγ, hfix⟩ := (units_smul_gamma1Quotient_mk_eq_iff 7
+  obtain ⟨γ, hγ, hfix⟩ := (units_smul_gamma1Quotient_mk_eq_self_iff 7
     (unitFour⁻¹ * unitTwo) twoI).mp (by rw [mul_smul, ← h, inv_smul_smul])
   have hval : (((γ : SL(2, ℤ)) 1 1 : ℤ) : ZMod 7) =
       ((unitFour⁻¹ * unitTwo : (ZMod 7)ˣ) : ZMod 7) := by
