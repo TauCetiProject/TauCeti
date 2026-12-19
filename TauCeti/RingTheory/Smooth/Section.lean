@@ -107,8 +107,7 @@ theorem exists_isSMulRegular_smul_ker_le_span_singleton {A B : Type*} [CommRing 
     MvPolynomial.isRegular_X.left
   have hvars : MvPolynomial.idealOfVars (Fin 1) A =
       Ideal.span {MvPolynomial.X 0} := by
-    rw [MvPolynomial.idealOfVars, Set.range_unique]
-    rfl
+    rw [MvPolynomial.idealOfVars, Set.range_unique, Fin.default_eq_zero]
   rw [hvars, Ideal.map_span, Set.image_singleton] at hle
   exact ⟨g (MvPolynomial.X 0), hgX 0, hu.of_flat, r, hr, hle⟩
 

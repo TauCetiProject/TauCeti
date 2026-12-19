@@ -270,7 +270,10 @@ theorem baseChangeHom_injective_top : Function.Injective (baseChangeHom (⊤ : I
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   exact Function.LeftInverse.injective (g := ρ.lTensor S) fun x ↦ by
     induction x using TensorProduct.inductionOn with
-    | tmul _ _ => rfl | add _ _ hx hy => simp [hx, hy]
+    | tmul _ _ =>
+      -- On pure tensors ρ restores the subtype proof discarded by the inclusion.
+      rfl
+    | add _ _ hx hy => simp [hx, hy]
 
 end Injective
 
@@ -304,28 +307,12 @@ theorem baseChangeHom_injective_of_retraction
     simp only [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, Subalgebra.val_apply, hρ,
       Algebra.IsPushout.cancelBaseChange_symm_tmul]
 
-private noncomputable def idealOfVarsTruncPow (A σ : Type*) [CommRing A] (n : ℕ) :
-    MvPolynomial σ A →ₗ[A] MvPolynomial σ A :=
-  (AddMonoidAlgebra.coeffLinearEquiv A).symm.toLinearMap ∘ₗ Submodule.subtype _ ∘ₗ
-    Finsupp.restrictDom A A {d : σ →₀ ℕ | n ≤ d.degree} ∘ₗ
-    (AddMonoidAlgebra.coeffLinearEquiv A).toLinearMap
-
-private theorem coeff_idealOfVarsTruncPow {A σ : Type*} [CommRing A] (n : ℕ)
-    (p : MvPolynomial σ A) (d : σ →₀ ℕ) :
-    (idealOfVarsTruncPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
-  have hcoeff (q : MvPolynomial σ A) : q.coeff d = AddMonoidAlgebra.coeffLinearEquiv A q d := by
-    rw [AddMonoidAlgebra.coeffLinearEquiv_apply]
-  rw [hcoeff, hcoeff p]
-  simp only [idealOfVarsTruncPow, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
-    Finsupp.filter_apply, Set.mem_ofPred_eq]
-
 private noncomputable def rawReesSum (A σ : Type*) [CommRing A] :
     (MvPolynomial σ A)[X] →ₗ[A] (MvPolynomial σ A)[X] :=
-  Polynomial.lsum fun m ↦ (Polynomial.monomial m).restrictScalars A ∘ₗ idealOfVarsTruncPow A σ m
+  Polynomial.lsum fun m ↦ (Polynomial.monomial m).restrictScalars A ∘ₗ MvPolynomial.projectIdealOfVarsPow A σ m
 
 private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ A)[X]) (n : ℕ) :
-    (rawReesSum A σ f).coeff n = idealOfVarsTruncPow A σ n (f.coeff n) := by
+    (rawReesSum A σ f).coeff n = MvPolynomial.projectIdealOfVarsPow A σ n (f.coeff n) := by
   rw [rawReesSum, Polynomial.lsum_apply]
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
   rw [Polynomial.coeff_sum, Polynomial.sum_def]
@@ -340,9 +327,8 @@ private noncomputable def idealOfVarsReesRetraction (A σ : Type*) [CommRing A] 
     (rawReesSum A σ) fun f ↦ by
     rw [Submodule.restrictScalars_mem, Subalgebra.mem_toSubmodule, mem_reesAlgebra_iff]
     intro n
-    rw [coeff_rawReesSum, MvPolynomial.mem_pow_idealOfVars_iff']
-    intro d hd
-    simp only [coeff_idealOfVarsTruncPow, ite_eq_right (Nat.not_le.mpr hd)]
+    rw [coeff_rawReesSum]
+    exact MvPolynomial.projectIdealOfVarsPow_mem _ _
 
 private lemma idealOfVarsReesRetraction_coe {A σ : Type*} [CommRing A]
     (f : (MvPolynomial σ A)[X]) :
@@ -353,7 +339,7 @@ private lemma idealOfVarsReesRetraction_coe {A σ : Type*} [CommRing A]
 private lemma idealOfVarsReesRetraction_coe_coeff {A σ : Type*} [CommRing A]
     (f : (MvPolynomial σ A)[X]) (n : ℕ) :
     (idealOfVarsReesRetraction A σ f : (MvPolynomial σ A)[X]).coeff n =
-      idealOfVarsTruncPow A σ n (f.coeff n) := by
+      MvPolynomial.projectIdealOfVarsPow A σ n (f.coeff n) := by
   rw [idealOfVarsReesRetraction_coe, coeff_rawReesSum]
 
 /-- If `P'` is the base change of `MvPolynomial σ A` along `A → A'`, for example
@@ -368,15 +354,8 @@ theorem baseChangeHom_injective_mvPolynomial_idealOfVars
   refine baseChangeHom_injective_of_retraction hbc (MvPolynomial.idealOfVars σ A)
     (idealOfVarsReesRetraction A σ) fun f ↦
       Subtype.ext <| AddMonoidAlgebra.coeff_injective <| Finsupp.ext fun n ↦ ?_
-  have hmem := (MvPolynomial.mem_pow_idealOfVars_iff' n _).mp
-    ((mem_reesAlgebra_iff _ _).mp f.property n)
   rw [idealOfVarsReesRetraction_coe_coeff]
-  apply MvPolynomial.ext
-  intro d
-  simp only [coeff_idealOfVarsTruncPow]
-  split_ifs with hd
-  · rfl
-  · exact (hmem d (Nat.lt_of_not_ge hd)).symm
+  exact MvPolynomial.projectIdealOfVarsPow_eq_self ((mem_reesAlgebra_iff _ _).mp f.property n)
 
 /-- **Transporting Rees algebra base-change injectivity along flat extensions.** Given a
 commutative square `P → B → B'` = `P → P' → B'` with `B` flat over `P` and `B'` flat over `P'`,
@@ -418,16 +397,15 @@ theorem baseChangeHom_injective_of_flat_of_injective
       | tmul b f =>
         have hL : (baseChangeHom J B' (b' ⊗ₜ baseChangeHom I₀ B (b ⊗ₜ f)) : B'[X]) =
             Polynomial.C (algebraMap B B' b * b') * (f : P[X]).map (algebraMap P B') := by
-          rw [coe_baseChangeHom_tmul, coe_baseChangeHom_tmul, Polynomial.smul_eq_C_mul,
-            Polynomial.smul_eq_C_mul, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_map,
-            ← IsScalarTower.algebraMap_eq P B B', ← mul_assoc, mul_comm (Polynomial.C b') _,
-            ← Polynomial.C_mul]
+          simp only [coe_baseChangeHom_tmul, Polynomial.smul_eq_C_mul, Polynomial.map_mul,
+            Polynomial.map_C, Polynomial.map_map, ← IsScalarTower.algebraMap_eq P B B', map_mul]
+          ring
         simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
           LinearEquiv.coe_toLinearMap]
         rw [hE]
         simp only [ψ, TensorProduct.AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
           AlgEquiv.toLinearEquiv_apply, baseChangeEquivOfInjective_apply]
-        rw [hL, coe_baseChangeHom_tmul, coe_baseChangeHom_tmul, one_smul,
+        simp only [hL, coe_baseChangeHom_tmul, one_smul,
           Polynomial.smul_eq_C_mul, Polynomial.map_map, ← IsScalarTower.algebraMap_eq P P' B',
           Algebra.smul_def]
   exact fun x y hxy ↦ E.injective (Subtype.val_injective ((LinearMap.congr_fun hEq x).symm.trans

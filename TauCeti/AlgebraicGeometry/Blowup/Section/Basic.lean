@@ -107,16 +107,14 @@ private lemma exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ 
     ker_ideal_eq_ker_appLE s V'.property hsV'⟩
   have hmap_open : s.ker.ideal V' = (s.ker.ideal V).map (algebraMap Γ(X, V) Γ(X, V')) :=
     (s.ker.map_ideal_basicOpen V r).symm
+  have hker : (MvPolynomial.idealOfVars (Fin d) Γ(S, W)).map g.toRingHom ≤
+      RingHom.ker (s.appLE V.val W.val hsV.ge).hom := by
+    rw [Ideal.map_le_iff_le_comap, MvPolynomial.idealOfVars, Ideal.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact hgX i
   rw [hmap_open, ker_ideal_eq_ker_appLE s V.property hsV]
-  refine (Ideal.map_eq_map_of_isUnit_of_smul_le (algebraMap Γ(X, V) Γ(X, V'))
-    (K := RingHom.ker (s.appLE V.val W.val hsV.ge).hom)
-    (IsLocalization.Away.algebraMap_isUnit r) hle ?_).trans (Ideal.map_map _ _)
-  rw [← ker_ideal_eq_ker_appLE s V.property hsV, ← hmap_open,
-    ker_ideal_eq_ker_appLE s V'.property hsV', Ideal.map_map, Ideal.map_le_iff_le_comap,
-    RingHom.ker_eq_comap_bot, Ideal.comap_comap]
-  rw [MvPolynomial.idealOfVars, Ideal.span_le]; rintro _ ⟨i, rfl⟩
-  exact (congrArg (fun ψ : Γ(X, V) ⟶ Γ(S, W) ↦ ψ.hom (g (MvPolynomial.X i)))
-    (Scheme.Hom.map_appLE s hsV'.ge (homOfLE hleV).op)).trans (hgX i)
+  exact (Ideal.map_eq_map_of_isUnit_of_smul_le (algebraMap Γ(X, V) Γ(X, V'))
+    (IsLocalization.Away.algebraMap_isUnit r) hle (Ideal.map_mono hker)).trans (Ideal.map_map _ _)
 
 end LocalCoordinates
 
@@ -180,12 +178,13 @@ private lemma exists_open_smoothOfRelativeDimension_blowup (d : ℕ) (hs : s ≫
     have hpV : p ∈ (s.ker.blowupChart hVa).opensRange := by
       rwa [s.ker.opensRange_blowupChart hVa, Scheme.Hom.mem_preimage, ← hy]
     obtain ⟨q, rfl⟩ := Scheme.Hom.mem_opensRange.mp hpV
-    let hi_mem (j : Fin d) : φ (MvPolynomial.X j) ∈ s.ker.ideal V :=
+    have hi_mem (j : Fin d) : φ (MvPolynomial.X j) ∈ s.ker.ideal V :=
       hmap ▸ Ideal.mem_map_of_mem φ.toRingHom (Ideal.subset_span ⟨j, rfl⟩)
     have hq_mem : q ∈ ⨆ i : Fin d,
         (affineBlowupι (Localization.Away (φ (MvPolynomial.X i))) (hi_mem i)).opensRange := by
       rw [iSup_opensRange_affineBlowupι]; · trivial
-      · rw [hmap, MvPolynomial.idealOfVars, Ideal.map_span, ← Set.range_comp]; rfl
+      · rw [hmap, MvPolynomial.idealOfVars, Ideal.map_span, ← Set.range_comp]
+        simp [Function.comp_def]
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hq_mem
     let m := affineBlowupι (Localization.Away (φ (MvPolynomial.X i))) (hi_mem i) ≫
       s.ker.blowupChart hVa
