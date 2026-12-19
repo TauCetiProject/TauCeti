@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
-import Mathlib.Algebra.Module.NatInt
 
 /-!
 # Biadditive matrix operations
@@ -22,6 +21,8 @@ namespace Matrix
 def mulAddMonoidHom {R m n l : Type*}
     [NonUnitalNonAssocSemiring R] [Fintype n] :
     Matrix m n R →+ Matrix n l R →+ Matrix m l R :=
+  letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) a n⟩
+  letI : SMulCommClass ℕ R R := ⟨fun n a b ↦ (map_nsmul (AddMonoidHom.mulLeft a) b n).symm⟩
   LinearMap.toAddMonoidHom'.comp
     (mulLinearMap ℕ).toAddMonoidHom
 
