@@ -42,10 +42,12 @@ the transvection replaces `t a` by `t a * t b ^ n`.
   `TauCeti.FreeGroup.permAut_mul_nielsenMul_mul_inv`,
   `TauCeti.FreeGroup.permAut_mul_nielsenMulLeft_mul_inv`: conjugation by a permutation
   automorphism.
+* `TauCeti.FreeGroup.commute_permAut_generatorInversion`: permutation automorphisms commute with
+  the inversion of all basis elements.
 * `TauCeti.FreeGroup.nielsenMul_eq_zpow`: `nielsenMul a b hab n = (nielsenMul a b hab 1) ^ n`.
 * `TauCeti.FreeGroup.nielsenMulLeft_eq_zpow`: the same for left multiplications.
-* `TauCeti.FreeGroup.nielsenMulLeft_eq`: a left multiplication is the conjugate of a transvection by
-  two inversions.
+* `TauCeti.FreeGroup.nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut`: a left
+  multiplication is the conjugate of a transvection by two inversions.
 * `TauCeti.FreeGroup.noncommProd_invertAut_of`,
   `TauCeti.FreeGroup.generatorInversion_eq_noncommProd`: products of inversions of single basis
   elements.
@@ -246,19 +248,27 @@ theorem nielsenMulLeft_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
     nielsenMulLeft a b hab n = nielsenMulLeft a b hab 1 ^ n := by
   rw [nielsenMulLeft, nielsenMulLeft, nielsenMul_eq_zpow, _root_.map_zpow]
 
+/-- Permutation automorphisms commute with the inversion of all basis elements. -/
+theorem commute_permAut_generatorInversion (σ : Equiv.Perm α) :
+    Commute (permAut σ) (generatorInversion : MulAut (FreeGroup α)) := by
+  ext c
+  simp [MulAut.mul_apply, permAut_of]
+
 /-- Conjugating a left multiplication by a permutation automorphism permutes its two basis
 elements. -/
 theorem permAut_mul_nielsenMulLeft_mul_inv (σ : Equiv.Perm α) {a b : α} (hab : a ≠ b) (n : ℤ) :
     permAut σ * nielsenMulLeft a b hab n * (permAut σ)⁻¹ =
       nielsenMulLeft (σ a) (σ b) (σ.injective.ne hab) n := by
-  ext c
-  simp only [MulAut.mul_apply, MulAut.inv_apply, permAut_symm_of]
-  by_cases hc : c = σ a
-  · subst hc
-    simp [permAut_of]
-  · have : σ.symm c ≠ a := fun h ↦ hc (by rw [← h]; simp)
-    simp [permAut_of, nielsenMulLeft_of_ne _ _ _ hab n this,
-      nielsenMulLeft_of_ne _ _ _ (σ.injective.ne hab) n hc]
+  let g : MulAut (FreeGroup α) := generatorInversion
+  calc permAut σ * MulAut.conj g (nielsenMul a b hab n) * (permAut σ)⁻¹
+      = MulAut.conj (permAut σ * g) (nielsenMul a b hab n) := by
+        rw [_root_.map_mul, MulAut.mul_apply, MulAut.conj_apply (permAut σ)]
+    _ = MulAut.conj (g * permAut σ) (nielsenMul a b hab n) := by
+        rw [(commute_permAut_generatorInversion σ).eq]
+    _ = MulAut.conj g (permAut σ * nielsenMul a b hab n * (permAut σ)⁻¹) := by
+        rw [_root_.map_mul, MulAut.mul_apply, MulAut.conj_apply (permAut σ)]
+    _ = nielsenMulLeft (σ a) (σ b) (σ.injective.ne hab) n := by
+        rw [permAut_mul_nielsenMul_mul_inv]; rfl
 
 section Invert
 
@@ -325,7 +335,7 @@ theorem commute_invertAut (a b : α) : Commute (invertAut a) (invertAut b) := by
 
 /-- **Left multiplications from right multiplications.** `x_a ↦ x_b ^ n x_a` is the conjugate of
 the transvection `x_a ↦ x_a x_b ^ n` by the inversion of `x_a` and `x_b`. -/
-theorem nielsenMulLeft_eq {a b : α} (hab : a ≠ b) (n : ℤ) :
+theorem nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut {a b : α} (hab : a ≠ b) (n : ℤ) :
     nielsenMulLeft a b hab n =
       (invertAut a * invertAut b) * nielsenMul a b hab n * (invertAut a * invertAut b) := by
   ext c
