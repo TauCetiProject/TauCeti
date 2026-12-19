@@ -43,6 +43,13 @@ theorem compactFundamental_mul_map_star (q : ℝ) (hq : 0 < q) :
   fin_cases i <;> fin_cases j
   all_goals simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.map_apply, hs]
 
+/-- The compact fundamental matrix vanishes at nonpositive real parameters. -/
+theorem compactFundamental_of_nonpos (q : ℝ) (hq : q ≤ 0) :
+    compactFundamental q = 0 := by
+  have hs : Real.sqrt q = 0 := Real.sqrt_eq_zero_of_nonpos hq
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hs]
+
 end Matrix
 
 namespace TauCeti
@@ -65,24 +72,6 @@ theorem isSignedCup_compactFundamental_cup (q : ℝ) (hq : 0 < q) :
       (by norm_num) (s := (-1 : ℤˣ)) (by norm_num)
   simpa only [abs_neg, abs_one, Real.sqrt_one, inv_one, Complex.ofReal_one, one_smul]
     using hSigned
-
-/-- At a nonpositive parameter the actual compact fundamental matrix and cup vanish. -/
-private theorem compactFundamental_nonpositive_zero (q : ℝ) (hq : q ≤ 0) :
-    let F := Matrix.compactFundamental q
-    F = 0 ∧ F.cup = 0 := by
-  dsimp only
-  have hs : Real.sqrt q = 0 := Real.sqrt_eq_zero_of_nonpos hq
-  constructor
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [hs]
-  · have hF : Matrix.compactFundamental q = 0 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [hs]
-    rw [hF]
-    ext1
-    simp
-
-
 
 private theorem compactFundamental_gram (q : ℝ) (hq : 0 ≤ q) :
     (Matrix.compactFundamental q).conjTranspose * Matrix.compactFundamental q =
@@ -146,17 +135,16 @@ private theorem compactFundamental_no_exactPairing_of_nonpositive (q : ℝ) (hq 
     (Y := FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2)))
     (FDHilbertCat.not_isZero_of_nontrivial (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))))
   apply hn
-  exact hP.trans (compactFundamental_nonpositive_zero q hq).2
+  exact hP.trans (by rw [Matrix.compactFundamental_of_nonpos q hq, Matrix.cup_zero])
 
 
 /-- The compact fundamental cup is a coevaluation on ℂ² exactly for positive real
 parameters. The evaluation consequence is given by `IsSignedCup.iff_evaluation_eq`. -/
 theorem compactFundamental_exactPairing_iff (q : ℝ) :
-    let X := FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))
-    (∃ P : ExactPairing X X,
-      @ExactPairing.coevaluation (FDHilbertCat.{0, 0} ℂ) _ _ X X P =
+    (∃ P : ExactPairing (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2)))
+      (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))),
+      @ExactPairing.coevaluation (FDHilbertCat.{0, 0} ℂ) _ _ _ _ P =
         (Matrix.compactFundamental q).cup) ↔ 0 < q := by
-  dsimp only
   constructor
   · rintro ⟨P, hη⟩
     by_contra hq
@@ -222,14 +210,11 @@ private theorem compactFundamental_standard_implies_one (q : ℝ) :
 
 /-- Any exact pairing on ℂ² whose coevaluation is the compact fundamental cup
 is standard exactly when `q = 1`. -/
-theorem compactFundamental_isStandard_iff (q : ℝ) :
-    let X := FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))
-    ∀ P : ExactPairing X X,
-      @ExactPairing.coevaluation (FDHilbertCat.{0, 0} ℂ) _ _ X X P =
-        (Matrix.compactFundamental q).cup →
-      (P.IsStandard ↔ q = 1) := by
-  dsimp only
-  intro P hη
+theorem compactFundamental_isStandard_iff (q : ℝ)
+    (P : ExactPairing (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2)))
+      (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))))
+    (hη : @ExactPairing.coevaluation (FDHilbertCat.{0, 0} ℂ) _ _ _ _ P =
+      (Matrix.compactFundamental q).cup) : P.IsStandard ↔ q = 1 := by
   constructor
   · exact compactFundamental_standard_implies_one q P hη
   · intro h

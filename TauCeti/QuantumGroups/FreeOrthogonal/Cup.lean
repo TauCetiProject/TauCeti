@@ -100,6 +100,12 @@ theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
     (PiLp.single_eq_zero_iff 2 i).2 rfl
   simp [cupVector_def, hz]
 
+/-- Matrix coordinates of the operator on a single Euclidean basis vector. -/
+private theorem toEuclideanLin_single_apply (A : Matrix n n 𝕜) (i k : n) (a : 𝕜) :
+    toEuclideanLin A (EuclideanSpace.single i a) k = A k i * a := by
+  simp [toEuclideanLin, toLpLin_apply]
+  ring
+
 /-- Acting on the first factor of a matrix cup computes the trace against `Fᴴ F`,
 with the transpose determined by the convention `F_ji eᵢ ⊗ eⱼ`. -/
 theorem inner_cupVector_map_left (F : Matrix n n 𝕜)
@@ -107,16 +113,19 @@ theorem inner_cupVector_map_left (F : Matrix n n 𝕜)
     inner 𝕜 F.cupVector (TensorProduct.map f LinearMap.id F.cupVector) =
       (F.conjTranspose * F * (Matrix.toEuclideanLin.symm f).transpose).trace := by
   obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
-  simp only [LinearEquiv.symm_apply_apply]
+  rw [LinearEquiv.symm_apply_apply]
   nth_rw 2 [cupVector_def]
-  suffices h : (∑ i, ∑ j, ∑ k, F j i * (A k i * star (F j k))) =
-      ∑ k, ∑ j, ∑ i, F j i * (A k i * star (F j k)) by
-    simpa [map_sum, map_tmul, inner_sum, inner_cupVector_tmul,
-      Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.trace, Matrix.mul_apply,
-      Matrix.conjTranspose_apply, Finset.mul_sum, mul_assoc, mul_comm] using h
+  simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
+    toEuclideanLin_single_apply, PiLp.single_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [Matrix.trace]
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
+    Matrix.diag_apply, Finset.sum_mul]
+  conv_lhs => arg 2; ext i; rw [Finset.sum_comm]
   rw [Finset.sum_comm]
-  conv_lhs => arg 2; ext j; rw [Finset.sum_comm]
-  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦
+    Finset.sum_congr rfl fun j _ ↦ ?_
+  ring
 
 /-- Acting on the second factor of a matrix cup computes the trace against `F Fᴴ`. -/
 theorem inner_cupVector_map_right (F : Matrix n n 𝕜)
@@ -124,16 +133,18 @@ theorem inner_cupVector_map_right (F : Matrix n n 𝕜)
     inner 𝕜 F.cupVector (TensorProduct.map LinearMap.id f F.cupVector) =
       (F * F.conjTranspose * Matrix.toEuclideanLin.symm f).trace := by
   obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
-  simp only [LinearEquiv.symm_apply_apply]
+  rw [LinearEquiv.symm_apply_apply]
   nth_rw 2 [cupVector_def]
-  suffices h : (∑ i, ∑ j, ∑ k, A k j * (F j i * star (F k i))) =
-      ∑ j, ∑ i, ∑ k, F j i * (A k j * star (F k i)) by
-    simpa [map_sum, map_tmul, inner_sum, inner_cupVector_tmul,
-      Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.trace, Matrix.mul_apply,
-      Matrix.conjTranspose_apply, Finset.mul_sum, mul_assoc, mul_comm] using h
+  simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
+    toEuclideanLin_single_apply, PiLp.single_apply, mul_ite, ite_mul, mul_one, mul_zero, zero_mul,
+    Finset.sum_ite_irrel, Finset.sum_const_zero]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [Matrix.trace]
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diag_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦
-    Finset.sum_congr rfl fun k _ ↦ ?_
+  conv_lhs => arg 2; ext j; rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦
+    Finset.sum_congr rfl fun i _ ↦ ?_
   ring
 
 variable {𝕜 : Type u} [RCLike 𝕜] {n : Type u} [Fintype n] [DecidableEq n]
@@ -148,6 +159,11 @@ def cup (F : Matrix n n 𝕜) :
 /-- The cup of `F` is the map `t ↦ t • Matrix.cupVector F`. -/
 @[simp] theorem cup_hom (F : Matrix n n 𝕜) :
     F.cup.hom = ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector := (rfl)
+
+/-- The cup of the zero matrix is the zero morphism. -/
+@[simp] theorem cup_zero : (0 : Matrix n n 𝕜).cup = 0 := by
+  ext1
+  simp
 
 /-- The adjoint of the cup of `F` is the inner product with `Matrix.cupVector F`. -/
 @[simp high] theorem dagger_cup_hom (F : Matrix n n 𝕜) :
