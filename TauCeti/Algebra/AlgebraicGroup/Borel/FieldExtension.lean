@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.BaseChange
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -134,7 +135,7 @@ theorem IsBorelOverAlgClosed.baseChange {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   -- pullback along `qK` of the base change of the image of `I` in the reduction.
   rw [hcomap]
   refine (isBorelOverAlgClosed_comapOfSurjective_iff qK hqK (fun J hJ ↦ ?_) _).mpr hred
-  -- A Borel candidate is smooth, so it contains every nilpotent element.
+  -- A Borel candidate is smooth, hence reduced, so it contains the base change of `G_red`.
   have : Algebra.Smooth K (FiniteTypeCommHopfAlgCat.quotient _ J) :=
     (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
   have : _root_.IsReduced ((K ⊗[k] H) ⧸ J.toIdeal) := isReduced_of_smooth K _
@@ -145,12 +146,8 @@ theorem IsBorelOverAlgClosed.baseChange {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     -- Both sides apply the base change of the quotient map `H ⟶ H ⧸ R`, once bundled in
     -- `FiniteTypeCommHopfAlgCat` and once in `CommHopfAlgCat`.
     rfl
-  rw [← toIdeal_le_toIdeal, hker, CommHopfAlgCat.baseChangeHopfIdeal_toIdeal,
-    Ideal.map_le_iff_le_comap]
-  intro x hx
-  obtain ⟨n, hn⟩ := (reduction_toIdeal k H ▸ hx : x ∈ nilradical H)
-  rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem]
-  exact IsReduced.eq_zero _ ⟨n, by rw [← map_pow, ← map_pow, hn, map_zero, map_zero]⟩
+  rw [hker]
+  exact CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient J
 
 variable [IsAlgClosed k]
 
