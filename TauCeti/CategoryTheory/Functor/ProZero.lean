@@ -484,20 +484,18 @@ inverse half of the condition, `f i ≫ g = r • X.map u`, is used. -/
 lemma HasScaledProInverse.isProTorsionBy_kernel {X Y : J ⥤ C} {f : X ⟶ Y} {r : R}
     (h : HasScaledProInverse f r) : (Limits.kernel f).IsProTorsionBy r := fun j ↦ by
   obtain ⟨i, u, g, h₁, -⟩ := h j
+  have hι : (Limits.kernel.ι f).app i ≫ f.app i = 0 := by simp [← NatTrans.comp_app]
   refine ⟨i, u, (cancel_mono ((Limits.kernel.ι f).app j)).mp ?_⟩
-  rw [Linear.smul_comp, NatTrans.naturality, ← Linear.comp_smul, ← h₁, ← Category.assoc,
-    ← NatTrans.comp_app, kernel.condition]
-  simp
+  simpa [reassoc_of% hι] using congrArg ((Limits.kernel.ι f).app i ≫ ·) h₁.symm
 
 /-- If `f : X ⟶ Y` has an `r`-scaled pro-inverse, its cokernel is pro-`r`-torsion. Only the right
 inverse half of the condition, `g ≫ f j = r • Y.map u`, is used. -/
 lemma HasScaledProInverse.isProTorsionBy_cokernel {X Y : J ⥤ C} {f : X ⟶ Y} {r : R}
     (h : HasScaledProInverse f r) : (Limits.cokernel f).IsProTorsionBy r := fun j ↦ by
   obtain ⟨i, u, g, -, h₂⟩ := h j
+  have hπ : f.app j ≫ (Limits.cokernel.π f).app j = 0 := by simp [← NatTrans.comp_app]
   refine ⟨i, u, (cancel_epi ((Limits.cokernel.π f).app i)).mp ?_⟩
-  rw [Linear.comp_smul, ← NatTrans.naturality, ← Linear.smul_comp, ← h₂, Category.assoc,
-    ← NatTrans.comp_app, cokernel.condition]
-  simp
+  simpa [hπ] using congrArg (· ≫ (Limits.cokernel.π f).app j) h₂.symm
 
 end Linear
 
@@ -519,18 +517,12 @@ lemma hasScaledProInverse_of_isProTorsionBy {X Y : J ⥤ C} (f : X ⟶ Y) {a b :
   obtain ⟨i₂, u₂, hu₂⟩ := hQ i₁
   set φ := f.app i₁
   have hk : kernel.ι φ ≫ (b • X.map u₁) = 0 := by
-    have e : kernel.ι φ = CategoryTheory.inv (kernelComparison f ((evaluation J C).obj i₁)) ≫
-        (Limits.kernel.ι f).app i₁ := by
-      rw [IsIso.eq_inv_comp]
-      exact kernelComparison_comp_ι _ _
-    rw [e, Category.assoc]
+    rw [show kernel.ι φ = _ from (PreservesKernel.iso_inv_ι ((evaluation J C).obj i₁) f).symm,
+      Category.assoc, Preadditive.IsIso.comp_left_eq_zero]
     simp [← NatTrans.naturality, ← Linear.smul_comp, hu₁]
   have hc : (a • Y.map u₂) ≫ cokernel.π φ = 0 := by
-    have e : cokernel.π φ = (Limits.cokernel.π f).app i₁ ≫
-        CategoryTheory.inv (cokernelComparison f ((evaluation J C).obj i₁)) := by
-      rw [IsIso.eq_comp_inv]
-      exact π_comp_cokernelComparison f ((evaluation J C).obj i₁)
-    simp [e, ← Category.assoc, ← Linear.comp_smul, hu₂]
+    rw [show cokernel.π φ = _ from (PreservesCokernel.π_iso_hom ((evaluation J C).obj i₁) f).symm]
+    simp [← Category.assoc, ← Linear.comp_smul, hu₂]
   let D : Abelian.coimage φ ⟶ X.obj j := cokernel.desc _ _ hk
   let L : Y.obj i₂ ⟶ Abelian.image φ := kernel.lift _ _ hc
   refine ⟨i₂, u₂ ≫ u₁, L ≫ CategoryTheory.inv (Abelian.coimageImageComparison φ) ≫ D, ?_, ?_⟩
@@ -541,17 +533,14 @@ lemma hasScaledProInverse_of_isProTorsionBy {X Y : J ⥤ C} (f : X ⟶ Y) {a b :
       refine (cancel_mono (Abelian.image.ι φ)).mp ?_
       simp only [Category.assoc, Abelian.coimage_image_factorisation, L, Abelian.image.ι,
         kernel.lift_ι, Linear.comp_smul, Linear.smul_comp, φ, NatTrans.naturality]
-    rw [reassoc_of% hL, IsIso.hom_inv_id_assoc, cokernel.π_desc, map_comp, Linear.smul_comp,
-      Linear.comp_smul, smul_smul]
+    simp [reassoc_of% hL, D, smul_smul, mul_comm b a]
   · -- Both sides of `hD` agree after the epimorphism `coimage.π φ`, by naturality of `f` and the
     -- factorisation of `φ` through its coimage and image.
     have hD : D ≫ f.app j =
         Abelian.coimageImageComparison φ ≫ Abelian.image.ι φ ≫ (b • Y.map u₁) := by
       refine (cancel_epi (Abelian.coimage.π φ)).mp ?_
       simp [D, φ, Abelian.coimage_image_factorisation_assoc]
-    rw [Category.assoc, Category.assoc, hD, IsIso.inv_hom_id_assoc]
-    simp only [L, Abelian.image.ι, kernel.lift_ι_assoc, Linear.smul_comp, Linear.comp_smul,
-      map_comp, smul_smul, mul_comm a b]
+    simp [hD, L, Abelian.image.ι, smul_smul, mul_comm a b]
 
 end CommSemiring
 
