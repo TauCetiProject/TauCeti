@@ -44,22 +44,29 @@ classes, when the frames extend over smooth based caps of the ends.
 
   `2 c₁^χ(w) + CZ^χ(Φ₁) + CZ^χ(Φ₂) - CZ^χ(Φ₀) = CZ(q₁) + CZ(q₂) - CZ(q₀) - 2 c₁(A)`
 
-  (`TauCeti.Floer.IsSmoothBasedHomotopy.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq`),
+  (`TauCeti.Floer.IsSmoothBasedHomotopy.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq_add_sub_sub_two_mul_chern`),
   with `CZ(qᵢ)` the Conley–Zehnder index of the cap class `qᵢ`
   (`TauCeti.Floer.SphericalCapClass.conleyZehnderIndex`), whose nearest integer is its grading.
   For a cylinder, `2 c₁^χ(w) + CZ^χ(Φ₂) - CZ^χ(Φ₁) = CZ(q₂) - CZ(q₁) - 2 c₁(A)`
-  (`TauCeti.Floer.IsSmoothBasedHomotopy.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq`).
+  (`TauCeti.Floer.IsSmoothBasedHomotopy.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq_sub_sub_two_mul_chern`).
 
-The left-hand sides are the combinations
-`2 c₁^χ + CZ^χ(Φ₂) - CZ^χ(Φ₁)` and `2 c₁^χ + CZ^χ(Φ₁) + CZ^χ(Φ₂) - CZ^χ(Φ₀)` which do not change
-when the unitary frames along the ends are replaced by others
-(`TauCeti.SmoothTwoForm.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq`,
-`TauCeti.SmoothTwoForm.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq`),
-here read in frames which extend over the caps. The right-hand sides do not depend on the choice
-of cap classes: recapping an end by `B ∈ Γ` lowers its index by `2 c₁(B)`
-(`TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_vadd`) and moves the class `A` by `± B`
-(`TauCeti.Floer.productClass_vadd_out`, `TauCeti.Floer.productClass_vadd_fst`,
-`TauCeti.Floer.productClass_vadd_snd`), and the two changes cancel.
+For the cylinder, the left-hand side is the combination `2 c₁^χ + CZ^χ(Φ₂) - CZ^χ(Φ₁)` which does
+not change when the unitary frames along the ends are replaced by others
+(`TauCeti.SmoothTwoForm.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq`), here
+read in frames which extend over the caps. For the pair of pants, the left-hand side is only the
+analogue of the frame-invariant end-split combination of
+`TauCeti.SmoothTwoForm.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq`:
+there the indices of `Φ₁`, `Φ₂` are read in restrictions of one frame along the end `s = 1`, split
+by reparametrizations `a`, `b` into the two inputs, whereas here the frame along that end is the
+frame `TauCeti.loopwiseTrans` of the input cap frames along the collared concatenation, and the
+indices of `Φ₁`, `Φ₂` are read in the cap frames along `γ₁`, `γ₂`. Identifying the two
+combinations is not proved here.
+
+The right-hand sides do not depend on the choice of cap classes: recapping an end by `B ∈ Γ`
+lowers its index by `2 c₁(B)` (`TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_vadd`) and moves
+the class `A` by `± B` (`TauCeti.Floer.productClass_vadd_out`,
+`TauCeti.Floer.productClass_vadd_fst`, `TauCeti.Floer.productClass_vadd_snd`), and the two changes
+cancel.
 
 ## References
 
@@ -194,6 +201,8 @@ end Class
 
 section Index
 
+namespace IsSmoothBasedHomotopy
+
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)]
 
@@ -207,7 +216,7 @@ twice the relative first Chern number of `(TM, J)` along the cylinder relative t
 `ρ₀`, `ρ₁` of the frames to its ends, plus the Conley–Zehnder index of `Φ₂` read in the restriction
 of `χ₂`, minus that of `Φ₁` read in the restriction of `χ₁`, is `CZ(q₂) - CZ(q₁) - 2 c₁(A)`, for the
 cap classes `q₁`, `q₂` of the caps and the class `A` of the cylinder relative to them. -/
-theorem IsSmoothBasedHomotopy.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq
+theorem two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq_sub_sub_two_mul_chern
     (h : σ.IsNondegenerate) (hJ : σ.Tames J)
     (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
     (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) (hu₁ : IsSmoothBasedCap I γ₁ u₁)
@@ -269,7 +278,8 @@ indices of `Φ₁` and `Φ₂` read in the restrictions of `χ₁` and `χ₂`, 
 restriction of `χ₀`, is `CZ(q₁) + CZ(q₂) - CZ(q₀) - 2 c₁(A)`, for the cap classes `qᵢ` of the caps
 and the class `A = productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀` of the pair of pants
 relative to them. -/
-theorem IsSmoothBasedHomotopy.two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq
+theorem
+    two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq_add_sub_sub_two_mul_chern
     (h : σ.IsNondegenerate) (hJ : σ.Tames J)
     (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
     (hw : IsSmoothBasedHomotopy I γ₀ (γ₁.collaredTrans γ₂) w) (hu₀ : IsSmoothBasedCap I γ₀ u₀)
@@ -337,6 +347,8 @@ theorem IsSmoothBasedHomotopy.two_mul_cylinderClutchingNumber_add_frameConleyZeh
     hu₂.conleyZehnderIndex_eq h hχ₂ hχ₂₀]
   push_cast
   ring
+
+end IsSmoothBasedHomotopy
 
 end Index
 
