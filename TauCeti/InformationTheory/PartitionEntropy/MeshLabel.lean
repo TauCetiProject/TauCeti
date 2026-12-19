@@ -13,12 +13,13 @@ import TauCeti.Algebra.Order.Floor.Ring
 /-!
 # Finite labels at each mesh depth
 
-At depth `n`, take the natural floor of each shifted coordinate times `q^n`.
-Labels are equal exactly when the depths and the cell indices agree.
-For nonnegative shifted coordinates, `TauCeti.abs_sub_lt_one_div_of_natFloor_mul_eq`
-converts equality of indices into a bound on the distance between coordinates.
-By `TauCeti.natFloor_add_mul_pow_eq_of_abs_sub_lt`, a perturbation smaller
-than the distance to the grid keeps one coordinate in its cell.
+The type `MeshLabel` records the depth and one cell index per coordinate.
+The map `meshLabel` computes the indices from the shifted coordinates.
+The lemma `meshLabel_eq_iff` characterizes equality by depth and cell indices.
+
+The label is measurable if the coordinates and the depth are measurable.
+For finitely many coordinates and an integrable depth, the partition has
+finite entropy by `countablePartitionEntropy_meshLabel_ne_top`.
 
 See Margulis and Tomanov, *Invariant measures for actions of unipotent
 groups over local fields on homogeneous spaces* (1994), Lemma 9.2 and
@@ -82,7 +83,7 @@ theorem meshLabel_eq_iff {x y : X} :
 
 variable [MeasurableSpace X]
 
-/-- The mesh is measurable for any family of coordinates and any measurable depth. -/
+/-- The mesh label is measurable when the coordinates and the depth are measurable. -/
 theorem measurable_meshLabel (hm : ∀ i, Measurable (f i)) (hd : Measurable d) :
     Measurable (meshLabel hq hf ht d) := by
   let g (n : ℕ) (x : X) (i : ι) : Fin (q ^ (n + 1)) :=

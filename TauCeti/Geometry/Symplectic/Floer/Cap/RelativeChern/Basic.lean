@@ -123,26 +123,6 @@ private theorem frame_apply_congr {Z : Type*} {u : Z → M} (χ : ∀ z, G ≃L[
 variable [T2Space M] [SigmaCompactSpace M] {σ : SmoothTwoForm I M} {x : M} {γ γ₁ γ₂ : Ω M x}
   {u w u₁ u₂ : ℝ × ℝ → M}
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
-/-- On a frame `χ` over a cap, constant on the edges `t = 0` and `t = 1`, the values there agree. -/
-private theorem apply_eq_of_eq_on_edges {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
-    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
-      χ (s, t) v = χ (1, 0) v) {s s' t t' : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hs' : s' ∈ Icc (0 : ℝ) 1)
-    (ht : t = 0 ∨ t = 1) (ht' : t' = 0 ∨ t' = 1) (v : G) : χ (s, t) v = χ (s', t') v :=
-  (hχ₀ s t hs (by rcases ht with rfl | rfl <;> simp) (Or.inr ht) v).trans
-    (hχ₀ s' t' hs' (by rcases ht' with rfl | rfl <;> simp) (Or.inr ht') v).symm
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
-/-- On a frame `χ` over a cap, constant on its edges, the values along the edge `s = 1` agree. -/
-private theorem apply_eq_of_fst_eq_one {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
-    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
-      χ (s, t) v = χ (1, 0) v) {t t' : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (ht' : t' ∈ Icc (0 : ℝ) 1)
-    (v : G) : χ (1, t) v = χ (1, t') v :=
-  (hχ₀ 1 t ⟨zero_le_one, le_rfl⟩ ht (Or.inl rfl) v).trans
-    (hχ₀ 1 t' ⟨zero_le_one, le_rfl⟩ ht' (Or.inl rfl) v).symm
-
 omit [T2Space M] [SigmaCompactSpace M] in
 /-- Real frames along the loop of a smooth based cap which agree with a frame over the cap,
 constant on its edges at the base point, give a frame of `(TM, J)` along the loop. -/
@@ -156,14 +136,13 @@ private theorem IsSmoothBasedCap.isLoopFrame_complexFrame (hu : IsSmoothBasedCap
     (hρJ : ∀ t v, ρ t (Complex.I • v) = J.toContMDiff 0 (f t) (ρ t v))
     (hρ : ∀ t v, ρ t v = χ (0, t) v) :
     IsLoopFrame f fun t ↦ (J.toContMDiff 0).complexFrame (ρ t) (hρJ t) := by
-  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   refine (J.toContMDiff 0).isLoopFrame_complexFrame ?_ ((hχ.comp (by fun_prop :
     Continuous fun q : unitInterval × G ↦ (((0 : ℝ), (q.1 : ℝ)), q.2))).congr
       fun q ↦ TotalSpace.ext (hf q.1).symm (heq_of_eq (hρ q.1 q.2).symm)) hρJ fun v ↦ ?_
   · rw [hf, hf]
     simpa using (hu.apply_seam_one 0).trans (hu.apply_seam 0).symm
   · rw [hρ, hρ]
-    exact apply_eq_of_eq_on_edges hχ₀ h0 h0 (by simp) (by simp) v
+    exact apply_zero_eq_apply_one_of_eq_on_edges hχ₀ v
 
 omit [T2Space M] [SigmaCompactSpace M] in
 /-- A frame `χ` over a smooth based cap, constant on its edges, read along a strip
@@ -187,9 +166,10 @@ private theorem IsSmoothBasedCap.mk_complexFrame_top_eq_bottom (hu : IsSmoothBas
     (TotalSpace.ext ?_ (heq_of_eq ?_))
   · rw [hf, hf, hg 1, hg 0]
     simpa using (hu.apply_seam_one ⟨_, hg₁ _⟩).trans (hu.apply_seam ⟨_, hg₁ _⟩).symm
-  · exact (frame_apply_congr χ (hg 1) v).trans ((apply_eq_of_eq_on_edges hχ₀
+  · exact (frame_apply_congr χ (hg 1) v).trans ((apply_eq_apply_of_eq_on_edges hχ₀
       (s := (g ![s, 1]).1) (s' := (g ![s, 0]).1) (t := ((1 : unitInterval) : ℝ))
-      (t' := ((0 : unitInterval) : ℝ)) (hg₁ _) (hg₁ _) (by simp) (by simp) v).trans
+      (t' := ((0 : unitInterval) : ℝ)) (hg₁ _) (by simp) (by simp) (hg₁ _) (by simp) (by simp)
+      v).trans
         (frame_apply_congr χ (hg 0) v).symm)
 
 /-- The first Chern number of the sphere bounded by two smooth caps, from frames over them which
@@ -386,15 +366,18 @@ private theorem IsSmoothBasedHomotopy.sweptAngle_eq_zero
           ((1 : ℝ), (i : ℝ)) := by norm_num
     have hR1 (i : unitInterval) : R ![1, i] = x :=
       (hR _).trans (by simpa [hgR₁] using hu₂.apply_one i)
+    have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
     refine frame_trans_symm_eq_of_totalSpaceMk'_eq
       (fun v ↦ (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _
         (TotalSpace.ext ((hR1 t).trans (hR1 0).symm) (heq_of_eq ?_)))
       fun v ↦ (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _
         (TotalSpace.ext ((hR1 t).trans (hR1 0).symm) (heq_of_eq ?_))
-    · exact (frame_apply_congr χ₂ (hgR₁ t) v).trans ((apply_eq_of_fst_eq_one hχ₂₀ t.property
-        (0 : unitInterval).property v).trans (frame_apply_congr χ₂ (hgR₁ 0) v).symm)
-    · exact (frame_apply_congr χ (hW1 t) v).trans ((apply_eq_of_fst_eq_one hχ₀ t.property
-        (0 : unitInterval).property v).trans (frame_apply_congr χ (hW1 0) v).symm)
+    · exact (frame_apply_congr χ₂ (hgR₁ t) v).trans ((apply_eq_apply_of_eq_on_edges hχ₂₀
+        h1 t.property (Or.inl rfl) h1 (0 : unitInterval).property (Or.inl rfl) v).trans
+          (frame_apply_congr χ₂ (hgR₁ 0) v).symm)
+    · exact (frame_apply_congr χ (hW1 t) v).trans ((apply_eq_apply_of_eq_on_edges hχ₀
+        h1 t.property (Or.inl rfl) h1 (0 : unitInterval).property (Or.inl rfl) v).trans
+          (frame_apply_congr χ (hW1 0) v).symm)
   -- At the end `s = 0`, along `γ₂`, the transition is `k₂`.
   have hk (t : unitInterval) : (ΨR ![0, t]).trans (ΦR ![0, t]).symm = k₂ t :=
     (J.toContMDiff 0).complexFrame_trans_complexFrame_symm _ _ fun v ↦
