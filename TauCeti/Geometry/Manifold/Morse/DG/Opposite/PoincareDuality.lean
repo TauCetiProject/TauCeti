@@ -60,7 +60,8 @@ naturally in the DG local system
 * `twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_hom_f_apply` and
   `twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_inv_f_apply`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: the isomorphism and its inverse on coefficients.
-* `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityIso_hom_naturality` and
+* `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityIso_hom_naturality`,
+  `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityIso_inv_naturality` and
   `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityHomologyIso_hom_naturality`: the
   isomorphisms are natural in the DG local system.
 * `TauCeti.IsAdaptedPseudoGradient.homologyπ_dgMorsePoincareDualityHomologyIso_hom`: the
@@ -216,6 +217,27 @@ theorem dgMorsePoincareDualityIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y�
       g)).trans ?_
   funext x
   simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, map_zsmul]
+
+/-- **The inverse of Poincaré duality is natural in the coefficients.** For a morphism
+`φ : 𝓕 ⟶ 𝓖` of DG local systems, the inverse of `dgMorsePoincareDualityIso` commutes with the action
+of `φ` on the shifted DG Morse cochain complexes of `f` and on the DG Morse complexes of `-f`. -/
+@[reassoc]
+theorem dgMorsePoincareDualityIso_inv_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} (φ : 𝓕 ⟶ 𝓖) :
+    ((hX.dgMorseCochainComplexFunctor hf hdense hθ hc S).map φ)⟦(Module.finrank ℝ E : ℤ)⟧' ≫
+        (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓖).inv =
+      (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕).inv ≫
+        ((hX.neg hf).dgMorseComplexFunctor hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negMorseTwistingChainSystem hf hc S)).map φ :=
+  -- As in `dgMorsePoincareDualityIso_hom_naturality`, the stated hypotheses of the complex of `-f`
+  -- agree with the expected ones only up to unfolding `Set.equivOfEq`, so `rw` cannot rewrite the
+  -- goal; the `hom` square is transported through the two inverses in term mode.
+  (Iso.eq_inv_comp _).2 ((Category.assoc _ _ _).symm.trans
+    ((Iso.comp_inv_eq _).2 (hX.dgMorsePoincareDualityIso_hom_naturality hf hdense hθ hc S φ).symm))
 
 /-- **Poincaré duality for DG Morse homology.** The homology in degree `k` of the DG Morse complex
 of `-f` of `negMorseTwistingChainSystem S`, with coefficients in `𝓕`, is the cohomology in degree
