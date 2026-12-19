@@ -385,9 +385,8 @@ theorem span_mtangentConeAt_sup_eq_top_sphereCircleTorusHeight (huv : ⟪v, (u :
   rw [sphereCircleCriticalCircle_coe] at hzp hzq
   obtain ⟨hle₁, hle₂⟩ :=
     sphereHeight_le_and_sphereHeight_le_of_mem_unstableSet_of_mem_stableSet huv h₂ h₁ hX hXb hzp hzq
-  rcases eq_or_eq_or_eq_of_sphereHeight_le
-      ((mem_criticalPoints_sphereCircleHeight_iff u hε.ne' _).1 x.property)
-      ((mem_criticalPoints_sphereCircleHeight_iff u hε.ne' _).1 y.property) hle₁ hle₂ with h | h | h
+  rcases eq_or_eq_or_eq_of_sphereHeight_le_of_mem_criticalPoints_sphereCircleHeight hε.ne'
+      x.property y.property hle₁ hle₂ with h | h | h
   exacts [hxy (Subtype.ext h), ha h, hb h]
 
 /-! ### The negative gradient of a metric `dt² + g₂ + g₁` -/

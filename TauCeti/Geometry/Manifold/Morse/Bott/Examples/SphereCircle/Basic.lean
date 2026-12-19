@@ -202,15 +202,16 @@ theorem mem_criticalPoints_sphereCircleHeight_iff (u : sphere (0 : E) 1) {ε : �
       one_ne_zero) (hφ x.2), mem_criticalPoints, mem_criticalPoints,
     mvfderiv_sphereHeight_eq_zero_iff, mvfderiv_sphereHeight_eq_zero_iff]
 
-omit [Fact (finrank ℝ E = 2 + 1)] in
 /-- Among the four critical points `(±u, ±1)` of `(p, w) ↦ ⟪p, u⟫ + ε Re w`, if `b` lies below `a`
 in both heights, then `a = b`, or `a` is the maximum `(u, 1)`, or `b` is the minimum `(-u, -1)`. -/
-theorem eq_or_eq_or_eq_of_sphereHeight_le {a b : sphere (0 : E) 1 × sphere (0 : ℂ) 1}
-    (ha : (a.1 = u ∨ a.1 = -u) ∧ (a.2 = 1 ∨ a.2 = -1))
-    (hb : (b.1 = u ∨ b.1 = -u) ∧ (b.2 = 1 ∨ b.2 = -1))
+theorem eq_or_eq_or_eq_of_sphereHeight_le_of_mem_criticalPoints_sphereCircleHeight {ε : ℝ}
+    (hε : ε ≠ 0) {a b : sphere (0 : E) 1 × sphere (0 : ℂ) 1}
+    (ha : a ∈ criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
+    (hb : b ∈ criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
     (h₁ : sphereHeight u b.1 ≤ sphereHeight u a.1)
     (h₂ : sphereHeight (1 : sphere (0 : ℂ) 1) b.2 ≤ sphereHeight 1 a.2) :
     a = b ∨ a = (u, 1) ∨ b = (-u, -1) := by
+  rw [mem_criticalPoints_sphereCircleHeight_iff u hε] at ha hb
   obtain ⟨p, w⟩ := a
   obtain ⟨q, w'⟩ := b
   obtain ⟨hp | hp, hw | hw⟩ := ha <;> obtain ⟨hq | hq, hw' | hw'⟩ := hb <;>
