@@ -122,6 +122,13 @@ def additiveContent (Q : R) : ℤ → R
   | .ofNat n => ∑ i ∈ Finset.range n, Q ^ i
   | .negSucc n => -∑ i ∈ Finset.range (n + 1), (Q⁻¹) ^ (i + 1)
 
+/-- Additive quantum content commutes with homomorphisms of fields, including at parameter one. -/
+@[simp]
+theorem map_additiveContent {S F : Type*} [Field S] [FunLike F R S] [RingHomClass F R S]
+    (f : F) (Q : R) (c : ℤ) :
+    f (additiveContent Q c) = additiveContent (f Q) c := by
+  cases c <;> simp [additiveContent, map_sum]
+
 /-- Over a field, the unit-parameter content agrees with the scalar-parameter content. -/
 @[simp]
 theorem unitAdditiveContent_eq_additiveContent (Q : Rˣ) (c : ℤ) :
