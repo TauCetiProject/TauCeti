@@ -48,8 +48,9 @@ vector fields on the square equal to `∂ₓ` near the boundary. Its fibre over 
 diffeomorphisms preserving every horizontal segment (`TauCeti.horizontalRectangleDiff`), and the
 space of such unit vector fields, read through their angle functions, is contractible
 (`ContMDiffMap.contractibleSpace_nhdsZeroAddSubgroup_boundary_Icc_prod`). This file supplies the
-field `V_f` and its continuity; the normalization to angle functions and the homotopy lifting
-property of the map are not treated here.
+field `V_f` and its continuity. Its normalization to angle functions is
+`Diffeomorph.horizontalAngle`, in `TauCeti.Geometry.Diffeomorphism.Rectangle.Angle`; the homotopy
+lifting property of the map is not treated here.
 
 ## References
 
