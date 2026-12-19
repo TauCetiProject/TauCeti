@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 
@@ -25,8 +26,9 @@ matrix functions, where `x - 1` is a residual whose spectral radius, not its nor
 
 ## Main results
 
-* `NormedSpace.hasSum_log_of_spectralRadius_sub_one_lt_one`: the logarithm series converges to
-  `log x` when `ρ(x - 1) < 1`.
+* `NormedSpace.hasSum_log_of_gelfandRadius_sub_one_lt_one`: over any nontrivially normed field
+  of characteristic zero, the logarithm series converges to `log x` when the Gelfand radius
+  `lim ‖(x - 1)ⁿ‖^(1/n)` is less than one; over `ℂ` this is `ρ(x - 1) < 1`.
 * `NormedSpace.exp_log_of_spectralRadius_sub_one_lt_one`: `exp (log x) = x` when `ρ(x - 1) < 1`.
 * `Commute.exp_add_log_exp_neg_mul`: if `x` and `y` commute and `ρ(e^{-x} y - 1) < 1`, then
   `y = exp (x + log (e^{-x} y))`.
@@ -81,19 +83,21 @@ private theorem le_radius_logOneAddSmulSeries (u : 𝔸) {r : ℝ≥0}
     _ ≤ C * (r : ℝ)⁻¹ ^ n * (r : ℝ) ^ n := by gcongr; exact hC n
     _ = C := by rw [mul_assoc, ← mul_pow, inv_mul_cancel₀ hr0'.ne', one_pow, mul_one]
 
-/-- **The logarithm series under a spectral radius condition.** If `ρ(x - 1) < 1`, then
-`log x = ∑ (-1) ^ (n + 1) (x - 1) ^ n / n`, whatever the norm of `x - 1`. -/
-theorem hasSum_log_of_spectralRadius_sub_one_lt_one {x : 𝔸}
-    (hx : spectralRadius ℂ (x - 1) < 1) :
-    HasSum (fun n : ℕ ↦ ((-1) ^ (n + 1) / n : ℂ) • (x - 1) ^ n) (log x) := by
-  rw [log_eq_tsum ℂ]
+/-- **The logarithm series under a spectral radius condition.** If the Gelfand radius
+`lim ‖(x - 1)ⁿ‖^(1/n)` is less than one, then `log x = ∑ (-1) ^ (n + 1) (x - 1) ^ n / n`,
+whatever the norm of `x - 1`. Over `ℂ` the hypothesis is `ρ(x - 1) < 1`, by
+`spectrum.spectralRadius_eq_gelfandRadius`. -/
+theorem hasSum_log_of_gelfandRadius_sub_one_lt_one (𝕂 : Type*) [NontriviallyNormedField 𝕂]
+    [CharZero 𝕂] {A : Type*} [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A] {x : A}
+    (hx : gelfandRadius (x - 1) < 1) :
+    HasSum (fun n : ℕ ↦ ((-1) ^ (n + 1) / n : 𝕂) • (x - 1) ^ n) (log x) := by
+  rw [log_eq_tsum 𝕂]
   refine Summable.hasSum ?_
   have := FormalMultilinearSeries.summable_norm_coeff_smul_pow_of_gelfandRadius_lt
-    (logSeries ℂ ℂ) (a := x - 1) ?_
+    (logSeries 𝕂 𝕂) (a := x - 1) ?_
   · refine this.of_norm.congr fun n ↦ ?_
     simp [logSeries_eq_ofScalars]
-  · rw [← spectrum.spectralRadius_eq_gelfandRadius]
-    exact hx.trans_le (one_le_logSeries_radius ℂ ℂ)
+  · exact (ENNReal.ofReal_lt_one.2 hx).trans_le (one_le_logSeries_radius 𝕂 𝕂)
 
 /-- **`exp ∘ log` under a spectral radius condition.** If `ρ(x - 1) < 1`, then
 `exp (log x) = x`, whatever the norm of `x - 1`. -/
