@@ -483,7 +483,7 @@ theorem exists_bridge_of_inter_eq_singleton
 
 
 /-- Two longest cycles in a `2`-vertex-connected graph cannot meet in exactly one vertex. -/
-theorem not_inter_eq_singleton_of_longest_cycles [Finite V]
+theorem not_inter_eq_singleton_of_longest_cycles
     (hG : G.IsVertexConnected 2) {x : V} {c d : G.Walk x x} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
     (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
