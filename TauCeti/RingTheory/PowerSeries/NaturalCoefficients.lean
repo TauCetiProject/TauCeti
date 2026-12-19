@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
 public import TauCeti.RingTheory.PowerSeries.InvOneSubPow
+public import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Natural coefficients of power series
@@ -123,14 +124,10 @@ theorem HasNaturalCoefficients.subst {R : Type*} [CommRing R]
 theorem coeff_mul_eq_of_coeff_eq {R : Type*} [CommSemiring R]
     {C I D : PowerSeries R} (n : ℕ)
     (h : ∀ k ≤ n, coeff k C = coeff k I) : coeff n (C * D) = coeff n (I * D) := by
-  have ht : trunc (n + 1) C = trunc (n + 1) I := by
-    ext k
-    rw [coeff_trunc, coeff_trunc]
-    split_ifs with hk
-    · exact h k (Nat.lt_succ_iff.mp hk)
-    · rfl
-  rw [coeff_mul_eq_coeff_trunc_mul_trunc C D (Nat.lt_succ_self n), ht,
-    ← coeff_mul_eq_coeff_trunc_mul_trunc I D (Nat.lt_succ_self n)]
+  exact coeff_eq_of_trunc_eq
+    (trunc_mul_eq_of_trunc_eq
+      (trunc_eq_trunc_iff.mpr fun k hk ↦ h k (Nat.lt_succ_iff.mp hk)) rfl)
+    (Nat.lt_succ_self n)
 
 /-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
 theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommRing R]
@@ -301,11 +298,8 @@ theorem finiteEulerInverse_mul_finiteEulerDenominator (R : Type*) [CommRing R]
 theorem constantCoeff_coloredEulerFactor (R : Type*) [CommRing R]
     (d m : ℕ) (hm : m ≠ 0) :
     PowerSeries.constantCoeff (coloredEulerFactor R d m hm) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coloredEulerFactor,
-    PowerSeries.coeff_expand]
-  simp only [dvd_zero, ↓reduceIte, Nat.zero_div]
-  simpa only [PowerSeries.coeff_zero_eq_constantCoeff_apply] using
-    PowerSeries.constantCoeff_invOneSubPow R d
+  rw [coloredEulerFactor, PowerSeries.constantCoeff_expand,
+    PowerSeries.constantCoeff_invOneSubPow]
 
 /-- Every finite Euler inverse has constant coefficient one. -/
 @[simp]
@@ -334,6 +328,9 @@ private theorem coeff_coloredEulerSeries_eq_finiteEulerInverse
       exact (Nat.le_succ i).trans this
   have hconst (i : ℕ) : PowerSeries.constantCoeff (f i) = 1 := by
     exact PowerSeries.constantCoeff_invOneSubPow ℤ (b (i + 1))
+  -- This change unfolds the two local abbreviations and the factor/product definitions.
+  -- The coercion of `i.succPNat` is definitionally `i + 1`; proof irrelevance identifies
+  -- its nonzero proof with `Nat.succ_ne_zero i`, keeping the original expanded factors.
   change PowerSeries.coeff n (∏' i, PowerSeries.expand (m i) (m i).ne_zero (f i)) =
     PowerSeries.coeff n (∏ i ∈ Finset.range N,
       PowerSeries.expand (m i) (m i).ne_zero (f i))
@@ -403,13 +400,13 @@ theorem constantCoeff_coloredEulerSeries (b : ℕ → ℕ) :
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
   simp [coloredEulerSeries]
 
-/-- The integer image of the native colored-partition series has constant coefficient one.
-The normal-form simp lemma is `constantCoeff_coloredEulerSeries`; `constantCoeff_map` then
-simplifies the mapped coefficient. -/
-theorem constantCoeff_map_coloredEulerSeries (b : ℕ → ℕ) :
-    PowerSeries.constantCoeff ((coloredEulerSeries b).map (Nat.castRingHom ℤ)) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map]
-  simp [coloredEulerSeries]
+/-- The image of the native colored-partition series under any ring homomorphism
+from `ℕ` has constant coefficient one. -/
+theorem constantCoeff_map_coloredEulerSeries {R : Type*} [CommSemiring R]
+    (f : ℕ →+* R) (b : ℕ → ℕ) :
+    PowerSeries.constantCoeff ((coloredEulerSeries b).map f) = 1 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_coloredEulerSeries, map_one]
 
 end
 
