@@ -286,10 +286,8 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   let τ := Representation.ofLinearCharacter χ⁻¹
   let e := alternatingResIndEquivOfPair χ i j hij
   let iX : X ≅ FDRep.ofShrink (σ.prod τ) := e.toFDRepIso
-  let iA : FDRep.ofShrink σ ≅ A :=
-    ((FDRep.ofShrinkEquiv σ).trans (.ofEq (FDRep.of_ρ' σ).symm)).toFDRepIso
-  let iB : FDRep.ofShrink τ ≅ B :=
-    ((FDRep.ofShrinkEquiv τ).trans (.ofEq (FDRep.of_ρ' τ).symm)).toFDRepIso
+  let iA : FDRep.ofShrink σ ≅ A := (FDRep.ofShrinkEquiv σ).toFDRepIso
+  let iB : FDRep.ofShrink τ ≅ B := (FDRep.ofShrinkEquiv τ).toFDRepIso
   exact ⟨iX ≪≫ FDRep.ofShrinkProdIso σ τ ≪≫ biprod.mapIso iA iB⟩
 
 variable [CharZero k]

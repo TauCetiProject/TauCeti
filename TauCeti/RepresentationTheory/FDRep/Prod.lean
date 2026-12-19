@@ -153,19 +153,6 @@ theorem ofShrinkProdIso_inr_inv_apply (v : ofShrink ρ) :
       ← comp_hom_hom_hom_apply, Iso.inv_hom_id_assoc, biprod.inr_snd]
     simp
 
-/-- An object of `FDRep R G` is isomorphic to the shrinking of its own representation, by
-the inverse of `FDRep.ofShrinkEquiv`. -/
-noncomputable def isoOfShrink (X : FDRep R G) : X ≅ ofShrink X.ρ :=
-  (ofShrinkEquiv X.ρ).symm.toLinearEquiv.toFDRepIso fun g x ↦
-    Representation.IntertwiningMap.isIntertwining _ _
-      (ofShrinkEquiv X.ρ).symm.toIntertwiningMap g x
-
-/-- `FDRep.isoOfShrink` evaluates as the inverse of `FDRep.ofShrinkEquiv`. -/
-@[simp]
-theorem isoOfShrink_hom_hom_hom_apply (X : FDRep R G) (x : X) :
-    (isoOfShrink X).hom.hom.hom x = (ofShrinkEquiv X.ρ).symm x := by
-  simp [isoOfShrink]
-
 /-- The representation carried by a biproduct in `FDRep` is the product of the
 representations carried by the factors. The biproduct hypotheses are explicit: at this
 generality (`R` a commutative ring, `G` a monoid) `HasBinaryBiproduct` for `FDRep` objects
