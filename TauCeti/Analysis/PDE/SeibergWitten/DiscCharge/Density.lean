@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure
 public import TauCeti.MeasureTheory.Integral.Tent
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import TauCeti.Analysis.Polynomial.ContinuityOfRoots.SimpleRoot
+import TauCeti.Analysis.Polynomial.SimpleRoots.Lipschitz
 
 /-!
 # Lower density of the normalized current from its slices
