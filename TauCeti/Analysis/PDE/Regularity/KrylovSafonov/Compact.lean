@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Sobolev
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
-import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Compactness.LocalComparison
 
 /-!
