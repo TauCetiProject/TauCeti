@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 
 /-!
