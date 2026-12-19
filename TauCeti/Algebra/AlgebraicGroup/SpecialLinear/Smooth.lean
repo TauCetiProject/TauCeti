@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
+public import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Smoothness of the special linear group
@@ -30,6 +31,8 @@ in every characteristic.
   smooth.
 * `TauCeti.SpecialLinear.smoothCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`: the same
   result stated for the finite-type commutative Hopf algebra.
+* `TauCeti.SpecialLinear.instIsReducedCoordinateHopfAlgebra`: over a reduced ring, the coordinate
+  algebra of `SLₙ` is reduced.
 
 ## References
 
@@ -86,6 +89,12 @@ instance instSmoothCoordinateHopfAlgebra :
   let _ : Algebra.FinitePresentation R (coordinateHopfAlgebra R n) :=
     Algebra.FinitePresentation.quotient hfg
   exact ⟨inferInstance, inferInstance⟩
+
+/-- The coordinate algebra of `SLₙ` over a reduced commutative ring is reduced, since it is
+smooth. -/
+instance instIsReducedCoordinateHopfAlgebra [IsReduced R] :
+    IsReduced (coordinateHopfAlgebra R n) :=
+  isReduced_of_smooth R _
 
 /-- The finite-type commutative Hopf algebra representing `SLₙ` has smooth coordinate ring. -/
 theorem smoothCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra :

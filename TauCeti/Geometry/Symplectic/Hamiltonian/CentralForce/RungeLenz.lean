@@ -54,14 +54,14 @@ variable (b : OrthonormalBasis (Fin 2) ℝ V)
 
 /-- A nonzero Runge–Lenz vector rules out a circular critical point of the planar
 Kepler energy–momentum map. No sign assumption on mass or coupling is needed. -/
-theorem isRegularPoint_centralForceEnergyMomentum_kepler_of_rungeLenz_ne_zero
+theorem isRegularPoint_centralForceEnergyMomentumMap_kepler_of_rungeLenz_ne_zero
     {m κ : ℝ} (hm : m ≠ 0)
     {x : V × V} (hq : x.1 ≠ 0) (hA : rungeLenz m κ x ≠ 0) :
     IsRegularPoint 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ)
-      (centralForceEnergyMomentum b m (fun r ↦ -κ / r)) x := by
+      (centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)) x := by
   have hr : ‖x.1‖ ≠ 0 := norm_ne_zero_iff.2 hq
   have hU := hasDerivAt_kepler_potential κ hr
-  refine (isRegularPoint_centralForceEnergyMomentum_iff b hm hU hq).2 fun ⟨hqp, hc⟩ ↦ hA ?_
+  refine (isRegularPoint_centralForceEnergyMomentumMap_iff b hm hU hq).2 fun ⟨hqp, hc⟩ ↦ hA ?_
   have hL := sq_angularMomentum b x
   rw [hqp, zero_pow two_ne_zero, sub_zero] at hL
   have hp : ‖x.2‖ ^ 2 = m * κ / ‖x.1‖ := by
@@ -132,9 +132,9 @@ theorem exists_linearIndependent_fderiv_kepler_of_rungeLenz_ne_zero
   -- The existing central-force regularity criterion supplies independence of `dH` and `dL`.
   have hsurj : Surjective (ContinuousLinearMap.pi ![fderiv ℝ H x, fderiv ℝ L x]) := by
     have hreg :=
-      isRegularPoint_centralForceEnergyMomentum_kepler_of_rungeLenz_ne_zero b hm hq hA
+      isRegularPoint_centralForceEnergyMomentumMap_kepler_of_rungeLenz_ne_zero b hm hq hA
     rw [isRegularPoint_iff_surjective_fderiv,
-      (hasFDerivAt_centralForceEnergyMomentum b hU hq).fderiv] at hreg
+      (hasFDerivAt_centralForceEnergyMomentumMap b hU hq).fderiv] at hreg
     simpa only [H, L, hH.fderiv, hL.fderiv] using hreg
   -- Evaluate a vanishing linear combination first on rotation, then on lifts of `ℝ²`.
   refine ⟨e, Fintype.linearIndependent_iff.2 fun c hc ↦ ?_⟩

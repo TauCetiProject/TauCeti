@@ -27,6 +27,7 @@ is `O` of a slower one, so a decay estimate at one rate gives one at every slowe
 ## Main declarations
 
 * `TauCeti.exp_neg_mul_sub`: `exp (-c (t - R)) = exp (c R) exp (-c t)`.
+* `Real.exp_mul_exp_neg_mul_sub`: `exp (c t) exp (-c (t - R)) = exp (c R)`.
 * `TauCeti.exp_neg_half_mul_sq`: `exp (-(c / 2) t) ^ 2 = exp (-c t)`.
 * `TauCeti.tendsto_exp_neg_mul_norm_cocompact`: for `c > 0`, `exp (-c ‖x‖) → 0` at infinity.
 * `TauCeti.tendsto_cocompact_nhds_zero_of_norm_le_mul_exp`: for `c > 0`, a function at most
@@ -50,6 +51,12 @@ namespace TauCeti
 /-- Shifting the radius in an exponential: `exp (-c (t - R)) = exp (c R) exp (-c t)`. -/
 theorem exp_neg_mul_sub (c t R : ℝ) :
     Real.exp (-(c * (t - R))) = Real.exp (c * R) * Real.exp (-(c * t)) := by
+  rw [← Real.exp_add]
+  ring_nf
+
+/-- Multiplying a shifted decay profile by the opposite exponential leaves its amplitude. -/
+theorem _root_.Real.exp_mul_exp_neg_mul_sub (c t R : ℝ) :
+    Real.exp (c * t) * Real.exp (-(c * (t - R))) = Real.exp (c * R) := by
   rw [← Real.exp_add]
   ring_nf
 

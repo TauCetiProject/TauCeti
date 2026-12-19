@@ -24,6 +24,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
   `G × E`.
 * `GroupExtension.pullback S q`: the pulled-back extension `1 → N → G ×_Q E → G → 1`.
 * `GroupExtension.pullbackSnd S q`: the projection of the fibre product to `E`, covering `q`.
+* `GroupExtension.pullbackSubgroupProdInl`: for a second extension `T` of `Q`, the inclusion of the
+  product of the two kernels into the fibre product of the two projections.
 * `GroupExtension.pullbackSectionComap`: a section of the pullback along `q`, read along
   `f : G' →* G`, as a section of the pullback along `q.comp f`.
 
@@ -110,6 +112,19 @@ theorem rightHom_comp_pullbackSnd :
 theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl := by
   ext n
   rfl
+
+/-- For a second extension `T : GroupExtension N' E' Q`, the inclusion
+`(n', n) ↦ (T.inl n', S.inl n)` of the product of the two kernels into the fibre product
+`E' ×_Q E` of the two projections. -/
+def pullbackSubgroupProdInl {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' Q) :
+    N' × N →* S.pullbackSubgroup T.rightHom :=
+  (T.inl.prodMap S.inl).codRestrict _ fun p => by simp [rightHom_inl]
+
+@[simp]
+theorem coe_pullbackSubgroupProdInl {N' E' : Type*} [Group N'] [Group E']
+    (T : GroupExtension N' E' Q) (p : N' × N) :
+    (S.pullbackSubgroupProdInl T p : E' × E) = (T.inl p.1, S.inl p.2) :=
+  (rfl)
 
 section Comparison
 

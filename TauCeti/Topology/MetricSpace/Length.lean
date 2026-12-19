@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StrictConvexBetween
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
-public import Mathlib.Topology.Connected.PathConnected
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -58,6 +58,9 @@ already has length `edist x y`, by `eVariationOn.edist_le`.
   infimum is attained, by `TauCeti.IsGeodesicSpace.exists_eVariationOn_eq`.
 * `TauCeti.IsLengthSpace.pathConnectedSpace` — a nonempty length space with finite distances is
   path connected.
+* `TauCeti.IsLengthSpace.isPathConnected_eball` and `TauCeti.IsLengthSpace.isPathConnected_ball`
+  give path connectedness of balls of positive radius in a length space.
+* `TauCeti.IsLengthSpace.locallyPathConnectedSpace` — a length space is locally path connected.
 * `TauCeti.IsLengthSpace.isPreconnected_eball` — open balls in an extended-metric length space
   are preconnected; `TauCeti.IsLengthSpace.isPreconnected_ball` is the metric version.
 * `TauCeti.instIsGeodesicSpace` — a real seminormed space is a geodesic space: the affine segment
@@ -187,18 +190,36 @@ theorem IsLengthSpace.exists_eVariationOn_lt_ofReal {X : Type*} [PseudoMetricSpa
   rw [edist_dist]
   exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg |>.2 hr
 
+/-- In a length space, every open extended-metric ball of positive radius is path connected. -/
+theorem IsLengthSpace.isPathConnected_eball [IsLengthSpace X] (p : X) {r : ℝ≥0∞}
+    (hr : 0 < r) : IsPathConnected (Metric.eball p r) := by
+  refine ⟨p, Metric.mem_eball_self hr, fun {y} hy => ?_⟩
+  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt
+    (x := p) (y := y) (by simpa only [Metric.mem_eball, edist_comm] using hy)
+  refine JoinedIn.ofLine hγ.continuousOn hγ.source hγ.target ?_
+  rintro _ ⟨t, ht, rfl⟩
+  have hdist := (eVariationOn.edist_le γ ht (left_mem_Icc.2 zero_le_one)).trans_lt hlen
+  rwa [hγ.source] at hdist
+
+/-- Every open ball of positive radius in a length space is path connected. -/
+theorem IsLengthSpace.isPathConnected_ball {X : Type*} [PseudoMetricSpace X] [IsLengthSpace X]
+    (p : X) {r : ℝ} (hr : 0 < r) : IsPathConnected (Metric.ball p r) := by
+  simpa only [Metric.eball_ofReal] using
+    IsLengthSpace.isPathConnected_eball p (ENNReal.ofReal_pos.mpr hr)
+
+/-- A length space is locally path connected. -/
+theorem IsLengthSpace.locallyPathConnectedSpace [IsLengthSpace X] :
+    LocallyPathConnectedSpace X :=
+  LocallyPathConnectedSpace.of_bases (fun _ => Metric.nhds_basis_eball) fun p _ hr =>
+    IsLengthSpace.isPathConnected_eball p hr
+
 /-- Every open extended-metric ball in a length space is preconnected, including empty balls. -/
 theorem IsLengthSpace.isPreconnected_eball [IsLengthSpace X] (p : X) (r : ℝ≥0∞) :
     IsPreconnected (Metric.eball p r) := by
-  refine isPreconnected_of_forall p fun y hy ↦ ?_
-  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt
-    (x := p) (y := y) (by simpa only [Metric.mem_eball, edist_comm] using hy)
-  refine ⟨γ '' Icc 0 1, ?_, ?_, ?_, isPreconnected_Icc.image γ hγ.continuousOn⟩
-  · rintro _ ⟨t, ht, rfl⟩
-    have hdist := (eVariationOn.edist_le γ ht (left_mem_Icc.2 zero_le_one)).trans_lt hlen
-    rwa [hγ.source] at hdist
-  · exact ⟨0, left_mem_Icc.2 zero_le_one, hγ.source⟩
-  · exact ⟨1, right_mem_Icc.2 zero_le_one, hγ.target⟩
+  rcases eq_zero_or_pos r with rfl | hr
+  · rw [Metric.eball_zero]
+    exact isPreconnected_empty
+  exact (IsLengthSpace.isPathConnected_eball p hr).isConnected.isPreconnected
 
 /-- Every open ball in a length space is preconnected, including empty balls. -/
 theorem IsLengthSpace.isPreconnected_ball {X : Type*} [PseudoMetricSpace X] [IsLengthSpace X]

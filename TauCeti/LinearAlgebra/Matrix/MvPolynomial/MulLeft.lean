@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
 /-!
 # Substituting `z * X` for a rectangular generic matrix
@@ -41,8 +42,13 @@ This is the action of matrices on the rows of the polynomial model of the dual W
 * `Matrix.pderiv_mvPolynomialMulLeft`: the chain rule, summed over the rows in the
   differentiated column.
 * `Matrix.mvPolynomialMulLeft_diagonal`: a diagonal matrix rescales the rows.
-* `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`: a square `g` multiplies a maximal minor by
-  `det g`.
+* `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`,
+  `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det`,
+  `Matrix.rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id`, and
+  `Matrix.rename_sigmaMk_mvPolynomialMinor`: a square `g` multiplies a maximal minor by `det g`, a
+  rectangular `g` sends the all-rows minor on columns `c` to the determinant of the square product
+  `g.map C * (mvPolynomialX m n R).submatrix id c`, and the same identities lift to a single place
+  of a multi-place polynomial ring.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
   rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
 * `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
@@ -166,6 +172,55 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor {R : Type*} [CommRing R] [Decidabl
   rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
     submatrix_mul _ _ _ id _ Function.bijective_id, det_mul]
   simp [mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
+
+/-- Substituting `g * X` for a rectangular matrix `g : Matrix m' m R` sends the minor of the
+generic `m' × n` matrix on all rows and the columns `c` to the determinant of the square product
+`g.map C * (mvPolynomialX m n R).submatrix id c`. -/
+theorem mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det {R : Type*} [CommRing R]
+    [Fintype m'] [DecidableEq m'] (g : Matrix m' m R) (c : m' → n) :
+    mvPolynomialMulLeft g (mvPolynomialMinor R id c) =
+      (g.map C * (mvPolynomialX m n R).submatrix id c).det := by
+  rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
+    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
+
+/-- The single-place image under `rename (Sigma.mk τ)` of
+`mvPolynomialMulLeft ξ (mvPolynomialMinor R id c)` equals the determinant of the square product
+`ξ.map C * Matrix.of (fun i l ↦ X ⟨τ, i, c l⟩)` in the multi-place polynomial ring. -/
+theorem rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id {R Φ : Type*} [CommRing R]
+    {m n : Φ → Type*} {k : Type*} {τ : Φ} [Fintype (m τ)] [Fintype k] [DecidableEq k]
+    (ξ : Matrix k (m τ) R) (c : k → n τ) :
+    rename (Sigma.mk τ) (mvPolynomialMulLeft ξ (mvPolynomialMinor R id c)) =
+      (ξ.map C * Matrix.of fun (i : m τ) (l : k) ↦
+        (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)).det := by
+  rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, AlgHom.map_det_map_C_mul,
+    MvPolynomial.algebraMap_eq, map_rename_sigmaMk_submatrix_mvPolynomialX]
+  simp only [id_eq]
+
+/-- The single-place image under `rename (Sigma.mk τ)` of `mvPolynomialMinor R r c` equals the
+determinant of the square product `((1 : Matrix (m τ) (m τ) R).submatrix r id).map C * Matrix.of
+(fun i l ↦ X ⟨τ, i, c l⟩)` in the multi-place polynomial ring. -/
+theorem rename_sigmaMk_mvPolynomialMinor {R Φ : Type*} [CommRing R] {m n : Φ → Type*}
+    {k : Type*} {τ : Φ} [Fintype (m τ)] [DecidableEq (m τ)] [Fintype k] [DecidableEq k]
+    (r : k → m τ) (c : k → n τ) :
+    rename (Sigma.mk τ) (mvPolynomialMinor R r c) =
+      (((1 : Matrix (m τ) (m τ) R).submatrix r id).map C *
+        Matrix.of fun (i : m τ) (l : k) ↦
+          (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)).det := by
+  have hrow : (((1 : Matrix (m τ) (m τ) R).submatrix r id).map C *
+        Matrix.of fun (i : m τ) (l : k) ↦
+          (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)) =
+      Matrix.of fun (i : k) (l : k) ↦
+        (X ⟨τ, r i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R) := by
+    rw [← Matrix.submatrix_map, Matrix.map_one C (map_zero C) (map_one C)]
+    have h1 := Matrix.one_submatrix_mul r (Equiv.refl (m τ))
+      (Matrix.of fun (i : m τ) (l : k) ↦
+        (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R))
+    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.id_comp] at h1
+    rw [h1]
+    ext i l
+    simp
+  simp [hrow, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply,
+    map_rename_sigmaMk_submatrix_mvPolynomialX]
 
 /-- **Substitution in a minor, by the Cauchy–Binet formula.** Substituting `g * X` for a rectangular
 matrix `g : Matrix m' m R` sends the minor of the generic `m' × n` matrix on the rows `row` and the

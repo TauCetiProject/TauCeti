@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pushforward
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -110,38 +109,29 @@ theorem covectorPushforward_chartCone_subset_chartCone_covectorPushforward
   obtain ⟨hzW, hzK⟩ := hA z hzA
   obtain ⟨hzc, hfz⟩ := f.mem_chartPreimage.1 hzW
   -- Write `z = c_β x`, and `ζ` as the reading of a covector `η` at `f x`.
+  simp only [Function.comp_apply] at hzw
   set x := (scalarDensityChart I β).symm z
   have hx : x ∈ (scalarDensityChart I β).source := (scalarDensityChart I β).map_target hzc
   have hcx : scalarDensityChart I β x = z := (scalarDensityChart I β).right_inv hzc
   obtain ⟨η, hη⟩ := readCovector_surjective hfz ζ
-  rw [readCovector_def] at hη
   -- By the chain rule, `DΦ(z)ᵀ ζ` is the reading of `η ∘ D f(x)` in `c_β`.
-  have hadj := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart (f := f) hx hfz η
+  have hadj := adjoint_fderiv_readCovector hx hfz f.contMDiff.continuous.continuousAt η
   rw [hη, hcx] at hadj
   refine mem_chartCone_iff.2 ⟨TotalSpace.mk (f x) η, ContMDiffMap.mem_covectorPushforward.2
     ⟨x, hzK, rfl, ?_⟩, hfz,
-    Prod.ext (by simpa using hzw) ((readCovector_def _ _ _).trans hη)⟩
+    Prod.ext (by simpa using hzw) hη⟩
   rcases h with hΓ | ⟨hζ0, h0⟩
   · -- A covector of `Γ` read as `(c_β x, DΦ(z)ᵀ ζ)` is `η ∘ D f(x)` at `x`.
     left
     rw [hadj, ← hcx] at hΓ
-    obtain ⟨⟨x', ξ⟩, hp, hx's, hpq⟩ := mem_chartCone_iff.1 hΓ
-    rw [readCovector_def] at hpq
-    have hx' : x' = x := (scalarDensityChart I β).injOn hx's hx (congrArg Prod.fst hpq)
-    subst hx'
-    have hξ : ξ = η ∘L mfderiv I J f x :=
-      ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hx).1
-        ((toDual ℝ E).symm.injective (congrArg Prod.snd hpq))
-    rwa [← hξ]
+    exact (readCovector_mem_chartCone_iff hx).mp hΓ
   · -- A nonzero `ζ` with `DΦ(z)ᵀ ζ = 0` is the reading of a nonzero `η` with `η ∘ D f(x) = 0`.
     right
     refine ⟨fun hη0 ↦ hζ0 ?_, ?_⟩
     · have hη0' : η = 0 := hη0
-      rw [← hη, hη0']
-      exact (toDual ℝ E').symm.map_eq_zero_iff.2 (ContinuousLinearMap.zero_comp _)
-    · rw [h0, ← hcx] at hadj
-      exact ((scalarDensityChart I β).toDual_symm_comp_mfderiv_symm_eq_zero_iff
-        (contMDiffOn_baseSetChart _ β) (contMDiffOn_baseSetChart_symm _ β) hx).1 hadj.symm
+      exact hη.symm.trans ((readCovector_eq_zero_iff hfz).2 hη0')
+    · rw [h0] at hadj
+      exact (readCovector_eq_zero_iff hx).1 hadj.symm
 
 /-! ### Continuity of the pushforward -/
 

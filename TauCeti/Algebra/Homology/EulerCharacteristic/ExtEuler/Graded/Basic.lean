@@ -370,7 +370,7 @@ theorem coeff_truncatedGradedExtEuler {X Y : C}
         (-1 : ℤ) ^ n * (Module.finrank k (GradedExt.{w} e X Y n (-j)) : ℤ) := by
   rw [truncatedGradedExtEuler]
   let coeffHom : LaurentPolynomial ℤ →+ ℤ :=
-    (Finsupp.applyAddHom j).comp AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
+    (FunLike.evalAddMonoidHom (ℤ →₀ ℤ) j).comp AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
   calc
     (∑ n ∈ Finset.range N,
         ((-1 : ℤ) ^ n) • gradedExtDimension k e (h.finiteLaurentSupport n)).coeff j =

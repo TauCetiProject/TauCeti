@@ -32,6 +32,8 @@ ideal `v` stays prime in `F`.
 * `Ideal.map_algebraMap_eq_of_inertiaDeg_eq_finrank`: for an extension `F / K` of number fields,
   an ideal `v` of `𝓞 K` with a prime above it of full residue degree `[F : K]` generates that
   prime.
+* `Ideal.inertiaDeg_map_of_isPrime_map`: conversely, if a prime `v` of `𝓞 K` stays prime in `F`,
+  then `v 𝓞 F` has residue degree `[F : K]` over `v`.
 -/
 
 public section
@@ -108,5 +110,22 @@ theorem map_algebraMap_eq_of_inertiaDeg_eq_finrank {K F : Type*} [Field K] [Numb
     exact pow_ne_zero _ (absNorm_eq_zero_iff.not.mpr hv)
   rw [hJ, map_mul, Nat.mul_eq_left hP₀, absNorm_eq_one_iff] at hN
   rw [hJ, hN, mul_top]
+
+/-- **The residue degree above an inert prime.** If a prime `v` of `𝓞 K` stays prime in an
+extension `F` of number fields, then `v 𝓞 F` has residue degree `[F : K]` over `v`: its absolute
+norm is both `N(v) ^ f` and `N(v) ^ [F : K]`. -/
+theorem inertiaDeg_map_of_isPrime_map {K F : Type*} [Field K] [NumberField K] [Field F]
+    [NumberField F] [Algebra K F] (v : Ideal (𝓞 K)) [v.IsPrime]
+    [(v.map (algebraMap (𝓞 K) (𝓞 F))).IsPrime] :
+    (v.map (algebraMap (𝓞 K) (𝓞 F))).inertiaDeg (𝓞 K) = finrank K F := by
+  obtain rfl | hv := eq_or_ne v ⊥
+  · rw [map_bot, inertiaDeg_bot_eq_finrank, IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F]
+  have := IsPrime.isMaximal ‹_› hv
+  have : (v.map (algebraMap (𝓞 K) (𝓞 F))).LiesOver v :=
+    ⟨(comap_map_eq_self_of_isMaximal _ IsPrime.ne_top').symm⟩
+  have h := absNorm_pow_inertiaDeg v (v.map (algebraMap (𝓞 K) (𝓞 F)))
+  rw [absNorm_algebraMap_ringOfIntegers] at h
+  exact Nat.pow_right_injective (Nat.one_lt_iff_ne_zero_and_ne_one.2
+    ⟨absNorm_eq_zero_iff.not.2 hv, absNorm_eq_one_iff.not.2 IsPrime.ne_top'⟩) h
 
 end Ideal

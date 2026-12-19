@@ -172,10 +172,9 @@ private theorem transverse_inter
   obtain ⟨q, hq, hyq⟩ := mem_iUnion₂.1 hy.2
   obtain ⟨L₁, ψ₁, -, hy₁, hψ₁, h₁⟩ := hX.exists_isSliceChart_biUnion_unstableSet hC hCo hp hyp
   obtain ⟨L₂, ψ₂, -, hy₂, hψ₂, h₂⟩ := hX.exists_isSliceChart_biUnion_stableSet hD hDo hq hyq
-  exact ⟨exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
-      hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _),
-    span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
-      hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _)⟩
+  obtain ⟨ψ, hyψ, hψ, hs, hT⟩ := exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq
+    (by simp) hψ₁ hψ₂ h₁ h₂ hy₁ hy₂ htr
+  exact ⟨⟨ψ, hyψ, hψ, hs⟩, hT⟩
 
 /-- **A slice chart for a transverse intersection.** If `W^u(C)` and `W^s(D)` meet transversally at
 `y`, then near `y` a chart of the maximal atlas flattens their intersection, the set of points on

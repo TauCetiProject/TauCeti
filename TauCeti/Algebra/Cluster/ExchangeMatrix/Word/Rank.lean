@@ -7,45 +7,51 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
-public import Mathlib.Data.Int.Cast.Field
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Smul
 
 /-!
 # Column rank and independence along mutation words
 
-For finite ambient row types, mutation words preserve the rank and column independence of extended
-exchange matrices, including rectangular matrices with singular principal blocks. The chosen
+Mutation words preserve the cardinal rank and column independence of extended exchange matrices
+over any ring, including for infinite row and column types. The chosen
 symmetrizer supplies the zero mutable diagonal needed by the one-step factorization.
-We iterate `rank_matrixMutation` and `linearIndependent_col_matrixMutation_iff`; the literature
-references for these one-step results are in `ExchangeMatrix.Factorization`.
+See `ExchangeMatrix.Factorization` for the one-step results and their references.
 
-For polynomial exchange columns, exact division by column degrees is nonzero scalar rescaling.
+Each polynomial exchange column is its degree times the corresponding divided column.
 The theorem `dvd_matrixMutationWord_iff` propagates divisibility along the word, so the divided
-columns retain independence over any field where the degrees remain nonzero.
+columns retain independence over any ring where the degrees are regular.
 -/
 
 public noncomputable section
 
 namespace TauCeti.ExchangeMatrix
 
-variable {I K : Type*} [DecidableEq I] [DecidableEq K] [Finite I]
-    {row : K ↪ I} (B : ExchangeMatrix row)
+variable {I K : Type*} [DecidableEq I] [DecidableEq K]
+    {row : K ↪ I} (B : ExchangeMatrix row) {R : Type*} [Ring R]
 
-/-- A finite mutation word preserves column rank after scalar change to any commutative ring. -/
+/-- A mutation word preserves the cardinal rank of the column span over any ring. -/
 @[simp]
-theorem rank_matrixMutationWord {R : Type*} [CommRing R] (w : List K) :
-    ((matrixMutationWord row B.matrix w).map ((↑) : ℤ → R)).rank =
-      (B.matrix.map ((↑) : ℤ → R)).rank := by
+theorem cRank_matrixMutationWord (w : List K) :
+    ((matrixMutationWord row B.matrix w).map ((↑) : ℤ → R)).cRank =
+      (B.matrix.map ((↑) : ℤ → R)).cRank := by
   induction w generalizing B with
   | nil => simp
   | cons k w ih =>
     rw [matrixMutationWord_cons, ← mutation_matrix, ih, mutation_matrix]
-    exact rank_matrixMutation row B.matrix k (B.matrix_row_self k)
+    exact cRank_matrixMutation row B.matrix k (B.matrix_row_self k)
+
+/-- A mutation word preserves the finrank of the column span over any ring. -/
+@[simp]
+theorem rank_matrixMutationWord (w : List K) :
+    ((matrixMutationWord row B.matrix w).map ((↑) : ℤ → R)).rank =
+      (B.matrix.map ((↑) : ℤ → R)).rank := by
+  rw [← Matrix.cRank_toNat_eq_rank, ← Matrix.cRank_toNat_eq_rank, B.cRank_matrixMutationWord]
 
 /-- Mutation words preserve column independence. No full-rank assumption is imposed on the
 principal block, and the scalar ring is allowed to be trivial. -/
 @[simp]
-theorem linearIndependent_col_matrixMutationWord_iff {R : Type*} [CommRing R] (w : List K) :
+theorem linearIndependent_col_matrixMutationWord_iff (w : List K) :
     LinearIndependent R ((matrixMutationWord row B.matrix w).map ((↑) : ℤ → R)).col ↔
       LinearIndependent R (B.matrix.map ((↑) : ℤ → R)).col := by
   induction w generalizing B with
@@ -55,28 +61,29 @@ theorem linearIndependent_col_matrixMutationWord_iff {R : Type*} [CommRing R] (w
     exact linearIndependent_col_matrixMutation_iff row B.matrix k (B.matrix_row_self k)
 
 /-- Exact division of polynomial exchange columns preserves independence along every mutation
-word, provided each degree remains nonzero in the scalar field. Each degree `r j` is assumed
+word, provided each degree acts injectively on the scalar ring. Each degree `r j` is assumed
 to divide every entry of column `j` of the initial matrix. Negative degrees and positive
 characteristic are allowed. -/
-theorem linearIndependent_col_ediv_matrixMutationWord_iff {F : Type*} [Field F]
-    (r : K → ℤ) (hr : ∀ j, (r j : F) ≠ 0) (hdiv : ∀ i j, r j ∣ B.matrix i j) (w : List K) :
-    LinearIndependent F
+theorem linearIndependent_col_ediv_matrixMutationWord_iff
+    (r : K → ℤ) (hr : ∀ j, IsRightRegular (r j : R))
+    (hdiv : ∀ i j, r j ∣ B.matrix i j) (w : List K) :
+    LinearIndependent R
         ((Matrix.of fun i j ↦ matrixMutationWord row B.matrix w i j / r j).map
-          ((↑) : ℤ → F)).col ↔
-      LinearIndependent F (B.matrix.map ((↑) : ℤ → F)).col := by
+          ((↑) : ℤ → R)).col ↔
+      LinearIndependent R (B.matrix.map ((↑) : ℤ → R)).col := by
   have hd (i : I) (j : K) : r j ∣ matrixMutationWord row B.matrix w i j :=
     (dvd_matrixMutationWord_iff (row := row) (B := B.matrix) (d := r j) (j := j) w).mpr
       (fun a ↦ hdiv a j) i
-  let u : K → Fˣ := fun j ↦ (Units.mk0 (r j : F) (hr j))⁻¹
-  have hc :
-      ((Matrix.of fun i j ↦ matrixMutationWord row B.matrix w i j / r j).map
-        ((↑) : ℤ → F)).col =
-        u • ((matrixMutationWord row B.matrix w).map ((↑) : ℤ → F)).col := by
+  let v := (Matrix.of fun i j ↦ matrixMutationWord row B.matrix w i j / r j).map
+    ((↑) : ℤ → R)
+  have hc : (fun j ↦ (r j : R)) • v.col =
+      ((matrixMutationWord row B.matrix w).map ((↑) : ℤ → R)).col := by
     ext j i
-    simp only [Matrix.col_apply, Matrix.map_apply, Matrix.of_apply, Pi.smul_apply', Pi.smul_apply,
-      Units.smul_def, smul_eq_mul]
-    rw [Int.cast_div (hd i j) (hr j)]
-    simp [u, div_eq_mul_inv, mul_comm]
-  rw [hc, LinearIndependent.units_smul_iff, linearIndependent_col_matrixMutationWord_iff]
+    simp only [v, Pi.smul_apply', Pi.smul_apply, smul_eq_mul, Matrix.col_apply,
+      Matrix.map_apply, Matrix.of_apply, ← Int.cast_mul, Int.mul_ediv_cancel' (hd i j)]
+  rw [← linearIndependent_col_matrixMutationWord_iff B w, ← hc]
+  refine ⟨fun h ↦ h.smul_of_isRightRegular hr, fun h ↦ ?_⟩
+  apply LinearIndependent.of_smul (w := r)
+  simpa only [Pi.smul_def', Int.cast_smul_eq_zsmul] using h
 
 end TauCeti.ExchangeMatrix
