@@ -527,7 +527,7 @@ private theorem subsingleton_spanQuot_of_eq_one (hn : n = 1) :
     rw [← ha, ← hb]
     simp only [map_zsmul, LinearMap.smul_apply, smul_eq_mul,
       C.integralForm_apply, Fintype.sum_subsingleton _ (0 : ZMod 1)]
-    simp [cyclePairing_one]
+    simp only [cyclePairing_one, mul_zero]
   have hzero : (L.restrict C.span).form = 0 := by
     have hres : L.integralForm.restrict C.span = 0 := by ext u v; exact hform u v
     simp [restrict_form, hres]
