@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Adjoint.Conjugation.LieGroup
+public import TauCeti.Geometry.Lie.Adjoint.Conjugation
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Effective
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Basic
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
 import TauCeti.Geometry.Lie.Subgroup.Countable.Basic
 import TauCeti.Geometry.Manifold.Instances.Unitary.Special.TangentSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
@@ -33,9 +32,9 @@ surface of genus `g`.
 
 The conjugation action of `SU(r)` is not free: the center `Z(SU(r)) ≅ μ_r` acts trivially. By the
 coprime stabilizer theorem (`TauCeti.relationSet_stabilizer_central`), it is exactly the
-stabilizer of every point (`TauCeti.GaugeModuli.stabilizer_conjAct_relationSet`), hence the kernel
-of the action (`TauCeti.GaugeModuli.ker_toPermHom_conjAct_relationSet`), so that the effective
-action of `PSU(r) = SU(r) ⧸ Z(SU(r))` is free. The action is smooth
+stabilizer of every point (`TauCeti.stabilizer_conjAct_relationSet`), hence the kernel of the
+action (`TauCeti.ker_toPermHom_conjAct_relationSet`), so that the effective action of
+`PSU(r) = SU(r) ⧸ Z(SU(r))` is free. The action is smooth
 (`TauCeti.GaugeModuli.contMDiffSMul_conjAct_relationSet`), since it is the restriction of the
 coordinatewise conjugation of `SU(r)^{2g}` to an embedded submanifold, and proper, since `SU(r)` is
 compact. The orbit manifold theorem for actions with a single stabilizer
@@ -55,9 +54,6 @@ norm.
 
 ## Main results
 
-* `TauCeti.GaugeModuli.stabilizer_conjAct_relationSet`,
-  `TauCeti.GaugeModuli.ker_toPermHom_conjAct_relationSet`: every point of the coprime relation set
-  has stabilizer the center, which is the kernel of the conjugation action.
 * `TauCeti.GaugeModuli.contMDiffSMul_conjAct_relationSet`: simultaneous conjugation is a smooth
   action on the coprime relation set.
 * `TauCeti.GaugeModuli.isManifold_relationModuli`: the coprime relation moduli is a smooth
@@ -90,7 +86,6 @@ namespace TauCeti.GaugeModuli
 variable {r g : ℕ} {ζ : ℂ}
 
 local notation "𝓢" => Matrix.specialUnitaryGroup.model (Fin r) ℂ
-local notation "𝓢ᵍ" => ModelWithCorners.pi fun _ : Fin g ↦ ModelWithCorners.prod 𝓢 𝓢
 -- The model space of `SU(r)`: the Lie algebra of its embedded subgroup of units.
 local notation "𝔰𝔲ᵣ" => LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
   (I := 𝓘(ℝ, Matrix (Fin r) (Fin r) ℂ)) (TauCeti.GLSpecialUnitary (Fin r) ℂ))
@@ -105,27 +100,6 @@ local notation "𝓜" => ProperSMul.QuotientModelSpace (Subgroup.QuotientModelSp
   (Fin (finrank ℝ (Fin g → 𝔰𝔲ᵣ × 𝔰𝔲ᵣ) - finrank ℝ 𝔰𝔲ᵣ) → ℝ)
 
 /-! ### Stabilizers -/
-
-/-- **Every point of the coprime relation set has stabilizer the center.** When `ζ` is a primitive
-`r`-th root of unity, an element of `SU(r)` fixes a point of `relationSet r ζ g` under simultaneous
-conjugation exactly when it is central. -/
-theorem stabilizer_conjAct_relationSet (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
-    stabilizer (ConjAct (specialUnitaryGroup (Fin r) ℂ)) x =
-      Subgroup.center (ConjAct (specialUnitaryGroup (Fin r) ℂ)) := by
-  ext u
-  obtain ⟨v, rfl⟩ := ConjAct.toConjAct.surjective u
-  rw [mem_stabilizer_iff, conjAct_smul_relationSet_eq_self_iff hζ, Subgroup.mem_center_iff,
-    Subgroup.mem_center_iff, ConjAct.toConjAct.surjective.forall]
-  simp only [← map_mul, ConjAct.toConjAct.injective.eq_iff]
-
-/-- **The kernel of the conjugation action on the coprime relation set is the center.** When `ζ`
-is a primitive `r`-th root of unity and `relationSet r ζ g` is nonempty, the elements of `SU(r)`
-acting trivially on it by simultaneous conjugation are exactly the central ones. -/
-theorem ker_toPermHom_conjAct_relationSet (hζ : IsPrimitiveRoot ζ r)
-    [Nonempty (relationSet r ζ g)] :
-    (toPermHom (ConjAct (specialUnitaryGroup (Fin r) ℂ)) (relationSet r ζ g)).ker =
-      Subgroup.center (ConjAct (specialUnitaryGroup (Fin r) ℂ)) :=
-  ker_toPermHom_eq_of_forall_stabilizer_eq (stabilizer_conjAct_relationSet hζ)
 
 /-- Every point of the coprime relation set has stabilizer the kernel of the action. -/
 private theorem stabilizer_eq_ker (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
@@ -236,22 +210,20 @@ theorem finrank_quotientModelSpace_conjAct_relationSet (hζ : IsPrimitiveRoot ζ
     finrank ℝ 𝓜 = (2 * g - 2) * (r ^ 2 - 1) := by
   have : T2Space (ConjAct (specialUnitaryGroup (Fin r) ℂ)) := (𝓢).t2Space_of_lieGroup ∞
   -- The center of `SU(r)` is finite, so its Lie algebra is zero.
-  have hK : TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓢) 𝓚 = ⊥ := by
+  have hK : finrank ℝ (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓢) 𝓚).toSubmodule = 0 := by
     rw [ker_toPermHom_conjAct_relationSet hζ]
     have : Finite (Subgroup.center (ConjAct (specialUnitaryGroup (Fin r) ℂ))) :=
-      inferInstanceAs (Finite (Subgroup.center (specialUnitaryGroup (Fin r) ℂ)))
-    exact TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable (Set.toFinite _).countable
-  have hsu : finrank ℝ 𝔰𝔲ᵣ = r ^ 2 - 1 := by
-    have := specialUnitaryGroup.finrank_groupLieAlgebra (n := Fin r)
-    rw [Fintype.card_fin] at this
-    rw [sq]
-    -- The Lie algebra of `SU(r)` is the tangent space at `1`, which is by definition the model
-    -- space `𝔰𝔲ᵣ` of its smooth structure.
-    exact this
-  have hR := finrank_sub_finrank_specialUnitary r g
-  simp only [ProperSMul.QuotientModelSpace, Subgroup.QuotientModelSpace, finrank_euclideanSpace,
-    Fintype.card_fin, finrank_fin_fun]
-  rw [hR, hK, hsu, LieSubalgebra.bot_toSubmodule, finrank_bot, Nat.sub_zero, ← Nat.sub_one_mul,
-    Nat.sub_sub]
+      Finite.of_equiv _
+        (Subgroup.centerCongr (ConjAct.toConjAct (G := specialUnitaryGroup (Fin r) ℂ))).toEquiv
+    rw [TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable (I := 𝓢)
+      (K := Subgroup.center _) (Set.toFinite _).countable, LieSubalgebra.bot_toSubmodule,
+      finrank_bot]
+  -- Both model spaces are Euclidean spaces of the difference of the dimensions of their factors.
+  simp only [ProperSMul.finrank_quotientModelSpace, finrank_fin_fun, hK,
+    finrank_sub_finrank_specialUnitary]
+  rw [finrank_specialUnitaryModel]
+  -- Only the identity `(2g - 1) k - k = (2g - 2) k`, with `k = r² - 1`, remains.
+  simp only [Nat.sub_zero, Nat.sub_mul, one_mul]
+  omega
 
 end TauCeti.GaugeModuli

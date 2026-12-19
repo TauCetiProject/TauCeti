@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.ScalarCommutator
@@ -41,11 +42,12 @@ every element of `SU(r)` commuting with all entries lies in the center of `SU(r)
 (`TauCeti.relationSet_stabilizer_central`).
 
 Consequently, on `relationSet r ζ g`, every `SU(r)`-stabilizer under simultaneous conjugation equals
-the center `Z(SU(r))` (`TauCeti.conjAct_smul_relationSet_eq_self_iff`), and the induced action of
-`PSU(r)` is free (`TauCeti.psu_smul_relationSet_eq_self_iff`,
-`TauCeti.stabilizer_psu_relationSet_eq_bot`, `TauCeti.isCancelSMul_psu_relationSet`, hence
-faithful whenever `relationSet r ζ g` is nonempty). Without the primitivity hypothesis this fails:
-for `r = 2`, `ζ = 1` the pair `(1, 1)` is a solution stabilized by all of `SU(2)`.
+the center `Z(SU(r))` (`TauCeti.conjAct_smul_relationSet_eq_self_iff`,
+`TauCeti.stabilizer_conjAct_relationSet`), and the induced action of `PSU(r)` is free
+(`TauCeti.psu_smul_relationSet_eq_self_iff`, `TauCeti.stabilizer_psu_relationSet_eq_bot`,
+`TauCeti.isCancelSMul_psu_relationSet`, hence faithful whenever `relationSet r ζ g` is nonempty).
+Without the primitivity hypothesis this fails: for `r = 2`, `ζ = 1` the pair `(1, 1)` is a solution
+stabilized by all of `SU(2)`.
 
 This file also provides the algebraic central-twist action of `(Z(SU(r)) × Z(SU(r)))^g`
 (representing `H¹(X; μ_r)` for `r ≥ 1`, and trivial at `r = 0`) on `relationSet r ζ g`, together
@@ -84,6 +86,9 @@ with its commutativity with the `SU(r)` and `PSU(r)` conjugation actions.
 * `TauCeti.conjAct_smul_relationSet_eq_self_iff`, `TauCeti.psu_smul_relationSet_eq_self_iff`,
   `TauCeti.stabilizer_psu_relationSet_eq_bot`, `TauCeti.isCancelSMul_psu_relationSet`: exact
   `SU(r)`-stabilizer characterization and freeness of the `PSU(r)` action on `relationSet r ζ g`.
+* `TauCeti.stabilizer_conjAct_relationSet`, `TauCeti.ker_toPermHom_conjAct_relationSet`: every
+  point of `relationSet r ζ g` has `SU(r)`-stabilizer the center, which is therefore the kernel of
+  the conjugation action when `relationSet r ζ g` is nonempty.
 -/
 
 public section
@@ -425,6 +430,31 @@ theorem conjAct_smul_relationSet_eq_self_iff {r : ℕ} {ζ : ℂ}
     exact ⟨(ConjAct.toConjAct_smul_eq_self_iff u _).mp hj₁,
       (ConjAct.toConjAct_smul_eq_self_iff u _).mp hj₂⟩
   · exact fun hu => conjAct_smul_relationSet_eq_self_of_mem_center hu x
+
+/-- **Every point of the coprime relation set has stabilizer the center.** When `ζ` is a primitive
+`r`-th root of unity, an element of `SU(r)` fixes a point of `relationSet r ζ g` under simultaneous
+conjugation exactly when it is central. -/
+@[simp]
+theorem stabilizer_conjAct_relationSet {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) {g : ℕ}
+    (x : relationSet r ζ g) :
+    MulAction.stabilizer (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) x =
+      Subgroup.center (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) := by
+  ext u
+  obtain ⟨v, rfl⟩ := ConjAct.toConjAct.surjective u
+  rw [MulAction.mem_stabilizer_iff, conjAct_smul_relationSet_eq_self_iff hζ,
+    Subgroup.mem_center_iff, Subgroup.mem_center_iff, ConjAct.toConjAct.surjective.forall]
+  simp only [← map_mul, ConjAct.toConjAct.injective.eq_iff]
+
+/-- **The kernel of the conjugation action on the coprime relation set is the center.** When `ζ`
+is a primitive `r`-th root of unity and `relationSet r ζ g` is nonempty, the elements of `SU(r)`
+acting trivially on it by simultaneous conjugation are exactly the central ones. -/
+@[simp]
+theorem ker_toPermHom_conjAct_relationSet {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) {g : ℕ}
+    [Nonempty (relationSet r ζ g)] :
+    (MulAction.toPermHom (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
+        (relationSet r ζ g)).ker =
+      Subgroup.center (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) :=
+  ker_toPermHom_eq_of_forall_stabilizer_eq (stabilizer_conjAct_relationSet hζ)
 
 /-- **Freeness of the induced `PSU(r)` action.** For a primitive `r`-th root of unity `ζ`, an
 element of `PSU(r)` fixes a point `x : relationSet r ζ g` if and only if it is `1` (so the action
