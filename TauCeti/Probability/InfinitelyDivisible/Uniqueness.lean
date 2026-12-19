@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
@@ -23,6 +24,7 @@ as needed to study convergence of triplets. The link to the law is the distingui
 logarithm identity used in `TauCeti.IsLevyProcessInLaw.charFun_map`, here stated for any
 measure with a triplet.
 
+* `TauCeti.LevyTriplet.sincFiniteMeasure` bundles the sinc measure as a finite measure.
 * `TauCeti.LevyTriplet.charFun_sincMeasure` gives the averaged difference formula.
 * `TauCeti.LevyTriplet.exponent_injective` recovers the entire triplet from the exponent.
 * `TauCeti.HasLevyTriplet.unique` states that a law has at most one triplet.
@@ -76,6 +78,17 @@ instance : IsFiniteMeasure T.sincMeasure := by
   rw [sincMeasure_def]
   have := T.isFiniteMeasure_sinc_part
   infer_instance
+
+/-- The sinc measure of a triplet as a finite measure, so that its weak convergence can be
+stated. -/
+def sincFiniteMeasure (T : LevyTriplet) : FiniteMeasure ℝ :=
+  ⟨T.sincMeasure, inferInstance⟩
+
+/-- The finite sinc measure is the sinc measure. -/
+@[simp]
+theorem toMeasure_sincFiniteMeasure (T : LevyTriplet) :
+    (T.sincFiniteMeasure : Measure ℝ) = T.sincMeasure :=
+  (rfl)
 
 /-- An integral against the sinc measure: the atom at zero contributes `σ² g(0) / 6` and the
 jumps contribute `∫ (1 - sinc x) g(x) dν(x)`. -/
