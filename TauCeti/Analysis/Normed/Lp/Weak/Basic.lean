@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
-import TauCeti.Analysis.Normed.Lp.Holder
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 import TauCeti.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
@@ -268,19 +268,36 @@ theorem weakLpNorm_top (x : ι → E) :
   le_antisymm (weakLpNorm_le_norm ∞ x)
     (Real.iSup_le (norm_le_weakLpNorm ∞ x) (apply_nonneg _ _))
 
+/-- **Hölder duality for weak norms.** A combination of a finite family has norm at most
+its weak `L^q` norm times the `Lᵖ` norm of the coefficients, for conjugate exponents. -/
+theorem norm_sum_smul_le_weakLpNorm_mul {p q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hpq : p.HolderConjugate q) (x : ι → E) (c : ι → 𝕜) :
+    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ := by
+  let := hpq
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  refine norm_le_dual_bound (𝕜 := 𝕜) _ (by positivity) fun f ↦ ?_
+  calc
+    ‖f (∑ i, c i • x i)‖ ≤ ∑ i, ‖c i‖ * ‖f (x i)‖ := by
+      simpa only [map_sum, map_smul, smul_eq_mul, norm_mul] using
+        norm_sum_le Finset.univ fun i ↦ c i * f (x i)
+    _ ≤ ‖WithLp.toLp p c‖ * ‖WithLp.toLp q (fun i ↦ f (x i))‖ := by
+      -- Hölder's inequality for finite sequences, transported from `ℓᵖ` through `lpPiLpₗᵢ`.
+      simpa only [LinearIsometryEquiv.norm_map, coe_lpPiLpₗᵢ_symm] using
+        lp.sum_norm_mul_norm_le ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm (WithLp.toLp p c))
+          ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm (WithLp.toLp q fun i ↦ f (x i))) Finset.univ
+    _ ≤ ‖WithLp.toLp p c‖ * (weakLpNorm (𝕜 := 𝕜) q x * ‖f‖) := by
+      gcongr
+      exact norm_eval_le_weakLpNorm q x f
+    _ = weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ * ‖f‖ := by ring
+
 /-- A combination of a finite family with scalar coefficients of norm at most one has norm at
 most the weak `L¹` norm of the family. -/
 theorem norm_sum_smul_le_weakLpNorm_one (x : ι → E) {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) :
     ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 1 x := by
-  refine norm_le_dual_bound (𝕜 := 𝕜) _ (apply_nonneg _ _) fun f ↦ ?_
-  calc
-    ‖f (∑ i, c i • x i)‖ ≤ ∑ i, ‖f (x i)‖ := by
-      rw [map_sum]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-      rw [map_smul, smul_eq_mul, norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hc i)
-    _ = ‖WithLp.toLp 1 (fun i ↦ f (x i))‖ := by simp [PiLp.norm_eq_of_L1]
-    _ ≤ weakLpNorm (𝕜 := 𝕜) 1 x * ‖f‖ := norm_eval_le_weakLpNorm 1 x f
+  refine (norm_sum_smul_le_weakLpNorm_mul (p := ∞) inferInstance x c).trans
+    (mul_le_of_le_one_right (apply_nonneg _ _) ?_)
+  rw [PiLp.norm_eq_ciSup]
+  exact Real.iSup_le hc zero_le_one
 
 /-- **The weak `L¹` norm by bounded coefficients.** The weak `L¹` norm of a finite family is the
 least upper bound for the norms of its combinations with scalar coefficients of norm at most one. -/
@@ -293,33 +310,6 @@ theorem weakLpNorm_one_le_iff (x : ι → E) {C : ℝ} :
     ‖WithLp.toLp 1 (fun i ↦ f (x i))‖ = ∑ i, ‖f (x i)‖ := by simp [PiLp.norm_eq_of_L1]
     _ ≤ ‖f‖ * C := sum_norm_apply_le_of_forall_norm_sum_smul_le h f
     _ ≤ C := mul_le_of_le_one_left hC hf
-
-/-- **Hölder duality for weak norms.** A combination of a finite family has norm at most
-its weak `L^q` norm times the `Lᵖ` norm of the coefficients, for conjugate exponents. -/
-theorem norm_sum_smul_le_weakLpNorm_mul {p q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (hpq : p.HolderConjugate q) (x : ι → E) (c : ι → 𝕜) :
-    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ := by
-  let := hpq
-  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
-  refine norm_le_dual_bound (𝕜 := 𝕜) _ (by positivity) fun f ↦ ?_
-  have hholder : ∑ i, ‖c i‖ * ‖f (x i)‖ ≤
-      ‖WithLp.toLp p c‖ * ‖WithLp.toLp q (fun i ↦ f (x i))‖ := by
-    -- Hölder's inequality for finite sequences, read off from the `ℓ¹`-valued product `lp.mulL`.
-    have h := lp.norm_mulL_apply_apply_le 𝕜 𝕜 1
-      ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm (WithLp.toLp p c))
-      ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm (WithLp.toLp q fun i ↦ f (x i)))
-    rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map,
-      ← (lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).norm_map, PiLp.norm_eq_of_L1] at h
-    simpa only [coe_lpPiLpₗᵢ, lp.mulL_apply_apply, coe_lpPiLpₗᵢ_symm, norm_mul] using h
-  calc
-    ‖f (∑ i, c i • x i)‖ ≤ ∑ i, ‖c i‖ * ‖f (x i)‖ := by
-      simpa only [map_sum, map_smul, smul_eq_mul, norm_mul] using
-        norm_sum_le Finset.univ fun i ↦ c i * f (x i)
-    _ ≤ ‖WithLp.toLp p c‖ * ‖WithLp.toLp q (fun i ↦ f (x i))‖ := hholder
-    _ ≤ ‖WithLp.toLp p c‖ * (weakLpNorm (𝕜 := 𝕜) q x * ‖f‖) := by
-      gcongr
-      exact norm_eval_le_weakLpNorm q x f
-    _ = weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ * ‖f‖ := by ring
 
 /-- **Cauchy–Schwarz for weak `L²` norms.** A combination of a finite family has norm at most the
 weak `L²` norm of the family times the Euclidean norm of the coefficients. -/
