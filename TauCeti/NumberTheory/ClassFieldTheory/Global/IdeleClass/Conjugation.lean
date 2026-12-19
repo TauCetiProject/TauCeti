@@ -23,9 +23,10 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 Let `K` be a number field, `σ : K ≃+* K` a ring automorphism of `K`, and
 `ρ : AlgebraicClosure K ≃+* AlgebraicClosure K` a ring automorphism extending `σ`. Conjugation
 `g ↦ ρ ∘ g ∘ ρ⁻¹` (`RingEquiv.algAutCongr σ ρ hρ`) is a continuous group automorphism of
-`Field.absoluteGaloisGroup K` (`RingEquiv.algAutCongrContinuous σ ρ hρ`), hence induces a
-continuous automorphism `(RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr`
-of `G_K^ab = Field.absoluteGaloisGroupAbelianization K`. Meanwhile `σ` transports the finite adeles
+`Field.absoluteGaloisGroup K` (`RingEquiv.algAutCongrContinuousMulEquiv σ ρ hρ`), hence induces a
+continuous automorphism
+`(RingEquiv.algAutCongrContinuousMulEquiv σ ρ hρ).topologicalAbelianizationCongr` of
+`G_K^ab = Field.absoluteGaloisGroupAbelianization K`. Meanwhile `σ` transports the finite adeles
 via `TauCeti.GlobalNumberFields.finiteAdeleEquiv K K σ`, acting on the finite ideles by `Units.map`.
 
 This file proves that the global Artin map on finite ideles `Art_K = finiteIdeleArtinMap K` is
@@ -200,7 +201,7 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv
       algebraMap K (AlgebraicClosure K) (σ x))
     (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     finiteIdeleArtinMap K (Units.map (finiteAdeleEquiv K K σ).toMonoidHom a) =
-      (RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr
+      (RingEquiv.algAutCongrContinuousMulEquiv σ ρ hρ).topologicalAbelianizationCongr
         (finiteIdeleArtinMap K a) := by
   refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
   let j : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
@@ -234,7 +235,7 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv_of_mk_eq
     (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
         Field.absoluteGaloisGroupAbelianization K) =
       finiteIdeleArtinMap K (Units.map (finiteAdeleEquiv K K σ).toMonoidHom a) :=
-  ((RingEquiv.algAutCongrContinuous_topologicalAbelianizationCongr_mk σ ρ hρ g).symm.trans
+  ((RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk σ ρ hρ g).symm.trans
     (congrArg _ hg)).trans (finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv σ ρ hρ a).symm
 
 end Equivariance
@@ -257,7 +258,7 @@ theorem finiteIdeleArtinMap_star
     (a : (𝔸ᶠ[E])ˣ) :
     finiteIdeleArtinMap E (star a) =
       ContinuousMulEquiv.topologicalAbelianizationCongr
-        (RingEquiv.algAutCongrContinuous (complexConj E).toRingEquiv c hc)
+        (RingEquiv.algAutCongrContinuousMulEquiv (complexConj E).toRingEquiv c hc)
         (finiteIdeleArtinMap E a) := by
   rw [FiniteAdeleRing.star_unit_eq_map]
   exact finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv (complexConj E).toRingEquiv c hc a

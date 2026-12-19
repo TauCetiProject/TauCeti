@@ -294,7 +294,7 @@ theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
     (hj : ∀ x : L₀, j (eL x) = ρ (j₀ x))
     (z : Field.absoluteGaloisGroupAbelianization K) :
     decompositionRestrict K K L
-        ((RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr z) =
+        ((RingEquiv.algAutCongrContinuousMulEquiv σ ρ hρ).topologicalAbelianizationCongr z) =
       (RingEquiv.algAutCongr σ eL heL).abelianizationCongr (decompositionRestrict K K L₀ z) := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective z
   -- `Field.absoluteGaloisGroup K` is definitionally `Gal(AlgebraicClosure K/K)`; this
@@ -314,11 +314,11 @@ theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
       (RingEquiv.algAutCongr σ eL heL τ₀) fun y ↦ ?_
     obtain ⟨x, rfl⟩ := eL.surjective y
     simp [RingEquiv.algAutCongr_apply, hj, hτ₀]
-  have hmk : (RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr
+  have hmk : (RingEquiv.algAutCongrContinuousMulEquiv σ ρ hρ).topologicalAbelianizationCongr
         (g : Field.absoluteGaloisGroupAbelianization K) =
       (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
         Field.absoluteGaloisGroupAbelianization K) :=
-    RingEquiv.algAutCongrContinuous_topologicalAbelianizationCongr_mk σ ρ hρ g'
+    RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk σ ρ hρ g'
   rw [hmk, hL, hL₀, Group.abelianizationCongr_of]
 
 end TauCeti
