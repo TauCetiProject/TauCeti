@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
@@ -98,6 +99,15 @@ theorem ringHom_ext_of_continuous [NonAssocSemiring A] [TopologicalSpace A] [T2S
       (RingHom.ext_int (f.comp (Int.castRingHom ℤ_[p])) (g.comp (Int.castRingHom _)))
 
 end PadicInt
+
+/-- Maps out of a localized `ℤ_[p]`-algebra preserve the fractions `y ^ n / n!`. -/
+theorem RingHom.map_inverse_factorial_mul_pow [CommSemiring A] [Algebra ℤ_[p] A]
+    {B : Type*} [Semiring B]
+    (F : Localization.Away (p : A) →+* B) (y : Localization.Away (p : A)) (n : ℕ) :
+    F (Ring.inverse (n.factorial : Localization.Away (p : A)) * y ^ n) =
+      Ring.inverse (n.factorial : B) * F y ^ n := by
+  rw [map_mul, map_pow, (PadicInt.isUnit_factorial_localizationAway p A n).map_ringInverse F,
+    map_natCast]
 
 /-- Factorials act injectively on subalgebras of `A[1/p]` for a `ℤ_[p]`-algebra `A`. -/
 theorem Subalgebra.isSMulRegular_factorial_localizationAway (p : ℕ) [Fact p.Prime]

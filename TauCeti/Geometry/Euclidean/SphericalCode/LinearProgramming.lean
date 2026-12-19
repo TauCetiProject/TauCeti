@@ -23,6 +23,11 @@ with positive coefficient in the expansion, the zonal sum over the code vanishes
 unit vector, even one outside the code. More generally,
 `eval_eq_zero_of_offDiag_nonpos_of_card_eq` only requires nonpositivity at the inner
 products of distinct points of the given set of unit vectors.
+
+For expansions of the form `(t + 1) g(t)² (t - 1 / 2)` and codes with bound at most
+`1 / 2`, `IsSphericalCode.card_le_of_zonalPolynomial_factorization` and
+`IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization_of_card_eq` specialize the bound
+and its equality case, respectively.
 -/
 
 public section
@@ -113,6 +118,24 @@ theorem IsSphericalCode.eval_eq_zero_of_card_eq (hS : IsSphericalCode S s)
   eval_eq_zero_of_offDiag_nonpos_of_card_eq (fun _ ↦ hS.norm_eq_one) hh hc
     (fun _ hx _ hy hxy ↦ hneg _ (hS.inner_mem_Icc hx hy hxy)) hcard
 
+private theorem exists_polynomial_of_zonalPolynomial_factorization {g : ℝ → ℝ}
+    (hs : s ≤ 1 / 2)
+    (hf : ∀ t, ∑ k ∈ range (d + 1), c k * (zonalPolynomial n k).eval t =
+      (t + 1) * (g t) ^ 2 * (t - 1 / 2)) :
+    ∃ h : ℝ[X], h = ∑ k ∈ range (d + 1), C (c k) * zonalPolynomial n k ∧
+      (∀ t, h.eval t = (t + 1) * (g t) ^ 2 * (t - 1 / 2)) ∧
+      (∀ t ∈ Set.Icc (-1 : ℝ) s, h.eval t ≤ 0) ∧ h.eval 1 = (g 1) ^ 2 := by
+  let h := ∑ k ∈ range (d + 1), C (c k) * zonalPolynomial n k
+  have he (t : ℝ) : h.eval t = (t + 1) * (g t) ^ 2 * (t - 1 / 2) := by
+    simp [h, eval_finsetSum, hf]
+  have hneg (t : ℝ) (ht : t ∈ Set.Icc (-1 : ℝ) s) : h.eval t ≤ 0 := by
+    rw [he]
+    have : 0 ≤ t + 1 := neg_le_iff_add_nonneg.mp ht.1
+    exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr (ht.2.trans hs))
+  refine ⟨h, rfl, he, hneg, ?_⟩
+  rw [he]
+  ring
+
 /-- For a code with bound at most `1 / 2`, a zonal expansion of
 `(t + 1) g(t)² (t - 1 / 2)` with nonnegative coefficients and positive constant
 zonal coefficient `c 0` bounds the size of the code by `g(1)² / c 0`. -/
@@ -122,15 +145,26 @@ theorem IsSphericalCode.card_le_of_zonalPolynomial_factorization {g : ℝ → �
       (t + 1) * (g t) ^ 2 * (t - 1 / 2))
     (hc : ∀ k, 0 < k → k ≤ d → 0 ≤ c k) (hc0 : 0 < c 0) :
     (S.card : ℝ) ≤ (g 1) ^ 2 / c 0 := by
-  let h := ∑ k ∈ range (d + 1), C (c k) * zonalPolynomial n k
-  have he (t : ℝ) : h.eval t = (t + 1) * (g t) ^ 2 * (t - 1 / 2) := by
-    simp [h, eval_finsetSum, hf]
-  have hneg (t : ℝ) (ht : t ∈ Set.Icc (-1 : ℝ) s) : h.eval t ≤ 0 := by
-    rw [he]
-    have : 0 ≤ t + 1 := neg_le_iff_add_nonneg.mp ht.1
-    exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr (ht.2.trans hs))
-  have hle := hS.card_le_eval_one_div (h := h) rfl hc hc0 hneg
-  have h1 : h.eval 1 = (g 1) ^ 2 := by rw [he]; ring
-  rwa [h1] at hle
+  obtain ⟨h, hh, -, hneg, h1⟩ := exists_polynomial_of_zonalPolynomial_factorization hs hf
+  rw [← h1]
+  exact hS.card_le_eval_one_div hh hc hc0 hneg
+
+/-- Suppose `(t + 1) g(t)² (t - 1 / 2)` has a zonal expansion through degree `d` with
+nonnegative coefficients in positive degrees. If a spherical code with bound at most
+`1 / 2` has `g(1)² / c 0` points, this product vanishes at every inner product of distinct
+points. In each degree `1 ≤ k ≤ d` with `c k > 0`, the zonal sum vanishes at every unit axis. -/
+theorem IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization_of_card_eq {g : ℝ → ℝ}
+    (hS : IsSphericalCode S s) (hs : s ≤ 1 / 2)
+    (hf : ∀ t, ∑ k ∈ range (d + 1), c k * (zonalPolynomial n k).eval t =
+      (t + 1) * (g t) ^ 2 * (t - 1 / 2))
+    (hc : ∀ k, 0 < k → k ≤ d → 0 ≤ c k)
+    (hcard : (S.card : ℝ) = (g 1) ^ 2 / c 0) :
+    (∀ x ∈ S, ∀ y ∈ S, x ≠ y →
+      (⟪x, y⟫_ℝ + 1) * (g ⟪x, y⟫_ℝ) ^ 2 * (⟪x, y⟫_ℝ - 1 / 2) = 0) ∧
+      ∀ k, 1 ≤ k → k ≤ d → 0 < c k → ∀ z : EuclideanSpace ℝ (Fin n), ‖z‖ = 1 →
+        ∑ y ∈ S, (zonalPolynomial n k).eval ⟪z, y⟫_ℝ = 0 := by
+  obtain ⟨h, hh, he, hneg, h1⟩ := exists_polynomial_of_zonalPolynomial_factorization hs hf
+  rw [← h1] at hcard
+  simpa only [he] using hS.eval_eq_zero_of_card_eq hh hc hneg hcard
 
 end TauCeti

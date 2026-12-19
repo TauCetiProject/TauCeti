@@ -126,6 +126,8 @@ labels of all the covers of degree at most `N`, of which there are finitely many
 * `TauCeti.orbitTorusTwistSign_eq_of_forall_ne_zero`: the prescribed signs are constant along
   continuous families of return maps on a preconnected set along which they never vanish, since
   `det (1 ∓ P)` keeps its sign.
+* `TauCeti.isOpen_setOf_orbitTorusTwistSign_ne_zero`: the matrices prescribing a nonzero sign on a
+  character form an open set.
 * `TauCeti.orbitTorusTwistSign_ne_neg_one_of_commute`: a real-linear return map of `ℂ` commuting
   with multiplication by `i` is multiplication by a complex number `λ`, so
   `det (1 ∓ P ^ n) = |1 ∓ λ ^ n|² ≥ 0` and it prescribes no negative sign.
@@ -565,6 +567,22 @@ theorem orbitTorusTwistSign_eq_of_forall_ne_zero [TopologicalSpace R] [OrderTopo
       (continuous_id.matrix_det.comp_continuousOn (continuousOn_const.add hM))
       (fun t ht ↦ sign_ne_zero.1 (h t ht)) hx hy
   · rfl
+
+/-- **Nonvanishing of a prescribed sign is an open condition.** The `2 × 2` matrices that
+prescribe a nonzero sign on the character `χ` form an open set: for `χ` trivial on the circle the
+condition is `det (1 ∓ P) ≠ 0`, and otherwise it always holds. -/
+theorem isOpen_setOf_orbitTorusTwistSign_ne_zero [TopologicalSpace R] [OrderTopology R]
+    [IsTopologicalRing R] (χ : ℤ × ℤ →+ ZMod 2) :
+    IsOpen {P : Matrix (Fin 2) (Fin 2) R | orbitTorusTwistSign P χ ≠ 0} := by
+  simp only [orbitTorusTwistSign_def]
+  split_ifs
+  · simp only [ne_eq, sign_eq_zero_iff]
+    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.sub continuous_id))
+      continuous_const
+  · simp only [ne_eq, sign_eq_zero_iff]
+    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.add continuous_id))
+      continuous_const
+  · simp
 
 open Complex in
 /-- **Complex-linear return maps prescribe no negative sign.** A real-linear map `f` of `ℂ` which

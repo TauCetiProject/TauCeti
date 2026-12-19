@@ -296,6 +296,11 @@ theorem quantumDividedPower_mem_graded {ι S : Type*} [AddMonoid ι]
   rw [quantumDividedPower_def]
   exact SMulMemClass.smul_mem _ (SetLike.pow_mem_graded n hx)
 
+/-- A subalgebra contains the quantum divided powers of its elements. -/
+theorem _root_.Subalgebra.quantumDividedPower_mem (S : Subalgebra K A) {x : A} (hx : x ∈ S)
+    (q : K) (n : ℕ) : quantumDividedPower q x n ∈ S := by
+  rw [quantumDividedPower_def]; exact S.smul_mem (S.pow_mem hx n) _
+
 /-- The `n`-th quantum divided power of a homogeneous direct-sum injection
 `DirectSum.of (fun c => 𝒜 c) c x` equals the direct-sum injection of the underlying divided power
 `quantumDividedPower u (x : A) n` into degree `n • c`. -/

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Bastiaan Braams, Claude
 -/
 module
 
@@ -24,6 +24,8 @@ any two complete decompositions of `f` have the same length and the same degrees
 
 ## Main definitions
 
+* `Polynomial.rightComponents f`: the monic polynomials `h` with `h(0) = 0` such that `f = g ∘ h`
+  for some polynomial `g`.
 * `Polynomial.Indecomposable`: degree at least `2`, and every decomposition has a factor of
   degree at most `1`.
 * `Polynomial.compList`: the composite `g₁ ∘ ⋯ ∘ gᵣ` of a list of polynomials.
@@ -49,12 +51,41 @@ its Applications 77, Cambridge University Press, 2000, §1.3 (Definition 1 and C
 B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
 `POLY/Composition/Basic.lean`, is a prior formalization of indecomposability, composites of
 lists, complete decompositions and their existence, and invariance under linear composition, in
-other forms.
+other forms. The definition of normalized right components is adapted from the same project,
+file `POLY/Composition/Luroth.lean`.
 -/
 
 public section
 
 namespace Polynomial
+
+section Semiring
+
+variable {R : Type*} [Semiring R] {f h : R[X]}
+
+/-- The **normalized right components** of `f`: the monic polynomials `h` with `h(0) = 0` such
+that `f = g.comp h` for some polynomial `g`. -/
+def rightComponents (f : R[X]) : Set R[X] :=
+  {h | h.Monic ∧ h.coeff 0 = 0 ∧ ∃ g : R[X], f = g.comp h}
+
+/-- `h` is a normalized right component of `f` when it is monic, vanishes at `0`, and `f = g ∘ h`
+for some `g`. -/
+theorem mem_rightComponents_iff :
+    h ∈ rightComponents f ↔ h.Monic ∧ h.coeff 0 = 0 ∧ ∃ g : R[X], f = g.comp h :=
+  Iff.rfl
+
+/-- `X` is a normalized right component of every polynomial. -/
+@[simp]
+theorem X_mem_rightComponents (f : R[X]) : X ∈ rightComponents f :=
+  ⟨monic_X, coeff_X_zero, f, comp_X.symm⟩
+
+/-- A polynomial is a normalized right component of itself exactly when it is monic and vanishes
+at `0`. -/
+@[simp]
+theorem self_mem_rightComponents_iff : f ∈ rightComponents f ↔ f.Monic ∧ f.coeff 0 = 0 :=
+  ⟨fun hf ↦ ⟨hf.1, hf.2.1⟩, fun hf ↦ ⟨hf.1, hf.2, X, X_comp.symm⟩⟩
+
+end Semiring
 
 section CommSemiring
 

@@ -42,6 +42,8 @@ nonnegative steps.
   the numerical solution depend only on the first `n` steps.
 * `TauCeti.continuous_oneStepSeq`: for a jointly continuous increment function, the `n`-th value
   of the numerical solution is jointly continuous in the initial value and the steps.
+* `TauCeti.continuous_oneStepSeq_of_continuous`: for an increment function continuous in the
+  state, the `n`-th value of the numerical solution is continuous in the initial value.
 
 ## References
 
@@ -201,6 +203,15 @@ theorem continuous_oneStepSeq {Φ : ℝ → E → ℝ → E}
     have hnode : Continuous fun p : E × (ℕ → ℝ) ↦ meshNode t₀ p.2 n :=
       (continuous_meshNode t₀ n).comp continuous_snd
     exact ih.add (hh.smul (hΦ.comp (hnode.prodMk (ih.prodMk hh))))
+
+/-- If the increment function is continuous in the state at each time and step, the `n`-th value
+of the numerical solution is continuous in the initial value. -/
+theorem continuous_oneStepSeq_of_continuous {Φ : ℝ → E → ℝ → E}
+    (hΦ : ∀ t s, Continuous fun u ↦ Φ t u s) (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
+    Continuous fun y₀ ↦ oneStepSeq Φ t₀ h y₀ n := by
+  induction n with
+  | zero => exact continuous_id
+  | succ n ih => exact ih.add (continuous_const.smul ((hΦ _ _).comp ih))
 
 /-! ### The defect -/
 

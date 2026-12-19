@@ -191,7 +191,8 @@ private lemma pullback_map_glued {Y : Over S} (g : Y ⟶ Over.mk (𝟙 S)) (hg :
       bigOpenAddEquiv_pullbackSections]
   have h₂ : bigOpenAddEquiv N Y (Y.hom ⁻¹ᵁ U) ((m g hg).app _ (Y.hom.pullbackSections M U s)) =
       (m _ hc).app ⊤ (bigOpenAddEquiv M Y (Y.hom ⁻¹ᵁ U) (Y.hom.pullbackSections M U s)) := by
-    rw [bigOpenAddEquiv_apply, bigOpenAddEquiv_apply, bigSectionsRestrictLE_app]
+    rw [bigOpenAddEquiv_apply, bigOpenAddEquiv_apply, bigSectionsRestrictLE_app _ rfl,
+      modulesPullHom_eq_pullHom]
     exact congr(Hom.app $((hm ιV g hg).symm.trans (m_congr m _ hc)) ⊤ _)
   exact h₁.trans h₂.symm
 

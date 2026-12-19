@@ -8,9 +8,11 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 
 import TauCeti.LinearAlgebra.Determinant.IdSub
 import TauCeti.LinearAlgebra.Determinant.OneAddCompSelf
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Determinants of continuous linear maps read from linear maps
@@ -23,7 +25,9 @@ the factorization `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`, from
 `det (1 - f ^ n)` by `det (1 - f)` (`LinearMap.det_one_sub_dvd_det_one_sub_pow`) and its analogue
 for `f ∘L f`, and reads the
 determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the matrices
-`1 ∓ LinearMap.toMatrix' f`.
+`1 ∓ LinearMap.toMatrix' f`. It also records the determinant of `(u, w) ↦ (A u - w, B w - u)` on
+`M × M`, which is `det (1 - B ∘L A)` times that of the exchange of factors
+(`LinearMap.det_prodMap_sub_prodComm`).
 
 ## Main results
 
@@ -37,6 +41,8 @@ determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the m
 * `ContinuousLinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
 * `ContinuousLinearMap.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow`: `det (1 - f ∘L f)`
   divides `det (1 - fⁿ ∘L fⁿ)`.
+* `ContinuousLinearMap.det_prodMap_sub_prodComm`: the determinant of `(u, w) ↦ (A u - w, B w - u)`
+  is `det (1 - B ∘L A)` times that of the exchange of factors.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
@@ -107,6 +113,16 @@ theorem det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow {M : Type*} [Topologi
     [AddCommGroup M] [IsTopologicalAddGroup M] [Module R M] (f : M →L[R] M) (n : ℕ) :
     (1 - f ∘L f).det ∣ (1 - (f ^ n) ∘L (f ^ n)).det := by
   simpa only [← mul_def, (Commute.refl f).mul_pow] using det_one_sub_dvd_det_one_sub_pow (f * f) n
+
+/-- The determinant of `(u, w) ↦ (A u - w, B w - u)` on `M × M` is `det (1 - B ∘L A)` times the
+determinant of the exchange of the two factors. This is `LinearMap.det_prodMap_sub_prodComm` for
+the underlying linear maps. -/
+theorem det_prodMap_sub_prodComm {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    (A B : M →L[R] M) :
+    (A.prodMap B - (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M)).det =
+      (ContinuousLinearEquiv.prodComm R M M : M × M →L[R] M × M).det * (1 - B ∘L A).det :=
+  LinearMap.det_prodMap_sub_prodComm (A : M →ₗ[R] M) B
 
 section toMatrix'
 

@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.SpecialFunctions.Gamma.Recurrence
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
 
 /-!
@@ -254,16 +254,11 @@ theorem regularizedHGFun_three_term_16_4_13 {a b c d e : ℂ} (h : 0 < (d + e - 
       c * (e - a) / (d * e) *
           (Gamma (d + 1) * Gamma (e + 1) * regularizedHGFun {a, b + 1, c + 1} {d + 1, e + 1} 1) +
         (d - c) / d * (Gamma (d + 1) * Gamma e * regularizedHGFun {a, b + 1, c} {d + 1, e} 1) := by
-  -- `Γ(s + 1) / s = Γ(s)`, also at `s = 0` where both sides are `0`.
-  have hΓ (s : ℂ) : Gamma (s + 1) / s = Gamma s := by
-    rcases eq_or_ne s 0 with rfl | hs
-    · simp
-    · rw [Gamma_add_one s hs, mul_div_cancel_left₀ _ hs]
   calc _ = Gamma d * Gamma e * (c * (e - a) * regularizedHGFun {a, b + 1, c + 1} {d + 1, e + 1} 1 +
         (d - c) * regularizedHGFun {a, b + 1, c} {d + 1, e} 1) := by
           rw [regularizedHGFun_one_eq_three_term h]
     _ = _ := by
-      rw [← hΓ d, ← hΓ e]
+      rw [← Gamma_add_one_div_self d, ← Gamma_add_one_div_self e]
       ring
 
 end Complex

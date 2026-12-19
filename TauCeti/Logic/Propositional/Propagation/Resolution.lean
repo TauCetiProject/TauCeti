@@ -18,8 +18,6 @@ whose negations propagate from `S` and `M`.
 
 public section
 
-open Std.Internal.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V] {S : Set (Clause V)} {M : Set (Literal V)}

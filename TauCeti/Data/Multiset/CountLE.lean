@@ -42,6 +42,15 @@ computation of the sums of the degrees then shows that the two multisets of degr
 any multiset `s : Multiset ℕ` with `s.sum ≤ s.card * (s.card - 1) / 2` and
 `s ≠ Multiset.range s.card` has strictly more than `k` elements below some `k`
 (`Multiset.exists_lt_countP_lt_of_sum_le_of_ne_range`).
+
+The counts `countP (j < ·)` also describe shifting by one. They satisfy the recursion
+`countP (j < ·) s = count (j + 1) s + countP (j + 1 < ·) s`
+(`Multiset.countP_lt_eq_count_add_one_add_countP_add_one_lt`), and for multisets `D`, `H` of
+positive integers, `D + H` is `H` shifted up by one together with `card D` copies of `1` exactly
+when each `j ≥ 1` occurs in `H` as often as there are members of `D` above `j`
+(`Multiset.add_eq_replicate_one_add_map_add_one_iff`). This is the counting step in reading the
+heights of the roots of a root system off the factors `1 + t + ⋯ + t^{d - 1}` of the Poincaré
+polynomial of its Weyl group.
 -/
 
 public section
@@ -94,6 +103,16 @@ theorem eq_of_forall_mem_countP_ge_eq {α : Type*} [LinearOrder α] {s t : Multi
     omega
   · rw [count_eq_zero.2 fun has ↦ ha (mem_add.2 (Or.inl has)),
       count_eq_zero.2 fun hat ↦ ha (mem_add.2 (Or.inr hat))]
+
+/-- The number of elements larger than `a` is the multiplicity of `a + 1` plus the number of
+elements larger than `a + 1`. -/
+theorem countP_lt_eq_count_add_one_add_countP_add_one_lt (s : Multiset ℕ) (a : ℕ) :
+    s.countP (a < ·) = s.count (a + 1) + s.countP (a + 1 < ·) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons b s ih =>
+    simp only [countP_cons, count_cons, ih]
+    split_ifs <;> omega
 
 /-- **A multiset of natural numbers is determined by its initial counts.** If, for every `n`, the
 multisets `s` and `t` have the same number of elements of size at most `n`, then `s = t`. -/
@@ -169,5 +188,55 @@ theorem exists_lt_countP_lt_of_sum_le_of_ne_range {s : Multiset ℕ}
       simp [Finset.sum_eq_multiset_sum, Finset.range_val]
     rw [hsr, Finset.sum_range_id]
     exact hsum
+
+/-- **Shifting a multiset of positive integers by one.** For multisets `D` and `H` of positive
+integers, `D + H` is `H` shifted up by one together with `card D` copies of `1` exactly when every
+`j ≥ 1` occurs in `H` as often as there are members of `D` above `j`. -/
+theorem add_eq_replicate_one_add_map_add_one_iff {D H : Multiset ℕ} (hD : 0 ∉ D) (hH : 0 ∉ H) :
+    D + H = replicate (card D) 1 + H.map (· + 1) ↔
+      ∀ j, 1 ≤ j → H.count j = D.countP (j < ·) := by
+  have hshift (j : ℕ) : (H.map (· + 1)).count (j + 1) = H.count j :=
+    count_map_eq_count' _ _ (add_left_injective 1) j
+  have hsucc := countP_lt_eq_count_add_one_add_countP_add_one_lt D
+  have hcard : D.countP (0 < ·) = card D :=
+    countP_eq_card.mpr fun a ha ↦ Nat.pos_of_ne_zero fun h ↦ hD (h ▸ ha)
+  have hH0 : H.count 0 = 0 := count_eq_zero.mpr hH
+  have hD0 : D.count 0 = 0 := count_eq_zero.mpr hD
+  rw [ext]
+  simp only [count_add, count_replicate]
+  constructor
+  · intro h
+    -- Both sides of the claim satisfy the recursion `f j = #{d ∈ D : d = j + 1} + f (j + 1)` and
+    -- vanish above every member of `D + H`.
+    have hrec (j : ℕ) (hj : 1 ≤ j) : H.count j = D.count (j + 1) + H.count (j + 1) := by
+      have := h (j + 1)
+      rw [hshift] at this
+      split_ifs at this <;> omega
+    set N := (D + H).sup
+    have hbig (j : ℕ) (hj : N < j) : H.count j = 0 ∧ D.countP (j < ·) = 0 := by
+      refine ⟨count_eq_zero.mpr fun hjH ↦ ?_, countP_eq_zero.mpr fun a ha ↦ ?_⟩
+      · exact (le_sup (mem_add.mpr (.inr hjH))).not_gt hj
+      · exact ((le_sup (mem_add.mpr (.inl ha))).trans hj.le).not_gt
+    have key (k : ℕ) : ∀ j, 1 ≤ j → N < j + k → H.count j = D.countP (j < ·) := by
+      induction k with
+      | zero => exact fun j _ hj ↦ by rw [(hbig j hj).1, (hbig j hj).2]
+      | succ k ih =>
+        intro j hj hjk
+        rw [hrec j hj, ih (j + 1) (by omega) (by omega), hsucc j]
+    exact fun j hj ↦ key (N + 1) j hj (by omega)
+  · intro h v
+    rcases v with _ | _ | j
+    · simp [hH0, hD0]
+    · have h1 := h 1 le_rfl
+      have h0 := hsucc 0
+      have hs := hshift 0
+      simp only [zero_add] at h0 hs ⊢
+      simp only [↓reduceIte]
+      omega
+    · have h1 := h (j + 1) (by omega)
+      have h2 := h (j + 1 + 1) (by omega)
+      have hs := hsucc (j + 1)
+      rw [hshift]
+      split_ifs <;> omega
 
 end Multiset

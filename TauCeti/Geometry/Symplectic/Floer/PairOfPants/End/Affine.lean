@@ -35,7 +35,9 @@ the asymptotic analysis of their ends.
 * The end chart of `0` moved by `A` is the end lift `z ↦ c + a φ₀(z)` of the input end with centre
   `c` and scale `a` (`TauCeti.Floer.realChart_add_mul_endChart_zero`,
   `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`, and as maps
-  `TauCeti.Floer.realChart_add_mul_comp_positiveEndChart_zero`).
+  `TauCeti.Floer.realChart_add_mul_comp_positiveEndChart_zero`). The end chart `φ'_q` moved by a
+  real translation `w ↦ c + 1 w` is the translate `ζ ↦ φ'_q(ζ) + (c, 0)`
+  (`TauCeti.Floer.realChart_ofReal_add_one_mul_comp_positiveEndChart`).
 * The moved positive end chart `A ∘ φ'_q` is holomorphic
   (`TauCeti.Floer.isComplexLinearMap_fderiv_realChart_add_mul_comp_positiveEndChart`), with
   Jacobian `4π² |z - (c + a c_q)|²` at the point `z` it reaches, where `c_q` is the centre of `q`
@@ -176,9 +178,16 @@ theorem realChart_add_mul_comp_positiveEndChart_zero (c a : ℂ) :
       realChart fun z ↦ c + a * Puncture.zero.cylindricalEndLift z :=
   funext (realChart_add_mul_positiveEndChart_zero c a)
 
+/-- The end chart `φ'_q` moved by the real translation `w ↦ c + 1 w` is `ζ ↦ φ'_q(ζ) + (c, 0)`: the
+translated ends are moved ends. -/
+theorem realChart_ofReal_add_one_mul_comp_positiveEndChart (q : Puncture) (c : ℝ) :
+    realChart (fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart q =
+      fun ζ ↦ positiveEndChart q ζ + (c, 0) :=
+  funext fun _ ↦ TauCeti.Complex.realChart_ofReal_add_one_mul c _
+
 /-- The derivative of the moved positive end chart `A ∘ φ'_q`, `A(w) = c + a w`, is that of `A`
 at `φ'_q(ζ)` after that of `φ'_q`. -/
-private theorem fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a : ℂ)
+theorem fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a : ℂ)
     (ζ : ℝ × ℝ) :
     fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ =
       (fderiv ℝ (realChart fun w ↦ c + a * w) (positiveEndChart q ζ)).comp

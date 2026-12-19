@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.Geometry.Manifold.DeRham.Circle
 public import TauCeti.Geometry.Manifold.Degree.Continuous
-public import TauCeti.Geometry.Manifold.Orientation.Sphere
+public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
 -- Private: free-loop classification, smooth integer powers on Lie groups, global degree

@@ -72,6 +72,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   `b ≠ 0`, then `x` is integral over `ℚ`.
 * `TauCeti.isIntegral_of_pow_add_pow_eq_mul_pow`: integrality from a monic power relation
   with integral coefficients.
+* `IsIntegral.aeval`: a polynomial with integral coefficients takes integral values at integral
+  elements.
 * `IsIntegral.of_sq_add_mul_add_eq_zero`: if `y ^ 2 + b * y + c = 0` with `b` and `c` integral over
   `R` and commuting with each other, then `y` is integral over `R`. The algebra need not be
   commutative, and `y` need not commute with `b` or `c`.
@@ -439,6 +441,18 @@ theorem isIntegral_of_pow_add_pow_eq_mul_pow {R A : Type*} [CommRing R] [CommRin
   exact isIntegral_trans g (hpow.of_pow hn)
 
 end TauCeti
+
+open Polynomial in
+/-- **A polynomial with integral coefficients takes integral values at integral elements.** If
+`x` is integral over `R` and the coefficients of `p ∈ S[X]` become integral over `R` in `A`, then
+`p(x)` is integral over `R`. -/
+theorem IsIntegral.aeval {R S A : Type*} [CommRing R] [CommSemiring S] [CommRing A] [Algebra R A]
+    [Algebra S A] {x : A} (hx : IsIntegral R x) {p : S[X]}
+    (hp : ∀ i, IsIntegral R (algebraMap S A (p.coeff i))) : IsIntegral R (aeval x p) := by
+  rw [aeval_eq_sum_range]
+  exact IsIntegral.sum _ fun i _ ↦ by
+    rw [Algebra.smul_def]
+    exact (hp i).mul (hx.pow i)
 
 /-- **If `y ^ 2 + b * y + c = 0` with `b` and `c` integral over `R` and commuting with each other,
 then `y` is integral over `R`.**

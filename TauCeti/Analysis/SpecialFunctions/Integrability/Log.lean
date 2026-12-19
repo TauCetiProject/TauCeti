@@ -84,6 +84,8 @@ has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1
 * `TauCeti.locallyIntegrable_log_norm`: `x ↦ log ‖x‖` is locally integrable.
 * `TauCeti.locallyIntegrable_log_norm_sub`: the translated kernel `w ↦ log ‖z - w‖` is locally
   integrable.
+* `TauCeti.integrableOn_closedBall_log_norm_sub`, `TauCeti.integrableOn_ball_log_norm_sub`: the
+  translated kernel is integrable on every closed and open ball.
 * `TauCeti.intervalIntegrable_log_pow`: `t ↦ (log t) ^ k` is interval integrable.
 * `TauCeti.integrable_log_abs_sub_restrict_Icc_prod`: `(x, y) ↦ log |x - y|` is integrable
   on bounded rectangles.
@@ -382,6 +384,22 @@ theorem locallyIntegrable_log_norm_sub {E : Type*} [NormedAddCommGroup E] [Norme
     [μ.IsAddHaarMeasure] (z : E) :
     LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ :=
   locallyIntegrable_log_norm.comp_sub_left z
+
+/-- On a finite-dimensional real normed space with an additive Haar measure, the logarithmic
+kernel `w ↦ log ‖z - w‖` is integrable on every closed ball. -/
+theorem integrableOn_closedBall_log_norm_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] (z x : E) (r : ℝ) :
+    IntegrableOn (fun w : E ↦ Real.log ‖z - w‖) (Metric.closedBall x r) μ :=
+  (locallyIntegrable_log_norm_sub z).integrableOn_isCompact (isCompact_closedBall x r)
+
+/-- On a finite-dimensional real normed space with an additive Haar measure, the logarithmic
+kernel `w ↦ log ‖z - w‖` is integrable on every open ball. -/
+theorem integrableOn_ball_log_norm_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] (z x : E) (r : ℝ) :
+    IntegrableOn (fun w : E ↦ Real.log ‖z - w‖) (Metric.ball x r) μ :=
+  (integrableOn_closedBall_log_norm_sub z x r).mono_set Metric.ball_subset_closedBall
 
 /-- Every natural power `t ↦ (log t) ^ k` of the real logarithm is interval integrable on every
 interval. For `k = 1` this is Mathlib's `intervalIntegrable_log'`. -/

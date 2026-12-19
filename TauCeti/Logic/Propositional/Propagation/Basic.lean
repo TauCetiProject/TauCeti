@@ -20,8 +20,6 @@ An assignment satisfying the clauses and the initial literals satisfies the whol
 
 public section
 
-open Std.Internal.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*}

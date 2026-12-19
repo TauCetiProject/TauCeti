@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
-# The integral of `(1 - x²)^(3/2)`
+# The integrals of `(1 - x²)^(3/2)` and `(1 - x²)^(1/2)` over `[0, 1]`
 
 `∫_{-1}^{1} (1 - x²) √(1 - x²) dx = 3π / 8`, and `3π / 16` over `[0, 1]`. Up to scaling, this is
 the volume of the region `{(u, y, z) : a u² + κ y² ≤ z ≤ A}` under a paraboloid, sliced in `y`:
 each slice of `A - a u² - κ y²` over the `u`-interval where it is nonnegative has area
 proportional to `(A - κ y²)^(3/2)`.
+
+In the same way `∫_0^1 √(1 - x²) dx = π / 4` is, up to scaling, the area of the quarter-ellipse
+`a u² + κ y² ≤ A`, `u, y ≥ 0`, sliced in `y`. Twice this area, the half-ellipse with `y ≥ 0`, is
+the main term in a count of lattice points with positive second coordinate inside an ellipse.
 
 ## Main results
 
@@ -23,6 +29,12 @@ proportional to `(A - κ y²)^(3/2)`.
 * `TauCeti.integral_mul_sqrt_sub_mul_sq`: the volume `π A² / (4 √(a κ))` under
   `A - a u² - κ y²` over the half-ellipse `a u² + κ y² ≤ A`, `y ≥ 0`, as an integral of its
   slices in `y`.
+* `TauCeti.integral_zero_one_sqrt_one_sub_sq`: `∫_0^1 √(1 - x²) dx = π / 4`;
+* `TauCeti.integral_sqrt_sub_mul_sq_div`: the area `π A / (4 √(a κ))` of the quarter-ellipse
+  `a u² + κ y² ≤ A`, `u, y ≥ 0`, as an integral of its slices in `y`.
+* `TauCeti.integral_comp_sub_mul_sq`: the rescaling `y = √(A / κ) s`, which turns an integral
+  over `y ∈ [0, √(A / κ)]` of a function of `A - κ y²` into one over `s ∈ [0, 1]` of the same
+  function of `A (1 - s²)`.
 -/
 
 public section
@@ -45,56 +57,81 @@ theorem integral_one_sub_sq_mul_sqrt_one_sub_sq :
   norm_num at h2
   linarith
 
+/-- The rescaling `y = √(A / κ) s` of an integral over `y ∈ [0, √(A / κ)]` of a function of
+`A - κ y²`, which becomes `A (1 - s²)`. There are no sign hypotheses: when `A / κ ≤ 0` both
+sides vanish. -/
+theorem integral_comp_sub_mul_sq (κ A : ℝ) (g : ℝ → ℝ) :
+    ∫ y in (0 : ℝ)..√(A / κ), g (A - κ * y ^ 2) =
+      √(A / κ) * ∫ s in (0 : ℝ)..1, g (A * (1 - s ^ 2)) := by
+  rcases le_or_gt (A / κ) 0 with hAκ | hAκ
+  · simp [Real.sqrt_eq_zero'.2 hAκ]
+  have hκ : κ ≠ 0 := by
+    rintro rfl
+    simp at hAκ
+  set Y := √(A / κ) with hY
+  have hY0 : 0 < Y := Real.sqrt_pos.2 hAκ
+  have hκY : κ * Y ^ 2 = A := by
+    rw [hY, Real.sq_sqrt hAκ.le]
+    field_simp
+  have h1 (s : ℝ) : A - κ * (Y * s) ^ 2 = A * (1 - s ^ 2) := by
+    rw [← hκY]
+    ring
+  have hscale := intervalIntegral.integral_comp_mul_left
+    (fun y : ℝ ↦ g (A - κ * y ^ 2)) hY0.ne' (a := 0) (b := 1)
+  simp only [mul_zero, mul_one, h1] at hscale
+  rw [hscale, smul_eq_mul, mul_inv_cancel_left₀ hY0.ne']
+
 /-- `∫_0^1 (1 - x²) √(1 - x²) dx = 3π / 16`, half of `integral_one_sub_sq_mul_sqrt_one_sub_sq`
 since the integrand is even. -/
 theorem integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq :
     ∫ x in (0 : ℝ)..1, (1 - x ^ 2) * √(1 - x ^ 2) = 3 * π / 16 := by
-  have hc : Continuous fun x : ℝ ↦ (1 - x ^ 2) * √(1 - x ^ 2) := by fun_prop
-  have hsym : ∫ x in (-1 : ℝ)..0, (1 - x ^ 2) * √(1 - x ^ 2) =
-      ∫ x in (0 : ℝ)..1, (1 - x ^ 2) * √(1 - x ^ 2) := by
-    have h := intervalIntegral.integral_comp_neg
-      (fun x : ℝ ↦ (1 - x ^ 2) * √(1 - x ^ 2)) (a := 0) (b := 1)
-    rw [neg_zero] at h
-    rw [← h]
-    exact intervalIntegral.integral_congr fun x _ ↦ by simp only [even_two.neg_pow]
-  have hfull := integral_one_sub_sq_mul_sqrt_one_sub_sq
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0) (hc.intervalIntegrable _ _)
-    (hc.intervalIntegrable _ _), hsym] at hfull
+  have h := intervalIntegral.integral_eq_two_smul_of_even
+    (g := fun x : ℝ ↦ (1 - x ^ 2) * √(1 - x ^ 2)) (.of_forall fun x ↦ by rw [even_two.neg_pow]) 1
+  rw [integral_one_sub_sq_mul_sqrt_one_sub_sq, smul_eq_mul] at h
   linarith
 
 /-- The volume under `A - a u² - κ y²` over the half-ellipse `a u² + κ y² ≤ A`, `y ≥ 0`, computed
 slice by slice: the slice at height `y` has area `(4 / 3) (A - κ y²) √((A - κ y²) / a)`, and the
-integral of these areas over `y ∈ [0, √(A / κ)]` is `π A² / (4 √(a κ))`. -/
-theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) (hA : 0 ≤ A) :
+integral of these areas over `y ∈ [0, √(A / κ)]` is `π A² / (4 √(a κ))`. Both sides vanish when
+`κ ≤ 0`. -/
+theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
     ∫ y in (0 : ℝ)..√(A / κ), 4 / 3 * (A - κ * y ^ 2) * √((A - κ * y ^ 2) / a) =
       π * A ^ 2 / (4 * √(a * κ)) := by
-  rcases hA.eq_or_lt with rfl | hA
-  · simp
-  -- rescale `y = Y s` with `κ Y² = A`
-  set Y := √(A / κ) with hY
-  have hY0 : 0 < Y := Real.sqrt_pos.2 (div_pos hA hκ)
-  have hκY : κ * Y ^ 2 = A := by
-    rw [hY, Real.sq_sqrt (div_nonneg hA.le hκ.le)]
-    field_simp
-  have hscale := intervalIntegral.integral_comp_mul_left
-    (fun y : ℝ ↦ 4 / 3 * (A - κ * y ^ 2) * √((A - κ * y ^ 2) / a)) hY0.ne' (a := 0) (b := 1)
-  rw [mul_zero, mul_one] at hscale
-  have hfun : (fun s : ℝ ↦ 4 / 3 * (A - κ * (Y * s) ^ 2) * √((A - κ * (Y * s) ^ 2) / a)) =
+  have h := integral_comp_sub_mul_sq κ A fun u ↦ 4 / 3 * u * √(u / a)
+  beta_reduce at h
+  have hfun : (fun s : ℝ ↦ 4 / 3 * (A * (1 - s ^ 2)) * √(A * (1 - s ^ 2) / a)) =
       fun s ↦ 4 / 3 * A * √(A / a) * ((1 - s ^ 2) * √(1 - s ^ 2)) := by
     funext s
-    have h1 : A - κ * (Y * s) ^ 2 = A * (1 - s ^ 2) := by
-      rw [← hκY]
-      ring
-    rw [h1, mul_div_right_comm, Real.sqrt_mul (div_nonneg hA.le ha.le)]
+    rw [mul_div_right_comm, Real.sqrt_mul (div_nonneg hA ha.le)]
     ring
-  rw [hfun, intervalIntegral.integral_const_mul, integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq,
-    smul_eq_mul, eq_inv_mul_iff_mul_eq₀ hY0.ne'] at hscale
-  rw [← hscale]
-  have hsq : √(A / a) * Y = A / √(a * κ) := by
-    rw [eq_div_iff (by positivity), hY, ← Real.sqrt_mul (by positivity),
-      ← Real.sqrt_mul (by positivity), Real.sqrt_eq_iff_mul_self_eq_of_pos hA]
-    field_simp
-  rw [show Y * (4 / 3 * A * √(A / a) * (3 * π / 16)) = π * A / 4 * (√(A / a) * Y) by ring, hsq]
-  field_simp
+  rw [h, hfun, intervalIntegral.integral_const_mul,
+    integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq,
+    show √(A / κ) * (4 / 3 * A * √(A / a) * (3 * π / 16)) =
+      π * A / 4 * (√(A / a) * √(A / κ)) by ring,
+    Real.sqrt_div_mul_sqrt_div ha.le hA]
+  ring
+
+/-- `∫_0^1 √(1 - x²) dx = π / 4`, half of `integral_sqrt_one_sub_sq` since the integrand is even:
+the area of a quarter of the unit disc. -/
+theorem integral_zero_one_sqrt_one_sub_sq : ∫ x in (0 : ℝ)..1, √(1 - x ^ 2) = π / 4 := by
+  have h := intervalIntegral.integral_eq_two_smul_of_even
+    (g := fun x : ℝ ↦ √(1 - x ^ 2)) (.of_forall fun x ↦ by rw [even_two.neg_pow]) 1
+  rw [integral_sqrt_one_sub_sq, smul_eq_mul] at h
+  linarith
+
+/-- The area of the quarter-ellipse `a u² + κ y² ≤ A`, `u, y ≥ 0`, computed slice by slice: the
+slice at height `y` has length `√((A - κ y²) / a)`, and the integral of these lengths over
+`y ∈ [0, √(A / κ)]` is `π A / (4 √(a κ))`. Both sides vanish when `κ ≤ 0`. -/
+theorem integral_sqrt_sub_mul_sq_div {a κ A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
+    ∫ y in (0 : ℝ)..√(A / κ), √((A - κ * y ^ 2) / a) = π * A / (4 * √(a * κ)) := by
+  have h := integral_comp_sub_mul_sq κ A fun u ↦ √(u / a)
+  beta_reduce at h
+  have hfun : (fun s : ℝ ↦ √(A * (1 - s ^ 2) / a)) = fun s ↦ √(A / a) * √(1 - s ^ 2) := by
+    funext s
+    rw [mul_div_right_comm, Real.sqrt_mul (div_nonneg hA ha.le)]
+  rw [h, hfun, intervalIntegral.integral_const_mul, integral_zero_one_sqrt_one_sub_sq,
+    show √(A / κ) * (√(A / a) * (π / 4)) = π / 4 * (√(A / a) * √(A / κ)) by ring,
+    Real.sqrt_div_mul_sqrt_div ha.le hA]
+  ring
 
 end TauCeti

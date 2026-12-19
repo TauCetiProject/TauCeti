@@ -8,16 +8,15 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Finset.Union
-public import Std.Internal.Sat.CNF.Literal
 
 /-!
 # Clauses, models and entailment
 
 This file sets up the semantics of clausal propositional logic over an arbitrary type `V` of
-variables. A literal is an element of Lean core's `Std.Internal.Sat.Literal V`, the product
-`V × Bool`, in which `(v, true)` is the positive and `(v, false)` the negative literal of `v`; its
-negation is `Std.Internal.Sat.Literal.negate`. A clause is a finite set of literals and a formula
-in conjunctive normal form is a finite set of clauses, while a clause set is an arbitrary, possibly
+variables. A literal is an element of `TauCeti.Propositional.Literal V`, the product `V × Bool`,
+in which `(v, true)` is the positive and `(v, false)` the negative literal of `v`; its negation is
+`TauCeti.Propositional.Literal.negate`. A clause is a finite set of literals and a formula in
+conjunctive normal form is a finite set of clauses, while a clause set is an arbitrary, possibly
 infinite, set of clauses. An assignment `τ : V → Bool` makes the literal `l` true when
 `τ l.1 = l.2`.
 
@@ -25,13 +24,14 @@ Clause sets are the standard input format for satisfiability procedures such as 
 unit propagation. No hypothesis is placed on `V` for the semantic notions; decidable equality is
 assumed only where clauses are built (`cnfOfLists`, `Clause.vars`, `CNF.vars`, `Clause.relabel`).
 
-Lean core's `Std.Internal.Sat.CNF`, with its `Std.Internal.Sat.CNF.Sat` and
-`Std.Internal.Sat.CNF.Entails`, stores a clause as an array of literals and a formula as an array
-of clauses, so that order and multiplicity are data and infinite clause sets cannot be expressed;
-only its literal type is reused here.
+The literal type and its negation follow the literal API of the SAT library of Lean core, which
+Tau Ceti does not depend on: there too a literal is a variable paired with a polarity, and
+negation flips the polarity.
 
 ## Main definitions
 
+* `TauCeti.Propositional.Literal V`, `TauCeti.Propositional.Literal.negate`: literals and their
+  negation.
 * `TauCeti.Propositional.Clause V`, `TauCeti.Propositional.CNF V`: clauses and formulas in
   conjunctive normal form.
 * `TauCeti.Propositional.CNF.occurrences F` records each literal together with its clause in `F`.
@@ -71,11 +71,20 @@ only its literal type is reused here.
 
 public section
 
-open Std.Internal.Sat (Literal)
+namespace TauCeti.Propositional
 
-namespace Std.Internal.Sat.Literal
+/-- A **literal** over the variables `V`: the pair `(v, b)` is the positive literal of `v` when
+`b = true` and the negative literal of `v` when `b = false`. This is the literal type of the SAT
+library of Lean core, restated here. -/
+abbrev Literal (V : Type*) : Type _ := V × Bool
+
+namespace Literal
 
 variable {V : Type*}
+
+/-- The **negation** of a literal flips its polarity. -/
+@[expose, grind =]
+def negate (l : Literal V) : Literal V := (l.1, !l.2)
 
 @[simp]
 theorem negate_fst (l : Literal V) : l.negate.1 = l.1 := rfl
@@ -90,9 +99,7 @@ theorem negate_mk (v : V) (b : Bool) : Literal.negate (v, b) = (v, !b) := rfl
 theorem negate_negate (l : Literal V) : l.negate.negate = l := by
   simp [negate]
 
-end Std.Internal.Sat.Literal
-
-namespace TauCeti.Propositional
+end Literal
 
 open scoped SetFamily
 

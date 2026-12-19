@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.VecNotation
-public import TauCeti.LinearAlgebra.CoordTensor.Basic
+public import TauCeti.LinearAlgebra.CoordTensor.BorderRank
 
 /-!
 # Three-party tensors given by arrays
@@ -25,6 +25,9 @@ equivalent tensor for restriction. The direct sum places the two arrays in disjo
 vanishes on mixed triples. The Kronecker product multiplies their coordinates, its indices read
 as pairs by `Fin.divNat` and `Fin.modNat`.
 
+For border rank, choosing rows at one party and pairs of indices at the other two lets us
+test for an identity submatrix directly in the array.
+
 ## Main definitions
 
 * `TauCeti.CoordTensor.ofArray3`: the three-party tensor with a given array of coordinates.
@@ -42,6 +45,8 @@ as pairs by `Fin.divNat` and `Fin.modNat`.
   equivalent tensor, of the same tensor rank.
 * `TauCeti.CoordTensor.ofArray3_add_ofArray3`: the direct sum of two arrays.
 * `TauCeti.CoordTensor.ofArray3_mul_ofArray3`: the Kronecker product of two arrays.
+* `TauCeti.CoordTensor.card_le_borderRank_ofArray3_of_eq_ite`: an identity submatrix of a
+  flattening bounds the border rank from below over a nontrivial commutative semiring.
 
 ## References
 
@@ -212,6 +217,28 @@ theorem tensorRank_ofArray3_equiv (T : Fin a → Fin b → Fin c → F) (e₀ : 
   tensorRank_eq_of_antisymmRel (antisymmRel_restrictLE_ofArray3 e₀ e₁ e₂ fun _ _ _ => rfl)
 
 end CommSemiring
+
+/-- An identity submatrix in the flattening at party `p` gives a lower bound on the border
+rank of an array over a nontrivial commutative semiring. Row `i` supplies the index at `p`,
+column `j` the other two indices. -/
+theorem card_le_borderRank_ofArray3_of_eq_ite [CommSemiring F] [Nontrivial F]
+    {κ : Type*} [Fintype κ] [DecidableEq κ] (T : Fin a → Fin b → Fin c → F) (p : Fin 3)
+    (x : κ → Fin a) (y : κ → Fin b) (z : κ → Fin c)
+    (h : ∀ i j, T (if p = 0 then x i else x j) (if p = 1 then y i else y j)
+      (if p = 2 then z i else z j) = if i = j then 1 else 0) :
+    Fintype.card κ ≤ (ofArray3 F a b c T).borderRank := by
+  -- As in hasDecomposition_ofArray3_iff, the dependent tuple reduces at 0, 1 and 2
+  -- to the three supplied indices.
+  let u (i : κ) : ∀ q, Fin ((ofArray3 F a b c T).dim q) :=
+    Fin.cons (x i) (Fin.cons (y i) (Fin.cons (z i) finZeroElim))
+  have hu : (Matrix.of fun i j => (ofArray3 F a b c T).coeff
+      fun q => if p = q then u i q else u j q) = 1 := by
+    ext i j
+    rw [Matrix.of_apply, coeff_ofArray3, Matrix.one_apply]
+    exact h i j
+  apply card_le_borderRank_of_detp_ne _ (p = ·) u (a := 1) (b := -1)
+  rw [hu, Matrix.detp_one_one, Matrix.detp_neg_one_one]
+  exact one_ne_zero
 
 end CoordTensor
 
