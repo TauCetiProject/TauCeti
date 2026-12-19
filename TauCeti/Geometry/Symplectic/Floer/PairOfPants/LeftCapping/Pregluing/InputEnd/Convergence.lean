@@ -175,20 +175,6 @@ private theorem tendstoLocallyUniformlyOn_capCutoff_smul {ι : Type*} {l : Filte
     (fun z hz ↦ hd hu (hKS hz)) (.of_forall fun k z hz ↦ hd (hw k) (hKS hz)) (B := max B₀ B₁)
     fun z hz ↦ ⟨(hB₀ z hz).trans (le_max_left _ _), (hB₁ z hz).trans (le_max_right _ _)⟩
 
-/-- A family converging locally uniformly on the plane converges to the same limit after it is
-changed on the half-planes `s ≤ -c_k`, for offsets `c_k → ∞`. -/
-private theorem tendstoLocallyUniformly_congr_of_tendsto_atTop {E ι : Type*} [UniformSpace E]
-    {l : Filter ι} {F G : ι → ℝ × ℝ → E} {f : ℝ × ℝ → E} {c : ι → ℝ}
-    (hF : TendstoLocallyUniformly F f l) (hc : Tendsto c l atTop)
-    (hFG : ∀ k z, 0 < z.1 + c k → F k z = G k z) : TendstoLocallyUniformly G f l := by
-  rw [← tendstoLocallyUniformlyOn_univ] at hF ⊢
-  refine hF.congr_eventually_eqOn fun x _ ↦ ⟨{z | x.1 - 1 < z.1}, ?_, ?_⟩
-  · rw [nhdsWithin_univ]
-    exact (isOpen_lt continuous_const continuous_fst).mem_nhds (by simp)
-  · filter_upwards [hc.eventually (eventually_gt_atTop (1 - x.1))] with k hk z hz
-    have hz' : x.1 - 1 < z.1 := hz
-    exact hFG k z (by linarith)
-
 /-- The loops of the cut-off configuration at the ends of the pair of pants: the constant loop `0`
 at the end at `0`, `x` at the input end at `1` and `y` at the output end. -/
 private def capEndLoop (x y : ℝ → V) : Puncture → ℝ → V
@@ -273,18 +259,19 @@ private theorem tendsto_eLpNorm_orthonormalJet_capCutoff_smul_sub_preglueEnd
     (fun k ↦ (hw k).mono hS) (hwu.mono hS) (hdwu.mono hS)
   obtain ⟨T, hT⟩ := eventually_atTop.1 huy
   -- Far out on the input end the cut-off maps are the maps themselves.
-  have hend {f : ℝ × ℝ → V} {z : ℝ × ℝ} {c : ℝ} (hz : 0 < z.1 + c) :
+  have hend {f : ℝ × ℝ → V} {z : ℝ × ℝ} {c : ℝ} (hz : -c < z.1) :
       (fun z ↦ capCutoff z • f z) ∘ positiveEndChart one =ᶠ[𝓝 (z + (c, 0))]
         f ∘ positiveEndChart one :=
-    capCutoff_smul_comp_positiveEndChart_eventuallyEq (by decide) f (by simpa using hz)
+    capCutoff_smul_comp_positiveEndChart_eventuallyEq (by decide) f
+      (by simp only [Prod.fst_add]; linarith)
   refine (eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd (q := one)
     (y := capEndLoop x y) (C := max C 0) (T₁ := max T₁ 2) (u := fun z ↦ capCutoff z • u z)
     (w := fun k z ↦ capCutoff z • w k z) hp hκ hR hx hxp
     (contDiff_capCutoff.contDiffOn.smul (hu.mono hS)) hv hvp
     (fun k ↦ contDiff_capCutoff.contDiffOn.smul ((hw k).mono hS)) hwu' hdwu'
-    (tendstoLocallyUniformly_congr_of_tendsto_atTop hwv (hR.const_mul_atTop two_pos)
+    (hwv.congr_of_tendsto_atTop continuous_fst (hR.const_mul_atTop two_pos)
       fun k z hz ↦ (hend hz).eq_of_nhds.symm)
-    (tendstoLocallyUniformly_congr_of_tendsto_atTop hdwv (hR.const_mul_atTop two_pos)
+    (hdwv.congr_of_tendsto_atTop continuous_fst (hR.const_mul_atTop two_pos)
       fun k z hz ↦ (hend hz).fderiv_eq.symm) ?_
     (fun r hr ↦ eventually_atTop.2 ⟨_, fun s hs ↦ capCutoff_smul_bound_of_ne_one hT r hr s hs⟩)
     (hvx.mono fun s hs t ht ↦ (hs t ht).trans (hC _))
@@ -320,10 +307,6 @@ private theorem capDisc_subset_cappedDomain : capDisc ⊆ cappedDomain := fun z 
     rw [h1, norm_one] at hz'
     norm_num at hz'
 
-private theorem isWeight_cappedCylindricalWeight_cappedDomain :
-    ConformalSobolev.IsWeight cappedDomain cappedCylindricalWeight :=
-  cappedDomain_def ▸ isWeight_cappedCylindricalWeight
-
 /-- **On the disc around the capped point the jets of `w_k - w_{R_k}` tend to zero.** There the
 pre-glued map is eventually `u`, and `w_k - u` tends to zero in `C¹` uniformly on the disc. -/
 private theorem tendsto_eLpNorm_indicator_capDisc_orthonormalJet_sub_preglueEnd {ι : Type*}
@@ -350,7 +333,7 @@ private theorem tendsto_eLpNorm_indicator_capDisc_orthonormalJet_sub_preglueEnd 
         (ne_endCenter_one_of_mem_cappedDomain (hDU hz))
         (by have := hN z hz; rw [cappedEndCoord_true] at this; linarith))
   refine ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn
-    isWeight_cappedCylindricalWeight_cappedDomain hD hDU p hm
+    (cappedDomain_def ▸ isWeight_cappedCylindricalWeight :) hD hDU p hm
     (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
   · filter_upwards [hwu.eventually_forall_dist_lt hD hDU hε, hev] with k hk hk' z hz
     rw [Pi.zero_apply, (hk' z hz).eq_of_nhds, dist_zero_left, Pi.sub_apply, ← dist_eq_norm]
@@ -472,7 +455,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_ca
   have hFm : ∀ᶠ k in l, AEStronglyMeasurable (F k) μ :=
     (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦
       ((ConformalSobolev.continuousOn_orthonormalJet
-        isWeight_cappedCylindricalWeight_cappedDomain ((hw k).sub
+        (cappedDomain_def ▸ isWeight_cappedCylindricalWeight :) ((hw k).sub
           (contDiffOn_preglueEnd_one_cappedDomain hx hxp hv hvp hk hu))).aestronglyMeasurable
         isOpen_cappedDomain.measurableSet).mono_ac
         ConformalSobolev.areaMeasure_absolutelyContinuous

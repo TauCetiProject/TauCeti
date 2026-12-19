@@ -16,9 +16,10 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 
 Uniform derivative convergence remains uniform after composition with a fixed differentiable
 map whose derivative is bounded on the set in question. A right inverse gives the identity
-as limiting derivative. Uniform convergence of values and derivatives also survives
-multiplication by a fixed scalar function bounded with bounded derivative on the set, by the
-product rule (`TendstoUniformlyOn.fderiv_smul`). No completeness is required.
+as limiting derivative. Uniform convergence of the derivatives also survives multiplication
+by a fixed scalar function bounded with bounded derivative on the set, provided the values also
+converge uniformly, by the product rule (`TendstoUniformlyOn.fderiv_smul`). No completeness is
+required.
 
 ## References
 
@@ -61,9 +62,9 @@ theorem TendstoUniformlyOn.fderiv_comp
       exact (hB x hx).trans ((le_max_left _ _).trans (le_add_of_nonneg_right zero_le_one))
     _ < ε := (lt_div_iff₀ hden).mp hd
 
-/-- Multiplying by a fixed scalar function, bounded with bounded derivative on the set in
-question, preserves uniform convergence of values and derivatives, with the limit of the
-derivatives given by the product rule. -/
+/-- If values and derivatives converge uniformly on `K`, then after multiplying by a fixed scalar
+function `c`, bounded with bounded derivative on `K`, the derivatives still converge uniformly, to
+the derivative of `c • f` given by the product rule. -/
 theorem TendstoUniformlyOn.fderiv_smul
     {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -95,7 +96,7 @@ theorem TendstoUniformlyOn.fderiv_smul
       c x • (fderiv 𝕜 (fseq k) x - fderiv 𝕜 f x) +
         (fderiv 𝕜 c x).smulRight (fseq k x - f x) := by
     ext v
-    simp [smul_sub]
+    simp only [sub_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, smul_sub]
     abel
   set M := max B 0 + 1
   have hM : 0 < M := by positivity
