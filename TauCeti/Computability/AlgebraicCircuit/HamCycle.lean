@@ -10,7 +10,7 @@ public import TauCeti.Computability.AlgebraicCircuit.Valiant
 public import TauCeti.LinearAlgebra.Matrix.HamCycleSum
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
@@ -28,7 +28,7 @@ Add `n * n` variables `e_{a t}`, read "vertex `a` sits at position `t`", to the 
 of the generic matrix. The polynomial
 `PM = ∏_a ∑_t e_{a t} ∏_{u ≠ t} (1 - e_{a u}) · ∏_t ∑_a e_{a t} ∏_{b ≠ a} (1 - e_{b t})` is, at
 a `0`/`1` matrix, `1` if it is a permutation matrix and `0` otherwise
-(`Finset.sum_ite_mem_mul_prod_erase_one_sub_ite_mem`, one row or column at a time). At the
+(`Matrix.permIndicator`, `Matrix.sum_permIndicator_mul`). At the
 permutation matrix of `τ`, the polynomial `e_{0 0} · ∏_t ∑_{a, b} e_{a t} e_{b, t + 1} x_{a b}` is
 `∏_t x_{τ t, τ (t + 1)}` if `τ 0 = 0` and `0` otherwise, positions read modulo `n`. So the subset
 sum of their product over the `e_{a t}` is the sum of `∏_t x_{τ t, τ (t + 1)}` over the
@@ -88,79 +88,6 @@ theorem hcFamily_poly (n : ℕ) :
 
 end CommSemiring
 
-section Indicator
-
-variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
-
-/-- The permutation-matrix indicator `∏_a ∑_t E a t ∏_{u ≠ t} (1 - E a u)` times the same product
-over the columns: at a `0`/`1` matrix it is `1` exactly when every row and every column has a
-single `1`. -/
-private def permIndicator (E : ι → ι → A) : A :=
-  (∏ a, ∑ t, E a t * ∏ u ∈ univ.erase t, (1 - E a u)) *
-    ∏ t, ∑ a, E a t * ∏ b ∈ univ.erase a, (1 - E b t)
-
-private theorem map_permIndicator {B F : Type*} [CommRing B] [FunLike F A B]
-    [RingHomClass F A B] (f : F) (E : ι → ι → A) :
-    f (permIndicator E) = permIndicator fun a t ↦ f (E a t) := by
-  simp [permIndicator, map_prod, map_sum]
-
-/-- At the indicator matrix of `T ⊆ ι × ι`, `permIndicator` is `1` when `T` is the graph
-`{(τ t, t)}` of a permutation `τ`, and `0` otherwise. -/
-private theorem permIndicator_ite_mem (T : Finset (ι × ι)) :
-    permIndicator (fun a t ↦ if (a, t) ∈ T then (1 : A) else 0) =
-      if ∃ τ : Perm ι, ∀ a t, (a, t) ∈ T ↔ a = τ t then 1 else 0 := by
-  have hrow := fun a ↦ sum_ite_mem_mul_prod_erase_one_sub_ite_mem (R := A)
-    {t | (a, t) ∈ T}
-  have hcol := fun t ↦ sum_ite_mem_mul_prod_erase_one_sub_ite_mem (R := A)
-    {a | (a, t) ∈ T}
-  simp only [mem_filter, mem_univ, true_and] at hrow hcol
-  rw [permIndicator]
-  simp only [hrow, hcol, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one, card_eq_one]
-  refine if_congr ⟨fun ⟨hr, hc⟩ ↦ ?_, fun ⟨τ, hτ⟩ ↦ ⟨fun a ↦ ⟨τ⁻¹ a, ?_⟩, fun t ↦ ⟨τ t, ?_⟩⟩⟩
-    rfl rfl
-  · choose f hf using hc
-    have hmem : ∀ a t, (a, t) ∈ T ↔ a = f t := fun a t ↦ by
-      simpa using congrArg (a ∈ ·) (hf t)
-    have hinj : Function.Injective f := fun t₁ t₂ h ↦ by
-      obtain ⟨u, hu⟩ := hr (f t₁)
-      have h₁ : t₁ ∈ ({t | (f t₁, t) ∈ T} : Finset ι) := by simp [hmem]
-      have h₂ : t₂ ∈ ({t | (f t₁, t) ∈ T} : Finset ι) := by simp [hmem, h]
-      rw [hu, mem_singleton] at h₁ h₂
-      rw [h₁, h₂]
-    exact ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.1 hinj), fun a t ↦ by
-      simp [hmem]⟩
-  · ext t
-    simp only [mem_filter, mem_univ, true_and, mem_singleton, hτ, Perm.inv_def]
-    exact ⟨fun h ↦ by rw [h, symm_apply_apply], fun h ↦ by rw [h, apply_symm_apply]⟩
-  · ext a
-    simp [hτ]
-
-/-- Summing `permIndicator · G` over the `0`/`1` matrices keeps exactly the permutation
-matrices: the sum is that of `G` at the permutation matrices `(a, t) ↦ [a = τ t]`. -/
-private theorem sum_permIndicator_mul (G : (ι → ι → A) → A) :
-    ∑ T : Finset (ι × ι), permIndicator (fun a t ↦ if (a, t) ∈ T then (1 : A) else 0) *
-        G (fun a t ↦ if (a, t) ∈ T then 1 else 0) =
-      ∑ τ : Perm ι, G fun a t ↦ if a = τ t then 1 else 0 := by
-  let graph : Perm ι → Finset (ι × ι) := fun τ ↦ {p | p.1 = τ p.2}
-  have hgraph : ∀ T : Finset (ι × ι),
-      (∃ τ : Perm ι, ∀ a t, (a, t) ∈ T ↔ a = τ t) ↔ T ∈ univ.image graph := fun T ↦ by
-    simp only [mem_image, mem_univ, true_and]
-    refine exists_congr fun τ ↦ ⟨fun h ↦ ?_, fun h a t ↦ ?_⟩
-    · ext ⟨a, t⟩
-      simp [graph, h]
-    · simp [← h, graph]
-  have hinj : Function.Injective graph := fun τ₁ τ₂ h ↦ by
-    ext t
-    have hmem : (τ₁ t, t) ∈ graph τ₂ := by
-      rw [← h]
-      simp [graph]
-    simpa [graph] using hmem
-  simp only [permIndicator_ite_mem, hgraph, ite_mul, one_mul, zero_mul]
-  rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_image fun τ₁ _ τ₂ _ h ↦ hinj h]
-  simp [graph]
-
-end Indicator
-
 section Witness
 
 variable {A : Type*} [CommRing A] {k : ℕ}
@@ -168,33 +95,39 @@ variable {A : Type*} [CommRing A] {k : ℕ}
 /-- The Hamiltonian cycle witness `PM(E) · (E 0 0 · ∏_t ∑_{a, b} E a t · E b (t + 1) · x a b)`
 on `k + 2` vertices, positions read modulo `k + 2`. -/
 private def hcTerm (E x : Fin (k + 2) → Fin (k + 2) → A) : A :=
-  permIndicator E * (E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) * x a b)
+  (Matrix.of E).permIndicator *
+    (E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) * x a b)
 
 private theorem map_hcTerm {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B]
     (f : F) (E x : Fin (k + 2) → Fin (k + 2) → A) :
     f (hcTerm E x) = hcTerm (fun a t ↦ f (E a t)) fun a b ↦ f (x a b) := by
-  simp [hcTerm, map_permIndicator, map_prod, map_sum]
+  have hmap : (Matrix.of E).map f = Matrix.of fun a t ↦ f (E a t) :=
+    Matrix.ext fun a t ↦ by simp
+  rw [hcTerm, hcTerm, map_mul, RingHom.map_permIndicator, hmap]
+  simp [map_prod, map_sum]
 
 /-- Summed over the `0`/`1` matrices `E`, the witness is the Hamiltonian cycle sum of `x`. -/
 private theorem sum_hcTerm (x : Fin (k + 2) → Fin (k + 2) → A) :
     ∑ T : Finset (Fin (k + 2) × Fin (k + 2)),
         hcTerm (fun a t ↦ if (a, t) ∈ T then (1 : A) else 0) x =
       Matrix.hamCycleSum (Matrix.of x) := by
+  have h := Matrix.sum_permIndicator_mul fun E ↦
+    E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) * x a b
+  simp only [Matrix.of_apply] at h
   simp only [hcTerm]
-  rw [sum_permIndicator_mul fun E ↦ E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) *
-    x a b, Matrix.hamCycleSum_eq_sum_finRotate, sum_filter]
+  rw [h, Matrix.hamCycleSum_eq_sum_finRotate, sum_filter]
   refine sum_congr rfl fun τ _ ↦ ?_
   simp [ite_mul, eq_comm]
 
 variable {R : Type v} [CommRing R]
 
-/-- The entry `1 - p` of `permIndicator` costs five gates over an input `p`. -/
+/-- The entry `1 - p` of `Matrix.permIndicator` costs five gates over an input `p`. -/
 private theorem computes_one_sub {V : Type*} {p : MvPolynomial V R} (hp : Computes p 1) :
     Computes (1 - p) 5 := by
   have h := (computes_C (V := V) (1 : R)).add ((computes_C (-1 : R)).mul hp)
   rwa [map_one, map_neg, map_one, neg_one_mul, ← sub_eq_add_neg] at h
 
-/-- One row or column factor `∑_t F t ∏_{u ≠ t} (1 - F u)` of `permIndicator`, over inputs
+/-- One row or column factor `∑_t F t ∏_{u ≠ t} (1 - F u)` of `Matrix.permIndicator`, over inputs
 `F t`, is computed with `m (6 m + 4) + 1` gates. -/
 private theorem computes_sum_mul_prod_erase_one_sub {V : Type*} {m : ℕ}
     {F : Fin m → MvPolynomial V R} (hF : ∀ t, Computes (F t) 1) :
@@ -208,8 +141,8 @@ private theorem computes_sum_mul_prod_erase_one_sub {V : Type*} {m : ℕ}
   simp only [sum_const, smul_eq_mul]
   omega
 
-/-- A row or column factor of `permIndicator` has total degree at most `m + 1` when its inputs
-have degree at most one. -/
+/-- A row or column factor of `Matrix.permIndicator` has total degree at most `m + 1` when its
+inputs have degree at most one. -/
 private theorem totalDegree_sum_mul_prod_erase_one_sub_le {V : Type*} {m : ℕ}
     {F : Fin m → MvPolynomial V R} (hF : ∀ t, (F t).totalDegree ≤ 1) :
     (∑ t, F t * ∏ u ∈ univ.erase t, (1 - F u)).totalDegree ≤ m + 1 := by
@@ -225,7 +158,9 @@ private theorem totalDegree_sum_mul_prod_erase_one_sub_le {V : Type*} {m : ℕ}
 private theorem computes_hcTerm {V : Type*} {E x : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R}
     (hE : ∀ a t, Computes (E a t) 1) (hx : ∀ a b, Computes (x a b) 1) :
     Computes (hcTerm E x) (32 * (k + 3) ^ 3) := by
-  -- The product of the row factors, and that of the column factors, of `permIndicator`.
+  rw [hcTerm, Matrix.permIndicator_apply]
+  simp only [Matrix.of_apply]
+  -- The product of the row factors, and that of the column factors, of `Matrix.permIndicator`.
   have hprod : ∀ F : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R, (∀ a t, Computes (F a t) 1) →
       Computes (∏ a, ∑ t, F a t * ∏ u ∈ univ.erase t, (1 - F a u))
         ((k + 2) * ((k + 2) * (6 * (k + 2) + 4) + 2) + 1) := fun F hF ↦
@@ -252,6 +187,8 @@ private theorem totalDegree_hcTerm_le {V : Type*}
     {E x : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R}
     (hE : ∀ a t, (E a t).totalDegree ≤ 1) (hx : ∀ a b, (x a b).totalDegree ≤ 1) :
     (hcTerm E x).totalDegree ≤ 2 * (k + 2) * (k + 3) + 3 * (k + 2) + 1 := by
+  rw [hcTerm, Matrix.permIndicator_apply]
+  simp only [Matrix.of_apply]
   have hprod : ∀ F : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R,
       (∀ a t, (F a t).totalDegree ≤ 1) →
       (∏ a, ∑ t, F a t * ∏ u ∈ univ.erase t, (1 - F a u)).totalDegree ≤ (k + 2) * (k + 3) := by

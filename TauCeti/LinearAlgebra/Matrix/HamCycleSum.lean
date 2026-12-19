@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.Tactic.Group
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The Hamiltonian cycle sum of a square matrix
@@ -68,11 +69,6 @@ theorem _root_.RingHom.map_hamCycleSum (f : R →+* S) (M : Matrix n n R) :
     f M.hamCycleSum = (f.mapMatrix M).hamCycleSum := by
   simp [hamCycleSum_apply, map_sum, map_prod]
 
-/-- The `t`-th power of `finRotate n` sends `0` to `t`. -/
-private theorem finRotate_pow_apply_zero {k : ℕ} (t : Fin (k + 2)) :
-    (finRotate (k + 2) ^ (t : ℕ)) 0 = t := by
-  rw [← Perm.iterate_eq_pow, ← finCycle_eq_finRotate_iterate, finCycle_apply, zero_add]
-
 /-- The Hamiltonian cycle sum over `Fin (k + 2)` as a sum over the vertex sequences of the
 cycles: each cycle of cycle type `{k + 2}` is `τ * finRotate (k + 2) * τ⁻¹` for exactly one
 permutation `τ` with `τ 0 = 0`, namely `τ t = σ ^ t 0`, and it visits `τ 0, τ 1, …` in order. -/
@@ -84,7 +80,7 @@ theorem hamCycleSum_eq_sum_finRotate {k : ℕ} (M : Matrix (Fin (k + 2)) (Fin (k
   have hrec : ∀ τ : Perm (Fin (k + 2)), τ 0 = 0 → ∀ t, τ t = ((τ * c * τ⁻¹) ^ (t : ℕ)) 0 := by
     intro τ h0 t
     have h0' : τ⁻¹ 0 = 0 := by rw [Perm.inv_eq_iff_eq, h0]
-    rw [conj_pow, Perm.mul_apply, Perm.mul_apply, h0', finRotate_pow_apply_zero]
+    rw [conj_pow, Perm.mul_apply, Perm.mul_apply, h0', Fin.finRotate_pow_apply_zero]
   rw [hamCycleSum_apply, Fintype.card_fin]
   symm
   refine Finset.sum_bij (fun τ _ ↦ τ * c * τ⁻¹) (fun τ _ ↦ ?_) (fun τ₁ h₁ τ₂ h₂ h ↦ ?_)
@@ -97,7 +93,7 @@ theorem hamCycleSum_eq_sum_finRotate {k : ℕ} (M : Matrix (Fin (k + 2)) (Fin (k
     obtain ⟨κ, hκ⟩ := isConj_iff.1 (Perm.isConj_iff_cycleType_eq.2
       (by rw [cycleType_finRotate, hσ.2] : c.cycleType = σ.cycleType))
     refine ⟨κ * c ^ ((κ⁻¹ 0 : Fin (k + 2)) : ℕ), ?_, ?_⟩
-    · rw [mem_filter, Perm.mul_apply, finRotate_pow_apply_zero]
+    · rw [mem_filter, Perm.mul_apply, Fin.finRotate_pow_apply_zero]
       simp
     · rw [← hκ]
       group
