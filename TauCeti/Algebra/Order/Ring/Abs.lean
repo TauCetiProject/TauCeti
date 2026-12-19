@@ -36,7 +36,8 @@ Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc M
 (`TauCeti.exists_sq_eq_one_mul_eq_abs`). In a commutative ring, a symmetric `2 × 2` matrix with
 diagonal entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
 `(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
-since it is its diagonal part plus `b` times the swap of the two coordinates. For any two elements `a, b` of a commutative strictly ordered ring,
+since it is its diagonal part plus `b` times the swap of the two coordinates. For any two elements
+`a, b` of a commutative strictly ordered ring,
 `(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²` (`TauCeti.sq_mul_abs_add_mul_abs_le`). Everything else
 is stated for any linearly ordered ring, commutative or not.
 -/
